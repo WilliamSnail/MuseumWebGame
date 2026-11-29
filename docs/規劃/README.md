@@ -30,6 +30,6 @@
 
 ## 規矩
 
-- 新的規劃放進對的資料夾；新系統開新資料夾，順便在這份和那個資料夾的 README 加壹行。
+- 新的規劃放進對的資料夾；新系統開新資料夾，順便在這份和那個資料夾的 README 加一行。
 - 搬檔、改名用 `node tools/dev/move_paths.cjs 對照.json`（會順便改所有引用）。
 - 引用的路徑要存在：`node tools/check/doc_paths.cjs`（npm test 會擋）。

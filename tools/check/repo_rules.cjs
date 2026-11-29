@@ -5,6 +5,7 @@
 //   4. 檔名不准用數字結尾（logic3.js、content4.js 這種看不出用途）。
 //   5. 程式檔（shared/、web/src/ 第一層、functions/）單檔不超過 MAX_LINES 行；已經超過的列在 BIG，只准變小。
 //   6. web/src 的 import 不准繞圈（shared/ 的繞圈由 tools/check/check_imports.cjs 擋）。
+//   7. 頂層資料夾和 docs/決定、docs/規劃 要有 README.md（11-29）。
 const { spawnSync } = require("../dev/child.cjs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
 const TOP = [".claude", ".firebaserc", ".github", ".gitignore", "AGENTS.md", "CLAUDE.md", "README.md", "assets", "content", "database.rules.json", "docs",
@@ -17,7 +18,9 @@ const BIG = { "web/src/core/ui_core.js": 1350, "web/src/fx/fx_sound.js": 1323, "
 // 11-20 以前就有的數字檔名：之後改名了就從這裡拿掉
 const OLD_NUM = ["web/src/rooms/ui_screens1.js", "web/src/rooms/ui_screens2.js", "web/src/rooms/ui_screens3.js", "web/src/rooms/ui_lobby2.js"];
 // 這幾個資料夾的第一層只准放這些檔，新檔一律放進子資料夾（11-20 資料夾結構第二輪）
-const FIRST_LEVEL = { tools: ["README.md"], test: ["load_shared.cjs", "run_all.cjs", "esm_smoke.mjs", "tmp_dir.cjs"], functions: ["index.js", "options.js", "package.json", "package-lock.json"], "web/src": [] };
+const FIRST_LEVEL = { tools: ["README.md"], test: ["README.md", "load_shared.cjs", "run_all.cjs", "esm_smoke.mjs", "tmp_dir.cjs"], functions: ["README.md", "index.js", "options.js", "package.json", "package-lock.json"], "web/src": [] };
+// 7. 這些資料夾要有 README（11-29：新人第壹天找不到入口；壹份短的索引就好）
+const NEED_README = ["assets", "content", "docs", "docs/決定", "docs/規劃", "functions", "shared", "test", "tools", "web"];
 const CODE = /^(shared\/.*|web\/src\/(?!css\/|assets\/).*|functions\/(?!shared\/|node_modules\/).*)\.(js|cjs|mjs)$/;
 function check(files, readText = f => fs.readFileSync(path.join(ROOT, f), "utf8")) {
   const bad = [];
@@ -32,6 +35,7 @@ function check(files, readText = f => fs.readFileSync(path.join(ROOT, f), "utf8"
     const n = readText(f).split("\n").length, cap = BIG[f] || MAX_LINES;
     if (n > cap) bad.push(`${f}：${n} 行，超過 ${cap} 行（照分段拆成幾支，見 AGENTS.md 第 4 節）`);
   }
+  for (const d of NEED_README) if (!files.includes(d + "/README.md")) bad.push(`${d}/ 少了 README.md：寫壹份短的索引（放什麼、什麼時候看）`);
   bad.push(...webCycles(files, readText));
   return bad;
 }
@@ -51,4 +55,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log(`資料夾的規矩：${files.length} 個檔都對`);
 }
-module.exports = { check, FIRST_LEVEL, TOP, MAX_LINES, BIG };
+module.exports = { check, FIRST_LEVEL, TOP, MAX_LINES, BIG, NEED_README };
