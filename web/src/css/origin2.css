@@ -144,7 +144,9 @@ body[data-screen="origin"] { background: #14100E url(/ui2/ui2-bg-3.webp) center 
 .origin-onescreen .story-shelf .shelf-label { top: 10px; }
 @media (min-width: 761px) { .origin-onescreen .shelf { overflow-x: visible; } }
 @media (max-width: 760px) {
-  .origin-onescreen .origin-main > .shelves { max-height: none; overflow-y: visible; }
+  /* 架子不准被壓扁：壓扁了書靠底對齊會往上冒，蓋住名牌（11-29）；放不下就整欄上下捲 */
+  .origin-onescreen .origin-main > .shelves { max-height: none; overflow-y: auto; }
+  .origin-onescreen .origin-main > .shelves > .shelf { flex-shrink: 0; }
   .origin-onescreen .spine, .origin-onescreen .spine:nth-child(n) { height: 104px; }
   .origin-onescreen .story-shelf { padding-top: 40px; }
   .origin-onescreen .story-shelf .shelf-label { top: 8px; }

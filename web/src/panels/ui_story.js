@@ -531,11 +531,25 @@ export function originTabs(tab, counts = {}) {
   }));
 }
 // 一排書，超過 NUM.story.shelfRow 本就分頁（手機也一樣，不會撐長）
+// 架子比較窄、放不下 NUM.story.shelfRow 本時，照量到的寬度少放幾本（11-29：第 8 本被擠到下一層，壓在「這一季」底下看不到）
 export function shelfRow(key, label, spines, extra) {
-  const per = NUM.story.shelfRow, pages = Math.max(1, Math.ceil(spines.length / per));
+  let per = NUM.story.shelfRow, pages = Math.max(1, Math.ceil(spines.length / per));
   const store = UI.shelfPage || (UI.shelfPage = {});
   let p = Math.min(store[key] || 0, pages - 1);
   const box = h("div", { class: "shelf story-shelf" }, h("span", { class: "shelf-label" }, label));
+  const fit = () => {
+    const shown = [...box.children].filter(x => x.classList.contains("spine"));
+    if (!shown.length || !box.clientWidth) return;
+    const cs = getComputedStyle(box), gap = parseFloat(cs.columnGap) || 0;
+    const room = box.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    const step = Math.max(...shown.map(x => { const s = getComputedStyle(x); return x.offsetWidth + (parseFloat(s.marginLeft) || 0) + (parseFloat(s.marginRight) || 0); })) + gap;
+    const n = Math.max(1, Math.min(NUM.story.shelfRow, Math.floor((room + gap) / step)));
+    if (n === per) return;
+    const at = p * per;
+    per = n; pages = Math.max(1, Math.ceil(spines.length / per)); p = Math.min(Math.floor(at / per), pages - 1);
+    draw();
+  };
+  if (spines.length > 1 && typeof ResizeObserver === "function") new ResizeObserver(() => fit()).observe(box);
   const draw = () => {
     box.replaceChildren(h("span", { class: "shelf-label" }, label), ...(spines.length ? spines.slice(p * per, p * per + per) : [h("p", { class: "shelf-empty" }, extra || "這裡還沒有書。")]),
       pages > 1 ? h("div", { class: "shelf-pager" },
