@@ -363,6 +363,25 @@ function checkCtrl(files, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 11. 文件用一般的「一」（只看新加的行，11-29） ----------
+// AGENTS.md：文件、日誌、註解用一般的「一」，引用遊戲畫面上的字才寫「壹」。AI 寫文件常把「壹」帶進來（11-29 排程說明幾乎各半）。
+// 引號「」『』和反引號裡的是在引用遊戲的字，不算；那一行有「壹檢查略過」也不查。
+const DOC_MD = /^(docs\/.*|README|AGENTS|[^/]+\/README|docs\/.*\/README)\.md$/;
+const DOC_SKIP = /^docs\/規劃\/劇情\/舊內容原文索引\/|^docs\/決定\/README\.md$/; // 原文索引是照抄原文；決定索引照抄決定的標題（產生的）
+const stripQuoted = s => String(s).replace(/「[^」]*」|『[^』]*』|`[^`]*`/g, "");
+function checkDocYi(added, read = defaultRead) {
+  const bad = [];
+  for (const [f, lines] of added) {
+    if (!DOC_MD.test(f) || DOC_SKIP.test(f)) continue;
+    let arr; try { arr = read(f).split("\n"); } catch (e) { continue; }
+    for (const ln of [...lines].sort((a, b) => a - b)) {
+      const raw = arr[ln - 1] || "";
+      if (raw.includes(YI_SKIP) || !stripQuoted(raw).includes("壹")) continue;
+      bad.push(`${f}:${ln}：文件用一般的「一」；「壹」只用在引號裡引用遊戲畫面的字（真的要保留就在那一行加「${YI_SKIP}」）`);
+    }
+  }
+  return bad;
+}
 // ---------- 主程式 ----------
 const CHECKS = {
   1: { name: "shared/ 是純函式", run: (files, o) => checkPure(files, o.read) },
@@ -374,6 +393,7 @@ const CHECKS = {
   7: { name: "開外部程式用 tools/dev/child.cjs（不跳視窗）", run: (files, o) => checkChild(files, o.read) },
   9: { name: "小框上面開的視窗要蓋得住（nb-layer 比 sp-top 高）", run: (files, o) => checkLayers(files, o.read) },
   10: { name: "沒有看不見的控制字元（退格之類）", run: (files, o) => checkCtrl(files, o.read) },
+  11: { name: "新加的文件行用一般的「一」", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 11 項跳過；CI 會跑）"); return []; } return checkDocYi(a, o.read); } },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -392,4 +412,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkDocYi, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
