@@ -15,8 +15,11 @@ const { spawnSync } = require("../dev/child.cjs");
 
 const ROOT = path.join(__dirname, "..", "..");
 const TYPES = ["新功能", "修正", "平衡", "內容", "文件", "伺服器"];
-const list = (a, none) => (Array.isArray(a) && a.length ? a.map(x => `- ${x}`).join("\n") : `- ${none}`);
-const quote = a => (a || []).map(x => `> 「${x}」`).join("\n>\n");
+// 欄位寫成字串或陣列都收（11-29：scope 寫成字串、why 寫成字串，doc:new 當場壞掉兩次）
+const arr = a => (Array.isArray(a) ? a : a == null || a === "" ? [] : [a]);
+const list = (a, none) => (arr(a).length ? arr(a).map(x => `- ${x}`).join("\n") : `- ${none}`);
+const quote = a => arr(a).map(x => `> 「${x}」`).join("\n>\n");
+function normSpec(s) { return Object.assign({}, s, { scope: arr(s.scope), related: arr(s.related), test: Array.isArray(s.test) ? s.test.join("；") : s.test }); }
 
 // 決定的下一個號碼
 function nextDecision(names) {
@@ -82,7 +85,7 @@ const versionNow = () => JSON.parse(fs.readFileSync(path.join(ROOT, "version.jso
 function main() {
   const file = process.argv[2];
   if (!file) throw new Error("用法：npm run doc:new -- spec.json");
-  const s = JSON.parse(fs.readFileSync(file, "utf8")), now = spawnSync(process.execPath, ["tools/dev/now.cjs"], { cwd: ROOT, encoding: "utf8" }).stdout.trim();
+  const s = normSpec(JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""))), now = spawnSync(process.execPath, ["tools/dev/now.cjs"], { cwd: ROOT, encoding: "utf8" }).stdout.trim();
   const [y, mo, d] = now.slice(0, 10).split("-");
   if (s.decision) {
     const dir = path.join(ROOT, "docs", "決定"), num = nextDecision(fs.readdirSync(dir)), f = path.join(dir, `${num}-${safeName(s.decision.title)}.md`);
@@ -97,4 +100,4 @@ function main() {
   console.log(spawnSync(process.execPath, ["tools/check/log_index.cjs"], { cwd: ROOT, encoding: "utf8" }).stdout.trim());
 }
 if (require.main === module) { try { main(); } catch (e) { console.error(e.message); process.exit(1); } }
-module.exports = { nextDecision, safeName, logText, decisionText };
+module.exports = { nextDecision, safeName, logText, decisionText, normSpec };

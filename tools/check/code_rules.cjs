@@ -353,11 +353,13 @@ function checkLayers(files, read = defaultRead) {
 
 // 10. 程式和文字檔不能有看不見的控制字元（11-28：AI 改檔時反斜線加 b 被吃成退格字元，&sound 和遮 email 的 regex 壞了好幾天都沒人發現）
 const CTRL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+// 零寬字元、檔中間的 BOM 也看不見（11-29：AI 改檔時把 \uFEFF 寫成了真的 BOM）；測試裡故意放的不管
+const ZW_RE = /[\uFEFF\u200B-\u200D\u2060]/;
 function checkCtrl(files, read = defaultRead) {
   const bad = [];
   for (const f of files) {
     if (!/\.(c|m)?js$|\.json$|\.css$|\.md$|\.html$/.test(f) || /^(node_modules|dist)\//.test(f)) continue;
-    read(f).split("\n").forEach((l, i) => { const m = CTRL_RE.exec(l); if (m) bad.push(`${f}:${i + 1}：有看不見的控制字元（字碼 ${m[0].charCodeAt(0)}）。AI 用指令改檔時反斜線可能被吃掉：改用 String.fromCharCode(92) 拼反斜線`); });
+    read(f).split("\n").forEach((l, i) => { const m = CTRL_RE.exec(l) || (/^test\//.test(f) ? null : ZW_RE.exec(i ? l : l.replace(/^\uFEFF/, ""))); if (m) bad.push(`${f}:${i + 1}：有看不見的控制字元（字碼 ${m[0].charCodeAt(0)}）。AI 用指令改檔時反斜線可能被吃掉：改用 String.fromCharCode(92) 拼反斜線`); });
   }
   return bad;
 }

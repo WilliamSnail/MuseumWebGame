@@ -3,6 +3,7 @@
 //   1. 超出視窗的元素：右邊超過視窗寬（或左邊 < 0），而且外面沒有可以橫向捲動／切掉它的容器（只報「源頭」，不報它底下跟著超出的子孫）。頁面本身出現橫向捲軸也報。
 //   2. 被切掉的按鈕：可見的寬或高 < 實際的 80%（被 overflow:hidden 的容器切掉、被視窗左右邊切掉）。
 //   3. 字被擠成直排：按鈕或標題的字壹行只有 1～1.3 個字（至少 3 個字、至少 3 行）。
+//   4. 字被疊住：標籤、標題跟同壹層的兄弟元素重疊超過自己的 30%（11-29 手機書架名牌壓書背）。
 // 要登入才看得到的畫面（銀行、餐車、拍賣…）這裡看不到：會在報告裡列出「跳過」，用 docs/操作/本機模擬器實測.md 的方法另外看。
 // 改畫面的人上線前一定要跑（AGENTS.md）。還沒放進 npm test 和 CI（要瀏覽器、太慢）。
 // 用法：npm run ui:check [-- --screens lobby,today --sizes phone,desktop --url http://localhost:5173 --shots 資料夾 --wait 3500 --js "先在頁面跑的 JS" --json]
@@ -19,6 +20,7 @@ const SCREENS = [
   { id: "tasks:full", name: "每日任務（假資料）" },
   { id: "gallery", name: "畫廊" },
   { id: "origin", name: "圖書館" },
+  { id: "origin:weekly", name: "圖書館・每週劇情書架" }, // 11-29：第 8 本被擠到下壹層、手機名牌壓書背，都在這頁
   { id: "workshop", name: "手作坊" },
   { id: "fusion2", name: "融合台" },
   { id: "pillow", name: "抱枕" },
@@ -130,12 +132,25 @@ const MEASURE = `(() => {
     // 只看「壹段文字」自己排成幾行（不把圖示、徽章這些旁邊的方塊算進去）：壹段 ≥3 個字、排 ≥3 行、平均壹行 ≤1.3 個字才算直排
     const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n, bad = null;
     while ((n = w.nextNode())) {
-      const chars = [...n.nodeValue.replace(/s+/g, "")].length; if (chars < 3) continue;
+      const chars = [...n.nodeValue.replace(/\\s+/g, "")].length; if (chars < 3) continue;
       const range = document.createRange(); range.selectNodeContents(n);
       const lines = new Set([...range.getClientRects()].filter(q => q.width > 0 && q.height > 0).map(q => Math.round(q.top / 4))).size;
       if (lines >= 3 && chars / lines <= 1.3) { bad = { chars, lines }; break; }
     }
     if (bad) out.vertical.push({ el: label(e), chars: bad.chars, lines: bad.lines });
+  }
+  // 4. 字被疊住（11-29：手機書架的名牌壓在書背上）：標籤、標題跟同壹層的兄弟元素重疊超過自己的 30%
+  out.overlap = [];
+  const tags = all.filter(e => e.matches("[class*=label], [class*=title], h1, h2, h3, h4") && shown(e) && !hiddenChain(e) && (e.innerText || "").trim().length >= 2 && !e.closest("[aria-hidden=true], .fx-toast"));
+  const seenOv = new Set();
+  for (const e of tags) {
+    const a = e.getBoundingClientRect(), area = a.width * a.height; if (area < 40) continue;
+    for (const s of e.parentElement ? [...e.parentElement.children] : []) {
+      if (s === e || s.contains(e) || e.contains(s) || !shown(s) || hiddenChain(s) || s.matches("[aria-hidden=true]") || cs(s).pointerEvents === "none") continue;
+      const b = s.getBoundingClientRect();
+      const ix = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)), iy = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+      if (ix * iy > area * 0.3) { const k = label(e) + "|" + label(s); if (!seenOv.has(k)) { seenOv.add(k); out.overlap.push({ el: label(e), by: label(s), pct: Math.round(ix * iy / area * 100) }); } break; }
+    }
   }
   return out;
 })()`;
@@ -252,6 +267,7 @@ function summarize(report) {
     for (const x of r.m.clipped) out.push({ r, kind: "按鈕被切", text: `${x.el}：實際 ${x.w}×${x.h}，可見 ${x.vw}×${x.vh}` });
     for (const x of r.m.small || []) out.push({ r, kind: "按鈕太小", text: `${x.el}：${x.w}×${x.h}（手機上最重要的畫面，短邊要 ≥ ${TAP_MIN}px）` });
     for (const x of r.m.vertical) out.push({ r, kind: "字變直排", text: `${x.el}：${x.chars} 個字排成 ${x.lines} 行` });
+  for (const x of r.m.overlap || []) out.push({ r, kind: "字被疊住", text: `${x.el} 被 ${x.by} 蓋住 ${x.pct}%` });
   }
   return out;
 }
