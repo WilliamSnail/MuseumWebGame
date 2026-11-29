@@ -1,5 +1,7 @@
 # 給 AI 重複用的腳本
 
+> 最後確認：2026-11-29（Claude：資料夾表、新腳本 move_paths、doc_paths、repeat_check、term_check 對得上）
+
 翊文 11-09：
 
 > 「有各種需要腳本加速，讓AI不用太多一步步做的地方都可以寫來重複利用」
@@ -88,3 +90,55 @@
 **要拿 `ship` 的結果，別接 `| tail`**（結束碼會被吃掉）：`npm run ship -- ... > log 2>&1; echo $?`，再找 `✓ PR`。
 
 `ship` 會真的合併、部署到正式站：只在該上線的分支跑。不准做的事照 `AGENTS.md` 第 6 節，腳本也不能繞過（不直接推 main、不跑 `firebase deploy`、不碰正式資料）。
+
+## 自動產生的索引（11-29）
+
+| 腳本 | 做什麼 |
+|---|---|
+| `tools/content/regen.cjs` | 重產會進 git 的索引：`docs/規則/檔案表.md`（`file_index`）、`docs/決定/README.md`（`decision_index`）。ship 跑測試前、併 main 後自己會叫，撞到也自己重產 |
+| `tools/content/recent.cjs`（`npm run recent`） | 從維護日誌產生 `docs/維護日誌/最近上線.md`，每天排程上線前跑 |
+
+## 其他腳本和指令（11-29 補齊；`tools/check/index_cover.cjs` 會擋漏列的）
+
+| 腳本或指令 | 做什麼 |
+|---|---|
+| `tools/assets/gen_index.cjs` | 素材索引的清單部分：掃 web/public 和 web/src/assets 的圖，照用途分類，寫進 docs/素材/素材索引.md 的 AUTO 區。 |
+| `tools/check/doc_fresh.cjs` | 入口文件要寫「最後確認」日期（11-29，翊文：新人跟在做的人都能 navigate 嗎；研究：過期的文件比沒有更糟） |
+| `tools/check/doc_shape.cjs` | 兩份狀態頁的寫法（11-27，翊文同意參考 hub 寫法；npm test 會擋）： |
+| `tools/check/givers_check.cjs` | 交代人互動台詞的檢查：node tools/check/givers_check.cjs（npm test 會跑） |
+| `tools/check/index_cover.cjs` | 索引要列齊（11-29：tools/README 漏了腳本和 npm 指令、content/README 漏了資料夾）。npm test 擋。 |
+| `tools/content/decision_index.cjs` | 決定紀錄的索引：docs/決定/README.md（照系統分，一行一篇；11-29，翊文：「新人跟在做的人都能 navigate 嗎」） |
+| `tools/content/extend_check.cjs` | 帳本 extend（延伸世界：六週表、人物線、旁證審查；翊文 2026-11-22）的格式檢查。 |
+| `tools/content/extend_view.cjs` | day:plan 底下多印的延伸世界段（11-22，Yuga 排程檢視第 3 項）：這週要放的掉落／禁書附頁（extend.items）、今天排到的四問、這週總表 collect … |
+| `tools/content/file_index.cjs` | 逐檔表：docs/規則/檔案表.md（每支程式一行：路徑＋檔頭註解的第一句；11-29，架構.md 的逐檔表漏了 90 支） |
+| `tools/content/givers_pack.cjs` | 把 content/givers/*.json 打包成 shared/npc/givers.js（網頁和伺服器共用的交代人互動資料，決定 0151）。 |
+| `tools/content/map_pack.cjs` | 把 content/map/館外.json 打包成 shared/world/map_data.js（圖書館「地圖」頁籤讀的點，11-16；規格 .claude/交接/主線拓展規劃… |
+| `tools/content/market_pack.cjs` | 把 content/world/markets/*.json 打包成 shared/world/markets.js（景氣分市場，決定 0121）。內容改了就跑 node tool… |
+| `tools/content/npc_pack.cjs` | 把 content/npc/*.json 打包成 shared/npc/roster.js（網頁和伺服器共用的館內 NPC 名單，11-14）。 |
+| `tools/content/pool_levels.cjs` | 館門口池子的水位（決定 0132、0133）：印出每日排程要讀的那份公開 JSON。 |
+| `tools/content/recent.cjs` | 最近上線：從維護日誌產生 docs/維護日誌/最近上線.md（翊文 11-29：現況要自己跟上進度，選「提醒＋自動最近上線」） |
+| `tools/content/rename_known_world.cjs` | 「外面世界」→「已知世界」（翊文 11-18，決定 0126）：node tools/content/rename_known_world.cjs [--dry] |
+| `tools/content/san_levels.cjs` | 旅客理智等級（決定 0103）：印出每日排程要讀的那份公開 JSON（週結算的分級、前一次的分級、新走到 edge 的）。 |
+| `tools/content/stocks_fetch.cjs` | 館外股票的每日資料（11-13）：抓真實的每日收盤，算成漲跌幅（%），合進 daily.json。 |
+| `tools/content/stocks_publish.cjs` | 把館外股票的每日資料寫進正式資料庫的一份文件 stocksDaily/latest（翊文 11-13 同意「讓伺服器讀」，建議的 (a) 做法）。 |
+| `tools/content/vote_check.cjs` | 全館投票的內容分版（決定 0166；格式 content/README.md「照投票結果分版」；遊戲這邊在 shared/story/vote.js 的 voteDay） |
+| `tools/dev/child.cjs` | 開外部程式（git、gh、npm、firebase、node…）一律從這裡開，不要直接 require("child_process")（npm test 會擋：tools/che… |
+| `tools/dev/doc_yi_fix.cjs` | 文件裡引號外的「一」改成一般的「一」（AGENTS.md：文件、日誌、註解用「一」；code_rules 第 11 條擋新加的行） |
+| `tools/dev/hook_log_write.cjs` | Claude Code 的 hook（.claude/settings.json 的 PreToolUse、Write）：不准用 Write 新建維護日誌，要用 npm run d… |
+| `tools/dev/mock_record.cjs` | 錄「假伺服器」的假資料（翊文 11-22：「賭場要登入才打得開，有沒有辦法不用登入」；web/src/core/mock_net.js 用）。 |
+| `tools/dev/npc_avg.cjs` | 館內 NPC 每家店平均每天幾位：node tools/dev/npc_avg.cjs [天數=400]（行程規則 shared/npc/trip.js；目標每家都接近 NUM.c… |
+| `tools/dev/quote_lag.cjs` | 真實報價源的落後量測（只讀，不碰遊戲、不寫任何東西）：node tools/dev/quote_lag.cjs [--mk us／tw] [--minutes 5] [--ever… |
+| `npm run books:sign` | `node tools/check/books_sign_check.cjs` |
+| `npm run day:check:strict` | `node tools/content/day_check.cjs --strict` |
+| `npm run day:new` | `node tools/content/day_new.cjs` |
+| `npm run day:pr` | `node tools/content/day_pr.cjs` |
+| `npm run announce:sync` | `node tools/content/announce.cjs --sync` |
+| `npm run notices:build` | `node tools/content/notices_build.cjs --verbose` |
+| `npm run notices:migrate` | `node tools/content/notices_migrate.cjs` |
+| `npm run functions:shared` | `node tools/release/copy_shared.cjs` |
+| `npm run fx:report` | `node tools/check/fx_report.cjs` |
+| `npm run snd:check` | `node tools/check/snd_check.cjs` |
+| `npm run sfx:add` | `node tools/assets/sfx_add.cjs` |
+| `npm run san:levels` | `node tools/content/san_levels.cjs` |
+| `npm run pool` | `node tools/content/pool_levels.cjs` |
+| `npm run recent` | `node tools/content/recent.cjs` |

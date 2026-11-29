@@ -109,6 +109,12 @@ function rolloverWarning(files) {
   const hit = files.filter(Boolean).filter(x => /^functions\/casino\/casino\.js$|^shared\/casino\/(report|gdp|econ)\.js$|^shared\/(world|stat_view)[\w/]*\.js$/.test(x));
   return hit.length ? `⚠ 改了 ${hit.slice(0, 3).join("、")}：日報、財報、h.econ 這類資料是換日（05:00）才算、整天不重算，上線當天看不到。公告要寫「明天換日後看得到」，不要寫成現在就有。` : "";
 }
+// 改了遊戲（shared、web、functions），docs/現況.md 卻超過 7 天沒動：提醒看一眼（11-29，翊文：現況要跟上進度；不擋）
+function statusReminder(files, lastMs, nowMs) {
+  if (!files.some(f => /^(shared|web\/src|functions)\//.test(f)) || files.includes("docs/現況.md") || !lastMs) return "";
+  const days = Math.floor((nowMs - lastMs) / 86400000);
+  return days > 7 ? `提醒：docs/現況.md 已經 ${days} 天沒更新。這次的改動有沒有改到〈現況〉那幾行或「接手先看」？沒有就不用改（最近上線每天排程會自動寫）。` : "";
+}
 const changedFiles = () => git(["diff", "--name-only", "origin/main...HEAD"], { ok: true }).out.split("\n").map(s => s.trim()).filter(Boolean);
 
 function main() {
@@ -135,6 +141,8 @@ function main() {
   if (stale.length) console.log(`清掉搬家前留下的舊檔：${stale.join("、")}`);
   // 日誌標題先自動修，格式不對就在跑測試前停（11-22 翊文：「寫的維護日誌有三個段落標題沒照範本……讓他比較少發生」，tools/check/log_fix.cjs）
   { const lf = require("../check/log_fix.cjs").fixChanged(); if (lf.fixed.length) console.log("日誌標題自動改好（npm run log:fix）：\n" + lf.fixed.join("\n")); if (lf.errs.length) throw new Error("維護日誌格式不對，先改好再上線（還沒跑測試）：\n" + lf.errs.join("\n")); }
+  // 自動索引和文件的「一」先弄好，免得測試才擋（11-29：檔案表、決定索引、code_rules 第 11 條）
+  { require("../content/regen.cjs").regen(); const fixed = require("../dev/doc_yi_fix.cjs").fixChanged(); if (fixed.length) console.log("新加的文件行，引號外的「壹」改成「一」：" + fixed.join("、")); }
   const lp = localPlan(pendingFiles(), o.flags);
   if (lp.line) console.log(lp.line);
   if (lp.mode === "full") {
@@ -154,6 +162,7 @@ function main() {
   }
   say("併 origin/main");
   mergeMain(ai);
+  { require("../content/regen.cjs").regen(); if (git(["status", "--porcelain"]).out) { git(["add", "-A"]); git(["commit", "-q", "-F", "-"], { input: commitText("併 main 後重產自動索引", ai) }); console.log("併 main 後重產了自動索引"); } }
   const files = changedFiles();
   if (!body) {
     const log = files.find(f => /^docs\/維護日誌\/\d{4}\/.+\.md$/.test(f));
@@ -165,6 +174,8 @@ function main() {
   if (nw) console.log(nw);
   const rw = rolloverWarning(files);
   if (rw) console.log(rw);
+  const sr = statusReminder(files, +(git(["log", "-1", "--format=%ct", "origin/main", "--", "docs/現況.md"], { ok: true }).out.trim() || 0) * 1000, Date.now());
+  if (sr) console.log(sr);
   say("推上去");
   git(["push", "-q", "-u", "origin", branch]);
 
@@ -297,4 +308,4 @@ if (require.main === module) {
     process.exit(1);
   }
 }
-module.exports = { failReport, briefLine, isContentFile, contentOnly, localPlan, parseArgs, commitText, prBody, branchOk, noChecksYet, checksState, titleOk, bodyFromLog, noticeWarning, rolloverWarning };
+module.exports = { statusReminder, failReport, briefLine, isContentFile, contentOnly, localPlan, parseArgs, commitText, prBody, branchOk, noChecksYet, checksState, titleOk, bodyFromLog, noticeWarning, rolloverWarning };

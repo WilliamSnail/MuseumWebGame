@@ -367,18 +367,20 @@ function checkCtrl(files, read = defaultRead) {
 // AGENTS.md：文件、日誌、註解用一般的「一」，引用遊戲畫面上的字才寫「壹」。AI 寫文件常把「壹」帶進來（11-29 排程說明幾乎各半）。
 // 引號「」『』和反引號裡的是在引用遊戲的字，不算；那一行有「壹檢查略過」也不查。
 const DOC_MD = /^(docs\/.*|README|AGENTS|[^/]+\/README|docs\/.*\/README)\.md$/;
-const DOC_SKIP = /^docs\/規劃\/劇情\/舊內容原文索引\/|^docs\/決定\/README\.md$/; // 原文索引是照抄原文；決定索引照抄決定的標題（產生的）
+const DOC_SKIP = /^docs\/規劃\/劇情\/舊內容原文索引\/|^docs\/決定\/README\.md$|^docs\/維護日誌\/最近上線\.md$|^docs\/規則\/檔案表\.md$/; // 後兩份是自動產生、照抄日誌標題和檔頭註解 // 原文索引是照抄原文；決定索引照抄決定的標題（產生的）
 const FACT_ROW = /^\|\s*F\d+\s*\|/; // 世界擴展準則的定案事實列：原句要跟遊戲原文一字不差
+const inFence = arr => { let open = false; return arr.map(l => { if (l.trim().startsWith("```")) { open = !open; return true; } return open; }); };
 const stripQuoted = s => String(s).replace(/「[^」]*」|『[^』]*』|`[^`]*`/g, "");
 function checkDocYi(added, read = defaultRead) {
   const bad = [];
   for (const [f, lines] of added) {
     if (!DOC_MD.test(f) || DOC_SKIP.test(f)) continue;
     let arr; try { arr = read(f).split("\n"); } catch (e) { continue; }
+    const fence = inFence(arr); // 程式區塊裡的是範例指令，常有遊戲的字
     for (const ln of [...lines].sort((a, b) => a - b)) {
       const raw = arr[ln - 1] || "";
-      if (raw.includes(YI_SKIP) || FACT_ROW.test(raw) || !stripQuoted(raw).includes("壹")) continue;
-      bad.push(`${f}:${ln}：文件用一般的「一」；「壹」只用在引號裡引用遊戲畫面的字（真的要保留就在那一行加「${YI_SKIP}」）`);
+      if (fence[ln - 1] || raw.includes(YI_SKIP) || FACT_ROW.test(raw) || !stripQuoted(raw).includes("壹")) continue;
+      bad.push(`${f}:${ln}：文件用一般的「一」；「壹」只用在引號裡引用遊戲畫面的字（自動改：node tools/dev/doc_yi_fix.cjs --changed；真的要保留就在那一行加「${YI_SKIP}」）`);
     }
   }
   return bad;
