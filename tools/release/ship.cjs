@@ -142,7 +142,7 @@ function main() {
   // 日誌標題先自動修，格式不對就在跑測試前停（11-22 翊文：「寫的維護日誌有三個段落標題沒照範本……讓他比較少發生」，tools/check/log_fix.cjs）
   { const lf = require("../check/log_fix.cjs").fixChanged(); if (lf.fixed.length) console.log("日誌標題自動改好（npm run log:fix）：\n" + lf.fixed.join("\n")); if (lf.errs.length) throw new Error("維護日誌格式不對，先改好再上線（還沒跑測試）：\n" + lf.errs.join("\n")); }
   // 自動索引和文件的「一」先弄好，免得測試才擋（11-29：檔案表、決定索引、code_rules 第 11 條）
-  { require("../content/regen.cjs").regen(); const Y = require("../dev/doc_yi_fix.cjs"); const fixed = Y.changedDocs().filter(f => Y.fixFile(f)); if (fixed.length) console.log("文件引號外的「壹」改成「一」：" + fixed.join("、")); }
+  { require("../content/regen.cjs").regen(); const fixed = require("../dev/doc_yi_fix.cjs").fixChanged(); if (fixed.length) console.log("新加的文件行，引號外的「壹」改成「一」：" + fixed.join("、")); }
   const lp = localPlan(pendingFiles(), o.flags);
   if (lp.line) console.log(lp.line);
   if (lp.mode === "full") {
