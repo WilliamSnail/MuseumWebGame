@@ -6,7 +6,7 @@
 //  - 只更新導覽圖上的 <g class="fp-mates">，不重畫大廳（大廳每次重畫會換展示的佩佩、收掉滑鼠停著的提示、打斷教學）。
 //  - 暱稱是玩家打的字：只用 textContent（createElementNS），不拼進字串。
 //  - 名牌 pointer-events:none，點下去是房間的點擊；單機版（沒有 NET）、斷線時不畫。
-//  ui_screens1.js 的大廳畫好導覽圖之後叫 ADDONS.planMates(plan)；名單有變時這裡自己更新。
+//  ui_rooms_main.js 的大廳畫好導覽圖之後叫 ADDONS.planMates(plan)；名單有變時這裡自己更新。
 // ================================================================
 import { fitMates, matesByRoom } from "../../../shared/social/mates.js";
 import { NET } from "../core/net_firebase.js";

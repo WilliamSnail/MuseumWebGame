@@ -16,7 +16,7 @@ const MAX_LINES = 1200;
 // 11-20 已經超過的：數字是現在的行數，只准變小（變小了就把這裡的數字改小；降到 1,200 以下就刪掉這行）
 const BIG = { "web/src/core/ui_core.js": 1350, "web/src/fx/fx_sound.js": 1323, "web/src/rooms/bank/ui_bank.js": 1319 };
 // 11-20 以前就有的數字檔名：之後改名了就從這裡拿掉
-const OLD_NUM = ["web/src/rooms/ui_screens1.js", "web/src/rooms/ui_screens2.js", "web/src/rooms/ui_screens3.js", "web/src/rooms/ui_lobby2.js"];
+const OLD_NUM = []; // 11-29 舊的四支都改名了（docs/規則/改名對照.md）；不要再加
 // 這幾個資料夾的第一層只准放這些檔，新檔一律放進子資料夾（11-20 資料夾結構第二輪）
 const FIRST_LEVEL = { tools: ["README.md"], test: ["README.md", "load_shared.cjs", "run_all.cjs", "esm_smoke.mjs", "tmp_dir.cjs"], functions: ["README.md", "index.js", "options.js", "package.json", "package-lock.json"], "web/src": [] };
 // 7. 這些資料夾要有 README（11-29：新人第壹天找不到入口；壹份短的索引就好）

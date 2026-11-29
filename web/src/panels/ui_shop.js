@@ -17,7 +17,7 @@ import { stampHow } from "../../../shared/story/core.js";
 import { storyState } from "../../../shared/story/state.js";
 import { ADDONS, planPortrait, P, PANELS, UI, btn, cicon, gearArt, h, icon, inspHave, limitPill, miniLayer, note, persist, rerender, showEvents, snd, updateStatus } from "../core/ui_core.js";
 import { overlay } from "./ui_board.js";
-import { visitorLabel } from "../rooms/ui_screens3.js";
+import { visitorLabel } from "../rooms/ui_rooms_play.js";
 import { itemArt, originNode, useNow } from "./ui_signin.js";
 import { actDone, curWeek } from "./ui_story.js";
 import { eventBoostText } from "../../../shared/story/events.js";

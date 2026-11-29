@@ -25,7 +25,7 @@ import { $, ADDONS, FRIEND_ACTIONS, P, PANELS, UI, btn, collectionItems, gearArt
 import { overlay } from "../panels/ui_board.js";
 import { RANK, ago, reloadSave } from "../panels/ui_login.js";
 import { roomHead } from "../core/ui_room.js";
-import { cellarFxBox } from "./ui_screens1.js";
+import { cellarFxBox } from "./ui_rooms_main.js";
 import { gearInfo, learnText } from "../../../shared/core/shop.js";
 import { posterWall } from "../panels/ui_themeshow.js";
 import { actDone } from "../panels/ui_story.js";
@@ -230,7 +230,7 @@ ADDONS.hallCall = { send: callFriend };
 const visitFriend = f => { seenCallsFrom(f.id); go("hall", { friend: { id: f.id, nick: f.nick } }, { action: false }); };
 
 // ---------- 跟館友比本週特展（唯讀；不算來訪、不寄信） ----------
-// 本週特展那一頁（ui_screens3.js）選了館友之後叫這裡：friend＝{ id, nick }，W＝我的這週（weeklyState），box＝放結果的地方
+// 本週特展那一頁（ui_rooms_play.js）選了館友之後叫這裡：friend＝{ id, nick }，W＝我的這週（weeklyState），box＝放結果的地方
 ADDONS.weeklyVs = async (friend, W, box) => {
   box.hidden = false;
   box.replaceChildren(h("p", { class: "sub" }, `正在看 ${friend.nick} 這週的特展……`));
@@ -319,7 +319,7 @@ export function openGift(friend) {
   snd("flip");
 }
 FRIEND_ACTIONS.push({ id: "gift", label: "送佩佩", show: () => canGiftHere(), run: p => openGift(p) });
-PANELS.giftTo = openGift; // 館長室的「送館友」（ui_screens3.js）：選了館友就開送佩佩的框
+PANELS.giftTo = openGift; // 館長室的「送館友」（ui_rooms_play.js）：選了館友就開送佩佩的框
 
 // ---------- 馬上使用（信箱領到佩佩之後） ----------
 function placeNow(item, close) {
@@ -425,7 +425,7 @@ function tellNews() {
 
 // ---------- 進館時的大提示卡：館友寄來的信、請你去看展廳 ----------
 // 翊文 11-09：「信箱如果收到其他館友收到的信，收到的館友打開遊戲進館就要有大提示說有誰送了你，請去看信」
-// afterEnter（ui_screens1.js）在公佈欄、簽到卡「前面」叫 PANELS.autoMail：卡片關了才輪到下一張，所以不會被蓋掉。
+// afterEnter（ui_rooms_main.js）在公佈欄、簽到卡「前面」叫 PANELS.autoMail：卡片關了才輪到下一張，所以不會被蓋掉。
 // 還沒領就每次進館都跳；全部領完就不跳。同一次登入只跳一次（換畫面回大廳、合作地下接回去再叫也不會重跳）。
 // 教學、合作地下接回去、黑房間進行中，afterEnter 根本不會走到這裡。已經在線時收到的信，走下面 NET.on("message") 的通知＋信箱紅點。
 let mailCardShown = false;

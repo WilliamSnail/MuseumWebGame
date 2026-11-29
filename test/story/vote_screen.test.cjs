@@ -132,7 +132,7 @@ t("接線：只呼叫 storyVote、時間窗裡才問、畫面不寫死時間和�
   const code = (ui + rd("shared/story/vote_screen.js")).split("\n").map(l => l.split("//")[0]).join("\n"); // 註解裡的例子不算
   assert.ok(!/2026-12-|nameMax: 12/.test(code), "時間和上限從 NUM.story.vote 來");
   assert.ok(!/maxlength/i.test(code), "不幫玩家砍名字");
-  for (const f of ["web/src/panels/ui_pass.js", "web/src/panels/ui_today.js", "web/src/rooms/ui_lobby2.js"]) assert.ok(!/from "[^"]*ui_vote\.js"/.test(rd(f)), f);
+  for (const f of ["web/src/panels/ui_pass.js", "web/src/panels/ui_today.js", "web/src/rooms/ui_lobby.js"]) assert.ok(!/from "[^"]*ui_vote\.js"/.test(rd(f)), f);
   assert.ok(rd("web/src/core/main.js").indexOf("ui_vote.js") < rd("web/src/core/main.js").indexOf('import("./boot.js")'));
 });
 console.log(`${pass} 通過、${fail} 失敗`);

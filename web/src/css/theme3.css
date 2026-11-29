@@ -1103,7 +1103,7 @@ button.st-item { cursor: pointer; }
 .series .spine { width: 36px; }
 .series .spine.sequel { margin-left: 0; }
 
-/* ---------- 老主顧（委託櫃台上面壹條，翊文 11-13；ui_screens2.js 的 regularsStrip） ---------- */
+/* ---------- 老主顧（委託櫃台上面壹條，翊文 11-13；ui_rooms_collect.js 的 regularsStrip） ---------- */
 .rg-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; padding: 8px 12px; border-radius: 8px; background: rgba(42, 30, 20, .55); border: 1px solid rgba(214, 178, 94, .45); color: #F3E6C4; }
 .rg-strip.off { font-size: .875rem; color: #CDB98C; }
 .rg-h { color: var(--gold-hi, #EED79C); letter-spacing: .1em; white-space: nowrap; }

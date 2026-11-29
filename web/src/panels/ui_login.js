@@ -3,7 +3,7 @@
 //  翊文 11-08：「好了，可以開始規劃如何多人遊戲了」「首頁可以改成登入」。做法見 docs/規劃/多人/多人實作.md 的 M1。
 //  連線在 web/src/core/net_firebase.js（NET，介面跟 net.js 一樣；決定 0021 改接 Firebase）；資料怎麼放見 docs/操作/Firebase做法.md。
 //
-//  - 標題畫面（ui_screens1.js 的 SCREENS.title）中間那一塊是 loginArea()：
+//  - 標題畫面（ui_rooms_main.js 的 SCREENS.title）中間那一塊是 loginArea()：
 //      還沒登入 → 登入的框；登入了 → 「歡迎，小明」＋「進館／繼續／自由模式」。
 //  - UI.net：登入了、也讀到伺服器的存檔。persist() 看它決定存伺服器還是存這台電腦（ui_core.js）。
 //  - UI.localPlay：不連伺服器（開發用的 #畫面、開發時伺服器沒開按「先用這台電腦的存檔玩」）。
@@ -41,7 +41,7 @@ async function checkServer() {
 }
 
 // ---------- 標題畫面中間那一塊 ----------
-// actions：登入之後要放的按鈕（「進館／繼續／自由模式」，ui_screens1.js 給）
+// actions：登入之後要放的按鈕（「進館／繼續／自由模式」，ui_rooms_main.js 給）
 let titleActions = null;
 export function loginArea(actions) {
   titleActions = actions;

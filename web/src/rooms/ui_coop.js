@@ -25,8 +25,8 @@ import { eventBoostText } from "../../../shared/story/events.js";
 import { eventTagNode, liveEvent } from "../panels/ui_events.js";
 import { PARTY_HOOKS, sendInvite } from "../panels/ui_party.js";
 import { claimMyLikes, traceBox, traceWisp } from "./ui_trace.js";
-import { afterEnter } from "./ui_screens1.js";
-import { stageAct, stageProp } from "./ui_screens3.js";
+import { afterEnter } from "./ui_rooms_main.js";
+import { stageAct, stageProp } from "./ui_rooms_play.js";
 import { fightCard, fightFx, fightHold, fightOnRedraw, fightReplaySync, fightStage } from "./ui_fight.js";
 import { chestCard, restCard, routeCard, routeStage } from "./ui_route.js";
 import { npcBox, npcCards, npcCount, npcReset } from "./ui_coop_npc.js";
@@ -928,7 +928,7 @@ function openReports() {
   snd("flip");
 }
 PANELS.lounge = openLounge;
-// 掛在展廳（ui_screens2.js 的 ADDONS.hall2）
+// 掛在展廳（ui_rooms_collect.js 的 ADDONS.hall2）
 ADDONS.hall2 = root => {
   const rep = P && P.hallReport && (P.coopReports || []).find(r => r.id === P.hallReport);
   if (rep) root.append(h("div", { class: "cx-hall" }, h("h3", null, "掛在牆上的探險報告"), reportSheet(rep)));

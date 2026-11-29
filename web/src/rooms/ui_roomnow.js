@@ -1,6 +1,6 @@
 // ================================================================
 //  每個房間的「這裡現在 N 人」（翊文 11-16：「可以再每個展廳寫目前的人數然後可以像大廳那樣看誰在那裡面可以點旅客卡嗎」）
-//  - 放在每個房間標題下面、「回大廳」旁邊（ui_screens1.js 的 roomHead 叫 ADDONS.roomPeople(房間)）：壹顆小按鈕「這裡現在 N 人」，點了開名單：
+//  - 放在每個房間標題下面、「回大廳」旁邊（ui_rooms_main.js 的 roomHead 叫 ADDONS.roomPeople(房間)）：壹顆小按鈕「這裡現在 N 人」，點了開名單：
 //    館友（matesByRoom）、旅客（名字用 npcName，點了開旅客卡）、散客（crowdSummary 併起來）。
 //  - 人數＝館友＋peek 的 now.rooms[房間].n（賭場再加被館友邀去的 now.casino）。名單是 now.rooms[房間].ids／names／groups（伺服器還沒給就只寫人數）。
 //  - 我的展廳（hall）用 ui_hallnow.js 原本的名單（openAll）。
@@ -71,7 +71,7 @@ function openRoom(room) {
     h("div", { class: "rn-acts" }, btn("關起來", () => m.close(), "ghost")));
 }
 
-// 房間標題旁的小按鈕。ui_screens1.js 的 roomHead 叫它
+// 房間標題旁的小按鈕。ui_rooms_main.js 的 roomHead 叫它
 export function roomPeopleBtn(room) {
   if (!ROOM_PEOPLE.includes(room)) return null;
   const gv = ADDONS.roomGivers ? ADDONS.roomGivers(room) : null; // 有交代人的房間：人數後面接他們的小頭像，有新話就加小點

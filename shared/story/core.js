@@ -70,7 +70,7 @@ export const SVG_ATTRS = ["id", "viewBox", "preserveAspectRatio", "x", "y", "x1"
   "offset", "stop-color", "stop-opacity", "gradientUnits", "gradientTransform", "spreadMethod", "patternUnits", "patternContentUnits", "patternTransform", "maskUnits", "maskContentUnits", "clipPathUnits",
   "filterUnits", "primitiveUnits", "stdDeviation", "baseFrequency", "numOctaves", "seed", "type", "scale", "xChannelSelector", "yChannelSelector", "in", "in2", "result", "values", "mode", "operator",
   "k1", "k2", "k3", "k4", "tableValues", "slope", "intercept", "amplitude", "exponent", "flood-color", "flood-opacity", "stitchTiles", "color-interpolation-filters"];
-// 書裡 [[字|動作]] 可以用的動作（ui_screens1.js 的 BOOK_ACTIONS）
+// 書裡 [[字|動作]] 可以用的動作（ui_rooms_main.js 的 BOOK_ACTIONS）
 export const BOOK_ACTION_IDS = ["void", "mirror", "window", "beat", "hat", "codex", "cellar"];
 
 // ---------- 日期：週、季 ----------
