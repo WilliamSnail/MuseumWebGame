@@ -36,7 +36,7 @@ export const SHOW_TIER_NAME = ["", "銅", "銀", "金"];
 export const SHOW_THEMES = ["legend", "angry", "tears", "russia8", "rainbow", "hats", "pillows", "joy", "flat", "failed"];
 
 // ---------- 存檔 ----------
-export function newShow() { return { v: SHOW_VERSION, cur: null, prev: null, done: {}, weeks: {}, read: {}, pending: [], hinted: null }; }
+export function newShow() { return { v: SHOW_VERSION, cur: null, prev: null, done: {}, weeks: {}, read: {}, pending: [], hinted: null, side: {}, notes: {} }; }
 // 舊存檔沒有、或壞掉的：補成空的；認得的留著
 export function fixShow(b) {
   const out = newShow();
@@ -51,10 +51,14 @@ export function fixShow(b) {
   if (isShowBox(b.read)) Object.entries(b.read).forEach(([t, d]) => { if (isShowTheme(t)) out.read[t] = isShowDate(d) ? d : null; });
   if (Array.isArray(b.pending)) out.pending = b.pending.filter(e => isShowBox(e) && typeof e.type === "string").slice(-20);
   if (isShowDate(b.hinted)) out.hinted = b.hinted;
+  if (isShowBox(b.side)) Object.entries(b.side).forEach(([t, d]) => { if (isShowTheme(t) && isShowDate(d)) out.side[t] = d; });
+  if (isShowBox(b.notes)) Object.entries(b.notes).forEach(([t, d]) => { if (isShowTheme(t)) out.notes[t] = isShowDate(d) ? d : null; });
   return out;
 }
 export function showBox(P) {
   if (!isShowBox(P.themeShow) || P.themeShow.v !== SHOW_VERSION) P.themeShow = fixShow(P.themeShow);
+  if (!isShowBox(P.themeShow.side)) P.themeShow.side = {}; // 11-29 以前的存檔沒有（決定 0167）
+  if (!isShowBox(P.themeShow.notes)) P.themeShow.notes = {};
   return P.themeShow;
 }
 
@@ -152,7 +156,31 @@ export function syncShow(P, today) {
     box.pending.push(e);
     ev.push(e);
   }
+  ev.push(...syncSideNotes(P, box, hs, today));
   return ev;
+}
+// 「也成立」的主題（不是加分最高的那個）：只算手記的展期（決定 0167）。連續成立 NUM.show.days 天、分數到銅，就打開那篇手記；
+// 心情、靈感、配件照舊只給牆上的主題。中間不成立就重算。事件 showNote 也放進 pending
+function syncSideNotes(P, box, hs, today) {
+  const ev = [], top = hs.theme || null;
+  const side = (hs.themes || []).filter(x => x !== top && isShowTheme(x) && !noteOpen(P, x));
+  Object.keys(box.side).forEach(x => { if (!side.includes(x)) delete box.side[x]; });
+  side.forEach(x => {
+    if (!box.side[x] || box.side[x] > today) box.side[x] = box.prev && box.prev.theme === x && box.prev.off === today ? box.prev.from : today; // 剛從牆上的主題退下來：接著算
+    if (daysBetween(box.side[x], today) + 1 < NUM.show.days || !tierOfScore(x, hs.score)) return;
+    box.notes[x] = today;
+    delete box.side[x];
+    const e = { type: "showNote", theme: x, date: today };
+    box.pending.push(e);
+    ev.push(e);
+  });
+  return ev;
+}
+// 「也成立」的主題手記展期到第幾天（畫面用，不改存檔以外的東西）：{ day, days, open }
+export function sideNoteStatus(P, theme, today) {
+  const box = showBox(P), days = NUM.show.days, open = noteOpen(P, theme);
+  const from = box.side[theme];
+  return { day: open ? days : from ? Math.min(days, Math.max(1, daysBetween(from, today) + 1)) : 1, days, open };
 }
 // 換週（systems.js 的 weeklyState 叫）：照上週的最高分。到金就給那週特展的配件；已經有了照簽到的規矩換成靈感
 export function settleWeekShow(P, W, today) {
@@ -185,7 +213,7 @@ export function showPosters(P) {
 }
 
 // ---------- 策展手記 ----------
-export function noteOpen(P, theme) { return !!(P && !isFree(P) && showBox(P).done[theme]); }
+export function noteOpen(P, theme) { const b = P && !isFree(P) ? showBox(P) : null; return !!(b && (b.done[theme] || b.notes[theme] !== undefined)); }
 export function noteRead(P, theme) { return !!(P && showBox(P).read[theme] !== undefined); }
 // 讀完一篇。回傳 { first }
 export function readShowNote(P, theme, today) {

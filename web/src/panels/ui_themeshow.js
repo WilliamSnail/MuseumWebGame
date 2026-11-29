@@ -16,7 +16,7 @@ import { WEEKLY_TEXT } from "../../../shared/core/systems_text.js";
 import { isFresh, markFresh, markFreshEvents } from "../../../shared/core/fresh.js";
 import { isFree, isUnlocked, todayStr } from "../../../shared/core/logic.js";
 import { limitedInfo, ownsLimited } from "../../../shared/social/signin.js";
-import { SHOW_NOTES, SHOW_POSTER_PICK, SHOW_THEMES, SHOW_TIER_NAME, hasShowPending, noteCounts, noteOpen, noteRead, readShowNote, showBox, showHintDue, showItemOf, showPosters, showRewards, showStatus, showTiers, showTitle, syncShow, takeShowPending, weekGold, weekItemOf } from "../../../shared/story/themeshow.js";
+import { SHOW_NOTES, SHOW_POSTER_PICK, SHOW_THEMES, SHOW_TIER_NAME, hasShowPending, noteCounts, noteOpen, noteRead, readShowNote, showBox, showHintDue, showItemOf, showPosters, showRewards, showStatus, showTiers, showTitle, sideNoteStatus, syncShow, takeShowPending, weekGold, weekItemOf } from "../../../shared/story/themeshow.js";
 import { APPLAUSE } from "../../../shared/social/applause.js";
 import { ART } from "../core/art.js";
 import { $$, ADDONS, HOOKS, P, UI, btn, freshMark, go, h, icon, later, miniLayer, note, persist, rerender, snd, sndFile, updateStatus } from "../core/ui_core.js";
@@ -66,6 +66,20 @@ function pump() {
   if (UI.screen === "lobby") UI.autoPopups = (UI.autoPopups || 0) + 1;
   if (e.type === "showDone") doneCard(e);
   else if (e.type === "weekDone") weekDoneFlow(e);
+  else if (e.type === "showNote") noteOnly(e);
+}
+// 「也成立」的主題撐滿展期：只開手記（決定 0167），不蓋卡片
+function noteOnly(e) {
+  markFresh(P, "origin", "show:" + e.theme, UI.screen);
+  note(`${fullName(e.theme)}也撐滿 ${NUM.show.days} 天了：策展手記多了壹篇〈${SHOW_NOTES[e.theme].title}〉（圖書館的「策展」）。`, "good", 9000);
+  updateStatus();
+  later(pump, 400);
+}
+// 展廳側欄「也成立」那行：手記的展期到第幾天
+function themeSide(theme) {
+  const s = sideNoteStatus(P, theme, todayStr());
+  if (isFree(P)) return "✓ 也成立（只算加分最高的壹個）";
+  return s.open ? "✓ 也成立・策展手記讀得到了" : `✓ 也成立・手記第 ${s.day}／${s.days} 天（獎勵只算加分最高的壹個）`;
 }
 const gainLine = (g, close) => {
   if (g.kind === "mood") return h("li", { class: "ts-gain" }, icon("heart"), h("span", null, `心情 +${g.n}`));
@@ -234,6 +248,7 @@ function curateCounts() {
 
 ADDONS.hallShow = hallShow;
 ADDONS.themeCard = themeCard;
+ADDONS.themeSide = themeSide;
 ADDONS.weeklyShow = weeklyShow;
 ADDONS.hatNote = hatNote;
 ADDONS.curateShelf = curateShelf;
