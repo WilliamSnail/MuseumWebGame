@@ -488,7 +488,7 @@ export function themeGuide(hs) {
       h("div", { class: "tg-head" }, h("b", { class: "tg-name" }, tx.name), h("span", { class: "tg-bonus" }, `+${t.bonus}`)),
       h("p", { class: "tg-rule" }, t.rule, t.id === "legend" && eld ? "（或不可名狀）" : ""),
       h("div", { class: "tg-bar" }, h("i", { style: { width: (t.ok ? 100 : pct) + "%" } })),
-      h("p", { class: "tg-have" }, top ? "✓ 牆上的主題" : t.ok ? "✓ 也成立（只算加分最高的壹個）" : `現在 ${t.have}／${t.need}${t.extra ? "・" + t.extra : ""}`),
+      h("p", { class: "tg-have" }, top ? "✓ 牆上的主題" : t.ok ? (ADDONS.themeSide ? ADDONS.themeSide(t.id) : "✓ 也成立（只算加分最高的壹個）") : `現在 ${t.have}／${t.need}${t.extra ? "・" + t.extra : ""}`),
       ADDONS.themeCard ? ADDONS.themeCard(t.id) : null); // 這個主題展辦到哪壹級（決定 0035，ui_themeshow.js）
   });
   if (!known) cards.push(h("div", { class: "tg-card unknown" }, h("div", { class: "tg-head" }, h("b", { class: "tg-name" }, "？？？")), h("p", { class: "tg-rule" }, "還有壹個主題，等你發現。")));

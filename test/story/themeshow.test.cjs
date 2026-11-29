@@ -51,6 +51,39 @@ T("存檔：新的有 themeShow；舊存檔沒有也讀得進來；壞掉的修�
   assert.strictEqual(round.themeShow.cur.theme, "angry");
 });
 
+T("也成立的主題（決定 0167）：連續 3 天、到銅只開手記，不給心情、靈感、配件", G => {
+  const P = fresh(G); const hs = hang(G, P, "傳說級稀有", 6);
+  const top = hs.theme, side = hs.themes.find(x => x !== top);
+  assert.ok(side, "要同時成立兩個主題"); assert.ok(G.tierOfScore(side, hs.score), "分數要到銅");
+  let r = days(G, P, 2);
+  eq(r.events.filter(e => e.type === "showNote"), [], "第 2 天還不開");
+  eq(J(G.sideNoteStatus(P, side, r.date)), { day: 2, days: G.NUM.show.days, open: false });
+  const d3 = G.addDays(D1, 2); G.ensureDay(P, d3);
+  const ev = G.syncShow(P, d3);
+  eq(ev.filter(e => e.type === "showNote").map(e => e.theme).sort(), hs.themes.filter(x => x !== top).sort());
+  assert.ok(G.noteOpen(P, side)); assert.ok(!P.themeShow.done[side], "也成立的不算辦完、不給獎勵");
+  assert.ok(P.themeShow.done[top], "牆上的主題照舊辦完");
+  assert.ok(G.sideNoteStatus(P, side, d3).open);
+  eq(G.syncShow(P, d3).filter(e => e.type === "showNote"), [], "不會再開壹次");
+  assert.ok(G.takeShowPending(P)); // pending 裡有 showDone、showNote
+  // 舊存檔（同版本、沒有 side、notes）：讀得進來
+  const Q = fresh(G); delete Q.themeShow.side; delete Q.themeShow.notes;
+  eq(J(G.showBox(Q).side), {}); assert.ok(!G.noteOpen(Q, side));
+});
+
+T("也成立的主題中途不成立就重算", G => {
+  const P = fresh(G); const hs = hang(G, P, "傳說級稀有", 6);
+  const side = hs.themes.find(x => x !== hs.theme);
+  G.syncShow(P, D1);
+  const d2 = G.addDays(D1, 1); G.ensureDay(P, d2);
+  hang(G, P, "稀有", 6, "開心"); G.syncShow(P, d2); // 換成別的心情：原本也成立的那個不成立了
+  assert.ok(!P.themeShow.side[side]);
+  const d3 = G.addDays(D1, 2); G.ensureDay(P, d3);
+  hang(G, P, "傳說級稀有", 6); const ev = G.syncShow(P, d3);
+  eq(ev.filter(e => e.type === "showNote"), [], "換回來從第 1 天算");
+  assert.strictEqual(P.themeShow.side[side], d3);
+});
+
 T("連續 3 天才算：第 1、2 天不算，第 3 天（真的換日）才結算", G => {
   const P = fresh(G);
   eq(G.syncShow(P, D1), [], "沒有主題：沒有事");
@@ -65,7 +98,8 @@ T("連續 3 天才算：第 1、2 天不算，第 3 天（真的換日）才結�
   assert.ok(!P.themeShow.done.angry);
   const d3 = G.addDays(D1, 2); G.ensureDay(P, d3);
   const ev = G.syncShow(P, d3);
-  assert.strictEqual(ev.length, 1); assert.strictEqual(ev[0].type, "showDone"); assert.strictEqual(ev[0].tier, 1);
+  const evDone = ev.filter(e => e.type === "showDone"); // 也成立的主題會另外有 showNote（決定 0167）
+  assert.strictEqual(evDone.length, 1); assert.strictEqual(evDone[0].tier, 1);
   assert.strictEqual(P.themeShow.done.angry.tier, 1);
   // 同一天再叫：不會再結算
   eq(G.syncShow(P, d3), []);
@@ -78,7 +112,7 @@ T("連續照 05:00 換日：04:59 還是前一天，05:00 才算下一天", G =>
   const P = fresh(G); hangTier(G, P, 1);
   G.syncShow(P, G.todayStr(tw("2026-11-09T20:00:00")));
   eq(G.syncShow(P, G.todayStr(tw("2026-11-11T04:59:00"))), [], "第 2 天的凌晨");
-  assert.strictEqual(G.syncShow(P, G.todayStr(tw("2026-11-11T05:00:00"))).length, 1);
+  assert.strictEqual(G.syncShow(P, G.todayStr(tw("2026-11-11T05:00:00"))).filter(e => e.type === "showDone").length, 1);
 });
 
 T("不用天天上線：掛著離開好幾天，回來就結算", G => {
@@ -279,11 +313,12 @@ T("手記：每個主題都有；沒辦過打不開；讀完記下來；文字�
   assert.strictEqual(G.readShowNote(P, "angry", D1).first, false);
   assert.strictEqual(G.noteRead(P, "angry"), false);
   eq(G.noteCounts(P), [0, 0]);
-  hangTier(G, P, 1); days(G, P, 3);
-  eq(G.noteCounts(P), [1, 1]);
+  const hsN = hangTier(G, P, 1); days(G, P, 3);
+  const nOpen = hsN.themes.length; // 也成立的主題也開手記（決定 0167）
+  eq(G.noteCounts(P), [nOpen, nOpen]);
   assert.strictEqual(G.readShowNote(P, "angry", D1).first, true);
   assert.strictEqual(G.readShowNote(P, "angry", D1).first, false);
-  eq(G.noteCounts(P), [1, 0]);
+  eq(G.noteCounts(P), [nOpen, nOpen - 1]);
   assert.strictEqual(G.showTitle("帽子展"), "帽子展");
   assert.strictEqual(G.showTitle("憤怒之廳"), "憤怒之廳主題展");
 });
