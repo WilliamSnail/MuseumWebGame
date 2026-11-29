@@ -80,7 +80,7 @@ npm run preview  # 看打包後的樣子
 MuseumWebGame/
 ├─ README.md       ← 這份（給人看的入口）
 ├─ AGENTS.md       ← 給 AI 的規則（人也可以看）
-├─ CLAUDE.md       ← 只有一行 @AGENTS.md（給 Claude Code）
+├─ CLAUDE.md       ← @AGENTS.md 加一句指引（給 Claude Code）
 ├─ docs/           ← 說明文件：現況、未來更新在第一層；規劃/、規則/、操作/、素材/、決定/（下面）
 ├─ docs/維護日誌/        ← 每次改動一篇；格式照 範本.md
 ├─ shared/         ← 規則（純函式），照系統分資料夾；網頁和伺服器共用（shared/README.md）
