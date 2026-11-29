@@ -74,6 +74,19 @@
       ],
       "need": "c-stair-map-pic",
       "source": "2026-W47/b24"
+    },
+    {
+      "id": "m-ring-trade",
+      "name": "往來（空心章）",
+      "layer": "L3",
+      "from": "2026-11-29",
+      "x": 50,
+      "y": 36,
+      "icon": "pin",
+      "line": "往來單的對方欄，蓋著同壹枚空心的章。",
+      "npc": [],
+      "need": "c-hollow-stamp",
+      "source": "2026-W48/b25"
     }
   ]
 }

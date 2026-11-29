@@ -4,4 +4,5 @@ export const MAP_SPOTS = [{"id":"m-alley","name":"巷口","layer":"L1","from":"2
 {"id":"m-bridgehead","name":"橋頭","layer":"L1","from":"2026-11-18","x":42,"y":58,"icon":"bridge","line":"橋頭畫了壹個小正字，才兩畫。","npc":["c-tourist"],"need":"c-stair-map-pic"},
 {"id":"m-hall","name":"館","layer":"L1","from":"2026-11-18","x":50,"y":94,"icon":"gate","line":"地下的牆，數的人站哪，字就多高。","npc":[]},
 {"id":"m-mailbox","name":"信箱","layer":"L1","from":"2026-11-18","x":50,"y":87,"icon":"mailbox","line":"信封每天少壹封，沒人問去了哪。","npc":["c-postman"]},
-{"id":"m-nightmarket","name":"夜市","layer":"L1","from":"2026-11-18","x":68,"y":70,"icon":"market","line":"燈串下的椅子，總是空著壹張。","npc":["c-nightmarket"],"need":"c-stair-map"}];
+{"id":"m-nightmarket","name":"夜市","layer":"L1","from":"2026-11-18","x":68,"y":70,"icon":"market","line":"燈串下的椅子，總是空著壹張。","npc":["c-nightmarket"],"need":"c-stair-map"},
+{"id":"m-ring-trade","name":"往來（空心章）","layer":"L3","from":"2026-11-29","x":50,"y":36,"icon":"pin","line":"往來單的對方欄，蓋著同壹枚空心的章。","npc":[],"need":"c-hollow-stamp"}];
