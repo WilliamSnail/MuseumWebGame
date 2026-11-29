@@ -368,6 +368,7 @@ function checkCtrl(files, read = defaultRead) {
 // 引號「」『』和反引號裡的是在引用遊戲的字，不算；那一行有「壹檢查略過」也不查。
 const DOC_MD = /^(docs\/.*|README|AGENTS|[^/]+\/README|docs\/.*\/README)\.md$/;
 const DOC_SKIP = /^docs\/規劃\/劇情\/舊內容原文索引\/|^docs\/決定\/README\.md$/; // 原文索引是照抄原文；決定索引照抄決定的標題（產生的）
+const FACT_ROW = /^\|\s*F\d+\s*\|/; // 世界擴展準則的定案事實列：原句要跟遊戲原文一字不差
 const stripQuoted = s => String(s).replace(/「[^」]*」|『[^』]*』|`[^`]*`/g, "");
 function checkDocYi(added, read = defaultRead) {
   const bad = [];
@@ -376,7 +377,7 @@ function checkDocYi(added, read = defaultRead) {
     let arr; try { arr = read(f).split("\n"); } catch (e) { continue; }
     for (const ln of [...lines].sort((a, b) => a - b)) {
       const raw = arr[ln - 1] || "";
-      if (raw.includes(YI_SKIP) || !stripQuoted(raw).includes("壹")) continue;
+      if (raw.includes(YI_SKIP) || FACT_ROW.test(raw) || !stripQuoted(raw).includes("壹")) continue;
       bad.push(`${f}:${ln}：文件用一般的「一」；「壹」只用在引號裡引用遊戲畫面的字（真的要保留就在那一行加「${YI_SKIP}」）`);
     }
   }
