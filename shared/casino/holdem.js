@@ -1,6 +1,6 @@
 // ================================================================
 //  德州撲克（館友對館友，決定 0150，翊文 11-21）：2～6 人桌。純函式：只改傳進來的 t（桌子）、ctx（錢包、莊家），亂數走 RNG（伺服器是 cryptoRng）。
-//  規劃和模擬：docs/規劃/新牌桌遊戲規劃.md 第 4 節、test/sim/sim_holdem.cjs。牌力在 shared/casino/holdem_eval.js；牌的編號跟 21 點壹樣（0～51，0＝A）。
+//  規劃和模擬：docs/規劃/賭場/新牌桌遊戲規劃.md 第 4 節、test/sim/sim_holdem.cjs。牌力在 shared/casino/holdem_eval.js；牌的編號跟 21 點壹樣（0～51，0＝A）。
 //  錢（守恆）：買入＝錢包 → 桌上的籌碼 stack；離座＝stack → 錢包；每手的注從 stack 搬到 put（底池）；結算時 put 分給贏家（扣抽水），沒人跟的部分退還；抽水進莊家（來源記 bj＝牌桌，casCount holdemRake）。
 //    桌上的 stack 和 put 全館日報算「打牌中」（functions/casino/casino.js 的 reportSnap）。永遠不印錢、不燒錢。
 //  規則：無限注。壹手開始時只發給「坐著而且籌碼 ≥ 2 個大盲」的人（其他人這手不玩、不付盲注，叫做「等下壹手」；中途入座的也是）。

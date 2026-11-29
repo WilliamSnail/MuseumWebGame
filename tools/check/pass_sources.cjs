@@ -1,4 +1,4 @@
-// 館友證的雙向檢查（翊文 11-22；規劃 docs/規劃/館友證裝備整合規劃.md 第七節）。npm test 會跑，違規就失敗。
+// 館友證的雙向檢查（翊文 11-22；規劃 docs/規劃/玩法/館友證裝備整合規劃.md 第七節）。npm test 會跑，違規就失敗。
 //   ① 來源多了、館友證沒跟上 → 擋：存檔欄位沒登記、清單沒登記、登記的欄位 passView 沒回、回了畫面卻沒讀、白名單裡的缺漏其實已經補了。
 //   ② 館友證或登記表指到的東西已經改名或拿掉 → 擋：登記表的檔和清單不在了、passView／casPassView 回的欄位沒有對應的列、對外欄位和 cleanHallView 對不上。
 // 登記表 shared/social/pass_sources.js；白名單 tools/check/pass_gaps.json（寫原因，補完就刪）。

@@ -3,12 +3,12 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 修正
-範圍: [tools/fb_task.cjs, tools/econ_check.cjs, test/econ_check.test.cjs, docs/經濟自我檢查.md]
+範圍: [tools/fb_task.cjs, tools/econ_check.cjs, test/econ_check.test.cjs, docs/操作/經濟自我檢查.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；econ_check 加 hex 格式測試（少行、遮罩、檢查碼、過渡期假差額）；正式站沒重按
 狀態: 待合併
-相關: [docs/經濟自我檢查.md]
+相關: [docs/操作/經濟自我檢查.md]
 ---
 
 ## 為什麼要改

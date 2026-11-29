@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Opus 5.5
 類型: 修正
-範圍: [tools/ship.cjs, tools/say.cjs, docs/GitHub流程和金鑰.md, test/tools.test.cjs]
+範圍: [tools/ship.cjs, tools/say.cjs, docs/操作/GitHub流程和金鑰.md, test/tools.test.cjs]
 PR: 待補
 版本: -
 測試: test/tools.test.cjs

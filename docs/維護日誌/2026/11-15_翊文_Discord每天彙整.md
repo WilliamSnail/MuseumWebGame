@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 伺服器
-範圍: [tools/discord_digest.cjs, .github/workflows/discord-digest.yml, tools/ship.cjs, test/discord_digest.test.cjs, test/run_all.cjs, docs/GitHub流程和金鑰.md, docs/未來更新.md, docs/現況.md]
+範圍: [tools/discord_digest.cjs, .github/workflows/discord-digest.yml, tools/ship.cjs, test/discord_digest.test.cjs, test/run_all.cjs, docs/操作/GitHub流程和金鑰.md, docs/未來更新.md, docs/現況.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；discord_digest 3 項；本機印 11-15 的彙整約 300 字

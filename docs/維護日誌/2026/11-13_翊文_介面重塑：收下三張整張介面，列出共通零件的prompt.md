@@ -3,12 +3,12 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [assets/ui2/U-1～U-3.webp, docs/介面重塑素材清單.md, docs/介面重塑Prompt_零件.html, tools/flat_prompts.cjs]
+範圍: [assets/ui2/U-1～U-3.webp, docs/素材/介面重塑素材清單.md, docs/介面重塑Prompt_零件.html, tools/flat_prompts.cjs]
 PR: 無
 版本: 2026.11.11-1
 測試: flat_prompts.cjs 產生零件網頁（4 張，參考圖是 U-2，P- 接零件結尾，T-1 沒有）
 狀態: 待合併
-相關: [docs/介面整合規劃.md, docs/素材生成.md]
+相關: [docs/規劃/介面/介面整合規劃.md, docs/素材/素材生成.md]
 ---
 
 ## 為什麼要改

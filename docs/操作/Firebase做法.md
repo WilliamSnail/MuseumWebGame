@@ -1,7 +1,7 @@
 # Firebase 的做法
 
 > 2026-11-08，Claude 寫。決定：`docs/決定/0021-部署改用Firebase.md`（翊文：「我目前想部屬在Firebase好了」「就用Firebase的網域」「然後兩個人的不同AI可以共同維護這個專案」）。
-> 這份寫資料放哪裡、誰能讀寫、哪些事由 Cloud Functions 做、畫面的 `NET` 怎麼對過去。多人玩法的順序照 `docs/規劃/多人實作.md`。
+> 這份寫資料放哪裡、誰能讀寫、哪些事由 Cloud Functions 做、畫面的 `NET` 怎麼對過去。多人玩法的順序照 `docs/規劃/多人/多人實作.md`。
 
 ---
 
@@ -240,7 +240,7 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:12180 node tools/content/weekly_board.cjs --dr
 
 ## 十一、Discord 聯動第一步（決定 0051）
 
-規劃在 `docs/規劃/Discord聯動規劃.md`。程式：`functions/discord/discord.js`（入口 `discordBot`）、`discord_data.js`（Firestore 交易）、`discord_link.js`（遊戲裡的三個 callable）、`discord_config.js`（設定）；規則 `shared/discord/core.js`；畫面 `web/src/panels/ui_discord.js`（選單 → 我的帳號 → Discord）。
+規劃在 `docs/規劃/多人/Discord聯動規劃.md`。程式：`functions/discord/discord.js`（入口 `discordBot`）、`discord_data.js`（Firestore 交易）、`discord_link.js`（遊戲裡的三個 callable）、`discord_config.js`（設定）；規則 `shared/discord/core.js`；畫面 `web/src/panels/ui_discord.js`（選單 → 我的帳號 → Discord）。
 
 - **設定**：`functions/discord/discord_config.js` 的 `DISCORD` 有三個欄位（Application ID、Public Key、Guild ID），**翊文 11-09 給了，已經填好**。都不是密碼。空的時候 `discordBot` 回 503、遊戲裡不顯示「綁定 Discord」，其他 Function 不受影響。Bot token 第一步用不到。
 - **3 秒**：不另開 codebase、不用 `FUNCTION_TARGET` 懶載入、不設 `minInstances`。量過：載入整個 `functions/index.js` 1.3 秒、只載入 `options.js` 加 Firebase 兩個套件 1.2 秒，差 0.1 秒，時間幾乎都花在 Firebase 的套件上，拆也省不了。指令都只讀、寫幾份文件就回，不先回「處理中」。正式環境的冷啟動還沒量；若常超過 3 秒，才設 `minInstances: 1`（要先查價再問翊文）。
@@ -259,7 +259,7 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:12180 node tools/content/weekly_board.cjs --dr
 
 ## 十二、Discord 聯動第二步、第三步（決定 0051）
 
-規劃和做法在 `docs/規劃/Discord聯動規劃.md` 的第二步、第三步。程式：`functions/discord/discord_out.js`（outbox 和發送）、`functions/discord/discord_play.js`（在 Discord 玩）、`functions/casino/casino.js`（`playCore` 和 `act…`）；規則 `shared/discord/out.js`、`shared/discord/play.js`。
+規劃和做法在 `docs/規劃/多人/Discord聯動規劃.md` 的第二步、第三步。程式：`functions/discord/discord_out.js`（outbox 和發送）、`functions/discord/discord_play.js`（在 Discord 玩）、`functions/casino/casino.js`（`playCore` 和 `act…`）；規則 `shared/discord/out.js`、`shared/discord/play.js`。
 
 ### 第二步：遊戲大事發到頻道
 

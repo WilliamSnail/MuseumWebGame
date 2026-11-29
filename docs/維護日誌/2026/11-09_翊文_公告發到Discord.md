@@ -3,12 +3,12 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 伺服器
-範圍: [tools/discord_post.cjs, test/discord.test.cjs, test/run_all.cjs, .github/workflows/deploy.yml, .github/workflows/discord-test.yml, docs/每週劇情.md]
+範圍: [tools/discord_post.cjs, test/discord.test.cjs, test/run_all.cjs, .github/workflows/deploy.yml, .github/workflows/discord-test.yml, docs/規劃/劇情/每週劇情.md]
 PR: 無
 版本: 2026.11.08-1
 測試: npm test 全過（discord 9 項，不會真的連 Discord）；真的發到頻道要合併後跑測試訊息
 狀態: 待合併
-相關: [docs/每週劇情.md, docs/決定/0031-每週劇情全自動.md]
+相關: [docs/規劃/劇情/每週劇情.md, docs/決定/0031-每週劇情全自動.md]
 ---
 
 ## 為什麼要改

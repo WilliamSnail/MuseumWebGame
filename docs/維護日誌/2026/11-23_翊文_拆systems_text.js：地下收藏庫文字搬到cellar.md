@@ -35,4 +35,4 @@ PR: 無
 ## 給下一個人
 
 - systems_text.js 現在 800 行，還有 400 行空間；下壹個該拆的是 CLIENT_LINES、LEGACY_TEXT／TRAIT_TEXT（參觀者繼承）或 FUN_TEXT／HOLIDAY_TEXT（節日）
-- 舊文件裡的行號（docs/規劃/延伸世界展品整理）是 11-22 的，沒更新
+- 舊文件裡的行號（docs/規劃/劇情/舊內容原文索引）是 11-22 的，沒更新

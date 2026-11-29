@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 新功能
-範圍: [web/src/ui_screens2.js, web/src/css/libset2.css, web/src/css/tabx.css, web/src/main.js, docs/class名單.md, shared/notices.js]
+範圍: [web/src/ui_screens2.js, web/src/css/libset2.css, web/src/css/tabx.css, web/src/main.js, docs/規則/class名單.md, shared/notices.js]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過
@@ -20,7 +20,7 @@ PR: 無
 - 圖庫套 onescreen 骨架：上傳框收成壹條，每個心情壹列（在左邊裡面捲），右邊預覽和「對準你的圖」滑桿；手機直拿預覽縮小排在最下面，橫拿左右分開。
 - 設定套 onescreen 骨架：分成 一般（字大小、動畫、大廳樣子、節日外觀、換日說明、手機直拿提醒、模式）／聲音（開關、音量、試聽）／存檔（存檔碼、清除、版本）／怎麼玩 四個頁籤（黃銅牌，tabx.css 設定的變數），壹頁壹組，整頁不捲，內容在框裡自己捲。選項、存檔、匯出入的程式沒動，只是照每列的名字決定放在哪壹頁。
 - 手機直拿設定的選項按鈕不再被擠成直條，說明字放在按鈕下面。
-- docs/class名單.md 登記 lib-／set-；館方公告 library-set-new。
+- docs/規則/class名單.md 登記 lib-／set-；館方公告 library-set-new。
 
 ## 怎麼確認的
 

@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 內容
-範圍: [content/story/帳本.json, docs/世界觀主旨.md]
+範圍: [content/story/帳本.json, docs/規劃/劇情/世界觀主旨.md]
 PR: 無
 版本: 2026.11.11-1
 測試: node tools/week_check.cjs、node tools/npc_check.cjs 過；node test/week_check.test.cjs 70 過 0 失敗

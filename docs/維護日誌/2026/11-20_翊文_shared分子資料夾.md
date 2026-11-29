@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 修正
-範圍: [shared/casino/, shared/coop/, shared/cellar/, shared/discord/, tools/copy_shared.cjs, tools/check_imports.cjs, tools/books_sign_check.cjs, test/load_shared.cjs, test/holders_follow.test.cjs, docs/架構.md]
+範圍: [shared/casino/, shared/coop/, shared/cellar/, shared/discord/, tools/copy_shared.cjs, tools/check_imports.cjs, tools/books_sign_check.cjs, test/load_shared.cjs, test/holders_follow.test.cjs, docs/規則/架構.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過、npm run build 成功、node tools/check_imports.cjs 過、functions 的 casino／coop／discord／index 在 Node 載得起來、畫面沒在瀏覽器看（只搬位置）

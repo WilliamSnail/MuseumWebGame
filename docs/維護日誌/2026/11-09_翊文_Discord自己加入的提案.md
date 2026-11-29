@@ -3,12 +3,12 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [docs/Discord聯動規劃.md, docs/決定/0051-Discord聯動.md, tools/ship.cjs, test/tools.test.cjs]
+範圍: [docs/規劃/多人/Discord聯動規劃.md, docs/決定/0051-Discord聯動.md, tools/ship.cjs, test/tools.test.cjs]
 PR: 無
 版本: 2026.11.08-1
 測試: npm test 全過
 狀態: 待合併
-相關: [docs/Discord聯動規劃.md, docs/決定/0051-Discord聯動.md, docs/決定/0033-管理員介面.md]
+相關: [docs/規劃/多人/Discord聯動規劃.md, docs/決定/0051-Discord聯動.md, docs/決定/0033-管理員介面.md]
 ---
 
 ## 為什麼要改

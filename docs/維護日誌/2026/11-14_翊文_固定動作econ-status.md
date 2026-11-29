@@ -3,12 +3,12 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 文件
-範圍: [tools/fb_task.cjs, tools/econ_check.cjs, .github/workflows/firebase-task.yml, test/fb_task.test.cjs, test/econ_check.test.cjs, docs/經濟自我檢查.md]
+範圍: [tools/fb_task.cjs, tools/econ_check.cjs, .github/workflows/firebase-task.yml, test/fb_task.test.cjs, test/econ_check.test.cjs, docs/操作/經濟自我檢查.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；沒在正式站按過（要翊文同意才按）
 狀態: 待合併
-相關: [docs/經濟自我檢查.md]
+相關: [docs/操作/經濟自我檢查.md]
 ---
 
 ## 為什麼要改

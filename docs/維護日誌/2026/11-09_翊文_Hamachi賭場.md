@@ -3,12 +3,12 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 新功能
-範圍: [shared/casino_table.js, shared/party.js, functions/casino_table.js, functions/party.js, functions/coop.js, database.rules.json, web/src/ui_casino_table.js, web/src/ui_party.js, web/src/ui_screens1.js, test/casino_table.test.cjs, shared/casino.js, shared/casino_text.js, shared/casino_wallet.js, shared/config.js, shared/notices.js, shared/gifts.js, shared/visit.js, functions/casino.js, functions/index.js, web/src/ui_casino.js, web/src/css/casino.css, web/src/ui_core.js, web/src/ui_screens2.js, web/src/ui_visit.js, web/src/debug_boot.js, web/src/main.js, test/casino.test.cjs, test/sim_casino.cjs, test/run_all.cjs, test/load_shared.cjs, test/esm_smoke.mjs, test/gifts.test.cjs, test/visit.test.cjs, tools/check_imports.cjs, docs/決定/0040-Hamachi賭場.md, docs/賭場規劃.md, docs/現況.md, docs/架構.md, docs/Firebase做法.md]
+範圍: [shared/casino_table.js, shared/party.js, functions/casino_table.js, functions/party.js, functions/coop.js, database.rules.json, web/src/ui_casino_table.js, web/src/ui_party.js, web/src/ui_screens1.js, test/casino_table.test.cjs, shared/casino.js, shared/casino_text.js, shared/casino_wallet.js, shared/config.js, shared/notices.js, shared/gifts.js, shared/visit.js, functions/casino.js, functions/index.js, web/src/ui_casino.js, web/src/css/casino.css, web/src/ui_core.js, web/src/ui_screens2.js, web/src/ui_visit.js, web/src/debug_boot.js, web/src/main.js, test/casino.test.cjs, test/sim_casino.cjs, test/run_all.cjs, test/load_shared.cjs, test/esm_smoke.mjs, test/gifts.test.cjs, test/visit.test.cjs, tools/check_imports.cjs, docs/決定/0040-Hamachi賭場.md, docs/規劃/賭場/賭場規劃.md, docs/現況.md, docs/規則/架構.md, docs/操作/Firebase做法.md]
 PR: 無
 版本: 2026.11.08-1
 測試: npm test 全過（賭場 45 項、同桌 19 項是新的）、vite build 成功、模擬 test/sim_casino.cjs 每格 30 萬手、瀏覽器經過第 6 套模擬器叫到真的 casino、casinoTable Function（假帳號 小明、小華，假的舊資料）看過電腦 1366 和手機 375，兩個分頁同桌走過一圈；聲音沒有（賭場沒有新聲音，用現成的 coin、unlock、error、flip）
 狀態: 待合併
-相關: [docs/決定/0040-Hamachi賭場.md, docs/賭場規劃.md, docs/決定/0009-不做真錢.md, docs/決定/0036-合作地下的玩法.md]
+相關: [docs/決定/0040-Hamachi賭場.md, docs/規劃/賭場/賭場規劃.md, docs/決定/0009-不做真錢.md, docs/決定/0036-合作地下的玩法.md]
 ---
 
 ## 為什麼要改

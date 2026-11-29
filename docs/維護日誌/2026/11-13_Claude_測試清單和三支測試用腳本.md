@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [docs/測試清單.md, tools/qa_seed_save.cjs, tools/qa_lost_card.cjs, tools/qa_casino_ev.cjs, tools/README.md]
+範圍: [docs/操作/測試清單.md, tools/qa_seed_save.cjs, tools/qa_lost_card.cjs, tools/qa_casino_ev.cjs, tools/README.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；npm run build 成功；三支腳本都在第 3 套模擬器實際跑過
@@ -17,7 +17,7 @@ PR: 無
 
 ## 改了什麼
 
-- 新增 docs/測試清單.md：怎麼開獨立的模擬器和第二個網址、三種尺寸怎麼量、拖拉、兩個分頁打一場、招領單、名牌空白、借錢、餐車、館友來過，每次回歸要確認的清單
+- 新增 docs/操作/測試清單.md：怎麼開獨立的模擬器和第二個網址、三種尺寸怎麼量、拖拉、兩個分頁打一場、招領單、名牌空白、借錢、餐車、館友來過，每次回歸要確認的清單
 - 新增 tools/qa_seed_save.cjs：給模擬器裡的玩家放一份有 N 隻佩佩的挑戰存檔，測合作地下和打怪不用先做佩佩
 - 新增 tools/qa_lost_card.cjs：直接在模擬器寫一張招領單
 - 新增 tools/qa_casino_ev.cjs：用真的規則函式抽很多次，看餐車每種餐點平均拿回幾成、贏牌抽券的期望值（決定 0070）

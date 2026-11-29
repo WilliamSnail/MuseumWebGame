@@ -3,12 +3,12 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [docs/Discord聯動規劃.md, 規劃.md, docs/現況.md]
+範圍: [docs/規劃/多人/Discord聯動規劃.md, 規劃.md, docs/現況.md]
 PR: 無
 版本: 2026.11.08-1
 測試: npm test 全過
 狀態: 待合併
-相關: [docs/Discord聯動規劃.md, docs/賭場規劃.md, docs/決定/0045-活動開跑通知和今日館訊八點半.md, docs/決定/0051-Discord聯動.md]
+相關: [docs/規劃/多人/Discord聯動規劃.md, docs/規劃/賭場/賭場規劃.md, docs/決定/0045-活動開跑通知和今日館訊八點半.md, docs/決定/0051-Discord聯動.md]
 ---
 
 ## 為什麼要改
@@ -23,7 +23,7 @@ PR: 無
 
 ## 改了什麼
 
-- 新增 `docs/Discord聯動規劃.md`：三步、架構、安全、技術風險、要翊文做和決定的事。
+- 新增 `docs/規劃/多人/Discord聯動規劃.md`：三步、架構、安全、技術風險、要翊文做和決定的事。
 - `規劃.md` 第九節、`docs/現況.md` 指過去。
 
 ## 怎麼確認的

@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 新功能
-範圍: [web/src/ui_screens2.js, web/src/css/pillow2.css, web/src/main.js, docs/class名單.md, shared/notices.js]
+範圍: [web/src/ui_screens2.js, web/src/css/pillow2.css, web/src/main.js, docs/規則/class名單.md, shared/notices.js]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過
@@ -19,7 +19,7 @@ PR: 無
 
 - 抱枕工作台套 onescreen 骨架：標題壹行｜左：抱枕（吃剩下的高度）＋三排選項｜右：名牌、可能性、做的鈕、抱抱提示｜最下面收藏抽屜（onescreenDrawer）。整頁不捲；右欄放不下就在自己裡面捲。
 - 手機直拿：抱枕 → 名牌和「做」→ 三排選項（選項排在下面，主區自己捲）；手機橫拿：左抱枕和選項、右名牌和「做」，標題和回大廳擠壹行，可能性、抱抱提示收起來。
-- 只動排版：做、抱、塞棉花、收藏抽屜的行為沒改。docs/class名單.md 登記；館方公告 pillow-new。
+- 只動排版：做、抱、塞棉花、收藏抽屜的行為沒改。docs/規則/class名單.md 登記；館方公告 pillow-new。
 
 ## 怎麼確認的
 

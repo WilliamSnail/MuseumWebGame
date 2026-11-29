@@ -1,5 +1,5 @@
 // ================================================================
-//  參觀館友的展廳、送佩佩、伺服器的信（多人版 M2，docs/規劃/多人實作.md）。對方不在線也能用。
+//  參觀館友的展廳、送佩佩、伺服器的信（多人版 M2，docs/規劃/多人/多人實作.md）。對方不在線也能用。
 //  規則在 shared/social/gifts.js、shared/social/mailbox.js；一次呼叫要做的事在 shared/social/visit.js 的 step…（純函式，測試 test/game/visit.test.cjs）。
 //  這裡只讀資料庫、叫 step、在同一個 Firestore 交易裡寫回去。
 //  資料（都只有 Functions 讀寫，firestore.rules 沒開給瀏覽器）：

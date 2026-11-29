@@ -3,12 +3,12 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 伺服器
-範圍: [web/src/net_firebase.js, web/src/firebase_config.js, web/src/net.js, web/src/ui_core.js, web/src/ui_login.js, functions/index.js, functions/package.json, firebase.json, .firebaserc, firestore.rules, firestore.indexes.json, database.rules.json, tools/emulators.cjs, tools/copy_shared.cjs, package.json, .gitignore, shared/logic3.js, docs/Firebase做法.md, docs/決定/0020-多人玩法的數字和說話.md, docs/決定/0021-部署改用Firebase.md, docs/決定/0012-自架先A後B.md, AGENTS.md, docs/架構.md, docs/多人實作.md, docs/現況.md, 規劃.md]
+範圍: [web/src/net_firebase.js, web/src/firebase_config.js, web/src/net.js, web/src/ui_core.js, web/src/ui_login.js, functions/index.js, functions/package.json, firebase.json, .firebaserc, firestore.rules, firestore.indexes.json, database.rules.json, tools/emulators.cjs, tools/copy_shared.cjs, package.json, .gitignore, shared/logic3.js, docs/操作/Firebase做法.md, docs/決定/0020-多人玩法的數字和說話.md, docs/決定/0021-部署改用Firebase.md, docs/決定/0012-自架先A後B.md, AGENTS.md, docs/規則/架構.md, docs/規劃/多人/多人實作.md, docs/現況.md, 規劃.md]
 PR: 無
 版本: 2026.11.08-1
 測試: npm test 全過；vite build 成功；sim.cjs 1000 跟拆融合之前一樣；模擬器開起來，瀏覽器兩個分頁（小明、小華）在 Firebase 上登入、建館友、存檔、互相看到在哪個房間；正式的 Firebase 專案還沒開，沒部署
 狀態: 本機完成
-相關: [docs/決定/0021-部署改用Firebase.md, docs/Firebase做法.md]
+相關: [docs/決定/0021-部署改用Firebase.md, docs/操作/Firebase做法.md]
 ---
 
 ## 為什麼要改
@@ -21,7 +21,7 @@ PR: 無
 ## 改了什麼
 
 - **決定**：0020（來訪 +2、一天 5 次；合作 2–4 人每人 1–2 隻；不限次數、每天前 3 趟有獎勵；快速短句＋叫聲，也要自由打字；其他結局也能退休）、0021（改用 Firebase，取代 0012）。規劃第十節第 9、11、23、25 題標已決定。
-- **Firebase 的做法**（`docs/Firebase做法.md`）：資料放哪裡、誰能讀寫、哪些事由 Functions 做、`NET` 怎麼對過去、本機怎麼跑、要翊文做的事。
+- **Firebase 的做法**（`docs/操作/Firebase做法.md`）：資料放哪裡、誰能讀寫、哪些事由 Functions 做、`NET` 怎麼對過去、本機怎麼跑、要翊文做的事。
 - **設定和規則**：`firebase.json`（Hosting、Firestore、Realtime Database、Functions、模擬器的連接埠）、`.firebaserc`（本機用 `demo-pepe4`）、`firestore.rules`（館友才能讀寫；存檔只有自己、`rev` 要加一）、`database.rules.json`（在線名單、給我的通知）、`firestore.indexes.json`（存檔的字串不建索引）。
 - **Functions**（`functions/`）：先做 `join`：第一次登入檢查邀請名單、建館友（Firestore 和 Realtime Database 兩邊都記）。模擬器裡 `@dev.local` 的帳號不用邀請。
 - **畫面的 NET 改接 Firebase**：新的 `web/src/net_firebase.js`，介面跟原本的 `net.js` 一模一樣，畫面只改了 import 那一行（`ui_core.js`、`ui_login.js`）。
@@ -49,7 +49,7 @@ PR: 無
 - **`fuseTogether` 還沒有測試**（規則寫好了，還沒接 Functions、還沒有畫面）。下一步：Functions 的邀請、隊伍、`fuseTogether`，加上它的測試。
 - 上線提示、衝突、改暱稱、隱身、登出在 Firebase 上**還沒有一項一項重走**（Node 版都走過；`NET` 的介面一樣，但裡面換了）。
 - 送佩佩、參觀展廳（M2）的伺服器部分要改寫成 Functions；規則 `shared/gifts.js` 已經好了（subagent，另一篇日誌）。
-- 真的 Firebase 專案還沒開：`web/src/firebase_config.js` 的 `test`、`prod` 是空的；GitHub Actions 自動部署還沒設。要翊文做的事寫在 `docs/Firebase做法.md` 第七節。
+- 真的 Firebase 專案還沒開：`web/src/firebase_config.js` 的 `test`、`prod` 是空的；GitHub Actions 自動部署還沒設。要翊文做的事寫在 `docs/操作/Firebase做法.md` 第七節。
 - 邀請名單（`invites/{email}`）還沒有管理介面，開給朋友前要做（或先在後台手動加）。
 - Functions 的 `firebase-functions` 版本，模擬器說有新版（有不相容的改動），之後再升級。
 - npm 新版預設不跑安裝腳本：`re2`、`protobufjs` 的沒有跑，模擬器照樣可以用。
