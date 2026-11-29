@@ -76,7 +76,7 @@ function extendIssues({ p, day, ledger }) {
 // ---------- 規劃寫好的劇本（11-24，翊文：「你做真正的規劃……排程每天只做細節補足，並結合時事」，決定 0156） ----------
 // 帳本 extend.weeks.<週>.script.dN：{ scene, must: [{ where, text }], san: [{ where, spec }], free }。今天有劇本，must 的句子要原樣出現在今天的檔對應的地方（空白、換行不算），san 的擲法也要在那個地方找得到。
 const readSrc = week => { try { return fs.readFileSync(path.join(ROOT, "content", "weeks", week, "靈感來源.md"), "utf8"); } catch (e) { return ""; } };
-const SCRIPT_PART = { 房間: d => d.adds, 今日特展: d => d.show, 書: d => d.books, 公佈欄: d => d.board, 任務: d => [d.daily, d.weeklyWords], 賭場: d => d.casino, 讀懂: d => d.understand, 市場: d => d.market };
+const SCRIPT_PART = { 房間: d => d.adds, 今日特展: d => d.show, 書: d => d.books, 公佈欄: d => d.board, 前情: d => d.recap, 任務: d => [d.daily, d.weeklyWords], 賭場: d => d.casino, 讀懂: d => d.understand, 市場: d => d.market };
 const strOf = o => Array.isArray(o) ? o.map(strOf).join("|") : isObj(o) ? Object.keys(o).map(k => strOf(o[k])).join("|") : o == null ? "" : String(o);
 const squash = s => String(s).split(/\s+/).join("");
 function scriptIssues({ p, day, ledger }) {

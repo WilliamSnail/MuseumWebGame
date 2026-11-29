@@ -16,7 +16,7 @@ const LEDGER = path.join(ROOT, "content", "story", "帳本.json");
 const SETTINGS = path.join(ROOT, "content", "排程設定.json");
 
 // 字數（畫面上看得到的字；書頁不算換行）
-const LIMITS = { foeName: 12, foeText: 40, foeCard: 80, weeklyWords: 40, weekTitle: 16, summaryLine: 60, lineName: 16, anomalyTitle: 24, anomalyText: 60, board: 44,
+const LIMITS = { foeName: 12, foeText: 40, foeCard: 80, weeklyWords: 40, weekTitle: 16, summaryLine: 60, lineName: 16, anomalyTitle: 24, anomalyText: 60, board: 44, recap: 60,
   bookTitle: 16, spine: 6, page: 120, bookHint: 40, showTitle: 14, showIntro: 60, workTitle: 14, workLine: 50,
   roomTitle: 14, roomHint: 26, roomIntro: 50, roomLine: 50, choiceLabel: 16, resultText: 50, svgText: 40, real: 50, realMax: 3,
   understandText: 80, understandFrom: 24, understandHint: 40, understandPerDay: 2, understandNeedMax: 6, // 線索和看懂（shared/story/clues.js）
@@ -41,6 +41,29 @@ const POWER = { 1: [11, 13], 2: [15, 16], 3: [17, 19], 4: [19, 21], 5: [20, 23] 
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const len = s => [...String(s).replace(/\n/g, "")].length;
+const RECAP_FROM = "2026-11-30"; // 這天起每天要有 recap（本週頁的「前情」）
+// 劇本的必寫句要放得進今天的檔：超過那個地方的字數上限，排程原樣放就過不了檢查（11-29：W49 d1 公佈欄兩句 84 字，上限 44）
+// 公佈欄、前情是整個欄位壹串字，同壹天的句子加起來算；其他地方壹句壹行
+const SCRIPT_LIMITS = { 公佈欄: { max: LIMITS.board, sum: true }, 前情: { max: LIMITS.recap, sum: true }, 房間: { max: LIMITS.roomLine }, 今日特展: { max: LIMITS.workLine }, 書: { max: LIMITS.page }, 任務: { max: LIMITS.weeklyWords }, 讀懂: { max: LIMITS.understandText } };
+const SCRIPT_LIMIT_FROM = "2026-W49";
+function scriptLengthIssues(ledger) {
+  const out = [], weeks = (ledger && ledger.extend && ledger.extend.weeks) || {};
+  Object.keys(weeks).filter(k => k >= SCRIPT_LIMIT_FROM && weeks[k] && weeks[k].script).forEach(k => {
+    for (let n = 1; n <= 7; n++) {
+      const sc = weeks[k].script["d" + n], must = (sc && Array.isArray(sc.must) ? sc.must : []).filter(m => m && typeof m.text === "string");
+      if (!sc) continue;
+      const at = `extend.weeks.${k}.script.d${n}`;
+      if (!must.some(m => m.where === "前情")) out.push(`${at} 要有壹句「前情」（每天開頭一句，只放畫面）`);
+      Object.keys(SCRIPT_LIMITS).forEach(w => {
+        const L = SCRIPT_LIMITS[w], xs = must.filter(m => m.where === w);
+        const list = L.sum ? (xs.length ? [xs.map(m => m.text).join("")] : []) : xs.map(m => m.text);
+        list.forEach(t => { if (len(t) > L.max) out.push(`${at} 的「${w}」必寫句太長，放不進今天的檔（${len(t)} 字，最多 ${L.max}）：${t.slice(0, 20)}…`); });
+      });
+      must.filter(m => m.text.includes("一")).forEach(m => out.push(`${at} 的必寫句是畫面上的字，用「壹」：${m.text.slice(0, 20)}…`));
+    }
+  });
+  return out;
+}
 const asList = v => Array.isArray(v) ? v : v ? [v] : [];
 
 // 讀 content/weeks/ 下面所有的 .json：{ "2026-W46/week.json": 內容 }。讀不出來的放進 bad
@@ -273,6 +296,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     if (o.date && d.date > G.addDays(today, 1)) E(where, `${d.date} 還沒到（今天 ${today}）：還沒到的天不先寫，不然會被先看到（第六節）`);
     if (d.holiday != null && typeof d.holiday !== "string") E(where, "holiday 要是節日的名字或 null");
     text(where + ".board", d.board, LIMITS.board);
+    if (!o.spare && ((o.date && o.date >= RECAP_FROM) || d.recap !== undefined)) text(where + ".recap", d.recap, LIMITS.recap); // 每天開頭的前情（翊文 11-29）
     const ids = (kind, id) => { if (typeof id !== "string" || !id) { E(where, `${kind} 要有 id`); return; } if (ctx.ids.has(id)) E(where, `id「${id}」這週用過了（書、任務、畫、房間的 id 一週裡不能重複）`); ctx.ids.add(id); };
     asList(d.adds).forEach((r, i) => { ids("房間", r && r.id); roomOk(`${where}.adds[${i}]`, r, ctx); if (r && r.id) ctx.rooms.add(r.id); });
     if (asList(d.adds).length > 2) E(where, "一天最多加 2 個房間");
@@ -711,6 +735,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     if (L.revealBeats != null) checkRevealBeats(L, G, E, W, `${lw}.revealBeats`, nowWeek);
     // 延伸世界（翊文 11-22）：六週表、人物線、旁證審查；沒有 extend 的舊帳本照常
     checkExtend(L, E, W, lw);
+    scriptLengthIssues(L).forEach(msg => E(lw, msg)); // 劇本的必寫句放得進今天的檔、每天有前情（11-29）
     // 子主旨和世界的層（docs/規劃/劇情/世界觀主旨.md）：沒有 main.subthemes 的舊帳本照常
     checkSubthemes(L, E, W, lw);
     // 兩週壹段、地圖計畫、館外地圖資料（翊文 11-16）
@@ -1035,4 +1060,4 @@ function main() {
   console.log(`每週劇情：正式週 ${n} 週、備用週 ${f} 週、備用的一天 ${s} 天，都過了${r.warnings.length ? `（${r.warnings.length} 個警告）` : ""}`);
 }
 if (require.main === module) main();
-module.exports = { MARKET_BANNED, checkUnits, checkMapFile, checkRevealBeats, checkContent, checkBundle, readWeeks, readJSON, LIMITS, BANNED, LEDGER, SETTINGS, WEEKS };
+module.exports = { scriptLengthIssues, SCRIPT_LIMITS, RECAP_FROM, MARKET_BANNED, checkUnits, checkMapFile, checkRevealBeats, checkContent, checkBundle, readWeeks, readJSON, LIMITS, BANNED, LEDGER, SETTINGS, WEEKS };

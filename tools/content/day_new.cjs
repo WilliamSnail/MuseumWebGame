@@ -49,6 +49,7 @@ function skeleton(p, wk, ledger) {
     adds: [],
   };
   if (!p.market.weekend) d.market = [TODO, TODO, TODO];
+  if (p.date >= "2026-11-30") d.recap = TODO; // 本週頁的「前情」（翊文 11-29）
   return d;
 }
 const SKEL_KEYS = ["day", "date", "holiday", "board", "books", "daily", "show", "adds"];

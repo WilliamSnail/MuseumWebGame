@@ -384,6 +384,7 @@ function weekPane(W, draw, m) {
   const head = h("div", { class: "sp-head" },
     h("p", { class: "sp-kicker" }, `本週地下收藏庫・第 ${W.dayNo} 天／7 天・這週還剩 ${weekLeftText(nowMs(), W.start)}`),
     h("h2", null, `〈${W.title}〉`), W.summary.map(s => h("p", null, ptMark(s))),
+    d && d.recap ? h("p", { class: "sp-question sp-recap" }, h("span", null, "前情"), d.recap) : null,
     W.question ? h("p", { class: "sp-question" }, h("span", null, "本週疑點"), W.question) : null,
     h("div", { class: "sp-go" }, btn([icon("book"), " 圖書館的書架"], () => { m.close(); go("origin", { tab: "weekly" }); }, "small"),
       d && d.show ? btn([icon("gallery"), ` 今日特展：${d.show.title}`], () => { m.close(); go("gallery", { show: true }); }, "small") : null,

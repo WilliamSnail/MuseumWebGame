@@ -100,7 +100,7 @@ function checkExtend(L, E, W, lw) {
     if (x.script !== undefined) {
       if (!isObj(x.script)) E(w, "script 要是物件 { d3: {…}, … }");
       else Object.keys(x.script).filter(k => k !== "note").forEach(k => {
-        const sc = x.script[k], sw = w + ".script." + k, WH = ["房間", "今日特展", "書", "公佈欄", "任務", "賭場", "讀懂", "市場"];
+        const sc = x.script[k], sw = w + ".script." + k, WH = ["房間", "今日特展", "書", "公佈欄", "前情", "任務", "賭場", "讀懂", "市場"];
         if (!/^d[1-7]$/.test(k)) { E(sw, "鍵要是 d1～d7（或 note）"); return; }
         if (!isObj(sc)) { E(sw, "要是物件 { scene, must, san, free }"); return; }
         if (typeof sc.scene !== "string" || sc.scene.trim().length < 20) E(sw, "scene 要寫這天的場景（20 字以上）");

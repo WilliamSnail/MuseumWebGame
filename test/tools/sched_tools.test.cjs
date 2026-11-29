@@ -374,5 +374,20 @@ T("時事：週二起靈感來源要有 ## dN、網址、「劇情：」；搜�
   assert.deepStrictEqual(C.newsIssues({ p: { ...p, weekday: 1 }, srcText: "" }), []);
 });
 
+T("每天的前情和劇本必寫句的字數（11-29）：公佈欄一天合起來超過上限要報、沒有前情要報、用「一」要報；W48 以前不查", () => {
+  const WC = require("../../tools/content/week_check.cjs");
+  const led = (must, week = "2026-W49") => ({ extend: { weeks: { [week]: { script: { d1: { must } } } } } });
+  const recap = { where: "前情", text: "昨天掛回壹幅畫。" };
+  assert.deepStrictEqual(WC.scriptLengthIssues(led([recap, { where: "公佈欄", text: "信夾在地板縫裡。" }])), []);
+  const long = { where: "公佈欄", text: "字".repeat(30) };
+  assert.ok(has(WC.scriptLengthIssues(led([recap, long, long])), "公佈欄"), "兩句合起來超過");
+  assert.ok(has(WC.scriptLengthIssues(led([recap, { where: "房間", text: "字".repeat(51) }])), "房間"));
+  assert.ok(has(WC.scriptLengthIssues(led([long])), "前情"));
+  assert.ok(has(WC.scriptLengthIssues(led([recap, { where: "書", text: "只剩一格。" }])), "壹"));
+  assert.deepStrictEqual(WC.scriptLengthIssues(led([long, long], "2026-W48")), []);
+  const real = require("../../content/story/帳本.json");
+  assert.deepStrictEqual(WC.scriptLengthIssues(real), []);
+});
+
 console.log(`${pass} passed, ${fail} failed（每日排程優化）`);
 process.exit(fail ? 1 : 0);
