@@ -11,7 +11,7 @@ import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
 import { CATS, CORE_TOTAL, FAILED, RARITY_ORDER, RNG, ROLLED, activeQuirks, addMyth, understandTarget, allChapters, allOpts, asList, baseOpts, blockedWhy, bookMyth, canMake, chapterOpen, clampN, codexCount, d100Faces, dailyCommissions, decoOpen, describePepe, doUnlock, exhibitById, exhibitOpen, fill, finishChapter, finishMake, galleryInsp, isBlocked, isFree, isUnlocked, knownTotal, makeCost, maniaQuirk, maxSan, miniReward, moodRecovery, newProfile, num, optOf, pad, partOf, pepeKey, pickOne, possibilities, progressEvents, pushRoll, quirkName, rarityOfRoll, rarityRank, moodNoteOf, readOrigin, reviewsLeft, sanSpecFor, spendRange, startMake, unlockState, usable, viewExhibit, viewsToday } from "../../../shared/core/logic.js";
 import { bookSequels, hasUp, sequelAppendixOpen, sequelEvents, sequelOpen, unlockSequel } from "../../../shared/core/logic_base.js";
-import { cellarFloors, cellarFxShort, cellarPartFx, cellarPickFx, fusionLeft, hasTalent, understandList, rereadTry, rereadReady, rerollTens, rerollsLeft, roomProgress, sequelVisible, skillCheck, upgradeState } from "../../../shared/core/systems.js";
+import { cellarFloors, cellarFxShort, cellarPartFx, cellarPickFx, fusionLeft, hasTalent, understandList, rereadTry, rereadReady, rerollTens, rerollsLeft, roomProgress, sequelVisible, sequelsAfter, skillCheck, upgradeState } from "../../../shared/core/systems.js";
 import { jobInfo } from "../../../shared/core/legacy.js";
 import { FRESH_KEY, freshRooms, freshUnder, isFresh } from "../../../shared/core/fresh.js";
 import { nextStep } from "../../../shared/core/guide.js";
@@ -453,8 +453,7 @@ SCREENS.origin = (root, params) => {
   }
   const forbList = [];
   FORBIDDEN_BOOKS.concat(typeof BOOK4 !== "undefined" && (P.keys.book4 || isFree(P)) ? [BOOK4] : []).forEach(b => {
-    forbList.push(b);
-    for (let s = bookSequels().find(x => x.after === b.id); s; s = bookSequels().find(x => x.after === s.id)) forbList.push(s);
+    forbList.push(b, ...sequelsAfter(b.id));
   });
   // 續集接在哪壹本後面（翊文 11-09：「禁書的哪個是哪壹個的續集有點難看得出來」）：書背寫上第壹本的名字，也貼著那壹本放
   const seriesRoot = b => { let r = b; while (r && r.after) { const id = r.after; r = forbList.find(x => x.id === id); } return r || b; };

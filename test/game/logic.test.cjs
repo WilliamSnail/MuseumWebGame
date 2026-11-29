@@ -1544,6 +1544,14 @@ T("禁書的通用解鎖條件：from 日期、clue 線索、understood 讀懂�
   assert.strictEqual(G.sequelCondition(P, { need: "cellarEnd" }), false, "舊的寫法照舊"); assert.ok(!G.sequelAppendixOpen(P, { id: "y" }));
   G.setNowClock(null);
 });
+T("禁書續集：每壹本都接得上書架（同壹本後面可以接好幾本）；寫 from 日期的，那天以前連蓋著的都不出現", () => {
+  const onShelf = G.FORBIDDEN_BOOKS.concat([G.BOOK4]).flatMap(b => G.sequelsAfter(b.id)).map(s => s.id);
+  assert.deepStrictEqual(onShelf.slice().sort(), G.BOOK_SEQUELS.map(s => s.id).sort(), "有續集不會出現在書架上");
+  const P = fresh(), s = G.BOOK_SEQUELS.find(x => x.id === "book5a"); P.mythFrom.book1 = "2026-11-20";
+  G.setNowClock(() => Date.parse("2026-11-29T10:00:00+08:00")); assert.ok(!G.sequelVisible(P, s)); assert.ok(G.sequelVisible(P, G.BOOK_SEQUELS.find(x => x.id === "book1b")), "沒寫日期的照舊");
+  G.setNowClock(() => Date.parse("2026-11-30T10:00:00+08:00")); assert.ok(G.sequelVisible(P, s)); delete P.mythFrom.book1; assert.ok(!G.sequelVisible(P, s), "沒讀過上壹本不出現");
+  G.setNowClock(null);
+});
 T("物品說明能帶來歷：LIMITED_TEXT 的 origin 會出現在 limitedInfo；沒寫的是空字串", () => {
   const T0 = G.LIMITED_TEXT["foe-f1g"]; assert.strictEqual(G.limitedInfo("foe-f1g").origin, T0.origin || "");
   const keep = T0.origin; T0.origin = "測試的來歷。"; assert.strictEqual(G.limitedInfo("foe-f1g").origin, "測試的來歷。"); delete T0.origin; assert.strictEqual(G.limitedInfo("foe-f1g").origin, ""); if (keep) T0.origin = keep;
