@@ -1,5 +1,7 @@
 # 給 AI 重複用的腳本
 
+> 最後確認：2026-11-29（Claude：資料夾表、新腳本 move_paths、doc_paths、repeat_check、term_check 對得上）
+
 翊文 11-09：
 
 > 「有各種需要腳本加速，讓AI不用太多一步步做的地方都可以寫來重複利用」

@@ -174,6 +174,7 @@ const STEPS = [
   ["世界擴展準則的檢查擋得住壞的（定案事實原句、帳本的規則編號、階梯、方向，11-29）", ["test/tools/world_check.test.cjs"]],
   ["世界擴展準則（定案事實清單和帳本，docs/規劃/劇情/世界擴展準則.md）", ["tools/content/world_check.cjs"]],
   ["引用的文件路徑要存在、搬檔改引用（docs 重整，11-29）", ["test/tools/doc_paths.test.cjs"]],
+  ["入口文件要有「最後確認」日期、文件的「壹」自動改（11-29）", ["test/tools/doc_fresh.test.cjs"]],
   ["退役的設定用語（差壹隻、館與館借人補帳）不再當現行設定（決定 0168）", ["test/tools/term_check.test.cjs"]],
   ["交代人互動台詞（content/givers）", ["tools/check/givers_check.cjs"]],
   ["世界經濟的名單和腳本（單位的樹、兩層加總、股票只掛一處、劇情單位、NPC 的隸屬、world:unit／npc／gdp，決定 0086）", ["test/world/world.test.cjs"]],

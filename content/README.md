@@ -1,5 +1,7 @@
 # content/：每週劇情的內容（格式）
 
+> 最後更新：2026-11-29（11-29 只改了路徑和 keep 欄位；整份還沒逐節確認）
+
 > 2026-11-09 寫（Claude）。給每週一 04:30、每天 04:30 的排程看，人也可以看。
 > 規劃在 `docs/規劃/劇情/每週劇情.md`；排程每一步怎麼做在 `content/排程說明.md`。
 > 遊戲的規則在 `shared/story/core.js`，畫面在 `web/src/panels/ui_story.js`，檢查程式 `tools/content/week_check.cjs`（`npm test` 會跑）。

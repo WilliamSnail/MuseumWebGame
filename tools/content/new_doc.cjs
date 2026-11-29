@@ -89,13 +89,13 @@ function main() {
   const [y, mo, d] = now.slice(0, 10).split("-");
   if (s.decision) {
     const dir = path.join(ROOT, "docs", "決定"), num = nextDecision(fs.readdirSync(dir)), f = path.join(dir, `${num}-${safeName(s.decision.title)}.md`);
-    fs.writeFileSync(f, decisionText(s.decision, num, now));
+    fs.writeFileSync(f, require("../dev/doc_yi_fix.cjs").fixText(decisionText(s.decision, num, now)));
     s.related = [...(s.related || []), `docs/決定/${path.basename(f)}`];
     console.log(path.relative(ROOT, f));
   }
   const log = path.join(ROOT, "docs", "維護日誌", y, `${mo}-${d}_${s.author || "翊文"}_${safeName(s.topic)}.md`);
   if (fs.existsSync(log)) throw new Error(`已經有了：${log}`);
-  fs.writeFileSync(log, logText(s, now, versionNow()));
+  fs.writeFileSync(log, require("../dev/doc_yi_fix.cjs").fixText(logText(s, now, versionNow()))); // 日誌用一般的「一」（11-29，code_rules 第 11 條）
   console.log(path.relative(ROOT, log));
   console.log(spawnSync(process.execPath, ["tools/check/log_index.cjs"], { cwd: ROOT, encoding: "utf8" }).stdout.trim());
 }
