@@ -11,6 +11,17 @@ T("只列今天發布的館方公告、照分段、特展活動不列", () => {
   assert.ok(!s.includes("今天的重點"), "三則以下不挑重點");
   assert.ok(s.includes("・A") && s.includes("・C") && !s.includes("・B") && !s.includes("・D"));
 });
+T("重點的壹句說明不從句子中間切（11-29 翊文：段落好像沒寫完）", () => {
+  const one = t => G.dcOneLine({ sections: [["", [t]]] });
+  assert.strictEqual(one("短句。後面不要"), "短句");
+  const lng = "台股、美股可以直接打金額買賣，不用自己算股數；買得到不到壹股的零碎股（最小萬分之壹股），花的錢不會超過你打的金額，還有很多很多字";
+  const r = one(lng);
+  assert.ok(r.length <= G.DC_ONE_MAX && !r.endsWith("…") && lng.startsWith(r) && /[，；：]/.test(lng[r.length]), "要停在逗號前：" + r);
+  const p = one("美股從美東 04:00 的盤前就開始交易（台灣時間冬令 17:00、夏令 16:00 起，很長很長很長很長很長很長），價照真實的盤前價，後面還有");
+  assert.ok(!/（[^）]*$/.test(p), "不能停在括號裡：" + p);
+  const x = one("沒有任何標點的很長句子".repeat(10));
+  assert.ok(x.endsWith("…") && x.length === G.DC_ONE_MAX, "沒有標點才硬切");
+});
 T("今天沒有公告就是空的（不發）", () => assert.strictEqual(digestText([{ title: "B", publish: "2026-11-14" }], "2026-11-15", areaOf, AREAS), ""));
 T("太多時不超過 Discord 的長度，寫還有幾則", () => {
   const list = Array.from({ length: 200 }, (_, i) => ({ title: "很長的標題".repeat(4) + i, publish: "2026-11-15", area: "其他" }));
