@@ -253,7 +253,7 @@ if (require.main === module) {
       const L = load(), out = [];
       if (cmd === "apply") {
         if (!a[1]) throw new Error("用法：npm run ledger -- apply 檔案.json");
-        out.push(...applyOps(L, JSON.parse(fs.readFileSync(a[1], "utf8"))));
+        out.push(...applyOps(L, JSON.parse(fs.readFileSync(a[1], "utf8").replace(/^\uFEFF/, "")))); // PowerShell 的 Out-File 會加 BOM（11-29 踩到）
       } else {
         const { load: loadShared } = require("../../test/load_shared.cjs"), G = loadShared();
         const date = opt("date") || G.taipeiDay(Date.now()), week = G.isoWeek(date), n = G.weekDayNo(date);
