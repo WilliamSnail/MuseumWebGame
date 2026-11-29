@@ -19,8 +19,8 @@ import { addVisitor, cleanName, freeSlots, renameVisitor, switchVisitor, visitor
 import { traitDesc, traitName } from "../../../shared/core/legacy.js";
 import { noteCraft, $, planPortrait, $$, ADDONS, understandFlow, HIDE_CHROME, IMG, P, PANELS, RCOLOR, ROOM_NAMES, SAVE, SCREENS, UI, actionTick, applySettings, ask, btn, checkEnding, collectionItems, costText, every, freshMark, freshTag, frogHTML, go, h, icon, inspHave, itemHTML, later, limitPill, miniPill, motionOff, navTo, note, noteCured, pepePlacard, persist, placard, placeTarget, ptNode, quirkCureText, quirkHereBox, quirkLeftNode, quirkLeftText, quirkMakeBox, quirkProgText, rdot, rerender, sanFlow, sanShort, sanWords, showEvents, snd, updateStatus, useProfile, wait } from "../core/ui_core.js";
 import { BOOK_ACTIONS, BOOK_LINK, bookBack, bookGain, bookLine, bookReader, onescreenDrawer, roomHead } from "../core/ui_room.js";
-import { colorGame } from "./ui_screens2.js";
-import { askVisitorName, growthFlow, legacyFill, pickJob, visitorLabel } from "./ui_screens3.js";
+import { colorGame } from "./ui_rooms_collect.js";
+import { askVisitorName, growthFlow, legacyFill, pickJob, visitorLabel } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";
 import { lobbyFriends, loginArea, refreshLogin } from "../panels/ui_login.js";
 import { ORIGIN_TABS, galleryAuction, galleryCollect, galleryRules, galleryShell, originTabs, storyLobby, storyShelf, storyShow, weekUnderstood } from "../panels/ui_story.js"; // 每週劇情（11-09）
@@ -216,7 +216,7 @@ export function roomHasNew(id) {
   return false;
 }
 SCREENS.lobby = root => {
-  // 新的大廳（決定 0066，ui_lobby2.js）：總開關 NUM.ui.newLobby、玩家在設定頁選「舊的大廳」就走下面原本的
+  // 新的大廳（決定 0066，ui_lobby.js）：總開關 NUM.ui.newLobby、玩家在設定頁選「舊的大廳」就走下面原本的
   if (ADDONS.useLobby2 && ADDONS.useLobby2() && ADDONS.lobby2) { const jobs2 = dailyCommissions(P, P.day.date).filter(c => !c.done).length;
     const rh = roomHead("大廳", isFree(P) ? FREE_MODE_TEXT : `今天有 ${jobs2} 張委託　你已經打開的可能性 ${num(possibilities(P))}`);
     rh.classList.add("l2-sr"); // 標題留給朗讀，畫面上收起來：高度留給導覽圖
@@ -1067,4 +1067,4 @@ Object.assign(BOOK_ACTIONS, {
   codex: () => { snd("eerie", 0); go("codex", { tab: "pepe", beyond: true }); },
   cellar: () => go("cellar"),
 });
-PANELS.afterEnter = afterEnter; // ui_screens2 用 PANELS.afterEnter()，不 import 這支（11-20 架構整理）
+PANELS.afterEnter = afterEnter; // ui_rooms_collect 用 PANELS.afterEnter()，不 import 這支（11-20 架構整理）

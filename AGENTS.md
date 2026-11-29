@@ -97,7 +97,7 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 - 新的頂層名字要 export（`export function`、`export const`，寫在宣告前面）。
 - 用到別的檔的名字，要在檔頭的 import 加上。打包只會擋「import 了對方沒 export 的名字」；**忘了 import** 由 `npm test` 裡的 `tools/check/check_imports.cjs` 擋（它也檢查 ui_core 有沒有 import 後面的檔）。還是要在瀏覽器實際走過。
 - `shared/` 的 import 寫成一行；一個 export 只宣告一個名字；不要用 `export { }`、`export default`；五個檔的頂層名字不能重複（`test/load_shared.cjs` 靠這些）。
-- **`ui_core.js` 不准 import 比它後面的檔**（ui_screens1/2/3、ui_curio、ui_odd、ui_board、boot、debug_boot）。需要的東西搬進 `ui_core.js`。
+- **`ui_core.js` 不准 import 比它後面的檔**（ui_rooms_main、ui_rooms_collect、ui_rooms_play、ui_curio、ui_odd、ui_board、boot、debug_boot）。需要的東西搬進 `ui_core.js`。
 - **共用狀態 `SAVE`、`P`、`IMG`、`FIT` 宣告在 `ui_core.js`，別的檔不能直接賦值**，要用 `setSave()`、`setP()`、`setImg()`、`setFit()`。改裡面的欄位（`P.insp += 2`）可以直接改。
 - 畫面檔的最外層（載入時就執行的程式）不要用別的畫面檔的東西。
 - 新的畫面檔要加進 `web/src/core/main.js`，放在 `boot.js` 前面。

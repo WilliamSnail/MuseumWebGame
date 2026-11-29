@@ -162,7 +162,7 @@ export function hallNowBox(mode) {
   return box;
 }
 ADDONS.hallNowBox = hallNowBox;
-ADDONS.hallReviews = side => { side.insertBefore(hallNowBox("hall"), side.children[1] || null); }; // 放在「主題」下面、參觀者留言上面 // 展廳的側欄（ui_screens2.js 的 SCREENS.hall）
+ADDONS.hallReviews = side => { side.insertBefore(hallNowBox("hall"), side.children[1] || null); }; // 放在「主題」下面、參觀者留言上面 // 展廳的側欄（ui_rooms_collect.js 的 SCREENS.hall）
 // 館友名單有變：展廳的人數也跟著算
 NET.on && NET.on("roster", () => { if (ADDONS.hallNowDraw) ADDONS.hallNowDraw(); });
 

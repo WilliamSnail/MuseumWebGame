@@ -3,7 +3,7 @@
 //  - 地下收藏庫（單人）和合作地下的房間裡，都看得到館友的留言牌、最後的影子、半透明走過去的幽影。
 //  - 走過這一間才能留言牌。字都是固定的，不能打字。
 //  - 讀 /traces（館友都讀得到），寫都走 Functions。
-//  單人的畫面（ui_screens3.js）只留一個小接口：ADDONS.cellarTraces、cellarResolved、cellarZero、cellarFloorDone。
+//  單人的畫面（ui_rooms_play.js）只留一個小接口：ADDONS.cellarTraces、cellarResolved、cellarZero、cellarFloorDone。
 // ================================================================
 import { fromKey, isFree, nowMs } from "../../../shared/core/logic.js";
 import { TRACE, SIGN_TEMPLATES, recentWisps, signText } from "../../../shared/coop/trace.js";

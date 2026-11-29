@@ -6,7 +6,7 @@
 //    畫廊的「今日特展」、地下收藏庫的「本週異狀」和這週多出來的房間
 //    大廳的小卡、狀態列的「追蹤」那一行、公佈欄的「本週地下收藏庫」公告
 //    賭場的每週收藏（決定 0042）：劇情面板的「本週賭場收藏」、劇情線裡的一條「賭場收藏」、集滿後的小故事放書架的「每週劇情」（畫法在 ui_casino_week.js）
-//  舊的檔只加幾行接口：ui_core.js（HOOKS.status、選單、狀態列的格子）、ui_screens1.js（大廳、畫廊、圖書館）、ui_screens3.js（地下收藏庫）。
+//  舊的檔只加幾行接口：ui_core.js（HOOKS.status、選單、狀態列的格子）、ui_rooms_main.js（大廳、畫廊、圖書館）、ui_rooms_play.js（地下收藏庫）。
 //  ui_core 不能 import 這個檔（它在後面）：這裡把自己登記進 ui_core 的 PANELS、HOOKS。
 //  介面上的字照第 1 代用「壹」。
 // ================================================================
@@ -519,7 +519,7 @@ function storyCounts() {
   }));
   return out;
 }
-// counts：館藏、禁書的 [幾本, 沒讀幾本, 新的幾本]（ui_screens1.js 算好傳進來）
+// counts：館藏、禁書的 [幾本, 沒讀幾本, 新的幾本]（ui_rooms_main.js 算好傳進來）
 export function originTabs(tab, counts = {}) {
   const sc = storyCounts();
   return h("div", { class: "seg big-tabs origin-tabs", role: "tablist", "aria-label": "書架的分類" }, ORIGIN_TABS.map(([id, name]) => {
@@ -627,7 +627,7 @@ function seasonVolume(n, weeks, reader) {
     h("p", { class: "book-from" }, `${weeks.length} 週。點壹週打開。`),
     h("ol", { class: "vol-list" }, weeks.map(w => h("li", null, h("button", { type: "button", class: "vol-book", onClick: () => weekVolume(w, reader) }, h("span", null, w.label), h("b", null, `〈${w.title}〉`)))))));
 }
-// 書架：主線、每週劇情、季節與節日（館藏、禁書照舊在 ui_screens1.js）
+// 書架：主線、每週劇情、季節與節日（館藏、禁書照舊在 ui_rooms_main.js）
 export function storyShelf(tab, reader, params = {}) {
   if (tab === "curate" && ADDONS.curateShelf) return ADDONS.curateShelf(reader, params); // 策展手記（決定 0035）
   if (!on()) return h("div", { class: "shelf story-shelf" }, h("span", { class: "shelf-label" }, shelfName(tab)), h("p", { class: "shelf-empty" }, "每週劇情在挑戰模式裡。"));

@@ -24,7 +24,7 @@ import { ART } from "../core/art.js";
 import { NET } from "../core/net_firebase.js";
 import { $$, ADDONS, planPortrait, P, PANELS, SAVE, UI, btn, cicon, go, h, icon, setChips, motionOff, note, persist, persistNow, ptNode, rerender, sanShort, showEvents, snd, updateBoardBadges, updateStatus } from "../core/ui_core.js";
 import { overlay } from "./ui_board.js";
-import { exInspLine, focusExhibit } from "../rooms/ui_screens1.js";
+import { exInspLine, focusExhibit } from "../rooms/ui_rooms_main.js";
 import { actDone } from "./ui_story.js";
 
 const WD = ["日", "壹", "二", "三", "四", "五", "六"];

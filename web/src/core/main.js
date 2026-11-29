@@ -40,11 +40,11 @@ import "../css/cellar2.css"; // 地下室改版（11-11） // 新的大廳（決
 import "../css/artmarket.css"; // 藝術市場：今日特展的畫可以跟館方買賣（11-14，ui_art.js）
 import "../css/gallery2.css";
 import "../css/hallart.css"; // 展廳的收藏畫牆（11-14，ui_art.js）
-import "../css/libset2.css"; // 圖庫、設定重做（11-14，ui_screens2.js）
-import "../css/workshop2.css"; // 手作坊重做（11-14，ui_screens1.js）
-import "../css/pillow2.css"; // 抱枕工作台重做（11-14，ui_screens2.js）
-import "../css/origin2.css"; // 圖書館重做（11-14，ui_screens1.js）
-import "../css/office2.css"; // 館長室重做（11-14，ui_screens3.js） // 畫廊重做（11-14，ui_story.js、ui_art.js）
+import "../css/libset2.css"; // 圖庫、設定重做（11-14，ui_rooms_collect.js）
+import "../css/workshop2.css"; // 手作坊重做（11-14，ui_rooms_main.js）
+import "../css/pillow2.css"; // 抱枕工作台重做（11-14，ui_rooms_collect.js）
+import "../css/origin2.css"; // 圖書館重做（11-14，ui_rooms_main.js）
+import "../css/office2.css"; // 館長室重做（11-14，ui_rooms_play.js） // 畫廊重做（11-14，ui_story.js、ui_art.js）
 import "../css/mood.css"; // 房間效果（11-15，ui_mood.js）
 import "../css/stat.css"; // 公用數值元件（11-15，ui_stat.js）
 import "../css/bank.css"; // Yuga Bot 銀行廳（11-13，ui_bank.js）
@@ -59,9 +59,9 @@ import "../css/landscape.css"; // 手機橫拿的版面和直拿的提示（決�
 import "./art.js";
 import "../fx/fx.js";
 import "./ui_core.js";
-import "../rooms/ui_screens1.js";
-import "../rooms/ui_screens2.js";
-import "../rooms/ui_screens3.js";
+import "../rooms/ui_rooms_main.js";
+import "../rooms/ui_rooms_collect.js";
+import "../rooms/ui_rooms_play.js";
 import "../rooms/bank/ui_bank.js"; // Yuga Bot 銀行廳（11-13）：先用示範資料，伺服器的 bankHall 接上後換掉
 import "../rooms/ui_curio.js";
 import "../rooms/ui_odd.js";
@@ -104,10 +104,10 @@ import "../rooms/ui_hallnow.js";
 import "../rooms/ui_roomnow.js"; // 每個房間的「這裡現在 N 人」（11-16）；要在 ui_hallnow、ui_npc_card 後面 // 展廳現在幾人、NPC 的即時評價（11-14，伺服器 PR 418）
 import "../panels/ui_pepename.js"; // 替佩佩取名（決定 0133）
 import "../css/pepename.css";
-import "../rooms/ui_pool.js"; // 館門口的池子（決定 0132）：要放在 ui_lobby2 前面（大廳畫導覽圖時會叫它）
+import "../rooms/ui_pool.js"; // 館門口的池子（決定 0132）：要放在 ui_lobby 前面（大廳畫導覽圖時會叫它）
 import "../css/pool.css";
-import "../rooms/ui_lobby2.js"; // 新的大廳（決定 0066）：要放在 ui_today、ui_events、ui_casino_live 後面；回滾改 NUM.ui.newLobby
-import "../rooms/ui_work.js"; // 欠款送參觀者去地下工作（決定 0064 第二部分）：規則在 shared/casino/wallet.js 的 casWork*；要放在 ui_login、ui_screens1 後面
+import "../rooms/ui_lobby.js"; // 新的大廳（決定 0066）：要放在 ui_today、ui_events、ui_casino_live 後面；回滾改 NUM.ui.newLobby
+import "../rooms/ui_work.js"; // 欠款送參觀者去地下工作（決定 0064 第二部分）：規則在 shared/casino/wallet.js 的 casWork*；要放在 ui_login、ui_rooms_main 後面
 import "../panels/ui_lost.js"; // 招領：地下遇到別的館友以前理智歸零的參觀者（翊文 11-13，shared/social/lostfound.js）
 import "../rooms/casino/ui_casino_table.js"; // 賭場的館友同桌（第二階段）：伺服器在 functions/casino/casino_table.js；放在 ui_party 後面（PARTY_HOOKS）
 

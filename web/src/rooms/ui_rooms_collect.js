@@ -22,7 +22,7 @@ import { reportClientError } from "../core/error_report.js";
 import { $, $$, ADDONS, FIT, IMG, P, PANELS, RCOLOR, SAVE, SCREENS, UI, actionTick, closeOnOutside, syncStatusHeight, applyBodyState, applySettings, ask, btn, collectionItems, collectionStrip, costText, diceWords, freshMark, freshTag, frogHTML, go, h, holdFor, icon, inspHave, itemHTML, itemTitle, later, miniLayer, miniPill, motionOff, sndFile, note, noteCured, pepePlacard, persist, placard, placeTarget, ptNode, quirkHereBox, quirkLayer, rdot, rerender, sanFlow, saveFit, saveImages, setP, setSave, showEvents, snd, trackGaze, updateStatus, useProfile, wait } from "../core/ui_core.js";
 import { roomHead, onescreenDrawer } from "../core/ui_room.js";
 import { orientSkipped, setOrientSkip } from "../core/ui_orient.js";
-import { hallTabs, legacyFill, retireFlow, visitorLabel, weeklyHall } from "./ui_screens3.js";
+import { hallTabs, legacyFill, retireFlow, visitorLabel, weeklyHall } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";
 import { crowdText } from "./ui_hallnow.js";
 import { pepeNm, pnmBlock, pnmButton, pnmPlate, pnmStamp } from "../panels/ui_pepename.js"; // 替佩佩取名（決定 0133）
@@ -716,7 +716,7 @@ SCREENS.ending = (root, params) => {
     stats.classList.add("enter");
     await wait(900);
     if (id === "russia8") actions.append(btn("下一位參觀者", async e => {
-      // 參觀者一位接一位（11-08 翊文，roguelike 的繼承）：先留一樣東西給下一位（A），換人之後選職業、抽小優缺點（C，決定 0028）。流程在 ui_screens3.js 的 retireFlow
+      // 參觀者一位接一位（11-08 翊文，roguelike 的繼承）：先留一樣東西給下一位（A），換人之後選職業、抽小優缺點（C，決定 0028）。流程在 ui_rooms_play.js 的 retireFlow
       e.currentTarget.disabled = true;
       await retireFlow("russia8");
     }, "primary"));

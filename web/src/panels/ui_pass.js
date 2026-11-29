@@ -20,7 +20,7 @@ import { ADDONS, P, PANELS, SAVE, UI, btn, cicon, frogHTML, gearArt, go, h, icon
 import { tipOn } from "../core/ui_tip.js";
 import { overlay } from "./ui_board.js";
 import { accountRows } from "./ui_login.js";
-import { relicItem, retireWords, whoOf } from "../rooms/ui_screens3.js";
+import { relicItem, retireWords, whoOf } from "../rooms/ui_rooms_play.js";
 import { itemArt, originNode, useNow } from "./ui_signin.js";
 import { casePane } from "./ui_story.js";
 import { gearCard } from "./ui_shop.js";

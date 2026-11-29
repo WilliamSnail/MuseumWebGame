@@ -12,4 +12,4 @@
 | `proposals/` | 提案的示意頁 |
 
 規矩（`AGENTS.md` 第 4 節）：`ui_core.js` 不 import 後面的檔；畫面檔之間用 `PANELS`、`ADDONS` 登記；新畫面檔加進 `src/core/main.js`。改畫面前讀 `docs/規則/介面設計原則.md`，上線前跑 `npm run ui:check`。
-帶數字的舊檔名（`ui_screens1.js`、`ui_lobby2.js`）是歷史留下的，新檔不要再這樣取名。
+帶數字的舊檔名（`ui_rooms_main.js`、`ui_lobby.js`）是歷史留下的，新檔不要再這樣取名。

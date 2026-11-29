@@ -912,7 +912,7 @@ async function askChips() {
   try { const r = await NET.call("casino", { act: "peek" }); if (r && typeof r.chips === "number") setChips(r.chips); if (ADDONS.workPeek) ADDONS.workPeek(r); if (r && "pool" in r && ADDONS.poolPeek) ADDONS.poolPeek(r.pool); } // 欠款要送人下去、還清了回來（決定 0064，ui_work.js）；館門口的池子（ui_pool.js）
   catch (e) { chipsAsked = false; } // 讀不到就先不顯示，下次連上再試
 }
-// 走完地下的一個房間（單人：ui_screens3.js 的 resolveFlow；合作：ui_coop.js 的 playResult）：跟伺服器說「我走完這間了」（決定 0047）。
+// 走完地下的一個房間（單人：ui_rooms_play.js 的 resolveFlow；合作：ui_coop.js 的 playResult）：跟伺服器說「我走完這間了」（決定 0047）。
 // 有沒有、給多少、一天幾次都是伺服器的事，這裡只照回答跳通知、換狀態列的數字。不等它：離線、沒有 Functions、模擬器沒開，都安靜地算了，探險照走
 ADDONS.cellarFind = roomId => {
   let ask;
@@ -927,7 +927,7 @@ ADDONS.cellarFind = roomId => {
     note(`${lines[(r.t | 0) % lines.length]}（+${casNum(r.found)} 籌碼${r.bonus > 0 ? `，其中 ${casNum(r.bonus)} 是限時活動多的` : ""}）`, "good");
   }).catch(() => {});
 };
-// 交了委託（ui_screens2.js：手動交壹張、壹鍵交件交好幾張）：跟伺服器說交了今天的哪幾張（決定 0062）。給多少是伺服器的事；不等它，連不上就算了
+// 交了委託（ui_rooms_collect.js：手動交壹張、壹鍵交件交好幾張）：跟伺服器說交了今天的哪幾張（決定 0062）。給多少是伺服器的事；不等它，連不上就算了
 ADDONS.chipsOn = () => { try { return !!(P && !isFree(P) && UI.net && NET.loggedIn); } catch (e) { return false; } };
 ADDONS.jobChips = (ids, clients) => {
   let ask;

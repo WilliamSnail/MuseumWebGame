@@ -21,9 +21,9 @@
 
 | class | 加在 | 誰加的 | 什麼時候有 | 意思 |
 |---|---|---|---|---|
-| `new-lobby-on` | html | `ui_lobby2.js`（`NUM.ui.newLobby` 開著） | 一直都有，整個遊戲 | 新介面的總開關。以前叫 `ui2`。`phoneTabs()`（`ui_core.js`）也看它 |
-| `lobby-wide-on` | body | `ui_lobby2.js` | 畫新大廳的時候；換房間 `render()` 拿掉 | 大螢幕大廳不受 `#room` 寬度限制。以前叫 `l2-on` |
-| `cellar-on` | body | `ui_screens3.js`（地下收藏庫入口） | 在地下收藏庫入口；換房間 `render()` 拿掉 | 石牆背景和石板、銅牌的樣子（`cellar2.css`） |
+| `new-lobby-on` | html | `ui_lobby.js`（`NUM.ui.newLobby` 開著） | 一直都有，整個遊戲 | 新介面的總開關。以前叫 `ui2`。`phoneTabs()`（`ui_core.js`）也看它 |
+| `lobby-wide-on` | body | `ui_lobby.js` | 畫新大廳的時候；換房間 `render()` 拿掉 | 大螢幕大廳不受 `#room` 寬度限制。以前叫 `l2-on` |
+| `cellar-on` | body | `ui_rooms_play.js`（地下收藏庫入口） | 在地下收藏庫入口；換房間 `render()` 拿掉 | 石牆背景和石板、銅牌的樣子（`cellar2.css`） |
 | `room-frame-on` | body | `ui_core.js` `render()` | 這個畫面有導覽列和狀態列（標題、結局、黑房間沒有） | 以前叫 `chrome`，容易跟瀏覽器的 chrome 搞混 |
 | `lights-out` | body | `ui_core.js` | 理智用完、燈熄了（`P.dark`）而且不在結局 | 黑房間的樣子。以前叫 `dark`（跟 `.spine.dark`、`.vs-card.dark` 撞名） |
 | `reduce-motion` | body | `ui_core.js`（設定頁） | 11-15 拿掉設定後不會再加上（舊存檔讀進來就清掉） | 舊的關動畫規則還留著；**新動畫不用管它** |
@@ -85,7 +85,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `bank-` | `bank.css` | Yuga Bot 銀行廳（`ui_bank.js`）：`bank-onescreen`（套骨架）、`bank-panel`（深藍面板）、`bank-book`（米色存摺表格）、`bank-ticker`（最下面的今日行情）。賭場銀行用的是 `cas-bank`、`bk-`，不要搞混 |
 | `gal-` | `gallery2.css` | 畫廊重做（11-14，`ui_story.js` 的 `galleryShell`、`ui_art.js` 的拍賣）：`gallery-onescreen`（套骨架）、`gal-wall`（畫牆）、`gal-corridor`（畫框走廊）、`gal-side`／`gal-rules`（側欄）、`gal-lot`／`gal-easel`（拍賣的畫架） |
 | `hn-` | `hallnow.css` | 展廳現在幾人、NPC 的即時評價（11-14，`ui_hallnow.js`）：`hn-box`（小區塊）、`hn-lobby`／`hn-hall`（大廳深色、展廳羊皮紙）、`hn-list`、`hn-rv`（一則評價）、`hn-layer`（看全部） |
-| `origin-` | `origin2.css`、`story.css` | 圖書館重做（11-14，`ui_screens1.js` 的 `SCREENS.origin`）：`origin-onescreen`（套骨架）、`origin-main`（左書架右讀書）、`origin-wrap`、`origin-tabs`（頁籤） |
+| `origin-` | `origin2.css`、`story.css` | 圖書館重做（11-14，`ui_rooms_main.js` 的 `SCREENS.origin`）：`origin-onescreen`（套骨架）、`origin-main`（左書架右讀書）、`origin-wrap`、`origin-tabs`（頁籤） |
 | `cellar-` | `cellar2.css`、`onescreen.css` | 地下收藏庫入口；`cellar-onescreen`（套骨架）、`cellar-entry`、`cellar-facts`、`cellar-buff`、`cellar-power` 在 `onescreen.css` |
 | `codex-` | `onescreen.css` | 圖鑑室套骨架：`codex-onescreen`、`codex-stage`（主區的框）、`codex-filter`（篩選）、`codex-no-side`（沒有側欄的頁籤）。不要跟 `cx-`（地下探險）搞混 |
 | `room-` | `onescreen.css`、`landscape.css` | 各房間共用的標題列（`room-head`） |
@@ -135,8 +135,8 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `sc-` | `story.css`、`shop.css`、`cellar2.css` | 劇情卡裡的房間列（story card）、兌換所 |
 | `md-` | `theme3.css`、`board.css` | 彈窗裡的管理區（modal） |
 | `rk-` | `rank.css` | 排行榜（rank） |
-| `ws-` | `ui.css`、`workshop2.css` | 手作坊；重做（11-14，`ui_screens1.js` 的 `SCREENS.workshop`）：`workshop-onescreen`（套骨架）、`ws-main`（上：佩佩和名牌）、`ws-tray`（下：類別頁籤、卡片、工具） |
-| `lib-`／`set-` | `libset2.css`（舊的在 `ui.css`） | 圖庫、設定重做（11-14，`ui_screens2.js`）：`library-onescreen`、`lib-main`（左上傳和每個心情壹列、右預覽和對準）、`settings-onescreen`、`set-tabs`（一般／聲音／存檔／怎麼玩）、`set-main` |
+| `ws-` | `ui.css`、`workshop2.css` | 手作坊；重做（11-14，`ui_rooms_main.js` 的 `SCREENS.workshop`）：`workshop-onescreen`（套骨架）、`ws-main`（上：佩佩和名牌）、`ws-tray`（下：類別頁籤、卡片、工具） |
+| `lib-`／`set-` | `libset2.css`（舊的在 `ui.css`） | 圖庫、設定重做（11-14，`ui_rooms_collect.js`）：`library-onescreen`、`lib-main`（左上傳和每個心情一列、右預覽和對準）、`settings-onescreen`、`set-tabs`（一般／聲音／存檔／怎麼玩）、`set-main` |
 | `pl-` | `ui.css`、`pillow2.css` | 展示牌（placard）；抱枕工作台重做（11-14）：`pillow-onescreen`（套骨架）、`pl-main`（左抱枕和選項、右名牌）、`pl-left` |
 | `shp-` | `shop.css` | 兌換所（shop） |
 | `nf-` | `net.css` | 館友動態（net feed） |

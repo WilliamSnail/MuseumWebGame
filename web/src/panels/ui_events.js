@@ -1,7 +1,7 @@
 // ================================================================
 //  限時活動的畫面（決定 0041；規則 shared/story/events.js；內容寫在 content/weeks/<週>/week.json 的 events）
 //  這個檔放：
-//    大廳的一條（還沒開始寫「今晚 20:00～22:00：○○」，進行中會倒數，結束就消失；ui_screens1.js 的 ADDONS.lobbyEvent）
+//    大廳的一條（還沒開始寫「今晚 20:00～22:00：○○」，進行中會倒數，結束就消失；ui_rooms_main.js 的 ADDONS.lobbyEvent）
 //    開跑的通知（eventNoticeTick：遊戲開著活動開始了、或活動中打開遊戲，跳壹則有按鈕的通知；決定 0045）
 //    其他畫面用的小東西：現在有沒有哪一種活動（liveEvent）、「限時活動 ×1.5」的標籤（eventTagNode）、這週活動的清單（eventListBox）
 //  「現在」用 nowMs()（網路時間，決定 0026），改電腦的時間沒用。合作的加成是伺服器判斷的（functions/coop/coop.js），這裡只是顯示。

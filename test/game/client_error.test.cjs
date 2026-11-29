@@ -51,7 +51,7 @@ const T = async (name, fn) => { try { await fn(); pass++; } catch (e) { fail++; 
     assert.ok(/clientErrClean\(req\.data\)/.test(fn) && /clientErrQuota/.test(fn) && /expireAt/.test(fn));
     assert.ok(/error_report\.js/.test(R("web/src/core/main.js")));
     assert.ok(/import\.meta\.env\.DEV/.test(R("web/src/core/error_report.js")));
-    const sc = R("web/src/rooms/ui_screens2.js");
+    const sc = R("web/src/rooms/ui_rooms_collect.js");
     for (const t of ["老主顧", "怪癖的治法", "壹鍵交件"]) assert.ok(sc.includes(`safeBlock("${t}"`), t);
   });
   console.log(fail ? `client_error：${pass} 過、${fail} 失敗` : `client_error：${pass} 項全過`);

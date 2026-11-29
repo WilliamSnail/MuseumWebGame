@@ -5,7 +5,7 @@
 //    蓋在整個畫面上，導覽列、狀態列也蓋住。
 //    公佈欄＝木框＋軟木板，公告是用圖釘釘上去的紙，沒讀的蓋著紅色火漆。信箱＝木框＋綠絨布，一封一個信封。
 //  入口：導覽列的「公佈欄」頁籤、右上角「選單」裡的公佈欄和信箱（ui_core.js 的 buildNav）；
-//        進館後有新公告會自己打開（ui_screens1.js 的 afterEnter → autoBoard）。
+//        進館後有新公告會自己打開（ui_rooms_main.js 的 afterEnter → autoBoard）。
 //  ui_core 不能 import 這個檔（它在後面），所以這裡把自己登記進 ui_core 的 PANELS。
 // ================================================================
 import { realTodayStr } from "../../../shared/core/logic.js";

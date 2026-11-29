@@ -15,7 +15,7 @@ import { freeSlots, visitorName, workCandidates, workingVisitor } from "../../..
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, SAVE, UI, btn, h, miniLayer, note, persist, rerender, snd } from "../core/ui_core.js";
 import { reloadSave, refreshLogin } from "../panels/ui_login.js";
-import { addVisitorFlow } from "./ui_screens1.js";
+import { addVisitorFlow } from "./ui_rooms_main.js";
 import { casinoRefresh } from "./casino/ui_casino.js";
 
 const fill = casFill;

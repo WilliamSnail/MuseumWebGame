@@ -430,7 +430,7 @@ export function setCellarSnd(st, from = "coop") {
 }
 // 低語：理智越低，越多聲音疊在壹起（翊文 11-08）。50 以上 2 個，40–49：3，30–39：4，20–29：5，10–19：6，1–9：7，0：8
 export const whisperLayers = () => !P || isFree(P) || P.sanity >= 50 ? 2 : P.sanity <= 0 ? 8 : Math.min(7, 3 + Math.floor((49 - P.sanity) / 10));
-ADDONS.audioState = () => audioState(); // 大廳的活動條在活動開始／結束時叫（ui_lobby2.js）
+ADDONS.audioState = () => audioState(); // 大廳的活動條在活動開始／結束時叫（ui_lobby.js）
 export function audioState() {
   const S = FX.sound;
   if (!S || !S.ambient) return;
@@ -839,7 +839,7 @@ export function render() {
   const chrome = !HIDE_CHROME.includes(UI.screen);
   $("#nav").hidden = !chrome; $("#status").hidden = !chrome || !P;
   document.body.classList.toggle("room-frame-on", chrome);
-  document.body.classList.remove("lobby-wide-on", "cellar-on"); // 新的大廳（ui_lobby2.js）畫的時候再加回去：大螢幕的大廳不受 #room 的寬度限制
+  document.body.classList.remove("lobby-wide-on", "cellar-on"); // 新的大廳（ui_lobby.js）畫的時候再加回去：大螢幕的大廳不受 #room 的寬度限制
   markNav();
   if (P) scanFresh(P, UI.screen); // 先看有沒有新東西，畫面上的小牌子才畫得到
   const screen = h("section", { class: "screen enter scr-" + UI.screen, "aria-label": ROOM_NAMES[UI.screen] || "" });
@@ -1330,7 +1330,7 @@ export function trackGaze(e) {
 // 以前是「遊戲裡一天玩幾分鐘」（設定頁的「壹天多長」）。11-09 起一律真實的一天（決定 0019），永遠回 0（＝真實的一天）。
 // 留著是給還在叫它的地方；SAVE.settings.dayMin 也留著，只是不用
 export const dayMins = () => 0;
-// 小遊戲共用的框（原本在 ui_screens2.js）
+// 小遊戲共用的框（原本在 ui_rooms_collect.js）
 // 小視窗點外面、按 Esc 也能關（翊文 11-13：「委託櫃檯沒有退出鍵」）。只給可以隨時關的視窗用（選職業、調色這種要做完的不要）
 export function closeOnOutside(m) {
   const esc = e => { if (e.key === "Escape") done(); };

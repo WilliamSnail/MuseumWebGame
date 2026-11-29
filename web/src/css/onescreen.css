@@ -2,7 +2,7 @@
    介面重塑：每個廳壹個畫面看得完（翊文 11-13；docs/規劃/介面/介面整合規劃.md 第六步）
    零件：翊文生的 assets/ui2/P-1～P-3，切好放在 web/public/ui2/（tools/assets/cut_frames.py --box）；軟木板 ui2-cork 是照 U-2 的顏色算的（Gemini 生不出來）。
    共同的骨架（先用在委託櫃台，.screen.onescreen-room）：
-   注意：前綴不要拿 html／body 上的全域 class 來用（名單在 docs/規則/class名單.md）。html 本身有 .new-lobby-on（新大廳，ui_lobby2.js），寫 .new-lobby-on .note-card 會改到全部的委託單、打怪面板（11-13 踩過，PR 218 上線後才發現）。以前叫 u2r、u2-main 等，11-13 改名。
+   注意：前綴不要拿 html／body 上的全域 class 來用（名單在 docs/規則/class名單.md）。html 本身有 .new-lobby-on（新大廳，ui_lobby.js），寫 .new-lobby-on .note-card 會改到全部的委託單、打怪面板（11-13 踩過，PR 218 上線後才發現）。以前叫 u2r、u2-main 等，11-13 改名。
      標題壹行（銅牌＋羊皮紙條＋按鈕）｜主區＋右邊側欄｜最下面收藏的抽屜
    ================================================================ */
 .screen.onescreen-room { --onescreen-gap: 10px; display: flex; flex-direction: column; height: calc(100svh - var(--nav-h) - var(--status-real, var(--status-h)) - 20px); }
@@ -190,7 +190,7 @@
 @media (max-height: 500px) and (orientation: landscape) { .onescreen-room .cm-board .note-card { overflow-y: auto; scrollbar-width: none; } }
 
 /* ================================================================
-   我的展廳（11-13，第二個套骨架的廳；ui_screens2.js 的 SCREENS.hall）
+   我的展廳（11-13，第二個套骨架的廳；ui_rooms_collect.js 的 SCREENS.hall）
    中間：牆（主題名）＋展台（翊文生的 P-5 展台，拖過去的時候換發光的那個）；右邊側欄；最下面抽屜
    ================================================================ */
 /* 標題列的頁籤（常設展、本週特展）：銅牌頁籤 P-4 */
@@ -309,7 +309,7 @@ body.reduce-motion .hall-onescreen .onescreen-side .hall-themes summary { animat
 .hall-onescreen .onescreen-side .hall-guests b, .hall-onescreen .onescreen-side .hall-guests a { color: #2E2014; }
 
 /* ================================================================
-   地下收藏庫入口（11-13，第三個套骨架的廳；ui_screens3.js 的 SCREENS.cellar）
+   地下收藏庫入口（11-13，第三個套骨架的廳；ui_rooms_play.js 的 SCREENS.cellar）
    中間：上面壹排樓層的門、下面三座展示台＋隊伍強度＋下樓的石階按鈕｜右邊側欄：壹起下去、本週異狀、試煉房間｜最下面挑隊員的抽屜
    地下照舊用石牆、石板（cellar2.css）；這裡只排位置、縮大小。cellar2.css 是三個 class，這裡寫四個才蓋得過
    ================================================================ */
@@ -555,7 +555,7 @@ body.reduce-motion .hall-onescreen .onescreen-side .hall-themes summary { animat
 }
 
 /* ================================================================
-   圖鑑室（11-13，第四個套骨架的廳；ui_screens2.js 的 SCREENS.codex；版面草稿在 Design 畫布「圖鑑室一個畫面」）
+   圖鑑室（11-13，第四個套骨架的廳；ui_rooms_collect.js 的 SCREENS.codex；版面草稿在 Design 畫布「圖鑑室一個畫面」）
    標題壹行｜頁籤壹排（P-4 銅牌頁籤）｜主區：圖鑑的格子（太多，在框裡捲）＋側欄：篩選（收起來）、點壹格的說明牌
    字色、字級用 --ink、--type-（docs/規則/介面配色.md）
    ================================================================ */
@@ -744,7 +744,7 @@ body.reduce-motion .screen.onescreen-room.cellar-onescreen .onescreen-side .stor
 }
 
 /* ================================================================
-   融合室（11-13，翊文生的 U-5 魔法陣、P-6 零件；ui_screens3.js 的 SCREENS.fusion）
+   融合室（11-13，翊文生的 U-5 魔法陣、P-6 零件；ui_rooms_play.js 的 SCREENS.fusion）
    左邊：地板上的魔法陣、兩座石台（放爸爸、媽媽）、中間的水晶球｜右邊：說明、機率、融合按鈕、調色盤（收起來）｜最下面：收藏的抽屜
    ================================================================ */
 .fusion-onescreen .onescreen-main { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
