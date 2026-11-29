@@ -1,0 +1,232 @@
+{
+  "day": 7,
+  "date": "2026-11-29",
+  "holiday": null,
+  "board": "開票了，票比展品多壹張。招領箱推回 B1 原位；書架多 3 本書。",
+  "books": [
+    {
+      "id": "7a",
+      "line": "w48-plates",
+      "title": "帳本最後的算式",
+      "spine": "開票",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-ledger-last-sum",
+      "pages": [
+        "投票截止了。警衛把招領箱搬到大廳中央，撕下封口的膠帶。「今天開票，」他說，「你陪我數。」\n館外的投票所也在開票，唱票的聲音從門縫飄進來。",
+        "他念壹張，你點壹下頭。\n數到最後，票比排隊的展品多壹張。多的那張摺得很小，上面沒有字。\n警衛把它攤平，又照原來的摺痕摺回去。",
+        "警衛從箱底拿出壹本很舊的帳本，翻到最後壹頁。「以前有人在這裡算帳。」\n最後壹頁的字跡，不是警衛的。\n頁邊有壹排被手指磨亮的小圓印。",
+        "寫字的人把記帳的人也加上去。帳第壹次平了。\n他看了很久，把自己那壹行劃掉。帳又差壹隻。他鬆了壹口氣。\n那條劃線很直，筆沒有抖。",
+        "警衛把那張空白的票放回箱底。「這樣就好，」他說。你不知道他說的是票，還是帳。\n他沒有把膠帶貼回去。"
+      ]
+    },
+    {
+      "id": "7end",
+      "line": "w48-plates",
+      "title": "站在帳外面的人",
+      "spine": "結局",
+      "unlock": {
+        "type": "now"
+      },
+      "ending": true,
+      "pages": [
+        "開完票，大廳很安靜。\n警衛把招領箱推回 B1 的老位置。\n箱子壓住了地上那圈舊圓痕，新的那圈露在外面。",
+        "你想起這週數過的每壹排：\n兩個人數同壹排，各差壹隻；\n荷官的帳，差的剛好是他自己那份；\n小隔間的算盤，少壹顆珠子。",
+        "每壹次，帳上少的那壹格，\n都在數的人站著的地方。\n你站過那個小隔間。剛好轉不了身。",
+        "B2 那塊名牌還是空白的。\n警衛說，空著的不用急著寫，\n「排到截止以前的，都還能投。」",
+        "傍晚，往 B3 的樓梯口傳來壹聲輕響，\n像畫框掛上釘子。\n下壹層的空畫框，有壹個不空了。"
+      ]
+    },
+    {
+      "id": "7main",
+      "line": "main-s1",
+      "title": "第貳章　白布的名牌",
+      "spine": "第貳章",
+      "unlock": {
+        "type": "now"
+      },
+      "pages": [
+        "地下貳樓的白布壹尊接壹尊，每尊腳邊掛著壹塊名牌。\n只有最靠樓梯那塊是空白的，旁邊放著壹顆算盤珠。",
+        "兩個人各數壹排，各差壹隻，差的不是同壹隻。\n警衛寫下的總數，比館裡的展品多壹件。",
+        "往來單的對方欄，蓋著同壹枚空心的圓章，章裡的字磨掉了。\nB1 的牆還在數；招領箱後面，地板繞著壹圈比館還老的痕。",
+        "週日開票，票比展品多壹張，空白，摺得很小。\n舊帳本的最後壹頁，有人把記帳的人加上去，又把自己劃掉。",
+        "這壹段，從牆上的正字壹路數到開票。\n每次帳差壹隻，都差在拿筆的那壹邊。\n下壹章，地下參樓的空畫框，要開始有東西回來。"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d7a",
+      "kind": "read",
+      "book": "7a",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "hall",
+      "says": "開完票了，大廳還熱著。警衛那本舊帳，我替你翻到最後壹頁。",
+      "done": "讀完了？警衛點了兩碗湯，有壹碗他壹直沒動。"
+    },
+    {
+      "id": "d7b",
+      "kind": "show",
+      "reward": {
+        "insp": 2,
+        "mood": 1
+      },
+      "giver": "postman",
+      "says": "傍晚那幅背影掛回來了。你去看，我站遠壹點。",
+      "done": "看完了？你的手指在動。我沒看錯，我只是路過。"
+    },
+    {
+      "id": "d7c",
+      "kind": "deliver",
+      "n": 1,
+      "reward": {
+        "insp": 1
+      },
+      "giver": "clerk",
+      "says": "交壹張委託就好。今天招領箱裡收的都是票，我先擺在櫃台。",
+      "done": "交好了。今天的小帳我對了兩遍，最後壹行留著，沒寫。"
+    },
+    {
+      "id": "d7d",
+      "kind": "fuse",
+      "n": 1,
+      "reward": {
+        "mood": 2
+      },
+      "giver": "number",
+      "says": "叫號：融合，壹位。開票之後，請依序。",
+      "done": "叫號：今天到此。（號碼比來的人多印了壹張。）"
+    },
+    {
+      "id": "d7e",
+      "kind": "visit",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "scale",
+      "says": "開完票，大家都出門串門子。你去看壹位館友的展廳，回來我秤秤你。",
+      "done": "回來了？你比出門前重壹點點。大概是口袋裡多了東西。"
+    },
+    {
+      "id": "d7f",
+      "kind": "pillow",
+      "n": 1,
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，做壹個抱枕吧。荷官今天不數人，他說數完會睡不著。",
+      "done": "R，做好了。抱著它就好，別數上面有幾根線。"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [],
+  "show": {
+    "title": "撥算盤的人",
+    "intro": "開完票的傍晚，B1 樓梯口掛回壹幅背影，旁邊攤著那本舊帳和壹張空白的票。",
+    "works": [
+      {
+        "id": "s7a",
+        "frame": "dark",
+        "fx": [
+          "dark"
+        ],
+        "san": "0/1D6",
+        "title": "打算盤的背影",
+        "lines": [
+          "算盤上的每壹顆珠子，都是壹隻很小的佩佩，蹲著。他撥過去的那壹顆，抬頭看了你壹眼。",
+          "你走近壹步，他也撥壹顆。你停下來，他也停。",
+          "你的手指也在撥。撥到第七顆才停，可是你手上什麼都沒有。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#141210'/>",
+          "<rect x='0' y='250' width='240' height='50' fill='#0c0b0a'/>",
+          "<path d='M76 300 L82 186 Q120 154 158 186 L164 300Z' fill='#26231f'/><circle cx='120' cy='150' r='23' fill='#26231f'/>",
+          "<path d='M82 214 Q70 232 74 246 M158 214 Q170 232 166 246' stroke='#26231f' stroke-width='12' fill='none' stroke-linecap='round'/>",
+          "<rect x='36' y='236' width='168' height='50' fill='#5a3e24' stroke='#b8a27a' stroke-width='2'/><line x1='36' y1='252' x2='204' y2='252' stroke='#b8a27a' stroke-width='2'/>",
+          "<g stroke='#2e2014' stroke-width='2'><line x1='56' y1='236' x2='56' y2='286'/><line x1='80' y1='236' x2='80' y2='286'/><line x1='104' y1='236' x2='104' y2='286'/><line x1='128' y1='236' x2='128' y2='286'/><line x1='152' y1='236' x2='152' y2='286'/><line x1='176' y1='236' x2='176' y2='286'/></g>",
+          "<g fill='#d9d0b8'><ellipse cx='56' cy='244' rx='7' ry='5'/><ellipse cx='80' cy='244' rx='7' ry='5'/><ellipse cx='104' cy='244' rx='7' ry='5'/><ellipse cx='152' cy='244' rx='7' ry='5'/><ellipse cx='176' cy='244' rx='7' ry='5'/><ellipse cx='56' cy='266' rx='7' ry='5'/><ellipse cx='80' cy='266' rx='7' ry='5'/><ellipse cx='104' cy='266' rx='7' ry='5'/><ellipse cx='128' cy='266' rx='7' ry='5'/><ellipse cx='152' cy='266' rx='7' ry='5'/><ellipse cx='176' cy='278' rx='7' ry='5'/></g>",
+          "<ellipse cx='128' cy='242' rx='7' ry='6' fill='#f2ead2'/>",
+          "<text x='20' y='24' font-size='11' fill='#7d7a70' font-family='serif'>你停，他也停。</text></svg>"
+        ]
+      },
+      {
+        "id": "s7b",
+        "frame": "wood",
+        "fx": [
+          "faded"
+        ],
+        "title": "帳本最後壹頁",
+        "lines": [
+          "字跡不是警衛的。最後壹行加上去，又被劃掉。",
+          "劃線很直，頁邊有壹排磨亮的小圓印。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#3a2f24'/>",
+          "<rect x='30' y='24' width='180' height='252' fill='#e6dcc2' stroke='#8a7a5c' stroke-width='2'/>",
+          "<g stroke='#b9ab8a' stroke-width='1'><line x1='44' y1='60' x2='196' y2='60'/><line x1='44' y1='84' x2='196' y2='84'/><line x1='44' y1='108' x2='196' y2='108'/><line x1='44' y1='132' x2='196' y2='132'/><line x1='44' y1='156' x2='196' y2='156'/><line x1='44' y1='180' x2='196' y2='180'/><line x1='44' y1='204' x2='196' y2='204'/><line x1='44' y1='228' x2='196' y2='228'/></g>",
+          "<g stroke='#5a4a36' stroke-width='2' stroke-linecap='round'><path d='M50 54h60M150 54h30M50 78h48M150 78h30M50 102h66M150 102h30M50 126h40M150 126h30M50 150h56M150 150h30M50 174h44M150 174h30'/></g>",
+          "<line x1='140' y1='196' x2='196' y2='196' stroke='#5a4a36' stroke-width='2'/>",
+          "<path d='M50 222h64M150 222h30' stroke='#5a4a36' stroke-width='2' stroke-linecap='round'/><line x1='44' y1='220' x2='196' y2='220' stroke='#7a2a22' stroke-width='2.4'/>",
+          "<g fill='#c9bb98'><circle cx='204' cy='70' r='3'/><circle cx='204' cy='100' r='3'/><circle cx='204' cy='130' r='3'/><circle cx='204' cy='160' r='3'/><circle cx='204' cy='190' r='3'/></g>",
+          "<text x='50' y='258' font-size='11' fill='#6a5a44' font-family='serif'>又差壹隻。</text></svg>"
+        ]
+      },
+      {
+        "id": "s7c",
+        "frame": "plain",
+        "fx": [],
+        "title": "摺得很小的票",
+        "lines": [
+          "空的箱底，只剩壹張摺得很小的票。",
+          "上面沒有字。摺痕很舊。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#e9e3d4'/>",
+          "<path d='M30 90 L210 90 L190 250 L50 250Z' fill='#8a6a44' stroke='#4a3622' stroke-width='3'/>",
+          "<path d='M46 104 L194 104 L180 236 L60 236Z' fill='#5e4529'/>",
+          "<rect x='108' y='200' width='26' height='16' fill='#f6f2e6' stroke='#a39a86' transform='rotate(-12 121 208)'/>",
+          "<path d='M111 206 L131 202 M114 211 L128 208' stroke='#cfc7b3' stroke-width='1' transform='rotate(-12 121 208)'/>",
+          "<path d='M40 60 Q80 40 120 62' stroke='#b8ad95' stroke-width='3' fill='none' stroke-dasharray='5 4'/>",
+          "<text x='30' y='280' font-size='11' fill='#5a5348' font-family='serif'>膠帶沒有貼回去。</text></svg>"
+        ]
+      }
+    ]
+  },
+  "adds": [],
+  "understand": [
+    {
+      "id": "u-m-count",
+      "need": [
+        "c-count-two-rows",
+        "c-live-tally",
+        "c-abacus-extra-bead",
+        "c-booth-abacus",
+        "c-ledger-last-sum"
+      ],
+      "from": "舊帳本的最後壹頁",
+      "text": "差的那壹隻不是東西，是在數的那個人。那張摺得很小的空白票，是留給數的人的。你陪他數了壹整天。",
+      "hint": "還差的那條，夾在開票那天的舊帳裡",
+      "layer": "物",
+      "where": "招領箱",
+      "san": "0/1D4",
+      "successAside": "(你告訴自己，那只是壹張廢票)",
+      "failAside": "(你把手伸進口袋，摸到壹張摺得很小的紙)",
+      "keep": {
+        "name": "摺得很小的空白票",
+        "text": "打開來，上面什麼都沒寫。翻開館友證，《看懂的事》「你」那排，最後壹格是空的。你不記得那裡本來有沒有格子。",
+        "on": "fail"
+      }
+    }
+  ],
+  "casino": {
+    "note": "荷官闔上對帳本：這週的帳，他把自己那份加回去，看了壹下，又拿出來。"
+  }
+}
