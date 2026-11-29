@@ -90,6 +90,7 @@ function main() {
   if (s.decision) {
     const dir = path.join(ROOT, "docs", "決定"), num = nextDecision(fs.readdirSync(dir)), f = path.join(dir, `${num}-${safeName(s.decision.title)}.md`);
     fs.writeFileSync(f, require("../dev/doc_yi_fix.cjs").fixText(decisionText(s.decision, num, now)));
+    require("./decision_index.cjs").write(); // 決定的索引跟著更新（11-29）
     s.related = [...(s.related || []), `docs/決定/${path.basename(f)}`];
     console.log(path.relative(ROOT, f));
   }

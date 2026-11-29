@@ -66,7 +66,8 @@
     "snd:check": "node tools/check/snd_check.cjs",
     "sfx:add": "node tools/assets/sfx_add.cjs",
     "san:levels": "node tools/content/san_levels.cjs",
-    "pool": "node tools/content/pool_levels.cjs"
+    "pool": "node tools/content/pool_levels.cjs",
+    "recent": "node tools/content/recent.cjs"
   },
   "devDependencies": {
     "acorn": "^8.19.0",

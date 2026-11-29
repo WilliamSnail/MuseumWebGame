@@ -9,7 +9,8 @@ const NOTICES_JS = "shared/game/notices.js";
 const GENERATED = ["docs/維護日誌/README.md", "docs/素材/音效與特效總表.md"]; // 11-16 起不進 git（npm run log:index、npm run fx:report 產生）
 // 兩邊都留
 const KEEP_BOTH = { "test/run_all.cjs": "plain", "test/tools/tools.test.cjs": "plain", "test/esm_smoke.mjs": "list", "test/load_shared.cjs": "list", "tools/check/check_imports.cjs": "list", "docs/現況.md": "plain", "tools/README.md": "plain" };
-const canAuto = f => f === NOTICES_JS || GENERATED.includes(f) || !!KEEP_BOTH[f];
+const { REGEN, regen } = require("../content/regen.cjs"); // 自動產生、會進 git 的索引：撞到就重產（11-29）
+const canAuto = f => f === NOTICES_JS || GENERATED.includes(f) || !!KEEP_BOTH[f] || REGEN.includes(f);
 
 const MARK = /^<<<<<<< [^\n]*\n([\s\S]*?)^=======\n([\s\S]*?)^>>>>>>> [^\n]*\n/gm;
 // 一行的清單（load_shared 的 ORDER、esm_smoke 的模組表）兩邊各加了東西：以對方為底，把我這邊多的放回原本的前一項後面
@@ -50,6 +51,7 @@ function resolveConflicts() {
     fs.writeFileSync(p, keepBoth(fs.readFileSync(p, "utf8"), KEEP_BOTH[f]));
     git(["add", f]);
   });
+  if (files.some(f => REGEN.includes(f))) { regen(); REGEN.forEach(f => git(["add", f])); console.log("自動索引撞到了：重產 " + REGEN.join("、")); }
   files.filter(f => GENERATED.includes(f)).forEach(f => git(["rm", "-q", "--cached", "--ignore-unmatch", f], { ok: true })); // 不進 git 了：留本機的檔，從合併裡拿掉
   if (files.includes(NOTICES_JS)) {
     // 兩邊誰還帶著舊陣列（stage 2＝我這邊、3＝main 那邊）：把裡面還沒有檔的公告拆出去，notices.js 留沒有陣列的那一邊

@@ -1,14 +1,26 @@
 # 佩佩博物館2（第 4 版，多人版）
 
+> 最後確認：2026-11-29（Claude：從這裡開始、資料夾、文件表；新人演練走過）
+
 朋友之間的網頁遊戲。第 4 版＝**多人版**。
 
 - 主旨是「客製化自己的佩佩」：在博物館裡解鎖選項、做佩佩、收藏、擺展廳，選項彼此組合出很多可能性。
 - 規則借用克蘇魯的呼喚（CoC）：擲 d100、理智檢定、瘋狂、怪癖。
 - 第 4 版要做成大家登入同一間線上博物館，一起參觀展廳、送佩佩、一起融合、組隊下地下收藏庫、比賽（`docs/規劃/規劃.md`）。
-- **11-08 做到哪**：登入、存檔放在 Firebase、館友在線、三個參觀者的位子做好了；一起融合、合作地下、參觀展廳、送佩佩的規則寫好了，還沒接上（`docs/規劃/多人/多人實作.md`）。
+- 多人版已經上線：館友在線、參觀展廳、送佩佩、合作下地下、賭場、銀行、股票、每週劇情都在正式版。做到哪看 `docs/現況.md`，誰在做什麼看 `docs/未來更新.md`。
 - 正式網址：`pepe-museum.web.app`（Firebase，決定 0021、0023）。合併到 `main` 就自動部署。
 
-做到哪、已知問題：`docs/現況.md`。
+## 從這裡開始
+
+| 你是 | 先看 | 接著 |
+|---|---|---|
+| 第一天來的人 | 下面「第壹次怎麼開始」把遊戲跑起來 | `docs/README.md`（文件地圖）→ `docs/規則/架構.md`（程式怎麼分） |
+| 想照著做一次完整流程 | `docs/操作/加一個新展品.md`（從改程式到上線） | `docs/操作/新人演練.md`（每月檢查一次文件找不找得到） |
+| 要改文字、數值的人（例如 Yuga） | 下面「資料夾」的「想改設定、文字的人」 | 改完 `npm test`、`npm run dev` 看一下 |
+| 正在做的人 | `docs/未來更新.md`（誰在做什麼）、`docs/現況.md`（坑和已知問題） | `docs/決定/README.md`（為什麼這樣做，照系統分） |
+| 寫劇情的人 | `docs/規劃/劇情/README.md`「寫劇本的流程」 | `docs/規劃/劇情/世界規則重塑.md` |
+| AI | `AGENTS.md` | 它列的讀序 |
+| 找某個腳本 | `tools/README.md` | |
 
 ---
 
@@ -65,18 +77,21 @@ npm run preview  # 看打包後的樣子
 ## 資料夾
 
 ```
-佩佩博物館4/
+MuseumWebGame/
 ├─ README.md       ← 這份（給人看的入口）
 ├─ AGENTS.md       ← 給 AI 的規則（人也可以看）
 ├─ CLAUDE.md       ← 只有一行 @AGENTS.md（給 Claude Code）
 ├─ docs/           ← 說明文件：現況、未來更新在第一層；規劃/、規則/、操作/、素材/、決定/（下面）
 ├─ docs/維護日誌/        ← 每次改動一篇；格式照 範本.md
-├─ shared/         ← 規則和資料：設定（config）、文字（content）、規則（logic）
+├─ shared/         ← 規則（純函式），照系統分資料夾；網頁和伺服器共用（shared/README.md）
+├─ content/        ← 劇情、公告、NPC 台詞這類內容（JSON）；帳本 content/story/帳本.json（content/README.md）
+├─ assets/         ← 美術素材的原圖（assets/README.md）
 ├─ web/            ← 網頁：index.html 是外殼，畫面、美術、聲音在 src/
 ├─ functions/      ← Cloud Functions：伺服器說了算的事（規則照舊在 shared/）
 ├─ firebase.json、firestore.rules、database.rules.json ← Firebase 的設定和規則
 ├─ test/           ← 測試和模擬
-├─ tools/、.github/ ← 日誌工具、PR 模板、CI
+├─ tools/          ← 腳本：上線、檢查、內容、素材、開發（tools/README.md）
+├─ .github/        ← CI、PR 模板、自動流程
 ├─ package.json、vite.config.js、version.json
 └─ dist/           ← npm run build 打包出來的（不進 repo）
 ```
@@ -93,12 +108,15 @@ npm run preview  # 看打包後的樣子
 
 | 文件 | 寫什麼 |
 |---|---|
-| `docs/現況.md` | 做到哪、還沒做、已知問題 |
+| `docs/README.md` | **文件地圖**：每個資料夾放什麼、什麼時候看 |
+| `docs/現況.md` | 〈現況〉、接手先看的坑、已知問題 |
+| `docs/未來更新.md` | 還沒做完的事、誰在做 |
 | `docs/規則/界線.md` | 每一版都要守的事、「不要改回去」清單 |
-| `docs/決定/` | 決定紀錄：為什麼這樣做（一個決定一個檔） |
-| `docs/規則/架構.md` | 程式怎麼分、每個檔做什麼、聲音、存檔、數值、會踩的坑 |
-| `docs/維護日誌/` | 每次改了什麼、怎麼確認的、給下一個人的提醒 |
-| `docs/規劃/規劃.md` | 第 4 版的完整規劃；第十節是還沒決定的事 |
+| `docs/規則/架構.md` | 程式怎麼分、每個檔做什麼、會踩的坑 |
+| `docs/決定/README.md` | 決定紀錄的索引（為什麼這樣做），照系統分 |
+| `docs/規劃/README.md` | 規劃的索引，照系統分；寫劇情從這裡進 |
+| `docs/操作/` | 怎麼做某件事的步驟：測試、模擬器、除錯、GitHub 流程 |
+| `docs/維護日誌/` | 每次改了什麼、怎麼確認的 |
 | `AGENTS.md` | 一起開發的規矩（給 AI，也給人） |
 
 一起開發的 AI 是 Claude（Claude Code）和 Google Antigravity，規則都以 `AGENTS.md` 為準。

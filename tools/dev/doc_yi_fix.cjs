@@ -13,7 +13,7 @@ function fixLine(line) {
   if (FACT_ROW.test(line) || line.includes(SKIP)) return line;
   return line.split(QUOTED).map((seg, i) => (i % 2 ? seg : seg.split("壹").join("一"))).join("");
 }
-function fixText(text) { return String(text).split("\n").map(fixLine).join("\n"); }
+function fixText(text) { let open = false; return String(text).split("\n").map(l => { if (l.trim().startsWith("```")) { open = !open; return l; } return open ? l : fixLine(l); }).join("\n"); } // ``` 程式區塊不動
 function fixFile(f) {
   const p = path.isAbsolute(f) ? f : path.join(ROOT, f), a = fs.readFileSync(p, "utf8"), b = fixText(a);
   if (a !== b) fs.writeFileSync(p, b);

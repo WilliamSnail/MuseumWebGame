@@ -23,6 +23,11 @@ T("doc_yi_fix：引號外的壹改成一，引號、反引號、定案事實列�
   assert.strictEqual(Y.fixLine("| F01 | 晚到了壹點點 |"), "| F01 | 晚到了壹點點 |");
   assert.strictEqual(Y.fixLine("第壹天 壹檢查略過"), "第壹天 壹檢查略過");
 });
+T("doc_yi_fix：程式區塊裡不動", () => {
+  const F = "`".repeat(3), NL = String.fromCharCode(10);
+  const src = ["第壹", F + "bash", "notice 第壹句", F, "第壹"].join(NL);
+  assert.strictEqual(Y.fixText(src), ["第一", F + "bash", "notice 第壹句", F, "第一"].join(NL));
+});
 T("現在的 repo：入口文件都有日期", () => {
   const { todayStr } = require("../load_shared.cjs").load();
   assert.deepStrictEqual(D.check(todayStr()).errors, []);

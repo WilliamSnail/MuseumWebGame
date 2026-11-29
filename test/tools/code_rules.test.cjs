@@ -149,4 +149,10 @@ function T9() {
   const bad = R.checkCtrl(Object.keys(src), f => src[f]);
   assert.strictEqual(bad.length, 2, bad.join("｜")); assert.ok(bad[0].startsWith("tools/z.cjs:1")); assert.ok(bad[1].startsWith("tools/m.cjs:2"));
 }
+{ // 11. 新加的文件行用一般的「一」；引號、反引號裡的、略過標記、不是文件的檔不查（11-29）
+  const src = { "docs/a.md": "第壹行\n引用「第壹代」\n用 `壹` 寫\n第壹天 壹檢查略過", "content/x.json": "壹", "docs/決定/README.md": "壹" };
+  const added = new Map([["docs/a.md", new Set([1, 2, 3, 4])], ["content/x.json", new Set([1])], ["docs/決定/README.md", new Set([1])]]);
+  const bad = R.checkDocYi(added, k => src[k]);
+  assert.strictEqual(bad.length, 1, bad.join("｜")); assert.ok(bad[0].startsWith("docs/a.md:1"));
+}
 console.log("程式的規矩的測試都過了");
