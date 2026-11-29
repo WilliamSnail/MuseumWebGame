@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [docs/現況.md, docs/GitHub流程和金鑰.md, docs/踩過的坑.md, AGENTS.md]
+範圍: [docs/現況.md, docs/操作/GitHub流程和金鑰.md, docs/規則/踩過的坑.md, AGENTS.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test（只改文件）
@@ -22,8 +22,8 @@ PR: 無
 ## 改了什麼
 
 - docs/現況.md 最上面加「接手先看」：11-12 上線了什麼、做到一半的（館友證和待辦卡的框、各房間手機版、沒用到的素材、手作坊頁籤）、這台電腦的狀況（node_modules 刪了要 npm install）、翊文的習慣（原本只在 Claude 的記憶裡）、好幾個 AI 一起做時怎麼分工。
-- 新文件 docs/GitHub流程和金鑰.md：金鑰在 GitHub Secrets、AI 只按流程；每個流程做什麼、什麼時候按；發 Discord 公告的規矩；雲端排程哪些是自動的。
-- docs/踩過的坑.md 加「上線腳本」：ship 沒能回到 main 怎麼收、ship 跑的時候不要在同一個資料夾加新檔案。
+- 新文件 docs/操作/GitHub流程和金鑰.md：金鑰在 GitHub Secrets、AI 只按流程；每個流程做什麼、什麼時候按；發 Discord 公告的規矩；雲端排程哪些是自動的。
+- docs/規則/踩過的坑.md 加「上線腳本」：ship 沒能回到 main 怎麼收、ship 跑的時候不要在同一個資料夾加新檔案。
 - AGENTS.md：先讀什麼的第 1 條指到「接手先看」；加一行指到 GitHub 流程的文件。
 
 ## 怎麼確認的

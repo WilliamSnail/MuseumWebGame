@@ -3,12 +3,12 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 新功能
-範圍: [web/src/ui_bank.js, web/src/css/bank.css, web/src/main.js, web/src/ui_core.js, web/src/ui_lobby2.js, docs/class名單.md]
+範圍: [web/src/ui_bank.js, web/src/css/bank.css, web/src/main.js, web/src/ui_core.js, web/src/ui_lobby2.js, docs/規則/class名單.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過、npm run build 成功
 狀態: 待合併
-相關: [docs/經濟體系規劃.md, docs/介面整合規劃.md]
+相關: [docs/規劃/經濟/經濟體系規劃.md, docs/規劃/介面/介面整合規劃.md]
 ---
 
 ## 為什麼要改
@@ -29,7 +29,7 @@ PR: 無
 - 資料用示範資料 fakeBankHall()（格式照 Yuga 主 session 定的 bankHall：cash、save、loan、bonds、stocks、econ、net）；伺服器接上之後，把 UI.bankHall 設成伺服器的回答，畫面照樣畫。按鈕只跳「還沒接上伺服器」，不動錢。
 - 頁籤、按鈕做成看得出能按：頁籤金色選中、深藍有金邊；按鈕深藍底金邊粗體，主要的是金色。
 - ADDONS.bankOpen = false：導覽圖的銀行熱區先不放（示範資料不給玩家點進來），接好伺服器後 Yuga 把它改成 true。ROOM_NAMES 加 bank。
-- docs/class名單.md 登記 bank- 前綴。
+- docs/規則/class名單.md 登記 bank- 前綴。
 
 ## 怎麼確認的
 

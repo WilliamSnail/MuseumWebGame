@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [docs/Firebase做法.md]
+範圍: [docs/操作/Firebase做法.md]
 PR: 無
 版本: 2026.11.11-1
 測試: 沒改程式

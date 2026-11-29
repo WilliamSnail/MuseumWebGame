@@ -1,6 +1,6 @@
 # 美術統籌 交接（11-13 晚，專案搬到 E:\MuseumWebGame 之前）
 
-給在 E 槽新開的美術統籌 session。先讀 `E:\MuseumWebGame` 的 AGENTS.md、docs/現況.md、docs/規劃/介面整合規劃.md（第六步）、docs/規則/介面配色.md、docs/規則/class名單.md、docs/素材/素材生成.md、docs/素材/介面重塑素材清單.md。全程用繁體中文回翊文。
+給在 E 槽新開的美術統籌 session。先讀 `E:\MuseumWebGame` 的 AGENTS.md、docs/現況.md、docs/規劃/介面/介面整合規劃.md（第六步）、docs/規則/介面配色.md、docs/規則/class名單.md、docs/素材/素材生成.md、docs/素材/介面重塑素材清單.md。全程用繁體中文回翊文。
 
 ## 專案狀態
 - 專案已搬到 `E:\MuseumWebGame`（C 槽舊資料夾會刪）。repo 改公開，CI 合併後不再重跑（PR 278）。

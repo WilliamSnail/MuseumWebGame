@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [.github/workflows/deploy.yml, .github/workflows/ci.yml, .github/CODEOWNERS, README.md, AGENTS.md, web/src/firebase_config.js, .firebaserc, shared/config.js, shared/notices.js, web/index.html, test/esm_smoke.mjs, docs/Firebase做法.md, docs/決定/0022-名字改回佩佩博物館2.md, docs/決定/0023-只用一個Firebase專案.md, docs/決定/0024-AI可以自己合併和退版.md, docs/決定/0015-名字佩佩博物館4.md, docs/決定/0021-部署改用Firebase.md, 規劃.md]
+範圍: [.github/workflows/deploy.yml, .github/workflows/ci.yml, .github/CODEOWNERS, README.md, AGENTS.md, web/src/firebase_config.js, .firebaserc, shared/config.js, shared/notices.js, web/index.html, test/esm_smoke.mjs, docs/操作/Firebase做法.md, docs/決定/0022-名字改回佩佩博物館2.md, docs/決定/0023-只用一個Firebase專案.md, docs/決定/0024-AI可以自己合併和退版.md, docs/決定/0015-名字佩佩博物館4.md, docs/決定/0021-部署改用Firebase.md, 規劃.md]
 PR: 無
 版本: 2026.11.08-1
 測試: npm test 全過、vite build 成功；git init 之後看過會進 repo 的 153 個檔，掃過沒有金鑰和大檔；deploy.yml 還沒在 GitHub 上跑過
@@ -23,7 +23,7 @@ PR: 無
 - **名字**（決定 0022，取代 0015 的名字部分）：玩家看得到的名字都改成「佩佩博物館2」：開場標題、分頁標題、公告標題、`AGENTS.md`、`README.md`。資料夾、`package.json` 的名字、Firebase 專案 ID、存檔 key 不改。
 - **只用一個 Firebase 專案**（決定 0023，取代 0021 的兩個專案）：`firebase_config.js` 只有 `emulator`、`prod`；`.firebaserc` 加 `prod: pepe-museum`。PR 只測試、打包，不部署、不開預覽網址（會連到正式的資料）。
 - **AI 可以自己合併和退版**（決定 0024）：測試和打包過了，任何 PR 都可以；正式版壞了 AI 可以開退版的 PR 自己合併，再開 Issue 告訴翊文。`AGENTS.md` 第 5、6 節改寫（還是不准直接推 `main`、改保護設定、自己 `firebase deploy`、直接改正式資料庫、刪資料）。`CODEOWNERS` 只當通知。
-- **部署**：新的 `.github/workflows/deploy.yml`：合併到 `main` → 先跑測試和打包 → 過了才部署網頁、規則、Functions 到 `pepe-museum`。金鑰（`FIREBASE_SERVICE_ACCOUNT`）還沒放之前會跳過部署。服務帳號怎麼建寫在 `docs/Firebase做法.md` 第六節（翊文做）。
+- **部署**：新的 `.github/workflows/deploy.yml`：合併到 `main` → 先跑測試和打包 → 過了才部署網頁、規則、Functions 到 `pepe-museum`。金鑰（`FIREBASE_SERVICE_ACCOUNT`）還沒放之前會跳過部署。服務帳號怎麼建寫在 `docs/操作/Firebase做法.md` 第六節（翊文做）。
 - **git**：在 `佩佩博物館4/` 裡 `git init -b main`（翊文選「就放現在這裡」，OneDrive 只是備份）；設了 `core.quotepath false`（中文檔名照樣顯示）、`core.autocrlf false`。**還沒 commit**。
 - **README**：加「第一次怎麼開始（一起開發的朋友看這段）」：要裝什麼、`npm run emulators`、`?user=` 多人測試、叫 AI 先讀 `AGENTS.md`、不要自己部署。
 

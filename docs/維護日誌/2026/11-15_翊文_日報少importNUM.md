@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 修正
-範圍: [functions/casino.js, test/functions_imports.test.cjs, test/run_all.cjs, docs/伺服器除錯.md, docs/踩過的坑.md, AGENTS.md]
+範圍: [functions/casino.js, test/functions_imports.test.cjs, test/run_all.cjs, docs/操作/伺服器除錯.md, docs/規則/踩過的坑.md, AGENTS.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；新的 functions_imports 測試在沒修的版本會擋「casino.js 用了 NUM 卻沒 import」，修好的版本 20 支全過
@@ -19,7 +19,7 @@ PR: 無
 
 - functions/casino.js 補 `import { NUM } from "./shared/config.js"`。日報的對帳基準用到 `NUM.casino.world.start`（11-14 11:03 那次加的），沒 import，部署後每次產生日報都 ReferenceError。
 - 新測試 test/functions_imports.test.cjs：acorn 解析 functions/*.js，用到 shared／functions 匯出的名字卻沒宣告、沒 import 就不過。
-- 新文件 docs/伺服器除錯.md：查正式站問題的固定動作壹覽、查法、發生過的事；踩過的坑加四條；AGENTS.md 第 5 節加第 10 點指過去。
+- 新文件 docs/操作/伺服器除錯.md：查正式站問題的固定動作壹覽、查法、發生過的事；踩過的坑加四條；AGENTS.md 第 5 節加第 10 點指過去。
 
 ## 怎麼確認的
 
@@ -33,4 +33,4 @@ PR: 無
 
 ## 給下一個人
 
-- 正式站出問題先看 docs/伺服器除錯.md。
+- 正式站出問題先看 docs/操作/伺服器除錯.md。

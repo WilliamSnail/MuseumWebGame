@@ -1,5 +1,5 @@
 {
- "_說明": "館友證來源登記表的白名單（tools/check/pass_sources.cjs 讀；規劃 docs/規劃/館友證裝備整合規劃.md 第七節）。hideSave：存檔欄位不用顯示的（寫原因）；hideLists：清單不是玩家拿得到的東西；hidePass：passView／casPassView 的欄位不對應壹類東西；gaps：館友證還沒補完的，補完就刪（kind none＝完全沒有，登記表那列 pass 要是 null；partial＝只顯示壹部分；unused＝passView 算了但畫面沒讀）。",
+ "_說明": "館友證來源登記表的白名單（tools/check/pass_sources.cjs 讀；規劃 docs/規劃/玩法/館友證裝備整合規劃.md 第七節）。hideSave：存檔欄位不用顯示的（寫原因）；hideLists：清單不是玩家拿得到的東西；hidePass：passView／casPassView 的欄位不對應壹類東西；gaps：館友證還沒補完的，補完就刪（kind none＝完全沒有，登記表那列 pass 要是 null；partial＝只顯示壹部分；unused＝passView 算了但畫面沒讀）。",
  "hideSave": {
   "P.moodRoll": "開局擲心情的骰面，只在開局演出用",
   "P.serial": "佩佩的流水號計數器",

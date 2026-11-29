@@ -8,7 +8,7 @@ PR: 無
 版本: 2026.11.08-1
 測試: npm test 全過、npm run build 成功、模擬器 tools/discord_fake.cjs 77 項全過（連跑 4 次）；沒有在真的 Discord 試
 狀態: 待合併
-相關: [docs/決定/0051-Discord聯動.md, docs/Discord聯動規劃.md, docs/Firebase做法.md]
+相關: [docs/決定/0051-Discord聯動.md, docs/規劃/多人/Discord聯動規劃.md, docs/操作/Firebase做法.md]
 ---
 
 ## 為什麼要改
@@ -28,7 +28,7 @@ PR: 無
 
 - tools/discord_fake.cjs：77 項。包含 21 點整手（seq 重按被擋、別人的按鈕被擋）、遊戲和 Discord 接續（兩個方向）、次數和籌碼共用、餐車加心情寫存檔（rev 加一、save_changed）、outbox 冷卻、發送失敗不影響遊戲、沒 token 不發、@everyone 不 tag、5 分鐘併單。
 - 三個單元測試檔：discord_bot、discord_out、discord_play。
-- 存檔衝突：伺服器端用模擬器實測；遊戲分頁端只讀程式確認，沒有在瀏覽器試（結論在 docs/Firebase做法.md 第十二節）。
+- 存檔衝突：伺服器端用模擬器實測；遊戲分頁端只讀程式確認，沒有在瀏覽器試（結論在 docs/操作/Firebase做法.md 第十二節）。
 
 ## 還沒做、要注意
 

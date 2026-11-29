@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 新功能
-範圍: [web/src/ui_screens1.js, web/src/css/origin2.css, web/src/main.js, docs/class名單.md, shared/notices.js, docs/介面重塑素材清單.md, docs/介面重塑Prompt_頁籤材質.html]
+範圍: [web/src/ui_screens1.js, web/src/css/origin2.css, web/src/main.js, docs/規則/class名單.md, shared/notices.js, docs/素材/介面重塑素材清單.md, docs/介面重塑Prompt_頁籤材質.html]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過
@@ -20,7 +20,7 @@ PR: 無
 - 圖書館套 onescreen 骨架：標題壹行、頁籤壹排（銅牌，跟畫廊、館長室壹樣）、左書架右翻書，整頁不捲，翻書那塊在自己裡面捲。
 - 書背改用翊文生的書圖（ui2-book 2、3、5、6、8、9、10、11、12），書架背景暗色格子，下面墊 ui2-shelf-board 銅邊隔板；字壓在深色小牌上才看得清楚。禁書用暗紫色調（濾鏡只加在底圖上，字不變暗）。
 - 手機直拿：書架壹排左右滑（最高 210px），翻書在下面；手機橫拿：標題、回大廳、頁籤擠成壹行，左書架右翻書。
-- docs/class名單.md 登記 origin- 前綴；加館方公告 library-new。
+- docs/規則/class名單.md 登記 origin- 前綴；加館方公告 library-new。
 - 頁籤上「幾本・幾沒讀」的灰色小圓牌拿掉，改成深色小字直接寫在牌子上（翊文：「這個感覺很奇怪」）。
 - 素材清單加 P-13「頁籤牌子：六種材質顏色」一張十二個，做成 docs/介面重塑Prompt_頁籤材質.html 給翊文一次生好幾種來挑（翊文：「給我 prompt 一次出好幾種不同材質、顏色」）。
 

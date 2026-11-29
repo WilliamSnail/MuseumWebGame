@@ -8,7 +8,7 @@ PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過、npm run build 成功、tools/stocks_fetch.cjs 在本機真的抓了一次（22 個市場日）、workflow 沒在 GitHub 上跑過
 狀態: 還沒驗證
-相關: [docs/經濟體系規劃.md]
+相關: [docs/規劃/經濟/經濟體系規劃.md]
 ---
 
 ## 為什麼要改
@@ -43,7 +43,7 @@ PR: 無
 - 想用的 Stooq 現在擋掉程式：回的是要瀏覽器跑 JS 驗證的頁面，抓不到 CSV。
 - 改用 Yahoo Finance 的公開圖表介面（`query1.finance.yahoo.com/v8/finance/chart/代號`）：不用金鑰、台股美股指數都有、一次回一個月的日線。
 - 限制：這是沒公開保證的介面，可能被擋、改格式、限流；Actions 的機房 IP 有可能被擋（沒在 GitHub 上試過）。抓失敗的那家這次留空，全部失敗就不寫檔、workflow 失敗（GitHub 會寄信）。
-- 資料只用來決定遊戲裡漲跌，不是投資建議，也不做真錢（`docs/界線.md`）。
+- 資料只用來決定遊戲裡漲跌，不是投資建議，也不做真錢（`docs/規則/界線.md`）。
 
 ## 怎麼確認的
 

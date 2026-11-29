@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 修正
-範圍: [shared/logic_base.js, shared/story_state.js, shared/coop_base.js, shared/world_base.js, shared/systems.js, shared/systems_text.js, shared/logic.js, shared/legacy.js, shared/shop.js, shared/story.js, shared/coop.js, shared/world.js, test/load_shared.cjs, tools/check_imports.cjs, docs/架構.md, AGENTS.md]
+範圍: [shared/logic_base.js, shared/story_state.js, shared/coop_base.js, shared/world_base.js, shared/systems.js, shared/systems_text.js, shared/logic.js, shared/legacy.js, shared/shop.js, shared/story.js, shared/coop.js, shared/world.js, test/load_shared.cjs, tools/check_imports.cjs, docs/規則/架構.md, AGENTS.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過、npm run build 成功、node tools/check_imports.cjs 過、畫面沒在瀏覽器看（只搬位置）
@@ -25,7 +25,7 @@ PR: 無
 - logic.js 開頭 `export * from "./logic_base.js"`：web、functions 原本從 logic.js 拿的名字不用改。其他搬走的名字，web／functions／test／tools 的 import 已經機器改到新位置。
 - test/load_shared.cjs：ORDER 照依賴順序重排、加新檔；strip 會拿掉 `export * from`／`export { … } from`。
 - tools/check_imports.cjs：認得再匯出；新增「shared/ 的 import 繞圈就擋」。
-- docs/架構.md、AGENTS.md、各檔註解裡的舊檔名跟著改（舊的決定和維護日誌是歷史，不改）。
+- docs/規則/架構.md、AGENTS.md、各檔註解裡的舊檔名跟著改（舊的決定和維護日誌是歷史，不改）。
 
 ## 怎麼確認的
 - 用 node 重算 shared/ 的 import 圖：改前有 3 組繞圈（11 檔、2 檔、4 檔），改後 0 組。

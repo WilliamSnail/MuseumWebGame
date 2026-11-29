@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 內容
-範圍: [web/public/tasks/giver-yuga.webp, web/src/ui_tasks.js, docs/界線.md, docs/決定/]
+範圍: [web/public/tasks/giver-yuga.webp, web/src/ui_tasks.js, docs/規則/界線.md, docs/決定/]
 PR: 無
 版本: 2026.11.11-1
 測試: ship 跑 npm test、build；#tasks 電腦、手機看過頭像

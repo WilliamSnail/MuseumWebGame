@@ -1,5 +1,5 @@
 // 帳本 extend（延伸世界：六週表、人物線、旁證審查；翊文 2026-11-22）的格式檢查。
-// 只看格式和對得上，不看寫得好不好。規則在帳本 extend.規則 和 docs/規劃/延伸世界深入規劃.md。
+// 只看格式和對得上，不看寫得好不好。規則在帳本 extend.規則 和 docs/規劃/劇情/延伸世界深入規劃.md。
 const isObj = v => v && typeof v === "object" && !Array.isArray(v);
 const asList = v => Array.isArray(v) ? v : [];
 const MARKS = /[\s，。、；：！？「」『』（）()\[\]【】《》…—,.;:!?"'·]/g;

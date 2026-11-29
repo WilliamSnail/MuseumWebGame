@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 新功能
-範圍: [web/src/ui_screens1.js, web/src/css/workshop2.css, web/src/main.js, docs/class名單.md, shared/notices.js]
+範圍: [web/src/ui_screens1.js, web/src/css/workshop2.css, web/src/main.js, docs/規則/class名單.md, shared/notices.js]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過
@@ -20,7 +20,7 @@ PR: 無
 - 手作坊套 onescreen 骨架：標題壹行｜上：佩佩的展台（吃剩下的高度）＋右邊名牌、可能性、做｜下：選項托盤（深色底、金色細框）：類別頁籤壹排左右滑、卡片壹排左右滑、擲骰換壹隻／上一步／調色小遊戲壹排。整頁不捲。舊的 .ws-top 拿掉。
 - 手機直拿：標題收成壹行，佩佩、「做」（排在佩佩正下方）、名牌在上面（主區自己捲），選項托盤固定在下面；可能性、鎖頭說明收起來。手機橫拿：三欄——左佩佩、中間選項托盤、右「做」和名牌。
 - 「你現在有 N 靈感」、可能性的字在深色底上改亮色。只動排版：做、擲骰、鎖頭、拖帽子到頭上、解鎖、卡片的行為沒改。
-- docs/class名單.md 登記 ws- 的重做；館方公告 workshop-new。
+- docs/規則/class名單.md 登記 ws- 的重做；館方公告 workshop-new。
 
 ## 怎麼確認的
 

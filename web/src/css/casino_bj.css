@@ -1,4 +1,4 @@
-/* 賭場牌桌頁籤重新設計（11-21，翊文選方向 C：左邊直排遊戲欄；docs/規劃/牌桌重新設計.md）。ui_casino_felt.js、ui_casino.js 的 bjPane。
+/* 賭場牌桌頁籤重新設計（11-21，翊文選方向 C：左邊直排遊戲欄；docs/規劃/賭場/牌桌重新設計.md）。ui_casino_felt.js、ui_casino.js 的 bjPane。
    前綴 bj-。舊的 cas-felt、cas-seat 等（同桌 ui_casino_table.js 還在用）不動。 */
 .bj { display: flex; gap: 12px; flex: 1; min-height: 0; }
 .bj-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }

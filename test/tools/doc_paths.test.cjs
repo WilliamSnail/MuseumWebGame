@@ -1,0 +1,28 @@
+// 搬檔改引用（tools/dev/move_paths.cjs）和引用路徑要存在（tools/check/doc_paths.cjs）：node test/tools/doc_paths.test.cjs（npm test 也會跑）
+const assert = require("assert");
+const { rewrite } = require("../../tools/dev/move_paths.cjs");
+const D = require("../../tools/check/doc_paths.cjs");
+let pass = 0, fail = 0;
+const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
+
+T("長的路徑先換，資料夾和底下的檔都對", () => {
+  const pairs = [["docs/規劃/a", "docs/規劃/劇情/a"], ["docs/規劃/a/b.md", "docs/規劃/x/b.md"]];
+  assert.strictEqual(rewrite("看 docs/規劃/a/b.md 和 docs/規劃/a/c.md", pairs), "看 docs/規劃/x/b.md 和 docs/規劃/劇情/a/c.md");
+});
+T("換過的不會再被換第二次", () => {
+  const pairs = [["docs/a.md", "docs/b.md"], ["docs/b.md", "docs/c.md"]];
+  assert.strictEqual(rewrite("docs/a.md docs/b.md", pairs), "docs/b.md docs/c.md");
+});
+T("找得到文字裡的路徑，標點不算進去", () => {
+  assert.deepStrictEqual(D.refsIn("見 `docs/規劃/README.md`、docs/現況.md。還有（content/README.md）"), ["docs/規劃/README.md", "docs/現況.md", "content/README.md"]);
+});
+T("範本和本機產生的檔不算", () => {
+  assert.deepStrictEqual(D.refsIn("docs/決定/NNNN-短標題.md docs/維護日誌/README.md content/weeks/${w}/x.md"), []);
+});
+T("現在的 repo：引用的路徑都存在（歷史檔只警告）", () => {
+  const { errors } = D.scan();
+  assert.deepStrictEqual(errors, []);
+});
+
+console.log(`${pass} passed, ${fail} failed（文件路徑）`);
+process.exit(fail ? 1 : 0);

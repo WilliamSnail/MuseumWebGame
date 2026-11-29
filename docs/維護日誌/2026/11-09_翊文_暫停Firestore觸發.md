@@ -8,7 +8,7 @@ PR: 無
 版本: 2026.11.08-1
 測試: npm test 全過
 狀態: 待合併
-相關: [docs/決定/0051-Discord聯動.md, docs/Firebase做法.md]
+相關: [docs/決定/0051-Discord聯動.md, docs/操作/Firebase做法.md]
 ---
 
 ## 為什麼要改

@@ -17,10 +17,10 @@
 | 資料夾 | 放什麼 |
 |---|---|
 | `tools/release/` | 上線和部署：ship、merge_main、deploy_gate、bump_version、changed_files、gh_lib、wf_run、issue、copy_shared、fn_hash |
-| `tools/check/` | 檢查和報表：check_imports、repo_rules、log_*、actions_health、econ_*、books_sign_check、fx_report、fx_source、snd_check、npc_check、world_check、world_health |
-| `tools/content/` | 每天排程和內容：day_*、week_check、weekly_board、notice*、*_pack、new_doc、new_level、ledger、world_* 內容工具、Discord 發文（say、announce、discord_*）、股價抓取發布 |
+| `tools/check/` | 檢查和報表：check_imports、repo_rules、log_*、actions_health、econ_*、books_sign_check、fx_report、fx_source、snd_check、npc_check、world_check、world_health、doc_paths（引用的文件路徑要存在） |
+| `tools/content/` | 每天排程和內容：day_*、week_check、weekly_board、notice*、*_pack、new_doc、new_level、ledger、repeat_check（同壹句壹週最多三天）、world_* 內容工具、Discord 發文（say、announce、discord_*）、股價抓取發布 |
 | `tools/assets/` | 素材：*.py、flat_prompts、svg_preview、sfx_add |
-| `tools/dev/` | 開發和實測：emu_*、emulators、shot*、local_game、qa_*、perf_idle、wt_clean、clean_stale（搬家前的舊檔，ship 會跑）、new_worktree、now、edit_lib、apply_edits、tune |
+| `tools/dev/` | 開發和實測：emu_*、emulators、shot*、local_game、qa_*、perf_idle、wt_clean、clean_stale（搬家前的舊檔，ship 會跑）、new_worktree、now、edit_lib、apply_edits、tune、move_paths（搬檔改名，順便改所有引用） |
 | `tools/fb/` | 正式 Firebase 的固定動作：fb_run、fb_task |
 
 模擬和回測腳本（*_sim.cjs、*_backtest.cjs）搬到 `test/sim/`。

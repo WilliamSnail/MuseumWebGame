@@ -1,5 +1,5 @@
 // 交代人互動台詞的檢查：node tools/check/givers_check.cjs（npm test 會跑）
-// 檢查 content/givers/<id>.json（規劃在 docs/規劃/交代人互動規劃.md，決定 0151）。
+// 檢查 content/givers/<id>.json（規劃在 docs/規劃/NPC/交代人互動規劃.md，決定 0151）。
 // 規矩：id 要在帳本 taskGivers.list、檔名＝id；每句 40 字內；不放英文字母（只有 yuga 的 R）和阿拉伯數字；
 //   畫面上的字用「壹」不用「一」；不寫贏輸賺賠、不催、不叫人掏錢；不碰謎底（規劃第 5 節的字）；
 //   每個時段要有閒聊，不在的時段要有字條；稱呼四級都要有。
