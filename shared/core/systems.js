@@ -5,7 +5,7 @@
 import { CELLAR_POWER, CELLAR_REWARDS, COLOR_POWER, EXHIBITS, LIMITED_FX, MOOD_BEATS, NUM, PEPE_PARTS, PILLOW_PARTS, RECIPES, UPGRADES } from "./config.js";
 import { RECIPE_TEXT, UNDERSTAND_FALLBACK, UNDERSTAND_TEXT } from "./systems_text.js";
 import { CELLAR } from "../cellar/text.js";
-import { CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, KIND_CODE, PILLOW_CATS, PILLOW_TOTAL, RARITY_ORDER, RNG, ROLLED, addDays, addMyth, allChapters, allOpts, applySan, attrsOf, b64d, b64e, canStartCellar, cellarFloor, clampN, codexCount, dailyCommissions, decoOpen, ensureBoardSize, finishMake, fromKey, gainSan, grantOption, hallItem, hasUp, isFree, isUnlocked, knownTotal, limitedHome, normKey, normPillowKey, num, optOf, parseHallCode, parsePillowKey, partOf, pickOne, possibilities, progressEvents, rarityRank, rollD100, rollExpr, sanCheck, scoreItems, sequelOpen, sortUnlocked, specAllows, teamItems, todayStr, traitSum, understandCheck, usable } from "./logic_base.js";
+import { CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, KIND_CODE, PILLOW_CATS, PILLOW_TOTAL, RARITY_ORDER, RNG, ROLLED, addDays, addMyth, allChapters, allOpts, applySan, attrsOf, b64d, b64e, bookSequels, canStartCellar, cellarFloor, clampN, codexCount, dailyCommissions, decoOpen, ensureBoardSize, finishMake, fromKey, gainSan, grantOption, hallItem, hasUp, isFree, isUnlocked, knownTotal, limitedHome, needOk, normKey, normPillowKey, num, optOf, parseHallCode, parsePillowKey, partOf, pickOne, possibilities, progressEvents, rarityRank, rollD100, rollExpr, sanCheck, scoreItems, sequelOpen, sortUnlocked, specAllows, teamItems, todayStr, traitSum, understandCheck, usable } from "./logic_base.js";
 import { cellarDarkLoss, jobSkill, skillOf, traitHits, traitTag } from "./legacy.js";
 import { friendTalent, learnFromFriend, trialWin } from "./shop.js";
 import { weeklyState } from "../story/themeshow.js";
@@ -453,7 +453,10 @@ export function roomProgress(P) {
 }
 
 // ---------- 禁書的續集（翊文 11-08） ----------
-export const sequelVisible = (P, s) => isFree(P) || !!P.mythFrom[s.after] || sequelOpen(P, s); // 讀過上壹本，書架上才會出現蓋著的這本
+// 讀過上壹本，書架上才會出現蓋著的這本；寫了 from:日期 的，那天到了才出現（蓋著的書會寫提示，不能比那週早露）
+export const sequelVisible = (P, s) => isFree(P) || sequelOpen(P, s) || (!!P.mythFrom[s.after] && [].concat(s.need).filter(n => String(n).startsWith("from:")).every(n => needOk(P, n)));
+// 壹本禁書後面接的全部續集：同壹本後面可以接好幾本，續集後面還可以再接。書架照這個順序擺
+export const sequelsAfter = id => bookSequels().filter(s => s.after === id).flatMap(s => [s, ...sequelsAfter(s.id)]);
 
 // ---------- 修復台（升級後才有） ----------
 export function repairFailed(P, key) {
