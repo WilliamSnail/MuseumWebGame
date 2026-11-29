@@ -143,4 +143,10 @@ function T9() {
   const bad = R.checkCtrl(Object.keys(src), f => src[f]);
   assert.strictEqual(bad.length, 2, bad.join("｜")); assert.ok(bad[0].startsWith("web/a.js:1") && bad[0].includes("字碼 8")); assert.ok(bad[1].startsWith("tools/b.cjs:1"));
 }
+{ // 零寬字元、檔中間的 BOM 也擋；檔頭的 BOM、測試檔裡故意放的不擋（11-29）
+  const Z = String.fromCharCode(0x200B), BOM = String.fromCharCode(0xFEFF), NL = String.fromCharCode(10);
+  const src = { "tools/z.cjs": "const a = 1;" + Z, "tools/m.cjs": "x" + NL + "y" + BOM, "tools/h.cjs": BOM + "const b = 2;", "test/x.test.cjs": "名字" + Z };
+  const bad = R.checkCtrl(Object.keys(src), f => src[f]);
+  assert.strictEqual(bad.length, 2, bad.join("｜")); assert.ok(bad[0].startsWith("tools/z.cjs:1")); assert.ok(bad[1].startsWith("tools/m.cjs:2"));
+}
 console.log("程式的規矩的測試都過了");
