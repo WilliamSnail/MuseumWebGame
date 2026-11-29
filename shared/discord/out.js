@@ -88,7 +88,23 @@ export const DC_DIGEST_SITE = "https://pepe-museum.web.app";
 // 11-21 翊文：「把八點的 discord 公告做的精彩一點」→ 開頭壹句、「今天的重點」挑三則配壹句說明、其他照分段加圖示
 const DC_AREA_IC = { "股票與銀行": "📈", "NPC 與展廳": "🖼", "畫廊與拍賣": "🔨", "賭場": "🎲", "各廳新介面": "🪟", "地下與劇情": "🕯", "其他": "📌" };
 const DC_HOT = /多了|新的|換新|重新設計|有歌詞|可以|開放|上線/;
-const dcOneLine = n => { const sec = Array.isArray(n.sections) && n.sections[0] && Array.isArray(n.sections[0][1]) ? n.sections[0][1][0] : ""; const t = String(sec || "").split(/[。：]/)[0].trim(); return t.length > 42 ? t.slice(0, 41) + "…" : t; };
+// 11-29 翊文：「段落好像沒寫完」→ 原本硬切 42 字加「…」。改成：第壹句放得下就整句；太長就停在括號外最後壹個「，；：、」，停在逗號（沒有才停在頓號），不從句子中間切
+export const DC_ONE_MAX = 60;
+export function dcOneLine(n) {
+  const sec = n && Array.isArray(n.sections) && n.sections[0] && Array.isArray(n.sections[0][1]) ? n.sections[0][1][0] : "";
+  const s = String(sec || "").split("。")[0].trim();
+  if (s.length <= DC_ONE_MAX) return s;
+  let cut = -1, soft = -1, depth = 0;
+  for (let i = 0; i < DC_ONE_MAX; i++) {
+    const c = s[i];
+    if (c === "（" || c === "(") depth++;
+    else if (c === "）" || c === ")") depth = Math.max(0, depth - 1);
+    else if (depth === 0 && "，；：".includes(c)) cut = i;
+    else if (depth === 0 && c === "、") soft = i;
+  }
+  if (cut < 8) cut = soft; // 沒有逗號才退而停在頓號
+  return cut >= 8 ? s.slice(0, cut) : s.slice(0, DC_ONE_MAX - 1) + "…";
+}
 // pick：已經挑好的公告（18:17 合併那則用 dcDigestPick 挑「還沒發過的」）；沒給就照舊挑今天發布的。max：這段最多幾個字（合併時要讓位給傍晚行情）
 export function dcDigestText(list, day, areaOf, areas, pick, max) {
   const items = Array.isArray(pick) ? pick : (list || []).filter(n => n && n.title && n.publish === day && n.cat !== "特展活動");
