@@ -986,6 +986,13 @@ T("新 存檔：新的參觀者有 fresh＝{}；舊存檔沒有、或壞掉，�
   const s = G.migrateSave({ v: 2, profiles: { challenge: old } });
   same(s.profiles.challenge.fresh, {});
 });
+T("freshRooms 的 extra：存檔外另外算的也標新（圖書館這週沒讀的書，11-30）；0 不標、存檔裡已經有的照存檔", () => {
+  const P = fresh();
+  same(G.freshRooms(P, { origin: 1, bank: 0 }), { origin: 1 });
+  G.markFresh(P, "origin", "story:x", "lobby");
+  same(G.freshRooms(P, { origin: 3 }), { origin: 1 });
+  same(G.freshRooms(P), { origin: 1 });
+});
 T("新 標記 → 進房間（導覽列的「新」消失、小牌子還在）→ 離開房間（小牌子拿掉）", () => {
   const P = fresh(), k = G.FRESH_KEY.opt("帽子", "毛帽");
   G.markFresh(P, "workshop", k, "cellar");

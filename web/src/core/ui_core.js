@@ -380,7 +380,7 @@ export function syncFresh() {
 }
 export function markFreshNav() {
   if (typeof document === "undefined") return;
-  const rooms = P ? freshRooms(P) : {};
+  const rooms = P ? freshRooms(P, ADDONS.freshExtra && ADDONS.freshExtra()) : {}; // freshExtra：圖書館這週沒讀的書（ui_story.js）
   let any = false;
   $$(".nav-link, .nav-drawer-link").forEach(a => {
     const n = rooms[a.dataset.room] || 0, name = a.dataset.name || "";

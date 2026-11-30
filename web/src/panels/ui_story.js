@@ -515,6 +515,11 @@ function storyFresh(w, b, st, cur) {
   if (st === "locked") return false;
   return isFresh(P, "origin", "story:" + b.id) || (st === "open" && !!cur && w.label === cur.label);
 }
+// 導覽列、大廳導覽圖的圖書館「新」：這週還沒讀的書有幾本（fresh.js 的 freshRooms 的 extra）
+ADDONS.freshExtra = () => {
+  const W = on() ? curWeek() : null;
+  return { origin: W ? W.books.filter(b => bookState(P, W, b) === "open").length : 0 };
+};
 // 每個頁籤：幾本（打得開的）、沒讀幾本、有沒有新的
 function storyCounts() {
   const out = { mainline: [0, 0, 0], weekly: [0, 0, 0], season: [0, 0, 0], curate: ADDONS.curateCounts ? ADDONS.curateCounts() : [0, 0, 0], map: ADDONS.mapCounts ? ADDONS.mapCounts() : [0, 0, 0] };
