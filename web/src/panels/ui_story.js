@@ -532,6 +532,16 @@ function storyCounts() {
   }));
   return out;
 }
+// 讀完一本：劇情的頁籤（主線、每週、季節）數字和「新」當場更新，不用等重畫
+function refreshTabFresh() {
+  const sc = storyCounts();
+  ["mainline", "weekly", "season"].forEach(id => {
+    const b = document.querySelector(".origin-tabs .tab-" + id), c = sc[id];
+    if (!b) return;
+    const t = b.querySelector(".tab-c"); if (t) t.textContent = c[1] ? `${c[0]}・${c[1]} 沒讀` : String(c[0]);
+    if (!c[2]) b.querySelectorAll(".tab-fresh").forEach(x => x.remove());
+  });
+}
 // counts：館藏、禁書的 [幾本, 沒讀幾本, 新的幾本]（ui_rooms_main.js 算好傳進來）
 export function originTabs(tab, counts = {}) {
   const sc = storyCounts();
@@ -600,7 +610,11 @@ export function openStoryBook(w, b, reader, el) {
     if (r.first && r.insp) { bookGain(reader, `+${r.insp} 靈感`, "good"); snd("coin"); }
     if (r.first && b.ending) note(`〈${l ? l.name : w.title}〉走完了。`, "good");
     if (el) el.classList.remove("lit");
+    // 11-30 翊文：「讀完也要馬上拿掉新」→ 這本的新標記清掉，書背、頁籤上的「新」不等換畫面
+    const fb = P.fresh && P.fresh.origin; if (fb && ("story:" + b.id) in fb) fb["story:" + b.id] = false;
+    if (el) { el.classList.remove("has-fresh"); el.querySelectorAll(".fresh-tag").forEach(x => x.remove()); el.setAttribute("aria-label", `〈${b.title}〉`); }
     storyTick(); updateStatus(); persist();
+    refreshTabFresh();
   } });
   const book = reader.querySelector(".book");
   if (book) book.insertBefore(h("p", { class: "book-from" }, `${l ? `${LINE_KINDS[l.kind] || ""}〈${l.name}〉・` : ""}${w.label}・第 ${b.day} 天`), (book.querySelector(".book-title") || {}).nextSibling || null);
