@@ -1,0 +1,270 @@
+{
+  "day": 1,
+  "date": "2026-11-30",
+  "holiday": null,
+  "board": "今天的信夾在地板縫裡，半截還在下面。紙是濕的，只寫著：「多出　參」。",
+  "books": [
+    {
+      "id": "1a",
+      "line": "w49-frames",
+      "title": "朝著牆的畫",
+      "spine": "朝著牆",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-frame-returned",
+      "pages": [
+        "守夜的警衛在值班紀錄上寫：\n「選後第貳天。票箱收回倉庫了。」\n「謝票的隊伍繞館壹圈，回到門口，人數對得上。」",
+        "昨天傍晚那聲掛釘子的輕響，找到了：B3 那排空畫框，中間那個掛回了壹幅畫。畫朝著牆。",
+        "畫背的木條上，灰被抹掉壹道，寬度剛好壹隻手。\n框底下的地板濕了壹小塊，\n上週那排空畫框底下，是乾的。",
+        "警衛兩手扶著框，扶了很久，沒有翻過來。「翻過來，」他說，「就得算進去。」",
+        "他在紀錄最後補了壹行：\n「八個空的，壹個滿的。」\n又劃掉，改成：「九個。」\n(你決定明天再下去看那排框)"
+      ]
+    },
+    {
+      "id": "1b",
+      "line": "w49-frames",
+      "title": "不是信箱來的",
+      "spine": "濕的信",
+      "unlock": {
+        "type": "find",
+        "room": "letterslit"
+      },
+      "pages": [
+        "郵差今天早上開了門口的信箱，裡面是空的。",
+        "他在樓梯口最後壹級台階邊上，看見壹個紙角。\n紙卡在地板縫裡，上半截露在外面。",
+        "紙沒有郵戳，沒有收件人。\n四個角都是濕的，摸起來是溫的。",
+        "他沒有往外抽。\n「我送的信，都是從門口進來，」他說，\n「這封，是從下面上來的。」"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d1a",
+      "kind": "read",
+      "book": "1a",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "postman",
+      "says": "地下參樓的畫框，昨晚響了壹聲。你先讀，我在樓梯口等。",
+      "done": "讀完了。門口信箱今天是空的，可樓下有封信，不是我送的。"
+    },
+    {
+      "id": "d1b",
+      "kind": "show",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      },
+      "giver": "postman",
+      "says": "特展掛著那排空畫框。我陪你看，不碰。",
+      "done": "看完了。中間那幅的正面，我也沒看到。"
+    },
+    {
+      "id": "d1c",
+      "kind": "spot",
+      "room": "frames",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "number",
+      "says": "叫號：地下參樓，壹位。去看看那排框。",
+      "done": "叫號：下壹位。（叫完號，樓梯口那邊又響了壹聲。）"
+    },
+    {
+      "id": "d1d",
+      "kind": "bank",
+      "reward": {
+        "mood": 2
+      },
+      "giver": "scale",
+      "says": "去銀行存壹筆。櫃台上有封通知，我秤過了，比紙重。",
+      "done": "館債催繳通知送到了。右下角的方章缺了壹角，承辦人那壹欄空著。"
+    },
+    {
+      "id": "d1e",
+      "kind": "board",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "clerk",
+      "says": "公佈欄今天只貼壹封信。你去看，我記。",
+      "done": "記好了。信是濕的，我的小帳上沒有這壹筆。"
+    },
+    {
+      "id": "d1f",
+      "kind": "stockLook",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "hall",
+      "says": "看壹支股，壹位。字條推薦鑄造廠，跌了壹陣，這兩天站回來。",
+      "done": "看完了？回來的東西，我都簽收。今天有壹件，我還沒簽。"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [],
+  "show": {
+    "title": "回來的畫",
+    "intro": "這週的特展都掛在 B3 那排空畫框的對面：回來的畫、樓梯口的信，和壹隻在框前面等的佩佩。",
+    "works": [
+      {
+        "id": "s1a",
+        "frame": "dark",
+        "fx": [],
+        "san": "0/1D3",
+        "title": "中間那幅",
+        "lines": [
+          "九個框掛成壹排，八個是空的。",
+          "中間那個掛著畫，看得到的只有畫背和木條。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#14161c'/>",
+          "<rect x='0' y='238' width='240' height='62' fill='#0c0d11'/>",
+          "<g fill='none' stroke='#6f6a5c' stroke-width='3'><rect x='10' y='96' width='22' height='30'/><rect x='36' y='96' width='22' height='30'/><rect x='62' y='96' width='22' height='30'/><rect x='88' y='96' width='22' height='30'/><rect x='130' y='96' width='22' height='30'/><rect x='156' y='96' width='22' height='30'/><rect x='182' y='96' width='22' height='30'/><rect x='208' y='96' width='22' height='30'/></g>",
+          "<rect x='112' y='90' width='16' height='42' fill='#3a3226' stroke='#a8946a' stroke-width='2'/>",
+          "<path d='M112 104 H128 M112 118 H128 M120 90 V132' stroke='#6b5a3c' stroke-width='2'/>",
+          "<circle cx='120' cy='84' r='2' fill='#c9a15a'/><line x1='120' y1='84' x2='112' y2='90' stroke='#8d8a80'/><line x1='120' y1='84' x2='128' y2='90' stroke='#8d8a80'/>",
+          "<ellipse cx='120' cy='246' rx='18' ry='4' fill='#2b3a46' opacity='.8'/>",
+          "<text x='20' y='276' font-size='11' fill='#8d8a80' font-family='serif'>朝著牆。</text></svg>"
+        ]
+      },
+      {
+        "id": "s1b",
+        "frame": "plain",
+        "fx": [
+          "water"
+        ],
+        "title": "樓梯口的紙角",
+        "lines": [
+          "最後壹級台階和地板之間，有壹道縫。",
+          "壹張紙卡在縫裡，露出來的那半截，四角都濕了。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#1b1f26'/>",
+          "<path d='M0 60 H240 V120 H0 Z' fill='#2a2f38'/><path d='M0 120 H240 V180 H0 Z' fill='#232831'/>",
+          "<rect x='0' y='180' width='240' height='120' fill='#15181e'/>",
+          "<path d='M0 182 H240' stroke='#050608' stroke-width='5'/>",
+          "<path d='M98 182 L104 150 L146 154 L142 182 Z' fill='#e6e1d2'/>",
+          "<path d='M104 150 L108 158 M146 154 L140 160' stroke='#8fa3ad' stroke-width='2' opacity='.8'/>",
+          "<text x='112' y='172' font-size='9' fill='#555' font-family='serif'>多出</text>",
+          "<ellipse cx='122' cy='196' rx='30' ry='4' fill='#2b3a46' opacity='.7'/></svg>"
+        ]
+      },
+      {
+        "id": "s1c",
+        "frame": "wood",
+        "fx": [
+          "dust"
+        ],
+        "title": "在框前面等的佩佩",
+        "lines": [
+          "牠站在那排空畫框對面，壹個壹個看過去。",
+          "看到中間那個，牠沒有再往下看。"
+        ],
+        "art": "frog",
+        "pick": {
+          "顏色": "綠",
+          "心情": "傷心",
+          "姿勢": "站著"
+        }
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "letterslit",
+      "floor": 3,
+      "line": "w49-frames",
+      "title": "樓梯口的地板縫",
+      "hint": "去 B3 樓梯口，看看地板縫裡的紙",
+      "intro": "往地下參樓的最後壹級台階和地板之間，有壹道縫。壹張紙卡在裡面，上半截露在外面。",
+      "lines": [
+        "紙沒有郵戳，四個角都濕了。",
+        "門口的信箱，今天是空的。"
+      ],
+      "mood": null,
+      "color": "藍",
+      "choices": [
+        {
+          "label": "把紙抽出來",
+          "check": {
+            "type": "skill",
+            "skill": "幸運",
+            "mod": 0
+          },
+          "success": {
+            "text": "紙抽出來了。背面沒有字，只有壹圈水漬，還是溫的。",
+            "insp": 2
+          },
+          "fail": {
+            "text": "紙撕成兩半。你手上的這半截留下了，下面那半截被拉了回去。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "趴下來看縫裡",
+          "check": {
+            "type": "san",
+            "spec": "0/1D3"
+          },
+          "success": {
+            "text": "縫裡很黑。很深的地方，有壹點反光在晃。",
+            "insp": 2
+          },
+          "fail": {
+            "text": "你起來的時候，膝蓋上沾著水。樓梯上是乾的。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "把信的事告訴郵差",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "郵差把紙角看了兩遍：「我的信，不會從下面來。」"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 2
+      }
+    }
+  ],
+  "market": [
+    {
+      "title": "島上鑄造廠站回來",
+      "line": "島上鑄造廠前壹陣跌得深，這兩天又站回原來那條線上，門口排隊的人多了壹點。",
+      "tone": "up",
+      "ref": [
+        "islandforge"
+      ]
+    },
+    {
+      "title": "夜光街週末燈火通明",
+      "line": "夜光街過完大拍賣的週末，燈壹盞壹盞亮到很晚，攤主收攤時把箱子點了兩遍。",
+      "tone": "up",
+      "ref": [
+        "nightindex"
+      ]
+    },
+    {
+      "title": "綠眼顯卡很安靜",
+      "line": "綠眼顯卡這兩天沒什麼動靜，櫃台後面的人照常上班。",
+      "tone": "flat",
+      "ref": [
+        "greeneye"
+      ]
+    }
+  ],
+  "recap": "開票那天多壹張空白的票。傍晚，地下參樓的樓梯口傳來壹聲輕響，像畫框掛上釘子。",
+  "casino": {
+    "note": "荷官今晚收回壹枚濕的籌碼。登記簿上，查不到借出去的那壹筆。"
+  }
+}
