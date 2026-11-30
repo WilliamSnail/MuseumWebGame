@@ -10,7 +10,6 @@
 // ================================================================
 import { NUM } from "../../../shared/core/config.js";
 import { eventBars, eventEffect, eventLeftText, eventRange, eventWhen } from "../../../shared/story/events.js";
-import { freshRooms } from "../../../shared/core/fresh.js";
 import { nextStep } from "../../../shared/core/guide.js";
 import { codexCount, dailyCommissions, fromKey, isFree, num, todayStr } from "../../../shared/core/logic.js";
 import { roomProgress } from "../../../shared/core/systems.js";
@@ -18,6 +17,7 @@ import { matesByRoom } from "../../../shared/social/mates.js";
 import { passView } from "../../../shared/social/pass.js";
 import { storyState } from "../../../shared/story/state.js";
 import { NET } from "../core/net_firebase.js";
+import { freshRooms } from "../../../shared/core/fresh.js";
 import { ADDONS, IMG, P, PANELS, ROOM_NAMES, SAVE, SCREENS, UI, every, frogHTML, h, icon, navTo, planPortrait, titleTag } from "../core/ui_core.js";
 import { allEvents } from "../panels/ui_events.js";
 import { headlineStrip } from "../panels/ui_headline.js";
@@ -107,7 +107,7 @@ function mapBox(step) {
   const progress = roomProgress(P);
   const imgs = Object.values(IMG).reduce((n, v) => n + (Array.isArray(v) ? v.filter(Boolean).length : v ? 1 : 0), 0);
   progress.library = { text: imgs ? `你的圖 ${imgs} 張` : "還沒放圖" };
-  const fresh = new Set(Object.keys(freshRooms(P) || {})); // { 房間: 幾件新的 }
+  const fresh = new Set(Object.keys(freshRooms(P, ADDONS.freshExtra && ADDONS.freshExtra()))); // { 房間: 幾件新的 }
   if (UI.bankFresh > 0) fresh.add("bank"); // 銀行的股票有新行情（伺服器的 peek 給 stockFresh；打開股票頁按「看過了」才清掉）
   // 手機直拿換成直式的底圖（翊文 11-11 生的 port.webp）；轉橫、轉直時 boot.js 會重畫大廳
   const portrait = planPortrait(), W = portrait ? 572 : 1024, H = portrait ? 1024 : 572;

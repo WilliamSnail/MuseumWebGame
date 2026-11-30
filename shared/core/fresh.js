@@ -128,8 +128,10 @@ export function freshCount(P, room) {
   return b ? Object.values(b).filter(v => v === true).length : 0;
 }
 // 每個房間還沒看到的件數：{ workshop: 2, codex: 1 }（0 的不列）
-export function freshRooms(P) {
+// extra：存檔外另外算的（例如圖書館這週還沒讀的劇情書 { origin: 1 }，11-30 翊文：導覽列的圖書館也要沒讀就一直標新）
+export function freshRooms(P, extra) {
   const out = {};
   Object.keys((P && P.fresh) || {}).forEach(r => { const n = freshCount(P, r); if (n) out[r] = n; });
+  Object.keys(extra || {}).forEach(r => { if (extra[r] && !out[r]) out[r] = extra[r]; });
   return out;
 }
