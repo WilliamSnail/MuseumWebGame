@@ -39,6 +39,7 @@ body.lights-out .rm, body.faint .rm, body.flee .rm, body.bout .rm { display: non
 .nb-frame.nb-casino > .rm { z-index: 3; border-radius: 6px; }
 .screen.bank-onescreen { position: relative; }
 .bank-onescreen > .rm { z-index: 3; }
+.rm-bank .rm-warmglow, .rm-bank .rm-lamps { display: none; } /* 銀行不要金色覆蓋（翊文 11-30：整個畫面像蓋了一層金色）；這層在面板上面，暖光和吊燈會把字和面板都染黃 */
 /* 賭場：旗掛在標題列下面（不蓋標題）；桌邊人影小壹點（框很寬） */
 .rm-casino .rm-bunting { top: 9.5%; left: 6%; right: 6%; height: 7%; }
 .rm-casino .rm-crowd .rm-pw { width: 3.4%; min-width: 14px; }
