@@ -509,14 +509,21 @@ function casinoLine(W) {
 }
 const kindOfBook = (w, b) => { const l = lineById(w, b.line); return l ? l.kind : "week"; };
 const tabOfBook = (w, b) => shelfTabOf({ kind: kindOfBook(w, b) });
+// 這本算不算「新」：剛解開還沒看到的，或這週的書還沒讀
+// 11-30 翊文：「每周劇情沒有讀過有新的時不會顯示 新」→ 原本進出圖書館一次「新」就消掉，書明明還沒讀。這週還沒讀的一直標新
+function storyFresh(w, b, st, cur) {
+  if (st === "locked") return false;
+  return isFresh(P, "origin", "story:" + b.id) || (st === "open" && !!cur && w.label === cur.label);
+}
 // 每個頁籤：幾本（打得開的）、沒讀幾本、有沒有新的
 function storyCounts() {
   const out = { mainline: [0, 0, 0], weekly: [0, 0, 0], season: [0, 0, 0], curate: ADDONS.curateCounts ? ADDONS.curateCounts() : [0, 0, 0], map: ADDONS.mapCounts ? ADDONS.mapCounts() : [0, 0, 0] };
   if (!on()) return out;
+  const cur = curWeek();
   allWeeks().forEach(w => w.books.forEach(b => {
     const st = bookState(P, w, b), c = out[tabOfBook(w, b)];
     if (!c || st === "locked") return;
-    c[0]++; if (st === "open") c[1]++; if (isFresh(P, "origin", "story:" + b.id)) c[2]++;
+    c[0]++; if (st === "open") c[1]++; if (storyFresh(w, b, st, cur)) c[2]++;
   }));
   return out;
 }
@@ -566,7 +573,7 @@ function spineFor(w, b, reader) {
   const el = h("button", { type: "button", class: "spine story" + (st === "locked" ? " locked sealed" : "") + (st === "open" ? " lit" : "") + (b.ending ? " ending" : ""),
     "aria-label": st === "locked" ? `還打不開的書。${bookHint(w, b)}` : `〈${b.title}〉${st === "open" ? "（還沒讀）" : ""}` },
   h("span", { class: "spine-t" }, st === "locked" ? "？" : b.spine), st === "locked" ? icon("lock") : null);
-  freshMark(el, st !== "locked" && isFresh(P, "origin", "story:" + b.id));
+  freshMark(el, storyFresh(w, b, st, curWeek()));
   el.addEventListener("click", () => {
     $$(".spine.on").forEach(x => x.classList.remove("on")); el.classList.add("on");
     openStoryBook(w, b, reader, el);
