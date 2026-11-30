@@ -1664,6 +1664,22 @@
       "start": "2026-W48",
       "status": "進行中",
       "summary": "荷官每晚對籌碼的帳都差壹點，差的那壹點是他自己那份。"
+    },
+    {
+      "id": "w49-frames",
+      "name": "回來的畫",
+      "kind": "week",
+      "start": "2026-W49",
+      "status": "進行中",
+      "summary": "B3 那排空畫框中間掛回壹幅畫、朝著牆；地板縫的水聲、外館來信從底下上來（收 m-world）。"
+    },
+    {
+      "id": "w49-casino",
+      "name": "荷官的回收單",
+      "kind": "week",
+      "start": "2026-W49",
+      "status": "進行中",
+      "summary": "荷官收回的籌碼查不到借出去的那壹筆：是從別的地方先還過來的（m-ledger 的賭場面，不說破）。"
     }
   ],
   "seasonal": {
@@ -2445,6 +2461,58 @@
         "d1：week.json、書 1a/1b、房間 plates＋stairlamp、特展 s1a/s1b 新畫、market；活動 11/25 coopBoost、11/27 trialBoost；fest 11/25 food、11/26 cellar；npc 11/28 craft 法式吐司動手日（要有手作坊痕跡）",
         "季節線 season-2026-winter《白布底下冷不冷》：排 d2 放書",
         "d3 b25 往來欄空心圓章；d7 收 m-count、b27 濕腳印、主線章《第貳章　白布的名牌》"
+      ]
+    },
+    "2026-W49": {
+      "unit": "u2",
+      "unitRole": "beat",
+      "use": "第 1 季第參章〈回來的畫〉：B3 空畫框回來壹幅畫、地板縫水聲、外館來信；本週收 m-capital（d6）、m-world（d7）。",
+      "main": "d1：B3 空畫框中間掛回壹幅畫，畫朝著牆，警衛扶框不翻（翻過來就得算進去）；外館來信第壹次從地板縫上來「多出　參」；館債催繳通知（文化部 stage 1）。之後照 extend.weeks.2026-W49.script：d3 b02 簽名補齊＋水聲、d4 b06＋b28、d5 b26、d6 收 m-capital、d7 收 m-world。",
+      "question": "水聲是在回答誰？",
+      "motifs": [
+        "朝著牆的畫",
+        "翻過來就得算進去",
+        "地板縫裡的濕信「多出」",
+        "八、停、九的水聲",
+        "往來欄空心圓章"
+      ],
+      "subthemes": {
+        "main": "st-outside",
+        "side": [
+          "st-trace"
+        ],
+        "touched": {
+          "d1": [
+            "st-outside",
+            "st-trace"
+          ]
+        }
+      },
+      "news": [
+        "選後收拾票箱、謝票繞壹圈（只取程序）",
+        "十二月初的冷",
+        "台股跌深後站回來（只取跌了又站回來）"
+      ],
+      "casino": "荷官的回收單接 w49-casino：回來的籌碼查不到借出那壹筆，是從別的地方先還過來的（m-ledger 的賭場面、接 m-world 的外館，不說破）。",
+      "plan": [
+        "d1：week.json、書 1a/1b、房間 frames（異狀）＋letterslit、特展 s1a/s1b 新畫、market；活動 12/02 coopBoost、12/04 trialBoost；fest 12/02 food 炸餅開動日、12/04 bj 餅乾牌桌夜；npc 12/05 cellar 土壤探險日",
+        "d2～d7 照 extend.weeks.2026-W49.script 和 dayPlan；四問：dread d3、horror d3/d6、pepe d5、cost d6",
+        "clue 分配（三條線索原則）：房間 d3 B3 地板縫、書 d3 值班紀錄兩排、今日特展 d3 回來的畫地板縫、今日特展 d5 借來的畫（b26）、書 d5 頁眉分冊號、日報 往來欄空心圓章（b25）"
+      ],
+      "hooks": [
+        "d1：畫朝著牆、警衛扶框不翻；地板縫塞上來的濕信「多出　參」；號碼機叫完號樓梯口又響壹聲 → d2 說明牌「參觀者壹位。已點。」、空畫框裡站著的那隻"
+      ],
+      "ties": [
+        "d1：B3 空畫框回來壹幅畫（主線第參章 tell 1；clue c-frame-returned 書 1a）；外館來信從地板縫上來（m-world 去處：公佈欄、房間 letterslit、書 1b）；館債催繳通知方章缺角、承辦人欄空著（arc-culture／m-capital stage 1，阿秤 bank done）；賭場回收單（w49-casino）"
+      ],
+      "memes": [
+        "d1：選後第貳天：收拾票箱、謝票的隊伍繞館壹圈回來（只取程序，不寫結果、不選邊；每週任務旁白 w1、書 1a）"
+      ],
+      "world": [
+        "d1：B3 空畫框回來壹幅畫；地板縫的信不是從信箱來的（館外：底下也有寄信的，不說是誰）"
+      ],
+      "sideRefs": [
+        "d1：郵差：我的信不會從下面來；阿秤秤通知比紙重（arc-grant）；號碼機、店員、堂主每日任務；荷官回收單查不到借出的那筆"
       ]
     }
   },
