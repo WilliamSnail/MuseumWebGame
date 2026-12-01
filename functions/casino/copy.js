@@ -13,7 +13,7 @@ import { casWalletFix } from "../shared/casino/wallet.js";
 import { casStockBuyAmt, casStockSellAmt, casStockBuy, casStockSell, STOCK_IDS } from "../shared/casino/stock.js";
 import { casLevClose, casLevOpen, casLevSet } from "../shared/casino/stock_lev.js";
 import { CAS_COPY } from "../shared/casino/copy_text.js";
-import { casCopyAdd, casCopyFix, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopySync, casCopyView } from "../shared/casino/copy.js";
+import { casCopyAdd, casCopyDebt, casCopyFix, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopySync, casCopyView } from "../shared/casino/copy.js";
 import { OUT_STOCKS } from "../shared/stock/text.js";
 import { needMember, now } from "../coop/party.js";
 import { no, playCore, shape } from "./casino.js";
@@ -51,6 +51,7 @@ function leadTrade(ctx, d) {
   if (!L) return { ok: false, reason: CAS_COPY.bad };
   if (!LEAD_OPS.includes(op)) return { ok: false, reason: CAS_COPY.noOrder };
   if ((op !== "close" && op !== "levset") && !STOCK_IDS.includes(id)) return { ok: false, reason: CAS_COPY.outOnly };
+  if (op === "open" && casCopyDebt(ctx.w, ctx.day)) return { ok: false, reason: CAS_COPY.debt }; // 錢包欠錢不能在帶單帳戶開槓桿（模擬找到的洞）
   const r = op === "buy" ? casStockBuy(L, ctx.house, id, d.n, ctx.day, ctx.t) : op === "sell" ? casStockSell(L, ctx.house, id, d.n, ctx.day, ctx.t)
     : op === "buyAmt" ? casStockBuyAmt(L, ctx.house, id, d.amt, ctx.day, ctx.t) : op === "sellAmt" ? casStockSellAmt(L, ctx.house, id, d.amt === "max" ? "max" : d.amt, ctx.day, ctx.t)
     : op === "open" ? casLevOpen(L, ctx.house, d, ctx.day, ctx.t) : op === "levset" ? casLevSet(L, ctx.house, d, ctx.day, ctx.t) : casLevClose(L, ctx.house, d.no, ctx.day, ctx.t);
@@ -64,7 +65,7 @@ export const casinoCopy = onCall(async req => {
   const play = fn => playCore(me, null, {}, fn);
   if (op === "list") { const [list, mine] = await Promise.all([leadList(), play(ctx => view(ctx))]); return Object.assign({}, mine, { leads: list.filter(x => x.uid !== me.uid), me: me.uid }); }
   if (op === "leadPut" || op === "leadTake" || op === "leadSet") return play(ctx => {
-    const r = op === "leadPut" ? casCopyLeadPut(ctx.w, d.amt, ctx.day) : op === "leadTake" ? casCopyLeadTake(ctx.w, d.amt, ctx.day) : casCopyLeadSet(ctx.w, !!d.on, ctx.house, ctx.day);
+    const r = op === "leadPut" ? casCopyLeadPut(ctx.w, d.amt, ctx.day, ctx.house) : op === "leadTake" ? casCopyLeadTake(ctx.w, d.amt, ctx.day, ctx.house) : casCopyLeadSet(ctx.w, !!d.on, ctx.house, ctx.day);
     return r.ok ? view(ctx, { lines: r.lines }) : no(r);
   });
   if (op === "trade") return play(ctx => { const r = leadTrade(ctx, d); return r.ok ? view(ctx, { lines: r.lines }) : no(r); });
@@ -74,7 +75,7 @@ export const casinoCopy = onCall(async req => {
     return play(ctx => {
       const r = op === "follow" ? casCopyFollow(ctx.w, uid, snap, { amt: d.amt, stop: d.stop, self: uid === me.uid }, ctx.day) : op === "add" ? casCopyAdd(ctx.w, uid, d.amt) : casCopyStop(ctx.w, uid);
       if (!r.ok) return no(r);
-      ctx.extraDocs.push([`copyLinks/${me.uid}`, linkDoc(ctx.w, me.nick, old, op === "follow" ? { [uid]: "" } : null)]); // 新跟的 sig 是空的：下一分鐘排程就照比例買
+      ctx.extraDocs.push([`copyLinks/${me.uid}`, linkDoc(ctx.w, me.nick, old, { [uid]: "" })]); // 這位的 sig 清空：下一分鐘排程就照做（新跟的照比例買、加的錢照比例買、停止的開始賣）
       return view(ctx, { lines: r.lines });
     });
   }
@@ -116,7 +117,7 @@ export async function copyRun(nowMs) {
     try {
       const r = await playCore({ uid: fUid, nick: link.nick }, null, {}, ctx => {
         const C = casCopyFix(ctx.w), sigs = {};
-        for (const uid of Object.keys(C.f)) { casCopySync(C.f[uid], snaps[uid], ctx.house, ctx.day, ctx.t); sigs[uid] = casCopySig(snaps[uid]); if (casCopySettleDue(C.f[uid], ctx.day)) due.push(uid); }
+        for (const uid of Object.keys(C.f)) { casCopySync(C.f[uid], snaps[uid], ctx.house, ctx.day, ctx.t, undefined, ctx.w); sigs[uid] = casCopySig(snaps[uid]); if (casCopySettleDue(C.f[uid], ctx.day)) due.push(uid); }
         ctx.extraDocs.push([`copyLinks/${fUid}`, linkDoc(ctx.w, link.nick, link, sigs)]);
         return { ok: true };
       });
