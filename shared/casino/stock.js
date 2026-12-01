@@ -441,6 +441,7 @@ export function casStockBuyAmt(w, house, id, amt, day, t) {
   const A = stAmt(amt), px = H.px[id], c = stCents(px);
   if (!Number.isFinite(A) || A <= 0 || !(c > 0)) return { ok: false, reason: CAS_STOCK.bad };
   if (A > w.chips) return { ok: false, reason: CAS_STOCK.poor };
+  if (A < NUM.casino.stock.fracMin) return { ok: false, reason: casFill(CAS_STOCK.frac.min, { n: casNum(NUM.casino.stock.fracMin) }) }; // 太小的金額：零碎股市值捨去後一買就是 0（12-01）
   const costOf = u => Math.ceil(c * u / ST_FRAC / 100), tot = u => { const k = costOf(u); return k + stFee(k, id); };
   let u = Math.floor(A * 100 * ST_FRAC / (c * (1 + casStockFeePct(id) / 100)));
   while (u > 0 && tot(u) > A) u--;
@@ -454,6 +455,14 @@ export function casStockBuyAmt(w, house, id, amt, day, t) {
   S.fee += fee;
   casTradeLog(w, { d: day, t: +t || 0, id, m: "o", a: "b", n: u / ST_FRAC, p: px, f: fee });
   return { ok: true, n: u / ST_FRAC, px, cost, fee, lines: [casFill(CAS_STOCK.buyOk, { name: stDef(id).name, n: casUnitsText(u), px: casPx(px), cost: casNum(cost), fee: casNum(fee) })] };
+}
+// 清掉不到 1 籌碼的零頭（翊文 12-01）：不動籌碼、不收費和稅、不算進每天賣出上限；成本記成虧損。賣的錢捨去本來就是 0，所以沒有套利
+function stDustClear(w, S, H, id, u, px, day, t) {
+  stSeed(S, H);
+  const costOut = stN(S.cost[id]);
+  stSetUnits(S, H, id, 0); delete S.cost[id]; S.gain -= costOut;
+  casTradeLog(w, { d: day, t: +t || 0, id, m: "o", a: "s", n: u / ST_FRAC, p: px, f: 0, x: 0, g: -costOut });
+  return { ok: true, n: u / ST_FRAC, px, gross: 0, fee: 0, tax: 0, profit: -costOut, net: 0, dust: true, lines: [casFill(CAS_STOCK.frac.dustOk, { name: stDef(id).name, n: casUnitsText(u) })] };
 }
 export function casStockSellAmt(w, house, id, amt, day, t) {
   const S = casStockFix(w), H = casStockHouseFix(house);
@@ -471,6 +480,7 @@ export function casStockSellAmt(w, house, id, amt, day, t) {
     if (u > have) return { ok: false, reason: casFill(CAS_STOCK.frac.notEnough, { v: casNum(stUnitsValue(px, have)) }) };
   }
   const gross = Math.floor(c * u / ST_FRAC / 100), fee = stFee(gross, id);
+  if (gross <= 0 && amt === "max" && u === all) return stDustClear(w, S, H, id, u, px, day, t); // 全賣不到 1 籌碼的零頭：清掉，不拿錢（12-01）
   if (gross <= 0) return { ok: false, reason: CAS_STOCK.frac.tooSmall };
   stSeed(S, H);
   const costOut = u >= all ? stN(S.cost[id]) : Math.floor(stN(S.cost[id]) * u / all), profit = gross - fee - costOut, tax = casStockTax(id, gross, fee), net = gross - fee - tax;
