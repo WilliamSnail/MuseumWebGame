@@ -18,6 +18,7 @@ import { casFill, casNum } from "./core.js";
 import { casLoanView } from "./wallet.js";
 import { casBondHeld, casBondView } from "./bond.js";
 import { casStockValue, casStockViewAll } from "./stock.js";
+import { casCopyWorth } from "./copy.js";
 import { casNpcToday } from "../npc/spend.js";
 import { casInvestPubView } from "./invest.js";
 import { casDebtView } from "./debt.js";
@@ -163,7 +164,7 @@ export function casNetWorth(w, house) {
   if (!w || !house) return 0;
   const gs = w.gs && w.gs.h && house.gs && house.gs.u ? Object.keys(w.gs.h).reduce((s, id) => s + (house.gs.u[id] ? Math.floor(N(w.gs.h[id]) * (+house.gs.u[id].P || 0)) : 0), 0) : 0;
   const owe = w.loan && Array.isArray(w.loan.list) ? w.loan.list.reduce((s, x) => s + N(x && x.owe), 0) : 0;
-  return N(w.chips) + casBankHeld(w) + casBondHeld(w) + casStockValue(w, house) + N(w.lev && w.lev.hold) + N(w.gs && w.gs.hold) + N(w.auc && w.auc.hold) + gs - owe;
+  return N(w.chips) + casCopyWorth(w, house) + casBankHeld(w) + casBondHeld(w) + casStockValue(w, house) + N(w.lev && w.lev.hold) + N(w.gs && w.gs.hold) + N(w.auc && w.auc.hold) + gs - owe;
 }
 const plRound = v => Math.round(v * 10000) / 10000;
 // 收到資助的人壹進來：莊家文件 house.pool 還沒有就建（起點 base ＝ 這一刻的淨值，水位在 start）。回傳有沒有新建
