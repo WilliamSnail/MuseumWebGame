@@ -47,7 +47,7 @@ const view = (ctx, extra) => shape(ctx, Object.assign({ copy: casCopyView(ctx.w,
 // 帶單帳戶裡買賣：只准館外股，不能掛單。照錢包的同一套規則，只是換成帶單帳戶這個小錢包
 const LEAD_OPS = ["buy", "sell", "buyAmt", "sellAmt", "open", "close", "levset"];
 function leadTrade(ctx, d) {
-  const L = casCopyFix(ctx.w).lead, op = String(d.op || ""), id = String(d.id || "");
+  const L = casCopyFix(ctx.w).lead, op = String(d.act2 || ""), id = String(d.id || ""); // 外層的 op 是 "trade"，股票動作放 act2
   if (!L) return { ok: false, reason: CAS_COPY.bad };
   if (!LEAD_OPS.includes(op)) return { ok: false, reason: CAS_COPY.noOrder };
   if ((op !== "close" && op !== "levset") && !STOCK_IDS.includes(id)) return { ok: false, reason: CAS_COPY.outOnly };
