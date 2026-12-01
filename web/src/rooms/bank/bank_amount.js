@@ -3,6 +3,8 @@
 // 快捷鍵是「1 萬、10 萬、100 萬、全部」，下面寫約買到幾股；按大按鈕先跳確認，確認才送 op buyAmt／sellAmt。選哪壹種記在這台裝置（localStorage）。
 // 這個檔不 import ui_bank.js（不准繞圈）：要用的小工具（確認框、送出）由 ui_bank.js 傳進來。
 import { ticketBox } from "./bank_ticket.js";
+import { btn, h } from "../../core/ui_core.js";
+import { NUM } from "../../../../shared/core/config.js";
 
 const FRAC = 10000; // 萬分之壹股（跟 shared/casino/stock.js 的 ST_FRAC 壹樣）
 const MODE_KEY = "bankTradeMode";
@@ -27,7 +29,9 @@ export function amountBox(o) {
   const { side, cur } = o, buy = side === "buy";
   if (cur.kind !== "out" || !(cur.price > 0)) return null;
   const c = Math.round(cur.price * 100), units = Math.round(((cur.free != null ? cur.free : +cur.mine || 0) + (+cur.frac || 0)) * FRAC);
-  const worth = Math.floor(c * units / FRAC / 100), cap = o.halt ? 0 : buy ? o.cash : Math.min(worth, o.sellLeft != null ? o.sellLeft : Infinity);
+  const worth = Math.floor(c * units / FRAC / 100), MIN = NUM.casino.stock.fracMin;
+  if (!buy && units > 0 && worth < 1) return dustBox(o, units); // 只剩不到 1 籌碼的零頭：賣不出錢，給一顆「清掉零頭」（12-01）
+  const cap = o.halt ? 0 : buy ? o.cash : Math.min(worth, o.sellLeft != null ? o.sellLeft : Infinity);
   // 買：給的金額含手續費，算買得到幾個單位；賣：給的是賣出金額，算要賣幾個單位
   const calc = A => {
     if (buy) {
@@ -53,6 +57,7 @@ export function amountBox(o) {
   const why = A => {
     if (!A || o.halt) return ""; // 休市的原因寫在下單單下面（ui_bank.js 的 whyNoBuy／whyNoSell）
     if (buy && A > o.cash) return `籌碼不夠，最多 ${fmt(o.cash)}。`;
+    if (buy && A < MIN) return `照金額買最少 ${fmt(MIN)} 籌碼。`;
     const x = calc(A);
     if (!(x.u > 0)) return "金額太小，連萬分之壹股都買不到。";
     if (!buy && A > worth) return `你這支能賣的只值約 ${fmt(worth)}。`;
@@ -70,4 +75,12 @@ export function amountBox(o) {
     goText: A => (o.halt ? (buy ? "現在不能買" : "現在不能賣") : A ? `${buy ? "買進" : "賣出"} ${fmt(A)}` : "先填金額"),
     onGo: (A, all) => !o.halt && ask(A, !buy && all && A === worth),
   });
+}
+// 零頭：這支只剩不到 1 籌碼（股價 × 零碎股數捨去後是 0）。全賣也拿不到錢，所以直接讓人清掉，不卡在持倉裡
+function dustBox(o, units) {
+  const { cur } = o, n = (units / FRAC).toLocaleString("en-US", { maximumFractionDigits: 4 });
+  const go = btn(o.halt ? "現在不能賣" : "清掉零頭", () => o.confirmTrade(`清掉 ${cur.name} 的零頭`, [["零頭", `${n} 股`], ["值", "不到 1"], ["拿回", "0", "total"]], "確認清掉",
+    () => o.bankDo("stock", { op: "sellAmt", id: cur.id, amt: "max" })), "bk-go side-sell");
+  go.disabled = !!o.halt;
+  return h("div", { class: "bk-ticket" }, h("p", { class: "bank-meta" }, `你這支只剩 ${n} 股，照現在的股價值不到 1 籌碼，賣了也拿不回錢。可以直接清掉，不收手續費。`), go);
 }

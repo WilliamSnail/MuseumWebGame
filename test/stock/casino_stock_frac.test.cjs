@@ -57,6 +57,19 @@ T("館內股不能照金額買（只有館外股）", G => {
   const s = fresh(G); const id = G.IN_IDS[0];
   assert.ok(!G.casStockBuyAmt(s.w, s.house, id, 10000, D, null).ok);
 });
+T("照金額買有最少金額；不到 1 籌碼的零頭全賣可以清掉，不拿錢、成本記成虧損（12-01 Yuga 回報）", G => {
+  const s = fresh(G); setPx(s, 9000); const MIN = G.NUM.casino.stock.fracMin;
+  const low = G.casStockBuyAmt(s.w, s.house, ID, MIN - 1, D, null); assert.ok(!low.ok && /最少/.test(low.reason), "低於最少金額要擋：" + low.reason);
+  s.w.stk.frac[ID] = 1; s.w.stk.cost[ID] = 1; // 以前 1 籌碼買到的萬分之壹股：9000 × 0.0001 ＝ 0.9，捨去後是 0
+  const v = G.casStockView(s.w, s.house, D, null, []).list.find(x => x.id === ID); assert.strictEqual(v.value, 0);
+  assert.ok(!G.casStockSellAmt(s.w, s.house, ID, 1, D, null).ok, "照金額賣還是賣不到");
+  const c0 = s.w.chips, g0 = s.w.stk.gain, r = G.casStockSellAmt(s.w, s.house, ID, "max", D, null);
+  assert.ok(r.ok && r.dust, r.reason); assert.strictEqual(s.w.chips, c0, "不動籌碼");
+  assert.ok(!s.w.stk.frac[ID] && !s.w.stk.cost[ID], "零頭和成本都清掉"); assert.strictEqual(s.w.stk.gain, g0 - 1, "成本記成虧損");
+  assert.ok(/零頭/.test(r.lines[0]), r.lines[0]);
+  s.w.stk.frac[ID] = 1; s.w.stk.cost[ID] = 1; setPx(s, 20000);
+  const real = G.casStockSellAmt(s.w, s.house, ID, "max", D, null); assert.ok(real.ok && !real.dust && real.gross === 2, "值 1 以上照一般賣");
+});
 
 console.log(`${pass} passed, ${fail} failed（零碎股）`);
 process.exit(fail ? 1 : 0);
