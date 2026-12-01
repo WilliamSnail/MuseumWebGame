@@ -10,7 +10,7 @@ import { eventBars, eventLeftText, eventRange, eventWhen } from "../../../shared
 import { HL_QUIET, orderHeadlines, todayHeadlines } from "../../../shared/story/headlines.js";
 import { RNG, todayStr } from "../../../shared/core/logic.js";
 import { visibleNotices } from "../../../shared/game/notices.js";
-import { P, PANELS, UI, every, h, navTo } from "../core/ui_core.js";
+import { P, PANELS, UI, bankSay, every, h, navTo } from "../core/ui_core.js";
 import { allEvents } from "./ui_events.js";
 import { bankHallView } from "../rooms/bank/ui_bank.js";
 
@@ -28,7 +28,7 @@ export function headlineData(day) {
 async function loadBank(day, redraw) {
   if (!NET.me || UI.headLoading || (UI.headBank && UI.headBank.day === day)) return;
   UI.headLoading = true;
-  try { const r = await NET.call("casino", { act: "bankHall" }); if (r && r.bankHall) { UI.headBank = { day, v: bankHallView(r.bankHall) }; redraw(); } }
+  try { const r = bankSay(await NET.call("casino", { act: "bankHall" })); if (r && r.bankHall) { UI.headBank = { day, v: bankHallView(r.bankHall) }; redraw(); } }
   catch (e) { /* 拿不到就只放別的，下次進大廳再試 */ }
   finally { UI.headLoading = false; }
 }

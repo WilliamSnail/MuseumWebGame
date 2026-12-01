@@ -18,6 +18,7 @@ import { casFill, casNum } from "./core.js";
 import { casLoanView } from "./wallet.js";
 import { casBondHeld, casBondView } from "./bond.js";
 import { casStockValue, casStockViewAll } from "./stock.js";
+import { casCopyWorth } from "./copy.js";
 import { casNpcToday } from "../npc/spend.js";
 import { casInvestPubView } from "./invest.js";
 import { casDebtView } from "./debt.js";
@@ -140,7 +141,8 @@ export function casBankHall(w, day, house, t, stale, dayData) {
   const stocks = house ? casStockViewAll(w, house, day, t, stale) : null;
   const owe = loan.list.reduce((s, x) => s + x.owe, 0);
   const held = save.save + save.terms.reduce((s, x) => s + x.amt, 0) + casBondHeld(w) + (bonds ? bonds.iou : 0) + (house ? casStockValue(w, house) : 0);
-  return { debt: casDebtView(w, t), advisor: casAdvisorPlan(w, house, day, t), cash: w.chips, save, loan, bonds, stocks, econ: house ? casBankEcon(house) : null, today: house ? casNpcToday(house.npcLive, day) : null, houseInv: house ? casInvestPubView(house) : null, live: house ? casBooksLive(house) : null, world: casWorldNews(dayData, day, OUT_STOCKS), net: w.chips + held - owe };
+  const copy = house ? casCopyWorth(w, house) : 0; // 帶單帳戶、跟單帳戶（決定 0169）：撥進去的錢還是自己的，淨值要算
+  return { debt: casDebtView(w, t), advisor: casAdvisorPlan(w, house, day, t), cash: w.chips, save, loan, bonds, stocks, econ: house ? casBankEcon(house) : null, today: house ? casNpcToday(house.npcLive, day) : null, houseInv: house ? casInvestPubView(house) : null, live: house ? casBooksLive(house) : null, world: casWorldNews(dayData, day, OUT_STOCKS), copy, net: w.chips + held + copy - owe };
 }
 // 全館的帳的即時餘額（11-17 翊文：「能夠改成即時一點嗎?」）：銀行每次打開都從莊家現在的樣子拿，不等隔天 05:00 的日報
 const casBooksLive = h => { const N = v => (Number.isFinite(+v) ? Math.floor(+v) : 0); return { bankroll: N(h.bankroll), budget: N(h.budget), museum: N(h.museum), gov: N(h.gov), sea: N(h.sea), world: h.world == null ? null : N(h.world), ext: h.world == null ? null : N(h.ext), gb: h.gb ? N(h.gb.cash) : 0 }; };
@@ -163,7 +165,7 @@ export function casNetWorth(w, house) {
   if (!w || !house) return 0;
   const gs = w.gs && w.gs.h && house.gs && house.gs.u ? Object.keys(w.gs.h).reduce((s, id) => s + (house.gs.u[id] ? Math.floor(N(w.gs.h[id]) * (+house.gs.u[id].P || 0)) : 0), 0) : 0;
   const owe = w.loan && Array.isArray(w.loan.list) ? w.loan.list.reduce((s, x) => s + N(x && x.owe), 0) : 0;
-  return N(w.chips) + casBankHeld(w) + casBondHeld(w) + casStockValue(w, house) + N(w.lev && w.lev.hold) + N(w.gs && w.gs.hold) + N(w.auc && w.auc.hold) + gs - owe;
+  return N(w.chips) + casCopyWorth(w, house) + casBankHeld(w) + casBondHeld(w) + casStockValue(w, house) + N(w.lev && w.lev.hold) + N(w.gs && w.gs.hold) + N(w.auc && w.auc.hold) + gs - owe;
 }
 const plRound = v => Math.round(v * 10000) / 10000;
 // 收到資助的人壹進來：莊家文件 house.pool 還沒有就建（起點 base ＝ 這一刻的淨值，水位在 start）。回傳有沒有新建

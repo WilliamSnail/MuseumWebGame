@@ -99,7 +99,7 @@ export function openPass(o = {}) {
     return tipOn(el, PASS_TIPS[id]);
   };
   const casOff = v => v.free || !UI.net || !NET.loggedIn; // 自由模式、沒登入：賭場在伺服器，看不到
-  const casLine = () => cas && cas.ok ? `成就 ${cas.ach.have}／${cas.ach.total}${cas.wk ? `・本週收藏 ${cas.wk.got}／${cas.wk.total}` : ""}` : cas ? "現在讀不到" : "讀取中……";
+  const casLine = () => cas && cas.ok ? `${cas.copy && cas.copy.on ? "帶單中・" : ""}${cas.copy && cas.copy.follows ? `跟 ${cas.copy.follows} 位・` : ""}成就${cas.ach.have}／${cas.ach.total}${cas.wk ? `・本週收藏 ${cas.wk.got}／${cas.wk.total}` : ""}` : cas ? "現在讀不到" : "讀取中……";
   const overviewPane = v => {
     loadCas(v);
     const x = v.visitor;
@@ -243,7 +243,8 @@ export function openPass(o = {}) {
 
   // 賭場：成就、本週收藏、財產、換小獎（資料是伺服器的摘要）。每塊「前往」帶到賭場的對應頁
   const casGo = (label, t) => (PANELS.casino && UI.net ? goBtn(label, () => PANELS.casino({ tab: t }), "dice") : null);
-  const casinoPane = v => {
+  const casinoPane = v => [ADDONS.copyPass ? ADDONS.copyPass({ redraw: draw, alive: () => m.layer.isConnected, leave: m.close }) : null, casinoBody(v)].flat(); // 跟單的開關放最上面（bank_copy.js；自由模式也能跟單，所以不看下面那些條件）
+  const casinoBody = v => {
     if (v.free) return h("p", { class: "nb-empty" }, "紀念品和賭場成就是 Hamachi 賭場的東西，自由模式沒有。");
     if (casOff(v)) return h("p", { class: "nb-empty" }, "賭場在伺服器上，登入才看得到成就和紀念品。");
     loadCas(v);

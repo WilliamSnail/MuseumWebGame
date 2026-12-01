@@ -1,0 +1,141 @@
+// 跟單（決定 0169、docs/規劃/經濟/跟單規劃.md）：館友跟館友的館外股（像 eToro）。規則在 shared/casino/copy.js。
+//  casinoCopy：畫面叫的動作（看列表、帶單撥錢、開關、在帶單帳戶買賣、跟單、加錢、停止）
+//  copyTick：每分鐘的排程。帶單者有新買賣（快照的 sig 變了）就讓跟的人照比例調；每 syncMin 分鐘全部掃一次（停損、強平、收盤）；該結抽成的結
+//  文件：copyLeads/{uid} 帶單者的公開快照（playCore 每次碰到帶單者的錢包就寫）；copyLinks/{uid} 跟單者跟了誰（{ nick, leads: { 帶單者 uid: 上次照的 sig } }）
+//  抽成是兩個錢包同一個交易（copySettle），不經過莊家。
+import "../options.js"; // 地區、initializeApp：一定要最先（見 options.js）
+import { onCall } from "firebase-functions/v2/https";
+import { onSchedule } from "firebase-functions/v2/scheduler";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { NUM } from "../shared/core/config.js";
+import { taipeiDay } from "../shared/core/logic.js";
+import { casWalletFix } from "../shared/casino/wallet.js";
+import { casStockBuyAmt, casStockSellAmt, casStockBuy, casStockSell, casStockViewAll, STOCK_IDS } from "../shared/casino/stock.js";
+import { casLevClose, casLevSet } from "../shared/casino/stock_lev.js";
+import { CAS_COPY } from "../shared/casino/copy_text.js";
+import { casCopyAdd, casCopyFix, casCopyLeadOpen, casCopyTouch, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopySync, casCopyView } from "../shared/casino/copy.js";
+import { OUT_STOCKS } from "../shared/stock/text.js";
+import { needMember, now } from "../coop/party.js";
+import { levStock, no, playCore, shape } from "./casino.js";
+
+const db = () => getFirestore();
+const parse = s => (s.exists ? JSON.parse(s.data().data) : null);
+const put = (tx, ref, obj) => tx.set(ref, { data: JSON.stringify(obj), updatedAt: FieldValue.serverTimestamp() });
+const walletRef = uid => db().doc(`casinoWallets/${uid}`);
+const leadRef = uid => db().doc(`copyLeads/${uid}`);
+const linkRef = uid => db().doc(`copyLinks/${uid}`);
+const NAME = Object.fromEntries(OUT_STOCKS.map(s => [s.id, s.name]));
+
+// 跟單者的 copyLinks：照錢包現在跟了誰重寫（sig 沿用舊的，排程才知道哪些要調）
+function linkDoc(w, nick, old, sigs) {
+  const C = casCopyFix(w), leads = {};
+  for (const uid of Object.keys(C.f)) leads[uid] = sigs && sigs[uid] != null ? sigs[uid] : old && old.leads && old.leads[uid] != null ? old.leads[uid] : "";
+  return { nick: String(nick || ""), leads, at: Date.now() };
+}
+// 帶單者列表（公開的快照，只有打開的）：跟的人數從 copyLinks 數
+async function leadList() {
+  const [ls, ks] = await Promise.all([db().collection("copyLeads").where("on", "==", true).get(), db().collection("copyLinks").get()]);
+  const n = {};
+  ks.forEach(d => { for (const uid of Object.keys((d.data() || {}).leads || {})) n[uid] = (n[uid] || 0) + 1; });
+  const out = [];
+  ls.forEach(d => { const x = d.data(); out.push({ uid: d.id, nick: x.nick, eq: x.eq, ret30: x.ret30, retAll: x.retAll, dd: x.dd, cash: x.cash, followers: n[d.id] || 0,
+    spot: Object.entries(x.spot || {}).map(([id, f]) => ({ id, name: NAME[id] || id, f })).sort((a, b) => b.f - a.f), lev: (x.lev || []).map(p => Object.assign({ name: NAME[p.id] || p.id }, p)), tl: (x.tl || []).slice(-20) }); });
+  return { list: out.sort((a, b) => (a.nick < b.nick ? -1 : a.nick > b.nick ? 1 : 0)), n }; // 照名字排，不照報酬排（界線：不排行）；n：每位帶單者現在幾人跟（自己的也算得出來）
+}
+// 帶單帳戶的下單畫面要的：跟銀行股票頁同一個格式（casStockViewAll ＋ 槓桿那幾欄），只是換成帶單帳戶這個小錢包
+function leadStocks(ctx) {
+  const L = casCopyFix(ctx.w).lead;
+  if (!L) return null;
+  casCopyTouch(ctx.w, ctx.house, ctx.day, ctx.t); // 這次剛開的帶單帳戶也要先帶到主人的信用等級（畫面的倍數上限照它）
+  const v = casStockViewAll(L, ctx.house, ctx.day, ctx.t, ctx.stale), lv = levStock(Object.assign({}, ctx, { w: L }));
+  return Object.assign(v, { lev: lv.lev, positions: lv.positions, credit: lv.credit, trades: lv.trades, levCap: lv.levCap });
+}
+const view = (ctx, extra) => shape(ctx, Object.assign({ copy: casCopyView(ctx.w, ctx.house), leadStocks: leadStocks(ctx) }, extra || {}));
+
+// 帶單帳戶裡買賣：只准館外股，不能掛單。照錢包的同一套規則，只是換成帶單帳戶這個小錢包
+const LEAD_OPS = ["buy", "sell", "buyAmt", "sellAmt", "open", "close", "levset"];
+function leadTrade(ctx, d) {
+  const L = casCopyFix(ctx.w).lead, op = String(d.act2 || ""), id = String(d.id || ""); // 外層的 op 是 "trade"，股票動作放 act2
+  if (!L) return { ok: false, reason: CAS_COPY.bad };
+  if (!LEAD_OPS.includes(op)) return { ok: false, reason: CAS_COPY.noOrder };
+  if ((op !== "close" && op !== "levset") && !STOCK_IDS.includes(id)) return { ok: false, reason: CAS_COPY.outOnly };
+  const r = op === "buy" ? casStockBuy(L, ctx.house, id, d.n, ctx.day, ctx.t) : op === "sell" ? casStockSell(L, ctx.house, id, d.n, ctx.day, ctx.t)
+    : op === "buyAmt" ? casStockBuyAmt(L, ctx.house, id, d.amt, ctx.day, ctx.t) : op === "sellAmt" ? casStockSellAmt(L, ctx.house, id, d.amt === "max" ? "max" : d.amt, ctx.day, ctx.t)
+    : op === "open" ? casCopyLeadOpen(ctx.w, ctx.house, d, ctx.day, ctx.t) /* 主人欠錢擋下（模擬找到的洞） */ : op === "levset" ? casLevSet(L, ctx.house, d, ctx.day, ctx.t) : casLevClose(L, ctx.house, d.no, ctx.day, ctx.t);
+  if (r.ok) L.ver += 1;
+  return r;
+}
+
+export const casinoCopy = onCall(async req => {
+  const me = await needMember(req), d = req.data || {}, op = String(d.op || "");
+  if (!NUM.casino.copy.on) return { ok: false, reason: CAS_COPY.off };
+  const play = fn => playCore(me, null, {}, fn);
+  if (op === "list") { const [ls, mine] = await Promise.all([leadList(), play(ctx => view(ctx))]); return Object.assign({}, mine, { leads: ls.list.filter(x => x.uid !== me.uid), me: me.uid, myFollowers: ls.n[me.uid] || 0 }); }
+  if (op === "leadPut" || op === "leadTake" || op === "leadSet") return play(ctx => {
+    const r = op === "leadPut" ? casCopyLeadPut(ctx.w, d.amt, ctx.day, ctx.house) : op === "leadTake" ? casCopyLeadTake(ctx.w, d.amt, ctx.day, ctx.house) : casCopyLeadSet(ctx.w, !!d.on, ctx.house, ctx.day);
+    return r.ok ? view(ctx, { lines: r.lines }) : no(r);
+  });
+  if (op === "trade") return play(ctx => { const r = leadTrade(ctx, d); return r.ok ? view(ctx, { lines: r.lines }) : no(r); });
+  if (op === "follow" || op === "add" || op === "stop") {
+    const uid = String(d.uid || ""), [ls, ks] = await Promise.all([leadRef(uid).get(), linkRef(me.uid).get()]);
+    const snap = ls.exists ? ls.data() : null, old = ks.exists ? ks.data() : null;
+    return play(ctx => {
+      const r = op === "follow" ? casCopyFollow(ctx.w, uid, snap, { amt: d.amt, stop: d.stop, self: uid === me.uid }, ctx.day) : op === "add" ? casCopyAdd(ctx.w, uid, d.amt) : casCopyStop(ctx.w, uid);
+      if (!r.ok) return no(r);
+      ctx.extraDocs.push([`copyLinks/${me.uid}`, linkDoc(ctx.w, me.nick, old, { [uid]: "" })]); // 這位的 sig 清空：下一分鐘排程就照做（新跟的照比例買、加的錢照比例買、停止的開始賣）
+      return view(ctx, { lines: r.lines });
+    });
+  }
+  return { ok: false, reason: CAS_COPY.bad };
+});
+
+// 抽成、結束：跟單者和帶單者兩個錢包同一個交易。莊家只讀（股價），不寫
+async function copySettle(fUid, lUid, fNick) {
+  const day = taipeiDay(now());
+  return db().runTransaction(async tx => {
+    const [fs, ls, hs] = await Promise.all([tx.get(walletRef(fUid)), tx.get(walletRef(lUid)), tx.get(db().doc("casinoHouse/main"))]);
+    if (!fs.exists || !hs.exists) return { ok: false };
+    const fw = casWalletFix(parse(fs), day), lw = ls.exists ? casWalletFix(parse(ls), day) : null, house = parse(hs);
+    if (!casCopySettleDue(casCopyFix(fw).f[lUid], day)) return { ok: false };
+    const r = casCopySettle(fw, lUid, lw, house, day, fNick);
+    if (!r.ok) return r;
+    put(tx, walletRef(fUid), fw);
+    if (lw && r.fee > 0) put(tx, walletRef(lUid), lw);
+    return r;
+  });
+}
+
+// 每分鐘：先讓帶單者的錢包被碰一次（強平、收盤平倉、快照），再照快照調跟的人，最後結該結的抽成
+export async function copyRun(nowMs) {
+  const K = NUM.casino.copy;
+  if (!K.on) return "off";
+  const ks = await db().collection("copyLinks").get();
+  if (ks.empty) return "沒有人跟單";
+  const full = Math.floor(nowMs / 60000) % K.syncMin === 0, did = [];
+  const links = []; ks.forEach(x => links.push([x.id, x.data() || {}]));
+  const leadUids = [...new Set(links.flatMap(([, x]) => Object.keys(x.leads || {})))];
+  if (full) for (const uid of leadUids) { const s = await leadRef(uid).get(); if (s.exists && s.data().on) { try { await playCore({ uid, nick: s.data().nick }, null, {}, () => ({ ok: true })); } catch (e) { console.warn("copyTick 帶單者", uid, e && e.message); } } }
+  const snaps = {};
+  await Promise.all(leadUids.map(async uid => { const s = await leadRef(uid).get(); snaps[uid] = s.exists ? s.data() : null; }));
+  for (const [fUid, link] of links) {
+    const leads = link.leads || {}, need = full || Object.keys(leads).some(uid => leads[uid] !== casCopySig(snaps[uid]));
+    if (!need) continue;
+    let due = [];
+    try {
+      const r = await playCore({ uid: fUid, nick: link.nick }, null, {}, ctx => {
+        const C = casCopyFix(ctx.w), sigs = {};
+        for (const uid of Object.keys(C.f)) { casCopySync(C.f[uid], snaps[uid], ctx.house, ctx.day, ctx.t, undefined, ctx.w); sigs[uid] = casCopySig(snaps[uid]); if (casCopySettleDue(C.f[uid], ctx.day)) due.push(uid); }
+        ctx.extraDocs.push([`copyLinks/${fUid}`, linkDoc(ctx.w, link.nick, link, sigs)]);
+        return { ok: true };
+      });
+      if (r && r.ok === false) due = [];
+      did.push(fUid);
+    } catch (e) { console.warn("copyTick 跟單", fUid, e && e.message); due = []; }
+    for (const lUid of due) { try { await copySettle(fUid, lUid, link.nick); } catch (e) { console.warn("copyTick 結抽成", fUid, lUid, e && e.message); } }
+    if (due.length) { const w = await walletRef(fUid).get(); if (w.exists) { const fw = casWalletFix(parse(w), taipeiDay(nowMs)); const doc = linkDoc(fw, link.nick, link); await (Object.keys(doc.leads).length ? linkRef(fUid).set(doc) : linkRef(fUid).delete()); } }
+  }
+  return did.length ? "調了 " + did.length + " 位" : "沒有要調的";
+}
+export const copyTick = onSchedule({ schedule: "* * * * *", timeZone: "Asia/Taipei", retryCount: 0, timeoutSeconds: 120 }, async () => {
+  console.log("copyTick", await copyRun(Date.now()));
+});

@@ -55,6 +55,7 @@ import { npcRelKind, npcRelView } from "../shared/social/npcrel.js";
 import { nwSanPublic, whCard, whCrowdMood, whMoodPublic, wmWriteVisit, wtAdvance, wtCard } from "../shared/world/core.js";
 import { gsAdvance, gsBuy, gsCancel, gsIs, gsOrder, gsSell, gsView } from "../shared/casino/stock_grp.js";
 import { casSellForDebt } from "../shared/casino/debt.js";
+import { casCopyLeadMark, casCopySnap, casCopyTouch } from "../shared/casino/copy.js";
 import { casAdvisorExtend, casAdvisorLetter } from "../shared/casino/advisor.js";
 import { MAIL_DAYS } from "../shared/social/mailbox.js";
 import { casNpcExt, casNpcLive, casNpcSpend, casNpcTakeReviews, casReviewsFix, casReviewsMerge, casReviewsPick, hallFeed, npcPresence } from "../shared/npc/spend.js";
@@ -147,11 +148,12 @@ export async function playCore(me, email, opts, fn) {
       casStockSetReal(house, tw, us, day, Object.assign({}, TW_SYMBOLS, US_SYMBOLS), Object.assign({}, TW_NAMES, US_NAMES)); // 畫面要的真實代號、已經算進遊戲價的真實價（代號只在伺服器）
       casStockSetDiv(house, divDoc); // 除息、配股事件放進莊家（錢包領息在下面的 PegSync）
       casStockPegSync(w, house); // 價位換成真實比例之後，這個錢包的持股照比例換股數、掛單取消
+      casCopyTouch(w, house, day, t); // 跟單的小錢包（決定 0169）：強平、收盤平倉、配息
       casStockMatch(w, house, day, t); // 掛單（限價、停損）照新的價檢查；價格變了之後，錢包被碰到時都要跑壹次
       const S = ss ? parse(ss) : null;
       const P = S && S.profiles && S.profiles.challenge ? S.profiles.challenge : null;
       const stale = twStale(tw, day).concat(usStale(us, day)); // 哪幾支這壹段沒有新行情（畫面要標出來，不要讓人以為真的沒漲跌）
-      const ctx = { secret: sec, w, house, stale, round: parse(rs), P, S, day, t, uid: me.uid, nick: me.nick, id: newId(), legacy: ls && ls.exists ? ls.data() : null, reopen, evPacks, roundDirty: false, saveDirty: false };
+      const ctx = { secret: sec, w, house, stale, round: parse(rs), P, S, day, t, uid: me.uid, nick: me.nick, id: newId(), legacy: ls && ls.exists ? ls.data() : null, reopen, evPacks, roundDirty: false, saveDirty: false, extraDocs: [] }; // extraDocs：同一個交易要多寫的文件 [[路徑, 內容]]（跟單的 copyLinks）
       hb = ctx.house.bankroll;
       const gift = casCultureGift(ctx.w, ctx.house, me.nick, day, t, me.uid);
       casPoolEnsure(ctx.w, ctx.house, me.nick, me.uid, day); // 決定 0132：收到資助的人壹進來，建池子水位的起點（house.pool） // 文化部資助（決定 0131）：該收的人壹進來就到（peek 也會跑壹次空交易），錢和信在同壹個交易
@@ -169,6 +171,8 @@ export async function playCore(me, email, opts, fn) {
       if (took) for (const m of took.mails) tx.set(db().doc(`mail/${me.uid}/items/${m.id}`), Object.assign({}, m.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
       if (gift) for (const g of gift.list) tx.set(db().doc(`mail/${me.uid}/items/${g.id}`), Object.assign({}, g.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
       for (const d of Object.keys(rvDocs)) tx.set(db().doc("npcReviews/" + d), casReviewsMerge(rvDocs[d], newRv.filter(x => x.day === d), d));
+      if (ctx.w.cp && ctx.w.cp.lead) { casCopyLeadMark(ctx.w, ctx.house, day); tx.set(db().doc(`copyLeads/${me.uid}`), casCopySnap(ctx.w, ctx.house, me.nick, day)); } // 帶單者的公開快照（跟單排程讀這份，決定 0169）
+      for (const [p, o] of ctx.extraDocs) tx.set(db().doc(p), o);
       put(tx, walletRef(me.uid), ctx.w);
       put(tx, houseRef(), ctx.house);
       if (ctx.roundDirty || !rs.exists) { if (ctx.round) put(tx, roundRef(me.uid), ctx.round); }
@@ -271,7 +275,7 @@ export async function liveAct(me, act, rnd, opts = {}) {
 export const wkDefOf = w => casWkDefFor(CAS_WEEK_LIB, w.wk.week);
 // 股票的畫面：現股、館內店的 casStockViewAll ＋ 槓桿頁要的 lev、positions、credit（casStockLevView；規劃 2.8j）。
 // 畫面的 positions[].id 是「單號」p3（平倉送 pid），股票的 id 是 sid；其餘欄位（no、name、market、side、lev、qty、entry、margin、now、pnl、maintPct、liqPx、openedDay、dayTrade）一起給
-const levStock = ctx => {
+export const levStock = ctx => { // 跟單畫面也用（帶單帳戶這個小錢包，copy.js）
   const v = casStockViewAll(ctx.w, ctx.house, ctx.day, ctx.t, ctx.stale), L = casStockLevView(ctx.w, ctx.house, ctx.day, ctx.t);
   return Object.assign(v, { lev: L.lev, positions: L.positions.map(p => Object.assign({}, p, { id: "p" + p.no, sid: p.id })), credit: L.credit, trades: casTradeView(ctx.w), levCap: { posLimit: L.posLimit, posUsed: L.posUsed, profitCap: L.profitCap, netToday: L.netToday } });
 };

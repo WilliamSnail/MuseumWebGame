@@ -570,6 +570,9 @@ export const NUM = {
     //   credit：ptsPerLevel 幾點升壹級、maxLevel 最高幾級、dayGain 準時還款那天加幾點、openGain 開壹筆槓桿加幾點（本金 ≥ openMin）、dayMax 壹天合計最多加幾點、lateLoss 借款逾期壹次扣幾點。
     //   費用照真實（決定 0136，翊文 11-20 選 C）：館外台股、美股的手續費、利息、借券費、當沖稅照 byMk（沒寫的市場＝館內股、集團股，照上面的 interestPct／borrowPct 和 stock.feePct）；
     //   byMk.{tw,us}：interestPct 做多借的錢每天的利息 %、borrowPct 放空的借券費 %、taxPct 平倉時課的當沖證交稅 %（台股 0.15，進政府帳；美股 0）
+    // copy 跟單（決定 0169、docs/規劃/經濟/跟單規劃.md）：feePct 帶單抽成 %（跟單帳戶創新高之後多賺的部分）、maxFollow 一個人最多跟幾位、leadMin 帶單帳戶至少放多少才能打開、followMin 跟單最少撥多少、
+    //   ageDays 帳號要開幾天、minTrade 調整的最小金額（跟照金額買的最少金額一樣）、driftPct 比例差不到幾 % 不調、stopPct 預設停損 %、histDays 帶單帳戶留幾天的市值（算近 30 天報酬、最大回檔）、syncMin 沒有新買賣時幾分鐘檢查一次停損
+    copy: { on: true, feePct: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, ageDays: 3, minTrade: 100, driftPct: 1, stopPct: 30, histDays: 30, syncMin: 10 },
     stockLev: { byMk: { tw: { interestPct: 0.02, borrowPct: 0.08, taxPct: 0.15 }, us: { interestPct: 0.02, borrowPct: 0.08, taxPct: 0 } }, maxLev: { in: 5, tw: 5, us: 5, grp: 5 }, maxLagMin: 3, levByCredit: [[0, 2], [2, 3], [4, 5]], forcePct: 50, interestPct: 0.15, borrowPct: 0.3, opensDay: 0, coolMin: 0,
       posLimit: 500000000, profitCap: 10000000, stepPct: 20, houseExposePct: 20, houseFloor: 3000000,
       credit: { ptsPerLevel: 5, maxLevel: 10, dayGain: 2, openGain: 1, openMin: 1000000, dayMax: 5, lateLoss: 3 } }, // 決定 0157（翊文 11-26：信用好做壹點、開槓桿也累積、壹天可以升壹級）：還款準時／定存、館債到期那天 +dayGain；每開壹筆本金 ≥ openMin 的槓桿 +openGain；壹天合計最多 dayMax（＝ptsPerLevel，所以壹天最多升壹級）
