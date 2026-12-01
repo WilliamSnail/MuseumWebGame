@@ -31,34 +31,56 @@ Familiar Melody, Subly Wrong、Lobby Silence 的頁面打不開（可能設成�
 
 ## 三、預告片配樂的做法（12-01）
 
-目標：大廳的主旋律一直出現，60 秒裡有起承轉合。
+目標：大廳的主旋律在 60 秒裡出現好幾次，整首有起承轉合。
 
-1. **引導音軌**：`OST/LobbyTrailerGuide_60s.mp3`。從 `07 PepeMuseumLobby.mp3` 去掉頭 2.2 秒、切 60 秒，音量照起承轉合調（量出來約 −27 dB → −20 → −16 → −15，最後 5 秒淡出）。指令：
+### 主旋律是哪一首
+
+**是 06 Lobby Harp Theme（合成），也就是遊戲最早的大廳音樂**，不是 07。12-01 一開始用 07 切引導音軌，翊文聽了說 07 只有一部分旋律，06 才是完整的。
+06 的樂譜在程式裡（`web/src/fx/fx_sound.js` 的 `AMB.lobby`），所以拍子、調性是準的：
+
+- D 大調，100 BPM，一圈 8 小節約 19.2 秒。06 這份 62 秒，剛好走三圈。
+- 和弦：D → G → Em → A ｜ D → F#m → G → A。
+- 長笛旋律：F#–E–D｜D–B｜E–D–B–G｜A——｜D–F#–A｜A–F#–E｜D–E–F#｜E——。豎琴是每拍兩個音的分解和弦，弦樂很輕地墊底。
+
+### 做法
+
+1. **引導音軌**：`OST/LobbyHarpTrailerGuide_60s.mp3`。照 06 的三圈調音量：
+   - 第一圈小聲（起）；
+   - 第二圈慢慢變大，36～38 秒先壓下來（轉之前停一下）；
+   - 第三圈最大聲（合）；
+   - 最後 4 秒淡出。
+
+   量出來約 −22 dB → −18 → −15 → 淡出。指令：
 
    ```
-   ffmpeg -ss 2.2 -t 60 -i "07 PepeMuseumLobby.mp3" -af "volume='if(lt(t,15),0.35+0.15*t/15,if(lt(t,30),0.55+0.15*(t-15)/15,if(lt(t,45),0.7+0.3*(t-30)/15,if(lt(t,55),1.0,1.0-0.9*(t-55)/5))))':eval=frame,afade=t=in:d=2" -b:a 320k LobbyTrailerGuide_60s.mp3
+   ffmpeg -i "06 Lobby Harp Theme（合成）.mp3" -t 61.6 -af "volume='if(lt(t,19.2),0.4,if(lt(t,35.5),0.4+0.25*(t-19.2)/16.3,if(lt(t,38.4),0.45,if(lt(t,57.6),0.8+0.2*(t-38.4)/19.2,1.0-0.9*(t-57.6)/4))))':eval=frame" -b:a 320k LobbyHarpTrailerGuide_60s.mp3
    ```
 
-   主旋律如果不是從開頭就出現，`-ss` 改成主旋律開始的秒數。
+   用 07 切的 `OST/LobbyTrailerGuide_60s.mp3` 是第一版，旋律不完整，不要用。
 2. 上傳引導音軌，選 Cover，Audio Influence 70～80%。
-3. **Style**：
+3. **Style**：這次拍子、調性、樂器都知道，可以寫進去：
 
    ```
-   video game score, instrumental, dynamic, cinematic, same lobby instruments, gradually intensifying, gentle start, emotional peak, soft ending
+   video game score, instrumental, dynamic, D major, 100 bpm, harp arpeggios, flute melody, soft strings, gradually intensifying, emotional peak, soft ending
    ```
 
-4. **歌詞欄**（每段都寫「main theme」，讓同一段旋律換四種樣子出現）：
+4. **歌詞欄**：主旋律不要每段都出現。起承轉合要有對比，「轉」那段要離開主旋律，「合」再把它完整帶回來，才有回來的感覺（12-01 翊文：「全部都 main theme 不太對吧?」）：
 
    ```
-   [Intro: main theme, quiet and curious]
-   [Verse: main theme, a little fuller]
-   [Bridge: main theme, darker and uneasy]
-   [Build: main theme, growing stronger]
-   [Climax: main theme, fullest and most emotional]
-   [Outro: main theme, fading softly]
+   [Intro: harp arpeggios alone, only the first phrase of the main theme, quiet and curious]
+   [Verse: full main theme on flute over harp, warm and steady]
+   [Bridge: new contrasting melody in B minor, uneasy, main theme broken into fragments]
+   [Build: short fragments of the main theme repeating higher and higher, tension rising]
+   [Climax: full main theme returns, whole orchestra, biggest and most emotional]
+   [Outro: first four notes of the main theme on solo harp, fading]
    [End]
    ```
 
+   - 起：只露主旋律的開頭，讓人覺得熟悉。
+   - 承：主旋律完整出現一次。
+   - 轉：換成新的旋律，轉到 B 小調（D 大調的關係小調），主旋律只剩碎片。
+   - 合：主旋律完整回來，編制最大。
+   - 尾：主旋律開頭四個音，接回起頭。
 5. 一次生好幾首挑結尾乾淨的；最後在剪輯軟體把重拍對齊畫面切換。
 
 舊預告片（`docs/素材/預告片/`）的聲音也抽出來了：`OST/PepeMuseumTrailar_audio.mp3`（61 秒、約 −19 LUFS；第 12 秒、第 51 秒最響，第 24 秒和最後 3 秒最安靜）。
