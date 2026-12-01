@@ -275,7 +275,7 @@ export function casCopyView(w, house) {
   const hold = s => STOCK_IDS.filter(id => stUnits(s.stk, id) > 0).map(id => ({ id, n: stUnits(s.stk, id) / ST_FRAC, value: stUnitsValue(cyPx(house, id), stUnits(s.stk, id)) }));
   const levs = s => s.lev.pos.map(p => ({ no: p.no, id: p.id, side: p.side, lev: p.lev, margin: p.margin, eq: Math.max(0, casLevEquity(p, p.px)) }));
   if (C.lead) { const st = cyStats(C.lead, house); out.lead = { on: C.lead.on, chips: C.lead.chips, put: C.lead.put, eq: st.eq, ret30: st.ret, retAll: st.all, dd: st.dd, hold: hold(C.lead), lev: levs(C.lead), tl: C.lead.tl.slice(-20) }; }
-  for (const uid of Object.keys(C.f)) { const F = C.f[uid], eq = casCopyEquity(F, house); out.follows.push({ uid, nick: F.nick, eq, chips: F.chips, put: F.put, hwm: F.hwm, paid: F.paid, stop: F.stop, end: F.end, ret: F.put > 0 ? Math.round((eq / F.put - 1) * 10000) / 10000 : 0, hold: hold(F), lev: levs(F) }); }
+  for (const uid of Object.keys(C.f)) { const F = C.f[uid], eq = casCopyEquity(F, house); out.follows.push({ uid, nick: F.nick, eq, chips: F.chips, put: F.put, hwm: F.hwm, paid: F.paid, owe: F.owe, stop: F.stop, end: F.end, ret: F.put > 0 ? Math.round((eq / F.put - 1) * 10000) / 10000 : 0, hold: hold(F), lev: levs(F) }); }
   return out;
 }
 // 帶單帳戶開槓桿：主人錢包欠錢（負的、借款過期）時擋下（錢包本身開槓桿也是這樣擋，帳戶裡沒有借款所以要另外看主人）
