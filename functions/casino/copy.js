@@ -10,13 +10,13 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { NUM } from "../shared/core/config.js";
 import { taipeiDay } from "../shared/core/logic.js";
 import { casWalletFix } from "../shared/casino/wallet.js";
-import { casStockBuyAmt, casStockSellAmt, casStockBuy, casStockSell, STOCK_IDS } from "../shared/casino/stock.js";
+import { casStockBuyAmt, casStockSellAmt, casStockBuy, casStockSell, casStockViewAll, STOCK_IDS } from "../shared/casino/stock.js";
 import { casLevClose, casLevOpen, casLevSet } from "../shared/casino/stock_lev.js";
 import { CAS_COPY } from "../shared/casino/copy_text.js";
 import { casCopyAdd, casCopyFix, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopySync, casCopyView } from "../shared/casino/copy.js";
 import { OUT_STOCKS } from "../shared/stock/text.js";
 import { needMember, now } from "../coop/party.js";
-import { no, playCore, shape } from "./casino.js";
+import { levStock, no, playCore, shape } from "./casino.js";
 
 const db = () => getFirestore();
 const parse = s => (s.exists ? JSON.parse(s.data().data) : null);
@@ -40,9 +40,16 @@ async function leadList() {
   const out = [];
   ls.forEach(d => { const x = d.data(); out.push({ uid: d.id, nick: x.nick, eq: x.eq, ret30: x.ret30, retAll: x.retAll, dd: x.dd, cash: x.cash, followers: n[d.id] || 0,
     spot: Object.entries(x.spot || {}).map(([id, f]) => ({ id, name: NAME[id] || id, f })).sort((a, b) => b.f - a.f), lev: (x.lev || []).map(p => Object.assign({ name: NAME[p.id] || p.id }, p)), tl: (x.tl || []).slice(-20) }); });
-  return out.sort((a, b) => (a.nick < b.nick ? -1 : a.nick > b.nick ? 1 : 0)); // 照名字排，不照報酬排（界線：不排行）
+  return { list: out.sort((a, b) => (a.nick < b.nick ? -1 : a.nick > b.nick ? 1 : 0)), n }; // 照名字排，不照報酬排（界線：不排行）；n：每位帶單者現在幾人跟（自己的也算得出來）
 }
-const view = (ctx, extra) => shape(ctx, Object.assign({ copy: casCopyView(ctx.w, ctx.house) }, extra || {}));
+// 帶單帳戶的下單畫面要的：跟銀行股票頁同一個格式（casStockViewAll ＋ 槓桿那幾欄），只是換成帶單帳戶這個小錢包
+function leadStocks(ctx) {
+  const L = casCopyFix(ctx.w).lead;
+  if (!L) return null;
+  const v = casStockViewAll(L, ctx.house, ctx.day, ctx.t, ctx.stale), lv = levStock(Object.assign({}, ctx, { w: L }));
+  return Object.assign(v, { lev: lv.lev, positions: lv.positions, credit: lv.credit, trades: lv.trades, levCap: lv.levCap });
+}
+const view = (ctx, extra) => shape(ctx, Object.assign({ copy: casCopyView(ctx.w, ctx.house), leadStocks: leadStocks(ctx) }, extra || {}));
 
 // 帶單帳戶裡買賣：只准館外股，不能掛單。照錢包的同一套規則，只是換成帶單帳戶這個小錢包
 const LEAD_OPS = ["buy", "sell", "buyAmt", "sellAmt", "open", "close", "levset"];
@@ -62,7 +69,7 @@ export const casinoCopy = onCall(async req => {
   const me = await needMember(req), d = req.data || {}, op = String(d.op || "");
   if (!NUM.casino.copy.on) return { ok: false, reason: CAS_COPY.off };
   const play = fn => playCore(me, null, {}, fn);
-  if (op === "list") { const [list, mine] = await Promise.all([leadList(), play(ctx => view(ctx))]); return Object.assign({}, mine, { leads: list.filter(x => x.uid !== me.uid), me: me.uid }); }
+  if (op === "list") { const [ls, mine] = await Promise.all([leadList(), play(ctx => view(ctx))]); return Object.assign({}, mine, { leads: ls.list.filter(x => x.uid !== me.uid), me: me.uid, myFollowers: ls.n[me.uid] || 0 }); }
   if (op === "leadPut" || op === "leadTake" || op === "leadSet") return play(ctx => {
     const r = op === "leadPut" ? casCopyLeadPut(ctx.w, d.amt, ctx.day) : op === "leadTake" ? casCopyLeadTake(ctx.w, d.amt, ctx.day) : casCopyLeadSet(ctx.w, !!d.on, ctx.house, ctx.day);
     return r.ok ? view(ctx, { lines: r.lines }) : no(r);

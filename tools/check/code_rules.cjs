@@ -315,9 +315,9 @@ function checkChild(files, read = defaultRead) {
 }
 
 // 8. 開發用的程式不能進 dist/
-const DEV_ONLY = ["qa_hooks.js", "debug_boot.js", "mock_net.js", "mock/fixtures.json"];
+const DEV_ONLY = ["qa_hooks.js", "debug_boot.js", "mock_net.js", "mock/fixtures.json", "mock/copy_mock.js"];
 // 誰可以載入它們：qa_hooks、debug_boot 只有 main.js；假伺服器（mock_net.js）只有 debug_boot.js（debug_boot 本身就只有 DEV 才載入）、假資料只有 mock_net.js
-const DEV_IMPORTER = { "mock_net.js": "web/src/core/debug_boot.js", "mock/fixtures.json": "web/src/core/mock_net.js" };
+const DEV_IMPORTER = { "mock_net.js": "web/src/core/debug_boot.js", "mock/fixtures.json": "web/src/core/mock_net.js", "mock/copy_mock.js": "web/src/core/mock_net.js" };
 function checkDevOnly(files, read = defaultRead, dist = []) {
   const bad = [];
   for (const f of files) {

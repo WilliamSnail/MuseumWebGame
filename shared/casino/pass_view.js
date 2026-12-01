@@ -13,6 +13,7 @@
 //   meals { total, kinds, rows[{id,name,n}], left{mood,san}|null }  餐車吃過的；left 是今天還能補多少（day 沒給是 null）
 //   wkPast[{week,got,done,claimed}]（新的在前）、st（戰績，數字）、bond[{id,name,kind,lv,xp,next}]（認得的旅客和交代人，熟識度高的在前）
 //   另外 ach.list／props.list 是完整清單（含每週收藏、舊 Discord 的）；wk.items 是這週每件（11-22）
+//   copy  { on 開著「讓人跟單」嗎, follows 跟了幾位 }（跟單，決定 0169）
 //   wk    { week, got, total, done, claimed } | null
 //                    本週收藏：基本收藏品拿到幾件／共幾件；done：集滿了嗎；claimed：領了週章嗎。def 沒給（這週沒有賭場收藏）就是 null
 // ================================================================
@@ -56,5 +57,6 @@ export function casPassView(w, def, day = null) {
   const st = {}; for (const k of Object.keys(w.st || {})) if (Number.isFinite(+w.st[k])) st[k] = +w.st[k];
   const nameOf = id => (GIVERS[id] && GIVERS[id].name) || ((NPC_ROSTER.find(n => n && n.id === id) || {}).name) || null;
   const bond = Object.keys(w.npcRel || {}).filter(id => nameOf(id)).map(id => { const v = npcRelView(w, id, null); return { id, name: nameOf(id), kind: npcRelKind(id), lv: v.lv, xp: v.xp, next: v.next }; }).sort((a, b) => b.xp - a.xp || (a.id < b.id ? -1 : 1));
-  return { chips: w.chips, ach, props, swap, wk, packs, meals, wkPast, st, bond };
+  const cp = w.cp || {}, copy = { on: !!(cp.lead && cp.lead.on), follows: Object.keys(cp.f || {}).length }; // 跟單（決定 0169）：只看開關和跟了幾位，市值要股價、跟的人數在伺服器（畫面另外問 casinoCopy）
+  return { chips: w.chips, ach, props, swap, wk, packs, meals, wkPast, st, bond, copy };
 }

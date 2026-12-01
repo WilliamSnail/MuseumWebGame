@@ -13,6 +13,7 @@ import { NetError } from "./net_error.js";
 import { NET } from "./net_firebase.js";
 import { UI, setChips } from "./ui_core.js";
 import FIX from "./mock/fixtures.json";
+import { copyMock } from "./mock/copy_mock.js";
 
 export const MOCK_UID = "mock-me", MOCK_NICK = "測試館友";
 export const mockKey = (fn, d) => [fn, d && d.act, d && d.op].filter(Boolean).join(":");
@@ -122,6 +123,7 @@ export function mockCall(name, d = {}) {
   const key = mockKey(name, d);
   let r;
   if (name === "storyVote") return wait(250).then(() => voteAnswer(d));
+  if (name === "casinoCopy") return wait(60).then(() => apply(copyMock(FIX, voteParam("copy"), NOPE(mockKey(name, d)), d))); // 跟單（?mock&copy=none）
   if (name === "casino" && d.act === "giver" && !(key in FIX.responses) && giverAnswer(d)) return wait(30).then(() => giverAnswer(d));
   if (name === "casinoHoldem" && holdemMode()) r = holdemAnswer(holdemMode(), d);
   else if ((name === "casinoTable" || name === "casinoHoldem") && d.act !== "open") r = tableAnswer(name, d);

@@ -275,7 +275,7 @@ export async function liveAct(me, act, rnd, opts = {}) {
 export const wkDefOf = w => casWkDefFor(CAS_WEEK_LIB, w.wk.week);
 // 股票的畫面：現股、館內店的 casStockViewAll ＋ 槓桿頁要的 lev、positions、credit（casStockLevView；規劃 2.8j）。
 // 畫面的 positions[].id 是「單號」p3（平倉送 pid），股票的 id 是 sid；其餘欄位（no、name、market、side、lev、qty、entry、margin、now、pnl、maintPct、liqPx、openedDay、dayTrade）一起給
-const levStock = ctx => {
+export const levStock = ctx => { // 跟單畫面也用（帶單帳戶這個小錢包，copy.js）
   const v = casStockViewAll(ctx.w, ctx.house, ctx.day, ctx.t, ctx.stale), L = casStockLevView(ctx.w, ctx.house, ctx.day, ctx.t);
   return Object.assign(v, { lev: L.lev, positions: L.positions.map(p => Object.assign({}, p, { id: "p" + p.no, sid: p.id })), credit: L.credit, trades: casTradeView(ctx.w), levCap: { posLimit: L.posLimit, posUsed: L.posUsed, profitCap: L.profitCap, netToday: L.netToday } });
 };
