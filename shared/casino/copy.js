@@ -64,6 +64,10 @@ export function casCopyTouch(w, house, day, t) {
   for (const s of casCopySubs(w)) { s.lev.cr.pts = pts; casLevSweep(s, house, day, t); casLevPayOwed(s, house, day); casStockPegSync(s, house); } // 小錢包的信用等級跟主人一樣（不然永遠是 0 級、只能 2 倍）
 }
 
+// 要讓錢包主人知道的事（停損、抽成、結束）：放進銀行的提示 w.stk.notes，下次任何銀行、賭場回應帶出去（casStockTakeNotes）。
+//  跟單排程是在玩家不在的時候跑的，不放這裡就沒有人看得到（12-01 測試實測發現：字寫好了但沒送出去）
+const cyTell = (w, line) => { const S = casStockFix(w); S.notes = S.notes.concat([line]).slice(-8); };
+
 // ---------- 市值 ----------
 const cyPx = (house, id) => casStockHouseFix(house).px[id] || 0;
 const cySpot = (s, house) => STOCK_IDS.reduce((a, id) => a + stUnitsValue(cyPx(house, id), stUnits(s.stk, id)), 0);
@@ -191,7 +195,7 @@ export function casCopySync(F, snap, house, day, t, src, owner) {
   casStockFix(F); casLevFix(F); F.owe = cyN(F.owe);
   const halt = id => !!casStockIdHalt(house, id, day, t), ok = r => { if (r && r.ok) did = true; return r && r.ok; };
   const net = () => casCopyEquity(F, house) - F.owe;
-  if (!F.end && F.stop > 0 && F.put > 0 && net() * 100 <= F.put * (100 - F.stop)) { F.end = true; lines.push(casFill(CAS_COPY.stopHit, { nick: F.nick })); }
+  if (!F.end && F.stop > 0 && F.put > 0 && net() * 100 <= F.put * (100 - F.stop)) { F.end = true; lines.push(casFill(CAS_COPY.stopHit, { nick: F.nick })); if (owner) cyTell(owner, lines[lines.length - 1]); }
   if (!snap || !snap.on) F.end = true;
   if (F.end) {
     for (const p of F.lev.pos.slice()) ok(casLevClose(F, house, p.no, day, t, src));
@@ -260,11 +264,12 @@ export function casCopySettle(fw, uid, lw, house, day, nick) {
   const paid = Math.min(F.owe, F.chips);
   if (paid > 0) {
     F.chips -= paid; F.owe -= paid; lw.chips += paid; casCopyFix(lw).earn += paid; F.paid += paid;
-    lines.push(casFill(CAS_COPY.feePaid, { nick: F.nick, gain: casNum(gain), fee: casNum(paid) }));
+    lines.push(casFill(gain > 0 ? CAS_COPY.feePaid : CAS_COPY.feeOwed, { nick: F.nick, gain: casNum(gain), fee: casNum(paid) }));
     got.push(casFill(CAS_COPY.feeGot, { nick: String(nick || "館友"), fee: casNum(paid) }));
   }
   let back = 0;
   if (F.end && cyEmpty(F) && F.owe <= 0) { back = F.chips; fw.chips += back; delete C.f[uid]; lines.push(casFill(CAS_COPY.done, { nick: F.nick, n: casNum(back) })); }
+  lines.forEach(t => cyTell(fw, t)); if (lw) got.forEach(t => cyTell(lw, t));
   return { ok: true, fee: paid, owe: F.owe, back, lines, got };
 }
 // 快照有沒有變（跟單排程用）：帶單者買賣（ver）、部位開平（強平也算）、打開關掉

@@ -1,7 +1,7 @@
 // 跟單的畫面（決定 0169、翊文 12-01「像 eToro 那樣玩家跟玩家跟單」）：銀行「跟單」頁籤（找人跟、我跟的、我帶單、在帶單帳戶買賣）、館友證的開關和小牌、規則那一頁。
 // 資料和動作都走 casinoCopy（functions/casino/copy.js）；錢怎麼算在 shared/casino/copy.js，這裡只畫畫面。
 // 不 import ui_bank.js（不准繞圈）：股票頁的下單單、部位卡、面板這些由 ui_bank.js 傳進來（kit）；館友證用 ADDONS.copyPass 叫這裡。
-import { ADDONS, UI, btn, closeOnOutside, h, miniLayer, navTo, note, rerender, setChips, snd } from "../../core/ui_core.js";
+import { ADDONS, UI, bankSay, btn, closeOnOutside, h, miniLayer, navTo, note, rerender, setChips, snd } from "../../core/ui_core.js";
 import { NET } from "../../core/net_firebase.js";
 import { bankSfx } from "../../fx/bank_sfx.js";
 import { NUM } from "../../../../shared/core/config.js";
@@ -32,6 +32,7 @@ function take(r) {
   C.r = Object.assign({}, C.r, r);
   if (r.bankHall && bankHallView) { UI.bankHall = bankHallView(r.bankHall); UI.bankAt = Date.now(); }
   if (r.wallet) setChips(r.wallet.chips);
+  bankSay(r);
 }
 async function load() {
   const C = box();

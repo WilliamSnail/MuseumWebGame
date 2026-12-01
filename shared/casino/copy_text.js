@@ -24,6 +24,7 @@ export const CAS_COPY = {
   noOrder: "帶單帳戶不能掛單。",
   debt: "你的錢包欠錢（是負的或借款過期），先還清才能在帶單帳戶開槓桿。",
   feePaid: "跟 {nick} 的單這週多賺了 {gain}，付了 {fee} 抽成給 {nick}。",
+  feeOwed: "跟 {nick} 的單：付了先前欠的 {fee} 抽成給 {nick}。", // 現金不夠、賣了股票之後才付的那壹次
   feeGot: "{nick} 跟你的單這週多賺了，你收到 {fee} 抽成。",
   done: "跟 {nick} 的單結束了，拿回 {n} 籌碼。",
   stopHit: "跟 {nick} 的單碰到停損，開始賣出。",

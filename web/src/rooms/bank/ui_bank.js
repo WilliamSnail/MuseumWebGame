@@ -6,7 +6,7 @@
 //  動作：存款 act bank（op put／take／term／break）、借款 borrow、repay。還沒接上，按了只跳提示。
 //  規則不寫在這裡：這個檔只畫畫面，數字都從 view 來。
 // ================================================================
-import { ADDONS, SCREENS, UI, btn, closeOnOutside, go, h, icon, miniLayer, navTo, note, rerender, setChips, snd, sndFile } from "../../core/ui_core.js";
+import { bankSay, ADDONS, SCREENS, UI, btn, closeOnOutside, go, h, icon, miniLayer, navTo, note, rerender, setChips, snd, sndFile } from "../../core/ui_core.js";
 import { NET } from "../../core/net_firebase.js";
 import { bankSfx, keyBeep } from "../../fx/bank_sfx.js";
 import { CAS_BOND } from "../../../../shared/casino/text.js";
@@ -194,7 +194,7 @@ const view = () => UI.bankHall || fakeBankHall();
 async function bankLoad() {
   if (UI.bankLoading) return;
   UI.bankLoading = true; UI.bankAt = Date.now(); UI.bankErr = null;
-  try { const r = await NET.call("casino", { act: "bankHall" }); if (r && r.bankHall) { UI.bankHall = bankHallView(r.bankHall); if (r.wallet) setChips(r.wallet.chips); } }
+  try { const r = await NET.call("casino", { act: "bankHall" }); if (r && r.bankHall) { UI.bankHall = bankHallView(r.bankHall); if (r.wallet) setChips(r.wallet.chips); bankSay(r); } }
   catch (e) { UI.bankErr = (e && e.message) || "連不上銀行"; }
   finally { UI.bankLoading = false; if (UI.screen === "bank") rerender(); }
 }
@@ -688,7 +688,7 @@ function markSeen(v, list) {
   UI.bankSeenAt = now; UI.bankFreshSnap = new Set(list.filter(x => x.fresh).map(x => x.id));
   UI.bankFresh = 0; if (ADDONS.bankFresh) ADDONS.bankFresh(); // 看過了：導覽圖銀行的「新」清掉（回大廳時重畫）
   if (v.demo || !UI.bankFreshSnap.size) return;
-  NET.call("casino", { act: "stock", op: "seen" }).then(r => { if (r && r.bankHall) UI.bankHall = bankHallView(r.bankHall); }).catch(() => {});
+  NET.call("casino", { act: "stock", op: "seen" }).then(r => { bankSay(r); if (r && r.bankHall) UI.bankHall = bankHallView(r.bankHall); }).catch(() => {});
 }
 const dust = s => hasShares(s) && !(s.value >= 1), worthText = s => (dust(s) ? "不到 1" : fmt(s.value)); // 零碎股的零頭：市值捨去後是 0，寫「不到 1」
 const dec2 = n => (n == null ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));

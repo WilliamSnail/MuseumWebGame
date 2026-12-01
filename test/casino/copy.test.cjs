@@ -78,6 +78,7 @@ T("抽成照最高水位：賺了抽一成、虧了不抽；現金不夠記成�
   const r2 = G.casCopySettle(s.fol, "L1", s.lead, s.house, next, "跟單者");
   assert.strictEqual(s.lead.chips, l0 + fee, "欠的付清了"); assert.strictEqual(F.owe, 0);
   assert.strictEqual(r2.fee, fee - r.fee);
+  assert.ok(/欠的/.test(r2.lines[0]) && !/多賺了 0/.test(r2.lines[0]), "後來才付清的那次不能寫成多賺了 0：" + r2.lines[0]);
   for (const d of ["2026-12-14", "2026-12-21", "2026-12-28"]) G.casCopySettle(s.fol, "L1", s.lead, s.house, d, "跟單者");
   assert.strictEqual(s.lead.chips, l0 + fee, "價格不動，之後幾週不再抽（不重複抽）");
   assert.strictEqual(total(G, s), t0, "抽成是搬，不是多出來");
@@ -160,6 +161,26 @@ T("上限：最多跟 maxFollow 位、最少 followMin、不能跟沒開的；�
   assert.ok(!G.casCopyFollow(s.fol, "LY", Object.assign({}, snap, { on: false }), { amt: K.followMin }, D).ok);
   const nw = G.casNetWorth(s.fol, s.house);
   assert.strictEqual(nw, G.casNetWorth(Object.assign({}, s.fol, { cp: null }), s.house) + K.followMin * K.maxFollow, "淨值算進跟單帳戶");
+});
+T("停損、抽成、結束都留提示給兩邊的錢包（排程跑的時候玩家不在）", G => {
+  const s = world(G), next = "2026-12-07", src = fake(s.house.stk.px), notes = w => G.casStockTakeNotes(w).join("｜");
+  G.casCopyLeadPut(s.lead, 2000000, D, s.house); G.casCopyLeadSet(s.lead, true, s.house, D);
+  G.casStockBuyAmt(s.lead.cp.lead, s.house, A, 1000000, D, null);
+  const snap = G.casCopySnap(s.lead, s.house, "帶單者", D);
+  G.casCopyFollow(s.fol, "L1", snap, { amt: 1000000, stop: 30 }, D);
+  const F = s.fol.cp.f.L1; G.casCopySync(F, snap, s.house, D, null, src, s.fol);
+  assert.strictEqual(notes(s.fol), "", "平常的調整不吵人");
+  setPx(s, 14000, 5000);
+  G.casCopySettle(s.fol, "L1", s.lead, s.house, next, "跟單者");
+  assert.ok(/帶單者.*抽成/.test(notes(s.fol)), "跟單者知道付了抽成");
+  assert.ok(/跟單者.*收到.*抽成/.test(notes(s.lead)), "帶單者知道收到抽成");
+  setPx(s, 1000, 5000);
+  G.casCopySync(F, snap, s.house, next, null, src, s.fol);
+  assert.ok(/停損/.test(notes(s.fol)), "停損有提示");
+  G.casCopySync(F, snap, s.house, next, null, src, s.fol);
+  assert.strictEqual(notes(s.fol), "", "停損只提示壹次");
+  G.casCopySettle(s.fol, "L1", s.lead, s.house, next, "跟單者");
+  assert.ok(/結束了/.test(notes(s.fol)), "結束、拿回多少");
 });
 console.log(`${pass} passed, ${fail} failed（跟單）`);
 process.exit(fail ? 1 : 0);
