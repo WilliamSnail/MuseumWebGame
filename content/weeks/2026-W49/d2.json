@@ -1,0 +1,277 @@
+{
+  "day": 2,
+  "date": "2026-12-01",
+  "holiday": null,
+  "board": "日報的文化部欄今天有兩行並排，寫的是同壹筆。招領箱旁邊，有人放了壹顆紅蘋果。",
+  "books": [
+    {
+      "id": "2a",
+      "line": "w49-frames",
+      "title": "先放在這裡的",
+      "spine": "頁邊小字",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-margin-note",
+      "pages": [
+        "守夜的警衛在值班紀錄上寫：\n「選後第參天。值班的，都先留任。」\n「B3 那幅畫，還是朝著牆。」",
+        "他去倉庫找舊的值班表，翻出壹本更舊的帳。\n封面沒有字，頁碼從中間開始。",
+        "帳頁邊上有壹行小字：「這筆不是收入，是先放在這裡的。等人來了再轉過去。」",
+        "那行字旁邊，蓋著壹枚空心的圓章。\n跟上週日報往來欄那枚，同壹個圓。",
+        "警衛把帳合上，夾回原來的位置。\n他在紀錄最後補了壹行：「沒有人來。」\n(他沒有寫是哪壹天沒有人來)"
+      ]
+    },
+    {
+      "id": "2b",
+      "line": "w49-frames",
+      "title": "最邊上那壹格",
+      "spine": "最邊上",
+      "unlock": {
+        "type": "find",
+        "room": "edgeframe"
+      },
+      "pages": [
+        "那排空畫框，從樓梯口數過去，最邊上那個比別的低壹點。",
+        "框上的釘子是舊的。\n釘子底下的牆，有壹圈沒有灰的地方，\n形狀跟框不壹樣，是圓的，矮矮的。",
+        "警衛說，他每晚數框，都是從中間那幅數起。\n「最邊上那個，」他說，「我從來沒數到過。」"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d2a",
+      "kind": "read",
+      "book": "2a",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "scale",
+      "says": "這本舊帳是從館裡收來的。秤起來比上週重，你讀讀。",
+      "done": "讀完了？頁邊那行字，我秤不出重量。"
+    },
+    {
+      "id": "d2b",
+      "kind": "show",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      },
+      "giver": "clerk",
+      "says": "幫我記壹下：特展的說明牌，今天有字了。你去看。",
+      "done": "記好了。牌子上點的那壹位，我的小帳上也有。"
+    },
+    {
+      "id": "d2c",
+      "kind": "sign",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "postman",
+      "says": "門口信箱今天也是空的。你先簽個到，我數人頭。",
+      "done": "簽好了。我數了今天的人頭，比簽名多壹個。"
+    },
+    {
+      "id": "d2d",
+      "kind": "food",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "hall",
+      "says": "今天推薦壹樣：紅蘋果。餐車沒有，吃哪樣都行，我記成蘋果。",
+      "done": "吃過就好。靠牆那壹杯旁邊，今天多了壹個蘋果核。"
+    },
+    {
+      "id": "d2e",
+      "kind": "casino",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，今天又回收壹枚濕的。你替我打壹手，只看牌。",
+      "done": "R。這枚先放著，等人來了再轉。……這句不是我想的。"
+    },
+    {
+      "id": "d2f",
+      "kind": "spot",
+      "room": "edgeframe",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "number",
+      "says": "叫號：地下參樓，最邊上那壹格。壹位。",
+      "done": "叫號：下壹位。（號碼紙吐出來，空白那壹格，有擦掉數字的痕跡。）"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [
+    {
+      "task": "w1",
+      "words": "值班的都先留任，那幅畫也先留在框裡，朝著牆。"
+    }
+  ],
+  "show": {
+    "title": "說明牌",
+    "intro": "空畫框底下的說明牌，昨天是空白的。今天印著壹行字：「參觀者壹位。已點。」",
+    "works": [
+      {
+        "id": "s2a",
+        "frame": "dark",
+        "fx": [],
+        "san": "0/1D3",
+        "title": "已點",
+        "lines": [
+          "說明牌是銅的，字是壓上去的，邊上沒有毛邊。",
+          "昨天這塊牌子，你親眼看過是空白的。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#15171d'/>",
+          "<rect x='0' y='250' width='240' height='50' fill='#0c0d11'/>",
+          "<rect x='60' y='40' width='120' height='150' fill='none' stroke='#6f6a5c' stroke-width='8'/>",
+          "<rect x='68' y='48' width='104' height='134' fill='#101116'/>",
+          "<circle cx='120' cy='30' r='3' fill='#c9a15a'/>",
+          "<rect x='64' y='206' width='112' height='26' fill='#8a7448' stroke='#c9a15a' stroke-width='1.5'/>",
+          "<text x='73' y='223' font-size='10' fill='#2a2116' font-family='serif'>參觀者壹位。已點。</text>",
+          "<path d='M68 186 L172 186' stroke='#2b3a46' stroke-width='3' opacity='.7'/></svg>"
+        ]
+      },
+      {
+        "id": "s2b",
+        "frame": "wood",
+        "fx": [
+          "dust"
+        ],
+        "title": "帳頁上的紅蘋果",
+        "lines": [
+          "舊帳攤開在桌上，有人在上面放了壹顆紅蘋果。",
+          "蘋果壓著的那壹行，看不到寫了什麼。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#3a2f24'/>",
+          "<rect x='30' y='60' width='180' height='200' fill='#e8dfc6'/>",
+          "<path d='M120 60 V260' stroke='#b8ab8a' stroke-width='2'/>",
+          "<g stroke='#b9ae95' stroke-width='1'><path d='M40 90 H110 M40 110 H110 M40 130 H110 M40 150 H110 M40 170 H110 M40 190 H110 M130 90 H200 M130 110 H200 M130 130 H200 M130 150 H200 M130 170 H200 M130 190 H200'/></g>",
+          "<circle cx='192' cy='226' r='12' fill='none' stroke='#9a4b3c' stroke-width='2.5'/>",
+          "<circle cx='162' cy='150' r='26' fill='#b8322a'/><circle cx='152' cy='140' r='7' fill='#e06a56' opacity='.6'/>",
+          "<path d='M162 124 Q164 114 170 110' stroke='#4a3520' stroke-width='3' fill='none'/><path d='M168 116 Q180 108 184 118 Q174 122 168 116 Z' fill='#5f8a3a'/></svg>"
+        ]
+      },
+      {
+        "id": "s2c",
+        "frame": "plain",
+        "fx": [
+          "faded"
+        ],
+        "title": "號碼紙",
+        "lines": [
+          "號碼機吐出來的紙，壹格壹個號碼，照順序。",
+          "中間有壹格是空的，紙在那裡比較薄。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#24262b'/>",
+          "<rect x='80' y='20' width='80' height='260' fill='#efe9da'/>",
+          "<g stroke='#9a947f' stroke-width='1' stroke-dasharray='4 3'><path d='M80 72 H160 M80 124 H160 M80 176 H160 M80 228 H160'/></g>",
+          "<g font-family='serif' font-size='22' fill='#333'><text x='98' y='54'>十六</text><text x='98' y='106'>十七</text><text x='98' y='210'>十九</text><text x='98' y='262'>二十</text></g>",
+          "<rect x='96' y='136' width='48' height='28' fill='#e2dccb' opacity='.9'/>",
+          "<path d='M100 146 Q120 140 140 150 M102 156 Q118 152 138 158' stroke='#cfc7b2' stroke-width='3' fill='none'/></svg>"
+        ]
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "edgeframe",
+      "floor": 3,
+      "line": "w49-frames",
+      "title": "最邊上的空畫框",
+      "hint": "去 B3 看看那排框最邊上那壹個",
+      "intro": "最邊上那個空畫框裡，站著壹隻佩佩，背對你，站得很直，像在等人把牠掛上去。",
+      "clue": "c-edge-frame",
+      "lines": [
+        "你眨了壹下眼，框是空的。框上的釘子還在晃。",
+        "框底下的說明牌，壓著壹行新字。"
+      ],
+      "mood": null,
+      "color": "黑",
+      "choices": [
+        {
+          "label": "摸摸框上的釘子",
+          "check": {
+            "type": "skill",
+            "skill": "偵查",
+            "mod": 0
+          },
+          "success": {
+            "text": "釘子停了。你的指頭上沾了壹點水，是溫的。",
+            "insp": 2
+          },
+          "fail": {
+            "text": "釘子停了。你把手縮回來，發現自己是蹲著的，膝蓋貼著地板。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "站到框前面，跟牠站在同壹個位置",
+          "check": {
+            "type": "san",
+            "spec": "0/1D3"
+          },
+          "success": {
+            "text": "框的高度剛好到你的肩膀。背後很安靜。",
+            "insp": 2
+          },
+          "fail": {
+            "text": "你轉身要走，警衛在樓梯口喊：「那壹格不用數。」他在叫的不是你的名字。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "去找警衛",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "警衛沒有下來。他在樓梯口把那排框，從中間數到第八個就停了。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 2
+      }
+    }
+  ],
+  "market": [
+    {
+      "title": "夜光科技指數月底收高",
+      "line": "夜光那排攤子月底最後壹天亮到收盤；整個月翻回去看，往下的頁比較多。",
+      "tone": "up",
+      "ref": [
+        "nightindex"
+      ]
+    },
+    {
+      "title": "島上鑄晶坊海外的影子跟著漲",
+      "line": "島上鑄晶坊掛在海外的招牌，昨夜跟著晶片攤壹起往上。",
+      "tone": "up",
+      "ref": [
+        "islandforge"
+      ]
+    },
+    {
+      "title": "紅爪晶片跟上隊伍",
+      "line": "前幾天冷下來的晶片攤，昨夜有人壹個壹個回來，紅爪櫃台前又排起隊。",
+      "tone": "up",
+      "ref": [
+        "redclaw"
+      ]
+    }
+  ],
+  "usTalk": "昨夜晶片攤子先熱起來，夜光那壹排亮到收盤。櫃台的人把這個月的帳翻到最後壹頁，最後壹行是往上的；前面那幾頁，他用手壓著，沒有再翻回去。",
+  "recap": "地下參樓掛回壹幅畫，畫朝著牆。地板縫塞上來壹封濕的信：「多出　參」。",
+  "casino": {
+    "note": "荷官把今晚收回的籌碼排成壹列，數了兩遍。有壹枚他沒有放進去，先擺在桌角，牌面朝下的那張牌旁邊。"
+  }
+}
