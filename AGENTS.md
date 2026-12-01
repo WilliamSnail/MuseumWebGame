@@ -91,6 +91,7 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 - 改了共用的東西（`shared/`、`ui_core.js`、存檔欄位），要改測試或加測試。
 - 測試裡跟數值有關的讀 `NUM`，不要寫死。
 - 會用到亂數的測試要固定骰子（`G.setRng(...)`）。
+- 測試要打包結果用 `test/tmp_dir.cjs` 的 `copyShared()`，不要寫到真的 `functions/shared/`（npm test 會擋）。
 
 **模組**（原因見 `docs/規則/架構.md` 4.1 節）：
 
