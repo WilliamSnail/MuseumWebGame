@@ -155,4 +155,18 @@ function T9() {
   const bad = R.checkDocYi(added, k => src[k]);
   assert.strictEqual(bad.length, 1, bad.join("｜")); assert.ok(bad[0].startsWith("docs/a.md:1"));
 }
+{ // 12. 測試不寫真的 functions/shared/（12-01）
+  const src = {
+    "test/a.test.cjs": 'execFileSync(process.execPath, [path.join(ROOT, "tools", "release", "copy_shared.cjs")]);',
+    "test/b.test.cjs": "const h = fnHash().hash;",
+    "test/c.test.cjs": 'fs.readFileSync(path.join(ROOT, "functions", "shared", "x.js"))',
+    "test/f.test.cjs": 'import("../../functions/shared/day_data.js")',
+    "test/g.test.cjs": 'T("不動真的 functions/shared/，11-21", () => {});',
+    "test/d.test.cjs": 'const d = require("../tmp_dir.cjs").copyShared(); fnHash(d); read("tools/release/copy_shared.cjs"); read("functions/index.js");\n// functions/shared/x.js 只在註解',
+    "test/tmp_dir.cjs": 'execFileSync(p, [path.join(a, "copy_shared.cjs")]);',
+    "tools/e.cjs": 'require("./copy_shared.cjs");',
+  };
+  const bad = R.checkTestShared(Object.keys(src), f => src[f]);
+  assert.deepStrictEqual(bad.map(b => b.split(":")[0]), ["test/a.test.cjs", "test/b.test.cjs", "test/c.test.cjs", "test/f.test.cjs"], bad.join("\n"));
+}
 console.log("程式的規矩的測試都過了");

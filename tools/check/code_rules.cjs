@@ -12,6 +12,8 @@
 //   8. 開發用的程式只在 npm run dev 載入（11-21 Yuga：qa_hooks.js 的 window.__qa 不能進 dist/）：web/src/core/ 的 DEV_ONLY 檔，只有 main.js 能 import，而且那一行要有 import.meta.env.DEV 或 debugScreen（它本身就是 DEV 才為真）；dist/ 已經打包過的話，裡面不准有 __qa。
 //   9. 小框上面開的視窗要蓋得住（11-22 PR 1041：送佩佩的選擇視窗 z 8800 開在「這裡現在」小框 z 9100 後面，按了沒反應）：.mini-layer.sp-top 有 z-index 的話，
 //      web/src/css 裡要有 `.mini-layer.sp-top ~ .nb-layer` 的規則，z-index 比它大。
+//  12. 測試不寫真的 functions/shared/（12-01：幾支測試同時清空、重建它，fn_hash 讀到一半檔不見，ship 連兩次失敗）：test/ 裡不准直接跑 copy_shared、
+//      不准呼叫沒給資料夾的 fnHash()、不准用 functions/shared 的路徑；要打包結果用 test/tmp_dir.cjs 的 copyShared()。
 // 用法：node tools/check/code_rules.cjs [--base origin/main] [--only 1,2,3,4,5]
 //   --base：第 4 項拿哪個版本當基準（CI 用 origin/main）；沒給就自動用 origin/main 和 HEAD 的共同祖先，找不到就跳過第 4 項。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs");
@@ -314,6 +316,22 @@ function checkChild(files, read = defaultRead) {
   return bad;
 }
 
+// 12. 測試不碰真的 functions/shared/
+const SHARED_HELPER = "test/tmp_dir.cjs", SHARED_SKIP = new Set([SHARED_HELPER, "test/tools/code_rules.test.cjs"]); // 後者的假檔名裡有這些字
+const SHARED_BAD = [
+  [/(execFileSync|execSync|spawnSync|spawn)\(.*copy_shared\.cjs|require\(\s*["'][^"']*copy_shared\.cjs["']/, "不要直接跑 copy_shared.cjs"],
+  [/\bfnHash\(\s*\)/, "fnHash() 沒給資料夾會重建真的 functions/shared/"],
+  [/["']functions["']\s*,\s*["']shared["']|["'`][\w.\/-]*functions\/shared\/[\w.\/-]*["'`]/, "不要讀寫真的 functions/shared/"], // 只認整個字串是路徑的；說明文字裡提到不算
+];
+function checkTestShared(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files) {
+    if (SHARED_SKIP.has(f) || !/^test\/.+\.(c|m)?js$/.test(f)) continue;
+    read(f).split("\n").forEach((l, i) => { if (/^\s*\/\//.test(l)) return; const hit = SHARED_BAD.find(([re]) => re.test(l)); if (hit) bad.push(`${f}:${i + 1}：${hit[1]}（平行跑的測試會互相弄壞）；用 require("../tmp_dir.cjs").copyShared()`); });
+  }
+  return bad;
+}
+
 // 8. 開發用的程式不能進 dist/
 const DEV_ONLY = ["qa_hooks.js", "debug_boot.js", "mock_net.js", "mock/fixtures.json"];
 // 誰可以載入它們：qa_hooks、debug_boot 只有 main.js；假伺服器（mock_net.js）只有 debug_boot.js（debug_boot 本身就只有 DEV 才載入）、假資料只有 mock_net.js
@@ -397,6 +415,7 @@ const CHECKS = {
   9: { name: "小框上面開的視窗要蓋得住（nb-layer 比 sp-top 高）", run: (files, o) => checkLayers(files, o.read) },
   10: { name: "沒有看不見的控制字元（退格之類）", run: (files, o) => checkCtrl(files, o.read) },
   11: { name: "新加的文件行用一般的「一」", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 11 項跳過；CI 會跑）"); return []; } return checkDocYi(a, o.read); } },
+  12: { name: "測試不寫真的 functions/shared/", run: (files, o) => checkTestShared(files, o.read) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -415,4 +434,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkDocYi, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkTestShared, checkDocYi, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
