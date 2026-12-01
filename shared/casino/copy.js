@@ -278,3 +278,10 @@ export function casCopyView(w, house) {
   for (const uid of Object.keys(C.f)) { const F = C.f[uid], eq = casCopyEquity(F, house); out.follows.push({ uid, nick: F.nick, eq, chips: F.chips, put: F.put, hwm: F.hwm, paid: F.paid, stop: F.stop, end: F.end, ret: F.put > 0 ? Math.round((eq / F.put - 1) * 10000) / 10000 : 0, hold: hold(F), lev: levs(F) }); }
   return out;
 }
+// 帶單帳戶開槓桿：主人錢包欠錢（負的、借款過期）時擋下（錢包本身開槓桿也是這樣擋，帳戶裡沒有借款所以要另外看主人）
+export function casCopyLeadOpen(w, house, args, day, t, src) {
+  const L = casCopyFix(w).lead;
+  if (!L) return { ok: false, reason: CAS_COPY.bad };
+  if (casCopyDebt(w, day)) return { ok: false, reason: CAS_COPY.debt };
+  return casLevOpen(L, house, args, day, t, src);
+}

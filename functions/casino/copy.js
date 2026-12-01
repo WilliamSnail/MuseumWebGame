@@ -11,9 +11,9 @@ import { NUM } from "../shared/core/config.js";
 import { taipeiDay } from "../shared/core/logic.js";
 import { casWalletFix } from "../shared/casino/wallet.js";
 import { casStockBuyAmt, casStockSellAmt, casStockBuy, casStockSell, STOCK_IDS } from "../shared/casino/stock.js";
-import { casLevClose, casLevOpen, casLevSet } from "../shared/casino/stock_lev.js";
+import { casLevClose, casLevSet } from "../shared/casino/stock_lev.js";
 import { CAS_COPY } from "../shared/casino/copy_text.js";
-import { casCopyAdd, casCopyDebt, casCopyFix, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopySync, casCopyView } from "../shared/casino/copy.js";
+import { casCopyAdd, casCopyFix, casCopyLeadOpen, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopySync, casCopyView } from "../shared/casino/copy.js";
 import { OUT_STOCKS } from "../shared/stock/text.js";
 import { needMember, now } from "../coop/party.js";
 import { no, playCore, shape } from "./casino.js";
@@ -51,10 +51,9 @@ function leadTrade(ctx, d) {
   if (!L) return { ok: false, reason: CAS_COPY.bad };
   if (!LEAD_OPS.includes(op)) return { ok: false, reason: CAS_COPY.noOrder };
   if ((op !== "close" && op !== "levset") && !STOCK_IDS.includes(id)) return { ok: false, reason: CAS_COPY.outOnly };
-  if (op === "open" && casCopyDebt(ctx.w, ctx.day)) return { ok: false, reason: CAS_COPY.debt }; // 錢包欠錢不能在帶單帳戶開槓桿（模擬找到的洞）
   const r = op === "buy" ? casStockBuy(L, ctx.house, id, d.n, ctx.day, ctx.t) : op === "sell" ? casStockSell(L, ctx.house, id, d.n, ctx.day, ctx.t)
     : op === "buyAmt" ? casStockBuyAmt(L, ctx.house, id, d.amt, ctx.day, ctx.t) : op === "sellAmt" ? casStockSellAmt(L, ctx.house, id, d.amt === "max" ? "max" : d.amt, ctx.day, ctx.t)
-    : op === "open" ? casLevOpen(L, ctx.house, d, ctx.day, ctx.t) : op === "levset" ? casLevSet(L, ctx.house, d, ctx.day, ctx.t) : casLevClose(L, ctx.house, d.no, ctx.day, ctx.t);
+    : op === "open" ? casCopyLeadOpen(ctx.w, ctx.house, d, ctx.day, ctx.t) /* 主人欠錢擋下（模擬找到的洞） */ : op === "levset" ? casLevSet(L, ctx.house, d, ctx.day, ctx.t) : casLevClose(L, ctx.house, d.no, ctx.day, ctx.t);
   if (r.ok) L.ver += 1;
   return r;
 }

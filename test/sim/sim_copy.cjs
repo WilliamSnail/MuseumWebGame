@@ -87,7 +87,7 @@ function run(seed, nDays) {
   const days = tradeDays("2026-12-07", nDays), W = mkWorld(days[0]), r = mulberry(seed * 7919 + 17);
   const leads = Object.entries(STYLES).map(([name, act], i) => {
     const w = mkWallet(W, LEAD_PUT);
-    G.casCopyLeadPut(w, LEAD_PUT, W.day); G.casCopyLeadSet(w, true, W.house, W.day);
+    G.casCopyLeadPut(w, LEAD_PUT, W.day, W.house); G.casCopyLeadSet(w, true, W.house, W.day);
     return { i, name, act, w, rng: mulberry(seed * 131 + i), snap: G.casCopySnap(w, W.house, name, W.day), opens: 0 };
   });
   const fols = [];
@@ -183,7 +183,7 @@ function holes() {
     const W = mkWorld(D); W.ser[D] = Object.fromEntries(IDS.map(id => [id, [1000]])); W.house.stk.day = D;
     const lead = mkWallet(W, 20000000), fol = mkWallet(W, chips); return { W, lead, fol };
   };
-  const setLead = (s, put = 2000000) => { G.casCopyLeadPut(s.lead, put, D); G.casCopyLeadSet(s.lead, true, s.W.house, D); return s.lead.cp.lead; };
+  const setLead = (s, put = 2000000) => { G.casCopyLeadPut(s.lead, put, D, s.W.house); G.casCopyLeadSet(s.lead, true, s.W.house, D); return s.lead.cp.lead; };
   const follow = (s, amt, stop = 0) => { G.casCopyFollow(s.fol, "L", G.casCopySnap(s.lead, s.W.house, "帶單者", D), { amt, stop }, D); return s.fol.cp.f.L; };
   const sync = (s, F) => G.casCopySync(F, G.casCopySnap(s.lead, s.W.house, "帶單者", D), s.W.house, D, null, s.W.src);
   const weekly = (s, F, price, weeks) => { let fee = 0; s.W.house.stk.px[A] = price; for (let i = 1; i <= weeks; i++) fee += G.casCopySettle(s.fol, "L", s.lead, s.W.house, addDays(D, 7 * i), "跟單者").fee; return fee; };
@@ -199,9 +199,9 @@ function holes() {
     say(fee + end < want * 0.9, "跟單者結抽成前把錢包清空（存銀行、買股票），帶單者幾乎收不到", `應抽 ${fmt(want)}，週結實抽 ${fmt(fee)}，停止時再抽 ${fmt(end)}。跟單帳戶滿倉時現金是 0；規劃第四節寫「現金不夠就照比例賣股票付」，程式沒有賣（週一 05:00 也沒開盤）`); }
   // 3 顯示的報酬率可以做假
   { const s = world(); const L = setLead(s, 1000000); buy(s.W, L, A, L.chips); s.W.house.stk.px[A] = 1500; G.casCopyLeadMark(s.lead, s.W.house, D);
-    sellAll(s.W, L, A); const real = G.casCopyEquity(L, s.W.house) / 1000000 - 1; G.casCopyLeadTake(s.lead, 900000, D);
+    sellAll(s.W, L, A); const real = G.casCopyEquity(L, s.W.house) / 1000000 - 1; G.casCopyLeadTake(s.lead, 900000, D, s.W.house);
     const shown = G.casCopySnap(s.lead, s.W.house, "x", D).retAll;
-    const s2 = world(); const L2 = setLead(s2, 1000000); buy(s2.W, L2, A, L2.chips); s2.W.house.stk.px[A] = 500; sellAll(s2.W, L2, A); G.casCopyLeadPut(s2.lead, 9000000, D);
+    const s2 = world(); const L2 = setLead(s2, 1000000); buy(s2.W, L2, A, L2.chips); s2.W.house.stk.px[A] = 500; sellAll(s2.W, L2, A); G.casCopyLeadPut(s2.lead, 9000000, D, s2.W.house);
     const shown2 = G.casCopySnap(s2.lead, s2.W.house, "x", D).retAll;
     say(shown > real + 0.1 || shown2 > -0.4, "帶單者撥出、撥進就能改自己的報酬率和回檔", `實際賺 ${pct(real)}，拿回 90 萬之後顯示 ${pct(shown)}；實際賠 50%，再撥進 900 萬之後顯示 ${pct(shown2)}。要改成淨值單位法（撥進撥出只增減單位數）`); }
   // 4 槓桿跟不上
@@ -214,7 +214,7 @@ function holes() {
   { const s = world(); const L = setLead(s, 20000000); L.lev.cr.pts = 10; const o = openLev(s.W, L, A, "long", 3, 2000000); const F = follow(s, 1000000); sync(s, F);
     say(o.ok && F.lev.pos.length === 0, "帶單帳戶的信用升級後開 3 倍以上：跟單帳戶是 0 級，開不了", `帶單帳戶本金夠大的開倉會自己累積信用（一天最多 5 點，2 級要 10 點），跟單帳戶小額開倉累積不到（openMin ${fmt(C.stockLev.credit.openMin)}）`); }
   // 5 欠錢的人用帶單帳戶繞過限制
-  { const s = world(); const L = setLead(s); s.lead.chips = -5000000; const o = openLev(s.W, L, A, "long", 2, 500000), t = G.casCopyLeadTake(s.lead, 100000, D);
+  { const s = world(); const L = setLead(s); s.lead.chips = -5000000; const o = G.casCopyLeadOpen(s.lead, s.W.house, { id: A, side: "long", lev: 2, margin: 500000 }, D, null, s.W.src), t = G.casCopyLeadTake(s.lead, 100000, D, s.W.house);
     say(o.ok, "錢包是負的（欠款到期被扣）照樣能在帶單帳戶開槓桿", `開槓桿 ${o.ok ? "成功" : "被擋"}；拿錢回錢包 ${t.ok ? "可以（會先補負數）" : "被擋"}。錢包本身欠款時不能開槓桿（lqDebtWhy），帳戶裡沒有借款所以沒擋；到期扣款也扣不到帳戶裡的錢`); }
   // 6 滿倉的小錢包不付持有成本
   { const s = world(); const L = setLead(s); buy(s.W, L, A, L.chips); const f0 = s.W.house.budget;
