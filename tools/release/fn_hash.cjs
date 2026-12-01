@@ -20,10 +20,11 @@ function files(dir, rel = "") {
   }
   return out;
 }
-function fnHash() {
-  require("./copy_shared.cjs");
-  const list = files(FN).sort(), h = crypto.createHash("sha256");
-  for (const r of list) { h.update(r + "\0"); h.update(fs.readFileSync(path.join(FN, r))); h.update("\0"); }
+// dir（測試用）：算別的資料夾，裡面的 shared/ 要自己先放好，不會去動真的 functions/
+function fnHash(dir) {
+  if (!dir) require("./copy_shared.cjs");
+  const base = dir || FN, list = files(base).sort(), h = crypto.createHash("sha256");
+  for (const r of list) { h.update(r + "\0"); h.update(fs.readFileSync(path.join(base, r))); h.update("\0"); }
   return { hash: h.digest("hex").slice(0, 32), list };
 }
 module.exports = { fnHash, files };
