@@ -22,6 +22,7 @@ export const CAS_COPY = {
   ending: "正在結束，等開盤賣完。",
   outOnly: "帶單帳戶只能買賣館外股（台股、美股）。",
   noOrder: "帶單帳戶不能掛單。",
+  debt: "你的錢包欠錢（是負的或借款過期），先還清才能在帶單帳戶開槓桿。",
   feePaid: "跟 {nick} 的單這週多賺了 {gain}，付了 {fee} 抽成給 {nick}。",
   feeGot: "{nick} 跟你的單這週多賺了，你收到 {fee} 抽成。",
   done: "跟 {nick} 的單結束了，拿回 {n} 籌碼。",

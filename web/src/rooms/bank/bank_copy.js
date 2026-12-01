@@ -161,11 +161,12 @@ function minePane(kit, v, R) {
     fs.length ? h("div", { class: "bank-cp-leads" }, fs.map(f => h("article", { class: "bank-cp-follow" + (f.end ? " end" : "") },
       h("header", null, h("b", null, f.nick), f.end ? h("small", { class: "bank-cp-ending" }, "正在結束，等開盤賣完") : null),
       h("div", { class: "bank-cp-stats" }, stat("現在值", fmt(f.eq), null, true), stat("報酬", pct(f.ret), tone(f.ret), true)),
-      h("div", { class: "bank-cp-stats small" }, stat("撥進", fmt(f.put)), stat("最高水位", fmt(f.hwm)), stat("付過抽成", fmt(f.paid)), stat("停損", f.stop ? `${f.stop}%` : "不設")),
+      h("div", { class: "bank-cp-stats small" }, stat("撥進", fmt(f.put)), stat("最高水位", fmt(f.hwm)), stat("付過抽成", fmt(f.paid)), stat("停損", f.stop ? `${f.stop}%` : "不設"), f.owe > 0 ? stat("欠的抽成", fmt(f.owe)) : null),
+      f.owe > 0 ? h("p", { class: "bank-why" }, "帳戶現金不夠付抽成，系統會先賣壹點股票湊現金再付。") : null,
       holdList(f.hold, f.lev.length ? null : "還沒買進：開盤後照比例自動買。"), levList(f.lev),
       f.hold.length || f.lev.length ? h("p", { class: "bank-meta sm" }, `現金 ${fmt(f.chips)}`) : null,
       h("div", { class: "bank-cp-acts" }, btn("加錢", () => amountPop(kit, `跟 ${f.nick} 的單加錢`, `你手上有 ${fmt(v.cash)} 籌碼。`, Math.max(0, v.cash), "加錢", n => send({ op: "add", uid: f.uid, amt: n })), "bank-btn gold", { disabled: f.end ? true : null }),
-        btn("停止跟單", () => ask(`停止跟 ${f.nick} 的單`, "股票和槓桿會全部賣掉，錢回到你手上。", [["現在值", fmt(f.eq)], ["什麼時候賣", "開盤時（休市的等開盤）"], ["抽成", `賺到創新高的部分抽 ${cfg.feePct}%`]], "確認停止", () => send({ op: "stop", uid: f.uid })), "bank-btn", { disabled: f.end ? true : null }))))) :
+        btn("停止跟單", () => ask(`停止跟 ${f.nick} 的單`, "股票和槓桿會全部賣掉，錢回到你手上。", [["現在值", fmt(f.eq)], ["什麼時候賣", "開盤時（休市的等開盤）"], ["抽成", `賺到創新高的部分抽 ${cfg.feePct}%`], f.owe > 0 ? ["欠的抽成", fmt(f.owe)] : null], "確認停止", () => send({ op: "stop", uid: f.uid })), "bank-btn", { disabled: f.end ? true : null }))))) :
       [h("p", { class: "bank-empty-dark" }, "挑壹位館友跟單，錢會照他的持股比例自動買賣。"), h("div", { class: "bank-cp-acts" }, btn("找人跟 →", () => { UI.copyView = "find"; rerender(); }, "bank-btn gold"))]);
 }
 
@@ -268,6 +269,7 @@ export function copyHelp() {
       `在「跟單」頁籤挑壹位館友，撥一筆籌碼（最少 ${casNum(K.followMin)}）。壹個人最多同時跟 ${K.maxFollow} 位。帳號要開滿 ${K.ageDays} 天。`,
       "照那位館友帶單帳戶的持股比例，自動買賣館外股和槓桿。跟的是比例，不是股數，成交價照你跟到那時的價。",
       `差不到 ${K.driftPct}% 或不到 ${casNum(K.minTrade)} 籌碼的調整先不做。休市的股票等開盤。`,
+      "槓桿倍數超過你的信用等級，就用你能開的最高倍；現金不夠付保證金會縮小。你的錢包欠錢時，不會幫你新開槓桿。",
       "每一筆跟單是自己的帳戶，跟你錢包裡的持股分開。可以隨時加錢。"]],
     ["停損和停止", [
       `開跟單時設停損（預設 ${K.stopPct}%，填 0 不設）：帳戶比撥進去的錢少這麼多，就自動全賣、停止。`,
@@ -275,10 +277,12 @@ export function copyHelp() {
     ["抽成怎麼算", [
       `每週一換日和停止時結算。跟單帳戶的價值超過「最高水位」的部分，抽 ${K.feePct}% 給帶單者。虧了不抽。`,
       "最高水位一開始是你撥進去的錢，加錢就壹起加。抽完之後水位升到新的高點；賠掉的要先賺回來才會再抽。",
+      "抽成從跟單帳戶的現金付；不夠的記成「欠的抽成」，系統先賣股票湊現金再付。",
       "抽成是館友之間搬錢，不會多出籌碼。"]],
     ["自己帶單", [
       `撥錢進帶單帳戶，價值 ${casNum(K.leadMin)} 以上可以打開「讓人跟單」（銀行或館友證，同壹個開關）。`,
-      "帶單帳戶只能買賣館外股（台股、美股），可以開槓桿、放空，不能掛單。信用等級是這個帳戶自己的。",
+      "帶單帳戶只能買賣館外股（台股、美股），可以開槓桿、放空，不能掛單。信用等級跟你自己的壹樣；錢包欠錢時不能新開槓桿。",
+      "報酬照每單位淨值算，撥進、拿回不會改變報酬率。",
       "公開的只有這個帳戶的報酬、最大回檔、持股比例、最近 20 筆買賣、幾人在跟。拿回錢只能拿現金。",
       "列表照名字排，不排名次。"]],
   ];

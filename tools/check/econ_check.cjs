@@ -13,6 +13,17 @@ const check = (name, ok, detail, level = "fail") => rows.push({ name, ok: !!ok, 
 const pct = x => (Math.round(x * 1000) / 1000) + "%";
 const fmt = n => Math.round(+n || 0).toLocaleString("en-US");
 
+// 跟單（決定 0169，docs/規劃/經濟/跟單規劃.md）的數字。寫成函式，測試拿壞的數字餵它看擋不擋得住
+function copyRules(K, fracMin) {
+  return [
+    ["跟單：帶單抽成 feePct 在 0～20%（只抽創新高多賺的部分；再高，跟單者照最會漲的打法跟也是穩虧很多）", K.feePct > 0 && K.feePct <= 20, `feePct ${K.feePct}%`],
+    ["跟單：調整的最小金額 minTrade ≥ 照金額買的最少金額 fracMin（比它小的調整一律買不成）；差不到 driftPct ≥ 0.5% 不調（不然每次掃都磨手續費）", K.minTrade >= fracMin && K.driftPct >= 0.5 && K.driftPct <= 5, `minTrade ${K.minTrade}、fracMin ${fracMin}、driftPct ${K.driftPct}%`],
+    ["跟單：最小的跟單帳戶 followMin ≥ minTrade × 10（至少跟得上十支）、帶單帳戶 leadMin ≥ followMin", K.followMin >= K.minTrade * 10 && K.leadMin >= K.followMin, `followMin ${fmt(K.followMin)}、leadMin ${fmt(K.leadMin)}`],
+    ["跟單：帳號要開 ≥ 3 天（分身，經濟系統的坑第五節）、一人最多跟 1～5 位（每個跟單帳戶有自己的槓桿上限，越多單日能從海外拿的越多）", K.ageDays >= 3 && K.maxFollow >= 1 && K.maxFollow <= 5, `ageDays ${K.ageDays}、maxFollow ${K.maxFollow}`],
+    ["跟單：預設停損 stopPct 在 0～90%、沒有新買賣時 syncMin ≤ 15 分鐘掃一次（停損最多晚這麼久）", K.stopPct >= 0 && K.stopPct <= 90 && K.syncMin >= 1 && K.syncMin <= 15, `stopPct ${K.stopPct}%、syncMin ${K.syncMin} 分鐘`],
+  ];
+}
+
 // 規則面的全部檢查包成函式：只有「跑規則」才執行；--ledger 帳面模式不跑（省約 7 秒，test/tools/econ_check.test.cjs 會開 12 次帳面）
 const W = C.world, grow = W.growBase, npcDay = C.npcSpend.dayCap * (1 + C.npcSpend.extPct / 100), npcArt = N.auction.npcDay * (1 + N.auction.npcExtPct / 100); // 帳面也要用（W、npcDay），所以放在函式外面
 function runRules() {
@@ -71,6 +82,7 @@ check("財經專員延期（決定 0093 第 3 件）：手續費換成每天的�
   check("德州撲克（決定 0150）：壹天對同壹人淨輸上限 pairDay ≤ 買入上限 buyMax，且 ≥ 10 個最大的大盲（上限太小最高級的桌子打不起來）", H.pairDay <= H.buyMax && H.pairDay >= 10 * Math.max(...H.levels.map(l => l[1])), "pairDay " + H.pairDay + "、buyMax " + H.buyMax + "、最大的大盲 " + Math.max(...H.levels.map(l => l[1])));
   check("德州撲克（決定 0150）：每人每步 turnMs ≤ 60 秒、連續超時 maxTimeouts ≥ 1（不能讓壹個人卡住桌子）；桌子至少 2 個座位", H.turnMs <= 60000 && H.maxTimeouts >= 1 && H.seats >= 2, "turnMs " + H.turnMs + "、maxTimeouts " + H.maxTimeouts + "、seats " + H.seats);
 }
+copyRules(C.copy, C.stock.fracMin).forEach(([name, ok, detail]) => check(name, ok, detail)); // 跟單（決定 0169）
 check("館內股盤中跟著人數走（決定 0094）：ramp 在 0～1 之間（1 ＝ 照跳空的斜率全部反映；超過 1 會變成反向可以套）", C.stockIn.ramp >= 0 && C.stockIn.ramp <= 1, `ramp ${C.stockIn.ramp}`);
 check("世界文件：搬錢預設關閉（gateway ＝ 0）；要開之前 casBookSnap 必須把備用池算進總量，不然對帳差不是 0（W3 才做）", !(C.worldDoc && C.worldDoc.gateway > 0), `gateway ${C.worldDoc && C.worldDoc.gateway}`);
 check("文化部館債：利率（每天）＜ 已知世界貸款利率（每天）", C.houseLoan.cultureInterestPct < C.houseLoan.interestPct, `${C.houseLoan.cultureInterestPct}% ＜ ${C.houseLoan.interestPct}%`);
@@ -217,7 +229,7 @@ function ledgerCli(f) {
   out.push(r.bad.length ? "\n異常：" : "\n沒有異常。"); r.bad.forEach(m => out.push("  ✗ " + m));
   return { status: r.bad.length ? 1 : 0, stdout: out.join("\n") + "\n" };
 }
-module.exports = { ledgerCli };
+module.exports = { ledgerCli, copyRules };
 const i = process.argv.indexOf("--ledger");
 if (require.main !== module) { /* 被測試 require：只給 ledgerCli，不跑規則 */ }
 else if (i >= 0) {

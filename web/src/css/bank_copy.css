@@ -26,7 +26,7 @@
 .bank-cp-hold { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .bank-cp-hold li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px dashed rgba(214, 178, 94, .3); font-size: var(--type-body, .875rem); color: #C9D1DE; }
 .bank-cp-hold li b { color: #FFFFFF; }
-.bank-cp-hold li b .bank-dir { margin-left: 6px; }
+.bank-cp-hold li b .bank-dir { display: inline-block; margin-left: 6px; white-space: nowrap; }
 .bank-cp-hold em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; color: #FFFFFF; text-align: right; }
 
 .bank-cp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
