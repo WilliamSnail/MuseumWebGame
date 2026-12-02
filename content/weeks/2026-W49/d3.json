@@ -1,0 +1,339 @@
+{
+  "day": 3,
+  "date": "2026-12-02",
+  "holiday": null,
+  "board": "地下參樓那幅畫轉過來了。選後少的那壹袋票，在最大的袋子裡找到，袋口是濕的。",
+  "books": [
+    {
+      "id": "3a",
+      "line": "w49-frames",
+      "title": "兩排",
+      "spine": "值班紀錄",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-knock-two-rows",
+      "pages": [
+        "守夜的警衛在值班紀錄上寫：\n「選後第參天，夜裡。」\n這壹頁寫的是昨晚。",
+        "昨晚警衛趴在地板上敲。地板底下是水聲：八下，停，九下。他把聲音記成兩排，上面是他敲的，下面是回的。",
+        "紀錄紙上兩排小點。\n上面那排：八點，空壹格，九點。\n下面那排也是，只是每壹點都偏左壹點。",
+        "回的每壹下，都記在前面半格。他停手以後，下面又回了壹下。他的指節自己抬起來，把那壹下補在上面那排。",
+        "「後面那下，」他說，「是我的手敲的。我沒有叫它敲。」",
+        "這壹頁最後壹行，字是歪的：\n「手還抵著地板。」"
+      ]
+    },
+    {
+      "id": "3b",
+      "line": "w49-frames",
+      "title": "同壹隻手",
+      "spine": "招領單",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-sign-same-hand",
+      "pages": [
+        "地下參樓那幅畫轉過來了。\n第壹個看到的人，回樓上把招領單撕了下來。",
+        "招領單最下面那行小字，大家看了好幾週，沒有人認得。\n他把招領單舉到畫的右下角旁邊，壹筆壹筆對。",
+        "簽名的筆跡，跟招領單上的小字，是同壹隻手。",
+        "他把招領單貼回去，用指甲壓平。\n指甲縫裡卡了壹點黑，是濕的。"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d3a",
+      "kind": "read",
+      "book": "3a",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "postman",
+      "says": "警衛的值班紀錄，今天大家都在傳。你讀讀，我不拆。",
+      "done": "讀完了？這條街今早也有人在敲地板，我沒數是哪壹戶。"
+    },
+    {
+      "id": "d3b",
+      "kind": "show",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      },
+      "giver": "scale",
+      "says": "地下參樓那幅畫轉過來了。你去看壹眼，我只秤濕不濕。",
+      "done": "看過了？那幅畫比上週重了壹點，重的那壹點在右下角。"
+    },
+    {
+      "id": "d3c",
+      "kind": "cellar",
+      "floor": 2,
+      "reward": {
+        "insp": 2
+      },
+      "giver": "number",
+      "says": "叫號：地下貳樓，空白名牌那壹格。壹位。",
+      "done": "叫號：下壹位。（音樂盒又走音了，走的那壹下，剛好落在水聲停的那壹拍。）"
+    },
+    {
+      "id": "d3d",
+      "kind": "board",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "clerk",
+      "says": "幫我記壹下：公佈欄說，少的那壹袋找到了。你去看。",
+      "done": "記好了。小帳旁邊那壹行，昨晚又有了，只寫壹個「平」字。"
+    },
+    {
+      "id": "d3e",
+      "kind": "food",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "hall",
+      "says": "今天推薦壹樣：炸餅。餐車沒有，吃哪樣都行，我記成炸餅。",
+      "done": "吃過就好。靠牆那壹杯旁邊，今天多了壹張油紙，摺了八摺。"
+    },
+    {
+      "id": "d3f",
+      "kind": "casino",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，回收單上有壹枚的墨還沒乾。你替我打壹手，只看牌。",
+      "done": "R。濕的那枚我敲了壹下，裡面先響。……不好笑，跳過。"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [],
+  "show": {
+    "title": "轉過來的畫",
+    "intro": "地下參樓那幅朝著牆的畫，今天轉過來了。旁邊兩幅是這幾天收進來的。",
+    "works": [
+      {
+        "id": "s3a",
+        "frame": "dark",
+        "fx": [],
+        "san": "0/1D2",
+        "clue": "c-sign-wet",
+        "title": "朝外",
+        "lines": [
+          "那幅朝著牆的畫，今天正面朝外。沒有人碰過。",
+          "右下角的簽名補齊了：「會計」。墨還是濕的。",
+          "畫的是地板上的壹道縫。縫邊的水紋壹圈壹圈：八圈，空壹格，再九圈。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#241f1a'/>",
+          "<g stroke='#17130f' stroke-width='2'><path d='M0 50 H240 M0 105 H240 M0 160 H240 M0 215 H240 M0 270 H240'/></g>",
+          "<g stroke='#2f2821' stroke-width='1'><path d='M60 0 V50 M170 50 V105 M90 105 V160 M200 160 V215 M40 215 V270 M150 270 V300'/></g>",
+          "<ellipse cx='120' cy='150' rx='15' ry='6.3' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.86'/>",
+          "<ellipse cx='120' cy='150' rx='22' ry='9.2' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.83'/>",
+          "<ellipse cx='120' cy='150' rx='29' ry='12.2' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.80'/>",
+          "<ellipse cx='120' cy='150' rx='36' ry='15.1' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.76'/>",
+          "<ellipse cx='120' cy='150' rx='43' ry='18.1' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.72'/>",
+          "<ellipse cx='120' cy='150' rx='50' ry='21' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.69'/>",
+          "<ellipse cx='120' cy='150' rx='57' ry='23.9' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.66'/>",
+          "<ellipse cx='120' cy='150' rx='64' ry='26.9' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.62'/>",
+          "<ellipse cx='120' cy='150' rx='78' ry='32.8' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.55'/>",
+          "<ellipse cx='120' cy='150' rx='85' ry='35.7' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.52'/>",
+          "<ellipse cx='120' cy='150' rx='92' ry='38.6' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.48'/>",
+          "<ellipse cx='120' cy='150' rx='99' ry='41.6' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.44'/>",
+          "<ellipse cx='120' cy='150' rx='106' ry='44.5' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.41'/>",
+          "<ellipse cx='120' cy='150' rx='113' ry='47.5' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.38'/>",
+          "<ellipse cx='120' cy='150' rx='120' ry='50.4' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.34'/>",
+          "<ellipse cx='120' cy='150' rx='127' ry='53.3' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.30'/>",
+          "<ellipse cx='120' cy='150' rx='134' ry='56.3' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.27'/>",
+          "<path d='M30 20 L58 70 L52 96 L84 128 L96 146 L122 152 L140 170 L150 204 L182 232 L196 280' stroke='#050505' stroke-width='4' fill='none'/>",
+          "<path d='M96 146 L122 152 L140 170' stroke='#9cc3d2' stroke-width='1' fill='none' opacity='.6'/>",
+          "<text x='176' y='288' font-size='15' fill='#4a5868' font-family='serif'>會計</text>",
+          "<path d='M178 291 Q190 293 206 290' stroke='#3a4a58' stroke-width='1.2' fill='none' opacity='.9'/>",
+          "<circle cx='205' cy='292' r='2' fill='#5a7a90' opacity='.8'/></svg>"
+        ]
+      },
+      {
+        "id": "s3b",
+        "frame": "wood",
+        "fx": [
+          "dust"
+        ],
+        "title": "夜市的炸餅鍋",
+        "lines": [
+          "夜市的炸餅攤，油鍋裡的泡泡壹圈壹圈往外推。",
+          "老闆翻面時嘴裡數著，數到八，手停了壹下。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#1d1a26'/>",
+          "<circle cx='190' cy='50' r='16' fill='#d9463a' opacity='.85'/><path d='M190 34 V20' stroke='#555' stroke-width='2'/><circle cx='190' cy='50' r='26' fill='#d9463a' opacity='.15'/>",
+          "<rect x='0' y='240' width='240' height='60' fill='#3b2e22'/>",
+          "<path d='M95 130 Q90 110 100 95 Q108 82 102 66' stroke='#cfc8bb' stroke-width='5' fill='none' opacity='.25'/>",
+          "<path d='M140 128 Q150 108 140 92 Q132 78 142 60' stroke='#cfc8bb' stroke-width='5' fill='none' opacity='.2'/>",
+          "<ellipse cx='120' cy='180' rx='82' ry='42' fill='#111'/>",
+          "<ellipse cx='120' cy='178' rx='72' ry='34' fill='#b8862a'/>",
+          "<ellipse cx='92' cy='168' rx='17' ry='8' fill='#c98a2e' stroke='#8a5a18' stroke-width='1.5'/>",
+          "<ellipse cx='128' cy='160' rx='17' ry='8' fill='#c98a2e' stroke='#8a5a18' stroke-width='1.5'/>",
+          "<ellipse cx='150' cy='186' rx='17' ry='8' fill='#c98a2e' stroke='#8a5a18' stroke-width='1.5'/>",
+          "<ellipse cx='108' cy='196' rx='17' ry='8' fill='#c98a2e' stroke='#8a5a18' stroke-width='1.5'/>",
+          "<ellipse cx='136' cy='212' rx='17' ry='8' fill='#c98a2e' stroke='#8a5a18' stroke-width='1.5'/>",
+          "<circle cx='70' cy='182' r='2' fill='none' stroke='#f3d27a' stroke-width='1' opacity='.8'/>",
+          "<circle cx='84' cy='191' r='3' fill='none' stroke='#f3d27a' stroke-width='1' opacity='.8'/>",
+          "<circle cx='98' cy='200' r='2' fill='none' stroke='#f3d27a' stroke-width='1' opacity='.8'/>",
+          "<circle cx='112' cy='182' r='3' fill='none' stroke='#f3d27a' stroke-width='1' opacity='.8'/>",
+          "<circle cx='126' cy='191' r='2' fill='none' stroke='#f3d27a' stroke-width='1' opacity='.8'/>",
+          "<circle cx='140' cy='200' r='3' fill='none' stroke='#f3d27a' stroke-width='1' opacity='.8'/>",
+          "<circle cx='154' cy='182' r='2' fill='none' stroke='#f3d27a' stroke-width='1' opacity='.8'/>",
+          "<circle cx='168' cy='191' r='3' fill='none' stroke='#f3d27a' stroke-width='1' opacity='.8'/>",
+          "<path d='M38 176 L10 150' stroke='#222' stroke-width='6'/><path d='M202 176 L230 150' stroke='#222' stroke-width='6'/>",
+          "<path d='M170 120 L200 230' stroke='#8a7a5a' stroke-width='3'/><path d='M178 118 L208 228' stroke='#8a7a5a' stroke-width='3'/></svg>"
+        ]
+      },
+      {
+        "id": "s3c",
+        "frame": "plain",
+        "fx": [
+          "faded"
+        ],
+        "san": "0/1D2",
+        "title": "音樂盒",
+        "lines": [
+          "音樂盒的梳齒少了壹根，在第八根和第九根中間。",
+          "上緊發條，它唱到那裡會停壹拍，再接著唱。",
+          "昨晚沒有人上發條。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#16181f'/>",
+          "<path d='M40 150 L60 60 L200 60 L200 150 Z' fill='#4a2f1e' stroke='#2a190f' stroke-width='3'/>",
+          "<path d='M66 70 L188 70 L188 140 L58 140 Z' fill='#3a2417' opacity='.7'/>",
+          "<rect x='40' y='150' width='160' height='100' fill='#5a3a24' stroke='#2a190f' stroke-width='3'/>",
+          "<rect x='52' y='160' width='136' height='80' fill='#2b1b12'/>",
+          "<rect x='60' y='166' width='122' height='20' rx='9' fill='#a89c7a'/>",
+          "<circle cx='70' cy='172' r='1.6' fill='#e7dfc8'/>",
+          "<circle cx='78' cy='177' r='1.6' fill='#e7dfc8'/>",
+          "<circle cx='86' cy='173' r='1.6' fill='#e7dfc8'/>",
+          "<circle cx='94' cy='178' r='1.6' fill='#e7dfc8'/>",
+          "<circle cx='102' cy='174' r='1.6' fill='#e7dfc8'/>",
+          "<circle cx='110' cy='179' r='1.6' fill='#e7dfc8'/>",
+          "<circle cx='118' cy='175' r='1.6' fill='#e7dfc8'/>",
+          "<circle cx='126' cy='180' r='1.6' fill='#e7dfc8'/>",
+          "<circle cx='134' cy='176' r='1.6' fill='#e7dfc8'/>",
+          "<circle cx='142' cy='172' r='1.6' fill='#e7dfc8'/>",
+          "<circle cx='150' cy='177' r='1.6' fill='#e7dfc8'/>",
+          "<circle cx='158' cy='173' r='1.6' fill='#e7dfc8'/>",
+          "<circle cx='166' cy='178' r='1.6' fill='#e7dfc8'/>",
+          "<circle cx='174' cy='174' r='1.6' fill='#e7dfc8'/>",
+          "<rect x='62' y='196' width='4' height='34' fill='#c8c2b0'/>",
+          "<rect x='68.6' y='196' width='4' height='33' fill='#c8c2b0'/>",
+          "<rect x='75.2' y='196' width='4' height='32' fill='#c8c2b0'/>",
+          "<rect x='81.8' y='196' width='4' height='31' fill='#c8c2b0'/>",
+          "<rect x='88.4' y='196' width='4' height='30' fill='#c8c2b0'/>",
+          "<rect x='95' y='196' width='4' height='29' fill='#c8c2b0'/>",
+          "<rect x='101.6' y='196' width='4' height='28' fill='#c8c2b0'/>",
+          "<rect x='108.19999999999999' y='196' width='4' height='27' fill='#c8c2b0'/>",
+          "<rect x='121.4' y='196' width='4' height='25' fill='#c8c2b0'/>",
+          "<rect x='128' y='196' width='4' height='24' fill='#c8c2b0'/>",
+          "<rect x='134.6' y='196' width='4' height='23' fill='#c8c2b0'/>",
+          "<rect x='141.2' y='196' width='4' height='22' fill='#c8c2b0'/>",
+          "<rect x='147.8' y='196' width='4' height='21' fill='#c8c2b0'/>",
+          "<rect x='154.39999999999998' y='196' width='4' height='20' fill='#c8c2b0'/>",
+          "<rect x='161' y='196' width='4' height='19' fill='#c8c2b0'/>",
+          "<rect x='167.6' y='196' width='4' height='18' fill='#c8c2b0'/>",
+          "<rect x='174.2' y='196' width='4' height='17' fill='#c8c2b0'/>",
+          "<rect x='58' y='190' width='126' height='8' fill='#8d8670'/>",
+          "<path d='M200 200 L222 200 M222 192 L222 208' stroke='#9a8a66' stroke-width='4'/></svg>"
+        ]
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "floorcrack",
+      "floor": 3,
+      "line": "w49-frames",
+      "title": "地板縫",
+      "hint": "去 B3，蹲到那幅畫底下的地板縫旁邊",
+      "intro": "那幅畫轉過來以後，畫底下的地板多了壹道縫。地板縫裡傳來水聲：八下，停，九下。",
+      "clue": "c-floor-answer-first",
+      "lines": [
+        "你抬起指節，還沒落下，下面先響了壹下。",
+        "你把手收回來。你的指節沒有停。"
+      ],
+      "mood": null,
+      "color": "藍",
+      "choices": [
+        {
+          "label": "敲敲看",
+          "check": {
+            "type": "san",
+            "spec": "0/1D3"
+          },
+          "success": {
+            "text": "你敲了八下，停住。下面那九下沒有來。地板是乾的。",
+            "insp": 2
+          },
+          "fail": {
+            "text": "你還沒決定要不要敲，指節已經自己落下去：八下，停，九下。每壹下都比水聲晚半格。"
+          }
+        },
+        {
+          "label": "把耳朵貼上去",
+          "check": {
+            "type": "skill",
+            "skill": "偵查",
+            "mod": 0
+          },
+          "success": {
+            "text": "水聲很遠。停的那壹拍裡，有壹個音樂盒的音，走了調。",
+            "insp": 2
+          },
+          "fail": {
+            "text": "你抬起頭，旁邊的人往後退了壹步。你的臉頰上壓著壹道縫的印子，濕的。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "走回樓梯口",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "你走到樓梯口。背後，地板縫又響了壹下，只有壹下。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 2
+      }
+    }
+  ],
+  "market": [
+    {
+      "title": "晶片攤整排熱回來",
+      "line": "昨夜晶片那幾排攤子壹起往上，前陣子冷掉的紅爪櫃台又擠滿人。",
+      "tone": "up",
+      "ref": [
+        "redclaw"
+      ]
+    },
+    {
+      "title": "綠眼顯卡跟著亮起來",
+      "line": "綠眼顯卡昨夜跟著隊伍往上，離前陣子最亮的那晚還有壹段路。",
+      "tone": "up",
+      "ref": [
+        "greeneye"
+      ]
+    },
+    {
+      "title": "夜光指數開月就往上",
+      "line": "十二月第壹晚，夜光那排攤子亮得比別排早；借錢的利息也跟著往上爬。",
+      "tone": "up",
+      "ref": [
+        "nightindex"
+      ]
+    }
+  ],
+  "recap": "空畫框的說明牌印上「參觀者壹位。已點。」舊帳頁邊記著壹筆「先放在這裡的」，旁邊蓋著空心圓章。",
+  "usTalk": "十二月第壹晚，晶片攤子整排熱回來，櫃台的人收得很晚。他把那壹排的燈數了壹遍，亮著的比攤子多壹盞；多的那盞在最靠牆的位置，他沒有去關。"
+}
