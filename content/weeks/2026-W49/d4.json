@@ -1,0 +1,242 @@
+{
+  "day": 4,
+  "date": "2026-12-03",
+  "holiday": null,
+  "board": "值班表貼出來了。最下面多了壹格，沒有寫名字，格子裡已經打了勾。",
+  "books": [
+    {
+      "id": "4a",
+      "line": "w49-frames",
+      "title": "轉寄",
+      "spine": "賀年卡",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-card-forward",
+      "pages": [
+        "今早郵差在門口信箱裡摸到壹張舊的賀年卡。\n他說這張不是他送的。\n信封的封口拆開過，又照原樣封了回去。",
+        "賀年卡不是寄給館的。收件人寫的是第壹位收藏者。",
+        "卡上蓋了三個轉寄章，最後壹個，是我們門口信箱的。",
+        "第壹個章是個空心的圓。章上的日期，比開館還早。\n跟日報往來欄那枚空心的圓章，壹樣大小。",
+        "卡片背面按著壹個很小的掌印，指尖是圓的。你把手指放上去，壹格壹格剛好對上，像本來就是你按的。",
+        "上週招領箱前地上那個小掌印，今天早上去看，地上乾乾淨淨。\n你把手收回口袋。指尖有壹點涼。"
+      ]
+    },
+    {
+      "id": "4b",
+      "line": "w49-frames",
+      "title": "單位",
+      "spine": "撥款公文",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-unit-one",
+      "pages": [
+        "文化部又送來壹份公文，夾在館債那疊借據中間。",
+        "金額欄寫得很長，寫到格子外面，還沒寫完。",
+        "文化部的撥款公文，單位欄沒有寫「元」，寫的是「壹位」。旁邊用鉛筆寫著 472，後面還有壹碼，被水暈開了。",
+        "承辦人那壹欄，照舊空著。\n右下角的方章，跟壹號那天的催繳通知壹樣，缺了壹角。",
+        "暈開的那壹碼，水漬的邊是圓的。\n你拿起來對著燈看，背面的紙還是濕的。"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d4a",
+      "kind": "read",
+      "book": "4a",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "postman",
+      "says": "門口信箱今早多壹張賀年卡，不是我送的。你讀讀，我不拆。",
+      "done": "讀完了？最後那個轉寄章我認得。前面兩個，這條街沒有。"
+    },
+    {
+      "id": "d4b",
+      "kind": "show",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      },
+      "giver": "hall",
+      "says": "今天推薦壹樣：今日特展。我多留的那杯，還在原位。",
+      "done": "看過就好。靠牆那壹杯底下，今天多壓了壹張卡，我沒翻。"
+    },
+    {
+      "id": "d4c",
+      "kind": "bank",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "scale",
+      "says": "館債的借據送來我這裡秤。你替我去銀行存壹筆，我看紙。",
+      "done": "借據背面，「還款方式」那壹行沒有寫錢，只寫了兩個字：「照舊」。"
+    },
+    {
+      "id": "d4d",
+      "kind": "sign",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "clerk",
+      "says": "幫我記壹下：值班表貼出來了。你先去簽到，簽在你自己那格。",
+      "done": "旁邊那壹行，今晚只寫了壹個字：「平」。"
+    },
+    {
+      "id": "d4e",
+      "kind": "stockLook",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，綠眼那支昨晚往下走，說貨轉了好幾手才到。你看壹眼走勢。",
+      "done": "R。轉了幾手我不數，數了就得算進去。……不好笑，跳過。"
+    },
+    {
+      "id": "d4f",
+      "kind": "cellar",
+      "floor": 2,
+      "reward": {
+        "insp": 2
+      },
+      "giver": "number",
+      "says": "叫號：地下貳樓，往下的樓梯口那壹格。壹位。",
+      "done": "叫號：下壹位。（值班表最下面那格的勾，比這聲叫號早。）"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [],
+  "show": {
+    "title": "轉寄",
+    "intro": "門口信箱那張舊賀年卡，今天借出來掛。旁邊是新貼的值班表，和壹扇十二月的窗。",
+    "works": [
+      {
+        "id": "s4a",
+        "frame": "plain",
+        "fx": [
+          "faded"
+        ],
+        "san": "0/1D2",
+        "clue": "c-card-palm",
+        "title": "賀年卡的背面",
+        "lines": [
+          "卡片翻過來掛著。背面壹個很小的掌印，指尖是圓的。",
+          "正面的三個轉寄章，從背面透過來，排成壹排。第壹個是空心的圓。",
+          "說明牌最下面加了壹行手寫的：請勿把手指放上去。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#2a2622'/>",
+          "<rect x='34' y='40' width='172' height='224' fill='#e6dcc4' stroke='#b9aa86' stroke-width='2'/>",
+          "<rect x='34' y='40' width='172' height='224' fill='#7a6a4a' opacity='.08'/>",
+          "<circle cx='72' cy='78' r='16' fill='none' stroke='#8a3a34' stroke-width='3' opacity='.45'/>",
+          "<rect x='103' y='63' width='32' height='30' fill='none' stroke='#8a3a34' stroke-width='3' opacity='.35'/>",
+          "<rect x='148' y='64' width='40' height='28' rx='4' fill='none' stroke='#8a3a34' stroke-width='3' opacity='.4'/>",
+          "<path d='M151 78 H185' stroke='#8a3a34' stroke-width='2' opacity='.35'/>",
+          "<path d='M52 112 H188' stroke='#cbbd9c' stroke-width='1' stroke-dasharray='4 3'/>",
+          "<ellipse cx='120' cy='196' rx='19' ry='16' fill='#5b6b4c' opacity='.55'/>",
+          "<path d='M106 184 L96 160' stroke='#5b6b4c' stroke-width='5' stroke-linecap='round' opacity='.5'/>",
+          "<path d='M116 180 L114 152' stroke='#5b6b4c' stroke-width='5' stroke-linecap='round' opacity='.5'/>",
+          "<path d='M126 180 L130 153' stroke='#5b6b4c' stroke-width='5' stroke-linecap='round' opacity='.5'/>",
+          "<path d='M135 186 L148 166' stroke='#5b6b4c' stroke-width='5' stroke-linecap='round' opacity='.5'/>",
+          "<circle cx='95' cy='157' r='5.5' fill='#4c5c3e' opacity='.7'/>",
+          "<circle cx='114' cy='149' r='5.5' fill='#4c5c3e' opacity='.7'/>",
+          "<circle cx='131' cy='150' r='5.5' fill='#4c5c3e' opacity='.7'/>",
+          "<circle cx='149' cy='163' r='5.5' fill='#4c5c3e' opacity='.7'/>",
+          "<path d='M60 240 Q90 236 120 240 T180 238' stroke='#9a8c6c' stroke-width='1.2' fill='none'/>",
+          "<rect x='34' y='40' width='172' height='224' fill='none' stroke='#5a4e3a' stroke-width='1'/></svg>"
+        ]
+      },
+      {
+        "id": "s4b",
+        "frame": "dark",
+        "fx": [],
+        "san": "0/1D2",
+        "title": "值班表",
+        "lines": [
+          "值班表貼出來了。最下面多了壹格，沒有寫名字，格子裡已經打了勾。",
+          "上面每壹格的勾都是乾的。只有最下面那個，墨還在往外暈。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#1c1d22'/>",
+          "<rect x='40' y='30' width='160' height='246' fill='#d9d4c6'/>",
+          "<rect x='40' y='30' width='160' height='26' fill='#b8b2a2'/>",
+          "<text x='98' y='49' font-size='14' fill='#3a3a3a' font-family='serif'>值班</text>",
+          "<g stroke='#6a665c' stroke-width='1'>",
+          "<path d='M40 56 H200 M40 82 H200 M40 108 H200 M40 134 H200 M40 160 H200 M40 186 H200 M40 212 H200 M40 238 H200 M40 276 H200'/>",
+          "<path d='M110 30 V276 M160 30 V276'/></g>",
+          "<g fill='#3a3a3a' font-size='12' font-family='serif'>",
+          "<text x='54' y='74'>警衛</text><text x='54' y='100'>店員</text><text x='54' y='126'>警衛</text><text x='54' y='152'>店員</text><text x='54' y='178'>警衛</text><text x='54' y='204'>店員</text><text x='54' y='230'>警衛</text></g>",
+          "<g stroke='#2b3a52' stroke-width='2.2' fill='none' stroke-linecap='round'>",
+          "<path d='M174 70 L180 76 L190 62'/><path d='M174 96 L180 102 L190 88'/><path d='M174 122 L180 128 L190 114'/><path d='M174 148 L180 154 L190 140'/>",
+          "<path d='M174 174 L180 180 L190 166'/><path d='M174 200 L180 206 L190 192'/><path d='M174 226 L180 232 L190 218'/></g>",
+          "<circle cx='182' cy='258' r='11' fill='#2b3a52' opacity='.18'/>",
+          "<path d='M172 256 L180 264 L193 244' stroke='#22324a' stroke-width='2.8' fill='none' stroke-linecap='round'/>",
+          "<path d='M180 264 Q181 270 179 276' stroke='#22324a' stroke-width='1.4' fill='none' opacity='.7'/>",
+          "<circle cx='179' cy='279' r='1.8' fill='#22324a' opacity='.7'/></svg>"
+        ]
+      },
+      {
+        "id": "s4c",
+        "frame": "wood",
+        "fx": [],
+        "title": "十二月初的窗台",
+        "lines": [
+          "冷了。窗台上壹杯熱豆漿，蒸氣往玻璃上爬。",
+          "玻璃起霧，有人用手指在上面畫了壹道，畫到壹半就走了。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#3a4048'/>",
+          "<rect x='30' y='30' width='180' height='190' fill='#9fb3c4'/>",
+          "<rect x='30' y='30' width='180' height='190' fill='#e8eef2' opacity='.55'/>",
+          "<path d='M120 30 V220 M30 125 H210' stroke='#5a4a3a' stroke-width='6'/>",
+          "<rect x='30' y='30' width='180' height='190' fill='none' stroke='#5a4a3a' stroke-width='8'/>",
+          "<path d='M140 70 Q160 60 178 74' stroke='#7f97aa' stroke-width='5' fill='none' stroke-linecap='round' opacity='.7'/>",
+          "<rect x='14' y='220' width='212' height='18' fill='#6a543e'/>",
+          "<rect x='14' y='238' width='212' height='62' fill='#2c2a28'/>",
+          "<path d='M96 186 L100 220 L134 220 L138 186 Z' fill='#f1ebdc'/>",
+          "<ellipse cx='117' cy='187' rx='21' ry='4' fill='#e9dfc8'/>",
+          "<path d='M108 178 Q102 164 110 152 Q118 140 112 126' stroke='#ffffff' stroke-width='4' fill='none' opacity='.35' stroke-linecap='round'/>",
+          "<path d='M124 176 Q132 160 124 146 Q118 134 126 120' stroke='#ffffff' stroke-width='4' fill='none' opacity='.3' stroke-linecap='round'/></svg>"
+        ]
+      }
+    ]
+  },
+  "adds": [],
+  "market": [
+    {
+      "title": "綠眼顯卡昨夜往下",
+      "line": "綠眼顯卡昨夜往下走，攤前的人都在聊：它的貨轉了好幾手，才到最後那個櫃台。",
+      "tone": "down",
+      "ref": [
+        "greeneye"
+      ]
+    },
+    {
+      "title": "鑄晶坊熱了壹晚又退",
+      "line": "前壹晚才整排熱回來，昨夜島上鑄晶坊又退了壹步，跟著晶片那幾排壹起涼。",
+      "tone": "down",
+      "ref": [
+        "islandforge"
+      ]
+    },
+    {
+      "title": "夜光暗、大盤亮",
+      "line": "夜光指數那排攤子早早收燈，全城大盤那排反而亮到很晚，兩邊的人隔著走道互看。",
+      "tone": "flat",
+      "ref": [
+        "nightindex",
+        "bigindex"
+      ]
+    }
+  ],
+  "casino": {
+    "note": "荷官唸今晚的回收單，唸到單位那壹欄，停了壹下，唸成「壹位」。"
+  },
+  "usTalk": "昨夜晶片那幾排又冷下來，綠眼顯卡的燈先暗。櫃台的人把收回來的單子壹張張蓋章，蓋到最後壹張，發現上面已經有兩個章，蓋得很正，不是他蓋的。",
+  "recap": "朝著牆的畫轉過來了，簽名是「會計」。警衛敲過地板，下面回得比他早。"
+}
