@@ -196,5 +196,18 @@ T("12-04 測試實測的洞：排隊、掛單先鎖保證金＋價差，排了�
   const s2 = world(G, 2); s2.w.chips = 10000;
   assert.ok(!G.casFxOpen(s2.w, s2.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000 }, D, s2.t(2)).ok, "保證金＋價差不夠就不能排");
 });
+T("12-04 翊文：掛單天數只算開盤日（週五掛 2 天到下週壹）；排隊的開倉、平倉成交了有提示", G => {
+  const fri = "2026-12-04", house = G.casHouseFix(G.casHouseNew(), fri).house; G.casStockHouseFix(house);
+  let doc = null; for (let i = 0; i <= 2; i++) doc = G.fxDocTick(doc, G.fxFromQuotes(Q), at(fri, 6, i)); G.casFxApply(house, doc);
+  const w = G.casWalletFix(G.casWalletNew(), fri); w.chips = 100000000;
+  assert.ok(G.casFxOrder(w, house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000, px: 30000, days: 2 }, fri, at(fri, 6, 2)).ok);
+  assert.strictEqual(w.fx.o[0].exp, "2026-12-07", "週五算第 1 個，下週壹第 2 個");
+  assert.ok(G.casFxOpen(w, house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000 }, fri, at(fri, 6, 2)).ok);
+  doc = G.fxDocTick(doc, G.fxFromQuotes(Q), at(fri, 6, 3)); G.casFxApply(house, doc); G.casFxSweep(w, house, fri, at(fri, 6, 3));
+  const n1 = G.casFxTakeNotes(w); assert.ok(n1.some(x => x.includes("匯率")), "開倉成交有壹句：" + n1.join("／"));
+  const no = w.lev.pos[0].no; assert.ok(G.casFxClose(w, house, no, fri, at(fri, 6, 3)).ok);
+  doc = G.fxDocTick(doc, G.fxFromQuotes(Q), at(fri, 6, 4)); G.casFxApply(house, doc); G.casFxSweep(w, house, fri, at(fri, 6, 4)); G.casLevSweep(w, house, fri, at(fri, 6, 4));
+  assert.strictEqual(w.lev.pos.length, 0); const n2 = G.casLevTakeNotes(w); assert.ok(n2.some(x => x.includes("平倉成交")), "平倉成交有壹句：" + n2.join("／"));
+});
 console.log(`${pass} passed, ${fail} failed（外匯）`);
 process.exit(fail ? 1 : 0);
