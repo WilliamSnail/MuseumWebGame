@@ -20,7 +20,7 @@
 .bank-fx-tf { min-height: 40px; padding: 0 2px; border: 1px solid #D6B25E; border-radius: 8px; background: #142036; color: #F3DFA6; font: inherit; font-weight: 700; font-size: var(--type-small, .75rem); white-space: nowrap; cursor: pointer; }
 .bank-fx-tf.on { background: linear-gradient(180deg, #F0D995, #C8A25A); color: #1D2B45; }
 .bank-fx-tf:active { transform: translateY(1px); }
-.bank-fx-chart { height: 150px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 8px; background: #0F192B; overflow: hidden; }
+.bank-fx-chart { height: 130px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 8px; background: #0F192B; overflow: hidden; }
 .bank-fx-chart svg { display: block; width: 100%; height: 100%; }
 .bank-fx-chart line, .bank-fx-chart polyline { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .bank-fx-chart polyline { stroke-width: 2; stroke-linejoin: round; }
@@ -57,7 +57,6 @@
 .bank-fx-pos dt { color: #A9B4C8; }
 .bank-fx-pos dd { margin: 0; color: #FFFFFF; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bank-fx-pos dl .warn dd { color: #FFD9CC; }
-.bank-fx-pos dl div.warn { grid-column: 1 / -1; }
 .bank-onescreen .bank-fx-acts > .btn:last-child { flex-grow: 1.6; padding-left: 6px; padding-right: 6px; letter-spacing: 0; }
 .bank-fx-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .bank-fx-acts > .btn { flex: 1 1 0; min-width: 120px; min-height: 44px; }
@@ -66,6 +65,7 @@
 .bank-onescreen .bank-fx-order > .btn { min-height: 44px; }
 
 @media (max-width: 760px) {
+  .bank-fx-pos dl div.warn { grid-column: 1 / -1; } /* 手機窄：強平那格字長，自己一行 */
   .bank-cols.bank-fx { grid-template-columns: minmax(0, 1fr); }
   /* 手機：四對排壹排（名字、匯率、漲跌直著疊），把高度留給下單單 */
   .bank-fx-pairs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
