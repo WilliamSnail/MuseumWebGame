@@ -3,7 +3,9 @@
 // 價的規則、算錢都在伺服器，這裡的部位、強平、價差只是下單前的估算。
 // 畫面上的匯率寫「真實匯率」（遊戲價 ÷ scale）；送給伺服器的停損、停利、掛單價是遊戲價（整數）。
 // 不 import ui_bank.js（不准繞圈）：面板、頁籤、確認框、下單單的零件、送出由 ui_bank.js 傳進來（kit）。
-import { UI, btn, closeOnOutside, h, miniLayer, note, rerender } from "../../core/ui_core.js";
+import { UI, btn, closeOnOutside, h, miniLayer, rerender } from "../../core/ui_core.js";
+import { NET } from "../../core/net_firebase.js";
+import { fxChartPanel } from "./bank_fx_chart.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { pickRow, ticketBox } from "./bank_ticket.js";
 
@@ -19,7 +21,7 @@ const rate = (p, px) => (px > 0 ? (px / p.scale).toFixed(dec(p)) : "—"); // �
 const toPx = (p, r) => Math.round(Number(r) * p.scale);
 const LEVS = [5, 10, 20, 30, 40, 50];
 
-const forceOf = () => NUM.casino.stockLev.forcePct / 100; // 保證金剩幾成就強制平倉（跟股票槓桿同一條線）
+const forceOf = F => (F.force > 0 ? F.force : NUM.casino.stockLev.forcePct / 100); // 保證金剩幾成就強制平倉
 const levNow = F => F.maxLev || (F.levels || []).reduce((a, [lv, m]) => (F.credit >= lv ? m : a), 0);
 const levNext = F => (F.levels || []).find(([lv, m]) => lv > F.credit && m > levNow(F));
 const form = () => (UI.fxForm || (UI.fxForm = { side: "long", lev: 10, mode: "now", margin: 100000, stopOn: true, stop: 0.5, takeOn: false, take: 1, days: 3, at: "", atFor: "" }));
@@ -40,7 +42,7 @@ const blocked = (F, p) => (!F.open ? "週末休市，下週一開盤才能下單
 function ticket(kit, v, F, p) {
   const f = form(), order = f.mode === "order", long = f.side === "long";
   const max = p.maxLev || levNow(F), lev = Math.max(1, Math.min(f.lev, max)), nx = levNext(F);
-  const cv = +p.cv || 0, sp = +p.spread || 0, force = forceOf(), liqGap = (1 - force) / lev; // liqGap：往不利的方向走這麼多比例就強平
+  const cv = +p.cv || 0, sp = +p.spread || 0, force = forceOf(F), liqGap = (1 - force) / lev; // liqGap：往不利的方向走這麼多比例就強平
   const maxM = Math.max(0, Math.floor(v.cash / (1 + lev * sp / 100))), minM = F.minMargin || 1; // 成交時除了保證金還要付價差
   const key = p.id + f.side;
   if (f.atFor !== key) { f.atFor = key; f.at = rate(p, p.px * (long ? 0.995 : 1.005)); } // 掛單價預設：現在的匯率往有利的方向 0.5%
@@ -103,7 +105,7 @@ function ticket(kit, v, F, p) {
 }
 
 // ---------- 我的部位 ----------
-const pendOf = x => (x.pending ? "open" : x.closing ? "close" : null); // 等下一分鐘成交的是開倉還是平倉
+const pendOf = x => x.pend || (x.pending ? "open" : x.closing ? "close" : null); // 等下一分鐘成交的是開倉還是平倉
 function editOco(kit, F, p, x) {
   const long = x.side === "long", m = miniLayer("停損停利", `${p.name}${long ? "做多：停損比現在低、停利比現在高。" : "放空：停損比現在高、停利比現在低。"}`);
   m.card.classList.add("bank-loan-pop");
@@ -158,13 +160,13 @@ export function fxPane(v, kit) {
   const phone = window.innerWidth < 761 || window.innerHeight < 501;
   if (phone) {
     const n = F.positions.length, m = (F.orders || []).length;
-    const views = [["trade", "下單"], ["pos", n ? `部位 ${n}` : "部位"], ["orders", m ? `掛單 ${m}` : "掛單"]], view = views.some(x => x[0] === UI.fxView) ? UI.fxView : "trade";
+    const views = [["trade", "下單"], ["chart", "走勢"], ["pos", n ? `部位 ${n}` : "部位"], ["orders", m ? `掛單 ${m}` : "掛單"]], view = views.some(x => x[0] === UI.fxView) ? UI.fxView : "trade";
     return h("div", { class: "bank-cols bank-fx phone" }, closed, quotes(F, cur), kit.seg(views, view, k => { UI.fxView = k; rerender(); }, "kind bk-kinds"),
-      view === "pos" ? positions(kit, F) : view === "orders" ? orders(kit, F) : ticket(kit, v, F, cur));
+      view === "pos" ? positions(kit, F) : view === "orders" ? orders(kit, F) : view === "chart" ? fxChartPanel(kit, F, cur, NET) : ticket(kit, v, F, cur));
   }
   return h("div", { class: "bank-cols bank-fx" },
     h("div", { class: "bank-stack" }, closed, quotes(F, cur), ticket(kit, v, F, cur)),
-    h("div", { class: "bank-stack" }, positions(kit, F), orders(kit, F)));
+    h("div", { class: "bank-stack" }, fxChartPanel(kit, F, cur, NET), positions(kit, F), orders(kit, F)));
 }
 
 // ---------- 規則與小提示的「外匯」那一頁（ui_bank.js 的 helpSections 叫） ----------

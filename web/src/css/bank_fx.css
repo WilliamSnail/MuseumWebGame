@@ -15,6 +15,23 @@
 .bank-fx-closed { margin: 0; padding: 8px 12px; border-radius: 8px; background: #7A2E22; color: #FFE9E1; font-weight: 700; font-size: var(--type-body, .875rem); }
 .bank-fx-note { margin: 4px 0 0; font-size: var(--type-small, .75rem); line-height: 1.5; color: #A9B4C8; }
 
+/* 走勢圖：今天的線和 K 棒，漲紅跌綠 */
+.bank-fx-tfs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.bank-fx-tf { min-height: 40px; padding: 0 2px; border: 1px solid #D6B25E; border-radius: 8px; background: #142036; color: #F3DFA6; font: inherit; font-weight: 700; font-size: var(--type-small, .75rem); white-space: nowrap; cursor: pointer; }
+.bank-fx-tf.on { background: linear-gradient(180deg, #F0D995, #C8A25A); color: #1D2B45; }
+.bank-fx-tf:active { transform: translateY(1px); }
+.bank-fx-chart { height: 150px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 8px; background: #0F192B; overflow: hidden; }
+.bank-fx-chart svg { display: block; width: 100%; height: 100%; }
+.bank-fx-chart line, .bank-fx-chart polyline { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.bank-fx-chart polyline { stroke-width: 2; stroke-linejoin: round; }
+.bank-fx-chart .base { stroke: #A9B4C8; stroke-dasharray: 3 3; }
+.bank-fx-chart polyline.up, .bank-fx-chart g.up line { stroke: var(--money-up); }
+.bank-fx-chart polyline.down, .bank-fx-chart g.down line { stroke: var(--money-down); }
+.bank-fx-chart g.up rect { fill: var(--money-up); }
+.bank-fx-chart g.down rect { fill: var(--money-down); }
+.bank-fx-hilo, .bank-fx-axis { display: flex; justify-content: space-between; gap: 8px; font-size: var(--type-small, .75rem); color: #A9B4C8; }
+.bank-fx-hilo b { color: #FFFFFF; font-variant-numeric: tabular-nums; }
+
 /* 下單：掛單價和天數、倍數 */
 .bank-fx-at { display: grid; gap: 6px; margin-top: 8px; }
 .bank-fx-at .bank-field { font-size: var(--type-body, .875rem); color: #E9D9A6; }
