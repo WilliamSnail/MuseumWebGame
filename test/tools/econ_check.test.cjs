@@ -2,7 +2,7 @@
 const assert = require("assert"), { spawnSync } = require("../../tools/dev/child.cjs"), fs = require("fs"), os = require("os"), path = require("path");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
-const { ledgerCli, copyRules } = require("../../tools/check/econ_check.cjs"); // 帳面不開子行程（每次開要重載 shared 1.3 秒）：直接呼叫，丟錯的話文字放 stderr
+const { ledgerCli, copyRules, fxRules } = require("../../tools/check/econ_check.cjs"); // 帳面不開子行程（每次開要重載 shared 1.3 秒）：直接呼叫，丟錯的話文字放 stderr
 const runL = f => { try { const r = ledgerCli(f); return { status: r.status, stdout: r.stdout, stderr: "" }; } catch (e) { return { status: 1, stdout: "", stderr: String(e && e.message) }; } };
 const run = args => args[0] === "--ledger" ? runL(args[1]) : spawnSync(process.execPath, [path.join(__dirname, "..", "..", "tools", "check", "econ_check.cjs")].concat(args), { encoding: "utf8", env: Object.assign({}, process.env, { ECON_CHECK_QUICK: "1" }) });
 T("規則面：現在的 NUM 沒有「沒過」的項目（警告可以有）", () => { const r = run([]); assert.strictEqual(r.status, 0, r.stdout.slice(-1500)); assert.ok(/\d+ 項：\d+ 過、\d+ 警告、0 沒過/.test(r.stdout)); });
@@ -49,6 +49,13 @@ T("跟單的數字：現在的全過；抽成太高、minTrade 比 fracMin 小�
   const bad = patch => copyRules(Object.assign({}, ok, patch), 100).filter(r => !r[1]).length;
   assert.strictEqual(bad({}), 0);
   for (const patch of [{ feePct: 0 }, { feePct: 30 }, { minTrade: 50 }, { driftPct: 0 }, { followMin: 500 }, { leadMin: 5000 }, { ageDays: 0 }, { maxFollow: 20 }, { stopPct: 100 }, { syncMin: 60 }]) assert.ok(bad(patch) >= 1, JSON.stringify(patch));
+});
+T("外匯的數字：好的全過；價差太低、倍數太高、強平太緊、掛單太久、本金上限太大都看得出來", () => {
+  const K = { spread: { fx_usdtwd: 0.03, fx_jpytwd: 0.04, fx_eurusd: 0.02, fx_usdjpy: 0.02 }, levels: [[0, 20], [1, 30], [2, 40], [3, 50]], orderDays: 7, forcePct: 30, posLimit: 50000000 };
+  const L = { maxLev: { fx: 50 }, forcePct: 50, posLimit: 500000000, maxLagMin: 3 };
+  const bad = (k, l) => fxRules(Object.assign({}, K, k), Object.assign({}, L, l)).filter(r => !r[1]).length;
+  assert.strictEqual(bad(), 0, JSON.stringify(fxRules(K, L).filter(r => !r[1])));
+  for (const [k, l] of [[{ spread: Object.assign({}, K.spread, { fx_eurusd: 0.005 }) }], [{}, { maxLev: { fx: 100 } }], [{ levels: [[0, 50], [1, 20]] }], [{ forcePct: 80 }], [{ orderDays: 30 }], [{}, { maxLagMin: 10 }], [{ posLimit: 500000000 }], [{ forcePct: 20 }]]) assert.ok(bad(k, l) >= 1, JSON.stringify([k, l]));
 });
 console.log(`${pass} passed, ${fail} failed（經濟自我檢查）`);
 process.exit(fail ? 1 : 0);
