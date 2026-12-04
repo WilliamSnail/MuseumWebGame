@@ -3,6 +3,7 @@
 //
 //   npm run local -- --set 8 --port 5288     開（要放背景跑；預設第 8 套、5288）
 //   npm run local -- --set 8 --stop          關掉這套（只關這支開的，不動別的模擬器）
+//   npm run local -- --set 8 --port 5288 --restart   關掉再開（改了 shared/、functions/ 要整套重開，模擬器不會自己重新載入）
 //   npm run local -- --list                  看哪幾套有人在用、是誰（資料夾）開的（11-21：兩個 session 同時用第 7 套，登入和資料被搞亂過）
 //   npm run local -- --event-now double11    順便把這場活動暫時移到 90 秒後開始（改 week.json，測完 git checkout 還原，不要 commit）
 //
@@ -101,6 +102,20 @@ async function listSets() {
   }
   if (!any) console.log("沒有人在用本機模擬器。");
 }
+// 開模擬器之前先自己載一次 functions/index.js：語法錯、import 錯馬上報是哪一行（12-04：行尾註解吃掉程式，模擬器等滿兩分鐘只說「沒載入好」）。
+// 回 null ＝ 載得起來；不然回錯誤的前幾行。dir 可以換（測試用）
+function preflight(dir = path.join(ROOT, "functions")) {
+  const code = "import('./index.js').then(()=>process.exit(0),e=>{console.error(require('util').inspect(e));process.exit(1)})";
+  const r = spawnSync(process.execPath, ["-e", code], { cwd: dir, encoding: "utf8", timeout: 90000, env: Object.assign({}, process.env, { GCLOUD_PROJECT: "demo-pepe4" }) });
+  if (r.status === 0) return null;
+  const head = (s, n) => String(s || "").split("\n").slice(0, n).join("\n").trim();
+  for (const f of jsFiles(dir)) { // 語法錯：import 的錯誤沒有檔名，--check 一支一支問才說得出哪一行
+    const c = spawnSync(process.execPath, ["--check", f], { encoding: "utf8", timeout: 20000 });
+    if (c.status) return head(c.stderr, 5);
+  }
+  return head(r.stderr || (r.error && r.error.message), 12) || "載不起來";
+}
+const jsFiles = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? (e.name === "node_modules" ? [] : jsFiles(path.join(d, e.name))) : e.name.endsWith(".js") ? [path.join(d, e.name)] : []));
 async function start() {
   if (fs.existsSync(PID_FILE)) {
     let who = "";
@@ -109,6 +124,10 @@ async function start() {
   }
   // 舊的還開著就停：不然新的開不起來，測到的會是別的分支的程式
   if (await portUp(rtdbPort(SET)) || await portUp(PORT, "localhost")) throw new Error(`連接埠已經有人在用（第 ${SET} 套或 ${PORT}），測到的會是別的分支：先關掉`);
+  const copy = spawnSync(process.execPath, ["tools/release/copy_shared.cjs"], { cwd: ROOT, encoding: "utf8" });
+  if (copy.status) throw new Error("複製 shared/ 失敗：\n" + copy.stdout + copy.stderr);
+  const why = preflight();
+  if (why) throw new Error("functions/ 載不起來，模擬器沒開：\n" + why);
   const opts = { cwd: ROOT, shell: true, stdio: "ignore", detached: process.platform !== "win32", windowsHide: true };
   const emu = spawn("npm", ["run", "emulators"], Object.assign({}, opts, { env: Object.assign({}, process.env, { EMU_SET: String(SET) }) }));
   if (!(await waitPort(rtdbPort(SET), 180000))) { killTree(emu.pid); throw new Error("模擬器三分鐘內沒開起來"); }
@@ -125,8 +144,9 @@ async function start() {
 async function main() {
   if (process.argv.includes("--list")) return listSets();
   if (process.argv.includes("--stop")) return stop();
+  if (process.argv.includes("--restart")) { stop(); const end = Date.now() + 30000; while (Date.now() < end && await portUp(rtdbPort(SET))) await new Promise(r => setTimeout(r, 1000)); }
   if (arg("event-now")) eventNow(arg("event-now"));
   await start();
 }
 if (require.main === module) main().then(() => process.exit(0), e => { console.error(e.message); process.exit(1); });
-module.exports = { moveEventNow, rtdbPort, fnPort };
+module.exports = { moveEventNow, rtdbPort, fnPort, preflight };

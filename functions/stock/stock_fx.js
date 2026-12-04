@@ -51,7 +51,7 @@ export async function fxRun(nowMs) {
 }
 // 給 playCore 讀（有快取，每分鐘才變）
 let fxCache = null, fxCacheAt = 0;
-const FX_CACHE_MS = 8 * 1000;
+const FX_CACHE_MS = process.env.FUNCTIONS_EMULATOR === "true" ? 0 : 8 * 1000; // 模擬器裡不快取：實測改完假行情不用等
 export async function stocksFx() {
   if (fxCache && Date.now() - fxCacheAt < FX_CACHE_MS) return fxCache;
   try { const s = await docRef().get(); fxCache = s.exists ? s.data() : null; } catch (e) { console.warn("stocksFx 讀不到", e && e.message); }

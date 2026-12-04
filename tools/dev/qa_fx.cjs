@@ -4,12 +4,10 @@
 //   npm run qa:fx -- --set 6 real                              真的叫一次 fxRun（去 CNBC 抓），看抓不抓得到
 //   npm run qa:fx -- --set 6 show 甲 乙                        這幾位的籌碼、排隊的單、掛單、外匯部位（含帶單、跟單帳戶）、提示
 //   帳：npm run qa:copy -- --set 6 book --save／book；跟單排程：npm run qa:copy -- --set 6 run
-// tick 之後等 9 秒（伺服器讀匯率有 8 秒快取）。只連 127.0.0.1 的模擬器。改過 shared/ 要先跑 tools/release/copy_shared.cjs。
+// 要跑一整串步驟：用 qa:run（同一個行程，不用每步開一次 npm）。只連 127.0.0.1 的模擬器。改過 shared/、functions/ 要重開模擬器（npm run local -- --set 6 --restart）。
 const path = require("path"), { pathToFileURL } = require("url");
 const { load } = require("../../test/load_shared.cjs");
 const { adminDb } = require("./qa_copy.cjs");
-const { fromFs } = require("./emu_doc.cjs");
-const { ports } = require("./emu_lib.cjs");
 
 const ROOT = path.join(__dirname, "..", "..");
 const BASE = { USDTWD: 32.5, USDJPY: 155, EURUSD: 1.08 };
@@ -42,11 +40,31 @@ function tickDoc(G, doc, quotes, now, gap) {
   return Object.assign(G.fxDocTick(doc, got, t), { q });
 }
 
+// 這幾位的籌碼、排隊的單、掛單、外匯部位（含帶單、跟單帳戶）、提示。回一段字（qa_run.cjs 也用）
+async function showFx(db, nicks) {
+  const members = (await db.collection("members").get()).docs.map(d => ({ id: d.id, data: d.data() })), f = x => Math.round(x).toLocaleString("en-US"), out = [];
+  const fxLines = (w, pad) => [
+    ...((w.lev && w.lev.pos) || []).filter(p => p.mk === "fx").map(p => `${pad}部位 #${p.no} ${p.id.slice(3)} ${p.side} ${p.lev}× 保證金 ${f(p.margin)} 進場 ${p.entry} 停損 ${p.stop || "—"} 停利 ${p.take || "—"} 日 ${p.day} chk ${p.chk}`),
+    ...((w.fx && w.fx.q) || []).map(q => `${pad}排隊 #${q.no} ${q.k} ${q.id.slice(3)} idx ${q.idx} 日 ${q.day}${q.margin ? ` 保證金 ${f(q.margin)}` : ""}`),
+    ...((w.fx && w.fx.o) || []).map(o => `${pad}掛單 #${o.no} ${o.id.slice(3)} ${o.side} ${o.lev}× @${o.px} 到期 ${o.exp}${o.cx != null ? ` 取消中(${o.cx})` : ""}`),
+  ];
+  for (const nick of nicks) {
+    const m = members.find(x => x.data.nick === nick);
+    if (!m) { out.push(`沒有「${nick}」`); continue; }
+    const w = JSON.parse((await db.doc(`casinoWallets/${m.id}`).get()).data().data), C = w.cp || {};
+    out.push(`■ ${nick} 籌碼 ${f(w.chips)}・銀行活存 ${f((w.bank && w.bank.save) || 0)}`, ...fxLines(w, "  "));
+    if (C.lead) out.push(`  帶單帳戶 ${C.lead.on ? "開" : "關"} 現金 ${f(C.lead.chips)}`, ...fxLines(C.lead, "    "));
+    for (const s of Object.values(C.f || {})) out.push(`  跟 ${s.nick}${s.end ? "（結束中）" : ""} 現金 ${f(s.chips)} 對照 ${JSON.stringify(s.map || {})}`, ...fxLines(s, "    "));
+    const notes = [].concat((w.lev && w.lev.notes) || [], (w.fx && w.fx.notes) || [], (w.stk && w.stk.notes) || []);
+    if (notes.length) out.push("  提示：" + notes.slice(-6).join("｜"));
+  }
+  return out.join("\n");
+}
 async function main() {
   const argv = process.argv.slice(2), take = (k, hasValue) => { const i = argv.indexOf(`--${k}`); if (i < 0) return null; const v = argv.splice(i, hasValue ? 2 : 1); return hasValue ? v[1] : true; };
   const set = Number(take("set", true) || 6), n = Number(take("n", true) || 1), gap = !!take("gap");
   const [cmd, ...rest] = argv;
-  const G = load(), db = await adminDb(set), ref = db.doc("stocksFx/latest"), wait = () => new Promise(r => setTimeout(r, 9000));
+  const G = load(), db = await adminDb(set), ref = db.doc("stocksFx/latest"), wait = () => new Promise(r => setTimeout(r, 200)); // 模擬器裡行情不快取（functions/stock/*.js）
   if (cmd === "seed") { await ref.set(seedDoc(G, Date.now())); await wait(); console.log("假匯率歷史寫好了"); process.exit(0); }
   if (cmd === "tick") {
     const quotes = parseQuotes(rest);
@@ -62,30 +80,8 @@ async function main() {
     const d = (await ref.get()).data(); console.log(JSON.stringify({ day: d.day, idx: d.idx, real: d.real, src: d.src, age: Object.fromEntries(Object.entries(d.qt || {}).map(([k, v]) => [k, Math.round((Date.now() - v) / 1000) + " 秒前"])) }));
     process.exit(0);
   }
-  if (cmd === "show") {
-    const P = ports(set), base = `http://127.0.0.1:${P.fs}/v1/projects/demo-pepe4/databases/(default)/documents`;
-    const list = async c => ((await (await fetch(`${base}/${c}?pageSize=300`, { headers: { Authorization: "Bearer owner" } })).json()).documents || []).map(d => ({ id: d.name.split("/").pop(), data: Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, fromFs(v)])) }));
-    const members = await list("members"), f = x => Math.round(x).toLocaleString("en-US");
-    const fxLines = (w, pad) => [
-      ...((w.lev && w.lev.pos) || []).filter(p => p.mk === "fx").map(p => `${pad}部位 #${p.no} ${p.id.slice(3)} ${p.side} ${p.lev}× 保證金 ${f(p.margin)} 進場 ${p.entry} 停損 ${p.stop || "—"} 停利 ${p.take || "—"} 日 ${p.day} chk ${p.chk}`),
-      ...((w.fx && w.fx.q) || []).map(q => `${pad}排隊 #${q.no} ${q.k} ${q.id.slice(3)} idx ${q.idx} 日 ${q.day}${q.margin ? ` 保證金 ${f(q.margin)}` : ""}`),
-      ...((w.fx && w.fx.o) || []).map(o => `${pad}掛單 #${o.no} ${o.id.slice(3)} ${o.side} ${o.lev}× @${o.px} 到期 ${o.exp}${o.cx != null ? ` 取消中(${o.cx})` : ""}`),
-    ];
-    for (const nick of rest) {
-      const m = members.find(x => x.data.nick === nick);
-      if (!m) { console.log(`沒有「${nick}」`); continue; }
-      const snap = await db.doc(`casinoWallets/${m.id}`).get(), w = JSON.parse(snap.data().data);
-      console.log(`■ ${nick} 籌碼 ${f(w.chips)}・銀行活存 ${f((w.bank && w.bank.save) || 0)}`);
-      fxLines(w, "  ").forEach(x => console.log(x));
-      const C = w.cp || {};
-      if (C.lead) { console.log(`  帶單帳戶 ${C.lead.on ? "開" : "關"} 現金 ${f(C.lead.chips)}`); fxLines(C.lead, "    ").forEach(x => console.log(x)); }
-      for (const a of Object.values(C.f || {})) { console.log(`  跟 ${a.nick}${a.end ? "（結束中）" : ""} 現金 ${f(a.chips)} 對照 ${JSON.stringify(a.map || {})}`); fxLines(a, "    ").forEach(x => console.log(x)); }
-      const notes = [].concat((w.lev && w.lev.notes) || [], (w.fx && w.fx.notes) || [], (w.stk && w.stk.notes) || []);
-      if (notes.length) console.log("  提示：" + notes.slice(-6).join("｜"));
-    }
-    process.exit(0);
-  }
+  if (cmd === "show") { console.log(await showFx(db, rest)); process.exit(0); }
   throw new Error("用法看檔案開頭：seed、tick、real、show");
 }
 if (require.main === module) main().catch(e => { console.error("✗", e.stack || e.message); process.exit(1); });
-module.exports = { parseQuotes, seedDoc, tickDoc, BASE };
+module.exports = { parseQuotes, seedDoc, tickDoc, showFx, BASE };
