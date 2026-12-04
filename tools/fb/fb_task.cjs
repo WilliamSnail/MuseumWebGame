@@ -433,7 +433,7 @@ function parseTask(inputs) {
   const o = inputs || {};
   const action = String(o.action || "").trim();
   if (!ACTIONS.includes(action)) throw new Error("沒有這個動作");
-  if (action === "copy-status") { const name = Array.from(String(o.name || "").replace(/[ -]/g, "").trim()).slice(0, 40).join(""); if (!name) throw new Error("要填名字"); return { action, name }; }
+  if (action === "copy-status") return Object.assign(parseTask(Object.assign({}, o, { action: "player-invest" })), { action }); // 名字的檢查跟 player-invest 壹樣
   if (action === "player-invest") { const name = Array.from(String(o.name || "").replace(/[\u0000-\u001f\u007f]/g, "").trim()).slice(0, 40).join(""); if (!name) throw new Error("要填名字"); return { action, name }; }
   if (!NEEDS_EMAIL.includes(action)) return { action };
   const email = String(o.email || "").trim().toLowerCase();
