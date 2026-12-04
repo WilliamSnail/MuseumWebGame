@@ -13,6 +13,8 @@ const keyOf = (fn, d) => [fn, d && d.act, d && d.op].filter(Boolean).join(":");
 // 會動錢、改狀態、送出東西的動作：假伺服器不處理（要測規則請用模擬器登入）。新增動作要想過是只讀還是會改，只讀的放進 calls.json 錄下來
 const MUTATING = new Set(["casino:econ", "casino:pack", "casino:job", "casino:cellarFind", "casino:used", "casino:signWeek", "casino:wkclaim", "casino:tickets",
   "casino:giver:heard", "casinoHoldem:act", "casinoHoldem:buyin", "casinoHoldem:tick", "casinoHoldem:npcWho", "casinoHoldem:npcInvite", "casinoTable:npcWho", "casinoTable:npcInvite"]);
+// 只讀、但假資料是手寫在 mock_net.js 的（不是錄的）
+const HAND = new Set(["casino:fx:chart"]);
 // 桌子的後續動作（buyin、tick、npcWho）假伺服器回錄下來的那張桌子；其他一律「不處理」
 const TABLE_FOLLOW = /^(casinoHoldem|casinoTable):(buyin|tick|npcWho|npcInvite|act|join|bet|hit|stand|say|leave)$/;
 
@@ -25,7 +27,7 @@ T("畫面叫的 casino 動作：不是有假資料，就是列在 MUTATING", () 
     for (const m of rd(p).matchAll(/NET\.call\("(casino|casinoTable|casinoHoldem)", \{ act: "([a-zA-Z]+)"(?:, op: "([a-zA-Z]+)")?/g)) found.set(keyOf(m[1], { act: m[2], op: m[3] }), p);
   });
   walk("web/src");
-  const lost = [...found].filter(([k]) => !(k in FIX) && !MUTATING.has(k) && !TABLE_FOLLOW.test(k)).map(([k, p]) => `${k}（${p}）`);
+  const lost = [...found].filter(([k]) => !(k in FIX) && !HAND.has(k) && !MUTATING.has(k) && !TABLE_FOLLOW.test(k)).map(([k, p]) => `${k}（${p}）`);
   assert.deepStrictEqual(lost, [], "畫面叫了假伺服器沒有的動作：只讀的加進 web/src/core/mock/calls.json 再 npm run mock:record；會改狀態的加進這個測試的 MUTATING");
 });
 T("fixtures.json 有 calls.json 列的每個呼叫，而且都是成功的回應", () => {

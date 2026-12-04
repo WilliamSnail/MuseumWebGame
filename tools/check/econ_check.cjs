@@ -24,6 +24,22 @@ function copyRules(K, fracMin) {
   ];
 }
 
+// 外匯（決定 0171，docs/規劃/經濟/外匯規劃.md；下限照 test/sim/sim_fx.cjs）。K ＝ NUM.casino.fx、L ＝ NUM.casino.stockLev（外匯接在股票槓桿上，強平線、本金上限沒另訂就用股票的）
+const FX_SPREAD_MIN = { fx_usdtwd: 0.02, fx_jpytwd: 0.02, fx_eurusd: 0.015, fx_usdjpy: 0.01 }; // 一邊 %：來回要明顯大於只看遊戲價能猜到的毛利
+const FX_JUMP_PCT = 0.5; // 外匯沒有漲跌停：用一分鐘最大跳空代替（29 天 1 分鐘資料最大 0.43%，test/sim/sim_fx.cjs）
+function fxRules(K, L) {
+  const S = K.spread || {}, low = Object.keys(FX_SPREAD_MIN).filter(id => !(S[id] >= FX_SPREAD_MIN[id])), V = Array.isArray(K.levels) ? K.levels : [];
+  const max = (L.maxLev || {}).fx, force = K.forcePct != null ? K.forcePct : L.forcePct, pos = K.posLimit != null ? K.posLimit : L.posLimit;
+  return [
+    ["外匯：四對的價差（開、平各收一次）不低於下限", low.length === 0, low.length ? `太低或沒設：${low.join("、")}` : Object.keys(FX_SPREAD_MIN).map(id => `${id.slice(3)} ${S[id]}%`).join("、")],
+    ["外匯：倍數最多 50、信用分級由小到大不超過上限", max > 0 && max <= 50 && V.length > 0 && V.every((x, i) => x[1] <= max && (i === 0 || (x[0] > V[i - 1][0] && x[1] >= V[i - 1][1]))), `最多 ${max} 倍、${JSON.stringify(V)}`],
+    ["外匯：強平線 20～60%；強平那一步（(100−強平線)÷最高倍數）至少是價差來回的 10 倍（不然價差加雜訊就洗掉）", force >= 20 && force <= 60 && Object.keys(FX_SPREAD_MIN).every(id => (100 - force) / max >= 20 * (S[id] || 0)), `強平線 ${force}%、最高 ${max} 倍`],
+    ["外匯跳空（沒有漲跌停）：最高倍數下，剛要強平時再一分鐘跳 " + FX_JUMP_PCT + "% 也不會賠超過保證金（強平線 ÷ 最高倍數 ≥ 這個數）", force / max >= FX_JUMP_PCT, `強平線 ${force}% ÷ ${max} 倍 ＝ 還能擋 ${pct(force / max)}`],
+    ["外匯：掛單最多 7 天、報價落後超過 3 分鐘就暫停", K.orderDays >= 1 && K.orderDays <= 7 && L.maxLagMin >= 1 && L.maxLagMin <= 3, `orderDays ${K.orderDays}、maxLagMin ${L.maxLagMin}`],
+    ["外匯：本金上限 × 最高倍數不超過股票槓桿部位的 10 倍（倍數高很多；超過就是賺有每天上限、賠沒有）", pos > 0 && pos * max <= L.posLimit * 10, `本金上限 ${fmt(pos)} × ${max} 倍`, "warn"],
+  ];
+}
+
 // 規則面的全部檢查包成函式：只有「跑規則」才執行；--ledger 帳面模式不跑（省約 7 秒，test/tools/econ_check.test.cjs 會開 12 次帳面）
 const W = C.world, grow = W.growBase, npcDay = C.npcSpend.dayCap * (1 + C.npcSpend.extPct / 100), npcArt = N.auction.npcDay * (1 + N.auction.npcExtPct / 100); // 帳面也要用（W、npcDay），所以放在函式外面
 function runRules() {
@@ -82,6 +98,7 @@ check("財經專員延期（決定 0093 第 3 件）：手續費換成每天的�
   check("德州撲克（決定 0150）：壹天對同壹人淨輸上限 pairDay ≤ 買入上限 buyMax，且 ≥ 10 個最大的大盲（上限太小最高級的桌子打不起來）", H.pairDay <= H.buyMax && H.pairDay >= 10 * Math.max(...H.levels.map(l => l[1])), "pairDay " + H.pairDay + "、buyMax " + H.buyMax + "、最大的大盲 " + Math.max(...H.levels.map(l => l[1])));
   check("德州撲克（決定 0150）：每人每步 turnMs ≤ 60 秒、連續超時 maxTimeouts ≥ 1（不能讓壹個人卡住桌子）；桌子至少 2 個座位", H.turnMs <= 60000 && H.maxTimeouts >= 1 && H.seats >= 2, "turnMs " + H.turnMs + "、maxTimeouts " + H.maxTimeouts + "、seats " + H.seats);
 }
+if (C.fx) fxRules(C.fx, C.stockLev).forEach(([name, ok, detail, level]) => check(name, ok, detail, level)); // 外匯（決定 0171）
 copyRules(C.copy, C.stock.fracMin).forEach(([name, ok, detail]) => check(name, ok, detail)); // 跟單（決定 0169）
 check("館內股盤中跟著人數走（決定 0094）：ramp 在 0～1 之間（1 ＝ 照跳空的斜率全部反映；超過 1 會變成反向可以套）", C.stockIn.ramp >= 0 && C.stockIn.ramp <= 1, `ramp ${C.stockIn.ramp}`);
 check("世界文件：搬錢預設關閉（gateway ＝ 0）；要開之前 casBookSnap 必須把備用池算進總量，不然對帳差不是 0（W3 才做）", !(C.worldDoc && C.worldDoc.gateway > 0), `gateway ${C.worldDoc && C.worldDoc.gateway}`);
@@ -92,7 +109,7 @@ check("藝術市場：館方賣回只拿現價的壹部分（買了馬上賣必�
 check("藝術市場拍賣：NPC 出價不超過現價、玩家自己的畫底價 ≥ 現價 80%", N.auction.floorPct >= 80 && N.auction.npcJoinPct <= 100, `floorPct ${N.auction.floorPct}%`);
 
 // 槓桿：強平線在保證金內，壹天最大跳空（漲跌停）穿過強平線也不會賠超過保證金
-const maxLev = Math.max(...Object.values(C.stockLev.maxLev)), band = Math.max(C.stock.tw.band, C.stock.us.band);
+const maxLev = Math.max(...Object.entries(C.stockLev.maxLev).filter(([k]) => k !== "fx").map(([, v]) => v)), /* 外匯沒有漲跌停，跳空另外檢查（決定 0171） */ band = Math.max(C.stock.tw.band, C.stock.us.band);
 check("槓桿：強平線在保證金內（forcePct ＜ 100）", C.stockLev.forcePct > 0 && C.stockLev.forcePct < 100, `${C.stockLev.forcePct}%`);
 check("槓桿：強平後再跳空壹天的漲跌停也不會賠光保證金（無壞帳）", (C.stockLev.forcePct / 100) * (100 / maxLev) + band <= 100 / maxLev + 1e-9, `${maxLev} 倍：強平 ${pct((C.stockLev.forcePct / 100) * (100 / maxLev))} ＋ 漲跌停 ${band}% ≤ ${pct(100 / maxLev)}`);
 { const T = C.worldDoc.trade, ids = new Set(G.WORLD_UNITS.filter(u => u && u.parent == null).map(u => u.id).concat(["u-household"])), net = {}, gross = {}; let bad = [];
@@ -229,7 +246,7 @@ function ledgerCli(f) {
   out.push(r.bad.length ? "\n異常：" : "\n沒有異常。"); r.bad.forEach(m => out.push("  ✗ " + m));
   return { status: r.bad.length ? 1 : 0, stdout: out.join("\n") + "\n" };
 }
-module.exports = { ledgerCli, copyRules };
+module.exports = { ledgerCli, copyRules, fxRules };
 const i = process.argv.indexOf("--ledger");
 if (require.main !== module) { /* 被測試 require：只給 ledgerCli，不跑規則 */ }
 else if (i >= 0) {

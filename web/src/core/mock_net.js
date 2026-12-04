@@ -14,6 +14,7 @@ import { NET } from "./net_firebase.js";
 import { UI, setChips } from "./ui_core.js";
 import FIX from "./mock/fixtures.json";
 import { copyMock } from "./mock/copy_mock.js";
+import { fxChartMock, fxMock } from "./mock/fx_mock.js";
 
 export const MOCK_UID = "mock-me", MOCK_NICK = "測試館友";
 export const mockKey = (fn, d) => [fn, d && d.act, d && d.op].filter(Boolean).join(":");
@@ -24,6 +25,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // 把「籌碼多少」這類調整蓋到回應上（錢包、狀態列、桌子的 chips）
 function apply(r) {
   if (!r || typeof r !== "object") return r;
+  if (r.bankHall && !r.bankHall.fx) r.bankHall.fx = fxMock(voteParam("fx")); // 外匯：錄下來的回應還沒有這塊（?mock&fx=closed|stale|empty|off）
   if (OV.chips != null) {
     if (typeof r.chips === "number") r.chips = OV.chips;
     if (r.wallet && typeof r.wallet.chips === "number") r.wallet.chips = OV.chips;
@@ -123,6 +125,7 @@ export function mockCall(name, d = {}) {
   const key = mockKey(name, d);
   let r;
   if (name === "storyVote") return wait(250).then(() => voteAnswer(d));
+  if (name === "casino" && d.act === "fx" && d.op === "chart") return wait(60).then(() => fxChartMock(d.id, d.tf)); // 外匯走勢圖（手寫的假資料）
   if (name === "casinoCopy") return wait(60).then(() => apply(copyMock(FIX, voteParam("copy"), NOPE(mockKey(name, d)), d))); // 跟單（?mock&copy=none）
   if (name === "casino" && d.act === "giver" && !(key in FIX.responses) && giverAnswer(d)) return wait(30).then(() => giverAnswer(d));
   if (name === "casinoHoldem" && holdemMode()) r = holdemAnswer(holdemMode(), d);
