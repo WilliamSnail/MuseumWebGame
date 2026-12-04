@@ -14,6 +14,7 @@ import { NET } from "./net_firebase.js";
 import { UI, setChips } from "./ui_core.js";
 import FIX from "./mock/fixtures.json";
 import { copyMock } from "./mock/copy_mock.js";
+import { fxMock } from "./mock/fx_mock.js";
 
 export const MOCK_UID = "mock-me", MOCK_NICK = "測試館友";
 export const mockKey = (fn, d) => [fn, d && d.act, d && d.op].filter(Boolean).join(":");
@@ -24,6 +25,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // 把「籌碼多少」這類調整蓋到回應上（錢包、狀態列、桌子的 chips）
 function apply(r) {
   if (!r || typeof r !== "object") return r;
+  if (r.bankHall && !r.bankHall.fx) r.bankHall.fx = fxMock(voteParam("fx")); // 外匯：錄下來的回應還沒有這塊（?mock&fx=closed|stale|empty|off）
   if (OV.chips != null) {
     if (typeof r.chips === "number") r.chips = OV.chips;
     if (r.wallet && typeof r.wallet.chips === "number") r.wallet.chips = OV.chips;

@@ -1,0 +1,65 @@
+/* 外匯（決定 0171，rooms/bank/bank_fx.js）：銀行「外匯」頁籤。前綴 bank-fx-（bank- 底下，docs/規則/class名單.md） */
+
+/* 四對報價：2×2 的大鈕，選中的金框 */
+.bank-fx-pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bank-fx-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "rate chg"; align-items: baseline; gap: 2px 8px; min-width: 0; min-height: 62px; padding: 7px 10px; border: 1px solid rgba(214, 178, 94, .65); border-radius: 10px; background: linear-gradient(160deg, #24365A, #142036); color: #EEF1F6; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
+.bank-fx-pair:active { transform: translateY(2px); box-shadow: none; }
+.bank-fx-pair.on { border: 2px solid #F3DFA6; padding: 6px 9px; background: linear-gradient(160deg, #3A5183, #1D2B45); box-shadow: 0 0 10px rgba(240, 217, 149, .4); }
+.bank-fx-name { grid-area: name; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--type-small, .8125rem); color: #F3DFA6; }
+.bank-fx-has { padding: 0 6px; border-radius: 999px; background: #D6B25E; color: #1D2B45; font-style: normal; font-weight: 800; font-size: var(--type-tiny, .6875rem); }
+.bank-fx-rate { grid-area: rate; font-family: Georgia, "Times New Roman", serif; font-variant-numeric: tabular-nums; font-size: 1.35rem; font-weight: 700; color: #FFFFFF; }
+.bank-fx-chg { grid-area: chg; font-size: var(--type-small, .75rem); font-weight: 700; color: #A9B4C8; text-align: right; white-space: nowrap; }
+.bank-fx-chg.up, .bank-fx-pnl.up { color: var(--money-up); }
+.bank-fx-chg.down, .bank-fx-pnl.down { color: var(--money-down); }
+
+.bank-fx-closed { margin: 0; padding: 8px 12px; border-radius: 8px; background: #7A2E22; color: #FFE9E1; font-weight: 700; font-size: var(--type-body, .875rem); }
+.bank-fx-note { margin: 4px 0 0; font-size: var(--type-small, .75rem); line-height: 1.5; color: #A9B4C8; }
+
+/* 下單：掛單價和天數、倍數 */
+.bank-fx-at { display: grid; gap: 6px; margin-top: 8px; }
+.bank-fx-at .bank-field { font-size: var(--type-body, .875rem); color: #E9D9A6; }
+.bank-fx-at .bank-in { min-height: 46px; font-size: 1.25rem; }
+.bank-fx-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.bank-fx .bk-chips.five { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.bank-fx .bk-sec .bk-chips.five:has(> :nth-child(7)) { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.bank-fx .bk-sec .bk-chip { padding-left: 0; padding-right: 0; white-space: nowrap; }
+
+/* 部位、掛單 */
+.bank-fx-list { display: grid; gap: 8px; }
+.bank-fx-pos, .bank-fx-order { display: grid; gap: 6px; min-width: 0; padding: 10px 12px; border: 1px solid rgba(214, 178, 94, .55); border-radius: 10px; background: rgba(255, 255, 255, .05); }
+.bank-fx-pos.pend { border-style: dashed; border-color: #F3DFA6; }
+.bank-fx-pos header, .bank-fx-order header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.bank-fx-pos header b, .bank-fx-order header b { color: #F3DFA6; }
+.bank-fx-pos .bank-dir, .bank-fx-order .bank-dir { white-space: nowrap; }
+.bank-fx-pnl { margin-left: auto; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #FFFFFF; }
+.bank-fx-pnl small { font-size: var(--type-small, .75rem); }
+.bank-fx-pend { margin-left: auto; padding: 3px 10px; border-radius: 999px; background: #F3DFA6; color: #1D2B45; font-weight: 800; font-size: var(--type-small, .75rem); }
+.bank-fx-pend.wide { margin: 0; text-align: center; }
+.bank-fx-pos dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; margin: 0; }
+.bank-fx-pos dl div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 6px; padding: 2px 0; border-bottom: 1px dashed rgba(214, 178, 94, .25); font-size: var(--type-small, .8125rem); }
+.bank-fx-pos dt { color: #A9B4C8; }
+.bank-fx-pos dd { margin: 0; color: #FFFFFF; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bank-fx-pos dl .warn dd { color: #FFD9CC; }
+.bank-fx-pos dl div.warn { grid-column: 1 / -1; }
+.bank-onescreen .bank-fx-acts > .btn:last-child { flex-grow: 1.6; padding-left: 6px; padding-right: 6px; letter-spacing: 0; }
+.bank-fx-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.bank-fx-acts > .btn { flex: 1 1 0; min-width: 120px; min-height: 44px; }
+.bank-fx-order p { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; font-size: var(--type-body, .875rem); color: #C9D1DE; }
+.bank-fx-order p b { color: #FFFFFF; font-size: 1.05rem; }
+.bank-onescreen .bank-fx-order > .btn { min-height: 44px; }
+
+@media (max-width: 760px) {
+  .bank-cols.bank-fx { grid-template-columns: minmax(0, 1fr); }
+  /* 手機：四對排壹排（名字、匯率、漲跌直著疊），把高度留給下單單 */
+  .bank-fx-pairs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .bank-fx-pair { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "rate" "chg"; justify-items: center; gap: 0; min-height: 66px; padding: 5px 2px; text-align: center; }
+  .bank-fx-pair.on { padding: 4px 1px; }
+  .bank-fx-name { justify-content: center; gap: 2px; font-size: var(--type-tiny, .6875rem); white-space: nowrap; }
+  .bank-fx-has { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; padding: 0; overflow: hidden; font-size: 0; box-shadow: 0 0 0 2px rgba(240, 217, 149, .35); } /* 手機窄：有部位只點壹顆金點 */
+  .bank-fx-pair { position: relative; }
+  .bank-fx-rate { font-size: 1rem; }
+  .bank-fx-chg { text-align: center; font-size: var(--type-tiny, .6875rem); }
+  .bank-onescreen .bank-cols.bank-fx .bank-segs.kind .bank-seg { min-height: 44px; }
+  .bank-fx .bk-chips.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bank-fx .bk-sec .bk-chips.five:has(> :nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

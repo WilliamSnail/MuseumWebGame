@@ -1,0 +1,194 @@
+// 外匯的畫面（決定 0171、翊文 12-04「能夠再加入外匯交易市場嗎」；規劃 docs/規劃/經濟/外匯規劃.md）：銀行「外匯」頁籤（四對報價、下單和掛單、部位、掛著的單）和規則那一頁。
+// 資料是 bankHall.fx；動作是 casino act "fx"（open、close、levset、order、cancel）。價的規則、算錢都在伺服器，這裡的部位、強平、價差只是下單前的估算。
+// 畫面上的匯率寫「真實匯率」（遊戲價 ÷ scale）；送給伺服器的停損、停利、掛單價是遊戲價（整數）。
+// 不 import ui_bank.js（不准繞圈）：面板、頁籤、確認框、下單單的零件、送出由 ui_bank.js 傳進來（kit）。
+import { UI, btn, closeOnOutside, h, miniLayer, note, rerender } from "../../core/ui_core.js";
+import { NUM } from "../../../../shared/core/config.js";
+import { pickRow, ticketBox } from "./bank_ticket.js";
+
+const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
+const wan = n => (n >= 10000 && n % 10000 === 0 ? `${fmt(n / 10000)} 萬` : fmt(n));
+const tone = v => (v > 0 ? "up" : v < 0 ? "down" : "");
+const chgText = c => `${c > 0 ? "▲" : c < 0 ? "▼" : "－"} ${(Math.abs(c || 0) * 100).toFixed(2)}%`;
+const signed = n => `${n > 0 ? "+" : n < 0 ? "−" : ""}${fmt(Math.abs(Math.round(n)))}`;
+const COIN = { usd: "美元", twd: "台幣", jpy: "日圓", eur: "歐元" };
+const baseCoin = p => COIN[String(p.id).slice(3, 6)] || "外幣"; // fx_usdtwd → 美元（部位用「多少單位的外幣」記）
+const dec = p => Math.max(0, Math.round(Math.log10(p.scale || 1)));
+const rate = (p, px) => (px == null ? "—" : (px / p.scale).toFixed(dec(p))); // 遊戲價 → 看得懂的匯率
+const toPx = (p, r) => Math.round(Number(r) * p.scale);
+const LEVS = [5, 10, 20, 30, 40, 50];
+const DAYS = [1, 2, 3, 4, 5, 6, 7];
+
+// 每一點、每一單位外幣值多少籌碼。伺服器有給 cv 就用；沒有就照規劃自己推：報價那個貨幣兌台幣 ÷ scale
+function cvOf(F, p) {
+  if (p.cv > 0) return p.cv;
+  const to = id => { const x = F.pairs.find(y => y.id === id); return x ? x.px / x.scale : null; };
+  const q = p.quote === "TWD" ? 1 : p.quote === "USD" ? to("fx_usdtwd") : p.quote === "JPY" ? to("fx_jpytwd") : null;
+  return q ? q / p.scale : null;
+}
+const forceOf = F => (F.force > 0 ? F.force : NUM.casino.stockLev.forcePct / 100); // 保證金剩幾成就強制平倉（外匯的線數值平衡還在訂）
+const spreadOf = (F, p) => Number((F.spread || {})[p.id]) || 0; // %
+const levNext = F => (F.levels || []).find(([lv, m]) => lv > F.credit && m > levNow(F));
+const levNow = F => (F.levels || []).reduce((a, [lv, m]) => (F.credit >= lv ? m : a), 0);
+const form = () => (UI.fxForm || (UI.fxForm = { side: "long", lev: 10, mode: "now", margin: 100000, stopOn: true, stop: 0.5, takeOn: false, take: 1, days: 3, at: "", atFor: "" }));
+
+// ---------- 報價 ----------
+function quotes(F, cur) {
+  return h("div", { class: "bank-fx-pairs", role: "group", "aria-label": "貨幣對" }, F.pairs.map(p => {
+    const mine = F.positions.filter(x => x.id === p.id).length;
+    return h("button", { type: "button", class: "bank-fx-pair" + (p === cur ? " on" : ""), "aria-pressed": String(p === cur), onClick: () => { UI.fxPair = p.id; rerender(); } },
+      h("span", { class: "bank-fx-name" }, h("b", null, p.name), p.stale ? h("i", { class: "bank-stale-tag" }, "未更新") : null, mine ? h("i", { class: "bank-fx-has", title: `持有 ${mine} 筆`, "aria-label": `持有 ${mine} 筆` }, `${mine} 筆`) : null),
+      h("span", { class: "bank-fx-rate" }, Number(p.real).toFixed(dec(p))),
+      h("span", { class: "bank-fx-chg " + tone(p.chg) }, chgText(p.chg)));
+  }));
+}
+
+// ---------- 下單 ----------
+const blocked = (F, p) => (!F.open ? "週末休市，下週一開盤才能下單。" : p.stale ? "這一對暫時抓不到新價，先不能下單。" : "");
+function ticket(kit, v, F, p) {
+  const f = form(), order = f.mode === "order", long = f.side === "long";
+  const max = p.maxLev || levNow(F), lev = Math.max(1, Math.min(f.lev, max)), nx = levNext(F);
+  const cv = cvOf(F, p), sp = spreadOf(F, p), force = forceOf(F), liqGap = (1 - force) / lev; // 往不利的方向走這麼多比例就強平
+  const key = p.id + f.side;
+  if (f.atFor !== key) { f.atFor = key; f.at = rate(p, p.px * (long ? 0.995 : 1.005)); } // 掛單價預設：現在的匯率往有利的方向 0.5%
+  const entry = () => (order ? toPx(p, f.at) || 0 : p.px);
+  const size = m => {
+    const e = entry(), units = e > 0 && cv > 0 ? Math.floor(m * lev / (e * cv)) : 0, value = units * e * (cv || 0);
+    return { e, units, value, fee: Math.ceil(value * sp / 100), liq: e * (long ? 1 - liqGap : 1 + liqGap) };
+  };
+  const stopPx = () => (f.stopOn && f.stop > 0 ? entry() * (long ? 1 - f.stop / 100 : 1 + f.stop / 100) : null);
+  const takePx = () => (f.takeOn && f.take > 0 ? entry() * (long ? 1 + f.take / 100 : 1 - f.take / 100) : null);
+  const priceBad = () => {
+    if (!order) return "";
+    const e = entry();
+    if (!(e > 0)) return "先填掛單的匯率。";
+    return long && e >= p.px ? `做多的掛單要比現在（${rate(p, p.px)}）低，現在就想買請選「現在下單」。` : !long && e <= p.px ? `放空的掛單要比現在（${rate(p, p.px)}）高，現在就想空請選「現在下單」。` : "";
+  };
+  const why = m => blocked(F, p) || priceBad() || (v.cash < 1 ? "沒有籌碼可以當保證金。" : m > v.cash ? `籌碼不夠，保證金最多 ${fmt(v.cash)}。` :
+    !order && f.stopOn && f.stop >= liqGap * 100 ? `停損要比強平更靠近現價：最多 ${(liqGap * 100 - 0.1).toFixed(1)}%。` : m && !size(m).units ? "保證金太小，連 1 單位都買不到。" : "");
+  const send = m => {
+    const x = size(m);
+    const lines = [["貨幣對", p.name], ["方向", `${long ? "做多" : "放空"} ${lev}×`], ["保證金", fmt(m)], ["部位（約）", `${fmt(x.units)} ${baseCoin(p)}`],
+      order ? ["掛單匯率", rate(p, x.e)] : ["成交價", "下一分鐘的新價", "warn"], order ? ["有效", `${f.days} 天，沒成交就取消`] : ["現在的匯率", rate(p, p.px)],
+      sp > 0 ? ["價差（約，開倉收）", fmt(x.fee)] : null, ["強平匯率（約）", rate(p, x.liq), "warn"]];
+    kit.confirmTrade(order ? "確認掛單" : "確認下單", lines, "確認", () => kit.bankDo("fx", order ? { op: "order", id: p.id, side: f.side, lev, margin: m, px: x.e, days: f.days }
+      : Object.assign({ op: "open", id: p.id, side: f.side, lev, margin: m }, f.stopOn && f.stop > 0 ? { stopPct: f.stop } : null, f.takeOn && f.take > 0 ? { takePct: f.take } : null)));
+  };
+  let box = null; // 打字時只重算下單單，不整頁重畫（游標會跑掉）
+  const check = (on, k, text, word) => [h("label", { class: "bank-check" }, h("input", { type: "checkbox", checked: f[on] ? "" : null, onChange: e => { f[on] = e.target.checked; rerender(); } }), text),
+    f[on] ? kit.numField(word, f[k], x => { f[k] = x || 0; box.paint(); }, { unit: "% 就平", min: 0.1, step: 0.1 }) : null];
+  const state = { get v() { return f.margin || ""; }, set v(x) { f.margin = x === "" ? 0 : x; } };
+  box = ticketBox({
+    side: long ? "buy" : "sell", state, unit: "籌碼", max: Math.max(0, v.cash), step: 100000, keepRows: true, label: "保證金（自己拿出來的籌碼）",
+    chips: [10000, 100000, 1000000].map(n => [wan(n), n]).concat([["全部", v.cash]]),
+    extra: order ? null : h("div", { class: "bank-ocos" }, check("stopOn", "stop", "順便設停損", "虧"), check("takeOn", "take", "順便設停利", "賺")),
+    why, rows: m => {
+      const x = size(Math.min(m, v.cash));
+      return [["部位（約）", m && x.units ? `${fmt(x.units)} ${baseCoin(p)}` : "—", "total"], m && x.units ? [`值 ${fmt(Math.round(x.value))} 籌碼（${lev}×）`, "", "note"] : null,
+        sp > 0 ? ["價差（約）", m ? fmt(x.fee) : "—"] : null, sp > 0 ? [`${sp}%，開倉、平倉各收壹次`, "", "note"] : null,
+        ["強平匯率（約）", x.e > 0 ? rate(p, x.liq) : "—", "warn"], [`匯率${long ? "跌" : "漲"} ${(liqGap * 100).toFixed(1)}% 就剩 ${Math.round(force * 100)}% 保證金`, "", "note"],
+        !order && stopPx() ? ["停損匯率（約）", rate(p, stopPx())] : null, !order && takePx() ? ["停利匯率（約）", rate(p, takePx())] : null];
+    },
+    goText: m => (!F.open ? "週末休市" : p.stale ? "暫停中" : !m ? "先填保證金" : order ? `掛單 ${long ? "做多" : "放空"} ${lev}×` : `${long ? "做多" : "放空"} ${lev}×（下一分鐘成交）`),
+    onGo: send,
+  });
+  const levList = LEVS.map(n => [n, n > max ? `信用等級還沒到，現在最多 ${max} 倍` : ""]);
+  const atField = order ? kit.numField(long ? "跌到多少就買" : "漲到多少就空", f.at, x => { f.at = x; box.paint(); }, { min: 0, step: Math.pow(10, -dec(p)) }) : null;
+  const near = pct => { f.at = rate(p, p.px * (1 + (long ? -pct : pct) / 100)); rerender(); };
+  return kit.panel(p.name, `1 ${baseCoin(p)}＝${Number(p.real).toFixed(dec(p))}`,
+    kit.seg([["long", "做多"], ["short", "放空"]], f.side, k => { f.side = k; rerender(); }, "side"),
+    kit.seg([["now", "現在下單"], ["order", "掛單"]], f.mode, k => { f.mode = k; rerender(); }, "kind bk-kinds"),
+    h("p", { class: "bank-fx-note" }, order ? `匯率碰到你填的價就成交，不用盯著。有效 1～7 天，到期沒成交就取消、不收費。` : "按下去先排隊，下一分鐘的新價出來才成交（不是現在看到的價）。"),
+    order ? h("div", { class: "bank-fx-at" }, atField, h("div", { class: "bank-fx-chips" }, [0.5, 1, 2].map(n => h("button", { type: "button", class: "bk-chip", onClick: () => near(n) }, `${long ? "−" : "＋"}${n}%`)))) : null,
+    order ? pickRow("有效幾天", DAYS.map(n => [n, ""]), f.days, n => { f.days = n; rerender(); }, n => `${n} 天`) : null,
+    pickRow("倍數", levList, lev, n => { f.lev = n; rerender(); }, n => `${n}×`),
+    h("p", { class: "bank-fx-note" }, `信用 ${F.credit} 級最多 ${max} 倍。`, nx ? `升到 ${nx[0]} 級可以到 ${nx[1]} 倍。` : ""),
+    box,
+    h("p", { class: "bank-fx-note" }, "部位當天結束：每天 05:00 換日用最後的價自動平倉。"));
+}
+
+// ---------- 我的部位 ----------
+const pendOf = x => (!x.pending ? null : x.pend || (x.entry > 0 ? "close" : "open")); // 等待成交的是開倉還是平倉
+function editOco(kit, F, p, x) {
+  const long = x.side === "long", m = miniLayer("停損停利", `${p.name}${long ? "做多：停損比現在低、停利比現在高。" : "放空：停損比現在高、停利比現在低。"}`);
+  m.card.classList.add("bank-loan-pop");
+  const st = { stop: x.stop ? rate(p, x.stop) : "", take: x.take ? rate(p, x.take) : "" };
+  const go = () => { m.close(); kit.bankDo("fx", { op: "levset", no: x.no, stop: st.stop ? toPx(p, st.stop) : null, take: st.take ? toPx(p, st.take) : null }); };
+  m.card.append(h("p", { class: "bank-hint" }, `現在 ${rate(p, x.px)}・強平 ${rate(p, x.liq)}。空著或寫 0 就是不設。`),
+    kit.numField("停損匯率", st.stop, n => { st.stop = n; }, { min: 0, step: Math.pow(10, -dec(p)) }), kit.numField("停利匯率", st.take, n => { st.take = n; }, { min: 0, step: Math.pow(10, -dec(p)) }),
+    h("div", { class: "bank-acts" }, btn("設定", go, "big bank-btn gold"), btn("取消", () => m.close(), "big bank-btn")));
+  closeOnOutside(m);
+}
+function posCard(kit, F, x) {
+  const p = F.pairs.find(y => y.id === x.id);
+  if (!p) return null;
+  const long = x.side === "long", pend = pendOf(x), roi = x.margin > 0 ? (x.pnl || 0) / x.margin * 100 : 0, toLiq = x.px > 0 && x.liq > 0 ? Math.abs(x.liq / x.px - 1) * 100 : null;
+  const off = !F.open || p.stale ? true : null;
+  const close = () => kit.confirmTrade("確認平倉", [["貨幣對", p.name], ["部位", `${long ? "做多" : "放空"} ${x.lev}×・${fmt(x.units)} ${baseCoin(p)}`], ["現在的損益（約）", signed(x.pnl || 0)], ["成交價", "下一分鐘的新價", "warn"]], "確認", () => kit.bankDo("fx", { op: "close", no: x.no }));
+  return h("article", { class: "bank-fx-pos" + (pend ? " pend" : "") },
+    h("header", null, h("b", null, p.name), h("i", { class: "bank-dir " + x.side }, `${long ? "做多" : "放空"} ${x.lev}×`),
+      pend === "open" ? h("span", { class: "bank-fx-pend" }, "等待成交（下一分鐘）") : h("span", { class: "bank-fx-pnl " + tone(x.pnl) }, signed(x.pnl || 0), h("small", null, ` ${roi > 0 ? "+" : roi < 0 ? "−" : ""}${Math.abs(roi).toFixed(1)}%`))),
+    pend === "close" ? h("p", { class: "bank-fx-pend wide" }, "平倉排隊中：下一分鐘的新價成交") : null,
+    h("dl", null, [["保證金", fmt(x.margin)], ["部位", x.units ? `${fmt(x.units)} ${baseCoin(p)}` : "成交後才知道"], ["進場", pend === "open" ? "下一分鐘" : rate(p, x.entry)], ["現在", rate(p, x.px != null ? x.px : p.px)],
+      pend === "open" ? null : ["強平", `${rate(p, x.liq)}${toLiq != null ? `（差 ${toLiq.toFixed(2)}%）` : ""}`], ["停損／停利", x.stop || x.take ? `${x.stop ? rate(p, x.stop) : "—"}／${x.take ? rate(p, x.take) : "—"}` : "沒有設"]]
+      .filter(Boolean).map(([k, val]) => h("div", { class: k === "強平" ? "warn" : null }, h("dt", null, k), h("dd", null, val)))),
+    pend ? null : h("div", { class: "bank-fx-acts" }, btn("改停損停利", () => editOco(kit, F, p, x), "bank-btn", { disabled: off }), btn("平倉（下一分鐘成交）", close, "bank-btn gold", { disabled: off })));
+}
+function positions(kit, F) {
+  const total = F.positions.reduce((a, x) => a + (x.pnl || 0), 0);
+  return kit.panel("我的部位", F.positions.length ? `${F.positions.length} 筆・損益 ${signed(total)}` : "沒有部位",
+    F.positions.length ? h("div", { class: "bank-fx-list" }, F.positions.map(x => posCard(kit, F, x))) : h("p", { class: "bank-empty-dark" }, "目前沒有外匯部位。"));
+}
+function orders(kit, F) {
+  const os = F.orders || [];
+  return kit.panel("掛著的單", os.length ? `${os.length} 張` : "沒有掛單",
+    os.length ? h("div", { class: "bank-fx-list" }, os.map(o => {
+      const p = F.pairs.find(y => y.id === o.id) || { name: o.id, scale: 1 }, long = o.side === "long";
+      return h("article", { class: "bank-fx-order" },
+        h("header", null, h("b", null, p.name), h("i", { class: "bank-dir " + o.side }, `${long ? "做多" : "放空"} ${o.lev}×`)),
+        h("p", null, h("span", null, `${long ? "跌到" : "漲到"} `, h("b", null, rate(p, o.px)), p.px ? `（現在 ${rate(p, p.px)}）` : ""), h("span", null, `保證金 ${fmt(o.margin)}`), h("span", null, `到期 ${String(o.exp).slice(5).split("-").join("/")}`)),
+        btn("取消掛單", () => kit.bankDo("fx", { op: "cancel", no: o.no }), "bank-btn", { disabled: F.open ? null : true }));
+    })) : h("p", { class: "bank-empty-dark" }, "掛單：匯率碰到你填的價才成交，掛好就可以關掉遊戲。"));
+}
+
+// ---------- 銀行的「外匯」頁籤 ----------
+export function fxPane(v, kit) {
+  const F = v.fx;
+  if (!F || !Array.isArray(F.pairs) || !F.pairs.length) return h("div", { class: "bank-cols" }, kit.panel("外匯", "即將開放", h("p", { class: "bank-empty-dark" }, "四對貨幣的市場正在準備，開放時館方公告會說。")));
+  F.positions = F.positions || [];
+  const cur = F.pairs.find(p => p.id === UI.fxPair) || F.pairs[0];
+  const closed = F.open ? null : h("p", { class: "bank-fx-closed", role: "status" }, "週末休市：看得到價，不能下單、改單、取消。下週一開盤。");
+  const phone = window.innerWidth < 761 || window.innerHeight < 501;
+  if (phone) {
+    const n = F.positions.length, m = (F.orders || []).length;
+    const views = [["trade", "下單"], ["pos", n ? `部位 ${n}` : "部位"], ["orders", m ? `掛單 ${m}` : "掛單"]], view = views.some(x => x[0] === UI.fxView) ? UI.fxView : "trade";
+    return h("div", { class: "bank-cols bank-fx phone" }, closed, quotes(F, cur), kit.seg(views, view, k => { UI.fxView = k; rerender(); }, "kind bk-kinds"),
+      view === "pos" ? positions(kit, F) : view === "orders" ? orders(kit, F) : ticket(kit, v, F, cur));
+  }
+  return h("div", { class: "bank-cols bank-fx" },
+    h("div", { class: "bank-stack" }, closed, quotes(F, cur), ticket(kit, v, F, cur)),
+    h("div", { class: "bank-stack" }, positions(kit, F), orders(kit, F)));
+}
+
+// ---------- 規則與小提示的「外匯」那一頁（ui_bank.js 的 helpSections 叫） ----------
+export function fxHelp(v) {
+  const F = v && v.fx, levels = (F && F.levels) || [[0, 20], [1, 30], [2, 40], [3, 50]];
+  return [
+    ["怎麼玩", [
+      "四對貨幣：美元／台幣、日圓／台幣、歐元／美元、美元／日圓，匯率照真實市場每分鐘更新。",
+      "只能開槓桿：做多是賭匯率漲，放空是賭匯率跌。保證金、損益都用籌碼。",
+      `倍數看信用等級：${levels.map(([lv, m], i) => `${lv} 級${i === levels.length - 1 ? "以上" : ""} ${m} 倍`).join("、")}。倍數越高，匯率動壹點點保證金就差很多。`]],
+    ["為什麼下一分鐘才成交", [
+      "開倉和平倉按下去都先排隊，下一分鐘的新價出來才用那個價成交。",
+      "匯率壹分鐘就會動，照畫面上的價成交，等於讓盯著真實行情的人先看答案。",
+      "掛單、停損、停利、強制平倉照每分鐘的價檢查；跳過去了，用碰到的那壹分鐘的價。"]],
+    ["什麼時候能交易", [
+      "週一到週五 24 小時，週末休市。",
+      "每天 05:00 換日會自動平倉，現在還不能留倉過夜。",
+      "抓不到新價超過幾分鐘，那壹對先暫停新開和平倉，標「未更新」。晚上台幣有時會暫停。"]],
+    ["費用", [
+      "買賣價差：開倉收壹次、平倉收壹次，進博物館資金。沒有隔夜利息。",
+      "掛單先鎖住保證金和費用；取消或到期就還給你，不收費。",
+      "保證金賠到剩太少會強制平倉。"]],
+  ];
+}

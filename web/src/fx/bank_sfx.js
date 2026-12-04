@@ -5,7 +5,7 @@
 // ================================================================
 import { sndFile } from "../core/ui_core.js";
 
-const IN = new Set(["bank:put", "bank:term", "bank:bond", "stock:buy", "stock:open"]);
+const IN = new Set(["bank:put", "bank:term", "bank:bond", "stock:buy", "stock:open", "fx:open", "fx:order"]);
 const PAY = new Set(["repay:", "stock:sellDebt"]);
 const ATM = new Set(["bank:take", "borrow:"]);
 const OUT = new Set(["stock:sell"]);
