@@ -67,7 +67,7 @@ function leadTrade(ctx, d) {
   const r = op === "buy" ? casStockBuy(L, ctx.house, id, d.n, ctx.day, ctx.t) : op === "sell" ? casStockSell(L, ctx.house, id, d.n, ctx.day, ctx.t)
     : op === "buyAmt" ? casStockBuyAmt(L, ctx.house, id, d.amt, ctx.day, ctx.t) : op === "sellAmt" ? casStockSellAmt(L, ctx.house, id, d.amt === "max" ? "max" : d.amt, ctx.day, ctx.t)
     : op === "open" ? casCopyLeadOpen(ctx.w, ctx.house, d, ctx.day, ctx.t) /* 主人欠錢擋下（模擬找到的洞） */ : op === "levset" ? casLevSet(L, ctx.house, d, ctx.day, ctx.t)
-    : op === "fxOrder" ? (casCopyDebt(ctx.w, ctx.day) ? { ok: false, reason: CAS_COPY.debt } : casFxOrder(L, ctx.house, d, ctx.day, ctx.t)) : op === "fxCancel" ? casFxCancel(L, d.no)
+    : op === "fxOrder" ? (casCopyDebt(ctx.w, ctx.day) ? { ok: false, reason: CAS_COPY.debt } : casFxOrder(L, ctx.house, d, ctx.day, ctx.t)) : op === "fxCancel" ? casFxCancel(L, ctx.house, d.no, ctx.day, ctx.t)
     : isFxPos(d.no) ? casFxClose(L, ctx.house, d.no, ctx.day, ctx.t) : casLevClose(L, ctx.house, d.no, ctx.day, ctx.t);
   if (r.ok) L.ver += 1;
   return r;

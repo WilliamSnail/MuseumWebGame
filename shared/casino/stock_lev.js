@@ -39,7 +39,7 @@ import { CAS_STOCK_LEV } from "./stock_lev_text.js";
 import { IN_IDS, casInAdvance, casInHouseFix, casInIdx, casInPrice, casInSecret, casInSeriesR } from "./stock_in.js";
 import { casFeeText, casStockFeePct, casStockHouseFix, casStockIdHalt, stBuyCost, stCents, stPx } from "./stock.js";
 import { TW_IDS, US_IDS, twIdx, usIdx } from "../stock/tw.js";
-import { FX_IDS, fxIdx, fxOpenDay, fxPair } from "../stock/fx.js";
+import { FX_IDS, fxIdx, fxNextReal, fxOpenDay, fxPair } from "../stock/fx.js";
 import { IN_STOCKS } from "../stock/in_text.js";
 import { OUT_STOCKS } from "../stock/text.js";
 
@@ -157,10 +157,12 @@ export const casLevPnl = (p, px) => Math.round((p.side === "long" ? stCents(px) 
 const lqNot = (px, qty, cv) => (cv > 0 && cv !== 1 ? Math.ceil(px * qty * cv) : stBuyCost(px, qty));
 export const casLevEquity = (p, px) => p.margin + casLevPnl(p, px);
 // 碰到強制平倉了嗎：保證金加損益 ≤ 原本保證金的 forcePct%
-export const casLevHit = (p, px) => casLevEquity(p, px) * 100 <= p.margin * lqC().forcePct;
+// 強平線：外匯另訂（NUM.casino.fx.forcePct，數值平衡 12-04 建議 30），其他照股票槓桿
+const lqForce = p => (p && p.mk === "fx" && NUM.casino.fx.forcePct > 0 ? NUM.casino.fx.forcePct : lqC().forcePct);
+export const casLevHit = (p, px) => casLevEquity(p, px) * 100 <= p.margin * lqForce(p);
 // 強制平倉價（顯示用）：做多是「碰到就平倉」的最高價，放空是最低價
 export function casLevLiqPx(p) {
-  const f = lqC().forcePct / 100, hit = c => casLevHit(p, c / 100), e = stCents(p.entry), uq = p.qty * (p.cv > 0 ? p.cv : 1); // 用「分」找（價是小數兩位）；外匯的單位要乘 cv
+  const f = lqForce(p) / 100, hit = c => casLevHit(p, c / 100), e = stCents(p.entry), uq = p.qty * (p.cv > 0 ? p.cv : 1); // 用「分」找（價是小數兩位）；外匯的單位要乘 cv
   if (p.side === "long") { let x = Math.floor(e - f * p.margin / uq * 100); while (x + 1 < e && hit(x + 1)) x++; while (x > 0 && !hit(x)) x--; return Math.max(0, x) / 100; }
   let x = Math.ceil(e + f * p.margin / uq * 100); while (x - 1 > e && hit(x - 1)) x--; while (!hit(x)) x++;
   return x / 100;
@@ -265,7 +267,7 @@ function lqStopWhy(pos, ref, stop, take) {
 const lqStopText = (stop, take, id) => casFill(CAS_STOCK_LEV.stopSet, { stop: stop ? lqPxW(id, stop) : CAS_STOCK_LEV.unset, take: take ? lqPxW(id, take) : CAS_STOCK_LEV.unset });
 
 // ---------- 開倉 ----------
-const lqOpenPos = S => S.pos.reduce((a, p) => a + p.margin, 0); // 開著的部位放了多少本金（保證金）合計：上限算本金，不算部位大小（決定 0157，翊文 11-26）
+const lqOpenPos = (S, fx) => S.pos.filter(p => (p.mk === "fx") === !!fx).reduce((a, p) => a + p.margin, 0); // 外匯和其他分開算本金上限（決定 0171） // 開著的部位放了多少本金（保證金）合計：上限算本金，不算部位大小（決定 0157，翊文 11-26）
 const lqCostOf = (side, notional, margin, id) => {
   const fee = Math.ceil(notional * lqFeePct(id) / 100); // 手續費：算部位
   const carry = side === "long" ? Math.ceil((notional - margin) * lqRate(id, "interestPct") / 100) : Math.ceil(notional * lqRate(id, "borrowPct") / 100); // 做多：借的錢的利息；放空：借券費
@@ -314,7 +316,7 @@ export function casLevOpen(w, house, args, day, t, src) {
   const opensToday = S.opens.day === day ? S.opens.n : 0;
   if (C.opensDay > 0 && opensToday >= C.opensDay) return { ok: false, reason: casFill(T.opens, { n: C.opensDay }) }; // opensDay 0＝不限（11-19 翊文取消）
   if (lqT(t) && S.last[id] && +t - S.last[id] < C.coolMin * 60000) return { ok: false, reason: casFill(T.cool, { n: Math.max(1, Math.ceil((C.coolMin * 60000 - (+t - S.last[id])) / 60000)) }) };
-  const notional = lqNot(px, qty, cv), margin = Math.ceil(notional / lev), level = casLevLevel(w), limit = casLevPosLimit(level), used = lqOpenPos(S);
+  const notional = lqNot(px, qty, cv), margin = Math.ceil(notional / lev), level = casLevLevel(w), limit = mk === "fx" ? Math.floor(NUM.casino.fx.posLimit * lqScale(level)) : casLevPosLimit(level), used = lqOpenPos(S, mk === "fx");
   if (used + margin > limit) return { ok: false, reason: casFill(T.posLimit, { limit: casNum(limit), level, used: casNum(used), add: casNum(margin) }) };
   const H = mk === "in" || mk === "grp" ? casLevHouseFix(house) : null;
   if (H) {
@@ -326,7 +328,7 @@ export function casLevOpen(w, house, args, day, t, src) {
   // 停損停利可以用 % 給（stopPct、takePct）：照實際成交價（px）算，不用畫面上的價（11-19 翊文：「虧 3% 就賣」實際要是 3%）
   const pctPx = (pct, up) => { const v = +pct; return Number.isFinite(v) && v > 0 ? Math.round(px * (up ? 1 + v / 100 : 1 - v / 100) * 100) / 100 : null; };
   const stop = A.stopPct != null ? pctPx(A.stopPct, side === "short") : lqPxArg(A.stop), take = A.takePct != null ? pctPx(A.takePct, side !== "short") : lqPxArg(A.take);
-  const probe = { id, side, entry: px, qty, margin, cv }, sWhy = lqStopWhy(probe, px, stop, take); // 停損停利有問題就整張單不開
+  const probe = { id, mk, side, entry: px, qty, margin, cv }, sWhy = lqStopWhy(probe, px, stop, take); // 停損停利有問題就整張單不開
   if (sWhy) return { ok: false, reason: sWhy };
   // 成交
   if (mk === "grp") { const rr = gsLevTrade(house, id, side === "long" ? 1 : -1, qty, day, t); if (!rr.ok) return { ok: false, reason: rr.reason }; gsLevBook(house, id, side === "long" ? qty : -qty); }
@@ -445,6 +447,11 @@ export function casLevSweep(w, house, day, t, src) {
     if (pos.mk !== "in" && pos.mk !== "grp" && casStockHouseFix(house).peg.ev.some(e => e.id === pos.id && e.seq > pos.peg)) { out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, pos.px, t, "flat"))); continue; }
     const path = src.path(pos.id, pos.day, pos.chk) || [];
     const h = casLevCheck(pos, path);
+    if (h.hit && pos.mk === "fx") { // 外匯：碰到之後用下一個真的新價成交（不撿跳一下又回來的壞價，數值平衡 12-04）；還沒有就先等
+      const k = pos.chk + 1 + h.k, nx = fxNextReal(house && house._fx, pos.id, pos.day, k);
+      if (nx) { out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, nx.px, t, h.why))); continue; }
+      if (!(lqDay(day) && pos.day < day)) { pos.chk = k - 1; pos.px = h.px; continue; }
+    }
     if (h.hit) { out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, h.px, t, h.why))); continue; }
     pos.chk += path.length;
     if (path.length) pos.px = path[path.length - 1];

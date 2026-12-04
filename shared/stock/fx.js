@@ -20,8 +20,10 @@ export const fxIdx = t => { const ms = (+t + 3 * 3600000) % 86400000; return Mat
 // 這個遊戲日開不開（週一到週五）
 export const fxOpenDay = day => { if (!fxDay(day)) return false; const [y, m, d] = day.split("-").map(Number), wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return wd >= 1 && wd <= 5; };
 // 報價（真實匯率）→ 四對的遊戲價、真實價、cv。q ＝ { USDTWD, USDJPY, EURUSD }（缺的那對回 null）
-export function fxFromQuotes(q) {
-  const ok = v => Number.isFinite(+v) && +v > 0, out = { px: {}, real: {}, cv: {} };
+//  meta（可以不給）＝ { t: { USDTWD: 報價時間 ms, … }, src: { USDTWD: "cnbc"|"yahoo", … } }：成交只用「報價時間比上一個新、來源沒換」的價（數值平衡 12-04 找到的洞）
+export function fxFromQuotes(q, meta) {
+  const ok = v => Number.isFinite(+v) && +v > 0, out = { px: {}, real: {}, cv: {}, qt: {}, src: {} }, M = meta || {}, MT = M.t || {}, MS = M.src || {};
+  const dep = { fx_usdtwd: ["USDTWD"], fx_usdjpy: ["USDJPY"], fx_eurusd: ["EURUSD"], fx_jpytwd: ["USDTWD", "USDJPY"] };
   const rate = { fx_usdtwd: ok(q.USDTWD) ? +q.USDTWD : null, fx_usdjpy: ok(q.USDJPY) ? +q.USDJPY : null, fx_eurusd: ok(q.EURUSD) ? +q.EURUSD : null };
   rate.fx_jpytwd = rate.fx_usdtwd && rate.fx_usdjpy ? rate.fx_usdtwd / rate.fx_usdjpy : null;
   const toTwd = { TWD: 1, USD: rate.fx_usdtwd, JPY: rate.fx_jpytwd };
@@ -31,6 +33,8 @@ export function fxFromQuotes(q) {
     out.real[p.id] = Math.round(r * p.scale) / p.scale;
     out.px[p.id] = Math.round(r * p.scale);
     out.cv[p.id] = c / p.scale;
+    const ts = dep[p.id].map(k => +MT[k]).filter(x => x > 0); if (ts.length === dep[p.id].length) out.qt[p.id] = Math.min(...ts);
+    const sr = dep[p.id].map(k => MS[k]).filter(Boolean); if (sr.length) out.src[p.id] = sr.join("+");
   }
   return out;
 }
@@ -39,18 +43,25 @@ export function fxDocTick(doc, got, t) {
   const D = doc && typeof doc === "object" ? JSON.parse(JSON.stringify(doc)) : {};
   const day = fxGameDay(t), idx = fxIdx(t);
   D.days = D.days && typeof D.days === "object" ? D.days : {};
-  D.px = D.px || {}; D.cv = D.cv || {}; D.real = D.real || {}; D.stale = {};
+  D.px = D.px || {}; D.cv = D.cv || {}; D.real = D.real || {}; D.stale = {}; D.qt = D.qt || {}; D.src = D.src || {};
   if (!fxOpenDay(day)) { D.t = +t; D.day = day; D.idx = idx; return D; }
   const today = D.days[day] || (D.days[day] = { ser: {} });
+  if (!today.gap) today.gap = {};
   for (const p of FX_PAIRS) {
-    const id = p.id, fresh = got && got.px[id] > 0;
-    if (fresh) { D.px[id] = got.px[id]; D.cv[id] = got.cv[id]; D.real[id] = got.real[id]; } else D.stale[id] = true;
+    const id = p.id;
+    let fresh = !!(got && got.px[id] > 0);
+    const qt = got && got.qt ? +got.qt[id] : 0, sr = got && got.src ? got.src[id] : null;
+    if (fresh && qt > 0 && D.qt[id] > 0 && qt <= D.qt[id]) fresh = false; // 報價時間沒前進（CNBC 有時給兩分多鐘前的價）：不是新價
+    const switched = fresh && sr && D.src[id] && sr !== D.src[id]; // 換了來源（CNBC ↔ Yahoo 有固定價差）：這個價照記、不拿來成交
+    if (fresh) { D.px[id] = got.px[id]; D.cv[id] = got.cv[id]; D.real[id] = got.real[id]; if (qt > 0) D.qt[id] = qt; if (sr) D.src[id] = sr; } else D.stale[id] = true;
     const last = D.px[id];
     if (!(last > 0)) continue;
-    const a = today.ser[id] || (today.ser[id] = []);
-    while (a.length < idx) a.push(a.length ? a[a.length - 1] : last); // 缺的分鐘照前一個價（今天第一個價之前就用這個價）
+    const a = today.ser[id] || (today.ser[id] = []), g = today.gap[id] || (today.gap[id] = []);
+    while (a.length < idx) { g.push(a.length); a.push(a.length ? a[a.length - 1] : last); } // 缺的分鐘照前一個價補（今天第一個價之前就用這個價），記在 gap：不拿來成交
     a[idx] = last;
     a.length = idx + 1;
+    if (!fresh || switched) g.push(idx);
+    today.gap[id] = [...new Set(g.filter(i => i <= idx))];
   }
   const keep = Object.keys(D.days).filter(fxDay).sort().slice(-FX_KEEP_DAYS);
   for (const k of Object.keys(D.days)) if (!keep.includes(k)) delete D.days[k];
@@ -62,5 +73,13 @@ export function fxPrevClose(doc, day, id) {
   if (!doc || !doc.days) return null;
   const ds = Object.keys(doc.days).filter(d => d < day).sort();
   for (let i = ds.length - 1; i >= 0; i--) { const a = doc.days[ds[i]].ser && doc.days[ds[i]].ser[id]; if (Array.isArray(a) && a.length) return a[a.length - 1]; }
+  return null;
+}
+// 某一分鐘之後第一個「真的抓到的」價：{ idx, px }（gap 的分鐘跳過）；還沒有就 null。成交都用這個（數值平衡 12-04：只用真的新價成交）
+export function fxNextReal(doc, id, day, fromIdx) {
+  const T = doc && doc.days && doc.days[day], a = T && T.ser && T.ser[id];
+  if (!Array.isArray(a)) return null;
+  const gap = new Set((T.gap && T.gap[id]) || []);
+  for (let i = Math.max(0, fromIdx + 1); i < a.length; i++) if (!gap.has(i) && a[i] > 0) return { idx: i, px: a[i] };
   return null;
 }

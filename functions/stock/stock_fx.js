@@ -15,31 +15,32 @@ async function fetchCnbc() {
   const syms = Object.values(CNBC);
   const r = await fetch("https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=" + encodeURIComponent(syms.join("|")) + "&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json", { headers: UA, signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error("CNBC 回 " + r.status);
-  const list = (((await r.json()) || {}).FormattedQuoteResult || {}).FormattedQuote || [], q = {};
-  for (const [k, sym] of Object.entries(CNBC)) { const x = list.find(v => v.symbol === sym), n = x ? parseFloat(String(x.last).replace(/,/g, "")) : NaN; if (n > 0) q[k] = n; }
-  return q;
+  const list = (((await r.json()) || {}).FormattedQuoteResult || {}).FormattedQuote || [], q = {}, t = {};
+  for (const [k, sym] of Object.entries(CNBC)) { const x = list.find(v => v.symbol === sym), n = x ? parseFloat(String(x.last).replace(/,/g, "")) : NaN; if (n > 0) { q[k] = n; const ms = Date.parse(x.last_time || x.last_timedate || ""); if (ms > 0) t[k] = ms; } }
+  return { q, t };
 }
 async function fetchYahoo(missing) {
-  const q = {};
+  const q = {}, t = {};
   for (const k of missing) {
     try {
       const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(YAHOO[k])}?interval=1m&range=1d`, { headers: UA, signal: AbortSignal.timeout(8000) });
       if (!r.ok) continue;
       const m = (((await r.json()) || {}).chart || {}).result, px = m && m[0] && m[0].meta ? +m[0].meta.regularMarketPrice : NaN;
-      if (px > 0) q[k] = px;
+      if (px > 0) { q[k] = px; const ms = +m[0].meta.regularMarketTime * 1000; if (ms > 0) t[k] = ms; }
     } catch (e) { /* 抓不到就算了 */ }
   }
-  return q;
+  return { q, t };
 }
 // 抓一次、接進文件。回傳一句給記錄看的
 export async function fxRun(nowMs) {
   const day = fxGameDay(nowMs);
   if (!fxOpenDay(day)) return "外匯休市";
-  let q = {}, err = null;
-  try { q = await fetchCnbc(); } catch (e) { err = e && e.message; }
+  let q = {}, t = {}, err = null;
+  const src = {};
+  try { const c = await fetchCnbc(); q = c.q; t = c.t; for (const k of Object.keys(q)) src[k] = "cnbc"; } catch (e) { err = e && e.message; }
   const miss = Object.keys(CNBC).filter(k => !(q[k] > 0));
-  if (miss.length) Object.assign(q, await fetchYahoo(miss));
-  const got = Object.keys(q).length ? fxFromQuotes(q) : null;
+  if (miss.length) { const y = await fetchYahoo(miss); Object.assign(q, y.q); Object.assign(t, y.t); for (const k of Object.keys(y.q)) src[k] = "yahoo"; }
+  const got = Object.keys(q).length ? fxFromQuotes(q, { t, src }) : null; // 報價時間沒前進、換了來源的價：照記、不拿來成交（shared/stock/fx.js 的 fxDocTick）
   await db().runTransaction(async tx => {
     const s = await tx.get(docRef());
     tx.set(docRef(), fxDocTick(s.exists ? s.data() : null, got, nowMs));
