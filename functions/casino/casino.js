@@ -56,7 +56,7 @@ import { nwSanPublic, whCard, whCrowdMood, whMoodPublic, wmWriteVisit, wtAdvance
 import { gsAdvance, gsBuy, gsCancel, gsIs, gsOrder, gsSell, gsView } from "../shared/casino/stock_grp.js";
 import { casSellForDebt } from "../shared/casino/debt.js";
 import { casCopyLeadMark, casCopySnap, casCopyTouch } from "../shared/casino/copy.js";
-import { casFxApply, casFxCancel, casFxClose, casFxOpen, casFxOrder, casFxSweep, casFxTakeNotes, casFxView } from "../shared/casino/fx.js";
+import { casFxApply, casFxChart, casFxCancel, casFxClose, casFxOpen, casFxOrder, casFxSweep, casFxTakeNotes, casFxView } from "../shared/casino/fx.js";
 import { stocksFx } from "../stock/stock_fx.js";
 import { casAdvisorExtend, casAdvisorLetter } from "../shared/casino/advisor.js";
 import { MAIL_DAYS } from "../shared/social/mailbox.js";
@@ -600,7 +600,7 @@ export const casino = onCall(async req => {
       casInUsed(ctx.w, ctx.house, "craft", ctx.day);
       return shape(ctx);
     });
-    case "fx": return play(req, me, {}, ctx => actFx(ctx, d)); // 外匯（決定 0171）
+    case "fx": if (String(d.op || "") === "chart") { const h = { }; casFxApply(h, await stocksFx()); return casFxChart(h, String(d.id || ""), String(d.tf || "line"), taipeiDay(now())); } return play(req, me, {}, ctx => actFx(ctx, d)); // 外匯（決定 0171）；chart 走勢圖只讀，不進交易
     case "stock": return play(req, me, {}, ctx => actStock(ctx, d)); // 股票：買、賣（11-14） // 銀行廳打開時拿壹次（回答裡的 bankHall，每個賭場動作的回答也都有）
     case "advisor": return play(req, me, {}, ctx => actAdvisor(ctx, d)); // 財經專員：同意延期（決定 0093 第 3 件）
     case "borrow": return play(req, me, {}, ctx => actBorrow(ctx, d));

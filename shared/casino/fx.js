@@ -135,8 +135,28 @@ export function casFxView(w, house, day, t, src) {
     const nw = src.now(p.id), prev = D ? fxPrevClose(D, day, p.id) : null;
     return { id: p.id, name: p.name, base: p.base, quote: p.quote, scale: p.scale, px: nw.px, real: nw.px > 0 ? nw.px / p.scale : null, chg: prev > 0 && nw.px > 0 ? (nw.px - prev) / prev : null, open: !!nw.open, stale: !!nw.stale, cv: nw.cv || 0, maxLev: casLevMaxLev("fx", level), spread: +((C.spread || {})[p.id] || 0) };
   });
-  const positions = S.pos.filter(p => p.mk === "fx").map(p => { const nw = src.now(p.id), now = nw.px > 0 && p.day === day ? nw.px : p.px; return { no: p.no, id: p.id, name: fxPair(p.id).name, side: p.side, lev: p.lev, units: p.qty, entry: p.entry, px: now, margin: p.margin, pnl: casLevPnl(p, now), liq: casLevLiqPx(p), stop: p.stop || null, take: p.take || null, pending: false, closing: F.q.some(x => x.k === "close" && x.no === p.no) }; })
-    .concat(F.q.filter(x => x.k === "open").map(x => ({ no: x.no, id: x.id, name: fxPair(x.id).name, side: x.side, lev: x.lev, margin: x.margin, pending: true })));
+  const positions = S.pos.filter(p => p.mk === "fx").map(p => { const nw = src.now(p.id), now = nw.px > 0 && p.day === day ? nw.px : p.px; return { no: p.no, id: p.id, name: fxPair(p.id).name, side: p.side, lev: p.lev, units: p.qty, entry: p.entry, px: now, margin: p.margin, pnl: casLevPnl(p, now), liq: casLevLiqPx(p), stop: p.stop || null, take: p.take || null, pending: false, closing: F.q.some(x => x.k === "close" && x.no === p.no), pend: F.q.some(x => x.k === "close" && x.no === p.no) ? "close" : null }; })
+    .concat(F.q.filter(x => x.k === "open").map(x => ({ no: x.no, id: x.id, name: fxPair(x.id).name, side: x.side, lev: x.lev, margin: x.margin, pending: true, pend: "open" })));
   return { on: !!C.on, open: fxOpenDay(day), pairs, positions, orders: F.o.map(o => ({ no: o.no, id: o.id, name: fxPair(o.id).name, side: o.side, lev: o.lev, margin: o.margin, px: o.px, exp: o.exp })),
-    levels: (C.levels || []).map(x => x.slice()), credit: level, maxLev: casLevFxCap(level), orderDays: C.orderDays, minMargin: C.minMargin, notes: F.notes.slice() };
+    levels: (C.levels || []).map(x => x.slice()), credit: level, maxLev: casLevFxCap(level), orderDays: C.orderDays, minMargin: C.minMargin, force: NUM.casino.stockLev.forcePct / 100, notes: F.notes.slice() }; // force：保證金剩幾成強平（外匯先沿用股票槓桿的）
+}
+// 走勢圖（12-04 翊文：「外匯介面有像股票一樣有匯率線嗎?」「可以做k線嗎」）：只回一對、要的時候才拿（不塞進每次的銀行回應）。
+//  tf：line 今天的線（每分鐘的價，超過 300 點就抽樣）；5、15、60 分鐘 K；day 日 K（伺服器只留 8 天的每分鐘價，日 K 最多 8 根）。
+//  K 棒 ＝ [那段第一分鐘是第幾分鐘, 開, 高, 低, 收]；日 K 的第一欄是日子。價都是遊戲價（真實匯率 × scale）
+export function casFxChart(house, id, tf, day) {
+  const D = house && house._fx, P = fxPair(id);
+  if (!D || !D.days || !P) return { ok: false, reason: CAS_FX.bad };
+  const days = Object.keys(D.days).filter(d => fqDay(d) && d <= day).sort(), ser = d => (D.days[d] && D.days[d].ser && D.days[d].ser[id]) || [];
+  const out = { ok: true, id, tf, scale: P.scale, name: P.name };
+  if (tf === "line") {
+    const a = ser(days[days.length - 1] || day), step = Math.max(1, Math.ceil(a.length / 300));
+    out.day = days[days.length - 1] || day; out.step = step; out.line = a.filter((_, i) => i % step === 0 || i === a.length - 1);
+    return out;
+  }
+  if (tf === "day") { out.candles = days.map(d => { const a = ser(d); return a.length ? [d, a[0], Math.max(...a), Math.min(...a), a[a.length - 1]] : null; }).filter(Boolean); return out; }
+  const n = [5, 15, 60].includes(+tf) ? +tf : 15, keep = Math.ceil((n === 60 ? 5 : n === 15 ? 2 : 1) * 1440 / n); // 60 分 K 看 5 天、15 分 K 看 2 天、5 分 K 看 1 天
+  const all = [];
+  for (const d of days) { const a = ser(d); for (let i = 0; i < a.length; i += n) { const seg = a.slice(i, i + n); all.push([d + " " + String(Math.floor((i + 300) / 60) % 24).padStart(2, "0") + ":" + String((i + 300) % 60).padStart(2, "0"), seg[0], Math.max(...seg), Math.min(...seg), seg[seg.length - 1]]); } }
+  out.candles = all.slice(-keep);
+  return out;
 }
