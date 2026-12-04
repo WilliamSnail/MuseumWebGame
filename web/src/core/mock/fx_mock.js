@@ -12,7 +12,7 @@ export function fxMock(mode) {
   const nm = id => pairs.find(p => p.id === id).name;
   const pos = (no, id, side, lev, o) => Object.assign({ no, id, name: nm(id), side, lev, pending: false, closing: false }, o);
   return {
-    on: true, open, credit: 1, levels: [[0, 20], [1, 30], [2, 40], [3, 50]], maxLev: 30, orderDays: 7, minMargin: 1000, pairs, notes: [],
+    on: true, open, credit: 1, levels: [[0, 20], [1, 30], [2, 40], [3, 50]], maxLev: 30, orderDays: 7, minMargin: 1000, force: 0.3, posLimit: 50000000, pairs, notes: [],
     positions: empty ? [] : [
       pos(1, "fx_usdtwd", "long", 20, { units: 605632, entry: 32940, px: 33022, margin: 997000, pnl: 49662, liq: 32117, stop: 32800, take: null }),
       pos(2, "fx_usdjpy", "short", 30, { units: 273, entry: 16040, px: 16106, margin: 299279, pnl: -36942, liq: 16307, stop: null, take: 15800, closing: true }),
