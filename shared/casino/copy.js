@@ -9,9 +9,9 @@
 import { NUM } from "../core/config.js";
 import { casFill, casNum } from "./core.js";
 import { CAS_COPY } from "./copy_text.js";
-import { casFxClose, casFxOpen, casFxSweep } from "./fx.js";
+import { casFxClose, casFxHeld, casFxOpen, casFxSweep, casFxTakeNotes } from "./fx.js";
 import { ST_FRAC, STOCK_IDS, casStockBuyAmt, casStockFix, casStockHouseFix, casStockIdHalt, casStockPegSync, casStockSellAmt, stUnits, stUnitsValue } from "./stock.js";
-import { casLevClose, casLevEquity, casLevFix, casLevLevel, casLevMarket, casLevMaxLev, casLevOpen, casLevPayOwed, casLevSweep } from "./stock_lev.js";
+import { casLevClose, casLevEquity, casLevFix, casLevLevel, casLevMarket, casLevMaxLev, casLevOpen, casLevPayOwed, casLevSweep, casLevTakeNotes } from "./stock_lev.js";
 
 const cyC = () => NUM.casino.copy;
 const cyBox = x => !!x && typeof x === "object" && !Array.isArray(x);
@@ -62,7 +62,11 @@ export function casCopyTouch(w, house, day, t) {
   if (!cyBox(w.cp)) return;
   casCopyFix(w);
   const pts = cyBox(w.lev) && cyBox(w.lev.cr) ? cyN(w.lev.cr.pts) : 0;
-  for (const s of casCopySubs(w)) { s.lev.cr.pts = pts; casFxSweep(s, house, day, t); casLevSweep(s, house, day, t); casLevPayOwed(s, house, day); casStockPegSync(s, house); } // 小錢包的信用等級跟主人一樣（不然永遠是 0 級、只能 2 倍）
+  for (const s of casCopySubs(w)) {
+    s.lev.cr.pts = pts; casFxSweep(s, house, day, t); casLevSweep(s, house, day, t); casLevPayOwed(s, house, day); casStockPegSync(s, house); // 小錢包的信用等級跟主人一樣（不然永遠是 0 級、只能 2 倍）
+    const who = s === w.cp.lead ? CAS_COPY.whoLead : casFill(CAS_COPY.whoFollow, { nick: s.nick });
+    for (const text of casLevTakeNotes(s).concat(casFxTakeNotes(s))) cyTell(w, casFill(CAS_COPY.subNote, { who, text })); // 小錢包的提示沒有畫面會讀：轉給主人（12-04 測試實測：外匯沒成交、強平都沒人知道）
+  }
 }
 
 // 要讓錢包主人知道的事（停損、抽成、結束）：放進銀行的提示 w.stk.notes，下次任何銀行、賭場回應帶出去（casStockTakeNotes）。
@@ -148,7 +152,8 @@ export function casCopySnap(w, house, nick, day) {
   const st = cyStats(L, house), eq = st.eq, spot = {}, lev = [];
   for (const id of STOCK_IDS) { const v = stUnitsValue(cyPx(house, id), stUnits(L.stk, id)); if (v > 0 && eq > 0) spot[id] = Math.round(v / eq * 1e6) / 1e6; }
   for (const p of L.lev.pos) if (eq > 0 && (p.mk === "tw" || p.mk === "us" || p.mk === "fx")) lev.push({ no: p.no, id: p.id, side: p.side, lev: p.lev, f: Math.round(p.margin / eq * 1e6) / 1e6 });
-  return { on: !!L.on, nick: String(nick || "").slice(0, 24), ver: L.ver, day: day || null, eq, ret30: st.ret, retAll: st.all, dd: st.dd, cash: eq > 0 ? Math.round(L.chips / eq * 1000) / 1000 : 1, spot, lev, tl: L.tl.slice(-20) };
+  const fx = L.lev.pos.some(p => p.mk === "fx") || !!(L.fx && ((L.fx.q || []).length || (L.fx.o || []).length)); // 有外匯的單或部位：跟單排程每分鐘都要碰帶單者（匯率每分鐘動、排隊的單下一分鐘成交）
+  return { fx, on: !!L.on, nick: String(nick || "").slice(0, 24), ver: L.ver, day: day || null, eq, ret30: st.ret, retAll: st.all, dd: st.dd, cash: eq > 0 ? Math.round(L.chips / eq * 1000) / 1000 : 1, spot, lev, tl: L.tl.slice(-20) };
 }
 
 // ---------- 跟單 ----------
@@ -233,7 +238,8 @@ export function casCopySync(F, snap, house, day, t, src, owner) {
   for (const x of snap.lev) {
     if (F.map[x.no] != null || halt(x.id) || debt) continue;
     const mk = casLevMarket(x.id), lev = Math.max(1, Math.min(x.lev, casLevMaxLev(mk, casLevLevel(F))));
-    let m = Math.min(Math.floor(x.f * base), Math.max(0, F.chips - F.owe)), r = null;
+    const avail = Math.max(0, F.chips - F.owe - casFxHeld(F)); // 排隊中的外匯開倉要付的錢先留著
+    let m = Math.min(Math.floor(x.f * base), mk === "fx" ? Math.floor(avail / (1 + lev * +((NUM.casino.fx.spread || {})[x.id] || 0) / 100)) : avail), r = null;
     for (let tries = 0; tries < 4 && m >= K.minTrade; tries++, m = Math.floor(m * 0.97)) {
       r = mk === "fx" ? casFxOpen(F, house, { id: x.id, side: x.side, lev, margin: m }, day, t, src) : casLevOpen(F, house, { id: x.id, side: x.side, lev, margin: m }, day, t, src);
       if (r.ok) break;
@@ -242,7 +248,7 @@ export function casCopySync(F, snap, house, day, t, src, owner) {
   }
   // 4. 買現股（留著要付的抽成）
   for (const [id, diff] of buys) {
-    const amt = Math.min(diff, Math.max(0, F.chips - F.owe));
+    const amt = Math.min(diff, Math.max(0, F.chips - F.owe - casFxHeld(F)));
     if (amt >= K.minTrade) ok(casStockBuyAmt(F, house, id, amt, day, t));
   }
   return { lines, done: false, did };
@@ -264,7 +270,7 @@ export function casCopySettle(fw, uid, lw, house, day, nick) {
     F.owe += fee; F.wk = wk;
   }
   if (!lw) F.owe = 0;
-  const paid = Math.min(F.owe, F.chips);
+  const paid = Math.min(F.owe, Math.max(0, F.chips - casFxHeld(F)));
   if (paid > 0) {
     F.chips -= paid; F.owe -= paid; lw.chips += paid; casCopyFix(lw).earn += paid; F.paid += paid;
     lines.push(casFill(gain > 0 ? CAS_COPY.feePaid : CAS_COPY.feeOwed, { nick: F.nick, gain: casNum(gain), fee: casNum(paid) }));

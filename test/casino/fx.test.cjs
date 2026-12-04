@@ -167,5 +167,23 @@ T("12-04 測試實測的洞：排隊平倉就是下一個新價平掉，之後�
     assert.strictEqual(s.w.lev.pos.length, 0); assert.strictEqual(s.w.fx.q.length, 0);
   }
 });
+T("12-04 測試實測：帶單者外匯在賠（股票＋保證金占比超過 100%）時，跟單者排隊的外匯保證金不能被拿去買股票；小帳戶的提示轉給主人", G => {
+  const s = world(G, 2), lead = s.w, fol = G.casWalletFix(G.casWalletNew(), D); fol.chips = 100000000;
+  for (const w of [lead, fol]) w.bond = Object.assign(w.bond || {}, { born: "2026-11-01" });
+  s.house.stk.px.greeneye = 10000;
+  assert.ok(G.casCopyLeadPut(lead, 2000000, D, s.house).ok); assert.ok(G.casCopyLeadSet(lead, true, s.house, D).ok);
+  const snap = G.casCopySnap(lead, s.house, "帶單者", D); assert.strictEqual(snap.fx, false);
+  snap.spot = { greeneye: 0.9 }; snap.lev = [{ no: 1, id: "fx_usdtwd", side: "long", lev: 20, f: 0.22 }]; // 帶單者的外匯賠了：加起來超過 100%
+  assert.ok(G.casCopyFollow(fol, "L1", snap, { amt: 500000, stop: 0 }, D).ok);
+  const F = fol.cp.f.L1; G.casCopySync(F, snap, s.house, D, s.t(2), undefined, fol);
+  assert.strictEqual(F.fx.q.length, 1, "外匯排隊了");
+  assert.ok(F.chips >= G.casFxHeld(F), "要付的錢還在：現金 " + F.chips + "、要付 " + G.casFxHeld(F));
+  const doc = G.fxDocTick(s.doc, G.fxFromQuotes(Q), s.t(3)); G.casFxApply(s.house, doc);
+  G.casCopyTouch(fol, s.house, D, s.t(3));
+  assert.strictEqual(F.lev.pos.length, 1, "成交了");
+  // 換日平倉的提示轉給主人
+  G.casCopyTouch(fol, s.house, "2026-12-07", null);
+  assert.ok(G.casStockTakeNotes(fol).some(t => /^跟 帶單者 的單：.*換日/.test(t)), "跟單者看得到跟單帳戶裡發生的事");
+});
 console.log(`${pass} passed, ${fail} failed（外匯）`);
 process.exit(fail ? 1 : 0);

@@ -140,6 +140,8 @@ export function casFxSweep(w, house, day, t, src) {
   }
   return out;
 }
+// 排隊中的開倉到時候要付多少（保證金＋價差）：錢沒有先扣，跟單調整、結抽成要把這筆留著，不能拿去買股票
+export const casFxHeld = w => (fqBox(w.fx) && Array.isArray(w.fx.q) ? w.fx.q : []).filter(x => x && x.k === "open").reduce((a, x) => a + fqN(x.margin) + Math.ceil(fqN(x.margin) * fqN(x.lev) * +((fqC().spread || {})[x.id] || 0) / 100), 0);
 export function casFxTakeNotes(w) { if (!fqBox(w.fx)) return []; const F = casFxFix(w), n = F.notes; F.notes = []; return n; }
 // 給畫面的（bankHall.fx）
 export function casFxView(w, house, day, t, src) {

@@ -27,5 +27,6 @@ export const CAS_COPY = {
   feeOwed: "跟 {nick} 的單：付了先前欠的 {fee} 抽成給 {nick}。", // 現金不夠、賣了股票之後才付的那壹次
   feeGot: "{nick} 跟你的單這週多賺了，你收到 {fee} 抽成。",
   done: "跟 {nick} 的單結束了，拿回 {n} 籌碼。",
+  subNote: "{who}：{text}", whoLead: "帶單帳戶", whoFollow: "跟 {nick} 的單", // 帶單、跟單帳戶裡發生的事（強平、停損、換日平倉、外匯沒成交）轉給主人
   stopHit: "跟 {nick} 的單碰到停損，開始賣出。",
 };
