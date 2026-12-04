@@ -1,0 +1,228 @@
+{
+  "day": 5,
+  "date": "2026-12-04",
+  "holiday": null,
+  "board": "公佈欄：年前，每位館友發壹份，照名冊壹格壹份。下面有人用鉛筆問了壹句：名冊要算到哪壹格？",
+  "books": [
+    {
+      "id": "5a",
+      "line": "w49-frames",
+      "title": "頁碼",
+      "spine": "舊帳本",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-ledger-page-big",
+      "pages": [
+        "阿秤把那本舊帳本攤在秤上。他說，今天它比昨天重了壹點，可是誰也沒有往裡面寫字。",
+        "帳本的頁碼不是從壹開始的，是壹個很大的數字。每壹頁上方，還印著分冊號。",
+        "你往前翻，翻到第壹頁。頁碼還是很大。\n前面應該還有很多頁，只是不在這本裡。",
+        "頁眉的分冊號，字很小。你想數它有幾位，數到壹半，阿秤把帳本闔上了。\n「數了，就得算進去。」",
+        "帳本闔起來的那壹下，書脊裡有水聲，很輕，八下，停了壹下。"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d5a",
+      "kind": "read",
+      "book": "5a",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "scale",
+      "says": "舊帳本今天比昨天重。你讀讀看，我只秤，不翻。",
+      "done": "頁碼那麼大，前面那些頁，總得有人收著。不是我。"
+    },
+    {
+      "id": "d5b",
+      "kind": "show",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      },
+      "giver": "postman",
+      "says": "今早送來壹個木箱，說是借來的畫。運單上沒寫從哪裡寄。",
+      "done": "箱子上的章，跟往來欄那枚壹個形狀。這枚不是我蓋的。"
+    },
+    {
+      "id": "d5c",
+      "kind": "make",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "hall",
+      "says": "今天餅乾日。做壹隻開心的佩佩，替我端盤子。我先數餅乾。",
+      "done": "整盤排滿了，最後壹格是空的。旁邊多壹片，還是熱的。",
+      "need": {
+        "心情": "開心"
+      }
+    },
+    {
+      "id": "d5d",
+      "kind": "view",
+      "exhibit": "portrait",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，畫廊那幅普通的肖像，你替我看壹眼，腳底下有沒有影子。",
+      "done": "R。有影子就好。借來那幅只剩影子，我不想比。"
+    },
+    {
+      "id": "d5e",
+      "kind": "deliver",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "clerk",
+      "says": "幫我記壹下：拍賣預展多壹個空框。你先交壹張委託，我好記帳。",
+      "done": "旁邊那壹行，今晚還是只寫了壹個字：「平」。",
+      "n": 1
+    },
+    {
+      "id": "d5f",
+      "kind": "fuse",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "number",
+      "says": "叫號：融合室，空畫框前面那壹格。壹位。",
+      "done": "叫號：下壹位。（號碼紙最後空白那格，今天擦掉的痕跡多了壹道。）",
+      "n": 1
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [],
+  "show": {
+    "title": "借來的畫",
+    "intro": "今天的特展是借來的。木箱從外面送進來，運單上沒有寄件的地址。旁邊是堂主今天烤的壹盤餅乾。",
+    "works": [
+      {
+        "id": "s5a",
+        "art": "frog",
+        "pick": {
+          "顏色": "綠",
+          "心情": "傷心",
+          "姿勢": "坐著"
+        },
+        "frame": "dark",
+        "fx": [
+          "shadow",
+          "faded"
+        ],
+        "san": "0/1D2",
+        "clue": "c-borrowed-stamp",
+        "title": "借來的畫",
+        "lines": [
+          "特展掛出壹幅借來的畫。畫裡只有壹個蹲著的、圓圓的影子，腳跟貼著地。看不到臉。",
+          "說明牌寫：這幅畫，比這間館早到壹點點。",
+          "畫框背面的館章，跟往來欄的空心圓章是同壹個形狀，只是章裡有字。編號是圖鑑最後壹格的下壹號。"
+        ]
+      },
+      {
+        "id": "s5b",
+        "frame": "plain",
+        "fx": [
+          "sepia"
+        ],
+        "san": "0/1D3",
+        "title": "夾在背面的照片",
+        "lines": [
+          "畫框背面夾著壹張照片，是另壹間館的展廳。格局跟我們壹模壹樣，圖鑑牆比我們多壹格。",
+          "照片裡的地板，同壹個位置也有壹道縫。縫是濕的。",
+          "櫃台後面坐著壹個人，背對著，在撥算盤。算盤旁邊，放著壹張摺得很小的紙。照片角落寫的日期，是明天。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#24201c'/>",
+          "<rect x='22' y='34' width='196' height='232' fill='#efe6d2'/>",
+          "<rect x='32' y='44' width='176' height='190' fill='#8a7556'/>",
+          "<rect x='32' y='44' width='176' height='112' fill='#a48d68'/>",
+          "<g fill='none' stroke='#5e4c34' stroke-width='1.4'>",
+          "<rect x='44' y='58' width='20' height='20'/><rect x='68' y='58' width='20' height='20'/><rect x='92' y='58' width='20' height='20'/><rect x='116' y='58' width='20' height='20'/>",
+          "<rect x='44' y='82' width='20' height='20'/><rect x='68' y='82' width='20' height='20'/><rect x='92' y='82' width='20' height='20'/><rect x='116' y='82' width='20' height='20'/>",
+          "<rect x='44' y='106' width='20' height='20'/><rect x='68' y='106' width='20' height='20'/><rect x='92' y='106' width='20' height='20'/><rect x='116' y='106' width='20' height='20'/></g>",
+          "<rect x='140' y='106' width='20' height='20' fill='#3e3222' opacity='.55' stroke='#3e3222' stroke-width='1.4'/>",
+          "<path d='M32 156 L208 156' stroke='#5e4c34' stroke-width='1.2'/>",
+          "<path d='M70 234 L84 204 L92 186 L98 170 L101 158' stroke='#2e261c' stroke-width='2.4' fill='none'/>",
+          "<path d='M71 232 L85 203 L93 185' stroke='#d8cbb0' stroke-width='.8' fill='none' opacity='.8'/>",
+          "<rect x='150' y='170' width='58' height='64' fill='#5a4932'/>",
+          "<rect x='150' y='166' width='58' height='6' fill='#6e5a3e'/>",
+          "<ellipse cx='176' cy='150' rx='9' ry='10' fill='#3a2f22'/>",
+          "<path d='M162 168 Q164 154 176 158 Q188 154 190 168 Z' fill='#3a2f22'/>",
+          "<rect x='184' y='160' width='20' height='7' fill='#2c2419'/>",
+          "<g fill='#d8cbb0'><circle cx='187' cy='163.5' r='1.2'/><circle cx='191' cy='163.5' r='1.2'/><circle cx='195' cy='163.5' r='1.2'/><circle cx='199' cy='163.5' r='1.2'/></g>",
+          "<rect x='156' y='161' width='5' height='4' fill='#efe6d2' transform='rotate(-12 158 163)'/>",
+          "<text x='170' y='258' font-size='11' fill='#7a6a4e' font-family='serif'>12·05</text></svg>"
+        ]
+      },
+      {
+        "id": "s5c",
+        "frame": "wood",
+        "fx": [],
+        "title": "餅乾日的烤盤",
+        "lines": [
+          "堂主今天烤了壹盤餅乾，排得整整齊齊。",
+          "最後壹格是空的。旁邊盤子外面多了壹片，還是熱的。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#3b302a'/>",
+          "<rect x='28' y='60' width='184' height='184' rx='8' fill='#8f9399'/>",
+          "<rect x='36' y='68' width='168' height='168' rx='4' fill='#a7abb0'/>",
+          "<g fill='#c9934f' stroke='#9c6b32' stroke-width='2'>",
+          "<circle cx='64' cy='96' r='18'/><circle cx='120' cy='96' r='18'/><circle cx='176' cy='96' r='18'/>",
+          "<circle cx='64' cy='152' r='18'/><circle cx='120' cy='152' r='18'/><circle cx='176' cy='152' r='18'/>",
+          "<circle cx='64' cy='208' r='18'/><circle cx='120' cy='208' r='18'/></g>",
+          "<circle cx='176' cy='208' r='18' fill='none' stroke='#8a8e93' stroke-width='1.5' stroke-dasharray='3 3'/>",
+          "<g fill='#5a3a1e'><circle cx='58' cy='92' r='2'/><circle cx='70' cy='100' r='2'/><circle cx='116' cy='90' r='2'/><circle cx='126' cy='102' r='2'/><circle cx='172' cy='94' r='2'/><circle cx='60' cy='150' r='2'/><circle cx='124' cy='148' r='2'/><circle cx='180' cy='156' r='2'/><circle cx='68' cy='204' r='2'/><circle cx='116' cy='212' r='2'/></g>",
+          "<circle cx='200' cy='268' r='16' fill='#d29d58' stroke='#9c6b32' stroke-width='2'/>",
+          "<path d='M196 248 Q192 238 198 230 M206 248 Q210 238 204 228' stroke='#ffffff' stroke-width='2.5' fill='none' opacity='.35' stroke-linecap='round'/></svg>"
+        ]
+      }
+    ]
+  },
+  "adds": [],
+  "market": [
+    {
+      "title": "島上攤子整排彈回來",
+      "line": "前兩天冷掉的島上那幾排，昨天開得低，收攤前整排亮回來，比早上多出壹大截。",
+      "tone": "up",
+      "ref": [
+        "bigassembly"
+      ]
+    },
+    {
+      "title": "三角電源行排到門外",
+      "line": "機房要的風扇和電源都向三角電源行訂，昨天攤前排到門外，牌價壹路掛到最高那格。",
+      "tone": "up",
+      "ref": [
+        "trianglepower"
+      ]
+    },
+    {
+      "title": "鑄晶坊只挪了壹格",
+      "line": "旁邊整排都在漲，島上鑄晶坊只往上挪了壹格；老闆說下週要分紅，先不動。",
+      "tone": "flat",
+      "ref": [
+        "islandforge"
+      ]
+    }
+  ],
+  "casino": {
+    "item": {
+      "id": "stampchip",
+      "name": "背面有章的籌碼",
+      "desc": "荷官今晚多收回壹枚籌碼，背面蓋著壹個圓章，跟往來欄那枚同形狀，只是章裡有字。",
+      "when": {
+        "type": "hands",
+        "n": 5
+      }
+    },
+    "note": "荷官把那枚有章的籌碼翻回正面。他說，這枚比這張桌子早到壹點點。"
+  },
+  "recap": "寄給第壹位收藏者的舊賀年卡，第壹個章是空心圓，日期比開館早。撥款公文旁寫著 472，尾碼暈開。"
+}
