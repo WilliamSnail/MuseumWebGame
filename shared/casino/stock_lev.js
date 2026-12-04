@@ -403,6 +403,7 @@ function lqSettle(w, house, S, pos, px, t, why) {
   if (why === "liq") S.notes.push(lqFxTxt(pos.id, casFill(T.liqNote, { name: lqName(pos.id), side: sideW, px: lqPxW(pos.id, px), back: casNum(back) })));
   if (why === "stop") S.notes.push(lqFxTxt(pos.id, casFill(T.stopNote, { name: lqName(pos.id), side: sideW, px: lqPxW(pos.id, px), back: casNum(back) })));
   if (why === "take") S.notes.push(lqFxTxt(pos.id, casFill(T.takeNote, { name: lqName(pos.id), side: sideW, px: lqPxW(pos.id, px), back: casNum(back) })));
+  if (why === "close" && pos.mk === "fx") S.notes.push(casFill(T.fxCloseNote, { name: lqName(pos.id), side: sideW, px: lqPxW(pos.id, px), back: casNum(back) }));
   if (why === "flat") S.notes.push(lqFxTxt(pos.id, casFill(T.flatNote, { name: lqName(pos.id), side: sideW, px: lqPxW(pos.id, px), back: casNum(back) })));
   if (clipped - owe > 0) S.notes.push(casFill(T.capNote, { over: casNum(clipped - owe) }));
   if (owe > 0) S.notes.push(casFill(T.owedNote, { over: casNum(owe) }));

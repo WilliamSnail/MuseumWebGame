@@ -23,6 +23,7 @@ export const CAS_STOCK_LEV = {
   openOkFx: "開「{name}」{side} {lev}×，{qty} 單位外幣，匯率 {px}，保證金 {margin}，價差 {fee}。強制平倉匯率 {liq}。", // 外匯（決定 0171）
   closeOk: "平倉「{name}」{side}，每股 {px}，{pnlWord} {pnl}，拿回 {back}（手續費 {fee}{taxText}）。",
   liqNote: "「{name}」{side} 碰到強制平倉價，在每股 {px} 平倉，拿回 {back}。",
+  fxCloseNote: "「{name}」{side} 平倉成交了，匯率 {px}，拿回 {back}。", // 外匯排隊的平倉（測試 12-04：原本成交了沒有提示）
   flatNote: "「{name}」{side} 收盤了，在每股 {px} 自動平倉（槓桿單和放空單不過夜），拿回 {back}。",
   stopBad: "停損價、停利價要是正整數（不設就留空）。",
   stopLong: "做多的停損價要低於現價 {px}。",

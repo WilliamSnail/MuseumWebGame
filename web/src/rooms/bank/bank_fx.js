@@ -69,7 +69,7 @@ function ticket(kit, v, F, p) {
   const send = m => {
     const x = size(m);
     const lines = [["貨幣對", p.name], ["方向", `${long ? "做多" : "放空"} ${lev}×`], ["保證金", fmt(m)], ["部位（約）", `${fmt(x.units)} ${baseCoin(p)}`],
-      order ? ["掛單匯率", rate(p, x.e)] : ["成交價", "下一分鐘的新價", "warn"], order ? ["成交價", "碰到之後的下壹個新價", "warn"] : null, order ? ["有效", `${f.days} 天，沒成交就取消`] : ["現在的匯率", rate(p, p.px)],
+      order ? ["掛單匯率", rate(p, x.e)] : ["成交價", "下一分鐘的新價", "warn"], order ? ["成交價", "碰到之後的下壹個新價", "warn"] : null, order ? ["有效", `${f.days} 個開盤日（週末不算），沒成交就取消`] : ["現在的匯率", rate(p, p.px)],
       sp > 0 ? ["價差（約，開倉收）", fmt(x.fee)] : null, ["強平匯率（約）", rate(p, x.liq), "warn"]];
     if (f.stopOn && f.stop > 0) lines.push(["停損", `虧 ${f.stop}% 匯率就平`]);
     if (f.takeOn && f.take > 0) lines.push(["停利", `賺 ${f.take}% 匯率就平`]);
@@ -102,7 +102,7 @@ function ticket(kit, v, F, p) {
     kit.seg([["now", "現在下單"], ["order", "掛單"]], f.mode, k => { f.mode = k; rerender(); }, "kind bk-kinds"),
     h("p", { class: "bank-fx-note" }, order ? `匯率碰到你填的價之後，用下壹個新價成交，不用盯著。掛的時候先扣住保證金和價差，取消、到期沒成交會退回。` : "按下去先排隊，下一分鐘的新價出來才成交（不是現在看到的價），排了就不能反悔。"),
     order ? h("div", { class: "bank-fx-at" }, atField, h("div", { class: "bank-fx-chips" }, [0.5, 1, 2].map(n => h("button", { type: "button", class: "bk-chip", onClick: () => near(n) }, `${long ? "−" : "＋"}${n}%`)))) : null,
-    order ? pickRow("有效幾天", Array.from({ length: F.orderDays || 7 }, (_, i) => [i + 1, ""]), f.days, n => { f.days = n; rerender(); }, n => `${n} 天`) : null,
+    order ? pickRow("有效幾個開盤日（週末不算）", Array.from({ length: F.orderDays || 7 }, (_, i) => [i + 1, ""]), f.days, n => { f.days = n; rerender(); }, n => `${n} 天`) : null,
     pickRow("倍數", levList, lev, n => { f.lev = n; rerender(); }, n => `${n}×`),
     h("p", { class: "bank-fx-note" }, `信用 ${F.credit} 級最多 ${max} 倍。`, nx ? `升到 ${nx[0]} 級可以到 ${nx[1]} 倍。` : "", Number.isFinite(limit) ? `本金 ${fmt(usedOf(F))}／${fmt(limit)}。` : ""),
     box,
