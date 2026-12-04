@@ -1,7 +1,7 @@
 // 外匯（決定 0171、docs/規劃/經濟/外匯規劃.md）：錢包 w.fx ＝ { q: 等下一分鐘成交的單, o: 掛單, seq, notes }。部位本身就是槓桿部位（w.lev.pos，市場 "fx"），強平、停損停利、一天淨賺上限都照 stock_lev.js。
 //  下一分鐘成交：開倉、平倉都先排進 q，記下單那一分鐘（idx）；有了下一分鐘的價（idx＋1）才用那個價成交。照畫面上的價成交等於讓看真實行情的人先看答案（坑的第三節）。
 //  掛單：做多「跌到多少就買」、放空「漲到多少就賣」，有效 days 天；每分鐘的價碰到就用那一分鐘的價成交（玩家不用在線上：下次碰到錢包時照每分鐘的價補算）。
-//  不先鎖錢：成交那一刻錢不夠就取消、寫一句。到期、取消都不收費。
+//  先鎖錢：排隊、掛單時保證金＋價差從籌碼搬到 w.fx.hold（錢還是玩家的，記帳算在 bkHeld）；成交時放回來再開倉，取消、到期、沒成交就還。不鎖的話排了之後把籌碼存進銀行、成交時失敗，等於看了下一分鐘的行情再免費取消（測試 12-04 在模擬器重現）。到期、取消都不收費。
 //  外匯每分鐘的價不存在莊家文件：伺服器每次把 stocksFx/latest 用 casFxApply 掛在 house._fx（不會被 JSON 寫出去）。
 import { NUM } from "../core/config.js";
 import { casFill, casNum } from "./core.js";
@@ -27,8 +27,14 @@ export function casFxFix(w) {
   F.o = (Array.isArray(F.o) ? F.o : []).filter(x => fqBox(x) && FX_IDS.includes(x.id) && x.px > 0 && fqDay(x.exp));
   F.seq = fqN(F.seq);
   F.notes = (Array.isArray(F.notes) ? F.notes : []).filter(x => typeof x === "string").slice(-8);
+  F.hold = F.q.concat(F.o).reduce((a, x) => a + fqN(x.lock), 0); // 永遠由排隊的單和掛單算出來
   return F;
 }
+// 這張單要先鎖多少：保證金＋價差（開倉時 casLevOpen 收的）
+const fqCost = A => fqN(A.margin) + Math.ceil(fqN(A.margin) * Math.floor(+A.lev) * +((fqC().spread || {})[A.id] || 0) / 100);
+const fqLock = (w, F, x) => { x.lock = fqCost(x); w.chips -= x.lock; F.hold += x.lock; };
+// 放回籌碼（成交前、取消、到期、沒成交）
+export function casFxRelease(w, x) { const n = fqN(x && x.lock); if (!n) return 0; x.lock = 0; w.chips += n; if (fqBox(w.fx)) w.fx.hold = Math.max(0, fqN(w.fx.hold) - n); return n; }
 const fqNote = (F, s) => { F.notes.push(s); F.notes = F.notes.slice(-8); };
 // 某一分鐘當成「現在」的價來源：只換這一對的 now，其他照舊（給 casLevOpen、casLevClose 用）
 const fqAt = (src, id, px, idx, cv) => ({ now: x => (x === id ? { px, idx, open: true, cv, lag: 0, stale: false } : src.now(x)), path: src.path, close: src.close });
@@ -45,7 +51,7 @@ function fqCheck(w, house, A, day, t, src) {
   if (!(lev >= 1) || lev > max) return casFill(T.levBad, { max });
   const m = fqN(A.margin);
   if (m < C.minMargin) return casFill(T.minMargin, { n: casNum(C.minMargin) });
-  if (m > w.chips) return casFill(T.poor, { n: casNum(Math.max(0, w.chips)) });
+  if (fqCost(A) > w.chips) return casFill(T.poor, { n: casNum(Math.max(0, w.chips)) });
   return null;
 }
 // 開倉：排進「下一分鐘成交」。no 先給（跟單要對單號）
@@ -56,6 +62,7 @@ export function casFxOpen(w, house, args, day, t, src) {
   const nw = src.now(A.id);
   S.seq += 1;
   const q = { k: "open", no: S.seq, id: A.id, side: A.side, lev: Math.floor(+A.lev), margin: fqN(A.margin), stopPct: A.stopPct != null ? +A.stopPct : null, takePct: A.takePct != null ? +A.takePct : null, day, idx: nw.idx };
+  fqLock(w, F, q);
   F.q.push(q);
   return { ok: true, no: q.no, lines: [casFill(CAS_FX.queued, { name: fxPair(A.id).name })] };
 }
@@ -82,6 +89,7 @@ export function casFxOrder(w, house, args, day, t, src) {
   if (A.side === "long" ? px >= nw.px : px <= nw.px) return { ok: false, reason: A.side === "long" ? CAS_FX.limitLong : CAS_FX.limitShort };
   S.seq += 1;
   const o = { no: S.seq, id: A.id, side: A.side, lev: Math.floor(+A.lev), margin: fqN(A.margin), px, day, idx: nw.idx, exp: fqAdd(day, days - 1), stopPct: A.stopPct != null ? +A.stopPct : null, takePct: A.takePct != null ? +A.takePct : null };
+  fqLock(w, F, o);
   F.o.push(o);
   return { ok: true, no: o.no, lines: [casFill(CAS_FX.orderOk, { name: fxPair(A.id).name, exp: o.exp.slice(5).split("-").join("/") })] };
 }
@@ -113,7 +121,7 @@ export function casFxSweep(w, house, day, t, src) {
       if (!casLevFix(w, day).pos.some(p => p.no === q.no) && !F.q.some(x => x.k === "open" && x.no === q.no)) F.q = F.q.filter(x => !(x.k === "close" && x.no === q.no)); // 平掉了、或早就不在（強平、停損）；還在排隊開倉的等它先成交
       continue;
     }
-    F.q.splice(F.q.indexOf(q), 1);
+    F.q.splice(F.q.indexOf(q), 1); casFxRelease(w, q);
     const r = casLevOpen(w, house, { id: q.id, side: q.side, lev: q.lev, margin: q.margin, stopPct: q.stopPct, takePct: q.takePct }, nx.day, t, fqAt(src, q.id, nx.px, nx.idx, +src.now(q.id).cv));
     if (r.ok) { r.pos.no = q.no; out.push({ k: "open", no: q.no, ok: true }); } else fqNote(F, casFill(T.openFail, { name: fxPair(q.id).name, why: r.reason }));
   }
@@ -131,17 +139,17 @@ export function casFxSweep(w, house, day, t, src) {
     if (hit) {
       const nx = fqNext(D, o.id, hit.d, hit.idx, day); // 碰到之後的下一個真的新價成交（不撿跳一下又回來的壞價）
       if (!nx) continue;
-      F.o.splice(F.o.indexOf(o), 1);
+      F.o.splice(F.o.indexOf(o), 1); casFxRelease(w, o);
       const r = casLevOpen(w, house, { id: o.id, side: o.side, lev: o.lev, margin: o.margin, stopPct: o.stopPct, takePct: o.takePct }, nx.day, t, fqAt(src, o.id, nx.px, nx.idx, +src.now(o.id).cv));
       if (r.ok) { r.pos.no = o.no; fqNote(F, casFill(T.orderFill, { name: fxPair(o.id).name })); } else fqNote(F, casFill(T.openFail, { name: fxPair(o.id).name, why: r.reason }));
       out.push({ k: "order", no: o.no, ok: r.ok });
-    } else if (last && (day > last.d || fqNext(D, o.id, last.d, last.i - 1, day))) F.o.splice(F.o.indexOf(o), 1); // 取消生效
-    else if (day > o.exp) { F.o.splice(F.o.indexOf(o), 1); fqNote(F, casFill(T.orderExp, { name: fxPair(o.id).name })); }
+    } else if (last && (day > last.d || fqNext(D, o.id, last.d, last.i - 1, day))) { F.o.splice(F.o.indexOf(o), 1); casFxRelease(w, o); } // 取消生效
+    else if (day > o.exp) { F.o.splice(F.o.indexOf(o), 1); casFxRelease(w, o); fqNote(F, casFill(T.orderExp, { name: fxPair(o.id).name })); }
   }
   return out;
 }
-// 排隊中的開倉到時候要付多少（保證金＋價差）：錢沒有先扣，跟單調整、結抽成要把這筆留著，不能拿去買股票
-export const casFxHeld = w => (fqBox(w.fx) && Array.isArray(w.fx.q) ? w.fx.q : []).filter(x => x && x.k === "open").reduce((a, x) => a + fqN(x.margin) + Math.ceil(fqN(x.margin) * fqN(x.lev) * +((fqC().spread || {})[x.id] || 0) / 100), 0);
+// 排隊中的開倉還沒鎖的錢（鎖了的已經不在籌碼裡；只剩鎖之前排的舊單）：跟單調整、結抽成要把這筆留著
+export const casFxHeld = w => (fqBox(w.fx) && Array.isArray(w.fx.q) ? w.fx.q : []).filter(x => x && x.k === "open" && !fqN(x.lock)).reduce((a, x) => a + fqCost(x), 0);
 export function casFxTakeNotes(w) { if (!fqBox(w.fx)) return []; const F = casFxFix(w), n = F.notes; F.notes = []; return n; }
 // 給畫面的（bankHall.fx）
 export function casFxView(w, house, day, t, src) {
