@@ -59,6 +59,7 @@
 | **瀏覽器 console 的 `window.__qa`**（只有開發版）：進房間、換帳號、叫伺服器、撥前端日期 | `await __qa.enter("銀行")`；`__qa.as("聊乙")`；`await __qa.casino({act:"giver",op:"info"})`；`__qa.date(1)`（`web/src/core/qa_hooks.js`） |
 | **德州／牌桌守恆快照**：錢包＋桌上（扣旅客）＋莊家＋已知世界＋預算＋館＋政府，每手對 `--base` 看差是不是 0 | `npm run qa:holdem -- --set 7 --pid <牌桌號碼> --base <第壹次的 total>` |
 | **跟單實測**（決定 0169）：假造今天的美股盤中價、叫一次每分鐘的跟單排程 `copyRun`、看帶單和跟單帳戶、查帳（`casBookGap`）。模擬器沒有行情也不跑排程 | `npm run qa:copy -- --set 6 market redclaw=1.2`；`run --full`；`show 帶單甲 跟單乙`；`book --save`／`book` |
+| **外匯實測**（決定 0171）：假造匯率歷史、推進下一分鐘的新價（或這分鐘抓不到）、真的去 CNBC 抓一次、看錢包裡的排隊單／掛單／部位。模擬器不跑抓價排程 | `npm run qa:fx -- --set 6 seed`；`tick USDTWD=32.6`（`--n 3`、`--gap`）；`real`；`show 甲 乙` |
 | 看哪幾套本機模擬器有人在用、是誰開的 | `npm run local -- --list` |
 | **賭場、銀行不用登入就能看**（假伺服器 `web/src/core/mock_net.js`，網址 `#casino:餐車`、`#bank:財報`；`ui:check` 也用它）；重錄假資料、比對形狀跟不跟得上伺服器 | `npm run mock:record -- --set 6`（`--check` 只比對） |
 | 用假的 Discord 簽名打模擬器的 `discordBot`，走完綁定、加入、獎勵、各個指令、整手 21 點（按鈕、seq、別人的按鈕）、遊戲和 Discord 接續、次數共用、存檔、outbox（冷卻、失敗、沒 token）（不連真的 Discord，模擬器的 Function 把「會發的訊息」寫進 `discordTestSent`） | 先 `npm run local -- --set 5 --port 5285`（背景），再 `node tools/content/discord_fake.cjs --set 5`（`--show` 印幾則回覆看長相）；單打一個指令：`--cmd 'pepe-莊家' --user 12345`（Git Bash 不要寫開頭的 /）。**改了 `shared/` 或 `functions/` 要重開模擬器**（規則是開的時候才複製進去的） |

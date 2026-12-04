@@ -60,6 +60,7 @@
     "qa:holdem": "node tools/dev/qa_holdem.cjs",
     "mock:record": "node tools/dev/mock_record.cjs",
     "qa:copy": "node tools/dev/qa_copy.cjs",
+    "qa:fx": "node tools/dev/qa_fx.cjs",
     "functions:shared": "node tools/release/copy_shared.cjs",
     "level:new": "node tools/content/new_level.cjs",
     "fb": "node tools/fb/fb_run.cjs",
