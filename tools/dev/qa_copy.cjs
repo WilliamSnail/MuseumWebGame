@@ -50,7 +50,7 @@ async function main() {
     const prev = (await db.doc("stocksUs/latest").get()).data() || null;
     const doc = usDoc(prev, day, ids, G.mkLen("us", day), rels, closed);
     await db.doc("stocksUs/latest").set(Object.assign(doc, { updatedAt: Date.now() }));
-    console.log(`美股 ${day} ${closed ? "休市" : "開盤中"}；改的：${rest.join(" ") || "（沒有）"}。伺服器有 8 秒快取。`);
+    console.log(`美股 ${day} ${closed ? "休市" : "開盤中"}；改的：${rest.join(" ") || "（沒有）"}。`);
     return;
   }
   if (cmd === "run") {
@@ -60,15 +60,7 @@ async function main() {
     console.log("copyRun →", await m.copyRun(full ? fullTime(t, G.NUM.casino.copy.syncMin) : t + (Math.floor(t / 60000) % G.NUM.casino.copy.syncMin === 0 ? 60000 : 0)));
     process.exit(0);
   }
-  if (cmd === "book") {
-    const house = await getData("casinoHouse/main"), wallets = (await list("casinoWallets")).map(d => JSON.parse(d.data.data));
-    const snap = G.casBookSnap(wallets, house, 0, day), file = path.join(os.tmpdir(), `pepe_qa_copy_book_${set}.json`);
-    if (save) { const opening = G.casBookGap(snap, 0); fs.writeFileSync(file, JSON.stringify({ opening })); console.log(`基準記好了：${opening.toLocaleString("en-US")}（${wallets.length} 個錢包）`); return; }
-    if (!fs.existsSync(file)) throw new Error("還沒有基準：先 book --save");
-    const { opening } = JSON.parse(fs.readFileSync(file, "utf8"));
-    console.log(`casBookGap ＝ ${G.casBookGap(snap, opening)}（錢包 ${wallets.length} 個，籌碼 ${snap.chips.toLocaleString("en-US")}、小錢包等 ${snap.bank.toLocaleString("en-US")}、莊家 ${snap.house.bankroll.toLocaleString("en-US")}）`);
-    return;
-  }
+  if (cmd === "book") { console.log(await bookNow(G, set, await adminDb(set), day, save)); process.exit(0); }
   if (cmd === "show") {
     const house = await getData("casinoHouse/main"), members = await list("members");
     for (const nick of rest) {
@@ -87,10 +79,19 @@ async function main() {
   }
   throw new Error("用法看檔案開頭：market、run、show、book");
 }
+// 全館查帳：save ＝ 記下現在當基準；不然回「casBookGap ＝ n」那一行（0 ＝ 對）。qa_run.cjs 也用這個
+async function bookNow(G, set, db, day, save) {
+  const house = JSON.parse((await db.doc("casinoHouse/main").get()).data().data), wallets = (await db.collection("casinoWallets").get()).docs.map(d => JSON.parse(d.data().data));
+  const snap = G.casBookSnap(wallets, house, 0, day), file = path.join(os.tmpdir(), `pepe_qa_copy_book_${set}.json`);
+  if (save) { const opening = G.casBookGap(snap, 0); fs.writeFileSync(file, JSON.stringify({ opening })); return `基準記好了：${opening.toLocaleString("en-US")}（${wallets.length} 個錢包）`; }
+  if (!fs.existsSync(file)) throw new Error("還沒有基準：先 book --save");
+  const { opening } = JSON.parse(fs.readFileSync(file, "utf8"));
+  return `casBookGap ＝ ${G.casBookGap(snap, opening)}（錢包 ${wallets.length} 個，籌碼 ${snap.chips.toLocaleString("en-US")}、小錢包等 ${snap.bank.toLocaleString("en-US")}、莊家 ${snap.house.bankroll.toLocaleString("en-US")}）`;
+}
 // firebase-admin 指到模擬器（用 functions/ 自己裝的那份，跟 copy.js 是同壹個實例）
 async function adminDb(set) {
   const P = ports(set);
-  Object.assign(process.env, { GCLOUD_PROJECT: PROJECT, FIRESTORE_EMULATOR_HOST: `127.0.0.1:${P.fs}`, FIREBASE_DATABASE_EMULATOR_HOST: `127.0.0.1:${P.rtdb}`, FIREBASE_CONFIG: JSON.stringify({ projectId: PROJECT, databaseURL: `https://${PROJECT}.firebaseio.com` }) });
+  Object.assign(process.env, { FUNCTIONS_EMULATOR: "true" /* 行情不快取 */, GCLOUD_PROJECT: PROJECT, FIRESTORE_EMULATOR_HOST: `127.0.0.1:${P.fs}`, FIREBASE_DATABASE_EMULATOR_HOST: `127.0.0.1:${P.rtdb}`, FIREBASE_CONFIG: JSON.stringify({ projectId: PROJECT, databaseURL: `https://${PROJECT}.firebaseio.com` }) });
   const dir = path.join(ROOT, "functions");
   const req = require("module").createRequire(path.join(dir, "package.json"));
   const url = n => pathToFileURL(req.resolve(n)).href;
@@ -100,4 +101,4 @@ async function adminDb(set) {
   return store.getFirestore();
 }
 if (require.main === module) main().catch(e => { console.error("✗", e.stack || e.message); process.exit(1); });
-module.exports = { parseRels, usDoc, fullTime, adminDb };
+module.exports = { parseRels, usDoc, fullTime, adminDb, bookNow };

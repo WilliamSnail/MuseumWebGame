@@ -194,7 +194,7 @@ export const stockUsTick = onSchedule({ schedule: "* 4-16 * * 1-5", timeZone: "A
 // ---------- 給 functions/casino/casino.js 讀 ----------
 // 今天的資料放在記憶體 US_CACHE_MS 毫秒（錨點每 15 分鐘才變，價是用時間算的，不必每次都讀）。讀不到就用舊的，沒有就當沒資料（美股不開）
 let usCache = null, usCacheAt = 0;
-const US_CACHE_MS = 8 * 1000; // 直接用真實價：價每分鐘變，快取壹下下就好
+const US_CACHE_MS = process.env.FUNCTIONS_EMULATOR === "true" ? 0 : 8 * 1000; // 模擬器裡不快取：實測改完假行情不用等 // 直接用真實價：價每分鐘變，快取壹下下就好
 export async function stocksUs() {
   if (usCache && Date.now() - usCacheAt < US_CACHE_MS) return usCache;
   try { const s = await docRef().get(); usCache = s.exists ? s.data() : null; }

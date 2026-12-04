@@ -82,3 +82,7 @@
   .bank-fx .bk-chips.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bank-fx .bk-sec .bk-chips.five:has(> :nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* 貨幣對前面的小國旗（bank_fx_flags.js，翊文 12-04） */
+.bank-fx-flags { display: inline-flex; gap: 2px; flex: none; }
+.bank-fx-flag { display: block; width: 22px; height: 15px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
