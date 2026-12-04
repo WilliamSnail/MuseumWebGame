@@ -22,7 +22,7 @@ import { flowPane } from "./bank_flow.js";
 import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { UNIT_TABS, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
 import { stNm } from "./bank_emo.js"; import { copyHelp, copyPane } from "./bank_copy.js"; // 跟單（決定 0169）
 import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
-import { fxHelp, fxPane } from "./bank_fx.js"; // 外匯（決定 0171）
+import { fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
 import { CAS_FLOW_NODES, CAS_FLOW_ORGS } from "../../../../shared/casino/report.js";
 import { actDone } from "../../panels/ui_story.js";
 
@@ -1026,7 +1026,7 @@ function creditPanel(c) {
     h("div", { class: "bank-lv" }, h("span", { class: "bank-lv-seal", "aria-hidden": "true" }, h("b", null, String(c.level)), h("i", null, "級")),
       h("span", { class: "bank-lv-t" }, h("b", null, `信用 ${c.level} 級`), c.name ? h("em", null, c.name) : null, h("small", null, `信用點 ${c.pts}`))),
     h("p", { class: "bank-meta sm" }, c.nextText || (c.next > 0 ? `再 ${c.next} 點升 ${c.level + 1} 級（信用點 ${c.pts}）。` : `已經是最高級（信用點 ${c.pts}）。`), c.nextText ? `（信用點 ${c.pts}）` : ""),
-    h("p", { class: "bank-meta sm" }, `槓桿最高 ${c.maxLev}×・本金 ${fmt(Math.round(c.posUsed / 10000))} 萬／${fmt(Math.round(c.posLimit / 10000))} 萬`),
+    h("p", { class: "bank-meta sm" }, `${c.word || "槓桿"}最高 ${c.maxLev}×・本金 ${fmt(Math.round(c.posUsed / 10000))} 萬／${fmt(Math.round(c.posLimit / 10000))} 萬`),
     c.why ? h("p", { class: "bank-hint" }, c.why) : null);
 }
 function ticker(v, dup) { // dup：在股票頁籤，行情表已經有了，只有手機直拿才留這條（拿來換股）
@@ -1268,13 +1268,14 @@ SCREENS.bank = root => {
   const trading = lead && (tab === "stock" || tab === "fx"), lv = trading ? leadView(v) : null; // lv：帶單帳戶的股票、外匯
   const body = trading ? (lv ? PANES[tab](lv) : h("p", { class: "bank-demo" }, "正在拿帶單帳戶的資料……")) : PANES[tab](v);
   root.classList.toggle("bank-lead", lead);
+  const sv = tab === "fx" ? fxSide(lv || v) : lv || v; // 右欄：外匯頁的信用卡寫外匯的上限
   const tabs = h("div", { class: "bank-tabs", role: "tablist" }, TABS.map(([id, name]) => h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "bank-tabbtn" + (id === tab ? " on" : "") + (lead && LEAD_OFF.has(id) ? " off" : ""), "aria-disabled": lead && LEAD_OFF.has(id) ? "true" : null, onClick: () => { if (lead && LEAD_OFF.has(id)) { leadNo(); return; } if (id === "auction") { go("gallery", { tab: "auction" }, { action: false }); return; } UI.bankTab = id; rerender(); } },
     h("span", { class: "bank-ti", html: TAB_ICON[id] }), h("span", null, name), id === "stock" && tab !== "stock" && v.stocks && v.stocks.list.some(x => x.fresh) ? h("i", { class: "bank-dot", "aria-label": "有股票的價格變了" }) : null)));
   root.append(roomHead("Yuga Bot 銀行", v.econ ? `存錢有利息，借錢要還，買股票看行情。今天景氣：${v.econ.idx > 0.3 ? "好 ▲" : v.econ.idx < -0.3 ? "差 ▼" : "普通"}` : "存錢有利息，借錢要還。", helpBtn(v)),
     leadBar(), tabs, // 店員、阿秤在銀行：頭像在房間頂上「這裡現在 N 人」那顆鈕，點開才看（11-22，ui_roomnow.js；原本兩張大卡插在這裡，手機上把財報推到螢幕外）
     // 示範資料要壹眼看得出來（11-15 玩家：「進到銀行好像持倉變成官方還是別人的了」——其實是連不上時的示範資料，手機版又把那行藏起來了）：
     //   上面壹條紅色橫幅（手機也顯示）＋整頁斜的「示範資料」浮水印（.bank-stage.is-demo）
-    h("div", { class: "onescreen-main" }, h("div", { class: "bank-stage" + (v.demo && !UI.bankLoading ? " is-demo" : "") }, v.demo ? h("p", { class: "bank-demo" + (UI.bankLoading ? "" : " warn"), role: UI.bankLoading ? null : "alert" }, UI.bankLoading ? "正在跟銀行拿資料……" : UI.bankErr ? `示範資料，不是你的帳戶：連不上銀行（${UI.bankErr}）。你的錢和股票都還在，等壹下再進來。` : "示範資料，不是你的帳戶：登入之後才看得到自己的錢和股票。") : null, body), lead ? leadSide(lv || v, { panel, creditPanel }) || side(v) : side(v)),
+    h("div", { class: "onescreen-main" }, h("div", { class: "bank-stage" + (v.demo && !UI.bankLoading ? " is-demo" : "") }, v.demo ? h("p", { class: "bank-demo" + (UI.bankLoading ? "" : " warn"), role: UI.bankLoading ? null : "alert" }, UI.bankLoading ? "正在跟銀行拿資料……" : UI.bankErr ? `示範資料，不是你的帳戶：連不上銀行（${UI.bankErr}）。你的錢和股票都還在，等壹下再進來。` : "示範資料，不是你的帳戶：登入之後才看得到自己的錢和股票。") : null, body), lead ? leadSide(sv, { panel, creditPanel }) || side(v) : side(sv)),
     v.stocks && tab !== "copy" && tab !== "fx" && !lead ? ticker(v, tab === "stock") : null); // 股票還沒開：不畫今日行情（測試 11-13：空的行情條被切）；跟單、外匯頁不畫（手機高度留給名單、下單和部位）
   mountMood(root, "bank"); // 房間效果：吊燈、景氣的冷暖、看板的光
   requestAnimationFrame(() => { const on = tabs.querySelector(".on"); if (on) tabs.scrollLeft += on.getBoundingClientRect().left - tabs.getBoundingClientRect().left - (tabs.clientWidth - on.offsetWidth) / 2; }); // 頁籤多了（手機放不下）：選中的那顆捲到中間

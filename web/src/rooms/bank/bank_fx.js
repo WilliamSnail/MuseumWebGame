@@ -30,6 +30,16 @@ const limitOf = F => (F.posLimit > 0 ? Math.floor(F.posLimit * (100 + NUM.casino
 const usedOf = F => (F.positions || []).reduce((a, x) => a + (x.margin || 0), 0);
 const form = () => (UI.fxForm || (UI.fxForm = { side: "long", lev: 10, mode: "now", margin: 100000, stopOn: true, stop: 0.5, takeOn: false, take: 1, days: 3, at: "", atFor: "" }));
 
+// 外匯頁籤右欄的信用卡：等級、點數照舊，倍數和本金換成外匯的（本來寫的是股票槓桿的上限，12-04 實測）
+export function fxSide(v) {
+  const F = v.fx, c = v.stocks && v.stocks.credit;
+  if (!F || F.on === false || !c) return v;
+  const nx = levNext(F), pts = nx ? Math.max(0, nx[0] * NUM.casino.stockLev.credit.ptsPerLevel - c.pts) : 0, limit = limitOf(F);
+  const credit = Object.assign({}, c, { word: "外匯", maxLev: levNow(F), posUsed: usedOf(F), posLimit: Number.isFinite(limit) ? limit : 0,
+    nextText: nx ? `再 ${pts} 點信用升到 ${nx[0]} 級，外匯就能開到 ${nx[1]}×。` : "外匯的倍數已經全部解鎖。" });
+  return Object.assign({}, v, { stocks: Object.assign({}, v.stocks, { credit }) });
+}
+
 // ---------- 報價 ----------
 function quotes(F, cur) {
   return h("div", { class: "bank-fx-pairs", role: "group", "aria-label": "貨幣對" }, F.pairs.map(p => {

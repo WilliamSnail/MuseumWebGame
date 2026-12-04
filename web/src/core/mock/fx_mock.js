@@ -8,11 +8,11 @@ const SPREAD = { fx_usdtwd: 0.03, fx_jpytwd: 0.04, fx_eurusd: 0.02, fx_usdjpy: 0
 export function fxMock(mode) {
   if (mode === "off") return null;
   const open = mode !== "closed", empty = mode === "empty";
-  const pairs = FX_PAIRS.map(p => ({ id: p.id, name: p.name, base: p.base, quote: p.quote, scale: p.scale, px: PX[p.id][0], real: PX[p.id][0] / p.scale, chg: PX[p.id][1], open, stale: mode === "stale" && p.id === "fx_usdtwd", cv: PX[p.id][2], maxLev: 30, spread: SPREAD[p.id] }));
+  const pairs = FX_PAIRS.map(p => ({ id: p.id, name: p.name, base: p.base, quote: p.quote, scale: p.scale, px: PX[p.id][0], real: PX[p.id][0] / p.scale, chg: PX[p.id][1], open, stale: mode === "stale" && p.id === "fx_usdtwd", cv: PX[p.id][2], maxLev: 20, spread: SPREAD[p.id] }));
   const nm = id => pairs.find(p => p.id === id).name;
   const pos = (no, id, side, lev, o) => Object.assign({ no, id, name: nm(id), side, lev, pending: false, closing: false }, o);
   return {
-    on: true, open, credit: 1, levels: [[0, 20], [1, 30], [2, 40], [3, 50]], maxLev: 30, orderDays: 7, minMargin: 1000, force: 0.3, posLimit: 50000000, pairs, notes: [],
+    on: true, open, credit: 0, levels: [[0, 20], [1, 30], [2, 40], [3, 50]], maxLev: 20, orderDays: 7, minMargin: 1000, force: 0.3, posLimit: 50000000, pairs, notes: [],
     positions: empty ? [] : [
       pos(1, "fx_usdtwd", "long", 20, { units: 605632, entry: 32940, px: 33022, margin: 997000, pnl: 49662, liq: 32117, stop: 32800, take: null }),
       pos(2, "fx_usdjpy", "short", 30, { units: 273, entry: 16040, px: 16106, margin: 299279, pnl: -36942, liq: 16307, stop: null, take: 15800, closing: true }),
