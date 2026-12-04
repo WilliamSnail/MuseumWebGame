@@ -19,7 +19,7 @@ export const CAS_FX = {
   limitLong: "做多的掛單要比現在的匯率低（跌到才買）；要現在買就直接下單。",
   limitShort: "放空的掛單要比現在的匯率高（漲到才空）；要現在空就直接下單。",
   orderOk: "{name}：掛好了，有效到 {exp}。",
-  orderCancel: "掛單取消了，沒有收費。",
+  orderCancel: "掛單會在下壹分鐘取消（這壹分鐘碰到的照樣成交），沒有收費。",
   orderFill: "{name}：掛單成交了。",
   orderExp: "{name}：掛單到期沒成交，取消了，沒有收費。",
 };

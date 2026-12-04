@@ -343,7 +343,7 @@ export const actAdvisor = (ctx, d) => {
 export const actFx = (ctx, d) => {
   const op = String(d.op || "");
   const r = op === "open" ? casFxOpen(ctx.w, ctx.house, d, ctx.day, ctx.t) : op === "close" ? casFxClose(ctx.w, ctx.house, d.no, ctx.day, ctx.t) : op === "levset" ? casLevSet(ctx.w, ctx.house, d, ctx.day, ctx.t)
-    : op === "order" ? casFxOrder(ctx.w, ctx.house, d, ctx.day, ctx.t) : op === "cancel" ? casFxCancel(ctx.w, d.no) : { ok: false, reason: "沒有這個動作" };
+    : op === "order" ? casFxOrder(ctx.w, ctx.house, d, ctx.day, ctx.t) : op === "cancel" ? casFxCancel(ctx.w, ctx.house, d.no, ctx.day, ctx.t) : { ok: false, reason: "沒有這個動作" };
   return r.ok ? shape(ctx, { lines: r.lines }) : no(r);
 };
 export const actStock = (ctx, d) => {

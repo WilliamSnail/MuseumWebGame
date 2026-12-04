@@ -16,6 +16,31 @@ function world(G, minutes, f) {
   const w = G.casWalletFix(G.casWalletNew(), D); w.chips = 100000000;
   return { house, w, doc, t: m => at(D, 6, m) };
 }
+T("數值平衡 12-04 的洞：補上去的分鐘、報價時間沒前進的價不成交；排隊的開倉不能免費取消；掛單取消等下一分鐘", G => {
+  const s = world(G, 2);
+  assert.ok(G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000 }, D, s.t(2)).ok);
+  let doc = G.fxDocTick(s.doc, null, s.t(3)); G.casFxApply(s.house, doc); G.casFxSweep(s.w, s.house, D, s.t(3));
+  assert.strictEqual(s.w.lev.pos.length, 0, "沒抓到的分鐘不成交");
+  const old = G.fxFromQuotes(Q, { t: { USDTWD: 1, USDJPY: 1, EURUSD: 1 } });
+  doc = G.fxDocTick(doc, G.fxFromQuotes(Q, { t: { USDTWD: 5, USDJPY: 5, EURUSD: 5 } }), s.t(4));
+  doc = G.fxDocTick(doc, old, s.t(5)); G.casFxApply(s.house, doc);
+  assert.ok(doc.days[D].gap.fx_usdtwd.includes(5), "報價時間倒退：標成不能成交");
+  G.casFxSweep(s.w, s.house, D, s.t(5)); assert.strictEqual(s.w.lev.pos.length, 1, "第 4 分鐘是真的新價，成交");
+  const no = s.w.lev.pos[0].no;
+  doc = G.fxDocTick(doc, G.fxFromQuotes(Q, { t: { USDTWD: 8, USDJPY: 8, EURUSD: 8 } }), s.t(6)); G.casFxApply(s.house, doc); // 有新價才能再下單（沒新價的那分鐘暫停）
+  // 排隊開倉後馬上平：不是免費取消，會開了再平（付兩次價差）
+  assert.ok(G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000 }, D, s.t(6)).ok);
+  const q2 = s.w.fx.q[0].no; assert.ok(G.casFxClose(s.w, s.house, q2, D, s.t(6)).ok);
+  assert.strictEqual(s.w.fx.q.length, 2, "開倉和平倉都排著");
+  // 掛單取消：下一分鐘才生效
+  assert.ok(G.casFxOrder(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000, px: 32990, days: 1 }, D, s.t(6)).ok);
+  const o = s.w.fx.o[0]; assert.ok(G.casFxCancel(s.w, s.house, o.no, D, s.t(6)).ok); assert.strictEqual(s.w.fx.o.length, 1, "還在");
+  doc = G.fxDocTick(doc, G.fxFromQuotes(Object.assign({}, Q, { USDTWD: 32.98 }), { t: { USDTWD: 9, USDJPY: 9, EURUSD: 9 } }), s.t(7));
+  doc = G.fxDocTick(doc, G.fxFromQuotes(Q, { t: { USDTWD: 10, USDJPY: 10, EURUSD: 10 } }), s.t(8)); G.casFxApply(s.house, doc);
+  G.casFxSweep(s.w, s.house, D, s.t(8));
+  assert.strictEqual(s.w.fx.o.length, 0); assert.ok(s.w.lev.pos.some(p => p.no === o.no), "取消那一分鐘的下一分鐘碰到了：照樣成交");
+  assert.ok(no > 0);
+});
 const total = (G, s) => G.casBookTotal(G.casBookSnap([s.w], s.house, 0, null));
 
 T("報價 → 遊戲價、cv；日圓兌台幣用兩個匯率算", G => {
@@ -55,16 +80,20 @@ T("倍數照信用分級：0 級 20 倍，超過擋", G => {
   assert.ok(!G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 21, margin: 10000 }, D, s.t(2)).ok);
   assert.ok(G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000 }, D, s.t(2)).ok);
 });
-T("50 倍反向 1% 就強平（保證金剩一半）", G => {
+T("50 倍、外匯強平線 30%：反向 1.4% 就強平，用碰到之後的下一個價成交", G => {
   const s = world(G, 2); s.w.lev = { cr: { pts: 100 } }; G.casLevFix(s.w);
   assert.ok(G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 50, margin: 100000 }, D, s.t(2)).ok, "信用夠高才開得了 50 倍");
   let doc = G.fxDocTick(s.doc, G.fxFromQuotes(Q), s.t(3)); G.casFxApply(s.house, doc); G.casFxSweep(s.w, s.house, D, s.t(3));
   assert.strictEqual(s.w.lev.pos.length, 1);
-  doc = G.fxDocTick(doc, G.fxFromQuotes(Object.assign({}, Q, { USDTWD: 33 * 0.99 })), s.t(4)); G.casFxApply(s.house, doc);
+  assert.strictEqual(G.NUM.casino.fx.forcePct, 30);
+  doc = G.fxDocTick(doc, G.fxFromQuotes(Object.assign({}, Q, { USDTWD: 33 * 0.985 })), s.t(4)); G.casFxApply(s.house, doc);
   G.casLevSweep(s.w, s.house, D, s.t(4));
-  assert.strictEqual(s.w.lev.pos.length, 0, "跌 1% 強平");
+  assert.strictEqual(s.w.lev.pos.length, 1, "碰到了，等下一個價");
+  doc = G.fxDocTick(doc, G.fxFromQuotes(Object.assign({}, Q, { USDTWD: 33 * 0.99 })), s.t(5)); G.casFxApply(s.house, doc);
+  G.casLevSweep(s.w, s.house, D, s.t(5));
+  assert.strictEqual(s.w.lev.pos.length, 0, "下一個價強平"); assert.strictEqual(s.w.tl[s.w.tl.length - 1].p, Math.round(33 * 0.99 * 1000), "用下一個價（反彈的那個），不是碰到的那個");
 });
-T("掛單：碰到就用那一分鐘的價成交；到期沒成交取消、不收費", G => {
+T("掛單：碰到之後用下一個真的新價成交（不撿跳一下又回來的壞價）；到期沒成交取消、不收費", G => {
   const s = world(G, 2), c0 = s.w.chips;
   const r = G.casFxOrder(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000, px: 32900, days: 2 }, D, s.t(2));
   assert.ok(r.ok, r.reason);
@@ -73,19 +102,19 @@ T("掛單：碰到就用那一分鐘的價成交；到期沒成交取消、不�
   let doc = s.doc;
   for (const [m, v] of [[3, 32.95], [4, 32.88], [5, 32.95]]) doc = G.fxDocTick(doc, G.fxFromQuotes(Object.assign({}, Q, { USDTWD: v })), s.t(m));
   G.casFxApply(s.house, doc); G.casFxSweep(s.w, s.house, D, s.t(5));
-  assert.strictEqual(s.w.lev.pos.length, 1); assert.strictEqual(s.w.lev.pos[0].entry, 32880, "第 4 分鐘碰到，用那分鐘的價");
+  assert.strictEqual(s.w.lev.pos.length, 1); assert.strictEqual(s.w.lev.pos[0].entry, 32950, "第 4 分鐘碰到 32.88，用第 5 分鐘的 32.95");
   assert.strictEqual(s.w.fx.o.length, 0);
   const s2 = world(G, 2); G.casFxOrder(s2.w, s2.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000, px: 30000, days: 1 }, D, s2.t(2));
   const c1 = s2.w.chips; G.casFxSweep(s2.w, s2.house, "2026-12-05", at("2026-12-05", 6));
   assert.strictEqual(s2.w.fx.o.length, 0, "到期取消"); assert.strictEqual(s2.w.chips, c1, "不收費");
   assert.ok(c0 > 0);
 });
-T("週末休市不能下單；換日前沒成交的排隊單取消", G => {
+T("週末休市不能下單；休市前沒成交的排隊單等下一個開盤日", G => {
   const s = world(G, 2);
   assert.ok(!G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000 }, "2026-12-05", at("2026-12-05", 10)).ok);
   assert.ok(G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000 }, D, s.t(2)).ok);
   G.casFxSweep(s.w, s.house, "2026-12-05", at("2026-12-05", 10));
-  assert.strictEqual(s.w.fx.q.length, 0);
+  assert.strictEqual(s.w.fx.q.length, 1, "還在等");
 });
 T("跟單也跟外匯：帶單者開外匯，跟單者排隊、下一分鐘成交、對上單號", G => {
   const s = world(G, 2), src = () => G.casLevSrc(s.house, D, s.t(3));

@@ -5,7 +5,7 @@
 //  外匯每分鐘的價不存在莊家文件：伺服器每次把 stocksFx/latest 用 casFxApply 掛在 house._fx（不會被 JSON 寫出去）。
 import { NUM } from "../core/config.js";
 import { casFill, casNum } from "./core.js";
-import { FX_IDS, FX_PAIRS, fxOpenDay, fxPair, fxPrevClose } from "../stock/fx.js";
+import { FX_IDS, FX_PAIRS, fxNextReal, fxOpenDay, fxPair, fxPrevClose } from "../stock/fx.js";
 import { casLevClose, casLevFix, casLevFxCap, casLevLevel, casLevLiqPx, casLevMaxLev, casLevOpen, casLevPnl, casLevSrc } from "./stock_lev.js";
 import { CAS_FX } from "./fx_text.js";
 
@@ -59,16 +59,16 @@ export function casFxOpen(w, house, args, day, t, src) {
   F.q.push(q);
   return { ok: true, no: q.no, lines: [casFill(CAS_FX.queued, { name: fxPair(A.id).name })] };
 }
-// 平倉：也排進下一分鐘
+// 平倉：也排進下一分鐘。還在等成交的開倉不能直接取消（不然看著行情取消就是免費的選擇權，數值平衡 12-04）：排一張平倉，成交後馬上平
 export function casFxClose(w, house, no, day, t, src) {
-  const F = casFxFix(w), S = casLevFix(w, day), p = S.pos.find(x => x.no === fqN(no) && x.mk === "fx");
+  const F = casFxFix(w), S = casLevFix(w, day), n = fqN(no), p = S.pos.find(x => x.no === n && x.mk === "fx"), qo = F.q.find(x => x.k === "open" && x.no === n);
   src = src || casLevSrc(house, day, t);
-  if (!p) { const i = F.q.findIndex(x => x.k === "open" && x.no === fqN(no)); if (i >= 0) { F.q.splice(i, 1); return { ok: true, lines: [CAS_FX.cancelQueued] }; } return { ok: false, reason: CAS_FX.none }; } // 還在等成交的開倉：直接取消
-  if (F.q.some(x => x.k === "close" && x.no === p.no)) return { ok: true, lines: [CAS_FX.closing] };
-  const nw = src.now(p.id);
+  if (!p && !qo) return { ok: false, reason: CAS_FX.none };
+  if (F.q.some(x => x.k === "close" && x.no === n)) return { ok: true, lines: [CAS_FX.closing] };
+  const id = p ? p.id : qo.id, nw = src.now(id);
   if (!nw || !nw.open) return { ok: false, reason: CAS_FX.halt };
-  F.q.push({ k: "close", no: p.no, id: p.id, day, idx: nw.idx });
-  return { ok: true, lines: [casFill(CAS_FX.closeQueued, { name: fxPair(p.id).name })] };
+  F.q.push({ k: "close", no: n, id, day, idx: nw.idx });
+  return { ok: true, lines: [casFill(CAS_FX.closeQueued, { name: fxPair(id).name })] };
 }
 // 掛單：跌（做多）／漲（放空）到 px 就開；有效 days 天（含今天）
 export function casFxOrder(w, house, args, day, t, src) {
@@ -85,44 +85,60 @@ export function casFxOrder(w, house, args, day, t, src) {
   F.o.push(o);
   return { ok: true, no: o.no, lines: [casFill(CAS_FX.orderOk, { name: fxPair(A.id).name, exp: o.exp.slice(5).split("-").join("/") })] };
 }
-export function casFxCancel(w, no) {
-  const F = casFxFix(w), i = F.o.findIndex(x => x.no === fqN(no));
-  if (i < 0) return { ok: false, reason: CAS_FX.none };
-  F.o.splice(i, 1);
+// 取消掛單：等下一分鐘才生效（這一分鐘和下一分鐘碰到的照樣成交；數值平衡 12-04：免費取消是洞）。不收費
+export function casFxCancel(w, house, no, day, t, src) {
+  const F = casFxFix(w), o = F.o.find(x => x.no === fqN(no));
+  if (!o) return { ok: false, reason: CAS_FX.none };
+  src = src || casLevSrc(house, day, t);
+  if (o.cx == null) { o.cx = src.now(o.id).idx; o.cxDay = day; }
   return { ok: true, lines: [CAS_FX.orderCancel] };
 }
-// 每次碰到錢包：先成交排隊的（有下一分鐘的價了），再看掛單碰到了沒、到期了沒。要在 casLevSweep 之前跑（成交之後的強平、停損交給它）
+// 某一分鐘之後第一個真的新價，跨日也找（換日前最後一分鐘碰到的，用下一個開盤日的第一個價）
+function fqNext(D, id, d, k, day) {
+  for (let x = d; x <= day; x = fqAdd(x, 1)) { const r = fxNextReal(D, id, x, x === d ? k : -1); if (r) return Object.assign({ day: x }, r); }
+  return null;
+}
+// 每次碰到錢包：先成交排隊的（有下一個真的新價了），再看掛單碰到了沒、到期了沒、取消生效了沒。要在 casLevSweep 之前跑（成交之後的強平、停損交給它）
+//  成交一律用「之後第一個真的抓到的價」：補上去的分鐘、報價時間沒前進的、換來源的第一個價都不算（數值平衡 12-04）
 export function casFxSweep(w, house, day, t, src) {
   if (!fqBox(w.fx)) return [];
-  const F = casFxFix(w), T = CAS_FX, out = [];
+  const F = casFxFix(w), T = CAS_FX, out = [], D = house && house._fx;
+  if (!D) return out;
   src = src || casLevSrc(house, day, t);
   for (const q of F.q.slice()) {
-    if (q.day !== day) { F.q.splice(F.q.indexOf(q), 1); fqNote(F, casFill(T.dropped, { name: fxPair(q.id).name })); continue; } // 換日了還沒成交（休市前最後一分鐘下的）：取消
-    const nxt = src.path(q.id, q.day, q.idx);
-    if (!nxt.length) continue; // 下一分鐘的價還沒出來
+    const nx = fqNext(D, q.id, q.day, q.idx, day);
+    if (!nx) continue; // 下一個真的新價還沒出來（休市的話等下一個開盤日的第一個價）
+    if (q.k === "close" && !casLevFix(w, day).pos.some(p => p.no === q.no)) { if (F.q.some(x => x.k === "open" && x.no === q.no)) continue; F.q.splice(F.q.indexOf(q), 1); continue; } // 要平的那筆還在排隊開倉：等它先成交；已經不在了（強平、停損）就算了
     F.q.splice(F.q.indexOf(q), 1);
-    const at = fqAt(src, q.id, nxt[0], q.idx + 1, +src.now(q.id).cv);
+    const at = fqAt(src, q.id, nx.px, nx.idx, +src.now(q.id).cv);
     if (q.k === "open") {
-      const r = casLevOpen(w, house, { id: q.id, side: q.side, lev: q.lev, margin: q.margin, stopPct: q.stopPct, takePct: q.takePct }, day, t, at);
+      const r = casLevOpen(w, house, { id: q.id, side: q.side, lev: q.lev, margin: q.margin, stopPct: q.stopPct, takePct: q.takePct }, nx.day, t, at);
       if (r.ok) { r.pos.no = q.no; out.push({ k: "open", no: q.no, ok: true }); } else fqNote(F, casFill(T.openFail, { name: fxPair(q.id).name, why: r.reason }));
     } else {
-      const r = casLevClose(w, house, q.no, day, t, at);
+      const r = casLevClose(w, house, q.no, nx.day, t, at);
       out.push({ k: "close", no: q.no, ok: r.ok });
     }
   }
   for (const o of F.o.slice()) {
     let hit = null;
+    const last = o.cx != null ? { d: o.cxDay, i: o.cx + 1 } : null; // 取消之後：只看到「取消那一分鐘的下一分鐘」為止
     for (let d = o.day; d <= day && d <= o.exp && !hit; d = fqAdd(d, 1)) {
-      const a = src.path(o.id, d, d === o.day ? o.idx : -1), from = d === o.day ? o.idx + 1 : 0;
-      const k = a.findIndex(px => (o.side === "long" ? px <= o.px : px >= o.px));
-      if (k >= 0) hit = { d, px: a[k], idx: from + k };
+      if (last && d > last.d) break;
+      const from = d === o.day ? o.idx + 1 : 0, a = src.path(o.id, d, from - 1);
+      for (let k = 0; k < a.length && !hit; k++) {
+        if (last && d === last.d && from + k > last.i) break;
+        if (o.side === "long" ? a[k] <= o.px : a[k] >= o.px) hit = { d, idx: from + k };
+      }
     }
     if (hit) {
+      const nx = fqNext(D, o.id, hit.d, hit.idx, day); // 碰到之後的下一個真的新價成交（不撿跳一下又回來的壞價）
+      if (!nx) continue;
       F.o.splice(F.o.indexOf(o), 1);
-      const r = casLevOpen(w, house, { id: o.id, side: o.side, lev: o.lev, margin: o.margin, stopPct: o.stopPct, takePct: o.takePct }, hit.d, t, fqAt(src, o.id, hit.px, hit.idx, +src.now(o.id).cv));
+      const r = casLevOpen(w, house, { id: o.id, side: o.side, lev: o.lev, margin: o.margin, stopPct: o.stopPct, takePct: o.takePct }, nx.day, t, fqAt(src, o.id, nx.px, nx.idx, +src.now(o.id).cv));
       if (r.ok) { r.pos.no = o.no; fqNote(F, casFill(T.orderFill, { name: fxPair(o.id).name })); } else fqNote(F, casFill(T.openFail, { name: fxPair(o.id).name, why: r.reason }));
       out.push({ k: "order", no: o.no, ok: r.ok });
-    } else if (day > o.exp) { F.o.splice(F.o.indexOf(o), 1); fqNote(F, casFill(T.orderExp, { name: fxPair(o.id).name })); }
+    } else if (last && (day > last.d || fqNext(D, o.id, last.d, last.i - 1, day))) F.o.splice(F.o.indexOf(o), 1); // 取消生效
+    else if (day > o.exp) { F.o.splice(F.o.indexOf(o), 1); fqNote(F, casFill(T.orderExp, { name: fxPair(o.id).name })); }
   }
   return out;
 }
@@ -138,7 +154,7 @@ export function casFxView(w, house, day, t, src) {
   const positions = S.pos.filter(p => p.mk === "fx").map(p => { const nw = src.now(p.id), now = nw.px > 0 && p.day === day ? nw.px : p.px; return { no: p.no, id: p.id, name: fxPair(p.id).name, side: p.side, lev: p.lev, units: p.qty, entry: p.entry, px: now, margin: p.margin, pnl: casLevPnl(p, now), liq: casLevLiqPx(p), stop: p.stop || null, take: p.take || null, pending: false, closing: F.q.some(x => x.k === "close" && x.no === p.no), pend: F.q.some(x => x.k === "close" && x.no === p.no) ? "close" : null }; })
     .concat(F.q.filter(x => x.k === "open").map(x => ({ no: x.no, id: x.id, name: fxPair(x.id).name, side: x.side, lev: x.lev, margin: x.margin, pending: true, pend: "open" })));
   return { on: !!C.on, open: fxOpenDay(day), pairs, positions, orders: F.o.map(o => ({ no: o.no, id: o.id, name: fxPair(o.id).name, side: o.side, lev: o.lev, margin: o.margin, px: o.px, exp: o.exp })),
-    levels: (C.levels || []).map(x => x.slice()), credit: level, maxLev: casLevFxCap(level), orderDays: C.orderDays, minMargin: C.minMargin, force: NUM.casino.stockLev.forcePct / 100, notes: F.notes.slice() }; // force：保證金剩幾成強平（外匯先沿用股票槓桿的）
+    levels: (C.levels || []).map(x => x.slice()), credit: level, maxLev: casLevFxCap(level), orderDays: C.orderDays, minMargin: C.minMargin, force: (C.forcePct || NUM.casino.stockLev.forcePct) / 100, posLimit: C.posLimit, notes: F.notes.slice() }; // force：保證金剩幾成強平（外匯另訂 30%）
 }
 // 走勢圖（12-04 翊文：「外匯介面有像股票一樣有匯率線嗎?」「可以做k線嗎」）：只回一對、要的時候才拿（不塞進每次的銀行回應）。
 //  tf：line 今天的線（每分鐘的價，超過 300 點就抽樣）；5、15、60 分鐘 K；day 日 K（伺服器只留 8 天的每分鐘價，日 K 最多 8 根）。

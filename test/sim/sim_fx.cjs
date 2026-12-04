@@ -242,8 +242,8 @@ function holes() {
     s.tick(4, 33.05); s.step(4); s.tick(5, 33); s.step(5);
     say(s.w.chips - c0 > 0 && !s.w.lev.pos.length, "停利吃到跳一下又回來的價", `停利 33.040，一分鐘跳到 33.050 又回 33.000：用 33.050 平倉，淨賺 ${Math.round(s.w.chips - c0).toLocaleString("en-US")}`); });
   run(G => { const s = world(G), c0 = s.w.chips;
-    const r = G.casFxOpen(s.w, s.house, order, D, at(2)); const c = G.casFxClose(s.w, s.house, r.no, D, at(2));
-    say(c.ok && s.w.chips === c0, "排隊中的市價單可以免費取消", "下單後、下一個價出來前，看即時行情不對就取消，不花錢。等於多一分鐘偷看"); });
+    const r = G.casFxOpen(s.w, s.house, order, D, at(2)); const c = G.casFxClose(s.w, s.house, r.no, D, at(2)); s.tick(3, 33); s.step(3); // 主 session 12-04：排隊的開倉不能取消，只會再排一張平倉（下一分鐘開了又平，付兩次價差）；要走到下一分鐘才看得出來
+    say(c.ok && s.w.chips >= c0, "排隊中的市價單可以免費取消", `下單後、下一個價出來前，看即時行情不對就取消，不花錢。等於多一分鐘偷看（現在：開了又平，籌碼 ${Math.round(s.w.chips - c0).toLocaleString("en-US")}）`); });
   run(G => { const s = world(G);
     G.casFxOrder(s.w, s.house, Object.assign({ px: 32950, days: 1 }, order), D, at(2)); const c = G.casFxCancel(s.w, 1);
     say(c.ok && !s.w.fx.o.length, "掛單可以在成交前一刻免費撤掉", "看到即時行情已經穿過掛單價很多（要被套），在我們的價更新前撤單（坑的第三節：取消也算動作）"); });
