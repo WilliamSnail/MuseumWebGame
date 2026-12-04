@@ -105,8 +105,8 @@ T("掛單：碰到之後用下一個真的新價成交（不撿跳一下又回�
   assert.strictEqual(s.w.lev.pos.length, 1); assert.strictEqual(s.w.lev.pos[0].entry, 32950, "第 4 分鐘碰到 32.88，用第 5 分鐘的 32.95");
   assert.strictEqual(s.w.fx.o.length, 0);
   const s2 = world(G, 2); G.casFxOrder(s2.w, s2.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000, px: 30000, days: 1 }, D, s2.t(2));
-  const c1 = s2.w.chips; G.casFxSweep(s2.w, s2.house, "2026-12-05", at("2026-12-05", 6));
-  assert.strictEqual(s2.w.fx.o.length, 0, "到期取消"); assert.strictEqual(s2.w.chips, c1, "不收費");
+  const c1 = s2.w.chips + s2.w.fx.hold; G.casFxSweep(s2.w, s2.house, "2026-12-05", at("2026-12-05", 6));
+  assert.strictEqual(s2.w.fx.o.length, 0, "到期取消"); assert.strictEqual(s2.w.chips, c1, "不收費，鎖的錢還回來"); assert.strictEqual(s2.w.fx.hold, 0);
   assert.ok(c0 > 0);
 });
 T("週末休市不能下單；休市前沒成交的排隊單等下一個開盤日", G => {
@@ -184,6 +184,17 @@ T("12-04 測試實測：帶單者外匯在賠（股票＋保證金占比超過 1
   // 換日平倉的提示轉給主人
   G.casCopyTouch(fol, s.house, "2026-12-07", null);
   assert.ok(G.casStockTakeNotes(fol).some(t => /^跟 帶單者 的單：.*換日/.test(t)), "跟單者看得到跟單帳戶裡發生的事");
+});
+T("12-04 測試實測的洞：排隊、掛單先鎖保證金＋價差，排了之後把籌碼搬走也躲不掉成交", G => {
+  const s = world(G, 2), c0 = s.w.chips;
+  assert.ok(G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000 }, D, s.t(2)).ok);
+  const lock = 10000 + Math.ceil(10000 * 20 * G.NUM.casino.fx.spread.fx_usdtwd / 100);
+  assert.strictEqual(s.w.chips, c0 - lock, "下單就鎖"); assert.strictEqual(s.w.fx.hold, lock);
+  s.w.chips = 0; // 把剩下的籌碼都搬走（存銀行）
+  const doc = G.fxDocTick(s.doc, G.fxFromQuotes(Q), s.t(3)); G.casFxApply(s.house, doc); G.casFxSweep(s.w, s.house, D, s.t(3));
+  assert.strictEqual(s.w.lev.pos.length, 1, "照樣成交"); assert.strictEqual(s.w.fx.hold, 0); assert.ok(s.w.chips >= 0 && s.w.chips <= 1, "價差進位多鎖的零頭還回來");
+  const s2 = world(G, 2); s2.w.chips = 10000;
+  assert.ok(!G.casFxOpen(s2.w, s2.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000 }, D, s2.t(2)).ok, "保證金＋價差不夠就不能排");
 });
 console.log(`${pass} passed, ${fail} failed（外匯）`);
 process.exit(fail ? 1 : 0);
