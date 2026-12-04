@@ -3,12 +3,16 @@
 // 這個檔不 import ui_bank.js（不准繞圈），樣式用 bank-panel 那套 class（css/bank.css 的 bt-）。
 import { UI, h, rerender } from "../../core/ui_core.js";
 import { stNm } from "./bank_emo.js";
+import { fxPair } from "../../../../shared/stock/fx.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 const px = n => (n == null ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const WHY = { close: "手動平倉", liq: "強平", stop: "停損", take: "停利", flat: "收盤自動平倉" };
 const KIND = { buy: "買進", sell: "賣出", open: "開倉", close: "平倉" };
 const MARKET = { out: "館外股", in: "館內股", grp: "集團股" };
+const COIN = { USD: "美元", JPY: "日圓", EUR: "歐元" };
+// 外匯的成交：數量是多少外幣、價寫匯率
+const fill = r => { const p = fxPair(r.id); return p ? [fmt(r.n), ` ${COIN[p.base]} × `, (r.price / p.scale).toFixed(Math.round(Math.log10(p.scale)))] : [fmt(r.n), " 股 × ", px(r.price)]; };
 const isPhone = () => window.innerWidth < 761 || window.innerHeight < 501;
 
 function timeOf(r) {
@@ -35,7 +39,7 @@ export function tradesPanel(trades, scope) {
   const body = !all.length ? h("p", { class: "bank-empty-dark" }, "還沒有成交紀錄。從這次更新開始，買賣會記在這裡（最近 50 筆）。")
     : !rows.length ? h("p", { class: "bank-empty-dark" }, "這個條件沒有成交。")
     : h("div", { class: "bt-book", role: "table" }, rows.map(r => h("div", { class: "bt-row", role: "row" }, timeOf(r),
-      h("span", { class: "bt-main" }, h("b", null, r.name ? stNm(r) : r.id, scope === "std" && MARKET[r.market] ? h("small", null, MARKET[r.market]) : null), h("span", null, actOf(r), "　", fmt(r.n), " 股 × ", px(r.price))),
+      h("span", { class: "bt-main" }, h("b", null, r.name ? stNm(r) : r.id, scope === "std" && (fxPair(r.id) || MARKET[r.market]) ? h("small", null, fxPair(r.id) ? "外匯" : MARKET[r.market]) : null), h("span", null, actOf(r), "　", ...fill(r))),
       h("span", { class: "bt-end" }, h("b", { class: r.profit > 0 ? "up" : r.profit < 0 ? "down" : "" }, r.profit == null ? "—" : (r.profit > 0 ? "+" : "") + fmt(r.profit)), h("small", null, "手續費稅 " + fmt((r.fee || 0) + (r.tax || 0)))))));
   const open = f.open != null ? f.open : !isPhone();
   return h("details", { class: "bank-panel bt", open: open ? true : null, onToggle: e => { f.open = e.target.open; } },

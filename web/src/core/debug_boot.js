@@ -96,7 +96,7 @@ function fightPreview(arg) {
 
 // 假伺服器的網址可以用中文頁籤名：#casino:餐車、#bank:財報
 const CAS_ALIAS = { 牌桌: "table", 餐車: "diner", 大禮包: "gift", 我的: "mine" };
-const BANK_ALIAS = { 財報: "report", 金流: "flow", 股票: "stock", 存款: "save", 借款: "loan", 館債: "bond", 跟單: "copy" };
+const BANK_ALIAS = { 財報: "report", 金流: "flow", 股票: "stock", 存款: "save", 借款: "loan", 館債: "bond", 跟單: "copy", 外匯: "fx" };
 (function () {
   const want = decodeURIComponent((location.hash || "").slice(1));
   if (!want) return;
@@ -156,7 +156,7 @@ const BANK_ALIAS = { 財報: "report", 金流: "flow", 股票: "stock", 存款: 
     // #casino:德州 → 直接進德州（假伺服器 ?mock&holdem=play／other／over 看打牌中、結算；沒帶 holdem 就是開桌畫面）
     if (screen === "casino" && (arg === "德州" || arg === "holdem")) { go("lobby", {}, { action: false }); setTimeout(async () => { const P0 = await import("../panels/ui_party.js"), C0 = await import("../rooms/casino/ui_casino.js"); if (/[?&]holdem=/.test(location.search)) { P0.PARTY_HOOKS.holdem.open("mock-pid"); return; } if (PANELS.casino) PANELS.casino({ tab: "table" }); setTimeout(() => { const cs = C0.casinoState(); if (cs) { cs.game = "holdem"; C0.casinoRefresh(); } }, 500); }, 300); return; }
     if (screen === "signin" || screen === "calendar" || screen === "shop" || screen === "casino" || screen === "pass" || screen === "today") { go("lobby", {}, { action: false }); setTimeout(() => PANELS[screen] && PANELS[screen](screen === "casino" && arg && arg !== "lowsan" ? { tab: CAS_ALIAS[arg] || arg } : undefined), 300); return; } // #casino:餐車 → 賭場開在那一頁（casTabOf 認得的名字：table、diner…）
-    if (screen === "bank") { UI.bankTab = arg && arg !== "lowsan" ? BANK_ALIAS[arg] || arg : "report"; if (UI.bankTab === "copy" && extra) { if (extra === "trade") UI.copyTrade = true; else UI.copyView = extra; } go("bank", {}, { action: false }); return; } // #bank:股票 → 銀行開在那一頁（report、flow、stock、save、loan、bond、copy；#bank:跟單:find、:mine、:lead、:trade）
+    if (screen === "bank") { UI.bankTab = arg && arg !== "lowsan" ? BANK_ALIAS[arg] || arg : "report"; if (UI.bankTab === "fx" && extra) { if (extra === "order") UI.fxForm = { side: "long", lev: 20, mode: "order", margin: 100000, stopOn: true, stop: 0.5, takeOn: false, take: 1, days: 3, at: "", atFor: "" }; else UI.fxView = extra; } if (UI.bankTab === "copy" && extra) { if (extra === "trade") UI.copyTrade = true; else UI.copyView = extra; } go("bank", {}, { action: false }); return; } // #bank:股票 → 銀行開在那一頁（report、flow、stock、save、loan、bond、copy；#bank:跟單:find、:mine、:lead、:trade；#bank:外匯:order、:chart、:pos、:orders）
     // #tasks：每日任務的畫面零件（11-20，ui_tasks.js），假資料；#tasks:full 是領得到的樣子
     if (screen === "tasks") {
       go("lobby", {}, { action: false });
