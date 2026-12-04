@@ -25,6 +25,7 @@
 //   advisor-rules-mail  寫：把財經專員「借款新規定」的信（shared/casino/advisor.js 的 casAdvisorRulesLetter，決定 0114）寄給所有「還有借款沒還」而且還沒收過的館友：
 //                 每個錢包一個交易：寫 mail/{uid}/items/advisor-rules、錢包記 adv.rules（每人只寄一次；跑第二次不會重寄）。紀錄只印人數，不印 uid、名字。
 //                 什麼時候用：借款部分還款、分期上線的那一刻（翊文 11-17：「上線那刻寄給所有還有借款沒還的館友」）。
+//   copy-status   只讀：壹位館友（name 填暱稱）的帶單帳戶和跟單帳戶：撥進、單位、每單位淨值、每天記的淨值、最近的買賣、每筆部位的進場價和時間；跟的那位帶單者的部位也列出來對照（12-04 翊文：「報酬兩邊好像不壹樣」）。不印 uid、email。
 //   player-invest 只讀：壹位館友（name 填暱稱）的持股、成本、市值、帳面賺賠、槓桿部位、掛單、累計賺賠、借款、淨值（11-17）。名字在紀錄裡遮掉。
 //   stock-tw-peg  去證交所抓台股最近壹次收盤（休市時介面回上壹個交易日的），把還沒換過的台股換成「倍數 × 真實價」（shared/casino/stock.js 的 casStockPegNow，
 //                 跟換日時壹樣：錢包照比例換股數、市值不變）。只動 casinoHouse/main 的 stk；已經換過的不會再換。
@@ -37,7 +38,7 @@
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
 
-const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "invest-status", "client-errors", "advisor-rules-mail", "digest-now"];
+const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now"];
 
 // 只讀：函式的錯誤紀錄（見檔頭 fn-errors）。用同壹把金鑰拿 token 呼叫 Cloud Logging 的 entries:list
 async function fnErrors(cred, projectId) {
@@ -294,6 +295,46 @@ async function houseLedger(db) {
 // 只讀：壹位館友的投資（11-17 翊文：「能問一下 玩家 YUGA chu投資了多少嗎」）。照名字（members 的 nick，大小寫、空白不計）找錢包，
 //   用銀行畫面同壹套算法（casStockViewAll、casStockLevView）印持股、成本、市值、帳面賺賠、槓桿部位、掛單、累計賣出賺賠和手續費。
 //   名字在紀錄裡被 --mask 遮成 ***；不印 uid、email。館內股的盤中價要亂數祕密（這裡沒有），用今天的開盤價估。
+// 只讀：跟單（見檔頭 copy-status）
+async function copyStatus(db, name) {
+  const key = x => String(x || "").replace(/s+/g, "").toLowerCase();
+  const ms = await db.collection("members").get(), nick = {};
+  ms.docs.forEach(d => { nick[d.id] = d.data().nick; });
+  const hits = ms.docs.filter(d => key(d.data().nick) === key(name));
+  if (!hits.length) { console.log("找不到這個名字的館友"); process.exitCode = 1; return; }
+  const url = p => require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", p)).href;
+  const { casCopyEquity } = await import(url("casino/copy.js"));
+  const hs = await db.doc("casinoHouse/main").get();
+  const house = hs.exists ? JSON.parse(hs.data().data || "{}") : {};
+  const nz = v => (Number.isFinite(+v) ? +v : 0), fmt = n => Math.round(nz(n)).toLocaleString("en-US");
+  const when = ms2 => (ms2 > 0 ? new Date(+ms2 + 8 * 3600000).toISOString().slice(5, 16).split("T").join(" ") : "-");
+  const pos = s => ((s.lev && s.lev.pos) || []).map(p => `    #${p.no} ${p.id} ${p.side === "long" ? "做多" : "放空"} ${p.lev}×　量 ${p.qty}　進場 ${p.entry}　現價記 ${p.px}　保證金 ${fmt(p.margin)}　開在 ${p.day || "-"} ${when(p.t || p.at)}`);
+  const acct = (label, s) => {
+    const eq = casCopyEquity(JSON.parse(JSON.stringify(s)), JSON.parse(JSON.stringify(house)));
+    console.log(`  ${label}：現金 ${fmt(s.chips)}　現在值 ${fmt(eq)}　撥進 ${fmt(s.put)}${s.units != null ? `　單位 ${nz(s.units).toFixed(2)}　每單位 ${s.units > 0 ? (eq / s.units).toFixed(4) : "-"}` : ""}${s.hwm != null ? `　最高水位 ${fmt(s.hwm)}　付過抽成 ${fmt(s.paid)}　欠 ${fmt(s.owe)}` : ""}`);
+    if (Array.isArray(s.hist) && s.hist.length) console.log("    每天記的每單位淨值：" + s.hist.map(h => `${h[0].slice(5)} ${nz(h[1]).toFixed(4)}`).join("、"));
+    pos(s).forEach(l => console.log(l));
+    if (Array.isArray(s.tl) && s.tl.length) { console.log("    最近的買賣（舊→新）："); s.tl.slice(-20).forEach(x => console.log("      " + JSON.stringify(x))); }
+    if (s.map) console.log("    對單號（帶單者 → 我）：" + JSON.stringify(s.map));
+  };
+  const wallet = async uid => { const ws = await db.doc(`casinoWallets/${uid}`).get(); return ws.exists ? JSON.parse(ws.data().data || "{}") : null; };
+  for (const [i, d] of hits.entries()) {
+    const w = await wallet(d.id), C = w && w.cp;
+    console.log(`#${i + 1}`);
+    if (!C) { console.log("  沒有跟單資料"); continue; }
+    if (C.lead) acct("帶單帳戶", C.lead);
+    if (C.lead) { // 跟這位的人（copyLinks）：每位的跟單帳戶也列出來對照，名字遮成 跟單者#n
+      const ks = await db.collection("copyLinks").get(); let n = 0;
+      for (const k of ks.docs) { if (k.id === d.id || !((k.data() || {}).leads || {})[d.id]) continue; const fw = await wallet(k.id), F = fw && fw.cp && fw.cp.f && fw.cp.f[d.id]; if (F) acct(`  └ 跟單者#${++n} 跟這個帳戶`, F); }
+    }
+    for (const [k, F] of Object.entries(C.f || {})) {
+      const who = k === d.id ? "自己" : (F.nick || nick[k] || "某位館友");
+      acct(`跟 ${who}`, F);
+      if (k !== d.id) { const lw = await wallet(k); if (lw && lw.cp && lw.cp.lead) acct(`  └ ${who} 的帶單帳戶`, lw.cp.lead); }
+      else if (C.lead) console.log("    （跟的是自己，對照上面的帶單帳戶）");
+    }
+  }
+}
 async function playerInvest(db, name) {
   const key = s => String(s || "").replace(/\s+/g, "").toLowerCase();
   const ms = await db.collection("members").get();
@@ -392,6 +433,7 @@ function parseTask(inputs) {
   const o = inputs || {};
   const action = String(o.action || "").trim();
   if (!ACTIONS.includes(action)) throw new Error("沒有這個動作");
+  if (action === "copy-status") return Object.assign(parseTask(Object.assign({}, o, { action: "player-invest" })), { action }); // 名字的檢查跟 player-invest 壹樣
   if (action === "player-invest") { const name = Array.from(String(o.name || "").replace(/[\u0000-\u001f\u007f]/g, "").trim()).slice(0, 40).join(""); if (!name) throw new Error("要填名字"); return { action, name }; }
   if (!NEEDS_EMAIL.includes(action)) return { action };
   const email = String(o.email || "").trim().toLowerCase();
@@ -489,6 +531,7 @@ async function main() {
   if (task.action === "stock-tw-peg") { await stockTwPeg(db); return; }
   if (task.action === "house-size") { await houseSize(db); return; }
   if (task.action === "world-status") { await worldStatus(db); return; }
+  if (task.action === "copy-status") { await copyStatus(db, task.name); return; }
   if (task.action === "player-invest") { await playerInvest(db, task.name); return; }
   if (task.action === "invest-status") { await investStatus(db); return; }
   if (task.action === "client-errors") { await clientErrors(db); return; }
