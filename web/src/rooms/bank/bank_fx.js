@@ -6,6 +6,7 @@
 import { UI, btn, closeOnOutside, h, miniLayer, rerender } from "../../core/ui_core.js";
 import { NET } from "../../core/net_firebase.js";
 import { fxChartPanel } from "./bank_fx_chart.js";
+import { fxFlags } from "./bank_fx_flags.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { pickRow, ticketBox } from "./bank_ticket.js";
 
@@ -34,7 +35,7 @@ function quotes(F, cur) {
   return h("div", { class: "bank-fx-pairs", role: "group", "aria-label": "貨幣對" }, F.pairs.map(p => {
     const mine = F.positions.filter(x => x.id === p.id).length;
     return h("button", { type: "button", class: "bank-fx-pair" + (p === cur ? " on" : ""), "aria-pressed": String(p === cur), onClick: () => { UI.fxPair = p.id; rerender(); } },
-      h("span", { class: "bank-fx-name" }, h("b", null, p.name), p.stale ? h("i", { class: "bank-stale-tag" }, "未更新") : null, mine ? h("i", { class: "bank-fx-has", title: `持有 ${mine} 筆`, "aria-label": `持有 ${mine} 筆` }, `${mine} 筆`) : null),
+      h("span", { class: "bank-fx-name" }, fxFlags(p.id), h("b", null, p.name), p.stale ? h("i", { class: "bank-stale-tag" }, "未更新") : null, mine ? h("i", { class: "bank-fx-has", title: `持有 ${mine} 筆`, "aria-label": `持有 ${mine} 筆` }, `${mine} 筆`) : null),
       h("span", { class: "bank-fx-rate" }, rate(p, p.px)),
       h("span", { class: "bank-fx-chg " + tone(p.chg) }, p.chg == null ? "—" : chgText(p.chg)));
   }));
@@ -99,7 +100,7 @@ function ticket(kit, v, F, p) {
   return kit.panel(p.name, `1 ${baseCoin(p)}＝${rate(p, p.px)}`,
     kit.seg([["long", "做多"], ["short", "放空"]], f.side, k => { f.side = k; rerender(); }, "side"),
     kit.seg([["now", "現在下單"], ["order", "掛單"]], f.mode, k => { f.mode = k; rerender(); }, "kind bk-kinds"),
-    h("p", { class: "bank-fx-note" }, order ? `匯率碰到你填的價之後，用下壹個新價成交，不用盯著。不先扣錢：成交時籌碼不夠就取消。` : "按下去先排隊，下一分鐘的新價出來才成交（不是現在看到的價），排了就不能反悔。"),
+    h("p", { class: "bank-fx-note" }, order ? `匯率碰到你填的價之後，用下壹個新價成交，不用盯著。掛的時候先扣住保證金和價差，取消、到期沒成交會退回。` : "按下去先排隊，下一分鐘的新價出來才成交（不是現在看到的價），排了就不能反悔。"),
     order ? h("div", { class: "bank-fx-at" }, atField, h("div", { class: "bank-fx-chips" }, [0.5, 1, 2].map(n => h("button", { type: "button", class: "bk-chip", onClick: () => near(n) }, `${long ? "−" : "＋"}${n}%`)))) : null,
     order ? pickRow("有效幾天", Array.from({ length: F.orderDays || 7 }, (_, i) => [i + 1, ""]), f.days, n => { f.days = n; rerender(); }, n => `${n} 天`) : null,
     pickRow("倍數", levList, lev, n => { f.lev = n; rerender(); }, n => `${n}×`),
@@ -130,7 +131,7 @@ function posCard(kit, F, x) {
   const drop = () => kit.confirmTrade("成交後馬上平倉", [["貨幣對", p.name], ["能不能直接取消", "不能", "warn"], ["會怎樣", "照常開倉，再馬上排隊平掉"], ["費用", "開倉、平倉的價差照收"]], "確認", () => kit.bankDo("fx", { op: "close", no: x.no }));
   const close = () => kit.confirmTrade("確認平倉", [["貨幣對", p.name], ["部位", `${long ? "做多" : "放空"} ${x.lev}×・${fmt(x.units)} ${baseCoin(p)}`], ["現在的損益（約）", signed(x.pnl || 0)], ["成交價", "下一分鐘的新價", "warn"]], "確認", () => kit.bankDo("fx", { op: "close", no: x.no }));
   return h("article", { class: "bank-fx-pos" + (pend ? " pend" : "") },
-    h("header", null, h("b", null, p.name), h("i", { class: "bank-dir " + x.side }, `${long ? "做多" : "放空"} ${x.lev}×`),
+    h("header", null, fxFlags(p.id), h("b", null, p.name), h("i", { class: "bank-dir " + x.side }, `${long ? "做多" : "放空"} ${x.lev}×`),
       pend === "open" ? h("span", { class: "bank-fx-pend" }, "等待成交（下一分鐘）") : h("span", { class: "bank-fx-pnl " + tone(x.pnl) }, signed(x.pnl || 0), h("small", null, ` ${roi > 0 ? "+" : roi < 0 ? "−" : ""}${Math.abs(roi).toFixed(1)}%`))),
     pend === "close" ? h("p", { class: "bank-fx-pend wide" }, "平倉排隊中：下一分鐘的新價成交") : null,
     h("dl", null, [["保證金", fmt(x.margin)], ["部位", x.units ? `${fmt(x.units)} ${baseCoin(p)}` : "成交後才知道"], ["進場", pend === "open" ? "下一分鐘" : rate(p, x.entry)], ["現在", rate(p, px)],
@@ -149,7 +150,7 @@ function orders(kit, F) {
     os.length ? h("div", { class: "bank-fx-list" }, os.map(o => {
       const p = F.pairs.find(y => y.id === o.id) || { name: o.id, scale: 1 }, long = o.side === "long";
       return h("article", { class: "bank-fx-order" },
-        h("header", null, h("b", null, p.name), h("i", { class: "bank-dir " + o.side }, `${long ? "做多" : "放空"} ${o.lev}×`)),
+        h("header", null, fxFlags(p.id), h("b", null, p.name), h("i", { class: "bank-dir " + o.side }, `${long ? "做多" : "放空"} ${o.lev}×`)),
         h("p", null, h("span", null, `${long ? "跌到" : "漲到"} `, h("b", null, rate(p, o.px)), p.px ? `（現在 ${rate(p, p.px)}）` : ""), h("span", null, `保證金 ${fmt(o.margin)}`), h("span", null, `到期 ${String(o.exp).slice(5).split("-").join("/")}`)),
         o.cancelling ? h("p", { class: "bank-fx-pend wide" }, "取消中：下一分鐘生效") : btn("取消掛單", () => kit.confirmTrade("取消掛單", [["貨幣對", p.name], ["什麼時候生效", "下一分鐘"], ["這之前碰到價", "照樣成交", "warn"], ["費用", "不收"]], "確認", () => kit.bankDo("fx", { op: "cancel", no: o.no })), "bank-btn"));
     })) : h("p", { class: "bank-empty-dark" }, "掛單：匯率碰到你填的價才成交，掛好就可以關掉遊戲。"));
@@ -195,7 +196,7 @@ export function fxHelp(v) {
       "抓不到新價的時候，那壹對先暫停新開和掛單，標「未更新」。晚上台幣有時會暫停。"]],
     ["費用", [
       "買賣價差：開倉收壹次、平倉收壹次，進博物館資金。沒有隔夜利息。",
-      "掛單不先扣錢：成交那一刻籌碼不夠就取消。取消、到期都不收費。",
+      "下單、掛單時先扣住保證金和價差；取消、到期、沒成交都退回，不收費。",
       `保證金賠到剩 ${Math.round(forceOf(F || {}) * 100)}% 會強制平倉。`,
       `外匯的本金上限跟股票槓桿分開算：0 級 ${fmt((F && F.posLimit) || NUM.casino.fx.posLimit)}，信用每高壹級再多 ${NUM.casino.stockLev.stepPct}%。`]],
   ];
