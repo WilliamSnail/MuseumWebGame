@@ -57,8 +57,18 @@ const view = (ctx, extra) => shape(ctx, Object.assign({ copy: casCopyView(ctx.w,
 
 // 帶單帳戶裡買賣：只准館外股，不能掛單。照錢包的同一套規則，只是換成帶單帳戶這個小錢包
 const LEAD_OPS = ["buy", "sell", "buyAmt", "sellAmt", "open", "close", "levset", "fxOrder", "fxCancel"]; // 外匯（決定 0171）：open、close 給外匯的 id 就走外匯；掛單 fxOrder、fxCancel
+// 帶單帳戶切換（翊文 12-04）：銀行切到帶單帳戶時，股票、外匯頁籤送原本的動作（act2 ＝ 原本的 op），這裡換成帶單帳戶的名字
+//  外匯掛單 order → fxOrder、取消 cancel → fxCancel；平倉、改停損停利的畫面單號 pid "p3" → no
+export function leadAlias(L, d) {
+  const x = Object.assign({}, d || {}), op = String(x.act2 || "");
+  if (x.no == null && x.pid != null) x.no = parseInt(String(x.pid).split("p").join(""), 10);
+  if (op === "order" && FX_IDS.includes(String(x.id || ""))) x.act2 = "fxOrder";
+  if (op === "cancel" && L && L.fx && (L.fx.o || []).some(o => o.no === +x.no)) x.act2 = "fxCancel";
+  return x;
+}
 function leadTrade(ctx, d) {
-  const L = casCopyFix(ctx.w).lead, op = String(d.act2 || ""), id = String(d.id || ""); // 外層的 op 是 "trade"，股票動作放 act2
+  const L = casCopyFix(ctx.w).lead, id = String(d.id || ""); // 外層的 op 是 "trade"，股票動作放 act2
+  d = leadAlias(L, d); const op = String(d.act2 || "");
   if (!L) return { ok: false, reason: CAS_COPY.bad };
   if (!LEAD_OPS.includes(op)) return { ok: false, reason: CAS_COPY.noOrder };
   if ((op !== "close" && op !== "levset" && op !== "fxCancel") && !STOCK_IDS.includes(id) && !FX_IDS.includes(id)) return { ok: false, reason: CAS_COPY.outOnly };
@@ -82,6 +92,7 @@ export const casinoCopy = onCall(async req => {
     const r = op === "leadPut" ? casCopyLeadPut(ctx.w, d.amt, ctx.day, ctx.house) : op === "leadTake" ? casCopyLeadTake(ctx.w, d.amt, ctx.day, ctx.house) : casCopyLeadSet(ctx.w, !!d.on, ctx.house, ctx.day);
     return r.ok ? view(ctx, { lines: r.lines }) : no(r);
   });
+  if (op === "lead") return play(ctx => view(ctx)); // 切到帶單帳戶時拿畫面（不查帶單者列表，比 list 輕）
   if (op === "trade") return play(ctx => { const r = leadTrade(ctx, d); return r.ok ? view(ctx, { lines: r.lines }) : no(r); });
   if (op === "follow" || op === "add" || op === "stop") {
     const uid = String(d.uid || ""), [ls, ks] = await Promise.all([leadRef(uid).get(), linkRef(me.uid).get()]);
