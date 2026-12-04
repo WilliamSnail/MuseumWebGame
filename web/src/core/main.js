@@ -51,6 +51,7 @@ import "../css/bank.css"; // Yuga Bot 銀行廳（11-13，ui_bank.js）
 import "../css/bank_fx.css"; // 外匯（決定 0171，rooms/bank/bank_fx.js）
 import "../css/bank_copy.css"; // 跟單（決定 0169，rooms/bank/bank_copy.js）
 import "../css/bank_lead.css"; // 切到帶單帳戶（rooms/bank/bank_lead.js）
+import "../css/bank_hold.css"; // 槓桿留倉（rooms/bank/bank_hold.js）
 import "../css/onescreen.css"; // 介面重塑：每個廳壹個畫面（11-13，docs/規劃/介面/介面整合規劃.md 第六步）。零件在 public/ui2
 import "../css/map.css"; // 館外地圖（11-16，ui_map.js）
 import "../css/npccard.css"; // 旅客卡（11-16，ui_npc_card.js）
