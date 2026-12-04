@@ -2,15 +2,16 @@
 //   node test/sim/sim_fx.cjs --fetch        抓資料到 .claude/scratch/fxdata（不進 repo）：Yahoo 公開圖表介面的 TWD=X、JPY=X、EURUSD=X，
 //                                           1 分鐘（最近 29 天）、5 分鐘（60 天）、1 小時（730 天）、日線（10 年），約 17 MB
 //   node test/sim/sim_fx.cjs [資料夾]        算全部
+//   node test/sim/sim_fx.cjs holes           只用真的規則重現漏洞（不用資料；改完規則重跑看「有洞」變「已擋」）
 // 只用價格的百分比變動，跟遊戲價放大幾倍無關。日圓/台幣 ＝ 美元/台幣 ÷ 美元/日圓（同一個時間點）。
 // 「下一次更新的價成交」：看到第 t 分鐘的價下單，用第 t+1 分鐘的價成交；平倉也一樣。
 const fs = require("fs"), path = require("path");
 const args = process.argv.slice(2);
-const DIR = args.find(a => !a.startsWith("--")) || path.join(__dirname, "..", "..", ".claude", "scratch", "fxdata");
+const DIR = args.find(a => !a.startsWith("--") && a !== "holes") || path.join(__dirname, "..", "..", ".claude", "scratch", "fxdata");
 const RAW = { TWD: "TWD=X", JPY: "JPY=X", EUR: "EURUSD=X" };
 const PAIRS = [["usdtwd", "美元/台幣"], ["jpytwd", "日圓/台幣"], ["eurusd", "歐元/美元"], ["usdjpy", "美元/日圓"]];
 const SPREADS = [0.005, 0.01, 0.015, 0.02, 0.03, 0.05, 0.08, 0.1]; // 一邊（開、平各收一次），% 名目
-const SUGGEST = { usdtwd: 0.03, jpytwd: 0.03, eurusd: 0.015, usdjpy: 0.02 }; // 建議值（日誌裡的草稿），下面第 4、5 節用它算
+const SUGGEST = { usdtwd: 0.03, jpytwd: 0.04, eurusd: 0.02, usdjpy: 0.02 }; // 一邊 %（跟 NUM.casino.fx.spread 的草稿一樣），下面第 4、5 節用它算
 const pct = (x, d = 3) => (x * 100).toFixed(d) + "%";
 const mean = a => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0);
 const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) ** 2))); };
@@ -212,8 +213,53 @@ function money() {
   console.log(`  全館 10 人、每人 1 個帳戶、3 級：一天最多流出 ${M(10 * cap(3))}；每人 5 個帳戶（跟單）：${M(50 * cap(3))}。賠的那邊沒有上限（賠到保證金）。`);
 }
 
+// 用真的規則（shared/casino/fx.js）重現洞。不需要抓資料
+function holes() {
+  const { load } = require("../load_shared.cjs");
+  const D = "2026-12-04", at = m => Date.UTC(2026, 11, 3, 22, m); // 台北 12-04 06:00 起第 m 分鐘
+  const run = fn => { const G = load(); G.NUM.casino.grants = []; return fn(G); };
+  const world = (G, upto = 2) => {
+    const house = G.casHouseFix(G.casHouseNew(), D).house; G.casStockHouseFix(house);
+    const w = G.casWalletFix(G.casWalletNew(), D); w.chips = 100000000;
+    const s = { house, w, doc: null };
+    s.tick = (m, usd) => { s.doc = G.fxDocTick(s.doc, usd == null ? null : G.fxFromQuotes({ USDTWD: usd, USDJPY: 160, EURUSD: 1.08 }), at(m)); G.casFxApply(house, s.doc); };
+    for (let m = 0; m <= upto; m++) s.tick(m, 33);
+    s.step = m => { G.casFxSweep(w, house, D, at(m)); G.casLevSweep(w, house, D, at(m)); };
+    return s;
+  };
+  const order = { id: "fx_usdtwd", side: "long", lev: 20, margin: 1000000 };
+  const say = (bad, name, detail) => console.log(`${bad ? "✗ 有洞" : "✓ 已擋"}　${name}\n    ${detail}`);
+  console.log("== 用真的規則重現 ==");
+  run(G => { const s = world(G), c0 = s.w.chips;
+    G.casFxOrder(s.w, s.house, Object.assign({ px: 32950, days: 1 }, order), D, at(2));
+    s.tick(3, 32.95); s.step(3); s.tick(4, 33); const p = s.w.lev.pos[0];
+    if (p) G.casFxClose(s.w, s.house, p.no, D, at(4)); s.tick(5, 33); s.step(5);
+    const got = s.w.chips - c0;
+    say(got > 0, "掛單吃到跳一下又回來的價", `價 33.000 → 一分鐘 32.950 → 回 33.000，掛單用 32.950 成交，下一分鐘平倉：本金 100 萬 20 倍淨賺 ${Math.round(got).toLocaleString("en-US")}`); });
+  run(G => { const s = world(G), c0 = s.w.chips;
+    G.casFxOpen(s.w, s.house, order, D, at(2)); s.tick(3, 33); s.step(3);
+    const p = s.w.lev.pos[0]; G.casLevSet(s.w, s.house, { no: p.no, take: 33040 }, D, at(3));
+    s.tick(4, 33.05); s.step(4); s.tick(5, 33); s.step(5);
+    say(s.w.chips - c0 > 0 && !s.w.lev.pos.length, "停利吃到跳一下又回來的價", `停利 33.040，一分鐘跳到 33.050 又回 33.000：用 33.050 平倉，淨賺 ${Math.round(s.w.chips - c0).toLocaleString("en-US")}`); });
+  run(G => { const s = world(G), c0 = s.w.chips;
+    const r = G.casFxOpen(s.w, s.house, order, D, at(2)); const c = G.casFxClose(s.w, s.house, r.no, D, at(2));
+    say(c.ok && s.w.chips === c0, "排隊中的市價單可以免費取消", "下單後、下一個價出來前，看即時行情不對就取消，不花錢。等於多一分鐘偷看"); });
+  run(G => { const s = world(G);
+    G.casFxOrder(s.w, s.house, Object.assign({ px: 32950, days: 1 }, order), D, at(2)); const c = G.casFxCancel(s.w, 1);
+    say(c.ok && !s.w.fx.o.length, "掛單可以在成交前一刻免費撤掉", "看到即時行情已經穿過掛單價很多（要被套），在我們的價更新前撤單（坑的第三節：取消也算動作）"); });
+  run(G => { const s = world(G);
+    G.casFxOpen(s.w, s.house, order, D, at(2)); s.tick(4, 33.1); s.step(4); // 第 3 分鐘排程沒跑
+    const p = s.w.lev.pos[0];
+    say(!!p && p.entry === 33000, "排程漏一分鐘時，排隊單用「補上去的舊價」成交", `下單時 33.000；第 3 分鐘沒抓、第 4 分鐘是 33.100；成交價 ${p ? p.entry : "—"}`); });
+  run(G => { const s = world(G);
+    G.casFxOpen(s.w, s.house, order, D, at(2)); s.tick(3, null); s.step(3);
+    const p = s.w.lev.pos[0];
+    say(!!p, "那一分鐘抓不到價（標未更新），排隊單照樣用舊價成交", `成交價 ${p ? p.entry : "—"}；應該等到有新的價`); });
+}
+
 (async () => {
+  if (args.includes("holes")) return holes();
   if (args.includes("--fetch")) await fetchAll();
   if (!fs.existsSync(path.join(DIR, "TWD.json"))) { console.log(`沒有資料：先跑 node test/sim/sim_fx.cjs --fetch（會抓到 ${DIR}）`); process.exit(1); }
-  noise(); predict(); resting(SUGGEST); oracle(); liq(SUGGEST); liqLong(SUGGEST); tails(); twHours(SUGGEST.usdtwd); money();
+  noise(); predict(); resting(SUGGEST); oracle(); liq(SUGGEST); liqLong(SUGGEST); tails(); twHours(SUGGEST.usdtwd); money(); holes();
 })();

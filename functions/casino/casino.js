@@ -56,6 +56,8 @@ import { nwSanPublic, whCard, whCrowdMood, whMoodPublic, wmWriteVisit, wtAdvance
 import { gsAdvance, gsBuy, gsCancel, gsIs, gsOrder, gsSell, gsView } from "../shared/casino/stock_grp.js";
 import { casSellForDebt } from "../shared/casino/debt.js";
 import { casCopyLeadMark, casCopySnap, casCopyTouch } from "../shared/casino/copy.js";
+import { casFxApply, casFxChart, casFxCancel, casFxClose, casFxOpen, casFxOrder, casFxSweep, casFxTakeNotes, casFxView } from "../shared/casino/fx.js";
+import { stocksFx } from "../stock/stock_fx.js";
 import { casAdvisorExtend, casAdvisorLetter } from "../shared/casino/advisor.js";
 import { MAIL_DAYS } from "../shared/social/mailbox.js";
 import { casNpcExt, casNpcLive, casNpcSpend, casNpcTakeReviews, casReviewsFix, casReviewsMerge, casReviewsPick, hallFeed, npcPresence } from "../shared/npc/spend.js";
@@ -112,6 +114,7 @@ export async function playCore(me, email, opts, fn) {
   let hb = null, ha = null; // 這個交易前後莊家的錢（Discord 第二步：破產、救回來的事件，交易成功之後才寫 outbox）
   const tw = await stocksTw(); // 台股盤中（11-14，規劃 2.8d）：伺服器每分鐘排程算好的價，同樣交易外面讀（有快取）
   const divDoc = await stocksDiv(); // 配股息：伺服器每小時抓的除息、配股事件（決定 0112）
+  const fxDoc = await stocksFx(); // 外匯每分鐘的匯率（決定 0171）：掛在莊家上、不寫出去
   const us = await stocksUs(); // 美股盤中（11-14，規劃 2.8i）：同上，美東 09:30～16:00 的價
   const sec = await twSecret(); // 祕密種子（stocksTwSecret/main，玩家讀不到）：館內五家店盤中曲線、畫的隨機走勢和贗品疑雲都用它
   casInSecret(sec); casArtSecret(sec);
@@ -140,6 +143,7 @@ export async function playCore(me, email, opts, fn) {
       casStockRoll(house, day, {}, casStockReals(house, tw, us)); // 股票換日（照真實比例換價位、開盤拉回，規劃 2.8h）：台股、美股的漲跌都在盤中動完了，這裡只扣 drag（shared/casino/stock.js）
       casStockTwApply(house, tw, day, t); // 台股現在這分鐘的價、開盤狀態（沒開盤的時間買賣、下單、取消都擋）
       casStockUsApply(house, us, day, t); // 美股一樣
+      casFxApply(house, fxDoc); casFxSweep(w, house, day, t); // 外匯：排隊的單用下一分鐘的價成交、掛單碰到就成交（要在下面的 casLevSweep 之前）
       casLevSweep(w, house, day, t); // 台股、美股現在這分鐘的狀態更新了（13:30 收盤了嗎、有沒有碰到強平）再掃壹次
       casInRoll(house, day, house.econ && house.econ.b, undefined, NPC_DAYS, { list: NPC_LIST, fest: FEST_DAYS, counters: npcCounters(house.npcc) }); // 館內五家店：今天的開盤價（昨天不同的人、景氣、隨機跳空）；同壹天只算壹次（shared/casino/stock_in.js）
       casEconRun(house, day, ECON_EVENTS); // 劇情經濟事件（館債簽收窗口、畫價凍結、莊家提早還貸款；冪等，shared/world/econ_events.js）
@@ -284,11 +288,12 @@ export const shape = (ctx, extra) => {
   // 畫面（web/src/rooms/bank/ui_bank.js）讀的是 bankHall.stocks，槓桿頁籤要的 lev、positions、credit、levCap 也要在那裡（11-14 測試：只放在 stock，槓桿頁籤和部位卡永遠不出現）
   const hall = casBankHall(ctx.w, ctx.day, ctx.house, ctx.t, ctx.stale, DAY_DATA), lev = levStock(ctx);
   hall.trade = (tc => tc && Object.assign(tc, { rows: tc.rows.map(x => Object.assign({ label: CAS_FLOW_UNIT[x.k] || x.k }, x)) }))(wtCard(ctx.house)); // 財報「集團之間的往來」：本週累計、目前欠金融集團的（決定 0120）
+  hall.fx = casFxView(ctx.w, ctx.house, ctx.day, ctx.t); // 外匯（決定 0171）
   hall.gs = gsView(ctx.w, ctx.house, ctx.day, ctx.t); // 世界集團的股票：價格、指數、我的持股（決定 0121）
   hall.flow = casFlowHub(ctx.house, ctx.day); // 金流頁籤（11-17）：今天 05:00 起各條線的流量
   if (hall && hall.stocks) Object.assign(hall.stocks, { lev: lev.lev, positions: lev.positions, credit: lev.credit, trades: lev.trades, levCap: lev.levCap });
   return Object.assign({ ok: true, wallet: casWalletView(ctx.w, ctx.day, ctx.house), wk: casWkView(ctx.w, ctx.day), wkNew: sync.newItems, wkDone: sync.completed,
-    econ: casEconView(ctx.w, ctx.day), bank: casBankView(ctx.w, ctx.day), bankHall: hall, stock: lev, bond: casBondView(ctx.w, ctx.house, ctx.day), bankNotes: casBankTakeNotes(ctx.w).concat(casBondTakeNotes(ctx.w), casStockTakeNotes(ctx.w), casLevTakeNotes(ctx.w)), round: ctx.round ? casRoundView(ctx.round, "") : null, house: casHouseLines(ctx.house), reopen: ctx.reopen || null, evPacks: ctx.evPacks || 0 }, extra || {});
+    econ: casEconView(ctx.w, ctx.day), bank: casBankView(ctx.w, ctx.day), bankHall: hall, stock: lev, bond: casBondView(ctx.w, ctx.house, ctx.day), bankNotes: casBankTakeNotes(ctx.w).concat(casBondTakeNotes(ctx.w), casStockTakeNotes(ctx.w), casLevTakeNotes(ctx.w), casFxTakeNotes(ctx.w)), round: ctx.round ? casRoundView(ctx.round, "") : null, house: casHouseLines(ctx.house), reopen: ctx.reopen || null, evPacks: ctx.evPacks || 0 }, extra || {});
 };
 export const no = r => ({ ok: false, reason: r.reason || "沒辦法" });
 
@@ -332,6 +337,13 @@ export const actBorrow = (ctx, d) => {
 export const actAdvisor = (ctx, d) => {
   if (String(d.op || "") === "extend") { const r = casAdvisorExtend(ctx.w, d.id, ctx.day); return r.ok ? shape(ctx, { lines: r.lines }) : no(r); }
   return shape(ctx);
+};
+// 外匯（決定 0171）：op open（下一分鐘成交）、close（下一分鐘成交）、levset（停損停利，照股票槓桿）、order（掛單，days 天）、cancel。部位就是槓桿部位
+export const actFx = (ctx, d) => {
+  const op = String(d.op || "");
+  const r = op === "open" ? casFxOpen(ctx.w, ctx.house, d, ctx.day, ctx.t) : op === "close" ? casFxClose(ctx.w, ctx.house, d.no, ctx.day, ctx.t) : op === "levset" ? casLevSet(ctx.w, ctx.house, d, ctx.day, ctx.t)
+    : op === "order" ? casFxOrder(ctx.w, ctx.house, d, ctx.day, ctx.t) : op === "cancel" ? casFxCancel(ctx.w, d.no) : { ok: false, reason: "沒有這個動作" };
+  return r.ok ? shape(ctx, { lines: r.lines }) : no(r);
 };
 export const actStock = (ctx, d) => {
   const op = String(d.op || ""), id = String(d.id || "");
@@ -588,6 +600,7 @@ export const casino = onCall(async req => {
       casInUsed(ctx.w, ctx.house, "craft", ctx.day);
       return shape(ctx);
     });
+    case "fx": if (String(d.op || "") === "chart") { const h = { }; casFxApply(h, await stocksFx()); return casFxChart(h, String(d.id || ""), String(d.tf || "line"), taipeiDay(now())); } return play(req, me, {}, ctx => actFx(ctx, d)); // 外匯（決定 0171）；chart 走勢圖只讀，不進交易
     case "stock": return play(req, me, {}, ctx => actStock(ctx, d)); // 股票：買、賣（11-14） // 銀行廳打開時拿壹次（回答裡的 bankHall，每個賭場動作的回答也都有）
     case "advisor": return play(req, me, {}, ctx => actAdvisor(ctx, d)); // 財經專員：同意延期（決定 0093 第 3 件）
     case "borrow": return play(req, me, {}, ctx => actBorrow(ctx, d));

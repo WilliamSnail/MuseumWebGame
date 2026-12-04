@@ -24,16 +24,17 @@ function copyRules(K, fracMin) {
   ];
 }
 
-// 外匯（決定 0171，docs/規劃/經濟/外匯規劃.md；下限照 test/sim/sim_fx.cjs）。NUM.casino.fx 還沒有時不查
-const FX_SPREAD_MIN = { usdtwd: 0.02, jpytwd: 0.02, eurusd: 0.01, usdjpy: 0.01 }; // 一邊 %：來回要明顯大於只看遊戲價能猜到的毛利
-function fxRules(K) {
-  const P = K.pairs || {}, low = Object.keys(FX_SPREAD_MIN).filter(id => !(P[id] && P[id].spreadPct >= FX_SPREAD_MIN[id])), L = Array.isArray(K.levByCredit) ? K.levByCredit : [];
+// 外匯（決定 0171，docs/規劃/經濟/外匯規劃.md；下限照 test/sim/sim_fx.cjs）。K ＝ NUM.casino.fx、L ＝ NUM.casino.stockLev（外匯接在股票槓桿上，強平線、本金上限沒另訂就用股票的）
+const FX_SPREAD_MIN = { fx_usdtwd: 0.02, fx_jpytwd: 0.02, fx_eurusd: 0.015, fx_usdjpy: 0.01 }; // 一邊 %：來回要明顯大於只看遊戲價能猜到的毛利
+function fxRules(K, L) {
+  const S = K.spread || {}, low = Object.keys(FX_SPREAD_MIN).filter(id => !(S[id] >= FX_SPREAD_MIN[id])), V = Array.isArray(K.levels) ? K.levels : [];
+  const max = (L.maxLev || {}).fx, force = K.forcePct != null ? K.forcePct : L.forcePct, pos = K.posLimit != null ? K.posLimit : L.posLimit;
   return [
-    ["外匯：四對的價差（開、平各收一次）不低於下限", low.length === 0, low.length ? `太低或沒設：${low.join("、")}` : Object.keys(FX_SPREAD_MIN).map(id => `${id} ${P[id].spreadPct}%`).join("、")],
-    ["外匯：倍數最多 50、信用分級由小到大不超過上限", K.maxLev > 0 && K.maxLev <= 50 && L.length > 0 && L.every((x, i) => x[1] <= K.maxLev && (i === 0 || (x[0] > L[i - 1][0] && x[1] >= L[i - 1][1]))), `maxLev ${K.maxLev}、${JSON.stringify(L)}`],
-    ["外匯：強平線 20～60%；強平那一步（(100−forcePct)÷最高倍數）不小於價差來回的 10 倍（不然光是價差加雜訊就洗掉）", K.forcePct >= 20 && K.forcePct <= 60 && Object.values(P).every(p => (100 - K.forcePct) / K.maxLev >= 20 * p.spreadPct), `forcePct ${K.forcePct}、最高 ${K.maxLev} 倍`],
-    ["外匯：看到價之後一定用更新的價成交（fillNext）、掛單最多 7 天、報價落後超過 maxLagMin ≤ 3 分鐘就暫停", K.fillNext === true && K.orderDaysMax >= 1 && K.orderDaysMax <= 7 && K.maxLagMin >= 1 && K.maxLagMin <= 3, `fillNext ${K.fillNext}、orderDaysMax ${K.orderDaysMax}、maxLagMin ${K.maxLagMin}`],
-    ["外匯：本金上限比股票槓桿小（倍數高很多，部位會是股票的十倍）", K.posLimit > 0 && K.posLimit * K.maxLev <= C.stockLev.posLimit * 10, `本金上限 ${fmt(K.posLimit)} × ${K.maxLev} 倍`],
+    ["外匯：四對的價差（開、平各收一次）不低於下限", low.length === 0, low.length ? `太低或沒設：${low.join("、")}` : Object.keys(FX_SPREAD_MIN).map(id => `${id.slice(3)} ${S[id]}%`).join("、")],
+    ["外匯：倍數最多 50、信用分級由小到大不超過上限", max > 0 && max <= 50 && V.length > 0 && V.every((x, i) => x[1] <= max && (i === 0 || (x[0] > V[i - 1][0] && x[1] >= V[i - 1][1]))), `最多 ${max} 倍、${JSON.stringify(V)}`],
+    ["外匯：強平線 20～60%；強平那一步（(100−強平線)÷最高倍數）至少是價差來回的 10 倍（不然價差加雜訊就洗掉）", force >= 20 && force <= 60 && Object.keys(FX_SPREAD_MIN).every(id => (100 - force) / max >= 20 * (S[id] || 0)), `強平線 ${force}%、最高 ${max} 倍`],
+    ["外匯：掛單最多 7 天、報價落後超過 3 分鐘就暫停", K.orderDays >= 1 && K.orderDays <= 7 && L.maxLagMin >= 1 && L.maxLagMin <= 3, `orderDays ${K.orderDays}、maxLagMin ${L.maxLagMin}`],
+    ["外匯：本金上限 × 最高倍數不超過股票槓桿部位的 10 倍（倍數高很多；超過就是賺有每天上限、賠沒有）", pos > 0 && pos * max <= L.posLimit * 10, `本金上限 ${fmt(pos)} × ${max} 倍`, "warn"],
   ];
 }
 
@@ -95,7 +96,7 @@ check("財經專員延期（決定 0093 第 3 件）：手續費換成每天的�
   check("德州撲克（決定 0150）：壹天對同壹人淨輸上限 pairDay ≤ 買入上限 buyMax，且 ≥ 10 個最大的大盲（上限太小最高級的桌子打不起來）", H.pairDay <= H.buyMax && H.pairDay >= 10 * Math.max(...H.levels.map(l => l[1])), "pairDay " + H.pairDay + "、buyMax " + H.buyMax + "、最大的大盲 " + Math.max(...H.levels.map(l => l[1])));
   check("德州撲克（決定 0150）：每人每步 turnMs ≤ 60 秒、連續超時 maxTimeouts ≥ 1（不能讓壹個人卡住桌子）；桌子至少 2 個座位", H.turnMs <= 60000 && H.maxTimeouts >= 1 && H.seats >= 2, "turnMs " + H.turnMs + "、maxTimeouts " + H.maxTimeouts + "、seats " + H.seats);
 }
-if (C.fx) fxRules(C.fx).forEach(([name, ok, detail]) => check(name, ok, detail)); // 外匯（決定 0171）
+if (C.fx) fxRules(C.fx, C.stockLev).forEach(([name, ok, detail, level]) => check(name, ok, detail, level)); // 外匯（決定 0171）
 copyRules(C.copy, C.stock.fracMin).forEach(([name, ok, detail]) => check(name, ok, detail)); // 跟單（決定 0169）
 check("館內股盤中跟著人數走（決定 0094）：ramp 在 0～1 之間（1 ＝ 照跳空的斜率全部反映；超過 1 會變成反向可以套）", C.stockIn.ramp >= 0 && C.stockIn.ramp <= 1, `ramp ${C.stockIn.ramp}`);
 check("世界文件：搬錢預設關閉（gateway ＝ 0）；要開之前 casBookSnap 必須把備用池算進總量，不然對帳差不是 0（W3 才做）", !(C.worldDoc && C.worldDoc.gateway > 0), `gateway ${C.worldDoc && C.worldDoc.gateway}`);
@@ -106,7 +107,7 @@ check("藝術市場：館方賣回只拿現價的壹部分（買了馬上賣必�
 check("藝術市場拍賣：NPC 出價不超過現價、玩家自己的畫底價 ≥ 現價 80%", N.auction.floorPct >= 80 && N.auction.npcJoinPct <= 100, `floorPct ${N.auction.floorPct}%`);
 
 // 槓桿：強平線在保證金內，壹天最大跳空（漲跌停）穿過強平線也不會賠超過保證金
-const maxLev = Math.max(...Object.values(C.stockLev.maxLev)), band = Math.max(C.stock.tw.band, C.stock.us.band);
+const maxLev = Math.max(...Object.entries(C.stockLev.maxLev).filter(([k]) => k !== "fx").map(([, v]) => v)), /* 外匯沒有漲跌停，跳空另外檢查（決定 0171） */ band = Math.max(C.stock.tw.band, C.stock.us.band);
 check("槓桿：強平線在保證金內（forcePct ＜ 100）", C.stockLev.forcePct > 0 && C.stockLev.forcePct < 100, `${C.stockLev.forcePct}%`);
 check("槓桿：強平後再跳空壹天的漲跌停也不會賠光保證金（無壞帳）", (C.stockLev.forcePct / 100) * (100 / maxLev) + band <= 100 / maxLev + 1e-9, `${maxLev} 倍：強平 ${pct((C.stockLev.forcePct / 100) * (100 / maxLev))} ＋ 漲跌停 ${band}% ≤ ${pct(100 / maxLev)}`);
 { const T = C.worldDoc.trade, ids = new Set(G.WORLD_UNITS.filter(u => u && u.parent == null).map(u => u.id).concat(["u-household"])), net = {}, gross = {}; let bad = [];

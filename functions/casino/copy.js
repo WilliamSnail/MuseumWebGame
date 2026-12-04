@@ -13,10 +13,13 @@ import { casWalletFix } from "../shared/casino/wallet.js";
 import { casStockBuyAmt, casStockSellAmt, casStockBuy, casStockSell, casStockViewAll, STOCK_IDS } from "../shared/casino/stock.js";
 import { casLevClose, casLevSet } from "../shared/casino/stock_lev.js";
 import { CAS_COPY } from "../shared/casino/copy_text.js";
-import { casCopyAdd, casCopyFix, casCopyLeadOpen, casCopyTouch, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopySync, casCopyView } from "../shared/casino/copy.js";
+import { casCopyAdd, casCopyDebt, casCopyFix, casCopyLeadOpen, casCopyTouch, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopySync, casCopyView } from "../shared/casino/copy.js";
 import { OUT_STOCKS } from "../shared/stock/text.js";
 import { needMember, now } from "../coop/party.js";
 import { levStock, no, playCore, shape } from "./casino.js";
+import { fxRun } from "../stock/stock_fx.js";
+import { casFxCancel, casFxClose, casFxOrder } from "../shared/casino/fx.js";
+import { FX_IDS } from "../shared/stock/fx.js";
 
 const db = () => getFirestore();
 const parse = s => (s.exists ? JSON.parse(s.data().data) : null);
@@ -53,15 +56,19 @@ function leadStocks(ctx) {
 const view = (ctx, extra) => shape(ctx, Object.assign({ copy: casCopyView(ctx.w, ctx.house), leadStocks: leadStocks(ctx) }, extra || {}));
 
 // 帶單帳戶裡買賣：只准館外股，不能掛單。照錢包的同一套規則，只是換成帶單帳戶這個小錢包
-const LEAD_OPS = ["buy", "sell", "buyAmt", "sellAmt", "open", "close", "levset"];
+const LEAD_OPS = ["buy", "sell", "buyAmt", "sellAmt", "open", "close", "levset", "fxOrder", "fxCancel"]; // 外匯（決定 0171）：open、close 給外匯的 id 就走外匯；掛單 fxOrder、fxCancel
 function leadTrade(ctx, d) {
   const L = casCopyFix(ctx.w).lead, op = String(d.act2 || ""), id = String(d.id || ""); // 外層的 op 是 "trade"，股票動作放 act2
   if (!L) return { ok: false, reason: CAS_COPY.bad };
   if (!LEAD_OPS.includes(op)) return { ok: false, reason: CAS_COPY.noOrder };
-  if ((op !== "close" && op !== "levset") && !STOCK_IDS.includes(id)) return { ok: false, reason: CAS_COPY.outOnly };
+  if ((op !== "close" && op !== "levset" && op !== "fxCancel") && !STOCK_IDS.includes(id) && !FX_IDS.includes(id)) return { ok: false, reason: CAS_COPY.outOnly };
+  if (FX_IDS.includes(id) && (op === "buy" || op === "sell" || op === "buyAmt" || op === "sellAmt")) return { ok: false, reason: CAS_COPY.outOnly }; // 外匯只有槓桿
+  const isFxPos = no => L.lev.pos.some(p => p.no === +no && p.mk === "fx") || ((L.fx && L.fx.q) || []).some(x => x.no === +no);
   const r = op === "buy" ? casStockBuy(L, ctx.house, id, d.n, ctx.day, ctx.t) : op === "sell" ? casStockSell(L, ctx.house, id, d.n, ctx.day, ctx.t)
     : op === "buyAmt" ? casStockBuyAmt(L, ctx.house, id, d.amt, ctx.day, ctx.t) : op === "sellAmt" ? casStockSellAmt(L, ctx.house, id, d.amt === "max" ? "max" : d.amt, ctx.day, ctx.t)
-    : op === "open" ? casCopyLeadOpen(ctx.w, ctx.house, d, ctx.day, ctx.t) /* 主人欠錢擋下（模擬找到的洞） */ : op === "levset" ? casLevSet(L, ctx.house, d, ctx.day, ctx.t) : casLevClose(L, ctx.house, d.no, ctx.day, ctx.t);
+    : op === "open" ? casCopyLeadOpen(ctx.w, ctx.house, d, ctx.day, ctx.t) /* 主人欠錢擋下（模擬找到的洞） */ : op === "levset" ? casLevSet(L, ctx.house, d, ctx.day, ctx.t)
+    : op === "fxOrder" ? (casCopyDebt(ctx.w, ctx.day) ? { ok: false, reason: CAS_COPY.debt } : casFxOrder(L, ctx.house, d, ctx.day, ctx.t)) : op === "fxCancel" ? casFxCancel(L, d.no)
+    : isFxPos(d.no) ? casFxClose(L, ctx.house, d.no, ctx.day, ctx.t) : casLevClose(L, ctx.house, d.no, ctx.day, ctx.t);
   if (r.ok) L.ver += 1;
   return r;
 }
@@ -137,5 +144,7 @@ export async function copyRun(nowMs) {
   return did.length ? "調了 " + did.length + " 位" : "沒有要調的";
 }
 export const copyTick = onSchedule({ schedule: "* * * * *", timeZone: "Asia/Taipei", retryCount: 0, timeoutSeconds: 120 }, async () => {
-  console.log("copyTick", await copyRun(Date.now()));
+  const now0 = Date.now();
+  let fx = ""; try { fx = await fxRun(now0); } catch (e) { console.warn("外匯抓價失敗", e && e.message); } // 外匯每分鐘的匯率（決定 0171）：不另開排程，併在這裡
+  console.log("copyTick", fx, await copyRun(now0));
 });
