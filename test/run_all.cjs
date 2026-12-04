@@ -117,6 +117,7 @@ const STEPS = [
   ["美股盤前（04:00 起交易、09:30 正常盤、10:00 還沒價才休市、盤前能買賣、前幾天只留兩天每分鐘價，決定 0159）", ["test/stock/stocks_us_pre.test.cjs"]],
   ["股票限價單、停損單（鎖籌碼和股、跳空用觸發價、過期、取消、上限、守恆）", ["test/stock/casino_stock_order.test.cjs"]],
   ["股票槓桿、放空、當沖、信用等級（保證金、強平價、跳空穿過、收盤自動平倉、放空損益、上限、信用、美股擋掉、莊家和已知世界兩種對手盤守恆，規劃 2.8b／2.8j，規則先做）", ["test/stock/casino_stock_lev.test.cjs"]],
+  ["槓桿留倉（不收盤平倉、每晚過夜費、週末 3 晚、跳空用第壹個價、賠超過保證金記借款、除息調進場價、館內股不能留倉，12-04）", ["test/stock/casino_stock_hold.test.cjs"]],
   ["槓桿隔天補發（館內股賺超過莊家壹天賠付上限記欠條、隔天補、莊家 ≤ 0 不付、帳守恆）和新手 2 倍信用解鎖（11-14，翊文）", ["test/stock/casino_stock_lev_owed.test.cjs"]],
   ["停損停利（槓桿）和館內股的限價單、停損單（規劃 2.8k）", ["test/stock/casino_stock_stops.test.cjs"]],
   ["館內股真的市場 × 槓桿、放空、限價單、停損停利、強平、隔天才回來的單和部位（照真的成交流程，決定 0113）", ["test/stock/in_market_flow.test.cjs"]],

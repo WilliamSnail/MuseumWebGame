@@ -15,6 +15,7 @@ export const CAS_FX = {
   dropped: "{name}：換日前沒等到下壹分鐘的匯率，這張單取消了。",
   openFail: "{name}：沒有成交（{why}）。",
   pxBad: "掛單的匯率看不懂。",
+  holdLev: "外匯留倉最多 {max} 倍。",
   daysBad: "掛單有效天數要在 1 到 {n} 天之間。",
   limitLong: "做多的掛單要比現在的匯率低（跌到才買）；要現在買就直接下單。",
   limitShort: "放空的掛單要比現在的匯率高（漲到才空）；要現在空就直接下單。",

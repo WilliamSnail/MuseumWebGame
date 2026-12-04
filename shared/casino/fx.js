@@ -51,6 +51,7 @@ function fqCheck(w, house, A, day, t, src) {
   if (nw.stale) return T.stale;
   const max = casLevMaxLev("fx", casLevLevel(w)), lev = Math.floor(+A.lev);
   if (!(lev >= 1) || lev > max) return casFill(T.levBad, { max });
+  if (A.hold && lev > Math.floor(+C.holdLev || 0)) return casFill(T.holdLev, { max: Math.floor(+C.holdLev || 0) }); // 留倉最多 holdLev 倍（docs/規劃/經濟/槓桿留倉規劃.md）
   const m = fqN(A.margin);
   if (m < C.minMargin) return casFill(T.minMargin, { n: casNum(C.minMargin) });
   if (fqCost(A) > w.chips) return casFill(T.poor, { n: casNum(Math.max(0, w.chips)) });
@@ -63,7 +64,7 @@ export function casFxOpen(w, house, args, day, t, src) {
   const why = fqCheck(w, house, A, day, t, src); if (why) return { ok: false, reason: why };
   const nw = src.now(A.id);
   S.seq += 1;
-  const q = { k: "open", no: S.seq, id: A.id, side: A.side, lev: Math.floor(+A.lev), margin: fqN(A.margin), stopPct: A.stopPct != null ? +A.stopPct : null, takePct: A.takePct != null ? +A.takePct : null, day, idx: nw.idx };
+  const q = { k: "open", no: S.seq, id: A.id, side: A.side, lev: Math.floor(+A.lev), margin: fqN(A.margin), stopPct: A.stopPct != null ? +A.stopPct : null, takePct: A.takePct != null ? +A.takePct : null, day, idx: nw.idx, hold: !!A.hold };
   fqLock(w, F, q);
   F.q.push(q);
   return { ok: true, no: q.no, lines: [casFill(CAS_FX.queued, { name: fxPair(A.id).name })] };
@@ -90,7 +91,7 @@ export function casFxOrder(w, house, args, day, t, src) {
   const nw = src.now(A.id);
   if (A.side === "long" ? px >= nw.px : px <= nw.px) return { ok: false, reason: A.side === "long" ? CAS_FX.limitLong : CAS_FX.limitShort };
   S.seq += 1;
-  const o = { no: S.seq, id: A.id, side: A.side, lev: Math.floor(+A.lev), margin: fqN(A.margin), px, day, idx: nw.idx, exp: fqOpenAdd(day, days), stopPct: A.stopPct != null ? +A.stopPct : null, takePct: A.takePct != null ? +A.takePct : null };
+  const o = { no: S.seq, id: A.id, side: A.side, lev: Math.floor(+A.lev), margin: fqN(A.margin), px, day, idx: nw.idx, exp: fqOpenAdd(day, days), stopPct: A.stopPct != null ? +A.stopPct : null, takePct: A.takePct != null ? +A.takePct : null, hold: !!A.hold };
   fqLock(w, F, o);
   F.o.push(o);
   return { ok: true, no: o.no, lines: [casFill(CAS_FX.orderOk, { name: fxPair(A.id).name, exp: o.exp.slice(5).split("-").join("/") })] };
@@ -124,7 +125,7 @@ export function casFxSweep(w, house, day, t, src) {
       continue;
     }
     F.q.splice(F.q.indexOf(q), 1); casFxRelease(w, q);
-    const r = casLevOpen(w, house, { id: q.id, side: q.side, lev: q.lev, margin: q.margin, stopPct: q.stopPct, takePct: q.takePct }, nx.day, t, fqAt(src, q.id, nx.px, nx.idx, +src.now(q.id).cv));
+    const r = casLevOpen(w, house, { id: q.id, side: q.side, lev: q.lev, margin: q.margin, stopPct: q.stopPct, takePct: q.takePct, hold: !!q.hold }, nx.day, t, fqAt(src, q.id, nx.px, nx.idx, +src.now(q.id).cv));
     if (r.ok) { r.pos.no = q.no; out.push({ k: "open", no: q.no, ok: true }); if (r.lines && r.lines[0]) fqNote(F, r.lines[0]); } // 排隊的開倉成交了：寫壹句（測試 12-04：原本沒有任何提示） else fqNote(F, casFill(T.openFail, { name: fxPair(q.id).name, why: r.reason }));
   }
   for (const o of F.o.slice()) {
@@ -142,7 +143,7 @@ export function casFxSweep(w, house, day, t, src) {
       const nx = fqNext(D, o.id, hit.d, hit.idx, day); // 碰到之後的下一個真的新價成交（不撿跳一下又回來的壞價）
       if (!nx) continue;
       F.o.splice(F.o.indexOf(o), 1); casFxRelease(w, o);
-      const r = casLevOpen(w, house, { id: o.id, side: o.side, lev: o.lev, margin: o.margin, stopPct: o.stopPct, takePct: o.takePct }, nx.day, t, fqAt(src, o.id, nx.px, nx.idx, +src.now(o.id).cv));
+      const r = casLevOpen(w, house, { id: o.id, side: o.side, lev: o.lev, margin: o.margin, stopPct: o.stopPct, takePct: o.takePct, hold: !!o.hold }, nx.day, t, fqAt(src, o.id, nx.px, nx.idx, +src.now(o.id).cv));
       if (r.ok) { r.pos.no = o.no; fqNote(F, casFill(T.orderFill, { name: fxPair(o.id).name })); } else fqNote(F, casFill(T.openFail, { name: fxPair(o.id).name, why: r.reason }));
       out.push({ k: "order", no: o.no, ok: r.ok });
     } else if (last && (day > last.d || fqNext(D, o.id, last.d, last.i - 1, day))) { F.o.splice(F.o.indexOf(o), 1); casFxRelease(w, o); } // 取消生效
@@ -161,9 +162,9 @@ export function casFxView(w, house, day, t, src) {
     const nw = src.now(p.id), prev = D ? fxPrevClose(D, day, p.id) : null;
     return { id: p.id, name: p.name, base: p.base, quote: p.quote, scale: p.scale, px: nw.px, real: nw.px > 0 ? nw.px / p.scale : null, chg: prev > 0 && nw.px > 0 ? (nw.px - prev) / prev : null, open: !!nw.open, stale: !!nw.stale, cv: nw.cv || 0, maxLev: casLevMaxLev("fx", level), spread: +((C.spread || {})[p.id] || 0) };
   });
-  const positions = S.pos.filter(p => p.mk === "fx").map(p => { const nw = src.now(p.id), now = nw.px > 0 && p.day === day ? nw.px : p.px; return { no: p.no, id: p.id, name: fxPair(p.id).name, side: p.side, lev: p.lev, units: p.qty, entry: p.entry, px: now, margin: p.margin, pnl: casLevPnl(p, now), liq: casLevLiqPx(p), stop: p.stop || null, take: p.take || null, pending: false, closing: F.q.some(x => x.k === "close" && x.no === p.no), pend: F.q.some(x => x.k === "close" && x.no === p.no) ? "close" : null }; })
+  const positions = S.pos.filter(p => p.mk === "fx").map(p => { const nw = src.now(p.id), now = nw.px > 0 && (p.day === day || p.hold) ? nw.px : p.px; return { hold: !!p.hold, nights: Math.floor(+p.nights || 0), nightFee: Math.floor(+p.nf || 0), no: p.no, id: p.id, name: fxPair(p.id).name, side: p.side, lev: p.lev, units: p.qty, entry: p.entry, px: now, margin: p.margin, pnl: casLevPnl(p, now), liq: casLevLiqPx(p), stop: p.stop || null, take: p.take || null, pending: false, closing: F.q.some(x => x.k === "close" && x.no === p.no), pend: F.q.some(x => x.k === "close" && x.no === p.no) ? "close" : null }; })
     .concat(F.q.filter(x => x.k === "open").map(x => ({ no: x.no, id: x.id, name: fxPair(x.id).name, side: x.side, lev: x.lev, margin: x.margin, pending: true, pend: "open", closing: F.q.some(y => y.k === "close" && y.no === x.no) })));
-  return { on: !!C.on, open: fxOpenDay(day), pairs, positions, orders: F.o.map(o => ({ no: o.no, id: o.id, name: fxPair(o.id).name, side: o.side, lev: o.lev, margin: o.margin, px: o.px, exp: o.exp, cancelling: o.cx != null })),
+  return { on: !!C.on, open: fxOpenDay(day), pairs, positions, holdLev: Math.floor(+C.holdLev || 0), nightPct: +C.nightPct || 0, orders: F.o.map(o => ({ hold: !!o.hold, no: o.no, id: o.id, name: fxPair(o.id).name, side: o.side, lev: o.lev, margin: o.margin, px: o.px, exp: o.exp, cancelling: o.cx != null })),
     levels: (C.levels || []).map(x => x.slice()), credit: level, maxLev: casLevFxCap(level), orderDays: C.orderDays, minMargin: C.minMargin, force: (C.forcePct || NUM.casino.stockLev.forcePct) / 100, posLimit: C.posLimit, notes: F.notes.slice() }; // force：保證金剩幾成強平（外匯另訂 30%）
 }
 // 走勢圖（12-04 翊文：「外匯介面有像股票一樣有匯率線嗎?」「可以做k線嗎」）：只回一對、要的時候才拿（不塞進每次的銀行回應）。

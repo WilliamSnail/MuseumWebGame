@@ -209,5 +209,16 @@ T("12-04 翊文：掛單天數只算開盤日（週五掛 2 天到下週壹）�
   doc = G.fxDocTick(doc, G.fxFromQuotes(Q), at(fri, 6, 4)); G.casFxApply(house, doc); G.casFxSweep(w, house, fri, at(fri, 6, 4)); G.casLevSweep(w, house, fri, at(fri, 6, 4));
   assert.strictEqual(w.lev.pos.length, 0); const n2 = G.casLevTakeNotes(w); assert.ok(n2.some(x => x.includes("平倉成交")), "平倉成交有壹句：" + n2.join("／"));
 });
+T("留倉（12-04）：外匯留倉最多 holdLev 倍；排隊開的留倉單換日不平倉、週末收 3 晚", G => {
+  const s = world(G, 2);
+  assert.ok(!G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000, hold: true }, D, s.t(2)).ok, "20 倍不能留倉");
+  const lv = G.NUM.casino.fx.holdLev;
+  assert.ok(G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: lv, margin: 100000, hold: true }, D, s.t(2)).ok);
+  let doc = G.fxDocTick(s.doc, G.fxFromQuotes(Q), s.t(3)); G.casFxApply(s.house, doc); G.casFxSweep(s.w, s.house, D, s.t(3));
+  assert.strictEqual(s.w.lev.pos[0].hold, true);
+  const D2 = "2026-12-07", t2 = at(D2, 6, 0); doc = G.fxDocTick(doc, G.fxFromQuotes(Q), t2); G.casFxApply(s.house, doc);
+  const c0 = s.w.chips; G.casLevSweep(s.w, s.house, D2, t2);
+  assert.strictEqual(s.w.lev.pos.length, 1, "換日還在"); assert.strictEqual(s.w.lev.pos[0].nights, 3, "週五到週壹 3 晚"); assert.ok(c0 - s.w.chips > 0, "收了過夜費");
+});
 console.log(`${pass} passed, ${fail} failed（外匯）`);
 process.exit(fail ? 1 : 0);

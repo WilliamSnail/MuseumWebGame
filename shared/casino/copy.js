@@ -151,7 +151,7 @@ export function casCopySnap(w, house, nick, day) {
   casStockFix(L); casLevFix(L);
   const st = cyStats(L, house), eq = st.eq, spot = {}, lev = [];
   for (const id of STOCK_IDS) { const v = stUnitsValue(cyPx(house, id), stUnits(L.stk, id)); if (v > 0 && eq > 0) spot[id] = Math.round(v / eq * 1e6) / 1e6; }
-  for (const p of L.lev.pos) if (eq > 0 && (p.mk === "tw" || p.mk === "us" || p.mk === "fx")) lev.push({ no: p.no, id: p.id, side: p.side, lev: p.lev, f: Math.round(p.margin / eq * 1e6) / 1e6 });
+  for (const p of L.lev.pos) if (eq > 0 && (p.mk === "tw" || p.mk === "us" || p.mk === "fx")) lev.push({ no: p.no, id: p.id, side: p.side, lev: p.lev, f: Math.round(p.margin / eq * 1e6) / 1e6, hold: !!p.hold }); // hold：留倉單，跟單者也開留倉
   const fx = L.lev.pos.some(p => p.mk === "fx") || !!(L.fx && ((L.fx.q || []).length || (L.fx.o || []).length)); // 有外匯的單或部位：跟單排程每分鐘都要碰帶單者（匯率每分鐘動、排隊的單下一分鐘成交）
   return { fx, on: !!L.on, nick: String(nick || "").slice(0, 24), ver: L.ver, day: day || null, eq, ret30: st.ret, retAll: st.all, dd: st.dd, cash: eq > 0 ? Math.round(L.chips / eq * 1000) / 1000 : 1, spot, lev, tl: L.tl.slice(-20) };
 }
@@ -237,11 +237,11 @@ export function casCopySync(F, snap, house, day, t, src, owner) {
   const debt = owner ? casCopyDebt(owner, day) : false;
   for (const x of snap.lev) {
     if (F.map[x.no] != null || halt(x.id) || debt) continue;
-    const mk = casLevMarket(x.id), lev = Math.max(1, Math.min(x.lev, casLevMaxLev(mk, casLevLevel(F))));
+    const mk = casLevMarket(x.id), hold = !!x.hold, lev = Math.max(1, Math.min(x.lev, casLevMaxLev(mk, casLevLevel(F)), hold && mk === "fx" ? Math.max(1, Math.floor(+NUM.casino.fx.holdLev || 1)) : Infinity));
     const avail = Math.max(0, F.chips - F.owe - casFxHeld(F)); // 排隊中的外匯開倉要付的錢先留著
     let m = Math.min(Math.floor(x.f * base), mk === "fx" ? Math.floor(avail / (1 + lev * +((NUM.casino.fx.spread || {})[x.id] || 0) / 100)) : avail), r = null;
     for (let tries = 0; tries < 4 && m >= K.minTrade; tries++, m = Math.floor(m * 0.97)) {
-      r = mk === "fx" ? casFxOpen(F, house, { id: x.id, side: x.side, lev, margin: m }, day, t, src) : casLevOpen(F, house, { id: x.id, side: x.side, lev, margin: m }, day, t, src);
+      r = mk === "fx" ? casFxOpen(F, house, { id: x.id, side: x.side, lev, margin: m, hold }, day, t, src) : casLevOpen(F, house, { id: x.id, side: x.side, lev, margin: m, hold }, day, t, src);
       if (r.ok) break;
     }
     if (r && r.ok) { F.map[x.no] = r.pos ? r.pos.no : r.no; did = true; } else F.map[x.no] = 0; // 外匯成功時是排隊的單號（下一分鐘成交後部位用同一號）；開不了（太小、超過上限…）就跳過這筆，不一直重試
