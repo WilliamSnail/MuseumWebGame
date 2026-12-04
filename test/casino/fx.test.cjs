@@ -110,5 +110,18 @@ T("走勢圖：今天的線、15 分 K、日 K", G => {
   const Dk = G.casFxChart(s.house, "fx_usdtwd", "day", D); assert.strictEqual(Dk.candles.length, 1); assert.strictEqual(Dk.candles[0][4], 33040);
   assert.ok(!G.casFxChart(s.house, "nope", "line", D).ok);
 });
+T("12-04 美術統籌實測抓到的：外匯開倉帶停損停利 % 開得了、訊息寫匯率；跟單開不了的外匯記 0 不一直重試", G => {
+  const s = world(G, 2);
+  assert.ok(G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 100000, stopPct: 1, takePct: 1 }, D, s.t(2)).ok);
+  const doc = G.fxDocTick(s.doc, G.fxFromQuotes(Q), s.t(3)); G.casFxApply(s.house, doc); G.casFxSweep(s.w, s.house, D, s.t(3));
+  assert.strictEqual(s.w.lev.pos.length, 1, "停損停利不會被誤擋（probe 要帶 cv）：" + JSON.stringify(s.w.fx.notes));
+  const p = s.w.lev.pos[0]; assert.ok(p.stop > 0 && p.take > 0);
+  const r = G.casLevOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 100000 }, D, s.t(3), G.casLevSrc(s.house, D, s.t(3)));
+  assert.ok(r.ok && /匯率 33.000/.test(r.lines[0]) && !/股/.test(r.lines[0]), r.lines && r.lines[0]);
+  // 跟單：開不了（保證金太小）記 0
+  const F = { chips: 50, map: {} }; G.casStockFix(F); G.casLevFix(F); Object.assign(F, { nick: "x", put: 50, hwm: 50, stop: 0, owe: 0, end: false, tl: [] });
+  G.casCopySync(F, { on: true, ver: 1, spot: {}, lev: [{ no: 7, id: "fx_usdtwd", side: "long", lev: 20, f: 0.9 }] }, s.house, D, s.t(3), G.casLevSrc(s.house, D, s.t(3)), null);
+  assert.strictEqual(F.map[7], 0, "開不了：記 0，之後不再試");
+});
 console.log(`${pass} passed, ${fail} failed（外匯）`);
 process.exit(fail ? 1 : 0);
