@@ -121,7 +121,8 @@ export async function copyRun(nowMs) {
   const full = Math.floor(nowMs / 60000) % K.syncMin === 0, did = [];
   const links = []; ks.forEach(x => links.push([x.id, x.data() || {}]));
   const leadUids = [...new Set(links.flatMap(([, x]) => Object.keys(x.leads || {})))];
-  for (const uid of leadUids) { const s = await leadRef(uid).get(); if (s.exists && s.data().on && (full || s.data().fx)) { // 帶單者有外匯：每分鐘都碰（不然他不上線時跟的人要等整 10 分鐘，12-04 測試實測） try { await playCore({ uid, nick: s.data().nick }, null, {}, () => ({ ok: true })); } catch (e) { console.warn("copyTick 帶單者", uid, e && e.message); } } }
+  //  帶單者有外匯：不是整 10 分鐘也每分鐘碰（不然他不上線時跟的人要等整 10 分鐘，12-04 測試實測）
+  for (const uid of leadUids) { const s = await leadRef(uid).get(); if (s.exists && s.data().on && (full || s.data().fx)) { try { await playCore({ uid, nick: s.data().nick }, null, {}, () => ({ ok: true })); } catch (e) { console.warn("copyTick 帶單者", uid, e && e.message); } } }
   const snaps = {};
   await Promise.all(leadUids.map(async uid => { const s = await leadRef(uid).get(); snaps[uid] = s.exists ? s.data() : null; }));
   for (const [fUid, link] of links) {
