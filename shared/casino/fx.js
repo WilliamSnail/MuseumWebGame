@@ -140,3 +140,23 @@ export function casFxView(w, house, day, t, src) {
   return { on: !!C.on, open: fxOpenDay(day), pairs, positions, orders: F.o.map(o => ({ no: o.no, id: o.id, name: fxPair(o.id).name, side: o.side, lev: o.lev, margin: o.margin, px: o.px, exp: o.exp })),
     levels: (C.levels || []).map(x => x.slice()), credit: level, maxLev: casLevFxCap(level), orderDays: C.orderDays, minMargin: C.minMargin, notes: F.notes.slice() };
 }
+// 走勢圖（12-04 翊文：「外匯介面有像股票一樣有匯率線嗎?」「可以做k線嗎」）：只回一對、要的時候才拿（不塞進每次的銀行回應）。
+//  tf：line 今天的線（每分鐘的價，超過 300 點就抽樣）；5、15、60 分鐘 K；day 日 K（伺服器只留 8 天的每分鐘價，日 K 最多 8 根）。
+//  K 棒 ＝ [那段第一分鐘是第幾分鐘, 開, 高, 低, 收]；日 K 的第一欄是日子。價都是遊戲價（真實匯率 × scale）
+export function casFxChart(house, id, tf, day) {
+  const D = house && house._fx, P = fxPair(id);
+  if (!D || !D.days || !P) return { ok: false, reason: CAS_FX.bad };
+  const days = Object.keys(D.days).filter(d => fqDay(d) && d <= day).sort(), ser = d => (D.days[d] && D.days[d].ser && D.days[d].ser[id]) || [];
+  const out = { ok: true, id, tf, scale: P.scale, name: P.name };
+  if (tf === "line") {
+    const a = ser(days[days.length - 1] || day), step = Math.max(1, Math.ceil(a.length / 300));
+    out.day = days[days.length - 1] || day; out.step = step; out.line = a.filter((_, i) => i % step === 0 || i === a.length - 1);
+    return out;
+  }
+  if (tf === "day") { out.candles = days.map(d => { const a = ser(d); return a.length ? [d, a[0], Math.max(...a), Math.min(...a), a[a.length - 1]] : null; }).filter(Boolean); return out; }
+  const n = [5, 15, 60].includes(+tf) ? +tf : 15, keep = Math.ceil((n === 60 ? 5 : n === 15 ? 2 : 1) * 1440 / n); // 60 分 K 看 5 天、15 分 K 看 2 天、5 分 K 看 1 天
+  const all = [];
+  for (const d of days) { const a = ser(d); for (let i = 0; i < a.length; i += n) { const seg = a.slice(i, i + n); all.push([d + " " + String(Math.floor((i + 300) / 60) % 24).padStart(2, "0") + ":" + String((i + 300) % 60).padStart(2, "0"), seg[0], Math.max(...seg), Math.min(...seg), seg[seg.length - 1]]); } }
+  out.candles = all.slice(-keep);
+  return out;
+}

@@ -102,5 +102,13 @@ T("跟單也跟外匯：帶單者開外匯，跟單者排隊、下一分鐘成�
   doc = G.fxDocTick(doc, G.fxFromQuotes(Q), s.t(4)); G.casFxApply(s.house, doc); G.casFxSweep(F, s.house, D, s.t(4));
   assert.strictEqual(F.lev.pos.length, 1); assert.strictEqual(F.lev.pos[0].no, no);
 });
+T("走勢圖：今天的線、15 分 K、日 K", G => {
+  const s = world(G, 40, i => Object.assign({}, Q, { USDTWD: 33 + i * 0.001 }));
+  const L = G.casFxChart(s.house, "fx_usdtwd", "line", D); assert.ok(L.ok && L.line.length === 41 + 60, "從 05:00 補到 06:40：" + L.line.length);
+  const K = G.casFxChart(s.house, "fx_usdtwd", "15", D); const last = K.candles[K.candles.length - 1];
+  assert.strictEqual(last.length, 5); assert.ok(last[2] >= last[1] && last[3] <= last[4], "高 ≥ 開、低 ≤ 收");
+  const Dk = G.casFxChart(s.house, "fx_usdtwd", "day", D); assert.strictEqual(Dk.candles.length, 1); assert.strictEqual(Dk.candles[0][4], 33040);
+  assert.ok(!G.casFxChart(s.house, "nope", "line", D).ok);
+});
 console.log(`${pass} passed, ${fail} failed（外匯）`);
 process.exit(fail ? 1 : 0);
