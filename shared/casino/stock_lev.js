@@ -435,6 +435,13 @@ export function casLevPayOwed(w, house, day) {
   return paid;
 }
 
+// 這筆外匯部位有排隊的平倉、而且下一個真的新價出來了嗎（排隊的單在 w.fx.q，shared/casino/fx.js）：{ q, idx, px } 或 null。跨日的不算：換日那一刻就收盤平掉了
+function lqFxDue(w, house, pos) {
+  if (pos.mk !== "fx" || !lqBox(w.fx) || !Array.isArray(w.fx.q)) return null;
+  const q = w.fx.q.find(x => x && x.k === "close" && x.no === pos.no && x.day === pos.day), nx = q && fxNextReal(house && house._fx, pos.id, q.day, q.idx);
+  return nx ? { q, idx: nx.idx, px: nx.px } : null;
+}
+
 // ---------- 掃描：強制平倉、收盤自動平倉 ----------
 // 每次碰到錢包（在換日、casStockTwSettle／casStockUsSettle／casInRoll 之前）叫壹次。價格走過的路（src.path）逐個價檢查，碰到強平就用那個價平倉；
 // 然後這支如果已經收盤（今天還沒收盤的不動）、或是日子過了，用那天最後壹個價自動平倉。回傳平掉的 [{ pos, ...結算 }]
@@ -447,7 +454,10 @@ export function casLevSweep(w, house, day, t, src) {
   for (const pos of S.pos.slice()) {
     // 價位換成真實比例（規劃 2.8h，house.stk.peg.ev）時還有這檔的部位：之後的價是新的比例，不能跟開倉價比。保守做法：用換之前最後看到的價平倉
     if (pos.mk !== "in" && pos.mk !== "grp" && casStockHouseFix(house).peg.ev.some(e => e.id === pos.id && e.seq > pos.peg)) { out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, pos.px, t, "flat"))); continue; }
-    const path = src.path(pos.id, pos.day, pos.chk) || [];
+    let path = src.path(pos.id, pos.day, pos.chk) || [];
+    // 外匯排隊平倉：下一個真的新價就該平掉，那之後的價不能再看（12-04 測試實測：不看遊戲、等到後面碰停利拿更好的價；反過來本來平掉的被強平）
+    const due = lqFxDue(w, house, pos);
+    if (due) path = path.slice(0, Math.max(0, due.idx - pos.chk - 1));
     const h = casLevCheck(pos, path);
     if (h.hit && pos.mk === "fx") { // 外匯：碰到之後用下一個真的新價成交（不撿跳一下又回來的壞價，數值平衡 12-04）；還沒有就先等
       const k = pos.chk + 1 + h.k, nx = fxNextReal(house && house._fx, pos.id, pos.day, k);
@@ -455,6 +465,7 @@ export function casLevSweep(w, house, day, t, src) {
       if (!(lqDay(day) && pos.day < day)) { pos.chk = k - 1; pos.px = h.px; continue; }
     }
     if (h.hit) { out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, h.px, t, h.why))); continue; }
+    if (due) { const nw = src.now(pos.id); if (nw && nw.cv > 0) pos.cv = nw.cv; w.fx.q = w.fx.q.filter(x => x !== due.q); out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, due.px, t, "close"))); continue; }
     pos.chk += path.length;
     if (path.length) pos.px = path[path.length - 1];
     const nw = src.now(pos.id), stale = lqDay(day) && pos.day < day, closed = stale || (lqT(t) && nw && !nw.open);

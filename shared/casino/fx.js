@@ -6,7 +6,7 @@
 import { NUM } from "../core/config.js";
 import { casFill, casNum } from "./core.js";
 import { FX_IDS, FX_PAIRS, fxNextReal, fxOpenDay, fxPair, fxPrevClose } from "../stock/fx.js";
-import { casLevClose, casLevFix, casLevFxCap, casLevLevel, casLevLiqPx, casLevMaxLev, casLevOpen, casLevPnl, casLevSrc } from "./stock_lev.js";
+import { casLevFix, casLevFxCap, casLevLevel, casLevLiqPx, casLevMaxLev, casLevOpen, casLevPnl, casLevSrc, casLevSweep } from "./stock_lev.js";
 import { CAS_FX } from "./fx_text.js";
 
 const fqC = () => NUM.casino.fx;
@@ -108,16 +108,14 @@ export function casFxSweep(w, house, day, t, src) {
   for (const q of F.q.slice()) {
     const nx = fqNext(D, q.id, q.day, q.idx, day);
     if (!nx) continue; // 下一個真的新價還沒出來（休市的話等下一個開盤日的第一個價）
-    if (q.k === "close" && !casLevFix(w, day).pos.some(p => p.no === q.no)) { if (F.q.some(x => x.k === "open" && x.no === q.no)) continue; F.q.splice(F.q.indexOf(q), 1); continue; } // 要平的那筆還在排隊開倉：等它先成交；已經不在了（強平、停損）就算了
-    F.q.splice(F.q.indexOf(q), 1);
-    const at = fqAt(src, q.id, nx.px, nx.idx, +src.now(q.id).cv);
-    if (q.k === "open") {
-      const r = casLevOpen(w, house, { id: q.id, side: q.side, lev: q.lev, margin: q.margin, stopPct: q.stopPct, takePct: q.takePct }, nx.day, t, at);
-      if (r.ok) { r.pos.no = q.no; out.push({ k: "open", no: q.no, ok: true }); } else fqNote(F, casFill(T.openFail, { name: fxPair(q.id).name, why: r.reason }));
-    } else {
-      const r = casLevClose(w, house, q.no, nx.day, t, at);
-      out.push({ k: "close", no: q.no, ok: r.ok });
+    if (q.k === "close") { // 平倉由 casLevSweep 做（它知道要看價看到哪一分鐘為止；不管哪裡先掃到都一樣）
+      if (casLevFix(w, day).pos.some(p => p.no === q.no)) for (const r of casLevSweep(w, house, day, t, src)) if (r.pos.no === q.no) out.push({ k: "close", no: q.no, ok: true });
+      if (!casLevFix(w, day).pos.some(p => p.no === q.no) && !F.q.some(x => x.k === "open" && x.no === q.no)) F.q = F.q.filter(x => !(x.k === "close" && x.no === q.no)); // 平掉了、或早就不在（強平、停損）；還在排隊開倉的等它先成交
+      continue;
     }
+    F.q.splice(F.q.indexOf(q), 1);
+    const r = casLevOpen(w, house, { id: q.id, side: q.side, lev: q.lev, margin: q.margin, stopPct: q.stopPct, takePct: q.takePct }, nx.day, t, fqAt(src, q.id, nx.px, nx.idx, +src.now(q.id).cv));
+    if (r.ok) { r.pos.no = q.no; out.push({ k: "open", no: q.no, ok: true }); } else fqNote(F, casFill(T.openFail, { name: fxPair(q.id).name, why: r.reason }));
   }
   for (const o of F.o.slice()) {
     let hit = null;

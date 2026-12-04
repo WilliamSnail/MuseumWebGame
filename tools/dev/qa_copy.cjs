@@ -100,4 +100,4 @@ async function adminDb(set) {
   return store.getFirestore();
 }
 if (require.main === module) main().catch(e => { console.error("✗", e.stack || e.message); process.exit(1); });
-module.exports = { parseRels, usDoc, fullTime };
+module.exports = { parseRels, usDoc, fullTime, adminDb };

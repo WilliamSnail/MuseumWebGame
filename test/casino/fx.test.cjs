@@ -152,5 +152,20 @@ T("12-04 美術統籌實測抓到的：外匯開倉帶停損停利 % 開得了�
   G.casCopySync(F, { on: true, ver: 1, spot: {}, lev: [{ no: 7, id: "fx_usdtwd", side: "long", lev: 20, f: 0.9 }] }, s.house, D, s.t(3), G.casLevSrc(s.house, D, s.t(3)), null);
   assert.strictEqual(F.map[7], 0, "開不了：記 0，之後不再試");
 });
+T("12-04 測試實測的洞：排隊平倉就是下一個新價平掉，之後才碰到的停利、強平不算（不看遊戲等好價不行，也不會被後面的崩盤多扣）", G => {
+  for (const [after, later, entryTake] of [[32.9, [33.5, 33.6], 1], [33.1, [31.0, 31.0], null]]) {
+    const s = world(G, 2);
+    assert.ok(G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 100000, takePct: entryTake }, D, s.t(2)).ok);
+    let doc = s.doc, i = 2;
+    const push = usd => { i++; doc = G.fxDocTick(doc, G.fxFromQuotes(Object.assign({}, Q, { USDTWD: usd })), s.t(i)); G.casFxApply(s.house, doc); };
+    push(33.0); G.casFxSweep(s.w, s.house, D, s.t(i)); assert.strictEqual(s.w.lev.pos.length, 1);
+    assert.ok(G.casFxClose(s.w, s.house, s.w.lev.pos[0].no, D, s.t(i)).ok);
+    push(after); later.forEach(push); // 玩家這段時間沒碰錢包
+    const out = G.casLevSweep(s.w, s.house, D, s.t(i)); // 伺服器碰到錢包先掃槓桿、再掃外匯（playCore 的順序）
+    G.casFxSweep(s.w, s.house, D, s.t(i));
+    assert.strictEqual(out.length, 1); assert.strictEqual(out[0].why, "close"); assert.strictEqual(out[0].px, Math.round(after * 1000), "平在排隊後的第一個新價");
+    assert.strictEqual(s.w.lev.pos.length, 0); assert.strictEqual(s.w.fx.q.length, 0);
+  }
+});
 console.log(`${pass} passed, ${fail} failed（外匯）`);
 process.exit(fail ? 1 : 0);
