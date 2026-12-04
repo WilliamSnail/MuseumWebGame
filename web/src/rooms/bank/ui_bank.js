@@ -1145,7 +1145,7 @@ function helpSections(v) {
         "掛單（限價買、限價賣、停損賣）照現股推價成交，當天有效；買單鎖錢、賣單鎖股，收盤沒成交就取消退回。",
         `槓桿、放空最多 ${L.maxLev.grp} 倍（看信用等級），部位當天平倉，見「槓桿」那一頁。`]],
     ] },
-    { id: "fx", name: "外匯", blocks: fxHelp(v) },
+    { id: "fx", name: "外匯（FX）", blocks: fxHelp(v) },
     { id: "copy", name: "跟單", blocks: copyHelp() },
     { id: "flow", name: "金流", blocks: [
       ["怎麼看", [

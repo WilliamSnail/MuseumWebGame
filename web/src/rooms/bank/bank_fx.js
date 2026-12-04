@@ -158,18 +158,19 @@ function orders(kit, F) {
 // ---------- 銀行的「外匯」頁籤 ----------
 export function fxPane(v, kit) {
   const F = v.fx;
-  if (!F || F.on === false || !Array.isArray(F.pairs) || !F.pairs.length) return h("div", { class: "bank-cols" }, kit.panel("外匯", "即將開放", h("p", { class: "bank-empty-dark" }, "四對貨幣的市場正在準備，開放時館方公告會說。")));
+  if (!F || F.on === false || !Array.isArray(F.pairs) || !F.pairs.length) return h("div", { class: "bank-cols" }, kit.panel("外匯（FX）", "即將開放", h("p", { class: "bank-empty-dark" }, "四對貨幣的市場正在準備，開放時館方公告會說。")));
   F.positions = F.positions || [];
   const cur = F.pairs.find(p => p.id === UI.fxPair) || F.pairs[0];
   const closed = F.open ? null : h("p", { class: "bank-fx-closed", role: "status" }, "週末休市：看得到價，不能下單、平倉、改停損停利。下週一開盤。");
+  const title = h("h2", { class: "bank-fx-title" }, "外匯（FX）"); // 頁籤維持「外匯」兩個字，頁面標題寫全（翊文 12-04）
   const phone = window.innerWidth < 761 || window.innerHeight < 501;
   if (phone) {
     const n = F.positions.length, m = (F.orders || []).length;
     const views = [["trade", "下單"], ["chart", "走勢"], ["pos", n ? `部位 ${n}` : "部位"], ["orders", m ? `掛單 ${m}` : "掛單"]], view = views.some(x => x[0] === UI.fxView) ? UI.fxView : "trade";
-    return h("div", { class: "bank-cols bank-fx phone" }, closed, quotes(F, cur), kit.seg(views, view, k => { UI.fxView = k; rerender(); }, "kind bk-kinds"),
+    return h("div", { class: "bank-cols bank-fx phone" }, title, closed, quotes(F, cur), kit.seg(views, view, k => { UI.fxView = k; rerender(); }, "kind bk-kinds"),
       view === "pos" ? positions(kit, F) : view === "orders" ? orders(kit, F) : view === "chart" ? fxChartPanel(kit, F, cur, NET) : ticket(kit, v, F, cur));
   }
-  return h("div", { class: "bank-cols bank-fx" },
+  return h("div", { class: "bank-cols bank-fx" }, title,
     h("div", { class: "bank-stack" }, closed, quotes(F, cur), ticket(kit, v, F, cur)),
     h("div", { class: "bank-stack" }, fxChartPanel(kit, F, cur, NET), positions(kit, F), orders(kit, F)));
 }
