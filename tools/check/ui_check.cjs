@@ -46,6 +46,8 @@ const SCREENS = [
   { id: "bank:股票", name: "銀行：股票（假伺服器）" },
   { id: "bank:外匯", name: "銀行：外匯（假伺服器）" },
   { id: "bank:跟單", name: "銀行：跟單（假伺服器）" },
+  { id: "bank:股票:lead", name: "銀行：帶單帳戶的股票（假伺服器）" },
+  { id: "bank:外匯:lead", name: "銀行：帶單帳戶的外匯（假伺服器）" },
   { id: "bank:存款", name: "銀行：存款（假伺服器）" },
   { id: "bank:借款", name: "銀行：借款（假伺服器）" },
   { id: "bank:館債", name: "銀行：館債（假伺服器）" },

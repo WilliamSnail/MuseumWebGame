@@ -21,6 +21,7 @@ import { casLevSizeOf } from "../../../../shared/casino/stock_lev.js";
 import { flowPane } from "./bank_flow.js";
 import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { UNIT_TABS, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
 import { stNm } from "./bank_emo.js"; import { copyHelp, copyPane } from "./bank_copy.js"; // 跟單（決定 0169）
+import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
 import { fxHelp, fxPane } from "./bank_fx.js"; // 外匯（決定 0171）
 import { CAS_FLOW_NODES, CAS_FLOW_ORGS } from "../../../../shared/casino/report.js";
 import { actDone } from "../../panels/ui_story.js";
@@ -204,6 +205,7 @@ async function bankLoad() {
 // 銀行的聲音：bank_sfx.js（11-16 抽成共用，簡易銀行也用）
 // 做壹件事：act 是 casino 的動作（bank、borrow、repay），回答有 bankHall 就換上
 async function bankDo(act, data) {
+  if (leadOn()) return leadDo(act, data); // 切到帶單帳戶：同壹個動作改送帶單帳戶
   if (!UI.bankHall || UI.bankHall.demo) { note("示範資料：登入之後才能動錢。"); return; }
   if (UI.bankBusy) return;
   UI.bankBusy = true;
@@ -685,6 +687,7 @@ function ordersPanel(S) {
 }
 // 進股票頁：把「價格有變動」的那幾支記下來（畫「新」用），再叫伺服器說我看過了（op seen）。壹分鐘內不重複叫
 function markSeen(v, list) {
+  if (v.lead) return; // 帶單帳戶的畫面不動自己錢包的「看過了」
   const now = Date.now();
   if (now - (UI.bankSeenAt || 0) < 60000) return;
   UI.bankSeenAt = now; UI.bankFreshSnap = new Set(list.filter(x => x.fresh).map(x => x.id));
@@ -716,11 +719,11 @@ function stockPane(v) {
   list.forEach(x => { if (x.market === "tw" || x.market === "in" || x.market === "us") x.session = twSess(S, x); });
   markSeen(v, list);
   const inShop = cur.market === "in"; // 館內股只有現股
-  const tabs = [["spot", "現股"]].concat(S.lev ? [["lev", "槓桿・放空"]] : [], S.orders ? [["order", "掛單"]] : []);
-  const tab = tabs.some(t => t[0] === UI.bankTrade) ? UI.bankTrade : "spot";
+  const tabs = [["spot", "現股"]].concat(S.lev ? [["lev", "槓桿・放空"]] : [], S.orders || v.lead ? [["order", "掛單", !!v.lead]] : []);
+  const tab = tabs.some(t => t[0] === UI.bankTrade && !t[2]) ? UI.bankTrade : "spot";
   const phone = window.innerWidth < 761 || window.innerHeight < 501;
   const left = UI.bankLeft === "hold" ? "hold" : "market";
-  const marketPanel = panel("行情", `手續費 ${S.feeTw != null ? `台股 ${feeWord(S.feeTw)}、美股 ${feeWord(S.feeUs)}、館內股 ${feeWord(S.fee)}` : feeWord(S.fee)}${S.feePaid ? `・累計付過 ${fmt(S.feePaid)}` : ""}`, ledger(["名稱", "遊戲價", "今天", "持股"], stockRows(list, cur, S), "stocks"));
+  const marketPanel = panel("行情", `手續費 ${S.feeTw != null ? `台股 ${feeWord(S.feeTw)}、美股 ${feeWord(S.feeUs)}、館內股 ${feeWord(S.fee)}` : feeWord(S.fee)}${S.feePaid ? `・累計付過 ${fmt(S.feePaid)}` : ""}`, ledger(["名稱", "遊戲價", "今天", "持股"], stockRows(list, cur, S), "stocks"), v.lead ? h("p", { class: "bank-lead-off" }, "館內五家店：帶單帳戶不能買賣") : null);
   const table = h("div", { class: "bank-leftcol" }, seg([["market", "行情"], ["hold", "持倉"]], left, k => { UI.bankLeft = k; rerender(); }, "kind"),
     left === "hold" ? holdPanel(v, S, list) : marketPanel);
   const stackEl = h("div", { class: "bank-stack" },
@@ -980,9 +983,9 @@ function gstockPane(v) {
       S && S.lev ? positionsPanel(S) : null, gsOrdersPanel(G), tradesPanel(S0 && S0.trades, "grp")));
 }
 // 股票頁籤（翊文 11-20：集團股併進來）：上面一排切「台股・美股・館內股」和「集團股」；選集團股畫集團股那套，銀行說明預設跳「集團股」。成交紀錄之後放這裡
-const stockHome = v => { const hasG = v.gs && v.gs.list && v.gs.list.length, grp = UI.bankGrp === "grp"; if (!hasG || !v.stocks) return hasG ? gstockPane(v) : stockPane(v); const fr = document.createDocumentFragment(); fr.append(seg([["std", "一般股"], ["grp", "集團股"]], grp ? "grp" : "std", k => { UI.bankGrp = k; rerender(); }, "kind bank-grpsw"), grp ? gstockPane(v) : stockPane(v)); return fr; };
+const stockHome = v => { if (v.lead) { const fr = document.createDocumentFragment(); fr.append(seg([["std", "一般股"], ["grp", "集團股", true]], "std", () => {}, "kind bank-grpsw"), stockPane(v)); return fr; } const hasG = v.gs && v.gs.list && v.gs.list.length, grp = UI.bankGrp === "grp"; if (!hasG || !v.stocks) return hasG ? gstockPane(v) : stockPane(v); const fr = document.createDocumentFragment(); fr.append(seg([["std", "一般股"], ["grp", "集團股"]], grp ? "grp" : "std", k => { UI.bankGrp = k; rerender(); }, "kind bank-grpsw"), grp ? gstockPane(v) : stockPane(v)); return fr; };
 const flowReload = () => { if (UI.screen === "bank" && UI.bankTab === "flow" && !UI.bankLoading) bankLoad(); }; // 金流頁籤開著：每 45 秒重拿（bank_flow.js 排）
-const PANES = { save: savePane, loan: loanPane, bond: bondPane, stock: stockHome, report: reportPane, flow: v => flowPane(v, { panel, reload: flowReload }), fx: v => fxPane(v, { panel, seg, numField, confirmTrade, bankDo }), copy: v => copyPane(v, { panel, seg, numField, confirmTrade, chart, twSess, spotTrade, levTrade, positionCard, bankHallView }) };
+const PANES = { save: savePane, loan: loanPane, bond: bondPane, stock: stockHome, report: reportPane, flow: v => flowPane(v, { panel, reload: flowReload }), fx: v => fxPane(v, { panel, seg, numField, confirmTrade, bankDo }), copy: v => copyPane(v, { panel, seg, numField, confirmTrade, bankHallView }) };
 
 // ---------- 右欄 ----------
 // 我的帳戶的幾行（銀行右欄、賭場和同桌賭桌的小塊共用，11-16）
@@ -1260,15 +1263,19 @@ SCREENS.bank = root => {
     root.append(roomHead("Yuga Bot 銀行", "存錢有利息，借錢要還。"), h("div", { class: "onescreen-main" }, h("div", { class: "bank-stage" }, h("p", { class: "bank-demo" }, "正在跟銀行拿資料……"))));
     return;
   }
-  const v = view(), tab = UI.bankTab || "report";
-  const tabs = h("div", { class: "bank-tabs", role: "tablist" }, TABS.map(([id, name]) => h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "bank-tabbtn" + (id === tab ? " on" : ""), onClick: () => { if (id === "auction") { go("gallery", { tab: "auction" }, { action: false }); return; } UI.bankTab = id; rerender(); } },
+  leadSync();
+  const v = view(), lead = leadOn(), tab = lead && LEAD_OFF.has(UI.bankTab) ? "stock" : UI.bankTab || "report";
+  const trading = lead && (tab === "stock" || tab === "fx"), lv = trading ? leadView(v) : null; // lv：帶單帳戶的股票、外匯
+  const body = trading ? (lv ? PANES[tab](lv) : h("p", { class: "bank-demo" }, "正在拿帶單帳戶的資料……")) : PANES[tab](v);
+  root.classList.toggle("bank-lead", lead);
+  const tabs = h("div", { class: "bank-tabs", role: "tablist" }, TABS.map(([id, name]) => h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "bank-tabbtn" + (id === tab ? " on" : "") + (lead && LEAD_OFF.has(id) ? " off" : ""), "aria-disabled": lead && LEAD_OFF.has(id) ? "true" : null, onClick: () => { if (lead && LEAD_OFF.has(id)) { leadNo(); return; } if (id === "auction") { go("gallery", { tab: "auction" }, { action: false }); return; } UI.bankTab = id; rerender(); } },
     h("span", { class: "bank-ti", html: TAB_ICON[id] }), h("span", null, name), id === "stock" && tab !== "stock" && v.stocks && v.stocks.list.some(x => x.fresh) ? h("i", { class: "bank-dot", "aria-label": "有股票的價格變了" }) : null)));
   root.append(roomHead("Yuga Bot 銀行", v.econ ? `存錢有利息，借錢要還，買股票看行情。今天景氣：${v.econ.idx > 0.3 ? "好 ▲" : v.econ.idx < -0.3 ? "差 ▼" : "普通"}` : "存錢有利息，借錢要還。", helpBtn(v)),
-    tabs, // 店員、阿秤在銀行：頭像在房間頂上「這裡現在 N 人」那顆鈕，點開才看（11-22，ui_roomnow.js；原本兩張大卡插在這裡，手機上把財報推到螢幕外）
+    leadBar(), tabs, // 店員、阿秤在銀行：頭像在房間頂上「這裡現在 N 人」那顆鈕，點開才看（11-22，ui_roomnow.js；原本兩張大卡插在這裡，手機上把財報推到螢幕外）
     // 示範資料要壹眼看得出來（11-15 玩家：「進到銀行好像持倉變成官方還是別人的了」——其實是連不上時的示範資料，手機版又把那行藏起來了）：
     //   上面壹條紅色橫幅（手機也顯示）＋整頁斜的「示範資料」浮水印（.bank-stage.is-demo）
-    h("div", { class: "onescreen-main" }, h("div", { class: "bank-stage" + (v.demo && !UI.bankLoading ? " is-demo" : "") }, v.demo ? h("p", { class: "bank-demo" + (UI.bankLoading ? "" : " warn"), role: UI.bankLoading ? null : "alert" }, UI.bankLoading ? "正在跟銀行拿資料……" : UI.bankErr ? `示範資料，不是你的帳戶：連不上銀行（${UI.bankErr}）。你的錢和股票都還在，等壹下再進來。` : "示範資料，不是你的帳戶：登入之後才看得到自己的錢和股票。") : null, PANES[tab](v)), side(v)),
-    v.stocks && tab !== "copy" && tab !== "fx" ? ticker(v, tab === "stock") : null); // 股票還沒開：不畫今日行情（測試 11-13：空的行情條被切）；跟單、外匯頁不畫（手機高度留給名單、下單和部位）
+    h("div", { class: "onescreen-main" }, h("div", { class: "bank-stage" + (v.demo && !UI.bankLoading ? " is-demo" : "") }, v.demo ? h("p", { class: "bank-demo" + (UI.bankLoading ? "" : " warn"), role: UI.bankLoading ? null : "alert" }, UI.bankLoading ? "正在跟銀行拿資料……" : UI.bankErr ? `示範資料，不是你的帳戶：連不上銀行（${UI.bankErr}）。你的錢和股票都還在，等壹下再進來。` : "示範資料，不是你的帳戶：登入之後才看得到自己的錢和股票。") : null, body), lead ? leadSide(lv || v, { panel, creditPanel }) || side(v) : side(v)),
+    v.stocks && tab !== "copy" && tab !== "fx" && !lead ? ticker(v, tab === "stock") : null); // 股票還沒開：不畫今日行情（測試 11-13：空的行情條被切）；跟單、外匯頁不畫（手機高度留給名單、下單和部位）
   mountMood(root, "bank"); // 房間效果：吊燈、景氣的冷暖、看板的光
   requestAnimationFrame(() => { const on = tabs.querySelector(".on"); if (on) tabs.scrollLeft += on.getBoundingClientRect().left - tabs.getBoundingClientRect().left - (tabs.clientWidth - on.offsetWidth) / 2; }); // 頁籤多了（手機放不下）：選中的那顆捲到中間
 };

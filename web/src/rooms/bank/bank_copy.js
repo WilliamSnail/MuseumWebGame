@@ -1,17 +1,16 @@
-// 跟單的畫面（決定 0169、翊文 12-01「像 eToro 那樣玩家跟玩家跟單」）：銀行「跟單」頁籤（找人跟、我跟的、我帶單、在帶單帳戶買賣）、館友證的開關和小牌、規則那一頁。
+// 跟單的畫面（決定 0169、翊文 12-01「像 eToro 那樣玩家跟玩家跟單」）：銀行「跟單」頁籤（找人跟、我跟的、我帶單）、館友證的開關和小牌、規則那一頁。
 // 資料和動作都走 casinoCopy（functions/casino/copy.js）；錢怎麼算在 shared/casino/copy.js，這裡只畫畫面。
-// 不 import ui_bank.js（不准繞圈）：股票頁的下單單、部位卡、面板這些由 ui_bank.js 傳進來（kit）；館友證用 ADDONS.copyPass 叫這裡。
+// 在帶單帳戶下單＝銀行最上面切到帶單帳戶（bank_lead.js），這裡只管撥錢、拿回、開關。
+// 不 import ui_bank.js（不准繞圈）：面板、數字欄這些由 ui_bank.js 傳進來（kit）；館友證用 ADDONS.copyPass 叫這裡。
 import { ADDONS, UI, bankSay, btn, closeOnOutside, h, miniLayer, navTo, note, rerender, setChips, snd } from "../../core/ui_core.js";
 import { NET } from "../../core/net_firebase.js";
 import { bankSfx } from "../../fx/bank_sfx.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { casNum, casPx } from "../../../../shared/casino/core.js";
-import { casLevPidNo, casTradeView } from "../../../../shared/casino/stock_lev.js";
+import { casTradeView } from "../../../../shared/casino/stock_lev.js";
 import { OUT_STOCKS } from "../../../../shared/stock/text.js";
-import { FX_IDS, FX_PAIRS, fxPair } from "../../../../shared/stock/fx.js";
-import { fxPane } from "./bank_fx.js";
+import { fxPair } from "../../../../shared/stock/fx.js";
 import { stNm } from "./bank_emo.js";
-import { tradesPanel } from "./bank_trades.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 const NAMES = Object.fromEntries(OUT_STOCKS.map(s => [s.id, s]));
@@ -27,11 +26,12 @@ const wan = n => (n >= 10000 && n % 10000 === 0 ? `${fmt(n / 10000)} 萬` : fmt(
 const sideText = p => `${p.side === "short" ? "放空" : "做多"} ${p.lev}×`;
 
 // ---------- 資料 ----------
-const box = () => UI.copy || (UI.copy = { r: null, err: null, at: 0, loading: false, busy: false });
+const box = () => UI.copy || (UI.copy = { r: null, err: null, at: 0, loading: false, busy: false, leadAt: 0, leadLoading: false });
+export const copyBox = box;
 const loggedIn = () => !!(NET && NET.loggedIn);
 let bankHallView = null; // 動錢之後銀行其他頁的帳也要換新：換格式的函式由 ui_bank.js 給
 let pass = null; // 開著的館友證（一次只會有一本）：資料回來要重畫它。只記一個：放一串的話，重畫時又登記新的，會跑不完
-function paint() { if (UI.screen === "bank" && UI.bankTab === "copy") rerender(); if (pass) { if (pass.alive()) pass.redraw(); else pass = null; } }
+function paint() { if (UI.screen === "bank" && (UI.bankTab === "copy" || UI.bankLead)) rerender(); if (pass) { if (pass.alive()) pass.redraw(); else pass = null; } }
 function take(r) {
   const C = box();
   C.r = Object.assign({}, C.r, r);
@@ -47,9 +47,27 @@ async function load() {
   catch (e) { C.err = (e && e.message) || "連不上銀行"; }
   finally { C.loading = false; C.at = Date.now(); paint(); }
 }
+// 帶單帳戶的畫面資料（op "lead"，比 list 輕）：銀行最上面的開關和切過去之後的股票、外匯頁用
+export async function leadLoad() {
+  const C = box();
+  if (C.leadLoading || !loggedIn()) return;
+  C.leadLoading = true;
+  const had = !!(C.r && C.r.copy && C.r.copy.lead);
+  try { const r = await NET.call("casinoCopy", { op: "lead" }); if (r && r.ok !== false) take(r); }
+  catch (e) { /* 拿不到就不畫開關，下次進銀行再試 */ }
+  finally { C.leadLoading = false; C.leadAt = Date.now(); if (UI.screen === "bank" && had !== !!(C.r && C.r.copy && C.r.copy.lead)) rerender(); else paint(); }
+}
+// 切到帶單帳戶／切回我的錢包。兩邊選的股票分開記
+export function setLead(on) {
+  if (!!UI.bankLead === !!on) return;
+  UI.bankLead = !!on;
+  const keep = UI.bankStock;
+  UI.bankStock = UI.bankStockOther || 0; UI.bankStockOther = keep;
+  if (on) { UI.bankPV = "trade"; if (UI.bankTab !== "stock" && UI.bankTab !== "fx") UI.bankTab = "stock"; }
+}
 const stale = () => { const C = box(); return !C.loading && (!C.at || Date.now() - C.at > 20000); };
-// 做一件事（casinoCopy）。回傳有沒有成功
-async function send(data) {
+// 做一件事（casinoCopy）。回傳有沒有成功。market：帶單帳戶下單時是 stock 還是 fx（挑音效）
+export async function send(data, market) {
   const C = box();
   if (C.busy) return false;
   C.busy = true;
@@ -57,7 +75,7 @@ async function send(data) {
   try {
     const r = await NET.call("casinoCopy", data);
     if (!r || r.ok === false) { snd("error"); note((r && r.reason) || "沒辦法", "bad"); }
-    else { ok = true; take(r); bankSfx(data.op === "trade" ? "stock" : "bank", Object.assign({}, data, { op: SFX[data.op] || data.act2 })); (r.lines || []).forEach(t => note(t, "good")); }
+    else { ok = true; take(r); bankSfx(data.op === "trade" ? market || "stock" : "bank", Object.assign({}, data, { op: SFX[data.op] || data.act2 })); (r.lines || []).forEach(t => note(t, "good")); }
   } catch (e) { note((e && e.message) || "連不上銀行", "bad"); }
   finally { C.busy = false; }
   if (ok && ["follow", "add", "stop", "leadSet"].includes(data.op)) { C.at = 0; await load(); } else paint(); // 跟的人數、列表要重拿
@@ -185,54 +203,12 @@ function leadPane(kit, v, R) {
     h("div", { class: "bank-cp-swrow" }, switchBtn(L && L.on, () => toggleLead(!(L && L.on)), !(L && L.on) && !can), L && L.on ? badge(n) : null),
     L && L.on ? h("p", { class: "bank-meta sm" }, "館友看得到這個帳戶的報酬、持股比例、最近的買賣；你別的錢看不到。") : !can ? h("p", { class: "bank-why" }, `帳戶值 ${fmt(cfg.leadMin)} 以上才能打開（現在 ${fmt(eq)}）。`) : h("p", { class: "bank-meta sm" }, "打開之後館友看得到這個帳戶的報酬、持股比例、最近的買賣；你別的錢看不到。"),
     L ? [h("div", { class: "bank-cp-stats" }, stat("帳戶值", fmt(eq), null, true), stat("全部", pct(L.retAll), tone(L.retAll), true)),
-      h("div", { class: "bank-cp-acts" }, btn("在帳戶裡買賣 →", () => { UI.copyTrade = true; rerender(); }, "bank-btn gold bank-cp-main"), btn("撥進", put, "bank-btn"),
+      h("div", { class: "bank-cp-acts" }, btn("切到帶單帳戶下單 →", () => { setLead(true); rerender(); }, "bank-btn gold bank-cp-main"), btn("撥進", put, "bank-btn"),
         btn("拿回", () => amountPop(kit, "從帶單帳戶拿回", `只能拿現金。現在 ${fmt(L.chips)}。`, L.chips, "拿回", amt => send({ op: "leadTake", amt }), [1000000, 5000000, 10000000]), "bank-btn", { disabled: L.chips > 0 ? null : true })),
       h("div", { class: "bank-cp-stats small" }, stat("現金", fmt(L.chips)), stat("近 30 天", pct(L.ret30), tone(L.ret30)), stat("最大回檔", `${(L.dd * 100).toFixed(1)}%`), stat("收到的抽成", fmt(R.copy.earn))),
       holdList(L.hold, L.lev.length ? null : "帳戶裡還沒有股票。"), levList(L.lev)]
       : [h("div", { class: "bank-cp-acts" }, btn("撥錢進帶單帳戶", put, "bank-btn gold bank-cp-main")),
-        h("ul", { class: "bank-cp-rules" }, ["在帳戶裡買賣館外股和槓桿，跟你的人照比例跟著做。", `跟你的人賺到創新高的部分，每週一抽 ${cfg.feePct}% 給你。`].map(t => h("li", null, t)))]);
-}
-
-// ---------- 在帶單帳戶裡買賣（沿用股票頁的下單單、部位卡；只有館外股，不能掛單） ----------
-// 帶單帳戶的外匯：跟銀行外匯頁同一套，只是動作送到帶單帳戶（掛單、取消的名字不一樣）
-const FX_ACT = { order: "fxOrder", cancel: "fxCancel" };
-function tradeView(kit, v, R) {
-  const L = R.copy.lead, S = R.leadStocks, back = () => { UI.copyTrade = false; rerender(); };
-  const market = S.fx && UI.copyMarket === "fx" ? "fx" : "stk";
-  const markets = S.fx ? kit.seg([["stk", "館外股"], ["fx", "外匯"]], market, k => { UI.copyMarket = k; rerender(); }, "kind bk-kinds") : null;
-  const top = [h("div", { class: "bank-cp-back" }, btn("← 回帶單帳戶", back, "bank-btn small")), L.on ? h("p", { class: "bank-meta sm" }, `跟你的 ${R.myFollowers || 0} 人會照比例跟著做。`) : null, markets];
-  if (market === "fx") {
-    const fxAct = (a, data) => { const { op, ...rest } = data; return send(Object.assign(rest, { op: "trade", act2: FX_ACT[op] || op })); };
-    return h("div", { class: "bank-cp-fx" }, kit.panel("在帶單帳戶買賣", `帳戶現金 ${fmt(L.chips)}`, ...top),
-      fxPane({ cash: L.chips, fx: S.fx }, { panel: kit.panel, seg: kit.seg, numField: kit.numField, confirmTrade: kit.confirmTrade, bankDo: fxAct }),
-      tradesPanel((S.trades || []).filter(t => FX_IDS.includes(t.id)), "std"));
-  }
-  const list = S.list.filter(s => s.kind === "out");
-  list.forEach(s => { s.session = kit.twSess(S, s); s.tk = "lead:"; });
-  const held = s => s.mine > 0 || s.frac > 0 || (S.positions || []).some(p => p.sid === s.id);
-  const cur = list.find(s => s.id === UI.copyStock) || list.find(held) || list.find(s => !s.halted) || list[0];
-  const act = (a, data) => { const { op, pid, ...rest } = data; if (pid != null) rest.no = casLevPidNo(pid); return send(Object.assign(rest, { op: "trade", act2: op })); };
-  const sess = s => (s.halted ? "・休市" : "");
-  const opt = s => h("option", { value: s.id, selected: s === cur ? true : null }, `${s.name}　${casPx(s.price)}${held(s) ? "　●持有" : ""}${sess(s)}`);
-  const groups = [["持有中", list.filter(held)], ["台股", list.filter(s => s.market === "tw" && !held(s))], ["美股", list.filter(s => s.market !== "tw" && !held(s))]].filter(g => g[1].length);
-  const sel = h("select", { class: "bank-cp-sel", "aria-label": "選股票", onChange: e => { UI.copyStock = e.target.value; rerender(); } }, groups.map(([t, g]) => h("optgroup", { label: t }, g.map(opt))));
-  const tabs = [["spot", "現股"]].concat(S.lev ? [["lev", "槓桿・放空"]] : []), tab = tabs.some(t => t[0] === UI.copyTab) ? UI.copyTab : "spot";
-  const vL = { cash: L.chips, demo: false, stocks: S };
-  const own = cur.mine > 0 || cur.frac > 0;
-  const positions = S.positions || [];
-  return h("div", { class: "bank-cols bank-cp-trading" },
-    h("div", { class: "bank-stack" }, kit.panel("在帶單帳戶買賣", `帳戶現金 ${fmt(L.chips)}`,
-      ...top,
-      h("label", { class: "bank-cp-pick" }, h("span", null, "股票"), sel),
-      h("div", { class: "bank-quote" }, h("b", { class: "bank-num big" }, casPx(cur.price)), h("span", { class: "bank-chg " + tone(cur.chg) }, `${cur.chg > 0 ? "▲" : cur.chg < 0 ? "▼" : "－"} ${(Math.abs(cur.chg) * 100).toFixed(1)}%`)),
-      h("p", { class: "bank-meta" }, own ? ["帳戶裡有 ", h("b", null, shares((cur.mine || 0) + (cur.frac || 0)))] : "帳戶裡還沒有這支。"),
-      tabs.length > 1 ? kit.seg(tabs, tab, k => { UI.copyTab = k; rerender(); }, "kind bk-kinds") : null,
-      tab === "lev" ? kit.levTrade(vL, S, cur, act) : kit.spotTrade(vL, S, cur, act),
-      kit.chart(cur))),
-    h("div", { class: "bank-stack" },
-      positions.length ? kit.panel("帳戶的部位", `${positions.length} 筆・當天壹定平倉`, h("div", { class: "bank-poslist" }, positions.map(p => kit.positionCard(S, p, S.list, act)))) : null,
-      kit.panel("帳戶的持股", `值 ${fmt(L.eq)}`, holdList(L.hold, "還沒有股票。")),
-      tradesPanel(S.trades, "std")));
+        h("ul", { class: "bank-cp-rules" }, ["切到帶單帳戶買賣館外股和外匯，跟你的人照比例跟著做。", `跟你的人賺到創新高的部分，每週一抽 ${cfg.feePct}% 給你。`].map(t => h("li", null, t)))]);
 }
 
 // ---------- 銀行的「跟單」頁籤 ----------
@@ -244,7 +220,6 @@ export function copyPane(v, kit) {
   if (stale()) load();
   const R = C.r;
   if (!R || !R.copy || !R.leads) return msg(C.err || "正在拿跟單資料……", !!C.err);
-  if (UI.copyTrade && R.copy.lead && R.leadStocks) return tradeView(kit, v, R);
   const n = R.copy.follows.length;
   const phone = window.innerWidth < 761 || window.innerHeight < 501;
   const views = (phone ? [["find", "找人跟"]] : []).concat([["mine", n ? `我跟的 ${n}` : "我跟的"], ["lead", R.copy.lead && R.copy.lead.on ? "我帶單中" : "我帶單"]]);
@@ -267,7 +242,7 @@ ADDONS.copyPass = o => {
   const wrap = (...kids) => h("section", { class: "sp-sec bank-cp-pass" }, h("h3", null, "跟單"), ...kids);
   if (!R || !R.copy) return wrap(h("p", { class: "sp-note" }, C.err || "讀取中……"));
   const cfg = R.copy.cfg, L = R.copy.lead, on = !!(L && L.on), n = R.myFollowers || 0;
-  const toBank = view => { o.leave(); UI.bankTab = "copy"; UI.copyView = view; UI.copyTrade = false; navTo("bank"); };
+  const toBank = view => { o.leave(); UI.bankTab = "copy"; UI.copyView = view; setLead(false); UI.bankTab = "copy"; navTo("bank"); };
   const flip = () => {
     if (!on && !(L && L.eq >= cfg.leadMin)) { toBank("lead"); note(`帶單帳戶值 ${fmt(cfg.leadMin)} 以上才能打開。在這裡撥錢。`); return; }
     toggleLead(!on);
@@ -297,6 +272,7 @@ export function copyHelp() {
       "抽成是館友之間搬錢，不會多出籌碼。"]],
     ["自己帶單", [
       `撥錢進帶單帳戶，價值 ${casNum(K.leadMin)} 以上可以打開「讓人跟單」（銀行或館友證，同壹個開關）。`,
+      "開過帶單帳戶之後，銀行最上面多壹個開關「我的錢包／帶單帳戶」。切到帶單帳戶，整個銀行換成紫色，股票、外匯頁就是用帶單帳戶的錢下單；重新整理會回到我的錢包。撥錢、拿回在「跟單」頁籤。",
       "帶單帳戶能買賣館外股（台股、美股，可以開槓桿、放空，不能掛單）和外匯（可以掛單，跟單的人只跟成交的部位）。信用等級跟你自己的壹樣；錢包欠錢時不能新開槓桿。",
       "報酬照每單位淨值算，撥進、拿回不會改變報酬率。",
       "公開的只有這個帳戶的報酬、最大回檔、持股比例、最近 20 筆買賣、幾人在跟。拿回錢只能拿現金。",

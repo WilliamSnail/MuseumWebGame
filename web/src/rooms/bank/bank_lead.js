@@ -1,0 +1,69 @@
+// 帶單帳戶切換（翊文 12-04「帶單帳戶改成切換，使用者可以知道現在自己還是帶單帳戶」）：銀行最上面「我的錢包 ⇄ 帶單帳戶」。
+// 切過去之後，股票、外匯頁籤用原本的介面，資料換成帶單帳戶的（casinoCopy 的 leadStocks），原本的動作改送 casinoCopy op "trade"（act2 ＝ 原本的 op，伺服器自己換名字）。
+// 切換只記在畫面狀態（UI.bankLead），重新整理回到我的錢包。只有開過帶單帳戶（copy.lead）才看得到開關。
+// 不 import ui_bank.js（不准繞圈）：面板、信用卡由 ui_bank.js 傳進來。
+import { UI, h, note, rerender, snd } from "../../core/ui_core.js";
+import { copyBox, leadLoad, send, setLead } from "./bank_copy.js";
+
+const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
+export const LEAD_WHY = "帶單帳戶只能買賣館外股和外匯。";
+export const LEAD_OFF = new Set(["save", "loan", "bond", "auction"]); // 帶單帳戶不能用的頁籤
+export const leadNo = () => { snd("error"); note(`${LEAD_WHY}要用這個，先切回我的錢包。`); };
+
+const acct = () => { const R = copyBox().r; return R && R.copy && R.copy.lead ? R.copy.lead : null; };
+// 現在是不是在帶單帳戶；帶單帳戶不見了就自己切回去
+export function leadOn() {
+  if (!UI.bankLead) return false;
+  const R = copyBox().r;
+  if (R && R.copy && !R.copy.lead) { UI.bankLead = false; return false; }
+  return true;
+}
+
+// 銀行畫面每次畫的時候叫：還不知道有沒有帶單帳戶就問壹次；切著的時候 20 秒換壹次新的
+export function leadSync() {
+  const C = copyBox();
+  if (!C.leadAt || (UI.bankLead && Date.now() - C.leadAt > 20000)) leadLoad();
+}
+
+// 股票頁、外匯頁要的資料：整本換成帶單帳戶的。拿不到回 null
+export function leadView(v) {
+  const L = acct(), S = copyBox().r && copyBox().r.leadStocks;
+  if (!L || !S) return null;
+  const list = (S.list || []).filter(s => s.kind === "out").map(s => Object.assign({}, s, { tk: "lead:" })); // tk：下單單打過的數字跟自己的錢包分開
+  return Object.assign({}, v, { lead: true, demo: false, cash: L.chips, fx: S.fx || null, gs: null, debt: null, advisor: null,
+    stocks: Object.assign({}, S, { list, orders: null }) });
+}
+
+// 原本的動作（ui_bank.js 的 bankDo）在帶單帳戶裡走這裡
+export function leadDo(act, data) {
+  if (act !== "stock" && act !== "fx") { leadNo(); return Promise.resolve(false); }
+  if (copyBox().demo) { note("示範資料：登入之後才能動錢。"); return Promise.resolve(false); }
+  const { op, ...rest } = data || {};
+  return send(Object.assign(rest, { op: "trade", act2: op }), act);
+}
+
+// 最上面那壹排：開關＋切過去之後的橫幅。沒有帶單帳戶就不畫
+export function leadBar() {
+  const L = acct();
+  if (!L) return null;
+  const on = leadOn(), n = copyBox().r.myFollowers;
+  const side = (lead, text) => h("button", { type: "button", role: "radio", "aria-checked": String(on === lead), class: "bank-lead-side" + (on === lead ? " on" : ""), onClick: () => { if (on !== lead) { snd("tap"); setLead(lead); rerender(); } } }, text);
+  return h("div", { class: "bank-lead-bar" + (on ? " on" : "") },
+    h("div", { class: "bank-lead-sw", role: "radiogroup", "aria-label": "用哪個帳戶" }, side(false, "我的錢包"), side(true, "帶單帳戶")),
+    on ? h("p", { class: "bank-lead-tell", role: "status" },
+      h("b", null, "現在操作的是：帶單帳戶", h("i", null, L.on ? "（館友看得到）" : "（還沒開放給人跟）")),
+      h("span", { class: "bank-lead-cash" }, "帳戶現金 ", h("em", null, fmt(L.chips)), h("u", null, `帳戶值 ${fmt(L.eq)}`)), // 帳戶值：手機收掉右欄，寫在這裡
+      h("small", null, LEAD_WHY, L.on && n ? `跟你的 ${n} 人會照比例跟著做。` : "")) : null);
+}
+
+// 右欄：帳戶換成帶單帳戶的（手機不畫右欄，橫幅上就有）
+export function leadSide(v, kit) {
+  const L = acct();
+  if (!L) return null;
+  const hold = (L.hold || []).reduce((n, x) => n + (x.value || 0), 0), rows = [["現金", L.chips], ["持股市值", hold], ["槓桿・外匯", L.eq - L.chips - hold]];
+  const credit = v && v.stocks && v.stocks.credit;
+  return h("aside", { class: "onescreen-side bank-side" },
+    kit.panel("帶單帳戶", "", h("div", { class: "bank-acct" }, rows.map(([k, n]) => h("p", null, h("span", null, k), h("b", { class: n < 0 ? "down" : "" }, n < 0 ? "−" + fmt(-n) : fmt(n)))), h("p", { class: "net" }, h("span", null, "帳戶值"), h("b", null, fmt(L.eq)))),
+      h("p", { class: "bank-hint" }, "撥錢、拿回、開關讓人跟單在「跟單」頁籤。")),
+    credit ? kit.creditPanel(credit) : null);
+}
