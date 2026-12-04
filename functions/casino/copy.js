@@ -122,7 +122,9 @@ export async function copyRun(nowMs) {
   const links = []; ks.forEach(x => links.push([x.id, x.data() || {}]));
   const leadUids = [...new Set(links.flatMap(([, x]) => Object.keys(x.leads || {})))];
   //  帶單者有外匯：不是整 10 分鐘也每分鐘碰（不然他不上線時跟的人要等整 10 分鐘，12-04 測試實測）
-  for (const uid of leadUids) { const s = await leadRef(uid).get(); if (s.exists && s.data().on && (full || s.data().fx)) { try { await playCore({ uid, nick: s.data().nick }, null, {}, () => ({ ok: true })); } catch (e) { console.warn("copyTick 帶單者", uid, e && e.message); } } }
+  //  帶單者有持股或槓桿部位：也每分鐘碰，公開快照的報酬才跟得上行情（12-04 翊文：「報酬兩邊好像不壹樣」，copy-status 查到帶單者的價落後跟單者）
+  const live = x => !!(x.fx || (Array.isArray(x.lev) && x.lev.length) || (x.spot && Object.keys(x.spot).length));
+  for (const uid of leadUids) { const s = await leadRef(uid).get(); if (s.exists && s.data().on && (full || live(s.data()))) { try { await playCore({ uid, nick: s.data().nick }, null, {}, () => ({ ok: true })); } catch (e) { console.warn("copyTick 帶單者", uid, e && e.message); } } }
   const snaps = {};
   await Promise.all(leadUids.map(async uid => { const s = await leadRef(uid).get(); snaps[uid] = s.exists ? s.data() : null; }));
   for (const [fUid, link] of links) {
