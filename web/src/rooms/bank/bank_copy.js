@@ -133,7 +133,7 @@ function leadDetail(kit, v, cfg, x, following) {
   const KIND = { buy: "買進", sell: "賣出", open: "開倉", close: "平倉" };
   m.card.append(h("div", { class: "bank-cp-stats" }, retStats(x.ret30, x.retAll, x.dd)),
     h("h3", null, "現在的比例"), bars(mix(x)),
-    x.lev.length ? [h("h3", null, `槓桿・放空　${x.lev.length} 筆`), bars(x.lev.map(p => [`${nameOf(p.id)} ${sideText(p)}（保證金）`, p.f]))] : null,
+    ...(x.lev.length ? [h("h3", null, `槓桿・放空　${x.lev.length} 筆`), bars(x.lev.map(p => [`${nameOf(p.id)} ${sideText(p)}（保證金）`, p.f]))] : []), // append 不會攤平陣列（12-04 翊文截圖：印出 [object HTMLHeadingElement]）
     h("h3", null, "最近的買賣"),
     trades.length ? h("ul", { class: "bank-cp-tl" }, trades.map(t => h("li", null, h("small", null, String(t.day || "").slice(5).split("-").join("/")), h("b", null, nameOf(t.id)), h("span", null, `${KIND[t.kind] || t.kind}${t.lev ? `${t.side === "short" ? "放空" : "做多"} ${t.mult}×` : ""}　${fmt(t.n)} 股 × ${casPx(t.price)}`)))) : h("p", { class: "bank-cp-note" }, "還沒有買賣紀錄。"),
     h("div", { class: "bank-cp-acts" }, following ? null : btn("跟單", () => { m.close(); followForm(kit, v, cfg, x); }, "big primary"), btn("關閉", () => m.close(), "big")));
