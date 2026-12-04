@@ -55,7 +55,7 @@ T("外匯的數字：好的全過；價差太低、倍數太高、強平太緊�
   const L = { maxLev: { fx: 50 }, forcePct: 50, posLimit: 500000000, maxLagMin: 3 };
   const bad = (k, l) => fxRules(Object.assign({}, K, k), Object.assign({}, L, l)).filter(r => !r[1]).length;
   assert.strictEqual(bad(), 0, JSON.stringify(fxRules(K, L).filter(r => !r[1])));
-  for (const [k, l] of [[{ spread: Object.assign({}, K.spread, { fx_eurusd: 0.005 }) }], [{}, { maxLev: { fx: 100 } }], [{ levels: [[0, 50], [1, 20]] }], [{ forcePct: 80 }], [{ orderDays: 30 }], [{}, { maxLagMin: 10 }], [{ posLimit: 500000000 }]]) assert.ok(bad(k, l) >= 1, JSON.stringify([k, l]));
+  for (const [k, l] of [[{ spread: Object.assign({}, K.spread, { fx_eurusd: 0.005 }) }], [{}, { maxLev: { fx: 100 } }], [{ levels: [[0, 50], [1, 20]] }], [{ forcePct: 80 }], [{ orderDays: 30 }], [{}, { maxLagMin: 10 }], [{ posLimit: 500000000 }], [{ forcePct: 20 }]]) assert.ok(bad(k, l) >= 1, JSON.stringify([k, l]));
 });
 console.log(`${pass} passed, ${fail} failed（經濟自我檢查）`);
 process.exit(fail ? 1 : 0);

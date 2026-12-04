@@ -26,6 +26,7 @@ function copyRules(K, fracMin) {
 
 // 外匯（決定 0171，docs/規劃/經濟/外匯規劃.md；下限照 test/sim/sim_fx.cjs）。K ＝ NUM.casino.fx、L ＝ NUM.casino.stockLev（外匯接在股票槓桿上，強平線、本金上限沒另訂就用股票的）
 const FX_SPREAD_MIN = { fx_usdtwd: 0.02, fx_jpytwd: 0.02, fx_eurusd: 0.015, fx_usdjpy: 0.01 }; // 一邊 %：來回要明顯大於只看遊戲價能猜到的毛利
+const FX_JUMP_PCT = 0.5; // 外匯沒有漲跌停：用一分鐘最大跳空代替（29 天 1 分鐘資料最大 0.43%，test/sim/sim_fx.cjs）
 function fxRules(K, L) {
   const S = K.spread || {}, low = Object.keys(FX_SPREAD_MIN).filter(id => !(S[id] >= FX_SPREAD_MIN[id])), V = Array.isArray(K.levels) ? K.levels : [];
   const max = (L.maxLev || {}).fx, force = K.forcePct != null ? K.forcePct : L.forcePct, pos = K.posLimit != null ? K.posLimit : L.posLimit;
@@ -33,6 +34,7 @@ function fxRules(K, L) {
     ["外匯：四對的價差（開、平各收一次）不低於下限", low.length === 0, low.length ? `太低或沒設：${low.join("、")}` : Object.keys(FX_SPREAD_MIN).map(id => `${id.slice(3)} ${S[id]}%`).join("、")],
     ["外匯：倍數最多 50、信用分級由小到大不超過上限", max > 0 && max <= 50 && V.length > 0 && V.every((x, i) => x[1] <= max && (i === 0 || (x[0] > V[i - 1][0] && x[1] >= V[i - 1][1]))), `最多 ${max} 倍、${JSON.stringify(V)}`],
     ["外匯：強平線 20～60%；強平那一步（(100−強平線)÷最高倍數）至少是價差來回的 10 倍（不然價差加雜訊就洗掉）", force >= 20 && force <= 60 && Object.keys(FX_SPREAD_MIN).every(id => (100 - force) / max >= 20 * (S[id] || 0)), `強平線 ${force}%、最高 ${max} 倍`],
+    ["外匯跳空（沒有漲跌停）：最高倍數下，剛要強平時再一分鐘跳 " + FX_JUMP_PCT + "% 也不會賠超過保證金（強平線 ÷ 最高倍數 ≥ 這個數）", force / max >= FX_JUMP_PCT, `強平線 ${force}% ÷ ${max} 倍 ＝ 還能擋 ${pct(force / max)}`],
     ["外匯：掛單最多 7 天、報價落後超過 3 分鐘就暫停", K.orderDays >= 1 && K.orderDays <= 7 && L.maxLagMin >= 1 && L.maxLagMin <= 3, `orderDays ${K.orderDays}、maxLagMin ${L.maxLagMin}`],
     ["外匯：本金上限 × 最高倍數不超過股票槓桿部位的 10 倍（倍數高很多；超過就是賺有每天上限、賠沒有）", pos > 0 && pos * max <= L.posLimit * 10, `本金上限 ${fmt(pos)} × ${max} 倍`, "warn"],
   ];
