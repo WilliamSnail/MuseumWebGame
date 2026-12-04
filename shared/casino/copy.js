@@ -238,7 +238,7 @@ export function casCopySync(F, snap, house, day, t, src, owner) {
       r = mk === "fx" ? casFxOpen(F, house, { id: x.id, side: x.side, lev, margin: m }, day, t, src) : casLevOpen(F, house, { id: x.id, side: x.side, lev, margin: m }, day, t, src);
       if (r.ok) break;
     }
-    if (r && r.ok) { F.map[x.no] = r.pos ? r.pos.no : r.no; did = true; } // 外匯：排隊的單號，下一分鐘成交後部位用同一號 else F.map[x.no] = 0; // 開不了（太小、超過上限…）就跳過這筆，不一直重試
+    if (r && r.ok) { F.map[x.no] = r.pos ? r.pos.no : r.no; did = true; } else F.map[x.no] = 0; // 外匯成功時是排隊的單號（下一分鐘成交後部位用同一號）；開不了（太小、超過上限…）就跳過這筆，不一直重試
   }
   // 4. 買現股（留著要付的抽成）
   for (const [id, diff] of buys) {

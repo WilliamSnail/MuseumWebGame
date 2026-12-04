@@ -20,6 +20,7 @@ export const CAS_STOCK_LEV = {
   long: "做多",
   short: "放空",
   openOk: "開「{name}」{side} {lev}×，{qty} 股，每股 {px}，保證金 {margin}，手續費和利息 {fee}。強制平倉價 {liq}。",
+  openOkFx: "開「{name}」{side} {lev}×，{qty} 單位外幣，匯率 {px}，保證金 {margin}，價差 {fee}。強制平倉匯率 {liq}。", // 外匯（決定 0171）
   closeOk: "平倉「{name}」{side}，每股 {px}，{pnlWord} {pnl}，拿回 {back}（手續費 {fee}{taxText}）。",
   liqNote: "「{name}」{side} 碰到強制平倉價，在每股 {px} 平倉，拿回 {back}。",
   flatNote: "「{name}」{side} 收盤了，在每股 {px} 自動平倉（槓桿單和放空單不過夜），拿回 {back}。",

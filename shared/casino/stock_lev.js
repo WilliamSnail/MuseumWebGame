@@ -70,6 +70,8 @@ export function casLevMarket(id) {
   if (FX_IDS.includes(id)) return "fx";
   return null;
 }
+// 價的字：外匯寫真實匯率（遊戲價 ÷ scale），股票照舊（12-04 美術統籌：錯誤訊息寫遊戲價，玩家看的是匯率）
+const lqPxW = (id, px) => { const P = fxPair(id); if (!P) return casPx(px); const d = String(P.scale).length - 1; return (px / P.scale).toFixed(d); };
 const lqName = id => { if (gsLevOk(id)) return gsNameOf(id); if (fxPair(id)) return fxPair(id).name; const d = IN_STOCKS.find(s => s.id === id) || OUT_STOCKS.find(s => s.id === id); return d ? d.name : id; };
 
 // ---------- 補欄位 ----------
@@ -255,12 +257,12 @@ const lqPxArg = v => { if (v == null || v === "" || v === 0 || v === "0") return
 function lqStopWhy(pos, ref, stop, take) {
   const T = CAS_STOCK_LEV, L = pos.side === "long";
   if (stop === undefined || take === undefined) return T.stopBad;
-  if (stop != null && !(L ? stop < ref : stop > ref)) return casFill(L ? T.stopLong : T.stopShort, { px: casPx(ref) });
-  if (take != null && !(L ? take > ref : take < ref)) return casFill(L ? T.takeLong : T.takeShort, { px: casPx(ref) });
-  if (stop != null) { const liq = casLevLiqPx(pos); if (L ? stop <= liq : stop >= liq) return casFill(T.stopLiq, { liq: casPx(liq) }); }
+  if (stop != null && !(L ? stop < ref : stop > ref)) return casFill(L ? T.stopLong : T.stopShort, { px: lqPxW(pos.id, ref) });
+  if (take != null && !(L ? take > ref : take < ref)) return casFill(L ? T.takeLong : T.takeShort, { px: lqPxW(pos.id, ref) });
+  if (stop != null) { const liq = casLevLiqPx(pos); if (L ? stop <= liq : stop >= liq) return casFill(T.stopLiq, { liq: lqPxW(pos.id, liq) }); }
   return null;
 }
-const lqStopText = (stop, take) => casFill(CAS_STOCK_LEV.stopSet, { stop: stop ? casPx(stop) : CAS_STOCK_LEV.unset, take: take ? casPx(take) : CAS_STOCK_LEV.unset });
+const lqStopText = (stop, take, id) => casFill(CAS_STOCK_LEV.stopSet, { stop: stop ? lqPxW(id, stop) : CAS_STOCK_LEV.unset, take: take ? lqPxW(id, take) : CAS_STOCK_LEV.unset });
 
 // ---------- 開倉 ----------
 const lqOpenPos = S => S.pos.reduce((a, p) => a + p.margin, 0); // 開著的部位放了多少本金（保證金）合計：上限算本金，不算部位大小（決定 0157，翊文 11-26）
@@ -324,7 +326,7 @@ export function casLevOpen(w, house, args, day, t, src) {
   // 停損停利可以用 % 給（stopPct、takePct）：照實際成交價（px）算，不用畫面上的價（11-19 翊文：「虧 3% 就賣」實際要是 3%）
   const pctPx = (pct, up) => { const v = +pct; return Number.isFinite(v) && v > 0 ? Math.round(px * (up ? 1 + v / 100 : 1 - v / 100) * 100) / 100 : null; };
   const stop = A.stopPct != null ? pctPx(A.stopPct, side === "short") : lqPxArg(A.stop), take = A.takePct != null ? pctPx(A.takePct, side !== "short") : lqPxArg(A.take);
-  const probe = { side, entry: px, qty, margin }, sWhy = lqStopWhy(probe, px, stop, take); // 停損停利有問題就整張單不開
+  const probe = { id, side, entry: px, qty, margin, cv }, sWhy = lqStopWhy(probe, px, stop, take); // 停損停利有問題就整張單不開
   if (sWhy) return { ok: false, reason: sWhy };
   // 成交
   if (mk === "grp") { const rr = gsLevTrade(house, id, side === "long" ? 1 : -1, qty, day, t); if (!rr.ok) return { ok: false, reason: rr.reason }; gsLevBook(house, id, side === "long" ? qty : -qty); }
@@ -339,7 +341,7 @@ export function casLevOpen(w, house, args, day, t, src) {
   casCount(house, "levOpen");
   casTradeLog(w, { d: day, t: +t || 0, id, m: mk === "in" ? "i" : mk === "grp" ? "g" : "o", a: "lo", n: qty, p: px, f: cost.total, y: side === "long" ? "l" : "s", v: lev, mk });
   if (margin >= lqC().credit.openMin) lqCrGain(S, day, lqC().credit.openGain); // 開槓桿也累積信用（決定 0157）
-  return { ok: true, pos, cost, lines: [casFill(T.openOk, { name: lqName(id), side: side === "long" ? T.long : T.short, lev, qty: casNum(qty), px: casPx(px), margin: casNum(margin), fee: casNum(cost.total), liq: casPx(casLevLiqPx(pos)) }) + (stop || take ? " " + lqStopText(stop, take) : "")] };
+  return { ok: true, pos, cost, lines: [casFill(mk === "fx" ? T.openOkFx : T.openOk, { name: lqName(id), side: side === "long" ? T.long : T.short, lev, qty: casNum(qty), px: lqPxW(id, px), margin: casNum(margin), fee: casNum(cost.total), liq: lqPxW(id, casLevLiqPx(pos)) }) + (stop || take ? " " + lqStopText(stop, take, id) : "")] };
 }
 
 // ---------- 結算壹筆（平倉、強平、收盤自動平倉共用） ----------
@@ -394,10 +396,10 @@ function lqSettle(w, house, S, pos, px, t, why) {
   const sideW = pos.side === "long" ? T.long : T.short;
   const out = { px, pnl: eff, back, fee, tax, bad, clipped, why };
   casTradeLog(w, { d: pos.day, t: lqT(t) ? +t : 0, id: pos.id, m: pos.mk === "in" ? "i" : pos.mk === "grp" ? "g" : "o", a: "lc", n: pos.qty, p: px, f: fee, x: tax, g: eff - fee - tax - pos.fee, y: pos.side === "long" ? "l" : "s", v: pos.lev, w: why, mk: pos.mk });
-  if (why === "liq") S.notes.push(casFill(T.liqNote, { name: lqName(pos.id), side: sideW, px: casPx(px), back: casNum(back) }));
-  if (why === "stop") S.notes.push(casFill(T.stopNote, { name: lqName(pos.id), side: sideW, px: casPx(px), back: casNum(back) }));
-  if (why === "take") S.notes.push(casFill(T.takeNote, { name: lqName(pos.id), side: sideW, px: casPx(px), back: casNum(back) }));
-  if (why === "flat") S.notes.push(casFill(T.flatNote, { name: lqName(pos.id), side: sideW, px: casPx(px), back: casNum(back) }));
+  if (why === "liq") S.notes.push(casFill(T.liqNote, { name: lqName(pos.id), side: sideW, px: lqPxW(pos.id, px), back: casNum(back) }));
+  if (why === "stop") S.notes.push(casFill(T.stopNote, { name: lqName(pos.id), side: sideW, px: lqPxW(pos.id, px), back: casNum(back) }));
+  if (why === "take") S.notes.push(casFill(T.takeNote, { name: lqName(pos.id), side: sideW, px: lqPxW(pos.id, px), back: casNum(back) }));
+  if (why === "flat") S.notes.push(casFill(T.flatNote, { name: lqName(pos.id), side: sideW, px: lqPxW(pos.id, px), back: casNum(back) }));
   if (clipped - owe > 0) S.notes.push(casFill(T.capNote, { over: casNum(clipped - owe) }));
   if (owe > 0) S.notes.push(casFill(T.owedNote, { over: casNum(owe) }));
   S.notes = S.notes.slice(-8);
@@ -467,7 +469,7 @@ export function casLevClose(w, house, no, day, t, src) {
   const nw = src.now(had.id);
   if (!nw || !nw.open || !(nw.px > 0)) return { ok: false, reason: T.closeHalt };
   const r = lqSettle(w, house, S, had, nw.px, t, "close"), sideW = had.side === "long" ? T.long : T.short;
-  return Object.assign({ ok: true }, r, { lines: [casFill(T.closeOk, { name: lqName(had.id), side: sideW, px: casPx(r.px), pnlWord: r.pnl > 0 ? T.winWord : r.pnl < 0 ? T.loseWord : T.evenWord, pnl: casNum(Math.abs(r.pnl)), back: casNum(r.back), fee: casNum(r.fee), taxText: r.tax > 0 ? "，當沖證交稅 " + casNum(r.tax) : "" })] });
+  return Object.assign({ ok: true }, r, { lines: [casFill(T.closeOk, { name: lqName(had.id), side: sideW, px: lqPxW(had.id, r.px), pnlWord: r.pnl > 0 ? T.winWord : r.pnl < 0 ? T.loseWord : T.evenWord, pnl: casNum(Math.abs(r.pnl)), back: casNum(r.back), fee: casNum(r.fee), taxText: r.tax > 0 ? "，當沖證交稅 " + casNum(r.tax) : "" })] });
 }
 
 // ---------- 改停損、停利 ----------
@@ -487,7 +489,7 @@ export function casLevSet(w, house, args, day, t, src) {
   const why = lqStopWhy(had, nw.px, stop, take);
   if (why) return { ok: false, reason: why };
   had.stop = stop; had.take = take;
-  return { ok: true, pos: had, stop, take, lines: [casFill(T.setOk, { name: lqName(had.id), text: stop || take ? lqStopText(stop, take) : T.setClear })] };
+  return { ok: true, pos: had, stop, take, lines: [casFill(T.setOk, { name: lqName(had.id), text: stop || take ? lqStopText(stop, take, had.id) : T.setClear })] };
 }
 
 // ---------- 畫面 ----------
