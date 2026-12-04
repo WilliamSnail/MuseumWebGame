@@ -50,6 +50,7 @@
 .bank-cp-badge { padding: 5px 12px; border-radius: 999px; background: linear-gradient(180deg, #F0D995, #C8A25A); color: #1D2B45; font-weight: 800; font-size: var(--type-small, .8125rem); }
 
 /* 在帶單帳戶裡買賣 */
+.bank-cp-fx { display: grid; gap: 10px; min-width: 0; }
 .bank-cp-back { display: flex; }
 .bank-onescreen .bank-cp-back > .btn { min-height: 44px; }
 .bank-cp-pick { display: flex; align-items: center; gap: 10px; font-size: var(--type-body, .875rem); color: #C9D1DE; }

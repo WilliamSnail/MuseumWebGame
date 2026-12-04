@@ -18,7 +18,7 @@ import { OUT_STOCKS } from "../shared/stock/text.js";
 import { needMember, now } from "../coop/party.js";
 import { levStock, no, playCore, shape } from "./casino.js";
 import { fxRun } from "../stock/stock_fx.js";
-import { casFxCancel, casFxClose, casFxOrder } from "../shared/casino/fx.js";
+import { casFxCancel, casFxClose, casFxOrder, casFxView } from "../shared/casino/fx.js";
 import { FX_IDS } from "../shared/stock/fx.js";
 
 const db = () => getFirestore();
@@ -51,7 +51,7 @@ function leadStocks(ctx) {
   if (!L) return null;
   casCopyTouch(ctx.w, ctx.house, ctx.day, ctx.t); // 這次剛開的帶單帳戶也要先帶到主人的信用等級（畫面的倍數上限照它）
   const v = casStockViewAll(L, ctx.house, ctx.day, ctx.t, ctx.stale), lv = levStock(Object.assign({}, ctx, { w: L }));
-  return Object.assign(v, { lev: lv.lev, positions: lv.positions, credit: lv.credit, trades: lv.trades, levCap: lv.levCap });
+  return Object.assign(v, { lev: lv.lev, positions: lv.positions, credit: lv.credit, trades: lv.trades, levCap: lv.levCap, fx: casFxView(L, ctx.house, ctx.day, ctx.t) }); // fx：帶單帳戶自己的外匯部位、掛單
 }
 const view = (ctx, extra) => shape(ctx, Object.assign({ copy: casCopyView(ctx.w, ctx.house), leadStocks: leadStocks(ctx) }, extra || {}));
 

@@ -8,12 +8,17 @@ import { NUM } from "../../../../shared/core/config.js";
 import { casNum, casPx } from "../../../../shared/casino/core.js";
 import { casLevPidNo, casTradeView } from "../../../../shared/casino/stock_lev.js";
 import { OUT_STOCKS } from "../../../../shared/stock/text.js";
+import { FX_IDS, FX_PAIRS, fxPair } from "../../../../shared/stock/fx.js";
+import { fxPane } from "./bank_fx.js";
 import { stNm } from "./bank_emo.js";
 import { tradesPanel } from "./bank_trades.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 const NAMES = Object.fromEntries(OUT_STOCKS.map(s => [s.id, s]));
-const nameOf = id => (NAMES[id] ? stNm(NAMES[id]) : id);
+const nameOf = id => (NAMES[id] ? stNm(NAMES[id]) : fxPair(id) ? fxPair(id).name : id);
+// 成交的數量和價：外匯是多少外幣、匯率；股票是股、股價
+const COIN = { USD: "美元", JPY: "日圓", EUR: "歐元" };
+const fillText = t => { const p = fxPair(t.id); return p ? `${fmt(t.n)} ${COIN[p.base]} × ${(t.price / p.scale).toFixed(Math.round(Math.log10(p.scale)))}` : `${fmt(t.n)} 股 × ${casPx(t.price)}`; };
 const tone = v => (v > 0 ? "up" : v < 0 ? "down" : "");
 const pct = v => `${v > 0 ? "+" : v < 0 ? "−" : ""}${(Math.abs(v || 0) * 100).toFixed(1)}%`;
 const share = f => `${(f * 100 >= 10 ? Math.round(f * 100) : Math.round(f * 1000) / 10)}%`; // 占比
@@ -121,7 +126,7 @@ function followForm(kit, v, cfg, lead) {
   const chips = [...new Set([cfg.followMin, 100000, 1000000, 5000000].filter(n => n <= v.cash))].map(n => [wan(n), n]);
   m.card.append(amtField, h("div", { class: "bank-cp-chips" }, chips.map(([t, n]) => h("button", { type: "button", class: "bank-cp-chip", onClick: () => set(n) }, t))),
     stopField, h("p", { class: "bank-cp-note" }, `這筆錢賠掉這麼多 % 就自動全賣、停止。填 0 ＝不設。`),
-    h("ul", { class: "bank-cp-rules" }, [`照 ${lead.nick} 的比例，自動買賣館外股和槓桿。`, "休市的股票等開盤才買賣。", `每週一結算：賺到創新高的部分，抽 ${cfg.feePct}% 給 ${lead.nick}。虧了不抽。`].map(t => h("li", null, t))),
+    h("ul", { class: "bank-cp-rules" }, [`照 ${lead.nick} 的比例，自動買賣館外股、槓桿和外匯。`, "休市的股票等開盤才買賣。", `每週一結算：賺到創新高的部分，抽 ${cfg.feePct}% 給 ${lead.nick}。虧了不抽。`].map(t => h("li", null, t))),
     hint, h("div", { class: "bank-cp-acts" }, go, btn("取消", () => m.close(), "big bank-btn")));
   sync();
   closeOnOutside(m);
@@ -135,7 +140,7 @@ function leadDetail(kit, v, cfg, x, following) {
     h("h3", null, "現在的比例"), bars(mix(x)),
     ...(x.lev.length ? [h("h3", null, `槓桿・放空　${x.lev.length} 筆`), bars(x.lev.map(p => [`${nameOf(p.id)} ${sideText(p)}（保證金）`, p.f]))] : []), // append 不會攤平陣列（12-04 翊文截圖：印出 [object HTMLHeadingElement]）
     h("h3", null, "最近的買賣"),
-    trades.length ? h("ul", { class: "bank-cp-tl" }, trades.map(t => h("li", null, h("small", null, String(t.day || "").slice(5).split("-").join("/")), h("b", null, nameOf(t.id)), h("span", null, `${KIND[t.kind] || t.kind}${t.lev ? `${t.side === "short" ? "放空" : "做多"} ${t.mult}×` : ""}　${fmt(t.n)} 股 × ${casPx(t.price)}`)))) : h("p", { class: "bank-cp-note" }, "還沒有買賣紀錄。"),
+    trades.length ? h("ul", { class: "bank-cp-tl" }, trades.map(t => h("li", null, h("small", null, String(t.day || "").slice(5).split("-").join("/")), h("b", null, nameOf(t.id)), h("span", null, `${KIND[t.kind] || t.kind}${t.lev ? `${t.side === "short" ? "放空" : "做多"} ${t.mult}×` : ""}　${fillText(t)}`)))) : h("p", { class: "bank-cp-note" }, "還沒有買賣紀錄。"),
     h("div", { class: "bank-cp-acts" }, following ? null : btn("跟單", () => { m.close(); followForm(kit, v, cfg, x); }, "big primary"), btn("關閉", () => m.close(), "big")));
   closeOnOutside(m);
 }
@@ -189,8 +194,19 @@ function leadPane(kit, v, R) {
 }
 
 // ---------- 在帶單帳戶裡買賣（沿用股票頁的下單單、部位卡；只有館外股，不能掛單） ----------
+// 帶單帳戶的外匯：跟銀行外匯頁同一套，只是動作送到帶單帳戶（掛單、取消的名字不一樣）
+const FX_ACT = { order: "fxOrder", cancel: "fxCancel" };
 function tradeView(kit, v, R) {
   const L = R.copy.lead, S = R.leadStocks, back = () => { UI.copyTrade = false; rerender(); };
+  const market = S.fx && UI.copyMarket === "fx" ? "fx" : "stk";
+  const markets = S.fx ? kit.seg([["stk", "館外股"], ["fx", "外匯"]], market, k => { UI.copyMarket = k; rerender(); }, "kind bk-kinds") : null;
+  const top = [h("div", { class: "bank-cp-back" }, btn("← 回帶單帳戶", back, "bank-btn small")), L.on ? h("p", { class: "bank-meta sm" }, `跟你的 ${R.myFollowers || 0} 人會照比例跟著做。`) : null, markets];
+  if (market === "fx") {
+    const fxAct = (a, data) => { const { op, ...rest } = data; return send(Object.assign(rest, { op: "trade", act2: FX_ACT[op] || op })); };
+    return h("div", { class: "bank-cp-fx" }, kit.panel("在帶單帳戶買賣", `帳戶現金 ${fmt(L.chips)}`, ...top),
+      fxPane({ cash: L.chips, fx: S.fx }, { panel: kit.panel, seg: kit.seg, numField: kit.numField, confirmTrade: kit.confirmTrade, bankDo: fxAct }),
+      tradesPanel((S.trades || []).filter(t => FX_IDS.includes(t.id)), "std"));
+  }
   const list = S.list.filter(s => s.kind === "out");
   list.forEach(s => { s.session = kit.twSess(S, s); s.tk = "lead:"; });
   const held = s => s.mine > 0 || s.frac > 0 || (S.positions || []).some(p => p.sid === s.id);
@@ -206,8 +222,7 @@ function tradeView(kit, v, R) {
   const positions = S.positions || [];
   return h("div", { class: "bank-cols bank-cp-trading" },
     h("div", { class: "bank-stack" }, kit.panel("在帶單帳戶買賣", `帳戶現金 ${fmt(L.chips)}`,
-      h("div", { class: "bank-cp-back" }, btn("← 回帶單帳戶", back, "bank-btn small")),
-      L.on ? h("p", { class: "bank-meta sm" }, `跟你的 ${R.myFollowers || 0} 人會照比例跟著做。`) : null,
+      ...top,
       h("label", { class: "bank-cp-pick" }, h("span", null, "股票"), sel),
       h("div", { class: "bank-quote" }, h("b", { class: "bank-num big" }, casPx(cur.price)), h("span", { class: "bank-chg " + tone(cur.chg) }, `${cur.chg > 0 ? "▲" : cur.chg < 0 ? "▼" : "－"} ${(Math.abs(cur.chg) * 100).toFixed(1)}%`)),
       h("p", { class: "bank-meta" }, own ? ["帳戶裡有 ", h("b", null, shares((cur.mine || 0) + (cur.frac || 0)))] : "帳戶裡還沒有這支。"),
@@ -268,7 +283,7 @@ export function copyHelp() {
   return [
     ["怎麼跟", [
       `在「跟單」頁籤挑壹位館友，撥一筆籌碼（最少 ${casNum(K.followMin)}）。壹個人最多同時跟 ${K.maxFollow} 位。帳號要開滿 ${K.ageDays} 天。`,
-      "照那位館友帶單帳戶的持股比例，自動買賣館外股和槓桿。跟的是比例，不是股數，成交價照你跟到那時的價。",
+      "照那位館友帶單帳戶的持股比例，自動買賣館外股、槓桿和外匯。跟的是比例，不是股數，成交價照你跟到那時的價。",
       `差不到 ${K.driftPct}% 或不到 ${casNum(K.minTrade)} 籌碼的調整先不做。休市的股票等開盤。`,
       "槓桿倍數超過你的信用等級，就用你能開的最高倍；現金不夠付保證金會縮小。你的錢包欠錢時，不會幫你新開槓桿。",
       "每一筆跟單是自己的帳戶，跟你錢包裡的持股分開。可以隨時加錢。"]],
@@ -282,7 +297,7 @@ export function copyHelp() {
       "抽成是館友之間搬錢，不會多出籌碼。"]],
     ["自己帶單", [
       `撥錢進帶單帳戶，價值 ${casNum(K.leadMin)} 以上可以打開「讓人跟單」（銀行或館友證，同壹個開關）。`,
-      "帶單帳戶只能買賣館外股（台股、美股），可以開槓桿、放空，不能掛單。信用等級跟你自己的壹樣；錢包欠錢時不能新開槓桿。",
+      "帶單帳戶能買賣館外股（台股、美股，可以開槓桿、放空，不能掛單）和外匯（可以掛單，跟單的人只跟成交的部位）。信用等級跟你自己的壹樣；錢包欠錢時不能新開槓桿。",
       "報酬照每單位淨值算，撥進、拿回不會改變報酬率。",
       "公開的只有這個帳戶的報酬、最大回檔、持股比例、最近 20 筆買賣、幾人在跟。拿回錢只能拿現金。",
       "列表照名字排，不排名次。"]],
