@@ -18,7 +18,8 @@ const BIG = { "web/src/core/ui_core.js": 1350, "web/src/fx/fx_sound.js": 1323, "
 // 11-20 以前就有的數字檔名：之後改名了就從這裡拿掉
 const OLD_NUM = []; // 11-29 舊的四支都改名了（docs/規則/改名對照.md）；不要再加
 // 這幾個資料夾的第一層只准放這些檔，新檔一律放進子資料夾（11-20 資料夾結構第二輪）
-const FIRST_LEVEL = { tools: ["README.md"], test: ["README.md", "load_shared.cjs", "run_all.cjs", "esm_smoke.mjs", "tmp_dir.cjs"], functions: ["README.md", "index.js", "options.js", "package.json", "package-lock.json"], "web/src": [] };
+const FIRST_LEVEL = { tools: ["README.md"], test: ["README.md", "load_shared.cjs", "run_all.cjs", "esm_smoke.mjs", "tmp_dir.cjs"], functions: ["README.md", "index.js", "options.js", "package.json", "package-lock.json"], "web/src": [],
+  docs: ["README.md", "現況.md", "未來更新.md"] }; // docs 12-05 加：產生檔「音效與特效總表.md」的舊副本留在第一層沒人發現
 // 7. 這些資料夾要有 README（11-29：新人第壹天找不到入口；壹份短的索引就好）
 const NEED_README = ["assets", "content", "docs", "docs/決定", "docs/規劃", "functions", "shared", "test", "tools", "web"];
 const CODE = /^(shared\/.*|web\/src\/(?!css\/|assets\/).*|functions\/(?!shared\/|node_modules\/).*)\.(js|cjs|mjs)$/;
@@ -26,7 +27,7 @@ function check(files, readText = f => fs.readFileSync(path.join(ROOT, f), "utf8"
   const bad = [];
   const top = new Set(files.map(f => f.split("/")[0]));
   for (const t of top) if (!TOP.includes(t)) bad.push(`最上層多了「${t}」：不在 tools/check/repo_rules.cjs 的 TOP 清單（暫存檔不要 commit；真的要加就改清單）`);
-  for (const f of files) { const m = f.match(/^(tools|test|functions|web\/src)\/([^/]+)$/); if (m && !FIRST_LEVEL[m[1]].includes(m[2])) bad.push(`${f}：${m[1]}/ 第一層不放新檔，放進子資料夾（見 AGENTS.md 第 4 節）`); }
+  for (const f of files) { const m = f.match(/^(tools|test|functions|web\/src|docs)\/([^/]+)$/); if (m && !FIRST_LEVEL[m[1]].includes(m[2])) bad.push(`${f}：${m[1]}/ 第一層不放新檔，放進子資料夾（見 AGENTS.md 第 4 節）`); }
   for (const f of files) if (/^test\/sim[^/]*\.c?js$/.test(f)) bad.push(`${f}：模擬腳本放 test/sim/`);
   for (const f of files) if (/^shared\/[^/]+\.js$/.test(f)) bad.push(`${f}：shared/ 第一層只放子資料夾，放進系統的資料夾（core、npc、stock、world、story、social、game、casino、coop、cellar、discord），新系統就開新資料夾`);
   for (const f of files) if (/^(shared|web\/src|functions|tools)\/(.*\/)?[^/]*[a-z_]\d\.(js|cjs|mjs)$/i.test(f) && !OLD_NUM.includes(f)) bad.push(`${f}：檔名不要用數字結尾，取個看得出用途的名字`);
