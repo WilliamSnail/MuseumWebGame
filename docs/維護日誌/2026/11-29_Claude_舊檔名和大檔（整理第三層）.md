@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [web/src/rooms/ui_rooms_main.js, web/src/rooms/ui_rooms_collect.js, web/src/rooms/ui_rooms_play.js, web/src/rooms/ui_lobby.js, test/sim/gstock_lev_push_sim.cjs, docs/規劃/經濟/經濟體系規劃/, docs/規劃/總規劃/, tools/dev/rename_names.cjs, tools/dev/split_doc.cjs, docs/規則/改名對照.md]
+範圍: [web/src/rooms/ui_rooms_main.js, web/src/rooms/ui_rooms_collect.js, web/src/rooms/ui_rooms_play.js, web/src/rooms/ui_lobby.js, test/sim/stock/gstock_lev_push_sim.cjs, docs/規劃/經濟/經濟體系規劃/, docs/規劃/總規劃/, tools/dev/rename_names.cjs, tools/dev/split_doc.cjs, docs/規則/改名對照.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過、npm run build 成功、npm run ui:check 51 個畫面沒有問題

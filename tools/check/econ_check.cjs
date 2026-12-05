@@ -24,9 +24,9 @@ function copyRules(K, fracMin) {
   ];
 }
 
-// 外匯（決定 0171，docs/規劃/經濟/外匯規劃.md；下限照 test/sim/sim_fx.cjs）。K ＝ NUM.casino.fx、L ＝ NUM.casino.stockLev（外匯接在股票槓桿上，強平線、本金上限沒另訂就用股票的）
+// 外匯（決定 0171，docs/規劃/經濟/外匯規劃.md；下限照 test/sim/stock/sim_fx.cjs）。K ＝ NUM.casino.fx、L ＝ NUM.casino.stockLev（外匯接在股票槓桿上，強平線、本金上限沒另訂就用股票的）
 const FX_SPREAD_MIN = { fx_usdtwd: 0.02, fx_jpytwd: 0.02, fx_eurusd: 0.015, fx_usdjpy: 0.01 }; // 一邊 %：來回要明顯大於只看遊戲價能猜到的毛利
-const FX_JUMP_PCT = 0.5; // 外匯沒有漲跌停：用一分鐘最大跳空代替（29 天 1 分鐘資料最大 0.43%，test/sim/sim_fx.cjs）
+const FX_JUMP_PCT = 0.5; // 外匯沒有漲跌停：用一分鐘最大跳空代替（29 天 1 分鐘資料最大 0.43%，test/sim/stock/sim_fx.cjs）
 function fxRules(K, L) {
   const S = K.spread || {}, low = Object.keys(FX_SPREAD_MIN).filter(id => !(S[id] >= FX_SPREAD_MIN[id])), V = Array.isArray(K.levels) ? K.levels : [];
   const max = (L.maxLev || {}).fx, force = K.forcePct != null ? K.forcePct : L.forcePct, pos = K.posLimit != null ? K.posLimit : L.posLimit;
