@@ -4,9 +4,8 @@ const D = require("../../tools/content/decision_index.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
 
-T("新的重號要擋，白名單的舊重號不擋", () => {
-  const old = Object.keys(D.DUP_OK)[0];
-  assert.deepStrictEqual(D.dupes([{ num: old }, { num: old }]), []);
+T("重號要擋", () => {
+  assert.deepStrictEqual(Object.keys(D.DUP_OK), [], "舊重號都改號了，白名單要是空的");
   assert.deepStrictEqual(D.dupes([{ num: "9998" }, { num: "9998" }, { num: "9999" }]), ["9998"]);
 });
 T("照標題分系統；被取代的在標題後面註明", () => {

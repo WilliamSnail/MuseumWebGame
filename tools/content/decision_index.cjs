@@ -5,8 +5,8 @@
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
 const DIR = path.join(ROOT, "docs", "決定"), OUT = path.join(DIR, "README.md");
-// 舊的重號（已經有人引用，不改名）；新的不准重號
-const DUP_OK = { "0073": "11-14 兩個 session 同時開號", "0097": "11-16 兩個 session 同時開號" };
+// 准許重號的白名單：12-05 兩組舊重號（0073、0097）都改號了（後開的那篇改成 0173、0174），清單是空的；不要再加
+const DUP_OK = {};
 // 照標題的關鍵字分系統，先對到的算；都沒對到放「其他」
 const GROUPS = [
   ["基本規矩和名字", /Pepe|真錢|課金|第 1 代|破梗|名字是|名字叫|提示至少|天＝|「現在」|怪癖|節日|用壹/],
