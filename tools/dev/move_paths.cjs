@@ -83,11 +83,12 @@ function oldPathOf(p, pairs) {
   return p;
 }
 // 一支檔的相對 import／require：從舊位置解出指到哪支檔，換成搬家後的路徑，再從新位置算相對路徑。純函式，測試直接叫
-function fixRel(text, oldFile, newFile, pairs) {
+function fixRel(text, oldFile, newFile, pairs, exists = p => fs.existsSync(path.join(ROOT, p))) {
   const re = /((?:from|import|require\()\s*\(?\s*)(["'])(\.{1,2}\/[^"'\n]+)\2/g;
   return text.replace(re, (all, pre, q, spec) => {
     const was = path.posix.normalize(path.posix.join(path.posix.dirname(oldFile), spec)), target = mapPath(was, pairs);
     if (oldFile === newFile && target === was) return all; // 兩邊都沒搬：原樣留著
+    if (target === was && !exists(was)) return all; // 指到不存在的檔：多半是寫在字串裡、在別的資料夾跑的程式（12-05 local_game 的 import('./index.js') 被改壞過），不動
     let next = path.posix.relative(path.posix.dirname(newFile), target);
     if (!next.startsWith(".")) next = "./" + next;
     return next === spec ? all : pre + q + next + q;

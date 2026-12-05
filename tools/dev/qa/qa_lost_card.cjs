@@ -1,5 +1,5 @@
 // QA：直接在模擬器的 Realtime Database 寫一張招領單（lostFound/{id}），測地下遇到、唸名字、送到招領處不用先讓別人理智歸零。
-//   node tools/dev/qa_lost_card.cjs --set 3 --owner <uid> [--nick 小華] [--name 迷路的阿華] [--floor 2] [--n 1]
+//   node tools/dev/qa/qa_lost_card.cjs --set 3 --owner <uid> [--nick 小華] [--name 迷路的阿華] [--floor 2] [--n 1]
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i >= 0 ? process.argv[i + 1] : d; };
 const SET = Number(arg("set", 8)), owner = arg("owner");
 if (!owner) { console.error("要 --owner <uid>（npm run emu:doc -- --set N list members 看得到）"); process.exit(1); }

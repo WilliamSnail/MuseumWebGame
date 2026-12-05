@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [functions, test/game/titles.test.cjs, test/discord/discord_bot.test.cjs, test/tools/qa_run.test.cjs, tools/dev/qa_run.cjs, tools/dev/qa_fx.cjs, content/排程說明.md, docs/規則/目標結構.md]
+範圍: [functions, test/game/titles.test.cjs, test/discord/discord_bot.test.cjs, test/tools/qa_run.test.cjs, tools/dev/qa/qa_run.cjs, tools/dev/qa/qa_fx.cjs, content/排程說明.md, docs/規則/目標結構.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過、npm run build 成功、把 functions/ 單獨複製出來載得起 index.js（40 個 export）

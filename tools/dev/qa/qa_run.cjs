@@ -5,14 +5,14 @@
 //   await q.tick({ USDTWD: 32.6 }); await q.casino("甲", { act: "bankHall" }); await q.show("甲"); await q.book(); };
 // q 有的東西看下面 makeQa。每次動作印一行摘要；要完整回應用回傳值。只連 127.0.0.1 的模擬器（要先 npm run local）。
 const path = require("path"), { pathToFileURL } = require("url");
-const { spawnSync } = require("./child.cjs");
-const { load } = require("../../test/load_shared.cjs");
-const { asUser } = require("./emu_lib.cjs");
+const { spawnSync } = require("../child.cjs");
+const { load } = require("../../../test/load_shared.cjs");
+const { asUser } = require("../emu/emu_lib.cjs");
 const { adminDb, usDoc, parseRels, fullTime, bookNow } = require("./qa_copy.cjs");
 const { seedDoc, tickDoc, showFx } = require("./qa_fx.cjs");
-const { setPath } = require("./emu_doc.cjs");
+const { setPath } = require("../emu/emu_doc.cjs");
 const { fakeClock } = require("./qa_clock.cjs");
-const ROOT = path.join(__dirname, "..", "..");
+const ROOT = path.join(__dirname, "..", "..", "..");
 
 // 一個伺服器回應壓成一行：成不成、理由、說了什麼、提示、籌碼
 function brief(r) {
@@ -112,7 +112,7 @@ async function makeQa(set, log = console.log) {
 async function main() {
   const argv = process.argv.slice(2), at = argv.indexOf("--set");
   const set = at >= 0 ? Number(argv.splice(at, 2)[1]) : 6, file = argv[0];
-  if (!file) throw new Error("用法：npm run qa:run -- --set 6 情境檔.cjs（寫法看 tools/dev/qa_run.cjs 開頭）");
+  if (!file) throw new Error("用法：npm run qa:run -- --set 6 情境檔.cjs（寫法看 tools/dev/qa/qa_run.cjs 開頭）");
   const scenario = require(path.resolve(file));
   if (typeof scenario !== "function") throw new Error("情境檔要 module.exports = async q => { … }");
   const t0 = performance.now(); // 不用 Date.now()：情境裡可能挪了假時鐘

@@ -1,5 +1,5 @@
 // 量某個畫面「放著不動」時瀏覽器有多忙（翊文 11-11：「修改前後兩個效能差多少?」）。
-// 用無頭的 Edge／Chrome（跟 tools/dev/shot.cjs 壹樣找），開網頁、等它畫好，再錄 N 秒的時間軸，數：
+// 用無頭的 Edge／Chrome（跟 tools/dev/shot/shot.cjs 壹樣找），開網頁、等它畫好，再錄 N 秒的時間軸，數：
 //   重畫（Paint）幾次、花幾毫秒；樣式重算、排版幾次；主執行緒忙了幾毫秒（全部的工作加起來）。
 // 只准 localhost。用法：
 //   node tools/dev/perf_idle.cjs "http://localhost:5287/?x=1#lobby" [--size 1920x1080] [--secs 10] [--wait 8000] [--js "…"] [--top 15] [--after "量完印出的值"]

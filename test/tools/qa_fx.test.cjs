@@ -1,7 +1,7 @@
-// tools/dev/qa_fx.cjs 的純函式（外匯的模擬器實測腳本）：node test/tools/qa_fx.test.cjs
+// tools/dev/qa/qa_fx.cjs 的純函式（外匯的模擬器實測腳本）：node test/tools/qa_fx.test.cjs
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
-const { parseQuotes, seedDoc, tickDoc, BASE } = require("../../tools/dev/qa_fx.cjs");
+const { parseQuotes, seedDoc, tickDoc, BASE } = require("../../tools/dev/qa/qa_fx.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
 const G = load(), NOW = Date.parse("2026-12-04T20:00:30+08:00"); // 週五晚上

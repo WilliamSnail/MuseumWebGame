@@ -1,6 +1,6 @@
 // QA：餐車和贏牌抽券的期望值（決定 0070），用真的規則函式抽很多次，看平均拿回占價錢幾成。
-//   node tools/dev/qa_casino_ev.cjs [次數，預設 300000]
-const { load } = require("../../test/load_shared.cjs");
+//   node tools/dev/qa/qa_casino_ev.cjs [次數，預設 300000]
+const { load } = require("../../../test/load_shared.cjs");
 const G = load(), N = Number(process.argv[2] || 300000);
 G.setRng(G.mulberry32(7));
 const EV = G.casPackEV(), day = "2026-11-10";
