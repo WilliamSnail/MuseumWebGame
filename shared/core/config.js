@@ -577,7 +577,7 @@ export const NUM = {
     //   spread 買賣價差 %（開倉、平倉各收一次，進博物館資金；數值平衡還在訂，先放草稿）；orderDays 掛單最多幾天；minMargin 最少保證金
     fx: { on: true, levels: [[0, 20], [1, 30], [2, 40], [3, 50]], spread: { fx_usdtwd: 0.03, fx_jpytwd: 0.04, fx_eurusd: 0.02, fx_usdjpy: 0.02 }, orderDays: 7, minMargin: 1000, forcePct: 30, posLimit: 50000000, holdLev: 10, nightPct: 0.01 }, // forcePct 外匯的強平線（保證金剩幾 %）、posLimit 外匯的本金上限（0 級，照 stockLev.stepPct 隨信用放大）：數值平衡 12-04 建議（股票是 50、5 億）
     // 外資帳戶（決定 0177、docs/規劃/經濟/外資帳戶規劃.md）。on 關著：規則、伺服器、畫面都照舊。spread 現貨一邊的價差（%），跟外匯一樣；minTwd 壹次最少換多少籌碼的量；capLimit 外幣持有上限（0 級，照 stockLev.stepPct 隨信用放大，只擋台幣換外幣）；buyPadPct 用籌碼掛美股買單多鎖的 %
-    fxa: { on: false, spread: { "USD-TWD": 0.03, "JPY-TWD": 0.04, "EUR-TWD": 0.05, "USD-JPY": 0.02, "EUR-USD": 0.02, "EUR-JPY": 0.04 }, orderDays: 7, minTwd: 1000, capLimit: 50000000, buyPadPct: 1 },
+    fxa: { on: true, spread: { "USD-TWD": 0.03, "JPY-TWD": 0.04, "EUR-TWD": 0.05, "USD-JPY": 0.02, "EUR-USD": 0.02, "EUR-JPY": 0.04 }, orderDays: 7, minTwd: 1000, capLimit: 50000000, buyPadPct: 1 },
     // stockLev.hold：留倉（決定 0172）哪些市場能留；twTaxPct 台股留倉單平倉的證交稅（當沖 0.15%）；usFeePct 美股留倉單開、平各多收的手續費（數值平衡 12-04）
     stockLev: { byMk: { tw: { interestPct: 0.02, borrowPct: 0.08, taxPct: 0.15 }, us: { interestPct: 0.02, borrowPct: 0.08, taxPct: 0 } }, maxLev: { in: 5, tw: 5, us: 5, grp: 5, fx: 50 }, hold: { on: true, mks: ["tw", "us", "fx"], twTaxPct: 0.3, usFeePct: 0.05 }, maxLagMin: 3, levByCredit: [[0, 2], [2, 3], [4, 5]], forcePct: 50, interestPct: 0.15, borrowPct: 0.3, opensDay: 0, coolMin: 0,
       posLimit: 500000000, profitCap: 10000000, stepPct: 20, houseExposePct: 20, houseFloor: 3000000,
