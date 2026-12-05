@@ -90,6 +90,9 @@ const names = Object.keys;
   const bad = RR.check(["shared/new_thing.js", "shared/core/logic.js", "shared/casino/core.js"], () => "x");
   assert.ok(bad.some(b => b.startsWith("shared/new_thing.js")), "shared/ 第一層的 .js 要被擋");
   assert.ok(!bad.some(b => b.startsWith("shared/core/")) && !bad.some(b => b.startsWith("shared/casino/")), "子資料夾裡的不擋");
+  const d = RR.check(["docs/現況.md", "docs/未來更新.md", "docs/README.md", "docs/音效與特效總表.md", "docs/素材/音效與特效總表.md"], () => "x");
+  assert.ok(d.some(b => b.startsWith("docs/音效與特效總表.md")), "docs/ 第一層多的檔要被擋");
+  assert.ok(!d.some(b => /^docs\/(現況|未來更新|README|素材)/.test(b)), "docs/ 第一層的三份和子資料夾不擋");
 }
 { // 7. 開外部程式要走 tools/dev/child.cjs
   const cpn = "child" + "_process"; // 拆開寫，這個測試檔自己才不會被第 7 項抓到
