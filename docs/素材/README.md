@@ -24,7 +24,7 @@
 `web/public/sfx/`，清單在 `web/src/sfx_files.js`。
 
 <!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->
-共 361 個成品，352 個有標註說明（沒標註的在最下面「待標註」）。
+共 361 個成品，361 個有標註說明（沒標註的在最下面「待標註」）。
 
 ### 框和邊條
 
@@ -139,9 +139,6 @@
 | `cellar_fight/ui-plaque-2.webp`、`cellar_fight/ui-plate.webp`、`cellar_fight/ui-ribbon.webp`、`cellar_fight/ui-ring-1.webp`、`cellar_fight/ui-ring-2.webp`、`cellar_fight/ui-rug-1.webp`、`cellar_fight/ui-rug-2.webp`、`cellar_fight/ui-status.webp`、`cellar_fight/ui-timer.webp`、`cellar_fight/ui-trait.webp` | 200×97、240×78、700×120、120×120、220×125、408×72、160×160、864×88 | 地下打怪的其他介面零件 | 打怪畫面 | css/fight.css | assets/cellar2（41f45c13） |
 | `lobby/banner-thin.webp`、`lobby/card-active.webp`、`lobby/card-done.webp`、`lobby/card-normal.webp`、`lobby/divider.webp`、`lobby/dot-green.webp`、`lobby/panel-parch.webp`、`lobby/ring-normal.webp` | 1116×92、900×229、899×210、899×208、600×62、48×48、548×389、128×128 | 大廳零件（卡、分隔線、頭像框…） | 大廳 | css/lobby2.css | assets/ui（41f45c13） |
 | `lobby/dot-red.webp`、`lobby/ic-nameplate.webp`、`lobby/ic-postcard.webp`、`lobby/ic-quill.webp`、`lobby/ic-rosette.webp`、`lobby/ic-scroll.webp`、`lobby/ic-watch.webp`、`lobby/ring-hover.webp`、`lobby/ring-pressed.webp`、`lobby/room-bank.webp`、`lobby/room-board.webp`、`lobby/room-casino.webp`、`lobby/room-cellar.webp`、`lobby/room-fusion.webp`、`lobby/room-gallery.webp`、`lobby/room-library.webp`、`lobby/room-office.webp`、`lobby/room-workshop.webp` | 48×49、72×72、128×128、96×96 | 大廳零件（卡、分隔線、頭像框…） | 大廳 | （還沒接） | assets/ui（41f45c13） |
-
-### 待標註（還沒寫說明；寫在 docs/素材/素材標註.json 的規則裡）
-
-`title/bg.webp`（猜是：房間和場景插畫）、`title/btn-primary.webp`（猜是：按鈕和標籤）、`title/btn.webp`（猜是：按鈕和標籤）、`title/card-cur.webp`（猜是：底和材質）、`title/card-empty.webp`（猜是：底和材質）、`title/card.webp`（猜是：底和材質）、`title/divider.webp`（猜是：其他）、`title/ribbon-last.webp`（猜是：框和邊條）、`title/stat.webp`（猜是：其他）
+| `title/bg.webp`、`title/btn-primary.webp`、`title/btn.webp`、`title/card-cur.webp`、`title/card-empty.webp`、`title/card.webp`、`title/divider.webp`、`title/ribbon-last.webp`、`title/stat.webp` | 1024×572、1024×254、364×432、350×390、360×428、461×78、320×80、230×90 | 標題畫面（背景、按鈕、卡、分隔線、緞帶）縮成 webp 的版本 | 標題畫面 | css/title.css | assets/title、assets/ui（11-11，41f45c13；assets/title/ 還留切好的單張） |
 
 <!-- AUTO:END -->
