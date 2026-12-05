@@ -95,6 +95,11 @@ export function casLevFix(w, day) {
   for (const k of Object.keys(S.last)) { if (casLevMarket(k) && lqN(S.last[k]) > 0) S.last[k] = lqN(S.last[k]); else delete S.last[k]; }
   if (!lqBox(S.net)) S.net = { day: null, n: 0 };
   S.net.day = lqDay(S.net.day) ? S.net.day : null; S.net.n = Number.isFinite(+S.net.n) ? Math.floor(+S.net.n) : 0; // 可以是負的
+  if (day && S.netOld !== undefined) { // 別的日子的淨賺帳（lqNetOf）：比今天和所有開著部位都舊的日子不會再結算到，丟掉
+    const floor = S.pos.reduce((a, p) => { const d = p.hold ? p.cd : p.day; return d < a ? d : a; }, day), old = lqBox(S.netOld) ? S.netOld : {};
+    for (const k of Object.keys(old)) if (!lqDay(k) || k < floor || !Number.isFinite(+old[k])) delete old[k]; else old[k] = Math.floor(+old[k]);
+    if (Object.keys(old).length) S.netOld = old; else delete S.netOld;
+  }
   S.gain = Number.isFinite(+S.gain) ? Math.floor(+S.gain) : 0;
   S.fee = lqN(S.fee);
   if (!lqBox(S.cr)) S.cr = { pts: 0, day: null, ok: null, late: null };
@@ -359,6 +364,20 @@ export function casLevOpen(w, house, args, day, t, src) {
 // 這個錢包有沒有還沒還清的跳空借款：有回擋下來的理由，沒有回 null（外匯、帶單帳戶、跟單也問這個）
 export const casLevGapWhy = w => (lqBox(w && w.loan) && Array.isArray(w.loan.list) && w.loan.list.some(x => x && x.gap) ? CAS_STOCK_LEV.gapDebt : null);
 
+// ---------- 壹天淨賺的帳 ----------
+// S.net ＝ 最後結算到的那天 { day, n }；其他天收在 S.netOld { 日子: n }。換日子只換拿哪壹本，不歸零（12-05：留倉單停利落在不同天、
+//  交錯結算時，只記壹本的寫法每換壹次就歸零，信用 10 級能拿到上限的 24 倍）
+function lqNetOf(S, d) {
+  if (S.net.day === d) return S.net;
+  const old = lqBox(S.netOld) ? S.netOld : {};
+  if (S.net.day && S.net.n) old[S.net.day] = S.net.n;
+  S.net = { day: d, n: Math.floor(+old[d]) || 0 };
+  delete old[d];
+  if (Object.keys(old).length) S.netOld = old; else delete S.netOld;
+  return S.net;
+}
+const lqNetPeek = (S, d) => (S.net.day === d ? S.net.n : Math.floor(+(lqBox(S.netOld) && S.netOld[d])) || 0);
+
 // ---------- 結算壹筆（平倉、強平、收盤自動平倉共用） ----------
 // why："close"｜"liq"｜"stop"｜"take"｜"flat"。回傳 { px, pnl 實際算的損益（含賠到保證金為止、賺有上限）, back 拿回的籌碼, fee 平倉手續費, bad 壞帳, clipped 超過上限沒給的 }
 // 留倉跳空賠超過保證金的部分：莊家（或佩佩銀行準備金，決定 0130）先借給玩家、玩家馬上付給外面世界那池，變成壹筆照借款規則的借款
@@ -387,8 +406,8 @@ function lqSettle(w, house, S, pos, px, t, why) {
   const pday = pos.hold && lqDay(pos.cd) ? pos.cd : pos.day; // 留倉：算在平倉那天
   if (eff > 0) {
     // 壹天淨賺上限（跟信用有關）
-    if (S.net.day !== pday) S.net = { day: pday, n: 0 };
-    let room = Math.max(0, casLevProfitCap(casLevLevel(w)) - S.net.n);
+    const cap = casLevProfitCap(casLevLevel(w)); // 先問等級（casLevFix 會整理帳），再拿那天的帳
+    let room = Math.max(0, cap - lqNetOf(S, pday).n);
     // 館內股：莊家壹天淨賠付上限（規劃 2.8a 第 7 條，跟股票的賣出共用壹個數）。H.net 已經是更晚的日子（換日後才結算）就不算
     clipped = Math.max(0, eff - room); eff = Math.min(eff, room); // 自己的壹天淨賺上限：多的不給
     if (grp) { // 集團股：莊家不夠付先跟博物館資金借（決定 0122 同壹個函式），還不夠就少給（沒有隔天補發）
@@ -401,8 +420,7 @@ function lqSettle(w, house, S, pos, px, t, why) {
       if (owe > 0) { const e = S.owed.find(x => x.day === pos.day); if (e) e.amt += owe; else S.owed.push({ day: pos.day, amt: owe }); S.owed.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0)); }
     }
   }
-  if (S.net.day !== pday) S.net = { day: pday, n: 0 };
-  S.net.n += eff;
+  lqNetOf(S, pday).n += eff;
   if (hn !== null) IH.net = { day: pos.day, n: hn + eff };
   // 錢：先把保證金放回籌碼，再跟對手盤算損益，最後扣平倉手續費
   w.chips += pos.margin;
@@ -442,7 +460,7 @@ function lqSettle(w, house, S, pos, px, t, why) {
 // ---------- 隔天補發（11-14，翊文：館內股賺的超過莊家壹天淨賠付上限，多的記欠條，之後有空間再補發） ----------
 // w.lev.owed ＝ [{ day 那筆平倉的日子, amt 還欠多少 }]，舊的在前。欠條是莊家欠玩家的承諾，不是錢：還沒付之前不算玩家的錢（casBookGap 看不到，莊家的錢也還在莊家那邊）。
 // 每次碰到錢包叫壹次（casLevSweep 開頭）：只付「日子比今天早」的，從最舊的開始，付到今天的全館淨賠付上限用完、莊家的錢不夠（莊家 ≤ 0 不付）為止，可以只付壹部分。
-// 補發的錢算進莊家今天的淨賠付（跟股票賣出共用壹個數），但不算玩家自己的壹天淨賺上限（那個上限是開倉那天的事）。回傳這次付了多少
+// 補發的錢算進莊家今天的淨賠付（跟股票賣出共用壹個數），但不算玩家自己的壹天淨賺上限（那個上限在平倉那天算過了）。回傳這次付了多少
 export function casLevPayOwed(w, house, day) {
   const S = casLevFix(w), T = CAS_STOCK_LEV;
   if (!S.owed.length || !lqDay(day) || !(house.bankroll > 0)) return 0;
@@ -619,7 +637,7 @@ export function casStockLevView(w, house, day, t, src) {
     credit: { level, name: T.levels[level] || T.levels[T.levels.length - 1], maxLev: maxLevNow, next: level >= K.maxLevel ? 0 : (level + 1) * K.ptsPerLevel - pts,
       nextUnlock: nxU ? { level: nxU.level, lev: nxU.lev, pts: Math.max(0, nxU.level * K.ptsPerLevel - pts) } : null,
       nextText: nxU ? casFill(T.unlockNext, { level: nxU.level, lev: nxU.lev, pts: Math.max(0, nxU.level * K.ptsPerLevel - pts) }) : T.unlockAll, why: T.creditWhy, pts, posLimit, posUsed },
-    posLimit, posUsed, profitCap: casLevProfitCap(level), netToday: S.net.day === day ? S.net.n : 0, notes: S.notes.slice(),
+    posLimit, posUsed, profitCap: casLevProfitCap(level), netToday: lqNetPeek(S, day), notes: S.notes.slice(),
   };
 }
 // 把這次平倉、強平的話拿走（畫面下次拿到就說）
