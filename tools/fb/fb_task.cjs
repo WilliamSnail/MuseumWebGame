@@ -491,7 +491,7 @@ async function stats(db) {
 // 寫：今天的館訊提早發（見檔頭 digest-now）。組字照 functions/discord/digest.js 的 digestRun（dcDigestPost），寫法照 outboxPut（create：同壹天第二次寫會失敗）
 async function digestText(now = Date.now()) {
   const { pathToFileURL } = require("url"), imp = f => import(pathToFileURL(path.join(__dirname, "..", "..", "shared", f)).href);
-  require("../content/notices_build.cjs").write(); // shared/game/notices_data.js 不進 git，先產生
+  require("../content/notice/notices_build.cjs").write(); // shared/game/notices_data.js 不進 git，先產生
   const { NOTICES, NOTICE_AREAS, noticeArea } = await imp("game/notices.js"), { taipeiDay } = await imp("core/logic.js"), { dcDigestPost } = await imp("discord/out.js");
   const day = taipeiDay(now);
   return { day, text: dcDigestPost(NOTICES, day, noticeArea, NOTICE_AREAS) };

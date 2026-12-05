@@ -23,7 +23,7 @@ PR: 無
 - docs/現況.md 從 319 行縮到 91 行：過期的「做到哪、還沒做、還沒決定的事」搬到 docs/規劃/舊的/現況舊的做到哪.md；已知問題標成還沒逐條確認，未來更新加一行追。
 - doc:new 寫日誌和決定時自動把引號外的「壹」改成「一」（tools/dev/doc_yi_fix.cjs），每天排程寫日誌不會被 code_rules 第 11 條擋；第 11 條和自動改都跳過程式區塊；錯誤訊息附自動改的指令。
 - 翊文問「現況.md 會自己更新嗎」（不會），選「提醒＋自動最近上線」：
-  - 新腳本 tools/content/recent.cjs（npm run recent）從維護日誌產生 docs/維護日誌/最近上線.md（7 天；文件類、每天的劇情各合成一行）；排程說明表格第 8 步每天上線前跑；現況〈現況〉加一行指過去。
+  - 新腳本 tools/content/day/recent.cjs（npm run recent）從維護日誌產生 docs/維護日誌/最近上線.md（7 天；文件類、每天的劇情各合成一行）；排程說明表格第 8 步每天上線前跑；現況〈現況〉加一行指過去。
   - ship 改了遊戲、現況超過 7 天沒動就印提醒（不擋）。
 - 翊文問「有什麼檔案該自己更新卻不會」：量出架構.md 的逐檔表漏了 90 支、tools/README 漏了腳本和 16 個 npm 指令、content/README 漏了 lyrics、map。
   - 新腳本 tools/content/file_index.cjs 從每支檔的檔頭註解產生 docs/規則/檔案表.md（370 支，19 支檔頭沒寫用途），過期 npm test 擋；架構.md 4.3 指過去。

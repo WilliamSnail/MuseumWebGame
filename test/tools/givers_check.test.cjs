@@ -1,7 +1,7 @@
 // 交代人台詞的檢查（tools/check/givers_check.cjs）：真的 content/givers 過得了，壞的擋得住
 const assert = require("assert");
 const { checkGivers, readGivers } = require("../../tools/check/givers_check.cjs");
-const { readJSON, LEDGER } = require("../../tools/content/week_check.cjs");
+const { readJSON, LEDGER } = require("../../tools/content/day/week_check.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
 const clone = o => JSON.parse(JSON.stringify(o));

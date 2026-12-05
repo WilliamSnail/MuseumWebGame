@@ -1,6 +1,6 @@
-// 世界擴展準則的檢查（tools/content/world_check.cjs）：node test/tools/world_check.test.cjs（npm test 也會跑）
+// 世界擴展準則的檢查（tools/content/world/canon_check.cjs）：node test/tools/world_check.test.cjs（npm test 也會跑）
 const assert = require("assert");
-const W = require("../../tools/content/world_check.cjs");
+const W = require("../../tools/content/world/canon_check.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
 

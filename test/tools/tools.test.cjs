@@ -100,7 +100,7 @@ T("edit：找不到、不只一處都會丟錯；字裡的 $ 不會被吃掉", (
 
 // ---------- discord_commands.cjs / discord_fake.cjs（決定 0051） ----------
 T("discord_commands：沒金鑰要說缺哪個、不能連線；ID 不是數字也擋；請求的網址和內容對", () => {
-  const { request } = require("../../tools/content/discord_commands.cjs");
+  const { request } = require("../../tools/content/discord/discord_commands.cjs");
   assert.throws(() => request({}), /DISCORD_BOT_TOKEN.*DISCORD_APPLICATION_ID.*DISCORD_GUILD_ID/);
   assert.throws(() => request({ DISCORD_BOT_TOKEN: "t", DISCORD_APPLICATION_ID: "abc", DISCORD_GUILD_ID: "123456" }), /數字/);
   const r = request({ DISCORD_BOT_TOKEN: "secret-token", DISCORD_APPLICATION_ID: "111111", DISCORD_GUILD_ID: "222222" });
@@ -110,7 +110,7 @@ T("discord_commands：沒金鑰要說缺哪個、不能連線；ID 不是數字�
   assert.ok(body.length >= 8 && body.every(c => /^pepe-/.test(c.name)));
 });
 T("discord_commands：錯誤訊息裡的 token 會遮掉", () => {
-  const { redact } = require("../../tools/content/discord_commands.cjs");
+  const { redact } = require("../../tools/content/discord/discord_commands.cjs");
   assert.ok(!redact("bad Bot secret-token here").includes("secret-token"));
   assert.strictEqual(redact("沒有 token"), "沒有 token");
 });
@@ -194,7 +194,7 @@ T("shot：大小看得懂、只准 localhost、檔名帶畫面和大小", () => 
   assert.strictEqual(shotName("http://localhost:5287/#office:upgrades", { w: 812, h: 375 }), "shot_office_upgrades_812x375.png");
 });
 // 11-14：ship 的 --say、--after-deploy、公告警告、日誌當說明；npm run say、npm run notice
-const SH = require("../../tools/release/ship.cjs"), SAY = require("../../tools/content/say.cjs"), NO = require("../../tools/content/notice.cjs");
+const SH = require("../../tools/release/ship.cjs"), SAY = require("../../tools/content/discord/say.cjs"), NO = require("../../tools/content/notice/notice.cjs");
 T("ship：新選項 --say、--after-deploy、--no-notice", () => {
   const o = SH.parseArgs(["--title", "標題標題", "--say", "🎲 上線", "--after-deploy", "gh workflow run x.yml", "--no-notice"]);
   assert.strictEqual(o.say, "🎲 上線"); assert.strictEqual(o["after-deploy"], "gh workflow run x.yml"); assert.ok(o.flags.has("no-notice"));
@@ -209,7 +209,7 @@ T("ship：改了玩家看得到的檔卻沒公告會警告；有公告、只改 
   assert.strictEqual(SH.noticeWarning(["web/src/rooms/bank/ui_bank.js", "content/notices/upd-x.json"]), "");
   assert.ok(/明天換日後看得到/.test(SH.rolloverWarning(["functions/casino/core.js"])) && /換日/.test(SH.rolloverWarning(["shared/casino/report.js"])));
   assert.strictEqual(SH.rolloverWarning(["web/src/rooms/bank/ui_bank.js", "shared/bank/core.js"]), "");
-  assert.strictEqual(SH.noticeWarning(["tools/content/say.cjs", "docs/未來更新.md", "test/x.test.cjs"]), "");
+  assert.strictEqual(SH.noticeWarning(["tools/content/discord/say.cjs", "docs/未來更新.md", "test/x.test.cjs"]), "");
 });
 T("say：空的、太長、@ 人都擋下來", () => {
   assert.strictEqual(SAY.checkText("  🎲 好  "), "🎲 好");

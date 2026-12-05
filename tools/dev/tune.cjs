@@ -78,8 +78,8 @@ function applyChange(c, ctx) {
     return { text: c.text, from: r.old, to: c.value, where: `shared/core/config.js 的 ${c.root}.${c.path.join(".")}` };
   }
   const log = () => {};
-  if (c.kind === "unit") { const U = require("../content/world_unit.cjs"), before = readJson(path.join(ctx.unitDir, c.id + ".json")); U.main(["set", `${c.id}.${c.field}`, c.raw], ctx.unitDir, ctx.npcDir, ctx.stockIds, log); ctx.touched.add("unit"); return { text: c.text, from: before[c.field], to: c.value, where: `content/world/units/${c.id}.json` }; }
-  const N = require("../content/world_npc.cjs"), r = N.main(["set", `${c.id}.${c.field}`, c.raw], ctx.unitDir, ctx.npcDir, ctx.stockIds, log); ctx.touched.add("npc");
+  if (c.kind === "unit") { const U = require("../content/world/world_unit.cjs"), before = readJson(path.join(ctx.unitDir, c.id + ".json")); U.main(["set", `${c.id}.${c.field}`, c.raw], ctx.unitDir, ctx.npcDir, ctx.stockIds, log); ctx.touched.add("unit"); return { text: c.text, from: before[c.field], to: c.value, where: `content/world/units/${c.id}.json` }; }
+  const N = require("../content/world/world_npc.cjs"), r = N.main(["set", `${c.id}.${c.field}`, c.raw], ctx.unitDir, ctx.npcDir, ctx.stockIds, log); ctx.touched.add("npc");
   return { text: c.text, from: r.old, to: r.value, where: `content/npc/${c.id}.json` };
 }
 const readJson = f => JSON.parse(fs.readFileSync(f, "utf8"));
@@ -105,7 +105,7 @@ function defaultChecks(o, touched) {
 }
 // 模擬壹次（用磁碟上現在的檔案重新載入）：回傳要比的幾個數字
 function defaultSim() {
-  const L = require("../content/world_lib.cjs"), SM = require("../../test/sim/world/world_sim.cjs"), { load } = require("../../test/load_shared.cjs"), npcs = L.readNpcs(), out = {};
+  const L = require("../content/world/world_lib.cjs"), SM = require("../../test/sim/world/world_sim.cjs"), { load } = require("../../test/load_shared.cjs"), npcs = L.readNpcs(), out = {};
   for (const b of [0, -1]) {
     const G = load({ __realMoney: true }), r = SM.sim(G, npcs, { days: 30, b }), st = { normal: 0, cut: 0, squeeze: 0, layoff: 0 }; if (r.house.wh) Object.values(r.house.wh.st).forEach(s => { st[s.s]++; });
     out["景氣 " + b] = { 已知世界變化: r.w1 - r.w0, NPC每天花: Math.round(r.spent.total / r.days), 莊家變化: r.bank, 博物館資金變化: r.budget, 錢包合計: r.wal.total, 一般減薪緊縮裁員: `${st.normal}／${st.cut}／${st.squeeze}／${st.layoff}`, 守恆差: r.gap, 沒破產: r.gap === 0 && r.a1.pub >= 0 && r.house.bankroll >= 0 && r.house.budget >= 0 };
@@ -121,8 +121,8 @@ function run(o, ctx, deps = {}, log = console.log) {
   let before = null; if (o.sim) { try { before = simFn(); } catch (e) { throw new Error("改之前的模擬跑不起來：" + e.message); } }
   try {
     for (const c of changes) { const a = applyChange(c, ctx); result.applied.push(a); log(`改　${a.where}：${fmt(a.from)} → ${fmt(a.to)}`); }
-    if (ctx.touched.has("unit")) require("../content/world_pack.cjs").write(); // 單位名單打包跟上
-    if (ctx.touched.has("npc")) require("../content/npc_pack.cjs").write();
+    if (ctx.touched.has("unit")) require("../content/pack/world_pack.cjs").write(); // 單位名單打包跟上
+    if (ctx.touched.has("npc")) require("../content/pack/npc_pack.cjs").write();
     let bad = 0;
     for (const k of checkFn(o, ctx.touched)) { const r = k.run(); result.checks.push({ name: k.name, ok: r.ok }); log(`${r.ok ? "✓" : "✗"} ${k.name}`); if (!r.ok) { bad++; log("    " + lastLines(r.out)); } }
     if (o.sim) {
@@ -137,7 +137,7 @@ function run(o, ctx, deps = {}, log = console.log) {
 module.exports = { parseArgs, parseChange, patchConfig, literalOf, run, defaultChecks };
 if (require.main === module) {
   try {
-    const o = parseArgs(process.argv.slice(2)), { load } = require("../../test/load_shared.cjs"), L = require("../content/world_lib.cjs");
+    const o = parseArgs(process.argv.slice(2)), { load } = require("../../test/load_shared.cjs"), L = require("../content/world/world_lib.cjs");
     const ctx = { configFile: CONFIG, unitDir: L.UNIT_DIR, npcDir: L.NPC_DIR, rosterFile: path.join(ROOT, "shared", "world", "roster.js"), npcRosterFile: path.join(ROOT, "shared", "npc", "roster.js"), stockIds: load().OUT_STOCKS.map(s => s.id), touched: new Set() };
     process.exitCode = run(o, ctx).ok ? 0 : 1;
   } catch (e) { console.error("✗ " + e.message); process.exit(1); }

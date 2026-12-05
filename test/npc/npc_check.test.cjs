@@ -2,7 +2,7 @@
 const assert = require("assert");
 const fs = require("fs"), path = require("path");
 const { checkNpc, readNpc } = require("../../tools/check/npc_check.cjs");
-const { readJSON, LEDGER } = require("../../tools/content/week_check.cjs");
+const { readJSON, LEDGER } = require("../../tools/content/day/week_check.cjs");
 const G = require("../load_shared.cjs").load();
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };

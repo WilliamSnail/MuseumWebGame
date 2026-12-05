@@ -126,7 +126,7 @@ T("storyLibrary 帶勝方：整週內容和線索目錄只看得到那一版", (
   const clues = vote => G.clueCatalog(G.storyLibrary(files, vote), "2026-12-16").sources.map(s => s.sid);
   eq(clues(), []); eq(clues("blank"), ["2026-W51/end-blank"]);
 });
-const V = require("../../tools/content/vote_check.cjs");
+const V = require("../../tools/content/day/vote_check.cjs");
 const shape = day => V.voteShape({ "2026-W51/d3.json": day }, G);
 T("分版檢查：寫齊的過；少壹版、id 重複、線索不同、公佈欄缺句、特展沒有中性畫、放錯地方、公布前的日子、備用週都擋", () => {
   eq(shape(variantDay()), { has: true, errors: [] }); eq(V.voteShape({ "2026-W48/d1.json": { books: [] } }, G), { has: false, errors: [] });
@@ -140,7 +140,7 @@ T("分版檢查：寫齊的過；少壹版、id 重複、線索不同、公佈�
 T("week_check：有分版時三個結果各跑壹遍，錯誤併起來；只有某版有的標出來；沒有分版的跟以前壹樣", () => {
   const m = V.voteMerge(OPTS.map(vote => ({ vote, result: { errors: ["共同"].concat(vote === "write" ? ["只有寫"] : []) } })), "errors");
   eq(m, ["共同", "（投票結果 write 的版本）只有寫"]);
-  const WC = require("../../tools/content/week_check.cjs"), { files, bad } = WC.readWeeks();
+  const WC = require("../../tools/content/day/week_check.cjs"), { files, bad } = WC.readWeeks();
   const base = WC.checkContent({ files, bad, today: "2026-11-28" });
   const label = Object.keys(files).filter(k => /^2026-W4[0-9]\/d1[.]json$/.test(k)).pop();
   const changed = Object.assign({}, files, { [label]: Object.assign({}, files[label], { voteBoard: { write: "甲。", blank: "乙。", return: "丙。" } }) });

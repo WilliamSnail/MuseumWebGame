@@ -21,7 +21,7 @@
 
 詳細在 `content/schedule/README.md` 第一節（週一：排這一週）的 0a（四問）、0a2（讀者試讀）、0a3（世界規則）。來由：決定 0164（自己列標準自查）、0165（讀者試讀）、0168（世界規則）。
 
-1. 讀 `世界規則重塑.md` 和 `世界擴展準則.md`。新設定在劇本 `note` 寫「規則 N」（對到 12 條的哪一條，對不到的先問翊文）和它改變哪條定案事實（F 編號）；那週的 `extend.weeks` 加 `vol`、`ladder`、`grow`（2026-W50 起 npm test 會擋，`tools/content/world_check.cjs`）。
+1. 讀 `世界規則重塑.md` 和 `世界擴展準則.md`。新設定在劇本 `note` 寫「規則 N」（對到 12 條的哪一條，對不到的先問翊文）和它改變哪條定案事實（F 編號）；那週的 `extend.weeks` 加 `vol`、`ladder`、`grow`（2026-W50 起 npm test 會擋，`tools/content/world/canon_check.cjs`）。
 2. 寫劇本，照下面的標準自查一遍（決定 0164：放膽寫、列標準自查、讀順）。
 3. 派五位讀者（sonnet）：恐怖迷、推理迷、文學讀者、一般玩家、漏看玩家。前四位給這週劇本、前兩週玩家看過的 dN.json，**並排**舊原文（`舊內容原文索引/8-嚇人展品.md`、`2-特展和書和禁書和讀懂.md`）。加問「接不接得上舊規則、衝擊比不比得上」。漏看玩家只給第 1、3、6、7 天玩家看得到的字和整週大綱，請他排事件順序、打清楚度分數。
 4. 照意見改，再給同一批讀。**前四位都寫「可以上」、漏看玩家排得出順序且 7 分以上，才寫進帳本**；沒有到就再改再讀，不限輪數（11-28、11-29 都讀了三輪）。
@@ -32,13 +32,13 @@
 
 | 標準 | 自動檢查 |
 |---|---|
-| 四問欄位（恐懼 dread、代價 cost、佩佩 pepe、嚇人展品 horror）每週都要寫 | 有：`tools/content/extend_check.cjs`（npm test） |
-| 每天照 dayPlan，不能少放線索 | 有：`tools/content/day_check.cjs`、`week_check.cjs` |
-| 新設定寫對到哪條規則、階梯不跳、不連四週往下挖、定案事實的原句對得到 | 有：`tools/content/world_check.cjs`（npm test，2026-W50 起） |
-| 同一句話一週最多三天 | 有：`tools/content/repeat_check.cjs`（7 個字的片段，11-30 以後的週） |
+| 四問欄位（恐懼 dread、代價 cost、佩佩 pepe、嚇人展品 horror）每週都要寫 | 有：`tools/content/day/extend_check.cjs`（npm test） |
+| 每天照 dayPlan，不能少放線索 | 有：`tools/content/day/day_check.cjs`、`week_check.cjs` |
+| 新設定寫對到哪條規則、階梯不跳、不連四週往下挖、定案事實的原句對得到 | 有：`tools/content/world/canon_check.cjs`（npm test，2026-W50 起） |
+| 同一句話一週最多三天 | 有：`tools/content/day/repeat_check.cjs`（7 個字的片段，11-30 以後的週） |
 | 漏看幾天的玩家也接得上：每天有前情、名詞再出現帶提醒、要比對的東西直接印出來 | 部分：前情有沒有寫由 `day:check` 擋（裡面跑 `week_check.cjs`）；提醒和印出來靠讀者（漏看玩家） |
-| 每天開頭一句前情（`recap`，只放畫面不放答案） | 有：`tools/content/week_check.cjs`（npm test 和 `day:check`；11-30 起每天的檔和 W49 起的劇本要有） |
-| 劇本的必寫句放得進那個地方的字數上限（公佈欄一天合起來 44 字） | 有：`tools/content/week_check.cjs`（npm test，W49 起） |
+| 每天開頭一句前情（`recap`，只放畫面不放答案） | 有：`tools/content/day/week_check.cjs`（npm test 和 `day:check`；11-30 起每天的檔和 W49 起的劇本要有） |
+| 劇本的必寫句放得進那個地方的字數上限（公佈欄一天合起來 44 字） | 有：`tools/content/day/week_check.cjs`（npm test，W49 起） |
 | 倒數、遞增看得出怎麼變 | 沒有，靠讀者 |
 | 每週一塊新拼圖，讓前一週看過的東西變意思；不是同一個答案換人再講 | 沒有，靠讀者 |
 | 答案只講一次，留給讀懂；結局的書、章末摘要只丟畫面，不寫結論 | 沒有，靠讀者 |
@@ -50,7 +50,7 @@
 | 角色每週說一次自己的話，不只是傳線索 | 沒有，靠讀者 |
 | 同一招不連用；佩佩每次換性質、離你近一步 | 沒有，靠讀者 |
 | 每週至少一句「某個東西已經數完你的了」：被數的是你，數的是牠們 | 沒有，靠讀者 |
-| 主線講「多壹個」，不再講「差壹隻」；外館是「底下那壹座」，不寫成橫向另一間館在借人 | 有：`tools/content/term_check.cjs`（W49 以後的帳本、還在用的規劃文件） |
+| 主線講「多壹個」，不再講「差壹隻」；外館是「底下那壹座」，不寫成橫向另一間館在借人 | 有：`tools/content/day/term_check.cjs`（W49 以後的帳本、還在用的規劃文件） |
 | 開的線當週收，或寫明哪週收 | 部分：`extend_check` 查 threads／closes 的格式，收得好不好靠讀者 |
 
 ## 舊內容原文索引（11-22 整理，原名「延伸世界展品整理」）

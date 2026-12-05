@@ -5,7 +5,7 @@
 // --b 景氣（−1～1，每天都當這個值）；--set 路徑=值（NUM 底下，可以多次，例如 casino.world.growBase=3000000）；--days 天數（預設 30，最多 365）。
 // 擋：守恆差不是 0、公共是負的、莊家或博物館資金變負 → exit 1。只讀 repo 的檔案，不碰正式站。
 const fs = require("fs"), path = require("path");
-const L = require("../../../tools/content/world_lib.cjs");
+const L = require("../../../tools/content/world/world_lib.cjs");
 function parse(argv) { const o = { set: [] }; for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a === "--set") o.set.push(argv[++i]); else if (a === "--scan") o.scan = true; else if (a === "--mk") o.mk = argv[++i]; else if (a.startsWith("--")) o[a.slice(2)] = argv[++i]; } return o; }
 const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 const fmt = n => Math.round(n).toLocaleString("en-US");

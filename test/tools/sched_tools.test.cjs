@@ -5,12 +5,12 @@ const fs = require("fs"), os = require("os"), path = require("path");
 const { load } = require("../load_shared.cjs");
 const G = load();
 const SHIP = require("../../tools/release/ship.cjs");
-const P = require("../../tools/content/day_plan.cjs");
-const C = require("../../tools/content/day_check.cjs");
-const D = require("../../tools/content/day_lib.cjs");
-const N = require("../../tools/content/day_new.cjs");
-const PR = require("../../tools/content/day_pr.cjs");
-const LG = require("../../tools/content/ledger.cjs");
+const P = require("../../tools/content/day/day_plan.cjs");
+const C = require("../../tools/content/day/day_check.cjs");
+const D = require("../../tools/content/day/day_lib.cjs");
+const N = require("../../tools/content/day/day_new.cjs");
+const PR = require("../../tools/content/day/day_pr.cjs");
+const LG = require("../../tools/content/day/ledger.cjs");
 const IS = require("../../tools/release/issue.cjs");
 
 let pass = 0, fail = 0;
@@ -26,7 +26,7 @@ T("ship：內容路徑（content、維護日誌、公告、.claude、打包檔�
 T("ship：全部是內容才跳過；有任何程式檔、沒有檔案、--full 都照舊全跑", () => {
   const c = ["content/weeks/2026-W47/d2.json", "docs/維護日誌/2026/a.md", "content/notices/upd-x.json"];
   assert.strictEqual(SHIP.contentOnly(c), true);
-  assert.strictEqual(SHIP.contentOnly([...c, "tools/content/day_check.cjs"]), false);
+  assert.strictEqual(SHIP.contentOnly([...c, "tools/content/day/day_check.cjs"]), false);
   assert.strictEqual(SHIP.contentOnly([...c, "shared/story/core.js"]), false);
   assert.strictEqual(SHIP.contentOnly([]), false, "沒有檔案不能當成只動內容");
   assert.strictEqual(SHIP.contentOnly(undefined), false);
@@ -134,7 +134,7 @@ T("day:check：館外地圖打包有沒有跟上", () => {
   assert.strictEqual(C.mapFresh(dir).ok, true, "沒有地圖資料不擋");
   fs.writeFileSync(path.join(dir, "content", "map", "館外.json"), JSON.stringify({ version: 1, spots: [{ id: "m-a", name: "巷口", layer: "L1", from: "2026-11-18", x: 1, y: 2, line: "一句" }] }));
   assert.strictEqual(C.mapFresh(dir).ok, false, "shared/world/map_data.js 不見了");
-  const pack = require("../../tools/content/map_pack.cjs");
+  const pack = require("../../tools/content/pack/map_pack.cjs");
   fs.writeFileSync(path.join(dir, "shared", "world", "map_data.js"), pack.source(pack.spots(path.join(dir, "content", "map", "館外.json"))));
   assert.strictEqual(C.mapFresh(dir).ok, true);
   fs.writeFileSync(path.join(dir, "content", "map", "館外.json"), JSON.stringify({ version: 1, spots: [] }));
@@ -319,7 +319,7 @@ T("strict：週骨架的「待寫」沒改掉就擋（answer 不算），改掉�
   assert.ok(!has(C.strictIssues(mk("2026-11-16", { ledger: L, wk: { ...filled, answer: undefined }, day })), "week.json 還有"), "answer 不放不算待寫");
 });
 T("day:new 週一：已有 week.json 不覆蓋（main 只在沒有時才建）", () => {
-  const src = fs.readFileSync(path.join(__dirname, "..", "..", "tools", "content", "day_new.cjs"), "utf8");
+  const src = fs.readFileSync(path.join(__dirname, "..", "..", "tools", "content", "day", "day_new.cjs"), "utf8");
   assert.ok(src.includes("if (p.isMonday && !wk)"), "只有週一而且沒有 week.json 才建");
   assert.ok(src.includes("weekSkeleton(p, ctx.ledger"));
 });
@@ -375,7 +375,7 @@ T("時事：週二起靈感來源要有 ## dN、網址、「劇情：」；搜�
 });
 
 T("每天的前情和劇本必寫句的字數（11-29）：公佈欄一天合起來超過上限要報、沒有前情要報、用「一」要報；W48 以前不查", () => {
-  const WC = require("../../tools/content/week_check.cjs");
+  const WC = require("../../tools/content/day/week_check.cjs");
   const led = (must, week = "2026-W49") => ({ extend: { weeks: { [week]: { script: { d1: { must } } } } } });
   const recap = { where: "前情", text: "昨天掛回壹幅畫。" };
   assert.deepStrictEqual(WC.scriptLengthIssues(led([recap, { where: "公佈欄", text: "信夾在地板縫裡。" }])), []);

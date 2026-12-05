@@ -1,6 +1,6 @@
 import "../options.js"; // 地區、initializeApp：一定要最先（見 options.js）
 // 美股昨夜收盤（翊文 11-27：每天早上在 Discord 發美股收盤的漲跌，「要實際數字，但是用遊戲風格發布」「就在那個時候順便發」）。
-// 給 tools/content/announce.cjs 讀的公開 JSON（Hosting 的 /data/us_close.json 轉過來），跟今日館訊同壹個時間發。
+// 給 tools/content/discord/announce.cjs 讀的公開 JSON（Hosting 的 /data/us_close.json 轉過來），跟今日館訊同壹個時間發。
 // 遊戲名字加真實代號（11-27 翊文「順便把英文代號也放上來」）、遊戲價、漲跌，不寫誰；沒有昨夜那場（週末、假日、資料還沒收）回 text 空字串，那天就不發。快取 5 分鐘。
 import { onRequest } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";

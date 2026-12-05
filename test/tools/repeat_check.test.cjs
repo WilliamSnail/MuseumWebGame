@@ -1,6 +1,6 @@
-// 同壹句重複太多天（tools/content/repeat_check.cjs）：node test/tools/repeat_check.test.cjs（npm test 也會跑）
+// 同壹句重複太多天（tools/content/day/repeat_check.cjs）：node test/tools/repeat_check.test.cjs（npm test 也會跑）
 const assert = require("assert");
-const R = require("../../tools/content/repeat_check.cjs");
+const R = require("../../tools/content/day/repeat_check.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
 const line = "叫號下壹位叫完號紙條上多留了壹格空白";

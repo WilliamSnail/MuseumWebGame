@@ -1,4 +1,4 @@
-// 館內 NPC 的內容檢查：node tools/check/npc_check.cjs（npm test 會跑；tools/content/week_check.cjs 也會呼叫）
+// 館內 NPC 的內容檢查：node tools/check/npc_check.cjs（npm test 會跑；tools/content/day/week_check.cjs 也會呼叫）
 // 檢查 content/npc/*.json：每位 NPC 一個檔，檔名＝id。格式見 content/README.md 第八節，規劃在 docs/規劃/NPC/館內NPC規劃.md。
 // 規則（數字都在 shared/core/config.js 的 NUM.npc）：必填欄位、id 和名字不重複、地點和喜好只能用允許的、預算在那一級的範圍內而且每位不一樣、
 // 沒有真人／品牌／政黨（跟週劇情壹樣的禁用字）、不破梗（帳本 mysteries 的謎底字句）、劇情角色（trace）不露臉、不帶錢。
@@ -33,7 +33,7 @@ function readNpc(dir = DIR) {
 function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients = null } = {}) {
   const errors = bad.slice(), warnings = [];
   const E = (w, m) => errors.push(`${w}：${m}`), W = (w, m) => warnings.push(`${w}：${m}`);
-  const BAN = banned || require("../content/week_check.cjs").BANNED;
+  const BAN = banned || require("../content/day/week_check.cjs").BANNED;
   const L = NP.limits;
   const mysteries = ledger && ledger.mysteries && Array.isArray(ledger.mysteries.list) ? ledger.mysteries.list : [];
   const tieIds = new Set([...mysteries.map(m => m.id), ...asList(ledger && ledger.sideArcs && ledger.sideArcs.list).map(a => a.id)].filter(Boolean));

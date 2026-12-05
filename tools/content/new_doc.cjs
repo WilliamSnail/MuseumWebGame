@@ -4,7 +4,7 @@
 //   npm run doc:new -- spec.json
 //   {
 //     "topic": "活動開跑通知", "type": "新功能",            類型：新功能／修正／平衡／內容／文件／伺服器
-//     "scope": ["tools/content/announce.cjs"], "test": "npm test 全過",
+//     "scope": ["tools/content/discord/announce.cjs"], "test": "npm test 全過",
 //     "why": ["翊文的原話"], "changed": ["改了什麼"], "checked": ["怎麼確認的"],
 //     "todo": ["還沒做的（可以不寫）"], "next": ["給下一個人（可以不寫）"], "related": ["docs/決定/0041-限時活動.md"],
 //     "ai": "Claude Opus 5.5（Claude Code）",                可以不寫

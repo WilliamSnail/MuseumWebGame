@@ -181,7 +181,7 @@ jobs:
         with:
           path: .fn-deployed
           key: fn-deployed-${{ steps.fnh.outputs.hash }}
-      # 今日館訊主要由 ship 部署成功後叫，定時備援在 09:17、09:37（tools/content/announce.cjs；定時的會等部署完才發）。這裡補的是：沒用 ship 合併的、早上部署壞掉現在修好的
+      # 今日館訊主要由 ship 部署成功後叫，定時備援在 09:17、09:37（tools/content/discord/announce.cjs；定時的會等部署完才發）。這裡補的是：沒用 ship 合併的、早上部署壞掉現在修好的
       - name: 讀哪些公告發過了
         if: env.HAS_KEY == 'true'
         continue-on-error: true
@@ -196,6 +196,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if node tools/content/announce.cjs --any-due; then
+          if node tools/content/discord/announce.cjs --any-due; then
             gh workflow run discord-scheduled.yml --repo "$GITHUB_REPOSITORY" --ref main
           fi

@@ -1,6 +1,6 @@
-// 退役用語（tools/content/term_check.cjs，決定 0168）：node test/tools/term_check.test.cjs（npm test 也會跑）
+// 退役用語（tools/content/day/term_check.cjs，決定 0168）：node test/tools/term_check.test.cjs（npm test 也會跑）
 const assert = require("assert");
-const C = require("../../tools/content/term_check.cjs");
+const C = require("../../tools/content/day/term_check.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
 const L = weeks => ({ extend: { weeks } });

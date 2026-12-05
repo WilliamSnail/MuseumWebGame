@@ -1,7 +1,7 @@
 // 集團之間的交易「整天陸續發生」的模擬（決定 0120）：node test/sim/world/trade_live_sim.cjs [--days 90]
 // 同樣的天數、景氣 −1／0／+1，live 關（換日壹次入帳）和 live 開（每 15 分鐘補算壹格）各跑壹次，比：
 //   每個集團最後的狀態、帳上的錢（應該幾乎壹樣）、每天集團之間的總流量；以及 live 開時壹天 96 格的分布（有動的格數、最大壹格占全天幾 %）。
-const L = require("../../../tools/content/world_lib.cjs"), { sim } = require("./world_sim.cjs"), { load } = require("../../load_shared.cjs");
+const L = require("../../../tools/content/world/world_lib.cjs"), { sim } = require("./world_sim.cjs"), { load } = require("../../load_shared.cjs");
 const days = +(process.argv[process.argv.indexOf("--days") + 1]) || 90, fmt = n => Math.round(n).toLocaleString("en-US"), npcs = L.readNpcs();
 const run = (live, b) => { const G = load({ __realMoney: true }); G.NUM.casino.worldDoc.trade.live = live; const slots = live ? [] : null; const r = sim(G, npcs, { days, b, slots }); const U = (r.house.led && r.house.led.units) || {}; return { r, G, slots, tot: Object.values(U).reduce((x, y) => x + y, 0), U }; };
 for (const b of [-1, 0, 1]) {

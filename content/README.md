@@ -4,7 +4,7 @@
 
 > 2026-11-09 寫（Claude）。給每週一 04:30、每天 04:30 的排程看，人也可以看。
 > 規劃在 `docs/規劃/劇情/每週劇情.md`；排程每一步怎麼做在 `content/schedule/README.md`。
-> 遊戲的規則在 `shared/story/core.js`，畫面在 `web/src/panels/ui_story.js`，檢查程式 `tools/content/week_check.cjs`（`npm test` 會跑）。
+> 遊戲的規則在 `shared/story/core.js`，畫面在 `web/src/panels/ui_story.js`，檢查程式 `tools/content/day/week_check.cjs`（`npm test` 會跑）。
 > 格式改了，這份、檢查程式、`shared/story/core.js` 要一起改。
 
 ---
@@ -18,7 +18,7 @@ content/
 ├─ world/               ← 已知世界：單位、市場、economy.json（台灣 GDP，world:gdp 寫）
 ├─ sound/fx_notes.json  ← 音效特效的備註（npm run fx:report 讀）
 ├─ story/帳本.json       ← 劇情帳本（第五節）。不打包進網頁
-├─ notices/<月份>/<id>.json ← 館方公告：壹則壹個檔，照發布月份分資料夾（11-16 起；12-05 分月份；npm run notice 加。tools/content/notices_build.cjs 合成 shared/game/notices_data.js，不進 git）
+├─ notices/<月份>/<id>.json ← 館方公告：壹則壹個檔，照發布月份分資料夾（11-16 起；12-05 分月份；npm run notice 加。tools/content/notice/notices_build.cjs 合成 shared/game/notices_data.js，不進 git）
 ├─ npc/<id>.json        ← 館內 NPC（第十節）：壹位壹個檔。不進網頁，伺服器用 copy_shared 打包
 └─ weeks/               ← 網頁只讀這裡的 .json（web/src/panels/ui_story.js 的 import.meta.glob）
    ├─ 2026-W47/         ← 正式週：ISO 週的名字（週一開始）
@@ -69,7 +69,7 @@ content/
 }
 ```
 
-- **限時活動 `events`**（台灣時間；規則 `shared/story/events.js`，數字 `NUM.events`，決定 0041）：`kind` 有 `coopBoost`（合作地下收藏庫：記號對上、猜對、搬回來的靈感變多，活動那天多 1 趟有獎勵）、`casinoBoost`（賭場：活動時間內第一次進賭場多 1 包免費大禮包，每場每人一次）、`trialBoost`（試煉房間過關的技能成長變多；單人試煉、邀館友一起打的合作試煉都算）和 `cellarChips`（地下走完房間撿到籌碼時多 80～120 萬，單人多人都算）。`date` 在這週之內；`from`、`to` 像 `"20:00"`，同一天、`to` 晚於 `from`、不早於 05:00、30～360 分鐘；`title` 16 字、`words` 60 字（畫面上的字，用「壹」）；一週最多 3 場、同一天不重疊、id 不重複；備用週不能寫。壞的會被 `tools/content/week_check.cjs` 擋；遊戲遇到壞的會直接略過（不丟錯）。大廳、公佈欄、每週劇情面板、Discord 都會自己列出來。怎麼排看 `content/schedule/README.md` 的「一之二」。
+- **限時活動 `events`**（台灣時間；規則 `shared/story/events.js`，數字 `NUM.events`，決定 0041）：`kind` 有 `coopBoost`（合作地下收藏庫：記號對上、猜對、搬回來的靈感變多，活動那天多 1 趟有獎勵）、`casinoBoost`（賭場：活動時間內第一次進賭場多 1 包免費大禮包，每場每人一次）、`trialBoost`（試煉房間過關的技能成長變多；單人試煉、邀館友一起打的合作試煉都算）和 `cellarChips`（地下走完房間撿到籌碼時多 80～120 萬，單人多人都算）。`date` 在這週之內；`from`、`to` 像 `"20:00"`，同一天、`to` 晚於 `from`、不早於 05:00、30～360 分鐘；`title` 16 字、`words` 60 字（畫面上的字，用「壹」）；一週最多 3 場、同一天不重疊、id 不重複；備用週不能寫。壞的會被 `tools/content/day/week_check.cjs` 擋；遊戲遇到壞的會直接略過（不丟錯）。大廳、公佈欄、每週劇情面板、Discord 都會自己列出來。怎麼排看 `content/schedule/README.md` 的「一之二」。
   - Functions 拿得到同一份：`tools/release/copy_shared.cjs` 部署前把 `events` 打包進 `functions/shared/events_data.js`（每週劇情合併就會部署）。
 
 - **賭場的每週收藏 `casino`**（決定 0042，規則 `shared/casino/week.js`）：選填，沒有的舊週照常。格式：
@@ -151,7 +151,7 @@ content/
 - **賭場加碼 `casino`**（選填，決定 0042）：`"casino": { "item": { id, name, desc, when }, "note": "多壹段話（50 字以內）" }`。`item` 是一件加碼的收藏品（格式跟 week.json 的 casino.items 一樣，id 不能跟這週的重複），那天 05:00 才打開，**不算集滿的條件**；`note` 顯示在賭場的「本週收藏」和每週劇情面板。這週的 week.json 沒有 casino 就不能寫；備用的一天不能寫。
 - 錯過的天：書還在、可以補讀；每日任務這週裡都能補做（獎勵照領；「3 個都做完多一份」和 `dailyAll` 只算當天做完的，決定 0060）；今日特展的靈感只有當天。
 
-### 照全館投票結果分版（決定 0166；`shared/story/vote.js`、檢查 `tools/content/vote_check.cjs`）
+### 照全館投票結果分版（決定 0166；`shared/story/vote.js`、檢查 `tools/content/day/vote_check.cjs`）
 
 同一件東西寫三版，遊戲只放勝方那一版。
 
@@ -305,10 +305,10 @@ content/
 - `pauseWeeks: ["2026-W48"]`：只停那幾週。
 - 遊戲不讀這份；排程開始前讀。
 
-## 七、檢查程式擋什麼（`node tools/content/week_check.cjs`）
+## 七、檢查程式擋什麼（`node tools/content/day/week_check.cjs`）
 
 - 格式：放的位置、檔名（`week.json`、`d1`–`d7`）、週的名字、`start` 是週一、`date` 對得上、還沒到的天先寫（比遊戲的今天晚超過一天）。
-- 字數（第三節的數字）、畫面上的字用「壹」（**不准有「一」**）、禁用字（真實的職位、政黨、人名、災難、傷亡、犯罪、醫療、品牌……，清單在 `tools/content/week_check.cjs` 的 `BANNED`；選舉、投票、兩岸這類一般的字可以寫）、英文字母（樓層 B1、骰子 1D3 除外）、大括號只准 `{圖鑑格數}`、書裡的動作要存在。
+- 字數（第三節的數字）、畫面上的字用「壹」（**不准有「一」**）、禁用字（真實的職位、政黨、人名、災難、傷亡、犯罪、醫療、品牌……，清單在 `tools/content/day/week_check.cjs` 的 `BANNED`；選舉、投票、兩岸這類一般的字可以寫）、英文字母（樓層 B1、骰子 1D3 除外）、大括號只准 `{圖鑑格數}`、書裡的動作要存在。
 - 任務的種類和參數、每日任務做得完、獎勵的東西存在、不超過預算。
 - 賭場收藏（`casino`）：件數 3～5、條件種類和 `n` 的範圍、`meal` 要寫是哪樣、id 不重複、字數、畫面用「壹」、禁用字、英文字母；集滿的獎勵只能有稱號、紀念品、小故事（不能寫靈感、週章）；每天加碼的格式。帳本 weeks 沒寫 `casino` → 警告。
 - 房間獎勵的技能成長：只有房間可以、技能要存在、不能有 `none` 的選項、一天和一週的上限。週包的 `shop`：要是陣列、id 要是兌換所賣的、不重複、不超過上限。
@@ -369,7 +369,7 @@ content/
 2. **用 path 畫的房間**（d3 `s3b`「門縫後面」）：牆、地板的透視線、門框、門板都是 `path`；最亮的只有門縫和地上那道光，門縫裡站著一個看不清楚的影子。
 3. **抽象的冷風**（d7 `s7d`「風把招領單吹走了」）：深藍底，幾條又粗又抖的 `path`（`stroke` 用漸層、兩頭透明），再疊一層 `feGaussianBlur` 的霧；紙片越遠越小。
 
-新畫要照這個順序確認：`npm test` 過（`tools/content/week_check.cjs` 擋不准的東西）。**檢查不看畫得好不好、像不像青蛙**：那是寫的人自己要守的。
+新畫要照這個順序確認：`npm test` 過（`tools/content/day/week_check.cjs` 擋不准的東西）。**檢查不看畫得好不好、像不像青蛙**：那是寫的人自己要守的。
 
 ## 預約公告
 

@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 內容
-範圍: [shared/core/systems_text.js, shared/core/systems.js, shared/story/clues.js, tools/content/week_check.cjs, content/schedule/README.md, content/README.md, test/story/clues.test.cjs, test/story/week_check.test.cjs]
+範圍: [shared/core/systems_text.js, shared/core/systems.js, shared/story/clues.js, tools/content/day/week_check.cjs, content/schedule/README.md, content/README.md, test/story/clues.test.cjs, test/story/week_check.test.cjs]
 PR: 無
 版本: 2026.11.11-1
 測試: clues 12 項、week_check 74 項過；npm test 由 ship 跑

@@ -14,7 +14,7 @@
 //   沒給 --body：拿這個分支新加的維護日誌的「為什麼要改」「改了什麼」當 PR 說明（11-14：常常忘了給說明被擋）
 //   --say "文字"／--say-file 檔案   **不再馬上發**（11-15，翊文：「Discord更新太洗板了」）：玩家看得到的改動只要加館方公告（npm run notice），
 //                                   每天 20:00 .github/workflows/discord-digest.yml 會把當天的公告合成壹則發出去。給了 --say 只印提醒，不發。
-//   --say-now "文字"                大更新要馬上發才用（tools/content/say.cjs）：例如新廳開放、全館活動開跑、壞掉修好要通知大家
+//   --say-now "文字"                大更新要馬上發才用（tools/content/discord/say.cjs）：例如新廳開放、全館活動開跑、壞掉修好要通知大家
 //   --say-now-file 檔案             同上，文字放檔案。**多行壹定用這個**：Windows 上 npm run 經過 cmd.exe，參數裡的換行後面會被切掉（11-17 Discord 只發出標題）
 //   --after-deploy "指令"           部署成功後再跑壹條指令（每日排程用：--after-deploy "gh workflow run discord-scheduled.yml --ref main"）
 //   --brief           只印 ✓／✗ 那幾行（結果和失敗原因）：背景跑、只想看結論時用，不用再接 grep（11-22）
@@ -125,7 +125,7 @@ function main() {
   if (o["say-now"] && o["say-now-file"]) throw new Error("--say-now 和 --say-now-file 只能擇壹");
   const sayText = o["say-now-file"] ? fs.readFileSync(o["say-now-file"], "utf8") : o["say-now"];
   if (o["say-now"] && process.platform === "win32" && process.env.npm_lifecycle_event) console.log("（提醒：用 npm run 在 Windows 上傳 --say-now，文字裡的換行後面會被切掉；多行請改 --say-now-file 檔案）");
-  if (sayText) require("../content/say.cjs").checkText(sayText); // 先檢查，免得上線完才發現發不出去
+  if (sayText) require("../content/discord/say.cjs").checkText(sayText); // 先檢查，免得上線完才發現發不出去
   if (o.flags.has("brief")) { const raw = console.log; console.log = (...a) => { if (briefLine(a.join(" "))) raw(...a); }; }
   const branch = git(["branch", "--show-current"]).out;
   if (!branchOk(branch)) throw new Error(`現在在「${branch}」，先開分支`);
@@ -239,7 +239,7 @@ function main() {
   let after = true;
   if (sayText) {
     say("發 Discord");
-    try { const r = require("../content/say.cjs").sayDiscord(sayText); console.log(r.ok ? "✓ Discord 發好了" : `✗ Discord 沒發成功：${r.url}`); after = after && r.ok; }
+    try { const r = require("../content/discord/say.cjs").sayDiscord(sayText); console.log(r.ok ? "✓ Discord 發好了" : `✗ Discord 沒發成功：${r.url}`); after = after && r.ok; }
     catch (e) { console.log(`✗ Discord 沒發成功：${e.message}`); after = false; }
   }
   if (o["after-deploy"]) {

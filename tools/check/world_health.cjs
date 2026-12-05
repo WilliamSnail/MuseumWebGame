@@ -3,7 +3,7 @@
 // 想看正式站現在的：請翊文同意後按固定動作 world-status（npm run fb -- world-status）。這支只讀 repo 的檔案。
 //   --b 景氣（−1～1，預設 0）　--weeks 幾週（預設 8，最多 52）　--set 路徑=值（NUM 底下，可以多次）
 //   exit 1：有集團的倍率低於下限、或健康值超出範圍（不該發生）。
-const L = require("../content/world_lib.cjs");
+const L = require("../content/world/world_lib.cjs");
 const S = { normal: "一般", cut: "減薪", squeeze: "緊縮", layoff: "裁員" }; // 狀態名（statView 的 unitState 也是這幾個字）
 function parse(argv) { const o = { set: [] }; for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a === "--set") o.set.push(argv[++i]); else if (a.startsWith("--")) o[a.slice(2)] = argv[++i]; } return o; }
 // 回傳 { day, rows: [{ id, name, h, state, mult, low, toSqueeze, toLayoff }], events }

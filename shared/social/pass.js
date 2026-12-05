@@ -26,7 +26,7 @@ import { storyState } from "../story/state.js";
 import { UNDERSTAND_LAYERS } from "../story/clues.js";
 import { casCleanSouvenirs, casCleanTitle } from "../casino/wallet.js";
 
-// 收線那天讀懂的 id 是「u-」加謎的 id（tools/content/day_check.cjs 會擋）。讀懂這件之後館友證多壹格空白：沒有名字、按了沒反應，不算進件數。
+// 收線那天讀懂的 id 是「u-」加謎的 id（tools/content/day/day_check.cjs 會擋）。讀懂這件之後館友證多壹格空白：沒有名字、按了沒反應，不算進件數。
 export const PASS_BLANK_AFTER = "u-m-count";
 
 // 典藏冊的頁籤（第壹頁是館友證本身）
