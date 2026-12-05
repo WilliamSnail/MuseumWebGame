@@ -7,6 +7,7 @@ import { closeOnOutside, miniLayer, rerender } from "../../core/ui_core.js"; imp
 import { NET } from "../../core/net_firebase.js";
 import { fxChartPanel } from "./bank_fx_chart.js";
 import { fxFlags } from "./bank_fx_flags.js";
+import { fxKindTabs, spotPane } from "./bank_fxa.js"; // 外資帳戶開著才有「現貨」（決定 0177）
 import { NUM } from "../../../../shared/core/config.js";
 import { pickRow, ticketBox } from "./bank_ticket.js";
 import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js";
@@ -181,13 +182,15 @@ export function fxPane(v, kit) {
   const closed = F.open ? null : h("p", { class: "bank-fx-closed", role: "status" }, "週末休市：看得到價，不能下單、平倉、改停損停利。下週一開盤。");
   const title = h("h2", { class: "bank-fx-title" }, "外匯（FX）"); // 頁籤維持「外匯」兩個字，頁面標題寫全（翊文 12-04）
   const phone = window.innerWidth < 761 || window.innerHeight < 501;
+  if (v.fxa && UI.fxKind === "spot") return spotPane(v, kit, title);
+  const kinds = v.fxa ? fxKindTabs(kit) : null;
   if (phone) {
     const n = F.positions.length, m = (F.orders || []).length;
     const views = [["trade", "下單"], ["chart", "走勢"], ["pos", n ? `部位 ${n}` : "部位"], ["orders", m ? `掛單 ${m}` : "掛單"]], view = views.some(x => x[0] === UI.fxView) ? UI.fxView : "trade";
-    return h("div", { class: "bank-cols bank-fx phone" }, title, closed, quotes(F, cur), kit.seg(views, view, k => { UI.fxView = k; rerender(); }, "kind bk-kinds"),
+    return h("div", { class: "bank-cols bank-fx phone" }, title, kinds, closed, quotes(F, cur), kit.seg(views, view, k => { UI.fxView = k; rerender(); }, "kind bk-kinds"),
       view === "pos" ? positions(kit, F) : view === "orders" ? orders(kit, F) : view === "chart" ? fxChartPanel(kit, F, cur, NET) : ticket(kit, v, F, cur));
   }
-  return h("div", { class: "bank-cols bank-fx" }, title,
+  return h("div", { class: "bank-cols bank-fx" }, title, kinds,
     h("div", { class: "bank-stack" }, closed, quotes(F, cur), ticket(kit, v, F, cur)),
     h("div", { class: "bank-stack" }, fxChartPanel(kit, F, cur, NET), positions(kit, F), orders(kit, F)));
 }
