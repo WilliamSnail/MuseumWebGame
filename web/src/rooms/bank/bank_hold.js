@@ -15,8 +15,8 @@ export function holdPick(seg, on, pick, rates) {
       h("li", { class: "warn" }, "開盤跳空可能賠超過保證金，超過的記成借款。")) : null);
 }
 // 確認框多的幾行
-export const holdLines = (rates, fee) => [["倉別", "留倉：不會收盤自動平倉", "warn"],
-  ["過夜費", `每晚${fee ? `約 ${fmt(fee)}` : "收"}（${rates}），週末算 3 晚`],
+export const holdLines = (rates, fee, m = fmt) => [["倉別", "留倉：不會收盤自動平倉", "warn"],
+  ["過夜費", `每晚${fee ? `約 ${m(fee)}` : "收"}（${rates}），週末算 3 晚`],
   ["跳空", "開盤跳空可能賠超過保證金，超過的記成借款", "warn"]];
 export const holdTag = () => h("i", { class: "bank-hold-tag" }, "留倉");
-export const holdInfo = p => h("p", { class: "bank-hold-info" }, h("span", null, "已過 ", h("b", null, `${p.nights || 0} 晚`)), h("span", null, "過夜費合計 ", h("b", null, fmt(p.nightFee))));
+export const holdInfo = (p, m = fmt) => h("p", { class: "bank-hold-info" }, h("span", null, "已過 ", h("b", null, `${p.nights || 0} 晚`)), h("span", null, "過夜費合計 ", h("b", null, m(p.nightFee))));

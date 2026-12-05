@@ -123,7 +123,7 @@ function spotTicket(kit, v, A) {
   const f = form(), [from, to] = sides(), p = pairOf(A, from, to), order = f.mode === "order";
   const cash = A.cash != null ? A.cash : v.cash, have = balOf(A, cash, from), cap = A.cap || {};
   const capped = from === "TWD"; // 上限只擋台幣換外幣
-  const max = Math.max(0, Math.floor(capped ? Math.min(have, cap.left) : have));
+  const dec = capped ? 0 : CUR[from].dp, max = Math.max(0, capped ? Math.floor(Math.min(have, cap.left)) : have);
   const down = !!p && to === p.base; // 拿 base 的要掛比現在低
   const key = from + to;
   if (p && f.atFor !== key) { f.atFor = key; f.at = rate(p.rate * (down ? 0.995 : 1.005)); }
@@ -137,17 +137,17 @@ function spotTicket(kit, v, A) {
         capped && n > cap.left ? fill(CAS_FXA.cap, { limit: fmt(cap.limit), left: fmt(cap.left) }) :
           n && !minOk(all ? have : n) ? fill(CAS_FXA.min, { n: fmt(A.minTwd) }) : "");
   const state = f.amt[key] || (f.amt[key] = {});
-  // 數字欄只打整數；外幣按「全部」時連小數壹起換掉
+  // 按「全部」：現在換就送 "max"（伺服器自己算剩多少）；掛單要數字
   const exact = (n, all) => (all && !capped ? have : n);
   const send = (n, all) => {
     const amt = exact(n, all);
     const lines = [["換匯", `${nm(from)} → ${nm(to)}`], ["付出", money(from, amt)], ["拿到（約）", money(to, got(amt))],
       order ? ["掛單匯率", `${rate(at())}（${nm(p.base)}／${nm(p.quote)}）`] : ["現在的匯率", pairText(p)],
       ["成交價", order ? "碰到之後的下壹個新價" : "下一分鐘的新價", "warn"], order ? ["有效", `${f.days} 個開盤日，沒成交就退回`] : null];
-    kit.confirmTrade(order ? "確認掛單" : "確認換匯", lines, "確認", () => kit.bankDo("fxa", order ? { op: "order", from, to, amt, rate: at(), days: f.days } : { op: "swap", from, to, amt }));
+    kit.confirmTrade(order ? "確認掛單" : "確認換匯", lines, "確認", () => kit.bankDo("fxa", order ? { op: "order", from, to, amt, rate: at(), days: f.days } : { op: "swap", from, to, amt: all ? "max" : amt }));
   };
   const box = ticketBox({
-    side: "buy", state, unit: CUR[from].unit, max, step: from === "TWD" ? 100000 : from === "JPY" ? 10000 : 100, keepRows: true, label: `付出多少${nm(from)}`,
+    side: "buy", state, unit: CUR[from].unit, dec, max, step: from === "TWD" ? 100000 : from === "JPY" ? 10000 : 100, keepRows: true, label: `付出多少${nm(from)}`,
     chips: from === "TWD" ? [100000, 1000000, 10000000].map(n => [wan(n), n]).concat([["全部", max, true]]) : [["¼", Math.floor(max / 4)], ["½", Math.floor(max / 2)], ["全部", max, true]],
     why: n => why(n, !!state.all),
     rows: n => {
