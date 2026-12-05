@@ -3,10 +3,12 @@
 數值模擬都放這裡（11-20 架構整理，從 test/ 收進來）。比較久，不在 npm test 裡跑；改數值時自己跑，例如：
 
 ```
-node test/sim/sim.cjs 1000        # 節奏
-node test/sim/sim_san.cjs 1000    # 理智
-node test/sim/sim_cellar.cjs 100  # 地下收藏庫
-node test/sim/sim_casino.cjs      # 賭場
+node test/sim/core/sim.cjs 1000        # 節奏
+node test/sim/core/sim_san.cjs 1000    # 理智
+node test/sim/cellar/sim_cellar.cjs 100  # 地下收藏庫
+node test/sim/casino/sim_casino.cjs      # 賭場
 ```
+
+12-05 起照系統分子資料夾（跟 shared/ 同名）：`core/`（節奏、理智、每日任務）、`stock/`（股票、外匯、跟單、套利）、`bank/`、`casino/`（賭場、莊家、GDP、藝術市場）、`cellar/`（地下收藏庫、打怪）、`coop/`、`world/`（已知世界、集團、政府帳）、`npc/`（NPC 在場、房間人數）。新模擬放進對的資料夾，名字不用數字結尾（舊的 lag_arb2、3 改成 lag_arb_no_cooldown、lag_arb_seconds）。
 
 每支開頭的註解寫了用法和參數。共用的載入器是上一層的 `test/load_shared.cjs`。

@@ -83,7 +83,7 @@ T("world:gdp 照現在的 content/world/economy.json 跑（--dry）：同樣的�
   const e = rd(path.join(__dirname, "..", "..", "content", "world", "economy.json")).gdp, f = path.join(tmp(), "e.json"); fs.writeFileSync(f, JSON.stringify({ gdp: e }));
   const out = []; GD.main(["--quarter", e.quarter, "--yoy", String(e.yoy), "--published", e.published, "--dry"], f, x => out.push(x)); assert.ok(/沒有差異/.test(out.join("")));
 });
-const B = require("../../tools/content/world_budget.cjs"), SM = require("../sim/world_sim.cjs"), NW = require("../../tools/content/world_news.cjs");
+const B = require("../../tools/content/world_budget.cjs"), SM = require("../sim/world/world_sim.cjs"), NW = require("../../tools/content/world_news.cjs");
 const { load } = require("../load_shared.cjs");
 T("world:budget：每個集團的 NPC 人數、perDay、每天最多花、撐幾天；份額太小會被擋", () => {
   const G = load({ __realMoney: true }), us = L.readUnits(), ns = L.readNpcs(), r = B.budget(G, us, ns);

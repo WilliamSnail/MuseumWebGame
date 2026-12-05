@@ -26,7 +26,7 @@
     "world:budget": "node tools/content/world_budget.cjs",
     "world:event": "node tools/content/world_event.cjs",
     "world:health": "node tools/check/world_health.cjs",
-    "world:sim": "node test/sim/world_sim.cjs",
+    "world:sim": "node test/sim/world/world_sim.cjs",
     "world:news": "node tools/content/world_news.cjs",
     "now": "node tools/dev/now.cjs",
     "day:plan": "node tools/content/day_plan.cjs",

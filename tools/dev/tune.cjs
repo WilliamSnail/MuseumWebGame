@@ -105,7 +105,7 @@ function defaultChecks(o, touched) {
 }
 // 模擬壹次（用磁碟上現在的檔案重新載入）：回傳要比的幾個數字
 function defaultSim() {
-  const L = require("../content/world_lib.cjs"), SM = require("../../test/sim/world_sim.cjs"), { load } = require("../../test/load_shared.cjs"), npcs = L.readNpcs(), out = {};
+  const L = require("../content/world_lib.cjs"), SM = require("../../test/sim/world/world_sim.cjs"), { load } = require("../../test/load_shared.cjs"), npcs = L.readNpcs(), out = {};
   for (const b of [0, -1]) {
     const G = load({ __realMoney: true }), r = SM.sim(G, npcs, { days: 30, b }), st = { normal: 0, cut: 0, squeeze: 0, layoff: 0 }; if (r.house.wh) Object.values(r.house.wh.st).forEach(s => { st[s.s]++; });
     out["景氣 " + b] = { 已知世界變化: r.w1 - r.w0, NPC每天花: Math.round(r.spent.total / r.days), 莊家變化: r.bank, 博物館資金變化: r.budget, 錢包合計: r.wal.total, 一般減薪緊縮裁員: `${st.normal}／${st.cut}／${st.squeeze}／${st.layoff}`, 守恆差: r.gap, 沒破產: r.gap === 0 && r.a1.pub >= 0 && r.house.bankroll >= 0 && r.house.budget >= 0 };

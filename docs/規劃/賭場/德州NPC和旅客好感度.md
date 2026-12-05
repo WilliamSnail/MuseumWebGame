@@ -75,7 +75,7 @@
 2. `shared/casino/holdem_npc.js`（新）：NPC 決策 `hdNpcAct(t, uid, style)`、坐下 `casHNpcSit`、cap `casHNpcCap`、離座 `casHNpcLeave`；`holdem.js` 的 `casHStart`／`hdSettle` 知道 NPC 座位（不記 pair、結算後呼叫 `npcCasPay` 類的記帳、`casHInplay` 跳過 NPC）。
 3. `functions/casino/holdem.js`：新 op `invite { npcId }`（沿用 `casTNpcInvite` 的檢查）、`tableTxn` 結束前跑 NPC 迴圈；離座掛鉤把 NPC 籌碼還給已知世界。
 4. 好感度掛點：`casino` 的牌桌結算（已有 21 點／德州的手數）、`coopNpc` 的 floorDone、`giver` 的 gift（旅客版）。
-5. 測試：NPC 守恆（亂打 300 手，NPC 輸贏 = 已知世界變動；每個額度都守住）、cap、離座還錢、`dayCap` 21 點德州合併、好感度每天上限／升級／發稱號（只發壹次、不給籌碼靈感）、`bond.title` 沒寫不發稱號。模擬 `test/sim/sim_holdem.cjs` 加 NPC 四種風格。
+5. 測試：NPC 守恆（亂打 300 手，NPC 輸贏 = 已知世界變動；每個額度都守住）、cap、離座還錢、`dayCap` 21 點德州合併、好感度每天上限／升級／發稱號（只發一次、不給籌碼靈感）、`bond.title` 沒寫不發稱號。模擬 `test/sim/casino/sim_holdem.cjs` 加 NPC 四種風格。
 6. econ:check：德州 NPC 單桌最大輸贏 ≤ `dayCap`、`stack` 上限 ≤ `lossLeft`。
 
 ## 4. 錢的風險（動錢，上線前請 Yuga 存基準）

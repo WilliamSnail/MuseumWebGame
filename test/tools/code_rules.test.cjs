@@ -97,6 +97,8 @@ const names = Object.keys;
   const d = RR.check(["docs/現況.md", "docs/未來更新.md", "docs/README.md", "docs/音效與特效總表.md", "docs/素材/音效與特效總表.md"], () => "x");
   assert.ok(d.some(b => b.startsWith("docs/音效與特效總表.md")), "docs/ 第一層多的檔要被擋");
   assert.ok(!d.some(b => /^docs\/(現況|未來更新|README|素材)/.test(b)), "docs/ 第一層的三份和子資料夾不擋");
+  const sim = RR.check(["test/sim/README.md", "test/sim/sim_new.cjs", "test/sim/stock/sim_x.cjs"], () => "x");
+  assert.ok(sim.some(b => b.startsWith("test/sim/sim_new.cjs")) && !sim.some(b => /^test\/sim\/(README|stock)/.test(b)), "test/sim 第一層只放 README");
 }
 { // 7. 開外部程式要走 tools/dev/child.cjs
   const cpn = "child" + "_process"; // 拆開寫，這個測試檔自己才不會被第 7 項抓到
