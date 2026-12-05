@@ -43,7 +43,7 @@ npm run code:check      # 程式的規矩五條（npm test 已經包含；單跑
 npm run ui:check        # 畫面版面檢查（要瀏覽器，不在 npm test）：改了畫面，上線前一定要跑；手機 375×740 和電腦 2140×1440
 npm run log:index      # 在本機重產日誌索引（不進 git，不要手改）
 npm run notice -- --area 賭場 --title "標題" "第壹句"   # 加館方公告（寫成 content/notices/<id>.json，一則一檔，不要手改 shared/game/notices.js 的陣列）
-node test/sim/sim.cjs 1000 # 節奏的模擬；還有 sim_san.cjs、sim_cellar.cjs
+node test/sim/core/sim.cjs 1000 # 節奏的模擬；還有 core/sim_san.cjs、cellar/sim_cellar.cjs（test/sim/ 照系統分子資料夾）
 npm run econ:check     # 經濟自我檢查（套利條件、上限、利率順序）；改經濟數字（NUM.casino、NUM.auction）前後都要跑，紅字不准合併。帳面：node tools/check/econ_check.cjs --ledger 檔案.json（docs/操作/經濟自我檢查.md）
 npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入口：改好幾處、自動跑檢查和模擬、不過就還原（tools/dev/tune.cjs）
 ```
@@ -112,7 +112,7 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 - **命名和放哪**（11-20 資料夾結構第二輪，翊文：「照規劃做」）：
   - 程式路徑（資料夾、檔名）一律英文 snake_case；文件、維護日誌可以用中文。
   - 同一個系統只用一個字：是 `stock` 就不要再開 `stocks`；資料夾名＝系統名（`casino`、`coop`、`discord`、`stock`、`world`、`npc`、`cellar`）。`shared/` 第一層只放子資料夾（11-20 第三輪）：`core/`（設定、文字、核心規則）、`npc/`、`stock/`、`world/`、`story/`、`social/`（館友互動）、`game/`（公告、管理、音效清單等雜項）、`casino/`、`coop/`、`cellar/`、`discord/`；新檔放進對的資料夾，新系統開新資料夾，不准在第一層放 .js（npm test 會擋）。
-  - 測試照原始碼的分法放：`shared/casino/` 的測試放 `test/casino/`；`tools/` 的腳本測試放 `test/tools/`；模擬放 `test/sim/`。
+  - 測試照原始碼的分法放：`shared/casino/` 的測試放 `test/casino/`；`tools/` 的腳本測試放 `test/tools/`；模擬放 `test/sim/<系統>/`（npm test 會擋）。
   - docs 照性質放：`docs/規劃/`（規劃、提案）、`docs/規則/`（界線、架構、介面原則…）、`docs/操作/`（怎麼查、怎麼測、流程）、`docs/素材/`（素材清單、prompt）、`docs/決定/`；第一層只留 `現況.md`、`未來更新.md`、`README.md`（npm test 會擋）。
   - `tools/` 分 `release/`、`check/`、`content/`、`assets/`、`dev/`、`fb/`；`functions/` 照系統分資料夾，`index.js`、`options.js` 留第一層；`web/src/` 分 `core/`、`fx/`、`rooms/`（賭場、銀行各有子資料夾）、`panels/`。
 - 模擬腳本放 `test/sim/`；最上層不要放新檔（暫存檔、PR 說明放 `.claude/` 或系統的暫存資料夾）。`npm test` 的「資料夾的規矩」（`tools/check/repo_rules.cjs`）會擋：最上層新檔、`tools/`／`test/`／`functions/`／`web/src/` 第一層的新檔（要放子資料夾）、模擬放錯地方、`shared/` 第一層放 .js 檔、數字結尾的檔名、超過 1,200 行的程式檔（舊的三支大檔只准變小）、`web/src` 的 import 繞圈；`shared/` 的繞圈由 `tools/check/check_imports.cjs` 擋。

@@ -65,7 +65,7 @@ function main(argv, weeksDir = path.join(ROOT, "content", "weeks"), c = null, lo
 module.exports = { main, checkItem, draft };
 if (require.main === module && process.argv[2] === "draft") { // npm run world:news -- draft [--b -1] [--weeks 6] [--week 2026-W47 --day 3]
   try {
-    const o = parse(process.argv.slice(3)), L = require("./world_lib.cjs"), { load } = require("../../test/load_shared.cjs"), G = load({ __realMoney: true }), SM = require("../../test/sim/world_sim.cjs");
+    const o = parse(process.argv.slice(3)), L = require("./world_lib.cjs"), { load } = require("../../test/load_shared.cjs"), G = load({ __realMoney: true }), SM = require("../../test/sim/world/world_sim.cjs");
     const r = SM.sim(G, L.readNpcs(), { days: Math.max(1, Math.min(52, +o.weeks || 6)) * 7, b: o.b }), C = ctx(), us = L.readUnits();
     const items = draft(G.whNews(r.house, r.house.wh.day, 14).concat(G.wtNews(r.house, r.house.wh.day, 14)), us, o.week, o.day), bad = [];
     items.forEach((x, i) => { const e = checkItem({ title: x.title, line: x.line, tone: x.tone, ref: x.ref }, C); if (e.length) bad.push(`${x.title}：${e.join("；")}`); console.log(`${i + 1}. [${x.tone}] ${x.title}｜${x.line}｜${x.day}

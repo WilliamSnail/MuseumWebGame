@@ -20,7 +20,7 @@ function rows(G, house, names = {}) {
 module.exports = { rows, S };
 if (require.main === module) {
   try {
-    const o = parse(process.argv.slice(2)), { load } = require("../../test/load_shared.cjs"), G = load({ __realMoney: true }), SM = require("../../test/sim/world_sim.cjs");
+    const o = parse(process.argv.slice(2)), { load } = require("../../test/load_shared.cjs"), G = load({ __realMoney: true }), SM = require("../../test/sim/world/world_sim.cjs");
     const weeks = Math.max(1, Math.min(52, +o.weeks || 8)), r = SM.sim(G, L.readNpcs(), { days: weeks * 7, b: o.b, set: o.set }), names = {}; L.readUnits().forEach(u => { names[u.id] = u.name; });
     const x = rows(G, r.house, names), C = G.NUM.casino.worldDoc.health;
     console.log(`景氣 ${r.b}，跑 ${weeks} 週（到 ${x.day}）：`);
