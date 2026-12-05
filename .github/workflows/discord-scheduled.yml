@@ -1,4 +1,4 @@
-# 定時發到 Discord（tools/content/announce.cjs）：今日館訊（每天排程 08:23 開始寫、約 08:55 部署完；部署成功後馬上叫這支，定時 09:17／09:37 是備援）、限時活動開跑、content/公告排程.json 的預約公告。
+# 定時發到 Discord（tools/content/announce.cjs）：今日館訊（每天排程 08:23 開始寫、約 08:55 部署完；部署成功後馬上叫這支，定時 09:17／09:37 是備援）、限時活動開跑、content/schedule/announce.json 的預約公告。
 # 只在該發的時間跑：repo 是私有的，一直檢查會用光免費的 Actions 額度（理由見 tools/content/announce.cjs）。
 # 發過的記在 Actions cache，到點和補的那次不會重發。
 name: Discord 預約公告

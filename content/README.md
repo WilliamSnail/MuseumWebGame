@@ -3,7 +3,7 @@
 > 最後更新：2026-11-29（11-29 只改了路徑和 keep 欄位；整份還沒逐節確認）
 
 > 2026-11-09 寫（Claude）。給每週一 04:30、每天 04:30 的排程看，人也可以看。
-> 規劃在 `docs/規劃/劇情/每週劇情.md`；排程每一步怎麼做在 `content/排程說明.md`。
+> 規劃在 `docs/規劃/劇情/每週劇情.md`；排程每一步怎麼做在 `content/schedule/README.md`。
 > 遊戲的規則在 `shared/story/core.js`，畫面在 `web/src/panels/ui_story.js`，檢查程式 `tools/content/week_check.cjs`（`npm test` 會跑）。
 > 格式改了，這份、檢查程式、`shared/story/core.js` 要一起改。
 
@@ -14,10 +14,12 @@
 ```
 content/
 ├─ README.md            ← 這份
-├─ 排程說明.md           ← 排程的每一步
-├─ 排程設定.json         ← 「這週暫停」（第六節）
+├─ 排程說明.md           ← 轉址：12-05 搬到 schedule/README.md，claude.ai 的排程改好就刪
+├─ schedule/            ← 排程：README.md（每一步怎麼做）、settings.json（「這週暫停」，第六節）、announce.json（定時發 Discord）
+├─ world/               ← 已知世界：單位、市場、economy.json（台灣 GDP，world:gdp 寫）
+├─ sound/fx_notes.json  ← 音效特效的備註（npm run fx:report 讀）
 ├─ story/帳本.json       ← 劇情帳本（第五節）。不打包進網頁
-├─ notices/<id>.json    ← 館方公告：壹則壹個檔（11-16 起；npm run notice 加。tools/content/notices_build.cjs 合成 shared/game/notices_data.js，不進 git）
+├─ notices/<月份>/<id>.json ← 館方公告：壹則壹個檔，照發布月份分資料夾（11-16 起；12-05 分月份；npm run notice 加。tools/content/notices_build.cjs 合成 shared/game/notices_data.js，不進 git）
 ├─ npc/<id>.json        ← 館內 NPC（第十節）：壹位壹個檔。不進網頁，伺服器用 copy_shared 打包
 └─ weeks/               ← 網頁只讀這裡的 .json（web/src/panels/ui_story.js 的 import.meta.glob）
    ├─ 2026-W47/         ← 正式週：ISO 週的名字（週一開始）
@@ -29,7 +31,7 @@ content/
       └─ 一天/插曲1.json … ← 備用的一天
 ```
 
-- **網頁讀什麼**：`content/weeks/**/*.json`。`.md`、`content/story/`、`content/排程設定.json` 都不進網頁。
+- **網頁讀什麼**：`content/weeks/**/*.json`。`.md`、`content/story/`、`content/schedule/settings.json` 都不進網頁。
 - **哪一週**：台灣時間週一 05:00 換週。今天（`todayStr()`，05:00 換日）是哪一個 ISO 週，就找那個資料夾。
 - **沒有那個資料夾**（排程失敗、這週暫停）：遊戲自己用備用週（`備用/` 裡照週數輪流）。不用另外複製。
 - **正式週少了某一天的檔**：那天遊戲自己用備用的一天（照日期挑一個，同一週不重複）。
@@ -68,7 +70,7 @@ content/
 }
 ```
 
-- **限時活動 `events`**（台灣時間；規則 `shared/story/events.js`，數字 `NUM.events`，決定 0041）：`kind` 有 `coopBoost`（合作地下收藏庫：記號對上、猜對、搬回來的靈感變多，活動那天多 1 趟有獎勵）、`casinoBoost`（賭場：活動時間內第一次進賭場多 1 包免費大禮包，每場每人一次）、`trialBoost`（試煉房間過關的技能成長變多；單人試煉、邀館友一起打的合作試煉都算）和 `cellarChips`（地下走完房間撿到籌碼時多 80～120 萬，單人多人都算）。`date` 在這週之內；`from`、`to` 像 `"20:00"`，同一天、`to` 晚於 `from`、不早於 05:00、30～360 分鐘；`title` 16 字、`words` 60 字（畫面上的字，用「壹」）；一週最多 3 場、同一天不重疊、id 不重複；備用週不能寫。壞的會被 `tools/content/week_check.cjs` 擋；遊戲遇到壞的會直接略過（不丟錯）。大廳、公佈欄、每週劇情面板、Discord 都會自己列出來。怎麼排看 `content/排程說明.md` 的「一之二」。
+- **限時活動 `events`**（台灣時間；規則 `shared/story/events.js`，數字 `NUM.events`，決定 0041）：`kind` 有 `coopBoost`（合作地下收藏庫：記號對上、猜對、搬回來的靈感變多，活動那天多 1 趟有獎勵）、`casinoBoost`（賭場：活動時間內第一次進賭場多 1 包免費大禮包，每場每人一次）、`trialBoost`（試煉房間過關的技能成長變多；單人試煉、邀館友一起打的合作試煉都算）和 `cellarChips`（地下走完房間撿到籌碼時多 80～120 萬，單人多人都算）。`date` 在這週之內；`from`、`to` 像 `"20:00"`，同一天、`to` 晚於 `from`、不早於 05:00、30～360 分鐘；`title` 16 字、`words` 60 字（畫面上的字，用「壹」）；一週最多 3 場、同一天不重疊、id 不重複；備用週不能寫。壞的會被 `tools/content/week_check.cjs` 擋；遊戲遇到壞的會直接略過（不丟錯）。大廳、公佈欄、每週劇情面板、Discord 都會自己列出來。怎麼排看 `content/schedule/README.md` 的「一之二」。
   - Functions 拿得到同一份：`tools/release/copy_shared.cjs` 部署前把 `events` 打包進 `functions/shared/events_data.js`（每週劇情合併就會部署）。
 
 - **賭場的每週收藏 `casino`**（決定 0042，規則 `shared/casino/week.js`）：選填，沒有的舊週照常。格式：
@@ -140,13 +142,13 @@ content/
   - 週日（d7）放一本 `"ending": true` 的書（不寫 unlock），讀了 `ending.need.read` 本才打開，收這週的線、留一個接下週的線索。
   - 結局要讀的本數，不用走到 B2 以下就讀得到（新玩家也打得開）。
 - **每天至少一本書**在這週的 `week` 或 `floor` 線上（接著昨天往下）。
-- **線索和看懂**（選填，舊內容照常；規則 `shared/story/clues.js`，排程怎麼用 `content/排程說明.md` 一之四）：
+- **線索和看懂**（選填，舊內容照常；規則 `shared/story/clues.js`，排程怎麼用 `content/schedule/README.md` 一之四）：
   - `"clue": "c-xxx"`：加在**書**、**房間**（`adds[]`）、**今日特展的畫**（`show.works[]`）上。id 是 `c-` 開頭、小寫英文、數字、`-`，壹條線索壹個 id、壹個地方。玩家把書讀完、找到房間、看過那幅畫，遊戲就悄悄記下（`P.clues`），沒有任何提示。每日任務、賭場（`casino`）、公佈欄、每週任務旁白**還不能**放 `clue`（遊戲不會算，檢查程式會擋）。備用週、備用的一天也不能。
   - `"understand": [{ "id": "u-xxx", "need": ["c-a", "c-b"], "from": "招領箱的帳", "text": "他沒有離開。……", "hint": "還有壹條在地下 B3", "layer": "物", "where": "招領箱" }]`（`layer` 必填：物、人、規矩、你，11-22；`where`、`who` 可以不寫；要有理智代價就加 `"san": "0/1D4"`、`"successAside": "(…)"`、`"failAside": "(…)"`：第壹次讀懂才擲，成功不扣，失敗最多扣 6；檢查擋格式）：壹組線索集齊就跳「你看懂了：text」，記進圖書館的《看懂的事》（不扣理智、不發作，給 `NUM.story.understandInsp` 靈感，壹件壹次）。`need` 可以放更早幾天、更早幾週的線索，不能放還沒出現的（`npm test` 擋）；`text` 80 字以內、不用寫「你看懂了：」；`from` 24 字以內；`hint` 40 字以內、必填，拿到壹部分線索、還沒集齊時會看到「有件事快看懂了：還差 N 條」加這句；壹條都沒拿到就不顯示。壹天最多 2 件。
   - **劇情遺物 `keep`**（選填，11-28）：讀懂那壹刻放壹件東西進玩家的口袋，`"keep": { "name": "摺得很小的空白票", "text": "打開來，上面什麼都沒寫。", "on": "fail" }`。`name` 12 字、`text` 60 字以內；`on` 不寫或 `fail`＝擲理智失敗才拿（這時要有 `san`），`always`＝讀懂就拿。讀懂的卡片寫「你身上多了：name」，《看懂的事》最下面「口袋裡的」列出來。只能看，不影響數值。
   - 玩家拿不到的線索（過了那週還沒找到的房間、沒看的畫）不卡：遊戲只要求還拿得到的。書永遠補讀得到。
-- **今天的現實世界 `real`**（選填）：`"real": ["台北有壹場光影展，展到月底。"]`，字串陣列，最多 3 則、每則 50 字以內。只寫查得到來源的真實台灣活動、展覽、節慶（來源記在 `靈感來源.md`，不進這個檔）；沒有就不寫這欄。遊戲裡不顯示，只有 Discord 的 `/pepe-今日活動` 會列。規矩跟新聞一樣（決定 0048），檢查程式會擋禁用字、英文字母；備用的一天不能寫。做法看 `content/排程說明.md` 一之六。
-- **世界股市新聞 `market`**（選填，11-14）：`"market": [{ "title": "掌心晶片鋪傳出訂單", "line": "島上傳出新壹批單。", "tone": "up", "ref": ["handbrain"] }]`，3～5 則；`title` 14 字、`line` 40 字以內；`tone` 是 `up`、`down`、`flat`；`ref`（選填）是遊戲裡館外股票的 id（`shared/stock/text.js` 的 `OUT_STOCKS`，最多 3 個，可以寫字串或陣列）。是把「昨天外面股市發生的事」改寫成遊戲裡的新聞，顯示在銀行廳的財報頁（`bankHall.world`）。只能用遊戲裡的名字；不寫真公司、真人、真實代號、任何數字和百分比、預測和買賣建議；檢查程式會擋（`MARKET_BANNED`）。沒有合適的就整個不寫；備用的一天不能寫。做法看 `content/排程說明.md` 一之十。
+- **今天的現實世界 `real`**（選填）：`"real": ["台北有壹場光影展，展到月底。"]`，字串陣列，最多 3 則、每則 50 字以內。只寫查得到來源的真實台灣活動、展覽、節慶（來源記在 `靈感來源.md`，不進這個檔）；沒有就不寫這欄。遊戲裡不顯示，只有 Discord 的 `/pepe-今日活動` 會列。規矩跟新聞一樣（決定 0048），檢查程式會擋禁用字、英文字母；備用的一天不能寫。做法看 `content/schedule/README.md` 一之六。
+- **世界股市新聞 `market`**（選填，11-14）：`"market": [{ "title": "掌心晶片鋪傳出訂單", "line": "島上傳出新壹批單。", "tone": "up", "ref": ["handbrain"] }]`，3～5 則；`title` 14 字、`line` 40 字以內；`tone` 是 `up`、`down`、`flat`；`ref`（選填）是遊戲裡館外股票的 id（`shared/stock/text.js` 的 `OUT_STOCKS`，最多 3 個，可以寫字串或陣列）。是把「昨天外面股市發生的事」改寫成遊戲裡的新聞，顯示在銀行廳的財報頁（`bankHall.world`）。只能用遊戲裡的名字；不寫真公司、真人、真實代號、任何數字和百分比、預測和買賣建議；檢查程式會擋（`MARKET_BANNED`）。沒有合適的就整個不寫；備用的一天不能寫。做法看 `content/schedule/README.md` 一之十。
 - **賭場加碼 `casino`**（選填，決定 0042）：`"casino": { "item": { id, name, desc, when }, "note": "多壹段話（50 字以內）" }`。`item` 是一件加碼的收藏品（格式跟 week.json 的 casino.items 一樣，id 不能跟這週的重複），那天 05:00 才打開，**不算集滿的條件**；`note` 顯示在賭場的「本週收藏」和每週劇情面板。這週的 week.json 沒有 casino 就不能寫；備用的一天不能寫。
 - 錯過的天：書還在、可以補讀；每日任務這週裡都能補做（獎勵照領；「3 個都做完多一份」和 `dailyAll` 只算當天做完的，決定 0060）；今日特展的靈感只有當天。
 
@@ -201,7 +203,7 @@ content/
 
 ### 兌換所上架（`week.json` 的 `shop`）
 
-週包可以指定這週賣哪幾件限定頭飾，照這週的主題挑。**只能從下面已經畫好的挑**（`shared/core/config.js` 的 `LIMITED_ITEMS` 裡 `shop: true` 的）；要新畫的寫提案（`content/排程說明.md` 第六節）。
+週包可以指定這週賣哪幾件限定頭飾，照這週的主題挑。**只能從下面已經畫好的挑**（`shared/core/config.js` 的 `LIMITED_ITEMS` 裡 `shop: true` 的）；要新畫的寫提案（`content/schedule/README.md` 第六節）。
 
 | id | 名字（草稿） | 適合什麼主題 |
 |---|---|---|
@@ -251,7 +253,7 @@ content/
 
 ### 地下的今日怪物（`dN.json` 的 `cellar`，決定 0067、0068）
 
-今天地下多一隻怪物（地圖中間那一排多一個點，標「今天」）。**用 `npm run level:new` 產生，不要手寫數字**（步驟在 `content/排程說明.md` 一之八）。
+今天地下多一隻怪物（地圖中間那一排多一個點，標「今天」）。**用 `npm run level:new` 產生，不要手寫數字**（步驟在 `content/schedule/README.md` 一之八）。
 
 ```json
 "cellar": {
@@ -294,7 +296,7 @@ content/
 | `seasonal.lines[]` | 季節線一季一條：`id`、`name`、`season`（冬／春／夏／秋）、`year`、`status`、`summary` 或 `direction`、`chapters[]`（第八節） |
 | `weeks{}` | 每週一筆：`use`（正式週或 `備用/常青1`）、`main`（這週主線推到哪，正式週一定要寫）、`ties`（這週碰到主軸的哪一點，每天加一行；沒寫只警告）、`news`（這週用的元素）、`casino`（有賭場收藏的週要寫：這週賭場收藏接哪條線、碰到主軸的哪一點） |
 
-## 六、排程設定：`content/排程設定.json`
+## 六、排程設定：`content/schedule/settings.json`
 
 ```json
 { "pause": false, "pauseWeeks": [], "note": "" }
@@ -383,7 +385,7 @@ content/
 ## 十、館內 NPC：`content/npc/`（11-14，翊文：每個 NPC 都有名字、都有故事線）
 
 > 規劃在 `docs/規劃/NPC/館內NPC規劃.md`（步驟 3 的內容那一半）；檢查程式 `tools/check/npc_check.cjs`（`npm test` 和 `week_check` 都會跑）；數字範圍在 `shared/core/config.js` 的 `NUM.npc`。
-> **名單和故事線由每天的排程寫**（`content/排程說明.md` 一之十一）；程式怎麼用它（行程、館內股人數、拍賣出價、日報新聞句）是另外的 PR，這裡只管內容。
+> **名單和故事線由每天的排程寫**（`content/schedule/README.md` 一之十一）；程式怎麼用它（行程、館內股人數、拍賣出價、日報新聞句）是另外的 PR，這裡只管內容。
 
 **一位 NPC 一個檔**：`content/npc/<id>.json`，檔名就是 id。網頁不讀這裡（不打包進網頁）；伺服器靠 `tools/release/copy_shared.cjs` 打包成 `functions/shared/npc_list_data.js` 的 `NPC_LIST`（整份、照 id 排序），跟 `content/weeks` 打包的方式壹樣。
 
@@ -428,7 +430,7 @@ content/
   - `early`（選填）：壹句理由（60 字以內，不進遊戲）。`ties` 掛到後面季節的謎、`from` 又比前壹季收線早的時候，檢查會警告；寫了 `early` 就是「看過、確定要早」，不警告（排程說明 一之十一）。
   - `ties`（選填）：呼應帳本的哪個謎（`mysteries` 的 id）或支線（`sideArcs` 的 id），**不揭曉謎底**。`route`、`likes`（選填）：這段起改他的行程和喜好（整個換掉，不是疊加）；劇情角色不能寫。
   - `text`、`news` 的規矩跟其他畫面上的字壹樣：用「壹」不用「一」、沒有英文字母、沒有真人真公司真政黨（`BANNED` 禁用字）。
-- **理智分岔（翊文 11-16，`content/排程說明.md` 一之十一之二）**：`arc` 的壹段可以加 `beat`（這壹步掛了 `revealBeats` 的 id，例如 `"b05"`）和 `variants`；檔案可以加 `branch`。
+- **理智分岔（翊文 11-16，`content/schedule/README.md` 一之十一之二）**：`arc` 的一段可以加 `beat`（這一步掛了 `revealBeats` 的 id，例如 `"b05"`）和 `variants`；檔案可以加 `branch`。
 ```json
 { "step": 3, "from": "2027-02-22", "text": "…", "news": "…", "beat": "b05",
   "variants": { "steady": { "text": "…" }, "tired": { "text": "…", "news": "…", "delay": 1 },

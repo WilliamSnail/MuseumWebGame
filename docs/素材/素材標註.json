@@ -20,11 +20,11 @@
     { "match": "public/tasks/giver-", "cat": "人物頭像", "what": "任務交代人頭像（Yuga Bot：玩家 Yuga 手繪，決定 0147；其他五位用程式畫的剪影 SVG，在 web/src/panels/ui_giver_bust.js，每位不同：堂主＝瓜皮帽加字條、郵差＝前簷帽加郵包和信、店員＝側簷帽加名牌和小帳、阿秤＝毛巾加秤、號碼機＝機器加叫號紙；由 ui_tasks.js 的 giverAv 接上，顏色在 GIVER_TONE）", "use": "任務卡、任務板、小橫幅", "from": "翊文給的手機截圖（原圖不進 repo）" },
     { "match": "public/cellar/kit/", "cat": "框和邊條", "what": "地下室石板鐵框零件：石板、鐵條、四角、鉚釘", "use": "暗色石板面板", "from": "assets/panel-kit 石板系列（41f45c13）；tools/build_panel_kits.py" },
     { "match": "public/cellar/", "cat": "房間和場景插畫", "what": "地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕）", "use": "地下收藏庫畫面", "from": "assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張" },
-    { "match": "public/cellar2/(foe-|stage-)", "cat": "怪物和特效", "what": "打怪畫面的怪物（五層×三種）／各層舞台", "use": "地下打怪", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
-    { "match": "public/cellar2/fx-", "cat": "怪物和特效", "what": "打怪的特效：壯膽、安撫、逃跑、成長、擋、第二階段、推、理智、看穿、蓋章", "use": "地下打怪、其他戰鬥回饋", "from": "assets/cellar2 2-3_*（11-12，41f45c13）" },
-    { "match": "public/cellar2/map-", "cat": "地圖零件", "what": "地下地圖：各層、節點、標記", "use": "地下選路", "from": "assets/cellar2 1-1、1-4（41f45c13）" },
-    { "match": "public/cellar2/(ui-btn|bar-|act|move|role|card|sign|ring)", "cat": "按鈕和標籤", "what": "打怪介面零件：按鈕、血條、行動牌、告示、環", "use": "打怪畫面", "from": "assets/cellar2 3-8～3-17（11-13，41f45c13）" },
-    { "match": "public/cellar2/", "cat": "其他", "what": "地下打怪的其他介面零件", "use": "打怪畫面", "from": "assets/cellar2（41f45c13）" },
+    { "match": "public/cellar_fight/(foe-|stage-)", "cat": "怪物和特效", "what": "打怪畫面的怪物（五層×三種）／各層舞台", "use": "地下打怪", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/fx-", "cat": "怪物和特效", "what": "打怪的特效：壯膽、安撫、逃跑、成長、擋、第二階段、推、理智、看穿、蓋章", "use": "地下打怪、其他戰鬥回饋", "from": "assets/cellar2 2-3_*（11-12，41f45c13）" },
+    { "match": "public/cellar_fight/map-", "cat": "地圖零件", "what": "地下地圖：各層、節點、標記", "use": "地下選路", "from": "assets/cellar2 1-1、1-4（41f45c13）" },
+    { "match": "public/cellar_fight/(ui-btn|bar-|act|move|role|card|sign|ring)", "cat": "按鈕和標籤", "what": "打怪介面零件：按鈕、血條、行動牌、告示、環", "use": "打怪畫面", "from": "assets/cellar2 3-8～3-17（11-13，41f45c13）" },
+    { "match": "public/cellar_fight/", "cat": "其他", "what": "地下打怪的其他介面零件", "use": "打怪畫面", "from": "assets/cellar2（41f45c13）" },
     { "match": "public/lobby/nav-", "cat": "圖示和印章", "what": "頂欄的房間圖示（96px）", "use": "導覽列、手機下排", "from": "assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png）" },
     { "match": "public/lobby/st-", "cat": "圖示和印章", "what": "狀態列小圖示（64px）：天數、心情、理智、靈感、週章…", "use": "狀態列、任何要小圖示的數字", "from": "assets/status/_icons-11（11-11，41f45c13；assets/status/ 還留切好的 png）" },
     { "match": "public/lobby/(land|port)", "cat": "房間和場景插畫", "what": "大廳導覽圖底圖（橫式／手機直式）", "use": "大廳", "from": "assets/floorplan（41f45c13）" },
@@ -32,10 +32,10 @@
     { "match": "public/lobby/", "cat": "其他", "what": "大廳零件（卡、分隔線、頭像框…）", "use": "大廳", "from": "assets/ui（41f45c13）" },
     { "match": "public/map/icon-", "cat": "地圖零件", "what": "館外地圖的地點圖示", "use": "館外地圖", "from": "assets/map/M-5（41f45c13）；tools/map_assets.py" },
     { "match": "public/map/", "cat": "地圖零件", "what": "館外地圖零件：紙底、帳頁行線、紙邊角、圖釘、章、人物剪影、腳印、霧", "use": "館外地圖", "from": "assets/map/M-1～M-9（11-16，41f45c13）；tools/map_assets.py" },
-    { "match": "public/ui2/ui2-tab-", "cat": "按鈕和標籤", "what": "頁籤牌子（銅牌，選中／沒選）", "use": "每個廳的頁籤", "from": "assets/ui2/P-13_tab-plates（41f45c13）；docs/素材/頁籤牌子素材.md" },
-    { "match": "public/ui2/ui2-(btn|button)", "cat": "按鈕和標籤", "what": "介面重塑的按鈕零件", "use": "各廳的按鈕", "from": "assets/ui2/P-*（41f45c13）" },
-    { "match": "public/ui2/ui2-(bg|shelf|book|note|bank)", "cat": "房間和場景插畫", "what": "介面重塑的房間背景、書架、書、便箋、銀行零件", "use": "圖書館、委託櫃台、銀行", "from": "assets/ui2/B-*、P-*（41f45c13）" },
-    { "match": "public/ui2/", "cat": "框和邊條", "what": "介面重塑的共通零件（框、條、徽章、印章…）", "use": "各廳", "from": "assets/ui2/P-1～P-13（11-13，41f45c13）" },
-    { "match": "src/assets/title/", "cat": "其他", "what": "標題畫面（背景、按鈕、卡、分隔線、緞帶）縮成 webp 的版本", "use": "標題畫面", "from": "assets/title、assets/ui（11-11，41f45c13；assets/title/ 還留切好的單張）" }
+    { "match": "public/ui_skin/ui2-tab-", "cat": "按鈕和標籤", "what": "頁籤牌子（銅牌，選中／沒選）", "use": "每個廳的頁籤", "from": "assets/ui2/P-13_tab-plates（41f45c13）；docs/素材/頁籤牌子素材.md" },
+    { "match": "public/ui_skin/ui2-(btn|button)", "cat": "按鈕和標籤", "what": "介面重塑的按鈕零件", "use": "各廳的按鈕", "from": "assets/ui2/P-*（41f45c13）" },
+    { "match": "public/ui_skin/ui2-(bg|shelf|book|note|bank)", "cat": "房間和場景插畫", "what": "介面重塑的房間背景、書架、書、便箋、銀行零件", "use": "圖書館、委託櫃台、銀行", "from": "assets/ui2/B-*、P-*（41f45c13）" },
+    { "match": "public/ui_skin/", "cat": "框和邊條", "what": "介面重塑的共通零件（框、條、徽章、印章…）", "use": "各廳", "from": "assets/ui2/P-1～P-13（11-13，41f45c13）" },
+    { "match": "public/title/", "cat": "其他", "what": "標題畫面（背景、按鈕、卡、分隔線、緞帶）縮成 webp 的版本", "use": "標題畫面", "from": "assets/title、assets/ui（11-11，41f45c13；assets/title/ 還留切好的單張）" }
   ]
 }

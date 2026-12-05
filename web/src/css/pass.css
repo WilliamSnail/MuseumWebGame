@@ -107,7 +107,7 @@
 .ps-side-more > * { flex: none; }
 .ps-right { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 /* 頁籤：羊皮紙牌子（ui2/ui2-tabx-parchment，跟圖鑑室同壹種） */
-.nb-pass { --tabx-1: url(/ui2/ui2-tabx-parchment-1.webp); --tabx-2: url(/ui2/ui2-tabx-parchment-2.webp); --tabx-ink: #3A2410; --tabx-ink-on: #3A2410; }
+.nb-pass { --tabx-1: url(/ui_skin/ui2-tabx-parchment-1.webp); --tabx-2: url(/ui_skin/ui2-tabx-parchment-2.webp); --tabx-ink: #3A2410; --tabx-ink-on: #3A2410; }
 .nb-pass .nb-tabs { gap: 4px; flex-wrap: wrap; }
 .nb-pass .nb-tab { min-height: 44px; padding: 0 10px; border: 12px solid transparent; border-image: var(--tabx-1) 30 40 fill / 12px 20px stretch; border-radius: 0; background: none; box-shadow: none; transform: none; color: var(--tabx-ink); font-weight: 800; }
 .nb-pass .nb-tab.on { border-image-source: var(--tabx-2); box-shadow: none; color: var(--tabx-ink-on); }
@@ -217,23 +217,23 @@
     url(/kit/wood-gold-edge-v.webp) left top 26px / 14px 50px repeat-y border-box, url(/kit/wood-gold-edge-v.webp) right top 26px / 14px 50px repeat-y border-box,
     url(/kit/parch.webp) 0 0 / 256px padding-box; }
 .nb-pass .sp-sec h3 { position: absolute; left: 14px; top: -28px; z-index: 1; box-sizing: border-box; max-width: calc(100% - 28px); margin: 0; padding: 0 4px; height: 28px; line-height: 24px; font-size: .9375rem; letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  color: #2A1608; text-shadow: 0 1px 0 rgba(255,235,170,.6); border: 0 solid transparent; border-width: 0 20px; border-image: url(/ui2/ui2-title.webp) 0 70 fill / 0 20px stretch; }
+  color: #2A1608; text-shadow: 0 1px 0 rgba(255,235,170,.6); border: 0 solid transparent; border-width: 0 20px; border-image: url(/ui_skin/ui2-title.webp) 0 70 fill / 0 20px stretch; }
 .nb-pass .sp-sec > .ps-bar { margin: 4px 0 10px; }
 .nb-pass .ps-stat { background: rgba(255,250,232,.55); border-radius: 3px; }
 .nb-pass .ps-bar { height: 12px; border-radius: 3px; background: #3A2415; box-shadow: 0 0 0 2px #7A5A1E; }
 .nb-pass .ps-chip, .nb-pass .ps-badge.got { background: rgba(60,38,22,.88); color: #F3E0B0; box-shadow: inset 0 0 0 1px #C9A04A; }
 .nb-pass .ps-chip.hung { background: #7A5A1E; }
 /* 證件封面：ui2-side 九宮格；頂條「PEPE MUSEUM／館友證」改放在框裡面、用銅牌當底，不被角飾壓到 */
-.nb-pass .ps-card { overflow: visible; border: 20px solid transparent; border-image: url(/ui2/ui2-side.webp) 46 fill / 20px stretch; border-radius: 0; background: none; box-shadow: none; }
-.nb-pass .ps-card-top { margin: -4px 0 4px; padding: 5px 2px; white-space: nowrap; font-size: .75rem; letter-spacing: .1em; color: #2A1608; text-shadow: 0 1px 0 rgba(255,235,170,.6); font-weight: 700; background: none; border: 0 solid transparent; border-width: 0 20px; border-image: url(/ui2/ui2-title.webp) 0 70 fill / 0 20px stretch; }
+.nb-pass .ps-card { overflow: visible; border: 20px solid transparent; border-image: url(/ui_skin/ui2-side.webp) 46 fill / 20px stretch; border-radius: 0; background: none; box-shadow: none; }
+.nb-pass .ps-card-top { margin: -4px 0 4px; padding: 5px 2px; white-space: nowrap; font-size: .75rem; letter-spacing: .1em; color: #2A1608; text-shadow: 0 1px 0 rgba(255,235,170,.6); font-weight: 700; background: none; border: 0 solid transparent; border-width: 0 20px; border-image: url(/ui_skin/ui2-title.webp) 0 70 fill / 0 20px stretch; }
 .nb-pass .ps-card-main { padding: 6px 0 8px; }
 .nb-pass .ps-card-foot { padding: 6px 0 8px; }
-.nb-pass .ps-photo { padding: 9px; box-sizing: border-box; border-radius: 0; background: url(/ui2/ui2-slot-1.webp) center / 100% 100% no-repeat; box-shadow: none; color: #EED79C; }
+.nb-pass .ps-photo { padding: 9px; box-sizing: border-box; border-radius: 0; background: url(/ui_skin/ui2-slot-1.webp) center / 100% 100% no-repeat; box-shadow: none; color: #EED79C; }
 .nb-pass .ps-photo > svg { border-radius: 4px; background: rgba(255,250,232,.9); }
 .nb-pass .ps-gear { padding: 6px 0 8px; background: none; }
-.nb-pass .ps-slot { border: 0; border-radius: 0; background: url(/ui2/ui2-slot-1.webp) center / 100% 100% no-repeat; color: #EED79C; }
+.nb-pass .ps-slot { border: 0; border-radius: 0; background: url(/ui_skin/ui2-slot-1.webp) center / 100% 100% no-repeat; color: #EED79C; }
 .nb-pass .ps-slot .gear-art, .nb-pass .ps-slot .gear-art svg { width: 28px; height: 28px; }
-.nb-pass .ps-slot.empty { background: url(/ui2/ui2-slot-1.webp) center / 100% 100% no-repeat; color: #EED79C; }
+.nb-pass .ps-slot.empty { background: url(/ui_skin/ui2-slot-1.webp) center / 100% 100% no-repeat; color: #EED79C; }
 .nb-pass .ps-slot:hover, .nb-pass .ps-slot:focus-visible { box-shadow: none; filter: brightness(1.25); outline: 2px solid rgba(238,215,156,.8); outline-offset: -2px; }
 .nb-pass .ps-card-act { padding: 0 0 4px; }
 /* 前往按鈕（goBtn、拿去用）：要看得出能按——金底、粗框、下緣有厚度，按下去往下壓；手機至少 44px 高 */

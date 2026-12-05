@@ -29,7 +29,7 @@ T("銀行說明（helpSections）和畫面：費率從設定讀（feeOut、byMk�
   for (const bad of [/手續費 0\.5%/, /利息 0\.15%/, /借券費 0\.3%/, /手續費 \$\{pctText\(S\.fee\)\}（跟台股/]) assert.ok(!bad.test(code), String(bad));
 });
 T("館方公告：寫費用的那則，數字跟設定壹致", G => {
-  const dir = path.join(ROOT, "content", "notices"), files = fs.readdirSync(dir).filter(f => f.endsWith(".json")), S = G.NUM.casino.stock, L = G.NUM.casino.stockLev;
+  const dir = path.join(ROOT, "content", "notices"), files = require("../../tools/content/notices_build.cjs").files(dir), S = G.NUM.casino.stock, L = G.NUM.casino.stockLev;
   const n = files.map(f => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"))).find(x => /手續費降到接近真實/.test(x.title || ""));
   assert.ok(n, "有費用公告"); const t = JSON.stringify(n);
   for (const k of [`${S.feeOut.tw}%`, `${L.byMk.tw.interestPct}%`, `${L.byMk.tw.borrowPct}%`, `${L.byMk.tw.taxPct}%`, `${S.taxPct}%`]) assert.ok(t.includes(k), k);

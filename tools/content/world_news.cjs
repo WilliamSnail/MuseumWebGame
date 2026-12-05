@@ -1,4 +1,4 @@
-// 世界股市新聞（每天 dN.json 的 market）的寫入：node tools/content/world_news.cjs …（npm run world:news -- …）。決定 0086；規矩在 content/排程說明.md 一之十、tools/content/week_check.cjs。
+// 世界股市新聞（每天 dN.json 的 market）的寫入：node tools/content/world_news.cjs …（npm run world:news -- …）。決定 0086；規矩在 content/schedule/README.md 一之十、tools/content/week_check.cjs。
 // 排程不再手改 JSON：一則一則加，每則先檢查（字數、tone、ref、真實名字和預測買賣的字、數字、符號），加滿 3～5 則用 check 確認。
 //   npm run world:news -- add --week 2026-W47 --day 3 --title 標題 --line 內容 --tone up|down|flat [--ref handbrain,greeneye]
 //   npm run world:news -- list --week 2026-W47 --day 3

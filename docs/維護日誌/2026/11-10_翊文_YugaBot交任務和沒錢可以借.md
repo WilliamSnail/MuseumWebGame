@@ -3,12 +3,12 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 新功能
-範圍: [shared/story.js, shared/casino_wallet.js, shared/casino_text.js, shared/discord.js, shared/discord_play.js, shared/notices.js, functions/casino.js, functions/discord.js, functions/discord_play.js, web/src/ui_casino.js, web/src/ui_story.js, tools/week_check.cjs, tools/copy_shared.cjs, tools/discord_fake.cjs, content/排程說明.md, content/README.md]
+範圍: [shared/story.js, shared/casino_wallet.js, shared/casino_text.js, shared/discord.js, shared/discord_play.js, shared/notices.js, functions/casino.js, functions/discord.js, functions/discord_play.js, web/src/ui_casino.js, web/src/ui_story.js, tools/week_check.cjs, tools/copy_shared.cjs, tools/discord_fake.cjs, content/schedule/README.md, content/README.md]
 PR: 無
 版本: 2026.11.08-1
 測試: npm test 全過、npx vite build 成功；discord_fake 82／82（含 /pepe-借錢）
 狀態: 待合併
-相關: [docs/決定/0051-Discord聯動.md, content/排程說明.md]
+相關: [docs/決定/0051-Discord聯動.md, content/schedule/README.md]
 ---
 
 ## 為什麼要改
@@ -22,7 +22,7 @@ PR: 無
 - 每日任務可以多 giver（只能 yuga）、says（40 字內）、done（選填，40 字內）。不新增任務種類；壹天最多壹個；備用週不收。shared/story.js 的 yugaTaskOf、yugaLine、yugaMarkSaid；P.story.said 記說過 done（舊存檔沒有就補空的，八週後清掉）。
 - 遊戲：進賭場荷官說 says（沒做完，100%）；做完後進賭場說 done 壹次；每週劇情的任務清單標「Yuga Bot 交代」並顯示 says。
 - Discord：tools/copy_shared.cjs 的 day_data 只打包 giver 任務的 id 和 says；/pepe-籌碼、/pepe-21點、/pepe-餐車（都是只有本人看得到）今天有任務而且存檔裡沒做完，最後多壹行 says。公開指令不放。
-- tools/week_check.cjs 檢查 giver、says、done、壹天壹個、禁用字、「壹」、英文字母（只放行 R）。content/排程說明.md 寫排程怎麼用（3 天左右壹個、推 sideArcs、不寫答案）；content/README.md 寫格式。
+- tools/week_check.cjs 檢查 giver、says、done、一天一個、禁用字、「壹」、英文字母（只放行 R）。content/schedule/README.md 寫排程怎麼用（3 天左右一個、推 sideArcs、不寫答案）；content/README.md 寫格式。
 - 借錢：新指令 /pepe-借錢（本人才看得到），走 playCore 的 actRelief（遊戲的 relief 也改用它，規則 casRelief 沒改、數字沒改）。casCanRelief、casPoorReason 放 shared/casino_wallet.js。
 - Discord 買不起、下注不夠（/pepe-21點、/pepe-餐車、/pepe-斗內）而且借得到：多壹行「打 /pepe-借錢 跟 Yuga 借」。
 - 遊戲：賭場每個頁籤上方壹條借錢提示（canRelief 才出現、打牌中不出現），牌桌的舊按鈕拿掉；買餐車、換小獎、下注錢不夠時，借得到就多說壹句可以借。手機橫向壹行不換行。

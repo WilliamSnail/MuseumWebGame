@@ -575,7 +575,7 @@
         }
       ],
       "builtCharacters": {
-        "說明": "已建檔（翊文 11-14：「都建檔，新劇情腳色要建檔都不用問」）。露臉的在 content/npc/（v-），trace 的在 content/npc/（t-）和帳本 characters。以後新劇情角色排程可以自己建檔，照 content/排程說明.md 一之十一的規矩。",
+        "說明": "已建檔（翊文 11-14：「都建檔，新劇情腳色要建檔都不用問」）。露臉的在 content/npc/（v-），trace 的在 content/npc/（t-）和帳本 characters。以後新劇情角色排程可以自己建檔，照 content/schedule/README.md 一之十一的規矩。",
         "list": [
           {
             "id": "小鈴",
@@ -990,7 +990,7 @@
       "chapters": "main.seasons[].chapters[] 照舊壹週壹章（工具用週的字串找）；units 是外面的壹層。每週的 weeks.<週> 要寫 unit 和 unitRole（beat 或 echo）。"
     },
     "sanBranch": {
-      "說明": "旅客的理智影響他們的劇情（翊文 11-16）：任何旅客只要互動讓他走到 edge（全館累計、7 天趨勢），就有另壹條結局；不預先指定核心旅客；結局由每日排程在觸發那天才寫。規矩在 content/排程說明.md 一之十一之二；資料格式在 content/README.md 第八節（arc 的 variants、檔案的 branch）。",
+      "說明": "旅客的理智影響他們的劇情（翊文 11-16）：任何旅客只要互動讓他走到 edge（全館累計、7 天趨勢），就有另壹條結局；不預先指定核心旅客；結局由每日排程在觸發那天才寫。規矩在 content/schedule/README.md 一之十一之二；資料格式在 content/README.md 第八節（arc 的 variants、檔案的 branch）。",
       "不能": [
         "動主線揭露（帶 beat 的步驟只換句子）",
         "寫自傷、受傷、死亡、健康醫療",
@@ -4946,7 +4946,7 @@
     }
   },
   "taskGivers": {
-    "說明": "每日任務的交代人（翊文 11-20：每日任務太無聊，要有角色交代）。每個每日任務可以寫 giver（這裡的 id）、says（交代，40 字以內）、done（做完後那壹句，40 字以內）。壹天三個任務的 says 串成起、承、轉，第三個任務的 done 是留給明天的鉤子（寫法看 content/排程說明.md 一之四之四）。台詞只交代去做什麼，不寫答案、不揭謎底。排程用這裡的 id；新的交代人可以直接加（要有 id、name、voice、says、done 範例，npc 指到 content/npc 的檔，沒有就 null）。 遊戲裡的字不能有英文字母（只有 yuga 可以寫「R」），所以 B1 要寫「地下壹樓」。",
+    "說明": "每日任務的交代人（翊文 11-20：每日任務太無聊，要有角色交代）。每個每日任務可以寫 giver（這裡的 id）、says（交代，40 字以內）、done（做完後那壹句，40 字以內）。壹天三個任務的 says 串成起、承、轉，第三個任務的 done 是留給明天的鉤子（寫法看 content/schedule/README.md 一之四之四）。台詞只交代去做什麼，不寫答案、不揭謎底。排程用這裡的 id；新的交代人可以直接加（要有 id、name、voice、says、done 範例，npc 指到 content/npc 的檔，沒有就 null）。 遊戲裡的字不能有英文字母（只有 yuga 可以寫「R」），所以 B1 要寫「地下壹樓」。",
     "list": [
       {
         "id": "yuga",

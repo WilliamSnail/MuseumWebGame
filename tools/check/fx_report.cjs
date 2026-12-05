@@ -1,15 +1,15 @@
 // 聲音和畫面特效的總表（翊文 11-16：「做一張聲音和畫面特效的總表，好追蹤和改進，自動產生並檢查」）
-//   npm run fx:report            重新產生 docs/素材/音效與特效總表.md（並把新項目補進 content/fx_notes.json）
+//   npm run fx:report            重新產生 docs/素材/音效與特效總表.md（並把新項目補進 content/sound/fx_notes.json）
 //   npm run fx:report -- --check 只檢查程式掃得出來、fx_notes.json 每個項目都有，缺了就結束碼 1（npm test 會跑）。總表本身不進 git（.gitignore），要看就跑上面那行
 // 全部從程式掃出來：shared/game/sfx_files.js、web/src/fx/fx_sound.js（R、AMB）、ui_core.js（AMB_OF）、所有 web/src/*.js 的 snd／sndFile／fileOnce／fileLoop、
 //   ui_mood.js、css、shared/social/room_mood.js、地下戰鬥特效。
 // 「畫面特效」和「理智規則」是一張清單（下面 VFX、SAN_RULES），每項帶一個「標記」去程式裡找行號；標記找不到就報錯 → 改名或刪掉程式時會被抓到，要回來改這張清單。
-// 翊文聽過沒、要不要調：寫在 content/fx_notes.json（不用改程式）。
+// 翊文聽過沒、要不要調：寫在 content/sound/fx_notes.json（不用改程式）。
 const fs = require("fs"), path = require("path");
 
 const ROOT = path.join(__dirname, "..", "..");
 const DOC = path.join(ROOT, "docs", "素材", "音效與特效總表.md");
-const NOTES = path.join(ROOT, "content", "fx_notes.json");
+const NOTES = path.join(ROOT, "content", "sound", "fx_notes.json");
 const rd = rel => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const cell = s => String(s === null || s === undefined ? "" : s).replace(/\|/g, "／").replace(/\r?\n/g, " ").trim();
 
@@ -285,10 +285,10 @@ async function build(notes) {
   const fightCss = src("web/src/css/fight.css").split("\n");
   const fightFx = [];
   fightCss.forEach((l, i) => {
-    const m = l.match(/^\.fg-fx\.k-(\w+) \{[^}]*url\(\/cellar2\/(fx-[\w-]+\.webp)\)/);
+    const m = l.match(/^\.fg-fx\.k-(\w+) \{[^}]*url\(\/cellar_fight\/(fx-[\w-]+\.webp)\)/);
     if (!m) return;
     const st = l.match(/steps\((\d+)/), ms = l.match(/fg-fx (\d+)ms/);
-    const p = path.join(ROOT, "web", "public", "cellar2", m[2]);
+    const p = path.join(ROOT, "web", "public", "cellar_fight", m[2]);
     fightFx.push({ kind: m[1], file: m[2], frames: st ? st[1] : "", ms: ms ? ms[1] : "", line: i + 1, kb: fs.existsSync(p) ? Math.round(fs.statSync(p).size / 1024) : null });
   });
   const FIGHT_USE = {
@@ -331,8 +331,8 @@ async function build(notes) {
   const fxNeed = [];
 
   o.push("# 聲音和畫面特效總表", "",
-    "> 這份是 `npm run fx:report` 產生的，**不要手改**。聽過了沒、要調什麼，寫在 `content/fx_notes.json`（格式見下面），下次跑 `npm run fx:report` 會進表。",
-    "> 這份**不進 git**（.gitignore）：要看就在本機跑 `npm run fx:report`。`npm test` 只檢查「程式掃得出來、`content/fx_notes.json` 每一項都有」（`npm run fx:report -- --check`），缺了就跑一次 `npm run fx:report`。", "");
+    "> 這份是 `npm run fx:report` 產生的，**不要手改**。聽過了沒、要調什麼，寫在 `content/sound/fx_notes.json`（格式見下面），下次跑 `npm run fx:report` 會進表。",
+    "> 這份**不進 git**（.gitignore）：要看就在本機跑 `npm run fx:report`。`npm test` 只檢查「程式掃得出來、`content/sound/fx_notes.json` 每一項都有」（`npm run fx:report -- --check`），缺了就跑一次 `npm run fx:report`。", "");
 
   // 摘要
   const heardN = (ks) => ks.filter(k => notes[k] && notes[k].heard).length;
@@ -350,7 +350,7 @@ async function build(notes) {
     "```", 'npm run sfx:add -- "<下載的 mp3 路徑>" --id <英文id> --use "用在哪" [--loop] [--trim 起:迄秒] [--fadeout 秒] [--lufs -24] [--kbps 80] [--stereo] [--url <Pixabay 網址>] [--name "原名"] [--by 作者]', "```", "",
     "跑完照它印的提示在程式裡呼叫 `sndFile(\"<id>\", 音量)`（畫面）或 `fileLoop`／`fileOnce`（環境音，在 `web/src/fx/fx_sound.js`），最後 `npm run fx:report`。", "",
     "### 聽過／要調怎麼記", "",
-    "`content/fx_notes.json`：`{ \"<音效檔 id、合成音名字、房間名或畫面特效名>\": { \"heard\": \"2026-11-16\" 或 null, \"note\": \"太大聲…\" 或 null } }`。每個項目已經先放好（null）。",
+    "`content/sound/fx_notes.json`：`{ \"<音效檔 id、合成音名字、房間名或畫面特效名>\": { \"heard\": \"2026-11-16\" 或 null, \"note\": \"太大聲…\" 或 null } }`。每個項目已經先放好（null）。",
     `目前翊文聽過：音效檔 ${heardN(sfxIds)}／${sfxIds.length}、合成音 ${heardN([...Rnames])}／${Rrows}、房間背景 ${heardN(AMB.map(a => "amb:" + a.name))}／${Arows}。有寫「要調」的：${Object.entries(notes).filter(([, v]) => v && v.note).length} 項。`);
 
   // 1 音效檔
@@ -444,7 +444,7 @@ async function build(notes) {
     for (const v of vfxRows.filter(x => x.group === g)) { keys.push(v.key); o.push(`| ${cell(v.name)} | ${cell(v.when)} | ${cell(v.nums(rm))} | ${v.where} | ${v.cssWhere ? v.cssWhere : ""} | ${noteCols(notes, v.key)} |`); }
     o.push("");
   }
-  o.push("### 6-4. 地下戰鬥特效（`web/public/cellar2/fx-*.webp`）", "",
+  o.push("### 6-4. 地下戰鬥特效（`web/public/cellar_fight/fx-*.webp`）", "",
     `畫面層 \`${fightUse}\` 的 \`fightFx(kind)\`（\`FX_ART\` 的格數要跟 \`fight.css\` 的 \`steps(N)\` 一樣）；樣式 \`web/src/css/fight.css\` 的 \`.fg-fx.k-<名>\`。`, "",
     "| 名字 | 檔案 | KB | 格數（css） | 格數（FX_ART） | 時間 ms | 用在 | 樣式 |" + nCols, "|---|---|---|---|---|---|---|---|---|---|");
   for (const f of fightFx) { const k = "fight-fx:" + f.kind; keys.push(k); o.push(`| ${f.kind} | ${f.file} | ${f.kb === null ? "（檔案不在）" : f.kb} | ${f.frames} | ${fightArt[f.kind] === undefined ? "（FX_ART 沒登記）" : fightArt[f.kind]}${fightArt[f.kind] !== undefined && String(fightArt[f.kind]) !== f.frames ? "（對不上）" : ""} | ${f.ms} | ${FIGHT_USE[f.kind] || "（未寫）"} | fight.css:${f.line} | ${noteCols(notes, k)} |`); }

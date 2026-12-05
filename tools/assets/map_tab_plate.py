@@ -1,6 +1,6 @@
 """圖書館「地圖」頁籤的專用牌子（11-16 翊文：請美術畫）。
 程式畫的（不是 AI 生的）：泛黃摺痕的航海圖紙、破邊、虛線航線、左角壹個小羅盤，選好的那塊加紅蠟邊和紅叉。
-輸出 web/public/ui2/ui2-tabx-map-1.webp（平常）、-2.webp（選好），尺寸跟其他 tabx 壹樣（約 480x84），
+輸出 web/public/ui_skin/ui2-tabx-map-1.webp（平常）、-2.webp（選好），尺寸跟其他 tabx 壹樣（約 480x84），
 CSS 用 border-image: url(...) 30 40 fill（跟別的牌子同切法），中間會被拉長，所以只有「上下邊、四角」放細節，
 中間只放不怕拉長的東西（摺痕是直線、紙紋）。
 用法：python tools/assets/map_tab_plate.py [--preview tmp.png]
@@ -108,7 +108,7 @@ def main():
         prev = sys.argv[sys.argv.index("--preview") + 1]
     ims = [build(False), build(True)]
     for i, im in enumerate(ims, 1):
-        im.save(f"web/public/ui2/ui2-tabx-map-{i}.webp", quality=92, method=6)
+        im.save(f"web/public/ui_skin/ui2-tabx-map-{i}.webp", quality=92, method=6)
     if prev:
         sheet = Image.new("RGBA", (W * 2 + 30, H + 20), (40, 30, 24, 255))
         sheet.alpha_composite(ims[0], (10, 10)); sheet.alpha_composite(ims[1], (W + 20, 10))

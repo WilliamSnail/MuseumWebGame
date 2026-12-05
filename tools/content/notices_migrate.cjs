@@ -29,10 +29,10 @@ function dedupe(list) {
 function fileText(n, order) { return JSON.stringify({ ...n, order }, null, 2) + "\n"; }
 // 寫檔；回傳 { added, changed, same }
 function writeFiles(items, dir) {
-  fs.mkdirSync(dir, { recursive: true });
   const r = { added: 0, changed: 0, same: 0 };
   for (const { n, order } of items) {
-    const f = path.join(dir, n.id + ".json"), t = fileText(n, order);
+    const f = require("./notices_build.cjs").fileOf(dir, n), t = fileText(n, order);
+    fs.mkdirSync(path.dirname(f), { recursive: true });
     if (!fs.existsSync(f)) { fs.writeFileSync(f, t); r.added++; }
     else if (fs.readFileSync(f, "utf8") !== t) { fs.writeFileSync(f, t); r.changed++; }
     else r.same++;
@@ -60,8 +60,9 @@ function rescue(oldSrc, dir = path.join(ROOT, "content", "notices")) {
   fs.mkdirSync(dir, { recursive: true });
   const added = [], at = new Date().toISOString();
   for (const { n } of dedupe(ex.list).items) {
-    const f = path.join(dir, n.id + ".json");
-    if (fs.existsSync(f)) continue;
+    const f = require("./notices_build.cjs").fileOf(dir, n);
+    if (require("./notices_build.cjs").ids(dir).includes(n.id)) continue;
+    fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, JSON.stringify({ ...n, at }, null, 2) + "\n");
     added.push(n.id);
   }

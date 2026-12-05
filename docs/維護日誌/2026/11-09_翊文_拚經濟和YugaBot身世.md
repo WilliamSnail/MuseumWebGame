@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 新功能
-範圍: [shared/casino_econ.js, shared/casino_text.js, shared/config.js, shared/notices.js, functions/casino.js, web/src/ui_casino.js, web/src/css/casino.css, web/src/css/landscape.css, content/排程說明.md, test/casino_econ.test.cjs]
+範圍: [shared/casino_econ.js, shared/casino_text.js, shared/config.js, shared/notices.js, functions/casino.js, web/src/ui_casino.js, web/src/css/casino.css, web/src/css/landscape.css, content/schedule/README.md, test/casino_econ.test.cjs]
 PR: 無
 版本: 2026.11.08-1
 測試: npm test 全過、npx vite build 成功、模擬器實測 econ
@@ -24,7 +24,7 @@ PR: 無
 - 莊家破產（負的）時拚回正：回 `rescued`，畫面跳「把莊家拚回來了」。不改 houseReopen：換日還是負的才借，拚回正了就不會被借。
 - `shared/casino_text.js` 新 `CAS_ECON`：8 個政策口號、七大策略、歐債那句、演出的字、荷官的身世閒聊（沒有畫圖、沒有 Pepe）。文字界線照決定 0048：沒有真人名字、綽號、頭銜、政黨；失敗和撈油水的句子不接任何政策名字。
 - 畫面：賭場新頁籤「拚經濟」（`ui_casino.js` 的 `econPane`、`econGo`），顯示今天還剩幾次，按了壹行壹行跳字，跳完才更新籌碼和莊家的數字；演出中按鈕和頁籤都不能按；減少動態時幾乎立刻跳完、沒有彈出動畫。CSS 在 `css/casino.css`，手機橫向在 `landscape.css`。
-- `content/排程說明.md` 新增「一之五、Yuga Bot 的身世」：五層、每週最多往下壹層、不動 `main.theme`、不寫真人。
+- `content/schedule/README.md` 新增「一之五、Yuga Bot 的身世」：五層、每週最多往下一層、不動 `main.theme`、不寫真人。
 - `shared/notices.js` 新公告 `casino-econ`。
 - 測試 `test/casino_econ.test.cjs`（19 項）接進 `run_all.cjs`、`load_shared.cjs`、`esm_smoke.mjs`。
 

@@ -42,7 +42,7 @@ function foeSprite(f, lunge) {
   const a = FOE_ART[f.foe];
   if (!a) return h("div", { class: "fg-foe-art", html: foeArt(f) });
   return h("div", { class: "fg-foe-art", role: "img", "aria-label": "怪物" },
-    h("div", { class: "fg-sprite" + (lunge ? " lunge" : ""), style: { backgroundImage: `url(/cellar2/foe-${f.foe}.webp)`, "--ar": (a[0] / a[1]).toFixed(3) } }));
+    h("div", { class: "fg-sprite" + (lunge ? " lunge" : ""), style: { backgroundImage: `url(/cellar_fight/foe-${f.foe}.webp)`, "--ar": (a[0] / a[1]).toFixed(3) } }));
 }
 function foeArt(f) {
   const dim = f.phase === 2 ? 0.55 : 0.82;

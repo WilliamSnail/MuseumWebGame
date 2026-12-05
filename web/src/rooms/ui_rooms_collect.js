@@ -137,7 +137,7 @@ SCREENS.commission = root => {
   }, "ghost");
   // 壹個畫面看得完（翊文 11-13：「目前每個廳都要很多訊息，要往上下滑才能看到全部」，docs/規劃/介面/介面整合規劃.md 第六步）：
   //   標題壹行｜中間軟木板（委託單）＋右邊側欄（老主顧、怪癖的治法、壹鍵交件、上課和兌換所收起來）｜最下面收藏的抽屜（平常壹排，按拉環拉開才有頁籤和篩選）
-  //   零件是翊文生的 assets/ui2/P-1～P-3（切好的在 web/public/ui2/），樣式在 css/onescreen.css
+  //   零件是翊文生的 assets/ui2/P-1～P-3（切好的在 web/public/ui_skin/），樣式在 css/onescreen.css
   // 上課和兌換所（決定 0032，ui_shop.js）：標題列右邊兩顆銅牌按鈕（翊文 11-13：「上課，兌換所就不構明顯」），上課的細節點了才跳出來
   const lesson = ADDONS.commission ? ADDONS.commission() : null;
   const lessonLeft = lesson && lesson.querySelector(".day-limit b") ? lesson.querySelector(".day-limit b").textContent.replace(/（.*）/, "").replace(/，.*/, "") : "";

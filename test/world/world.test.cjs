@@ -79,8 +79,8 @@ T("world:gdp：新一季推 history（最多 4 個）、同一季修正換最後
   const before = fs.readFileSync(f, "utf8"); GD.main(["--nominal-year", "35100000000000", "--dry"], f, log); assert.strictEqual(fs.readFileSync(f, "utf8"), before, "--dry 不寫");
   assert.ok(fs.readFileSync(f, "utf8").endsWith("}\n"));
 });
-T("world:gdp 照現在的 content/economy.json 跑（--dry）：同樣的數字沒有差異", () => {
-  const e = rd(path.join(__dirname, "..", "..", "content", "economy.json")).gdp, f = path.join(tmp(), "e.json"); fs.writeFileSync(f, JSON.stringify({ gdp: e }));
+T("world:gdp 照現在的 content/world/economy.json 跑（--dry）：同樣的數字沒有差異", () => {
+  const e = rd(path.join(__dirname, "..", "..", "content", "world", "economy.json")).gdp, f = path.join(tmp(), "e.json"); fs.writeFileSync(f, JSON.stringify({ gdp: e }));
   const out = []; GD.main(["--quarter", e.quarter, "--yoy", String(e.yoy), "--published", e.published, "--dry"], f, x => out.push(x)); assert.ok(/沒有差異/.test(out.join("")));
 });
 const B = require("../../tools/content/world_budget.cjs"), SM = require("../sim/world/world_sim.cjs"), NW = require("../../tools/content/world_news.cjs");

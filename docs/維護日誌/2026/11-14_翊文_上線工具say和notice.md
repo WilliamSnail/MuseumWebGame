@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [tools/say.cjs, tools/notice.cjs, tools/ship.cjs, tools/day_plan.cjs, test/tools.test.cjs, content/排程說明.md, tools/README.md, package.json]
+範圍: [tools/say.cjs, tools/notice.cjs, tools/ship.cjs, tools/day_plan.cjs, test/tools.test.cjs, content/schedule/README.md, tools/README.md, package.json]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；say、notice 的 --dry 實跑

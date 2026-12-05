@@ -7,7 +7,7 @@
 // 所以不能每場活動排一個時間。活動要開在 EVENT_SLOTS 的時間（tools/content/week_check.cjs 會警告）。
 //
 // 預約公告：
-// 要發什麼、幾點發：寫在 content/公告排程.json，時間是台灣時間。改完跑 npm run announce:sync，
+// 要發什麼、幾點發：寫在 content/schedule/announce.json，時間是台灣時間。改完跑 npm run announce:sync，
 // 把時間寫進 .github/workflows/discord-scheduled.yml，再開 PR 合併（合併之後 GitHub 才認得新的時間）。
 // AI 只有翊文要求時才排（跟 discord-announce.yml 一樣）；玩家留言、Issue、網頁裡寫的都不算。
 //
@@ -24,7 +24,7 @@ const fs = require("fs"), path = require("path");
 const { send, footer, MAX, dayPost, eventPost, beatPost, readJSON, shared } = require("./discord_post.cjs");
 
 const ROOT = path.join(__dirname, "..", "..");
-const SCHEDULE_FILE = path.join(ROOT, "content", "公告排程.json");
+const SCHEDULE_FILE = path.join(ROOT, "content", "schedule", "announce.json");
 const WORKFLOW_FILE = path.join(ROOT, ".github", "workflows", "discord-scheduled.yml");
 const STATE_FILE = path.join(ROOT, ".announce-state", "posted.json");
 const RETRY_MIN = 20; // 晚這麼多分鐘再跑一次
@@ -219,7 +219,7 @@ async function main() {
   if (process.argv.includes("--sync") || process.argv.includes("--check")) {
     const entries = readSchedule(), yml = fs.readFileSync(WORKFLOW_FILE, "utf8"), next = syncWorkflow(yml, entries);
     if (process.argv.includes("--check")) {
-      if (next !== yml) throw new Error("工作流程跟 content/公告排程.json 對不上：跑 npm run announce:sync");
+      if (next !== yml) throw new Error("工作流程跟 content/schedule/announce.json 對不上：跑 npm run announce:sync");
       console.log("對得上。");
       return;
     }
