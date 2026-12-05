@@ -28,8 +28,13 @@ function callArgs(src, at) {
   }
   return "";
 }
+// AMB 表的範圍：從 const AMB = { 到它後面第一個 return AMB;（12-05 起在 fx_amb.js）或 function startAmb(（以前在 fx_sound.js）
+function ambRange(fx) {
+  const a = fx.indexOf("const AMB = {"), ends = ["\n    return AMB;", "function startAmb("].map(x => fx.indexOf(x, a)).filter(i => i > a);
+  return [a, ends.length ? Math.min(...ends) : fx.length];
+}
 function ambEntries(fx) {
-  const a = fx.indexOf("const AMB = {"), b = fx.indexOf("function startAmb(");
+  const [a, b] = ambRange(fx);
   const body = fx.slice(a, b), out = [];
   const re = /^      (\w+)\(c, g(?:, own)?\) \{/gm; let m, last = null;
   while ((m = re.exec(body))) { if (last) last.src = body.slice(last.at, m.index); last = { name: m[1], at: m.index }; out.push(last); }
@@ -78,7 +83,7 @@ function checkFx(fx) {
     for (const m of e.src.matchAll(/(\w+G)\.connect\((\w+)\)/g)) if (m[2] !== "g") bad.push(`AMB.${e.name}：${m[1]} 接到 ${m[2]}，要接到 g`);
     if (/bus\.(?:amb|sfx|heart)/.test(e.src)) bad.push(`AMB.${e.name}：直接用了 bus，聲音不會跟著房間停`);
   }
-  const outside = fx.slice(0, fx.indexOf("const AMB = {")) + fx.slice(fx.indexOf("function startAmb("));
+  const [ra, rb] = ambRange(fx), outside = fx.slice(0, ra) + fx.slice(rb);
   for (const m of outside.matchAll(/[^\n]*file(Loop|Once)\(c,\s*bus\.\w+[^\n]*/g)) {
     const ok = BUS_OK.find(x => x.re.test(m[0]));
     if (ok) info.push(ok.why); else bad.push(`AMB 外面有 file${m[1]} 接在 bus：${m[0].slice(0, 70)}（刻意的話加進 tools/check/snd_check.cjs 的 BUS_OK）`);
@@ -126,7 +131,7 @@ function checkUi() {
 }
 
 function run() {
-  const fx = checkFx(rd("web/src/fx/fx_sound.js")), ui = checkUi();
+  const fx = checkFx(rd("web/src/fx/fx_sound.js") + "\n" + rd("web/src/fx/fx_amb.js")) /* 12-05 起 AMB 在 fx_amb.js */, ui = checkUi();
   return { bad: [...fx.bad, ...ui.bad], info: [...fx.info, ...ui.info], rooms: fx.rooms };
 }
 module.exports = { checkFx, checkUi, ambEntries, run };
