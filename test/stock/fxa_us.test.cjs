@@ -367,6 +367,16 @@ T("淨值（開關關著）：籌碼保證金的槓桿算進銀行淨值", G => 
   const r = G.casLevOpen(w, s.house, { id: ID, side: "long", lev: 2, qty: 100 }, D, s.t()); assert.ok(r.ok, r.reason);
   const v = netOk(G, s, w); assert.strictEqual(v.levMargin, r.pos.margin); assert.strictEqual(v.usdMargin, 0); assert.ok(n0 - v.net < n0 * 0.001, "開倉只少手續費");
 }, true);
+T("保險：搬過家以後開關被關掉，還是照開著算；沒搬過的莊家不受影響", G => {
+  const s = world(G), px = s.house.stk.px[ID];
+  assert.ok(s.house.stk.fxaMig.fx > 0);
+  G.NUM.casino.fxa.on = false;
+  G.casStockHouseFix(s.house);
+  assert.strictEqual(G.NUM.casino.fxa.on, true); assert.strictEqual(s.house.stk.px[ID], px);
+  G.NUM.casino.fxa.on = false;
+  G.casStockHouseFix({});
+  assert.strictEqual(G.NUM.casino.fxa.on, false);
+});
 
 console.log(`${pass} passed, ${fail} failed（美股改用美金）`);
 process.exit(fail ? 1 : 0);

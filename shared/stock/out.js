@@ -39,7 +39,7 @@ import { casFxaFix, casFxaOn, casFxaRates, fxaGet, fxaSpend } from "./fxa_wallet
 import { CAS_FXA } from "./fxa_text.js";
 import { FXA_FILL, casFxaQueue } from "./fxa.js";
 import { casFxaUsd, fxaIsAcct, fxaOwes, fxaUsdText, fxaUsdArg, fxaMs, fxaFxNow, fxaUsdRate, fxaUsdRateAt, fxaChips, fxaLockFor, fxaFeeToPool, fxaUnswap, fxaUsAt, fxaUsMin } from "./fxa_us.js";
-import { casFxaMigHist, casFxaMigHouse, casFxaMigWallet } from "./fxa_mig.js";
+import { casFxaLatch, casFxaMigHist, casFxaMigHouse, casFxaMigWallet } from "./fxa_mig.js";
 import { CAS_FXA_US } from "./fxa_us_text.js";
 
 const stBox = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -144,6 +144,7 @@ export function casStockHouseFix(house) {
   if (!stBox(H.net)) H.net = { day: null, n: 0 };
   H.net.day = stDay(H.net.day) ? H.net.day : null;
   H.net.n = Number.isFinite(+H.net.n) ? Math.floor(+H.net.n) : 0;
+  casFxaLatch(house); // 搬過家就不能關（決定 0177）
   if (casFxaOn()) casFxaMigHouse(house); // 美股改用美金：莊家第一次碰到就搬（決定 0177）
   return H;
 }

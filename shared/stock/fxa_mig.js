@@ -15,6 +15,11 @@ const mgPx = (v, fx) => Math.max(0.01, Math.round(v / fx * 100) / 100);
 const mgEach = (m, fx) => { if (mgBox(m)) for (const id of US_IDS) if (m[id] > 0) m[id] = mgPx(m[id], fx); };
 const mgSeries = (m, fx) => { if (mgBox(m)) for (const id of US_IDS) if (Array.isArray(m[id])) m[id] = m[id].map(v => (v > 0 ? mgPx(v, fx) : v)); };
 
+// 保險（決定 0177）：搬過家的莊家一律照開著算。開關被關掉（例如退版）的話，美金價會被當成籌碼。要在任何看開關的事之前叫
+export function casFxaLatch(house) {
+  const M = house && house.stk && house.stk.fxaMig;
+  if (!casFxaOn() && NUM.casino.fxa && M && M.fx > 0) NUM.casino.fxa.on = true;
+}
 // 莊家搬家：house.stk.fxaMig ＝ { fx 搬家匯率, day, todo 歷史價還沒照那天匯率修正的日子 }
 export function casFxaMigHouse(house) {
   if (!casFxaOn() || !house || !mgBox(house.stk)) return null;
