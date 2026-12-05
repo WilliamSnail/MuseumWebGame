@@ -21,7 +21,7 @@
 //     "card": ["登記卡第壹段。", "第貳段。"], 登記之後寫進《補登的帳》的字，1～3 段，壹段 80 字內
 //     "line": "w47-count"                  接這週哪一條劇情線（week.json 的 lines 的 id）
 //   }
-// 故事怎麼接：照 content/排程說明.md「一之七」和「一之八」。這支只管關卡，不寫故事。
+// 故事怎麼接：照 content/schedule/README.md「一之七」和「一之八」。這支只管關卡，不寫故事。
 const fs = require("fs"), path = require("path");
 const { G, simFoe } = require("../../test/sim/sim_fight.cjs");
 const ROOT = path.join(__dirname, "..", "..");

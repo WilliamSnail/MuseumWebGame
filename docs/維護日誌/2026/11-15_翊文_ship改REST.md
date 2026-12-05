@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 伺服器
-範圍: [tools/ship.cjs, test/tools.test.cjs, content/排程說明.md, docs/規則/踩過的坑.md]
+範圍: [tools/ship.cjs, test/tools.test.cjs, content/schedule/README.md, docs/規則/踩過的坑.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過（ship 的 CI 判斷 4 種）；這壹包本身用新的 ship 上線（REST 開 PR、等 CI、合併）

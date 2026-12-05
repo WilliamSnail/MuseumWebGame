@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [docs/規劃/, tools/dev/move_paths.cjs, tools/check/doc_paths.cjs, test/tools/doc_paths.test.cjs, AGENTS.md, content/排程說明.md]
+範圍: [docs/規劃/, tools/dev/move_paths.cjs, tools/check/doc_paths.cjs, test/tools/doc_paths.test.cjs, AGENTS.md, content/schedule/README.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過
