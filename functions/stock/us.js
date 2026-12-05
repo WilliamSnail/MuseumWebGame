@@ -20,6 +20,7 @@ import { outStockWeekend } from "../shared/stock/core.js";
 import { US_IDS, mkLen, twBackfill, usApply, usDocNew, usDocRoll, usIdx, usNeed, usNyDay, usParseChart, usParseCnbcQuote, usParseNasdaq, usPreMerge } from "../shared/stock/tw.js";
 import { NUM } from "../shared/core/config.js";
 import { twSecret } from "./tw.js";
+import { keepUsDay } from "./archive.js";
 
 const db = () => getFirestore();
 const docRef = () => db().doc("stocksUs/latest");
@@ -138,6 +139,7 @@ export async function stockUsBackfill(nowMs, fetchFn, dbx) {
     const doc = old ? usDocRoll(old, old.day && old.day < today ? today : old.day, 5) : usDocNew(today);
     if (got.day >= today || !twBackfill(doc, got.day, got.close, got.prev)) return "不用補";
     doc.updatedAt = nowMs;
+    keepUsDay(tx, D, old, doc);
     tx.set(ref, doc);
     return "補了 " + got.day;
   });
@@ -162,7 +164,7 @@ export async function stockUsRun(nowMs, fetchFn, secretFn, dbx, fxFn) {
   const secret = await (secretFn || twSecret)();
   const done = await D.runTransaction(async tx => {
     const s = await tx.get(ref);
-    const doc = usDocRoll(s.exists ? s.data() : null, day, 5);
+    const old = s.exists ? s.data() : null, doc = usDocRoll(old, day, 5);
     const first = usNeed(doc, idx);
     if (JSON.stringify(first) !== JSON.stringify(need)) return "別的排程先做了";
     let did = [];
@@ -175,6 +177,7 @@ export async function stockUsRun(nowMs, fetchFn, secretFn, dbx, fxFn) {
     if (fx > 0 && doc.openIdx != null && !(doc.fx > 0)) doc.fx = fx; // 整天固定：今天已經有就不改
     doc.updatedAt = nowMs;
     doc.err = err;
+    keepUsDay(tx, D, old, doc); // 換日收起來的那天整天另存（外資帳戶開著時，決定 0177）
     tx.set(ref, doc);
     return did.join(",");
   });

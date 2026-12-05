@@ -57,13 +57,14 @@ export function fxaUsAt(house, id, nx) {
   const m = usIdx(fxaMs(nx.day, nx.idx), nx.day);
   if (m === null || m < 0 || m >= mkLen("us", nx.day)) return { why: "closed" };
   const same = U.day === nx.day, live = same && (U.st === "open" || U.st === "pending");
-  const ser = same ? U.ser && U.ser[id] : U.past && U.past[nx.day] && U.past[nx.day][id];
-  const from = (same ? U.from : U.pastFrom && U.pastFrom[nx.day]) || 0;
-  if (!Array.isArray(ser) || !ser.length) return live ? { wait: true } : { why: "closed" };
+  const old = !same && !(U.past && U.past[nx.day] && U.past[nx.day][id]) && house._usOld ? house._usOld[nx.day] : null; // 另存的舊日子（fxa_keep.js）
+  const ser = same ? U.ser && U.ser[id] : old ? old.past[id] : U.past && U.past[nx.day] && U.past[nx.day][id];
+  const from = (same ? U.from : old ? old.from : U.pastFrom && U.pastFrom[nx.day]) || 0;
+  if (!Array.isArray(ser) || !ser.length) return live || (!same && nx.day < U.day) ? { wait: true } : { why: "closed" }; // 過去的盤中沒有資料：一直等，不能退款
   const i = m - from;
   if (i < 0) return { why: "closed" };
   if (i >= ser.length) return live ? { wait: true } : { why: "closed" };
-  const halt = same ? U.halt && U.halt[id] : U.pastHalt && U.pastHalt[nx.day] && U.pastHalt[nx.day][id];
+  const halt = same ? U.halt && U.halt[id] : old ? old.halt[id] : U.pastHalt && U.pastHalt[nx.day] && U.pastHalt[nx.day][id];
   if (fxaInRanges(halt, m)) return { why: "halt" };
   const rate = nx.px && +nx.px.fx_usdtwd > 0 ? nx.px.fx_usdtwd / 1000 : fxaUsdRateAt(house, fxaMs(nx.day, nx.idx));
   return ser[i] > 0 && rate > 0 ? { px: ser[i], m, rate } : { why: "none" };

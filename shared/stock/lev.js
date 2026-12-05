@@ -219,6 +219,8 @@ export function casLevSrc(house, day, t, secret = casInSecret()) {
     const T = SH[mk];
     if (T && T.day === d && T.ser && Array.isArray(T.ser[id]) && T.ser[id].length) return { arr: T.ser[id], from: lqN(T.from) };
     if (T && T.past && T.past[d] && Array.isArray(T.past[d][id])) return { arr: T.past[d][id], from: lqN(T.pastFrom && T.pastFrom[d]) };
+    const old = mk === "us" && house._usOld ? house._usOld[d] : null; // 另存的舊日子（fxa_keep.js）
+    if (old && Array.isArray(old.past[id])) return { arr: old.past[id], from: lqN(old.from) };
     return null;
   };
   const inSer = id => casInSeriesR(IH, IH.open[id], IH.day, id, secret);
