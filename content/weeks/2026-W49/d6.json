@@ -1,0 +1,306 @@
+{
+  "day": 6,
+  "date": "2026-12-05",
+  "holiday": null,
+  "board": "地板縫又塞上來壹封濕的信：「多出　貳」。上次那封寫的是參。",
+  "books": [
+    {
+      "id": "6a",
+      "line": "w49-frames",
+      "title": "多壹格",
+      "spine": "圖鑑牆",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-wall-extra-slot",
+      "pages": [
+        "今天早上，圖鑑牆最後面多出壹格。沒有人釘過它。昨天那張照片角落寫的日期，就是今天。",
+        "那壹格的框，木頭比旁邊的都舊。釘子的地方，牆上沒有洞。",
+        "收音機說，外面有個地方今天要把整袋的票拆開，再數壹遍。警衛關掉收音機，也去把圖鑑牆從頭數壹遍。",
+        "警衛站在那壹格前面，數到那裡就停住了。「它先數到我了。」他說。他沒有走開。",
+        "你站到他旁邊，從頭跟著數。數完了，你的嘴唇還在動，多數了壹下。"
+      ]
+    },
+    {
+      "id": "6b",
+      "line": "w49-frames",
+      "title": "乾了",
+      "spine": "撥款公文",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-pass-4729",
+      "pages": [
+        "那份撥款公文還夾在館債的借據中間。\n昨天鉛筆寫的 472，後面那壹碼被水暈開了。",
+        "公文上暈開的那壹碼乾了：4728。你的館友證背面，不知道誰用鉛筆寫著 4729。",
+        "鉛筆的字很淡，寫得很整齊。你用指頭擦了壹下，沒有擦掉。指頭上沾了壹點濕的土。",
+        "金額欄的數字，還是寫到格子外面。承辦人那壹欄，照舊空著。"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d6a",
+      "kind": "read",
+      "book": "6a",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "number",
+      "says": "叫號：圖鑑牆最後壹格。請讀今天的書。",
+      "done": "叫號：……（號碼機停了壹下，沒有叫出下壹號。）"
+    },
+    {
+      "id": "d6b",
+      "kind": "show",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      },
+      "giver": "postman",
+      "says": "今天特展掛了壹份公文。號碼我好像送過，你替我看壹眼。",
+      "done": "4728。我送過的信裡，沒有這壹號。下壹號，我更沒送過。"
+    },
+    {
+      "id": "d6c",
+      "kind": "make",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "hall",
+      "says": "今天土壤日。做壹隻綠的佩佩，放在門口花盆旁邊。",
+      "done": "花盆的土翻過了。底下有壹個圓圓的坑，剛好蹲得下壹隻。",
+      "need": {
+        "顏色": "綠"
+      }
+    },
+    {
+      "id": "d6d",
+      "kind": "deliver",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "clerk",
+      "says": "幫我記壹筆：圖鑑牆多了壹格。你先交壹張委託，我好入帳。",
+      "done": "帳記好了。多的那壹格要記在誰名下，你先別回答。",
+      "n": 1
+    },
+    {
+      "id": "d6e",
+      "kind": "visit",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，去別人的展廳逛壹圈，數數他們的圖鑑牆有幾格。只看就好。",
+      "done": "R，別人的牆都沒多。只有我們的。就說不要數了。"
+    },
+    {
+      "id": "d6f",
+      "kind": "lesson",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "scale",
+      "says": "上壹堂課。今天教點數：同壹疊，數兩遍，兩遍要壹樣。",
+      "done": "樓上的音樂盒又走音了，走在你回敲的那壹下。"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [],
+  "show": {
+    "title": "多出來的那壹格",
+    "intro": "今天的特展照著昨天那張照片掛：圖鑑牆、公文，和門口換過土的花盆。",
+    "works": [
+      {
+        "id": "s6a",
+        "frame": "dark",
+        "fx": [],
+        "san": "0/1D2",
+        "clue": "c-wall-slot-guard",
+        "title": "最後壹格",
+        "lines": [
+          "圖鑑牆最後面那壹格，是今天早上才有的。",
+          "格子裡是空的。前面站著壹個穿制服的背影，手停在半空，指著那壹格。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#1c1b20'/>",
+          "<rect x='14' y='30' width='212' height='170' fill='#34323a'/>",
+          "<g fill='#4a4752' stroke='#6c6876' stroke-width='1.2'>",
+          "<rect x='24' y='42' width='34' height='34'/><rect x='64' y='42' width='34' height='34'/><rect x='104' y='42' width='34' height='34'/><rect x='144' y='42' width='34' height='34'/>",
+          "<rect x='24' y='84' width='34' height='34'/><rect x='64' y='84' width='34' height='34'/><rect x='104' y='84' width='34' height='34'/><rect x='144' y='84' width='34' height='34'/>",
+          "<rect x='24' y='126' width='34' height='34'/><rect x='64' y='126' width='34' height='34'/><rect x='104' y='126' width='34' height='34'/><rect x='144' y='126' width='34' height='34'/></g>",
+          "<g fill='#8c8a94' opacity='.7'><circle cx='41' cy='59' r='7'/><circle cx='81' cy='59' r='7'/><circle cx='121' cy='59' r='7'/><circle cx='161' cy='59' r='7'/><circle cx='41' cy='101' r='7'/><circle cx='81' cy='101' r='7'/><circle cx='121' cy='101' r='7'/><circle cx='161' cy='101' r='7'/><circle cx='41' cy='143' r='7'/><circle cx='81' cy='143' r='7'/><circle cx='121' cy='143' r='7'/><circle cx='161' cy='143' r='7'/></g>",
+          "<rect x='184' y='126' width='34' height='34' fill='#0e0d10' stroke='#7a5a3a' stroke-width='2.4'/>",
+          "<path d='M186 128 L216 158' stroke='#2a2228' stroke-width='1'/>",
+          "<rect x='0' y='200' width='240' height='100' fill='#141317'/>",
+          "<path d='M150 300 L152 236 Q154 214 168 210 Q182 214 184 236 L186 300 Z' fill='#0a0a0c'/>",
+          "<ellipse cx='168' cy='198' rx='12' ry='13' fill='#0a0a0c'/>",
+          "<rect x='156' y='186' width='24' height='5' fill='#0a0a0c'/>",
+          "<path d='M182 222 L198 186 L201 170' stroke='#0a0a0c' stroke-width='7' stroke-linecap='round' fill='none'/>",
+          "<path d='M30 260 Q90 254 140 262' stroke='#2a3340' stroke-width='1.5' fill='none'/></svg>"
+        ]
+      },
+      {
+        "id": "s6b",
+        "frame": "plain",
+        "fx": [
+          "sepia"
+        ],
+        "title": "乾掉的那壹碼",
+        "lines": [
+          "撥款公文和壹張館友證並排放著。公文上是 4728，館友證背面的鉛筆字是 4729。",
+          "公文暈開過的地方，紙還是皺的。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#3a3128'/>",
+          "<rect x='26' y='28' width='150' height='200' fill='#ece3cf' transform='rotate(-4 100 128)'/>",
+          "<g transform='rotate(-4 100 128)' stroke='#9a8c70' stroke-width='1.2' fill='none'>",
+          "<rect x='38' y='48' width='126' height='22'/><rect x='38' y='78' width='126' height='22'/><rect x='38' y='108' width='126' height='22'/><rect x='38' y='190' width='60' height='24'/></g>",
+          "<g transform='rotate(-4 100 128)'><text x='44' y='64' font-size='11' fill='#4a4030' font-family='serif'>壹位</text>",
+          "<path d='M90 90 L180 92' stroke='#4a4030' stroke-width='1.6'/>",
+          "<text x='44' y='124' font-size='14' fill='#4a4030' font-family='monospace'>4728</text>",
+          "<ellipse cx='81' cy='120' rx='9' ry='8' fill='#c9bc9e' opacity='.6'/>",
+          "<circle cx='150' cy='200' r='11' fill='none' stroke='#a24a3a' stroke-width='1.6'/></g>",
+          "<rect x='120' y='176' width='100' height='64' rx='5' fill='#d8d2c2' transform='rotate(7 170 208)'/>",
+          "<text x='142' y='216' font-size='15' fill='#6e6a62' font-family='monospace' transform='rotate(7 170 208)' opacity='.75'>4729</text>",
+          "<path d='M140 222 L190 228' stroke='#8a7a58' stroke-width='.8' transform='rotate(7 170 208)' opacity='.5'/></svg>"
+        ]
+      },
+      {
+        "id": "s6c",
+        "frame": "wood",
+        "fx": [],
+        "title": "土壤日的花盆",
+        "lines": [
+          "今天是土壤日。館門口的花盆換了新土，翻得很鬆。",
+          "土是濕的。今天沒有下雨。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#cfd8d4'/>",
+          "<rect x='0' y='220' width='240' height='80' fill='#9a948a'/>",
+          "<path d='M60 150 L180 150 L166 252 L74 252 Z' fill='#b4683e'/>",
+          "<rect x='52' y='140' width='136' height='16' rx='3' fill='#c47a4c'/>",
+          "<ellipse cx='120' cy='144' rx='62' ry='7' fill='#4a3424'/>",
+          "<g fill='#3a281a'><circle cx='92' cy='143' r='2'/><circle cx='110' cy='146' r='1.6'/><circle cx='138' cy='142' r='2'/><circle cx='150' cy='146' r='1.5'/></g>",
+          "<path d='M120 140 Q116 112 120 86 M120 112 Q100 104 96 92 Q110 94 120 108 M120 100 Q138 90 146 80 Q134 96 120 104' stroke='#4f8a4a' stroke-width='3' fill='#6aa860' stroke-linejoin='round'/>",
+          "<g fill='#7a9aa8' opacity='.7'><ellipse cx='100' cy='262' rx='14' ry='3'/><ellipse cx='146' cy='264' rx='10' ry='2.5'/></g></svg>"
+        ]
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "listenfloor",
+      "floor": 3,
+      "line": "w49-frames",
+      "title": "貼著地板聽",
+      "hint": "去 B3，找那塊被掀起壹條邊的木板",
+      "intro": "地板縫旁邊那塊木板，今天被掀起壹條邊。底下透上來壹點涼氣，水聲比前幾天近。",
+      "lines": [
+        "八下，停，九下。這次停的那壹拍，比較長。",
+        "木板的邊上有壹排很小的圓印，濕的，從縫裡往上走。"
+      ],
+      "mood": null,
+      "color": "藍",
+      "choices": [
+        {
+          "label": "蹲下來貼著地板聽",
+          "check": {
+            "type": "san",
+            "spec": "0/1D3"
+          },
+          "success": {
+            "text": "你把耳朵移開，水聲停在九下。",
+            "insp": 2
+          },
+          "fail": {
+            "text": "你發現自己也在用腳尖回敲。鞋底那壹下，比水聲早半格。",
+            "san": "1D3"
+          }
+        },
+        {
+          "label": "數地板的木條",
+          "check": {
+            "type": "skill",
+            "skill": "偵查",
+            "mod": 0
+          },
+          "success": {
+            "text": "從樓梯口數過來是十七條。從牆邊數回去，是十八條。",
+            "insp": 2
+          },
+          "fail": {
+            "text": "你數到第八條就停了。手指還沒碰到第九條，指尖先涼了。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "上樓找警衛",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "警衛還站在圖鑑牆那壹格前面，沒有回頭。他的鞋尖在地上輕輕點了九下。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 2
+      }
+    }
+  ],
+  "recap": "撥款公文的號碼 472，尾碼暈開。借來的畫背面夾著另壹間館的照片：圖鑑牆多壹格，日期寫著隔天。",
+  "understand": [
+    {
+      "id": "u-m-capital",
+      "need": [
+        "c-margin-note",
+        "c-unit-one",
+        "c-pass-4729"
+      ],
+      "from": "撥款公文和你的館友證",
+      "text": "撥款公文的單位欄寫著「壹位」。公文上是 4728，你館友證背面是 4729。只差壹號。",
+      "hint": "還差的那條，在今天乾掉的那壹碼上",
+      "layer": "物",
+      "where": "文化部",
+      "san": "0/1D2",
+      "successAside": "(你把數字翻過去，不去想壹位是幾位)",
+      "failAside": "(你把館友證翻過來，看了很久)"
+    }
+  ],
+  "casino": {
+    "note": "那個空心的圓章，荷官說蓋過。蓋在哪裡，不記得了。"
+  },
+  "market": [
+    {
+      "title": "綠眼顯卡退得最深",
+      "line": "昨夜晶片那幾排整晚往下，綠眼顯卡退得最多，攤前的人把剛搬回家的又搬回來問價。",
+      "tone": "down",
+      "ref": [
+        "greeneye"
+      ]
+    },
+    {
+      "title": "夜光科技指數整晚往下",
+      "line": "跨海那邊的夜光指數昨夜壹路往下走，收攤時比前壹晚矮了壹截。",
+      "tone": "down",
+      "ref": [
+        "nightindex"
+      ]
+    },
+    {
+      "title": "紅爪晶片跟著退",
+      "line": "晶片攤子壹排冷下來，紅爪晶片也跟著退；做聊天機器的攤子說，生意沒有自己估的多。",
+      "tone": "down",
+      "ref": [
+        "redclaw"
+      ]
+    }
+  ],
+  "usTalk": "昨夜晶片那幾排整晚往下，綠眼顯卡的燈暗得最快。櫃台的人把收盤單數了兩遍，第二遍多出壹張空白的，排在最後面，他沒有抽掉。"
+}
