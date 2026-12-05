@@ -92,6 +92,6 @@ export function fxChartMock(id, tf) {
   const p = FX_PAIRS.find(x => x.id === id) || FX_PAIRS[0], base = PX[p.id][0], step = Math.max(1, Math.round(base * 0.0004));
   const at = i => Math.round(base + step * (Math.sin(i / 5) * 3 + Math.sin(i / 1.7) + i / 20 - 2));
   if (tf === "line") return { ok: true, id: p.id, tf, scale: p.scale, name: p.name, line: Array.from({ length: 160 }, (_, i) => at(i)) };
-  const n = tf === "day" ? 8 : 48;
-  return { ok: true, id: p.id, tf, scale: p.scale, name: p.name, candles: Array.from({ length: n }, (_, i) => { const o = at(i * 3), c = at(i * 3 + 3); return [tf === "day" ? "2026-11-" + (23 + i) : "2026-12-04 " + String(10 + (i >> 2)).padStart(2, "0") + ":" + String((i % 4) * 15).padStart(2, "0"), o, Math.max(o, c) + step, Math.min(o, c) - step, c]; }) };
+  const n = tf === "day" ? 60 : 48; // 日 K 最多 60 根
+  return { ok: true, id: p.id, tf, scale: p.scale, name: p.name, candles: Array.from({ length: n }, (_, i) => { const o = at(i * 3), c = at(i * 3 + 3); return [tf === "day" ? new Date(Date.UTC(2026, 8, 14 + Math.floor(i / 5) * 7 + (i % 5))).toISOString().slice(0, 10) : "2026-12-04 " + String(10 + (i >> 2)).padStart(2, "0") + ":" + String((i % 4) * 15).padStart(2, "0"), o, Math.max(o, c) + step, Math.min(o, c) - step, c]; }) };
 }
