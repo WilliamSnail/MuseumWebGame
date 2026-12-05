@@ -229,5 +229,24 @@ T("留倉（12-04）：外匯留倉最多 holdLev 倍；排隊開的留倉單換
   const c0 = s.w.chips; G.casLevSweep(s.w, s.house, D2, t2);
   assert.strictEqual(s.w.lev.pos.length, 1, "換日還在"); assert.strictEqual(s.w.lev.pos[0].nights, 3, "週五到週壹 3 晚"); assert.ok(c0 - s.w.chips > 0, "收了過夜費");
 });
+// 日 K 長期保存：每分鐘價只留 8 天，開高低收留 60 個開盤日；舊文件沒有 daily 的會補
+T("日 K 長期保存", G => {
+  let doc = null, n = 0, last = "";
+  for (let i = 0; n < 70; i++) {
+    const ms = Date.UTC(2026, 0, 5, 2, 0) + i * 86400000, day = G.fxGameDay(ms);
+    if (!G.fxOpenDay(day)) continue;
+    n++; last = day;
+    doc = G.fxDocTick(doc, G.fxFromQuotes({ USDTWD: 32 + n / 100, USDJPY: 150, EURUSD: 1.08 }), ms);
+    doc = G.fxDocTick(doc, G.fxFromQuotes({ USDTWD: 31, USDJPY: 150, EURUSD: 1.08 }), ms + 60000);
+  }
+  assert.strictEqual(Object.keys(doc.days).length, G.FX_KEEP_DAYS);
+  assert.strictEqual(Object.keys(doc.daily).length, G.FX_KEEP_DAILY);
+  const c = G.fxDailyCandles(doc, "fx_usdtwd", last);
+  assert.strictEqual(c.length, G.FX_KEEP_DAILY);
+  assert.strictEqual(JSON.stringify(c[0].slice(1)), "[32110,32110,31000,31000]"); // 第 11 天：已經沒有每分鐘價，開高低收還在
+  const old = JSON.parse(JSON.stringify(doc)); delete old.daily;
+  assert.strictEqual(G.fxDailyCandles(old, "fx_usdtwd", last).length, G.FX_KEEP_DAYS);
+  assert.strictEqual(Object.keys(G.fxDocTick(old, null, Date.UTC(2026, 3, 10, 2, 5)).daily).length >= G.FX_KEEP_DAYS, true);
+});
 console.log(`${pass} passed, ${fail} failed（外匯）`);
 process.exit(fail ? 1 : 0);
