@@ -1,7 +1,7 @@
 // ================================================================
 //  股票（11-14，銀行第三步；翊文：「規劃好了我們就上線新的銀行體系讓大家玩，可以投資了」）
 //  這壹步只做館外七支（shared/stock/text.js 的 OUT_STOCKS，每天的真實漲跌由 shared/stock/core.js 換算）。
-//  館內五家店、槓桿、放空、當沖、盤中價格是後面幾步，規劃在 docs/規劃/經濟/經濟體系規劃.md 2.8。
+//  館內五家店、槓桿、放空、當沖、盤中價格是後面幾步，規劃在 docs/規劃/經濟/經濟體系規劃/README.md 2.8。
 //
 //  錢怎麼動（shared/casino/book.js）：跟「海外（真實市場）」買賣（翊文 11-14：「股票不是跟"海外"買的嗎?」→「好更改」）。
 //    買：股價×股數 錢給海外（casWorldIn，來源 stockBuy），手續費進博物館資金（搬）。
@@ -25,16 +25,16 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casSellCap, casSellMoney, casSellTip, casSellView } from "./credit.js";
-import { casCount, casPoolGain, casWorldIn, casWorldOut } from "./book.js";
+import { casCount, casPoolGain, casWorldIn, casWorldOut } from "../casino/book.js";
 import { casTradeLog, casTradeMarkOrder } from "./trade_log.js";
-import { gsFeePct, gsMatch } from "./stock_grp.js";
-import { IN_IDS, casInCostSeed, casInMatch, casInOrder, casInOrderHalt, casInPrice, casInSeen, casInValueApprox, casInView } from "./stock_in.js";
-import { CAS_STOCK_IN, IN_STOCKS } from "../stock/in_text.js";
-import { CAS_STOCK } from "./text.js";
-import { OUT_CATS, OUT_STOCKS } from "../stock/text.js";
-import { casFill, casNum, casPx } from "./core.js";
-import { outStockWeekend } from "../stock/core.js";
-import { TW_IDS, US_IDS, mkLen, usEarlyClose, stockIsTw, stockIsUs, twIdx, usIdx, usOpenMs } from "../stock/tw.js";
+import { gsFeePct, gsMatch } from "./grp.js";
+import { IN_IDS, casInCostSeed, casInMatch, casInOrder, casInOrderHalt, casInPrice, casInSeen, casInValueApprox, casInView } from "./in.js";
+import { CAS_STOCK_IN, IN_STOCKS } from "./in_text.js";
+import { CAS_STOCK } from "../casino/text.js";
+import { OUT_CATS, OUT_STOCKS } from "./text.js";
+import { casFill, casNum, casPx } from "../casino/core.js";
+import { outStockWeekend } from "./core.js";
+import { TW_IDS, US_IDS, mkLen, usEarlyClose, stockIsTw, stockIsUs, twIdx, usIdx, usOpenMs } from "./tw.js";
 
 const stBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 const stN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
@@ -567,7 +567,7 @@ export function casStockTakeNotes(w) { const S = casStockFix(w); const n = S.not
 
 
 // ---------- 限價單、停損單（規劃 2.8c，只做現股） ----------
-const stOrderName = o => (stDef(o.id) || IN_STOCKS.find(s => s.id === o.id)).name; // 館內店的單也在這張清單裡（shared/casino/stock_in.js 的 casInOrder）
+const stOrderName = o => (stDef(o.id) || IN_STOCKS.find(s => s.id === o.id)).name; // 館內店的單也在這張清單裡（shared/stock/in.js 的 casInOrder）
 const stKind = o => CAS_STOCK.order.kinds[o.kind];
 const stNote = (S, line) => { S.notes.push(line); S.notes = S.notes.slice(-8); };
 // 下單。kind：buy 限價買、sell 限價賣、stop 停損賣；px 限價（整數）。下單時價格要比現價「更有利」，不然就等於市價單（會變成偷看價格的洞）
@@ -700,7 +700,7 @@ export function casStockIntraApply(house, mk, data, day, t) {
   else if (cur && cur.closed) st = "closed";
   else st = m < MC.giveUp ? "pending" : "closed";
   T.day = day; T.st = st; T.from = 0; T.idx = 0; T.ser = {};
-  T.lag = cur && cur.lag ? Object.assign({}, cur.lag) : {}; T.stale = cur && cur.stale ? Object.assign({}, cur.stale) : {}; // 真實行情落後幾分鐘、這段沒抓到真實價的（槓桿單的安全閥讀，shared/casino/stock_lev.js）
+  T.lag = cur && cur.lag ? Object.assign({}, cur.lag) : {}; T.stale = cur && cur.stale ? Object.assign({}, cur.stale) : {}; // 真實行情落後幾分鐘、這段沒抓到真實價的（槓桿單的安全閥讀，shared/stock/lev.js）
   // 今天換過日、卻沒有今天的基準價（11-13：換日在「記基準價」的程式上線之前跑的，美股第壹晚整晚畫不出盤中）：用現在的價補上。
   //   沒有基準價時盤中價不會動到 H.px（下面那段跑不到），所以這時的 H.px 就是今天換日後的開盤基準
   if (rolled && !H.hist[day]) H.hist[day] = Object.assign({}, H.px);

@@ -4,9 +4,9 @@
 //  先鎖錢：排隊、掛單時保證金＋價差從籌碼搬到 w.fx.hold（錢還是玩家的，記帳算在 bkHeld）；成交時放回來再開倉，取消、到期、沒成交就還。不鎖的話排了之後把籌碼存進銀行、成交時失敗，等於看了下一分鐘的行情再免費取消（測試 12-04 在模擬器重現）。到期、取消都不收費。
 //  外匯每分鐘的價不存在莊家文件：伺服器每次把 stocksFx/latest 用 casFxApply 掛在 house._fx（不會被 JSON 寫出去）。
 import { NUM } from "../core/config.js";
-import { casFill, casNum } from "./core.js";
-import { FX_IDS, FX_PAIRS, fxNextReal, fxOpenDay, fxPair, fxPrevClose } from "../stock/fx.js";
-import { casLevFix, casLevFxCap, casLevGapWhy, casLevLevel, casLevLiqPx, casLevMaxLev, casLevOpen, casLevPnl, casLevSrc, casLevSweep } from "./stock_lev.js";
+import { casFill, casNum } from "../casino/core.js";
+import { FX_IDS, FX_PAIRS, fxNextReal, fxOpenDay, fxPair, fxPrevClose } from "./fx.js";
+import { casLevFix, casLevFxCap, casLevGapWhy, casLevLevel, casLevLiqPx, casLevMaxLev, casLevOpen, casLevPnl, casLevSrc, casLevSweep } from "./lev.js";
 import { CAS_FX } from "./fx_text.js";
 
 const fqC = () => NUM.casino.fx;

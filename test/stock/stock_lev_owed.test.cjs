@@ -1,4 +1,4 @@
-// 館內股槓桿：隔天補發（欠條）、新手 2 倍信用升級解鎖（翊文 11-14，規劃 2.8j）：node test/stock/casino_stock_lev_owed.test.cjs（npm test 也會跑）
+// 館內股槓桿：隔天補發（欠條）、新手 2 倍信用升級解鎖（翊文 11-14，規劃 2.8j）：node test/stock/stock_lev_owed.test.cjs（npm test 也會跑）
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;

@@ -1,4 +1,4 @@
-// 股票成交紀錄（翊文 11-20；資料 stock.trades：最近 50 筆、新的在前，順序照陣列、不用 t／day 排；shared/casino/trade_log.js）。
+// 股票成交紀錄（翊文 11-20；資料 stock.trades：最近 50 筆、新的在前，順序照陣列、不用 t／day 排；shared/stock/trade_log.js）。
 // 畫在股票頁籤的下面：一般股（館外、館內）和集團股各一份，可以篩股票、篩現股／槓桿；手機預設收起，電腦展開。
 // 這個檔不 import ui_bank.js（不准繞圈），樣式用 bank-panel 那套 class（css/bank.css 的 bt-）。
 import { UI, h, rerender } from "../../core/ui_core.js";
