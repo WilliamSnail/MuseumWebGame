@@ -5,7 +5,7 @@
 //  外匯每分鐘的價不存在莊家文件：伺服器每次把 stocksFx/latest 用 casFxApply 掛在 house._fx（不會被 JSON 寫出去）。
 import { NUM } from "../core/config.js";
 import { casFill, casNum } from "../casino/core.js";
-import { FX_IDS, FX_PAIRS, fxNextReal, fxOpenDay, fxPair, fxPrevClose } from "./fx.js";
+import { FX_IDS, FX_PAIRS, fxDailyCandles, fxNextReal, fxOpenDay, fxPair, fxPrevClose } from "./fx.js";
 import { casLevFix, casLevFxCap, casLevGapWhy, casLevLevel, casLevLiqPx, casLevMaxLev, casLevOpen, casLevPnl, casLevSrc, casLevSweep } from "./lev.js";
 import { CAS_FX } from "./fx_text.js";
 
@@ -169,7 +169,7 @@ export function casFxView(w, house, day, t, src) {
     levels: (C.levels || []).map(x => x.slice()), credit: level, maxLev: casLevFxCap(level), orderDays: C.orderDays, minMargin: C.minMargin, force: (C.forcePct || NUM.casino.stockLev.forcePct) / 100, posLimit: C.posLimit, notes: F.notes.slice() }; // force：保證金剩幾成強平（外匯另訂 30%）
 }
 // 走勢圖（12-04 翊文：「外匯介面有像股票一樣有匯率線嗎?」「可以做k線嗎」）：只回一對、要的時候才拿（不塞進每次的銀行回應）。
-//  tf：line 今天的線（每分鐘的價，超過 300 點就抽樣）；5、15、60 分鐘 K；day 日 K（伺服器只留 8 天的每分鐘價，日 K 最多 8 根）。
+//  tf：line 今天的線（每分鐘的價，超過 300 點就抽樣）；5、15、60 分鐘 K；day 日 K（開高低收另外存，最多 60 根）。
 //  K 棒 ＝ [那段第一分鐘是第幾分鐘, 開, 高, 低, 收]；日 K 的第一欄是日子。價都是遊戲價（真實匯率 × scale）
 export function casFxChart(house, id, tf, day) {
   const D = house && house._fx, P = fxPair(id);
@@ -181,7 +181,7 @@ export function casFxChart(house, id, tf, day) {
     out.day = days[days.length - 1] || day; out.step = step; out.line = a.filter((_, i) => i % step === 0 || i === a.length - 1);
     return out;
   }
-  if (tf === "day") { out.candles = days.map(d => { const a = ser(d); return a.length ? [d, a[0], Math.max(...a), Math.min(...a), a[a.length - 1]] : null; }).filter(Boolean); return out; }
+  if (tf === "day") { out.candles = fxDailyCandles(D, id, day); return out; }
   const n = [5, 15, 60].includes(+tf) ? +tf : 15, keep = Math.ceil((n === 60 ? 5 : n === 15 ? 2 : 1) * 1440 / n); // 60 分 K 看 5 天、15 分 K 看 2 天、5 分 K 看 1 天
   const all = [];
   for (const d of days) { const a = ser(d); for (let i = 0; i < a.length; i += n) { const seg = a.slice(i, i + n); all.push([d + " " + String(Math.floor((i + 300) / 60) % 24).padStart(2, "0") + ":" + String((i + 300) % 60).padStart(2, "0"), seg[0], Math.max(...seg), Math.min(...seg), seg[seg.length - 1]]); } }

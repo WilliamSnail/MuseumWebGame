@@ -2,7 +2,7 @@
 //  遊戲價 ＝ 真實匯率 × scale（整數點數）。賺賠先算成報價那個貨幣（quote），再用 cv 換成籌碼：cv ＝ 「報價貨幣兌台幣」÷ scale（每一點、每一單位外幣值多少籌碼）。
 //  日圓兌台幣不用 CNBC 的 JPYTWD=（只到小數點後 3 位）：用美元兌台幣 ÷ 美元兌日圓。
 //  時段：週一到週五 24 小時，照遊戲的日子（05:00 換日）：遊戲日是週一到週五就開，週六、週日休市。
-//  每分鐘的價放在 stocksFx/latest（伺服器寫，functions/stock/fx.js）：{ days: { 遊戲日: { ser: { id: [每分鐘的價] } } }, px, cv, real, t, stale }
+//  每分鐘的價放在 stocksFx/latest（伺服器寫，functions/stock/fx.js）：{ days: { 遊戲日: { ser: { id: [每分鐘的價] } } }, daily: { 遊戲日: { id: [開, 高, 低, 收] } }, px, cv, real, t, stale }
 //  ser 的位置 ＝ 遊戲日裡第幾分鐘（05:00 是 0）；抓不到的那幾分鐘照前一個價補（沒有變動），stale 標出來。
 export const FX_PAIRS = [
   { id: "fx_usdtwd", name: "美元／台幣", base: "USD", quote: "TWD", scale: 1000 },
@@ -13,6 +13,7 @@ export const FX_PAIRS = [
 export const FX_IDS = FX_PAIRS.map(p => p.id);
 export const fxPair = id => FX_PAIRS.find(p => p.id === id) || null;
 export const FX_KEEP_DAYS = 8; // 留幾天的每分鐘價（掛單最多 7 天，往回看得到）
+export const FX_KEEP_DAILY = 60; // 日 K 的開高低收留幾個開盤日（翊文 12-05：「最多留60天」）
 const fxDay = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 // 遊戲日（05:00 換日）和那天的第幾分鐘
 export const fxGameDay = t => new Date(+t + 3 * 3600000).toISOString().slice(0, 10); // 台北 = UTC+8，05:00 換日 → 往前 5 小時 → UTC+3
@@ -63,10 +64,27 @@ export function fxDocTick(doc, got, t) {
     if (!fresh || switched) g.push(idx);
     today.gap[id] = [...new Set(g.filter(i => i <= idx))];
   }
+  fxDailyFix(D, day);
   const keep = Object.keys(D.days).filter(fxDay).sort().slice(-FX_KEEP_DAYS);
   for (const k of Object.keys(D.days)) if (!keep.includes(k)) delete D.days[k];
   D.t = +t; D.day = day; D.idx = idx;
   return D;
+}
+// 一天的開高低收（每一對）：[開, 高, 低, 收]
+const fxCandle = a => { let h = a[0], l = a[0]; for (const v of a) { if (v > h) h = v; if (v < l) l = v; } return [a[0], h, l, a[a.length - 1]]; };
+const fxDayCandles = T => { const out = {}; for (const id of FX_IDS) { const a = T && T.ser && T.ser[id]; if (Array.isArray(a) && a.length) out[id] = fxCandle(a); } return out; };
+// 今天的日 K 每分鐘重算；還有每分鐘價、但日 K 還沒記的舊日子補上；只留最近 FX_KEEP_DAILY 個開盤日
+function fxDailyFix(D, day) {
+  D.daily = D.daily && typeof D.daily === "object" ? D.daily : {};
+  for (const d of Object.keys(D.days).filter(fxDay)) if (d === day || !D.daily[d]) D.daily[d] = fxDayCandles(D.days[d]);
+  const keep = Object.keys(D.daily).filter(fxDay).sort().slice(-FX_KEEP_DAILY);
+  for (const k of Object.keys(D.daily)) if (!keep.includes(k)) delete D.daily[k];
+}
+// 某一對的日 K：[日子, 開, 高, 低, 收]，舊到新，到 day 為止
+export function fxDailyCandles(doc, id, day) {
+  const D = doc || {}, daily = D.daily || {}, days = D.days || {};
+  const all = [...new Set(Object.keys(daily).concat(Object.keys(days)))].filter(d => fxDay(d) && d <= day).sort().slice(-FX_KEEP_DAILY);
+  return all.map(d => { const c = days[d] ? fxDayCandles(days[d])[id] : daily[d] && daily[d][id]; return c ? [d].concat(c) : null; }).filter(Boolean);
 }
 // 前一個開盤日的最後一個價（今天的漲跌用）
 export function fxPrevClose(doc, day, id) {
