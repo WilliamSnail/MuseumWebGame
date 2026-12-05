@@ -6,7 +6,7 @@
 //  動作：存款 act bank（op put／take／term／break）、借款 borrow、repay。還沒接上，按了只跳提示。
 //  規則不寫在這裡：這個檔只畫畫面，數字都從 view 來。
 // ================================================================
-import { bankSay, ADDONS, SCREENS, UI, btn, closeOnOutside, go, h, icon, miniLayer, navTo, note, rerender, setChips, snd, sndFile } from "../../core/ui_core.js";
+import { bankSay, ADDONS, SCREENS, UI, btn, closeOnOutside, go, h, icon, miniLayer, navTo, note, rerender, setChips, snd } from "../../core/ui_core.js";
 import { NET } from "../../core/net_firebase.js";
 import { bankSfx, keyBeep } from "../../fx/bank_sfx.js";
 import { CAS_BOND } from "../../../../shared/casino/text.js";
@@ -23,8 +23,8 @@ import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, s
 import { stNm } from "./bank_emo.js"; import { copyHelp, copyPane } from "./bank_copy.js"; // 跟單（決定 0169）
 import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
 import { fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
-import { CAS_FLOW_NODES, CAS_FLOW_ORGS } from "../../../../shared/casino/report.js";
 import { actDone } from "../../panels/ui_story.js";
+import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
 
 const fp = casPx; // 股價（小數兩位；決定 0108）
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
@@ -45,134 +45,6 @@ const TAB_ICON = {
 const TABS = [["report", "財報"], ["flow", "金流"], ["stock", "股票"], ["fx", "外匯"], ["copy", "跟單"], ["save", "存款"], ["loan", "借款"], ["bond", "館債"], ["auction", "拍賣"]]; // 拍賣不是這個廳的頁籤：按了直接進畫廊的「拍賣」頁籤（翊文 11-14） // 翊文 11-14：財報最左邊第一個，第二個是股票
 const pctText = p => `${+(p * 100).toFixed(3)}%`; // 到小數三位：0.02% 不能寫成 0.0%
 
-// ---------- 示範資料（伺服器還沒給 bankHall 的時候用；格式照 Yuga 說的 bankHall） ----------
-// 示範用的盤中價（每分鐘壹個）：固定種子的小隨機漫步
-function demoSeries(start, n, seed) { let x = start, a = seed * 9301 + 49297; const out = []; for (let i = 0; i < n; i++) { a = (a * 9301 + 49297) % 233280; x += (a / 233280 - 0.45) * 1.6; out.push(Math.round(x * 10) / 10); } return out; }
-export function fakeBankHall() {
-  const stocks = [
-    { id: "food", name: "餐車", line: "館內店", market: "in", halted: false, intraday: demoSeries(98, 30, 3), intradayFrom: 0, price: 102, chg: 0.021, hist: [96, 98, 97, 99, 100, 100, 102], mine: 20, kind: "in" },
-    { id: "casino", name: "Hamachi 賭場", line: "館內店", price: 98, chg: -0.008, hist: [101, 100, 99, 99, 100, 99, 98], mine: 0, kind: "in" },
-    { id: "board", name: "委託櫃台", line: "館內店", price: 110, chg: 0.004, hist: [105, 107, 108, 108, 109, 110, 110], mine: 5, kind: "in" },
-    { id: "cellar", name: "地下收藏庫", line: "館內店", market: "in", halted: false, quiet: true, jump: true, intraday: demoSeries(90, 28, 5), intradayFrom: 0, price: 87, chg: -0.032, hist: [94, 93, 92, 91, 90, 90, 87], mine: 0, kind: "in" },
-    { id: "work", name: "手作坊", line: "館內店", price: 120, chg: 0.05, hist: [100, 104, 103, 108, 110, 114, 120], mine: 10, kind: "in" },
-    { id: "neon", cat: "tech", name: "霓虹顯卡", line: "館外・世界版", fresh: true, market: "us", price: 231, chg: 0.017, hist: [220, 224, 226, 225, 227, 227, 231], mine: 0, kind: "out" },
-    { id: "sand", cat: "tech", name: "紅砂晶片", stale: "這幾分鐘抓不到新的真實價，先暫停買賣，價停在最後壹個價；新的價回來就恢復。", line: "館外・世界版", price: 64, chg: -0.011, hist: [66, 66, 65, 65, 66, 65, 64], mine: 0, kind: "out" },
-    { id: "night", cat: "index", name: "夜市指數", line: "館外・世界版", price: 540, chg: 0.003, hist: [535, 537, 538, 538, 539, 538, 540], mine: 0, kind: "out" },
-    { id: "handbrain", cat: "tech", name: "掌心晶片鋪", line: "手機晶片", real: { sym: "2454", name: "聯發科", px: 1235, chg: 0.012 }, mult: 24, price: 1250, chg: 0.012, mine: 0, kind: "out", market: "tw", twState: "open", halted: false, intraday: demoSeries(1235, 135, 7), intradayFrom: 0, fresh: true },
-    { id: "appleshop", cat: "tech", name: "銀蘋果工坊", line: "美股・手機", real: { sym: "AAPL", name: "蘋果", px: 189.52, chg: -0.003 }, mult: 32, price: 6065, chg: -0.003, mine: 0, kind: "out", market: "us", usState: "pre", halted: true, intraday: [], intradayFrom: 0 },
-    { id: "cuprum", cat: "res", name: "銅礦公司", line: "館外・世界版", market: "us", price: 40, chg: -0.014, hist: [38, 39, 40], mine: 0, kind: "out", usState: "pre", halted: true, intraday: [], intradayFrom: 0 },
-    { id: "oilco", cat: "res", name: "北海石油", line: "館外・世界版", market: "us", price: 57, chg: -0.007, hist: [55, 56, 57], mine: 0, kind: "out", usState: "pre", halted: true, intraday: [], intradayFrom: 0 },
-    { id: "goldmine", cat: "res", name: "金脈礦業", line: "館外・世界版", market: "us", price: 74, chg: 0, hist: [72, 73, 74], mine: 0, kind: "out", usState: "pre", halted: true, intraday: [], intradayFrom: 0 },
-    { id: "pharma", cat: "med", name: "白衣製藥", line: "館外・世界版", market: "us", price: 91, chg: 0.007, hist: [89, 90, 91], mine: 3, kind: "out", usState: "pre", halted: true, intraday: [], intradayFrom: 0 },
-    { id: "gene", cat: "med", name: "基因工坊", line: "館外・世界版", market: "us", price: 108, chg: 0.014, hist: [106, 107, 108], mine: 0, kind: "out", usState: "pre", halted: true, intraday: [], intradayFrom: 0 },
-    { id: "stream", cat: "fun", name: "星幕串流", line: "館外・世界版", market: "us", price: 125, chg: -0.014, hist: [123, 124, 125], mine: 0, kind: "out", usState: "pre", halted: true, intraday: [], intradayFrom: 0 },
-    { id: "toy", cat: "fun", name: "玩具大王", line: "館外・世界版", market: "us", price: 142, chg: -0.007, hist: [140, 141, 142], mine: 0, kind: "out", usState: "pre", halted: true, intraday: [], intradayFrom: 0 },
-    { id: "bankus", cat: "fin", name: "北岸銀行", line: "館外・世界版", market: "us", price: 159, chg: 0, hist: [157, 158, 159], mine: 0, kind: "out", usState: "pre", halted: true, intraday: [], intradayFrom: 0 },
-    { id: "payco", cat: "fin", name: "轉帳通", line: "館外・世界版", market: "us", price: 176, chg: 0.007, hist: [174, 175, 176], mine: 0, kind: "out", usState: "pre", halted: true, intraday: [], intradayFrom: 0 },
-    { id: "airco", cat: "travel", name: "雲端航空", line: "館外・世界版", market: "us", price: 193, chg: 0.014, hist: [191, 192, 193], mine: 0, kind: "out", usState: "pre", halted: true, intraday: [], intradayFrom: 0 },
-    { id: "cruise", cat: "travel", name: "遠洋郵輪", line: "館外・世界版", market: "us", price: 210, chg: -0.014, hist: [208, 209, 210], mine: 0, kind: "out", usState: "pre", halted: true, intraday: [], intradayFrom: 0 },
-    { id: "arms", cat: "def", name: "鐵盾重工", line: "館外・世界版", market: "us", price: 227, chg: -0.007, hist: [225, 226, 227], mine: 0, kind: "out", usState: "pre", halted: true, intraday: [], intradayFrom: 0 },
-    { id: "spyx", cat: "index", name: "大盤指數基金", line: "館外・世界版", market: "us", price: 244, chg: 0, hist: [242, 243, 244], mine: 0, kind: "out", usState: "pre", halted: true, intraday: [], intradayFrom: 0 },
-    { id: "linetower", cat: "travel", name: "島線電話行", line: "電信", price: 118, chg: 0, mine: 0, kind: "out", market: "tw", twState: "closed", halted: true, intraday: [], intradayFrom: 0 },
-  ];
-  stocks.forEach(x => { x.value = x.price * x.mine; x.tax = x.market === "us" ? 0 : 0.003; if (x.mine > 0) { x.avgCost = Math.round(x.price * 0.93 * 100) / 100; x.costTotal = Math.round(x.avgCost * x.mine); x.dayChg = Math.round(x.value * x.chg / (1 + x.chg)); x.dayPct = x.chg; x.pnl = x.value - x.costTotal; x.pnlPct = x.pnl / x.costTotal; } });
-  const stockVal = stocks.reduce((n, s) => n + s.price * s.mine, 0) * 100;
-  return {
-    demo: true,
-    cash: 8200000,
-    save: { save: 12500000, earned: 12500, savePct: 0.001, perDay: 12500, min: 100000, termMin: 1000000, termCap: 20000000, termMax: 3, quick: [1000000, 5000000, 10000000],
-      terms: [{ id: "t1", amt: 5000000, days: 7, pct: 0.03, due: "11-17", int: 150000, left: 4 }, { id: "t2", amt: 2000000, days: 3, pct: 0.01, due: "11-14", int: 20000, left: 1 }],
-      kinds: [{ i: 0, days: 3, pct: 0.01 }, { i: 1, days: 7, pct: 0.03 }] },
-    debt: { owed: 6000000, neg: 0, loans: 2, can: true },
-    advisor: { need: true, debt: { neg: 0, loan: 6000000, total: 6000000 }, loans: [{ id: "l1", owe: 2200000, due: "2026-11-18", canExtend: true, why: "", fee: 110000, newDue: "2026-11-21" }, { id: "l2", owe: 3800000, due: "2026-11-16", canExtend: false, why: "這筆已經延過期了，每筆只能延壹次。", fee: 0, newDue: "2026-11-19" }],
-      sells: [{ id: "work", name: "手作坊", kind: "in", own: 10, px: 120, value: 1194000, n: 10, covers: 1194000 }, { id: "food", name: "餐車", kind: "in", own: 20, px: 102, value: 2030000, n: 20, covers: 2030000 }], sellTotal: 3224000, enough: false },
-    loan: { left: 8000000, limit: 10000000, pct: 0.1, days: 3, quick: [1000000, 2000000, 5000000], min: 500000, why: "",
-      list: [{ id: "l1", amt: 2000000, owe: 2200000, day: "11-12", due: "11-15", today: false, from: "莊家" }] },
-    bonds: { issue: { name: "B2 修繕債", line: "這週 B2 的白布要換新，莊家向館友借錢。", pct: 0.02, left: 21500000, cap: 30000000, mine: 1000000, due: "11-17" }, held: [{ id: "b1", amt: 1000000, int: 6000, due: "11-17" }], window: { from: "2026-11-14", until: "2026-11-15" }, state: "健康" },
-    stocks: { list: stocks, cats: [{ id: "tech", name: "科技" }, { id: "res", name: "自然資源" }, { id: "med", name: "醫療生技" }, { id: "fun", name: "消費娛樂" }, { id: "fin", name: "金融" }, { id: "travel", name: "觀光運輸" }, { id: "def", name: "國防重工" }, { id: "index", name: "指數基金" }], taxPct: 0.003, fee: 0.005, halt: false, sellCap: 20000000, sellTip: "信用升到 2 級可以賣到 5,000 萬。", inCap: 1000, inSellLeft: 2000000, inExposeLeft: 8000000, inRule: "館內五家店的股價跟店的生意走，每天 05:00～23:30 每 15 分鐘動壹次。", usOpenAt: Date.now() + 3 * 3600000, us: { state: "pre", from: 570, len: 390 }, tw: { state: "open", from: 540, len: 270 }, inDay: { from: 300, len: 75, step: 15 }, haltFrom: 22, haltTo: 5, sellLeft: 2000000, feePaid: 18400,
-      lev: { max: 5, byMarket: { in: 2, tw: 3, us: 0, grp: 3 }, owed: 120000, owedText: "今天賺的超過館方當天能賠的上限，還有 120,000 記成欠條，明天補發。", usWhy: "美股槓桿還沒開放（美股盤中時間跟台灣晚上對不上，風險太大）。", opensLeft: 2, opensMax: 3, fee: 0.005, interest: 0.0015, borrow: 0.003, force: 0.5, rule: "" }, credit: { pts: 17, level: 3, name: "穩當", maxLev: 3, next: 3, nextText: "再 3 點信用升到 4 級，就能開到 5×。", nextUnlock: { level: 4, lev: 5, pts: 20 }, why: "準時還款、定存到期都會加信用點，等級越高部位上限越大。", posLimit: 32000000, posUsed: 11000000 },
-      positions: [{ id: "p1", no: 1, sid: "handbrain", cat: "tech", name: "掌心晶片鋪", market: "tw", side: "long", lev: 5, qty: 4000, n: 4000, margin: 1000000, entry: 1250, now: 1230, ratio: 0.82, liqPx: 1125, liq: 1125, maintPct: 82, pnl: -80000, openedDay: "2026-11-14", dayTrade: true, stop: null, take: null }, { id: "p2", no: 2, sid: "cellar", name: "地下收藏庫", market: "in", side: "short", lev: 2, qty: 12000, n: 12000, margin: 600000, entry: 87, now: 91, ratio: 0.64, liqPx: 108, liq: 108, maintPct: 64, pnl: -48000, openedDay: "2026-11-14", dayTrade: true, stop: null, take: null }],
-      orders: [{ no: 1, kind: "buy", kindName: "限價買", id: "sand", cat: "tech", name: "紅砂晶片", n: 5000, px: 60, now: 64, day: "2026-11-14", exp: "2026-11-16", lock: 301500, lockShares: 0 }, { no: 2, kind: "stop", kindName: "停損賣", id: "food", name: "餐車", n: 20, px: 95, now: 102, day: "2026-11-14", exp: "2026-11-16", lock: 0, lockShares: 20 }], orderLeft: 8, orderMax: 10, orderPerStock: 3, orderDays: 3, cancelLeft: 20, lockChips: 301500,  margin: { owe: 1200000, ratio: 1.84, limit: 2000000, pct: 0.005 }, maker: [{ who: "莊家", does: "霓虹顯卡 20 萬股、夜市指數 5 萬股" }, { who: "老會計", does: "餐車、委託櫃台" }, { who: "小學徒", does: "手作坊（追漲）" }, { who: "守夜人", does: "紅砂晶片（逆勢）" }] },
-    econ: { books: { day: "2026-11-15", bankroll: 1100000000, budget: 620000000, museum: 48000000, gov: 5200000, sea: 3200000, world: null, d: { bankroll: -12000000, budget: 8000000, museum: 1400000, sea: 300000, world: 0 }, top: { bankroll: [{ label: "21 點贏家拿走", n: -18000000 }, { label: "賭場下注收入", n: 6000000 }], budget: [{ label: "拚經濟撥款", n: -5000000 }, { label: "館方投資買進", n: -3000000 }, { label: "還館債", n: -2000000 }], museum: [{ label: "門票七成", n: 1800000 }], sea: [], world: [] } }, gdp: 3520000, growth: 0.032, idx: 0.68, news: "昨天的烤雞肉多賣了 300 份，餐車股今天小漲。博物館資金充裕，利息照發。", ext: { day: "2026-11-14", ticket: { hall: 18400, crowd: 31200 }, shop: { food: 52300, bj: 128000, craft: 9600, cellar: 0, job: 14400 }, shopCrowd: { food: 31200, bj: 0, craft: 4800, cellar: 0, job: 14400 }, total: 253900, people: { npc: 14, crowd: 86 }, menu: [{ id: "chicken", name: "烤雞肉", npc: 40, crowd: 120 }, { id: "tea", name: "麥茶", npc: 22, crowd: 60 }], orders: [{ who: "鞋店老闆", item: "tea", name: "麥茶", n: 1 }, { who: "小明", item: "chicken", name: "烤雞肉", n: 2 }] }, world: { day: "2026-11-14", states: { normal: 7, cut: 3, squeeze: 2, layoff: 1 }, bands: [1, 3, 7, 2], avgMult: 0.82, unrestBands: [6, 3, 2, 1], mood: { v: 72, band: "warm" }, events: [{ day: "2026-11-14", text: "島上科技集團減薪了" }, { day: "2026-11-12", text: "銀蘋果集團恢復正常" }] }, report: [["餐車", "賣出 412 份"], ["21 點", "共 380 手"], ["拚經濟", "成功 9 次"], ["門票", "收入 62,000"]],
-},
-    today: { day: "2026-11-16", ticket: { hall: 120000, crowd: 200000 }, shop: 85000, total: 405000, people: { npc: 14, crowd: 520 } },
-    houseInv: { asOf: "2026-11-13", hold: [{ id: "chipshop", name: "掌心晶片鋪", n: 2000, cost: 2400000, value: 2500000, pnl: 100000, pnlPct: 0.0417 }, { id: "applework", name: "銀蘋果工坊", n: 300, cost: 3000000, value: 2850000, pnl: -150000, pnlPct: -0.05 }, { id: "nightidx", name: "夜市指數", n: 800, cost: 420000, value: 432000, pnl: 12000, pnlPct: 0.0286 }],
-      cost: 5820000, value: 5782000, pnl: -38000, pnlPct: -0.0065, pnlTotal: 64000, spent: 800000, yesterday: [{ side: "buy", id: "chipshop", name: "掌心晶片鋪", n: 400, px: 1230 }, { side: "sell", id: "applework", name: "銀蘋果工坊", n: 50, px: 9980 }], paused: { budget: "world" } },
-    world: { days: [{ day: "2026-11-13", items: [{ title: "晶片股走強", line: "手機晶片帶頭，電子股壹起收紅。", tone: "up", refs: [{ id: "handbrain", cat: "tech", name: "掌心晶片鋪" }] }, { title: "科技股回檔", line: "獲利了結，美股科技股收黑。", tone: "down", refs: [{ id: "appleshop", cat: "tech", name: "銀蘋果工坊" }] }, { title: "航運持平", line: "運價沒有大消息，盤整。", tone: "flat", refs: [] }] }, { day: "2026-11-12", items: [{ title: "電信小漲", line: "穩定型的股票受到青睞。", tone: "up", refs: [{ id: "linetower", cat: "travel", name: "島線電話行" }] }] }] },
-    net: 8200000 + 12500000 + 7000000 + stockVal - 2200000 - 1200000,
-    trade: { since: "2026-11-16", loans: [{ name: "民生集團", amt: 3600000, day: "2026-11-17" }], rows: [
-      { k: "tradeGoods", label: "貨款（集團之間）", fromName: "島嶼集團", toName: "民生集團", n: 1500000 }, { k: "tradeGoods", label: "貨款（集團之間）", fromName: "民生集團", toName: "跨海集團", n: 660000 }, { k: "tradeGoods", label: "貨款（集團之間）", fromName: "跨海集團", toName: "學校集團", n: 700000 }, { k: "tradeGoods", label: "貨款（集團之間）", fromName: "跨海集團", toName: "島嶼集團", n: 220000 },
-      { k: "tradeLoan", label: "金融集團放款", fromName: "金融集團", toName: "民生集團", n: 3600000 }, { k: "tradeLoan", label: "金融集團放款", fromName: "學校集團", toName: "金融集團", n: 180000 },
-      { k: "tradeInterest", label: "借款利息", fromName: "民生集團", toName: "金融集團", n: 260000 }, { k: "tradeRepay", label: "還款", fromName: "民生集團", toName: "金融集團", n: 400000 },
-      { k: "tradeRev", label: "旗下股票營收（公共和集團）", fromName: "公共", toName: "島嶼集團", n: 450000 }, { k: "tradeRev", label: "旗下股票營收（公共和集團）", fromName: "家計", toName: "島嶼集團", n: 300000 }] },
-    gs: { halt: false, orders: [{ no: 1, kind: "buy", kindName: "限價買", id: "g-culture", name: "文化藝術機構股", n: 100, px: 95, hold: 9548, day: "2026-11-17" }], rule: "示範：集團股的價格由這個世界的買賣和經濟決定。", notes: [], index: { v: 100.38 }, list: [
-      { id: "g-culture", name: "文化藝術機構股", unit: "文化藝術機構", price: 100.66, open: 100, chg: 0.66, shares: 101213719, mcap: 10188034904, nav: 50, pb: 2.01, mine: 40, value: 4026, cost: 3900, limit: 5000000, hist: [98, 99.2, 97.5, 99, 100.1, 99.4, 100.9, 100.2, 101.3, 100.66] },
-      { id: "g-daily", name: "民生集團股", unit: "民生集團", price: 100.09, open: 100, chg: 0.09, shares: 90000000, mcap: 9008100000, nav: 50, pb: 2, mine: 0, value: 0, cost: 0, limit: 4500000, hist: [100, 100.3, 99.8, 100.09] }] },
-    flow: { day: "2026-11-17", orgs: CAS_FLOW_ORGS, nodes: CAS_FLOW_NODES.map(n => ({ id: n.id, name: n.name, tier: n.tier, org: n.org || null, note: n.note })).concat(["民生集團", "金融集團", "島嶼集團", "跨海集團", "學校集團", "家計", "公共"].map((nm, i) => ({ id: "w:d" + i, name: nm, tier: 1, parent: "world", bal: i === 3 ? -1.2e9 : 9e9 - i * 1e9 })).concat([{ id: "w:d0a", name: "民生超市", tier: 1, parent: "w:d0", bal: null }, { id: "w:d0b", name: "民生物流", tier: 1, parent: "w:d0", bal: null }])), bal: { gb: 61000000, ext: -240000000, house: 3180000000, budget: 912000000, museum: 5410000000, gov: 18700000, sea: 240000000, world: 98000000000 }, edges: [ // 示範：今天 05:00 起（開發時看畫面用）
-      { from: "players", to: "house", amt: 2480000, srcs: [{ src: "bj", label: "21 點", amt: 3100000 }, { src: "pack", label: "免費和買來的大禮包", amt: -620000 }] },
-      { from: "house", to: "ext", amt: 700000, srcs: [{ src: "houseInvestBuy", label: "館方投資買股票", amt: 700000 }] },
-      { from: "world", to: "museum", amt: 6900000, srcs: [{ src: "npcCrowdMuseum", label: "散客的門票（修繕基金）", amt: 5600000 }, { src: "npcTicketMuseum", label: "NPC 的門票（修繕基金）", amt: 1300000 }] },
-      { from: "world", to: "budget", amt: 3100000, srcs: [{ src: "npcCrowdBudget", label: "散客的門票（博物館資金）", amt: 2400000 }, { src: "npcJob", label: "NPC 在委託櫃台花的", amt: 700000 }] },
-      { from: "players", to: "ext", amt: 1900000, srcs: [{ src: "stockBuy", label: "買股票（錢給海外）", amt: 2200000 }, { src: "dividend", label: "股息（海外付）", amt: -300000 }] },
-      { from: "gen", to: "world", amt: 840000, srcs: [{ src: "worldGrow", label: "已知世界每天成長（照 GDP 年增率）", amt: 840000 }] },
-      { from: "house", to: "budget", amt: 410000, srcs: [{ src: "investFee", label: "投資手續費", amt: 410000 }] },
-      { from: "players", to: "gov", amt: 160000, srcs: [{ src: "stockTax", label: "股票證交稅", amt: 160000 }] },
-      { from: "world", to: "gov", amt: 95000, srcs: [{ src: "bizTax", label: "營業稅（店裡的花費）", amt: 95000 }] },
-      { from: "house", to: "sea", amt: 22000, srcs: [{ src: "econSea", label: "拚經濟沉到海底", amt: 22000 }] },
-      { from: "w:d0a", to: "house", amt: 120000, srcs: [{ src: "demoA", label: "子公司付給莊家", amt: 120000 }] },
-      { from: "w:d1", to: "w:d0", amt: 3200000, srcs: [{ src: "tradeLoan|w:d1|w:d0", label: "金融集團借給民生集團（示範）", amt: 3600000 }, { src: "tradeRepay|w:d0|w:d1", label: "民生集團還金融集團（示範）", amt: -400000 }] },
-      { from: "w:d0", to: "w:d1", amt: 260000, srcs: [{ src: "tradeInterest|w:d0|w:d1", label: "借款利息", amt: 260000 }] },
-      { from: "w:d2", to: "w:d0", amt: 1500000, srcs: [{ src: "tradeGoods|w:d2|w:d0", label: "貨款（集團之間）", amt: 1500000 }] },
-      { from: "w:d3", to: "w:d2", amt: 220000, srcs: [{ src: "tradeGoods|w:d3|w:d2", label: "跨海集團賣貨給島嶼集團", amt: 220000 }] },
-      { from: "w:d0", to: "w:d3", amt: 660000, srcs: [{ src: "tradeGoods|w:d0|w:d3", label: "民生集團付給跨海集團", amt: 660000 }] },
-      { from: "w:d5", to: "w:d2", amt: 300000, srcs: [{ src: "tradeRev|w:d5|w:d2", label: "家計付給島嶼集團", amt: 300000 }] },
-      { from: "w:d1", to: "w:d3", amt: 1019000, srcs: [{ src: "tradeDaily|w:d1|w:d3", label: "日用品採購", amt: 1019000 }] },
-      { from: "w:d3", to: "w:d5", amt: 838000, srcs: [{ src: "tradeDaily|w:d3|w:d5", label: "日用品採購", amt: 838000 }] },
-      { from: "w:d5", to: "w:d1", amt: 657000, srcs: [{ src: "tradeDaily|w:d5|w:d1", label: "日用品採購", amt: 657000 }] },
-      { from: "w:d2", to: "w:d5", amt: 476000, srcs: [{ src: "tradeDaily|w:d2|w:d5", label: "日用品採購", amt: 476000 }] },
-      { from: "w:d4", to: "w:d0", amt: 1195000, srcs: [{ src: "tradeDaily|w:d4|w:d0", label: "日用品採購", amt: 1195000 }] },
-      { from: "w:d6", to: "w:d1", amt: 1014000, srcs: [{ src: "tradeFee|w:d6|w:d1", label: "金融服務費", amt: 1014000 }] },
-      { from: "w:d1", to: "w:d3", amt: 833000, srcs: [{ src: "tradeFee|w:d1|w:d3", label: "金融服務費", amt: 833000 }] },
-      { from: "w:d3", to: "w:d6", amt: 652000, srcs: [{ src: "tradeFee|w:d3|w:d6", label: "金融服務費", amt: 652000 }] },
-      { from: "w:d0", to: "w:d3", amt: 471000, srcs: [{ src: "tradeFee|w:d0|w:d3", label: "金融服務費", amt: 471000 }] },
-      { from: "w:d2", to: "w:d5", amt: 1190000, srcs: [{ src: "tradeFee|w:d2|w:d5", label: "金融服務費", amt: 1190000 }] },
-      { from: "w:d4", to: "w:d6", amt: 1009000, srcs: [{ src: "tradeResearch|w:d4|w:d6", label: "研究委託", amt: 1009000 }] },
-      { from: "w:d6", to: "w:d1", amt: 828000, srcs: [{ src: "tradeResearch|w:d6|w:d1", label: "研究委託", amt: 828000 }] },
-      { from: "w:d1", to: "w:d4", amt: 647000, srcs: [{ src: "tradeResearch|w:d1|w:d4", label: "研究委託", amt: 647000 }] },
-      { from: "w:d5", to: "w:d1", amt: 466000, srcs: [{ src: "tradeResearch|w:d5|w:d1", label: "研究委託", amt: 466000 }] },
-      { from: "w:d0", to: "w:d3", amt: 1185000, srcs: [{ src: "tradeResearch|w:d0|w:d3", label: "研究委託", amt: 1185000 }] },
-      { from: "w:d2", to: "w:d4", amt: 1004000, srcs: [{ src: "tradeDesign|w:d2|w:d4", label: "展覽設計委託", amt: 1004000 }] },
-      { from: "w:d4", to: "w:d6", amt: 823000, srcs: [{ src: "tradeDesign|w:d4|w:d6", label: "展覽設計委託", amt: 823000 }] },
-      { from: "w:d6", to: "w:d2", amt: 642000, srcs: [{ src: "tradeDesign|w:d6|w:d2", label: "展覽設計委託", amt: 642000 }] },
-      { from: "w:d3", to: "w:d6", amt: 461000, srcs: [{ src: "tradeDesign|w:d3|w:d6", label: "展覽設計委託", amt: 461000 }] },
-      { from: "w:d5", to: "w:d1", amt: 1180000, srcs: [{ src: "tradeDesign|w:d5|w:d1", label: "展覽設計委託", amt: 1180000 }] },
-      { from: "w:d0", to: "w:d2", amt: 999000, srcs: [{ src: "tradeTax|w:d0|w:d2", label: "稅與規費", amt: 999000 }] },
-      { from: "w:d2", to: "w:d4", amt: 818000, srcs: [{ src: "tradeTax|w:d2|w:d4", label: "稅與規費", amt: 818000 }] },
-      { from: "w:d4", to: "w:d0", amt: 637000, srcs: [{ src: "tradeTax|w:d4|w:d0", label: "稅與規費", amt: 637000 }] },
-      { from: "w:d1", to: "w:d4", amt: 456000, srcs: [{ src: "tradeTax|w:d1|w:d4", label: "稅與規費", amt: 456000 }] },
-      { from: "w:d0", to: "w:d6", amt: 5200000, srcs: [{ src: "wageNpc|w:d0|w:d6", label: "發薪水給 NPC 錢包", amt: 5200000 }] },
-      { from: "w:d6", to: "w:d0", amt: 2100000, srcs: [{ src: "wageBack|w:d6|w:d0", label: "NPC 薪水花回集團", amt: 2100000 }] },
-      { from: "w:d5", to: "budget", amt: 3900000, srcs: [{ src: "npcCrowdBudget", label: "散客的門票（家計出的）", amt: 3900000 }] },
-      { from: "w:d6", to: "museum", amt: 1700000, srcs: [{ src: "npcTicketMuseum", label: "NPC 的門票（NPC 錢包出的）", amt: 1700000 }] },
-      { from: "w:d6", to: "house", amt: 900000, srcs: [{ src: "npcFood", label: "NPC 在餐車花的", amt: 900000 }] },
-      { from: "w:d5", to: "w:d0", amt: 2400000, srcs: [{ src: "tradeHhGoods|w:d5|w:d0", label: "家計買日用品", amt: 2400000 }] },
-      { from: "w:d5", to: "gov", amt: 800000, srcs: [{ src: "tradeHhTax|w:d5|gov", label: "家計繳稅", amt: 800000 }] },
-      { from: "w:d5", to: "w:d1", amt: 600000, srcs: [{ src: "tradeHhFee|w:d5|w:d1", label: "家計付保險利息", amt: 600000 }] },
-      { from: "w:d2", to: "w:d5", amt: 3100000, srcs: [{ src: "tradeWage|w:d2|w:d5", label: "集團付薪水給家計", amt: 3100000 }] },
-      { from: "gb", to: "players", amt: 1250000, srcs: [{ src: "pLoan", label: "佩佩銀行借給館友", amt: 1500000 }, { src: "pLoanBack", label: "館友還款", amt: -250000 }] },
-      { from: "gb", to: "players", amt: 90000, srcs: [{ src: "pBankInt", label: "存款利息（佩佩銀行付給館友）", amt: 90000 }] },
-      { from: "players", to: "gb", amt: 420000, srcs: [{ src: "pBond", label: "館友買館債（錢進佩佩銀行）", amt: 420000 }] },
-      { from: "house", to: "gb", amt: 3000000, srcs: [{ src: "hdepIn", label: "莊家存款進佩佩銀行", amt: 3300000 }, { src: "hdepOut", label: "莊家領回存款", amt: -300000 }] },
-      { from: "gb", to: "house", amt: 110000, srcs: [{ src: "hdepInt", label: "莊家存款利息", amt: 110000 }, { src: "gbSweepH", label: "盈餘分給莊家 30%", amt: 0 }] },
-      { from: "gb", to: "budget", amt: 260000, srcs: [{ src: "gbSweepB", label: "盈餘分給博物館資金 70%", amt: 260000 }] },
-      { from: "w:d3", to: "w:d4", amt: 700000, srcs: [{ src: "tradeGoods|w:d3|w:d4", label: "跨海集團賣貨給學校集團", amt: 700000 }] },
-      { from: "w:d6", to: "w:d2", amt: 450000, srcs: [{ src: "tradeRev|w:d6|w:d2", label: "公共付給島嶼集團的營收", amt: 450000 }] },
-      { from: "w:d4", to: "w:d1", amt: 180000, srcs: [{ src: "tradeLoan|w:d4|w:d1", label: "學校集團存進金融集團", amt: 180000 }] },
-      { from: "w:d0b", to: "w:d0a", amt: 80000, srcs: [{ src: "demoB", label: "物流費", amt: 80000 }] },
-      { from: "world", to: "house", amt: 300000, srcs: [{ src: "npcFood", label: "NPC 在餐車花的", amt: 300000 }] },
-    ] },
-  };
-}
 // ---------- 接上伺服器（11-13，主 session）：casino act bankHall 的回答換成畫面要的格式 ----------
 // 伺服器的 % 是「幾 %」（0.1 ＝ 0.1%），畫面的 pctText 吃小數（0.001），這裡換；還沒做的（股票、財報）給 null，頁籤寫「即將開放」
 const P100 = x => (Number(x) || 0) / 100;
