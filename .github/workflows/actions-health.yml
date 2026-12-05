@@ -10,6 +10,7 @@ permissions:
   actions: read
   issues: write
   contents: read
+  pull-requests: read # 12-05：查超過 7 天沒併、沒開 PR 的遠端分支
 
 jobs:
   check:
@@ -20,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: 看過去 24 小時
+      - name: 看過去 24 小時、repo 設定、舊分支
         env:
           GH_TOKEN: ${{ github.token }}
         run: node tools/check/actions_health.cjs --issue

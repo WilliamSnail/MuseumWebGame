@@ -3,6 +3,7 @@
 //   node tools/check/actions_health.cjs          印出過去 24 小時失敗的（本機看用，要有 gh）
 //   node tools/check/actions_health.cjs --issue  有失敗就開 issue 或在開著的那則下面留言（.github/workflows/actions-health.yml 用）
 // 只看 main 上的、排程的、手動的；PR 分支上的 CI 失敗是開發中的正常情況，不算。
+// 12-05 加兩項：repo 設定（合併後自動刪分支、只准一般的 merge）被改掉；超過 7 天、沒開 PR、也沒併的遠端分支。
 const { spawnSync } = require("../dev/child.cjs");
 const TITLE = "自動流程失敗通報";
 const gh = args => { const r = spawnSync("gh", args, { encoding: "utf8" }); if (r.status !== 0) throw new Error("gh " + args.join(" ") + "：" + r.stderr); return r.stdout; };
@@ -20,14 +21,56 @@ function report(body) {
   if (open) gh(["issue", "comment", String(open.number), "--body", body]);
   else gh(["issue", "create", "--title", TITLE, "--body", body]);
 }
+// ---------- 12-05（翊文：「防止分支堆積」）：repo 設定、舊分支 ----------
+// repo 設定（GitHub 的設定不在 repo 裡，被改掉不會有人發現）：合併後自動刪分支要開著；只准一般的 merge（squash、rebase 合併的分支 git 認不出已併，會堆積）。
+// 看不到的欄位（權限不夠）不算錯，只記一句。純函式
+const REPO_WANT = { delete_branch_on_merge: true, allow_merge_commit: true, allow_squash_merge: false, allow_rebase_merge: false };
+function settingsProblems(repo) {
+  const bad = [];
+  for (const [k, want] of Object.entries(REPO_WANT)) if (repo && typeof repo[k] === "boolean" && repo[k] !== want) bad.push(`repo 設定 \`${k}\` 是 ${repo[k]}，應該是 ${want}`);
+  return bad;
+}
+// 舊分支：比 main 多 commit（還沒併）、最後一個 commit 超過 7 天、沒有開著的 PR、也不是已合併 PR 的 head（squash 合併）。純函式
+// branches：[{ name, sha, aheadBy, lastMs }]
+function staleBranches(branches, { openHeads = new Set(), mergedHeads = new Set(), now = Date.now(), days = 7 } = {}) {
+  return branches.filter(b => b.name !== "main" && b.aheadBy > 0 && now - b.lastMs > days * 86400e3 && !openHeads.has(b.name) && !mergedHeads.has(b.sha)).map(b => b.name);
+}
+const api = path => JSON.parse(gh(["api", path]));
+const apiAll = path => gh(["api", "--paginate", path, "--jq", ".[]"]).split("\n").filter(Boolean).map(l => JSON.parse(l));
+function collect() {
+  const repoName = JSON.parse(gh(["repo", "view", "--json", "nameWithOwner"])).nameWithOwner;
+  const out = { settings: [], stale: [], notes: [] };
+  try { out.settings = settingsProblems(api(`repos/${repoName}`)); } catch (e) { out.notes.push("看不到 repo 設定：" + e.message.slice(0, 120)); }
+  try {
+    const open = new Set(apiAll(`repos/${repoName}/pulls?state=open&per_page=100`).map(p => p.head.ref));
+    const merged = new Set(apiAll(`repos/${repoName}/pulls?state=closed&per_page=100`).filter(p => p.merged_at).map(p => p.head.sha));
+    const list = [];
+    for (const b of apiAll(`repos/${repoName}/branches?per_page=100`)) {
+      if (b.name === "main" || open.has(b.name) || merged.has(b.commit.sha)) continue;
+      const c = api(`repos/${repoName}/compare/main...${encodeURIComponent(b.name)}`);
+      const last = (c.commits || []).slice(-1)[0];
+      list.push({ name: b.name, sha: b.commit.sha, aheadBy: c.ahead_by, lastMs: last ? Date.parse(last.commit.committer.date) : 0 });
+    }
+    out.stale = staleBranches(list, { openHeads: open, mergedHeads: merged });
+  } catch (e) { out.notes.push("看不到分支：" + e.message.slice(0, 120)); }
+  return out;
+}
+function body(bad, extra) {
+  const parts = [];
+  if (bad.length) parts.push(`過去 24 小時失敗的自動流程：\n\n${text(bad)}`);
+  if (extra.settings.length) parts.push(`repo 設定被改掉了（docs/操作/GitHub流程和金鑰.md「repo 設定」）：\n\n${extra.settings.map(s => "- " + s).join("\n")}`);
+  if (extra.stale.length) parts.push(`超過 7 天、沒有開著的 PR、也沒併的遠端分支（${extra.stale.length} 支；還要的就開 PR，不要的刪掉）：\n\n${extra.stale.map(s => "- `" + s + "`").join("\n")}`);
+  return parts.length ? parts.join("\n\n") + "\n\n（tools/check/actions_health.cjs 每天自動整理；修好之後把這則 issue 關掉）" : "";
+}
 if (require.main === module) {
   const runs = JSON.parse(gh(["run", "list", "--limit", "200", "--json", "workflowName,conclusion,createdAt,headBranch,event,url"]));
-  const bad = failures(runs);
-  if (!bad.length) { console.log("過去 24 小時沒有失敗的自動流程"); process.exit(0); }
-  const body = `過去 24 小時失敗的自動流程：\n\n${text(bad)}\n\n（tools/check/actions_health.cjs 每天自動整理；修好之後把這則 issue 關掉）`;
-  console.log(body);
+  const bad = failures(runs), extra = collect();
+  extra.notes.forEach(n => console.log("（" + n + "）"));
+  const b = body(bad, extra);
+  if (!b) { console.log("過去 24 小時沒有失敗的自動流程；repo 設定照舊；沒有堆著的舊分支"); process.exit(0); }
+  console.log(b);
   if (process.argv.includes("--issue")) {
-    report(body);
+    report(b);
   }
 }
-module.exports = { failures, text, report };
+module.exports = { failures, text, report, settingsProblems, staleBranches, body, REPO_WANT };

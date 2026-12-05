@@ -53,3 +53,19 @@
 - **部署完的當天更新**：`deploy.yml` 合併到 main、部署成功後，自動把當天的「館方公告」整理發到 Discord。
 - 所以：**每週內容、每天的館訊、活動開跑的通知都是自動的**。手動的 `discord-announce.yml` 只用在翊文另外交代的公告（例如改版說明）。
 - 臨時加活動（例如 11-12 的「掉進地下的找零」）：寫進這週的 `week.json` 的 `events`，跑 `node tools/content/day/week_check.cjs content/weeks/<週>`，走 PR 上線；開跑時 Discord 會自己發。
+
+## 六、repo 設定（GitHub 上的，不在 repo 裡）
+
+GitHub 的設定不在 repo 裡，下一個人看不到，所以寫在這裡。12-05 翊文：「防止分支堆積」。
+
+| 設定 | 值 | 為什麼 |
+|---|---|---|
+| 合併後自動刪分支（`delete_branch_on_merge`） | 開 | 以前合併後不刪，遠端堆到 1,100 多支 |
+| 一般的 merge（`allow_merge_commit`） | 開 | `ship` 用的就是這個 |
+| squash 合併（`allow_squash_merge`） | 關 | squash 合併的分支 git 認不出「已併」，會一直堆著（PR 870～954 那批就是這樣） |
+| rebase 合併（`allow_rebase_merge`） | 關 | 同上 |
+
+- main 的保護設定不動（AGENTS.md 第 6 節）。
+- `tools/check/actions_health.cjs`（每天 20:10 的「自動流程健康檢查」）會查：上面的設定被改掉、超過 7 天沒併也沒開 PR 的遠端分支。有就寫進 issue「自動流程失敗通報」。
+- 本機分支由 `tools/dev/wt_clean.cjs` 收（`ship` 上線後在背景跑）：工作副本收掉時一起刪它的分支；已併進 main、或剛好是已合併 PR 的 head（squash 合併的）、沒有工作副本在用、6 小時內沒 commit 的分支也刪。`node tools/dev/wt_clean.cjs` 只列出來，`--do` 才刪。
+- 要改回來：repo 的 Settings → General → Pull Requests；或 `gh api -X PATCH repos/WilliamSnail/MuseumWebGame -F allow_squash_merge=true`。改之前先改這張表和 actions_health 的 `REPO_WANT`。
