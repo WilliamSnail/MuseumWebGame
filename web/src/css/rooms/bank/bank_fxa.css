@@ -1,0 +1,56 @@
+/* 外資帳戶（rooms/bank/bank_fxa.js、bank_usd.js）：帳戶頁、現貨換匯、美股付法。前綴 bank-fxa-（bank- 底下，docs/規則/class名單.md） */
+.bank-fxa-total { display: grid; gap: 8px; padding: 10px 14px; border: 2px solid #D6B25E; border-radius: 12px; background: linear-gradient(160deg, #2C4170, #162441); }
+.bank-fxa-total > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; color: #F3DFA6; }
+.bank-fxa-total > p b { font-family: Georgia, "Times New Roman", serif; font-size: 1.9rem; font-variant-numeric: tabular-nums; color: #FFFFFF; }
+.bank-fxa-total > p em { font-style: normal; font-size: var(--type-small, .75rem); }
+.bank-fxa-total dl { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0; font-size: var(--type-small, .8125rem); }
+.bank-fxa-total dl div { display: flex; gap: 8px; }
+.bank-fxa-total dt { color: #A9B4C8; }
+.bank-fxa-total dd { margin: 0; font-weight: 700; color: #FFFFFF; font-variant-numeric: tabular-nums; }
+.bank-fxa-cap { display: grid; gap: 4px; font-size: var(--type-small, .75rem); color: #A9B4C8; }
+.bank-fxa-cap i { display: block; height: 8px; border-radius: 99px; background: #0F192B; overflow: hidden; }
+.bank-fxa-cap s { display: block; height: 100%; background: linear-gradient(90deg, #C8A25A, #F0D995); text-decoration: none; }
+
+.bank-fxa-curs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 10px; }
+.bank-fxa-cur { display: grid; gap: 6px; align-content: start; min-width: 0; padding: 10px 12px; border: 1px solid rgba(214, 178, 94, .65); border-radius: 12px; background: rgba(255, 255, 255, .06); }
+.bank-fxa-cur header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.bank-fxa-cur header b { color: #F3DFA6; }
+.bank-fxa-cur header small { margin-left: auto; font-size: var(--type-tiny, .6875rem); color: #A9B4C8; white-space: nowrap; }
+.bank-fxa-bal { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #FFFFFF; }
+.bank-fxa-cur.none .bank-fxa-bal { color: #7F8AA1; }
+.bank-fxa-worth { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 10px; margin: 0; font-size: var(--type-small, .75rem); color: #A9B4C8; }
+.bank-fxa-worth .up { color: var(--money-up); font-weight: 700; }
+.bank-fxa-worth .down { color: var(--money-down); font-weight: 700; }
+.bank-fxa-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bank-fxa-acts .bank-btn { min-height: 40px; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+
+/* 手機：總額壓矮，第壹張幣卡要在第壹屏看得到 */
+.bank-fxa.phone .bank-fxa-total { gap: 4px; padding: 8px 12px; }
+.bank-fxa.phone .bank-fxa-total > p b { font-size: 1.5rem; }
+.bank-fxa.phone .bank-fxa-total dl { gap: 2px 14px; font-size: var(--type-small, .75rem); }
+.bank-fxa.phone .bank-fxa-curs { gap: 8px; margin-top: 8px; }
+.bank-fxa.phone .bank-fxa-cur { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+.bank-fxa.phone .bank-fxa-cur header, .bank-fxa.phone .bank-fxa-acts { grid-column: 1 / -1; }
+.bank-fxa.phone .bank-fxa-bal { font-size: 1.3rem; }
+.bank-fxa.phone .bank-fxa-worth { flex-direction: column; align-items: flex-end; justify-content: center; }
+
+/* 排隊、掛單：取消鈕放右邊，不要整排 */
+.bank-fxa-q { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.bank-fxa-q header, .bank-fxa-q p { grid-column: 1; }
+.bank-fxa-q .bank-fxa-x { grid-column: 2; grid-row: 1 / span 2; min-height: 40px; padding: 0 16px; }
+
+.bank-fxa-use { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: var(--type-small, .8125rem); color: #EEF1F6; }
+.bank-fxa-use b { display: inline-block; min-width: 4em; color: #F3DFA6; }
+
+/* 外匯頁：現貨／槓桿、現貨的幣別和三句重點 */
+.bank-fxa-kind { grid-column: 1 / -1; }
+.bank-fxa-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bank-fxa-pick .bank-fx-pair { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "rate"; }
+.bank-fxa-pick .bank-fx-rate { font-size: 1.15rem; }
+.bank-fxa-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bank-fxa-facts li { padding: 2px 10px; border: 1px solid #F0C469; border-radius: 99px; background: rgba(240, 196, 105, .13); font-size: var(--type-small, .75rem); font-weight: 700; color: #F7EBCB; }
+
+/* 美股下單：付法、美金價 */
+.bank-fxa-pay { display: grid; gap: 4px; min-width: 0; }
+.bank-fxa-usprice { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.bank-fxa-usprice small { font-size: var(--type-small, .75rem); color: #A9B4C8; }
