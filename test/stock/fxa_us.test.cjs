@@ -309,7 +309,7 @@ T("開關開著時早上固定匯率（H.fx）算不進任何錢：改掉它結�
 T("結構：美股改用美金的檔不讀早上固定匯率", () => {
   const raw = f => fs.readFileSync(path.join(__dirname, "..", "..", "shared", f), "utf8");
   const code = text => text.split(/\r?\n/).map(l => l.split("//")[0]).join(" "); // 去掉註解
-  for (const f of ["stock/fxa_us.js", "stock/lev.js", "stock/fxa.js", "bank/debt.js"]) assert.ok(!/\b(H|SH|stk)\.fx\b/.test(code(raw(f))), f + " 不能讀 house.stk.fx");
+  for (const f of ["stock/fxa_us.js", "stock/lev.js", "stock/fxa.js", "bank/debt.js", "bank/invest.js", "bank/advisor.js"]) assert.ok(!/\b(H|SH|stk)\.fx\b/.test(code(raw(f))), f + " 不能讀 house.stk.fx");
   const whole = raw("stock/out.js"), out = code(whole), us = code(whole.slice(whole.indexOf("美股改用美金（決定 0177、docs"), whole.indexOf("玩家按了「看過了」")));
   assert.ok(us.length > 1000); assert.ok(!/\bH\.fx\b|stk\.fx\b|stFxOf|stPxMult/.test(us), "out.js 的美金那幾條路不能用早上匯率");
   assert.ok(/stPxMult = \(H, id\) => \(casFxaUsd\(id\) \? 1 :/.test(out), "開著時美股倍數是 1");

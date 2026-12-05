@@ -43,6 +43,13 @@
  },
  "gaps": [
   {
+   "row": "fxa",
+   "kind": "none",
+   "id": "FXA1",
+   "reason": "外資帳戶的外幣館友證不另外顯示，只算進淨值（docs/規劃/經濟/外資帳戶規劃.md 的建議）",
+   "since": "2026-12-06"
+  },
+  {
    "row": "trials",
    "kind": "none",
    "id": "D6",

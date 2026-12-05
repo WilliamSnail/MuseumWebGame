@@ -2,7 +2,6 @@
 //  算錢的匯率只看每分鐘的價 house._fx（casFxApply 掛上去的），早上固定匯率 H.fx 不能拿來算錢（test/stock/fxa_us.test.cjs 擋）。
 import { NUM } from "../core/config.js";
 import { casPoolWorldOut, casWorldOut } from "../casino/book.js";
-import { casNum } from "../casino/core.js";
 import { fxGameDay, fxIdx } from "./fx.js";
 import { casFxaFix, casFxaOn, fxaSpend } from "./fxa_wallet.js";
 import { mkLen, stockIsUs, usIdx, usOpenMs } from "./tw.js";
@@ -14,7 +13,7 @@ export const fxaIsAcct = w => !!w && typeof w.put === "number" && "since" in w;
 // 欠錢：不能拿籌碼換美金
 export const fxaOwes = (w, day) => !!w && (w.chips < 0 || !!(w.loan && Array.isArray(w.loan.list) && w.loan.list.some(x => x && day > x.due)));
 // 美分 → 畫面的字
-export const fxaUsdText = c => { const a = Math.abs(Math.round(c)); return (c < 0 ? "-" : "") + "$" + casNum(Math.floor(a / 100)) + "." + String(a % 100).padStart(2, "0"); };
+export const fxaUsdText = c => { const a = Math.abs(Math.round(c)); return (c < 0 ? "-" : "") + "$" + Math.floor(a / 100).toLocaleString("en-US") + "." + String(a % 100).padStart(2, "0"); };
 // 玩家打的美金金額（元，最多兩位小數）→ 美分；看不懂回 0
 export const fxaUsdArg = v => { const n = Number(String(v == null ? "" : v).replace(/[,，$\s]/g, "")); return Number.isFinite(n) && n > 0 ? Math.floor(n * 100 + 1e-6) : 0; };
 // 遊戲日和那天第幾分鐘 → 毫秒（05:00 換日 ＝ UTC+3）
