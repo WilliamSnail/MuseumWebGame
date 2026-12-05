@@ -103,4 +103,19 @@ later.push((async () => {
     pass++;
   } catch (e) { fail++; console.log("FAIL digest-now", e.message); }
 })());
+T("找館友：完全壹樣優先，沒有才部分比對；好幾位就不選、只給遮過的提示", () => {
+  const { findMembers } = require("../../tools/fb/fb_task.cjs");
+  const docs = [{ id: "a", nick: "Yuga Real" }, { id: "b", nick: "小明" }, { id: "c", nick: "yuga" }, { id: "d", nick: "Sandy" }, { id: "e" }];
+  assert.deepStrictEqual(findMembers(docs, " YUGA ").hits.map(d => d.id), ["c"], "完全壹樣的優先，不會連 Yuga Real 壹起");
+  assert.strictEqual(findMembers(docs, "yuga").how, "exact");
+  const one = findMembers(docs, "real");
+  assert.deepStrictEqual([one.how, one.hits.map(d => d.id)], ["part", ["a"]], "部分比對只有壹位就用他");
+  assert.deepStrictEqual(findMembers(docs, "sand").hits.map(d => d.id), ["d"], "名字裡的 s 不能被吃掉（舊的 copy-status 寫成 /s+/）");
+  const many = findMembers([{ id: "a", nick: "Yuga Real" }, { id: "c", nick: "yugachu" }], "yuga");
+  assert.deepStrictEqual([many.how, many.hits.length], ["many", 0], "好幾位不選");
+  assert.deepStrictEqual(many.hint, ["Y＊＊＊＊＊＊＊（8 字）", "y＊＊＊＊＊＊（7 字）"], "提示只露第壹個字和字數");
+  assert.ok(!many.hint.join("").includes("Real") && !many.hint.join("").includes("chu"), "紀錄是公開的，不印完整暱稱");
+  assert.strictEqual(findMembers(docs, "不存在").how, "none");
+  assert.strictEqual(findMembers(docs, "  ").how, "none", "空的不比對（不然每個人都含空字串）");
+});
 Promise.all(later).then(() => { console.log(`${pass} passed, ${fail} failed（Firebase 的固定動作）`); process.exit(fail ? 1 : 0); });
