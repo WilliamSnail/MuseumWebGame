@@ -5,7 +5,7 @@
 //        粗細＝今天流多少（取對數）、圓片數量跟著多壹點（上限 6 個壹條）。點線上的金額小牌或方塊，下面列出是哪些來源。
 //  只給合計和來源標籤，沒有個別館友和 NPC 的名字。介面字用「壹」。
 // ================================================================
-import { h } from "../../core/ui_core.js";
+import { h } from "../../core/ui_dom.js";
 
 let NM = {}; // 這次畫的節點 id → { name, note, tier, org, bal, parent }（資料來自伺服器 flow.nodes：名單、單位、來源表變了就自己跟著變）
 const fmt = n => Number(Math.round(n)).toLocaleString("en-US");

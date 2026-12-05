@@ -13,7 +13,7 @@ import { describePepe, fromKey, isFree, nowMs } from "../../../shared/core/logic
 import { canFuseOne, fusionLeft, fusionPrice } from "../../../shared/core/systems.js";
 import { PARTY, canStartParty, fixParty, partyMembers } from "../../../shared/social/party.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, FRIEND_ACTIONS, P, UI, btn, collectionItems, h, itemHTML, note, snd, titleOfId, titleTag } from "../core/ui_core.js";
+import { ADDONS, FRIEND_ACTIONS, P, collectionItems, itemHTML, titleOfId, titleTag } from "../core/ui_core.js"; import { UI, btn, h, note, snd } from "../core/ui_dom.js";
 import { overlay } from "./ui_board.js";
 import { learnText } from "../../../shared/core/shop.js";
 

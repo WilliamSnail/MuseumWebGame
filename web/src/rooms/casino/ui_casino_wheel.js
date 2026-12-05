@@ -6,7 +6,7 @@
 // ================================================================
 import { casNum } from "../../../../shared/casino/core.js";
 import { WHEEL_COLORS, WHEEL_RARITIES, WHEEL_SLOTS, WHEEL_SPECIAL } from "../../../../shared/casino/wheel.js";
-import { ADDONS, h, snd, wait } from "../../core/ui_core.js";
+import { ADDONS } from "../../core/ui_core.js"; import { h, snd, wait } from "../../core/ui_dom.js";
 import { casinoAct, casinoGiver, casinoRefresh, casinoState } from "./ui_casino.js";
 import { gameIntro, howTo } from "./ui_casino_felt.js";
 import { sbAdd, sbBar, sbInfoLoad, sbList, sbNew, sbOpt, sbResult, sbShowResult } from "./ui_casino_sb.js";

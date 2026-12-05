@@ -8,7 +8,7 @@
 import { NUM } from "../../../../shared/core/config.js";
 import { casWkBase, casWkCondText, casWkProgress, casWkVisible } from "../../../../shared/casino/week.js";
 import { NET } from "../../core/net_firebase.js";
-import { PANELS, UI, btn, h, icon, note, snd } from "../../core/ui_core.js";
+import { PANELS } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd } from "../../core/ui_dom.js";
 
 // 伺服器最後給的進度（casWkView 的樣子）。at 是拿到的時間（performance.now）
 export const CAS_WK = { view: null, at: 0 };

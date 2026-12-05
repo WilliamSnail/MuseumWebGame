@@ -10,7 +10,7 @@
 // ================================================================
 import { nowMs } from "../../../shared/core/logic.js";
 import { eventBarText, eventBars, eventEffect, eventLeftText, eventListLine, eventLive, eventNoticeText, eventRange, eventRunOf, eventTag, eventWhen, eventsFromWeeks, eventsToNotify } from "../../../shared/story/events.js";
-import { ADDONS, HIDE_CHROME, P, PANELS, UI, every, h, icon, navTo, note, readJSON, snd, sndFile } from "../core/ui_core.js";
+import { ADDONS, HIDE_CHROME, P, PANELS, navTo, readJSON } from "../core/ui_core.js"; import { UI, every, h, icon, note, snd, sndFile } from "../core/ui_dom.js";
 
 // 只讀正式週的 week.json（備用週沒有日期，不會有活動）
 const RAW = import.meta.glob("../../../content/weeks/*/week.json", { eager: true, import: "default" });

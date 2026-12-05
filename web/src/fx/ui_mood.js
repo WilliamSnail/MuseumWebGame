@@ -10,7 +10,7 @@
 import { heatOf, roomHeats, roomMood } from "../../../shared/social/room_mood.js";
 import { eventBars } from "../../../shared/story/events.js";
 import { todayStr } from "../../../shared/core/logic.js";
-import { ADDONS, UI, every, h } from "../core/ui_core.js";
+import { ADDONS } from "../core/ui_core.js"; import { UI, every, h } from "../core/ui_dom.js";
 import { allEvents } from "../panels/ui_events.js";
 
 const LAYERS = new Set();

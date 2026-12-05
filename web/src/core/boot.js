@@ -10,7 +10,7 @@ import { visitorEvery } from "../../../shared/core/systems.js";
 import { tabQuiet } from "../../../shared/game/quiet.js";
 import { nowMs } from "../../../shared/core/logic.js";
 import { NET } from "./net_firebase.js";
-import { $, planPortrait, FIT, P, PANELS, SAVE, UI, applyHolidayLook, applySettings, buildNav, clearHeld, go, h, motionOff, note, persist, noteRetasked, quirkTick, readJSON, rerender, setImg, setSave, snd, toggleMenu, updateDayClock, updateStatus } from "./ui_core.js"; import { trackGaze } from "./ui_strip.js";
+import { FIT, P, PANELS, SAVE, applyHolidayLook, applySettings, buildNav, clearHeld, go, persist, noteRetasked, quirkTick, readJSON, rerender, setImg, setSave, toggleMenu, updateDayClock, updateStatus } from "./ui_core.js"; import { $, planPortrait, UI, h, motionOff, note, snd } from "./ui_dom.js"; import { trackGaze } from "./ui_strip.js";
 import { dailyRecovery } from "../rooms/ui_rooms_main.js";
 import { visitorCard } from "../rooms/ui_rooms_collect.js";
 import { netBoot } from "../panels/ui_login.js";

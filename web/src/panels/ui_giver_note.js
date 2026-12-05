@@ -8,7 +8,7 @@
 // ================================================================
 import { todayStr } from "../../../shared/core/logic_base.js";
 import { giverName } from "../../../shared/story/core.js";
-import { ADDONS, btn, closeOnOutside, h, miniLayer } from "../core/ui_core.js";
+import { ADDONS, closeOnOutside, miniLayer } from "../core/ui_core.js"; import { btn, h } from "../core/ui_dom.js";
 import { giverLoad, giverOffer, giverTalk, giverWatch } from "./ui_giver_talk.js";
 import { giverTaskLine } from "./ui_story.js";
 import { GIVER_WHERE, giverAv } from "./ui_tasks.js";

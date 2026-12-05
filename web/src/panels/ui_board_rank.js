@@ -10,7 +10,7 @@ import { NUM } from "../../../shared/core/config.js";
 import { fill } from "../../../shared/core/logic.js";
 import { boardGroups, boardPeriodText, boardValueText, boardViewOf } from "../../../shared/social/board.js";
 import { NET } from "../core/net_firebase.js";
-import { PANELS, h, icon, snd, titleTag } from "../core/ui_core.js";
+import { PANELS, titleTag } from "../core/ui_core.js"; import { h, icon, snd } from "../core/ui_dom.js";
 import { overlay } from "./ui_board.js";
 
 const T = BOARD_TEXT;

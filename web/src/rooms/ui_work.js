@@ -13,7 +13,7 @@ import { casFill, casNum } from "../../../shared/casino/core.js";
 import { jobInfo } from "../../../shared/core/legacy.js";
 import { freeSlots, visitorName, workCandidates, workingVisitor } from "../../../shared/social/visitors.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, SAVE, UI, btn, h, miniLayer, note, persist, rerender, snd } from "../core/ui_core.js";
+import { ADDONS, SAVE, miniLayer, persist, rerender } from "../core/ui_core.js"; import { UI, btn, h, note, snd } from "../core/ui_dom.js";
 import { reloadSave, refreshLogin } from "../panels/ui_login.js";
 import { addVisitorFlow } from "./ui_rooms_main.js";
 import { casinoRefresh } from "./casino/ui_casino.js";

@@ -4,7 +4,7 @@
 //  旅客說的話（答應、婉拒、桌上的話）記進交談紀錄的旅客那本（ui_traveler_talk.js）。
 // ================================================================
 import { NET } from "../../core/net_firebase.js";
-import { btn, h, miniLayer, snd } from "../../core/ui_core.js";
+import { miniLayer } from "../../core/ui_core.js"; import { btn, h, snd } from "../../core/ui_dom.js";
 import { npcName } from "../../panels/ui_npc_card.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 

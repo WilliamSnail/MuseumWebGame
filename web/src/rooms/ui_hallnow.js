@@ -11,7 +11,7 @@ import { matesByRoom } from "../../../shared/social/mates.js";
 import { NPC_ROSTER } from "../../../shared/npc/roster.js";
 import { NUM } from "../../../shared/core/config.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, UI, btn, closeOnOutside, every, h, miniLayer } from "../core/ui_core.js";
+import { ADDONS, closeOnOutside, miniLayer } from "../core/ui_core.js"; import { UI, btn, every, h } from "../core/ui_dom.js";
 import { crowdMoodLine, npcSanBadge } from "../core/ui_stat.js";
 import { npcName } from "../panels/ui_npc_card.js";
 

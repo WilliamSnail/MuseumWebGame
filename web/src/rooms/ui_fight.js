@@ -10,7 +10,7 @@ import { NUM } from "../../../shared/core/config.js";
 import { FIGHT_MOVES, FIGHT_ROLE_TEXT, fightTraitOf, fightTraitText } from "../../../shared/cellar/fight.js";
 import { COOP } from "../../../shared/coop/base.js";
 import { nowMs } from "../../../shared/core/logic.js";
-import { btn, celebrateEl, diceWords, h, itemHTML, snd, sndFile } from "../core/ui_core.js";
+import { diceWords, itemHTML } from "../core/ui_core.js"; import { btn, celebrateEl, h, snd, sndFile } from "../core/ui_dom.js";
 import { FIGHT_SFX, fightSfxKey } from "../../../shared/game/fight_sfx.js";
 
 const ACT_TEXT = { push: "推", see: "看穿", calm: "安撫", guard: "擋", flee: "逃跑", retreat: "撤退", point: "指出弱點", taunt: "引開", inspire: "鼓舞", share: "分膽", comfort: "安慰", reveal: "看清" };

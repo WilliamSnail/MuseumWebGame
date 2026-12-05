@@ -4,7 +4,7 @@
 //   2. 橫拿的版面在 css/core/landscape.css。
 // 「先用直的」記在這台裝置（localStorage，不進存檔、不上傳）；設定頁可以再打開。規則在 shared/core/orient.js。
 import { askLandscapeLock, readOrientSkip, writeOrientSkip } from "../../../shared/core/orient.js";
-import { h } from "./ui_core.js";
+import { h } from "./ui_dom.js";
 
 let skipMem = false; // 不能寫 localStorage 的環境（無痕、被擋）：只記在這次
 // 有些瀏覽器光是「拿」localStorage 就會丟錯（被擋的時候）：包起來，讓 shared/core/orient.js 的 try 接得住

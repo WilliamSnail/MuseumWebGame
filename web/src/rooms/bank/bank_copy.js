@@ -2,7 +2,7 @@
 // 資料和動作都走 casinoCopy（functions/casino/copy.js）；錢怎麼算在 shared/casino/copy.js，這裡只畫畫面。
 // 在帶單帳戶下單＝銀行最上面切到帶單帳戶（bank_lead.js），這裡只管撥錢、拿回、開關。
 // 不 import ui_bank.js（不准繞圈）：面板、數字欄這些由 ui_bank.js 傳進來（kit）；館友證用 ADDONS.copyPass 叫這裡。
-import { ADDONS, UI, bankSay, btn, closeOnOutside, h, miniLayer, navTo, note, rerender, setChips, snd } from "../../core/ui_core.js";
+import { ADDONS, closeOnOutside, miniLayer, navTo, rerender, setChips } from "../../core/ui_core.js"; import { UI, bankSay, btn, h, note, snd } from "../../core/ui_dom.js";
 import { NET } from "../../core/net_firebase.js";
 import { bankSfx } from "../../fx/bank_sfx.js";
 import { NUM } from "../../../../shared/core/config.js";
