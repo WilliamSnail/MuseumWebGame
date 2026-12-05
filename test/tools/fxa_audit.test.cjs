@@ -33,7 +33,8 @@ T("搬家前（開關關著）：股數、市值（籌碼）、跟單帳戶、�
 T("搬家後：股數對基準一樣、市值照美金 × 匯率、外幣對帳本（含美金保證金）、搬了幾個", () => {
   const base = A.parseBase(A.baseText(A.audit({ house: {}, wallets: before(), usIds, px: { bigindex: 1000, greeneye: 250.5 }, on: false })));
   const ws = before();
-  ws[0].fxa = { mig: 1, bal: { USD: 1234, JPY: 500, EUR: 0 }, hold: { USD: 100 } };
+  ws[0].fxa = { mig: "2026-12-06", bal: { USD: 1000, JPY: 500, EUR: 0 }, hold: { USD: 100 }, holdTwd: 300 };
+  ws[0].cp.lead.fxa = { bal: { USD: 234 }, holdTwd: 50 }; // 子錢包的外幣也要算進去（12-06）
   ws[0].lev.pos[0] = { id: "greeneye", cur: "USD", margin: 1550, qty: 100 }; // 美分
   const house = { ext: -42, fxa: { led: { USD: { swapIn: 2000, buy: 884 }, JPY: { swapIn: 500 }, EUR: {} } } };
   const r = A.audit({ house, wallets: ws, usIds, px: { bigindex: 31.25, greeneye: 7.83 }, on: true, usdRate: 32, gap: 0 });
@@ -42,6 +43,7 @@ T("搬家後：股數對基準一樣、市值照美金 × 匯率、外幣對帳�
   assert.strictEqual(r.levMarginUsd, 15.5);
   assert.strictEqual(r.diff.USD, 1234 + 100 + 1550 - 2884, "美金：餘額＋鎖住＋保證金（美分）對帳本");
   assert.strictEqual(r.diff.JPY, 0);
+  assert.strictEqual(r.holdTwd, 350, "鎖住的籌碼含子錢包");
   const L = A.lines(r, base).join("\n");
   assert.ok(L.includes("對基準：股數 一樣") && L.includes("搬了 1 個錢包，還沒搬 1 個") && L.includes("JPY") && L.includes("對得上") && L.includes("house.ext：-42"));
 });

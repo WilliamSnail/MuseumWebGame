@@ -39,7 +39,7 @@ function audit({ house, wallets, usIds, px, on, usdRate, gap = null }) {
   const H = box(house) ? house : {};
   const r = { on: !!on, wallets: wallets.length, holders: 0, units: {}, unitsTotal: 0, valueTwd: 0, valueUsd: 0, copyUnits: 0,
     orders: 0, orderUnits: 0, orderHold: 0, lev: 0, levMarginTwd: 0, levMarginUsd: 0, levLegacy: 0,
-    fxaField: false, migrated: 0, notMigrated: 0, bal: {}, locked: {}, led: null, ledTotal: {}, diff: {}, ext: box(H) && "ext" in H ? nz(H.ext) : null, gap, usdRate: nz(usdRate) };
+    fxaField: false, holdTwd: 0, migrated: 0, notMigrated: 0, bal: {}, locked: {}, led: null, ledTotal: {}, diff: {}, ext: box(H) && "ext" in H ? nz(H.ext) : null, gap, usdRate: nz(usdRate) };
   for (const c of F.curs) { r.bal[c] = 0; r.locked[c] = 0; }
   for (const id of usIds) r.units[id] = 0;
   for (const w of wallets) {
@@ -63,14 +63,17 @@ function audit({ house, wallets, usIds, px, on, usdRate, gap = null }) {
       }
     }
     if (held) r.holders++;
-    if (box(w.fxa)) {
+    if (box(w.fxa)) { r.fxaField = true; if (w.fxa[F.mig]) r.migrated++; else r.notMigrated++; } else r.notMigrated++;
+    // 外幣：錢包本身加上跟單、帶單子錢包（12-06 數值平衡：子錢包也有自己的 fxa.bal、hold、holdTwd）
+    for (const { a } of accounts(w)) {
+      if (!box(a.fxa)) continue;
       r.fxaField = true;
-      if (w.fxa[F.mig]) r.migrated++; else r.notMigrated++;
       for (const c of F.curs) {
-        r.bal[c] += nz(box(w.fxa.bal) && w.fxa.bal[c]);
-        r.locked[c] += nz(box(w.fxa.hold) && w.fxa.hold[c]);
+        r.bal[c] += nz(box(a.fxa.bal) && a.fxa.bal[c]);
+        r.locked[c] += nz(box(a.fxa.hold) && a.fxa.hold[c]);
       }
-    } else r.notMigrated++;
+      r.holdTwd += nz(a.fxa.holdTwd);
+    }
   }
   const led = box(H.fxa) && box(H.fxa.led) ? H.fxa.led : null;
   if (led) {
@@ -106,6 +109,7 @@ function lines(r, base) {
   }
   if (r.led) for (const c of F.curs) L.push(`外幣 ${c}：餘額 ${fmt(r.bal[c])}＋鎖住 ${fmt(r.locked[c])}${c === "USD" ? `＋美金保證金 ${fmt(r.levMarginUsd * 100)}` : ""}（最小單位）對帳本 ${fmt(r.ledTotal[c])}：${r.diff[c] === 0 ? "對得上" : `差 ${fmt(r.diff[c])}`}`);
   else L.push("外幣帳：莊家還沒有 fxa.led 這個欄位");
+  if (r.fxaField) L.push(`排隊、掛單鎖住的籌碼（fxa.holdTwd，含跟單、帶單子錢包）：${fmt(r.holdTwd)}`);
   L.push(`海外那一池 house.ext：${r.ext == null ? "沒有這個欄位" : fmt(r.ext)}　最新日報的 gap：${r.gap == null ? "沒有" : fmt(r.gap)}`);
   L.push(`FXA_BASE ${baseText(r)}`);
   return L;
