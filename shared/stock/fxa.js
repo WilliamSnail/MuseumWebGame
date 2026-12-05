@@ -16,9 +16,9 @@ import { CAS_FXA, CAS_FXA_PAIRS } from "./fxa_text.js";
 import { FXA_IDS, casFxaFix, casFxaOn, casFxaRates, casFxaTwd, fxaDef, fxaGet, fxaMajor, fxaMinor, fxaOwned, fxaScale, fxaSpend } from "./fxa_wallet.js";
 
 // 排進佇列的單成交前後要做的事：FXA_FILL[kind] = { ready(w, house, q, nx, day, t) → true 或原因字串, fill(w, house, q, usdMinor, nx, day, t) → 字串陣列 }
-//  nx 是成交那一分鐘 { day, idx, px }。ready 不是 true：整張取消、鎖的錢全退、不收費。是 true：先換匯，再叫 fill。
+//  nx 是成交那一分鐘 { day, idx, px }。ready 回 null：先等，單子保留、下一次再問。回原因字串：整張取消、鎖的錢全退、不收費。回 true：先換匯，再叫 fill。
 //  kind "buy"、"lev"：usdMinor 是剛換到、放進 bal 的美分；q.lock 是付掉的籌碼。沒登記的話單子留著等。
-//  kind "sellBack"：不一定要登記；有登記的話 usdMinor 是剛換掉的美分。
+//  kind "sellBack"：不一定要登記；有登記的話 usdMinor 是剛換掉的美分，q.got 是實拿的籌碼。
 export const FXA_FILL = {};
 
 const fxaCfg = () => NUM.casino.fxa;
@@ -150,14 +150,17 @@ export function casFxaCancel(w, house, no, day, t) {
 }
 // 排一張別的系統的單：{ kind "buy"｜"lev"｜"sellBack", from, to, amt, name, … 其他欄位照存 }。
 //  amt 是最小單位的整數：buy、lev（台幣 → 美金）是籌碼；sellBack（美金 → 台幣）是美分。不受外幣上限、最低金額限制；欠錢時 buy、lev 一樣擋
-export function casFxaQueue(w, house, args, day, t) {
+//  opts.sys：系統代排的單（限價、停損單碰到價，子帳戶賣股、股利換回籌碼）。day、t 是觸發那一刻，不看現在有沒有新價（休市也排得進去），之後第一個新價成交
+export function casFxaQueue(w, house, args, day, t, opts) {
   const A = Object.assign({}, args || {}), kind = String(A.kind || ""), amt = A.amt;
   if (!casFxaOn()) return { ok: false, reason: CAS_FXA.off };
   const buying = kind === "buy" || kind === "lev";
   if (!buying && kind !== "sellBack") return { ok: false, reason: CAS_FXA.bad };
   const from = buying ? "TWD" : "USD", to = buying ? "USD" : "TWD", n = Math.floor(+amt);
   if (A.from !== from || A.to !== to || !Number.isFinite(+amt) || !(n > 0)) return { ok: false, reason: CAS_FXA.bad };
-  const mk = fxaMarket(house, fxqLegs(from, to), day, t);
+  const sys = !!(opts && opts.sys);
+  if (sys && !(fxqDayOk(day) && Number.isFinite(+t) && +t > 0)) return { ok: false, reason: CAS_FXA.stale };
+  const mk = sys ? { idx: fxGameDay(+t) === day ? fxIdx(+t) : -1 } : fxaMarket(house, fxqLegs(from, to), day, t);
   if (mk.why) return { ok: false, reason: mk.why };
   if (buying && casFxaBlocked(w, day)) return { ok: false, reason: CAS_FXA.owe };
   const F = casFxaFix(w), have = buying ? Math.max(0, Math.floor(w.chips)) : F.bal.USD;
@@ -209,6 +212,7 @@ function fxaFill(w, house, e, nx, day, t, isOrder) {
   if (buying && !hook) return null;
   if (hook && hook.ready) {
     const why = hook.ready(w, house, e, nx, day, t);
+    if (why === null) return null; // 要等別的資料（美股那一分鐘的價還沒抓到）
     if (why !== true) {
       fxaRelease(w, e); fxaNote(casFxaFix(w), casFill(buying ? CAS_FXA.buyDropped : CAS_FXA.sellDropped, { name: e.name || fxaName("USD") }));
       return Object.assign(ev(false), { why });
@@ -219,6 +223,7 @@ function fxaFill(w, house, e, nx, day, t, isOrder) {
   const got = fxaConvert(w, house, e, nx.px);
   fxaHist(w, nx, e.from, paid, e.to, got);
   if (hook && hook.fill) {
+    if (!buying) e.got = got; // 實拿的籌碼
     const lines = hook.fill(w, house, e, buying ? got : paid, nx, day, t) || [];
     for (const s of lines) fxaNote(casFxaFix(w), s);
     return Object.assign(ev(true), { lines });

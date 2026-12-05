@@ -35,6 +35,12 @@ import { OUT_CATS, OUT_STOCKS } from "./text.js";
 import { casFill, casNum, casPx } from "../casino/core.js";
 import { outStockWeekend } from "./core.js";
 import { TW_IDS, US_IDS, mkLen, usEarlyClose, stockIsTw, stockIsUs, twIdx, usIdx, usOpenMs } from "./tw.js";
+import { casFxaFix, casFxaOn, casFxaRates, fxaGet, fxaSpend } from "./fxa_wallet.js";
+import { CAS_FXA } from "./fxa_text.js";
+import { FXA_FILL, casFxaQueue } from "./fxa.js";
+import { casFxaUsd, fxaIsAcct, fxaOwes, fxaUsdText, fxaUsdArg, fxaMs, fxaFxNow, fxaUsdRate, fxaUsdRateAt, fxaChips, fxaLockFor, fxaFeeToPool, fxaUnswap, fxaUsAt, fxaUsMin } from "./fxa_us.js";
+import { casFxaMigHist, casFxaMigHouse, casFxaMigWallet } from "./fxa_mig.js";
+import { CAS_FXA_US } from "./fxa_us_text.js";
 
 const stBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 const stN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
@@ -84,7 +90,9 @@ export function casStockFix(w) {
   S.fee = stN(S.fee);
   S.gain = Number.isFinite(+S.gain) ? Math.floor(+S.gain) : 0; // 可以是負的
   S.seq = stN(S.seq);
-  S.orders = (Array.isArray(S.orders) ? S.orders : []).map(o => stBox(o) ? { no: stN(o.no), kind: o.kind, id: o.id, n: stN(o.n), px: stPx(o.px), day: stDay(o.day) ? o.day : null, exp: stDay(o.exp) ? o.exp : null, hold: o.kind === "buy" ? stN(o.hold) : 0, at: o.at == null ? null : stN(o.at) } : null)
+  for (const k of ["gainUsd", "feeUsd"]) if (S[k] !== undefined) S[k] = Number.isFinite(+S[k]) ? Math.round(+S[k]) : 0; // 改用美金以後的美股賺賠、手續費（美分）
+  S.orders = (Array.isArray(S.orders) ? S.orders : []).map(o => stBox(o) ? Object.assign({ no: stN(o.no), kind: o.kind, id: o.id, n: stN(o.n), px: stPx(o.px), day: stDay(o.day) ? o.day : null, exp: stDay(o.exp) ? o.exp : null, hold: o.kind === "buy" ? stN(o.hold) : 0, at: o.at == null ? null : stN(o.at) },
+    o.cur === "USD" ? { cur: "USD", pay: o.pay === "twd" ? "twd" : "usd", lockUsd: o.kind === "buy" ? stN(o.lockUsd) : 0, back: !!o.back } : null) : null) // 美股改用美金的單（決定 0177）
     .filter(o => o && ORDER_KINDS.includes(o.kind) && (stDef(o.id) || IN_IDS.includes(o.id)) && o.n > 0 && o.px > 0 && o.day && o.exp);
   S.hold = S.orders.reduce((a, o) => a + o.hold, 0); // 永遠由單算出來，不會和單對不上
   if (!stBox(S.cx)) S.cx = { day: null, n: 0 };
@@ -124,7 +132,7 @@ export function casStockHouseFix(house) {
   // 照真實股價的比例（規劃 2.8h）：peg.done[id] ＝ 這支已經換成比例（記第幾次換的），peg.ev ＝ 換的紀錄（錢包照順序換股數）；real[id] ＝ 畫面要的真實價
   if (!stBox(H.peg)) H.peg = { seq: 0, done: {}, ev: [] };
   H.peg.seq = stN(H.peg.seq); if (!stBox(H.peg.done)) H.peg.done = {}; if (!Array.isArray(H.peg.ev)) H.peg.ev = [];
-  H.peg.ev = H.peg.ev.filter(e => stBox(e) && stDef(e.id) && stPx(e.from) > 0 && stPx(e.to) > 0 && stN(e.seq) > 0).map(e => ({ seq: stN(e.seq), id: e.id, from: stPx(e.from), to: stPx(e.to) }));
+  H.peg.ev = H.peg.ev.filter(e => stBox(e) && stDef(e.id) && stPx(e.from) > 0 && stPx(e.to) > 0 && stN(e.seq) > 0).map(e => Object.assign({ seq: stN(e.seq), id: e.id, from: stPx(e.from), to: stPx(e.to) }, e.usd ? { usd: true } : null));
   if (!stBox(H.peg.dir)) H.peg.dir = {}; // dir[id]：這支已經換成「直接用真實價」（換過比例）
   if (!stBox(H.real)) H.real = {};
   H.fx = stOkFx(H.fx) ? H.fx : null; // 美股今天用的美元對台幣匯率（11-16，翊文：「×32 可以照今日台幣匯率嗎」）；沒有就用 peg.us
@@ -136,6 +144,7 @@ export function casStockHouseFix(house) {
   if (!stBox(H.net)) H.net = { day: null, n: 0 };
   H.net.day = stDay(H.net.day) ? H.net.day : null;
   H.net.n = Number.isFinite(+H.net.n) ? Math.floor(+H.net.n) : 0;
+  if (casFxaOn()) casFxaMigHouse(house); // 美股改用美金：莊家第一次碰到就搬（決定 0177）
   return H;
 }
 
@@ -164,7 +173,7 @@ export function casStockRoll(house, day, moves, reals) {
         px = target; H.prev[id] = target;
       }
     } else if (real && real.px > 0 && mult > 0) {
-      const target = Math.max(C.floor, stPx(mult * real.px));
+      const target = Math.max(C.floor, stPx((casFxaUsd(id) ? 1 : mult) * real.px));
       if (!H.peg.done[id]) { // 第壹次：換成真實的比例
         H.peg.seq++; H.peg.done[id] = H.peg.seq; H.peg.ev.push({ seq: H.peg.seq, id, from: before, to: target });
         const scale = target / before;
@@ -193,7 +202,7 @@ function stPegDirect(H, id, target, before, mult) {
   if (H.peg.dir[id] === mult) return false;
   H.peg.dir[id] = mult;
   if (!(before > 0) || target === before) return false;
-  H.peg.seq++; H.peg.done[id] = H.peg.seq; H.peg.ev.push({ seq: H.peg.seq, id, from: before, to: target });
+  H.peg.seq++; H.peg.done[id] = H.peg.seq; H.peg.ev.push(Object.assign({ seq: H.peg.seq, id, from: before, to: target }, casFxaUsd(id) ? { usd: true } : null));
   const scale = target / before;
   for (const d of Object.keys(H.hist)) if (H.hist[d][id] > 0) H.hist[d][id] = Math.max(NUM.casino.stock.floor, stPx(H.hist[d][id] * scale));
   H.held[id] = Math.floor(stN(H.held[id]) * before / target);
@@ -219,7 +228,7 @@ const stOkFx = v => typeof v === "number" && isFinite(v) && v >= 15 && v <= 60;
 // 一筆每日資料（stocksUs 的今天或 days 裡的某天）用的匯率：當天抓到的，沒有就用前壹天的（fxLast），再沒有 null
 export const stFxOf = r => (r && stOkFx(r.fx) ? r.fx : r && stOkFx(r.fxLast) ? r.fxLast : null);
 // 遊戲價 ＝ 這個倍數 × 真實價：台股 peg.tw；美股今天的匯率（H.fx），沒有就 peg.us。換股數的基準還是 stPegMult（固定），所以匯率變動只是價格漲跌、不換股數
-const stPxMult = (H, id) => (stockIsUs(id) ? (stOkFx(H.fx) ? H.fx : NUM.casino.stock.peg.us) : stPegMult(id));
+const stPxMult = (H, id) => (casFxaUsd(id) ? 1 : stockIsUs(id) ? (stOkFx(H.fx) ? H.fx : NUM.casino.stock.peg.us) : stPegMult(id)); // 美股改用美金以後遊戲價就是美金價
 const stPegMult = id => (stockIsTw(id) ? NUM.casino.stock.peg.tw : stockIsUs(id) ? NUM.casino.stock.peg.us : 0);
 // 壹天最多拉回幾（小數）：2 × 手續費 − drag，小於來回手續費加 drag；手續費改了自動跟著降
 export const casStockPullMax = () => Math.max(0, 2 * NUM.casino.stock.feePct - NUM.casino.stock.drag) / 100;
@@ -264,11 +273,13 @@ export function casStockSetReal(house, tw, us, day, syms, names) {
 // 錢包照 house.stk.peg.ev 換股數：市值不變（股數 × 舊價 ÷ 新價，除不盡的零頭用籌碼補，從海外來，記 stockRebase）；這支的掛單全部取消、鎖住的籌碼退回。
 // 每個交易開頭（碰到錢包時）呼叫壹次，已經換過的不會再換
 export function casStockPegSync(w, house) {
+  stMig(w, house);
   const S = casStockFix(w), H = casStockHouseFix(house);
-  stSeed(S, H);
+  stSeed(S, H, w, house);
   casInCostSeed(w, house); // 館內股的舊持股也補成本記錄
   for (const e of H.peg.ev.filter(x => x.seq > S.peg).sort((a, b) => a.seq - b.seq)) {
     const name = stDef(e.id).name;
+    if (e.usd) { stUsPeg(w, house, S, e, name); S.peg = e.seq; continue; }
     if (S.cost[e.id] == null && S.own[e.id] > 0) S.cost[e.id] = stBuyCost(e.from, S.own[e.id]); // 換股數之前還沒有成本記錄：用換之前的價算；換股數時總成本不變（市值不變，零頭用籌碼補不算成本）
     for (const o of S.orders.filter(x => x.id === e.id)) stDrop(w, S, o);
     { const f = stN(S.frac[e.id]), cash = stUnitsValue(e.from, f); if (f > 0) { delete S.frac[e.id]; if (cash > 0) casWorldOut(w, house, "stockRebase", cash, NUM.casino.world); } } // 換比例：零碎股照換之前的價換成籌碼（決定 0160）
@@ -317,6 +328,7 @@ function casStockDivSync(w, house, S, H) {
     const d = days.find(x => x >= e.ex), sh = d ? stN(S.dv.start[d][e.id]) : stN(S.own[e.id]);
     if (!(sh > 0)) continue;
     const name = stDef(e.id).name;
+    if (casFxaUsd(e.id)) { if (!stUsDivPay(w, house, S, H, e, sh)) { delete S.dv.done[e.key]; S.dv.last = last; } continue; } // 沒有匯率就留到下一次
     if (e.kind === "div") {
       const each = casStockDivPx(H, e.id, e.amt), gross0 = stSellGet(each, sh);
       if (!(gross0 > 0)) continue;
@@ -342,18 +354,35 @@ function casStockHoldCost(w, house, S, H) {
   const C = NUM.casino.stock;
   if (!C.direct || !stDay(H.day)) return;
   const last = stDay(S.hold0) ? S.hold0 : null;
+  if (casFxaOn() && !fxaUsdRate(house) && US_IDS.some(id => S.own[id] > 0)) return; // 美股持有成本要匯率換算，沒有就下一次再扣
   S.hold0 = H.day;
   if (!last || last >= H.day) return;
   const days = Math.min(7, Math.round((Date.parse(H.day + "T00:00:00Z") - Date.parse(last + "T00:00:00Z")) / 86400000));
   let mv = 0;
-  for (const id of Object.keys(S.own)) if (stDef(id) && H.px[id] > 0) mv += stValue(H.px[id], S.own[id]);
+  for (const id of Object.keys(S.own)) if (stDef(id) && H.px[id] > 0 && !casFxaUsd(id)) mv += stValue(H.px[id], S.own[id]);
   const cost = Math.min(Math.max(0, w.chips), Math.floor(mv * C.holdPct / 100 * days));
   if (cost > 0) { w.chips -= cost; house.budget += cost; casCount(house, "stockHold", cost); }
+  if (casFxaOn()) stUsHoldCost(w, house, S, H, days);
+}
+// 美股的持有成本：先扣美金，不夠的照即時匯率扣籌碼
+function stUsHoldCost(w, house, S, H, days) {
+  let mv = 0;
+  for (const id of US_IDS) if (S.own[id] > 0 && H.px[id] > 0) mv += stCents(H.px[id]) * S.own[id];
+  const usd = Math.floor(mv * NUM.casino.stock.holdPct / 100 * days), rate = fxaUsdRate(house);
+  if (!(usd > 0) || !rate) return;
+  const a = Math.min(usd, casFxaFix(w).bal.USD);
+  if (a > 0 && fxaFeeToPool(w, house, a, "fxaFee", "budget", rate)) casCount(house, "stockHold", fxaChips(a, rate));
+  const chips = Math.min(Math.max(0, w.chips), fxaChips(usd - a, rate));
+  if (chips > 0) { w.chips -= chips; house.budget += chips; casCount(house, "stockHold", chips); }
 }
 
 // ---------- 買賣 ----------
 // 成本記錄（11-14，資本利得稅）：有持股卻沒有成本記錄的舊持股，成本 ＝ 第壹次碰到時的價 × 股數（之前的漲幅不抽稅）。每次碰到錢包（casStockPegSync）、買賣時補
-const stSeed = (S, H) => { for (const id of Object.keys(S.own)) if (S.cost[id] == null && H.px[id] > 0) S.cost[id] = stBuyCost(H.px[id], S.own[id]); };
+const stSeed = (S, H, w, house) => { for (const id of Object.keys(S.own)) if (S.cost[id] == null && H.px[id] > 0) { const c = casFxaUsd(id) ? stUsSeed(w, house, H.px[id], S.own[id]) : stBuyCost(H.px[id], S.own[id]); if (c > 0) S.cost[id] = c; } };
+// 美股成本：自己的記美分；帶單、跟單子帳戶照舊記籌碼（沒有匯率就先不補）
+const stUsSeed = (w, house, px, n) => (fxaIsAcct(w) ? (fxaUsdRate(house) ? fxaChips(stCents(px) * n, fxaUsdRate(house)) : 0) : stCents(px) * n);
+// 美股改用美金：每個錢包第一次碰到時搬家
+const stMig = (w, house, day) => { if (casFxaOn() && house) { const H = casStockHouseFix(house); casFxaMigWallet(w, house, day || H.day); } };
 // 證交稅（決定 0111）：賣出金額 × 稅率，無條件進位、最少 1（捨去的話小單拆開就逃稅）；不超過賣出拿到的錢（扣完手續費）。台股、館內股收，美股 taxUs（預設不收）
 export const casStockTaxPct = id => (stockIsUs(id) ? NUM.casino.stock.taxUs : NUM.casino.stock.taxPct);
 export const casStockTax = (id, gross, fee) => { const pc = Math.round(casStockTaxPct(id) * 100); return pc > 0 && gross > 0 ? Math.min(Math.max(0, gross - fee), Math.max(1, Math.ceil(gross * pc / 10000))) : 0; };
@@ -363,14 +392,16 @@ export const casFeeText = p => (+p > 0 ? +p + "%" : "免手續費");
 export const casStockFeePct = id => { const O = NUM.casino.stock.feeOut; if (id === "grp" || String(id).startsWith("gs-")) return gsFeePct(); return O && stockIsUs(id) && O.us != null ? O.us : O && stockIsTw(id) && O.tw != null ? O.tw : NUM.casino.stock.feePct; };
 const stFee = (n, id) => Math.ceil(n * casStockFeePct(id) / 100);
 // 全館持股總市值（莊家曝險看這個）
-export const casStockExposure = house => { const H = casStockHouseFix(house); return STOCK_IDS.reduce((s, id) => s + H.px[id] * H.held[id], 0); };
+export const casStockExposure = house => { const H = casStockHouseFix(house); return STOCK_IDS.reduce((s, id) => s + H.px[id] * H.held[id] * (casFxaUsd(id) ? casFxaRates(house).USD : 1), 0); };
 const stSoldToday = (S, day) => (S.sold.day === day ? S.sold.n : 0);
 const stNetToday = (H, day) => (H.net.day === day ? H.net.n : 0);
 
 const stLocked = (S, id) => S.orders.reduce((a, o) => a + (o.kind !== "buy" && o.id === id ? o.n : 0), 0);
 
 // 買 shares 股。回傳 { ok, lines } 或 { ok:false, reason }
-export function casStockBuy(w, house, id, shares, day, t) {
+export function casStockBuy(w, house, id, shares, day, t, opts) {
+  stMig(w, house, day);
+  if (casFxaUsd(id)) return stUsBuy(w, house, id, { shares }, day, t, opts); // 美股改用美金（決定 0177）
   const C = NUM.casino.stock, S = casStockFix(w), H = casStockHouseFix(house);
   if (!stDef(id) || !stDay(day)) return { ok: false, reason: CAS_STOCK.bad };
   if (casStockIdHalt(house, id, day, t)) return { ok: false, reason: stHaltWhy(house, id, day) };
@@ -378,7 +409,7 @@ export function casStockBuy(w, house, id, shares, day, t) {
   if (!Number.isFinite(n) || n <= 0) return { ok: false, reason: CAS_STOCK.bad };
   const px = H.px[id], cost = stBuyCost(px, n), fee = stFee(cost, id);
   if (cost + fee > w.chips) return { ok: false, reason: CAS_STOCK.poor };
-  stSeed(S, H);
+  stSeed(S, H, w, house);
   casWorldIn(w, house, "stockBuy", cost); // 錢給海外（house.ext 變多，不是燒掉）
   w.chips -= fee; casPoolGain(house, "budget", "stockFee", fee); casCount(house, "stockFee", fee); // 手續費進博物館資金（搬，不是憑空；拚經濟也是這樣直接動博物館資金）
   S.own[id] = stN(S.own[id]) + n;
@@ -393,7 +424,9 @@ export function casStockBuy(w, house, id, shares, day, t) {
 // opts.free ＝賣股還債（shared/bank/debt.js）：不受壹人壹天賣出上限、不算進今天賣出的額度和全館淨賣出
 export function casStockSell(w, house, id, shares, day, t, opts) {
   const free = !!(opts && opts.free);
-  if (shares === "max" && !free && stDef(id) && stN(casStockFix(w).frac[id]) > 0) return casStockSellAmt(w, house, id, "max", day, t); // 有零碎股：全賣連零碎的壹起賣（決定 0160）
+  stMig(w, house, day);
+  if (shares === "max" && !free && stDef(id) && stN(casStockFix(w).frac[id]) > 0) return casStockSellAmt(w, house, id, "max", day, t, opts); // 有零碎股：全賣連零碎的壹起賣（決定 0160）
+  if (casFxaUsd(id)) return stUsSell(w, house, id, { shares }, day, t, opts);
   const C = NUM.casino.stock, S = casStockFix(w), H = casStockHouseFix(house);
   if (!stDef(id) || !stDay(day)) return { ok: false, reason: CAS_STOCK.bad };
   if (casStockIdHalt(house, id, day, t)) return { ok: false, reason: stHaltWhy(house, id, day) };
@@ -404,7 +437,7 @@ export function casStockSell(w, house, id, shares, day, t, opts) {
   if (!Number.isFinite(n) || n <= 0) return { ok: false, reason: CAS_STOCK.bad };
   if (n > have) return { ok: false, reason: casFill(have0 > have ? CAS_STOCK.order.noShares : CAS_STOCK.notEnough, { n: casNum(have) }) };
   const px = H.px[id], gross = stSellGet(px, n), fee = stFee(gross, id);
-  stSeed(S, H);
+  stSeed(S, H, w, house);
   // 證交稅（決定 0111，取代資本利得稅）：賣出金額的 taxPct%（美股不收），不管賺賠；成本照股數比例扣（平均成本法）只用在損益顯示
   const fr = stN(S.frac[id]), costOut = n >= have0 && !fr ? stN(S.cost[id]) : Math.floor(stN(S.cost[id]) * n * ST_FRAC / (have0 * ST_FRAC + fr)), profit = gross - fee - costOut, tax = casStockTax(id, gross, fee), net = gross - fee - tax;
   // 壹人壹天賣出上限
@@ -434,7 +467,9 @@ const stSetUnits = (S, H, id, u) => {
   H.held[id] = Math.max(0, stN(H.held[id]) + own - before); // 莊家曝險只算整數股（零碎的每人每支最多壹股，略過）
 };
 export const casUnitsText = u => casNum(Math.floor(u / ST_FRAC)) + (u % ST_FRAC ? "." + String(u % ST_FRAC).padStart(4, "0").replace(/0+$/, "") : "");
-export function casStockBuyAmt(w, house, id, amt, day, t) {
+export function casStockBuyAmt(w, house, id, amt, day, t, opts) {
+  stMig(w, house, day);
+  if (casFxaUsd(id)) return stUsBuy(w, house, id, { amt }, day, t, opts);
   const S = casStockFix(w), H = casStockHouseFix(house);
   if (!stDef(id) || !stDay(day)) return { ok: false, reason: CAS_STOCK.bad }; // stDef 只認館外股
   if (casStockIdHalt(house, id, day, t)) return { ok: false, reason: stHaltWhy(house, id, day) };
@@ -447,7 +482,7 @@ export function casStockBuyAmt(w, house, id, amt, day, t) {
   while (u > 0 && tot(u) > A) u--;
   const cost = costOf(u), fee = stFee(cost, id);
   if (u <= 0 || cost <= 0) return { ok: false, reason: CAS_STOCK.frac.tooSmall };
-  stSeed(S, H);
+  stSeed(S, H, w, house);
   casWorldIn(w, house, "stockBuy", cost);
   w.chips -= fee; casPoolGain(house, "budget", "stockFee", fee); casCount(house, "stockFee", fee);
   stSetUnits(S, H, id, stUnits(S, id) + u);
@@ -457,14 +492,16 @@ export function casStockBuyAmt(w, house, id, amt, day, t) {
   return { ok: true, n: u / ST_FRAC, px, cost, fee, lines: [casFill(CAS_STOCK.buyOk, { name: stDef(id).name, n: casUnitsText(u), px: casPx(px), cost: casNum(cost), fee: casNum(fee) })] };
 }
 // 清掉不到 1 籌碼的零頭（翊文 12-01）：不動籌碼、不收費和稅、不算進每天賣出上限；成本記成虧損。賣的錢捨去本來就是 0，所以沒有套利
-function stDustClear(w, S, H, id, u, px, day, t) {
-  stSeed(S, H);
+function stDustClear(w, S, H, id, u, px, day, t, house) {
+  stSeed(S, H, w, house);
   const costOut = stN(S.cost[id]);
   stSetUnits(S, H, id, 0); delete S.cost[id]; S.gain -= costOut;
   casTradeLog(w, { d: day, t: +t || 0, id, m: "o", a: "s", n: u / ST_FRAC, p: px, f: 0, x: 0, g: -costOut });
   return { ok: true, n: u / ST_FRAC, px, gross: 0, fee: 0, tax: 0, profit: -costOut, net: 0, dust: true, lines: [casFill(CAS_STOCK.frac.dustOk, { name: stDef(id).name, n: casUnitsText(u) })] };
 }
-export function casStockSellAmt(w, house, id, amt, day, t) {
+export function casStockSellAmt(w, house, id, amt, day, t, opts) {
+  stMig(w, house, day);
+  if (casFxaUsd(id)) return stUsSell(w, house, id, { amt }, day, t, opts); // 金額是美金
   const S = casStockFix(w), H = casStockHouseFix(house);
   if (!stDef(id) || !stDay(day)) return { ok: false, reason: CAS_STOCK.bad }; // stDef 只認館外股
   if (casStockIdHalt(house, id, day, t)) return { ok: false, reason: stHaltWhy(house, id, day) };
@@ -480,9 +517,9 @@ export function casStockSellAmt(w, house, id, amt, day, t) {
     if (u > have) return { ok: false, reason: casFill(CAS_STOCK.frac.notEnough, { v: casNum(stUnitsValue(px, have)) }) };
   }
   const gross = Math.floor(c * u / ST_FRAC / 100), fee = stFee(gross, id);
-  if (gross <= 0 && amt === "max" && u === all) return stDustClear(w, S, H, id, u, px, day, t); // 全賣不到 1 籌碼的零頭：清掉，不拿錢（12-01）
+  if (gross <= 0 && amt === "max" && u === all) return stDustClear(w, S, H, id, u, px, day, t, house); // 全賣不到 1 籌碼的零頭：清掉，不拿錢（12-01）
   if (gross <= 0) return { ok: false, reason: CAS_STOCK.frac.tooSmall };
-  stSeed(S, H);
+  stSeed(S, H, w, house);
   const costOut = u >= all ? stN(S.cost[id]) : Math.floor(stN(S.cost[id]) * u / all), profit = gross - fee - costOut, tax = casStockTax(id, gross, fee), net = gross - fee - tax;
   if (stSoldToday(S, day) + gross > casSellCap(w)) return { ok: false, reason: casFill(CAS_STOCK.sellDay, { cap: casSellMoney(casSellCap(w)), n: casNum(Math.max(0, casSellCap(w) - stSoldToday(S, day))), up: casSellTip(w) }) };
   casWorldOut(w, house, "stockSell", gross, NUM.casino.world);
@@ -514,6 +551,7 @@ const stLastSession = (T, id) => { // 最近壹場（有兩個以上的價）的
   return null;
 };
 export function casStockView(w, house, day, t, stale) {
+  stMig(w, house, day);
   const C = NUM.casino.stock, S = casStockFix(w), H = casStockHouseFix(house);
   const old = Array.isArray(stale) ? stale : [];
   const list = OUT_STOCKS.map(d => {
@@ -535,23 +573,39 @@ export function casStockView(w, house, day, t, stale) {
       fresh: S.seen[d.id] !== price,
       // 11-14（規劃 2.8h）：real 真實代號、已經算進遊戲價的真實價、真實漲跌 %（沒有資料是 null）；mult 遊戲價 ＝ 倍數 × 真實價
       real: H.real[d.id] ? Object.assign({}, H.real[d.id]) : null, code: H.sym && H.sym[d.id] ? Object.assign({}, H.sym[d.id]) : null, mult: stPxMult(H, d.id) };
-  });
-  return {
+  }).map(x => (casFxaUsd(x.id) ? stUsView(w, house, S, H, x) : x));
+  const out = {
     list, cats: OUT_CATS.map(c => ({ id: c.id, name: c.name })), fee: C.feePct / 100, feeTw: casStockFeePct(TW_IDS[0]) / 100, feeUs: casStockFeePct(US_IDS[0]) / 100, taxPct: C.taxPct / 100, taxUsPct: C.taxUs / 100, halt: false, // halt：舊欄位，不再有全館停盤，看每支的 halted
     tw: { state: H.tw.day === day ? H.tw.st : "closed", from: C.tw.from, len: C.tw.len },
     us: { state: H.us.day === day ? H.us.st : "closed", from: C.us.open, len: mkLen("us", day), early: usEarlyClose(day), reg: C.us.reg || 0 }, // reg：第幾分鐘起是正常盤（之前是盤前，決定 0159）；from 美東當天 00:00 起算的分鐘（240 ＝ 04:00）；len 720 分鐘
     usOpenAt: usOpenMs(day), // 這個遊戲日美股開盤的毫秒（日光節約已算進去；畫面要顯示台灣時間幾點開盤用 new Date(usOpenAt)，收盤 ＝ usOpenAt ＋ len×60000）
    
-    total: list.reduce((s, x) => s + x.value, 0), feePaid: S.fee,
+    total: list.reduce((s, x) => s + (x.cur === "USD" ? x.valueTwd : x.value), 0), feePaid: S.fee,
     exposeLeft: null, // 跟海外買賣（11-14）：沒有莊家的上限了
     bankroll: house.bankroll, houseBroke: false,
     ...casSellView(w, stSoldToday(S, day)),
-    orders: S.orders.map(o => ({ no: o.no, market: IN_IDS.includes(o.id) ? "in" : stMk(o.id) || "us", kind: o.kind, kindName: CAS_STOCK.order.kinds[o.kind], id: o.id, name: stOrderName(o), n: o.n, px: o.px, now: IN_IDS.includes(o.id) ? casInPrice(house, o.id, day, t).px : H.px[o.id], day: o.day, exp: o.exp, lock: o.kind === "buy" ? o.hold : 0, lockShares: o.kind === "buy" ? 0 : o.n })),
+    orders: S.orders.map(o => Object.assign({ no: o.no, market: IN_IDS.includes(o.id) ? "in" : stMk(o.id) || "us", kind: o.kind, kindName: CAS_STOCK.order.kinds[o.kind], id: o.id, name: stOrderName(o), n: o.n, px: o.px, now: IN_IDS.includes(o.id) ? casInPrice(house, o.id, day, t).px : H.px[o.id], day: o.day, exp: o.exp, lock: o.kind === "buy" ? o.hold : 0, lockShares: o.kind === "buy" ? 0 : o.n },
+      o.cur === "USD" ? { cur: "USD", pay: o.pay, back: o.back, lockUsd: o.lockUsd / 100 } : null)),
     orderLeft: Math.max(0, C.order.max - S.orders.length), orderMax: C.order.max, orderPerStock: C.order.perStock, orderDays: C.order.days,
     cancelLeft: Math.max(0, C.order.cancelDay - (S.cx.day === day ? S.cx.n : 0)), lockChips: S.hold,
     orderRule: CAS_STOCK.order.rule,
     soon: CAS_STOCK.soon, // 館內五家店、槓桿、放空、當沖還沒做
   };
+  if (casFxaOn()) out.fxa = stUsFxaView(w, house, day, out.list);
+  return out;
+}
+// 美股那幾支換成美金給畫面（規劃 11.5）
+function stUsView(w, house, S, H, x) {
+  const rate = casFxaRates(house).USD, units = stUnits(S, x.id), has = units > 0, valueC = Math.floor(stCents(x.price) * units / ST_FRAC);
+  let costC = 0;
+  if (has) { const c = S.cost[x.id]; costC = c == null ? Math.floor(stCents(x.price) * units / ST_FRAC) : fxaIsAcct(w) ? (rate > 0 ? Math.round(c / rate * 100) : 0) : c; }
+  const shares = units / ST_FRAC;
+  return Object.assign(x, { cur: "USD", value: valueC / 100, costTotal: costC / 100, avgCost: has ? Math.round(costC / shares) / 100 : 0, dayChg: x.prevClose > 0 ? Math.round(shares * (x.price - x.prevClose) * 100) / 100 : 0,
+    pnl: (valueC - costC) / 100, pnlPct: costC > 0 ? (valueC - costC) / costC : 0, twd: Math.floor(x.price * rate), valueTwd: fxaChips(valueC, rate) });
+}
+function stUsFxaView(w, house, day, list) {
+  const R = casFxaRates(house), us = list.filter(x => x.cur === "USD");
+  return { on: true, rate: R.USD, stale: !!R.stale.USD, usdBal: casFxaFix(w).bal.USD / 100, totalUsd: Math.round(us.reduce((s, x) => s + x.value * 100, 0)) / 100, totalUsdTwd: us.reduce((s, x) => s + x.valueTwd, 0), blocked: fxaOwes(w, day) ? CAS_FXA.owe : null };
 }
 // 館外七支＋館內五家店壹起給畫面（館內店排前面）。館內股的格式：market "in"、intraday（每 inDay.step 分鐘一個價）、intradayFrom、halted、fresh；外層 inDay
 export function casStockViewAll(w, house, day, t, stale) {
@@ -562,7 +616,10 @@ export function casStockViewAll(w, house, day, t, stale) {
   return v;
 }
 // 存在股票裡的錢（記帳快照用：持股市值是帳面的，錢其實在莊家那裡，所以不加進總額）
-export const casStockValue = (w, house) => { const S = casStockFix(w), H = casStockHouseFix(house); return STOCK_IDS.reduce((s, id) => s + stUnitsValue(H.px[id], stUnits(S, id)), 0) + S.hold + casInValueApprox(w, house); }; // 鎖在買單裡的籌碼也算玩家的
+export const casStockValue = (w, house) => { stMig(w, house); const S = casStockFix(w), H = casStockHouseFix(house); return STOCK_IDS.reduce((s, id) => s + stWorth(H, house, id, stUnits(S, id)), 0) + S.hold + casInValueApprox(w, house); }; // 鎖在買單裡的籌碼也算玩家的
+// u 個單位（萬分之一股）現在值多少籌碼：美股改用美金以後照即時匯率換
+export const casStockWorth = (house, id, u) => stWorth(casStockHouseFix(house), house, id, u);
+const stWorth = (H, house, id, u) => { const px = H.px[id] || 0; return !(u > 0) ? 0 : casFxaUsd(id) ? fxaChips(Math.floor(stCents(px) * u / ST_FRAC), casFxaRates(house).USD) : stUnitsValue(px, u); };
 export function casStockTakeNotes(w) { const S = casStockFix(w); const n = S.notes; S.notes = []; return n; }
 
 
@@ -571,8 +628,9 @@ const stOrderName = o => (stDef(o.id) || IN_STOCKS.find(s => s.id === o.id)).nam
 const stKind = o => CAS_STOCK.order.kinds[o.kind];
 const stNote = (S, line) => { S.notes.push(line); S.notes = S.notes.slice(-8); };
 // 下單。kind：buy 限價買、sell 限價賣、stop 停損賣；px 限價（整數）。下單時價格要比現價「更有利」，不然就等於市價單（會變成偷看價格的洞）
-export function casStockOrder(w, house, kind, id, shares, px, day, t) {
+export function casStockOrder(w, house, kind, id, shares, px, day, t, opts) {
   if (IN_IDS.includes(id)) return casInOrder(w, house, kind, id, shares, px, day, t); // 館內五家店：莊家當對手盤（規劃 2.8g）
+  stMig(w, house, day);
   const C = NUM.casino.stock, O = CAS_STOCK.order, S = casStockFix(w), H = casStockHouseFix(house);
   if (!ORDER_KINDS.includes(kind) || !stDef(id) || !stDay(day)) return { ok: false, reason: CAS_STOCK.bad };
   if (casStockIdHalt(house, id, day, t)) return { ok: false, reason: stHaltWhy(house, id, day) };
@@ -586,6 +644,7 @@ export function casStockOrder(w, house, kind, id, shares, px, day, t) {
   // 有效到當天收盤（規劃 2.8d、2.8i；台股 13:30、美股美東 16:00，沒成交就取消，exp ＝ 下單那天；美股的收盤在台灣隔天凌晨，但還是同壹個遊戲日）。沒有盤中的股票（現在只有測試會碰到）還是有效到下壹次換日調價
   const mk = stMk(id);
   const o = { no: ++S.seq, kind, id, n, px: p, day, exp: stAddDays(day, mk ? C.order.days - 1 : C.order.days), hold: 0, at: mk && H[mk].day === day && H[mk].st === "open" ? stN(H[mk].idx) : null }; // at：盤中下的單，記下是第幾分鐘，之後只檢查這之後的價
+  if (casFxaUsd(id)) return stUsOrder(w, house, S, o, opts, day);
   if (kind === "buy") {
     o.hold = stBuyCost(p, n) + stFee(stBuyCost(p, n), id);
     if (o.hold > w.chips) { S.seq--; return { ok: false, reason: CAS_STOCK.poor }; }
@@ -599,9 +658,10 @@ export function casStockOrder(w, house, kind, id, shares, px, day, t) {
   return { ok: true, order: o, lines: [line] };
 }
 // 退回鎖住的籌碼，從清單拿掉
-const stDrop = (w, S, o) => { if (o.hold > 0) { w.chips += o.hold; S.hold -= o.hold; o.hold = 0; } S.orders = S.orders.filter(x => x.no !== o.no); };
+const stDrop = (w, S, o) => { if (o.hold > 0) { w.chips += o.hold; S.hold -= o.hold; o.hold = 0; } const usd = o.lockUsd > 0; if (usd) { casFxaFix(w).bal.USD += o.lockUsd; o.lockUsd = 0; } S.orders = S.orders.filter(x => x.no !== o.no); if (usd) casFxaFix(w); };
 // 取消壹張（玩家自己取消：停盤不行、壹天最多 cancelDay 次、不收費）
 export function casStockCancel(w, no, day, t, house) {
+  stMig(w, house, day);
   const C = NUM.casino.stock, O = CAS_STOCK.order, S = casStockFix(w);
   const o = S.orders.find(x => x.no === stN(no));
   if (!o) return { ok: false, reason: O.noOrder };
@@ -617,6 +677,7 @@ export function casStockCancel(w, no, day, t, house) {
 // 檢查的價：下單之後每天的收盤價（house.stk.hist）加上現價；單依下單順序處理，成交價壹律是觸發的那個價。
 // 過期：超過最後有效日，或最後有效日的停盤時段（22:00）→ 取消退回。回傳 { fills, cancels }
 export function casStockMatch(w, house, day, t) {
+  stMig(w, house, day);
   const C = NUM.casino.stock, O = CAS_STOCK.order, S = casStockFix(w), H = casStockHouseFix(house);
   const out = { fills: 0, cancels: 0 };
   const inr = casInMatch(w, house, day, t); // 館內店的單另外檢查（15 分鐘的價）
@@ -628,32 +689,33 @@ export function casStockMatch(w, house, day, t) {
     const o = S.orders.find(x => x.no === no);
     if (!o || IN_IDS.includes(o.id)) continue;
     // 要檢查的價：下單之後每天的價（不含超過最後有效日的）和現價
-    const okPts = [];
+    const okPts = [], okAt = []; // okAt：每個價是哪一天第幾分鐘（美股改用美金後，排換匯要用觸發那一刻）
+    const add = (p, d, m) => { okPts.push(p); okAt.push({ d, m }); };
     const mk = stMk(o.id), tw = !!mk, T = mk ? H[mk] : null; // tw：這支有盤中（台股、美股）
     for (const d of Object.keys(H.hist).filter(d => d >= o.day && d < day && d <= o.exp).sort()) {
-      if (d > o.day && H.hist[d][o.id] > 0) okPts.push(H.hist[d][o.id]);
+      if (d > o.day && H.hist[d][o.id] > 0) add(H.hist[d][o.id], d, 0);
       if (tw && T.past[d] && Array.isArray(T.past[d][o.id])) { // 那天盤中每分鐘的價（規劃 2.8d、2.8i）；下單那天只看下單之後
         const from = T.pastFrom[d] || 0, after = d === o.day && o.at != null ? o.at : -1;
-        T.past[d][o.id].forEach((p, i) => { if (from + i > after && p > 0) okPts.push(p); });
+        T.past[d][o.id].forEach((p, i) => { if (from + i > after && p > 0) add(p, d, from + i); });
       }
     }
     if (day <= o.exp) {
       const ticks = tw && T.day === day && Array.isArray(T.ser[o.id]) && T.ser[o.id].length ? T.ser[o.id] : null;
-      if (!ticks) { if (!tw || o.day < day) okPts.push(H.px[o.id]); }
+      if (!ticks) { if (!tw || o.day < day) add(H.px[o.id], day, null); }
       else {
-        if (o.day < day && H.hist[day] && H.hist[day][o.id] > 0) okPts.push(H.hist[day][o.id]); // 今天開盤前的價（換日扣 drag 後）
+        if (o.day < day && H.hist[day] && H.hist[day][o.id] > 0) add(H.hist[day][o.id], day, 0); // 今天開盤前的價（換日扣 drag 後）
         const after = o.day === day && o.at != null ? o.at : -1; // 當天下的單只看下單之後的價
-        ticks.forEach((p, i) => { if (T.from + i > after && p > 0) okPts.push(p); });
+        ticks.forEach((p, i) => { if (T.from + i > after && p > 0) add(p, day, T.from + i); });
       }
     }
-    let hit = null;
-    for (const p of okPts) if (o.kind === "buy" ? p <= o.px : o.kind === "sell" ? p >= o.px : p <= o.px) { hit = p; break; }
+    const k = okPts.findIndex(p => (o.kind === "buy" ? p <= o.px : o.kind === "sell" ? p >= o.px : p <= o.px)), hit = k < 0 ? null : okPts[k];
     if (hit == null) {
       // 過期：最後有效日的價已經調進來（H.day ≥ exp）而且沒成交；行情晚到就多等壹天
       const twDone = tw && (day > o.exp || (day === o.exp && T.day === day && T.st === "closed")); // 有盤中的股票：當天收盤就過期；隔天才回來也算
       if (twDone || (!tw && ((H.day && H.day >= o.exp) || day > stAddDays(o.exp, 1)))) { stDrop(w, S, o); stNote(S, casFill(O.expire, { name: stOrderName(o), kind: stKind(o), n: casNum(o.n) })); out.cancels++; }
       continue;
     }
+    if (casFxaUsd(o.id)) { stUsTrigger(w, house, o, hit, okAt[k], day, t, out); continue; }
     // 成交：先把鎖住的還回去，再照市價單的做法走壹遍（手續費、記帳都跟市價單壹樣）。用 hit 當成交價
     stDrop(w, S, o);
     const saved = H.px[o.id];
@@ -669,8 +731,263 @@ export function casStockMatch(w, house, day, t) {
   return out;
 }
 
+// ================================================================
+//  美股改用美金（決定 0177、docs/規劃/經濟/外資帳戶規劃.md 第三節）。開關 casFxaOn() 開著、而且是美股才走這裡。
+//  錢是美分整數；用籌碼付、賣了換回籌碼都排換匯（shared/stock/fxa.js），成交用換匯那一分鐘的股價。
+// ================================================================
+const stUsNo = reason => ({ ok: false, reason });
+const stUsPoor = w => stUsNo(casFill(CAS_FXA.poorFx, { cur: "美金", n: fxaUsdText(casFxaFix(w).bal.USD) }));
+const stUsPoorTwd = w => stUsNo(casFill(CAS_FXA.poorTwd, { n: casNum(Math.max(0, w.chips)) }));
+const stUsCost = (px, u) => Math.ceil(stCents(px) * u / ST_FRAC); // u 個單位要付幾美分：進位
+const stUsGet = (px, u) => Math.floor(stCents(px) * u / ST_FRAC); // 賣 u 個單位拿幾美分：捨去
+// A 美分（含手續費）最多買幾個單位
+function stUsUnits(px, A, id) {
+  let u = Math.floor(A * ST_FRAC / (stCents(px) * (1 + casStockFeePct(id) / 100)));
+  while (u > 0 && stUsCost(px, u) + stFee(stUsCost(px, u), id) > A) u--;
+  return u;
+}
+// 美金買進記帳：股款離開、手續費進博物館資金。呼叫前要先確認美金夠
+function stUsTake(w, house, S, H, id, u, cost, fee, rate) {
+  stSeed(S, H, w, house);
+  fxaSpend(w, house, "USD", cost, "stockBuy");
+  fxaFeeToPool(w, house, fee, "fxaFee", "budget", rate);
+  casCount(house, "stockFee", fxaChips(fee, rate));
+  stSetUnits(S, H, id, stUnits(S, id) + u);
+}
+// 買。req ＝ { shares } 或 { amt }（pay "usd" 金額是美元、"twd" 是籌碼）。opts.pay
+function stUsBuy(w, house, id, req, day, t, opts) {
+  const S = casStockFix(w), H = casStockHouseFix(house), acct = fxaIsAcct(w);
+  if (!stDay(day)) return stUsNo(CAS_STOCK.bad);
+  if (casStockIdHalt(house, id, day, t)) return stUsNo(stHaltWhy(house, id, day));
+  const pay = acct ? "twd" : opts && opts.pay, px = H.px[id], name = stDef(id).name, byAmt = req.amt !== undefined;
+  if (pay !== "usd" && pay !== "twd") return stUsNo(CAS_FXA.payBad);
+  const n = byAmt ? 0 : stAmt(req.shares), A = byAmt ? (pay === "usd" ? fxaUsdArg(req.amt) : stAmt(req.amt)) : 0;
+  if (!(byAmt ? A > 0 : n > 0) || !(px > 0)) return stUsNo(CAS_STOCK.bad);
+  const rate = fxaUsdRate(house);
+  if (!rate) return stUsNo(CAS_FXA.stale);
+  if (byAmt) {
+    if (pay === "usd" ? A > casFxaFix(w).bal.USD : A > w.chips) return pay === "usd" ? stUsPoor(w) : stUsPoorTwd(w);
+    if ((pay === "usd" ? fxaChips(A, rate) : A) < NUM.casino.stock.fracMin) return stUsNo(casFill(CAS_STOCK.frac.min, { n: casNum(NUM.casino.stock.fracMin) }));
+  }
+  const u = byAmt ? (pay === "usd" ? stUsUnits(px, A, id) : 0) : n * ST_FRAC;
+  if (pay === "usd") {
+    const cost = stUsCost(px, u), fee = stFee(cost, id);
+    if (u <= 0 || cost <= 0) return stUsNo(CAS_STOCK.frac.tooSmall);
+    if (cost + fee > casFxaFix(w).bal.USD) return stUsPoor(w);
+    stUsTake(w, house, S, H, id, u, cost, fee, rate);
+    S.cost[id] = stN(S.cost[id]) + cost + fee; S.feeUsd = (S.feeUsd || 0) + fee;
+    casTradeLog(w, { d: day, t: +t || 0, id, m: "o", a: "b", n: u / ST_FRAC, p: px, f: fee, c: "USD" });
+    return { ok: true, cur: "USD", n: u / ST_FRAC, px, cost: cost / 100, fee: fee / 100, lines: [casFill(CAS_STOCK.buyOk, { name, n: casUnitsText(u), px: fxaUsdText(stCents(px)), cost: fxaUsdText(cost), fee: fxaUsdText(fee) })] };
+  }
+  if (!acct && fxaOwes(w, day)) return stUsNo(CAS_FXA.owe);
+  const lock = byAmt ? A : fxaLockFor(stUsCost(px, u) + stFee(stUsCost(px, u), id), rate);
+  if (lock > w.chips) return stUsPoorTwd(w);
+  const r = casFxaQueue(w, house, { kind: "buy", from: "TWD", to: "USD", amt: lock, sid: id, name, ...(byAmt ? { mode: "amt" } : { mode: "shares", n }) }, day, t == null ? fxaFxNow(house) : t);
+  if (!r.ok) return r;
+  return { ok: true, queued: true, cur: "USD", n, px, lock, lines: [casFill(CAS_FXA.buyQueued, { name })] };
+}
+// 換匯成交之後才買到的股數：成交那一天到今天之間的除權息補上
+function stUsLate(w, house, S, H, id, u, from) {
+  const sh = Math.floor(u / ST_FRAC);
+  if (!(sh > 0) || !stDay(H.day) || !(from < H.day)) return;
+  for (const d of Object.keys(S.dv.start)) if (d > from) S.dv.start[d][id] = stN(S.dv.start[d][id]) + sh;
+  for (const e of H.div.ev) if (e.id === id && e.ex > from && e.ex <= H.day && S.dv.done[e.key]) stUsDivPay(w, house, S, H, e, sh);
+}
+FXA_FILL.buy = {
+  ready(w, house, q, nx) {
+    if (q.fixPx > 0) return true; // 限價單：價已經在觸發時定了
+    const r = fxaUsAt(house, q.sid, nx);
+    return r.wait ? null : r.why ? casFill(CAS_FXA.buyDropped, { name: q.name }) : true;
+  },
+  fill(w, house, q, usdMinor, nx) {
+    const S = casStockFix(w), H = casStockHouseFix(house), id = q.sid, at = q.fixPx > 0 ? null : fxaUsAt(house, id, nx);
+    const px = q.fixPx > 0 ? q.fixPx : at.px, rate = nx.px && nx.px.fx_usdtwd > 0 ? nx.px.fx_usdtwd / 1000 : fxaUsdRateAt(house, fxaMs(nx.day, nx.idx));
+    let u = 0;
+    if (px > 0 && rate > 0) {
+      if (q.mode === "amt") u = stUsUnits(px, usdMinor, id);
+      else { let n = Math.min(q.n, Math.floor(usdMinor / stCents(px))); while (n > 0 && stUsCost(px, n * ST_FRAC) + stFee(stUsCost(px, n * ST_FRAC), id) > usdMinor) n--; u = n * ST_FRAC; }
+    }
+    if (u <= 0) { fxaUnswap(w, house, q, usdMinor, usdMinor); return [casFill(CAS_FXA_US.buyShort, { name: q.name })]; }
+    const cost = stUsCost(px, u), fee = stFee(cost, id), acct = fxaIsAcct(w);
+    stUsTake(w, house, S, H, id, u, cost, fee, rate);
+    const back = fxaUnswap(w, house, q, usdMinor, usdMinor - cost - fee), chips = Math.max(0, q.amt - back);
+    S.cost[id] = stN(S.cost[id]) + (acct ? chips : cost + fee);
+    if (acct) S.fee += fxaChips(fee, rate); else S.feeUsd = (S.feeUsd || 0) + fee;
+    stUsLate(w, house, S, H, id, u, nx.day);
+    casTradeLog(w, { d: nx.day, t: fxaMs(nx.day, nx.idx), id, m: "o", a: "b", n: u / ST_FRAC, p: px, f: fee, c: "USD", q: q.fixPx > 0 });
+    return [casFill(CAS_FXA_US.buyDone, { name: q.name, n: casUnitsText(u), px: fxaUsdText(stCents(px)), chips: casNum(chips), back: casNum(back) })];
+  },
+};
+// 賣到的美金排換匯。at ＝ 下單那一刻（掛單成交是觸發那一刻）
+function stUsBack(w, house, amt, extra, day, t, sys) {
+  return casFxaQueue(w, house, Object.assign({ kind: "sellBack", from: "USD", to: "TWD", amt }, extra), day, t == null ? fxaFxNow(house) : t, { sys });
+}
+// 換回籌碼成交時要做的事（賣股還債在 shared/bank/debt.js 登記 debt）
+export const casStockBackHook = {};
+FXA_FILL.sellBack = {
+  ready: () => true,
+  fill(w, house, q, usdMinor, nx, day, t) {
+    const got = stN(q.got);
+    if (fxaIsAcct(w) && !q.div) { const S = casStockFix(w); S.gain += got - stN(q.costOut); } // 子帳戶：換回籌碼那一刻才知道賺賠
+    return q.debt && casStockBackHook.debt ? casStockBackHook.debt(w, house, q, got, day, t) : [];
+  },
+};
+// 賣。req ＝ { shares } 或 { amt }（金額是美元）。opts：free（賣股還債）、back（換回籌碼）、debt、qt（掛單觸發那一刻 { d, ms }）
+function stUsSell(w, house, id, req, day, t, opts) {
+  const O = opts || {}, S = casStockFix(w), H = casStockHouseFix(house), acct = fxaIsAcct(w), free = !!O.free, byAmt = req.amt !== undefined;
+  if (!stDef(id) || !stDay(day)) return stUsNo(CAS_STOCK.bad);
+  if (casStockIdHalt(house, id, day, t)) return stUsNo(stHaltWhy(house, id, day));
+  const all = stUnits(S, id), px = H.px[id], name = stDef(id).name;
+  let u;
+  if (byAmt) {
+    const have = Math.max(0, all - stLocked(S, id) * ST_FRAC);
+    if (all <= 0) return stUsNo(CAS_STOCK.none);
+    if (have <= 0) return stUsNo(casFill(CAS_STOCK.order.noShares, { n: 0 }));
+    if (req.amt === "max") u = have;
+    else {
+      const A = fxaUsdArg(req.amt);
+      if (!(A > 0)) return stUsNo(CAS_STOCK.bad);
+      u = Math.ceil(A * ST_FRAC / stCents(px));
+      if (u > have) return stUsNo(casFill(CAS_FXA_US.notEnough, { v: fxaUsdText(stUsGet(px, have)) }));
+    }
+  } else {
+    const have0 = stN(S.own[id]), have = Math.max(0, have0 - stLocked(S, id));
+    if (have0 <= 0) return stUsNo(CAS_STOCK.none);
+    if (have <= 0) return stUsNo(casFill(CAS_STOCK.order.noShares, { n: 0 }));
+    const n = req.shares === "max" ? have : stAmt(req.shares);
+    if (!(n > 0)) return stUsNo(CAS_STOCK.bad);
+    if (n > have) return stUsNo(casFill(have0 > have ? CAS_STOCK.order.noShares : CAS_STOCK.notEnough, { n: casNum(have) }));
+    u = n * ST_FRAC;
+  }
+  const gross = stUsGet(px, u);
+  stSeed(S, H, w, house);
+  if (gross <= 0 && req.amt === "max" && u === all) { // 清掉不到 1 美分的零頭
+    if (!acct) S.gainUsd = (S.gainUsd || 0) - stN(S.cost[id]); else S.gain -= stN(S.cost[id]);
+    stSetUnits(S, H, id, 0); delete S.cost[id];
+    return { ok: true, cur: "USD", n: u / ST_FRAC, px, gross: 0, fee: 0, tax: 0, profit: 0, net: 0, netMinor: 0, dust: true, lines: [casFill(CAS_FXA_US.dust, { name, n: casUnitsText(u) })] };
+  }
+  if (gross <= 0) return stUsNo(CAS_STOCK.frac.tooSmall);
+  const rate = fxaUsdRate(house);
+  if (!rate) return stUsNo(CAS_FXA.stale);
+  const fee = Math.min(gross, stFee(gross, id)), tax = casStockTax(id, gross, fee), net = gross - fee - tax, value = fxaChips(gross, rate);
+  if (!free && stSoldToday(S, day) + value > casSellCap(w)) return stUsNo(casFill(CAS_STOCK.sellDay, { cap: casSellMoney(casSellCap(w)), n: casNum(Math.max(0, casSellCap(w) - stSoldToday(S, day))), up: casSellTip(w) })); // 賣出上限照即時匯率換成籌碼算
+  const costOut = u >= all ? stN(S.cost[id]) : Math.floor(stN(S.cost[id]) * u / all), profit = acct ? fxaChips(gross - fee, rate) - costOut : gross - fee - costOut;
+  fxaGet(w, house, "USD", gross, "stockSell", value);
+  fxaFeeToPool(w, house, fee, "fxaFee", "budget", rate);
+  fxaFeeToPool(w, house, tax, "fxaTax", "gov", rate);
+  casCount(house, "stockFee", fxaChips(fee, rate)); if (tax > 0) casCount(house, "stockTax", fxaChips(tax, rate));
+  stSetUnits(S, H, id, all - u);
+  if (all - u <= 0) delete S.cost[id]; else S.cost[id] = Math.max(1, stN(S.cost[id]) - costOut);
+  if (acct) S.fee += fxaChips(fee, rate); else { S.gainUsd = (S.gainUsd || 0) + profit; S.feeUsd = (S.feeUsd || 0) + fee; }
+  if (!free) { S.sold = { day, n: stSoldToday(S, day) + value }; H.net = { day, n: stNetToday(H, day) + value }; }
+  casTradeLog(w, { d: day, t: +t || 0, id, m: "o", a: "s", n: u / ST_FRAC, p: px, f: fee, x: tax, g: acct ? 0 : profit, r: free, c: "USD" });
+  const lines = [casFill(CAS_STOCK.sellOk, { name, n: casUnitsText(u), px: fxaUsdText(stCents(px)), net: fxaUsdText(net), fee: fxaUsdText(fee), taxText: tax > 0 ? "，證交稅 " + fxaUsdText(tax) : "" })];
+  let queued = false;
+  if ((acct || O.back) && net > 0) {
+    const r = stUsBack(w, house, net, Object.assign({ sid: id, name }, acct ? { costOut } : null, O.debt ? { debt: true } : null), O.qt ? O.qt.d : day, O.qt ? O.qt.ms : t, acct || !!O.qt); // 子帳戶不留美金、掛單碰到價：休市也排得進去
+    queued = r.ok; lines.push(r.ok ? CAS_FXA.sellBackQueued : CAS_FXA_US.keptUsd);
+  }
+  return { ok: true, cur: "USD", queued, n: u / ST_FRAC, px, gross: gross / 100, fee: fee / 100, tax: tax / 100, profit: acct ? profit : profit / 100, net: net / 100, netMinor: net, lines };
+}
+// 掛單：用美金付鎖美金（o.lockUsd）；用籌碼付鎖籌碼（o.hold，含價差和多鎖的 1%）
+function stUsOrder(w, house, S, o, opts, day) {
+  const O = CAS_STOCK.order, A = opts || {}, acct = fxaIsAcct(w);
+  Object.assign(o, { cur: "USD", pay: "usd", lockUsd: 0, back: false });
+  let lock = "";
+  if (o.kind === "buy") {
+    const pay = acct ? "twd" : A.pay, cost = stCents(o.px) * o.n, total = cost + stFee(cost, o.id);
+    if (pay !== "usd" && pay !== "twd") { S.seq--; return stUsNo(CAS_FXA.payBad); }
+    o.pay = pay;
+    if (pay === "usd") {
+      const F = casFxaFix(w);
+      if (total > F.bal.USD) { S.seq--; return stUsPoor(w); }
+      F.bal.USD -= total; o.lockUsd = total; lock = fxaUsdText(total);
+    } else {
+      const rate = fxaUsdRate(house);
+      if (!acct && fxaOwes(w, day)) { S.seq--; return stUsNo(CAS_FXA.owe); }
+      if (!rate) { S.seq--; return stUsNo(CAS_FXA.stale); }
+      const chips = fxaLockFor(total, rate);
+      if (chips > w.chips) { S.seq--; return stUsPoorTwd(w); }
+      w.chips -= chips; o.hold = chips; S.hold += chips; lock = casNum(chips) + " 籌碼";
+    }
+  } else {
+    const free = stN(S.own[o.id]) - stLocked(S, o.id);
+    if (o.n > free) { S.seq--; return stUsNo(casFill(O.noShares, { n: casNum(Math.max(0, free)) })); }
+    o.back = acct || !!A.back;
+  }
+  S.orders.push(o);
+  casFxaFix(w);
+  return { ok: true, order: o, lines: [casFill(o.kind === "buy" ? O.buyOk : o.kind === "sell" ? O.sellOk : O.stopOk, { name: stOrderName(o), n: casNum(o.n), px: fxaUsdText(stCents(o.px)), lock })] };
+}
+// 掛單碰到價了。at ＝ { d 哪一天, m 第幾分鐘（null ＝ 現在） }
+function stUsTrigger(w, house, o, hit, at, day, t, out) {
+  const O = CAS_STOCK.order, S = casStockFix(w), H = casStockHouseFix(house);
+  const ms = at.m == null ? (t == null ? fxaFxNow(house) : +t) : fxaUsMin(at.d, at.m);
+  if (!fxaUsdRate(house) || ms == null) return; // 沒有每分鐘的匯率：單留著，下一次再看
+  const x = S.orders.find(q => q.no === o.no), name = stOrderName(x), kind = stKind(x), n = x.n, back = x.back, pay = x.pay, hold = x.hold;
+  stDrop(w, S, x);
+  const cancel = () => { out.cancels++; stNote(casStockFix(w), casFill(O.capCancel, { name, kind, n: casNum(n) })); };
+  if (x.kind === "buy" && pay === "twd") { // 籌碼付：排換匯，股價就用觸發的這個
+    if (!fxaIsAcct(w) && fxaOwes(w, day)) return cancel();
+    const r = casFxaQueue(w, house, { kind: "buy", from: "TWD", to: "USD", amt: hold, sid: o.id, name, mode: "shares", n, fixPx: hit }, at.d, ms, { sys: true });
+    if (!r.ok) return cancel();
+    out.fills++; stNote(casStockFix(w), casFill(CAS_FXA.buyQueued, { name }));
+    return;
+  }
+  const saved = H.px[o.id];
+  H.px[o.id] = hit;
+  const r = x.kind === "buy" ? stUsBuy(w, house, o.id, { shares: n }, day, null, { pay: "usd" }) : stUsSell(w, house, o.id, { shares: n }, day, null, { back, qt: { d: at.d, ms } });
+  H.px[o.id] = saved;
+  if (!r.ok) return cancel();
+  out.fills++; casTradeMarkOrder(w);
+  const px = fxaUsdText(stCents(hit));
+  stNote(casStockFix(w), x.kind === "buy" ? casFill(O.fillBuy, { name, n: casNum(r.n), px, cost: fxaUsdText(Math.round(r.cost * 100)), fee: fxaUsdText(Math.round(r.fee * 100)) })
+    : casFill(O.fillSell, { name, kind, n: casNum(r.n), px, net: fxaUsdText(r.netMinor), fee: fxaUsdText(Math.round(r.fee * 100)), taxText: r.tax > 0 ? "，證交稅 " + fxaUsdText(Math.round(r.tax * 100)) : "" }));
+}
+// 美股除息、配股：稅後股利進美金帳戶（子帳戶排換回籌碼），預扣稅照即時匯率進政府帳。沒有匯率回 false（下一次再領）
+function stUsDivPay(w, house, S, H, e, sh) {
+  const rate = fxaUsdRate(house), name = stDef(e.id).name, acct = fxaIsAcct(w), now = fxaFxNow(house);
+  if (!rate || now == null) return false;
+  const turn = cents => { if (acct && cents > 0) stUsBack(w, house, cents, { sid: e.id, name, div: true }, house._fx.day, now, true); };
+  if (e.kind === "div") {
+    const gross = stCents(casStockDivPx(H, e.id, e.amt)) * sh;
+    if (!(gross > 0)) return true;
+    const tax = Math.min(gross, Math.ceil(gross * Math.round(casStockDivTaxPct(e.id) * 100) / 10000)), net = gross - tax;
+    fxaGet(w, house, "USD", gross, "dividend", fxaChips(gross, rate));
+    fxaFeeToPool(w, house, tax, "fxaTax", "gov", rate);
+    casCount(house, "dividend", fxaChips(gross, rate)); if (tax > 0) casCount(house, "divTax", fxaChips(tax, rate));
+    turn(net);
+    stNote(S, casFill(acct ? CAS_FXA_US.divAcct : CAS_FXA_US.divPay, { name, n: casNum(sh), each: casPx(casStockDivPx(H, e.id, e.amt)), got: fxaUsdText(gross), tax: fxaUsdText(tax), net: fxaUsdText(net) }));
+  } else {
+    const exact = sh * (e.r - 1), bonus = Math.floor(exact + 1e-9), px = (H.hist[e.ex] && H.hist[e.ex][e.id]) || H.px[e.id], cash = Math.floor((exact - bonus) * stCents(px));
+    if (S.cost[e.id] == null && S.own[e.id] > 0) { const c = stUsSeed(w, house, stPx(px * e.r), S.own[e.id]); if (c > 0) S.cost[e.id] = c; }
+    if (bonus > 0) { S.own[e.id] = stN(S.own[e.id]) + bonus; H.held[e.id] = stN(H.held[e.id]) + bonus; }
+    if (cash > 0) { fxaGet(w, house, "USD", cash, "stockRebase", fxaChips(cash, rate)); turn(cash); }
+    casCount(house, "stockSplit", Math.max(1, bonus));
+    stNote(S, casFill(CAS_STOCK.div.split, { name, n: casNum(sh), bonus: casNum(bonus), cash: fxaUsdText(cash) }));
+  }
+  return true;
+}
+// 改用美金以後又換比例（真實價的倍數改了）：市值不變，零頭進美金帳戶
+function stUsPeg(w, house, S, e, name) {
+  const H = casStockHouseFix(house), rate = fxaUsdRate(house) || 0, now = fxaFxNow(house);
+  if (S.cost[e.id] == null && S.own[e.id] > 0) { const c = stUsSeed(w, house, e.from, S.own[e.id]); if (c > 0) S.cost[e.id] = c; }
+  for (const o of S.orders.filter(x => x.id === e.id)) stDrop(w, S, o);
+  const f = stN(S.frac[e.id]), sh = stN(S.own[e.id]);
+  if (!(f > 0) && !(sh > 0)) return;
+  const value = stCents(e.from) * sh, ns = Math.floor(value / stCents(e.to)), rem = value - ns * stCents(e.to) + stUsGet(e.from, f);
+  delete S.frac[e.id];
+  if (ns > 0) S.own[e.id] = ns; else delete S.own[e.id];
+  if (rem > 0) {
+    fxaGet(w, house, "USD", rem, "stockRebase", fxaChips(rem, rate));
+    if (fxaIsAcct(w) && now != null) stUsBack(w, house, rem, { sid: e.id, name, div: true }, house._fx.day, now, true);
+  }
+  stNote(S, casFill(CAS_FXA_US.pegSplit, { name, from: casNum(sh), to: casNum(ns), rem: fxaUsdText(rem) }));
+}
+
 // 玩家按了「看過了」：記下現在的價，之後 view 的 fresh 才會是 false（價格再變又變 true）
 export function casStockSeen(w, house) {
+  stMig(w, house);
   const S = casStockFix(w), H = casStockHouseFix(house);
   S.seen = {};
   for (const id of STOCK_IDS) S.seen[id] = H.px[id];
@@ -710,7 +1027,7 @@ export function casStockIntraApply(house, mk, data, day, t) {
       const arr = cur.ser && cur.ser[id];
       let base = H.hist[day][id];
       if (C.direct && cur.prevReal && stOkPx(cur.prevReal[id])) { // 直接用真實價：基準 ＝ 倍數 × 真實前壹收盤，今天的漲跌 ＝ 真實的漲跌（同壹個前壹收盤）
-        base = Math.max(C.floor, stPx((mk === "us" ? fxOf(cur) : stPegMult(id)) * cur.prevReal[id]));
+        base = Math.max(C.floor, stPx((mk === "us" ? (casFxaOn() ? 1 : fxOf(cur)) : stPegMult(id)) * cur.prevReal[id]));
         stPegDirect(H, id, base, H.hist[day][id], stPegMult(id)); // 換日時沒有真實價（第壹次、休市），第壹次開盤才換比例
         H.hist[day][id] = base; H.prev[id] = base;
       }
@@ -727,7 +1044,12 @@ export function casStockIntraApply(house, mk, data, day, t) {
     const r = rec(d);
     if (!r || r.openIdx == null || !r.ser) continue;
     T.past[d] = {}; T.pastFrom[d] = r.openIdx; T.pastBase[d] = {};
-    for (const id of M.ids) { const b = C.direct && r.prev && stOkPx(r.prev[id]) ? Math.max(C.floor, stPx((mk === "us" ? fxOf(r) : stPegMult(id)) * r.prev[id])) : H.hist[d][id]; if (Array.isArray(r.ser[id]) && b > 0) { T.past[d][id] = r.ser[id].slice(r.openIdx).map(x => stTwPx(b, x)); T.pastBase[d][id] = b; } }
+    for (const id of M.ids) { const b = C.direct && r.prev && stOkPx(r.prev[id]) ? Math.max(C.floor, stPx((mk === "us" ? (casFxaOn() ? 1 : fxOf(r)) : stPegMult(id)) * r.prev[id])) : H.hist[d][id]; if (Array.isArray(r.ser[id]) && b > 0) { T.past[d][id] = r.ser[id].slice(r.openIdx).map(x => stTwPx(b, x)); T.pastBase[d][id] = b; } }
+  }
+  if (mk === "us" && casFxaOn()) { // 停盤的分鐘（排換匯成交的美股單要看）；搬家前的歷史價照那天的匯率修正
+    T.halt = cur && cur.halt ? Object.assign({}, cur.halt) : {}; T.pastHalt = {};
+    for (const d of days) { const r = rec(d); if (r && r.halt) T.pastHalt[d] = Object.assign({}, r.halt); }
+    casFxaMigHist(house, tw);
   }
   return T;
 }

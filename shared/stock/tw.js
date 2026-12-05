@@ -127,6 +127,7 @@ export function twDocRoll(old, day, keep, serKeep) {
       for (const id of Object.keys(old.prevReal || {})) if (okPx(old.prevReal[id])) prev[id] = old.prevReal[id];
       doc.days[old.day] = { openIdx: old.openIdx, ser: old.ser, close, prev };
       if (fxOld) doc.days[old.day].fx = fxOld;
+      if (old.halt) doc.days[old.day].halt = old.halt; // 停盤的分鐘（美股改用美金後排換匯的單要看）
     }
     for (const d of Object.keys(doc.days).sort().slice(0, -(keep || 5))) delete doc.days[d];
     if (serKeep > 0) for (const d of Object.keys(doc.days).sort().slice(0, -serKeep)) if (doc.days[d] && doc.days[d].ser && Object.keys(doc.days[d].ser).length) doc.days[d] = Object.assign({}, doc.days[d], { ser: {} });
@@ -232,14 +233,24 @@ function twMinute(doc, idx, g, mk) {
     const fresh = rel != null && rel >= S.sane[0] && rel <= S.sane[1] && !(Number.isFinite(+row.lag) && +row.lag > sm);
     if (Number.isFinite(+(row && row.lag))) doc.lag[id] = +row.lag;
     const lastRel = arr.length ? arr[arr.length - 1] : 1;
+    if (mk === "us" && NUM.casino.fxa && NUM.casino.fxa.on) for (let k = arr.length; k < idx; k++) if (doc.last[id] == null || k - doc.last[id] > sm) twHalt(doc, id, k); // 整段沒抓、平的補上的分鐘
     twPad(arr, idx - 1, lastRel);
     if (fresh) { arr[idx] = twRound(rel); doc.last[id] = idx; doc.R[id] = { px: row.px, seg: idx }; }
     else arr[idx] = lastRel;
     if (doc.last[id] == null || idx - doc.last[id] > sm) stale[id] = true;
   }
   doc.stale = stale; doc.k = idx;
+  if (mk === "us" && NUM.casino.fxa && NUM.casino.fxa.on) for (const id of Object.keys(stale)) twHalt(doc, id, idx);
   doc.log = (doc.log || []).concat([{ j: idx, idx, lag: Math.max(0, ...IDS.map(id => Number.isFinite(+doc.lag[id]) ? +doc.lag[id] : 0)), stale: Object.keys(stale).length }]).slice(-40);
   return true;
+}
+
+// 這一分鐘這支停盤：記成區間字串 "100-120,130-131"（shared/stock/fxa_us.js 的 fxaInRanges 讀）
+function twHalt(doc, id, idx) {
+  if (!doc.halt) doc.halt = {};
+  const a = doc.halt[id] ? doc.halt[id].split(",") : [], last = a.length ? a[a.length - 1].split("-").map(Number) : null;
+  if (last && idx <= last[1] + 1) a[a.length - 1] = last[0] + "-" + Math.max(idx, last[1]); else a.push(idx + "-" + idx);
+  doc.halt[id] = a.join(",");
 }
 
 function twSegment(doc, j, idx, g, secret, opening, mk) {
