@@ -14,7 +14,7 @@ const KIND = { buy: "買進", sell: "賣出", open: "開倉", close: "平倉" };
 const MARKET = { out: "館外股", in: "館內股", grp: "集團股" };
 const COIN = { USD: "美元", JPY: "日圓", EUR: "歐元" };
 // 外匯的成交：數量是多少外幣、價寫匯率
-const fill = r => { const p = fxPair(r.id); return p ? [fmt(r.n), ` ${COIN[p.base]} × `, (r.price / p.scale).toFixed(Math.round(Math.log10(p.scale)))] : [fmt(r.n), " 股 × ", (r.cur === "USD" ? "$" : "") + px(r.price)]; };
+const fill = r => { const p = fxPair(r.id); return p ? [fmt(r.n), ` ${COIN[p.base]} × `, (r.price / p.scale).toFixed(Math.round(Math.log10(p.scale)))] : [r.n === 0 ? "不到壹" : fmt(r.n), " 股 × ", (r.cur === "USD" ? "$" : "") + px(r.price)]; };
 const isPhone = () => window.innerWidth < 761 || window.innerHeight < 501;
 
 function timeOf(r) {
