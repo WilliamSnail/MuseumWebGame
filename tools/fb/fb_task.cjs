@@ -422,7 +422,7 @@ async function fxaAudit(db, base) {
   const fs2 = await db.doc("stocksFx/latest").get();
   const usdRate = A.usdRateOf(fs2.exists ? fs2.data() : null);
   const rp = await db.collection("casinoReport").orderBy("day", "desc").limit(1).get();
-  const gap = rp.empty ? null : (rp.docs[0].data() || {}).gap;
+  const gap = rp.empty ? null : (() => { try { return JSON.parse((rp.docs[0].data() || {}).data || "{}").gap; } catch (e) { return null; } })(); // 日報整份是 JSON 字串放在 data
   const ws = await db.collection("casinoWallets").get();
   const wallets = ws.docs.map(d => { try { return JSON.parse(d.data().data || "{}"); } catch (e) { return null; } }).filter(Boolean);
   const on = !!(NUM.casino && NUM.casino.fxa && NUM.casino.fxa.on);

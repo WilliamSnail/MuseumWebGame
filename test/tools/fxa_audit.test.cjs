@@ -34,7 +34,7 @@ T("搬家後：股數對基準一樣、市值照美金 × 匯率、外幣對帳�
   const base = A.parseBase(A.baseText(A.audit({ house: {}, wallets: before(), usIds, px: { bigindex: 1000, greeneye: 250.5 }, on: false })));
   const ws = before();
   ws[0].fxa = { mig: 1, bal: { USD: 1234, JPY: 500, EUR: 0 }, hold: { USD: 100 } };
-  ws[0].lev.pos[0] = { id: "greeneye", cur: "USD", margin: 15.5, qty: 100 };
+  ws[0].lev.pos[0] = { id: "greeneye", cur: "USD", margin: 1550, qty: 100 }; // 美分
   const house = { ext: -42, fxa: { led: { USD: { swapIn: 2000, buy: 884 }, JPY: { swapIn: 500 }, EUR: {} } } };
   const r = A.audit({ house, wallets: ws, usIds, px: { bigindex: 31.25, greeneye: 7.83 }, on: true, usdRate: 32, gap: 0 });
   assert.strictEqual(r.unitsTotal, base.units, "股數不變");
@@ -69,7 +69,7 @@ T("fb_task：fxa-audit 名字欄空著或填 base:…；亂填擋下來", () => 
     doc: p => ({ get: async () => ({ exists: !!docs[p], data: () => docs[p] }) }),
     collection: name => ({
       get: async () => (name === "casinoWallets" ? { docs: wallets, size: wallets.length } : { docs: [] }),
-      orderBy: () => ({ limit: () => ({ get: async () => ({ empty: false, docs: [{ data: () => ({ gap: 7 }) }] }) }) }),
+      orderBy: () => ({ limit: () => ({ get: async () => ({ empty: false, docs: [{ data: () => ({ data: JSON.stringify({ gap: 7 }) }) }] }) }) }), // 日報整份是 JSON 字串
     }),
   };
   const out = [], log = console.log;
