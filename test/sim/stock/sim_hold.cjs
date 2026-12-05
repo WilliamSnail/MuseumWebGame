@@ -222,14 +222,15 @@ function monday() {
 // ---------- 用真的規則重現 ----------
 function holes() {
   const say = (bad, name, detail) => console.log(`${bad ? "✗ 有洞" : "✓ 已擋"}　${name}\n    ${detail}`);
-  console.log("\n== 9 用真的規則重現（stock_lev.js 現在的樣子）==");
+  console.log("\n== 9 用真的規則重現（shared/stock/lev.js 現在的樣子）==");
   const D = "2026-12-04", t = Date.UTC(2026, 11, 4, 16, 0);
   const src = px => ({ now: () => ({ px: px.v, idx: 10, open: true, lag: 0, stale: false }), path: () => [], close: () => px.v });
   const fresh = () => { const H = load(); H.NUM.casino.grants = []; const house = H.casHouseFix(H.casHouseNew(), D).house; H.casStockHouseFix(house); const w = H.casWalletFix(H.casWalletNew(), D); w.chips = 1e9; return { H, house, w }; };
-  { const { H, house, w } = fresh(), px = { v: 1000 };
-    const r = H.casLevOpen(w, house, { id: "bigindex", side: "long", lev: 1, margin: 10000000 }, D, t, src(px));
-    const night = r.ok ? Math.ceil((r.pos.notional - r.pos.margin) * H.casLevRates("bigindex").interest) : null;
-    say(r.ok && r.cost.total === 0 && night === 0, "美股 1 倍做多：開倉 0 元、照規劃的公式每晚也 0 元", r.ok ? `部位 ${money(r.pos.notional)}：開倉費用 ${r.cost.total}、每晚（借的錢 × 利息）${night}。現股同樣部位每天收 ${Math.floor(r.pos.notional * H.NUM.casino.stock.holdPct / 100).toLocaleString("en-US")}` : r.reason); }
+  { const { H, house, w } = fresh(), px = { v: 1000 }, D2 = "2026-12-05";
+    const r = H.casLevOpen(w, house, { id: "bigindex", side: "long", lev: 1, margin: 10000000, hold: true }, D, t, src(px));
+    const c0 = w.chips; if (r.ok) H.casLevSweep(w, house, D2, t + 86400000, { now: () => ({ px: px.v, idx: 0, open: true }), path: () => [px.v], close: () => px.v });
+    const night = c0 - w.chips;
+    say(!r.ok || !(r.cost.total > 0 && night > 0), "美股 1 倍做多留倉：開倉和過夜都要收得到錢（決定 0172）", r.ok ? `部位 ${money(r.pos.notional)}：開倉費用 ${Math.round(r.cost.total).toLocaleString("en-US")}、過一晚 ${Math.round(night).toLocaleString("en-US")}` : r.reason); }
   { const { H, house, w } = fresh(), day2 = "2026-12-03";
     H.casLevFix(w, D);
     const cap = H.casLevProfitCap(H.casLevLevel(w)), c0 = w.chips;
@@ -237,7 +238,7 @@ function holes() {
     const px = { v: 300 };
     H.casLevSweep(w, house, D, t, { now: () => ({ px: px.v, idx: 10, open: false }), path: () => [], close: () => px.v });
     const got = w.chips - c0 - 30000000;
-    say(got > cap * 1.5, "一天淨賺上限記在「開倉那天」：交錯平掉不同天開的倉，上限一直歸零", `上限 ${money(cap)}；同一次結算 6 筆（開倉日交錯兩天，每筆賺 2,000 萬），實拿 ${money(got)}`); }
+    say(got > cap * 2.01, "一天淨賺上限：兩個日子的倉交錯結算，最多各拿一個上限", `上限 ${money(cap)}；同一次結算 6 筆（開倉日交錯兩天，每筆賺 2,000 萬），實拿 ${money(got)}`); }
 }
 (async () => {
   if (args.includes("--fetch")) return fetchAll();
