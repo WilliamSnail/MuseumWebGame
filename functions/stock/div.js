@@ -10,8 +10,8 @@
 import { EVENING_HOUR, eveningRun, taipeiHour } from "./evening_post.js";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { getFirestore } from "firebase-admin/firestore";
-import { TW_SYMBOLS, TW_OTC } from "./stock_tw.js";
-import { US_SYMBOLS } from "./stock_us.js";
+import { TW_SYMBOLS, TW_OTC } from "./tw.js";
+import { US_SYMBOLS } from "./us.js";
 
 const db = () => getFirestore();
 const HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
@@ -58,7 +58,7 @@ export const stockDivTick = onSchedule({ schedule: "17 * * * *", timeZone: "Asia
   console.log("stockDivTick", await stockDivRun(now));
   if (taipeiHour(now) === EVENING_HOUR) { try { console.log("eveningRun", await eveningRun(now)); } catch (e) { console.error("傍晚行情發不出去", e && e.message); } } // 11-27 翊文：傍晚行情排成每天發（不另開排程，掛這個每小時的）
 });
-// 給 functions/casino/casino.js 讀（記憶體快取 5 分鐘）
+// 給 functions/casino/core.js 讀（記憶體快取 5 分鐘）
 let divCache = null, divCacheAt = 0;
 export async function stocksDiv() {
   if (divCache && Date.now() - divCacheAt < 5 * 60 * 1000) return divCache;

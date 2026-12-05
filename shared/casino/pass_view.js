@@ -1,6 +1,6 @@
 // ================================================================
 //  館友證的「賭場」頁要的只讀摘要（翊文 11-21：賭場頁籤整合，館友證看得到成就、換到的、本週收藏、財產）
-//  純函式：只讀傳進來的錢包，不改它、不碰錢。伺服器 functions/casino/casino.js 的 act "pass" 叫它。
+//  純函式：只讀傳進來的錢包，不改它、不碰錢。伺服器 functions/casino/core.js 的 act "pass" 叫它。
 //  回傳（欄位固定，畫面只照著畫）：
 //   chips            現在的籌碼
 //   ach   { have, total, extra, wk, recent[{id,name,d}], title{id,name}|null }

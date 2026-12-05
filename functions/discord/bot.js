@@ -13,9 +13,9 @@ import { onRequest } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { getDatabase } from "firebase-admin/database";
 import { createPublicKey, verify } from "node:crypto";
-import "./discord_warm.js"; // 啟動時先連好資料庫（檔裡有為什麼）
-import { discordConfig } from "./discord_config.js";
-import { linkByCode, linkedUid, startJoin, unlinkByDiscord } from "./discord_data.js";
+import "./warm.js"; // 啟動時先連好資料庫（檔裡有為什麼）
+import { discordConfig } from "./config.js";
+import { linkByCode, linkedUid, startJoin, unlinkByDiscord } from "./data.js";
 import { casHouseFix, casWalletFix } from "../shared/casino/wallet.js";
 import { eventsFromWeeks } from "../shared/story/events.js";
 import { EVENT_WEEKS } from "../shared/events_data.js";
@@ -23,7 +23,7 @@ import { DAY_DATA } from "../shared/day_data.js";
 import { NUM } from "../shared/core/config.js";
 import { dcBoardText, dcChipsText, dcHouseText, dcJoinUrl, dcLinkOkText, dcNewsText, dcOnlineText, dcParse, dcPong, dcReply, dcText, dcTimestampOk, dcTodayText, DC_LINK_OPT, DC_NEWS_OPT } from "../shared/discord/core.js";
 import { taipeiDay } from "../shared/core/logic.js";
-import { PLAY_HANDLERS, onComponent, yugaLineFor } from "./discord_play.js";
+import { PLAY_HANDLERS, onComponent, yugaLineFor } from "./play.js";
 
 const SPKI_ED25519 = Buffer.from("302a300506032b6570032100", "hex"); // ed25519 公鑰的 DER 開頭，後面接 32 個位元組
 const HEX = /^[0-9a-fA-F]+$/;

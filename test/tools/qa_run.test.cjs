@@ -30,7 +30,7 @@ T("preflight：載得起來回 null；語法錯說出檔名和行號", () => {
   assert.ok(why && /a\.js:\d+/.test(why), why);
 });
 T("模擬器裡行情不快取（實測改完假行情不用等）", () => {
-  for (const f of ["stock_tw", "stock_us", "stock_fx"]) assert.ok(/_CACHE_MS = process\.env\.FUNCTIONS_EMULATOR === "true" \? 0 : /.test(fs.readFileSync(path.join(ROOT, "functions", "stock", f + ".js"), "utf8")), f);
+  for (const f of ["tw", "us", "fx"]) assert.ok(/_CACHE_MS = process\.env\.FUNCTIONS_EMULATOR === "true" \? 0 : /.test(fs.readFileSync(path.join(ROOT, "functions", "stock", f + ".js"), "utf8")), f);
 });
 T("假時鐘：挪到台北時間、往後推分鐘、還原", () => {
   const { fakeClock } = require("../../tools/dev/qa_clock.cjs"), root = { Date }, c = fakeClock(root);

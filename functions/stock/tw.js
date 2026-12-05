@@ -11,7 +11,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 //    stocksTw/latest        今天的錨點、每分鐘的價（相對前壹收盤的倍數）和最近幾天；玩家拿到的只有「現在這分鐘以前」的價，還沒發生的隨機路徑不會給
 //    stocksTwSecret/main    亂數種子用的伺服器祕密 { seed }：第壹次用到時伺服器自己產生（crypto 亂數），不在 repo 裡；
 //                           也可以用環境變數 STOCK_TW_SEED 蓋掉（有設就用它）。讀寫都失敗時這次用記憶體裡的亂數祕密（還是猜不到，只是不能重現）
-//  這個檔也給 functions/casino/casino.js 讀今天的資料（stocksTw，有快取）。
+//  這個檔也給 functions/casino/core.js 讀今天的資料（stocksTw，有快取）。
 // ================================================================
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
@@ -172,7 +172,7 @@ export const stockTwTick = onSchedule({ schedule: "* 9-13 * * *", timeZone: "Asi
   console.log("stockTwTick", r);
 });
 
-// ---------- 給 functions/casino/casino.js 讀 ----------
+// ---------- 給 functions/casino/core.js 讀 ----------
 // 今天的資料放在記憶體 TW_CACHE_MS 毫秒（錨點每 15 分鐘才變，價是用時間算的，不必每次都讀）。讀不到就用舊的，沒有就當沒資料（台股不開）
 let twCache = null, twCacheAt = 0;
 const TW_CACHE_MS = process.env.FUNCTIONS_EMULATOR === "true" ? 0 : 8 * 1000; // 模擬器裡不快取：實測改完假行情不用等 // 直接用真實價：價每分鐘變，快取壹下下就好

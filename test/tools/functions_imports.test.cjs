@@ -1,4 +1,4 @@
-// functions/*.js 用到 shared/ 或別支 functions 匯出的名字，就壹定要 import（11-15：functions/casino/casino.js 用了 NUM 卻沒 import。
+// functions/*.js 用到 shared/ 或別支 functions 匯出的名字，就壹定要 import（11-15：functions/casino/core.js 用了 NUM 卻沒 import。
 // 單元測試只測 shared/ 的規則、不載入 functions/，11-14 11:03 部署後每次產生日報都 ReferenceError，11-15 起日報都沒產生，看伺服器紀錄才查到）。
 // 做法：acorn 解析每支 functions/*.js，收集檔案裡所有宣告過的名字（import、const／let／var、function、class、參數、catch）；
 // 用到的變數名字如果是 shared/ 或 functions/ 匯出過的、檔案裡卻沒宣告，就算沒過。只看名字，不分範圍（寧可漏抓，不亂報）。

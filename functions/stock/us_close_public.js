@@ -8,7 +8,7 @@ import { addDays, taipeiDay } from "../shared/core/logic.js";
 import { OUT_NAMES_EMO } from "../shared/stock/text.js";
 import { US_IDS, usEarlyClose } from "../shared/stock/tw.js";
 import { dcUsCloseText } from "../shared/discord/us_close.js";
-import { US_SYMBOLS } from "./stock_us.js";
+import { US_SYMBOLS } from "./us.js";
 
 const NAMES = OUT_NAMES_EMO; // 名字前面有 emoji（11-28）
 let CACHE = { at: 0, body: null };
