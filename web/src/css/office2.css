@@ -8,8 +8,8 @@
 
 /* 頁籤：壹排，放不下左右滑（跟畫廊、圖鑑室壹樣） */
 .screen.onescreen-room.office-onescreen > .seg.big-tabs { flex: none; display: flex; flex-wrap: nowrap; gap: 4px; margin: 0 0 8px; padding: 0; background: none; border: 0; box-shadow: none; overflow-x: auto; scrollbar-width: none; }
-.office-onescreen > .seg.big-tabs .seg-btn { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 4px 14px 2px; border: 10px solid transparent; border-image: url(/ui2/ui2-tab-1.webp) 30 40 fill / 10px 16px stretch; background: none; color: #1A0F06; font-size: var(--type-body, .875rem); font-weight: 800; box-shadow: none; border-radius: 0; white-space: nowrap; text-shadow: 0 1px 0 rgba(255, 240, 200, .75); }
-.office-onescreen > .seg.big-tabs .seg-btn.on { border-image-source: url(/ui2/ui2-tab-2.webp); }
+.office-onescreen > .seg.big-tabs .seg-btn { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 4px 14px 2px; border: 10px solid transparent; border-image: url(/ui_skin/ui2-tab-1.webp) 30 40 fill / 10px 16px stretch; background: none; color: #1A0F06; font-size: var(--type-body, .875rem); font-weight: 800; box-shadow: none; border-radius: 0; white-space: nowrap; text-shadow: 0 1px 0 rgba(255, 240, 200, .75); }
+.office-onescreen > .seg.big-tabs .seg-btn.on { border-image-source: url(/ui_skin/ui2-tab-2.webp); }
 .office-onescreen > .seg.big-tabs .seg-btn .tab-c, .office-onescreen > .seg.big-tabs .seg-btn .tab-fresh { font-weight: 400; }
 
 /* 名片：左右兩欄放得下，間距收緊 */

@@ -298,7 +298,7 @@ const num = (cls, n) => h("b", { class: "bank-num " + (cls || "") }, n);
 // tag：用翊文生的紅漲綠跌小牌（ui2-bank-tag-up／down，三角形在牌上），文字只寫百分比；平盤沒有牌
 const upDown = (chg, tag) => tag && chg ? h("span", { class: "bank-chg tag " + (chg > 0 ? "up" : "down"), "aria-label": `${chg > 0 ? "漲" : "跌"} ${(Math.abs(chg) * 100).toFixed(1)}%` }, `${(Math.abs(chg) * 100).toFixed(1)}%`)
   : h("span", { class: "bank-chg " + (chg > 0 ? "up" : chg < 0 ? "down" : "") }, `${chg > 0 ? "▲" : chg < 0 ? "▼" : "－"} ${(Math.abs(chg) * 100).toFixed(1)}%`);
-const pic = (name, cls) => h("img", { class: "bank-pic " + (cls || ""), src: `/ui2/ui2-bank-${name}.webp`, alt: "", draggable: "false" }); // P-12 的零件：錢罐、保險箱、鎖（翊文生的）
+const pic = (name, cls) => h("img", { class: "bank-pic " + (cls || ""), src: `/ui_skin/ui2-bank-${name}.webp`, alt: "", draggable: "false" }); // P-12 的零件：錢罐、保險箱、鎖（翊文生的）
 const panel = (title, aside, ...kids) => h("section", { class: "bank-panel" }, h("header", { class: "bank-ph" }, h("b", null, title), aside ? h("small", null, aside) : null), ...kids);
 const ledger = (cols, rows, cls) => h("div", { class: "bank-book " + (cls || ""), role: "table" },
   h("div", { class: "bank-bh", role: "row" }, cols.map(c => h("span", { role: "columnheader" }, c))), ...rows);

@@ -14,13 +14,13 @@
 .gallery-onescreen .gal-corridor .show-cell { display: flex; flex-direction: column; align-items: center; }
 .gallery-onescreen .gal-corridor .show-cell > .exhibit { flex: 1 1 0; min-height: 0; }
 .gallery-onescreen .gal-corridor .exhibit { gap: 6px; }
-.gallery-onescreen .gal-corridor .frame { flex: 1 1 0; min-height: 0; height: auto; box-sizing: border-box; padding: 3px; border: 26px solid transparent; border-image: url(/ui2/ui2-frame.webp) 62 / 26px stretch; background: #EFE5CF; background-clip: padding-box; box-shadow: none; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .5)); }
+.gallery-onescreen .gal-corridor .frame { flex: 1 1 0; min-height: 0; height: auto; box-sizing: border-box; padding: 3px; border: 26px solid transparent; border-image: url(/ui_skin/ui2-frame.webp) 62 / 26px stretch; background: #EFE5CF; background-clip: padding-box; box-shadow: none; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .5)); }
 .gallery-onescreen .gal-corridor .frame.art-statue, .gallery-onescreen .gal-corridor .frame.art-hidden, .gallery-onescreen .gal-corridor .frame.art-russia8 { border: 0; padding: 0; background: transparent; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .5)); }
 .gallery-onescreen .gal-corridor .frame.st-frame.fr-dark, .gallery-onescreen .gal-corridor .frame.st-frame.fr-wood, .gallery-onescreen .gal-corridor .frame.st-frame.fr-plain { border-width: 14px; }
 .gallery-onescreen .gal-corridor .frame svg { height: 100%; width: auto; max-width: 100%; }
 .gallery-onescreen .gal-corridor .exhibit:hover .frame { box-shadow: none; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .5)) brightness(1.08); }
 /* 還沒開放的：換成畫架 */
-.gallery-onescreen .gal-corridor .exhibit.locked .frame { width: auto; aspect-ratio: 149 / 257; border: 0; padding: 0; background: url(/ui2/ui2-easel.webp) center bottom / contain no-repeat; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .45)); }
+.gallery-onescreen .gal-corridor .exhibit.locked .frame { width: auto; aspect-ratio: 149 / 257; border: 0; padding: 0; background: url(/ui_skin/ui2-easel.webp) center bottom / contain no-repeat; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .45)); }
 .gallery-onescreen .gal-corridor .ex-cap { flex: none; min-width: 0; max-width: 240px; padding: 3px 10px 4px; gap: 1px; }
 .gallery-onescreen .gal-corridor .ex-cap .ex-title { font-size: var(--type-body, .875rem); }
 .gallery-onescreen .gal-corridor .ex-insp { margin-top: 2px; padding: 1px 8px; font-size: var(--type-small, .75rem); }
@@ -46,7 +46,7 @@
 .gal-lots { grid-column: 1; grid-row: 1 / span 2; display: grid; gap: 10px; align-content: start; }
 .gal-lot { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, .3); border: 1px solid rgba(200, 162, 90, .4); color: var(--paper, #F3E6C4); }
 .gal-lot.has-bid { border-color: var(--gold-hi, #F3DFA6); }
-.gal-easel { position: relative; width: 96px; aspect-ratio: 149 / 257; background: url(/ui2/ui2-easel.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .5)); }
+.gal-easel { position: relative; width: 96px; aspect-ratio: 149 / 257; background: url(/ui_skin/ui2-easel.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .5)); }
 .gal-easel-art { position: absolute; left: 22%; right: 22%; top: 22%; height: 34%; border: 3px solid #C8A25A; background: #EFE5CF; overflow: hidden; }
 .gal-easel-art svg { display: block; width: 100%; height: 100%; }
 .gal-lot-info { display: grid; gap: 4px; align-content: start; min-width: 0; }
@@ -94,8 +94,8 @@
 
 /* 頁籤：壹排，放不下就左右滑（跟圖鑑室壹樣的做法） */
 .screen.onescreen-room.gallery-onescreen > .seg.big-tabs { flex: none; display: flex; flex-wrap: nowrap; gap: 4px; margin: 0 0 8px; padding: 0; background: none; border: 0; box-shadow: none; overflow-x: auto; scrollbar-width: none; }
-.gallery-onescreen > .seg.big-tabs .seg-btn { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 4px 14px 2px; border: 10px solid transparent; border-image: url(/ui2/ui2-tab-1.webp) 30 40 fill / 10px 16px stretch; background: none; color: var(--ink, #2E2014); font-size: var(--type-body, .875rem); font-weight: 700; box-shadow: none; border-radius: 0; white-space: nowrap; }
-.gallery-onescreen > .seg.big-tabs .seg-btn.on { border-image-source: url(/ui2/ui2-tab-2.webp); }
+.gallery-onescreen > .seg.big-tabs .seg-btn { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 4px 14px 2px; border: 10px solid transparent; border-image: url(/ui_skin/ui2-tab-1.webp) 30 40 fill / 10px 16px stretch; background: none; color: var(--ink, #2E2014); font-size: var(--type-body, .875rem); font-weight: 700; box-shadow: none; border-radius: 0; white-space: nowrap; }
+.gallery-onescreen > .seg.big-tabs .seg-btn.on { border-image-source: url(/ui_skin/ui2-tab-2.webp); }
 .gallery-onescreen > .seg.big-tabs .seg-btn .tab-c { color: var(--ink-soft, #5A4030); font-size: var(--type-tiny, .6875rem); font-weight: 400; }
 @media (max-width: 760px) {
   .gallery-onescreen > .seg.big-tabs .seg-btn { min-height: 38px; padding: 2px 10px; font-size: var(--type-small, .75rem); }
