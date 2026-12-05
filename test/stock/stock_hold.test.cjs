@@ -102,5 +102,22 @@ T("跟單小錢包的跳空借款掛到主人名下，主人和帶單帳戶都�
   assert.strictEqual(G.casCopyLeadOpen(s.w, s.h, { id: TW, side: "long", lev: 2, qty: 10, hold: true }, D1, at(D1, 9), src(P)).reason, G.CAS_STOCK_LEV.gapDebt);
   assert.strictEqual(G.casBookGap(snap(G, s), op), 0);
 });
+T("壹天淨賺上限：停利落在兩個日子、交錯結算，每天各算壹本，不能換壹次歸零壹次（12-05 數值平衡）；今天的帳不會被補算以前的日子洗掉", G => {
+  G.NUM.casino.stockLev.profitCap = 30000; G.NUM.casino.stockLev.stepPct = 0;
+  const s = fresh(G), op = G.casBookOpening(snap(G, s)), D1 = addDay(D0, 1), D2 = addDay(D0, 2), P = { days: { [D0]: [1000] }, today: D0, idx: 0 };
+  for (let i = 0; i < 6; i++) assert.ok(G.casLevOpen(s.w, s.h, { id: TW, side: "long", lev: 2, qty: 400, hold: true, take: i % 2 ? 1200 : 1050 }, D0, at(D0, 9), src(P)).ok);
+  assert.ok(G.casLevOpen(s.w, s.h, { id: TW, side: "long", lev: 2, qty: 400, hold: true }, D0, at(D0, 9), src(P)).ok);
+  P.days[D1] = [1100]; P.days[D2] = [1300]; P.today = D2;
+  const out = G.casLevSweep(s.w, s.h, D2, at(D2, 9), src(P));
+  assert.strictEqual(out.length, 6);
+  assert.strictEqual(out.reduce((a, r) => a + r.pnl, 0), 60000, "兩個觸發日，各壹個上限");
+  assert.strictEqual(G.casStockLevView(s.w, s.h, D2, at(D2, 9), src(P)).netToday, 30000);
+  // 今天（D2）的上限用完了：剩下那筆今天平，壹毛都不給
+  const no = s.w.lev.pos[0].no, c = G.casLevClose(s.w, s.h, no, D2, at(D2, 9), src(P));
+  assert.ok(c.ok); assert.strictEqual(c.pnl, 0);
+  assert.strictEqual(G.casBookGap(snap(G, s), op), 0);
+  const D3 = addDay(D0, 3); G.casLevSweep(s.w, s.h, D3, at(D3, 9), src(P));
+  assert.strictEqual(s.w.lev.netOld, undefined, "舊日子的帳用不到了就丟掉");
+});
 console.log(`casino_stock_hold.test：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
