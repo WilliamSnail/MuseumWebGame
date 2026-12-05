@@ -10,7 +10,8 @@ import { NUM } from "../core/config.js";
 import { casFill, casNum } from "../casino/core.js";
 import { casStockFix, casStockHouseFix } from "../stock/out.js";
 import { IN_IDS, casInFix, casInPrice } from "../stock/in.js";
-import { casDebtOwed } from "./debt.js";
+import { casDebtOwed, casDebtUsPer, casDebtWaiting } from "./debt.js";
+import { casFxaUsd } from "../stock/fxa_us.js";
 import { casLoanSplitPlan } from "./loan.js";
 import { IN_STOCKS } from "../stock/in_text.js";
 import { OUT_STOCKS } from "../stock/text.js";
@@ -81,11 +82,18 @@ export function casAdvisorPlan(w, house, day, t) {
   if (house) {
     const kOf = id => 1 - NUM.casino.stock.feePct / 100 - (US_IDS.includes(id) ? NUM.casino.stock.taxUs : NUM.casino.stock.taxPct) / 100, hold = []; // 賣 1 元拿到幾元：扣手續費和證交稅（決定 0111）
     for (const s of IN_STOCKS) { const own = adN(casInFix(w).own[s.id]); if (own <= 0) continue; const pr = casInPrice(house, s.id, day, t); if (pr.halted) continue; hold.push({ id: s.id, name: s.name, kind: "in", own, px: pr.px, k: kOf(s.id) }); }
-    for (const s of OUT_STOCKS) { const own = adN(casStockFix(w).own[s.id]); if (own <= 0) continue; const px = casStockHouseFix(house).px[s.id]; if (!(px > 0)) continue; hold.push({ id: s.id, name: s.name, kind: "out", own, px, k: kOf(s.id) }); }
-    hold.forEach(h => { h.value = Math.floor(h.own * h.px * h.k); });
+    for (const s of OUT_STOCKS) {
+      const own = adN(casStockFix(w).own[s.id]); if (own <= 0) continue; const px = casStockHouseFix(house).px[s.id]; if (!(px > 0)) continue;
+      if (!casFxaUsd(s.id)) { hold.push({ id: s.id, name: s.name, kind: "out", own, px, k: kOf(s.id) }); continue; }
+      const per = casDebtWaiting(w) ? null : casDebtUsPer(house, s.id, px); // 美股改用美金（決定 0177）：px 是美金，一股換回多少籌碼跟賣股還債同一個算法；沒有即時匯率、上一筆還在換就不排
+      if (per !== null) hold.push({ id: s.id, name: s.name, kind: "out", own, px, per, cur: "USD" });
+    }
+    const gotOf = (h, n) => (h.per ? n * h.per : n * h.px * h.k); // 賣 n 股拿到的籌碼
+    hold.forEach(h => { h.value = Math.floor(gotOf(h, h.own)); });
     hold.sort((a, b) => (a.kind === b.kind ? b.value - a.value : a.kind === "in" ? -1 : 1));
     let need = sellNeed;
-    for (const h of hold) { if (need <= 0) break; const n = Math.min(h.own, Math.max(1, Math.ceil(need / (h.px * h.k)))); const got = Math.floor(n * h.px * h.k); sells.push({ id: h.id, name: h.name, kind: h.kind, own: h.own, px: h.px, value: h.value, n, covers: got }); need -= got; }
+    let usUsed = false; // 美股一次只能有一筆在換回籌碼
+    for (const h of hold) { if (need <= 0) break; if (h.cur && usUsed) continue; const n = Math.min(h.own, Math.max(1, Math.ceil(need / (h.per || h.px * h.k)))); const got = Math.floor(gotOf(h, n)); sells.push(Object.assign({ id: h.id, name: h.name, kind: h.kind, own: h.own, px: h.px, value: h.value, n, covers: got }, h.cur ? { cur: h.cur } : null)); need -= got; if (h.cur) usUsed = true; }
   }
   const sellTotal = sells.reduce((s, x) => s + x.covers, 0);
   return { need: debt.need, debt, loans: ls, sells, sellTotal, sellNeed, enough: sellTotal >= sellNeed };

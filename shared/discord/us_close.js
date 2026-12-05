@@ -2,9 +2,17 @@
 // 純函式：給美股行情文件（stocksUs/latest 收盤後的樣子）和名字表，組成 Discord 的字；沒有開過盤、資料不夠就回空字串（不發）。
 // 價格寫真實的美元價，前面加 $（翊文 11-28「可以用美金嗎…標註壹下美元$」）；最後壹行附館內匯率（遊戲價 ＝ 匯率 × 美元價，決定 0081）。漲跌 ＝ 真實收盤 ÷ 真實前收 − 1（跟銀行畫面壹樣）。名字後面加真實代號（由呼叫的人傳進來）。
 // 誰叫：functions/stock/us_close_public.js（公開的 /data/us_close.json）；tools/content/discord/announce.cjs 在今日館訊同壹個時間讀它、發到 Discord（usclose-日期，同壹天只發壹次）。
+import { casFxaOn } from "../stock/fxa_wallet.js";
 
 // 美股的指數（夜光科技指數、11-28 加的全城大盤指數）：Discord 那兩則放在最上面各壹行，不算進漲跌排行；評語看夜光科技指數
 export const US_INDEX_IDS = ["nightindex", "bigindex"];
+// 美股改用美金（決定 0177、規格 3.2）以後，行情寫現在的即時匯率和抓價時間，不寫早上固定的匯率。fxDoc ＝ stocksFx/latest；拿不到就只寫價格是美元
+export function dcFxNote(fxDoc) {
+  const D = fxDoc || {}, v = D.px ? +D.px.fx_usdtwd : 0, ms = (D.qt && +D.qt.fx_usdtwd) || +D.t;
+  if (!(v > 0)) return "價格是美元。";
+  const at = ms > 0 ? new Date(ms + 8 * 3600000).toISOString() : "";
+  return `價格是美元；即時匯率 ${v / 1000}${at ? `（台灣 ${at.slice(5, 10)} ${at.slice(11, 16)} 的價，之後還會動）` : ""}。`;
+}
 export const usdFmt = n => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ucOk = v => typeof v === "number" && isFinite(v) && v > 0;
 const ucPct = r => `${r >= 0 ? "▲" : "▼"}${Math.abs(r * 100).toFixed(1)}%`;
@@ -63,10 +71,10 @@ export function dcUsCloseTalk(idxR, top, bottom, day) {
 
 // doc：{ day, openIdx, closed, R: { id: { px } }, prevReal: { id: 前收 }, fx, fxLast }；names：{ id: 遊戲名 }；ids：美股 id 的順序；early：那天是不是提早收盤
 // syms：{ id: 真實代號 }（翊文 11-27「順便把英文代號也放上來」；代號只放 functions/stock/us.js，由那邊傳進來，shared 不存）
-export function dcUsCloseText(doc, names, ids, early, syms) {
+export function dcUsCloseText(doc, names, ids, early, syms, fxDoc) {
   if (!doc || doc.openIdx == null || doc.closed || !/^\d{4}-\d{2}-\d{2}$/.test(String(doc.day))) return "";
   const fx = ucOk(doc.fx) ? doc.fx : ucOk(doc.fxLast) ? doc.fxLast : null;
-  if (!fx) return "";
+  if (!fx && !casFxaOn()) return "";
   const rows = (ids || []).map(id => {
     const c = doc.R && doc.R[id] && doc.R[id].px, p = doc.prevReal && doc.prevReal[id];
     return ucOk(c) && ucOk(p) ? { id, base: (names && names[id]) || id, name: ((names && names[id]) || id) + (syms && syms[id] ? ` ${syms[id]}` : ""), r: c / p - 1, px: c } : null;
@@ -80,7 +88,7 @@ export function dcUsCloseText(doc, names, ids, early, syms) {
   const ups = rest.slice(0, 3).filter(x => x.r > 0), downs = rest.slice().reverse().slice(0, 3).filter(x => x.r < 0); // 每支壹行（翊文 11-27：「這樣排版比較好」）
   L.push("📈 漲得最兇：", ...(ups.length ? ups.map(line) : ["沒有"]));
   L.push("📉 跌得最深：", ...(downs.length ? downs.map(line) : ["沒有"]));
-  L.push(`${rest.length} 支裡，漲 ${up.length} 支、跌 ${down.length} 支、平 ${flat} 支。價格是美元；館內匯率 ${fx}。`, "");
+  L.push(`${rest.length} 支裡，漲 ${up.length} 支、跌 ${down.length} 支、平 ${flat} 支。${casFxaOn() ? dcFxNote(fxDoc) : `價格是美元；館內匯率 ${fx}。`}`, "");
   L.push(`💬 ${dcUsCloseTalk(idx ? idx.r : NaN, rest[0], rest[rest.length - 1], doc.day)}`, "");
   L.push(`${ucNext(doc.day)}盤前，窗口再開。`, "——Yuga Bot 銀行");
   return L.join("\n");
