@@ -17,7 +17,7 @@ const NAMES = Object.fromEntries(OUT_STOCKS.map(s => [s.id, s]));
 const nameOf = id => (NAMES[id] ? stNm(NAMES[id]) : fxPair(id) ? fxPair(id).name : id);
 // 成交的數量和價：外匯是多少外幣、匯率；股票是股、股價
 const COIN = { USD: "美元", JPY: "日圓", EUR: "歐元" };
-const fillText = t => { const p = fxPair(t.id); return p ? `${fmt(t.n)} ${COIN[p.base]} × ${(t.price / p.scale).toFixed(Math.round(Math.log10(p.scale)))}` : `${fmt(t.n)} 股 × ${casPx(t.price)}`; };
+const fillText = t => { const p = fxPair(t.id); return p ? `${fmt(t.n)} ${COIN[p.base]} × ${(t.price / p.scale).toFixed(Math.round(Math.log10(p.scale)))}` : `${Number(t.n).toLocaleString("en-US", { maximumFractionDigits: 4 })} 股 × ${t.cur === "USD" ? "$" : ""}${casPx(t.price)}`; };
 const tone = v => (v > 0 ? "up" : v < 0 ? "down" : "");
 const pct = v => `${v > 0 ? "+" : v < 0 ? "−" : ""}${(Math.abs(v || 0) * 100).toFixed(1)}%`;
 const share = f => `${(f * 100 >= 10 ? Math.round(f * 100) : Math.round(f * 1000) / 10)}%`; // 占比

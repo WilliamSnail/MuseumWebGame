@@ -57,7 +57,8 @@ T("股息換算：台股 ×1（小數兩位，捨去成整數）；美股照今�
   const H = G.casStockHouseFix(fresh(G).house);
   assert.strictEqual(G.casStockDivPx(H, ID, 0.7), 0.7);
   assert.strictEqual(G.casStockDivTaxPct(ID), 30.11); G.US_IDS.push("greeneye"); assert.strictEqual(G.casStockDivTaxPct("greeneye"), 30);
-  H.fx = 32; assert.strictEqual(G.casStockDivPx(H, "greeneye", 0.25), 8); G.US_IDS.length = 0;
+  H.fx = 32; G.NUM.casino.fxa.on = false; assert.strictEqual(G.casStockDivPx(H, "greeneye", 0.25), 8, "關著：籌碼價，照匯率換");
+  G.NUM.casino.fxa.on = true; assert.strictEqual(G.casStockDivPx(H, "greeneye", 0.25), 0.25, "美股改用美金打開：股利就是美金（入帳、扣稅在 fxa_us.test.cjs）"); G.US_IDS.length = 0;
   const s = fresh(G); give(G, s, 7); G.casStockPegSync(s.w, s.house); roll(G, s, D1); G.casStockSetDiv(s.house, { ev: [ev("div", D1, 0.7)] });
   const c0 = s.w.chips; G.casStockPegSync(s.w, s.house); const gross = Math.floor(0.7 * 7); // 4.9 → 4（捨去）
   assert.strictEqual(s.w.chips - c0, gross - Math.ceil(gross * 3011 / 10000));

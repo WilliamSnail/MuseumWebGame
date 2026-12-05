@@ -8,11 +8,13 @@
 const assert = require("assert"), fs = require("fs"), path = require("path");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;
-const T = (name, fn) => { const G = load(); try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 5).join("\n    ")); } };
+// 每一條都跑兩次：美股改用美金（決定 0177）關著和打開（ID 是美股）
+const T = (name, fn) => { for (const on of [false, true]) { const G = load(); G.NUM.casino.fxa.on = on; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, on ? "（美股改用美金打開）" : "（關著）", "\n   ", e.stack.split("\n").slice(0, 5).join("\n    ")); } } };
 const D1 = "2026-11-18", D2 = "2026-11-19", ID = "flashcar";
 const setup = G => {
   const house = G.casHouseFix(G.casHouseNew(), D1).house; G.casStockRoll(house, D1, {});
   house.world = 1e10; house.bankroll = 1e9; house.budget = 1e9;
+  G.casFxApply(house, { days: {}, day: D2, idx: 0, px: { fx_usdtwd: 32000 } }); // 開關打開時美股除權要有即時匯率（正式站每次都掛著）
   const H = G.casStockHouseFix(house), w = G.casWalletFix(G.casWalletNew(), D1); w.chips = 1e8;
   const S = G.casStockFix(w); S.own[ID] = 50; S.cost[ID] = Math.ceil(50 * H.px[ID]); S.peg = H.peg.seq; H.held[ID] = 50; // 直接放股數（買股要等開盤）
   const I = G.casInvestFix(house); I.pool.house.own[ID] = 40; I.pool.house.cost[ID] = Math.ceil(40 * H.px[ID]); I.pool.budget.own[ID] = 120; I.pool.budget.cost[ID] = Math.ceil(120 * H.px[ID]);

@@ -202,6 +202,91 @@ T("跟單倍數 2 倍跟帶單的美股現股：用籌碼保證金開槓桿，�
   s.books();
 });
 
+// ---------- 跟單倍數（決定 0176）在開關打開下 ----------
+// 跟單者信用拉滿、跟 k 倍
+const followK = (G, s, k, amt) => { G.casLevFix(s.fol, D); s.fol.lev.cr.pts = 100; const F = s.follow(amt || 10000000, { k, stop: 0 }); F.lev.cr.pts = 100; return F; };
+const margins = F => F.lev.pos.reduce((a, p) => a + p.margin, 0);
+const qtys = F => F.lev.pos.reduce((a, p) => a + p.qty, 0);
+// 帶單者照美元金額賣（"max" 全賣），等換匯成交
+const sellLead = (G, s, amt) => { const r = G.casCopyLeadStock(s.lead, s.house, "sellAmt", { id: ID, amt }, D, s.t()); assert.ok(r.ok, r.reason); s.go(s.k + 2); s.touch(s.lead); };
+
+T("k 倍：保證金占比照帶單者；只有股價動不調整；賣一半平一半；賣光平光；帳不變", G => {
+  const s = world(G); s.openLead(); s.leadHas(ID, 10000000);
+  const F = followK(G, s, 3); s.sync();
+  assert.strictEqual(F.lev.pos.length, 1); const p = F.lev.pos[0];
+  assert.ok(p.hold && p.side === "long" && p.lev === 3 && p.cur !== "USD" && p.fxcv > 0);
+  assert.strictEqual(G.stUnits(F.stk, ID), 0, "不買現股"); assert.strictEqual(F.fxa ? F.fxa.q.length : 0, 0, "不換匯");
+  near(margins(F) / 10000000, s.snap().spot[ID], 3, "保證金占比");
+  s.go(s.k + 3, { [ID]: 104 }); assert.ok(!s.sync().did, "只有股價動");
+  const q0 = qtys(F), half = Math.floor(G.stUnitsValue(104 * 100, G.stUnits(s.lead.cp.lead.stk, ID)) / 200);
+  sellLead(G, s, String(half)); s.sync();
+  near(qtys(F) / q0, 0.5, 4, "平一半");
+  assert.ok(!s.sync().did, "沒再變就不動");
+  sellLead(G, s, "max"); s.sync();
+  assert.strictEqual(F.lev.pos.length, 0); assert.deepStrictEqual(Object.keys(F.sp), []);
+  s.books();
+});
+
+T("k 倍：加錢只投一次；平掉的不補開；信用不夠用自己能開的最高倍、留過夜費", G => {
+  const s = world(G); s.openLead(); s.leadHas(ID, 10000000);
+  const F = followK(G, s, 2); s.sync();
+  const m0 = margins(F);
+  assert.ok(G.casCopyAdd(s.fol, "L1", 10000000).ok); s.sync();
+  near(margins(F) / m0, 2, 5, "保證金約兩倍");
+  assert.ok(!s.sync().did);
+  for (const p of F.lev.pos.slice()) assert.ok(G.casLevClose(F, s.house, p.no, D, s.t()).ok);
+  s.sync(); assert.strictEqual(F.lev.pos.length, 0, "不補開");
+  s.books();
+  const s2 = world(G); s2.openLead(); s2.leadHas(ID, 19000000);
+  const F2 = s2.follow(10000000, { k: 3 }); s2.sync();
+  assert.strictEqual(F2.lev.pos.length, 1);
+  assert.strictEqual(F2.lev.pos[0].lev, Math.min(3, G.casLevMaxLev("us", G.casLevLevel(F2))));
+  const night = F2.lev.pos[0].margin * G.casLevNightPerMargin(ID, "long", F2.lev.pos[0].lev);
+  assert.ok(F2.chips >= night * G.NUM.casino.copy.nightReserve * 0.95, "留過夜費 " + F2.chips + " " + night);
+  s2.books();
+});
+
+T("k 倍：帶單者的美股槓桿做多乘倍數、放空不乘", G => {
+  const s = world(G); s.openLead(); G.casLevFix(s.lead, D); s.lead.lev.cr.pts = 100; s.touch(s.lead);
+  for (const side of ["long", "short"]) { const r = G.casCopyLeadOpen(s.lead, s.house, { id: ID, side, lev: 2, margin: 2000000 }, D, s.t()); assert.ok(r.ok, r.reason); }
+  const F = followK(G, s, 3); s.sync();
+  const lv = side => F.lev.pos.find(p => p.side === side).lev;
+  assert.strictEqual(lv("long"), Math.min(6, G.casLevMaxLev("us", G.casLevLevel(F))));
+  assert.strictEqual(lv("short"), 2);
+  s.books();
+});
+
+T("k 倍：付抽成現金不夠就部分平倉湊現金；抽成是搬", G => {
+  const s = world(G); s.openLead(); s.leadHas(ID, 19900000);
+  const F = followK(G, s, 2); s.sync();
+  s.go(s.k + 3, { [ID]: 112 }); G.casLevSweep(F, s.house, D, s.t());
+  const l0 = s.lead.chips, r = G.casCopySettle(s.fol, "L1", s.lead, s.house, "2026-12-11", "跟單者");
+  assert.ok(r.owe > 0, "現金不夠 " + JSON.stringify(r));
+  const q0 = qtys(F); s.sync();
+  assert.ok(qtys(F) < q0 && F.chips >= F.owe, "現金 " + F.chips + " 欠 " + F.owe);
+  G.casCopySettle(s.fol, "L1", s.lead, s.house, "2026-12-11", "跟單者");
+  assert.strictEqual(F.owe, 0); assert.strictEqual(s.lead.chips, l0 + r.fee + r.owe);
+  s.books();
+});
+
+T("k 倍：帶單者的美股分割不當成買賣；帶單者的股數、跟單者的槓桿股數照著換", G => {
+  const s = world(G), L = s.openLead(); s.leadHas(ID, 10000000);
+  const F = followK(G, s, 2); s.sync();
+  const u0 = s.snap().u[ID], own0 = G.stUnits(L.stk, ID), q0 = qtys(F), eq0 = G.casCopyEquity(F, s.house);
+  G.casStockSetDiv(s.house, { ev: [{ id: ID, kind: "split", ex: D, amt: 0, r: 2 }] });
+  assert.strictEqual(s.house.stk.div.ev.length, 1);
+  L.stk.dv = { done: {}, start: { [D]: { [ID]: L.stk.own[ID] } }, last: D };
+  F.lev.pos[0].cd = "2026-12-03"; // 部位是除權前一天就留著的
+  s.go(s.k + 1, { [ID]: 50 }); s.touch(s.lead);
+  near(G.stUnits(L.stk, ID), own0 * 2, 0.1, "股數兩倍");
+  assert.ok(Math.abs(s.snap().u[ID] - u0) <= 1, "快照股數不變 " + u0 + " → " + s.snap().u[ID]);
+  s.sync();
+  near(G.casCopyEquity(F, s.house), eq0, 1.5, "跟單者市值不變");
+  near(qtys(F), q0 * 2, 1, "跟單者槓桿股數照分割換");
+  assert.strictEqual(F.lev.pos.length, 1, "沒有多開、沒有平掉");
+  s.books();
+});
+
 T("開關關著：帶單帳戶的美股照舊用籌碼馬上成交，沒有外資帳戶", G => {
   const s = world(G), L = s.openLead(); s.house.stk.px[ID] = 3200;
   const r = G.casCopyLeadStock(s.lead, s.house, "buyAmt", { id: ID, amt: 5000000 }, D, s.t());

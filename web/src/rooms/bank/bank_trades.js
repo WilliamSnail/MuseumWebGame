@@ -6,6 +6,7 @@ import { stNm } from "./bank_emo.js";
 import { fxPair } from "../../../../shared/stock/fx.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
+const qty = n => Number(n).toLocaleString("en-US", { maximumFractionDigits: 4 }); // 股數：零碎股最小萬分之壹股
 const px = n => (n == null ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 // 美股改用美金（決定 0177）：紀錄的 cur 是 "USD" 時，價、手續費、賺賠都是美金
 const money = (r, n) => (r.cur === "USD" ? `${n < 0 ? "-" : ""}$${px(Math.abs(n))}` : fmt(n));
@@ -14,7 +15,7 @@ const KIND = { buy: "買進", sell: "賣出", open: "開倉", close: "平倉" };
 const MARKET = { out: "館外股", in: "館內股", grp: "集團股" };
 const COIN = { USD: "美元", JPY: "日圓", EUR: "歐元" };
 // 外匯的成交：數量是多少外幣、價寫匯率
-const fill = r => { const p = fxPair(r.id); return p ? [fmt(r.n), ` ${COIN[p.base]} × `, (r.price / p.scale).toFixed(Math.round(Math.log10(p.scale)))] : [r.n === 0 ? "不到壹" : fmt(r.n), " 股 × ", (r.cur === "USD" ? "$" : "") + px(r.price)]; };
+const fill = r => { const p = fxPair(r.id); return p ? [fmt(r.n), ` ${COIN[p.base]} × `, (r.price / p.scale).toFixed(Math.round(Math.log10(p.scale)))] : [r.n === 0 ? "不到壹" : qty(r.n), " 股 × ", (r.cur === "USD" ? "$" : "") + px(r.price)]; };
 const isPhone = () => window.innerWidth < 761 || window.innerHeight < 501;
 
 function timeOf(r) {

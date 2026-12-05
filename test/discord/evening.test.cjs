@@ -2,6 +2,7 @@
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 const G = load();
+G.NUM.casino.fxa.on = false; // 前面幾條是舊制（寫館內匯率）；美股改用美金打開的在最後一條
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
 const NAMES = Object.fromEntries(G.OUT_STOCKS.map(s => [s.id, s.name]));
@@ -47,6 +48,19 @@ T("台股大盤（11-27，翊文「台股能不能再加個大盤」）：有加
   assert.ok(t.includes(["🏮 **台股收盤**（11-27）", "📊 島上大盤（加權指數）　39,308（▲0.4%）", "📈 漲得最兇："].join("\n")), t);
   assert.ok(!G.dcEveningText(base({})).includes("島上大盤"));
   assert.ok(!G.dcEveningText(base({ twIdx: { px: 1, prev: 1 }, tw: mk("2026-11-26", [["islandforge", 1, 1], ["pillpot", 1, 1], ["customchip", 1, 1]]) })).includes("島上大盤"));
+});
+T("美股改用美金打開（決定 0177）：美元價照寫，不寫館內匯率，寫即時匯率和抓價時間；早上固定匯率沒抓到也照發", () => {
+  G.NUM.casino.fxa.on = true;
+  try {
+    const fxDoc = { px: { fx_usdtwd: 32150 }, t: Date.parse("2026-11-27T18:16:00+08:00") };
+    for (const us of [US, mk("2026-11-27", [["nightindex", 649.43, 633.93], ["greeneye", 155.6, 149.3], ["redclaw", 427, 406.03], ["oldgamestore", 26.9, 26.97], ["bluefireyard", 37.13, 37.13]], null)]) {
+      const t = G.dcEveningText(base({ us, fxDoc }));
+      assert.ok(/綠眼顯卡 NVDA ▲4\.2%（\$155\.60）/.test(t), t);
+      assert.ok(t.includes("價格是美元；即時匯率 32.15（台灣 11-27 18:16 的價，之後還會動）。") && !t.includes("館內匯率"), t);
+      assert.ok(!/一/.test(t));
+    }
+    const t = G.dcEveningText(base({})); assert.ok(t.includes("價格是美元。") && !t.includes("匯率"), t);
+  } finally { G.NUM.casino.fxa.on = false; }
 });
 console.log(`${pass} passed, ${fail} failed（傍晚行情）`);
 process.exit(fail ? 1 : 0);

@@ -3,6 +3,7 @@ const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 const A = require("../../tools/content/discord/announce.cjs");
 const G = load();
+G.NUM.casino.fxa.on = false; // 前面是舊制（寫館內匯率、沒有匯率不發）；美股改用美金打開的另外一條
 let pass = 0, fail = 0;
 const T = async (name, fn) => { try { await fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
 const NAMES = Object.fromEntries(G.OUT_STOCKS.map(s => [s.id, s.name]));
@@ -28,6 +29,18 @@ const doc = o => Object.assign({ day: "2026-11-25", openIdx: 0, closed: false, f
     assert.strictEqual(G.dcUsCloseText(doc({ fx: null, fxLast: null }), NAMES, G.US_IDS), "");
     assert.strictEqual(G.dcUsCloseText(doc({ R: { greeneye: { px: 1 } } }), NAMES, G.US_IDS), "");
     assert.ok(G.dcUsCloseText(doc({ fx: null, fxLast: 33 }), NAMES, G.US_IDS).includes("匯率 33"), "今天沒匯率用昨天的");
+  });
+  await T("美股改用美金打開（決定 0177）：不寫館內匯率，寫即時匯率和抓價時間；早上固定匯率沒抓到也照發；沒開盤、休市照舊不發", () => {
+    G.NUM.casino.fxa.on = true;
+    try {
+      const fxDoc = { px: { fx_usdtwd: 32150 }, qt: { fx_usdtwd: Date.parse("2026-11-28T07:58:00+08:00") } };
+      const t = G.dcUsCloseText(doc({ fx: null, fxLast: null }), NAMES, G.US_IDS, false, SYMS, fxDoc);
+      assert.ok(t.includes("NVDA ▼3.9%（$149.30）") && t.includes("價格是美元；即時匯率 32.15（台灣 11-28 07:58 的價，之後還會動）。") && !t.includes("館內匯率"), t);
+      assert.ok(!/一/.test(t), "用壹不用一");
+      assert.ok(G.dcUsCloseText(doc(), NAMES, G.US_IDS, false, SYMS).includes("價格是美元。"), "拿不到即時匯率只寫美元");
+      assert.strictEqual(G.dcUsCloseText(doc({ openIdx: null }), NAMES, G.US_IDS), "");
+      assert.strictEqual(G.dcUsCloseText(doc({ closed: true }), NAMES, G.US_IDS), "");
+    } finally { G.NUM.casino.fxa.on = false; }
   });
   await T("兩個指數（11-28 加 SPY）：都在最上面各壹行、不算進漲跌排行和家數", () => {
     const d = doc({ R: Object.assign({}, doc().R, { bigindex: { px: 728.29 } }), prevReal: Object.assign({}, doc().prevReal, { bigindex: 725 }) });

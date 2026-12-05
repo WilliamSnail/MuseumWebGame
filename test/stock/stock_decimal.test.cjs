@@ -2,7 +2,7 @@
 // 錢包的籌碼照舊整數；股價、進場價、強平價、停損停利用小數兩位。每次真的動錢（買賣、手續費、稅、損益、保證金）都在那一步取整數：
 //   買進成本進位（玩家多付）、賣出收入捨去（玩家少拿）、手續費進位、稅捨去、損益四捨五入（對稱）。守恆（casBookGap）每一步都要是 0。
 const assert = require("assert");
-const load = () => { const G = require("../load_shared.cjs").load(); G.NUM.casino.stock.direct = false; G.NUM.casino.houseLoan.cultureDue = ""; G.NUM.casino.grants = []; G.NUM.casino.stockLev.levByCredit = [[0, 5]]; return G; };
+const load = () => { const G = require("../load_shared.cjs").load(); G.NUM.casino.stock.direct = false; G.NUM.casino.fxa.on = false; /* 本檔測籌碼價的小數取整（拿綠眼當例子）；美金按美分算在 fxa_us.test.cjs */ G.NUM.casino.houseLoan.cultureDue = ""; G.NUM.casino.grants = []; G.NUM.casino.stockLev.levByCredit = [[0, 5]]; return G; };
 let pass = 0, fail = 0;
 const T = (name, fn) => { const G = load(); G.US_IDS.length = 0; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
 const D = "2026-11-14", ID = "greeneye";

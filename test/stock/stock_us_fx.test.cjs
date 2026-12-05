@@ -5,7 +5,8 @@ const r2 = x => Math.round(x * 100) / 100; // 股價小數兩位（決定 0108�
 const fs = require("fs"), path = require("path");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;
-const T = (name, fn) => { const G = load(); G.NUM.casino.grants = []; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
+// 前幾條是舊制（美股用籌碼計價）；美股改用美金（決定 0177）打開時匯率不進股價，另外一條驗
+const T = (name, fn, fxa) => { const G = load(); G.NUM.casino.grants = []; G.NUM.casino.fxa.on = !!fxa; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
 const W = "2026-11-16", ID = "greeneye";
 const tm = (G, idx) => G.usOpenMs(W) + idx * 60000;
 const mkHouse = (G, day) => { const house = G.casHouseFix(G.casHouseNew(), day).house; G.casStockHouseFix(house); G.casStockRoll(house, day, {}); return house; };
@@ -48,6 +49,14 @@ T("匯率變動只是價格漲跌：持股數不變、市值照新價算", G => 
   assert.strictEqual(G.casStockHouseFix(h2).peg.ev.length, ev, "沒有因為匯率換股數");
   assert.ok(G.casStockHouseFix(h2).px[ID] < H.px[ID], "匯率低，遊戲價低");
 });
+T("美股改用美金打開：遊戲價 ＝ 真實美元價；匯率高低、有沒有匯率都不影響股價和股數", G => {
+  for (const fx of [30.5, 32, undefined]) {
+    const house = mkHouse(G, W), H = G.casStockHouseFix(house); for (const id of G.US_IDS) H.peg.dir[id] = G.NUM.casino.stock.peg.us; // 正式站的樣子：早就換過比例
+    const seq = H.peg.seq;
+    G.casStockUsApply(house, openDoc(G, fx), W, tm(G, 1));
+    assert.strictEqual(H.px[ID], 101, "開盤價 " + fx); assert.strictEqual(H.hist[W][ID], 100, "基準 ＝ 前壹收盤"); assert.strictEqual(H.peg.seq, seq, "不換股數");
+  }
+}, true);
 T("functions 的 parseFx：只收 15～60 的數字", G => {
   const src = fs.readFileSync(path.join(__dirname, "..", "..", "functions", "stock", "us.js"), "utf8"), i = src.indexOf("export function parseFx"), j = src.indexOf("export async function fetchFx");
   const parseFx = new Function(src.slice(i, j).replace("export function", "return function"))();
