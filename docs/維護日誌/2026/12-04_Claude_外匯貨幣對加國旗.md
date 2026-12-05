@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 新功能
-範圍: [web/src/rooms/bank/bank_fx_flags.js, web/src/rooms/bank/bank_fx.js, web/src/css/bank_fx.css]
+範圍: [web/src/rooms/bank/bank_fx_flags.js, web/src/rooms/bank/bank_fx.js, web/src/css/rooms/bank/bank_fx.css]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；npm run build 成功；假伺服器 #bank:外匯:pos 照電腦 2140×1440、手機 375×740

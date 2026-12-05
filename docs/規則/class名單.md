@@ -23,7 +23,7 @@
 |---|---|---|---|---|
 | `new-lobby-on` | html | `ui_lobby.js`（`NUM.ui.newLobby` 開著） | 一直都有，整個遊戲 | 新介面的總開關。以前叫 `ui2`。`phoneTabs()`（`ui_core.js`）也看它 |
 | `lobby-wide-on` | body | `ui_lobby.js` | 畫新大廳的時候；換房間 `render()` 拿掉 | 大螢幕大廳不受 `#room` 寬度限制。以前叫 `l2-on` |
-| `cellar-on` | body | `ui_rooms_play.js`（地下收藏庫入口） | 在地下收藏庫入口；換房間 `render()` 拿掉 | 石牆背景和石板、銅牌的樣子（`cellar2.css`） |
+| `cellar-on` | body | `ui_rooms_play.js`（地下收藏庫入口） | 在地下收藏庫入口；換房間 `render()` 拿掉 | 石牆背景和石板、銅牌的樣子（`cellar.css`） |
 | `room-frame-on` | body | `ui_core.js` `render()` | 這個畫面有導覽列和狀態列（標題、結局、黑房間沒有） | 以前叫 `chrome`，容易跟瀏覽器的 chrome 搞混 |
 | `lights-out` | body | `ui_core.js` | 理智用完、燈熄了（`P.dark`）而且不在結局 | 黑房間的樣子。以前叫 `dark`（跟 `.spine.dark`、`.vs-card.dark` 撞名） |
 | `reduce-motion` | body | `ui_core.js`（設定頁） | 11-15 拿掉設定後不會再加上（舊存檔讀進來就清掉） | 舊的關動畫規則還留著；**新動畫不用管它** |
@@ -59,11 +59,11 @@ css 規則用上面的全域 class 加後代當開頭，只有這裡寫的才准
 | `font-*` | `*` | 字體大小全域 |
 | `room-frame-on` | `*` | 有沒有導覽列影響全部畫面 |
 | `nb-open`、`coop-on`、`fx-dragging`、`orient-skip` | `*` | 各自的開關，只有那個狀態才有 |
-| `new-lobby-on`、`lobby-wide-on`、`cellar-on` | `lobby2.css`、`cellar2.css`、`landscape.css`、`theme3.css`、`ui.css` | 新介面（決定 0066）的總開關；回滾時整批拿掉。檔案只限新大廳、地下室改版，其他檔不准用 |
+| `new-lobby-on`、`lobby-wide-on`、`cellar-on` | `lobby.css`、`cellar.css`、`landscape.css`、`theme_skin.css`、`ui.css` | 新介面（決定 0066）的總開關；回滾時整批拿掉。檔案只限新大廳、地下室改版，其他檔不准用 |
 
 ## 三、CSS 前綴
 
-class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很多前綴在 `landscape.css`（手機橫拿）、`theme3.css`、`ui.css` 也有補樣式。「縮寫」是這次沒改的。
+class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很多前綴在 `landscape.css`（手機橫拿）、`theme_skin.css`、`ui.css` 也有補樣式。「縮寫」是這次沒改的。
 
 ### 看得懂的（新東西照這樣寫）
 
@@ -76,32 +76,32 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `hub-` | `hub.css` | 大廳的導覽圖 |
 | `artmarket-` | `artmarket.css` | 藝術市場（`ui_art.js`）：畫廊今日特展每幅畫下面的買賣（`artmarket-row`）和「我收藏的畫」（`artmarket-shelf`）。不要跟畫框的 `art-` 搞混 |
 | `sv-`、`tone-` | `stat.css` | 公用數值元件（`ui_stat.js`）：`sv-badge`（小牌）、`sv-bar`、`sv-bands`；`tone-good／neutral／warn／bad` 是顏色，只在 stat.css 定義 |
-| `hl-` | `lobby2.css` | 大廳「今日要聞」跑馬燈（`ui_headline.js`）：`hl-view`、`hl-track`、`hl-i`、`hl-still`（減少動態時壹則壹則切換） |
+| `hl-` | `lobby.css` | 大廳「今日要聞」跑馬燈（`ui_headline.js`）：`hl-view`、`hl-track`、`hl-i`、`hl-still`（減少動態時一則一則切換） |
 | `bj-` | `casino_bj.css` | 賭場牌桌頁籤（11-21 重新設計，`ui_casino_felt.js`）：`bj`（遊戲欄＋牌桌）、`bj-nav`／`bj-g`（切換遊戲；電腦左邊直排，手機上面壹排）、`bj-table`／`bj-seat`／`bj-bubble`（橢圓牌桌）、`bj-chip`（圓籌碼）、`bj-betbar`／`bj-amt`／`bj-acts`／`bj-how`／`bj-log` |
 | `hd-` | `casino_bj.css` | 德州撲克（11-21，`ui_casino_holdem.js`）：`hd-table`／`hd-seat`／`hd-board`／`hd-slot`／`hd-pot`（牌桌）、`hd-acts`／`hd-raise`／`hd-quick`（動作）、`hd-setup`（開桌）、`hd-clock`（倒數） |
 | `sb-`、`wh-`、`mc-` | `casino_bj.css` | 轉盤、差壹畫（11-21，`ui_casino_sb.js`、`ui_casino_wheel.js`、`ui_casino_miscount.js`）：`sb-opt`（押法按鈕）、`sb-bar`、`sb-res`（結果）；`wh-`（轉盤的盤、顏色）；`mc-`（差壹畫的紙和正字） |
 | `gv-` | `tasks.css` | 交代人在自己待的地方說今天交代的那句（11-21，`ui_giver_note.js`）：`gv-strip`（排在壹起）、`gv-note`（壹位的字條，`done` 變淡）、`gv-t`。串門子（11-22，`ui_giver_pair.js`）：`gv-pair`（兩位同框的卡）、`s-l`／`s-r`（左右說話）。賭場荷官的泡泡用 `bj-bubble`（`casino_bj.css`） |
-| `ly-` | `lobby2.css`、`lyrics_tap.css`（開發用） | 深夜大廳歌曲字幕（11-21，`ui_lyrics.js`）：`ly-box`、`ly-line`（`on` 顯示、`whisper` 耳語）。開發用對時工具用 `ly-tap`、`ly-tap-*` |
+| `ly-` | `lobby.css`、`lyrics_tap.css`（開發用） | 深夜大廳歌曲字幕（11-21，`ui_lyrics.js`）：`ly-box`、`ly-line`（`on` 顯示、`whisper` 耳語）。開發用對時工具用 `ly-tap`、`ly-tap-*` |
 | `bank-` | `bank.css` | Yuga Bot 銀行廳（`ui_bank.js`）：`bank-onescreen`（套骨架）、`bank-panel`（深藍面板）、`bank-book`（米色存摺表格）、`bank-ticker`（最下面的今日行情）。賭場銀行用的是 `cas-bank`、`bk-`，不要搞混 |
 | `bank-fx-` | `bank_fx.css` | 外匯（決定 0171，`bank_fx.js`）：`bank-fx-pair`（四對報價的鈕）、`bank-fx-at`（掛單價）、`bank-fx-pos`／`bank-fx-order`（部位、掛單的卡）、`bank-fx-pend`（等待成交） |
 | `bank-cp-` | `bank_copy.css` | 跟單（決定 0169，`bank_copy.js`）：`bank-cp-lead`／`bank-cp-follow`（卡片）、`bank-cp-stats`（數字格）、`bank-cp-switch`（讓人跟單的開關，館友證也用）、`bank-cp-pop`（小視窗） |
 | `bank-lead-` | `bank_lead.css` | 切到帶單帳戶（`bank_lead.js`）：`bank-lead-bar`（開關和橫幅）、`bank-lead-off`（不能用的區塊）；`.screen` 加 `bank-lead` ＝整個銀行換紫色 |
 | `bank-hold-` | `bank_hold.css` | 槓桿留倉（`bank_hold.js`）：當沖／留倉切換、過夜說明、「留倉」標、部位卡的過夜資訊 |
-| `gal-` | `gallery2.css` | 畫廊重做（11-14，`ui_story.js` 的 `galleryShell`、`ui_art.js` 的拍賣）：`gallery-onescreen`（套骨架）、`gal-wall`（畫牆）、`gal-corridor`（畫框走廊）、`gal-side`／`gal-rules`（側欄）、`gal-lot`／`gal-easel`（拍賣的畫架） |
+| `gal-` | `gallery.css` | 畫廊重做（11-14，`ui_story.js` 的 `galleryShell`、`ui_art.js` 的拍賣）：`gallery-onescreen`（套骨架）、`gal-wall`（畫牆）、`gal-corridor`（畫框走廊）、`gal-side`／`gal-rules`（側欄）、`gal-lot`／`gal-easel`（拍賣的畫架） |
 | `hn-` | `hallnow.css` | 展廳現在幾人、NPC 的即時評價（11-14，`ui_hallnow.js`）：`hn-box`（小區塊）、`hn-lobby`／`hn-hall`（大廳深色、展廳羊皮紙）、`hn-list`、`hn-rv`（一則評價）、`hn-layer`（看全部） |
-| `origin-` | `origin2.css`、`story.css` | 圖書館重做（11-14，`ui_rooms_main.js` 的 `SCREENS.origin`）：`origin-onescreen`（套骨架）、`origin-main`（左書架右讀書）、`origin-wrap`、`origin-tabs`（頁籤） |
-| `cellar-` | `cellar2.css`、`onescreen.css` | 地下收藏庫入口；`cellar-onescreen`（套骨架）、`cellar-entry`、`cellar-facts`、`cellar-buff`、`cellar-power` 在 `onescreen.css` |
+| `origin-` | `origin.css`、`story.css` | 圖書館重做（11-14，`ui_rooms_main.js` 的 `SCREENS.origin`）：`origin-onescreen`（套骨架）、`origin-main`（左書架右讀書）、`origin-wrap`、`origin-tabs`（頁籤） |
+| `cellar-` | `cellar.css`、`onescreen.css` | 地下收藏庫入口；`cellar-onescreen`（套骨架）、`cellar-entry`、`cellar-facts`、`cellar-buff`、`cellar-power` 在 `onescreen.css` |
 | `codex-` | `onescreen.css` | 圖鑑室套骨架：`codex-onescreen`、`codex-stage`（主區的框）、`codex-filter`（篩選）、`codex-no-side`（沒有側欄的頁籤）。不要跟 `cx-`（地下探險）搞混 |
 | `room-` | `onescreen.css`、`landscape.css` | 各房間共用的標題列（`room-head`） |
-| `nav-` | `theme3.css`、`lobby2.css` | 上面的導覽列 |
+| `nav-` | `theme_skin.css`、`lobby.css` | 上面的導覽列 |
 | `note-` | `onescreen.css`、`ui.css` | 委託單（`note-card`） |
 | `strip-` | `ui.css`、`theme.css` | 收藏的縮圖列 |
 | `ped-` | `ui.css`、`onescreen.css` | 展台（pedestal） |
-| `trial-` | `cellar2.css`、`shop.css` | 試煉房間 |
-| `team-` | `cellar2.css`、`theme3.css` | 地下的隊伍位子 |
-| `floor-` | `cellar2.css` | 地下每一層的門 |
-| `story-` | `cellar2.css`、`story.css` | 每週劇情的卡 |
-| `reduce-` | `theme3.css` | 減少動態的設定頁（跟全域 `reduce-motion` 不同） |
+| `trial-` | `cellar.css`、`shop.css` | 試煉房間 |
+| `team-` | `cellar.css`、`theme_skin.css` | 地下的隊伍位子 |
+| `floor-` | `cellar.css` | 地下每一層的門 |
+| `story-` | `cellar.css`、`story.css` | 每週劇情的卡 |
+| `reduce-` | `theme_skin.css` | 減少動態的設定頁（跟全域 `reduce-motion` 不同） |
 | `holiday-` | `signin.css` | 節日簽到（跟全域 `holiday-*` 同名，注意） |
 | `curio-`、`altar-`、`relic-`、`skill-`、`book-`、`sheet-`、`spine-`、`job-`、`event-`、`limit-`、`lights-`、`bout-`、`lesson-`、`mini-`、`menu-`、`focus-`、`seg-`、`tab-`、`item-`、`icon-`、`img-`、`chip-`、`mood-`、`insp-`、`work-`、`meet-`、`live-`、`day-`、`head-`、`next-`、`end-`、`fresh-`、`fit-`、`set-`、`theme-`、`art-`、`vol-`、`draw-`、`story-` | 多個檔 | 英文單字開頭，意思就是字面（例如 `curio-` 是珍奇物品畫面）；全域的 `bout-*`、`lights-*` 注意：`bout-chip` 等是狀態列的元件，不是全域 |
 
@@ -115,52 +115,52 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `cx-` | `coop.css` | 地下探險的畫面（單人與合作共用：英雄卡、成員、寵物） |
 | `cxh-` | `coop.css` | 合作地下的大廳側欄 |
 | `cas-` | `casino.css` | 賭場 |
-| `st-` | `theme3.css`、`ui.css` | 狀態列（status） |
+| `st-` | `theme_skin.css`、`ui.css` | 狀態列（status） |
 | `sg-` | `signin.css` | 每日簽到（sign-in） |
 | `sl-` | `casino.css` | 賭場的拉霸（slot） |
 | `rt-` | `route.css` | 地下的地圖選路（route） |
 | `ts-` | `themeshow.css` | 主題展（theme show） |
 | `vs-` | `visitors.css` | 參觀者卡 |
-| `vw-` | `theme3.css` | 歷任參觀者牆（visitor wall） |
+| `vw-` | `theme_skin.css` | 歷任參觀者牆（visitor wall） |
 | `scr-` | `landscape.css`、`ui.css` | 每個畫面的外框（`scr-lobby` 等） |
 | `sp-` | `story.css` | 每週劇情的頁（story page） |
-| `fp-` | `ui.css`、`theme3.css` | 融合室的佩佩（fusion pepe） |
-| `cs-` | `theme3.css` | 選佩佩、隊伍（choose） |
-| `ad-` | `theme3.css`、`onescreen.css` | 一鍵交件、自動接件（auto deliver）的列和視窗 |
+| `fp-` | `ui.css`、`theme_skin.css` | 融合室的佩佩（fusion pepe） |
+| `cs-` | `theme_skin.css` | 選佩佩、隊伍（choose） |
+| `ad-` | `theme_skin.css`、`onescreen.css` | 一鍵交件、自動接件（auto deliver）的列和視窗 |
 | `rv-` | `ui.css` | 揭曉（reveal）的舞台 |
 | `pt-` | `party.css` | 邀請、隊伍、一起融合（party） |
-| `rg-` | `theme3.css`、`onescreen.css` | 老主顧（regulars） |
+| `rg-` | `theme_skin.css`、`onescreen.css` | 老主顧（regulars） |
 | `bk-` | `casino.css` | 賭場的書（book） |
 | `cw-` | `casino.css` | 賭場的每週收藏（casino week） |
 | `sf-` | `sanfx.css` | 理智低時的怪事（sanity fx）：眼睛、白布、佩佩轉頭、「今日要聞」換口氣 |
 | `ps-` | `pass.css` | 通行證卡（pass） |
 | `pv-` | `pass.css` | 通行證預覽（pass view） |
-| `qk-` | `theme3.css` | 怪癖（quirk） |
-| `sc-` | `story.css`、`shop.css`、`cellar2.css` | 劇情卡裡的房間列（story card）、兌換所 |
-| `md-` | `theme3.css`、`board.css` | 彈窗裡的管理區（modal） |
+| `qk-` | `theme_skin.css` | 怪癖（quirk） |
+| `sc-` | `story.css`、`shop.css`、`cellar.css` | 劇情卡裡的房間列（story card）、兌換所 |
+| `md-` | `theme_skin.css`、`board.css` | 彈窗裡的管理區（modal） |
 | `rk-` | `rank.css` | 排行榜（rank） |
-| `ws-` | `ui.css`、`workshop2.css` | 手作坊；重做（11-14，`ui_rooms_main.js` 的 `SCREENS.workshop`）：`workshop-onescreen`（套骨架）、`ws-main`（上：佩佩和名牌）、`ws-tray`（下：類別頁籤、卡片、工具） |
-| `lib-`／`set-` | `libset2.css`（舊的在 `ui.css`） | 圖庫、設定重做（11-14，`ui_rooms_collect.js`）：`library-onescreen`、`lib-main`（左上傳和每個心情一列、右預覽和對準）、`settings-onescreen`、`set-tabs`（一般／聲音／存檔／怎麼玩）、`set-main` |
-| `pl-` | `ui.css`、`pillow2.css` | 展示牌（placard）；抱枕工作台重做（11-14）：`pillow-onescreen`（套骨架）、`pl-main`（左抱枕和選項、右名牌）、`pl-left` |
+| `ws-` | `ui.css`、`workshop.css` | 手作坊；重做（11-14，`ui_rooms_main.js` 的 `SCREENS.workshop`）：`workshop-onescreen`（套骨架）、`ws-main`（上：佩佩和名牌）、`ws-tray`（下：類別頁籤、卡片、工具） |
+| `lib-`／`set-` | `libset.css`（舊的在 `ui.css`） | 圖庫、設定重做（11-14，`ui_rooms_collect.js`）：`library-onescreen`、`lib-main`（左上傳和每個心情一列、右預覽和對準）、`settings-onescreen`、`set-tabs`（一般／聲音／存檔／怎麼玩）、`set-main` |
+| `pl-` | `ui.css`、`pillow.css` | 展示牌（placard）；抱枕工作台重做（11-14）：`pillow-onescreen`（套骨架）、`pl-main`（左抱枕和選項、右名牌）、`pl-left` |
 | `shp-` | `shop.css` | 兌換所（shop） |
 | `nf-` | `net.css` | 館友動態（net feed） |
-| `si-` | `theme3.css`、`cellar2.css` | 隊伍條裡的一格（strip item） |
+| `si-` | `theme_skin.css`、`cellar.css` | 隊伍條裡的一格（strip item） |
 | `npk-` | `npccard.css` | 旅客卡（11-16，`ui_npc_card.js`）：`npk-name`（看得出能按的旅客名字）、`npk-card`（卡）、`npk-row`（壹列）、`npk-trail`（今天去過） |
 | `cel-` | `fx.css` | 短慶祝（11-16，`ui_core.js` 的 `celebrate`／`celebrateEl`）：`cel`（粒子層）、`cel-gold`（拍賣成交）、`cel-calm`（地下打贏）、`cel-screen`（蓋整個畫面） |
 | `nc-` | `onescreen.css`、`ui.css` | 委託單內部（note card） |
 | `cm-` | `onescreen.css` | 委託櫃台（commission） |
-| `ex-` | `theme3.css` | 兌換、換取（exchange） |
-| `uk-` | `theme3.css` | 《看懂的事》（understood knowledge） |
-| `cand-` | `theme3.css` | 候選人（選參觀者的職業） |
+| `ex-` | `theme_skin.css` | 兌換、換取（exchange） |
+| `uk-` | `theme_skin.css` | 《看懂的事》（understood knowledge） |
+| `cand-` | `theme_skin.css` | 候選人（選參觀者的職業） |
 | `fh-` | `visit.css` | 參觀別人的展廳（friend hall） |
 | `gf-` | `visit.css` | 送佩佩（gift） |
 | `hgu-` | `visit.css` | 展廳的留言簿（hall guest） |
 | `lf-` | `net.css` | 招領單（lost & found） |
-| `tg-` | `theme3.css` | 稱號（title group） |
+| `tg-` | `theme_skin.css` | 稱號（title group） |
 | `tr-` | `coop.css` | 合作地下的痕跡（trace） |
 | `inv-` | `party.css` | 邀請（invite） |
-| `tb-` | `lobby2.css` | 手機的最上面一條（top bar） |
-| `lg-` | `theme3.css` | 外觀選項（look group）彈窗 |
+| `tb-` | `lobby.css` | 手機的最上面一條（top bar） |
+| `lg-` | `theme_skin.css` | 外觀選項（look group）彈窗 |
 | `hp-` | `hub.css` | 大廳的照片（hub photo） |
 | `hst-`、`hsh-` | `hub.css` | 大廳的標題（hub strip head）、今天要做的事 |
 | `ls-` | `signin.css` | 簽到的節日列 |
@@ -168,22 +168,22 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `hg-` | `signin.css` | 簽到的獎勵格 |
 | `ev-` | `events.css` | 限時活動（event） |
 | `td-`、`lt-` | `today.css` | 今天要做的事（today）、列表 |
-| `rl-`、`rh-` | `theme3.css` | 清單、回上一頁列 |
+| `rl-`、`rh-` | `theme_skin.css` | 清單、回上一頁列 |
 | `na-` | `net.css` | 館友的名字、綁 Discord（name） |
-| `ns-` | `theme3.css` | 新手提示（next step） |
-| `pal-`、`qm-`、`dk-` | `theme3.css` | 調色盤、問號箱、黑房間（dark room） |
+| `ns-` | `theme_skin.css` | 新手提示（next step） |
+| `pal-`、`qm-`、`dk-` | `theme_skin.css` | 調色盤、問號箱、黑房間（dark room） |
 | `adm-` | `admin.css` | 管理員畫面 |
-| `l2-` | `lobby2.css` | 新大廳（lobby 2）。**別拿來當全域 class**，全域的是 `lobby-wide-on` |
+| `l2-` | `lobby.css` | 新大廳（lobby 2）。**別拿來當全域 class**，全域的是 `lobby-wide-on` |
 | `t-` | `title.css`、`net.css` | 標題畫面（title） |
 | `k-` | `fight.css`、`casino.css` | 賭場結算的牌型（kind） |
-| `f-` | `theme3.css` | 空白的臉部元件（face） |
+| `f-` | `theme_skin.css` | 空白的臉部元件（face） |
 | `or-` | `landscape.css` | 轉橫提示（orient） |
 | `has-` | 多個檔 | 狀態：有某個東西（`has-new`、`has-dot`），加在元件自己身上 |
-| `is-` | `fx.css`、`lobby2.css` | 狀態：現在是某個狀態（`is-open`、`is-landed`、`is-closing`），加在元件自己身上 |
+| `is-` | `fx.css`、`lobby.css` | 狀態：現在是某個狀態（`is-open`、`is-landed`、`is-closing`），加在元件自己身上 |
 | `nd-` | `discord.css` | 綁定 Discord 的步驟說明 |
-| `spend-` | `theme3.css` | 花靈感、花籌碼的確認框（spend） |
+| `spend-` | `theme_skin.css` | 花靈感、花籌碼的確認框（spend） |
 | `p-` | `themeshow.css` | 主題展裡各種佩佩的圖例（`p-angry`、`p-tears`、`p-russia8`） |
-| `cr-`、`trait-`、`member-`、`ch-` | `cellar2.css` | 地下走房間（`cellarRoom`）：`cr-body`／`cr-left`／`cr-right` 兩個等高面板；`trait-` 房間的心情顏色小牌；`member-` 隊員格裡的影響小標；`ch-` 選項的號碼章和小標（11-18 回爐重造） |
+| `cr-`、`trait-`、`member-`、`ch-` | `cellar.css` | 地下走房間（`cellarRoom`）：`cr-body`／`cr-left`／`cr-right` 兩個等高面板；`trait-` 房間的心情顏色小牌；`member-` 隊員格裡的影響小標；`ch-` 選項的號碼章和小標（11-18 回爐重造） |
 | `pnm-` | `pepename.css` | 替佩佩取名（11-19，`ui_pepename.js`）：`pnm-plate`（銅名牌；`blank` 空白名牌、`mini` 展台用、`flip` 翻過來看背面號碼）、`pnm-stamp`（重新取名後的小空心圓章）、`pnm-ask`（取名小視窗）、`pnm-edit`／`pnm-block`／`pnm-btn` |
 | `tkc-` | `tasks.css` | 每日任務的畫面零件（11-20，`ui_tasks.js`）：`tkc-card`（任務卡）、`tkc-av`（交代人頭像）、`tkc-bubble`、`tkc-pts`（積分板）、`tkc-trough`／`tkc-pin`（槽和里程碑釘）、`tkc-burst`（領獎小儀式） |
 | `rtk`、`rtk-` | `story.css` | 房間裡的『這裡有任務』小橫幅（11-20，`ui_story.js` roomTaskBar）：`rtk`（`done` 做完）、`rtk-main`、`rtk-t`、`rtk-go`、`rtk-x` |

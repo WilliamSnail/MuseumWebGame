@@ -518,7 +518,7 @@ export function historyCard(x, made) {
 SCREENS.cellar = root => {
   setCellarSnd(P.cellar.run && P.cellar.run.floor ? { floor: P.cellar.run.floor, mode: "explore" } : null, "room"); // 地下的聲音照層換（11-15）
   if (P.cellar.run) { cellarRoom(root); return; }
-  // 地下室改版（翊文 11-11 生的素材 web/public/cellar/，css/cellar2.css）：跟新大廳同壹個總開關 NUM.ui.newLobby
+  // 地下室改版（翊文 11-11 生的素材 web/public/cellar/，css/rooms/cellar.css）：跟新大廳同壹個總開關 NUM.ui.newLobby
   const newLobby = !!(NUM.ui && NUM.ui.newLobby);
   if (newLobby) document.body.classList.add("cellar-on"); // 石牆背景；換房間時 ui_core 的 render 會拿掉
   const team = UI.cellarTeam || (UI.cellarTeam = [null, null, null]);
@@ -570,7 +570,7 @@ SCREENS.cellar = root => {
     if (!r.ok) { snd("error"); note(r.reason, "bad"); return; }
     snd("whoosh"); persist(); rerender();
   }, "primary big", { disabled: !full });
-  // 壹個畫面看得完（docs/規劃/介面/介面整合規劃.md 第六步，跟委託櫃台同壹個骨架；css/onescreen.css 的 .cellar-onescreen）：
+  // 壹個畫面看得完（docs/規劃/介面/介面整合規劃.md 第六步，跟委託櫃台同壹個骨架；css/core/onescreen.css 的 .cellar-onescreen）：
   //   標題壹行（隊伍規則收成按鈕）｜中間樓層的門和隊伍的展示台｜右邊側欄（壹起下去、本週異狀、試煉房間）｜最下面挑隊員的抽屜
   const rulesBtn = btn([icon("scroll"), h("span", null, "隊伍規則", h("small", null, "強度、相剋、帽子"))], () => {
     const m = miniLayer("隊伍規則", "");

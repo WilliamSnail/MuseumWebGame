@@ -28,6 +28,15 @@ function check(files, readText = f => fs.readFileSync(path.join(ROOT, f), "utf8"
   const top = new Set(files.map(f => f.split("/")[0]));
   for (const t of top) if (!TOP.includes(t)) bad.push(`最上層多了「${t}」：不在 tools/check/repo_rules.cjs 的 TOP 清單（暫存檔不要 commit；真的要加就改清單）`);
   for (const f of files) { const m = f.match(/^(test\/sim|tools|test|functions|web\/src|docs)\/([^/]+)$/); if (m && !FIRST_LEVEL[m[1]].includes(m[2])) bad.push(`${f}：${m[1]}/ 第一層不放新檔，放進子資料夾（見 AGENTS.md 第 4 節）`); }
+  for (const f of files) if (/^web\/src\/css\//.test(f) && !/^web\/src\/css\/(core|rooms|panels|fx)\/[^/]+(\/[^/]+)?$/.test(f)) bad.push(`${f}：css 照畫面檔的分法放 web/src/css/core、rooms（bank、casino）、panels、fx（12-05）`);
+  // functions/ 部署時只上傳自己這個資料夾：import 指到外面（例如 ../../shared/）本機測試會過、上線容器卻起不來（12-05 PR 1202 部署失敗）
+  for (const f of files) {
+    if (!/^functions\/(?!shared\/|node_modules\/).*\.(js|mjs)$/.test(f)) continue;
+    for (const m of readText(f).matchAll(/^import\s[^"']*["'](\.{1,2}\/[^"']+)["']/gm)) {
+      const to = path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1]));
+      if (!to.startsWith("functions/")) bad.push(`${f}：import "${m[1]}" 指到 functions/ 外面；部署只上傳 functions/，要用 functions/shared/ 的那份（例如 "../shared/bank/loan.js"）`);
+    }
+  }
   for (const f of files) if (/^test\/sim[^/]*\.c?js$/.test(f)) bad.push(`${f}：模擬腳本放 test/sim/`);
   for (const f of files) if (/^shared\/[^/]+\.js$/.test(f)) bad.push(`${f}：shared/ 第一層只放子資料夾，放進系統的資料夾（core、npc、stock、world、story、social、game、casino、coop、cellar、discord），新系統就開新資料夾`);
   for (const f of files) if (/^(shared|web\/src|functions|tools)\/(.*\/)?[^/]*[a-z_]\d\.(js|cjs|mjs)$/i.test(f) && !OLD_NUM.includes(f)) bad.push(`${f}：檔名不要用數字結尾，取個看得出用途的名字`);

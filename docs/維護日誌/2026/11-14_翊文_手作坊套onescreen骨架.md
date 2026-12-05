@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 新功能
-範圍: [web/src/ui_screens1.js, web/src/css/workshop2.css, web/src/main.js, docs/規則/class名單.md, shared/notices.js]
+範圍: [web/src/ui_screens1.js, web/src/css/rooms/workshop.css, web/src/main.js, docs/規則/class名單.md, shared/notices.js]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過

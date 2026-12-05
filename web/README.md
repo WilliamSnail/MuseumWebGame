@@ -7,7 +7,7 @@
 | `src/rooms/` | 每個廳的畫面：大廳、畫廊、圖書館、展廳…；`bank/`、`casino/` 各有子資料夾 |
 | `src/panels/` | 浮在上面的面板：任務板、館友證、劇情書架、主題展、投票… |
 | `src/fx/` | 特效、聲音 |
-| `src/css/` | 樣式（新的 class 前綴先查 `docs/規則/class名單.md`） |
+| `src/css/` | 樣式，照畫面檔分 `core/`、`rooms/`（`bank/`、`casino/`）、`panels/`、`fx/`（12-05 起；npm test 會擋放錯）。新的 class 前綴先查 `docs/規則/class名單.md`；全部由 `src/core/main.js` 照順序 import，順序有意義 |
 | `public/` | 直接給瀏覽器的素材（圖、音效） |
 
 規矩（`AGENTS.md` 第 4 節）：`ui_core.js` 不 import 後面的檔；畫面檔之間用 `PANELS`、`ADDONS` 登記；新畫面檔加進 `src/core/main.js`。改畫面前讀 `docs/規則/介面設計原則.md`，上線前跑 `npm run ui:check`。

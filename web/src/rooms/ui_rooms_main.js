@@ -420,7 +420,7 @@ export function diffGame(ex, artBox, info) {
 
 // ---------- 4 圖書館：書架 ----------
 SCREENS.origin = (root, params) => {
-  root.classList.add("onescreen-room", "origin-onescreen"); // 11-14 圖書館套 onescreen 骨架（css/origin2.css）
+  root.classList.add("onescreen-room", "origin-onescreen"); // 11-14 圖書館套 onescreen 骨架（css/rooms/origin.css）
   root.append(roomHead("圖書館", "書可以翻開。新章節解鎖時，書背會亮起來。"));
   const tab = ORIGIN_TABS.some(t => t[0] === (params.tab === "holiday" ? "season" : params.tab)) ? (params.tab === "holiday" ? "season" : params.tab) : "shelf"; // 書架分頁籤（11-09，docs/規劃/劇情/每週劇情.md 第九節）：館藏、禁書照舊，主線、每週劇情、節日在 ui_story.js
   const reader = h("div", { class: "reader", "aria-live": "polite" }, h("p", { class: "empty" }, "從書架上挑一本書。"));

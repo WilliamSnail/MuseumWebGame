@@ -1,7 +1,7 @@
 // 手機拿直的時候，請玩家轉橫（翊文 11-09：「手機介面改成橫向操作好了」，決定 0043）。
 // 網頁鎖不了方向（iPhone 的 Safari 不能鎖；Android 只有全螢幕或裝成 App 才鎖得住），所以做兩件事：
 //   1. 直拿的手機蓋一層提示（只用 CSS 判斷：orientation: portrait、寬 ≤ 760、pointer: coarse，轉橫就自己消失；電腦、平板、拉窄的視窗不受影響）。
-//   2. 橫拿的版面在 css/landscape.css。
+//   2. 橫拿的版面在 css/core/landscape.css。
 // 「先用直的」記在這台裝置（localStorage，不進存檔、不上傳）；設定頁可以再打開。規則在 shared/core/orient.js。
 import { askLandscapeLock, readOrientSkip, writeOrientSkip } from "../../../shared/core/orient.js";
 import { h } from "./ui_core.js";
@@ -54,7 +54,7 @@ function build() {
 }
 
 // 鍵盤跳出來（橫拿的手機高度只有 360～430，鍵盤會蓋掉大半）：量出被蓋住的高度，放在 --kb；
-// css/landscape.css 用它把蓋在畫面上的框縮到鍵盤上面。點到輸入格時，把它捲到看得到的地方。
+// css/core/landscape.css 用它把蓋在畫面上的框縮到鍵盤上面。點到輸入格時，把它捲到看得到的地方。
 // 只設壹個 CSS 變數、只捲輸入格，電腦和直拿的版面不會用到 --kb。
 function watchKeyboard() {
   const vv = window.visualViewport;

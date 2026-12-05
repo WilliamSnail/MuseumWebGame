@@ -192,12 +192,12 @@ T("規則：Firestore 的規則沒動（members 還是只能改 nick、invisible
   assert.ok(!/title/i.test(f), "firestore.rules 不該提到 title");
   assert.ok(/match \/saves\/\{uid\}[\s\S]*allow read: if isMember\(\) && isMe\(uid\)/.test(f));
 });
-T("Functions 只在 casino.js 寫 titles/{uid}，而且交易成功才公開", G => {
+T("Functions 只在 casino/core.js 寫 titles/{uid}，而且交易成功才公開", G => {
   const src = fs.readFileSync(path.join(ROOT, "functions", "casino", "core.js"), "utf8");
   assert.ok(src.includes("titles/${uid}") && src.includes("titlePublish"));
   assert.ok(/if \(out && out\.ok\) await publishTitle/.test(src));
   const fnDeep = d => fs.readdirSync(path.join(ROOT, "functions", d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? (["shared", "node_modules"].includes(e.name) ? [] : fnDeep(d ? d + "/" + e.name : e.name)) : e.name.endsWith(".js") ? [d ? d + "/" + e.name : e.name] : []);
-  for (const f of fnDeep("").filter(x => x !== "casino/casino.js")) {
+  for (const f of fnDeep("").filter(x => x !== "casino/core.js")) {
     assert.ok(!fs.readFileSync(path.join(ROOT, "functions", f), "utf8").includes("titles/"), f + " 不該寫 titles");
   }
 });

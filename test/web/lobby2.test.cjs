@@ -25,7 +25,7 @@ T("新大廳的 12 間房（11 間加銀行，銀行的熱區等 SCREENS.bank �
   assert.ok(s.includes('"l2-room fp-room"'));
 });
 T("用到的素材都在 web/public/lobby（打包時原樣複製）", () => {
-  const s = read("web/src/rooms/ui_lobby.js") + read("web/src/css/lobby2.css");
+  const s = read("web/src/rooms/ui_lobby.js") + read("web/src/css/rooms/lobby.css");
   const used = new Set([...s.matchAll(/\/lobby\/([a-z0-9-]+\.webp)/g)].map(m => m[1]));
   [...s.matchAll(/room-\$\{r\.icon\}/g)].length && ["gallery", "fusion", "library", "cellar", "workshop", "board", "office", "casino"].forEach(r => used.add(`room-${r}.webp`));
   ["seal-gold", "seal-wine", "seal-green", "seal-dark", "land", "ic-nameplate"].forEach(n => used.add(n + ".webp"));

@@ -3,7 +3,7 @@
 //  giverPairScene(place)＝壹張同框的卡：兩位的頭像、名字、壹人壹句輪流說。現在的時段、今天、這個地點沒有串門子就回 null。
 //  place 是 pairs 裡的 where：巷口、銀行旁、夜市口、餐車、牌桌邊。各房間用 ADDONS.giverPair(place) 放（不用互相 import）。
 //  看到了就記進交談紀錄（記在字母順序在前那位名下，ui_giver_log.js 兩位的本子都查得到）；同壹段壹天只記壹次。
-//  樣式在 css/tasks.css（前綴 gv-pair）。介面文字用「壹」。
+//  樣式在 css/panels/tasks.css（前綴 gv-pair）。介面文字用「壹」。
 // ================================================================
 import { giverPairAt } from "../../../shared/social/giver.js";
 import { todayStr } from "../../../shared/core/logic_base.js";

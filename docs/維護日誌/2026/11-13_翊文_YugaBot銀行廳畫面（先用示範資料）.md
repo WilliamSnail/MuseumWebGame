@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 新功能
-範圍: [web/src/ui_bank.js, web/src/css/bank.css, web/src/main.js, web/src/ui_core.js, web/src/ui_lobby2.js, docs/規則/class名單.md]
+範圍: [web/src/ui_bank.js, web/src/css/rooms/bank/bank.css, web/src/main.js, web/src/ui_core.js, web/src/ui_lobby2.js, docs/規則/class名單.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過、npm run build 成功

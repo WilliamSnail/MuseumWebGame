@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 新功能
-範圍: [web/src/ui_screens3.js, web/src/css/office2.css, web/src/main.js, shared/notices.js]
+範圍: [web/src/ui_screens3.js, web/src/css/rooms/office.css, web/src/main.js, shared/notices.js]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；瀏覽器：電腦 1366×768 名片頁整頁 768、內容區 498／498 不捲；手機直拿 375×740、手機橫拿 740×375 整頁不捲（內容在框裡面捲）；2000×1100 歷任參觀者頁；工坊升級、修復台、送館友頁沒逐頁量

@@ -5,7 +5,7 @@
 //  - bjTable／bjSeat：橢圓的牌桌，荷官在上、你在下，荷官的話是桌上的泡泡
 //  - chipRow：圓的籌碼，點壹下加注
 //  - gameIntro：每個遊戲第壹次坐下的玩法卡（只跳壹次，記在這個瀏覽器）
-//  樣式在 css/casino_bj.css（前綴 bj-）。
+//  樣式在 css/rooms/casino/casino_bj.css（前綴 bj-）。
 // ================================================================
 import { casNum } from "../../../../shared/casino/core.js";
 import { CAS_GAME_INTRO, CAS_TIPS } from "../../../../shared/casino/text.js";

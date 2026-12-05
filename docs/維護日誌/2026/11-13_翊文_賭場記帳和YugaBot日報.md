@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Opus 5.5／Sonnet 5.5（Claude Code）
 類型: 平衡
-範圍: [shared/casino_book.js, shared/casino_report.js, shared/casino_wallet.js, shared/casino_econ.js, shared/casino_find.js, shared/casino_job.js, shared/config.js, shared/notices.js, functions/casino.js, functions/discord_data.js, web/src/ui_casino.js, web/src/ui_casino_report.js, web/src/css/casino.css, test/casino_book.test.cjs, test/sim_bj_long.cjs, docs/現況.md]
+範圍: [shared/casino_book.js, shared/casino_report.js, shared/casino_wallet.js, shared/casino_econ.js, shared/casino_find.js, shared/casino_job.js, shared/config.js, shared/notices.js, functions/casino.js, functions/discord_data.js, web/src/ui_casino.js, web/src/ui_casino_report.js, web/src/css/rooms/casino/casino.css, test/casino_book.test.cjs, test/sim_bj_long.cjs, docs/現況.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過、npm run build 成功；模擬器（第 6 套）兩位玩家各打一輪後叫 report，日報產得出來、沒有「帳對不上」的錯誤；畫面沒有親眼看過

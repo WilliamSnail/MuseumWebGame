@@ -311,7 +311,7 @@ body.reduce-motion .hall-onescreen .onescreen-side .hall-themes summary { animat
 /* ================================================================
    地下收藏庫入口（11-13，第三個套骨架的廳；ui_rooms_play.js 的 SCREENS.cellar）
    中間：上面壹排樓層的門、下面三座展示台＋隊伍強度＋下樓的石階按鈕｜右邊側欄：壹起下去、本週異狀、試煉房間｜最下面挑隊員的抽屜
-   地下照舊用石牆、石板（cellar2.css）；這裡只排位置、縮大小。cellar2.css 是三個 class，這裡寫四個才蓋得過
+   地下照舊用石牆、石板（cellar.css）；這裡只排位置、縮大小。cellar.css 是三個 class，這裡寫四個才蓋得過
    ================================================================ */
 .screen.onescreen-room.cellar-onescreen > .onescreen-main { grid-template-columns: minmax(0, 1fr) 300px; }
 .screen.onescreen-room.cellar-no-side > .onescreen-main { grid-template-columns: minmax(0, 1fr); }
@@ -546,7 +546,7 @@ body.reduce-motion .hall-onescreen .onescreen-side .hall-themes summary { animat
 .screen.onescreen-room.cellar-onescreen .fd-plate { font-size: var(--type-small); }
 @media (max-width: 760px) { .screen.onescreen-room.cellar-onescreen .onescreen-side .story-cellar > summary { font-size: var(--type-small); } }
 @media (max-width: 760px), (max-height: 500px) and (orientation: landscape) {
-  /* 展開的那張是羊皮紙（淺底）：字壹律深色，不靠 cellar2.css（新大廳的開關關掉時那邊不生效） */
+  /* 展開的那張是羊皮紙（淺底）：字壹律深色，不靠 cellar.css（新大廳的開關關掉時那邊不生效） */
   .screen.onescreen-room.cellar-onescreen .onescreen-side .story-cellar[open] :is(p, b, small, li, .sc-body, .em) { color: var(--ink); }
   .screen.onescreen-room.cellar-onescreen .onescreen-side .story-cellar[open] :is(small, .sc-hint) { color: var(--ink-soft); }
   .screen.onescreen-room.cellar-onescreen .onescreen-side .story-cellar[open] .sc-anomaly b { color: var(--ink-accent); }

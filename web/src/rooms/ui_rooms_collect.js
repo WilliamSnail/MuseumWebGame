@@ -137,7 +137,7 @@ SCREENS.commission = root => {
   }, "ghost");
   // 壹個畫面看得完（翊文 11-13：「目前每個廳都要很多訊息，要往上下滑才能看到全部」，docs/規劃/介面/介面整合規劃.md 第六步）：
   //   標題壹行｜中間軟木板（委託單）＋右邊側欄（老主顧、怪癖的治法、壹鍵交件、上課和兌換所收起來）｜最下面收藏的抽屜（平常壹排，按拉環拉開才有頁籤和篩選）
-  //   零件是翊文生的 assets/ui2/P-1～P-3（切好的在 web/public/ui_skin/），樣式在 css/onescreen.css
+  //   零件是翊文生的 assets/ui2/P-1～P-3（切好的在 web/public/ui_skin/），樣式在 css/core/onescreen.css
   // 上課和兌換所（決定 0032，ui_shop.js）：標題列右邊兩顆銅牌按鈕（翊文 11-13：「上課，兌換所就不構明顯」），上課的細節點了才跳出來
   const lesson = ADDONS.commission ? ADDONS.commission() : null;
   const lessonLeft = lesson && lesson.querySelector(".day-limit b") ? lesson.querySelector(".day-limit b").textContent.replace(/（.*）/, "").replace(/，.*/, "") : "";
@@ -604,7 +604,7 @@ SCREENS.library = root => {
       return h("label", { class: "fit-row" }, h("span", null, sl.label), r);
     }),
     btn("位置重設", () => { Object.assign(FIT, { hatY: 0, hatS: 1, handX: 0, handY: 0 }); saveFit(); rerender(); }, "ghost"));
-  root.classList.add("onescreen-room", "library-onescreen"); // 11-14 套 onescreen 骨架（css/libset2.css）：左上傳＋每個心情壹列、右預覽和對準；整頁不捲
+  root.classList.add("onescreen-room", "library-onescreen"); // 11-14 套 onescreen 骨架（css/rooms/libset.css）：左上傳＋每個心情壹列、右預覽和對準；整頁不捲
   root.append(roomHead("圖庫", total ? `圖庫 ${total} 張。某個心情有圖就從裡面挑，沒有就用「全部」的圖；顏色、帽子、姿勢照樣套上去（顏色是照綠色的圖去調）。` : "還沒有圖，現在畫的是原創青蛙。放你們自己的佩佩圖進來吧。"),
     h("div", { class: "onescreen-main lib-main" }, h("div", { class: "lib-left" }, drop, rows), h("div", { class: "fit-wrap" }, preview, fit)));
   drawPreview();
@@ -632,7 +632,7 @@ SCREENS.settings = root => {
     go("title", {}, { action: false });
   }, "ghost danger-line");
   const other = P ? (isFree(P) ? "challenge" : "free") : null;
-  // 11-14 套 onescreen 骨架：頁籤 一般／聲音／存檔／怎麼玩，壹頁壹組，整頁不捲（css/libset2.css）
+  // 11-14 套 onescreen 骨架：頁籤 一般／聲音／存檔／怎麼玩，壹頁壹組，整頁不捲（css/rooms/libset.css）
   const SET_TABS = [["gen", "一般"], ["snd", "聲音"], ["save", "存檔"], ["how", "怎麼玩"]];
   const setTab = SET_TABS.some(t => t[0] === UI.setTab) ? UI.setTab : "gen";
   root.classList.add("onescreen-room", "settings-onescreen");

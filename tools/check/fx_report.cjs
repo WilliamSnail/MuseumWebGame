@@ -140,33 +140,33 @@ async function load() {
 // key＝fx_notes.json 的名字；find＝[檔, 標記 regex]；nums＝門檻在哪一處（說明文字，數字用 live 的）
 const VFX = [
   // 房間效果（ui_mood.js 畫、shared/social/room_mood.js 算）
-  { key: "rm-light", group: "房間效果", name: "燈光（暖／冷／暗）", find: ["web/src/fx/ui_mood.js", /rm-warmglow/], css: ["web/src/css/mood.css", /^\.rm-warmglow/], when: "大廳、銀行、賭場。散客氣氛好＝暖金、差＝冷藍；莊家吃緊／景氣差再壓暗", nums: m => `暖冷 RM.warm=${JSON.stringify(m.RM.warm)}；暗度＝吃緊×0.5＋景氣<−0.3 加 0.2，最多 0.7（shared/social/room_mood.js roomMood）` },
-  { key: "rm-crowd", group: "房間效果", name: "人影（剪影小人）", find: ["web/src/fx/ui_mood.js", /silhouette\(/], css: ["web/src/css/mood.css", /^\.rm-crowd\b/], when: "大廳、賭場（銀行不畫）。展廳現在有人才出現，人越多越多", nums: m => `展廳 3～20 人畫 3～7 個、21～60 人 8～16 個、60 人以上 ${m.RM.crowdMax} 個（roomMood 裡）` },
-  { key: "rm-bunting", group: "房間效果", name: "旗（政策紅金、活動青米）", find: ["web/src/fx/ui_mood.js", /function buntingSVG/], css: ["web/src/css/mood.css", /^\.rm-bunting\b/], when: "今天有本日政策或限時活動；兩個都有就兩種旗", nums: () => "沒有門檻（有就掛）；旗的種類在 roomMood 的 flags.bunting" },
-  { key: "rm-omen", group: "房間效果", name: "怪影子（很淡、出現一下就沒）", find: ["web/src/fx/ui_mood.js", /function omenSVG/], css: ["web/src/css/mood.css", /^\.rm-omens\b/], when: "理智低的 NPC 多、集團人心不安；館友自己有黑影（跟著游標）或自己的理智效果時不出現", nums: m => `出現機率＝sanLow×0.12＋不安×0.08＋動盪×0.18（最多 1），低於 ${m.RM.omenMin} 就不出現；sanLow 指理智低於 ${m.RM.sanLow} 的 NPC` },
-  { key: "rm-casino-chips", group: "房間效果", name: "賭場：籌碼塔", find: ["web/src/fx/ui_mood.js", /CAS_FX/], css: ["web/src/css/mood.css", /^\.rm-chips\b/], when: "賭場，跟熱鬧程度（heat 0～3）連動，越熱越高越多", nums: () => "heat 由 stat_view.js 的 crowdMood 分級；換算在 ui_mood.js 的 casinoFx（網址加 ?cas=chips 可單看）" },
-  { key: "rm-casino-neon", group: "房間效果", name: "賭場：霓虹招牌", find: ["web/src/fx/ui_mood.js", /rm-neon/], css: ["web/src/css/mood.css", /^\.rm-neon\b/], when: "賭場；越熱閃越快（heat3 一圈 1.2 秒），冷清時一部分字熄掉", nums: () => "ui_mood.js casinoFx；樣式 mood.css .rm-neon" },
-  { key: "rm-casino-smoke", group: "房間效果", name: "賭場：煙霧", find: ["web/src/fx/ui_mood.js", /rm-smoke/], css: ["web/src/css/mood.css", /^\.rm-smoke\b/], when: "賭場熱絡以上；畫在牌桌後面不擋介面", nums: () => "ui_mood.js casinoFx；樣式 mood.css .rm-smoke" },
-  { key: "rm-casino-dealer", group: "房間效果", name: "賭場：荷官台詞", find: ["web/src/fx/ui_mood.js", /rm-dealer/], css: ["web/src/css/mood.css", /^\.rm-dealer\b/], when: "賭場，台詞依熱鬧程度 4 句（DEALER）", nums: () => "ui_mood.js 的 DEALER 陣列" },
-  { key: "rm-chandelier", group: "房間效果", name: "賭場：吊燈／銀行：金色吊燈", find: ["web/src/fx/ui_mood.js", /rm-chandelier|rm-lamps/], css: ["web/src/css/mood.css", /^\.rm-chandelier\b/], when: "賭場、銀行常駐，燈暗（吃緊、景氣差）時壓低", nums: () => "mood.css 的 calc(…--rm-dim…)" },
-  { key: "rm-rooms", group: "房間效果", name: "大廳導覽圖的各房間熱絡（外框亮、小人影、人數牌）", find: ["web/src/fx/ui_mood.js", /rm-rglow/], css: ["web/src/css/mood.css", /^\.rm-rglow\b/], when: "大廳導覽圖，每間房現在有幾位館友", nums: m => `房間人數 ${m.RM.roomLv.join("、")} 人＝1、2、3 級；展廳乘 ${m.RM.roomScale.hall}（shared/social/room_mood.js RM.roomLv、roomScale、roomHeats）` },
+  { key: "rm-light", group: "房間效果", name: "燈光（暖／冷／暗）", find: ["web/src/fx/ui_mood.js", /rm-warmglow/], css: ["web/src/css/fx/mood.css", /^\.rm-warmglow/], when: "大廳、銀行、賭場。散客氣氛好＝暖金、差＝冷藍；莊家吃緊／景氣差再壓暗", nums: m => `暖冷 RM.warm=${JSON.stringify(m.RM.warm)}；暗度＝吃緊×0.5＋景氣<−0.3 加 0.2，最多 0.7（shared/social/room_mood.js roomMood）` },
+  { key: "rm-crowd", group: "房間效果", name: "人影（剪影小人）", find: ["web/src/fx/ui_mood.js", /silhouette\(/], css: ["web/src/css/fx/mood.css", /^\.rm-crowd\b/], when: "大廳、賭場（銀行不畫）。展廳現在有人才出現，人越多越多", nums: m => `展廳 3～20 人畫 3～7 個、21～60 人 8～16 個、60 人以上 ${m.RM.crowdMax} 個（roomMood 裡）` },
+  { key: "rm-bunting", group: "房間效果", name: "旗（政策紅金、活動青米）", find: ["web/src/fx/ui_mood.js", /function buntingSVG/], css: ["web/src/css/fx/mood.css", /^\.rm-bunting\b/], when: "今天有本日政策或限時活動；兩個都有就兩種旗", nums: () => "沒有門檻（有就掛）；旗的種類在 roomMood 的 flags.bunting" },
+  { key: "rm-omen", group: "房間效果", name: "怪影子（很淡、出現一下就沒）", find: ["web/src/fx/ui_mood.js", /function omenSVG/], css: ["web/src/css/fx/mood.css", /^\.rm-omens\b/], when: "理智低的 NPC 多、集團人心不安；館友自己有黑影（跟著游標）或自己的理智效果時不出現", nums: m => `出現機率＝sanLow×0.12＋不安×0.08＋動盪×0.18（最多 1），低於 ${m.RM.omenMin} 就不出現；sanLow 指理智低於 ${m.RM.sanLow} 的 NPC` },
+  { key: "rm-casino-chips", group: "房間效果", name: "賭場：籌碼塔", find: ["web/src/fx/ui_mood.js", /CAS_FX/], css: ["web/src/css/fx/mood.css", /^\.rm-chips\b/], when: "賭場，跟熱鬧程度（heat 0～3）連動，越熱越高越多", nums: () => "heat 由 stat_view.js 的 crowdMood 分級；換算在 ui_mood.js 的 casinoFx（網址加 ?cas=chips 可單看）" },
+  { key: "rm-casino-neon", group: "房間效果", name: "賭場：霓虹招牌", find: ["web/src/fx/ui_mood.js", /rm-neon/], css: ["web/src/css/fx/mood.css", /^\.rm-neon\b/], when: "賭場；越熱閃越快（heat3 一圈 1.2 秒），冷清時一部分字熄掉", nums: () => "ui_mood.js casinoFx；樣式 mood.css .rm-neon" },
+  { key: "rm-casino-smoke", group: "房間效果", name: "賭場：煙霧", find: ["web/src/fx/ui_mood.js", /rm-smoke/], css: ["web/src/css/fx/mood.css", /^\.rm-smoke\b/], when: "賭場熱絡以上；畫在牌桌後面不擋介面", nums: () => "ui_mood.js casinoFx；樣式 mood.css .rm-smoke" },
+  { key: "rm-casino-dealer", group: "房間效果", name: "賭場：荷官台詞", find: ["web/src/fx/ui_mood.js", /rm-dealer/], css: ["web/src/css/fx/mood.css", /^\.rm-dealer\b/], when: "賭場，台詞依熱鬧程度 4 句（DEALER）", nums: () => "ui_mood.js 的 DEALER 陣列" },
+  { key: "rm-chandelier", group: "房間效果", name: "賭場：吊燈／銀行：金色吊燈", find: ["web/src/fx/ui_mood.js", /rm-chandelier|rm-lamps/], css: ["web/src/css/fx/mood.css", /^\.rm-chandelier\b/], when: "賭場、銀行常駐，燈暗（吃緊、景氣差）時壓低", nums: () => "mood.css 的 calc(…--rm-dim…)" },
+  { key: "rm-rooms", group: "房間效果", name: "大廳導覽圖的各房間熱絡（外框亮、小人影、人數牌）", find: ["web/src/fx/ui_mood.js", /rm-rglow/], css: ["web/src/css/fx/mood.css", /^\.rm-rglow\b/], when: "大廳導覽圖，每間房現在有幾位館友", nums: m => `房間人數 ${m.RM.roomLv.join("、")} 人＝1、2、3 級；展廳乘 ${m.RM.roomScale.hall}（shared/social/room_mood.js RM.roomLv、roomScale、roomHeats）` },
   // 館友自己的理智效果
-  { key: "san-lights-out", group: "理智效果", name: "熄燈（lights-out）", find: ["web/src/core/ui_core.js", /"lights-out"/], css: ["web/src/css/theme3.css", /^body\.lights-out #lights/], when: "理智歸零（P.dark）：整個畫面變黑，只有游標附近有光；房間效果全部收起", nums: () => "P.dark（ui_core.js applyBodyState）" },
-  { key: "san-bout", group: "理智效果", name: "瘋狂發作（bout、暈邊、手抖）", find: ["web/src/core/ui_core.js", /classList\.toggle\("bout"/], css: ["web/src/css/ui.css", /^body\.bout #vignette/], when: "擲到瘋狂發作時：畫面邊緣發暗、發作中顯示晶片、部分類型卡片手抖", nums: () => "boutFlow（ui_core.js）擲 1D10 查表；效果 body.bout、body.bout-N" },
-  { key: "san-faint", group: "理智效果", name: "昏倒（faint）", find: ["web/src/core/ui_core.js", /classList\.add\("faint"\)/], css: ["web/src/css/ui.css", /^body\.faint/], when: "發作第 5 種：房間、導覽、狀態列淡出 1.3 秒再回大廳", nums: () => "boutFlow 裡 i === 5" },
-  { key: "san-flee", group: "理智效果", name: "逃跑（flee）", find: ["web/src/core/ui_core.js", /classList\.add\("flee"\)/], css: ["web/src/css/ui.css", /^body\.flee/], when: "發作第 6 種：房間往左滑出去再回大廳", nums: () => "boutFlow 裡 i === 6" },
-  { key: "san-odd-flip", group: "理智效果", name: "你一轉頭，畫就變了（odd-flipped）", find: ["web/src/rooms/ui_odd.js", /odd-flipped/], css: ["web/src/css/theme3.css", /^.frame.odd-h/], when: "畫廊裡，游標離開畫時 35% 機率左右或上下翻過來", nums: () => `ODD_AT.flip（ui_odd.js）＝${oddAt().flip}：理智低於這個才會發生` },
-  { key: "san-odd-follow", group: "理智效果", name: "有東西跟著游標（odd-follower）", find: ["web/src/rooms/ui_odd.js", /odd-follower/], css: ["web/src/css/theme3.css", /^\.odd-follower \{/], when: "壹個淡淡的黑色佩佩影子慢慢追著游標，追上會低語", nums: () => `ODD_AT.follow＝${oddAt().follow}；越低越明顯` },
-  { key: "san-odd-talk", group: "理智效果", name: "按鈕在跟你說話（odd talk）", find: ["web/src/rooms/ui_odd.js", /ODD_LINES/], css: ["web/src/css/theme3.css", /^.btn.odd-talking/], when: "游標移到按鈕上，字偶爾亂碼成別句，1.6 秒後變回來（功能照常）", nums: () => `ODD_AT.talk＝${oddAt().talk}` },
+  { key: "san-lights-out", group: "理智效果", name: "熄燈（lights-out）", find: ["web/src/core/ui_core.js", /"lights-out"/], css: ["web/src/css/core/theme_skin.css", /^body\.lights-out #lights/], when: "理智歸零（P.dark）：整個畫面變黑，只有游標附近有光；房間效果全部收起", nums: () => "P.dark（ui_core.js applyBodyState）" },
+  { key: "san-bout", group: "理智效果", name: "瘋狂發作（bout、暈邊、手抖）", find: ["web/src/core/ui_core.js", /classList\.toggle\("bout"/], css: ["web/src/css/core/ui.css", /^body\.bout #vignette/], when: "擲到瘋狂發作時：畫面邊緣發暗、發作中顯示晶片、部分類型卡片手抖", nums: () => "boutFlow（ui_core.js）擲 1D10 查表；效果 body.bout、body.bout-N" },
+  { key: "san-faint", group: "理智效果", name: "昏倒（faint）", find: ["web/src/core/ui_core.js", /classList\.add\("faint"\)/], css: ["web/src/css/core/ui.css", /^body\.faint/], when: "發作第 5 種：房間、導覽、狀態列淡出 1.3 秒再回大廳", nums: () => "boutFlow 裡 i === 5" },
+  { key: "san-flee", group: "理智效果", name: "逃跑（flee）", find: ["web/src/core/ui_core.js", /classList\.add\("flee"\)/], css: ["web/src/css/core/ui.css", /^body\.flee/], when: "發作第 6 種：房間往左滑出去再回大廳", nums: () => "boutFlow 裡 i === 6" },
+  { key: "san-odd-flip", group: "理智效果", name: "你一轉頭，畫就變了（odd-flipped）", find: ["web/src/rooms/ui_odd.js", /odd-flipped/], css: ["web/src/css/core/theme_skin.css", /^.frame.odd-h/], when: "畫廊裡，游標離開畫時 35% 機率左右或上下翻過來", nums: () => `ODD_AT.flip（ui_odd.js）＝${oddAt().flip}：理智低於這個才會發生` },
+  { key: "san-odd-follow", group: "理智效果", name: "有東西跟著游標（odd-follower）", find: ["web/src/rooms/ui_odd.js", /odd-follower/], css: ["web/src/css/core/theme_skin.css", /^\.odd-follower \{/], when: "壹個淡淡的黑色佩佩影子慢慢追著游標，追上會低語", nums: () => `ODD_AT.follow＝${oddAt().follow}；越低越明顯` },
+  { key: "san-odd-talk", group: "理智效果", name: "按鈕在跟你說話（odd talk）", find: ["web/src/rooms/ui_odd.js", /ODD_LINES/], css: ["web/src/css/core/theme_skin.css", /^.btn.odd-talking/], when: "游標移到按鈕上，字偶爾亂碼成別句，1.6 秒後變回來（功能照常）", nums: () => `ODD_AT.talk＝${oddAt().talk}` },
   // FX 工具（fx.js）
-  { key: "fxt-floatText", group: "畫面工具", name: "飄字（FX.floatText）", find: ["web/src/fx/fx_misc.js", /function floatText/], css: ["web/src/css/fx.css", /^\.fx-float \{/], when: "數字變動時從目標往上飄（好綠、壞紅）", nums: () => "tone：good／bad／neutral" },
-  { key: "fxt-rollOverlay", group: "畫面工具", name: "擲骰彈窗（FX.rollOverlay）", find: ["web/src/fx/fx_dice.js", /function rollOverlay/], css: ["web/src/css/fx.css", /^\.fx-roll-title/], when: "所有要擲骰的地方（理智檢定、發作、下一位參觀者…），可帶結果音效 outcome.sound", nums: () => "骰盤 createDiceTray；骰子聲 R.dice" },
-  { key: "fxt-goldDust", group: "畫面工具", name: "金粉（FX.goldDust）", find: ["web/src/fx/fx_misc.js", /function goldDust/], css: ["web/src/css/fx.css", /^\.fx-dust/], when: "稀有、傳說的開箱等慶祝處", nums: () => "預設 2.5 秒；顏色 DUST 陣列" },
-  { key: "fxt-countTo", group: "畫面工具", name: "數字滾動（FX.countTo、里程表）", find: ["web/src/fx/fx_misc.js", /function countTo/], css: ["web/src/css/fx.css", /^\.fx-odo \{/], when: "金額、分數變動的數字" , nums: () => "" },
-  { key: "fxt-toast", group: "畫面工具", name: "提示條（FX.toast）", find: ["web/src/fx/fx_misc.js", /function toast/], css: ["web/src/css/fx.css", /^\.fx-toast \{/], when: "角落的短訊息", nums: () => "" },
-  { key: "fxt-spotlight", group: "畫面工具", name: "聚光導覽（FX.spotlight）", find: ["web/src/fx/fx_misc.js", /function spotlight\(/], css: ["web/src/css/fx.css", /^\.fx-spot \{/], when: "新手導覽，把一塊畫面圈亮其餘壓暗", nums: () => "" },
-  { key: "fxt-drag", group: "畫面工具", name: "拖放（makeDraggable／makeDropTarget）", find: ["web/src/fx/fx_drag.js", /function makeDraggable/], css: ["web/src/css/fx.css", /^\.fx-ghost/], when: "拖卡片、拖物品", nums: () => "" },
-  { key: "fxt-press", group: "畫面工具", name: "按下去的小動作（FX.press）", find: ["web/src/fx/fx_misc.js", /function press\(/], css: ["web/src/css/fx.css", /^\.fx-press/], when: "按鈕按下時微縮", nums: () => "" },
+  { key: "fxt-floatText", group: "畫面工具", name: "飄字（FX.floatText）", find: ["web/src/fx/fx_misc.js", /function floatText/], css: ["web/src/css/fx/fx.css", /^\.fx-float \{/], when: "數字變動時從目標往上飄（好綠、壞紅）", nums: () => "tone：good／bad／neutral" },
+  { key: "fxt-rollOverlay", group: "畫面工具", name: "擲骰彈窗（FX.rollOverlay）", find: ["web/src/fx/fx_dice.js", /function rollOverlay/], css: ["web/src/css/fx/fx.css", /^\.fx-roll-title/], when: "所有要擲骰的地方（理智檢定、發作、下一位參觀者…），可帶結果音效 outcome.sound", nums: () => "骰盤 createDiceTray；骰子聲 R.dice" },
+  { key: "fxt-goldDust", group: "畫面工具", name: "金粉（FX.goldDust）", find: ["web/src/fx/fx_misc.js", /function goldDust/], css: ["web/src/css/fx/fx.css", /^\.fx-dust/], when: "稀有、傳說的開箱等慶祝處", nums: () => "預設 2.5 秒；顏色 DUST 陣列" },
+  { key: "fxt-countTo", group: "畫面工具", name: "數字滾動（FX.countTo、里程表）", find: ["web/src/fx/fx_misc.js", /function countTo/], css: ["web/src/css/fx/fx.css", /^\.fx-odo \{/], when: "金額、分數變動的數字" , nums: () => "" },
+  { key: "fxt-toast", group: "畫面工具", name: "提示條（FX.toast）", find: ["web/src/fx/fx_misc.js", /function toast/], css: ["web/src/css/fx/fx.css", /^\.fx-toast \{/], when: "角落的短訊息", nums: () => "" },
+  { key: "fxt-spotlight", group: "畫面工具", name: "聚光導覽（FX.spotlight）", find: ["web/src/fx/fx_misc.js", /function spotlight\(/], css: ["web/src/css/fx/fx.css", /^\.fx-spot \{/], when: "新手導覽，把一塊畫面圈亮其餘壓暗", nums: () => "" },
+  { key: "fxt-drag", group: "畫面工具", name: "拖放（makeDraggable／makeDropTarget）", find: ["web/src/fx/fx_drag.js", /function makeDraggable/], css: ["web/src/css/fx/fx.css", /^\.fx-ghost/], when: "拖卡片、拖物品", nums: () => "" },
+  { key: "fxt-press", group: "畫面工具", name: "按下去的小動作（FX.press）", find: ["web/src/fx/fx_misc.js", /function press\(/], css: ["web/src/css/fx/fx.css", /^\.fx-press/], when: "按鈕按下時微縮", nums: () => "" },
 ];
 let _odd = null;
 function oddAt() {
@@ -282,7 +282,7 @@ async function build(notes) {
   const trigCount = Object.values(T.snd).reduce((s, a) => s + a.length, 0) + Object.values(T.file).reduce((s, a) => s + a.length, 0);
   const vfxRows = VFX.map(v => ({ ...v, where: locOf(...v.find, v.key), cssWhere: v.css ? locOf(v.css[0], v.css[1], v.key + " css") : "" }));
   // 地下戰鬥特效
-  const fightCss = src("web/src/css/fight.css").split("\n");
+  const fightCss = src("web/src/css/rooms/fight.css").split("\n");
   const fightFx = [];
   fightCss.forEach((l, i) => {
     const m = l.match(/^\.fg-fx\.k-(\w+) \{[^}]*url\(\/cellar_fight\/(fx-[\w-]+\.webp)\)/);
@@ -439,13 +439,13 @@ async function build(notes) {
   sec("## 6. 畫面特效");
   for (const g of ["房間效果", "理智效果", "畫面工具"]) {
     o.push(`### 6-${["房間效果", "理智效果", "畫面工具"].indexOf(g) + 1}. ${g}`, "",
-      g === "房間效果" ? "狀態（暖冷、暗、人影、旗、怪影子）只由 `shared/social/room_mood.js` 的 `roomMood` 算，`web/src/fx/ui_mood.js` 畫，樣式在 `web/src/css/mood.css`（`rm-` 開頭）。" : g === "理智效果" ? "館友自己的理智效果比房間效果大：有熄燈、昏倒、逃跑、發作就把房間效果收起來。" : "`web/src/fx/fx_sound.js` 匯出的 `FX` 工具，樣式在 `web/src/css/fx.css`。", "",
+      g === "房間效果" ? "狀態（暖冷、暗、人影、旗、怪影子）只由 `shared/social/room_mood.js` 的 `roomMood` 算，`web/src/fx/ui_mood.js` 畫，樣式在 `web/src/css/fx/mood.css`（`rm-` 開頭）。" : g === "理智效果" ? "館友自己的理智效果比房間效果大：有熄燈、昏倒、逃跑、發作就把房間效果收起來。" : "`web/src/fx/fx_sound.js` 匯出的 `FX` 工具，樣式在 `web/src/css/fx/fx.css`。", "",
       "| 名字 | 什麼時候出現 | 門檻或數字在哪一處 | 程式 | 樣式 |" + nCols, "|---|---|---|---|---|---|---|");
     for (const v of vfxRows.filter(x => x.group === g)) { keys.push(v.key); o.push(`| ${cell(v.name)} | ${cell(v.when)} | ${cell(v.nums(rm))} | ${v.where} | ${v.cssWhere ? v.cssWhere : ""} | ${noteCols(notes, v.key)} |`); }
     o.push("");
   }
   o.push("### 6-4. 地下戰鬥特效（`web/public/cellar_fight/fx-*.webp`）", "",
-    `畫面層 \`${fightUse}\` 的 \`fightFx(kind)\`（\`FX_ART\` 的格數要跟 \`fight.css\` 的 \`steps(N)\` 一樣）；樣式 \`web/src/css/fight.css\` 的 \`.fg-fx.k-<名>\`。`, "",
+    `畫面層 \`${fightUse}\` 的 \`fightFx(kind)\`（\`FX_ART\` 的格數要跟 \`fight.css\` 的 \`steps(N)\` 一樣）；樣式 \`web/src/css/rooms/fight.css\` 的 \`.fg-fx.k-<名>\`。`, "",
     "| 名字 | 檔案 | KB | 格數（css） | 格數（FX_ART） | 時間 ms | 用在 | 樣式 |" + nCols, "|---|---|---|---|---|---|---|---|---|---|");
   for (const f of fightFx) { const k = "fight-fx:" + f.kind; keys.push(k); o.push(`| ${f.kind} | ${f.file} | ${f.kb === null ? "（檔案不在）" : f.kb} | ${f.frames} | ${fightArt[f.kind] === undefined ? "（FX_ART 沒登記）" : fightArt[f.kind]}${fightArt[f.kind] !== undefined && String(fightArt[f.kind]) !== f.frames ? "（對不上）" : ""} | ${f.ms} | ${FIGHT_USE[f.kind] || "（未寫）"} | fight.css:${f.line} | ${noteCols(notes, k)} |`); }
   o.push("", "### 6-5. FX 工具清單（`fx.js` 匯出）", "", "`" + fxToolNames.join("`、`") + "`", "");

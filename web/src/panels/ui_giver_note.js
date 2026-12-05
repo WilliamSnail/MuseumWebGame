@@ -4,7 +4,7 @@
 //  giverStrip([id, …])＝把有話說的字條排在壹起（都沒有就回 null）。資料來自 ui_story.js 的 giverTaskLine（內容在每週的 daily 任務），位置照 ui_tasks.js 的 GIVER_WHERE。
 //  放的地方：郵差＝地圖的信箱、站內信箱；店員＝任務板「其他要做的事」；阿秤＝地圖的夜市；
 //  店員、阿秤（銀行）、號碼機（地下收藏庫）、荷官 Yuga Bot（賭場）＝房間頂上「這裡現在 N 人」那顆鈕的頭像，點開小框才看（roomGivers，下面 ROOM_GIVERS；11-22）；堂主＝餐車（ui_casino.js 的字條，原本就有）。
-//  樣式在 css/tasks.css（前綴 gv-）。介面文字用「壹」。
+//  樣式在 css/panels/tasks.css（前綴 gv-）。介面文字用「壹」。
 // ================================================================
 import { todayStr } from "../../../shared/core/logic_base.js";
 import { giverName } from "../../../shared/story/core.js";
