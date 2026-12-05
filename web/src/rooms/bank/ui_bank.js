@@ -598,7 +598,7 @@ function levTrade(v, S, cur, act = bankDo) {
   const stopP = () => (f.stopOn && f.stop > 0 ? Math.round(cur.price * (long ? 1 - f.stop / 100 : 1 + f.stop / 100) * 100) / 100 : null), takeP = () => (f.takeOn && f.take > 0 ? Math.round(cur.price * (long ? 1 + f.take / 100 : 1 - f.take / 100) * 100) / 100 : null);
   const ocoBad = () => (f.stopOn && f.stop >= liqPct ? `停損要比強平價更靠近現價：最多 ${(liqPct - 0.1).toFixed(1)}%。` : "");
   const HL = L.hold, canHold = !!(HL && HL.on && (HL.mks || []).includes(cur.market)), hold = canHold && !!f.hold; // 留倉：只有伺服器說能留的市場（台股、美股）
-  const HR = canHold ? (HL.rates && HL.rates[cur.market]) || HL : null, rates = HR ? `做多 ${HR.interest}%／放空 ${HR.borrow}%` : "", perNight = sz => (hold ? nightFee(long ? sz.pos - sz.mg : sz.pos, long ? HR.interest : HR.borrow) : 0);
+  const HR = canHold ? (HL.rates && HL.rates[cur.market]) || HL : null, rates = HR ? `做多 借的錢 ${HR.interest}%＋部位 ${HR.keep || 0}%／放空 部位 ${HR.borrow}%` : "", perNight = sz => (hold ? (long ? nightFee(sz.pos - sz.mg, HR.interest) + nightFee(sz.pos, HR.keep || 0) : nightFee(sz.pos, HR.borrow)) : 0); // 做多另收持有成本（決定 0172）
   const costOf = (pos, mg) => Math.ceil(pos * RT.fee) + Math.ceil((long ? pos - mg : pos) * (long ? RT.interest : RT.borrow)), costName = "手續費＋" + (long ? "利息" : "借券費");
   const doOpen = () => act("stock", { op: "open", id: cur.id, dir: f.dir, lev, margin: Math.min(f.margin, maxMargin), stopPct: stopP() ? f.stop : null, takePct: takeP() ? f.take : null, ...(hold ? { hold: true } : null) }); // 伺服器照成交價算停損停利價（11-19）
   const open = () => {
@@ -1088,7 +1088,7 @@ function helpSections(v) {
       ["股息和配股", [
         "館外股有配息的，除息日開始時你手上有的股數，每股領真實的現金股利（照遊戲價的倍數、美股照當天匯率換算），錢由海外付，扣股利所得稅：台股 30.11%（分離課稅 28% ＋ 二代健保 2.11%）、美股 30%，稅進公共機構的稅收。",
         "除息當天才買的不領，也買在掉完股利的價。除權（配股）：除權前持有的人多配股數，零股用現金補。",
-        "當沖部位當天結束，不會跨過除息日，所以沒有股息。留倉部位在除息日調進場價（做多不賺不賠，放空等於付了股利），見「槓桿」那壹頁。"]],
+        "當沖部位當天結束，不會跨過除息日，所以沒有股息。留倉部位在除息日調進場價（做多等於領了稅後股利，放空等於付了全額股利），見「槓桿」那壹頁。"]],
       ["賣股還債", [
         "有欠款（錢包是負的，或有可以還的借款）時，可以選「賣股還債」：賣的錢直接拿去補負數、照到期順序還借款，不進錢包。",
         "賣股還債不受每天賣出的上限、也不算進今天的額度；手續費和稅照收。按「賣到夠還」會算好要賣幾股。"]],
@@ -1124,10 +1124,12 @@ function helpSections(v) {
       ["留倉（過夜）", [
         "台股、美股開倉時可以選「留倉」；館內股、集團股只能當沖。已經開的當沖單不能改成留倉。倍數、本金上限、壹天淨賺上限跟當沖壹樣。",
         "留倉不會收盤自動平倉，隨時可以自己平。",
-        `每過壹晚（05:00 換日）收壹次過夜費：做多收借的錢的利息（台股 ${pc(L.byMk.tw.interestPct)}、美股 ${pc(L.byMk.us.interestPct)}），放空收借券費（台股 ${pc(L.byMk.tw.borrowPct)}、美股 ${pc(L.byMk.us.borrowPct)}）。週末算 3 晚，休市的日子也算。`,
+        `每過壹晚（05:00 換日）收壹次過夜費：做多收借的錢的利息（台股 ${pc(L.byMk.tw.interestPct)}、美股 ${pc(L.byMk.us.interestPct)}），再加部位的持有成本 ${pc(NUM.casino.stock.holdPct)}（跟現股壹樣）；放空收借券費（台股 ${pc(L.byMk.tw.borrowPct)}、美股 ${pc(L.byMk.us.borrowPct)}）。週末算 3 晚，休市的日子也算。`,
+        `台股留倉單平倉照壹般證交稅 ${pc(L.hold.twTaxPct)}（當沖 ${pc(L.byMk.tw.taxPct)}）；美股留倉單開倉、平倉各多收 ${pc(L.hold.usFeePct)} 手續費。`,
         "籌碼不夠付過夜費，從保證金扣；扣到強平線就強制平倉。",
-        "開盤第壹個價就穿過強平線、停損、停利，就用那個價平倉。跳空賠超過保證金的部分記成壹筆借款，照借款規則還。",
-        "除息、配股時，進場價、強平價、停損停利會跟著調。",
+        "開盤第壹個價就穿過強平線、停損、停利，就用那個價平倉。跳空賠超過保證金的部分記成壹筆借款，照借款規則還；這筆還清之前不能開新的留倉（當沖可以）。",
+        "除息：做多的進場價減「扣稅後」的股利（等於領了稅後股利），放空減全額（等於付了股利）；停損停利減全額。配股：價格除以配股比、股數乘上去。",
+        "不上線也會結算：有留倉的帳戶每 10 分鐘自動檢查壹次強平、停損停利和過夜費，照時間順序算。",
         "帶單帳戶開留倉，跟的人也開留倉；過夜費各付各的。"]],
     ] },
     { id: "inshop", name: "館內股", blocks: [

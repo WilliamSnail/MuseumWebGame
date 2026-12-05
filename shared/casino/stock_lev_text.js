@@ -11,6 +11,7 @@ export const CAS_STOCK_LEV = {
   debt: "你有逾期的借款或欠款，先還清再開槓桿單。",
   holdNo: "這個市場不能留倉（館內股、集團股只能當沖）。", // 槓桿留倉（docs/規劃/經濟/槓桿留倉規劃.md）
   holdLev: "外匯留倉最多 {max} 倍。",
+  gapDebt: "跳空記下的借款還沒還清，先還清才能開新的留倉單。",
   nightNote: "「{name}」{side} 留倉過夜 {n} 晚，收過夜費 {fee}。",
   gapLoan: "「{name}」跳空賠超過保證金 {n}，記成壹筆借款，{due} 前要還 {owe}。",
   opens: "今天的開倉次數用完了（壹天最多 {n} 筆），明天再開。",
