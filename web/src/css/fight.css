@@ -30,10 +30,10 @@
 .fg-stage.p2 .fg-sprite { background-position: 50% 0; } /* 第二階段一直是出招的樣子 */
 /* 特效：一條 n 格，一格一格播完就消失 */
 .fg-fx { position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; background: no-repeat 0 0 / calc(var(--n) * 100%) 100%; z-index: 3; }
-.fg-fx.k-push { background-image: url(/cellar2/fx-push.webp); animation: fg-fx 700ms steps(7, jump-none) forwards, fg-fade 700ms forwards; }
-.fg-fx.k-see { background-image: url(/cellar2/fx-see.webp); animation: fg-fx 700ms steps(6, jump-none) forwards, fg-fade 700ms forwards; }
-.fg-fx.k-san { background-image: url(/cellar2/fx-san.webp); width: 110%; animation: fg-fx 700ms steps(6, jump-none) forwards, fg-fade 700ms forwards; }
-.fg-fx.k-stamp { background-image: url(/cellar2/fx-stamp.webp); position: relative; left: auto; top: auto; transform: none; display: inline-block; width: 46px; aspect-ratio: 105 / 220; vertical-align: middle; margin-right: 6px; animation: fg-fx 900ms steps(6, jump-none) forwards; }
+.fg-fx.k-push { background-image: url(/cellar_fight/fx-push.webp); animation: fg-fx 700ms steps(7, jump-none) forwards, fg-fade 700ms forwards; }
+.fg-fx.k-see { background-image: url(/cellar_fight/fx-see.webp); animation: fg-fx 700ms steps(6, jump-none) forwards, fg-fade 700ms forwards; }
+.fg-fx.k-san { background-image: url(/cellar_fight/fx-san.webp); width: 110%; animation: fg-fx 700ms steps(6, jump-none) forwards, fg-fade 700ms forwards; }
+.fg-fx.k-stamp { background-image: url(/cellar_fight/fx-stamp.webp); position: relative; left: auto; top: auto; transform: none; display: inline-block; width: 46px; aspect-ratio: 105 / 220; vertical-align: middle; margin-right: 6px; animation: fg-fx 900ms steps(6, jump-none) forwards; }
 .fg-seat { position: relative; }
 @keyframes fg-fx { from { background-position: 0 0; } to { background-position: 100% 0; } }
 @keyframes fg-fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
@@ -41,11 +41,11 @@ body.reduce-motion .fg-fx:not(.k-stamp) { display: none; }
 body.reduce-motion .fg-sprite.lunge { animation: none; }
 body.reduce-motion .fg-fx.k-stamp { animation: none; background-position: 100% 0; }
 /* 合作的新行動圖示（3-6）、角色徽章（3-7） */
-.fg-ico.tm { background-image: url(/cellar2/act-team.webp); background-size: 500% 100%; }
+.fg-ico.tm { background-image: url(/cellar_fight/act-team.webp); background-size: 500% 100%; }
 .fg-roles { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; margin-top: 3px; font-size: .6875rem; }
 .fg-roles > small { opacity: .75; }
 .fg-role { display: inline-flex; align-items: center; gap: 2px; padding: 0 5px 0 1px; border-radius: 999px; background: rgba(214, 178, 94, .18); }
-.fg-role i { width: 18px; height: 18px; background: url(/cellar2/role.webp) no-repeat 0 0 / 500% 100%; }
+.fg-role i { width: 18px; height: 18px; background: url(/cellar_fight/role.webp) no-repeat 0 0 / 500% 100%; }
 .fg-mark { display: block; margin-top: 2px; padding: 1px 6px; border-radius: 6px; background: #7A1F2B; color: #FBEFD9; font-size: .6875rem; }
 .fg-pepe.beat small { color: #FFD27A; font-weight: 700; }
 .fg-trait { margin: 0; max-width: 100%; text-align: center; font-size: .8125rem; line-height: 1.35; }
@@ -55,10 +55,10 @@ body.reduce-motion .fg-fx.k-stamp { animation: none; background-position: 100% 0
 @media (max-width: 760px) { .fg-trait small { display: block; } .fg-roles > small { display: none; } }
 @media (max-height: 500px) and (orientation: landscape) { .fg-trait small, .fg-roles { display: none; } }
 /* 行動按鈕的圖示：一條六格 */
-.fg-ico { display: inline-block; width: 1.6em; height: 1.6em; margin-right: 6px; vertical-align: -0.45em; border-radius: 6px; background: url(/cellar2/act.webp) no-repeat 0 0 / 600% 100%; }
+.fg-ico { display: inline-block; width: 1.6em; height: 1.6em; margin-right: 6px; vertical-align: -0.45em; border-radius: 6px; background: url(/cellar_fight/act.webp) no-repeat 0 0 / 600% 100%; }
 /* B1 的舞台背景（2-1） */
 /* 怪物是紙箱、背景也有紙箱：背景壓暗、怪物站的地方打一圈暖光，才分得出來 */
-.fg-stage.fl1 { background: linear-gradient(rgba(27, 22, 31, .62), rgba(27, 22, 31, .88)), url(/cellar2/stage-b1.webp) center 60% / cover; }
+.fg-stage.fl1 { background: linear-gradient(rgba(27, 22, 31, .62), rgba(27, 22, 31, .88)), url(/cellar_fight/stage-b1.webp) center 60% / cover; }
 .fg-foe-box::before { content: ""; position: absolute; left: 50%; bottom: -6%; width: 170%; height: 60%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 140, .32), rgba(255, 214, 140, 0)); pointer-events: none; }
 .fg-eye { animation: fg-blink 4.6s steps(1) infinite; }
 .fg-name { margin: 0; font-size: 1.05rem; } .fg-name small { font-weight: 400; opacity: .8; }
@@ -147,39 +147,39 @@ body.reduce-motion .fg-foe-art, body.reduce-motion .fg-eye { animation: none; }
   .fg-card .fg-now { font-size: .9375rem; }
 }
 
-/* ---------- 11-12 第二批素材（翊文生的；原圖 assets/cellar2/，成品 web/public/cellar2/） ---------- */
+/* ---------- 11-12 第二批素材（翊文生的；原圖 assets/cellar2/，成品 web/public/cellar_fight/） ---------- */
 /* 特效：格數跟 ui_fight.js 的 FX_ART 一樣 */
-.fg-fx.k-calm { background-image: url(/cellar2/fx-calm.webp); animation: fg-fx 900ms steps(6, jump-none) forwards, fg-fade 900ms forwards; }
-.fg-fx.k-grow { background-image: url(/cellar2/fx-grow.webp); width: 110%; animation: fg-fx 800ms steps(6, jump-none) forwards, fg-fade 800ms forwards; }
-.fg-fx.k-phase { background-image: url(/cellar2/fx-phase.webp); width: 170%; animation: fg-fx 1100ms steps(8, jump-none) forwards, fg-fade 1100ms forwards; }
-.fg-fx.k-guard { background-image: url(/cellar2/fx-guard.webp); width: 80px; animation: fg-fx 700ms steps(6, jump-none) forwards, fg-fade 700ms forwards; }
-.fg-fx.k-brave { background-image: url(/cellar2/fx-brave.webp); width: 56px; aspect-ratio: 99 / 160; animation: fg-fx 900ms steps(12, jump-none) forwards, fg-fade 900ms forwards; }
-.fg-fx.k-flee { background-image: url(/cellar2/fx-flee.webp); animation: fg-fx 800ms steps(6, jump-none) forwards; }
+.fg-fx.k-calm { background-image: url(/cellar_fight/fx-calm.webp); animation: fg-fx 900ms steps(6, jump-none) forwards, fg-fade 900ms forwards; }
+.fg-fx.k-grow { background-image: url(/cellar_fight/fx-grow.webp); width: 110%; animation: fg-fx 800ms steps(6, jump-none) forwards, fg-fade 800ms forwards; }
+.fg-fx.k-phase { background-image: url(/cellar_fight/fx-phase.webp); width: 170%; animation: fg-fx 1100ms steps(8, jump-none) forwards, fg-fade 1100ms forwards; }
+.fg-fx.k-guard { background-image: url(/cellar_fight/fx-guard.webp); width: 80px; animation: fg-fx 700ms steps(6, jump-none) forwards, fg-fade 700ms forwards; }
+.fg-fx.k-brave { background-image: url(/cellar_fight/fx-brave.webp); width: 56px; aspect-ratio: 99 / 160; animation: fg-fx 900ms steps(12, jump-none) forwards, fg-fade 900ms forwards; }
+.fg-fx.k-flee { background-image: url(/cellar_fight/fx-flee.webp); animation: fg-fx 800ms steps(6, jump-none) forwards; }
 .fg-fx.on-seat { z-index: 4; }
 .fg-fx.inline { position: relative; left: auto; top: auto; transform: none; display: inline-block; width: 64px; aspect-ratio: 220 / 130; vertical-align: middle; margin-right: 6px; }
 body.reduce-motion .fg-fx.inline { animation: none; background-position: 100% 0; }
 /* 招式的圖示：一條 16 格 */
-.fg-ico.mv { background-image: url(/cellar2/move.webp); background-size: 1600% 100%; border-radius: 50%; }
+.fg-ico.mv { background-image: url(/cellar_fight/move.webp); background-size: 1600% 100%; border-radius: 50%; }
 /* 抓時機：金線換成金圈 */
-.fg-ring .goal { border: 0; background: url(/cellar2/ring.webp) center / contain no-repeat; inset: 30px; }
+.fg-ring .goal { border: 0; background: url(/cellar_fight/ring.webp) center / contain no-repeat; inset: 30px; }
 /* 壓力條、理智條：鐵槽、紅色餘燼、青色的水，兩頭是金色的蓋子 */
-.fg-bar { border: 0; border-radius: 0; background: url(/cellar2/bar-channel.webp) repeat-x 0 0 / auto 100%; overflow: visible; }
+.fg-bar { border: 0; border-radius: 0; background: url(/cellar_fight/bar-channel.webp) repeat-x 0 0 / auto 100%; overflow: visible; }
 .fg-bar i { top: 4px; bottom: 4px; left: 6px; border-radius: 3px; max-width: calc(100% - 12px); }
-.fg-bar .now { background: url(/cellar2/bar-red.webp) repeat-x 0 50% / auto 260%; }
-.fg-bar::before, .fg-bar::after { content: ""; position: absolute; top: 50%; width: 22px; height: 30px; transform: translateY(-50%); background: url(/cellar2/bar-cap.webp) no-repeat 0 0 / 200% 100%; z-index: 1; }
+.fg-bar .now { background: url(/cellar_fight/bar-red.webp) repeat-x 0 50% / auto 260%; }
+.fg-bar::before, .fg-bar::after { content: ""; position: absolute; top: 50%; width: 22px; height: 30px; transform: translateY(-50%); background: url(/cellar_fight/bar-cap.webp) no-repeat 0 0 / 200% 100%; z-index: 1; }
 .fg-bar::before { left: -12px; } .fg-bar::after { right: -12px; background-position: 100% 0; }
 .fg-bar span { z-index: 2; }
-.fg-san { height: 12px; border: 0; border-radius: 0; background: url(/cellar2/bar-channel.webp) repeat-x 0 0 / auto 100%; padding: 2px 3px; box-sizing: border-box; }
-.fg-san i { border-radius: 2px; background: url(/cellar2/bar-teal.webp) repeat-x 0 50% / auto 260%; }
+.fg-san { height: 12px; border: 0; border-radius: 0; background: url(/cellar_fight/bar-channel.webp) repeat-x 0 0 / auto 100%; padding: 2px 3px; box-sizing: border-box; }
+.fg-san i { border-radius: 2px; background: url(/cellar_fight/bar-teal.webp) repeat-x 0 50% / auto 260%; }
 /* 下一招的牌子：九宮格（不拉伸），上面兩條鐵鍊掛著 */
-.fg-intent { position: relative; border: 18px solid transparent; border-image: url(/cellar2/sign.webp) 40 fill / 14px round; border-radius: 0; background: none; padding: 4px 8px; margin-top: 12px; }
-.fg-intent::before, .fg-intent::after { content: ""; position: absolute; bottom: 100%; width: 8px; height: 26px; background: url(/cellar2/sign-chain.webp) center bottom / 100% 100% no-repeat; }
+.fg-intent { position: relative; border: 18px solid transparent; border-image: url(/cellar_fight/sign.webp) 40 fill / 14px round; border-radius: 0; background: none; padding: 4px 8px; margin-top: 12px; }
+.fg-intent::before, .fg-intent::after { content: ""; position: absolute; bottom: 100%; width: 8px; height: 26px; background: url(/cellar_fight/sign-chain.webp) center bottom / 100% 100% no-repeat; }
 .fg-intent::before { left: 18%; } .fg-intent::after { right: 18%; }
 /* 每一層的舞台背景（B1 在上面）。怪物站的地方有一圈暖光 */
-.fg-stage.fl2 { background: linear-gradient(rgba(27, 22, 31, .5), rgba(27, 22, 31, .86)), url(/cellar2/stage-b2.webp) center 60% / cover; }
-.fg-stage.fl3 { background: linear-gradient(rgba(27, 22, 31, .5), rgba(27, 22, 31, .86)), url(/cellar2/stage-b3.webp) center 60% / cover; }
-.fg-stage.fl4 { background: linear-gradient(rgba(27, 22, 31, .5), rgba(27, 22, 31, .86)), url(/cellar2/stage-b4.webp) center 60% / cover; }
-.fg-stage.fl5 { background: linear-gradient(rgba(27, 22, 31, .4), rgba(27, 22, 31, .8)), url(/cellar2/stage-b5.webp) center 60% / cover; }
+.fg-stage.fl2 { background: linear-gradient(rgba(27, 22, 31, .5), rgba(27, 22, 31, .86)), url(/cellar_fight/stage-b2.webp) center 60% / cover; }
+.fg-stage.fl3 { background: linear-gradient(rgba(27, 22, 31, .5), rgba(27, 22, 31, .86)), url(/cellar_fight/stage-b3.webp) center 60% / cover; }
+.fg-stage.fl4 { background: linear-gradient(rgba(27, 22, 31, .5), rgba(27, 22, 31, .86)), url(/cellar_fight/stage-b4.webp) center 60% / cover; }
+.fg-stage.fl5 { background: linear-gradient(rgba(27, 22, 31, .4), rgba(27, 22, 31, .8)), url(/cellar_fight/stage-b5.webp) center 60% / cover; }
 @media (max-height: 500px) and (orientation: landscape) { .fg-intent { margin-top: 8px; border-width: 12px; } .fg-intent::before, .fg-intent::after { height: 14px; } }
 
 /* ---------- 結算演出（docs/規劃/玩法/打怪演出規劃.md）：壹件壹件演、跳數字、條慢慢掉、回合小結 ---------- */
@@ -285,9 +285,9 @@ body.reduce-motion .fg-pop, body.reduce-motion .fg-banner, body.reduce-motion .f
   .fg-stage .fg-seats { display: none; } /* 隊員在右邊那欄看得到；舞台只留牠的下一招、怪物、壓力條 */
 }
 
-/* ---------- 介面零件（翊文 11-13 用 Gemini 生的 3-8～3-17，原圖 assets/cellar2/，成品 web/public/cellar2/ui-*.webp） ---------- */
+/* ---------- 介面零件（翊文 11-13 用 Gemini 生的 3-8～3-17，原圖 assets/cellar2/，成品 web/public/cellar_fight/ui-*.webp） ---------- */
 /* 指令面板：深色木框＋銅角（九宮格）。底是深色的，裡面的字改淺色 */
-.fg-panel.cx-card { background: none; box-shadow: none; border: 18px solid transparent; border-image: url(/cellar2/ui-panel.webp) 64 fill / 18px stretch; color: #F3E6C8; padding: 2px 6px 4px; }
+.fg-panel.cx-card { background: none; box-shadow: none; border: 18px solid transparent; border-image: url(/cellar_fight/ui-panel.webp) 64 fill / 18px stretch; color: #F3E6C8; padding: 2px 6px 4px; }
 .fg-panel .fg-now, .fg-panel .room-title { color: #FBEFD9; }
 .fg-panel .pt-sub, .fg-panel .pt-hint, .fg-panel .fg-tip { color: #D9C9A8; }
 .fg-panel .fg-report summary { background: rgba(0, 0, 0, .28); color: #F3E6C8; }
@@ -296,40 +296,40 @@ body.reduce-motion .fg-pop, body.reduce-motion .fg-banner, body.reduce-motion .f
 .fg-panel .fg-sum { background: rgba(0, 0, 0, .28); color: #FBEFD9; }
 .fg-panel .fg-log.replay li.now { color: #FFD27A; }
 /* 四個大行動：銅牌（一般、選中、不能按），九宮格 */
-.fg-panel .fg-acts .fg-act { background: none; border: 10px solid transparent; border-image: url(/cellar2/ui-btn-1.webp) 34 fill / 10px stretch; border-radius: 0; color: #2A1E14; text-shadow: 0 1px 0 rgba(255, 240, 200, .5); }
+.fg-panel .fg-acts .fg-act { background: none; border: 10px solid transparent; border-image: url(/cellar_fight/ui-btn-1.webp) 34 fill / 10px stretch; border-radius: 0; color: #2A1E14; text-shadow: 0 1px 0 rgba(255, 240, 200, .5); }
 .fg-panel .fg-acts .fg-act small { color: #241606; font-weight: 600; text-shadow: 0 0 3px rgba(255, 236, 190, .9); } /* 銅牌有亮面：字加深、加一圈淡光才讀得到 */
-.fg-panel .fg-acts .fg-act.cx-on { border-image-source: url(/cellar2/ui-btn-2.webp); box-shadow: none; color: #FFF3E0; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.fg-panel .fg-acts .fg-act.cx-on { border-image-source: url(/cellar_fight/ui-btn-2.webp); box-shadow: none; color: #FFF3E0; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
 .fg-panel .fg-acts .fg-act.cx-on small { color: #FFE2C0; }
-.fg-panel .fg-acts .fg-act:disabled { border-image-source: url(/cellar2/ui-btn-3.webp); opacity: 1; color: #6A5A44; }
+.fg-panel .fg-acts .fg-act:disabled { border-image-source: url(/cellar_fight/ui-btn-3.webp); opacity: 1; color: #6A5A44; }
 .fg-panel .fg-acts .fg-act:not(:disabled):hover { filter: brightness(1.08); }
 /* 小按鈕：圓銅框的徽章，名字寫在下面 */
 .fg-panel .fg-chips { gap: 2px; }
-.fg-panel .fg-chip { flex-direction: column; justify-content: flex-start; gap: 0; min-height: 0; width: 64px; padding: 0; border: 0; border-radius: 0; background: url(/cellar2/ui-ring-1.webp) center 0 / 54px 54px no-repeat; color: #F3E6C8; font-size: .6875rem; line-height: 1.2; white-space: normal; text-align: center; }
+.fg-panel .fg-chip { flex-direction: column; justify-content: flex-start; gap: 0; min-height: 0; width: 64px; padding: 0; border: 0; border-radius: 0; background: url(/cellar_fight/ui-ring-1.webp) center 0 / 54px 54px no-repeat; color: #F3E6C8; font-size: .6875rem; line-height: 1.2; white-space: normal; text-align: center; }
 .fg-panel .fg-chip .fg-ico { width: 34px; height: 34px; margin: 10px auto 10px; border-radius: 50%; box-shadow: none; outline: 0; } /* 圓銅框是底（中間是不透明的酒紅），圖示畫在上面 */
-.fg-panel .fg-chip.cx-on { background-image: url(/cellar2/ui-ring-2.webp); box-shadow: none; color: #FFD27A; }
+.fg-panel .fg-chip.cx-on { background-image: url(/cellar_fight/ui-ring-2.webp); box-shadow: none; color: #FFD27A; }
 .fg-panel .fg-chip:disabled { opacity: .4; }
 .fg-panel .fg-chip .fg-ico.tm, .fg-panel .fg-chip .fg-ico.mv { background-size: 500% 100%; }
 .fg-panel .fg-chip .fg-ico.mv { background-size: 1600% 100%; }
 /* 逃跑、撤退：小銅牌 */
-.fg-panel .fg-exits .fg-exit { background: none; border: 8px solid transparent; border-image: url(/cellar2/ui-sbtn.webp) 22 fill / 8px stretch; border-radius: 0; color: #2A1E14; }
+.fg-panel .fg-exits .fg-exit { background: none; border: 8px solid transparent; border-image: url(/cellar_fight/ui-sbtn.webp) 22 fill / 8px stretch; border-radius: 0; color: #2A1E14; }
 /* 自己的狀態：膽量是油燈 */
 .fg-panel .fg-me { color: #F3E6C8; }
-.fg-brave::before { content: ""; display: inline-block; width: 14px; height: 18px; margin-right: 3px; vertical-align: -3px; background: url(/cellar2/ui-status.webp) 0 0 / 600% 100% no-repeat; }
+.fg-brave::before { content: ""; display: inline-block; width: 14px; height: 18px; margin-right: 3px; vertical-align: -3px; background: url(/cellar_fight/ui-status.webp) 0 0 / 600% 100% no-repeat; }
 /* 怪物的名字：酒紅緞帶 */
-.fg-stage .fg-name { padding: 2px 4px; border: solid transparent; border-width: 4px 34px; border-image: url(/cellar2/ui-ribbon.webp) 22 110 fill / 4px 34px stretch; color: #FBEFD9; text-shadow: 0 1px 2px #000; }
+.fg-stage .fg-name { padding: 2px 4px; border: solid transparent; border-width: 4px 34px; border-image: url(/cellar_fight/ui-ribbon.webp) 22 110 fill / 4px 34px stretch; color: #FBEFD9; text-shadow: 0 1px 2px #000; }
 .fg-stage .fg-name small { color: #E9C9A0; }
 /* 個性的小圖示 */
-.fg-ticon { display: inline-block; width: 22px; height: 22px; margin-right: 4px; vertical-align: -5px; background: url(/cellar2/ui-trait.webp) 0 0 / 900% 100% no-repeat; }
+.fg-ticon { display: inline-block; width: 22px; height: 22px; margin-right: 4px; vertical-align: -5px; background: url(/cellar_fight/ui-trait.webp) 0 0 / 900% 100% no-repeat; }
 /* 隊伍：腳下是地毯（被瞄準的是紅的），名字在銅名牌上，選好了是勾、在想是沙漏 */
-.fg-stage .fg-seat .fg-pepes::before { left: -14px; right: -14px; bottom: -6px; height: 30px; border-radius: 0; background: url(/cellar2/ui-rug-1.webp) center / 100% 100% no-repeat; box-shadow: none; }
-.fg-stage .fg-seat.aimed .fg-pepes::before { background: url(/cellar2/ui-rug-2.webp) center / 100% 100% no-repeat; box-shadow: none; }
-.fg-stage .fg-seat .fg-who { border: solid transparent; border-width: 3px 10px; border-image: url(/cellar2/ui-plate.webp) 18 26 fill / 3px 10px stretch; border-radius: 0; background: none; color: #2A1E14; text-shadow: 0 1px 0 rgba(255, 240, 200, .5); box-shadow: none; }
+.fg-stage .fg-seat .fg-pepes::before { left: -14px; right: -14px; bottom: -6px; height: 30px; border-radius: 0; background: url(/cellar_fight/ui-rug-1.webp) center / 100% 100% no-repeat; box-shadow: none; }
+.fg-stage .fg-seat.aimed .fg-pepes::before { background: url(/cellar_fight/ui-rug-2.webp) center / 100% 100% no-repeat; box-shadow: none; }
+.fg-stage .fg-seat .fg-who { border: solid transparent; border-width: 3px 10px; border-image: url(/cellar_fight/ui-plate.webp) 18 26 fill / 3px 10px stretch; border-radius: 0; background: none; color: #2A1E14; text-shadow: 0 1px 0 rgba(255, 240, 200, .5); box-shadow: none; }
 .fg-stage .fg-seat.me .fg-who { filter: drop-shadow(0 0 4px rgba(255, 210, 122, .9)); box-shadow: none; }
 .fg-stage .fg-ok { padding: 0 0 0 16px; background: none; color: #5A3A1A; position: relative; font-size: .6875rem; }
-.fg-stage .fg-ok::before { content: ""; position: absolute; left: 0; top: 50%; width: 14px; height: 14px; transform: translateY(-50%); background: url(/cellar2/ui-status.webp) 100% 0 / 600% 100% no-repeat; }
+.fg-stage .fg-ok::before { content: ""; position: absolute; left: 0; top: 50%; width: 14px; height: 14px; transform: translateY(-50%); background: url(/cellar_fight/ui-status.webp) 100% 0 / 600% 100% no-repeat; }
 .fg-stage .fg-ok.on { background: none; color: #2E6A2A; }
 .fg-stage .fg-ok.on::before { background-position: 80% 0; }
-.fg-mark::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 3px; vertical-align: -2px; background: url(/cellar2/ui-status.webp) 20% 0 / 600% 100% no-repeat; }
+.fg-mark::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 3px; vertical-align: -2px; background: url(/cellar_fight/ui-status.webp) 20% 0 / 600% 100% no-repeat; }
 /* 手機直拿：零件換上後面板變厚，舞台裡壓扁幾樣，隊伍才站得進去 */
 @media (max-width: 760px) {
   .fg-stage .fg-intent { font-size: .8125rem; border-width: 12px; padding: 0 6px; margin-top: 8px; }
@@ -368,13 +368,13 @@ body.reduce-motion .fg-pop, body.reduce-motion .fg-banner, body.reduce-motion .f
 .fg-tk i { flex: none; font-style: normal; font-size: 1rem; line-height: 1; }
 .fg-tk + .fg-tk::before { content: ""; width: 10px; height: 2px; margin-right: 2px; background: rgba(214, 178, 94, .45); }
 .fg-tk.done { color: rgba(214, 178, 94, .8); }
-.fg-tk.on { min-width: 0; padding: 2px 12px 2px 8px; border: 10px solid transparent; border-image: url(/cellar2/ui-plaque-2.webp) 30 fill / 10px stretch; margin: -6px 0; color: #3A1E10; font-size: inherit; }
+.fg-tk.on { min-width: 0; padding: 2px 12px 2px 8px; border: 10px solid transparent; border-image: url(/cellar_fight/ui-plaque-2.webp) 30 fill / 10px stretch; margin: -6px 0; color: #3A1E10; font-size: inherit; }
 .fg-tk.on b { overflow: hidden; text-overflow: ellipsis; }
 .fg-tk:not(.on) small { display: none; } /* 沒亮的兩步只留號碼（名字在 title），標題才不會把逃跑、撤退擠到下壹行 */
 .fg-panel.enter .fg-tk.on, .fg-panel.hold .fg-tk.on { animation: fg-tk-in .35s ease-out; }
 @keyframes fg-tk-in { from { transform: translateY(-8px); opacity: 0; } }
 /* 計時圈（ui-timer）：--p ＝還剩幾成，ui_coop.js 的 tickClock 每 0.25 秒更新；最後 5 秒變紅跳動 */
-.fg-timer { --p: 1; position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; background: url(/cellar2/ui-timer.webp) center / contain no-repeat; }
+.fg-timer { --p: 1; position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; background: url(/cellar_fight/ui-timer.webp) center / contain no-repeat; }
 .fg-timer::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: conic-gradient(#E3B65A calc(var(--p) * 360deg), transparent 0); -webkit-mask: radial-gradient(circle, transparent 52%, #000 54%); mask: radial-gradient(circle, transparent 52%, #000 54%); transition: background .25s linear; }
 .fg-timer .fg-sec { position: relative; color: #FBEFD9; font-size: .875rem; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000; }
 .fg-timer.soon::before { background: conic-gradient(#D23A2C calc(var(--p) * 360deg), transparent 0); }
@@ -519,7 +519,7 @@ body.reduce-motion .fg-stage.focus-foe .fg-foe-box { transform: none; }
 .fg-chip-tip.on { display: block; }
 .fg-chip-tip b { color: #FFD27A; }
 .fg-chip-tip small { color: #D6B25E; }
-.fg-panel .fg-chip.armed { background-image: url(/cellar2/ui-ring-2.webp); }
+.fg-panel .fg-chip.armed { background-image: url(/cellar_fight/ui-ring-2.webp); }
 .fg-panel .fg-chip.armed > span:not(.fg-ico) { color: #FFD27A; }
 @media (max-height: 500px) and (orientation: landscape) {
   /* 說明那一行出現時不要讓面板變高：說明蓋在小圓鈕那一排上面（絕對定位，貼著面板底），小圓鈕被蓋住的時候不用看 */
@@ -529,4 +529,4 @@ body.reduce-motion .fg-stage.focus-foe .fg-foe-box { transform: none; }
 
 /* 下壹招的牌子（翊文 11-15：「這個背景不太對」）：border-image 的 fill 中間那塊會跟邊壹樣照 round 重複鋪，牌子寬了就看到壹格壹格的接縫。
    改成：木框用 stretch（不 fill），羊皮紙底自己用漸層畫，寬窄都壹塊、沒有接縫 */
-.fg-intent { border-image: url(/cellar2/sign.webp) 40 / 14px stretch; background: radial-gradient(ellipse 80% 120% at 50% 40%, #ECD9AE 0%, #DDC391 62%, #C4A471 100%); box-shadow: inset 0 0 0 3px rgba(96, 40, 30, .55), inset 0 0 18px rgba(120, 80, 40, .35); }
+.fg-intent { border-image: url(/cellar_fight/sign.webp) 40 / 14px stretch; background: radial-gradient(ellipse 80% 120% at 50% 40%, #ECD9AE 0%, #DDC391 62%, #C4A471 100%); box-shadow: inset 0 0 0 3px rgba(96, 40, 30, .55), inset 0 0 18px rgba(120, 80, 40, .35); }

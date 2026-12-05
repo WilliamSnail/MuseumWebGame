@@ -1,11 +1,11 @@
-// 素材索引的清單部分：掃 web/public 和 web/src/assets 的圖，照用途分類，寫進 docs/素材/README.md 的 AUTO 區。
+// 素材索引的清單部分：掃 web/public 的圖（12-05 起 web/src/assets 併進 web/public/title），照用途分類，寫進 docs/素材/README.md 的 AUTO 區。
 // 用法：node tools/assets/gen_index.cjs        新增素材之後跑壹次（要改說明、用途、來源，改 docs/素材/素材標註.json 的規則）
 //       node tools/assets/gen_index.cjs --check  只檢查：索引是不是最新、有幾個沒標註（npm test 可以接）
 // 每個成品壹行：路徑、尺寸、是什麼、用途、現在哪些畫面用、從哪張原圖切的。「用在」是自動 grep web/src 找的。
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
 const INDEX = path.join(ROOT, "docs", "素材", "README.md"), NOTES = path.join(ROOT, "docs", "素材", "素材標註.json");
-const DIRS = ["web/public", "web/src/assets"], EXT = /\.(webp|png|jpe?g|svg)$/i;
+const DIRS = ["web/public"], EXT = /\.(webp|png|jpe?g|svg)$/i;
 const START = "<!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->", END = "<!-- AUTO:END -->";
 
 const walk = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]) : [];

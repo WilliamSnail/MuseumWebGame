@@ -285,10 +285,10 @@ async function build(notes) {
   const fightCss = src("web/src/css/fight.css").split("\n");
   const fightFx = [];
   fightCss.forEach((l, i) => {
-    const m = l.match(/^\.fg-fx\.k-(\w+) \{[^}]*url\(\/cellar2\/(fx-[\w-]+\.webp)\)/);
+    const m = l.match(/^\.fg-fx\.k-(\w+) \{[^}]*url\(\/cellar_fight\/(fx-[\w-]+\.webp)\)/);
     if (!m) return;
     const st = l.match(/steps\((\d+)/), ms = l.match(/fg-fx (\d+)ms/);
-    const p = path.join(ROOT, "web", "public", "cellar2", m[2]);
+    const p = path.join(ROOT, "web", "public", "cellar_fight", m[2]);
     fightFx.push({ kind: m[1], file: m[2], frames: st ? st[1] : "", ms: ms ? ms[1] : "", line: i + 1, kb: fs.existsSync(p) ? Math.round(fs.statSync(p).size / 1024) : null });
   });
   const FIGHT_USE = {
@@ -444,7 +444,7 @@ async function build(notes) {
     for (const v of vfxRows.filter(x => x.group === g)) { keys.push(v.key); o.push(`| ${cell(v.name)} | ${cell(v.when)} | ${cell(v.nums(rm))} | ${v.where} | ${v.cssWhere ? v.cssWhere : ""} | ${noteCols(notes, v.key)} |`); }
     o.push("");
   }
-  o.push("### 6-4. 地下戰鬥特效（`web/public/cellar2/fx-*.webp`）", "",
+  o.push("### 6-4. 地下戰鬥特效（`web/public/cellar_fight/fx-*.webp`）", "",
     `畫面層 \`${fightUse}\` 的 \`fightFx(kind)\`（\`FX_ART\` 的格數要跟 \`fight.css\` 的 \`steps(N)\` 一樣）；樣式 \`web/src/css/fight.css\` 的 \`.fg-fx.k-<名>\`。`, "",
     "| 名字 | 檔案 | KB | 格數（css） | 格數（FX_ART） | 時間 ms | 用在 | 樣式 |" + nCols, "|---|---|---|---|---|---|---|---|---|---|");
   for (const f of fightFx) { const k = "fight-fx:" + f.kind; keys.push(k); o.push(`| ${f.kind} | ${f.file} | ${f.kb === null ? "（檔案不在）" : f.kb} | ${f.frames} | ${fightArt[f.kind] === undefined ? "（FX_ART 沒登記）" : fightArt[f.kind]}${fightArt[f.kind] !== undefined && String(fightArt[f.kind]) !== f.frames ? "（對不上）" : ""} | ${f.ms} | ${FIGHT_USE[f.kind] || "（未寫）"} | fight.css:${f.line} | ${noteCols(notes, k)} |`); }
