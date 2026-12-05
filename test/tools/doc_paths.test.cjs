@@ -33,5 +33,13 @@ T("相對 import：照搬家前後的位置重算（自己搬、對方搬、兩�
   assert.strictEqual(fixRel('const S = require("../../shared/core/config.js");', "test/a/x.test.cjs", "test/b/x.test.cjs", pairs), 'const S = require("../../shared/core/config.js");', "同深度沒變");
   assert.strictEqual(fixRel('import "../css/a.css";', "web/src/core/main.js", "web/src/core/main.js", [["web/src/css/a.css", "web/src/css/core/a.css"]]), 'import "../css/core/a.css";');
 });
+T("__dirname 後面的字串：搬到更深一層要多一個 ..；兄弟檔搬走要跟著改；變數後面不動", () => {
+  const { fixDirname } = require("../../tools/dev/move_paths.cjs");
+  const pairs = [["lib/dev/qa_a.cjs", "lib/dev/qa/qa_a.cjs"], ["lib/dev/emu_b.cjs", "lib/dev/emu/emu_b.cjs"]];
+  assert.strictEqual(fixDirname('path.join(__dirname, "..", "..", "content", x)', "lib/dev/qa_a.cjs", "lib/dev/qa/qa_a.cjs", pairs), 'path.join(__dirname, "..", "..", "..", "content", x)');
+  assert.strictEqual(fixDirname('path.join(__dirname, "emu_b.cjs")', "lib/dev/qa_a.cjs", "lib/dev/qa/qa_a.cjs", pairs), 'path.join(__dirname, "..", "emu", "emu_b.cjs")');
+  assert.strictEqual(fixDirname('path.join(__dirname, "emu_b.cjs")', "lib/dev/other.cjs", "lib/dev/other.cjs", pairs), 'path.join(__dirname, "emu", "emu_b.cjs")');
+  assert.strictEqual(fixDirname('path.join(__dirname, "..", "..")', "lib/dev/other.cjs", "lib/dev/other.cjs", pairs), 'path.join(__dirname, "..", "..")', "都沒搬的不動");
+});
 console.log(`${pass} passed, ${fail} failed（文件路徑）`);
 process.exit(fail ? 1 : 0);

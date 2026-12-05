@@ -1,6 +1,6 @@
 # 找 NPC 一起下地下收藏庫：規劃和模擬（翊文 11-21，數值平衡草擬）
 
-> 只規劃，沒寫程式。模擬：`node test/sim/sim_coop_npc.cjs`（NPC 專長）、`node test/sim/sim_npc_cellar.cjs`（NPC 理智和被邀請的負擔）；真人對照用 `node test/sim/sim_coop.cjs`。
+> 只規劃，沒寫程式。模擬：`node test/sim/coop/sim_coop_npc.cjs`（NPC 專長）、`node test/sim/cellar/sim_npc_cellar.cjs`（NPC 理智和被邀請的負擔）；真人對照用 `node test/sim/coop/sim_coop.cjs`。
 > 範本是決定 0080（賭場邀 NPC）：同樣的「誰邀得動、答不答應、不給額外獎勵」。
 > NPC 人選和台詞方向已經跟延伸劇情世界確認（11-21 回覆，整理在第 4 節）。
 
@@ -149,7 +149,7 @@
 
 ## 10. 翊文選 B（NPC 像真人）之後的補充模擬（11-21）
 
-翊文的補充：玩家可以帶好幾位 NPC、好幾位玩家同隊各帶 NPC；真人加 NPC 合計最多 4 位；每個人最多帶 2 隻。模擬：`node test/sim/sim_coop_npc_many.cjs`（每格 60 趟，NPC 理智 70、早期收藏、每人帶 1 隻）。表是「我」（第 1 位真人）每趟的靈感，全隊都 100% 走完、0% 歸零：
+翊文的補充：玩家可以帶好幾位 NPC、好幾位玩家同隊各帶 NPC；真人加 NPC 合計最多 4 位；每個人最多帶 2 隻。模擬：`node test/sim/coop/sim_coop_npc_many.cjs`（每格 60 趟，NPC 理智 70、早期收藏、每人帶 1 隻）。表是「我」（第 1 位真人）每趟的靈感，全隊都 100% 走完、0% 歸零：
 
 | 隊伍（真人＋NPC） | B2 | B4 | B5 |
 |---|---|---|---|

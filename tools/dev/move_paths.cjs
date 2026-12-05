@@ -3,7 +3,7 @@
 //   對照.json：{ "舊路徑": "新路徑", … }，路徑從 repo 根目錄算、用 /；資料夾也可以（整個搬）
 // 做的事：git mv 每壹組；再掃 git 追蹤的文字檔（md、json、js、cjs、mjs、yml、yaml、html、css、txt），把舊路徑換成新路徑（長的先換）。
 // --dry 只印會改哪些檔，不動。
-// 12-05 起：程式的相對 import（"./x.js"、"../casino/core.js"）照搬家前後的位置重算；搬完自動在 docs/規則/改名對照.md 加幾行。
+// 12-05 起：程式的相對 import 和 path.join(__dirname, "..", …) 的字串（"./x.js"、"../casino/core.js"）照搬家前後的位置重算；搬完自動在 docs/規則/改名對照.md 加幾行。
 // 換不到的：只寫「casino/stock.js」這種沒有 shared/ 開頭的短路徑（例如 test/load_shared.cjs 的 ORDER），搬完 grep 舊名自己補。
 const fs = require("fs"), path = require("path");
 const { execFileSync } = require("./child.cjs");
@@ -34,6 +34,7 @@ function main() {
   }
   const changed = [];
   for (const f of tracked()) {
+    if (f === RENAMES_DOC) continue; // 改名對照的「舊名」那欄本來就是舊路徑，不換（12-05 重跑 --refs-only 把它換掉過）
     const p = path.join(ROOT, f);
     if (!fs.existsSync(p)) continue;
     const before = fs.readFileSync(p, "utf8"), after = rewrite(before, pairs);
@@ -48,7 +49,7 @@ function main() {
   if (!dry && !refsOnly) for (const f of tracked().filter(f => CODE.test(f))) {
     const p = path.join(ROOT, f);
     if (!fs.existsSync(p)) continue;
-    const before = fs.readFileSync(p, "utf8"), after = fixRel(before, oldPathOf(f, pairs), f, pairs);
+    const before = fs.readFileSync(p, "utf8"), after = fixDirname(fixRel(before, oldPathOf(f, pairs), f, pairs), oldPathOf(f, pairs), f, pairs);
     if (after !== before) { fs.writeFileSync(p, after); rel++; }
   }
   if (!dry && !refsOnly) logRenames(pairs);
@@ -92,5 +93,16 @@ function fixRel(text, oldFile, newFile, pairs) {
     return next === spec ? all : pre + q + next + q;
   });
 }
-module.exports = { rewrite, fixRel, renameRows };
+// path.join(__dirname, "..", "..", "content") 這種：照搬家前後的位置重算後面的字串參數（12-05 tools、模擬分子資料夾）。
+// 只看緊接在 __dirname 後面、寫死的字串；遇到變數就停，後面的不動（印出來的清單要自己看）
+function fixDirname(text, oldFile, newFile, pairs) {
+  return text.replace(/__dirname((?:\s*,\s*"[^"\n]*")+)/g, (all, args) => {
+    const segs = [...args.matchAll(/"([^"\n]*)"/g)].map(m => m[1]);
+    const was = path.posix.normalize(path.posix.join(path.posix.dirname(oldFile), ...segs)), target = mapPath(was, pairs);
+    if (oldFile === newFile && target === was) return all;
+    const next = path.posix.relative(path.posix.dirname(newFile), target);
+    return "__dirname" + (next ? next.split("/").map(s => `, "${s}"`).join("") : "");
+  });
+}
+module.exports = { rewrite, fixRel, fixDirname, renameRows };
 if (require.main === module) { try { main(); } catch (e) { console.error("✗ " + e.message); process.exit(1); } }
