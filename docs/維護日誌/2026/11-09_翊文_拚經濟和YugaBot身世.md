@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 新功能
-範圍: [shared/casino_econ.js, shared/casino_text.js, shared/config.js, shared/notices.js, functions/casino.js, web/src/ui_casino.js, web/src/css/casino.css, web/src/css/landscape.css, content/schedule/README.md, test/casino_econ.test.cjs]
+範圍: [shared/casino_econ.js, shared/casino_text.js, shared/config.js, shared/notices.js, functions/casino.js, web/src/ui_casino.js, web/src/css/rooms/casino/casino.css, web/src/css/core/landscape.css, content/schedule/README.md, test/casino_econ.test.cjs]
 PR: 無
 版本: 2026.11.08-1
 測試: npm test 全過、npx vite build 成功、模擬器實測 econ

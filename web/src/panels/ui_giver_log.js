@@ -4,7 +4,7 @@
 //  伺服器只記句子 id（casino act giver op log → { g: { 交代人id: [[第幾天, id], …] } }），這裡從 shared/npc/givers.js 查字：
 //  內容改了字，紀錄跟著顯示新字；句子被拿掉，那壹行就不顯示。沒聽到的不顯示，也不顯示「共有幾句」。
 //  id 格式見 ui_giver_talk.js；認得的：chat.*、away.*（字條）、errands（拜託）、gift.*（送禮反應）、story（小故事壹頁，3 句放壹起）。chat.mention.<對方>（提到別人，標「提到○○」）、pair:<a>-<b>:<段>（串門子，記在字母順序在前那位名下；a 的本子標「串門子」，b 的本子標「旁聽」）。
-//  登記成 ADDONS.giverLog（ui_rooms_main.js 的圖書館頁籤「交談紀錄」用）。樣式在 css/tasks.css（gv-log-）。
+//  登記成 ADDONS.giverLog（ui_rooms_main.js 的圖書館頁籤「交談紀錄」用）。樣式在 css/panels/tasks.css（gv-log-）。
 // ================================================================
 import { GIVERS } from "../../../shared/npc/givers.js";
 import { todayStr } from "../../../shared/core/logic_base.js";

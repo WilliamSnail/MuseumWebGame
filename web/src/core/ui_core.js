@@ -58,7 +58,7 @@ if (typeof Element !== "undefined") {
     Element.prototype[name] = f;
   });
 }
-// 手機橫著拿（高度只有 360～430）：版面用 css/landscape.css。「導覽圖用直的那張」只在寬度窄、而且不是橫著的手機才算（決定 0043）
+// 手機橫著拿（高度只有 360～430）：版面用 css/core/landscape.css。「導覽圖用直的那張」只在寬度窄、而且不是橫著的手機才算（決定 0043）
 export const LANDSCAPE_Q = "(max-height: 500px) and (orientation: landscape)";
 export function planPortrait() { return matchMedia("(max-width: 760px)").matches && !matchMedia(LANDSCAPE_Q).matches; }
 export function h(tag, props, ...kids) {
@@ -530,7 +530,7 @@ export function openStatus(on) {
 }
 // 手機的底部分頁列（翊文 11-12：「整個手機的介面可能都要再想壹下」，選 A）：大廳、今天、館友證、賭場、選單五顆大按鈕（11-22 兌換所換成館友證）。
 // 放在狀態列裡面最下面壹排，狀態列的高度（--status-real）就把它算進去，各頁底下的留白、跳出的框不用另外改。
-// 只有 html.new-lobby-on 而且寬度 760 以下看得到（css/lobby2.css）；回滾跟著 NUM.ui.newLobby
+// 只有 html.new-lobby-on 而且寬度 760 以下看得到（css/rooms/lobby.css）；回滾跟著 NUM.ui.newLobby
 export const phoneTabs = () => typeof matchMedia !== "undefined" && document.documentElement.classList.contains("new-lobby-on") && matchMedia("(max-width: 760px)").matches;
 function tabBar() {
   const tb = (cls, ic, label, fn, extra) => h("button", { type: "button", class: "tb-btn " + cls, onClick: e => { e.stopPropagation(); fn(); }, ...extra },
@@ -779,7 +779,7 @@ export function applySettings() {
   applyHolidayLook();
 }
 // 節日那天換一點外觀（翊文 11-09：「每日有特別的節日時，外觀主題要改一下下(當天而已)」，決定 0030）：
-//   body 加 holiday-主題（顏色、導覽列下面一條節日的花邊，css/signin.css），導覽列的 PEPE MUSEUM 旁邊一個小圖示。
+//   body 加 holiday-主題（顏色、導覽列下面一條節日的花邊，css/panels/signin.css），導覽列的 PEPE MUSEUM 旁邊一個小圖示。
 //   照 realTodayStr()（台灣時間 05:00 換日）：boot.js 的 tick() 每秒叫，過了 05:00 自己換回來，不用重新整理。設定頁可以關（SAVE.settings.holidayLook）
 export function applyHolidayLook() {
   if (typeof document === "undefined" || !document.body || !SAVE) return;

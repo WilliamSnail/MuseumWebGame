@@ -28,6 +28,7 @@ function check(files, readText = f => fs.readFileSync(path.join(ROOT, f), "utf8"
   const top = new Set(files.map(f => f.split("/")[0]));
   for (const t of top) if (!TOP.includes(t)) bad.push(`最上層多了「${t}」：不在 tools/check/repo_rules.cjs 的 TOP 清單（暫存檔不要 commit；真的要加就改清單）`);
   for (const f of files) { const m = f.match(/^(test\/sim|tools|test|functions|web\/src|docs)\/([^/]+)$/); if (m && !FIRST_LEVEL[m[1]].includes(m[2])) bad.push(`${f}：${m[1]}/ 第一層不放新檔，放進子資料夾（見 AGENTS.md 第 4 節）`); }
+  for (const f of files) if (/^web\/src\/css\//.test(f) && !/^web\/src\/css\/(core|rooms|panels|fx)\/[^/]+(\/[^/]+)?$/.test(f)) bad.push(`${f}：css 照畫面檔的分法放 web/src/css/core、rooms（bank、casino）、panels、fx（12-05）`);
   // functions/ 部署時只上傳自己這個資料夾：import 指到外面（例如 ../../shared/）本機測試會過、上線容器卻起不來（12-05 PR 1202 部署失敗）
   for (const f of files) {
     if (!/^functions\/(?!shared\/|node_modules\/).*\.(js|mjs)$/.test(f)) continue;

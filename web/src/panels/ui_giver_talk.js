@@ -4,7 +4,7 @@
 //  句子挑哪壹句由畫面決定（台詞在 shared/npc/givers.js）；伺服器只記 id，圖書館的「交談紀錄」（ui_giver_log.js）再從 id 查字。
 //  零件：giverTalk(id)＝壹張互動卡（giverNote 把它接在交代的那句後面）；giverLvTag(id)＝任務板用的壹小格熟識度。
 //  句子 id：<交代人>:chat.<時段|annoyed|lowSan|named>:<序>、<交代人>:chat.mention.<對方>:<序>、pair:<a>-<b>:<段>（串門子，記在 a 名下）、<交代人>:away.<時段>:<序>、<交代人>:errands:<k>:ask|done、<交代人>:gift.<love|ok|off>:<序>。
-//  樣式在 css/tasks.css（前綴 gv-）。動畫都是壹次性的。
+//  樣式在 css/panels/tasks.css（前綴 gv-）。動畫都是壹次性的。
 // ================================================================
 import { GIVERS } from "../../../shared/npc/givers.js";
 import { nowMs, todayStr } from "../../../shared/core/logic_base.js";

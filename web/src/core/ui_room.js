@@ -7,7 +7,7 @@ import { $$, ADDONS, HIDE_CHROME, P, UI, btn, h, icon, navTo, ptNode, snd } from
 
 export const BOOK_ACTIONS = {};
 
-// 介面重塑（翊文 11-13，docs/規劃/介面/介面整合規劃.md 第六步）：最下面收藏的抽屜。平常壹排縮圖，按銅拉環拉開才有頁籤和篩選（css/onescreen.css 的 .onescreen-drawer）
+// 介面重塑（翊文 11-13，docs/規劃/介面/介面整合規劃.md 第六步）：最下面收藏的抽屜。平常壹排縮圖，按銅拉環拉開才有頁籤和篩選（css/core/onescreen.css 的 .onescreen-drawer）
 export function onescreenDrawer(strip, label = "你的收藏") {
   const drawer = h("div", { class: "onescreen-drawer" });
   // 11-16 翊文：「這個可以拉開的抽屜玩家不太知道可以當按鈕」：拉環上寫箭頭（關著 ▲、拉開 ▼ 收起）；玩家第壹次拉開以前，拉環輕輕發亮呼吸（記在 localStorage，拉過壹次就不再亮）
@@ -29,7 +29,7 @@ export function roomHead(title, sub, ...extra) {
   return h("header", { class: "room-head" }, h("h1", null, title), sub ? h("p", { class: "sub" }, sub) : null, back || ppl ? h("div", { class: "rh-row" }, back, ppl) : null, extra.length ? h("div", { class: "head-tools" }, extra) : null); // 回大廳在標題下面靠左，每個房間同壹個位置
 }
 
-// 手機直拿：書打開時蓋住書架，書上面有「回書架」（電腦和橫拿不顯示，css/origin2.css）
+// 手機直拿：書打開時蓋住書架，書上面有「回書架」（電腦和橫拿不顯示，css/rooms/origin.css）
 export function bookBack(reader) {
   const main = reader.closest ? reader.closest(".origin-main") : null; if (!main) return null;
   main.classList.add("book-open");

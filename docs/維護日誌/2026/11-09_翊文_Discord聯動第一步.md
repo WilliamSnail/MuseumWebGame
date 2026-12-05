@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 新功能
-範圍: [shared/discord.js, shared/config.js, functions/discord.js, functions/discord_data.js, functions/discord_link.js, functions/discord_config.js, functions/index.js, web/src/ui_discord.js, web/src/css/discord.css, web/src/net_firebase.js, web/src/ui_login.js, tools/discord_fake.cjs, tools/discord_commands.cjs, .github/workflows/discord-commands.yml, test/discord_bot.test.cjs, docs/規劃/多人/Discord聯動規劃.md, docs/操作/Firebase做法.md]
+範圍: [shared/discord.js, shared/config.js, functions/discord.js, functions/discord_data.js, functions/discord_link.js, functions/discord_config.js, functions/index.js, web/src/ui_discord.js, web/src/css/panels/discord.css, web/src/net_firebase.js, web/src/ui_login.js, tools/discord_fake.cjs, tools/discord_commands.cjs, .github/workflows/discord-commands.yml, test/discord_bot.test.cjs, docs/規劃/多人/Discord聯動規劃.md, docs/操作/Firebase做法.md]
 PR: 無
 版本: 2026.11.08-1
 測試: npm test 全過、npx vite build 成功、模擬器 tools/discord_fake.cjs 50 項全過、瀏覽器看過電腦和手機寬度的「綁定 Discord」和加入連結；正式環境沒測

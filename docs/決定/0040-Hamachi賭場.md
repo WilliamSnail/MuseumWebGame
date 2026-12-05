@@ -44,7 +44,7 @@
 
 ## 影響
 
-- 新檔：`shared/casino.js`、`casino_text.js`、`casino_wallet.js`、`casino_table.js`，`functions/casino.js`、`casino_table.js`，`web/src/ui_casino.js`、`ui_casino_table.js`、`css/casino.css`，`test/casino.test.cjs`、`casino_table.test.cjs`、`sim_casino.cjs`。
+- 新檔：`shared/casino.js`、`casino_text.js`、`casino_wallet.js`、`casino_table.js`，`functions/casino.js`、`casino_table.js`，`web/src/ui_casino.js`、`ui_casino_table.js`、`css/rooms/casino/casino.css`，`test/casino.test.cjs`、`casino_table.test.cjs`、`sim_casino.cjs`。
 - `functions/party.js` 的 `partyHooks` 改成陣列（合作地下和賭場同桌各自 push），`shared/party.js` 多 `table`；`database.rules.json` 多 `casinoView`、`casinoChat`。
 - `shared/config.js` 多 `NUM.casino`；`shared/notices.js` 多一則公告；`shared/gifts.js`、`shared/visit.js` 的展廳多 `souvenirs`、`title`。
 - Firestore 多 `casinoWallets`、`casinoRounds`、`casinoHouse`、`casinoTables`、`casinoLegacy`（都只有 Functions；`firestore.rules` 最後一條已經擋掉其他人）。

@@ -97,6 +97,8 @@ const names = Object.keys;
   const d = RR.check(["docs/現況.md", "docs/未來更新.md", "docs/README.md", "docs/音效與特效總表.md", "docs/素材/音效與特效總表.md"], () => "x");
   assert.ok(d.some(b => b.startsWith("docs/音效與特效總表.md")), "docs/ 第一層多的檔要被擋");
   assert.ok(!d.some(b => /^docs\/(現況|未來更新|README|素材)/.test(b)), "docs/ 第一層的三份和子資料夾不擋");
+  const css = RR.check(["web/src/css/new.css", "web/src/css/misc/a.css", "web/src/css/rooms/lobby.css", "web/src/css/rooms/bank/bank.css"], () => "x");
+  assert.deepStrictEqual(css.filter(b => b.startsWith("web/src/css/")).map(b => b.split("：")[0]), ["web/src/css/new.css", "web/src/css/misc/a.css"], "css 只准放 core、rooms、panels、fx");
   const sim = RR.check(["test/sim/README.md", "test/sim/sim_new.cjs", "test/sim/stock/sim_x.cjs"], () => "x");
   assert.ok(sim.some(b => b.startsWith("test/sim/sim_new.cjs")) && !sim.some(b => /^test\/sim\/(README|stock)/.test(b)), "test/sim 第一層只放 README");
 }

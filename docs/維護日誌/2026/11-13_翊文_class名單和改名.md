@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 修正
-範圍: [web/src/css/onescreen.css, web/src/css/lobby2.css, web/src/css/cellar2.css, web/src/ui_core.js, web/src/ui_screens1.js, web/src/ui_screens2.js, web/src/ui_lobby2.js, docs/規則/class名單.md, test/class_names.test.cjs]
+範圍: [web/src/css/core/onescreen.css, web/src/css/rooms/lobby.css, web/src/css/rooms/cellar.css, web/src/ui_core.js, web/src/ui_screens1.js, web/src/ui_screens2.js, web/src/ui_lobby2.js, docs/規則/class名單.md, test/class_names.test.cjs]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過（多一項 class 名字檢查）、npm run build 成功

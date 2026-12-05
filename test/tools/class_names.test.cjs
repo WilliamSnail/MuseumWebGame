@@ -15,6 +15,7 @@ const assert = require("assert");
 const ROOT = path.join(__dirname, "..", "..");
 const DOC = path.join(ROOT, "docs", "規則", "class名單.md");
 const CSS_DIR = path.join(ROOT, "web", "src", "css");
+const cssFiles = () => fs.readdirSync(CSS_DIR, { recursive: true }).map(f => String(f).split(path.sep).join("/")).filter(f => f.endsWith(".css")).sort();
 const JS_DIR = path.join(ROOT, "web", "src");
 
 // ---- 讀名單 ----
@@ -79,8 +80,9 @@ function leadingGlobals(sel) {
 const violations = [];
 const usedGlobalInCss = new Set();
 const prefixCount = {}; // 前綴 → { n: 不同 class 數, files: Set }
-fs.readdirSync(CSS_DIR).filter(f => f.endsWith(".css")).forEach(file => {
-  const css = stripCss(fs.readFileSync(path.join(CSS_DIR, file), "utf8"));
+cssFiles().forEach(rel => {
+  const file = path.basename(rel); // 12-05 起 css 分子資料夾：名單照檔名
+  const css = stripCss(fs.readFileSync(path.join(CSS_DIR, rel), "utf8"));
   css.replace(/([^{}]+)\{/g, (m, head) => {
     if (/^\s*@/.test(head)) return m;
     splitTop(head, ",").forEach(sel => {
@@ -158,4 +160,4 @@ if (warns.length) console.log("  警告：css 有名單裡沒有的前綴，請�
   assert.deepStrictEqual(leadingGlobals("body.lights-out > .x"), ["lights-out"]);
 })();
 
-console.log(`class 名字檢查：全域 class ${globals.length} 個、css ${fs.readdirSync(CSS_DIR).filter(f => f.endsWith(".css")).length} 個檔、允許的例外 ${allow.length} 條，沒有規則用全域 class 當開頭`);
+console.log(`class 名字檢查：全域 class ${globals.length} 個、css ${cssFiles().length} 個檔、允許的例外 ${allow.length} 條，沒有規則用全域 class 當開頭`);

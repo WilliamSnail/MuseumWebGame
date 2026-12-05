@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 修正
-範圍: [web/src/css/mood.css]
+範圍: [web/src/css/fx/mood.css]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；npm run build 成功；無頭照 #bank 電腦 1650×1120

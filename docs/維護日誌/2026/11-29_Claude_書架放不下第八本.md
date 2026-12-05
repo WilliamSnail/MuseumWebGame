@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 修正
-範圍: [web/src/panels/ui_story.js, web/src/css/origin2.css]
+範圍: [web/src/panels/ui_story.js, web/src/css/rooms/origin.css]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過、npm run build 成功、npm run ui:check 沒有問題；電腦 900 寬和手機 375 實際看過
