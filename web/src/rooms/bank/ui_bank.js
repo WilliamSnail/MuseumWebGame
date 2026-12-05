@@ -875,7 +875,7 @@ function acctRows(v) {
   const stockVal = v.stocks ? (v.stocks.total != null ? v.stocks.total : v.stocks.list.reduce((n, s) => n + s.price * s.mine, 0)) : 0; // 伺服器給 total；示範資料沒有就自己算
   const termSum = v.save.terms.reduce((n, t) => n + t.amt, 0), owe = v.loan.list.reduce((n, x) => n + x.owe, 0) + (v.stocks && v.stocks.margin ? v.stocks.margin.owe : 0);
   // 館債：本金加債權憑證（測試 11-13：買了看不出錢去哪）；借款沒欠寫 0，不寫「−0」（測試 11-13）
-  return [["現金", v.cash], ["活存", v.save.save], ["定存", termSum], ["館債", v.bonds ? v.bonds.held.reduce((n, x) => n + x.amt, 0) + (v.bonds.iou || 0) : 0], ["持股市值", stockVal], v.fxa ? ["外幣（約）", v.fxa.total] : null, v.copy ? ["跟單帳戶", v.copy] : null, ["借款", owe ? -owe : 0]].filter(Boolean);
+  return [["現金", v.cash], ["活存", v.save.save], ["定存", termSum], ["館債", v.bonds ? v.bonds.held.reduce((n, x) => n + x.amt, 0) + (v.bonds.iou || 0) : 0], ["持股市值", stockVal], v.gsValue ? ["集團股", v.gsValue] : null, v.fxa ? ["外幣（約）", v.fxa.total] : null, v.usdMargin || v.levMargin ? ["槓桿保證金（約）", (v.usdMargin || 0) + (v.levMargin || 0)] : null, v.lockedChips ? ["鎖在單子裡", v.lockedChips] : null, v.copy ? ["跟單帳戶", v.copy] : null, ["借款", owe ? -owe : 0]].filter(Boolean);
 }
 const acctBody = v => h("div", { class: "bank-acct" }, acctRows(v).map(([k, n]) => h("p", null, h("span", null, k), h("b", { class: n < 0 ? "down" : "" }, n < 0 ? "−" + fmt(-n) : fmt(n || 0)))), h("p", { class: "net" }, h("span", null, "淨值"), h("b", null, fmt(v.net))));
 // 賭場、同桌賭桌右欄的「我的帳戶」（11-16，翊文：「賭場的賭桌也可以看到簡易銀行嗎，以及自己的帳戶，依樣可以收折」）：
