@@ -9,7 +9,7 @@
 // ================================================================
 import { PEPE_NAME } from "../../../shared/core/config.js";
 import { pepeRename } from "../../../shared/core/logic.js";
-import { P, h, btn, icon, note, persist, snd } from "../core/ui_core.js";
+import { P, persist } from "../core/ui_core.js"; import { h, btn, icon, note, snd } from "../core/ui_dom.js";
 
 const pad3 = n => String(Math.max(0, Math.floor(+n || 0))).padStart(3, "0");
 // 這隻現在的名牌狀態：name 有字、blank 被收走沒字、stamp 重新取過名、no 館友號碼

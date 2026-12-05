@@ -1,7 +1,7 @@
 // 外匯貨幣對前面的小國旗（翊文 12-04：「FX幣值的部分可以再增加國旗嗎」）。
 // 不用國旗 emoji：Windows 的瀏覽器不畫，會變成「US」兩個字母。改成自己畫的簡化小 SVG（18×12），當成圖片放。
 // 台灣是青天白日滿地紅，歐元是歐盟旗（12 顆星的圈），都畫簡化版。
-import { h } from "../../core/ui_core.js";
+import { h } from "../../core/ui_dom.js";
 
 const W = 18, H = 12;
 const svg = body => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`);

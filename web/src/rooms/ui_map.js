@@ -11,7 +11,7 @@ import { todayStr } from "../../../shared/core/logic.js";
 import { isFresh } from "../../../shared/core/fresh.js";
 import { MAP_LAYER_NAME, mapLayersOn, mapSpots } from "../../../shared/world/map.js";
 import { NPC_ROSTER } from "../../../shared/npc/roster.js";
-import { ADDONS, P, freshTag, h, sndFile } from "../core/ui_core.js";
+import { ADDONS, P, freshTag } from "../core/ui_core.js"; import { h, sndFile } from "../core/ui_dom.js";
 import { npcName } from "../panels/ui_npc_card.js";
 
 const IMG = n => `/map/${n}.webp`;

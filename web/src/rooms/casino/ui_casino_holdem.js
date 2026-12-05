@@ -10,7 +10,7 @@ import { casNum } from "../../../../shared/casino/core.js";
 import { HOLDEM_HAND_NAMES, holdemDescribe } from "../../../../shared/casino/holdem_eval.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { NET } from "../../core/net_firebase.js";
-import { ADDONS, PANELS, btn, h, note, snd } from "../../core/ui_core.js";
+import { ADDONS, PANELS } from "../../core/ui_core.js"; import { btn, h, note, snd } from "../../core/ui_dom.js";
 import { tipOn } from "../../core/ui_tip.js";
 import { PARTY_HOOKS, sendInvite } from "../../panels/ui_party.js";
 import { cardEl, casinoRefresh, casinoState } from "./ui_casino.js";

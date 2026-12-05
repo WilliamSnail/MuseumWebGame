@@ -3,7 +3,7 @@
 //  樣子和狀態列的說明牌同壹個（.st-tip，ui_core.js 的 tipShow）：滑鼠移上去、鍵盤選到顯示；手機長按顯示（長按後那壹下點擊不算）。
 //  tipOn(元素, { title, what, how })：what、how 的字可以用 **粗體** 標記。賭場的頁籤用。
 // ================================================================
-import { h, markText } from "./ui_core.js";
+import { markText } from "./ui_core.js"; import { h } from "./ui_dom.js";
 
 let box = null, owner = null;
 export function tipOff() { if (box) box.hidden = true; owner = null; }

@@ -10,7 +10,7 @@ import { NUM } from "../../../shared/core/config.js";
 import { cellarFloor } from "../../../shared/core/logic_base.js";
 import { describePepe, fromKey } from "../../../shared/core/logic.js";
 import { COOP_ROUTE_KIND } from "../../../shared/coop/route.js";
-import { btn, h, itemHTML, ptNode, snd } from "../core/ui_core.js";
+import { itemHTML, ptNode } from "../core/ui_core.js"; import { btn, h, snd } from "../core/ui_dom.js";
 
 const NODE_ICON = { explore: 0, foe: 1, chest: 2, rest: 3, gate: 4 };
 const KIND_HINT = {

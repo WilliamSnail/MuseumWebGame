@@ -3,7 +3,7 @@
 // 快捷鍵是「1 萬、10 萬、100 萬、全部」，下面寫約買到幾股；按大按鈕先跳確認，確認才送 op buyAmt／sellAmt。選哪壹種記在這台裝置（localStorage）。
 // 這個檔不 import ui_bank.js（不准繞圈）：要用的小工具（確認框、送出）由 ui_bank.js 傳進來。
 import { ticketBox } from "./bank_ticket.js";
-import { btn, h } from "../../core/ui_core.js";
+import { btn, h } from "../../core/ui_dom.js";
 import { NUM } from "../../../../shared/core/config.js";
 
 const FRAC = 10000; // 萬分之壹股（跟 shared/stock/out.js 的 ST_FRAC 壹樣）

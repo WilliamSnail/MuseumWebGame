@@ -8,7 +8,7 @@ import { NUM } from "../../../shared/core/config.js";
 import { isFree, todayStr } from "../../../shared/core/logic.js";
 import { LOST_TEXT, lostMarkSeen, lostOpen, lostRecordText, lostSeeText } from "../../../shared/social/lostfound.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, P, SAVE, UI, btn, h, persist, rerender, sanFlow, snd, updateStatus } from "../core/ui_core.js";
+import { ADDONS, P, SAVE, persist, rerender, sanFlow, updateStatus } from "../core/ui_core.js"; import { UI, btn, h, snd } from "../core/ui_dom.js";
 import { reloadSave } from "./ui_login.js";
 
 const C = () => (SAVE && SAVE.profiles ? SAVE.profiles.challenge : null);

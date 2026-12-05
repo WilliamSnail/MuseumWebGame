@@ -7,7 +7,6 @@ import { LEGACY, NUM } from "../../../shared/core/config.js";
 import { HALL_THEME_TEXT, INVOLUNTARY, MADNESS_TEXT, QUIRK_TEXT, SAN_ASIDES } from "../../../shared/core/content.js";
 import { FUSION_TEXT, QUIRK_PLAN_TEXT, QUIRK_TASK_TEXT, STATUS_TIPS } from "../../../shared/core/systems_text.js";
 import { BOOK4 } from "../../../shared/cellar/text.js";
-import { CHIME, chimeCount, chimeDue, taipeiHour } from "../../../shared/social/applause.js";
 import { ART } from "./art.js";
 import { FX } from "../fx/fx.js";
 import { ambMix, sanDread } from "../../../shared/social/room_mood.js";
@@ -25,13 +24,13 @@ import { holidayClass, holidayOf } from "../../../shared/story/holidays.js";
 import { titleName, titleText } from "../../../shared/core/titles.js";
 import { storyState } from "../../../shared/story/state.js";
 import { NET } from "./net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
+import { UI, h, $, $$, icon, cicon, btn, wait, holdFor, later, clearTimers, note, bankSay, snd, startChime, sndFile } from "./ui_dom.js"; // 12-05 拆到下層
 export let SAVE = null, P = null, IMG = {}, FIT = { hatY: 0, hatS: 1, handX: 0, handY: 0 };
 // 第 4 版：模組之間不能直接改別人的變數，別的檔要改這四個，一律用下面的 setter
 export function setSave(v) { SAVE = v; return v; }
 export function setP(v) { P = v; return v; }
 export function setImg(v) { IMG = v; return v; }
 export function setFit(v) { FIT = v; return v; }
-export const UI = { screen: "title", params: {}, held: null, undo: [], timers: [], lastInput: Date.now(), busy: false, cleanup: [] };
 export const RCOLOR = { 普通: "var(--r-common)", 稀有: "var(--r-rare)", 超稀有: "var(--r-epic)", 傳說級稀有: "var(--r-legend)", 不可名狀: "var(--r-eldritch)", 失敗作: "#B9B4AA", 修復品: "#9C8A6A" };
 export const ROOM_NAMES = { lobby: "大廳", gallery: "畫廊", origin: "圖書館", workshop: "手作坊", fusion: "融合室", pillow: "抱枕工作台", commission: "委託櫃台", codex: "圖鑑室", hall: "我的展廳", cellar: "地下收藏庫", casino: "賭場", bank: "銀行", office: "館長室", library: "圖庫", settings: "設定" };
 export const NAV_ROOMS = [["lobby", "大廳"], ["gallery", "畫廊"], ["origin", "圖書館"], ["workshop", "手作坊"], ["fusion", "融合"], ["pillow", "抱枕"], ["hall", "展廳"], ["codex", "圖鑑"], ["cellar", "地下"], ["casino", "賭場"], ["bank", "銀行"], ["office", "館長室"]];
@@ -46,84 +45,6 @@ export const HOOKS = {};
 // 館友小卡上的按鈕（參觀展廳、送佩佩、邀請一起融合……）：各自的檔登記進來，館友名單（ui_login.js）照順序畫。
 // 一筆：{ id, label, show(p), run(p) }；p 是名單上的一位（id、nick、status、room）。show 不給就是都顯示。
 export const FRIEND_ACTIONS = [];
-
-// ---------- 建 DOM 的小工具 ----------
-// 瀏覽器的 append / replaceChildren 會把 null 印成「null」字樣；這裡先把 null、false 濾掉
-if (typeof Element !== "undefined") {
-  ["append", "prepend", "replaceChildren"].forEach(name => {
-    const orig = Element.prototype[name];
-    if (!orig || orig.__pm) return;
-    const f = function (...kids) { return orig.apply(this, kids.filter(k => k != null && k !== false)); };
-    f.__pm = true;
-    Element.prototype[name] = f;
-  });
-}
-// 手機橫著拿（高度只有 360～430）：版面用 css/core/landscape.css。「導覽圖用直的那張」只在寬度窄、而且不是橫著的手機才算（決定 0043）
-export const LANDSCAPE_Q = "(max-height: 500px) and (orientation: landscape)";
-export function planPortrait() { return matchMedia("(max-width: 760px)").matches && !matchMedia(LANDSCAPE_Q).matches; }
-export function h(tag, props, ...kids) {
-  const el = document.createElement(tag);
-  if (props) for (const [k, v] of Object.entries(props)) {
-    if (v == null || v === false) continue;
-    if (k === "class") el.className = v;
-    else if (k === "html") el.innerHTML = v;
-    else if (k === "text") el.textContent = v;
-    else if (k === "style" && typeof v === "object") Object.entries(v).forEach(([sk, sv]) => { if (sk.startsWith("--")) el.style.setProperty(sk, String(sv)); else el.style[sk] = sv; }); // CSS 變數（--i）要用 setProperty
-    else if (k === "dataset") Object.assign(el.dataset, v);
-    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2).toLowerCase(), v);
-    else el.setAttribute(k, v === true ? "" : v);
-  }
-  for (const kid of kids.flat(Infinity)) {
-    if (kid == null || kid === false) continue;
-    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
-  }
-  return el;
-}
-export const $ = (s, r = document) => r.querySelector(s);
-export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-export const icon = (name, cls) => h("span", { class: "ic " + (cls || ""), html: ART.icon(name), "aria-hidden": "true" });
-// 彩色的小圖示（兌換所、週章；art.js 的 CICONS）：大小跟 icon 壹樣，顏色是自己的
-export const cicon = (name, cls) => h("span", { class: "ic cic " + (cls || ""), html: ART.cicon(name), "aria-hidden": "true" });
-export const btn = (label, onClick, cls = "", extra = {}) => h("button", Object.assign({ class: "btn " + cls, type: "button", onClick }, extra), label);
-export const wait = ms => new Promise(r => setTimeout(r, motionOff() ? Math.min(ms, 120) : ms));
-export const motionOff = () => document.body.classList.contains("reduce-motion");
-export const holdFor = ms => new Promise(r => setTimeout(r, ms)); // 要讓人看字的等待：動畫減量也不縮短
-export function later(fn, ms) { const t = setTimeout(fn, ms); UI.timers.push(t); return t; }
-export function every(fn, ms) { const t = setInterval(fn, ms); UI.timers.push(t); return t; }
-export function clearTimers() { UI.timers.forEach(t => { clearTimeout(t); clearInterval(t); }); UI.timers = []; UI.cleanup.forEach(f => { try { f(); } catch (e) { /* 已經拿掉了 */ } }); UI.cleanup = []; }
-export const note = (text, tone, ms, action) => FX.toast(text, { tone, ms: Math.max(ms || 0, 6500, 2600 + String(text).length * 90), action }); // action：{ label, run }，toast 上多一顆按鈕（例如「去看看」）。提示壹律至少 6.5 秒，字越多留越久（翊文 11-08：「你一天內掉太多理智了」這種說明太快消失，至少要 6 秒）
-export const bankSay = r => { ((r && r.bankNotes) || []).forEach(t => note(t, "good")); return r; }; // 伺服器回提示（利息、成交、跟單抽成…）的同時就從錢包拿掉：拿到銀行回應的畫面要叫這個（賭場面板是荷官自己說）
-export const snd = (n, a) => FX.sound.play(n, a);
-// 整點鐘聲（11-16）：每 15 秒看台灣時間，剛跨過整點就滴答、再敲 12 小時制的鐘點下。所有畫面都響（音量、靜音照舊）；剛開遊戲不補敲、分頁在背景不敲
-let chimeLast = null;
-function chimeCheck() {
-  const now = Date.now(), due = chimeDue(chimeLast, now);
-  chimeLast = now;
-  if (!due || document.hidden) return;
-  const n = chimeCount(taipeiHour(now));
-  sndFile("clock-tick", CHIME.tickVol);
-  for (let i = 0; i < n; i++) setTimeout(() => sndFile("clock-strike", CHIME.strikeVol), CHIME.strikeAfterMs + i * CHIME.strikeGapMs); // 不放進 UI.timers：換畫面不能打斷鐘聲
-}
-export function startChime() { if (chimeLast != null) return; chimeLast = Date.now(); setInterval(chimeCheck, CHIME.checkMs); }
-// 短慶祝（11-16 翊文：拍賣成交、地下打贏）：壹層不擋操作的粒子。gold ＝金粉紙屑從上面落下＋四邊金光閃壹下（拍賣）；calm ＝柔光點從中間升起散開（打贏，安撫的調性，沒有刀劍和血）。
-// 位置用編號算（不用亂數，每次壹樣）。celebrateEl 回元素（放進舞台裡）；celebrate 蓋在整個畫面上，2.4 秒後自己拿掉
-export function celebrateEl(kind) {
-  const n = kind === "gold" ? 34 : 22, bits = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i * 137.5) % 360, r = ((i * 53) % 100) / 100;
-    bits.push(h("i", { style: { "--x": kind === "gold" ? ((i * 29) % 100) + "%" : 50 + Math.cos(a * Math.PI / 180) * 6 + "%", "--dx": Math.cos(a * Math.PI / 180) * (30 + r * 90) + "px", "--dy": Math.sin(a * Math.PI / 180) * (20 + r * 70) + "px", "--d": ((i * 37) % 60) * 10 + "ms", "--s": 5 + ((i * 7) % 6) + "px", "--rot": ((i * 83) % 360) + "deg", "--c": kind === "gold" ? ["#F3D27A", "#E6B84A", "#FBEFD9", "#C9962E"][i % 4] : ["#FFFFFF", "#CFE6FF", "#FBEFD9"][i % 3] } }));
-  }
-  return h("div", { class: "cel cel-" + kind, "aria-hidden": "true" }, ...bits);
-}
-export function celebrate(kind) {
-  if (typeof document === "undefined") return;
-  const el = celebrateEl(kind);
-  el.classList.add("cel-screen");
-  document.body.append(el);
-  setTimeout(() => el.remove(), 2400);
-}
-// 播音效檔（11-15，Pixabay 素材；id 和來源在 shared/game/sfx_files.js）。g 音量 0～1
-export const sndFile = (id, g, opt) => { if (FX.sound.file) FX.sound.file(id, g, opt); }; // opt.duck：放的時候背景音樂讓開
 
 // 說明牌上的字：偏執發作時都寫「牠們在看你」，理智低時偶爾歪掉、錯字
 export const TYPO = { 佩: "珮", 的: "旳", 你: "妳", 是: "昰", 看: "着", 了: "子", 這: "这", 一: "－", 隻: "只", 心: "忄" };

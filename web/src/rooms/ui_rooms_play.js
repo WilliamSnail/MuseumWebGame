@@ -18,7 +18,7 @@ import { weeklyState } from "../../../shared/story/themeshow.js";
 import { FRESH_KEY, freshUnder, isFresh, markFresh } from "../../../shared/core/fresh.js";
 import { RETIRE_ENDINGS, cellarDarkLoss, chooseJob, legacyOptions, retireCheck, traitDesc, traitHits, traitName, traitTag, visitorMade, visitorRecord } from "../../../shared/core/legacy.js";
 import { cleanName, renameVisitor } from "../../../shared/social/visitors.js";
-import { $, $$, ADDONS, P, PANELS, SCREENS, UI, setCellarSnd, sndFile, actionTick, ask, btn, collectionItems, costText, freshMark, freshTag, go, h, icon, inspHave, itemHTML, itemTitle, later, limitPill, lossFlow, miniLayer, note, persist, persistNow, placard, placeTarget, ptNode, quirkCard, rerender, sanFlow, sanShort, sanWords, showEvents, snd, updateStatus, wait } from "../core/ui_core.js"; import { collectionStrip } from "../core/ui_strip.js";
+import { ADDONS, P, PANELS, SCREENS, setCellarSnd, actionTick, ask, collectionItems, costText, freshMark, freshTag, go, inspHave, itemHTML, itemTitle, limitPill, lossFlow, miniLayer, persist, persistNow, placard, placeTarget, ptNode, quirkCard, rerender, sanFlow, sanShort, sanWords, showEvents, updateStatus } from "../core/ui_core.js"; import { $, $$, UI, sndFile, btn, h, icon, later, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip } from "../core/ui_strip.js";
 import { onescreenDrawer, roomHead } from "../core/ui_room.js";
 import { SOCIAL } from "../../../shared/social/gifts.js";
 import { storyCellarBox } from "../panels/ui_story.js"; // 每週劇情（11-09）：本週異狀、這週多出來的地方

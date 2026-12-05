@@ -2,7 +2,7 @@
 // 先填數量（−／＋、快捷鍵），下面直接看要付或拿回多少，最後按壹顆大按鈕（紅買綠賣）才跳確認。按股數、按金額（零股）、集團股都用這壹個。
 // 不 import ui_bank.js（不准繞圈）：算錢、確認、送出由呼叫的檔傳進來。
 import { isKeyBeep, keyBeep } from "../../fx/bank_sfx.js";
-import { btn, h } from "../../core/ui_core.js";
+import { btn, h } from "../../core/ui_dom.js";
 
 const fmt = n => Number(n).toLocaleString("en-US");
 

@@ -11,7 +11,7 @@ import { isFree, nowMs } from "../../../shared/core/logic.js";
 import { VOTE_SCREEN_TEXT } from "../../../shared/story/vote_text.js";
 import { voteUiEntry, voteUiEver, voteUiForm, voteUiLeft, voteUiMode, voteUiName, voteUiOption, voteUiPages, voteUiPass, voteUiPhaseAt, voteUiSay, voteUiShaky, voteUiShares, voteUiShow, voteUiTimes, voteUiWhen, voteUiWhy } from "../../../shared/story/vote_screen.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, P, PANELS, UI, btn, every, h, note, snd, updateBoardBadges } from "../core/ui_core.js";
+import { ADDONS, P, PANELS, updateBoardBadges } from "../core/ui_core.js"; import { UI, btn, every, h, note, snd } from "../core/ui_dom.js";
 import { overlay } from "./ui_board.js";
 import { weekUnderstood } from "./ui_story.js";
 
