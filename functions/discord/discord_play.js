@@ -14,7 +14,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 // ================================================================
 import { getFirestore } from "firebase-admin/firestore";
 import { casFoodLeft, casWalletFix } from "../shared/casino/wallet.js";
-import { casPoorReason } from "../../shared/bank/loan.js";
+import { casPoorReason } from "../shared/bank/loan.js";
 import { CAS_MENU } from "../shared/casino/text.js";
 import { DC_BET_OPT, DC_PACK_OPT, DC_LIVE_OPT, DC_CMD, DC_TEXT, dcReply, dcText, dcUpdate } from "../shared/discord/core.js";
 import { dcBjButtons, dcBjText, dcBorrowText, dcBorrowTip, dcCustomParse, dcDonateText, dcEconText, dcFoodMenu, dcFoodText, dcLiveOffText, dcLiveOnText, dcPackText, dcReasonText, dcScrub, dcYugaLine } from "../shared/discord/play.js";
