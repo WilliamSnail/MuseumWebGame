@@ -29,4 +29,4 @@ PR: 無
 
 ## 給下一個人
 
-- 池子的欄位說明在 shared/casino/bank.js 的 casPoolDay、casPoolTake
+- 池子的欄位說明在 shared/bank/core.js 的 casPoolDay、casPoolTake

@@ -1,4 +1,4 @@
-// 館方投資海外（11-14，規劃 2.8f 第五節）：node test/casino/casino_invest.test.cjs（npm test 也會跑）
+// 館方投資海外（11-14，規劃 2.8f 第五節）：node test/bank/invest.test.cjs（npm test 也會跑）
 // 莊家和博物館資金超過保留的部分每天投壹點；錢是搬給已知世界、不是燒掉；超過上限不買；跌過停損賣壹半、漲過停利賣三分之壹；虧太多暫停；已知世界吃緊暫停；日報寫昨天的。數字讀 NUM。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");

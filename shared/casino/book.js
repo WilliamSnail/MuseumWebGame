@@ -220,7 +220,7 @@ export function casHouseMint(house, src, n) {
   return n;
 }
 
-// 存在銀行的（跟 casino/bank.js 的 casBankHeld 壹樣；這個檔不 import 別的檔，所以自己算）
+// 存在銀行的（跟 bank/core.js 的 casBankHeld 壹樣；這個檔不 import 別的檔，所以自己算）
 // 跟單的小錢包（決定 0169，shared/casino/copy.js）：帶單帳戶、跟單帳戶的現金和鎖住的保證金還是玩家的錢（book.js 不 import copy.js，免得繞圈）
 const bkCopy = w => (bkBox(w.cp) ? [w.cp.lead].concat(Object.values(bkBox(w.cp.f) ? w.cp.f : {})) : []).filter(bkBox).reduce((a, s) => a + bkNz(s.chips) + bkNz(bkBox(s.lev) ? s.lev.hold : 0) + bkNz(bkBox(s.stk) ? s.stk.hold : 0) + bkNz(bkBox(s.fx) ? s.fx.hold : 0), 0);
 const bkHeld = w => bkCopy(w) + bkNz(bkBox(w.stk) ? w.stk.hold : 0) + bkNz(bkBox(w.auc) ? w.auc.hold : 0) + bkNz(bkBox(w.lev) ? w.lev.hold : 0) + bkNz(bkBox(w.fx) ? w.fx.hold : 0) + bkNz(bkBox(w.gs) ? w.gs.hold : 0) + (bkBox(w.bank) ? bkNz(w.bank.save) + (Array.isArray(w.bank.terms) ? w.bank.terms.reduce((s, x) => s + bkNz(x && x.amt), 0) : 0) : 0);
@@ -241,7 +241,7 @@ export function casBookSnap(wallets, house, inplay, day) {
     if (day && typeof w.seen === "string" && bkDaysBetween(w.seen, day) <= 6) s.active7++; // 過去 7 天（含今天）來過的人
     s.chips += bkNz(w.chips);
     s.transit += bkNz(w.loan && w.loan.toHouse) + bkNz(w.loan && w.loan.toGb);
-    s.bank += bkHeld(w); // 存在 Yuga Bot 銀行的（活存＋定存，shared/casino/bank.js）：還是玩家的錢
+    s.bank += bkHeld(w); // 存在 Yuga Bot 銀行的（活存＋定存，shared/bank/core.js）：還是玩家的錢
     if (bkBox(w.led)) { bkMerge(s.mint, w.led.mint); bkMerge(s.burn, w.led.burn); }
   }
   // 館內股的 NPC（規劃 2.8k）：最近壹天每家店有幾位旅客，和劇情日那天的事。日報寫「昨天館外來了 N 位旅客」用
@@ -251,7 +251,7 @@ export function casBookSnap(wallets, house, inplay, day) {
   if (bkBox(house.npcc)) { s.house.npcc = { comm: bkNz(house.npcc.comm), hall: bkNz(house.npcc.hall) }; if (bkBox(house.npcc.cl)) { s.house.npcc.cl = {}; Object.keys(house.npcc.cl).forEach(k => { s.house.npcc.cl[k] = bkNz(house.npcc.cl[k]); }); } }
   if (Array.isArray(house.reviews)) s.house.reviewsN = house.reviews.length;
   if (bkBox(house.npcs)) s.house.npcs = { day: house.npcs.day || null, ticket: bkNz(house.npcs.ticket), shop: bkNz(house.npcs.shop), total: bkNz(house.npcs.total), people: bkNz(house.npcs.people), crowd: bkBox(house.npcs.crowd) ? { ticket: bkNz(house.npcs.crowd.ticket), people: bkNz(house.npcs.crowd.people), groups: bkNz(house.npcs.crowd.groups), shop: bkNz(house.npcs.crowd.shop) } : null, byUnit: bkBox(house.npcs.byUnit) ? Object.assign({}, house.npcs.byUnit) : null, shopBy: bkBox(house.npcs.shopBy) ? JSON.parse(JSON.stringify(house.npcs.shopBy)) : null, menu: bkBox(house.npcs.menu) ? JSON.parse(JSON.stringify(house.npcs.menu)) : null, orders: Array.isArray(house.npcs.orders) ? house.npcs.orders.slice(0, 10).map(o => ({ who: String(o.who || "").slice(0, 20), item: String(o.item || ""), n: bkNz(o.n) })) : [] }; // NPC 來館花的錢（shared/npc/spend.js）
-  if (bkBox(house.inv) && (bkBox(house.inv.last) || bkBox(house.inv.sum))) s.house.inv = { last: bkBox(house.inv.last) ? house.inv.last : null, sum: bkBox(house.inv.sum) ? house.inv.sum : null }; // 館方投資（shared/casino/invest.js）：昨天買賣了什麼、現在持有
+  if (bkBox(house.inv) && (bkBox(house.inv.last) || bkBox(house.inv.sum))) s.house.inv = { last: bkBox(house.inv.last) ? house.inv.last : null, sum: bkBox(house.inv.sum) ? house.inv.sum : null }; // 館方投資（shared/bank/invest.js）：昨天買賣了什麼、現在持有
   if (bkBox(house.led)) { bkMerge(s.house.wflow, house.led.world); bkMerge(s.house.xflow, house.led.ext); bkMerge(s.house.gflow, house.led.gb); bkMerge(s.house.mint, house.led.mint); bkMerge(s.house.flow, house.led.flow); bkMerge(s.house.burn, house.led.burn); }
   if (bkBox(house.led) && bkBox(house.led.units)) s.house.units = Object.assign({}, house.led.units); // 集團之間的交易（shared/world/core.js 的 wtLed）：金流頁籤算今天的線
   if (bkBox(house.act)) bkMerge(s.house.act, house.act);

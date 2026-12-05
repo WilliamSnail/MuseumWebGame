@@ -1,4 +1,4 @@
-// 決定 0130：佩佩銀行跟賭場分開——新借款、館債、存款利息由準備金 house.gb 出；舊借款還給莊家；莊家水位上繳 hdep；盈餘 30% 莊家、70% 博物館資金；舊館債搬一次。node test/casino/bank_split.test.cjs（npm test 也會跑）
+// 決定 0130：佩佩銀行跟賭場分開——新借款、館債、存款利息由準備金 house.gb 出；舊借款還給莊家；莊家水位上繳 hdep；盈餘 30% 莊家、70% 博物館資金；舊館債搬一次。node test/bank/bank_split.test.cjs（npm test 也會跑）
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;

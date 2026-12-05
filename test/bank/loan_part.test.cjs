@@ -1,4 +1,4 @@
-// 借款部分還款、分期（決定 0114）：node test/casino/loan_part.test.cjs（npm test 也會跑）
+// 借款部分還款、分期（決定 0114）：node test/bank/loan_part.test.cjs（npm test 也會跑）
 // 部分還款：先還利息、再還本金、不升信用、最低金額、次數上限；分期：條件、期表、手續費、逾期只扣那一期、額度只降一次、整筆還清的信用；賣股還債部分還；守恆。數字讀 NUM.casino.loan。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");

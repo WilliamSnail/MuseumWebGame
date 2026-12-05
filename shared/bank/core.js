@@ -10,15 +10,15 @@
 //  純函式：「今天」從參數來，不碰資料庫和 DOM。錢包欄位 w.bank：{ save, terms: [{ id, amt, days, pct, day, due }], seq, day, earned, notes }
 // ================================================================
 import { NUM } from "../core/config.js";
-import { casHouseMove } from "./book.js";
-import { casBankEcon, casFxMul, casWorldNews } from "./gdp.js";
+import { casHouseMove } from "../casino/book.js";
+import { casBankEcon, casFxMul, casWorldNews } from "../casino/gdp.js";
 import { OUT_STOCKS } from "../stock/text.js";
-import { CAS_BANK, CAS_TAKE } from "./text.js";
-import { casFill, casNum } from "./core.js";
-import { casLoanView } from "./wallet.js";
+import { CAS_BANK, CAS_TAKE } from "../casino/text.js";
+import { casFill, casNum } from "../casino/core.js";
+import { casLoanView } from "../casino/wallet.js";
 import { casBondHeld, casBondView } from "./bond.js";
 import { casStockValue, casStockViewAll } from "../stock/out.js";
-import { casCopyWorth } from "./copy.js";
+import { casCopyWorth } from "../casino/copy.js";
 import { casNpcToday } from "../npc/spend.js";
 import { casInvestPubView } from "./invest.js";
 import { casDebtView } from "./debt.js";
