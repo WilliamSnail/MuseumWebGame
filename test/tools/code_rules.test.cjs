@@ -87,6 +87,10 @@ const names = Object.keys;
 }
 { // 資料夾的規矩第 3 條：shared/ 第一層只准子資料夾
   const RR = require("../../tools/check/repo_rules.cjs");
+  const fnSrc = { "functions/casino/a.js": 'import { x } from "../../shared/bank/loan.js";\nimport { y } from "../shared/bank/loan.js";', "functions/index.js": 'import "./options.js";' };
+  const fnBad = RR.check(Object.keys(fnSrc), f => fnSrc[f] || "x").filter(b => b.startsWith("functions/") && b.includes("import"));
+  assert.strictEqual(fnBad.length, 1, "functions 指到外面的 import 要擋：" + fnBad.join(" | "));
+  assert.ok(fnBad[0].includes("../../shared/bank/loan.js"));
   const bad = RR.check(["shared/new_thing.js", "shared/core/logic.js", "shared/casino/core.js"], () => "x");
   assert.ok(bad.some(b => b.startsWith("shared/new_thing.js")), "shared/ 第一層的 .js 要被擋");
   assert.ok(!bad.some(b => b.startsWith("shared/core/")) && !bad.some(b => b.startsWith("shared/casino/")), "子資料夾裡的不擋");
