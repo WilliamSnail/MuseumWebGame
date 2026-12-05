@@ -4,7 +4,7 @@
 //  沒登入、連不上就寫「要連上伺服器才看得到」。介面上的字用「壹」。
 // ================================================================
 import { NET } from "../../core/net_firebase.js";
-import { UI, h } from "../../core/ui_core.js";
+import { UI, h } from "../../core/ui_dom.js";
 
 export const CAS_RPT = { view: null, at: 0, busy: false, failed: false };
 // 向伺服器要日報。10 分鐘內拿過就直接用（日報壹天才換壹份）。回傳 view 或 null（不丟錯）

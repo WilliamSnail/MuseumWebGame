@@ -3,7 +3,7 @@
 //  檔案和來源在 shared/game/sfx_files.js。用的地方：銀行廳 ui_bank.js、賭場和畫廊拍賣的簡易銀行 ui_casino.js 的 bankBar。
 //  錢放進去＝籌碼落下，從銀行領錢／借錢＝ATM 吐鈔，還債＝收銀機「叮」，賣股＝吐硬幣，大筆錢回到手上＝壹串硬幣
 // ================================================================
-import { sndFile } from "../core/ui_core.js";
+import { sndFile } from "../core/ui_dom.js";
 
 const IN = new Set(["bank:put", "bank:term", "bank:bond", "stock:buy", "stock:open", "fx:open", "fx:order"]);
 const PAY = new Set(["repay:", "stock:sellDebt"]);

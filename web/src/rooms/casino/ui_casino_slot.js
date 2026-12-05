@@ -6,7 +6,7 @@
 // =====================================================================
 import { casNum, casSlotPlan } from "../../../../shared/casino/core.js";
 import { FX } from "../../fx/fx.js";
-import { h, holdFor, motionOff, snd, sndFile } from "../../core/ui_core.js";
+import { h, holdFor, motionOff, snd, sndFile } from "../../core/ui_dom.js";
 
 const REELS = 5, LOOP = 20, CELLS = 64;
 const PLAIN = ["♠", "♥", "♦", "♣"];

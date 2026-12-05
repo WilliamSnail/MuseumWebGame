@@ -8,7 +8,7 @@
 // ================================================================
 import { casNum } from "../../../../shared/casino/core.js";
 import { NET } from "../../core/net_firebase.js";
-import { btn, h } from "../../core/ui_core.js";
+import { btn, h } from "../../core/ui_dom.js";
 import { tipOn } from "../../core/ui_tip.js";
 
 export const SB_UNITS = [100, 1000, 10000, 100000];

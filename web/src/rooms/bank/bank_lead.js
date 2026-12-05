@@ -2,7 +2,7 @@
 // 切過去之後，股票、外匯頁籤用原本的介面，資料換成帶單帳戶的（casinoCopy 的 leadStocks），原本的動作改送 casinoCopy op "trade"（act2 ＝ 原本的 op，伺服器自己換名字）。
 // 切換只記在畫面狀態（UI.bankLead），重新整理回到我的錢包。只有開過帶單帳戶（copy.lead）才看得到開關。
 // 不 import ui_bank.js（不准繞圈）：面板、信用卡由 ui_bank.js 傳進來。
-import { UI, h, note, rerender, snd } from "../../core/ui_core.js";
+import { rerender } from "../../core/ui_core.js"; import { UI, h, note, snd } from "../../core/ui_dom.js";
 import { copyBox, leadLoad, send, setLead } from "./bank_copy.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));

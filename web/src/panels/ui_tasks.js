@@ -5,7 +5,7 @@
 //  交代人的頭像先用剪影＋顏色頂著；正式的圖放 web/public/tasks/giver-<id>.webp，再把 id 加進 GIVER_ART 就會換上（不用改別的）。
 // ================================================================
 import { giverName, rewardText } from "../../../shared/story/core.js";
-import { ADDONS, btn, h, icon, snd } from "../core/ui_core.js";
+import { ADDONS } from "../core/ui_core.js"; import { btn, h, icon, snd } from "../core/ui_dom.js";
 import { GIVER_BUST } from "./ui_giver_bust.js";
 
 // 種類 → 圖示（art.js 已有的名字）

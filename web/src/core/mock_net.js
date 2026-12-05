@@ -11,7 +11,7 @@ import { newParty } from "../../../shared/social/party.js";
 import { voteCast, voteHistory, votePhase, voteSettle, voteTimes, voteView } from "../../../shared/story/vote.js";
 import { NetError } from "./net_error.js";
 import { NET } from "./net_firebase.js";
-import { UI, setChips } from "./ui_core.js";
+import { setChips } from "./ui_core.js"; import { UI } from "./ui_dom.js";
 import FIX from "./mock/fixtures.json";
 import { copyMock } from "./mock/copy_mock.js";
 import { fxChartMock, fxMock, holdMock } from "./mock/fx_mock.js";

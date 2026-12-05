@@ -8,7 +8,7 @@
 import { fromKey, isFree, nowMs } from "../../../shared/core/logic.js";
 import { TRACE, SIGN_TEMPLATES, recentWisps, signText } from "../../../shared/coop/trace.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, P, UI, btn, h, itemHTML, note, snd } from "../core/ui_core.js";
+import { ADDONS, P, itemHTML } from "../core/ui_core.js"; import { UI, btn, h, note, snd } from "../core/ui_dom.js";
 
 const CACHE_MS = 15000;
 const cache = new Map(); // 路徑 → { at, val }

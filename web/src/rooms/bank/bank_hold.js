@@ -1,6 +1,6 @@
 // 槓桿留倉（docs/規劃/經濟/槓桿留倉規劃.md；翊文 12-04「槓桿留倉可以開始做了」）的畫面零件：當沖／留倉切換、過夜的說明、確認框那幾行、部位卡的過夜資訊。
 // 股票（ui_bank.js）和外匯（bank_fx.js）共用。費率、最多幾倍都讀伺服器給的。不 import ui_bank.js（不准繞圈）：頁籤零件由呼叫的檔傳進來（seg）。
-import { h } from "../../core/ui_core.js";
+import { h } from "../../core/ui_dom.js";
 
 const fmt = n => Number(n || 0).toLocaleString("en-US");
 export const nightFee = (base, pct) => Math.ceil(Math.max(0, base) * (+pct || 0) / 100); // 壹晚的過夜費（約）

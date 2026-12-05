@@ -4,7 +4,7 @@
 //  不算錢、不顯示金額：伺服器照存檔的展廳評分算，展廳主分紅進錢包，狀態列的籌碼跟著更新。沒登入、連不上就算了，下次再收（伺服器看累計來了幾位）。
 // ================================================================
 import { NET } from "../../core/net_firebase.js";
-import { UI, setChips } from "../../core/ui_core.js";
+import { setChips } from "../../core/ui_core.js"; import { UI } from "../../core/ui_dom.js";
 
 const EVERY = 3, GAP_MS = 120000; // 至少看到 3 個到訪、離上次領超過 2 分鐘才叫（11-14：參觀者來自伺服器的時刻表，key 夾在這裡回報領分紅）
 let seen = 0, last = 0, busy = false, pending = [];

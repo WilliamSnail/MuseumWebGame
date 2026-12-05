@@ -9,7 +9,7 @@
 // ================================================================
 import { casNum } from "../../../../shared/casino/core.js";
 import { CAS_GAME_INTRO, CAS_TIPS } from "../../../../shared/casino/text.js";
-import { btn, h, icon, miniLayer } from "../../core/ui_core.js";
+import { miniLayer } from "../../core/ui_core.js"; import { btn, h, icon } from "../../core/ui_dom.js";
 import { tipOn } from "../../core/ui_tip.js";
 import { noticeCard } from "../../panels/ui_party.js";
 

@@ -10,7 +10,7 @@ import { NUM } from "../../../shared/core/config.js";
 import { NPC_BOND_TEXT } from "../../../shared/core/systems_text.js";
 import { NET } from "../core/net_firebase.js";
 import { tipOn } from "../core/ui_tip.js";
-import { ADDONS, btn, closeOnOutside, h, miniLayer } from "../core/ui_core.js";
+import { ADDONS, closeOnOutside, miniLayer } from "../core/ui_core.js"; import { btn, h } from "../core/ui_dom.js";
 import { statBadge } from "../core/ui_stat.js";
 
 const clock = ms => { const d = new Date(Number(ms) || 0); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };

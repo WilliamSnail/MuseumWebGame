@@ -3,7 +3,7 @@
 //  書裡 [[字|動作]] 的動作表 BOOK_ACTIONS 在這裡，內容由 ui_rooms_main.js 加進來
 // ================================================================
 import { CORE_TOTAL, clampN, num } from "../../../shared/core/logic.js";
-import { $$, ADDONS, HIDE_CHROME, P, UI, btn, h, icon, navTo, ptNode, snd } from "./ui_core.js";
+import { ADDONS, HIDE_CHROME, P, navTo, ptNode } from "./ui_core.js"; import { $$, UI, btn, h, icon, snd } from "./ui_dom.js";
 
 export const BOOK_ACTIONS = {};
 

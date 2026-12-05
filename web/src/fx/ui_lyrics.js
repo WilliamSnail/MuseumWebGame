@@ -7,7 +7,7 @@
 import LYRICS from "../../../content/lyrics/lobby-night.json";
 import { lyricAt } from "../../../shared/game/lyrics.js";
 import { FX } from "./fx.js";
-import { ADDONS, every, h } from "../core/ui_core.js";
+import { ADDONS } from "../core/ui_core.js"; import { every, h } from "../core/ui_dom.js";
 
 const LINES = LYRICS.lines;
 ADDONS.lobbyLyrics = () => {

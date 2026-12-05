@@ -215,6 +215,7 @@ const STEPS = [
   ["內容檢查（content.js）", ["test/content/check.cjs"]],
   ["內容檢查（systems_text.js）", ["test/content/check_systems.cjs"]],
   ["特效在 Node 載得起來", ["test/web/fx_node_check.cjs"]],
+  ["環境音表 AMB 叫得起來（fx_amb.js，12-05 從 fx_sound 拆出）", ["test/web/fx_amb.test.cjs"]],
   ["ES 模組接得上", ["test/esm_smoke.mjs"]],
   ["import／export 都對得上（沒有漏 import、ui_core 沒 import 後面的檔）", ["tools/check/check_imports.cjs"]],
   ["維護日誌的格式", ["tools/check/log_check.cjs"]],

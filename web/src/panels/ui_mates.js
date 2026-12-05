@@ -10,7 +10,7 @@
 // ================================================================
 import { fitMates, matesByRoom } from "../../../shared/social/mates.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, UI, h } from "../core/ui_core.js";
+import { ADDONS } from "../core/ui_core.js"; import { UI, h } from "../core/ui_dom.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const MAX_CHARS = 6;   // 名牌上最多幾個字，再長就「…」

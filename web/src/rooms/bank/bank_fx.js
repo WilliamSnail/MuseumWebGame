@@ -3,7 +3,7 @@
 // 價的規則、算錢都在伺服器，這裡的部位、強平、價差只是下單前的估算。
 // 畫面上的匯率寫「真實匯率」（遊戲價 ÷ scale）；送給伺服器的停損、停利、掛單價是遊戲價（整數）。
 // 不 import ui_bank.js（不准繞圈）：面板、頁籤、確認框、下單單的零件、送出由 ui_bank.js 傳進來（kit）。
-import { UI, btn, closeOnOutside, h, miniLayer, rerender } from "../../core/ui_core.js";
+import { closeOnOutside, miniLayer, rerender } from "../../core/ui_core.js"; import { UI, btn, h } from "../../core/ui_dom.js";
 import { NET } from "../../core/net_firebase.js";
 import { fxChartPanel } from "./bank_fx_chart.js";
 import { fxFlags } from "./bank_fx_flags.js";

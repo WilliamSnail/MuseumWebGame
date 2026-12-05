@@ -14,7 +14,7 @@ import { CAS_QUICK } from "../../../../shared/casino/table.js";
 import { nowMs } from "../../../../shared/core/logic.js";
 import { PARTY, cleanSay, fixParty, partyMembers } from "../../../../shared/social/party.js";
 import { NET } from "../../core/net_firebase.js";
-import { ADDONS, FRIEND_ACTIONS, P, PANELS, UI, ask, btn, closeOnOutside, h, icon, miniLayer, netRoom, note, setAmbOver, setChips, snd, sndFile, titleOfId, titleTag } from "../../core/ui_core.js";
+import { ADDONS, FRIEND_ACTIONS, P, PANELS, ask, closeOnOutside, miniLayer, netRoom, setAmbOver, setChips, titleOfId, titleTag } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd, sndFile } from "../../core/ui_dom.js";
 import { npcName } from "../../panels/ui_npc_card.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 import { overlay } from "../../panels/ui_board.js";

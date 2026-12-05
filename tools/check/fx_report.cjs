@@ -202,14 +202,14 @@ async function build(notes) {
   const R = blocks("web/src/fx/fx_sound.js", /^    const R = \{/, /^    \};/, /^      ([A-Za-z_][\w]*)\(t[,)]/);
   const Rnames = new Set(R.map(r => r.name));
   // --- AMB（環境音） ---
-  const AMB = blocks("web/src/fx/fx_sound.js", /^    const AMB = \{/, /^    \};/, /^      ([A-Za-z_]\w*)\(c, g(?:, own)?\)/);
+  const AMB = blocks("web/src/fx/fx_amb.js", /^    const AMB = \{/, /^    \};/, /^      ([A-Za-z_]\w*)\(c, g(?:, own)?\)/);
 
   // --- 觸發點 ---
   const T = { snd: {}, file: {}, dynSnd: [], dynFile: [], unreg: [] }; // name → [{file,line,fn,vol,note}]
   const add = (bucket, k, row) => ((bucket[k] = bucket[k] || []).push(row));
   for (const rel of files) {
     const text = src(rel), lines = text.split("\n"), short = rel.replace("web/src/", () => "");
-    const isFx = rel === "web/src/fx/fx_sound.js";
+    const isFx = rel === "web/src/fx/fx_sound.js" || rel === "web/src/fx/fx_amb.js";
     for (const x of findSnd(text, Rnames)) {
       if (/^\s*export const snd = /.test(lines[x.line - 1])) continue;
       if (x.dynamic) { if (!/^\w+$/.test(x.raw) || x.raw !== "n") T.dynSnd.push({ file: short, line: x.line, fn: fnAt(lines, x.line - 1), raw: x.raw }); continue; }
@@ -243,11 +243,11 @@ async function build(notes) {
     const calls = findFileCalls(a.body), list = [];
     for (const c of calls) {
       if (c.dynamic) continue;
-      for (const id of c.ids) { list.push({ kind: c.kind === "fileLoop" ? "循環" : "偶爾", id, vol: c.vol }); add(T.file, id, { file: "fx_sound.js", line: a.startLine + c.line - 1, fn: "AMB." + a.name, vol: c.vol, note: c.kind }); if (!sfx[id]) T.unreg.push({ id, file: "fx_sound.js", line: a.startLine + c.line - 1 }); }
+      for (const id of c.ids) { list.push({ kind: c.kind === "fileLoop" ? "循環" : "偶爾", id, vol: c.vol }); add(T.file, id, { file: "fx_amb.js", line: a.startLine + c.line - 1, fn: "AMB." + a.name, vol: c.vol, note: c.kind }); if (!sfx[id]) T.unreg.push({ id, file: "fx_sound.js", line: a.startLine + c.line - 1 }); }
     }
     // 表裡的 id（FLOOR、SUSP、odd 清單這種沒直接呼叫的）
     const seen = new Set(list.map(x => x.id));
-    for (const id of strLits(a.body)) if (sfx[id] && !seen.has(id)) { seen.add(id); list.push({ kind: "表裡", id, vol: "" }); add(T.file, id, { file: "fx_sound.js", line: a.startLine, fn: "AMB." + a.name, vol: "", note: "（表裡的 id，音量看表）" }); }
+    for (const id of strLits(a.body)) if (sfx[id] && !seen.has(id)) { seen.add(id); list.push({ kind: "表裡", id, vol: "" }); add(T.file, id, { file: "fx_amb.js", line: a.startLine, fn: "AMB." + a.name, vol: "", note: "（表裡的 id，音量看表）" }); }
     ambFile[a.name] = list;
   }
   // 環境音以外的 fx.js 檔案呼叫（dreadMusic 等）
@@ -301,7 +301,7 @@ async function build(notes) {
   const fxToolNames = [...((src("web/src/fx/fx.js").match(/Object\.assign\(api, \{([\s\S]*?)\n\}\);/) || [, ""])[1].matchAll(/^  (\w+)\s*[:,]/gm))].map(m => m[1]);
 
   // --- 環境音表 ---
-  const floorLines = src("web/src/fx/fx_sound.js").split("\n");
+  const floorLines = src("web/src/fx/fx_amb.js").split("\n");
   const fs0 = floorLines.findIndex(l => /^\s*const FLOOR = \{/.test(l)), fe0 = floorLines.findIndex((l, i) => i > fs0 && /^\s*\};/.test(l));
   const FLOOR = [];
   for (let i = fs0 + 1; i < fe0; i++) {

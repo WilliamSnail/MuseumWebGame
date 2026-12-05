@@ -5,7 +5,7 @@
 //  用壹個獨立的 Audio 放 web/public/sfx/lobby-night.mp3（不經過遊戲的靜音，所以網址不用加 &sound）。只在 npm run dev 載入（debug_boot.js）。說明：docs/操作/歌詞對時.md
 // ================================================================
 import LYRICS from "../../../content/lyrics/lobby-night.json";
-import { h } from "./ui_core.js";
+import { h } from "./ui_dom.js";
 
 if (/(^|[?&#])lyrics-tap/.test(location.search + location.hash)) {
   window.addEventListener("load", () => setTimeout(start, 600));

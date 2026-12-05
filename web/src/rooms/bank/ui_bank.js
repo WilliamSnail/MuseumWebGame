@@ -6,7 +6,7 @@
 //  動作：存款 act bank（op put／take／term／break）、借款 borrow、repay。還沒接上，按了只跳提示。
 //  規則不寫在這裡：這個檔只畫畫面，數字都從 view 來。
 // ================================================================
-import { bankSay, ADDONS, SCREENS, UI, btn, closeOnOutside, go, h, icon, miniLayer, navTo, note, rerender, setChips, snd } from "../../core/ui_core.js";
+import { ADDONS, SCREENS, closeOnOutside, go, miniLayer, navTo, rerender, setChips } from "../../core/ui_core.js"; import { bankSay, UI, btn, h, icon, note, snd } from "../../core/ui_dom.js";
 import { NET } from "../../core/net_firebase.js";
 import { bankSfx, keyBeep } from "../../fx/bank_sfx.js";
 import { CAS_BOND } from "../../../../shared/casino/text.js";

@@ -19,7 +19,7 @@ import { exchangeUse } from "../../../../shared/core/shop.js";
 import { isFree, todayStr } from "../../../../shared/core/logic.js";
 import { NET } from "../../core/net_firebase.js";
 import { bankSfx, isKeyBeep, keyBeep } from "../../fx/bank_sfx.js";
-import { ADDONS, P, PANELS, UI, btn, h, holdFor, icon, markText, miniLayer, motionOff, netRoom, note, persist, setAmbOver, setChips, snd, sndFile, wait } from "../../core/ui_core.js";
+import { ADDONS, P, PANELS, markText, miniLayer, netRoom, persist, setAmbOver, setChips } from "../../core/ui_core.js"; import { UI, btn, h, holdFor, icon, motionOff, note, snd, sndFile, wait } from "../../core/ui_dom.js";
 import { ambHeat } from "../../fx/ui_mood.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";

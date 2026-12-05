@@ -22,7 +22,7 @@ import { casNum } from "../../../shared/casino/core.js";
 import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, realTodayStr, sanSpecFor } from "../../../shared/core/logic.js";
 import { ART } from "../core/art.js";
 import { NET } from "../core/net_firebase.js";
-import { $$, ADDONS, planPortrait, P, PANELS, SAVE, UI, btn, cicon, go, h, icon, setChips, motionOff, note, persist, persistNow, ptNode, rerender, sanShort, showEvents, snd, updateBoardBadges, updateStatus } from "../core/ui_core.js";
+import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, ptNode, rerender, sanShort, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { $$, planPortrait, UI, btn, cicon, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
 import { overlay } from "./ui_board.js";
 import { exInspLine, focusExhibit } from "../rooms/ui_rooms_main.js";
 import { actDone } from "./ui_story.js";
