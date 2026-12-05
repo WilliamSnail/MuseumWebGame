@@ -169,11 +169,12 @@ T("掛單取消：下一個價才生效；那個價碰到照樣成交", G => {
   const a = run(32.8, 32.85); assert.ok(a.s.w.fxa.bal.USD > 0, "下一個價碰到：成交");
   const b = run(33, 32.8); assert.strictEqual(b.s.w.fxa.bal.USD, 0); assert.strictEqual(b.s.w.chips, b.c0); assert.strictEqual(b.s.w.fxa.o.length, 0);
 });
-T("下單那天的價已經沒留了：當成現在排的", G => {
+T("下單那天的價已經沒留了：一直等，不改用現在的價（另存和讀回在 fxa_keep.test.cjs）", G => {
   const s = world(G);
   assert.ok(G.casFxaSwap(s.w, s.house, { from: "TWD", to: "USD", amt: 5000 }, D, s.t(2)).ok);
   s.w.fxa.q[0].day = "2026-11-02";
-  s.sweep(2); assert.strictEqual(s.w.fxa.q[0].day, D); s.tick(3); s.sweep(3); assert.strictEqual(s.w.fxa.q.length, 0);
+  s.sweep(2); s.tick(3); s.sweep(3);
+  assert.strictEqual(s.w.fxa.q.length, 1); assert.strictEqual(s.w.fxa.q[0].day, "2026-11-02"); assert.strictEqual(s.w.fxa.bal.USD, 0);
   books(G, s, "舊單");
 });
 T("排給別的系統：buy 換好交給 fill；ready 不過整張取消退回；sellBack 換回籌碼", G => {

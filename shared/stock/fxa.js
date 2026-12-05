@@ -205,7 +205,7 @@ function fxaHist(w, nx, from, paid, to, got) {
 function fxaFill(w, house, e, nx, day, t, isOrder) {
   const buying = e.k === "buy" || e.k === "lev", hook = e.k !== "swap" ? FXA_FILL[e.k] : null;
   const ev = ok => ({ k: isOrder ? "order" : e.k, no: e.no, ok });
-  if (e.from === "TWD" && casFxaBlocked(w, day)) { // 排了之後欠錢了
+  if (e.from === "TWD" && casFxaBlocked(w, nx.day)) { // 排了之後欠錢了（借款照成交那天看過期沒有，不照回來的那天）
     fxaRelease(w, e); fxaNote(casFxaFix(w), buying ? casFill(CAS_FXA.buyOwe, { name: e.name || fxaName(e.to) }) : CAS_FXA.fillOwe);
     return ev(false);
   }
@@ -249,6 +249,11 @@ function fxaHit(D, o, legs, day, end) {
   }
   return null;
 }
+// 下單那天（休市日往後找第一個開盤日）的每分鐘價已經清掉、另存的也沒接回來（fxa_keep.js）
+function fxaGone(D, from) {
+  const first = fxqOpenAdd(from, 1);
+  return !D.days[first] && (D.liveFrom || Object.keys(D.days).filter(fxqDayOk).sort()[0]) > first;
+}
 // 每次碰到錢包（要先 casFxApply）：錢包是負的先換回來還；排隊的有下一個價就成交；掛單看碰到了沒、取消生效了沒、到期了沒。回傳事件 [{ k, no, ok }]
 export function casFxaSweep(w, house, day, t) {
   if (!fxaIsBox(w && w.fxa)) return [];
@@ -259,19 +264,15 @@ export function casFxaSweep(w, house, day, t) {
   if (!D || !D.days) return out;
   for (const e of casFxaFix(w).q.slice()) {
     if (!casFxaFix(w).q.includes(e) || !fxaValid(e)) continue;
-    const legs = fxqLegs(e.from, e.to), oldest = Object.keys(D.days).filter(fxqDayOk).sort()[0];
-    if (!D.days[e.day] && oldest > e.day) { // 太久沒來、下單那天的價已經沒留了：當成現在排的（不讓玩家挑回來的日子撿舊價）
-      const mk = fxaMarket(house, legs, day, t);
-      if (!mk.why) { e.day = day; e.idx = mk.idx; }
-      continue;
-    }
+    if (fxaGone(D, e.day)) continue; // 資料不在：一直等。不退款、不改用現在的價（不讓玩家挑回來的日子）
+    const legs = fxqLegs(e.from, e.to);
     const nx = fxqNextAll(D, legs, e.day, e.idx, day, !fxaCross(e.from, e.to));
     if (!nx) continue;
     const r = fxaFill(w, house, e, nx, day, t, false);
     if (r) out.push(r);
   }
   for (const o of casFxaFix(w).o.slice()) {
-    if (!casFxaFix(w).o.includes(o) || !fxaValid(o)) continue;
+    if (!casFxaFix(w).o.includes(o) || !fxaValid(o) || fxaGone(D, o.day)) continue; // 資料不在：不能當成沒碰到、到期退款
     const legs = fxqLegs(o.from, o.to), end = o.cx != null ? fxqNextAll(D, legs, o.cxDay, o.cx, day, false) : null; // end：取消之後的下一個價，只看到這裡
     const hit = fxaHit(D, o, legs, day, end);
     if (hit) {

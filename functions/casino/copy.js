@@ -158,7 +158,7 @@ export async function copyRun(nowMs) {
   }
   return did.length ? "調了 " + did.length + " 位" : "沒有要調的";
 }
-// 有留倉單的錢包（levHolds，決定 0172）：每 syncMin 分鐘碰壹次，強平、停損、過夜費照時間順序結算
+// levHolds 的錢包（有留倉單，決定 0172；外資帳戶有排隊單、掛單，決定 0177）：每 syncMin 分鐘碰一次，換匯成交、強平、停損、過夜費照時間順序結算
 export async function holdRun(nowMs) {
   if (Math.floor(nowMs / 60000) % NUM.casino.copy.syncMin !== 0) return "";
   const ks = await db().collection("levHolds").get();

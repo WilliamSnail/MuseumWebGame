@@ -4,6 +4,7 @@
 //  真實代號只放這個檔。存在 stocksFx/latest（只有 Functions 碰得到，firestore.rules 沒開放）。週六、週日的遊戲日休市不抓。
 import { getFirestore } from "firebase-admin/firestore";
 import { fxDocTick, fxFromQuotes, fxGameDay, fxOpenDay } from "../shared/stock/fx.js";
+import { keepFxDays } from "./archive.js";
 
 const db = () => getFirestore();
 const docRef = () => db().doc("stocksFx/latest");
@@ -43,7 +44,9 @@ export async function fxRun(nowMs) {
   const got = Object.keys(q).length ? fxFromQuotes(q, { t, src }) : null; // 報價時間沒前進、換了來源的價：照記、不拿來成交（shared/stock/fx.js 的 fxDocTick）
   await db().runTransaction(async tx => {
     const s = await tx.get(docRef());
-    tx.set(docRef(), fxDocTick(s.exists ? s.data() : null, got, nowMs));
+    const old = s.exists ? s.data() : null, doc = fxDocTick(old, got, nowMs);
+    keepFxDays(tx, db(), old, doc); // 換日清掉的那天另存（外資帳戶開著時，決定 0177）
+    tx.set(docRef(), doc);
   });
   const n = got ? Object.keys(got.px).length : 0;
   if (n < 4) console.warn("外匯：這分鐘只抓到 " + n + " 對" + (err ? "（CNBC：" + err + "）" : ""));
