@@ -1,10 +1,11 @@
 // 外資帳戶的字（決定 0177）。給畫面的欄位和動作在 docs/規劃/經濟/外資帳戶規劃.md 第十一節。
 // 四種錢：TWD 就是籌碼。dp 是畫面和動作用的小數位（伺服器裡面用最小單位的整數記：美分、日圓、歐分）。
+// sym 是畫面金額前面的記號（翊文 12-05：「用每個國家的幣值單位記號」），籌碼不加；unit 留給句子裡用。
 export const CAS_FXA_CURS = [
-  { id: "TWD", name: "台幣", unit: "籌碼", dp: 0 },
-  { id: "USD", name: "美金", unit: "美元", dp: 2 },
-  { id: "JPY", name: "日圓", unit: "日圓", dp: 0 },
-  { id: "EUR", name: "歐元", unit: "歐元", dp: 2 },
+  { id: "TWD", name: "台幣", unit: "籌碼", sym: "", dp: 0 },
+  { id: "USD", name: "美金", unit: "美元", sym: "$", dp: 2 },
+  { id: "JPY", name: "日圓", unit: "日圓", sym: "¥", dp: 0 },
+  { id: "EUR", name: "歐元", unit: "歐元", sym: "€", dp: 2 },
 ];
 // 六組匯率：rate ＝ 壹個 base 值多少 quote
 export const CAS_FXA_PAIRS = [["USD", "TWD"], ["JPY", "TWD"], ["EUR", "TWD"], ["USD", "JPY"], ["EUR", "USD"], ["EUR", "JPY"]];
