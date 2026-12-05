@@ -23,7 +23,7 @@ import { casNpcToday } from "../npc/spend.js";
 import { casInvestPubView } from "./invest.js";
 import { casDebtView } from "./debt.js";
 import { gbFix, gbPay, gbSplitOn } from "../world/core.js";
-import { casFxaWorth } from "../stock/fxa_wallet.js";
+import { casFxaTwd, casFxaWorth, fxaMargin, fxaOwned } from "../stock/fxa_wallet.js";
 import { casAdvisorPlan } from "./advisor.js";
 
 const cbkBox = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -143,7 +143,21 @@ export function casBankHall(w, day, house, t, stale, dayData) {
   const owe = loan.list.reduce((s, x) => s + x.owe, 0);
   const held = save.save + save.terms.reduce((s, x) => s + x.amt, 0) + casBondHeld(w) + (bonds ? bonds.iou : 0) + (house ? casStockValue(w, house) : 0);
   const copy = house ? casCopyWorth(w, house) : 0; // 帶單帳戶、跟單帳戶（決定 0169）：撥進去的錢還是自己的，淨值要算
-  return { debt: casDebtView(w, t), advisor: casAdvisorPlan(w, house, day, t), cash: w.chips, save, loan, bonds, stocks, econ: house ? casBankEcon(house) : null, today: house ? casNpcToday(house.npcLive, day) : null, houseInv: house ? casInvestPubView(house) : null, live: house ? casBooksLive(house) : null, world: casWorldNews(dayData, day, OUT_STOCKS), copy, net: w.chips + held + copy + (house ? cbkFxa(w, house) : 0) - owe };
+  const extra = cbkExtra(w, house);
+  return Object.assign(extra, { debt: casDebtView(w, t), advisor: casAdvisorPlan(w, house, day, t), cash: w.chips, save, loan, bonds, stocks, econ: house ? casBankEcon(house) : null, today: house ? casNpcToday(house.npcLive, day) : null, houseInv: house ? casInvestPubView(house) : null, live: house ? casBooksLive(house) : null, world: casWorldNews(dayData, day, OUT_STOCKS), copy, net: house ? casNetWorth(w, house) : w.chips + held + extra.lockedChips + extra.levMargin - owe });
+}
+// 淨值裡「活存、定存、館債、持股市值、外幣、跟單帳戶、借款、現金」那幾行看不到的部分（籌碼）：
+//  lockedChips 排隊、掛單、出價鎖住的籌碼（股票掛單、換匯排隊、外匯掛單、集團股掛單、拍賣出價）；levMargin 開著的槓桿的籌碼保證金（舊部位、跟單帶單帳戶那種籌碼保證金）；
+//  usdMargin 開著的美金槓桿保證金約合多少籌碼（「外幣」那一行沒算它）；gsValue 集團股持股值
+function cbkExtra(w, house) {
+  const gs = house && w.gs && w.gs.h && house.gs && house.gs.u ? Object.keys(w.gs.h).reduce((s, id) => s + (house.gs.u[id] ? Math.floor(cbkN(w.gs.h[id]) * (+house.gs.u[id].P || 0)) : 0), 0) : 0;
+  const usd = house && w.fxa ? fxaOwned(w, "USD") : 0;
+  return {
+    lockedChips: cbkN(w.stk && w.stk.hold) + cbkN(w.fxa && w.fxa.holdTwd) + cbkN(w.fx && w.fx.hold) + cbkN(w.gs && w.gs.hold) + cbkN(w.auc && w.auc.hold),
+    levMargin: cbkN(w.lev && w.lev.hold),
+    usdMargin: usd > 0 ? casFxaTwd(house, "USD", usd) - casFxaTwd(house, "USD", usd - fxaMargin(w)) : 0,
+    gsValue: gs,
+  };
 }
 // 外資帳戶算進淨值的（決定 0177）：外幣照即時匯率，加上排著、掛著而鎖住的籌碼。沒有帳戶就是 0
 const cbkFxa = (w, house) => casFxaWorth(w, house) + cbkN(w.fxa && w.fxa.holdTwd);
@@ -162,13 +176,13 @@ export function casBankView(w, day) {
 }
 
 // ---------- 館門口池子的水位（決定 0132，翊文 11-19：水位跟著被資助那位館友的錢動；門檻 ＝ 淨值 1.5 倍；到門檻那晚只收東西、不收錢）----------
-// 淨值：籌碼＋存款（活存、定存）＋館債＋股票市值（館外、館內、集團股）＋鎖住的（掛單、槓桿保證金、拍賣出價）−沒還的借款本息。不算畫。
+// 淨值（銀行「我的帳戶」和館門口的池子都用這壹個）：籌碼＋跟單帳戶＋存款（活存、定存）＋館債（含債權憑證）＋股票市值（館外、館內、集團股）＋鎖住的（掛單、換匯、槓桿保證金、拍賣出價）＋外資帳戶−沒還的借款本息。不算畫。
 export function casNetWorth(w, house) {
   const N = v => (Number.isFinite(+v) ? Math.floor(+v) : 0);
   if (!w || !house) return 0;
-  const gs = w.gs && w.gs.h && house.gs && house.gs.u ? Object.keys(w.gs.h).reduce((s, id) => s + (house.gs.u[id] ? Math.floor(N(w.gs.h[id]) * (+house.gs.u[id].P || 0)) : 0), 0) : 0;
   const owe = w.loan && Array.isArray(w.loan.list) ? w.loan.list.reduce((s, x) => s + N(x && x.owe), 0) : 0;
-  return N(w.chips) + casCopyWorth(w, house) + casBankHeld(w) + casBondHeld(w) + casStockValue(w, house) + N(w.lev && w.lev.hold) + N(w.gs && w.gs.hold) + N(w.auc && w.auc.hold) + gs + cbkFxa(w, house) - owe;
+  const x = cbkExtra(w, house), stock = casStockValue(w, house); // stock 已經含股票掛單鎖住的籌碼；cbkFxa 已經含美金槓桿保證金和換匯排隊鎖住的籌碼。下面不要重算
+  return N(w.chips) + casCopyWorth(w, house) + casBankHeld(w) + casBondHeld(w) + N(w.bond && w.bond.iou) + stock + N(w.fx && w.fx.hold) + N(w.gs && w.gs.hold) + N(w.auc && w.auc.hold) + x.levMargin + x.gsValue + cbkFxa(w, house) - owe;
 }
 const plRound = v => Math.round(v * 10000) / 10000;
 // 收到資助的人壹進來：莊家文件 house.pool 還沒有就建（起點 base ＝ 這一刻的淨值，水位在 start）。回傳有沒有新建

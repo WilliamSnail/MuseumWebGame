@@ -2,7 +2,7 @@
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;
-const T = (name, fn) => { const G = load(); G.NUM.casino.grants = []; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
+const T = (name, fn) => { const G = load(); G.NUM.casino.grants = []; G.NUM.casino.fxa.on = false; /* 本檔的假世界用籌碼價的美股測跟單機制本身；開關打開（美股改用美金）的跟單在 copy_fxa.test.cjs */ try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
 const D = "2026-11-30", A = "greeneye";
 const fake = P => ({ now: id => ({ px: P[id], idx: 1, open: true, lag: null, stale: false }), path: () => [], close: () => null });
 function world(G, pts = 100) {

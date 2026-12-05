@@ -1,7 +1,7 @@
 // 館外股票照「真實股價的比例」（11-14，規劃 2.8h）：node test/stock/stock_peg.test.cjs（npm test 也會跑）
 // 第壹次換比例（價位、持股照比例換股數市值不變、零頭用籌碼補、掛單取消退回、記帳）、之後每天開盤拉回（上限小於手續費加 drag，賺不到）、真實價怎麼拿、畫面欄位、守恆。數字讀 NUM。
 const assert = require("assert");
-const load = () => { const G = require("../load_shared.cjs").load(); G.NUM.casino.stock.direct = false; return G; }; // 這份測的是舊模型（錨點、橋、drag、拉回）；直接用真實價（2.8l）的在 stocks_direct.test.cjs
+const load = () => { const G = require("../load_shared.cjs").load(); G.NUM.casino.stock.direct = false; G.NUM.casino.fxa.on = false; return G; }; // 這份測的是舊模型（錨點、橋、drag、拉回，美股 ×倍數的籌碼價）；直接用真實價（2.8l）的在 stocks_direct.test.cjs，美股改用美金的在 fxa_us.test.cjs
 let pass = 0, fail = 0;
 const T = (name, fn) => { const G = load(); G.NUM.casino.grants = []; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
 const D0 = "2026-11-14", D1 = "2026-11-15", D2 = "2026-11-16", ID = "greeneye", TWID = "handbrain";
@@ -64,6 +64,23 @@ T("新錢包（沒有持股）、壞資料：不丟錯；之後才建的錢包�
   const h2 = G.casHouseFix({ bankroll: 5, stk: { peg: "壞", real: { greeneye: { px: -3 }, 不存在: { px: 5 }, redclaw: { px: 100, sym: 12345, chg: "x" } } } }, D0).house;
   const H = G.casStockHouseFix(h2); assert.strictEqual(H.peg.seq, 0); assert.deepStrictEqual(Object.keys(H.real), ["redclaw"]); assert.strictEqual(H.real.redclaw.sym, ""); assert.strictEqual(H.real.redclaw.chg, 0);
   assert.doesNotThrow(() => G.casStockPegSync(G.casWalletFix(G.casWalletNew(), D0), h2));
+});
+T("美股改用美金打開：舊模型第壹次換比例也記成美金價（股數照比例、零頭補美金、籌碼不動、守恆）", G => {
+  G.NUM.casino.fxa.on = true;
+  const s = fresh(G), h = s.house, H = G.casStockHouseFix(h), old = H.px[ID];
+  G.casFxApply(h, { days: {}, day: D0, idx: 0, px: { fx_usdtwd: 32000 } });
+  G.casStockFix(s.w); s.w.stk.own[ID] = 1000; s.w.stk.peg = H.peg.seq; H.held[ID] = 1000;
+  roll(G, h, D1, { [ID]: { px: 166.19 } });
+  const ev = H.peg.ev.filter(e => e.id === ID).pop();
+  assert.ok(ev && ev.usd, "記成美金價的換股數"); assert.strictEqual(ev.to, 166.19, "價 ＝ 真實美元價");
+  const chips = s.w.chips, t0 = total(G, s);
+  G.casStockPegSync(s.w, h);
+  assert.strictEqual(s.w.stk.own[ID], Math.floor(1000 * G.stCents(old) / G.stCents(ev.to)), "股數照比例（整股）");
+  const left = 1000 * G.stCents(old) - s.w.stk.own[ID] * G.stCents(ev.to);
+  assert.strictEqual(s.w.fxa.bal.USD, left, "零頭是美金");
+  assert.strictEqual(s.w.chips, chips, "籌碼不動"); assert.strictEqual(total(G, s), t0, "籌碼帳不變");
+  const led = Object.values(G.casFxaHouseFix(h).led.USD).reduce((a, b) => a + b, 0);
+  assert.strictEqual(G.fxaOwned(s.w, "USD"), led, "外幣帳對得上");
 });
 T("開盤拉回：往「倍數 × 真實價」拉 lamPct% 的差距，壹天不超過 pullMax；方向對", G => {
   const C = G.NUM.casino.stock, cap = G.casStockPullMax(), lam = C.peg.lamPct / 100;

@@ -59,7 +59,7 @@ export function bankHallView(b) {
     state: d.issue.pct <= 4 ? "健康" : d.issue.pct <= 6 ? "吃緊" : "缺錢",
   } : null;
   return {
-    demo: false, cash: b.cash, net: b.net, copy: b.copy || 0, fx: b.fx || null, fxa: b.fxa || null,
+    demo: false, cash: b.cash, net: b.net, lockedChips: b.lockedChips || 0, levMargin: b.levMargin || 0, usdMargin: b.usdMargin || 0, gsValue: b.gsValue || 0, copy: b.copy || 0, fx: b.fx || null, fxa: b.fxa || null,
     save: Object.assign({}, s, { savePct: P100(s.savePct), terms: s.terms.map(t => Object.assign({}, t, { pct: P100(t.pct), due: md(t.due) })), kinds: s.kinds.map(k => Object.assign({}, k, { pct: P100(k.pct) })) }),
     loan: Object.assign({}, l, { pct: P100(l.pct), list: l.list.map(x => Object.assign({}, x, { day: md(x.day), due: md(x.due), dueIso: x.due, at: x.from, from: "莊家" })) }),
     bonds, stocks: b.stocks, gs: b.gs || null, trade: b.trade || null, debt: b.debt || null, advisor: b.advisor || null, econ: b.econ, today: b.today || null, world: b.world || null, houseInv: b.houseInv || null, live: b.live || null, flow: b.flow || null, // live：全館的帳的即時餘額（11-17）

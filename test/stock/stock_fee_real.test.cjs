@@ -3,7 +3,7 @@ const assert = require("assert");
 const { load: load0 } = require("../load_shared.cjs");
 const load = (...a) => { const G = load0(...a); G.NUM.casino.stockIn.mkt.on = false; return G; };
 let pass = 0, fail = 0;
-const T = (name, fn) => { const G = load(); G.NUM.casino.grants = []; G.NUM.casino.stockLev.levByCredit = [[0, 5]]; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 5).join("\n    ")); } };
+const T = (name, fn) => { const G = load(); G.NUM.casino.grants = []; G.NUM.casino.stockLev.levByCredit = [[0, 5]]; G.NUM.casino.fxa.on = false; /* 本檔用籌碼比三個市場的費率；美股改用美金的費率在最後一條開著開關驗 */ try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 5).join("\n    ")); } };
 const D0 = "2026-11-16", at = (day, hh, mm = 0) => { const [y, m, d] = day.split("-").map(Number); return Date.UTC(y, m - 1, d, hh - 8, mm); };
 const fresh = (G, chips = 5000000000) => { const h = G.casHouseFix(G.casHouseNew(), D0).house; h.bankroll = 5000000000; const w = G.casWalletFix(G.casWalletNew(), D0); w.chips = chips; return { G, h, w }; };
 const snap = s => s.G.casBookSnap([s.w], s.h, 0, null);
@@ -39,6 +39,25 @@ T("槓桿平倉：台股收平倉手續費 0.05％＋當沖稅 0.15％（進政�
   const b = close(US, 1010); assert.strictEqual(b.c.fee, 0); assert.strictEqual(b.gov, 0);
   const c = close(IN, 1010); assert.strictEqual(c.c.fee, Math.ceil(1010000 * 0.5 / 100)); assert.strictEqual(c.gov, 0);
   const d = close(TW, 805); assert.ok(d.gov >= 0 && d.c.back >= 0, "虧很多：稅、手續費不會讓保證金變成負的");
+});
+T("美股改用美金打開：現股免手續費；槓桿利息、借券費照美股的費率、單位是美元；沒有證交稅；守恆", G => {
+  G.NUM.casino.fxa.on = true;
+  const s = fresh(G), H = G.casStockHouseFix(s.h); H.px[US] = 1000;
+  G.casFxApply(s.h, { days: {}, day: D0, idx: 0, px: { fx_usdtwd: 32000 } });
+  const op = G.casBookOpening(snap(s)), cents = 100000000, chips = G.fxaChips(cents, 32);
+  G.fxaGet(s.w, s.h, "USD", cents, "swapIn", chips); G.casWorldIn(s.w, s.h, "fxaIn", chips);
+  const b = G.casStockBuy(s.w, s.h, US, 10, D0, null, { pay: "usd" }); assert.ok(b.ok, b.reason); assert.strictEqual(b.fee, 0);
+  const x = G.casStockSell(s.w, s.h, US, "max", D0, null); assert.ok(x.ok, x.reason); assert.strictEqual(x.fee, 0); assert.strictEqual(x.tax || 0, 0);
+  const L = G.NUM.casino.stockLev.byMk.us;
+  for (const [side, pc] of [["long", L.interestPct], ["short", L.borrowPct]]) {
+    const id = side === "long" ? US : "redclaw"; H.px[id] = 1000;
+    const P = { day: D0, px: { [id]: 1000 }, idx: 28 }, r = G.casLevOpen(s.w, s.h, { id, side, lev: 5, qty: 100, pay: "usd" }, D0, at(D0, 22), fakeSrc(P));
+    assert.ok(r.ok, r.reason); assert.strictEqual(r.pos.cur, "USD"); assert.strictEqual(r.cost.fee, 0);
+    const base = side === "long" ? 100000 - 20000 : 100000; // 美元：做多算借的錢、放空算整個部位
+    assert.strictEqual(r.cost.carry, Math.ceil(base * pc - 1e-6), side + " 利息（美分）");
+    const c = G.casLevClose(s.w, s.h, r.pos.no, D0, at(D0, 23), fakeSrc(P)); assert.ok(c.ok, c.reason); assert.strictEqual(c.fee, 0); assert.strictEqual(c.tax || 0, 0);
+  }
+  assert.strictEqual(G.casBookGap(snap(s), op), 0, "籌碼帳守恆");
 });
 T("槓桿 view：每個市場自己的費用（rates）；預設 fee 是館內股的", G => {
   const s = fresh(G), v = G.casStockLevView(s.w, s.h, D0, at(D0, 12)).lev;

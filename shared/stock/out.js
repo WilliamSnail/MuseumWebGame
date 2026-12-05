@@ -32,7 +32,7 @@ import { IN_IDS, casInCostSeed, casInMatch, casInOrder, casInOrderHalt, casInPri
 import { CAS_STOCK_IN, IN_STOCKS } from "./in_text.js";
 import { CAS_STOCK } from "../casino/text.js";
 import { OUT_CATS, OUT_STOCKS } from "./text.js";
-import { casFill, casNum, casPx } from "../casino/core.js";
+import { casExact, casFill, casNum, casPx } from "../casino/core.js";
 import { outStockWeekend } from "./core.js";
 import { TW_IDS, US_IDS, mkLen, usEarlyClose, stockIsTw, stockIsUs, twIdx, usIdx, usOpenMs } from "./tw.js";
 import { casFxaFix, casFxaOn, casFxaRates, fxaGet, fxaSpend } from "./fxa_wallet.js";
@@ -175,7 +175,7 @@ export function casStockRoll(house, day, moves, reals) {
     } else if (real && real.px > 0 && mult > 0) {
       const target = Math.max(C.floor, stPx((casFxaUsd(id) ? 1 : mult) * real.px));
       if (!H.peg.done[id]) { // 第壹次：換成真實的比例
-        H.peg.seq++; H.peg.done[id] = H.peg.seq; H.peg.ev.push({ seq: H.peg.seq, id, from: before, to: target });
+        H.peg.seq++; H.peg.done[id] = H.peg.seq; H.peg.ev.push(Object.assign({ seq: H.peg.seq, id, from: before, to: target }, casFxaUsd(id) ? { usd: true } : null)); // usd：美股改用美金時零頭補美金（跟 stPegDirect 一樣）
         const scale = target / before;
         for (const d of Object.keys(H.hist)) if (H.hist[d][id] > 0) H.hist[d][id] = Math.max(C.floor, stPx(H.hist[d][id] * scale));
         H.held[id] = Math.floor(stN(H.held[id]) * before / target);
@@ -466,7 +466,7 @@ const stSetUnits = (S, H, id, u) => {
   if (f > 0) S.frac[id] = f; else delete S.frac[id];
   H.held[id] = Math.max(0, stN(H.held[id]) + own - before); // 莊家曝險只算整數股（零碎的每人每支最多壹股，略過）
 };
-export const casUnitsText = u => casNum(Math.floor(u / ST_FRAC)) + (u % ST_FRAC ? "." + String(u % ST_FRAC).padStart(4, "0").replace(/0+$/, "") : "");
+export const casUnitsText = u => (u % ST_FRAC ? casExact(Math.floor(u / ST_FRAC)) + "." + String(u % ST_FRAC).padStart(4, "0").replace(/0+$/, "") : casNum(u / ST_FRAC));
 export function casStockBuyAmt(w, house, id, amt, day, t, opts) {
   stMig(w, house, day);
   if (casFxaUsd(id)) return stUsBuy(w, house, id, { amt }, day, t, opts);
@@ -640,7 +640,7 @@ export function casStockOrder(w, house, kind, id, shares, px, day, t, opts) {
   if (S.orders.length >= C.order.max) return { ok: false, reason: casFill(O.full, { n: C.order.max }) };
   if (S.orders.filter(o => o.id === id).length >= C.order.perStock) return { ok: false, reason: casFill(O.fullStock, { n: C.order.perStock }) };
   const now = H.px[id];
-  if (kind === "sell" ? p <= now : p >= now) return { ok: false, reason: casFill(O.px, { px: casPx(now) }) };
+  if (kind === "sell" ? p <= now : p >= now) return { ok: false, reason: casFill(O.px, { px: casFxaUsd(id) ? fxaUsdText(stCents(now)) : casPx(now) }) };
   // 有效到當天收盤（規劃 2.8d、2.8i；台股 13:30、美股美東 16:00，沒成交就取消，exp ＝ 下單那天；美股的收盤在台灣隔天凌晨，但還是同壹個遊戲日）。沒有盤中的股票（現在只有測試會碰到）還是有效到下壹次換日調價
   const mk = stMk(id);
   const o = { no: ++S.seq, kind, id, n, px: p, day, exp: stAddDays(day, mk ? C.order.days - 1 : C.order.days), hold: 0, at: mk && H[mk].day === day && H[mk].st === "open" ? stN(H[mk].idx) : null }; // at：盤中下的單，記下是第幾分鐘，之後只檢查這之後的價
@@ -957,7 +957,7 @@ function stUsDivPay(w, house, S, H, e, sh) {
     fxaFeeToPool(w, house, tax, "fxaTax", "gov", rate);
     casCount(house, "dividend", fxaChips(gross, rate)); if (tax > 0) casCount(house, "divTax", fxaChips(tax, rate));
     turn(net);
-    stNote(S, casFill(acct ? CAS_FXA_US.divAcct : CAS_FXA_US.divPay, { name, n: casNum(sh), each: casPx(casStockDivPx(H, e.id, e.amt)), got: fxaUsdText(gross), tax: fxaUsdText(tax), net: fxaUsdText(net) }));
+    stNote(S, casFill(acct ? CAS_FXA_US.divAcct : CAS_FXA_US.divPay, { name, n: casNum(sh), each: fxaUsdText(stCents(casStockDivPx(H, e.id, e.amt))), got: fxaUsdText(gross), tax: fxaUsdText(tax), net: fxaUsdText(net) }));
   } else {
     const exact = sh * (e.r - 1), bonus = Math.floor(exact + 1e-9), px = (H.hist[e.ex] && H.hist[e.ex][e.id]) || H.px[e.id], cash = Math.floor((exact - bonus) * stCents(px));
     if (S.cost[e.id] == null && S.own[e.id] > 0) { const c = stUsSeed(w, house, stPx(px * e.r), S.own[e.id]); if (c > 0) S.cost[e.id] = c; }

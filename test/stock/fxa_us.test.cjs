@@ -322,5 +322,51 @@ T("開關關著：沒有任何美金的欄位", G => {
   assert.ok(!v.fxa && !house.stk.fxaMig && !w.fxa && v.list.every(x => !x.cur));
 }, true);
 
+T("訊息裡的美金：美股槓桿開倉、平倉、停損都寫「每股 $」；大金額寫完整的美金，不縮成萬（翊文 12-06 實測）", G => {
+  const s = world(G), w = s.w; usd(G, s, w, 5000000);
+  const o = G.casLevOpen(w, s.house, { id: ID, side: "long", lev: 2, qty: 400, pay: "usd", stop: 90 }, D, s.t()); assert.ok(o.ok, o.reason);
+  assert.ok(o.lines[0].includes("每股 $100.00") && o.lines[0].includes("$90.00") && !o.lines[0].includes("萬"), o.lines[0]);
+  const c = G.casLevClose(w, s.house, o.pos.no, D, s.t()); assert.ok(c.ok, c.reason); assert.ok(c.lines[0].includes("每股 $100.00"), c.lines[0]);
+  assert.ok(G.casLevOpen(w, s.house, { id: ID2, side: "long", lev: 2, qty: 10, pay: "usd", stop: 90 }, D, s.t()).ok);
+  G.casLevTakeNotes(w); s.go(4, { [ID2]: 85 }); G.casLevSweep(w, s.house, D, s.t());
+  const note = G.casLevTakeNotes(w).join("\n"); assert.ok(note.includes("$85.00"), note);
+  const bad = G.casStockOrder(w, s.house, "buy", ID, 1, 150, D, s.t(), { pay: "usd" }); assert.ok(!bad.ok && bad.reason.includes("$100.00"), bad.reason);
+});
+T("零碎股：滿壹萬股又有零頭，股數寫完整的數字；成交紀錄的股數留到小數四位（舊紀錄照樣讀得動）", G => {
+  const s = world(G), w = s.w; usd(G, s, w, 5000000); s.go(3, { [ID]: 1 });
+  const b = G.casStockBuyAmt(w, s.house, ID, "14700.46", D, s.t(), { pay: "usd" }); assert.ok(b.ok, b.reason);
+  const held = G.casTradeView(w)[0].n; assert.ok(held > 14000 && held % 1 !== 0, "紀錄有零頭 " + held);
+  assert.strictEqual(G.casUnitsText(147000046), "14,700.0046");
+  const x = G.casStockSellAmt(w, s.house, ID, "max", D, s.t()); assert.ok(x.ok, x.reason);
+  assert.ok(!x.lines[0].includes("萬"), x.lines[0]); assert.strictEqual(G.casTradeView(w)[0].n, held);
+  s.go(4, { [ID]: 100 });
+  const y = G.casStockBuyAmt(w, s.house, ID, "50.00", D, s.t(), { pay: "usd" }); assert.ok(y.ok, y.reason);
+  const small = G.casTradeView(w)[0].n; assert.ok(small > 0 && small < 1, "不到壹股的也記得到 " + small);
+  assert.strictEqual(G.casTradeView({ tl: [{ d: D, id: ID, m: "o", a: "s", p: 100 }] })[0].n, 0, "沒記股數的舊紀錄");
+});
+// 「我的帳戶」各行（跟 ui_bank.js 的 acctRows 壹樣）加上看不到的那幾項 ＝ 淨值 ＝ 館門口池子用的淨值
+function netOk(G, s, w) {
+  const v = G.casBankHall(w, D, s.house, s.t(), false, []), fxa = G.casFxaView(w, s.house, D, s.t());
+  const rows = v.cash + v.save.save + v.save.terms.reduce((a, x) => a + x.amt, 0) + (v.bonds.list.reduce((a, x) => a + x.amt, 0) + v.bonds.iou) + v.stocks.total + (fxa ? fxa.total : 0) + v.copy - v.loan.list.reduce((a, x) => a + x.owe, 0);
+  assert.strictEqual(v.net, G.casNetWorth(w, s.house), "銀行和池子同壹個淨值");
+  assert.strictEqual(rows + v.lockedChips + v.levMargin + v.usdMargin + v.gsValue, v.net, "各行 ＋ 鎖住的 ＋ 保證金 ＝ 淨值");
+  return v;
+}
+T("淨值：美金槓桿保證金、籌碼付排隊鎖住的籌碼、掛單、外匯和拍賣鎖住的都算壹次", G => {
+  const s = world(G), w = s.w; usd(G, s, w, 5000000);
+  const n0 = netOk(G, s, w).net;
+  assert.ok(G.casLevOpen(w, s.house, { id: ID, side: "long", lev: 2, qty: 100, pay: "usd" }, D, s.t()).ok);
+  const a = netOk(G, s, w); assert.strictEqual(a.usdMargin, 5000 * RATE); assert.strictEqual(a.levMargin, 0); assert.ok(n0 - a.net < 500, "開倉只少手續費");
+  const q = G.casStockBuy(w, s.house, ID2, 10, D, s.t(), { pay: "twd" }); assert.ok(q.ok, q.reason);
+  const o = G.casStockOrder(w, s.house, "buy", ID, 1, 50, D, s.t(), { pay: "twd" }); assert.ok(o.ok, o.reason);
+  w.fx = Object.assign({}, w.fx, { hold: 700 }); w.auc = Object.assign({}, w.auc, { hold: 900, bids: { x: 900 } });
+  const b = netOk(G, s, w); assert.ok(b.lockedChips >= 1600 + w.fxa.holdTwd + w.stk.hold && w.fxa.holdTwd > 0 && w.stk.hold > 0, "鎖住的 " + b.lockedChips);
+});
+T("淨值（開關關著）：籌碼保證金的槓桿算進銀行淨值", G => {
+  const s = world(G), w = s.w, n0 = netOk(G, s, w).net;
+  const r = G.casLevOpen(w, s.house, { id: ID, side: "long", lev: 2, qty: 100 }, D, s.t()); assert.ok(r.ok, r.reason);
+  const v = netOk(G, s, w); assert.strictEqual(v.levMargin, r.pos.margin); assert.strictEqual(v.usdMargin, 0); assert.ok(n0 - v.net < n0 * 0.001, "開倉只少手續費");
+}, true);
+
 console.log(`${pass} passed, ${fail} failed（美股改用美金）`);
 process.exit(fail ? 1 : 0);
