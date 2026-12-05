@@ -51,7 +51,7 @@ async function makeQa(set, log = console.log) {
     async call(nick, fn, data) {
       let x;
       if (clock.on) {
-        const file = { casino: "casino/casino.js", casinoCopy: "casino/copy.js" }[fn];
+        const file = { casino: "casino/core.js", casinoCopy: "casino/copy.js" }[fn];
         if (!file) throw new Error("假時鐘只接了 casino、casinoCopy：" + fn);
         const uid = (await user(nick)).uid, m = await fnMod(file);
         try { x = await m[fn].run({ data, auth: { uid, token: {} } }); } catch (e) { x = { error: { message: e.message } }; }

@@ -76,10 +76,10 @@ import "../panels/ui_party.js"; // 邀請、隊伍、一起融合（多人版 M3
 import "../rooms/ui_trace.js"; // 留下痕跡（留言牌、影子、幽影，11-09）
 import "../rooms/ui_route.js"; // 地圖選路（地下室改版）；ui_coop.js 在 route、rest、chest 階段叫它
 import "../rooms/ui_fight.js"; // 打怪物的畫面（地下室改版，決定 0067、0068）；ui_coop.js 在 fight 階段叫它
-import "../rooms/ui_coop.js"; // 合作地下收藏庫（多人版 M4，11-09）：規則在 shared/coop/core.js，伺服器在 functions/coop/coop.js
+import "../rooms/ui_coop.js"; // 合作地下收藏庫（多人版 M4，11-09）：規則在 shared/coop/core.js，伺服器在 functions/coop/core.js
 import "../panels/ui_signin.js"; // 每日簽到、簽到日曆、節日特展（11-09，決定 0030）
 import "../panels/ui_story.js"; // 每週劇情（11-09）：內容在 content/weeks/，規則在 shared/story/core.js
-import "../panels/ui_vote.js"; // 全館投票（決定 0166）：伺服器在 functions/game/vote.js；要放在 ui_story 後面、大廳前面
+import "../panels/ui_vote.js"; // 全館投票（決定 0166）：伺服器在 functions/story/vote.js；要放在 ui_story 後面、大廳前面
 import "../panels/ui_admin.js"; // 管理員介面（只看不改，決定 0033）：資料從 functions/game/admin.js 來
 import "../panels/ui_shop.js"; // 兌換所、委託櫃台的上課、地下的試煉房間（11-09，決定 0032）：規則在 shared/core/shop.js
 import "../panels/ui_themeshow.js"; // 主題展辦完（11-09，決定 0035）：規則在 shared/story/themeshow.js
@@ -99,9 +99,9 @@ import "../rooms/casino/ui_casino_live.js"; // 實況和斗內：聽 casinoLive�
 import "../rooms/casino/ui_casino.js";
 import "../rooms/casino/ui_casino_holdem.js"; // 德州撲克 2 人桌（決定 0150）；牌桌切換欄的順序就是這幾行的順序：21 點、德州、轉盤、差壹畫（翊文 11-21）
 import "../rooms/casino/ui_casino_wheel.js"; // 佩佩轉盤（決定 0150，牌桌頁籤的遊戲；要放在 ui_casino.js 後面）
-import "../rooms/casino/ui_casino_miscount.js"; // 差壹畫（決定 0150） // Hamachi 賭場（決定 0040）：規則在 shared/casino*.js，伺服器在 functions/casino/casino.js
+import "../rooms/casino/ui_casino_miscount.js"; // 差壹畫（決定 0150） // Hamachi 賭場（決定 0040）：規則在 shared/casino*.js，伺服器在 functions/casino/core.js
 import "./ui_orient.js"; // 手機直拿時請玩家轉橫、橫拿的版面在 css/core/landscape.css（決定 0043）
-import "../panels/ui_discord.js"; // 我的帳號裡的「綁定 Discord」（決定 0051）：伺服器在 functions/discord/discord_link.js，規則在 shared/discord/core.js
+import "../panels/ui_discord.js"; // 我的帳號裡的「綁定 Discord」（決定 0051）：伺服器在 functions/discord/link.js，規則在 shared/discord/core.js
 import "../panels/ui_npc_card.js";
 import "../rooms/ui_map.js"; // 圖書館的「地圖」頁籤（11-16）；放在旅客卡後面（用 npcName） // 旅客卡（11-16）：點旅客名字看狀況；放在用到的檔前面
 import "../rooms/ui_hallnow.js";
@@ -113,7 +113,7 @@ import "../css/rooms/pool.css";
 import "../rooms/ui_lobby.js"; // 新的大廳（決定 0066）：要放在 ui_today、ui_events、ui_casino_live 後面；回滾改 NUM.ui.newLobby
 import "../rooms/ui_work.js"; // 欠款送參觀者去地下工作（決定 0064 第二部分）：規則在 shared/casino/wallet.js 的 casWork*；要放在 ui_login、ui_rooms_main 後面
 import "../panels/ui_lost.js"; // 招領：地下遇到別的館友以前理智歸零的參觀者（翊文 11-13，shared/social/lostfound.js）
-import "../rooms/casino/ui_casino_table.js"; // 賭場的館友同桌（第二階段）：伺服器在 functions/casino/casino_table.js；放在 ui_party 後面（PARTY_HOOKS）
+import "../rooms/casino/ui_casino_table.js"; // 賭場的館友同桌（第二階段）：伺服器在 functions/casino/table.js；放在 ui_party 後面（PARTY_HOOKS）
 
 import "./ui_scrollhint.js"; // 「往下滑還有」的提示（11-16）
 import "../css/core/scrollhint.css";

@@ -62,7 +62,7 @@ export function dcUsCloseTalk(idxR, top, bottom, day) {
 }
 
 // doc：{ day, openIdx, closed, R: { id: { px } }, prevReal: { id: 前收 }, fx, fxLast }；names：{ id: 遊戲名 }；ids：美股 id 的順序；early：那天是不是提早收盤
-// syms：{ id: 真實代號 }（翊文 11-27「順便把英文代號也放上來」；代號只放 functions/stock/stock_us.js，由那邊傳進來，shared 不存）
+// syms：{ id: 真實代號 }（翊文 11-27「順便把英文代號也放上來」；代號只放 functions/stock/us.js，由那邊傳進來，shared 不存）
 export function dcUsCloseText(doc, names, ids, early, syms) {
   if (!doc || doc.openIdx == null || doc.closed || !/^\d{4}-\d{2}-\d{2}$/.test(String(doc.day))) return "";
   const fx = ucOk(doc.fx) ? doc.fx : ucOk(doc.fxLast) ? doc.fxLast : null;

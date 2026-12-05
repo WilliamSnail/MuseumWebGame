@@ -1,5 +1,5 @@
 // ================================================================
-//  Hamachi 賭場的畫面（決定 0040；規則在 shared/casino*.js，伺服器在 functions/casino/casino.js）
+//  Hamachi 賭場的畫面（決定 0040；規則在 shared/casino*.js，伺服器在 functions/casino/core.js）
 //  這個檔只畫「伺服器給我的樣子」，什麼都不算：發牌、點數、派彩、錢包都在伺服器。畫面只拿得到看得到的牌，莊家的底牌結算才給。
 //  入口：右上角「選單」的「Hamachi 賭場」（ui_core.js 的 buildNav → PANELS.casino）。
 //  蓋在畫面上的木框＋綠絨布（ui_board.js 的 overlay）。頁籤：牌桌（旁邊有實況）、餐車、大禮包（大禮包、拚經濟、本週收藏）、我的（成就、換小獎、財產），11-21 從 9 個收成 4 個；舊的 tab 參數照 TAB_MAP 導過去。

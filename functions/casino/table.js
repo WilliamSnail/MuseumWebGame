@@ -16,15 +16,15 @@ import { casBonusPct } from "../shared/casino/core.js";
 import { CAS_QUICK, casTAct, casTAdvance, casTBet, casTLeave, casTNew, casTNpcDrop, casTNpcInvite, casTNpcWho, casTSeats, casTSit, casTView } from "../shared/casino/table.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { npcCounters } from "../shared/npc/core.js";
-import { twSecret } from "../stock/stock_tw.js";
+import { twSecret } from "../stock/tw.js";
 import { casHouseFix, casWalletFix } from "../shared/casino/wallet.js";
 import { casWkSync } from "../shared/casino/week.js";
 import { NUM } from "../shared/core/config.js";
 import { cleanSay, fixParty, newParty } from "../shared/social/party.js";
 import { isFree, setRng, taipeiDay } from "../shared/core/logic.js";
 import { bad, leaveCurrent, ledParty, needMember, newId, now, partyHooks, rtdb } from "../coop/party.js";
-import { cryptoRng, wkDefOf } from "./casino.js";
-import { outHouse } from "../discord/discord_out.js";
+import { cryptoRng, wkDefOf } from "./core.js";
+import { outHouse } from "../discord/out.js";
 
 const db = () => getFirestore();
 const tableRef = pid => db().doc(`casinoTables/${pid}`);

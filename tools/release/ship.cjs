@@ -106,7 +106,7 @@ function noticeWarning(files) {
 }
 // 改了「換日才算」的資料（日報、財報、h.econ、GDP）：上線當天看不到，要到隔天 05:00 換日後才有（11-20，財報各行業景氣說明那次，公告寫得像當天就有）
 function rolloverWarning(files) {
-  const hit = files.filter(Boolean).filter(x => /^functions\/casino\/casino\.js$|^shared\/casino\/(report|gdp|econ)\.js$|^shared\/(world|stat_view)[\w/]*\.js$/.test(x));
+  const hit = files.filter(Boolean).filter(x => /^functions\/casino\/core\.js$|^shared\/casino\/(report|gdp|econ)\.js$|^shared\/(world|stat_view)[\w/]*\.js$/.test(x));
   return hit.length ? `⚠ 改了 ${hit.slice(0, 3).join("、")}：日報、財報、h.econ 這類資料是換日（05:00）才算、整天不重算，上線當天看不到。公告要寫「明天換日後看得到」，不要寫成現在就有。` : "";
 }
 // 改了遊戲（shared、web、functions），docs/現況.md 卻超過 7 天沒動：提醒看一眼（11-29，翊文：現況要跟上進度；不擋）

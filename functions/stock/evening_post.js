@@ -11,9 +11,9 @@ import { TW_IDS, US_IDS, usEarlyClose, usNyDay } from "../shared/stock/tw.js";
 import { dcEveningText } from "../shared/discord/evening.js";
 import { DC_DIGEST_SITE, dcDigestPick, dcDigestText } from "../shared/discord/out.js";
 import { NOTICES, NOTICE_AREAS, noticeArea } from "../shared/game/notices.js";
-import { TW_SYMBOLS } from "./stock_tw.js";
-import { US_SYMBOLS } from "./stock_us.js";
-import { outboxPut } from "../discord/discord_out.js";
+import { TW_SYMBOLS } from "./tw.js";
+import { US_SYMBOLS } from "./us.js";
+import { outboxPut } from "../discord/out.js";
 
 export const EVENING_HOUR = 18; // 台灣幾點那次發（:17）
 export const DIGEST_MAX = 1000; // 合併時館訊那段最多幾個字（Discord 壹則 2000 字，傍晚行情約 700 字）

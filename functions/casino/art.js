@@ -8,7 +8,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { casArtBuy, casArtSecret, casArtSell, casArtTier, casArtView } from "../shared/casino/art.js";
-import { twSecret } from "../stock/stock_tw.js";
+import { twSecret } from "../stock/tw.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { ECON_EVENTS } from "../shared/npc_data.js";
 import { casEconActive } from "../shared/world/econ_events.js";
@@ -17,7 +17,7 @@ import { ART_WORKS } from "../shared/art_data.js";
 import { NUM } from "../shared/core/config.js";
 import { taipeiDay } from "../shared/core/logic.js";
 import { needMember, now } from "../coop/party.js";
-import { no, playCore, shape } from "./casino.js";
+import { no, playCore, shape } from "./core.js";
 
 const db = () => getFirestore();
 const parse = s => (s.exists ? JSON.parse(s.data().data) : null);
@@ -82,7 +82,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { casAucMails, casAucBid, casAucCancel, casAucDocFix, casAucDue, casAucList, casAucOpenHouse, casAucPeople, casAucSettle, casAucView, casAucWallet } from "../shared/casino/auction.js";
 import { inbox } from "../coop/party.js";
 import { MAIL_DAYS } from "../shared/social/mailbox.js";
-import { worldTick } from "../world/world.js";
+import { worldTick } from "../world/core.js";
 
 const aucRef = () => db().doc("casinoAuction/main");
 const walletRef = uid => db().doc(`casinoWallets/${uid}`);

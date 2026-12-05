@@ -1,6 +1,6 @@
 // ================================================================
 //  交代人互動的規則（決定 0151；數字見 docs/規劃/NPC/交代人互動_數值和存檔.md）：閒聊、來訪、臨時拜託、送禮、交談紀錄。
-//  純函式：伺服器（functions/casino/casino.js 的 act "giver"）在 play 的交易裡叫 giverRun，只改傳進來的 ctx（錢包 w、存檔 P、莊家 house）。
+//  純函式：伺服器（functions/casino/core.js 的 act "giver"）在 play 的交易裡叫 giverRun，只改傳進來的 ctx（錢包 w、存檔 P、莊家 house）。
 //  熟識度只換文字和稱號，不給籌碼、不給靈感。台詞在 content/givers/*.json（打包成 shared/npc/givers.js），伺服器只認：喜好的五個欄位、拜託的動作種類。
 //  ctx：{ w, P, house, day, uid, saveDirty }；acts：今天伺服器看到的動作（taskAct：{ visit, food, casino, bank, gift }），給拜託做完的證據用
 // ================================================================

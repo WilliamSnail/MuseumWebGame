@@ -1,7 +1,7 @@
 // 每天傍晚的「台股收盤＋美股盤前」（翊文 11-27：「傍晚行情 這個還不錯，可以也排成發嗎」）。
 // 純函式：給台股、美股的行情文件（stocksTw/latest、stocksUs/latest），組成 Discord 的字。格式跟美股晨間行情（us_close.js）壹樣：每支壹行，遊戲名＋代號、漲跌、遊戲價。
 // 台股今天沒開（週末、假日）就只寫美股；美股今天沒有盤前（週末、美國假日）就只寫台股；兩個都沒有回空字串（不發）。
-// 誰叫：functions/stock/stock_div.js 的 stockDivTick（台灣每小時 :17），18:17 那次組字寫進 discordOutbox/evening-日期（同壹天只發壹次）。
+// 誰叫：functions/stock/div.js 的 stockDivTick（台灣每小時 :17），18:17 那次組字寫進 discordOutbox/evening-日期（同壹天只發壹次）。
 
 import { US_INDEX_IDS, usdFmt } from "./us_close.js";
 const evOk = v => typeof v === "number" && isFinite(v) && v > 0;

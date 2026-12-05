@@ -17,7 +17,7 @@ import { PARTY, PARTY_KINDS, canStartParty, fixParty, inviteOver, inviteProblem,
 import { hashStr, mulberry32, setDayClock, setRng } from "../shared/core/logic.js";
 import { fuseTogether } from "../shared/core/systems.js";
 
-// 合作地下（functions/coop/coop.js）、賭場同桌（functions/casino/casino_table.js）掛在這裡（各自 push 進去，每一種自己看 kind）：離開隊伍之前要先把他從走到一半的那一趟拿掉；隊伍解散時收掉那一趟的東西
+// 合作地下（functions/coop/core.js）、賭場同桌（functions/casino/table.js）掛在這裡（各自 push 進去，每一種自己看 kind）：離開隊伍之前要先把他從走到一半的那一趟拿掉；隊伍解散時收掉那一趟的東西
 export const partyHooks = { beforeLeave: [], closed: [] };
 
 export const rtdb = () => getDatabase();

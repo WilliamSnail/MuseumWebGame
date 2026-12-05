@@ -2,7 +2,7 @@
 //  遊戲價 ＝ 真實匯率 × scale（整數點數）。賺賠先算成報價那個貨幣（quote），再用 cv 換成籌碼：cv ＝ 「報價貨幣兌台幣」÷ scale（每一點、每一單位外幣值多少籌碼）。
 //  日圓兌台幣不用 CNBC 的 JPYTWD=（只到小數點後 3 位）：用美元兌台幣 ÷ 美元兌日圓。
 //  時段：週一到週五 24 小時，照遊戲的日子（05:00 換日）：遊戲日是週一到週五就開，週六、週日休市。
-//  每分鐘的價放在 stocksFx/latest（伺服器寫，functions/stock/stock_fx.js）：{ days: { 遊戲日: { ser: { id: [每分鐘的價] } } }, px, cv, real, t, stale }
+//  每分鐘的價放在 stocksFx/latest（伺服器寫，functions/stock/fx.js）：{ days: { 遊戲日: { ser: { id: [每分鐘的價] } } }, px, cv, real, t, stale }
 //  ser 的位置 ＝ 遊戲日裡第幾分鐘（05:00 是 0）；抓不到的那幾分鐘照前一個價補（沒有變動），stale 標出來。
 export const FX_PAIRS = [
   { id: "fx_usdtwd", name: "美元／台幣", base: "USD", quote: "TWD", scale: 1000 },

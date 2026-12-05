@@ -14,13 +14,13 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { casHAct, casHAdvance, casHBuyin, casHClose, casHLeave, casHNew, casHNpcInvite, casHNpcWho, casHStart, casHView } from "../shared/casino/holdem.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { npcCounters } from "../shared/npc/core.js";
-import { twSecret } from "../stock/stock_tw.js";
+import { twSecret } from "../stock/tw.js";
 import { casHouseFix, casWalletFix } from "../shared/casino/wallet.js";
 import { NUM } from "../shared/core/config.js";
 import { fixParty, newParty } from "../shared/social/party.js";
 import { setRng, taipeiDay } from "../shared/core/logic.js";
 import { bad, leaveCurrent, ledParty, needMember, newId, now, partyHooks, rtdb } from "../coop/party.js";
-import { cryptoRng } from "./casino.js";
+import { cryptoRng } from "./core.js";
 
 const db = () => getFirestore();
 const tableRef = pid => db().doc(`casinoHoldem/${pid}`);
