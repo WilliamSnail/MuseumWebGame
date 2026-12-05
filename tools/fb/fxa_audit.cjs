@@ -5,11 +5,12 @@
 //           外幣每種「所有人的餘額＋鎖住的＋美金保證金」對 house.fxa.led 的合計；海外那一池 house.ext、最新日報的 gap（casBookGap）。
 //   開關沒開、欄位還沒有：照實印「還沒開」「沒有這個欄位」，不算錯。
 //   只印合計和人數，不印名字、uid、email。
-// 欄位照規劃（數值平衡實作時若改名，改下面的 F）：
+// 欄位照數值平衡 12-05 定的（實作若改名，改下面的 F）：搬家旗標 w.fxa.mig ＝ 搬家那天；外幣 w.fxa.bal、鎖住的 w.fxa.hold（{ USD, JPY, EUR }，最小單位）；
+//   帳 house.fxa.led ＝ { USD: { 來源: 最小單位 }, … }；對帳式：每種幣 Σ(bal + hold)（USD 再加開著的美金美股槓桿 margin）＝ led 那種幣的總和
 const F = {
   mig: "mig",          // w.fxa.mig：這個錢包搬過了
   curs: ["USD", "JPY", "EUR"],
-  usdMarginCents: false, // 美股槓桿的美金保證金（pos.margin，cur: "USD"）存的是美金「元」；若實作存美分改成 true
+  usdMarginCents: true, // 美股槓桿的美金保證金（pos.margin，cur: "USD"）存美分整數（數值平衡 12-05 定；舊單沒有 cur、legacy: true，保證金是籌碼）
   usdPair: "fx_usdtwd", usdScale: 1000, // stocksFx/latest 的 px.fx_usdtwd ＝ 美元兌台幣 × 1000（shared/stock/fx.js 的 FX_PAIRS）
 };
 const ST_FRAC = 10000;
