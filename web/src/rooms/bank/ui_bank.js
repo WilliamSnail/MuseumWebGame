@@ -21,7 +21,7 @@ import { flowPane } from "./bank_flow.js";
 import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js"; import { UNIT_TABS, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
 import { stNm } from "./bank_emo.js"; import { copyHelp, copyPane } from "./bank_copy.js"; // 跟單（決定 0169）
 import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
-import { inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
+import { inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, sellPer, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
 import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
 import { actDone } from "../../panels/ui_story.js";
 import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
@@ -204,10 +204,10 @@ function debtPanel(v) {
   if (!d || !d.can || !(d.owed > 0)) return null;
   const hold = v.stocks && Array.isArray(v.stocks.list) ? v.stocks.list.filter(x => x.mine > 0 && !x.halted && x.price > 0) : [];
   const rows = hold.map(x => {
-    const need = Math.min(x.mine, Math.ceil(d.owed / x.price)), enough = need * x.price >= d.owed;
+    const per = sellPer(x, v.stocks), need = Math.min(x.mine, per > 0 ? Math.ceil(d.owed / per) : x.mine), enough = need * per >= d.owed; // 美股是美金價，換成籌碼算
     return h("div", { class: "bank-row debt", role: "row" },
-      h("span", null, h("b", null, stNm(x)), h("small", null, `有 ${fmt(x.mine)} 股・現價 ${fp(x.price)}`)),
-      h("span", { class: "bank-tab-num" }, `賣 ${fmt(need)} 股`, h("small", { class: enough ? "" : "bad" }, enough ? `約 ${fmt(need * x.price)}` : "賣光也不夠")),
+      h("span", null, h("b", null, stNm(x)), h("small", null, `有 ${fmt(x.mine)} 股・現價 ${priceText(x, fp)}`)),
+      h("span", { class: "bank-tab-num" }, `賣 ${fmt(need)} 股`, h("small", { class: enough ? "" : "bad" }, enough ? `約 ${fmt(isUsd(x) ? Math.floor(need * per) : need * per)}` : "賣光也不夠")),
       h("span", { class: "bank-r" }, btn(enough ? "賣到夠還" : "全賣", () => bankDo("stock", { op: "sellDebt", id: x.id, n: enough ? "max" : x.mine }), "small bank-btn gold")));
   });
   return panel("賣股還債", `你欠 ${fmt(d.owed)}`,
@@ -226,7 +226,7 @@ function advisorPanel(v) {
     h("span", null, h("b", null, `借款 ${fmt(x.owe)}`), h("small", null, `${md5(x.due)} 到期 → 延到 ${md5(x.newDue)}，手續費 ${fmt(x.fee)}`)),
     btn("同意延期", () => confirmTrade("同意延期", [["這筆借款", fmt(x.owe)], ["改成到期", md5(x.newDue)], ["手續費（加進要還的）", fmt(x.fee), "bad"], ["延期後要還", fmt(x.owe + x.fee)]], "同意延期", () => bankDo("advisor", { op: "extend", id: x.id })), "small bank-btn gold")));
   const sellRows = a.sells.map(x => h("div", { class: "bank-adv-row" },
-    h("span", null, h("b", null, `賣 ${stNm(x)} ${fmt(x.n)} 股`), h("small", null, `${x.kind === "in" ? "館內股" : "館外股"}・手上 ${fmt(x.own)} 股・現價 ${fp(x.px)}・約還 ${fmt(x.covers)}`)),
+    h("span", null, h("b", null, `賣 ${stNm(x)} ${fmt(x.n)} 股`), h("small", null, `${x.kind === "in" ? "館內股" : "館外股"}・手上 ${fmt(x.own)} 股・現價 ${isUsd(x) ? usd(x.px) : fp(x.px)}・約還 ${fmt(x.covers)}`)),
     btn("同意賣出", () => confirmTrade("同意賣股還債", [["股票", x.name], ["賣", `${fmt(x.n)} 股`], ["約還債", fmt(x.covers), "good"]], "同意賣出", () => bankDo("stock", { op: "sellDebt", id: x.id, n: x.n })), "small bank-btn gold")));
   const verdict = !a.sells.length ? "手上沒有能賣的股票。" : a.enough ? `照這樣賣，大約還 ${fmt(a.sellTotal)}，夠還。` : `賣光也只能還約 ${fmt(a.sellTotal)}，還差 ${fmt(Math.max(0, (a.sellNeed != null ? a.sellNeed : d.total) - a.sellTotal))}。`;
   return panel("財經專員", `你欠 ${fmt(d.total)}`,

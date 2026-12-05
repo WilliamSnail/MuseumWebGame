@@ -8,14 +8,15 @@ import { addDays, taipeiDay } from "../shared/core/logic.js";
 import { OUT_NAMES_EMO } from "../shared/stock/text.js";
 import { US_IDS, usEarlyClose } from "../shared/stock/tw.js";
 import { dcUsCloseText } from "../shared/discord/us_close.js";
+import { casFxaOn } from "../shared/stock/fxa_wallet.js";
 import { US_SYMBOLS } from "./us.js";
 
 const NAMES = OUT_NAMES_EMO; // 名字前面有 emoji（11-28）
 let CACHE = { at: 0, body: null };
 // 台灣 day 那天早上要發的：美東 day 的前壹天那場（台灣早上時美股剛收的那場）
-export function usCloseBody(doc, nowMs) {
+export function usCloseBody(doc, nowMs, fxDoc) {
   const day = taipeiDay(nowMs), want = addDays(day, -1);
-  const text = doc && doc.day === want ? dcUsCloseText(doc, NAMES, US_IDS, usEarlyClose(doc.day), US_SYMBOLS) : "";
+  const text = doc && doc.day === want ? dcUsCloseText(doc, NAMES, US_IDS, usEarlyClose(doc.day), US_SYMBOLS, fxDoc) : "";
   return { day, session: want, text };
 }
 export const usClosePublic = onRequest({ cors: true, memory: "256MiB", maxInstances: 2 }, async (req, res) => {
@@ -24,7 +25,8 @@ export const usClosePublic = onRequest({ cors: true, memory: "256MiB", maxInstan
     const t = Date.now();
     if (!CACHE.body || t - CACHE.at > 300000) {
       const s = await getFirestore().doc("stocksUs/latest").get();
-      CACHE = { at: t, body: usCloseBody(s.exists ? s.data() : null, t) };
+      const x = casFxaOn() ? await getFirestore().doc("stocksFx/latest").get() : null; // 美股改用美金：寫即時匯率
+      CACHE = { at: t, body: usCloseBody(s.exists ? s.data() : null, t, x && x.exists ? x.data() : null) };
     }
     res.set("Cache-Control", "public, max-age=300");
     return res.status(200).json(CACHE.body);

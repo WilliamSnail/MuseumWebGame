@@ -11,7 +11,8 @@ import { casFill, casNum } from "../casino/core.js";
 import { casLoanFrom, casRepay, casRepayPart } from "./loan.js";
 import { casStockBackHook, casStockFeePct, casStockFix, casStockHouseFix, casStockSell } from "../stock/out.js";
 import { CAS_FXA } from "../stock/fxa_text.js";
-import { casFxaUsd, fxaUsdRate } from "../stock/fxa_us.js";
+import { casFxaUsd, fxaFxNow, fxaUsdRate } from "../stock/fxa_us.js";
+import { casFxaQueue } from "../stock/fxa.js";
 import { IN_IDS, casInFix, casInPrice, casInSell } from "../stock/in.js";
 import { OUT_STOCKS } from "../stock/text.js";
 import { US_IDS } from "../stock/tw.js";
@@ -38,6 +39,14 @@ export function casDebtOwed(w, t) {
 // 畫面要的：有欠款才有「賣股還債」
 export function casDebtView(w, t) { const d = casDebtOwed(w, t); return { owed: d.total, neg: d.neg, loans: d.loans.length, can: d.total > 0 }; }
 
+// 美股賣 1 股現在換回多少籌碼（手續費、證交稅、換匯價差扣完）；沒有即時匯率回 null。賣股還債和財經專員的計畫用同一個
+export function casDebtUsPer(house, id, px) {
+  const rate = fxaUsdRate(house);
+  if (!rate) return null;
+  return px * (1 - casStockFeePct(id) / 100 - NUM.casino.stock.taxUs / 100) * (rate * (1 - (+NUM.casino.fxa.spread["USD-TWD"] || 0) / 100));
+}
+// 上一筆賣股還債的美金還在換
+export const casDebtWaiting = w => !!(w && w.fxa && Array.isArray(w.fxa.q) && w.fxa.q.some(q => q && q.debt));
 // 賣 shares 股（"max" ＝賣到剛好夠還）還債。id 是館外或館內的股票
 export function casSellForDebt(w, house, id, shares, day, t) {
   const D = casDebtOwed(w, t);
@@ -49,10 +58,14 @@ export function casSellForDebt(w, house, id, shares, day, t) {
   let px;
   if (isIn) { const pr = casInPrice(house, id, day, t); if (pr.halted) return { ok: false, reason: CAS_DEBT.halt }; px = pr.px; }
   else px = casStockHouseFix(house).px[id];
-  const usd = casFxaUsd(id), rate = usd ? fxaUsdRate(house) : 1; // 美股改用美金：賣掉的美金自動換回籌碼，換到才還（決定 0177）
-  if (usd && !rate) return { ok: false, reason: CAS_FXA.stale };
-  if (usd && w.fxa && Array.isArray(w.fxa.q) && w.fxa.q.some(q => q && q.debt)) return { ok: false, reason: CAS_DEBT.waiting };
-  const feePct = casStockFeePct(id) / 100, taxRate = (isIn || !US_IDS.includes(id) ? NUM.casino.stock.taxPct : NUM.casino.stock.taxUs) / 100, perShare = px * (1 - feePct - taxRate) * (usd ? rate * (1 - (+NUM.casino.fxa.spread["USD-TWD"] || 0) / 100) : 1); // 賣 1 股拿到的錢（扣手續費、證交稅）
+  const usd = casFxaUsd(id), usPer = usd ? casDebtUsPer(house, id, px) : null; // 美股改用美金：賣掉的美金自動換回籌碼，換到才還（決定 0177）
+  if (usd && usPer === null) return { ok: false, reason: CAS_FXA.stale };
+  if (usd && casDebtWaiting(w)) return { ok: false, reason: CAS_DEBT.waiting };
+  if (usd) { // 換回籌碼現在排得進去嗎（匯率停住、休市就排不進去）：排不進去就不要先把股票賣掉，不然美金留著、債沒還。拿一個丟掉用的空錢包試排
+    const p = casFxaQueue({ chips: 0, fxa: { bal: { USD: 1 } } }, house, { kind: "sellBack", from: "USD", to: "TWD", amt: 1 }, day, t == null ? fxaFxNow(house) : t);
+    if (!p.ok) return { ok: false, reason: p.reason };
+  }
+  const feePct = casStockFeePct(id) / 100, taxRate = (isIn || !US_IDS.includes(id) ? NUM.casino.stock.taxPct : NUM.casino.stock.taxUs) / 100, perShare = usd ? usPer : px * (1 - feePct - taxRate); // 賣 1 股拿到的錢（扣手續費、證交稅）
   const need = Math.max(1, Math.ceil(D.total / perShare)); // 剛好夠還要賣幾股
   const n = shares === "max" ? Math.min(need, have0) : Math.floor(Number(String(shares == null ? "" : shares).replace(/[,，\s]/g, "")));
   if (!Number.isFinite(n) || n <= 0) return { ok: false, reason: CAS_DEBT.bad };

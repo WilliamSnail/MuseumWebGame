@@ -368,43 +368,53 @@ async function playerInvest(db, name) {
   const url = p => require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", p)).href;
   const { casStockViewAll } = await import(url("stock/out.js"));
   const { casStockLevView } = await import(url("stock/lev.js"));
+  const { casFxApply } = await import(url("stock/fx_trade.js"));
+  const { casFxaOn, casFxaRates, casFxaWorth } = await import(url("stock/fxa_wallet.js"));
   const { taipeiDay } = await import(url("core/logic.js"));
   const hs = await db.doc("casinoHouse/main").get();
   const house = hs.exists ? JSON.parse(hs.data().data || "{}") : {};
   const t = Date.now(), day = taipeiDay(t);
   const nz = v => (Number.isFinite(+v) ? +v : 0), fmt = n => Math.round(nz(n)).toLocaleString("en-US"), px = n => nz(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  // 美股改用美金（決定 0177）：美股的價、市值是美金（前面加 $），合計照即時匯率換成籌碼
+  const fxs = casFxaOn() ? await db.doc("stocksFx/latest").get() : null, fxDoc = fxs && fxs.exists ? fxs.data() : null;
+  const house2 = () => { const h = JSON.parse(JSON.stringify(house)); if (fxDoc) casFxApply(h, fxDoc); return h; };
+  const rate = casFxaOn() ? casFxaRates(house2()).USD : 0, usd = n => `${nz(n) < 0 ? "-" : ""}$${Math.abs(nz(n)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   for (const [i, d] of hits.entries()) {
     const ws = await db.doc(`casinoWallets/${d.id}`).get();
     if (!ws.exists) { console.log(`#${i + 1}：沒有錢包（還沒進過賭場、銀行）`); continue; }
     const w = JSON.parse(ws.data().data || "{}");
     const S0 = JSON.parse(JSON.stringify(w.stk || {}));
-    const v = casStockViewAll(w, JSON.parse(JSON.stringify(house)), day, null, []);
-    const L = casStockLevView(w, JSON.parse(JSON.stringify(house)), day, t);
+    const v = casStockViewAll(w, house2(), day, null, []);
+    const L = casStockLevView(w, house2(), day, t);
     const own = v.list.filter(x => x.mine > 0);
     let val = 0, cost = 0;
     console.log(`#${i + 1}　籌碼 ${fmt(w.chips)}　（${day}）`);
     console.log("  持股：" + (own.length ? "" : "（沒有）"));
     for (const x of own) {
-      val += nz(x.value); cost += nz(x.costTotal);
-      console.log(`    ${x.name}（${x.market === "in" ? "館內" : x.market === "us" ? "美股" : "台股"}）${fmt(x.mine)} 股　現價 ${px(x.price)}　市值 ${fmt(x.value)}　成本 ${fmt(x.costTotal)}　帳面 ${x.pnl >= 0 ? "+" : ""}${fmt(x.pnl)}${x.locked ? `　掛單鎖住 ${fmt(x.locked)} 股` : ""}`);
+      const u = x.cur === "USD", money = u ? usd : fmt;
+      val += u ? nz(x.valueTwd) : nz(x.value); cost += u ? Math.round(nz(x.costTotal) * rate) : nz(x.costTotal);
+      console.log(`    ${x.name}（${x.market === "in" ? "館內" : x.market === "us" ? "美股" : "台股"}）${fmt(x.mine)} 股　現價 ${u ? usd(x.price) : px(x.price)}　市值 ${money(x.value)}${u ? `（約 ${fmt(x.valueTwd)} 籌碼）` : ""}　成本 ${money(x.costTotal)}　帳面 ${x.pnl >= 0 ? "+" : ""}${money(x.pnl)}${x.locked ? `　掛單鎖住 ${fmt(x.locked)} 股` : ""}`);
     }
     if (own.length) console.log(`    合計：市值 ${fmt(val)}　成本 ${fmt(cost)}　帳面 ${val - cost >= 0 ? "+" : ""}${fmt(val - cost)}`);
     const pos = (L && L.positions) || [];
     console.log("  槓桿／放空：" + (pos.length ? "" : "（沒有）"));
     let mg = 0;
-    for (const p of pos) { mg += nz(p.margin); console.log(`    ${p.name} ${p.side === "long" ? "做多" : "放空"} ${p.lev} 倍　${fmt(p.qty)} 股　進場 ${px(p.entry)}　現價 ${px(p.now)}　保證金 ${fmt(p.margin)}　帳面 ${p.pnl >= 0 ? "+" : ""}${fmt(p.pnl)}`); }
+    let mgUsd = 0; // 美金保證金換成籌碼的（淨值裡算在外幣那一塊，不重複加）
+    for (const p of pos) { const u = p.cur === "USD", money = u ? usd : fmt, price = u ? usd : px; mg += nz(u ? p.marginTwd : p.margin); if (u) mgUsd += nz(p.marginTwd); console.log(`    ${p.name} ${p.side === "long" ? "做多" : "放空"} ${p.lev} 倍　${fmt(p.qty)} 股　進場 ${price(p.entry)}　現價 ${price(p.now)}　保證金 ${money(p.margin)}　帳面 ${p.pnl >= 0 ? "+" : ""}${money(p.pnl)}`); }
     if (pos.length) console.log(`    保證金合計 ${fmt(mg)}`);
     const od = Array.isArray(S0.orders) ? S0.orders : [];
-    console.log(`  掛單 ${od.length} 張${od.length ? "：" + od.map(o => `${o.kind === "buy" ? "買" : o.kind === "sell" ? "賣" : "停損"} ${o.id} ${fmt(o.n)} 股 @${px(o.px)}`).join("、") : ""}　買單鎖住的籌碼 ${fmt(S0.hold)}`);
+    console.log(`  掛單 ${od.length} 張${od.length ? "：" + od.map(o => `${o.kind === "buy" ? "買" : o.kind === "sell" ? "賣" : "停損"} ${o.id} ${fmt(o.n)} 股 @${o.cur === "USD" ? usd(o.px) : px(o.px)}`).join("、") : ""}　買單鎖住的籌碼 ${fmt(S0.hold)}`);
     const lv = w.lev || {};
     console.log(`  累計：現股賣出賺賠（扣稅前）${fmt(S0.gain)}　現股手續費 ${fmt(S0.fee)}　槓桿賺賠 ${fmt(lv.gain)}　槓桿手續費＋利息 ${fmt(lv.fee)}`);
+    const fxa = casFxaOn() && w.fxa ? casFxaWorth(w, house2()) + nz(w.fxa.holdTwd) : 0;
+    if (casFxaOn()) console.log(`  外資帳戶：美金餘額 ${usd(nz(w.fxa && w.fxa.bal && w.fxa.bal.USD) / 100)}　外幣和鎖住的籌碼約 ${fmt(fxa)} 籌碼　美股累計賣出賺賠 ${usd(nz(S0.gainUsd) / 100)}　手續費 ${usd(nz(S0.feeUsd) / 100)}　匯率 ${rate}`);
     console.log(`  投入合計（持股成本＋保證金＋買單鎖住）：${fmt(cost + mg + nz(S0.hold))}`);
     const ln = w.loan && Array.isArray(w.loan.list) ? w.loan.list : [], owe = ln.reduce((s, x) => s + nz(x && x.owe), 0); // 11-17 翊文：「好，加借款」
     console.log(`  借款：${ln.length ? `${ln.length} 筆，要還合計 ${fmt(owe)}（借了 ${fmt(ln.reduce((s, x) => s + nz(x && x.amt), 0))}）` : "（沒有）"}　借款額度 ${fmt(w.loan && w.loan.limit)}`);
     for (const x of ln) console.log(`    借 ${x.day || "-"}　本金 ${fmt(x.amt)}　要還 ${fmt(x.owe)}　到期 ${x.due || "-"}${x.due && x.due < day ? "（逾期）" : ""}${x.ext ? `　延期 ${x.ext} 次` : ""}`);
     const lvOwed = Array.isArray(lv.owed) ? lv.owed.reduce((s, e) => s + nz(e && e.amt), 0) : 0;
     if (lvOwed) console.log(`  槓桿強平欠的：${fmt(lvOwed)}`);
-    console.log(`  淨值（籌碼＋市值＋保證金＋買單鎖住 − 借款${lvOwed ? "、槓桿欠的" : ""}）：${fmt(nz(w.chips) + val + mg + nz(S0.hold) - owe - lvOwed)}`);
+    console.log(`  淨值（籌碼＋市值＋保證金＋買單鎖住 − 借款${lvOwed ? "、槓桿欠的" : ""}）：${fmt(nz(w.chips) + val + mg - (fxa ? mgUsd : 0) + fxa + nz(S0.hold) - owe - lvOwed)}`);
   }
 }
 // 只讀：館方投資（house.inv）的兩個池子、每天記的價、股價換比例的紀錄（11-17 翊文：館方投資帳面 +57280%、又寫「館方虧太多」→ 查持股有沒有跟著換比例）。

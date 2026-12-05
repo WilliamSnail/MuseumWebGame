@@ -70,7 +70,7 @@ function gather() {
   return {
     rows: JSON.parse(JSON.stringify(G.PASS_SOURCES)), gaps: JSON.parse(rd("tools/check/pass_gaps.json")),
     saveKeys: { P: Object.keys(G.newProfile("challenge")), W: Object.keys(G.casWalletNew()) },
-    lazy: ["P.casinoTitle", "W.food", "W.cp"], // 沒有存檔預設值、第壹次戴稱號才長出來的欄位（登記表有寫，不算拿掉）
+    lazy: ["P.casinoTitle", "W.food", "W.cp", "W.fxa"], // 沒有存檔預設值、第壹次戴稱號才長出來的欄位（登記表有寫，不算拿掉）
      listExports, passOut: JSON.parse(JSON.stringify(G.passView(P, { signins: 3 }))), casOut: JSON.parse(JSON.stringify(G.casPassView(W, null))), uiSrc, pubKeys: Object.keys(G.cleanHallView({ open: true })),
   };
 }

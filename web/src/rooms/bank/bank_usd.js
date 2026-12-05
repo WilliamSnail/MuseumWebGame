@@ -22,6 +22,8 @@ const up2 = v => Math.ceil(v * 100 - 1e-6) / 100, down2 = v => Math.floor(v * 10
 
 // ---------- 價錢和市值 ----------
 export const priceText = (s, fp) => (isUsd(s) ? usd(s.price) : fp(s.price));
+// 賣股還債列表用：賣壹股大約拿回多少籌碼。美股是美金價，照即時匯率扣手續費、稅、匯差（跟 shared/bank/debt.js 的 casDebtUsPer 壹樣）；其他股就是現價
+export const sellPer = (s, S) => (isUsd(s) ? s.price * (1 - (s.fee || 0) - (s.tax || 0)) * (((S.fxa && S.fxa.rate) || 0) * (1 - (+NUM.casino.fxa.spread["USD-TWD"] || 0) / 100)) : s.price);
 // 行情表價格下面的小字：約多少籌碼
 export const twdNote = s => (isUsd(s) && s.twd > 0 ? approx(s.twd) : "");
 // 美股的某個欄位換成籌碼（持倉合計用；市值伺服器有給）

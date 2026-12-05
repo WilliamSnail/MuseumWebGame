@@ -32,6 +32,8 @@ export function casFxaMigHouse(house) {
   }
   const I = house.inv; // 館方投資：池子的成本留籌碼，只換歷史價
   if (mgBox(I)) { mgSeries(I.hx, fx); mgEach(I.px, fx); mgEach(I.lastPx, fx); }
+  // 世界單位健康值、各市場景氣拿「第一次看到的價」「上次的價」當基準（shared/world/core.js）：基準跟著換成美金，不捨入，比率才接得上
+  for (const m of [house.wh && house.wh.base, house.mk && house.mk.p]) if (mgBox(m)) for (const id of US_IDS) if (m[id] > 0) m[id] = m[id] / fx;
   H.fxaMig = { fx, day: H.day || "", todo: days };
   return H.fxaMig;
 }
