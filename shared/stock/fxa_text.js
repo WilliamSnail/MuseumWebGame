@@ -34,6 +34,11 @@ export const CAS_FXA = {
   buyQueued: "{name}：用籌碼付，大約壹到兩分鐘後換匯成交。",
   buyDropped: "{name}：沒等到匯率就收盤或停盤了，這張單取消，籌碼退回。",
   sellBackQueued: "賣到的美金排進換匯了，大約壹到兩分鐘換回籌碼。",
+  sellDropped: "{name}：沒換到匯率，賣到的美金留在外資帳戶。",
+  buyOwe: "{name}：欠錢的時候不能換外幣，這張單取消，籌碼退回。",
+  fillOwe: "換匯沒成交：欠錢的時候不能換外幣，籌碼退回。",
+  liquidated: "欠款要還：{paid} {cur}照現在的匯率換回 {got} 籌碼。",
+  lockBack: "欠款要還：排著的換匯退回 {n} 籌碼。",
 };
 export const CAS_FXA_UI = {
   tab: "外資帳戶", spot: "現貨", lev: "槓桿",

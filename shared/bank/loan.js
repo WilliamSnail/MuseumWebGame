@@ -11,6 +11,7 @@ import { backFromWork, sendToWork, workBench } from "../social/visitors.js";
 import { casWorldOut, casWorldRoom, casHouseMove, casMint } from "../casino/book.js";
 import { gbCollect, gbRoom, gbSplitOn, wtLed, wuDebit } from "../world/core.js";
 import { casFill, casNum, casIsObj, casNz, casAddDays, casDaysBetween } from "../casino/core.js";
+import { casFxaLiquidate } from "../stock/fxa.js";
 
 // ---------- 跟 Yuga 借錢（決定 0064，取代原本的免費救濟） ----------
 // w.loan：{ limit 現在的額度, list 沒還的借款 [{ id, amt 借了多少, owe 要還多少, day 哪天借, due 最晚哪天還 }], seq 下壹筆的編號,
@@ -232,6 +233,7 @@ export function casLoanSplit(w, id, k, g, day, house) {
 // 到期被直接扣掉的錢交給莊家（伺服器每個賭場交易讀到莊家時叫）。回傳交了多少
 export function casLoanToHouse(w, house) {
   const L = w && w.loan;
+  if (house && w && w.chips < 0 && w.fxa) casFxaLiquidate(w, house, -w.chips, house.day, 0); // 到期扣到負的：外資帳戶的外幣先換回來（決定 0177）。莊家還沒掛匯率時由 casFxaSweep 補做
   if (L && house && L.toGb > 0 && gbSplitOn(house)) { const g = Math.floor(L.toGb); gbCollect(house, g, Math.floor(casNz(L.toGbAmt))); L.toGb = 0; L.toGbAmt = 0; } // 新借款扣的：交給佩佩銀行（決定 0130）
   if (!L || !house || !(L.toHouse > 0)) return 0;
   const n = Math.floor(L.toHouse);
