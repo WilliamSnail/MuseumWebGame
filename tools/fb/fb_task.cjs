@@ -295,13 +295,36 @@ async function houseLedger(db) {
 // 只讀：壹位館友的投資（11-17 翊文：「能問一下 玩家 YUGA chu投資了多少嗎」）。照名字（members 的 nick，大小寫、空白不計）找錢包，
 //   用銀行畫面同壹套算法（casStockViewAll、casStockLevView）印持股、成本、市值、帳面賺賠、槓桿部位、掛單、累計賣出賺賠和手續費。
 //   名字在紀錄裡被 --mask 遮成 ***；不印 uid、email。館內股的盤中價要亂數祕密（這裡沒有），用今天的開盤價估。
+// 照名字找館友（player-invest、copy-status 共用；12-05 翊文：「加部分比對」）。
+//   先找暱稱完全壹樣的（大小寫、空白不計）；沒有的話，找暱稱「含有」這幾個字的。
+//   部分比對只有壹位就用他；好幾位就不選，只印遮過的提示（第壹個字＋幾個字），因為 repo 公開、Actions 的紀錄別人也看得到。
+//   docs：[{ id, nick }]。回傳 { hits, how: "exact" | "part" | "none" | "many", hint: [遮過的暱稱] }
+const nickKey = s => String(s || "").replace(/\s+/g, "").toLowerCase();
+const nickHint = s => { const a = Array.from(String(s || "").replace(/\s+/g, "")); return a.length ? `${a[0]}${"＊".repeat(Math.max(0, a.length - 1))}（${a.length} 字）` : "（沒有暱稱）"; };
+function findMembers(docs, name) {
+  const k = nickKey(name);
+  if (!k) return { hits: [], how: "none", hint: [] };
+  const exact = docs.filter(d => nickKey(d.nick) === k);
+  if (exact.length) return { hits: exact, how: "exact", hint: [] };
+  const part = docs.filter(d => nickKey(d.nick).includes(k));
+  if (part.length === 1) return { hits: part, how: "part", hint: [] };
+  if (part.length > 1) return { hits: [], how: "many", hint: part.map(d => nickHint(d.nick)) };
+  return { hits: [], how: "none", hint: [] };
+}
+// 找人：印找到的方式；找不到、好幾位就設 exitCode 並回傳空的
+function pickMembers(ms, name) {
+  const r = findMembers(ms.docs.map(d => ({ id: d.id, nick: (d.data() || {}).nick, doc: d })), name);
+  if (r.how === "part") console.log("暱稱沒有完全壹樣的，用部分比對找到壹位");
+  if (r.how === "many") { console.log(`暱稱含有這幾個字的有 ${r.hint.length} 位，請多打幾個字：` + r.hint.join("、")); process.exitCode = 1; }
+  if (r.how === "none") { console.log("找不到這個名字的館友（比對 members 的暱稱，不分大小寫、空白；也試過部分比對）"); process.exitCode = 1; }
+  return r.hits.map(h => h.doc);
+}
 // 只讀：跟單（見檔頭 copy-status）
 async function copyStatus(db, name) {
-  const key = x => String(x || "").replace(/s+/g, "").toLowerCase();
   const ms = await db.collection("members").get(), nick = {};
   ms.docs.forEach(d => { nick[d.id] = d.data().nick; });
-  const hits = ms.docs.filter(d => key(d.data().nick) === key(name));
-  if (!hits.length) { console.log("找不到這個名字的館友"); process.exitCode = 1; return; }
+  const hits = pickMembers(ms, name);
+  if (!hits.length) return;
   const url = p => require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", p)).href;
   const { casCopyEquity } = await import(url("casino/copy.js"));
   const hs = await db.doc("casinoHouse/main").get();
@@ -336,10 +359,9 @@ async function copyStatus(db, name) {
   }
 }
 async function playerInvest(db, name) {
-  const key = s => String(s || "").replace(/\s+/g, "").toLowerCase();
   const ms = await db.collection("members").get();
-  const hits = ms.docs.filter(d => key(d.data().nick) === key(name));
-  if (!hits.length) { console.log("找不到這個名字的館友（比對 members 的暱稱，不分大小寫、空白）"); process.exitCode = 1; return; }
+  const hits = pickMembers(ms, name);
+  if (!hits.length) return;
   if (hits.length > 1) console.log(`同名的有 ${hits.length} 位，壹位壹位列`);
   const url = p => require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", p)).href;
   const { casStockViewAll } = await import(url("stock/out.js"));
@@ -546,4 +568,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error("沒做成：" + String(e.message || e).split("\n")[0].slice(0, 300)); process.exit(1); });
-module.exports = { ACTIONS, parseTask, planTask, econPick, econCrc, houseLedger, worldStatus, digestText };
+module.exports = { ACTIONS, parseTask, planTask, econPick, econCrc, houseLedger, worldStatus, digestText, findMembers };
