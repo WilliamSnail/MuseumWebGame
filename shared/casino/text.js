@@ -325,7 +325,7 @@ export const CAS_BOND = {
   noteIou: "債權憑證補付 {n}，還欠你 {left}。",
   rule: "不能提早贖回、不能轉讓。利息照持有天數算，越早買越多。莊家還不出來時館方先墊，再不夠就開債權憑證，之後補付。",
 };
-// 股票（11-14，shared/casino/stock.js）。草稿，Yuga 可以改
+// 股票（11-14，shared/stock/out.js）。草稿，Yuga 可以改
 export const CAS_STOCK = {
   div: { pay: "「{name}」除息：你除息前持有的 {n} 股，每股配 {each}，共 {got}，扣股利所得稅 {tax}，實拿 {net}。", split: "「{name}」除權（配股）：你除權前持有的 {n} 股，多配 {bonus} 股，零股補給你現金 {cash}。" },
   peg: { split: "「{name}」改成照真實股價的比例：你的 {from} 股換成 {to} 股，市值不變，零頭 {rem} 籌碼補給你；這支的掛單已經取消，鎖住的籌碼退回。" },

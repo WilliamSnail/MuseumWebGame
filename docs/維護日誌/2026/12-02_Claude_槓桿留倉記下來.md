@@ -21,7 +21,7 @@ PR: 無
 
 ## 怎麼確認的
 
-- 讀過 shared/casino/stock_lev.js 的 casLevSweep：現在所有槓桿、放空都在收盤或換日自動平倉（flat）。
+- 讀過 shared/stock/lev.js 的 casLevSweep：現在所有槓桿、放空都在收盤或換日自動平倉（flat）。
 
 ## 還沒做、要注意
 

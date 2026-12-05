@@ -1,4 +1,4 @@
-// 外匯的字（決定 0171，shared/casino/fx.js）。畫面上的字用「壹」
+// 外匯的字（決定 0171，shared/stock/fx_trade.js）。畫面上的字用「壹」
 export const CAS_FX = {
   off: "外匯還沒開放。",
   bad: "看不懂要下什麼單。",

@@ -14,8 +14,8 @@
 import { NUM } from "../core/config.js";
 import { WORLD_UNITS } from "../world/roster.js";
 import { whName, wmB, wtLed, wmOfUnit, wuAmounts, wuCredit, wuDebit, wuFix } from "../world/core.js";
-import { casCount, casHouseCover, casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolGain, casWorldOut } from "./book.js";
-import { casInIdx } from "./stock_in.js";
+import { casCount, casHouseCover, casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolGain, casWorldOut } from "../casino/book.js";
+import { casInIdx } from "./in.js";
 import { casTradeLog, casTradeMarkOrder } from "./trade_log.js";
 import { hashStr } from "../core/logic_base.js";
 // 集團股的手續費 %（決定 0137）：feeOut.grp，沒寫就用 feePct

@@ -6,7 +6,7 @@ import { ticketBox } from "./bank_ticket.js";
 import { btn, h } from "../../core/ui_core.js";
 import { NUM } from "../../../../shared/core/config.js";
 
-const FRAC = 10000; // 萬分之壹股（跟 shared/casino/stock.js 的 ST_FRAC 壹樣）
+const FRAC = 10000; // 萬分之壹股（跟 shared/stock/out.js 的 ST_FRAC 壹樣）
 const MODE_KEY = "bankTradeMode";
 const fmt = n => Number(n).toLocaleString("en-US");
 const wan = n => `${fmt(n / 10000)} 萬`;

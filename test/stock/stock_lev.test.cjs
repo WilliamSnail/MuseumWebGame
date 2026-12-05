@@ -1,4 +1,4 @@
-// 股票槓桿、放空、當沖、信用等級（11-14，規劃 2.8b、2.8j）：node test/stock/casino_stock_lev.test.cjs（npm test 也會跑）
+// 股票槓桿、放空、當沖、信用等級（11-14，規劃 2.8b、2.8j）：node test/stock/stock_lev.test.cjs（npm test 也會跑）
 // 保證金算術、強平價、盤中檢查（含跳空穿過）、收盤自動平倉、放空損益、各種上限、信用等級、館內股（莊家）和台股（已知世界）兩種對手盤的帳都對得上。
 const assert = require("assert");
 const { load: load0 } = require("../load_shared.cjs");

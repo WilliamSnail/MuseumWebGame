@@ -10,15 +10,15 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { NUM } from "../shared/core/config.js";
 import { taipeiDay } from "../shared/core/logic.js";
 import { casWalletFix } from "../shared/casino/wallet.js";
-import { casStockBuyAmt, casStockSellAmt, casStockBuy, casStockSell, casStockViewAll, STOCK_IDS } from "../shared/casino/stock.js";
-import { casLevClose, casLevGapWhy, casLevSet } from "../shared/casino/stock_lev.js";
+import { casStockBuyAmt, casStockSellAmt, casStockBuy, casStockSell, casStockViewAll, STOCK_IDS } from "../shared/stock/out.js";
+import { casLevClose, casLevGapWhy, casLevSet } from "../shared/stock/lev.js";
 import { CAS_COPY } from "../shared/casino/copy_text.js";
 import { casCopyAdd, casCopyDebt, casCopyFix, casCopyLeadOpen, casCopyTouch, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopySync, casCopyView } from "../shared/casino/copy.js";
 import { OUT_STOCKS } from "../shared/stock/text.js";
 import { needMember, now } from "../coop/party.js";
 import { levStock, no, playCore, shape } from "./casino.js";
 import { fxRun } from "../stock/stock_fx.js";
-import { casFxCancel, casFxClose, casFxOrder, casFxView } from "../shared/casino/fx.js";
+import { casFxCancel, casFxClose, casFxOrder, casFxView } from "../shared/stock/fx_trade.js";
 import { FX_IDS } from "../shared/stock/fx.js";
 
 const db = () => getFirestore();

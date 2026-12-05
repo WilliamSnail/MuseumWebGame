@@ -1,4 +1,4 @@
-// 館外股票照「真實股價的比例」（11-14，規劃 2.8h）：node test/stock/casino_stock_peg.test.cjs（npm test 也會跑）
+// 館外股票照「真實股價的比例」（11-14，規劃 2.8h）：node test/stock/stock_peg.test.cjs（npm test 也會跑）
 // 第壹次換比例（價位、持股照比例換股數市值不變、零頭用籌碼補、掛單取消退回、記帳）、之後每天開盤拉回（上限小於手續費加 drag，賺不到）、真實價怎麼拿、畫面欄位、守恆。數字讀 NUM。
 const assert = require("assert");
 const load = () => { const G = require("../load_shared.cjs").load(); G.NUM.casino.stock.direct = false; return G; }; // 這份測的是舊模型（錨點、橋、drag、拉回）；直接用真實價（2.8l）的在 stocks_direct.test.cjs
@@ -125,7 +125,7 @@ T("畫面：館外每支多 real（代號、真實價、真實漲跌）和 mult�
 });
 T("shared 裡沒有寫死真實代號（代號只在 functions）", G => {
   const fs = require("fs"), path = require("path");
-  for (const f of ["stock/text.js", "casino/stock.js", "stock/tw.js", "casino/text.js"]) {
+  for (const f of ["stock/text.js", "stock/out.js", "stock/tw.js", "casino/text.js"]) {
     const src = fs.readFileSync(path.join(__dirname, "..", "..", "shared", f), "utf8");
     assert.ok(!/\b(NVDA|AMD|AAPL|TSLA|MSFT|QQQ|2330|2454|2317|2308|2412|2382|6669|3661|1519|2609|2618|1513|1795|4743|9958|1609)\b/.test(src.replace(/\/\/.*$/gm, "")), f + " 不能有真實代號");
   }

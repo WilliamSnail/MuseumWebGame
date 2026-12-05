@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 修正
-範圍: [shared/casino/stock.js, shared/casino/text.js, shared/core/config.js, web/src/rooms/bank/bank_amount.js, web/src/rooms/bank/ui_bank.js, test/stock/casino_stock_frac.test.cjs]
+範圍: [shared/stock/out.js, shared/casino/text.js, shared/core/config.js, web/src/rooms/bank/bank_amount.js, web/src/rooms/bank/ui_bank.js, test/stock/stock_frac.test.cjs]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；npm run build 成功；npm run econ:check 0 沒過；npm run ui:check 只剩地下收藏庫開發預覽的舊問題
