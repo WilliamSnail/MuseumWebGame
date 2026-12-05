@@ -38,7 +38,7 @@ const INFINITE_ALLOW = {
   "mood.css": { names: ["rm-sway", "rm-stkbob", "rm-roll", "rm-neon", "rm-smoke", "rm-smoke-bg", "rm-glowpulse"], why: "房間氣氛效果（旗幟、霓虹、煙、光暈），這是整個氣氛系統的本體" },
   "onescreen.css": { names: ["fusion-orb"], why: "融合祭壇的光球" },
   "route.css": { names: ["rt-march", "rt-bob"], why: "地下地圖：可走的路在流動、棋子輕輕浮動" },
-  "theme3.css": { names: ["tipsy", "hueSpin", "wiggle", "twinkle", "idleStir", "dkBlink"], why: "收藏品和佩佩的小動作（醉、彩虹、搖、閃星、書脊騷動、眼睛眨）" },
+  "theme_skin.css": { names: ["tipsy", "hueSpin", "wiggle", "twinkle", "idleStir", "dkBlink"], why: "收藏品和佩佩的小動作（醉、彩虹、搖、閃星、書脊騷動、眼睛眨）" },
   "ui.css": { names: ["wobble", "breathe", "blink", "spin", "shakehand"], why: "低理智的晃動、佩佩呼吸眨眼、轉盤、手抖（bout）" },
 };
 // 5. 改名對照：舊名 → 新名。新名要在 table（CAS_MENU 的品項名／TASK_GIVERS 的名字）裡找得到。改名時加壹行。
@@ -122,7 +122,7 @@ function infiniteNames(css) {
 function checkInfinite(files, read = defaultRead, allow = INFINITE_ALLOW) {
   const bad = [];
   for (const f of files) {
-    const m = f.match(/^web\/src\/css\/([^/]+\.css)$/);
+    const m = f.match(/^web\/src\/css\/(?:.+\/)?([^/]+\.css)$/); // 12-05 起 css 分子資料夾：白名單照檔名
     if (!m) continue;
     const okNames = (allow[m[1]] || {}).names || [];
     for (const name of new Set(infiniteNames(read(f)))) {
@@ -130,7 +130,7 @@ function checkInfinite(files, read = defaultRead, allow = INFINITE_ALLOW) {
     }
   }
   for (const [file, v] of Object.entries(allow)) {
-    const f = "web/src/css/" + file;
+    const f = files.find(x => /^web\/src\/css\//.test(x) && x.endsWith("/" + file)) || "web/src/css/" + file;
     if (!files.includes(f)) { bad.push(`INFINITE_ALLOW 的 ${file} 已經沒有這個檔了，拿掉`); continue; }
     const have = new Set(infiniteNames(read(f)));
     for (const n of v.names) if (!have.has(n)) bad.push(`INFINITE_ALLOW 的 ${file}／${n} 已經沒有 infinite 了，從白名單拿掉`);
@@ -257,10 +257,10 @@ const NAME_SCOPE = f => /^(shared|web\/src|functions|tools|test)\/.*\.(js|cjs|mj
 // ---------- 6. 錢的漲跌顏色 ----------
 // 「css 檔名|選擇器」→ 原因。不是錢的漲跌（技能、劇情、預告）才准寫死色碼
 const MONEY_ALLOW = {
-  "theme3.css|.cand-sk.up i": "技能成長（融合候選），不是錢",
-  "theme3.css|.cand-sk.down i": "技能成長（融合候選），不是錢",
+  "theme_skin.css|.cand-sk.up i": "技能成長（融合候選），不是錢",
+  "theme_skin.css|.cand-sk.down i": "技能成長（融合候選），不是錢",
   "fight.css|.fg-pop.up": "打怪的紫色彈字（成長），不是錢",
-  "lobby2.css|.hl-i.up": "頭條「即將發生」的斜體，不是漲跌",
+  "lobby.css|.hl-i.up": "頭條「即將發生」的斜體，不是漲跌",
   "bank.css|.bank-book .bank-chg.tag.up": "漲跌標籤是貼圖，字是深咖啡色壓在圖上，不是紅綠字",
   "bank.css|.bank-book .bank-chg.tag.down": "同上",
   "casino.css|.cas-econ-stage.k-win p.last": "拚經濟小遊戲的結語（金色），不是籌碼輸贏",
@@ -278,12 +278,12 @@ function moneyFindings(css) {
 function checkMoney(files, read = defaultRead, allow = MONEY_ALLOW) {
   const bad = [];
   for (const f of files) {
-    const m = f.match(/^web\/src\/css\/([^/]+\.css)$/);
+    const m = f.match(/^web\/src\/css\/(?:.+\/)?([^/]+\.css)$/); // 12-05 起 css 分子資料夾：白名單照檔名
     if (!m) continue;
     for (const s of new Set(moneyFindings(read(f)))) if (!allow[m[1] + "|" + s]) bad.push(`${f}：「${s}」寫死了顏色。錢的漲跌要用 var(--money-up)（賺、漲＝紅）／var(--money-down)（賠、跌＝綠），見 docs/規則/介面配色.md；不是錢的才加進 tools/check/code_rules.cjs 的 MONEY_ALLOW 並寫原因`);
   }
   for (const k of Object.keys(allow)) {
-    const [file, sel] = k.split("|"), f = "web/src/css/" + file;
+    const [file, sel] = k.split("|"), f = files.find(x => /^web\/src\/css\//.test(x) && x.endsWith("/" + file)) || "web/src/css/" + file;
     if (!files.includes(f)) { bad.push(`MONEY_ALLOW 的 ${file} 已經沒有這個檔了，拿掉`); continue; }
     if (!moneyFindings(read(f)).includes(sel)) bad.push(`MONEY_ALLOW 的 ${k} 已經沒有寫死色碼了，從白名單拿掉`);
   }

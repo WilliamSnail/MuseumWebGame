@@ -3,7 +3,7 @@
 //  翊文 11-09：「每日簽到要先做，可以獲得一些東西，每周全簽到也可以獲得 特別項目」
 //             「遊戲要有一個簽到的日曆看看每日簽到程度，以及節日特別活動」「收到的東西馬上能用」
 //             「每日有特別的節日時，外觀主題要改一下下(當天而已)」「節慶也要新增節慶相關的畫廊的畫或雕像等等的藝術品」
-//  規則在 shared/social/signin.js、shared/story/holidays.js；樣式在 css/signin.css。
+//  規則在 shared/social/signin.js、shared/story/holidays.js；樣式在 css/panels/signin.css。
 //  入口：
 //    - 進館後在大廳跳一張簽到卡（公佈欄先：ui_board.js 的 autoBoard 決定好了才跳；今天簽過就不跳；一次登入最多自動跳 2 個視窗）。
 //    - 大廳標題下面一條「今天的簽到」（ADDONS.lobby）；右上角「選單」的「簽到日曆」（ui_core.js 的 buildNav）。

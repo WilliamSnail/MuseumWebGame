@@ -5,60 +5,60 @@
 //   3. boot.js 一載入就開館，所以放在最後，而且用動態 import，確保前面都準備好了。
 // 開發時網址加 #畫面（例如 #lobby、#cellarrun）會直接進那個畫面、放好假收藏（debug_boot.js，只有 npm run dev 才有）。
 import "./error_report.js"; // 前端錯誤回報（決定 0125）：越早載入越好
-import "../css/ui.css";
-import "../css/fx.css";
-import "../css/theme.css";
-import "../css/theme3.css";
-import "../css/board.css"; // 公佈欄、信箱、選單（11-08）
-import "../css/net.css"; // 登入、館友、我的帳號（多人版 M1，11-08）
-import "../css/visitors.css"; // 三個參觀者的位子、取名字（多人版 M1，11-08，決定 0018）
-import "../css/title.css"; // 標題畫面的新外觀（11-11，拆開的素材組起來）
-import "../css/party.css"; // 邀請、隊伍、一起融合（多人版 M3，11-08）
-import "../css/coop.css"; // 合作地下收藏庫（多人版 M4，11-09）
-import "../css/route.css"; // 地圖選路（地下室改版）
-import "../css/fight.css"; // 打怪物（地下室改版，決定 0067、0068）
-import "../css/visit.css"; // 參觀館友的展廳、送佩佩（多人版 M2，11-09）
-import "../css/funday.css"; // 趣味節日（決定 0044）
-import "../css/signin.css"; // 每日簽到、簽到日曆、節日的外觀（11-09，決定 0030）
-import "../css/story.css"; // 每週劇情：書架的頁籤、今日特展、本週異狀、每週劇情面板（11-09）
-import "../css/admin.css"; // 管理員介面（只看不改，決定 0033）
-import "../css/shop.css"; // 兌換所、上課、試煉房間（11-09，決定 0032）
-import "../css/themeshow.css"; // 主題展辦完：展期、三級、海報（11-09，決定 0035）
-import "../css/rank.css"; // 本週榜單（11-09，決定 0039）
-import "../css/mates.css"; // 大廳導覽圖上的館友名牌（11-09）
-import "../css/events.css"; // 限時活動（決定 0041）
-import "../css/casino.css"; // Hamachi 賭場（決定 0040）
-import "../css/casino_bj.css"; // 賭場牌桌重新設計（11-21）：左邊直排遊戲欄、橢圓牌桌、圓籌碼（前綴 bj-）
-import "../css/tasks.css"; // 每日任務的畫面零件（11-20）
-import "../css/diner.css"; // 餐車重新設計（11-20）
-import "../css/discord.css"; // 我的帳號裡的「綁定 Discord」（決定 0051）
-import "../css/today.css"; // 「今天」清單和導覽列的「今天」（11-10）
-import "../css/pass.css"; // 館友證和典藏冊（11-10，決定 0058）
-import "../css/hub.css"; // 大廳的總覽（11-10，決定 0061）
-import "../css/lobby2.css";
-import "../css/cellar2.css"; // 地下室改版（11-11） // 新的大廳（決定 0066）
-import "../css/artmarket.css"; // 藝術市場：今日特展的畫可以跟館方買賣（11-14，ui_art.js）
-import "../css/gallery2.css";
-import "../css/hallart.css"; // 展廳的收藏畫牆（11-14，ui_art.js）
-import "../css/libset2.css"; // 圖庫、設定重做（11-14，ui_rooms_collect.js）
-import "../css/workshop2.css"; // 手作坊重做（11-14，ui_rooms_main.js）
-import "../css/pillow2.css"; // 抱枕工作台重做（11-14，ui_rooms_collect.js）
-import "../css/origin2.css"; // 圖書館重做（11-14，ui_rooms_main.js）
-import "../css/office2.css"; // 館長室重做（11-14，ui_rooms_play.js） // 畫廊重做（11-14，ui_story.js、ui_art.js）
-import "../css/mood.css"; // 房間效果（11-15，ui_mood.js）
-import "../css/stat.css"; // 公用數值元件（11-15，ui_stat.js）
-import "../css/bank.css"; // Yuga Bot 銀行廳（11-13，ui_bank.js）
-import "../css/bank_fx.css"; // 外匯（決定 0171，rooms/bank/bank_fx.js）
-import "../css/bank_copy.css"; // 跟單（決定 0169，rooms/bank/bank_copy.js）
-import "../css/bank_lead.css"; // 切到帶單帳戶（rooms/bank/bank_lead.js）
-import "../css/bank_hold.css"; // 槓桿留倉（rooms/bank/bank_hold.js）
-import "../css/onescreen.css"; // 介面重塑：每個廳壹個畫面（11-13，docs/規劃/介面/介面整合規劃.md 第六步）。零件在 public/ui2
-import "../css/map.css"; // 館外地圖（11-16，ui_map.js）
-import "../css/npccard.css"; // 旅客卡（11-16，ui_npc_card.js）
-import "../css/hallnow.css"; // 展廳現在、評價（11-14，ui_hallnow.js）
-import "../css/tabx.css"; // 頁籤牌子六種材質（11-14，docs/素材/頁籤牌子素材.md）
-import "../css/vote.css"; // 全館投票（11-28，ui_vote.js）：要放在 lobby2、today、pass、board 後面
-import "../css/landscape.css"; // 手機橫拿的版面和直拿的提示（決定 0043）。要蓋掉前面所有的樣式，所以放在最後
+import "../css/core/ui.css";
+import "../css/fx/fx.css";
+import "../css/core/theme.css";
+import "../css/core/theme_skin.css";
+import "../css/panels/board.css"; // 公佈欄、信箱、選單（11-08）
+import "../css/panels/net.css"; // 登入、館友、我的帳號（多人版 M1，11-08）
+import "../css/panels/visitors.css"; // 三個參觀者的位子、取名字（多人版 M1，11-08，決定 0018）
+import "../css/core/title.css"; // 標題畫面的新外觀（11-11，拆開的素材組起來）
+import "../css/panels/party.css"; // 邀請、隊伍、一起融合（多人版 M3，11-08）
+import "../css/rooms/coop.css"; // 合作地下收藏庫（多人版 M4，11-09）
+import "../css/rooms/route.css"; // 地圖選路（地下室改版）
+import "../css/rooms/fight.css"; // 打怪物（地下室改版，決定 0067、0068）
+import "../css/panels/visit.css"; // 參觀館友的展廳、送佩佩（多人版 M2，11-09）
+import "../css/rooms/funday.css"; // 趣味節日（決定 0044）
+import "../css/panels/signin.css"; // 每日簽到、簽到日曆、節日的外觀（11-09，決定 0030）
+import "../css/panels/story.css"; // 每週劇情：書架的頁籤、今日特展、本週異狀、每週劇情面板（11-09）
+import "../css/panels/admin.css"; // 管理員介面（只看不改，決定 0033）
+import "../css/panels/shop.css"; // 兌換所、上課、試煉房間（11-09，決定 0032）
+import "../css/panels/themeshow.css"; // 主題展辦完：展期、三級、海報（11-09，決定 0035）
+import "../css/panels/rank.css"; // 本週榜單（11-09，決定 0039）
+import "../css/rooms/mates.css"; // 大廳導覽圖上的館友名牌（11-09）
+import "../css/panels/events.css"; // 限時活動（決定 0041）
+import "../css/rooms/casino/casino.css"; // Hamachi 賭場（決定 0040）
+import "../css/rooms/casino/casino_bj.css"; // 賭場牌桌重新設計（11-21）：左邊直排遊戲欄、橢圓牌桌、圓籌碼（前綴 bj-）
+import "../css/panels/tasks.css"; // 每日任務的畫面零件（11-20）
+import "../css/rooms/casino/diner.css"; // 餐車重新設計（11-20）
+import "../css/panels/discord.css"; // 我的帳號裡的「綁定 Discord」（決定 0051）
+import "../css/panels/today.css"; // 「今天」清單和導覽列的「今天」（11-10）
+import "../css/panels/pass.css"; // 館友證和典藏冊（11-10，決定 0058）
+import "../css/rooms/hub.css"; // 大廳的總覽（11-10，決定 0061）
+import "../css/rooms/lobby.css";
+import "../css/rooms/cellar.css"; // 地下室改版（11-11） // 新的大廳（決定 0066）
+import "../css/rooms/artmarket.css"; // 藝術市場：今日特展的畫可以跟館方買賣（11-14，ui_art.js）
+import "../css/rooms/gallery.css";
+import "../css/rooms/hallart.css"; // 展廳的收藏畫牆（11-14，ui_art.js）
+import "../css/rooms/libset.css"; // 圖庫、設定重做（11-14，ui_rooms_collect.js）
+import "../css/rooms/workshop.css"; // 手作坊重做（11-14，ui_rooms_main.js）
+import "../css/rooms/pillow.css"; // 抱枕工作台重做（11-14，ui_rooms_collect.js）
+import "../css/rooms/origin.css"; // 圖書館重做（11-14，ui_rooms_main.js）
+import "../css/rooms/office.css"; // 館長室重做（11-14，ui_rooms_play.js） // 畫廊重做（11-14，ui_story.js、ui_art.js）
+import "../css/fx/mood.css"; // 房間效果（11-15，ui_mood.js）
+import "../css/core/stat.css"; // 公用數值元件（11-15，ui_stat.js）
+import "../css/rooms/bank/bank.css"; // Yuga Bot 銀行廳（11-13，ui_bank.js）
+import "../css/rooms/bank/bank_fx.css"; // 外匯（決定 0171，rooms/bank/bank_fx.js）
+import "../css/rooms/bank/bank_copy.css"; // 跟單（決定 0169，rooms/bank/bank_copy.js）
+import "../css/rooms/bank/bank_lead.css"; // 切到帶單帳戶（rooms/bank/bank_lead.js）
+import "../css/rooms/bank/bank_hold.css"; // 槓桿留倉（rooms/bank/bank_hold.js）
+import "../css/core/onescreen.css"; // 介面重塑：每個廳壹個畫面（11-13，docs/規劃/介面/介面整合規劃.md 第六步）。零件在 public/ui2
+import "../css/rooms/map.css"; // 館外地圖（11-16，ui_map.js）
+import "../css/panels/npccard.css"; // 旅客卡（11-16，ui_npc_card.js）
+import "../css/rooms/hallnow.css"; // 展廳現在、評價（11-14，ui_hallnow.js）
+import "../css/core/tabx.css"; // 頁籤牌子六種材質（11-14，docs/素材/頁籤牌子素材.md）
+import "../css/panels/vote.css"; // 全館投票（11-28，ui_vote.js）：要放在 lobby2、today、pass、board 後面
+import "../css/core/landscape.css"; // 手機橫拿的版面和直拿的提示（決定 0043）。要蓋掉前面所有的樣式，所以放在最後
 
 import "./art.js";
 import "../fx/fx.js";
@@ -100,24 +100,24 @@ import "../rooms/casino/ui_casino.js";
 import "../rooms/casino/ui_casino_holdem.js"; // 德州撲克 2 人桌（決定 0150）；牌桌切換欄的順序就是這幾行的順序：21 點、德州、轉盤、差壹畫（翊文 11-21）
 import "../rooms/casino/ui_casino_wheel.js"; // 佩佩轉盤（決定 0150，牌桌頁籤的遊戲；要放在 ui_casino.js 後面）
 import "../rooms/casino/ui_casino_miscount.js"; // 差壹畫（決定 0150） // Hamachi 賭場（決定 0040）：規則在 shared/casino*.js，伺服器在 functions/casino/casino.js
-import "./ui_orient.js"; // 手機直拿時請玩家轉橫、橫拿的版面在 css/landscape.css（決定 0043）
+import "./ui_orient.js"; // 手機直拿時請玩家轉橫、橫拿的版面在 css/core/landscape.css（決定 0043）
 import "../panels/ui_discord.js"; // 我的帳號裡的「綁定 Discord」（決定 0051）：伺服器在 functions/discord/discord_link.js，規則在 shared/discord/core.js
 import "../panels/ui_npc_card.js";
 import "../rooms/ui_map.js"; // 圖書館的「地圖」頁籤（11-16）；放在旅客卡後面（用 npcName） // 旅客卡（11-16）：點旅客名字看狀況；放在用到的檔前面
 import "../rooms/ui_hallnow.js";
 import "../rooms/ui_roomnow.js"; // 每個房間的「這裡現在 N 人」（11-16）；要在 ui_hallnow、ui_npc_card 後面 // 展廳現在幾人、NPC 的即時評價（11-14，伺服器 PR 418）
 import "../panels/ui_pepename.js"; // 替佩佩取名（決定 0133）
-import "../css/pepename.css";
+import "../css/panels/pepename.css";
 import "../rooms/ui_pool.js"; // 館門口的池子（決定 0132）：要放在 ui_lobby 前面（大廳畫導覽圖時會叫它）
-import "../css/pool.css";
+import "../css/rooms/pool.css";
 import "../rooms/ui_lobby.js"; // 新的大廳（決定 0066）：要放在 ui_today、ui_events、ui_casino_live 後面；回滾改 NUM.ui.newLobby
 import "../rooms/ui_work.js"; // 欠款送參觀者去地下工作（決定 0064 第二部分）：規則在 shared/casino/wallet.js 的 casWork*；要放在 ui_login、ui_rooms_main 後面
 import "../panels/ui_lost.js"; // 招領：地下遇到別的館友以前理智歸零的參觀者（翊文 11-13，shared/social/lostfound.js）
 import "../rooms/casino/ui_casino_table.js"; // 賭場的館友同桌（第二階段）：伺服器在 functions/casino/casino_table.js；放在 ui_party 後面（PARTY_HOOKS）
 
 import "./ui_scrollhint.js"; // 「往下滑還有」的提示（11-16）
-import "../css/scrollhint.css";
-import "../css/sanfx.css"; // 理智低時畫廊、展廳、大廳的怪事（11-22，ui_sanfx.js）
+import "../css/core/scrollhint.css";
+import "../css/fx/sanfx.css"; // 理智低時畫廊、展廳、大廳的怪事（11-22，ui_sanfx.js）
 import "./ui_update.js"; // 有新版本的提示（11-10）：還開著的舊網頁跳「館裡更新了」；判斷在 shared/game/notices.js
 
 const debugScreen = import.meta.env.DEV && location.hash.length > 1;

@@ -83,7 +83,7 @@ function entryCard(e) {
 function fillSlot(el) {
   const e = entry();
   el.replaceChildren(...(e ? [entryCard(e)] : []));
-  const lobby = el.closest(".l2"); if (lobby) lobby.classList.toggle("vote-on", !!e); // 大廳多了壹條：電腦的導覽圖縮壹點（css/vote.css）
+  const lobby = el.closest(".l2"); if (lobby) lobby.classList.toggle("vote-on", !!e); // 大廳多了壹條：電腦的導覽圖縮壹點（css/panels/vote.css）
 }
 // 大廳（where "lobby"）、任務板（"board"）放卡的位子：時間還沒到就是空的
 ADDONS.voteSlot = where => {

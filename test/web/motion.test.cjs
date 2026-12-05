@@ -5,7 +5,7 @@ const fs = require("fs"), path = require("path");
 
 const dir = path.join(__dirname, "..", "..", "web", "src", "css");
 const rules = [];
-for (const f of fs.readdirSync(dir).filter(x => x.endsWith(".css"))) {
+for (const f of fs.readdirSync(dir, { recursive: true }).map(x => String(x).split(path.sep).join("/")).filter(x => x.endsWith(".css"))) { // 12-05 起分子資料夾
   const s = fs.readFileSync(path.join(dir, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   for (const m of s.matchAll(/([^{}]+)\{([^{}]*)\}/g)) rules.push({ f, sel: m[1].trim(), body: m[2] });
 }

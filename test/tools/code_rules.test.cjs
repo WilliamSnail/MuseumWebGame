@@ -93,6 +93,8 @@ const names = Object.keys;
   const d = RR.check(["docs/現況.md", "docs/未來更新.md", "docs/README.md", "docs/音效與特效總表.md", "docs/素材/音效與特效總表.md"], () => "x");
   assert.ok(d.some(b => b.startsWith("docs/音效與特效總表.md")), "docs/ 第一層多的檔要被擋");
   assert.ok(!d.some(b => /^docs\/(現況|未來更新|README|素材)/.test(b)), "docs/ 第一層的三份和子資料夾不擋");
+  const css = RR.check(["web/src/css/new.css", "web/src/css/misc/a.css", "web/src/css/rooms/lobby.css", "web/src/css/rooms/bank/bank.css"], () => "x");
+  assert.deepStrictEqual(css.filter(b => b.startsWith("web/src/css/")).map(b => b.split("：")[0]), ["web/src/css/new.css", "web/src/css/misc/a.css"], "css 只准放 core、rooms、panels、fx");
 }
 { // 7. 開外部程式要走 tools/dev/child.cjs
   const cpn = "child" + "_process"; // 拆開寫，這個測試檔自己才不會被第 7 項抓到

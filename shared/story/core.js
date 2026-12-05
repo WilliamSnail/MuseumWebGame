@@ -58,7 +58,7 @@ export const LINE_KINDS = { main: "主線", season: "季節", week: "這週的",
 export const CROSS_WEEK_KINDS = ["main", "season"];
 // 今日特展：用 web/src/core/art.js 已經有的畫法，換參數（frog ＝遊戲自己的青蛙，pick 照手作坊的選項）。不畫 Pepe the Frog 的樣子
 export const SHOW_ART = ["frog", "portrait", "strange", "rare", "statue", "hidden"];
-export const SHOW_FX = ["sepia", "faded", "dust", "dark", "flip", "water", "torn", "shadow", "glow"]; // 畫面上的效果（web/src/css/story.css）
+export const SHOW_FX = ["sepia", "faded", "dust", "dark", "flip", "water", "torn", "shadow", "glow"]; // 畫面上的效果（web/src/css/panels/story.css）
 export const SHOW_FRAMES = ["gold", "dark", "wood", "plain", "ornate"];
 // 今日特展的新畫：works[].svg（排程照這週的故事畫的向量圖）。只准下面這些標籤和屬性，其他一律不要（sanitizeSvg）
 export const SVG_TAGS = ["svg", "g", "defs", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan", "title", "desc",

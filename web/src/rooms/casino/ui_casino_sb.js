@@ -4,7 +4,7 @@
 //  - sbInfoLoad：問壹次 sbInfo（兩個遊戲共用，同壹次進賭場只問壹次）
 //  - sbBoard：押法按鈕（點壹下加壹個單位，按鈕上寫押了多少；有「−」退壹個）＋單位籌碼＋轉的按鈕
 //  - sbResult：每筆輸贏
-//  樣式在 css/casino_bj.css（前綴 sb-）。
+//  樣式在 css/rooms/casino/casino_bj.css（前綴 sb-）。
 // ================================================================
 import { casNum } from "../../../../shared/casino/core.js";
 import { NET } from "../../core/net_firebase.js";
