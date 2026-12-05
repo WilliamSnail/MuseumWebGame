@@ -460,7 +460,7 @@ export const NUM = {
       health: { min: 0.6, max: 1.2, stockW: 0.5, chgCap: 0.3, cut: 0.9, squeeze: 0.75, squeezeWeeks: 2, layoffWeeks: 4, mult: { cut: 0.8, squeeze: 0.5, layoff: 0.3 }, upMax: 1.1, floor: 0.3 }, gateway: 0, household: 0.1, sectorCoef: { tech: 0.3, finance: 0.15, arts: 0.1, daily: 0, school: -0.05, public: -0.1, story: 0 } },
     world: { start: 10000000000, expand: 90000000000, growBase: 5000000, growYoy: true, growExtPct: 20, // 決定 0117：expand 一次性加進已知世界（每個莊家文件壹次，記 mint.worldExpand）；growYoy：每天成長 ＝ max(growBase, 池子 × max(0, GDP 年增率%) ÷ 100 ÷ 365)，不再乘景氣 b（growExtPct 留著當舊算法）
       lowPct: 10, lowPayPct: 1 },
-    // 館方投資海外（11-14，規劃 2.8f 第五節、決定 0074）：shared/casino/invest.js。莊家 bankroll 超過 reserve 的部分、博物館資金超過 budgetKeep 的部分，每天投 dailyPct%（×（1 ＋ extPct% × 外部景氣））；
+    // 館方投資海外（11-14，規劃 2.8f 第五節、決定 0074）：shared/bank/invest.js。莊家 bankroll 超過 reserve 的部分、博物館資金超過 budgetKeep 的部分，每天投 dailyPct%（×（1 ＋ extPct% × 外部景氣））；
     //   持股成本合計 ≤ 超過部分的 holdCapPct%；七成（topPct）買最近 lookback 天漲最多的 topN 支、evenPct 平均、randPct 隨機壹支；比成本跌 stopLossPct% 賣壹半、漲 takeProfitPct% 賣三分之壹；
     //   持股總賺賠虧超過 stopPct% 暫停買進 stopDays 天。on:false 整個關掉
     invest: { on: true, reserve: 100000000, budgetKeep: 500000000, dailyPct: 3, extPct: 50, holdCapPct: 30, mode: "even", dip: { days: 20, pct: 5, mult: 3, minDays: 5 }, topN: 2, topPct: 70, evenPct: 20, randPct: 10, lookback: 3, stopLossPct: 0, takeProfitPct: 0, stopPct: 25, stopDays: 7 }, // 決定 0099：mode even ＝ 每天平均買全部、價格比自己 20 天均價低 5% 以上的那幾支加碼 ×3，不追高、不停損停利（0 ＝ 關）；mode chase ＝ 舊的（追最近 lookback 天漲最多的 topN 支）
@@ -492,7 +492,7 @@ export const NUM = {
     // 11-14 翊文：「好，那改成文化部借款」：記成債（house.debt.culture，不計利息），莊家超過準備金的部分拿去還（先博物館資金、再這個、最後已知世界貸款），還的時候燒掉。
     grants: [{ id: "moc-2026-11", amt: 1000000000, name: "文化部借款" }],
     // 跟 Yuga 借錢（決定 0064，取代原本的免費救濟）：每筆固定利息、幾天內要還、額度準時還清就提高。規則在 shared/casino/wallet.js 的 casBorrow、casRepay、casLoanRoll
-    // 財經專員（決定 0093 第 3 件，shared/casino/advisor.js）：欠了不少錢（錢包是負的，或沒還的借款本金加利息 ≥ minOwe）的館友，銀行頁出現專員提還款計畫。
+    // 財經專員（決定 0093 第 3 件，shared/bank/advisor.js）：欠了不少錢（錢包是負的，或沒還的借款本金加利息 ≥ minOwe）的館友，銀行頁出現專員提還款計畫。
     // 借款延期：每筆最多 maxExt 次、還沒到期才行，到期日多 extendDays 天，手續費 feePct% 加進要還的錢。手續費換算成每天的利率要不低於借款本身（econ:check 守）。resendDays：好起來之後又欠了，隔幾天可以再寄信。
     advisor: { minOwe: 1000000, extendDays: 3, feePct: 5, maxExt: 1, resendDays: 7 },
     loan: {
@@ -550,12 +550,12 @@ export const NUM = {
     job: { min: 1000, max: 2000, step: 100, perDay: 5 },
     // 拚經濟（舊 Discord 21 點的玩法，決定 0052）：亂數 r 是 0～rMax 的整數，r > winAbove 成功，莊家 +r×winPer；否則失敗，莊家 -r×losePer，按的人有 lootPct% 撈到同額的油水。數字照舊；每人每天幾次是新的（等翊文）
     // budgetStart：拚經濟的錢從「博物館資金」進出（翊文 11-10：「先設定一個地方，讓它其實從那邊扣錢，這個之後怎麼接上其他的，我們再討論」）。存在莊家同壹份（casinoHouse/main 的 budget）；先給這麼多，不夠可以是負的，只記帳不擋
-    // Yuga Bot 銀行（11-13，翊文：「可以投資了」；shared/casino/bank.js，規劃玩法 2）。利息從莊家出，莊家 ≤ 0 不給
+    // Yuga Bot 銀行（11-13，翊文：「可以投資了」；shared/bank/core.js，規劃玩法 2）。利息從莊家出，莊家 ≤ 0 不給
     //   savePct：活存每天 %（本金最多算 saveCap）；terms：定存的種類；houseCapPct：壹次最多付莊家的 %；catchup：太久沒來最多補幾天
     //   利率順序（測試擋）：活存 < 定存 < 借款（loan.interestPct／loan.days），借錢來存不會賺
     bank: { savePct: 0.1, saveCap: 10000000, min: 250, quick: [2500, 25000, 125000],
       terms: [{ days: 3, pct: 1 }, { days: 7, pct: 3 }], termMax: 3, termMin: 2500, termCap: 10000000, houseCapPct: 0.05, catchup: 30 },
-    // 館債（11-13，shared/casino/bond.js，規劃玩法 3）：每週壹期，利率照莊家的錢（bankroll ÷ houseStart 的 %）由好到壞；壹張 unit；
+    // 館債（11-13，shared/bank/bond.js，規劃玩法 3）：每週壹期，利率照莊家的錢（bankroll ÷ houseStart 的 %）由好到壞；壹張 unit；
     //   壹個人每期最多 perUser、帳號要開了 minAge 天；有憑證的話，莊家回到起始的 iouAtPct% 以上補付。
     //   利率順序（測試擋）：定存 7 天 < 館債最低的壹週 < 借款（loan.interestPct／loan.days ×7）
     bond: { unit: 100000, perUser: 5000000, minAge: 3, iouAtPct: 50,

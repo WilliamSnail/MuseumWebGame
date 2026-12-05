@@ -1,4 +1,4 @@
-// Yuga Bot 銀行的活存、定存（11-13）：node test/casino/casino_bank.test.cjs（npm test 也會跑）
+// Yuga Bot 銀行的活存、定存（11-13）：node test/bank/bank.test.cjs（npm test 也會跑）
 // 存領、定存到期、提早解約、利息從莊家出、莊家破產不給、補算天數、守恆（記帳快照）、利率順序、舊錢包、壞資料。數字讀 NUM。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");

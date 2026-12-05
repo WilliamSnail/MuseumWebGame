@@ -7,8 +7,8 @@
 //  純函式。館外股、館內股都能賣。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { casFill, casNum } from "./core.js";
-import { casLoanFrom, casRepay, casRepayPart } from "./wallet.js";
+import { casFill, casNum } from "../casino/core.js";
+import { casLoanFrom, casRepay, casRepayPart } from "./loan.js";
 import { casStockFeePct, casStockFix, casStockHouseFix, casStockSell } from "../stock/out.js";
 import { IN_IDS, casInFix, casInPrice, casInSell } from "../stock/in.js";
 import { OUT_STOCKS } from "../stock/text.js";

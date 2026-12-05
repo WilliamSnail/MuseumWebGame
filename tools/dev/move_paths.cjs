@@ -34,6 +34,7 @@ function main() {
   }
   const changed = [];
   for (const f of tracked()) {
+    if (f === RENAMES_DOC) continue; // 改名對照的「舊名」那欄本來就是舊路徑，不換（12-05 重跑 --refs-only 把它換掉過）
     const p = path.join(ROOT, f);
     if (!fs.existsSync(p)) continue;
     const before = fs.readFileSync(p, "utf8"), after = rewrite(before, pairs);

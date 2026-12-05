@@ -12,7 +12,8 @@ import { mountMood } from "../../fx/ui_mood.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { CAS_ACH, CAS_BANK, CAS_BOND, CAS_ECON, CAS_FIND_TEXT, CAS_HALL_NOTES, CAS_LIVE, CAS_MENU, CAS_PACKS, CAS_TEXT, CAS_TIPS } from "../../../../shared/casino/text.js";
 import { casCardName, casFill, casHand, casNum } from "../../../../shared/casino/core.js";
-import { casCleanSouvenirs, casCleanTitle, casFoodWords, casPoorReason } from "../../../../shared/casino/wallet.js";
+import { casCleanSouvenirs, casCleanTitle, casFoodWords } from "../../../../shared/casino/wallet.js";
+import { casPoorReason } from "../../../../shared/bank/loan.js";
 import { yugaLine, yugaMarkSaid } from "../../../../shared/story/core.js";
 import { exchangeUse } from "../../../../shared/core/shop.js";
 import { isFree, todayStr } from "../../../../shared/core/logic.js";
@@ -87,8 +88,8 @@ function sync(r) {
   if (Array.isArray(r.wkNew) && r.wkNew.length) S.wkNew = (S.wkNew || []).concat(r.wkNew); // 新的收藏品：等牌翻完再告訴他（celebrate）
   if (r.wkDone) S.wkDone = true;
   if (r.reopen) say([r.reopen]);
-  if (r.bank) S.bank = r.bank; // Yuga Bot 銀行的活存、定存（伺服器算的，shared/casino/bank.js）
-  if (r.bond) S.bond = r.bond; // 館債（shared/casino/bond.js）
+  if (r.bank) S.bank = r.bank; // Yuga Bot 銀行的活存、定存（伺服器算的，shared/bank/core.js）
+  if (r.bond) S.bond = r.bond; // 館債（shared/bank/bond.js）
   if (Array.isArray(r.bankNotes) && r.bankNotes.length) say(r.bankNotes); // 利息入帳、定存到期
 }
 function say(lines) {
@@ -285,7 +286,7 @@ export function bankBar(C, io) {
         h("td", null, x.from && Date.now() < x.from ? h("small", { class: "bk-soon" }, `${new Date(x.from).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Taipei" })} 起可還`) : btn("還款", () => io.act("repay", { id: x.id }, r2 => { io.say(r2.lines); bankSfx("repay", null); }), "small", { disabled: off || playing || w.chips < x.owe ? true : null })))))) : null);
 }
 
-// Yuga Bot 銀行的存款頁（活存、定存）。規則在 shared/casino/bank.js，伺服器 act bank（op：put、take、term、break）
+// Yuga Bot 銀行的存款頁（活存、定存）。規則在 shared/bank/core.js，伺服器 act bank（op：put、take、term、break）
 function savePane(C, io, fig, md, off) {
   const B = C.bank, w = C.w;
   const bank = (op, extra) => io.act("bank", Object.assign({ op }, extra), r2 => { io.say(r2.lines); bankSfx("bank", { op }); });

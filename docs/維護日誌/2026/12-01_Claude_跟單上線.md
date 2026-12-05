@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 新功能
-範圍: [shared/casino/copy.js, shared/casino/copy_text.js, functions/casino/copy.js, functions/casino/casino.js, functions/index.js, shared/casino/book.js, shared/casino/bank.js, shared/core/config.js, web/src/rooms/bank/bank_copy.js, test/casino/copy.test.cjs, test/sim/stock/sim_copy.cjs]
+範圍: [shared/casino/copy.js, shared/casino/copy_text.js, functions/casino/copy.js, functions/casino/casino.js, functions/index.js, shared/casino/book.js, shared/bank/core.js, shared/core/config.js, web/src/rooms/bank/bank_copy.js, test/casino/copy.test.cjs, test/sim/stock/sim_copy.cjs]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；npm run build 成功；npm run ui:check（美術統籌）；node test/sim/stock/sim_copy.cjs holes 修得到的都擋住；模擬器兩帳號實測 9 步都過（測試 session，npm run qa:copy）

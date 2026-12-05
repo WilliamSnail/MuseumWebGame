@@ -1,4 +1,4 @@
-// 銀行「規則與小提示」（web/src/rooms/bank/ui_bank.js 的 helpSections）不能再寫過時的話、要有這幾天新增的分頁（決定 0126～0130）。只讀原始碼，不跑畫面。node test/casino/bank_help.test.cjs（npm test 也會跑）
+// 銀行「規則與小提示」（web/src/rooms/bank/ui_bank.js 的 helpSections）不能再寫過時的話、要有這幾天新增的分頁（決定 0126～0130）。只讀原始碼，不跑畫面。node test/bank/bank_help.test.cjs（npm test 也會跑）
 const assert = require("assert"), fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "..", "web", "src", "rooms", "bank", "ui_bank.js"), "utf8");
 const a = src.indexOf("function helpSections"), b = src.indexOf("function openHelp"); const help = src.slice(a, b);
