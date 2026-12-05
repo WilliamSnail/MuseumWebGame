@@ -7,7 +7,7 @@ const { execFileSync } = require("../dev/child.cjs");
 const ROOT = path.join(__dirname, "..", "..");
 const TEXT = /\.(md|json|js|cjs|mjs|ya?ml|html|css|txt)$/i;
 const REF = /(?:docs|content)\/[^\s`'"()（）<>[\]，。、；：「」|*\\]+?\.md/g;
-const HISTORY = /^docs\/(維護日誌|決定)\/|^docs\/規則\/改名對照\.md$/; // 改名對照本來就在列舊名
+const HISTORY = /^docs\/(維護日誌|決定)\/|^docs\/規則\/改名對照\.md$|^tools\/dev\/clean_stale\.cjs$/; // 改名對照、clean_stale 的 STALE 本來就在列舊名
 // 故意寫的例子、範本裡的佔位字（不是真的檔）
 const ALLOW = [/docs\/維護日誌\/年份\//, /月-日_作者_主題/, /NNNN-/, /<[^>]*>/, /\.\.\./, /…/, /XXX/, /\$\{/, /短標題/, /別的清單/];
 // 本機產生、不進 git 的檔（npm run log:index、fx_report 產生）
