@@ -152,7 +152,7 @@ export function usdOrder(v, S, cur, o) {
 }
 // 掛著的單：美股寫美金。鎖住什麼：用籌碼付的鎖籌碼，用美金付的鎖美金
 export const orderPx = (o, v, fp) => (isUsd(o) ? usd(v) : fp(v));
-export const orderLock = (o, other) => (isUsd(o) && o.kind === "buy" ? (o.pay === "twd" ? `鎖 ${fmt(o.lock)} 籌碼` : `鎖美金約 ${usd(o.px * o.n)}`) : other);
+export const orderLock = (o, other) => (isUsd(o) && o.kind === "buy" ? (o.pay === "twd" ? `鎖 ${fmt(o.lock)} 籌碼` : o.lockUsd ? `鎖美金 ${usd(o.lockUsd)}` : `鎖美金約 ${usd(o.px * o.n)}`) : isUsd(o) && o.back ? `${other}・賣了換回籌碼` : other);
 
 // ---------- 槓桿 ----------
 // 開倉用哪種錢算保證金。cur.price 照舊拿來畫價格；size 用那種錢算股數、部位、保證金
