@@ -1,11 +1,11 @@
 // 槓桿留倉的數字（12-04，數值平衡；docs/規劃/經濟/槓桿留倉規劃.md）
-//   node test/sim/sim_hold.cjs --fetch    抓台股、美股 10 年日線（含股利、拆股）到 .claude/scratch/holddata（不進 repo）
-//   node test/sim/sim_hold.cjs            算股票（要先抓過）和外匯（用 sim_fx.cjs --fetch 抓的 .claude/scratch/fxdata）
-//   node test/sim/sim_hold.cjs holes      只用真的規則重現漏洞（不用資料）
+//   node test/sim/stock/sim_hold.cjs --fetch    抓台股、美股 10 年日線（含股利、拆股）到 .claude/scratch/holddata（不進 repo）
+//   node test/sim/stock/sim_hold.cjs            算股票（要先抓過）和外匯（用 sim_fx.cjs --fetch 抓的 .claude/scratch/fxdata）
+//   node test/sim/stock/sim_hold.cjs holes      只用真的規則重現漏洞（不用資料）
 // 只用價格的百分比變動。「跳空」＝這一場的開盤 ÷ 上一場的收盤（加回除息的股利）。美股用正常盤開盤代替盤前第一個價。
 const fs = require("fs"), path = require("path");
-const { load } = require("../load_shared.cjs");
-const ROOT = path.join(__dirname, "..", "..");
+const { load } = require("../../load_shared.cjs");
+const ROOT = path.join(__dirname, "..", "..", "..");
 const DIR = path.join(ROOT, ".claude", "scratch", "holddata"), FXDIR = path.join(ROOT, ".claude", "scratch", "fxdata");
 const args = process.argv.slice(2);
 const G = load(), NUM = G.NUM, S = NUM.casino.stock, L = NUM.casino.stockLev;
