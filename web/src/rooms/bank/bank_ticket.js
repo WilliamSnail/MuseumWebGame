@@ -25,23 +25,24 @@ const showWhy = (el, text) => { el.textContent = text; el.hidden = !text; };
 // 倍數那種「選壹個」的壹排大鈕：list = [[n, 鎖住的原因或空字串]]
 export const pickRow = (title, list, cur, onPick, fmtN) => h("div", { class: "bk-sec" }, label(title), chipRow(list.map(([n, locked]) => [fmtN(n), () => onPick(n), locked, n === cur])));
 
-// o = { side, state（{ v, all }，同壹支股、同壹種下法沿用打過的數字）, unit, max, step, start（第壹次的數字）, chips: [[字, 數字, 是不是「全部」]], rows(n) → [[名, 值, class]], why(n) → 不能下單的原因（能下就空字串）, goText(n), onGo(n, all) }
+// o = { side, dec（可以打幾位小數，不給＝整數；美金用 2）, state（{ v, all }，同壹支股、同壹種下法沿用打過的數字）, unit, max, step, start（第壹次的數字）, chips: [[字, 數字, 是不是「全部」]], rows(n) → [[名, 值, class]], why(n) → 不能下單的原因（能下就空字串）, goText(n), onGo(n, all) }
 export function ticketBox(o) {
   const { side, state: st, max } = o;
   if (st.v == null) st.v = o.start || "";
-  const num = () => { const n = Number(st.v); return Number.isInteger(n) && n > 0 ? n : 0; };
+  const K = 10 ** (o.dec || 0), cut = x => Math.floor(x * K + 1e-6) / K;
+  const num = () => { const n = Number(st.v); return n > 0 && cut(n) === n ? n : 0; };
   const { sum, why } = parts();
   const go = btn("", () => { const n = num(); if (n && !o.why(n)) o.onGo(n, !!st.all); }, "bk-go side-" + side);
-  const field = bigField({ aria: o.unit === "股" ? "股數" : "金額", unit: o.unit, disabled: !(max > 0), onStep: d => set(num() + d * o.step), onType: x => { st.v = x === "" ? "" : Math.floor(x); st.all = false; paint(true); } });
+  const field = bigField({ aria: o.unit === "股" ? "股數" : "金額", unit: o.unit, decimal: !!o.dec, disabled: !(max > 0), onStep: d => set(num() + d * o.step), onType: x => { st.v = x === "" ? "" : cut(x); st.all = false; paint(true); } });
   const paint = typing => {
     if (!typing) field.show(st.v);
     const n = num(), bad = o.why(n), shown = bad && !o.keepRows ? 0 : n; // keepRows：不能下單也照樣算給你看（槓桿）
     showWhy(why, bad);
     sum.replaceChildren(...sumRows(o.rows(shown)));
     go.textContent = o.goText(shown);
-    go.disabled = !n || !!bad || max < 1;
+    go.disabled = !n || !!bad || !(max > 0);
   };
-  const set = (n, all) => { st.v = Math.max(0, Math.min(max, Math.floor(n))) || ""; st.all = !!all; paint(); };
+  const set = (n, all) => { st.v = Math.max(0, Math.min(max, cut(n))) || ""; st.all = !!all; paint(); };
   const box = h("div", { class: "bk-ticket" }, label(o.label), field.el, chipRow(o.chips.map(([text, n, all]) => [text, () => set(n, all), !(max > 0 && n <= max)])), o.extra || null, why, sum, go);
   box.paint = () => paint();
   paint();
@@ -77,17 +78,17 @@ export function orderTicket(o) {
 }
 
 // 按股數的下單單：買滿／全賣、手續費和稅照 sumOf 算（現股、集團股共用；集團股手續費照成交算，sumOf 回的 fee 是 null）
-// o = { side, cur, max, priceText, sumOf(n) → { fee, tax, total }, ask(n, sendN), state }
+// o = { side, cur, max, priceText, money（手續費、合計怎麼寫，不給＝籌碼）, sumOf(n) → { fee, tax, total }, ask(n, sendN), state }
 export function shareTicket(o) {
-  const { side, max } = o, buy = side === "buy", verb = buy ? "買進" : "賣出";
+  const { side, max } = o, money = o.money || fmt, buy = side === "buy", verb = buy ? "買進" : "賣出";
   return ticketBox({
     side, state: o.state, unit: "股", max, step: 1, start: max > 0 ? Math.min(10, max) : "",
     chips: [["10", 10], ["100", 100], ["1,000", 1000], [buy ? "買滿" : "全賣", max, true]],
     why: n => (max < 1 ? "" : n > max ? `最多只能${buy ? "買" : "賣"} ${fmt(max)} 股。` : ""),
     rows: n => {
       const x = n ? o.sumOf(n) : null;
-      return [["股價", o.priceText], x && x.fee != null ? ["手續費", fmt(x.fee)] : null, x && !buy && x.tax ? ["證交稅", fmt(x.tax)] : null,
-        [buy ? "要付（約）" : "拿回（約）", x ? fmt(x.total) : "—", "total"], x && x.fee == null ? ["手續費照成交算", "", "note"] : null, [buy ? "最多買得起" : "最多可賣", `${fmt(max)} 股`, "note"]];
+      return [["股價", o.priceText], x && x.fee != null ? ["手續費", money(x.fee)] : null, x && !buy && x.tax ? ["證交稅", money(x.tax)] : null,
+        [buy ? "要付（約）" : "拿回（約）", x ? money(x.total) : "—", "total"], x && x.fee == null ? ["手續費照成交算", "", "note"] : null, [buy ? "最多買得起" : "最多可賣", `${fmt(max)} 股`, "note"]];
     },
     goText: n => (n ? `${verb} ${fmt(n)} 股` : max < 1 ? (buy ? "現在不能買" : "現在不能賣") : "先填股數"),
     onGo: (n, all) => o.ask(n, !buy && all && n === max ? "max" : n),
