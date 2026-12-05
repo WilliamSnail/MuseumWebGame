@@ -1,4 +1,4 @@
-// 新的大廳（決定 0066）：node test/web/lobby2.test.cjs（npm test 也會跑）
+// 新的大廳（決定 0066）：node test/web/lobby.test.cjs（npm test 也會跑）
 // 回滾用的總開關在、舊的大廳程式還在、12 間房都對得到、素材都在 web/public/lobby、設定頁有「舊的大廳」。只讀檔案，不開瀏覽器。
 const assert = require("assert");
 const fs = require("fs"), path = require("path");
