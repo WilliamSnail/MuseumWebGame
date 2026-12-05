@@ -60,6 +60,7 @@ import { casCopyLeadMark, casCopySnap, casCopyTouch } from "../shared/casino/cop
 import { casFxApply, casFxChart, casFxCancel, casFxClose, casFxOpen, casFxOrder, casFxSweep, casFxTakeNotes, casFxView } from "../shared/stock/fx_trade.js";
 import { stocksFx } from "../stock/fx.js";
 import { casFxaCancel, casFxaOrder, casFxaSwap, casFxaSweep, casFxaTakeNotes, casFxaView } from "../shared/stock/fxa.js";
+import { casFxaOn } from "../shared/stock/fxa_wallet.js";
 import { casAdvisorExtend, casAdvisorLetter } from "../shared/bank/advisor.js";
 import { MAIL_DAYS } from "../shared/social/mailbox.js";
 import { casNpcExt, casNpcLive, casNpcSpend, casNpcTakeReviews, casReviewsFix, casReviewsMerge, casReviewsPick, hallFeed, npcPresence } from "../shared/npc/spend.js";
@@ -131,6 +132,7 @@ export async function playCore(me, email, opts, fn) {
       const evPacks = casEventPacks(w, eventsFromWeeks(EVENT_WEEKS), t); // 限時活動（casinoBoost）：伺服器的時間說了算
       if (w.tablePid && !(await tx.get(db().doc(`casinoTables/${w.tablePid}`))).exists) w.tablePid = null; // 那桌已經收了（隊伍解散）：不用再坐著
       const { house, reopen } = casHouseFix(parse(hs), day);
+      casFxApply(house, fxDoc); // 外匯每分鐘的匯率：任何算錢的事以前先掛上（外資帳戶、美股美金要用，決定 0177）；也要在第一次 casLevSweep 之前，不然外匯部位會被當成休市、收盤平倉（12-04 美術統籌實測抓到）
       wtAdvance(house, day, t); // 集團之間的往來整天陸續發生（決定 0120）：補算到現在那壹格
       gsAdvance(house, day, t); // 世界集團的股票（決定 0121）：推到現在（換日、每週一的公司事件、每 15 分鐘的價）
       wmWriteVisit(house, day, NPC_LIST); // 景氣分市場（決定 0121）：每位 NPC 今天的來館倍率（行程用 npcCounters 看到）
@@ -141,13 +143,11 @@ export async function playCore(me, email, opts, fn) {
       if ((bankEv && bankEv.back && bankEv.back.length) || (bondEv && bondEv.back && bondEv.back.length)) casLevCreditAdd(w, day); // 定存、館債準時到期：信用點 +1（壹天最多 1，規劃 2.8b、2.8j）
       casStockTwSettle(house, tw, day); // 換日以前先把上一天台股的收盤價套上去
       casStockUsSettle(house, us, day); // 美股也是（冬令收盤剛好是 05:00 換日那一刻，這裡補上最後一個價）
-      casFxApply(house, fxDoc); // 外匯每分鐘的匯率要在第一次 casLevSweep 之前掛上，不然外匯部位會被當成休市、收盤平倉（12-04 美術統籌實測抓到）
       casLevSweep(w, house, day, t); // 槓桿、放空、當沖（規劃 2.8j）：強平、昨天以前沒平的收盤平倉。要在換日調價、館內股換日、價位換比例「之前」，用的是昨天的價
       casStockRoll(house, day, {}, casStockReals(house, tw, us)); // 股票換日（照真實比例換價位、開盤拉回，規劃 2.8h）：台股、美股的漲跌都在盤中動完了，這裡只扣 drag（shared/stock/out.js）
       casStockTwApply(house, tw, day, t); // 台股現在這分鐘的價、開盤狀態（沒開盤的時間買賣、下單、取消都擋）
       casStockUsApply(house, us, day, t); // 美股一樣
       casFxSweep(w, house, day, t); // 外匯：排隊的單用下一分鐘的價成交、掛單碰到就成交（要在下面的 casLevSweep 之前）
-      casFxaSweep(w, house, day, t); // 外資帳戶（決定 0177）：換匯成交、掛單；錢包是負的先把外幣換回來。要在美股行情套用之後
       casLevSweep(w, house, day, t); // 台股、美股現在這分鐘的狀態更新了（13:30 收盤了嗎、有沒有碰到強平）再掃壹次
       casInRoll(house, day, house.econ && house.econ.b, undefined, NPC_DAYS, { list: NPC_LIST, fest: FEST_DAYS, counters: npcCounters(house.npcc) }); // 館內五家店：今天的開盤價（昨天不同的人、景氣、隨機跳空）；同壹天只算壹次（shared/stock/in.js）
       casEconRun(house, day, ECON_EVENTS); // 劇情經濟事件（館債簽收窗口、畫價凍結、莊家提早還貸款；冪等，shared/world/econ_events.js）
@@ -156,6 +156,8 @@ export async function playCore(me, email, opts, fn) {
       casStockSetReal(house, tw, us, day, Object.assign({}, TW_SYMBOLS, US_SYMBOLS), Object.assign({}, TW_NAMES, US_NAMES)); // 畫面要的真實代號、已經算進遊戲價的真實價（代號只在伺服器）
       casStockSetDiv(house, divDoc); // 除息、配股事件放進莊家（錢包領息在下面的 PegSync）
       casStockPegSync(w, house); // 價位換成真實比例之後，這個錢包的持股照比例換股數、掛單取消
+      casFxaSweep(w, house, day, t); // 外資帳戶（決定 0177）：換匯成交、掛單；錢包是負的先把外幣換回來。要在美股行情套用、持股換比例（PegSync）之後
+      if (casFxaOn()) casLevSweep(w, house, day, t); // 剛換到美金開出來的美股槓桿部位馬上檢查一次
       casCopyTouch(w, house, day, t); // 跟單的小錢包（決定 0169）：強平、收盤平倉、配息
       casStockMatch(w, house, day, t); // 掛單（限價、停損）照新的價檢查；價格變了之後，錢包被碰到時都要跑壹次
       const S = ss ? parse(ss) : null;
@@ -364,11 +366,12 @@ export const actFxa = (ctx, d) => {
 };
 export const actStock = (ctx, d) => {
   const op = String(d.op || ""), id = String(d.id || "");
+  const io = { pay: d.pay, back: !!d.back }; // 美股改用美金（決定 0177）：pay "usd"／"twd"、back 賣了換回籌碼。只傳這兩個，畫面不能傳 free 之類的進去
   if (op === "sellDebt") { // 賣股還債（決定 0093 第 2 件）：d.id 哪壹支（館外或館內）、d.n 幾股（"max" ＝賣到剛好夠還）；不受壹人壹天的賣出上限，賣的錢先補錢包的負數、再照到期順序還借款
     const r = casSellForDebt(ctx.w, ctx.house, id, d.n, ctx.day, ctx.t); return r.ok ? shape(ctx, { lines: r.lines }) : no(r);
   }
   if (op === "open" || op === "close" || op === "levset") { // 槓桿、放空、當沖（規劃 2.8j）：open 帶 id、side（或 dir）、lev、qty（或 margin）、可選 stop／take（停損價、停利價）；close 帶單號 no（或畫面的 pid "p3"）；levset 帶 no／pid、stop、take（改停損停利，空值＝清掉）
-    const r = op === "open" ? casLevOpen(ctx.w, ctx.house, d, ctx.day, ctx.t) : op === "levset" ? casLevSet(ctx.w, ctx.house, d, ctx.day, ctx.t) : casLevClose(ctx.w, ctx.house, d.no != null ? d.no : parseInt(String(d.pid == null ? "" : d.pid).replace(/\D/g, ""), 10), ctx.day, ctx.t);
+    const r = op === "open" ? casLevOpen(ctx.w, ctx.house, d, ctx.day, ctx.t) : op === "levset" ? casLevSet(ctx.w, ctx.house, d, ctx.day, ctx.t) : casLevClose(ctx.w, ctx.house, d.no != null ? d.no : parseInt(String(d.pid == null ? "" : d.pid).replace(/\D/g, ""), 10), ctx.day, ctx.t, undefined, { back: io.back });
     return r.ok ? shape(ctx, { lines: r.lines }) : no(r);
   }
   if (gsIs(ctx.house, id)) { // 世界集團的股票（決定 0121）：現股買賣（沒有槓桿、掛單）
@@ -383,11 +386,11 @@ export const actStock = (ctx, d) => {
     if (!x) return no({ reason: "沒有這個動作" });
     return x.ok ? shape(ctx, { lines: x.lines }) : no(x);
   }
-  const r = op === "buy" ? casStockBuy(ctx.w, ctx.house, String(d.id || ""), d.n, ctx.day, ctx.t)
-    : op === "sell" ? casStockSell(ctx.w, ctx.house, String(d.id || ""), d.n, ctx.day, ctx.t)
-    : op === "buyAmt" ? casStockBuyAmt(ctx.w, ctx.house, String(d.id || ""), d.amt, ctx.day, ctx.t) // 零碎股：照金額買賣（決定 0160）
-    : op === "sellAmt" ? casStockSellAmt(ctx.w, ctx.house, String(d.id || ""), d.amt === "max" ? "max" : d.amt, ctx.day, ctx.t)
-    : op === "order" ? casStockOrder(ctx.w, ctx.house, String(d.kind || ""), String(d.id || ""), d.n, d.px, ctx.day, ctx.t)
+  const r = op === "buy" ? casStockBuy(ctx.w, ctx.house, String(d.id || ""), d.n, ctx.day, ctx.t, io)
+    : op === "sell" ? casStockSell(ctx.w, ctx.house, String(d.id || ""), d.n, ctx.day, ctx.t, io)
+    : op === "buyAmt" ? casStockBuyAmt(ctx.w, ctx.house, String(d.id || ""), d.amt, ctx.day, ctx.t, io) // 零碎股：照金額買賣（決定 0160）
+    : op === "sellAmt" ? casStockSellAmt(ctx.w, ctx.house, String(d.id || ""), d.amt === "max" ? "max" : d.amt, ctx.day, ctx.t, io)
+    : op === "order" ? casStockOrder(ctx.w, ctx.house, String(d.kind || ""), String(d.id || ""), d.n, d.px, ctx.day, ctx.t, io)
     : op === "cancel" ? casStockCancel(ctx.w, d.no, ctx.day, ctx.t, ctx.house)
     : op === "seen" ? casStockSeen(ctx.w, ctx.house) : { ok: false, reason: "沒有這個動作" };
   if (op === "seen" && r.ok) casInSeen(ctx.w, ctx.house, ctx.day, ctx.t); // 館內股也記「看過了」
