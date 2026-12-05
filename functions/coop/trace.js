@@ -126,7 +126,7 @@ async function pass(me, floor, key) {
   await rtdb().ref(`traces/floors/${floor}/wisps/${me.uid}`).set({ nick: me.nick, key, at: now() });
   return { ok: true };
 }
-// 合作走完一趟（functions/coop/coop.js 叫）：在哪裡倒下的留影子，走過的層留幽影
+// 合作走完一趟（functions/coop/core.js 叫）：在哪裡倒下的留影子，走過的層留幽影
 export async function traceRunEnd(run) {
   const s = run.stats;
   if (!s) return;

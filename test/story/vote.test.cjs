@@ -104,7 +104,7 @@ T("伺服器和規則：函式有匯出、投票和館史的路徑 firestore.rul
   const rd = f => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8");
   assert.ok(rd("functions/index.js").includes("export { storyVote }"));
   const rules = rd("firestore.rules"); assert.ok(!rules.includes("storyVotes") && !rules.includes("houseHistory") && rules.includes("match /{document=**}"));
-  assert.ok(rd("functions/game/vote.js").includes("EMULATOR && Number.isFinite(d.testNow)"));
+  assert.ok(rd("functions/story/vote.js").includes("EMULATOR && Number.isFinite(d.testNow)"));
 });
 // ---- 內容分版 ----
 const OPTS = C.options;

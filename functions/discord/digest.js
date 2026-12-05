@@ -7,7 +7,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 //  發送：寫進 discordOutbox/digest-日期（outboxPut），discordOutboxSend 撿起來發；同壹天只寫得進壹次，不會重發。
 // ================================================================
 import { onSchedule } from "firebase-functions/v2/scheduler";
-import { outboxPut } from "./discord_out.js";
+import { outboxPut } from "./out.js";
 import { NOTICES, NOTICE_AREAS, noticeArea } from "../shared/game/notices.js";
 import { taipeiDay } from "../shared/core/logic.js";
 import { dcDigestPost } from "../shared/discord/out.js";

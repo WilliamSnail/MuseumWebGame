@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [shared/bank, shared/casino/wallet.js, shared/casino/core.js, test/bank, test/load_shared.cjs, functions/casino/casino.js, functions/discord/discord_play.js, shared/discord/play.js, web/src/rooms/casino/ui_casino.js]
+範圍: [shared/bank, shared/casino/wallet.js, shared/casino/core.js, test/bank, test/load_shared.cjs, functions/casino/core.js, functions/discord/play.js, shared/discord/play.js, web/src/rooms/casino/ui_casino.js]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過、npm run build 成功

@@ -1,5 +1,5 @@
 // ================================================================
-//  找旅客（NPC）一起下地下收藏庫：準備區的「旅客」那一塊（決定 0149，翊文 11-21；伺服器 functions/coop/coop_npc.js 的 coopNpc）
+//  找旅客（NPC）一起下地下收藏庫：準備區的「旅客」那一塊（決定 0149，翊文 11-21；伺服器 functions/coop/npc.js 的 coopNpc）
 //  - 誰邀得動：coopNpc who → [{ id, name, role, chance, giftChance, san, cool }]；邀請：invite（答應才扣禮物錢，回話直接顯示）；請走：dismiss
 //  - 隊伍裡的旅客：/parties/{pid}/npcs ＝ { id: { name, role, style } }，不是真人隊員、不用按準備；座位 ＝ 真人 ＋ 旅客，最多 4
 //  - 理智只顯示分級，不寫數字（決定 0090）；說話的字最多 30 字，直接用伺服器給的 line

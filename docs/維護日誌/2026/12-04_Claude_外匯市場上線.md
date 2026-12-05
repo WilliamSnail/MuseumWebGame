@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 新功能
-範圍: [shared/stock/fx.js, shared/stock/fx_trade.js, shared/stock/fx_text.js, shared/stock/lev.js, shared/casino/copy.js, shared/casino/book.js, shared/core/config.js, functions/stock/stock_fx.js, functions/casino/casino.js, functions/casino/copy.js, test/stock/fx_trade.test.cjs]
+範圍: [shared/stock/fx.js, shared/stock/fx_trade.js, shared/stock/fx_text.js, shared/stock/lev.js, shared/casino/copy.js, shared/casino/book.js, shared/core/config.js, functions/stock/fx.js, functions/casino/core.js, functions/casino/copy.js, test/stock/fx_trade.test.cjs]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；npm run build 成功；econ:check 過；模擬器實測十步（測試 session，見 12-04_測試_外匯模擬器實測）

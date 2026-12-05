@@ -24,8 +24,8 @@ import { switchVisitor } from "../shared/social/visitors.js";
 import { eventLive, eventRunOf, eventsFromWeeks } from "../shared/story/events.js";
 import { EVENT_WEEKS } from "../shared/events_data.js"; // tools/release/copy_shared.cjs 從 content/weeks 打包進來的（限時活動，決定 0041）
 import { bad, changeParty, clearPartyOf, inbox, leaveCurrent, ledParty, memberOf, needMember, newId, now, partyHooks, rtdb, statusOf } from "./party.js";
-import { traceRunEnd } from "./coop_trace.js";
-import { coopNpcEnd, coopNpcRelease } from "./coop_npc.js";
+import { traceRunEnd } from "./trace.js";
+import { coopNpcEnd, coopNpcRelease } from "./npc.js";
 import { coopNpcP, coopNpcMember } from "../shared/coop/npc.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { npcCoopHold, npcCoopInfo } from "../shared/npc/coop.js";

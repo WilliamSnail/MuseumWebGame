@@ -58,7 +58,7 @@ import { gsAdvance, gsBuy, gsCancel, gsIs, gsOrder, gsSell, gsView } from "../sh
 import { casSellForDebt } from "../shared/bank/debt.js";
 import { casCopyLeadMark, casCopySnap, casCopyTouch } from "../shared/casino/copy.js";
 import { casFxApply, casFxChart, casFxCancel, casFxClose, casFxOpen, casFxOrder, casFxSweep, casFxTakeNotes, casFxView } from "../shared/stock/fx_trade.js";
-import { stocksFx } from "../stock/stock_fx.js";
+import { stocksFx } from "../stock/fx.js";
 import { casAdvisorExtend, casAdvisorLetter } from "../shared/bank/advisor.js";
 import { MAIL_DAYS } from "../shared/social/mailbox.js";
 import { casNpcExt, casNpcLive, casNpcSpend, casNpcTakeReviews, casReviewsFix, casReviewsMerge, casReviewsPick, hallFeed, npcPresence } from "../shared/npc/spend.js";
@@ -73,10 +73,10 @@ import { EVENT_WEEKS } from "../shared/events_data.js";
 import { CAS_WEEK_LIB } from "../shared/casino_week_data.js";
 import { setRng, taipeiDay } from "../shared/core/logic.js";
 import { inbox, needMember, newId, now, rtdb, statusOf } from "../coop/party.js";
-import { TW_NAMES, TW_SYMBOLS, stocksTw, twSecret, twStale } from "../stock/stock_tw.js";
-import { US_NAMES, US_SYMBOLS, stocksUs, usStale } from "../stock/stock_us.js";
-import { stocksDiv } from "../stock/stock_div.js";
-import { outDonate, outHouse, outLiveOn } from "../discord/discord_out.js";
+import { TW_NAMES, TW_SYMBOLS, stocksTw, twSecret, twStale } from "../stock/tw.js";
+import { US_NAMES, US_SYMBOLS, stocksUs, usStale } from "../stock/us.js";
+import { stocksDiv } from "../stock/div.js";
+import { outDonate, outHouse, outLiveOn } from "../discord/out.js";
 import { markAct, readActs } from "./task_act.js";
 import { giverLogAdd, giverLogFix, giverRun } from "../shared/social/giver.js";
 
@@ -94,7 +94,7 @@ const emailOf = req => String((req.auth && req.auth.token && req.auth.token.emai
 // 一個交易：讀錢包、這一手、莊家（要的話還有存檔、舊資料）→ fn(ctx) → 寫回
 // fn 回傳 { ok: false, ... }：什麼都不寫，原樣回給畫面（不是錯誤：荷官的話也是這樣回）
 // fn 回傳 { ok: true, ... }：ctx.round 有改（ctx.roundDirty）就寫；錢包、莊家一定寫；ctx.saveDirty 就寫存檔
-// 核心吃 { uid, nick } 和 email（只有認領舊資料用）：遊戲（casino 這個 Function）和 Discord（functions/discord/discord_play.js）各包一層，規則只有這壹份
+// 核心吃 { uid, nick } 和 email（只有認領舊資料用）：遊戲（casino 這個 Function）和 Discord（functions/discord/play.js）各包一層，規則只有這壹份
 // 大廳要的「現在展廳有誰」和最近的評價（peek 回給畫面；只讀，不結算）。now { hall 展廳現在有幾位 NPC、names 他們的名字、around 現在在館裡的 NPC 共幾位 }、reviews 最近的評價（新的在前，最多 20 則 { who, text, stars, at, day }）。
 // 各家店現在幾位 NPC 不給（那是今天的人數，會洩漏明天的跳空）；還沒結算的（到了、還沒有人碰莊家文件）評價也在 reviews 裡補上
 async function npcNowView(h) {

@@ -7,8 +7,8 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 //  資料怎麼放、交易怎麼寫：discord_data.js。沒設定 Discord（discord_config.js 空的）：configured 是 false，不給碼。
 // ================================================================
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { discordConfig } from "./discord_config.js";
-import { linkState, makeLinkCode, unlinkByUid } from "./discord_data.js";
+import { discordConfig } from "./config.js";
+import { linkState, makeLinkCode, unlinkByUid } from "./data.js";
 import { needMember, now as nowMs } from "../coop/party.js";
 import { NUM } from "../shared/core/config.js";
 

@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 新功能
-範圍: [shared/stock/lev.js, shared/stock/lev_text.js, shared/stock/fx_trade.js, shared/stock/fx_text.js, shared/casino/copy.js, shared/stock/fx.js, shared/core/config.js, functions/casino/casino.js, functions/casino/copy.js, web/src/rooms/bank/ui_bank.js, web/src/rooms/bank/bank_fx.js, tools/check/comment_swallow.cjs, test/stock/stock_hold.test.cjs, test/tools/comment_swallow.test.cjs]
+範圍: [shared/stock/lev.js, shared/stock/lev_text.js, shared/stock/fx_trade.js, shared/stock/fx_text.js, shared/casino/copy.js, shared/stock/fx.js, shared/core/config.js, functions/casino/core.js, functions/casino/copy.js, web/src/rooms/bank/ui_bank.js, web/src/rooms/bank/bank_fx.js, tools/check/comment_swallow.cjs, test/stock/stock_hold.test.cjs, test/tools/comment_swallow.test.cjs]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；npm run build 成功；econ:check 過；測試 session 模擬器走完 10 步、每步帳差 0（分支 測試/留倉實測）

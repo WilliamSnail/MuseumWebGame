@@ -119,11 +119,11 @@ async function worldStatus(db) {
   if (h.npcs && h.npcs.byUnit) console.log(`NPC 最近一天（${h.npcs.day || "-"}）各集團出：` + Object.keys(h.npcs.byUnit).map(k => `${names[k] || k} ${fmt(h.npcs.byUnit[k])}`).join("　"));
 }
 
-// 台股手動換真實價（見檔頭 stock-tw-peg）。真實代號只寫在 functions/stock/stock_tw.js，這裡從那個檔讀出來
+// 台股手動換真實價（見檔頭 stock-tw-peg）。真實代號只寫在 functions/stock/tw.js，這裡從那個檔讀出來
 async function stockTwPeg(db) {
-  const src = fs.readFileSync(path.join(__dirname, "..", "..", "functions", "stock", "stock_tw.js"), "utf8");
+  const src = fs.readFileSync(path.join(__dirname, "..", "..", "functions", "stock", "tw.js"), "utf8");
   const m = /TW_SYMBOLS = (\{[^}]+\})/.exec(src);
-  if (!m) throw new Error("functions/stock/stock_tw.js 裡找不到 TW_SYMBOLS");
+  if (!m) throw new Error("functions/stock/tw.js 裡找不到 TW_SYMBOLS");
   const syms = JSON.parse(m[1].replace(/(\w+):/g, '"$1":'));
   const ex = Object.values(syms).map(c => `${c === "4743" ? "otc_" : "tse_"}${c}.tw`).join("|");
   const r = await fetch(`https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=${encodeURIComponent(ex)}&json=1&delay=0&_=${Date.now()}`, { headers: { "User-Agent": "Mozilla/5.0", Referer: "https://mis.twse.com.tw/stock/fibest.jsp" }, signal: AbortSignal.timeout(10000) });
@@ -277,7 +277,7 @@ async function houseLedger(db) {
   console.log(`館債（莊家欠館友、還沒到期的本金＋債權憑證）：${fmt(tot("bondOwed"))}　（${rows.filter(r => r.bondOwed > 0).length} 個錢包）`);
   { const bank = nz(h.bankroll) + nz(h.budget) + nz(h.sea) + nz(h.museum) + nz(h.gov) + nz(h.world) + nz(h.ext) + nz(h.gb && h.gb.cash), players = tot("chips") + tot("bank") + tot("margin") + tot("hold");
     console.log(`全館的錢合計（不含在路上的借款、打到一半的注）：${fmt(bank + players)}　＝ 莊家 ${fmt(h.bankroll)} ＋ 博物館資金 ${fmt(h.budget)} ＋ 海底 ${fmt(h.sea)} ＋ 修繕基金 ${fmt(h.museum)} ＋ 政府帳 ${fmt(h.gov)} ＋ 已知世界 ${fmt(h.world)} ＋ 海外 ${fmt(h.ext)} ＋ 銀行準備金 ${fmt(h.gb && h.gb.cash)} ＋ 館友的錢 ${fmt(players)}`); }
-  { // 打到一半的錢（不在錢包也不在莊家帳上，所以上面那行對帳會少）：21 點打到一半的注、牌桌上的注、德州撲克桌上的籌碼（沒投入的加投入的，跳過 NPC）。算法同 functions/casino/casino.js 的 reportSnap
+  { // 打到一半的錢（不在錢包也不在莊家帳上，所以上面那行對帳會少）：21 點打到一半的注、牌桌上的注、德州撲克桌上的籌碼（沒投入的加投入的，跳過 NPC）。算法同 functions/casino/core.js 的 reportSnap
     const read = async c => (await db.collection(c).get()).docs.map(d => { try { return JSON.parse(d.data().data || "{}"); } catch (e) { return {}; } });
     const [rs, ts, hds] = [await read("casinoRounds"), await read("casinoTables"), await read("casinoHoldem")];
     const bj = rs.reduce((a, r) => a + (r && r.state === "playing" ? nz(r.bet) : 0), 0) + ts.reduce((a, t) => a + Object.values((t && t.seats) || {}).reduce((b, x) => b + (x && !x.npc && x.bet > 0 && x.out == null ? nz(x.bet) : 0), 0), 0);
@@ -488,7 +488,7 @@ async function stats(db) {
   rows.forEach(([k, v]) => console.log(`${k}：${v}`));
 }
 
-// 寫：今天的館訊提早發（見檔頭 digest-now）。組字照 functions/discord/discord_digest.js 的 digestRun（dcDigestPost），寫法照 outboxPut（create：同壹天第二次寫會失敗）
+// 寫：今天的館訊提早發（見檔頭 digest-now）。組字照 functions/discord/digest.js 的 digestRun（dcDigestPost），寫法照 outboxPut（create：同壹天第二次寫會失敗）
 async function digestText(now = Date.now()) {
   const { pathToFileURL } = require("url"), imp = f => import(pathToFileURL(path.join(__dirname, "..", "..", "shared", f)).href);
   require("../content/notices_build.cjs").write(); // shared/game/notices_data.js 不進 git，先產生

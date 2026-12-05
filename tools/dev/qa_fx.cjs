@@ -75,7 +75,7 @@ async function main() {
     process.exit(0);
   }
   if (cmd === "real") {
-    const m = await import(pathToFileURL(path.join(ROOT, "functions", "stock", "stock_fx.js")).href);
+    const m = await import(pathToFileURL(path.join(ROOT, "functions", "stock", "fx.js")).href);
     console.log("fxRun →", await m.fxRun(Date.now()));
     const d = (await ref.get()).data(); console.log(JSON.stringify({ day: d.day, idx: d.idx, real: d.real, src: d.src, age: Object.fromEntries(Object.entries(d.qt || {}).map(([k, v]) => [k, Math.round((Date.now() - v) / 1000) + " 秒前"])) }));
     process.exit(0);

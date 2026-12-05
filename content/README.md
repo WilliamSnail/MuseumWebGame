@@ -14,7 +14,6 @@
 ```
 content/
 ├─ README.md            ← 這份
-├─ 排程說明.md           ← 轉址：12-05 搬到 schedule/README.md，claude.ai 的排程改好就刪
 ├─ schedule/            ← 排程：README.md（每一步怎麼做）、settings.json（「這週暫停」，第六節）、announce.json（定時發 Discord）
 ├─ world/               ← 已知世界：單位、市場、economy.json（台灣 GDP，world:gdp 寫）
 ├─ sound/fx_notes.json  ← 音效特效的備註（npm run fx:report 讀）

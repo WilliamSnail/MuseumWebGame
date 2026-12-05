@@ -1,7 +1,7 @@
 import "../options.js"; // 地區、initializeApp：一定要最先（見 options.js）
 // ================================================================
 //  找 NPC 一起下地下收藏庫（決定 0149）的伺服器端。規則在 shared/npc/coop.js（誰邀得動、機率、禮物錢）和 shared/coop/npc.js（他在趟裡）。
-//  放哪裡：NPC 掛在隊伍 /parties/{pid}/npcs（準備區，還不是隊員）；開始時才變成 run 的隊員（functions/coop/coop.js 的 startRun）。
+//  放哪裡：NPC 掛在隊伍 /parties/{pid}/npcs（準備區，還不是隊員）；開始時才變成 run 的隊員（functions/coop/core.js 的 startRun）。
 //  錢：邀請的禮物 gift 籌碼從邀請人的錢包搬到已知世界（casWorldIn，來源 npcGift），答應了才收；NPC 沒有錢包。
 //  一個交易：邀請人的錢包＋莊家文件（NPC 今天陪了幾趟、現在在哪一隊）；隊伍的改動在交易成功之後（失敗就把錢和 NPC 還回去）。
 // ================================================================
@@ -15,7 +15,7 @@ import { casHouseFix, casWalletFix } from "../shared/casino/wallet.js";
 import { npcRelBonus, npcRelTravelerAdd } from "../shared/social/npcrel.js";
 import { fixParty, partyNpcAdd, partyNpcRemove } from "../shared/social/party.js";
 import { taipeiDay } from "../shared/core/logic.js";
-import { twSecret } from "../stock/stock_tw.js";
+import { twSecret } from "../stock/tw.js";
 import { bad, changeParty, needMember, now, rtdb } from "./party.js";
 
 const db = () => getFirestore();
@@ -139,7 +139,7 @@ export const coopNpc = onCall(async req => {
   throw new HttpsError("invalid-argument", "不認得的動作");
 });
 
-// 趟結束：NPC 剩下的理智寫回 house.npcw.san、記壹次「壹起下去」、從隊裡拿掉（functions/coop/coop.js 的 afterStep 叫）
+// 趟結束：NPC 剩下的理智寫回 house.npcw.san、記壹次「壹起下去」、從隊裡拿掉（functions/coop/core.js 的 afterStep 叫）
 export async function coopNpcEnd(run) {
   const npcs = (run.members || []).filter(m => m.npc);
   if (!npcs.length) return;

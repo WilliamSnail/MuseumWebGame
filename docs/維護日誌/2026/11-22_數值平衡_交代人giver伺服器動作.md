@@ -3,7 +3,7 @@
 作者: 數值平衡
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 新功能
-範圍: [shared/social/giver.js, shared/social/npcrel.js, shared/npc/givers.js, shared/casino/wallet.js, shared/core/config.js, functions/casino/casino.js, tools/content/givers_pack.cjs, tools/release/copy_shared.cjs, test/social/giver.test.cjs, test/tools/givers_pack.test.cjs, test/load_shared.cjs, test/run_all.cjs]
+範圍: [shared/social/giver.js, shared/social/npcrel.js, shared/npc/givers.js, shared/casino/wallet.js, shared/core/config.js, functions/casino/core.js, tools/content/givers_pack.cjs, tools/release/copy_shared.cjs, test/social/giver.test.cjs, test/tools/givers_pack.test.cjs, test/load_shared.cjs, test/run_all.cjs]
 PR: 無
 版本: 2026.11.22
 測試: npm test 全過；giver 測試 8 項、打包測試；伺服器端（casino 的 act giver）沒有在模擬器實測；沒有畫面
