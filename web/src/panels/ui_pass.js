@@ -16,7 +16,7 @@ import { VOTE_SCREEN_TEXT } from "../../../shared/story/vote_text.js";
 import { voteUiSay } from "../../../shared/story/vote_screen.js";
 import { NET } from "../core/net_firebase.js";
 import { ART } from "../core/art.js";
-import { ADDONS, P, PANELS, SAVE, UI, btn, cicon, frogHTML, gearArt, go, h, icon, itemTitle, navTo, persist, rdot, rerender, snd, titleTag } from "../core/ui_core.js";
+import { ADDONS, P, PANELS, SAVE, frogHTML, gearArt, go, itemTitle, navTo, persist, rdot, rerender, titleTag } from "../core/ui_core.js"; import { UI, btn, cicon, h, icon, snd } from "../core/ui_dom.js";
 import { tipOn } from "../core/ui_tip.js";
 import { overlay } from "./ui_board.js";
 import { accountRows } from "./ui_login.js";

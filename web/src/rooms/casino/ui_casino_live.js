@@ -12,7 +12,7 @@ import { casFill, casNum } from "../../../../shared/casino/core.js";
 import { liveActive, liveFix } from "../../../../shared/casino/live.js";
 import { nowMs } from "../../../../shared/core/logic.js";
 import { NET } from "../../core/net_firebase.js";
-import { ADDONS, P, PANELS, UI, btn, every, h, icon, note, setChips, snd } from "../../core/ui_core.js";
+import { ADDONS, P, PANELS, setChips } from "../../core/ui_core.js"; import { UI, btn, every, h, icon, note, snd } from "../../core/ui_dom.js";
 
 // 最後聽到的 casinoLive（liveFix 整理過）。ready：已經讀到過（沒讀到＝連不上或規則還沒放，賭場頁籤改用伺服器的回答）
 export const LIVE = { node: liveFix(null), ready: false };

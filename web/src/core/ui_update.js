@@ -9,7 +9,7 @@
 // ================================================================
 import { buildChanged, buildScript } from "../../../shared/game/notices.js";
 import { NET } from "./net_firebase.js";
-import { UI, h, persist } from "./ui_core.js";
+import { persist } from "./ui_core.js"; import { UI, h } from "./ui_dom.js";
 
 const EVERY = 10 * 60 * 1000; // 多久檢查壹次
 const AGAIN = 60 * 1000; // 切回分頁時，離上次至少隔多久才再檢查

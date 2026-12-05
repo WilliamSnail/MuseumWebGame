@@ -8,7 +8,7 @@
 //    statCounts(kind, counts, order) 把「各分級幾個」（例如 { normal: 7, cut: 3 }）轉成 items，名字和 tone 都叫 statView，不自己寫
 //  用法例：財報「已知世界」卡（ui_bank.js）。NPC 卡片、展廳評價之後也直接叫。
 // ================================================================
-import { UI, h } from "./ui_core.js";
+import { UI, h } from "./ui_dom.js";
 import { NUM } from "../../../shared/core/config.js";
 import { statView, statBandOf } from "../../../shared/world/stat_view.js";
 

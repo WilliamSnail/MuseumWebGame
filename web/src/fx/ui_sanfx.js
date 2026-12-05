@@ -11,7 +11,7 @@
 import { NUM } from "../../../shared/core/config.js";
 import { SANFX_TEXT } from "../../../shared/core/systems_text.js";
 import { sanFxTier } from "../../../shared/social/room_mood.js";
-import { ADDONS, P, UI, h } from "../core/ui_core.js";
+import { ADDONS, P } from "../core/ui_core.js"; import { UI, h } from "../core/ui_dom.js";
 
 let tier = 0, timer = 0;
 const rnd = (a, b) => a + Math.random() * (b - a);

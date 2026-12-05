@@ -10,7 +10,7 @@ import { NET } from "../core/net_firebase.js";
 import { CAS_AUC } from "../../../shared/casino/auction.js";
 import { NUM } from "../../../shared/core/config.js";
 import { APPLAUSE, aucDealDone } from "../../../shared/social/applause.js";
-import { ADDONS, UI, btn, celebrate, go, h, note, setChips, snd, sndFile } from "../core/ui_core.js";
+import { ADDONS, go, setChips } from "../core/ui_core.js"; import { UI, btn, celebrate, h, note, snd, sndFile } from "../core/ui_dom.js";
 import { reloadSave } from "../panels/ui_login.js";
 
 let data = null; // 最近一次的報價 { items, mine, left, perDay, holdMax, sellPct, chips }；重畫畫廊時先用這份，背景再問一次

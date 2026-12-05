@@ -12,7 +12,7 @@
 import { SAVE_KEY, migrateSave, nowMs } from "../../../shared/core/logic.js";
 import { titleName } from "../../../shared/core/titles.js";
 import { NET } from "../core/net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
-import { $, ADDONS, FRIEND_ACTIONS, P, PANELS, SAVE, UI, applySettings, ask, btn, go, h, icon, note, persist, readJSON, rerender, roomLabel, setAmbOver, setCellarSnd, setP, setSave, snd, titleTag, updateNetMenu, useProfile } from "../core/ui_core.js";
+import { ADDONS, FRIEND_ACTIONS, P, PANELS, SAVE, applySettings, ask, go, persist, readJSON, rerender, roomLabel, setAmbOver, setCellarSnd, setP, setSave, titleTag, updateNetMenu, useProfile } from "../core/ui_core.js"; import { $, UI, btn, h, icon, note, snd } from "../core/ui_dom.js";
 import { overlay } from "./ui_board.js";
 
 const MOVED_KEY = "pepe4.movedTo";  // 這台電腦的舊存檔搬給哪個帳號了（只搬一次，不然兩個帳號會有同一份）

@@ -21,7 +21,7 @@ import { itemDesc, storyState } from "../../../shared/story/state.js";
 import { ART } from "../core/art.js";
 import { understoodCard, markText, ptMark, setChips } from "../core/ui_core.js";
 import { NET } from "../core/net_firebase.js";
-import { $$, ADDONS, HOOKS, P, PANELS, SCREENS, UI, btn, cicon, freshMark, freshTag, go, h, icon, later, markFreshNav, miniLayer, navTo, note, noteCured, persist, placard, ptNode, quirkHereBox, rerender, sanFlow, sanShort, sanWords, snd, sndFile, updateStatus } from "../core/ui_core.js";
+import { ADDONS, HOOKS, P, PANELS, SCREENS, freshMark, freshTag, go, markFreshNav, miniLayer, navTo, noteCured, persist, placard, ptNode, quirkHereBox, rerender, sanFlow, sanShort, sanWords, updateStatus } from "../core/ui_core.js"; import { $$, UI, btn, cicon, h, icon, later, note, snd, sndFile } from "../core/ui_dom.js";
 import { CAS_AUC } from "../../../shared/casino/auction.js";
 import { casebookView, clueNew, clueSync, understandView } from "../../../shared/story/clues.js";
 import { voteTimes } from "../../../shared/story/vote.js";

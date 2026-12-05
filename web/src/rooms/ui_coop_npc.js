@@ -9,7 +9,7 @@ import { NET } from "../core/net_firebase.js";
 import { travelerHeard } from "../panels/ui_traveler_talk.js";
 import { NUM } from "../../../shared/core/config.js";
 import { NPC_COOP_ROLE_TEXT } from "../../../shared/npc/coop.js";
-import { UI, btn, h, icon, note, setChips, snd } from "../core/ui_core.js";
+import { setChips } from "../core/ui_core.js"; import { UI, btn, h, icon, note, snd } from "../core/ui_dom.js";
 import { npcName } from "../panels/ui_npc_card.js";
 
 const SEATS = 4;

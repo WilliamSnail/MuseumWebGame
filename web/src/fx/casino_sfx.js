@@ -5,7 +5,7 @@
 //  用現有的合成音（flip、click、coin、error）加 shared/game/sfx_files.js 裡的音效檔（coin-drop、coin-payout…）；靜音、#畫面 自動靜音都沿用 snd／sndFile。
 //  聲音 AI 聽不到：音量是照其他地方的用法抓的，要翊文聽聽看。
 // ================================================================
-import { snd, sndFile } from "../core/ui_core.js";
+import { snd, sndFile } from "../core/ui_dom.js";
 
 const WAIT = ms => new Promise(r => setTimeout(r, ms));
 export function casSfx(kind) {

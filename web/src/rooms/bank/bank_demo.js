@@ -2,7 +2,7 @@
 //  銀行廳的示範資料（伺服器還沒給 bankHall、或開發時 #bank 直接看畫面用）。
 //  12-05 從 ui_bank.js 拆出來（資料夾整理 H：單檔不超過 1,200 行），內容沒改。格式照伺服器的 bankHall。
 // ================================================================
-import { note } from "../../core/ui_core.js";
+import { note } from "../../core/ui_dom.js";
 import { CAS_FLOW_NODES, CAS_FLOW_ORGS } from "../../../../shared/casino/report.js";
 
 // ---------- 示範資料（伺服器還沒給 bankHall 的時候用；格式照 Yuga 說的 bankHall） ----------

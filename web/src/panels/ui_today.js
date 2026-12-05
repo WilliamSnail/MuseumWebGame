@@ -12,7 +12,7 @@ import { visibleNotices } from "../../../shared/game/notices.js";
 import { dailyCommissions, isFree, realTodayStr, regularsView } from "../../../shared/core/logic.js";
 import { npcWebSet } from "../../../shared/npc/core.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, P, PANELS, UI, btn, h, icon, navTo, snd, updateBoardBadges } from "../core/ui_core.js";
+import { ADDONS, P, PANELS, navTo, updateBoardBadges } from "../core/ui_core.js"; import { UI, btn, h, icon, snd } from "../core/ui_dom.js";
 import { overlay } from "./ui_board.js";
 import { openStory, storyToday, storyTodayNodes } from "./ui_story.js";
 import { signinToday } from "./ui_signin.js";

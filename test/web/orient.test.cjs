@@ -97,7 +97,7 @@ T("提示只在「直拿、寬 ≤ 760、手指」才顯示；橫拿的版面只
   assert.ok(landscape.length >= 10);
 });
 T("ui_orient.js 的條件跟 css 一樣；planPortrait 不把橫拿的手機當直拿", () => {
-  const core = fs.readFileSync(path.join(__dirname, "..", "..", "web", "src", "core", "ui_core.js"), "utf8");
+  const core = fs.readFileSync(path.join(__dirname, "..", "..", "web", "src", "core", "ui_dom.js"), "utf8"); // 12-05 從 ui_core 搬到 ui_dom
   assert.ok(core.includes('export const LANDSCAPE_Q = "(max-height: 500px) and (orientation: landscape)";'));
   assert.ok(/export function planPortrait\(\) \{ return matchMedia\("\(max-width: 760px\)"\)\.matches && !matchMedia\(LANDSCAPE_Q\)\.matches; \}/.test(core));
 });

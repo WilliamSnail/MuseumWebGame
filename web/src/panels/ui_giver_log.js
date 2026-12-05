@@ -11,7 +11,7 @@ import { todayStr } from "../../../shared/core/logic_base.js";
 import { giverPairTalk } from "../../../shared/social/giver.js";
 import { giverName } from "../../../shared/story/core.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, btn, h } from "../core/ui_core.js";
+import { ADDONS } from "../core/ui_core.js"; import { btn, h } from "../core/ui_dom.js";
 import { tipOn } from "../core/ui_tip.js";
 import { GV_LV, giverDayNo, giverFill, giverLoad, giverWatch } from "./ui_giver_talk.js";
 import { travelerName, travelerText } from "./ui_traveler_talk.js";
