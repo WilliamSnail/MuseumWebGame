@@ -1,4 +1,4 @@
-// 館內五家店的股票（11-14，規劃 2.8a、2.8b、2.8e、2.8g）：node test/stock/casino_stock_in.test.cjs（npm test 也會跑）
+// 館內五家店的股票（11-14，規劃 2.8a、2.8b、2.8e、2.8g）：node test/stock/stock_in.test.cjs（npm test 也會跑）
 // 營業時間、盤中曲線（種子有祕密、夾開盤 ±5%）、05:00 跳空（K＝0.03、人太少不調、有效日）、不同的人只算一次、買賣守恆、上限、畫面格式。數字讀 NUM。
 const assert = require("assert");
 const { load: load0 } = require("../load_shared.cjs");

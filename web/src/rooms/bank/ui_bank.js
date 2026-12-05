@@ -17,7 +17,7 @@ import { mountMood } from "../../fx/ui_mood.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { addDays, mdShift, todayStr } from "../../../../shared/core/logic.js";
 import { casNum, casPx } from "../../../../shared/casino/core.js";
-import { casLevSizeOf } from "../../../../shared/casino/stock_lev.js";
+import { casLevSizeOf } from "../../../../shared/stock/lev.js";
 import { flowPane } from "./bank_flow.js";
 import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js"; import { UNIT_TABS, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
 import { stNm } from "./bank_emo.js"; import { copyHelp, copyPane } from "./bank_copy.js"; // 跟單（決定 0169）
@@ -592,7 +592,7 @@ function levTrade(v, S, cur, act = bankDo) {
   const byM = L.byMarket && L.byMarket[cur.market], capCredit = S.credit && S.credit.maxLev != null ? S.credit.maxLev : Infinity, maxLev = Math.min(byM != null ? byM : L.max, capCredit), shownLev = Math.max(maxLev, Math.min(L.max || 0, 10)), lev = Math.max(1, Math.min(f.lev, maxLev)), long = f.dir === "long"; // 各市場最高幾倍（美股 0＝不能開，寫 usWhy）
   const roomMargin = S.credit ? Math.max(0, Math.floor(S.credit.posLimit - S.credit.posUsed)) : Infinity; // 本金上限還剩多少（決定 0157）
   const maxMargin = Math.max(0, Math.min(v.cash, roomMargin));
-  // 整股（11-14 測試：以前畫面寫保證金 10 萬、部位 20 萬，伺服器股數要整股，實際只開 6 股、扣 8.64 萬）：股數 ＝ 保證金×倍數÷價 無條件捨去，部位 ＝ 股數×價，保證金 ＝ 部位÷倍數 進位（跟 shared/casino/stock_lev.js 的 casLevOpen 壹樣）
+  // 整股（11-14 測試：以前畫面寫保證金 10 萬、部位 20 萬，伺服器股數要整股，實際只開 6 股、扣 8.64 萬）：股數 ＝ 保證金×倍數÷價 無條件捨去，部位 ＝ 股數×價，保證金 ＝ 部位÷倍數 進位（跟 shared/stock/lev.js 的 casLevOpen 壹樣）
   const levSize = m0 => { const z = casLevSizeOf(m0, lev, cur.price); return { qty: z.qty, pos: z.notional, mg: z.margin }; };
   const liq = cur.price * (long ? 1 - L.force / lev : 1 + L.force / lev), liqPct = L.force / lev * 100; // 強平價離現價幾 %：停損要比這個近
   const stopP = () => (f.stopOn && f.stop > 0 ? Math.round(cur.price * (long ? 1 - f.stop / 100 : 1 + f.stop / 100) * 100) / 100 : null), takeP = () => (f.takeOn && f.take > 0 ? Math.round(cur.price * (long ? 1 + f.take / 100 : 1 - f.take / 100) * 100) / 100 : null);

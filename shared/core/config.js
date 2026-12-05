@@ -466,7 +466,7 @@ export const NUM = {
     invest: { on: true, reserve: 100000000, budgetKeep: 500000000, dailyPct: 3, extPct: 50, holdCapPct: 30, mode: "even", dip: { days: 20, pct: 5, mult: 3, minDays: 5 }, topN: 2, topPct: 70, evenPct: 20, randPct: 10, lookback: 3, stopLossPct: 0, takeProfitPct: 0, stopPct: 25, stopDays: 7 }, // 決定 0099：mode even ＝ 每天平均買全部、價格比自己 20 天均價低 5% 以上的那幾支加碼 ×3，不追高、不停損停利（0 ＝ 關）；mode chase ＝ 舊的（追最近 lookback 天漲最多的 topN 支）
     // 新玩家的起始籌碼是文化部補助（決定 0082）：從已知世界池子搬、來源記 cultureStart，不再憑空。on:false ＝照舊憑空給。maxPlayers：全館最多補助幾位（池子吃緊時只補付得出的部分）
     culture: { on: true, name: "文化部" },
-    // 世界集團的股票（決定 0121，shared/casino/stock_grp.js）：名單 listed 的集團發股。資本額 ＝ 池子 × capMult；基本價 ＝ 每股淨值 × pb ×（1＋healthW×(h−1)）×（1＋marketW×市場景氣）；推價 depthPct（買 1% 股本推約 5%）、半價差 half、漲跌停 dayLim、每 15 分鐘 tickLim；
+    // 世界集團的股票（決定 0121，shared/stock/grp.js）：名單 listed 的集團發股。資本額 ＝ 池子 × capMult；基本價 ＝ 每股淨值 × pb ×（1＋healthW×(h−1)）×（1＋marketW×市場景氣）；推價 depthPct（買 1% 股本推約 5%）、半價差 half、漲跌停 dayLim、每 15 分鐘 tickLim；
     //   （決定 0122：拿掉持股上限；壹人壹天 80%、莊家庫存 100%）壹人壹天 dayVolPct%、莊家庫存 makerCapPct%；每週一：現金股利（池子成長 × payoutPct%）、增資（吃緊、hBelow、莊家要留 keep）、庫藏股（健康、價格低於基本價 discPct%）、股票股利（價格 ≥ stockDivPx）、分割（價格 ≥ splitPx）
     gstock: { on: true, cover: { pct: 50, max: 200000000 }, capMult: 2, p0: 100, pb: 2, floor: 1, ticks: 75, half: 0.01, depthPct: 20, tickLim: 3, dayLim: 10, revert: 0.1, sd: 0.004, healthW: 0.5, marketW: 0.1, dayVolPct: 80, makerCapPct: 100, payoutPct: 30,
       raise: { pct: 5, discPct: 5, hBelow: 0.9, keep: 100000000 }, buyback: { pct: 2, premPct: 2, hAbove: 1.05, discPct: 90, maxPoolPct: 2 }, stockDivPx: 250, stockDivPct: 5, splitPx: 500, splitK: 2 },
@@ -560,7 +560,7 @@ export const NUM = {
     //   利率順序（測試擋）：定存 7 天 < 館債最低的壹週 < 借款（loan.interestPct／loan.days ×7）
     bond: { unit: 100000, perUser: 5000000, minAge: 3, iouAtPct: 50,
       tiers: [{ fromPct: 50, pct: 4, cap: 20000000 }, { fromPct: 10, pct: 6, cap: 30000000 }, { fromPct: 0, pct: 8, cap: 50000000 }] },
-    // 股票槓桿、放空、當沖（11-14，shared/casino/stock_lev.js；規劃 2.8b、2.8d、2.8e、2.8f、2.8j；規則先做，還沒接到伺服器和畫面）。
+    // 股票槓桿、放空、當沖（11-14，shared/stock/lev.js；規劃 2.8b、2.8d、2.8e、2.8f、2.8j；規則先做，還沒接到伺服器和畫面）。
     //   maxLev 各市場最多幾倍（0 ＝ 不開放；美股 11-14 翊文決定開，照信用解鎖，部位上限同台股）；maxLagMin 台股、美股真實行情落後超過幾分鐘就暫停「新開」（已開的、平倉、強平照常）；forcePct 剩下的保證金不到原本的幾 % 就強制平倉；
     //   levByCredit 信用等級對應的倍數上限 [[等級 ≥, 倍數], …]（翊文 11-14：「新手 2 倍，信用升級解鎖」；跟 maxLev 取小的，已開的部位不受影響）；
     //   interestPct 借的錢（部位 − 保證金）的利息 %，borrowPct 放空的借券費（占部位）%，手續費沿用 stock.feePct；
@@ -580,7 +580,7 @@ export const NUM = {
     stockLev: { byMk: { tw: { interestPct: 0.02, borrowPct: 0.08, taxPct: 0.15 }, us: { interestPct: 0.02, borrowPct: 0.08, taxPct: 0 } }, maxLev: { in: 5, tw: 5, us: 5, grp: 5, fx: 50 }, hold: { on: true, mks: ["tw", "us", "fx"], twTaxPct: 0.3, usFeePct: 0.05 }, maxLagMin: 3, levByCredit: [[0, 2], [2, 3], [4, 5]], forcePct: 50, interestPct: 0.15, borrowPct: 0.3, opensDay: 0, coolMin: 0,
       posLimit: 500000000, profitCap: 10000000, stepPct: 20, houseExposePct: 20, houseFloor: 3000000,
       credit: { ptsPerLevel: 5, maxLevel: 10, dayGain: 2, openGain: 1, openMin: 1000000, dayMax: 5, lateLoss: 3 } }, // 決定 0157（翊文 11-26：信用好做壹點、開槓桿也累積、壹天可以升壹級）：還款準時／定存、館債到期那天 +dayGain；每開壹筆本金 ≥ openMin 的槓桿 +openGain；壹天合計最多 dayMax（＝ptsPerLevel，所以壹天最多升壹級）
-    // 館內五家店的股票（11-14，shared/casino/stock_in.js；規劃 2.8a、2.8b、2.8e、2.8g；翊文：營業 05:00～23:30、K＝0.03）：莊家當對手盤。
+    // 館內五家店的股票（11-14，shared/stock/in.js；規劃 2.8a、2.8b、2.8e、2.8g；翊文：營業 05:00～23:30、K＝0.03）：莊家當對手盤。
     //   start 起始股價、floor 最低；k 跳空倍率、moodPct 景氣漂移（%／天 × B）、noise 隨機 ±%、jumpCap 跳空最多 ±%、minPeople 昨天不到幾個不同的人不調價、
     //   minDays 有效日不到幾天不調、avgDays 平均前幾個有效日、histDays 留幾天的人數；盤中：from 開盤（分鐘，300 ＝ 05:00）、step 每幾分鐘一個價、ticks 一天幾個價（05:00～23:30 ＝ 75）、
     //   daySd 整天標準差 %、dayCap 夾開盤價 ±%；cap 每人每家最多持有幾股；exposeFloor 莊家接館內股的保底（規劃 2.8e）。手續費、賣出上限、全館淨賣出上限、exposePct 沿用 stock 的。
@@ -607,7 +607,7 @@ export const NUM = {
       //   tickLim 每個價最多動多少、dayLim 每天最多離當天開盤（昨天收盤）多少；half 造市商半個價差（旅客散客付的，館友買賣也付）；rho 造市商每個價把持倉的幾 % 回補給已知世界；
       //   walkSd 價格自己的小雜訊；floatCap／floatShort 旅客散客合計最多持有／賣空發行股數的幾 %。
       mkt: { on: true, Ns: 100000, depth: 16000, size: 40, sizeCap: 40, band: 0.01, mixF: 0.7, mixC: 0.1, tickLim: 0.03, dayLim: 0.1, half: 0.01, rho: 0.05, walkSd: 0.0003, floatCap: 0.1, floatShort: 0.02 } },
-    // 股票（11-14，銀行第三步，shared/casino/stock.js；數字由數值平衡訂，規劃 2.8a 節）。這壹步只做館外七支
+    // 股票（11-14，銀行第三步，shared/stock/out.js；數字由數值平衡訂，規劃 2.8a 節）。這壹步只做館外七支
     //   start 起始股價、floor 最低、outCap 館外壹天最多漲跌 %、drag 每天再扣 %（真實股市長期往上漂，不扣的話抱著就賺）
     //   feePct 手續費（進博物館資金）。停盤：每支只在自己的盤中交易（台股 tw、美股 us，見下面），盤外都停（11-14 規劃 2.8i 起，不再有全館 22:00～05:00 的停盤）
     //   exposePct 全館持股總市值最多是莊家的幾 %、sellDay 壹人壹天賣出上限、netSellPct／netSellFlat 全館壹天淨賣出上限

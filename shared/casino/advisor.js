@@ -8,8 +8,8 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casFill, casNum } from "./core.js";
-import { casStockFix, casStockHouseFix } from "./stock.js";
-import { IN_IDS, casInFix, casInPrice } from "./stock_in.js";
+import { casStockFix, casStockHouseFix } from "../stock/out.js";
+import { IN_IDS, casInFix, casInPrice } from "../stock/in.js";
 import { casDebtOwed } from "./debt.js";
 import { casLoanSplitPlan } from "./wallet.js";
 import { IN_STOCKS } from "../stock/in_text.js";

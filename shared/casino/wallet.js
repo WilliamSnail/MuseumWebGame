@@ -20,7 +20,7 @@ import { STORY_ITEMS, storyState } from "../story/state.js";
 import { backFromWork, sendToWork, workBench } from "../social/visitors.js";
 import { casSkFix, casSkStep } from "./streak.js";
 import { casWorldFund, casWorldOut, casWorldRoom, casBurn, casCount, casHouseBurn, casHouseMint, casHouseMove, casPoolPay, casHouseWorldIn, casHouseWorldOut, casLedFix, casMint, casWorldGrow, casWorldExpand, casWorldLow, casCultureDue } from "./book.js";
-import { casInSpent, casInUsed } from "./stock_in.js";
+import { casInSpent, casInUsed } from "../stock/in.js";
 import { gbCollect, gbDaily, govGrant, govSweep, gbFix, gbLend, gbRoom, gbSplitOn, whTick, wtLed, wuDebit, wuExtSplit, wuFix, wuGrow } from "../world/core.js";
 import { npcRelFix } from "../social/npcrel.js";
 import { GIVERS } from "../npc/givers.js";

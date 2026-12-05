@@ -7,7 +7,7 @@ import { NET } from "../../core/net_firebase.js";
 import { bankSfx } from "../../fx/bank_sfx.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { casNum, casPx } from "../../../../shared/casino/core.js";
-import { casTradeView } from "../../../../shared/casino/stock_lev.js";
+import { casTradeView } from "../../../../shared/stock/lev.js";
 import { OUT_STOCKS } from "../../../../shared/stock/text.js";
 import { fxPair } from "../../../../shared/stock/fx.js";
 import { stNm } from "./bank_emo.js";
