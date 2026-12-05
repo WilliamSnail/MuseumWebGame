@@ -1,4 +1,4 @@
-// 館債（11-13）：node test/casino/casino_bond.test.cjs（npm test 也會跑）
+// 館債（11-13）：node test/bank/bond.test.cjs（npm test 也會跑）
 // 每週壹期、利率照莊家健康度、利息照持有天數、到期還本金加利息、莊家不夠由博物館資金墊、再不夠開憑證、補付、上限、帳號天數、守恆、利率順序。數字讀 NUM。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");

@@ -20,7 +20,7 @@ import { NUM } from "../core/config.js";
 import { casCount, casHouseMove, casHouseWorldOut, casPoolGain, casPoolWorldOut, casWorldOut, casWorldRoom } from "./book.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { casArtFix, casArtHouse, casArtPrice } from "./art.js";
-import { casBondFix } from "./bond.js";
+import { casBondFix } from "../bank/bond.js";
 import { casNum } from "./core.js";
 
 const auBox = v => !!v && typeof v === "object" && !Array.isArray(v);

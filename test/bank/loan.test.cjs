@@ -1,4 +1,4 @@
-// 跟 Yuga 借錢（決定 0064）：node test/casino/loan.test.cjs（npm test 也會跑）
+// 跟 Yuga 借錢（決定 0064）：node test/bank/loan.test.cjs（npm test 也會跑）
 // 利息、額度、幾天內要還、到期直接扣到負的、準時還清額度變高、欠款中也能借、舊錢包。數字都讀 NUM.casino.loan。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");

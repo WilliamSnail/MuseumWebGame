@@ -24,8 +24,9 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { randomInt } from "node:crypto";
 import { NUM } from "../shared/core/config.js"; // 11-15：日報用到 NUM.casino.world.start 卻沒 import，11-15 起日報都產生失敗（ReferenceError）
 import { casNum, casRoundView } from "../shared/casino/core.js";
-import { casPoolDay, casPoolEnsure, casPoolTake, casPoolView, casNetWorth } from "../shared/casino/bank.js";
-import { casCultureFund, casCultureGift, casGiftWho, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casRelief, casBorrow, casRepay, casRepayPart, casLoanSplit, casLoanToHouse, casLoanTakeNotes, casWorkStart, casWorkCheer, casWorkEnd, casWorkView, casMustWork, casWorkMeet, casWorkPublic, casSignWeekChips, casTaskChips, casSetTitle, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
+import { casPoolDay, casPoolEnsure, casPoolTake, casPoolView, casNetWorth } from "../shared/bank/core.js";
+import { casCultureFund, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casBorrow, casRelief, casLoanTakeNotes, casSignWeekChips, casTaskChips, casSetTitle, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
+import { casCultureGift, casGiftWho, casRepay, casRepayPart, casLoanSplit, casLoanToHouse, casWorkStart, casWorkCheer, casWorkEnd, casWorkView, casMustWork, casWorkMeet, casWorkPublic } from "../../shared/bank/loan.js";
 import { CAS_LIVE, CAS_TEXT } from "../shared/casino/text.js";
 import { casWkSync, casWkView } from "../shared/casino/week.js";
 import { casPassView } from "../shared/casino/pass_view.js";
@@ -42,7 +43,7 @@ import { DAY_DATA } from "../shared/day_data.js";
 import { casTicketClaimKeys } from "../shared/casino/ticket.js";
 import { casJobChips } from "../shared/casino/job.js";
 import { casEconLeft, casEconPlay, casEconView, casPolicyView } from "../shared/casino/econ.js";
-import { casBondBuy, casBondRedeem, casBondSettle, casBondTakeNotes, casBondView } from "../shared/casino/bond.js";
+import { casBondBuy, casBondRedeem, casBondSettle, casBondTakeNotes, casBondView } from "../shared/bank/bond.js";
 import { casLevClose, casLevCreditAdd, casLevOpen, casLevPidNo, casLevSet, casLevSweep, casLevTakeNotes, casStockLevView, casTradeView } from "../shared/stock/lev.js";
 import { casArtSecret } from "../shared/casino/art.js";
 import { npcCounters, npcPublic } from "../shared/npc/core.js";
@@ -54,17 +55,17 @@ import { npcCardView } from "../shared/npc/card.js";
 import { npcRelKind, npcRelView } from "../shared/social/npcrel.js";
 import { nwSanPublic, whCard, whCrowdMood, whMoodPublic, wmWriteVisit, wtAdvance, wtCard } from "../shared/world/core.js";
 import { gsAdvance, gsBuy, gsCancel, gsIs, gsOrder, gsSell, gsView } from "../shared/stock/grp.js";
-import { casSellForDebt } from "../shared/casino/debt.js";
+import { casSellForDebt } from "../shared/bank/debt.js";
 import { casCopyLeadMark, casCopySnap, casCopyTouch } from "../shared/casino/copy.js";
 import { casFxApply, casFxChart, casFxCancel, casFxClose, casFxOpen, casFxOrder, casFxSweep, casFxTakeNotes, casFxView } from "../shared/stock/fx_trade.js";
 import { stocksFx } from "../stock/stock_fx.js";
-import { casAdvisorExtend, casAdvisorLetter } from "../shared/casino/advisor.js";
+import { casAdvisorExtend, casAdvisorLetter } from "../shared/bank/advisor.js";
 import { MAIL_DAYS } from "../shared/social/mailbox.js";
 import { casNpcExt, casNpcLive, casNpcSpend, casNpcTakeReviews, casReviewsFix, casReviewsMerge, casReviewsPick, hallFeed, npcPresence } from "../shared/npc/spend.js";
-import { casInvestPublic, casInvestRun } from "../shared/casino/invest.js";
+import { casInvestPublic, casInvestRun } from "../shared/bank/invest.js";
 import { IN_IDS, casInBuy, casInFestUp, casInRoll, casInSecret, casInSeen, casInSell, casInUsed } from "../shared/stock/in.js";
 import { STOCK_IDS, casStockBuy, casStockBuyAmt, casStockSellAmt, casStockHouseFix, casStockCancel, casStockFreshN, casStockMatch, casStockOrder, casStockPegSync, casStockReals, casStockRoll, casStockSetDiv, casStockSetReal, casStockSeen, casStockSell, casStockTakeNotes, casStockTwApply, casStockTwSettle, casStockUsApply, casStockUsSettle, casStockViewAll } from "../shared/stock/out.js";
-import { casBankAccrue, casBankHall, casBankBreak, casBankPut, casBankTake, casBankTakeNotes, casBankTerm, casBankView } from "../shared/casino/bank.js";
+import { casBankAccrue, casBankHall, casBankBreak, casBankPut, casBankTake, casBankTakeNotes, casBankTerm, casBankView } from "../shared/bank/core.js";
 import { liveDonate, liveFix, liveMyView, liveNode, liveStart, liveStop, liveView } from "../shared/casino/live.js";
 import { eventLive, eventsFromWeeks } from "../shared/story/events.js";
 import { storyAct } from "../shared/story/core.js";
@@ -134,8 +135,8 @@ export async function playCore(me, email, opts, fn) {
       wmWriteVisit(house, day, NPC_LIST); // 景氣分市場（決定 0121）：每位 NPC 今天的來館倍率（行程用 npcCounters 看到）
       casCultureFund(w, house); // 新玩家的起始籌碼是文化部補助：第壹次碰到莊家時改記成已知世界出的（決定 0082）
       casLoanToHouse(w, house); // 到期被直接扣掉的借款交給莊家（決定 0071）
-      const bankEv = casBankAccrue(w, house, day); // Yuga Bot 銀行：換日補算活存利息、到期的定存（利息從莊家出，shared/casino/bank.js）
-      const bondEv = casBondSettle(w, house, day); // 館債：到期的還本金加利息（莊家不夠先由博物館資金墊，再不夠開憑證，shared/casino/bond.js）
+      const bankEv = casBankAccrue(w, house, day); // Yuga Bot 銀行：換日補算活存利息、到期的定存（利息從莊家出，shared/bank/core.js）
+      const bondEv = casBondSettle(w, house, day); // 館債：到期的還本金加利息（莊家不夠先由博物館資金墊，再不夠開憑證，shared/bank/bond.js）
       if ((bankEv && bankEv.back && bankEv.back.length) || (bondEv && bondEv.back && bondEv.back.length)) casLevCreditAdd(w, day); // 定存、館債準時到期：信用點 +1（壹天最多 1，規劃 2.8b、2.8j）
       casStockTwSettle(house, tw, day); // 換日以前先把上一天台股的收盤價套上去
       casStockUsSettle(house, us, day); // 美股也是（冬令收盤剛好是 05:00 換日那一刻，這裡補上最後一個價）
@@ -382,7 +383,7 @@ export const actStock = (ctx, d) => {
   if (op === "seen" && r.ok) casInSeen(ctx.w, ctx.house, ctx.day, ctx.t); // 館內股也記「看過了」
   return r.ok ? shape(ctx, { lines: r.lines }) : no(r);
 };
-// Yuga Bot 銀行（shared/casino/bank.js）：d.op 是 put 存活存、take 領活存、term 開定存（d.kind 第幾種）、break 解約（d.id）。打牌打到壹半也可以（注已經扣掉了）
+// Yuga Bot 銀行（shared/bank/core.js）：d.op 是 put 存活存、take 領活存、term 開定存（d.kind 第幾種）、break 解約（d.id）。打牌打到壹半也可以（注已經扣掉了）
 export const actBank = (ctx, d) => {
   const op = String(d.op || "");
   const r = op === "put" ? casBankPut(ctx.w, d.amt) : op === "take" ? casBankTake(ctx.w, d.amt)

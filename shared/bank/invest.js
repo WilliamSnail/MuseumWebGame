@@ -12,7 +12,7 @@
 //  存哪：house.inv = { day, pool: { house|budget: { own {id: 股}, cost {id: 成本}, pnl 已實現累計, stopUntil } }, cur 今天的買賣, last 昨天的買賣 }
 // ================================================================
 import { NUM } from "../core/config.js";
-import { casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolWorldIn, casPoolWorldOut, casWorldLow } from "./book.js";
+import { casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolWorldIn, casPoolWorldOut, casWorldLow } from "../casino/book.js";
 import { stBuyCost, stCents, stPx, stSellGet, stValue } from "../stock/out.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { OUT_STOCKS } from "../stock/text.js";

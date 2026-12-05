@@ -282,7 +282,7 @@ export const CAS_FIND_TEXT = {
 // ---------- 拚經濟（舊 Discord 21 點的梗，決定 0048、0052）----------
 // 界線（決定 0048）：不寫真人的名字、綽號、頭銜、政黨。失敗和撈油水的句子不接任何政策名字，不能變成在指控誰貪污。
 // 政策口號沒有人名；只在「成功」的那一句出現。戶頭裡的「油水」只在失敗那邊，跟政策名字不會在同一句。
-// Yuga Bot 銀行的活存、定存（11-13，shared/casino/bank.js）。草稿，Yuga 可以改
+// Yuga Bot 銀行的活存、定存（11-13，shared/bank/core.js）。草稿，Yuga 可以改
 export const CAS_BANK = {
   tabLoan: "借款",
   tabSave: "存款",
@@ -306,7 +306,7 @@ export const CAS_BANK = {
   noteBroke: "銀行通知：莊家現在沒錢，利息少給了。帳記著，下次不補。",
   rule: "存在銀行的籌碼不能下注。利息由莊家出，莊家破產時沒有利息。不用每天回來領，換日自動算。",
 };
-// 館債（11-13，shared/casino/bond.js）。草稿，Yuga 可以改；names 每週輪流用（之後可以接週劇情的 bond）
+// 館債（11-13，shared/bank/bond.js）。草稿，Yuga 可以改；names 每週輪流用（之後可以接週劇情的 bond）
 export const CAS_BOND = {
   title: "館債",
   sub: "借錢給莊家。每週壹期，下週壹換日還本金加利息；莊家越缺錢利率越高",

@@ -7,11 +7,11 @@
 //  純函式。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { casFill, casNum } from "./core.js";
+import { casFill, casNum } from "../casino/core.js";
 import { casStockFix, casStockHouseFix } from "../stock/out.js";
 import { IN_IDS, casInFix, casInPrice } from "../stock/in.js";
 import { casDebtOwed } from "./debt.js";
-import { casLoanSplitPlan } from "./wallet.js";
+import { casLoanSplitPlan } from "./loan.js";
 import { IN_STOCKS } from "../stock/in_text.js";
 import { OUT_STOCKS } from "../stock/text.js";
 import { US_IDS } from "../stock/tw.js";

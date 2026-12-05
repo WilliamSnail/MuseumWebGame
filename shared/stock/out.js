@@ -390,7 +390,7 @@ export function casStockBuy(w, house, id, shares, day, t) {
 }
 
 // 賣 shares 股（"max" ＝全賣）
-// opts.free ＝賣股還債（shared/casino/debt.js）：不受壹人壹天賣出上限、不算進今天賣出的額度和全館淨賣出
+// opts.free ＝賣股還債（shared/bank/debt.js）：不受壹人壹天賣出上限、不算進今天賣出的額度和全館淨賣出
 export function casStockSell(w, house, id, shares, day, t, opts) {
   const free = !!(opts && opts.free);
   if (shares === "max" && !free && stDef(id) && stN(casStockFix(w).frac[id]) > 0) return casStockSellAmt(w, house, id, "max", day, t); // 有零碎股：全賣連零碎的壹起賣（決定 0160）

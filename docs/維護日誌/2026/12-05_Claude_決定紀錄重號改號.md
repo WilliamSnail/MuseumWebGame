@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [docs/決定, tools/content/decision_index.cjs, test/tools/decision_index.test.cjs, shared/casino/bond.js, shared/world/map.js, web/src/rooms/ui_map.js, content/README.md, docs/規則/經濟系統的坑.md, docs/規劃/經濟/經濟體系規劃/4-已知世界銀行藝術市場.md]
+範圍: [docs/決定, tools/content/decision_index.cjs, test/tools/decision_index.test.cjs, shared/bank/bond.js, shared/world/map.js, web/src/rooms/ui_map.js, content/README.md, docs/規則/經濟系統的坑.md, docs/規劃/經濟/經濟體系規劃/4-已知世界銀行藝術市場.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過、npm run build 成功
