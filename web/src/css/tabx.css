@@ -1,13 +1,13 @@
 /* ================================================================
    頁籤牌子：六種材質，每個廳挑一種（翊文 11-14 生的 P-13；分類和理由在 docs/素材/頁籤牌子素材.md）
    用法：廳的根 class 設四個變數；牌子的圖、字色都從變數來，不要每個廳各抄一份 border-image。
-   圖：web/public/ui2/ui2-tabx-<材質>-1（平常）、-2（選好）。放在最後面載入，蓋過各廳舊的黃銅牌。
+   圖：web/public/ui_skin/ui2-tabx-<材質>-1（平常）、-2（選好）。放在最後面載入，蓋過各廳舊的黃銅牌。
    ================================================================ */
-.origin-onescreen   { --tabx-1: url(/ui2/ui2-tabx-wood-1.webp);      --tabx-2: url(/ui2/ui2-tabx-wood-2.webp);      --tabx-ink: #F3E0B0; --tabx-ink-on: #2A1608; --tabx-sh: rgba(0, 0, 0, .65); --tabx-sh-on: rgba(255, 240, 200, .5); }
-.gallery-onescreen  { --tabx-1: url(/ui2/ui2-tabx-brass-1.webp);     --tabx-2: url(/ui2/ui2-tabx-brass-2.webp);     --tabx-ink: #1A0F06; --tabx-ink-on: #1A0F06; --tabx-sh: rgba(255, 240, 200, .7); --tabx-sh-on: rgba(255, 240, 200, .7); }
-.office-onescreen   { --tabx-1: url(/ui2/ui2-tabx-leather-1.webp);   --tabx-2: url(/ui2/ui2-tabx-leather-2.webp);   --tabx-ink: #F7E3B0; --tabx-ink-on: #FFF1C8; --tabx-sh: rgba(0, 0, 0, .65); --tabx-sh-on: rgba(60, 10, 0, .7); }
-.codex-onescreen    { --tabx-1: url(/ui2/ui2-tabx-parchment-1.webp); --tabx-2: url(/ui2/ui2-tabx-parchment-2.webp); --tabx-ink: #3A2410; --tabx-ink-on: #3A2410; --tabx-sh: rgba(255, 255, 255, .5); --tabx-sh-on: rgba(255, 255, 255, .5); }
-.bank-onescreen     { --tabx-1: url(/ui2/ui2-tabx-slate-1.webp);     --tabx-2: url(/ui2/ui2-tabx-slate-2.webp);     --tabx-ink: #E6EEF4; --tabx-ink-on: #F4FAFF; --tabx-sh: rgba(0, 0, 0, .65); --tabx-sh-on: rgba(0, 20, 50, .7); }
+.origin-onescreen   { --tabx-1: url(/ui_skin/ui2-tabx-wood-1.webp);      --tabx-2: url(/ui_skin/ui2-tabx-wood-2.webp);      --tabx-ink: #F3E0B0; --tabx-ink-on: #2A1608; --tabx-sh: rgba(0, 0, 0, .65); --tabx-sh-on: rgba(255, 240, 200, .5); }
+.gallery-onescreen  { --tabx-1: url(/ui_skin/ui2-tabx-brass-1.webp);     --tabx-2: url(/ui_skin/ui2-tabx-brass-2.webp);     --tabx-ink: #1A0F06; --tabx-ink-on: #1A0F06; --tabx-sh: rgba(255, 240, 200, .7); --tabx-sh-on: rgba(255, 240, 200, .7); }
+.office-onescreen   { --tabx-1: url(/ui_skin/ui2-tabx-leather-1.webp);   --tabx-2: url(/ui_skin/ui2-tabx-leather-2.webp);   --tabx-ink: #F7E3B0; --tabx-ink-on: #FFF1C8; --tabx-sh: rgba(0, 0, 0, .65); --tabx-sh-on: rgba(60, 10, 0, .7); }
+.codex-onescreen    { --tabx-1: url(/ui_skin/ui2-tabx-parchment-1.webp); --tabx-2: url(/ui_skin/ui2-tabx-parchment-2.webp); --tabx-ink: #3A2410; --tabx-ink-on: #3A2410; --tabx-sh: rgba(255, 255, 255, .5); --tabx-sh-on: rgba(255, 255, 255, .5); }
+.bank-onescreen     { --tabx-1: url(/ui_skin/ui2-tabx-slate-1.webp);     --tabx-2: url(/ui_skin/ui2-tabx-slate-2.webp);     --tabx-ink: #E6EEF4; --tabx-ink-on: #F4FAFF; --tabx-sh: rgba(0, 0, 0, .65); --tabx-sh-on: rgba(0, 20, 50, .7); }
 
 /* 共同的牌子（big-tabs：圖書館、畫廊、館長室、圖鑑室；銀行是自己的 .bank-tabbtn，下面另外寫） */
 .screen.onescreen-room > .seg.big-tabs .seg-btn,
@@ -58,9 +58,9 @@
   .screen.onescreen-room.gallery-onescreen > .seg.big-tabs .seg-btn { overflow: hidden; text-overflow: ellipsis; }
 }
 /* 設定的頁籤：黃銅（跟畫廊壹樣） */
-.settings-onescreen { --tabx-1: url(/ui2/ui2-tabx-brass-1.webp); --tabx-2: url(/ui2/ui2-tabx-brass-2.webp); --tabx-ink: #1A0F06; --tabx-ink-on: #1A0F06; --tabx-sh: rgba(255, 240, 200, .7); --tabx-sh-on: rgba(255, 240, 200, .7); }
+.settings-onescreen { --tabx-1: url(/ui_skin/ui2-tabx-brass-1.webp); --tabx-2: url(/ui_skin/ui2-tabx-brass-2.webp); --tabx-ink: #1A0F06; --tabx-ink-on: #1A0F06; --tabx-sh: rgba(255, 240, 200, .7); --tabx-sh-on: rgba(255, 240, 200, .7); }
 /* 賭場面板的頁籤：墨綠絲絨牌（賭桌的綠，金邊跟籌碼同壹國；docs/素材/頁籤牌子素材.md） */
-.nb-casino { --tabx-1: url(/ui2/ui2-tabx-velvet-1.webp); --tabx-2: url(/ui2/ui2-tabx-velvet-2.webp); --tabx-ink: #F3E3A8; --tabx-ink-on: #FFF3C4; --tabx-sh: rgba(0, 0, 0, .65); --tabx-sh-on: rgba(0, 40, 10, .7); }
+.nb-casino { --tabx-1: url(/ui_skin/ui2-tabx-velvet-1.webp); --tabx-2: url(/ui_skin/ui2-tabx-velvet-2.webp); --tabx-ink: #F3E3A8; --tabx-ink-on: #FFF3C4; --tabx-sh: rgba(0, 0, 0, .65); --tabx-sh-on: rgba(0, 40, 10, .7); }
 .nb-casino .nb-tabs { gap: 4px; }
 .nb-casino .nb-tab { min-height: 46px; padding: 0 10px; border: 12px solid transparent; border-image: var(--tabx-1) 30 40 fill / 12px 20px stretch; border-radius: 0; background: none; box-shadow: none; transform: none; color: var(--tabx-ink); text-shadow: 0 1px 0 var(--tabx-sh); font-weight: 800; }
 .nb-casino .nb-tab.on { border-image-source: var(--tabx-2); box-shadow: none; color: var(--tabx-ink-on); text-shadow: 0 1px 0 var(--tabx-sh-on); }
@@ -69,7 +69,7 @@
 @media (max-height: 500px) and (orientation: landscape) { .nb-casino .nb-tab { min-height: 32px; padding: 0 4px; border-width: 6px; border-image-width: 6px 10px; } }
 
 /* 圖書館的「地圖」頁籤跟其他木牌不壹樣（翊文 11-16）：泛黃摺痕的航海圖紙牌（tools/assets/map_tab_plate.py 畫的），左角羅盤、右角叉記號，選好是紅蠟邊；字用墨色，斜壹點像釘在書櫃上的壹張地圖 */
-.origin-onescreen > .seg.big-tabs .seg-btn.tab-map { border-image-source: url(/ui2/ui2-tabx-map-1.webp); color: #3A2410; text-shadow: 0 1px 0 rgba(255, 255, 255, .5); transform: rotate(-1.2deg); }
-.origin-onescreen > .seg.big-tabs .seg-btn.tab-map.on { border-image-source: url(/ui2/ui2-tabx-map-2.webp); color: #5A1A0A; }
+.origin-onescreen > .seg.big-tabs .seg-btn.tab-map { border-image-source: url(/ui_skin/ui2-tabx-map-1.webp); color: #3A2410; text-shadow: 0 1px 0 rgba(255, 255, 255, .5); transform: rotate(-1.2deg); }
+.origin-onescreen > .seg.big-tabs .seg-btn.tab-map.on { border-image-source: url(/ui_skin/ui2-tabx-map-2.webp); color: #5A1A0A; }
 .origin-onescreen > .seg.big-tabs .seg-btn.tab-map:not(.on):hover { filter: brightness(1.06); color: #3A2410; }
 .origin-onescreen > .seg.big-tabs .seg-btn.tab-map .tab-c { color: #6A3A1A; text-shadow: none; }

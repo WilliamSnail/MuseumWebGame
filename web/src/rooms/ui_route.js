@@ -4,7 +4,7 @@
 //  ui_coop.js 在 phase 是 route、rest、chest 的時候叫這裡：routeStage（上面的地圖）、routeCard／restCard／chestCard（下面的卡片）。
 //  第八節：最上面一行寫現在要做什麼；能走的點會跳、有框、有字；點一個先看小卡（是什麼、誰投了這裡），再按「走這裡」才算投票；
 //    最下面一直有「撤退」。
-//  圖：web/public/cellar2/map-node.webp（探索、遭遇、寶箱、休息、守門，一條五格）、map-mark.webp（爪痕 1～3、棋子、標籤、印章）
+//  圖：web/public/cellar_fight/map-node.webp（探索、遭遇、寶箱、休息、守門，一條五格）、map-mark.webp（爪痕 1～3、棋子、標籤、印章）
 // ================================================================
 import { NUM } from "../../../shared/core/config.js";
 import { cellarFloor } from "../../../shared/core/logic_base.js";
@@ -30,7 +30,7 @@ const icon = kind => h("span", { class: "rt-ico", style: { backgroundPosition: `
 const claws = rank => h("span", { class: "rt-rank", title: `等級 ${rank}`, style: { backgroundPosition: `${(Math.max(1, Math.min(3, rank)) - 1) * 20}% 0` }, "aria-label": `等級 ${rank}` });
 
 // 上面的地圖：畫成真正的地圖（翊文 11-12：「這看起來不太像地圖耶?」）
-//   底是這一層的地板材質（1-1，web/public/cellar2/map-bN.webp），點是圓形徽章照位置散開，路用虛線連起來；
+//   底是這一層的地板材質（1-1，web/public/cellar_fight/map-bN.webp），點是圓形徽章照位置散開，路用虛線連起來；
 //   走過的路是實線、能走的下一段會亮；棋子（map-mark 第 4 格）站在你們現在的點上，還沒出發站在入口。
 //   位置不用量 DOM：第 r 排在 (r+1)/(排數+1) 的高度，同一排平均分開，再照點的 id 偏一點點（每次畫都一樣），線用同一組座標畫。
 // sel ＝我點開來看的那一個；onSel(id) 點了

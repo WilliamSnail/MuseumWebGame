@@ -1,11 +1,11 @@
 /* 地圖選路（地下室改版；web/src/rooms/ui_route.js）。規劃第八節：能走的點會跳、有框、有字；不能走的是淡的 */
 .cx-main > .rt-map, .cx-main > .rt-card { flex: none; }
 .rt-map { position: relative; display: grid; gap: 6px; padding: 10px; border-radius: 12px; color: #FBEFD9;
-  background: linear-gradient(rgba(27, 22, 31, .55), rgba(27, 22, 31, .85)), url(/cellar2/stage-b1.webp) center / cover; }
-.rt-map.fl2 { background-image: linear-gradient(rgba(27, 22, 31, .55), rgba(27, 22, 31, .85)), url(/cellar2/stage-b2.webp); }
-.rt-map.fl3 { background-image: linear-gradient(rgba(27, 22, 31, .55), rgba(27, 22, 31, .85)), url(/cellar2/stage-b3.webp); }
-.rt-map.fl4 { background-image: linear-gradient(rgba(27, 22, 31, .55), rgba(27, 22, 31, .85)), url(/cellar2/stage-b4.webp); }
-.rt-map.fl5 { background-image: linear-gradient(rgba(27, 22, 31, .45), rgba(27, 22, 31, .8)), url(/cellar2/stage-b5.webp); }
+  background: linear-gradient(rgba(27, 22, 31, .55), rgba(27, 22, 31, .85)), url(/cellar_fight/stage-b1.webp) center / cover; }
+.rt-map.fl2 { background-image: linear-gradient(rgba(27, 22, 31, .55), rgba(27, 22, 31, .85)), url(/cellar_fight/stage-b2.webp); }
+.rt-map.fl3 { background-image: linear-gradient(rgba(27, 22, 31, .55), rgba(27, 22, 31, .85)), url(/cellar_fight/stage-b3.webp); }
+.rt-map.fl4 { background-image: linear-gradient(rgba(27, 22, 31, .55), rgba(27, 22, 31, .85)), url(/cellar_fight/stage-b4.webp); }
+.rt-map.fl5 { background-image: linear-gradient(rgba(27, 22, 31, .45), rgba(27, 22, 31, .8)), url(/cellar_fight/stage-b5.webp); }
 .rt-row { position: relative; display: flex; justify-content: center; gap: 8px; padding-left: 26px; }
 .rt-row + .rt-row::before { content: ""; position: absolute; left: 50%; top: -6px; width: 2px; height: 6px; background: rgba(214, 178, 94, .45); }
 .rt-step { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 20px; text-align: center; font-size: .75rem; opacity: .6; }
@@ -18,9 +18,9 @@
 .rt-node.next:hover, .rt-node.next:focus-visible { background: rgba(251, 239, 217, .22); }
 .rt-node.sel { background: #FBEFD9; color: #2A1E14; animation: none; box-shadow: 0 0 0 3px #7A1F2B; }
 .rt-node:disabled { pointer-events: none; }
-.rt-ico { width: 36px; height: 36px; border-radius: 50%; background: url(/cellar2/map-node.webp) no-repeat 0 0 / 500% 100%; }
+.rt-ico { width: 36px; height: 36px; border-radius: 50%; background: url(/cellar_fight/map-node.webp) no-repeat 0 0 / 500% 100%; }
 .rt-name { min-width: 0; font-size: .875rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rt-rank { width: 16px; height: 28px; background: url(/cellar2/map-mark.webp) no-repeat 0 0 / 600% 100%; display: inline-block; vertical-align: middle; }
+.rt-rank { width: 16px; height: 28px; background: url(/cellar_fight/map-mark.webp) no-repeat 0 0 / 600% 100%; display: inline-block; vertical-align: middle; }
 .rt-today { padding: 0 6px; border-radius: 999px; background: #7A1F2B; color: #FBEFD9; font-size: .6875rem; }
 .rt-here, .rt-votes { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: .6875rem; padding: 0 6px; border-radius: 999px; }
 .rt-here { top: -9px; background: #D6B25E; color: #2A1E14; }
@@ -57,11 +57,11 @@ body.reduce-motion .rt-node.next { animation: none; }
 /* ---------- 真正的地圖（翊文 11-12：「這看起來不太像地圖耶?」）：地板材質當底、圓形徽章散開、虛線連路、棋子 ---------- */
 .rt-map { display: block; height: calc(var(--rows, 7) * 86px); min-height: 360px; padding: 0; overflow: hidden; border: 3px solid #5A3E22; border-radius: 14px;
   box-shadow: inset 0 0 40px rgba(0, 0, 0, .65), 0 2px 8px rgba(0, 0, 0, .4);
-  background: radial-gradient(ellipse at 50% 45%, rgba(255, 220, 150, .12), rgba(20, 14, 18, .55) 75%), url(/cellar2/map-b1.webp) 0 0 / 256px; }
-.rt-map.fl2 { background-image: radial-gradient(ellipse at 50% 45%, rgba(255, 220, 150, .12), rgba(20, 14, 18, .55) 75%), url(/cellar2/map-b2.webp); }
-.rt-map.fl3 { background-image: radial-gradient(ellipse at 50% 45%, rgba(255, 220, 150, .1), rgba(20, 14, 18, .6) 75%), url(/cellar2/map-b3.webp); }
-.rt-map.fl4 { background-image: radial-gradient(ellipse at 50% 45%, rgba(255, 220, 150, .1), rgba(20, 14, 18, .6) 75%), url(/cellar2/map-b4.webp); }
-.rt-map.fl5 { background-image: radial-gradient(ellipse at 50% 45%, rgba(255, 220, 150, .08), rgba(20, 14, 18, .45) 75%), url(/cellar2/map-b5.webp); }
+  background: radial-gradient(ellipse at 50% 45%, rgba(255, 220, 150, .12), rgba(20, 14, 18, .55) 75%), url(/cellar_fight/map-b1.webp) 0 0 / 256px; }
+.rt-map.fl2 { background-image: radial-gradient(ellipse at 50% 45%, rgba(255, 220, 150, .12), rgba(20, 14, 18, .55) 75%), url(/cellar_fight/map-b2.webp); }
+.rt-map.fl3 { background-image: radial-gradient(ellipse at 50% 45%, rgba(255, 220, 150, .1), rgba(20, 14, 18, .6) 75%), url(/cellar_fight/map-b3.webp); }
+.rt-map.fl4 { background-image: radial-gradient(ellipse at 50% 45%, rgba(255, 220, 150, .1), rgba(20, 14, 18, .6) 75%), url(/cellar_fight/map-b4.webp); }
+.rt-map.fl5 { background-image: radial-gradient(ellipse at 50% 45%, rgba(255, 220, 150, .08), rgba(20, 14, 18, .45) 75%), url(/cellar_fight/map-b5.webp); }
 .rt-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .rt-line { stroke: rgba(251, 239, 217, .28); stroke-width: 2.5; stroke-dasharray: 2 7; stroke-linecap: round; }
 .rt-line.walked { stroke: #D6B25E; stroke-width: 4; stroke-dasharray: none; }
@@ -85,7 +85,7 @@ body.reduce-motion .rt-node.next { animation: none; }
 .rt-name { max-width: 112px; padding: 1px 8px; border-radius: 6px; background: rgba(27, 20, 16, .78); color: #FBEFD9; font-size: .8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rt-node.next .rt-name { background: #FBEFD9; color: #2A1E14; font-weight: 700; }
 .rt-medal .rt-rank { position: absolute; right: -10px; top: -6px; width: 18px; height: 32px; filter: drop-shadow(0 1px 2px #000); }
-.rt-pawn { position: absolute; left: 50%; bottom: 62%; width: 30px; height: 52px; transform: translateX(-50%); background: url(/cellar2/map-mark.webp) no-repeat 60% 0 / 600% 100%; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .7)); z-index: 3; animation: rt-bob 2.4s ease-in-out infinite; }
+.rt-pawn { position: absolute; left: 50%; bottom: 62%; width: 30px; height: 52px; transform: translateX(-50%); background: url(/cellar_fight/map-mark.webp) no-repeat 60% 0 / 600% 100%; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .7)); z-index: 3; animation: rt-bob 2.4s ease-in-out infinite; }
 @keyframes rt-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -3px); } }
 .rt-start { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; color: #FBEFD9; }
 .rt-start small { padding: 0 8px; border-radius: 6px; background: rgba(27, 20, 16, .78); font-size: .75rem; }
