@@ -591,6 +591,31 @@ export function casLevClose(w, house, no, day, t, src) {
   return Object.assign({ ok: true }, r, { lines: [lqFxTxt(had.id, casFill(T.closeOk, { name: lqName(had.id), side: sideW, px: lqPxW(had.id, r.px), pnlWord: r.pnl > 0 ? T.winWord : r.pnl < 0 ? T.loseWord : T.evenWord, pnl: casNum(Math.abs(r.pnl)), back: casNum(r.back), fee: casNum(r.fee), taxText: r.tax > 0 ? (had.hold ? "，證交稅 " : "，當沖證交稅 ") + casNum(r.tax) : "" }))] });
 }
 
+// 平掉一部分（跟單倍數，決定 0176：帶單者賣一部分，跟單的槓桿單平一部分）：把一筆拆成兩筆，股數、保證金、名目、開倉費、過夜費照比例分，平掉拆出來的那筆。
+// ratio 0～1；只給台股、美股（外匯平倉要排隊等下一個價）。算出來不到 1 股回 { ok: true, qty: 0 }（沒有東西可平）
+export function casLevClosePart(w, house, no, ratio, day, t, src) {
+  const T = CAS_STOCK_LEV, S = casLevFix(w, day);
+  src = src || casLevSrc(house, day, t);
+  const had = S.pos.find(p => p.no === lqN(no));
+  if (!had || (had.mk !== "tw" && had.mk !== "us") || !(ratio > 0)) return { ok: false, reason: T.none };
+  if (casLevSweep(w, house, day, t, src).some(r => r.pos === had)) return { ok: true, qty: had.qty };
+  const nw = src.now(had.id);
+  if (!nw || !nw.open || !(nw.px > 0)) return { ok: false, reason: T.closeHalt };
+  const q = Math.floor(had.qty * Math.min(1, ratio));
+  if (q <= 0) return { ok: true, qty: 0 };
+  let part = had;
+  if (q < had.qty) {
+    const cut = v => Math.floor(lqN(v) * q / had.qty);
+    part = Object.assign({}, had, { no: (S.seq += 1), qty: q, notional: cut(had.notional), margin: Math.max(1, cut(had.margin)), fee: cut(had.fee) });
+    if (had.nf) part.nf = cut(had.nf);
+    had.qty -= q; had.notional -= part.notional; had.margin = Math.max(1, had.margin - part.margin); had.fee -= part.fee; if (had.nf) had.nf -= part.nf;
+    S.pos.push(part);
+  }
+  return Object.assign({ ok: true, qty: q }, lqSettle(w, house, S, part, nw.px, t, "close"));
+}
+// 留倉一晚的過夜費占保證金多少（跟 lqNight 同一套費率；跟單倍數留現金用）
+export const casLevNightPerMargin = (id, side, lev) => (FX_IDS.includes(id) ? lev * (+NUM.casino.fx.nightPct || 0) : side === "long" ? (lev - 1) * lqRate(id, "interestPct") + lev * (+NUM.casino.stock.holdPct || 0) : lev * lqRate(id, "borrowPct")) / 100;
+
 // ---------- 改停損、停利 ----------
 // args：{ no（或 pid "p3"）, stop, take }。沒給的欄位（undefined）不動；給 null、0、空字串 ＝ 清掉。
 // 先掃描（該強平、停損、停利、收盤的先處理）；還在的話用「現價」當參考價檢查（做多 停損 < 現價 < 停利）；休市中不能改（不然收盤後看著行情改就是偷看）。新的價只管「之後」的價

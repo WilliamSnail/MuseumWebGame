@@ -133,19 +133,32 @@ function amountPop(kit, title, sub, max, verb, then, quick) {
 function followForm(kit, v, cfg, lead) {
   const m = miniLayer(`跟 ${lead.nick} 的單`, `你手上有 ${fmt(v.cash)} 籌碼。`);
   m.card.classList.add("bank-loan-pop", "bank-cp-pop");
-  const st = { amt: "", stop: cfg.stopPct };
-  const go = btn("開始跟單", () => { if (!why()) send({ op: "follow", uid: lead.uid, amt: st.amt, stop: st.stop }).then(ok => { if (ok) { UI.copyView = "mine"; m.close(); rerender(); } }); }, "big bank-btn gold");
+  const st = { amt: "", stop: cfg.stopPct, k: 1 };
+  const maxMult = cfg.maxMult || 1;
+  const multNote = h("p", { class: "bank-cp-note bank-cp-multnote", role: "status" });
+  const multRow = h("div", { class: "bank-cp-chips bank-cp-mults", role: "group", "aria-label": "跟單倍數" });
+  // 倍數：壹按就換；說明寫清楚會欠錢、信用上限
+  const paintMult = () => {
+    multRow.replaceChildren(h("span", { class: "bank-cp-note" }, "跟單倍數"), ...Array.from({ length: maxMult }, (_, i) => i + 1).map(k => h("button", { type: "button", class: "bank-cp-chip" + (st.k === k ? " on" : ""), "aria-pressed": String(st.k === k), onClick: () => { st.k = k; paintMult(); sync(); } }, `${k} 倍`)));
+    const cap = cfg.levCap || 1, k = st.k;
+    multNote.replaceChildren(...(k === 1 ? ["照原樣跟：帶單者買股票，你也買股票。"] : [
+      h("span", null, `帶單者買股票，你開 ${Math.min(k, cap)} 倍留倉。帶單者開 2 倍做多，2 × ${k} ＝ ${2 * k} 倍${2 * k > cap ? `，超過上限，用 ${cap} 倍` : ""}。放空不加倍。`),
+      h("span", null, `你的信用上限現在 ${cap} 倍，外匯留倉 ${cfg.fxHold} 倍。`),
+      h("b", null, "賠得快，每晚收過夜費；跳空太大會欠錢。")]));
+  };
+  const go = btn("開始跟單", () => { if (!why()) send({ op: "follow", uid: lead.uid, amt: st.amt, stop: st.stop, k: st.k }).then(ok => { if (ok) { UI.copyView = "mine"; m.close(); rerender(); } }); }, "big bank-btn gold");
   const why = () => (v.cash < cfg.followMin ? `跟單最少 ${fmt(cfg.followMin)}，你的籌碼不夠。` : st.amt === "" ? `最少撥 ${fmt(cfg.followMin)}。` : st.amt < cfg.followMin ? `最少撥 ${fmt(cfg.followMin)}。` : st.amt > v.cash ? `籌碼不夠，最多 ${fmt(v.cash)}。` : !(st.stop >= 0 && st.stop <= 90) ? "停損填 0 到 90。" : "");
   const hint = h("p", { class: "bank-hint", role: "status" });
-  const sync = () => { const w = why(); hint.textContent = w; go.disabled = !!w; go.textContent = !w ? `開始跟單 ${fmt(st.amt)}` : "開始跟單"; };
+  const sync = () => { const w = why(); hint.textContent = w; go.disabled = !!w; go.textContent = !w ? `開始跟單 ${fmt(st.amt)}${st.k > 1 ? `・${st.k} 倍` : ""}` : "開始跟單"; };
   const amtField = kit.numField("撥多少", "", x => { st.amt = x === "" ? "" : Math.floor(x); sync(); }, { min: cfg.followMin, step: 1 });
   const stopField = kit.numField("停損", st.stop, x => { st.stop = x === "" ? 0 : Math.floor(x); sync(); }, { min: 0, step: 5, unit: "%" });
   const set = n => { st.amt = n; amtField.querySelector("input").value = String(n); sync(); };
   const chips = [...new Set([cfg.followMin, 100000, 1000000, 5000000].filter(n => n <= v.cash))].map(n => [wan(n), n]);
   m.card.append(amtField, h("div", { class: "bank-cp-chips" }, chips.map(([t, n]) => h("button", { type: "button", class: "bank-cp-chip", onClick: () => set(n) }, t))),
-    stopField, h("p", { class: "bank-cp-note" }, `這筆錢賠掉這麼多 % 就自動全賣、停止。填 0 ＝不設。`),
+    ...(maxMult > 1 ? [multRow, multNote] : []), stopField, h("p", { class: "bank-cp-note" }, `這筆錢賠掉這麼多 % 就自動全賣、停止。填 0 ＝不設。`),
     h("ul", { class: "bank-cp-rules" }, [`照 ${lead.nick} 的比例，自動買賣館外股、槓桿和外匯。`, "休市的股票等開盤才買賣。", `每週一結算：賺到創新高的部分，抽 ${cfg.feePct}% 給 ${lead.nick}。虧了不抽。`].map(t => h("li", null, t))),
     hint, h("div", { class: "bank-cp-acts" }, go, btn("取消", () => m.close(), "big bank-btn")));
+  paintMult();
   sync();
   closeOnOutside(m);
 }
@@ -183,10 +196,10 @@ function minePane(kit, v, R) {
   const cfg = R.copy.cfg, fs = R.copy.follows;
   return kit.panel("我跟的單", fs.length ? `${fs.length}／${cfg.maxFollow} 位` : "還沒有",
     fs.length ? h("div", { class: "bank-cp-leads" }, fs.map(f => h("article", { class: "bank-cp-follow" + (f.end ? " end" : "") },
-      h("header", null, h("b", null, f.nick), f.end ? h("small", { class: "bank-cp-ending" }, "正在結束，等開盤賣完") : null),
+      h("header", null, h("b", null, f.nick), f.k > 1 ? h("small", { class: "bank-cp-mult" }, `${f.k} 倍做多・現在實際 ${(+f.real || 0).toFixed(2)} 倍`) : null, f.end ? h("small", { class: "bank-cp-ending" }, "正在結束，等開盤賣完") : null),
       h("div", { class: "bank-cp-stats" }, stat("現在值", fmt(f.eq), null, true), stat("報酬", pct(f.ret), tone(f.ret), true)),
       h("div", { class: "bank-cp-stats small" }, stat("撥進", fmt(f.put)), stat("最高水位", fmt(f.hwm)), stat("付過抽成", fmt(f.paid)), stat("停損", f.stop ? `${f.stop}%` : "不設"), f.owe > 0 ? stat("欠的抽成", fmt(f.owe)) : null),
-      f.owe > 0 ? h("p", { class: "bank-why" }, "帳戶現金不夠付抽成，系統會先賣壹點股票湊現金再付。") : null,
+      f.owe > 0 ? h("p", { class: "bank-why" }, f.k > 1 ? "帳戶現金不夠付抽成，系統會先平壹點部位湊現金再付。" : "帳戶現金不夠付抽成，系統會先賣壹點股票湊現金再付。") : null,
       holdList(f.hold, f.lev.length ? null : "還沒買進：開盤後照比例自動買。"), levList(f.lev),
       f.hold.length || f.lev.length ? h("p", { class: "bank-meta sm" }, `現金 ${fmt(f.chips)}`) : null,
       h("div", { class: "bank-cp-acts" }, btn("加錢", () => amountPop(kit, `跟 ${f.nick} 的單加錢`, `你手上有 ${fmt(v.cash)} 籌碼。`, Math.max(0, v.cash), "加錢", n => send({ op: "add", uid: f.uid, amt: n })), "bank-btn gold", { disabled: f.end ? true : null }),
@@ -262,6 +275,12 @@ export function copyHelp() {
       `差不到 ${K.driftPct}% 或不到 ${casNum(K.minTrade)} 籌碼的調整先不做。休市的股票等開盤。`,
       "槓桿倍數超過你的信用等級，就用你能開的最高倍；現金不夠付保證金會縮小。你的錢包欠錢時，不會幫你新開槓桿。",
       "每一筆跟單是自己的帳戶，跟你錢包裡的持股分開。可以隨時加錢。"]],
+    ["跟單倍數", [
+      `開跟單時可以選 1 到 ${K.maxMult} 倍。開了不能改，要改就停掉重跟。`,
+      "2 倍以上：帶單者的股票改成開留倉做多；帶單者的槓桿做多，倍數再乘上去。超過你的信用上限、留倉上限就用上限。帶單者的放空不加倍。",
+      "只有帶單者買賣（或你加錢）才調整。帶單者賣一部分，你照比例平一部分。股價漲跌讓比例跑掉不追。休市、開不了的下次再試。",
+      `帳戶留 ${K.nightReserve} 晚的過夜費當現金。過夜費照留倉收，長期抱著比 1 倍貴很多。被強平的不會補開。`,
+      "跳空太大、賠超過保證金，不夠的部分會記成你的借款。實際倍數會跟著賠錢和過夜費變高，跟單卡片上看得到。"]],
     ["停損和停止", [
       `開跟單時設停損（預設 ${K.stopPct}%，填 0 不設）：帳戶比撥進去的錢少這麼多，就自動全賣、停止。`,
       "按「停止跟單」，開盤時把股票和槓桿全部賣掉，結壹次抽成，錢回到你手上。帶單者關掉「讓人跟單」也壹樣。"]],
