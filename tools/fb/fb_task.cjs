@@ -35,10 +35,12 @@
 //   digest-now   寫：今天的 Discord 館訊提早發（翊文 11-22：「今天的discord 更新發布可以提早嗎」）。跟伺服器 20:00 的 discordDigestTick 同壹條路：
 //                組好 dcDigestPost（今天發布的館方公告）寫進 discordOutbox/digest-日期，discordOutboxSend 撿起來發。同壹天只寫得進壹次，
 //                所以 20:00 那次會「寫過了」不再發；之後才加的公告就不會出現在今天這則。今天沒有公告就不寫。紀錄只印字數和有沒有寫成。
+//   fxa-audit    只讀：外資帳戶（決定 0177）搬家前後對帳（tools/fb/fxa_audit.cjs）。搬家前跑一次，最後一行 FXA_BASE base:… 存起來；
+//                搬家後再跑，名字欄填那串 base:…，會對股數、市值。只印合計和人數，不印名字、uid、email（12-05 翊文：「三件都派」）。
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
 
-const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now"];
+const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit"];
 
 // 只讀：函式的錯誤紀錄（見檔頭 fn-errors）。用同壹把金鑰拿 token 呼叫 Cloud Logging 的 entries:list
 async function fnErrors(cred, projectId) {
@@ -407,6 +409,25 @@ async function playerInvest(db, name) {
 }
 // 只讀：館方投資（house.inv）的兩個池子、每天記的價、股價換比例的紀錄（11-17 翊文：館方投資帳面 +57280%、又寫「館方虧太多」→ 查持股有沒有跟著換比例）。
 //   不印名字、uid、email；只有莊家文件裡的這幾塊。
+// 只讀：外資帳戶對帳（見檔頭 fxa-audit；數字怎麼算在 tools/fb/fxa_audit.cjs）
+async function fxaAudit(db, base) {
+  const A = require("./fxa_audit.cjs");
+  const url = p => require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", p)).href;
+  const { NUM } = await import(url("core/config.js"));
+  const { US_IDS } = await import(url("stock/tw.js"));
+  const { casStockHouseFix } = await import(url("stock/out.js"));
+  const hs = await db.doc("casinoHouse/main").get();
+  const house = hs.exists ? JSON.parse(hs.data().data || "{}") : {};
+  const px = casStockHouseFix(JSON.parse(JSON.stringify(house))).px || {};
+  const fs2 = await db.doc("stocksFx/latest").get();
+  const usdRate = A.usdRateOf(fs2.exists ? fs2.data() : null);
+  const rp = await db.collection("casinoReport").orderBy("day", "desc").limit(1).get();
+  const gap = rp.empty ? null : (rp.docs[0].data() || {}).gap;
+  const ws = await db.collection("casinoWallets").get();
+  const wallets = ws.docs.map(d => { try { return JSON.parse(d.data().data || "{}"); } catch (e) { return null; } }).filter(Boolean);
+  const on = !!(NUM.casino && NUM.casino.fxa && NUM.casino.fxa.on);
+  A.lines(A.audit({ house, wallets, usIds: US_IDS, px, on, usdRate, gap: Number.isFinite(+gap) ? +gap : null }), base).forEach(l => console.log(l));
+}
 // 只讀：前端錯誤回報（見檔頭 client-errors）
 async function clientErrors(db) {
   const snap = await db.collection("clientErrors").orderBy("lastAt", "desc").limit(300).get();
@@ -456,6 +477,7 @@ function parseTask(inputs) {
   const action = String(o.action || "").trim();
   if (!ACTIONS.includes(action)) throw new Error("沒有這個動作");
   if (action === "copy-status") return Object.assign(parseTask(Object.assign({}, o, { action: "player-invest" })), { action }); // 名字的檢查跟 player-invest 壹樣
+  if (action === "fxa-audit") { const b = String(o.name || "").trim(); const { parseBase } = require("./fxa_audit.cjs"); if (b && !parseBase(b)) throw new Error("名字欄要空著，或填上次的 base:股數,市值"); return { action, base: b ? parseBase(b) : null }; }
   if (action === "player-invest") { const name = Array.from(String(o.name || "").replace(/[\u0000-\u001f\u007f]/g, "").trim()).slice(0, 40).join(""); if (!name) throw new Error("要填名字"); return { action, name }; }
   if (!NEEDS_EMAIL.includes(action)) return { action };
   const email = String(o.email || "").trim().toLowerCase();
@@ -559,6 +581,7 @@ async function main() {
   if (task.action === "client-errors") { await clientErrors(db); return; }
   if (task.action === "advisor-rules-mail") { await advisorRulesMail(db, FieldValue); return; }
   if (task.action === "digest-now") { await digestNow(db); return; }
+  if (task.action === "fxa-audit") { await fxaAudit(db, task.base); return; }
   const ref = db.doc(`invites/${task.email}`);
   const snap = await ref.get();
   const plan = planTask(task, snap.exists, snap.data());
@@ -568,4 +591,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error("沒做成：" + String(e.message || e).split("\n")[0].slice(0, 300)); process.exit(1); });
-module.exports = { ACTIONS, parseTask, planTask, econPick, econCrc, houseLedger, worldStatus, digestText, findMembers };
+module.exports = { ACTIONS, parseTask, planTask, econPick, econCrc, houseLedger, worldStatus, digestText, findMembers, fxaAudit };
