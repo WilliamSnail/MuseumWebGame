@@ -1,6 +1,6 @@
 // 搬檔改引用（tools/dev/move_paths.cjs）和引用路徑要存在（tools/check/doc_paths.cjs）：node test/tools/doc_paths.test.cjs（npm test 也會跑）
 const assert = require("assert");
-const { rewrite } = require("../../tools/dev/move_paths.cjs");
+const { rewrite, fixRel } = require("../../tools/dev/move_paths.cjs");
 const D = require("../../tools/check/doc_paths.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
@@ -24,5 +24,14 @@ T("現在的 repo：引用的路徑都存在（歷史檔只警告）", () => {
   assert.deepStrictEqual(errors, []);
 });
 
+T("相對 import：照搬家前後的位置重算（自己搬、對方搬、兩邊都搬）", () => {
+  const pairs = [["lib/old/stock.js", "lib/new/out.js"], ["lib/old/stock_in.js", "lib/new/in.js"]];
+  const src = ['import { a } from "./stock_in.js";', 'import { b } from "./core.js";', 'import { c } from "../new/text.js";'].join("\n");
+  const want = ['import { a } from "./in.js";', 'import { b } from "../old/core.js";', 'import { c } from "./text.js";'].join("\n");
+  assert.strictEqual(fixRel(src, "lib/old/stock.js", "lib/new/out.js", pairs), want);
+  assert.strictEqual(fixRel('import { x } from "./stock.js";', "lib/old/bank.js", "lib/old/bank.js", pairs), 'import { x } from "../new/out.js";');
+  assert.strictEqual(fixRel('const S = require("../../shared/core/config.js");', "test/a/x.test.cjs", "test/b/x.test.cjs", pairs), 'const S = require("../../shared/core/config.js");', "同深度沒變");
+  assert.strictEqual(fixRel('import "../css/a.css";', "web/src/core/main.js", "web/src/core/main.js", [["web/src/css/a.css", "web/src/css/core/a.css"]]), 'import "../css/core/a.css";');
+});
 console.log(`${pass} passed, ${fail} failed（文件路徑）`);
 process.exit(fail ? 1 : 0);

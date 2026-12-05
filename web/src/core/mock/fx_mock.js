@@ -1,4 +1,4 @@
-// 外匯（bankHall.fx，決定 0171）的假資料：只有 mock_net.js 載入（開發版）。手寫的，格式照 shared/casino/fx.js 的 casFxView。
+// 外匯（bankHall.fx，決定 0171）的假資料：只有 mock_net.js 載入（開發版）。手寫的，格式照 shared/stock/fx_trade.js 的 casFxView。
 // 網址 ?mock&fx=closed（週末休市）、stale（美元／台幣沒新價）、empty（沒有部位和掛單）、off（伺服器還沒給）；不帶＝開盤、有三筆部位、兩張掛單。
 import { FX_PAIRS } from "../../../../shared/stock/fx.js";
 import { NUM } from "../../../../shared/core/config.js";

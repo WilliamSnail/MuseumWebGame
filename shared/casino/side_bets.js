@@ -11,7 +11,7 @@ import { NUM } from "../core/config.js";
 import { RNG } from "../core/logic_base.js";
 import { casHouseMove, casCount } from "./book.js";
 import { casBetMax, casPayAdd, casPayLeft } from "./wallet.js";
-import { casInSpent, casInUsed } from "./stock_in.js";
+import { casInSpent, casInUsed } from "../stock/in.js";
 
 const sbInt = v => (Number.isFinite(+v) ? Math.floor(+v) : 0);
 // 賠率（含本金，壹位小數、往下捨）：每種押法

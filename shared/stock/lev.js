@@ -1,7 +1,7 @@
 // ================================================================
 //  股票的槓桿、放空、當沖、信用等級（11-14，規劃 docs/規劃/經濟/經濟體系規劃.md 2.8b、2.8d、2.8e、2.8f、2.8j）。
 //  規則先做、還沒接到伺服器和畫面：這個檔是純函式，「今天」「現在幾點」「價格怎麼拿」都從參數來，不碰資料庫和 DOM。
-//  不改 casino/stock.js、casino/stock_in.js：價格從 house.stk（台股、美股）和 house.sin（館內五家店）讀，或由呼叫的人給壹個 src（見下）。
+//  不改 stock/out.js、stock/in.js：價格從 house.stk（台股、美股）和 house.sin（館內五家店）讀，或由呼叫的人給壹個 src（見下）。
 //
 //  一筆部位（w.lev.pos 的壹項）：
 //    { no, id, mk "in"｜"tw"｜"us", side "long"｜"short", lev 倍數, qty 股數, entry 開倉價, notional ＝ qty × entry, margin 保證金,
@@ -32,17 +32,17 @@
 import { NUM } from "../core/config.js";
 import { casCreditLevel } from "./credit.js";
 import { casTradeLog } from "./trade_log.js";
-import { casCount, casHouseCover, casHouseMove, casPoolGain, casWorldIn, casWorldOut } from "./book.js";
-import { gsLevBook, gsLevClose, gsLevOk, gsLevSrc, gsLevTrade, gsNameOf } from "./stock_grp.js";
-import { casFill, casNum, casPx } from "./core.js";
+import { casCount, casHouseCover, casHouseMove, casPoolGain, casWorldIn, casWorldOut } from "../casino/book.js";
+import { gsLevBook, gsLevClose, gsLevOk, gsLevSrc, gsLevTrade, gsNameOf } from "./grp.js";
+import { casFill, casNum, casPx } from "../casino/core.js";
 import { gbLend, gbSplitOn } from "../world/core.js";
-import { CAS_STOCK_LEV } from "./stock_lev_text.js";
-import { IN_IDS, casInAdvance, casInHouseFix, casInIdx, casInPrice, casInSecret, casInSeriesR } from "./stock_in.js";
-import { casFeeText, casStockDivPx, casStockDivTaxPct, casStockFeePct, casStockHouseFix, casStockIdHalt, stBuyCost, stCents, stPx } from "./stock.js";
-import { TW_IDS, US_IDS, twIdx, usIdx } from "../stock/tw.js";
-import { FX_IDS, fxIdx, fxNextReal, fxOpenDay, fxPair } from "../stock/fx.js";
-import { IN_STOCKS } from "../stock/in_text.js";
-import { OUT_STOCKS } from "../stock/text.js";
+import { CAS_STOCK_LEV } from "./lev_text.js";
+import { IN_IDS, casInAdvance, casInHouseFix, casInIdx, casInPrice, casInSecret, casInSeriesR } from "./in.js";
+import { casFeeText, casStockDivPx, casStockDivTaxPct, casStockFeePct, casStockHouseFix, casStockIdHalt, stBuyCost, stCents, stPx } from "./out.js";
+import { TW_IDS, US_IDS, twIdx, usIdx } from "./tw.js";
+import { FX_IDS, fxIdx, fxNextReal, fxOpenDay, fxPair } from "./fx.js";
+import { IN_STOCKS } from "./in_text.js";
+import { OUT_STOCKS } from "./text.js";
 
 const lqP = stPx; // 價：小數兩位（決定 0108）；股數、保證金、損益是整數
 const lqBox = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -140,7 +140,7 @@ export function casLevCredit(w, day) {
   S.cr.ok = ok; S.cr.late = late;
   return S.cr.pts;
 }
-export const casLevLevel = w => { casLevFix(w); return casCreditLevel(w); }; // 等級怎麼算寫在 casino/credit.js（賣出上限也用它）
+export const casLevLevel = w => { casLevFix(w); return casCreditLevel(w); }; // 等級怎麼算寫在 stock/credit.js（賣出上限也用它）
 const lqScale = level => (100 + lqC().stepPct * level) / 100;
 export const casLevPosLimit = level => Math.floor(lqC().posLimit * lqScale(level));
 export const casLevProfitCap = level => Math.floor(lqC().profitCap * lqScale(level));
@@ -463,7 +463,7 @@ export function casLevPayOwed(w, house, day) {
   return paid;
 }
 
-// 這筆外匯部位有排隊的平倉、而且下一個真的新價出來了嗎（排隊的單在 w.fx.q，shared/casino/fx.js）：{ q, idx, px } 或 null。跨日的不算：換日那一刻就收盤平掉了
+// 這筆外匯部位有排隊的平倉、而且下一個真的新價出來了嗎（排隊的單在 w.fx.q，shared/stock/fx_trade.js）：{ q, idx, px } 或 null。跨日的不算：換日那一刻就收盤平掉了
 function lqFxDue(w, house, pos) {
   if (pos.mk !== "fx" || !lqBox(w.fx) || !Array.isArray(w.fx.q)) return null;
   const q = w.fx.q.find(x => x && x.k === "close" && x.no === pos.no && x.day === (pos.hold ? pos.cd : pos.day)), nx = q && fxNextReal(house && house._fx, pos.id, q.day, q.idx);
@@ -623,7 +623,7 @@ export function casStockLevView(w, house, day, t, src) {
   };
 }
 // 把這次平倉、強平的話拿走（畫面下次拿到就說）
-// 成交紀錄給畫面（shared/casino/trade_log.js）：最近 50 筆，新的在前，名字查好。
+// 成交紀錄給畫面（shared/stock/trade_log.js）：最近 50 筆，新的在前，名字查好。
 // profit ＝ 實際賺賠（賣出金額 − 手續費 − 證交稅 − 成本，跟錢包實際變化對得上，11-20 翊文）：存檔裡館外股、館內股的 g 是扣稅前（遊戲原本的 profit），這裡扣掉同一筆的 x；集團股的 g 本來就扣過稅；槓桿平倉的 g 已含兩次手續費和當沖稅。舊紀錄也這樣算，不改存檔
 // market：out 館外股、in 館內股、grp 集團股；lev＝true 是槓桿的開倉／平倉（畫面放在「槓桿」頁籤）；kind：buy／sell／open／close；why 只有平倉有（close 手動、liq 強平、stop 停損、take 停利、flat 收盤自動）
 export function casTradeView(w) {

@@ -1,6 +1,6 @@
 // ================================================================
-//  信用等級（升級的點數在 shared/casino/stock_lev.js 的 w.lev.cr.pts）和「信用等級決定的上限」（決定 0093，翊文 11-15：「賣出上限隨信用等級」）
-//  純函式，不碰資料庫。這個檔只讀 w.lev.cr.pts，不 import 別的規則檔，所以股票的賣出（casino/stock.js、casino/stock_in.js）和槓桿（casino/stock_lev.js）都能放心用，不會互相 import 成圈。
+//  信用等級（升級的點數在 shared/stock/lev.js 的 w.lev.cr.pts）和「信用等級決定的上限」（決定 0093，翊文 11-15：「賣出上限隨信用等級」）
+//  純函式，不碰資料庫。這個檔只讀 w.lev.cr.pts，不 import 別的規則檔，所以股票的賣出（stock/out.js、stock/in.js）和槓桿（stock/lev.js）都能放心用，不會互相 import 成圈。
 //    casCreditLevel(w)      現在信用幾級（0～maxLevel）
 //    casSellCap(w)          壹人壹天賣出的上限 ＝ NUM.casino.stock.sellDay × 信用等級對應的倍數（NUM.casino.stock.sellMultByCredit ＝ [[等級 ≥, 倍數], …]，沒有符合的 ＝ 1）
 //    casSellNext(w)         再升到哪一級可以賣更多：[等級, 上限]；已經最高 ＝ null

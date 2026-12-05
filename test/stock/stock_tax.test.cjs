@@ -1,4 +1,4 @@
-// 股票證交稅 0.3%（決定 0111，取代 5% 資本利得稅）、持股明細欄位（11-14，規劃 2.8f 補）：node test/stock/casino_stock_tax.test.cjs（npm test 也會跑）
+// 股票證交稅 0.3%（決定 0111，取代 5% 資本利得稅）、持股明細欄位（11-14，規劃 2.8f 補）：node test/stock/stock_tax.test.cjs（npm test 也會跑）
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;

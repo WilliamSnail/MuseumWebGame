@@ -17,7 +17,7 @@ import { CAS_BANK, CAS_TAKE } from "./text.js";
 import { casFill, casNum } from "./core.js";
 import { casLoanView } from "./wallet.js";
 import { casBondHeld, casBondView } from "./bond.js";
-import { casStockValue, casStockViewAll } from "./stock.js";
+import { casStockValue, casStockViewAll } from "../stock/out.js";
 import { casCopyWorth } from "./copy.js";
 import { casNpcToday } from "../npc/spend.js";
 import { casInvestPubView } from "./invest.js";

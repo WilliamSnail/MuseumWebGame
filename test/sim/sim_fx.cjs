@@ -213,7 +213,7 @@ function money() {
   console.log(`  全館 10 人、每人 1 個帳戶、3 級：一天最多流出 ${M(10 * cap(3))}；每人 5 個帳戶（跟單）：${M(50 * cap(3))}。賠的那邊沒有上限（賠到保證金）。`);
 }
 
-// 用真的規則（shared/casino/fx.js）重現洞。不需要抓資料
+// 用真的規則（shared/stock/fx_trade.js）重現洞。不需要抓資料
 function holes() {
   const { load } = require("../load_shared.cjs");
   const D = "2026-12-04", at = m => Date.UTC(2026, 11, 3, 22, m); // 台北 12-04 06:00 起第 m 分鐘

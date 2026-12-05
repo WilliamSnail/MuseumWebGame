@@ -1,4 +1,4 @@
-// 股票（11-14，館外七支）：node test/stock/casino_stock.test.cjs（npm test 也會跑）
+// 股票（11-14，館外七支）：node test/stock/stock.test.cjs（npm test 也會跑）
 // 買賣守恆、手續費進博物館資金、換日調價和 drag、停盤時段、各種上限、舊錢包壞資料。數字讀 NUM。
 const assert = require("assert");
 const load = () => { const G = require("../load_shared.cjs").load(); G.NUM.casino.stock.direct = false; G.NUM.casino.houseLoan.cultureDue = ""; return G; }; // 這份測的是舊模型（錨點、橋、drag、拉回）；直接用真實價（2.8l）的在 stocks_direct.test.cjs
