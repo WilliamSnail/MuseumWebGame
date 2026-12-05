@@ -11,7 +11,7 @@ const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) **
 let seed = 20261205;
 const rnd = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
 const gauss = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
-const SPREAD = { usd: 0.0003, jpy: 0.0004, eur: 0.0005, usdjpy: 0.0002 }; // 一邊。歐元/台幣沒有這一對：用美元/台幣 ＋ 歐元/美元 ＝ 0.05%
+const SPREAD = { usd: 0.0003, jpy: 0.0004, eur: 0.0005, usdjpy: 0.0002, eurusd: 0.0002, eurjpy: 0.0004 }; // 一邊。歐元/台幣沒有這一對：用美元/台幣 ＋ 歐元/美元 ＝ 0.05%
 
 // ---------- 1 舊美股持股搬家 ----------
 // 新的美股價 ＝ 美金價（單位：美分，小數兩位），錢的單位是美分。股數不變。舊價（籌碼）÷ 現在用的匯率 × 100。
@@ -45,7 +45,7 @@ const one = c => (c === "USD" ? SPREAD.usd : c === "JPY" ? SPREAD.jpy : SPREAD.e
 function swap(q, from, to, amt, direct) {
   if (from === "TWD") return down(to, amt / twdOf(q, to) * (1 - one(to)));
   if (to === "TWD") return down(to, amt * twdOf(q, from) * (1 - one(from)));
-  if (direct) return down(to, amt * twdOf(q, from) / twdOf(q, to) * (1 - SPREAD.usdjpy));
+  if (direct) return down(to, amt * twdOf(q, from) / twdOf(q, to) * (1 - SPREAD[[from, to].includes("EUR") ? ([from, to].includes("USD") ? "eurusd" : "eurjpy") : "usdjpy"]));
   return swap(q, "TWD", to, swap(q, from, "TWD", amt, false), false); // 一律經過台幣（兩次價差）
 }
 const LOOPS = [["TWD", "USD", "JPY", "TWD"], ["TWD", "JPY", "USD", "TWD"], ["TWD", "USD", "EUR", "TWD"], ["TWD", "EUR", "JPY", "TWD"]];
