@@ -22,7 +22,7 @@
 | `tools/check/` | 檢查和報表：check_imports、repo_rules、log_*、actions_health、econ_*、books_sign_check、fx_report、fx_source、snd_check、npc_check、world_check、world_health、doc_paths（引用的文件路徑要存在）、comment_swallow（行尾註解吃掉後面的程式） |
 | `tools/content/` | 每天排程和內容：day_*、week_check、weekly_board、notice*、*_pack、new_doc、new_level、ledger、repeat_check（同一句一週最多三天）、world_check（世界擴展準則：定案事實原句、帳本的規則編號、階梯、方向）、world_* 內容工具、Discord 發文（say、announce、discord_*）、股價抓取發布 |
 | `tools/assets/` | 素材：*.py、flat_prompts、svg_preview、sfx_add |
-| `tools/dev/` | 開發和實測：emu_*、emulators、shot*、local_game、qa_*、perf_idle、wt_clean、clean_stale（搬家前的舊檔，ship 會跑）、new_worktree、now、edit_lib、apply_edits、tune、move_paths（搬檔改名，順便改所有引用）、rename_names（改檔名，連只寫檔名的引用一起改，歷史不改，寫進 docs/規則/改名對照.md）、split_doc（大文件照段落拆，原檔留當索引） |
+| `tools/dev/` | 開發和實測：12-05 起分三組子資料夾 `qa/`（qa_*）、`emu/`（emu_*、emulators、local_game）、`shot/`（shot*）；其他留第一層：perf_idle、wt_clean、clean_stale（搬家前的舊檔，ship 會跑）、new_worktree、now、edit_lib、apply_edits、tune、move_paths（搬檔改名，順便改所有引用）、rename_names（改檔名，連只寫檔名的引用一起改，歷史不改，寫進 docs/規則/改名對照.md）、split_doc（大文件照段落拆，原檔留當索引） |
 | `tools/fb/` | 正式 Firebase 的固定動作：fb_run、fb_task |
 
 模擬和回測腳本（*_sim.cjs、*_backtest.cjs）搬到 `test/sim/`。
@@ -60,7 +60,7 @@
 | **德州／牌桌守恆快照**：錢包＋桌上（扣旅客）＋莊家＋已知世界＋預算＋館＋政府，每手對 `--base` 看差是不是 0 | `npm run qa:holdem -- --set 7 --pid <牌桌號碼> --base <第壹次的 total>` |
 | **跟單實測**（決定 0169）：假造今天的美股盤中價、叫一次每分鐘的跟單排程 `copyRun`、看帶單和跟單帳戶、查帳（`casBookGap`）。模擬器沒有行情也不跑排程 | `npm run qa:copy -- --set 6 market redclaw=1.2`；`run --full`；`show 帶單甲 跟單乙`；`book --save`／`book` |
 | **外匯實測**（決定 0171）：假造匯率歷史、推進下一分鐘的新價（或這分鐘抓不到）、真的去 CNBC 抓一次、看錢包裡的排隊單／掛單／部位。模擬器不跑抓價排程 | `npm run qa:fx -- --set 6 seed`；`tick USDTWD=32.6`（`--n 3`、`--gap`）；`real`；`show 甲 乙` |
-| **一整串模擬器實測寫成情境檔**：同一個行程裡叫賭場／跟單、備帳號、推匯率和美股行情、跑跟單排程、查帳（比每步一次 `npm run` 快很多）。有假時鐘 `q.clock("2026-12-07 10:00")`，換日、週末、跳空不用等；台股美股假行情 `q.market`、留倉掃描 `q.holdRun()` | `npm run qa:run -- --set 6 .claude/scratch/情境.cjs`（寫法看 `tools/dev/qa_run.cjs` 開頭） |
+| **一整串模擬器實測寫成情境檔**：同一個行程裡叫賭場／跟單、備帳號、推匯率和美股行情、跑跟單排程、查帳（比每步一次 `npm run` 快很多）。有假時鐘 `q.clock("2026-12-07 10:00")`，換日、週末、跳空不用等；台股美股假行情 `q.market`、留倉掃描 `q.holdRun()` | `npm run qa:run -- --set 6 .claude/scratch/情境.cjs`（寫法看 `tools/dev/qa/qa_run.cjs` 開頭） |
 | 改了 `shared/`、`functions/`：整套重開（開之前先載一次 functions，語法錯馬上報行號） | `npm run local -- --set 6 --port 5396 --restart` |
 | 看哪幾套本機模擬器有人在用、是誰開的 | `npm run local -- --list` |
 | **賭場、銀行不用登入就能看**（假伺服器 `web/src/core/mock_net.js`，網址 `#casino:餐車`、`#bank:財報`；`ui:check` 也用它）；重錄假資料、比對形狀跟不跟得上伺服器 | `npm run mock:record -- --set 6`（`--check` 只比對） |
@@ -69,10 +69,10 @@
 | **用眼睛看今天新畫的 `svg`**：一天或整週的畫排成一張 PNG（太暗、跑版、看不出是什麼，這裡看得出來），再用 Read 打開看 | `npm run svg -- content/weeks/2026-W46/d2.json`（給資料夾就是整週；`--out x.png`；無頭 Chrome 截不到或找不到時改用 Playwright，`SVG_PW=1` 直接走 Playwright；都沒有才只印 HTML） |
 | **劇情帳本只看今天用得到的、一次改一個欄位**（帳本 13 萬字，不用整份讀、整份重寫） | `npm run ledger -- today`；`get／keys／set／push <路徑> [值]`（路徑用點，陣列可用 id，例 `foreshadow.f-page.closed`） |
 | **不開瀏覽器分頁，把畫面照成 PNG**：一次照電腦和手機橫拿（打開就看得到的樣子；要按按鈕、要登入的還是用瀏覽器走） | 先開著 `npm run local`，再 `npm run shot -- "http://localhost:5287/#lobby"`（`--size 800x1000,375x812`、`--out 資料夾`；只准 localhost），用 Read 打開 PNG 看 |
-| **照手機直拿（375 寬）**：shot.cjs 窄過 500 照不了；這支模擬觸控手機，可以先跑 JS（按按鈕、拿掉提示泡泡）再照 | `node tools/dev/shot_phone.cjs "http://localhost:5287/?x=1#lobby" --js "document.querySelector('.tb-menu').click()" --out a.png`（`--size`、`--wait`、`--full`；會自動略過「請轉橫」） |
-| **登入後的畫面照成 PNG**（賭場每一頁、銀行、展廳…；先用 `emu:call` 建帳號、`emu:doc` 給籌碼，最後才照；說明在 `docs/操作/本機模擬器實測.md`） | `node tools/dev/shot_login.cjs --url http://localhost:5393 --user 賭場甲 --room 賭場 --tab 成就 --size 375x740 --out a.png`（`--mode 新參觀者`、`--size 1366x768／740x375`） |
+| **照手機直拿（375 寬）**：shot.cjs 窄過 500 照不了；這支模擬觸控手機，可以先跑 JS（按按鈕、拿掉提示泡泡）再照 | `node tools/dev/shot/shot_phone.cjs "http://localhost:5287/?x=1#lobby" --js "document.querySelector('.tb-menu').click()" --out a.png`（`--size`、`--wait`、`--full`；會自動略過「請轉橫」） |
+| **登入後的畫面照成 PNG**（賭場每一頁、銀行、展廳…；先用 `emu:call` 建帳號、`emu:doc` 給籌碼，最後才照；說明在 `docs/操作/本機模擬器實測.md`） | `node tools/dev/shot/shot_login.cjs --url http://localhost:5393 --user 賭場甲 --room 賭場 --tab 成就 --size 375x740 --out a.png`（`--mode 新參觀者`、`--size 1366x768／740x375`） |
 | 量某個畫面放著不動時瀏覽器有多忙（重畫幾次、幾毫秒；改前改後比效能） | `node tools/dev/perf_idle.cjs "http://localhost:5287/?x=1#lobby" --size 1920x1080 --secs 10`；加 `--top 15` 列出最吃 CPU 的函式，加 `--js "…"` 先在頁面跑一段（例如停掉動畫比較），加 `--after "…"` 量完印出頁面上的值 |
-| **QA：給模擬器裡的玩家放佩佩、放招領單、算餐車期望值**（做回歸測試用，清單在 `docs/操作/測試清單.md`） | `node tools/dev/qa_seed_save.cjs --set 3 --nick 小明 --pepes 14`；`node tools/dev/qa_lost_card.cjs --set 3 --owner <uid> [--n 2]`；`node tools/dev/qa_casino_ev.cjs 400000` |
+| **QA：給模擬器裡的玩家放佩佩、放招領單、算餐車期望值**（做回歸測試用，清單在 `docs/操作/測試清單.md`） | `node tools/dev/qa/qa_seed_save.cjs --set 3 --nick 小明 --pepes 14`；`node tools/dev/qa/qa_lost_card.cjs --set 3 --owner <uid> [--n 2]`；`node tools/dev/qa/qa_casino_ev.cjs 400000` |
 | 看某個時間 Discord 會發什麼（不會真的發） | `npm run announce:preview -- "2026-11-10 08:30"` |
 | **按 Firebase 固定動作、存結果、跟上次比**（改正式資料的前後對照；按要翊文同意） | `npm run fb -- house-ledger --save W4前`、`--diff W4前`；`--show 名字` 不按只看。查錯：`npm run fb -- fn-errors`；量大小：`house-size`。整份在 `docs/操作/伺服器除錯.md`。排隊超過 10 分鐘還沒開始會自己取消、重按一次（`gh_lib` 的 `dispatch`） |
 | **排程檢視（11-22）**：`ledger -- today` 延伸世界排最前、謎／新聞線／揭露只印標題（`--full` 才全文）；`day:plan -- --week --next` 看下一週；`day:plan` 底下多印延伸世界（四問、extend.items、collect）；`day:check --strict` 查今天排到的四問真的放了；ship 失敗印可貼進 issue 的報告；每天 09:30 `tools/check/schedule_health.cjs` 看今天的 dN.json 有沒有放（`.github/workflows/schedule-health.yml`） | `npm run ledger -- today [--full]`、`node tools/check/schedule_health.cjs` |

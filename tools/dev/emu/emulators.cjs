@@ -5,10 +5,10 @@
 // - 開之前把 shared/ 複製進 functions/shared/（Functions 要 import 同一份規則）。
 // - 同時開好幾套（好幾個分支各測各的 Functions）：EMU_SET=1 npm run emulators，每個連接埠加 1000×EMU_SET、資料不存；
 //   網頁要連同一套：VITE_EMU_SET=1 npx vite --port 5190 --strictPort（web/src/core/firebase_config.js）。沒設就是原本那一套。
-const { spawnSync, spawn } = require("./child.cjs");
+const { spawnSync, spawn } = require("../child.cjs");
 const fs = require("fs"), path = require("path");
 
-const ROOT = path.join(__dirname, "..", "..");
+const ROOT = path.join(__dirname, "..", "..", "..");
 const DATA = path.join(ROOT, ".firebase-data");
 const env = { ...process.env };
 // functions/discord/warm.js 有 top-level await：新版 Node 的 require() 載不了，firebase-tools 又只有 require 失敗成 ERR_REQUIRE_ESM 才改用 import。
@@ -33,7 +33,7 @@ if (!hasJava(env)) {
   process.exit(1);
 }
 
-require("../release/copy_shared.cjs");
+require("../../release/copy_shared.cjs");
 
 const SET = Number(env.EMU_SET) || 0;
 let args;

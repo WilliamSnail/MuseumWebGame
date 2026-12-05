@@ -2,12 +2,12 @@
 // 登入模擬器裡的某位館友，進某個房間、點某個頁籤，無頭瀏覽器照成 PNG（給「本機看登入後的畫面」用，說明在 docs/操作/本機模擬器實測.md）。
 // 先開著 npm run local（網址的連接埠要跟 --port 一樣），而且那位館友要先用 emu:call 建過（見說明）。只准 localhost。
 //
-//   node tools/dev/shot_login.cjs --url "http://localhost:5393" --user 賭場甲 --room 賭場 --tab 成就 --size 1366x768 --out a.png
+//   node tools/dev/shot/shot_login.cjs --url "http://localhost:5393" --user 賭場甲 --room 賭場 --tab 成就 --size 1366x768 --out a.png
 //   --room 預設「賭場」（大廳地圖上的房間名：賭場、銀行、我的展廳…），--tab 不給就停在第壹頁，--size 手機直拿用 375x740（會自動略過「請轉橫」）
 //   --after "JS 片段"：進完房間、點完頁籤之後再跑壹段（例如塞假資料再重畫；可用 await、sleep）
 //   --query "&mood=good"：網址後面多帶的參數（例如房間效果的 ?mood=good／mid／bad，開發才有用）
 //   --mode 自由模式（預設；賭場、銀行、大廳都能看）或 新參觀者（要有挑戰存檔，用 qa_seed_save 放）
-const { spawnSync } = require("./child.cjs");
+const { spawnSync } = require("../child.cjs");
 const path = require("path"), os = require("os");
 const a = process.argv.slice(2), v = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
 const base = v("--url", "http://localhost:5393"), user = v("--user", null), room = v("--room", "賭場"), tab = v("--tab", ""), mode = v("--mode", "自由模式");

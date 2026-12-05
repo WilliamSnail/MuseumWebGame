@@ -1,9 +1,9 @@
 // 模擬器實測流程的加速（12-04）：qa:run 的回應摘要、qa:user 的籌碼和開戶日參數、local 開模擬器前先載一次 functions。node test/tools/qa_run.test.cjs
 const assert = require("assert"), fs = require("fs"), path = require("path");
 const { tmpDir } = require("../tmp_dir.cjs");
-const { brief } = require("../../tools/dev/qa_run.cjs");
-const { walletPairs } = require("../../tools/dev/qa_user.cjs");
-const { preflight } = require("../../tools/dev/local_game.cjs");
+const { brief } = require("../../tools/dev/qa/qa_run.cjs");
+const { walletPairs } = require("../../tools/dev/qa/qa_user.cjs");
+const { preflight } = require("../../tools/dev/emu/local_game.cjs");
 const ROOT = path.join(__dirname, "..", "..");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
@@ -33,7 +33,7 @@ T("模擬器裡行情不快取（實測改完假行情不用等）", () => {
   for (const f of ["tw", "us", "fx"]) assert.ok(/_CACHE_MS = process\.env\.FUNCTIONS_EMULATOR === "true" \? 0 : /.test(fs.readFileSync(path.join(ROOT, "functions", "stock", f + ".js"), "utf8")), f);
 });
 T("假時鐘：挪到台北時間、往後推分鐘、還原", () => {
-  const { fakeClock } = require("../../tools/dev/qa_clock.cjs"), root = { Date }, c = fakeClock(root);
+  const { fakeClock } = require("../../tools/dev/qa/qa_clock.cjs"), root = { Date }, c = fakeClock(root);
   c.set("2026-12-07 08:30");
   assert.ok(Math.abs(root.Date.now() - Date.parse("2026-12-07T08:30:00+08:00")) < 2000 && Math.abs(new root.Date().getTime() - root.Date.now()) < 2000);
   c.advance(31); assert.ok(Math.abs(root.Date.now() - Date.parse("2026-12-07T09:01:00+08:00")) < 2000);
@@ -41,7 +41,7 @@ T("假時鐘：挪到台北時間、往後推分鐘、還原", () => {
   assert.throws(() => c.set("明天"));
 });
 T("假行情換日：舊的那天收在 days", () => {
-  const { mktDoc } = require("../../tools/dev/qa_run.cjs"), ids = ["a"];
+  const { mktDoc } = require("../../tools/dev/qa/qa_run.cjs"), ids = ["a"];
   const d1 = mktDoc(null, "2026-12-07", ids, 3, {}, false), d2 = mktDoc(d1, "2026-12-08", ids, 3, { a: 0.5 }, false);
   assert.deepStrictEqual(d2.days["2026-12-07"].ser.a, [1, 1, 1, 1]); assert.deepStrictEqual(d2.ser.a, [0.5, 0.5, 0.5, 0.5]); assert.ok(!d2.days["2026-12-08"]);
 });

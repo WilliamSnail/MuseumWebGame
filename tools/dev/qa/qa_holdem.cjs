@@ -5,8 +5,8 @@
 // 第壹次跑記下 total，之後帶 --base 那個數字，每次印「差」，差不是 0 就是漏錢或多錢。
 // 只算 world＋bankroll 不算 budget／museum／gov 的話，背景的世界分帳（npcCrowd 等）會讓總額每幾分鐘飄幾千（11-21 量到 −5,540，剛好等於那三格的增加量）。
 // 只連 127.0.0.1 的模擬器。
-const { ports } = require("./emu_lib.cjs");
-const { fromFs } = require("./emu_doc.cjs");
+const { ports } = require("../emu/emu_lib.cjs");
+const { fromFs } = require("../emu/emu_doc.cjs");
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i >= 0 ? process.argv[i + 1] : d; };
 const plain = doc => Object.fromEntries(Object.entries(doc.fields || {}).map(([k, v]) => [k, fromFs(v)]));
 const dataOf = doc => { const p = plain(doc); return typeof p.data === "string" ? JSON.parse(p.data) : p; };

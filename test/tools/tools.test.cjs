@@ -2,20 +2,20 @@
 const assert = require("assert");
 const { parseArgs, commitText, prBody, branchOk, noChecksYet, checksState, titleOk } = require("../../tools/release/ship.cjs");
 const wf = require("../../tools/release/wf_run.cjs");
-const emuDoc = require("../../tools/dev/emu_doc.cjs");
+const emuDoc = require("../../tools/dev/emu/emu_doc.cjs");
 const wt = require("../../tools/dev/new_worktree.cjs");
 const { keepBoth, canAuto } = require("../../tools/release/merge_main.cjs");
-const { moveEventNow, rtdbPort, fnPort } = require("../../tools/dev/local_game.cjs");
+const { moveEventNow, rtdbPort, fnPort } = require("../../tools/dev/emu/local_game.cjs");
 const { nextDecision, safeName, logText, decisionText } = require("../../tools/content/new_doc.cjs");
 const { editorOf } = require("../../tools/dev/edit_lib.cjs");
 const { parsePlan, planResult } = require("../../tools/dev/apply_edits.cjs");
 const { collectSvgs } = require("../../tools/assets/svg_preview.cjs");
-const { parseSizes, localOnly, shotName } = require("../../tools/dev/shot.cjs");
+const { parseSizes, localOnly, shotName } = require("../../tools/dev/shot/shot.cjs");
 
-const lib = require("../../tools/dev/emu_lib.cjs");
-const qaGiver = require("../../tools/dev/qa_giver.cjs");
+const lib = require("../../tools/dev/emu/emu_lib.cjs");
+const qaGiver = require("../../tools/dev/qa/qa_giver.cjs");
 
-const { holdemTotal } = require("../../tools/dev/qa_holdem.cjs");
+const { holdemTotal } = require("../../tools/dev/qa/qa_holdem.cjs");
 
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL " + name + "\n    " + (e.stack || e.message)); } };
@@ -68,7 +68,7 @@ T("local：活動移到 90 秒後、開壹小時，時間是台灣時間；別�
   assert.strictEqual(moveEventNow(w, "c", 0), null);
   assert.strictEqual(moveEventNow({}, "a", 0), null);
   assert.strictEqual(rtdbPort(8), 17100);
-  assert.deepStrictEqual([fnPort(4), fnPort(5)], [9101, 10101], "跟 tools/dev/emulators.cjs 壹樣");
+  assert.deepStrictEqual([fnPort(4), fnPort(5)], [9101, 10101], "跟 tools/dev/emu/emulators.cjs 壹樣");
 });
 T("doc：決定的下一個號碼；檔名不會有不能用的字", () => {
   assert.strictEqual(nextDecision(["0044-趣味節日.md", "0009-x.md", "README.md"]), "0045");

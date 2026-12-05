@@ -1,9 +1,9 @@
 // QA：給模擬器裡的某位館友放一份「有 N 隻佩佩的挑戰存檔」，測合作地下、打怪、委託、展廳不用先做佩佩。
 // 只連 127.0.0.1 的模擬器。
-//   node tools/dev/qa_seed_save.cjs --set 3 --nick 小明 [--pepes 12] [--sanity 64] [--insp 50] [--hall 3]
+//   node tools/dev/qa/qa_seed_save.cjs --set 3 --nick 小明 [--pepes 12] [--sanity 64] [--insp 50] [--hall 3]
 // 沒有這位的存檔就新建（要先登入過一次、或用 npm run emu:call 叫過任何東西，members 才有這個人）。
-const { load } = require("../../test/load_shared.cjs");
-const { toFs, fromFs, firestorePort } = require("./emu_doc.cjs");
+const { load } = require("../../../test/load_shared.cjs");
+const { toFs, fromFs, firestorePort } = require("../emu/emu_doc.cjs");
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i >= 0 ? process.argv[i + 1] : d; };
 const SET = Number(arg("set", 8)), NICK = arg("nick", "小明"), N = Number(arg("pepes", 12));
 const G = load();

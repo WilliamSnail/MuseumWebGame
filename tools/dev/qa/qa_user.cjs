@@ -4,8 +4,8 @@
 // --chips、--born 改的是錢包（籌碼、bond.born）。做的事：登入（跟網頁壹樣的帳號）→ 建 members → 放壹份有 N 隻佩佩的挑戰存檔（呼叫 qa_seed_save）→ 建錢包文件（emu_doc data 才改得到）。
 // 只連 127.0.0.1 的模擬器。
 const path = require("path");
-const { spawnSync } = require("./child.cjs");
-const { asUser } = require("./emu_lib.cjs");
+const { spawnSync } = require("../child.cjs");
+const { asUser } = require("../emu/emu_lib.cjs");
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i >= 0 ? process.argv[i + 1] : d; };
 const has = k => process.argv.includes(`--${k}`);
 
@@ -13,7 +13,7 @@ const has = k => process.argv.includes(`--${k}`);
 async function ensureWallet(set, u, nick, extra = []) {
   const r = await u.call("casino", { act: "giver", op: "visit", id: "scale" });
   if (!r || !r.result) throw new Error("建不了錢包文件：" + JSON.stringify(r).slice(0, 200));
-  const run = spawnSync(process.execPath, [path.join(__dirname, "emu_doc.cjs"), "--set", String(set), "data", `casinoWallets/@${nick}`, "npcRel={}", ...extra], { encoding: "utf8" });
+  const run = spawnSync(process.execPath, [path.join(__dirname, "..", "emu", "emu_doc.cjs"), "--set", String(set), "data", `casinoWallets/@${nick}`, "npcRel={}", ...extra], { encoding: "utf8" });
   if (run.status) throw new Error(run.stdout + run.stderr);
 }
 // 錢包要順手改的欄位（emu_doc 的 欄位=值）

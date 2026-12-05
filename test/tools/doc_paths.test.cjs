@@ -28,10 +28,13 @@ T("相對 import：照搬家前後的位置重算（自己搬、對方搬、兩�
   const pairs = [["lib/old/stock.js", "lib/new/out.js"], ["lib/old/stock_in.js", "lib/new/in.js"]];
   const src = ['import { a } from "./stock_in.js";', 'import { b } from "./core.js";', 'import { c } from "../new/text.js";'].join("\n");
   const want = ['import { a } from "./in.js";', 'import { b } from "../old/core.js";', 'import { c } from "./text.js";'].join("\n");
-  assert.strictEqual(fixRel(src, "lib/old/stock.js", "lib/new/out.js", pairs), want);
+  assert.strictEqual(fixRel(src, "lib/old/stock.js", "lib/new/out.js", pairs, () => true), want);
   assert.strictEqual(fixRel('import { x } from "./stock.js";', "lib/old/bank.js", "lib/old/bank.js", pairs), 'import { x } from "../new/out.js";');
-  assert.strictEqual(fixRel('const S = require("../../shared/core/config.js");', "test/a/x.test.cjs", "test/b/x.test.cjs", pairs), 'const S = require("../../shared/core/config.js");', "同深度沒變");
+  assert.strictEqual(fixRel('const S = require("../../shared/core/config.js");', "test/a/x.test.cjs", "test/b/x.test.cjs", pairs, () => true), 'const S = require("../../shared/core/config.js");', "同深度沒變");
   assert.strictEqual(fixRel('import "../css/a.css";', "web/src/core/main.js", "web/src/core/main.js", [["web/src/css/a.css", "web/src/css/core/a.css"]]), 'import "../css/core/a.css";');
+});
+T("指到不存在的檔不動（字串裡、在別處執行的 import）", () => {
+  assert.strictEqual(fixRel("const code = \"import('./index.js')\";", "lib/a/run.cjs", "lib/a/b/run.cjs", [["lib/a/run.cjs", "lib/a/b/run.cjs"]], () => false), "const code = \"import('./index.js')\";");
 });
 T("__dirname 後面的字串：搬到更深一層要多一個 ..；兄弟檔搬走要跟著改；變數後面不動", () => {
   const { fixDirname } = require("../../tools/dev/move_paths.cjs");

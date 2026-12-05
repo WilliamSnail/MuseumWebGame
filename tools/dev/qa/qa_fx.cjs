@@ -6,10 +6,10 @@
 //   帳：npm run qa:copy -- --set 6 book --save／book；跟單排程：npm run qa:copy -- --set 6 run
 // 要跑一整串步驟：用 qa:run（同一個行程，不用每步開一次 npm）。只連 127.0.0.1 的模擬器。改過 shared/、functions/ 要重開模擬器（npm run local -- --set 6 --restart）。
 const path = require("path"), { pathToFileURL } = require("url");
-const { load } = require("../../test/load_shared.cjs");
+const { load } = require("../../../test/load_shared.cjs");
 const { adminDb } = require("./qa_copy.cjs");
 
-const ROOT = path.join(__dirname, "..", "..");
+const ROOT = path.join(__dirname, "..", "..", "..");
 const BASE = { USDTWD: 32.5, USDJPY: 155, EURUSD: 1.08 };
 function parseQuotes(list) {
   const out = {};

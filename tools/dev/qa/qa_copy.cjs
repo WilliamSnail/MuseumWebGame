@@ -8,11 +8,11 @@
 //   npm run qa:copy -- --set 6 book                                跟基準比（casBookGap，0 ＝ 帳對得上）
 // 只連 127.0.0.1 的模擬器，碰不到正式的 Firebase。改過 shared/ 要先重開模擬器（或跑 tools/release/copy_shared.cjs）。
 const fs = require("fs"), os = require("os"), path = require("path"), { pathToFileURL } = require("url");
-const { load } = require("../../test/load_shared.cjs");
-const { fromFs } = require("./emu_doc.cjs");
-const { ports } = require("./emu_lib.cjs");
+const { load } = require("../../../test/load_shared.cjs");
+const { fromFs } = require("../emu/emu_doc.cjs");
+const { ports } = require("../emu/emu_lib.cjs");
 
-const ROOT = path.join(__dirname, "..", "..");
+const ROOT = path.join(__dirname, "..", "..", "..");
 const PROJECT = "demo-pepe4";
 // "greeneye=1.05" → { greeneye: 1.05 }；不認得的代號、不是正數都擋
 function parseRels(list, ids) {

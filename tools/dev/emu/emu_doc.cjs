@@ -6,7 +6,7 @@
 //   npm run emu:doc -- --set 8 data casinoHouse/main bankroll=-500000   改 data 裡的欄位
 //   npm run emu:doc -- --set 8 data casinoWallets/@小明 ec.n=0        @暱稱 會換成那個人的 uid
 //   npm run emu:doc -- --set 8 field members/@小明 invisible=true     改一般欄位
-const firestorePort = set => 8180 + 1000 * set; // 跟 tools/dev/emulators.cjs 一樣
+const firestorePort = set => 8180 + 1000 * set; // 跟 tools/dev/emu/emulators.cjs 一樣
 const PROJECT = "demo-pepe4";
 
 const toValue = s => { try { return JSON.parse(s); } catch (e) { return s; } };

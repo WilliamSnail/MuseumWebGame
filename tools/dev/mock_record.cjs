@@ -5,7 +5,7 @@
 //   npm run mock:record -- --set 6 --check       不寫檔，只比對「現在的伺服器回的形狀」跟 fixtures.json 一不一樣（伺服器改了欄位就會報）
 // 只連 127.0.0.1 的模擬器，碰不到正式的 Firebase。用 DEV 帳號「假館友」，結束後 uid、暱稱換成固定的假名字，檔案裡沒有真人資料。
 const fs = require("fs"), path = require("path");
-const { asUser } = require("./emu_lib.cjs");
+const { asUser } = require("./emu/emu_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..");
 const CALLS = path.join(ROOT, "web", "src", "core", "mock", "calls.json"), OUT = path.join(ROOT, "web", "src", "core", "mock", "fixtures.json");
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i >= 0 ? process.argv[i + 1] : d; };

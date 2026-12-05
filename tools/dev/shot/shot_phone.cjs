@@ -1,15 +1,15 @@
-// 照手機直拿的畫面（tools/dev/shot.cjs 用 --window-size，窄過 500 就照不了）。
+// 照手機直拿的畫面（tools/dev/shot/shot.cjs 用 --window-size，窄過 500 就照不了）。
 // 用無頭的 Edge／Chrome 開網頁，模擬手機（寬 375、觸控），可以先跑壹段 JS（按按鈕、略過「請轉橫」）再照。
 // 只准 localhost。用法：
-//   node tools/dev/shot_phone.cjs "http://localhost:5287/?x=1#lobby" [--size 375x812] [--wait 6000] [--js "document.querySelector('.tb-menu').click()"] [--out a.png] [--full]
+//   node tools/dev/shot/shot_phone.cjs "http://localhost:5287/?x=1#lobby" [--size 375x812] [--wait 6000] [--js "document.querySelector('.tb-menu').click()"] [--out a.png] [--full]
 // --js 可以給好幾次，照順序跑，每段之間等 800ms。預設會先在 body 加 orient-skip（略過「請轉橫」）。印出 PNG 路徑。
 const fs = require("fs"), path = require("path"), os = require("os");
-const { cdpClose, guardBrowser, spawn } = require("./child.cjs");
+const { cdpClose, guardBrowser, spawn } = require("../child.cjs");
 
 const args = process.argv.slice(2), val = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const all = k => args.flatMap((a, i) => a === k ? [args[i + 1]] : []);
 const url = args.find((a, i) => /^https?:/.test(a) && args[i - 1] !== "--js");
-if (!url || !/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url)) { console.error("用法：node tools/dev/shot_phone.cjs \"http://localhost:5287/?x=1#lobby\"（只准 localhost）"); process.exit(1); }
+if (!url || !/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url)) { console.error("用法：node tools/dev/shot/shot_phone.cjs \"http://localhost:5287/?x=1#lobby\"（只准 localhost）"); process.exit(1); }
 const [W, H] = val("--size", "375x812").split("x").map(Number);
 const WAIT = +val("--wait", 6000), JS = all("--js"), FULL = args.includes("--full");
 const out = path.resolve(val("--out", path.join(os.tmpdir(), `phone_${Date.now()}.png`)));

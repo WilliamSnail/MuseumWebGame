@@ -5,11 +5,11 @@
 //   npm run qa:giver -- --offers --uid 某個uid                         不連模擬器，只用 uid 算（找哪個測試帳號今天剛好有拜託）
 // 只連 127.0.0.1 的模擬器；要先有錢包文件（qa:user 會建）。
 const path = require("path");
-const { spawnSync } = require("./child.cjs");
-const { load } = require("../../test/load_shared.cjs");
+const { spawnSync } = require("../child.cjs");
+const { load } = require("../../../test/load_shared.cjs");
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i >= 0 ? process.argv[i + 1] : d; };
 const has = k => process.argv.includes(`--${k}`);
-const { login } = require("./emu_lib.cjs");
+const { login } = require("../emu/emu_lib.cjs");
 const G = load();
 
 // 某個 uid 今天每位交代人的拜託骰點（跟 shared/social/giver.js 的 giverOffers 同公式：hash 出來的 0～99，小於 NUM.npcRel.askP[lv-1] 就出）。lvs：{ 交代人id: 級 }
@@ -32,7 +32,7 @@ async function main() {
     if (!G.NPC_REL_GIVERS.includes(id) || !(lv >= 0 && lv <= 3)) throw new Error(`看不懂 ${p}（id 要是 ${G.NPC_REL_GIVERS.join("、")}，級 0～3）`);
     lvs[id] = lv;
     const val = JSON.stringify({ xp: lvXp(lv), lv, day, today: { xp: 0 } });
-    const r = spawnSync(process.execPath, [path.join(__dirname, "emu_doc.cjs"), "--set", String(set), "data", `casinoWallets/${uid}`, `npcRel.${id}=${val}`], { encoding: "utf8" });
+    const r = spawnSync(process.execPath, [path.join(__dirname, "..", "emu", "emu_doc.cjs"), "--set", String(set), "data", `casinoWallets/${uid}`, `npcRel.${id}=${val}`], { encoding: "utf8" });
     process.stdout.write(r.stdout + r.stderr);
     if (r.status) process.exit(r.status);
   }

@@ -1,7 +1,7 @@
-// tools/dev/qa_copy.cjs 的純函式（跟單的模擬器實測腳本）：node test/tools/qa_copy.test.cjs
+// tools/dev/qa/qa_copy.cjs 的純函式（跟單的模擬器實測腳本）：node test/tools/qa_copy.test.cjs
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
-const { parseRels, usDoc, fullTime } = require("../../tools/dev/qa_copy.cjs");
+const { parseRels, usDoc, fullTime } = require("../../tools/dev/qa/qa_copy.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
 const G = load(), IDS = ["greeneye", "redclaw"];

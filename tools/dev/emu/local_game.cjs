@@ -9,9 +9,9 @@
 //
 // 網址 ?user=小明 就是登入小明；開第二個分頁 ?user=小華 就是兩個人。
 const fs = require("fs"), os = require("os"), path = require("path"), http = require("http");
-const { spawn, spawnSync } = require("./child.cjs");
+const { spawn, spawnSync } = require("../child.cjs");
 
-const ROOT = path.join(__dirname, "..", "..");
+const ROOT = path.join(__dirname, "..", "..", "..");
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i >= 0 ? process.argv[i + 1] : d; };
 const SET = Number(arg("set", 8)), PORT = Number(arg("port", 5288));
 const PID_FILE = path.join(os.tmpdir(), `pepe-local-game-${SET}.json`);
@@ -132,7 +132,7 @@ async function start() {
   const opts = { cwd: ROOT, shell: true, stdio: "ignore", detached: process.platform !== "win32", windowsHide: true };
   const emu = spawn("npm", ["run", "emulators"], Object.assign({}, opts, { env: Object.assign({}, process.env, { EMU_SET: String(SET) }) }));
   if (!(await waitPort(rtdbPort(SET), 180000))) { killTree(emu.pid); throw new Error("模擬器三分鐘內沒開起來"); }
-  const rules = spawnSync(process.execPath, ["tools/dev/emu_rules.cjs"], { cwd: ROOT, encoding: "utf8", env: Object.assign({}, process.env, { EMU_SET: String(SET) }) });
+  const rules = spawnSync(process.execPath, ["tools/dev/emu/emu_rules.cjs"], { cwd: ROOT, encoding: "utf8", env: Object.assign({}, process.env, { EMU_SET: String(SET) }) });
   console.log((rules.stdout + rules.stderr).trim());
   const web = spawn("npx", ["vite", "--port", String(PORT), "--strictPort"], Object.assign({}, opts, { env: Object.assign({}, process.env, { VITE_EMU_SET: String(SET) }) }));
   fs.writeFileSync(PID_FILE, JSON.stringify({ pids: [emu.pid, web.pid], port: PORT, owner: owner() }));
