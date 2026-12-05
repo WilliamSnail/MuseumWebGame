@@ -46,5 +46,5 @@ export function fxChartPanel(kit, F, p, NET) {
       h("div", { class: "bank-fx-chart", role: "img", "aria-label": `${p.name} 走勢，最高 ${rate(shape.hi)}，最低 ${rate(shape.lo)}`, html: `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${shape.svg}</svg>` }),
       h("div", { class: "bank-fx-axis" }, h("span", null, shape.from), h("span", null, shape.to))]
     : h("p", { class: "bank-empty-dark" }, !got ? "畫圖中……" : "這段時間還沒有夠畫圖的價。");
-  return kit.panel("匯率走勢", p.name, tabs, body, tf === "day" ? h("p", { class: "bank-fx-note" }, "日 K 最多看 8 天。") : null);
+  return kit.panel("匯率走勢", p.name, tabs, body, tf === "day" ? h("p", { class: "bank-fx-note" }, "日 K 最多看 60 天。") : null);
 }
