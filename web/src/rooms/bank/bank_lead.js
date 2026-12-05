@@ -7,7 +7,7 @@ import { copyBox, leadLoad, send, setLead } from "./bank_copy.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 export const LEAD_WHY = "帶單帳戶只能買賣館外股和外匯。";
-export const LEAD_OFF = new Set(["save", "loan", "bond", "auction"]); // 帶單帳戶不能用的頁籤
+export const LEAD_OFF = new Set(["fxa", "save", "loan", "bond", "auction"]); // 帶單帳戶不能用的頁籤
 export const leadNo = () => { snd("error"); note(`${LEAD_WHY}要用這個，先切回我的錢包。`); };
 
 const acct = () => { const R = copyBox().r; return R && R.copy && R.copy.lead ? R.copy.lead : null; };
@@ -30,7 +30,7 @@ export function leadView(v) {
   const L = acct(), S = copyBox().r && copyBox().r.leadStocks;
   if (!L || !S) return null;
   const list = (S.list || []).filter(s => s.kind === "out").map(s => Object.assign({}, s, { tk: "lead:" })); // tk：下單單打過的數字跟自己的錢包分開
-  return Object.assign({}, v, { lead: true, demo: false, cash: L.chips, fx: S.fx || null, gs: null, debt: null, advisor: null,
+  return Object.assign({}, v, { lead: true, demo: false, cash: L.chips, fx: S.fx || null, fxa: null, gs: null, debt: null, advisor: null,
     stocks: Object.assign({}, S, { list, orders: null }) });
 }
 
