@@ -46,6 +46,7 @@ function build(o, { areas, cats, today, existingIds = [] }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(publish) || !/^\d{4}-\d{2}-\d{2}$/.test(expire)) throw new Error("日期要寫成 2026-11-14");
   const id = o.id || `upd-${publish}-${crypto.createHash("sha1").update(o.title).digest("hex").slice(0, 6)}`;
   if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new Error("--id 只能用小寫英文、數字、減號");
+  if (!require("./notices_build.cjs").okNumId(id)) throw new Error(`id「${id}」不要用數字結尾，取個看得出內容的名字（日期結尾可以）`);
   if (existingIds.includes(id)) throw new Error(`id「${id}」已經有了：換壹個，或要讓大家重看就改那則的 v`);
   return { id, v: 1, cat, tags: o.tags.length ? o.tags : ["更新"], importance, area: o.area, title: o.title, publish, expire, sections: [[o.section || "改了什麼", o.lines]] };
 }
@@ -54,7 +55,7 @@ function render(n, at = new Date().toISOString()) { return JSON.stringify({ ...n
 const warnOne = lines => lines.some(l => /一/.test(l)) ? "提醒：句子裡有「一」，介面文字照第 1 代用「壹」（「一起」這類可以不改）" : "";
 
 module.exports = { parse, build, render, warnOne, taipeiDay, existingIds };
-function existingIds() { return fs.existsSync(DIR) ? fs.readdirSync(DIR).filter(f => f.endsWith(".json")).map(f => f.slice(0, -5)) : []; }
+function existingIds() { return require("./notices_build.cjs").ids(DIR); }
 if (require.main === module) {
   try {
     const o = parse(process.argv.slice(2));
@@ -62,10 +63,11 @@ if (require.main === module) {
     const n = build(o, { areas: readList("NOTICE_AREAS"), cats: readList("NOTICE_CATS"), today: taipeiDay(), existingIds: ids });
     const block = render(n);
     if (o.dry) { console.log(block); process.exit(0); }
-    fs.mkdirSync(DIR, { recursive: true });
-    fs.writeFileSync(path.join(DIR, n.id + ".json"), block);
+    const B = require("./notices_build.cjs"), file = B.fileOf(DIR, n);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, block);
     require("./notices_build.cjs").write(); // 本機的 shared/game/notices_data.js 也更新
-    console.log(`✓ 加好公告 content/notices/${n.id}.json（${n.area}，${n.publish}～${n.expire}）`);
+    console.log(`✓ 加好公告 content/notices/${require("./notices_build.cjs").monthOf(n)}/${n.id}.json（${n.area}，${n.publish}～${n.expire}）`);
     const w = warnOne(o.lines); if (w) console.log(w);
   } catch (e) { console.error("✗ " + e.message); process.exit(1); }
 }

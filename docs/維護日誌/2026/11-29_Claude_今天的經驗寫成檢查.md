@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [tools/content/term_check.cjs, tools/check/ui_check.cjs, tools/check/code_rules.cjs, tools/content/new_doc.cjs, tools/content/ledger.cjs, content/排程說明.md, docs/規劃/, docs/規則/踩過的坑.md]
+範圍: [tools/content/term_check.cjs, tools/check/ui_check.cjs, tools/check/code_rules.cjs, tools/content/new_doc.cjs, tools/content/ledger.cjs, content/schedule/README.md, docs/規劃/, docs/規則/踩過的坑.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；ui:check 拿掉手機書架修正後抓得到舊 bug

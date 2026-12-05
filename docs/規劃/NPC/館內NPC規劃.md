@@ -4,7 +4,7 @@
 > 翊文 11-13、11-14 的原話：
 > 「這個之後規劃讓 npc 也可以隨機參與來逛，跟劇情有關」
 > 「Roadmap 加 徹體規劃館內 npc 該怎麼做，並接上目前的世界故事以及經濟體系，他們也是那些會來參加展覽給留言或給委託的人，也會到各館內的不同地方，所以也會算在館內股價，之後也要會參加畫展的拍賣」
-> 相關：`docs/規劃/經濟/經濟體系規劃.md` 2.8k（館內股的 NPC 人數）、2.10b（畫的拍賣）、`content/排程說明.md`（每週劇情）、`docs/規劃/劇情/每週劇情.md`、`docs/規則/界線.md`。
+> 相關：`docs/規劃/經濟/經濟體系規劃.md` 2.8k（館內股的 NPC 人數）、2.10b（畫的拍賣）、`content/schedule/README.md`（每週劇情）、`docs/規劃/劇情/每週劇情.md`、`docs/規則/界線.md`。
 > 記帳規則：NPC 的錢都走「已知世界」（憑空 mint／消失 burn，一定有來源名字，日報看得到），**不另外開 NPC 的資料庫錢包**（第一步到第三步）。
 
 ---
@@ -17,7 +17,7 @@
 | **委託人** | `shared/core/content.js` 的 `CLIENTS`（20 位，名字加一句 `note`）、`CLIENT_COMMENTS`（完成後的話）；`shared/core/logic.js` `dailyCommissions`；籌碼 `shared/casino/job.js` | 有（賣傘的老闆、八樓的鄰居、退休的郵差…） | 只有一句 `note`（「只在下雨天開門」） | 每天出委託（要做什麼佩佩）；完成給靈感、交委託給籌碼（莊家出） |
 | **留言的人** | 展廳留言（`VISITOR_COMMENTS`）、合作地下的留言牌（`shared/coop/trace.js`，固定格式）、節日日的留言句（`systems_text.js` 的 `poetry` 等） | 沒有 | 只有句子 | 文字，不碰錢 |
 | **劇情角色** | `content/story/帳本.json` 的 `characters`：守夜的警衛、會計（第二位收藏者）、多出來的那壹隻、蹲著的先生、Yuga Bot；`mysteries`、`foreshadow`、`news` | 有 | 有（每個角色一句 `how`：怎麼說話、**什麼不能寫**，例如「不寫長相」「不直接出場」） | 只出現在痕跡裡（字跡、瓜子殼、溫的椅墊、日報的字），**不露臉**；每週劇情（`content/weeks/*/week.json`、`dN.json`）決定他們今天留下什麼 |
-| **Yuga Bot（荷官、莊家）** | `shared/casino*.js`、日報（`shared/casino/report.js`）、`content/排程說明.md` 一之五（身世） | 有 | 有（口頭禪「拚經濟，做就對了」，身世每週最多露一層） | 賭場的對手、發日報、借錢給莊家的世界設定 |
+| **Yuga Bot（荷官、莊家）** | `shared/casino*.js`、日報（`shared/casino/report.js`）、`content/schedule/README.md` 一之五（身世） | 有 | 有（口頭禪「拚經濟，做就對了」，身世每週最多露一層） | 賭場的對手、發日報、借錢給莊家的世界設定 |
 | 玩家自己的參觀者 | `shared/social/visitors.js`（`P.visitors`，第 N 位參觀者）、招領 `shared/social/lostfound.js`（理智歸零的參觀者做成招領單） | 玩家取的 | 玩家的 | **不是 NPC**，是玩家的化身（名字撞到「參觀者」這個詞，規劃裡一律把前者叫「館內 NPC」、後者叫「玩家的參觀者」） |
 | 館友 | 真的玩家 | 有 | — | 不是 NPC |
 
@@ -157,7 +157,7 @@
 - 程式：週內容檢查（擋 b 上限、同週同家）、`casInJump`。約 1～2 個 PR。
 - **要翊文決定**：誰寫劇情日標記（Yuga 每週一排）；B 的上限 0.30 行嗎；C 做成突發的大事件（不預告）可以嗎，機率 0.3%／家／天、b ＝ 0.5～1.0 行嗎。
 
-### 步驟 3：有名字、有行程、有故事線的 NPC（**11-14 翊文：「直接做到步驟 3」，內容和檢查已上線；排程和每位的故事線寫在 content/npc 和 content/排程說明.md**）
+### 步驟 3：有名字、有行程、有故事線的 NPC（**11-14 翊文：「直接做到步驟 3」，內容和檢查已上線；排程和每位的故事線寫在 content/npc 和 content/schedule/README.md**）
 
 - 內容：`content/npc/`（委託人 20 位搬進來＋一批有名字的旅客，每位都有 `arc` 故事線的第 1～2 段）；每天 05:00 算行程 `house.npc`；展廳留言、展廳參觀者、委託人出現、日報新聞句改用 NPC 名字。館內股的人數改成行程加總（期望值對齊 2）。
 - 程式：新檔 `shared/npc/core.js`（純函式：行程、加成、檢查）、`shared/core/logic.js` 的 `visitorArrive`、`dailyCommissions`、`casino/report.js`。約 3～4 個 PR。
@@ -190,7 +190,7 @@
 1. **做到步驟 3**（名字、行程、故事線；步驟 1、2 已上線）。**步驟 4（NPC 參加畫的拍賣）、步驟 5 等步驟 3 的玩家反應再決定**（2.12 的池子已經準備好接 NPC 的錢）。
 2. **λ ＝ 2**（每家店每天平均 2 位 NPC，Poisson；`NUM.casino.stockIn.npcLambda`）；日報寫旅客人數（已上線：「昨天館外來了 N 位旅客」）。
 3. **劇情日的加成 B 上限 0.30**（`npcBoostMax`）；**C 做成突發的大事件**（不預告）：機率 0.3%／家／天、b ＝ 0.5～1.0（接下來的 PR）。日子公開的劇情日只用 B。
-4. **劇情排程寫名字和故事線**：每週的 `week.json.npc` 標那天、那家店、活動名字（24 字內）；NPC 的故事線（`arc`）在 `content/npc/` 每位一個檔，每一段標 `from`（哪一天起）和選擇性的 `need`（全館進度）、`ties`（呼應主線）。寫法在 `content/排程說明.md`。
+4. **劇情排程寫名字和故事線**：每週的 `week.json.npc` 標那天、那家店、活動名字（24 字內）；NPC 的故事線（`arc`）在 `content/npc/` 每位一個檔，每一段標 `from`（哪一天起）和選擇性的 `need`（全館進度）、`ties`（呼應主線）。寫法在 `content/schedule/README.md`。
 5. **內容檢查擋破梗**：`tools/check/npc_check.cjs` 檢查名字、字數、禁用字、真人真公司真政黨、劇情角色（`trace`）不露臉不帶錢不出價、預算分級（按身分、各位不同）、故事線的段數和日期；`npm test` 和 CI 都跑。
 6. **NPC 的錢**：從已知世界的池子來（2.4、3.2），不用 `casMint`；每個 NPC 的預算按身分不同。
 7. **NPC 占一家店人數的上限 40%**（`npcShareMax`）。

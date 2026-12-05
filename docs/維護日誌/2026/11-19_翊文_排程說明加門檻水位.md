@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [content/排程說明.md]
+範圍: [content/schedule/README.md]
 PR: 無
 版本: 2026.11.11-1
 測試: node tools/week_check.cjs 過

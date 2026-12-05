@@ -179,11 +179,11 @@ T("改工作流程只動記號中間，來回不會變；手動按的入口還�
   const on = syncWorkflow(yml, e);
   assert.ok(on.includes("schedule:") && on.includes("workflow_dispatch:"));
   assert.strictEqual(syncWorkflow(on, e), on);
-  assert.strictEqual(syncWorkflow(on, parseSchedule(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "公告排程.json"), "utf8")))), yml, "拿掉之後跟現在的一樣");
+  assert.strictEqual(syncWorkflow(on, parseSchedule(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "schedule", "announce.json"), "utf8")))), yml, "拿掉之後跟現在的一樣");
 });
-T("工作流程跟 content/公告排程.json 對得上（對不上：npm run announce:sync）", () => {
+T("工作流程跟 content/schedule/announce.json 對得上（對不上：npm run announce:sync）", () => {
   const yml = fs.readFileSync(ymlPath, "utf8");
-  const e = parseSchedule(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "公告排程.json"), "utf8")));
+  const e = parseSchedule(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "schedule", "announce.json"), "utf8")));
   assert.strictEqual(syncWorkflow(yml, e), yml);
 });
 T("工作流程只有讀的權限、一次只跑一個、金鑰放 Secrets", () => {

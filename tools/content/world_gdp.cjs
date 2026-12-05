@@ -1,4 +1,4 @@
-// 已知世界的台灣總體經濟數字（content/economy.json）：node tools/content/world_gdp.cjs …（npm run world:gdp -- …）。決定 0086、規劃 docs/規劃/經濟/世界經濟規劃.md 第 7 節。
+// 已知世界的台灣總體經濟數字（content/world/economy.json）：node tools/content/world_gdp.cjs …（npm run world:gdp -- …）。決定 0086、規劃 docs/規劃/經濟/世界經濟規劃.md 第 7 節。
 // 每日排劇情的排程只在「主計總處有新公布」時才用；沒有新公布就不要跑。不再手改 JSON：這支檢查格式、自動推 history、不讓日期倒退，再寫檔（JSON、縮排 2、結尾有換行）。
 //   npm run world:gdp -- --quarter 2026Q4 --yoy 13.1 --published 2026-11-27 [--kind 初步統計] [--note 說明]
 //   npm run world:gdp -- --quarter 2026Q3 --yoy 14.5 --published 2026-11-27 --kind 初步統計          同一季的修正：換掉最後一個
@@ -6,7 +6,7 @@
 //   --dry 只印差異不寫；--force：名目 GDP 一次變動超過 ±10% 時要加。只改 repo 的檔案，不碰正式站。
 // 會擋：季別格式不對或比現在的舊、年增率不在 −30～40、公布日不是日期或比現在的早、history 超過 8 個、名目 GDP 不是正數或變動太大。
 const fs = require("fs"), path = require("path");
-const FILE = path.join(__dirname, "..", "..", "content", "economy.json");
+const FILE = path.join(__dirname, "..", "..", "content", "world", "economy.json");
 const qn = q => { const m = /^(\d{4})Q([1-4])$/.exec(q || ""); return m ? +m[1] * 4 + +m[2] : null; };
 const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || "") && !isNaN(Date.parse(s));
 function parse(argv) { const o = {}; for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a === "--dry" || a === "--force") o[a.slice(2)] = true; else if (a.startsWith("--")) o[a.slice(2)] = argv[++i]; else throw new Error(`看不懂「${a}」`); } return o; }
@@ -46,7 +46,7 @@ function main(argv, file = FILE, log = console.log) {
   const o = parse(argv), old = JSON.parse(fs.readFileSync(file, "utf8")), next = apply(old, o);
   const diff = []; for (const k of Object.keys(next.gdp)) if (JSON.stringify(next.gdp[k]) !== JSON.stringify(old.gdp[k])) diff.push(`  ${k}：${JSON.stringify(old.gdp[k])} → ${JSON.stringify(next.gdp[k])}`);
   if (!diff.length) { log("沒有差異，沒改。"); return next; }
-  log((o.dry ? "（只印不寫）" : "✓ 寫好了 ") + "content/economy.json\n" + diff.join("\n"));
+  log((o.dry ? "（只印不寫）" : "✓ 寫好了 ") + "content/world/economy.json\n" + diff.join("\n"));
   if (!o.dry) fs.writeFileSync(file, JSON.stringify(next, null, 2) + "\n");
   return next;
 }

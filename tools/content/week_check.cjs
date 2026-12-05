@@ -1,5 +1,5 @@
 // 每週劇情的內容檢查：node tools/content/week_check.cjs（npm test 會跑；排程開 PR 之前也跑）
-// 檢查 content/weeks/（週包、備用週、備用的一天）、content/story/帳本.json、content/排程設定.json。
+// 檢查 content/weeks/（週包、備用週、備用的一天）、content/story/帳本.json、content/schedule/settings.json。
 // 規則照 docs/規劃/劇情/每週劇情.md 第五、六、十二節；格式見 content/README.md。
 // 有錯（errors）就失敗；警告（warnings，例如到期還沒收的伏筆）只印出來，排程要寫進 PR。
 // 別的檔可以 require 這支，用 checkContent({ files, ledger, settings, today }) 檢查記憶體裡的內容（test/story/week_check.test.cjs）。
@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, "..", "..");
 const WEEKS = path.join(ROOT, "content", "weeks");
 const { voteShape, voteMerge } = require("./vote_check.cjs"); // 照投票結果分版的內容
 const LEDGER = path.join(ROOT, "content", "story", "帳本.json");
-const SETTINGS = path.join(ROOT, "content", "排程設定.json");
+const SETTINGS = path.join(ROOT, "content", "schedule", "settings.json");
 
 // 字數（畫面上看得到的字；書頁不算換行）
 const LIMITS = { foeName: 12, foeText: 40, foeCard: 80, weeklyWords: 40, weekTitle: 16, summaryLine: 60, lineName: 16, anomalyTitle: 24, anomalyText: 60, board: 44, recap: 60,
@@ -373,7 +373,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
         text(w + ".words", x.words, LIMITS.weeklyWords);
       });
     }
-    if (d.real !== undefined) { // 今天的現實世界（只給 Discord 的 /pepe-今日活動，不進遊戲；content/排程說明.md 一之六）
+    if (d.real !== undefined) { // 今天的現實世界（只給 Discord 的 /pepe-今日活動，不進遊戲；content/schedule/README.md 一之六）
       if (o.spare) E(where + ".real", "備用的一天不能寫 real（那不是真的某一天）");
       else if (!Array.isArray(d.real) || d.real.length > LIMITS.realMax) E(where + ".real", `要是陣列，最多 ${LIMITS.realMax} 則`);
       else {
@@ -387,7 +387,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
       else if (typeof d.usTalk !== "string" || [...d.usTalk].length < 20) E(where + ".usTalk", "要是 20 字以上的字串（沒有就整個不要寫，會用預設的評語）");
       else text(where + ".usTalk", d.usTalk, 140);
     }
-    if (d.market !== undefined) { // 世界股市新聞（財報頁；content/排程說明.md 一之十）。可以不寫
+    if (d.market !== undefined) { // 世界股市新聞（財報頁；content/schedule/README.md 一之十）。可以不寫
       const W = G.WORLD_NEWS, mk = where + ".market";
       if (o.spare) E(mk, "備用的一天不能寫 market（那不是真的某一天）");
       else if (!Array.isArray(d.market) || d.market.length < W.min || d.market.length > W.max) E(mk, `要是陣列，${W.min}～${W.max} 則（沒有合適的就整個不要寫）`);
@@ -409,7 +409,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
             if (typeof t !== "string") return;
             const bare = names.reduce((a, n) => a.split(n).join(""), t);
             const hit = MARKET_BANNED.find(b => bare.includes(b));
-            if (hit) E(w, `有不能寫的字「${hit}」（真實名字、預測、買賣建議；content/排程說明.md 一之十）`);
+            if (hit) E(w, `有不能寫的字「${hit}」（真實名字、預測、買賣建議；content/schedule/README.md 一之十）`);
             if (/[0-9０-９%％]/.test(t)) E(w, "不要寫數字和百分比（不能像真實的價格）");
             if (/[@<>`*_~|\\]|:\/\//.test(t)) E(w, "不要有連結、@、markdown 符號");
           });
@@ -770,10 +770,10 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
   }
 
   // ---------- 排程設定 ----------
-  if (!settings || settings.__bad) E("content/排程設定.json", settings ? `JSON 讀不出來（${settings.__bad}）` : "找不到");
+  if (!settings || settings.__bad) E("content/schedule/settings.json", settings ? `JSON 讀不出來（${settings.__bad}）` : "找不到");
   else {
-    if (typeof settings.pause !== "boolean") E("content/排程設定.json", "pause 要是 true 或 false");
-    if (!Array.isArray(settings.pauseWeeks) || settings.pauseWeeks.some(w => !G.isoMonday(w))) E("content/排程設定.json", "pauseWeeks 要是週的名字的陣列（例如 [\"2026-W47\"]）");
+    if (typeof settings.pause !== "boolean") E("content/schedule/settings.json", "pause 要是 true 或 false");
+    if (!Array.isArray(settings.pauseWeeks) || settings.pauseWeeks.some(w => !G.isoMonday(w))) E("content/schedule/settings.json", "pauseWeeks 要是週的名字的陣列（例如 [\"2026-W47\"]）");
   }
   return { errors, warnings, lib };
 }
@@ -910,7 +910,7 @@ function checkSubthemes(L, E, W, lw) {
 function prevIsoWeek(k) { try { return G.isoWeek(G.addDays(G.isoMonday(k), -7)); } catch (e) { return null; } }
 
 // ---------- 兩週壹段（翊文 11-16）：帳本 main.units、world.mapPlan、weeks.<週>.unit，和館外地圖資料 content/map/館外.json ----------
-// 沒有 main.units 的舊帳本照常。只檢查格式和對得上，不看寫得好不好。規則在 content/排程說明.md 一之四之三。
+// 沒有 main.units 的舊帳本照常。只檢查格式和對得上，不看寫得好不好。規則在 content/schedule/README.md 一之四之三。
 const ISO_WEEK = /^\d{4}-W\d{2}$/, ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 function diskIds(sub) { try { return new Set(fs.readdirSync(path.join(ROOT, ...sub)).filter(f => f.endsWith(".json")).map(f => f.replace(/\.json$/, ""))); } catch (e) { return null; } }
 function checkUnits(L, E, W, lw, ctx = {}) {
@@ -1041,7 +1041,7 @@ function checkBundle() {
   const errs = [], dir = path.join(ROOT, "web", "src");
   fs.readdirSync(dir).filter(f => f.endsWith(".js")).forEach(f => {
     const s = fs.readFileSync(path.join(dir, f), "utf8");
-    if (/content\/story|帳本\.json|排程設定\.json/.test(s.replace(/\/\/.*$/gm, ""))) errs.push(`web/src/${f}：不能讀 content/story/ 或排程設定（帳本不打包進網頁）`);
+    if (/content\/story|content\/schedule|帳本\.json|排程設定\.json/.test(s.replace(/\/\/.*$/gm, ""))) errs.push(`web/src/${f}：不能讀 content/story/ 或排程設定（帳本不打包進網頁）`);
     const globs = [...s.matchAll(/import\.meta\.glob\(\s*["'`]([^"'`]+)["'`]/g)].map(m => m[1]);
     globs.forEach(g => { if (!/content\/weeks\//.test(g)) errs.push(`web/src/${f}：import.meta.glob 只能讀 content/weeks/（${g}）`); });
   });

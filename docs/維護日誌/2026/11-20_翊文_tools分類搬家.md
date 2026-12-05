@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 文件
-範圍: [tools/, test/sim/, package.json, .github/workflows/, firebase.json, vite.config.js, AGENTS.md, tools/README.md, content/排程說明.md]
+範圍: [tools/, test/sim/, package.json, .github/workflows/, firebase.json, vite.config.js, AGENTS.md, tools/README.md, content/schedule/README.md]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過、npm run build 成功、node tools/check/check_imports.cjs、node tools/check/repo_rules.cjs
@@ -19,7 +19,7 @@ PR: 無
 
 只搬位置、改路徑，沒改行為、數值、文字。
 
-- 用 `git mv` 搬，全 repo 的舊路徑換成新路徑：package.json 的 scripts、.github/workflows/*.yml、firebase.json、vite.config.js、test/、AGENTS.md、docs/、content/排程說明.md、程式註解。
+- 用 `git mv` 搬，全 repo 的舊路徑換成新路徑：package.json 的 scripts、.github/workflows/*.yml、firebase.json、vite.config.js、test/、AGENTS.md、docs/、content/schedule/README.md、程式註解。
 - 搬了以後相對路徑多一層：每支搬走的腳本裡 `path.join(__dirname, "..", …)` 改成 `"..", ".."`，require／import 的相對路徑重算；tools/dev/tune.cjs 叫別的檢查腳本的名字改成 `../check/…`；tools/assets/map_assets.py 的根目錄多往上一層。
 - tools/README.md 最上面加「資料夾」說明表。
 - tools/check/repo_rules.cjs 加規則：`tools/` 第一層只准放 README.md（`FIRST_LEVEL`，之後 test/、functions/、web/src/ 也加進去）；`OLD_NUM` 拿掉已搬走的 gstock_lev_sim2。
@@ -55,7 +55,7 @@ PR: 無
 
 - 沒實際跑過（只做了語法和路徑檢查）：tools/dev 的 shot、local_game、emulators（要開瀏覽器、模擬器）、tools/fb（不能跑 npm run fb）、tools/assets 的 python。路徑都照規則換過，下次用到時如果找不到檔，先看有沒有少改的 `..`。
 - 別人手上還沒合併的分支如果改了 tools/ 的檔，併 main 時要把改動貼到新路徑的檔。
-- 每天排程讀的 content/排程說明.md 裡的 tools 路徑已經改成新的。
+- 每天排程讀的 content/schedule/README.md 裡的 tools 路徑已經改成新的。
 
 ## 給下一個人
 
