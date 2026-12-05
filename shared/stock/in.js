@@ -486,7 +486,7 @@ export function casInBuy(w, house, id, shares, day, t, secret = SECRET, px0) {
   casTradeLog(w, { d: day, t: +t || 0, id, m: "i", a: "b", n, p: px, f: fee });
   return { ok: true, n, px, cost, fee, lines: [casFill(T.buyOk, { name: inDef(id).name, n: casNum(n), px: casNum(px), cost: casNum(cost), fee: casNum(fee) })] };
 }
-// opts.free ＝賣股還債（shared/casino/debt.js）：不受壹人壹天賣出上限和全館淨賣出上限、不算進今天賣出的額度
+// opts.free ＝賣股還債（shared/bank/debt.js）：不受壹人壹天賣出上限和全館淨賣出上限、不算進今天賣出的額度
 export function casInSell(w, house, id, shares, day, t, secret = SECRET, px0, opts) {
   const free = !!(opts && opts.free);
   const C = NUM.casino.stock, S = casInFix(w), H = casInHouseFix(house), T = CAS_STOCK_IN;

@@ -12,6 +12,11 @@ import { NUM } from "../core/config.js";
 import { CAS_TEXT } from "./text.js";
 import { RNG, hashStr, isFree, mulberry32 } from "../core/logic_base.js";
 import { skillOf } from "../core/legacy.js";
+// 小工具（12-05 從 wallet.js 搬下來：wallet 和 bank/loan.js 都要用）
+export const casIsObj = o => !!o && typeof o === "object" && !Array.isArray(o);
+export const casNz = (n, d = 0) => (Number.isFinite(+n) ? +n : d);
+export const casAddDays = (s, n) => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+export const casDaysBetween = (a, b) => { const f = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((f(b) - f(a)) / 86400000); };
 
 export const CAS_RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 export const CAS_SUITS = ["♠", "♥", "♦", "♣"];

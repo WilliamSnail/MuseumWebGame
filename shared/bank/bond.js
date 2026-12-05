@@ -11,9 +11,9 @@
 //  莊家 house.bond：{ mon, name, pct, cap, sold }（這期）；house.bailout：博物館資金墊了多少（之後從莊家稅還）
 // ================================================================
 import { NUM } from "../core/config.js";
-import { casHouseMove } from "./book.js";
-import { CAS_BOND } from "./text.js";
-import { casFill, casNum } from "./core.js";
+import { casHouseMove } from "../casino/book.js";
+import { CAS_BOND } from "../casino/text.js";
+import { casFill, casNum } from "../casino/core.js";
 import { gbBondIn, gbBondPay, gbFix, gbSplitOn } from "../world/core.js";
 
 const cbdBox = v => !!v && typeof v === "object" && !Array.isArray(v);

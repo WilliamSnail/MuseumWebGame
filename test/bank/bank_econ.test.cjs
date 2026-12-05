@@ -1,4 +1,4 @@
-// 銀行廳的財報頁（11-14）：node test/casino/casino_bankecon.test.cjs（npm test 也會跑）
+// 銀行廳的財報頁（11-14）：node test/bank/bank_econ.test.cjs（npm test 也會跑）
 // 沒有日報時給 null、景氣和成長率換算、昨天發生的事、新聞照資料挑（不抽亂數，每個人看到的一樣）、壞資料不丟錯。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");

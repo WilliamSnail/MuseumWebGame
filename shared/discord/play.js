@@ -8,7 +8,8 @@
 import { NUM } from "../core/config.js";
 import { CAS_MENU, CAS_TEXT } from "../casino/text.js";
 import { casCardName } from "../casino/core.js";
-import { casCanRelief, casFoodWords, casPoorReason } from "../casino/wallet.js";
+import { casFoodWords } from "../casino/wallet.js";
+import { casCanRelief, casPoorReason } from "../bank/loan.js";
 import { DC_TEXT, dcNick, dcNum, dcPlain, dcText } from "./core.js";
 import { dcOutBjText } from "./out.js";
 
