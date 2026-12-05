@@ -2,7 +2,7 @@
 //   1. 帳本 extend.weeks 2026-W49 以後的週：不准出現退役用語（字串裡寫了「0168」的是在說明改了什麼，不算）。
 //   2. docs/規劃/ 還在用的規劃（舊的/、舊內容原文索引/、世界規則重塑.md 除外）：出現退役用語的檔，開頭 12 行要有「決定 0168」的提醒。
 //   3. docs/規劃/劇情/ 的規劃（README、世界規則重塑除外）：不管有沒有用到，開頭 12 行都要有「決定 0168」的提醒。
-//   4. content/排程說明.md、content/README.md、AGENTS.md：寫到退役用語的那壹行要同時寫「0168」。
+//   4. content/schedule/README.md、content/README.md、AGENTS.md：寫到退役用語的那壹行要同時寫「0168」。
 // 用法：node tools/content/term_check.cjs
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
@@ -18,7 +18,7 @@ const WEEK_ALLOW = {
 };
 const DOC_SKIP = [/^docs\/規劃\/舊的\//, /^docs\/規劃\/劇情\/舊內容原文索引\//, /^docs\/規劃\/劇情\/世界規則重塑\.md$/];
 const STORY_SKIP = [/README\.md$/, /世界規則重塑\.md$/, /舊內容原文索引\//, /理智/]; // 理智的兩份是機制，不是世界設定
-const LINE_FILES = ["content/排程說明.md", "content/README.md", "AGENTS.md"];
+const LINE_FILES = ["content/schedule/README.md", "content/README.md", "AGENTS.md"];
 const hit = s => RETIRED.filter(t => t.re.test(s));
 const hasHeader = text => text.split("\n").slice(0, 12).join("\n").includes("決定 0168");
 

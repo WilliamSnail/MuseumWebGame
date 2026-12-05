@@ -3,7 +3,7 @@
 作者: Yuga
 AI: Claude Opus 5.5（Claude Code）
 類型: 修正
-範圍: [tools/fx_report.cjs, tools/gh_lib.cjs, tools/ship.cjs, test/gh_wait.test.cjs, test/fx_report.test.cjs, test/run_all.cjs, content/fx_notes.json, docs/音效與特效總表.md]
+範圍: [tools/fx_report.cjs, tools/gh_lib.cjs, tools/ship.cjs, test/gh_wait.test.cjs, test/fx_report.test.cjs, test/run_all.cjs, content/sound/fx_notes.json, docs/音效與特效總表.md]
 PR: 無
 版本: 2026.11.14-1
 測試: npm test；npm run day:check；npm run fx:report -- --check
@@ -19,7 +19,7 @@ PR: 無
 ## 改了什麼
 
 - `tools/fx_report.cjs`：讀 `FIGHT_SFX`，file 欄算音效檔使用處、snd 欄算合成音使用處；總表多第 7 節「地下打鬥的聲音」（每個事件 key、現在用什麼、todo）；摘要多一行「還在用合成音、之後要找錄音的：N 項」；「沒人用」的項目會附 `fx_notes.json` 的 note。
-- `content/fx_notes.json`：stairs-boss 加 note「11-16 起不用了，換成 gate-viking；檔案留著備用」（總表照列沒人用、附這句）。
+- `content/sound/fx_notes.json`：stairs-boss 加 note「11-16 起不用了，換成 gate-viking；檔案留著備用」（總表照列沒人用、附這句）。
 - `tools/gh_lib.cjs`：新增 `runState`、`runVerdict`、`waitRun`（REST 輪詢 run 的 status／conclusion，間隔 10 秒，網路短暫錯誤連續 6 次才放棄，總上限預設 20 分鐘）；`dispatch` 也改用它。
 - `tools/ship.cjs`：等部署改用 `waitRun`；等 CI 查 PR 最新 commit 時網路錯誤改成重試（連續 6 次才失敗）。
 - `test/gh_wait.test.cjs`（新，已加進 run_all）：用假的查狀態函式測成功、失敗、重試、逾時；`test/fx_report.test.cjs` 加打鬥聲音表的檢查。

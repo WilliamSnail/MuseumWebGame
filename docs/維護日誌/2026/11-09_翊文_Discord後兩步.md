@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Sonnet 5.5（Claude Code）
 類型: 新功能
-範圍: [shared/discord.js, shared/discord_out.js, shared/discord_play.js, shared/notices.js, shared/config.js, functions/casino.js, functions/casino_table.js, functions/discord.js, functions/discord_out.js, functions/discord_play.js, functions/index.js, tools/week_check.cjs, tools/copy_shared.cjs, tools/discord_fake.cjs, content/排程說明.md, .github/workflows/deploy.yml, test/discord_bot.test.cjs, test/discord_out.test.cjs, test/discord_play.test.cjs, test/week_check.test.cjs]
+範圍: [shared/discord.js, shared/discord_out.js, shared/discord_play.js, shared/notices.js, shared/config.js, functions/casino.js, functions/casino_table.js, functions/discord.js, functions/discord_out.js, functions/discord_play.js, functions/index.js, tools/week_check.cjs, tools/copy_shared.cjs, tools/discord_fake.cjs, content/schedule/README.md, .github/workflows/deploy.yml, test/discord_bot.test.cjs, test/discord_out.test.cjs, test/discord_play.test.cjs, test/week_check.test.cjs]
 PR: 無
 版本: 2026.11.08-1
 測試: npm test 全過、npm run build 成功、模擬器 tools/discord_fake.cjs 77 項全過（連跑 4 次）；沒有在真的 Discord 試

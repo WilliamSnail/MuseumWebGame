@@ -26,8 +26,8 @@ T("劇情規劃不管有沒有用到，都要有提醒；README、理智的不�
   assert.deepStrictEqual(C.docProblems({ "docs/規劃/劇情/README.md": "# r", "docs/規劃/劇情/理智值提案.md": "# s" }), []);
 });
 T("排程說明那種長文件：寫到退役用語的那行要寫 0168", () => {
-  assert.strictEqual(C.docProblems({ "content/排程說明.md": "第壹行\n帳差壹隻" }).length, 1);
-  assert.deepStrictEqual(C.docProblems({ "content/排程說明.md": "不再講差壹隻（決定 0168）" }), []);
+  assert.strictEqual(C.docProblems({ "content/schedule/README.md": "第壹行\n帳差壹隻" }).length, 1);
+  assert.deepStrictEqual(C.docProblems({ "content/schedule/README.md": "不再講差壹隻（決定 0168）" }), []);
 });
 T("現在的 repo 都過", () => { assert.deepStrictEqual(C.checkAll(), []); });
 

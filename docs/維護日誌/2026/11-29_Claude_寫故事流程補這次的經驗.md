@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [content/排程說明.md, tools/content/repeat_check.cjs, test/tools/repeat_check.test.cjs, test/run_all.cjs]
+範圍: [content/schedule/README.md, tools/content/repeat_check.cjs, test/tools/repeat_check.test.cjs, test/run_all.cjs]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過
