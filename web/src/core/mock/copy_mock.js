@@ -22,7 +22,7 @@ export function copyMock(FIX, mode, nope, d) {
   S.fx = Object.assign(F, { positions: F.positions.slice(0, 1), orders: F.orders.slice(0, 1) });
   const myLead = none ? null : { on: true, chips: 1650000, put: 4800000, eq: 5419260, ret30: 0.067, retAll: 0.129, dd: 0.083, hold: [{ id: "greeneye", n: 180.25, value: 1845760 }, { id: "islandforge", n: 40, value: 1004000 }], lev: [{ no: 3, id: "silverapple", side: "long", lev: 2, margin: 900000, eq: 919500 }], tl: [] };
   const follows = none ? [] : [
-    { uid: "u-fu", nick: "阿福", eq: 1124000, chips: 212000, put: 1000000, hwm: 1080000, paid: 8000, owe: 3200, stop: 30, end: false, ret: 0.124, hold: [{ id: "greeneye", n: 46.1031, value: 472095 }, { id: "islandforge", n: 11.2, value: 281120 }], lev: [{ no: 1, id: "silverapple", side: "short", lev: 2, margin: 150000, eq: 158785 }] },
+    { uid: "u-fu", k: 3, real: 2.14, nick: "阿福", eq: 1124000, chips: 212000, put: 1000000, hwm: 1080000, paid: 8000, owe: 3200, stop: 30, end: false, ret: 0.124, hold: [{ id: "greeneye", n: 46.1031, value: 472095 }, { id: "islandforge", n: 11.2, value: 281120 }], lev: [{ no: 1, id: "silverapple", side: "short", lev: 2, margin: 150000, eq: 158785 }] },
     { uid: "u-kk", nick: "老K", eq: 276500, chips: 40000, put: 300000, hwm: 300000, paid: 0, stop: 0, end: true, ret: -0.078, hold: [{ id: "redclaw", n: 75.8, value: 236500 }], lev: [] }];
   const leads = [lead("u-fu", "阿福", {}), lead("u-kk", "老K", { ret30: -0.064, retAll: -0.078, dd: 0.21, cash: 0.05, followers: 1, spot: [{ id: "redclaw", f: 0.86 }, { id: "greeneye", f: 0.09 }], lev: [{ no: 2, id: "greeneye", side: "short", lev: 2, f: 0.1 }] }),
     lead("u-xy", "小雨", { ret30: 0.012, retAll: 0.012, dd: 0.004, cash: 1, followers: 0, spot: [], tl: [] }), lead("u-long", "名字很長很長的那壹位館友", { followers: 12 })];
@@ -30,5 +30,5 @@ export function copyMock(FIX, mode, nope, d) {
   const inCopy = (myLead ? myLead.eq : 0) + follows.reduce((n, x) => n + x.eq, 0); // 淨值要算撥進跟單的錢
   Object.assign(hallRes.bankHall, { copy: inCopy, net: hallRes.bankHall.net + inCopy });
   return Object.assign(hallRes, { leads: leads.map(nameIt), me: "mock-me", myFollowers: none ? 0 : 4, leadStocks: none ? null : S,
-    copy: { earn: none ? 0 : 42800, lead: myLead, follows, cfg: { feePct: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, stopPct: 30, minTrade: 100 } } });
+    copy: { earn: none ? 0 : 42800, lead: myLead, follows, cfg: { feePct: 10, maxMult: 3, levCap: 5, fxHold: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, stopPct: 30, minTrade: 100 } } });
 }

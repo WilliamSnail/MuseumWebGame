@@ -98,7 +98,7 @@ export const casinoCopy = onCall(async req => {
     const uid = String(d.uid || ""), [ls, ks] = await Promise.all([leadRef(uid).get(), linkRef(me.uid).get()]);
     const snap = ls.exists ? ls.data() : null, old = ks.exists ? ks.data() : null;
     return play(ctx => {
-      const r = op === "follow" ? casCopyFollow(ctx.w, uid, snap, { amt: d.amt, stop: d.stop, self: uid === me.uid }, ctx.day) : op === "add" ? casCopyAdd(ctx.w, uid, d.amt) : casCopyStop(ctx.w, uid);
+      const r = op === "follow" ? casCopyFollow(ctx.w, uid, snap, { amt: d.amt, stop: d.stop, k: d.k, self: uid === me.uid }, ctx.day) : op === "add" ? casCopyAdd(ctx.w, uid, d.amt) : casCopyStop(ctx.w, uid);
       if (!r.ok) return no(r);
       ctx.extraDocs.push([`copyLinks/${me.uid}`, linkDoc(ctx.w, me.nick, old, { [uid]: "" })]); // 這位的 sig 清空：下一分鐘排程就照做（新跟的照比例買、加的錢照比例買、停止的開始賣）
       return view(ctx, { lines: r.lines });

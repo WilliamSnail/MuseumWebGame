@@ -15,6 +15,8 @@ export const CAS_COPY = {
   maxFollow: "壹個人最多同時跟 {n} 位。",
   already: "你已經在跟這位了，可以加錢。",
   followMin: "跟單最少撥 {n} 籌碼。",
+  multBad: "跟單倍數只能選 1 到 {n} 倍。",
+  followOkMult: "開始跟 {nick} 的單：撥了 {n} 籌碼，{k} 倍做多，停損 {stop}。開盤時會照 {nick} 的比例開留倉槓桿。{k} 倍賠得快，跳空太大會欠錢。",
   followOk: "開始跟 {nick} 的單：撥了 {n} 籌碼，停損 {stop}。開盤時會照 {nick} 的比例買進。",
   addOk: "跟 {nick} 的單加了 {n} 籌碼。",
   notFollow: "你沒有在跟這位。",
