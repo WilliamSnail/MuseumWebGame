@@ -10,15 +10,16 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { NUM } from "../shared/core/config.js";
 import { taipeiDay } from "../shared/core/logic.js";
 import { casWalletFix } from "../shared/casino/wallet.js";
-import { casStockBuyAmt, casStockSellAmt, casStockBuy, casStockSell, casStockViewAll, STOCK_IDS } from "../shared/stock/out.js";
+import { casStockViewAll, STOCK_IDS } from "../shared/stock/out.js";
+import { casFxaOn } from "../shared/stock/fxa_wallet.js";
 import { casLevClose, casLevGapWhy, casLevSet } from "../shared/stock/lev.js";
 import { CAS_COPY } from "../shared/casino/copy_text.js";
-import { casCopyAdd, casCopyDebt, casCopyFix, casCopyLeadOpen, casCopyTouch, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopySync, casCopyView } from "../shared/casino/copy.js";
+import { casCopyAdd, casCopyDebt, casCopyFix, casCopyLeadArgs, casCopyLeadOpen, casCopyLeadStock, casCopyTouch, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopySync, casCopyView, casCopyWaiting } from "../shared/casino/copy.js";
 import { OUT_STOCKS } from "../shared/stock/text.js";
 import { needMember, now } from "../coop/party.js";
 import { levStock, no, playCore, shape } from "./core.js";
-import { fxRun } from "../stock/fx.js";
-import { casFxCancel, casFxClose, casFxOrder, casFxView } from "../shared/stock/fx_trade.js";
+import { fxRun, stocksFx } from "../stock/fx.js";
+import { casFxApply, casFxCancel, casFxClose, casFxOrder, casFxView } from "../shared/stock/fx_trade.js";
 import { FX_IDS } from "../shared/stock/fx.js";
 
 const db = () => getFirestore();
@@ -33,7 +34,7 @@ const NAME = Object.fromEntries(OUT_STOCKS.map(s => [s.id, s.name]));
 function linkDoc(w, nick, old, sigs) {
   const C = casCopyFix(w), leads = {};
   for (const uid of Object.keys(C.f)) leads[uid] = sigs && sigs[uid] != null ? sigs[uid] : old && old.leads && old.leads[uid] != null ? old.leads[uid] : "";
-  return { nick: String(nick || ""), leads, at: Date.now() };
+  return Object.assign({ nick: String(nick || ""), leads, at: Date.now() }, casCopyWaiting(w) ? { wait: true } : null); // wait：有跟單帳戶在等換匯，排程下一分鐘照做
 }
 // 帶單者列表（公開的快照，只有打開的）：跟的人數從 copyLinks 數
 async function leadList() {
@@ -74,10 +75,9 @@ function leadTrade(ctx, d) {
   if ((op !== "close" && op !== "levset" && op !== "fxCancel") && !STOCK_IDS.includes(id) && !FX_IDS.includes(id)) return { ok: false, reason: CAS_COPY.outOnly };
   if (FX_IDS.includes(id) && (op === "buy" || op === "sell" || op === "buyAmt" || op === "sellAmt")) return { ok: false, reason: CAS_COPY.outOnly }; // 外匯只有槓桿
   const isFxPos = no => L.lev.pos.some(p => p.no === +no && p.mk === "fx") || ((L.fx && L.fx.q) || []).some(x => x.no === +no);
-  const r = op === "buy" ? casStockBuy(L, ctx.house, id, d.n, ctx.day, ctx.t) : op === "sell" ? casStockSell(L, ctx.house, id, d.n, ctx.day, ctx.t)
-    : op === "buyAmt" ? casStockBuyAmt(L, ctx.house, id, d.amt, ctx.day, ctx.t) : op === "sellAmt" ? casStockSellAmt(L, ctx.house, id, d.amt === "max" ? "max" : d.amt, ctx.day, ctx.t)
-    : op === "open" ? casCopyLeadOpen(ctx.w, ctx.house, d, ctx.day, ctx.t) /* 主人欠錢擋下（模擬找到的洞） */ : op === "levset" ? casLevSet(L, ctx.house, d, ctx.day, ctx.t)
-    : op === "fxOrder" ? (casCopyDebt(ctx.w, ctx.day) ? { ok: false, reason: CAS_COPY.debt } : d.hold && casLevGapWhy(ctx.w) ? { ok: false, reason: casLevGapWhy(ctx.w) } : casFxOrder(L, ctx.house, d, ctx.day, ctx.t)) : op === "fxCancel" ? casFxCancel(L, ctx.house, d.no, ctx.day, ctx.t)
+  const r = op === "buy" || op === "sell" || op === "buyAmt" || op === "sellAmt" ? casCopyLeadStock(ctx.w, ctx.house, op, d, ctx.day, ctx.t)
+    : op === "open" ? casCopyLeadOpen(ctx.w, ctx.house, d, ctx.day, ctx.t) /* 主人欠錢擋下（模擬找到的洞） */ : op === "levset" ? casLevSet(L, ctx.house, casCopyLeadArgs(d), ctx.day, ctx.t)
+    : op === "fxOrder" ? (casCopyDebt(ctx.w, ctx.day) ? { ok: false, reason: CAS_COPY.debt } : d.hold && casLevGapWhy(ctx.w) ? { ok: false, reason: casLevGapWhy(ctx.w) } : casFxOrder(L, ctx.house, casCopyLeadArgs(d), ctx.day, ctx.t)) : op === "fxCancel" ? casFxCancel(L, ctx.house, d.no, ctx.day, ctx.t)
     : isFxPos(d.no) ? casFxClose(L, ctx.house, d.no, ctx.day, ctx.t) : casLevClose(L, ctx.house, d.no, ctx.day, ctx.t);
   if (r.ok) L.ver += 1;
   return r;
@@ -109,11 +109,12 @@ export const casinoCopy = onCall(async req => {
 
 // 抽成、結束：跟單者和帶單者兩個錢包同一個交易。莊家只讀（股價），不寫
 async function copySettle(fUid, lUid, fNick) {
-  const day = taipeiDay(now());
+  const day = taipeiDay(now()), fxDoc = casFxaOn() ? await stocksFx() : null;
   return db().runTransaction(async tx => {
     const [fs, ls, hs] = await Promise.all([tx.get(walletRef(fUid)), tx.get(walletRef(lUid)), tx.get(db().doc("casinoHouse/main"))]);
     if (!fs.exists || !hs.exists) return { ok: false };
     const fw = casWalletFix(parse(fs), day), lw = ls.exists ? casWalletFix(parse(ls), day) : null, house = parse(hs);
+    if (fxDoc) casFxApply(house, fxDoc); // 算市值要即時匯率（美股改用美金，決定 0177）
     if (!casCopySettleDue(casCopyFix(fw).f[lUid], day)) return { ok: false };
     const r = casCopySettle(fw, lUid, lw, house, day, fNick);
     if (!r.ok) return r;
@@ -139,7 +140,7 @@ export async function copyRun(nowMs) {
   const snaps = {};
   await Promise.all(leadUids.map(async uid => { const s = await leadRef(uid).get(); snaps[uid] = s.exists ? s.data() : null; }));
   for (const [fUid, link] of links) {
-    const leads = link.leads || {}, need = full || Object.keys(leads).some(uid => leads[uid] !== casCopySig(snaps[uid]));
+    const leads = link.leads || {}, need = full || !!link.wait || Object.keys(leads).some(uid => leads[uid] !== casCopySig(snaps[uid]));
     if (!need) continue;
     let due = [];
     try {
