@@ -10,7 +10,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseMove } from "./book.js";
-import { casInUsed } from "./stock_in.js";
+import { casInUsed } from "../stock/in.js";
 import { casFxPolicy } from "./gdp.js";
 import { CAS_FIND_TEXT } from "./text.js";
 import { CELLAR } from "../cellar/text.js";

@@ -9,9 +9,9 @@
 import { NUM } from "../core/config.js";
 import { casFill, casNum } from "./core.js";
 import { CAS_COPY } from "./copy_text.js";
-import { casFxClose, casFxHeld, casFxOpen, casFxRelease, casFxSweep, casFxTakeNotes } from "./fx.js";
-import { ST_FRAC, STOCK_IDS, casStockBuyAmt, casStockFix, casStockHouseFix, casStockIdHalt, casStockPegSync, casStockSellAmt, stUnits, stUnitsValue } from "./stock.js";
-import { casLevClose, casLevEquity, casLevFix, casLevGapWhy, casLevLevel, casLevMarket, casLevMaxLev, casLevOpen, casLevPayOwed, casLevSweep, casLevTakeNotes } from "./stock_lev.js";
+import { casFxClose, casFxHeld, casFxOpen, casFxRelease, casFxSweep, casFxTakeNotes } from "../stock/fx_trade.js";
+import { ST_FRAC, STOCK_IDS, casStockBuyAmt, casStockFix, casStockHouseFix, casStockIdHalt, casStockPegSync, casStockSellAmt, stUnits, stUnitsValue } from "../stock/out.js";
+import { casLevClose, casLevEquity, casLevFix, casLevGapWhy, casLevLevel, casLevMarket, casLevMaxLev, casLevOpen, casLevPayOwed, casLevSweep, casLevTakeNotes } from "../stock/lev.js";
 
 const cyC = () => NUM.casino.copy;
 const cyBox = x => !!x && typeof x === "object" && !Array.isArray(x);

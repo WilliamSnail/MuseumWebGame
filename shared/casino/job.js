@@ -10,7 +10,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseMove } from "./book.js";
-import { casInSpent, casInUsed } from "./stock_in.js";
+import { casInSpent, casInUsed } from "../stock/in.js";
 import { RNG } from "../core/logic_base.js";
 import { nwPoke } from "../world/core.js";
 import { npcByName } from "../npc/core.js";

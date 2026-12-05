@@ -1,4 +1,4 @@
-// 股票限價單、停損單（11-14，規劃 2.8c，只做現股）：node test/stock/casino_stock_order.test.cjs（npm test 也會跑）
+// 股票限價單、停損單（11-14，規劃 2.8c，只做現股）：node test/stock/stock_order.test.cjs（npm test 也會跑）
 // 下單鎖籌碼／股數、成交價用觸發價（跳空）、過期、取消、上限、停盤、帳對得上、舊錢包。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");

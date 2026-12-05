@@ -1,5 +1,5 @@
 // 外匯的走勢圖（12-04 翊文：「外匯介面有像股票一樣有匯率線嗎?」「可以做k線嗎」）：今天的線、5／15／60 分 K、日 K。
-// 資料是 casino act "fx" op "chart"（shared/casino/fx.js 的 casFxChart，只讀、要看的時候才拿）。價是遊戲價，畫面寫匯率（÷ scale）。漲紅跌綠。
+// 資料是 casino act "fx" op "chart"（shared/stock/fx_trade.js 的 casFxChart，只讀、要看的時候才拿）。價是遊戲價，畫面寫匯率（÷ scale）。漲紅跌綠。
 import { UI, h, rerender } from "../../core/ui_core.js";
 
 const TFS = [["line", "今天"], ["5", "5 分"], ["15", "15 分"], ["60", "60 分"], ["day", "日 K"]];

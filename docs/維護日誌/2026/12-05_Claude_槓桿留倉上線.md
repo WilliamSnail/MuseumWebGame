@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 新功能
-範圍: [shared/casino/stock_lev.js, shared/casino/stock_lev_text.js, shared/casino/fx.js, shared/casino/fx_text.js, shared/casino/copy.js, shared/stock/fx.js, shared/core/config.js, functions/casino/casino.js, functions/casino/copy.js, web/src/rooms/bank/ui_bank.js, web/src/rooms/bank/bank_fx.js, tools/check/comment_swallow.cjs, test/stock/casino_stock_hold.test.cjs, test/tools/comment_swallow.test.cjs]
+範圍: [shared/stock/lev.js, shared/stock/lev_text.js, shared/stock/fx_trade.js, shared/stock/fx_text.js, shared/casino/copy.js, shared/stock/fx.js, shared/core/config.js, functions/casino/casino.js, functions/casino/copy.js, web/src/rooms/bank/ui_bank.js, web/src/rooms/bank/bank_fx.js, tools/check/comment_swallow.cjs, test/stock/stock_hold.test.cjs, test/tools/comment_swallow.test.cjs]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；npm run build 成功；econ:check 過；測試 session 模擬器走完 10 步、每步帳差 0（分支 測試/留倉實測）
@@ -30,7 +30,7 @@ PR: 無
 
 ## 怎麼確認的
 
-- test/stock/casino_stock_hold.test.cjs 7 項、test/casino/fx.test.cjs 留倉一項
+- test/stock/stock_hold.test.cjs 7 項、test/stock/fx_trade.test.cjs 留倉一項
 - 測試 session 用模擬器走完交接的 10 步，電腦、手機照過股票頁和外匯頁的留倉
 
 ## 還沒做、要注意

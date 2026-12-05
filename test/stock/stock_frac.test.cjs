@@ -1,4 +1,4 @@
-// 零碎股：照金額買賣（決定 0160）：node test/stock/casino_stock_frac.test.cjs（npm test 也會跑）
+// 零碎股：照金額買賣（決定 0160）：node test/stock/stock_frac.test.cjs（npm test 也會跑）
 // 買：給金額（含手續費）買到萬分之壹股；賣：給金額或全賣（含零碎）；整數股的規則照舊；帳對得上；換比例時零碎股換成籌碼。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");

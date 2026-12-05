@@ -1,4 +1,4 @@
-// 槓桿留倉（docs/規劃/經濟/槓桿留倉規劃.md，翊文 12-04）：node test/stock/casino_stock_hold.test.cjs（npm test 也會跑）
+// 槓桿留倉（docs/規劃/經濟/槓桿留倉規劃.md，翊文 12-04）：node test/stock/stock_hold.test.cjs（npm test 也會跑）
 // 留倉單不收盤平倉、每晚收過夜費（週末 3 晚）、跳空用第壹個價、賠超過保證金記成借款、除息調進場價、館內股不能留倉、帳都對得上
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");

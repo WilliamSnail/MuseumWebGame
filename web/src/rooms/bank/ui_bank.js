@@ -2,7 +2,7 @@
 //  Yuga Bot 銀行廳（11-13，美術統籌；版面草稿在 Design 畫布「Yuga Bot 銀行廳：版面草稿」）
 //  翊文 11-13：「銀行功能多了可以直接開成另一個新大廳，賭場裡面的簡單銀行功能少點沒關係」「用現有的延伸」。
 //  壹個畫面看得完（docs/規劃/介面/介面整合規劃.md 第六步，onescreen 骨架）：標題壹行｜頁籤（存款、借款、館債、股票、財報）｜主區：頁籤的內容｜右欄：我的帳戶、信用｜最下面：今日行情
-//  資料：伺服器的 casino act "bankHall" 回 { bankHall }（格式：docs/規劃/經濟/經濟體系規劃.md 2.7；Yuga 主 session 定）。還沒接上的時候用示範資料（畫面上寫「示範資料」）。
+//  資料：伺服器的 casino act "bankHall" 回 { bankHall }（格式：docs/規劃/經濟/經濟體系規劃/README.md 2.7；Yuga 主 session 定）。還沒接上的時候用示範資料（畫面上寫「示範資料」）。
 //  動作：存款 act bank（op put／take／term／break）、借款 borrow、repay。還沒接上，按了只跳提示。
 //  規則不寫在這裡：這個檔只畫畫面，數字都從 view 來。
 // ================================================================
@@ -17,7 +17,7 @@ import { mountMood } from "../../fx/ui_mood.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { addDays, mdShift, todayStr } from "../../../../shared/core/logic.js";
 import { casNum, casPx } from "../../../../shared/casino/core.js";
-import { casLevSizeOf } from "../../../../shared/casino/stock_lev.js";
+import { casLevSizeOf } from "../../../../shared/stock/lev.js";
 import { flowPane } from "./bank_flow.js";
 import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js"; import { UNIT_TABS, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
 import { stNm } from "./bank_emo.js"; import { copyHelp, copyPane } from "./bank_copy.js"; // 跟單（決定 0169）
@@ -412,7 +412,7 @@ function bondPane(v) {
 }
 // 還沒做的頁籤（股票、財報）：伺服器給 null 的時候
 const soon = (title, what) => h("div", { class: "bank-cols" }, panel(title, "即將開放", h("p", { class: "bank-empty" }, what)));
-// ---------- 股票頁（11-14 美術統籌重做；資料格式見 docs/規劃/經濟/經濟體系規劃.md 2.8） ----------
+// ---------- 股票頁（11-14 美術統籌重做；資料格式見 docs/規劃/經濟/經濟體系規劃/README.md 2.8） ----------
 // 左：行情表，依來源分組（館內五家店、台股、館外）。右：選中的那支——走勢線、交易（現股／槓桿／掛單）、我的部位、掛著的單。
 // 下面「假設」的欄位（伺服器還沒給，示範資料先照這個畫；實作好了再對齊）：
 //   cur.session = { state: "open"|"closed"|"pre"|"noopen"|"holiday", from: "09:00", to: "13:30", step: 15, at: "10:15" }  cur.intraday = [價, …]（每 step 分鐘一個）
@@ -592,7 +592,7 @@ function levTrade(v, S, cur, act = bankDo) {
   const byM = L.byMarket && L.byMarket[cur.market], capCredit = S.credit && S.credit.maxLev != null ? S.credit.maxLev : Infinity, maxLev = Math.min(byM != null ? byM : L.max, capCredit), shownLev = Math.max(maxLev, Math.min(L.max || 0, 10)), lev = Math.max(1, Math.min(f.lev, maxLev)), long = f.dir === "long"; // 各市場最高幾倍（美股 0＝不能開，寫 usWhy）
   const roomMargin = S.credit ? Math.max(0, Math.floor(S.credit.posLimit - S.credit.posUsed)) : Infinity; // 本金上限還剩多少（決定 0157）
   const maxMargin = Math.max(0, Math.min(v.cash, roomMargin));
-  // 整股（11-14 測試：以前畫面寫保證金 10 萬、部位 20 萬，伺服器股數要整股，實際只開 6 股、扣 8.64 萬）：股數 ＝ 保證金×倍數÷價 無條件捨去，部位 ＝ 股數×價，保證金 ＝ 部位÷倍數 進位（跟 shared/casino/stock_lev.js 的 casLevOpen 壹樣）
+  // 整股（11-14 測試：以前畫面寫保證金 10 萬、部位 20 萬，伺服器股數要整股，實際只開 6 股、扣 8.64 萬）：股數 ＝ 保證金×倍數÷價 無條件捨去，部位 ＝ 股數×價，保證金 ＝ 部位÷倍數 進位（跟 shared/stock/lev.js 的 casLevOpen 壹樣）
   const levSize = m0 => { const z = casLevSizeOf(m0, lev, cur.price); return { qty: z.qty, pos: z.notional, mg: z.margin }; };
   const liq = cur.price * (long ? 1 - L.force / lev : 1 + L.force / lev), liqPct = L.force / lev * 100; // 強平價離現價幾 %：停損要比這個近
   const stopP = () => (f.stopOn && f.stop > 0 ? Math.round(cur.price * (long ? 1 - f.stop / 100 : 1 + f.stop / 100) * 100) / 100 : null), takeP = () => (f.takeOn && f.take > 0 ? Math.round(cur.price * (long ? 1 + f.take / 100 : 1 - f.take / 100) * 100) / 100 : null);

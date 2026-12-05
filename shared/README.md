@@ -7,8 +7,8 @@
 | `core/` | 設定和數字（`config.js` 的 `NUM`）、文字（`content.js`、`systems_text.js`）、核心規則（`logic.js`、`systems.js`、`logic_base.js`） |
 | `story/` | 每週劇情、讀懂、主題展、投票 |
 | `social/` | 館友互動、館友證、簽到、送禮 |
-| `casino/` | 賭場（21 點、牌桌、錢包、餐車） |
-| `stock/` | 股票 |
+| `casino/` | 賭場和莊家（21 點、牌桌、錢包、餐車、帳本、GDP、拍賣、畫） |
+| `stock/` | 股票和外匯：館外股（out）、館內股（in）、集團股（grp）、槓桿放空當沖（lev）、外匯（fx 算術、fx_trade 買賣）、信用等級、成交紀錄 |
 | `world/` | 世界經濟、世界事件 |
 | `npc/` | 館內 NPC、交代人 |
 | `coop/` | 合作下地下收藏庫 |

@@ -13,7 +13,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolWorldIn, casPoolWorldOut, casWorldLow } from "./book.js";
-import { stBuyCost, stCents, stPx, stSellGet, stValue } from "./stock.js";
+import { stBuyCost, stCents, stPx, stSellGet, stValue } from "../stock/out.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { OUT_STOCKS } from "../stock/text.js";
 
@@ -25,7 +25,7 @@ const IV_IDS = OUT_STOCKS.filter(s => !s.ext).map(s => s.id); // 11-19 新增的
 export const IV_POOLS = ["house", "budget"];
 
 // 補欄位
-// 股價換比例（house.stk.peg.ev，shared/casino/stock.js 的 stPegDirect）時，館方的持股也要照比例換股數、成本不變（跟錢包壹樣）。
+// 股價換比例（house.stk.peg.ev，shared/stock/out.js 的 stPegDirect）時，館方的持股也要照比例換股數、成本不變（跟錢包壹樣）。
 // 11-17 翊文截圖：館方投資帳面 +57280%、又寫「館方虧太多」。以前只換錢包和全館持股數，這裡的股數沒換：美股 ×4→×32 帳面假漲 8 倍、台股 10,000→真實價帳面假跌，
 //   觸發停損暫停買進；11-16 還用沒換過的少量股數照新價賣掉壹些（已實現虧損）。I.pegSeq ＝ 已經換到第幾次。
 // 第壹次（I.pegSeq 還沒有）：每支用「平均每股成本」對出是在哪壹次換比例之前買的（成本在那次 from 的 ±15% 內），從那次起往後補換；對不上的不動。

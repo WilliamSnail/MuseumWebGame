@@ -1,4 +1,4 @@
-// 外匯（決定 0171，shared/stock/fx.js、shared/casino/fx.js）：node test/casino/fx.test.cjs（npm test 也會跑）
+// 外匯（決定 0171，shared/stock/fx.js、shared/stock/fx_trade.js）：node test/stock/fx_trade.test.cjs（npm test 也會跑）
 // 報價換遊戲價和 cv、下一分鐘成交、換算成籌碼、倍數照信用、強平、掛單成交和到期、週末休市、帳對得上、跟單跟外匯。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");

@@ -50,9 +50,9 @@ T("館方的均價紀錄：跟現在差 3 倍以上的舊價丟掉（不會被�
 });
 // ---------- 2 結構 ----------
 const HOLDERS = {
-  "casino/stock.js": "錢包（w.stk）：換比例 casStockPegSync 照 peg.ev、除權 casStockDivSync；全館持股數 H.held 在 stPegDirect、除權時跟著換",
+  "stock/out.js": "錢包（w.stk）：換比例 casStockPegSync 照 peg.ev、除權 casStockDivSync；全館持股數 H.held 在 stPegDirect、除權時跟著換",
   "casino/invest.js": "館方兩個池子（house.inv）：ivPegSync 照 peg.ev、ivSplitSync 照除權",
-  "casino/stock_in.js": "館內股（w.stk 的館內那份）：館內五家店沒有換比例、除權",
+  "stock/in.js": "館內股（w.stk 的館內那份）：館內五家店沒有換比例、除權",
   "casino/debt.js": "只讀（賣股還債，先 casStockFix、casInFix）",
   "casino/advisor.js": "只讀（財經專員看持股）",
   "casino/art.js": "不是股票（館藏的畫 house.art.own）",
