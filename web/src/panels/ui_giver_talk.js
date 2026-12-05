@@ -9,7 +9,7 @@
 import { GIVERS } from "../../../shared/npc/givers.js";
 import { nowMs, todayStr } from "../../../shared/core/logic_base.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, P, PANELS, btn, h, note, snd } from "../core/ui_core.js";
+import { ADDONS, P, PANELS } from "../core/ui_core.js"; import { btn, h, note, snd } from "../core/ui_dom.js";
 import { tipOn } from "../core/ui_tip.js";
 
 export const GV_LV = ["陌生", "認得", "熟悉", "信得過"];

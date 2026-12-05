@@ -19,7 +19,7 @@ import { COOP } from "../../../shared/coop/base.js";
 import { coopTurnsLeft } from "../../../shared/coop/flow.js";
 import { COOP_CALLS, COOP_CARRY_TEXT, COOP_CLUE_TEXT, COOP_EVIDENCE, COOP_EVIDENCE_LINES, COOP_GUARD_TEXT, COOP_LETTERS, COOP_OVER_TEXT, COOP_PRESSURE_TEXT, COOP_RESIDENTS, COOP_SAY, COOP_TRUTH_TEXT } from "../../../shared/coop/text.js";
 import { PARTY, canStartParty, fixParty, partyMembers } from "../../../shared/social/party.js";
-import { ADDONS, FRIEND_ACTIONS, P, PANELS, SAVE, UI, setCellarSnd, sndFile, ask, btn, checkEnding, collectionItems, h, icon, itemHTML, note, ptNode, rerender, sanShort, setSave, showEvents, snd, titleOfId, titleTag, updateStatus, useProfile } from "../core/ui_core.js";
+import { ADDONS, FRIEND_ACTIONS, P, PANELS, SAVE, setCellarSnd, ask, checkEnding, collectionItems, itemHTML, ptNode, rerender, sanShort, setSave, showEvents, titleOfId, titleTag, updateStatus, useProfile } from "../core/ui_core.js"; import { UI, sndFile, btn, h, icon, note, snd } from "../core/ui_dom.js";
 import { overlay } from "../panels/ui_board.js";
 import { eventBoostText } from "../../../shared/story/events.js";
 import { eventTagNode, liveEvent } from "../panels/ui_events.js";

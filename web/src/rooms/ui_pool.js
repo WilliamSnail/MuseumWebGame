@@ -7,7 +7,7 @@
 //  不寫數字、不寫是誰的錢、沒有說明。水面只有極慢的波紋（SVG animate，45 秒沒操作 rest.js 會停）。
 //  沒有 pool（伺服器還沒給、或關掉）就什麼都不畫。
 // ================================================================
-import { ADDONS, UI } from "../core/ui_core.js";
+import { ADDONS } from "../core/ui_core.js"; import { UI } from "../core/ui_dom.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const THR = 24;               // 門檻（水位 ℓ＝1.0）＝lv 24＝池口那一格；edge／over 照伺服器給的 band，不用格數猜（PR 784）

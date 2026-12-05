@@ -9,7 +9,7 @@ import { assignJob } from "../../../shared/core/legacy.js";
 import { hallSize, startCellar } from "../../../shared/core/systems.js";
 import { storyState } from "../../../shared/story/state.js";
 import { PASS_BLANK_AFTER } from "../../../shared/social/pass.js";
-import { $, P, PANELS, SAVE, UI, applyBodyState, collectionItems, go, h, note, setP, setSave, useProfile } from "./ui_core.js";
+import { P, PANELS, SAVE, applyBodyState, collectionItems, go, setP, setSave, useProfile } from "./ui_core.js"; import { $, UI, h, note } from "./ui_dom.js";
 import { focusExhibit, openBook } from "../rooms/ui_rooms_main.js";
 import { pickJob } from "../rooms/ui_rooms_play.js";
 import { overlay } from "../panels/ui_board.js";

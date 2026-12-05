@@ -8,7 +8,7 @@
 // ================================================================
 import { matesByRoom } from "../../../shared/social/mates.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, FRIEND_ACTIONS, ROOM_NAMES, UI, btn, closeOnOutside, h, icon, miniLayer, roomLabel, titleTag } from "../core/ui_core.js";
+import { ADDONS, FRIEND_ACTIONS, ROOM_NAMES, closeOnOutside, miniLayer, roomLabel, titleTag } from "../core/ui_core.js"; import { UI, btn, h, icon } from "../core/ui_dom.js";
 import { crowdSummary, hallNowWatch, hallPeople, openAll } from "./ui_hallnow.js";
 import { npcName } from "../panels/ui_npc_card.js";
 import { npcSanBadge } from "../core/ui_stat.js";

@@ -11,7 +11,7 @@ const rd = f => fs.readFileSync(path.join(root, f), "utf8");
 
 T("結構檢查：現在的程式沒有問題", () => { const r = run(); assert.deepStrictEqual(r.bad, []); assert.ok(r.rooms.length >= 17); });
 T("結構檢查：抓得到壞掉的寫法（每一種都試）", () => {
-  const fx = rd("web/src/fx/fx_sound.js");
+  const fx = (rd("web/src/fx/fx_sound.js") + "\n" + rd("web/src/fx/fx_amb.js"));
   const mut = (a, b) => { assert.ok(fx.includes(a), "找不到：" + a); return checkFx(fx.replace(a, b)).bad; };
   assert.ok(mut("timers: [sched, steps, ck.timer]", "timers: [sched, steps]").some(x => /creepyHook/.test(x)), "creepyHook timer 漏掉");
   assert.ok(mut("timers: [sched, steps, ck.timer]", "timers: [steps, ck.timer]").some(x => /sched/.test(x)), "every 漏掉");
@@ -168,7 +168,7 @@ for (const room of Object.keys(SONGS)) {
   }));
 }
 T("fx.js：每個房間的環境音換掉後，計時器都停了（只剩淡出收尾用的）", () => {
-  const rooms = ambEntries(rd("web/src/fx/fx_sound.js")).map(e => e.name);
+  const rooms = ambEntries((rd("web/src/fx/fx_sound.js") + "\n" + rd("web/src/fx/fx_amb.js"))).map(e => e.name);
   for (const room of rooms) {
     const { FX, timers } = loadFx();
     FX.sound.demo("click");

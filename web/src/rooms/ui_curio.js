@@ -6,7 +6,7 @@
 // =====================================================================
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { FX } from "../fx/fx.js";
-import { h, later, note, snd } from "../core/ui_core.js";
+import { h, later, note, snd } from "../core/ui_dom.js";
 
 export const SVGNS = "http://www.w3.org/2000/svg";
 export const svgEl = (tag, attrs) => { const e = document.createElementNS(SVGNS, tag); Object.keys(attrs || {}).forEach(k => e.setAttribute(k, attrs[k])); return e; };

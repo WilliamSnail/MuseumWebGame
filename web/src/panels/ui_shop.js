@@ -15,7 +15,7 @@ import { buyGear, buyLimited, buySkillUp, gearInfo, isWorn, lessonLeft, lessonSt
 import { ownsGear, wornGear } from "../../../shared/core/logic_base.js";
 import { stampHow } from "../../../shared/story/core.js";
 import { storyState } from "../../../shared/story/state.js";
-import { ADDONS, planPortrait, P, PANELS, UI, btn, cicon, gearArt, h, icon, inspHave, limitPill, miniLayer, note, persist, rerender, showEvents, snd, updateStatus } from "../core/ui_core.js";
+import { ADDONS, P, PANELS, gearArt, inspHave, limitPill, miniLayer, persist, rerender, showEvents, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, cicon, h, icon, note, snd } from "../core/ui_dom.js";
 import { overlay } from "./ui_board.js";
 import { visitorLabel } from "../rooms/ui_rooms_play.js";
 import { itemArt, originNode, useNow } from "./ui_signin.js";

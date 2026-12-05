@@ -19,7 +19,7 @@ import { limitedInfo, ownsLimited } from "../../../shared/social/signin.js";
 import { SHOW_NOTES, SHOW_POSTER_PICK, SHOW_THEMES, SHOW_TIER_NAME, hasShowPending, noteCounts, noteOpen, noteRead, readShowNote, showBox, showHintDue, showItemOf, showPosters, showRewards, showStatus, showTiers, showTitle, sideNoteStatus, syncShow, takeShowPending, weekGold, weekItemOf } from "../../../shared/story/themeshow.js";
 import { APPLAUSE } from "../../../shared/social/applause.js";
 import { ART } from "../core/art.js";
-import { $$, ADDONS, HOOKS, P, UI, btn, freshMark, go, h, icon, later, miniLayer, note, persist, rerender, snd, sndFile, updateStatus } from "../core/ui_core.js";
+import { ADDONS, HOOKS, P, freshMark, go, miniLayer, persist, rerender, updateStatus } from "../core/ui_core.js"; import { $$, UI, btn, h, icon, later, note, snd, sndFile } from "../core/ui_dom.js";
 import { bookReader } from "../core/ui_room.js";
 import { itemArt, useNow } from "./ui_signin.js";
 import { shelfRow } from "./ui_story.js";

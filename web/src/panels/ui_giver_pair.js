@@ -9,7 +9,7 @@ import { giverPairAt } from "../../../shared/social/giver.js";
 import { todayStr } from "../../../shared/core/logic_base.js";
 import { giverName } from "../../../shared/story/core.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, h } from "../core/ui_core.js";
+import { ADDONS } from "../core/ui_core.js"; import { h } from "../core/ui_dom.js";
 import { giverHeard, giverSlot } from "./ui_giver_talk.js";
 import { giverAv, giverTap } from "./ui_tasks.js";
 

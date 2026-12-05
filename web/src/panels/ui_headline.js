@@ -10,7 +10,7 @@ import { eventBars, eventLeftText, eventRange, eventWhen } from "../../../shared
 import { HL_QUIET, orderHeadlines, todayHeadlines } from "../../../shared/story/headlines.js";
 import { RNG, todayStr } from "../../../shared/core/logic.js";
 import { visibleNotices } from "../../../shared/game/notices.js";
-import { P, PANELS, UI, bankSay, every, h, navTo } from "../core/ui_core.js";
+import { P, PANELS, navTo } from "../core/ui_core.js"; import { UI, bankSay, every, h } from "../core/ui_dom.js";
 import { allEvents } from "./ui_events.js";
 import { bankHallView } from "../rooms/bank/ui_bank.js";
 

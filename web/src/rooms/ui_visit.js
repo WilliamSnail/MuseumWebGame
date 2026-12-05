@@ -21,7 +21,7 @@ import { NUM } from "../../../shared/core/config.js";
 import { FAILED, ROLLED, describePepe, describePillow, fromKey, isFree, nowMs, parsePillowKey } from "../../../shared/core/logic.js";
 import { ART } from "../core/art.js";
 import { NET } from "../core/net_firebase.js";
-import { $, ADDONS, FRIEND_ACTIONS, P, PANELS, UI, btn, collectionItems, gearArt, go, h, holdItem, icon, itemHTML, note, rdot, rerender, roomLabel, showEvents, snd, titleTag, updateBoardBadges, updateStatus, wait, sndFile } from "../core/ui_core.js";
+import { ADDONS, FRIEND_ACTIONS, P, PANELS, collectionItems, gearArt, go, holdItem, itemHTML, rdot, rerender, roomLabel, showEvents, titleTag, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { $, UI, btn, h, icon, note, snd, wait, sndFile } from "../core/ui_dom.js";
 import { overlay } from "../panels/ui_board.js";
 import { RANK, ago, reloadSave } from "../panels/ui_login.js";
 import { roomHead } from "../core/ui_room.js";

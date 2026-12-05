@@ -12,7 +12,7 @@ import { realTodayStr } from "../../../shared/core/logic.js";
 import { NOTICE_CATS, autoOpenPlan, boardNotices, isUnread, markAllRead, markRead, noticeState, noticeStatus, skipToday, visibleNotices } from "../../../shared/game/notices.js";
 import { claimAllMail, claimMail, daysLeft, giftText, mailList, pruneMail, syncMail } from "../../../shared/social/mailbox.js";
 import { FX } from "../fx/fx.js";
-import { ADDONS, planPortrait, P, PANELS, SAVE, UI, btn, go, h, icon, markText, navTo, note, persist, snd, sndFile, updateBoardBadges, updateStatus } from "../core/ui_core.js";
+import { ADDONS, P, PANELS, SAVE, go, markText, navTo, persist, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, h, icon, note, snd, sndFile } from "../core/ui_dom.js";
 
 const md = s => s ? s.slice(5).replace("-", () => "/") : ""; // "2026-11-08" → "11/08"
 const narrow = () => planPortrait(); // 橫拿的手機寬度夠，左右分欄（決定 0043）

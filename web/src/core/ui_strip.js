@@ -6,7 +6,7 @@ import { NUM } from "../../../shared/core/config.js";
 import { FX } from "../fx/fx.js";
 import { FAILED, ROLLED, allOpts, parsePillowKey } from "../../../shared/core/logic.js";
 import { memberPower } from "../../../shared/core/systems.js";
-import { UI, P, h, $, btn, itemHTML, itemTitle, rdot, holdItem, typeOf, collectionItems } from "./ui_core.js";
+import { P, itemHTML, itemTitle, rdot, holdItem, typeOf, collectionItems } from "./ui_core.js"; import { UI, h, $, btn } from "./ui_dom.js";
 
 // ---------- 收藏列的數值和篩選（公用，11-15，翊文：「收藏裡的佩佩能不能也寫數值，還有 FILTER，做一個公用的」）----------
 // 用法：collectionStrip({ ..., stats: true })：每隻佩佩下面蓋壹條「強度・稀有度」，上面多稀有度、強度、心情、顏色、帽子、姿勢的篩選，排序多「強度高的先」「稀有度高的先」。

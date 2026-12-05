@@ -13,7 +13,7 @@ import { passView } from "../../../shared/social/pass.js";
 import { stampHow } from "../../../shared/story/core.js";
 import { storyState } from "../../../shared/story/state.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, P, PANELS, UI, btn, cicon, freshTag, frogHTML, go, h, icon, navTo, titleTag } from "../core/ui_core.js";
+import { ADDONS, P, PANELS, freshTag, frogHTML, go, navTo, titleTag } from "../core/ui_core.js"; import { UI, btn, cicon, h, icon } from "../core/ui_dom.js";
 import { hubExtras } from "../panels/ui_signin.js";
 import { showToday, storyHub } from "../panels/ui_story.js";
 import { openToday, todayChips, todayItems } from "../panels/ui_today.js";

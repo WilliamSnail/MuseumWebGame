@@ -10,7 +10,7 @@
 import { adminAgo, adminPlayText, adminSortRows, adminTimeText } from "../../../shared/game/admin.js";
 import { nowMs, num } from "../../../shared/core/logic.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, PANELS, btn, h, roomLabel, snd } from "../core/ui_core.js";
+import { ADDONS, PANELS, roomLabel } from "../core/ui_core.js"; import { btn, h, snd } from "../core/ui_dom.js";
 import { overlay } from "./ui_board.js";
 
 // ---------- 誰看得到：登入後問一次 ----------

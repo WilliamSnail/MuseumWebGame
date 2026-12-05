@@ -12,7 +12,7 @@ import { NUM } from "../../../shared/core/config.js";
 import { dcNum } from "../../../shared/discord/core.js";
 import { nowMs } from "../../../shared/core/logic.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, ask, btn, h, note, snd } from "../core/ui_core.js";
+import { ADDONS, ask } from "../core/ui_core.js"; import { btn, h, note, snd } from "../core/ui_dom.js";
 
 const POLL_MS = 4000;
 let last = null; // 上次讀到的狀態：重畫「我的帳號」時先畫這個，不閃壹下
