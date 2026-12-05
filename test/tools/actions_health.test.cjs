@@ -1,0 +1,41 @@
+// 自動流程健康檢查（tools/check/actions_health.cjs）：node test/tools/actions_health.test.cjs（npm test 也會跑）
+// 12-05 加的兩項：repo 設定被改掉、堆著的舊遠端分支（翊文：「防止分支堆積」）。只測純函式，不連 GitHub。
+const assert = require("assert");
+const H = require("../../tools/check/actions_health.cjs");
+let pass = 0, fail = 0;
+const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
+
+T("失敗的流程：只算 24 小時內、main 上或排程、手動的", () => {
+  const now = Date.parse("2026-12-05T12:00:00Z");
+  const runs = [
+    { conclusion: "failure", createdAt: "2026-12-05T10:00:00Z", headBranch: "main", event: "push", workflowName: "a", url: "u1" },
+    { conclusion: "failure", createdAt: "2026-12-05T10:00:00Z", headBranch: "claude/x", event: "pull_request", workflowName: "b", url: "u2" },
+    { conclusion: "failure", createdAt: "2026-12-03T10:00:00Z", headBranch: "main", event: "push", workflowName: "c", url: "u3" },
+  ];
+  assert.deepStrictEqual(H.failures(runs, now).map(r => r.workflowName), ["a"]);
+});
+T("repo 設定：要的樣子沒問題；squash 打開、自動刪分支關掉都報；看不到的欄位不報", () => {
+  assert.deepStrictEqual(H.settingsProblems({ ...H.REPO_WANT }), []);
+  const bad = H.settingsProblems({ ...H.REPO_WANT, allow_squash_merge: true, delete_branch_on_merge: false });
+  assert.strictEqual(bad.length, 2); assert.ok(bad.some(b => b.includes("allow_squash_merge")) && bad.some(b => b.includes("delete_branch_on_merge")));
+  assert.deepStrictEqual(H.settingsProblems({ name: "x" }), [], "權限不夠看不到欄位：不算錯");
+});
+T("舊分支：沒併、超過 7 天、沒開 PR、不是已合併 PR 的 head 才算", () => {
+  const now = Date.parse("2026-12-05T12:00:00Z"), old = now - 10 * 86400e3, fresh = now - 2 * 86400e3;
+  const bs = [
+    { name: "main", sha: "m", aheadBy: 0, lastMs: old },
+    { name: "claude/old", sha: "o", aheadBy: 3, lastMs: old },
+    { name: "claude/fresh", sha: "f", aheadBy: 1, lastMs: fresh },
+    { name: "claude/has-pr", sha: "p", aheadBy: 1, lastMs: old },
+    { name: "claude/squashed", sha: "s", aheadBy: 2, lastMs: old },
+    { name: "claude/merged", sha: "g", aheadBy: 0, lastMs: old },
+  ];
+  assert.deepStrictEqual(H.staleBranches(bs, { openHeads: new Set(["claude/has-pr"]), mergedHeads: new Set(["s"]), now }), ["claude/old"]);
+});
+T("issue 內容：沒事回空字串；有事三段各自出現", () => {
+  assert.strictEqual(H.body([], { settings: [], stale: [] }), "");
+  const b = H.body([], { settings: ["repo 設定 `allow_squash_merge` 是 true，應該是 false"], stale: ["claude/old"] });
+  assert.ok(b.includes("repo 設定被改掉了") && b.includes("`claude/old`") && !b.includes("失敗的自動流程"));
+});
+console.log(`${pass} passed, ${fail} failed（自動流程健康檢查）`);
+process.exit(fail ? 1 : 0);

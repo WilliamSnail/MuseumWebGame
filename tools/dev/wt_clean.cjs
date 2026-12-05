@@ -2,6 +2,7 @@
 //   node tools/dev/wt_clean.cjs          只列出來
 //   node tools/dev/wt_clean.cjs --do     真的刪
 // 會刪的：git worktree 裡「沒有改動、HEAD 已經併進 origin/main」的；還有只剩 node_modules／dist／functions 的殘留資料夾（不是 worktree 了）。
+// 12-05 起也收本機分支：已併進 main（或 squash 合併的 PR 的 head）、沒有工作副本在用、6 小時內沒 commit 的，--do 時 git branch -D。
 // 不刪的：fbsnap、fbtool（固定動作用）、Claude Desktop 開給 session 的（名字像 wizardly-goldwasser-527b04，由 app 自己收）、現在所在的這個。
 // ship.cjs 上線成功後會在背景跑 --do（不等它）。
 // git 的檔案監看（fsmonitor--daemon）：Git for Windows 安裝時預設開，每個 worktree 各起壹個常駐程式，刪了 worktree 它也不會走（11-21 堆到 60 個）。
@@ -35,20 +36,69 @@ function plan() {
     const touched = Math.max(...["index", "HEAD", "logs/HEAD"].map(x => { try { return fs.statSync(path.join(gd, x)).mtimeMs; } catch (e) { return 0; } }));
     if (Date.now() - touched < RECENT_MS) { out.kept.push(name + "（6 小時內動過）"); continue; }
     if (git(["status", "--porcelain"], d).stdout.trim()) { out.kept.push(name + "（有改動）"); continue; }
-    if (git(["merge-base", "--is-ancestor", "HEAD", "origin/main"], d).status !== 0) { out.kept.push(name + "（還沒併進 main）"); continue; }
+    const tip = git(["rev-parse", "HEAD"], d).stdout.trim();
+    if (!isMerged(tip, git(["merge-base", "--is-ancestor", "HEAD", "origin/main"], d).status === 0)) { out.kept.push(name + "（還沒併進 main）"); continue; }
     out.remove.push(name);
   }
   return out;
 }
+// ---------- 本機分支（12-05，翊文：「防止分支堆積」；本機堆到 888 個，867 個已併） ----------
+// 併了沒：tip 在 origin/main 的歷史裡，或 tip 剛好是某個已合併 PR 的 head（squash 合併的 PR，git 的祖先關係認不出來）。
+// 已合併 PR 的 head 用 REST 拿（雲端排程擋 GraphQL）；拿不到（沒網路、沒 gh）就只看祖先關係。
+let MERGED_HEADS = null;
+function mergedHeads() {
+  if (MERGED_HEADS) return MERGED_HEADS;
+  MERGED_HEADS = new Set();
+  try {
+    const { ghRun, REPO } = require("../release/gh_lib.cjs");
+    const r = ghRun(["api", "--paginate", `repos/${REPO}/pulls?state=closed&per_page=100`, "--jq", ".[] | select(.merged_at) | .head.sha"], { ok: true });
+    if (r.status === 0) for (const s of r.out.split("\n")) if (s.trim()) MERGED_HEADS.add(s.trim());
+  } catch (e) { /* 拿不到就只看祖先關係 */ }
+  return MERGED_HEADS;
+}
+const isMerged = (tip, isAncestor, heads = mergedHeads()) => isAncestor || heads.has(tip);
+// 純函式：哪些本機分支可以刪。branches：[{ name, tip, ms（tip 的 commit 時間）, ancestor（tip 在 origin/main 裡） }]
+// 不刪：main、現在所在的分支、任何工作副本正在用的分支、6 小時內有 commit 的、還沒併的
+function branchPlan(branches, { inUse = new Set(), heads = new Set(), now = Date.now() } = {}) {
+  const out = { remove: [], kept: [] };
+  for (const b of branches) {
+    if (b.name === "main" || inUse.has(b.name)) { out.kept.push(b.name + "（在用）"); continue; }
+    if (now - b.ms < RECENT_MS) { out.kept.push(b.name + "（6 小時內動過）"); continue; }
+    if (!isMerged(b.tip, b.ancestor, heads)) { out.kept.push(b.name + "（還沒併）"); continue; }
+    out.remove.push(b.name);
+  }
+  return out;
+}
+function localBranches() {
+  const r = git(["for-each-ref", "--format=%(refname:short)\t%(objectname)\t%(committerdate:unix)", "refs/heads"], ROOT).stdout.trim();
+  return r ? r.split("\n").map(l => { const [name, tip, s] = l.split("\t"); return { name, tip, ms: +s * 1000, ancestor: git(["merge-base", "--is-ancestor", tip, "origin/main"], ROOT).status === 0 }; }) : [];
+}
+function branchesInUse() {
+  const s = new Set();
+  for (const l of git(["worktree", "list", "--porcelain"], ROOT).stdout.split("\n")) { const m = /^branch refs\/heads\/(.+)$/.exec(l); if (m) s.add(m[1]); }
+  return s;
+}
 if (require.main === module) {
   const p = plan();
   log(`可以刪：worktree ${p.remove.length} 個、殘留資料夾 ${p.leftover.length} 個；保留 ${p.kept.length} 個`);
-  if (!doIt) { p.remove.concat(p.leftover).forEach(n => log("  " + n)); process.exit(0); }
+  if (!doIt) {
+    p.remove.concat(p.leftover).forEach(n => log("  " + n));
+    const removing = new Set(p.remove.map(n => git(["rev-parse", "--abbrev-ref", "HEAD"], path.join(DIR, n)).stdout.trim()));
+    const bp = branchPlan(localBranches(), { inUse: new Set([...branchesInUse()].filter(b => !removing.has(b))), heads: mergedHeads() });
+    log(`本機分支可以刪 ${bp.remove.length} 個、保留 ${bp.kept.length} 個`);
+    bp.remove.slice(0, 20).forEach(n => log("  " + n)); if (bp.remove.length > 20) log(`  …還有 ${bp.remove.length - 20} 個`);
+    process.exit(0);
+  }
   if (git(["config", "--local", "--get", "core.fsmonitor"], ROOT).stdout.trim() !== "false") git(["config", "--local", "core.fsmonitor", "false"], ROOT); // 11-21：不要每個 worktree 都起壹個監看
   let n = 0;
   for (const name of p.remove) if ((git(["fsmonitor--daemon", "stop"], path.join(DIR, name)), git(["worktree", "remove", path.join(DIR, name)], ROOT)).status === 0) n++;
   for (const name of p.leftover) { try { fs.rmSync(path.join(DIR, name), { recursive: true, force: true }); n++; } catch (e) { log("刪不掉 " + name + "：" + e.message); } }
   git(["worktree", "prune"], ROOT);
   log(`刪了 ${n} 個`);
+  // 本機分支：工作副本收掉之後再算一次「在用」；squash 合併的 git 不認，所以用 -D
+  const bp = branchPlan(localBranches(), { inUse: branchesInUse(), heads: mergedHeads() });
+  let nb = 0;
+  for (const b of bp.remove) if (git(["branch", "-D", b], ROOT).status === 0) nb++;
+  log(`本機分支刪了 ${nb} 個（保留 ${bp.kept.length} 個）`);
 }
-module.exports = { plan, SESSION };
+module.exports = { plan, SESSION, branchPlan, isMerged };
