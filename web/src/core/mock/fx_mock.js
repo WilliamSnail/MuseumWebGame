@@ -28,11 +28,11 @@ const TWD = { TWD: 1, USD: 33.022, JPY: 0.20503, EUR: 35.643 }; // 壹個單位�
 export function fxaMock(mode) {
   if (mode === "off") return null;
   const open = mode !== "closed", empty = mode === "empty", stale = mode === "stale";
-  const cur = (id, bal, locked, cost) => { const c = CAS_FXA_CURS.find(x => x.id === id), twd = Math.floor((bal + locked) * TWD[id]); return { id, name: c.name, unit: c.unit, dp: c.dp, bal, locked, rate: TWD[id], twd, cost: empty ? 0 : cost, pnl: empty ? 0 : twd - cost, stale: stale && id === "USD" }; };
+  const cur = (id, bal, locked, cost) => { const c = CAS_FXA_CURS.find(x => x.id === id), twd = Math.floor((bal + locked) * TWD[id]); return { id, name: c.name, unit: c.unit, sym: c.sym, dp: c.dp, bal, locked, rate: TWD[id], spread: NUM.casino.fxa.spread[id + "-TWD"], twd, cost: empty ? 0 : cost, pnl: empty ? 0 : twd - cost, stale: stale && id === "USD" }; };
   const curs = empty ? [cur("USD", 0, 0, 0), cur("JPY", 0, 0, 0), cur("EUR", 0, 0, 0)] : [cur("USD", 182450.37, 25000, 6790000), cur("JPY", 1500000, 0, 312000), cur("EUR", 4200.5, 0, 148200)];
   const total = curs.reduce((a, x) => a + x.twd, 0), limit = 50000000;
   return {
-    on: true, open, blocked: mode === "owe" ? CAS_FXA.owe : null, curs, total, gain: empty ? 0 : 41230,
+    on: true, open, blocked: mode === "owe" ? CAS_FXA.owe : null, cash: 12500000, curs, total, gain: empty ? 0 : 41230,
     rates: Object.assign({}, TWD),
     pairs: CAS_FXA_PAIRS.map(([base, quote]) => ({ id: base + "-" + quote, base, quote, rate: Math.round(TWD[base] / TWD[quote] * 100000) / 100000, spread: NUM.casino.fxa.spread[base + "-" + quote], open, stale: stale && (base === "USD" || quote === "USD") })),
     cap: { limit, used: total, left: Math.max(0, limit - total) },
