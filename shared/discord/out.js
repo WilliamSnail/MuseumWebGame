@@ -143,7 +143,7 @@ export function dcDigestPick(list, day, seen) {
   const from = new Date(Date.parse(day + "T00:00:00Z") - DC_DIGEST_BACK_DAYS * 86400000).toISOString().slice(0, 10), S = new Set(Array.isArray(seen) ? seen : []);
   return (list || []).filter(n => n && n.title && n.id && typeof n.publish === "string" && n.publish >= from && n.publish <= day && n.cat !== "特展活動" && !S.has(n.id));
 }
-// 真的發出去的那則：彙整＋入館連結（跟 tools/content/discord_post.cjs 的公告壹樣的尾巴）。沒有公告回 ""
+// 真的發出去的那則：彙整＋入館連結（跟 tools/content/discord/discord_post.cjs 的公告壹樣的尾巴）。沒有公告回 ""
 export function dcDigestPost(list, day, areaOf, areas) {
   const t = dcDigestText(list, day, areaOf, areas);
   return t ? `${t}\n\n🎟 入館：${DC_DIGEST_SITE}` : "";

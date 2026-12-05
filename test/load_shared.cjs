@@ -9,13 +9,13 @@ const ORDER = ["core/config.js", "game/lyrics.js", "game/quiet.js", "core/conten
 const DIR = path.join(__dirname, "..", "shared");
 
 // notices_data.js 不進 git（公告壹則壹個檔，content/notices/*.json 組成）：沒有就先組出來。11-17：Discord 預約公告的排程沒先組，11-16 下午起每次都失敗
-const read = f => { if (f === "game/notices_data.js" && !fs.existsSync(path.join(DIR, f))) require("../tools/content/notices_build.cjs").write(); return fs.readFileSync(path.join(DIR, f), "utf8"); };
+const read = f => { if (f === "game/notices_data.js" && !fs.existsSync(path.join(DIR, f))) require("../tools/content/notice/notices_build.cjs").write(); return fs.readFileSync(path.join(DIR, f), "utf8"); };
 // 拿掉 import 那一行、拿掉「export * from」「export { … } from」這種再匯出（名字本來就在同一段程式裡）、拿掉行首的 export
 const strip = src => src.replace(/^import\s[^\n]*;[ \t]*$/gm, "").replace(/^export\s+(?:\*|\{[^}]*\})\s*from\s*"[^"]*";?[ \t]*$/gm, "").replace(/^export\s+/gm, "");
 // 每個檔匯出的名字（一行一個宣告）
 const exportsOf = src => [...src.matchAll(/^export\s+(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
 
-function source() { require("../tools/content/notices_build.cjs").write(); /* shared/game/notices_data.js 不進 git，先產生 */ return ORDER.map(f => strip(read(f))).join("\n;\n"); }
+function source() { require("../tools/content/notice/notices_build.cjs").write(); /* shared/game/notices_data.js 不進 git，先產生 */ return ORDER.map(f => strip(read(f))).join("\n;\n"); }
 function names() { return [...new Set(ORDER.flatMap(f => exportsOf(read(f))))]; }
 
 // 回傳一個物件：G.名字 讀到的永遠是 vm 裡現在的值（例如 setRng 之後的 RNG）

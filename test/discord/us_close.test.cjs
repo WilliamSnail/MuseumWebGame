@@ -1,7 +1,7 @@
 // 美股晨間行情（11-27，翊文：每天早上在 Discord 發美股收盤的漲跌，遊戲風格、實際數字、英文代號、每支壹行）：node test/discord/us_close.test.cjs（npm test 也會跑）
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
-const A = require("../../tools/content/announce.cjs");
+const A = require("../../tools/content/discord/announce.cjs");
 const G = load();
 let pass = 0, fail = 0;
 const T = async (name, fn) => { try { await fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };

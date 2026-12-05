@@ -2,7 +2,7 @@
 const assert = require("assert");
 const FI = require("../../tools/content/file_index.cjs");
 const IC = require("../../tools/check/index_cover.cjs");
-const RC = require("../../tools/content/recent.cjs");
+const RC = require("../../tools/content/day/recent.cjs");
 const SHIP = require("../../tools/release/ship.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };

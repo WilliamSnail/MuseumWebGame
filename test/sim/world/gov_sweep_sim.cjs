@@ -1,7 +1,7 @@
 // 政府帳併入公共機構（決定 0140）的模擬：node test/sim/world/gov_sweep_sim.cjs [--days 90] [--gov0 起始餘額] [--daily 館友每天交的稅]
 // 景氣 −1／0／+1 各跑：對照（不搬）、全搬（pct 100）、分批（pct 10）。印公共機構的帳、健康值、狀態、補助和公共採購（往來表）每天的量，
 // 以及別的單位有沒有偏離對照。只讀 repo，不碰正式站。
-const L = require("../../../tools/content/world_lib.cjs"), { sim } = require("./world_sim.cjs"), { load } = require("../../load_shared.cjs");
+const L = require("../../../tools/content/world/world_lib.cjs"), { sim } = require("./world_sim.cjs"), { load } = require("../../load_shared.cjs");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? +process.argv[i + 1] : d; };
 const days = arg("--days", 90), gov0 = arg("--gov0", 0), daily = arg("--daily", 0), fmt = n => Math.round(n).toLocaleString("en-US"), npcs = L.readNpcs();
 const P = "g-public", S = { normal: "一般", cut: "減薪", squeeze: "緊縮", layoff: "裁員" };

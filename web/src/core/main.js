@@ -83,7 +83,7 @@ import "../panels/ui_vote.js"; // 全館投票（決定 0166）：伺服器在 f
 import "../panels/ui_admin.js"; // 管理員介面（只看不改，決定 0033）：資料從 functions/game/admin.js 來
 import "../panels/ui_shop.js"; // 兌換所、委託櫃台的上課、地下的試煉房間（11-09，決定 0032）：規則在 shared/core/shop.js
 import "../panels/ui_themeshow.js"; // 主題展辦完（11-09，決定 0035）：規則在 shared/story/themeshow.js
-import "../panels/ui_board_rank.js"; // 本週榜單（11-09，決定 0039）：規則在 shared/social/board.js，資料是 tools/content/weekly_board.cjs 每週寫的。跟公佈欄 ui_board.js 不一樣
+import "../panels/ui_board_rank.js"; // 本週榜單（11-09，決定 0039）：規則在 shared/social/board.js，資料是 tools/content/discord/weekly_board.cjs 每週寫的。跟公佈欄 ui_board.js 不一樣
 import "../panels/ui_mates.js"; // 大廳導覽圖上的館友在哪間房（11-09）：規則在 shared/social/mates.js
 import "../panels/ui_pass.js"; // 館友證和典藏冊（11-10，決定 0058，整合的第 2 步）：規則在 shared/social/pass.js；要放在 ui_login、ui_signin、ui_story 後面
 import "../rooms/ui_hub.js"; // 大廳的總覽（11-10，決定 0061）：要放在 ui_signin、ui_story、ui_pass 後面；ui_today 它自己會 import

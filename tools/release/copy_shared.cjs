@@ -3,12 +3,12 @@
 // 規則只改 shared/，不要改 functions/shared/（每次都會被蓋掉）。
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
-require("../content/notices_build.cjs").write(); // 公告資料（shared/game/notices_data.js，不進 git）要先產生，下面才複製得到
-require("../content/world_pack.cjs").write(); require("../content/market_pack.cjs").write();
-require("../content/world_events_pack.cjs").write(); // 排程填的世界事件（shared/world/events.js，決定 0092） // 世界單位名單（shared/world/roster.js，W3）先跟上 content/world/units/
-require("../content/map_pack.cjs").write(); // 館外地圖的點（shared/world/map_data.js）
-require("../content/npc_pack.cjs").write(); // 館內 NPC 名單（shared/npc/roster.js）先跟上 content/npc/
-require("../content/givers_pack.cjs").write(); // 交代人互動資料（shared/npc/givers.js）先跟上 content/givers/
+require("../content/notice/notices_build.cjs").write(); // 公告資料（shared/game/notices_data.js，不進 git）要先產生，下面才複製得到
+require("../content/pack/world_pack.cjs").write(); require("../content/pack/market_pack.cjs").write();
+require("../content/pack/world_events_pack.cjs").write(); // 排程填的世界事件（shared/world/events.js，決定 0092） // 世界單位名單（shared/world/roster.js，W3）先跟上 content/world/units/
+require("../content/pack/map_pack.cjs").write(); // 館外地圖的點（shared/world/map_data.js）
+require("../content/pack/npc_pack.cjs").write(); // 館內 NPC 名單（shared/npc/roster.js）先跟上 content/npc/
+require("../content/pack/givers_pack.cjs").write(); // 交代人互動資料（shared/npc/givers.js）先跟上 content/givers/
 const from = path.join(ROOT, "shared"), to = process.env.COPY_SHARED_TO || path.join(ROOT, "functions", "shared"); // COPY_SHARED_TO：測試用，複製到自己的暫存資料夾，不動真的 functions/shared/（11-21）
 fs.mkdirSync(to, { recursive: true });
 // 複製前先清空：shared/ 搬家、改名之後，舊檔留在這裡會讓 fn_hash 測試誤紅、函式包多帶舊檔（11-20）。下面產生的檔（*_data.js、README.md）每次都會重寫，所以全清沒關係；資料夾本身留著（模擬器可能正看著它）
@@ -64,7 +64,7 @@ function casinoData() {
 }
 fs.writeFileSync(path.join(to, "casino_week_data.js"), "// copy_shared.cjs 產生的，不要改。content/weeks 裡的 casino（給 Functions 判斷賭場的每週收藏）\nexport const CAS_WEEK_LIB = " + JSON.stringify(casinoData()) + ";\n");
 // 每天的館訊和現實消息（Discord 的 /pepe-今日活動，決定 0051）：只放 { 週標題, 第幾天, board 那一行, real 的短句 }，依日期查。
-// 不放書、任務、特展（劇情不能到處送）。real 只收字串、最多 3 則（壞的丟掉；檢查在 tools/content/week_check.cjs）。大小：每天約 200 位元組，一年約 80KB 以內
+// 不放書、任務、特展（劇情不能到處送）。real 只收字串、最多 3 則（壞的丟掉；檢查在 tools/content/day/week_check.cjs）。大小：每天約 200 位元組，一年約 80KB 以內
 function dayData() {
   const dir = path.join(ROOT, "content", "weeks"), out = {};
   if (!fs.existsSync(dir)) return out;
@@ -81,7 +81,7 @@ function dayData() {
         if (typeof d.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) continue;
         const real = Array.isArray(d.real) ? d.real.filter(s => typeof s === "string" && s.trim()).slice(0, 3) : [];
         out[d.date] = { title, n, board: typeof d.board === "string" ? d.board : "", real };
-        // 世界股市新聞（財報頁，shared/casino/gdp.js 的 casWorldNews）：壞的在那邊丟掉；檢查在 tools/content/week_check.cjs
+        // 世界股市新聞（財報頁，shared/casino/gdp.js 的 casWorldNews）：壞的在那邊丟掉；檢查在 tools/content/day/week_check.cjs
         if (Array.isArray(d.market) && d.market.length) out[d.date].market = d.market.slice(0, 5);
         // Yuga Bot 交代的任務：只放 { id, says }（荷官那句話），不放任務種類、答案、獎勵；week 是為了拼出存檔裡的任務 id（週/任務 id）
         const g = Array.isArray(d.daily) ? d.daily.find(t => t && t.giver === "yuga" && typeof t.says === "string" && t.says.trim() && typeof t.id === "string") : null;
@@ -126,7 +126,7 @@ function artData() {
   return out;
 }
 fs.writeFileSync(path.join(to, "art_data.js"), "// copy_shared.cjs 產生的，不要改。content/weeks 每日特展的畫（id、日期、畫框、理智、線索、稀有度、名字），給藝術市場查價\nexport const ART_WORKS = " + JSON.stringify(artData()) + ";\n");
-// 館內股的 NPC 劇情日（11-14，shared/stock/in.js）：content/weeks/*/week.json 的 npc { store, date, name } → { 日期: { store, name } }。內容檢查在 tools/content/week_check.cjs
+// 館內股的 NPC 劇情日（11-14，shared/stock/in.js）：content/weeks/*/week.json 的 npc { store, date, name } → { 日期: { store, name } }。內容檢查在 tools/content/day/week_check.cjs
 function npcData() {
   const dir = path.join(ROOT, "content", "weeks"), out = {}, isDay = s => typeof s === "string" && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s);
   if (!fs.existsSync(dir)) return out;

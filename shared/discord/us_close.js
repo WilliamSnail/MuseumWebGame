@@ -1,7 +1,7 @@
 // 每天早上的「美股昨夜收盤」（翊文 11-27：「能讓銀行每天早上時順便更新美股收盤價的漲跌資訊嗎」「我是說Discord上發布」「要實際數字，但是用遊戲風格發布」）。
 // 純函式：給美股行情文件（stocksUs/latest 收盤後的樣子）和名字表，組成 Discord 的字；沒有開過盤、資料不夠就回空字串（不發）。
 // 價格寫真實的美元價，前面加 $（翊文 11-28「可以用美金嗎…標註壹下美元$」）；最後壹行附館內匯率（遊戲價 ＝ 匯率 × 美元價，決定 0081）。漲跌 ＝ 真實收盤 ÷ 真實前收 − 1（跟銀行畫面壹樣）。名字後面加真實代號（由呼叫的人傳進來）。
-// 誰叫：functions/stock/us_close_public.js（公開的 /data/us_close.json）；tools/content/announce.cjs 在今日館訊同壹個時間讀它、發到 Discord（usclose-日期，同壹天只發壹次）。
+// 誰叫：functions/stock/us_close_public.js（公開的 /data/us_close.json）；tools/content/discord/announce.cjs 在今日館訊同壹個時間讀它、發到 Discord（usclose-日期，同壹天只發壹次）。
 
 // 美股的指數（夜光科技指數、11-28 加的全城大盤指數）：Discord 那兩則放在最上面各壹行，不算進漲跌排行；評語看夜光科技指數
 export const US_INDEX_IDS = ["nightindex", "bigindex"];

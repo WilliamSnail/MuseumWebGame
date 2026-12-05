@@ -20,7 +20,7 @@
 |---|---|
 | `tools/release/` | 上線和部署：ship、merge_main、deploy_gate、bump_version、changed_files、gh_lib、wf_run、issue、copy_shared、fn_hash |
 | `tools/check/` | 檢查和報表：check_imports、repo_rules、log_*、actions_health、econ_*、books_sign_check、fx_report、fx_source、snd_check、npc_check、world_check、world_health、doc_paths（引用的文件路徑要存在）、comment_swallow（行尾註解吃掉後面的程式） |
-| `tools/content/` | 每天排程和內容：day_*、week_check、weekly_board、notice*、*_pack、new_doc、new_level、ledger、repeat_check（同一句一週最多三天）、world_check（世界擴展準則：定案事實原句、帳本的規則編號、階梯、方向）、world_* 內容工具、Discord 發文（say、announce、discord_*）、股價抓取發布 |
+| `tools/content/` | 每天排程和內容（12-05 起分子資料夾：`day/` 每天排程和內容檢查、`world/` 世界經濟、`discord/` 發文和公告排程、`notice/` 館方公告、`pack/` 打包成 shared 的資料、`stock/` 股價抓取；第一層留 new_doc、regen、file_index、decision_index）：day_*、week_check、weekly_board、notice*、*_pack、new_doc、new_level、ledger、repeat_check（同一句一週最多三天）、world_check（世界擴展準則：定案事實原句、帳本的規則編號、階梯、方向）、world_* 內容工具、Discord 發文（say、announce、discord_*）、股價抓取發布 |
 | `tools/assets/` | 素材：*.py、flat_prompts、svg_preview、sfx_add |
 | `tools/dev/` | 開發和實測：12-05 起分三組子資料夾 `qa/`（qa_*）、`emu/`（emu_*、emulators、local_game）、`shot/`（shot*）；其他留第一層：perf_idle、wt_clean、clean_stale（搬家前的舊檔，ship 會跑）、new_worktree、now、edit_lib、apply_edits、tune、move_paths（搬檔改名，順便改所有引用）、rename_names（改檔名，連只寫檔名的引用一起改，歷史不改，寫進 docs/規則/改名對照.md）、split_doc（大文件照段落拆，原檔留當索引） |
 | `tools/fb/` | 正式 Firebase 的固定動作：fb_run、fb_task |
@@ -31,11 +31,11 @@
 |---|---|
 | 上線：本機測試 → commit → 併 main → 推 → 開 PR → 等 CI → 合併 → 等部署 → 回到 main 拉最新 | `npm run ship -- --title "標題" --body "內容"`（放背景跑；`--no-merge` 不合併；沒給 `--body` 就拿新加的維護日誌兩段；`--say "文字"` 部署成功後發 Discord；`--after-deploy "指令"` 部署後再跑一條；改了 web／shared／functions 沒加公告會警告，不是玩家看得到的加 `--no-notice`；在 worktree 裡不切回 main） |
 | **發 Discord**：發一則手動公告，等到成功或失敗 | `npm run say -- "文字"`（`--file 檔案`、`--dry` 只印；擋空的、太長、@ 人） |
-| **加館方公告**（寫成 `content/notices/<id>.json`，一則一個檔，不會撞） | `npm run notice -- --area 賭場 --title "標題" "第壹句" "第二句"`（area 要是 NOTICE_AREAS 其中一個；`--id`、`--section`、`--importance`、`--expire`、`--dry`，看 tools/content/notice.cjs 開頭） |
+| **加館方公告**（寫成 `content/notices/<id>.json`，一則一個檔，不會撞） | `npm run notice -- --area 賭場 --title "標題" "第壹句" "第二句"`（area 要是 NOTICE_AREAS 其中一個；`--id`、`--section`、`--importance`、`--expire`、`--dry`，看 tools/content/notice/notice.cjs 開頭） |
 | **經濟三支**：價格總表（玩家看得到的價格和上限，名字、值、路徑）；寫死金額掃描（文字裡的「1,000 萬」跟 NUM 對不上的，列檔名:行；白名單 `tools/check/econ_scan_allow.json`）；正式站帳面一鍵拿（按固定動作 econ-status → 存 log → 餵 `econ_check --ledger`，**只有翊文同意才能跑，要加 `--yes`**） | `npm run econ:prices [-- --md]`；`npm run econ:scan [-- --all --strict]`；`npm run econ:status -- --yes` |
 | 館方投資策略回測（真實日線 5 年，比較追高、平均買、跌深加碼等） | `node test/sim/bank/invest_backtest.cjs --fetch` 抓資料，再 `node test/sim/bank/invest_backtest.cjs [交易日數]`（決定 0099） |
 | **`npm run tune`（調數值的總入口，決定 0089）**：一張清單改好幾處（`NUM.路徑=值`、`unit:id.欄位=值`、`npc:id.欄位=值`，或 `--file 清單.txt`），自己找到檔案（config.js 用 acorn 只換那個值）、改完自動跑 world:check、econ:check、相關測試，再模擬 30 天（景氣 0 和 −1）印「改之前 → 改之後」；任何一項沒過就還原，`--dry` 只看不留。**以後改數字一律用它** | 要改 NUM、單位、NPC 的數字時 | `tools/dev/tune.cjs` |
-| **`npm run world:event`（排程填世界事件，決定 0092）**：`san`／`unrest`／`mood` 三種（某位 NPC 那天的理智 ±、某集團的集體不安 ±、那天展廳氣氛 ±）寫進 week.json，寫之前先過 week_check 的規則，寫完重新打包 `shared/world/events.js`；`list`、`clear`、`--dry` | 排程要放劇情事件的時候（只放數字和 id，理由寫在帳本） | `tools/content/world_event.cjs`、`tools/content/world_events_pack.cjs` |
+| **`npm run world:event`（排程填世界事件，決定 0092）**：`san`／`unrest`／`mood` 三種（某位 NPC 那天的理智 ±、某集團的集體不安 ±、那天展廳氣氛 ±）寫進 week.json，寫之前先過 week_check 的規則，寫完重新打包 `shared/world/events.js`；`list`、`clear`、`--dry` | 排程要放劇情事件的時候（只放數字和 id，理由寫在帳本） | `tools/content/world/world_event.cjs`、`tools/content/pack/world_events_pack.cjs` |
 | **世界經濟八支**（決定 0086；加 `world:budget` 集團預算總表、`world:sim` 改數字前跑預覽（`--scan` 景氣 −1／0／+1 各跑 30、90 天；也印錢包、NPC 理智）、`world:health` 各集團的健康值和狀態（離緊縮、裁員還差幾週）、`world:news` 世界市場新聞寫進 market（`draft` 從集團換狀態產生草稿）；正式站用固定動作 `world-status`）：`npm run world:check`（名單檢查：單位的樹、兩層加總、股票只掛一處、NPC 的隸屬）；`world:unit -- list --tree／add／set／move`（加、改、掛單位）；`world:npc -- assign／list／orphans`（NPC 的隸屬）；`world:gdp -- --quarter … --yoy … --published …`（台灣 GDP 數字寫進 content/world/economy.json，不倒退、自動推近四季）。都有 `--dry`，寫之前會檢查，只改 repo 的檔案 | 加單位、掛 NPC、更新 GDP 時用；排程更新 GDP 也用 `world:gdp`，不手改 JSON | `tools/world_*.cjs` |
 | 開本機測試環境：模擬器、規則、網頁 | `npm run local -- --set 8 --port 5288`（放背景跑；`--stop` 關掉；測試請換到還沒開的 `--set`，不然會測到別的分支） |
 | 測限時活動：把一場移到 90 秒後開始 | `npm run local -- --event-now double11`（測完 `git checkout` 還原，不要 commit） |
@@ -46,7 +46,7 @@
 | 一張好幾格的綠底素材切成一條（怪物姿勢、特效、圖示） | `~/anaconda3/python.exe tools/assets/cut_frames.py 原圖 輸出.webp --rows 6 [--cell 200]`（`--rows 4,3` 每排幾格；用法在檔案開頭） |
 | **預告片**（翊文 11-22）：照遊戲畫面 → 逐格畫 → 兩種配樂（原創合成、web/public/sfx 素材）合成 mp4，放 `docs/素材/預告片/` | 先開 dev server（port 5391），`node tools/assets/trailer/shots.cjs`；關掉 dev server 再 `node tools/assets/trailer/render.cjs`（`--stills 2,13,54` 只畫幾格看、`--skip-frames` 只重做配樂、`--serve` 自己用瀏覽器看）。分鏡和秒數在 `docs/素材/預告片/分鏡.md` |
 | 給翊文生素材：Prompt 做成網頁，每張有參考圖、「複製參考圖」「複製 Prompt」兩顆鈕 | `node tools/assets/flat_prompts.cjs` → `docs/素材/地下室素材Prompt.html`（從 `docs/素材/地下室素材清單.md` 產生，不要手改） |
-| **每天的排程做新關卡**：幾個旋鈕 → 地下今天的怪物；自動調難度、模擬 1～4 人、印出玩家會看到什麼、寫進當天的檔 | `npm run level:new -- 規格.json`（`--write` 寫進 `dN.json`；`--styles` 列出打法；格式在 `tools/content/new_level.cjs` 開頭；步驟在 `content/schedule/README.md` 一之八） |
+| **每天的排程做新關卡**：幾個旋鈕 → 地下今天的怪物；自動調難度、模擬 1～4 人、印出玩家會看到什麼、寫進當天的檔 | `npm run level:new -- 規格.json`（`--write` 寫進 `dN.json`；`--styles` 列出打法；格式在 `tools/content/day/new_level.cjs` 開頭；步驟在 `content/schedule/README.md` 一之八） |
 | 打怪物的模擬（改 `NUM.fight`、`CELLAR_FOES` 之後跑） | `node test/sim/cellar/sim_fight.cjs 200`（`RANK=3` 看 3 級的） |
 | 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --dir 路徑 --branch claude/主題`（`--remove` 收掉） |
 | 按 GitHub 的手動流程，只認新的那一次、照結束碼回報 | `npm run wf -- discord-log.yml -f hours=2 --grep "^2026-"`（多行文字用 `--file 名字=檔案`） |
@@ -64,8 +64,8 @@
 | 改了 `shared/`、`functions/`：整套重開（開之前先載一次 functions，語法錯馬上報行號） | `npm run local -- --set 6 --port 5396 --restart` |
 | 看哪幾套本機模擬器有人在用、是誰開的 | `npm run local -- --list` |
 | **賭場、銀行不用登入就能看**（假伺服器 `web/src/core/mock_net.js`，網址 `#casino:餐車`、`#bank:財報`；`ui:check` 也用它）；重錄假資料、比對形狀跟不跟得上伺服器 | `npm run mock:record -- --set 6`（`--check` 只比對） |
-| 用假的 Discord 簽名打模擬器的 `discordBot`，走完綁定、加入、獎勵、各個指令、整手 21 點（按鈕、seq、別人的按鈕）、遊戲和 Discord 接續、次數共用、存檔、outbox（冷卻、失敗、沒 token）（不連真的 Discord，模擬器的 Function 把「會發的訊息」寫進 `discordTestSent`） | 先 `npm run local -- --set 5 --port 5285`（背景），再 `node tools/content/discord_fake.cjs --set 5`（`--show` 印幾則回覆看長相）；單打一個指令：`--cmd 'pepe-莊家' --user 12345`（Git Bash 不要寫開頭的 /）。**改了 `shared/` 或 `functions/` 要重開模擬器**（規則是開的時候才複製進去的） |
-| 把 `/pepe-…` 指令註冊到 Discord 伺服器 | `node tools/content/discord_commands.cjs --print`（只印）；真的註冊要 `DISCORD_BOT_TOKEN`、`DISCORD_APPLICATION_ID`、`DISCORD_GUILD_ID`，或在 GitHub 按「註冊 Discord 斜線指令」（`discord-commands.yml`，只能手動） |
+| 用假的 Discord 簽名打模擬器的 `discordBot`，走完綁定、加入、獎勵、各個指令、整手 21 點（按鈕、seq、別人的按鈕）、遊戲和 Discord 接續、次數共用、存檔、outbox（冷卻、失敗、沒 token）（不連真的 Discord，模擬器的 Function 把「會發的訊息」寫進 `discordTestSent`） | 先 `npm run local -- --set 5 --port 5285`（背景），再 `node tools/content/discord/discord_fake.cjs --set 5`（`--show` 印幾則回覆看長相）；單打一個指令：`--cmd 'pepe-莊家' --user 12345`（Git Bash 不要寫開頭的 /）。**改了 `shared/` 或 `functions/` 要重開模擬器**（規則是開的時候才複製進去的） |
+| 把 `/pepe-…` 指令註冊到 Discord 伺服器 | `node tools/content/discord/discord_commands.cjs --print`（只印）；真的註冊要 `DISCORD_BOT_TOKEN`、`DISCORD_APPLICATION_ID`、`DISCORD_GUILD_ID`，或在 GitHub 按「註冊 Discord 斜線指令」（`discord-commands.yml`，只能手動） |
 | **用眼睛看今天新畫的 `svg`**：一天或整週的畫排成一張 PNG（太暗、跑版、看不出是什麼，這裡看得出來），再用 Read 打開看 | `npm run svg -- content/weeks/2026-W46/d2.json`（給資料夾就是整週；`--out x.png`；無頭 Chrome 截不到或找不到時改用 Playwright，`SVG_PW=1` 直接走 Playwright；都沒有才只印 HTML） |
 | **劇情帳本只看今天用得到的、一次改一個欄位**（帳本 13 萬字，不用整份讀、整份重寫） | `npm run ledger -- today`；`get／keys／set／push <路徑> [值]`（路徑用點，陣列可用 id，例 `foreshadow.f-page.closed`） |
 | **不開瀏覽器分頁，把畫面照成 PNG**：一次照電腦和手機橫拿（打開就看得到的樣子；要按按鈕、要登入的還是用瀏覽器走） | 先開著 `npm run local`，再 `npm run shot -- "http://localhost:5287/#lobby"`（`--size 800x1000,375x812`、`--out 資料夾`；只准 localhost），用 Read 打開 PNG 看 |
@@ -80,7 +80,7 @@
 | **館友證的來源檢查**（登記表 `shared/social/pass_sources.js`、白名單 `tools/check/pass_gaps.json`；新增存檔欄位或玩家拿得到的東西要登記；`npm test` 會跑） | `npm run pass:check` |
 | **程式的規矩五條**（shared/ 純函式、無限動畫白名單、`.replace(字串, 字串)`、新加的畫面文字用一、改名對照；`npm test` 會跑；改規矩或白名單看 `tools/check/code_rules.cjs` 開頭） | `npm run code:check [-- --base origin/main --only 1,4]`（第 4 項只看跟 base 比新加的行；沒給 base 就用 origin/main 和 HEAD 的共同祖先） |
 | **畫面版面檢查（改了畫面，上線前一定要跑）**：自己起 dev server、無頭瀏覽器開主要畫面（`#畫面` 假資料，自動靜音），手機 375×740 和電腦 2140×1440；報超出視窗的元素、可見寬高 < 80% 的按鈕、字被擠成直排。要登入的畫面列為跳過。要瀏覽器，不在 `npm test` | `npm run ui:check [-- --screens lobby,today --sizes phone --shots 資料夾 --url http://localhost:5173]`（`tools/check/ui_check.cjs`；有問題 exit 1；畫面清單在檔案開頭 SCREENS） |
-| 看今天 20:00 Discord 彙整會發什麼 | `node tools/content/discord_digest.cjs [--date 2026-11-15]`（每天 20:00 由伺服器排程 `discordDigestTick` 發，`functions/discord/digest.js`；GitHub 的 `discord-digest.yml` 只留手動補發） |
+| 看今天 20:00 Discord 彙整會發什麼 | `node tools/content/discord/discord_digest.cjs [--date 2026-11-15]`（每天 20:00 由伺服器排程 `discordDigestTick` 發，`functions/discord/digest.js`；GitHub 的 `discord-digest.yml` 只留手動補發） |
 | 寫新腳本要叫 GitHub（觸發流程、等跑完、讀紀錄、找 gh） | 用 `tools/release/gh_lib.cjs` 的 `dispatch`、`runLog`、`ghRun`，**不要再自己寫一份**；雲端擋 GraphQL，只用 `gh workflow／run／api` |
 
 **腳本要寫就寫、重複的要合併**（翊文 11-15：「記得有什麼腳本要寫都要寫，如果腳本需要合併也記得」）：同樣的邏輯有兩份以上，就抽成共用的（例：`tools/release/gh_lib.cjs` 是 wf_run、fb_run、say、ship 合併出來的），舊的改成叫它；新腳本一定要加進上面這張表和測試。
@@ -100,7 +100,7 @@
 | 腳本 | 做什麼 |
 |---|---|
 | `tools/content/regen.cjs` | 重產會進 git 的索引：`docs/規則/檔案表.md`（`file_index`）、`docs/決定/README.md`（`decision_index`）。ship 跑測試前、併 main 後自己會叫，撞到也自己重產 |
-| `tools/content/recent.cjs`（`npm run recent`） | 從維護日誌產生 `docs/維護日誌/最近上線.md`，每天排程上線前跑 |
+| `tools/content/day/recent.cjs`（`npm run recent`） | 從維護日誌產生 `docs/維護日誌/最近上線.md`，每天排程上線前跑 |
 
 ## 其他腳本和指令（11-29 補齊；`tools/check/index_cover.cjs` 會擋漏列的）
 
@@ -112,20 +112,19 @@
 | `tools/check/givers_check.cjs` | 交代人互動台詞的檢查：node tools/check/givers_check.cjs（npm test 會跑） |
 | `tools/check/index_cover.cjs` | 索引要列齊（11-29：tools/README 漏了腳本和 npm 指令、content/README 漏了資料夾）。npm test 擋。 |
 | `tools/content/decision_index.cjs` | 決定紀錄的索引：docs/決定/README.md（照系統分，一行一篇；11-29，翊文：「新人跟在做的人都能 navigate 嗎」） |
-| `tools/content/extend_check.cjs` | 帳本 extend（延伸世界：六週表、人物線、旁證審查；翊文 2026-11-22）的格式檢查。 |
-| `tools/content/extend_view.cjs` | day:plan 底下多印的延伸世界段（11-22，Yuga 排程檢視第 3 項）：這週要放的掉落／禁書附頁（extend.items）、今天排到的四問、這週總表 collect … |
+| `tools/content/day/extend_check.cjs` | 帳本 extend（延伸世界：六週表、人物線、旁證審查；翊文 2026-11-22）的格式檢查。 |
+| `tools/content/day/extend_view.cjs` | day:plan 底下多印的延伸世界段（11-22，Yuga 排程檢視第 3 項）：這週要放的掉落／禁書附頁（extend.items）、今天排到的四問、這週總表 collect … |
 | `tools/content/file_index.cjs` | 逐檔表：docs/規則/檔案表.md（每支程式一行：路徑＋檔頭註解的第一句；11-29，架構.md 的逐檔表漏了 90 支） |
-| `tools/content/givers_pack.cjs` | 把 content/givers/*.json 打包成 shared/npc/givers.js（網頁和伺服器共用的交代人互動資料，決定 0151）。 |
-| `tools/content/map_pack.cjs` | 把 content/map/館外.json 打包成 shared/world/map_data.js（圖書館「地圖」頁籤讀的點，11-16；規格 .claude/交接/主線拓展規劃… |
-| `tools/content/market_pack.cjs` | 把 content/world/markets/*.json 打包成 shared/world/markets.js（景氣分市場，決定 0121）。內容改了就跑 node tool… |
-| `tools/content/npc_pack.cjs` | 把 content/npc/*.json 打包成 shared/npc/roster.js（網頁和伺服器共用的館內 NPC 名單，11-14）。 |
-| `tools/content/pool_levels.cjs` | 館門口池子的水位（決定 0132、0133）：印出每日排程要讀的那份公開 JSON。 |
-| `tools/content/recent.cjs` | 最近上線：從維護日誌產生 docs/維護日誌/最近上線.md（翊文 11-29：現況要自己跟上進度，選「提醒＋自動最近上線」） |
-| `tools/content/rename_known_world.cjs` | 「外面世界」→「已知世界」（翊文 11-18，決定 0126）：node tools/content/rename_known_world.cjs [--dry] |
-| `tools/content/san_levels.cjs` | 旅客理智等級（決定 0103）：印出每日排程要讀的那份公開 JSON（週結算的分級、前一次的分級、新走到 edge 的）。 |
-| `tools/content/stocks_fetch.cjs` | 館外股票的每日資料（11-13）：抓真實的每日收盤，算成漲跌幅（%），合進 daily.json。 |
-| `tools/content/stocks_publish.cjs` | 把館外股票的每日資料寫進正式資料庫的一份文件 stocksDaily/latest（翊文 11-13 同意「讓伺服器讀」，建議的 (a) 做法）。 |
-| `tools/content/vote_check.cjs` | 全館投票的內容分版（決定 0166；格式 content/README.md「照投票結果分版」；遊戲這邊在 shared/story/vote.js 的 voteDay） |
+| `tools/content/pack/givers_pack.cjs` | 把 content/givers/*.json 打包成 shared/npc/givers.js（網頁和伺服器共用的交代人互動資料，決定 0151）。 |
+| `tools/content/pack/map_pack.cjs` | 把 content/map/館外.json 打包成 shared/world/map_data.js（圖書館「地圖」頁籤讀的點，11-16；規格 .claude/交接/主線拓展規劃… |
+| `tools/content/pack/market_pack.cjs` | 把 content/world/markets/*.json 打包成 shared/world/markets.js（景氣分市場，決定 0121）。內容改了就跑 node tool… |
+| `tools/content/pack/npc_pack.cjs` | 把 content/npc/*.json 打包成 shared/npc/roster.js（網頁和伺服器共用的館內 NPC 名單，11-14）。 |
+| `tools/content/day/pool_levels.cjs` | 館門口池子的水位（決定 0132、0133）：印出每日排程要讀的那份公開 JSON。 |
+| `tools/content/day/recent.cjs` | 最近上線：從維護日誌產生 docs/維護日誌/最近上線.md（翊文 11-29：現況要自己跟上進度，選「提醒＋自動最近上線」） |
+| `tools/content/day/san_levels.cjs` | 旅客理智等級（決定 0103）：印出每日排程要讀的那份公開 JSON（週結算的分級、前一次的分級、新走到 edge 的）。 |
+| `tools/content/stock/stocks_fetch.cjs` | 館外股票的每日資料（11-13）：抓真實的每日收盤，算成漲跌幅（%），合進 daily.json。 |
+| `tools/content/stock/stocks_publish.cjs` | 把館外股票的每日資料寫進正式資料庫的一份文件 stocksDaily/latest（翊文 11-13 同意「讓伺服器讀」，建議的 (a) 做法）。 |
+| `tools/content/day/vote_check.cjs` | 全館投票的內容分版（決定 0166；格式 content/README.md「照投票結果分版」；遊戲這邊在 shared/story/vote.js 的 voteDay） |
 | `tools/dev/child.cjs` | 開外部程式（git、gh、npm、firebase、node…）一律從這裡開，不要直接 require("child_process")（npm test 會擋：tools/che… |
 | `tools/dev/doc_yi_fix.cjs` | 文件裡引號外的「一」改成一般的「一」（AGENTS.md：文件、日誌、註解用「一」；code_rules 第 11 條擋新加的行） |
 | `tools/dev/hook_log_write.cjs` | Claude Code 的 hook（.claude/settings.json 的 PreToolUse、Write）：不准用 Write 新建維護日誌，要用 npm run d… |
@@ -133,16 +132,16 @@
 | `tools/dev/npc_avg.cjs` | 館內 NPC 每家店平均每天幾位：node tools/dev/npc_avg.cjs [天數=400]（行程規則 shared/npc/trip.js；目標每家都接近 NUM.c… |
 | `tools/dev/quote_lag.cjs` | 真實報價源的落後量測（只讀，不碰遊戲、不寫任何東西）：node tools/dev/quote_lag.cjs [--mk us／tw] [--minutes 5] [--ever… |
 | `npm run books:sign` | `node tools/check/books_sign_check.cjs` |
-| `npm run day:check:strict` | `node tools/content/day_check.cjs --strict` |
-| `npm run day:new` | `node tools/content/day_new.cjs` |
-| `npm run day:pr` | `node tools/content/day_pr.cjs` |
-| `npm run announce:sync` | `node tools/content/announce.cjs --sync` |
-| `npm run notices:build` | `node tools/content/notices_build.cjs --verbose` |
-| `npm run notices:migrate` | `node tools/content/notices_migrate.cjs` |
+| `npm run day:check:strict` | `node tools/content/day/day_check.cjs --strict` |
+| `npm run day:new` | `node tools/content/day/day_new.cjs` |
+| `npm run day:pr` | `node tools/content/day/day_pr.cjs` |
+| `npm run announce:sync` | `node tools/content/discord/announce.cjs --sync` |
+| `npm run notices:build` | `node tools/content/notice/notices_build.cjs --verbose` |
+| `npm run notices:migrate` | `node tools/content/notice/notices_migrate.cjs` |
 | `npm run functions:shared` | `node tools/release/copy_shared.cjs` |
 | `npm run fx:report` | `node tools/check/fx_report.cjs` |
 | `npm run snd:check` | `node tools/check/snd_check.cjs` |
 | `npm run sfx:add` | `node tools/assets/sfx_add.cjs` |
-| `npm run san:levels` | `node tools/content/san_levels.cjs` |
-| `npm run pool` | `node tools/content/pool_levels.cjs` |
-| `npm run recent` | `node tools/content/recent.cjs` |
+| `npm run san:levels` | `node tools/content/day/san_levels.cjs` |
+| `npm run pool` | `node tools/content/day/pool_levels.cjs` |
+| `npm run recent` | `node tools/content/day/recent.cjs` |

@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [content/schedule/README.md, tools/content/repeat_check.cjs, test/tools/repeat_check.test.cjs, test/run_all.cjs]
+範圍: [content/schedule/README.md, tools/content/day/repeat_check.cjs, test/tools/repeat_check.test.cjs, test/run_all.cjs]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過
@@ -18,7 +18,7 @@ PR: 無
 ## 改了什麼
 
 - 排程說明加 0a3：寫劇本先讀 docs/規劃/劇情/世界規則重塑.md；新設定要指得回舊原文的規則，指不回去先問；讀者試讀要把舊原文並排；W48 讀者補的標準（答案只講一次、只回收大家都看過的、每天一條真證據、恐怖在現在發生、開的線要收）。
-- 新檢查 tools/content/repeat_check.cjs：同一週的每日檔，同一句（7 個中文字的片段）出現超過 3 天就報；2026-11-30 以後的週擋，以前的只警告。
+- 新檢查 tools/content/day/repeat_check.cjs：同一週的每日檔，同一句（7 個中文字的片段）出現超過 3 天就報；2026-11-30 以後的週擋，以前的只警告。
 
 ## 怎麼確認的
 

@@ -1,7 +1,7 @@
-// 帳本 extend（延伸世界六週表、人物線、旁證審查）的檢查（tools/content/extend_check.cjs）：真的帳本過得了，壞的擋得住
+// 帳本 extend（延伸世界六週表、人物線、旁證審查）的檢查（tools/content/day/extend_check.cjs）：真的帳本過得了，壞的擋得住
 const assert = require("assert");
-const { checkExtend } = require("../../tools/content/extend_check.cjs");
-const { readJSON, LEDGER } = require("../../tools/content/week_check.cjs");
+const { checkExtend } = require("../../tools/content/day/extend_check.cjs");
+const { readJSON, LEDGER } = require("../../tools/content/day/week_check.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
 const clone = o => JSON.parse(JSON.stringify(o));

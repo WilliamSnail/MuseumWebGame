@@ -3,7 +3,7 @@
 const assert = require("assert");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 5).join("\n    ")); } };
-const C = require("../../tools/content/day_check.cjs"), LG = require("../../tools/content/ledger.cjs"), V = require("../../tools/content/extend_view.cjs"), S = require("../../tools/release/ship.cjs"), H = require("../../tools/check/schedule_health.cjs");
+const C = require("../../tools/content/day/day_check.cjs"), LG = require("../../tools/content/day/ledger.cjs"), V = require("../../tools/content/day/extend_view.cjs"), S = require("../../tools/release/ship.cjs"), H = require("../../tools/check/schedule_health.cjs");
 const has = (E, s) => E.some(x => x.includes(s));
 
 // ---- 1. strict：延伸世界四問 ----

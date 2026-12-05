@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 文件
-範圍: [content/schedule, content/world/economy.json, content/sound/fx_notes.json, content/notices, content/排程說明.md, tools/content/notices_build.cjs, tools/content/notice.cjs, tools/content/notices_migrate.cjs]
+範圍: [content/schedule, content/world/economy.json, content/sound/fx_notes.json, content/notices, content/排程說明.md, tools/content/notice/notices_build.cjs, tools/content/notice/notice.cjs, tools/content/notice/notices_migrate.cjs]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過、npm run build 成功

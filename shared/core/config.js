@@ -317,7 +317,7 @@ export const NUM = {
     // 展廳的旅客（11-14，shared/npc/core.js）：來的人照 route.hall 的權重從旅客和委託人裡抽（跟上壹位不同）；hallStory＝這壹位說自己的故事（現在這壹段的字，還沒有就說身分）的機率，其餘照舊留壹般的評語
     hallStory: 0.4, newsMax: 2,
   },
-  // 第 4 版（11-09）：每週劇情（規則 shared/story/core.js，規劃 docs/規劃/劇情/每週劇情.md）。週包的獎勵加起來不能超過下面的預算（tools/content/week_check.cjs 檢查）
+  // 第 4 版（11-09）：每週劇情（規則 shared/story/core.js，規劃 docs/規劃/劇情/每週劇情.md）。週包的獎勵加起來不能超過下面的預算（tools/content/day/week_check.cjs 檢查）
   story: {
     bookInsp: 2,            // 第一次讀完一本這週的書給幾靈感（只有那一週給；補讀以前的不給）
     // 全館投票（決定 0162、0166；shared/story/vote.js）：一人一票、截止前改 changes 次；平手看最後 tieLateHours 小時，還平選 tieWinner。
@@ -368,7 +368,7 @@ export const NUM = {
     lessonPrice: [{ below: 30, insp: 6 }, { below: 45, insp: 10 }, { below: 61, insp: 15 }], // 技能現在低於 below 時要幾靈感
     trialSkill: "1D5",      // 地下的試煉房間、週包房間獎勵的技能成長
     trialPerWeek: 1,        // 一間試煉房間一週可以拿幾次成長（週一 05:00 換週）
-    weekSkillRooms: 2,      // 週包一週最多幾間房間的獎勵可以寫技能成長（tools/content/week_check.cjs 檢查）
+    weekSkillRooms: 2,      // 週包一週最多幾間房間的獎勵可以寫技能成長（tools/content/day/week_check.cjs 檢查）
     learnChance: 50,        // 一起融合：對方拿手的技能比你高，你那個技能 +1 的機率（%）
     learnPerDay: 2,         // 一天最多這樣學會幾次（P.day 的）
     learnGain: 1,           // 學會了加幾點
@@ -386,7 +386,7 @@ export const NUM = {
     perWeek: 3,             // 一週最多排幾場（週一排程挑 1～2 場，其他給臨時加的）
     earliest: "05:00",      // 活動最早幾點開始（05:00 換日，不跨日）
     minMin: 30, maxMin: 360, // 一場最短、最長幾分鐘
-    titleMax: 16, wordsMax: 60, // 名字、一段話的字數上限（tools/content/week_check.cjs 檢查）
+    titleMax: 16, wordsMax: 60, // 名字、一段話的字數上限（tools/content/day/week_check.cjs 檢查）
     noticeMinLeft: 5,       // 開跑的通知：活動剩不到這麼多分鐘就不跳了（快結束才打開遊戲，大廳那條看得到就好；決定 0045）
   },
   // 第 4 版（11-09，決定 0035）：主題展辦完（規則 shared/story/themeshow.js）。分數實際到得了多少，寫在維護日誌 11-09_翊文_主題展.md

@@ -1,7 +1,7 @@
 // 併 origin/main，只會「大家都往後加」的檔案自動解衝突（翊文 11-09：「自動收集各種可能多步驟但其實可以用腳本加速的地方，讓子代裡需要也可以共用這些腳本」）
 //   npm run merge:main
 // 自動解的：測試清單和模組清單（兩邊都留）；11-16 公告拆檔後：公告是一則一個檔（不會撞），日誌總表和音效特效總表不進 git（不會撞）。
-// 公告拆檔前開的分支帶著舊的 shared/game/notices.js（陣列裡插了新公告）：把裡面 main 還沒有的公告拆成檔（tools/content/notices_migrate.cjs 的 rescue），notices.js 留 main 的。其他的衝突停下來，要人看。
+// 公告拆檔前開的分支帶著舊的 shared/game/notices.js（陣列裡插了新公告）：把裡面 main 還沒有的公告拆成檔（tools/content/notice/notices_migrate.cjs 的 rescue），notices.js 留 main 的。其他的衝突停下來，要人看。
 const fs = require("fs"), path = require("path");
 const { spawnSync } = require("../dev/child.cjs");
 const ROOT = path.join(__dirname, "..", "..");
@@ -55,7 +55,7 @@ function resolveConflicts() {
   files.filter(f => GENERATED.includes(f)).forEach(f => git(["rm", "-q", "--cached", "--ignore-unmatch", f], { ok: true })); // 不進 git 了：留本機的檔，從合併裡拿掉
   if (files.includes(NOTICES_JS)) {
     // 兩邊誰還帶著舊陣列（stage 2＝我這邊、3＝main 那邊）：把裡面還沒有檔的公告拆出去，notices.js 留沒有陣列的那一邊
-    const N = require("../content/notices_migrate.cjs"), side = n => { const r = git(["show", ":" + n + ":" + NOTICES_JS], { ok: true }); return r.status === 0 ? r.stdout : ""; };
+    const N = require("../content/notice/notices_migrate.cjs"), side = n => { const r = git(["show", ":" + n + ":" + NOTICES_JS], { ok: true }); return r.status === 0 ? r.stdout : ""; };
     const mine = side(2), theirs = side(3), rescued = [];
     for (const src of [mine, theirs]) if (src) rescued.push(...N.rescue(src, path.join(ROOT, "content", "notices")));
     if (rescued.length) console.log(`公告：舊 notices.js 裡還沒有檔的 ${rescued.length} 則拆成檔了：${rescued.join("、")}`);

@@ -1,10 +1,10 @@
 // Yuga Bot 交代的任務、沒錢可以借（決定 0051 補）：node test/discord/yuga.test.cjs（npm test 也會跑）
 // 看：giver 的文字進不進得了遊戲、說過 done 不重複、舊存檔、壞資料、Discord 的訊息（有 says、不帶理智）、借錢的共用規則。
-// 真的叫模擬器的 /pepe-借錢 要用 node tools/content/discord_fake.cjs（tools/README.md）
+// 真的叫模擬器的 /pepe-借錢 要用 node tools/content/discord/discord_fake.cjs（tools/README.md）
 const assert = require("assert");
 const fs = require("fs"), path = require("path");
 const { load } = require("../load_shared.cjs");
-const { readWeeks } = require("../../tools/content/week_check.cjs");
+const { readWeeks } = require("../../tools/content/day/week_check.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { const G = load(); try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } finally { G.setNowClock(null); G.setRng(null); } };
 const clone = o => JSON.parse(JSON.stringify(o));

@@ -2,7 +2,7 @@
 // A ＝ 現在（海外記在 house.wu.adj["u-ext"]，算在 house.world 裡）；B ＝ 並列（house.ext 另一個帳，不算在 house.world）。兩邊從同一個起點（館友先投 7.57 億到館外股），
 // 之後 B 做一次搬出（原型寫在這支檔裡，不是正式程式），再每天跑真的換日（成長、NPC 花錢…），館友每天買賣館外股（情境 P0 進出相等、P1 館友賺：每天淨賣出 3 億、P2 館友賠：每天淨買進 1 億）。
 // 看：搬出那一刻各集團帳有沒有變；兩邊的世界、每天成長差多少；A 在「吃緊」時賣股付不付得出；全館守恆（B 要把海外算進總和）。
-const { load } = require("../../load_shared.cjs"), L = require("../../../tools/content/world_lib.cjs");
+const { load } = require("../../load_shared.cjs"), L = require("../../../tools/content/world/world_lib.cjs");
 const DAYS = +process.argv[2] || 90, fmt = n => Math.round(n).toLocaleString("en-US");
 const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 const npcs = L.readNpcs().filter(n => n.kind !== "trace");

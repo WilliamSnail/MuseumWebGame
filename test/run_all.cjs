@@ -3,7 +3,7 @@
 const path = require("path");
 
 const root = path.join(__dirname, "..");
-require("../tools/content/notices_build.cjs").write(); // shared/game/notices_data.js 不進 git：測試之前先由 content/notices/ 產生
+require("../tools/content/notice/notices_build.cjs").write(); // shared/game/notices_data.js 不進 git：測試之前先由 content/notices/ 產生
 const STEPS = [
   ["規則測試", ["test/game/logic.test.cjs"]],
   ["分頁靜音（開發版、自動化瀏覽器壹律不出聲，11-28）", ["test/game/quiet.test.cjs"]],
@@ -168,7 +168,7 @@ const STEPS = [
   ["npm run fb：按固定動作、存結果、跟上次比（11-15）", ["test/tools/fb_run.test.cjs"]],
   ["Firebase 的固定動作", ["test/tools/fb_task.test.cjs"]],
   ["每週劇情的內容檢查擋得住壞的內容", ["test/story/week_check.test.cjs"]],
-  ["每週劇情的內容（content/weeks、帳本、排程設定）", ["tools/content/week_check.cjs"]],
+  ["每週劇情的內容（content/weeks、帳本、排程設定）", ["tools/content/day/week_check.cjs"]],
   ["館內 NPC 的內容檢查（欄位、名字不重複、預算在那一級而且每位不壹樣、不破梗、不露臉、打包給伺服器，11-14 步驟 3）", ["test/npc/npc_check.test.cjs"]],
   ["館外地圖（打包跟上、兩階亮度、補讀、透明片、新點，11-16）", ["test/web/map.test.cjs"]],
   ["館內 NPC 的純函式（打包給網頁、故事線解鎖、抽展廳旅客、展廳留言、委託人名單一致，11-14）", ["test/npc/npc.test.cjs"]],
@@ -177,7 +177,7 @@ const STEPS = [
   ["延伸世界帳本（六週表、人物線旁證審查）的檢查", ["test/tools/extend_check.test.cjs"]],
   ["同壹週同壹句不重複超過三天（W48 讀者，11-29）", ["test/tools/repeat_check.test.cjs"]],
   ["世界擴展準則的檢查擋得住壞的（定案事實原句、帳本的規則編號、階梯、方向，11-29）", ["test/tools/world_check.test.cjs"]],
-  ["世界擴展準則（定案事實清單和帳本，docs/規劃/劇情/世界擴展準則.md）", ["tools/content/world_check.cjs"]],
+  ["世界擴展準則（定案事實清單和帳本，docs/規劃/劇情/世界擴展準則.md）", ["tools/content/world/canon_check.cjs"]],
   ["引用的文件路徑要存在、搬檔改引用（docs 重整，11-29）", ["test/tools/doc_paths.test.cjs"]],
   ["入口文件要有「最後確認」日期、文件的「壹」自動改（11-29）", ["test/tools/doc_fresh.test.cjs"]],
   ["退役的設定用語（差壹隻、館與館借人補帳）不再當現行設定（決定 0168）", ["test/tools/term_check.test.cjs"]],
