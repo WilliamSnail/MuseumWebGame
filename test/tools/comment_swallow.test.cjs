@@ -1,0 +1,19 @@
+// tools/check/comment_swallow.cjs 的測試：抓得到 12-04、12-05 那四次，舉例用的說明不擋，現在的 repo 是乾淨的
+const assert = require("assert");
+const { swallowed, scanRepo } = require("../../tools/check/comment_swallow.cjs");
+let pass = 0, fail = 0;
+const T = (n, f) => { try { f(); pass++; } catch (e) { fail++; console.log("FAIL", n, "\n   ", e.message); } };
+T("抓得到真的吃掉程式的", () => {
+  assert.ok(swallowed('    if (r.ok) { r.pos.no = q.no; } // 排隊的開倉成交了：寫一句（測試 12-04） else fqNote(F, casFill(T.openFail, { name: x }));'));
+  assert.ok(swallowed('    hold: { on: true }, // 留倉（決定 0172）：台股留倉單平倉課稅 maxLagMin: 3, levByCredit: [[0, 2]], forcePct: 50, interestPct: 0.15,'));
+  assert.ok(swallowed('  const taxRate = x ? 0.3 : y, // 留倉單照一般證交稅 0.3%（決定 0172） taxDue = taxRate > 0 ? Math.max(1, Math.ceil(n)) : 0, tax = Math.min(taxDue, e);'));
+});
+T("說明裡的資料形狀、短的例子不擋", () => {
+  assert.strictEqual(swallowed("// 每筆的樣子：house.npcw.arc[id] = { st, prev, rec, since, end? }"), null);
+  assert.strictEqual(swallowed('// 畫面送 bankDo("stock", { op: "buy"|"sell", id, n })'), null);
+  assert.strictEqual(swallowed('const u = "https://example.com/a"; // 網址裡的 // 不算'), null);
+  assert.strictEqual(swallowed("x = 1; // 純中文說明，後面沒有程式"), null);
+});
+T("現在的 repo 沒有被吃掉的程式", () => { const bad = scanRepo(); assert.deepStrictEqual(bad, []); });
+console.log(`${pass} passed, ${fail} failed（行尾註解吃掉程式）`);
+process.exit(fail ? 1 : 0);

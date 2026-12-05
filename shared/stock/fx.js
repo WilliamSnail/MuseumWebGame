@@ -76,9 +76,13 @@ export function fxPrevClose(doc, day, id) {
   return null;
 }
 // 某一分鐘之後第一個「真的抓到的」價：{ idx, px }（gap 的分鐘跳過）；還沒有就 null。成交都用這個（數值平衡 12-04：只用真的新價成交）
+// 台幣那兩對週壹台北 09:00 前不成交（翊文 12-04：週壹早上台幣還沒反映美元前壹晚的走勢，照方向做穩賺壹點；數值平衡量的）：從 09:00（遊戲日第 240 分鐘）的價起
+export const FX_MON_TWD_IDX = 240;
+const fxMonTwd = (id, day) => /twd$/.test(String(id)) && fxDay(day) && new Date(day + "T00:00:00Z").getUTCDay() === 1;
 export function fxNextReal(doc, id, day, fromIdx) {
   const T = doc && doc.days && doc.days[day], a = T && T.ser && T.ser[id];
   if (!Array.isArray(a)) return null;
+  if (fxMonTwd(id, day)) fromIdx = Math.max(fromIdx, FX_MON_TWD_IDX - 1);
   const gap = new Set((T.gap && T.gap[id]) || []);
   for (let i = Math.max(0, fromIdx + 1); i < a.length; i++) if (!gap.has(i) && a[i] > 0) return { idx: i, px: a[i] };
   return null;

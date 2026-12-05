@@ -177,6 +177,11 @@ export async function playCore(me, email, opts, fn) {
       if (gift) for (const g of gift.list) tx.set(db().doc(`mail/${me.uid}/items/${g.id}`), Object.assign({}, g.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
       for (const d of Object.keys(rvDocs)) tx.set(db().doc("npcReviews/" + d), casReviewsMerge(rvDocs[d], newRv.filter(x => x.day === d), d));
       if (ctx.w.cp && ctx.w.cp.lead) { casCopyLeadMark(ctx.w, ctx.house, day); tx.set(db().doc(`copyLeads/${me.uid}`), casCopySnap(ctx.w, ctx.house, me.nick, day)); } // 帶單者的公開快照（跟單排程讀這份，決定 0169）
+      { // 有留倉單的錢包登記在 levHolds（決定 0172）：玩家不上線時，copyTick 每 syncMin 分鐘幫他掃壹次（每分鐘價只留壹兩天，不能等他回來才看強平）
+        const hasHold = s => !!(s && s.lev && Array.isArray(s.lev.pos) && s.lev.pos.some(p => p && p.hold)), C = ctx.w.cp || {};
+        const holdNow = hasHold(ctx.w) || hasHold(C.lead) || Object.values(C.f || {}).some(hasHold);
+        if (ctx.w.lev && holdNow !== !!ctx.w.lev.hf) { ctx.w.lev.hf = holdNow; if (holdNow) tx.set(db().doc(`levHolds/${me.uid}`), { nick: me.nick || "", at: Date.now() }); else tx.delete(db().doc(`levHolds/${me.uid}`)); }
+      }
       for (const [p, o] of ctx.extraDocs) tx.set(db().doc(p), o);
       put(tx, walletRef(me.uid), ctx.w);
       put(tx, houseRef(), ctx.house);

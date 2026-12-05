@@ -19,7 +19,7 @@ import { addDays, mdShift, todayStr } from "../../../../shared/core/logic.js";
 import { casNum, casPx } from "../../../../shared/casino/core.js";
 import { casLevSizeOf } from "../../../../shared/casino/stock_lev.js";
 import { flowPane } from "./bank_flow.js";
-import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { UNIT_TABS, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
+import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js"; import { UNIT_TABS, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
 import { stNm } from "./bank_emo.js"; import { copyHelp, copyPane } from "./bank_copy.js"; // 跟單（決定 0169）
 import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
 import { fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
@@ -43,7 +43,7 @@ const TAB_ICON = {
   flow: SVG('<circle cx="12" cy="12" r="2.2"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="12" cy="20" r="1.6"/><path d="M6.4 7.2 10 10.6M17.6 7.2 14 10.6M12 14.2V18.2"/>'), // 中心往外的幾條線（金流 hub）
 };
 const TABS = [["report", "財報"], ["flow", "金流"], ["stock", "股票"], ["fx", "外匯"], ["copy", "跟單"], ["save", "存款"], ["loan", "借款"], ["bond", "館債"], ["auction", "拍賣"]]; // 拍賣不是這個廳的頁籤：按了直接進畫廊的「拍賣」頁籤（翊文 11-14） // 翊文 11-14：財報最左邊第一個，第二個是股票
-const pctText = p => `${(p * 100).toFixed(p * 100 % 1 ? 1 : 0)}%`;
+const pctText = p => `${+(p * 100).toFixed(3)}%`; // 到小數三位：0.02% 不能寫成 0.0%
 
 // ---------- 示範資料（伺服器還沒給 bankHall 的時候用；格式照 Yuga 說的 bankHall） ----------
 // 示範用的盤中價（每分鐘壹個）：固定種子的小隨機漫步
@@ -597,15 +597,17 @@ function levTrade(v, S, cur, act = bankDo) {
   const liq = cur.price * (long ? 1 - L.force / lev : 1 + L.force / lev), liqPct = L.force / lev * 100; // 強平價離現價幾 %：停損要比這個近
   const stopP = () => (f.stopOn && f.stop > 0 ? Math.round(cur.price * (long ? 1 - f.stop / 100 : 1 + f.stop / 100) * 100) / 100 : null), takeP = () => (f.takeOn && f.take > 0 ? Math.round(cur.price * (long ? 1 + f.take / 100 : 1 - f.take / 100) * 100) / 100 : null);
   const ocoBad = () => (f.stopOn && f.stop >= liqPct ? `停損要比強平價更靠近現價：最多 ${(liqPct - 0.1).toFixed(1)}%。` : "");
-  const costOf = (pos, mg) => Math.ceil(pos * RT.fee) + Math.ceil((long ? pos - mg : pos) * (long ? RT.interest : RT.borrow)), costName = "手續費＋" + (long ? "利息" : "借券費");
-  const doOpen = () => act("stock", { op: "open", id: cur.id, dir: f.dir, lev, margin: Math.min(f.margin, maxMargin), stopPct: stopP() ? f.stop : null, takePct: takeP() ? f.take : null }); // 伺服器照成交價算停損停利價（11-19）
+  const HL = L.hold, canHold = !!(HL && HL.on && (HL.mks || []).includes(cur.market)), hold = canHold && !!f.hold; const R = hold ? { ...RT, fee: RT.fee + (cur.market === "us" ? (HL.usFeePct || 0) / 100 : 0), tax: cur.market === "tw" ? (HL.twTaxPct || 0) / 100 : RT.tax } : RT; // 留倉：只有伺服器說能留的市場（台股、美股）；R ＝ 留倉的費用（美股多收手續費、台股平倉照一般證交稅）
+  const HR = canHold ? (HL.rates && HL.rates[cur.market]) || HL : null, rates = HR ? `做多 借的錢 ${HR.interest}%＋部位 ${HR.keep || 0}%／放空 部位 ${HR.borrow}%` : "", perNight = sz => (hold ? (long ? nightFee(sz.pos - sz.mg, HR.interest) + nightFee(sz.pos, HR.keep || 0) : nightFee(sz.pos, HR.borrow)) : 0); // 做多另收持有成本（決定 0172）
+  const costOf = (pos, mg) => Math.ceil(pos * R.fee) + Math.ceil((long ? pos - mg : pos) * (long ? RT.interest : RT.borrow)), costName = "手續費＋" + (long ? "利息" : "借券費");
+  const doOpen = () => act("stock", { op: "open", id: cur.id, dir: f.dir, lev, margin: Math.min(f.margin, maxMargin), stopPct: stopP() ? f.stop : null, takePct: takeP() ? f.take : null, ...(hold ? { hold: true } : null) }); // 伺服器照成交價算停損停利價（11-19）
   const open = () => {
     const sz = levSize(Math.min(f.margin, maxMargin)), mg = sz.mg, pos = sz.pos;
     if (sz.qty < 1) { note("保證金不夠買壹股，加壹點再開。", "bad"); return; }
-    confirmTrade(`${long ? "開多單" : "開空單"} ${stNm(cur)} ${lev}×`, [
+    confirmTrade(`${long ? "開多單" : "開空單"} ${stNm(cur)} ${lev}×${hold ? "（留倉）" : ""}`, [
       ["股數", `${fmt(sz.qty)} 股（每股 ${fp(cur.price)}）`], ["保證金（先扣）", fmt(mg)], ["部位", fmt(pos)], [costName + "（約）", fmt(costOf(pos, mg))],
       ["強制平倉價（約）", fp(liq), "warn"], stopP() ? ["停損價", fp(stopP())] : null, takeP() ? ["停利價", fp(takeP())] : null,
-      ["今天一定平倉", cur.market === "tw" ? "台股 13:30 前" : "23:30 前"]], long ? "確認開多單" : "確認開空單", doOpen);
+      ...(hold ? holdLines(rates, perNight(sz)) : [["今天壹定平倉", cur.market === "tw" ? "台股 13:30 前" : "23:30 前"]])], long ? "確認開多單" : "確認開空單", doOpen);
   };
   const why = maxLev <= 0 ? (L.usWhy || "這個市場現在不能開槓桿。") : (L.lagWhy && L.lagWhy[cur.id]) ? L.lagWhy[cur.id] : halt ? haltText(S, cur) : L.opensLeft != null && L.opensLeft < 1 ? `今天開倉的筆數用完了（壹天最多 ${L.opensMax || 3} 筆），明天再來。` : maxMargin < 100000 ? (v.cash < 100000 ? "錢不夠付保證金。" : "本金上限到了，先平掉壹些。") : "";
   let ticket = null; // 停損停利打字時只重算下單單，不整頁重畫
@@ -615,17 +617,19 @@ function levTrade(v, S, cur, act = bankDo) {
     chips: [100000, 500000, 1000000, 5000000].map(n => [`${n / 10000} 萬`, n]).concat([["全部", maxMargin]]), extra: h("div", { class: "bank-ocos" }, oco("stopOn", "stop", "順便設停損", "虧"), oco("takeOn", "take", "順便設停利", "賺")),
     why: m => why || (m > maxMargin ? `保證金最多 ${fmt(maxMargin)}。` : ocoBad() || (m && levSize(m).qty < 1 ? "保證金不夠買壹股，加壹點再開。" : "")),
     rows: m => { const sz = levSize(Math.min(m, maxMargin)); return [["部位", m ? fmt(sz.pos) : "—", "total"], m ? [`＝ ${fmt(sz.qty)} 股 × ${fp(cur.price)}（${lev}× 保證金 ${fmt(sz.mg)}）`, "", "note"] : null,
-      [costName, m ? fmt(costOf(sz.pos, sz.mg)) : "—"], [`${RT.fee > 0 ? "手續費 " + pctText(RT.fee) : "免手續費"}，${long ? "利息 " + pctText(RT.interest) : "借券費 " + pctText(RT.borrow)}${RT.tax > 0 ? "；平倉另扣當沖證交稅 " + pctText(RT.tax) : ""}`, "", "note"],
+      [costName, m ? fmt(costOf(sz.pos, sz.mg)) : "—"], [`${R.fee > 0 ? "手續費 " + pctText(R.fee) : "免手續費"}，${long ? "利息 " + pctText(R.interest) : "借券費 " + pctText(R.borrow)}${R.tax > 0 ? (hold ? "；平倉另扣證交稅 " : "；平倉另扣當沖證交稅 ") + pctText(R.tax) : ""}`, "", "note"],
+      hold ? ["每晚過夜費（約）", m ? fmt(perNight(sz)) : "—"] : null,
       ["強制平倉價（約）", fp(liq), "warn"], [`保證金剩 ${Math.round(L.force * 100)}% 就平倉`, "", "note"], stopP() ? ["停損價", fp(stopP())] : null, takeP() ? ["停利價", fp(takeP())] : null]; },
-    goText: () => (why ? "現在不能開" : `${long ? "開多單" : "開空單"} ${lev}×`), onGo: open });
+    goText: () => (why ? "現在不能開" : `${long ? "開多單" : "開空單"} ${lev}×${hold ? "（留倉）" : ""}`), onGo: open });
   return [
     seg([["long", "做多"], ["short", "放空"]], f.dir, k => { f.dir = k; rerender(); }, "side"),
+    canHold ? holdPick(seg, hold, x => { f.hold = x; rerender(); }, rates) : null,
     pickRow("倍數", Array.from({ length: Math.max(0, Math.min(10, Math.floor(shownLev))) }, (_, i) => [i + 1, i + 1 > maxLev ? (S.credit && S.credit.nextText) || "信用等級還沒解鎖這個倍數" : ""]), lev, n => { f.lev = n; rerender(); }, n => `${n}×`),
     ticket,
     S.credit ? h("p", { class: "bank-meta sm bank-creditline" }, `信用 ${S.credit.level} 級・最高 ${S.credit.maxLev}×・本金 ${fmt(Math.round(S.credit.posUsed / 10000))} 萬／${fmt(Math.round(S.credit.posLimit / 10000))} 萬`) : null,
     S.credit && S.credit.nextText ? h("p", { class: "bank-meta sm bank-nextunlock" }, S.credit.nextText) : null,
     L.owedText || L.owed > 0 ? h("p", { class: "bank-stale" }, h("b", null, "欠條　"), L.owedText || `今天賺的超過館方當天能賠的上限，還有 ${fmt(L.owed)} 記成欠條，明天補發。`) : null,
-    h("p", { class: "bank-meta sm" }, `${L.opensLeft != null ? `今天還能開 ${L.opensLeft} 筆。` : ""}當天一定平倉：${cur.market === "tw" ? "台股 13:30" : "23:30"} 前沒平，系統會替你平。`)];
+    h("p", { class: "bank-meta sm" }, `${L.opensLeft != null ? `今天還能開 ${L.opensLeft} 筆。` : ""}${hold ? "留倉單隨時可以平。" : `當天壹定平倉：${cur.market === "tw" ? "台股 13:30" : "23:30"} 前沒平，系統會替你平。`}`)];
 }
 // ---------- 交易：掛單（限價買、限價賣、停損賣） ----------
 const KIND_TEXT = { buy: "限價買", sell: "限價賣", stop: "停損賣" };
@@ -654,11 +658,12 @@ function positionCard(S, p, list, act = bankDo) {
   const roi = p.margin > 0 ? p.pnl / p.margin * 100 : 0, move = p.entry > 0 && price > 0 ? (price / p.entry - 1) * 100 : 0, toLiq = price > 0 && liq > 0 ? (liq / price - 1) * 100 : 0;
   const sg = v => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}%`;
   return h("div", { class: "bank-pos" + (danger ? " danger" : "") },
-    h("div", { class: "bank-pos-h" }, h("b", null, stNm({ id: p.sid, name: p.name || st.name })), h("i", { class: "bank-dir " + (long ? "long" : "short") }, `${long ? "做多" : "放空"} ${p.lev}×`), h("span", { class: "bank-pos-pnl " + (p.pnl > 0 ? "up" : p.pnl < 0 ? "down" : "") }, `${p.pnl > 0 ? "▲ +" : p.pnl < 0 ? "▼ −" : ""}${fmt(Math.abs(p.pnl))}`, h("small", { class: "bank-pos-pct", title: "賺賠占保證金的比例" }, ` ${roi > 0 ? "+" : roi < 0 ? "−" : ""}${Math.abs(roi).toFixed(1)}%`))),
+    h("div", { class: "bank-pos-h" }, h("b", null, stNm({ id: p.sid, name: p.name || st.name })), h("i", { class: "bank-dir " + (long ? "long" : "short") }, `${long ? "做多" : "放空"} ${p.lev}×`), p.hold ? holdTag() : null, h("span", { class: "bank-pos-pnl " + (p.pnl > 0 ? "up" : p.pnl < 0 ? "down" : "") }, `${p.pnl > 0 ? "▲ +" : p.pnl < 0 ? "▼ −" : ""}${fmt(Math.abs(p.pnl))}`, h("small", { class: "bank-pos-pct", title: "賺賠占保證金的比例" }, ` ${roi > 0 ? "+" : roi < 0 ? "−" : ""}${Math.abs(roi).toFixed(1)}%`))),
     h("p", { class: "bank-pos-m" }, h("span", null, `保證金 ${fmt(p.margin)}`), h("span", null, `進場 ${fp(p.entry)}`), h("span", null, `現價 ${fp(price)}（`, h("b", { class: "bank-pos-mv " + (move > 0 ? "up" : move < 0 ? "down" : ""), title: "股價比進場價漲或跌（紅漲綠跌，不管做多放空）" }, sg(move)), "）"), h("span", { class: "warn" }, `強平價 ${fp(liq)}（還差 ${Math.abs(toLiq).toFixed(1)}%）`)),
     h("div", { class: "bank-ratio", role: "img", "aria-label": `維持率 ${Math.round(p.ratio * 100)}%` }, h("i", { style: { width: meter * 100 + "%" } }), h("span", null, `維持率 ${Math.round(p.ratio * 100)}%`)),
+    p.hold ? holdInfo(p) : null,
     danger ? h("p", { class: "bank-why" }, `保證金快不夠了：剩 ${Math.round(force * 100)}% 就會被強制平倉。`) : null,
-    h("div", { class: "bank-pos-f" }, h("small", { class: p.stop || p.take ? "has-oco" : "" }, `${p.stop || p.take ? `停損 ${p.stop ? fp(p.stop) : "—"}・停利 ${p.take ? fp(p.take) : "—"}` : `${p.market === "tw" ? "台股 13:30" : "23:30"} 前沒平，系統會替你平`}`),
+    h("div", { class: "bank-pos-f" }, h("small", { class: p.stop || p.take ? "has-oco" : "" }, `${p.stop || p.take ? `停損 ${p.stop ? fp(p.stop) : "—"}・停利 ${p.take ? fp(p.take) : "—"}` : p.hold ? "不會收盤自動平倉" : `${p.market === "tw" ? "台股 13:30" : "23:30"} 前沒平，系統會替你平`}`),
       btn("停損停利", () => editOco(S, p, price, act), "small bank-btn", { disabled: stockHalt(S, st) ? true : null }),
       btn("平倉", () => act("stock", { op: "close", pid: p.id }), "small bank-btn gold", { disabled: stockHalt(S, st) ? true : null })));
 }
@@ -673,8 +678,8 @@ function editOco(S, p, price, act) {
 }
 function positionsPanel(S) {
   if (!S.lev) return null;
-  const ps = S.positions || [];
-  return panel("我的部位", ps.length ? `${ps.length} 筆・當天一定平倉` : "當沖：當天開、當天平", ps.length ? h("div", { class: "bank-poslist" }, ps.map(p => positionCard(S, p, S.list))) : h("p", { class: "bank-empty-dark" }, "目前沒有槓桿或放空的部位。"));
+  const ps = S.positions || [], held = ps.filter(p => p.hold).length;
+  return panel("我的部位", ps.length ? `${ps.length} 筆・${held ? `留倉 ${held} 筆` : "當天壹定平倉"}` : S.lev.hold && S.lev.hold.on ? "當沖當天平，台股、美股可以留倉" : "當沖：當天開、當天平", ps.length ? h("div", { class: "bank-poslist" }, ps.map(p => positionCard(S, p, S.list))) : h("p", { class: "bank-empty-dark" }, "目前沒有槓桿或放空的部位。"));
 }
 function ordersPanel(S) {
   if (!S.orders) return null;
@@ -1083,7 +1088,7 @@ function helpSections(v) {
       ["股息和配股", [
         "館外股有配息的，除息日開始時你手上有的股數，每股領真實的現金股利（照遊戲價的倍數、美股照當天匯率換算），錢由海外付，扣股利所得稅：台股 30.11%（分離課稅 28% ＋ 二代健保 2.11%）、美股 30%，稅進公共機構的稅收。",
         "除息當天才買的不領，也買在掉完股利的價。除權（配股）：除權前持有的人多配股數，零股用現金補。",
-        "槓桿部位當天結束，不會跨過除息日，所以沒有股息。"]],
+        "當沖部位當天結束，不會跨過除息日，所以沒有股息。留倉部位在除息日調進場價（做多等於領了稅後股利，放空等於付了全額股利），見「槓桿」那壹頁。"]],
       ["賣股還債", [
         "有欠款（錢包是負的，或有可以還的借款）時，可以選「賣股還債」：賣的錢直接拿去補負數、照到期順序還借款，不進錢包。",
         "賣股還債不受每天賣出的上限、也不算進今天的額度；手續費和稅照收。按「賣到夠還」會算好要賣幾股。"]],
@@ -1116,6 +1121,16 @@ function helpSections(v) {
         "當沖：收盤前沒平，系統自動幫你平倉。",
         `台股收盤（${twClose}）用官方收盤價平倉，可能跟你看到的最後一個價不一樣。`,
         "停損、停利要比強平價更靠近現價才有用；放空的方向相反。"]],
+      ["留倉（過夜）", [
+        "台股、美股開倉時可以選「留倉」；館內股、集團股只能當沖。已經開的當沖單不能改成留倉。倍數、本金上限、壹天淨賺上限跟當沖壹樣。",
+        "留倉不會收盤自動平倉，隨時可以自己平。",
+        `每過壹晚（05:00 換日）收壹次過夜費：做多收借的錢的利息（台股 ${pc(L.byMk.tw.interestPct)}、美股 ${pc(L.byMk.us.interestPct)}），再加部位的持有成本 ${pc(NUM.casino.stock.holdPct)}（跟現股壹樣）；放空收借券費（台股 ${pc(L.byMk.tw.borrowPct)}、美股 ${pc(L.byMk.us.borrowPct)}）。週末算 3 晚，休市的日子也算。`,
+        `台股留倉單平倉照壹般證交稅 ${pc(L.hold.twTaxPct)}（當沖 ${pc(L.byMk.tw.taxPct)}）；美股留倉單開倉、平倉各多收 ${pc(L.hold.usFeePct)} 手續費。`,
+        "籌碼不夠付過夜費，從保證金扣；扣到強平線就強制平倉。",
+        "開盤第壹個價就穿過強平線、停損、停利，就用那個價平倉。跳空賠超過保證金的部分記成壹筆借款，照借款規則還；這筆還清之前不能開新的留倉（當沖可以）。",
+        "除息：做多的進場價減「扣稅後」的股利（等於領了稅後股利），放空減全額（等於付了股利）；停損停利減全額。配股：價格除以配股比、股數乘上去。",
+        "不上線也會結算：有留倉的帳戶每 10 分鐘自動檢查壹次強平、停損停利和過夜費，照時間順序算。",
+        "帶單帳戶開留倉，跟的人也開留倉；過夜費各付各的。"]],
     ] },
     { id: "inshop", name: "館內股", blocks: [
       ["價錢怎麼動", [

@@ -11,6 +11,7 @@ const { asUser } = require("./emu_lib.cjs");
 const { adminDb, usDoc, parseRels, fullTime, bookNow } = require("./qa_copy.cjs");
 const { seedDoc, tickDoc, showFx } = require("./qa_fx.cjs");
 const { setPath } = require("./emu_doc.cjs");
+const { fakeClock } = require("./qa_clock.cjs");
 const ROOT = path.join(__dirname, "..", "..");
 
 // 一個伺服器回應壓成一行：成不成、理由、說了什麼、提示、籌碼
@@ -25,17 +26,37 @@ function brief(r) {
   return bits.join(" ");
 }
 
+// 假行情文件：今天整天填同一個倍數（usDoc），之前的日子收在 days（最多 8 天）
+function mktDoc(old, day, ids, len, rels, closed) {
+  const doc = usDoc(old, day, ids, len, rels, closed), days = Object.assign({}, (old && old.days) || {});
+  if (old && old.day && old.day !== day) days[old.day] = { openIdx: old.openIdx, closed: old.closed, ser: old.ser };
+  delete days[day];
+  for (const k of Object.keys(days).sort().slice(0, -8)) delete days[k];
+  return Object.assign(doc, { days });
+}
+
 async function makeQa(set, log = console.log) {
   const G = load(), db = await adminDb(set), who = new Map();
   const user = async nick => { if (!who.has(nick)) who.set(nick, await asUser(set, nick)); return who.get(nick); };
   const day = () => G.taipeiDay(Date.now());
   const walletRef = async nick => db.doc(`casinoWallets/${(await user(nick)).uid}`);
+  const clock = fakeClock();
+  const fnMod = n => import(pathToFileURL(path.join(ROOT, "functions", ...n.split("/"))).href);
   const q = {
     G, db, user,
+    // 假時鐘（台北時間 "2026-12-07 10:00"，或往後幾分鐘）。挪了之後 q.casino 在這個行程裡直接叫賭場函式（模擬器的 Functions 還是真的時間）
+    clock(s) { const t = typeof s === "number" ? clock.advance(s) : clock.set(s); log(`── 時間 ${new Date(t + 8 * 3600000).toISOString().slice(0, 16).split("T").join(" ")}（台北）`); return t; },
     uid: async nick => (await user(nick)).uid,
     // 叫一個 Function（用這個人的身分）。回傳 result
     async call(nick, fn, data) {
-      const x = await (await user(nick)).call(fn, data), r = x && x.result !== undefined ? x.result : x;
+      let x;
+      if (clock.on) {
+        const file = { casino: "casino/casino.js", casinoCopy: "casino/copy.js" }[fn];
+        if (!file) throw new Error("假時鐘只接了 casino、casinoCopy：" + fn);
+        const uid = (await user(nick)).uid, m = await fnMod(file);
+        try { x = await m[fn].run({ data, auth: { uid, token: {} } }); } catch (e) { x = { error: { message: e.message } }; }
+      } else x = await (await user(nick)).call(fn, data);
+      const r = x && x.result !== undefined ? x.result : x;
       log(`${nick} ${fn} ${data && data.act || data && data.op || ""} → ${brief(r)}`);
       return r;
     },
@@ -66,13 +87,15 @@ async function makeQa(set, log = console.log) {
       log(`匯率第 ${doc.idx} 分鐘${opt.gap ? "（抓不到）" : ""}：${G.FX_IDS.map(id => `${id.slice(3)} ${doc.px[id]}`).join("、")}`);
       return doc;
     },
-    // 美股假行情：{ greeneye: 1.05 }；{ closed: true } 休市
+    // 台股、美股假行情：q.market({ greeneye: 1.05 })、q.market({ handbrain: 0.5 }, { mk: "tw" })；{ closed: true } 休市。換了遊戲日，舊的那天留在 days
     async market(rels = {}, opt = {}) {
-      const list = Object.entries(rels).map(([k, v]) => `${k}=${v}`), ref = db.doc("stocksUs/latest"), d = G.usNyDay(Date.now());
-      const gameDay = day(), doc = usDoc((await ref.get()).data() || null, gameDay, G.US_IDS, G.mkLen("us", gameDay), parseRels(list, G.US_IDS), !!opt.closed);
+      const mk = opt.mk === "tw" ? "tw" : "us", ids = mk === "tw" ? G.TW_IDS : G.US_IDS, list = Object.entries(rels).map(([k, v]) => `${k}=${v}`), ref = db.doc(mk === "tw" ? "stocksTw/latest" : "stocksUs/latest");
+      const gameDay = day(), doc = mktDoc((await ref.get()).data() || null, gameDay, ids, G.mkLen(mk, gameDay), parseRels(list, ids), !!opt.closed);
       await ref.set(Object.assign(doc, { updatedAt: Date.now() }));
-      log(`美股 ${gameDay}（美東 ${d}）${opt.closed ? "休市" : "開盤中"} ${list.join(" ")}`);
+      log(`${mk === "tw" ? "台股" : "美股"} ${gameDay} ${opt.closed ? "休市" : "有行情"} ${list.join(" ")}`);
     },
+    // 留倉掃描（copyTick 裡的那段，玩家不上線時幫他結算）
+    async holdRun() { const m = await fnMod("casino/copy.js"), n = G.NUM.casino.copy.syncMin, r = await m.holdRun(fullTime(Date.now(), n)); log(`holdRun → ${r || "沒有"}`); return r; },
     // 跟單的每分鐘排程；full ＝ 當作整 10 分鐘那次
     async copyRun(full) {
       const m = await import(pathToFileURL(path.join(ROOT, "functions", "casino", "copy.js")).href), t = Date.now(), n = G.NUM.casino.copy.syncMin;
@@ -92,10 +115,10 @@ async function main() {
   if (!file) throw new Error("用法：npm run qa:run -- --set 6 情境檔.cjs（寫法看 tools/dev/qa_run.cjs 開頭）");
   const scenario = require(path.resolve(file));
   if (typeof scenario !== "function") throw new Error("情境檔要 module.exports = async q => { … }");
-  const t0 = Date.now();
+  const t0 = performance.now(); // 不用 Date.now()：情境裡可能挪了假時鐘
   await scenario(await makeQa(set));
-  console.log(`跑完，${((Date.now() - t0) / 1000).toFixed(1)} 秒`);
+  console.log(`跑完，${((performance.now() - t0) / 1000).toFixed(1)} 秒`);
   process.exit(0);
 }
 if (require.main === module) main().catch(e => { console.error("✗", e.stack || e.message); process.exit(1); });
-module.exports = { makeQa, brief };
+module.exports = { makeQa, brief, mktDoc };

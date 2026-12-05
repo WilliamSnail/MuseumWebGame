@@ -87,6 +87,7 @@ function stop() {
     } catch (e) { /* 沒有設定檔：沒開過這套 */ }
   }
 
+  fs.rmSync(PID_FILE, { force: true }); // 紀錄刪掉：不然下次開會誤報「好像開著」
   console.log(`第 ${SET} 套關了。`);
 }
 // 誰開的：記在 pid 檔裡（資料夾、時間），別人想開同壹套時看得到是誰在用

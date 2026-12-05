@@ -9,6 +9,11 @@ export const CAS_STOCK_LEV = {
   levBad: "倍數只能選 1～{max}。",
   qtyBad: "股數要是正整數。",
   debt: "你有逾期的借款或欠款，先還清再開槓桿單。",
+  holdNo: "這個市場不能留倉（館內股、集團股只能當沖）。", // 槓桿留倉（docs/規劃/經濟/槓桿留倉規劃.md）
+  holdLev: "外匯留倉最多 {max} 倍。",
+  gapDebt: "跳空記下的借款還沒還清，先還清才能開新的留倉單。",
+  nightNote: "「{name}」{side} 留倉過夜 {n} 晚，收過夜費 {fee}。",
+  gapLoan: "「{name}」跳空賠超過保證金 {n}，記成壹筆借款，{due} 前要還 {owe}。",
   opens: "今天的開倉次數用完了（壹天最多 {n} 筆），明天再開。",
   cool: "這壹檔剛平倉，要再等 {n} 分鐘才能再開。",
   posLimit: "放進槓桿的本金合計不能超過 {limit}（你的信用 {level} 級）；你現在放了 {used}，這壹筆要 {add}。",
@@ -24,7 +29,7 @@ export const CAS_STOCK_LEV = {
   closeOk: "平倉「{name}」{side}，每股 {px}，{pnlWord} {pnl}，拿回 {back}（手續費 {fee}{taxText}）。",
   liqNote: "「{name}」{side} 碰到強制平倉價，在每股 {px} 平倉，拿回 {back}。",
   fxCloseNote: "「{name}」{side} 平倉成交了，匯率 {px}，拿回 {back}。", // 外匯排隊的平倉（測試 12-04：原本成交了沒有提示）
-  flatNote: "「{name}」{side} 收盤了，在每股 {px} 自動平倉（槓桿單和放空單不過夜），拿回 {back}。",
+  flatNote: "「{name}」{side} 收盤了，在每股 {px} 自動平倉（當沖單不過夜），拿回 {back}。",
   stopBad: "停損價、停利價要是正整數（不設就留空）。",
   stopLong: "做多的停損價要低於現價 {px}。",
   stopShort: "放空的停損價要高於現價 {px}。",

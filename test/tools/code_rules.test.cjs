@@ -169,4 +169,13 @@ function T9() {
   const bad = R.checkTestShared(Object.keys(src), f => src[f]);
   assert.deepStrictEqual(bad.map(b => b.split(":")[0]), ["test/a.test.cjs", "test/b.test.cjs", "test/c.test.cjs", "test/f.test.cjs"], bad.join("\n"));
 }
+{ // 13. 行尾註解不准吞掉程式（12-05）
+  const src = {
+    "shared/bad.js": ["export function f(r) { if (r.ok) { g(); } // 成交寫一句 else note(F, r.why);", "}"].join(String.fromCharCode(10)),
+    "shared/bad2.js": ["export function f(r) { if (r) { g(); } // 說明 else { h() }", "}"].join(String.fromCharCode(10)),
+    "shared/good.js": ["export function f(r) { if (r) { g(); } else note(r); } // 不然就寫一句（else 那條）", 'export const s = "// else x();"; // or else nothing'].join(String.fromCharCode(10)),
+  };
+  const bad = R.checkSwallow(Object.keys(src), f => src[f]);
+  assert.deepStrictEqual(bad.map(b => b.split(":")[0]), ["shared/bad.js", "shared/bad2.js"], bad.join(" | "));
+}
 console.log("程式的規矩的測試都過了");

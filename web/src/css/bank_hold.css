@@ -1,0 +1,11 @@
+/* 槓桿留倉（rooms/bank/bank_hold.js）：當沖／留倉切換、過夜說明、「留倉」標、部位卡的過夜資訊。股票和外匯共用 */
+.bank-hold-pick { display: grid; gap: 6px; min-width: 0; }
+.bank-segs.kind.bk-kinds.bank-hold-tabs { margin-top: 8px; }
+.bank-segs.kind.bk-kinds.bank-hold-tabs .bank-seg { min-height: 40px; font-size: .9375rem; }
+.bank-hold-note { display: grid; gap: 2px; margin: 0; padding: 8px 12px 8px 26px; border-radius: 8px; border: 1px solid #F0C469; background: rgba(240, 196, 105, .13); font-size: var(--type-small, .75rem); line-height: 1.5; color: #F7EBCB; }
+.bank-hold-note li.warn { color: #FFB4A6; font-weight: 700; }
+.bank-hold-tag { padding: 1px 8px; border-radius: 99px; background: #F0C469; color: #2A1D05; font-size: var(--type-small, .75rem); font-style: normal; font-weight: 800; white-space: nowrap; }
+.bank-hold-info { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; font-size: var(--type-small, .75rem); color: #F3E3B0; }
+.bank-pos-h .bank-dir { white-space: nowrap; }
+/* 手機：有「留倉」標的那排放不下就換行，名字和倍數不要被擠成兩行 */
+.bank-pos-h:has(.bank-hold-tag) { flex-wrap: wrap; row-gap: 4px; }
