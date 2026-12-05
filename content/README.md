@@ -476,4 +476,4 @@ content/
 ## 其他資料夾（11-29 補）
 
 - `content/lyrics/`：歌詞和時間軸（深夜大廳的歌；對時看 `docs/操作/歌詞對時.md`）。
-- `content/map/`：館外地圖的內容（`map_pack` 打包；決定 0097）。
+- `content/map/`：館外地圖的內容（`map_pack` 打包；決定 0174）。
