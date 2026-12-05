@@ -1,6 +1,6 @@
 // ================================================================
 //  線索 → 你看懂了（每週劇情的神秘線；規則給網頁和伺服器共用，不碰 DOM）
-//  內容怎麼寫：content/README.md「線索和看懂」；排程怎麼用：content/排程說明.md 一之四
+//  內容怎麼寫：content/README.md「線索和看懂」；排程怎麼用：content/schedule/README.md 一之四
 //    dN.json 裡，書、房間（adds）、今日特展的畫（show.works）可以加 "clue": "c-xxx"
 //    dN.json 的 "understand": [{ id: "u-xxx", need: ["c-a", …], from, text, hint }]
 //  存檔：P.clues = { 線索 id: 拿到的日期 }；看懂了的寫進 P.understood（跟《看懂的事》同壹本）

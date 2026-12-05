@@ -475,7 +475,7 @@ export async function casReport() {
     const doc = { day, at: t, snap, diff: casBookDiff(prev && prev.snap, snap), prevDay: prev ? prev.day : null, opening: ob.opening, wfix: true, openingFix: ob.fix }; // 已知世界有帳的第壹天：起始的池子算進開場總和（規劃 2.12）
     doc.gdp = casGdpOf(doc.diff); // 館內 GDP（活動量，shared/casino/gdp.js）
     const hist = olds.filter(o => o.gdp && o.diff).map(o => ({ from: o.diff.from, to: o.day, total: o.gdp.total })).concat([{ from: doc.diff.from, to: day, total: doc.gdp.total }]);
-    const ext = casGdpExt(ECONOMY, day); // 已知世界的景氣（content/economy.json，每日排劇情的排程更新）
+    const ext = casGdpExt(ECONOMY, day); // 已知世界的景氣（content/world/economy.json，每日排劇情的排程更新）
     doc.index = casGdpIndex(hist, prev && prev.index ? prev.index.bIn : 0, snap.active7, ext.b);
     doc.ext = { ok: ext.ok, quarter: ext.quarter || "", stale: !!ext.stale, yoy: ext.ok ? ext.yoy : 0 };
     doc.gap = casBookGap(snap, doc.opening);

@@ -1,5 +1,5 @@
 // 每日排程有沒有跑起來（11-22，Yuga 排程檢視第 5 項）：每天台灣 09:30（排程 08:23 開跑）看一次，今天的 dN.json 還沒在 main 上、也沒有開著的 PR 帶它，就寫進 GitHub issue「自動流程失敗通報」（跟 actions_health 同一則）。
-// 排程完全沒跑起來（雲端沒醒、PR 沒開）以前沒有人會知道。暫停中（content/排程設定.json 的 pause、pauseWeeks）不檢查。
+// 排程完全沒跑起來（雲端沒醒、PR 沒開）以前沒有人會知道。暫停中（content/schedule/settings.json 的 pause、pauseWeeks）不檢查。
 //   node tools/check/schedule_health.cjs            本機看用（要有 gh 才看得到開著的 PR；沒有 gh 就只看 main 上有沒有）
 //   node tools/check/schedule_health.cjs --issue    缺了就開 issue 或在開著的那則下面留言（.github/workflows/schedule-health.yml 用）
 //   node tools/check/schedule_health.cjs --date 2026-11-23   指定日期（測試）
@@ -19,7 +19,7 @@ function scheduleCheck({ date, week, weekday, paused, onMain, openPrFiles = [], 
 function gather(date, G) {
   const { spawnSync } = require("../dev/child.cjs");
   const week = G.isoWeek(date), weekday = G.dow ? G.dow(date) : ((new Date(date + "T00:00:00Z").getUTCDay() + 6) % 7) + 1;
-  let settings = null; try { settings = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "排程設定.json"), "utf8")); } catch (e) { /* 沒有設定檔＝沒暫停 */ }
+  let settings = null; try { settings = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "schedule", "settings.json"), "utf8")); } catch (e) { /* 沒有設定檔＝沒暫停 */ }
   const paused = !!(settings && (settings.pause === true || (Array.isArray(settings.pauseWeeks) && settings.pauseWeeks.includes(week))));
   let openPrFiles = [];
   const r = spawnSync("gh", ["pr", "list", "--state", "open", "--limit", "50", "--json", "number,files"], { encoding: "utf8" });

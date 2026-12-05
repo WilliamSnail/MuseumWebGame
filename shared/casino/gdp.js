@@ -1,5 +1,5 @@
 // ================================================================
-//  館內 GDP 和景氣指數（11-13，數值平衡；docs/規劃/經濟/經濟體系規劃.md 2.7 節，翊文同意）
+//  館內 GDP 和景氣指數（11-13，數值平衡；docs/規劃/經濟/經濟體系規劃/README.md 2.7 節，翊文同意）
 //  純函式，只讀每天快照相減的結果（shared/casino/book.js 的 casBookDiff）。
 //  為什麼用「活動量」不用金額：拚經濟一次撥多少、21 點一把賺賠都是亂數，直接加金額，每週成長率的標準差有 34～59%，景氣指數等於擲硬幣
 //  （test/sim/sim_gdp.cjs）。所以每項活動用「次數 × 固定的標準值」，運氣不算進去。
@@ -62,7 +62,7 @@ export function casGdpIndex(hist, prevBIn, active, bExt = 0) {
   return out;
 }
 
-// ---------- 外部景氣（content/economy.json，每日排劇情的排程更新） ----------
+// ---------- 外部景氣（content/world/economy.json，每日排劇情的排程更新） ----------
 // econ：{ gdp: { quarter, yoy, history[…最近四季，最後一個是最新], published } }。回傳 { b（−1～+1）, ok, quarter, yoy, mean }
 export function casGdpExt(econ, day) {
   const K = NUM.casino.gdp, g = econ && econ.gdp, none = { b: 0, ok: false, quarter: g && g.quarter ? String(g.quarter) : "" };
@@ -135,7 +135,7 @@ export const CAS_NEWS = {
 
 // ---------- 世界股市新聞（11-14，翊文：「館內訊息以外可以抓最新世界相關股市訊息改成遊戲內版本」） ----------
 // 每天排劇情的排程把「昨天外面股市發生的事」改寫成遊戲裡的新聞，寫在 content/weeks/<週>/dN.json 的 market（3～5 則）。
-// 只描述已經發生的事、用模糊的話，不放真名、不放數字、不預測。格式和規矩看 content/README.md、content/排程說明.md 一之十。
+// 只描述已經發生的事、用模糊的話，不放真名、不放數字、不預測。格式和規矩看 content/README.md、content/schedule/README.md 一之十。
 // copy_shared.cjs 把它打包進 functions/shared/day_data.js（依日期），這裡只負責挑出要給畫面的樣子。
 export const WORLD_NEWS = { min: 3, max: 5, title: 14, line: 40, days: 3, tones: ["up", "down", "flat"] };
 // 整理壹則新聞（壞的回 null）。refs 換成 [{ id, name }]，只留遊戲裡有的股票（OUT_STOCKS 的 id）

@@ -8,7 +8,7 @@ PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過、npm run build 成功、tools/stocks_fetch.cjs 在本機真的抓了一次（22 個市場日）、workflow 沒在 GitHub 上跑過
 狀態: 還沒驗證
-相關: [docs/規劃/經濟/經濟體系規劃.md]
+相關: [docs/規劃/經濟/經濟體系規劃/README.md]
 ---
 
 ## 為什麼要改

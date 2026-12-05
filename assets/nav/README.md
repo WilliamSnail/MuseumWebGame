@@ -11,4 +11,4 @@
 ## 原圖已移出 repo（11-20，翊文：只存切好的）
 - 移出：`_sheet-16.jpg`
 - 要找原檔：`git show 41f45c13:assets/nav/<檔名>`（41f45c13 以前的 commit 都有）。
-- 切好的成品在 `web/public/`（哪個檔用在哪、從哪張原圖切的，看 `docs/素材/素材索引.md`）。
+- 切好的成品在 `web/public/`（哪個檔用在哪、從哪張原圖切的，看 `docs/素材/README.md`）。

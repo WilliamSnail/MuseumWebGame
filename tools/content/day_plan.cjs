@@ -7,11 +7,11 @@
 //   npm run day:plan -- --json          印成 JSON（給別的工具用）
 //   npm run day:plan -- --week          這壹週七天的節日、趣味節日、帳本 calendar
 //
-// 規矩的詳細在 content/排程說明.md（最上面的清單會指到每一節）。這支只做「查表」：判斷用的函式都是純函式，test/story/day_plan.test.cjs 用假資料測。
+// 規矩的詳細在 content/schedule/README.md（最上面的清單會指到每一節）。這支只做「查表」：判斷用的函式都是純函式，test/story/day_plan.test.cjs 用假資料測。
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
 
-const STORES = ["food", "bj", "job", "cellar", "craft"]; // week.json 的 npc、fest 能用的店（content/排程說明.md 一之九之二）
+const STORES = ["food", "bj", "job", "cellar", "craft"]; // week.json 的 npc、fest 能用的店（content/schedule/README.md 一之九之二）
 const STORE_NAME = { food: "餐車", bj: "牌桌", job: "委託櫃台", cellar: "地下收藏庫", craft: "手作坊" };
 const GDP_MONTHS = [1, 2, 4, 5, 7, 8, 10, 11]; // 主計總處概估、初步統計大約月底公布
 const WEEKLY_KEYS = ["main", "ties", "news", "question", "motifs", "hooks"]; // 週一一定要寫進帳本 weeks.<週> 的欄位
@@ -270,7 +270,7 @@ function format(p) {
   B(""); B("【每天都要有】");
   B(`  ☐ 至少壹條 clue（書、房間、今日特展）　☐ 政治梗壹個，記進 weeks.${p.week}.memes（搜不到要在 PR 寫原因）　☐ 世界觀 world、sideRefs、ties、hooks`);
   B(`  ☐ market 世界股市新聞 3～5 則${p.market.weekend ? "（週末休市，可以不寫）" : ""}　☐ real 今天的現實世界（查得到才寫）　☐ 今日特展至少 1～2 幅新畫（npm run svg 看過）`);
-  B(`  GDP（content/economy.json，目前 ${p.gdp.quarter || "?"}，公布日 ${p.gdp.published || "?"}）：${p.gdp.window ? "★今天在公布期，查壹下有沒有新的" : "今天不在公布期，不用查"}`);
+  B(`  GDP（content/world/economy.json，目前 ${p.gdp.quarter || "?"}，公布日 ${p.gdp.published || "?"}）：${p.gdp.window ? "★今天在公布期，查壹下有沒有新的" : "今天不在公布期，不用查"}`);
   if (p.isEndingDay) B(`  ★週日（d7）：放壹本 "ending": true 的書收尾，答這週的疑點，留壹個接下週的鉤子`);
   if (p.dayGaps) {
     const g = p.dayGaps;
@@ -308,7 +308,7 @@ function gather(date, G) {
   const read = f => { try { return readJSON(f); } catch (e) { return null; } };
   const npcs = []; const nd = path.join(ROOT, "content", "npc");
   if (fs.existsSync(nd)) fs.readdirSync(nd).filter(x => x.endsWith(".json")).sort().forEach(f => { const o = read(`content/npc/${f}`); if (o) npcs.push(o); });
-  return { date, G, ledger: read("content/story/帳本.json"), settings: read("content/排程設定.json"), weeks, recent, npcs, economy: read("content/economy.json") };
+  return { date, G, ledger: read("content/story/帳本.json"), settings: read("content/schedule/settings.json"), weeks, recent, npcs, economy: read("content/world/economy.json") };
 }
 
 function main() {

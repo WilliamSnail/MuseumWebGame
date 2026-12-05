@@ -68,8 +68,8 @@ T("日報有「景氣」一段；第一份沒有 gdp 就沒有這一段", G => {
   assert.ok(sec && sec.lines[0].includes("景氣普通") && sec.lines.join("").includes("14 天") && sec.lines.join("").includes("來的人太少"));
 });
 
-const ECON = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "..", "content", "economy.json"), "utf8"));
-T("content/economy.json 的格式（每日排劇情的排程會改它）：季別、年增率、最近四季、公布日；年增率在合理範圍", G => {
+const ECON = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "..", "content", "world", "economy.json"), "utf8"));
+T("content/world/economy.json 的格式（每日排劇情的排程會改它）：季別、年增率、最近四季、公布日；年增率在合理範圍", G => {
   const g = ECON.gdp;
   assert.ok(/^[0-9]{4}Q[1-4]$/.test(g.quarter), "quarter：" + g.quarter);
   assert.ok(typeof g.yoy === "number" && g.yoy > -30 && g.yoy < 40, "yoy：" + g.yoy);

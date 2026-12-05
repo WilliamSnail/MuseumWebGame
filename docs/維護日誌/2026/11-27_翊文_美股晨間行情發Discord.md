@@ -3,7 +3,7 @@
 作者: 翊文
 AI: Claude Opus 5.5（Claude Code）
 類型: 新功能
-範圍: [shared/discord/us_close.js, functions/stock/us_close_public.js, functions/index.js, firebase.json, tools/content/announce.cjs, tools/content/week_check.cjs, content/排程說明.md, test/discord/us_close.test.cjs, test/load_shared.cjs, test/run_all.cjs]
+範圍: [shared/discord/us_close.js, functions/stock/us_close_public.js, functions/index.js, firebase.json, tools/content/announce.cjs, tools/content/week_check.cjs, content/schedule/README.md, test/discord/us_close.test.cjs, test/load_shared.cjs, test/run_all.cjs]
 PR: 無
 版本: 2026.11.11-1
 測試: 新測試 5 條；預約公告 22 條；npm test 全過；用 11-25 真實收盤做過範本

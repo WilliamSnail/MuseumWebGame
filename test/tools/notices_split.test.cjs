@@ -100,5 +100,12 @@ T("真的 content/notices/：檔名跟 id 一樣、id 不重複、area／cat 合
     assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(n.publish), n.id + " publish");
   });
 });
+T("12-05：照發布月份分資料夾、新的 id 不用數字結尾（舊的不改）", () => {
+  assert.strictEqual(B.monthOf({ publish: "2026-12-05" }), "2026-12");
+  assert.strictEqual(B.monthOf({}), "undated");
+  assert.ok(B.okNumId("bank-split") && B.okNumId("art-review-2026-11") && B.okNumId("upd-2026-11-14-0204f4") && B.okNumId("casino1"), "沒數字、日期、hash、舊的都可以");
+  assert.ok(!B.okNumId("casino2") && !B.okNumId("open5"), "新的數字結尾要擋");
+  assert.ok(B.files().every(f => /^\d{4}-\d{2}\/[^/]+\.json$/.test(f)), "真的公告都在月份資料夾裡");
+});
 console.log(`${pass} passed, ${fail} failed（公告一則一個檔）`);
 process.exit(fail ? 1 : 0);
