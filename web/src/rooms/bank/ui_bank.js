@@ -43,7 +43,7 @@ const TAB_ICON = {
   flow: SVG('<circle cx="12" cy="12" r="2.2"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="12" cy="20" r="1.6"/><path d="M6.4 7.2 10 10.6M17.6 7.2 14 10.6M12 14.2V18.2"/>'), // 中心往外的幾條線（金流 hub）
 };
 const TABS = [["report", "財報"], ["flow", "金流"], ["stock", "股票"], ["fx", "外匯"], ["copy", "跟單"], ["save", "存款"], ["loan", "借款"], ["bond", "館債"], ["auction", "拍賣"]]; // 拍賣不是這個廳的頁籤：按了直接進畫廊的「拍賣」頁籤（翊文 11-14） // 翊文 11-14：財報最左邊第一個，第二個是股票
-const pctText = p => `${(p * 100).toFixed(p * 100 % 1 ? 1 : 0)}%`;
+const pctText = p => `${+(p * 100).toFixed(3)}%`; // 到小數三位：0.02% 不能寫成 0.0%
 
 // ---------- 示範資料（伺服器還沒給 bankHall 的時候用；格式照 Yuga 說的 bankHall） ----------
 // 示範用的盤中價（每分鐘壹個）：固定種子的小隨機漫步
@@ -597,9 +597,9 @@ function levTrade(v, S, cur, act = bankDo) {
   const liq = cur.price * (long ? 1 - L.force / lev : 1 + L.force / lev), liqPct = L.force / lev * 100; // 強平價離現價幾 %：停損要比這個近
   const stopP = () => (f.stopOn && f.stop > 0 ? Math.round(cur.price * (long ? 1 - f.stop / 100 : 1 + f.stop / 100) * 100) / 100 : null), takeP = () => (f.takeOn && f.take > 0 ? Math.round(cur.price * (long ? 1 + f.take / 100 : 1 - f.take / 100) * 100) / 100 : null);
   const ocoBad = () => (f.stopOn && f.stop >= liqPct ? `停損要比強平價更靠近現價：最多 ${(liqPct - 0.1).toFixed(1)}%。` : "");
-  const HL = L.hold, canHold = !!(HL && HL.on && (HL.mks || []).includes(cur.market)), hold = canHold && !!f.hold; // 留倉：只有伺服器說能留的市場（台股、美股）
+  const HL = L.hold, canHold = !!(HL && HL.on && (HL.mks || []).includes(cur.market)), hold = canHold && !!f.hold; const R = hold ? { ...RT, fee: RT.fee + (cur.market === "us" ? (HL.usFeePct || 0) / 100 : 0), tax: cur.market === "tw" ? (HL.twTaxPct || 0) / 100 : RT.tax } : RT; // 留倉：只有伺服器說能留的市場（台股、美股）；R ＝ 留倉的費用（美股多收手續費、台股平倉照一般證交稅）
   const HR = canHold ? (HL.rates && HL.rates[cur.market]) || HL : null, rates = HR ? `做多 借的錢 ${HR.interest}%＋部位 ${HR.keep || 0}%／放空 部位 ${HR.borrow}%` : "", perNight = sz => (hold ? (long ? nightFee(sz.pos - sz.mg, HR.interest) + nightFee(sz.pos, HR.keep || 0) : nightFee(sz.pos, HR.borrow)) : 0); // 做多另收持有成本（決定 0172）
-  const costOf = (pos, mg) => Math.ceil(pos * RT.fee) + Math.ceil((long ? pos - mg : pos) * (long ? RT.interest : RT.borrow)), costName = "手續費＋" + (long ? "利息" : "借券費");
+  const costOf = (pos, mg) => Math.ceil(pos * R.fee) + Math.ceil((long ? pos - mg : pos) * (long ? RT.interest : RT.borrow)), costName = "手續費＋" + (long ? "利息" : "借券費");
   const doOpen = () => act("stock", { op: "open", id: cur.id, dir: f.dir, lev, margin: Math.min(f.margin, maxMargin), stopPct: stopP() ? f.stop : null, takePct: takeP() ? f.take : null, ...(hold ? { hold: true } : null) }); // 伺服器照成交價算停損停利價（11-19）
   const open = () => {
     const sz = levSize(Math.min(f.margin, maxMargin)), mg = sz.mg, pos = sz.pos;
@@ -617,7 +617,7 @@ function levTrade(v, S, cur, act = bankDo) {
     chips: [100000, 500000, 1000000, 5000000].map(n => [`${n / 10000} 萬`, n]).concat([["全部", maxMargin]]), extra: h("div", { class: "bank-ocos" }, oco("stopOn", "stop", "順便設停損", "虧"), oco("takeOn", "take", "順便設停利", "賺")),
     why: m => why || (m > maxMargin ? `保證金最多 ${fmt(maxMargin)}。` : ocoBad() || (m && levSize(m).qty < 1 ? "保證金不夠買壹股，加壹點再開。" : "")),
     rows: m => { const sz = levSize(Math.min(m, maxMargin)); return [["部位", m ? fmt(sz.pos) : "—", "total"], m ? [`＝ ${fmt(sz.qty)} 股 × ${fp(cur.price)}（${lev}× 保證金 ${fmt(sz.mg)}）`, "", "note"] : null,
-      [costName, m ? fmt(costOf(sz.pos, sz.mg)) : "—"], [`${RT.fee > 0 ? "手續費 " + pctText(RT.fee) : "免手續費"}，${long ? "利息 " + pctText(RT.interest) : "借券費 " + pctText(RT.borrow)}${RT.tax > 0 ? "；平倉另扣當沖證交稅 " + pctText(RT.tax) : ""}`, "", "note"],
+      [costName, m ? fmt(costOf(sz.pos, sz.mg)) : "—"], [`${R.fee > 0 ? "手續費 " + pctText(R.fee) : "免手續費"}，${long ? "利息 " + pctText(R.interest) : "借券費 " + pctText(R.borrow)}${R.tax > 0 ? (hold ? "；平倉另扣證交稅 " : "；平倉另扣當沖證交稅 ") + pctText(R.tax) : ""}`, "", "note"],
       hold ? ["每晚過夜費（約）", m ? fmt(perNight(sz)) : "—"] : null,
       ["強制平倉價（約）", fp(liq), "warn"], [`保證金剩 ${Math.round(L.force * 100)}% 就平倉`, "", "note"], stopP() ? ["停損價", fp(stopP())] : null, takeP() ? ["停利價", fp(takeP())] : null]; },
     goText: () => (why ? "現在不能開" : `${long ? "開多單" : "開空單"} ${lev}×${hold ? "（留倉）" : ""}`), onGo: open });

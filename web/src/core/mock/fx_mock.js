@@ -23,8 +23,8 @@ export function fxMock(mode) {
 }
 // 股票槓桿的留倉（lev.hold 和壹筆留倉部位）：錄下來的回應還沒有這塊
 export function holdMock(S) {
-  const C = NUM.casino.stockLev, r = m => ({ interest: C.byMk[m].interestPct, borrow: C.byMk[m].borrowPct });
-  S.lev.hold = { on: C.hold.on, mks: C.hold.mks.slice(), interest: C.byMk.tw.interestPct, borrow: C.byMk.tw.borrowPct, rates: { tw: r("tw"), us: r("us") } };
+  const C = NUM.casino.stockLev, r = m => ({ interest: C.byMk[m].interestPct, borrow: C.byMk[m].borrowPct, keep: NUM.casino.stock.holdPct });
+  S.lev.hold = { on: C.hold.on, mks: C.hold.mks.slice(), interest: C.byMk.tw.interestPct, borrow: C.byMk.tw.borrowPct, keep: NUM.casino.stock.holdPct, twTaxPct: C.hold.twTaxPct, usFeePct: C.hold.usFeePct, rates: { tw: r("tw"), us: r("us") } };
   const s = S.list.find(x => x.market === "tw");
   if (s) S.positions = [{ no: 21, id: "p21", sid: s.id, name: s.name, market: "tw", side: "long", lev: 3, qty: 200, n: 200, margin: 800000, entry: s.price * 0.97, now: s.price, pnl: 74200, ratio: 1.09, liqPx: s.price * 0.81, liq: s.price * 0.81, maintPct: 109, stop: null, take: null, openedDay: "2026-11-27", dayTrade: false, hold: true, nights: 3, nightFee: 960 }].concat(S.positions || []);
 }

@@ -32,5 +32,18 @@ T("preflight：載得起來回 null；語法錯說出檔名和行號", () => {
 T("模擬器裡行情不快取（實測改完假行情不用等）", () => {
   for (const f of ["stock_tw", "stock_us", "stock_fx"]) assert.ok(/_CACHE_MS = process\.env\.FUNCTIONS_EMULATOR === "true" \? 0 : /.test(fs.readFileSync(path.join(ROOT, "functions", "stock", f + ".js"), "utf8")), f);
 });
+T("假時鐘：挪到台北時間、往後推分鐘、還原", () => {
+  const { fakeClock } = require("../../tools/dev/qa_clock.cjs"), root = { Date }, c = fakeClock(root);
+  c.set("2026-12-07 08:30");
+  assert.ok(Math.abs(root.Date.now() - Date.parse("2026-12-07T08:30:00+08:00")) < 2000 && Math.abs(new root.Date().getTime() - root.Date.now()) < 2000);
+  c.advance(31); assert.ok(Math.abs(root.Date.now() - Date.parse("2026-12-07T09:01:00+08:00")) < 2000);
+  assert.strictEqual(new root.Date(0).getTime(), 0, "有參數的照舊"); c.reset(); assert.strictEqual(root.Date, Date);
+  assert.throws(() => c.set("明天"));
+});
+T("假行情換日：舊的那天收在 days", () => {
+  const { mktDoc } = require("../../tools/dev/qa_run.cjs"), ids = ["a"];
+  const d1 = mktDoc(null, "2026-12-07", ids, 3, {}, false), d2 = mktDoc(d1, "2026-12-08", ids, 3, { a: 0.5 }, false);
+  assert.deepStrictEqual(d2.days["2026-12-07"].ser.a, [1, 1, 1, 1]); assert.deepStrictEqual(d2.ser.a, [0.5, 0.5, 0.5, 0.5]); assert.ok(!d2.days["2026-12-08"]);
+});
 console.log(`${pass} passed, ${fail} failed（qa_run）`);
 process.exit(fail ? 1 : 0);

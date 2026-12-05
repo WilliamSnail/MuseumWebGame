@@ -43,6 +43,15 @@ T("數值平衡 12-04 的洞：補上去的分鐘、報價時間沒前進的價�
 });
 const total = (G, s) => G.casBookTotal(G.casBookSnap([s.w], s.house, 0, null));
 
+T("排隊的開倉成交時開不成：錢退回、寫一句提示（12-05：行尾註解把這句吃掉了）", G => {
+  const s = world(G, 2);
+  assert.ok(G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000 }, D, s.t(2)).ok);
+  s.w.loan.list.push({ id: 1, amt: 1000, owe: 1100, day: "2026-11-01", due: "2026-11-08" }); // 排隊之後借款逾期了
+  const doc = G.fxDocTick(s.doc, G.fxFromQuotes(Q), s.t(3)); G.casFxApply(s.house, doc); const c0 = s.w.chips;
+  G.casFxSweep(s.w, s.house, D, s.t(3));
+  assert.strictEqual(s.w.lev.pos.length, 0); assert.ok(s.w.chips > c0, "鎖住的錢退回");
+  assert.ok(s.w.fx.notes.length === 1 && s.w.fx.notes[0].includes("美元／台幣"), JSON.stringify(s.w.fx.notes));
+});
 T("報價 → 遊戲價、cv；日圓兌台幣用兩個匯率算", G => {
   const r = G.fxFromQuotes(Q);
   assert.strictEqual(r.px.fx_usdtwd, 33000); assert.strictEqual(r.px.fx_eurusd, 10800); assert.strictEqual(r.px.fx_usdjpy, 16000);

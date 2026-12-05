@@ -11,7 +11,7 @@ import { casFill, casNum } from "./core.js";
 import { CAS_COPY } from "./copy_text.js";
 import { casFxClose, casFxHeld, casFxOpen, casFxRelease, casFxSweep, casFxTakeNotes } from "./fx.js";
 import { ST_FRAC, STOCK_IDS, casStockBuyAmt, casStockFix, casStockHouseFix, casStockIdHalt, casStockPegSync, casStockSellAmt, stUnits, stUnitsValue } from "./stock.js";
-import { casLevClose, casLevEquity, casLevFix, casLevLevel, casLevMarket, casLevMaxLev, casLevOpen, casLevPayOwed, casLevSweep, casLevTakeNotes } from "./stock_lev.js";
+import { casLevClose, casLevEquity, casLevFix, casLevGapWhy, casLevLevel, casLevMarket, casLevMaxLev, casLevOpen, casLevPayOwed, casLevSweep, casLevTakeNotes } from "./stock_lev.js";
 
 const cyC = () => NUM.casino.copy;
 const cyBox = x => !!x && typeof x === "object" && !Array.isArray(x);
@@ -66,7 +66,19 @@ export function casCopyTouch(w, house, day, t) {
     s.lev.cr.pts = pts; casFxSweep(s, house, day, t); casLevSweep(s, house, day, t); casLevPayOwed(s, house, day); casStockPegSync(s, house); // 小錢包的信用等級跟主人一樣（不然永遠是 0 級、只能 2 倍）
     const who = s === w.cp.lead ? CAS_COPY.whoLead : casFill(CAS_COPY.whoFollow, { nick: s.nick });
     for (const text of casLevTakeNotes(s).concat(casFxTakeNotes(s))) cyTell(w, casFill(CAS_COPY.subNote, { who, text })); // 小錢包的提示沒有畫面會讀：轉給主人（12-04 測試實測：外匯沒成交、強平都沒人知道）
+    cyMoveLoans(w, s);
   }
+}
+
+// 小錢包跳空記下的借款掛到主人名下（12-05 測試實測：留在小錢包沒有人看得到、不會到期扣款，停止跟單時整筆消失）
+function cyMoveLoans(w, s) {
+  const list = cyBox(s.loan) && Array.isArray(s.loan.list) ? s.loan.list : [];
+  if (list.length) {
+    if (!cyBox(w.loan)) w.loan = { list: [], seq: 0 };
+    if (!Array.isArray(w.loan.list)) w.loan.list = [];
+    for (const x of list) w.loan.list.push(Object.assign(x, { id: (w.loan.seq = cyN(w.loan.seq) + 1) }));
+  }
+  delete s.loan;
 }
 
 // 要讓錢包主人知道的事（停損、抽成、結束）：放進銀行的提示 w.stk.notes，下次任何銀行、賭場回應帶出去（casStockTakeNotes）。
@@ -236,7 +248,7 @@ export function casCopySync(F, snap, house, day, t, src, owner) {
   // 3. 帶單者新開的槓桿
   const debt = owner ? casCopyDebt(owner, day) : false;
   for (const x of snap.lev) {
-    if (F.map[x.no] != null || halt(x.id) || debt) continue;
+    if (F.map[x.no] != null || halt(x.id) || debt || (x.hold && owner && casLevGapWhy(owner))) continue; // 主人有跳空借款：不跟新的留倉（還清了才補）
     const mk = casLevMarket(x.id), hold = !!x.hold, lev = Math.max(1, Math.min(x.lev, casLevMaxLev(mk, casLevLevel(F)), hold && mk === "fx" ? Math.max(1, Math.floor(+NUM.casino.fx.holdLev || 1)) : Infinity));
     const avail = Math.max(0, F.chips - F.owe - casFxHeld(F)); // 排隊中的外匯開倉要付的錢先留著
     let m = Math.min(Math.floor(x.f * base), mk === "fx" ? Math.floor(avail / (1 + lev * +((NUM.casino.fx.spread || {})[x.id] || 0) / 100)) : avail), r = null;
@@ -297,5 +309,6 @@ export function casCopyLeadOpen(w, house, args, day, t, src) {
   const L = casCopyFix(w).lead;
   if (!L) return { ok: false, reason: CAS_COPY.bad };
   if (casCopyDebt(w, day)) return { ok: false, reason: CAS_COPY.debt };
+  if (args && args.hold && casLevGapWhy(w)) return { ok: false, reason: casLevGapWhy(w) };
   return casLevMarket(args && args.id) === "fx" ? casFxOpen(L, house, args, day, t, src) : casLevOpen(L, house, args, day, t, src);
 }

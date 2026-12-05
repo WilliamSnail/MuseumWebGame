@@ -11,7 +11,7 @@ import { NUM } from "../shared/core/config.js";
 import { taipeiDay } from "../shared/core/logic.js";
 import { casWalletFix } from "../shared/casino/wallet.js";
 import { casStockBuyAmt, casStockSellAmt, casStockBuy, casStockSell, casStockViewAll, STOCK_IDS } from "../shared/casino/stock.js";
-import { casLevClose, casLevSet } from "../shared/casino/stock_lev.js";
+import { casLevClose, casLevGapWhy, casLevSet } from "../shared/casino/stock_lev.js";
 import { CAS_COPY } from "../shared/casino/copy_text.js";
 import { casCopyAdd, casCopyDebt, casCopyFix, casCopyLeadOpen, casCopyTouch, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopySync, casCopyView } from "../shared/casino/copy.js";
 import { OUT_STOCKS } from "../shared/stock/text.js";
@@ -77,7 +77,7 @@ function leadTrade(ctx, d) {
   const r = op === "buy" ? casStockBuy(L, ctx.house, id, d.n, ctx.day, ctx.t) : op === "sell" ? casStockSell(L, ctx.house, id, d.n, ctx.day, ctx.t)
     : op === "buyAmt" ? casStockBuyAmt(L, ctx.house, id, d.amt, ctx.day, ctx.t) : op === "sellAmt" ? casStockSellAmt(L, ctx.house, id, d.amt === "max" ? "max" : d.amt, ctx.day, ctx.t)
     : op === "open" ? casCopyLeadOpen(ctx.w, ctx.house, d, ctx.day, ctx.t) /* 主人欠錢擋下（模擬找到的洞） */ : op === "levset" ? casLevSet(L, ctx.house, d, ctx.day, ctx.t)
-    : op === "fxOrder" ? (casCopyDebt(ctx.w, ctx.day) ? { ok: false, reason: CAS_COPY.debt } : casFxOrder(L, ctx.house, d, ctx.day, ctx.t)) : op === "fxCancel" ? casFxCancel(L, ctx.house, d.no, ctx.day, ctx.t)
+    : op === "fxOrder" ? (casCopyDebt(ctx.w, ctx.day) ? { ok: false, reason: CAS_COPY.debt } : d.hold && casLevGapWhy(ctx.w) ? { ok: false, reason: casLevGapWhy(ctx.w) } : casFxOrder(L, ctx.house, d, ctx.day, ctx.t)) : op === "fxCancel" ? casFxCancel(L, ctx.house, d.no, ctx.day, ctx.t)
     : isFxPos(d.no) ? casFxClose(L, ctx.house, d.no, ctx.day, ctx.t) : casLevClose(L, ctx.house, d.no, ctx.day, ctx.t);
   if (r.ok) L.ver += 1;
   return r;
@@ -158,7 +158,7 @@ export async function copyRun(nowMs) {
   return did.length ? "調了 " + did.length + " 位" : "沒有要調的";
 }
 // 有留倉單的錢包（levHolds，決定 0172）：每 syncMin 分鐘碰壹次，強平、停損、過夜費照時間順序結算
-async function holdRun(nowMs) {
+export async function holdRun(nowMs) {
   if (Math.floor(nowMs / 60000) % NUM.casino.copy.syncMin !== 0) return "";
   const ks = await db().collection("levHolds").get();
   let n = 0;

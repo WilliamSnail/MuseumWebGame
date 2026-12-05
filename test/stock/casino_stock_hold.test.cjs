@@ -79,5 +79,28 @@ T("台幣兩對週壹台北 09:00 前不成交（翊文 12-04）", G => {
   assert.strictEqual(G.fxNextReal(doc, "fx_eurusd", M, 10).idx, 11, "歐元／美元照常");
   assert.strictEqual(G.fxNextReal(doc, "fx_usdtwd", "2026-12-08", 10), null);
 });
+T("跳空借款的記號讀錢包後還在（12-05 實測：casLoanFix 洗掉了，擋不住）；過夜費寫一句提示", G => {
+  const s = fresh(G), P = { days: { [D0]: [1000] }, today: D0, idx: 0 };
+  assert.ok(G.casLevOpen(s.w, s.h, { id: TW, side: "long", lev: 3, qty: 300, hold: true }, D0, at(D0, 9), src(P)).ok);
+  assert.ok(G.casLevOpen(s.w, s.h, { id: TW, side: "short", lev: 2, qty: 10, hold: true }, D0, at(D0, 9), src(P)).ok);
+  const D1 = addDay(D0, 1); P.days[D1] = [500]; P.today = D1; G.casLevSweep(s.w, s.h, D1, at(D1, 9), src(P));
+  assert.ok(s.w.lev.notes.some(x => x.includes("過夜 1 晚")), s.w.lev.notes.join("｜"));
+  const w = G.casWalletFix(JSON.parse(JSON.stringify(s.w)), D1);
+  assert.ok(w.loan.list.some(x => x.gap), "記號還在");
+  const r = G.casLevOpen(w, s.h, { id: TW, side: "long", lev: 2, qty: 10, hold: true }, D1, at(D1, 9), src(P));
+  assert.strictEqual(r.reason, G.CAS_STOCK_LEV.gapDebt);
+  assert.strictEqual(G.casFxOpen(w, s.h, { id: "fx_eurusd", side: "long", lev: 5, margin: 10000, hold: true }, D1, at(D1, 9), { now: () => ({ px: 10800, idx: 0, open: true, cv: 0.003 }), path: () => [] }).reason, G.CAS_STOCK_LEV.gapDebt, "外匯排隊時就擋");
+});
+T("跟單小錢包的跳空借款掛到主人名下，主人和帶單帳戶都開不了新留倉（12-05 實測：留在小錢包沒人看得到、停跟就消失）", G => {
+  const s = fresh(G), op = G.casBookOpening(snap(G, s)), P = { days: { [D0]: [1000] }, today: D0, idx: 0 };
+  const L = G.casCopyFix(s.w); L.lead = { chips: 0, on: false }; G.casCopyFix(s.w); s.w.chips -= 2000000; s.w.cp.lead.chips = 2000000;
+  assert.ok(G.casCopyLeadOpen(s.w, s.h, { id: TW, side: "long", lev: 3, qty: 300, hold: true }, D0, at(D0, 9), src(P)).ok);
+  const D1 = addDay(D0, 1); P.days[D1] = [500]; P.today = D1;
+  G.casLevSweep(s.w.cp.lead, s.h, D1, at(D1, 9), src(P)); G.casCopyTouch(s.w, s.h, D1, at(D1, 9));
+  assert.ok(!s.w.cp.lead.loan, "小錢包不留借款");
+  assert.ok(s.w.loan.list.some(x => x.gap), "掛到主人名下");
+  assert.strictEqual(G.casCopyLeadOpen(s.w, s.h, { id: TW, side: "long", lev: 2, qty: 10, hold: true }, D1, at(D1, 9), src(P)).reason, G.CAS_STOCK_LEV.gapDebt);
+  assert.strictEqual(G.casBookGap(snap(G, s), op), 0);
+});
 console.log(`casino_stock_hold.test：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);

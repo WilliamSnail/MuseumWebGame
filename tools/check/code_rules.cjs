@@ -14,6 +14,7 @@
 //      web/src/css 裡要有 `.mini-layer.sp-top ~ .nb-layer` 的規則，z-index 比它大。
 //  12. 測試不寫真的 functions/shared/（12-01：幾支測試同時清空、重建它，fn_hash 讀到一半檔不見，ship 連兩次失敗）：test/ 裡不准直接跑 copy_shared、
 //      不准呼叫沒給資料夾的 fnHash()、不准用 functions/shared 的路徑；要打包結果用 test/tmp_dir.cjs 的 copyShared()。
+//  13. 行尾註解不准吞掉程式（12-05：行尾註解寫在中間，後面那條不然被一起註解掉，外匯排隊失敗的提示整段消失，語法照樣過、上線了）。
 // 用法：node tools/check/code_rules.cjs [--base origin/main] [--only 1,2,3,4,5]
 //   --base：第 4 項拿哪個版本當基準（CI 用 origin/main）；沒給就自動用 origin/main 和 HEAD 的共同祖先，找不到就跳過第 4 項。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs");
@@ -403,6 +404,20 @@ function checkDocYi(added, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 13. 行尾註解不准吞掉程式 ----------
+const SWALLOW_RE = /\belse\s*(\{|(return|throw)\b.*;|[\w$.]+\(.*\)\s*;)/;
+function checkSwallow(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files) {
+    if (!/^(shared|web\/src|functions|tools|test)\/.+\.(c|m)?js$/.test(f) || /^functions\/(shared|node_modules)\//.test(f)) continue;
+    const src = read(f), notes = [];
+    for (const sourceType of ["module", "script"]) {
+      try { notes.length = 0; acorn.parse(src, { ecmaVersion: "latest", sourceType, locations: true, allowHashBang: true, allowReturnOutsideFunction: true, onComment: notes }); break; } catch (e) { notes.length = 0; }
+    }
+    for (const c of notes) if (c.type === "Line" && SWALLOW_RE.test(c.value)) bad.push(`${f}:${c.loc.start.line}：// 註解後面有像程式的 else，是不是被註解吃掉了？把註解移到那一行最後或上一行`);
+  }
+  return bad;
+}
 // ---------- 主程式 ----------
 const CHECKS = {
   1: { name: "shared/ 是純函式", run: (files, o) => checkPure(files, o.read) },
@@ -416,6 +431,7 @@ const CHECKS = {
   10: { name: "沒有看不見的控制字元（退格之類）", run: (files, o) => checkCtrl(files, o.read) },
   11: { name: "新加的文件行用一般的「一」", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 11 項跳過；CI 會跑）"); return []; } return checkDocYi(a, o.read); } },
   12: { name: "測試不寫真的 functions/shared/", run: (files, o) => checkTestShared(files, o.read) },
+  13: { name: "行尾註解沒有吞掉程式", run: (files, o) => checkSwallow(files, o.read) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -434,4 +450,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkTestShared, checkDocYi, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkSwallow, checkTestShared, checkDocYi, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };

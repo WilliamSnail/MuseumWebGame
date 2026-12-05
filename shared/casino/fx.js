@@ -6,7 +6,7 @@
 import { NUM } from "../core/config.js";
 import { casFill, casNum } from "./core.js";
 import { FX_IDS, FX_PAIRS, fxNextReal, fxOpenDay, fxPair, fxPrevClose } from "../stock/fx.js";
-import { casLevFix, casLevFxCap, casLevLevel, casLevLiqPx, casLevMaxLev, casLevOpen, casLevPnl, casLevSrc, casLevSweep } from "./stock_lev.js";
+import { casLevFix, casLevFxCap, casLevGapWhy, casLevLevel, casLevLiqPx, casLevMaxLev, casLevOpen, casLevPnl, casLevSrc, casLevSweep } from "./stock_lev.js";
 import { CAS_FX } from "./fx_text.js";
 
 const fqC = () => NUM.casino.fx;
@@ -51,6 +51,7 @@ function fqCheck(w, house, A, day, t, src) {
   if (nw.stale) return T.stale;
   const max = casLevMaxLev("fx", casLevLevel(w)), lev = Math.floor(+A.lev);
   if (!(lev >= 1) || lev > max) return casFill(T.levBad, { max });
+  if (A.hold && casLevGapWhy(w)) return casLevGapWhy(w); // 排隊的時候就擋，不要等成交那分鐘才失敗
   if (A.hold && lev > Math.floor(+C.holdLev || 0)) return casFill(T.holdLev, { max: Math.floor(+C.holdLev || 0) }); // 留倉最多 holdLev 倍（docs/規劃/經濟/槓桿留倉規劃.md）
   const m = fqN(A.margin);
   if (m < C.minMargin) return casFill(T.minMargin, { n: casNum(C.minMargin) });
@@ -126,7 +127,7 @@ export function casFxSweep(w, house, day, t, src) {
     }
     F.q.splice(F.q.indexOf(q), 1); casFxRelease(w, q);
     const r = casLevOpen(w, house, { id: q.id, side: q.side, lev: q.lev, margin: q.margin, stopPct: q.stopPct, takePct: q.takePct, hold: !!q.hold }, nx.day, t, fqAt(src, q.id, nx.px, nx.idx, +src.now(q.id).cv));
-    if (r.ok) { r.pos.no = q.no; out.push({ k: "open", no: q.no, ok: true }); if (r.lines && r.lines[0]) fqNote(F, r.lines[0]); } // 排隊的開倉成交了：寫壹句（測試 12-04：原本沒有任何提示） else fqNote(F, casFill(T.openFail, { name: fxPair(q.id).name, why: r.reason }));
+    if (r.ok) { r.pos.no = q.no; out.push({ k: "open", no: q.no, ok: true }); if (r.lines && r.lines[0]) fqNote(F, r.lines[0]); } else fqNote(F, casFill(T.openFail, { name: fxPair(q.id).name, why: r.reason })); // 成交寫壹句（測試 12-04：原本沒有任何提示）
   }
   for (const o of F.o.slice()) {
     let hit = null;
