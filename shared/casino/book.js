@@ -118,7 +118,7 @@ const bkWPaid = (house, cfg, n) => { if (casWorldLow(house, cfg) && bkBox(house.
 // 館外股的錢（買賣、股利、換比例的零頭、槓桿損益）記在世界帳上的「海外（真實市場）」，不算本地的集團（決定 0121，shared/world/core.js 的 wuExt）
 // 決定 0126：海外（真實市場）是跟已知世界（house.world）並列的壹個帳 house.ext（可以是負的：館友在真實市場賺回來的比投出去的多）。
 //   這些來源的錢不碰 house.world，不受池子上限和「吃緊」限制，流水記在 house.led.ext[來源]（正＝進海外）。館方投資（博物館資金、莊家買賣館外股）也算（翊文 11-18，從搬出那天起）
-export const BK_EXT = new Set(["stockBuy", "stockSell", "stockRebase", "stockLevWin", "stockLevLoss", "dividend", "houseInvestBuy", "houseInvestSell", "budgetInvestBuy", "budgetInvestSell", "houseInvFix", "budgetInvFix"]);
+export const BK_EXT = new Set(["stockBuy", "stockSell", "stockRebase", "stockLevWin", "stockLevLoss", "dividend", "houseInvestBuy", "houseInvestSell", "budgetInvestBuy", "budgetInvestSell", "houseInvFix", "budgetInvFix", "fxaIn", "fxaOut"]);
 const bkX = house => { house.ext = bkNz(house.ext); return casLedFix(house, ["mint", "flow", "burn", "world", "ext"]).ext; };
 const bkExtMove = (house, src, n) => { house.ext = bkNz(house.ext) + n; bkAdd(bkX(house), src, n); }; // n：進海外為正
 // 錢包 → 已知世界；BK_EXT 的來源（買股、槓桿賠、換比例零頭）改進海外 house.ext（決定 0126）。回傳 n
