@@ -1,4 +1,4 @@
-// 外匯每分鐘的匯率（決定 0171、docs/規劃/經濟/外匯規劃.md）。規則在 shared/stock/fx.js、shared/casino/fx.js。
+// 外匯每分鐘的匯率（決定 0171、docs/規劃/經濟/外匯規劃.md）。規則在 shared/stock/fx.js、shared/stock/fx_trade.js。
 //  不開新的排程（Cloud Scheduler 免費只有 3 個）：每分鐘、24 小時在跑的 copyTick（functions/casino/copy.js）順便叫 fxRun。
 //  來源：CNBC 報價介面一次抓全部（12-04 試抓過：約 0.3 秒、每分鐘有新價、台北晚上台幣也有離岸價）；抓不到退回 Yahoo。兩個都不是官方保證的介面，抓不到就標 stale，不編。
 //  真實代號只放這個檔。存在 stocksFx/latest（只有 Functions 碰得到，firestore.rules 沒開放）。週六、週日的遊戲日休市不抓。

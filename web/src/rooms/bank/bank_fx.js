@@ -1,5 +1,5 @@
 // 外匯的畫面（決定 0171、翊文 12-04「能夠再加入外匯交易市場嗎」；規劃 docs/規劃/經濟/外匯規劃.md）：銀行「外匯」頁籤（四對報價、下單和掛單、部位、掛著的單）和規則那一頁。
-// 資料是 bankHall.fx（shared/casino/fx.js 的 casFxView）；動作是 casino act "fx"（open、close、levset、order、cancel）。帶單帳戶裡做外匯也用這一頁（bank_copy.js 傳自己的 bankDo）。
+// 資料是 bankHall.fx（shared/stock/fx_trade.js 的 casFxView）；動作是 casino act "fx"（open、close、levset、order、cancel）。帶單帳戶裡做外匯也用這一頁（bank_copy.js 傳自己的 bankDo）。
 // 價的規則、算錢都在伺服器，這裡的部位、強平、價差只是下單前的估算。
 // 畫面上的匯率寫「真實匯率」（遊戲價 ÷ scale）；送給伺服器的停損、停利、掛單價是遊戲價（整數）。
 // 不 import ui_bank.js（不准繞圈）：面板、頁籤、確認框、下單單的零件、送出由 ui_bank.js 傳進來（kit）。

@@ -147,7 +147,7 @@
 ### 步驟 1（最小可上線）：隨機的 NPC 人數＋日報一句話
 
 - 內容：館內股的「不同的人」多算 NPC（每家每天 Poisson(2)，種子有祕密，存 `house.sin.npc[日期][店]`，只留 12 天）；日報多一行「昨天館外來了 N 位旅客」。**沒有名字、沒有劇情、沒有拍賣。**
-- 程式：`shared/casino/stock_in.js` 的 `casInJump`（a ＋ NPC），`casInRoll`（抽 NPC），`casino/report.js`（一行）。約 1 個 PR。
+- 程式：`shared/stock/in.js` 的 `casInJump`（a ＋ NPC），`casInRoll`（抽 NPC），`casino/report.js`（一行）。約 1 個 PR。
 - **要翊文決定**：做不做；λ ＝ 2 行嗎；日報要不要寫旅客人數（建議寫，是故事素材也讓玩家知道股價為什麼動；這一步先寫人數，名字在步驟 3 才補，因為名字和故事線要先寫完）。
 
 ### 步驟 2：劇情日加成（翊文選 **B（建議）＋ C**，11-14）

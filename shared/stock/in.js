@@ -1,7 +1,7 @@
 // ================================================================
 //  館內五家店的股票（11-14，規劃 docs/規劃/經濟/經濟體系規劃/README.md 2.8a、2.8b、2.8e、2.8g；翊文：「05:00～23:30」「好，用 0.03」）
 //  五家店：餐車 food、賭場牌桌 bj、委託櫃台 job、地下收藏庫 cellar、手作坊 craft。
-//  跟館外股票（shared/casino/stock.js）分開，由莊家當對手盤（館裡自己的店）：買＝籌碼進莊家，賣＝莊家付；股價漲跌不搬錢。
+//  跟館外股票（shared/stock/out.js）分開，由莊家當對手盤（館裡自己的店）：買＝籌碼進莊家，賣＝莊家付；股價漲跌不搬錢。
 //
 //  價格怎麼來（決定 0113：下面是舊的算法，NUM.casino.stockIn.mkt.on ＝ false 時還用；現在預設是「真的市場」：
 //    每家發行 mkt.Ns 股；旅客散客照那家店每 15 分鐘到店的人數下單、館友的買賣也推價（價格由淨買賣推：ln 價 += 淨買股數 ÷ depth）；每個價最多動 tickLim、壹天最多離開盤 dayLim；
@@ -25,14 +25,14 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casSellCap, casSellTip, casSellView } from "./credit.js";
-import { casCount, casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolGain } from "./book.js";
+import { casCount, casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolGain } from "../casino/book.js";
 import { casTradeLog, casTradeMarkOrder } from "./trade_log.js";
-import { casFill, casNum } from "./core.js";
+import { casFill, casNum } from "../casino/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { npcTrips } from "../npc/trip.js";
 import { casNpcSpend, crowdShopCounts, npcShopArrive } from "../npc/spend.js";
-import { CAS_STOCK_IN, IN_STOCKS } from "../stock/in_text.js";
-import { CAS_STOCK } from "./text.js";
+import { CAS_STOCK_IN, IN_STOCKS } from "./in_text.js";
+import { CAS_STOCK } from "../casino/text.js";
 
 // 亂數的祕密：伺服器每次處理前用 casInSecret(...) 設進來（Functions 的 stocksTwSecret/main，玩家讀不到）。沒設的時候（網頁、測試）用壹個固定字串——網頁拿不到真的曲線，只拿到伺服器算好的價
 let SECRET = "in-secret-unset";
@@ -45,7 +45,7 @@ const inDiff = (a, b) => { const f = s => { const [y, m, d] = s.split("-").map(N
 export const IN_STORES = ["food", "bj", "job", "cellar", "craft"];
 export const IN_IDS = IN_STOCKS.map(s => s.id);
 const inDef = id => IN_STOCKS.find(s => s.id === id) || null;
-// 證交稅（決定 0111）：跟館外台股同一個算法（shared/casino/stock.js 的 casStockTax）；館內股收，無條件進位、最少 1
+// 證交稅（決定 0111）：跟館外台股同一個算法（shared/stock/out.js 的 casStockTax）；館內股收，無條件進位、最少 1
 const inTax = (gross, fee) => { const pc = Math.round(NUM.casino.stock.taxPct * 100); return pc > 0 && gross > 0 ? Math.min(Math.max(0, gross - fee), Math.max(1, Math.ceil(gross * pc / 10000))) : 0; };
 const inFee = n => Math.ceil(n * NUM.casino.stock.feePct / 100);
 

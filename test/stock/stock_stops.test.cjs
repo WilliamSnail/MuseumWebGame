@@ -1,4 +1,4 @@
-// 停損、停利（槓桿部位）和館內五家店的限價單、停損單（11-14，規劃 2.8b、2.8c、2.8j）：node test/stock/casino_stock_stops.test.cjs（npm test 也會跑）
+// 停損、停利（槓桿部位）和館內五家店的限價單、停損單（11-14，規劃 2.8b、2.8c、2.8j）：node test/stock/stock_stops.test.cjs（npm test 也會跑）
 const assert = require("assert");
 const { load: load0 } = require("../load_shared.cjs");
 const load = (...a) => { const G = load0(...a); G.NUM.casino.stockIn.mkt.on = false; return G; }; // 這份測舊的算好的曲線（真的市場在 test/stock/in_market.test.cjs，決定 0113）

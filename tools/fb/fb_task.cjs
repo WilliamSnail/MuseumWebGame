@@ -27,7 +27,7 @@
 //                 什麼時候用：借款部分還款、分期上線的那一刻（翊文 11-17：「上線那刻寄給所有還有借款沒還的館友」）。
 //   copy-status   只讀：壹位館友（name 填暱稱）的帶單帳戶和跟單帳戶：撥進、單位、每單位淨值、每天記的淨值、最近的買賣、每筆部位的進場價和時間；跟的那位帶單者的部位也列出來對照（12-04 翊文：「報酬兩邊好像不壹樣」）。不印 uid、email。
 //   player-invest 只讀：壹位館友（name 填暱稱）的持股、成本、市值、帳面賺賠、槓桿部位、掛單、累計賺賠、借款、淨值（11-17）。名字在紀錄裡遮掉。
-//   stock-tw-peg  去證交所抓台股最近壹次收盤（休市時介面回上壹個交易日的），把還沒換過的台股換成「倍數 × 真實價」（shared/casino/stock.js 的 casStockPegNow，
+//   stock-tw-peg  去證交所抓台股最近壹次收盤（休市時介面回上壹個交易日的），把還沒換過的台股換成「倍數 × 真實價」（shared/stock/out.js 的 casStockPegNow，
 //                 跟換日時壹樣：錢包照比例換股數、市值不變）。只動 casinoHouse/main 的 stk；已經換過的不會再換。
 //                 什麼時候用：台股上線在週末，換日找不到收盤、壹直停在起始價（11-15）。
 //   client-errors 只讀：網頁回報上來的前端錯誤（決定 0125，clientErrors 集合，7 天）。依訊息分組：次數、最後出現、版本、畫面、視窗大小、位置、stack 前 3 行。不印名字、uid、email（寫入時就清過，這裡再遮壹次）。
@@ -342,8 +342,8 @@ async function playerInvest(db, name) {
   if (!hits.length) { console.log("找不到這個名字的館友（比對 members 的暱稱，不分大小寫、空白）"); process.exitCode = 1; return; }
   if (hits.length > 1) console.log(`同名的有 ${hits.length} 位，壹位壹位列`);
   const url = p => require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", p)).href;
-  const { casStockViewAll } = await import(url("casino/stock.js"));
-  const { casStockLevView } = await import(url("casino/stock_lev.js"));
+  const { casStockViewAll } = await import(url("stock/out.js"));
+  const { casStockLevView } = await import(url("stock/lev.js"));
   const { taipeiDay } = await import(url("core/logic.js"));
   const hs = await db.doc("casinoHouse/main").get();
   const house = hs.exists ? JSON.parse(hs.data().data || "{}") : {};

@@ -3,7 +3,7 @@
 作者: Claude
 AI: Claude Opus 5.5（Claude Code）
 類型: 修正
-範圍: [shared/casino/fx.js, shared/casino/stock_lev.js, shared/casino/stock_lev_text.js, web/src/rooms/bank/bank_fx.js, test/casino/fx.test.cjs]
+範圍: [shared/stock/fx_trade.js, shared/stock/lev.js, shared/stock/lev_text.js, web/src/rooms/bank/bank_fx.js, test/stock/fx_trade.test.cjs]
 PR: 無
 版本: 2026.11.11-1
 測試: npm test 全過；npm run build 成功
@@ -23,7 +23,7 @@ PR: 無
 
 ## 怎麼確認的
 
-- test/casino/fx.test.cjs 加一項：週五掛 2 天到期日是下週一、開倉和平倉成交都有提示
+- test/stock/fx_trade.test.cjs 加一項：週五掛 2 天到期日是下週一、開倉和平倉成交都有提示
 
 ## 還沒做、要注意
 
