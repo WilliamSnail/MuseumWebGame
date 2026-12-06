@@ -362,6 +362,12 @@ async function copyStatus(db, name) {
       const ks = await db.collection("copyLinks").get(); let n = 0;
       for (const k of ks.docs) { if (k.id === d.id || !((k.data() || {}).leads || {})[d.id]) continue; const fw = await wallet(k.id), F = fw && fw.cp && fw.cp.f && fw.cp.f[d.id]; if (F) acct(`  └ 跟單者#${++n} 跟這個帳戶`, F); }
     }
+    if (C.lead && C.lead.units != null) { // 併帳基金（決定 0182）：風險等級、持有人的單位和市值（名字遮成 持有人#n）
+      const { casCopyRisk, casCopyNav } = await import(url("casino/copy.js")), L = JSON.parse(JSON.stringify(C.lead)), H = JSON.parse(JSON.stringify(house)), nav = casCopyNav(L, H);
+      console.log(`  基金：風險等級 ${casCopyRisk(L)}　單位 ${nz(L.units).toFixed(2)}（持有人 ${nz(L.ext).toFixed(2)}、自己 ${(nz(L.units) - nz(L.ext)).toFixed(2)}）　每單位 ${nav.toFixed(4)}`);
+      const ks = await db.collection("copyLinks").get(); let n = 0;
+      for (const k of ks.docs) { if (k.id === d.id || !(((k.data() || {}).fl) || []).includes(d.id)) continue; const hw = await wallet(k.id), u = hw && hw.cp && hw.cp.u && hw.cp.u[d.id]; if (u) console.log(`    └ 持有人#${++n}：單位 ${nz(u.units).toFixed(2)}　市值 ${fmt(nz(u.units) * nav)}　投入 ${fmt(u.put)}　排隊的單 ${(u.q || []).length}`); }
+    }
     for (const [k, F] of Object.entries(C.f || {})) {
       const who = k === d.id ? "自己" : (F.nick || nick[k] || "某位館友");
       acct(`跟 ${who}`, F);
