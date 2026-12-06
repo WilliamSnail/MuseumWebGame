@@ -178,6 +178,7 @@ const STEPS = [
   ["npm run fb：按固定動作、存結果、跟上次比（11-15）", ["test/tools/fb_run.test.cjs"]],
   ["Firebase 的固定動作", ["test/tools/fb_task.test.cjs"]],
   ["外資帳戶的正式站只讀對帳（fxa-audit，12-05）", ["test/tools/fxa_audit.test.cjs"]],
+  ["函式的叫用次數、執行時間、冷啟動（fn-latency，12-06）", ["test/tools/fn_latency.test.cjs"]],
   ["每週劇情的內容檢查擋得住壞的內容", ["test/story/week_check.test.cjs"]],
   ["每週劇情的內容（content/weeks、帳本、排程設定）", ["tools/content/day/week_check.cjs"]],
   ["館內 NPC 的內容檢查（欄位、名字不重複、預算在那一級而且每位不壹樣、不破梗、不露臉、打包給伺服器，11-14 步驟 3）", ["test/npc/npc_check.test.cjs"]],

@@ -54,6 +54,27 @@ T("外匯保證金帳戶（決定 0179）裡的外幣也算進對帳", () => {
   assert.strictEqual(r.diff.USD, 0, "帳戶裡的美金 234 加外資帳戶的 1000 ＝ 帳本 1234"); assert.strictEqual(r.diff.JPY, 0);
 });
 
+T("外匯保證金帳戶（w.fxm.bal，含子錢包）的外幣算進對帳；problems：對不上、gap 不是 0 才算失敗，帳沒建立不算", () => {
+  const ws = [{ fxa: { mig: "2026-12-06", bal: { USD: 100 } }, fxm: { bal: { TWD: 999, USD: 50, JPY: 7 } }, cp: { lead: { fxm: { bal: { USD: 25 } } } } }];
+  const ok = A.audit({ house: { fxa: { led: { USD: { fxaIn: 175 }, JPY: { fxmIn: 7 }, EUR: {} } } }, wallets: ws, usIds, px: {}, on: true, usdRate: 32, gap: 0 });
+  assert.deepStrictEqual([ok.fxm.USD, ok.fxm.JPY, ok.diff.USD, ok.diff.JPY], [75, 7, 0, 0]);
+  assert.deepStrictEqual(A.problems(ok), []);
+  assert.ok(A.lines(ok, null).join("\n").includes("外匯保證金帳戶 75"));
+  const off = A.audit({ house: { fxa: { led: { USD: { fxaIn: 170 } } } }, wallets: ws, usIds, px: {}, on: true, usdRate: 32, gap: 3 });
+  assert.strictEqual(A.problems(off).length, 3, "美金差 5、日圓帳沒有卻有 7、gap 3");
+  assert.deepStrictEqual(A.problems(A.audit({ house: {}, wallets: ws, usIds, px: {}, on: true, usdRate: 32, gap: null })), [], "帳還沒建立、沒有日報：不算失敗");
+});
+
+T("daily-audit：定時觸發沒有 inputs 就做 daily-audit；手動照 inputs；ERROR 以上才算錯", () => {
+  assert.deepStrictEqual(T0.eventInputs({ schedule: "50 11 * * *" }), { action: "daily-audit" });
+  assert.deepStrictEqual(T0.eventInputs({ inputs: { action: "stats" } }), { action: "stats" });
+  assert.deepStrictEqual(T0.eventInputs({}), {});
+  assert.deepStrictEqual(T0.parseTask({ action: "daily-audit" }), { action: "daily-audit" });
+  assert.strictEqual(T0.errorCount([{ severity: "WARNING" }, { severity: "DEFAULT" }, { severity: "ERROR" }, { severity: "CRITICAL" }]), 2);
+  const yml = require("fs").readFileSync(require("path").join(__dirname, "..", "..", ".github", "workflows", "firebase-task.yml"), "utf8");
+  assert.ok(/schedule:\s*\n\s*- cron: "50 11 \* \* \*"/.test(yml) && /options: \[[^\]]*daily-audit/.test(yml), "每天 19:50 定時、選單有 daily-audit");
+});
+
 T("匯率：cv.USD 優先，沒有就用 px.fx_usdtwd ÷ 1000；都沒有回 0", () => {
   assert.strictEqual(A.usdRateOf({ cv: { USD: 31.9 }, px: { fx_usdtwd: 32000 } }), 31.9);
   assert.strictEqual(A.usdRateOf({ px: { fx_usdtwd: 32500 } }), 32.5);
