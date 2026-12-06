@@ -41,10 +41,12 @@
 //                fxa-audit 不給基準（只對外幣帳和日報的 gap）、fn-errors 只看最近 24 小時。
 //                失敗（結束碼 1，tools/check/actions_health.cjs 會寫進「自動流程失敗通報」）：外幣帳有建立而且哪種幣差不是 0、日報 gap 不是 0、最近 24 小時有 ERROR 以上的紀錄。
 //                外幣帳還沒建立照實印，不算失敗。只印合計和人數，不印名字、uid、email。
+//   fn-latency   只讀：最近 N 天（名字欄填天數 1～30，空著是 7）每支函式的叫用次數、執行時間中位數和 p90、冷啟動次數和多花的時間（Cloud Logging；怎麼算在 tools/fb/fn_latency.cjs 檔頭）。
+//                什麼時候用：要決定合併函式、排程值不值得（12-06 翊文：「先做 1、2、4」）。只印函式名和數字。
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
 
-const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit"];
+const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency"];
 
 // 只讀：函式的錯誤紀錄（見檔頭 fn-errors）。用同壹把金鑰拿 token 呼叫 Cloud Logging 的 entries:list
 async function fnErrors(cred, projectId, hours = 36) {
@@ -512,6 +514,7 @@ function parseTask(inputs) {
   if (!ACTIONS.includes(action)) throw new Error("沒有這個動作");
   if (action === "copy-status") return Object.assign(parseTask(Object.assign({}, o, { action: "player-invest" })), { action }); // 名字的檢查跟 player-invest 壹樣
   if (action === "fxa-audit") { const b = String(o.name || "").trim(); const { parseBase } = require("./fxa_audit.cjs"); if (b && !parseBase(b)) throw new Error("名字欄要空著，或填上次的 base:股數,市值"); return { action, base: b ? parseBase(b) : null }; }
+  if (action === "fn-latency") { const d = String(o.name || "").trim(); if (d && !/^([1-9]|[12]\d|30)$/.test(d)) throw new Error("名字欄要空著，或填天數 1～30"); return { action, days: d ? +d : 7 }; }
   if (action === "player-invest") { const name = Array.from(String(o.name || "").replace(/[\u0000-\u001f\u007f]/g, "").trim()).slice(0, 40).join(""); if (!name) throw new Error("要填名字"); return { action, name }; }
   if (!NEEDS_EMAIL.includes(action)) return { action };
   const email = String(o.email || "").trim().toLowerCase();
@@ -601,6 +604,7 @@ async function main() {
   const sa = JSON.parse(fs.readFileSync(process.env.GOOGLE_APPLICATION_CREDENTIALS, "utf8"));
   if (sa.project_id !== "pepe-museum") throw new Error("金鑰不是 pepe-museum 的");
   if (task.action === "fn-errors") { await fnErrors(applicationDefault(), sa.project_id); return; }
+  if (task.action === "fn-latency") { await require("./fn_latency.cjs").fnLatency(applicationDefault(), sa.project_id, task.days); return; }
   initializeApp({ credential: applicationDefault(), projectId: sa.project_id });
   const db = getFirestore();
   if (task.action === "stats") { await stats(db); return; }
