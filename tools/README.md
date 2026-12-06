@@ -135,7 +135,7 @@
 | `npm run day:check:strict` | `node tools/content/day/day_check.cjs --strict` |
 | `npm run day:new` | `node tools/content/day/day_new.cjs` |
 | `npm run day:pr` | `node tools/content/day/day_pr.cjs` |
-| `npm run announce:sync` | `node tools/content/discord/announce.cjs --sync` |
+| `npm run announce:sync` | `node tools/content/discord/announce.cjs --sync`（只有改固定的定時才要跑；預約公告 12-06 起不用） |
 | `npm run notices:build` | `node tools/content/notice/notices_build.cjs --verbose` |
 | `npm run notices:migrate` | `node tools/content/notice/notices_migrate.cjs` |
 | `npm run functions:shared` | `node tools/release/copy_shared.cjs` |
