@@ -92,14 +92,21 @@ async function send(content, env = process.env, fetcher = fetch) {
   return true;
 }
 
-const readJSON = rel => JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8"));
+// 手動公告的全文：最後面放連結。文字裡已經有那壹行連結就不再加（12-06 帶單公告「入館」出現兩次）；太長只截前面的內容
+function sayMessage(text) {
+  const links = LINKS.map(([name, url]) => `${name}：${url}`);
+  const body = text.split("\n").filter(l => !links.includes(l.trim())).join("\n").trim();
+  const end = "\n\n" + footer();
+  return (body.length > MAX - end.length ? body.slice(0, MAX - end.length - 1) + "…" : body) + end;
+}
+
+const readJSON = rel =>JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8"));
 
 async function main() {
   if (process.argv.includes("--say")) { // 手動的公告（.github/workflows/discord-announce.yml）：文字從環境變數來，最後面照樣放連結
     const text = String(process.env.ANNOUNCE || "").trim();
     if (!text) { console.log("沒有要發的文字。"); return; }
-    const end = "\n\n" + footer();
-    const ok = await send((text.length > MAX - end.length ? text.slice(0, MAX - end.length - 1) + "…" : text) + end);
+    const ok = await send(sayMessage(text));
     console.log(ok ? "公告發了。" : "沒發。");
     return;
   }
@@ -117,4 +124,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-module.exports = { dayMessage, dayPost, eventPost, beatPost, readJSON, shared, send, footer, MAX };
+module.exports = { dayMessage, dayPost, eventPost, beatPost, sayMessage, readJSON, shared, send, footer, MAX };

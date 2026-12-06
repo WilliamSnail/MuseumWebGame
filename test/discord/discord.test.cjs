@@ -1,6 +1,6 @@
 // tools/content/discord/discord_post.cjs：訊息的樣子、不會 @ 人、沒放金鑰就跳過（不會真的連 Discord）。什麼時候發看 test/discord/announce.test.cjs
 const assert = require("assert");
-const { dayMessage, eventPost, shared, send, MAX } = require("../../tools/content/discord/discord_post.cjs");
+const { dayMessage, eventPost, sayMessage, shared, send, MAX } = require("../../tools/content/discord/discord_post.cjs");
 
 let pass = 0, fail = 0;
 const tests = [];
@@ -122,6 +122,14 @@ T("發的時候不會 @ 人、用 bot 的金鑰、發到對的頻道", async () 
 });
 T("Discord 回錯誤：丟出錯誤，訊息裡沒有金鑰", async () => {
   await assert.rejects(send("x", { DISCORD_BOT_TOKEN: "祕密", DISCORD_CHANNEL_ID: "1" }, async () => ({ ok: false, status: 403, text: async () => "Missing Access" })), e => e.message.includes("403") && !e.message.includes("祕密"));
+});
+
+T("手動公告：文字裡已經有入館連結，最後面只留壹個", () => {
+  const m = sayMessage("標題\n\n內容\n\n🎟 入館：https://pepe-museum.web.app");
+  assert.strictEqual(m.split("入館：").length - 1, 1, "入館只出現壹次");
+  assert.ok(m.endsWith("入館：https://pepe-museum.web.app") && m.startsWith("標題\n\n內容\n\n"));
+  const n = sayMessage("只有內容");
+  assert.ok(n.endsWith("入館：https://pepe-museum.web.app") && n.split("入館：").length === 2, "沒有連結就加上");
 });
 
 (async () => {
