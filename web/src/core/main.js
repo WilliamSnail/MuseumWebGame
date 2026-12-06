@@ -53,6 +53,7 @@ import "../css/rooms/bank/bank_copy.css"; // 跟單（決定 0169，rooms/bank/b
 import "../css/rooms/bank/bank_lead.css"; // 切到帶單帳戶（rooms/bank/bank_lead.js）
 import "../css/rooms/bank/bank_hold.css"; // 槓桿留倉（rooms/bank/bank_hold.js）
 import "../css/rooms/bank/bank_fxa.css"; // 外資帳戶（rooms/bank/bank_fxa.js）
+import "../css/rooms/bank/bank_fxm.css"; // 外匯保證金帳戶（rooms/bank/bank_fxm.js）
 import "../css/core/onescreen.css"; // 介面重塑：每個廳壹個畫面（11-13，docs/規劃/介面/介面整合規劃.md 第六步）。零件在 public/ui2
 import "../css/rooms/map.css"; // 館外地圖（11-16，ui_map.js）
 import "../css/panels/npccard.css"; // 旅客卡（11-16，ui_npc_card.js）

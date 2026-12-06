@@ -87,6 +87,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `bank-cp-` | `bank_copy.css` | 跟單（決定 0169，`bank_copy.js`）：`bank-cp-lead`／`bank-cp-follow`（卡片）、`bank-cp-stats`（數字格）、`bank-cp-switch`（讓人跟單的開關，館友證也用）、`bank-cp-pop`（小視窗） |
 | `bank-lead-` | `bank_lead.css` | 切到帶單帳戶（`bank_lead.js`）：`bank-lead-bar`（開關和橫幅）、`bank-lead-off`（不能用的區塊）；`.screen` 加 `bank-lead` ＝整個銀行換紫色 |
 | `bank-hold-` | `bank_hold.css` | 槓桿留倉（`bank_hold.js`）：當沖／留倉切換、過夜說明、「留倉」標、部位卡的過夜資訊 |
+| `bank-fxm-` | `bank_fxm.css` | 外匯保證金帳戶（`bank_fxm.js`，決定 0179）：`bank-fxm-sum`（帳戶剩的錢、維持率條）、`bank-fxm-cur`（四種餘額）、`bank-fxm-top`（槓桿頁最上面那塊）、`bank-fxm-warnline`（警語） |
 | `bank-fxa-` | `bank_fxa.css` | 外資帳戶（`bank_fxa.js`、`bank_usd.js`，決定 0177）：`bank-fxa-total`（總額和上限條）、`bank-fxa-cur`（幣卡）、`bank-fxa-side`（現貨的付出／換成）、`bank-fxa-pay`（美股付法） |
 | `gal-` | `gallery.css` | 畫廊重做（11-14，`ui_story.js` 的 `galleryShell`、`ui_art.js` 的拍賣）：`gallery-onescreen`（套骨架）、`gal-wall`（畫牆）、`gal-corridor`（畫框走廊）、`gal-side`／`gal-rules`（側欄）、`gal-lot`／`gal-easel`（拍賣的畫架） |
 | `hn-` | `hallnow.css` | 展廳現在幾人、NPC 的即時評價（11-14，`ui_hallnow.js`）：`hn-box`（小區塊）、`hn-lobby`／`hn-hall`（大廳深色、展廳羊皮紙）、`hn-list`、`hn-rv`（一則評價）、`hn-layer`（看全部） |

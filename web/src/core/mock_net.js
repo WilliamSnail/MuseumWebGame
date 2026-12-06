@@ -14,6 +14,7 @@ import { NET } from "./net_firebase.js";
 import { setChips } from "./ui_core.js"; import { UI } from "./ui_dom.js";
 import FIX from "./mock/fixtures.json";
 import { copyMock } from "./mock/copy_mock.js";
+import { fxmMock } from "./mock/fxm_mock.js";
 import { fxaMock, fxaStockMock, fxChartMock, fxMock, holdMock } from "./mock/fx_mock.js";
 
 export const MOCK_UID = "mock-me", MOCK_NICK = "測試館友";
@@ -26,6 +27,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 function apply(r) {
   if (!r || typeof r !== "object") return r;
   if (r.bankHall && !r.bankHall.fx) r.bankHall.fx = fxMock(voteParam("fx")); // 外匯：錄下來的回應還沒有這塊（?mock&fx=closed|stale|empty|off）
+  if (r.bankHall && r.bankHall.fxm === undefined) r.bankHall.fxm = fxmMock(voteParam("fxm")); // 外匯保證金帳戶（決定 0179）：?mock&fxm=warn|empty|off
   const S = r.bankHall && r.bankHall.stocks;
   if (S && S.lev && !S.lev.hold) holdMock(S);
   if (S && !S.fxa) fxaStockMock(S, voteParam("fxa")); // 外資帳戶（決定 0177）：美股改美金的樣子
