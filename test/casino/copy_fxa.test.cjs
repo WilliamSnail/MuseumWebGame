@@ -298,5 +298,18 @@ T("開關關著：帶單帳戶的美股照舊用籌碼馬上成交，沒有外�
   assert.strictEqual(s.total(), s.t0);
 }, true);
 
+T("部分贖回美股：賣掉的美金換回來才付；帳不變、小錢包不留美金", G => {
+  const s = world(G); s.openLead(); s.leadHas(ID, 16000000);
+  const F = s.follow(); s.sync(); s.go(s.k + 2); s.sync();
+  const w = s.fol.chips, r = G.casCopyRedeem(s.fol, "L1", 6000000, s.house); assert.ok(r.ok, r.reason);
+  s.sync(); assert.ok(F.fxa.q.some(q => q.k === "sellBack"), "美金在排"); assert.ok(F.rd && !F.rd.ready);
+  s.books();
+  const u = G.stUnits(F.stk, ID); s.sync(); assert.strictEqual(G.stUnits(F.stk, ID), u, "排著的不重賣"); assert.strictEqual(F.fxa.q.filter(q => q.k === "buy").length, 0, "等著付的錢不拿去買");
+  s.go(s.k + 2); s.sync(); assert.ok(F.rd.ready, JSON.stringify(F.rd));
+  const z = G.casCopySettle(s.fol, "L1", s.lead, s.house, D, "跟單者");
+  near(z.redeemed, 6000000, 2, "拿到的"); assert.strictEqual(s.fol.chips, w + z.redeemed);
+  s.books();
+});
+
 console.log(`${pass} passed, ${fail} failed（跟單的小錢包和美股改用美金）`);
 process.exit(fail ? 1 : 0);

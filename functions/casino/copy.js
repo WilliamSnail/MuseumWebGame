@@ -1,5 +1,5 @@
 // 跟單（決定 0169、docs/規劃/經濟/跟單規劃.md）：館友跟館友的館外股（像 eToro）。規則在 shared/casino/copy.js。
-//  casinoCopy：畫面叫的動作（看列表、帶單撥錢、開關、在帶單帳戶買賣、跟單、加錢、停止）
+//  casinoCopy：畫面叫的動作（看列表、帶單撥錢、開關、在帶單帳戶買賣、跟單、加錢、停止、部分贖回、取消贖回）
 //  copyTick：每分鐘的排程。帶單者有新買賣（快照的 sig 變了）就讓跟的人照比例調；每 syncMin 分鐘全部掃一次（停損、強平、收盤）；該結抽成的結
 //  文件：copyLeads/{uid} 帶單者的公開快照（playCore 每次碰到帶單者的錢包就寫）；copyLinks/{uid} 跟單者跟了誰（{ nick, leads: { 帶單者 uid: 上次照的 sig } }）
 //  抽成是兩個錢包同一個交易（copySettle），不經過莊家。
@@ -14,7 +14,7 @@ import { casStockViewAll, STOCK_IDS } from "../shared/stock/out.js";
 import { casFxaOn } from "../shared/stock/fxa_wallet.js";
 import { casLevClose, casLevGapWhy, casLevSet } from "../shared/stock/lev.js";
 import { CAS_COPY } from "../shared/casino/copy_text.js";
-import { casCopyAdd, casCopyDebt, casCopyFix, casCopyLeadArgs, casCopyLeadOpen, casCopyLeadStock, casCopyTouch, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopySync, casCopyView, casCopyWaiting } from "../shared/casino/copy.js";
+import { casCopyAdd, casCopyDebt, casCopyFix, casCopyLeadArgs, casCopyLeadOpen, casCopyLeadStock, casCopyTouch, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopyRedeem, casCopyRedeemCancel, casCopySync, casCopyView, casCopyWaiting } from "../shared/casino/copy.js";
 import { OUT_STOCKS } from "../shared/stock/text.js";
 import { needMember, now } from "../coop/party.js";
 import { levStock, no, playCore, shape } from "./core.js";
@@ -42,7 +42,7 @@ async function leadList() {
   const n = {};
   ks.forEach(d => { for (const uid of Object.keys((d.data() || {}).leads || {})) n[uid] = (n[uid] || 0) + 1; });
   const out = [];
-  ls.forEach(d => { const x = d.data(); out.push({ uid: d.id, nick: x.nick, eq: x.eq, ret30: x.ret30, retAll: x.retAll, dd: x.dd, cash: x.cash, followers: n[d.id] || 0,
+  ls.forEach(d => { const x = d.data(); out.push({ uid: d.id, nick: x.nick, eq: x.eq, ret30: x.ret30, retAll: x.retAll, dd: x.dd, cash: x.cash, followers: n[d.id] || 0, since: x.since || null, nav: x.nav || [],
     spot: Object.entries(x.spot || {}).map(([id, f]) => ({ id, name: NAME[id] || id, f })).sort((a, b) => b.f - a.f), lev: (x.lev || []).map(p => Object.assign({ name: NAME[p.id] || p.id }, p)), tl: (x.tl || []).slice(-20) }); });
   return { list: out.sort((a, b) => (a.nick < b.nick ? -1 : a.nick > b.nick ? 1 : 0)), n }; // 照名字排，不照報酬排（界線：不排行）；n：每位帶單者現在幾人跟（自己的也算得出來）
 }
@@ -94,13 +94,13 @@ export const casinoCopy = onCall(async req => {
   });
   if (op === "lead") return play(ctx => view(ctx)); // 切到帶單帳戶時拿畫面（不查帶單者列表，比 list 輕）
   if (op === "trade") return play(ctx => { const r = leadTrade(ctx, d); return r.ok ? view(ctx, { lines: r.lines }) : no(r); });
-  if (op === "follow" || op === "add" || op === "stop") {
+  if (["follow", "add", "stop", "redeem", "redeemCancel"].includes(op)) {
     const uid = String(d.uid || ""), [ls, ks] = await Promise.all([leadRef(uid).get(), linkRef(me.uid).get()]);
     const snap = ls.exists ? ls.data() : null, old = ks.exists ? ks.data() : null;
     return play(ctx => {
-      const r = op === "follow" ? casCopyFollow(ctx.w, uid, snap, { amt: d.amt, stop: d.stop, k: d.k, self: uid === me.uid }, ctx.day) : op === "add" ? casCopyAdd(ctx.w, uid, d.amt) : casCopyStop(ctx.w, uid);
+      const r = op === "follow" ? casCopyFollow(ctx.w, uid, snap, { amt: d.amt, stop: d.stop, k: d.k, self: uid === me.uid }, ctx.day) : op === "add" ? casCopyAdd(ctx.w, uid, d.amt) : op === "redeem" ? casCopyRedeem(ctx.w, uid, d.amt, ctx.house) : op === "redeemCancel" ? casCopyRedeemCancel(ctx.w, uid) : casCopyStop(ctx.w, uid);
       if (!r.ok) return no(r);
-      ctx.extraDocs.push([`copyLinks/${me.uid}`, linkDoc(ctx.w, me.nick, old, { [uid]: "" })]); // 這位的 sig 清空：下一分鐘排程就照做（新跟的照比例買、加的錢照比例買、停止的開始賣）
+      ctx.extraDocs.push([`copyLinks/${me.uid}`, linkDoc(ctx.w, me.nick, old, { [uid]: "" })]); // 這位的 sig 清空：下一分鐘排程就照做（新跟的照比例買、加的錢照比例買、停止、贖回的開始賣）
       return view(ctx, { lines: r.lines });
     });
   }
