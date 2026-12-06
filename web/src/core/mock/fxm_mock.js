@@ -37,7 +37,7 @@ export function fxmMock(mode) {
   });
   return {
     on: true, cur: ["TWD", "USD", "JPY", "EUR"], bal, rate: Object.assign({}, RATE), haircut: HAIRCUT, collateral, unreal, equity, im, free, forceAt, recoverAt: Math.round(im * 0.5), ratio,
-    danger: ratio != null && ratio < 1 ? "warn" : "ok",
+    stale: { USD: mode === "stale", JPY: false, EUR: false }, reserved: { TWD: 0, USD: 0, JPY: 0, EUR: 0 }, danger: ratio != null && ratio < 1 ? "warn" : "ok",
     limit: { posLimit: 50000000, posUsed: im, capLeft: 48000000 },
     minMargin: 1000, maxLev: 20, holdLev: 10, orderDays: 7, nightPct: 0.01,
     spread: { fx_usdtwd: 0.03, fx_jpytwd: 0.04, fx_eurusd: 0.02, fx_usdjpy: 0.02 }, swapSpread: { "USD-TWD": 0.03, "JPY-TWD": 0.04, "EUR-USD": 0.02, "USD-JPY": 0.02, "EUR-TWD": 0.05, "EUR-JPY": 0.05 },
