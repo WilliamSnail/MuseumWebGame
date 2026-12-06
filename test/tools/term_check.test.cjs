@@ -14,7 +14,9 @@ T("說明改了什麼的字串不算", () => {
 });
 T("借人補帳也擋；白名單的週不管", () => {
   assert.strictEqual(C.weekProblems(L({ "2026-W50": { c: "館與館靠借人補帳" } })).length, 1);
-  assert.deepStrictEqual(C.weekProblems(L({ [Object.keys(C.WEEK_ALLOW)[0]]: { c: "靠借人補帳" } })), []);
+  C.WEEK_ALLOW["2026-W60"] = "測試用"; // 12-06：真的白名單清空了，這裡自己放壹個週來測
+  assert.deepStrictEqual(C.weekProblems(L({ "2026-W60": { c: "靠借人補帳" } })), []);
+  delete C.WEEK_ALLOW["2026-W60"];
 });
 T("規劃文件用了退役用語，開頭要有 0168 提醒", () => {
   assert.strictEqual(C.docProblems({ "docs/規劃/經濟/x.md": "# x\n帳差壹隻" }).length, 1);

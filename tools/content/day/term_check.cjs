@@ -12,10 +12,7 @@ const RETIRED = [
 ];
 const FROM_WEEK = "2026-W49";
 // 這幾週還沒對齊，寫原因；對齊了就刪
-const WEEK_ALLOW = {
-  "2026-W52": "卷二週，舊的延伸世界內容還留在 conclusion、dread（延伸劇情世界 session 對齊卷二時清掉，11-29）",
-  "2026-W53": "同上",
-};
+const WEEK_ALLOW = {}; // 12-06：W52、W53 已對齊卷二，不再放行（延伸劇情世界）
 const DOC_SKIP = [/^docs\/規劃\/舊的\//, /^docs\/規劃\/劇情\/舊內容原文索引\//, /^docs\/規劃\/劇情\/世界規則重塑\.md$/];
 const STORY_SKIP = [/README\.md$/, /世界規則重塑\.md$/, /舊內容原文索引\//, /理智/]; // 理智的兩份是機制，不是世界設定
 const LINE_FILES = ["content/schedule/README.md", "content/README.md", "AGENTS.md"];
