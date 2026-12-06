@@ -38,7 +38,7 @@
 
 ## 先看這裡：壹頁清單（每天照這個走；翊文 2026-11-14：「稍微檢查一下每日排程要做的是，能不能優化，讓他方便做完事情，需要腳本也可以」）
 
-**壹開始**：沒有 `node_modules` 就先 **`npm ci`**（**不要 `npm install`**：它會改 `package-lock.json`，11-15 被包進 PR；ship 現在會自動還原，但能不改最好）。`git fetch origin`，然後 `npm run day:plan`。它會印出今天是週幾、這週是揭露週／回聲週／大揭曉週、週包缺什麼、哪些 NPC 該補段、要建立哪些檔、最後要跑的指令（`npm run day:plan -- --week` 看這七天的節日）。接著 `npm run ledger -- today`：只印帳本裡今天用得到的（主旨、這季這章、這週 weeks、還沒收的伏筆、提到這週的謎底、選戰線、揭露、季節線），**不用整份讀帳本**（它很大，約 190 KB）；要看別段用 `npm run ledger -- get <路徑>`。`content/schedule/settings.json` 暫停（`pause`、`pauseWeeks`）的話它會寫「暫停」：什麼都不寫，跳到第五節。
+**壹開始**：沒有 `node_modules` 就先 **`npm ci`**（**不要 `npm install`**：它會改 `package-lock.json`，11-15 被包進 PR；ship 現在會自動還原，但能不改最好）。`git fetch origin`，然後 `npm run day:plan`。它會印出今天是週幾、這週是揭露週／回聲週／大揭曉週、週包缺什麼、哪些 NPC 該補段、要建立哪些檔、最後要跑的指令（`npm run day:plan -- --week` 看這七天的節日）。**再跑 `npm run fail:check`**：看「自動流程失敗通報」有沒有新的失敗，有就查原因、留言回報（第五節「看自動流程失敗通報」；只查、只回報，不擋今天的劇情）。接著 `npm run ledger -- today`：只印帳本裡今天用得到的（主旨、這季這章、這週 weeks、還沒收的伏筆、提到這週的謎底、選戰線、揭露、季節線），**不用整份讀帳本**（它很大，約 190 KB）；要看別段用 `npm run ledger -- get <路徑>`。`content/schedule/settings.json` 暫停（`pause`、`pauseWeeks`）的話它會寫「暫停」：什麼都不寫，跳到第五節。
 
 | 順序 | 週一（排這壹週，第壹節） | 週二到週日（寫今天，第二節） |
 |---|---|---|
@@ -53,7 +53,7 @@
 | 9 | `npm run ship -- --title "…" --body-file <day:pr 印的 pr_body.md> --no-notice --after-deploy "gh workflow run discord-scheduled.yml --ref main"`（合併、等部署、**部署成功後發今日館訊**都在裡面。**只動內容的 PR，ship 在本機會跳過 npm test 和 build，改跑 `npm run day:check`**；CI 和部署照跑。劇情內容不用館方公告，所以 `--no-notice`） | 同左 |
 | 10 | 看 ship 最後有沒有 `✓ PR … 部署成功`、`部署後` 那條有沒有失敗（今日館訊；揭露那天自動多壹則「館裡有些不壹樣了」）。**印了 `✓ … 部署成功` 又沒有 `✗ 部署後` 就是做完了：不要再手動發 Discord**（W47 週一就因此重複觸發了壹次）。失敗照第五節 | 同左 |
 
-**排程用的腳本（11-16 起；都在 `tools/`，`package.json` 有對應的 npm script）**：`day:plan`（今天要做什麼）、`day:new`（骨架）、`ledger -- today／day／reveal／written／apply`（帳本）、`svg`（特展畫）、`day:check -- --strict`（檢查）、`day:pr`（PR 說明和日誌草稿）、`doc:new`（日誌）、`ship`（上線）、`issue`（失敗開 Issue，第五節）。能用腳本的就用腳本，不要手打 JSON 結構、不要整份重寫帳本。
+**排程用的腳本（11-16 起；都在 `tools/`，`package.json` 有對應的 npm script）**：`day:plan`（今天要做什麼）、`day:new`（骨架）、`ledger -- today／day／reveal／written／apply`（帳本）、`svg`（特展畫）、`day:check -- --strict`（檢查）、`day:pr`（PR 說明和日誌草稿）、`doc:new`（日誌）、`ship`（上線）、`issue`（失敗開 Issue，第五節）、`fail:check`（看自動流程失敗通報、留言回報，第五節）。能用腳本的就用腳本，不要手打 JSON 結構、不要整份重寫帳本。
 
 **週日清單**：週日除了壹般的每天，還要：(1) 結局書（`"ending": true`）；(2) 主線章節書（`main-sN`，第二節第 3 點）；(3) `week.json` 的 `answer`（疑點簿的答案）；(4) 季節線這週的章若還沒放書，今天一定要放；(5) 回聲週（這壹段的第 2 週）週日再做「這壹段的進展」四件事（一之四之三）；(6) 旅客理智走到 edge 的分岔結局放在這天（一之十一之二）。`day:plan` 週日會印、`day:new` 會建空殼、`day:check --strict` 會擋缺的（1）（2）（3）和回聲週的 `units.written`。
 
@@ -775,6 +775,13 @@ npm run world:event -- list --week 2026-W47      # 看這週寫了什麼
 3. 人物線、集團的臉、日報和公告、新聞梗、世界股市新聞、地圖亮點：**可以下次補**，不用開 Issue。
 4. **暫停（`pause`）之後**：extend 週不重排；先補還沒收的謎，照原本的收線順序往後補，一天最多收兩個；要改收線日就**同時**改 `mysteries` 的 `closeBy` 和 `extend.weeks.<週>.closes`，再跑 `day:check`（不然會擋）。**全館投票有截止日（12-12 開、12-15 23:59 截止、12-16 公布，決定 0166）**，m-you 不能晚過 12-15；補不及就開 Issue 告訴翊文，不自己改投票日期。
 5. understand 缺 `san` 或旁白也可以先放，下次補；`san` 格式寫錯 `day:check` 會擋，改到過。
+
+**看自動流程失敗通報**（翊文 12-06：「看到失敗通報就查原因回報」；每天開頭跑，暫停的日子也要跑）：
+1. `npm run fail:check`：印出最近 36 小時「自動流程失敗通報」issue 新加的失敗，和每次失敗那一步的紀錄最後 60 行。印「跳過」就沒事，往下寫劇情。
+2. 有新的失敗就查原因：看紀錄的錯誤訊息、那個流程跑的檔（`.github/workflows/<流程>.yml` 寫的指令）、最近兩天動過那些檔的合併（`git log --since=2.days --oneline -- <檔>`）。每天自動對帳（Firebase 固定動作的 `daily-audit`，決定 0181）失敗時看紀錄裡 `== 結果 ==` 那段：外幣對不上、日報 gap 不是 0、還是伺服器有 ERROR，ERROR 的話上面 `== 最近 24 小時的伺服器錯誤 ==` 有訊息。
+3. 寫成一個檔再 `npm run fail:check -- --reply 檔案.md` 留言在那則 issue（翊文會收到通知）：哪個流程、哪一次（時間、連結）、錯誤訊息最後幾行、你認為的原因（**確定**還是**推測**要寫清楚）、建議怎麼修、要誰決定。查不出來也要留言，寫查了什麼。不要貼 token、不要 `@` 人名、不要寫玩家名字、uid、email。
+4. **只查、只回報，不修**：不改程式、不重跑會寫正式站的流程、不按 Firebase 固定動作、不關 issue。要修的由翊文決定。留言完照常寫今天的劇情，這一步不擋劇情、不算排程失敗。
+5. 同一批失敗已經留過言（`fail:check` 會印「已經查過」）就不要再留。
 
 **開 Issue 告訴翊文**（哪壹天、哪壹步、為什麼）：用 **`npm run issue -- "標題" "內文"`**（內文長就 `--body-file 檔案.md`，要標籤加 `--label 排程`）。**不要用 `gh issue create`**：它走 GraphQL，雲端環境擋住，會失敗。`npm run issue` 走 REST（`POST /repos/{owner}/{repo}/issues`），雲端跑得了；印出 Issue 的網址。內文寫：日期、哪壹步停的、錯誤訊息最後幾行、做到哪裡（PR 號碼、分支名）；不要貼 token、不要 `@` 人名。
 

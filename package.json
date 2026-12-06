@@ -35,6 +35,7 @@
     "day:new": "node tools/content/day/day_new.cjs",
     "day:pr": "node tools/content/day/day_pr.cjs",
     "issue": "node tools/release/issue.cjs",
+    "fail:check": "node tools/check/fail_report.cjs",
     "ledger": "node tools/content/day/ledger.cjs",
     "version:bump": "node tools/release/bump_version.cjs",
     "emulators": "node tools/dev/emu/emulators.cjs",
