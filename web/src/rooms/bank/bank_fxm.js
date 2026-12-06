@@ -91,6 +91,7 @@ function curCard(kit, v, M, c) {
   return h("article", { class: "bank-fxm-cur" + (bal > 0 ? "" : " none") },
     h("header", null, h("b", null, NAME[c])),
     h("p", { class: "bank-fxm-bal" }, money(c, bal)),
+    (M.reserved && M.reserved[c] > 0) ? h("p", { class: "bank-fxm-worth" }, h("span", null, `另外 ${money(c, M.reserved[c])} 鎖在排隊的單裡`)) : null,
     h("p", { class: "bank-fxm-worth" }, c === "TWD" ? h("span", null, "擔保品 100%") : [h("span", null, `約 ${fmt(worth)} 籌碼`), h("span", null, `打 ${Math.round(M.haircut * 100)} 折 ${fmt(cut)}`)]),
     h("div", { class: "bank-fxa-acts" }, btn("移入", () => xferPop(kit, v, M, "in", c), "bank-btn gold"), btn("移出", () => xferPop(kit, v, M, "out", c), "bank-btn", { disabled: bal > 0 && M.free > 0 ? null : true })));
 }
