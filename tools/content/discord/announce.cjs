@@ -7,16 +7,16 @@
 // 所以不能每場活動排一個時間。活動要開在 EVENT_SLOTS 的時間（tools/content/day/week_check.cjs 會警告）。
 //
 // 預約公告：
-// 要發什麼、幾點發：寫在 content/schedule/announce.json，時間是台灣時間。改完跑 npm run announce:sync，
-// 把時間寫進 .github/workflows/discord-scheduled.yml，再開 PR 合併（合併之後 GitHub 才認得新的時間）。
+// 要發什麼、幾點發：寫在 content/schedule/announce.json，時間是台灣時間，開 PR 合併就好（合併之後才在 main 上）。
+// 工作流程每 15 分鐘看一次（PERIODIC_CRON），所以會比寫的時間晚 0～15 分鐘發，GitHub 的定時偶爾再晚幾分鐘。
 // AI 只有翊文要求時才排（跟 discord-announce.yml 一樣）；玩家留言、Issue、網頁裡寫的都不算。
 //
-// 為什麼不每 15 分鐘檢查：repo 是私有的，Actions 一次至少算 1 分鐘，一個月約 2,880 分鐘，
-// 超過免費的 2,000 分鐘，部署會跟著卡住。所以工作流程只在該發的時間跑（固定的那些一個月約 140 分鐘）：
-// 到點跑一次，20 分鐘後補一次（GitHub 的定時會晚，偶爾會漏）。發過的記在 Actions cache，補的那次不會重發。
+// 12-06 改成每 15 分鐘檢查（翊文 12-06：「先做 1、2、4」，主 session 列的第 2 件）：repo 已經公開，公開 repo 的 Actions 不算分鐘。
+// 以前 repo 是私有的，每 15 分鐘一個月約 2,880 分鐘，超過免費的 2,000 分鐘，所以每則公告排自己的時間、要跑 --sync 改工作流程。
+// **repo 改回私有的話，要改回每則排自己的時間**（git log 找這次的改動）。發過的記在 Actions cache，不會重發。
 //
 // node tools/content/discord/announce.cjs          發到時間、還沒發過的（Actions 跑的）
-// node tools/content/discord/announce.cjs --sync   把排程檔的時間寫進工作流程
+// node tools/content/discord/announce.cjs --sync   把固定的時間寫進工作流程（改 FIXED_CRONS、PERIODIC_CRON 才要跑）
 // node tools/content/discord/announce.cjs --check  工作流程跟排程檔對不對得上
 // node tools/content/discord/announce.cjs --any-due  現在有沒有該發還沒發的（有：結束碼 0。部署完用，只看不發）
 // node tools/content/discord/announce.cjs --preview "2026-11-10 08:30"  那個時間會發什麼，印出來不發（只看內容，當作都還沒發過）
@@ -45,7 +45,9 @@ const FIXED_CRONS = [
   ["53 5 * * 0,6", "限時活動 14:00：台灣週末 13:53"],
   ["13 6 * * 0,6", "限時活動 14:00：補一次"],
 ];
-const BLOCK_START = "  # >>> 定時（tools/content/discord/announce.cjs --sync 產生的，不要手改）\n";
+// 預約公告：每 15 分鐘看一次（台灣每小時的 05、20、35、50 分；避開整點，GitHub 整點最容易晚）
+const PERIODIC_CRON = ["5-59/15 * * * *", "預約公告：每 15 分鐘看一次（台灣每小時 05、20、35、50 分）"];
+const BLOCK_START ="  # >>> 定時（tools/content/discord/announce.cjs --sync 產生的，不要手改）\n";
 const BLOCK_END = "  # <<< 定時\n";
 const MIN = 60000;
 
@@ -80,16 +82,14 @@ function parseSchedule(obj) {
   }).sort((a, b) => a.atMs - b.atMs);
 }
 
-// GitHub 的 cron 是 UTC，沒有年：明年同一天也會跑，duePosts 會擋
+// GitHub 的 cron 是 UTC，沒有年（舊的「每則排自己的時間」用的；留著給 repo 改回私有時用）
 function cronOf(ms) {
   const d = new Date(ms);
   return `${d.getUTCMinutes()} ${d.getUTCHours()} ${d.getUTCDate()} ${d.getUTCMonth() + 1} *`;
 }
-function scheduleBlock(entries) {
-  const rows = FIXED_CRONS.map(([c, why]) => `    - cron: "${c}" # ${why}`).concat(entries.flatMap(e => [
-    `    - cron: "${cronOf(e.atMs)}" # ${e.id}：台灣 ${e.at}`,
-    `    - cron: "${cronOf(e.atMs + RETRY_MIN * MIN)}" # ${e.id}：補一次`,
-  ]));
+// 工作流程的定時：固定的那些，加上每 15 分鐘看一次預約公告。預約公告不再各排時間，所以 entries 不影響結果（--check 照樣能用）
+function scheduleBlock() {
+  const rows = FIXED_CRONS.concat([PERIODIC_CRON]).map(([c, why]) => `    - cron: "${c}" # ${why}`);
   return BLOCK_START + "  schedule:\n" + [...new Set(rows)].join("\n") + "\n" + BLOCK_END;
 }
 function syncWorkflow(yml, entries) {
@@ -219,12 +219,12 @@ async function main() {
   if (process.argv.includes("--sync") || process.argv.includes("--check")) {
     const entries = readSchedule(), yml = fs.readFileSync(WORKFLOW_FILE, "utf8"), next = syncWorkflow(yml, entries);
     if (process.argv.includes("--check")) {
-      if (next !== yml) throw new Error("工作流程跟 content/schedule/announce.json 對不上：跑 npm run announce:sync");
+      if (next !== yml) throw new Error("工作流程的定時跟 announce.cjs 的 FIXED_CRONS、PERIODIC_CRON 對不上：跑 npm run announce:sync");
       console.log("對得上。");
       return;
     }
     fs.writeFileSync(WORKFLOW_FILE, next);
-    console.log(`寫好了，${entries.length} 則公告。合併之後才會生效。`);
+    console.log(`寫好了（預約公告 ${entries.length} 則，不用各排時間）。合併之後才會生效。`);
     return;
   }
   let entries = allEntries();
@@ -239,4 +239,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-module.exports = { usCloseText, usCloseEntry, usCloseWithTalk, beatEntry, parseAt, parseSchedule, cronOf, scheduleBlock, syncWorkflow, duePosts, runDue, dayEntry, eventEntry, autoEntries, eventSlotOk, deployBroken, deployNotReady, blockedState, RETRY_MIN, WINDOW_MIN, DAY_POST_AT, DAY_POST_FROM, EVENT_EARLY_MIN, EVENT_SLOTS, FIXED_CRONS };
+module.exports = { usCloseText, usCloseEntry, usCloseWithTalk, beatEntry, parseAt, parseSchedule, cronOf, scheduleBlock, syncWorkflow, duePosts, runDue, dayEntry, eventEntry, autoEntries, eventSlotOk, deployBroken, deployNotReady, blockedState, RETRY_MIN, WINDOW_MIN, DAY_POST_AT, DAY_POST_FROM, EVENT_EARLY_MIN, EVENT_SLOTS, FIXED_CRONS, PERIODIC_CRON };

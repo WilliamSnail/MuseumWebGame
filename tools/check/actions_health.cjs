@@ -63,7 +63,7 @@ function body(bad, extra) {
   return parts.length ? parts.join("\n\n") + "\n\n（tools/check/actions_health.cjs 每天自動整理；修好之後把這則 issue 關掉）" : "";
 }
 if (require.main === module) {
-  const runs = JSON.parse(gh(["run", "list", "--limit", "200", "--json", "workflowName,conclusion,createdAt,headBranch,event,url"]));
+  const runs = JSON.parse(gh(["run", "list", "--limit", "600", "--json", "workflowName,conclusion,createdAt,headBranch,event,url"]));
   const bad = failures(runs), extra = collect();
   extra.notes.forEach(n => console.log("（" + n + "）"));
   const b = body(bad, extra);
