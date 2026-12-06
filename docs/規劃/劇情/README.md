@@ -40,6 +40,7 @@
 | 每天開頭一句前情（`recap`，只放畫面不放答案） | 有：`tools/content/day/week_check.cjs`（npm test 和 `day:check`；11-30 起每天的檔和 W49 起的劇本要有） |
 | 劇本的必寫句放得進那個地方的字數上限（公佈欄一天合起來 44 字） | 有：`tools/content/day/week_check.cjs`（npm test，W49 起） |
 | 倒數、遞增看得出怎麼變 | 沒有，靠讀者 |
+| 新的人、物、數字、規矩要登記在 `content/story/registry.json`，寫什麼時候收；收線的週過了沒收會報 | 有：`tools/content/day/registry_check.cjs`（npm test 和 day:check；沒登記的 3 位數字、登記了沒出現、到期沒收） |
 | 每週一塊新拼圖，讓前一週看過的東西變意思；不是同一個答案換人再講 | 沒有，靠讀者 |
 | 答案只講一次，留給讀懂；結局的書、章末摘要只丟畫面，不寫結論 | 沒有，靠讀者 |
 | 回收只用所有玩家都看過的書和特展；互動、可選展品不算 | 沒有，靠讀者 |
