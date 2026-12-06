@@ -13,7 +13,7 @@ export const UNIT_TABS = [["n", [h("b", null, "按股數"), h("small", null, "�
 // 大數字欄：−／＋ 和單位。回 { el, show(v) }
 function bigField({ aria, unit, onType, onStep, disabled, decimal }) {
   const input = h("input", { type: "number", inputmode: decimal ? "decimal" : "numeric", class: "bk-big-in", min: "0", step: decimal ? "0.01" : "1", placeholder: "0", "aria-label": aria, onInput: e => onType(e.target.value === "" ? "" : Number(e.target.value)), onKeydown: e => { if (isKeyBeep(e)) keyBeep(); } }); // 按數字「嗶」（跟其他數字欄壹樣）
-  const stepBtn = (d, text, tip) => h("button", { type: "button", class: "bk-step", "aria-label": tip, disabled: disabled ? true : null, onClick: () => onStep(d) }, text);
+  const stepBtn = (d, text, tip) => h("button", { type: "button", class: "bk-step", "aria-label": tip, disabled: disabled ? true : null, onClick: () => { keyBeep(); onStep(d); } }, text); // 按 −／＋ 也「嗶」（翊文 12-06）
   return { el: h("div", { class: "bk-field" }, stepBtn(-1, "−", "少壹點"), input, h("em", null, unit), stepBtn(1, "＋", "多壹點")), show: v => { input.value = v === "" || v == null ? "" : String(v); } };
 }
 const label = text => (text ? h("p", { class: "bk-label" }, text) : null);
