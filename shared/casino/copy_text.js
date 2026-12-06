@@ -30,5 +30,18 @@ export const CAS_COPY = {
   feeGot: "{nick} 跟你的單這週多賺了，你收到 {fee} 抽成。",
   done: "跟 {nick} 的單結束了，拿回 {n} 籌碼。",
   subNote: "{who}：{text}", whoLead: "帶單帳戶", whoFollow: "跟 {nick} 的單", // 帶單、跟單帳戶裡發生的事（強平、停損、換日平倉、外匯沒成交）轉給主人
+  redeeming: "這筆跟單正在贖回，付完或取消之後才能再動。",
+  redeemSmall: "壹次最少贖回 {n} 籌碼。",
+  redeemOver: "這筆跟單現在只值 {n}。",
+  redeemMax: "現在最多能贖回 {n}（外匯部位不能只賣壹部分）。要拿更多，請按停止跟單全部贖回。",
+  redeemAll: "跟 {nick} 的單剩下不到 {n}，改成全部贖回：賣光、結完抽成，錢回到你手上。",
+  redeemCash: "好，從跟 {nick} 的單贖回 {n} 籌碼，下壹分鐘付給你。",
+  redeemSell: "好，從跟 {nick} 的單贖回 {n} 籌碼。現金不夠的部分照比例賣掉（休市的等開盤），賣完才付。",
+  redeemCancel: "取消了跟 {nick} 的單的贖回。已經賣掉的錢留在跟單帳戶。",
+  redeemNone: "這筆跟單沒有在贖回。",
+  redeemEmpty: "跟 {nick} 的單沒有現金可以贖回，這次取消。",
+  redeemPaid: "跟 {nick} 的單贖回了 {n} 籌碼。",
+  redeemPaidFee: "跟 {nick} 的單贖回了 {n} 籌碼（已扣抽成 {fee}）。",
+  redeemFeeGot: "{nick} 從跟你的單贖回了壹部分，你收到 {fee} 抽成。",
   stopHit: "跟 {nick} 的單碰到停損，開始賣出。",
 };
