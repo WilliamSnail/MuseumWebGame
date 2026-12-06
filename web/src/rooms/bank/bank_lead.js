@@ -6,7 +6,7 @@ import { rerender } from "../../core/ui_core.js"; import { UI, h, note, snd } fr
 import { copyBox, leadLoad, send, setLead } from "./bank_copy.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
-export const LEAD_WHY = "帶單帳戶只能買賣館外股和外匯。";
+export const LEAD_WHY = "基金帳戶只能買賣館外股和外匯。";
 export const LEAD_OFF = new Set(["fxa", "save", "loan", "bond", "auction"]); // 帶單帳戶不能用的頁籤
 export const leadNo = () => { snd("error"); note(`${LEAD_WHY}要用這個，先切回我的錢包。`); };
 
@@ -49,11 +49,11 @@ export function leadBar() {
   const on = leadOn(), n = copyBox().r.myFollowers;
   const side = (lead, text) => h("button", { type: "button", role: "radio", "aria-checked": String(on === lead), class: "bank-lead-side" + (on === lead ? " on" : ""), onClick: () => { if (on !== lead) { snd("tap"); setLead(lead); rerender(); } } }, text);
   return h("div", { class: "bank-lead-bar" + (on ? " on" : "") },
-    h("div", { class: "bank-lead-sw", role: "radiogroup", "aria-label": "用哪個帳戶" }, side(false, "我的錢包"), side(true, "帶單帳戶")),
+    h("div", { class: "bank-lead-sw", role: "radiogroup", "aria-label": "用哪個帳戶" }, side(false, "我的錢包"), side(true, "基金帳戶")),
     on ? h("p", { class: "bank-lead-tell", role: "status" },
-      h("b", null, "現在操作的是：帶單帳戶", h("i", null, L.on ? "（館友看得到）" : "（還沒開放給人跟）")),
+      h("b", null, "現在操作的是：基金帳戶", h("i", null, L.on ? "（館友看得到）" : "（還沒開放申購）")),
       h("span", { class: "bank-lead-cash" }, "帳戶現金 ", h("em", null, fmt(L.chips)), h("u", null, `帳戶值 ${fmt(L.eq)}`)), // 帳戶值：手機收掉右欄，寫在這裡
-      h("small", null, LEAD_WHY, L.on && n ? `跟你的 ${n} 人會照比例跟著做。` : "")) : null);
+      h("small", null, LEAD_WHY, L.on && n ? `${n} 位持有人的錢都在這個帳戶裡。` : "")) : null);
 }
 
 // 右欄：帳戶換成帶單帳戶的（手機不畫右欄，橫幅上就有）
@@ -63,7 +63,7 @@ export function leadSide(v, kit) {
   const hold = (L.hold || []).reduce((n, x) => n + (x.value || 0), 0), rows = [["現金", L.chips], ["持股市值", hold], ["槓桿・外匯", L.eq - L.chips - hold]];
   const credit = v && v.stocks && v.stocks.credit;
   return h("aside", { class: "onescreen-side bank-side" },
-    kit.panel("帶單帳戶", "", h("div", { class: "bank-acct" }, rows.map(([k, n]) => h("p", null, h("span", null, k), h("b", { class: n < 0 ? "down" : "" }, n < 0 ? "−" + fmt(-n) : fmt(n)))), h("p", { class: "net" }, h("span", null, "帳戶值"), h("b", null, fmt(L.eq)))),
-      h("p", { class: "bank-hint" }, "撥錢、拿回、開關讓人跟單在「跟單」頁籤。")),
+    kit.panel("基金帳戶", "", h("div", { class: "bank-acct" }, rows.map(([k, n]) => h("p", null, h("span", null, k), h("b", { class: n < 0 ? "down" : "" }, n < 0 ? "−" + fmt(-n) : fmt(n)))), h("p", { class: "net" }, h("span", null, "帳戶值"), h("b", null, fmt(L.eq)))),
+      h("p", { class: "bank-hint" }, "撥錢、拿回、開關「開放申購」在「基金」頁籤。")),
     credit ? kit.creditPanel(credit) : null);
 }

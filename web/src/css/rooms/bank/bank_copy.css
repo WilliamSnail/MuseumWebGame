@@ -1,4 +1,4 @@
-/* 跟單（決定 0169，rooms/bank/bank_copy.js）：銀行「跟單」頁籤、跟單的小視窗、館友證的開關。前綴 bank-cp-（bank- 底下，docs/規則/class名單.md） */
+/* 基金（決定 0169 跟單、0182 併帳基金，rooms/bank/bank_copy.js）：銀行「基金」頁籤、申購贖回的小視窗、館友證的開關。前綴 bank-cp-（bank- 底下，docs/規則/class名單.md） */
 .bank-cp-leads { display: grid; gap: 10px; }
 .bank-cp-lead, .bank-cp-follow { display: grid; gap: 8px; min-width: 0; padding: 10px 12px; border: 1px solid rgba(214, 178, 94, .55); border-radius: 10px; background: rgba(255, 255, 255, .05); }
 .bank-cp-follow.end { border-style: dashed; }
@@ -118,3 +118,30 @@
   .bank-cp-mine .bank-cp-stats { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .bank-cp-mine .bank-cp-stat { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 5px 8px; }
 }
+
+/* 基金小檔案、風險等級、警語、排隊中的單、第壹次申購的勾選（bank_fundinfo.js） */
+.bank-fd-risk { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; border: 1px solid currentColor; font-style: normal; font-size: var(--type-small, .75rem); font-weight: 800; letter-spacing: .04em; white-space: nowrap; vertical-align: middle; }
+.bank-fd-risk.r4 { color: #8FD6A8; }
+.bank-fd-risk.r5 { color: #FFB59E; }
+.bank-cp-pop .bank-fd-risk.r4 { color: #1F6B3A; }
+.bank-cp-pop .bank-fd-risk.r5 { color: #8A2A18; }
+.bank-fd-prof { display: grid; gap: 0; margin: 0; padding: 6px 10px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 8px; background: rgba(0, 0, 0, .14); font-size: var(--type-body, .875rem); }
+.bank-fd-prof > div { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 8px; padding: 4px 0; border-bottom: 1px dashed rgba(214, 178, 94, .3); }
+.bank-fd-prof > div:last-child { border-bottom: 0; }
+.bank-fd-prof dt { color: var(--bank-mute); }
+.bank-fd-prof dd { margin: 0; overflow-wrap: anywhere; font-weight: 700; }
+.bank-cp-pop .bank-fd-prof { background: rgba(120, 90, 50, .1); border-color: rgba(120, 90, 50, .45); }
+.bank-cp-pop .bank-fd-prof dt { color: #5a4a36; }
+.bank-fd-warn { margin: 6px 0 0; padding-left: 1.2em; font-size: var(--type-small, .75rem); line-height: 1.6; color: var(--bank-mute); }
+.bank-cp-pop .bank-fd-warn { color: #5a4a36; }
+.bank-fd-pend { display: grid; gap: 6px; }
+.bank-fd-pend p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 6px 10px; border: 1px dashed var(--bank-gold-hi); border-radius: 8px; }
+.bank-fd-pend p span { display: grid; flex: 1 1 160px; gap: 2px; font-size: var(--type-small, .8125rem); }
+.bank-fd-pend p small { color: var(--bank-mute); }
+.bank-fd-pend .btn { min-height: 40px; }
+.bank-fd-ackbox { display: grid; gap: 6px; }
+.bank-fd-ack { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border: 2px solid #b8923f; border-radius: 8px; background: linear-gradient(180deg, #fffaf0, #eddcb6); color: #2b2117; font-weight: 700; cursor: pointer; }
+.bank-fd-ack input { flex: none; width: 22px; height: 22px; accent-color: #7a5a1c; }
+/* 我的持有四格：兩欄兩列，數字才不會斷行 */
+.bank-cp-mine .bank-cp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bank-cp-mine .bank-cp-stat b { white-space: nowrap; }
