@@ -42,7 +42,7 @@ async function leadList() {
   const n = {};
   ks.forEach(d => { for (const uid of Object.keys((d.data() || {}).leads || {})) n[uid] = (n[uid] || 0) + 1; });
   const out = [];
-  ls.forEach(d => { const x = d.data(); out.push({ uid: d.id, nick: x.nick, eq: x.eq, ret30: x.ret30, retAll: x.retAll, dd: x.dd, cash: x.cash, followers: n[d.id] || 0, since: x.since || null, nav: x.nav || [],
+  ls.forEach(d => { const x = d.data(); out.push({ uid: d.id, nick: x.nick, eq: x.eq, ret30: x.ret30, retAll: x.retAll, dd: x.dd, cash: x.cash, followers: n[d.id] || 0, since: x.since || null, nav: (x.nav || []).map(e => [e.d, e.v]),
     spot: Object.entries(x.spot || {}).map(([id, f]) => ({ id, name: NAME[id] || id, f })).sort((a, b) => b.f - a.f), lev: (x.lev || []).map(p => Object.assign({ name: NAME[p.id] || p.id }, p)), tl: (x.tl || []).slice(-20) }); });
   return { list: out.sort((a, b) => (a.nick < b.nick ? -1 : a.nick > b.nick ? 1 : 0)), n }; // 照名字排，不照報酬排（界線：不排行）；n：每位帶單者現在幾人跟（自己的也算得出來）
 }
