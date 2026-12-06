@@ -120,3 +120,8 @@
 .bank-cp-pop .bank-cp-nav figcaption { color: #5a4a36; }
 .bank-cp-pop .bank-cp-navline { background: #1D2B45; }
 .bank-cp-pop .bank-cp-rd { border-color: #8A6A26; }
+@media (max-width: 760px) {
+  /* 我的持有：手機壹列壹格，數字大了才不會斷行 */
+  .bank-cp-mine .bank-cp-stats { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .bank-cp-mine .bank-cp-stat { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 5px 8px; }
+}
