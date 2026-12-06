@@ -64,25 +64,26 @@ export function fundHold(v) {
 }
 
 // 我在這位身上的持有
-function myBox(f) {
+function myBox(f, maxMult) {
   const cell = (k, v, cls) => h("div", { class: "bank-cp-stat" }, h("span", null, k), h("b", { class: cls || null }, v));
   return h("div", { class: "bank-cp-mine" },
-    h("p", { class: "bank-cp-minehead" }, h("b", null, "我的持有"), f.k > 1 ? h("small", { class: "bank-cp-mult" }, `${f.k} 倍做多`) : null, f.end ? h("small", { class: "bank-cp-ending" }, "正在結束，等開盤賣完") : null),
+    h("p", { class: "bank-cp-minehead" }, h("b", null, "我的持有"), h("small", { class: "bank-cp-mult" }, f.k > 1 ? `${f.k} 倍做多` : "1 倍・照原樣跟"), f.end ? h("small", { class: "bank-cp-ending" }, "正在結束，等開盤賣完") : null),
     h("div", { class: "bank-cp-stats" }, cell("市值", fmt(worth(f))), cell("投入", fmt(f.put)), cell("損益", `${gain(f) > 0 ? "+" : gain(f) < 0 ? "−" : ""}${fmt(Math.abs(gain(f)))}`, tone(gain(f)))),
+    maxMult > 1 ? h("p", { class: "bank-why" }, `倍數買進時就定了，再買照 ${Math.max(1, f.k || 1)} 倍加錢。要改成${f.k > 1 ? "別的倍數" : ` 2～${maxMult} 倍`}：全部賣掉，再買時選。`) : null,
     rdNote(f));
 }
 
 // 右邊的帶單明細（點清單裡的那壹列）。phone：多壹顆「← 行情」回清單
 export function fundDetail(kit, v, F, x, phone) {
   const R = F.R, cfg = R.copy.cfg, f = F.mine.get(x.uid), nav = navLast(x), full = !f && R.copy.follows.length >= cfg.maxFollow;
-  const buy = () => (f ? amountPop(kit, `再買 ${f.nick} 的帶單`, `你手上有 ${fmt(v.cash)} 籌碼。`, Math.max(0, v.cash), "買", n => send({ op: "add", uid: f.uid, amt: n })) : followForm(kit, v, cfg, x));
+  const buy = () => (f ? amountPop(kit, `再買 ${f.nick} 的帶單`, `你手上有 ${fmt(v.cash)} 籌碼。照你原來的 ${Math.max(1, f.k || 1)} 倍加錢。`, Math.max(0, v.cash), "買", n => send({ op: "add", uid: f.uid, amt: n })) : followForm(kit, v, cfg, x));
   return h("div", { class: "bank-stack" }, kit.panel(`${x.nick} 帶單`, x.gone ? "已經不讓人跟" : `${fmt(x.followers)} 人在跟`,
     nav == null && !phone ? null : h("div", { class: "bank-quote bank-cp-quote" }, nav == null ? null : [h("b", { class: "bank-num big" }, nav.toFixed(1)), h("small", { class: "bank-cur" }, "淨值"), h("span", { class: "bank-chg " + tone(x.ret30) }, `近 30 天 ${pct(x.ret30)}`)],
       phone ? btn("← 行情", () => { UI.bankPV = "market"; rerender(); }, "bank-btn small bank-cp-back") : null),
     h("div", { class: "bank-cp-acts" }, btn("買", buy, "bank-btn gold", { disabled: x.gone || full || (f && (f.end || f.rd)) ? true : null }),
       btn("賣", () => sellPop(kit, f, cfg), "bank-btn", { disabled: !f || f.end || f.rd ? true : null })),
     full ? h("p", { class: "bank-why" }, `你已經持有 ${cfg.maxFollow} 位，全部賣掉壹位才能再買別人。`) : null,
-    f ? myBox(f) : null,
+    f ? myBox(f, cfg.maxMult || 1) : null,
     x.gone ? null : navChart(x),
     x.gone ? null : detailBody(x),
     h("p", { class: "bank-hint" }, "買進的錢進你自己的跟單帳戶，照帶單者的比例買賣，所以你的報酬跟淨值不會壹模壹樣。不能放空。")));
