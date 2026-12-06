@@ -19,7 +19,7 @@ import { addDays, mdShift, todayStr } from "../../../../shared/core/logic.js";
 import { casNum, casPx } from "../../../../shared/casino/core.js";
 import { flowPane } from "./bank_flow.js";
 import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js"; import { UNIT_TABS, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
-import { stNm } from "./bank_emo.js"; import { copyHelp, copyPane } from "./bank_copy.js"; import { fundHold, fundOn, fundPane } from "./bank_copy_stock.js"; // 跟單（決定 0169）、股票頁的帶單區
+import { stNm } from "./bank_emo.js"; import { copyHelp, copyPane } from "./bank_copy.js"; import { fundDetail, fundHold, fundList, fundPicked, fundRows } from "./bank_copy_stock.js"; // 跟單（決定 0169）、帶單排進股票清單
 import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
 import { inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, sellPer, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
 import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
@@ -379,11 +379,14 @@ function whyNoSell(S, cur) {
 const FOLD_KEY = "pm-bank-fold";
 const foldGet = () => { if (!UI.bankFold) { try { UI.bankFold = JSON.parse(localStorage.getItem(FOLD_KEY) || "{}") || {}; } catch (e) { UI.bankFold = {}; } } return UI.bankFold; };
 const foldSet = (k, v) => { const F = foldGet(); if (v) F[k] = 1; else delete F[k]; try { localStorage.setItem(FOLD_KEY, JSON.stringify(F)); } catch (e) { /* ignore */ } };
-function stockRows(list, cur, S) {
+function stockRows(list, cur, S, FD) { // FD：帶單的清單（bank_copy_stock.js），有的話多壹組「帶單」排在美股後面
+
   const gk = s => (s.market === "tw" ? "tw" : s.market === "us" ? "us" : s.kind);
   const kinds = STOCK_GROUP_ORDER.filter(k => list.some(s => gk(s) === k)).concat([...new Set(list.map(gk))].filter(k => !STOCK_GROUP_ORDER.includes(k)));
+  if (FD) kinds.splice(kinds.includes("out") ? kinds.indexOf("out") : kinds.length, 0, "fund");
   const rows = [], fresh = UI.bankFreshSnap || new Set();
   kinds.forEach(k => {
+    if (k === "fund") { const shut = !!foldGet().fund; rows.push(...fundRows(FD, { shut, toggle: () => { foldSet("fund", !shut); rerender(); }, upDown })); return; }
     const F = foldGet(), shut = kinds.length > 1 && !!F[k], mine = list.filter(s => gk(s) === k), held = mine.filter(s => s.mine > 0).length;
     if (kinds.length > 1) rows.push(h("button", { type: "button", class: "bank-grp bank-grp-btn" + (shut ? " shut" : ""), "aria-expanded": String(!shut), title: shut ? "點開這壹組" : "收起這壹組", onClick: () => { foldSet(k, !shut); rerender(); } },
       h("i", { class: "bank-grp-arrow", "aria-hidden": "true" }, shut ? "▸" : "▾"), h("span", null, STOCK_GROUPS[k] || "其他"),
@@ -393,7 +396,7 @@ function stockRows(list, cur, S) {
     const subs = (k === "us" || k === "tw") && S && Array.isArray(S.cats) && S.cats.length && mine.some(s => s.cat) ? S.cats.concat([{ id: "_", name: "其他" }]).map(c => ({ c, rows: mine.filter(s => (s.cat || "_") === c.id) })).filter(g => g.rows.length) : null;
     const rowFor = (s, i) => {
       const closed = s.session && s.session.state !== "open";
-      rows.push(h("button", { type: "button", class: "bank-row stock" + (s === cur ? " on" : ""), role: "row", "aria-pressed": String(s === cur), onClick: () => { UI.bankStock = i; UI.bankPV = "trade"; rerender(); } },
+      rows.push(h("button", { type: "button", class: "bank-row stock" + (s === cur ? " on" : ""), role: "row", "aria-pressed": String(s === cur), onClick: () => { UI.bankStock = i; UI.bankPV = "trade"; UI.bankFund = null; rerender(); } },
         h("span", null, h("b", null, stNm(s)), fresh.has(s.id) ? h("i", { class: "bank-new", title: "價格有變動" }, "新") : null, s.stale ? h("i", { class: "bank-stale-tag" }, "未更新") : null, closed ? h("i", { class: "bank-stale-tag" }, s.session.state === "closed" ? "收盤" : s.session.state === "pre" || s.session.state === "pending" ? "未開" : s.session.state === "halt" ? "停盤" : "休市") : null, s.real ? h("small", { class: "ln real" }, realBit(s)) : s.code ? h("small", { class: "ln real" }, codeBit(s)) : h("small", { class: "ln" }, s.line)),
         h("span", { class: "bank-tab-num" }, priceText(s, fp), twdNote(s) || usdText(s) ? h("small", { class: "bank-usd-sm" }, twdNote(s) || usdText(s)) : null), upDown(s.chg, true), h("span", { class: "bank-tab-num" }, hasShares(s) ? sharesText(s) : "—")));
     };
@@ -414,7 +417,6 @@ const SEG_ICON = {
   market: SVG('<path d="M6 4v3M6 13v3M6 7h0M4 7h4v6H4zM12 6v3M12 15v3M10 9h4v6h-4zM18 3v3M18 11v3M16 6h4v5h-4z" transform="translate(0 2)"/>'),
   hold: SVG('<path d="M4 8h16v11H4z"/><path d="M4 8l2-3h12l2 3"/><path d="M8 13l2 2 2-3 3 3 1-2"/>'),
   trade: SVG('<path d="M4 8h13l-3-3M20 16H7l3 3"/>'),
-  fund: SVG('<path d="M3 19c0-3 2-5 5-5s5 2 5 5M14 14c3 0 6 2 6 5"/><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="2.5"/>'),
 };
 const seg = (items, cur, onPick, cls) => h("div", { class: "bank-segs " + (cls || ""), role: "tablist" }, items.map(([k, t, dis]) => h("button", { type: "button", role: "tab", "aria-selected": String(k === cur), class: "bank-seg" + (k === cur ? " on" : ""), disabled: dis ? true : null, onClick: () => onPick(k) }, SEG_ICON[k] && cls === "kind" ? h("span", { class: "bank-segi", html: SEG_ICON[k], "aria-hidden": "true" }) : null, t)));
 const form = () => (UI.bankForm || (UI.bankForm = { lev: 2, dir: "long", margin: 1000000, stopOn: true, stop: 3, takeOn: false, take: 5, okind: "buy", opx: "", on: "" }));
@@ -586,7 +588,7 @@ function holdPanel(v, S, list) {
   const hs = list.filter(hasShares), H = UI.bankHold || (UI.bankHold = { a: "total", b: "unit", c: "value" });
   const tog = (k, a, b, la, lb) => h("button", { type: "button", class: "bank-hh", onClick: () => { H[k] = H[k] === a ? b : a; rerender(); }, "aria-label": `切換：${la}、${lb}` }, h("span", null, H[k] === a ? la : lb), h("i", { "aria-hidden": "true" }, "⇄"));
   const sum = key => hs.reduce((n, x) => n + inTwd(x, key, S), 0), tv = sum("value"), tc = sum("costTotal"), tp = sum("pnl"), td = sum("dayChg");
-  const rows = hs.map(s => h("button", { type: "button", class: "bank-row holdings", role: "row", onClick: () => { UI.bankLeft = "market"; UI.bankPV = "trade"; UI.bankStock = list.indexOf(s); rerender(); } },
+  const rows = hs.map(s => h("button", { type: "button", class: "bank-row holdings", role: "row", onClick: () => { UI.bankLeft = "market"; UI.bankPV = "trade"; UI.bankFund = null; UI.bankStock = list.indexOf(s); rerender(); } },
     h("span", null, h("b", null, stNm(s)), s.market ? h("i", { class: "bank-mk" }, s.market === "tw" ? "台股" : s.market === "us" ? "美股" : "館內") : null),
     h("span", { class: "bank-tab-num" }, H.c === "value" ? worthText(s) : sharesText(s)),
     h("span", { class: "bank-tab-num" }, H.b === "unit" ? (isUsd(s) ? usd(s.avgCost) : dec2(s.avgCost)) : (isUsd(s) ? usd : fmt)(s.costTotal)),
@@ -601,16 +603,13 @@ function stockPane(v) {
   actDone("stockLook"); const S = v.stocks, list = S.list, cur = list[Math.min(UI.bankStock || 0, list.length - 1)];
   list.forEach(x => { if (x.market === "tw" || x.market === "in" || x.market === "us") x.session = twSess(S, x); });
   markSeen(v, list);
-  const phone = window.innerWidth < 761 || window.innerHeight < 501, fk = fundOn(v);
-  const pvSeg = pv => seg([["trade", "交易"], ["market", "行情"], ["hold", "持倉"]].concat(fk ? [["fund", "帶單"]] : []), pv, k => { UI.bankPV = k; if (k === "fund") UI.bankFundOpen = false; rerender(); }, "kind");
-  const leftSeg = left => seg([["market", "行情"], ["hold", "持倉"]].concat(fk ? [["fund", "帶單"]] : []), left, k => { UI.bankLeft = k; rerender(); }, "kind");
-  if (fk && (phone ? UI.bankPV === "fund" : UI.bankLeft === "fund")) return fundPane(v, { panel, seg, numField }, phone, phone ? pvSeg("fund") : leftSeg("fund"));
+  const phone = window.innerWidth < 761 || window.innerHeight < 501, FD = fundList(v), pick = fundPicked(FD); // 帶單：排進行情清單，點了右邊開帶單明細
   const inShop = cur.market === "in"; // 館內股只有現股
   const tabs = [["spot", "現股"]].concat(S.lev ? [["lev", "槓桿・放空"]] : [], S.orders || v.lead ? [["order", "掛單", !!v.lead]] : []);
   const tab = tabs.some(t => t[0] === UI.bankTrade && !t[2]) ? UI.bankTrade : "spot";
   const left = UI.bankLeft === "hold" ? "hold" : "market";
-  const marketPanel = panel("行情", `手續費 ${S.feeTw != null ? `台股 ${feeWord(S.feeTw)}、美股 ${feeWord(S.feeUs)}、館內股 ${feeWord(S.fee)}` : feeWord(S.fee)}${S.feePaid ? `・累計付過 ${fmt(S.feePaid)}` : ""}`, ledger(["名稱", "遊戲價", "今天", "持股"], stockRows(list, cur, S), "stocks"), v.lead ? h("p", { class: "bank-lead-off" }, "館內五家店：帶單帳戶不能買賣") : null);
-  const table = h("div", { class: "bank-leftcol" }, leftSeg(left),
+  const marketPanel = panel("行情", `手續費 ${S.feeTw != null ? `台股 ${feeWord(S.feeTw)}、美股 ${feeWord(S.feeUs)}、館內股 ${feeWord(S.fee)}` : feeWord(S.fee)}${S.feePaid ? `・累計付過 ${fmt(S.feePaid)}` : ""}`, ledger(["名稱", "遊戲價", "今天", "持股"], stockRows(list, pick ? null : cur, S, FD), "stocks"), v.lead ? h("p", { class: "bank-lead-off" }, "館內五家店：帶單帳戶不能買賣") : null);
+  const table = h("div", { class: "bank-leftcol" }, seg([["market", "行情"], ["hold", "持倉"]], left, k => { UI.bankLeft = k; rerender(); }, "kind"),
     left === "hold" ? holdPanel(v, S, list) : marketPanel);
   const stackEl = h("div", { class: "bank-stack" },
       panel(stNm(cur), cur.line,
@@ -632,16 +631,16 @@ function stockPane(v) {
       debtPanel(v), positionsPanel(S), ordersPanel(S), tradesPanel(S.trades, "std"));
   if (phone) {
     const pv = UI.bankPV === "market" || UI.bankPV === "hold" ? UI.bankPV : "trade";
-    return h("div", { class: "bank-cols stocks phone", dataset: { trade: tab, pv } }, pvSeg(pv), pv === "trade" ? stackEl : pv === "market" ? marketPanel : holdPanel(v, S, list));
+    return h("div", { class: "bank-cols stocks phone", dataset: { trade: tab, pv } }, seg([["trade", "交易"], ["market", "行情"], ["hold", "持倉"]], pv, k => { UI.bankPV = k; rerender(); }, "kind"), pv === "trade" ? (pick ? fundDetail({ panel, numField }, v, FD, pick, true) : stackEl) : pv === "market" ? marketPanel : holdPanel(v, S, list));
   }
-  return h("div", { class: "bank-cols stocks", dataset: { trade: tab } }, table, stackEl);
+  return h("div", { class: "bank-cols stocks", dataset: { trade: tab } }, table, pick ? fundDetail({ panel, numField }, v, FD, pick, false) : stackEl);
 }
 // 世界市場（遊戲內版本的世界股市新聞，每天由劇情排程寫；PR 339）。標題最多 14 字、壹句話最多 40 字、沒有數字；refs 是遊戲裡的股票名，點了跳去那支
 const TONE_MARK = { up: ["▲", "up"], down: ["▼", "down"], flat: ["－", ""] };
 function goStock(v, id) {
   const list = v.stocks ? v.stocks.list : [], i = list.findIndex(x => x.id === id);
   if (i < 0) return;
-  UI.bankTab = "stock"; UI.bankGrp = "std"; UI.bankStock = i; UI.bankPV = "trade"; UI.bankLeft = "market"; rerender();
+  UI.bankTab = "stock"; UI.bankGrp = "std"; UI.bankStock = i; UI.bankPV = "trade"; UI.bankLeft = "market"; UI.bankFund = null; rerender();
 }
 const isPhone = () => window.innerWidth < 761 || window.innerHeight < 501;
 // 手機：把壹塊收成壹行，點開才看（電腦照舊整塊畫）
@@ -921,7 +920,7 @@ function ticker(v, dup) { // dup：在股票頁籤，行情表已經有了，只
   // 股票多了（美股 24 支＋台股…）整條拉不完：只放我持有的和今天漲跌最大的，最多 TICKER_MAX 支；全部在股票頁籤的行情表
   const TICKER_MAX = 12, picks = list.length <= TICKER_MAX ? list.map((s, i) => i) : [...new Set(list.map((s, i) => i).filter(i => list[i].mine > 0).concat(list.map((s, i) => i).filter(i => !(list[i].mine > 0)).sort((a, b) => Math.abs(list[b].chg || 0) - Math.abs(list[a].chg || 0))))].slice(0, TICKER_MAX).sort((a, b) => a - b);
   return h("div", { class: "bank-ticker" + (dup ? " dup" : ""), "aria-label": "今日行情" }, h("span", { class: "bank-tl" }, "今日行情", picks.length < list.length ? h("small", { class: "bank-tl-sub" }, "漲跌最大") : null),
-    picks.map(i => [list[i], i]).map(([s, i]) => h("button", { type: "button", class: "bank-tk" + (UI.bankTab === "stock" && s === list[UI.bankStock || 0] ? " on" : ""), onClick: () => { UI.bankTab = "stock"; UI.bankStock = i; UI.bankPV = "trade"; rerender(); } },
+    picks.map(i => [list[i], i]).map(([s, i]) => h("button", { type: "button", class: "bank-tk" + (UI.bankTab === "stock" && s === list[UI.bankStock || 0] ? " on" : ""), onClick: () => { UI.bankTab = "stock"; UI.bankStock = i; UI.bankPV = "trade"; UI.bankFund = null; rerender(); } },
       h("small", null, stNm(s)), h("b", null, priceText(s, fp)), upDown(s.chg))));
 }
 

@@ -92,17 +92,10 @@
 }
 
 /* 股票頁的「帶單」區（bank_copy_stock.js） */
-.bank-cp-funds .bank-bh, .bank-row.bank-cp-fund { grid-template-columns: minmax(0, 1.7fr) minmax(0, .8fr) minmax(0, .9fr) minmax(0, .8fr); }
-.bank-row.bank-cp-fund { width: 100%; cursor: pointer; }
-.bank-row.bank-cp-fund > span:first-child { min-width: 0; overflow-wrap: anywhere; }
-.bank-row.bank-cp-fund.on { background: rgba(214, 178, 94, .3); box-shadow: inset 4px 0 0 #8A6A26; }
-.bank-book .bank-cp-fund .bank-chg.up { color: var(--money-up-ink); }
-.bank-book .bank-cp-fund .bank-chg.down { color: var(--money-down-ink); }
-.bank-cp-fund .bank-mk { margin-left: 6px; color: var(--bank-ink); border-color: #8A6A26; white-space: nowrap; }
+.bank-row.stock.bank-cp-fund .bank-cp-tag { margin-left: 6px; color: var(--bank-ink); border-color: #8A6A26; background: rgba(214, 178, 94, .35); white-space: nowrap; }
 .bank-cp-quote { align-items: center; flex-wrap: wrap; }
 .bank-cp-quote > .bank-cp-back { margin-left: auto; }
 /* 手機的帶單頁不用下面那條今日行情（那是拿來換股的） */
-.bank-onescreen:has(.bank-cols.stocks[data-pv="fund"]) .bank-ticker.dup { display: none; }
 .bank-cp-fundhold { margin-top: 8px; }
 .bank-cp-mine { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--bank-gold-hi); border-radius: 8px; background: rgba(214, 178, 94, .1); }
 .bank-cp-minehead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }

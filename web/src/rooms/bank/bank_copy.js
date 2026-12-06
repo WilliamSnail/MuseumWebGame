@@ -31,7 +31,8 @@ export const copyBox = box;
 const loggedIn = () => !!(NET && NET.loggedIn);
 let bankHallView = null; // 動錢之後銀行其他頁的帳也要換新：換格式的函式由 ui_bank.js 給
 let pass = null; // 開著的館友證（一次只會有一本）：資料回來要重畫它。只記一個：放一串的話，重畫時又登記新的，會跑不完
-function paint() { if (UI.screen === "bank" && (UI.bankTab === "copy" || UI.bankLead || (UI.bankTab === "stock" && [UI.bankLeft, UI.bankPV].some(k => k === "fund" || k === "hold")))) rerender(); if (pass) { if (pass.alive()) pass.redraw(); else pass = null; } }
+const typing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName); }; // 打字中不重畫（游標會跑掉）
+function paint() { if (UI.screen === "bank" && (UI.bankTab === "copy" || UI.bankLead || (UI.bankTab === "stock" && !typing()))) rerender(); if (pass) { if (pass.alive()) pass.redraw(); else pass = null; } }
 function take(r) {
   const C = box();
   C.r = Object.assign({}, C.r, r);
