@@ -6,6 +6,7 @@
 //  帶單帳戶另有 cm { id: 配股、換股數讓股數變成幾倍 }：快照的 u ＝ 股數 ÷ cm，只有帶單者自己買賣才會變（跟單倍數看這個）
 //  跟單帳戶另有 k 跟單倍數（1～NUM.casino.copy.maxMult，決定 0176；沒有 ＝ 1）、sp { id: { u 上次跟到的帶單股數, nos [我的槓桿單號], more 還沒投進去的加錢 } }（k ≥ 2 才有）
 //  跟單帳戶 ＝ { chips, stk, lev, tl, nick 帶單者暱稱, put 淨撥進, hwm 最高水位, stop 停損 %, since, wk 上次結抽成那週的週一, map { 帶單者單號: 我的單號（0 ＝ 跳過）}, end 正在結束, paid 累計付的抽成 }
+//  部分贖回（帶單基金規劃 4.2）：F.rd ＝ { amt 申請金額, q 每個部位要賣幾成, stk [還沒賣的股票 id], lev [還沒部分平倉的單號], ready 可以付了 }；付錢和抽成在 casCopySettle
 //  帶單者公開的快照（伺服器寫進 copyLeads/{uid}）：casCopySnap。跟單照快照的比例調整：casCopySync。
 //  錢：跟單帳戶的買賣跟一般館外股一樣跟外面世界那池買賣；抽成是跟單者 → 帶單者的搬（casCopySettle，兩個錢包同一個交易）。
 //  美股改用美金（決定 0177）：小錢包自己不留美金。買美股排籌碼換匯、賣了排換回籌碼（s.fxa.q），排著的錢還是這個帳戶的（市值、能不能結束都要算）。
@@ -59,6 +60,9 @@ export function casCopyFix(w) {
     if (F.k) { if (!cyBox(F.sp)) F.sp = {}; for (const id of Object.keys(F.sp)) { const x = F.sp[id]; if (!cyBox(x)) { delete F.sp[id]; continue; } x.u = cyN(x.u); x.more = cyN(x.more); x.nos = (Array.isArray(x.nos) ? x.nos : []).map(cyN).filter(n => n > 0); } } else delete F.sp;
     if (!cyBox(F.map)) F.map = {};
     for (const n of Object.keys(F.map)) F.map[n] = cyN(F.map[n]);
+    const R = F.rd;
+    if (!cyBox(R) || !(cyN(R.amt) > 0) || F.end) delete F.rd;
+    else F.rd = { amt: cyN(R.amt), q: Math.min(1, Math.max(0, +R.q || 0)), stk: (Array.isArray(R.stk) ? R.stk : []).filter(id => STOCK_IDS.includes(id)), lev: (Array.isArray(R.lev) ? R.lev : []).map(cyN).filter(n => n > 0), ready: !!R.ready };
   }
   C.earn = cyN(C.earn);
   return C;
@@ -161,7 +165,9 @@ export function casCopyLeadPut(w, amt, day, house) {
   const n = cyN(amt);
   if (!(n > 0)) return { ok: false, reason: CAS_COPY.bad };
   if (n > w.chips) return { ok: false, reason: casFill(CAS_COPY.poor, { n: casNum(Math.max(0, w.chips)) }) };
-  const L = cyLead(w, day), nav = cyNav(L, house);
+  const L = cyLead(w, day);
+  if (!(L.units > 0)) { L.hist = []; L.since = day; } // 第一次撥、或全部拿光後再放：淨值從頭算，舊的淨值線清掉
+  const nav = cyNav(L, house);
   w.chips -= n; L.chips += n; L.put += n; L.units += n / (nav > 0 ? nav : 1);
   return { ok: true, lines: [casFill(CAS_COPY.leadPut, { n: casNum(n) })] };
 }
@@ -198,6 +204,12 @@ function cyStats(L, house) {
   const r4 = x => Math.round(x * 10000) / 10000;
   return { eq, ret: first > 0 ? r4(now / first - 1) : 0, all: L.units > 0 ? r4(now - 1) : 0, dd: r4(dd) };
 }
+// 淨值線給畫面（開帳 ＝ 100）：一天一點，最後一點是現在
+function cyNavLine(L, house, day) {
+  const h = L.hist.map(e => [e[0], e[1]]), last = h[h.length - 1];
+  if (L.units > 0) { const v = cyNav(L, house); if (last && (!day || last[0] === day)) last[1] = v; else if (day) h.push([day, v]); }
+  return h.slice(-(cyC().histDays + 1)).map(e => [e[0], Math.round(e[1] * 10000) / 100]);
+}
 // 公開的快照（copyLeads/{uid}）：比例、統計、最近 20 筆買賣。不寫現金多少以外的私事（錢包、賭場都不在裡面）
 export function casCopySnap(w, house, nick, day) {
   const L = cyBox(w.cp) ? w.cp.lead : null;
@@ -207,7 +219,7 @@ export function casCopySnap(w, house, nick, day) {
   for (const id of STOCK_IDS) { const n = stUnits(L.stk, id), v = cyStkVal(L, house, id); if (v > 0 && eq > 0) { spot[id] = Math.round(v / eq * 1e6) / 1e6; u[id] = Math.round(n / ((L.cm && L.cm[id]) || 1)); } }
   for (const p of L.lev.pos) if (eq > 0 && (p.mk === "tw" || p.mk === "us" || p.mk === "fx")) lev.push({ no: p.no, id: p.id, side: p.side, lev: p.lev, f: Math.round(p.margin / eq * 1e6) / 1e6, hold: !!p.hold }); // hold：留倉單，跟單者也開留倉
   const fx = L.lev.pos.some(p => p.mk === "fx") || !!(L.fx && ((L.fx.q || []).length || (L.fx.o || []).length)) || !!(L.fxa && (L.fxa.q || []).length); // 有外匯的單或部位、排著的美股換匯：跟單排程每分鐘都要碰帶單者（匯率每分鐘動、排隊的單下一分鐘成交）
-  return { fx, on: !!L.on, nick: String(nick || "").slice(0, 24), ver: L.ver, day: day || null, eq, ret30: st.ret, retAll: st.all, dd: st.dd, cash: eq > 0 ? Math.round(L.chips / eq * 1000) / 1000 : 1, spot, u, lev, tl: L.tl.slice(-20) };
+  return { fx, on: !!L.on, nick: String(nick || "").slice(0, 24), ver: L.ver, day: day || null, eq, ret30: st.ret, retAll: st.all, dd: st.dd, since: L.since, nav: cyNavLine(L, house, day), cash: eq > 0 ? Math.round(L.chips / eq * 1000) / 1000 : 1, spot, u, lev, tl: L.tl.slice(-20) };
 }
 
 // ---------- 跟單 ----------
@@ -232,6 +244,7 @@ export function casCopyAdd(w, uid, amt) {
   const F = casCopyFix(w).f[uid], n = cyN(amt);
   if (!F) return { ok: false, reason: CAS_COPY.notFollow };
   if (F.end) return { ok: false, reason: CAS_COPY.ending };
+  if (F.rd) return { ok: false, reason: CAS_COPY.redeeming };
   if (!(n > 0)) return { ok: false, reason: CAS_COPY.bad };
   if (n > w.chips) return { ok: false, reason: casFill(CAS_COPY.poor, { n: casNum(Math.max(0, w.chips)) }) };
   w.chips -= n; F.chips += n; F.put += n; F.hwm += n;
@@ -241,13 +254,87 @@ export function casCopyAdd(w, uid, amt) {
 export function casCopyStop(w, uid) {
   const F = casCopyFix(w).f[uid];
   if (!F) return { ok: false, reason: CAS_COPY.notFollow };
-  F.end = true;
+  F.end = true; delete F.rd; // 全部停止：贖回中的那筆併在一起
   return { ok: true, lines: [casFill(CAS_COPY.stopOk, { nick: F.nick })] };
 }
 const cyEmpty = s => s.lev.pos.length === 0 && !STOCK_IDS.some(id => stUnits(s.stk, id) > 0) && !(cyBox(s.fx) && cyN(s.fx.hold) > 0) && !cyFxaBusy(s);
 // 排著的美股單：這支還在等成交的買單鎖了多少籌碼、全部等著換回來的約多少籌碼
 const cyPending = (F, id) => (cyBox(F.fxa) && Array.isArray(F.fxa.q) ? F.fxa.q : []).filter(q => q && q.k === "buy" && q.sid === id).reduce((a, q) => a + cyN(q.lock), 0);
 const cyIncoming = (F, house) => (cyBox(F.fxa) && Array.isArray(F.fxa.q) ? F.fxa.q : []).filter(q => q && q.k === "sellBack").reduce((a, q) => a + fxaChips(cyN(q.amt), casFxaRates(house).USD), 0);
+// ---------- 部分贖回（帶單基金規劃 4.2） ----------
+const cyHeldBack = F => (F.rd ? F.rd.amt : 0); // 等著付出去的錢：跟單照快照調整時不拿去買
+const cyFree = F => Math.max(0, F.chips - cyN(F.owe) - casFxHeld(F) - cyReserve(F)); // 現在就能付的現金（k 倍的過夜費照留）
+// 能部分賣的：現股、台股和美股的槓桿（外匯不能部分平倉）
+const cySellable = (F, house) => cySpot(F, house) + F.lev.pos.filter(p => p.mk !== "fx").reduce((a, p) => a + Math.max(0, casLevEquity(p, p.px)), 0);
+function cyRedeemInfo(F, house) {
+  const net = Math.max(0, casCopyEquity(F, house) - cyN(F.owe));
+  return { net, max: Math.min(net, cyFree(F) + Math.floor(cySellable(F, house))) };
+}
+// 贖回 amt 籌碼。剩下的低於最少跟單金額 ＝ 全部停止（回傳 full）。這裡只登記，賣部位在 casCopySync、付錢和抽成在 casCopySettle
+export function casCopyRedeem(w, uid, amt, house) {
+  const K = cyC(), F = casCopyFix(w).f[uid], n = cyN(amt);
+  if (!F) return { ok: false, reason: CAS_COPY.notFollow };
+  if (F.end) return { ok: false, reason: CAS_COPY.ending };
+  if (F.rd) return { ok: false, reason: CAS_COPY.redeeming };
+  if (n < K.minTrade) return { ok: false, reason: casFill(CAS_COPY.redeemSmall, { n: casNum(K.minTrade) }) };
+  casStockFix(F); casLevFix(F);
+  const I = cyRedeemInfo(F, house);
+  if (n > I.net) return { ok: false, reason: casFill(CAS_COPY.redeemOver, { n: casNum(I.net) }) };
+  if (I.net - n < K.followMin) { casCopyStop(w, uid); return { ok: true, full: true, lines: [casFill(CAS_COPY.redeemAll, { nick: F.nick, n: casNum(K.followMin) })] }; }
+  if (n > I.max) return { ok: false, reason: casFill(CAS_COPY.redeemMax, { n: casNum(I.max) }) };
+  const need = n - cyFree(F), part = need > 0; // 先拿現金，不夠的照比例賣
+  F.rd = { amt: n, q: part ? Math.min(1, need / cySellable(F, house)) : 0, stk: part ? STOCK_IDS.filter(id => stUnits(F.stk, id) > 0) : [], lev: part ? F.lev.pos.filter(p => p.mk !== "fx").map(p => p.no) : [], ready: false };
+  return { ok: true, lines: [casFill(part ? CAS_COPY.redeemSell : CAS_COPY.redeemCash, { nick: F.nick, n: casNum(n) })] };
+}
+export function casCopyRedeemCancel(w, uid) {
+  const F = casCopyFix(w).f[uid];
+  if (!F) return { ok: false, reason: CAS_COPY.notFollow };
+  if (!F.rd) return { ok: false, reason: CAS_COPY.redeemNone };
+  delete F.rd;
+  return { ok: true, lines: [casFill(CAS_COPY.redeemCancel, { nick: F.nick })] };
+}
+// 跟單排程裡賣贖回要的那幾成。休市、今天賣超過上限的留著下次；都賣完、換匯也換回來了（或現金已經夠）就標 ready
+function cyRedeemSell(F, house, day, t, src, halt, ok) {
+  const R = F.rd;
+  R.stk = R.stk.filter(id => {
+    if (!(stUnits(F.stk, id) > 0)) return false;
+    if (halt(id)) return true;
+    const v = cyStkVal(F, house, id), chips = R.q >= 1 ? Infinity : Math.floor(v * R.q);
+    return chips >= 1 && !ok(cySell(F, house, id, chips, day, t));
+  });
+  R.lev = R.lev.filter(no => {
+    const p = F.lev.pos.find(x => x.no === no);
+    if (!p) return false;
+    if (halt(p.id)) return true;
+    return !ok(R.q >= 1 ? casLevClose(F, house, no, day, t, src) : casLevClosePart(F, house, no, R.q, day, t, src));
+  });
+  if (cyFree(F) >= R.amt) { R.stk = []; R.lev = []; R.ready = true; }
+  else R.ready = !R.stk.length && !R.lev.length && !(cyIncoming(F, house) > 0);
+}
+// 等開盤的時候跌到付完剩不到最少跟單金額：改成全部停止。要在結抽成之前做，剩下的獲利才抽得到
+function cyRedeemShort(F, house) {
+  if (!F.rd || !F.rd.ready || F.end) return null;
+  if (casCopyEquity(F, house) - F.owe - Math.min(F.rd.amt, cyFree(F)) >= cyC().followMin) return null;
+  F.end = true; delete F.rd;
+  return casFill(CAS_COPY.redeemAll, { nick: F.nick, n: casNum(cyC().followMin) });
+}
+// 付贖回的錢（casCopySettle 裡，兩個錢包同一個交易）。抽成當下結：贖回這部分在最高水位之上的抽 feePct%；最高水位、淨撥進照比例扣
+function cyRedeemPay(fw, F, lw, house) {
+  const R = F.rd, out = { fee: 0, lines: [], got: 0 };
+  if (!R || !R.ready || F.end) return out;
+  delete F.rd;
+  const net = casCopyEquity(F, house) - F.owe, pay = Math.min(R.amt, cyFree(F));
+  if (!(pay > 0)) { out.lines.push(casFill(CAS_COPY.redeemEmpty, { nick: F.nick })); return out; }
+  const p = pay / net, gain = Math.max(0, net - F.hwm) * p, fee = lw ? Math.floor(gain * cyC().feePct / 100) : 0;
+  F.chips -= pay; fw.chips += pay - fee;
+  if (fee > 0) { lw.chips += fee; casCopyFix(lw).earn += fee; F.paid += fee; }
+  F.hwm = Math.floor(F.hwm * (1 - p)); F.put = Math.floor(F.put * (1 - p));
+  if (F.sp) for (const x of Object.values(F.sp)) x.more = Math.floor(x.more * (1 - p));
+  out.fee = fee; out.got = pay - fee;
+  out.lines.push(casFill(fee > 0 ? CAS_COPY.redeemPaidFee : CAS_COPY.redeemPaid, { nick: F.nick, n: casNum(pay - fee), fee: casNum(fee) }));
+  return out;
+}
+
 // 照籌碼金額賣現股（Infinity ＝ 全賣）。美股改用美金以後 casStockSellAmt 的金額是美元，要換算
 function cySell(F, house, id, chips, day, t) {
   let amt = chips === Infinity ? "max" : chips;
@@ -275,7 +362,7 @@ function cySpotClose(F, snap, house, day, t, src, halt, ok) {
   return pending;
 }
 function cySpotOpen(F, snap, house, day, t, src, halt, ok, owner, waiting) {
-  const K = cyC(), base = Math.max(0, casCopyEquity(F, house) - F.owe);
+  const K = cyC(), base = Math.max(0, casCopyEquity(F, house) - F.owe - cyHeldBack(F));
   if (owner && (casCopyDebt(owner, day) || casLevGapWhy(owner))) return; // 主人欠錢、有跳空借款：先不開，還清了才跟
   for (const id of Object.keys(snap.u)) {
     const rec = F.sp[id] || { u: 0, nos: [], more: 0 }, u = cyN(snap.u[id]), f = +snap.spot[id] || 0;
@@ -284,7 +371,7 @@ function cySpotOpen(F, snap, house, day, t, src, halt, ok, owner, waiting) {
     const mk = casLevMarket(id), lev = Math.max(1, Math.min(casCopyMult(F), casLevMaxLev(mk, casLevLevel(F))));
     const share = bought ? (rec.u > 0 ? (u - rec.u) / u : 1) : 0, want = Math.floor(f * (share * base + (1 - share) * Math.min(base, rec.more))); // share：帶單者新買的那份占現在的幾成
     if (want < K.minTrade) continue; // 太小：不記，之後累積夠了再跟
-    const per = casLevNightPerMargin(id, "long", lev) * cyN(K.nightReserve), avail = Math.max(0, F.chips - F.owe - casFxHeld(F) - cyReserve(F));
+    const per = casLevNightPerMargin(id, "long", lev) * cyN(K.nightReserve), avail = Math.max(0, F.chips - F.owe - cyHeldBack(F) - casFxHeld(F) - cyReserve(F));
     let m = Math.min(want, Math.floor(avail / (1 + per))), r = null;
     for (let tries = 0; tries < 8 && m >= K.minTrade; tries++, m = Math.floor(m * 0.99)) { r = casLevOpen(F, house, { id, side: "long", lev, margin: m, hold: true }, day, t, src); if (r.ok) break; }
     if (r && !r.ok) continue; // 開不了（收盤競價、超過本金上限、付不起費用…）：下次再試
@@ -309,6 +396,7 @@ export function casCopySync(F, snap, house, day, t, src, owner) {
   if (!F.end && F.stop > 0 && F.put > 0 && net() * 100 <= F.put * (100 - F.stop)) { F.end = true; lines.push(casFill(CAS_COPY.stopHit, { nick: F.nick })); if (owner) cyTell(owner, lines[lines.length - 1]); }
   if (!snap || !snap.on) F.end = true;
   if (F.end) {
+    delete F.rd;
     if (F.fx && Array.isArray(F.fx.q)) { for (const x of F.fx.q) if (x.k === "open") casFxRelease(F, x); F.fx.q = F.fx.q.filter(x => x.k !== "open"); } // 還在等成交的外匯開倉：不開了
     for (const p of F.lev.pos.slice()) ok(p.mk === "fx" ? casFxClose(F, house, p.no, day, t, src) : casLevClose(F, house, p.no, day, t, src));
     if (F.sp) F.sp = {};
@@ -326,8 +414,9 @@ export function casCopySync(F, snap, house, day, t, src, owner) {
   }
   const mult = casCopyMult(F), useSp = mult > 1 && cyBox(snap.u); // k 倍：現股改開槓桿（舊快照沒有股數：等帶單者的錢包下次被碰到）
   const waiting = useSp ? cySpotClose(F, snap, house, day, t, src, halt, ok) : false;
+  if (F.rd) cyRedeemSell(F, house, day, t, src, halt, ok); // 贖回要的先賣
   // 2. 現股：算目標，先賣（含要留給抽成的現金）
-  const eq = casCopyEquity(F, house), base = Math.max(0, eq - F.owe), gap = Math.max(K.minTrade, Math.floor(base * K.driftPct / 100)), buys = [];
+  const eq = casCopyEquity(F, house), base = Math.max(0, eq - F.owe - cyHeldBack(F)), gap = Math.max(K.minTrade, Math.floor(base * K.driftPct / 100)), buys = [];
   for (const id of mult > 1 ? [] : STOCK_IDS) {
     if (halt(id)) continue;
     const u = stUnits(F.stk, id), pend = cyPending(F, id), cur = cyStkVal(F, house, id) + pend, want = Math.floor((snap.spot[id] || 0) * base), diff = want - cur; // pend：排著還沒成交的也算持股
@@ -354,7 +443,7 @@ export function casCopySync(F, snap, house, day, t, src, owner) {
   for (const x of snap.lev) {
     if (F.map[x.no] != null || halt(x.id) || debt || (x.hold && owner && casLevGapWhy(owner))) continue; // 主人有跳空借款：不跟新的留倉（還清了才補）
     const mk = casLevMarket(x.id), hold = !!x.hold, lev = Math.max(1, Math.min(x.side === "short" ? x.lev : x.lev * mult, casLevMaxLev(mk, casLevLevel(F)), hold && mk === "fx" ? Math.max(1, Math.floor(+NUM.casino.fx.holdLev || 1)) : Infinity));
-    let avail = Math.max(0, F.chips - F.owe - casFxHeld(F)); // 排隊中的外匯開倉要付的錢先留著
+    let avail = Math.max(0, F.chips - F.owe - cyHeldBack(F) - casFxHeld(F)); // 排隊中的外匯開倉要付的錢先留著
     if (mult > 1 && hold) avail = Math.floor(Math.max(0, avail - cyReserve(F)) / (1 + casLevNightPerMargin(x.id, x.side, lev) * cyN(K.nightReserve)));
     let m = Math.min(Math.floor(x.f * base), mk === "fx" ? Math.floor(avail / (1 + lev * +((NUM.casino.fx.spread || {})[x.id] || 0) / 100)) : avail), r = null;
     for (let tries = 0; tries < 4 && m >= K.minTrade; tries++, m = Math.floor(m * 0.97)) {
@@ -365,20 +454,21 @@ export function casCopySync(F, snap, house, day, t, src, owner) {
   }
   // 4. 買現股（留著要付的抽成）
   for (const [id, diff] of buys) {
-    const amt = Math.min(diff, Math.max(0, F.chips - F.owe - casFxHeld(F)));
+    const amt = Math.min(diff, Math.max(0, F.chips - F.owe - cyHeldBack(F) - casFxHeld(F)));
     if (amt >= K.minTrade) ok(casStockBuyAmt(F, house, id, amt, day, t));
   }
   return { lines, done: false, did };
 }
-// 該不該結抽成：這週還沒結（週一換日之後）、有欠的抽成而且現金夠了，或已經結束、賣光了
-export const casCopySettleDue = (F, day) => !!F && ((F.end && cyEmpty(F)) || (cyDay(day) && F.wk !== casCopyWeek(day)) || (F.owe > 0 && F.chips >= F.owe));
+// 該不該結抽成：這週還沒結（週一換日之後）、有欠的抽成而且現金夠了、贖回可以付了，或已經結束、賣光了
+export const casCopySettleDue = (F, day) => !!F && ((F.end && cyEmpty(F)) || (cyDay(day) && F.wk !== casCopyWeek(day)) || (F.owe > 0 && F.chips >= F.owe) || !!(F.rd && F.rd.ready));
 // 結抽成（兩個錢包同一個交易）：fw 跟單者、lw 帶單者（null：帶單者的錢包不見了就不抽）。
 //  抽成 ＝ (市值 − 還沒付的 − 最高水位) × feePct%，捨去。只從跟單帳戶的現金付；不夠的記成 owe，跟單排程會先賣股票湊現金，下次再付。
 //  算過抽成之後最高水位 ＝ 市值 − 這次的抽成（不管付了沒）；賠的時候不抽、最高水位不動。結束而且賣光了：先付欠的，剩下的回到跟單者的錢包。
 export function casCopySettle(fw, uid, lw, house, day, nick) {
   const C = casCopyFix(fw), F = C.f[uid];
   if (!F) return { ok: false, reason: CAS_COPY.notFollow };
-  const lines = [], got = [], wk = casCopyWeek(day);
+  const lines = [], got = [], wk = casCopyWeek(day), short = cyRedeemShort(F, house);
+  if (short) lines.push(short);
   let fee = 0, gain = 0;
   if (F.wk !== wk || (F.end && cyEmpty(F))) {
     const eq = casCopyEquity(F, house) - F.owe;
@@ -393,10 +483,12 @@ export function casCopySettle(fw, uid, lw, house, day, nick) {
     lines.push(casFill(gain > 0 ? CAS_COPY.feePaid : CAS_COPY.feeOwed, { nick: F.nick, gain: casNum(gain), fee: casNum(paid) }));
     got.push(casFill(CAS_COPY.feeGot, { nick: String(nick || "館友"), fee: casNum(paid) }));
   }
+  const red = cyRedeemPay(fw, F, lw, house); // 部分贖回：這週的抽成先結完才付
+  lines.push(...red.lines); if (red.fee > 0) got.push(casFill(CAS_COPY.redeemFeeGot, { nick: String(nick || "館友"), fee: casNum(red.fee) }));
   let back = 0;
   if (F.end && cyEmpty(F) && F.owe <= 0) { back = F.chips; fw.chips += back; delete C.f[uid]; lines.push(casFill(CAS_COPY.done, { nick: F.nick, n: casNum(back) })); }
   lines.forEach(t => cyTell(fw, t)); if (lw) got.forEach(t => cyTell(lw, t));
-  return { ok: true, fee: paid, owe: F.owe, back, lines, got };
+  return { ok: true, fee: paid + red.fee, owe: F.owe, back, redeemed: red.got, lines, got };
 }
 // 快照有沒有變（跟單排程用）：帶單者買賣（ver）、部位開平（強平也算）、打開關掉
 export const casCopySig = snap => (snap ? [snap.on ? 1 : 0, snap.ver, (snap.lev || []).map(x => x.no).join(".")].join(":") : "");
@@ -405,9 +497,9 @@ export function casCopyView(w, house) {
   const C = casCopyFix(w), out = { earn: C.earn, lead: null, follows: [], cfg: { feePct: cyC().feePct, maxMult: cyMaxMult(), levCap: casLevMaxLev("us", casLevLevel(w)), fxHold: Math.floor(+NUM.casino.fx.holdLev || 0), maxFollow: cyC().maxFollow, leadMin: cyC().leadMin, followMin: cyC().followMin, stopPct: cyC().stopPct, minTrade: cyC().minTrade } };
   const hold = s => STOCK_IDS.filter(id => stUnits(s.stk, id) > 0).map(id => ({ id, n: stUnits(s.stk, id) / ST_FRAC, value: cyStkVal(s, house, id) }));
   const levs = s => s.lev.pos.map(p => ({ no: p.no, id: p.id, side: p.side, lev: p.lev, margin: p.margin, eq: Math.max(0, casLevEquity(p, p.px)) }));
-  if (C.lead) { const st = cyStats(C.lead, house); out.lead = { on: C.lead.on, chips: C.lead.chips, put: C.lead.put, eq: st.eq, ret30: st.ret, retAll: st.all, dd: st.dd, hold: hold(C.lead), lev: levs(C.lead), tl: C.lead.tl.slice(-20) }; }
+  if (C.lead) { const st = cyStats(C.lead, house); out.lead = { since: C.lead.since, nav: cyNavLine(C.lead, house), on: C.lead.on, chips: C.lead.chips, put: C.lead.put, eq: st.eq, ret30: st.ret, retAll: st.all, dd: st.dd, hold: hold(C.lead), lev: levs(C.lead), tl: C.lead.tl.slice(-20) }; }
   const expo = s => cySpot(s, house) + s.lev.pos.reduce((a, p) => a + p.qty * p.px * (p.cv > 0 ? p.cv : 1), 0); // 現在的部位值（現股＋槓桿名目照現價）
-  for (const uid of Object.keys(C.f)) { const F = C.f[uid], eq = casCopyEquity(F, house); out.follows.push({ uid, k: casCopyMult(F), real: eq > 0 ? Math.round(expo(F) / eq * 100) / 100 : 0, nick: F.nick, eq, chips: F.chips, put: F.put, hwm: F.hwm, paid: F.paid, owe: F.owe, stop: F.stop, end: F.end, ret: F.put > 0 ? Math.round((eq / F.put - 1) * 10000) / 10000 : 0, hold: hold(F), lev: levs(F) }); }
+  for (const uid of Object.keys(C.f)) { const F = C.f[uid], eq = casCopyEquity(F, house); out.follows.push({ uid, k: casCopyMult(F), real: eq > 0 ? Math.round(expo(F) / eq * 100) / 100 : 0, nick: F.nick, eq, chips: F.chips, put: F.put, hwm: F.hwm, paid: F.paid, owe: F.owe, stop: F.stop, end: F.end, net: Math.max(0, eq - F.owe), redeemMax: cyRedeemInfo(F, house).max, rd: F.rd ? { amt: F.rd.amt, left: F.rd.stk.concat(F.rd.lev.map(no => (F.lev.pos.find(p => p.no === no) || {}).id).filter(Boolean)) } : null, ret: F.put > 0 ? Math.round((eq / F.put - 1) * 10000) / 10000 : 0, hold: hold(F), lev: levs(F) }); }
   return out;
 }
 // 帶單帳戶開槓桿：主人錢包欠錢（負的、借款過期）時擋下（錢包本身開槓桿也是這樣擋，帳戶裡沒有借款所以要另外看主人）
