@@ -49,6 +49,7 @@ import "../css/fx/mood.css"; // 房間效果（11-15，ui_mood.js）
 import "../css/core/stat.css"; // 公用數值元件（11-15，ui_stat.js）
 import "../css/rooms/bank/bank.css"; // Yuga Bot 銀行廳（11-13，ui_bank.js）
 import "../css/rooms/bank/bank_fx.css"; // 外匯（決定 0171，rooms/bank/bank_fx.js）
+import "../css/rooms/bank/bank_planner.css"; // 理財專員阿利（12-06，rooms/bank/bank_planner.js）
 import "../css/rooms/bank/bank_copy.css"; // 跟單（決定 0169，rooms/bank/bank_copy.js）
 import "../css/rooms/bank/bank_lead.css"; // 切到帶單帳戶（rooms/bank/bank_lead.js）
 import "../css/rooms/bank/bank_hold.css"; // 槓桿留倉（rooms/bank/bank_hold.js）
