@@ -41,7 +41,7 @@ const payNow = (v, S) => (v.lead ? "twd" : UI.usPay || (S.fxa && S.fxa.usdBal > 
 
 // 買：先選用什麼付。帶單帳戶只有籌碼，不用選
 function payPick(seg, v, S, note) {
-  if (v.lead) return h("p", { class: "bank-fx-note" }, "帶單帳戶用籌碼付，大約壹到兩分鐘換匯後成交。");
+  if (v.lead) return h("p", { class: "bank-fx-note" }, "基金帳戶用籌碼付，大約壹到兩分鐘換匯後成交。");
   const pay = payNow(v, S);
   return h("div", { class: "bank-fxa-pay" },
     h("p", { class: "bk-label" }, "用什麼付"),
@@ -55,7 +55,7 @@ export function sellBackRow() {
     h("label", { class: "bank-check" }, h("input", { type: "checkbox", checked: on ? "" : null, onChange: e => { setSellBack(e.target.checked); rerender(); } }), CAS_FXA_UI.sellBack),
     h("p", { class: "bank-fx-note" }, on ? "拿到美金後馬上排隊換回籌碼（收壹次匯差），大約壹到兩分鐘。" : "拿到的美金留在外資帳戶。"));
 }
-const backRow = v => (v.lead ? h("p", { class: "bank-fx-note" }, "帶單帳戶：賣到的錢自動換回籌碼。") : sellBackRow());
+const backRow = v => (v.lead ? h("p", { class: "bank-fx-note" }, "基金帳戶：賣到的錢自動換回籌碼。") : sellBackRow());
 const backNow = v => !!v.lead || sellBack();
 // 用哪種錢算：付美金，或付籌碼（照現在匯率估）。k ＝ 壹美元換成那種錢是多少
 function wallet(v, S) {

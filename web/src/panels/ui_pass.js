@@ -99,7 +99,7 @@ export function openPass(o = {}) {
     return tipOn(el, PASS_TIPS[id]);
   };
   const casOff = v => v.free || !UI.net || !NET.loggedIn; // 自由模式、沒登入：賭場在伺服器，看不到
-  const casLine = () => cas && cas.ok ? `${cas.copy && cas.copy.on ? "帶單中・" : ""}${cas.copy && cas.copy.follows ? `跟 ${cas.copy.follows} 位・` : ""}成就${cas.ach.have}／${cas.ach.total}${cas.wk ? `・本週收藏 ${cas.wk.got}／${cas.wk.total}` : ""}` : cas ? "現在讀不到" : "讀取中……";
+  const casLine = () => cas && cas.ok ? `${cas.copy && cas.copy.on ? "開放申購中・" : ""}${cas.copy && cas.copy.follows ? `持有 ${cas.copy.follows} 檔基金・` : ""}成就${cas.ach.have}／${cas.ach.total}${cas.wk ? `・本週收藏 ${cas.wk.got}／${cas.wk.total}` : ""}` : cas ? "現在讀不到" : "讀取中……";
   const overviewPane = v => {
     loadCas(v);
     const x = v.visitor;
