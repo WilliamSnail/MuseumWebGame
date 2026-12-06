@@ -1,0 +1,239 @@
+{
+  "day": 7,
+  "date": "2026-12-06",
+  "holiday": null,
+  "board": "圖鑑最後壹號，又往後挪了壹號。找回的名冊放在櫃台，還有壹袋沒找到。",
+  "books": [
+    {
+      "id": "7a",
+      "line": "w49-frames",
+      "title": "找回來的名冊",
+      "spine": "名冊",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-register-gap",
+      "pages": [
+        "收音機說，外面有個地方找回了兩本名冊，是放錯了袋子。還有壹袋沒找到。\n警衛關掉收音機，從 B3 的樓梯口抱上來兩本很厚的名冊。",
+        "名冊是在地板縫旁邊那個木箱裡找到的，箱子底是濕的。\n他說，昨天那裡還沒有箱子。",
+        "兩本名冊的頁眉都印著分冊號。兩個號碼中間，空了壹號。\n你翻開那本舊帳本。帳本頁眉上印的，就是空的那壹號。",
+        "警衛把帳本夾進兩本名冊中間。三本疊起來，剛好壹樣高。\n他用指節在封面上敲了壹下。桌子底下，先響了壹下。",
+        "他把手收回口袋。「還有壹袋，」他說，「不用找了。它會自己上來。」"
+      ]
+    },
+    {
+      "id": "7end",
+      "line": "w49-frames",
+      "title": "還沒印完的那壹碼",
+      "spine": "結局",
+      "unlock": {
+        "type": "now"
+      },
+      "ending": true,
+      "pages": [
+        "傍晚，多出來的那壹格，說明牌上開始印字，印到「472」就停了。最後壹碼還沒印。",
+        "地板縫今天沒有塞上信來。\n縫邊的木屑被掃得很乾淨。掃帚的痕跡，是從下往上的。",
+        "借來的那幅畫自己轉過去，朝著牆。背面多貼了壹張紙，上面還沒有字。",
+        "你下樓的時候數了階梯。往下是十七階。\n你沒有往上數。",
+        "B4 的樓梯口，有壹片很平的水面。水面底下，好像有人在翻頁。"
+      ]
+    },
+    {
+      "id": "7main",
+      "line": "main-s1",
+      "title": "第參章　回來的畫",
+      "spine": "第參章",
+      "unlock": {
+        "type": "now"
+      },
+      "pages": [
+        "地下參樓那排空畫框，中間那個掛回了壹幅畫，畫朝著牆。\n畫轉過來那天，簽名補齊了，寫的是「會計」，墨還是濕的。",
+        "B3 的地板縫有水聲：八下，停，九下。你還沒敲，下面先響。\n警衛的值班紀錄記了兩排，回的那排，每壹下都早半格。",
+        "別的館借來壹幅畫。背面的館章，跟往來欄那枚空心的圓章同壹個形狀，編號接在圖鑑最後壹格的下壹號。\n舊帳本的頁眉，印著分冊號。",
+        "地板縫塞上來的濕信，從「多出　參」變成「多出　貳」。\n照片裡多出來的那壹格，隔天掛上了圖鑑牆。",
+        "最先掛回的那幅畫，還在地下參樓。圖鑑牆多出壹格。水面底下，有人翻到了下壹頁。"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d7a",
+      "kind": "read",
+      "book": "7a",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "clerk",
+      "says": "名冊找回來兩本，放錯袋子了。你先讀，我在旁邊對帳。",
+      "done": "讀完了？兩本中間空了壹號。我在小帳上記了壹個「平」。"
+    },
+    {
+      "id": "d7b",
+      "kind": "show",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      },
+      "giver": "postman",
+      "says": "今天特展有收攤的燈串，也有 B4 的樓梯口。燈串你看，樓梯口我就不看了。",
+      "done": "看完了？你的袖口是濕的。今天沒下雨，明天才大雪。"
+    },
+    {
+      "id": "d7c",
+      "kind": "fuse",
+      "n": 1,
+      "reward": {
+        "mood": 1
+      },
+      "giver": "number",
+      "says": "叫號：融合，壹位。今天叫到最後壹號為止。",
+      "done": "叫號：最後壹號，往後挪了壹號。（號碼紙空白那壹格，擦痕又多了壹道。）"
+    },
+    {
+      "id": "d7d",
+      "kind": "pillow",
+      "n": 1,
+      "reward": {
+        "mood": 1
+      },
+      "giver": "hall",
+      "says": "市集今天收攤，燈串都捲起來了。做壹個抱枕吧，晚上大廳冷。",
+      "done": "做好了。我放在大廳的椅子上，椅面壓出壹個圓圓的坑，剛好蹲得下壹隻。"
+    },
+    {
+      "id": "d7e",
+      "kind": "hug",
+      "n": 1,
+      "reward": {
+        "mood": 1
+      },
+      "giver": "scale",
+      "says": "抱壹下抱枕。抱之前，我先秤你。",
+      "done": "抱過了？你比剛才輕壹點點。少的那壹點，先到了別的地方。"
+    },
+    {
+      "id": "d7f",
+      "kind": "gift",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，送壹隻佩佩給館友吧。別的館借了東西給我們，我們也借出去壹點。",
+      "done": "R，送出去了。名冊上我替你記了壹筆，記在下壹號。"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [],
+  "show": {
+    "title": "收攤的那壹晚",
+    "intro": "今天的特展照週末最後壹晚掛：找回來的名冊、收起來的燈串，和 B4 的樓梯口。",
+    "works": [
+      {
+        "id": "s7a",
+        "frame": "wood",
+        "fx": [],
+        "title": "找回來的名冊",
+        "lines": [
+          "兩本很厚的名冊並排放在櫃台上，中間空了壹本的寬度。",
+          "桌面上，那壹本寬的地方是濕的。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#2e2a26'/>",
+          "<rect x='0' y='190' width='240' height='110' fill='#5a4632'/>",
+          "<rect x='0' y='186' width='240' height='8' fill='#6e573e'/>",
+          "<rect x='34' y='70' width='58' height='120' fill='#6a3a2c'/><rect x='34' y='70' width='8' height='120' fill='#4a281e'/>",
+          "<rect x='46' y='84' width='38' height='12' fill='#c9b58a'/><rect x='46' y='160' width='38' height='5' fill='#c9b58a' opacity='.6'/>",
+          "<rect x='146' y='70' width='58' height='120' fill='#6a3a2c'/><rect x='196' y='70' width='8' height='120' fill='#4a281e'/>",
+          "<rect x='154' y='84' width='38' height='12' fill='#c9b58a'/><rect x='154' y='160' width='38' height='5' fill='#c9b58a' opacity='.6'/>",
+          "<g stroke='#5a4632' stroke-width='1.2'><path d='M50 90 L80 90'/><path d='M158 90 L188 90'/></g>",
+          "<ellipse cx='119' cy='196' rx='26' ry='5' fill='#3a4a54' opacity='.75'/>",
+          "<path d='M100 192 Q119 188 138 192' stroke='#7a95a6' stroke-width='1' fill='none' opacity='.6'/>",
+          "<g fill='#7a95a6' opacity='.5'><circle cx='112' cy='220' r='2'/><circle cx='126' cy='238' r='1.6'/><circle cx='118' cy='258' r='1.4'/></g>",
+          "<rect x='0' y='0' width='240' height='40' fill='#221f1c'/><circle cx='120' cy='22' r='10' fill='#e8d8a8' opacity='.5'/></svg>"
+        ]
+      },
+      {
+        "id": "s7b",
+        "frame": "dark",
+        "fx": [],
+        "san": "0/1D2",
+        "title": "B4 的樓梯口",
+        "lines": [
+          "往 B4 的最後幾階沒有了，接著的是壹片很平的水面。",
+          "水面上，階梯的倒影比階梯多壹階。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#0e1114'/>",
+          "<path d='M0 0 L240 0 L240 40 L0 40 Z' fill='#1a1e22'/>",
+          "<g fill='#2a2f34' stroke='#3a4148' stroke-width='1'>",
+          "<rect x='40' y='40' width='160' height='22'/><rect x='48' y='62' width='144' height='22'/><rect x='56' y='84' width='128' height='22'/><rect x='64' y='106' width='112' height='22'/><rect x='72' y='128' width='96' height='22'/></g>",
+          "<rect x='0' y='150' width='240' height='150' fill='#0a1418'/>",
+          "<path d='M0 150 L240 150' stroke='#4a6a74' stroke-width='1.2'/>",
+          "<g fill='#121a1e' stroke='#1e2c32' stroke-width='1' opacity='.8'>",
+          "<rect x='72' y='152' width='96' height='22'/><rect x='64' y='174' width='112' height='22'/><rect x='56' y='196' width='128' height='22'/><rect x='48' y='218' width='144' height='22'/><rect x='40' y='240' width='160' height='22'/><rect x='32' y='262' width='176' height='22'/></g>",
+          "<path d='M106 206 L134 202 L134 230 L106 234 Z' fill='#c9c2ae' opacity='.28'/>",
+          "<path d='M120 204 L120 232' stroke='#9a9484' stroke-width='.8' opacity='.35'/></svg>"
+        ]
+      },
+      {
+        "id": "s7c",
+        "frame": "plain",
+        "fx": [],
+        "title": "收攤的燈串",
+        "lines": [
+          "週末的冬季市集今天最後壹晚。攤子收了，燈串捲成壹圈，掛在館門口的欄杆上。",
+          "燈泡壹顆壹顆數過去，是十七顆。亮著的，是十六顆。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#1c2436'/>",
+          "<g fill='#e8ecf4' opacity='.6'><circle cx='30' cy='30' r='1.4'/><circle cx='80' cy='18' r='1.2'/><circle cx='150' cy='40' r='1.5'/><circle cx='200' cy='22' r='1.2'/><circle cx='60' cy='70' r='1'/><circle cx='190' cy='80' r='1.3'/></g>",
+          "<rect x='0' y='230' width='240' height='70' fill='#4a4e58'/>",
+          "<rect x='20' y='80' width='200' height='6' fill='#6a6e78'/><rect x='30' y='86' width='5' height='144' fill='#6a6e78'/><rect x='205' y='86' width='5' height='144' fill='#6a6e78'/>",
+          "<path d='M120 86 L120 108' stroke='#3a4a3a' stroke-width='3'/>",
+          "<circle cx='120' cy='150' r='42' fill='none' stroke='#3a4a3a' stroke-width='3'/>",
+          "<g fill='#ffd27a' opacity='.25'><circle cx='120.0' cy='108.0' r='8'/><circle cx='135.2' cy='110.8' r='8'/><circle cx='148.3' cy='119.0' r='8'/><circle cx='157.6' cy='131.3' r='8'/><circle cx='161.8' cy='146.1' r='8'/><circle cx='160.4' cy='161.5' r='8'/><circle cx='153.5' cy='175.3' r='8'/><circle cx='142.1' cy='185.7' r='8'/><circle cx='127.7' cy='191.3' r='8'/><circle cx='97.9' cy='185.7' r='8'/><circle cx='86.5' cy='175.3' r='8'/><circle cx='79.6' cy='161.5' r='8'/><circle cx='78.2' cy='146.1' r='8'/><circle cx='82.4' cy='131.3' r='8'/><circle cx='91.7' cy='119.0' r='8'/><circle cx='104.8' cy='110.8' r='8'/></g>",
+          "<g fill='#ffd27a'><circle cx='120.0' cy='108.0' r='4'/><circle cx='135.2' cy='110.8' r='4'/><circle cx='148.3' cy='119.0' r='4'/><circle cx='157.6' cy='131.3' r='4'/><circle cx='161.8' cy='146.1' r='4'/><circle cx='160.4' cy='161.5' r='4'/><circle cx='153.5' cy='175.3' r='4'/><circle cx='142.1' cy='185.7' r='4'/><circle cx='127.7' cy='191.3' r='4'/><circle cx='97.9' cy='185.7' r='4'/><circle cx='86.5' cy='175.3' r='4'/><circle cx='79.6' cy='161.5' r='4'/><circle cx='78.2' cy='146.1' r='4'/><circle cx='82.4' cy='131.3' r='4'/><circle cx='91.7' cy='119.0' r='4'/><circle cx='104.8' cy='110.8' r='4'/></g>",
+          "<circle cx='112.3' cy='191.3' r='4' fill='#4a4636' stroke='#6a6450' stroke-width='1'/></svg>"
+        ]
+      }
+    ]
+  },
+  "adds": [],
+  "recap": "圖鑑牆多出壹格，警衛說「它先數到我了」。公文是 4728，你館友證背面是 4729。信從「參」變「貳」。",
+  "understand": [
+    {
+      "id": "u-m-world",
+      "need": [
+        "c-knock-two-rows",
+        "c-borrowed-stamp",
+        "c-ledger-page-big",
+        "c-register-gap"
+      ],
+      "from": "B3 的地板縫和找回來的名冊",
+      "text": "地板底下回答你的，是另壹座博物館。它比這裡早到壹點點。照片上的明天，它已經過完了。",
+      "hint": "還差的那條，夾在今天找回來的兩本名冊中間",
+      "layer": "物",
+      "where": "館外",
+      "san": "0/1D3",
+      "successAside": "(你把手插進口袋。地板底下還是替你敲了壹下)",
+      "failAside": "(你的指節自己抬起來。底下已經回了，你還沒敲)",
+      "keep": {
+        "name": "地板縫的木屑",
+        "text": "從 B3 地板縫裡帶上來的。拿在手上，它還在輕輕震動：八下，停，九下。",
+        "on": "fail"
+      }
+    }
+  ],
+  "casino": {
+    "note": "荷官把回收單翻到最後壹頁。最後壹行的號碼欄空著，他說，那壹號還沒上來。"
+  },
+  "real": [
+    "台北信義區的冬季嘉年華今天是最後壹天。",
+    "新北市民廣場的聖誕市集今天收攤，下週換到別的城市。",
+    "台北自來水園區的聖誕季這週末開始，到月底。"
+  ]
+}
