@@ -214,7 +214,7 @@ export function sellPop(kit, f, cfg) {
   m.card.classList.add("bank-loan-pop", "bank-cp-pop");
   let amt = "";
   const full = () => amt !== "" && net - amt < cfg.followMin;
-  const why = () => (amt === "" || amt < 1 ? (max > 0 ? `填金額。壹部分最多 ${fmt(max)}；要全部賣掉按「全部」。` : "現在不能只賣壹部分，按「全部」停止跟單。") : amt > net ? `最多 ${fmt(net)}。` : !full() && amt > max ? `壹部分最多 ${fmt(max)}（外匯部位不能拆），要更多就按「全部」。` : "");
+  const why = () => (amt === "" || amt < 1 ? (max > 0 ? `填金額。壹部分最多 ${fmt(max)}；要全部賣掉按「全部」。` : "現在不能只賣壹部分，按「全部」停止跟單。") : amt > net ? `最多 ${fmt(net)}。` : amt < (cfg.minTrade || 1) ? `壹次最少賣 ${fmt(cfg.minTrade)}。` : !full() && amt > max ? `壹部分最多 ${fmt(max)}（外匯部位不能拆），要更多就按「全部」。` : "");
   const fee = n => Math.floor(Math.max(0, net - f.hwm) * n / Math.max(1, net) * cfg.feePct / 100);
   const out = h("div", { class: "bank-confirm", role: "status" }), hint = h("p", { class: "bank-hint" });
   const go = btn("賣", () => { if (why()) return; const all = full(), n = amt; m.close(); send(all ? { op: "stop", uid: f.uid } : { op: "redeem", uid: f.uid, amt: n }); }, "big bank-btn gold");
