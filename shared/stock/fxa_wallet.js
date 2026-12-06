@@ -42,7 +42,9 @@ export function casFxaFix(w) {
   return fxaHolds(w, F);
 }
 // 手上總共有多少（可用＋鎖住＋美金保證金）
-export function fxaOwned(w, id) { const F = casFxaFix(w); return F.bal[id] + F.hold[id] + (id === "USD" ? fxaMargin(w) : 0); }
+// 外匯保證金帳戶（決定 0179，w.fxm.bal）裡的外幣也算手上有的（對帳、外幣上限都要算進去）
+export const fxmBalOf = (w, id) => { const B = w && w.fxm && w.fxm.bal; return B && Number.isFinite(+B[id]) ? Math.max(0, Math.floor(+B[id])) : 0; };
+export function fxaOwned(w, id) { const F = casFxaFix(w); return F.bal[id] + F.hold[id] + fxmBalOf(w, id) + (id === "USD" ? fxaMargin(w) : 0); }
 export function casFxaHouseFix(house) {
   if (!fxaBox(house.fxa)) house.fxa = {};
   if (!fxaBox(house.fxa.led)) house.fxa.led = {};

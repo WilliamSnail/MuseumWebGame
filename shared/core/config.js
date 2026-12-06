@@ -576,6 +576,8 @@ export const NUM = {
     // fx 外匯（決定 0171、docs/規劃/經濟/外匯規劃.md）：只開槓桿。levels 信用等級對應最多幾倍（翊文 12-04：0 級 20、3 級以上 50；1、2 級主 session 照比例填）；
     //   spread 買賣價差 %（開倉、平倉各收一次，進博物館資金；數值平衡還在訂，先放草稿）；orderDays 掛單最多幾天；minMargin 最少保證金
     fx: { on: true, levels: [[0, 20], [1, 30], [2, 40], [3, 50]], spread: { fx_usdtwd: 0.03, fx_jpytwd: 0.04, fx_eurusd: 0.02, fx_usdjpy: 0.02 }, orderDays: 7, minMargin: 1000, forcePct: 30, posLimit: 50000000, holdLev: 10, nightPct: 0.01 }, // forcePct 外匯的強平線（保證金剩幾 %）、posLimit 外匯的本金上限（0 級，照 stockLev.stepPct 隨信用放大）：數值平衡 12-04 建議（股票是 50、5 億）
+    // 外匯保證金帳戶（決定 0179、docs/規劃/經濟/外匯槓桿用外幣規劃.md 第九節）：haircut 外幣當擔保品打幾折（%，籌碼 100%）；強平線用 fx.forcePct（帳戶剩的錢 ≤ 初始保證金總和的幾 %），強平到回到 recoverPct % 以上為止
+    fxm: { on: true, haircut: 90, recoverPct: 50, closeOld: false }, // closeOld：true ＝ 主錢包新的外匯單只能下在保證金帳戶（畫面改好才開）；帶單、跟單帳戶不受影響
     // 外資帳戶（決定 0177、docs/規劃/經濟/外資帳戶規劃.md）。on 關著：規則、伺服器、畫面都照舊。spread 現貨一邊的價差（%），跟外匯一樣；minTwd 壹次最少換多少籌碼的量；capLimit 外幣持有上限（0 級，照 stockLev.stepPct 隨信用放大，只擋台幣換外幣）；buyPadPct 用籌碼掛美股買單多鎖的 %
     fxa: { on: true, spread: { "USD-TWD": 0.03, "JPY-TWD": 0.04, "EUR-TWD": 0.05, "USD-JPY": 0.02, "EUR-USD": 0.02, "EUR-JPY": 0.04 }, orderDays: 7, minTwd: 1000, capLimit: 50000000, buyPadPct: 1 },
     // stockLev.hold：留倉（決定 0172）哪些市場能留；twTaxPct 台股留倉單平倉的證交稅（當沖 0.15%）；usFeePct 美股留倉單開、平各多收的手續費（數值平衡 12-04）

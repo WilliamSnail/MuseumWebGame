@@ -48,6 +48,12 @@ T("搬家後：股數對基準一樣、市值照美金 × 匯率、外幣對帳�
   assert.ok(L.includes("對基準：股數 一樣") && L.includes("搬了 1 個錢包，還沒搬 1 個") && L.includes("JPY") && L.includes("對得上") && L.includes("house.ext：-42"));
 });
 
+T("外匯保證金帳戶（決定 0179）裡的外幣也算進對帳", () => {
+  const ws = before(); ws[0].fxa = { mig: "2026-12-06", bal: { USD: 1000 }, hold: {}, holdTwd: 0 }; ws[0].fxm = { bal: { TWD: 5000, USD: 234, JPY: 77, EUR: 0 } };
+  const r = A.audit({ house: { fxa: { led: { USD: { swapIn: 1234 }, JPY: { swapIn: 77 }, EUR: {} } } }, wallets: ws, usIds, px: { bigindex: 31.25, greeneye: 7.83 }, on: true, usdRate: 32, gap: 0 });
+  assert.strictEqual(r.diff.USD, 0, "帳戶裡的美金 234 加外資帳戶的 1000 ＝ 帳本 1234"); assert.strictEqual(r.diff.JPY, 0);
+});
+
 T("匯率：cv.USD 優先，沒有就用 px.fx_usdtwd ÷ 1000；都沒有回 0", () => {
   assert.strictEqual(A.usdRateOf({ cv: { USD: 31.9 }, px: { fx_usdtwd: 32000 } }), 31.9);
   assert.strictEqual(A.usdRateOf({ px: { fx_usdtwd: 32500 } }), 32.5);

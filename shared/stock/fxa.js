@@ -13,7 +13,7 @@ import { casCreditLevel } from "./credit.js";
 import { fxGameDay, fxIdx, fxOpenDay } from "./fx.js";
 import { fxqAdd, fxqDayOk, fxqLegs, fxqNextAll, fxqOpenAdd, fxqTwd } from "./fx_queue.js";
 import { CAS_FXA, CAS_FXA_PAIRS } from "./fxa_text.js";
-import { FXA_IDS, casFxaFix, casFxaOn, casFxaRates, casFxaTwd, fxaDef, fxaGet, fxaMajor, fxaMinor, fxaOwned, fxaScale, fxaSpend } from "./fxa_wallet.js";
+import { FXA_IDS, casFxaFix, casFxaOn, casFxaRates, casFxaTwd, fxaDef, fxaGet, fxaMajor, fxaMinor, fxaOwned, fxaScale, fxaSpend, fxmBalOf } from "./fxa_wallet.js";
 
 // 排進佇列的單成交前後要做的事：FXA_FILL[kind] = { ready(w, house, q, nx, day, t) → true 或原因字串, fill(w, house, q, usdMinor, nx, day, t) → 字串陣列 }
 //  nx 是成交那一分鐘 { day, idx, px }。ready 回 null：先等，單子保留、下一次再問。回原因字串：整張取消、鎖的錢全退、不收費。回 true：先換匯，再叫 fill。
@@ -46,9 +46,9 @@ export function casFxaBlocked(w, day) {
 // 外幣持有上限（籌碼）：照信用級數放大，跟槓桿本金上限同一個算法
 export const casFxaCapLimit = w => Math.floor(fxaCfg().capLimit * (100 + NUM.casino.stockLev.stepPct * casCreditLevel(w)) / 100);
 // 現在算進上限的：手上和鎖住的外幣（不含美金槓桿保證金）照即時匯率，加上排著要換成外幣的籌碼（換匯、掛單；買美股、開槓桿的不算）
-function fxaCap(w, house) {
+export function fxaCap(w, house) {
   const F = casFxaFix(w), limit = casFxaCapLimit(w);
-  const used = FXA_IDS.reduce((a, id) => a + casFxaTwd(house, id, F.bal[id] + F.hold[id]), 0)
+  const used = FXA_IDS.reduce((a, id) => a + casFxaTwd(house, id, F.bal[id] + F.hold[id] + fxmBalOf(w, id)), 0)
     + F.q.concat(F.o).filter(x => x.k === "swap" && x.from === "TWD").reduce((a, x) => a + fxaInt(x.lock), 0);
   return { limit, used, left: Math.max(0, limit - used) };
 }

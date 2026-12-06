@@ -74,6 +74,7 @@ function audit({ house, wallets, usIds, px, on, usdRate, gap = null }) {
       }
       r.holdTwd += nz(a.fxa.holdTwd);
     }
+    if (box(w.fxm) && box(w.fxm.bal)) for (const c of F.curs) r.locked[c] += nz(w.fxm.bal[c]); // 外匯保證金帳戶（決定 0179）裡的外幣也是手上有的，算進「鎖住的」
   }
   const led = box(H.fxa) && box(H.fxa.led) ? H.fxa.led : null;
   if (led) {
