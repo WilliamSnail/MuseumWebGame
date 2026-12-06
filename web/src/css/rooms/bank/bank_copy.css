@@ -90,3 +90,38 @@
   .bank-cp-switch { min-height: 48px; padding: 4px 14px 4px 8px; }
   .bank-cp-hold li { padding: 3px 0; }
 }
+
+/* 股票頁的「帶單」區（bank_copy_stock.js） */
+.bank-cp-funds .bank-bh, .bank-row.bank-cp-fund { grid-template-columns: minmax(0, 1.7fr) minmax(0, .8fr) minmax(0, .9fr) minmax(0, .8fr); }
+.bank-row.bank-cp-fund { width: 100%; cursor: pointer; }
+.bank-row.bank-cp-fund > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.bank-row.bank-cp-fund.on { background: rgba(214, 178, 94, .3); box-shadow: inset 4px 0 0 #8A6A26; }
+.bank-book .bank-cp-fund .bank-chg.up { color: var(--money-up-ink); }
+.bank-book .bank-cp-fund .bank-chg.down { color: var(--money-down-ink); }
+.bank-cp-fund .bank-mk { margin-left: 6px; color: var(--bank-ink); border-color: #8A6A26; white-space: nowrap; }
+.bank-cp-quote { align-items: center; flex-wrap: wrap; }
+.bank-cp-quote > .bank-cp-back { margin-left: auto; }
+/* 手機的帶單頁不用下面那條今日行情（那是拿來換股的） */
+.bank-onescreen:has(.bank-cols.stocks[data-pv="fund"]) .bank-ticker.dup { display: none; }
+.bank-cp-fundhold { margin-top: 8px; }
+.bank-cp-mine { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--bank-gold-hi); border-radius: 8px; background: rgba(214, 178, 94, .1); }
+.bank-cp-minehead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.bank-cp-rd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px; border: 1px dashed var(--bank-gold-hi); border-radius: 8px; }
+.bank-cp-rd p { display: grid; flex: 1 1 160px; gap: 2px; margin: 0; font-size: var(--type-small, .8125rem); }
+.bank-cp-rd .btn { min-height: 40px; }
+.bank-cp-nav { display: grid; gap: 2px; margin: 0; }
+.bank-cp-navline { height: 74px; border-radius: 4px; background: rgba(0, 0, 0, .22); border: 1px solid rgba(214, 178, 94, .3); }
+.bank-cp-navline svg { display: block; width: 100%; height: 100%; }
+.bank-cp-navline polyline { stroke-width: 2; }
+.bank-cp-navline.up polyline { stroke: var(--money-up); }
+.bank-cp-navline.down polyline { stroke: var(--money-down); }
+.bank-cp-navline .base { stroke: rgba(214, 178, 94, .7); stroke-width: 1; }
+.bank-cp-nav figcaption { display: flex; justify-content: space-between; gap: 8px; font-size: var(--type-small, .75rem); color: var(--bank-mute); }
+.bank-cp-pop .bank-cp-nav figcaption { color: #5a4a36; }
+.bank-cp-pop .bank-cp-navline { background: #1D2B45; }
+.bank-cp-pop .bank-cp-rd { border-color: #8A6A26; }
+@media (max-width: 760px) {
+  /* 我的持有：手機壹列壹格，數字大了才不會斷行 */
+  .bank-cp-mine .bank-cp-stats { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .bank-cp-mine .bank-cp-stat { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 5px 8px; }
+}

@@ -31,7 +31,7 @@ export const copyBox = box;
 const loggedIn = () => !!(NET && NET.loggedIn);
 let bankHallView = null; // 動錢之後銀行其他頁的帳也要換新：換格式的函式由 ui_bank.js 給
 let pass = null; // 開著的館友證（一次只會有一本）：資料回來要重畫它。只記一個：放一串的話，重畫時又登記新的，會跑不完
-function paint() { if (UI.screen === "bank" && (UI.bankTab === "copy" || UI.bankLead)) rerender(); if (pass) { if (pass.alive()) pass.redraw(); else pass = null; } }
+function paint() { if (UI.screen === "bank" && (UI.bankTab === "copy" || UI.bankLead || (UI.bankTab === "stock" && [UI.bankLeft, UI.bankPV].some(k => k === "fund" || k === "hold")))) rerender(); if (pass) { if (pass.alive()) pass.redraw(); else pass = null; } }
 function take(r) {
   const C = box();
   C.r = Object.assign({}, C.r, r);
@@ -66,6 +66,8 @@ export function setLead(on) {
   if (on) { UI.bankPV = "trade"; if (UI.bankTab !== "stock" && UI.bankTab !== "fx") UI.bankTab = "stock"; }
 }
 const stale = () => { const C = box(); return !C.loading && (!C.at || Date.now() - C.at > 20000); };
+// 股票頁的「帶單」和持倉要同壹份資料（bank_copy_stock.js）：舊了就再拿
+export function copyNeed() { if (loggedIn() && stale()) load(); return box(); }
 // 做一件事（casinoCopy）。回傳有沒有成功。market：帶單帳戶下單時是 stock 還是 fx（挑音效）
 export async function send(data, market) {
   const C = box();
@@ -78,10 +80,10 @@ export async function send(data, market) {
     else { ok = true; take(r); bankSfx(data.op === "trade" ? market || "stock" : "bank", Object.assign({}, data, { op: SFX[data.op] || data.act2 })); (r.lines || []).forEach(t => note(t, "good")); }
   } catch (e) { note((e && e.message) || "連不上銀行", "bad"); }
   finally { C.busy = false; }
-  if (ok && ["follow", "add", "stop", "leadSet"].includes(data.op)) { C.at = 0; await load(); } else paint(); // 跟的人數、列表要重拿
+  if (ok && ["follow", "add", "stop", "leadSet", "redeem", "redeemCancel"].includes(data.op)) { C.at = 0; await load(); } else paint(); // 跟的人數、列表要重拿
   return ok;
 }
-const SFX = { leadPut: "put", follow: "put", add: "put", leadTake: "take" }; // 錢放進去、拿回來的聲音跟存款壹樣
+const SFX = { leadPut: "put", follow: "put", add: "put", leadTake: "take", redeem: "take" }; // 錢放進去、拿回來的聲音跟存款壹樣
 
 // ---------- 共用小零件 ----------
 const stat = (label, value, cls, big) => h("div", { class: "bank-cp-stat" + (big ? " big" : "") }, h("span", null, label), h("b", { class: cls || null }, value));
@@ -113,7 +115,7 @@ function toggleLead(on) {
     [["跟你的人", n ? `開盤時賣掉、停止跟單（${n} 人）` : "沒有"], ["抽成", n ? "先結壹次" : "沒有要結的"], ["你的帶單帳戶", "錢和股票都還在"]], "確認關掉", () => send({ op: "leadSet", on: false }));
 }
 // 輸入金額的小視窗（撥進、拿回、加錢）
-function amountPop(kit, title, sub, max, verb, then, quick) {
+export function amountPop(kit, title, sub, max, verb, then, quick) {
   const m = miniLayer(title, sub);
   m.card.classList.add("bank-loan-pop", "bank-cp-pop");
   let amt = "";
@@ -130,7 +132,7 @@ function amountPop(kit, title, sub, max, verb, then, quick) {
 }
 
 // ---------- 找人跟 ----------
-function followForm(kit, v, cfg, lead) {
+export function followForm(kit, v, cfg, lead) {
   const m = miniLayer(`跟 ${lead.nick} 的單`, `你手上有 ${fmt(v.cash)} 籌碼。`);
   m.card.classList.add("bank-loan-pop", "bank-cp-pop");
   const st = { amt: "", stop: cfg.stopPct, k: 1 };
@@ -162,17 +164,71 @@ function followForm(kit, v, cfg, lead) {
   sync();
   closeOnOutside(m);
 }
+const KIND = { buy: "買進", sell: "賣出", open: "開倉", close: "平倉" };
+export function detailBody(x) {
+  const trades = casTradeView({ tl: x.tl });
+  return [h("h3", null, "現在的比例"), bars(mix(x)),
+    x.lev.length ? [h("h3", null, `槓桿・放空　${x.lev.length} 筆`), bars(x.lev.map(p => [`${nameOf(p.id)} ${sideText(p)}（保證金）`, p.f]))] : null,
+    h("h3", null, "最近的買賣"),
+    trades.length ? h("ul", { class: "bank-cp-tl" }, trades.map(t => h("li", null, h("small", null, mdText(t.day)), h("b", null, nameOf(t.id)), h("span", null, `${KIND[t.kind] || t.kind}${t.lev ? `${t.side === "short" ? "放空" : "做多"} ${t.mult}×` : ""}　${fillText(t)}`)))) : h("p", { class: "bank-cp-note" }, "還沒有買賣紀錄。")];
+}
 function leadDetail(kit, v, cfg, x, following) {
   const m = miniLayer(`${x.nick} 的帶單帳戶`, `${fmt(x.followers)} 人在跟。`);
   m.card.classList.add("bank-cp-pop", "bank-cp-detail");
-  const trades = casTradeView({ tl: x.tl });
-  const KIND = { buy: "買進", sell: "賣出", open: "開倉", close: "平倉" };
-  m.card.append(h("div", { class: "bank-cp-stats" }, retStats(x.ret30, x.retAll, x.dd)),
-    h("h3", null, "現在的比例"), bars(mix(x)),
-    ...(x.lev.length ? [h("h3", null, `槓桿・放空　${x.lev.length} 筆`), bars(x.lev.map(p => [`${nameOf(p.id)} ${sideText(p)}（保證金）`, p.f]))] : []), // append 不會攤平陣列（12-04 翊文截圖：印出 [object HTMLHeadingElement]）
-    h("h3", null, "最近的買賣"),
-    trades.length ? h("ul", { class: "bank-cp-tl" }, trades.map(t => h("li", null, h("small", null, String(t.day || "").slice(5).split("-").join("/")), h("b", null, nameOf(t.id)), h("span", null, `${KIND[t.kind] || t.kind}${t.lev ? `${t.side === "short" ? "放空" : "做多"} ${t.mult}×` : ""}　${fillText(t)}`)))) : h("p", { class: "bank-cp-note" }, "還沒有買賣紀錄。"),
-    h("div", { class: "bank-cp-acts" }, following ? null : btn("跟單", () => { m.close(); followForm(kit, v, cfg, x); }, "big primary"), btn("關閉", () => m.close(), "big")));
+  m.card.append(h("div", { class: "bank-cp-stats" }, retStats(x.ret30, x.retAll, x.dd)));
+  for (const n of [navChart(x), ...detailBody(x).flat()]) if (n) m.card.append(n); // append 不會攤平陣列、null 會印成字（12-04 翊文截圖）
+  m.card.append(h("div", { class: "bank-cp-acts" }, following ? null : btn("跟單", () => { m.close(); followForm(kit, v, cfg, x); }, "big primary"), btn("關閉", () => m.close(), "big")));
+  closeOnOutside(m);
+}
+
+// ---------- 淨值線（開帳那天算 100；撥進撥出不影響） ----------
+const mdText = d => String(d || "").slice(5).split("-").join("/");
+export const sinceText = x => (x.since ? `${mdText(x.since)} 起算` : "");
+export const navLast = x => (x.nav && x.nav.length ? +x.nav[x.nav.length - 1][1] : null);
+export function navChart(x) {
+  const pts = (x.nav || []).map(p => +p[1]).filter(Number.isFinite);
+  if (pts.length < 2) return x.since ? h("p", { class: "bank-meta sm bank-cp-note" }, `${sinceText(x)}，淨值線明天才畫得出來。`) : null;
+  const lo = Math.min(100, ...pts), hi = Math.max(100, ...pts), span = Math.max(0.5, hi - lo);
+  const y = n => (36 - (n - lo) / span * 32).toFixed(2), line = pts.map((n, i) => `${(i / (pts.length - 1) * 100).toFixed(2)},${y(n)}`).join(" ");
+  const up = pts[pts.length - 1] >= 100;
+  return h("figure", { class: "bank-cp-nav" },
+    h("div", { class: "bank-cp-navline " + (up ? "up" : "down"), role: "img", "aria-label": `淨值線：${sinceText(x)}是 100，現在 ${pts[pts.length - 1].toFixed(1)}`, html: `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="100" y1="${y(100)}" y2="${y(100)}" stroke-dasharray="3 3" class="base" vector-effect="non-scaling-stroke"/><polyline points="${line}" fill="none" vector-effect="non-scaling-stroke"/></svg>` }),
+    h("figcaption", null, h("span", null, sinceText(x) || "開帳起"), h("span", null, `低 ${Math.min(...pts).toFixed(1)}・高 ${Math.max(...pts).toFixed(1)}`), h("span", null, "現在")));
+}
+
+// ---------- 贖回（帶單基金規劃 4.2） ----------
+// 贖回中的那壹行＋取消
+export function rdNote(f) {
+  if (!f.rd) return null;
+  const left = f.rd.left || [];
+  return h("div", { class: "bank-cp-rd", role: "status" },
+    h("p", null, h("b", null, `贖回中 ${fmt(f.rd.amt)}`), h("span", null, left.length ? `等開盤才能賣：${left.map(nameOf).join("、")}` : "正在賣，賣完就付給你。")),
+    btn("取消贖回", () => send({ op: "redeemCancel", uid: f.uid }), "bank-btn"));
+}
+const stopAsk = (f, cfg) => ask(`停止跟 ${f.nick} 的單`, "股票和槓桿會全部賣掉，錢回到你手上。", [["現在值", fmt(f.net != null ? f.net : f.eq)], ["什麼時候賣", "開盤時（休市的等開盤）"], ["抽成", `賺到創新高的部分抽 ${cfg.feePct}%`], f.owe > 0 ? ["欠的抽成", fmt(f.owe)] : null], "確認停止", () => send({ op: "stop", uid: f.uid }));
+// 賣：贖回壹部分或全部。剩下的不到最少跟單金額就當全部停止
+export function sellPop(kit, f, cfg) {
+  if (f.redeemMax == null) { stopAsk(f, cfg); return; } // 伺服器還沒給部分贖回：只能整個停止
+  const net = f.net, max = Math.max(0, f.redeemMax);
+  const m = miniLayer(`賣 ${f.nick} 的帶單`, `市值 ${fmt(net)}。`);
+  m.card.classList.add("bank-loan-pop", "bank-cp-pop");
+  let amt = "";
+  const full = () => amt !== "" && net - amt < cfg.followMin;
+  const why = () => (amt === "" || amt < 1 ? (max > 0 ? `填金額。壹部分最多 ${fmt(max)}；要全部賣掉按「全部」。` : "現在不能只賣壹部分，按「全部」停止跟單。") : amt > net ? `最多 ${fmt(net)}。` : amt < (cfg.minTrade || 1) ? `壹次最少賣 ${fmt(cfg.minTrade)}。` : !full() && amt > max ? `壹部分最多 ${fmt(max)}（外匯部位不能拆），要更多就按「全部」。` : "");
+  const fee = n => Math.floor(Math.max(0, net - f.hwm) * n / Math.max(1, net) * cfg.feePct / 100);
+  const out = h("div", { class: "bank-confirm", role: "status" }), hint = h("p", { class: "bank-hint" });
+  const go = btn("賣", () => { if (why()) return; const all = full(), n = amt; m.close(); send(all ? { op: "stop", uid: f.uid } : { op: "redeem", uid: f.uid, amt: n }); }, "big bank-btn gold");
+  const sync = () => {
+    const w = why(), all = full(), n = w ? 0 : all ? net : amt;
+    hint.textContent = w || (all ? (amt < net ? `剩下不到 ${fmt(cfg.followMin)}，會全部停止。` : "全部賣掉，停止跟單。") : "照比例賣，休市的那幾支等開盤。");
+    go.disabled = !!w; go.textContent = w ? "賣" : all ? "全部賣掉" : `賣 ${fmt(amt)}`;
+    out.replaceChildren(...[["預估抽成", w ? "—" : fmt(fee(n))], ["預估拿回", w ? "—" : fmt(n - fee(n))]].map(([k, t]) => h("p", null, h("span", null, k), h("b", null, t))));
+  };
+  const field = kit.numField("賣多少", "", x => { amt = x === "" ? "" : Math.floor(x); sync(); }, { min: 1, step: 1 });
+  const set = n => { amt = n; field.querySelector("input").value = String(n); sync(); };
+  const chips = [["四分之壹", Math.floor(net / 4)], ["壹半", Math.floor(net / 2)]].filter(([, n]) => n >= 1 && n <= max && net - n >= cfg.followMin).concat([["全部", net]]);
+  m.card.append(field, h("div", { class: "bank-cp-chips" }, chips.map(([t, n]) => h("button", { type: "button", class: "bank-cp-chip", onClick: () => set(n) }, t))), out, hint, h("div", { class: "bank-cp-acts" }, go, btn("取消", () => m.close(), "big bank-btn")));
+  sync();
   closeOnOutside(m);
 }
 function findPane(kit, v, R) {
@@ -197,13 +253,15 @@ function minePane(kit, v, R) {
   return kit.panel("我跟的單", fs.length ? `${fs.length}／${cfg.maxFollow} 位` : "還沒有",
     fs.length ? h("div", { class: "bank-cp-leads" }, fs.map(f => h("article", { class: "bank-cp-follow" + (f.end ? " end" : "") },
       h("header", null, h("b", null, f.nick), f.k > 1 ? h("small", { class: "bank-cp-mult" }, `${f.k} 倍做多・現在實際 ${(+f.real || 0).toFixed(2)} 倍`) : null, f.end ? h("small", { class: "bank-cp-ending" }, "正在結束，等開盤賣完") : null),
-      h("div", { class: "bank-cp-stats" }, stat("現在值", fmt(f.eq), null, true), stat("報酬", pct(f.ret), tone(f.ret), true)),
+      h("div", { class: "bank-cp-stats" }, stat("市值", fmt(f.net != null ? f.net : f.eq), null, true), stat("報酬", pct(f.ret), tone(f.ret), true)),
+      rdNote(f),
       h("div", { class: "bank-cp-stats small" }, stat("撥進", fmt(f.put)), stat("最高水位", fmt(f.hwm)), stat("付過抽成", fmt(f.paid)), stat("停損", f.stop ? `${f.stop}%` : "不設"), f.owe > 0 ? stat("欠的抽成", fmt(f.owe)) : null),
       f.owe > 0 ? h("p", { class: "bank-why" }, f.k > 1 ? "帳戶現金不夠付抽成，系統會先平壹點部位湊現金再付。" : "帳戶現金不夠付抽成，系統會先賣壹點股票湊現金再付。") : null,
       holdList(f.hold, f.lev.length ? null : "還沒買進：開盤後照比例自動買。"), levList(f.lev),
       f.hold.length || f.lev.length ? h("p", { class: "bank-meta sm" }, `現金 ${fmt(f.chips)}`) : null,
-      h("div", { class: "bank-cp-acts" }, btn("加錢", () => amountPop(kit, `跟 ${f.nick} 的單加錢`, `你手上有 ${fmt(v.cash)} 籌碼。`, Math.max(0, v.cash), "加錢", n => send({ op: "add", uid: f.uid, amt: n })), "bank-btn gold", { disabled: f.end ? true : null }),
-        btn("停止跟單", () => ask(`停止跟 ${f.nick} 的單`, "股票和槓桿會全部賣掉，錢回到你手上。", [["現在值", fmt(f.eq)], ["什麼時候賣", "開盤時（休市的等開盤）"], ["抽成", `賺到創新高的部分抽 ${cfg.feePct}%`], f.owe > 0 ? ["欠的抽成", fmt(f.owe)] : null], "確認停止", () => send({ op: "stop", uid: f.uid })), "bank-btn", { disabled: f.end ? true : null }))))) :
+      h("div", { class: "bank-cp-acts" }, btn("加錢", () => amountPop(kit, `跟 ${f.nick} 的單加錢`, `你手上有 ${fmt(v.cash)} 籌碼。`, Math.max(0, v.cash), "加錢", n => send({ op: "add", uid: f.uid, amt: n })), "bank-btn gold", { disabled: f.end || f.rd ? true : null }),
+        f.redeemMax != null ? btn("贖回", () => sellPop(kit, f, cfg), "bank-btn", { disabled: f.end || f.rd ? true : null }) : null,
+        btn("停止跟單", () => stopAsk(f, cfg), "bank-btn", { disabled: f.end ? true : null }))))) :
       [h("p", { class: "bank-empty-dark" }, "挑壹位館友跟單，錢會照他的持股比例自動買賣。"), h("div", { class: "bank-cp-acts" }, btn("找人跟 →", () => { UI.copyView = "find"; rerender(); }, "bank-btn gold"))]);
 }
 
@@ -216,6 +274,7 @@ function leadPane(kit, v, R) {
     h("div", { class: "bank-cp-swrow" }, switchBtn(L && L.on, () => toggleLead(!(L && L.on)), !(L && L.on) && !can), L && L.on ? badge(n) : null),
     L && L.on ? h("p", { class: "bank-meta sm" }, "館友看得到這個帳戶的報酬、持股比例、最近的買賣；你別的錢看不到。") : !can ? h("p", { class: "bank-why" }, `帳戶值 ${fmt(cfg.leadMin)} 以上才能打開（現在 ${fmt(eq)}）。`) : h("p", { class: "bank-meta sm" }, "打開之後館友看得到這個帳戶的報酬、持股比例、最近的買賣；你別的錢看不到。"),
     L ? [h("div", { class: "bank-cp-stats" }, stat("帳戶值", fmt(eq), null, true), stat("全部", pct(L.retAll), tone(L.retAll), true)),
+      navChart(L),
       h("div", { class: "bank-cp-acts" }, btn("切到帶單帳戶下單 →", () => { setLead(true); rerender(); }, "bank-btn gold bank-cp-main"), btn("撥進", put, "bank-btn"),
         btn("拿回", () => amountPop(kit, "從帶單帳戶拿回", `只能拿現金。現在 ${fmt(L.chips)}。`, L.chips, "拿回", amt => send({ op: "leadTake", amt }), [1000000, 5000000, 10000000]), "bank-btn", { disabled: L.chips > 0 ? null : true })),
       h("div", { class: "bank-cp-stats small" }, stat("現金", fmt(L.chips)), stat("近 30 天", pct(L.ret30), tone(L.ret30)), stat("最大回檔", `${(L.dd * 100).toFixed(1)}%`), stat("收到的抽成", fmt(R.copy.earn))),
@@ -284,6 +343,15 @@ export function copyHelp() {
     ["停損和停止", [
       `開跟單時設停損（預設 ${K.stopPct}%，填 0 不設）：帳戶比撥進去的錢少這麼多，就自動全賣、停止。`,
       "按「停止跟單」，開盤時把股票和槓桿全部賣掉，結壹次抽成，錢回到你手上。帶單者關掉「讓人跟單」也壹樣。"]],
+    ["股票頁的帶單", [
+      "股票頁多壹區「帶單」，照名字排，不排名次。持倉頁下面看得到你持有的市值、投入、損益。",
+      "淨值是帶單帳戶的每單位淨值，開帳那天算 100；撥進、拿回不影響它。帶單者把錢全部拿光再放回來，淨值從 100 重新算。",
+      "「買」就是開跟單或加錢，「賣」是贖回壹部分或全部。不能放空。"]],
+    ["贖回壹部分", [
+      "填金額，照比例賣掉股票和槓桿，先用現金。休市的那幾支等開盤；美股賣掉的美金換回籌碼才付。",
+      `這次贖回的部分如果在最高水位之上，那壹部分當下抽 ${K.feePct}%。拿到的是扣掉抽成的錢。`,
+      `外匯部位不能只賣壹部分。剩下的市值不到 ${casNum(K.followMin)}，就當成全部停止。`,
+      "贖回中不能加錢、不能再贖回；還沒賣的部分可以取消。"]],
     ["抽成怎麼算", [
       `每週一換日和停止時結算。跟單帳戶的價值超過「最高水位」的部分，抽 ${K.feePct}% 給帶單者。虧了不抽。`,
       "最高水位一開始是你撥進去的錢，加錢就壹起加。抽完之後水位升到新的高點；賠掉的要先賺回來才會再抽。",
