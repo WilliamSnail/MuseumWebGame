@@ -151,12 +151,12 @@ T("淨值線：開帳 100；全部拿光再放回來從頭算", G => {
   const s = world(G, { spot: 1000000 });
   G.casCopyLeadMark(s.lead, s.house, D); s.house.stk.px[A] = 20000;
   let snap = G.casCopySnap(s.lead, s.house, "帶單者", "2026-12-01");
-  assert.strictEqual(snap.since, D); assert.strictEqual(snap.nav.length, 2); near(snap.nav[1][1], 150, 1, "淨值");
+  assert.strictEqual(snap.since, D); assert.strictEqual(snap.nav.length, 2); near(snap.nav[1].v, 150, 1, "淨值");
   assert.ok(G.casStockSellAmt(s.L, s.house, A, "max", D, null).ok);
   assert.ok(G.casCopyLeadTake(s.lead, s.L.chips, D, s.house).ok);
   assert.ok(G.casCopyLeadPut(s.lead, 2000000, "2026-12-02", s.house).ok);
   snap = G.casCopySnap(s.lead, s.house, "帶單者", "2026-12-02");
-  assert.strictEqual(snap.since, "2026-12-02"); assert.ok(snap.nav.every(e => e[0] >= "2026-12-02"), JSON.stringify(snap.nav));
+  assert.strictEqual(snap.since, "2026-12-02"); assert.ok(snap.nav.every(e => e.d >= "2026-12-02"), JSON.stringify(snap.nav));
 });
 T("等的時候跌到付完剩不多：改全部停止，獲利照樣抽", G => {
   const s = world(G), K = G.NUM.casino.copy, F = s.follow(); s.sync();
@@ -168,6 +168,11 @@ T("等的時候跌到付完剩不多：改全部停止，獲利照樣抽", G => 
   if (s.fol.cp.f.L1) { s.sync(); s.settle(); }
   assert.ok(!s.fol.cp.f.L1); near(s.lead.chips - l, gain * K.feePct / 100, 2, "抽成");
   assert.strictEqual(s.total(), s.t0);
+});
+T("公開快照直接寫進 Firestore：裡面不能陣列包陣列（12-06 正式站帶單者每個動作都失敗）", G => {
+  const s = world(G, { spot: 1000000 }); assert.ok(G.casLevOpen(s.L, s.house, { id: A, side: "long", lev: 2, margin: 100000 }, D, null, s.src).ok); G.casCopyLeadMark(s.lead, s.house, D);
+  const walk = (v, path, inArr) => { if (Array.isArray(v)) { assert.ok(!inArr, "陣列包陣列：" + path); v.forEach((x, i) => walk(x, path + "." + i, true)); } else if (v && typeof v === "object") for (const k of Object.keys(v)) walk(v[k], path + "." + k, false); else assert.ok(v !== undefined, "undefined：" + path); };
+  walk(JSON.parse(JSON.stringify(s.snap())), "snap", false); walk(s.snap(), "snap", false);
 });
 console.log(`${pass} passed, ${fail} failed（跟單部分贖回）`);
 process.exit(fail ? 1 : 0);
