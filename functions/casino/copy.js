@@ -21,6 +21,7 @@ import { levStock, no, playCore, shape } from "./core.js";
 import { fxRun, stocksFx } from "../stock/fx.js";
 import { casFxApply, casFxCancel, casFxClose, casFxOrder, casFxView } from "../shared/stock/fx_trade.js";
 import { FX_IDS } from "../shared/stock/fx.js";
+import { FUND_OPS, fundAct, fundAlias, fundLeadRow, fundLinkInfo, fundMigrate, fundTick, fundView } from "./fund.js";
 
 const db = () => getFirestore();
 const parse = s => (s.exists ? JSON.parse(s.data().data) : null);
@@ -34,16 +35,17 @@ const NAME = Object.fromEntries(OUT_STOCKS.map(s => [s.id, s.name]));
 function linkDoc(w, nick, old, sigs) {
   const C = casCopyFix(w), leads = {};
   for (const uid of Object.keys(C.f)) leads[uid] = sigs && sigs[uid] != null ? sigs[uid] : old && old.leads && old.leads[uid] != null ? old.leads[uid] : "";
-  return Object.assign({ nick: String(nick || ""), leads, at: Date.now() }, casCopyWaiting(w) ? { wait: true } : null); // wait：有跟單帳戶在等換匯，排程下一分鐘照做
+  const fi = fundLinkInfo(w); // 持有的基金（決定 0182）：fl 清單、fq 有單在排隊
+  return Object.assign({ nick: String(nick || ""), leads, at: Date.now() }, casCopyWaiting(w) ? { wait: true } : null, fi.fl.length ? { fl: fi.fl } : null, fi.fq ? { fq: true } : null); // wait：有跟單帳戶在等換匯，排程下一分鐘照做
 }
 // 帶單者列表（公開的快照，只有打開的）：跟的人數從 copyLinks 數
 async function leadList() {
   const [ls, ks] = await Promise.all([db().collection("copyLeads").where("on", "==", true).get(), db().collection("copyLinks").get()]);
   const n = {};
-  ks.forEach(d => { for (const uid of Object.keys((d.data() || {}).leads || {})) n[uid] = (n[uid] || 0) + 1; });
-  const out = [];
-  ls.forEach(d => { const x = d.data(); out.push({ uid: d.id, nick: x.nick, eq: x.eq, ret30: x.ret30, retAll: x.retAll, dd: x.dd, cash: x.cash, followers: n[d.id] || 0, since: x.since || null, nav: (x.nav || []).map(e => [e.d, e.v]),
-    spot: Object.entries(x.spot || {}).map(([id, f]) => ({ id, name: NAME[id] || id, f })).sort((a, b) => b.f - a.f), lev: (x.lev || []).map(p => Object.assign({ name: NAME[p.id] || p.id }, p)), tl: (x.tl || []).slice(-20) }); });
+  ks.forEach(d => { const x = d.data() || {}; for (const uid of new Set(Object.keys(x.leads || {}).concat(x.fl || []))) n[uid] = (n[uid] || 0) + 1; });
+  const out = [], day = taipeiDay(now());
+  ls.forEach(d => { const x = d.data(); out.push(Object.assign(fundLeadRow(x, day), { uid: d.id, nick: x.nick, eq: x.eq, ret30: x.ret30, retAll: x.retAll, dd: x.dd, cash: x.cash, followers: n[d.id] || 0, since: x.since || null, nav: (x.nav || []).map(e => [e.d, e.v]),
+    spot: Object.entries(x.spot || {}).map(([id, f]) => ({ id, name: NAME[id] || id, f })).sort((a, b) => b.f - a.f), lev: (x.lev || []).map(p => Object.assign({ name: NAME[p.id] || p.id }, p)), tl: (x.tl || []).slice(-20) })); });
   return { list: out.sort((a, b) => (a.nick < b.nick ? -1 : a.nick > b.nick ? 1 : 0)), n }; // 照名字排，不照報酬排（界線：不排行）；n：每位帶單者現在幾人跟（自己的也算得出來）
 }
 // 帶單帳戶的下單畫面要的：跟銀行股票頁同一個格式（casStockViewAll ＋ 槓桿那幾欄），只是換成帶單帳戶這個小錢包
@@ -54,7 +56,7 @@ function leadStocks(ctx) {
   const v = casStockViewAll(L, ctx.house, ctx.day, ctx.t, ctx.stale), lv = levStock(Object.assign({}, ctx, { w: L }));
   return Object.assign(v, { lev: lv.lev, positions: lv.positions, credit: lv.credit, trades: lv.trades, levCap: lv.levCap, fx: casFxView(L, ctx.house, ctx.day, ctx.t) }); // fx：帶單帳戶自己的外匯部位、掛單
 }
-const view = (ctx, extra) => shape(ctx, Object.assign({ copy: casCopyView(ctx.w, ctx.house), leadStocks: leadStocks(ctx) }, extra || {}));
+const view = (ctx, extra, navs) => shape(ctx, Object.assign({ copy: fundView(ctx, navs), leadStocks: leadStocks(ctx) }, extra || {}));
 
 // 帶單帳戶裡買賣：只准館外股，不能掛單。照錢包的同一套規則，只是換成帶單帳戶這個小錢包
 const LEAD_OPS = ["buy", "sell", "buyAmt", "sellAmt", "open", "close", "levset", "fxOrder", "fxCancel"]; // 外匯（決定 0171）：open、close 給外匯的 id 就走外匯；掛單 fxOrder、fxCancel
@@ -87,13 +89,20 @@ export const casinoCopy = onCall(async req => {
   const me = await needMember(req), d = req.data || {}, op = String(d.op || "");
   if (!NUM.casino.copy.on) return { ok: false, reason: CAS_COPY.off };
   const play = fn => playCore(me, null, {}, fn);
-  if (op === "list") { const [ls, mine] = await Promise.all([leadList(), play(ctx => view(ctx))]); return Object.assign({}, mine, { leads: ls.list.filter(x => x.uid !== me.uid), me: me.uid, myFollowers: ls.n[me.uid] || 0 }); }
+  const play2 = (opts, fn) => playCore(me, null, opts, fn);
+  if (op === "list") { const ls = await leadList(), mine = await play(ctx => view(ctx, null, Object.fromEntries(ls.list.map(x => [x.uid, x.nav / 100])))); return Object.assign({}, mine, { leads: ls.list.filter(x => x.uid !== me.uid), me: me.uid, myFollowers: ls.n[me.uid] || 0 }); }
   if (op === "leadPut" || op === "leadTake" || op === "leadSet") return play(ctx => {
     const r = op === "leadPut" ? casCopyLeadPut(ctx.w, d.amt, ctx.day, ctx.house) : op === "leadTake" ? casCopyLeadTake(ctx.w, d.amt, ctx.day, ctx.house) : casCopyLeadSet(ctx.w, !!d.on, ctx.house, ctx.day);
     return r.ok ? view(ctx, { lines: r.lines }) : no(r);
   });
   if (op === "lead") return play(ctx => view(ctx)); // 切到帶單帳戶時拿畫面（不查帶單者列表，比 list 輕）
   if (op === "trade") return play(ctx => { const r = leadTrade(ctx, d); return r.ok ? view(ctx, { lines: r.lines }) : no(r); });
+  if (FUND_OPS.includes(op) || ["follow", "add", "stop", "redeem", "redeemCancel"].includes(op)) { // 基金（決定 0182）：舊的動作名接過來；還沒搬家的舊跟單帳戶（copyLinks.leads 裡有這位），舊動作照舊
+    const fd = fundAlias(d), fuid = String(fd.uid || "");
+    const [ls, ks] = await Promise.all([leadRef(fuid).get(), linkRef(me.uid).get()]);
+    const snap = ls.exists ? ls.data() : null, old = ks.exists ? ks.data() : null;
+    if (FUND_OPS.includes(op) || !(old && old.leads && old.leads[fuid] != null)) return fundAct(play2, me, fd, snap, old, view);
+  }
   if (["follow", "add", "stop", "redeem", "redeemCancel"].includes(op)) {
     const uid = String(d.uid || ""), [ls, ks] = await Promise.all([leadRef(uid).get(), linkRef(me.uid).get()]);
     const snap = ls.exists ? ls.data() : null, old = ks.exists ? ks.data() : null;
@@ -132,15 +141,19 @@ export async function copyRun(nowMs) {
   if (ks.empty) return "沒有人跟單";
   const full = Math.floor(nowMs / 60000) % K.syncMin === 0, did = [];
   const links = []; ks.forEach(x => links.push([x.id, x.data() || {}]));
-  const leadUids = [...new Set(links.flatMap(([, x]) => Object.keys(x.leads || {})))];
+  const leadUids = [...new Set(links.flatMap(([, x]) => Object.keys(x.leads || {}).concat(x.fl || [])))];
   //  帶單者有外匯：不是整 10 分鐘也每分鐘碰（不然他不上線時跟的人要等整 10 分鐘，12-04 測試實測）
   //  帶單者有持股或槓桿部位：也每分鐘碰，公開快照的報酬才跟得上行情（12-04 翊文：「報酬兩邊好像不壹樣」，copy-status 查到帶單者的價落後跟單者）
   const live = x => !!(x.fx || (Array.isArray(x.lev) && x.lev.length) || (x.spot && Object.keys(x.spot).length));
   for (const uid of leadUids) { const s = await leadRef(uid).get(); if (s.exists && s.data().on && (full || live(s.data()))) { try { await playCore({ uid, nick: s.data().nick }, null, {}, () => ({ ok: true })); } catch (e) { console.warn("copyTick 帶單者", uid, e && e.message); } } }
   const snaps = {};
   await Promise.all(leadUids.map(async uid => { const s = await leadRef(uid).get(); snaps[uid] = s.exists ? s.data() : null; }));
-  for (const [fUid, link] of links) {
-    const leads = link.leads || {}, need = full || !!link.wait || Object.keys(leads).some(uid => leads[uid] !== casCopySig(snaps[uid]));
+  for (let [fUid, link] of links) {
+    if (!Object.keys(link.leads || {}).length && !(link.fl || []).length && !link.wait) { if (full) { try { await linkRef(fUid).delete(); } catch (e) { console.warn("copyTick 清空的 link", fUid, e && e.message); } } continue; } // 沒跟任何人了
+    // 基金（決定 0182）：整 syncMin 分鐘先把舊的跟單帳戶搬進基金；有單在排隊的每分鐘成交，其他每 syncMin 分鐘掃一次（停損、績效費）
+    if (full && Object.keys(link.leads || {}).length) { try { if (await fundMigrate(playCore, fUid, link, snaps)) { const nl = await linkRef(fUid).get(); link = nl.exists ? nl.data() : { nick: link.nick, leads: {} }; } } catch (e) { console.warn("copyTick 搬家", fUid, e && e.message); } }
+    if ((link.fl || []).length && (full || link.fq)) { try { await fundTick(playCore, fUid, link, snaps); did.push(fUid); } catch (e) { console.warn("copyTick 基金", fUid, e && e.message); } }
+    const leads = link.leads || {}, need = (Object.keys(leads).length || !!link.wait) && (full || !!link.wait || Object.keys(leads).some(uid => leads[uid] !== casCopySig(snaps[uid])));
     if (!need) continue;
     let due = [];
     try {
@@ -154,7 +167,7 @@ export async function copyRun(nowMs) {
       did.push(fUid);
     } catch (e) { console.warn("copyTick 跟單", fUid, e && e.message); due = []; }
     for (const lUid of due) { try { await copySettle(fUid, lUid, link.nick); } catch (e) { console.warn("copyTick 結抽成", fUid, lUid, e && e.message); } }
-    if (due.length) { const w = await walletRef(fUid).get(); if (w.exists) { const fw = casWalletFix(parse(w), taipeiDay(nowMs)); const doc = linkDoc(fw, link.nick, link); await (Object.keys(doc.leads).length ? linkRef(fUid).set(doc) : linkRef(fUid).delete()); } }
+    if (due.length) { const w = await walletRef(fUid).get(); if (w.exists) { const fw = casWalletFix(parse(w), taipeiDay(nowMs)); const doc = linkDoc(fw, link.nick, link); await (Object.keys(doc.leads).length || (doc.fl || []).length ? linkRef(fUid).set(doc) : linkRef(fUid).delete()); } }
   }
   return did.length ? "調了 " + did.length + " 位" : "沒有要調的";
 }

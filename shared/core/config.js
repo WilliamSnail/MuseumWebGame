@@ -572,7 +572,7 @@ export const NUM = {
     //   byMk.{tw,us}：interestPct 做多借的錢每天的利息 %、borrowPct 放空的借券費 %、taxPct 平倉時課的當沖證交稅 %（台股 0.15，進政府帳；美股 0）
     // copy 跟單（決定 0169、docs/規劃/經濟/跟單規劃.md）：feePct 帶單抽成 %（跟單帳戶創新高之後多賺的部分）、maxFollow 一個人最多跟幾位、leadMin 帶單帳戶至少放多少才能打開、followMin 跟單最少撥多少、
     //   ageDays 帳號要開幾天、minTrade 調整的最小金額（跟照金額買的最少金額一樣）、driftPct 比例差不到幾 % 不調、stopPct 預設停損 %、histDays 帶單帳戶留幾天的市值（算近 30 天報酬、最大回檔）、syncMin 沒有新買賣時幾分鐘檢查一次停損
-    copy: { on: true, feePct: 10, maxMult: 3, nightReserve: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, ageDays: 3, minTrade: 100, driftPct: 1, stopPct: 30, histDays: 30, syncMin: 10 },
+    copy: { fund: { waitPct: 10, minFeePct: 0.1, gatePct: 25, ownMinPct: 5, navCap: 1000000000, migrate: true }, on: true, feePct: 10, maxMult: 3, nightReserve: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, ageDays: 3, minTrade: 100, driftPct: 1, stopPct: 30, histDays: 30, syncMin: 10 },
     // fx 外匯（決定 0171、docs/規劃/經濟/外匯規劃.md）：只開槓桿。levels 信用等級對應最多幾倍（翊文 12-04：0 級 20、3 級以上 50；1、2 級主 session 照比例填）；
     //   spread 買賣價差 %（開倉、平倉各收一次，進博物館資金；數值平衡還在訂，先放草稿）；orderDays 掛單最多幾天；minMargin 最少保證金
     fx: { on: true, levels: [[0, 20], [1, 30], [2, 40], [3, 50]], spread: { fx_usdtwd: 0.03, fx_jpytwd: 0.04, fx_eurusd: 0.02, fx_usdjpy: 0.02 }, orderDays: 7, minMargin: 1000, forcePct: 30, posLimit: 50000000, holdLev: 10, nightPct: 0.01 }, // forcePct 外匯的強平線（保證金剩幾 %）、posLimit 外匯的本金上限（0 級，照 stockLev.stepPct 隨信用放大）：數值平衡 12-04 建議（股票是 50、5 億）

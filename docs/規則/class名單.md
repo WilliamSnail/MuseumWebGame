@@ -84,8 +84,13 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `ly-` | `lobby.css`、`lyrics_tap.css`（開發用） | 深夜大廳歌曲字幕（11-21，`ui_lyrics.js`）：`ly-box`、`ly-line`（`on` 顯示、`whisper` 耳語）。開發用對時工具用 `ly-tap`、`ly-tap-*` |
 | `bank-` | `bank.css` | Yuga Bot 銀行廳（`ui_bank.js`）：`bank-onescreen`（套骨架）、`bank-panel`（深藍面板）、`bank-book`（米色存摺表格）、`bank-ticker`（最下面的今日行情）。賭場銀行用的是 `cas-bank`、`bk-`，不要搞混 |
 | `bank-fx-` | `bank_fx.css` | 外匯（決定 0171，`bank_fx.js`）：`bank-fx-pair`（四對報價的鈕）、`bank-fx-at`（掛單價）、`bank-fx-pos`／`bank-fx-order`（部位、掛單的卡）、`bank-fx-pend`（等待成交） |
+<<<<<<< HEAD
 | `bank-cp-` | `bank_copy.css` | 基金（決定 0169 跟單、0182 併帳基金，`bank_copy.js`）：`bank-cp-lead`／`bank-cp-follow`（卡片）、`bank-cp-stats`（數字格）、`bank-cp-switch`（開放申購的開關，館友證也用）、`bank-cp-pop`（小視窗） |
 | `bank-fd-` | `bank_copy.css` | 基金小檔案、風險等級、警語、排隊中的單、第一次申購的勾選（`bank_fundinfo.js`、`bank_copy.js`，決定 0182）：`bank-fd-prof`、`bank-fd-risk`、`bank-fd-warn`、`bank-fd-pend`、`bank-fd-ack` |
+=======
+| `bank-cp-` | `bank_copy.css` | 跟單（決定 0169，`bank_copy.js`）：`bank-cp-lead`／`bank-cp-follow`（卡片）、`bank-cp-stats`（數字格）、`bank-cp-switch`（讓人跟單的開關，館友證也用）、`bank-cp-pop`（小視窗） |
+| `bank-pln-` | `bank_planner.css` | 理財專員阿利（12-06，`bank_planner.js`）：`bank-plnbtn`（標題列的「理專」鈕）、`bank-pln-say`（他說的話）、`bank-pln-fund`（今天介紹的那一檔）、`bank-pln-face`（圓形的頭像，圖還沒畫） |
+>>>>>>> origin/main
 | `bank-lead-` | `bank_lead.css` | 切到帶單帳戶（`bank_lead.js`）：`bank-lead-bar`（開關和橫幅）、`bank-lead-off`（不能用的區塊）；`.screen` 加 `bank-lead` ＝整個銀行換紫色 |
 | `bank-hold-` | `bank_hold.css` | 槓桿留倉（`bank_hold.js`）：當沖／留倉切換、過夜說明、「留倉」標、部位卡的過夜資訊 |
 | `bank-fxm-` | `bank_fxm.css` | 外匯保證金帳戶（`bank_fxm.js`，決定 0179）：`bank-fxm-sum`（帳戶剩的錢、維持率條）、`bank-fxm-cur`（四種餘額）、`bank-fxm-top`（槓桿頁最上面那塊）、`bank-fxm-warnline`（警語） |

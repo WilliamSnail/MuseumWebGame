@@ -132,6 +132,7 @@ export async function playCore(me, email, opts, fn) {
       const [ws, rs, hs] = await Promise.all([tx.get(walletRef(me.uid)), tx.get(roundRef(me.uid)), tx.get(houseRef())]);
       const ss = opts.save ? await tx.get(saveRef(me.uid)) : null;
       const ls = opts.legacy && email ? await tx.get(legacyRef(email)) : null;
+      const alsoSnaps = opts.also ? await Promise.all(opts.also.map(a => tx.get(walletRef(a.uid)))) : []; // 基金（決定 0182）：持有人和帶單者兩個錢包同一個交易；讀都在寫之前
       const w = casWalletFix(parse(ws), day);
       const evPacks = casEventPacks(w, eventsFromWeeks(EVENT_WEEKS), t); // 限時活動（casinoBoost）：伺服器的時間說了算
       if (w.tablePid && !(await tx.get(db().doc(`casinoTables/${w.tablePid}`))).exists) w.tablePid = null; // 那桌已經收了（隊伍解散）：不用再坐著
@@ -170,7 +171,8 @@ export async function playCore(me, email, opts, fn) {
       const S = ss ? parse(ss) : null;
       const P = S && S.profiles && S.profiles.challenge ? S.profiles.challenge : null;
       const stale = twStale(tw, day).concat(usStale(us, day)); // 哪幾支這壹段沒有新行情（畫面要標出來，不要讓人以為真的沒漲跌）
-      const ctx = { secret: sec, w, house, stale, round: parse(rs), P, S, day, t, uid: me.uid, nick: me.nick, id: newId(), legacy: ls && ls.exists ? ls.data() : null, reopen, evPacks, roundDirty: false, saveDirty: false, extraDocs: [] }; // extraDocs：同一個交易要多寫的文件 [[路徑, 內容]]（跟單的 copyLinks）
+      const ctx = { secret: sec, w, house, stale, round: parse(rs), P, S, day, t, uid: me.uid, nick: me.nick, id: newId(), legacy: ls && ls.exists ? ls.data() : null, reopen, evPacks, roundDirty: false, saveDirty: false, extraDocs: [], others: {}, othersDirty: {} }; // others：opts.also 的錢包 { uid: 錢包 }，fn 改了要在 othersDirty[uid] 設 true 才會寫回；extraDocs：同一個交易要多寫的文件 [[路徑, 內容]]（跟單的 copyLinks）
+      (opts.also || []).forEach((a, i) => { if (alsoSnaps[i].exists) ctx.others[a.uid] = casWalletFix(parse(alsoSnaps[i]), day); });
       hb = ctx.house.bankroll;
       const gift = casCultureGift(ctx.w, ctx.house, me.nick, day, t, me.uid);
       casPoolEnsure(ctx.w, ctx.house, me.nick, me.uid, day); // 決定 0132：收到資助的人壹進來，建池子水位的起點（house.pool） // 文化部資助（決定 0131）：該收的人壹進來就到（peek 也會跑壹次空交易），錢和信在同壹個交易
@@ -195,6 +197,11 @@ export async function playCore(me, email, opts, fn) {
         if (ctx.w.lev && holdNow !== !!ctx.w.lev.hf) { ctx.w.lev.hf = holdNow; if (holdNow) tx.set(db().doc(`levHolds/${me.uid}`), { nick: me.nick || "", at: Date.now() }); else tx.delete(db().doc(`levHolds/${me.uid}`)); }
       }
       for (const [p, o] of ctx.extraDocs) tx.set(db().doc(p), o);
+      for (const a of opts.also || []) if (ctx.others[a.uid] && ctx.othersDirty[a.uid]) { // 基金的帶單者錢包：改了就寫回、換新公開快照（淨值、單位數都變了）
+        const ow = ctx.others[a.uid];
+        put(tx, walletRef(a.uid), ow);
+        if (ow.cp && ow.cp.lead) { casCopyLeadMark(ow, ctx.house, day); tx.set(db().doc(`copyLeads/${a.uid}`), casCopySnap(ow, ctx.house, a.nick || "", day)); }
+      }
       put(tx, walletRef(me.uid), ctx.w);
       put(tx, houseRef(), ctx.house);
       if (ctx.roundDirty || !rs.exists) { if (ctx.round) put(tx, roundRef(me.uid), ctx.round); }
