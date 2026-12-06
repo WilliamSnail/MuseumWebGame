@@ -52,11 +52,11 @@ function table(rows, days) {
 // 讀 Cloud Logging（entries:list 分頁；每分鐘最多 60 次讀，所以每頁之間等一下）。maxPages 防止跑太久
 async function readAll(tok, projectId, filter, { maxPages = 150, fetchImpl = fetch, wait = 1100 } = {}) {
   const out = []; let pageToken = null, pages = 0;
-  const fields = "entries(timestamp,httpRequest/latency,labels/instanceId,resource/labels/service_name,resource/labels/function_name),nextPageToken";
   do {
-    const r = await fetchImpl("https://logging.googleapis.com/v2/entries:list?fields=" + encodeURIComponent(fields), { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+    // 12-06 第一次跑：加 ?fields= 只挑欄位回 400，改成整則讀
+    const r = await fetchImpl("https://logging.googleapis.com/v2/entries:list", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
       body: JSON.stringify(Object.assign({ resourceNames: ["projects/" + projectId], filter, orderBy: "timestamp asc", pageSize: 1000 }, pageToken ? { pageToken } : {})) });
-    if (!r.ok) throw new Error("讀不到紀錄：" + r.status + " " + (await r.text()).slice(0, 300));
+    if (!r.ok) { const t = await r.text(); let m = t; try { m = JSON.parse(t).error.message; } catch (e) { /* 不是 JSON 就照原文 */ } throw new Error("讀不到紀錄：" + r.status + " " + String(m).replace(/\s+/g, " ").slice(0, 300)); } // 錯誤印成一行（fb_task 只印第一行）
     const j = await r.json();
     out.push(...(j.entries || []));
     pageToken = j.nextPageToken || null; pages++;
