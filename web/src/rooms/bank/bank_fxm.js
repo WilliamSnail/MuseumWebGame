@@ -32,11 +32,12 @@ function pop(title, sub, body, goText, can, go) {
 function xferPop(kit, v, M, dir, cur) {
   const into = dir === "in", dp = DP[cur], A = v.fxa;
   const have = into ? (cur === "TWD" ? v.cash : ((A && A.curs) || []).find(x => x.id === cur)?.bal || 0)
-    : Math.min(M.bal[cur], cur === "TWD" ? M.free : M.free / ((M.rate[cur] || 1) * M.haircut)); // 移出：只能拿「可以動的」那一份
+    : Math.min(Math.max(0, M.bal[cur] - ((M.reserved || {})[cur] || 0)), cur === "TWD" ? M.free : M.free / ((M.rate[cur] || 1) * M.haircut)); // 移出：只能拿「可以動的」那一份
   const max = Math.max(0, floorTo(have, dp));
   let amt = "";
   const num = () => Number(amt) || 0;
-  const can = () => (!(num() > 0) ? "先填金額。" : num() > max ? `最多 ${money(cur, max)}。` : "");
+  const stale = !into && cur !== "TWD" && !!(M.stale && M.stale[cur]);
+  const can = () => (stale ? "匯率過期，外幣暫時不能移出。" : !(num() > 0) ? "先填金額。" : num() > max ? `最多 ${money(cur, max)}。` : "");
   const sub = into ? (cur === "TWD" ? "從你的籌碼搬進來；搬進來的錢拿去當保證金。" : `從外資帳戶搬進來；外幣當擔保品打 ${Math.round(M.haircut * 100)} 折。`)
     : `搬回你的${cur === "TWD" ? "籌碼" : "外資帳戶"}；只能搬「可以動的錢」${money("TWD", M.free)}以內，不然會被強平。`;
   pop(`${into ? "移入" : "移出"}${NAME[cur]}`, sub, sync => [
@@ -87,13 +88,14 @@ function summary(M) {
     h("p", { class: "bank-fxm-gap" }, r == null ? "沒有部位，不會被強平。" : warn ? `快被強平了：離強平線只剩 ${fmt(gap)}。` : `離強平線還有 ${fmt(gap)}（強平線 ${fmt(M.forceAt)}，掉到那裡就開始強平）。`));
 }
 function curCard(kit, v, M, c) {
-  const bal = M.bal[c] || 0, worth = Math.floor(worthOf(M, c)), cut = c === "TWD" ? worth : Math.floor(worth * M.haircut);
+  const stale = c !== "TWD" && !!(M.stale && M.stale[c]), bal = M.bal[c] || 0, worth = Math.floor(worthOf(M, c)), cut = c === "TWD" ? worth : Math.floor(worth * M.haircut);
   return h("article", { class: "bank-fxm-cur" + (bal > 0 ? "" : " none") },
     h("header", null, h("b", null, NAME[c])),
     h("p", { class: "bank-fxm-bal" }, money(c, bal)),
     (M.reserved && M.reserved[c] > 0) ? h("p", { class: "bank-fxm-worth" }, h("span", null, `另外 ${money(c, M.reserved[c])} 鎖在排隊的單裡`)) : null,
     h("p", { class: "bank-fxm-worth" }, c === "TWD" ? h("span", null, "擔保品 100%") : [h("span", null, `約 ${fmt(worth)} 籌碼`), h("span", null, `打 ${Math.round(M.haircut * 100)} 折 ${fmt(cut)}`)]),
-    h("div", { class: "bank-fxa-acts" }, btn("移入", () => xferPop(kit, v, M, "in", c), "bank-btn gold"), btn("移出", () => xferPop(kit, v, M, "out", c), "bank-btn", { disabled: bal > 0 && M.free > 0 ? null : true })));
+    stale ? h("p", { class: "bank-fxm-worth" }, h("span", null, "匯率過期，暫時不能移出")) : null,
+    h("div", { class: "bank-fxa-acts" }, btn("移入", () => xferPop(kit, v, M, "in", c), "bank-btn gold"), btn("移出", () => xferPop(kit, v, M, "out", c), "bank-btn", { disabled: bal > 0 && M.free > 0 && !stale ? null : true })));
 }
 
 // 外匯「槓桿」頁最上面那一塊
