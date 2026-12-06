@@ -53,7 +53,8 @@ function table(rows, days) {
 async function readAll(tok, projectId, filter, { maxPages = 150, fetchImpl = fetch, wait = 1100 } = {}) {
   const out = []; let pageToken = null, pages = 0;
   do {
-    const r = await fetchImpl("https://logging.googleapis.com/v2/entries:list", { // 12-06 第一次跑：加 ?fields= 只挑欄位回 400，改成整則讀 method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+    // 12-06 第一次跑：加 ?fields= 只挑欄位回 400，改成整則讀
+    const r = await fetchImpl("https://logging.googleapis.com/v2/entries:list", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
       body: JSON.stringify(Object.assign({ resourceNames: ["projects/" + projectId], filter, orderBy: "timestamp asc", pageSize: 1000 }, pageToken ? { pageToken } : {})) });
     if (!r.ok) { const t = await r.text(); let m = t; try { m = JSON.parse(t).error.message; } catch (e) { /* 不是 JSON 就照原文 */ } throw new Error("讀不到紀錄：" + r.status + " " + String(m).replace(/\s+/g, " ").slice(0, 300)); } // 錯誤印成一行（fb_task 只印第一行）
     const j = await r.json();
