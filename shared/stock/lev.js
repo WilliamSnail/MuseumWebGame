@@ -139,7 +139,7 @@ export function casLevHouseFix(house) {
 // 定存到期、館債到期這兩種沒有現成的計數，由接線的人在事件發生時叫 casLevCreditAdd(w, day)（同壹天只算壹次）。
 // 第壹次碰到時把 ok、late 當作起點，之前的不補算（點數從 0 開始）。
 // 決定 0157：壹天合計最多 dayMax 點（S.cr.got 記今天加了幾點）；準時那壹類（cr.day）照舊壹天只算壹次，開槓桿每筆都算
-function lqCrGain(S, day, n) {
+export function lqCrGain(S, day, n) {
   const K = lqC().credit;
   if (!lqDay(day) || !(n > 0)) return 0;
   if (!lqBox(S.cr.got) || S.cr.got.day !== day) S.cr.got = { day, n: 0 };
@@ -396,7 +396,7 @@ export const casLevGapWhy = w => (lqBox(w && w.loan) && Array.isArray(w.loan.lis
 // ---------- 壹天淨賺的帳 ----------
 // S.net ＝ 最後結算到的那天 { day, n }；其他天收在 S.netOld { 日子: n }。換日子只換拿哪壹本，不歸零（12-05：留倉單停利落在不同天、
 //  交錯結算時，只記壹本的寫法每換壹次就歸零，信用 10 級能拿到上限的 24 倍）
-function lqNetOf(S, d) {
+export function lqNetOf(S, d) {
   if (S.net.day === d) return S.net;
   const old = lqBox(S.netOld) ? S.netOld : {};
   if (S.net.day && S.net.n) old[S.net.day] = S.net.n;
@@ -410,7 +410,7 @@ const lqNetPeek = (S, d) => (S.net.day === d ? S.net.n : Math.floor(+(lqBox(S.ne
 // ---------- 結算壹筆（平倉、強平、收盤自動平倉共用） ----------
 // why："close"｜"liq"｜"stop"｜"take"｜"flat"。回傳 { px, pnl 實際算的損益（含賠到保證金為止、賺有上限）, back 拿回的籌碼, fee 平倉手續費, bad 壞帳, clipped 超過上限沒給的 }
 // 留倉跳空賠超過保證金的部分：莊家（或佩佩銀行準備金，決定 0130）先借給玩家、玩家馬上付給外面世界那池，變成壹筆照借款規則的借款
-function lqGapLoan(w, house, S, pos, n, day, t) {
+export function lqGapLoan(w, house, S, pos, n, day, t) {
   if (!lqBox(w.loan)) w.loan = { list: [], seq: 0 };
   if (!Array.isArray(w.loan.list)) w.loan.list = [];
   const LC = NUM.casino.loan, GB = gbSplitOn(house), x = { id: (w.loan.seq = lqN(w.loan.seq) + 1), amt: n, owe: Math.ceil(n * (100 + LC.interestPct) / 100), day, due: lqAdd(day, LC.days), at: lqT(t) ? +t : null, gap: 1 };

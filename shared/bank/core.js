@@ -154,7 +154,7 @@ function cbkExtra(w, house) {
   const usd = house && w.fxa ? fxaOwned(w, "USD") : 0;
   return {
     lockedChips: cbkN(w.stk && w.stk.hold) + cbkN(w.fxa && w.fxa.holdTwd) + cbkN(w.fx && w.fx.hold) + cbkN(w.gs && w.gs.hold) + cbkN(w.auc && w.auc.hold),
-    levMargin: cbkN(w.lev && w.lev.hold),
+    levMargin: cbkN(w.lev && w.lev.hold) + cbkN(w.fxm && w.fxm.bal && w.fxm.bal.TWD), // 外匯保證金帳戶裡的籌碼（決定 0179）
     usdMargin: usd > 0 ? casFxaTwd(house, "USD", usd) - casFxaTwd(house, "USD", usd - fxaMargin(w)) : 0,
     gsValue: gs,
   };

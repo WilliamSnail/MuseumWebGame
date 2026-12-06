@@ -9,6 +9,8 @@ import { FX_IDS, FX_PAIRS, fxDailyCandles, fxOpenDay, fxPair, fxPrevClose } from
 import { casLevFix, casLevFxCap, casLevGapWhy, casLevLevel, casLevLiqPx, casLevMaxLev, casLevOpen, casLevPnl, casLevSrc, casLevSweep } from "./lev.js";
 import { CAS_FX } from "./fx_text.js";
 import { fxqAdd, fxqDayOk, fxqNext, fxqOpenAdd } from "./fx_queue.js";
+import { casFxmOn } from "./fxm_wallet.js";
+import { fxaIsAcct } from "./fxa_us.js";
 
 const fqC = () => NUM.casino.fx;
 const fqBox = x => !!x && typeof x === "object" && !Array.isArray(x);
@@ -42,6 +44,7 @@ function fqCheck(w, house, A, day, t, src) {
   const C = fqC(), T = CAS_FX;
   if (!C || !C.on) return T.off;
   if (!FX_IDS.includes(A.id)) return T.bad;
+  if (casFxmOn() && NUM.casino.fxm.closeOld && !fxaIsAcct(w)) return T.useFxm; // 決定 0179：主錢包新的外匯單改下在保證金帳戶（帶單、跟單的小錢包不受影響）
   if (A.side !== "long" && A.side !== "short") return T.bad;
   const nw = src.now(A.id);
   if (!fxOpenDay(day) || !nw || !nw.open) return T.halt;
