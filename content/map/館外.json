@@ -87,6 +87,19 @@
       "npc": [],
       "need": "c-hollow-stamp",
       "source": "2026-W48/b25"
+    },
+    {
+      "id": "m-seals",
+      "name": "別的館的章（霧）",
+      "layer": "L2",
+      "from": "2026-12-06",
+      "x": 50,
+      "y": 10,
+      "icon": "pin",
+      "line": "霧裡浮著壹枚章，形狀跟往來欄那枚空心的壹樣。",
+      "npc": [],
+      "need": "c-borrowed-stamp",
+      "source": "2026-W49/b26"
     }
   ]
 }

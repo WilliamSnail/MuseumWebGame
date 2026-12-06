@@ -5,4 +5,5 @@ export const MAP_SPOTS = [{"id":"m-alley","name":"巷口","layer":"L1","from":"2
 {"id":"m-hall","name":"館","layer":"L1","from":"2026-11-18","x":50,"y":94,"icon":"gate","line":"地下的牆，數的人站哪，字就多高。","npc":[]},
 {"id":"m-mailbox","name":"信箱","layer":"L1","from":"2026-11-18","x":50,"y":87,"icon":"mailbox","line":"信封每天少壹封，沒人問去了哪。","npc":["c-postman"]},
 {"id":"m-nightmarket","name":"夜市","layer":"L1","from":"2026-11-18","x":68,"y":70,"icon":"market","line":"燈串下的椅子，總是空著壹張。","npc":["c-nightmarket"],"need":"c-stair-map"},
-{"id":"m-ring-trade","name":"往來（空心章）","layer":"L3","from":"2026-11-29","x":50,"y":36,"icon":"pin","line":"往來單的對方欄，蓋著同壹枚空心的章。","npc":[],"need":"c-hollow-stamp"}];
+{"id":"m-ring-trade","name":"往來（空心章）","layer":"L3","from":"2026-11-29","x":50,"y":36,"icon":"pin","line":"往來單的對方欄，蓋著同壹枚空心的章。","npc":[],"need":"c-hollow-stamp"},
+{"id":"m-seals","name":"別的館的章（霧）","layer":"L2","from":"2026-12-06","x":50,"y":10,"icon":"pin","line":"霧裡浮著壹枚章，形狀跟往來欄那枚空心的壹樣。","npc":[],"need":"c-borrowed-stamp"}];
