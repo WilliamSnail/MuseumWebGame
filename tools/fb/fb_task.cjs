@@ -37,23 +37,27 @@
 //                所以 20:00 那次會「寫過了」不再發；之後才加的公告就不會出現在今天這則。今天沒有公告就不寫。紀錄只印字數和有沒有寫成。
 //   fxa-audit    只讀：外資帳戶（決定 0177）搬家前後對帳（tools/fb/fxa_audit.cjs）。搬家前跑一次，最後一行 FXA_BASE base:… 存起來；
 //                搬家後再跑，名字欄填那串 base:…，會對股數、市值。只印合計和人數，不印名字、uid、email（12-05 翊文：「三件都派」）。
+//   daily-audit  只讀：每天自動對帳（決定 0181，firebase-task.yml 每天台灣 19:50 定時跑；手動也可以按）。做兩件：
+//                fxa-audit 不給基準（只對外幣帳和日報的 gap）、fn-errors 只看最近 24 小時。
+//                失敗（結束碼 1，tools/check/actions_health.cjs 會寫進「自動流程失敗通報」）：外幣帳有建立而且哪種幣差不是 0、日報 gap 不是 0、最近 24 小時有 ERROR 以上的紀錄。
+//                外幣帳還沒建立照實印，不算失敗。只印合計和人數，不印名字、uid、email。
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
 
-const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit"];
+const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit"];
 
 // 只讀：函式的錯誤紀錄（見檔頭 fn-errors）。用同壹把金鑰拿 token 呼叫 Cloud Logging 的 entries:list
-async function fnErrors(cred, projectId) {
+async function fnErrors(cred, projectId, hours = 36) {
   const tok = (await cred.getAccessToken()).access_token;
-  const since = new Date(Date.now() - 36 * 3600 * 1000).toISOString();
+  const since = new Date(Date.now() - hours * 3600 * 1000).toISOString();
   // console.error 印的字在 Cloud Run 不壹定標成 ERROR（沒結構的 stderr 是 DEFAULT），所以也直接找關鍵字（11-15 日報沒產生，severity 篩出 0 則）
   const filter = `timestamp>="${since}" AND (resource.type="cloud_run_revision" OR resource.type="cloud_function") AND (severity>=WARNING OR textPayload:"日報" OR textPayload:"失敗" OR textPayload:"Error" OR textPayload:"錯")`;
   const r = await fetch("https://logging.googleapis.com/v2/entries:list", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
     body: JSON.stringify({ resourceNames: ["projects/" + projectId], filter, orderBy: "timestamp desc", pageSize: 200 }) });
-  if (!r.ok) { console.log("讀不到紀錄：" + r.status + " " + (await r.text()).slice(0, 300)); process.exitCode = 1; return; }
+  if (!r.ok) { console.log("讀不到紀錄：" + r.status + " " + (await r.text()).slice(0, 300)); process.exitCode = 1; return -1; }
   const j = await r.json(), list = j.entries || [];
   const mask = s => String(s).replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "（email）").replace(/\b[A-Za-z0-9]{28}\b/g, "（uid）");
-  console.log(`最近 36 小時 WARNING 以上或含關鍵字：${list.length} 則（最新在上面）`);
+  console.log(`最近 ${hours} 小時 WARNING 以上或含關鍵字：${list.length} 則（最新在上面）`);
   const seen = new Map();
   for (const e of list) {
     const fn = (e.resource && e.resource.labels && (e.resource.labels.service_name || e.resource.labels.function_name)) || "?";
@@ -63,7 +67,11 @@ async function fnErrors(cred, projectId) {
     seen.set(key, { t: e.timestamp, sev: e.severity, fn, msg, n: 1 });
   }
   for (const v of seen.values()) console.log(`${v.t.slice(0, 19)}Z ${v.sev} ${v.fn}${v.n > 1 ? `（同樣 ${v.n} 則）` : ""}：${v.msg}`);
+  return errorCount(list);
 }
+// ERROR 以上（ERROR、CRITICAL、ALERT、EMERGENCY）幾則；daily-audit 用這個判斷失敗（純函式）
+const SEV_BAD = ["ERROR", "CRITICAL", "ALERT", "EMERGENCY"];
+const errorCount = list => (list || []).filter(e => e && SEV_BAD.includes(e.severity)).length;
 
 // 只讀：文件大小（見檔頭 house-size）。大小用 UTF-8 位元組算（Firestore 的上限是 1 MiB ＝ 1,048,576）
 async function houseSize(db) {
@@ -436,7 +444,23 @@ async function fxaAudit(db, base) {
   const ws = await db.collection("casinoWallets").get();
   const wallets = ws.docs.map(d => { try { return JSON.parse(d.data().data || "{}"); } catch (e) { return null; } }).filter(Boolean);
   const on = !!(NUM.casino && NUM.casino.fxa && NUM.casino.fxa.on);
-  A.lines(A.audit({ house, wallets, usIds: US_IDS, px, on, usdRate, gap: Number.isFinite(+gap) ? +gap : null }), base).forEach(l => console.log(l));
+  const r = A.audit({ house, wallets, usIds: US_IDS, px, on, usdRate, gap: gap != null && Number.isFinite(+gap) ? +gap : null });
+  A.lines(r, base).forEach(l => console.log(l));
+  return r;
+}
+// 只讀：每天自動對帳（見檔頭 daily-audit）。cred、projectId 給 fn-errors 讀 Cloud Logging
+async function dailyAudit(db, cred, projectId) {
+  const { problems } = require("./fxa_audit.cjs");
+  console.log("== 外資帳戶對帳 ==");
+  const bad = problems(await fxaAudit(db, null));
+  console.log("\n== 最近 24 小時的伺服器錯誤 ==");
+  const errs = await fnErrors(cred, projectId, 24);
+  if (errs < 0) bad.push("讀不到 Cloud Logging");
+  else if (errs > 0) bad.push(`最近 24 小時有 ${errs} 則 ERROR 以上的紀錄`);
+  console.log("\n== 結果 ==");
+  if (!bad.length) { console.log("都對得上"); return; }
+  bad.forEach(b => console.log("✗ " + b));
+  process.exitCode = 1;
 }
 // 只讀：前端錯誤回報（見檔頭 client-errors）
 async function clientErrors(db) {
@@ -519,10 +543,12 @@ function planTask(task, exists, data) {
   }
 }
 
+// 定時觸發（firebase-task.yml 的 schedule）沒有 inputs：一律做 daily-audit（純函式）
+const eventInputs = ev => (ev && ev.inputs) || (ev && ev.schedule ? { action: "daily-audit" } : {});
 const readEvent = () => {
   const p = process.env.GITHUB_EVENT_PATH;
   if (!p) throw new Error("這支要在 GitHub Actions 裡跑");
-  return (JSON.parse(fs.readFileSync(p, "utf8")).inputs) || {};
+  return eventInputs(JSON.parse(fs.readFileSync(p, "utf8")));
 };
 
 // 看大家合起來的數字
@@ -592,6 +618,7 @@ async function main() {
   if (task.action === "advisor-rules-mail") { await advisorRulesMail(db, FieldValue); return; }
   if (task.action === "digest-now") { await digestNow(db); return; }
   if (task.action === "fxa-audit") { await fxaAudit(db, task.base); return; }
+  if (task.action === "daily-audit") { await dailyAudit(db, applicationDefault(), sa.project_id); return; }
   const ref = db.doc(`invites/${task.email}`);
   const snap = await ref.get();
   const plan = planTask(task, snap.exists, snap.data());
@@ -601,4 +628,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error("沒做成：" + String(e.message || e).split("\n")[0].slice(0, 300)); process.exit(1); });
-module.exports = { ACTIONS, parseTask, planTask, econPick, econCrc, houseLedger, worldStatus, digestText, findMembers, fxaAudit };
+module.exports = { ACTIONS, parseTask, planTask, econPick, econCrc, houseLedger, worldStatus, digestText, findMembers, fxaAudit, dailyAudit, eventInputs, errorCount };

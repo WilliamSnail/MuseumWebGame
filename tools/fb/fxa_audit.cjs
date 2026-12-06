@@ -2,7 +2,7 @@
 // 翊文 12-05：「三件都派」（主 session 交給整理 session）。只讀，不寫任何東西（決定 0158）。
 //   搬家前（開關還關著）：所有錢包和跟單、帶單帳戶裡的美股股數、市值（籌碼）、美股掛單、美股槓桿。最後一行 FXA_BASE 是基準，存起來。
 //   搬家後：搬了幾個錢包、還沒搬幾個；股數合計對基準；市值（美金 × 即時匯率）對基準差多少；
-//           外幣每種「所有人的餘額＋鎖住的＋美金保證金」對 house.fxa.led 的合計；海外那一池 house.ext、最新日報的 gap（casBookGap）。
+//           外幣每種「所有人的餘額＋鎖住的＋外匯保證金帳戶＋美金保證金」對 house.fxa.led 的合計；海外那一池 house.ext、最新日報的 gap（casBookGap）。
 //   開關沒開、欄位還沒有：照實印「還沒開」「沒有這個欄位」，不算錯。
 //   只印合計和人數，不印名字、uid、email。
 // 欄位照數值平衡 12-05 定的（實作若改名，改下面的 F）：搬家旗標 w.fxa.mig ＝ 搬家那天；外幣 w.fxa.bal、鎖住的 w.fxa.hold（{ USD, JPY, EUR }，最小單位）；
@@ -39,8 +39,8 @@ function audit({ house, wallets, usIds, px, on, usdRate, gap = null }) {
   const H = box(house) ? house : {};
   const r = { on: !!on, wallets: wallets.length, holders: 0, units: {}, unitsTotal: 0, valueTwd: 0, valueUsd: 0, copyUnits: 0,
     orders: 0, orderUnits: 0, orderHold: 0, lev: 0, levMarginTwd: 0, levMarginUsd: 0, levLegacy: 0,
-    fxaField: false, holdTwd: 0, migrated: 0, notMigrated: 0, bal: {}, locked: {}, led: null, ledTotal: {}, diff: {}, ext: box(H) && "ext" in H ? nz(H.ext) : null, gap, usdRate: nz(usdRate) };
-  for (const c of F.curs) { r.bal[c] = 0; r.locked[c] = 0; }
+    fxaField: false, holdTwd: 0, migrated: 0, notMigrated: 0, bal: {}, locked: {}, fxm: {}, led: null, ledTotal: {}, diff: {}, ext: box(H) && "ext" in H ? nz(H.ext) : null, gap, usdRate: nz(usdRate) };
+  for (const c of F.curs) { r.bal[c] = 0; r.locked[c] = 0; r.fxm[c] = 0; }
   for (const id of usIds) r.units[id] = 0;
   for (const w of wallets) {
     if (!box(w)) continue;
@@ -65,7 +65,10 @@ function audit({ house, wallets, usIds, px, on, usdRate, gap = null }) {
     if (held) r.holders++;
     if (box(w.fxa)) { r.fxaField = true; if (w.fxa[F.mig]) r.migrated++; else r.notMigrated++; } else r.notMigrated++;
     // 外幣：錢包本身加上跟單、帶單子錢包（12-06 數值平衡：子錢包也有自己的 fxa.bal、hold、holdTwd）
+    // 外匯保證金帳戶（決定 0179，w.fxm.bal）裡的外幣也算（shared/stock/fxa_wallet.js 的 fxaOwned）
     for (const { a } of accounts(w)) {
+      const M = box(a.fxm) && box(a.fxm.bal) ? a.fxm.bal : null;
+      if (M) for (const c of F.curs) r.fxm[c] += Math.max(0, Math.floor(nz(M[c])));
       if (!box(a.fxa)) continue;
       r.fxaField = true;
       for (const c of F.curs) {
@@ -74,14 +77,13 @@ function audit({ house, wallets, usIds, px, on, usdRate, gap = null }) {
       }
       r.holdTwd += nz(a.fxa.holdTwd);
     }
-    if (box(w.fxm) && box(w.fxm.bal)) for (const c of F.curs) r.locked[c] += nz(w.fxm.bal[c]); // 外匯保證金帳戶（決定 0179）裡的外幣也是手上有的，算進「鎖住的」
   }
   const led = box(H.fxa) && box(H.fxa.led) ? H.fxa.led : null;
   if (led) {
     r.led = true;
     for (const c of F.curs) {
       r.ledTotal[c] = box(led[c]) ? Object.values(led[c]).reduce((s, v) => s + nz(v), 0) : nz(led[c]);
-      const have = r.bal[c] + r.locked[c] + (c === "USD" ? Math.round(r.levMarginUsd * 100) : 0); // 美金保證金也算在美金那本帳裡（規劃第二節守恆測試第 2 點）；帳是美分
+      const have = r.bal[c] + r.locked[c] + r.fxm[c] + (c === "USD" ? Math.round(r.levMarginUsd * 100) : 0); // 美金保證金也算在美金那本帳裡（規劃第二節守恆測試第 2 點）；帳是美分
       r.diff[c] = have - r.ledTotal[c];
     }
   }
@@ -108,11 +110,18 @@ function lines(r, base) {
   if (base) {
     L.push(`對基準：股數 ${r.unitsTotal === base.units ? "一樣" : `差 ${sh(r.unitsTotal - base.units)} 股`}；市值差 ${fmt(r.valueTwd - base.valueTwd)} 籌碼（${base.valueTwd ? ((r.valueTwd - base.valueTwd) / base.valueTwd * 100).toFixed(3) : "-"}%）`);
   }
-  if (r.led) for (const c of F.curs) L.push(`外幣 ${c}：餘額 ${fmt(r.bal[c])}＋鎖住 ${fmt(r.locked[c])}${c === "USD" ? `＋美金保證金 ${fmt(r.levMarginUsd * 100)}` : ""}（最小單位）對帳本 ${fmt(r.ledTotal[c])}：${r.diff[c] === 0 ? "對得上" : `差 ${fmt(r.diff[c])}`}`);
+  if (r.led) for (const c of F.curs) L.push(`外幣 ${c}：餘額 ${fmt(r.bal[c])}＋鎖住 ${fmt(r.locked[c])}＋外匯保證金帳戶 ${fmt(r.fxm[c])}${c === "USD" ? `＋美金保證金 ${fmt(r.levMarginUsd * 100)}` : ""}（最小單位）對帳本 ${fmt(r.ledTotal[c])}：${r.diff[c] === 0 ? "對得上" : `差 ${fmt(r.diff[c])}`}`);
   else L.push("外幣帳：莊家還沒有 fxa.led 這個欄位");
   if (r.fxaField) L.push(`排隊、掛單鎖住的籌碼（fxa.holdTwd，含跟單、帶單子錢包）：${fmt(r.holdTwd)}`);
   L.push(`海外那一池 house.ext：${r.ext == null ? "沒有這個欄位" : fmt(r.ext)}　最新日報的 gap：${r.gap == null ? "沒有" : fmt(r.gap)}`);
   L.push(`FXA_BASE ${baseText(r)}`);
   return L;
 }
-module.exports = { F, audit, lines, baseText, parseBase, usdRateOf, accounts };
+// 每天自動對帳（fb_task 的 daily-audit）算不算失敗：外幣帳有建立而且哪種幣差不是 0、或最新日報的 gap 不是 0。帳還沒建立、沒有日報照實印，不算失敗
+function problems(r) {
+  const bad = [];
+  if (r.led) for (const c of F.curs) if (r.diff[c] !== 0) bad.push(`外幣 ${c} 對不上帳本：差 ${fmt(r.diff[c])}（最小單位）`);
+  if (r.gap != null && nz(r.gap) !== 0) bad.push(`最新日報的 gap（casBookGap）不是 0：${fmt(r.gap)}`);
+  return bad;
+}
+module.exports = { F, audit, lines, problems, baseText, parseBase, usdRateOf, accounts };
