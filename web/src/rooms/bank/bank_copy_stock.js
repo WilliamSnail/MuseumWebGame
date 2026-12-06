@@ -86,5 +86,5 @@ export function fundDetail(kit, v, F, x, phone) {
     f ? myBox(f, cfg.maxMult || 1) : null,
     x.gone ? null : navChart(x),
     x.gone ? null : detailBody(x),
-    h("p", { class: "bank-hint" }, "買進的錢進你自己的跟單帳戶，照帶單者的比例買賣，所以你的報酬跟淨值不會壹模壹樣。不能放空。")));
+    h("p", { class: "bank-hint" }, `買進的錢放在你自己的跟單帳戶，照帶單者的比例去市場買賣；帶單者只從你賺到創新高的部分抽 ${cfg.feePct}%。淨值不是買進價，所以你的報酬跟淨值不會壹模壹樣。不能放空。`)));
 }
