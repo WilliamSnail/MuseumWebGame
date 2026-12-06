@@ -134,7 +134,7 @@ export function amountPop(kit, title, sub, max, verb, then, quick) {
 
 // ---------- 找人跟 ----------
 export function followForm(kit, v, cfg, lead) {
-  const m = miniLayer(`跟 ${lead.nick} 的單`, `你手上有 ${fmt(v.cash)} 籌碼。`);
+  const m = miniLayer(`跟 ${lead.nick} 的單`, `你手上有 ${fmt(v.cash)} 籌碼。錢放進你自己的跟單帳戶，不是交給 ${lead.nick}；他只從你賺到創新高的部分抽 ${cfg.feePct}%。`);
   m.card.classList.add("bank-loan-pop", "bank-cp-pop");
   const st = { amt: "", stop: cfg.stopPct, k: 1 };
   const maxMult = cfg.maxMult || 1;
@@ -345,6 +345,8 @@ export function copyHelp() {
       `開跟單時設停損（預設 ${K.stopPct}%，填 0 不設）：帳戶比撥進去的錢少這麼多，就自動全賣、停止。`,
       "按「停止跟單」，開盤時把股票和槓桿全部賣掉，結壹次抽成，錢回到你手上。帶單者關掉「讓人跟單」也壹樣。"]],
     ["股票頁的帶單", [
+      `買帶單不是跟誰買：錢放進你自己名下的跟單帳戶，照帶單者的比例直接去市場買賣。帶單者拿不到你的本金，只從你賺到創新高的部分抽 ${K.feePct}%。`,
+      "淨值只是看帶單者表現的指數，不是你買進的價錢：113 買還是 100 買都壹樣，買進後跟著他之後的漲跌走。很多人買也不會把淨值推高。",
       "股票頁多壹區「帶單」，照名字排，不排名次。持倉頁下面看得到你持有的市值、投入、損益。",
       "淨值是帶單帳戶的每單位淨值，開帳那天算 100；撥進、拿回不影響它。帶單者把錢全部拿光再放回來，淨值從 100 重新算。",
       "「買」就是開跟單或加錢，「賣」是贖回壹部分或全部。不能放空。"]],
