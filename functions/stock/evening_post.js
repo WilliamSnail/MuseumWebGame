@@ -17,7 +17,7 @@ import { US_SYMBOLS } from "./us.js";
 import { outboxPut } from "../discord/out.js";
 
 export const EVENING_HOUR = 18; // 台灣幾點那次發（:17）
-export const DIGEST_MAX = 1000; // 合併時館訊那段最多幾個字（Discord 壹則 2000 字，傍晚行情約 700 字）
+export const DIGEST_MAX = 1000; // 合併時館訊那段最多幾個字（Discord 壹則 2000 字，傍晚行情約 800 字；12-07 重排後多了排版記號，test/discord/evening.test.cjs 會量合併後不超過 2000）
 const NAMES = OUT_NAMES_EMO; // 名字前面有 emoji（11-28）
 export const taipeiHour = ms => new Date(ms + 8 * 3600000).getUTCHours();
 
