@@ -1,6 +1,7 @@
 // 基金（併帳基金，決定 0182、docs/規劃/經濟/帶單併帳基金規劃.md 第十五節）的名字、風險等級、小檔案、警語、排隊中的單。
 // 只畫畫面、不動錢（動作在 bank_copy.js 的 send）。名字格式伺服器有（name、short），舊資料沒有就照暱稱組。
 import { btn, h } from "../../core/ui_dom.js";
+import { prospectusBtn } from "./bank_prospectus.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 const MK = { tw: "台股", us: "美股" };
@@ -34,7 +35,7 @@ export function profileBox(x, cfg) {
 }
 
 // 明細最下面的小字警語
-export const warnBox = cfg => h("ul", { class: "bank-fd-warn" }, ((cfg.fund && cfg.fund.warn) || WARN).map(t => h("li", null, t)));
+export const warnBox = cfg => h("div", { class: "bank-fd-warnwrap" }, h("ul", { class: "bank-fd-warn" }, ((cfg.fund && cfg.fund.warn) || WARN).map(t => h("li", null, t))), prospectusBtn()); // 公開說明書（bank_prospectus.js）：警語第壹句叫人詳閱，這裡就能點開
 
 // 排隊中的申購、贖回（還沒成交）。cancel：取消的函式（有給才畫按鈕）
 export function pendNote(f, cancel) {

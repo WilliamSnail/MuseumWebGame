@@ -9,6 +9,7 @@ import { nowMs, todayStr } from "../../../../shared/core/logic_base.js";
 import { PLANNER_NAME, PLANNER_NOTE, PLANNER_TITLE } from "../../../../shared/casino/planner_text.js";
 import { plannerSay, plannerToday } from "../../../../shared/casino/planner.js";
 import { copyNeed } from "./bank_copy.js";
+import { prospectusBtn } from "./bank_prospectus.js";
 
 const nick = () => (NET && NET.me && NET.me.nick) || "館友";
 const fundShort = n => `${n} 基金`; // 清單用的短名（基金名字格式放 shared 之後，改成讀那裡的）
@@ -45,6 +46,7 @@ export function openPlanner() {
     acts.replaceChildren(
       f ? btn("看這檔", () => { m.close(); goFund(f.uid); }, "big bank-btn gold") : null,
       funds.length > 1 ? btn("再介紹壹檔", () => { st.step++; draw(); }, "bank-btn") : null,
+      prospectusBtn("bank-btn"),
       btn("先這樣", () => m.close(), "bank-btn"));
   };
   m.card.append(h("div", { class: "bank-pln-head" }, h("span", { class: "bank-pln-face", "aria-hidden": "true" }, "利"), bubble), card, acts, h("p", { class: "bank-pln-note" }, PLANNER_NOTE));

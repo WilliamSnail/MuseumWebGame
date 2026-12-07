@@ -19,3 +19,13 @@
   .screen.bank-onescreen > .room-head .head-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
   .screen.bank-onescreen > .room-head .head-tools .bank-btn { flex: none; }
 }
+
+/* 基金公開說明書（bank_prospectus.js）：沿用「規則與小提示」那張卡，長壹點、條目有數字感。前綴 bank-psp- */
+.mini-card.bank-psp { width: min(680px, 94vw); max-height: min(90svh, 760px); }
+.bank-psp-toc { flex: none; }
+.bank-psp-body { position: relative; }
+.bank-psp-sec ul { list-style: none; padding-left: 0; counter-reset: psp; }
+.bank-psp-sec li { counter-increment: psp; padding-left: 2em; text-indent: -2em; }
+.bank-psp-sec li::before { content: counter(psp) "."; display: inline-block; width: 1.6em; margin-right: .4em; text-align: right; text-indent: 0; color: var(--ink-accent, #8E2A24); font-weight: 700; font-variant-numeric: tabular-nums; }
+.bank-fd-warnwrap { display: grid; gap: 6px; }
+.bank-fd-warnwrap > .bank-btn { justify-self: start; }
