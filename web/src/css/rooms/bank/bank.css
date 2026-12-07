@@ -829,3 +829,26 @@ body[data-screen="bank"] #room { background: none; }
   .screen.bank-onescreen > .bank-tabs .bank-tabbtn { min-height: 40px; }
   .screen.bank-onescreen .bank-lead-side { min-height: 32px; }
 }
+
+/* 手機直拿：淨值搬到錢包切換旁邊，少一排（翊文 12-07 第 5 題：外匯、股票頁內容上緣往上拉到 40%）。電腦還是右欄那一塊 */
+.bank-lead-net { display: none; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .bank-lead-bar { flex-wrap: nowrap; align-items: stretch; }
+  .bank-lead-bar .bank-lead-sw { flex: 1 1 0; min-width: 0; }
+  .bank-lead-bar .bank-lead-side { padding: 0 6px; font-size: var(--type-body, .875rem); letter-spacing: 0; }
+  .bank-lead-net { display: flex; flex-direction: column; justify-content: center; flex: none; margin: 0; padding: 0 12px; border: 1px solid var(--bank-gold); border-radius: 8px; background: var(--bank-navy-3); color: var(--bank-text); line-height: 1.25; }
+  .bank-lead-net small { color: var(--bank-mute); font-size: var(--type-tiny, .6875rem); }
+  .bank-lead-net b { font-size: var(--type-body, .875rem); font-variant-numeric: tabular-nums; }
+  .screen.bank-onescreen:not(.bank-lead) .bank-side { display: none; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .bank-fx-title { font-size: var(--type-body, .875rem); line-height: 1.2; }
+  .bank-fxa-kind .bank-seg { flex-direction: row; align-items: baseline; justify-content: center; gap: 6px; min-height: 44px; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.bank-onescreen > .room-head { margin-bottom: 3px; }
+  .screen.bank-onescreen .bank-lead-bar { margin-bottom: 2px; }
+  .screen.bank-onescreen .bank-lead-sw { padding: 2px; }
+  .screen.bank-onescreen > .bank-tabs { margin-bottom: 0; }
+}
+@media (max-width: 760px) and (orientation: portrait) { .bank-fx-title { margin-top: 4px; } }
