@@ -91,6 +91,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `bank-cp-` | `bank_copy.css` | 跟單（決定 0169，`bank_copy.js`）：`bank-cp-lead`／`bank-cp-follow`（卡片）、`bank-cp-stats`（數字格）、`bank-cp-switch`（讓人跟單的開關，館友證也用）、`bank-cp-pop`（小視窗） |
 | `bank-pln-` | `bank_planner.css` | 理財專員阿利（12-06，`bank_planner.js`）：`bank-plnbtn`（標題列的「理專」鈕）、`bank-pln-say`（他說的話）、`bank-pln-fund`（今天介紹的那一檔）、`bank-pln-face`（圓形的頭像，圖還沒畫） |
 >>>>>>> origin/main
+| `bank-psp-` | `bank_planner.css` | 基金公開說明書（12-07，`bank_prospectus.js`）：`bank-psp`（那張長卡）、`bank-psp-toc`（上面跳到哪一條的小標籤）、`bank-psp-sec`（每一條）；`bank-fd-warnwrap` 是警語加「看公開說明書」鈕 |
 | `bank-lead-` | `bank_lead.css` | 切到帶單帳戶（`bank_lead.js`）：`bank-lead-bar`（開關和橫幅）、`bank-lead-off`（不能用的區塊）；`.screen` 加 `bank-lead` ＝整個銀行換紫色 |
 | `bank-hold-` | `bank_hold.css` | 槓桿留倉（`bank_hold.js`）：當沖／留倉切換、過夜說明、「留倉」標、部位卡的過夜資訊 |
 | `bank-fxm-` | `bank_fxm.css` | 外匯保證金帳戶（`bank_fxm.js`，決定 0179）：`bank-fxm-sum`（帳戶剩的錢、維持率條）、`bank-fxm-cur`（四種餘額）、`bank-fxm-top`（槓桿頁最上面那塊）、`bank-fxm-warnline`（警語） |
