@@ -31,15 +31,14 @@ body.lights-out .rm, body.faint .rm, body.flee .rm, body.bout .rm { display: non
 .rm-omens.on .rm-omen.go { animation: rm-glimpse 4.4s linear 1; } /* ui_mood.js 每 80 秒加壹次 .go（以前是 80 秒的無限循環，看不到的時候也在耗電） */
 .rm-omen-svg { width: 100%; height: 100%; display: block; }
 @keyframes rm-glimpse { 0% { opacity: 0; transform: translateX(0); } 27% { opacity: .55; } 64% { opacity: .5; transform: translateX(-3px); } 100% { opacity: 0; transform: translateX(-6px); } }
-/* 銀行：大理石的金色吊燈從上面兩角照下來（景氣好更亮）；看板的光：漲綠、跌紅 */
-.rm-lamps { opacity: calc(.28 + var(--rm-warm, 0) * .6 - var(--rm-dim, 0) * .3); background: radial-gradient(circle at 8% -4%, rgba(255, 226, 150, .55), transparent 38%), radial-gradient(circle at 92% -4%, rgba(255, 226, 150, .55), transparent 38%); mix-blend-mode: screen; }
-.rm i.rm-board { top: auto; inset: auto 0 0 0; height: 16%; opacity: 1; background: linear-gradient(0deg, rgba(86, 214, 120, calc(var(--rm-up, 0) * .42)), transparent), linear-gradient(0deg, rgba(222, 90, 70, calc(var(--rm-down, 0) * .42)), transparent); mix-blend-mode: screen; }
+/* 銀行的光（吊燈、景氣的冷暖、看板的漲跌）不在這壹層：畫在 body 的背景圖上，見 css/rooms/bank/bank.css 最上面（12-07） */
 /* 賭場：綠桌布上方的吊燈，燈暗時壓低 */
 .rm-chandelier { opacity: calc(.78 - var(--rm-dim, 0) * .9); background: radial-gradient(ellipse 42% 62% at 50% -6%, rgba(255, 232, 170, .52), rgba(255, 210, 120, .14) 55%, transparent 80%); mix-blend-mode: screen; }
 .nb-frame.nb-casino > .rm { z-index: 3; border-radius: 6px; }
 .screen.bank-onescreen { position: relative; }
-.bank-onescreen > .rm { z-index: 3; }
-.rm-bank .rm-warmglow, .rm-bank .rm-lamps { display: none; } /* 銀行不要金色覆蓋（翊文 11-30：整個畫面像蓋了一層金色）；這層在面板上面，暖光和吊燈會把字和面板都染黃 */
+/* 銀行這壹層整個不畫（翊文 11-30：整個畫面像蓋了一層金色；12-07：「現在有一個不景氣的藍藍的蓋在上面，可以改蓋在下面不要遮住介面按鈕等等的嗎」）。
+   以前這層在面板上面（z-index 3），字、面板、按鈕、行情卡都被染色；現在光畫進背景圖（bank.css），永遠在介面後面。這層只留著讓 ui_mood.js 照常算、照常收掉 */
+.rm-bank { display: none; }
 /* 賭場：旗掛在標題列下面（不蓋標題）；桌邊人影小壹點（框很寬） */
 .rm-casino .rm-bunting { top: 9.5%; left: 6%; right: 6%; height: 7%; }
 .rm-casino .rm-crowd .rm-pw { width: 3.4%; min-width: 14px; }
