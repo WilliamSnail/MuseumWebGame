@@ -3,7 +3,7 @@
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;
-const T = (name, fn) => { const G = load(); G.NUM.casino.grants = []; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
+const T = (name, fn) => { const G = load(); G.NUM.casino.grants = []; G.NUM.casino.fxm.closeOld = false; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
 const D = "2026-12-04"; // 週五
 const at = (day, hh, mm = 0) => { const [y, m, d] = day.split("-").map(Number); return Date.UTC(y, m - 1, d, hh - 8, mm); }; // 台灣時間
 const Q = { USDTWD: 33.0, USDJPY: 160.0, EURUSD: 1.08 };
@@ -247,6 +247,35 @@ T("日 K 長期保存", G => {
   const old = JSON.parse(JSON.stringify(doc)); delete old.daily;
   assert.strictEqual(G.fxDailyCandles(old, "fx_usdtwd", last).length, G.FX_KEEP_DAYS);
   assert.strictEqual(Object.keys(G.fxDocTick(old, null, Date.UTC(2026, 3, 10, 2, 5)).daily).length >= G.FX_KEEP_DAYS, true);
+});
+T("幾分鐘沒有新報價（12-07）：單一分鐘不算停，超過 staleMin 分鐘才算；報價時間沒前進也算沒新價；新價來了歸零", G => {
+  const N = G.NUM.casino.fx.staleMin, t = m => at(D, 6, m), id = "fx_usdtwd";
+  const q = m => G.fxFromQuotes(Q, { t: { USDTWD: t(m), USDJPY: t(m), EURUSD: t(m) } });
+  let doc = G.fxDocTick(null, q(0), t(0));
+  assert.ok(!doc.stale[id] && !G.fxStaleLong(doc, id)); assert.strictEqual(doc.ft[id], t(0)); assert.strictEqual(doc.lag[id], undefined);
+  for (let m = 1; m <= N; m++) { // 報價時間沒前進（來源每分鐘第 3～13 秒才換新，排程第 0～3 秒抓）
+    doc = G.fxDocTick(doc, q(0), t(m));
+    assert.strictEqual(doc.stale[id], true); assert.strictEqual(doc.lag[id], m);
+    assert.strictEqual(G.fxStaleLong(doc, id), false, "第 " + m + " 分鐘還不算停");
+    assert.ok(doc.days[D].gap[id].includes(G.fxIdx(t(m))), "照樣記在 gap：不拿來成交");
+  }
+  doc = G.fxDocTick(doc, null, t(N + 1));
+  assert.strictEqual(doc.lag[id], N + 1); assert.strictEqual(G.fxStaleLong(doc, id), true, "超過 staleMin 分鐘才算停");
+  assert.strictEqual(G.fxNextReal(doc, id, D, G.fxIdx(t(0))), null, "這幾分鐘都沒有可以成交的價");
+  doc = G.fxDocTick(doc, q(N + 2), t(N + 2));
+  assert.ok(!doc.stale[id] && !G.fxStaleLong(doc, id)); assert.strictEqual(doc.lag[id], undefined); assert.strictEqual(doc.ft[id], t(N + 2));
+  assert.strictEqual(G.fxNextReal(doc, id, D, G.fxIdx(t(0))).idx, G.fxIdx(t(N + 2)), "成交用新價那一分鐘");
+  assert.strictEqual(G.fxStaleLong({ stale: { [id]: true } }, id), true, "舊文件沒有 lag：保守當成停了");
+  assert.strictEqual(G.fxStaleLong(null, id), false);
+});
+T("外匯下單：單一分鐘沒新價照樣排得進去，等新價才成交；超過 staleMin 分鐘才擋（12-07）", G => {
+  const N = G.NUM.casino.fx.staleMin, s = world(G, 2), A = { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000 };
+  let doc = s.doc; const miss = m => { doc = G.fxDocTick(doc, null, s.t(m)); G.casFxApply(s.house, doc); };
+  miss(3);
+  const r = G.casFxOpen(s.w, s.house, A, D, s.t(3)); assert.ok(r.ok, r.reason);
+  G.casFxSweep(s.w, s.house, D, s.t(3)); assert.strictEqual(s.w.lev.pos.length, 0, "沒新價的那一分鐘不成交");
+  for (let m = 4; m <= 3 + N; m++) miss(m);
+  assert.strictEqual(G.casFxOpen(s.w, s.house, A, D, s.t(3 + N)).reason, G.CAS_FX.stale);
 });
 console.log(`${pass} passed, ${fail} failed（外匯）`);
 process.exit(fail ? 1 : 0);

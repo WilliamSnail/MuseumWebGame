@@ -99,7 +99,7 @@ T("還款專員：沒有即時匯率就不排美股", G => {
   assert.strictEqual(G.casAdvisorPlan(w, s.house, D, s.t).sells.length, 0);
 });
 T("賣股還債：匯率停住、換回籌碼排不進去，就不先賣股票", G => {
-  const s = world(G, 3), w = wallet(G, -300000);
+  const s = world(G, 5 - G.NUM.casino.fx.staleMin), w = wallet(G, -300000); // 第 0～5 分鐘：最後 staleMin＋1 分鐘沒有新價（單一分鐘沒新價不算停住，12-07）
   G.casStockFix(w).own[ID] = 1000;
   const r = G.casSellForDebt(w, s.house, ID, "max", D, s.t);
   assert.strictEqual(r.ok, false); assert.strictEqual(r.reason, G.CAS_FXA.stale);
