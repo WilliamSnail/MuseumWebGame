@@ -44,6 +44,14 @@ T("原設定（file）：檔裡找不到字要報；每週內容沒延伸過只�
   has(run([Object.assign({}, old, { file: "b.js" })], "2026-W49", days, rf).errors, "file 不存在");
   has(run([Object.assign({}, old, { words: ["不存在"] })], "2026-W49", days, rf).errors, "找不到");
 });
+T("讀每天的檔：日期和 id 不算內容的字（季節線 id 裡的 2026 不報）", () => {
+  const fs = require("fs"), path = require("path");
+  const dir = require("../tmp_dir.cjs").tmpDir("reg-");
+  fs.mkdirSync(path.join(dir, "2026-W50"));
+  fs.writeFileSync(path.join(dir, "2026-W50", "d1.json"), JSON.stringify({ date: "2026-12-07", books: [{ line: "season-2026-winter", pages: ["號碼 4729"] }] }));
+  const out = R.readDays(dir, null)["2026-W50 d1"];
+  assert.ok(out.includes("4729") && !out.includes("2026"), out);
+});
 T("現在的 repo 過得了，而且設定不少", () => { const r = R.checkAll(); assert.deepStrictEqual(r.errors, []); assert.ok(r.rows.length >= 30, "只有 " + r.rows.length); });
 
 console.log(`${pass} passed, ${fail} failed（設定追蹤表）`);

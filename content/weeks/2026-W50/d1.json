@@ -1,0 +1,274 @@
+{
+  "day": 1,
+  "date": "2026-12-07",
+  "holiday": null,
+  "recap": "圖鑑牆多出的那格，牌子印到「472」就停了。B4 樓梯口有壹片很平的水，水底有人翻頁。",
+  "board": "寫帳的人在 B4 被數到了。地板縫的信：「多出　壹」。",
+  "books": [
+    {
+      "id": "1a",
+      "line": "w50-ledger",
+      "title": "浮起來的帳",
+      "spine": "水上帳",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-ledger-same-hand",
+      "pages": [
+        "守夜的警衛在值班紀錄上寫：\n「大雪。外面壹片雪也沒有，熱得像秋天。」\n「外頭有幾處開票數到平手，說要再數壹遍。」",
+        "B4 樓梯口的水面上，浮著壹本帳。每壹頁上方印著分冊號，頁碼是很大的數字。",
+        "翻開的那壹頁，又小又整齊，跟畫上簽名「會計」、招領單上的字是同壹隻手。最後壹行寫到壹半，墨還在往右走。",
+        "上週回來的那幅畫，簽名的墨是濕的。\n招領箱底那頁「收支：差壹隻」，是這種字。\n賭場招領櫃檯帳頁最下面那行，也是。",
+        "警衛沒有伸手撈。「看就好，」他說，「不要念出來。」\n他在紀錄上補壹行：「帳，壹本。」\n(你決定明天再下去，看最後那壹行寫到哪裡)"
+      ]
+    },
+    {
+      "id": "1s",
+      "line": "season-2026-winter",
+      "title": "多壹副碗筷",
+      "spine": "碗筷",
+      "unlock": {
+        "type": "now"
+      },
+      "pages": [
+        "門口的信箱裡，又是壹張沒有署名的明信片。\n字很大、很潦草，郵戳照舊被雪蓋住。\n今天是大雪，外面壹片雪也沒有。",
+        "背面寫：\n「冬天人多，帳對不起來沒關係，\n多放壹副碗筷就好。」",
+        "警衛把這句抄在過冬名單的最上面。\n那天晚上，餐車的宵夜真的多擺了壹副。\n蛋最近很貴，鍋裡還是多打了壹顆。",
+        "隔天早上，那副碗筷洗好了，放回架上。\n沒有人記得是誰洗的。\n碗底留著壹點水，是溫的。"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d1a",
+      "kind": "read",
+      "book": "1a",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "postman",
+      "says": "B4 樓梯口那片水，今天浮上來壹本帳。你先讀，我在階梯上面等。",
+      "done": "讀完了？地板縫又塞上來壹封信。上週是「貳」，今天只寫「壹」。"
+    },
+    {
+      "id": "d1b",
+      "kind": "show",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      },
+      "giver": "clerk",
+      "says": "特展掛了水面那本帳。你去看，我在小帳上記壹筆。",
+      "done": "記好了。畫裡的墨是濕的，我小帳上的是乾的。"
+    },
+    {
+      "id": "d1c",
+      "kind": "spot",
+      "room": "stairwater",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "number",
+      "says": "叫號：地下肆樓，壹位。叫到的才往前走，沒叫到的，不會自己走上前。",
+      "done": "叫號：下壹位。（樓梯口的水面，跟著晃了壹下。）"
+    },
+    {
+      "id": "d1d",
+      "kind": "food",
+      "reward": {
+        "mood": 2
+      },
+      "giver": "hall",
+      "says": "今晚宵夜多擺壹副碗筷。蛋貴，鍋裡還是多打了壹顆。你來吃壹份。",
+      "done": "吃完了？碗筷收回來，比擺出去的還多壹副。"
+    },
+    {
+      "id": "d1e",
+      "kind": "board",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "scale",
+      "says": "公佈欄今天只貼壹行。地板縫那封信，我秤過了，比上週輕。",
+      "done": "看過了？信上的數，上週是貳，今天是壹。紙的重量也少了壹點。"
+    },
+    {
+      "id": "d1f",
+      "kind": "casino",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，招領櫃檯的帳頁翻到最後壹張了。你替我打壹手，只看牌。",
+      "done": "R。最下面那行字，跟水上那本壹樣小。……我沒下去過 B4，是聽說的。"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [],
+  "show": {
+    "title": "水面上的帳",
+    "intro": "這週的特展掛在 B4 樓梯口對面：浮起來的帳、多擺的碗筷，和壹隻在水邊蹲著的佩佩。",
+    "works": [
+      {
+        "id": "s1a",
+        "frame": "dark",
+        "fx": [
+          "water"
+        ],
+        "san": "0/1D2",
+        "title": "攤開的帳",
+        "lines": [
+          "水面很平。帳攤開浮在上面，兩頁都寫滿了。",
+          "右頁最後壹行寫到壹半，筆畫還在往右延。底下那壹排，手都舉在嘴邊。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#0d1418'/>",
+          "<rect x='0' y='0' width='240' height='46' fill='#1f2429'/><rect x='0' y='46' width='240' height='6' fill='#0a0d10'/>",
+          "<rect x='0' y='52' width='240' height='248' fill='#10202a'/>",
+          "<g fill='#0a1419' opacity='.9'><ellipse cx='30' cy='262' rx='13' ry='15'/><ellipse cx='66' cy='264' rx='13' ry='15'/><ellipse cx='102' cy='262' rx='13' ry='15'/><ellipse cx='138' cy='264' rx='13' ry='15'/><ellipse cx='174' cy='262' rx='13' ry='15'/><ellipse cx='210' cy='264' rx='13' ry='15'/></g>",
+          "<g stroke='#0a1419' stroke-width='5' stroke-linecap='round'><path d='M36 254 L40 240'/><path d='M72 256 L76 242'/><path d='M108 254 L112 240'/><path d='M144 256 L148 242'/><path d='M180 254 L184 240'/><path d='M216 256 L220 242'/></g>",
+          "<g fill='none' stroke='#2c4a58' stroke-width='1.2' opacity='.7'><ellipse cx='120' cy='150' rx='96' ry='20'/><ellipse cx='120' cy='150' rx='112' ry='30'/></g>",
+          "<path d='M48 120 L120 128 L192 120 L192 170 L120 178 L48 170 Z' fill='#d9d2bf'/><path d='M120 128 V178' stroke='#9c9480' stroke-width='2'/>",
+          "<g stroke='#5a5446' stroke-width='1'><path d='M56 134 H112 M56 142 H112 M56 150 H112 M56 158 H112 M56 166 H112'/><path d='M128 134 H184 M128 142 H184 M128 150 H184 M128 158 H184'/></g>",
+          "<path d='M128 166 H152' stroke='#1b1b1b' stroke-width='1.6'/><circle cx='154' cy='166' r='2.2' fill='#1b1b1b'/>",
+          "<text x='60' y='127' font-size='6' fill='#6d6656' font-family='serif'>分冊</text><text x='166' y='127' font-size='6' fill='#6d6656' font-family='serif'>四七二〇</text>",
+          "<ellipse cx='120' cy='182' rx='78' ry='5' fill='#2b3a46' opacity='.6'/>",
+          "<text x='18' y='290' font-size='11' fill='#7d8a8c' font-family='serif'>墨還在往右。</text></svg>"
+        ]
+      },
+      {
+        "id": "s1b",
+        "frame": "wood",
+        "fx": [],
+        "title": "多擺的那副",
+        "lines": [
+          "宵夜的桌上，碗筷照過冬名單擺好。",
+          "最邊上多了壹副，碗底留著壹點水。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#241a14'/>",
+          "<circle cx='120' cy='40' r='70' fill='#f2c27a' opacity='.12'/><path d='M112 0 V20 M128 0 V20' stroke='#5a4632' stroke-width='2'/><path d='M100 20 H140 L132 34 H108 Z' fill='#c99a52'/>",
+          "<rect x='14' y='120' width='212' height='150' rx='6' fill='#5b3e28'/><rect x='14' y='120' width='212' height='150' rx='6' fill='none' stroke='#3a2718' stroke-width='3'/>",
+          "<g fill='#e9e2d0' stroke='#b8ae96' stroke-width='2'><circle cx='46' cy='160' r='16'/><circle cx='92' cy='160' r='16'/><circle cx='138' cy='160' r='16'/><circle cx='46' cy='222' r='16'/><circle cx='92' cy='222' r='16'/><circle cx='138' cy='222' r='16'/></g>",
+          "<g stroke='#c8a46a' stroke-width='2.5' stroke-linecap='round'><path d='M62 148 L68 176 M66 147 L72 175'/><path d='M108 148 L114 176 M112 147 L118 175'/><path d='M154 148 L160 176 M158 147 L164 175'/><path d='M62 210 L68 238 M66 209 L72 237'/><path d='M108 210 L114 238 M112 209 L118 237'/><path d='M154 210 L160 238 M158 209 L164 237'/></g>",
+          "<circle cx='196' cy='192' r='16' fill='#f4efe2' stroke='#cfc6ae' stroke-width='2'/><circle cx='196' cy='192' r='7' fill='#d7cdb6' opacity='.6'/>",
+          "<g stroke='#d9b77a' stroke-width='2.5' stroke-linecap='round'><path d='M212 178 L214 208 M216 178 L218 208'/></g>",
+          "<text x='20' y='292' font-size='11' fill='#c9b48e' font-family='serif'>多壹副。</text></svg>"
+        ]
+      },
+      {
+        "id": "s1c",
+        "frame": "plain",
+        "fx": [
+          "dust"
+        ],
+        "title": "水邊等的佩佩",
+        "lines": [
+          "牠蹲在最後壹級台階上，看著水面。",
+          "水面底下那壹排，牠壹隻壹隻點過去。"
+        ],
+        "art": "frog",
+        "pick": {
+          "顏色": "綠",
+          "心情": "傷心",
+          "姿勢": "斯拉夫蹲"
+        }
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "stairwater",
+      "floor": 4,
+      "line": "w50-ledger",
+      "title": "樓梯口的水面",
+      "hint": "去 B4 樓梯口，看看那片很平的水",
+      "clue": "c-ledger-still-writing",
+      "intro": "往地下肆樓的最後壹級台階底下，是壹片很平的水。水面上浮著壹本帳，攤開著，最後壹行還在往下寫。",
+      "lines": [
+        "水面底下，壹整排佩佩蹲著，手舉在嘴邊。",
+        "你低頭，發現自己的手也舉在嘴邊。"
+      ],
+      "mood": null,
+      "color": "藍",
+      "choices": [
+        {
+          "label": "看水面底下那壹排",
+          "check": {
+            "type": "san",
+            "spec": "0/1D2"
+          },
+          "success": {
+            "text": "你從左邊數過去，數到第八隻，停住。第九隻的位置空著，水在那裡凹下去壹點。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你回過神，嘴唇在動，壹下、壹下，跟著地板底下的拍子。你沒有出聲。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "把帳本撈上來",
+          "check": {
+            "type": "skill",
+            "skill": "幸運",
+            "mod": 0
+          },
+          "success": {
+            "text": "帳本貼著水面，撈不起來。你只看清最後壹行，墨又往右走了半格。",
+            "insp": 2
+          },
+          "fail": {
+            "text": "你的袖口濕到手肘。水底那壹排，有壹隻抬起頭，看著你的袖口。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "叫警衛下來",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "警衛站在最後壹級台階上，鞋尖離水面壹指寬，沒有再往下。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 3
+      }
+    }
+  ],
+  "market": [
+    {
+      "title": "綠眼顯卡往下走",
+      "line": "週末前那壹晚，綠眼顯卡帶頭往下走，大家都在問它的貨往南那條路還走不走。",
+      "tone": "down",
+      "ref": [
+        "greeneye"
+      ]
+    },
+    {
+      "title": "夜光街週末收得早",
+      "line": "夜光街上週最後壹晚收得比平常早，科技攤位領頭降溫，賣藥和賣房的攤子反而亮著。",
+      "tone": "down",
+      "ref": [
+        "nightindex"
+      ]
+    },
+    {
+      "title": "島上鑄晶坊被問同壹題",
+      "line": "這週末，大家都在問島上鑄晶坊：大單是不是太集中在綠眼那壹家。鑄晶坊照常開爐。",
+      "tone": "flat",
+      "ref": [
+        "islandforge"
+      ]
+    }
+  ],
+  "casino": {
+    "note": "招領櫃檯的帳頁翻到最後壹張。最下面那行的字，跟 B4 水上那本是同壹隻手。"
+  }
+}
