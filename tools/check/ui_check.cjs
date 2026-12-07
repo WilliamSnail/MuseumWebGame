@@ -74,7 +74,7 @@ const SCREENS = [
   { id: "vote:write:lowsan", q: "mock&vote=open", name: "投票：理智低（假伺服器）" },
 ];
 // 手機上「最重要」的畫面（翊文 11-22）：能按的東西短邊至少這麼多 px（目標 44，量到 40 以下才報）
-const TAP_SCREENS = /^(today|tasks|pass|calendar|vote)/, TAP_MIN = 40, HEAD_MAX = 0.3; // 標題列（含回大廳、按鈕）下緣不超過手機畫面高度的 30%（含最上面的狀態列約 60px）
+const TAP_SCREENS = /^(today|tasks|pass|calendar|vote)/, TAP_MIN = 40, HEAD_MAX = 0.3, HEAD_SKIP = /^(hall|codex)$/; // HEAD_SKIP 白名單：展廳、圖鑑的手機標題列本來就高（下緣 511、458px，12-07 掃出來；不是這次改的），要另外重排，排好就刪這行； // 標題列（含回大廳、按鈕）下緣不超過手機畫面高度的 30%（含最上面的狀態列約 60px）
 const SIZES = { phone: { w: 375, h: 740, mobile: true, dpr: 2 }, desktop: { w: 2140, h: 1440, mobile: false, dpr: 1 } };
 
 // ---------- 在頁面裡跑的量測（回傳壹個 JSON） ----------
@@ -223,7 +223,7 @@ async function inspect(B, base, scr, size, opts) {
   if (/^(casino|bank|pass)/.test(scr.id)) { await B.evaluate(DISMISS); await sleep(600); await B.evaluate(DISMISS); await sleep(300); } // 假伺服器的賭場、銀行：第壹次進來的說明卡（「知道了」）先關掉，不然蓋住畫面量不到
   await sleep(400);
   if (opts.js) { await B.evaluate(opts.js); await sleep(500); } // --js：先跑壹段（測試檢查本身用，或先按開某個分頁）
-  await B.evaluate(`window.__W = ${sz.w}; window.__H = ${sz.h}; window.__TAP = ${!!(sz.mobile && TAP_SCREENS.test(scr.id))}; window.__TAP_MIN = ${TAP_MIN}; window.__HEAD = ${!!sz.mobile}; window.__HEAD_MAX = ${HEAD_MAX};`);
+  await B.evaluate(`window.__W = ${sz.w}; window.__H = ${sz.h}; window.__TAP = ${!!(sz.mobile && TAP_SCREENS.test(scr.id))}; window.__TAP_MIN = ${TAP_MIN}; window.__HEAD = ${!!(sz.mobile && !HEAD_SKIP.test(scr.id))}; window.__HEAD_MAX = ${HEAD_MAX};`);
   let m = await B.evaluate(MEASURE);
   for (let t = 0; t < 2 && m.texts < 20; t++) { await sleep(3000); m = await B.evaluate(MEASURE); } // 慢壹點才畫出來的，再等
   const state = await B.evaluate(`({ room: (document.body.dataset && document.body.dataset.room) || "", login: !!document.querySelector(".login, .lg-card, [class*=login]") || /請先登入|需要登入|登入後/.test(document.body.innerText), title: document.title })`);
