@@ -26,7 +26,7 @@ export function profileBox(x, cfg) {
   const F = cfg.fund || {}, row = (k, v) => h("div", null, h("dt", null, k), h("dd", null, v));
   return h("dl", { class: "bank-fd-prof" },
     row("基金名稱", [fundFull(x), " ", riskTag(x)]),
-    row("經理人", `${x.nick}${x.mgrDays ? `・館友第 ${fmt(x.mgrDays)} 天` : ""}`),
+    row("經理人", `${x.nick}${x.mgrTag ? `・${x.mgrTag}` : ""}`),
     row("成立日", x.since ? `${String(x.since).split("-").join("/")}（淨值從 100 算起）` : "—"),
     row("計價幣別", "籌碼"), row("保管機構", "Yuga Bot 銀行"),
     row("經理費", "0%"), row("績效費", `${cfg.feePct}%（只抽賺到創新高的部分）`),

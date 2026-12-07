@@ -51,6 +51,8 @@ export const CAS_COPY = {
 export const CAS_FUND = {
   fullFmt: "主動式 {nick} 避險基金",
   shortFmt: "{nick} 基金",
+  elder: "開館元老", // 經理人是老帳號（開戶日看不出真的哪天），小檔案不寫「館友第 N 天」
+  mgrDays: "館友第 {n} 天",
   ack: "我已詳閱公開說明書，並了解投資風險",
   warn: [
     "投資壹定有風險，基金投資有賺有賠，申購前應詳閱公開說明書。",
