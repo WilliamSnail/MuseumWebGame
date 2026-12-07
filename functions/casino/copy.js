@@ -14,6 +14,7 @@ import { casStockViewAll, STOCK_IDS } from "../shared/stock/out.js";
 import { casFxaOn } from "../shared/stock/fxa_wallet.js";
 import { casLevClose, casLevGapWhy, casLevSet } from "../shared/stock/lev.js";
 import { CAS_COPY } from "../shared/casino/copy_text.js";
+import { casSaySet } from "../shared/casino/say.js";
 import { casCopyAdd, casCopyDebt, casCopyFix, casCopyLeadArgs, casCopyLeadOpen, casCopyLeadStock, casCopyTouch, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopyRedeem, casCopyRedeemCancel, casCopySync, casCopyView, casCopyWaiting } from "../shared/casino/copy.js";
 import { OUT_STOCKS } from "../shared/stock/text.js";
 import { needMember, now } from "../coop/party.js";
@@ -95,6 +96,7 @@ export const casinoCopy = onCall(async req => {
     const r = op === "leadPut" ? casCopyLeadPut(ctx.w, d.amt, ctx.day, ctx.house) : op === "leadTake" ? casCopyLeadTake(ctx.w, d.amt, ctx.day, ctx.house) : casCopyLeadSet(ctx.w, !!d.on, ctx.house, ctx.day);
     return r.ok ? view(ctx, { lines: r.lines }) : no(r);
   });
+  if (op === "say") return play(ctx => { const r = casSaySet(ctx.w, d.text, ctx.t); return r.ok ? view(ctx, { lines: r.lines }) : no(r); }); // 經理人的話（12-07）：寫、改、清空自己的壹句話；快照由 playCore 順手寫
   if (op === "lead") return play(ctx => view(ctx)); // 切到帶單帳戶時拿畫面（不查帶單者列表，比 list 輕）
   if (op === "trade") return play(ctx => { const r = leadTrade(ctx, d); return r.ok ? view(ctx, { lines: r.lines }) : no(r); });
   if (FUND_OPS.includes(op) || ["follow", "add", "stop", "redeem", "redeemCancel"].includes(op)) { // 基金（決定 0182）：舊的動作名接過來；還沒搬家的舊跟單帳戶（copyLinks.leads 裡有這位），舊動作照舊

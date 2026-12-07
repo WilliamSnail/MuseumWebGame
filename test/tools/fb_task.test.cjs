@@ -8,7 +8,7 @@ const TB = (name, fn) => { const prev = later.slice(); later.push(Promise.all(pr
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL " + name + "\n    " + e.message); } };
 
 T("只有固定的動作，其他一律不做", () => {
-  assert.deepStrictEqual(ACTIONS, ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency"]);
+  assert.deepStrictEqual(ACTIONS, ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear"]);
   assert.deepStrictEqual(parseTask({ action: "stock-reroll" }), { action: "stock-reroll" }, "重算股價不用 email");
   // 工作流程的下拉選單要跟程式的清單壹樣，不然按得到的動作程式不認得（或反過來）
   const yml = require("fs").readFileSync(require("path").join(__dirname, "..", "..", ".github", "workflows", "firebase-task.yml"), "utf8");
@@ -117,5 +117,21 @@ T("找館友：完全壹樣優先，沒有才部分比對；好幾位就不選�
   assert.ok(!many.hint.join("").includes("Real") && !many.hint.join("").includes("chu"), "紀錄是公開的，不印完整暱稱");
   assert.strictEqual(findMembers(docs, "不存在").how, "none");
   assert.strictEqual(findMembers(docs, "  ").how, "none", "空的不比對（不然每個人都含空字串）");
+});
+TB("fund-say-clear：清掉錢包和公開快照上的話、留館方清掉的紀錄、不印那句話；沒寫的、找不到的不動", async () => {
+  const { fundSayClear } = require("../../tools/fb/fb_task.cjs");
+  const mk = say => ({ chips: 7, cp: { lead: { chips: 3, on: true, say }, f: {}, earn: 0 } });
+  const store = { "casinoWallets/u1": { data: JSON.stringify(mk({ text: "不妥的話", at: 1, n: 1, log: [{ at: 1, len: 4 }] })) }, "casinoWallets/u2": { data: JSON.stringify(mk({ text: "", at: 0, n: 0, log: [] })) }, "copyLeads/u1": { say: { text: "不妥的話", at: 1, n: 1 }, nv: 100 } };
+  const writes = [];
+  const db = { collection: () => ({ get: async () => ({ docs: [{ id: "u1", data: () => ({ nick: "阿福" }) }, { id: "u2", data: () => ({ nick: "老K" }) }] }) }), doc: p => ({ p }),
+    runTransaction: async fn => fn({ get: async r => ({ exists: !!store[r.p], data: () => store[r.p] }), set: (r, v) => writes.push(["set", r.p, v]), update: (r, v) => writes.push(["update", r.p, v]) }) };
+  const FV = { serverTimestamp: () => "TS" }, out = [], log = console.log; console.log = x => out.push(String(x));
+  try { await fundSayClear(db, FV, "阿福"); await fundSayClear(db, FV, "老K"); await fundSayClear(db, FV, "不存在的人"); } finally { console.log = log; process.exitCode = 0; }
+  assert.strictEqual(writes.length, 2, "只有阿福寫了兩份（錢包、快照）");
+  const w = JSON.parse(writes[0][2].data);
+  assert.deepStrictEqual([writes[0][1], writes[1][1], writes[1][2].say], ["casinoWallets/u1", "copyLeads/u1", null]);
+  assert.strictEqual(w.cp.lead.say.text, ""); assert.deepStrictEqual(w.cp.lead.say.log[1], { at: w.cp.lead.say.at, len: 0, x: 1 });
+  assert.strictEqual(w.chips, 7); assert.strictEqual(w.cp.lead.chips, 3, "不碰錢");
+  assert.ok(out.join("").includes("4 個字") && !out.join("").includes("不妥") && !out.join("").includes("阿福"), "紀錄只印字數，不印那句話和名字：" + out.join("|"));
 });
 Promise.all(later).then(() => { console.log(`${pass} passed, ${fail} failed（Firebase 的固定動作）`); process.exit(fail ? 1 : 0); });

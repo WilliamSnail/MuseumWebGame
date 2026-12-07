@@ -6,7 +6,7 @@
 //  文字是草稿，Yuga 可以改。遊戲裡的字用「壹」。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { CAS_FUND } from "./copy_text.js";
+import { CAS_FUND, CAS_SAY } from "./copy_text.js";
 import { casFill, casNum } from "./core.js";
 
 export const FUND_PROSPECTUS_TITLE = "基金公開說明書";
@@ -25,6 +25,7 @@ export function casFundProspectus() {
       `基金的全名是「${casFill(CAS_FUND.fullFmt, { nick: "○○" })}」，○○ 是經理人的暱稱，照原樣寫；清單上用短名「${casFill(CAS_FUND.shortFmt, { nick: "○○" })}」。`,
       `計價幣別是籌碼，保管機構是 Yuga Bot 銀行。每壹位經理人各有自己的基金，彼此不相干。`,
       `基金照名字排，不排名次。銀行裡的任何人、任何介紹，都不構成對哪壹檔的推薦。`,
+      `明細頁上的「${CAS_SAY.title}」是經理人自己寫的壹句話（最多 ${C.sayMax} 個字），銀行不審核，也不代表銀行的意見；經理人隨時可以改，每次改動的時間和字數會記著。`,
     ]),
     sec("sub", "第貳條　申購", [
       `最低申購 ${casNum(C.followMin)} 籌碼；申購手續費 0，但成交時要付進出費（見第伍條）。`,
