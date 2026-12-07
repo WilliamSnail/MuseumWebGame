@@ -180,13 +180,13 @@ export async function playCore(me, email, opts, fn) {
       const took = ctx.P ? casPoolTake(ctx.house, ctx.P, me.uid, memberNo, day) : null; // 決定 0133：門檻那晚過去，壹進來就收走壹個名字（存檔同壹個交易改、寫短信和收據）
       if (took) ctx.saveDirty = true;
       const r = fn(ctx);
-      const letter = r.ok !== false || opts.writeAnyway ? casAdvisorLetter(ctx.w, ctx.house, day, t, MAIL_DAYS) : null; // 財經專員的個人信（決定 0093 第 3 件）：第壹次欠了不少錢寄壹封，同壹個交易裡寫、錢包記著寄過了
+      const letter = r.ok !== false || opts.writeAnyway ? casAdvisorLetter(ctx.w, ctx.house, day, t, MAIL_DAYS) : null; // 還款專員的個人信（決定 0093 第 3 件）：第壹次欠了不少錢寄壹封，同壹個交易裡寫、錢包記著寄過了
       ha = ctx.house.bankroll;
       const newRv = casNpcTakeReviews(ctx.house); // 這次新寫的 NPC 評價：合進完整歷史 npcReviews/{日期}（先讀、後面壹起寫；冪等）
       if (!r.ok && !opts.writeAnyway) return r;
       const rvDocs = {};
       for (const d of Array.from(new Set(newRv.map(x => x.day)))) { const rs0 = await tx.get(db().doc("npcReviews/" + d)); rvDocs[d] = rs0.exists ? rs0.data() : null; }
-      // 11-15：財經專員的信原本在上面先寫、這裡才讀評價，Firestore 交易「讀要在寫之前」→ 欠錢又剛好有新評價的人每次都失敗（銀行顯示示範資料）。所有讀完才寫
+      // 11-15：還款專員的信原本在上面先寫、這裡才讀評價，Firestore 交易「讀要在寫之前」→ 欠錢又剛好有新評價的人每次都失敗（銀行顯示示範資料）。所有讀完才寫
       if (letter) tx.set(db().doc(`mail/${me.uid}/items/${letter.id}`), Object.assign({}, letter.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
       if (took) for (const m of took.mails) tx.set(db().doc(`mail/${me.uid}/items/${m.id}`), Object.assign({}, m.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
       if (gift) for (const g of gift.list) tx.set(db().doc(`mail/${me.uid}/items/${g.id}`), Object.assign({}, g.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
@@ -361,7 +361,7 @@ export const actBorrow = (ctx, d) => {
 };
 // 股票買賣：d.op 是 buy、sell；d.id 哪壹支、d.n 幾股（"max" ＝全賣）。
 // 掛單：d.op 是 order（d.kind 是 buy 限價買、sell 限價賣、stop 停損賣；d.id、d.n、d.px 價）、cancel（d.no 第幾張）
-// 財經專員（決定 0093 第 3 件）：op "extend" 館友同意把某筆借款延期（d.id）；賣股走 stock 的 sellDebt。沒有 op（看計畫）就只回畫面
+// 還款專員（決定 0093 第 3 件）：op "extend" 館友同意把某筆借款延期（d.id）；賣股走 stock 的 sellDebt。沒有 op（看計畫）就只回畫面
 export const actAdvisor = (ctx, d) => {
   if (String(d.op || "") === "extend") { const r = casAdvisorExtend(ctx.w, d.id, ctx.day); return r.ok ? shape(ctx, { lines: r.lines }) : no(r); }
   return shape(ctx);
@@ -651,7 +651,7 @@ export const casino = onCall(async req => {
     case "fxm": return play(req, me, {}, ctx => actFxm(ctx, d)); // 外匯保證金帳戶（決定 0179）
     case "fxa": return play(req, me, {}, ctx => actFxa(ctx, d)); // 外資帳戶（決定 0177）
     case "stock": return play(req, me, {}, ctx => actStock(ctx, d)); // 股票：買、賣（11-14） // 銀行廳打開時拿壹次（回答裡的 bankHall，每個賭場動作的回答也都有）
-    case "advisor": return play(req, me, {}, ctx => actAdvisor(ctx, d)); // 財經專員：同意延期（決定 0093 第 3 件）
+    case "advisor": return play(req, me, {}, ctx => actAdvisor(ctx, d)); // 還款專員：同意延期（決定 0093 第 3 件）
     case "risk": return play(req, me, {}, ctx => { const r = casRiskSet(ctx.w, d.answers, ctx.t); return r.ok ? shape(ctx, { risk: r.risk }) : no(r); }); // 投資人風險屬性問卷（只是好玩，不擋申購、不動錢）：伺服器自己重算分數，存進 w.risk（shared/casino/risk.js）
     case "borrow": return play(req, me, {}, ctx => actBorrow(ctx, d));
     case "repay": return play(req, me, {}, ctx => actRepay(ctx, d));

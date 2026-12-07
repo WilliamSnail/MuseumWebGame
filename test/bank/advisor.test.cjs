@@ -1,4 +1,4 @@
-// 財經專員（決定 0093 第 3 件，shared/bank/advisor.js）：node test/bank/advisor.test.cjs（npm test 也會跑）
+// 還款專員（決定 0093 第 3 件，shared/bank/advisor.js）：node test/bank/advisor.test.cjs（npm test 也會跑）
 // 欠多少才算、借款延期（手續費、每筆壹次、到期前才行、不留到下次修復時被洗掉）、還款計畫的賣股順序、個人信（壹人壹封、好起來又欠了隔幾天再寄）、帳對得上。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
@@ -57,4 +57,11 @@ T("個人信：第壹次符合寄固定編號壹封；之後不重寄；好起�
   s.w.chips = -100; assert.strictEqual(G.casAdvisorLetter(s.w, s.house, "2026-11-16", OPEN), null, "又欠了，但離上封才 2 天");
   const b = G.casAdvisorLetter(s.w, s.house, "2026-11-22", OPEN); assert.ok(b && b.id === "advisor-2026-11-22");
 });
-console.log(`財經專員：${pass} 過，${fail} 沒過`); process.exit(fail ? 1 : 0);
+T("職稱只放壹處（12-07 改叫還款專員）：信的寄件人、信的字、NPC 檔都跟 CAS_ADVISOR.title 壹樣；卡上那句把基金指給阿利", G => {
+  const A = G.CAS_ADVISOR, fs = require("fs"), path = require("path");
+  assert.strictEqual(A.name, `${A.title} ${A.who}`); assert.ok(A.mailTitle.includes(A.title) && A.mailNote.includes(A.title + A.who) && A.rulesNote.includes(A.title + A.who));
+  const o = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "npc", "v-advisor.json"), "utf8"));
+  assert.strictEqual(o.job.title, A.title); assert.strictEqual(o.name, `${A.who}（${A.title}）`); o.arc.forEach(a => assert.ok(a.news.startsWith(A.title), a.news));
+  assert.ok(A.fund.includes(G.PLANNER_NAME) && A.fund.includes("基金"));
+});
+console.log(`還款專員：${pass} 過，${fail} 沒過`); process.exit(fail ? 1 : 0);

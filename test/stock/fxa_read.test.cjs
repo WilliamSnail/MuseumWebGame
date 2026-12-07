@@ -1,5 +1,5 @@
 // 美股改用美金以後，其他讀股價的地方（決定 0177）：node test/stock/fxa_read.test.cjs（npm test 也會跑）
-// 館方投資照即時匯率換成籌碼、財經專員跟賣股還債同一個算法、匯率停住不先賣股、世界單位健康值搬家前後接得上、大金額的字、Discord 行情寫即時匯率。
+// 館方投資照即時匯率換成籌碼、還款專員跟賣股還債同一個算法、匯率停住不先賣股、世界單位健康值搬家前後接得上、大金額的字、Discord 行情寫即時匯率。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;
@@ -82,7 +82,7 @@ T("館方投資的快照：行情還沒搬家的莊家，先搬家再算，不�
   assert.strictEqual(h.value, 100000 * 100 * RATE);
 });
 
-T("財經專員：美股照即時匯率換成籌碼，要賣的股數跟賣股還債一樣", G => {
+T("還款專員：美股照即時匯率換成籌碼，要賣的股數跟賣股還債一樣", G => {
   const s = world(G), w = wallet(G, -300000);
   G.casStockFix(w).own[ID] = 1000;
   const p = G.casAdvisorPlan(w, s.house, D, s.t), x = p.sells.find(v => v.id === ID);
@@ -93,7 +93,7 @@ T("財經專員：美股照即時匯率換成籌碼，要賣的股數跟賣股�
   const after = G.casAdvisorPlan(w, s.house, D, s.t);
   assert.ok(!after.sells.some(v => v.cur === "USD"), "上一筆還在換，先不排美股");
 });
-T("財經專員：沒有即時匯率就不排美股", G => {
+T("還款專員：沒有即時匯率就不排美股", G => {
   const s = world(G), w = wallet(G, -300000);
   G.casStockFix(w).own[ID] = 1000; G.casFxApply(s.house, null);
   assert.strictEqual(G.casAdvisorPlan(w, s.house, D, s.t).sells.length, 0);

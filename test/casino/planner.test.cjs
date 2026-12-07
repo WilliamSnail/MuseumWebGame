@@ -26,7 +26,7 @@ T("台詞用壹不用一、沒有英文字母、沒有留下大括號以外的�
 });
 T("每壹類都有句子；時段四種都有；句子不太長", G => {
   const L = G.PLANNER_LINES;
-  ["pitch", "tail", "comply", "annoyed", "empty", "liang", "quizAsk", "quizDone", "bye"].forEach(k => assert.ok(L[k].length >= 2, k));
+  ["pitch", "tail", "comply", "annoyed", "empty", "liang", "debt", "quizAsk", "quizDone", "bye"].forEach(k => assert.ok(L[k].length >= 2, k));
   ["morning", "noon", "evening", "night"].forEach(k => assert.ok(L.greet[k].length >= 3, k));
   for (const [p, s] of allLines(G)) assert.ok([...s].length <= 60, `${p} 太長（${[...s].length} 字）`);
 });
@@ -66,6 +66,14 @@ T("阿利的 NPC 檔：是旅客、在銀行、有 job", G => {
   assert.strictEqual(o.kind, "visitor"); assert.ok(o.route.bank >= 4); assert.strictEqual(o.job.title, "理財專員"); assert.ok(o.name.includes(G.PLANNER_NAME));
   JSON.stringify(o, (k, v) => { if (typeof v === "string") for (const w of BAN) assert.ok(!v.includes(w), `v-planner.json 有「${w}」：${v}`); return v; });
   assert.ok(G.NPC_ROSTER.some(n => n.id === "v-planner"));
+});
+T("兩位專員分清楚（12-07）：阿利的職稱跟梁安的不壹樣；欠錢時的話都提到梁安；卡上那行寫得出梁安的職稱和名字；新的字不用「排」", G => {
+  assert.notStrictEqual(G.PLANNER_TITLE, G.CAS_ADVISOR.title);
+  G.PLANNER_LINES.debt.forEach(s => assert.ok(s.includes("梁"), s));
+  assert.ok(G.PLANNER_OTHER.includes(G.CAS_ADVISOR.title + G.CAS_ADVISOR.who), G.PLANNER_OTHER);
+  assert.ok(G.PLANNER_DEBT_BTN.includes(G.CAS_ADVISOR.who) && G.PLANNER_SUB.includes(G.PLANNER_TITLE));
+  [...G.PLANNER_LINES.debt, G.PLANNER_OTHER, G.PLANNER_DEBT_BTN, G.PLANNER_SUB, G.CAS_ADVISOR.fund].forEach(s => { assert.ok(!s.includes("排"), `有「排」：${s}`); assert.ok(!s.includes("一"), `用了「一」：${s}`); });
+  assert.ok(G.plannerSay("debt", "d", { nick: "小華" }).length > 0 && !/[{}]/.test(G.plannerSay("debt", "d", {})));
 });
 console.log(`planner：過 ${pass}、沒過 ${fail}`);
 process.exit(fail ? 1 : 0);
