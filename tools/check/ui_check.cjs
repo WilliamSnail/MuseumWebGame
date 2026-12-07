@@ -80,7 +80,7 @@ const SIZES = { phone: { w: 375, h: 740, mobile: true, dpr: 2 }, desktop: { w: 2
 // ---------- 在頁面裡跑的量測（回傳壹個 JSON） ----------
 // 寫成字串是為了丟進 Runtime.evaluate；不能用外面的變數。
 const MEASURE = `(() => {
-  const vw = window.__W, vh = window.__H, /* 手機模擬時內容壹超出，innerWidth 會跟著變大，所以用我們設定的寬 */ out = { over: [], clipped: [], vertical: [], small: [], head: null, rowh: [], tabwrap: [], hscroll: false, texts: document.body.innerText.length };
+  const vw = window.__W, vh = window.__H, /* 手機模擬時內容壹超出，innerWidth 會跟著變大，所以用我們設定的寬 */ out = { over: [], clipped: [], vertical: [], small: [], head: null, rowh: [], tabwrap: [], firstTop: null, tiny: {}, hscroll: false, texts: document.body.innerText.length };
   const cs = e => getComputedStyle(e);
   const shown = e => { const s = cs(e); if (s.display === "none" || s.visibility === "hidden" || +s.opacity === 0) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const hiddenChain = e => { for (let x = e; x && x !== document.body; x = x.parentElement) { const s = cs(x); if (s.display === "none" || s.visibility === "hidden" || +s.opacity === 0) return true; } return false; };
@@ -175,6 +175,20 @@ const MEASURE = `(() => {
     const ks = [...p.children].filter(c => shown(c) && /^(button|a)$/i.test(c.tagName)); if (ks.length < 2) continue;
     const tops = ks.map(c => c.getBoundingClientRect().top), hmin = Math.min(...ks.map(c => c.getBoundingClientRect().height));
     if (Math.max(...tops) - Math.min(...tops) > hmin * 0.6 && p.scrollWidth <= p.clientWidth + 1) out.tabwrap.push({ el: label(p), n: ks.length });
+  }
+  // 7. 資訊用（不報問題）：第一塊內容的上緣在哪裡、前面幾排按鈕（手機）；電腦上 13px 以下的字有哪些（12-07 八題取捨第 5、8 題）
+  { const sc = document.querySelector(".screen");
+    if (sc) {
+      const cand = [...sc.querySelectorAll("*")].filter(e => shown(e) && !hiddenChain(e) && !e.closest(".room-head, .bank-tabs, .bank-lead-bar, .bank-segs, .rm, header, nav, .bank-ticker") && (r => r.width >= vw * 0.5 && r.height >= 60)(e.getBoundingClientRect()));
+      const leaf = cand.filter(e => !cand.some(o => o !== e && e.contains(o)));
+      if (leaf.length) { const top = Math.min(...leaf.map(e => e.getBoundingClientRect().top)); const ys = new Set(btns.filter(b => b.getBoundingClientRect().bottom <= top + 2 && !b.closest(".rm, .status-bar, #status, .tb-menu")).map(b => Math.round(b.getBoundingClientRect().top / 10))); out.firstTop = { top: Math.round(top), pct: Math.round(top / vh * 100), rows: ys.size }; }
+    }
+    if (vw >= 1000) for (const e of all) {
+      if (!shown(e) || hiddenChain(e)) continue;
+      if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+      const px = parseFloat(cs(e).fontSize); if (px >= 13) continue;
+      const k = String(Math.round(px * 10) / 10), o = out.tiny[k] = out.tiny[k] || { n: 0, s: [] }; o.n++; const l = label(e); if (o.s.length < 4 && !o.s.includes(l)) o.s.push(l);
+    }
   }
   if (window.__HEAD) { const hd = document.querySelector(".screen > .room-head, .room-head"); if (hd && shown(hd)) { const hb = hd.getBoundingClientRect(); if (hb.bottom > vh * window.__HEAD_MAX) out.head = { bottom: Math.round(hb.bottom), vh }; } }
   return out;

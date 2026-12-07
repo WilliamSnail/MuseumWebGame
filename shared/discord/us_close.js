@@ -14,6 +14,10 @@ export function dcFxNote(fxDoc) {
   return `價格是美元；即時匯率 ${v / 1000}${at ? `（台灣 ${at.slice(5, 10)} ${at.slice(11, 16)} 的價，之後還會動）` : ""}。`;
 }
 export const usdFmt = n => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Discord 排版的零件（翊文 12-07：「這個能排版再好一點嗎，感覺有點擠在一起」）：晨間、傍晚兩則共用。
+// 標題用 ##、每個市場用 ###（字大壹級、上下自己會留空）；指數那行粗體；排行壹組壹塊（前面有引用線）、兩組中間空壹行；家數、匯率這種補充縮成小字（-#）。
+export const dcRank = (title, rows, none) => [title, ...(rows.length ? rows : [none]).map(l => "> " + l)];
+export const dcSmall = s => "-# " + s;
 const ucOk = v => typeof v === "number" && isFinite(v) && v > 0;
 const ucPct = r => `${r >= 0 ? "▲" : "▼"}${Math.abs(r * 100).toFixed(1)}%`;
 // 2026-11-27 → 11-27；那天是星期五就回「下週壹」，不然「今天」
@@ -83,13 +87,13 @@ export function dcUsCloseText(doc, names, ids, early, syms, fxDoc) {
   const idxs = rows.filter(x => US_INDEX_IDS.includes(x.id)), idx = idxs.find(x => x.id === "nightindex") || idxs[0], rest = rows.filter(x => !US_INDEX_IDS.includes(x.id)).sort((a, b) => b.r - a.r);
   const up = rest.filter(x => x.r > 0.0005), down = rest.filter(x => x.r < -0.0005), flat = rest.length - up.length - down.length;
   const line = x => `${x.name} ${ucPct(x.r)}（${usdFmt(x.px)}）`;
-  const L = ["🌅 **Yuga Bot 銀行　晨間行情**", `館外的市場昨夜收攤了（美東 ${doc.day.slice(5)}${early ? "，提早收盤" : ""}）。櫃台照收盤價記好了帳：`, ""];
-  for (const x of idxs) L.push(`📊 ${x.name}　${usdFmt(x.px)}（${ucPct(x.r)}）`);
+  const L = ["## 🌅 Yuga Bot 銀行　晨間行情", `館外的市場昨夜收攤了（美東 ${doc.day.slice(5)}${early ? "，提早收盤" : ""}）。櫃台照收盤價記好了帳：`, ""];
+  for (const x of idxs) L.push(`📊 **${x.name}　${usdFmt(x.px)}（${ucPct(x.r)}）**`);
+  L.push(dcSmall(`${rest.length} 支裡，漲 ${up.length} 支、跌 ${down.length} 支、平 ${flat} 支。`), "");
   const ups = rest.slice(0, 3).filter(x => x.r > 0), downs = rest.slice().reverse().slice(0, 3).filter(x => x.r < 0); // 每支壹行（翊文 11-27：「這樣排版比較好」）
-  L.push("📈 漲得最兇：", ...(ups.length ? ups.map(line) : ["沒有"]));
-  L.push("📉 跌得最深：", ...(downs.length ? downs.map(line) : ["沒有"]));
-  L.push(`${rest.length} 支裡，漲 ${up.length} 支、跌 ${down.length} 支、平 ${flat} 支。${casFxaOn() ? dcFxNote(fxDoc) : `價格是美元；館內匯率 ${fx}。`}`, "");
+  L.push(...dcRank("📈 漲得最兇", ups.map(line), "沒有"), "", ...dcRank("📉 跌得最深", downs.map(line), "沒有"));
+  L.push(dcSmall(casFxaOn() ? dcFxNote(fxDoc) : `價格是美元；館內匯率 ${fx}。`), "");
   L.push(`💬 ${dcUsCloseTalk(idx ? idx.r : NaN, rest[0], rest[rest.length - 1], doc.day)}`, "");
-  L.push(`${ucNext(doc.day)}盤前，窗口再開。`, "——Yuga Bot 銀行");
+  L.push(`${ucNext(doc.day)}盤前，窗口再開。`, dcSmall("——Yuga Bot 銀行"));
   return L.join("\n");
 }
