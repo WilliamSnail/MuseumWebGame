@@ -14,12 +14,6 @@
 .bank-pln-acts .bank-btn { white-space: nowrap; min-width: 0; writing-mode: horizontal-tb; }
 .bank-pln-note { display: block; margin: 0; color: #5A4630; font-size: var(--type-small, .75rem); line-height: 1.5; }
 @media (max-width: 760px) { .bank-plnbtn { min-height: 34px; padding: 0 10px; font-size: .75rem; } .bank-pln-q { width: 16px; height: 16px; font-size: .6875rem; } .bank-pln-face { width: 44px; height: 44px; font-size: 1.25rem; } }
-/* 手機直拿：標題牌右邊放得下壹顆就放壹顆，兩顆（規則與小提示、理專）放不下就上下排，字不被切掉 */
-@media (max-width: 760px) and (orientation: portrait) {
-  .screen.bank-onescreen > .room-head .head-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-  .screen.bank-onescreen > .room-head .head-tools .bank-btn { flex: none; }
-}
-
 /* 基金公開說明書（bank_prospectus.js）：沿用「規則與小提示」那張卡，長壹點、條目有數字感。前綴 bank-psp- */
 .mini-card.bank-psp { width: min(680px, 94vw); max-height: min(90svh, 760px); }
 .bank-psp-toc { flex: none; }

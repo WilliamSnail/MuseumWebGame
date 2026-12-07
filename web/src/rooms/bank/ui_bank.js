@@ -1150,7 +1150,7 @@ function openHelp(v) {
   m.card.append(chips, body, h("div", { class: "bank-acts" }, btn("知道了", () => m.close(), "big bank-btn gold")));
   closeOnOutside(m);
 }
-const helpBtn = v => btn([h("span", { class: "bank-help-q", "aria-hidden": "true" }, "？"), "規則與小提示"], () => openHelp(v), "small bank-btn gold bank-helpbtn");
+const helpBtn = v => btn([h("span", { class: "bank-help-q", "aria-hidden": "true" }, "？"), h("span", { class: "bank-hb-t" }, "規則", h("span", { class: "bank-hb-l" }, "與小提示"))], () => openHelp(v), "small bank-btn gold bank-helpbtn");
 // ---------- 整個畫面 ----------
 SCREENS.bank = root => {
   if (!UI.localPlay && !UI.bankLoading && Date.now() - (UI.bankAt || 0) > 20000) bankLoad(); // 進來先跟伺服器拿；拿到前畫示範資料（上面寫著）
