@@ -9,7 +9,28 @@
 .bank-book, .bank-tk, .bank-row { --money-up: var(--money-up-ink); --money-down: var(--money-down-ink); }
 /* 房間的底：深藍，不用大廳的紫紅花紋 */
 .bank-onescreen { background: none; }
-body[data-screen="bank"] { background: #0F192B url(/ui_skin/ui2-bg-bank.webp) center top / cover fixed no-repeat; }
+/* 背景圖上面疊景氣的光（12-07）：畫在背景裡，永遠在面板和按鈕後面，切頁籤重畫也不會閃。
+   翊文 12-07：「現在有一個不景氣的藍藍的蓋在上面，可以改蓋在下面不要遮住介面按鈕等等的嗎」「好景氣的濾鏡也調一下」「我們館規則不是紅色上漲，綠色下跌嗎」。
+   變數由 web/src/fx/ui_mood.js 寫在 body 上（沒有就是 0）：--rm-warm 景氣好、--rm-cold 景氣差、--rm-dim 暗、--rm-up 多數行情漲、--rm-down 多數行情跌。
+   景氣好壞用金（暖）和藍（冷）；紅綠只留給漲跌（漲紅、跌綠，照台股），兩種意思不混在壹起。
+   由上到下：看板的光（貼底：漲紅、跌綠）、吊燈（上面兩角）、暗、冷兩層、暖兩層、背景圖。要加減層，下面 background-blend-mode 的順序要跟著改 */
+body[data-screen="bank"] {
+  background-color: #0F192B;
+  background-image:
+    linear-gradient(0deg, rgba(222, 90, 70, calc(var(--rm-up, 0) * .42)), transparent 16%),
+    linear-gradient(0deg, rgba(86, 214, 120, calc(var(--rm-down, 0) * .42)), transparent 16%),
+    radial-gradient(circle at 8% -4%, rgba(255, 226, 150, calc((.28 + var(--rm-warm, 0) * .6 - var(--rm-dim, 0) * .3) * .55 * var(--rm-on, 1))), transparent 38%),
+    radial-gradient(circle at 92% -4%, rgba(255, 226, 150, calc((.28 + var(--rm-warm, 0) * .6 - var(--rm-dim, 0) * .3) * .55 * var(--rm-on, 1))), transparent 38%),
+    radial-gradient(ellipse 85% 80% at 50% 48%, rgba(20, 10, 8, calc(var(--rm-dim, 0) * .15)), rgba(12, 6, 6, calc(var(--rm-dim, 0) * .66)) 100%),
+    linear-gradient(rgba(110, 140, 190, calc(var(--rm-cold, 0) * .16)), rgba(110, 140, 190, calc(var(--rm-cold, 0) * .16))),
+    radial-gradient(ellipse 80% 75% at 50% 50%, rgba(86, 108, 160, calc(var(--rm-cold, 0) * .10)), rgba(30, 40, 82, calc(var(--rm-cold, 0) * .52)) 100%),
+    radial-gradient(ellipse 90% 90% at 50% 50%, transparent 60%, rgba(96, 30, 14, calc(var(--rm-warm, 0) * .30))),
+    radial-gradient(ellipse 75% 70% at 50% 46%, rgba(255, 218, 140, calc(var(--rm-warm, 0) * .46)), rgba(246, 170, 80, calc(var(--rm-warm, 0) * .16)) 52%, rgba(110, 36, 18, calc(var(--rm-warm, 0) * .22)) 100%),
+    url(/ui_skin/ui2-bg-bank.webp);
+  background-blend-mode: screen, screen, screen, screen, multiply, color, multiply, normal, soft-light, normal;
+  background-position: center top; background-size: cover; background-attachment: fixed; background-repeat: no-repeat;
+}
+body.lights-out, body.faint, body.flee, body.bout { --rm-on: 0; } /* 館友自己的理智效果優先：吊燈也關（其他幾道光 ui_mood.js 會歸零） */
 
 /* 面板：深藍漸層、金色內框 */
 .bank-panel { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 16px; color: var(--bank-text); border-radius: 10px; background: linear-gradient(160deg, var(--bank-navy) 0%, var(--bank-navy-2) 60%, var(--bank-navy-3) 100%);

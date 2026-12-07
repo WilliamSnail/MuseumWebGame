@@ -130,7 +130,7 @@ function casinoFx1(variant, m, fx) {
 // ---------- 建一層 ----------
 export function mountMood(host, kind, opts) {
   const o = opts || {}, root = h("div", { class: `rm rm-${kind}`, "aria-hidden": "true" });
-  const light = h("div", { class: "rm-light" }, h("i", { class: "rm-warmglow" }), h("i", { class: "rm-coldveil" }), h("i", { class: "rm-dimveil" }), kind === "bank" ? h("i", { class: "rm-lamps" }) : null, kind === "casino" ? h("i", { class: "rm-chandelier" }) : null, kind === "bank" ? h("i", { class: "rm-board" }) : null);
+  const light = h("div", { class: "rm-light" }, h("i", { class: "rm-warmglow" }), h("i", { class: "rm-coldveil" }), h("i", { class: "rm-dimveil" }), kind === "casino" ? h("i", { class: "rm-chandelier" }) : null); // 銀行的吊燈、看板的光畫在 body 的背景圖上（bank.css），不在這裡（12-07）
   const bunt = h("div", { class: "rm-bunting" });
   const crowd = h("div", { class: "rm-crowd" });
   const omens = h("div", { class: "rm-omens" });
@@ -169,9 +169,10 @@ export function mountMood(host, kind, opts) {
     root.style.setProperty("--rm-warm", Math.max(0, m.light.warm).toFixed(2));
     root.style.setProperty("--rm-cold", Math.max(0, -m.light.warm).toFixed(2));
     root.style.setProperty("--rm-dim", m.light.dim.toFixed(2));
-    if (kind === "bank") { // 看板的光：多數行情漲＝綠、跌＝紅
+    if (kind === "bank") { // 銀行的光畫在 body 的背景圖上（css/rooms/bank/bank.css），不畫這壹層：永遠在介面後面、切頁籤重畫不會閃（翊文 12-07）。所以變數寫在 body 上。看板的光：多數行情漲＝紅、跌＝綠（照台股）
       const up = (d.stocks || []).reduce((n, s) => n + (s.chg > 0.002 ? 1 : s.chg < -0.002 ? -1 : 0), 0), tone = !d.stocks || !d.stocks.length ? 0 : Math.max(-1, Math.min(1, up / Math.max(3, d.stocks.length / 2)));
-      root.style.setProperty("--rm-up", Math.max(0, tone).toFixed(2)); root.style.setProperty("--rm-down", Math.max(0, -tone).toFixed(2));
+      const B = document.body.style, on = m.hide ? 0 : 1, put = (n, v) => B.setProperty(n, (v * on).toFixed(2)); // 館友自己的理智效果優先（m.hide）：全部歸零
+      put("--rm-warm", Math.max(0, m.light.warm)); put("--rm-cold", Math.max(0, -m.light.warm)); put("--rm-dim", m.light.dim); put("--rm-up", Math.max(0, tone)); put("--rm-down", Math.max(0, -tone));
     }
     if (kind === "lobby" && o.rooms) {
       const q = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
