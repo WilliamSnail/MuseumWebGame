@@ -69,6 +69,8 @@ const names = Object.keys;
   assert.ok(R.checkNames(names(base), mk(base), [{ old: "舊", neu: "不存在的新名", table: "CAS_MENU", when: "t" }]).some(b => /不在 CAS_MENU/.test(b)), "新名不在表裡要報");
   assert.ok(R.checkNames(names(base), mk(base), [{ old: "冰涼啤酒", neu: "冰涼啤酒", table: "CAS_MENU", when: "t" }]).some(b => /又出現在/.test(b)), "舊名變回現役要報");
   assert.ok(R.checkNames(names(base), mk(base), [{ old: "阿秤舊", neu: "堂主", table: "TASK_GIVERS", when: "t" }]).length === 0, "交代人的表也讀得到");
+  const adv = { ...base, "shared/bank/advisor.js": "export const CAS_ADVISOR = {\n  title: \"新職稱\",\n  who: \"某人\",\n};", "web/src/b.js": "const t = '舊職稱';" };
+  assert.deepStrictEqual(R.checkNames(names(adv), mk(adv), [{ old: "舊職稱", neu: "新職稱", table: "CAS_ADVISOR", when: "t" }]).map(b => b.split("：")[0]), ["web/src/b.js:1"], "還款專員的職稱也讀得到，舊職稱會被擋");
 }
 // 現在的 repo 要全部過（第 4 項看 origin/main 的差異，找不到就跳過）
 {

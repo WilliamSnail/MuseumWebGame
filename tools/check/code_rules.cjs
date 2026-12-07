@@ -5,7 +5,7 @@
 //   2. web/src/css 的 infinite：只准白名單裡的（氣氛動畫，45 秒沒操作 web/src/core/rest.js 會停）。提醒用的閃爍閃 3 下就停，不寫 infinite。
 //   3. .replace("字串", "字串")（第二個參數是字串）：`$$`、`$&` 會被當成特殊符號，改用函式 .replace("a", () => "b")、split/join。web/src、shared、tools、functions。
 //   4. 畫面文字用「壹」：只看這次新加的行（git diff），出現「一個、一天、一次、一張、一起…」就報；舊的不擋。
-//   5. 名字只放一處：改過名的餐車品項、交代人，舊名不准再出現在現役的程式和說明（維護 RENAMES）。
+//   5. 名字只放一處：改過名的餐車品項、交代人、還款專員的職稱，舊名不准再出現在現役的程式和說明（維護 RENAMES）。
 //   6. 錢的漲跌顏色（11-21 翊文：照台股，賺漲＝紅、賠跌＝綠）：css 裡 .up／.down／.k-win／.k-lose 這類選擇器不准寫死色碼，要用 var(--money-up)／var(--money-down)（ui.css）；不是錢的（技能成長、頭條預告…）寫進 MONEY_ALLOW 並說原因。
 //   7. 開外部程式不跳視窗（11-21 翊文：「為什麼我的 Windows CMD 視窗會跳出來一下再不見」）：tools/、test/ 不准直接 require("child_process")，
 //      一律用 tools/dev/child.cjs（預設 windowsHide: true）。
@@ -46,6 +46,7 @@ const RENAMES = [
   { old: "冰涼麥茶", neu: "冰涼啤酒", table: "CAS_MENU", when: "11-20 餐車三樣飲料改回酒" },
   { old: "珍藏茶", neu: "海軍上將白蘭地", table: "CAS_MENU", when: "11-20 餐車三樣飲料改回酒（舊名：海軍上將珍藏茶）" },
   { old: "葡萄汁", neu: "堂主推薦葡萄酒", table: "CAS_MENU", when: "11-20 餐車三樣飲料改回酒（舊名：堂主推薦葡萄汁）" },
+  { old: "財經" + "專員", neu: "還款專員", table: "CAS_ADVISOR", when: "12-07 梁安改叫還款專員，跟理財專員阿利分清楚" },
 ];
 
 // ---------- 小工具 ----------
@@ -244,6 +245,10 @@ function tableNames(readText, table) {
   if (table === "CAS_MENU") {
     const m = readText("shared/casino/text.js").match(/export const CAS_MENU = \[([\s\S]*?)\n\];/);
     return m ? [...m[1].matchAll(/name: "([^"]+)"/g)].map(x => x[1]) : [];
+  }
+  if (table === "CAS_ADVISOR") { // 梁安的職稱（shared/bank/advisor.js 的 CAS_ADVISOR.title）
+    const m = readText("shared/bank/advisor.js").match(/export const CAS_ADVISOR = \{[\s\S]*?\n\s*title: "([^"]+)"/);
+    return m ? [m[1]] : [];
   }
   if (table === "TASK_GIVERS") {
     const m = readText("shared/story/core.js").match(/export const TASK_GIVERS = \{([^}]*)\}/);

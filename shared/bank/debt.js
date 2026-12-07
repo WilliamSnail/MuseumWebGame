@@ -39,7 +39,7 @@ export function casDebtOwed(w, t) {
 // 畫面要的：有欠款才有「賣股還債」
 export function casDebtView(w, t) { const d = casDebtOwed(w, t); return { owed: d.total, neg: d.neg, loans: d.loans.length, can: d.total > 0 }; }
 
-// 美股賣 1 股現在換回多少籌碼（手續費、證交稅、換匯價差扣完）；沒有即時匯率回 null。賣股還債和財經專員的計畫用同一個
+// 美股賣 1 股現在換回多少籌碼（手續費、證交稅、換匯價差扣完）；沒有即時匯率回 null。賣股還債和還款專員的計畫用同一個
 export function casDebtUsPer(house, id, px) {
   const rate = fxaUsdRate(house);
   if (!rate) return null;

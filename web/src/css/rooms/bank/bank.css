@@ -544,7 +544,7 @@ body[data-screen="bank"] #room { background: none; }
 
 .bank-selltip { color: var(--bank-gold-hi, #F0D995); font-weight: 700; margin-top: 2px; }
 
-/* 財經專員卡（決定 0093 第 3 件） */
+/* 還款專員卡（決定 0093 第 3 件） */
 .bank-adv-who { display: flex; align-items: center; gap: 10px; }
 .bank-adv-who small { display: block; color: var(--bank-mute); font-size: var(--type-small, .75rem); }
 .bank-adv-face { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #2B3A55; border: 2px solid var(--bank-gold-hi, #F0D995); color: var(--bank-gold-hi, #F0D995); font-weight: 700; font-size: 1.1rem; }
