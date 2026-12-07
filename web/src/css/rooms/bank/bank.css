@@ -794,3 +794,17 @@ body[data-screen="bank"] #room { background: none; }
 .bk-chip.on { background: linear-gradient(180deg, #F0D995, #C8A25A); color: #1D2B45; border-color: #FFF1C4; box-shadow: 0 0 0 2px #7A5A2A; }
 .bk-sum-r.warn dt, .bk-sum-r.warn dd { color: #FFB4A6; font-weight: 700; }
 .bk-ticket .bank-ocos .bank-check { min-height: 40px; }
+
+/* 手機直拿的股票頁（翊文 12-07：內容前面七排控制）：「一般股／集團股」和「交易／行情／持倉」併成壹排（左 2 顆、右 3 顆），
+   錢包切換、頁籤、這壹排都壓到 38～40px。內容往上約 110px。 */
+@media (max-width: 760px) and (orientation: portrait) {
+  .bank-stage:has(> .bank-cols.stocks.phone) { flex-flow: row wrap; align-content: flex-start; gap: 6px 12px; }
+  .bank-stage > .bank-cols.stocks.phone { display: contents; }
+  .bank-stage > .bank-grpsw { order: -3; flex: 0 0 36%; min-width: 0; margin: 0; }
+  .bank-stage > .bank-cols.stocks.phone > .bank-segs { flex: 1 1 0; min-width: 0; margin: 0; }
+  .bank-stage > .bank-cols.stocks.phone > :not(.bank-segs) { flex: 1 1 100%; min-width: 0; }
+  .bank-stage:has(> .bank-cols.stocks.phone) .bank-segs.kind .bank-seg { min-height: 38px; padding: 0 4px; font-size: .8125rem; gap: 4px; letter-spacing: 0; }
+  .bank-stage:has(> .bank-cols.stocks.phone) .bank-segi svg { display: none; }
+  .screen.bank-onescreen > .bank-tabs .bank-tabbtn { min-height: 40px; }
+  .screen.bank-onescreen .bank-lead-side { min-height: 32px; }
+}
