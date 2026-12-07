@@ -4,7 +4,7 @@
 import { NUM } from "../shared/core/config.js";
 import { casCopyFix, casCopyView } from "../shared/casino/copy.js";
 import { CAS_COPY } from "../shared/casino/copy_text.js";
-import { casFundCancel, casFundFix, casFundMigrate, casFundName, casFundRed, casFundRun, casFundSetStop, casFundShort, casFundSub, casFundView, casFundWaiting } from "../shared/casino/fund.js";
+import { casFundCancel, casFundFix, casFundMgrTag, casFundMigrate, casFundName, casFundRed, casFundRun, casFundSetStop, casFundShort, casFundSub, casFundView, casFundWaiting } from "../shared/casino/fund.js";
 import { no } from "./core.js";
 
 export const FUND_OPS = ["sub", "red", "cancel", "setStop"];
@@ -22,10 +22,9 @@ export function fundLinkInfo(w) {
   const U = casFundFix(w);
   return { fl: Object.keys(U), fq: casFundWaiting(w) };
 }
-const days = (from, to) => (from && to ? Math.max(0, Math.floor((Date.parse(to) - Date.parse(from)) / 86400000)) : null);
-// 清單上每檔基金多的欄位（名字、風險等級、淨值、經理人幾天）
+// 清單上每檔基金多的欄位（名字、風險等級、淨值、經理人那一欄：「館友第 N 天」或「開館元老」）
 export function fundLeadRow(x, day) {
-  return { name: casFundName(x.nick), short: casFundShort(x.nick), risk: x.risk || "RR4", nav: x.nv > 0 ? x.nv : 100, mgrDays: days(x.born, day), ext: x.ext || 0 };
+  return { name: casFundName(x.nick), short: casFundShort(x.nick), risk: x.risk || "RR4", nav: x.nv > 0 ? x.nv : 100, mgrTag: casFundMgrTag(x.born, day), ext: x.ext || 0 };
 }
 // 畫面要的 copy 加上基金的欄位。navs：{帶單者 uid: 最新淨值（每單位，1 ＝ 100）}，沒有就用上次知道的
 export function fundMerge(copy, ctx, navs) {

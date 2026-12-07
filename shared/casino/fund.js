@@ -9,7 +9,7 @@
 //  績效費：每週結，超過最高水位的部分 feePct%，用單位付（持有人的單位轉給帶單者，不動現金）；贖回當下也結。
 //  錢包的兩邊（持有人、帶單者）在同一個交易裡改。
 import { NUM } from "../core/config.js";
-import { casFill, casNum } from "./core.js";
+import { CAS_ELDER_DAY, casDaysBetween, casFill, casNum } from "./core.js";
 import { CAS_FUND } from "./copy_text.js";
 import { STOCK_IDS, casStockBuyAmt, casStockFix, casStockIdHalt, stUnits, ST_FRAC } from "../stock/out.js";
 import { casLevMarket } from "../stock/lev.js";
@@ -25,6 +25,12 @@ const fdR6 = x => Math.round(x * 1e6) / 1e6;
 const fdTell = (w, line) => { const S = casStockFix(w); S.notes = S.notes.concat([line]).slice(-8); };
 export const casFundName = nick => casFill(CAS_FUND.fullFmt, { nick: String(nick || "") });
 export const casFundShort = nick => casFill(CAS_FUND.shortFmt, { nick: String(nick || "") });
+// 經理人那一欄的「館友第 N 天」或「開館元老」。born：帶單者錢包的開戶日；拿不到回空字串（畫面就不寫）
+export function casFundMgrTag(born, day) {
+  if (!fdDay(born) || !fdDay(day)) return "";
+  if (born === CAS_ELDER_DAY) return CAS_FUND.elder;
+  return casFill(CAS_FUND.mgrDays, { n: casNum(Math.max(0, casDaysBetween(born, day))) });
+}
 const FD_MKS = ["tw", "us"];
 
 // ---------- 存檔 ----------

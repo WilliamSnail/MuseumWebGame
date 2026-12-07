@@ -218,5 +218,15 @@ T("隨機：好幾個人亂申購贖回、價格亂動，帳永遠不變、單�
     assert.ok(s.L.ext <= s.L.units + 1e-9);
   }
 });
+// 翊文 12-07：「為什麼是館友第 340 天」→ 老帳號的開戶日是補上的那天，改寫「開館元老」
+T("經理人那一欄：老帳號寫開館元老、新帳號寫館友第 N 天、拿不到就空", G => {
+  assert.strictEqual(G.casFundMgrTag(G.CAS_ELDER_DAY, "2026-12-07"), G.CAS_FUND.elder);
+  assert.strictEqual(G.casFundMgrTag("2026-11-13", "2026-12-07"), "館友第 24 天");
+  assert.strictEqual(G.casFundMgrTag(null, "2026-12-07"), "");
+  assert.strictEqual(G.casFundMgrTag("2026-12-07", "2026-12-07"), "館友第 0 天");
+  // 打過牌的舊錢包，開戶日補成 CAS_ELDER_DAY
+  const w = G.casWalletNew(); w.st = { hands: 3 }; w.bond = null; G.casBondFix(w, "2026-12-07");
+  assert.strictEqual(w.bond.born, G.CAS_ELDER_DAY);
+});
 console.log(`casino_fund.test：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
