@@ -4,6 +4,7 @@
 import { NUM } from "../shared/core/config.js";
 import { casCopyFix, casCopyView } from "../shared/casino/copy.js";
 import { CAS_COPY } from "../shared/casino/copy_text.js";
+import { casSayView } from "../shared/casino/say.js";
 import { casFundCancel, casFundFix, casFundMgrTag, casFundMigrate, casFundName, casFundRed, casFundRun, casFundSetStop, casFundShort, casFundSub, casFundView, casFundWaiting } from "../shared/casino/fund.js";
 import { no } from "./core.js";
 
@@ -24,13 +25,14 @@ export function fundLinkInfo(w) {
 }
 // 清單上每檔基金多的欄位（名字、風險等級、淨值、經理人那一欄：「館友第 N 天」或「開館元老」）
 export function fundLeadRow(x, day) {
-  return { name: casFundName(x.nick), short: casFundShort(x.nick), risk: x.risk || "RR4", nav: x.nv > 0 ? x.nv : 100, mgrTag: casFundMgrTag(x.born, day), ext: x.ext || 0 };
+  return { name: casFundName(x.nick), short: casFundShort(x.nick), risk: x.risk || "RR4", nav: x.nv > 0 ? x.nv : 100, mgrTag: casFundMgrTag(x.born, day), ext: x.ext || 0, say: x.say || null };
 }
 // 畫面要的 copy 加上基金的欄位。navs：{帶單者 uid: 最新淨值（每單位，1 ＝ 100）}，沒有就用上次知道的
 export function fundMerge(copy, ctx, navs) {
   const v = casFundView(ctx.w, ctx.house, uid => (navs && navs[uid]) || 0);
   copy.holds = v.holds; copy.cfg.fund = v.fund;
   if (copy.lead && v.fundLead) copy.lead = Object.assign(copy.lead, v.fundLead, { name: casFundName(ctx.nick), short: casFundShort(ctx.nick) });
+  if (copy.lead) copy.lead.say = casSayView(casCopyFix(ctx.w).lead); // 經理人的話（自己的：沒寫也有，畫輸入框用）
   for (const h of v.holds) { // 舊畫面還在看 follows：基金持有也畫成壹列（錢都在基金裡，所以 chips 0、倍數 1）
     if (copy.follows.some(f => f.uid === h.uid)) continue;
     copy.follows.push({ uid: h.uid, k: 1, real: 1, nick: h.nick, eq: h.value, chips: 0, put: h.put, hwm: h.hwm, paid: h.paid, owe: 0, stop: h.stop, end: false, net: h.value, redeemMax: h.value, rd: null, ret: h.ret, hold: [], lev: [], fund: true });

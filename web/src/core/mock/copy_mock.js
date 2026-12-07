@@ -7,7 +7,9 @@ const PX = { greeneye: 10240, islandforge: 25100, silverapple: 6065, redclaw: 31
 const lead = (uid, nick, o) => Object.assign({ uid, nick, eq: 5200000, ret30: 0.084, retAll: 0.213, dd: 0.12, cash: 0.18, followers: 3, spot: [{ id: "greeneye", f: 0.42 }, { id: "islandforge", f: 0.25 }, { id: "silverapple", f: 0.15 }], lev: [],
   tl: [{ d: "2026-11-27", t: 1, id: "greeneye", m: "o", a: "b", n: 120, p: 10100, f: 600 }, { d: "2026-11-28", t: 2, id: "islandforge", m: "o", a: "b", n: 40, p: 24900, f: 500 }, { d: "2026-11-30", t: 3, id: "silverapple", m: "o", a: "lo", n: 300, p: 6000, f: 900, y: "l", v: 2, mk: "us" }] }, o);
 
+let mySay = { text: "", at: 0, n: 0, log: [] }; // 假的「經理人的話」（照 shared/casino/say.js 的形狀）：op say 寫進這裡，重新整理就沒了
 export function copyMock(FIX, mode, nope, d) {
+  if (d.op === "say") { const t = String(d.text || "").replace(/\s+/g, " ").trim(); if (Array.from(t).length > 40) return Object.assign({}, nope, { ok: false, reason: "最多 40 個字。" }); const at = Date.now(); mySay = { text: t, at, n: mySay.n + 1, log: mySay.log.concat([{ at, len: Array.from(t).length }]).slice(-10) }; d = Object.assign({}, d, { op: "lead" }); }
   if (d.op !== "list" && d.op !== "lead") return nope; // lead：銀行切到帶單帳戶時拿畫面
   const hallRes = JSON.parse(JSON.stringify(FIX.responses["casino:bankHall"])), S = JSON.parse(JSON.stringify(hallRes.bankHall.stocks));
   const none = mode === "none";
@@ -28,8 +30,8 @@ export function copyMock(FIX, mode, nope, d) {
     { uid: "u-kk", nick: "老K", eq: 276500, chips: 40000, put: 300000, hwm: 300000, paid: 0, stop: 0, end: true, ret: -0.078, hold: [{ id: "redclaw", n: 75.8, value: 236500 }], lev: [] }];
   const leads = [lead("u-fu", "阿福", {}), lead("u-kk", "老K", { ret30: -0.064, retAll: -0.078, dd: 0.21, cash: 0.05, followers: 1, spot: [{ id: "redclaw", f: 0.86 }, { id: "greeneye", f: 0.09 }], lev: [{ no: 2, id: "greeneye", side: "short", lev: 2, f: 0.1 }] }),
     lead("u-xy", "小雨", { ret30: 0.012, retAll: 0.012, dd: 0.004, cash: 1, followers: 0, spot: [], tl: [] }), lead("u-long", "名字很長很長的那壹位館友", { followers: 12 })];
-  const nameIt = x => Object.assign(x, { name: `主動式 ${x.nick} 避險基金`, short: `${x.nick} 基金`, risk: x.lev.length ? 5 : 4, mgrTag: x.nick === "阿福" ? "開館元老" : "館友第 24 天", since: "2026-11-12", nav: navOf(100 * (1 + x.retAll)), spot: x.spot.map(s => Object.assign({ name: s.id }, s)) });
-  if (myLead) Object.assign(myLead, { since: "2026-11-12", nav: navOf(112.9), name: "主動式 Mock 避險基金", short: "Mock 基金", risk: 5, units: 36000, own: 21000, ownValue: 2370900, minOwn: 1000000, holders: 4 });
+  const nameIt = x => Object.assign(x, { say: x.nick === "阿福" ? { text: "這週加碼美股，臺股先放著。", at: Date.parse("2026-12-06T10:30:00+08:00"), n: 3 } : x.nick === "名字很長很長的那壹位館友" ? { text: "<b>不要買</b> https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", at: Date.parse("2026-12-07T09:00:00+08:00"), n: 1 } : null, name: `主動式 ${x.nick} 避險基金`, short: `${x.nick} 基金`, risk: x.lev.length ? 5 : 4, mgrTag: x.nick === "阿福" ? "開館元老" : "館友第 24 天", since: "2026-11-12", nav: navOf(100 * (1 + x.retAll)), spot: x.spot.map(s => Object.assign({ name: s.id }, s)) });
+  if (myLead) Object.assign(myLead, { since: "2026-11-12", nav: navOf(112.9), name: "主動式 Mock 避險基金", short: "Mock 基金", risk: 5, units: 36000, own: 21000, ownValue: 2370900, minOwn: 1000000, holders: 4, say: Object.assign({ max: 40 }, mySay) });
   follows.forEach(f => Object.assign(f, { net: f.eq - (f.owe || 0), redeemMax: f.eq - (f.owe || 0), rd: null }));
   if (follows.length) follows[0].redeemMax = 960000; // 有外匯部位時部分贖回上限比市值小
   // 併帳基金（15.5）：我持有的 holds、基金小檔案的欄位、排隊中的單。舊的 follows 還留著（舊欄位照填，畫面優先讀 holds）

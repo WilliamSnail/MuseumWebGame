@@ -41,12 +41,15 @@
 //                fxa-audit 不給基準（只對外幣帳和日報的 gap）、fn-errors 只看最近 24 小時。
 //                失敗（結束碼 1，tools/check/actions_health.cjs 會寫進「自動流程失敗通報」）：外幣帳有建立而且哪種幣差不是 0、日報 gap 不是 0、最近 24 小時有 ERROR 以上的紀錄。
 //                外幣帳還沒建立照實印，不算失敗。只印合計和人數，不印名字、uid、email。
+//   fund-say-clear  寫：把壹位經理人（名字欄填暱稱）基金明細上的「經理人的話」清空（翊文 12-07：先不做檢舉鈕，只有翊文能清掉；shared/casino/say.js 的 casSayClear）。
+//                一個交易改兩份：他的錢包（w.cp.lead.say 清空、留壹筆「館方清掉」的紀錄）、公開快照 copyLeads/uid 的 say。只動這句話，不碰錢、不碰別的欄位。
+//                紀錄只印清掉幾個字，不印那句話、不印名字。經理人隨時可以再寫新的（沒有禁言）。要翊文在對話裡要求才按。
 //   fn-latency   只讀：最近 N 天（名字欄填天數 1～30，空著是 7）每支函式的叫用次數、執行時間中位數和 p90、冷啟動次數和多花的時間（Cloud Logging；怎麼算在 tools/fb/fn_latency.cjs 檔頭）。
 //                什麼時候用：要決定合併函式、排程值不值得（12-06 翊文：「先做 1、2、4」）。只印函式名和數字。
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
 
-const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency"];
+const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear"];
 
 // 只讀：函式的錯誤紀錄（見檔頭 fn-errors）。用同壹把金鑰拿 token 呼叫 Cloud Logging 的 entries:list
 async function fnErrors(cred, projectId, hours = 36) {
@@ -331,6 +334,26 @@ function pickMembers(ms, name) {
   if (r.how === "none") { console.log("找不到這個名字的館友（比對 members 的暱稱，不分大小寫、空白；也試過部分比對）"); process.exitCode = 1; }
   return r.hits.map(h => h.doc);
 }
+// 寫：清掉壹位經理人的話（見檔頭 fund-say-clear）。錢包和公開快照同壹個交易；先讀後寫
+async function fundSayClear(db, FieldValue, name) {
+  const ms = await db.collection("members").get(), hits = pickMembers(ms, name);
+  if (!hits.length) return;
+  const { casSayClear, casSayView } = await import(require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", "casino", "say.js")).href);
+  const uid = hits[0].id, wref = db.doc(`casinoWallets/${uid}`), lref = db.doc(`copyLeads/${uid}`);
+  const r = await db.runTransaction(async tx => {
+    const [ws, ls] = await Promise.all([tx.get(wref), tx.get(lref)]);
+    if (!ws.exists) return { msg: "這位館友沒有錢包資料，沒有改任何東西。" };
+    const w = JSON.parse(ws.data().data || "null");
+    if (!w || typeof w !== "object") return { msg: "錢包資料讀不出來，沒有改任何東西。" };
+    const had = (casSayView(w.cp && w.cp.lead) || {}).text, len = had ? Array.from(had).length : 0;
+    const c = casSayClear(w, Date.now());
+    if (!c.ok) { if (ls.exists && ls.data().say) tx.update(lref, { say: null }); return { msg: c.reason + (ls.exists && ls.data().say ? "（公開快照上還有殘留的，已經清掉）" : "沒有改任何東西。") }; }
+    tx.set(wref, { data: JSON.stringify(w), updatedAt: FieldValue.serverTimestamp() });
+    if (ls.exists) tx.update(lref, { say: null });
+    return { msg: `經理人的話清掉了（${len} 個字）。他可以再寫新的。` };
+  });
+  console.log(r.msg);
+}
 // 只讀：跟單（見檔頭 copy-status）
 async function copyStatus(db, name) {
   const ms = await db.collection("members").get(), nick = {};
@@ -521,6 +544,7 @@ function parseTask(inputs) {
   if (action === "copy-status") return Object.assign(parseTask(Object.assign({}, o, { action: "player-invest" })), { action }); // 名字的檢查跟 player-invest 壹樣
   if (action === "fxa-audit") { const b = String(o.name || "").trim(); const { parseBase } = require("./fxa_audit.cjs"); if (b && !parseBase(b)) throw new Error("名字欄要空著，或填上次的 base:股數,市值"); return { action, base: b ? parseBase(b) : null }; }
   if (action === "fn-latency") { const d = String(o.name || "").trim(); if (d && !/^([1-9]|[12]\d|30)$/.test(d)) throw new Error("名字欄要空著，或填天數 1～30"); return { action, days: d ? +d : 7 }; }
+  if (action === "fund-say-clear") return Object.assign(parseTask(Object.assign({}, o, { action: "player-invest" })), { action }); // 名字的檢查跟 player-invest 壹樣
   if (action === "player-invest") { const name = Array.from(String(o.name || "").replace(/[\u0000-\u001f\u007f]/g, "").trim()).slice(0, 40).join(""); if (!name) throw new Error("要填名字"); return { action, name }; }
   if (!NEEDS_EMAIL.includes(action)) return { action };
   const email = String(o.email || "").trim().toLowerCase();
@@ -628,6 +652,7 @@ async function main() {
   if (task.action === "advisor-rules-mail") { await advisorRulesMail(db, FieldValue); return; }
   if (task.action === "digest-now") { await digestNow(db); return; }
   if (task.action === "fxa-audit") { await fxaAudit(db, task.base); return; }
+  if (task.action === "fund-say-clear") { await fundSayClear(db, FieldValue, task.name); return; }
   if (task.action === "daily-audit") { await dailyAudit(db, applicationDefault(), sa.project_id); return; }
   const ref = db.doc(`invites/${task.email}`);
   const snap = await ref.get();
@@ -638,4 +663,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error("沒做成：" + String(e.message || e).split("\n")[0].slice(0, 300)); process.exit(1); });
-module.exports = { ACTIONS, parseTask, planTask, econPick, econCrc, houseLedger, worldStatus, digestText, findMembers, fxaAudit, dailyAudit, eventInputs, errorCount };
+module.exports = { ACTIONS, fundSayClear, parseTask, planTask, econPick, econCrc, houseLedger, worldStatus, digestText, findMembers, fxaAudit, dailyAudit, eventInputs, errorCount };

@@ -11,6 +11,7 @@ import { casTradeView } from "../../../../shared/stock/lev.js";
 import { OUT_STOCKS } from "../../../../shared/stock/text.js";
 import { fxPair } from "../../../../shared/stock/fx.js";
 import { stNm } from "./bank_emo.js";
+import { sayEditor, sayLine } from "./bank_fund_say.js";
 import { fundShort, holdsOf, pendNote, pendOf, profileBox, riskTag, warnBox, fundWorth } from "./bank_fundinfo.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
@@ -170,7 +171,7 @@ export function detailBody(x) {
     trades.length ? h("ul", { class: "bank-cp-tl" }, trades.map(t => h("li", null, h("small", null, mdText(t.day)), h("b", null, nameOf(t.id)), h("span", null, `${KIND[t.kind] || t.kind}${t.lev ? `${t.side === "short" ? "放空" : "做多"} ${t.mult}×` : ""}　${fillText(t)}`)))) : h("p", { class: "bank-cp-note" }, "還沒有買賣紀錄。")];
 }
 // 基金明細的本文：小檔案（最上面）、淨值線、比例和買賣、警語（最下面）
-export const fundSheet = (x, cfg) => [profileBox(x, cfg), navChart(x), ...detailBody(x).flat(), warnBox(cfg)];
+export const fundSheet = (x, cfg) => [profileBox(x, cfg), sayLine(x), navChart(x), ...detailBody(x).flat(), warnBox(cfg)];
 function leadDetail(kit, v, cfg, x, f) {
   const m = miniLayer(fundShort(x), `${fmt(x.followers)} 人持有。`);
   m.card.classList.add("bank-cp-pop", "bank-cp-detail");
@@ -274,7 +275,7 @@ function leadPane(kit, v, R) {
     L && L.on ? h("p", { class: "bank-meta sm" }, "館友看得到這檔基金的報酬、持股比例、最近的買賣；你別的錢看不到。") : !can ? h("p", { class: "bank-why" }, `基金帳戶值 ${fmt(cfg.leadMin)} 以上才能打開（現在 ${fmt(eq)}）。`) : h("p", { class: "bank-meta sm" }, "打開之後館友可以申購，也看得到這檔基金的報酬、持股比例、最近的買賣；你別的錢看不到。"),
     L ? [h("div", { class: "bank-cp-stats" }, stat("基金帳戶值", fmt(eq), null, true), stat("全部", pct(L.retAll), tone(L.retAll), true)),
       L.nav != null || L.units != null ? h("div", { class: "bank-cp-stats small" }, stat("淨值", navLast(L) != null ? navLast(L).toFixed(2) : "—"), stat("總單位", unitText(L.units)), stat("我自己的單位", L.own != null ? `${unitText(L.own)}（${fmt(L.ownValue)}）` : "—"), stat("最少要留", L.minOwn != null ? fmt(L.minOwn) : "—"), stat("持有人", `${fmt(n)} 人`)) : null,
-      navChart(L),
+      navChart(L), sayEditor(L, send),
       h("div", { class: "bank-cp-acts" }, btn("切到基金帳戶下單 →", () => { setLead(true); rerender(); }, "bank-btn gold bank-cp-main"), btn("撥進", put, "bank-btn"),
         btn("拿回", () => amountPop(kit, "從基金帳戶拿回", `只能拿現金。現在 ${fmt(L.chips)}。`, L.chips, "拿回", amt => send({ op: "leadTake", amt }), [1000000, 5000000, 10000000]), "bank-btn", { disabled: L.chips > 0 ? null : true })),
       h("div", { class: "bank-cp-stats small" }, stat("現金", fmt(L.chips)), stat("近 30 天", pct(L.ret30), tone(L.ret30)), stat("最大回檔", `${(L.dd * 100).toFixed(1)}%`), stat("收到的績效費", fmt(R.copy.earn))),
