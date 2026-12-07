@@ -423,6 +423,23 @@ function checkSwallow(files, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 14. 新加的樣式行不寫死字級（只看新加的行，12-07） ----------
+// 介面設計原則第十節：字級用 --type-* 四級。舊的一千多處不擋；新加的 font-size 寫數字（rem、px、em、%）就報。
+// 真的要大標題或圖示字，在那一行加「字級略過」。
+const FONT_SKIP = "字級略過", FONT_RE = /font-size\s*:\s*[\d.]+\s*(rem|px|em|%)/;
+function checkFont(added, read = defaultRead) {
+  const bad = [];
+  for (const [f, lines] of added) {
+    if (!/^web\/src\/css\/.+\.css$/.test(f)) continue;
+    let arr; try { arr = read(f).split("\n"); } catch (e) { continue; }
+    for (const ln of [...lines].sort((a, b) => a - b)) {
+      const raw = arr[ln - 1] || "";
+      if (raw.includes(FONT_SKIP) || !FONT_RE.test(raw)) continue;
+      bad.push(`${f}:${ln}：新加的 font-size 要用 var(--type-tiny／small／body／head)，不寫死數字（介面設計原則第十節；真的要大標題就在那一行加「${FONT_SKIP}」）`);
+    }
+  }
+  return bad;
+}
 // ---------- 主程式 ----------
 const CHECKS = {
   1: { name: "shared/ 是純函式", run: (files, o) => checkPure(files, o.read) },
@@ -437,6 +454,7 @@ const CHECKS = {
   11: { name: "新加的文件行用一般的「一」", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 11 項跳過；CI 會跑）"); return []; } return checkDocYi(a, o.read); } },
   12: { name: "測試不寫真的 functions/shared/", run: (files, o) => checkTestShared(files, o.read) },
   13: { name: "行尾註解沒有吞掉程式", run: (files, o) => checkSwallow(files, o.read) },
+  14: { name: "新加的樣式不寫死字級（用 --type-*）", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 14 項跳過；CI 會跑）"); return []; } return checkFont(a, o.read); } },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -455,4 +473,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkSwallow, checkTestShared, checkDocYi, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkSwallow, checkTestShared, checkDocYi, checkFont, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };

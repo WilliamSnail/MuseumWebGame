@@ -176,6 +176,12 @@ function T9() {
   const bad = R.checkDocYi(added, k => src[k]);
   assert.strictEqual(bad.length, 1, bad.join("｜")); assert.ok(bad[0].startsWith("docs/a.md:1"));
 }
+{ // 14. 新加的樣式行不寫死字級；用 var(--type-*)、略過標記、不是樣式檔的不查（12-07）
+  const src = { "web/src/css/a.css": [".a { font-size: .8rem; }", ".b { font-size: var(--type-small, .75rem); }", ".c { font-size: 2rem; } /* 字級略過 */", ".d { font-size: inherit; }"].join("\n"), "web/src/x.js": "font-size: 1rem" };
+  const added = new Map([["web/src/css/a.css", new Set([1, 2, 3, 4])], ["web/src/x.js", new Set([1])]]);
+  const bad = R.checkFont(added, k => src[k]);
+  assert.strictEqual(bad.length, 1, bad.join("｜")); assert.ok(bad[0].startsWith("web/src/css/a.css:1"));
+}
 { // 12. 測試不寫真的 functions/shared/（12-01）
   const src = {
     "test/a.test.cjs": 'execFileSync(process.execPath, [path.join(ROOT, "tools", "release", "copy_shared.cjs")]);',
