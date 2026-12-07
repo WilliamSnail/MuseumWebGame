@@ -10,6 +10,7 @@ import { PLANNER_NAME, PLANNER_NOTE, PLANNER_TITLE } from "../../../../shared/ca
 import { plannerSay, plannerToday } from "../../../../shared/casino/planner.js";
 import { copyNeed } from "./bank_copy.js";
 import { prospectusBtn } from "./bank_prospectus.js";
+import { openRisk, riskLoad, riskMine } from "./bank_risk.js";
 
 const nick = () => (NET && NET.me && NET.me.nick) || "館友";
 const fundShort = n => `${n} 基金`; // 清單用的短名（基金名字格式放 shared 之後，改成讀那裡的）
@@ -30,9 +31,12 @@ export function openPlanner() {
   const bubble = h("p", { class: "bank-pln-say", "aria-live": "polite" });
   const card = h("div", { class: "bank-pln-fund" });
   const acts = h("div", { class: "bank-acts bank-pln-acts" });
+  const riskLine = h("p", { class: "bank-pln-risk" }); // 問卷的結果（只是好玩）；還沒做就請他做
   const draw = () => {
     const funds = plannerFunds(), f = plannerToday(funds, day, st.step), seed = `${day}|${st.step}|${st.n}`;
     st.n++;
+    const mine = riskMine();
+    riskLine.textContent = mine ? `你的投資屬性：${mine.name}（${mine.tag}）` : plannerSay("quizAsk", `${day}|q`, {});
     if (!f) {
       bubble.textContent = plannerSay("empty", seed, { nick: nick() });
       card.replaceChildren(); card.hidden = true;
@@ -46,11 +50,13 @@ export function openPlanner() {
     acts.replaceChildren(
       f ? btn("看這檔", () => { m.close(); goFund(f.uid); }, "big bank-btn gold") : null,
       funds.length > 1 ? btn("再介紹壹檔", () => { st.step++; draw(); }, "bank-btn") : null,
+      btn(mine ? "重做屬性測驗" : "做屬性測驗", () => openRisk(() => draw()), "bank-btn"),
       prospectusBtn("bank-btn"),
       btn("先這樣", () => m.close(), "bank-btn"));
   };
-  m.card.append(h("div", { class: "bank-pln-head" }, h("span", { class: "bank-pln-face", "aria-hidden": "true" }, "利"), bubble), card, acts, h("p", { class: "bank-pln-note" }, PLANNER_NOTE));
+  m.card.append(h("div", { class: "bank-pln-head" }, h("span", { class: "bank-pln-face", "aria-hidden": "true" }, "利"), bubble), card, riskLine, acts, h("p", { class: "bank-pln-note" }, PLANNER_NOTE));
   draw();
+  if (riskMine() === undefined) riskLoad().then(() => { if (m.layer.isConnected) draw(); }); // 問過伺服器才知道做過沒有
   closeOnOutside(m);
 }
 
