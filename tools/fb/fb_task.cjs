@@ -22,7 +22,7 @@
 //   fn-errors     只讀：Cloud Functions 最近 36 小時 WARNING 以上、或含「日報」「失敗」「Error」「錯」的紀錄（Cloud Logging），每則只印時間、哪個函式、訊息前 300 字；email、uid 樣子的字遮掉。
 //                 什麼時候用：某件事沒發生、不知道哪裡出錯（11-15 當天日報沒產生）。
 //   invest-status 只讀：館方投資兩個池子的持股、成本、停損、每天記的價，和股價換比例的紀錄（11-17）。
-//   advisor-rules-mail  寫：把財經專員「借款新規定」的信（shared/bank/advisor.js 的 casAdvisorRulesLetter，決定 0114）寄給所有「還有借款沒還」而且還沒收過的館友：
+//   advisor-rules-mail  寫：把還款專員「借款新規定」的信（shared/bank/advisor.js 的 casAdvisorRulesLetter，決定 0114）寄給所有「還有借款沒還」而且還沒收過的館友：
 //                 每個錢包一個交易：寫 mail/{uid}/items/advisor-rules、錢包記 adv.rules（每人只寄一次；跑第二次不會重寄）。紀錄只印人數，不印 uid、名字。
 //                 什麼時候用：借款部分還款、分期上線的那一刻（翊文 11-17：「上線那刻寄給所有還有借款沒還的館友」）。
 //   copy-status   只讀：壹位館友（name 填暱稱）的帶單帳戶和跟單帳戶：撥進、單位、每單位淨值、每天記的淨值、最近的買賣、每筆部位的進場價和時間；跟的那位帶單者的部位也列出來對照（12-04 翊文：「報酬兩邊好像不壹樣」）。不印 uid、email。

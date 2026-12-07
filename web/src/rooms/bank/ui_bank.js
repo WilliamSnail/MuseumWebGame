@@ -18,6 +18,7 @@ import { mountMood } from "../../fx/ui_mood.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { addDays, mdShift, todayStr } from "../../../../shared/core/logic.js";
 import { casNum, casPx } from "../../../../shared/casino/core.js";
+import { CAS_ADVISOR } from "../../../../shared/bank/advisor.js";
 import { flowPane } from "./bank_flow.js";
 import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js"; import { UNIT_TABS, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
 import { stNm } from "./bank_emo.js"; import { copyHelp, copyPane } from "./bank_copy.js"; import { fundDetail, fundHold, fundList, fundPicked, fundRows } from "./bank_copy_stock.js"; // 跟單（決定 0169）、帶單排進股票清單
@@ -215,7 +216,7 @@ function debtPanel(v) {
     h("p", { class: "bank-line" }, "賣的錢直接拿去還債，不進錢包，也不受每天賣出上限。"),
     rows.length ? ledger(["股票", "要賣", ""], rows) : h("p", { class: "bank-empty" }, "你手上沒有可以賣的股票。"));
 }
-// 財經專員（決定 0093 第 3 件）：欠了不少錢（v.advisor.need）才出現，代替「賣股還債」那張；每項都要按「同意」、跳確認才動。專員自己不動錢。
+// 還款專員（決定 0093 第 3 件）：欠了不少錢（v.advisor.need）才出現，代替「賣股還債」那張；每項都要按「同意」、跳確認才動。專員自己不動錢。
 // 資料 v.advisor：{ need, debt{neg,loan,total}, loans[{id,owe,due,canExtend,why,fee,newDue}], sells[{id,name,kind,own,px,value,n,covers}], sellTotal, enough }
 const md5 = s => (s ? String(s).slice(5) : "");
 function advisorPanel(v) {
@@ -230,8 +231,8 @@ function advisorPanel(v) {
     h("span", null, h("b", null, `賣 ${stNm(x)} ${fmt(x.n)} 股`), h("small", null, `${x.kind === "in" ? "館內股" : "館外股"}・手上 ${fmt(x.own)} 股・現價 ${isUsd(x) ? usd(x.px) : fp(x.px)}・約還 ${fmt(x.covers)}`)),
     btn("同意賣出", () => confirmTrade("同意賣股還債", [["股票", x.name], ["賣", `${fmt(x.n)} 股`], ["約還債", fmt(x.covers), "good"]], "同意賣出", () => bankDo("stock", { op: "sellDebt", id: x.id, n: x.n })), "small bank-btn gold")));
   const verdict = !a.sells.length ? "手上沒有能賣的股票。" : a.enough ? `照這樣賣，大約還 ${fmt(a.sellTotal)}，夠還。` : `賣光也只能還約 ${fmt(a.sellTotal)}，還差 ${fmt(Math.max(0, (a.sellNeed != null ? a.sellNeed : d.total) - a.sellTotal))}。`;
-  return panel("財經專員", `你欠 ${fmt(d.total)}`,
-    h("div", { class: "bank-adv-who" }, h("div", { class: "bank-adv-face", "aria-hidden": "true" }, "梁"), h("div", null, h("b", null, "梁安（財經專員）"), h("small", null, "金融集團"))),
+  return panel(CAS_ADVISOR.title, `你欠 ${fmt(d.total)}`,
+    h("div", { class: "bank-adv-who" }, h("div", { class: "bank-adv-face", "aria-hidden": "true" }, "梁"), h("div", null, h("b", null, `${CAS_ADVISOR.who}（${CAS_ADVISOR.title}）`), h("small", null, "金融集團"), h("small", null, `「${CAS_ADVISOR.fund}」`))),
     h("p", { class: "bank-line" }, `「欠了不少，別慌，我排壹份計畫。每壹項都要你點頭才動。」現在欠 ${fmt(d.total)}（${parts}）。`),
     ext.length ? h("div", { class: "bank-adv-sec" }, h("b", null, "壹、借款延期"), ...extRows, h("small", { class: "bank-hint" }, "每筆只能延壹次、要在到期前。")) : null,
     blocked.length ? h("p", { class: "bank-hint" }, blocked.map(x => `借款 ${fmt(x.owe)}：${x.why}`).join(" ")) : null,
@@ -1096,9 +1097,10 @@ function helpSections(v) {
         `錢包變負的（欠款）：額度鎖住，換日派參觀者去地下工作還，一天最多還 ${casNum(W.payMax)}（或欠款的 ${pc(W.payPct)}，取小的）。`,
         "借多少：快速按鈕照你的額度算（額度的壹成、四分之壹、壹半），也可以按「自己輸入金額」或「借滿」。"]],
       ["欠很多錢的時候", [
-        `財經專員梁安：錢包是負的，或沒還的借款加起來有 ${casNum(AD.minOwe || 1000000)} 以上，他會寄信給你、在借款頁給還款計畫。`,
+        `${CAS_ADVISOR.title}${CAS_ADVISOR.who}：錢包是負的，或沒還的借款加起來有 ${casNum(AD.minOwe || 1000000)} 以上，他會寄信給你、在借款頁給還款計畫。`,
         `延期：每筆借款最多延 ${AD.maxExt || 1} 次，要在到期前，多 ${AD.extendDays || 3} 天，手續費 ${pc(AD.feePct || 5)} 加進要還的錢。`,
-        "他也會建議先賣哪幾支股票來還（館內股先），每壹項都要你按「同意」才會動。"]],
+        "他也會建議先賣哪幾支股票來還（館內股先），每壹項都要你按「同意」才會動。",
+        "買基金、做屬性測驗是另壹位：理財專員阿利（標題列的「理專」）。他只介紹基金，不碰錢，也不管還款。"]],
     ] },
     { id: "bond", name: "館債", blocks: [
       ["怎麼買", [
@@ -1168,7 +1170,7 @@ SCREENS.bank = root => {
   const sv = tab === "fx" ? fxSide(lv || v) : lv || v; // 右欄：外匯頁的信用卡寫外匯的上限
   const tabs = h("div", { class: "bank-tabs", role: "tablist" }, TABS.filter(t => t[0] !== "fxa" || v.fxa).map(([id, name]) => h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "bank-tabbtn" + (id === tab ? " on" : "") + (lead && LEAD_OFF.has(id) ? " off" : ""), "aria-disabled": lead && LEAD_OFF.has(id) ? "true" : null, onClick: () => { if (lead && LEAD_OFF.has(id)) { leadNo(); return; } if (id === "auction") { go("gallery", { tab: "auction" }, { action: false }); return; } UI.bankTab = id; rerender(); } },
     h("span", { class: "bank-ti", html: TAB_ICON[id] }), h("span", null, name), id === "stock" && tab !== "stock" && v.stocks && v.stocks.list.some(x => x.fresh) ? h("i", { class: "bank-dot", "aria-label": "有股票的價格變了" }) : null)));
-  root.append(roomHead("Yuga Bot 銀行", v.econ ? `存錢有利息，借錢要還，買股票看行情。今天景氣：${v.econ.idx > 0.3 ? "好 ▲" : v.econ.idx < -0.3 ? "差 ▼" : "普通"}` : "存錢有利息，借錢要還。", helpBtn(v), plannerBtn()),
+  root.append(roomHead("Yuga Bot 銀行", v.econ ? `存錢有利息，借錢要還，買股票看行情。今天景氣：${v.econ.idx > 0.3 ? "好 ▲" : v.econ.idx < -0.3 ? "差 ▼" : "普通"}` : "存錢有利息，借錢要還。", helpBtn(v), plannerBtn(v.advisor && v.advisor.need)),
     leadBar(), tabs, // 店員、阿秤在銀行：頭像在房間頂上「這裡現在 N 人」那顆鈕，點開才看（11-22，ui_roomnow.js；原本兩張大卡插在這裡，手機上把財報推到螢幕外）
     // 示範資料要壹眼看得出來（11-15 玩家：「進到銀行好像持倉變成官方還是別人的了」——其實是連不上時的示範資料，手機版又把那行藏起來了）：
     //   上面壹條紅色橫幅（手機也顯示）＋整頁斜的「示範資料」浮水印（.bank-stage.is-demo）

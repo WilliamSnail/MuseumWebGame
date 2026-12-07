@@ -56,7 +56,7 @@ const HOLDERS = {
   "bank/invest.js": "館方兩個池子（house.inv）：ivPegSync 照 peg.ev、ivSplitSync 照除權",
   "stock/in.js": "館內股（w.stk 的館內那份）：館內五家店沒有換比例、除權",
   "bank/debt.js": "只讀（賣股還債，先 casStockFix、casInFix）",
-  "bank/advisor.js": "只讀（財經專員看持股）",
+  "bank/advisor.js": "只讀（還款專員看持股）",
   "casino/fund.js": "基金搬家（casFundMigrate）把舊跟單帳戶的 stk.own、frac、cost 併進基金的帶單帳戶；帶單帳戶也是 w.cp.lead 的 stk，換比例、除權跟著 casStockPegSync、casStockDivSync（copy.js 的 casCopyTouch 走過）",
   "casino/art.js": "不是股票（館藏的畫 house.art.own）",
   "casino/auction.js": "不是股票（拍賣的畫）",

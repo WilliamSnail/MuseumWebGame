@@ -7,6 +7,7 @@ import { NET } from "../../core/net_firebase.js";
 import { bankSfx } from "../../fx/bank_sfx.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { casNum, casPx } from "../../../../shared/casino/core.js";
+import { CAS_ADVISOR } from "../../../../shared/bank/advisor.js";
 import { casTradeView } from "../../../../shared/stock/lev.js";
 import { OUT_STOCKS } from "../../../../shared/stock/text.js";
 import { fxPair } from "../../../../shared/stock/fx.js";
@@ -354,5 +355,8 @@ export function copyHelp() {
       "基金帳戶能買賣館外股（台股、美股）和外匯，信用等級跟你自己的壹樣；錢包欠錢時不能新開槓桿。",
       "關掉「開放申購」：不收新申購，所有持有人自動排贖回，成交完才算關。",
       "公開的只有這檔基金的報酬、最大回檔、持股比例、最近 20 筆買賣、幾人持有。你看不到別人排隊中的申購、贖回。列表照名字排，不排名次。"]],
+    ["兩位專員", [
+      "理財專員阿利（銀行標題列的「理專」）：每天介紹壹檔基金，還有屬性測驗和公開說明書。他只介紹，不排名，也不碰錢。",
+      `${CAS_ADVISOR.title}${CAS_ADVISOR.who}：欠了不少錢才會出現在借款頁，談借款延期、賣股還債。基金的事不歸他。`]],
   ];
 }
