@@ -21,13 +21,13 @@ T("數值平衡 12-04 的洞：補上去的分鐘、報價時間沒前進的價�
   assert.ok(G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000 }, D, s.t(2)).ok);
   let doc = G.fxDocTick(s.doc, null, s.t(3)); G.casFxApply(s.house, doc); G.casFxSweep(s.w, s.house, D, s.t(3));
   assert.strictEqual(s.w.lev.pos.length, 0, "沒抓到的分鐘不成交");
-  const old = G.fxFromQuotes(Q, { t: { USDTWD: 1, USDJPY: 1, EURUSD: 1 } });
-  doc = G.fxDocTick(doc, G.fxFromQuotes(Q, { t: { USDTWD: 5, USDJPY: 5, EURUSD: 5 } }), s.t(4));
+  const qAt = ms => G.fxFromQuotes(Q, { t: { USDTWD: ms, USDJPY: ms, EURUSD: ms } }), old = qAt(s.t(1)); // 報價時間用真的時間（12-07 起看離現在多久）
+  doc = G.fxDocTick(doc, qAt(s.t(4) - 1000), s.t(4));
   doc = G.fxDocTick(doc, old, s.t(5)); G.casFxApply(s.house, doc);
   assert.ok(doc.days[D].gap.fx_usdtwd.includes(5), "報價時間倒退：標成不能成交");
   G.casFxSweep(s.w, s.house, D, s.t(5)); assert.strictEqual(s.w.lev.pos.length, 1, "第 4 分鐘是真的新價，成交");
   const no = s.w.lev.pos[0].no;
-  doc = G.fxDocTick(doc, G.fxFromQuotes(Q, { t: { USDTWD: 8, USDJPY: 8, EURUSD: 8 } }), s.t(6)); G.casFxApply(s.house, doc); // 有新價才能再下單（沒新價的那分鐘暫停）
+  doc = G.fxDocTick(doc, qAt(s.t(6) - 1000), s.t(6)); G.casFxApply(s.house, doc); // 有新價才能再下單（沒新價的那分鐘暫停）
   // 排隊開倉後馬上平：不是免費取消，會開了再平（付兩次價差）
   assert.ok(G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000 }, D, s.t(6)).ok);
   const q2 = s.w.fx.q[0].no; assert.ok(G.casFxClose(s.w, s.house, q2, D, s.t(6)).ok);
@@ -35,8 +35,8 @@ T("數值平衡 12-04 的洞：補上去的分鐘、報價時間沒前進的價�
   // 掛單取消：下一分鐘才生效
   assert.ok(G.casFxOrder(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000, px: 32990, days: 1 }, D, s.t(6)).ok);
   const o = s.w.fx.o[0]; assert.ok(G.casFxCancel(s.w, s.house, o.no, D, s.t(6)).ok); assert.strictEqual(s.w.fx.o.length, 1, "還在");
-  doc = G.fxDocTick(doc, G.fxFromQuotes(Object.assign({}, Q, { USDTWD: 32.98 }), { t: { USDTWD: 9, USDJPY: 9, EURUSD: 9 } }), s.t(7));
-  doc = G.fxDocTick(doc, G.fxFromQuotes(Q, { t: { USDTWD: 10, USDJPY: 10, EURUSD: 10 } }), s.t(8)); G.casFxApply(s.house, doc);
+  doc = G.fxDocTick(doc, G.fxFromQuotes(Object.assign({}, Q, { USDTWD: 32.98 }), { t: { USDTWD: s.t(7) - 1000, USDJPY: s.t(7) - 1000, EURUSD: s.t(7) - 1000 } }), s.t(7));
+  doc = G.fxDocTick(doc, qAt(s.t(8) - 1000), s.t(8)); G.casFxApply(s.house, doc);
   G.casFxSweep(s.w, s.house, D, s.t(8));
   assert.strictEqual(s.w.fx.o.length, 0); assert.ok(s.w.lev.pos.some(p => p.no === o.no), "取消那一分鐘的下一分鐘碰到了：照樣成交");
   assert.ok(no > 0);
@@ -248,13 +248,13 @@ T("日 K 長期保存", G => {
   assert.strictEqual(G.fxDailyCandles(old, "fx_usdtwd", last).length, G.FX_KEEP_DAYS);
   assert.strictEqual(Object.keys(G.fxDocTick(old, null, Date.UTC(2026, 3, 10, 2, 5)).daily).length >= G.FX_KEEP_DAYS, true);
 });
-T("幾分鐘沒有新報價（12-07）：單一分鐘不算停，超過 staleMin 分鐘才算；報價時間沒前進也算沒新價；新價來了歸零", G => {
+T("幾分鐘沒有新報價（12-07）：單一分鐘不算停，超過 staleMin 分鐘才算；太舊的報價也算沒新價；新價來了歸零", G => {
   const N = G.NUM.casino.fx.staleMin, t = m => at(D, 6, m), id = "fx_usdtwd";
   const q = m => G.fxFromQuotes(Q, { t: { USDTWD: t(m), USDJPY: t(m), EURUSD: t(m) } });
   let doc = G.fxDocTick(null, q(0), t(0));
   assert.ok(!doc.stale[id] && !G.fxStaleLong(doc, id)); assert.strictEqual(doc.ft[id], t(0)); assert.strictEqual(doc.lag[id], undefined);
-  for (let m = 1; m <= N; m++) { // 報價時間沒前進（來源每分鐘第 3～13 秒才換新，排程第 0～3 秒抓）
-    doc = G.fxDocTick(doc, q(0), t(m));
+  for (let m = 1; m <= N; m++) { // 來源一直給第 -1 分鐘的舊價（離現在兩分鐘以上）
+    doc = G.fxDocTick(doc, q(-1), t(m));
     assert.strictEqual(doc.stale[id], true); assert.strictEqual(doc.lag[id], m);
     assert.strictEqual(G.fxStaleLong(doc, id), false, "第 " + m + " 分鐘還不算停");
     assert.ok(doc.days[D].gap[id].includes(G.fxIdx(t(m))), "照樣記在 gap：不拿來成交");
@@ -276,6 +276,26 @@ T("外匯下單：單一分鐘沒新價照樣排得進去，等新價才成交�
   G.casFxSweep(s.w, s.house, D, s.t(3)); assert.strictEqual(s.w.lev.pos.length, 0, "沒新價的那一分鐘不成交");
   for (let m = 4; m <= 3 + N; m++) miss(m);
   assert.strictEqual(G.casFxOpen(s.w, s.house, A, D, s.t(3 + N)).reason, G.CAS_FX.stale);
+});
+T("算不算新報價（決定 0185）：看報價時間離現在多久，不看有沒有比上一次新；倒退的不算；設 0 退回舊規則", G => {
+  const MAX = G.NUM.casino.fx.quoteMaxAgeSec * 1000, t = m => at(D, 6, m), id = "fx_usdtwd", idx = m => G.fxIdx(t(m));
+  const q = (ms, usd) => G.fxFromQuotes(Object.assign({}, Q, { USDTWD: usd || Q.USDTWD }), { t: { USDTWD: ms, USDJPY: ms, EURUSD: ms } });
+  assert.ok(MAX >= 70000 && MAX < 120000, "正常的報價離現在 1～64 秒，兩分鐘前的是 121 秒以上：上限要夾在中間");
+  let doc = G.fxDocTick(null, q(t(0) - 61000), t(0) + 1000); // 第 0 分鐘 +1 秒抓到「上一分鐘」的時間：新
+  assert.ok(!doc.stale[id]);
+  doc = G.fxDocTick(doc, q(t(1), 33.01), t(1) + 4000); // 第 1 分鐘晚一點抓，拿到「這一分鐘」的時間：新
+  assert.ok(!doc.stale[id]); assert.strictEqual(doc.px[id], 33010);
+  doc = G.fxDocTick(doc, q(t(1), 33.02), t(2) + 1000); // 第 2 分鐘早抓，又拿到同一個時間（61 秒前）、價是最新的：舊規則丟掉，新規則算新
+  assert.ok(!doc.stale[id], "同一個報價時間、離現在 61 秒：算新"); assert.strictEqual(doc.px[id], 33020); assert.ok(!doc.days[D].gap[id].includes(idx(2)));
+  doc = G.fxDocTick(doc, q(t(1), 33.03), t(3) + 1000); // 第 3 分鐘還是那個時間（121 秒前）：太舊
+  assert.strictEqual(doc.stale[id], true, "兩分鐘前的價不算新"); assert.strictEqual(doc.px[id], 33020, "價不更新"); assert.ok(doc.days[D].gap[id].includes(idx(3)), "不拿來成交");
+  doc = G.fxDocTick(doc, q(t(4)), t(4) + 1000); assert.ok(!doc.stale[id]);
+  doc = G.fxDocTick(doc, q(t(4) - 30000), t(5) + 1000); // 倒退回比上一次用過的還舊的時間（離現在 91 秒，沒超過上限）：不算
+  assert.strictEqual(doc.stale[id], true, "比上一次用過的舊：不算新");
+  doc = G.fxDocTick(doc, G.fxFromQuotes(Q), t(6)); assert.ok(!doc.stale[id], "沒有報價時間（沒給 meta）：照舊算新");
+  G.NUM.casino.fx.quoteMaxAgeSec = 0; // 退回舊規則：一定要比上一次新
+  let d2 = G.fxDocTick(null, q(t(0)), t(0)); d2 = G.fxDocTick(d2, q(t(0)), t(1));
+  assert.strictEqual(d2.stale[id], true, "舊規則：同一個報價時間不算新");
 });
 console.log(`${pass} passed, ${fail} failed（外匯）`);
 process.exit(fail ? 1 : 0);

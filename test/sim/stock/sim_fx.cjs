@@ -217,7 +217,7 @@ function money() {
 function holes() {
   const { load } = require("../../load_shared.cjs");
   const D = "2026-12-04", at = m => Date.UTC(2026, 11, 3, 22, m); // 台北 12-04 06:00 起第 m 分鐘
-  const run = fn => { const G = load(); G.NUM.casino.grants = []; return fn(G); };
+  const run = fn => { const G = load(); G.NUM.casino.grants = []; G.NUM.casino.fxm.closeOld = false; return fn(G); }; // 走舊的主錢包路徑（12-06 closeOld 打開後主錢包不能開新單，這支就跑不動了；帶單、跟單的小錢包還在用同一套規則）
   const world = (G, upto = 2) => {
     const house = G.casHouseFix(G.casHouseNew(), D).house; G.casStockHouseFix(house);
     const w = G.casWalletFix(G.casWalletNew(), D); w.chips = 100000000;
@@ -255,6 +255,16 @@ function holes() {
     G.casFxOpen(s.w, s.house, order, D, at(2)); s.tick(3, null); s.step(3);
     const p = s.w.lev.pos[0];
     say(!!p, "那一分鐘抓不到價（標未更新），排隊單照樣用舊價成交", `成交價 ${p ? p.entry : "—"}；應該等到有新的價`); });
+  // 12-07 決定 0185：算不算新報價改看「報價時間離現在多久」。來源的報價時間只到分鐘
+  const tq = (G, s, m, usd, ago) => { const qt = at(m) - ago * 1000; s.doc = G.fxDocTick(s.doc, G.fxFromQuotes({ USDTWD: usd, USDJPY: 160, EURUSD: 1.08 }, { t: { USDTWD: qt, USDJPY: qt, EURUSD: qt } }), at(m)); G.casFxApply(s.house, s.doc); };
+  run(G => { const s = world(G);
+    G.casFxOpen(s.w, s.house, order, D, at(2)); tq(G, s, 3, 33.1, 121); s.step(3);
+    const p = s.w.lev.pos[0];
+    say(!!p, "來源給兩分鐘前的價（報價時間離現在 121 秒），排隊單用它成交", `成交價 ${p ? p.entry : "—"}；上限 ${G.NUM.casino.fx.quoteMaxAgeSec} 秒，超過的不拿來成交`); });
+  run(G => { const s = world(G);
+    tq(G, s, 3, 33, 1); G.casFxOpen(s.w, s.house, order, D, at(3)); tq(G, s, 4, 33.02, 61); s.step(4); // 第 4 分鐘早抓，拿到跟第 3 分鐘同一個報價時間、價是新的
+    const p = s.w.lev.pos[0];
+    console.log(`ℹ 對照　同一個報價時間連兩分鐘（離現在 61 秒、價是新的）：${p ? "成交在 " + p.entry + "（新規則算新報價）" : "不成交（舊規則）"}`); });
 }
 
 (async () => {
