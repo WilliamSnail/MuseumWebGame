@@ -16,10 +16,10 @@ const doc = o => Object.assign({ day: "2026-11-25", openIdx: 0, closed: false, f
   await T("組字：遊戲名＋代號、漲跌、美元價（前面加 $，11-28）；指數另外壹行；漲跌各列在自己的行；家數；週五寫下週壹", () => {
     const t = G.dcUsCloseText(doc({ day: "2026-11-27" }), NAMES, G.US_IDS, true, SYMS);
     assert.ok(t.includes("晨間行情") && t.includes("美東 11-27，提早收盤"), t);
-    assert.ok(t.includes(`📊 ${NAMES.nightindex} QQQ　$633.93（▼0.7%）`), t);
-    assert.ok(/📈 漲得最兇：\n.+AMD ▲1\.5%（\$406\.03）/.test(t), t);
-    assert.ok(/📉 跌得最深：\n.+NVDA ▼3\.9%（\$149\.30）\n.+GME ▼1\.9%（\$26\.97）/.test(t), t);
-    assert.ok(t.includes("4 支裡，漲 1 支、跌 2 支、平 1 支。價格是美元；館內匯率 32.93。"), t);
+    assert.ok(t.startsWith("## 🌅 Yuga Bot 銀行　晨間行情\n") && t.endsWith("\n-# ——Yuga Bot 銀行") && !t.includes("\n\n\n"), t); // 排版 12-07：標題 ##、署名小字、不連空兩行
+    assert.ok(t.includes(`📊 **${NAMES.nightindex} QQQ　$633.93（▼0.7%）**\n-# 4 支裡，漲 1 支、跌 2 支、平 1 支。\n\n📈 漲得最兇\n`), t);
+    assert.ok(/📈 漲得最兇\n> .+AMD ▲1\.5%（\$406\.03）\n\n📉 跌得最深\n/.test(t), t);
+    assert.ok(/📉 跌得最深\n> .+NVDA ▼3\.9%（\$149\.30）\n> .+GME ▼1\.9%（\$26\.97）\n-# 價格是美元；館內匯率 32\.93。\n\n💬 /.test(t), t);
     assert.ok(t.includes("下週壹傍晚盤前"), "11-27 是週五");
     assert.ok(!/一/.test(t), "用壹不用一");
   });
@@ -45,7 +45,7 @@ const doc = o => Object.assign({ day: "2026-11-25", openIdx: 0, closed: false, f
   await T("兩個指數（11-28 加 SPY）：都在最上面各壹行、不算進漲跌排行和家數", () => {
     const d = doc({ R: Object.assign({}, doc().R, { bigindex: { px: 728.29 } }), prevReal: Object.assign({}, doc().prevReal, { bigindex: 725 }) });
     const t = G.dcUsCloseText(d, NAMES, G.US_IDS, false, Object.assign({ bigindex: "SPY" }, SYMS));
-    assert.ok(t.includes(`📊 ${NAMES.nightindex} QQQ　$633.93（▼0.7%）\n📊 ${NAMES.bigindex} SPY　$728.29（▲0.5%）\n📈`), t);
+    assert.ok(t.includes(`📊 **${NAMES.nightindex} QQQ　$633.93（▼0.7%）**\n📊 **${NAMES.bigindex} SPY　$728.29（▲0.5%）**\n-# 4 支裡`), t);
     assert.ok(t.includes("4 支裡"), t);
   });
   await T("今日館訊那邊：同壹個時間、排在後面；抓到今天的字就發，日期不對或空字串就不發", async () => {

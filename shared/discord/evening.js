@@ -4,7 +4,7 @@
 // 誰叫：functions/stock/div.js 的 stockDivTick（台灣每小時 :17），18:17 那次組字寫進 discordOutbox/evening-日期（同壹天只發壹次）。
 
 import { casFxaOn } from "../stock/fxa_wallet.js";
-import { US_INDEX_IDS, dcFxNote, usdFmt } from "./us_close.js";
+import { US_INDEX_IDS, dcFxNote, dcRank, dcSmall, usdFmt } from "./us_close.js";
 const evOk = v => typeof v === "number" && isFinite(v) && v > 0;
 const evFmt = n => (n >= 100 ? Math.round(n).toLocaleString("en-US") : (Math.round(n * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }));
 const evPct = r => `${r >= 0 ? "▲" : "▼"}${Math.abs(r * 100).toFixed(1)}%`;
@@ -49,11 +49,14 @@ function evRows(doc, day, ids, names, syms, usd) {
   }).filter(Boolean);
   return rows.length >= 3 ? rows : null;
 }
-function evBlock(rows, L) {
+// 壹個市場的內容（排版照 us_close.js 的零件，12-07）：家數（小字）、空壹行、漲得最兇壹塊、空壹行、跌得最深壹塊；note 有給就在最後多壹行小字（美股的匯率）
+function evBlock(rows, L, note) {
   const s = rows.slice().sort((a, b) => b.r - a.r), up = s.filter(x => x.r > 0.0005), dn = s.filter(x => x.r < -0.0005);
   const line = x => `${x.name} ${evPct(x.r)}（${x.usd ? usdFmt(x.px) : evFmt(x.px)}）`, ups = up.slice(0, 3), dns = s.slice().reverse().filter(x => x.r < -0.0005).slice(0, 3);
-  L.push("📈 漲得最兇：", ...(ups.length ? ups.map(line) : ["沒有壹支在漲"]));
-  L.push("📉 跌得最深：", ...(dns.length ? dns.map(line) : ["沒有壹支在跌"]));
+  L.push(dcSmall(`${s.length} 支裡，漲 ${up.length} 支、跌 ${dn.length} 支、平 ${s.length - up.length - dn.length} 支。`), "");
+  L.push(...dcRank("📈 漲得最兇", ups.map(line), "沒有壹支在漲"), "", ...dcRank("📉 跌得最深", dns.map(line), "沒有壹支在跌"));
+  if (note) L.push(dcSmall(note));
+  L.push("");
   return { n: s.length, up: up.length, dn: dn.length, avg: s.reduce((a, x) => a + x.r, 0) / s.length };
 }
 const evMood = avg => (avg > 0.003 ? 1 : avg < -0.003 ? -1 : 0);
@@ -64,23 +67,23 @@ export function dcEveningText(o) {
   const tw = evRows(o.tw, o.day, o.twIds, o.names, o.twSyms, false);
   const usAll = fx || casFxaOn() ? evRows(o.us, o.usDay, o.usIds, o.names, o.usSyms, true) : null;
   if (!tw && !usAll) return "";
-  const L = ["🌇 **Yuga Bot 銀行　傍晚行情**", tw && usAll ? "台股今天收攤了，館外的另壹邊剛醒。櫃台把兩本帳都攤開來：" : tw ? "台股今天收攤了。館外那壹邊今天休息，櫃台只攤開壹本帳：" : "館外的另壹邊剛醒。白天這邊今天沒開，櫃台只攤開壹本帳：", ""];
+  const L = ["## 🌇 Yuga Bot 銀行　傍晚行情", tw && usAll ? "台股今天收攤了，館外的另壹邊剛醒。櫃台把兩本帳都攤開來：" : tw ? "台股今天收攤了。館外那壹邊今天休息，櫃台只攤開壹本帳：" : "館外的另壹邊剛醒。白天這邊今天沒開，櫃台只攤開壹本帳：", ""];
   let a = null, b = null;
   if (tw) {
-    L.push(`🏮 **台股收盤**（${o.day.slice(5)}）`);
+    L.push(`### 🏮 台股收盤（${o.day.slice(5)}）`);
     const ix = o.twIdx; // 大盤（翊文 11-27「台股能不能再加個大盤」）：證交所的加權指數，遊戲裡沒有這支股票，只寫點數和漲跌
-    if (ix && evOk(ix.px) && evOk(ix.prev)) L.push(`📊 島上大盤（加權指數）　${evFmt(ix.px)}（${evPct(ix.px / ix.prev - 1)}）`);
-    a = evBlock(tw, L); L.push(`${a.n} 支裡，漲 ${a.up} 支、跌 ${a.dn} 支、平 ${a.n - a.up - a.dn} 支。`, ""); }
+    if (ix && evOk(ix.px) && evOk(ix.prev)) L.push(`📊 **島上大盤（加權指數）　${evFmt(ix.px)}（${evPct(ix.px / ix.prev - 1)}）**`);
+    a = evBlock(tw, L); }
   if (usAll) {
     const idxs = usAll.filter(x => US_INDEX_IDS.includes(x.id)), rest = usAll.filter(x => !US_INDEX_IDS.includes(x.id));
-    L.push("🌙 **美股盤前**（價還在動）");
-    for (const x of idxs) L.push(`📊 ${x.name}　${usdFmt(x.px)}（${evPct(x.r)}）`);
-    b = evBlock(rest, L); L.push(`${b.n} 支裡，漲 ${b.up} 支、跌 ${b.dn} 支、平 ${b.n - b.up - b.dn} 支。${casFxaOn() ? dcFxNote(o.fxDoc) : `價格是美元；館內匯率 ${fx}。`}`, "");
+    L.push("### 🌙 美股盤前（價還在動）");
+    for (const x of idxs) L.push(`📊 **${x.name}　${usdFmt(x.px)}（${evPct(x.r)}）**`);
+    b = evBlock(rest, L, casFxaOn() ? dcFxNote(o.fxDoc) : `價格是美元；館內匯率 ${fx}。`);
   }
   const T = EVENING_TALK, m1 = a ? evMood(a.avg) : null, m2 = b ? evMood(b.avg) : null;
   const key = !a ? "usOnly" : !b ? "twOnly" : m1 > 0 && m2 > 0 ? "bothUp" : m1 < 0 && m2 < 0 ? "bothDown" : m1 <= 0 && m2 > 0 ? "twDownUsUp" : m1 > 0 && m2 <= 0 ? "twUpUsDown" : m1 < 0 || m2 < 0 ? "bothDown" : "calm";
   L.push(`💬 ${evPick(T[key], o.day)}`, "");
   if (usAll && o.early) L.push("⏰ 美股今天提早收盤，台灣時間凌晨就收攤，要買要賣別睡太早。");
-  L.push("——Yuga Bot 銀行");
+  L.push(dcSmall("——Yuga Bot 銀行"));
   return L.join("\n");
 }
