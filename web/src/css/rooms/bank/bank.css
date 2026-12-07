@@ -852,3 +852,22 @@ body[data-screen="bank"] #room { background: none; }
   .screen.bank-onescreen > .bank-tabs { margin-bottom: 0; }
 }
 @media (max-width: 760px) and (orientation: portrait) { .bank-fx-title { margin-top: 4px; } }
+
+/* 手機直拿：頁籤只留四個常用的＋「更多」，其他從下面升起的分組選單點（翊文 12-07 選 A；前綴 bank-more-，電腦不顯示「更多」、十個頁籤全排） */
+.bank-tabmore { display: none; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.bank-onescreen > .bank-tabs { overflow: visible; }
+  .bank-tabs .bank-tab-sub { display: none; }
+  .bank-tabs .bank-tabbtn { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 4px; }
+  .bank-tabs .bank-tabmore { display: inline-flex; gap: 4px; }
+}
+.mini-layer.bank-more-layer { align-items: flex-end; padding: 0; }
+.mini-card.bank-more { width: 100%; max-width: none; margin: 0; padding: 10px 16px 18px; border-radius: 14px 14px 0 0; border: 0; border-top: 2px solid var(--bank-gold, #D6B25E); background: #142036; color: var(--bank-text, #EEF1F6); display: grid; gap: 6px; }
+.bank-more > h2 { margin: 0; font-size: var(--type-head, 1.05rem); color: var(--bank-gold-hi, #F3DFA6); }
+.bank-more-g { margin: 6px 0 0; font-size: var(--type-small, .75rem); color: var(--bank-mute, #A9B4C8); }
+.bank-more-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bank-more-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 6px; white-space: nowrap; border: 1px solid var(--bank-gold, #D6B25E); border-radius: 6px; background: linear-gradient(180deg, #2A3C5E, #1D2B45); color: var(--bank-gold-hi, #F3DFA6); font-weight: 700; font-size: var(--type-body, .875rem); }
+.bank-more-btn.on { background: linear-gradient(180deg, #F0D995, #C8A25A 48%, #A07C34); color: #1D2B45; }
+.bank-more-btn.off { opacity: .45; }
+.bank-more-btn .bank-ti svg { width: 16px; height: 16px; }
+.bank-more-close { justify-self: end; margin-top: 6px; }

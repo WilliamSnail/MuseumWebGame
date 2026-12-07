@@ -26,7 +26,7 @@ import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadView
 import { inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, sellPer, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
 import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
 import { actDone } from "../../panels/ui_story.js";
-import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
+import { SUB_TAB, moreSheet } from "./bank_more.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
 
 const fp = casPx; // 股價（小數兩位；決定 0108）
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
@@ -1168,8 +1168,13 @@ SCREENS.bank = root => {
   const body = trading ? (lv ? PANES[tab](lv) : h("p", { class: "bank-demo" }, "正在拿基金帳戶的資料……")) : PANES[tab](v);
   root.classList.toggle("bank-lead", lead);
   const sv = tab === "fx" ? fxSide(lv || v) : lv || v; // 右欄：外匯頁的信用卡寫外匯的上限
-  const tabs = h("div", { class: "bank-tabs", role: "tablist" }, TABS.filter(t => t[0] !== "fxa" || v.fxa).map(([id, name]) => h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "bank-tabbtn" + (id === tab ? " on" : "") + (lead && LEAD_OFF.has(id) ? " off" : ""), "aria-disabled": lead && LEAD_OFF.has(id) ? "true" : null, onClick: () => { if (lead && LEAD_OFF.has(id)) { leadNo(); return; } if (id === "auction") { go("gallery", { tab: "auction" }, { action: false }); return; } UI.bankTab = id; rerender(); } },
-    h("span", { class: "bank-ti", html: TAB_ICON[id] }), h("span", null, name), id === "stock" && tab !== "stock" && v.stocks && v.stocks.list.some(x => x.fresh) ? h("i", { class: "bank-dot", "aria-label": "有股票的價格變了" }) : null)));
+  const list = TABS.filter(t => t[0] !== "fxa" || v.fxa), offOf = id => lead && LEAD_OFF.has(id);
+  const pick = id => { if (offOf(id)) { leadNo(); return; } if (id === "auction") { go("gallery", { tab: "auction" }, { action: false }); return; } UI.bankTab = id; rerender(); };
+  const fresh = id => id === "stock" && tab !== "stock" && v.stocks && v.stocks.list.some(x => x.fresh);
+  const subOn = SUB_TAB.has(tab), subName = (TABS.find(t => t[0] === tab) || [])[1];
+  const tabs = h("div", { class: "bank-tabs", role: "tablist" }, list.map(([id, name]) => h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "bank-tabbtn" + (id === tab ? " on" : "") + (offOf(id) ? " off" : "") + (SUB_TAB.has(id) ? " bank-tab-sub" : ""), "aria-disabled": offOf(id) ? "true" : null, onClick: () => pick(id) },
+    h("span", { class: "bank-ti", html: TAB_ICON[id] }), h("span", null, name), fresh(id) ? h("i", { class: "bank-dot", "aria-label": "有股票的價格變了" }) : null)),
+    h("button", { type: "button", class: "bank-tabbtn bank-tabmore" + (subOn ? " on" : ""), "aria-haspopup": "dialog", onClick: () => moreSheet(list, tab, pick, offOf, TAB_ICON) }, h("span", null, subOn ? subName : "更多"), h("i", { "aria-hidden": "true" }, "▾"))); // 手機直拿：只留四個常用的，其他收進「更多」（翊文 12-07 選 A；電腦還是十個全排）
   root.append(roomHead("Yuga Bot 銀行", v.econ ? `存錢有利息，借錢要還，買股票看行情。今天景氣：${v.econ.idx > 0.3 ? "好 ▲" : v.econ.idx < -0.3 ? "差 ▼" : "普通"}` : "存錢有利息，借錢要還。", helpBtn(v), plannerBtn(v.advisor && v.advisor.need)),
     leadBar(), tabs, // 店員、阿秤在銀行：頭像在房間頂上「這裡現在 N 人」那顆鈕，點開才看（11-22，ui_roomnow.js；原本兩張大卡插在這裡，手機上把財報推到螢幕外）
     // 示範資料要壹眼看得出來（11-15 玩家：「進到銀行好像持倉變成官方還是別人的了」——其實是連不上時的示範資料，手機版又把那行藏起來了）：
