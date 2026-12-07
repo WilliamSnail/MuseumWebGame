@@ -82,7 +82,16 @@ T("下單的檢查：同一種錢、看不懂、太少、不夠、沒新價、�
   assert.ok(!sw({ from: "USD", to: "TWD", amt: 1 }).ok);
   s.w.chips = 500; assert.ok(!sw({ from: "TWD", to: "USD", amt: 5000 }).ok);
   assert.strictEqual(G.casFxaSwap(s.w, s.house, { from: "TWD", to: "USD", amt: 500 }, D, s.t(30)).reason, G.CAS_FXA.stale, "匯率很久沒更新");
-  s.tick(3, null); assert.strictEqual(sw({ from: "TWD", to: "USD", amt: 5000 }).reason, G.CAS_FXA.stale);
+  // 單一分鐘沒新價不擋（12-07 翊文買美股被擋）：排得進去，但那一分鐘不成交；連續超過 staleMin 分鐘才擋；新價來了才成交
+  const N = G.NUM.casino.fx.staleMin, ask = m => G.casFxaSwap(s.w, s.house, { from: "TWD", to: "USD", amt: 5000 }, D, s.t(m));
+  s.w.chips = 100000;
+  s.tick(3, null); const one = ask(3); assert.ok(one.ok, one.reason);
+  s.sweep(3); assert.strictEqual(s.w.fxa.q.length, 1, "沒新價的那一分鐘不成交");
+  for (let m = 4; m < 3 + N; m++) s.tick(m, null);
+  assert.ok(ask(2 + N).ok, "連續 " + N + " 分鐘還不擋");
+  s.tick(3 + N, null); assert.strictEqual(ask(3 + N).reason, G.CAS_FXA.stale, "超過 staleMin 分鐘才擋");
+  s.sweep(3 + N); assert.strictEqual(s.w.fxa.q.length, 2, "一直沒新價：兩張都還排著");
+  s.tick(4 + N); s.sweep(4 + N); assert.strictEqual(s.w.fxa.q.length, 0, "新價來了才成交");
 });
 T("上限：只擋台幣換外幣、排著的算進去、隨信用放大", G => {
   const s = world(G), lim = G.NUM.casino.fxa.capLimit, sw = a => G.casFxaSwap(s.w, s.house, a, D, s.t(2));

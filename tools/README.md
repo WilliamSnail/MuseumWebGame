@@ -24,7 +24,7 @@
 | `tools/assets/` | 素材：*.py、flat_prompts、svg_preview、sfx_add |
 | `tools/dev/` | 開發和實測：12-05 起分三組子資料夾 `qa/`（qa_*）、`emu/`（emu_*、emulators、local_game）、`shot/`（shot*）；其他留第一層：perf_idle、wt_clean、clean_stale（搬家前的舊檔，ship 會跑）、new_worktree、now、edit_lib、apply_edits、tune、move_paths（搬檔改名，順便改所有引用）、rename_names（改檔名，連只寫檔名的引用一起改，歷史不改，寫進 docs/規則/改名對照.md）、split_doc（大文件照段落拆，原檔留當索引） |
 | `tools/check/fail_report.cjs` | `npm run fail:check`：每日排程看「自動流程失敗通報」、留言回報（12-06） |
-| `tools/fb/` | 正式 Firebase 的固定動作：fb_run、fb_task、fn_latency（fn-latency 量冷啟動的算法）、fxa_audit（外資帳戶對帳的算法，fb_task 的 fxa-audit、每天定時的 daily-audit 用） |
+| `tools/fb/` | 正式 Firebase 的固定動作：fb_run、fb_task、fn_latency（fn-latency 量冷啟動的算法）、fxa_audit（外資帳戶對帳的算法，fb_task 的 fxa-audit、每天定時的 daily-audit 用）、fx_status（外匯每分鐘的匯率有幾分鐘沒新報價，stock-status 印的那一段） |
 
 模擬和回測腳本（*_sim.cjs、*_backtest.cjs）搬到 `test/sim/`。
 

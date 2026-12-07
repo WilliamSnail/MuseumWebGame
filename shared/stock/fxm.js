@@ -3,7 +3,7 @@
 //  舊的外匯單（w.lev.pos 裡 mk "fx"，壹筆壹筆各算）照舊走 fx_trade.js 到結束；帶單、跟單的小錢包也還是照舊（只用籌碼）。
 import { NUM } from "../core/config.js";
 import { casFill, casNum } from "../casino/core.js";
-import { FX_IDS, FX_PAIRS, fxOpenDay, fxPair, fxPrevClose } from "./fx.js";
+import { FX_IDS, FX_PAIRS, fxOpenDay, fxPair, fxPrevClose, fxStaleLong } from "./fx.js";
 import { fxqDayOk, fxqLegs, fxqOpenAdd } from "./fx_queue.js";
 import { casLevFix, casLevGapWhy, casLevLevel, casLevMaxLev } from "./lev.js";
 import { casFxaBlocked, fxaCap } from "./fxa.js";
@@ -17,7 +17,7 @@ const fmNum = v => Number(String(v == null ? "" : v).replace(/[,，\s]/g, ""));
 // 這一對現在的價：{ px, idx, open, stale }
 export function fxmNow(house, day, id) {
   const D = house && house._fx, a = fxmSerOf(D, day, id), px = a && a.length ? a[a.length - 1] : 0;
-  return { px, idx: a && a.length ? a.length - 1 : 0, open: !!(D && fxOpenDay(day) && px > 0), stale: !!(D && D.stale && D.stale[id]) };
+  return { px, idx: a && a.length ? a.length - 1 : 0, open: !!(D && fxOpenDay(day) && px > 0), stale: fxStaleLong(D, id) }; // 超過 staleMin 分鐘沒新報價才算（12-07）
 }
 const fmPxNow = (house, id) => { const D = house && house._fx; return D && D.px && D.px[id] > 0 ? D.px[id] : 0; };
 // 帳戶現在的樣子（中間價）：{ r, E: { col, unreal, eq }, im, free }
@@ -91,7 +91,7 @@ export function casFxmSwap(w, house, args, day, t) {
   if (from === to) return { ok: false, reason: T.swapSame };
   const legs = fxqLegs(from, to), Td = D && D.days && D.days[day];
   if (!fxqDayOk(day) || !fxOpenDay(day) || !Td) return { ok: false, reason: T.halt };
-  if (legs.some(id => !fxmSerOf(D, day, id) || !fxmSerOf(D, day, id).length || (D.stale && D.stale[id]))) return { ok: false, reason: T.stale };
+  if (legs.some(id => !fxmSerOf(D, day, id) || !fxmSerOf(D, day, id).length || fxStaleLong(D, id))) return { ok: false, reason: T.stale };
   const have = Math.max(0, F.bal[from] - fxmReserved(F)[from]), r = fxmRates(house);
   let n = A.amt === "max" ? have : from === "TWD" ? Math.floor(fmNum(A.amt)) : fxaMinor(from, fmNum(A.amt));
   if (!(n > 0)) return { ok: false, reason: T.amtBad };

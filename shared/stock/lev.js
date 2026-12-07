@@ -40,7 +40,7 @@ import { CAS_STOCK_LEV } from "./lev_text.js";
 import { IN_IDS, casInAdvance, casInHouseFix, casInIdx, casInPrice, casInSecret, casInSeriesR } from "./in.js";
 import { casFeeText, casStockDivPx, casStockDivTaxPct, casStockFeePct, casStockHouseFix, casStockIdHalt, stBuyCost, stCents, stPx } from "./out.js";
 import { TW_IDS, US_IDS, mkLen, twIdx, usIdx } from "./tw.js";
-import { FX_IDS, fxIdx, fxNextReal, fxOpenDay, fxPair } from "./fx.js";
+import { FX_IDS, fxIdx, fxNextReal, fxOpenDay, fxPair, fxStaleLong } from "./fx.js";
 import { IN_STOCKS } from "./in_text.js";
 import { OUT_STOCKS } from "./text.js";
 import { casFxaFix, casFxaOn, fxaGet, fxaSpend } from "./fxa_wallet.js";
@@ -233,7 +233,7 @@ export function casLevSrc(house, day, t, secret = casInSecret()) {
       if (mk === "grp") return GS.now(id);
       if (mk === "fx") { // 外匯：今天每分鐘的價，最後一格是現在；週末休市；超過 maxLagMin 分鐘沒新價算落後
         const a = fxSer(id, day), last = a && a.length ? a[a.length - 1] : 0, idx = a && a.length ? a.length - 1 : 0, nowIdx = lqT(t) ? fxIdx(t) : idx;
-        return { px: last, idx, open: !!(FXD && fxOpenDay(day) && last > 0), cv: FXD && FXD.cv ? +FXD.cv[id] : 0, lag: a ? Math.max(0, nowIdx - idx) : null, stale: !!(FXD && FXD.stale && FXD.stale[id]) };
+        return { px: last, idx, open: !!(FXD && fxOpenDay(day) && last > 0), cv: FXD && FXD.cv ? +FXD.cv[id] : 0, lag: a ? Math.max(0, nowIdx - idx) : null, stale: fxStaleLong(FXD, id) };
       }
       if (mk === "in") {
         const pr = casInPrice(house, id, day, t, secret), ready = IH.day === day, idx = casInIdx(t);

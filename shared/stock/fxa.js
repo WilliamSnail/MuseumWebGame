@@ -10,7 +10,7 @@ import { NUM } from "../core/config.js";
 import { casWorldIn, casWorldOut } from "../casino/book.js";
 import { casFill, casNum } from "../casino/core.js";
 import { casCreditLevel } from "./credit.js";
-import { fxGameDay, fxIdx, fxOpenDay } from "./fx.js";
+import { fxGameDay, fxIdx, fxOpenDay, fxStaleLong } from "./fx.js";
 import { fxqAdd, fxqDayOk, fxqLegs, fxqNextAll, fxqOpenAdd, fxqTwd } from "./fx_queue.js";
 import { CAS_FXA, CAS_FXA_PAIRS } from "./fxa_text.js";
 import { FXA_IDS, casFxaFix, casFxaOn, casFxaRates, casFxaTwd, fxaDef, fxaGet, fxaMajor, fxaMinor, fxaOwned, fxaScale, fxaSpend, fxmBalOf } from "./fxa_wallet.js";
@@ -63,7 +63,7 @@ function fxaMinute(D, legs, day, t) {
 function fxaMarket(house, legs, day, t) {
   if (!fxqDayOk(day) || !fxOpenDay(day)) return { why: CAS_FXA.halt };
   const D = house && house._fx, T = D && D.days && D.days[day];
-  if (!T || !T.ser || legs.some(id => !Array.isArray(T.ser[id]) || !T.ser[id].length || (D.stale && D.stale[id]))) return { why: CAS_FXA.stale };
+  if (!T || !T.ser || legs.some(id => !Array.isArray(T.ser[id]) || !T.ser[id].length || fxStaleLong(D, id))) return { why: CAS_FXA.stale }; // 超過 NUM.casino.fx.staleMin 分鐘沒有新報價才擋（12-07）；成交只用新價
   const m = fxaMinute(D, legs, day, t), maxLag = +NUM.casino.stockLev.maxLagMin || 0;
   if (maxLag > 0 && m.now - m.last > maxLag) return { why: CAS_FXA.stale };
   const px = {}; for (const id of legs) px[id] = T.ser[id][T.ser[id].length - 1];
@@ -341,7 +341,7 @@ export function casFxaView(w, house, day, t) {
   });
   const pairs = CAS_FXA_PAIRS.map(([base, quote]) => {
     const rate = D && D.px && fxaCross(base, quote) ? fxaRate(D.px, base, quote) : R[quote] > 0 ? R[base] / R[quote] : 0;
-    return { id: base + "-" + quote, base, quote, rate, spread: fxaSpread(base, quote), open, stale: !D || fxqLegs(base, quote).some(id => !(D.px && D.px[id] > 0) || !!(D.stale && D.stale[id])) };
+    return { id: base + "-" + quote, base, quote, rate, spread: fxaSpread(base, quote), open, stale: !D || fxqLegs(base, quote).some(id => !(D.px && D.px[id] > 0) || fxStaleLong(D, id)) }; // 畫面的「不能換」跟伺服器同一個判斷（fxaMarket）
   });
   return {
     on: true, open, blocked: casFxaBlocked(w, day), cash: w.chips, curs, total: curs.reduce((a, x) => a + x.twd, 0), gain: F.gain,
