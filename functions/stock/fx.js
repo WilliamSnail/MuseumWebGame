@@ -41,7 +41,7 @@ export async function fxRun(nowMs) {
   try { const c = await fetchCnbc(); q = c.q; t = c.t; for (const k of Object.keys(q)) src[k] = "cnbc"; } catch (e) { err = e && e.message; }
   const miss = Object.keys(CNBC).filter(k => !(q[k] > 0));
   if (miss.length) { const y = await fetchYahoo(miss); Object.assign(q, y.q); Object.assign(t, y.t); for (const k of Object.keys(y.q)) src[k] = "yahoo"; }
-  const got = Object.keys(q).length ? fxFromQuotes(q, { t, src }) : null; // 報價時間沒前進、換了來源的價：照記、不拿來成交（shared/stock/fx.js 的 fxDocTick）
+  const got = Object.keys(q).length ? fxFromQuotes(q, { t, src }) : null; // 報價時間太舊（離現在超過 quoteMaxAgeSec）或倒退、換了來源的價：照記、不拿來成交（shared/stock/fx.js 的 fxDocTick）
   await db().runTransaction(async tx => {
     const s = await tx.get(docRef());
     const old = s.exists ? s.data() : null, doc = fxDocTick(old, got, nowMs);
