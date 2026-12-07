@@ -11,7 +11,7 @@ const FIX = JSON.parse(rd("web/src/core/mock/fixtures.json")).responses, SPEC = 
 const keyOf = (fn, d) => [fn, d && d.act, d && d.op].filter(Boolean).join(":");
 
 // 會動錢、改狀態、送出東西的動作：假伺服器不處理（要測規則請用模擬器登入）。新增動作要想過是只讀還是會改，只讀的放進 calls.json 錄下來
-const MUTATING = new Set(["casino:econ", "casino:pack", "casino:job", "casino:cellarFind", "casino:used", "casino:signWeek", "casino:wkclaim", "casino:tickets",
+const MUTATING = new Set(["casino:econ", "casino:pack", "casino:job", "casino:cellarFind", "casino:used", "casino:signWeek", "casino:wkclaim", "casino:risk", "casino:tickets",
   "casino:giver:heard", "casinoHoldem:act", "casinoHoldem:buyin", "casinoHoldem:tick", "casinoHoldem:npcWho", "casinoHoldem:npcInvite", "casinoTable:npcWho", "casinoTable:npcInvite"]);
 // 只讀、但假資料是手寫在 mock_net.js 的（不是錄的）
 const HAND = new Set(["casino:fx:chart"]);
