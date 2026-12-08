@@ -99,7 +99,7 @@ export function openPass(o = {}) {
     return tipOn(el, PASS_TIPS[id]);
   };
   const casOff = v => v.free || !UI.net || !NET.loggedIn; // 自由模式、沒登入：賭場在伺服器，看不到
-  const casLine = () => cas && cas.ok ? `${cas.copy && cas.copy.on ? "帶單中・" : ""}${cas.copy && cas.copy.follows ? `跟 ${cas.copy.follows} 位・` : ""}成就${cas.ach.have}／${cas.ach.total}${cas.wk ? `・本週收藏 ${cas.wk.got}／${cas.wk.total}` : ""}` : cas ? "現在讀不到" : "讀取中……";
+  const casLine = () => cas && cas.ok ? `${cas.risk ? cas.risk.name + "・" : ""}${cas.copy && cas.copy.on ? "開放申購中・" : ""}${cas.copy && cas.copy.follows ? `持有 ${cas.copy.follows} 檔基金・` : ""}成就${cas.ach.have}／${cas.ach.total}${cas.wk ? `・本週收藏 ${cas.wk.got}／${cas.wk.total}` : ""}` : cas ? "現在讀不到" : "讀取中……";
   const overviewPane = v => {
     loadCas(v);
     const x = v.visitor;
@@ -269,6 +269,7 @@ export function openPass(o = {}) {
         h("div", { class: "sp-go" }, casGo("賭場的財產", "props"), goBtn("展廳", () => navTo("hall"), "hall"))),
       cas.meals ? sec(`餐車　吃過 ${cas.meals.total} 份・${cas.meals.kinds} 種`, cas.meals.rows.length ? h("div", { class: "ps-chips" }, cas.meals.rows.map(m => chip(`${m.name} ×${m.n}`))) : h("p", { class: "sp-note" }, "還沒吃過。到賭場的餐車買壹份。"),
         cas.meals.left ? h("p", { class: "sp-note" }, `今天吃東西還能補 心情 ${cas.meals.left.mood}、理智 ${cas.meals.left.san}。`) : null, h("div", { class: "sp-go" }, casGo("餐車", "diner"))) : null,
+      cas.risk ? sec(`投資人風險屬性　${cas.risk.name}`, h("p", { class: "sp-note" }, `${cas.risk.tag}。${cas.risk.desc}`), h("p", { class: "sp-note" }, "這份測驗只是好玩，不影響任何事。想重做，到銀行找阿利。")) : null,
       cas.packs ? sec("大禮包和券", h("div", { class: "ps-stats" }, stat("今天還能開", `${cas.packs.left} 包`), stat("今天開了", `${cas.packs.opened} 包`), stat("手上的券", `${cas.packs.tickets} 張`)), h("div", { class: "sp-go" }, casGo("大禮包", "packs"))) : null,
       secT(`換小獎　這週換了 ${S.used} 次`, "swap", h("div", { class: "ps-stats" }, S.rows.map(r => stat(SWAP_NAME[r.id] || r.id, `還剩 ${r.left}／${r.perWeek}`))),
         S.tot ? h("p", { class: "sp-note" }, `從有紀錄以來，換過 ${S.tot.n} 次：${S.tot.rows.filter(r => r.n).map(r => `${SWAP_NAME[r.id] || r.id} ${r.n} 次`).join("、") || "還沒換過"}。`) : null,

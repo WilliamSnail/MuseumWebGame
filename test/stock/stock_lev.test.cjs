@@ -19,6 +19,13 @@ const fakeSrc = P => ({
 const IN = "food", TW = "handbrain", US = "greeneye";
 const pos = (G, o) => Object.assign({ no: 1, id: IN, mk: "in", side: "long", lev: 5, qty: 100, entry: 1000, notional: 100000, margin: 20000, fee: 0, day: D0, at: 0, chk: 0, px: 1000 }, o);
 const J = JSON.stringify;
+// 美股改用美金（決定 0177）打開時，自己的美股槓桿要有即時匯率、美金，開倉選用美金付
+function usdWallet(G, s) {
+  G.casFxApply(s.h, { days: {}, day: D0, idx: 0, px: { fx_usdtwd: 32000 } });
+  const cents = 100000000, chips = G.fxaChips(cents, 32);
+  G.fxaGet(s.w, s.h, "USD", cents, "swapIn", chips); G.casWorldIn(s.w, s.h, "fxaIn", chips);
+  return s;
+}
 
 T("NUM.casino.stockLev：5 倍、強平 50%、利息 0.15%、借券 0.3%、壹天 3 筆、15 分鐘、部位 2,000 萬、淨賺 1,000 萬、美股同台股 5 倍、行情落後 3 分鐘暫停新開", G => {
   const C = G.NUM.casino.stockLev;
@@ -250,34 +257,36 @@ T("莊家這邊的上限：館內股槓桿＋放空部位 ≤ max(莊家的錢 �
   const w2 = fresh(G, 500000000, 0); assert.ok(G.casLevOpen(w2.w, w2.h, { id: TW, side: "long", lev: 5, qty: 1 }, D0, at(D0, 10), fakeSrc({ px: { [TW]: 100000 }, idx: 0 })).ok, "台股對手是已知世界，莊家沒錢也可以");
 });
 
-T("美股照信用解鎖開做多、放空（同台股）；市場判斷", G => {
+T("美股照信用解鎖開做多、放空（同台股）；市場判斷（美股改用美金打開）", G => {
+  G.NUM.casino.fxa.on = true;
   G.NUM.casino.stockLev.levByCredit = [[0, 2], [2, 3], [4, 5]]; const src = fakeSrc({ px: { [US]: 66500 }, idx: 5 }), t = at(D0, 22, 40);
-  const s = fresh(G); // 信用 0 級：2×
-  const r = G.casLevOpen(s.w, s.h, { id: US, side: "long", lev: 2, qty: 1 }, D0, t, src); assert.ok(r.ok, r.reason); assert.strictEqual(r.pos.mk, "us");
-  const r2 = G.casLevOpen(s.w, s.h, { id: US, side: "short", lev: 2, qty: 1 }, D0, t + 1e8, src); assert.ok(r2.ok, r2.reason); assert.strictEqual(r2.pos.side, "short");
-  const r3 = G.casLevOpen(s.w, s.h, { id: US, side: "long", lev: 5, qty: 1 }, D0, t + 2e8, src); assert.ok(!r3.ok, "x"); assert.ok(r3.reason.includes("信用"), r3.reason);
-  const s5 = fresh(G); s5.w.lev = null; G.casLevFix(s5.w, D0); s5.w.lev.cr.pts = 20;
-  const r4 = G.casLevOpen(s5.w, s5.h, { id: US, side: "short", lev: 5, qty: 1 }, D0, t, src); assert.ok(r4.ok, r4.reason); assert.strictEqual(r4.pos.lev, 5);
+  const s = usdWallet(G, fresh(G)); // 信用 0 級：2×
+  const r = G.casLevOpen(s.w, s.h, { id: US, side: "long", lev: 2, qty: 1, pay: "usd" }, D0, t, src); assert.ok(r.ok, r.reason); assert.strictEqual(r.pos.mk, "us");
+  const r2 = G.casLevOpen(s.w, s.h, { id: US, side: "short", lev: 2, qty: 1, pay: "usd" }, D0, t + 1e8, src); assert.ok(r2.ok, r2.reason); assert.strictEqual(r2.pos.side, "short");
+  const r3 = G.casLevOpen(s.w, s.h, { id: US, side: "long", lev: 5, qty: 1, pay: "usd" }, D0, t + 2e8, src); assert.ok(!r3.ok, "x"); assert.ok(r3.reason.includes("信用"), r3.reason);
+  const s5 = usdWallet(G, fresh(G)); s5.w.lev = null; G.casLevFix(s5.w, D0); s5.w.lev.cr.pts = 20;
+  const r4 = G.casLevOpen(s5.w, s5.h, { id: US, side: "short", lev: 5, qty: 1, pay: "usd" }, D0, t, src); assert.ok(r4.ok, r4.reason); assert.strictEqual(r4.pos.lev, 5);
   assert.strictEqual(G.casLevMarket(US), "us"); assert.strictEqual(G.casLevMarket(TW), "tw"); assert.strictEqual(G.casLevMarket(IN), "in"); assert.strictEqual(G.casLevMarket("x"), null);
   const v = G.casStockLevView(s.w, s.h, D0, t, fakeSrc({ px: {}, idx: 0 })); assert.strictEqual(v.lev.byMarket.us, 2); assert.strictEqual(v.lev.usWhy, null);
 });
 
-T("行情落後超過 3 分鐘：台股、美股新開被擋；剛好 3 分鐘、沒資料可開；已開的部位平倉、停損、強平照常；館內股不受影響", G => {
+T("行情落後超過 3 分鐘：台股、美股新開被擋；剛好 3 分鐘、沒資料可開；已開的部位平倉、停損、強平照常；館內股不受影響（美股改用美金打開）", G => {
+  G.NUM.casino.fxa.on = true;
   const t = at(D0, 22, 40), mk = (id, lag, stale) => fakeSrc({ px: { [id]: 66500 }, idx: 5, lag: { [id]: lag }, stale: stale ? { [id]: true } : null });
   for (const id of [US, TW]) {
-    const s = fresh(G), op = lag => G.casLevOpen(s.w, s.h, { id, side: "long", lev: 2, qty: 1 }, D0, t, mk(id, lag));
+    const s = usdWallet(G, fresh(G)), op = lag => G.casLevOpen(s.w, s.h, { id, side: "long", lev: 2, qty: 1, pay: "usd" }, D0, t, mk(id, lag));
     let r = op(3.01); assert.ok(!r.ok && r.reason.includes("落後") && r.reason.includes("3 分鐘"), r.reason);
-    assert.ok(!G.casLevOpen(s.w, s.h, { id, side: "short", lev: 2, qty: 1 }, D0, t, mk(id, 10)).ok);
-    assert.ok(!G.casLevOpen(s.w, s.h, { id, side: "long", lev: 2, qty: 1 }, D0, t, mk(id, 0, true)).ok, "這段沒抓到真實價也擋");
+    assert.ok(!G.casLevOpen(s.w, s.h, { id, side: "short", lev: 2, qty: 1, pay: "usd" }, D0, t, mk(id, 10)).ok);
+    assert.ok(!G.casLevOpen(s.w, s.h, { id, side: "long", lev: 2, qty: 1, pay: "usd" }, D0, t, mk(id, 0, true)).ok, "這段沒抓到真實價也擋");
     assert.strictEqual(s.w.lev.pos.length, 0); assert.strictEqual(s.w.lev.opens.n, 0, "被擋不算開倉次數");
     assert.ok(op(3).ok, "剛好 3 分鐘可以"); 
-    const s2 = fresh(G); assert.ok(G.casLevOpen(s2.w, s2.h, { id, side: "long", lev: 2, qty: 1 }, D0, t, mk(id, null)).ok, "沒有落後資料（null）不擋");
+    const s2 = usdWallet(G, fresh(G)); assert.ok(G.casLevOpen(s2.w, s2.h, { id, side: "long", lev: 2, qty: 1, pay: "usd" }, D0, t, mk(id, null)).ok, "沒有落後資料（null）不擋");
     // 已開的部位：行情落後時照樣平倉
     const no = s.w.lev.pos[0].no, c = G.casLevClose(s.w, s.h, no, D0, t + 1e8, mk(id, 30)); assert.ok(c.ok, c.reason); assert.strictEqual(s.w.lev.pos.length, 0);
     const v = G.casStockLevView(s2.w, s2.h, D0, t, mk(id, 30)); assert.ok(v.lev.lagWhy[id].includes("落後"), "畫面知道哪檔暫停"); assert.strictEqual(v.lev.maxLagMin, 3);
   }
   const s = fresh(G), r = G.casLevOpen(s.w, s.h, { id: IN, side: "long", lev: 2, qty: 1 }, D0, at(D0, 12), fakeSrc({ px: { [IN]: 1000 }, idx: 28, lag: { [IN]: 99 } })); assert.ok(r.ok, r.reason);
-  const sl = fresh(G), src = fakeSrc({ px: { [US]: 1000 }, idx: 1, lag: { [US]: 0 } }); G.casLevOpen(sl.w, sl.h, { id: US, side: "long", lev: 5 > 2 ? 2 : 5, qty: 10, stop: 900 }, D0, t, src);
+  const sl = usdWallet(G, fresh(G)), src = fakeSrc({ px: { [US]: 1000 }, idx: 1, lag: { [US]: 0 } }); G.casLevOpen(sl.w, sl.h, { id: US, side: "long", lev: 5 > 2 ? 2 : 5, qty: 10, stop: 900, pay: "usd" }, D0, t, src);
   const lagged = fakeSrc({ px: { [US]: 880 }, idx: 2, lag: { [US]: 40 }, ser: { [US]: [1000, 1000, 880] }, day: D0 });
   assert.strictEqual(G.casLevSweep(sl.w, sl.h, D0, t + 6e4, lagged).length, 1, "落後時停損、強平照常");
 });

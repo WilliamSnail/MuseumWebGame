@@ -6,6 +6,7 @@
 //   npm run qa:copy -- --set 6 show 甲 乙                          這幾位的錢包、帶單帳戶、跟單帳戶（占比、槓桿、最高水位、欠的抽成）
 //   npm run qa:copy -- --set 6 book --save                         記下現在的全館總和當基準
 //   npm run qa:copy -- --set 6 book                                跟基準比（casBookGap，0 ＝ 帳對得上）
+// 部分贖回的整串情境（不用手動叫上面那些）：npm run qa:run -- --set 6 tools/dev/qa/qa_copy_redeem.cjs
 // 只連 127.0.0.1 的模擬器，碰不到正式的 Firebase。改過 shared/ 要先重開模擬器（或跑 tools/release/copy_shared.cjs）。
 const fs = require("fs"), os = require("os"), path = require("path"), { pathToFileURL } = require("url");
 const { load } = require("../../../test/load_shared.cjs");

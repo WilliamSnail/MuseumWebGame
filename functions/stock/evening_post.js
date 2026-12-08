@@ -9,6 +9,7 @@ import { taipeiDay } from "../shared/core/logic.js";
 import { OUT_NAMES_EMO } from "../shared/stock/text.js";
 import { TW_IDS, US_IDS, usEarlyClose, usNyDay } from "../shared/stock/tw.js";
 import { dcEveningText } from "../shared/discord/evening.js";
+import { casFxaOn } from "../shared/stock/fxa_wallet.js";
 import { DC_DIGEST_SITE, dcDigestPick, dcDigestText } from "../shared/discord/out.js";
 import { NOTICES, NOTICE_AREAS, noticeArea } from "../shared/game/notices.js";
 import { TW_SYMBOLS } from "./tw.js";
@@ -16,7 +17,7 @@ import { US_SYMBOLS } from "./us.js";
 import { outboxPut } from "../discord/out.js";
 
 export const EVENING_HOUR = 18; // 台灣幾點那次發（:17）
-export const DIGEST_MAX = 1000; // 合併時館訊那段最多幾個字（Discord 壹則 2000 字，傍晚行情約 700 字）
+export const DIGEST_MAX = 1000; // 合併時館訊那段最多幾個字（Discord 壹則 2000 字，傍晚行情約 800 字；12-07 重排後多了排版記號，test/discord/evening.test.cjs 會量合併後不超過 2000）
 const NAMES = OUT_NAMES_EMO; // 名字前面有 emoji（11-28）
 export const taipeiHour = ms => new Date(ms + 8 * 3600000).getUTCHours();
 
@@ -28,9 +29,9 @@ export async function fetchTaiex(nowMs, fetcher = fetch) {
     return a && a.d === taipeiDay(nowMs).split("-").join("") && px > 0 && prev > 0 ? { px, prev } : null;
   } catch (e) { return null; }
 }
-export function eveningText(tw, us, nowMs, twIdx) {
+export function eveningText(tw, us, nowMs, twIdx, fxDoc) {
   const usDay = usNyDay(nowMs);
-  return dcEveningText({ day: taipeiDay(nowMs), usDay, tw, us, twIdx, names: NAMES, twIds: TW_IDS, usIds: US_IDS, twSyms: TW_SYMBOLS, usSyms: US_SYMBOLS, early: usEarlyClose(usDay) });
+  return dcEveningText({ day: taipeiDay(nowMs), usDay, tw, us, twIdx, names: NAMES, twIds: TW_IDS, usIds: US_IDS, twSyms: TW_SYMBOLS, usSyms: US_SYMBOLS, early: usEarlyClose(usDay), fxDoc });
 }
 // 第壹次（還沒有 seen）：11-28 以前發布的公告都當成發過（11-27 以前每天 20:00 那則發過了）
 export const SEEN_BEFORE = "2026-11-28";
@@ -39,10 +40,10 @@ export function seenStart(seenDoc) {
   return NOTICES.filter(n => n && n.id && typeof n.publish === "string" && n.publish < SEEN_BEFORE).map(n => n.id);
 }
 // 組那壹則：{ text, picked }；兩邊都沒有回 text ""
-export function eveningPost(tw, us, seenIds, nowMs, twIdx) {
+export function eveningPost(tw, us, seenIds, nowMs, twIdx, fxDoc) {
   const day = taipeiDay(nowMs), picked = dcDigestPick(NOTICES, day, seenIds);
   const digest = picked.length ? dcDigestText(NOTICES, day, noticeArea, NOTICE_AREAS, picked, DIGEST_MAX) : "";
-  const market = eveningText(tw, us, nowMs, twIdx);
+  const market = eveningText(tw, us, nowMs, twIdx, fxDoc);
   const parts = [digest, market].filter(Boolean);
   return { text: parts.length ? parts.join("\n\n━━━━━━━━━━\n\n") + `\n\n🎟 入館：${DC_DIGEST_SITE}` : "", picked: picked.map(n => n.id) };
 }
@@ -50,7 +51,8 @@ export async function eveningRun(nowMs = Date.now(), dbx) {
   const D = dbx || getFirestore(), day = taipeiDay(nowMs), seenRef = D.doc("discordDigest/seen");
   const [a, b, c, ix] = await Promise.all([D.doc("stocksTw/latest").get(), D.doc("stocksUs/latest").get(), seenRef.get(), fetchTaiex(nowMs)]);
   const seen = seenStart(c.exists ? c.data() : null);
-  const { text, picked } = eveningPost(a.exists ? a.data() : null, b.exists ? b.data() : null, seen, nowMs, ix);
+  const fxs = casFxaOn() ? await D.doc("stocksFx/latest").get() : null; // 美股改用美金：行情寫即時匯率
+  const { text, picked } = eveningPost(a.exists ? a.data() : null, b.exists ? b.data() : null, seen, nowMs, ix, fxs && fxs.exists ? fxs.data() : null);
   if (!text) return `傍晚那則 ${day}：沒有新公告、兩邊也都沒開，不發`;
   const ok = await outboxPut({ id: `evening-${day}`, kind: "evening", text });
   if (ok) await seenRef.set({ ids: seen.concat(picked).slice(-400), at: nowMs, day });

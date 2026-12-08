@@ -13,7 +13,7 @@
 import { NUM } from "../core/config.js";
 import { casHouseMove } from "../casino/book.js";
 import { CAS_BOND } from "../casino/text.js";
-import { casFill, casNum } from "../casino/core.js";
+import { CAS_ELDER_DAY, casFill, casNum } from "../casino/core.js";
 import { gbBondIn, gbBondPay, gbFix, gbSplitOn } from "../world/core.js";
 
 const cbdBox = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -33,7 +33,7 @@ export function casBondFix(w, day) {
     .map(x => ({ mon: cbdDay(x.mon) ? x.mon : casBondMonday(x.day), amt: cbdN(x.amt), day: x.day, pct: Math.max(0, +x.pct || 0), due: x.due }));
   B.notes = (Array.isArray(B.notes) ? B.notes : []).filter(s => typeof s === "string").slice(-5);
   // 開戶日：第壹次看到這個錢包的那天。上線前就玩過的（打過牌）當成老帳號
-  if (!cbdDay(B.born) && cbdDay(day)) B.born = w.st && w.st.hands > 0 ? "2026-01-01" : day;
+  if (!cbdDay(B.born) && cbdDay(day)) B.born = w.st && w.st.hands > 0 ? CAS_ELDER_DAY : day;
   return B;
 }
 // 莊家的健康度 → 這期的利率和總額（NUM.casino.bond.tiers，由好到壞）。破產回 null

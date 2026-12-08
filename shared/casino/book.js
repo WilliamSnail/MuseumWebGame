@@ -118,7 +118,7 @@ const bkWPaid = (house, cfg, n) => { if (casWorldLow(house, cfg) && bkBox(house.
 // 館外股的錢（買賣、股利、換比例的零頭、槓桿損益）記在世界帳上的「海外（真實市場）」，不算本地的集團（決定 0121，shared/world/core.js 的 wuExt）
 // 決定 0126：海外（真實市場）是跟已知世界（house.world）並列的壹個帳 house.ext（可以是負的：館友在真實市場賺回來的比投出去的多）。
 //   這些來源的錢不碰 house.world，不受池子上限和「吃緊」限制，流水記在 house.led.ext[來源]（正＝進海外）。館方投資（博物館資金、莊家買賣館外股）也算（翊文 11-18，從搬出那天起）
-export const BK_EXT = new Set(["stockBuy", "stockSell", "stockRebase", "stockLevWin", "stockLevLoss", "dividend", "houseInvestBuy", "houseInvestSell", "budgetInvestBuy", "budgetInvestSell", "houseInvFix", "budgetInvFix"]);
+export const BK_EXT = new Set(["stockBuy", "stockSell", "stockRebase", "stockLevWin", "stockLevLoss", "dividend", "houseInvestBuy", "houseInvestSell", "budgetInvestBuy", "budgetInvestSell", "houseInvFix", "budgetInvFix", "fxaIn", "fxaOut", "fxaFee", "fxaTax", "fxaBack"]);
 const bkX = house => { house.ext = bkNz(house.ext); return casLedFix(house, ["mint", "flow", "burn", "world", "ext"]).ext; };
 const bkExtMove = (house, src, n) => { house.ext = bkNz(house.ext) + n; bkAdd(bkX(house), src, n); }; // n：進海外為正
 // 錢包 → 已知世界；BK_EXT 的來源（買股、槓桿賠、換比例零頭）改進海外 house.ext（決定 0126）。回傳 n
@@ -222,8 +222,8 @@ export function casHouseMint(house, src, n) {
 
 // 存在銀行的（跟 bank/core.js 的 casBankHeld 壹樣；這個檔不 import 別的檔，所以自己算）
 // 跟單的小錢包（決定 0169，shared/casino/copy.js）：帶單帳戶、跟單帳戶的現金和鎖住的保證金還是玩家的錢（book.js 不 import copy.js，免得繞圈）
-const bkCopy = w => (bkBox(w.cp) ? [w.cp.lead].concat(Object.values(bkBox(w.cp.f) ? w.cp.f : {})) : []).filter(bkBox).reduce((a, s) => a + bkNz(s.chips) + bkNz(bkBox(s.lev) ? s.lev.hold : 0) + bkNz(bkBox(s.stk) ? s.stk.hold : 0) + bkNz(bkBox(s.fx) ? s.fx.hold : 0), 0);
-const bkHeld = w => bkCopy(w) + bkNz(bkBox(w.stk) ? w.stk.hold : 0) + bkNz(bkBox(w.auc) ? w.auc.hold : 0) + bkNz(bkBox(w.lev) ? w.lev.hold : 0) + bkNz(bkBox(w.fx) ? w.fx.hold : 0) + bkNz(bkBox(w.gs) ? w.gs.hold : 0) + (bkBox(w.bank) ? bkNz(w.bank.save) + (Array.isArray(w.bank.terms) ? w.bank.terms.reduce((s, x) => s + bkNz(x && x.amt), 0) : 0) : 0);
+const bkCopy = w => (bkBox(w.cp) ? [w.cp.lead].concat(Object.values(bkBox(w.cp.f) ? w.cp.f : {})) : []).filter(bkBox).reduce((a, s) => a + bkNz(s.chips) + bkNz(bkBox(s.lev) ? s.lev.hold : 0) + bkNz(bkBox(s.stk) ? s.stk.hold : 0) + bkNz(bkBox(s.fx) ? s.fx.hold : 0) + bkNz(bkBox(s.fxa) ? s.fxa.holdTwd : 0), 0) + (bkBox(w.cp) && bkBox(w.cp.u) ? Object.values(w.cp.u) : []).reduce((a, u) => a + (bkBox(u) && Array.isArray(u.q) ? u.q.filter(x => x && x.k === "sub").reduce((b, x) => b + bkNz(x.amt), 0) : 0), 0); // 併帳基金排隊中的申購先收的錢（決定 0182）
+const bkHeld = w => bkCopy(w) + bkNz(bkBox(w.stk) ? w.stk.hold : 0) + bkNz(bkBox(w.auc) ? w.auc.hold : 0) + bkNz(bkBox(w.lev) ? w.lev.hold : 0) + bkNz(bkBox(w.fx) ? w.fx.hold : 0) + bkNz(bkBox(w.fxm) && bkBox(w.fxm.bal) ? w.fxm.bal.TWD : 0) + bkNz(bkBox(w.fxa) ? w.fxa.holdTwd : 0) + bkNz(bkBox(w.gs) ? w.gs.hold : 0) + (bkBox(w.bank) ? bkNz(w.bank.save) + (Array.isArray(w.bank.terms) ? w.bank.terms.reduce((s, x) => s + bkNz(x && x.amt), 0) : 0) : 0);
 const bkDaysBetween = (a, b) => { const f = s => { const [y, m, d] = String(s).split("-").map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((f(b) - f(a)) / 86400000); };
 const bkSumObj = o => Object.values(bkBox(o) ? o : {}).reduce((s, x) => s + bkNz(x), 0);
 export const casBookSumObj = bkSumObj;

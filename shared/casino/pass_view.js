@@ -14,6 +14,7 @@
 //   wkPast[{week,got,done,claimed}]（新的在前）、st（戰績，數字）、bond[{id,name,kind,lv,xp,next}]（認得的旅客和交代人，熟識度高的在前）
 //   另外 ach.list／props.list 是完整清單（含每週收藏、舊 Discord 的）；wk.items 是這週每件（11-22）
 //   copy  { on 開著「讓人跟單」嗎, follows 跟了幾位 }（跟單，決定 0169）
+//   risk  { id, name, tag, desc, planner, score, at } | null（投資人風險屬性問卷的結果，只是好玩；還沒做過是 null，shared/casino/risk.js）
 //   wk    { week, got, total, done, claimed } | null
 //                    本週收藏：基本收藏品拿到幾件／共幾件；done：集滿了嗎；claimed：領了週章嗎。def 沒給（這週沒有賭場收藏）就是 null
 // ================================================================
@@ -24,6 +25,7 @@ import { GIVERS } from "../npc/givers.js";
 import { NPC_ROSTER } from "../npc/roster.js";
 import { npcRelKind, npcRelView } from "../social/npcrel.js";
 import { casWkBase } from "./week.js";
+import { casRiskView } from "./risk.js";
 
 const newest = (ids, map) => ids.slice().sort((a, b) => String(map[b].d || "").localeCompare(String(map[a].d || "")) || (a < b ? -1 : 1));
 export function casPassView(w, def, day = null) {
@@ -58,5 +60,5 @@ export function casPassView(w, def, day = null) {
   const nameOf = id => (GIVERS[id] && GIVERS[id].name) || ((NPC_ROSTER.find(n => n && n.id === id) || {}).name) || null;
   const bond = Object.keys(w.npcRel || {}).filter(id => nameOf(id)).map(id => { const v = npcRelView(w, id, null); return { id, name: nameOf(id), kind: npcRelKind(id), lv: v.lv, xp: v.xp, next: v.next }; }).sort((a, b) => b.xp - a.xp || (a.id < b.id ? -1 : 1));
   const cp = w.cp || {}, copy = { on: !!(cp.lead && cp.lead.on), follows: Object.keys(cp.f || {}).length }; // 跟單（決定 0169）：只看開關和跟了幾位，市值要股價、跟的人數在伺服器（畫面另外問 casinoCopy）
-  return { chips: w.chips, ach, props, swap, wk, packs, meals, wkPast, st, bond, copy };
+  return { chips: w.chips, ach, props, swap, wk, packs, meals, wkPast, st, bond, copy, risk: casRiskView(w) };
 }

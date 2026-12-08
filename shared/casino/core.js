@@ -16,6 +16,8 @@ import { skillOf } from "../core/legacy.js";
 export const casIsObj = o => !!o && typeof o === "object" && !Array.isArray(o);
 export const casNz = (n, d = 0) => (Number.isFinite(+n) ? +n : d);
 export const casAddDays = (s, n) => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+// 上線前就打過牌的老帳號，開戶日補成這天（看不出真的哪天來）。畫面看到這天就不算天數，改寫「開館元老」
+export const CAS_ELDER_DAY = "2026-01-01";
 export const casDaysBetween = (a, b) => { const f = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((f(b) - f(a)) / 86400000); };
 
 export const CAS_RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];

@@ -165,7 +165,7 @@ T("emu:doc：連接埠跟模擬器一樣；巢狀欄位；值會轉型；寫錯�
   for (const v of [1, 1.5, true, "字", null]) assert.strictEqual(emuDoc.fromFs(emuDoc.toFs(v)), v);
 });
 T("wt：分支要 claude/ 開頭；缺東西就停", () => {
-  assert.deepStrictEqual(wt.parseArgs(["--dir", "d", "--branch", "claude/主題"]), { dir: "d", branch: "claude/主題", remove: false });
+  assert.deepStrictEqual(wt.parseArgs(["--dir", "d", "--branch", "claude/主題"]), { dir: "d", name: null, branch: "claude/主題", remove: false });
   assert.strictEqual(wt.parseArgs(["--dir", "d", "--remove"]).remove, true);
   for (const b of ["main", "claude/", "claude/有 空白"]) assert.throws(() => wt.parseArgs(["--dir", "d", "--branch", b]), /claude/);
   assert.throws(() => wt.parseArgs(["--branch", "claude/x"]), /--dir/);

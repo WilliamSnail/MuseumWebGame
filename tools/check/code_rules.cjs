@@ -5,7 +5,7 @@
 //   2. web/src/css 的 infinite：只准白名單裡的（氣氛動畫，45 秒沒操作 web/src/core/rest.js 會停）。提醒用的閃爍閃 3 下就停，不寫 infinite。
 //   3. .replace("字串", "字串")（第二個參數是字串）：`$$`、`$&` 會被當成特殊符號，改用函式 .replace("a", () => "b")、split/join。web/src、shared、tools、functions。
 //   4. 畫面文字用「壹」：只看這次新加的行（git diff），出現「一個、一天、一次、一張、一起…」就報；舊的不擋。
-//   5. 名字只放一處：改過名的餐車品項、交代人，舊名不准再出現在現役的程式和說明（維護 RENAMES）。
+//   5. 名字只放一處：改過名的餐車品項、交代人、還款專員的職稱，舊名不准再出現在現役的程式和說明（維護 RENAMES）。
 //   6. 錢的漲跌顏色（11-21 翊文：照台股，賺漲＝紅、賠跌＝綠）：css 裡 .up／.down／.k-win／.k-lose 這類選擇器不准寫死色碼，要用 var(--money-up)／var(--money-down)（ui.css）；不是錢的（技能成長、頭條預告…）寫進 MONEY_ALLOW 並說原因。
 //   7. 開外部程式不跳視窗（11-21 翊文：「為什麼我的 Windows CMD 視窗會跳出來一下再不見」）：tools/、test/ 不准直接 require("child_process")，
 //      一律用 tools/dev/child.cjs（預設 windowsHide: true）。
@@ -46,6 +46,7 @@ const RENAMES = [
   { old: "冰涼麥茶", neu: "冰涼啤酒", table: "CAS_MENU", when: "11-20 餐車三樣飲料改回酒" },
   { old: "珍藏茶", neu: "海軍上將白蘭地", table: "CAS_MENU", when: "11-20 餐車三樣飲料改回酒（舊名：海軍上將珍藏茶）" },
   { old: "葡萄汁", neu: "堂主推薦葡萄酒", table: "CAS_MENU", when: "11-20 餐車三樣飲料改回酒（舊名：堂主推薦葡萄汁）" },
+  { old: "財經" + "專員", neu: "還款專員", table: "CAS_ADVISOR", when: "12-07 梁安改叫還款專員，跟理財專員阿利分清楚" },
 ];
 
 // ---------- 小工具 ----------
@@ -245,6 +246,10 @@ function tableNames(readText, table) {
     const m = readText("shared/casino/text.js").match(/export const CAS_MENU = \[([\s\S]*?)\n\];/);
     return m ? [...m[1].matchAll(/name: "([^"]+)"/g)].map(x => x[1]) : [];
   }
+  if (table === "CAS_ADVISOR") { // 梁安的職稱（shared/bank/advisor.js 的 CAS_ADVISOR.title）
+    const m = readText("shared/bank/advisor.js").match(/export const CAS_ADVISOR = \{[\s\S]*?\n\s*title: "([^"]+)"/);
+    return m ? [m[1]] : [];
+  }
   if (table === "TASK_GIVERS") {
     const m = readText("shared/story/core.js").match(/export const TASK_GIVERS = \{([^}]*)\}/);
     return m ? [...m[1].matchAll(/:\s*"([^"]+)"/g)].map(x => x[1]) : [];
@@ -418,6 +423,23 @@ function checkSwallow(files, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 14. 新加的樣式行不寫死字級（只看新加的行，12-07） ----------
+// 介面設計原則第十節：字級用 --type-* 四級。舊的一千多處不擋；新加的 font-size 寫數字（rem、px、em、%）就報。
+// 真的要大標題或圖示字，在那一行加「字級略過」。
+const FONT_SKIP = "字級略過", FONT_RE = /font-size\s*:\s*[\d.]+\s*(rem|px|em|%)/;
+function checkFont(added, read = defaultRead) {
+  const bad = [];
+  for (const [f, lines] of added) {
+    if (!/^web\/src\/css\/.+\.css$/.test(f)) continue;
+    let arr; try { arr = read(f).split("\n"); } catch (e) { continue; }
+    for (const ln of [...lines].sort((a, b) => a - b)) {
+      const raw = arr[ln - 1] || "";
+      if (raw.includes(FONT_SKIP) || !FONT_RE.test(raw)) continue;
+      bad.push(`${f}:${ln}：新加的 font-size 要用 var(--type-tiny／small／body／head)，不寫死數字（介面設計原則第十節；真的要大標題就在那一行加「${FONT_SKIP}」）`);
+    }
+  }
+  return bad;
+}
 // ---------- 主程式 ----------
 const CHECKS = {
   1: { name: "shared/ 是純函式", run: (files, o) => checkPure(files, o.read) },
@@ -432,6 +454,7 @@ const CHECKS = {
   11: { name: "新加的文件行用一般的「一」", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 11 項跳過；CI 會跑）"); return []; } return checkDocYi(a, o.read); } },
   12: { name: "測試不寫真的 functions/shared/", run: (files, o) => checkTestShared(files, o.read) },
   13: { name: "行尾註解沒有吞掉程式", run: (files, o) => checkSwallow(files, o.read) },
+  14: { name: "新加的樣式不寫死字級（用 --type-*）", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 14 項跳過；CI 會跑）"); return []; } return checkFont(a, o.read); } },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -450,4 +473,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkSwallow, checkTestShared, checkDocYi, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkSwallow, checkTestShared, checkDocYi, checkFont, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };

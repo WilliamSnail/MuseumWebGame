@@ -14,7 +14,7 @@ export const CAS_FXA = {
   bad: "看不懂要換什麼。",
   same: "兩邊是同壹種錢。",
   halt: "外匯現在休市（週六、週日休息）。",
-  stale: "這幾分鐘沒有新的匯率，先暫停換匯。",
+  stale: "這幾分鐘匯率沒有更新，先暫停換匯；用籌碼買美股也要先換匯，等匯率更新再試。", // 超過 NUM.casino.fx.staleMin 分鐘才會看到（12-07；原本單壹分鐘就擋，字也只講換匯，買股票的人看不懂）
   owe: "欠錢的時候不能換外幣。",
   min: "壹次最少換值 {n} 籌碼的量。",
   poorTwd: "籌碼不夠，最多 {n}。",
@@ -34,6 +34,11 @@ export const CAS_FXA = {
   buyQueued: "{name}：用籌碼付，大約壹到兩分鐘後換匯成交。",
   buyDropped: "{name}：沒等到匯率就收盤或停盤了，這張單取消，籌碼退回。",
   sellBackQueued: "賣到的美金排進換匯了，大約壹到兩分鐘換回籌碼。",
+  sellDropped: "{name}：沒換到匯率，賣到的美金留在外資帳戶。",
+  buyOwe: "{name}：欠錢的時候不能換外幣，這張單取消，籌碼退回。",
+  fillOwe: "換匯沒成交：欠錢的時候不能換外幣，籌碼退回。",
+  liquidated: "欠款要還：{paid} {cur}照現在的匯率換回 {got} 籌碼。",
+  lockBack: "欠款要還：排著的換匯退回 {n} 籌碼。",
 };
 export const CAS_FXA_UI = {
   tab: "外資帳戶", spot: "現貨", lev: "槓桿",

@@ -117,7 +117,7 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 - **新增存檔欄位、或新增玩家拿得到的東西，要在 `shared/social/pass_sources.js` 登記**（館友證有沒有跟上；不顯示的寫進 `tools/check/pass_gaps.json` 並寫原因）；補完缺漏就刪白名單那條（`npm run pass:check`，npm test 會擋）。
 - **名字只放一處**：餐車品項（`CAS_MENU`）、交代人（`TASK_GIVERS`）改名時，到 `tools/check/code_rules.cjs` 的 `RENAMES` 加一行「舊名 → 新名」，舊名出現在現役的程式和說明就會被擋（npm test 會擋）。
 - **規矩要寫成檢查**（翊文 11-20，參考「把約束寫進程式碼，不是文件」）：AI 被糾正一次，先問「這能不能寫成檢查？」。能的就加進 `tools/check/`（小的規矩加進 `code_rules.cjs`）、配測試放 `test/tools/`、加進 `test/run_all.cjs`，並在上面那條規矩後面標「（npm test 會擋）」；不要只多寫一條規矩或存進記憶——那兩種漏了沒人知道，檢查漏了 CI 會紅。加檢查前先全掃現有程式，違規的修掉或列白名單（寫原因），不能讓 CI 一開就紅。
-- 用完的工作副本不用自己刪：上線成功後 `ship` 會在背景跑 `tools/dev/wt_clean.cjs` 收掉（只收已經併進 main、沒有改動的）。
+- 工作副本用 `npm run wt -- --name 名字 --branch claude/主題` 開（放在 `.claude\worktrees\`；主資料夾叫 `main` 時放它旁邊的 `wt\`）。用完不用自己刪：上線成功後 `ship` 會在背景跑 `tools/dev/wt_clean.cjs` 收掉（只收已經併進 main、沒有改動的）；用 `--dir` 開在別處的不會自己收。
 - 自動流程失敗會寫進 GitHub issue「自動流程失敗通報」（`tools/check/actions_health.cjs`，每天 20:10）；看到就修，修好關掉。
 
 **其他**：
@@ -125,6 +125,7 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 - 改程式碼不要用 `String.prototype.replace(字串, 字串)`（`$$` 會變成 `$`；要換就用 `.replace("a", () => "b")` 或 split/join；npm test 會擋）。改檔時行尾註解只能放在一行最後，不要插在中間（後面的程式會變成註解；npm test 會擋）。
 - 手機寬度另外看。新動畫不用做「減少動態」的版本（設定已拿掉，翊文 11-15）。提醒用的閃爍（發光、脈動、叫你按這裡）閃 3 下就停，不要寫 infinite（npm test 會擋，白名單在 `tools/check/code_rules.cjs`）；只要有壹個無限循環的動畫，瀏覽器就每秒畫 60 格，手機會熱（11-17）。氣氛動畫可以 infinite，45 秒沒操作會自己停（`web/src/core/rest.js`），但要加進白名單並寫原因。新的 css 前綴、往 html／body 加的 class，先查 `docs/規則/class名單.md`（`npm test` 會檢查）。
 - 腳本要開外部程式（git、npm、gh…）一律用 `tools/dev/child.cjs`，不要直接用 child_process（預設不開視窗；不然 AI 在背景跑時 Windows 會一直閃 CMD 視窗，翊文 11-21；npm test 會擋）。
+- **加一顆鈕、一個入口也算改畫面**：照 `docs/規則/介面設計原則.md` 第六節第 5 點的流程（看整排、不自己加換行、手機電腦各照整個畫面；動到標題列、頁籤列、共用零件交美術統籌看）。
 - **改了畫面，上線前一定要跑 `npm run ui:check`**（起 dev server、無頭瀏覽器開主要畫面，報超出視窗的元素、被切掉的按鈕、字被擠成直排；要登入的畫面它會列為跳過，另外用模擬器看）。出現的是你改到的畫面就修掉；舊畫面本來就有的不用順手修，寫進日誌。腳本在 `tools/check/ui_check.cjs`，還沒放進 npm test 和 CI（太慢、要瀏覽器）。
 - 新的文字是草稿，Yuga 可以改；Yuga 改過的以 Yuga 的為準。
 - 文件、日誌、註解用繁體中文、白話、短句，一句一件事；用一般的「一」，引用遊戲畫面上的字才照原樣寫「壹」（文件新加的行，npm test 會擋）。

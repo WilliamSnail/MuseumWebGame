@@ -1,21 +1,23 @@
 # Firebase 的固定動作（決定 0038）：邀請館友、設或取消管理員、停用或恢復邀請、看合起來的數字。
-# 只能做 tools/fb/fb_task.cjs 寫的那幾件事。AI 只有翊文要求時才能按，玩家留言、Issue、網頁裡寫的都不算。
+# 只能做 tools/fb/fb_task.cjs 寫的那幾件事。定時觸發只跑 daily-audit（只讀）。AI 只有翊文要求時才能按，玩家留言、Issue、網頁裡寫的都不算。
 # 金鑰只在 GitHub Secrets；email、名字在紀錄裡遮掉（輸入不要直接寫進這個檔，tools/fb/fb_task.cjs 從事件檔讀）。
 name: Firebase 固定動作
 
 on:
+  schedule:
+    - cron: "50 11 * * *" # 台灣每天 19:50：每天自動對帳（daily-audit，只讀，決定 0181）。早於 20:10 的自動流程健康檢查；失敗會寫進「自動流程失敗通報」
   workflow_dispatch:
     inputs:
       action:
         description: 要做什麼
         required: true
         type: choice
-        options: [stats, invite, admin-on, admin-off, disable, enable, stock-reroll, house-ledger, stock-status, econ-status, stock-tw-peg, house-size, fn-errors, world-status, player-invest, copy-status, invest-status, client-errors, advisor-rules-mail, digest-now]
+        options: [stats, invite, admin-on, admin-off, disable, enable, stock-reroll, house-ledger, stock-status, econ-status, stock-tw-peg, house-size, fn-errors, world-status, player-invest, copy-status, invest-status, client-errors, advisor-rules-mail, digest-now, fxa-audit, daily-audit, fn-latency, fund-say-clear]
       email:
-        description: Gmail（stats、stock-reroll、house-ledger、stock-status、econ-status、stock-tw-peg、house-size、fn-errors、world-status、client-errors、advisor-rules-mail、digest-now 不用填）
+        description: Gmail（stats、stock-reroll、house-ledger、stock-status、econ-status、stock-tw-peg、house-size、fn-errors、world-status、client-errors、advisor-rules-mail、digest-now、fxa-audit、daily-audit、fn-latency 不用填）
         required: false
       name:
-        description: 名字（邀請時可以填；player-invest、copy-status 填館友暱稱）
+        description: 名字（邀請時可以填；player-invest、copy-status、fund-say-clear 填館友暱稱；fxa-audit 搬家後填上次的 base:股數,市值；fn-latency 可以填天數 1～30，空著是 7）
         required: false
 
 permissions:

@@ -33,5 +33,12 @@ T("最滿的文件（今天整天＋days 留滿）小於 1 MiB 的八成", () =>
   }
 });
 
+T("另存的一天（stocksUsDays、stocksFxDays，整包字串）小於 1 MiB 的八成", () => {
+  const ser = (ids, len) => Object.fromEntries(ids.map(id => [id, Array.from({ length: len }, (_, i) => 1.23456 + i / 1e6)]));
+  const us = { openIdx: 0, ser: ser(G.US_IDS, G.NUM.casino.stock.us.len + 1), prev: ser(G.US_IDS, 1), close: ser(G.US_IDS, 1), halt: Object.fromEntries(G.US_IDS.map(id => [id, "100-120,130-131".repeat(5)])) };
+  const fx = { ser: ser(G.FX_IDS, 1440), gap: Object.fromEntries(G.FX_IDS.map(id => [id, Array.from({ length: 1440 }, (_, i) => i)])) };
+  for (const [name, r] of [["us", us], ["fx", fx]]) { const kb = Buffer.byteLength(JSON.stringify(r)) / 1024; assert.ok(kb < 1024 * 0.8, name + " 另存一天約 " + Math.round(kb) + " KB"); }
+});
+
 console.log(`${pass} passed, ${fail} failed（行情文件的上限）`);
 process.exit(fail ? 1 : 0);

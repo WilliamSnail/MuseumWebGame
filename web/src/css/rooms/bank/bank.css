@@ -9,13 +9,34 @@
 .bank-book, .bank-tk, .bank-row { --money-up: var(--money-up-ink); --money-down: var(--money-down-ink); }
 /* 房間的底：深藍，不用大廳的紫紅花紋 */
 .bank-onescreen { background: none; }
-body[data-screen="bank"] { background: #0F192B url(/ui_skin/ui2-bg-bank.webp) center top / cover fixed no-repeat; }
+/* 背景圖上面疊景氣的光（12-07）：畫在背景裡，永遠在面板和按鈕後面，切頁籤重畫也不會閃。
+   翊文 12-07：「現在有一個不景氣的藍藍的蓋在上面，可以改蓋在下面不要遮住介面按鈕等等的嗎」「好景氣的濾鏡也調一下」「我們館規則不是紅色上漲，綠色下跌嗎」。
+   變數由 web/src/fx/ui_mood.js 寫在 body 上（沒有就是 0）：--rm-warm 景氣好、--rm-cold 景氣差、--rm-dim 暗、--rm-up 多數行情漲、--rm-down 多數行情跌。
+   景氣好壞用金（暖）和藍（冷）；紅綠只留給漲跌（漲紅、跌綠，照台股），兩種意思不混在壹起。
+   由上到下：看板的光（貼底：漲紅、跌綠）、吊燈（上面兩角）、暗、冷兩層、暖兩層、背景圖。要加減層，下面 background-blend-mode 的順序要跟著改 */
+body[data-screen="bank"] {
+  background-color: #0F192B;
+  background-image:
+    linear-gradient(0deg, rgba(222, 90, 70, calc(var(--rm-up, 0) * .42)), transparent 16%),
+    linear-gradient(0deg, rgba(86, 214, 120, calc(var(--rm-down, 0) * .42)), transparent 16%),
+    radial-gradient(circle at 8% -4%, rgba(255, 226, 150, calc((.28 + var(--rm-warm, 0) * .6 - var(--rm-dim, 0) * .3) * .55 * var(--rm-on, 1))), transparent 38%),
+    radial-gradient(circle at 92% -4%, rgba(255, 226, 150, calc((.28 + var(--rm-warm, 0) * .6 - var(--rm-dim, 0) * .3) * .55 * var(--rm-on, 1))), transparent 38%),
+    radial-gradient(ellipse 85% 80% at 50% 48%, rgba(20, 10, 8, calc(var(--rm-dim, 0) * .15)), rgba(12, 6, 6, calc(var(--rm-dim, 0) * .66)) 100%),
+    linear-gradient(rgba(110, 140, 190, calc(var(--rm-cold, 0) * .16)), rgba(110, 140, 190, calc(var(--rm-cold, 0) * .16))),
+    radial-gradient(ellipse 80% 75% at 50% 50%, rgba(86, 108, 160, calc(var(--rm-cold, 0) * .10)), rgba(30, 40, 82, calc(var(--rm-cold, 0) * .52)) 100%),
+    radial-gradient(ellipse 90% 90% at 50% 50%, transparent 60%, rgba(96, 30, 14, calc(var(--rm-warm, 0) * .30))),
+    radial-gradient(ellipse 75% 70% at 50% 46%, rgba(255, 218, 140, calc(var(--rm-warm, 0) * .46)), rgba(246, 170, 80, calc(var(--rm-warm, 0) * .16)) 52%, rgba(110, 36, 18, calc(var(--rm-warm, 0) * .22)) 100%),
+    url(/ui_skin/ui2-bg-bank.webp);
+  background-blend-mode: screen, screen, screen, screen, multiply, color, multiply, normal, soft-light, normal;
+  background-position: center top; background-size: cover; background-attachment: fixed; background-repeat: no-repeat;
+}
+body.lights-out, body.faint, body.flee, body.bout { --rm-on: 0; } /* 館友自己的理智效果優先：吊燈也關（其他幾道光 ui_mood.js 會歸零） */
 
 /* 面板：深藍漸層、金色內框 */
 .bank-panel { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 16px; color: var(--bank-text); border-radius: 10px; background: linear-gradient(160deg, var(--bank-navy) 0%, var(--bank-navy-2) 60%, var(--bank-navy-3) 100%);
   box-shadow: inset 0 0 0 1px rgba(214, 178, 94, .75), inset 0 0 0 3px var(--bank-navy-2), inset 0 0 0 4px rgba(214, 178, 94, .35), 0 4px 14px rgba(0, 0, 0, .35); }
 .bank-ph { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(214, 178, 94, .45); }
-.bank-ph b { font-family: var(--serif, Georgia, serif); font-size: var(--type-head, 1.05rem); letter-spacing: .12em; color: var(--bank-gold-hi); }
+.bank-ph b { flex: none; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--serif, Georgia, serif); font-size: var(--type-head, 1.05rem); letter-spacing: .12em; color: var(--bank-gold-hi); }
 .bank-ph small { font-size: var(--type-small, .75rem); color: var(--bank-mute); }
 .bank-num { font-family: Georgia, "Times New Roman", serif; font-variant-numeric: tabular-nums; color: #FFFFFF; font-size: var(--type-head, 1.05rem); }
 .bank-num.big { font-size: 2rem; line-height: 1.1; }
@@ -426,11 +447,21 @@ body[data-screen="bank"] #room { background: none; }
 .bank-help-tbl th { color: var(--ink-accent, #8E2A24); font-weight: 700; }
 .bank-help-sec li:has(> .bank-help-tbl) { list-style: none; }
 @media (max-width: 760px) { .bank-helpbtn { min-height: 34px; padding: 0 10px; font-size: .75rem; } .bank-help-q { width: 16px; height: 16px; font-size: .6875rem; } }
-/* 手機直拿：「規則與小提示」放到標題牌右邊同壹行，不再自己佔壹整行（翊文 11-27） */
+/* 標題列四顆鈕壹種長相（電腦、手機都是）：深藍底、金框。「？」金圓、「利」紅圓留著，看得出能按 */
+.screen.bank-onescreen > .room-head .head-tools .bank-btn, .screen.bank-onescreen > .room-head .rh-back, .screen.bank-onescreen > .room-head .btn.rn-pill { border: 1px solid var(--bank-gold); border-radius: 6px; background: linear-gradient(180deg, #2A3C5E, #1D2B45); color: var(--bank-gold-hi); text-shadow: none; box-shadow: 0 1px 0 rgba(255, 255, 255, .15) inset, 0 2px 4px rgba(0, 0, 0, .35); }
+.screen.bank-onescreen > .room-head .bank-help-q { background: var(--bank-gold); color: #1D2B45; }
+.screen.bank-onescreen > .room-head .head-tools .bank-btn:hover { filter: brightness(1.15); }
+/* 手機直拿：銀行標題列只有兩排（翊文 12-07「這不覺得非常混亂嗎」）。
+   第壹排：標題牌＋「？規則」「利 理專」，靠右、同壹種長相（深藍底、金框）；第二排：回大廳靠左、這裡現在 N 人靠右。 */
 @media (max-width: 760px) and (orientation: portrait) {
-  .screen.bank-onescreen > .room-head { align-items: center; } /* .screen 加重，蓋過 onescreen.css 的「佔滿壹行」 */
-  .screen.bank-onescreen > .room-head .head-tools { order: 1; flex: 0 1 auto; margin: 0 0 0 auto; min-width: 0; }
-  .screen.bank-onescreen > .room-head .rh-row { order: 2; }
+  .screen.bank-onescreen > .room-head { flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 6px; } /* .screen 加重，蓋過 onescreen.css 的「佔滿壹行」 */
+  .screen.bank-onescreen > .room-head h1 { order: 0; min-width: 0; font-size: .875rem; padding: 2px 12px 4px; }
+  .screen.bank-onescreen > .room-head .head-tools { order: 1; flex: 0 1 auto; margin: 0 0 0 auto; min-width: 0; gap: 6px; flex-wrap: nowrap; }
+  .screen.bank-onescreen > .room-head .head-tools .bank-btn { flex: none; min-height: 40px; padding: 0 10px; font-size: .75rem; letter-spacing: .04em; gap: 5px; white-space: nowrap; }
+  .screen.bank-onescreen > .room-head .bank-hb-l { display: none; }
+  .screen.bank-onescreen > .room-head .rh-row { order: 2; flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
+  .screen.bank-onescreen > .room-head .rh-back, .screen.bank-onescreen > .room-head .btn.rn-pill { min-height: 36px; padding: 0 10px; font-size: .75rem; }
+  .screen.bank-onescreen .bank-side { grid-template-columns: minmax(0, 1fr); } /* 淨值那塊撐滿壹排，右半不空 */
 }
 @media (max-height: 500px) and (orientation: landscape) { .mini-card.bank-help { max-height: 94svh; padding: 10px 14px; } .bank-help-chip { min-height: 30px; } .bank-help .bank-acts .bank-btn { min-height: 34px; } .bank-helpbtn { min-height: 30px; padding: 0 8px; font-size: .75rem; } }
 @media (max-height: 500px) and (orientation: landscape) { .mini-card.bank-help > .sub { display: none; } .mini-card.bank-help > h2 { font-size: 1rem; margin: 0; } .bank-help-sec ul { font-size: var(--type-small, .75rem); line-height: 1.4; } }
@@ -534,7 +565,7 @@ body[data-screen="bank"] #room { background: none; }
 
 .bank-selltip { color: var(--bank-gold-hi, #F0D995); font-weight: 700; margin-top: 2px; }
 
-/* 財經專員卡（決定 0093 第 3 件） */
+/* 還款專員卡（決定 0093 第 3 件） */
 .bank-adv-who { display: flex; align-items: center; gap: 10px; }
 .bank-adv-who small { display: block; color: var(--bank-mute); font-size: var(--type-small, .75rem); }
 .bank-adv-face { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #2B3A55; border: 2px solid var(--bank-gold-hi, #F0D995); color: var(--bank-gold-hi, #F0D995); font-weight: 700; font-size: 1.1rem; }
@@ -784,3 +815,70 @@ body[data-screen="bank"] #room { background: none; }
 .bk-chip.on { background: linear-gradient(180deg, #F0D995, #C8A25A); color: #1D2B45; border-color: #FFF1C4; box-shadow: 0 0 0 2px #7A5A2A; }
 .bk-sum-r.warn dt, .bk-sum-r.warn dd { color: #FFB4A6; font-weight: 700; }
 .bk-ticket .bank-ocos .bank-check { min-height: 40px; }
+
+/* 手機直拿的股票頁（翊文 12-07：內容前面七排控制）：「一般股／集團股」和「交易／行情／持倉」併成壹排（左 2 顆、右 3 顆），
+   錢包切換、頁籤、這壹排都壓到 38～40px。內容往上約 110px。 */
+@media (max-width: 760px) and (orientation: portrait) {
+  .bank-stage:has(> .bank-cols.stocks.phone) { flex-flow: row wrap; align-content: flex-start; gap: 6px 12px; }
+  .bank-stage > .bank-cols.stocks.phone { display: contents; }
+  .bank-stage > .bank-grpsw { order: -3; flex: 0 0 36%; min-width: 0; margin: 0; }
+  .bank-stage > .bank-cols.stocks.phone > .bank-segs { flex: 1 1 0; min-width: 0; margin: 0; }
+  .bank-stage > .bank-cols.stocks.phone > :not(.bank-segs) { flex: 1 1 100%; min-width: 0; }
+  .bank-stage:has(> .bank-cols.stocks.phone) .bank-segs.kind .bank-seg { min-height: 38px; padding: 0 4px; font-size: .8125rem; gap: 4px; letter-spacing: 0; }
+  .bank-stage:has(> .bank-cols.stocks.phone) .bank-segi svg { display: none; }
+  .screen.bank-onescreen > .bank-tabs .bank-tabbtn { min-height: 40px; }
+  .screen.bank-onescreen .bank-lead-side { min-height: 32px; }
+}
+
+/* 手機直拿：淨值搬到錢包切換旁邊，少一排（翊文 12-07 第 5 題：外匯、股票頁內容上緣往上拉到 40%）。電腦還是右欄那一塊 */
+.bank-lead-net { display: none; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .bank-lead-bar { flex-wrap: nowrap; align-items: stretch; }
+  .bank-lead-bar .bank-lead-sw { flex: 1 1 0; min-width: 0; }
+  .bank-lead-bar .bank-lead-side { padding: 0 6px; font-size: var(--type-body, .875rem); letter-spacing: 0; }
+  .bank-lead-net { display: flex; flex-direction: column; justify-content: center; flex: none; margin: 0; padding: 0 12px; border: 1px solid var(--bank-gold); border-radius: 8px; background: var(--bank-navy-3); color: var(--bank-text); line-height: 1.25; }
+  .bank-lead-net small { color: var(--bank-mute); font-size: var(--type-tiny, .6875rem); }
+  .bank-lead-net b { font-size: var(--type-body, .875rem); font-variant-numeric: tabular-nums; }
+  .screen.bank-onescreen:not(.bank-lead) .bank-side { display: none; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .bank-fx-title { font-size: var(--type-body, .875rem); line-height: 1.2; }
+  .bank-fxa-kind .bank-seg { flex-direction: row; align-items: baseline; justify-content: center; gap: 6px; min-height: 44px; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.bank-onescreen > .room-head { margin-bottom: 3px; }
+  .screen.bank-onescreen .bank-lead-bar { margin-bottom: 2px; }
+  .screen.bank-onescreen .bank-lead-sw { padding: 2px; }
+  .screen.bank-onescreen > .bank-tabs { margin-bottom: 0; }
+}
+@media (max-width: 760px) and (orientation: portrait) { .bank-fx-title { margin-top: 4px; } }
+
+/* 手機直拿：頁籤只留四個常用的＋「更多」，其他從下面升起的分組選單點（翊文 12-07 選 A；前綴 bank-more-，電腦不顯示「更多」、十個頁籤全排） */
+.bank-tabmore { display: none; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.bank-onescreen > .bank-tabs { overflow: visible; }
+  .bank-tabs .bank-tab-sub { display: none; }
+  .bank-tabs .bank-tabbtn { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 4px; }
+  .bank-tabs .bank-tabmore { display: inline-flex; gap: 4px; }
+}
+.mini-layer.bank-more-layer { align-items: flex-end; padding: 0; }
+.mini-card.bank-more { width: 100%; max-width: none; margin: 0; padding: 10px 16px 18px; border-radius: 14px 14px 0 0; border: 0; border-top: 2px solid var(--bank-gold, #D6B25E); background: #142036; color: var(--bank-text, #EEF1F6); display: grid; gap: 6px; }
+.bank-more > h2 { margin: 0; font-size: var(--type-head, 1.05rem); color: var(--bank-gold-hi, #F3DFA6); }
+.bank-more-g { margin: 6px 0 0; font-size: var(--type-small, .75rem); color: var(--bank-mute, #A9B4C8); }
+.bank-more-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bank-more-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 6px; white-space: nowrap; border: 1px solid var(--bank-gold, #D6B25E); border-radius: 6px; background: linear-gradient(180deg, #2A3C5E, #1D2B45); color: var(--bank-gold-hi, #F3DFA6); font-weight: 700; font-size: var(--type-body, .875rem); }
+.bank-more-btn.on { background: linear-gradient(180deg, #F0D995, #C8A25A 48%, #A07C34); color: #1D2B45; }
+.bank-more-btn.off { opacity: .45; }
+.bank-more-btn .bank-ti svg { width: 16px; height: 16px; }
+.bank-more-close { justify-self: end; margin-top: 6px; }
+/* 股票走勢圖的畫法切換：K 線（預設）／走勢線（12-08） */
+.bank-ctfs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-width: 260px; }
+.bank-ctf { min-height: 40px; padding: 0 6px; border: 1px solid #D6B25E; border-radius: 8px; background: #142036; color: #F3DFA6; font: inherit; font-weight: 700; font-size: var(--type-small, .8125rem); cursor: pointer; }
+.bank-ctf.on { background: linear-gradient(180deg, #F0D995, #C8A25A); color: #1D2B45; }
+.bank-ctf:active { transform: translateY(1px); }
+/* 手機直拿頁籤列壓矮（翊文 12-08：「這個高度佔太多了」）：字排成壹行、鐵框細壹點，從約 68px 壓到約 38px */
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.bank-onescreen > .bank-tabs .bank-tabbtn { border-width: 6px; border-image-width: 6px 12px; min-height: 38px; padding: 0 2px; white-space: nowrap; letter-spacing: 0; font-size: var(--type-body, .875rem); line-height: 1.1; }
+  .screen.bank-onescreen > .bank-tabs .bank-tabbtn > span { white-space: nowrap; letter-spacing: 0; }
+  .screen.bank-onescreen > .bank-tabs .bank-tabbtn .bank-ti { display: none; }
+}

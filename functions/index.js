@@ -96,7 +96,7 @@ export { npcSan } from "./npc/san_levels.js"; // 旅客理智等級（公開 JSO
 export { casinoTable } from "./casino/table.js";
 export { casinoCopy, copyTick } from "./casino/copy.js"; // 跟單（決定 0169，shared/casino/copy.js）：畫面的動作、每分鐘照帶單者的比例調、每週一結抽成
 export { casinoHoldem } from "./casino/holdem.js";
-export { stockUsTick } from "./stock/us.js"; // 美股盤中：美東 09:30～16:00 每分鐘排程，每 15 分鐘抓真實行情（11-14，規劃 2.8i）
+export { stockUsTick } from "./stock/us.js"; // 美股盤中：每分鐘排程抓真實行情（11-14，規劃 2.8i）；夜盤從前壹天美東 21:00 起（決定 0186）
 export { stockDivTick } from "./stock/div.js"; // 配股息：每小時抓 Yahoo 的除息、配股事件（決定 0112）
 export { stockTwTick } from "./stock/tw.js"; // 台股盤中：每分鐘排程，每 15 分鐘抓真實行情（11-14，規劃 2.8d）
 export { art, auctionTick } from "./casino/art.js"; // 藝術市場：跟館方買賣每日特展的畫（11-14，shared/casino/art.js）

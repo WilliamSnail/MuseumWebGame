@@ -1,0 +1,15 @@
+/* 基金的「經理人的話」（rooms/bank/bank_fund_say.js，12-07）：明細上的壹行、我管的基金裡的輸入框。前綴 bank-fs-（bank- 底下）。動畫沒有。 */
+.bank-fs-say { display: grid; gap: 2px; margin: 8px 0 0; padding: 8px 10px; border: 1px solid rgba(214, 178, 94, .45); border-left-width: 4px; border-radius: 8px; background: rgba(0, 0, 0, .14); font-size: var(--type-body, .875rem); line-height: 1.55; }
+.bank-fs-say > b { font-size: var(--type-small, .75rem); letter-spacing: .04em; }
+.bank-fs-say > small { font-size: var(--type-small, .75rem); opacity: .75; }
+.bank-fs-say > q { quotes: none; display: block; overflow-wrap: anywhere; white-space: normal; }
+.bank-fs-edit { display: grid; gap: 6px; margin: 4px 0; }
+.bank-fs-edit > h3 { margin: 0; font-size: var(--type-body, .875rem); }
+.bank-fs-edit p { margin: 0; }
+.bank-fs-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.bank-fs-in { min-width: 0; width: 100%; box-sizing: border-box; min-height: 40px; padding: 0 10px; border: 1px solid var(--bank-gold); border-radius: 6px; background: var(--bank-paper); color: var(--bank-ink); font: inherit; font-size: var(--type-body, .875rem); }
+.bank-fs-in:focus { outline: 2px solid var(--bank-gold-hi); outline-offset: 1px; }
+.bank-fs-count { white-space: nowrap; font-variant-numeric: tabular-nums; opacity: .8; }
+.bank-fs-count.over { color: #FF9A8A; font-weight: 700; opacity: 1; }
+.bank-fs-log { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: var(--type-small, .75rem); opacity: .8; }
+.bank-fs-note { font-size: var(--type-small, .75rem); line-height: 1.5; opacity: .8; }

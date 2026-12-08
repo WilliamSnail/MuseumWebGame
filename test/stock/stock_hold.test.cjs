@@ -3,7 +3,7 @@
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;
-const T = (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; const G = load(); G.NUM.casino.grants = []; G.NUM.casino.stockLev.levByCredit = [[0, 3]]; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
+const T = (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; const G = load(); G.NUM.casino.fxm.closeOld = false; G.NUM.casino.grants = []; G.NUM.casino.stockLev.levByCredit = [[0, 3]]; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
 const D0 = "2026-11-16"; // 週壹
 const addDay = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 const at = (day, hh, mm = 0) => { const [y, m, d] = day.split("-").map(Number); return Date.UTC(y, m - 1, d, hh - 8, mm); };
@@ -67,8 +67,11 @@ T("台股留倉單平倉課 0.3% 證交稅；美股留倉開、平多收 0.05%�
   const s = fresh(G), P = { days: { [D0]: [1000] }, today: D0, idx: 0 };
   const r = G.casLevOpen(s.w, s.h, { id: TW, side: "long", lev: 2, qty: 100, hold: true }, D0, at(D0, 9), src(P)); assert.ok(r.ok);
   const c = G.casLevClose(s.w, s.h, r.pos.no, D0, at(D0, 10), src(P)); assert.ok(c.ok, c.reason); assert.strictEqual(c.tax, Math.ceil(100 * 1000 * 0.3 / 100));
-  const US = "greeneye", r1 = G.casLevOpen(s.w, s.h, { id: US, side: "long", lev: 2, qty: 100 }, D0, at(D0, 22), src(P)), r2 = G.casLevOpen(s.w, s.h, { id: US, side: "long", lev: 2, qty: 100, hold: true }, D0, at(D0, 22), src(P));
-  assert.ok(r1.ok && r2.ok); assert.strictEqual(r2.pos.fee - r1.pos.fee, Math.ceil(100 * 1000 * 0.05 / 100), "美股留倉多收 0.05%");
+  // 美股改用美金打開：自己的美股槓桿用美金開，費用的單位是美元
+  G.NUM.casino.fxa.on = true; G.casFxApply(s.h, { days: {}, day: D0, idx: 0, px: { fx_usdtwd: 32000 } });
+  { const cents = 100000000, chips = G.fxaChips(cents, 32); G.fxaGet(s.w, s.h, "USD", cents, "swapIn", chips); G.casWorldIn(s.w, s.h, "fxaIn", chips); }
+  const US = "greeneye", r1 = G.casLevOpen(s.w, s.h, { id: US, side: "long", lev: 2, qty: 100, pay: "usd" }, D0, at(D0, 22), src(P)), r2 = G.casLevOpen(s.w, s.h, { id: US, side: "long", lev: 2, qty: 100, hold: true, pay: "usd" }, D0, at(D0, 22), src(P));
+  assert.ok(r1.ok && r2.ok); assert.strictEqual(r2.pos.fee - r1.pos.fee, Math.ceil(100 * 1000 * 100 * 0.05 / 100), "美股留倉多收 0.05%（美分）");
   s.w.loan.list.push({ id: 99, amt: 1000, owe: 1100, day: D0, due: addDay(D0, 7), gap: 1 });
   const r3 = G.casLevOpen(s.w, s.h, { id: TW, side: "long", lev: 2, qty: 10, hold: true }, D0, at(D0, 12), src(P)); assert.ok(!r3.ok); assert.strictEqual(r3.reason, G.CAS_STOCK_LEV.gapDebt);
   const r4 = G.casLevOpen(s.w, s.h, { id: TW, side: "long", lev: 2, qty: 10 }, D0, at(D0, 12), src(P)); assert.ok(r4.ok, "當沖照樣能開：" + r4.reason);

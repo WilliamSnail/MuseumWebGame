@@ -12,7 +12,7 @@
 //   house-ledger  只讀：莊家、博物館資金、海底、修繕基金現在多少；莊家每個來源累計進出多少；
 //                 每個錢包的籌碼、借款、憑空和消失的來源。不印名字、uid、email，錢包用 #1、#2 代替（照籌碼排）。
 //                 什麼時候用：莊家的錢對不上要查錢流去哪（11-14 莊家 −8.3 億）。
-//   stock-status  只讀：台股、美股盤中的伺服器紀錄（有沒有抓到開盤價、錯誤訊息、落後幾分鐘、哪幾支沒新行情）。不讀亂數祕密。
+//   stock-status  只讀：台股、美股盤中的伺服器紀錄（有沒有抓到開盤價、錯誤訊息、落後幾分鐘、哪幾支沒新行情），和外匯每分鐘的匯率今天、昨天有幾分鐘沒新報價（12-07）。不讀亂數祕密。
 //   econ-status   只讀：casinoHouse/main 和最新壹份日報 casinoReport/日期 裡「經濟用到的欄位」（白名單：錢、債、已知世界的池子、NPC 花費、館方投資、每個來源的累計），
 //                 印成 hex 的幾行（ECON_HEX H＝莊家、R＝日報；GitHub 會把祕密裡出現過的字遮成 ***，大括號、base64 結尾都被吃過，所以用只有 0-9a-f 的 hex，帶總長度和檢查碼），直接存成檔餵 node tools/check/econ_check.cjs --ledger。不印名字、uid、email、亂數祕密、錢包。
 //   house-size    只讀：莊家（casinoHouse/main）和幾份共用文件有多大、莊家裡哪幾塊最大（只印鍵名和位元組，不印內容）；錢包、存檔印最大、平均，和最大那份裡最大的幾塊（11-27）。
@@ -22,7 +22,7 @@
 //   fn-errors     只讀：Cloud Functions 最近 36 小時 WARNING 以上、或含「日報」「失敗」「Error」「錯」的紀錄（Cloud Logging），每則只印時間、哪個函式、訊息前 300 字；email、uid 樣子的字遮掉。
 //                 什麼時候用：某件事沒發生、不知道哪裡出錯（11-15 當天日報沒產生）。
 //   invest-status 只讀：館方投資兩個池子的持股、成本、停損、每天記的價，和股價換比例的紀錄（11-17）。
-//   advisor-rules-mail  寫：把財經專員「借款新規定」的信（shared/bank/advisor.js 的 casAdvisorRulesLetter，決定 0114）寄給所有「還有借款沒還」而且還沒收過的館友：
+//   advisor-rules-mail  寫：把還款專員「借款新規定」的信（shared/bank/advisor.js 的 casAdvisorRulesLetter，決定 0114）寄給所有「還有借款沒還」而且還沒收過的館友：
 //                 每個錢包一個交易：寫 mail/{uid}/items/advisor-rules、錢包記 adv.rules（每人只寄一次；跑第二次不會重寄）。紀錄只印人數，不印 uid、名字。
 //                 什麼時候用：借款部分還款、分期上線的那一刻（翊文 11-17：「上線那刻寄給所有還有借款沒還的館友」）。
 //   copy-status   只讀：壹位館友（name 填暱稱）的帶單帳戶和跟單帳戶：撥進、單位、每單位淨值、每天記的淨值、最近的買賣、每筆部位的進場價和時間；跟的那位帶單者的部位也列出來對照（12-04 翊文：「報酬兩邊好像不壹樣」）。不印 uid、email。
@@ -35,23 +35,34 @@
 //   digest-now   寫：今天的 Discord 館訊提早發（翊文 11-22：「今天的discord 更新發布可以提早嗎」）。跟伺服器 20:00 的 discordDigestTick 同壹條路：
 //                組好 dcDigestPost（今天發布的館方公告）寫進 discordOutbox/digest-日期，discordOutboxSend 撿起來發。同壹天只寫得進壹次，
 //                所以 20:00 那次會「寫過了」不再發；之後才加的公告就不會出現在今天這則。今天沒有公告就不寫。紀錄只印字數和有沒有寫成。
+//   fxa-audit    只讀：外資帳戶（決定 0177）搬家前後對帳（tools/fb/fxa_audit.cjs）。搬家前跑一次，最後一行 FXA_BASE base:… 存起來；
+//                搬家後再跑，名字欄填那串 base:…，會對股數、市值。只印合計和人數，不印名字、uid、email（12-05 翊文：「三件都派」）。
+//   daily-audit  只讀：每天自動對帳（決定 0181，firebase-task.yml 每天台灣 19:50 定時跑；手動也可以按）。做兩件：
+//                fxa-audit 不給基準（只對外幣帳和日報的 gap）、fn-errors 只看最近 24 小時。
+//                失敗（結束碼 1，tools/check/actions_health.cjs 會寫進「自動流程失敗通報」）：外幣帳有建立而且哪種幣差不是 0、日報 gap 不是 0、最近 24 小時有 ERROR 以上的紀錄。
+//                外幣帳還沒建立照實印，不算失敗。只印合計和人數，不印名字、uid、email。
+//   fund-say-clear  寫：把壹位經理人（名字欄填暱稱）基金明細上的「經理人的話」清空（翊文 12-07：先不做檢舉鈕，只有翊文能清掉；shared/casino/say.js 的 casSayClear）。
+//                一個交易改兩份：他的錢包（w.cp.lead.say 清空、留壹筆「館方清掉」的紀錄）、公開快照 copyLeads/uid 的 say。只動這句話，不碰錢、不碰別的欄位。
+//                紀錄只印清掉幾個字，不印那句話、不印名字。經理人隨時可以再寫新的（沒有禁言）。要翊文在對話裡要求才按。
+//   fn-latency   只讀：最近 N 天（名字欄填天數 1～30，空著是 7）每支函式的叫用次數、執行時間中位數和 p90、冷啟動次數和多花的時間（Cloud Logging；怎麼算在 tools/fb/fn_latency.cjs 檔頭）。
+//                什麼時候用：要決定合併函式、排程值不值得（12-06 翊文：「先做 1、2、4」）。只印函式名和數字。
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
 
-const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now"];
+const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear"];
 
 // 只讀：函式的錯誤紀錄（見檔頭 fn-errors）。用同壹把金鑰拿 token 呼叫 Cloud Logging 的 entries:list
-async function fnErrors(cred, projectId) {
+async function fnErrors(cred, projectId, hours = 36) {
   const tok = (await cred.getAccessToken()).access_token;
-  const since = new Date(Date.now() - 36 * 3600 * 1000).toISOString();
+  const since = new Date(Date.now() - hours * 3600 * 1000).toISOString();
   // console.error 印的字在 Cloud Run 不壹定標成 ERROR（沒結構的 stderr 是 DEFAULT），所以也直接找關鍵字（11-15 日報沒產生，severity 篩出 0 則）
   const filter = `timestamp>="${since}" AND (resource.type="cloud_run_revision" OR resource.type="cloud_function") AND (severity>=WARNING OR textPayload:"日報" OR textPayload:"失敗" OR textPayload:"Error" OR textPayload:"錯")`;
   const r = await fetch("https://logging.googleapis.com/v2/entries:list", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
     body: JSON.stringify({ resourceNames: ["projects/" + projectId], filter, orderBy: "timestamp desc", pageSize: 200 }) });
-  if (!r.ok) { console.log("讀不到紀錄：" + r.status + " " + (await r.text()).slice(0, 300)); process.exitCode = 1; return; }
+  if (!r.ok) { console.log("讀不到紀錄：" + r.status + " " + (await r.text()).slice(0, 300)); process.exitCode = 1; return -1; }
   const j = await r.json(), list = j.entries || [];
   const mask = s => String(s).replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "（email）").replace(/\b[A-Za-z0-9]{28}\b/g, "（uid）");
-  console.log(`最近 36 小時 WARNING 以上或含關鍵字：${list.length} 則（最新在上面）`);
+  console.log(`最近 ${hours} 小時 WARNING 以上或含關鍵字：${list.length} 則（最新在上面）`);
   const seen = new Map();
   for (const e of list) {
     const fn = (e.resource && e.resource.labels && (e.resource.labels.service_name || e.resource.labels.function_name)) || "?";
@@ -61,7 +72,11 @@ async function fnErrors(cred, projectId) {
     seen.set(key, { t: e.timestamp, sev: e.severity, fn, msg, n: 1 });
   }
   for (const v of seen.values()) console.log(`${v.t.slice(0, 19)}Z ${v.sev} ${v.fn}${v.n > 1 ? `（同樣 ${v.n} 則）` : ""}：${v.msg}`);
+  return errorCount(list);
 }
+// ERROR 以上（ERROR、CRITICAL、ALERT、EMERGENCY）幾則；daily-audit 用這個判斷失敗（純函式）
+const SEV_BAD = ["ERROR", "CRITICAL", "ALERT", "EMERGENCY"];
+const errorCount = list => (list || []).filter(e => e && SEV_BAD.includes(e.severity)).length;
 
 // 只讀：文件大小（見檔頭 house-size）。大小用 UTF-8 位元組算（Firestore 的上限是 1 MiB ＝ 1,048,576）
 async function houseSize(db) {
@@ -200,6 +215,9 @@ async function stockStatus(db) {
     console.log("莊家 house.stk：日期 " + (k.day || "-") + "　fx " + k.fx);
     console.log("  px：" + short(k.px)); console.log("  prev：" + short(k.prev)); console.log("  peg.dir：" + short(k.peg && k.peg.dir));
     const days = Object.keys(k.hist || {}).sort().slice(-3); days.forEach(d => console.log("  hist " + d + "：" + short(k.hist[d]))); }
+  { const fs3 = await db.doc("stocksFx/latest").get(); // 外匯每分鐘的匯率：今天、昨天各有幾分鐘沒新報價（12-07，tools/fb/fx_status.cjs）
+    const { NUM } = await import(require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", "core", "config.js")).href);
+    require("./fx_status.cjs").fxStatusLines(fs3.exists ? fs3.data() : null, +NUM.casino.fx.staleMin || 0).forEach(l => console.log(l)); }
   { const ds = await db.doc("stocksDiv/latest").get(), dd = ds.exists ? ds.data() : null; // 配股息資料（決定 0112）
     console.log("配股息：" + (dd ? "更新 " + (dd.at ? new Date(dd.at).toISOString() : "-") + "　事件 " + (Array.isArray(dd.ev) ? dd.ev.length : 0) + " 筆　沒抓到 " + short(dd.failed || []) : "還沒有紀錄"));
     if (dd && Array.isArray(dd.ev)) dd.ev.slice(-12).forEach(e => console.log("  " + e.ex + " " + e.id + " " + (e.kind === "split" ? "配股 ×" + e.r : "股利 " + e.amt))); }
@@ -319,6 +337,26 @@ function pickMembers(ms, name) {
   if (r.how === "none") { console.log("找不到這個名字的館友（比對 members 的暱稱，不分大小寫、空白；也試過部分比對）"); process.exitCode = 1; }
   return r.hits.map(h => h.doc);
 }
+// 寫：清掉壹位經理人的話（見檔頭 fund-say-clear）。錢包和公開快照同壹個交易；先讀後寫
+async function fundSayClear(db, FieldValue, name) {
+  const ms = await db.collection("members").get(), hits = pickMembers(ms, name);
+  if (!hits.length) return;
+  const { casSayClear, casSayView } = await import(require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", "casino", "say.js")).href);
+  const uid = hits[0].id, wref = db.doc(`casinoWallets/${uid}`), lref = db.doc(`copyLeads/${uid}`);
+  const r = await db.runTransaction(async tx => {
+    const [ws, ls] = await Promise.all([tx.get(wref), tx.get(lref)]);
+    if (!ws.exists) return { msg: "這位館友沒有錢包資料，沒有改任何東西。" };
+    const w = JSON.parse(ws.data().data || "null");
+    if (!w || typeof w !== "object") return { msg: "錢包資料讀不出來，沒有改任何東西。" };
+    const had = (casSayView(w.cp && w.cp.lead) || {}).text, len = had ? Array.from(had).length : 0;
+    const c = casSayClear(w, Date.now());
+    if (!c.ok) { if (ls.exists && ls.data().say) tx.update(lref, { say: null }); return { msg: c.reason + (ls.exists && ls.data().say ? "（公開快照上還有殘留的，已經清掉）" : "沒有改任何東西。") }; }
+    tx.set(wref, { data: JSON.stringify(w), updatedAt: FieldValue.serverTimestamp() });
+    if (ls.exists) tx.update(lref, { say: null });
+    return { msg: `經理人的話清掉了（${len} 個字）。他可以再寫新的。` };
+  });
+  console.log(r.msg);
+}
 // 只讀：跟單（見檔頭 copy-status）
 async function copyStatus(db, name) {
   const ms = await db.collection("members").get(), nick = {};
@@ -350,6 +388,12 @@ async function copyStatus(db, name) {
       const ks = await db.collection("copyLinks").get(); let n = 0;
       for (const k of ks.docs) { if (k.id === d.id || !((k.data() || {}).leads || {})[d.id]) continue; const fw = await wallet(k.id), F = fw && fw.cp && fw.cp.f && fw.cp.f[d.id]; if (F) acct(`  └ 跟單者#${++n} 跟這個帳戶`, F); }
     }
+    if (C.lead && C.lead.units != null) { // 併帳基金（決定 0182）：風險等級、持有人的單位和市值（名字遮成 持有人#n）
+      const { casCopyRisk, casCopyNav } = await import(url("casino/copy.js")), L = JSON.parse(JSON.stringify(C.lead)), H = JSON.parse(JSON.stringify(house)), nav = casCopyNav(L, H);
+      console.log(`  基金：風險等級 ${casCopyRisk(L)}　單位 ${nz(L.units).toFixed(2)}（持有人 ${nz(L.ext).toFixed(2)}、自己 ${(nz(L.units) - nz(L.ext)).toFixed(2)}）　每單位 ${nav.toFixed(4)}`);
+      const ks = await db.collection("copyLinks").get(); let n = 0;
+      for (const k of ks.docs) { if (k.id === d.id || !(((k.data() || {}).fl) || []).includes(d.id)) continue; const hw = await wallet(k.id), u = hw && hw.cp && hw.cp.u && hw.cp.u[d.id]; if (u) console.log(`    └ 持有人#${++n}：單位 ${nz(u.units).toFixed(2)}　市值 ${fmt(nz(u.units) * nav)}　投入 ${fmt(u.put)}　排隊的單 ${(u.q || []).length}`); }
+    }
     for (const [k, F] of Object.entries(C.f || {})) {
       const who = k === d.id ? "自己" : (F.nick || nick[k] || "某位館友");
       acct(`跟 ${who}`, F);
@@ -366,47 +410,92 @@ async function playerInvest(db, name) {
   const url = p => require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", p)).href;
   const { casStockViewAll } = await import(url("stock/out.js"));
   const { casStockLevView } = await import(url("stock/lev.js"));
+  const { casFxApply } = await import(url("stock/fx_trade.js"));
+  const { casFxaOn, casFxaRates, casFxaWorth } = await import(url("stock/fxa_wallet.js"));
   const { taipeiDay } = await import(url("core/logic.js"));
   const hs = await db.doc("casinoHouse/main").get();
   const house = hs.exists ? JSON.parse(hs.data().data || "{}") : {};
   const t = Date.now(), day = taipeiDay(t);
   const nz = v => (Number.isFinite(+v) ? +v : 0), fmt = n => Math.round(nz(n)).toLocaleString("en-US"), px = n => nz(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  // 美股改用美金（決定 0177）：美股的價、市值是美金（前面加 $），合計照即時匯率換成籌碼
+  const fxs = casFxaOn() ? await db.doc("stocksFx/latest").get() : null, fxDoc = fxs && fxs.exists ? fxs.data() : null;
+  const house2 = () => { const h = JSON.parse(JSON.stringify(house)); if (fxDoc) casFxApply(h, fxDoc); return h; };
+  const rate = casFxaOn() ? casFxaRates(house2()).USD : 0, usd = n => `${nz(n) < 0 ? "-" : ""}$${Math.abs(nz(n)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   for (const [i, d] of hits.entries()) {
     const ws = await db.doc(`casinoWallets/${d.id}`).get();
     if (!ws.exists) { console.log(`#${i + 1}：沒有錢包（還沒進過賭場、銀行）`); continue; }
     const w = JSON.parse(ws.data().data || "{}");
     const S0 = JSON.parse(JSON.stringify(w.stk || {}));
-    const v = casStockViewAll(w, JSON.parse(JSON.stringify(house)), day, null, []);
-    const L = casStockLevView(w, JSON.parse(JSON.stringify(house)), day, t);
+    const v = casStockViewAll(w, house2(), day, null, []);
+    const L = casStockLevView(w, house2(), day, t);
     const own = v.list.filter(x => x.mine > 0);
     let val = 0, cost = 0;
     console.log(`#${i + 1}　籌碼 ${fmt(w.chips)}　（${day}）`);
     console.log("  持股：" + (own.length ? "" : "（沒有）"));
     for (const x of own) {
-      val += nz(x.value); cost += nz(x.costTotal);
-      console.log(`    ${x.name}（${x.market === "in" ? "館內" : x.market === "us" ? "美股" : "台股"}）${fmt(x.mine)} 股　現價 ${px(x.price)}　市值 ${fmt(x.value)}　成本 ${fmt(x.costTotal)}　帳面 ${x.pnl >= 0 ? "+" : ""}${fmt(x.pnl)}${x.locked ? `　掛單鎖住 ${fmt(x.locked)} 股` : ""}`);
+      const u = x.cur === "USD", money = u ? usd : fmt;
+      val += u ? nz(x.valueTwd) : nz(x.value); cost += u ? Math.round(nz(x.costTotal) * rate) : nz(x.costTotal);
+      console.log(`    ${x.name}（${x.market === "in" ? "館內" : x.market === "us" ? "美股" : "台股"}）${fmt(x.mine)} 股　現價 ${u ? usd(x.price) : px(x.price)}　市值 ${money(x.value)}${u ? `（約 ${fmt(x.valueTwd)} 籌碼）` : ""}　成本 ${money(x.costTotal)}　帳面 ${x.pnl >= 0 ? "+" : ""}${money(x.pnl)}${x.locked ? `　掛單鎖住 ${fmt(x.locked)} 股` : ""}`);
     }
     if (own.length) console.log(`    合計：市值 ${fmt(val)}　成本 ${fmt(cost)}　帳面 ${val - cost >= 0 ? "+" : ""}${fmt(val - cost)}`);
     const pos = (L && L.positions) || [];
     console.log("  槓桿／放空：" + (pos.length ? "" : "（沒有）"));
     let mg = 0;
-    for (const p of pos) { mg += nz(p.margin); console.log(`    ${p.name} ${p.side === "long" ? "做多" : "放空"} ${p.lev} 倍　${fmt(p.qty)} 股　進場 ${px(p.entry)}　現價 ${px(p.now)}　保證金 ${fmt(p.margin)}　帳面 ${p.pnl >= 0 ? "+" : ""}${fmt(p.pnl)}`); }
+    let mgUsd = 0; // 美金保證金換成籌碼的（淨值裡算在外幣那一塊，不重複加）
+    for (const p of pos) { const u = p.cur === "USD", money = u ? usd : fmt, price = u ? usd : px; mg += nz(u ? p.marginTwd : p.margin); if (u) mgUsd += nz(p.marginTwd); console.log(`    ${p.name} ${p.side === "long" ? "做多" : "放空"} ${p.lev} 倍　${fmt(p.qty)} 股　進場 ${price(p.entry)}　現價 ${price(p.now)}　保證金 ${money(p.margin)}　帳面 ${p.pnl >= 0 ? "+" : ""}${money(p.pnl)}`); }
     if (pos.length) console.log(`    保證金合計 ${fmt(mg)}`);
     const od = Array.isArray(S0.orders) ? S0.orders : [];
-    console.log(`  掛單 ${od.length} 張${od.length ? "：" + od.map(o => `${o.kind === "buy" ? "買" : o.kind === "sell" ? "賣" : "停損"} ${o.id} ${fmt(o.n)} 股 @${px(o.px)}`).join("、") : ""}　買單鎖住的籌碼 ${fmt(S0.hold)}`);
+    console.log(`  掛單 ${od.length} 張${od.length ? "：" + od.map(o => `${o.kind === "buy" ? "買" : o.kind === "sell" ? "賣" : "停損"} ${o.id} ${fmt(o.n)} 股 @${o.cur === "USD" ? usd(o.px) : px(o.px)}`).join("、") : ""}　買單鎖住的籌碼 ${fmt(S0.hold)}`);
     const lv = w.lev || {};
     console.log(`  累計：現股賣出賺賠（扣稅前）${fmt(S0.gain)}　現股手續費 ${fmt(S0.fee)}　槓桿賺賠 ${fmt(lv.gain)}　槓桿手續費＋利息 ${fmt(lv.fee)}`);
+    const fxa = casFxaOn() && w.fxa ? casFxaWorth(w, house2()) + nz(w.fxa.holdTwd) : 0;
+    if (casFxaOn()) console.log(`  外資帳戶：美金餘額 ${usd(nz(w.fxa && w.fxa.bal && w.fxa.bal.USD) / 100)}　外幣和鎖住的籌碼約 ${fmt(fxa)} 籌碼　美股累計賣出賺賠 ${usd(nz(S0.gainUsd) / 100)}　手續費 ${usd(nz(S0.feeUsd) / 100)}　匯率 ${rate}`);
     console.log(`  投入合計（持股成本＋保證金＋買單鎖住）：${fmt(cost + mg + nz(S0.hold))}`);
     const ln = w.loan && Array.isArray(w.loan.list) ? w.loan.list : [], owe = ln.reduce((s, x) => s + nz(x && x.owe), 0); // 11-17 翊文：「好，加借款」
     console.log(`  借款：${ln.length ? `${ln.length} 筆，要還合計 ${fmt(owe)}（借了 ${fmt(ln.reduce((s, x) => s + nz(x && x.amt), 0))}）` : "（沒有）"}　借款額度 ${fmt(w.loan && w.loan.limit)}`);
     for (const x of ln) console.log(`    借 ${x.day || "-"}　本金 ${fmt(x.amt)}　要還 ${fmt(x.owe)}　到期 ${x.due || "-"}${x.due && x.due < day ? "（逾期）" : ""}${x.ext ? `　延期 ${x.ext} 次` : ""}`);
     const lvOwed = Array.isArray(lv.owed) ? lv.owed.reduce((s, e) => s + nz(e && e.amt), 0) : 0;
     if (lvOwed) console.log(`  槓桿強平欠的：${fmt(lvOwed)}`);
-    console.log(`  淨值（籌碼＋市值＋保證金＋買單鎖住 − 借款${lvOwed ? "、槓桿欠的" : ""}）：${fmt(nz(w.chips) + val + mg + nz(S0.hold) - owe - lvOwed)}`);
+    console.log(`  淨值（籌碼＋市值＋保證金＋買單鎖住 − 借款${lvOwed ? "、槓桿欠的" : ""}）：${fmt(nz(w.chips) + val + mg - (fxa ? mgUsd : 0) + fxa + nz(S0.hold) - owe - lvOwed)}`);
   }
 }
 // 只讀：館方投資（house.inv）的兩個池子、每天記的價、股價換比例的紀錄（11-17 翊文：館方投資帳面 +57280%、又寫「館方虧太多」→ 查持股有沒有跟著換比例）。
 //   不印名字、uid、email；只有莊家文件裡的這幾塊。
+// 只讀：外資帳戶對帳（見檔頭 fxa-audit；數字怎麼算在 tools/fb/fxa_audit.cjs）
+async function fxaAudit(db, base) {
+  const A = require("./fxa_audit.cjs");
+  const url = p => require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", p)).href;
+  const { NUM } = await import(url("core/config.js"));
+  const { US_IDS } = await import(url("stock/tw.js"));
+  const { casStockHouseFix } = await import(url("stock/out.js"));
+  const hs = await db.doc("casinoHouse/main").get();
+  const house = hs.exists ? JSON.parse(hs.data().data || "{}") : {};
+  const px = casStockHouseFix(JSON.parse(JSON.stringify(house))).px || {};
+  const fs2 = await db.doc("stocksFx/latest").get();
+  const usdRate = A.usdRateOf(fs2.exists ? fs2.data() : null);
+  const rp = await db.collection("casinoReport").orderBy("day", "desc").limit(1).get();
+  const gap = rp.empty ? null : (() => { try { return JSON.parse((rp.docs[0].data() || {}).data || "{}").gap; } catch (e) { return null; } })(); // 日報整份是 JSON 字串放在 data
+  const ws = await db.collection("casinoWallets").get();
+  const wallets = ws.docs.map(d => { try { return JSON.parse(d.data().data || "{}"); } catch (e) { return null; } }).filter(Boolean);
+  const on = !!(NUM.casino && NUM.casino.fxa && NUM.casino.fxa.on);
+  const r = A.audit({ house, wallets, usIds: US_IDS, px, on, usdRate, gap: gap != null && Number.isFinite(+gap) ? +gap : null });
+  A.lines(r, base).forEach(l => console.log(l));
+  return r;
+}
+// 只讀：每天自動對帳（見檔頭 daily-audit）。cred、projectId 給 fn-errors 讀 Cloud Logging
+async function dailyAudit(db, cred, projectId) {
+  const { problems } = require("./fxa_audit.cjs");
+  console.log("== 外資帳戶對帳 ==");
+  const bad = problems(await fxaAudit(db, null));
+  console.log("\n== 最近 24 小時的伺服器錯誤 ==");
+  const errs = await fnErrors(cred, projectId, 24);
+  if (errs < 0) bad.push("讀不到 Cloud Logging");
+  else if (errs > 0) bad.push(`最近 24 小時有 ${errs} 則 ERROR 以上的紀錄`);
+  console.log("\n== 結果 ==");
+  if (!bad.length) { console.log("都對得上"); return; }
+  bad.forEach(b => console.log("✗ " + b));
+  process.exitCode = 1;
+}
 // 只讀：前端錯誤回報（見檔頭 client-errors）
 async function clientErrors(db) {
   const snap = await db.collection("clientErrors").orderBy("lastAt", "desc").limit(300).get();
@@ -456,6 +545,9 @@ function parseTask(inputs) {
   const action = String(o.action || "").trim();
   if (!ACTIONS.includes(action)) throw new Error("沒有這個動作");
   if (action === "copy-status") return Object.assign(parseTask(Object.assign({}, o, { action: "player-invest" })), { action }); // 名字的檢查跟 player-invest 壹樣
+  if (action === "fxa-audit") { const b = String(o.name || "").trim(); const { parseBase } = require("./fxa_audit.cjs"); if (b && !parseBase(b)) throw new Error("名字欄要空著，或填上次的 base:股數,市值"); return { action, base: b ? parseBase(b) : null }; }
+  if (action === "fn-latency") { const d = String(o.name || "").trim(); if (d && !/^([1-9]|[12]\d|30)$/.test(d)) throw new Error("名字欄要空著，或填天數 1～30"); return { action, days: d ? +d : 7 }; }
+  if (action === "fund-say-clear") return Object.assign(parseTask(Object.assign({}, o, { action: "player-invest" })), { action }); // 名字的檢查跟 player-invest 壹樣
   if (action === "player-invest") { const name = Array.from(String(o.name || "").replace(/[\u0000-\u001f\u007f]/g, "").trim()).slice(0, 40).join(""); if (!name) throw new Error("要填名字"); return { action, name }; }
   if (!NEEDS_EMAIL.includes(action)) return { action };
   const email = String(o.email || "").trim().toLowerCase();
@@ -487,10 +579,12 @@ function planTask(task, exists, data) {
   }
 }
 
+// 定時觸發（firebase-task.yml 的 schedule）沒有 inputs：一律做 daily-audit（純函式）
+const eventInputs = ev => (ev && ev.inputs) || (ev && ev.schedule ? { action: "daily-audit" } : {});
 const readEvent = () => {
   const p = process.env.GITHUB_EVENT_PATH;
   if (!p) throw new Error("這支要在 GitHub Actions 裡跑");
-  return (JSON.parse(fs.readFileSync(p, "utf8")).inputs) || {};
+  return eventInputs(JSON.parse(fs.readFileSync(p, "utf8")));
 };
 
 // 看大家合起來的數字
@@ -543,6 +637,7 @@ async function main() {
   const sa = JSON.parse(fs.readFileSync(process.env.GOOGLE_APPLICATION_CREDENTIALS, "utf8"));
   if (sa.project_id !== "pepe-museum") throw new Error("金鑰不是 pepe-museum 的");
   if (task.action === "fn-errors") { await fnErrors(applicationDefault(), sa.project_id); return; }
+  if (task.action === "fn-latency") { await require("./fn_latency.cjs").fnLatency(applicationDefault(), sa.project_id, task.days); return; }
   initializeApp({ credential: applicationDefault(), projectId: sa.project_id });
   const db = getFirestore();
   if (task.action === "stats") { await stats(db); return; }
@@ -559,6 +654,9 @@ async function main() {
   if (task.action === "client-errors") { await clientErrors(db); return; }
   if (task.action === "advisor-rules-mail") { await advisorRulesMail(db, FieldValue); return; }
   if (task.action === "digest-now") { await digestNow(db); return; }
+  if (task.action === "fxa-audit") { await fxaAudit(db, task.base); return; }
+  if (task.action === "fund-say-clear") { await fundSayClear(db, FieldValue, task.name); return; }
+  if (task.action === "daily-audit") { await dailyAudit(db, applicationDefault(), sa.project_id); return; }
   const ref = db.doc(`invites/${task.email}`);
   const snap = await ref.get();
   const plan = planTask(task, snap.exists, snap.data());
@@ -568,4 +666,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error("沒做成：" + String(e.message || e).split("\n")[0].slice(0, 300)); process.exit(1); });
-module.exports = { ACTIONS, parseTask, planTask, econPick, econCrc, houseLedger, worldStatus, digestText, findMembers };
+module.exports = { ACTIONS, fundSayClear, parseTask, planTask, econPick, econCrc, houseLedger, worldStatus, digestText, findMembers, fxaAudit, dailyAudit, eventInputs, errorCount };

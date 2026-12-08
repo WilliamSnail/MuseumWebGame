@@ -47,7 +47,7 @@ T("持股成本合計不超過超過部分的 holdCapPct%（天天買也不超�
 });
 T("先賣：比成本跌 stopLossPct% 賣壹半、漲 takeProfitPct% 賣三分之壹；賣的錢已知世界付回池子，守恆", G => {
   const C = G.NUM.casino.invest, h = mk(G, C.reserve, C.budgetKeep), H = G.casStockHouseFix(h), I = G.casInvestFix(h), P = I.pool.house;
-  const [a, b] = ["greeneye", "redclaw"];
+  const [a, b] = ["handbrain", "islandforge"]; // 台股：成本和現價都是籌碼（美股改用美金的館方投資在 fxa_read.test.cjs）
   P.own[a] = 300; P.cost[a] = 300 * H.px[a] * 2;  // 現價只有成本的一半：跌 50% → 停損
   P.own[b] = 300; P.cost[b] = Math.floor(300 * H.px[b] / 1.5); // 現價是成本的 1.5 倍：漲 50% → 停利
   const t0 = inv(G, h), w0 = h.ext, k0 = h.bankroll;
@@ -60,7 +60,7 @@ T("已知世界吃緊（低於起始 10%）：暫停買進；賣出的錢從海�
   const C = G.NUM.casino.invest, WC = G.NUM.casino.world, h = mk(G, C.reserve + 1000000000, C.budgetKeep);
   h.world = Math.floor(WC.start * WC.lowPct / 100) - 1;
   run(G, h, D0); assert.strictEqual(cost(G, h, "house"), 0, "不買"); assert.strictEqual(G.casInvestFix(h).cur.paused.house, "world");
-  const H = G.casStockHouseFix(h), P = G.casInvestFix(h).pool.house; P.own.greeneye = 100000; P.cost.greeneye = 100000 * H.px.greeneye * 2;
+  const H = G.casStockHouseFix(h), P = G.casInvestFix(h).pool.house; P.own.handbrain = 100000; P.cost.handbrain = 100000 * H.px.handbrain * 2;
   const w0 = h.world, e0 = h.ext; run(G, h, D1);
   assert.strictEqual(h.world, w0, "已知世界不動"); assert.ok(e0 - h.ext > Math.floor(w0 * WC.lowPayPct / 100), "賣出不受已知世界 1% 的上限");
 });
@@ -108,8 +108,8 @@ T("新策略（決定 0099）：每天平均買全部；比自己均價低 dip.p
 }, false);
 T("新策略：不停損、不停利；跌 50% 也不賣；虧超過 stopPct 才暫停買進", G => {
   const C = G.NUM.casino.invest, h = mk(G, C.reserve + 1000000000, C.budgetKeep), H = G.casStockHouseFix(h), I = G.casInvestFix(h), P = I.pool.house;
-  P.own.greeneye = 100000; P.cost.greeneye = 100000 * H.px.greeneye * 2;
-  run(G, h, D0); assert.ok(P.own.greeneye >= 100000, "−50% 也不賣"); assert.ok(I.cur.paused.house === "stop", "虧超過 25%：暫停買進");
+  P.own.handbrain = 100000; P.cost.handbrain = 100000 * H.px.handbrain * 2;
+  run(G, h, D0); assert.ok(P.own.handbrain >= 100000, "−50% 也不賣"); assert.ok(I.cur.paused.house === "stop", "虧超過 25%：暫停買進");
 }, false);
 // 11-17：股價換比例時館方持股沒跟著換（帳面 +57280%、假跌觸發停損）
 const pegHouse = () => ({

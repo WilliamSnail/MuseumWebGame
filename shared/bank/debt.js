@@ -9,7 +9,10 @@
 import { NUM } from "../core/config.js";
 import { casFill, casNum } from "../casino/core.js";
 import { casLoanFrom, casRepay, casRepayPart } from "./loan.js";
-import { casStockFeePct, casStockFix, casStockHouseFix, casStockSell } from "../stock/out.js";
+import { casStockBackHook, casStockFeePct, casStockFix, casStockHouseFix, casStockSell } from "../stock/out.js";
+import { CAS_FXA } from "../stock/fxa_text.js";
+import { casFxaUsd, fxaFxNow, fxaUsdRate } from "../stock/fxa_us.js";
+import { casFxaQueue } from "../stock/fxa.js";
 import { IN_IDS, casInFix, casInPrice, casInSell } from "../stock/in.js";
 import { OUT_STOCKS } from "../stock/text.js";
 import { US_IDS } from "../stock/tw.js";
@@ -22,6 +25,8 @@ export const CAS_DEBT = {
   tooMany: "你只欠 {owed}，賣 {n} 股賣得太多了：最多賣 {max} 股。",
   partial: "還有 {left} 沒還完（賣的錢不夠）：先還了利息和本金的一部分，剩下的照原本的日子還。",
   done: "賣股還債：賣了 {n} 股，拿到 {net}，還了欠款 {paid}，還剩欠款 {left}。",
+  waiting: "上壹筆賣股還債的美金還在換回籌碼，等它成交再賣。",
+  backDone: "賣股還債：美金換回 {net} 籌碼，還了欠款 {paid}，還剩欠款 {left}。",
 };
 const dN = v => (Number.isFinite(+v) ? Math.floor(+v) : 0);
 // 現在還得了的借款（照到期順序）
@@ -34,6 +39,14 @@ export function casDebtOwed(w, t) {
 // 畫面要的：有欠款才有「賣股還債」
 export function casDebtView(w, t) { const d = casDebtOwed(w, t); return { owed: d.total, neg: d.neg, loans: d.loans.length, can: d.total > 0 }; }
 
+// 美股賣 1 股現在換回多少籌碼（手續費、證交稅、換匯價差扣完）；沒有即時匯率回 null。賣股還債和還款專員的計畫用同一個
+export function casDebtUsPer(house, id, px) {
+  const rate = fxaUsdRate(house);
+  if (!rate) return null;
+  return px * (1 - casStockFeePct(id) / 100 - NUM.casino.stock.taxUs / 100) * (rate * (1 - (+NUM.casino.fxa.spread["USD-TWD"] || 0) / 100));
+}
+// 上一筆賣股還債的美金還在換
+export const casDebtWaiting = w => !!(w && w.fxa && Array.isArray(w.fxa.q) && w.fxa.q.some(q => q && q.debt));
 // 賣 shares 股（"max" ＝賣到剛好夠還）還債。id 是館外或館內的股票
 export function casSellForDebt(w, house, id, shares, day, t) {
   const D = casDebtOwed(w, t);
@@ -45,20 +58,40 @@ export function casSellForDebt(w, house, id, shares, day, t) {
   let px;
   if (isIn) { const pr = casInPrice(house, id, day, t); if (pr.halted) return { ok: false, reason: CAS_DEBT.halt }; px = pr.px; }
   else px = casStockHouseFix(house).px[id];
-  const feePct = casStockFeePct(id) / 100, taxRate = (isIn || !US_IDS.includes(id) ? NUM.casino.stock.taxPct : NUM.casino.stock.taxUs) / 100, perShare = px * (1 - feePct - taxRate); // 賣 1 股拿到的錢（扣手續費、證交稅）
+  const usd = casFxaUsd(id), usPer = usd ? casDebtUsPer(house, id, px) : null; // 美股改用美金：賣掉的美金自動換回籌碼，換到才還（決定 0177）
+  if (usd && usPer === null) return { ok: false, reason: CAS_FXA.stale };
+  if (usd && casDebtWaiting(w)) return { ok: false, reason: CAS_DEBT.waiting };
+  if (usd) { // 換回籌碼現在排得進去嗎（匯率停住、休市就排不進去）：排不進去就不要先把股票賣掉，不然美金留著、債沒還。拿一個丟掉用的空錢包試排
+    const p = casFxaQueue({ chips: 0, fxa: { bal: { USD: 1 } } }, house, { kind: "sellBack", from: "USD", to: "TWD", amt: 1 }, day, t == null ? fxaFxNow(house) : t);
+    if (!p.ok) return { ok: false, reason: p.reason };
+  }
+  const feePct = casStockFeePct(id) / 100, taxRate = (isIn || !US_IDS.includes(id) ? NUM.casino.stock.taxPct : NUM.casino.stock.taxUs) / 100, perShare = usd ? usPer : px * (1 - feePct - taxRate); // 賣 1 股拿到的錢（扣手續費、證交稅）
   const need = Math.max(1, Math.ceil(D.total / perShare)); // 剛好夠還要賣幾股
   const n = shares === "max" ? Math.min(need, have0) : Math.floor(Number(String(shares == null ? "" : shares).replace(/[,，\s]/g, "")));
   if (!Number.isFinite(n) || n <= 0) return { ok: false, reason: CAS_DEBT.bad };
   if (n > have0) return { ok: false, reason: CAS_DEBT.bad };
   if (shares !== "max" && n > need && D.total > 0 && n * perShare > D.total * 1.5 + 1) return { ok: false, reason: casFill(CAS_DEBT.tooMany, { owed: casNum(D.total), n: casNum(n), max: casNum(need) }) }; // 賣太多太離譜才擋（差一點點無所謂）
-  const r = isIn ? casInSell(w, house, id, n, day, t, undefined, undefined, { free: true }) : casStockSell(w, house, id, n, day, t, { free: true });
+  const r = isIn ? casInSell(w, house, id, n, day, t, undefined, undefined, { free: true }) : casStockSell(w, house, id, n, day, t, usd ? { free: true, back: true, debt: true } : { free: true });
   if (!r.ok) return r;
-  // 賣的錢已經進錢包（負的先補）；還得了的借款照到期順序壹筆壹筆還清
+  if (usd) return { ok: true, queued: !!r.queued, cur: "USD", n: r.n, px: r.px, gross: r.gross, fee: r.fee, tax: r.tax || 0, net: r.net, repaid: 0, paidLoans: [], left: D.total, chips: w.chips, lines: r.lines };
+  const P = debtRepay(w, house, D, r.net, day, t), left = casDebtOwed(w, t).total;
+  return { ok: true, n: r.n, px: r.px, gross: r.gross, fee: r.fee, tax: r.tax || 0, net: r.net, repaid: P.repaid, paidLoans: P.paid, left, chips: w.chips, lines: r.lines.concat([casFill(CAS_DEBT.done, { n: casNum(r.n), net: casNum(r.net), paid: casNum(D.total - left), left: casNum(left) })]) };
+}
+// 賣股拿到的 net 籌碼已經進錢包（負的先補）；D ＝ 進帳之前的欠款。
+function debtRepay(w, house, D, net, day, t) {
+  // 還得了的借款照到期順序壹筆壹筆還清
   const paid = []; let repaid = 0;
   for (const x of D.loans) { if (dN(w.chips) < x.owe) break; const rr = casRepay(w, x.id, day, false, t, house); if (!rr.ok) break; paid.push(x.id); repaid += x.owe; }
   // 還有借款還不起整筆：剩下賣股的錢（補完負數、還完前面的整筆之後）照「先還利息、再還本金」部分還下一筆（決定 0114）
-  const rest = Math.min(dN(w.chips), Math.max(0, dN(r.net) - D.neg - repaid));
+  const rest = Math.min(dN(w.chips), Math.max(0, dN(net) - D.neg - repaid));
   if (rest > 0) { const nx = D.loans.find(x => !paid.includes(x.id)); if (nx) { const pr = casRepayPart(w, nx.id, rest, day, false, t, house, { free: true }); if (pr.ok) repaid += pr.paid != null ? pr.paid : 0; } }
-  const left = casDebtOwed(w, t).total;
-  return { ok: true, n: r.n, px: r.px, gross: r.gross, fee: r.fee, tax: r.tax || 0, net: r.net, repaid, paidLoans: paid, left, chips: w.chips, lines: r.lines.concat([casFill(CAS_DEBT.done, { n: casNum(r.n), net: casNum(r.net), paid: casNum(D.total - left), left: casNum(left) })]) };
+  return { paid, repaid };
 }
+// 美股賣股還債：美金換回籌碼那一刻才還（got 籌碼已經進錢包）
+casStockBackHook.debt = (w, house, q, got, day, t) => {
+  const now = casDebtOwed(w, t), neg = Math.max(0, got - dN(w.chips)), loans = now.loans, total = neg + loans.reduce((s, x) => s + x.owe, 0);
+  if (total <= 0) return [];
+  debtRepay(w, house, { neg, loans, total }, got, day, t);
+  const left = casDebtOwed(w, t).total;
+  return [casFill(CAS_DEBT.backDone, { net: casNum(got), paid: casNum(Math.max(0, total - left)), left: casNum(left) })];
+};

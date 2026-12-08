@@ -1,0 +1,46 @@
+/* 外匯保證金帳戶（rooms/bank/bank_fxm.js、bank_fx.js；決定 0179）：外匯「槓桿」頁最上面那一塊。前綴 bank-fxm-（bank- 底下，docs/規則/class名單.md） */
+.bank-fx > .bank-fxm-top { grid-column: 1 / -1; min-width: 0; }
+.bank-fxm-warnline { margin: 0; padding: 6px 12px; border: 1px solid #E5806B; border-radius: 8px; background: rgba(229, 128, 107, .14); font-size: var(--type-small, .8125rem); font-weight: 700; color: #FFD9CF; }
+.bank-fxm-warnline b { margin-right: 6px; color: #FFB4A0; }
+
+.bank-fxm-sum { display: grid; gap: 8px; margin-top: 8px; padding: 10px 14px; border: 2px solid #D6B25E; border-radius: 12px; background: linear-gradient(160deg, #2C4170, #162441); }
+.bank-fxm-sum.warn { border-color: #E5806B; background: linear-gradient(160deg, #4A2C38, #241624); }
+.bank-fxm-eq { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; color: #F3DFA6; }
+.bank-fxm-eq b { font-family: Georgia, "Times New Roman", serif; font-size: 1.9rem; font-variant-numeric: tabular-nums; color: #FFFFFF; }
+.bank-fxm-eq em { font-style: normal; font-size: var(--type-small, .75rem); }
+.bank-fxm-sum dl { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0; font-size: var(--type-small, .8125rem); }
+.bank-fxm-sum dl div { display: flex; gap: 8px; }
+.bank-fxm-sum dt { color: #A9B4C8; }
+.bank-fxm-sum dd { margin: 0; font-weight: 700; color: #FFFFFF; font-variant-numeric: tabular-nums; }
+.bank-fxm-sum dl .warn dd { color: #FF9C86; }
+/* 維持率的條：0～200%，細線是強平線（初始保證金的 30%） */
+.bank-fxm-meter { position: relative; height: 10px; border-radius: 99px; background: #0F192B; overflow: hidden; }
+.bank-fxm-meter s { display: block; height: 100%; background: linear-gradient(90deg, #C8A25A, #F0D995); text-decoration: none; }
+.bank-fxm-sum.warn .bank-fxm-meter s { background: linear-gradient(90deg, #C85A4A, #FF9C86); }
+.bank-fxm-meter i { position: absolute; top: 0; bottom: 0; width: 2px; background: #FF6B57; }
+.bank-fxm-gap { margin: 0; font-size: var(--type-small, .75rem); color: #A9B4C8; }
+.bank-fxm-sum.warn .bank-fxm-gap { color: #FFC3B5; font-weight: 700; }
+
+.bank-fxm-curs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
+.bank-fxm-cur { display: grid; gap: 6px; align-content: start; min-width: 0; padding: 10px 12px; border: 1px solid rgba(214, 178, 94, .65); border-radius: 12px; background: rgba(255, 255, 255, .06); }
+.bank-fxm-cur header b { color: #F3DFA6; }
+.bank-fxm-bal { margin: 0; white-space: nowrap; font-family: Georgia, "Times New Roman", serif; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #FFFFFF; }
+.bank-fxm-cur.none .bank-fxm-bal { color: #7F8AA1; }
+.bank-fxm-worth { display: grid; gap: 0; margin: 0; font-size: var(--type-small, .75rem); color: #A9B4C8; }
+.bank-fxm-cur .bank-fxa-acts .bank-btn { min-height: 40px; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+.bank-fxm-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; }
+.bank-fxm-foot .bank-btn { min-height: 40px; padding: 0 18px; }
+.bank-fxm-swaps { font-size: var(--type-small, .75rem); color: #A9B4C8; }
+.bank-fxm-twice { color: #1D2B45; }
+
+/* 手機：四種錢排兩欄，帳戶摘要壓矮，下單單在第壹、二屏看得到 */
+.bank-fx.phone .bank-fxm-sum { gap: 4px; padding: 8px 12px; }
+.bank-fx.phone .bank-fxm-eq b { font-size: 1.5rem; }
+.bank-fxm-curs.phone { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bank-fxm-curs.phone .bank-fxm-cur { padding: 8px 10px; }
+.bank-fxm-curs.phone .bank-fxm-bal { font-size: 1.05rem; }
+.bank-fxm-mini { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; width: 100%; min-height: 44px; padding: 6px 12px; border: 2px solid #D6B25E; border-radius: 12px; background: linear-gradient(160deg, #2C4170, #162441); color: #A9B4C8; font-size: var(--type-small, .8125rem); text-align: left; cursor: pointer; }
+.bank-fxm-mini.warn { border-color: #E5806B; background: linear-gradient(160deg, #4A2C38, #241624); }
+.bank-fxm-mini b { margin-left: 6px; font-variant-numeric: tabular-nums; color: #FFFFFF; }
+.bank-fxm-mini.warn span:nth-child(2) b { color: #FF9C86; }
+.bank-fxm-mini i { margin-left: auto; font-style: normal; font-weight: 700; color: #F3DFA6; }

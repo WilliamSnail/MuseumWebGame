@@ -4,6 +4,8 @@
 //  時段：週一到週五 24 小時，照遊戲的日子（05:00 換日）：遊戲日是週一到週五就開，週六、週日休市。
 //  每分鐘的價放在 stocksFx/latest（伺服器寫，functions/stock/fx.js）：{ days: { 遊戲日: { ser: { id: [每分鐘的價] } } }, daily: { 遊戲日: { id: [開, 高, 低, 收] } }, px, cv, real, t, stale }
 //  ser 的位置 ＝ 遊戲日裡第幾分鐘（05:00 是 0）；抓不到的那幾分鐘照前一個價補（沒有變動），stale 標出來。
+//  stale ＝ 這一分鐘沒有新報價；ft ＝ 每一對上一次有新報價是什麼時候（ms）；lag ＝ 沒新報價的那幾對已經幾分鐘了（12-07）。
+import { NUM } from "../core/config.js";
 export const FX_PAIRS = [
   { id: "fx_usdtwd", name: "美元／台幣", base: "USD", quote: "TWD", scale: 1000 },
   { id: "fx_jpytwd", name: "日圓／台幣", base: "JPY", quote: "TWD", scale: 100000 },
@@ -21,7 +23,7 @@ export const fxIdx = t => { const ms = (+t + 3 * 3600000) % 86400000; return Mat
 // 這個遊戲日開不開（週一到週五）
 export const fxOpenDay = day => { if (!fxDay(day)) return false; const [y, m, d] = day.split("-").map(Number), wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return wd >= 1 && wd <= 5; };
 // 報價（真實匯率）→ 四對的遊戲價、真實價、cv。q ＝ { USDTWD, USDJPY, EURUSD }（缺的那對回 null）
-//  meta（可以不給）＝ { t: { USDTWD: 報價時間 ms, … }, src: { USDTWD: "cnbc"|"yahoo", … } }：成交只用「報價時間比上一個新、來源沒換」的價（數值平衡 12-04 找到的洞）
+//  meta（可以不給）＝ { t: { USDTWD: 報價時間 ms, … }, src: { USDTWD: "cnbc"|"yahoo", … } }：成交只用「報價時間夠新（離現在不超過 NUM.casino.fx.quoteMaxAgeSec 秒、不比上一次用過的舊）、來源沒換」的價（數值平衡 12-04 找到的洞；12-07 決定 0185 從「比上一個新」改成看離現在多久）
 export function fxFromQuotes(q, meta) {
   const ok = v => Number.isFinite(+v) && +v > 0, out = { px: {}, real: {}, cv: {}, qt: {}, src: {} }, M = meta || {}, MT = M.t || {}, MS = M.src || {};
   const dep = { fx_usdtwd: ["USDTWD"], fx_usdjpy: ["USDJPY"], fx_eurusd: ["EURUSD"], fx_jpytwd: ["USDTWD", "USDJPY"] };
@@ -44,17 +46,19 @@ export function fxDocTick(doc, got, t) {
   const D = doc && typeof doc === "object" ? JSON.parse(JSON.stringify(doc)) : {};
   const day = fxGameDay(t), idx = fxIdx(t);
   D.days = D.days && typeof D.days === "object" ? D.days : {};
-  D.px = D.px || {}; D.cv = D.cv || {}; D.real = D.real || {}; D.stale = {}; D.qt = D.qt || {}; D.src = D.src || {};
+  D.px = D.px || {}; D.cv = D.cv || {}; D.real = D.real || {}; D.stale = {}; D.qt = D.qt || {}; D.src = D.src || {}; D.ft = D.ft || {}; D.lag = {};
   if (!fxOpenDay(day)) { D.t = +t; D.day = day; D.idx = idx; return D; }
-  const today = D.days[day] || (D.days[day] = { ser: {} });
+  const today = D.days[day] || (D.days[day] = { ser: {} }), maxAge = (+NUM.casino.fx.quoteMaxAgeSec || 0) * 1000;
   if (!today.gap) today.gap = {};
   for (const p of FX_PAIRS) {
     const id = p.id;
     let fresh = !!(got && got.px[id] > 0);
     const qt = got && got.qt ? +got.qt[id] : 0, sr = got && got.src ? got.src[id] : null;
-    if (fresh && qt > 0 && D.qt[id] > 0 && qt <= D.qt[id]) fresh = false; // 報價時間沒前進（CNBC 有時給兩分多鐘前的價）：不是新價
+    // 算不算新報價（決定 0185）：要擋的是「兩分多鐘前的價被當成新價」（12-04 的洞）。來源的報價時間只到分鐘、每分鐘第 1～13 秒才換新，
+    //  所以「要比上一次新」會把一半的好報價丟掉（同一個時間、其實是最新的價）。改成：離現在不超過 maxAge、而且不比上一次用過的舊。maxAge 設 0 ＝ 舊規則
+    if (fresh && qt > 0 && (maxAge > 0 ? +t - qt > maxAge || (D.qt[id] > 0 && qt < D.qt[id]) : D.qt[id] > 0 && qt <= D.qt[id])) fresh = false;
     const switched = fresh && sr && D.src[id] && sr !== D.src[id]; // 換了來源（CNBC ↔ Yahoo 有固定價差）：這個價照記、不拿來成交
-    if (fresh) { D.px[id] = got.px[id]; D.cv[id] = got.cv[id]; D.real[id] = got.real[id]; if (qt > 0) D.qt[id] = qt; if (sr) D.src[id] = sr; } else D.stale[id] = true;
+    if (fresh) { D.px[id] = got.px[id]; D.cv[id] = got.cv[id]; D.real[id] = got.real[id]; if (qt > 0) D.qt[id] = qt; if (sr) D.src[id] = sr; D.ft[id] = +t; } else { const ft = +D.ft[id] || +D.qt[id] || 0; D.stale[id] = true; D.lag[id] = ft > 0 ? Math.max(1, Math.round((+t - ft) / 60000)) : 999; }
     const last = D.px[id];
     if (!(last > 0)) continue;
     const a = today.ser[id] || (today.ser[id] = []), g = today.gap[id] || (today.gap[id] = []);
@@ -70,6 +74,10 @@ export function fxDocTick(doc, got, t) {
   D.t = +t; D.day = day; D.idx = idx;
   return D;
 }
+// 這一對超過 staleMin 分鐘沒有新報價了嗎：下單、排換匯用這個擋（12-07，翊文買美股被擋）。
+//  單一分鐘沒有新報價（D.stale）不擋：來源偶爾給到兩分鐘前的價、或那一分鐘真的沒有報價，隔一分鐘就好。
+//  成交本來就只用新價（fxNextReal），所以只是晚一分鐘成交，不會拿舊價成交。舊文件沒有 lag 就當成很久（保守）。
+export const fxStaleLong = (D, id) => !!(D && D.stale && D.stale[id]) && !(D.lag && D.lag[id] > 0 && D.lag[id] <= (+NUM.casino.fx.staleMin || 0));
 // 一天的開高低收（每一對）：[開, 高, 低, 收]
 const fxCandle = a => { let h = a[0], l = a[0]; for (const v of a) { if (v > h) h = v; if (v < l) l = v; } return [a[0], h, l, a[a.length - 1]]; };
 const fxDayCandles = T => { const out = {}; for (const id of FX_IDS) { const a = T && T.ser && T.ser[id]; if (Array.isArray(a) && a.length) out[id] = fxCandle(a); } return out; };

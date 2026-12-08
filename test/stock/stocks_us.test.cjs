@@ -4,11 +4,20 @@ const assert = require("assert");
 const r2 = x => Math.round(x * 100) / 100; // 股價小數兩位（決定 0108）
 const fs = require("fs"), path = require("path");
 // 決定 0159 加了盤前（04:00 開始，720 分鐘）；這份測模型本身，數字寫的是正常盤，所以固定用盤前之前的設定。盤前的在 stocks_us_pre.test.cjs
-const US_REG = { open: 570, len: 390, earlyLen: 210, giveUp: 30, reg: 0 };
+const US_REG = { open: 570, len: 390, earlyLen: 210, giveUp: 30, reg: 0, pre: 0, night: 0, rest: null, since: null }; // since null：每壹天都用這份設定（決定 0186 加夜盤後，設定會照日子分新舊）；night、rest 清掉：沒有盤後、休息（決定 0187）
 const load = () => { const G = require("../load_shared.cjs").load(); G.NUM.casino.stock.direct = false; Object.assign(G.NUM.casino.stock.us, US_REG); return G; }; // 這份測的是舊模型（錨點、橋、drag、拉回）；直接用真實價（2.8l）的在 stocks_direct.test.cjs
 let pass = 0, fail = 0;
 const J = x => JSON.stringify(x);
-const T = (name, fn) => { const G = load(); try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 5).join("\n    ")); } };
+// 預設是舊制（美股用籌碼計價，fxa.on=false）；時間和掛單的規矩用 T2 在美股改用美金（決定 0177）打開時再跑一次
+const T = (name, fn, fxa) => { const G = load(); G.NUM.casino.fxa.on = !!fxa; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, fxa ? "（美股改用美金打開）" : "", "\n   ", e.stack.split("\n").slice(0, 5).join("\n    ")); } };
+const T2 = (name, fn) => { T(name, fn); T(name, fn, true); };
+// 打開時：掛上即時匯率、給錢包美金
+function usd(G, house, day, ...ws) {
+  if (!G.NUM.casino.fxa.on) return;
+  G.casFxApply(house, { days: {}, day, idx: 0, px: { fx_usdtwd: 32000 } });
+  for (const w of ws) { const cents = 100000000, chips = G.fxaChips(cents, 32); G.fxaGet(w, house, "USD", cents, "swapIn", chips); G.casWorldIn(w, house, "fxaIn", chips); }
+}
+const PAY = { pay: "usd" }; // 舊制不看付法
 const W = "2026-11-16"; // 星期一，冬令（美東 UTC−5）：台灣 22:30～隔天 05:00
 const S = "2026-07-15"; // 星期三，夏令（美東 UTC−4）：台灣 21:30～隔天 04:00
 const HOL = "2026-11-26"; // 感恩節（週四，美國休市）
@@ -135,7 +144,7 @@ T("「今天」漲跌跟今天的開盤基準比，不是跟 H.prev（11-14 盤�
   const want = (house.stk.px[ID] - house.stk.hist[W][ID]) / house.stk.hist[W][ID];
   assert.ok(Math.abs(v.chg - want) < 1e-9, v.chg + " vs " + want);
 });
-T("國定假日（沒有開盤價）：整天休市，狀態 closed、買賣下單都擋，價只剩 drag", G => {
+T2("國定假日（沒有開盤價）：整天休市，狀態 closed、買賣下單都擋，價只剩 drag", G => {
   const house = house0(G, HOL), doc = runDay(G, "x", HOL, { never: true }), w = wallet(G, HOL);
   assert.strictEqual(doc.closed, true); assert.strictEqual(doc.openIdx, null);
   const p0 = house.stk.px[ID];
@@ -147,7 +156,7 @@ T("國定假日（沒有開盤價）：整天休市，狀態 closed、買賣下�
   }
   assert.strictEqual(house.stk.px[ID], p0, "沒有任何盤中價就不動");
   assert.ok(!G.casStockOrder(w, house, "buy", ID, 1, 1, HOL, tm(G, HOL, 100)).ok);
-  assert.ok(p0 >= 9990, "只扣了 drag");
+  assert.ok(p0 >= G.casStockHouseFix(G.casHouseFix(G.casHouseNew(), HOL).house).px[ID] * 0.999, "只扣了 drag");
 });
 T("週末：美股 closed；資料壞了也不丟錯", G => {
   const sat = "2026-11-14", hs = house0(G, sat), doc = runDay(G, "x", W);
@@ -179,36 +188,38 @@ T("股價 ＝ 今天開盤價 × rel；每個分鐘跟著走；收盤後停在�
   assert.strictEqual(house.stk.px[ID], r2(base * doc.ser[ID][390]));
   assert.strictEqual(house.stk.px[TWID], tw);
 });
-T("停盤：美股只在開盤時間買賣、下單、取消（沒有全館 22:00～05:00 了）", G => {
+T2("停盤：美股只在開盤時間買賣、下單、取消（沒有全館 22:00～05:00 了）", G => {
   const house = house0(G, W), doc = runDay(G, "祕密", W, { gap: 0.02 }), w = wallet(G);
+  usd(G, house, W, w);
   const early = Date.parse(W + "T10:00:00+08:00"); // 台灣白天：美股沒開
   G.casStockUsApply(house, doc, W, early);
-  const r = G.casStockBuy(w, house, ID, 1, W, early);
+  const r = G.casStockBuy(w, house, ID, 1, W, early, PAY);
   assert.ok(!r.ok && r.reason.includes("美股"), "白天不能買：" + r.reason);
   const t0 = tm(G, W, 20);
   G.casStockUsApply(house, doc, W, t0);
-  assert.ok(G.casStockBuy(w, house, ID, 2, W, t0).ok, "台灣 22:50（冬令）可以買");
+  assert.ok(G.casStockBuy(w, house, ID, 2, W, t0, PAY).ok, "台灣 22:50（冬令）可以買");
   const px = house.stk.px[ID];
-  const o = G.casStockOrder(w, house, "buy", ID, 1, px - 1, W, t0);
+  const o = G.casStockOrder(w, house, "buy", ID, 1, px - 1, W, t0, PAY);
   assert.ok(o.ok, o.reason); assert.strictEqual(w.stk.orders[0].at, 20, "記下是第幾分鐘下的");
   const t1 = tm(G, W, 391);
   G.casStockUsApply(house, doc, W, t1);
   assert.ok(!G.casStockCancel(w, o.order.no, W, t1, house).ok, "收盤後不能取消");
   assert.ok(!G.casStockSell(w, house, ID, 1, W, t1).ok, "收盤後不能賣");
-  assert.ok(!G.casStockOrder(w, house, "buy", ID, 1, 1, W, t1).ok);
+  assert.ok(!G.casStockOrder(w, house, "buy", ID, 1, 1, W, t1, PAY).ok);
   const t2 = tm(G, W, 100); G.casStockUsApply(house, doc, W, t2);
   assert.ok(G.casStockCancel(w, o.order.no, W, t2, house).ok, "開盤時間可以取消");
   assert.ok(G.casStockSell(w, house, ID, 1, W, t2).ok);
 });
-T("夏令也是：台灣 21:30 開、04:00 收，收盤後不能買", G => {
+T2("夏令也是：台灣 21:30 開、04:00 收，收盤後不能買", G => {
   const house = house0(G, S), doc = runDay(G, "祕密", S, { gap: 0.01 }), w = wallet(G, S);
+  usd(G, house, S, w);
   const a = Date.parse("2026-07-15T21:29:00+08:00"), b = Date.parse("2026-07-15T21:31:00+08:00"), c = Date.parse("2026-07-16T03:59:00+08:00"), d = Date.parse("2026-07-16T04:01:00+08:00");
   for (const [t, ok] of [[a, false], [b, true], [c, true], [d, false]]) {
     G.casStockUsApply(house, doc, S, t);
-    assert.strictEqual(G.casStockBuy(w, house, ID, 1, S, t).ok, ok, twHM(t));
+    assert.strictEqual(G.casStockBuy(w, house, ID, 1, S, t, PAY).ok, ok, twHM(t));
   }
 });
-T("掛單照盤中每分鐘的價檢查：只看下單之後；成交價是觸發的那個價；玩家很久之後才回來也算", G => {
+T2("掛單照盤中每分鐘的價檢查：只看下單之後；成交價是觸發的那個價；玩家很久之後才回來也算", G => {
   const house = house0(G, W), w = wallet(G), base = house.stk.hist[W][ID];
   let doc = null, px = null, lows = null;
   for (let k = 0; k < 50 && !doc; k++) { // 找壹條「下單之後會跌破下單時價格」的路徑（隨機的，換祕密找）
@@ -218,9 +229,10 @@ T("掛單照盤中每分鐘的價檢查：只看下單之後；成交價是觸�
   }
   assert.ok(doc, "50 個祕密裡總會有壹條");
   G.casStockUsApply(house, doc, W, tm(G, W, 10));
+  usd(G, house, W, w);
   const lim = Math.min(...lows) + 1;
   assert.ok(lim < house.stk.px[ID]);
-  assert.ok(G.casStockOrder(w, house, "buy", ID, 3, lim, W, tm(G, W, 10)).ok);
+  assert.ok(G.casStockOrder(w, house, "buy", ID, 3, lim, W, tm(G, W, 10), PAY).ok);
   const i0 = lows.findIndex(p => p <= lim) + 11;
   G.casStockMatch(w, house, W, tm(G, W, 10)); assert.strictEqual(w.stk.orders.length, 1);
   const t1 = tm(G, W, i0 - 1); G.casStockUsApply(house, doc, W, t1); G.casStockMatch(w, house, W, t1);
@@ -229,36 +241,44 @@ T("掛單照盤中每分鐘的價檢查：只看下單之後；成交價是觸�
   assert.strictEqual(w.stk.orders.length, 0, "中間碰過就成交"); assert.strictEqual(w.stk.own[ID], 3);
   assert.ok(px(i0) <= lim);
 });
-T("掛單當天有效：美股收盤（美東 16:00）沒成交就取消退回；夏令冬令都一樣", G => {
+T2("掛單當天有效：美股收盤（美東 16:00）沒成交就取消退回；夏令冬令都一樣", G => {
   for (const day of [W, S]) {
-    const house = house0(G, day), doc = runDay(G, "祕密", day, { gap: 0.02 }), w = wallet(G, day), c0 = w.chips;
+    const house = house0(G, day), doc = runDay(G, "祕密", day, { gap: 0.02 }), w = wallet(G, day);
+    usd(G, house, day, w);
+    const c0 = w.chips, u0 = G.NUM.casino.fxa.on ? w.fxa.bal.USD : 0;
     G.casStockUsApply(house, doc, day, tm(G, day, 5));
-    const o = G.casStockOrder(w, house, "buy", ID, 1, 1, day, tm(G, day, 5));
-    assert.ok(o.ok, o.reason); assert.strictEqual(o.order.exp, day, "當天有效");
+    const o = G.casStockOrder(w, house, "buy", ID, 1, 1, day, tm(G, day, 5), { pay: "twd" });
+    assert.ok(o.ok, o.reason);
+    if (G.NUM.casino.fxa.on) { const o2 = G.casStockOrder(w, house, "buy", ID, 1, 1, day, tm(G, day, 5), PAY); assert.ok(o2.ok, o2.reason); assert.strictEqual(o2.order.exp, day); assert.ok(w.fxa.bal.USD < u0, "鎖住美金"); } assert.strictEqual(o.order.exp, day, "當天有效");
     assert.ok(w.chips < c0);
     const a = tm(G, day, 389, 30); G.casStockUsApply(house, doc, day, a); G.casStockMatch(w, house, day, a);
-    assert.strictEqual(w.stk.orders.length, 1, "16:00 以前還有效");
+    const n0 = G.NUM.casino.fxa.on ? 2 : 1;
+    assert.strictEqual(w.stk.orders.length, n0, "16:00 以前還有效");
     const b = tm(G, day, 390, 30); G.casStockUsApply(house, doc, day, b); G.casStockMatch(w, house, day, b);
     assert.strictEqual(w.stk.orders.length, 0, "收盤取消"); assert.strictEqual(w.chips, c0, "鎖住的退回了");
-    assert.strictEqual(G.casStockTakeNotes(w).length, 1);
+    if (G.NUM.casino.fxa.on) assert.strictEqual(w.fxa.bal.USD, u0, "鎖住的美金退回了");
+    assert.strictEqual(G.casStockTakeNotes(w).length, n0);
   }
 });
-T("睡前掛單：台灣 23:00 掛的限價單，隔天早上起床碰到才回來也照夜裡的價成交／取消", G => {
+T2("睡前掛單：台灣 23:00 掛的限價單，隔天早上起床碰到才回來也照夜裡的價成交／取消", G => {
   const house = house0(G, W), doc = runDay(G, "祕密", W, { gap: 0.02 }), w = wallet(G), w2 = wallet(G);
   const base = house.stk.hist[W][ID], px = i => Math.max(1, r2(base * doc.ser[ID][i]));
   const t = tm(G, W, 30); // 台灣 23:00
   G.casStockUsApply(house, doc, W, t);
+  usd(G, house, W, w, w2);
+  const u2 = G.NUM.casino.fxa.on ? w2.fxa.bal.USD : 0;
   const lows = []; for (let i = 31; i <= 390; i++) lows.push(px(i));
   const lim = Math.min(...lows) + 1;
   assert.ok(lim < house.stk.px[ID]);
-  assert.ok(G.casStockOrder(w, house, "buy", ID, 1, lim, W, t).ok);
-  assert.ok(G.casStockOrder(w2, house, "buy", ID, 1, 1, W, t).ok); // 掛得很低，不會成交
+  assert.ok(G.casStockOrder(w, house, "buy", ID, 1, lim, W, t, PAY).ok);
+  assert.ok(G.casStockOrder(w2, house, "buy", ID, 1, 1, W, t, PAY).ok); // 掛得很低，不會成交
   // 隔天早上 08:00 才回來（資料是隔天的檔案，前一天收進 days）
   const D2 = "2026-11-17", doc2 = G.usDocRoll(doc, D2, 5), morning = Date.parse(D2 + "T08:00:00+08:00");
   G.casStockUsSettle(house, doc2, D2); G.casStockRoll(house, D2, {}); G.casStockUsApply(house, doc2, D2, morning);
   G.casStockMatch(w, house, D2, morning); G.casStockMatch(w2, house, D2, morning);
   assert.strictEqual(w.stk.orders.length, 0); assert.strictEqual(w.stk.own[ID], 1, "夜裡碰到的限價成交");
   assert.strictEqual(w2.stk.orders.length, 0); assert.strictEqual(w2.stk.own[ID], undefined, "沒碰到的取消"); assert.strictEqual(w2.stk.hold, 0);
+  if (G.NUM.casino.fxa.on) assert.strictEqual(w2.fxa.bal.USD, u2, "取消的美金退回");
 });
 T("05:00 換日：收盤價用 settle 套上去，換日只扣 drag 壹次（冬令收盤剛好 05:00 也不漏、不重複）", G => {
   for (const day of [W, S]) {
@@ -298,19 +318,21 @@ T("連續幾天（含週六、國定假日）：每個交易日收盤價照盤�
   }
   assert.ok(Object.keys(house.stk.hist).length <= C.order.days + 2);
 });
-T("買賣守恆：美股盤中買賣照樣記帳對得上、手續費進博物館資金", G => {
+T2("買賣守恆：美股盤中買賣照樣記帳對得上、手續費進博物館資金", G => {
   G.NUM.casino.stock.feeOut.us = 0.3; // 決定 0136：美股預設手續費 0；這個測試要看手續費進博物館資金，所以開壹個
   const house = house0(G, W), doc = runDay(G, "祕密", W, { gap: 0.02 }), w = wallet(G);
+  usd(G, house, W, w);
   const snap = () => G.casBookSnap([w], house, 0, null);
   const op = G.casBookOpening(snap());
   G.casStockUsApply(house, doc, W, tm(G, W, 3));
   const b0 = house.budget;
-  assert.ok(G.casStockBuy(w, house, ID, 100, W, tm(G, W, 3)).ok);
+  assert.ok(G.casStockBuy(w, house, ID, 100, W, tm(G, W, 3), PAY).ok);
   G.casStockUsApply(house, doc, W, tm(G, W, 250));
   assert.ok(G.casStockSell(w, house, ID, "max", W, tm(G, W, 250)).ok);
   assert.ok(house.budget > b0);
   assert.strictEqual(G.casBookGap(snap(), op), 0);
-  assert.ok(house.led.ext.stockBuy > 0 && house.led.ext.stockSell < 0);
+  if (!G.NUM.casino.fxa.on) assert.ok(house.led.ext.stockBuy > 0 && house.led.ext.stockSell < 0);
+  else assert.strictEqual(G.fxaOwned(w, "USD"), Object.values(G.casFxaHouseFix(house).led.USD).reduce((a, x) => a + x, 0), "外幣帳對得上");
 });
 T("view：美股有盤中序列、usState、halted；外層 us 和 usOpenAt；台股欄位照舊；fresh 照舊", G => {
   const house = house0(G, W), doc = runDay(G, "祕密", W, { gap: 0.02 }), w = wallet(G);
@@ -322,7 +344,7 @@ T("view：美股有盤中序列、usState、halted；外層 us 和 usOpenAt；�
   assert.strictEqual(x.intraday.length, 31); assert.strictEqual(x.intradayFrom, 0); assert.strictEqual(x.intraday[30], x.price);
   assert.strictEqual(n.market, "us"); assert.strictEqual(n.intraday.length, 31, "指數（用 ETF 的行情）也盤中");
   assert.strictEqual(tw.market, "tw"); assert.strictEqual(tw.usState, null); assert.strictEqual(tw.halted, true, "這時候台股沒開"); assert.strictEqual(J(tw.intraday), "[]");
-  assert.strictEqual(J(v.us), J({ state: "open", from: 570, len: 390, early: false, reg: 0 }));
+  assert.strictEqual(J(v.us), J({ state: "open", from: 570, len: 390, early: false, reg: 0, pre: 0, night: 0, rest: null, start: 0 }));
   assert.strictEqual(v.usOpenAt, G.usOpenMs(W)); assert.strictEqual(v.halt, false);
   assert.strictEqual(v.tw.state, "closed");
   G.casStockSeen(w, house);

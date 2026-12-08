@@ -492,7 +492,7 @@ export const NUM = {
     // 11-14 翊文：「好，那改成文化部借款」：記成債（house.debt.culture，不計利息），莊家超過準備金的部分拿去還（先博物館資金、再這個、最後已知世界貸款），還的時候燒掉。
     grants: [{ id: "moc-2026-11", amt: 1000000000, name: "文化部借款" }],
     // 跟 Yuga 借錢（決定 0064，取代原本的免費救濟）：每筆固定利息、幾天內要還、額度準時還清就提高。規則在 shared/casino/wallet.js 的 casBorrow、casRepay、casLoanRoll
-    // 財經專員（決定 0093 第 3 件，shared/bank/advisor.js）：欠了不少錢（錢包是負的，或沒還的借款本金加利息 ≥ minOwe）的館友，銀行頁出現專員提還款計畫。
+    // 還款專員（決定 0093 第 3 件，shared/bank/advisor.js）：欠了不少錢（錢包是負的，或沒還的借款本金加利息 ≥ minOwe）的館友，銀行頁出現專員提還款計畫。
     // 借款延期：每筆最多 maxExt 次、還沒到期才行，到期日多 extendDays 天，手續費 feePct% 加進要還的錢。手續費換算成每天的利率要不低於借款本身（econ:check 守）。resendDays：好起來之後又欠了，隔幾天可以再寄信。
     advisor: { minOwe: 1000000, extendDays: 3, feePct: 5, maxExt: 1, resendDays: 7 },
     loan: {
@@ -572,12 +572,14 @@ export const NUM = {
     //   byMk.{tw,us}：interestPct 做多借的錢每天的利息 %、borrowPct 放空的借券費 %、taxPct 平倉時課的當沖證交稅 %（台股 0.15，進政府帳；美股 0）
     // copy 跟單（決定 0169、docs/規劃/經濟/跟單規劃.md）：feePct 帶單抽成 %（跟單帳戶創新高之後多賺的部分）、maxFollow 一個人最多跟幾位、leadMin 帶單帳戶至少放多少才能打開、followMin 跟單最少撥多少、
     //   ageDays 帳號要開幾天、minTrade 調整的最小金額（跟照金額買的最少金額一樣）、driftPct 比例差不到幾 % 不調、stopPct 預設停損 %、histDays 帶單帳戶留幾天的市值（算近 30 天報酬、最大回檔）、syncMin 沒有新買賣時幾分鐘檢查一次停損
-    copy: { on: true, feePct: 10, maxMult: 3, nightReserve: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, ageDays: 3, minTrade: 100, driftPct: 1, stopPct: 30, histDays: 30, syncMin: 10 },
+    copy: { sayMax: 40, fund: { waitPct: 10, minFeePct: 0.1, gatePct: 25, ownMinPct: 5, navCap: 1000000000, migrate: true }, on: true, feePct: 10, maxMult: 3, nightReserve: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, ageDays: 3, minTrade: 100, driftPct: 1, stopPct: 30, histDays: 30, syncMin: 10 },
     // fx 外匯（決定 0171、docs/規劃/經濟/外匯規劃.md）：只開槓桿。levels 信用等級對應最多幾倍（翊文 12-04：0 級 20、3 級以上 50；1、2 級主 session 照比例填）；
     //   spread 買賣價差 %（開倉、平倉各收一次，進博物館資金；數值平衡還在訂，先放草稿）；orderDays 掛單最多幾天；minMargin 最少保證金
-    fx: { on: true, levels: [[0, 20], [1, 30], [2, 40], [3, 50]], spread: { fx_usdtwd: 0.03, fx_jpytwd: 0.04, fx_eurusd: 0.02, fx_usdjpy: 0.02 }, orderDays: 7, minMargin: 1000, forcePct: 30, posLimit: 50000000, holdLev: 10, nightPct: 0.01 }, // forcePct 外匯的強平線（保證金剩幾 %）、posLimit 外匯的本金上限（0 級，照 stockLev.stepPct 隨信用放大）：數值平衡 12-04 建議（股票是 50、5 億）
+    fx: { on: true, levels: [[0, 20], [1, 30], [2, 40], [3, 50]], spread: { fx_usdtwd: 0.03, fx_jpytwd: 0.04, fx_eurusd: 0.02, fx_usdjpy: 0.02 }, orderDays: 7, minMargin: 1000, forcePct: 30, posLimit: 50000000, holdLev: 10, nightPct: 0.01, staleMin: 3, quoteMaxAgeSec: 100 }, // quoteMaxAgeSec 報價時間離抓的那一刻不超過幾秒才算新報價、才拿來成交（決定 0185；來源的時間只到分鐘，正常是 1～64 秒，兩分鐘前的舊價是 121 秒以上；設 0 退回「報價時間要比上一次新」的舊規則）；staleMin 這一對超過幾分鐘沒有新報價，才暫停下單和排換匯（單一分鐘不擋，成交照舊只用新價；12-07）；forcePct 外匯的強平線（保證金剩幾 %）、posLimit 外匯的本金上限（0 級，照 stockLev.stepPct 隨信用放大）：數值平衡 12-04 建議（股票是 50、5 億）
+    // 外匯保證金帳戶（決定 0179、docs/規劃/經濟/外匯槓桿用外幣規劃.md 第九節）：haircut 外幣當擔保品打幾折（%，籌碼 100%）；強平線用 fx.forcePct（帳戶剩的錢 ≤ 初始保證金總和的幾 %），強平到回到 recoverPct % 以上為止
+    fxm: { on: true, haircut: 90, recoverPct: 50, closeOld: true }, // closeOld：true ＝ 主錢包新的外匯單只能下在保證金帳戶（畫面改好才開）；帶單、跟單帳戶不受影響
     // 外資帳戶（決定 0177、docs/規劃/經濟/外資帳戶規劃.md）。on 關著：規則、伺服器、畫面都照舊。spread 現貨一邊的價差（%），跟外匯一樣；minTwd 壹次最少換多少籌碼的量；capLimit 外幣持有上限（0 級，照 stockLev.stepPct 隨信用放大，只擋台幣換外幣）；buyPadPct 用籌碼掛美股買單多鎖的 %
-    fxa: { on: false, spread: { "USD-TWD": 0.03, "JPY-TWD": 0.04, "EUR-TWD": 0.05, "USD-JPY": 0.02, "EUR-USD": 0.02, "EUR-JPY": 0.04 }, orderDays: 7, minTwd: 1000, capLimit: 50000000, buyPadPct: 1 },
+    fxa: { on: true, spread: { "USD-TWD": 0.03, "JPY-TWD": 0.04, "EUR-TWD": 0.05, "USD-JPY": 0.02, "EUR-USD": 0.02, "EUR-JPY": 0.04 }, orderDays: 7, minTwd: 1000, capLimit: 50000000, buyPadPct: 1 },
     // stockLev.hold：留倉（決定 0172）哪些市場能留；twTaxPct 台股留倉單平倉的證交稅（當沖 0.15%）；usFeePct 美股留倉單開、平各多收的手續費（數值平衡 12-04）
     stockLev: { byMk: { tw: { interestPct: 0.02, borrowPct: 0.08, taxPct: 0.15 }, us: { interestPct: 0.02, borrowPct: 0.08, taxPct: 0 } }, maxLev: { in: 5, tw: 5, us: 5, grp: 5, fx: 50 }, hold: { on: true, mks: ["tw", "us", "fx"], twTaxPct: 0.3, usFeePct: 0.05 }, maxLagMin: 3, levByCredit: [[0, 2], [2, 3], [4, 5]], forcePct: 50, interestPct: 0.15, borrowPct: 0.3, opensDay: 0, coolMin: 0,
       posLimit: 500000000, profitCap: 10000000, stepPct: 20, houseExposePct: 20, houseFloor: 3000000,
@@ -644,7 +646,17 @@ export const NUM = {
       // earlyLen：美股提早收盤日（13:00 美東收，壹年約 3 天：感恩節隔天、聖誕夜、7 月 3 日；shared/stock/tw.js 的 usEarlyClose）那天盤中有幾分鐘（570 → 780 ＝ 210）
       // 盤前（決定 0159，翊文 11-26「博物館能加美股盤前交易嗎」「盤前可以開槓桿」，不做盤後）：open 改成 240（美東 04:00 盤前開始），len 720 ＝ 04:00～16:00；reg 330 ＝ 第幾分鐘起是正常盤（09:30）；
       //   earlyLen 540 ＝ 04:00～13:00；giveUp 360 ＝ 美東 10:00 還抓不到第壹個價就整天休市（跟沒有盤前時壹樣）；serKeep 前幾天的資料只留最近幾天的每分鐘價（掛單檢查只看前 1～2 天），其他天只留收盤，文件才不會太大
-      us: { open: 240, len: 720, earlyLen: 540, reg: 330, serKeep: 2, seg: 15, giveUp: 360, retry: 3, band: 10,
+      // 夜盤（決定 0186，翊文 12-08「遊戲裡也跟上」：真實美股 12-06 起每天交易 23 小時）：open 改成 −180（前壹天美東 21:00 夜盤開始，算隔天的交易日），len 1140 ＝ 21:00～隔天 16:00；
+      //   pre 420 ＝ 第幾分鐘起是盤前（04:00），reg 750 ＝ 第幾分鐘起是正常盤（09:30）；earlyLen 960 ＝ 到 13:00；giveUp 780 ＝ 美東 10:00。不做盤後（16:00～20:00）：冬令那段已經是下壹個遊戲日
+      //   since：哪個交易日起用新的時段；old：之前的日子的時段（存下來的分鐘編號是照那天的開始時間算的，讀舊日子要用舊的；shared/stock/tw.js 的 usT）
+      //   ownLag：夜盤、盤前每支看「自己」最後壹筆成交離現在多久（原本整包共用最新那筆）；這支超過 staleMin 分鐘沒成交就不算新價、再過 staleMin 分鐘暫停買賣。
+      //     不然收盤後出消息、夜盤還沒成交的那支，遊戲價停在收盤價，看著外面的報價就能先買（經濟系統的坑第三節）。false ＝ 退回共用
+      //   serKeep 2 → 1：壹天 1141 個價，留兩天會到 800 KB（上限 1 MiB）
+      // 盤後（決定 0187，翊文 12-08「把盤後補上、做成 23 小時」）：2026-12-10 的交易日起，壹天從前壹天美東 16:05 起算（open −475 ＝ 16:05；收盤 16:00 之後留 5 分鐘給上壹天補官方收盤價）。
+      //   第 0～234 分鐘盤後（16:05～20:00）、rest 235～294 休息（20:00～21:00，真實美股也不交易）、night 295 起夜盤（21:00）、pre 715 起盤前（04:00）、reg 1045 起正常盤（09:30）、len 1435 收盤（16:00）。
+      //   台灣冬令 05:05～隔天 05:00，剛好壹個遊戲日；夏令美東 16:05 是台灣 04:05，還是前壹個遊戲日，所以從 05:00 才開（shared/stock/tw.js 的 usStartIdx）。星期壹沒有盤後（星期五的盤後落在週末），從夜盤開始。
+      //   old 是以前的時段，壹段壹段（before ＝ 用到哪天以前）；讀時段壹律用 usT(day)
+      us: { open: -475, len: 1435, earlyLen: 1255, reg: 1045, pre: 715, night: 295, rest: [235, 294], since: "2026-12-10", old: [{ before: "2026-12-09", open: 240, len: 720, earlyLen: 540, reg: 330, pre: 0, giveUp: 360 }, { before: "2026-12-10", open: -180, len: 1140, earlyLen: 960, reg: 750, pre: 420, giveUp: 780 }], ownLag: true, serKeep: 1, seg: 15, giveUp: 1075, retry: 3, band: 10,
         minSd: { greeneye: 0.09, redclaw: 0.15, nightindex: 0.05, silverapple: 0.05, flashcar: 0.09, squarewin: 0.06, bigshipport: 0.1, greenleafclinic: 0.11, quantumfrog: 0.19, smallcore: 0.19, messengerlab: 0.22, oldgamestore: 0.09, fingerbank: 0.11, betkingdom: 0.14, droidhive: 0.12, treadclub: 0.09, blockpark: 0.16, popcornhall: 0.14, blackgoldwell: 0.09, bluefireyard: 0.08, greenglowmine: 0.15, raremountain: 0.12, redcoppermine: 0.1, richsoilshop: 0.11, vaultbrick: 0.1, blackbarrel: 0.12, searchshop: 0.09, facehall: 0.08, boxyard: 0.08, bigindex: 0.04 },
         sd15: { greeneye: 0.37, redclaw: 0.62, nightindex: 0.19, silverapple: 0.19, flashcar: 0.37, squarewin: 0.26, bigshipport: 0.38, greenleafclinic: 0.45, quantumfrog: 0.76, smallcore: 0.74, messengerlab: 0.89, oldgamestore: 0.34, fingerbank: 0.44, betkingdom: 0.55, droidhive: 0.47, treadclub: 0.37, blockpark: 0.62, popcornhall: 0.54, blackgoldwell: 0.34, bluefireyard: 0.3, greenglowmine: 0.61, raremountain: 0.49, redcoppermine: 0.4, richsoilshop: 0.43, vaultbrick: 0.42, blackbarrel: 0.47, searchshop: 0.35, facehall: 0.3, boxyard: 0.32, bigindex: 0.13 } } },
     econ: { perDay: 3, rMax: 100, winAbove: 30, winPer: 30000, losePer: 10000, ticketPct: 8, lootPct: 55, budgetStart: 1000000000, freezeKeep: 20, budgetFloor: -100000000 }, // freezeKeep：博物館資金 ≤ 0（預算凍結）時，成功只撥平常的幾 %（11-13，沒錢就不再印錢；100 ＝ 不凍結）

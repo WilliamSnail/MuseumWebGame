@@ -1,7 +1,7 @@
 // tools/content/discord/announce.cjs：預約公告、今日館訊八點半、活動開跑：時間換算、該發哪幾則、不重發、工作流程對得上（不會真的連 Discord）
 const assert = require("assert");
 const fs = require("fs"), path = require("path"), os = require("os");
-const { parseAt, parseSchedule, cronOf, scheduleBlock, syncWorkflow, duePosts, runDue, dayEntry, eventEntry, autoEntries, eventSlotOk, deployBroken, deployNotReady, blockedState, DAY_POST_AT, RETRY_MIN, WINDOW_MIN, DAY_POST_FROM, EVENT_EARLY_MIN, EVENT_SLOTS, FIXED_CRONS } = require("../../tools/content/discord/announce.cjs");
+const { parseAt, parseSchedule, cronOf, scheduleBlock, syncWorkflow, duePosts, runDue, dayEntry, eventEntry, autoEntries, eventSlotOk, deployBroken, deployNotReady, blockedState, DAY_POST_AT, RETRY_MIN, WINDOW_MIN, DAY_POST_FROM, EVENT_EARLY_MIN, EVENT_SLOTS, FIXED_CRONS, PERIODIC_CRON } = require("../../tools/content/discord/announce.cjs");
 const { shared } = require("../../tools/content/discord/discord_post.cjs");
 
 let pass = 0, fail = 0;
@@ -67,13 +67,16 @@ T("一則失敗不影響別則，失敗的不記下來（補的那次會再試�
   assert.deepStrictEqual(noKey.failed, ["a", "b"]);
 });
 const r0 = { n: 0 };
-T("工作流程：每則到點一次、晚 20 分鐘補一次；沒有預約公告也有固定的時間", () => {
+T("工作流程（12-06 起）：固定的時間加每 15 分鐘看一次；預約公告不再各排時間，有幾則都一樣", () => {
   const block = scheduleBlock(parse([one("a", "2026-11-10 12:50")]));
-  assert.ok(block.includes('- cron: "50 4 10 11 *"'));
-  assert.ok(block.includes('- cron: "10 5 10 11 *"'), "補的那次跨小時");
-  const fixed = scheduleBlock([]);
-  assert.ok(fixed.includes("schedule:"));
-  FIXED_CRONS.forEach(([c]) => assert.ok(fixed.includes(`- cron: "${c}"`), c));
+  assert.ok(!block.includes('- cron: "50 4 10 11 *"'), "不再每則排自己的時間");
+  assert.strictEqual(block, scheduleBlock([]), "預約公告幾則都不影響工作流程");
+  assert.ok(block.includes("schedule:"));
+  FIXED_CRONS.forEach(([c]) => assert.ok(block.includes(`- cron: "${c}"`), c));
+  assert.ok(block.includes(`- cron: "${PERIODIC_CRON[0]}"`));
+  const mins = PERIODIC_CRON[0].split(" ")[0].match(/^(\d+)-59\/(\d+)$/);
+  assert.ok(mins && Number(mins[2]) >= 15, "最多每 15 分鐘一次（每 5 分鐘一個月的執行紀錄太多，健康檢查只看最近 200 筆）");
+  assert.ok(Number(mins[1]) % 15 !== 0, "避開整點");
 });
 // 台灣時間的 "HH:MM"（固定的 cron 是 UTC）
 const tw = cron => { const [m, h] = cron.split(" ").map(Number); return `${String((h + 8) % 24).padStart(2, "0")}:${String(m).padStart(2, "0")}`; };
@@ -181,7 +184,7 @@ T("改工作流程只動記號中間，來回不會變；手動按的入口還�
   assert.strictEqual(syncWorkflow(on, e), on);
   assert.strictEqual(syncWorkflow(on, parseSchedule(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "schedule", "announce.json"), "utf8")))), yml, "拿掉之後跟現在的一樣");
 });
-T("工作流程跟 content/schedule/announce.json 對得上（對不上：npm run announce:sync）", () => {
+T("工作流程跟 content/schedule/announce.json 對得上（對不上：npm run announce:sync；12-06 起只有改固定的定時才會對不上）", () => {
   const yml = fs.readFileSync(ymlPath, "utf8");
   const e = parseSchedule(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "schedule", "announce.json"), "utf8")));
   assert.strictEqual(syncWorkflow(yml, e), yml);
@@ -192,7 +195,7 @@ T("工作流程只有讀的權限、一次只跑一個、金鑰放 Secrets", () 
   assert.ok(y.includes("DEPLOY_STATE"), "部署壞了不發今日館訊");
   assert.ok(/concurrency:/.test(y));
   assert.ok(y.includes("secrets.DISCORD_BOT_TOKEN") && !/\$\{\{\s*(github\.event\.)?inputs\./.test(y));
-  assert.ok(!/\*\/\d+ \* \* \* \*/.test(y), "不要定時一直檢查：會用光私有 repo 的免費額度");
+  assert.ok(!/(^|")\*\/\d+ \* \* \* \*/.test(y) && !/"\* \* \* \* \*"/.test(y), "預約公告每 15 分鐘看一次就好，不要每分鐘、每 5 分鐘（repo 公開才可以這樣；改回私有要改回每則排時間）");
 });
 
 (async () => {

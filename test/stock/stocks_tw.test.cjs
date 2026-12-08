@@ -212,10 +212,10 @@ T("隔天才回來：前壹天盤中碰過的限價也算", G => {
 });
 T("換日調價：台股、美股都不跳（只扣 drag），開盤跳空由第 0 個價給", G => {
   const house = G.casHouseFix(G.casHouseNew(), D).house; G.casStockHouseFix(house);
-  const p0 = house.stk.px[TWID];
+  const p0 = house.stk.px[TWID], u0 = house.stk.px[USID]; // 美股改用美金打開時美股是美金價，跟自己換日前比
   const r = G.casStockRoll(house, D, { [TWID]: 0.09, [USID]: 0.09 });
   assert.ok(house.stk.px[TWID] <= p0 && house.stk.px[TWID] >= p0 - 5, "台股只扣 drag：" + house.stk.px[TWID]);
-  assert.ok(house.stk.px[USID] <= p0 && house.stk.px[USID] >= p0 - 5, "美股也不跳了（11-14 起美股也是盤中，換日只扣 drag）");
+  assert.ok(house.stk.px[USID] <= u0 && house.stk.px[USID] >= u0 - 5, "美股也不跳了（11-14 起美股也是盤中，換日只扣 drag）");
   assert.ok(r.moves[TWID] < 0);
 });
 T("買賣守恆：台股盤中買賣照樣記帳對得上、手續費進博物館資金", G => {

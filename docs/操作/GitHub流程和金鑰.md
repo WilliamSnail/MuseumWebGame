@@ -33,7 +33,7 @@
 | `discord-test.yml` | 發一則測試訊息，確認 token、頻道、權限對不對 | 懷疑 bot 壞了的時候 |
 | `discord-log.yml` | 看 Yuga Bot 每個指令花多久（只印時間、狀態碼、耗時） | 查 bot 慢、沒回應 |
 | `firebase-task.yml` | 正式 Firebase 的固定動作（決定 0038、0158） | 只讀的 AI 自己跑；**會寫東西的只有翊文要求時** |
-| `discord-scheduled.yml`、`weekly-board.yml`、`deploy.yml` | 定時館訊、每週榜單、合併後部署（部署完會自動發當天的更新） | 自動跑，不用按 |
+| `discord-scheduled.yml`、`weekly-board.yml`、`deploy.yml` | 定時館訊、每週榜單、合併後部署（部署完會自動發當天的更新）。預約公告 12-06 起每 15 分鐘檢查一次（台灣每小時 05、20、35、50 分），改 `announce.json` 不用再跑 `announce:sync` | 自動跑，不用按 |
 
 ## 四、發 Discord 公告的規矩
 
@@ -49,7 +49,7 @@
 
 - **每週劇情的 Claude 排程**：每天 08:23（台灣，翊文 11-16 確認）在雲端跑，週一排這週、週二到週日寫今天，開 PR、合併、部署。
   - 做法全部寫在 `content/schedule/README.md`（排程網址、環境、失敗了怎麼辦都在那裡）。
-  - 限時活動、預約公告也是它寫進 `content/weeks/<週>/week.json` 的 `events`、`content/schedule/announce.json`；到時間由 `discord-scheduled.yml` 發到 Discord。
+  - 限時活動、預約公告也是它寫進 `content/weeks/<週>/week.json` 的 `events`、`content/schedule/announce.json`；到時間由 `discord-scheduled.yml` 發到 Discord（預約公告在下一次 15 分鐘檢查發，時間排在 05、20、35、50 分最準）。
 - **部署完的當天更新**：`deploy.yml` 合併到 main、部署成功後，自動把當天的「館方公告」整理發到 Discord。
 - 所以：**每週內容、每天的館訊、活動開跑的通知都是自動的**。手動的 `discord-announce.yml` 只用在翊文另外交代的公告（例如改版說明）。
 - 臨時加活動（例如 11-12 的「掉進地下的找零」）：寫進這週的 `week.json` 的 `events`，跑 `node tools/content/day/week_check.cjs content/weeks/<週>`，走 PR 上線；開跑時 Discord 會自己發。

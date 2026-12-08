@@ -98,7 +98,7 @@ export function noticeCard({ who, text, sub, actions, ms }) {
   snd("bell");
   return close;
 }
-// 收到信（財經專員在銀行、賭場寄的…）：用上面那張。60 秒沒按就收起來，信還在信箱
+// 收到信（還款專員在銀行、賭場寄的…）：用上面那張。60 秒沒按就收起來，信還在信箱
 export const mailCard = ({ from, title, open }) => noticeCard({ who: from, text: " 寄了信給你", sub: title, actions: [{ label: "去看信", run: open, primary: true }, { label: "等等再看" }] });
 ADDONS.noticeCard = noticeCard;
 ADDONS.mailCard = mailCard;

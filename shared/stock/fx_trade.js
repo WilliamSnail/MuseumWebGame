@@ -5,15 +5,16 @@
 //  外匯每分鐘的價不存在莊家文件：伺服器每次把 stocksFx/latest 用 casFxApply 掛在 house._fx（不會被 JSON 寫出去）。
 import { NUM } from "../core/config.js";
 import { casFill, casNum } from "../casino/core.js";
-import { FX_IDS, FX_PAIRS, fxDailyCandles, fxNextReal, fxOpenDay, fxPair, fxPrevClose } from "./fx.js";
+import { FX_IDS, FX_PAIRS, fxDailyCandles, fxOpenDay, fxPair, fxPrevClose } from "./fx.js";
 import { casLevFix, casLevFxCap, casLevGapWhy, casLevLevel, casLevLiqPx, casLevMaxLev, casLevOpen, casLevPnl, casLevSrc, casLevSweep } from "./lev.js";
 import { CAS_FX } from "./fx_text.js";
+import { fxqAdd, fxqDayOk, fxqNext, fxqOpenAdd } from "./fx_queue.js";
+import { casFxmOn } from "./fxm_wallet.js";
+import { fxaIsAcct } from "./fxa_us.js";
 
 const fqC = () => NUM.casino.fx;
 const fqBox = x => !!x && typeof x === "object" && !Array.isArray(x);
 const fqN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
-const fqDay = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
-const fqAdd = (d, n) => { const [y, m, dd] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1, dd + n)).toISOString().slice(0, 10); };
 
 // 把伺服器抓的每分鐘價掛到莊家上（不寫出去）
 export function casFxApply(house, doc) {
@@ -23,8 +24,8 @@ export function casFxApply(house, doc) {
 export function casFxFix(w) {
   if (!fqBox(w.fx)) w.fx = { q: [], o: [], seq: 0, notes: [] };
   const F = w.fx;
-  F.q = (Array.isArray(F.q) ? F.q : []).filter(x => fqBox(x) && (x.k === "open" || x.k === "close") && fqDay(x.day));
-  F.o = (Array.isArray(F.o) ? F.o : []).filter(x => fqBox(x) && FX_IDS.includes(x.id) && x.px > 0 && fqDay(x.exp));
+  F.q = (Array.isArray(F.q) ? F.q : []).filter(x => fqBox(x) && (x.k === "open" || x.k === "close") && fxqDayOk(x.day));
+  F.o = (Array.isArray(F.o) ? F.o : []).filter(x => fqBox(x) && FX_IDS.includes(x.id) && x.px > 0 && fxqDayOk(x.exp));
   F.seq = fqN(F.seq);
   F.notes = (Array.isArray(F.notes) ? F.notes : []).filter(x => typeof x === "string").slice(-8);
   F.hold = F.q.concat(F.o).reduce((a, x) => a + fqN(x.lock), 0); // 永遠由排隊的單和掛單算出來
@@ -35,8 +36,6 @@ const fqCost = A => fqN(A.margin) + Math.ceil(fqN(A.margin) * Math.floor(+A.lev)
 const fqLock = (w, F, x) => { x.lock = fqCost(x); w.chips -= x.lock; F.hold += x.lock; };
 // 放回籌碼（成交前、取消、到期、沒成交）
 export function casFxRelease(w, x) { const n = fqN(x && x.lock); if (!n) return 0; x.lock = 0; w.chips += n; if (fqBox(w.fx)) w.fx.hold = Math.max(0, fqN(w.fx.hold) - n); return n; }
-// 從 d 那天算起第 n 個開盤日（d 本身開盤就算第 1 個；翊文 12-04：掛單天數只算開盤日，週末不算）
-const fqOpenAdd = (d, n) => { let x = d, k = fxOpenDay(d) ? 1 : 0; while (k < n) { x = fqAdd(x, 1); if (fxOpenDay(x)) k += 1; } return x; };
 const fqNote = (F, s) => { F.notes.push(s); F.notes = F.notes.slice(-8); };
 // 某一分鐘當成「現在」的價來源：只換這一對的 now，其他照舊（給 casLevOpen、casLevClose 用）
 const fqAt = (src, id, px, idx, cv) => ({ now: x => (x === id ? { px, idx, open: true, cv, lag: 0, stale: false } : src.now(x)), path: src.path, close: src.close });
@@ -45,6 +44,7 @@ function fqCheck(w, house, A, day, t, src) {
   const C = fqC(), T = CAS_FX;
   if (!C || !C.on) return T.off;
   if (!FX_IDS.includes(A.id)) return T.bad;
+  if (casFxmOn() && NUM.casino.fxm.closeOld && !fxaIsAcct(w)) return T.useFxm; // 決定 0179：主錢包新的外匯單改下在保證金帳戶（帶單、跟單的小錢包不受影響）
   if (A.side !== "long" && A.side !== "short") return T.bad;
   const nw = src.now(A.id);
   if (!fxOpenDay(day) || !nw || !nw.open) return T.halt;
@@ -92,7 +92,7 @@ export function casFxOrder(w, house, args, day, t, src) {
   const nw = src.now(A.id);
   if (A.side === "long" ? px >= nw.px : px <= nw.px) return { ok: false, reason: A.side === "long" ? CAS_FX.limitLong : CAS_FX.limitShort };
   S.seq += 1;
-  const o = { no: S.seq, id: A.id, side: A.side, lev: Math.floor(+A.lev), margin: fqN(A.margin), px, day, idx: nw.idx, exp: fqOpenAdd(day, days), stopPct: A.stopPct != null ? +A.stopPct : null, takePct: A.takePct != null ? +A.takePct : null, hold: !!A.hold };
+  const o = { no: S.seq, id: A.id, side: A.side, lev: Math.floor(+A.lev), margin: fqN(A.margin), px, day, idx: nw.idx, exp: fxqOpenAdd(day, days), stopPct: A.stopPct != null ? +A.stopPct : null, takePct: A.takePct != null ? +A.takePct : null, hold: !!A.hold };
   fqLock(w, F, o);
   F.o.push(o);
   return { ok: true, no: o.no, lines: [casFill(CAS_FX.orderOk, { name: fxPair(A.id).name, exp: o.exp.slice(5).split("-").join("/") })] };
@@ -105,11 +105,6 @@ export function casFxCancel(w, house, no, day, t, src) {
   if (o.cx == null) { o.cx = src.now(o.id).idx; o.cxDay = day; }
   return { ok: true, lines: [CAS_FX.orderCancel] };
 }
-// 某一分鐘之後第一個真的新價，跨日也找（換日前最後一分鐘碰到的，用下一個開盤日的第一個價）
-function fqNext(D, id, d, k, day) {
-  for (let x = d; x <= day; x = fqAdd(x, 1)) { const r = fxNextReal(D, id, x, x === d ? k : -1); if (r) return Object.assign({ day: x }, r); }
-  return null;
-}
 // 每次碰到錢包：先成交排隊的（有下一個真的新價了），再看掛單碰到了沒、到期了沒、取消生效了沒。要在 casLevSweep 之前跑（成交之後的強平、停損交給它）
 //  成交一律用「之後第一個真的抓到的價」：補上去的分鐘、報價時間沒前進的、換來源的第一個價都不算（數值平衡 12-04）
 export function casFxSweep(w, house, day, t, src) {
@@ -118,7 +113,7 @@ export function casFxSweep(w, house, day, t, src) {
   if (!D) return out;
   src = src || casLevSrc(house, day, t);
   for (const q of F.q.slice()) {
-    const nx = fqNext(D, q.id, q.day, q.idx, day);
+    const nx = fxqNext(D, q.id, q.day, q.idx, day);
     if (!nx) continue; // 下一個真的新價還沒出來（休市的話等下一個開盤日的第一個價）
     if (q.k === "close") { // 平倉由 casLevSweep 做（它知道要看價看到哪一分鐘為止；不管哪裡先掃到都一樣）
       if (casLevFix(w, day).pos.some(p => p.no === q.no)) for (const r of casLevSweep(w, house, day, t, src)) if (r.pos.no === q.no) out.push({ k: "close", no: q.no, ok: true });
@@ -132,7 +127,7 @@ export function casFxSweep(w, house, day, t, src) {
   for (const o of F.o.slice()) {
     let hit = null;
     const last = o.cx != null ? { d: o.cxDay, i: o.cx + 1 } : null; // 取消之後：只看到「取消那一分鐘的下一分鐘」為止
-    for (let d = o.day; d <= day && d <= o.exp && !hit; d = fqAdd(d, 1)) {
+    for (let d = o.day; d <= day && d <= o.exp && !hit; d = fxqAdd(d, 1)) {
       if (last && d > last.d) break;
       const from = d === o.day ? o.idx + 1 : 0, a = src.path(o.id, d, from - 1);
       for (let k = 0; k < a.length && !hit; k++) {
@@ -141,13 +136,13 @@ export function casFxSweep(w, house, day, t, src) {
       }
     }
     if (hit) {
-      const nx = fqNext(D, o.id, hit.d, hit.idx, day); // 碰到之後的下一個真的新價成交（不撿跳一下又回來的壞價）
+      const nx = fxqNext(D, o.id, hit.d, hit.idx, day); // 碰到之後的下一個真的新價成交（不撿跳一下又回來的壞價）
       if (!nx) continue;
       F.o.splice(F.o.indexOf(o), 1); casFxRelease(w, o);
       const r = casLevOpen(w, house, { id: o.id, side: o.side, lev: o.lev, margin: o.margin, stopPct: o.stopPct, takePct: o.takePct, hold: !!o.hold }, nx.day, t, fqAt(src, o.id, nx.px, nx.idx, +src.now(o.id).cv));
       if (r.ok) { r.pos.no = o.no; fqNote(F, casFill(T.orderFill, { name: fxPair(o.id).name })); } else fqNote(F, casFill(T.openFail, { name: fxPair(o.id).name, why: r.reason }));
       out.push({ k: "order", no: o.no, ok: r.ok });
-    } else if (last && (day > last.d || fqNext(D, o.id, last.d, last.i - 1, day))) { F.o.splice(F.o.indexOf(o), 1); casFxRelease(w, o); } // 取消生效
+    } else if (last && (day > last.d || fxqNext(D, o.id, last.d, last.i - 1, day))) { F.o.splice(F.o.indexOf(o), 1); casFxRelease(w, o); } // 取消生效
     else if (day > o.exp) { F.o.splice(F.o.indexOf(o), 1); casFxRelease(w, o); fqNote(F, casFill(T.orderExp, { name: fxPair(o.id).name })); }
   }
   return out;
@@ -174,7 +169,7 @@ export function casFxView(w, house, day, t, src) {
 export function casFxChart(house, id, tf, day) {
   const D = house && house._fx, P = fxPair(id);
   if (!D || !D.days || !P) return { ok: false, reason: CAS_FX.bad };
-  const days = Object.keys(D.days).filter(d => fqDay(d) && d <= day).sort(), ser = d => (D.days[d] && D.days[d].ser && D.days[d].ser[id]) || [];
+  const days = Object.keys(D.days).filter(d => fxqDayOk(d) && d <= day).sort(), ser = d => (D.days[d] && D.days[d].ser && D.days[d].ser[id]) || [];
   const out = { ok: true, id, tf, scale: P.scale, name: P.name };
   if (tf === "line") {
     const a = ser(days[days.length - 1] || day), step = Math.max(1, Math.ceil(a.length / 300));
