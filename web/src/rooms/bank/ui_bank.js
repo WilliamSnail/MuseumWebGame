@@ -564,7 +564,7 @@ function editOco(S, p, price, act, px = fp) {
 function positionsPanel(S) {
   if (!S.lev) return null;
   const ps = S.positions || [], held = ps.filter(p => p.hold).length;
-  return panel("我的部位", ps.length ? `${ps.length} 筆・${held ? `留倉 ${held} 筆` : "當天壹定平倉"}` : S.lev.hold && S.lev.hold.on ? "當沖當天平，台股、美股可以留倉" : "當沖：當天開、當天平", ps.length ? h("div", { class: "bank-poslist" }, posBackRow(ps, S), ps.map(p => positionCard(S, p, S.list))) : h("p", { class: "bank-empty-dark" }, "目前沒有槓桿或放空的部位。"));
+  return panel("我的部位", ps.length ? `${ps.length} 筆・${held ? `留倉 ${held} 筆` : "當天壹定平倉"}` : S.lev.hold && S.lev.hold.on ? "當沖當天平，台股、美股可以留倉" : "當沖：當天開、當天平", ps.length ? h("div", { class: "bank-poslist" }, posBackRow(seg, ps, S), ps.map(p => positionCard(S, p, S.list))) : h("p", { class: "bank-empty-dark" }, "目前沒有槓桿或放空的部位。"));
 }
 function ordersPanel(S) {
   if (!S.orders) return null;

@@ -889,7 +889,7 @@ function stUsSell(w, house, id, req, day, t, opts) {
     const r = stUsBack(w, house, net, Object.assign({ sid: id, name }, acct ? { costOut } : null, O.debt ? { debt: true } : null), O.qt ? O.qt.d : day, O.qt ? O.qt.ms : t, acct || !!O.qt); // 子帳戶不留美金、掛單碰到價：休市也排得進去
     queued = r.ok; lines.push(r.ok ? CAS_FXA.sellBackQueued : CAS_FXA_US.keptUsd);
     if (r.note) lines.push(r.note);
-  }
+  } else if (net > 0) lines.push(casFill(CAS_FXA_US.usdSold, { usd: fxaUsdText(net), n: casNum(fxaChips(net, rate)) })); // 沒換回籌碼：說錢在外資帳戶
   return { ok: true, cur: "USD", queued, n: u / ST_FRAC, px, gross: gross / 100, fee: fee / 100, tax: tax / 100, profit: acct ? profit : profit / 100, net: net / 100, netMinor: net, lines };
 }
 // 掛單：用美金付鎖美金（o.lockUsd）；用籌碼付鎖籌碼（o.hold，含價差和多鎖的 1%）
