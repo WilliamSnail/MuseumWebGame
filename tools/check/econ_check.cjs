@@ -27,6 +27,20 @@ function copyRules(K, fracMin) {
 // 外匯（決定 0171，docs/規劃/經濟/外匯規劃.md；下限照 test/sim/stock/sim_fx.cjs）。K ＝ NUM.casino.fx、L ＝ NUM.casino.stockLev（外匯接在股票槓桿上，強平線、本金上限沒另訂就用股票的）
 const FX_SPREAD_MIN = { fx_usdtwd: 0.02, fx_jpytwd: 0.02, fx_eurusd: 0.015, fx_usdjpy: 0.01 }; // 一邊 %：來回要明顯大於只看遊戲價能猜到的毛利
 const FX_JUMP_PCT = 0.5; // 外匯沒有漲跌停：用一分鐘最大跳空代替（29 天 1 分鐘資料最大 0.43%，test/sim/stock/sim_fx.cjs）
+// 外資帳戶：沒有新報價時照最後的匯率換（決定 0188）。A ＝ NUM.casino.fxa、K ＝ NUM.casino.fx。
+//  洞的樣子：遊戲裡的價停住、外面已經動了，照舊價換進去、等新報價出來換回。所以「這時候的價差 ＋ 換回的價差」要大於這段時間外面會動的幅度。
+const FXA_QUIET_SEEN = 0.457; // %：611 個交易日（Yahoo 60 分鐘線，台北 05:00 到 09:00）美元兌台幣頭到尾最大的變動（test/sim/stock/sim_fx.cjs holes 會印）
+const FXA_QUIET_MAX_MIN = 300; // 上面那個數字只量了 4 小時的空窗；離最後一個新報價超過 5 小時就不能照舊價換（長假、休市）
+const FXA_QUIET_END_IDX = 270, FXA_QUIET_BACK_MIN = 60; // 只在清晨做：最晚到 09:30（遊戲日第 270 分鐘）、最後一個新報價最早 04:00。白天抓價壞掉照舊暫停（數值平衡 12-08：白天五小時動超過 0.53% 不罕見）
+function fxaQuietRules(A, K) {
+  const q = +A.quietSpread || 0, norm = +((A.spread || {})["USD-TWD"]) || 0, max = +A.quietMaxMin || 0, min = +K.staleMin || 0;
+  if (!(q > 0)) return [["外資帳戶：沒有新報價時照最後的匯率換（關著）", true, "quietSpread 0：沒有新報價就暫停"]];
+  return [
+    ["外資帳戶：沒有新報價時的價差 ＋ 換回的價差，大於量到的最大變動 " + FXA_QUIET_SEEN + "%（不然看別的報價來源就能賺）", q + norm > FXA_QUIET_SEEN && q > norm, `${q}% ＋ ${norm}% ＝ ${(q + norm).toFixed(2)}%`],
+    ["外資帳戶：照最後的匯率換只做到離最後一個新報價 " + FXA_QUIET_MAX_MIN + " 分鐘以內，而且要先等過暫停下單的那幾分鐘", max > min && max <= FXA_QUIET_MAX_MIN && min >= 3, `staleMin ${min}、quietMaxMin ${max}`],
+    ["外資帳戶：照最後的匯率換只在清晨（遊戲日第 " + FXA_QUIET_END_IDX + " 分鐘 ＝ 09:30 以前；最後一個新報價最早在換日前 " + FXA_QUIET_BACK_MIN + " 分鐘）", A.quietEndIdx >= 0 && A.quietEndIdx <= FXA_QUIET_END_IDX && A.quietBackMin >= 0 && A.quietBackMin <= FXA_QUIET_BACK_MIN, `quietEndIdx ${A.quietEndIdx}、quietBackMin ${A.quietBackMin}`],
+  ];
+}
 function fxRules(K, L) {
   const S = K.spread || {}, low = Object.keys(FX_SPREAD_MIN).filter(id => !(S[id] >= FX_SPREAD_MIN[id])), V = Array.isArray(K.levels) ? K.levels : [];
   const max = (L.maxLev || {}).fx, force = K.forcePct != null ? K.forcePct : L.forcePct, pos = K.posLimit != null ? K.posLimit : L.posLimit;
@@ -99,6 +113,7 @@ check("還款專員延期（決定 0093 第 3 件）：手續費換成每天的�
   check("德州撲克（決定 0150）：每人每步 turnMs ≤ 60 秒、連續超時 maxTimeouts ≥ 1（不能讓壹個人卡住桌子）；桌子至少 2 個座位", H.turnMs <= 60000 && H.maxTimeouts >= 1 && H.seats >= 2, "turnMs " + H.turnMs + "、maxTimeouts " + H.maxTimeouts + "、seats " + H.seats);
 }
 if (C.fx) fxRules(C.fx, C.stockLev).forEach(([name, ok, detail, level]) => check(name, ok, detail, level)); // 外匯（決定 0171）
+if (C.fx && C.fxa) fxaQuietRules(C.fxa, C.fx).forEach(([name, ok, detail]) => check(name, ok, detail)); // 沒有新報價照最後的匯率換（決定 0188）
 copyRules(C.copy, C.stock.fracMin).forEach(([name, ok, detail]) => check(name, ok, detail)); // 跟單（決定 0169）
 check("館內股盤中跟著人數走（決定 0094）：ramp 在 0～1 之間（1 ＝ 照跳空的斜率全部反映；超過 1 會變成反向可以套）", C.stockIn.ramp >= 0 && C.stockIn.ramp <= 1, `ramp ${C.stockIn.ramp}`);
 check("世界文件：搬錢預設關閉（gateway ＝ 0）；要開之前 casBookSnap 必須把備用池算進總量，不然對帳差不是 0（W3 才做）", !(C.worldDoc && C.worldDoc.gateway > 0), `gateway ${C.worldDoc && C.worldDoc.gateway}`);
@@ -246,7 +261,7 @@ function ledgerCli(f) {
   out.push(r.bad.length ? "\n異常：" : "\n沒有異常。"); r.bad.forEach(m => out.push("  ✗ " + m));
   return { status: r.bad.length ? 1 : 0, stdout: out.join("\n") + "\n" };
 }
-module.exports = { ledgerCli, copyRules, fxRules };
+module.exports = { ledgerCli, copyRules, fxRules, fxaQuietRules };
 const i = process.argv.indexOf("--ledger");
 if (require.main !== module) { /* 被測試 require：只給 ledgerCli，不跑規則 */ }
 else if (i >= 0) {

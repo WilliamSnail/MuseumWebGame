@@ -20,10 +20,17 @@ export const isUsd = x => !!x && x.cur === "USD";
 const approx = n => CAS_FXA_UI.approx.split("{n}").join(fmt(n));
 const up2 = v => Math.ceil(v * 100 - 1e-6) / 100, down2 = v => Math.floor(v * 100 + 1e-6) / 100;
 
+// 匯率現在沒有新報價、照最後的匯率換（決定 0188）：這時候的價差（%），不是就 0。伺服器算好放在 S.fxa.quiet
+export const quietPct = S => (S && S.fxa && S.fxa.quiet > 0 ? +S.fxa.quiet : 0);
+const NORM = +NUM.casino.fxa.spread["USD-TWD"] || 0;
+const quietText = q => CAS_FXA.quietHint.split("{pct}").join(q).split("{norm}").join(NORM);
+export const quietHint = S => (quietPct(S) ? h("p", { class: "bank-stale" }, quietText(quietPct(S))) : null);
+const quietRow = S => (quietPct(S) ? ["匯率", `沒有新報價：照最後的匯率，價差 ${quietPct(S)}%`, "warn"] : null);
+
 // ---------- 價錢和市值 ----------
 export const priceText = (s, fp) => (isUsd(s) ? usd(s.price) : fp(s.price));
 // 賣股還債列表用：賣壹股大約拿回多少籌碼。美股是美金價，照即時匯率扣手續費、稅、匯差（跟 shared/bank/debt.js 的 casDebtUsPer 壹樣）；其他股就是現價
-export const sellPer = (s, S) => (isUsd(s) ? s.price * (1 - (s.fee || 0) - (s.tax || 0)) * (((S.fxa && S.fxa.rate) || 0) * (1 - (+NUM.casino.fxa.spread["USD-TWD"] || 0) / 100)) : s.price);
+export const sellPer = (s, S) => (isUsd(s) ? s.price * (1 - (s.fee || 0) - (s.tax || 0)) * (((S.fxa && S.fxa.rate) || 0) * (1 - Math.max(NORM, quietPct(S)) / 100)) : s.price);
 // 行情表價格下面的小字：約多少籌碼
 export const twdNote = s => (isUsd(s) && s.twd > 0 ? approx(s.twd) : "");
 // 美股的某個欄位換成籌碼（持倉合計用；市值伺服器有給）
@@ -40,22 +47,26 @@ const setSellBack = on => { try { localStorage.setItem(KEY, on ? "1" : "0"); } c
 const payNow = (v, S) => (v.lead ? "twd" : UI.usPay || (S.fxa && S.fxa.usdBal > 0 ? "usd" : "twd"));
 
 // 買：先選用什麼付。帶單帳戶只有籌碼，不用選
-function payPick(seg, v, S, note) {
-  if (v.lead) return h("p", { class: "bank-fx-note" }, "基金帳戶用籌碼付，大約壹到兩分鐘換匯後成交。");
+// wait：這張單要等新報價才換匯（限價單），不用提醒「照最後的匯率換」
+function payPick(seg, v, S, note, wait) {
+  if (v.lead) return h("div", { class: "bank-fxa-pay" }, h("p", { class: "bank-fx-note" }, "基金帳戶用籌碼付，大約壹到兩分鐘換匯後成交。"), wait ? null : quietHint(S));
   const pay = payNow(v, S);
   return h("div", { class: "bank-fxa-pay" },
     h("p", { class: "bk-label" }, "用什麼付"),
     unitRow(seg([["usd", [h("b", null, CAS_FXA_UI.payUsd), h("small", null, usd(S.fxa.usdBal))]], ["twd", [h("b", null, CAS_FXA_UI.payTwd), h("small", null, `${fmt(v.cash)} 籌碼`)]]], pay, k => { UI.usPay = k; rerender(); }, "unit")),
-    h("p", { class: "bank-fx-note" }, note || (pay === "usd" ? "馬上成交。" : "先排隊換匯，下壹分鐘的新匯率換好就買，大約壹到兩分鐘。多的退回，不夠就少買。")));
+    h("p", { class: "bank-fx-note" }, note || (pay === "usd" ? "馬上成交。" : "先排隊換匯，下壹分鐘的新匯率換好就買，大約壹到兩分鐘。多的退回，不夠就少買。")),
+    pay === "twd" && !wait ? quietHint(S) : null);
 }
 // 賣：開關
-export function sellBackRow() {
+// S 可以不給（給了、又是自己按的賣出，沒有新報價時會多壹行提醒）
+export function sellBackRow(S) {
   const on = sellBack();
   return h("div", { class: "bank-fxa-pay" },
     h("label", { class: "bank-check" }, h("input", { type: "checkbox", checked: on ? "" : null, onChange: e => { setSellBack(e.target.checked); rerender(); } }), CAS_FXA_UI.sellBack),
-    h("p", { class: "bank-fx-note" }, on ? "拿到美金後馬上排隊換回籌碼（收壹次匯差），大約壹到兩分鐘。" : "拿到的美金留在外資帳戶。"));
+    h("p", { class: "bank-fx-note" }, on ? "拿到美金後馬上排隊換回籌碼（收壹次匯差），大約壹到兩分鐘。" : "拿到的美金留在外資帳戶。"),
+    on ? quietHint(S) : null);
 }
-const backRow = v => (v.lead ? h("p", { class: "bank-fx-note" }, "基金帳戶：賣到的錢自動換回籌碼。") : sellBackRow());
+const backRow = (v, S) => (v.lead ? h("p", { class: "bank-fx-note" }, "基金帳戶：賣到的錢自動換回籌碼。") : sellBackRow(S));
 const backNow = v => !!v.lead || sellBack();
 // 用哪種錢算：付美金，或付籌碼（照現在匯率估）。k ＝ 壹美元換成那種錢是多少
 function wallet(v, S) {
@@ -100,12 +111,13 @@ function usdAmount(o) {
 // o = { side, mode, halt, haltWhy, seg, confirmTrade, act, fee（手續費率）}
 export function usdSpot(v, S, cur, o) {
   const { side, mode, halt, seg } = o, buy = side === "buy", W = wallet(v, S), free = cur.free != null ? cur.free : cur.mine, rate = (S.fxa && S.fxa.rate) || 0;
-  const unit = W.up(cur.price * W.k * (1 + o.fee)); // 買壹股要付的（用付的那種錢）
+  const twdPay = buy && W.pay === "twd", K = W.k * (twdPay ? 1 + quietPct(S) / 100 : 1); // 用籌碼付、匯率沒有新報價：價差比較大，估的時候算進去
+  const unit = W.up(cur.price * K * (1 + o.fee)); // 買壹股要付的（用付的那種錢）
   const sellL = S.sellLeft != null && rate > 0 ? down2(S.sellLeft / rate) : Infinity; // 今天還能賣多少（伺服器給籌碼）
   const maxBuy = halt || !(unit > 0) ? 0 : Math.max(0, Math.floor(W.cash / unit + 1e-9));
   const maxSell = halt ? 0 : Math.max(0, Math.min(free, Math.floor(sellL / cur.price)));
   const sumOf = n => {
-    if (buy) { const gross = W.up(cur.price * W.k * n), fee = W.up(gross * o.fee); return { fee, tax: 0, total: W.up(gross + fee) }; }
+    if (buy) { const gross = W.up(cur.price * K * n), fee = W.up(gross * o.fee); return { fee, tax: 0, total: W.up(gross + fee) }; }
     const gross = down2(cur.price * n), fee = up2(gross * o.fee);
     return { fee, tax: 0, total: down2(gross - fee) };
   };
@@ -116,16 +128,17 @@ export function usdSpot(v, S, cur, o) {
     o.confirmTrade(`${buy ? "買進" : "賣出"} ${stNm(cur)}`, [["股數", `${fmt(n)} 股`], ["股價", usd(cur.price)], x.fee > 0 ? ["手續費（約）", money(x.fee)] : null,
       buy ? ["用什麼付", W.pay === "usd" ? CAS_FXA_UI.payUsd : CAS_FXA_UI.payTwd] : ["賣到的美金", backText],
       buy && W.pay === "twd" ? ["成交", "下壹分鐘換匯後", "warn"] : null,
+      twdPay || (!buy && !v.lead && backNow(v)) ? quietRow(S) : null,
       [buy ? "合計要付（約）" : "拿回（約）", money(x.total), "total"]], buy ? "確認買進" : "確認賣出", () => send({ op: side, n: sendN != null ? sendN : n }));
   };
   const st = (UI.bankTicket || (UI.bankTicket = {})), key = `${cur.tk || ""}${cur.id}|${side}|${mode}|${buy ? W.pay : "usd"}`, state = st[key] || (st[key] = {});
   const box = mode !== "amt" ? shareTicket({ side, max: buy ? maxBuy : maxSell, priceText: usd(cur.price), money, sumOf, ask, state })
-    : buy && W.pay === "twd" ? amountBox({ side, cur: Object.assign({}, cur, { price: Math.round(cur.price * rate * 100) / 100 }), halt, cash: v.cash, feeRate: o.fee, confirmTrade: o.confirmTrade, state, bankDo: (a, d) => o.act(a, Object.assign({}, d, { pay: "twd" })) })
+    : buy && W.pay === "twd" ? amountBox({ side, cur: Object.assign({}, cur, { price: Math.round(cur.price * rate * (1 + quietPct(S) / 100) * 100) / 100 }), halt, cash: v.cash, feeRate: o.fee, confirmTrade: o.confirmTrade, state, bankDo: (a, d) => o.act(a, Object.assign({}, d, { pay: "twd" })) })
       : usdAmount({ cur, buy, fee: o.fee, halt, cash: W.cash, left: sellL, rate, state, backText, confirmTrade: o.confirmTrade, send: A => send({ op: buy ? "buyAmt" : "sellAmt", amt: A }) });
   const why = halt ? o.haltWhy : mode !== "amt" && buy && maxBuy < 1 ? (W.pay === "usd" ? `美金不夠：壹股要 ${usd(unit)}。可以改用籌碼付，或先到外匯的現貨換美金。` : `籌碼不夠：壹股約 ${fmt(unit)}。`) : mode !== "amt" && !buy && maxSell < 1 ? (free ? "今天賣出的額度用完了，明天再賣。" : "你沒有可以賣的股數。") : "";
   return [
     seg([["buy", "買進"], ["sell", "賣出", !(free || cur.frac)]], side, k => { UI.bankSide = k; rerender(); }, "side"),
-    buy ? payPick(seg, v, S) : backRow(v),
+    buy ? payPick(seg, v, S) : backRow(v, S),
     unitRow(seg(UNIT_TABS, mode, k => { setTradeMode(k); rerender(); }, "unit")),
     box,
     why ? h("p", { class: "bank-why" }, why) : null,
@@ -143,7 +156,7 @@ export function usdOrder(v, S, cur, o) {
   const lockText = (px, n) => (buy ? W.m(lockOf(px, n)) + (W.pay === "twd" ? " 籌碼" : "") : `${fmt(n)} 股`);
   return [
     o.seg([["buy", "限價買"], ["sell", "限價賣", !free], ["stop", "停損賣", !free]], k, x => { f.okind = x; f.opx = ""; rerender(); }, "kind bk-kinds bk-order"),
-    buy ? payPick(o.seg, v, S, W.pay === "usd" ? "掛的時候先鎖住美金。" : "掛的時候先鎖住籌碼（多鎖 1%），成交時換匯，多的退回、不夠就少買。") : backRow(v),
+    buy ? payPick(o.seg, v, S, W.pay === "usd" ? "掛的時候先鎖住美金。" : "掛的時候先鎖住籌碼（多鎖 1%），成交時換匯，多的退回、不夠就少買。", true) : backRow(v),
     orderTicket({ kind: k, state: f, price: cur.price, why, maxN: px => (buy ? (px > 0 ? Math.max(0, Math.floor(W.cash / per(px))) : 0) : free),
       rows: (px, n) => [["現價", usd(cur.price)], [buy ? "會先鎖住（約）" : "會先鎖住", px && n ? lockText(px, n) : "—", "total"], ["有效", o.until, "note"]],
       onGo: (px, n) => o.confirmTrade(`掛單：${o.kinds[k]} ${stNm(cur)}`, [["價格", usd(px)], ["股數", `${fmt(n)} 股`], ["先鎖住", lockText(px, n), "total"], ["有效", o.until]], "確認掛單",
@@ -178,4 +191,4 @@ export function posMoney(p, st, base) {
   return { m: base.fmt, p: price, close: null, note: p.legacy ? h("p", { class: "bank-hold-info" }, CAS_FXA_UI.levOld) : null };
 }
 // 有美金部位時，平倉要不要換回籌碼
-export const posBackRow = ps => (ps.some(isUsd) ? sellBackRow() : null);
+export const posBackRow = (ps, S) => (ps.some(isUsd) ? sellBackRow(S) : null);

@@ -23,7 +23,7 @@ export function fxMock(mode) {
   };
 }
 // 外資帳戶（bankHall.fxa，決定 0177）的假資料，格式照 docs/規劃/經濟/外資帳戶規劃.md 第十一節（規則寫好以後是 casFxaView）。
-// ?mock&fxa=closed（休市）、stale（沒新匯率）、empty（剛開戶）、owe（欠錢不能換）、off（開關關著：null，美股照舊用籌碼）
+// ?mock&fxa=closed（休市）、stale（沒新匯率）、quiet（美元／台幣沒有新報價、照最後的匯率換，決定 0188）、empty（剛開戶）、owe（欠錢不能換）、off（開關關著：null，美股照舊用籌碼）
 const TWD = { TWD: 1, USD: 33.022, JPY: 0.20503, EUR: 35.643 }; // 壹個單位值多少台幣
 export function fxaMock(mode) {
   if (mode === "off") return null;
@@ -34,7 +34,7 @@ export function fxaMock(mode) {
   return {
     on: true, open, blocked: mode === "owe" ? CAS_FXA.owe : null, cash: 12500000, curs, total, gain: empty ? 0 : 41230,
     rates: Object.assign({}, TWD),
-    pairs: CAS_FXA_PAIRS.map(([base, quote]) => ({ id: base + "-" + quote, base, quote, rate: Math.round(TWD[base] / TWD[quote] * 100000) / 100000, spread: NUM.casino.fxa.spread[base + "-" + quote], open, stale: stale && (base === "USD" || quote === "USD") })),
+    pairs: CAS_FXA_PAIRS.map(([base, quote]) => ({ id: base + "-" + quote, base, quote, rate: Math.round(TWD[base] / TWD[quote] * 100000) / 100000, spread: NUM.casino.fxa.spread[base + "-" + quote], open, quiet: mode === "quiet" && base + "-" + quote === "USD-TWD" ? NUM.casino.fxa.quietSpread : 0, stale: (stale && (base === "USD" || quote === "USD")) || (mode === "quiet" && base + "-" + quote !== "USD-TWD" && (base === "USD" || quote === "USD")) })),
     cap: { limit, used: total, left: Math.max(0, limit - total) },
     minTwd: NUM.casino.fxa.minTwd, orderDays: NUM.casino.fxa.orderDays,
     queue: empty ? [] : [
@@ -67,7 +67,7 @@ export function fxaStockMock(S, mode) {
       twd: Math.round(price * R), valueTwd: Math.floor(value * R), halted: false, usState: "open" });
   });
   const totalUsd = c2(us.reduce((a, x) => a + x.value, 0));
-  S.fxa = { on: true, rate: R, stale: mode === "stale", usdBal: mode === "empty" ? 0 : 182450.37, totalUsd, totalUsdTwd: Math.floor(totalUsd * R), blocked: mode === "owe" ? CAS_FXA.owe : null };
+  S.fxa = { on: true, rate: R, stale: mode === "stale" || mode === "quiet", quiet: mode === "quiet" ? NUM.casino.fxa.quietSpread : 0, usdBal: mode === "empty" ? 0 : 182450.37, totalUsd, totalUsdTwd: Math.floor(totalUsd * R), blocked: mode === "owe" ? CAS_FXA.owe : null };
   S.total = S.list.reduce((a, x) => a + (x.cur === "USD" ? x.valueTwd : x.value), 0);
   const s = us[0];
   if (!s || mode === "empty") return;

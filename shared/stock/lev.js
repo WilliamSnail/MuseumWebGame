@@ -721,7 +721,7 @@ function lqOpenUsd(w, house, S, A, o, day, t) {
   const r = casFxaQueue(w, house, { kind: "lev", from: "TWD", to: "USD", amt: lock, sid: id, name, side, lev, margin: m, mtwd: m, qty, hold, stop: A.stopPct != null ? null : stop, take: A.takePct != null ? null : take, stopPct: A.stopPct != null ? +A.stopPct : null, takePct: A.takePct != null ? +A.takePct : null }, day, t == null ? fxaFxNow(house) : t);
   if (!r.ok) return r;
   S.opens = { day, n: (S.opens.day === day ? S.opens.n : 0) + 1 };
-  return { ok: true, queued: true, cur: "USD", lock, lines: [casFill(CAS_FXA_US.levQueued, { name })] };
+  return { ok: true, queued: true, cur: "USD", lock, lines: [casFill(CAS_FXA_US.levQueued, { name })].concat(r.note ? [r.note] : []) };
 }
 // 籌碼付的槓桿單換到美金了：用換匯那一分鐘的股價開
 FXA_FILL.lev = {
@@ -753,7 +753,7 @@ FXA_FILL.lev = {
 function lqUsdBack(w, house, pos, cents, day, t) {
   if (!(cents > 0)) return [];
   const r = casFxaQueue(w, house, { kind: "sellBack", from: "USD", to: "TWD", amt: cents, sid: pos.id, name: lqName(pos.id) }, day, t == null ? fxaFxNow(house) : t);
-  return [r.ok ? CAS_FXA.sellBackQueued : CAS_FXA_US.keptUsd];
+  return [r.ok ? CAS_FXA.sellBackQueued : CAS_FXA_US.keptUsd].concat(r.note ? [r.note] : []);
 }
 // 結算美金部位：保證金回可用美金，賺賠、費用都是美金；壹天淨賺上限、借款照匯率換成籌碼
 function lqSettleUsd(w, house, S, pos, px, t, why, opts) {

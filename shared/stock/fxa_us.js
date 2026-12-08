@@ -33,8 +33,8 @@ export function fxaUsdRateAt(house, ms) {
 }
 // 美分照匯率值多少籌碼（捨去）
 export const fxaChips = (minor, rate) => Math.floor(minor * rate / 100 + 1e-7);
-// 用籌碼買 cents 美分要鎖多少（加價差、多鎖 buyPadPct%，進位）
-export const fxaLockFor = (cents, rate) => Math.ceil(cents * rate / 100 * (1 + (+NUM.casino.fxa.spread["USD-TWD"] || 0) / 100) * (1 + (+NUM.casino.fxa.buyPadPct || 0) / 100) - 1e-7);
+// 用籌碼買 cents 美分要鎖多少（加價差、多鎖 buyPadPct%，進位）。spread（%）可以不給：沒有新報價、照最後匯率成交時傳那時候的價差（決定 0188）
+export const fxaLockFor = (cents, rate, spread) => Math.ceil(cents * rate / 100 * (1 + Math.max(+spread || 0, +NUM.casino.fxa.spread["USD-TWD"] || 0) / 100) * (1 +(+NUM.casino.fxa.buyPadPct || 0) / 100) - 1e-7);
 // 收美金手續費、稅：美金離開，照匯率換成籌碼進博物館資金或政府帳（海外那一池付）。不夠回 false
 export function fxaFeeToPool(w, house, minor, src, pool, rate) {
   if (!(minor > 0)) return true;

@@ -13,6 +13,7 @@ import { casStockBackHook, casStockFeePct, casStockFix, casStockHouseFix, casSto
 import { CAS_FXA } from "../stock/fxa_text.js";
 import { casFxaUsd, fxaFxNow, fxaUsdRate } from "../stock/fxa_us.js";
 import { casFxaQueue } from "../stock/fxa.js";
+import { fxaQuietNow } from "../stock/fxa_wallet.js";
 import { IN_IDS, casInFix, casInPrice, casInSell } from "../stock/in.js";
 import { OUT_STOCKS } from "../stock/text.js";
 import { US_IDS } from "../stock/tw.js";
@@ -43,7 +44,8 @@ export function casDebtView(w, t) { const d = casDebtOwed(w, t); return { owed: 
 export function casDebtUsPer(house, id, px) {
   const rate = fxaUsdRate(house);
   if (!rate) return null;
-  return px * (1 - casStockFeePct(id) / 100 - NUM.casino.stock.taxUs / 100) * (rate * (1 - (+NUM.casino.fxa.spread["USD-TWD"] || 0) / 100));
+  const spread = Math.max(+NUM.casino.fxa.spread["USD-TWD"] || 0, fxaQuietNow(house && house._fx, "USD", "TWD")); // 匯率沒有新報價時照最後的匯率換、價差比較大（決定 0188）
+  return px * (1 - casStockFeePct(id) / 100 - NUM.casino.stock.taxUs / 100) * (rate * (1 - spread / 100));
 }
 // 上一筆賣股還債的美金還在換
 export const casDebtWaiting = w => !!(w && w.fxa && Array.isArray(w.fxa.q) && w.fxa.q.some(q => q && q.debt));
