@@ -3,6 +3,7 @@
 // 價格寫真實的美元價，前面加 $（翊文 11-28「可以用美金嗎…標註壹下美元$」）；最後壹行附館內匯率（遊戲價 ＝ 匯率 × 美元價，決定 0081）。漲跌 ＝ 真實收盤 ÷ 真實前收 − 1（跟銀行畫面壹樣）。名字後面加真實代號（由呼叫的人傳進來）。
 // 誰叫：functions/stock/us_close_public.js（公開的 /data/us_close.json）；tools/content/discord/announce.cjs 在今日館訊同壹個時間讀它、發到 Discord（usclose-日期，同壹天只發壹次）。
 import { casFxaOn } from "../stock/fxa_wallet.js";
+import { usStartIdx, usT } from "../stock/tw.js";
 
 // 美股的指數（夜光科技指數、11-28 加的全城大盤指數）：Discord 那兩則放在最上面各壹行，不算進漲跌排行；評語看夜光科技指數
 export const US_INDEX_IDS = ["nightindex", "bigindex"];
@@ -20,8 +21,27 @@ export const dcRank = (title, rows, none) => [title, ...(rows.length ? rows : [n
 export const dcSmall = s => "-# " + s;
 const ucOk = v => typeof v === "number" && isFinite(v) && v > 0;
 const ucPct = r => `${r >= 0 ? "▲" : "▼"}${Math.abs(r * 100).toFixed(1)}%`;
-// 2026-11-27 → 11-27；那天是星期五就回「下週壹」，不然「今天」
-const ucNext = day => { const d = new Date(day + "T12:00:00Z"); return d.getUTCDay() === 5 ? "下週壹上午" : "今天上午"; }; // 決定 0186：下壹場從夜盤開始（台灣上午）
+// 最後壹行：下壹場什麼時候開。那天是星期五 → 下週壹上午的夜盤；隔天有盤後（決定 0187）→ 收盤 5 分鐘後就接著開了，窗口沒有關；不然（決定 0186）今天上午的夜盤
+const ucNext = day => {
+  const d = new Date(day + "T12:00:00Z"), next = new Date(d.getTime() + 86400000).toISOString().slice(0, 10), T = usT(next);
+  if (d.getUTCDay() === 5) return "下週壹上午夜盤，窗口再開。";
+  return Array.isArray(T.rest) && usStartIdx(next) < T.rest[0] ? "窗口今天沒有關：盤後、夜盤、盤前、正常盤，壹路開到明天清晨。" : "今天上午夜盤，窗口再開。";
+};
+// 要發的那壹場（want ＝ 美東日期）的資料。有盤後以後（決定 0187），台灣早上行情文件已經換到下壹個交易日，昨夜那場收在 doc.days[want]（close、prev），組回 dcUsCloseText 讀的樣子。
+// 那天沒有走到正常盤（國定假日：只有前壹晚的盤後有價）就不發：最後壹個新價在第幾分鐘（seg）比正常盤開始（reg）早
+export function dcUsCloseDoc(doc, want) {
+  if (!doc || !/^\d{4}-\d{2}-\d{2}$/.test(String(want))) return null;
+  const reg = usT(want).reg || 0;
+  if (doc.day === want) {
+    const seg = Math.max(-1, ...Object.keys(doc.R || {}).map(id => (doc.R[id] && +doc.R[id].seg) || 0));
+    return reg > 0 && seg < reg ? null : doc;
+  }
+  const d = doc.days && doc.days[want];
+  if (!d || d.openIdx == null || !d.close || (reg > 0 && d.seg != null && d.seg < reg)) return null;
+  const R = {};
+  for (const id of Object.keys(d.close)) R[id] = { px: d.close[id] };
+  return { day: want, openIdx: d.openIdx, R, prevReal: d.prev || {}, fx: ucOk(d.fx) ? d.fx : null, fxLast: ucOk(doc.fxLast) ? doc.fxLast : null };
+}
 
 // 每日評語（翊文 11-27「再後面加壹個遊戲風格的每日評語看看」）：照昨夜大盤（指數）漲跌分五種心情，用日期挑壹句（同壹天同壹句）；有單支漲跌超過 8% 就講那壹支
 export const US_CLOSE_TALK = {
@@ -94,6 +114,6 @@ export function dcUsCloseText(doc, names, ids, early, syms, fxDoc) {
   L.push(...dcRank("📈 漲得最兇", ups.map(line), "沒有"), "", ...dcRank("📉 跌得最深", downs.map(line), "沒有"));
   L.push(dcSmall(casFxaOn() ? dcFxNote(fxDoc) : `價格是美元；館內匯率 ${fx}。`), "");
   L.push(`💬 ${dcUsCloseTalk(idx ? idx.r : NaN, rest[0], rest[rest.length - 1], doc.day)}`, "");
-  L.push(`${ucNext(doc.day)}夜盤，窗口再開。`, dcSmall("——Yuga Bot 銀行"));
+  L.push(ucNext(doc.day), dcSmall("——Yuga Bot 銀行"));
   return L.join("\n");
 }

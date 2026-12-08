@@ -34,7 +34,7 @@ import { CAS_STOCK } from "../casino/text.js";
 import { OUT_CATS, OUT_STOCKS } from "./text.js";
 import { casExact, casFill, casNum, casPx } from "../casino/core.js";
 import { outStockWeekend } from "./core.js";
-import { TW_IDS, US_IDS, mkLen, usEarlyClose, stockIsTw, stockIsUs, twIdx, usIdx, usOpenMs, usT } from "./tw.js";
+import { TW_IDS, US_IDS, mkLen, usEarlyClose, stockIsTw, stockIsUs, twIdx, usIdx, usOpenMs, usRestAt, usStartIdx, usT } from "./tw.js";
 import { casFxaFix, casFxaOn, casFxaRates, fxaGet, fxaSpend } from "./fxa_wallet.js";
 import { CAS_FXA } from "./fxa_text.js";
 import { FXA_FILL, casFxaQueue } from "./fxa.js";
@@ -68,10 +68,11 @@ export function casStockIdHalt(house, id, day, t) {
   const mk = stMk(id), T = mk && house && house.stk && house.stk[mk];
   if (!mk) return false;
   if (!(T && T.day === day && T.st === "open")) return true;
+  if (mk === "us" && usRestAt(day, T.idx)) return true; // 美股中間休息的那壹小時（決定 0187）
   return !!(NUM.casino.stock.direct && T.stale && T.stale[id]); // 直接用真實價：超過 staleMin 分鐘沒有新價，這支暫停（價停在最後一個價）
 }
 // 盤中開著、但這支超過 staleMin 分鐘沒有新的真實價（直接用真實價）：說「暫停」，不要說「現在沒有開盤」（11-14 測試：10:07 開著，訊息卻說沒開盤）
-const stHaltWhy = (house, id, day) => { const mk = stMk(id), T = house && house.stk && house.stk[mk]; return NUM.casino.stock.direct && T && T.day === day && T.st === "open" && T.stale && T.stale[id] ? CAS_STOCK.staleHalt : stockIsTw(id) ? CAS_STOCK.twHalt : CAS_STOCK.usHalt; };
+const stHaltWhy = (house, id, day) => { const mk = stMk(id), T = house && house.stk && house.stk[mk]; return mk === "us" && T && T.day === day && T.st === "open" && usRestAt(day, T.idx) ? CAS_STOCK.usRest : NUM.casino.stock.direct && T && T.day === day && T.st === "open" && T.stale && T.stale[id] ? CAS_STOCK.staleHalt : stockIsTw(id) ? CAS_STOCK.twHalt : CAS_STOCK.usHalt; };
 
 // ---------- 補欄位 ----------
 export function casStockFix(w) {
@@ -578,7 +579,7 @@ export function casStockView(w, house, day, t, stale) {
   const out = {
     list, cats: OUT_CATS.map(c => ({ id: c.id, name: c.name })), fee: C.feePct / 100, feeTw: casStockFeePct(TW_IDS[0]) / 100, feeUs: casStockFeePct(US_IDS[0]) / 100, taxPct: C.taxPct / 100, taxUsPct: C.taxUs / 100, halt: false, // halt：舊欄位，不再有全館停盤，看每支的 halted
     tw: { state: H.tw.day === day ? H.tw.st : "closed", from: C.tw.from, len: C.tw.len },
-    us: { state: H.us.day === day ? H.us.st : "closed", from: usT(day).open, len: mkLen("us", day), early: usEarlyClose(day), reg: usT(day).reg || 0, pre: usT(day).pre || 0 }, // pre：第幾分鐘起是盤前（之前是夜盤，決定 0186）；reg：第幾分鐘起是正常盤（決定 0159）；from 美東當天 00:00 起算的分鐘（−180 ＝ 前壹天 21:00）；len 1140 分鐘
+    us: { state: H.us.day === day ? H.us.st : "closed", from: usT(day).open, len: mkLen("us", day), early: usEarlyClose(day), reg: usT(day).reg || 0, pre: usT(day).pre || 0, night: usT(day).night || 0, rest: usT(day).rest || null, start: usStartIdx(day) }, // night：第幾分鐘起是夜盤（之前是盤後）；rest：中間休息的分鐘；start：今天從第幾分鐘才開始（決定 0187） // pre：第幾分鐘起是盤前（之前是夜盤，決定 0186）；reg：第幾分鐘起是正常盤（決定 0159）；from 美東當天 00:00 起算的分鐘（−180 ＝ 前壹天 21:00）；len 1140 分鐘
     usOpenAt: usOpenMs(day), // 這個遊戲日美股開盤的毫秒（日光節約已算進去；畫面要顯示台灣時間幾點開盤用 new Date(usOpenAt)，收盤 ＝ usOpenAt ＋ len×60000）
    
     total: list.reduce((s, x) => s + (x.cur === "USD" ? x.valueTwd : x.value), 0), feePaid: S.fee,
@@ -1013,7 +1014,7 @@ export function casStockIntraApply(house, mk, data, day, t) {
   const fxOf = r => stFxOf(r) || (stOkFx(H.fx) ? H.fx : null) || NUM.casino.stock.peg.us;
   let st;
   if (outStockWeekend(day) || !rolled) st = m < 0 ? "pre" : "closed";
-  else if (m < 0) st = "pre";
+  else if (m < (mk === "us" ? usStartIdx(day) : 0)) st = "pre"; // 美股：星期壹從夜盤才開始、夏令等換日（決定 0187）
   else if (cur && cur.openIdx != null) st = m < cur.openIdx ? "pending" : m < mkLen(mk, day) ? "open" : "closed";
   else if (cur && cur.closed) st = "closed";
   else st = m < (mk === "us" ? usT(day) : MC).giveUp ? "pending" : "closed";

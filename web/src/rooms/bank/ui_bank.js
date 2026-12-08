@@ -16,7 +16,7 @@ import { statBadge, statBands, statBar, statCounts, statLegend } from "../../cor
 import { statView } from "../../../../shared/world/stat_view.js";
 import { mountMood } from "../../fx/ui_mood.js";
 import { NUM } from "../../../../shared/core/config.js";
-import { addDays, mdShift, todayStr } from "../../../../shared/core/logic.js";
+import { addDays, mdShift, todayStr } from "../../../../shared/core/logic.js"; import { DAY_START_HOUR } from "../../../../shared/core/logic_base.js";
 import { casNum, casPx } from "../../../../shared/casino/core.js";
 import { CAS_ADVISOR } from "../../../../shared/bank/advisor.js";
 import { flowPane } from "./bank_flow.js";
@@ -318,17 +318,18 @@ function realBit(s) {
 const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const toMin = t => { const [a, b] = String(t).split(":").map(Number); return a * 60 + (b || 0); };
 const MK_NAME = { tw: "台股", us: "美股", in: "館內店" };
-const SESS_TEXT = { closed: s => `今天已收盤（${s.to}）。`, pre: s => (s.mk === "us" && s.reg ? `美股台灣時間 ${s.from} 開始${s.preAt ? "夜盤" : "盤前"}交易（${s.preAt ? `盤前 ${s.preAt}、` : ""}正常盤 ${s.reg} 開始），拿到第壹個價才開放買賣。` : `${s.mk === "us" ? "美股台灣時間" : MK_NAME[s.mk] || ""} ${s.from} 開盤，拿到開盤價才開放買賣。`), pending: () => "已經開盤，還在等開盤價，拿到之前先不能買賣。", noopen: s => `今天${MK_NAME[s.mk] || ""}沒有開市。`, holiday: () => "今天休市。", halt: () => "停盤中（23:30～05:00），明天 05:00 開盤。" };
+const SESS_TEXT = { closed: s => `今天已收盤（${s.to}）。`, pre: s => (s.mk === "us" && s.reg ? `美股台灣時間 ${s.startAt} 開始${s.first}交易（${s.first === "盤後" ? `夜盤 ${s.nightAt}、` : ""}${s.preAt ? `盤前 ${s.preAt}、` : ""}正常盤 ${s.reg} 開始），拿到第壹個價才開放買賣。` : `${s.mk === "us" ? "美股台灣時間" : MK_NAME[s.mk] || ""} ${s.from} 開盤，拿到開盤價才開放買賣。`), pending: () => "已經開盤，還在等開盤價，拿到之前先不能買賣。", noopen: s => `今天${MK_NAME[s.mk] || ""}沒有開市。`, holiday: () => "今天休市。", halt: () => "停盤中（23:30～05:00），明天 05:00 開盤。" };
 // 台股的場次（伺服器給 market "tw"、twState、intraday 每分鐘一個價、intradayFrom；外層 S.tw = { from: 540, len: 270 }）→ 畫面用的 session
 const twClock = ms => { const t = new Date(ms + 8 * 3600000); return `${String(t.getUTCHours()).padStart(2, "0")}:${String(t.getUTCMinutes()).padStart(2, "0")}`; }; // 毫秒 → 台灣時間 HH:MM
 function twSess(S, s) {
   // 場次：台股 S.tw = { from: 540, len: 270 }（每分鐘一個價）；美股 S.us = { state, from: 570, len: 390 } 加 S.usOpenAt（開盤的毫秒，含夏令時間；intradayFrom 是距離開盤的分鐘）；館內店 S.inDay = { from: 300, len: 75, step: 15 }
   const tw = s.market === "tw", us = s.market === "us", n = (s.intraday || []).length, off = s.intradayFrom || 0;
   if (us) {
-    const g = Object.assign({ from: 570, len: 390, reg: 0, pre: 0 }, S.us), open = S.usOpenAt, reg = g.reg > 0 ? twClock(open + g.reg * 60000) : "", preAt = g.pre > 0 ? twClock(open + g.pre * 60000) : ""; // reg：正常盤從第幾分鐘起（決定 0159）；pre：盤前從第幾分鐘起，之前是夜盤（決定 0186）
+    const g = Object.assign({ from: 570, len: 390, reg: 0, pre: 0, night: 0, rest: null, start: 0 }, S.us), open = S.usOpenAt, at = i => twClock(open + i * 60000), reg = g.reg > 0 ? at(g.reg) : "", preAt = g.pre > 0 ? at(g.pre) : "", nightAt = g.night > 0 ? at(g.night) : ""; // reg：正常盤從第幾分鐘起（決定 0159）；pre：盤前從第幾分鐘起，之前是夜盤（決定 0186）；night：夜盤從第幾分鐘起，之前是盤後；rest：中間休息的分鐘；start：今天從第幾分鐘才開始（決定 0187）
+    const cur = n > 0 ? off + n - 1 : -1, seg = cur < 0 ? "" : g.rest && cur >= g.rest[0] && cur <= g.rest[1] ? "rest" : g.night > 0 && cur < g.night ? "post" : g.pre > 0 && cur < g.pre ? "night" : g.reg > 0 && cur < g.reg ? "pre" : "reg"; // 現在走到哪壹段
     const raw = s.usState || (S.us && S.us.state) || "closed", state = raw === "closed" && !n ? "noopen" : raw;
     if (!open) return { state, mk: "us", from: "", to: "", mid: "", slots: g.len, step: 1, offset: off, at: "" };
-    return { state, mk: "us", from: twClock(open), to: twClock(open + g.len * 60000), mid: twClock(open + g.len * 30000), reg, preAt, night: !!preAt && n > 0 && off + n - 1 < g.pre, pre: !!reg && n > 0 && off + n - 1 >= g.pre && off + n - 1 < g.reg, slots: g.len, step: 1, offset: off, at: n ? twClock(open + (off + n - 1) * 60000) : "" };
+    return { state, mk: "us", from: at(0), to: at(g.len), mid: at(g.len / 2), startAt: at(g.start || 0), first: g.night > 0 && (g.start || 0) < g.night ? "盤後" : preAt ? "夜盤" : "盤前", reg, preAt, nightAt, seg, night: seg === "night", pre: seg === "pre", slots: g.len, step: 1, offset: off, at: n ? at(cur) : "" };
   }
   const g = tw ? Object.assign({ from: 540, len: 270, step: 1 }, S.tw) : s.market === "in" ? Object.assign({ from: 300, len: 75, step: 15 }, S.inDay) : null;
   if (!g) return null;
@@ -359,7 +360,7 @@ function chart(s) {
     body = bl + (kInfo ? kInfo.svg : `<polygon points="${first[0].toFixed(1)},${H} ${line} ${last[0].toFixed(1)},${H}" fill="${col}" opacity=".18"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3" fill="${col}"/>`);
   }
   const axis = ss ? h("div", { class: "bank-axis" }, h("span", null, ss.from), h("span", null, ss.mid), h("span", null, ss.to)) : null;
-  const label = (ss ? (ss.state === "open" ? `${ss.night ? `夜盤（盤前 ${ss.preAt}、正常盤 ${ss.reg} 開始）` : ss.pre ? `盤前（正常盤 ${ss.reg} 開始）` : "盤中"}，每${ss.step > 1 ? ` ${ss.step} ` : ""}分鐘更新壹次${ss.at ? `，最新 ${ss.at}` : ""}。` : SESS_TEXT[ss.state](ss)) : "") + (ls ? `圖是上壹場（${ls.day.slice(5)}）的走勢。` : "") + (kInfo ? `K 線每根 ${kInfo.mins} 分。` : "");
+  const label = (ss ? (ss.state === "open" ? (ss.seg === "rest" ? `中間休息，這段不能買賣；夜盤 ${ss.nightAt} 開始。` : `${ss.seg === "post" ? `盤後（夜盤 ${ss.nightAt} 開始）` : ss.night ? `夜盤（盤前 ${ss.preAt}、正常盤 ${ss.reg} 開始）` : ss.pre ? `盤前（正常盤 ${ss.reg} 開始）` : "盤中"}，每${ss.step > 1 ? ` ${ss.step} ` : ""}分鐘更新壹次${ss.at ? `，最新 ${ss.at}` : ""}。`) : SESS_TEXT[ss.state](ss)) : "") + (ls ? `圖是上壹場（${ls.day.slice(5)}）的走勢。` : "") + (kInfo ? `K 線每根 ${kInfo.mins} 分。` : "");
   if (!body && !ss) return null;
   return h("div", { class: "bank-chartbox" },
     h("div", { class: "bank-chart" + (ss && ss.state !== "open" ? " dim" : ""), role: "img", "aria-label": ss ? `走勢，${label}` : `走勢：從 ${fmt(pts[0])} 到 ${fmt(pts[pts.length - 1])}`, html: body ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${body}</svg>` : "" }, body ? null : h("p", { class: "bank-nochart" }, label)),
@@ -936,9 +937,9 @@ const feeT = v => (v > 0 ? pc(v) : "免手續費"); // 手續費 0 寫「免手�
 function helpSections(v) {
   const C = NUM.casino, S = C.stock, L = C.stockLev, I = C.stockIn, B = C.bank, LN = C.loan, W = C.work, BD = C.bond, A = NUM.auction, G = C.gstock, BS = C.bankSplit, TR = (C.worldDoc && C.worldDoc.trade) || {}, TB = TR.bank || {};
   const sv = (v && v.stocks) || {}, inDt = sv.inDay || { from: I.from, len: I.ticks, step: I.step }, inD = { from: inDt.from, len: (inDt.len - 1) * (inDt.step || I.step) }, tw = sv.tw || { from: S.tw.from, len: S.tw.len };
-  const usLen = (sv.us && sv.us.len) || S.us.len;
-  // 美股：美東 S.us.open 分鐘開盤；台灣時間冬令 +13 小時、夏令 +12 小時
-  const usTime = off => `${clock(S.us.open + off * 60)}～${clock(S.us.open + usLen + off * 60)}`;
+  const U = sv.us && sv.us.from != null ? Object.assign({ open: sv.us.from }, sv.us) : S.us, usLen = U.len || S.us.len, usAt = (i, off) => clock(U.open + i + off * 60); // 美股今天的時段：伺服器給的優先（決定 0187）
+  // 美股：美東 U.open 分鐘開盤；台灣時間冬令 +13 小時、夏令 +12 小時；不能比遊戲日換日（05:00）早
+  const usTime = off => `${clock(Math.max(U.open + off * 60, DAY_START_HOUR * 60))}～${clock(U.open + usLen + off * 60)}`, usBoth = i => `冬令 ${usAt(i, 13)}、夏令 ${usAt(i, 12)}`;
   const lev = L.levByCredit.map(([lv, n]) => `信用 ${lv} 級起 ${n} 倍`).join("、");
   // 賣出上限隨信用（決定 0093）：0 級是 sellDay，之後照 sellMultByCredit
   const sellCaps = [`信用 0 級 ${casNum(S.sellDay)}`].concat((S.sellMultByCredit || []).map(([lv, m]) => `${lv} 級起 ${casNum(Math.round(S.sellDay * m))}`)).join("、");
@@ -949,8 +950,8 @@ function helpSections(v) {
       ["什麼時候能買賣", [
         `館內五家店：每天 ${clock(inD.from)}～${clock(inD.from + inD.len)}。`,
         `台股：${clock(tw.from)}～${twClose}。`,
-        `美股（台灣時間）：冬令 ${usTime(13)}，夏令 ${usTime(12)}${S.us.reg ? `；${S.us.pre ? `先是夜盤，冬令 ${clock(S.us.open + S.us.pre + 13 * 60)}、夏令 ${clock(S.us.open + S.us.pre + 12 * 60)} 起是盤前，` : ""}正常盤從冬令 ${clock(S.us.open + S.us.reg + 13 * 60)}、夏令 ${clock(S.us.open + S.us.reg + 12 * 60)} 開始${S.us.pre ? "" : "，之前是盤前"}（${S.us.pre ? "夜盤和盤前的價照真實的成交價" : "價照真實的盤前價"}，買賣、槓桿、掛單、停損都能用）` : ""}。`,
-        ...(S.us.pre ? ["夜盤和盤前成交少：某壹支幾分鐘沒有成交，就先暫停買賣（標「未更新」），等它有新的成交再開。真實的盤後（美東 16:00～20:00）館內不開。"] : []),
+        `美股（台灣時間）：冬令 ${usTime(13)}，夏令 ${usTime(12)}${U.reg ? `；${U.night ? `先是盤後，${usBoth(U.night)} 起是夜盤（夜盤前休息壹小時，星期壹從夜盤才開始），${usBoth(U.pre)} 起是盤前，` : U.pre ? `先是夜盤，${usBoth(U.pre)} 起是盤前，` : ""}正常盤從${usBoth(U.reg)} 開始${U.pre ? "" : "，之前是盤前"}（${U.pre ? `${U.night ? "盤後、" : ""}夜盤和盤前的價照真實的成交價` : "價照真實的盤前價"}，買賣、槓桿、掛單、停損都能用）` : ""}。`,
+        ...(U.pre ? [`${U.night ? "盤後、" : ""}夜盤和盤前成交少：某壹支幾分鐘沒有成交，就先暫停買賣（標「未更新」），等它有新的成交再開。${U.night ? "" : "真實的盤後（美東 16:00～20:00）館內不開。"}`] : []),
         "沒開盤的時候看得到價，但不能買賣。",
         "行情表的組名、美股和台股底下的產業小組，點壹下就能收起來，下次進來還記得。",
         `館外的價錢超過 ${S.staleMin} 分鐘沒更新，這一支會暫停買賣，標「未更新」；等新價來了才能動。`]],

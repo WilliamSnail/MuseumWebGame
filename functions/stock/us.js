@@ -1,7 +1,7 @@
 import "../options.js"; // 地區、initializeApp：一定要最先（見 options.js）
 // ================================================================
-//  美股盤中（11-14，規劃 2.8i）：跟台股盤中（functions/stock/tw.js）同一套做法，只是時間是美東前壹天 21:00～16:00（21:00～04:00 夜盤，決定 0186；04:00～09:30 盤前，決定 0159），資料來源換成美股行情。
-//  交易日：夜盤算隔天的（美東週日 21:00 開的是週壹那壹天），用 shared/stock/tw.js 的 usTradeDay，不要直接用美東的日期。
+//  美股盤中（11-14，規劃 2.8i）：跟台股盤中（functions/stock/tw.js）同一套做法，只是時間是美東前壹天 16:05～16:00（16:05～20:00 盤後，決定 0187；20:00～21:00 休息；21:00～04:00 夜盤，決定 0186；04:00～09:30 盤前，決定 0159），資料來源換成美股行情。
+//  交易日：盤後、夜盤算隔天的（美東週日 21:00 開的是週壹那壹天；週壹沒有盤後），用 shared/stock/tw.js 的 usTradeDay，不要直接用美東的日期。
 //  資料來源：Yahoo Finance 的公開圖表介面（query1.finance.yahoo.com/v8/finance/chart，1 分鐘 K 棒，不用金鑰；跟 tools/content/stock/stocks_fetch.cjs 每日資料同一個介面，
 //    不是官方保證的介面，可能被擋、改格式、限流；抓不到就標沒資料，不編）。真實代號只放在這個檔（不進 shared/，名字表不寫代號）。
 //  「夜光科技指數」對應 QQQ（那斯達克 100 的 ETF，可以交易、盤中有即時價；指數本身 ^IXIC 盤中的資料比較不穩）。
@@ -18,7 +18,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { getFirestore } from "firebase-admin/firestore";
 import { outStockWeekend } from "../shared/stock/core.js";
-import { US_IDS, mkLen, twBackfill, usApply, usDocNew, usDocRoll, usIdx, usNeed, usNyDay, usParseChart, usParseCnbcQuote, usParseNasdaq, usPreMerge, usT, usTradeDay } from "../shared/stock/tw.js";
+import { US_IDS, mkLen, twBackfill, usApply, usDocNew, usDocRoll, usIdx, usNeed, usNyDay, usOpenMs, usParseChart, usParseCnbcQuote, usParseNasdaq, usPreMerge, usStartIdx, usT, usTradeDay } from "../shared/stock/tw.js";
 import { twSecret } from "./tw.js";
 import { keepUsDay } from "./archive.js";
 
@@ -57,7 +57,7 @@ export async function fetchYahoo(nowMs) {
   return out;
 }
 
-// ---------- 夜盤、盤前（美東前壹天 21:00～09:30；12-08 實測 CNBC、Nasdaq 夜盤都有即時成交價，Yahoo 沒有）：Yahoo 的 1 分鐘 K 棒在盤前常常還沒有今天的資料（11-27 實測：04:00～04:15 壹根都沒有），
+// ---------- 盤後、夜盤、盤前（美東前壹天 16:05～09:30；盤後 12-08 還沒實測，CNBC 的 type 照 POST_MKT 讀；12-08 實測 CNBC、Nasdaq 夜盤都有即時成交價，Yahoo 沒有）：Yahoo 的 1 分鐘 K 棒在盤前常常還沒有今天的資料（11-27 實測：04:00～04:15 壹根都沒有），
 // 改讀 CNBC 的報價介面（壹次抓全部，有盤前價和前收）；CNBC 缺的那幾支用 Nasdaq 的報價補（壹次壹支）；都抓不到才退回 Yahoo。
 // 兩個都不是官方保證的介面（跟 Yahoo 壹樣），可能被擋、改格式；抓不到就當沒資料，不編。
 const UA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36", Accept: "application/json" };
@@ -84,7 +84,7 @@ export async function fetchPre(nowMs) {
     got.forEach((x, i) => { if (x.status === "fulfilled" && x.value) rows[miss[i]] = x.value; else if (!err) err = x.reason; });
   }
   if (!Object.keys(rows).length) { console.warn("盤前 CNBC、Nasdaq 都抓不到，退回 Yahoo：" + String((err && err.message) || err).slice(0, 200)); return fetchYahoo(nowMs); }
-  return usPreMerge(rows, nowMs);
+  return usPreMerge(rows, nowMs, usOpenMs(usTradeDay(nowMs)) - 5 * 60000); // 這個交易日開始前 5 分鐘以後的成交才算（上壹個交易日留下來的盤後價不算，決定 0187）
 }
 
 // 美元對台幣的匯率（11-16，翊文：「×32 可以照今日台幣匯率嗎」）：Yahoo 的 TWD=X，開盤時抓壹次、整天固定。抓不到回 null（遊戲價用昨天的匯率，再沒有就 ×32）。合理範圍 15～60
@@ -149,7 +149,7 @@ export async function stockUsBackfill(nowMs, fetchFn, dbx) {
 export async function stockUsRun(nowMs, fetchFn, secretFn, dbx, fxFn) {
   const D = dbx || db(), ref = D.doc("stocksUs/latest");
   const day = usTradeDay(nowMs), idx = usIdx(nowMs, day), C = usT(day);
-  if (outStockWeekend(day) || idx == null || idx < 0 || idx > mkLen("us", day) + 2) return "不在盤中";
+  if (outStockWeekend(day) || idx == null || idx < usStartIdx(day) || idx > mkLen("us", day) + 2) return "不在盤中"; // usStartIdx：星期壹從夜盤才開始、夏令等遊戲日換日（決定 0187）
   const snap = await ref.get();
   const doc0 = usDocRoll(snap.exists ? snap.data() : null, day, 5);
   let need = usNeed(doc0, idx);
@@ -188,11 +188,12 @@ export async function stockUsRun(nowMs, fetchFn, secretFn, dbx, fxFn) {
 }
 
 // 決定 0186：夜盤從前壹天美東 21:00 開始（週日 21:00 開的是週壹）。cron 壹條寫不出「週日到週四 21～23 點、週壹到週五 0～16 點」，所以週日到週五整天每分鐘都叫，
-//   不在盤中（16:00～21:00、週日白天、週五收盤後）stockUsRun 第壹行就回去，不讀資料庫、不印紀錄。這樣不用多開壹個排程（Cloud Scheduler 每多壹個排程要錢）
+//   不在盤中（收盤後那 5 分鐘、週日白天、週五收盤後）stockUsRun 第壹行就回去，不讀資料庫、不印紀錄。這樣不用多開壹個排程（Cloud Scheduler 每多壹個排程要錢）
 export const stockUsTick = onSchedule({ schedule: "* * * * 0-5", timeZone: "America/New_York", retryCount: 0, timeoutSeconds: 30 }, async () => {
   const now = Date.now(), r = await stockUsRun(now);
   if (r === "不在盤中") return;
-  if (usIdx(now, usTradeDay(now)) === 0) console.log("stockUsBackfill", await stockUsBackfill(now)); // 補上壹個交易日的收盤：這個交易日開始的那壹分鐘做壹次（夜盤 21:00；since 以前是 04:00）
+  const day = usTradeDay(now);
+  if (usIdx(now, day) === usStartIdx(day)) console.log("stockUsBackfill", await stockUsBackfill(now)); // 補上壹個交易日的收盤：這個交易日開始的那壹分鐘做壹次（有盤後是美東 16:05，星期壹是夜盤 21:00）
   console.log("stockUsTick", r);
 });
 
