@@ -72,6 +72,33 @@ const doc = o => Object.assign({ day: "2026-11-25", openIdx: 0, closed: false, f
     assert.strictEqual(A.usCloseWithTalk(J("頭", "💬 預設"), path.join(d, "沒有.json")), J("頭", "💬 預設"));
     assert.strictEqual(A.usCloseWithTalk("", f), "");
   });
+  await T("最後壹行（決定 0187）：隔天有盤後寫窗口沒有關；只有夜盤的那天（12-09）寫今天上午夜盤；星期五寫下週壹", () => {
+    const last = day => G.dcUsCloseText(doc({ day }), NAMES, Object.keys(SYMS), false, SYMS).split("\n").slice(-2)[0];
+    assert.strictEqual(last("2026-12-08"), "今天上午夜盤，窗口再開。", "隔天 12-09 只有夜盤");
+    assert.ok(last("2026-12-09").startsWith("窗口今天沒有關"), "隔天 12-10 有盤後：" + last("2026-12-09"));
+    assert.ok(last("2026-12-15").startsWith("窗口今天沒有關"));
+    assert.strictEqual(last("2026-12-11"), "下週壹上午夜盤，窗口再開。", "12-11 是星期五");
+  });
+  await T("要發哪壹場（決定 0187）：行情文件已經換到下壹個交易日，昨夜那場從 days 拿；那天沒走到正常盤（假日）不發", () => {
+    const REG = G.usT("2026-12-15").reg, want = "2026-12-15";
+    const close = { nightindex: 633.93, greeneye: 149.3, redclaw: 406.03, oldgamestore: 26.97, bluefireyard: 37.13 }, prev = { nightindex: 638.4, greeneye: 155.38, redclaw: 400, oldgamestore: 27.5, bluefireyard: 37.13 };
+    const rolled = seg => ({ day: "2026-12-16", openIdx: 0, R: {}, prevReal: {}, fxLast: 32.9, days: { [want]: Object.assign({ openIdx: 0, ser: {}, close, prev, fx: 32.93 }, seg == null ? {} : { seg }) } });
+    const d = G.dcUsCloseDoc(rolled(1435), want);
+    assert.strictEqual(d.day, want); assert.strictEqual(d.R.greeneye.px, 149.3); assert.strictEqual(d.prevReal.greeneye, 155.38); assert.strictEqual(d.fx, 32.93);
+    const t = G.dcUsCloseText(d, NAMES, Object.keys(SYMS), false, SYMS);
+    assert.ok(t.includes("美東 12-15") && t.includes("夜光科技指數 QQQ　$633.93（▼0.7%）"), t);
+    assert.strictEqual(t, G.dcUsCloseText(doc({ day: want }), NAMES, Object.keys(SYMS), false, SYMS), "跟還沒換日時組出來的字壹樣");
+    assert.ok(G.dcUsCloseDoc(rolled(null), want), "舊資料沒有 seg：照發");
+    assert.strictEqual(G.dcUsCloseDoc(rolled(REG - 1), want), null, "最後壹個新價在正常盤以前（假日只有前壹晚的盤後）：不發");
+    assert.strictEqual(G.dcUsCloseDoc(rolled(1435), "2026-12-14"), null, "days 裡沒有那天");
+    assert.strictEqual(G.dcUsCloseDoc({ day: "2026-12-16", days: { [want]: { openIdx: null, ser: {}, close, prev } } }, want), null, "那天是事後補的收盤（沒開過盤）：不發");
+    // 還沒換日（星期六早上：下壹場是星期壹）：照舊用文件本身
+    const cur = doc({ day: want }); for (const id of Object.keys(cur.R)) cur.R[id].seg = 1435;
+    assert.strictEqual(G.dcUsCloseDoc(cur, want), cur);
+    const hol = doc({ day: want }); for (const id of Object.keys(hol.R)) hol.R[id].seg = 3;
+    assert.strictEqual(G.dcUsCloseDoc(hol, want), null, "還沒換日、但整天沒走到正常盤：不發");
+    assert.strictEqual(G.dcUsCloseDoc(null, want), null); assert.strictEqual(G.dcUsCloseDoc(cur, "壞"), null);
+  });
   console.log(`${pass} passed, ${fail} failed（美股晨間行情）`);
   process.exit(fail ? 1 : 0);
 })();

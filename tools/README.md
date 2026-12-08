@@ -132,6 +132,7 @@
 | `tools/dev/mock_record.cjs` | 錄「假伺服器」的假資料（翊文 11-22：「賭場要登入才打得開，有沒有辦法不用登入」；web/src/core/mock_net.js 用）。 |
 | `tools/dev/npc_avg.cjs` | 館內 NPC 每家店平均每天幾位：node tools/dev/npc_avg.cjs [天數=400]（行程規則 shared/npc/trip.js；目標每家都接近 NUM.c… |
 | `tools/dev/quote_lag.cjs` | 真實報價源的落後量測（只讀，不碰遊戲、不寫任何東西）：node tools/dev/quote_lag.cjs [--mk us／tw] [--minutes 5] [--ever… |
+| `tools/dev/us_quote_probe.cjs` | 美股盤外時段（盤後、夜盤、盤前）的報價長什麼樣：印 CNBC、Nasdaq、Yahoo 回的原始欄位（只讀公開報價）：node tools/dev/us_quote_probe.cjs [代號,代號…]。改盤外時段的抓價之前先在那個時段跑一次（決定 0186、0187） |
 | `npm run books:sign` | `node tools/check/books_sign_check.cjs` |
 | `npm run day:check:strict` | `node tools/content/day/day_check.cjs --strict` |
 | `npm run day:new` | `node tools/content/day/day_new.cjs` |

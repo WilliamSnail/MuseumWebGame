@@ -7,7 +7,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { addDays, taipeiDay } from "../shared/core/logic.js";
 import { OUT_NAMES_EMO } from "../shared/stock/text.js";
 import { US_IDS, usEarlyClose } from "../shared/stock/tw.js";
-import { dcUsCloseText } from "../shared/discord/us_close.js";
+import { dcUsCloseDoc, dcUsCloseText } from "../shared/discord/us_close.js";
 import { casFxaOn } from "../shared/stock/fxa_wallet.js";
 import { US_SYMBOLS } from "./us.js";
 
@@ -16,7 +16,8 @@ let CACHE = { at: 0, body: null };
 // 台灣 day 那天早上要發的：美東 day 的前壹天那場（台灣早上時美股剛收的那場）
 export function usCloseBody(doc, nowMs, fxDoc) {
   const day = taipeiDay(nowMs), want = addDays(day, -1);
-  const text = doc && doc.day === want ? dcUsCloseText(doc, NAMES, US_IDS, usEarlyClose(doc.day), US_SYMBOLS, fxDoc) : "";
+  const d = dcUsCloseDoc(doc, want); // 有盤後以後，早上行情文件已經換到下壹個交易日，昨夜那場從 doc.days 拿（決定 0187）
+  const text = d ? dcUsCloseText(d, NAMES, US_IDS, usEarlyClose(want), US_SYMBOLS, fxDoc) : "";
   return { day, session: want, text };
 }
 export const usClosePublic = onRequest({ cors: true, memory: "256MiB", maxInstances: 2 }, async (req, res) => {
