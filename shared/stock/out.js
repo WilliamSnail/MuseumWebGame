@@ -10,7 +10,7 @@
 //    海外（真實市場）就是整個台灣，接得住；要擋的是多頭時館裡的錢壹直變多（通膨），靠手續費、每天的持有成本（決定 0154 起不再有每人每天賣出上限）。
 //    記帳照樣對得上：憑空的、消失的都有來源，日報看得到股市每天讓館裡多了或少了多少。
 //
-//  停盤：每支只在自己的盤中交易（台股 09:00～13:30、美股美東 04:00～16:00（04:00～09:30 是盤前，決定 0159），也就是台灣傍晚到清晨），盤外一律停，而且要等當天第壹個真實開盤價出來才開
+//  停盤：每支只在自己的盤中交易（台股 09:00～13:30、美股美東前壹天 21:00～16:00（21:00～04:00 夜盤、04:00～09:30 盤前，決定 0159、0186），也就是台灣上午到隔天清晨），盤外一律停，而且要等當天第壹個真實開盤價出來才開
 //    （假日、美股國定假日抓不到開盤價就整天休市）。以前美股是「05:00 才動壹次、22:00～05:00 停盤」（11-14 規劃 2.8i 起改成盤中）。
 //
 //  上限：壹人壹天賣出 sellDay（以前擋多頭時壹口氣印太多錢；決定 0154 起 0 ＝ 不限）。
@@ -34,7 +34,7 @@ import { CAS_STOCK } from "../casino/text.js";
 import { OUT_CATS, OUT_STOCKS } from "./text.js";
 import { casExact, casFill, casNum, casPx } from "../casino/core.js";
 import { outStockWeekend } from "./core.js";
-import { TW_IDS, US_IDS, mkLen, usEarlyClose, stockIsTw, stockIsUs, twIdx, usIdx, usOpenMs } from "./tw.js";
+import { TW_IDS, US_IDS, mkLen, usEarlyClose, stockIsTw, stockIsUs, twIdx, usIdx, usOpenMs, usT } from "./tw.js";
 import { casFxaFix, casFxaOn, casFxaRates, fxaGet, fxaSpend } from "./fxa_wallet.js";
 import { CAS_FXA } from "./fxa_text.js";
 import { FXA_FILL, casFxaQueue } from "./fxa.js";
@@ -578,7 +578,7 @@ export function casStockView(w, house, day, t, stale) {
   const out = {
     list, cats: OUT_CATS.map(c => ({ id: c.id, name: c.name })), fee: C.feePct / 100, feeTw: casStockFeePct(TW_IDS[0]) / 100, feeUs: casStockFeePct(US_IDS[0]) / 100, taxPct: C.taxPct / 100, taxUsPct: C.taxUs / 100, halt: false, // halt：舊欄位，不再有全館停盤，看每支的 halted
     tw: { state: H.tw.day === day ? H.tw.st : "closed", from: C.tw.from, len: C.tw.len },
-    us: { state: H.us.day === day ? H.us.st : "closed", from: C.us.open, len: mkLen("us", day), early: usEarlyClose(day), reg: C.us.reg || 0 }, // reg：第幾分鐘起是正常盤（之前是盤前，決定 0159）；from 美東當天 00:00 起算的分鐘（240 ＝ 04:00）；len 720 分鐘
+    us: { state: H.us.day === day ? H.us.st : "closed", from: usT(day).open, len: mkLen("us", day), early: usEarlyClose(day), reg: usT(day).reg || 0, pre: usT(day).pre || 0 }, // pre：第幾分鐘起是盤前（之前是夜盤，決定 0186）；reg：第幾分鐘起是正常盤（決定 0159）；from 美東當天 00:00 起算的分鐘（−180 ＝ 前壹天 21:00）；len 1140 分鐘
     usOpenAt: usOpenMs(day), // 這個遊戲日美股開盤的毫秒（日光節約已算進去；畫面要顯示台灣時間幾點開盤用 new Date(usOpenAt)，收盤 ＝ usOpenAt ＋ len×60000）
    
     total: list.reduce((s, x) => s + (x.cur === "USD" ? x.valueTwd : x.value), 0), feePaid: S.fee,
@@ -1016,7 +1016,7 @@ export function casStockIntraApply(house, mk, data, day, t) {
   else if (m < 0) st = "pre";
   else if (cur && cur.openIdx != null) st = m < cur.openIdx ? "pending" : m < mkLen(mk, day) ? "open" : "closed";
   else if (cur && cur.closed) st = "closed";
-  else st = m < MC.giveUp ? "pending" : "closed";
+  else st = m < (mk === "us" ? usT(day) : MC).giveUp ? "pending" : "closed";
   T.day = day; T.st = st; T.from = 0; T.idx = 0; T.ser = {};
   T.lag = cur && cur.lag ? Object.assign({}, cur.lag) : {}; T.stale = cur && cur.stale ? Object.assign({}, cur.stale) : {}; // 真實行情落後幾分鐘、這段沒抓到真實價的（槓桿單的安全閥讀，shared/stock/lev.js）
   // 今天換過日、卻沒有今天的基準價（11-13：換日在「記基準價」的程式上線之前跑的，美股第壹晚整晚畫不出盤中）：用現在的價補上。

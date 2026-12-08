@@ -21,7 +21,7 @@ export const dcSmall = s => "-# " + s;
 const ucOk = v => typeof v === "number" && isFinite(v) && v > 0;
 const ucPct = r => `${r >= 0 ? "▲" : "▼"}${Math.abs(r * 100).toFixed(1)}%`;
 // 2026-11-27 → 11-27；那天是星期五就回「下週壹」，不然「今天」
-const ucNext = day => { const d = new Date(day + "T12:00:00Z"); return d.getUTCDay() === 5 ? "下週壹傍晚" : "今天傍晚"; };
+const ucNext = day => { const d = new Date(day + "T12:00:00Z"); return d.getUTCDay() === 5 ? "下週壹上午" : "今天上午"; }; // 決定 0186：下壹場從夜盤開始（台灣上午）
 
 // 每日評語（翊文 11-27「再後面加壹個遊戲風格的每日評語看看」）：照昨夜大盤（指數）漲跌分五種心情，用日期挑壹句（同壹天同壹句）；有單支漲跌超過 8% 就講那壹支
 export const US_CLOSE_TALK = {
@@ -94,6 +94,6 @@ export function dcUsCloseText(doc, names, ids, early, syms, fxDoc) {
   L.push(...dcRank("📈 漲得最兇", ups.map(line), "沒有"), "", ...dcRank("📉 跌得最深", downs.map(line), "沒有"));
   L.push(dcSmall(casFxaOn() ? dcFxNote(fxDoc) : `價格是美元；館內匯率 ${fx}。`), "");
   L.push(`💬 ${dcUsCloseTalk(idx ? idx.r : NaN, rest[0], rest[rest.length - 1], doc.day)}`, "");
-  L.push(`${ucNext(doc.day)}盤前，窗口再開。`, dcSmall("——Yuga Bot 銀行"));
+  L.push(`${ucNext(doc.day)}夜盤，窗口再開。`, dcSmall("——Yuga Bot 銀行"));
   return L.join("\n");
 }
