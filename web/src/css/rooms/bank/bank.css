@@ -876,3 +876,9 @@ body[data-screen="bank"] #room { background: none; }
 .bank-ctf { min-height: 40px; padding: 0 6px; border: 1px solid #D6B25E; border-radius: 8px; background: #142036; color: #F3DFA6; font: inherit; font-weight: 700; font-size: var(--type-small, .8125rem); cursor: pointer; }
 .bank-ctf.on { background: linear-gradient(180deg, #F0D995, #C8A25A); color: #1D2B45; }
 .bank-ctf:active { transform: translateY(1px); }
+/* 手機直拿頁籤列壓矮（翊文 12-08：「這個高度佔太多了」）：字排成壹行、鐵框細壹點，從約 68px 壓到約 38px */
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.bank-onescreen > .bank-tabs .bank-tabbtn { border-width: 6px; border-image-width: 6px 12px; min-height: 38px; padding: 0 2px; white-space: nowrap; letter-spacing: 0; font-size: var(--type-body, .875rem); line-height: 1.1; }
+  .screen.bank-onescreen > .bank-tabs .bank-tabbtn > span { white-space: nowrap; letter-spacing: 0; }
+  .screen.bank-onescreen > .bank-tabs .bank-tabbtn .bank-ti { display: none; }
+}
