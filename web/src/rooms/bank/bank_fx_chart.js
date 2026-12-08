@@ -4,7 +4,7 @@ import { rerender } from "../../core/ui_core.js"; import { UI, h } from "../../c
 
 const TFS = [["line", "今天"], ["5", "5 分"], ["15", "15 分"], ["60", "60 分"], ["day", "日 K"]];
 const W = 300, H = 120, PAD = 4;
-const box = () => UI.fxChart || (UI.fxChart = { tf: "line", got: {}, loading: {} });
+const box = () => UI.fxChart || (UI.fxChart = { tf: "15", got: {}, loading: {} });
 
 function load(NET, id, tf) {
   const C = box(), key = id + "|" + tf, old = C.got[key];
