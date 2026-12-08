@@ -23,6 +23,7 @@ const rate = r => (r > 0 ? Number(r).toFixed(rateDp(r)) : "—");
 const signed = n => `${n > 0 ? "+" : n < 0 ? "−" : ""}${fmt(Math.abs(n))}`;
 const tone = v => (v > 0 ? "up" : v < 0 ? "down" : "");
 const wan = n => (n >= 10000 && n % 10000 === 0 ? `${fmt(n / 10000)} 萬` : fmt(n));
+const rough = n => (n >= 1e8 ? `${(Math.floor(n / 1e6) / 100).toFixed(2)} 億` : n >= 1e4 ? `${fmt(n / 1e4)} 萬` : fmt(n)); // 大概的數：4.06 億、731 萬（前面要寫「約」）
 const mmdd = d => String(d || "").slice(5).split("-").join("/");
 const fill = (t, o) => Object.keys(o).reduce((s, k) => s.split(`{${k}}`).join(o[k]), t);
 const isPhone = () => window.innerWidth < 761 || window.innerHeight < 501;
@@ -44,6 +45,16 @@ const pairText = p => `1 ${nm(p.base)}＝${rate(p.rate)} ${nm(p.quote)}`;
 // 帳戶頁上按「買／換回」：切到外匯的現貨，選好兩邊
 export function goSpot(from, to) {
   UI.bankTab = "fx"; UI.fxKind = "spot"; UI.fxaFrom = from; UI.fxaTo = to; rerender();
+}
+// 外匯頁（槓桿那邊）最上面：外資帳戶有外幣（含鎖在單子裡的）就寫出來，按了到「外資帳戶」頁籤。沒有外幣不畫。
+//   12-08 玩家平掉美股槓桿拿回美金，到「外匯」頁找不到：那裡看到的是外匯保證金帳戶，美金是 0。樣子跟保證金帳戶那壹行（bank-fxm-mini）壹樣。
+export function fxaHint(A) {
+  const have = ((A && A.curs) || []).filter(x => x.id !== "TWD" && (x.bal > 0 || x.locked > 0));
+  if (!have.length) return null;
+  const U = CAS_FXA_UI, one = have.length === 1 ? have[0] : null, worth = have.reduce((a, x) => a + (x.twd || 0), 0);
+  return h("button", { type: "button", class: "bank-fxm-mini bank-fxa-hint", onClick: () => { UI.bankTab = "fxa"; rerender(); } },
+    h("span", null, U.hintHave, h("b", null, one ? money(one.id, one.bal + (one.locked || 0)) : fill(U.hintMany, { n: have.length }))),
+    h("span", null, U.hintWorth, h("b", null, rough(worth)), " 籌碼"), h("i", null, U.hintGo));
 }
 // 外匯頁最上面的「現貨／槓桿」
 export function fxKindTabs(kit) {

@@ -47,6 +47,7 @@ const SCREENS = [
   { id: "bank:外匯", name: "銀行：外匯（假伺服器）" },
   { id: "bank:股票:sell", name: "銀行：賣美股、平美金槓桿，選換回籌碼或留美金（假伺服器）" },
   { id: "bank:外資帳戶", name: "銀行：外資帳戶（假伺服器）" },
+  { id: "bank:外匯:pos", q: "fxa=big", name: "銀行：外匯頁（部位）最上面指到外資帳戶的壹大筆美金（假伺服器）" },
   { id: "bank:股票:us", q: "fxa=quiet", name: "銀行：用籌碼買美股、匯率沒有新報價（假伺服器，決定 0188）" },
   { id: "bank:外匯:spot", q: "fxa=quiet", name: "銀行：現貨換匯、匯率沒有新報價（假伺服器，決定 0188）" },
   { id: "bank:跟單", name: "銀行：跟單（假伺服器）" },
@@ -264,7 +265,7 @@ async function inspect(B, base, scr, size, opts) {
   let m = await B.evaluate(MEASURE);
   for (let t = 0; t < 2 && m.texts < 20; t++) { await sleep(3000); m = await B.evaluate(MEASURE); } // 慢壹點才畫出來的，再等
   const state = await B.evaluate(`({ room: (document.body.dataset && document.body.dataset.room) || "", login: !!document.querySelector(".login, .lg-card, [class*=login]") || /請先登入|需要登入|登入後/.test(document.body.innerText), title: document.title })`);
-  if (opts.shots) { const s = await B.send("Page.captureScreenshot", { format: "png" }); fs.mkdirSync(opts.shots, { recursive: true }); fs.writeFileSync(path.join(opts.shots, `${scr.id.replace(/[:/]/g, "_")}_${size}.png`), Buffer.from(s.result.data, "base64")); }
+  if (opts.shots) { const s = await B.send("Page.captureScreenshot", { format: "png" }); fs.mkdirSync(opts.shots, { recursive: true }); fs.writeFileSync(path.join(opts.shots, `${(scr.id + (scr.q ? "_" + scr.q : "")).replace(/[:/=&]/g, "_")}_${size}.png`), Buffer.from(s.result.data, "base64")); }
   return { m, state };
 }
 

@@ -54,6 +54,7 @@ export const CAS_FXA_UI = {
   backSell: "賣到的美金", backClose: "平倉拿回的美金", backOn: "換回籌碼", backOnSub: "約壹到兩分鐘", backOff: "留美金", backOffSub: "放在外資帳戶",
   backOnNote: "拿到美金後馬上排隊換回籌碼（收壹次匯差），大約壹到兩分鐘。", backOffNote: "拿到的美金留在外資帳戶，籌碼不會增加。要用的時候到「外匯」的「現貨」換回來。",
   approx: "約 {n} 籌碼",
+  hintHave: "外資帳戶有", hintMany: "{n} 種外幣", hintWorth: "約", hintGo: "去看 ›", // 外匯頁最上面那壹行（12-08）
   levUsd: "美股槓桿用美金：保證金從美金付，賺賠進美金。",
   levCopy: "帶單帳戶、跟單帳戶裡的美股槓桿還是用籌碼。",
   levOld: "改制前開的單，用籌碼算到平掉。",

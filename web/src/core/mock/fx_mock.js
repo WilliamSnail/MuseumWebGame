@@ -23,13 +23,13 @@ export function fxMock(mode) {
   };
 }
 // 外資帳戶（bankHall.fxa，決定 0177）的假資料，格式照 docs/規劃/經濟/外資帳戶規劃.md 第十一節（規則寫好以後是 casFxaView）。
-// ?mock&fxa=closed（休市）、stale（沒新匯率）、quiet（美元／台幣沒有新報價、照最後的匯率換，決定 0188）、empty（剛開戶）、owe（欠錢不能換）、off（開關關著：null，美股照舊用籌碼）
+// ?mock&fxa=closed（休市）、stale（沒新匯率）、quiet（美元／台幣沒有新報價、照最後的匯率換，決定 0188）、empty（剛開戶）、big（只有壹大筆美金，平掉美股槓桿留美金的樣子）、owe（欠錢不能換）、off（開關關著：null，美股照舊用籌碼）
 const TWD = { TWD: 1, USD: 33.022, JPY: 0.20503, EUR: 35.643 }; // 壹個單位值多少台幣
 export function fxaMock(mode) {
   if (mode === "off") return null;
   const open = mode !== "closed", empty = mode === "empty", stale = mode === "stale";
   const cur = (id, bal, locked, cost) => { const c = CAS_FXA_CURS.find(x => x.id === id), twd = Math.floor((bal + locked) * TWD[id]); return { id, name: c.name, unit: c.unit, sym: c.sym, dp: c.dp, bal, locked, rate: TWD[id], spread: NUM.casino.fxa.spread[id + "-TWD"], twd, cost: empty ? 0 : cost, pnl: empty ? 0 : twd - cost, stale: stale && id === "USD" }; };
-  const curs = empty ? [cur("USD", 0, 0, 0), cur("JPY", 0, 0, 0), cur("EUR", 0, 0, 0)] : [cur("USD", 182450.37, 25000, 6790000), cur("JPY", 1500000, 0, 312000), cur("EUR", 4200.5, 0, 148200)];
+  const curs = empty ? [cur("USD", 0, 0, 0), cur("JPY", 0, 0, 0), cur("EUR", 0, 0, 0)] : mode === "big" ? [cur("USD", 12311099.68, 0, 400000000), cur("JPY", 0, 0, 0), cur("EUR", 0, 0, 0)] : [cur("USD", 182450.37, 25000, 6790000), cur("JPY", 1500000, 0, 312000), cur("EUR", 4200.5, 0, 148200)];
   const total = curs.reduce((a, x) => a + x.twd, 0), limit = NUM.casino.fxa.capLimit; // 0 ＝ 不設上限（決定 0189）
   return {
     on: true, open, blocked: mode === "owe" ? CAS_FXA.owe : null, cash: 12500000, curs, total, gain: empty ? 0 : 41230,
