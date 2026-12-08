@@ -192,5 +192,13 @@ export function posMoney(p, st, base) {
   const price = p.legacy || isUsd(st) ? usd : base.fp;
   return { m: base.fmt, p: price, close: null, note: p.legacy ? h("p", { class: "bank-hold-info" }, CAS_FXA_UI.levOld) : null };
 }
+// 平倉確認框：回傳 [標題, 幾行, 按鈕的字]，直接攤開給 confirmTrade（12-08 玩家：「按平倉以為會再確認，結果壹按就賣了」；外匯的平倉、股票的買賣本來就有確認框，只有這顆沒有）。
+//   P 是 posMoney 的結果（金額、價格怎麼寫）；price 是現價。美金部位多壹行：拿回的美金換回籌碼還是留著。
+export function closeAsk(p, P, price) {
+  const U = CAS_FXA_UI, long = p.side === "long", roi = p.margin > 0 ? p.pnl / p.margin * 100 : 0, sg = p.pnl > 0 ? "+" : p.pnl < 0 ? "−" : "";
+  return [U.closeTitle, [[U.closeStock, stNm({ id: p.sid, name: p.name })], [U.closePos, `${long ? "做多" : "放空"} ${p.lev}×・${(Number(p.n) || 0).toLocaleString("en-US")} 股`], [U.closePx, `${P.p(p.entry)} → ${P.p(price)}`],
+    [U.closePnl, `${sg}${P.m(Math.abs(p.pnl))}（${sg}${Math.abs(roi).toFixed(1)}%）`, p.pnl < 0 ? "warn" : null], [U.closeAt, U.closeAtV], [U.closeGet, U.closeGetV],
+    isUsd(p) ? [U.closeBack, sellBack() ? U.closeBackOn : U.closeBackOff, sellBack() ? null : "warn"] : null], U.closeOk];
+}
 // 有美金部位時，平倉要不要換回籌碼
 export const posBackRow = (seg, ps, S) => (ps.some(isUsd) ? sellBackRow(seg, S, CAS_FXA_UI.backClose) : null);
