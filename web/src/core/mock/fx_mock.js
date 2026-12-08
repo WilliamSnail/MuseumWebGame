@@ -61,7 +61,7 @@ export function fxaStockMock(S, mode) {
   const us = S.list.filter(x => x.market === "us");
   us.forEach((x, i) => {
     const k = x.mult > 0 ? x.mult : 32, price = c2(x.price / k), prevClose = c2(price * (1 - 0.012 * (i % 3 - 1)));
-    const mine = mode === "empty" ? 0 : i === 0 ? 120 : i === 1 ? 15 : 0, value = c2(price * mine), costTotal = c2(value * (i === 0 ? 0.93 : 1.05));
+    const mine = mode === "empty" ? 0 : i === 0 ? 120 : i === 1 ? 15 : i === us.length - 1 ? 8 : 0, value = c2(price * mine), costTotal = c2(value * (i === 0 ? 0.93 : 1.05));
     Object.assign(x, { cur: "USD", price, prevClose, chg: prevClose > 0 ? (price - prevClose) / prevClose : 0, mine, free: mine, value, costTotal, avgCost: mine ? c2(costTotal / mine) : 0,
       dayChg: c2((price - prevClose) * mine), dayPct: prevClose > 0 ? (price - prevClose) / prevClose : 0, pnl: c2(value - costTotal), pnlPct: costTotal > 0 ? (value - costTotal) / costTotal : 0,
       twd: Math.round(price * R), valueTwd: Math.floor(value * R), halted: false, usState: "open" });

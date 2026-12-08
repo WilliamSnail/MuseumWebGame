@@ -419,5 +419,32 @@ T("沒有新報價超過 staleMin 分鐘（決定 0188）：用籌碼買美股�
   assert.strictEqual(G2.casStockView(d.w, d.house, D, d.t(), []).fxa.quiet, 0);
   assert.strictEqual(G2.casStockBuy(d.w, d.house, ID, 10, D, d.t(), { pay: "twd" }).reason, G2.CAS_FXA.stale, "白天抓不到匯率：照舊暫停");
 });
+T("平倉、賣出的訊息：寫出美金和約多少籌碼；沒換回籌碼要說錢留在外資帳戶（12-08 館友以為籌碼不見了）", G => {
+  const s = world(G), w = s.w, U = G.CAS_FXA_US, kept = U.usdKept; usd(G, s, w, 500000);
+  G.NUM.casino.stockLev.coolMin = 0;
+  // 手動平倉、沒換回：拿回寫「美金 $…（約 … 籌碼）」，多一句錢在哪
+  assert.ok(G.casLevOpen(w, s.house, { id: ID, side: "long", lev: 2, margin: "500.00", pay: "usd" }, D, s.t()).ok);
+  s.go(4, { [ID]: 110 });
+  const a = G.casLevClose(w, s.house, w.lev.pos[0].no, D, s.t()); assert.ok(a.ok, a.reason);
+  const back = Math.round(a.back * 100), want = "拿回 美金 " + G.fxaUsdText(back) + "（約 " + G.casNum(G.fxaChips(back, RATE)) + " 籌碼）";
+  assert.ok(a.lines[0].includes(want), a.lines[0]);
+  assert.strictEqual(a.lines.slice(1).join("｜"), kept);
+  // 手動平倉、換回籌碼：不說留在外資帳戶，說排進換匯
+  assert.ok(G.casLevOpen(w, s.house, { id: ID, side: "long", lev: 2, margin: "500.00", pay: "usd" }, D, s.t()).ok);
+  const b = G.casLevClose(w, s.house, w.lev.pos[0].no, D, s.t(), undefined, { back: true }); assert.ok(b.ok, b.reason);
+  assert.ok(b.lines[0].includes("拿回 美金 $"), b.lines[0]);
+  assert.ok(!b.lines.join("").includes(kept), b.lines.join("｜")); assert.ok(b.lines.includes(G.CAS_FXA.sellBackQueued), b.lines.join("｜"));
+  // 自動平倉（強平）的通知：也寫美金、約多少籌碼、錢在哪
+  assert.ok(G.casLevOpen(w, s.house, { id: ID2, side: "long", lev: 2, qty: 10, pay: "usd" }, D, s.t()).ok);
+  s.go(6, { [ID2]: 70 }); G.casLevSweep(w, s.house, D, s.t());
+  const note = w.lev.notes[w.lev.notes.length - 1];
+  assert.ok(note.includes("拿回 美金 $") && note.includes("籌碼）") && note.endsWith(kept), note);
+  // 現股賣出、沒換回：多一句賣到的美金在哪；換回的不說
+  assert.ok(G.casStockBuy(w, s.house, ID, 10, D, s.t(), { pay: "usd" }).ok);
+  const c = G.casStockSell(w, s.house, ID, 4, D, s.t()); assert.ok(c.ok, c.reason);
+  assert.strictEqual(c.lines[c.lines.length - 1], U.usdSold.split("{usd}").join(G.fxaUsdText(c.netMinor)).split("{n}").join(G.casNum(G.fxaChips(c.netMinor, RATE))));
+  const d = G.casStockSell(w, s.house, ID, 4, D, s.t(), { back: true }); assert.ok(d.ok && d.queued, d.reason);
+  assert.ok(!d.lines.join("").includes("留在外資帳戶"), d.lines.join("｜"));
+});
 console.log(`${pass} passed, ${fail} failed（美股改用美金）`);
 process.exit(fail ? 1 : 0);
