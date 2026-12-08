@@ -621,14 +621,17 @@ export function casLevClose(w, house, no, day, t, src, opts) {
   const swept = casLevSweep(w, house, day, t, src), done = swept.find(r => r.pos === had);
   if (done) {
     const lines = [S.notes[S.notes.length - 1]];
-    if (done.cur === "USD" && opts && opts.back) lines.push(...lqUsdBack(w, house, had, Math.round(done.back * 100), day, t));
+    if (done.cur === "USD" && opts && opts.back) { // 這筆要換回籌碼：通知裡那句「留在外資帳戶」拿掉
+      const i = S.notes.length - 1; S.notes[i] = lines[0] = String(S.notes[i]).split(CAS_FXA_US.usdKept).join("");
+      lines.push(...lqUsdBack(w, house, had, Math.round(done.back * 100), day, t));
+    }
     return { ok: true, auto: done.why, px: done.px, pnl: done.pnl, back: done.back, fee: done.fee, lines };
   }
   const nw = src.now(had.id);
   if (!nw || !nw.open || !(nw.px > 0)) return { ok: false, reason: T.closeHalt };
   lqFxAt(house, had);
   const r = lqSettle(w, house, S, had, nw.px, t, "close", opts), sideW = had.side === "long" ? T.long : T.short;
-  if (r.cur === "USD") return Object.assign({ ok: true }, r, { lines: [casFill(T.closeOk, { name: lqName(had.id), side: sideW, px: lqPxW(had.id, r.px), pnlWord: r.pnl > 0 ? T.winWord : r.pnl < 0 ? T.loseWord : T.evenWord, pnl: fxaUsdText(Math.round(Math.abs(r.pnl) * 100)), back: fxaUsdText(Math.round(r.back * 100)), fee: fxaUsdText(Math.round(r.fee * 100)), taxText: "" })].concat(r.backLines || []) });
+  if (r.cur === "USD") return Object.assign({ ok: true }, r, { lines: [casFill(T.closeOk, { name: lqName(had.id), side: sideW, px: lqPxW(had.id, r.px), pnlWord: r.pnl > 0 ? T.winWord : r.pnl < 0 ? T.loseWord : T.evenWord, pnl: fxaUsdText(Math.round(Math.abs(r.pnl) * 100)), back: lqUsdBackText(house, Math.round(r.back * 100)), fee: fxaUsdText(Math.round(r.fee * 100)), taxText: "" })].concat(r.backLines || [CAS_FXA_US.usdKept]) });
   return Object.assign({ ok: true }, r, { lines: [lqFxTxt(had.id, casFill(T.closeOk, { name: lqName(had.id), side: sideW, px: lqPxW(had.id, r.px), pnlWord: r.pnl > 0 ? T.winWord : r.pnl < 0 ? T.loseWord : T.evenWord, pnl: casNum(Math.abs(r.pnl)), back: casNum(r.back), fee: casNum(r.fee), taxText: r.tax > 0 ? (had.hold ? "，證交稅 " : "，當沖證交稅 ") + casNum(r.tax) : "" }))] });
 }
 
@@ -749,6 +752,8 @@ FXA_FILL.lev = {
     return [r.line];
   },
 };
+// 拿回多少美金的寫法：寫出「美金」和約多少籌碼（12-08 館友把美金看成籌碼，以為錢不見了）
+const lqUsdBackText = (house, cents) => casFill(CAS_FXA_US.usdBack, { usd: fxaUsdText(cents), n: casNum(fxaChips(cents, fxaUsdRate(house) || 0)) });
 // 平倉拿回的美金排換匯。回傳要說的話
 function lqUsdBack(w, house, pos, cents, day, t) {
   if (!(cents > 0)) return [];
@@ -785,7 +790,7 @@ function lqSettleUsd(w, house, S, pos, px, t, why, opts) {
   casCount(house, "levClose");
   casTradeLog(w, { d: pos.day, t: lqT(t) ? +t : 0, id: pos.id, m: "o", a: "lc", n: pos.qty, p: px, f: fee, x: tax, g: eff - fee - tax - pos.fee, y: pos.side === "long" ? "l" : "s", v: pos.lev, w: why, mk: "us", c: "USD" });
   const say = { liq: T.liqNote, stop: T.stopNote, take: T.takeNote, flat: T.flatNote }[why];
-  if (say) S.notes.push(casFill(say, { name: lqName(pos.id), side: pos.side === "long" ? T.long : T.short, px: lqPxW(pos.id, px), back: fxaUsdText(back) }));
+  if (say) S.notes.push(casFill(say, { name: lqName(pos.id), side: pos.side === "long" ? T.long : T.short, px: lqPxW(pos.id, px), back: lqUsdBackText(house, back) }) + CAS_FXA_US.usdKept);
   if (clipped > 0) S.notes.push(casFill(T.capNote, { over: casNum(clipped) }));
   S.notes = S.notes.slice(-8);
   const out = { cur: "USD", px, pnl: eff / 100, back: back / 100, fee: fee / 100, tax: tax / 100, bad: bad / 100, clipped, why, owed: 0 };
