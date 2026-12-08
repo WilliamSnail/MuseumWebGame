@@ -5,6 +5,7 @@ import { UI, btn, h } from "../../core/ui_dom.js";
 import { rerender } from "../../core/ui_core.js";
 import { NET } from "../../core/net_firebase.js";
 import { CAS_FXA, CAS_FXA_CURS, CAS_FXA_UI } from "../../../../shared/stock/fxa_text.js";
+import { NUM } from "../../../../shared/core/config.js";
 import { pickRow, ticketBox, unitRow } from "./bank_ticket.js";
 import { fxFlags } from "./bank_fx_flags.js";
 import { fxChartPanel } from "./bank_fx_chart.js";
@@ -35,7 +36,8 @@ export function estimate(A, from, to, amt, at) {
   if (!p || !(amt > 0)) return 0;
   const r = at > 0 ? at : p.rate;
   if (!(r > 0)) return 0;
-  return floorTo((to === p.base ? amt / r : amt * r) * (1 - (p.spread || 0) / 100), dpOf(to));
+  const sp = !(at > 0) && p.quiet > 0 ? p.quiet : p.spread || 0; // 現在換、匯率沒有新報價：照最後的匯率、價差比較大（決定 0188）；掛單照平常
+  return floorTo((to === p.base ? amt / r : amt * r) * (1 - sp / 100), dpOf(to));
 }
 const pairText = p => `1 ${nm(p.base)}＝${rate(p.rate)} ${nm(p.quote)}`;
 
@@ -130,7 +132,8 @@ function spotTicket(kit, v, A) {
   const at = () => (order ? Number(f.at) || 0 : 0);
   const got = n => estimate(A, from, to, n, at());
   const minOk = n => n * ((A.rates || {})[from] || 0) >= (A.minTwd || 0);
-  const halted = !p ? CAS_FXA.bad : !A.open || p.open === false ? CAS_FXA.halt : p.stale ? CAS_FXA.stale : "";
+  const quiet = p && !order && p.quiet > 0 ? p.quiet : 0; // 沒有新報價：現在換照最後的匯率、收這個價差；掛單要等新報價
+  const halted = !p ? CAS_FXA.bad : !A.open || p.open === false ? CAS_FXA.halt : p.stale || (order && p.quiet > 0) ? CAS_FXA.stale : "";
   const why = (n, all) => halted || (A.blocked && to !== "TWD" ? A.blocked : "") ||
     (order && !(at() > 0) ? CAS_FXA.rateBad : order && (down ? at() >= p.rate : at() <= p.rate) ? CAS_FXA.rateSide :
       n > have ? (from === "TWD" ? fill(CAS_FXA.poorTwd, { n: fmt(have) }) : fill(CAS_FXA.poorFx, { cur: nm(from), n: money(from, have) })) :
@@ -143,7 +146,7 @@ function spotTicket(kit, v, A) {
     const amt = exact(n, all);
     const lines = [["換匯", `${nm(from)} → ${nm(to)}`], ["付出", money(from, amt)], ["拿到（約）", money(to, got(amt))],
       order ? ["掛單匯率", `${rate(at())}（${nm(p.base)}／${nm(p.quote)}）`] : ["現在的匯率", pairText(p)],
-      ["成交價", order ? "碰到之後的下壹個新價" : "下一分鐘的新價", "warn"], order ? ["有效", `${f.days} 個開盤日，沒成交就退回`] : null];
+      ["成交價", order ? "碰到之後的下壹個新價" : quiet ? `沒有新報價：照最後的匯率，價差 ${quiet}%` : "下一分鐘的新價", "warn"], order ? ["有效", `${f.days} 個開盤日，沒成交就退回`] : null];
     kit.confirmTrade(order ? "確認掛單" : "確認換匯", lines, "確認", () => kit.bankDo("fxa", order ? { op: "order", from, to, amt, rate: at(), days: f.days } : { op: "swap", from, to, amt: all ? "max" : amt }));
   };
   const box = ticketBox({
@@ -152,7 +155,7 @@ function spotTicket(kit, v, A) {
     why: n => why(n, !!state.all),
     rows: n => {
       const amt = n ? exact(n, !!state.all) : 0;
-      return [["拿到（約）", amt ? money(to, got(amt)) : "—", "total"], p ? ["價差（算在拿到的量裡）", `${p.spread}%`] : null, [`手上的${nm(from)}`, money(from, have), "note"], capped ? [CAS_FXA_UI.cap, `${fmt(cap.left)} 籌碼`, "note"] : null];
+      return [["拿到（約）", amt ? money(to, got(amt)) : "—", "total"], p ? ["價差（算在拿到的量裡）", quiet ? `${quiet}%（平常 ${p.spread}%）` : `${p.spread}%`] : null, [`手上的${nm(from)}`, money(from, have), "note"], capped ? [CAS_FXA_UI.cap, `${fmt(cap.left)} 籌碼`, "note"] : null];
     },
     goText: n => (halted ? "現在不能換" : !n ? "先填金額" : order ? "掛單換匯" : "換匯（下壹分鐘成交）"),
     onGo: send,
@@ -165,6 +168,7 @@ function spotTicket(kit, v, A) {
     atField,
     order ? pickRow("有效幾個開盤日（週末不算）", Array.from({ length: A.orderDays || 7 }, (_, i) => [i + 1, ""]), f.days, n => { f.days = n; rerender(); }, n => `${n} 天`) : null,
     box,
+    quiet ? h("p", { class: "bank-stale" }, CAS_FXA.quietHint.split("{pct}").join(quiet).split("{norm}").join(p.spread)) : null,
     h("p", { class: "bank-fx-note" }, "排了隊的換匯不能取消；掛單的取消要下一分鐘才生效。"));
 }
 // 外匯頁選「現貨」時畫的整頁。F ＝ v.fx（走勢圖只有它那四對有）
@@ -179,12 +183,17 @@ export function spotPane(v, kit, title) {
 }
 
 // ---------- 規則與小提示的「外資帳戶」那一頁 ----------
+const QUIET = { spread: +NUM.casino.fxa.quietSpread || 0, min: NUM.casino.fx.staleMin };
 export function fxaHelp(v) {
   const A = v && v.fxa, spreads = ((A && A.pairs) || []).map(p => `${nm(p.base)}／${nm(p.quote)} ${p.spread}%`).join("、");
   return [
     ["這是什麼", ["放美金、日圓、歐元的帳戶。籌碼就是台幣。", "外幣是資產，值多少籌碼跟著匯率動；沒有利息。", "館友之間不能轉外幣。"]],
     ["換匯", ["在「外匯」的「現貨」換。四種錢之間都能直接換。", `按下去先排隊，照下壹分鐘抓到的新匯率成交，不是畫面上現在看到的價；大約壹到兩分鐘。排了就不能取消。`,
       "可以掛單：匯率碰到你填的價，用下壹個新價換。掛的時候先鎖住要付的錢。", "週末休市，不能換。"]],
+    ...(QUIET.spread > 0 ? [["匯率沒有新報價的時候", [`美元和台幣的匯率在台灣時間清晨 6 點到 9 點常常沒有新報價。清晨 5 點到 9 點半，超過 ${QUIET.min} 分鐘沒有新報價，台幣和美金之間照最後的匯率換，價差改收 ${QUIET.spread}%。`,
+      "用籌碼買美股、用籌碼付美股槓桿的保證金、賣了換回籌碼，都算。下單前會提醒。不想付比較大的價差：先用美金買賣，等有新報價再換。",
+      "掛單、限價單碰到價之後的換匯、基金帳戶賣股、股利，照舊等新報價、收平常的價差。日圓、歐元沒有新報價就先暫停。",
+      "其他時間沒有新報價就先暫停，等匯率更新。週末、週壹早上 9 點以前也不換。"]]] : []),
     ["費用和上限", [spreads ? `每換壹次收壹次價差：${spreads}。進博物館資金。` : "每換壹次收壹次價差，進博物館資金。",
       A && A.cap ? `外幣持有上限值 ${fmt(A.cap.limit)} 籌碼（照信用等級）。只擋台幣換外幣；換回台幣永遠可以。` : "外幣持有有上限，只擋台幣換外幣。",
       "有逾期借款或錢包是負的，不能換外幣。"]],

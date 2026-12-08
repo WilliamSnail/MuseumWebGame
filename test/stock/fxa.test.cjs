@@ -83,6 +83,7 @@ T("下單的檢查：同一種錢、看不懂、太少、不夠、沒新價、�
   s.w.chips = 500; assert.ok(!sw({ from: "TWD", to: "USD", amt: 5000 }).ok);
   assert.strictEqual(G.casFxaSwap(s.w, s.house, { from: "TWD", to: "USD", amt: 500 }, D, s.t(30)).reason, G.CAS_FXA.stale, "匯率很久沒更新");
   // 單一分鐘沒新價不擋（12-07 翊文買美股被擋）：排得進去，但那一分鐘不成交；連續超過 staleMin 分鐘才擋；新價來了才成交
+  G.NUM.casino.fxa.quietSpread = 0; // 這一段看的是「不照最後的匯率成交」的舊規則（日圓、歐元、掛單現在還是這樣）；照最後匯率成交的在後面另外測
   const N = G.NUM.casino.fx.staleMin, ask = m => G.casFxaSwap(s.w, s.house, { from: "TWD", to: "USD", amt: 5000 }, D, s.t(m));
   s.w.chips = 100000;
   s.tick(3, null); const one = ask(3); assert.ok(one.ok, one.reason);
@@ -276,6 +277,139 @@ T("零頭：全部換回籌碼不受最低金額限制，打數字的照擋", G 
   assert.ok(!G.casFxaSwap(s.w, s.house, { from: "USD", to: "TWD", amt: 0.05 }, D, s.t(2)).ok);
   const r = G.casFxaSwap(s.w, s.house, { from: "USD", to: "TWD", amt: "max" }, D, s.t(2));
   assert.ok(r.ok, r.reason); s.tick(3); s.sweep(3); assert.strictEqual(s.w.fxa.bal.USD, 0); books(G, s, "零頭");
+});
+T("沒有新報價超過 staleMin 分鐘（決定 0188）：台幣和美金之間照最後的匯率成交、收 quietSpread；新報價來了照平常", G => {
+  const s = world(G), N = G.NUM.casino.fx.staleMin, QS = G.NUM.casino.fxa.quietSpread, b0 = s.house.budget;
+  const ask = m => G.casFxaSwap(s.w, s.house, { from: "TWD", to: "USD", amt: 500000 }, D, s.t(m));
+  assert.ok(QS > G.NUM.casino.fxa.spread["USD-TWD"], "沒報價時的價差要比平常大");
+  for (let m = 3; m <= 2 + N; m++) s.tick(m, null);
+  const a = ask(2 + N); assert.ok(a.ok, a.reason);
+  assert.deepStrictEqual(plain(a.lines), [G.CAS_FXA.queued, G.casFill(G.CAS_FXA.quietSoon, { min: String(N), pct: String(QS) })], "剛好 staleMin 分鐘：還當平常，但先講再等不到會怎樣");
+  { const f = world(G); assert.deepStrictEqual(plain(G.casFxaSwap(f.w, f.house, { from: "TWD", to: "USD", amt: 5000 }, D, f.t(2)).lines), [G.CAS_FXA.queued], "有新報價：不多講"); }
+  assert.strictEqual(G.casFxaView(s.w, s.house, D, s.t(2 + N)).pairs.find(p => p.id === "USD-TWD").quiet, 0);
+  s.sweep(2 + N); assert.strictEqual(s.w.fxa.q.length, 1);
+  s.tick(3 + N, null); s.sweep(3 + N);
+  assert.strictEqual(s.w.fxa.q.length, 0, "下一分鐘還是沒有新報價、已經超過 staleMin：照最後的匯率成交");
+  const fee = Math.ceil(500000 * QS / 100 - 1e-6), got = Math.floor((500000 - fee) / 33 * 100);
+  assert.strictEqual(s.w.fxa.bal.USD, got, "最後的匯率 33、價差 quietSpread"); assert.strictEqual(s.house.budget, b0 + fee, "價差進博物館資金");
+  assert.ok(G.casFxaTakeNotes(s.w).some(x => x === G.casFill(G.CAS_FXA.quietFill, { pct: String(QS) })), "有跟玩家講這一筆收比較大的價差");
+  const pair = G.casFxaView(s.w, s.house, D, s.t(3 + N)).pairs.find(p => p.id === "USD-TWD");
+  assert.strictEqual(pair.quiet, QS); assert.strictEqual(pair.stale, false, "畫面：現在換可以");
+  const b = ask(3 + N); assert.ok(b.ok, b.reason); assert.deepStrictEqual(plain(b.lines), [G.casFill(G.CAS_FXA.queuedQuiet, { pct: String(QS) })]);
+  s.tick(4 + N, Object.assign({}, Q, { USDTWD: 33.2 })); s.sweep(4 + N);
+  const fee2 = Math.ceil(500000 * G.NUM.casino.fxa.spread["USD-TWD"] / 100 - 1e-6);
+  assert.strictEqual(s.w.fxa.bal.USD, got + Math.floor((500000 - fee2) / 33.2 * 100), "新報價來了：照新價、平常的價差");
+  assert.strictEqual(G.casFxaTakeNotes(s.w).length, 1, "平常成交不多講");
+  books(G, s, "沒報價換美金");
+  // 美金換回籌碼也一樣
+  for (let m = 5 + N; m <= 5 + 2 * N; m++) s.tick(m, null);
+  const c0 = s.w.chips, usd = s.w.fxa.bal.USD;
+  assert.ok(G.casFxaSwap(s.w, s.house, { from: "USD", to: "TWD", amt: "max" }, D, s.t(5 + 2 * N)).ok);
+  s.tick(6 + 2 * N, null); s.sweep(6 + 2 * N);
+  assert.strictEqual(s.w.chips, c0 + Math.floor(usd / 100 * 33.2 * (1 - QS / 100) + 1e-6), "照最後的匯率 33.2、扣 quietSpread");
+  books(G, s, "沒報價換回籌碼");
+});
+T("沒有新報價時：日圓、歐元、外幣之間、掛單、系統代排的單照舊只認新報價；quietSpread 設 0 全部照舊", G => {
+  const s = world(G), N = G.NUM.casino.fx.staleMin; give(G, s, "USD", 100000); s.base = total(G, s);
+  G.FXA_FILL.buy = { ready: () => true, fill: (w, house, q, usd) => { G.fxaSpend(w, house, "USD", usd, "testBuy"); return ["買到了"]; } };
+  for (let m = 3; m <= 3 + N; m++) s.tick(m, null);
+  const now = 3 + N, sw = a => G.casFxaSwap(s.w, s.house, a, D, s.t(now));
+  assert.strictEqual(sw({ from: "TWD", to: "JPY", amt: 5000 }).reason, G.CAS_FXA.stale, "日圓照舊擋");
+  assert.strictEqual(sw({ from: "TWD", to: "EUR", amt: 5000 }).reason, G.CAS_FXA.stale, "歐元照舊擋");
+  assert.strictEqual(sw({ from: "USD", to: "JPY", amt: 100 }).reason, G.CAS_FXA.stale, "外幣之間照舊擋");
+  assert.strictEqual(G.casFxaOrder(s.w, s.house, { from: "TWD", to: "USD", amt: 5000, rate: 32, days: 1 }, D, s.t(now)).reason, G.CAS_FXA.stale, "掛單照舊擋");
+  const v = G.casFxaView(s.w, s.house, D, s.t(now));
+  assert.deepStrictEqual(plain(v.pairs.map(p => [p.id, p.stale, p.quiet > 0])), [["USD-TWD", false, true], ["JPY-TWD", true, false], ["EUR-TWD", true, false], ["USD-JPY", true, false], ["EUR-USD", true, false], ["EUR-JPY", true, false]]);
+  // 系統代排的（限價單碰到價、股利換回）：等新報價
+  const sys = G.casFxaQueue(s.w, s.house, { kind: "sellBack", from: "USD", to: "TWD", amt: 10000, name: "甲" }, D, s.t(now), { sys: true });
+  assert.ok(sys.ok, sys.reason); assert.strictEqual(sys.q.nq, 1); assert.strictEqual(sys.note, null);
+  const mine = G.casFxaQueue(s.w, s.house, { kind: "buy", from: "TWD", to: "USD", amt: 330000, sid: "x", name: "乙", nq: 1 }, D, s.t(now));
+  assert.ok(mine.ok, mine.reason); assert.strictEqual(mine.q.nq, undefined, "nq 不能從外面帶進來");
+  assert.strictEqual(mine.note, G.casFill(G.CAS_FXA.quietNote, { pct: String(G.NUM.casino.fxa.quietSpread) })); assert.strictEqual(mine.lines.length, 2);
+  s.tick(now + 1, null); s.sweep(now + 1);
+  assert.deepStrictEqual(plain(s.w.fxa.q.map(x => x.k)), ["sellBack"], "自己按的照最後匯率成交了，系統代排的還在等");
+  s.tick(now + 2); s.sweep(now + 2); assert.strictEqual(s.w.fxa.q.length, 0, "新報價來了才換");
+  books(G, s, "系統代排");
+  // 關掉
+  const o = world(G); G.NUM.casino.fxa.quietSpread = 0;
+  for (let m = 3; m <= 3 + N; m++) o.tick(m, null);
+  assert.strictEqual(G.casFxaSwap(o.w, o.house, { from: "TWD", to: "USD", amt: 5000 }, D, o.t(3 + N)).reason, G.CAS_FXA.stale);
+  assert.strictEqual(G.casFxaView(o.w, o.house, D, o.t(3 + N)).pairs[0].stale, true);
+});
+T("照最後匯率成交的界線：太久沒有新報價（超過 quietMaxMin）不做；最後的新報價可以在前一天；週一要 09:00 以後有過新報價", G => {
+  const N = G.NUM.casino.fx.staleMin, ask = (s, m, day) => G.casFxaSwap(s.w, s.house, { from: "TWD", to: "USD", amt: 5000 }, day || s.day, s.t(m));
+  G.NUM.casino.fxa.quietMaxMin = 2 * N;
+  const s = world(G);
+  for (let m = 3; m <= 2 + 2 * N; m++) s.tick(m, null);
+  assert.ok(ask(s, 2 + 2 * N).ok, "離最後的新報價剛好 quietMaxMin 分鐘：還收");
+  s.tick(3 + 2 * N, null); s.sweep(3 + 2 * N); assert.strictEqual(s.w.fxa.q.length, 1, "超過了：不照最後的匯率成交，等新報價");
+  assert.strictEqual(ask(s, 3 + 2 * N).reason, G.CAS_FXA.stale, "超過了：暫停下單");
+  s.tick(4 + 2 * N); s.sweep(4 + 2 * N); assert.strictEqual(s.w.fxa.q.length, 0);
+  assert.strictEqual(s.w.fxa.bal.USD, Math.floor((5000 - Math.ceil(5000 * 0.03 / 100 - 1e-6)) / 33 * 100), "新報價、平常的價差");
+  // 跨日：04:00 起三個新報價（前一個遊戲日），之後都沒有；05:20 下單、05:21 照最後的匯率成交
+  G.NUM.casino.fxa.quietMaxMin = 300;
+  const x = world(G, 2, D, 4);
+  for (let m = 3; m <= 80; m++) x.tick(m, null);
+  assert.strictEqual(G.fxGameDay(x.t(80)), D); assert.strictEqual(G.fxIdx(x.t(80)), 20);
+  assert.ok(ask(x, 80, D).ok); x.tick(81, null); x.sweep(81, D);
+  assert.strictEqual(x.w.fxa.q.length, 0, "最後的新報價在前一天 04:02，離現在 79 分鐘：算");
+  assert.strictEqual(x.w.fxa.hist[0].time, "05:21");
+  // 週一：08:00 起有新報價（09:00 前的不算），之後都沒有。09:00 以後不照最後的匯率成交、也不能下單
+  const M = "2026-12-07", mo = world(G, 2, M, 8);
+  assert.ok(ask(mo, 2).ok, "09:00 前排得進去");
+  for (let m = 3; m <= 75; m++) mo.tick(m, null);
+  mo.sweep(75); assert.strictEqual(mo.w.fxa.q.length, 1, "週一 09:15：最後的新報價是 09:00 以前的，不照它成交");
+  assert.strictEqual(ask(mo, 75).reason, G.CAS_FXA.stale);
+  mo.tick(76); mo.sweep(76); assert.strictEqual(mo.w.fxa.q.length, 0, "新報價來了成交");
+  for (let m = 77; m <= 77 + N; m++) mo.tick(m, null);
+  assert.ok(ask(mo, 77 + N).ok, "09:00 以後有過新報價：之後沒報價就照最後的匯率");
+  mo.tick(78 + N, null); mo.sweep(78 + N); assert.strictEqual(mo.w.fxa.q.length, 0);
+});
+T("照最後匯率成交只在清晨那一段（數值平衡 12-08）：過了 quietEndIdx、白天、最後的新報價太早，都照舊暫停", G => {
+  const N = G.NUM.casino.fx.staleMin, END = G.NUM.casino.fxa.quietEndIdx, ask = (s, m, day) => G.casFxaSwap(s.w, s.house, { from: "TWD", to: "USD", amt: 5000 }, day || s.day, s.t(m));
+  assert.strictEqual(END, 270, "09:30");
+  // 09:00 起三個新報價，之後都沒有。09:30（第 270 分鐘）還做，09:31 起不做
+  const s = world(G, 2, D, 9);
+  for (let m = 3; m <= 29; m++) s.tick(m, null);
+  assert.ok(ask(s, 29).ok); s.tick(30, null); s.sweep(30); assert.strictEqual(s.w.fxa.q.length, 0, "09:30 那一分鐘還照最後的匯率成交");
+  assert.strictEqual(G.fxIdx(s.t(30)), END);
+  assert.ok(ask(s, 30).ok, "09:30 還排得進去"); s.tick(31, null); s.sweep(31);
+  assert.strictEqual(s.w.fxa.q.length, 1, "09:31 不照最後的匯率成交，等新報價");
+  assert.strictEqual(ask(s, 31).reason, G.CAS_FXA.stale, "09:31 起暫停下單");
+  assert.strictEqual(G.casFxaView(s.w, s.house, D, s.t(31)).pairs[0].quiet, 0); assert.strictEqual(G.casFxaView(s.w, s.house, D, s.t(31)).pairs[0].stale, true);
+  s.tick(32); s.sweep(32); assert.strictEqual(s.w.fxa.q.length, 0, "新報價來了照平常成交");
+  // 白天 14:00 抓價壞掉
+  const d = world(G, 2, D, 14);
+  for (let m = 3; m <= 3 + N; m++) d.tick(m, null);
+  assert.strictEqual(ask(d, 3 + N).reason, G.CAS_FXA.stale, "白天照舊暫停");
+  // 03:00 以後就沒有新報價（比換日前 quietBackMin 分鐘還早）：05:20 不做
+  const e = world(G, 2, D, 3);
+  for (let m = 3; m <= 140; m++) e.tick(m, null);
+  assert.strictEqual(G.fxIdx(e.t(140)), 20); assert.strictEqual(ask(e, 140, D).reason, G.CAS_FXA.stale, "最後的新報價在 03:02：太早");
+  G.NUM.casino.fxa.quietBackMin = 120; G.casFxApply(e.house, e.doc);
+  assert.ok(ask(e, 140, D).ok, "放寬到換日前 120 分鐘就可以"); e.tick(141, null); e.sweep(141, D); assert.strictEqual(e.w.fxa.q.length, 0);
+});
+T("fxqNextAll、fxqLastFresh：沒有新報價的分鐘怎麼算", G => {
+  const ser = n => Array.from({ length: n }, () => 33000), id = "fx_usdtwd";
+  const doc = { days: { "2026-12-03": { ser: { [id]: ser(1440) }, gap: { [id]: [1438, 1439] } }, "2026-12-04": { ser: { [id]: ser(40) }, gap: { [id]: Array.from({ length: 30 }, (_, i) => i) } } } };
+  const Qm = { min: 10, max: 20 };
+  assert.strictEqual(G.fxqLastFresh(doc, id, "2026-12-04", 5, 0, 300), 1437 - 1440);
+  assert.strictEqual(G.fxqLastFresh(doc, id, "2026-12-04", 5, 0, 2), -Infinity, "只往前一天看 back 分鐘");
+  assert.strictEqual(G.fxqLastFresh(doc, id, "2026-12-04", 35, 0, 300), 34);
+  assert.strictEqual(G.fxqLastFresh(doc, id, "2026-12-04", 20, 240, 300), -Infinity, "有 floor 就不看前一天");
+  assert.deepStrictEqual(plain(G.fxqNextAll(doc, [id], "2026-12-04", -1, "2026-12-04", true)), { day: "2026-12-04", idx: 30, px: { [id]: 33000 } }, "不給 quiet：只認新價");
+  // 最後的新價在前一天第 1437 分鐘：今天第 i 分鐘離它 i + 3 分鐘。超過 10 → 第 8 分鐘起；不超過 20 → 到第 17 分鐘
+  assert.deepStrictEqual(plain(G.fxqNextAll(doc, [id], "2026-12-04", -1, "2026-12-04", true, Qm)), { day: "2026-12-04", idx: 8, px: { [id]: 33000 }, quiet: true });
+  assert.strictEqual(G.fxqNextAll(doc, [id], "2026-12-04", 17, "2026-12-04", true, Qm).idx, 30, "超過 max 的分鐘跳過，等到新價");
+  assert.strictEqual(G.fxqNextAll(doc, [id], "2026-12-04", 17, "2026-12-04", true, Qm).quiet, undefined);
+  assert.strictEqual(G.fxqNextAll(doc, [id], "2026-12-03", 1437, "2026-12-03", true, Qm), null, "才兩分鐘沒有新價：不算");
+  assert.strictEqual(G.fxqNextAll(doc, [id], "2026-12-04", -1, "2026-12-04", true, { min: 10, max: 20, end: 7 }).idx, 30, "end：第 8 分鐘已經過了，只好等新價");
+  assert.strictEqual(G.fxqNextAll(doc, [id], "2026-12-04", -1, "2026-12-04", true, { min: 10, max: 20, end: 8 }).idx, 8);
+  assert.strictEqual(G.fxqNextAll(doc, [id], "2026-12-04", -1, "2026-12-04", true, { min: 10, max: 20, back: 2 }).idx, 30, "back：前一天第 1437 分鐘離換日 3 分鐘，超過 2");
+  // 兩個報價：一個是新價、一個沒有新價但在範圍內，也算；兩個都要有價
+  const two = { days: { "2026-12-04": { ser: { a: ser(30), b: ser(30) }, gap: { a: [], b: Array.from({ length: 29 }, (_, i) => i + 1) } } } };
+  assert.strictEqual(G.fxqNextAll(two, ["a", "b"], "2026-12-04", 0, "2026-12-04", false, Qm).idx, 11);
+  assert.strictEqual(G.fxqNextAll(two, ["a", "b"], "2026-12-04", 0, "2026-12-04", false), null);
 });
 console.log(`${pass} passed, ${fail} failed（外資帳戶換匯）`);
 process.exit(fail ? 1 : 0);

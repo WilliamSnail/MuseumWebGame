@@ -8,7 +8,8 @@
 //  美金付的美股掛單鎖在 w.stk.orders[] 的 lockUsd。自己錢包的美金美股槓桿：w.lev.pos[] 的 cur "USD"、margin（美分）。
 import { NUM } from "../core/config.js";
 import { CAS_FXA_CURS } from "./fxa_text.js";
-import { fxqTwd } from "./fx_queue.js";
+import { FX_MON_TWD_IDX, fxGameDay, fxIdx } from "./fx.js";
+import { fxqMonday, fxqTwd } from "./fx_queue.js";
 
 export const FXA_IDS = ["USD", "JPY", "EUR"];
 export const casFxaOn = () => !!(NUM.casino.fxa && NUM.casino.fxa.on);
@@ -71,6 +72,31 @@ export function casFxaRates(house) {
   const D = house && house._fx, px = (D && D.px) || {}, r = fxqTwd(px, false), st = (D && D.stale) || {};
   const peg = (house && house.stk && +house.stk.fx) || +((NUM.casino.stock.peg || {}).us) || 0; // 還沒有每分鐘價時，美金先用早上的匯率顯示
   return { TWD: 1, USD: r.USD || peg, JPY: r.JPY, EUR: r.EUR, stale: { USD: !r.USD || !!st.fx_usdtwd, JPY: !r.JPY || !!st.fx_jpytwd, EUR: !r.EUR || !!(st.fx_eurusd || st.fx_usdtwd) }, idx: D ? D.idx : -1 };
+}
+// 沒有新報價時照最後的匯率成交（決定 0188）：只有台幣和美金之間。回 { min, max, spread } 或 null（quietSpread 設 0 ＝ 關掉，回到只認新報價）
+//  min：超過幾分鐘沒有新報價才開始（跟暫停下單同一個數字）；max：離最後一個新報價超過這麼久就不做（長假、休市不照舊價換）；spread：這時候的價差（%）
+//  end：只做到遊戲日的第幾分鐘；back：最後一個新報價最早可以在換日前幾分鐘。兩個合起來 ＝ 只在清晨來源沒報價的那一段做，白天抓價壞掉照舊暫停
+export function fxaQuietCfg(from, to) {
+  const c = NUM.casino.fxa, s = +c.quietSpread || 0, max = +c.quietMaxMin || 0;
+  if (!(s > 0) || !(max > 0) || !((from === "TWD" && to === "USD") || (from === "USD" && to === "TWD"))) return null;
+  return { min: +NUM.casino.fx.staleMin || 0, max, spread: Math.max(s, +(c.spread || {})["USD-TWD"] || 0), end: c.quietEndIdx >= 0 ? +c.quietEndIdx : 1439, back: c.quietBackMin >= 0 ? +c.quietBackMin : max };
+}
+// D（house._fx）現在是不是在做的那一段時間裡：這一分鐘不超過 end、最後一個新報價不早於換日前 back 分鐘
+function fxaQuietWindow(D, q) {
+  const ft = +(D.ft || {}).fx_usdtwd, start = Date.parse(D.day + "T00:00:00Z") - 3 * 3600000; // 遊戲日 05:00 ＝ UTC 前一天 21:00
+  return +D.idx <= q.end && ft > 0 && ft >= start - q.back * 60000;
+}
+// 現在是不是那種時候：回這時候的價差（%），不是就回 0。D ＝ house._fx。週一要台北 09:00 以後有過新報價才算（跟成交同一個規則）
+export function fxaQuietNow(D, from, to) {
+  const q = fxaQuietCfg(from, to), id = "fx_usdtwd";
+  if (!q || !D || !(D.px && D.px[id] > 0) || !(D.stale && D.stale[id]) || !(D.lag && D.lag[id] > q.min && D.lag[id] <= q.max) || !fxaQuietWindow(D, q)) return 0;
+  if (fxqMonday(D.day)) { const ft = +(D.ft || {})[id]; if (!(ft > 0 && fxGameDay(ft) === D.day && fxIdx(ft) >= FX_MON_TWD_IDX)) return 0; }
+  return q.spread;
+}
+// 這幾分鐘沒有新報價、但還沒到照最後匯率成交的時候：回到時候會收的價差（%，下單後提醒用）；不是就回 0
+export function fxaQuietSoon(D, from, to) {
+  const q = fxaQuietCfg(from, to), id = "fx_usdtwd";
+  return q && D && D.stale && D.stale[id] && D.lag && D.lag[id] > 0 && D.lag[id] <= q.min && fxaQuietWindow(D, q) ? q.spread : 0;
 }
 export const casFxaTwd = (house, id, minor) => Math.floor(fxaMajor(id, minor) * (casFxaRates(house)[id] || 0));
 // 外資帳戶裡的東西一共約合多少籌碼（淨值用；開關關著、沒有帳戶就是 0）。鎖住的籌碼另外算（bkHeld）

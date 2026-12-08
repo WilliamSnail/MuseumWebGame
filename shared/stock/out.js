@@ -35,7 +35,7 @@ import { OUT_CATS, OUT_STOCKS } from "./text.js";
 import { casExact, casFill, casNum, casPx } from "../casino/core.js";
 import { outStockWeekend } from "./core.js";
 import { TW_IDS, US_IDS, mkLen, usEarlyClose, stockIsTw, stockIsUs, twIdx, usIdx, usOpenMs, usRestAt, usStartIdx, usT } from "./tw.js";
-import { casFxaFix, casFxaOn, casFxaRates, fxaGet, fxaSpend } from "./fxa_wallet.js";
+import { casFxaFix, casFxaOn, casFxaRates, fxaGet, fxaQuietNow, fxaSpend } from "./fxa_wallet.js";
 import { CAS_FXA } from "./fxa_text.js";
 import { FXA_FILL, casFxaQueue } from "./fxa.js";
 import { casFxaUsd, fxaIsAcct, fxaOwes, fxaUsdText, fxaUsdArg, fxaMs, fxaFxNow, fxaUsdRate, fxaUsdRateAt, fxaChips, fxaLockFor, fxaFeeToPool, fxaUnswap, fxaUsAt, fxaUsMin } from "./fxa_us.js";
@@ -607,7 +607,7 @@ function stUsView(w, house, S, H, x) {
 }
 function stUsFxaView(w, house, day, list) {
   const R = casFxaRates(house), us = list.filter(x => x.cur === "USD");
-  return { on: true, rate: R.USD, stale: !!R.stale.USD, usdBal: casFxaFix(w).bal.USD / 100, totalUsd: Math.round(us.reduce((s, x) => s + x.value * 100, 0)) / 100, totalUsdTwd: us.reduce((s, x) => s + x.valueTwd, 0), blocked: fxaOwes(w, day) ? CAS_FXA.owe : null };
+  return { on: true, rate: R.USD, stale: !!R.stale.USD, quiet: fxaQuietNow(house && house._fx, "TWD", "USD"), usdBal: casFxaFix(w).bal.USD / 100, totalUsd: Math.round(us.reduce((s, x) => s + x.value * 100, 0)) / 100, totalUsdTwd: us.reduce((s, x) => s + x.valueTwd, 0), blocked: fxaOwes(w, day) ? CAS_FXA.owe : null };
 }
 // 館外七支＋館內五家店壹起給畫面（館內店排前面）。館內股的格式：market "in"、intraday（每 inDay.step 分鐘一個價）、intradayFrom、halted、fresh；外層 inDay
 export function casStockViewAll(w, house, day, t, stale) {
@@ -782,11 +782,11 @@ function stUsBuy(w, house, id, req, day, t, opts) {
     return { ok: true, cur: "USD", n: u / ST_FRAC, px, cost: cost / 100, fee: fee / 100, lines: [casFill(CAS_STOCK.buyOk, { name, n: casUnitsText(u), px: fxaUsdText(stCents(px)), cost: fxaUsdText(cost), fee: fxaUsdText(fee) })] };
   }
   if (!acct && fxaOwes(w, day)) return stUsNo(CAS_FXA.owe);
-  const lock = byAmt ? A : fxaLockFor(stUsCost(px, u) + stFee(stUsCost(px, u), id), rate);
+  const lock = byAmt ? A : fxaLockFor(stUsCost(px, u) + stFee(stUsCost(px, u), id), rate, fxaQuietNow(house && house._fx, "TWD", "USD"));
   if (lock > w.chips) return stUsPoorTwd(w);
   const r = casFxaQueue(w, house, { kind: "buy", from: "TWD", to: "USD", amt: lock, sid: id, name, ...(byAmt ? { mode: "amt" } : { mode: "shares", n }) }, day, t == null ? fxaFxNow(house) : t);
   if (!r.ok) return r;
-  return { ok: true, queued: true, cur: "USD", n, px, lock, lines: [casFill(CAS_FXA.buyQueued, { name })] };
+  return { ok: true, queued: true, cur: "USD", n, px, lock, lines: [casFill(CAS_FXA.buyQueued, { name })].concat(r.note ? [r.note] : []) };
 }
 // 換匯成交之後才買到的股數：成交那一天到今天之間的除權息補上
 function stUsLate(w, house, S, H, id, u, from) {
@@ -888,6 +888,7 @@ function stUsSell(w, house, id, req, day, t, opts) {
   if ((acct || O.back) && net > 0) {
     const r = stUsBack(w, house, net, Object.assign({ sid: id, name }, acct ? { costOut } : null, O.debt ? { debt: true } : null), O.qt ? O.qt.d : day, O.qt ? O.qt.ms : t, acct || !!O.qt); // 子帳戶不留美金、掛單碰到價：休市也排得進去
     queued = r.ok; lines.push(r.ok ? CAS_FXA.sellBackQueued : CAS_FXA_US.keptUsd);
+    if (r.note) lines.push(r.note);
   }
   return { ok: true, cur: "USD", queued, n: u / ST_FRAC, px, gross: gross / 100, fee: fee / 100, tax: tax / 100, profit: acct ? profit : profit / 100, net: net / 100, netMinor: net, lines };
 }

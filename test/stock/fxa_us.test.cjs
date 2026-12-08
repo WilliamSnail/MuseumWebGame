@@ -378,5 +378,46 @@ T("保險：搬過家以後開關被關掉，還是照開著算；沒搬過的�
   assert.strictEqual(G.NUM.casino.fxa.on, false);
 });
 
+T("沒有新報價超過 staleMin 分鐘（決定 0188）：用籌碼買美股照最後的匯率換、價差 quietSpread；賣股換回籌碼也是；系統代排的等新報價", G => {
+  G.NUM.casino.fxa.quietEndIdx = 1439; // 這裡的世界是 17:00 的盤前；只看買賣流程，把「只在清晨做」放開（時間的界線在 fxa.test.cjs 測）
+  const s = world(G), w = s.w, N = G.NUM.casino.fx.staleMin, QS = G.NUM.casino.fxa.quietSpread, t0 = total(G, s, [w]);
+  // 匯率停住、美股照走
+  const quiet = k => { while (s.k < k) { s.k++; for (const id of G.US_IDS) s.us.ser[id][s.k] = (s.price[id] || 100) / 100; s.fx = G.fxDocTick(s.fx, null, s.t(s.k)); } G.casFxApply(s.house, s.fx); G.casStockUsApply(s.house, s.us, D, s.t(k)); s.H = s.house.stk; };
+  quiet(2 + N);
+  assert.strictEqual(G.casStockView(w, s.house, D, s.t(), []).fxa.quiet, 0, "剛好 staleMin 分鐘：還是平常");
+  quiet(3 + N);
+  assert.strictEqual(G.casStockView(w, s.house, D, s.t(), []).fxa.quiet, QS, "畫面知道現在照最後的匯率換");
+  const c0 = w.chips, b0 = s.house.budget, cost = 100000, fee = Math.ceil(cost * G.casStockFeePct(ID) / 100);
+  const r = G.casStockBuy(w, s.house, ID, 10, D, s.t(), { pay: "twd" });
+  assert.ok(r.ok && r.queued, r.reason);
+  assert.strictEqual(r.lock, G.fxaLockFor(cost + fee, RATE, QS), "鎖的籌碼照比較大的價差算"); assert.ok(r.lock > G.fxaLockFor(cost + fee, RATE));
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r.lines)), [G.casFill(G.CAS_FXA.buyQueued, { name: G.OUT_STOCKS.find(x => x.id === ID).name }), G.casFill(G.CAS_FXA.quietNote, { pct: String(QS) })]);
+  quiet(4 + N);
+  const notes = sweep(G, s, w);
+  assert.strictEqual(w.stk.own[ID], 10, "沒有新報價也買到了");
+  assert.ok(notes.includes(G.casFill(G.CAS_FXA.quietFill, { pct: String(QS) })), notes.join("｜"));
+  const paid = c0 - w.chips, want = (cost + fee) * RATE / 100 / (1 - QS / 100);
+  assert.ok(Math.abs(paid - want) <= 3, "付的籌碼 ＝ 美金照最後的匯率 32、加 quietSpread：" + paid + " vs " + want);
+  assert.ok(s.house.budget - b0 >= Math.floor(r.lock * QS / 100), "價差進博物館資金");
+  // 賣掉換回籌碼：自己按的照最後的匯率
+  const c1 = w.chips, sell = G.casStockSell(w, s.house, ID, "max", D, s.t(), { back: true });
+  assert.ok(sell.ok && sell.queued, sell.reason); assert.ok(sell.lines.includes(G.casFill(G.CAS_FXA.quietNote, { pct: String(QS) })));
+  quiet(5 + N); sweep(G, s, w);
+  assert.strictEqual(w.fxa.q.length, 0); assert.strictEqual(w.chips, c1 + Math.floor(sell.netMinor / 100 * RATE * (1 - QS / 100) + 1e-6));
+  // 系統代排的（子帳戶賣股、限價單碰到價）：等新報價
+  usd(G, s, w, 50000);
+  const q = G.casFxaQueue(w, s.house, { kind: "sellBack", from: "USD", to: "TWD", amt: 50000, sid: ID, name: "甲" }, D, s.t(), { sys: true });
+  assert.ok(q.ok, q.reason); quiet(6 + N); sweep(G, s, w); assert.strictEqual(w.fxa.q.length, 1, "等新報價");
+  const c2 = w.chips; s.go(7 + N); sweep(G, s, w);
+  assert.strictEqual(w.fxa.q.length, 0); assert.strictEqual(w.chips, c2 + Math.floor(500 * RATE * (1 - G.NUM.casino.fxa.spread["USD-TWD"] / 100) + 1e-6), "平常的價差");
+  assert.ok(s.house.act.fxaQuietN === 2 && s.house.act.fxaQuiet > 0, "照最後匯率成交的筆數和量有記");
+  ledOk(G, s, [w]); assert.strictEqual(total(G, s, [w]), t0, "籌碼守恆");
+  // 白天（17:00 盤前）照設定的時間：不做，照舊暫停
+  const G2 = load(); G2.NUM.casino.grants = []; G2.NUM.casino.fxa.on = true;
+  const d = world(G2); while (d.k < 3 + N) { d.k++; for (const id of G2.US_IDS) d.us.ser[id][d.k] = 1; d.fx = G2.fxDocTick(d.fx, null, d.t(d.k)); }
+  G2.casFxApply(d.house, d.fx); G2.casStockUsApply(d.house, d.us, D, d.t());
+  assert.strictEqual(G2.casStockView(d.w, d.house, D, d.t(), []).fxa.quiet, 0);
+  assert.strictEqual(G2.casStockBuy(d.w, d.house, ID, 10, D, d.t(), { pay: "twd" }).reason, G2.CAS_FXA.stale, "白天抓不到匯率：照舊暫停");
+});
 console.log(`${pass} passed, ${fail} failed（美股改用美金）`);
 process.exit(fail ? 1 : 0);

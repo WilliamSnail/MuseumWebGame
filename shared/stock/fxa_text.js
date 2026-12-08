@@ -25,6 +25,11 @@ export const CAS_FXA = {
   daysBad: "掛單有效天數要在 1 到 {n} 天之間。",
   none: "找不到這筆。",
   queued: "換匯排好了，用下壹分鐘的匯率成交。",
+  queuedQuiet: "換匯排好了。匯率現在沒有新報價：下壹分鐘還是沒有，就照最後的匯率成交，價差 {pct}%。", // 決定 0188
+  quietNote: "匯率現在沒有新報價：下壹分鐘還是沒有，就照最後的匯率換，價差 {pct}%。",
+  quietSoon: "匯率這幾分鐘沒有新報價：超過 {min} 分鐘還是沒有，就照最後的匯率換，價差 {pct}%。",
+  quietFill: "這壹筆換匯沒等到新報價：照最後的匯率成交，價差 {pct}%。",
+  quietHint: "匯率現在沒有新報價：照最後的匯率換，價差 {pct}%（平常 {norm}%）。",
   swapDone: "{paid} {from}換成 {got} {to}。",
   orderOk: "掛好了，有效到 {exp}。",
   orderCancel: "掛單會在下壹分鐘取消（這壹分鐘碰到的照樣成交），沒有收費。",

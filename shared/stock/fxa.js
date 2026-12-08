@@ -1,5 +1,7 @@
 // 外資帳戶的換匯規則（決定 0177、docs/規劃/經濟/外資帳戶規劃.md 第二～七、十一節）。存檔欄位和外幣記帳在 fxa_wallet.js。
 //  下一個價成交：換匯排進 w.fxa.q，記下單那一分鐘；之後第一個「用到的報價全是新價」的分鐘成交。有台幣的週一台北 09:00 前不成交，外幣之間不管。排隊的不能取消。
+//  沒有新報價的時候（決定 0188）：台幣和美金之間，玩家自己按的單（換匯、用籌碼買美股和開槓桿、賣股換回籌碼）超過 NUM.casino.fx.staleMin 分鐘沒有新報價，
+//   就照最後的匯率成交、價差改收 NUM.casino.fxa.quietSpread。掛單、系統代排的單（e.nq）、其他幣別照舊只認新報價。
 //  掛單 w.fxa.o：照每分鐘的價補算（玩家不在線上也一樣結果），碰到之後的下一個價成交；有效幾個開盤日；取消要等下一個價才生效。
 //  先鎖錢：排隊、掛單時付出的那一邊先從籌碼（單子的 lock）或外幣餘額（單子的 amt，算在 hold）鎖住。成交、取消、到期都不另外收費。
 //  錢怎麼走：台幣換外幣，籌碼進海外那一池（fxaIn）；外幣換台幣，海外那一池付（fxaOut）；價差進博物館資金。外幣之間不動籌碼，價差少給外幣。
@@ -7,13 +9,13 @@
 //  w 可以是錢包，也可以是跟單、帶單的小錢包（沒有 loan、led 也行）。
 //  匯率來源是掛在莊家上的 house._fx（casFxApply）；沒掛就不能下單、不成交、不強制換回。
 import { NUM } from "../core/config.js";
-import { casWorldIn, casWorldOut } from "../casino/book.js";
+import { casCount, casWorldIn, casWorldOut } from "../casino/book.js";
 import { casFill, casNum } from "../casino/core.js";
 import { casCreditLevel } from "./credit.js";
 import { fxGameDay, fxIdx, fxOpenDay, fxStaleLong } from "./fx.js";
 import { fxqAdd, fxqDayOk, fxqLegs, fxqNextAll, fxqOpenAdd, fxqTwd } from "./fx_queue.js";
 import { CAS_FXA, CAS_FXA_PAIRS } from "./fxa_text.js";
-import { FXA_IDS, casFxaFix, casFxaOn, casFxaRates, casFxaTwd, fxaDef, fxaGet, fxaMajor, fxaMinor, fxaOwned, fxaScale, fxaSpend, fxmBalOf } from "./fxa_wallet.js";
+import { FXA_IDS, casFxaFix, casFxaOn, casFxaRates, casFxaTwd, fxaDef, fxaGet, fxaMajor, fxaMinor, fxaOwned, fxaQuietCfg, fxaQuietNow, fxaQuietSoon, fxaScale, fxaSpend, fxmBalOf } from "./fxa_wallet.js";
 
 // 排進佇列的單成交前後要做的事：FXA_FILL[kind] = { ready(w, house, q, nx, day, t) → true 或原因字串, fill(w, house, q, usdMinor, nx, day, t) → 字串陣列 }
 //  nx 是成交那一分鐘 { day, idx, px }。ready 回 null：先等，單子保留、下一次再問。回原因字串：整張取消、鎖的錢全退、不收費。回 true：先換匯，再叫 fill。
@@ -59,27 +61,28 @@ function fxaMinute(D, legs, day, t) {
   const now = Number.isFinite(+t) && +t > 0 && fxGameDay(t) === day ? fxIdx(t) : -1;
   return { last, now, idx: Math.max(last, now) };
 }
-// 現在能下單嗎：{ idx, px } 或 { why }
-function fxaMarket(house, legs, day, t) {
+const fxaSoonText = pct => casFill(CAS_FXA.quietSoon, { min: String(+NUM.casino.fx.staleMin || 0), pct: String(pct) });
+// 現在能下單嗎：{ idx, px, quiet } 或 { why }。quiet（%，可以不給）：現在沒有新報價、但可以照最後匯率成交時的價差（fxaQuietNow），有給就不擋
+function fxaMarket(house, legs, day, t, quiet) {
   if (!fxqDayOk(day) || !fxOpenDay(day)) return { why: CAS_FXA.halt };
   const D = house && house._fx, T = D && D.days && D.days[day];
-  if (!T || !T.ser || legs.some(id => !Array.isArray(T.ser[id]) || !T.ser[id].length || fxStaleLong(D, id))) return { why: CAS_FXA.stale }; // 超過 NUM.casino.fx.staleMin 分鐘沒有新報價才擋（12-07）；成交只用新價
+  if (!T || !T.ser || legs.some(id => !Array.isArray(T.ser[id]) || !T.ser[id].length || (fxStaleLong(D, id) && !(quiet > 0)))) return { why: CAS_FXA.stale }; // 超過 NUM.casino.fx.staleMin 分鐘沒有新報價才擋（12-07）；成交只用新價
   const m = fxaMinute(D, legs, day, t), maxLag = +NUM.casino.stockLev.maxLagMin || 0;
   if (maxLag > 0 && m.now - m.last > maxLag) return { why: CAS_FXA.stale };
   const px = {}; for (const id of legs) px[id] = T.ser[id][T.ser[id].length - 1];
-  return { idx: m.idx, px };
+  return { idx: m.idx, px, quiet: quiet > 0 ? quiet : 0 };
 }
 // 一個 base 值多少 quote（照那幾個遊戲價算）
 function fxaRate(px, base, quote) { const r = fxqTwd(px, fxaCross(base, quote)); return r[quote] > 0 ? r[base] / r[quote] : 0; }
 
-// 換匯和掛單共用的檢查。回 { why } 或 { from, to, n（付出那邊：籌碼或最小單位）, mk }
-function fxaCheck(w, house, A, day, t) {
+// 換匯和掛單共用的檢查。回 { why } 或 { from, to, n（付出那邊：籌碼或最小單位）, mk }。quietOk：沒有新報價時也收（現在換才給；掛單不給）
+function fxaCheck(w, house, A, day, t, quietOk) {
   const no = why => ({ why });
   if (!casFxaOn()) return no(CAS_FXA.off);
   const from = String(A.from || ""), to = String(A.to || "");
   if (!fxaIsCur(from) || !fxaIsCur(to)) return no(CAS_FXA.bad);
   if (from === to) return no(CAS_FXA.same);
-  const mk = fxaMarket(house, fxqLegs(from, to), day, t);
+  const mk = fxaMarket(house, fxqLegs(from, to), day, t, quietOk ? fxaQuietNow(house && house._fx, from, to) : 0);
   if (mk.why) return no(mk.why);
   if (from === "TWD" && casFxaBlocked(w, day)) return no(CAS_FXA.owe);
   const F = casFxaFix(w), have = from === "TWD" ? Math.max(0, Math.floor(w.chips)) : F.bal[from], cap = from === "TWD" ? fxaCap(w, house) : null;
@@ -120,11 +123,12 @@ function fxaRelease(w, e) {
 
 // 換匯：{ from, to, amt }。amt 是付出那一邊（主要單位，美金可以有兩位小數），或 "max"。下一個價成交
 export function casFxaSwap(w, house, args, day, t) {
-  const c = fxaCheck(w, house, args || {}, day, t);
+  const c = fxaCheck(w, house, args || {}, day, t, true);
   if (c.why) return { ok: false, reason: c.why };
   const e = fxaTicket(w, "swap", c.from, c.to, c.n, day, c.mk.idx);
   casFxaFix(w).q.push(e); casFxaFix(w);
-  return { ok: true, no: e.no, lines: [CAS_FXA.queued] };
+  const soon = c.mk.quiet ? 0 : fxaQuietSoon(house && house._fx, c.from, c.to);
+  return { ok: true, no: e.no, lines: c.mk.quiet ? [casFill(CAS_FXA.queuedQuiet, { pct: String(c.mk.quiet) })] : [CAS_FXA.queued].concat(soon ? [fxaSoonText(soon)] : []) };
 }
 // 換匯掛單：{ from, to, amt, rate, days }。rate 照那一組的方向（一個 base 值多少 quote）；要比現在划算
 export function casFxaOrder(w, house, args, day, t) {
@@ -151,6 +155,7 @@ export function casFxaCancel(w, house, no, day, t) {
 // 排一張別的系統的單：{ kind "buy"｜"lev"｜"sellBack", from, to, amt, name, … 其他欄位照存 }。
 //  amt 是最小單位的整數：buy、lev（台幣 → 美金）是籌碼；sellBack（美金 → 台幣）是美分。不受外幣上限、最低金額限制；欠錢時 buy、lev 一樣擋
 //  opts.sys：系統代排的單（限價、停損單碰到價，子帳戶賣股、股利換回籌碼）。day、t 是觸發那一刻，不看現在有沒有新價（休市也排得進去），之後第一個新價成交
+//   （記 e.nq：沒有新報價時不照最後的匯率換，決定 0188）。玩家自己按的：沒有新報價也收，回傳多一個 note（要跟玩家講的那一句）
 export function casFxaQueue(w, house, args, day, t, opts) {
   const A = Object.assign({}, args || {}), kind = String(A.kind || ""), amt = A.amt;
   if (!casFxaOn()) return { ok: false, reason: CAS_FXA.off };
@@ -160,34 +165,37 @@ export function casFxaQueue(w, house, args, day, t, opts) {
   if (A.from !== from || A.to !== to || !Number.isFinite(+amt) || !(n > 0)) return { ok: false, reason: CAS_FXA.bad };
   const sys = !!(opts && opts.sys);
   if (sys && !(fxqDayOk(day) && Number.isFinite(+t) && +t > 0)) return { ok: false, reason: CAS_FXA.stale };
-  const mk = sys ? { idx: fxGameDay(+t) === day ? fxIdx(+t) : -1 } : fxaMarket(house, fxqLegs(from, to), day, t);
+  const mk = sys ? { idx: fxGameDay(+t) === day ? fxIdx(+t) : -1 } : fxaMarket(house, fxqLegs(from, to), day, t, fxaQuietNow(house && house._fx, from, to));
   if (mk.why) return { ok: false, reason: mk.why };
   if (buying && casFxaBlocked(w, day)) return { ok: false, reason: CAS_FXA.owe };
   const F = casFxaFix(w), have = buying ? Math.max(0, Math.floor(w.chips)) : F.bal.USD;
   if (n > have) return { ok: false, reason: buying ? casFill(CAS_FXA.poorTwd, { n: casNum(have) }) : casFill(CAS_FXA.poorFx, { cur: fxaName("USD"), n: fxaFmt("USD", have) }) };
-  for (const k of ["kind", "k", "no", "from", "to", "amt", "lock", "day", "idx", "cx", "cxDay"]) delete A[k];
+  for (const k of ["kind", "k", "no", "from", "to", "amt", "lock", "day", "idx", "cx", "cxDay", "nq"]) delete A[k];
+  if (sys) A.nq = 1;
   const e = fxaTicket(w, kind, from, to, n, day, mk.idx, A);
   casFxaFix(w).q.push(e); casFxaFix(w);
-  return { ok: true, no: e.no, q: e, lines: [casFill(buying ? CAS_FXA.buyQueued : CAS_FXA.sellBackQueued, { name: e.name || fxaName("USD") })] };
+  const soon = sys || mk.quiet ? 0 : fxaQuietSoon(house && house._fx, from, to);
+  const note = mk.quiet ? casFill(CAS_FXA.quietNote, { pct: String(mk.quiet) }) : soon ? fxaSoonText(soon) : null;
+  return { ok: true, no: e.no, q: e, note, lines: [casFill(buying ? CAS_FXA.buyQueued : CAS_FXA.sellBackQueued, { name: e.name || fxaName("USD") })].concat(note ? [note] : []) };
 }
 
 // ---------- 換 ----------
-// 外幣換成籌碼（成交、強制換回共用）：minor 要已經在可用餘額。回傳拿到的籌碼
-function fxaToTwd(w, house, id, minor, r) {
-  const F = casFxaFix(w), value = fxaMajor(id, minor) * r[id];
-  const gross = Math.floor(value + 1e-6), net = Math.floor(value * (1 - fxaSpread(id, "TWD") / 100) + 1e-6), fee = gross - net;
+// 外幣換成籌碼（成交、強制換回共用）：minor 要已經在可用餘額。回傳拿到的籌碼。spread（%）不給就用平常的價差
+function fxaToTwd(w, house, id, minor, r, spread) {
+  const F = casFxaFix(w), value = fxaMajor(id, minor) * r[id], sp = spread != null ? +spread : fxaSpread(id, "TWD");
+  const gross = Math.floor(value + 1e-6), net = Math.floor(value * (1 - sp / 100) + 1e-6), fee = gross - net;
   const cost = fxaSpend(w, house, id, minor, "swapOut");
   casWorldOut(w, house, "fxaOut", gross, NUM.casino.world);
   w.chips -= fee; house.budget = (+house.budget || 0) + fee; // 價差進博物館資金
   F.gain += net - cost;
   return net;
 }
-// 一張已經放回可用的單照那一分鐘的價換掉。回傳拿到的量（籌碼或最小單位）
-function fxaConvert(w, house, e, px) {
-  const { from, to } = e, amt = fxaInt(from === "TWD" ? e.lock : e.amt), r = fxqTwd(px, fxaCross(from, to)), keep = 1 - fxaSpread(from, to) / 100;
-  if (to === "TWD") return fxaToTwd(w, house, from, amt, r);
+// 一張已經放回可用的單照那一分鐘的價換掉。回傳拿到的量（籌碼或最小單位）。spread（%）不給就用平常的價差
+function fxaConvert(w, house, e, px, spread) {
+  const { from, to } = e, amt = fxaInt(from === "TWD" ? e.lock : e.amt), r = fxqTwd(px, fxaCross(from, to)), sp = spread != null ? +spread : fxaSpread(from, to), keep = 1 - sp / 100;
+  if (to === "TWD") return fxaToTwd(w, house, from, amt, r, sp);
   if (from === "TWD") {
-    const fee = Math.ceil(amt * fxaSpread(from, to) / 100 - 1e-6), got = Math.floor((amt - fee) / r[to] * fxaScale(to) + 1e-6);
+    const fee = Math.ceil(amt * sp / 100 - 1e-6), got = Math.floor((amt - fee) / r[to] * fxaScale(to) + 1e-6);
     w.chips -= fee; house.budget = (+house.budget || 0) + fee;
     casWorldIn(w, house, "fxaIn", amt - fee);
     return fxaGet(w, house, to, got, "swapIn", amt);
@@ -218,17 +226,20 @@ function fxaFill(w, house, e, nx, day, t, isOrder) {
       return Object.assign(ev(false), { why });
     }
   }
-  const paid = fxaInt(e.from === "TWD" ? e.lock : e.amt);
+  const paid = fxaInt(e.from === "TWD" ? e.lock : e.amt), quiet = nx.quiet ? fxaQuietCfg(e.from, e.to) : null; // quiet：沒有新報價，照最後的匯率、收比較大的價差
+  const tail = quiet ? [casFill(CAS_FXA.quietFill, { pct: String(quiet.spread) })] : [];
   fxaRelease(w, e);
-  const got = fxaConvert(w, house, e, nx.px);
+  const got = fxaConvert(w, house, e, nx.px, quiet ? quiet.spread : undefined);
+  if (quiet) { casCount(house, "fxaQuiet", e.from === "TWD" ? paid : got); casCount(house, "fxaQuietN"); } // 照最後匯率成交的量（籌碼）和筆數：之後調 quietSpread 的根據（數值平衡 12-08）
   fxaHist(w, nx, e.from, paid, e.to, got);
   if (hook && hook.fill) {
     if (!buying) e.got = got; // 實拿的籌碼
-    const lines = hook.fill(w, house, e, buying ? got : paid, nx, day, t) || [];
+    const lines = (hook.fill(w, house, e, buying ? got : paid, nx, day, t) || []).concat(tail);
     for (const s of lines) fxaNote(casFxaFix(w), s);
     return Object.assign(ev(true), { lines });
   }
   fxaNote(casFxaFix(w), casFill(isOrder ? CAS_FXA.orderFill : CAS_FXA.swapDone, fxaWords(e.from, paid, e.to, got)));
+  for (const s of tail) fxaNote(casFxaFix(w), s);
   return ev(true);
 }
 const fxaValid = e => fxqDayOk(e.day) && fxaIsCur(e.from) && fxaIsCur(e.to) && e.from !== e.to;
@@ -266,7 +277,7 @@ export function casFxaSweep(w, house, day, t) {
     if (!casFxaFix(w).q.includes(e) || !fxaValid(e)) continue;
     if (fxaGone(D, e.day)) continue; // 資料不在：一直等。不退款、不改用現在的價（不讓玩家挑回來的日子）
     const legs = fxqLegs(e.from, e.to);
-    const nx = fxqNextAll(D, legs, e.day, e.idx, day, !fxaCross(e.from, e.to));
+    const nx = fxqNextAll(D, legs, e.day, e.idx, day, !fxaCross(e.from, e.to), e.nq ? null : fxaQuietCfg(e.from, e.to));
     if (!nx) continue;
     const r = fxaFill(w, house, e, nx, day, t, false);
     if (r) out.push(r);
@@ -341,7 +352,8 @@ export function casFxaView(w, house, day, t) {
   });
   const pairs = CAS_FXA_PAIRS.map(([base, quote]) => {
     const rate = D && D.px && fxaCross(base, quote) ? fxaRate(D.px, base, quote) : R[quote] > 0 ? R[base] / R[quote] : 0;
-    return { id: base + "-" + quote, base, quote, rate, spread: fxaSpread(base, quote), open, stale: !D || fxqLegs(base, quote).some(id => !(D.px && D.px[id] > 0) || fxStaleLong(D, id)) }; // 畫面的「不能換」跟伺服器同一個判斷（fxaMarket）
+    const quiet = fxaQuietNow(D, base, quote); // 沒有新報價、照最後的匯率換：這時候的價差（%）；不是就 0。這時候「現在換」可以、掛單不行
+    return { id: base + "-" + quote, base, quote, rate, spread: fxaSpread(base, quote), open, quiet, stale: !D || fxqLegs(base, quote).some(id => !(D.px && D.px[id] > 0) || (fxStaleLong(D, id) && !quiet)) }; // 畫面的「不能換」跟伺服器同一個判斷（fxaMarket）
   });
   return {
     on: true, open, blocked: casFxaBlocked(w, day), cash: w.chips, curs, total: curs.reduce((a, x) => a + x.twd, 0), gain: F.gain,

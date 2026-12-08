@@ -2,7 +2,7 @@
 const assert = require("assert"), { spawnSync } = require("../../tools/dev/child.cjs"), fs = require("fs"), os = require("os"), path = require("path");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
-const { ledgerCli, copyRules, fxRules } = require("../../tools/check/econ_check.cjs"); // 帳面不開子行程（每次開要重載 shared 1.3 秒）：直接呼叫，丟錯的話文字放 stderr
+const { ledgerCli, copyRules, fxRules, fxaQuietRules } = require("../../tools/check/econ_check.cjs"); // 帳面不開子行程（每次開要重載 shared 1.3 秒）：直接呼叫，丟錯的話文字放 stderr
 const runL = f => { try { const r = ledgerCli(f); return { status: r.status, stdout: r.stdout, stderr: "" }; } catch (e) { return { status: 1, stdout: "", stderr: String(e && e.message) }; } };
 const run = args => args[0] === "--ledger" ? runL(args[1]) : spawnSync(process.execPath, [path.join(__dirname, "..", "..", "tools", "check", "econ_check.cjs")].concat(args), { encoding: "utf8", env: Object.assign({}, process.env, { ECON_CHECK_QUICK: "1" }) });
 T("規則面：現在的 NUM 沒有「沒過」的項目（警告可以有）", () => { const r = run([]); assert.strictEqual(r.status, 0, r.stdout.slice(-1500)); assert.ok(/\d+ 項：\d+ 過、\d+ 警告、0 沒過/.test(r.stdout)); });
@@ -56,6 +56,17 @@ T("外匯的數字：好的全過；價差太低、倍數太高、強平太緊�
   const bad = (k, l) => fxRules(Object.assign({}, K, k), Object.assign({}, L, l)).filter(r => !r[1]).length;
   assert.strictEqual(bad(), 0, JSON.stringify(fxRules(K, L).filter(r => !r[1])));
   for (const [k, l] of [[{ spread: Object.assign({}, K.spread, { fx_eurusd: 0.005 }) }], [{}, { maxLev: { fx: 100 } }], [{ levels: [[0, 50], [1, 20]] }], [{ forcePct: 80 }], [{ orderDays: 30 }], [{}, { maxLagMin: 10 }], [{ posLimit: 500000000 }], [{ forcePct: 20 }]]) assert.ok(bad(k, l) >= 1, JSON.stringify([k, l]));
+});
+T("沒有新報價照最後的匯率換（決定 0188）：價差太小、做太久、沒等過暫停那幾分鐘都會紅；關著不查", () => {
+  const A = { spread: { "USD-TWD": 0.03 }, quietSpread: 0.5, quietMaxMin: 300, quietEndIdx: 270, quietBackMin: 60 }, K = { staleMin: 10 };
+  const bad = (a, k) => fxaQuietRules(Object.assign({}, A, a), Object.assign({}, K, k)).filter(r => !r[1]).length;
+  assert.strictEqual(bad(), 0, JSON.stringify(fxaQuietRules(A, K)));
+  assert.strictEqual(bad({ quietSpread: 0.4 }), 1, "0.4 ＋ 0.03 比量到的最大變動小");
+  assert.strictEqual(bad({ quietSpread: 0.02, spread: { "USD-TWD": 0.03 } }), 1);
+  assert.strictEqual(bad({ quietMaxMin: 1440 }), 1, "不能照一天前的價換");
+  assert.strictEqual(bad({ quietMaxMin: 5 }), 1); assert.strictEqual(bad({}, { staleMin: 1 }), 1);
+  assert.strictEqual(bad({ quietEndIdx: 1439 }), 1, "不能整天都做"); assert.strictEqual(bad({ quietEndIdx: undefined }), 1); assert.strictEqual(bad({ quietBackMin: 300 }), 1);
+  assert.strictEqual(bad({ quietSpread: 0 }), 0); assert.strictEqual(fxaQuietRules(Object.assign({}, A, { quietSpread: 0 }), K).length, 1);
 });
 console.log(`${pass} passed, ${fail} failed（經濟自我檢查）`);
 process.exit(fail ? 1 : 0);
