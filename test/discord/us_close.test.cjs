@@ -20,7 +20,7 @@ const doc = o => Object.assign({ day: "2026-11-25", openIdx: 0, closed: false, f
     assert.ok(t.includes(`📊 **${NAMES.nightindex} QQQ　$633.93（▼0.7%）**\n-# 4 支裡，漲 1 支、跌 2 支、平 1 支。\n\n📈 漲得最兇\n`), t);
     assert.ok(/📈 漲得最兇\n> .+AMD ▲1\.5%（\$406\.03）\n\n📉 跌得最深\n/.test(t), t);
     assert.ok(/📉 跌得最深\n> .+NVDA ▼3\.9%（\$149\.30）\n> .+GME ▼1\.9%（\$26\.97）\n-# 價格是美元；館內匯率 32\.93。\n\n💬 /.test(t), t);
-    assert.ok(t.includes("下週壹傍晚盤前"), "11-27 是週五");
+    assert.ok(t.includes("下週壹上午夜盤"), "11-27 是週五");
     assert.ok(!/一/.test(t), "用壹不用一");
   });
   await T("沒開盤、休市、沒有匯率、資料太少：回空字串（不發）", () => {

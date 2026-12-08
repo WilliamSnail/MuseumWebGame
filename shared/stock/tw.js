@@ -33,16 +33,21 @@ const US_TZ = "America/New_York";
 let usFmtHour = null, usFmtDay = null;
 const usOpenCache = {};
 // 美東那天（日期 YYYY-MM-DD）開始交易的毫秒（NUM.casino.stock.us.open；決定 0159 起是盤前 04:00，正常盤 09:30 ＝ 再過 reg 分鐘）。用那天 17:00 UTC 時美東牆上的幾點判斷冬令（12 點）或夏令（13 點）；日光節約都在凌晨 2 點換，不影響 04:00
+// 美股那天的時段（open、len、earlyLen、reg、pre、giveUp）：since 以前的日子用 old（決定 0186 加夜盤之前的）。只讀這幾個時間欄位
+export function usT(day) {
+  const C = NUM.casino.stock.us;
+  return C.since && C.old && typeof day === "string" && day < C.since ? C.old : C;
+}
 export function usOpenMs(day) {
-  if (usOpenCache[day] != null) return usOpenCache[day];
+  const T = usT(day), key = day + "|" + T.open;
+  if (usOpenCache[key] != null) return usOpenCache[key];
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day));
   if (!m) return null;
   const y = +m[1], mo = +m[2] - 1, d = +m[3];
   usFmtHour = usFmtHour || new Intl.DateTimeFormat("en-US", { timeZone: US_TZ, hourCycle: "h23", hour: "numeric" });
   const wallH = +usFmtHour.formatToParts(new Date(Date.UTC(y, mo, d, 17))).find(p => p.type === "hour").value;
   const off = (wallH - 17) * 60; // 冬令 −300、夏令 −240（分鐘）
-  const C = NUM.casino.stock.us;
-  return (usOpenCache[day] = Date.UTC(y, mo, d, 0, C.open, 0) - off * 60000);
+  return (usOpenCache[key] = Date.UTC(y, mo, d, 0, T.open, 0) - off * 60000); // open 是負的 ＝ 前壹天晚上（夜盤 21:00 ＝ −180）；日光節約在週日凌晨換，週日 21:00 已經換好，偏移跟週壹壹樣
 }
 // 美股提早收盤日（NYSE：13:00 美東收）：感恩節（11 月第 4 個星期四）的隔天、12/24（星期一～四；星期五那年 12/25 是星期六，12/24 整天休市）、7/3（星期一～四；星期五那年 7/4 是星期六，7/3 整天休市）。
 // day 是 YYYY-MM-DD（美東的日期）。休市的整天（國定假日）資料裡本來就沒有，不用在這裡處理
@@ -60,13 +65,20 @@ export function usEarlyClose(day) {
 }
 // 這個市場那天盤中有幾分鐘（台股 len；美股平常 len、提早收盤日 earlyLen）
 export function mkLen(mk, day) {
-  const C = mk === "us" ? NUM.casino.stock.us : NUM.casino.stock.tw;
+  const C = mk === "us" ? usT(day) : NUM.casino.stock.tw;
   return mk === "us" && usEarlyClose(day) && C.earlyLen > 0 ? C.earlyLen : C.len;
 }
 // 美東現在是哪一天（YYYY-MM-DD）
 export function usNyDay(ms) {
   usFmtDay = usFmtDay || new Intl.DateTimeFormat("en-CA", { timeZone: US_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
   return usFmtDay.format(new Date(ms));
+}
+// 現在是美股的哪個交易日（決定 0186）：夜盤從前壹天美東 21:00 開始，所以 21:00 以後算隔天；隔天還沒有夜盤（since 以前）就照美東的日期
+export function usTradeDay(ms) {
+  const d0 = usNyDay(ms), C = NUM.casino.stock.us;
+  if (!(C.open < 0)) return d0;
+  const d1 = usNyDay(+ms - C.open * 60000);
+  return d1 !== d0 && usT(d1).open < 0 ? d1 : d0;
 }
 // 距離美東 day 那天開始交易幾分鐘（決定 0159：04:00 ＝ 0，09:30 正常盤 ＝ 330，16:00 ＝ 720；開始前是負的）。沒給時間回 null
 export function usIdx(t, day) {
@@ -142,7 +154,7 @@ export function twNeed(doc, idx, mk) {
   const LEN = mkLen(mk || "tw", doc && doc.day);
   if (doc && !doc.closed && doc.openIdx != null && NUM.casino.stock.direct && idx != null && idx > LEN && idx <= LEN + 2 && !doc.fin) return { kind: "fin", fetch: true }; // 收盤後再抓壹次：官方收盤價（台股 13:30 集合競價撮合後；平倉用）
   if (!doc || doc.closed || idx == null || idx < 0 || idx > LEN) return null;
-  if (doc.openIdx == null) return idx >= C.giveUp ? { kind: "giveup" } : { kind: "open", fetch: true };
+  if (doc.openIdx == null) return idx >= (mk === "us" ? usT(doc.day) : C).giveUp ? { kind: "giveup" } : { kind: "open", fetch: true };
   if (NUM.casino.stock.direct) return idx > doc.k ? { kind: "min", fetch: true } : null; // 直接用真實價：開盤後每分鐘抓壹次（doc.k ＝ 已經做到第幾分鐘）
   const j = doc.k + 1;
   if (j >= LEN / C.seg) return null;
@@ -202,7 +214,7 @@ export function twApply(doc, need, idx, got, secret, mk) {
     }
     if (NUM.casino.stock.direct) { // 直接用真實價：開盤那壹分鐘的價 ＝ 真實開盤價（沒有隨機、沒有橋）
       doc.k = idx; doc.last = {};
-      for (const id of IDS) if (okIds.includes(id)) { doc.last[id] = idx; doc.R[id] = { px: okPx(g[id].px) ? g[id].px : g[id].open, seg: idx }; doc.ser[id] = []; twPad(doc.ser[id], idx, twRound(doc.R[id].px / g[id].prev)); }
+      for (const id of IDS) if (okIds.includes(id)) { if (!(mk === "us" && Number.isFinite(+g[id].lag) && +g[id].lag > NUM.casino.stock.staleMin)) doc.last[id] = idx; else doc.stale[id] = true; doc.R[id] = { px: okPx(g[id].px) ? g[id].px : g[id].open, seg: idx }; doc.ser[id] = []; twPad(doc.ser[id], idx, twRound(doc.R[id].px / g[id].prev)); }
       return true;
     }
     return twSegment(doc, j, idx, null, secret, true, mk);
@@ -339,14 +351,16 @@ export function usParseNasdaq(json) {
 function usEtMs(dateText, h, mi) {
   const d = new Date(dateText + " 12:00 UTC"); if (!Number.isFinite(+d)) return null;
   const day = d.toISOString().slice(0, 10), o = usOpenMs(day); if (o == null) return null;
-  return o + ((h * 60 + mi) - NUM.casino.stock.us.open) * 60000;
+  return o + ((h * 60 + mi) - usT(day).open) * 60000;
 }
+export const US_NO_TRADE = 9999; // 這個時段還沒有成交：落後當成這麼多分鐘（文件裡存不了 Infinity）
 // 很多支的報價 → 跟 Yahoo 那條壹樣的 { id: { open, prev, px, lag } }；lag 取所有有成交的裡面最新那筆（資料源本身的延遲，跟 Yahoo 壹樣套到每壹支）
 export function usPreMerge(rows, nowMs) {
   const ids = Object.keys(rows).filter(id => rows[id] && rows[id].prev > 0);
   const ts = ids.map(id => rows[id].tradeMs).filter(Number.isFinite), lag = ts.length ? Math.max(0, (nowMs - Math.max(...ts)) / 60000) : 0;
-  const out = {};
-  for (const id of ids) out[id] = { open: rows[id].px, prev: rows[id].prev, px: rows[id].px, lag };
+  // ownLag（決定 0186）：每支用自己最後壹筆成交離現在多久；還沒成交（tradeMs 沒有）當 US_NO_TRADE 分鐘。整包最新那筆（lag）是資料源本身的延遲，自己的不會比它小
+  const own = !!NUM.casino.stock.us.ownLag, out = {};
+  for (const id of ids) out[id] = { open: rows[id].px, prev: rows[id].prev, px: rows[id].px, lag: own ? (Number.isFinite(rows[id].tradeMs) ? Math.round(Math.max(lag, (nowMs - rows[id].tradeMs) / 60000) * 100) / 100 : US_NO_TRADE) : lag };
   return out;
 }
 

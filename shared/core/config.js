@@ -646,7 +646,13 @@ export const NUM = {
       // earlyLen：美股提早收盤日（13:00 美東收，壹年約 3 天：感恩節隔天、聖誕夜、7 月 3 日；shared/stock/tw.js 的 usEarlyClose）那天盤中有幾分鐘（570 → 780 ＝ 210）
       // 盤前（決定 0159，翊文 11-26「博物館能加美股盤前交易嗎」「盤前可以開槓桿」，不做盤後）：open 改成 240（美東 04:00 盤前開始），len 720 ＝ 04:00～16:00；reg 330 ＝ 第幾分鐘起是正常盤（09:30）；
       //   earlyLen 540 ＝ 04:00～13:00；giveUp 360 ＝ 美東 10:00 還抓不到第壹個價就整天休市（跟沒有盤前時壹樣）；serKeep 前幾天的資料只留最近幾天的每分鐘價（掛單檢查只看前 1～2 天），其他天只留收盤，文件才不會太大
-      us: { open: 240, len: 720, earlyLen: 540, reg: 330, serKeep: 2, seg: 15, giveUp: 360, retry: 3, band: 10,
+      // 夜盤（決定 0186，翊文 12-08「遊戲裡也跟上」：真實美股 12-06 起每天交易 23 小時）：open 改成 −180（前壹天美東 21:00 夜盤開始，算隔天的交易日），len 1140 ＝ 21:00～隔天 16:00；
+      //   pre 420 ＝ 第幾分鐘起是盤前（04:00），reg 750 ＝ 第幾分鐘起是正常盤（09:30）；earlyLen 960 ＝ 到 13:00；giveUp 780 ＝ 美東 10:00。不做盤後（16:00～20:00）：冬令那段已經是下壹個遊戲日
+      //   since：哪個交易日起用新的時段；old：之前的日子的時段（存下來的分鐘編號是照那天的開始時間算的，讀舊日子要用舊的；shared/stock/tw.js 的 usT）
+      //   ownLag：夜盤、盤前每支看「自己」最後壹筆成交離現在多久（原本整包共用最新那筆）；這支超過 staleMin 分鐘沒成交就不算新價、再過 staleMin 分鐘暫停買賣。
+      //     不然收盤後出消息、夜盤還沒成交的那支，遊戲價停在收盤價，看著外面的報價就能先買（經濟系統的坑第三節）。false ＝ 退回共用
+      //   serKeep 2 → 1：壹天 1141 個價，留兩天會到 800 KB（上限 1 MiB）
+      us: { open: -180, len: 1140, earlyLen: 960, reg: 750, pre: 420, since: "2026-12-09", old: { open: 240, len: 720, earlyLen: 540, reg: 330, pre: 0, giveUp: 360 }, ownLag: true, serKeep: 1, seg: 15, giveUp: 780, retry: 3, band: 10,
         minSd: { greeneye: 0.09, redclaw: 0.15, nightindex: 0.05, silverapple: 0.05, flashcar: 0.09, squarewin: 0.06, bigshipport: 0.1, greenleafclinic: 0.11, quantumfrog: 0.19, smallcore: 0.19, messengerlab: 0.22, oldgamestore: 0.09, fingerbank: 0.11, betkingdom: 0.14, droidhive: 0.12, treadclub: 0.09, blockpark: 0.16, popcornhall: 0.14, blackgoldwell: 0.09, bluefireyard: 0.08, greenglowmine: 0.15, raremountain: 0.12, redcoppermine: 0.1, richsoilshop: 0.11, vaultbrick: 0.1, blackbarrel: 0.12, searchshop: 0.09, facehall: 0.08, boxyard: 0.08, bigindex: 0.04 },
         sd15: { greeneye: 0.37, redclaw: 0.62, nightindex: 0.19, silverapple: 0.19, flashcar: 0.37, squarewin: 0.26, bigshipport: 0.38, greenleafclinic: 0.45, quantumfrog: 0.76, smallcore: 0.74, messengerlab: 0.89, oldgamestore: 0.34, fingerbank: 0.44, betkingdom: 0.55, droidhive: 0.47, treadclub: 0.37, blockpark: 0.62, popcornhall: 0.54, blackgoldwell: 0.34, bluefireyard: 0.3, greenglowmine: 0.61, raremountain: 0.49, redcoppermine: 0.4, richsoilshop: 0.43, vaultbrick: 0.42, blackbarrel: 0.47, searchshop: 0.35, facehall: 0.3, boxyard: 0.32, bigindex: 0.13 } } },
     econ: { perDay: 3, rMax: 100, winAbove: 30, winPer: 30000, losePer: 10000, ticketPct: 8, lootPct: 55, budgetStart: 1000000000, freezeKeep: 20, budgetFloor: -100000000 }, // freezeKeep：博物館資金 ≤ 0（預算凍結）時，成功只撥平常的幾 %（11-13，沒錢就不再印錢；100 ＝ 不凍結）
