@@ -26,7 +26,7 @@ import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadView
 import { inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, sellPer, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
 import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
 import { actDone } from "../../panels/ui_story.js";
-import { SUB_TAB, moreSheet } from "./bank_more.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
+import { SUB_TAB, moreSheet } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
 
 const fp = casPx; // 股價（小數兩位；決定 0108）
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
@@ -347,21 +347,23 @@ function chart(s) {
   const ss = s.session, ls = ss && ss.state !== "open" && !(s.intraday || []).length && s.lastSession && (s.lastSession.ser || []).length > 1 ? s.lastSession : null;
   const pts = (ls ? ls.ser : ss ? s.intraday : s.hist) || [];
   const W = 240, H = 56, pad = 4, slots = ss ? ss.slots : pts.length, off = ls ? ls.from : ss ? ss.offset : 0;
-  let body = "";
+  let body = "", kInfo = null;
   if (pts.length > 1 && (ls || !(ss && ss.state === "noopen"))) {
     const pc = ls ? (ls.base > 0 ? ls.base : null) : ss && typeof s.chg === "number" && s.price > 0 && s.chg > -1 ? s.price / (1 + s.chg) : null, base = pc != null ? pc : pts[0]; // 昨天收盤
     const lo = Math.min(base, ...pts), hi = Math.max(base, ...pts), span = Math.max(1e-9, hi - lo);
     const xy = pts.map((p, i) => [pad + (off + i) / Math.max(1, slots - 1) * (W - 2 * pad), H - pad - (p - lo) / span * (H - 2 * pad)]);
     const up = ls ? pts[pts.length - 1] >= base : pc != null ? s.chg >= 0 : pts[pts.length - 1] >= pts[0], col = up ? "#FF8A78" : "#7FD39B", line = xy.map(p => p.map(n => n.toFixed(1)).join(",")).join(" "), last = xy[xy.length - 1], first = xy[0];
     const oy = H - pad - (base - lo) / span * (H - 2 * pad); // 昨天收盤的虛線（沒有漲跌資料時是第壹點）
-    body = `<line x1="${pad}" x2="${W - pad}" y1="${oy.toFixed(1)}" y2="${oy.toFixed(1)}" stroke="#A9B4C8" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><polygon points="${first[0].toFixed(1)},${H} ${line} ${last[0].toFixed(1)},${H}" fill="${col}" opacity=".18"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3" fill="${col}"/>`;
+    const bl = `<line x1="${pad}" x2="${W - pad}" y1="${oy.toFixed(1)}" y2="${oy.toFixed(1)}" stroke="#A9B4C8" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
+    if (stockKOn(ss)) kInfo = candleSvg(pts, off, slots, ss.step || 1, { W, H, pad, lo, span }); // K 線（預設）：翊文 12-08
+    body = bl + (kInfo ? kInfo.svg : `<polygon points="${first[0].toFixed(1)},${H} ${line} ${last[0].toFixed(1)},${H}" fill="${col}" opacity=".18"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3" fill="${col}"/>`);
   }
   const axis = ss ? h("div", { class: "bank-axis" }, h("span", null, ss.from), h("span", null, ss.mid), h("span", null, ss.to)) : null;
-  const label = (ss ? (ss.state === "open" ? `${ss.pre ? `盤前（正常盤 ${ss.reg} 開始）` : "盤中"}，每${ss.step > 1 ? ` ${ss.step} ` : ""}分鐘更新壹次${ss.at ? `，最新 ${ss.at}` : ""}。` : SESS_TEXT[ss.state](ss)) : "") + (ls ? `圖是上壹場（${ls.day.slice(5)}）的走勢。` : "");
+  const label = (ss ? (ss.state === "open" ? `${ss.pre ? `盤前（正常盤 ${ss.reg} 開始）` : "盤中"}，每${ss.step > 1 ? ` ${ss.step} ` : ""}分鐘更新壹次${ss.at ? `，最新 ${ss.at}` : ""}。` : SESS_TEXT[ss.state](ss)) : "") + (ls ? `圖是上壹場（${ls.day.slice(5)}）的走勢。` : "") + (kInfo ? `K 線每根 ${kInfo.mins} 分。` : "");
   if (!body && !ss) return null;
   return h("div", { class: "bank-chartbox" },
     h("div", { class: "bank-chart" + (ss && ss.state !== "open" ? " dim" : ""), role: "img", "aria-label": ss ? `走勢，${label}` : `走勢：從 ${fmt(pts[0])} 到 ${fmt(pts[pts.length - 1])}`, html: body ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${body}</svg>` : "" }, body ? null : h("p", { class: "bank-nochart" }, label)),
-    axis, ss ? h("p", { class: "bank-sess " + ss.state }, label) : null);
+    axis, body && ss ? chartTabs() : null, ss ? h("p", { class: "bank-sess " + ss.state }, label) : null);
 }
 // 買不了、賣不了的原因：壹次只講壹個（翊文 11-14：有錢卻壹直說「籌碼不夠」）
 function whyNoBuy(v, S, cur) {

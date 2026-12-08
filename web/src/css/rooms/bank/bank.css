@@ -871,3 +871,8 @@ body[data-screen="bank"] #room { background: none; }
 .bank-more-btn.off { opacity: .45; }
 .bank-more-btn .bank-ti svg { width: 16px; height: 16px; }
 .bank-more-close { justify-self: end; margin-top: 6px; }
+/* 股票走勢圖的畫法切換：K 線（預設）／走勢線（12-08） */
+.bank-ctfs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-width: 260px; }
+.bank-ctf { min-height: 40px; padding: 0 6px; border: 1px solid #D6B25E; border-radius: 8px; background: #142036; color: #F3DFA6; font: inherit; font-weight: 700; font-size: var(--type-small, .8125rem); cursor: pointer; }
+.bank-ctf.on { background: linear-gradient(180deg, #F0D995, #C8A25A); color: #1D2B45; }
+.bank-ctf:active { transform: translateY(1px); }
