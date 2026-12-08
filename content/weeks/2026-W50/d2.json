@@ -1,0 +1,320 @@
+{
+  "day": 2,
+  "date": "2026-12-08",
+  "holiday": null,
+  "recap": "水面浮起壹本帳，最後壹行還在寫。水底那排的手舉在嘴邊，你的手也是。",
+  "board": "B4 那本帳漂到階邊，最後壹行停了。圖書館禁書櫃多了壹本蓋著的書：《就任須知》。",
+  "books": [
+    {
+      "id": "2a",
+      "line": "w50-ledger",
+      "title": "停在那壹格",
+      "spine": "停格",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-ledger-stops-at-you",
+      "pages": [
+        "守夜的警衛在值班紀錄上寫：\n「下雨。外頭還在驗票，壹張壹張攤開，再看壹遍。」\n「有壹處看完，前後倒過來了。」",
+        "帳本漂到階邊。最後壹行停了，停在你看的那壹格。\n昨天墨還在往右走，今天不走了。",
+        "那壹格旁邊，多了壹行小字：「看完了，就輪到你念。」\n小字又小又整齊，跟畫上簽名「會計」的是同壹隻手。",
+        "往前翻，頁碼不是連著的。\n壹頁壹個號碼，中間跳過很多。\n最後這壹頁的號碼，墨也還沒乾。",
+        "警衛站在最後壹級台階上，沒有低頭看。\n回值班室之前，他在值班表上自己那壹欄，輕輕打了壹個勾。\n(你發現自己記得那壹格的位置，比記得自己的座號還清楚)"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d2a",
+      "kind": "read",
+      "book": "2a",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "postman",
+      "says": "帳本漂到階邊了。今天你自己下去讀，我不在階梯上等。",
+      "done": "讀到最後壹格了？地板縫今天沒有信。明天要是有，我替你收。"
+    },
+    {
+      "id": "d2b",
+      "kind": "show",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      },
+      "giver": "clerk",
+      "says": "特展又掛出那幅地板縫的畫。我小帳的規矩：那壹行，不擦、不問、不補。你去看。",
+      "done": "看完了？簽名的墨還沒乾。我小帳最後那壹行，今天也沒乾。"
+    },
+    {
+      "id": "d2c",
+      "kind": "spot",
+      "room": "underread",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "number",
+      "says": "叫號：地下肆樓，水邊。請聽，不要回答。",
+      "done": "叫號：……（號碼機吐出壹張紙，上面沒有號碼，只有壹格空白。）"
+    },
+    {
+      "id": "d2d",
+      "kind": "make",
+      "need": {
+        "顏色": "綠"
+      },
+      "reward": {
+        "mood": 1
+      },
+      "giver": "hall",
+      "says": "今天布朗尼日，烤盤切成九格。你做壹隻綠的佩佩，擺在烤盤旁邊。",
+      "done": "切好了九格。擺出來數，是十格。沒人說話，大家先吃。"
+    },
+    {
+      "id": "d2e",
+      "kind": "stockLook",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，去看壹眼集團股。綠眼那家說季帳要晚幾天才交。只看，不買。",
+      "done": "R。晚交的帳，跟 B4 那本壹樣，最後壹行還空著。……我是聽說的。"
+    },
+    {
+      "id": "d2f",
+      "kind": "lesson",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "scale",
+      "says": "上壹堂課。今天教念數：看到的數，不要念出聲。",
+      "done": "下課了。你剛剛嘴唇有動，我看見了。我沒記。"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [
+    {
+      "task": "w1",
+      "words": "外頭在驗票，壹張壹張攤開再看壹遍；B4 那本帳，停了。"
+    }
+  ],
+  "show": {
+    "title": "停住的那壹行",
+    "intro": "特展還掛在 B4 樓梯口對面：漂到階邊的帳、又掛出來的那幅地板縫，和布朗尼日的烤盤。",
+    "works": [
+      {
+        "id": "s2a",
+        "frame": "dark",
+        "fx": [],
+        "san": "0/1D2",
+        "clue": "c-sign-again",
+        "title": "又掛出來",
+        "lines": [
+          "畫著地板縫的那幅畫又掛出來。簽名「會計」墨還沒乾，跟帳本是同壹隻手。",
+          "縫邊的水紋，上次數是八圈、空壹格、再九圈。今天空的那壹格，水是滿的。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#241f1a'/>",
+          "<g stroke='#17130f' stroke-width='2'><path d='M0 50 H240 M0 105 H240 M0 160 H240 M0 215 H240 M0 270 H240'/></g>",
+          "<g stroke='#2f2821' stroke-width='1'><path d='M60 0 V50 M170 50 V105 M90 105 V160 M200 160 V215 M40 215 V270 M150 270 V300'/></g>",
+          "<ellipse cx='120' cy='150' rx='15' ry='6.3' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.86'/>",
+          "<ellipse cx='120' cy='150' rx='22' ry='9.2' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.83'/>",
+          "<ellipse cx='120' cy='150' rx='29' ry='12.2' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.80'/>",
+          "<ellipse cx='120' cy='150' rx='36' ry='15.1' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.76'/>",
+          "<ellipse cx='120' cy='150' rx='43' ry='18.1' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.72'/>",
+          "<ellipse cx='120' cy='150' rx='50' ry='21' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.69'/>",
+          "<ellipse cx='120' cy='150' rx='57' ry='23.9' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.66'/>",
+          "<ellipse cx='120' cy='150' rx='64' ry='26.9' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.62'/>",
+          "<ellipse cx='120' cy='150' rx='71' ry='29.8' fill='none' stroke='#a9d0de' stroke-width='2.2' opacity='0.9'/>",
+          "<ellipse cx='120' cy='150' rx='78' ry='32.8' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.55'/>",
+          "<ellipse cx='120' cy='150' rx='85' ry='35.7' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.52'/>",
+          "<ellipse cx='120' cy='150' rx='92' ry='38.6' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.48'/>",
+          "<ellipse cx='120' cy='150' rx='99' ry='41.6' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.44'/>",
+          "<ellipse cx='120' cy='150' rx='106' ry='44.5' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.41'/>",
+          "<ellipse cx='120' cy='150' rx='113' ry='47.5' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.38'/>",
+          "<ellipse cx='120' cy='150' rx='120' ry='50.4' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.34'/>",
+          "<ellipse cx='120' cy='150' rx='127' ry='53.3' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.30'/>",
+          "<ellipse cx='120' cy='150' rx='134' ry='56.3' fill='none' stroke='#7fa3b3' stroke-width='1.6' opacity='0.27'/>",
+          "<path d='M30 20 L58 70 L52 96 L84 128 L96 146 L122 152 L140 170 L150 204 L182 232 L196 280' stroke='#050505' stroke-width='4' fill='none'/>",
+          "<path d='M96 146 L122 152 L140 170' stroke='#9cc3d2' stroke-width='1' fill='none' opacity='.6'/>",
+          "<text x='176' y='288' font-size='15' fill='#4a5868' font-family='serif'>會計</text>",
+          "<path d='M178 291 Q190 293 206 290' stroke='#3a4a58' stroke-width='1.2' fill='none' opacity='.9'/>",
+          "<circle cx='205' cy='292' r='2' fill='#5a7a90' opacity='.8'/></svg>"
+        ]
+      },
+      {
+        "id": "s2b",
+        "frame": "dark",
+        "fx": [
+          "water"
+        ],
+        "san": "0/1D2",
+        "title": "階邊",
+        "lines": [
+          "帳本靠在最後壹級台階的邊上，壹半在水裡。",
+          "最後壹行停在壹格中間，旁邊多了壹行很小的字。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#0c1216'/>",
+          "<path d='M0 60 H240 V96 H0 Z' fill='#262b30'/><path d='M0 96 H240 V102 H0 Z' fill='#0a0d10'/>",
+          "<path d='M0 20 H240 V60 H0 Z' fill='#1d2125'/><path d='M0 56 H240 V60 H0 Z' fill='#0a0d10'/>",
+          "<rect x='0' y='102' width='240' height='198' fill='#0f1e27'/>",
+          "<g fill='none' stroke='#22404e' stroke-width='1' opacity='.7'><path d='M0 130 Q60 126 120 130 T240 130'/><path d='M0 170 Q60 166 120 170 T240 170'/><path d='M0 220 Q60 216 120 220 T240 220'/></g>",
+          "<g transform='rotate(-8 120 110)'><path d='M50 84 L120 90 L190 84 L190 136 L120 142 L50 136 Z' fill='#d8d0bb'/><path d='M120 90 V142' stroke='#958d78' stroke-width='2'/>",
+          "<g stroke='#6a6352' stroke-width='.8'><path d='M58 98 H112 M58 106 H112 M58 114 H112 M58 122 H112 M58 130 H112 M128 98 H182 M128 106 H182 M128 114 H182'/></g>",
+          "<g stroke='#6a6352' stroke-width='.8' fill='none'><rect x='128' y='118' width='14' height='9'/><rect x='142' y='118' width='14' height='9'/><rect x='156' y='118' width='14' height='9'/><rect x='170' y='118' width='12' height='9'/></g>",
+          "<rect x='142' y='118' width='14' height='9' fill='#b9a979' opacity='.55'/><path d='M128 122 H148' stroke='#141414' stroke-width='1.6'/><circle cx='149' cy='122' r='1.8' fill='#141414'/>",
+          "<path d='M144 131 H180' stroke='#2a2a2a' stroke-width='.6' stroke-dasharray='1.5 1'/></g>",
+          "<path d='M40 140 Q120 156 200 140 V150 Q120 166 40 150 Z' fill='#0f1e27' opacity='.85'/>",
+          "<g fill='#08121a' opacity='.9'><ellipse cx='70' cy='262' rx='12' ry='14'/><ellipse cx='120' cy='264' rx='12' ry='14'/><ellipse cx='170' cy='262' rx='12' ry='14'/></g>",
+          "<g stroke='#08121a' stroke-width='5' stroke-linecap='round'><path d='M76 254 L80 240'/><path d='M126 256 L130 242'/><path d='M176 254 L180 240'/></g>",
+          "<text x='18' y='292' font-size='11' fill='#7d8a8c' font-family='serif'>停在這壹格。</text></svg>"
+        ]
+      },
+      {
+        "id": "s2c",
+        "frame": "wood",
+        "fx": [],
+        "title": "九格的烤盤",
+        "lines": [
+          "布朗尼日。烤盤切成九格，壹格都沒少。",
+          "桌上另外擺著壹排。最邊上那塊，沒有人記得是誰放的。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#2a1d15'/>",
+          "<circle cx='190' cy='40' r='80' fill='#f3c27c' opacity='.10'/>",
+          "<rect x='10' y='170' width='220' height='120' fill='#6b4a30'/><rect x='10' y='170' width='220' height='6' fill='#835c3c'/>",
+          "<rect x='38' y='60' width='164' height='130' rx='6' fill='#8e8f94'/><rect x='46' y='68' width='148' height='114' rx='3' fill='#4a2c1c'/>",
+          "<g stroke='#2c180e' stroke-width='3'><path d='M95 68 V182 M145 68 V182 M46 106 H194 M46 144 H194'/></g>",
+          "<g fill='#5c3824' opacity='.8'><rect x='52' y='74' width='38' height='28'/><rect x='101' y='74' width='38' height='28'/><rect x='151' y='74' width='38' height='28'/><rect x='52' y='112' width='38' height='28'/><rect x='101' y='112' width='38' height='28'/><rect x='151' y='112' width='38' height='28'/><rect x='52' y='150' width='38' height='28'/><rect x='101' y='150' width='38' height='28'/><rect x='151' y='150' width='38' height='28'/></g>",
+          "<g fill='#c9a46a' opacity='.7'><circle cx='60' cy='80' r='1.5'/><circle cx='118' cy='120' r='1.5'/><circle cx='170' cy='160' r='1.5'/><circle cx='80' cy='158' r='1.2'/></g>",
+          "<g><rect x='30' y='212' width='34' height='26' fill='#4a2c1c'/><rect x='74' y='216' width='34' height='26' fill='#4a2c1c'/><rect x='118' y='212' width='34' height='26' fill='#4a2c1c'/><rect x='162' y='216' width='34' height='26' fill='#4a2c1c'/></g>",
+          "<rect x='200' y='246' width='30' height='24' fill='#4a2c1c' stroke='#c9a46a' stroke-width='1' stroke-dasharray='2 2'/>",
+          "<text x='18' y='292' font-size='11' fill='#d9be8f' font-family='serif'>九格，十塊。</text></svg>"
+        ]
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "underread",
+      "floor": 4,
+      "line": "w50-ledger",
+      "title": "水底念數的人",
+      "hint": "去 B4 樓梯口，趴在階邊聽水底",
+      "clue": "c-reader-mouth",
+      "intro": "帳本漂走以後，樓梯口的水面又平了。最底下那壹級台階，貼著水，冰的。",
+      "lines": [
+        "水面底下有人在念。地板敲壹下，他念壹個數。",
+        "你盯著那張嘴看了很久。它的嘴形，跟你的壹樣。"
+      ],
+      "mood": null,
+      "color": "藍",
+      "choices": [
+        {
+          "label": "趴在階邊，聽他念到哪裡",
+          "check": {
+            "type": "san",
+            "spec": "0/1D2"
+          },
+          "success": {
+            "text": "他念的數，跟帳本的頁碼壹樣，壹個號碼，跳過很多，再壹個號碼。念到某壹個，他停下來，嘴還張著。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你回過神，指節正敲在台階上，壹下，又壹下。水底那張嘴跟著念，念的是你的拍子。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "敲壹下地板",
+          "check": {
+            "type": "skill",
+            "skill": "幸運",
+            "mod": 0
+          },
+          "success": {
+            "text": "你敲了壹下，他念了壹個數。你不再敲，他也不再念，嘴形停在下壹個數的開頭。",
+            "insp": 2
+          },
+          "fail": {
+            "text": "你敲了壹下。舌尖上多了壹個數，不是你想的。你咬住，牙齒酸了很久。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "摀住嘴，往上退壹級",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "你退上壹級台階。水面平了，底下那張嘴還開著，等你退完。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 3
+      }
+    }
+  ],
+  "understand": [
+    {
+      "id": "u-m-accountant",
+      "need": [
+        "c-ledger-same-hand",
+        "c-ledger-stops-at-you",
+        "c-sign-again"
+      ],
+      "from": "水上的帳和畫上的簽名",
+      "text": "那本帳不是在記帳，是在點名。你看到的那壹格，輪到你念。",
+      "hint": "還差的那條，在階邊那本帳或又掛出來的那幅畫上",
+      "layer": "人",
+      "where": "B4 樓梯口",
+      "san": "0/1D3",
+      "successAside": "(你把嘴閉緊，闔上帳本)",
+      "failAside": "(你闔上帳本，才發現自己的嘴唇還在動)"
+    }
+  ],
+  "market": [
+    {
+      "title": "綠眼顯卡的季帳晚交",
+      "line": "綠眼顯卡說季帳要晚幾天才交，昨晚又往下走，城裡的科技攤位跟著退。",
+      "tone": "down",
+      "ref": [
+        "greeneye"
+      ]
+    },
+    {
+      "title": "夜光街連兩晚收低",
+      "line": "大家還在問那些會算的機器到底賺不賺錢，夜光街連兩晚收得低。",
+      "tone": "down",
+      "ref": [
+        "nightindex"
+      ]
+    },
+    {
+      "title": "閃電車行的親事不談了",
+      "line": "閃電車行跟壹家造火箭的店談了壹陣子合併，昨晚說不談了。",
+      "tone": "down",
+      "ref": [
+        "flashcar"
+      ]
+    },
+    {
+      "title": "全城大盤等那壹槌",
+      "line": "這週城裡的大錢莊要開會定利錢，大家先把手收著等。",
+      "tone": "flat",
+      "ref": [
+        "bigindex"
+      ]
+    }
+  ],
+  "usTalk": "昨夜櫃台的人把綠眼那欄的帳頁翻了又翻，說交帳的日子往後挪了。他沒擦那壹格，也沒問，只在旁邊點了壹個點。",
+  "casino": {
+    "note": "招領櫃檯那張帳頁最下面那行，今天也停了。停的地方，跟 B4 那本是同壹格。"
+  }
+}
