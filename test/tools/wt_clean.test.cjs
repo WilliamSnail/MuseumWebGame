@@ -25,4 +25,16 @@ assert.strictEqual(typeof plan, "function"); assert.ok(SESSION.test("wizardly-go
   assert.ok(isMerged("x", false, new Set(["x"])) && !isMerged("y", false, new Set(["x"])));
   assert.ok(src.indexOf('"branch", "-D"') > src.indexOf('"worktree", "prune"'), "工作副本收完再算分支");
 }
+{ // 12-08：工作副本放哪（主資料夾叫 main → 旁邊的 wt；不然 → .claude/worktrees），wt_clean 掃同一個地方；npm run wt 的 --name
+  const { wtBase, parseArgs, nameOk } = require("../../tools/dev/new_worktree.cjs"), { DIRS } = require("../../tools/dev/wt_clean.cjs");
+  assert.strictEqual(wtBase(path.join("X:", "dev", "main")), path.join("X:", "dev", "wt"));
+  assert.strictEqual(wtBase(path.join("X:", "MuseumWebGame")), path.join("X:", "MuseumWebGame", ".claude", "worktrees"));
+  assert.ok(DIRS.length >= 1 && DIRS.some(d => d.endsWith(path.join(".claude", "worktrees"))), "Claude Desktop 開的那個資料夾一定要掃");
+  assert.ok(/require\("\.\/new_worktree\.cjs"\)/.test(src), "放哪只寫一處：wt_clean 讀 new_worktree 的 wtBase");
+  assert.strictEqual(parseArgs(["--name", "econ", "--branch", "claude/拚經濟"]).name, "econ");
+  assert.strictEqual(parseArgs(["--name", "econ", "--remove"]).remove, true);
+  assert.throws(() => parseArgs(["--branch", "claude/a"]), /--name/); assert.throws(() => parseArgs(["--name", "a", "--dir", "b", "--branch", "claude/a"]), /只能給一個/);
+  for (const bad of ["a/b", "a\\b", "a b", "..", ""]) assert.ok(!nameOk(bad), bad); assert.ok(nameOk("uspost") && nameOk("美股盤後"));
+  assert.throws(() => parseArgs(["--name", "a/b", "--branch", "claude/a"]), /資料夾名字/);
+}
 console.log("清工作副本的測試都過了");
