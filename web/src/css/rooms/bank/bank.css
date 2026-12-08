@@ -860,6 +860,7 @@ body[data-screen="bank"] #room { background: none; }
   .bank-tabs .bank-tab-sub { display: none; }
   .bank-tabs .bank-tabbtn { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 4px; }
   .bank-tabs .bank-tabmore { display: inline-flex; gap: 4px; }
+  .bank-tabs .bank-tab-wide { flex-grow: 1.6; } /* 「外資帳戶」四個字：比兩個字的寬，不然字會擠出框（12-08） */
 }
 .mini-layer.bank-more-layer { align-items: flex-end; padding: 0; }
 .mini-card.bank-more { width: 100%; max-width: none; margin: 0; padding: 10px 16px 18px; border-radius: 14px 14px 0 0; border: 0; border-top: 2px solid var(--bank-gold, #D6B25E); background: #142036; color: var(--bank-text, #EEF1F6); display: grid; gap: 6px; }

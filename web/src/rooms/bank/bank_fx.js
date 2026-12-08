@@ -7,7 +7,7 @@ import { closeOnOutside, miniLayer, rerender } from "../../core/ui_core.js"; imp
 import { NET } from "../../core/net_firebase.js";
 import { fxChartPanel } from "./bank_fx_chart.js";
 import { fxFlags } from "./bank_fx_flags.js";
-import { fxKindTabs, money, spotPane } from "./bank_fxa.js"; // 外資帳戶開著才有「現貨」（決定 0177）
+import { fxKindTabs, fxaHint, money, spotPane } from "./bank_fxa.js"; // 外資帳戶開著才有「現貨」（決定 0177）
 import { NUM } from "../../../../shared/core/config.js";
 import { pickRow, ticketBox } from "./bank_ticket.js";
 import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js";
@@ -190,7 +190,7 @@ export function fxPane(v, kit) {
   const title = h("h2", { class: "bank-fx-title" }, "外匯（FX）"); // 頁籤維持「外匯」兩個字，頁面標題寫全（翊文 12-04）
   const phone = window.innerWidth < 761 || window.innerHeight < 501;
   if (v.fxa && UI.fxKind === "spot") return spotPane(v, kit, title);
-  const kinds = v.fxa ? fxKindTabs(kit) : null;
+  const kinds = v.fxa ? [fxKindTabs(kit), fxaHint(v.fxa)] : null; // 外資帳戶有外幣：多壹行指過去（12-08）
   const M = fxmOn(v) ? v.fxm : null; // 外匯保證金帳戶開著：新開的單走它，舊單留在最下面（決定 0179）
   if (M) { M.positions = M.positions || []; M.orders = M.orders || []; }
   const top = M ? (phone ? fxmMini(M) : h("div", { class: "bank-fxm-top" }, fxmPanel(kit, v, M, false))) : null; // 手機：一行摘要，點開才看完整帳戶
