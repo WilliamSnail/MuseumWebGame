@@ -45,14 +45,15 @@ export function casFxaBlocked(w, day) {
   const late = fxaIsBox(w && w.loan) && Array.isArray(w.loan.list) && w.loan.list.some(x => x && fxqDayOk(x.due) && fxqDayOk(day) && day > x.due);
   return w && (w.chips < 0 || late) ? CAS_FXA.owe : null;
 }
-// 外幣持有上限（籌碼）：照信用級數放大，跟槓桿本金上限同一個算法
-export const casFxaCapLimit = w => Math.floor(fxaCfg().capLimit * (100 + NUM.casino.stockLev.stepPct * casCreditLevel(w)) / 100);
+// 外幣持有上限（籌碼）：照信用級數放大，跟槓桿本金上限同一個算法。capLimit 0 ＝ 不設上限（決定 0189），回 0
+export const casFxaCapLimit = w => (fxaCfg().capLimit > 0 ? Math.floor(fxaCfg().capLimit * (100 + NUM.casino.stockLev.stepPct * casCreditLevel(w)) / 100) : 0);
+const FXA_NO_CAP = Number.MAX_SAFE_INTEGER; // 不設上限時「還能換進」給這個數（要能存成 JSON，不用 Infinity）
 // 現在算進上限的：手上和鎖住的外幣（不含美金槓桿保證金）照即時匯率，加上排著要換成外幣的籌碼（換匯、掛單；買美股、開槓桿的不算）
 export function fxaCap(w, house) {
   const F = casFxaFix(w), limit = casFxaCapLimit(w);
   const used = FXA_IDS.reduce((a, id) => a + casFxaTwd(house, id, F.bal[id] + F.hold[id] + fxmBalOf(w, id)), 0)
     + F.q.concat(F.o).filter(x => x.k === "swap" && x.from === "TWD").reduce((a, x) => a + fxaInt(x.lock), 0);
-  return { limit, used, left: Math.max(0, limit - used) };
+  return limit > 0 ? { limit, used, left: Math.max(0, limit - used) } : { limit: 0, used, left: FXA_NO_CAP, off: true }; // off：沒有上限，畫面不畫那一條
 }
 // 這一刻是第幾分鐘：今天最後一個價，和現在時間，取後面的（匯率還沒更新時，不讓單子撿到下單前就抓好的價）
 function fxaMinute(D, legs, day, t) {

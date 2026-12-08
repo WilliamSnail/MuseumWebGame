@@ -578,12 +578,12 @@ export const NUM = {
     fx: { on: true, levels: [[0, 20], [1, 30], [2, 40], [3, 50]], spread: { fx_usdtwd: 0.03, fx_jpytwd: 0.04, fx_eurusd: 0.02, fx_usdjpy: 0.02 }, orderDays: 7, minMargin: 1000, forcePct: 30, posLimit: 50000000, holdLev: 10, nightPct: 0.01, staleMin: 10, quoteMaxAgeSec: 100 }, // quoteMaxAgeSec 報價時間離抓的那一刻不超過幾秒才算新報價、才拿來成交（決定 0185；來源的時間只到分鐘，正常是 1～64 秒，兩分鐘前的舊價是 121 秒以上；設 0 退回「報價時間要比上一次新」的舊規則）；staleMin 這一對超過幾分鐘沒有新報價，才暫停下單和排換匯（單一分鐘不擋，成交照舊只用新價；12-07）；forcePct 外匯的強平線（保證金剩幾 %）、posLimit 外匯的本金上限（0 級，照 stockLev.stepPct 隨信用放大）：數值平衡 12-04 建議（股票是 50、5 億）
     // 外匯保證金帳戶（決定 0179、docs/規劃/經濟/外匯槓桿用外幣規劃.md 第九節）：haircut 外幣當擔保品打幾折（%，籌碼 100%）；強平線用 fx.forcePct（帳戶剩的錢 ≤ 初始保證金總和的幾 %），強平到回到 recoverPct % 以上為止
     fxm: { on: true, haircut: 90, recoverPct: 50, closeOld: true }, // closeOld：true ＝ 主錢包新的外匯單只能下在保證金帳戶（畫面改好才開）；帶單、跟單帳戶不受影響
-    // 外資帳戶（決定 0177、docs/規劃/經濟/外資帳戶規劃.md）。on 關著：規則、伺服器、畫面都照舊。spread 現貨一邊的價差（%），跟外匯一樣；minTwd 壹次最少換多少籌碼的量；capLimit 外幣持有上限（0 級，照 stockLev.stepPct 隨信用放大，只擋台幣換外幣）；buyPadPct 用籌碼掛美股買單多鎖的 %
+    // 外資帳戶（決定 0177、docs/規劃/經濟/外資帳戶規劃.md）。on 關著：規則、伺服器、畫面都照舊。spread 現貨一邊的價差（%），跟外匯一樣；minTwd 壹次最少換多少籌碼的量；capLimit 外幣持有上限（0 級，照 stockLev.stepPct 隨信用放大，只擋台幣換外幣；0 ＝ 不設上限，決定 0189：12-08 翊文拿掉，原本 5,000 萬）；buyPadPct 用籌碼掛美股買單多鎖的 %
     //   quietSpread（決定 0188）：美元兌台幣超過 fx.staleMin 分鐘沒有新報價時，台幣和美金之間（換匯、用籌碼買美股和開槓桿、賣了換回籌碼）照最後的匯率成交，價差改收這個 %；0 ＝ 關掉，沒有新報價就暫停。
     //   quietEndIdx：只做到遊戲日的第幾分鐘（05:00 起算，270 ＝ 09:30）；quietBackMin：最後壹個新報價最早可以在換日前幾分鐘（60 ＝ 04:00 以後）。
     //    也就是只在清晨來源沒報價的那壹段做；白天抓價壞掉照舊暫停（數值平衡 12-08：白天五小時動超過 0.53% 不罕見，玩家又看得到外面的價）。
     //   quietMaxMin：離最後壹個新報價超過這麼多分鐘就不照舊價換（長假、休市）。兩個數字的根據和下限在 npm run econ:check、test/sim/stock/sim_fx.cjs holes
-    fxa: { on: true, spread: { "USD-TWD": 0.03, "JPY-TWD": 0.04, "EUR-TWD": 0.05, "USD-JPY": 0.02, "EUR-USD": 0.02, "EUR-JPY": 0.04 }, orderDays: 7, minTwd: 1000, capLimit: 50000000, buyPadPct: 1, quietSpread: 0.5, quietMaxMin: 300, quietEndIdx: 270, quietBackMin: 60 },
+    fxa: { on: true, spread: { "USD-TWD": 0.03, "JPY-TWD": 0.04, "EUR-TWD": 0.05, "USD-JPY": 0.02, "EUR-USD": 0.02, "EUR-JPY": 0.04 }, orderDays: 7, minTwd: 1000, capLimit: 0, buyPadPct: 1, quietSpread: 0.5, quietMaxMin: 300, quietEndIdx: 270, quietBackMin: 60 },
     // stockLev.hold：留倉（決定 0172）哪些市場能留；twTaxPct 台股留倉單平倉的證交稅（當沖 0.15%）；usFeePct 美股留倉單開、平各多收的手續費（數值平衡 12-04）
     stockLev: { byMk: { tw: { interestPct: 0.02, borrowPct: 0.08, taxPct: 0.15 }, us: { interestPct: 0.02, borrowPct: 0.08, taxPct: 0 } }, maxLev: { in: 5, tw: 5, us: 5, grp: 5, fx: 50 }, hold: { on: true, mks: ["tw", "us", "fx"], twTaxPct: 0.3, usFeePct: 0.05 }, maxLagMin: 3, levByCredit: [[0, 2], [2, 3], [4, 5]], forcePct: 50, interestPct: 0.15, borrowPct: 0.3, opensDay: 0, coolMin: 0,
       posLimit: 500000000, profitCap: 10000000, stepPct: 20, houseExposePct: 20, houseFloor: 3000000,

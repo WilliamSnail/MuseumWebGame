@@ -136,9 +136,12 @@ T("帳內換匯：排隊、下壹個價成交、收價差；換成外幣算外�
   assert.strictEqual(s.w.fxm.bal.TWD, 0);
   assert.strictEqual(G.fxaOwned(s.w, "USD"), led(s, "USD"));
   assert.strictEqual(total(G, s), t0);
-  // 上限：外資帳戶放滿，保證金帳戶就不能再用籌碼換外幣
+  // 上限：外資帳戶放滿，保證金帳戶就不能再用籌碼換外幣（現在預設不設上限，決定 0189；這裡設回 5,000 萬測規則還在）
+  G.NUM.casino.fxa.capLimit = 50000000;
   const cap = G.casFxaCapLimit(s.w), s2 = world(G, 2); give(G, s2, "USD", Math.floor(cap / 33)); G.casFxmXfer(s2.w, s2.house, { dir: "in", cur: "TWD", amt: 1000000 }, D, s2.t(2));
   const r2 = G.casFxmSwap(s2.w, s2.house, { from: "TWD", to: "USD", amt: 1000000 }, D, s2.t(2)); assert.ok(!r2.ok, "上限合起來算：" + JSON.stringify(r2));
+  G.NUM.casino.fxa.capLimit = 0;
+  const r3 = G.casFxmSwap(s2.w, s2.house, { from: "TWD", to: "USD", amt: 1000000 }, D, s2.t(2)); assert.ok(r3.ok, "不設上限就能換：" + JSON.stringify(r3));
 });
 T("掛單：碰到才成交；取消下壹分鐘生效；到期退掉（沒有鎖錢）", G => {
   const s = world(G, 2); G.casFxmXfer(s.w, s.house, { dir: "in", cur: "TWD", amt: 5000000 }, D, s.t(2));

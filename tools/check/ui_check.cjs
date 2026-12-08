@@ -46,6 +46,7 @@ const SCREENS = [
   { id: "bank:股票", name: "銀行：股票（假伺服器）" },
   { id: "bank:外匯", name: "銀行：外匯（假伺服器）" },
   { id: "bank:股票:sell", name: "銀行：賣美股、平美金槓桿，選換回籌碼或留美金（假伺服器）" },
+  { id: "bank:外資帳戶", name: "銀行：外資帳戶（假伺服器）" },
   { id: "bank:股票:us", q: "fxa=quiet", name: "銀行：用籌碼買美股、匯率沒有新報價（假伺服器，決定 0188）" },
   { id: "bank:外匯:spot", q: "fxa=quiet", name: "銀行：現貨換匯、匯率沒有新報價（假伺服器，決定 0188）" },
   { id: "bank:跟單", name: "銀行：跟單（假伺服器）" },

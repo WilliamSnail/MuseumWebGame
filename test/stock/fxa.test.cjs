@@ -94,7 +94,18 @@ T("下單的檢查：同一種錢、看不懂、太少、不夠、沒新價、�
   s.sweep(3 + N); assert.strictEqual(s.w.fxa.q.length, 2, "一直沒新價：兩張都還排著");
   s.tick(4 + N); s.sweep(4 + N); assert.strictEqual(s.w.fxa.q.length, 0, "新價來了才成交");
 });
+T("上限設 0 ＝ 不設上限（決定 0189）：台幣換外幣不擋、「全部」換到籌碼用完、畫面拿到的是 off", G => {
+  G.NUM.casino.fxa.capLimit = 0;
+  const s = world(G), sw = a => G.casFxaSwap(s.w, s.house, a, D, s.t(2)), big = 50000000 * 4;
+  s.w.chips = big * 3;
+  assert.strictEqual(G.casFxaCapLimit(s.w), 0);
+  assert.ok(sw({ from: "TWD", to: "USD", amt: big }).ok, "超過原本的上限也能換");
+  const c = G.fxaCap(s.w, s.house); assert.strictEqual(c.limit, 0); assert.strictEqual(c.off, true); assert.ok(c.left > big * 1000 && Number.isSafeInteger(c.left));
+  const v = G.casFxaView(s.w, s.house, D, s.t(2)); assert.strictEqual(v.cap.limit, 0); assert.strictEqual(JSON.parse(JSON.stringify(v.cap)).left, c.left, "存成 JSON 不會變 null");
+  const had = s.w.chips; assert.ok(sw({ from: "TWD", to: "JPY", amt: "max" }).ok); assert.strictEqual(s.w.chips, 0, "全部：換到籌碼用完"); assert.ok(had > 0);
+});
 T("上限：只擋台幣換外幣、排著的算進去、隨信用放大", G => {
+  G.NUM.casino.fxa.capLimit = 50000000; // 現在預設不設上限（決定 0189）；規則還在，設回正數就有
   const s = world(G), lim = G.NUM.casino.fxa.capLimit, sw = a => G.casFxaSwap(s.w, s.house, a, D, s.t(2));
   assert.ok(!sw({ from: "TWD", to: "USD", amt: lim + 1 }).ok);
   assert.ok(sw({ from: "TWD", to: "USD", amt: "max" }).ok);
@@ -193,7 +204,7 @@ T("排給別的系統：buy 換好交給 fill；ready 不過整張取消退回�
   G.FXA_FILL.buy = { ready: () => (ok ? true : "收盤了"), fill: (w, house, q, usd) => { seen.push([q.sid, usd, q.lock]); G.fxaSpend(w, house, "USD", usd, "testBuy"); return ["買到了"]; } };
   const q = a => G.casFxaQueue(s.w, s.house, Object.assign({ kind: "buy", from: "TWD", to: "USD", amt: 330000, sid: "x", name: "甲", n: 3 }, a), D, s.t(s.m));
   assert.ok(!q({ from: "USD" }).ok); assert.ok(!q({ amt: s.w.chips + 1 }).ok);
-  const big = world(G);
+  G.NUM.casino.fxa.capLimit = 50000000; const big = world(G);
   assert.ok(G.casFxaQueue(big.w, big.house, { kind: "lev", from: "TWD", to: "USD", amt: G.NUM.casino.fxa.capLimit + 1000 }, D, big.t(2)).ok, "不受外幣上限");
   const r = q(); assert.ok(r.ok, r.reason); assert.strictEqual(r.q.n, 3);
   s.tick(3); s.sweep(3);
