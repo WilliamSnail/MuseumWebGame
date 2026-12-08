@@ -267,8 +267,10 @@ function holes() {
     console.log(`ℹ 對照　同一個報價時間連兩分鐘（離現在 61 秒、價是新的）：${p ? "成交在 " + p.entry + "（新規則算新報價）" : "不成交（舊規則）"}`); });
   // 12-08 決定 0188：超過 staleMin 分鐘沒有新報價，台幣和美金之間照最後的匯率成交、價差 quietSpread。
   //  洞的樣子：遊戲裡的價停住，外面（別的報價來源）已經動了 move%；照舊價換進美金，等新報價出來換回籌碼
+  //  外幣持有上限 12-08 拿掉了（決定 0189，capLimit 0）：沒有上限時拿 REF 這麼多來算，賺賠跟金額成正比
+  const REF = 50000000;
   const trip = (move, tweak) => run(G => { if (tweak) tweak(G);
-    const s = world(G), N = G.NUM.casino.fx.staleMin, c0 = s.w.chips, amt = G.NUM.casino.fxa.capLimit, up = 33 * (1 + move / 100), sweep = m => G.casFxaSweep(s.w, s.house, D, at(m));
+    const s = world(G), N = G.NUM.casino.fx.staleMin, capped = G.NUM.casino.fxa.capLimit > 0, amt = capped ? G.NUM.casino.fxa.capLimit : REF, c0 = (s.w.chips = Math.max(s.w.chips, amt)), up = 33 * (1 + move / 100), sweep = m => G.casFxaSweep(s.w, s.house, D, at(m));
     for (let m = 3; m <= 3 + N; m++) s.tick(m, null);
     const r = G.casFxaSwap(s.w, s.house, { from: "TWD", to: "USD", amt }, D, at(3 + N));
     s.tick(4 + N, null); sweep(4 + N);
@@ -276,11 +278,11 @@ function holes() {
     s.tick(5 + N, up); sweep(5 + N);
     if (s.w.fxa && s.w.fxa.bal.USD > 0) G.casFxaSwap(s.w, s.house, { from: "USD", to: "TWD", amt: "max" }, D, at(5 + N));
     s.tick(6 + N, up); sweep(6 + N);
-    return { ok: !!r.ok, quiet, got: Math.round(s.w.chips - c0), amt, qs: G.NUM.casino.fxa.quietSpread, ns: G.NUM.casino.fxa.spread["USD-TWD"] }; });
+    return { ok: !!r.ok, quiet, capped, got: Math.round(s.w.chips - c0), amt, qs: G.NUM.casino.fxa.quietSpread, ns: G.NUM.casino.fxa.spread["USD-TWD"] }; });
   const num = n => n.toLocaleString("en-US"), SEEN = 0.457; // 611 個交易日（Yahoo 60 分鐘線，台北 05:00 到 09:00）頭到尾最大的變動
   const base = trip(SEEN);
   say(base.got > 0, "沒有新報價時照舊價換美金，等新報價出來換回（看別的來源知道外面已經動了）",
-    `外面動 ${SEEN}%（611 天裡最大）：上限 ${num(base.amt)} 籌碼全換，${base.quiet ? "照舊價成交" : "沒成交"}，來回淨 ${num(base.got)}。要動超過 ${(base.qs + base.ns).toFixed(2)}% 才有賺（價差 ${base.qs}% ＋ 換回 ${base.ns}%）`);
+    `外面動 ${SEEN}%（611 天裡最大）：${base.capped ? "上限 " + num(base.amt) + " 籌碼全換" : "沒有上限，拿 " + num(base.amt) + " 籌碼換（賺賠跟金額成正比）"}，${base.quiet ? "照舊價成交" : "沒成交"}，來回淨 ${num(base.got)}。要動超過 ${(base.qs + base.ns).toFixed(2)}% 才有賺（價差 ${base.qs}% ＋ 換回 ${base.ns}%）`);
   for (const mv of [0.2, 0.6, 1]) { const x = trip(mv); console.log(`ℹ 對照　外面動 ${mv}%：來回淨 ${num(x.got)}${x.got > 0 ? "（611 天裡頭到尾沒有動這麼多的；中間高低差超過 0.5% 的有 5 天、最大 0.834%）" : ""}`); }
   { const x = trip(SEEN, G => { G.NUM.casino.fxa.quietSpread = 0; }); console.log(`ℹ 對照　關掉（quietSpread 0，12-08 以前）：${x.ok ? "排得進去" : "不能下單"}，來回淨 ${num(x.got)}`); }
   { const x = trip(1, G => { G.NUM.casino.fxa.quietSpread = G.NUM.casino.fxa.spread["USD-TWD"]; }); console.log(`ℹ 對照　要是沒報價時只收平常的價差：外面動 1% 來回淨 ${num(x.got)}（所以這時候的價差要比這段時間會動的幅度大）`); }

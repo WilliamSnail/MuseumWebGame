@@ -64,6 +64,7 @@ console.log("\n== 4. 外幣持有上限（籌碼值）：保證金帳戶裡的�
 console.log("信用｜外幣持有上限｜外匯保證金總和上限｜不算進去：外幣最多放多少｜算進去：外幣最多放多少");
 for (const lv of [0, 10]) {
   const k = 1 + LV.stepPct * lv / 100, cap = FXA.capLimit * k, pos = FX.posLimit * k;
+  if (!(cap > 0)) { console.log(`${lv} 級｜不設上限（決定 0189，capLimit 0）｜${fmt(pos)}｜不設上限｜不設上限`); continue; }
   console.log(`${lv} 級｜${fmt(cap)}｜${fmt(pos)}｜${fmt(cap + pos / 0.9)}（外資帳戶 ${fmt(cap)} ＋ 保證金帳戶 ${fmt(pos / 0.9)}）｜${fmt(cap)}`);
 }
 

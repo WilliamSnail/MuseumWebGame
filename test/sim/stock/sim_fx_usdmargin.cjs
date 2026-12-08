@@ -45,7 +45,7 @@ console.log("\n== 4. 一個人最多放多少美金（籌碼值）");
 console.log("信用｜美金餘額上限｜美股美金保證金（股票本金上限）｜歐元／美元美金保證金（外匯本金上限）");
 for (const lv of [0, 10]) {
   const k = 1 + LV.stepPct * lv / 100;
-  console.log(`${lv} 級｜${fmt(FXA.capLimit * k)}｜${fmt(LV.posLimit * k)}｜${fmt(FX.posLimit * k)}`);
+  console.log(`${lv} 級｜${FXA.capLimit > 0 ? fmt(FXA.capLimit * k) : "不設上限（決定 0189）"}｜${fmt(LV.posLimit * k)}｜${fmt(FX.posLimit * k)}`);
 }
 console.log("\n外幣保證金打折：美元／台幣假設一次跌 1%／3%／8% 時，打九折的保證金還蓋得住嗎");
 for (const d of [0.01, 0.03, 0.08, 0.12]) console.log(`跌 ${pct(d, 0)}｜${1 - d >= 0.9 ? "蓋得住" : "蓋不住，差 " + pct(0.9 - (1 - d), 0)}`);
