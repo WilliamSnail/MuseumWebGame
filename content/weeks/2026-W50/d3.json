@@ -1,0 +1,389 @@
+{
+  "day": 3,
+  "date": "2026-12-09",
+  "holiday": null,
+  "recap": "帳本最後壹行停在你看的那格，旁邊寫著：「看完了，就輪到你念。」",
+  "board": "上週值班表打勾的那格，寫上了：「守夜的警衛」。睡不好的人，今晚別去 B4。",
+  "books": [
+    {
+      "id": "3a",
+      "line": "w50-ledger",
+      "title": "只剩壹個字的章",
+      "spine": "守字章",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-night-stamp-shou",
+      "pages": [
+        "守夜的警衛在值班紀錄上寫：\n「晴，熱。外頭還在驗票。有壹處，投進去的比領出去的多壹張。」\n「沒有人說得出，多的那張是誰的。」",
+        "早上，值班表打勾的那壹格多了幾個字：「守夜的警衛」。\n警衛說不是他寫的。\n墨是濕的。跟 B4 那本帳最後壹行，同壹種濕。",
+        "警衛把歷任的排班表攤開。夜班那壹欄，從第壹任到現任，蓋的是同壹枚章，章面磨到只剩壹個「守」字。",
+        "館長那壹欄，每壹任的名字都不壹樣。\n夜班那壹欄，章壹格比壹格淡，蓋的位置壹格比壹格低。",
+        "「寫我壹個就夠了。」警衛看著值班表說。他把手電筒換了新電池。\n(他換下來的舊電池，你數了兩遍。兩遍都多壹顆)"
+      ]
+    },
+    {
+      "id": "3b",
+      "line": "w50-ledger",
+      "title": "三格的舊表",
+      "spine": "三格表",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-three-cell-form",
+      "pages": [
+        "館長室的書桌有三個抽屜。\n上面兩個是空的，最下面那個拉開壹半，卡住了。",
+        "館長室抽屜裡有壹疊舊表，印著三格：前壹位、名牌、後壹位。後壹位都空著，前壹位的字跡每張不壹樣。",
+        "有的字很工整。有的寫得很用力，筆尖把紙戳破了。\n最下面那張最舊，紙角軟得像布。",
+        "警衛站在館長室門外，沒有進來。\n「那是館長的抽屜，」他說，「我不開。」\n(你把那疊表放回去。抽屜推不到底，差了壹指寬)"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d3a",
+      "kind": "read",
+      "book": "3a",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "postman",
+      "says": "今天有壹封信，收件人欄寫「下壹位」。我照送。你先去讀警衛的排班表。",
+      "done": "讀完了？那封信沒人收，我放在信箱最裡面了。明天再看看。"
+    },
+    {
+      "id": "d3b",
+      "kind": "show",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      },
+      "giver": "clerk",
+      "says": "特展今天掛歷任館長。你去看，看畫框底下的地板。",
+      "done": "看完了？我小帳今天只記壹行：地板，兩小塊。不擦。"
+    },
+    {
+      "id": "d3c",
+      "kind": "make",
+      "need": {
+        "顏色": "綠"
+      },
+      "reward": {
+        "mood": 1
+      },
+      "giver": "hall",
+      "says": "今天糕點日，我烤了壹盤小酥餅。你做壹隻綠的佩佩，擺在盤子旁邊。",
+      "done": "酥餅分完了，剛好每人壹塊。警衛那塊沒拿，留在盤子邊上。"
+    },
+    {
+      "id": "d3d",
+      "kind": "fuse",
+      "n": 1,
+      "reward": {
+        "insp": 1
+      },
+      "giver": "scale",
+      "says": "去融合室融合壹次。融之前我秤壹下，融之後再秤壹下。",
+      "done": "秤好了。融完的比融之前重壹點點。我沒記。"
+    },
+    {
+      "id": "d3e",
+      "kind": "casino",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，今晚招領櫃檯對帳夜。荷官對壹頁、發壹手，你去打壹手，只看牌。",
+      "done": "R。荷官對到最後壹頁，停住，沒有念。……我沒去，是聽說的。"
+    },
+    {
+      "id": "d3f",
+      "kind": "board",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "number",
+      "says": "叫號：公佈欄，壹位。請看，不要回答。",
+      "done": "叫號：……（號碼機吐出壹張紙，號碼只印了壹半。）"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [
+    {
+      "task": "w2",
+      "words": "夜班那壹欄的章，從第壹任蓋到現任，磨得只剩壹個「守」字。"
+    }
+  ],
+  "show": {
+    "title": "歷任館長",
+    "intro": "特展掛在 B1 館長室外面的走廊：歷任館長的肖像、攤開的排班表，和又掛回來的打算盤的背影。",
+    "works": [
+      {
+        "id": "s3a",
+        "frame": "gold",
+        "fx": [],
+        "san": "0/1D2",
+        "clue": "c-portrait-heel-shine",
+        "title": "歷任館長",
+        "lines": [
+          "歷任館長的肖像底下，地板都磨亮了兩小塊，是蹲著時腳跟的位置。",
+          "畫框壹幅比壹幅新，掛得壹幅比壹幅低。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#2a2119'/>",
+          "<rect x='0' y='0' width='240' height='220' fill='#3a2d22'/>",
+          "<g stroke='#2e241b' stroke-width='1' opacity='.7'><path d='M0 40 H240 M0 90 H240 M0 140 H240 M0 190 H240'/></g>",
+          "<rect x='0' y='220' width='240' height='80' fill='#1e1813'/><path d='M0 220 H240' stroke='#0f0c09' stroke-width='3'/>",
+          "<rect x='10' y='30' width='46' height='62' fill='#b08a3a'/><rect x='14' y='34' width='38' height='54' fill='#5a4a38'/>",
+          "<ellipse cx='33' cy='56' rx='9' ry='11' fill='#8c7a62' opacity='.45'/><path d='M18 88 Q33 64 48 88Z' fill='#3b2f24' opacity='.8'/>",
+          "<rect x='25' y='96' width='16' height='5' fill='#c9b48a' opacity='.6'/>",
+          "<ellipse cx='25' cy='252' rx='7' ry='3' fill='#d8c9a6' opacity='.55'/><ellipse cx='41' cy='252' rx='7' ry='3' fill='#d8c9a6' opacity='.55'/>",
+          "<rect x='68' y='48' width='46' height='62' fill='#b08a3a'/><rect x='72' y='52' width='38' height='54' fill='#61503c'/>",
+          "<ellipse cx='91' cy='74' rx='9' ry='11' fill='#8c7a62' opacity='.45'/><path d='M76 106 Q91 82 106 106Z' fill='#3b2f24' opacity='.8'/>",
+          "<rect x='83' y='114' width='16' height='5' fill='#c9b48a' opacity='.6'/>",
+          "<ellipse cx='83' cy='252' rx='7' ry='3' fill='#d8c9a6' opacity='.55'/><ellipse cx='99' cy='252' rx='7' ry='3' fill='#d8c9a6' opacity='.55'/>",
+          "<rect x='126' y='66' width='46' height='62' fill='#b08a3a'/><rect x='130' y='70' width='38' height='54' fill='#6a5842'/>",
+          "<ellipse cx='149' cy='92' rx='9' ry='11' fill='#8c7a62' opacity='.45'/><path d='M134 124 Q149 100 164 124Z' fill='#3b2f24' opacity='.8'/>",
+          "<rect x='141' y='132' width='16' height='5' fill='#c9b48a' opacity='.6'/>",
+          "<ellipse cx='141' cy='252' rx='7' ry='3' fill='#d8c9a6' opacity='.55'/><ellipse cx='157' cy='252' rx='7' ry='3' fill='#d8c9a6' opacity='.55'/>",
+          "<rect x='184' y='84' width='46' height='62' fill='#b08a3a'/><rect x='188' y='88' width='38' height='54' fill='#735f48'/>",
+          "<ellipse cx='207' cy='110' rx='9' ry='11' fill='#8c7a62' opacity='.45'/><path d='M192 142 Q207 118 222 142Z' fill='#3b2f24' opacity='.8'/>",
+          "<rect x='199' y='150' width='16' height='5' fill='#c9b48a' opacity='.6'/>",
+          "<ellipse cx='199' cy='252' rx='7' ry='3' fill='#d8c9a6' opacity='.55'/><ellipse cx='215' cy='252' rx='7' ry='3' fill='#d8c9a6' opacity='.55'/>",
+          "<path d='M0 260 Q120 248 240 262' stroke='#000' stroke-width='1' fill='none' opacity='.3'/>",
+          "<text x='16' y='290' font-size='11' fill='#bfae8a' font-family='serif'>腳跟的位置，磨亮了。</text></svg>"
+        ]
+      },
+      {
+        "id": "s3b",
+        "frame": "plain",
+        "fx": [],
+        "title": "攤開的排班表",
+        "lines": [
+          "夜班那壹欄，壹格壹個章，從上到下都是同壹個「守」字。",
+          "最下面那格沒有蓋章，是用筆寫的。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#14110e'/>",
+          "<rect x='30' y='18' width='180' height='262' fill='#d9ccab'/><rect x='30' y='18' width='180' height='262' fill='none' stroke='#8a7a58' stroke-width='2'/>",
+          "<path d='M120 18 V280 M30 44 H210' stroke='#6d5f44' stroke-width='1.2'/>",
+          "<text x='58' y='36' font-size='13' fill='#3d3324' font-family='serif'>館長</text><text x='148' y='36' font-size='13' fill='#3d3324' font-family='serif'>夜班</text>",
+          "<path d='M30 70 H210' stroke='#9c8c6a' stroke-width='.8'/>",
+          "<path d='M44 59 q7 -5 20 0 t12 2' stroke='#4a3f2e' stroke-width='1.3' fill='none'/>",
+          "<g opacity='0.90'><rect x='150.0' y='48.0' width='20' height='18' fill='none' stroke='#a3302a' stroke-width='2'/><text x='152.5' y='62.0' font-size='14' fill='#a3302a' font-family='serif'>守</text></g>",
+          "<path d='M30 96 H210' stroke='#9c8c6a' stroke-width='.8'/>",
+          "<path d='M44 85 q9 -5 27 0 t16 2' stroke='#4a3f2e' stroke-width='1.3' fill='none'/>",
+          "<g opacity='0.81'><rect x='151.2' y='74.5' width='20' height='18' fill='none' stroke='#a3302a' stroke-width='2'/><text x='153.7' y='88.5' font-size='14' fill='#a3302a' font-family='serif'>守</text></g>",
+          "<path d='M30 122 H210' stroke='#9c8c6a' stroke-width='.8'/>",
+          "<path d='M44 111 q11 -5 34 0 t20 2' stroke='#4a3f2e' stroke-width='1.3' fill='none'/>",
+          "<g opacity='0.72'><rect x='152.4' y='101.0' width='20' height='18' fill='none' stroke='#a3302a' stroke-width='2'/><text x='154.9' y='115.0' font-size='14' fill='#a3302a' font-family='serif'>守</text></g>",
+          "<path d='M30 148 H210' stroke='#9c8c6a' stroke-width='.8'/>",
+          "<path d='M44 137 q14 -5 41 0 t25 2' stroke='#4a3f2e' stroke-width='1.3' fill='none'/>",
+          "<g opacity='0.63'><rect x='153.6' y='127.4' width='20' height='18' fill='none' stroke='#a3302a' stroke-width='2'/><text x='156.1' y='141.4' font-size='14' fill='#a3302a' font-family='serif'>守</text></g>",
+          "<path d='M30 174 H210' stroke='#9c8c6a' stroke-width='.8'/>",
+          "<path d='M44 163 q9 -5 26 0 t16 2' stroke='#4a3f2e' stroke-width='1.3' fill='none'/>",
+          "<g opacity='0.54'><rect x='154.8' y='153.9' width='20' height='18' fill='none' stroke='#a3302a' stroke-width='2'/><text x='157.3' y='167.9' font-size='14' fill='#a3302a' font-family='serif'>守</text></g>",
+          "<path d='M30 200 H210' stroke='#9c8c6a' stroke-width='.8'/>",
+          "<path d='M44 189 q11 -5 33 0 t20 2' stroke='#4a3f2e' stroke-width='1.3' fill='none'/>",
+          "<g opacity='0.45'><rect x='156.0' y='180.4' width='20' height='18' fill='none' stroke='#a3302a' stroke-width='2'/><text x='158.5' y='194.4' font-size='14' fill='#a3302a' font-family='serif'>守</text></g>",
+          "<path d='M30 226 H210' stroke='#9c8c6a' stroke-width='.8'/>",
+          "<path d='M44 215 q13 -5 40 0 t24 2' stroke='#4a3f2e' stroke-width='1.3' fill='none'/>",
+          "<g opacity='0.36'><rect x='157.2' y='206.9' width='20' height='18' fill='none' stroke='#a3302a' stroke-width='2'/><text x='159.7' y='220.9' font-size='14' fill='#a3302a' font-family='serif'>守</text></g>",
+          "<path d='M30 252 H210' stroke='#9c8c6a' stroke-width='.8'/>",
+          "<path d='M44 241 q8 -5 25 0 t15 2' stroke='#4a3f2e' stroke-width='1.3' fill='none'/>",
+          "<g opacity='0.27'><rect x='158.4' y='233.4' width='20' height='18' fill='none' stroke='#a3302a' stroke-width='2'/><text x='160.9' y='247.4' font-size='14' fill='#a3302a' font-family='serif'>守</text></g>",
+          "<path d='M30 278 H210' stroke='#9c8c6a' stroke-width='.8'/>",
+          "<path d='M44 267 q11 -5 32 0 t19 2' stroke='#4a3f2e' stroke-width='1.3' fill='none'/>",
+          "<path d='M132 268 q8 -6 14 0 t14 -1 t12 2 t14 -2' stroke='#1c1712' stroke-width='1.6' fill='none'/>",
+          "<path d='M128 272 l6 4 l10 -10' stroke='#1c1712' stroke-width='1.2' fill='none' opacity='.6'/>",
+          "<text x='34' y='295' font-size='11' fill='#a89a7a' font-family='serif'>最下面那格，是寫的。</text></svg>"
+        ]
+      },
+      {
+        "id": "s3c",
+        "frame": "wood",
+        "fx": [],
+        "san": "0/1D3",
+        "title": "打算盤的背影",
+        "lines": [
+          "上個月那幅打算盤的背影，又掛回來了。算盤最右邊那壹檔，還是多壹顆。",
+          "理智低的人回來說：背影的肩膀轉過來了壹點，往你站的這邊。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#1a1816'/>",
+          "<circle cx='120' cy='120' r='110' fill='#3a3128' opacity='.25'/>",
+          "<path d='M76 300 L82 192 Q118 158 160 186 L168 300Z' fill='#2c2926'/>",
+          "<path d='M140 176 Q164 178 170 196 L162 214 Q150 196 138 190Z' fill='#3b3631'/>",
+          "<circle cx='124' cy='156' r='22' fill='#2c2926'/><path d='M138 146 Q146 156 140 170' stroke='#45403a' stroke-width='3' fill='none'/>",
+          "<rect x='40' y='214' width='160' height='62' fill='#6b4a2a' stroke='#c9b48a' stroke-width='2'/>",
+          "<g stroke='#c9b48a' stroke-width='2'><line x1='40' y1='232' x2='200' y2='232'/></g>",
+          "<g stroke='#3a2a1a' stroke-width='2'><line x1='60' y1='214' x2='60' y2='276'/><line x1='84' y1='214' x2='84' y2='276'/><line x1='108' y1='214' x2='108' y2='276'/><line x1='132' y1='214' x2='132' y2='276'/><line x1='156' y1='214' x2='156' y2='276'/><line x1='180' y1='214' x2='180' y2='276'/></g>",
+          "<g fill='#e9e1cc'><circle cx='60' cy='224' r='6'/><circle cx='84' cy='224' r='6'/><circle cx='108' cy='224' r='6'/><circle cx='132' cy='224' r='6'/><circle cx='156' cy='224' r='6'/><circle cx='180' cy='224' r='6'/><circle cx='180' cy='245' r='6'/><circle cx='180' cy='258' r='6'/><circle cx='180' cy='270' r='6'/></g>",
+          "<text x='20' y='292' font-size='11' fill='#8d8a80' font-family='serif'>肩膀，轉過來壹點。</text></svg>"
+        ]
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "drawerform",
+      "floor": 1,
+      "line": "w50-ledger",
+      "title": "館長室的抽屜",
+      "hint": "去 B1 館長室，拉開最下面那個抽屜",
+      "clue": "c-form-next-warm",
+      "intro": "館長室的書桌，最下面那個抽屜拉開壹半。裡面是壹疊舊表，每張印著三格。",
+      "lines": [
+        "抽屜裡最上面那張表，「後壹位」那壹格摸起來是溫的。",
+        "其他幾格，都是涼的。"
+      ],
+      "mood": null,
+      "color": "黑",
+      "choices": [
+        {
+          "label": "壹張壹張翻過去",
+          "check": {
+            "type": "skill",
+            "skill": "偵查",
+            "mod": 0
+          },
+          "success": {
+            "text": "前壹位那格的字，張張不同。翻到最底下，那張的紙軟得像布。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你翻到第九張，手指還在往下翻。抽屜裡只有八張。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "把手掌壓在「後壹位」那格",
+          "check": {
+            "type": "san",
+            "spec": "0/1D3"
+          },
+          "success": {
+            "text": "溫度慢慢退了。紙上留下壹個濕的掌印，很快就乾了。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你把手抽回來。手掌攤在桌上，掌心朝上，壹直沒有收回去。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "把抽屜推回去",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "抽屜推不到底，差壹指寬。你沒有再推。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 3
+      }
+    },
+    {
+      "id": "writerup",
+      "floor": 4,
+      "line": "w50-ledger",
+      "title": "抬起頭的那個",
+      "hint": "去 B4 樓梯口，看水底寫帳的那個",
+      "intro": "帳本漂到階邊以後，樓梯口的水面只剩壹圈壹圈的紋。水底寫帳的那個，今天沒有在寫。",
+      "lines": [
+        "水底寫帳的抬起頭，嘴張開，裡面壹排壹排全是正字。水面平了。"
+      ],
+      "mood": null,
+      "color": "藍",
+      "choices": [
+        {
+          "label": "數他嘴裡的正字",
+          "check": {
+            "type": "san",
+            "spec": "0/1D2"
+          },
+          "success": {
+            "text": "你數到第四排就停了。每壹排，都少最後壹筆。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你回過神，自己的嘴也張著。舌尖在上顎畫了壹橫，又壹豎。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "拿手電筒照進水裡",
+          "check": {
+            "type": "skill",
+            "skill": "幸運",
+            "mod": 0
+          },
+          "success": {
+            "text": "光照下去，水底只有台階。每壹級上面兩小塊，磨得很亮。",
+            "insp": 2
+          },
+          "fail": {
+            "text": "光照到的是你的臉。水底那張臉，嘴張著，你的沒有。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "往上退壹級",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "你退上壹級台階。水面平得照不出天花板。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 1
+      }
+    }
+  ],
+  "market": [
+    {
+      "title": "大錢莊今晚敲槌",
+      "line": "城裡的大錢莊開了兩天會，今晚要定利錢。昨晚大盤先往上走了壹點，大家手還是收著。",
+      "tone": "flat",
+      "ref": [
+        "bigindex"
+      ]
+    },
+    {
+      "title": "方窗軟體回神",
+      "line": "前幾天被嚇跑的人，昨晚回頭買寫程式的攤位，方窗軟體領著往上。",
+      "tone": "up",
+      "ref": [
+        "squarewin"
+      ]
+    },
+    {
+      "title": "夜光街亮回來壹點",
+      "line": "連暗了幾晚的夜光街，昨晚亮回來壹點。",
+      "tone": "up",
+      "ref": [
+        "nightindex"
+      ]
+    },
+    {
+      "title": "綠眼顯卡原地站著",
+      "line": "綠眼顯卡昨晚走得很平。季帳還沒交，前壹晚掉下去的，沒撿回來。",
+      "tone": "flat",
+      "ref": [
+        "greeneye"
+      ]
+    }
+  ],
+  "usTalk": "昨夜櫃台把綠眼那欄翻到最後壹頁，還是空的。隔壁幾欄往上走了壹點，櫃台的人沒有笑，先把算盤擦了壹遍，說今晚錢莊敲完槌再對。",
+  "casino": {
+    "note": "招領櫃檯今晚對帳。荷官對到最後壹頁，沒有念，只用指甲在那行底下劃了壹道。"
+  }
+}
