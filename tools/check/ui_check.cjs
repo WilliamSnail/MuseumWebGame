@@ -4,6 +4,7 @@
 //   2. 被切掉的按鈕：可見的寬或高 < 實際的 80%（被 overflow:hidden 的容器切掉、被視窗左右邊切掉）。
 //   3. 字被擠成直排：按鈕或標題的字壹行只有 1～1.3 個字（至少 3 個字、至少 3 行）。
 //   4. 字被疊住：標籤、標題跟同壹層的兄弟元素重疊超過自己的 30%（11-29 手機書架名牌壓書背）。
+//   5. 按鈕太高：只有壹排字的按鈕、輸入框超過 TALL_MAX（12-10 翊文：「過多的高度能夠自己避免嗎」；目前只量銀行）。
 // 要登入才看得到的畫面（銀行、餐車、拍賣…）這裡看不到：會在報告裡列出「跳過」，用 docs/操作/本機模擬器實測.md 的方法另外看。
 // 改畫面的人上線前一定要跑（AGENTS.md）。還沒放進 npm test 和 CI（要瀏覽器、太慢）。
 // 用法：npm run ui:check [-- --screens lobby,today --sizes phone,desktop --url http://localhost:5173 --shots 資料夾 --wait 3500 --js "先在頁面跑的 JS" --json]
@@ -81,6 +82,8 @@ const SCREENS = [
 ];
 // 手機上「最重要」的畫面（翊文 11-22）：能按的東西短邊至少這麼多 px（目標 44，量到 40 以下才報）
 const TAP_SCREENS = /^(today|tasks|pass|calendar|vote)/, TAP_MIN = 40, HEAD_MAX = 0.3, HEAD_SKIP = /^(hall|codex)$/, TABS_SKIP = /^(gallery|codex)$/; // TABS_SKIP 白名單（只在手機）：畫廊、圖鑑的頁籤本來就排兩排（12-07 掃出來），要另外重排，排好就刪； // HEAD_SKIP 白名單：展廳、圖鑑的手機標題列本來就高（下緣 511、458px，12-07 掃出來；不是這次改的），要另外重排，排好就刪這行； // 標題列（含回大廳、按鈕）下緣不超過手機畫面高度的 30%（含最上面的狀態列約 60px）
+// 只有壹排字的按鈕、輸入框的高度上限（12-10 翊文：「過多的高度能夠自己避免嗎」）。主要大鈕 40，留 2px 誤差。TALL_SCREENS 裡的畫面才量，別的畫面整理過再加進來
+const TALL_SCREENS = /^bank/, TALL_MAX = 42;
 const SIZES = { phone: { w: 375, h: 740, mobile: true, dpr: 2 }, desktop: { w: 1440, h: 960, mobile: false, dpr: 1.5 } };
 
 // ---------- 在頁面裡跑的量測（回傳壹個 JSON） ----------
@@ -197,6 +200,21 @@ const MEASURE = `(() => {
     }
   }
   if (window.__HEAD) { const hd = document.querySelector(".screen > .room-head, .room-head"); if (hd && shown(hd)) { const hb = hd.getBoundingClientRect(); if (hb.bottom > vh * window.__HEAD_MAX) out.head = { bottom: Math.round(hb.bottom), vh }; } }
+  // 8. 只有壹排字的按鈕、輸入框太高（兩排字的卡片式按鈕不算）
+  out.tall = [];
+  if (window.__TALL) {
+    const seenTall = new Set();
+    for (const e of all) {
+      if (!e.matches("button, [role=button], select, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range])") || !e.closest(".screen") || !shown(e) || hiddenChain(e) || e.closest("[aria-hidden=true], .fx-toast")) continue;
+      const hh = Math.round(e.getBoundingClientRect().height); if (hh <= window.__TALL_MAX) continue;
+      const rects = [...e.querySelectorAll("img, svg, canvas")].map(x => x.getBoundingClientRect());
+      const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) { if (!n.nodeValue.trim()) continue; const range = document.createRange(); range.selectNodeContents(n); rects.push(...range.getClientRects()); }
+      const boxes = rects.filter(r => r.width > 0 && r.height > 0);
+      if (boxes.length > 1 && Math.max(...boxes.map(r => r.top)) >= Math.min(...boxes.map(r => r.bottom))) continue; // 排了兩層以上
+      const key = label(e) + hh; if (!seenTall.has(key)) { seenTall.add(key); out.tall.push({ el: label(e), h: hh }); }
+    }
+  }
   return out;
 })()`;
 
@@ -262,7 +280,7 @@ async function inspect(B, base, scr, size, opts) {
   if (/^(casino|bank|pass)/.test(scr.id)) { await B.evaluate(DISMISS); await sleep(600); await B.evaluate(DISMISS); await sleep(300); } // 假伺服器的賭場、銀行：第壹次進來的說明卡（「知道了」）先關掉，不然蓋住畫面量不到
   await sleep(400);
   if (opts.js) { await B.evaluate(opts.js); await sleep(500); } // --js：先跑壹段（測試檢查本身用，或先按開某個分頁）
-  await B.evaluate(`window.__W = ${sz.w}; window.__H = ${sz.h}; window.__TAP = ${!!(sz.mobile && TAP_SCREENS.test(scr.id))}; window.__TAP_MIN = ${TAP_MIN}; window.__TABS = ${!(sz.mobile && TABS_SKIP.test(scr.id))}; window.__HEAD = ${!!(sz.mobile && !HEAD_SKIP.test(scr.id))}; window.__HEAD_MAX = ${HEAD_MAX};`);
+  await B.evaluate(`window.__W = ${sz.w}; window.__H = ${sz.h}; window.__TAP = ${!!(sz.mobile && TAP_SCREENS.test(scr.id))}; window.__TAP_MIN = ${TAP_MIN}; window.__TABS = ${!(sz.mobile && TABS_SKIP.test(scr.id))}; window.__HEAD = ${!!(sz.mobile && !HEAD_SKIP.test(scr.id))}; window.__HEAD_MAX = ${HEAD_MAX}; window.__TALL = ${TALL_SCREENS.test(scr.id)}; window.__TALL_MAX = ${TALL_MAX};`);
   let m = await B.evaluate(MEASURE);
   for (let t = 0; t < 2 && m.texts < 20; t++) { await sleep(3000); m = await B.evaluate(MEASURE); } // 慢壹點才畫出來的，再等
   const state = await B.evaluate(`({ room: (document.body.dataset && document.body.dataset.room) || "", login: !!document.querySelector(".login, .lg-card, [class*=login]") || /請先登入|需要登入|登入後/.test(document.body.innerText), title: document.title })`);
@@ -316,6 +334,7 @@ function summarize(report) {
     for (const x of r.m.tabwrap || []) out.push({ r, kind: "頁籤排成兩排", text: `${x.el}：${x.n} 顆排成兩排` });
     for (const x of r.m.vertical) out.push({ r, kind: "字變直排", text: `${x.el}：${x.chars} 個字排成 ${x.lines} 行` });
   for (const x of r.m.overlap || []) out.push({ r, kind: "字被疊住", text: `${x.el} 被 ${x.by} 蓋住 ${x.pct}%` });
+    for (const x of r.m.tall || []) out.push({ r, kind: "按鈕太高", text: `${x.el}：高 ${x.h}px（只有壹排字，上限 ${TALL_MAX}px）` });
   }
   return out;
 }
@@ -332,4 +351,4 @@ function print(report, skipped, problems) {
   console.log(problems.length ? `\n${problems.length} 個問題` : "\n沒有發現問題");
 }
 if (require.main === module) main().catch(e => { console.error("✗", e.message); process.exit(1); });
-module.exports = { SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, summarize, freePort, serverIsHere, startServer };
+module.exports = { SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, summarize, freePort, serverIsHere, startServer };
