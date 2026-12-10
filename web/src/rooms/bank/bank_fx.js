@@ -63,7 +63,7 @@ function quotes(F, cur, M) {
 
 // ---------- 下單 ----------
 const blocked = (F, p) => (!F.open ? "週末休市，下週一開盤才能下單。" : !(p.px > 0) || p.open === false ? "這一對還沒有報價，等一下。" : p.stale ? "這一對暫時抓不到新價，先不能下單。" : ""); // 壹檢查略過
-function ticket(kit, v, F, p, M, wide) { // wide：電腦版要壹屏看得到下單鈕，說明併進標題、兩組切換排壹列
+function ticket(kit, v, F, p, M, wide) { // wide：要壹屏看得到下單鈕（電腦、手機都傳），說明併進標題、兩組切換排壹列
   const G = M || F, act = M ? "fxm" : "fx", f = form(), order = f.mode === "order", long = f.side === "long";
   const dayMax = p.maxLev || (M ? M.maxLev : levNow(F)), holdMax = G.holdLev > 0 ? G.holdLev : 0, hold = holdMax > 0 && !!f.hold; // 留倉最多 holdLev 倍
   const max = hold ? Math.min(dayMax, holdMax) : dayMax, lev = Math.max(1, Math.min(f.lev, max)), nx = levNext(F), rates = `做多、放空都是 ${G.nightPct}%`;
@@ -204,9 +204,11 @@ export function fxPane(v, kit) {
   const old = M && (F.positions.length || (F.orders || []).length) ? [positions(kit, F, null, "舊單（照舊規則）"), (F.orders || []).length ? orders(kit, F, null) : null] : null;
   if (phone) {
     const n = (M || F).positions.length, m = (M || F).orders.length;
-    const views = [...(M ? [["acct", "帳戶"]] : []), ["trade", "下單"], ["chart", "走勢"], ["pos", n ? `部位 ${n}` : "部位"], ["orders", m ? `掛單 ${m}` : "掛單"]], view = views.some(x => x[0] === UI.fxView) ? UI.fxView : "trade";
-    return h("div", { class: "bank-cols bank-fx phone" }, top, closed, quotes(F, cur, M), kit.seg(views, view, k => { UI.fxView = k; rerender(); }, "kind bk-kinds"),
-      view === "acct" ? fxmPanel(kit, v, M, true) : view === "pos" ? [positions(kit, F, M), old] : view === "orders" ? orders(kit, F, M) : view === "chart" ? fxChartPanel(kit, F, cur, NET) : ticket(kit, v, F, cur, M));
+    // 參考圖（12-10）：三個子分頁。部位、掛單併進「保證金・部位」（舊的 pos、orders 也進這裡）
+    const views = [["trade", "下單"], ["chart", "走勢"], ["acct", (M ? "保證金・部位" : "部位・掛單") + (n + m ? ` ${n + m}` : "")]];
+    const want = ["pos", "orders"].includes(UI.fxView) ? "acct" : UI.fxView, view = views.some(x => x[0] === want) ? want : "trade";
+    return h("div", { class: "bank-cols bank-fx phone" }, closed, kit.seg(views, view, k => { UI.fxView = k; rerender(); }, "kind bk-kinds"),
+      view === "acct" ? [M ? fxmPanel(kit, v, M, true) : null, positions(kit, F, M), orders(kit, F, M), old] : [view === "trade" ? top : null, quotes(F, cur, M), view === "chart" ? fxChartPanel(kit, F, cur, NET) : ticket(kit, v, F, cur, M, true)]);
   }
   return h("div", { class: "bank-cols bank-fx wide" }, top,
     h("div", { class: "bank-stack" }, closed, kit.panel("貨幣對", "點壹下切換下單", quotes(F, cur, M)), fxChartPanel(kit, F, cur, NET), positions(kit, F, M), orders(kit, F, M), old),

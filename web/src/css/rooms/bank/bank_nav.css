@@ -305,3 +305,66 @@
   .bank-fxm-bar .bank-fxm-cur .bank-fxm-worth:nth-of-type(n+3) { display: none; }
   .screen.onescreen-room.bank-onescreen.bank-onescreen .bank-fxm-bar .bank-fxa-acts .bank-btn { height: 30px; min-height: 30px; min-width: 0; padding: 0 8px; }
 }
+
+/* 手機直拿照參考圖（翊文 12-10）：不要最上面那條館名列（聲音在館長室的設定）；行名、錢包／基金＋淨值、六個頁籤三排 */
+@media (max-width: 760px) and (orientation: portrait) {
+  body[data-screen="bank"] { --nav-h: 0px; }
+  body[data-screen="bank"] #nav { display: none; }
+  body[data-screen="bank"] #room { padding-top: max(6px, env(safe-area-inset-top)); }
+  body[data-screen="bank"] .rtk { top: auto; bottom: calc(var(--status-real, var(--status-h)) + 6px); right: 6px; }
+  .screen.onescreen-room.bank-onescreen, .screen.onescreen-room.bank-onescreen.bank-lead { grid-template-rows: auto auto auto minmax(0, 1fr) auto; row-gap: 4px; }
+  .screen.onescreen-room.bank-onescreen > .bank-hnet { display: block; grid-column: 2; grid-row: 2; justify-self: end; align-self: center; margin: 0; font-size: var(--type-small, .75rem); color: #C9D1DE; font-variant-numeric: tabular-nums; }
+  .screen.onescreen-room.bank-onescreen > .bank-tabs, .screen.onescreen-room.bank-onescreen.bank-lead > .bank-tabs { grid-column: 1 / -1; grid-row: 3; }
+  .screen.onescreen-room.bank-onescreen > .onescreen-main, .screen.onescreen-room.bank-onescreen.bank-lead > .onescreen-main { grid-row: 4; }
+  /* 外匯槓桿：高度照尺度（切換 30、小鈕 30、大鈕 40） */
+  .bank-fx.phone .bank-fxm-mini { min-height: 30px; padding: 2px 10px; }
+  .bank-fx.phone .bank-fx-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .bank-fx.phone .bank-fx-flags { display: none; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-fx.phone .bank-fx-pair { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 4px; min-height: 32px; padding: 2px 6px; }
+  .bank-fx.phone .bank-fx-name { flex-direction: row; flex-wrap: nowrap; gap: 4px; white-space: nowrap; }
+  .bank-fx.phone .bank-fx-rate { font-size: var(--type-small, .75rem); }
+  .bank-fx.phone .bank-fx-chg { display: none; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-fx.phone .bank-segs.side { margin-top: 0; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-fx.phone .bank-segs.side .bank-seg { height: 36px; min-height: 36px; padding-top: 0; padding-bottom: 0; font-size: var(--type-body, .875rem); }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-fx.phone .bank-fx-duo .bank-seg { padding: 0 2px; font-size: var(--type-small, .75rem); }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-fx.phone .bk-chip { height: 30px; min-height: 30px; padding: 0 4px; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main :is(.bank-fx.phone, .bank-fxa.phone) .bk-step { width: 36px; height: 36px; min-height: 36px; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main :is(.bank-fx.phone, .bank-fxa.phone) .bk-big-in { height: 36px; min-height: 36px; font-size: 1.25rem; } /* 字級略過：下單的主角數字 */
+  :is(.bank-fx.phone, .bank-fxa.phone) .bk-field { padding: 3px 6px; }
+  :is(.bank-fx.phone, .bank-fxa.phone) .bk-ticket { display: flex; flex-direction: column; gap: 6px; }
+  :is(.bank-fx.phone, .bank-fxa.phone) .bk-sum { order: 1; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main :is(.bank-fx.phone, .bank-fxa.phone) .btn.bk-go { height: 40px; min-height: 40px; padding-top: 0; padding-bottom: 0; }
+  .bank-fx.phone .bk-label small { margin-left: 8px; font-weight: 500; color: #A9B4C8; }
+  .bank-fx.phone .bank-ocos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .bank-fx.phone .bank-ocos .bank-field { flex: 1 1 130px; min-width: 0; }
+  .bank-fx.phone .bank-panel, .bank-fxa.phone .bank-panel { gap: 6px; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-fx.phone .bk-chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 4px; }
+  .screen.onescreen-room.bank-onescreen > .room-head h1 { min-height: 38px; display: flex; flex-direction: column; justify-content: center; }
+  .bank-fxa.phone .bank-fxa-total dt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--type-tiny, .6875rem); }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-fxa.phone .bank-fxa-curs > .bank-fxa-cur { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-fxa.phone .bank-fxa-cur > .bank-fxa-acts { grid-column: 2; grid-row: 1 / span 3; display: flex; margin: 0; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-fxa.phone .bank-fxa-cur > header { grid-column: 1; }
+  .bank-fxa.phone .bank-fxa-chg { font-style: normal; font-size: var(--type-small, .75rem); } .bank-fxa.phone .bank-fxa-chg.up { color: var(--money-up); } .bank-fxa.phone .bank-fxa-chg.down { color: var(--money-down); }
+  .bank-fxa.phone .bank-fxa-worth > * { margin: 0; }
+  /* 保證金帳戶：四種錢排 2×2 */
+  .bank-fx.phone .bank-fxm-curs.phone { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .bank-fx.phone .bank-fxm-cur { padding: 6px 8px; }
+  .bank-fx.phone .bank-fxm-cur > * { margin: 0; }
+  .bank-fx.phone .bank-fxm-cur .bank-fxm-worth:nth-of-type(n+3) { display: none; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-fx.phone .bank-fxm-cur .bank-btn { height: 30px; min-height: 30px; min-width: 0; padding: 0 4px; }
+  /* 外幣現貨：總值卡收緊，三種錢各一橫列 */
+  .bank-fxa.phone .bank-fxa-total { padding: 8px 10px; gap: 4px; }
+  .bank-fxa.phone .bank-fxa-total dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+  .bank-fxa.phone .bank-fxa-total dl > div { display: block; }
+  .bank-fxa.phone .bank-fxa-total dd { margin: 0; }
+  .bank-fxa.phone .bank-fxa-curs { display: grid; gap: 6px; }
+  .bank-fxa.phone .bank-fxa-cur { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 6px 8px; }
+  .bank-fxa.phone .bank-fxa-cur > * { grid-column: 1; margin: 0; min-width: 0; }
+  .bank-fxa.phone .bank-fxa-cur header { flex-wrap: wrap; gap: 2px 6px; }
+  .bank-fxa.phone .bank-fxa-cur header small { display: none; }
+  .bank-fxa.phone .bank-fxa-cur .bank-fx-flags { display: none; }
+  .bank-fxa.phone .bank-fxa-worth { display: flex; flex-wrap: wrap; gap: 0 8px; justify-content: flex-start; text-align: left; }
+  .bank-fxa.phone .bank-fxa-cur .bank-fxa-acts { grid-column: 2; grid-row: 1 / span 3; align-self: center; display: flex; gap: 4px; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-fxa.phone .bank-fxa-acts .bank-btn { height: 30px; min-height: 30px; min-width: 0; padding: 0 8px; letter-spacing: 0; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-fxa.phone .bk-chip { height: 30px; min-height: 30px; }
+}
