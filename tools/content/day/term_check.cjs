@@ -15,7 +15,7 @@ const FROM_WEEK = "2026-W49";
 const WEEK_ALLOW = {}; // 12-06：W52、W53 已對齊卷二，不再放行（延伸劇情世界）
 const DOC_SKIP = [/^docs\/規劃\/舊的\//, /^docs\/規劃\/劇情\/舊內容原文索引\//, /^docs\/規劃\/劇情\/世界規則重塑\.md$/];
 const STORY_SKIP = [/README\.md$/, /世界規則重塑\.md$/, /舊內容原文索引\//, /理智/]; // 理智的兩份是機制，不是世界設定
-const LINE_FILES = ["content/schedule/README.md", "content/README.md", "AGENTS.md"];
+const LINE_FILES = ["content/schedule/README.md", "content/schedule/steps.md", "content/schedule/rules.md", "content/README.md", "AGENTS.md"];
 const hit = s => RETIRED.filter(t => t.re.test(s));
 const hasHeader = text => text.split("\n").slice(0, 12).join("\n").includes("決定 0168");
 
