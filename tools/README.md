@@ -138,6 +138,7 @@
 | `npm run day:new` | `node tools/content/day/day_new.cjs` |
 | `npm run story:due` | `node tools/content/day/due.cjs`（7 天內到期或過期的地圖點、伏筆、設定回收、要交的檔；day:plan 開頭也會印） |
 | `npm run story:arc` | `node tools/content/story/arc_view.cjs`（長線藍圖和漏看節錄，從帳本產生到 .claude/交接/） |
+| `npm run story:flavor` | `node tools/content/story/flavor.cjs`（佩佩克蘇魯的原味量測：每週提到佩佩、迷因的東西、規則字、括號句、句長，跟第 1、2 代比；`--week`、`--asides`、`--text 草稿`；只印警告，12-11） |
 | `npm run day:pr` | `node tools/content/day/day_pr.cjs` |
 | `npm run announce:sync` | `node tools/content/discord/announce.cjs --sync`（只有改固定的定時才要跑；預約公告 12-06 起不用） |
 | `npm run notices:build` | `node tools/content/notice/notices_build.cjs --verbose` |

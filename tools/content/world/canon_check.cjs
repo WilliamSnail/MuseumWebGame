@@ -12,7 +12,7 @@ const SEEN = ["開場", "當週", "要解開", "地下", "觸發"];
 const LADDER = ["看見", "被看", "被數", "被借"]; // 只記玩家的「你」；被請進去只給角色和結局，不算
 const GROW = ["往下挖", "往外長"];
 const MAX_DOWN = 3; // 往下挖最多連續幾週
-const RULES = 12;   // 世界規則重塑.md 第壹節有幾條
+const RULES = 16;   // 世界規則重塑.md 第壹節有幾條
 // 決定 0168 退役的詞（事實清單不能用）
 const RETIRED = ["差壹隻", "差一隻"];
 
@@ -54,6 +54,9 @@ function checkFacts(md, read) {
   return errors;
 }
 
+// 原味（世界擴展準則〈原味〉）
+const FLAVOUR_FROM = "2026-W52", FLAVOUR = /佩佩|運動服|腳跟|蹲|瓜子|帽|賓士|抱枕|牠/;
+
 function checkLedger(L) {
   const errors = [];
   const weeks = (L && L.extend && L.extend.weeks) || {};
@@ -71,6 +74,12 @@ function checkLedger(L) {
       if (!Number.isInteger(w.vol) || w.vol < 1) E("要寫 vol（第幾卷，整數）");
       if (!LADDER.includes(w.ladder)) E(`要寫 ladder（${LADDER.join("、")}）`);
       if (!GROW.includes(w.grow)) E(`要寫 grow（${GROW.join("、")}）`);
+    }
+    // 原味（12-11）：W52 起每天的必寫句至少壹樣佩佩的東西，整週至少壹句括號裡的「你」
+    if (k >= FLAVOUR_FROM && w.script !== undefined) {
+      const days = Object.keys(w.script).filter(d => /^d[1-7]$/.test(d)), text = d => (Array.isArray(w.script[d].must) ? w.script[d].must : []).map(m => String((m && m.text) || "")).join("");
+      days.filter(d => !FLAVOUR.test(text(d))).forEach(d => E(`script.${d} 看不到佩佩的東西（運動服、腳跟貼地、蹲、瓜子、帽、賓士、抱枕、牠）：見 世界擴展準則〈原味〉`));
+      if (days.length && !days.some(d => /[(（]你/.test(text(d)))) E("整週沒有半句括號裡的「你」（原味第 3 條）");
     }
     // 有寫的週（包括更早、自願寫的）都算進歷史
     if (LADDER.includes(w.ladder) && Number.isInteger(w.vol)) {
