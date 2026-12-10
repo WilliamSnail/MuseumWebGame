@@ -1,6 +1,6 @@
 // 外匯的走勢圖（12-04 翊文：「外匯介面有像股票一樣有匯率線嗎?」「可以做k線嗎」）：今天的線、5／15／60 分 K、日 K。
 // 資料是 casino act "fx" op "chart"（shared/stock/fx_trade.js 的 casFxChart，只讀、要看的時候才拿）。價是遊戲價，畫面寫匯率（÷ scale）。漲紅跌綠。
-import { rerender } from "../../core/ui_core.js"; import { UI, h } from "../../core/ui_dom.js";
+import { refreshQuiet, rerender } from "../../core/ui_core.js"; import { UI, h } from "../../core/ui_dom.js";
 
 const TFS = [["line", "今天"], ["5", "5 分"], ["15", "15 分"], ["60", "60 分"], ["day", "日 K"]];
 const W = 300, H = 120, PAD = 4;
@@ -13,7 +13,7 @@ function load(NET, id, tf) {
   NET.call("casino", { act: "fx", op: "chart", id, tf })
     .then(r => { C.got[key] = { at: Date.now(), r: r && r.ok !== false ? r : null }; })
     .catch(() => { C.got[key] = { at: Date.now(), r: null }; })
-    .finally(() => { C.loading[key] = false; if (UI.screen === "bank") rerender(); });
+    .finally(() => { C.loading[key] = false; if (UI.screen === "bank") refreshQuiet(); });
 }
 // 圖本體：回 { svg, hi, lo, from, to, up }；沒東西回 null
 export function fxChartShape(r) {

@@ -6,7 +6,7 @@
 //  動作：存款 act bank（op put／take／term／break）、借款 borrow、repay。還沒接上，按了只跳提示。
 //  規則不寫在這裡：這個檔只畫畫面，數字都從 view 來。
 // ================================================================
-import { ADDONS, SCREENS, closeOnOutside, miniLayer, navTo, rerender, setChips } from "../../core/ui_core.js"; import { bankSay, UI, btn, h, icon, note, snd } from "../../core/ui_dom.js";
+import { ADDONS, SCREENS, closeOnOutside, miniLayer, navTo, refreshQuiet, rerender, setChips } from "../../core/ui_core.js"; import { bankSay, UI, btn, h, icon, note, snd } from "../../core/ui_dom.js";
 import { NET } from "../../core/net_firebase.js";
 import { bankSfx, keyBeep } from "../../fx/bank_sfx.js";
 import { CAS_BOND } from "../../../../shared/casino/text.js";
@@ -74,7 +74,7 @@ async function bankLoad() {
   UI.bankLoading = true; UI.bankAt = Date.now(); UI.bankErr = null;
   try { const r = await NET.call("casino", { act: "bankHall" }); if (r && r.bankHall) { UI.bankHall = bankHallView(r.bankHall); if (r.wallet) setChips(r.wallet.chips); bankSay(r); } }
   catch (e) { UI.bankErr = (e && e.message) || "連不上銀行"; }
-  finally { UI.bankLoading = false; if (UI.screen === "bank") rerender(); }
+  finally { UI.bankLoading = false; if (UI.screen === "bank") refreshQuiet(); } // 背景拿的：不重播進場動畫、不跳回最上面（12-10）
 }
 // 音效（11-15，翊文：「有些音效好像銀行也可以用，例如存錢」；檔案和來源在 shared/game/sfx_files.js）：錢放進去＝籌碼落下，錢回到手上＝吐硬幣（大筆＝壹串）；失敗＝原本的 error
 // 銀行的聲音：bank_sfx.js（11-16 抽成共用，簡易銀行也用）
@@ -93,7 +93,7 @@ async function bankDo(act, data) {
     if (r.wallet) setChips(r.wallet.chips);
     (r.lines || []).concat(r.bankNotes || []).forEach(t => note(t, "good"));
   } catch (e) { note((e && e.message) || "連不上銀行", "bad"); }
-  finally { UI.bankBusy = false; if (UI.screen === "bank") rerender(); }
+  finally { UI.bankBusy = false; if (UI.screen === "bank") refreshQuiet(); } // 買賣、存提做完：留在原本捲到的地方（12-10）
 }
 // 先看總價再確認（翊文 11-14：「按了股數後要再按個確認才能買」）：lines 是 [名稱, 數字, 樣式]，按「確認」才叫 onOk
 function confirmTrade(title, lines, okText, onOk) {
