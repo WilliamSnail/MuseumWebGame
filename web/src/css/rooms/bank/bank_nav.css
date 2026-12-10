@@ -306,16 +306,28 @@
   .screen.onescreen-room.bank-onescreen.bank-onescreen .bank-fxm-bar .bank-fxa-acts .bank-btn { height: 30px; min-height: 30px; min-width: 0; padding: 0 8px; }
 }
 
-/* 手機直拿照參考圖（翊文 12-10）：不要最上面那條館名列（聲音在館長室的設定）；行名、錢包／基金＋淨值、六個頁籤三排 */
+/* 手機直拿照參考圖（翊文 12-10 第二張截圖）：深色頂列（館名、銀行、聲音、選單）＋一塊深藍標題區（行名、人數；錢包／基金、規則、理專；六個頁籤） */
 @media (max-width: 760px) and (orientation: portrait) {
-  body[data-screen="bank"] { --nav-h: 0px; }
-  body[data-screen="bank"] #nav { display: none; }
-  body[data-screen="bank"] #room { padding-top: max(6px, env(safe-area-inset-top)); }
+  body[data-screen="bank"] { --nav-h: 44px; }
+  body[data-screen="bank"] #nav { height: 44px; background: #16130F; border-bottom: 1px solid #2C3D55; box-shadow: none; }
+  body[data-screen="bank"] #nav .brand { letter-spacing: .04em; font-weight: 700; white-space: nowrap; }
+  body[data-screen="bank"] #nav .brand::after { content: "銀行"; margin-left: 8px; padding: 1px 10px; border: 1px solid #8C764D; border-radius: 6px; background: #3B2D14; color: #F6DDA8; font-size: var(--type-small, .75rem); letter-spacing: 0; vertical-align: 2px; }
+  body[data-screen="bank"] #nav .menu-btn { display: inline-flex; align-items: center; gap: 4px; width: auto; height: 32px; padding: 0 10px; border: 1px solid #8C764D; border-radius: 20px; }
+  body[data-screen="bank"] #nav .menu-t { font-size: var(--type-small, .75rem); }
+  body[data-screen="bank"] #nav #soundBtn { width: 32px; height: 32px; }
+  body[data-screen="bank"] #nav .menu-btn :is(.menu-n, .menu-fresh) { display: none; } /* 底部「選單」已經有同樣的數字，頂列不重複 */
+  body[data-screen="bank"] #room { padding-top: 0; }
   body[data-screen="bank"] .rtk { top: auto; bottom: calc(var(--status-real, var(--status-h)) + 6px); right: 6px; }
-  .screen.onescreen-room.bank-onescreen, .screen.onescreen-room.bank-onescreen.bank-lead { grid-template-rows: auto auto auto minmax(0, 1fr) auto; row-gap: 4px; }
-  .screen.onescreen-room.bank-onescreen > .bank-hnet { display: block; grid-column: 2; grid-row: 2; justify-self: end; align-self: center; margin: 0; font-size: var(--type-small, .75rem); color: #C9D1DE; font-variant-numeric: tabular-nums; }
-  .screen.onescreen-room.bank-onescreen > .bank-tabs, .screen.onescreen-room.bank-onescreen.bank-lead > .bank-tabs { grid-column: 1 / -1; grid-row: 3; }
-  .screen.onescreen-room.bank-onescreen > .onescreen-main, .screen.onescreen-room.bank-onescreen.bank-lead > .onescreen-main { grid-row: 4; }
+  .screen.onescreen-room.bank-onescreen, .screen.onescreen-room.bank-onescreen.bank-lead { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto auto minmax(0, 1fr) auto; row-gap: 6px; }
+  .screen.onescreen-room.bank-onescreen::before { content: ""; display: block; grid-column: 1 / -1; grid-row: 1 / 4; margin: -10px -16px -4px; background: linear-gradient(180deg, #1B283C, #121C2B); border-bottom: 1px solid #8C764D; }
+  .screen.onescreen-room.bank-onescreen > .room-head { display: contents; }
+  .screen.onescreen-room.bank-onescreen > .room-head h1 { grid-column: 1 / 3; grid-row: 1; align-self: center; margin-top: 6px; position: relative; z-index: 1; }
+  .screen.onescreen-room.bank-onescreen > .room-head .rh-row { grid-column: 3; grid-row: 1; align-self: center; justify-self: end; margin-top: 6px; position: relative; z-index: 1; }
+  .screen.onescreen-room.bank-onescreen > .room-head .head-tools { grid-column: 3; grid-row: 2; align-self: center; justify-self: end; position: relative; z-index: 1; }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar, .screen.onescreen-room.bank-onescreen > .bank-lead-bar.on { grid-column: 1 / 3; grid-row: 2; justify-self: start; position: relative; z-index: 1; }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-tl-long { display: inline; }
+  .screen.onescreen-room.bank-onescreen > .bank-tabs, .screen.onescreen-room.bank-onescreen.bank-lead > .bank-tabs { grid-column: 1 / -1; grid-row: 3; position: relative; z-index: 1; }
+  .screen.onescreen-room.bank-onescreen > .onescreen-main, .screen.onescreen-room.bank-onescreen.bank-lead > .onescreen-main { grid-column: 1 / -1; grid-row: 4; }
   /* 外匯槓桿：高度照尺度（切換 30、小鈕 30、大鈕 40） */
   .bank-fx.phone .bank-fxm-mini { min-height: 30px; padding: 2px 10px; }
   .bank-fx.phone .bank-fx-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
