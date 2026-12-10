@@ -42,26 +42,11 @@ export function estimate(A, from, to, amt, at) {
 }
 const pairText = p => `1 ${nm(p.base)}＝${rate(p.rate)} ${nm(p.quote)}`;
 
-// 帳戶頁上按「買／換回」：切到外匯的現貨，選好兩邊
+// 按「買／換回」：選好兩邊，捲到下單那張卡（現貨就是這頁，12-10 併頁）
 export function goSpot(from, to) {
-  UI.bankTab = "fx"; UI.fxKind = "spot"; UI.fxaFrom = from; UI.fxaTo = to; rerender();
+  UI.bankTab = "fxa"; UI.fxaFrom = from; UI.fxaTo = to; rerender();
+  requestAnimationFrame(() => { const t = document.querySelector(".bank-fxa-ticket"); if (t) t.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
 }
-// 外匯頁（槓桿那邊）最上面：外資帳戶有外幣（含鎖在單子裡的）就寫出來，按了到「外資帳戶」頁籤。沒有外幣不畫。
-//   12-08 玩家平掉美股槓桿拿回美金，到「外匯」頁找不到：那裡看到的是外匯保證金帳戶，美金是 0。樣子跟保證金帳戶那壹行（bank-fxm-mini）壹樣。
-export function fxaHint(A) {
-  const have = ((A && A.curs) || []).filter(x => x.id !== "TWD" && (x.bal > 0 || x.locked > 0));
-  if (!have.length) return null;
-  const U = CAS_FXA_UI, one = have.length === 1 ? have[0] : null, worth = have.reduce((a, x) => a + (x.twd || 0), 0);
-  return h("button", { type: "button", class: "bank-fxm-mini bank-fxa-hint", onClick: () => { UI.bankTab = "fxa"; rerender(); } },
-    h("span", null, U.hintHave, h("b", null, one ? money(one.id, one.bal + (one.locked || 0)) : fill(U.hintMany, { n: have.length }))),
-    h("span", null, U.hintWorth, h("b", null, rough(worth)), " 籌碼"), h("i", null, U.hintGo));
-}
-// 外匯頁最上面的「現貨／槓桿」
-export function fxKindTabs(kit) {
-  const spot = UI.fxKind === "spot";
-  return h("div", { class: "bank-fxa-kind" }, unitRow(kit.seg([["spot", [h("b", null, CAS_FXA_UI.spot), h("small", null, "換匯，1 倍")]], ["lev", [h("b", null, CAS_FXA_UI.lev), h("small", null, "做多、放空")]]], spot ? "spot" : "lev", k => { UI.fxKind = k; rerender(); }, "unit")));
-}
-
 // ---------- 帳戶頁 ----------
 function total(A, cash) {
   const cap = A.cap || {}, pct = cap.limit > 0 ? Math.min(100, cap.used / cap.limit * 100) : 0;
@@ -108,15 +93,17 @@ const banner = A => (A.blocked ? h("p", { class: "bank-fx-closed", role: "status
 export function fxaPane(v, kit) {
   const A = v.fxa;
   if (!A) return h("div", { class: "bank-cols" }, kit.panel(CAS_FXA_UI.tab, "", h("p", { class: "bank-empty-dark" }, CAS_FXA.off)));
-  const phone = isPhone(), head = phone ? null : h("h2", { class: "bank-fx-title" }, CAS_FXA_UI.tab); // 手機上頁籤已經寫了，省壹行
   const notes = (A.notes || []).length ? h("ul", { class: "bank-fxa-notes" }, A.notes.map(t => h("li", null, t))) : null;
   const wallet = kit.panel("我的錢", "外幣沒有利息", total(A, A.cash != null ? A.cash : v.cash), h("div", { class: "bank-fxa-curs" }, (A.curs || []).map(x => curCard(A, x))));
-  return h("div", { class: "bank-cols bank-fxa" + (phone ? " phone" : "") }, head,
-    h("div", { class: "bank-stack" }, banner(A), notes, wallet),
-    h("div", { class: "bank-stack" }, queueList(kit, A), history(kit, A)));
+  const [from, to] = sides(), p = pairOf(A, from, to), F = v.fx;
+  const chartPair = F && p ? (F.pairs || []).find(x => x.id === "fx_" + (p.base + p.quote).toLowerCase()) : null;
+  const ticket = h("div", { class: "bank-fxa-ticket" }, spotTicket(kit, v, A)), chart = chartPair ? fxChartPanel(kit, F, chartPair, NET) : null;
+  return h("div", { class: "bank-cols bank-fxa" + (isPhone() ? " phone" : "") },
+    h("div", { class: "bank-stack" }, banner(A), notes, wallet, queueList(kit, A), history(kit, A)),
+    h("div", { class: "bank-stack" }, ticket, chart));
 }
 
-// ---------- 外匯的「現貨」 ----------
+// ---------- 現貨換匯的下單卡 ----------
 const form = () => (UI.fxaForm || (UI.fxaForm = { mode: "now", days: 3, at: "", atFor: "", amt: {} }));
 const sides = () => {
   const from = CUR[UI.fxaFrom] ? UI.fxaFrom : "TWD", to = CUR[UI.fxaTo] && UI.fxaTo !== from ? UI.fxaTo : from === "USD" ? "TWD" : "USD";
@@ -182,24 +169,13 @@ function spotTicket(kit, v, A) {
     quiet ? h("p", { class: "bank-stale" }, CAS_FXA.quietHint.split("{pct}").join(quiet).split("{norm}").join(p.spread)) : null,
     h("p", { class: "bank-fx-note" }, "排了隊的換匯不能取消；掛單的取消要下一分鐘才生效。"));
 }
-// 外匯頁選「現貨」時畫的整頁。F ＝ v.fx（走勢圖只有它那四對有）
-export function spotPane(v, kit, title) {
-  const A = v.fxa, [from, to] = sides(), p = pairOf(A, from, to), F = v.fx;
-  const chartPair = F && p ? (F.pairs || []).find(x => x.id === "fx_" + (p.base + p.quote).toLowerCase()) : null;
-  const chart = chartPair ? fxChartPanel(kit, F, chartPair, NET) : null;
-  if (isPhone()) return h("div", { class: "bank-cols bank-fx phone" }, title, fxKindTabs(kit), banner(A), spotTicket(kit, v, A), queueList(kit, A), chart);
-  return h("div", { class: "bank-cols bank-fx" }, title, fxKindTabs(kit),
-    h("div", { class: "bank-stack" }, banner(A), spotTicket(kit, v, A)),
-    h("div", { class: "bank-stack" }, chart, queueList(kit, A)));
-}
-
 // ---------- 規則與小提示的「外資帳戶」那一頁 ----------
 const QUIET = { spread: +NUM.casino.fxa.quietSpread || 0, min: NUM.casino.fx.staleMin };
 export function fxaHelp(v) {
   const A = v && v.fxa, spreads = ((A && A.pairs) || []).map(p => `${nm(p.base)}／${nm(p.quote)} ${p.spread}%`).join("、");
   return [
     ["這是什麼", ["放美金、日圓、歐元的帳戶。籌碼就是台幣。", "外幣是資產，值多少籌碼跟著匯率動；沒有利息。", "館友之間不能轉外幣。"]],
-    ["換匯", ["在「外匯」的「現貨」換。四種錢之間都能直接換。", `按下去先排隊，照下壹分鐘抓到的新匯率成交，不是畫面上現在看到的價；大約壹到兩分鐘。排了就不能取消。`,
+    ["換匯", ["在「外匯與外幣」的「現貨」換。四種錢之間都能直接換。", `按下去先排隊，照下壹分鐘抓到的新匯率成交，不是畫面上現在看到的價；大約壹到兩分鐘。排了就不能取消。`,
       "可以掛單：匯率碰到你填的價，用下壹個新價換。掛的時候先鎖住要付的錢。", "週末休市，不能換。"]],
     ...(QUIET.spread > 0 ? [["匯率沒有新報價的時候", [`美元和台幣的匯率在台灣時間清晨 6 點到 9 點常常沒有新報價。清晨 5 點到 9 點半，超過 ${QUIET.min} 分鐘沒有新報價，台幣和美金之間照最後的匯率換，價差改收 ${QUIET.spread}%。`,
       "用籌碼買美股、用籌碼付美股槓桿的保證金、賣了換回籌碼，都算。下單前會提醒。不想付比較大的價差：先用美金買賣，等有新報價再換。",

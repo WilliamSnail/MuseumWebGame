@@ -1,10 +1,26 @@
 /* 銀行電腦版的排法（12-10 翊文照參考圖：只換排法，材質照舊）：頁籤改成左邊分三組的側欄，錢包切換移到標題旁邊，在館人數、規則、理專、回大廳排右上。
    手機直拿的排法在 bank.css；這裡的規則只在電腦寬度生效。分組標題和「拍賣」在手機不出現在這排。 */
 .bank-tab-g { display: none; }
+.bank-tl-short { display: none; }
+.bank-hnet { display: none; }
+/* 併頁最上面那一條（外匯與外幣、存貸與館債、手機的財報／金流） */
+.bank-pagehead { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 6px 10px; border: 1px solid rgba(214, 178, 94, .5); border-radius: 10px; background: rgba(16, 24, 42, .88); }
+.bank-pagehead-t { margin: 0; font-size: var(--type-head, 1.05rem); color: var(--bank-gold-hi, #F3DFA6); white-space: nowrap; }
+.bank-pageseg { display: flex; gap: 4px; flex: 1 1 auto; max-width: 520px; padding: 3px; border-radius: 8px; background: #0F192B; }
+.bank-pageseg-b { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #E8EDF5; font: inherit; font-size: var(--type-body, .875rem); font-weight: 700; white-space: nowrap; cursor: pointer; }
+.bank-pageseg-b.on { background: linear-gradient(180deg, #F0D995, #C8A25A); color: #1D2B45; }
+.bank-pageseg-b.off { opacity: .45; }
+.bank-pagehead.phone-only { display: none; }
+/* 頁籤改平面（翊文 12-10：「金屬風格按鈕不用留」） */
+.screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn { border: 1px solid transparent; border-image: none; border-radius: 8px; background: transparent; box-shadow: none; filter: none; color: #E8EDF5; text-shadow: none; }
+.screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn.on { border-color: #D6B25E; background: rgba(214, 178, 94, .22); color: #F3DFA6; }
 @media (min-width: 761px) and (min-height: 501px) {
   .screen.onescreen-room.bank-onescreen { display: grid; grid-template-columns: 200px minmax(60px, auto) auto minmax(0, 1fr) auto auto auto; grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 8px; align-content: stretch; }
   .screen.onescreen-room.bank-onescreen > .room-head, .screen.onescreen-room.bank-onescreen > .room-head > .rh-row { display: contents; }
-  .screen.onescreen-room.bank-onescreen > .room-head h1 { grid-column: 1 / 3; grid-row: 1; justify-self: start; align-self: center; }
+  .screen.onescreen-room.bank-onescreen::before { content: ""; grid-column: 1 / -1; grid-row: 1; border-bottom: 1px solid rgba(214, 178, 94, .55); border-radius: 10px; background: rgba(16, 24, 42, .9); }
+  .screen.onescreen-room.bank-onescreen > .room-head h1 { grid-column: 1 / 3; grid-row: 1; justify-self: start; align-self: center; position: relative; z-index: 1; margin: 6px 0; padding: 6px 8px 6px 56px; border: 0; border-image: none; color: #F3DFA6; text-shadow: none; letter-spacing: .06em; }
+  .screen.onescreen-room.bank-onescreen > .room-head h1::before { content: ""; position: absolute; left: 10px; top: 50%; width: 36px; height: 36px; transform: translateY(-50%); border: 1px solid #D6B25E; border-radius: 50%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F3DFA6' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 10 12 4l9 6H3zM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18'/%3E%3C/svg%3E") center / 22px no-repeat, rgba(214, 178, 94, .18); }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar, .screen.onescreen-room.bank-onescreen > .room-head .btn { position: relative; z-index: 1; }
   .screen.onescreen-room.bank-onescreen > .room-head > .sub { display: none; } /* 景氣在財報頁看得到 */
   .screen.onescreen-room.bank-onescreen > .bank-lead-bar { grid-column: 3; grid-row: 1; justify-self: start; align-self: center; margin: 0; }
   .screen.onescreen-room.bank-onescreen > .bank-lead-bar.on { grid-column: 2 / -1; grid-row: 2; justify-self: stretch; }
@@ -18,7 +34,168 @@
   .screen.onescreen-room.bank-onescreen.bank-lead > .onescreen-main { grid-row: 3; }
   .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn { flex: none; justify-content: flex-start; min-height: 40px; }
   .screen.onescreen-room.bank-onescreen .bank-segs.kind .bank-seg { white-space: nowrap; padding: 0 4px; } /* 側欄佔掉寬度，「槓桿・放空」不要折行 */
-  .bank-tabs .bank-tab-auction { display: none; } /* 拍賣不是這個廳的頁面（按了跳去畫廊）；翊文要留再放回來 */
   .bank-tab-g { display: block; margin: 8px 4px 2px; font-size: var(--type-tiny, .6875rem); letter-spacing: .1em; color: var(--bank-gold-hi, #F3DFA6); }
   .bank-tab-g:first-child { margin-top: 0; }
+}
+
+/* 右上的鈕、錢包切換、側欄組間線：一樣平面（翊文 12-10） */
+.screen.onescreen-room.bank-onescreen > .room-head .btn { border: 1px solid rgba(214, 178, 94, .45); border-image: none; border-radius: 8px; background: rgba(255, 255, 255, .05); box-shadow: none; filter: none; color: #F3E3B0; text-shadow: none; }
+.screen.onescreen-room.bank-onescreen > .bank-lead-bar:not(.on) { gap: 0; padding: 3px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 999px; background: #0F192B; }
+.screen.onescreen-room.bank-onescreen > .bank-lead-bar:not(.on) .bank-lead-side:not(.on) { background: transparent; }
+@media (min-width: 761px) and (min-height: 501px) {
+  .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tab-g ~ .bank-tab-g { margin-top: 6px; padding-top: 10px; border-top: 1px solid rgba(214, 178, 94, .28); }
+}
+/* 手機直拿（12-10 照參考圖）：第壹排 行徽＋行名／淨值＋人數、規則、理專；第二排 錢包／基金＋五個頁籤。回大廳在下面的導覽列 */
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.onescreen-room.bank-onescreen { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 6px; row-gap: 6px; align-content: stretch; }
+  .screen.onescreen-room.bank-onescreen > .room-head { grid-column: 1 / -1; grid-row: 1; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin: 0; }
+  .screen.onescreen-room.bank-onescreen > .room-head h1 { order: 0; flex: 1 1 auto; min-width: 0; margin: 0; padding: 2px 0 2px 44px; position: relative; border: 0; border-image: none; color: #F3DFA6; text-shadow: none; letter-spacing: 0; font-size: var(--type-body, .875rem); white-space: nowrap; overflow: hidden; }
+  .screen.onescreen-room.bank-onescreen > .room-head h1::before { content: ""; position: absolute; left: 0; top: 50%; width: 36px; height: 36px; transform: translateY(-50%); border: 1px solid #D6B25E; border-radius: 50%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F3DFA6' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 10 12 4l9 6H3zM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18'/%3E%3C/svg%3E") center / 22px no-repeat, rgba(214, 178, 94, .18); }
+  .screen.onescreen-room.bank-onescreen .bank-hnet { display: block; font-size: var(--type-small, .75rem); font-weight: 600; color: #C9D1DE; }
+  .screen.onescreen-room.bank-onescreen > .room-head .rh-row { order: 1; flex: none; display: flex; margin: 0; }
+  .screen.onescreen-room.bank-onescreen > .room-head .rh-back, .screen.onescreen-room.bank-onescreen > .room-head .rn-t, .screen.onescreen-room.bank-onescreen > .room-head .rn-avs { display: none; }
+  .screen.onescreen-room.bank-onescreen > .room-head .btn.rn-pill { min-height: 40px; padding: 0 8px; }
+  .screen.onescreen-room.bank-onescreen > .room-head .head-tools { order: 2; flex: none; margin: 0; gap: 6px; }
+  .screen.onescreen-room.bank-onescreen > .room-head .bank-hb-t { display: none; }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar { grid-column: 1; grid-row: 2; margin: 0; align-self: center; }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-lead-side { min-height: 40px; padding: 0 10px; }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-tl-long, .screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-lead-net { display: none; }
+  .screen.onescreen-room.bank-onescreen > .bank-tabs { grid-column: 2; grid-row: 2; display: flex; gap: 4px; margin: 0; min-width: 0; overflow: visible; }
+  .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn { flex: 1 1 0; min-width: 0; min-height: 40px; justify-content: center; padding: 0 2px; border-color: rgba(214, 178, 94, .35); background: rgba(16, 24, 42, .88); font-size: var(--type-body, .875rem); letter-spacing: 0; white-space: nowrap; }
+  .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn.on, .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn.bank-tab-phone-on { border-color: #D6B25E; background: rgba(214, 178, 94, .3); color: #F3DFA6; }
+  .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-ti, .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tab-sub, .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tl-long { display: none; }
+  .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tl-short { display: inline; }
+  .screen.onescreen-room.bank-onescreen > .onescreen-main { grid-column: 1 / -1; grid-row: 3; min-height: 0; }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar.on { grid-column: 1 / -1; grid-row: 2; }
+  .screen.onescreen-room.bank-onescreen.bank-lead > .bank-tabs { grid-column: 1 / -1; grid-row: 3; }
+  .screen.onescreen-room.bank-onescreen.bank-lead { grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+  .screen.onescreen-room.bank-onescreen.bank-lead > .onescreen-main { grid-row: 4; }
+  .bank-pagehead-t { display: none; }
+  .bank-pagehead.phone-only { display: flex; }
+  .bank-pageseg { max-width: none; }
+}
+
+/* 高度統一（翊文 12-10：「每個元素的高度也都要檢視一下」）：標題列、錢包切換、頁籤、併頁切換、頁面裡的鈕和切換一律 44px。
+   併頁那條不再多包一層框（以前框＋底槽＋鈕疊到 56px） */
+.screen.onescreen-room.bank-onescreen > .room-head .btn, .screen.onescreen-room.bank-onescreen > .room-head .btn.rn-pill { box-sizing: border-box; height: 44px; min-height: 44px; padding-top: 0; padding-bottom: 0; }
+.screen.onescreen-room.bank-onescreen > .bank-lead-bar:not(.on) { box-sizing: border-box; height: 44px; margin: 0; padding: 1px; flex-wrap: nowrap; }
+.screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-lead-side { box-sizing: border-box; height: 40px; min-height: 40px; }
+.screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn { box-sizing: border-box; height: 44px; min-height: 44px; padding-top: 0; padding-bottom: 0; }
+.bank-pagehead { padding: 0; border: 0; background: none; }
+.bank-pageseg { box-sizing: border-box; height: 44px; padding: 1px; border: 1px solid rgba(214, 178, 94, .45); }
+.bank-pageseg-b { min-height: 40px; height: 40px; }
+.bank-pagehead-t { line-height: 44px; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main :is(.bank-btn, .bank-segs .bank-seg, .bk-chip) { box-sizing: border-box; min-height: 44px; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.onescreen-room.bank-onescreen > .bank-tabs { height: 44px; align-self: center; }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar.on { padding: 4px 8px; gap: 2px 10px; }
+}
+/* 手機直拿不顯示今日行情（翊文 12-10：「手機版底下這些都不用顯示了」）；換股用股票頁的「行情」。.dup 也一起蓋掉 */
+@media (max-width: 760px) and (orientation: portrait) { .screen.onescreen-room.bank-onescreen > .bank-ticker { display: none; } }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-segs.kind .bank-seg { height: 44px; padding-top: 0; padding-bottom: 0; }
+/* 手機的導覽列壓扁（翊文 12-10：「這個有沒意義的高度」）：看起來 32px，按的範圍上下各多 4px（介面原則：短邊至少 40px） */
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.onescreen-room.bank-onescreen > .bank-tabs { height: 32px; overflow: visible; }
+  .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn { position: relative; height: 32px; min-height: 32px; border-radius: 7px; }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar:not(.on) { height: 32px; }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-lead-side { position: relative; height: 28px; min-height: 28px; padding: 0 9px; }
+  .screen.onescreen-room.bank-onescreen > .room-head .btn, .screen.onescreen-room.bank-onescreen > .room-head .btn.rn-pill { position: relative; height: 34px; min-height: 34px; }
+  .screen.onescreen-room.bank-onescreen .bank-pageseg { height: 36px; }
+  .screen.onescreen-room.bank-onescreen .bank-pageseg-b { position: relative; height: 32px; min-height: 32px; }
+  .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn::after, .screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-lead-side::after, .screen.onescreen-room.bank-onescreen > .room-head .btn::after, .screen.onescreen-room.bank-onescreen .bank-pageseg-b::after { content: ""; position: absolute; inset: -6px 0; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.onescreen-room.bank-onescreen > .room-head .btn::after, .screen.onescreen-room.bank-onescreen .bank-pageseg-b::after { pointer-events: auto; z-index: 3; opacity: 0; display: block; width: auto; height: auto; transform: none; }
+  .bank-pagehead { position: relative; z-index: 2; }
+}
+@media (max-width: 760px) and (orientation: portrait) { .screen.onescreen-room.bank-onescreen > .room-head .btn { overflow: visible; } }
+/* 頁面裡的分頁切換（一般股／集團股、交易／行情、現股／槓桿／掛單）和走勢圖畫法：一樣平面；手機扁的（翊文 12-10） */
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-segs.kind:not(.unit) .bank-seg { border: 1px solid rgba(214, 178, 94, .45); border-image: none; border-radius: 8px; background: rgba(16, 24, 42, .88); box-shadow: none; filter: none; color: #E8EDF5; text-shadow: none; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-segs.kind:not(.unit) .bank-seg.on { border-color: #D6B25E; background: rgba(214, 178, 94, .28); color: #F3DFA6; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-segs.kind:not(.unit) .bank-seg { position: relative; height: 34px; min-height: 34px; overflow: visible; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main :is(.bank-segs.kind:not(.unit) .bank-seg, .bank-ctf)::after { content: ""; position: absolute; inset: -4px 0; display: block; opacity: 0; width: auto; height: auto; transform: none; }
+}
+/* 走勢圖的畫法切換：矮的小鈕，電腦手機一樣（翊文 12-10：「這個也有沒意義的高度」） */
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-ctfs .bank-ctf { box-sizing: border-box; position: relative; height: 32px; min-height: 32px; }
+
+/* 股票交易卡（翊文 12-10 參考圖）：名字漲跌在左、價錢在右、三張小卡、走勢圖框、股數壹行、買進賣出 */
+.bank-sv-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+.bank-sv-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.bank-sv-name > b { font-size: var(--type-head, 1.05rem); color: #F3DFA6; }
+.bank-sv-price { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 4px 8px; }
+.bank-sv-price .bank-num.big { font-size: 1.75rem; color: #FFFFFF; } /* 字級略過：這張卡的主角 */
+.bank-sv-line { grid-column: 1 / -1; margin: 0; font-size: var(--type-small, .75rem); color: #A9B4C8; }
+.bank-sv-name .bank-chg.tag { height: 26px; line-height: 26px; min-width: 0; font-size: var(--type-body, .875rem); }
+.bank-sv-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 0; }
+.bank-sv-cards > div { min-width: 0; padding: 6px 8px; border: 1px solid rgba(214, 178, 94, .3); border-radius: 8px; background: rgba(255, 255, 255, .04); }
+.bank-sv-cards dt { font-size: var(--type-tiny, .6875rem); color: #A9B4C8; }
+.bank-sv-cards dd { margin: 0; font-size: var(--type-body, .875rem); font-weight: 800; color: #F3DFA6; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bank-sv-cards dd small { display: block; font-size: var(--type-tiny, .6875rem); font-weight: 500; color: #A9B4C8; }
+.bank-chart-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+.bank-chart-head .bank-sess { flex: 1 1 12em; margin: 0; }
+.screen.onescreen-room.bank-onescreen .bank-chart-head .bank-ctfs { display: flex; flex: none; gap: 2px; padding: 2px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 8px; background: #0F192B; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-chart-head .bank-ctfs .bank-ctf { height: 28px; min-height: 28px; padding: 0 10px; border: 0; border-radius: 6px; font-size: var(--type-small, .75rem); white-space: nowrap; }
+.bank-sv-ticket { display: grid; gap: 8px; }
+.bank-sv-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid rgba(214, 178, 94, .3); border-radius: 8px; background: rgba(255, 255, 255, .04); }
+.bank-sv-row > div { flex: 1 1 auto; min-width: 0; }
+.bank-sv-row > div b { display: block; font-size: var(--type-body, .875rem); color: #EEF1F6; }
+.bank-sv-row > div small { font-size: var(--type-tiny, .6875rem); color: #A9B4C8; }
+.bank-sv-step { flex: none; width: 44px; height: 44px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 8px; background: #0F192B; color: #F3DFA6; font: inherit; font-size: var(--type-head, 1.05rem); font-weight: 800; cursor: pointer; }
+.bank-sv-step:disabled { opacity: .4; }
+.bank-sv-n { flex: none; width: 5.5em; height: 44px; box-sizing: border-box; border: 0; background: none; text-align: center; color: #F3DFA6; font: inherit; font-size: var(--type-head, 1.05rem); font-weight: 800; }
+.bank-sv-chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sv-chips .bk-chip { height: 32px; min-height: 32px; }
+.bank-sv-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bank-onescreen .bank-sv-acts .btn.bk-go { min-height: 48px; }
+/* 兩組切換收成小膠囊（一般股／集團股、交易／行情／持倉、現股／槓桿／掛單） */
+.bank-swrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; grid-column: 1 / -1; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-segs.kind:not(.unit) { display: flex; gap: 2px; padding: 2px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 10px; background: #0F192B; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-segs.kind:not(.unit) .bank-seg { flex: 1 1 auto; border: 0; background: transparent; white-space: nowrap; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-segs.kind:not(.unit) .bank-seg.on { background: linear-gradient(180deg, #F0D995, #C8A25A); color: #1D2B45; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-segs.kind:not(.unit) .bank-seg { height: 30px; min-height: 30px; padding: 0 10px; }
+}
+.bank-stage > .bank-cols.stocks.phone > .bank-swrow { order: -2; flex: 1 1 100%; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .bank-sv-line { line-height: 1.4; }
+  .bank-sv-cards > div { padding: 4px 6px; }
+  .bank-sv-row > div small { display: block; line-height: 1.35; }
+  .bank-chart-head .bank-sess { flex-basis: 10em; line-height: 1.35; font-size: var(--type-tiny, .6875rem); }
+  .bank-sv-step { width: 40px; height: 40px; }
+  .bank-sv-n { height: 40px; width: 4.5em; }
+}
+/* 三張小卡壓成兩行（翊文 12-10：「不合理高度」）：標題不換行、行距收緊 */
+.bank-sv .bank-sv-cards > div { align-self: stretch; padding: 4px 8px; line-height: 1.3; }
+.bank-sv .bank-sv-cards dt { white-space: nowrap; line-height: 1.3; }
+.bank-sv .bank-sv-cards dd { line-height: 1.3; }
+.bank-sv .bank-sv-cards dd small { line-height: 1.25; }
+.bank-sv .bank-sv-line, .bank-sv .bank-sv-row > div small, .bank-sv .bank-chart-head .bank-sess { line-height: 1.35; }
+/* 走勢圖整個包成壹個框：更新時間、畫法切換、圖、時間軸都在裡面（翊文 12-10：「不是要在裡面嗎」） */
+.screen.onescreen-room.bank-onescreen .bank-sv .bank-chartbox { gap: 4px; padding: 6px 8px 4px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 10px; background: #0F192B; }
+.screen.onescreen-room.bank-onescreen .bank-sv .bank-chartbox .bank-chart { border: 0; border-radius: 0; background-color: transparent; padding: 2px 0; }
+.screen.onescreen-room.bank-onescreen .bank-sv .bank-chart-head { flex-wrap: nowrap; }
+.screen.onescreen-room.bank-onescreen .bank-sv .bank-chart-head .bank-sess { flex: 1 1 0; min-width: 0; font-size: var(--type-tiny, .6875rem); }
+.bank-sv .bank-sv-row > div small { display: block; font-size: var(--type-tiny, .6875rem); }
+.bank-sv .bank-sv-step { width: 40px; height: 40px; }
+.bank-sv .bank-sv-n { width: 3.5em; height: 40px; }
+
+/* 高度再收壹輪（翊文 12-10：「也有很多不合理高度」）。尺度：切換鈕 30（外框 36）、壹般按鈕 40、主要按鈕 40、行距 1.3 */
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-segs.kind:not(.unit) .bank-seg { height: 30px; min-height: 30px; padding-top: 0; padding-bottom: 0; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main :is(.bank-btn, .bk-chip) { min-height: 40px; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sv .bank-sv-row { padding: 3px 6px; line-height: 1.3; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sv .bank-sv-row > div b { line-height: 1.3; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sv :is(.bank-sv-step, .bank-sv-n) { height: 36px; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sv .bank-sv-step { width: 36px; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sv .bank-sv-acts .btn.bk-go { height: 40px; min-height: 40px; padding-top: 0; padding-bottom: 0; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sv .bank-sv-chips .bk-chip { height: 30px; min-height: 30px; }
+.screen.onescreen-room.bank-onescreen .onescreen-main .bank-sv { gap: 6px; }
+.screen.onescreen-room.bank-onescreen .onescreen-main .bank-sv-ticket { gap: 6px; }
+@media (min-width: 761px) and (min-height: 501px) {
+  .screen.onescreen-room.bank-onescreen > .room-head h1 { margin: 2px 0; padding-top: 2px; padding-bottom: 2px; }
+  .screen.onescreen-room.bank-onescreen > .room-head .btn, .screen.onescreen-room.bank-onescreen > .room-head .btn.rn-pill { height: 34px; min-height: 34px; }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar:not(.on) { height: 34px; }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-lead-side { height: 30px; min-height: 30px; }
+  .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn { height: 36px; min-height: 36px; }
+  .bank-pageseg { height: 36px; } .bank-pageseg-b { height: 32px; min-height: 32px; } .bank-pagehead-t { line-height: 36px; }
 }

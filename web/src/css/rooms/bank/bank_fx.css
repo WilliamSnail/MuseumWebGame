@@ -1,6 +1,5 @@
 /* 外匯（決定 0171，rooms/bank/bank_fx.js）：銀行「外匯」頁籤。前綴 bank-fx-（bank- 底下，docs/規則/class名單.md） */
 
-.bank-fx-title { grid-column: 1 / -1; margin: 0; font-family: var(--serif, Georgia, serif); font-size: var(--type-head, 1.05rem); letter-spacing: .12em; color: #F3DFA6; }
 
 /* 四對報價：2×2 的大鈕，選中的金框 */
 .bank-fx-pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

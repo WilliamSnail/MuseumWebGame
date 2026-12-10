@@ -93,7 +93,6 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 >>>>>>> origin/main
 | `bank-fs-` | `bank_fund_say.css` | 基金的「經理人的話」（12-07，`bank_fund_say.js`）：`bank-fs-say`（明細上那一行）、`bank-fs-edit`（我管的基金裡的輸入區）、`bank-fs-in`（輸入框）、`bank-fs-count`（幾 / 40 字）、`bank-fs-log`（改動紀錄）、`bank-fs-note`（提醒小字） |
 | `bank-psp-` | `bank_planner.css` | 基金公開說明書（12-07，`bank_prospectus.js`）：`bank-psp`（那張長卡）、`bank-psp-toc`（上面跳到哪一條的小標籤）、`bank-psp-sec`（每一條）；`bank-fd-warnwrap` 是警語加「看公開說明書」鈕 |
-| `bank-more-` | `bank.css` | 手機直拿銀行頁籤的「更多」選單（12-07，`ui_bank.js` 的 `moreSheet`）：`bank-more`（從下面升起的卡）、`bank-more-layer`、`bank-more-g`（組名）、`bank-more-row`、`bank-more-btn`、`bank-more-close`；頁籤上的 `bank-tabmore`、`bank-tab-sub`、`bank-tab-wide`（名字超過兩個字的，手機上寬一點，12-08）。動畫沒有。 |
 | `bank-lead-` | `bank_lead.css` | 切到帶單帳戶（`bank_lead.js`）：`bank-lead-bar`（開關和橫幅）、`bank-lead-off`（不能用的區塊）；`.screen` 加 `bank-lead` ＝整個銀行換紫色 |
 | `bank-hold-` | `bank_hold.css` | 槓桿留倉（`bank_hold.js`）：當沖／留倉切換、過夜說明、「留倉」標、部位卡的過夜資訊 |
 | `bank-fxm-` | `bank_fxm.css` | 外匯保證金帳戶（`bank_fxm.js`，決定 0179）：`bank-fxm-sum`（帳戶剩的錢、維持率條）、`bank-fxm-cur`（四種餘額）、`bank-fxm-top`（槓桿頁最上面那塊）、`bank-fxm-warnline`（警語） |

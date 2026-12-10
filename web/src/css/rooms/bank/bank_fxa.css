@@ -53,8 +53,6 @@
 .bank-fxa-use b { display: inline-block; min-width: 4em; color: #F3DFA6; }
 
 /* 外匯頁：現貨／槓桿、現貨的幣別和三句重點 */
-.bank-fxa-kind { grid-column: 1 / -1; }
-.bank-fx > .bank-fxa-hint { grid-column: 1 / -1; min-width: 0; } /* 外匯頁指到外資帳戶的那壹行（12-08）：樣子用 bank-fxm-mini，這裡只管跨整排 */
 .bank-fxa-fact { margin: 0; padding: 6px 12px; border: 1px solid #F0C469; border-radius: 8px; background: rgba(240, 196, 105, .13); font-size: var(--type-small, .75rem); font-weight: 700; color: #F7EBCB; }
 .bank-fxa-sides { display: grid; gap: 6px; margin-top: 8px; }
 .bank-fxa-side { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; font-size: var(--type-small, .8125rem); color: #E9D9A6; }

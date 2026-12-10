@@ -7,7 +7,7 @@ import { closeOnOutside, miniLayer, rerender } from "../../core/ui_core.js"; imp
 import { NET } from "../../core/net_firebase.js";
 import { fxChartPanel } from "./bank_fx_chart.js";
 import { fxFlags } from "./bank_fx_flags.js";
-import { fxKindTabs, fxaHint, money, spotPane } from "./bank_fxa.js"; // 外資帳戶開著才有「現貨」（決定 0177）
+import { money } from "./bank_fxa.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { pickRow, ticketBox } from "./bank_ticket.js";
 import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js";
@@ -187,10 +187,7 @@ export function fxPane(v, kit) {
   F.positions = F.positions || [];
   const cur = F.pairs.find(p => p.id === UI.fxPair) || F.pairs[0];
   const closed = F.open ? null : h("p", { class: "bank-fx-closed", role: "status" }, "週末休市：看得到價，不能下單、平倉、改停損停利。下週一開盤。");
-  const title = h("h2", { class: "bank-fx-title" }, "外匯（FX）"); // 頁籤維持「外匯」兩個字，頁面標題寫全（翊文 12-04）
   const phone = window.innerWidth < 761 || window.innerHeight < 501;
-  if (v.fxa && UI.fxKind === "spot") return spotPane(v, kit, title);
-  const kinds = v.fxa ? [fxKindTabs(kit), fxaHint(v.fxa)] : null; // 外資帳戶有外幣：多壹行指過去（12-08）
   const M = fxmOn(v) ? v.fxm : null; // 外匯保證金帳戶開著：新開的單走它，舊單留在最下面（決定 0179）
   if (M) { M.positions = M.positions || []; M.orders = M.orders || []; }
   const top = M ? (phone ? fxmMini(M) : h("div", { class: "bank-fxm-top" }, fxmPanel(kit, v, M, false))) : null; // 手機：一行摘要，點開才看完整帳戶
@@ -198,10 +195,10 @@ export function fxPane(v, kit) {
   if (phone) {
     const n = (M || F).positions.length, m = (M || F).orders.length;
     const views = [...(M ? [["acct", "帳戶"]] : []), ["trade", "下單"], ["chart", "走勢"], ["pos", n ? `部位 ${n}` : "部位"], ["orders", m ? `掛單 ${m}` : "掛單"]], view = views.some(x => x[0] === UI.fxView) ? UI.fxView : "trade";
-    return h("div", { class: "bank-cols bank-fx phone" }, title, kinds, top, closed, quotes(F, cur, M), kit.seg(views, view, k => { UI.fxView = k; rerender(); }, "kind bk-kinds"),
+    return h("div", { class: "bank-cols bank-fx phone" }, top, closed, quotes(F, cur, M), kit.seg(views, view, k => { UI.fxView = k; rerender(); }, "kind bk-kinds"),
       view === "acct" ? fxmPanel(kit, v, M, true) : view === "pos" ? [positions(kit, F, M), old] : view === "orders" ? orders(kit, F, M) : view === "chart" ? fxChartPanel(kit, F, cur, NET) : ticket(kit, v, F, cur, M));
   }
-  return h("div", { class: "bank-cols bank-fx" }, title, kinds, top,
+  return h("div", { class: "bank-cols bank-fx" }, top,
     h("div", { class: "bank-stack" }, closed, quotes(F, cur, M), ticket(kit, v, F, cur, M)),
     h("div", { class: "bank-stack" }, fxChartPanel(kit, F, cur, NET), positions(kit, F, M), orders(kit, F, M), old));
 }

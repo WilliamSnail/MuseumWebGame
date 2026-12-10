@@ -1,18 +1,20 @@
-// 銀行頁籤在手機直拿收進「更多」（翊文 12-07 選 A）：選單從下面升起，分三組。電腦十個全排。
-// 手機列上放四個：外資帳戶開著是 股票、外匯、外資帳戶、基金，存款收進「更多」的「存借」（翊文 12-08：「外資帳戶不在頁籤列上，要處理」；
-//   玩家平倉拿回的美金在外資帳戶，手機要按「更多」才看得到）；外資帳戶沒開是 股票、外匯、基金、存款。
-import { closeOnOutside, miniLayer } from "../../core/ui_core.js";
-import { btn, h } from "../../core/ui_dom.js";
-export const subTabs = fxa => new Set(["report", "flow", fxa ? "save" : "fxa", "loan", "bond", "auction"]); // 收進「更多」的；fxa：外資帳戶開著沒
-export const SIDE_GROUPS = { report: "總覽與帳務", stock: "市場交易", save: "存貸與債券" }; // 電腦側欄的分組標題，放在那一組第壹個頁籤前面（12-10）
-const MORE_GROUPS = [["投資", ["fxa"]], ["存借", ["save", "loan", "bond"]], ["帳務", ["report", "flow", "auction"]]];
-export function moreSheet(list, tab, pick, offOf, iconOf, sub) {
-  const m = miniLayer("更多", ""); m.layer.classList.add("bank-more-layer"); m.card.classList.add("bank-more"); m.card.querySelector(".sub").remove();
-  const names = new Map(list.filter(([id]) => sub.has(id))); // 已經在列上的不重複放
-  for (const [g, ids] of MORE_GROUPS) {
-    const have = ids.filter(id => names.has(id)); if (!have.length) continue;
-    m.card.append(h("p", { class: "bank-more-g" }, g), h("div", { class: "bank-more-row" }, have.map(id => h("button", { type: "button", class: "bank-btn bank-more-btn" + (id === tab ? " on" : "") + (offOf(id) ? " off" : ""), onClick: () => { m.close(); pick(id); } }, h("span", { class: "bank-ti", html: iconOf[id] }), names.get(id)))));
-  }
-  m.card.append(btn("關起來", () => m.close(), "bank-btn small bank-more-close"));
-  closeOnOutside(m);
+// 銀行頁籤的併頁（翊文 12-10 照參考圖）：「外匯與外幣」＝外匯（槓桿）＋外資帳戶（現貨）；「存貸與館債」＝存款＋借款＋館債。
+//   UI.bankTab 的值照舊（別的檔還是設 "loan"、"fxa"…），只是頁籤列收成壹顆。手機直拿固定五顆：財報、股票、外匯、基金、存貸；金流在財報頁上面切。
+//   拍賣不是這個廳的頁面，不放（翊文 12-10；畫廊本來就進得去）。
+import { h } from "../../core/ui_dom.js";
+export const NO_TAB = new Set(["fxa", "loan", "bond", "auction"]); // 沒有自己的頁籤
+export const homeTab = t => ({ fxa: "fx", loan: "save", bond: "save" })[t] || t; // 這頁掛在哪壹顆頁籤下
+export const SIDE_GROUPS = { report: "總覽與帳務", stock: "市場交易", save: "存貸與債券" }; // 電腦側欄的分組標題，放在那一組第壹個頁籤前面
+const LABELS = { fx: ["外匯與外幣", "外匯"], save: ["存貸與館債", "存貸"] };
+export const tabLabel = (id, name) => (LABELS[id] ? [h("span", { class: "bank-tl-long" }, LABELS[id][0]), h("span", { class: "bank-tl-short" }, LABELS[id][1])] : [h("span", null, name)]);
+// 併頁最上面那一條：頁名＋切換鈕。外資帳戶沒開，外匯頁就不畫
+export function pageSwitch(tab, v, offOf, pick) {
+  const home = homeTab(tab);
+  const items = home === "save" ? [["save", "存款"], ["loan", "借款"], ["bond", "館債"]]
+    : home === "fx" && v.fxa ? [["fxa", "現貨（換匯）"], ["fx", "槓桿（做多、放空）"]]
+    : home === "report" || home === "flow" ? [["report", "財報"], ["flow", "金流"]] : null; // 這組只有手機畫（電腦側欄有金流）
+  if (!items) return null;
+  const title = LABELS[home] ? LABELS[home][0] : "財報";
+  return h("div", { class: "bank-pagehead" + (items[0][0] === "report" ? " phone-only" : "") }, h("h2", { class: "bank-pagehead-t" }, title),
+    h("div", { class: "bank-pageseg", role: "tablist", "aria-label": title }, items.map(([id, name]) => h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "bank-pageseg-b" + (id === tab ? " on" : "") + (offOf(id) ? " off" : ""), onClick: () => pick(id) }, name))));
 }
