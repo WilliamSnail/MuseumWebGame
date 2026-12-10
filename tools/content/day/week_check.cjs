@@ -740,7 +740,8 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     checkSubthemes(L, E, W, lw);
     // 兩週壹段、地圖計畫、館外地圖資料（翊文 11-16）
     checkUnits(L, E, W, lw, ctx);
-    { const wks = Object.keys(files).map(k => /^(\d{4}-W\d{2})\//.exec(k)).filter(Boolean).map(m => m[1]).sort(), lastWk = wks[wks.length - 1]; checkMapFile(map, L, E, W, lastWk ? G.addDays(G.isoMonday(lastWk), 6) : null, ctx); }
+    { const wks = Object.keys(files).map(k => /^(\d{4}-W\d{2})\//.exec(k)).filter(Boolean).map(m => m[1]).sort(), lastWk = wks[wks.length - 1]; const days = Object.keys(files).map(k => /^(\d{4}-W\d{2})\/d([1-7])\.json$/.exec(k)).filter(Boolean).map(m => G.addDays(G.isoMonday(m[1]), +m[2] - 1)).sort(); // 寫到哪一天了
+      checkMapFile(map, L, E, W, lastWk ? G.addDays(G.isoMonday(lastWk), 6) : null, Object.assign({ lastDay: days[days.length - 1] || null }, ctx)); }
     // 季節線（決定 0037）：沒有 seasonal 的舊帳本照常
     if (L.seasonal != null) {
       const sl = isObj(L.seasonal) ? L.seasonal.lines : null;
@@ -1034,6 +1035,13 @@ function checkMapFile(map, L, E, W, latest, ctx = {}) {
     if (typeof s.source !== "string" || !s.source.trim()) E(w, "source 要寫這個點是哪個揭露（例如 2026-W47/b24）或哪壹週的哪件事");
     else { const m = /\/(b\d+)$/.exec(s.source); if (m && !beats.has(m[1])) E(w, `source「${s.source}」的 ${m[1]} 不在 revealBeats 裡`); }
   });
+  mapOverdue(L, map.spots, ctx.lastDay).forEach(p => E(w0, `地圖落後：「${p.id} ${p.name}」排在 ${p.date}，已經寫到 ${ctx.lastDay} 還沒放（照帳本 world.mapPlan 補上這個點）`));
+}
+
+// 地圖落後（12-11：計畫排了 11-30 的點沒人放，沒有檢查會叫）：計畫日期到了、館外.json 還沒有的點
+function mapOverdue(L, spots, day) {
+  const have = new Set(asList(spots).map(s => s && s.id));
+  return day ? asList(L && L.world && L.world.mapPlan && L.world.mapPlan.list).filter(p => p && p.date && p.date <= day && !have.has(p.id)) : [];
 }
 
 // 畫面的程式不能 import 帳本（不打包進網頁，第六節）
@@ -1060,4 +1068,4 @@ function main() {
   console.log(`每週劇情：正式週 ${n} 週、備用週 ${f} 週、備用的一天 ${s} 天，都過了${r.warnings.length ? `（${r.warnings.length} 個警告）` : ""}`);
 }
 if (require.main === module) main();
-module.exports = { scriptLengthIssues, SCRIPT_LIMITS, RECAP_FROM, MARKET_BANNED, checkUnits, checkMapFile, checkRevealBeats, checkContent, checkBundle, readWeeks, readJSON, LIMITS, BANNED, LEDGER, SETTINGS, WEEKS };
+module.exports = { scriptLengthIssues, SCRIPT_LIMITS, RECAP_FROM, MARKET_BANNED, checkUnits, checkMapFile, mapOverdue, checkRevealBeats, checkContent, checkBundle, readWeeks, readJSON, LIMITS, BANNED, LEDGER, SETTINGS, WEEKS };

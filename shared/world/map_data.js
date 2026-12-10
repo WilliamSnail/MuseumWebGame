@@ -6,4 +6,7 @@ export const MAP_SPOTS = [{"id":"m-alley","name":"巷口","layer":"L1","from":"2
 {"id":"m-mailbox","name":"信箱","layer":"L1","from":"2026-11-18","x":50,"y":87,"icon":"mailbox","line":"信封每天少壹封，沒人問去了哪。","npc":["c-postman"]},
 {"id":"m-nightmarket","name":"夜市","layer":"L1","from":"2026-11-18","x":68,"y":70,"icon":"market","line":"燈串下的椅子，總是空著壹張。","npc":["c-nightmarket"],"need":"c-stair-map"},
 {"id":"m-ring-trade","name":"往來（空心章）","layer":"L3","from":"2026-11-29","x":50,"y":36,"icon":"pin","line":"往來單的對方欄，蓋著同壹枚空心的章。","npc":[],"need":"c-hollow-stamp"},
-{"id":"m-seals","name":"別的館的章（霧）","layer":"L2","from":"2026-12-06","x":50,"y":10,"icon":"pin","line":"霧裡浮著壹枚章，形狀跟往來欄那枚空心的壹樣。","npc":[],"need":"c-borrowed-stamp"}];
+{"id":"m-seals","name":"別的館的章（霧）","layer":"L2","from":"2026-12-06","x":50,"y":10,"icon":"pin","line":"霧裡浮著壹枚章，形狀跟往來欄那枚空心的壹樣。","npc":[],"need":"c-borrowed-stamp"},
+{"id":"m-bell","name":"小鈴（巷口路燈）","layer":"L1","from":"2026-12-11","x":22,"y":74,"icon":"pin","line":"小鈴自己響了八聲，第九聲沒等到。","npc":["v-bell"]},
+{"id":"m-page","name":"壹頁（頁眉分冊號）","layer":"L4","from":"2026-12-11","x":50,"y":3,"icon":"pin","line":"撿到壹頁，頁眉的冊號大得像寫錯。","npc":[]},
+{"id":"m-sluice","name":"水閘","layer":"L2","from":"2026-12-11","x":78,"y":50,"icon":"pin","line":"水閘開到第八格就停，停壹下才肯走。","npc":["v-ferry"]}];

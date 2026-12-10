@@ -43,6 +43,8 @@
     "announce:preview": "node tools/content/discord/announce.cjs --preview",
     "ship": "node tools/release/ship.cjs",
     "say": "node tools/content/discord/say.cjs",
+    "story:due": "node tools/content/day/due.cjs",
+    "story:arc": "node tools/content/story/arc_view.cjs",
     "notice": "node tools/content/notice/notice.cjs",
     "notices:build": "node tools/content/notice/notices_build.cjs --verbose",
     "notices:migrate": "node tools/content/notice/notices_migrate.cjs",
