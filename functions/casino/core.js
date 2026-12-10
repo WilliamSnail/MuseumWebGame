@@ -65,6 +65,7 @@ import { casFxmSweep } from "../shared/stock/fxm_sweep.js";
 import { casFxaCancel, casFxaOrder, casFxaSwap, casFxaSweep, casFxaTakeNotes, casFxaView } from "../shared/stock/fxa.js";
 import { casFxaOn } from "../shared/stock/fxa_wallet.js";
 import { casFxaWaiting, casStockUsOld } from "../shared/stock/fxa_keep.js";
+import { casMfTouch, casMfWaiting } from "../shared/bank/house_fund.js";
 import { oldDays } from "../stock/archive.js";
 import { casRiskSet } from "../shared/casino/risk.js";
 import { casAdvisorExtend, casAdvisorLetter } from "../shared/bank/advisor.js";
@@ -169,6 +170,7 @@ export async function playCore(me, email, opts, fn) {
       casFxaSweep(w, house, day, t); // 外資帳戶（決定 0177）：換匯成交、掛單；錢包是負的先把外幣換回來。要在美股行情套用、持股換比例（PegSync）之後
       if (casFxaOn()) casLevSweep(w, house, day, t); // 剛換到美金開出來的美股槓桿部位馬上檢查一次
       casCopyTouch(w, house, day, t); // 跟單的小錢包（決定 0169）：強平、收盤平倉、配息
+      casMfTouch(w, house, day, t); // 館方基金（12-10）：到期的贖回入帳、排著的單在市場開著時成交
       casStockMatch(w, house, day, t); // 掛單（限價、停損）照新的價檢查；價格變了之後，錢包被碰到時都要跑壹次
       const S = ss ? parse(ss) : null;
       const P = S && S.profiles && S.profiles.challenge ? S.profiles.challenge : null;
@@ -195,7 +197,7 @@ export async function playCore(me, email, opts, fn) {
       if (ctx.w.cp && ctx.w.cp.lead) { casCopyLeadMark(ctx.w, ctx.house, day); casFundNavMark(ctx.w, ctx.house, day, ctx.t); tx.set(db().doc(`copyLeads/${me.uid}`), casCopySnap(ctx.w, ctx.house, me.nick, day)); } // 帶單者的公開快照（跟單排程讀這份，決定 0169）
       { // 有留倉單、或外資帳戶有東西在等行情（決定 0177）的錢包登記在 levHolds（決定 0172）：玩家不上線時，copyTick 每 syncMin 分鐘幫他掃壹次（每分鐘價只留壹兩天，不能等他回來才看強平）
         const hasHold = s => !!(s && s.lev && Array.isArray(s.lev.pos) && s.lev.pos.some(p => p && p.hold)), C = ctx.w.cp || {};
-        const holdNow = hasHold(ctx.w) || hasHold(C.lead) || Object.values(C.f || {}).some(hasHold) || casFxaWaiting(ctx.w);
+        const holdNow = hasHold(ctx.w) || hasHold(C.lead) || Object.values(C.f || {}).some(hasHold) || casFxaWaiting(ctx.w) || casMfWaiting(ctx.w);
         if (ctx.w.lev && holdNow !== !!ctx.w.lev.hf) { ctx.w.lev.hf = holdNow; if (holdNow) tx.set(db().doc(`levHolds/${me.uid}`), { nick: me.nick || "", at: Date.now() }); else tx.delete(db().doc(`levHolds/${me.uid}`)); }
       }
       for (const [p, o] of ctx.extraDocs) tx.set(db().doc(p), o);
