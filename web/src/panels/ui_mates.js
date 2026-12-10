@@ -10,7 +10,9 @@
 // ================================================================
 import { fitMates, matesByRoom } from "../../../shared/social/mates.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS } from "../core/ui_core.js"; import { UI, h } from "../core/ui_dom.js";
+import { ADDONS, P, persist } from "../core/ui_core.js";
+import { todayStr } from "../../../shared/core/logic_base.js";
+import { roomBadgeMark } from "../../../shared/social/room_badges.js"; import { UI, h } from "../core/ui_dom.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const MAX_CHARS = 6;   // 名牌上最多幾個字，再長就「…」
@@ -93,6 +95,7 @@ function sync() {
   const plan = svg.parentNode;
   const on = NET.state === "online";
   const by = on ? matesByRoom(NET.roster) : null;
+  if (by && P && Object.keys(by).some(k => by[k].length) && roomBadgeMark(P, "lobby", todayStr())) persist(); // 廳徽章（12-10）：在大廳看到其他館友
   const portrait = plan.classList.contains("portrait");
   // 名單沒變就不動（滑鼠停著的、淡入的都不被打斷）
   const sig = by ? JSON.stringify([portrait, Object.keys(by).map(k => [k, by[k].map(m => [m.id, m.nick, m.status, m.where || "", m.title || ""])])]) : "";

@@ -26,6 +26,7 @@ export const PASS_SOURCES = [
   { id: "pillows", name: "抱枕", from: null, save: ["P.pillows", "P.plPick", "P.plPrint"], pass: { src: "pass", key: "pepe.pillow" }, use: "none", pub: [] },
   { id: "recipes", name: "隱藏配方", from: { file: "shared/core/config.js", list: "RECIPES" }, save: ["P.recipes"], pass: { src: "pass", key: "pepe.recipes" }, use: "none", pub: [] },
   { id: "badges", name: "圖鑑徽章", from: { file: "shared/core/config.js", list: "BADGES" }, save: ["P.badges"], pass: { src: "pass", key: "ach.list" }, use: "none", pub: [] },
+  { id: "roombadges", name: "廳徽章（九個廳各壹枚）", from: { file: "shared/social/room_badges.js", list: "ROOM_BADGES" }, save: ["P.roomBadges"], pass: { src: "pass", key: "roomBadges.list" }, use: "none", pub: [] },
   { id: "books", name: "圖書館的書（章節）", from: null, save: ["P.chaptersRead", "P.seen"], pass: { src: "pass", key: "books.origin" }, use: "goto", pub: [] },
   { id: "understood", name: "看懂的事", from: { file: "shared/core/systems_text.js", list: "UNDERSTAND_TEXT" }, save: ["P.understood", "P.clues", "P.keeps"], pass: [{ src: "pass", key: "books.understood" }, { src: "pass", key: "books.understoodLayers" }], use: "none", pub: [] },
   // ---- 展廳 ----

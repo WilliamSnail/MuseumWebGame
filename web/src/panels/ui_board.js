@@ -9,6 +9,8 @@
 //  ui_core 不能 import 這個檔（它在後面），所以這裡把自己登記進 ui_core 的 PANELS。
 // ================================================================
 import { realTodayStr } from "../../../shared/core/logic.js";
+import { todayStr } from "../../../shared/core/logic_base.js";
+import { roomBadgeMark } from "../../../shared/social/room_badges.js";
 import { NOTICE_CATS, autoOpenPlan, boardNotices, isUnread, markAllRead, markRead, noticeState, noticeStatus, skipToday, visibleNotices } from "../../../shared/game/notices.js";
 import { claimAllMail, claimMail, daysLeft, giftText, mailList, pruneMail, syncMail } from "../../../shared/social/mailbox.js";
 import { FX } from "../fx/fx.js";
@@ -107,6 +109,7 @@ export function openBoard(o = {}) {
     if (!cur && !narrow() && inTab.length) cur = inTab[0].id; // 電腦：右邊直接看第一則；手機：先看列表
     const post = cur ? list.find(n => n.id === cur) : null;
     if (post && isUnread(state, post)) { markRead(state, post); persist(); } // 點開內文才算讀過
+    if (post && P && roomBadgeMark(P, "board", todayStr())) persist(); // 廳徽章（12-10）：點開讀過壹則公告
     const anyUnread = list.some(n => isUnread(state, n));
     m.setTop(anyUnread ? readAll : null);
     const tabs = h("div", { class: "nb-tabs", role: "tablist", "aria-label": "公告的種類" }, NOTICE_CATS.map(c => {
