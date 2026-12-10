@@ -242,6 +242,7 @@ function format(p) {
     if (x.dayPlan && x.dayPlan["d" + p.weekday]) B(`  今天（d${p.weekday}）照 extend 排的：${x.dayPlan["d" + p.weekday]}`);
     const sc = x.script && x.script["d" + p.weekday];
     if (sc) { B(""); B(`【今天有寫好的劇本（決定 0156）：場景照走、必寫句原樣放，你只補細節和時事；day:check --strict 會查】`); B(`  場景：${sc.scene}`); asList(sc.must).forEach(m => B(`  必寫（${m.where}）：${m.text}`)); asList(sc.san).forEach(m => B(`  理智（${m.where}）：${m.spec}　${m.why || ""}`)); if (sc.free) B(`  你補的：${sc.free}`); }
+    if (x.relic) B(`  原味（決定看 世界擴展準則〈原味〉）：${x.relic}`);
     if (x.note) B(`  注意：${x.note}`);
     B("  規矩：只用審過的旁證、不自己加；壹週放壹天；放了在 weeks.<週>.ties 記壹行（排程說明 一、第 2 點）");
   }

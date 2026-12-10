@@ -18,7 +18,7 @@ T("檔案不存在要報", () => has(errs(row({ file: "`b.js`" })), "檔案不�
 T("編號跳號要報", () => has(errs(row(), row({ id: "F03" })), "應該是 F02"));
 T("看得到、規則、定於要合格", () => {
   has(errs(row({ seen: "大家" })), "看得到");
-  has(errs(row({ rules: "13" })), "規則要是");
+  has(errs(row({ rules: "17" })), "規則要是");
   has(errs(row({ since: "" })), "定於");
 });
 T("退役的詞要報", () => has(errs(row({ quote: "差壹隻" })), "退役"));
@@ -32,11 +32,18 @@ T("沒寫規則、vol、ladder、grow 都要報", () => {
   const e = led({ "2026-W50": { script: { note: "沒寫" } } });
   ["規則", "vol", "ladder", "grow"].forEach(s => has(e, s));
 });
-T("不存在的規則號碼要報", () => has(led({ "2026-W50": wk({ script: { note: "規則 4、15" } }) }), "規則 15"));
+T("不存在的規則號碼要報", () => has(led({ "2026-W50": wk({ script: { note: "規則 4、19" } }) }), "規則 19"));
 T("同壹卷階梯跳兩階要報；單週變淺、換卷不算", () => {
   has(led({ "2026-W50": wk({ ladder: "被看" }), "2026-W51": wk({ ladder: "被借" }) }), "不跳");
   assert.deepStrictEqual(led({ "2026-W50": wk({ ladder: "被借" }), "2026-W51": wk({ ladder: "看見" }), "2026-W52": wk({ ladder: "被借" }) }), []);
   assert.deepStrictEqual(led({ "2026-W50": wk({ ladder: "看見" }), "2026-W51": wk({ ladder: "被借", vol: 2 }) }), []);
+});
+T("原味：W52 起每天看得到佩佩的東西，整週有壹句括號的你", () => {
+  const d = t => ({ must: [{ where: "書", text: t }] }), s = (a, b) => ({ note: "規則 4。", d1: d(a), d2: d(b) });
+  assert.deepStrictEqual(led({ "2026-W52": wk({ script: s("運動服掛在門口。", "(你決定不去想)牠蹲著。") }) }), []);
+  has(led({ "2026-W52": wk({ script: s("抽屜開了。", "(你笑了)帽子在動。") }) }), "d1 看不到佩佩");
+  has(led({ "2026-W52": wk({ script: s("牠蹲著。", "帽子在動。") }) }), "括號");
+  assert.deepStrictEqual(led({ "2026-W51": wk({ script: s("抽屜開了。", "門關了。") }) }), []);
 });
 T("被請進去不是階梯", () => has(led({ "2026-W50": wk({ ladder: "被請進去" }) }), "ladder"));
 T("變淺以後還是照走到過最深的那階算", () => assert.deepStrictEqual(led({ "2026-W49": wk({ ladder: "被借" }), "2026-W50": wk({ ladder: "看見" }), "2026-W51": wk({ ladder: "被借" }) }), []));
