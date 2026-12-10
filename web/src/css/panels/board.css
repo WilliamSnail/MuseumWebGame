@@ -148,6 +148,14 @@ body.reduce-motion .nb-layer, body.reduce-motion .nb-frame, body.reduce-motion .
 .nb-sec { margin: 14px 0 0; }
 .nb-sec h4 { margin: 0 0 6px; font-family: var(--serif); font-size: 1rem; letter-spacing: .1em; color: #6E5020; }
 .nb-sec p { margin: 0 0 6px; line-height: 1.8; }
+/* 附圖：紙上的縮圖，點了蓋滿畫面 */
+.nb-img { display: block; width: 100%; margin: 14px 0 0; padding: 6px; border: 1px solid var(--parch-line); border-radius: 4px; background: #FFFBF0; font: inherit; font-size: var(--type-small, .75rem); color: var(--parch-sub); cursor: zoom-in; }
+.nb-img img { display: block; width: 100%; height: auto; margin-bottom: 4px; }
+.nb-layer.nb-zoom { position: fixed; inset: 0; z-index: 8850; display: flex; flex-direction: column; background: rgba(10, 8, 6, .96); }
+.nb-zoom-top { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 10px; color: #E9D9A6; font-size: var(--type-small, .75rem); }
+.nb-zoom-stage { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; touch-action: pan-x pan-y; }
+.nb-zoom-stage img { margin: auto; max-width: 100%; max-height: 100%; cursor: zoom-in; }
+.nb-zoom.big .nb-zoom-stage img { max-width: none; max-height: none; width: max(1344px, 160%); flex: none; cursor: zoom-out; }
 .nb-toc { margin: 6px 0 10px; padding-left: 1.6em; font-size: .92em; line-height: 1.5; }
 .nb-part {padding-top: 12px; border-top: 1px dashed rgba(110, 80, 32, .35); }
 .nb-part h4 { letter-spacing: .04em; }

@@ -38,12 +38,12 @@ T("同壹卷階梯跳兩階要報；單週變淺、換卷不算", () => {
   assert.deepStrictEqual(led({ "2026-W50": wk({ ladder: "被借" }), "2026-W51": wk({ ladder: "看見" }), "2026-W52": wk({ ladder: "被借" }) }), []);
   assert.deepStrictEqual(led({ "2026-W50": wk({ ladder: "看見" }), "2026-W51": wk({ ladder: "被借", vol: 2 }) }), []);
 });
-T("原味：W52 起每天看得到佩佩的東西，整週有壹句括號的你", () => {
+T("原味：W51 起每天看得到佩佩的東西，整週有壹句括號的你", () => {
   const d = t => ({ must: [{ where: "書", text: t }] }), s = (a, b) => ({ note: "規則 4。", d1: d(a), d2: d(b) });
   assert.deepStrictEqual(led({ "2026-W52": wk({ script: s("運動服掛在門口。", "(你決定不去想)牠蹲著。") }) }), []);
   has(led({ "2026-W52": wk({ script: s("抽屜開了。", "(你笑了)帽子在動。") }) }), "d1 看不到佩佩");
   has(led({ "2026-W52": wk({ script: s("牠蹲著。", "帽子在動。") }) }), "括號");
-  assert.deepStrictEqual(led({ "2026-W51": wk({ script: s("抽屜開了。", "門關了。") }) }), []);
+  assert.deepStrictEqual(led({ "2026-W50": wk({ script: s("抽屜開了。", "門關了。") }) }), []);
 });
 T("被請進去不是階梯", () => has(led({ "2026-W50": wk({ ladder: "被請進去" }) }), "ladder"));
 T("變淺以後還是照走到過最深的那階算", () => assert.deepStrictEqual(led({ "2026-W49": wk({ ladder: "被借" }), "2026-W50": wk({ ladder: "看見" }), "2026-W51": wk({ ladder: "被借" }) }), []));

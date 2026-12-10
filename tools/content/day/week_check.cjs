@@ -296,6 +296,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     if (o.date && d.date > G.addDays(today, 1)) E(where, `${d.date} 還沒到（今天 ${today}）：還沒到的天不先寫，不然會被先看到（第六節）`);
     if (d.holiday != null && typeof d.holiday !== "string") E(where, "holiday 要是節日的名字或 null");
     text(where + ".board", d.board, LIMITS.board);
+    if (d.boardImg !== undefined && !G.BOARD_IMAGES[d.boardImg]) E(where, `boardImg 只能寫：${Object.keys(G.BOARD_IMAGES).join("、")}`);
     if (!o.spare && ((o.date && o.date >= RECAP_FROM) || d.recap !== undefined)) text(where + ".recap", d.recap, LIMITS.recap); // 每天開頭的前情（翊文 11-29）
     const ids = (kind, id) => { if (typeof id !== "string" || !id) { E(where, `${kind} 要有 id`); return; } if (ctx.ids.has(id)) E(where, `id「${id}」這週用過了（書、任務、畫、房間的 id 一週裡不能重複）`); ctx.ids.add(id); };
     asList(d.adds).forEach((r, i) => { ids("房間", r && r.id); roomOk(`${where}.adds[${i}]`, r, ctx); if (r && r.id) ctx.rooms.add(r.id); });

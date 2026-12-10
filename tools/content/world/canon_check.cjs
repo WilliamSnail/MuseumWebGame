@@ -55,7 +55,7 @@ function checkFacts(md, read) {
 }
 
 // 原味（世界擴展準則〈原味〉）
-const FLAVOUR_FROM = "2026-W52", FLAVOUR = /佩佩|運動服|腳跟|蹲|瓜子|帽|賓士|抱枕|牠/;
+const FLAVOUR_FROM = "2026-W51", FLAVOUR = /佩佩|運動服|腳跟|蹲|瓜子|帽|賓士|抱枕|牠/;
 
 function checkLedger(L) {
   const errors = [];

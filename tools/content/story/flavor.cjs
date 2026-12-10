@@ -15,7 +15,7 @@ const ROOT = path.join(__dirname, "..", "..", "..");
 const MEME = ["運動服", "腳跟", "蹲", "瓜子", "賓士", "祭司", "嘔吐", "吐", "帽子", "毛帽", "皇冠", "躺平", "比讚", "倒立", "微醺", "虹彩", "8+9", "莫斯科", "抱枕", "失敗作", "傳說級", "不可名狀", "雕像", "神像"];
 const PEPE = /佩佩|祂/;
 const RULE = /理智|檢定|\dD\d|扣[壹貳參肆伍陸柒捌玖拾一二三四五六七八九十\d]|神話值|擲/;
-const LOOK = /看著你|看你|眨|在動|回頭|轉過來|盯/;
+const LOOK = /看著你|看你|眨|在動|回頭|轉過來|盯|數你|數完你|跟著你|跟到|比你先到|等你/; // 東西反過來對你做事（舊規則 5、8）
 const ASIDE = /^[（(].*[）)]$/;
 // 門檻（草稿，延伸劇情世界可以改）：一天至少一句看得到佩佩的東西、一週至少一句括號、平均句長
 const LIMIT = { avgLen: 20, asidesPerWeek: 1 };
@@ -52,6 +52,56 @@ function warn(days, m) {
   if (m.rule === 0) out.push("沒有一句提到理智、檢定、骰子（規則 15）");
   return out;
 }
+// 每天排程用（day:check、day:pr 叫這個）：今天的檔和這週到今天為止。只提醒，不擋
+//   day：今天的 dN.json 物件；weekDays：{ 1: d1 物件, 2: … }（到今天為止）；weekday 1～7；relic：帳本 extend.weeks.<週>.relic（館藏日那件，決定 0192）
+function relicTitle(relic) { const m = String(relic || "").match(/[《〈]([^》〉]+)[》〉]/); return m ? m[1] : ""; }
+function dayFlavor({ day, weekDays = {}, weekday, relic }) {
+  const today = strings(day || {}), m = measure(today);
+  const wk = measure(Object.keys(weekDays).filter(k => +k <= weekday).flatMap(k => strings(weekDays[k] || {})));
+  const out = [];
+  if (!day) return { today: m, week: wk, warnings: out };
+  if (!dayHasPepe(today)) out.push("今天整天沒有佩佩的東西（決定 0192：每天至少一樣；佩佩、蹲、帽子、瓜子、躺平…）");
+  if (m.avgLen > LIMIT.avgLen) out.push(`今天平均每句 ${m.avgLen} 字（原味 11～13 字；說明牌、書盡量短）`);
+  const t = relicTitle(relic);
+  if (weekday === 3 && t && !today.some(s => s.includes(t))) out.push(`今天是館藏日（週三），帳本的「${t}」還沒放進今天的書或特展`);
+  if (weekday === 7 && wk.asides.length < LIMIT.asidesPerWeek) out.push("這週到今天還沒有括號句（規則 14：你的反應比事情小）");
+  if (weekday === 7 && wk.rule === 0) out.push("這週到今天沒有一句理智、檢定、骰子的字（規則 15：規則寫在說明牌上）");
+  return { today: m, week: wk, warnings: out };
+}
+const flavorRow = (name, m) => `${name}：${m.lines} 句、平均 ${m.avgLen} 字、佩佩 ${m.pepe}%、迷因 ${m.meme}%、規則字 ${m.rule}%、括號 ${m.asides.length}`;
+// ---- 信仰線（翊文 12-11：「讓每週三的館藏日一件一件疊起來：先只看到痕跡，再看到用具，再看到人，最後才用祂」「連結到我們的拓展世界觀」「文化部為什麼那麼神秘也可以連上來」）----
+// 帳本 main.core.relics.line：[{ week: "2026-W52", title: "躺平經", step: "痕跡", links: ["m-sluice", "guard", "m-capital"], text: "說明牌四行（選填）" }]
+//   step 只能照 LINE_STEPS 往前走，一次最多一步；「祂」這個字在走到「祂」之前不能出現。
+//   links 掛到已經有的世界觀：設定追蹤表 registry.json 的 id、館外地圖 content/map/館外.json 的 id、交代人 taskGivers 的 id、謎 mysteries 的 id。
+const LINE_STEPS = ["痕跡", "用具", "人", "祂"];
+function worldIds(ledger, registry, map) {
+  const ids = new Map(), add = (id, kind) => { if (id) ids.set(String(id), kind); };
+  ((registry && registry.list) || []).forEach(x => add(x.id, "設定"));
+  const spots = map && map.spots; (Array.isArray(spots) ? spots : Object.values(spots || {})).forEach(x => add(x && x.id, "館外"));
+  const list = v => (Array.isArray(v) ? v : (v && v.list) || []);
+  list(ledger && ledger.taskGivers).forEach(x => add(x && x.id, "交代人"));
+  list(ledger && ledger.mysteries).forEach(x => add(x && x.id, "謎"));
+  return ids;
+}
+function lineCheck(ledger, registry, map) {
+  const R = ledger && ledger.main && ledger.main.core && ledger.main.core.relics, line = R && Array.isArray(R.line) ? R.line.slice().sort((a, b) => String(a.week).localeCompare(String(b.week))) : null;
+  if (!line) return { line: null, errors: [], warnings: ["帳本還沒有 main.core.relics.line（信仰線；格式寫在 tools/content/story/flavor.cjs 的 lineCheck 上面）"], kinds: {} };
+  const ids = worldIds(ledger, registry, map), errors = [], warnings = [], kinds = {};
+  let prev = -1;
+  for (const x of line) {
+    const tag = `${x.week}〈${x.title}〉`, at = LINE_STEPS.indexOf(x.step);
+    if (at < 0) { errors.push(`${tag}：step 要是 ${LINE_STEPS.join("／")}`); continue; }
+    if (at > prev + 1) warnings.push(`${tag}：從「${LINE_STEPS[prev] || "（還沒開始）"}」跳到「${x.step}」，一次只走一步`);
+    if (at < prev) warnings.push(`${tag}：從「${LINE_STEPS[prev]}」退回「${x.step}」（是回聲的話沒關係）`);
+    if (at < LINE_STEPS.indexOf("祂") && /祂/.test(String(x.text || "") + x.title)) errors.push(`${tag}：還沒走到「祂」，不能出現「祂」`);
+    const links = Array.isArray(x.links) ? x.links : [];
+    if (!links.length) warnings.push(`${tag}：沒有掛到世界觀（links 空的）`);
+    for (const id of links) { const k = ids.get(String(id)); if (!k) errors.push(`${tag}：links 的「${id}」找不到（設定追蹤表、館外地圖、交代人、謎都沒有）`); else (kinds[k] = kinds[k] || new Set()).add(String(id)); }
+    prev = Math.max(prev, at);
+  }
+  return { line, errors, warnings, kinds: Object.fromEntries(Object.entries(kinds).map(([k, s]) => [k, [...s]])), reached: LINE_STEPS[prev] || null };
+}
+function lineAt(ledger, week) { const R = ledger && ledger.main && ledger.main.core && ledger.main.core.relics; return R && Array.isArray(R.line) ? R.line.find(x => x.week === week) || null : null; }
 // 舊文字當基準：從 js 檔兩個標記之間抓雙引號字串
 function grab(file, from, to) {
   const s = fs.readFileSync(path.join(ROOT, file), "utf8"), a = s.indexOf(from);
@@ -106,8 +156,14 @@ function main(argv) {
     ws.forEach(x => console.log("    ⚠ " + x));
     bad += ws.length;
   }
+  { const rd = f => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8")); } catch (e) { return null; } };
+    const L = lineCheck(rd("content/story/帳本.json"), rd("content/story/registry.json"), rd("content/map/館外.json"));
+    console.log("信仰線（帳本 main.core.relics.line：痕跡 → 用具 → 人 → 祂）");
+    if (L.line) { L.line.forEach(x => console.log(`  ${x.week}〈${x.title}〉${x.step}｜${(x.links || []).join("、")}`)); console.log(`  走到：${L.reached || "還沒開始"}；掛到的世界觀：${Object.entries(L.kinds).map(([k, v]) => k + " " + v.length).join("、") || "沒有"}`); }
+    L.errors.forEach(x => console.log("    ✗ " + x)); L.warnings.forEach(x => console.log("    ⚠ " + x));
+    bad += L.warnings.length; if (L.errors.length) bad += L.errors.length; }
   console.log(bad ? `共 ${bad} 個警告（門檻是草稿：tools/content/story/flavor.cjs 的 LIMIT）` : "沒有警告");
   return strict && bad ? 1 : 0;
 }
-module.exports = { measure, dayHasPepe, warn, strings, MEME, LIMIT };
+module.exports = { measure, dayHasPepe, warn, strings, dayFlavor, flavorRow, relicTitle, lineCheck, lineAt, worldIds, LINE_STEPS, MEME, LIMIT };
 if (require.main === module) process.exit(main(process.argv.slice(2)));
