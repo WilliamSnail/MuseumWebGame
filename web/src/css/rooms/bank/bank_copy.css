@@ -145,3 +145,64 @@
 /* 我的持有四格：兩欄兩列，數字才不會斷行 */
 .bank-cp-mine .bank-cp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .bank-cp-mine .bank-cp-stat b { white-space: nowrap; }
+
+/* ----- 基金頁照參考圖（翊文 12-10）：頁首總值、左列表右操作卡、市場三欄 ----- */
+.bank-cols.bank-fp { grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+.bank-fp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px; border: 1px solid rgba(214, 178, 94, .55); border-radius: 10px; background: linear-gradient(180deg, #223255, #172441); }
+.bank-fp-head h3 { margin: 0; font-size: var(--type-head, 1.1rem); color: var(--bank-gold-hi); }
+.bank-fp-total { display: flex; align-items: baseline; gap: 8px; margin: 0 0 0 auto; color: var(--bank-mute); font-size: var(--type-small, .75rem); }
+.bank-fp-total b { font-size: var(--type-head, 1.1rem); color: var(--bank-gold-hi); font-variant-numeric: tabular-nums; }
+.bank-fp-chg { font-style: normal; font-weight: 700; font-size: var(--type-small, .75rem); color: #C9D1DE; font-variant-numeric: tabular-nums; }
+.bank-fp-chg.up { color: var(--money-up); }
+.bank-fp-chg.down { color: var(--money-down); }
+.bank-fp-two { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 10px; align-items: start; }
+.bank-fp-side { display: grid; gap: 10px; min-width: 0; }
+.bank-fp-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bank-fp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 8px 12px; border: 1px solid rgba(214, 178, 94, .25); border-radius: 10px; background: rgba(255, 255, 255, .05); color: #EEF1F6; font: inherit; text-align: left; cursor: pointer; }
+.bank-fp-row.on { border-color: #D6B25E; background: rgba(214, 178, 94, .12); }
+.bank-fp-row.end { border-style: dashed; }
+.bank-fp-who, .bank-fp-val { display: grid; gap: 2px; min-width: 0; }
+.bank-fp-who > b { color: var(--bank-gold-hi); overflow-wrap: anywhere; }
+.bank-fp-who small { color: var(--bank-mute); font-size: var(--type-small, .75rem); }
+.bank-fp-val { justify-items: end; }
+.bank-fp-val b { font-variant-numeric: tabular-nums; }
+.bank-fp-go { padding: 4px 10px; border: 1px solid rgba(214, 178, 94, .6); border-radius: 6px; font-size: var(--type-small, .75rem); font-weight: 700; white-space: nowrap; }
+.bank-fp-row.on .bank-fp-go { background: #E5C377; color: #1B2338; }
+.bank-fp-tag { margin-right: 4px; padding: 1px 6px; border: 1px solid rgba(214, 178, 94, .4); border-radius: 4px; font-style: normal; font-weight: 400; font-size: var(--type-small, .75rem); color: #C9D1DE; }
+.bank-fp-tag.house { border-color: #E5C377; color: #E5C377; }
+.bank-fp-op, .bank-fp-rules { display: grid; gap: 8px; min-width: 0; padding: 10px 12px; border: 1px solid rgba(214, 178, 94, .55); border-radius: 10px; background: linear-gradient(180deg, #1E2B48, #151F36); }
+.bank-fp-op header, .bank-fp-rules header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
+.bank-fp-op header b { font-size: var(--type-head, 1.1rem); color: var(--bank-gold-hi); }
+.bank-fp-op header small, .bank-fp-rules header small { color: var(--bank-mute); font-size: var(--type-small, .75rem); }
+.bank-fp-rules header b { color: var(--bank-gold-hi); }
+.bank-fp-rules p { margin: 0; font-size: var(--type-small, .75rem); line-height: 1.7; color: #C9D1DE; }
+.bank-fp-amt { display: grid; grid-template-columns: minmax(0, 1fr) 36px 36px; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, .28); }
+.bank-fp-amt label { display: grid; min-width: 0; }
+.bank-fp-amt span { font-size: var(--type-small, .75rem); color: var(--bank-mute); }
+.bank-fp-input { width: 100%; height: 36px; padding: 0; border: 0; background: transparent; color: #FFFFFF; font: inherit; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; } /* 字級略過：金額大字 */
+.bank-fp-step { height: 36px; border: 1px solid rgba(214, 178, 94, .4); border-radius: 6px; background: #22304C; color: #EEF1F6; font: inherit; font-size: var(--type-head, 1.1rem); cursor: pointer; }
+.bank-fp-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bank-fp .bank-fp-acts > .btn { min-height: 40px; height: 40px; padding-top: 0; padding-bottom: 0; }
+.bank-fp-more { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.bank-fp-more details { flex: 1 1 auto; min-width: 0; }
+.bank-fp-op .bank-hint:empty { display: none; }
+.bank-fp-desc { margin: 0; font-size: var(--type-small, .75rem); color: var(--bank-mute); }
+.bank-fp-market .bank-cp-leads { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+/* 卡裡的小鈕（快填、停損、取消）照高度尺度 30 */
+.screen.bank-onescreen .bank-fp-op button:not(.bank-fp-step, .bank-fp-acts > *) { height: 30px; min-height: 30px; padding-top: 0; padding-bottom: 0; }
+.screen.bank-onescreen.bank-onescreen .bank-fp-op .bank-fd-pend .btn { height: 30px; min-height: 30px; padding-top: 0; padding-bottom: 0; }
+.screen.bank-onescreen .bank-fp-op .bank-cp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.screen.bank-onescreen .bank-fp-op .bank-cp-chips > button { flex: 1 1 0; }
+@media (min-width: 761px) and (min-height: 501px) {
+  .screen.onescreen-room.bank-onescreen.bank-page-copy .onescreen-main { grid-template-columns: minmax(0, 1fr); }
+  .screen.onescreen-room.bank-onescreen.bank-page-copy :is(.bank-side, .bank-pagehead) { display: none; }
+}
+@media (max-width: 760px) {
+  .bank-fp-two { grid-template-columns: minmax(0, 1fr); }
+  .bank-fp-head h3 { display: none; } /* 頁籤已經寫「基金」 */
+  .bank-fp-head .bank-cp-views { width: 100%; }
+  .bank-fp-head .bank-cp-views > * { flex: 1 1 0; min-width: 0; }
+  .bank-fp-total { margin-left: 0; width: 100%; justify-content: space-between; }
+  .bank-fp-go { display: none; }
+  .bank-fp-row { grid-template-columns: minmax(0, 1fr) auto; }
+}

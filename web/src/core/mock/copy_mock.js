@@ -39,6 +39,15 @@ export function copyMock(FIX, mode, nope, d) {
     pend: i === 0 ? (mode === "rd" ? [{ no: 2, k: "red", units: 2200, t: 1, wait: ["tw", "us"] }] : [{ no: 1, k: "sub", amt: 300000, t: 1, wait: ["us"] }]) : [] }));
   const inCopy = (myLead ? myLead.eq : 0) + follows.reduce((n, x) => n + x.eq, 0); // 淨值要算撥進跟單的錢
   Object.assign(hallRes.bankHall, { copy: inCopy, net: hallRes.bankHall.net + inCopy });
-  return Object.assign(hallRes, { leads: leads.map(nameIt), me: "mock-me", myFollowers: none ? 0 : 4, leadStocks: none ? null : S,
+  // 館方基金（12-10，shared/bank/house_fund.js 的 casMfView 形狀）：none 就是都沒買
+  const mfF = (id, name, kind, desc, mk, nav, prev, hold) => ({ id, name, kind, desc, mk, mkName: mk === "tw" ? "台股" : "美股", ids: [], nav, prev, chg: Math.round((nav / prev - 1) * 1e4) / 1e4, open: mk === "us", hold });
+  const mf = { on: true, q: none ? [] : [{ no: 3, f: "defense", k: "sub", amt: 200000, u: 0, t: 1 }], due: none ? [] : [{ amt: 150000, d: "2026-12-10" }],
+    funds: [mfF("growth", "佩佩館藏成長基金", "積極型", "配置銀蘋果工坊、方窗軟體、彩字搜尋鋪、千面鏡廳、萬箱貨棧，五家平均分", "us", 109.4, 108.1, none ? null : { units: 153930.2, value: 16840000, put: 15400000, ret: 0.0935, since: "2026-12-10" }),
+      mfF("leisure", "城裡餐旅消費指數基金", "平衡型", "配置戲院、遊戲老店、踏車俱樂部、大船遊港、下注王國這些吃喝玩樂的店", "us", 106.8, 107.3, none ? null : { units: 86740.4, value: 9263821, put: 8670000, ret: 0.0685, since: "2026-12-10" }),
+      mfF("tech", "跨館科技精選基金", "科技股", "配置綠眼顯卡、紅爪晶片與閃電車行", "us", 105.2, 103.9, none ? null : { units: 61787.1, value: 6500000, put: 6180000, ret: 0.0518, since: "2026-12-10" }),
+      mfF("defense", "博物館防禦收益基金", "穩健型", "配置台股的電廠、變壓、藥房、鋼條，跌得比較少，但還是會跌", "tw", 100.6, 100.4, null)],
+    cfg: { inPct: 0.2, outPct: 0, minAmt: 10000, cap: 500000000, rule: "館方基金照持股的價算淨值；持股的市場開著才成交，收盤時下的單排到下次開盤。申購收 0.2%，贖回不收費，贖回的錢下壹個遊戲日 05:00 入帳。" } };
+  mf.total = mf.funds.reduce((n, f) => n + (f.hold ? f.hold.value : 0), 0);
+  return Object.assign(hallRes, { mf, leads: leads.map(nameIt), me: "mock-me", myFollowers: none ? 0 : 4, leadStocks: none ? null : S,
     copy: { earn: none ? 0 : 42800, lead: myLead, follows, holds, cfg: { fund: { minSub: 10000, minFeePct: 0.1, waitPct: 10, gatePct: 25, ack: true, ownMinPct: 5, navCap: 1000000000 }, feePct: 10, maxMult: 3, levCap: 5, fxHold: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, stopPct: 30, minTrade: 100 } } });
 }

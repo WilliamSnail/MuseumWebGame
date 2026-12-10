@@ -78,6 +78,7 @@ const STEPS = [
   ["行情文件的上限（stocksUs／stocksTw 的大欄位不建索引、最滿也小於 1 MiB 的八成；11-25 美股寫不進去）", ["test/stock/doc_limits.test.cjs"]],
   ["遊戲價直接照真實價（每分鐘抓、價＝倍數×真實價、漲跌和真實壹樣、超過 3 分鐘沒新價暫停、第壹次換比例市值不變、持有成本、補最近壹次收盤，規劃 2.8l）", ["test/stock/stocks_direct.test.cjs"]],
   ["館方投資海外（莊家和博物館資金超過保留的部分每天投壹點、錢搬給已知世界、停損停利、虧太多暫停、吃緊暫停、日報寫昨天，規劃 2.8f）", ["test/bank/invest.test.cjs"]],
+  ["館方基金（淨值照持股的價、申購贖回守恆、收盤排單、贖回隔天入帳、換比例淨值不跳）", ["test/bank/house_fund.test.cjs"]],
   ["存股數的地方都跟著換比例、除權（錢包、館方兩個池子、全館持股數；shared/ 用到 .own[ 的檔都要登記，11-17）", ["test/stock/holders_follow.test.cjs"]],
   ["旅客理智分岔（互動上限、7 天均線、每段週結算、先有預兆、恢復、variants 的選法、賭場邀請和委託有接上）", ["test/npc/npc_branch.test.cjs"]],
   ["銀行金流頁籤的資料（每個來源歸線、方向、淨額、led0 相減、只給合計）", ["test/casino/flow_hub.test.cjs"]],

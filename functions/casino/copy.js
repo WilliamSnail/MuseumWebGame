@@ -22,6 +22,7 @@ import { levStock, no, playCore, shape } from "./core.js";
 import { fxRun, stocksFx } from "../stock/fx.js";
 import { casFxApply, casFxCancel, casFxClose, casFxOrder, casFxView } from "../shared/stock/fx_trade.js";
 import { FX_IDS } from "../shared/stock/fx.js";
+import { casMfCancel, casMfRed, casMfSub, casMfView } from "../shared/bank/house_fund.js";
 import { FUND_OPS, fundAct, fundAlias, fundLeadRow, fundLinkInfo, fundMigrate, fundTick, fundView } from "./fund.js";
 
 const db = () => getFirestore();
@@ -57,7 +58,7 @@ function leadStocks(ctx) {
   const v = casStockViewAll(L, ctx.house, ctx.day, ctx.t, ctx.stale), lv = levStock(Object.assign({}, ctx, { w: L }));
   return Object.assign(v, { lev: lv.lev, positions: lv.positions, credit: lv.credit, trades: lv.trades, levCap: lv.levCap, fx: casFxView(L, ctx.house, ctx.day, ctx.t) }); // fx：帶單帳戶自己的外匯部位、掛單
 }
-const view = (ctx, extra, navs) => shape(ctx, Object.assign({ copy: fundView(ctx, navs), leadStocks: leadStocks(ctx) }, extra || {}));
+const view = (ctx, extra, navs) => shape(ctx, Object.assign({ copy: fundView(ctx, navs), leadStocks: leadStocks(ctx), mf: casMfView(ctx.w, ctx.house, ctx.day, ctx.t) }, extra || {})); // mf：館方基金（12-10）
 
 // 帶單帳戶裡買賣：只准館外股，不能掛單。照錢包的同一套規則，只是換成帶單帳戶這個小錢包
 const LEAD_OPS = ["buy", "sell", "buyAmt", "sellAmt", "open", "close", "levset", "fxOrder", "fxCancel"]; // 外匯（決定 0171）：open、close 給外匯的 id 就走外匯；掛單 fxOrder、fxCancel
@@ -97,7 +98,11 @@ export const casinoCopy = onCall(async req => {
     return r.ok ? view(ctx, { lines: r.lines }) : no(r);
   });
   if (op === "say") return play(ctx => { const r = casSaySet(ctx.w, d.text, ctx.t); return r.ok ? view(ctx, { lines: r.lines }) : no(r); }); // 經理人的話（12-07）：寫、改、清空自己的壹句話；快照由 playCore 順手寫
-  if (op === "lead") return play(ctx => view(ctx)); // 切到帶單帳戶時拿畫面（不查帶單者列表，比 list 輕）
+  if (op === "lead") return play(ctx => view(ctx));
+  if (op === "mfSub" || op === "mfRed" || op === "mfCancel") return play(ctx => { // 館方基金（12-10，shared/bank/house_fund.js）：只動自己的錢包
+    const r = op === "mfSub" ? casMfSub(ctx.w, ctx.house, String(d.f || ""), d.amt, ctx.day, ctx.t) : op === "mfRed" ? casMfRed(ctx.w, ctx.house, String(d.f || ""), { amt: d.amt, all: !!d.all }, ctx.day, ctx.t) : casMfCancel(ctx.w, d.no);
+    return r.ok ? view(ctx, { lines: r.lines }) : no(r);
+  }); // 切到帶單帳戶時拿畫面（不查帶單者列表，比 list 輕）
   if (op === "trade") return play(ctx => { const r = leadTrade(ctx, d); return r.ok ? view(ctx, { lines: r.lines }) : no(r); });
   if (FUND_OPS.includes(op) || ["follow", "add", "stop", "redeem", "redeemCancel"].includes(op)) { // 基金（決定 0182）：舊的動作名接過來；還沒搬家的舊跟單帳戶（copyLinks.leads 裡有這位），舊動作照舊
     const fd = fundAlias(d), fuid = String(fd.uid || "");
