@@ -34,6 +34,7 @@
     { "id": "old-priest-car", "name": "原設定：祭司圍著轎車的畫（車中的祭司眼熟）", "kind": "物", "file": "shared/core/config.js", "words": ["祭司圍繞"], "ext": ["祭司", "轎車"], "status": "live", "payoff": "不收：常設設定，W50 d4 重掛（車頭朝下）、d6 目錄；卷二往下接" },
     { "id": "old-hidden-god", "name": "原設定：蓋著白布的小神像（每隻眼睛是壹位參觀者）", "kind": "物", "file": "shared/core/systems_text.js", "words": ["神像的每壹隻眼睛"], "ext": ["神像", "眼睛"], "status": "live", "payoff": "不收：常設設定，往「歷任參觀者」接" },
     { "id": "old-statue", "name": "原設定：吐東西的雕像（把吞下去的可能性吐回世界）", "kind": "物", "file": "shared/core/systems_text.js", "words": ["雕像不是在吐"], "ext": ["雕像"], "status": "live", "payoff": "不收：常設設定，往「底下多出來的壹個壹個上來」接" },
-    { "id": "unit-one", "name": "單位：壹位（日報、公佈欄）", "kind": "規矩", "words": ["壹位"], "status": "live", "payoff": "2026-W53" }
+    { "id": "unit-one", "name": "單位：壹位（日報、公佈欄）", "kind": "規矩", "words": ["壹位"], "status": "live", "payoff": "2026-W53" },
+    { "id": "culture-floorplan", "name": "文化部的館舍平面圖（圖上多的銀行是一面牆；牆後面往下）", "kind": "物", "file": "content/story/帳本.json", "words": ["平面圖"], "ext": ["寄來平面圖", "平面圖上", "牆裡先敲", "往下的樓梯"], "status": "planted", "payoff": "2027-W01" }
   ]
 }
