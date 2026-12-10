@@ -49,7 +49,7 @@ export function leadBar() {
   const on = leadOn(), n = copyBox().r.myFollowers;
   const side = (lead, text) => h("button", { type: "button", role: "radio", "aria-checked": String(on === lead), class: "bank-lead-side" + (on === lead ? " on" : ""), onClick: () => { if (on !== lead) { snd("tap"); setLead(lead); rerender(); } } }, text);
   return h("div", { class: "bank-lead-bar" + (on ? " on" : "") },
-    h("div", { class: "bank-lead-sw", role: "radiogroup", "aria-label": "用哪個帳戶" }, side(false, "我的錢包"), side(true, "基金帳戶")),
+    h("div", { class: "bank-lead-sw", role: "radiogroup", "aria-label": "用哪個帳戶" }, side(false, [h("span", { class: "bank-tl-long" }, "我的"), "錢包"]), side(true, ["基金", h("span", { class: "bank-tl-long" }, "帳戶")])),
     !on && UI.bankHall && UI.bankHall.net != null ? h("p", { class: "bank-lead-net" }, h("small", null, "淨值"), h("b", null, fmt(UI.bankHall.net))) : null, // 手機：淨值放在切換旁邊，右欄那一排收掉（12-07，css/rooms/bank/bank.css）
     on ? h("p", { class: "bank-lead-tell", role: "status" },
       h("b", null, "現在操作的是：基金帳戶", h("i", null, L.on ? "（館友看得到）" : "（還沒開放申購）")),
