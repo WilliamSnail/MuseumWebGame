@@ -55,6 +55,8 @@ export const PASS_SOURCES = [
   { id: "risk", name: "投資人風險屬性（問卷結果）", from: null, save: ["W.risk"], pass: { src: "casino", key: "risk" }, use: "none", pub: [] },
   // ---- 外資帳戶（決定 0177；外幣只算進淨值，館友證不另外列） ----
   { id: "fxa", name: "外資帳戶（外幣）", from: null, save: ["W.fxa"], pass: null, use: "goto", pub: [] },
+  // ---- 館方基金（決定 0190；持有的單位、排著的單、還沒入帳的贖回，館友證不另外列） ----
+  { id: "mf", name: "館方基金（持有、排著的單）", from: null, save: ["W.mf"], pass: null, use: "goto", pub: [] },
   // ---- 全館投票（決定 0166；自己那壹票在伺服器，storyVote 動作只回給本人） ----
   { id: "vote", name: "全館投票（寫下的名字）", from: null, save: [], pass: { src: "pass", key: "vote" }, use: "goto", pub: [] },
 ];
