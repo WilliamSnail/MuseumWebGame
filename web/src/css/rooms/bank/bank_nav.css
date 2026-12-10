@@ -380,3 +380,18 @@
   .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-fxa.phone .bank-fxa-acts .bank-btn { height: 30px; min-height: 30px; min-width: 0; padding: 0 8px; letter-spacing: 0; }
   .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-fxa.phone .bk-chip { height: 30px; min-height: 30px; }
 }
+
+/* 外匯槓桿下單卡照參考圖壓緊（翊文 12-11）：金額框 46、帳戶列的鈕 30、試算收成一行放在下單鈕下面 */
+@media (min-width: 761px) and (min-height: 501px) {
+  .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-page-fx .onescreen-main .bank-cols.wide .bk-ticket { gap: 8px; margin-top: 4px; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-page-fx .onescreen-main .bank-cols.wide .bk-ticket .bk-field { padding: 3px; border-width: 1px; border-radius: 8px; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-page-fx .onescreen-main .bank-cols.wide .bk-ticket .bk-field .bk-big-in { height: 36px; min-height: 36px; font-size: var(--type-head, 1.25rem); }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-page-fx .onescreen-main .bank-fxm-bar .bank-fxm-line .bank-btn { height: 30px; min-height: 30px; padding-top: 0; padding-bottom: 0; }
+  .screen.onescreen-room.bank-onescreen.bank-page-fx .bank-fx.wide .bk-ticket .bk-sum { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; padding: 6px 10px; }
+  .screen.onescreen-room.bank-onescreen.bank-page-fx .bank-fx.wide .bk-sum-r { gap: 6px; font-size: var(--type-small, .75rem); }
+  .screen.onescreen-room.bank-onescreen.bank-page-fx .bank-fx.wide .bk-sum-r.total { margin: 0; padding: 0; border: 0; font-size: var(--type-small, .75rem); }
+  .screen.onescreen-room.bank-onescreen.bank-page-fx .bank-fx.wide .bk-sum-r.total dd { font-size: var(--type-body, .875rem); }
+  .screen.onescreen-room.bank-onescreen.bank-page-fx .bank-fx.wide .bk-ticket ~ .bank-fx-note { margin: 0; font-size: var(--type-tiny, .6875rem); line-height: 1.35; }
+  .screen.onescreen-room.bank-onescreen.bank-page-fx .onescreen-main .bank-cols.bank-fx.wide { gap: 6px; }
+  .screen.onescreen-room.bank-onescreen .bank-fx.wide .bank-stack > .bank-panel { padding-top: 8px; padding-bottom: 6px; }
+}
