@@ -56,10 +56,10 @@ function total(A, cash) {
       h("div", null, h("dt", null, CAS_FXA_UI.gain), h("dd", { class: tone(A.gain) }, signed(A.gain || 0)))),
     !(cap.limit > 0) ? null : h("div", { class: "bank-fxa-cap" }, h("span", null, `外幣上限 ${fmt(cap.used)}／${fmt(cap.limit)}`), h("i", { role: "meter", "aria-valuenow": String(Math.round(pct)), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": "外幣上限用了多少" }, h("s", { style: `width:${pct}%` }))));
 }
-function curCard(A, x) {
+function curCard(A, x, chg) {
   const none = !(x.bal > 0), empty = none && !(x.locked > 0);
   return h("article", { class: "bank-fxa-cur" + (empty ? " none" : "") },
-    h("header", null, flagsOf(x.id), h("b", null, x.name), x.stale ? h("i", { class: "bank-stale-tag" }, "未更新") : null, h("small", null, `1 ${x.name}＝${rate(x.rate)} 台幣`)),
+    h("header", null, flagsOf(x.id), h("b", null, x.name), x.stale ? h("i", { class: "bank-stale-tag" }, "未更新") : null, h("small", null, `1 ${x.name}＝${rate(x.rate)} 台幣`), chg == null ? null : h("em", { class: "bank-fxa-chg " + tone(chg) }, `${chg > 0 ? "▲" : chg < 0 ? "▼" : "－"}${(Math.abs(chg) * 100).toFixed(2)}%`)),
     h("p", { class: "bank-fxa-bal" }, money(x.id, x.bal), x.locked > 0 ? h("small", null, `另外 ${money(x.id, x.locked)} 鎖在單子裡`) : null),
     h("p", { class: "bank-fxa-worth" }, h("span", null, fill(CAS_FXA_UI.approx, { n: fmt(x.twd) })), empty ? null : h("span", { class: tone(x.pnl) }, `匯差 ${signed(x.pnl || 0)}`)),
     h("div", { class: "bank-fxa-acts" },
@@ -89,18 +89,34 @@ function history(kit, A) {
   return kit.panel(CAS_FXA_UI.hist, rows.length ? `最近 ${rows.length} 筆` : "還沒有",
     rows.length ? h("ul", { class: "bank-fxa-hist" }, rows.map(r => h("li", null, h("small", null, `${mmdd(r.day)} ${r.time}`), h("span", null, `${money(r.from, r.paid)} → `, h("b", null, money(r.to, r.got)))))) : h("p", { class: "bank-empty-dark" }, "換過的匯會記在這裡。"));
 }
+// 電腦版（翊文 12-10 照參考圖）：錢包卡＝兩格數字＋三張幣卡排一列；右邊是換匯卡和「等成交與換匯紀錄」
+function wideWallet(kit, v, A, F) {
+  const cash = A.cash != null ? A.cash : v.cash, cap = A.cap || {}, pct = cap.limit > 0 ? Math.min(100, cap.used / cap.limit * 100) : 0;
+  const stat = (label, val, cls) => h("div", null, h("span", null, label), h("b", { class: cls || null }, val));
+  const chg = id => { const p = F && (F.pairs || []).find(x => x.id === `fx_${id.toLowerCase()}twd`); return p ? p.chg : null; };
+  return kit.panel("我的錢", "外幣沒有利息",
+    h("div", { class: "bank-fxa-stats" }, stat("籌碼（台幣）", fmt(cash)), stat(CAS_FXA_UI.total, fmt(A.total)), stat(CAS_FXA_UI.gain, signed(A.gain || 0), tone(A.gain))),
+    !(cap.limit > 0) ? null : h("div", { class: "bank-fxa-cap" }, h("span", null, `外幣上限 ${fmt(cap.used)}／${fmt(cap.limit)}`), h("i", { role: "meter", "aria-valuenow": String(Math.round(pct)), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": "外幣上限用了多少" }, h("s", { style: `width:${pct}%` }))),
+    h("div", { class: "bank-fxa-curs" }, (A.curs || []).map(x => curCard(A, x, chg(x.id)))));
+}
 const banner = A => (A.blocked ? h("p", { class: "bank-fx-closed", role: "status" }, A.blocked) : !A.open ? h("p", { class: "bank-fx-closed", role: "status" }, `${CAS_FXA.halt}看得到餘額和匯率。`) : null);
 export function fxaPane(v, kit) {
   const A = v.fxa;
   if (!A) return h("div", { class: "bank-cols" }, kit.panel(CAS_FXA_UI.tab, "", h("p", { class: "bank-empty-dark" }, CAS_FXA.off)));
   const notes = (A.notes || []).length ? h("ul", { class: "bank-fxa-notes" }, A.notes.map(t => h("li", null, t))) : null;
-  const wallet = kit.panel("我的錢", "外幣沒有利息", total(A, A.cash != null ? A.cash : v.cash), h("div", { class: "bank-fxa-curs" }, (A.curs || []).map(x => curCard(A, x))));
+  const phone = isPhone();
   const [from, to] = sides(), p = pairOf(A, from, to), F = v.fx;
   const chartPair = F && p ? (F.pairs || []).find(x => x.id === "fx_" + (p.base + p.quote).toLowerCase()) : null;
   const ticket = h("div", { class: "bank-fxa-ticket" }, spotTicket(kit, v, A)), chart = chartPair ? fxChartPanel(kit, F, chartPair, NET) : null;
-  return h("div", { class: "bank-cols bank-fxa" + (isPhone() ? " phone" : "") },
-    h("div", { class: "bank-stack" }, banner(A), notes, wallet, queueList(kit, A), history(kit, A)),
-    h("div", { class: "bank-stack" }, ticket, chart));
+  if (phone) {
+    const wallet = kit.panel("我的錢", "外幣沒有利息", total(A, A.cash != null ? A.cash : v.cash), h("div", { class: "bank-fxa-curs" }, (A.curs || []).map(x => curCard(A, x))));
+    return h("div", { class: "bank-cols bank-fxa phone" }, h("div", { class: "bank-stack" }, banner(A), notes, wallet, queueList(kit, A), history(kit, A)), h("div", { class: "bank-stack" }, ticket, chart));
+  }
+  const none = !(A.queue || []).length && !(A.orders || []).length && !(A.hist || []).length;
+  const records = none ? [kit.panel("等成交與換匯紀錄", "目前沒有紀錄", h("p", { class: "bank-empty-dark" }, "換匯排隊、掛單和換過的匯會列在這裡。"))] : [queueList(kit, A), history(kit, A)];
+  return h("div", { class: "bank-cols bank-fxa wide" },
+    h("div", { class: "bank-stack" }, banner(A), notes, wideWallet(kit, v, A, F), chart),
+    h("div", { class: "bank-stack" }, ticket, records));
 }
 
 // ---------- 現貨換匯的下單卡 ----------
@@ -153,7 +169,7 @@ function spotTicket(kit, v, A) {
     why: n => why(n, !!state.all),
     rows: n => {
       const amt = n ? exact(n, !!state.all) : 0;
-      return [["拿到（約）", amt ? money(to, got(amt)) : "—", "total"], p ? ["價差（算在拿到的量裡）", quiet ? `${quiet}%（平常 ${p.spread}%）` : `${p.spread}%`] : null, [`手上的${nm(from)}`, money(from, have), "note"], capped ? [CAS_FXA_UI.cap, `${fmt(cap.left)} 籌碼`, "note"] : null];
+      return [["拿到（約）", amt ? money(to, got(amt)) : "—", "total"], p ? ["價差（算在拿到的量裡）", quiet ? `${quiet}%（平常 ${p.spread}%）` : `${p.spread}%`] : null, [`手上的${nm(from)}`, money(from, have), "note"], capped && cap.limit > 0 ? [CAS_FXA_UI.cap, `${fmt(cap.left)} 籌碼`, "note"] : null];
     },
     goText: n => (halted ? "現在不能換" : !n ? "先填金額" : order ? "掛單換匯" : "換匯（下壹分鐘成交）"),
     onGo: send,

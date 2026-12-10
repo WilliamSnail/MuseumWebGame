@@ -8,7 +8,7 @@ export const SIDE_GROUPS = { report: "總覽與帳務", stock: "市場交易", s
 const LABELS = { fx: ["外匯與外幣", "外匯"], save: ["存貸與館債", "存貸"] };
 export const tabLabel = (id, name) => (LABELS[id] ? [h("span", { class: "bank-tl-long" }, LABELS[id][0]), h("span", { class: "bank-tl-short" }, LABELS[id][1])] : [h("span", null, name)]);
 // 併頁最上面那一條：頁名＋切換鈕。外資帳戶沒開，外匯頁就不畫
-export function pageSwitch(tab, v, offOf, pick) {
+export function pageSwitch(tab, v, offOf, pick, extra) { // extra：頁名那一條右邊要放的東西（外匯頁的約值、信用）
   const home = homeTab(tab);
   const items = home === "save" ? [["save", "存款"], ["loan", "借款"], ["bond", "館債"]]
     : home === "fx" && v.fxa ? [["fxa", "現貨（換匯）"], ["fx", "槓桿（做多、放空）"]]
@@ -16,5 +16,5 @@ export function pageSwitch(tab, v, offOf, pick) {
   if (!items) return null;
   const title = LABELS[home] ? LABELS[home][0] : "財報";
   return h("div", { class: "bank-pagehead" + (items[0][0] === "report" ? " phone-only" : "") }, h("h2", { class: "bank-pagehead-t" }, title),
-    h("div", { class: "bank-pageseg", role: "tablist", "aria-label": title }, items.map(([id, name]) => h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "bank-pageseg-b" + (id === tab ? " on" : "") + (offOf(id) ? " off" : ""), onClick: () => pick(id) }, name))));
+    h("div", { class: "bank-pageseg", role: "tablist", "aria-label": title }, items.map(([id, name]) => h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "bank-pageseg-b" + (id === tab ? " on" : "") + (offOf(id) ? " off" : ""), onClick: () => pick(id) }, name))), extra || null);
 }
