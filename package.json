@@ -46,6 +46,7 @@
     "story:due": "node tools/content/day/due.cjs",
     "story:arc": "node tools/content/story/arc_view.cjs",
     "story:flavor": "node tools/content/story/flavor.cjs",
+    "story:week": "node tools/content/story/week_plan.cjs",
     "notice": "node tools/content/notice/notice.cjs",
     "notices:build": "node tools/content/notice/notices_build.cjs --verbose",
     "notices:migrate": "node tools/content/notice/notices_migrate.cjs",

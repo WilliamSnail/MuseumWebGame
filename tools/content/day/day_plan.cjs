@@ -320,7 +320,8 @@ function main() {
   const ctx = gather(date, G), p = planDay(ctx);
   let due = "";
   try { const D = require("./due.cjs"); due = D.format(D.gather(date, G)); } catch (e) { due = "到期清單跑不出來：" + e.message; }
-  console.log(a.includes("--json") ? JSON.stringify(p, null, 2) : (due ? due + "\n\n" : "") + format(p) + require("./extend_view.cjs").extendTail(ctx.ledger, p.week, p.weekday)); // 延伸世界的掉落／附頁和四問（extend_view.cjs，11-22）
+  const plan = require("../story/week_plan.cjs").weekPlan(ctx.ledger, p.week);
+  console.log(a.includes("--json") ? JSON.stringify(p, null, 2) : (due ? due + "\n\n" : "") + (plan ? plan + "\n\n" : "") + format(p) + require("./extend_view.cjs").extendTail(ctx.ledger, p.week, p.weekday)); // 延伸世界的掉落／附頁和四問（extend_view.cjs，11-22）
 }
 if (require.main === module) { try { main(); } catch (e) { console.error(e.message); process.exit(1); } }
 module.exports = { suggestFest, weekItems, funStore, storeUsage, festName, weekOverview, formatWeek, gatherFor: gather, planDay, format, suggestStores, weekGaps, beatInfo, npcNeeds, beatNpcGaps, gdpWindow, dayGaps, commandsFor, STORES, WEEKLY_KEYS };

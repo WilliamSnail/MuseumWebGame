@@ -846,7 +846,7 @@ function checkRevealBeats(L, G, E, W, lw, nowWeek) {
       if (!asList(b.clues).length) E(w, "revealed 的 clues 要填實際放進遊戲的 clue id");
     } else if (b.status === "planned" && b.revealedOn) E(w, "planned 的 revealedOn 要是空的");
     if (b.concrete && (typeof b.safe !== "string" || !b.safe.trim())) E(w, "concrete 的揭露要在 safe 寫為什麼還是不破梗");
-    if (b.status === "planned" && /^\d{4}-W\d{2}$/.test(b.week || "") && b.week < nowWeek) W(w, `${b.week} 已經過了，還是 planned：放了就改 revealed，沒放就改 skipped`);
+    if (b.status === "planned" && /^\d{4}-W\d{2}$/.test(b.week || "") && b.week < nowWeek) E(w, `${b.week} 已經過了，還是 planned：放了就改 revealed，沒放就改 skipped`);
   });
 }
 

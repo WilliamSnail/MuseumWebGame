@@ -10,7 +10,7 @@ const STALE_DAYS = 60;
 const ENTRY = [
   "README.md", "AGENTS.md", "docs/README.md", "docs/現況.md", "docs/未來更新.md",
   "docs/規則/架構.md", "docs/規則/界線.md", "docs/規劃/README.md", "docs/規劃/劇情/README.md",
-  "docs/操作/加一個新展品.md", "docs/操作/新人演練.md", "content/README.md", "content/schedule/README.md", "tools/README.md",
+  "docs/操作/加一個新展品.md", "docs/操作/新人演練.md", "content/README.md", "content/schedule/README.md", "content/schedule/steps.md", "content/schedule/rules.md", "tools/README.md",
 ];
 const DATE_RE = /最後(?:確認|更新)：\s*(\d{4}-\d{2}-\d{2})/;
 function dateOf(text) { const m = String(text).split("\n").slice(0, 12).join("\n").match(DATE_RE); return m ? m[1] : null; }
