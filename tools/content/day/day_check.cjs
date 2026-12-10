@@ -194,6 +194,13 @@ function main() {
     if (!p.paused && !g && !p.dayExists) W.push(`${p.dayFile} 還沒寫（這項檢查只在今天的檔存在時才看內容）`);
     results.push({ name: "今天的檔（提醒）", ok: true, warnings: W, errors: [], note: W.length ? "" : "每天該有的都有" });
   } catch (e) { results.push({ name: "今天的檔（提醒）", ok: true, warnings: [`讀不到今天的計畫：${e.message}`], errors: [], note: "" }); }
+  try { // 原味（決定 0192）：今天有沒有佩佩的東西、週三館藏日、週日看整週。只提醒，警告會進 day:pr 的 PR 說明
+    const { planDay, gatherFor } = require("./day_plan.cjs"), { load } = require("../../../test/load_shared.cjs"), { dayFlavor, flavorRow } = require("../story/flavor.cjs"), G = load();
+    const date = i >= 0 ? a[i + 1] : G.taipeiDay(Date.now()), ctx = gatherFor(date, G), p = planDay(ctx), pack = ctx.weeks[p.week] || {};
+    const X = ctx.ledger && ctx.ledger.extend && ctx.ledger.extend.weeks && ctx.ledger.extend.weeks[p.week];
+    const f = dayFlavor({ day: pack.days && pack.days[p.weekday] || null, weekDays: pack.days || {}, weekday: p.weekday, relic: X && X.relic });
+    results.push({ name: "原味（決定 0192，提醒）", ok: true, warnings: p.paused ? [] : f.warnings, errors: [], note: p.paused ? "暫停中" : flavorRow("今天", f.today) + "；" + flavorRow("這週到今天", f.week) });
+  } catch (e) { results.push({ name: "原味（提醒）", ok: true, warnings: [`讀不到今天的檔：${e.message}`], errors: [], note: "" }); }
   if (strict) { // 今天「一定要」的項目：缺了就擋
     try {
       const { planDay, gatherFor } = require("./day_plan.cjs"), { load } = require("../../../test/load_shared.cjs"), G = load();

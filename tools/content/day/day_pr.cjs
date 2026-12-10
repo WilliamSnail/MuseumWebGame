@@ -46,6 +46,7 @@ function prBody(info) {
   const X = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[p.week], sc = X && X.script && X.script["d" + p.weekday];
   if (sc) L.push("", "## 寫好的劇本（決定 0156）", "", `- 必寫句 ${asList(sc.must).length} 句、理智檢定 ${asList(sc.san).length} 個：day:check --strict 查過有原樣放進去`);
   if (X) { const q = [["dread", "恐懼"], ["cost", "代價"], ["pepe", "佩佩"], ["horror", "嚇人的展品"]].filter(([k]) => X[k] && X[k].day === "d" + p.weekday); if (q.length) L.push("", "## 四問（今天排到的）", "", ...q.map(([k, nm]) => `- ${nm}：${X[k].where}`)); }
+  if (info.flavor) { const f = info.flavor; L.push("", "## 原味（決定 0192；npm run story:flavor）", "", "- " + f.todayRow, "- " + f.weekRow, ...(f.line ? ["- 信仰線這週：" + f.line] : [])); }
   L.push("", "## 自查（決定 0164：放膽寫、列標準自查、讀順）", "", "- " + (selfCheck || "（沒寫：照排程說明第二節的三步：放膽寫、列標準自查、讀順；寫壹行改了哪幾句，用 --self \"…\" 帶進來）"));
   L.push("", "## 檢查", "", "- `npm run day:check -- --strict`：" + (/✓ 全部通過/.test(strictOut) ? "全部通過" : strictOut ? "沒過，看下面" : "（沒跑到）"), "- 本機 npm test 和 build：只改內容時 ship 會跳過，CI 和部署照跑");
   if (warnings.length) L.push("", "## 檢查程式的警告（照貼）", "", ...warnings.map(w => `- ${w}`));
@@ -83,6 +84,11 @@ function main() {
   const day = pack && pack.days && pack.days[p.weekday] || null, rec = ctx.ledger && ctx.ledger.weeks && ctx.ledger.weeks[p.week] || null;
   const r = spawnSync(process.execPath, ["tools/content/day/day_check.cjs", "--strict", "--date", date], { cwd: ROOT, encoding: "utf8" }), out = (r.stdout || "") + (r.stderr || "");
   const info = { p, day, rec, ledger: ctx.ledger, files: changedFiles(), strictOut: out, warnings: warningLines(out), selfCheck: opt("self") || "" };
+  try { // 原味的數字放進 PR 說明（警告已經從 day:check 帶進來）
+    const { dayFlavor, flavorRow, lineAt } = require("../story/flavor.cjs"), X = ctx.ledger && ctx.ledger.extend && ctx.ledger.extend.weeks && ctx.ledger.extend.weeks[p.week];
+    const f = dayFlavor({ day, weekDays: (pack && pack.days) || {}, weekday: p.weekday, relic: X && X.relic }), at = lineAt(ctx.ledger, p.week);
+    info.flavor = { todayRow: flavorRow("今天", f.today), weekRow: flavorRow("這週到今天", f.week), line: at ? `〈${at.title}〉走到「${at.step}」，掛在 ${(at.links || []).join("、")}` : "" };
+  } catch (e) { info.flavor = null; }
   const dir = opt("out") || path.join(os.tmpdir(), "museum_day_pr");
   fs.mkdirSync(dir, { recursive: true });
   const body = path.join(dir, "pr_body.md"), log = path.join(dir, "log.json");
