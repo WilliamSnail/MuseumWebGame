@@ -227,7 +227,7 @@ export function storyWeekAt(lib, label, today, fb) {
     if (spare) asList(d.lines).forEach(l => addLine(Object.assign({}, l, { kind: CROSS_WEEK_KINDS.includes(l.kind) ? "side" : l.kind }), p));
     const unlock = u => !u || !u.type || u.type === "now" ? { type: "now" } : u.type === "find" ? { type: "find", room: "s:" + p + u.room } : u.type === "task" ? { type: "task", task: p + u.task } : u.type === "ending" ? { type: "ending" } : { type: "now" };
     const day = {
-      n, date, spare, holiday: d.holiday || (STORY_HOLIDAY_OF ? STORY_HOLIDAY_OF(date) : null) || null, board: d.board || "", recap: d.recap || "",
+      n, date, spare, holiday: d.holiday || (STORY_HOLIDAY_OF ? STORY_HOLIDAY_OF(date) : null) || null, board: d.board || "", boardImg: d.boardImg || "", recap: d.recap || "",
       books: asList(d.books).map((b, i) => Object.assign({}, b, { id: p + b.id, local: b.id, day: n, idx: i, line: lineOf(b.line, p), unlock: b.ending ? { type: "ending" } : unlock(b.unlock), pages: asList(b.pages) })),
       daily: ptsFill(asList(d.daily).map((t, i) => yugaTask(task(t, p, { daily: true, day: n, date, idx: i }), !spare && !fbName))),
       dailyBonus: reward(d.dailyBonus),
@@ -780,6 +780,8 @@ export function seasonLines(P, weeks) {
 export function markLinesSeen(P, lines) { const S = storyState(P); asList(lines).forEach(l => { S.seen[l.id] = l.key; }); }
 export function trackLine(P, id) { const S = storyState(P); S.track = S.track === id ? null : id; return S.track; }
 
+// 每天檔的 boardImg 只能寫這裡有的名字（圖在 web/public/board/；不讓內容檔自己寫網址）
+export const BOARD_IMAGES = { museum_floorplan: "文化部寄來的博物館平面圖" };
 // ---------- 公佈欄：這週的公告（shared/game/notices.js 的格式；同一則每天多一行，不另外發） ----------
 export function storyNotice(W, today, now) {
   if (!W || W.past) return null;
@@ -800,6 +802,7 @@ export function storyNotice(W, today, now) {
       ["時間", [`這週還剩 ${weekLeftText(now, W.start)}（下週壹 05:00 換下壹週）。`]],
       ["每天", W.days.map(d => `第 ${d.n} 天：${d.board}`)],
     ].filter(Boolean),
+    images: W.days.map(d => d.boardImg).filter(id => BOARD_IMAGES[id]).map(id => ({ id, src: `/board/${id}.webp`, alt: BOARD_IMAGES[id] })), // 附圖整週都在
     cta: { label: "前往", panel: "story" },
   };
 }
