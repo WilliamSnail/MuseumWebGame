@@ -1,0 +1,66 @@
+// 收支紀錄（翊文 12-11，shared/casino/cashflow.js）：node test/casino/cashflow.test.cjs（npm test 也會跑）
+// 只多記不動錢、同類併筆、別處改的記成 other、只留 7 天和上限、壞資料。
+const assert = require("assert");
+let pass = 0, fail = 0;
+const load = () => require("../load_shared.cjs").load();
+const T = (name, fn) => { const G = load(); try { fn(G); pass++; } catch (e) { fail++; console.error("✗ " + name + "\n  " + (e && e.stack || e)); } };
+const D = "2026-12-11", t0 = Date.parse(D + "T12:00:00+08:00");
+
+T("第壹次只記起點，以前的不補", G => {
+  const w = { chips: 1000 };
+  G.casCfStart(w, D, t0);
+  assert.strictEqual(w.cf.length, 0); assert.strictEqual(w.cfc, 1000); assert.strictEqual(w.chips, 1000);
+});
+T("記進出、30 分鐘內同壹類併成壹筆，不改籌碼", G => {
+  const w = { chips: 1000 };
+  G.casCfStart(w, D, t0);
+  w.chips = 800; G.casCfMark(w, "deal", D, t0);
+  w.chips = 1300; G.casCfMark(w, "deal", D, t0 + 60e3);
+  assert.strictEqual(w.chips, 1300);
+  assert.strictEqual(w.cf.length, 1);
+  assert.strictEqual(w.cf[0].i, 500); assert.strictEqual(w.cf[0].o, 200); assert.strictEqual(w.cf[0].n, 2);
+  w.chips = 1200; G.casCfMark(w, "deal", D, t0 + 3600e3);
+  assert.strictEqual(w.cf.length, 2, "隔太久另記壹筆");
+  G.casCfMark(w, "deal", D, t0 + 3600e3);
+  assert.strictEqual(w.cf.length, 2, "沒差額不記");
+});
+T("別處改的記成 other，進出加起來等於籌碼的變化", G => {
+  const w = { chips: 1000 };
+  G.casCfStart(w, D, t0);
+  w.chips = 700; // 牌桌、館友之類
+  G.casCfStart(w, D, t0 + 1000);
+  w.chips = 900; G.casCfMark(w, "bank:take", D, t0 + 2000);
+  assert.strictEqual(w.cf[0].k, "other");
+  assert.strictEqual(w.cf.reduce((n, r) => n + r.i - r.o, 0), w.chips - 1000);
+});
+T("真的存活存：記壹筆，錢照舊", G => {
+  const w = G.casWalletNew();
+  const n = G.NUM.casino.bank.min;
+  w.chips = n * 10;
+  G.casCfStart(w, D, t0);
+  assert.ok(G.casBankPut(w, n).ok);
+  G.casCfMark(w, "bank:put", D, t0);
+  assert.strictEqual(w.chips, n * 9);
+  assert.strictEqual(w.cf[0].o, n);
+});
+T("只留 7 天、最多 CAS_CF_MAX 筆；給畫面的新的在前", G => {
+  const w = { chips: 0 };
+  G.casCfStart(w, "2026-12-01", t0);
+  w.chips = 1; G.casCfMark(w, "a", "2026-12-01", t0);
+  for (let i = 0; i < G.CAS_CF_MAX + 5; i++) { w.chips++; G.casCfMark(w, "k" + i, D, t0 + i); }
+  assert.strictEqual(w.cf.length, G.CAS_CF_MAX);
+  assert.ok(w.cf.every(r => r.d === D));
+  const v = G.casCfView(w, D);
+  assert.strictEqual(v.since, "2026-12-01");
+  assert.strictEqual(v.list[0].k, "k" + (G.CAS_CF_MAX + 4));
+  assert.strictEqual(G.casCfView(w, "2026-12-30").list.length, 0);
+});
+T("沒開始記的錢包、壞資料不會壞", G => {
+  const w = { chips: 5 };
+  G.casCfMark(w, "x", D, t0);
+  assert.strictEqual(w.cf, undefined);
+  assert.strictEqual(G.casCfView(w, D).list.length, 0);
+});
+
+console.log(`收支紀錄：${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

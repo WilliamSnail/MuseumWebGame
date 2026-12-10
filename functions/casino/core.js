@@ -26,6 +26,7 @@ import { NUM } from "../shared/core/config.js"; // 11-15：日報用到 NUM.casi
 import { casNum, casRoundView } from "../shared/casino/core.js";
 import { casPoolDay, casPoolEnsure, casPoolTake, casPoolView, casNetWorth } from "../shared/bank/core.js";
 import { casCultureFund, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casBorrow, casRelief, casLoanTakeNotes, casSignWeekChips, casTaskChips, casSetTitle, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
+import { casCfMark, casCfStart, casCfView } from "../shared/casino/cashflow.js";
 import { casCultureGift, casGiftWho, casRepay, casRepayPart, casLoanSplit, casLoanToHouse, casWorkStart, casWorkCheer, casWorkEnd, casWorkView, casMustWork, casWorkMeet, casWorkPublic } from "../shared/bank/loan.js";
 import { CAS_LIVE, CAS_TEXT } from "../shared/casino/text.js";
 import { casWkSync, casWkView } from "../shared/casino/week.js";
@@ -137,6 +138,7 @@ export async function playCore(me, email, opts, fn) {
       const ls = opts.legacy && email ? await tx.get(legacyRef(email)) : null;
       const alsoSnaps = opts.also ? await Promise.all(opts.also.map(a => tx.get(walletRef(a.uid)))) : []; // 基金（決定 0182）：持有人和帶單者兩個錢包同一個交易；讀都在寫之前
       const w = casWalletFix(parse(ws), day);
+      casCfStart(w, day, t); // 收支紀錄（翊文 12-11）：下面每壹段結算完比壹次籌碼
       const evPacks = casEventPacks(w, eventsFromWeeks(EVENT_WEEKS), t); // 限時活動（casinoBoost）：伺服器的時間說了算
       if (w.tablePid && !(await tx.get(db().doc(`casinoTables/${w.tablePid}`))).exists) w.tablePid = null; // 那桌已經收了（隊伍解散）：不用再坐著
       const { house, reopen } = casHouseFix(parse(hs), day);
@@ -147,31 +149,31 @@ export async function playCore(me, email, opts, fn) {
       gsAdvance(house, day, t); // 世界集團的股票（決定 0121）：推到現在（換日、每週一的公司事件、每 15 分鐘的價）
       wmWriteVisit(house, day, NPC_LIST); // 景氣分市場（決定 0121）：每位 NPC 今天的來館倍率（行程用 npcCounters 看到）
       casCultureFund(w, house); // 新玩家的起始籌碼是文化部補助：第壹次碰到莊家時改記成已知世界出的（決定 0082）
-      casLoanToHouse(w, house); // 到期被直接扣掉的借款交給莊家（決定 0071）
-      const bankEv = casBankAccrue(w, house, day); // Yuga Bot 銀行：換日補算活存利息、到期的定存（利息從莊家出，shared/bank/core.js）
-      const bondEv = casBondSettle(w, house, day); // 館債：到期的還本金加利息（莊家不夠先由博物館資金墊，再不夠開憑證，shared/bank/bond.js）
+      casLoanToHouse(w, house); casCfMark(w, "loan_due", day, t); // 到期被直接扣掉的借款交給莊家（決定 0071）
+      const bankEv = casBankAccrue(w, house, day); casCfMark(w, "bank_day", day, t); // Yuga Bot 銀行：換日補算活存利息、到期的定存（利息從莊家出，shared/bank/core.js）
+      const bondEv = casBondSettle(w, house, day); casCfMark(w, "bond_due", day, t); // 館債：到期的還本金加利息（莊家不夠先由博物館資金墊，再不夠開憑證，shared/bank/bond.js）
       if ((bankEv && bankEv.back && bankEv.back.length) || (bondEv && bondEv.back && bondEv.back.length)) casLevCreditAdd(w, day); // 定存、館債準時到期：信用點 +1（壹天最多 1，規劃 2.8b、2.8j）
       casStockTwSettle(house, tw, day); // 換日以前先把上一天台股的收盤價套上去
       casStockUsSettle(house, us, day); // 美股也是（冬令收盤剛好是 05:00 換日那一刻，這裡補上最後一個價）
-      casLevSweep(w, house, day, t); // 槓桿、放空、當沖（規劃 2.8j）：強平、昨天以前沒平的收盤平倉。要在換日調價、館內股換日、價位換比例「之前」，用的是昨天的價
+      casLevSweep(w, house, day, t); casCfMark(w, "auto_close", day, t); // 槓桿、放空、當沖（規劃 2.8j）：強平、昨天以前沒平的收盤平倉。要在換日調價、館內股換日、價位換比例「之前」，用的是昨天的價
       casStockRoll(house, day, {}, casStockReals(house, tw, us)); // 股票換日（照真實比例換價位、開盤拉回，規劃 2.8h）：台股、美股的漲跌都在盤中動完了，這裡只扣 drag（shared/stock/out.js）
       casStockTwApply(house, tw, day, t); // 台股現在這分鐘的價、開盤狀態（沒開盤的時間買賣、下單、取消都擋）
       casStockUsApply(house, us, day, t); // 美股一樣
       casFxSweep(w, house, day, t); // 外匯：排隊的單用下一分鐘的價成交、掛單碰到就成交（要在下面的 casLevSweep 之前）
-      casFxmSweep(w, house, day, t); // 外匯保證金帳戶（決定 0179）：排隊的單、掛單成交，壹分鐘壹分鐘看停損停利和強平
-      casLevSweep(w, house, day, t); // 台股、美股現在這分鐘的狀態更新了（13:30 收盤了嗎、有沒有碰到強平）再掃壹次
+      casFxmSweep(w, house, day, t); casCfMark(w, "fx_auto", day, t); // 外匯保證金帳戶（決定 0179）：排隊的單、掛單成交，壹分鐘壹分鐘看停損停利和強平
+      casLevSweep(w, house, day, t); casCfMark(w, "auto_close", day, t); // 台股、美股現在這分鐘的狀態更新了（13:30 收盤了嗎、有沒有碰到強平）再掃壹次
       casInRoll(house, day, house.econ && house.econ.b, undefined, NPC_DAYS, { list: NPC_LIST, fest: FEST_DAYS, counters: npcCounters(house.npcc) }); // 館內五家店：今天的開盤價（昨天不同的人、景氣、隨機跳空）；同壹天只算壹次（shared/stock/in.js）
       casEconRun(house, day, ECON_EVENTS); // 劇情經濟事件（館債簽收窗口、畫價凍結、莊家提早還貸款；冪等，shared/world/econ_events.js）
-      casNpcLive(house, day, t, sec, NPC_LIST, npcCounters(house.npcc)); // NPC 今天到了的那幾站：付門票、店裡花錢、展廳評價（惰性結算，冪等，shared/npc/spend.js）
+      casNpcLive(house, day, t, sec, NPC_LIST, npcCounters(house.npcc)); casCfMark(w, "visit", day, t); // NPC 今天到了的那幾站：付門票、店裡花錢、展廳評價（惰性結算，冪等，shared/npc/spend.js）
       casInvestRun(house, casStockHouseFix(house), day, sec, house.econ && house.econ.b); // 館方投資海外（規劃 2.8f）：換日後第壹次、用今天的價；同壹天只跑壹次
       casStockSetReal(house, tw, us, day, Object.assign({}, TW_SYMBOLS, US_SYMBOLS), Object.assign({}, TW_NAMES, US_NAMES)); // 畫面要的真實代號、已經算進遊戲價的真實價（代號只在伺服器）
       casStockSetDiv(house, divDoc); // 除息、配股事件放進莊家（錢包領息在下面的 PegSync）
-      casStockPegSync(w, house); // 價位換成真實比例之後，這個錢包的持股照比例換股數、掛單取消
-      casFxaSweep(w, house, day, t); // 外資帳戶（決定 0177）：換匯成交、掛單；錢包是負的先把外幣換回來。要在美股行情套用、持股換比例（PegSync）之後
+      casStockPegSync(w, house); casCfMark(w, "dividend", day, t); // 價位換成真實比例之後，這個錢包的持股照比例換股數、掛單取消
+      casFxaSweep(w, house, day, t); casCfMark(w, "fx_auto", day, t); // 外資帳戶（決定 0177）：換匯成交、掛單；錢包是負的先把外幣換回來。要在美股行情套用、持股換比例（PegSync）之後
       if (casFxaOn()) casLevSweep(w, house, day, t); // 剛換到美金開出來的美股槓桿部位馬上檢查一次
-      casCopyTouch(w, house, day, t); // 跟單的小錢包（決定 0169）：強平、收盤平倉、配息
-      casMfTouch(w, house, day, t); // 館方基金（12-10）：到期的贖回入帳、排著的單在市場開著時成交
-      casStockMatch(w, house, day, t); // 掛單（限價、停損）照新的價檢查；價格變了之後，錢包被碰到時都要跑壹次
+      casCopyTouch(w, house, day, t); casCfMark(w, "copy_auto", day, t); // 跟單的小錢包（決定 0169）：強平、收盤平倉、配息
+      casMfTouch(w, house, day, t); casCfMark(w, "fund_auto", day, t); // 館方基金（12-10）：到期的贖回入帳、排著的單在市場開著時成交
+      casStockMatch(w, house, day, t); casCfMark(w, "order_fill", day, t); // 掛單（限價、停損）照新的價檢查；價格變了之後，錢包被碰到時都要跑壹次
       const S = ss ? parse(ss) : null;
       const P = S && S.profiles && S.profiles.challenge ? S.profiles.challenge : null;
       const stale = twStale(tw, day).concat(usStale(us, day)); // 哪幾支這壹段沒有新行情（畫面要標出來，不要讓人以為真的沒漲跌）
@@ -182,7 +184,9 @@ export async function playCore(me, email, opts, fn) {
       casPoolEnsure(ctx.w, ctx.house, me.nick, me.uid, day); // 決定 0132：收到資助的人壹進來，建池子水位的起點（house.pool） // 文化部資助（決定 0131）：該收的人壹進來就到（peek 也會跑壹次空交易），錢和信在同壹個交易
       const took = ctx.P ? casPoolTake(ctx.house, ctx.P, me.uid, memberNo, day) : null; // 決定 0133：門檻那晚過去，壹進來就收走壹個名字（存檔同壹個交易改、寫短信和收據）
       if (took) ctx.saveDirty = true;
+      casCfMark(ctx.w, "gift", day, t); // 文化部資助、池子收款
       const r = fn(ctx);
+      casCfMark(ctx.w, me.lk || "other", day, t); // 這個動作本身（me.lk 是下面 casino 收到的 act、op）
       const letter = r.ok !== false || opts.writeAnyway ? casAdvisorLetter(ctx.w, ctx.house, day, t, MAIL_DAYS) : null; // 還款專員的個人信（決定 0093 第 3 件）：第壹次欠了不少錢寄壹封，同壹個交易裡寫、錢包記著寄過了
       ha = ctx.house.bankroll;
       const newRv = casNpcTakeReviews(ctx.house); // 這次新寫的 NPC 評價：合進完整歷史 npcReviews/{日期}（先讀、後面壹起寫；冪等）
@@ -325,7 +329,7 @@ export const shape = (ctx, extra) => {
   hall.flow = casFlowHub(ctx.house, ctx.day); // 金流頁籤（11-17）：今天 05:00 起各條線的流量
   if (hall && hall.stocks) Object.assign(hall.stocks, { lev: lev.lev, positions: lev.positions, credit: lev.credit, trades: lev.trades, levCap: lev.levCap });
   return Object.assign({ ok: true, wallet: casWalletView(ctx.w, ctx.day, ctx.house), wk: casWkView(ctx.w, ctx.day), wkNew: sync.newItems, wkDone: sync.completed,
-    econ: casEconView(ctx.w, ctx.day), bank: casBankView(ctx.w, ctx.day), bankHall: hall, stock: lev, bond: casBondView(ctx.w, ctx.house, ctx.day), bankNotes: casBankTakeNotes(ctx.w).concat(casBondTakeNotes(ctx.w), casStockTakeNotes(ctx.w), casLevTakeNotes(ctx.w), casFxTakeNotes(ctx.w), casFxmTakeNotes(ctx.w), casFxaTakeNotes(ctx.w)), round: ctx.round ? casRoundView(ctx.round, "") : null, house: casHouseLines(ctx.house), reopen: ctx.reopen || null, evPacks: ctx.evPacks || 0 }, extra || {});
+    econ: casEconView(ctx.w, ctx.day), bank: casBankView(ctx.w, ctx.day), bankHall: hall, cashflow: casCfView(ctx.w, ctx.day), stock: lev, bond: casBondView(ctx.w, ctx.house, ctx.day), bankNotes: casBankTakeNotes(ctx.w).concat(casBondTakeNotes(ctx.w), casStockTakeNotes(ctx.w), casLevTakeNotes(ctx.w), casFxTakeNotes(ctx.w), casFxmTakeNotes(ctx.w), casFxaTakeNotes(ctx.w)), round: ctx.round ? casRoundView(ctx.round, "") : null, house: casHouseLines(ctx.house), reopen: ctx.reopen || null, evPacks: ctx.evPacks || 0 }, extra || {});
 };
 export const no = r => ({ ok: false, reason: r.reason || "沒辦法" });
 
@@ -539,6 +543,8 @@ export const casino = onCall(async req => {
   const me = await needMember(req);
   const { act } = req.data || {};
   const d = req.data || {};
+  const lk = [act, d.op].filter(Boolean).join(":");
+  me.lk = /^[A-Za-z:]{1,24}$/.test(lk) ? lk : "other";
   switch (act) {
     // 進賭場：錢包（第一次會建）、這一手有沒有沒打完的、舊資料有沒有可以認領的
     // 參觀者門票（11-13）：瀏覽器說展廳來了幾位（P.hallVisitors），伺服器照存檔算展廳評分、每天上限，錢包和博物館資金、修繕基金在同一個交易裡加（shared/casino/ticket.js）
