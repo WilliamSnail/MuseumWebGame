@@ -56,7 +56,7 @@ function total(A, cash) {
       h("div", null, h("dt", null, CAS_FXA_UI.gain), h("dd", { class: tone(A.gain) }, signed(A.gain || 0)))),
     !(cap.limit > 0) ? null : h("div", { class: "bank-fxa-cap" }, h("span", null, `外幣上限 ${fmt(cap.used)}／${fmt(cap.limit)}`), h("i", { role: "meter", "aria-valuenow": String(Math.round(pct)), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": "外幣上限用了多少" }, h("s", { style: `width:${pct}%` }))));
 }
-function curCard(A, x, chg) {
+function curCard(A, x, chg, short) { // short：手機一種錢一橫列，鈕上的字短一點
   const none = !(x.bal > 0), empty = none && !(x.locked > 0);
   return h("article", { class: "bank-fxa-cur" + (empty ? " none" : "") },
     h("header", null, flagsOf(x.id), h("b", null, x.name), x.stale ? h("i", { class: "bank-stale-tag" }, "未更新") : null, h("small", null, `1 ${x.name}＝${rate(x.rate)} 台幣`), chg == null ? null : h("em", { class: "bank-fxa-chg " + tone(chg) }, `${chg > 0 ? "▲" : chg < 0 ? "▼" : "－"}${(Math.abs(chg) * 100).toFixed(2)}%`)),
@@ -64,7 +64,7 @@ function curCard(A, x, chg) {
     h("p", { class: "bank-fxa-worth" }, h("span", null, fill(CAS_FXA_UI.approx, { n: fmt(x.twd) })), empty ? null : h("span", { class: tone(x.pnl) }, `匯差 ${signed(x.pnl || 0)}`)),
     h("div", { class: "bank-fxa-acts" },
       btn(`買${x.name}`, () => goSpot("TWD", x.id), "bank-btn gold", { disabled: A.blocked ? true : null }),
-      btn("換回台幣", () => goSpot(x.id, "TWD"), "bank-btn", { disabled: none ? true : null })));
+      btn(short ? "換回" : "換回台幣", () => goSpot(x.id, "TWD"), "bank-btn", { disabled: none ? true : null })));
 }
 const queueWord = q => (q.kind === "buy" ? `籌碼買 ${q.name}${q.n ? ` ${fmt(q.n)} 股` : ""}` : q.kind === "sellBack" ? `賣 ${q.name}，換回台幣` : `${nm(q.from)} → ${nm(q.to)}`);
 function queueList(kit, A) {
@@ -108,12 +108,13 @@ export function fxaPane(v, kit) {
   const [from, to] = sides(), p = pairOf(A, from, to), F = v.fx;
   const chartPair = F && p ? (F.pairs || []).find(x => x.id === "fx_" + (p.base + p.quote).toLowerCase()) : null;
   const ticket = h("div", { class: "bank-fxa-ticket" }, spotTicket(kit, v, A)), chart = chartPair ? fxChartPanel(kit, F, chartPair, NET) : null;
-  if (phone) {
-    const wallet = kit.panel("我的錢", "外幣沒有利息", total(A, A.cash != null ? A.cash : v.cash), h("div", { class: "bank-fxa-curs" }, (A.curs || []).map(x => curCard(A, x))));
-    return h("div", { class: "bank-cols bank-fxa phone" }, h("div", { class: "bank-stack" }, banner(A), notes, wallet, queueList(kit, A), history(kit, A)), h("div", { class: "bank-stack" }, ticket, chart));
-  }
   const none = !(A.queue || []).length && !(A.orders || []).length && !(A.hist || []).length;
   const records = none ? [kit.panel("等成交與換匯紀錄", "目前沒有紀錄", h("p", { class: "bank-empty-dark" }, "換匯排隊、掛單和換過的匯會列在這裡。"))] : [queueList(kit, A), history(kit, A)];
+  if (phone) { // 參考圖（12-10）：總值、三種錢各一橫列、換匯、紀錄；走勢放最後
+    const chg = id => { const x = F && (F.pairs || []).find(y => y.id === `fx_${id.toLowerCase()}twd`); return x ? x.chg : null; };
+    const wallet = kit.panel("我的錢", "外幣沒有利息", total(A, A.cash != null ? A.cash : v.cash), h("div", { class: "bank-fxa-curs" }, (A.curs || []).map(x => curCard(A, x, chg(x.id), true))));
+    return h("div", { class: "bank-cols bank-fxa phone" }, h("div", { class: "bank-stack" }, banner(A), notes, wallet, ticket, records, chart));
+  }
   return h("div", { class: "bank-cols bank-fxa wide" },
     h("div", { class: "bank-stack" }, banner(A), notes, wideWallet(kit, v, A, F), chart),
     h("div", { class: "bank-stack" }, ticket, records));

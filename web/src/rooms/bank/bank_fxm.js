@@ -132,5 +132,5 @@ export function fxmBar(kit, v, M) {
 export function fxmMini(M) {
   const warn = M.danger === "warn";
   return h("button", { type: "button", class: "bank-fxm-mini" + (warn ? " warn" : ""), onClick: () => { UI.fxView = "acct"; rerender(); } },
-    h("span", null, "帳戶剩", h("b", null, fmt(M.equity))), h("span", null, "維持率", h("b", null, pctText(M.ratio))), h("i", null, "帳戶 ›"));
+    h("span", null, "維持率", h("b", null, pctText(M.ratio))), h("span", null, "可動", h("b", null, fmt(M.free))), h("i", null, "帳戶 ›"));
 }
