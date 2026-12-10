@@ -91,7 +91,7 @@ export async function send(data, market) {
   if (ok && ["sub", "red", "cancel", "setStop", "follow", "add", "stop", "leadSet", "redeem", "redeemCancel"].includes(data.op)) { C.at = 0; await load(); } else paint(); // 持有人數、列表要重拿
   return ok;
 }
-const SFX = { leadPut: "put", sub: "put", follow: "put", add: "put", leadTake: "take", red: "take", redeem: "take" }; // 錢放進去、拿回來的聲音跟存款壹樣
+const SFX = { mfSub: "put", mfRed: "take", leadPut: "put", sub: "put", follow: "put", add: "put", leadTake: "take", red: "take", redeem: "take" }; // 錢放進去、拿回來的聲音跟存款壹樣
 
 // ---------- 共用小零件 ----------
 const stat = (label, value, cls, big) => h("div", { class: "bank-cp-stat" + (big ? " big" : "") }, h("span", null, label), h("b", { class: cls || null }, value));
@@ -240,8 +240,9 @@ export function stopPop(kit, f) {
 // 找基金
 function findPane(kit, v, R) {
   const cfg = R.copy.cfg, leads = R.leads || [], hs = holdsOf(R), mine = new Map(hs.map(f => [f.uid, f])), full = cfg.maxFollow && mine.size >= cfg.maxFollow;
-  return kit.panel("選基金", `照名字排${cfg.maxFollow ? `・最多同時持有 ${cfg.maxFollow} 檔` : ""}`,
-    leads.length ? h("div", { class: "bank-cp-leads" }, leads.map(x => {
+  const m = mfOn(R);
+  return kit.panel("選基金", `${m ? "館方的排前面・館友的" : ""}照名字排${cfg.maxFollow ? `・館友基金最多同時持有 ${cfg.maxFollow} 檔` : ""}`,
+    leads.length || m ? h("div", { class: "bank-cp-leads" }, (m ? m.funds.map(mfCard) : []).concat(leads.map(x => {
       const f = mine.get(x.uid), nav = navLast(x);
       return h("article", { class: "bank-cp-lead" },
         cardHead([fundShort(x), " ", fundTags(fundView(x), riskTag(x))], `${fmt(x.followers)} 人持有${nav != null ? `・淨值 ${nav.toFixed(1)}` : ""}・最大回檔 ${(Math.abs(x.dd || 0) * 100).toFixed(1)}%`, null, x.retAll, "全部 "),
@@ -250,67 +251,101 @@ function findPane(kit, v, R) {
         h("p", { class: "bank-cp-top" }, x.spot.length ? mix(x).slice(0, 3).map(([n, p]) => h("span", null, n, h("b", null, share(p)))) : h("span", null, "現在全是現金"), x.lev.length ? h("span", { class: "lev" }, `槓桿 ${x.lev.length} 筆`) : null),
         h("div", { class: "bank-cp-acts" }, btn("看明細 →", () => leadDetail(kit, v, cfg, x, f), "bank-btn"),
           f ? btn("已持有 →", () => { UI.copyView = "mine"; rerender(); }, "bank-btn") : btn("立即申購", () => subForm(kit, v, cfg, x, null), "bank-btn gold", { disabled: full ? true : null })));
-    })) : h("p", { class: "bank-empty-dark" }, "現在還沒有人開「開放申購」。你可以到「我管的基金」當第壹位。"),
+    }))) : h("p", { class: "bank-empty-dark" }, "現在還沒有人開「開放申購」。你可以到「我管的基金」當第壹位。"),
     full ? h("p", { class: "bank-why" }, `你已經持有 ${cfg.maxFollow} 檔，全部贖回壹檔才能再申購別檔。`) : null,
-    h("p", { class: "bank-meta sm" }, `基金賺到創新高的部分，週結時抽 ${cfg.feePct}% 績效費給經理人。虧了不抽。`));
+    h("p", { class: "bank-meta sm" }, `館友基金賺到創新高的部分，週結時抽 ${cfg.feePct}% 績效費給經理人。虧了不抽。`));
 }
 
 // ---------- 我持有的基金（翊文 12-10 參考圖：左列表、右操作卡） ----------
-// 列和操作卡只吃 { name, house, kind, desc, value, chg } 這個形狀；館方基金接資料時不用動版面
-const fundView = f => ({ name: fundShort(f), house: !!f.house, kind: f.kind || null, desc: f.desc || "", value: fundWorth(f), chg: f.ret });
+// 列和操作卡只吃 { key, name, house, kind, desc, value, chg } 這個形狀：館友基金、館方基金（mf，shared/bank/house_fund.js）都包成這樣
+const fundView = f => ({ key: f.uid, name: fundShort(f), house: false, kind: null, desc: "", value: fundWorth(f), chg: f.ret, f });
+const mfView = f => ({ key: "mf:" + f.id, name: f.name, house: true, kind: f.kind || null, desc: f.desc || "", value: f.hold ? f.hold.value : 0, chg: f.hold ? f.hold.ret : null, mf: f });
+const mfOn = R => (R.mf && R.mf.on ? R.mf : null);
+const mfMine = m => (m ? m.funds.filter(f => f.hold || m.q.some(o => o.f === f.id)) : []); // 持有的，或還排著單的
 const fundTags = (x, risk) => [x.house ? h("em", { class: "bank-fp-tag house" }, "館方") : null, x.kind ? h("em", { class: "bank-fp-tag" }, x.kind) : risk];
 const chgTag = chg => (chg == null ? null : h("span", { class: "bank-fp-chg " + (tone(chg) || "") }, `${chg > 0 ? "▲ +" : chg < 0 ? "▼ −" : "－ "}${(Math.abs(chg) * 100).toFixed(1)}%`));
-function fundRow(f, on, pick) {
-  const x = fundView(f);
-  return h("li", null, h("button", { type: "button", class: "bank-fp-row" + (on ? " on" : "") + (f.end ? " end" : ""), "aria-pressed": String(on), onClick: pick },
-    h("span", { class: "bank-fp-who" }, h("b", null, x.name, " ", fundTags(x, riskTag(f))), h("small", null, f.end ? "正在結束，等開盤賣完" : x.desc || (f.stop ? `停損 ${f.stop}%` : "沒有設停損"))),
-    h("span", { class: "bank-fp-val" }, h("b", null, fmt(x.value)), chgTag(x.chg)),
+// 市場裡的館方基金卡：按下去到「我的基金」，右邊就是它的申購卡
+const mfCard = f => h("article", { class: "bank-cp-lead house" },
+  cardHead([f.name, " ", fundTags(mfView(f), null)], `${f.mkName}・淨值 ${f.nav.toFixed(1)}`, null, f.chg, "比昨收 "),
+  h("p", { class: "bank-fp-desc" }, f.desc),
+  f.hold ? h("p", { class: "bank-fc-30" }, "持有 ", h("b", null, fmt(f.hold.value))) : null,
+  h("div", { class: "bank-cp-acts" }, btn(f.hold ? "申購／贖回" : "立即申購", () => { UI.fundSel = "mf:" + f.id; UI.copyView = "mine"; rerender(); }, "bank-btn gold")));
+function fundRow(x, on, pick) {
+  const f = x.f, end = !!(f && f.end);
+  return h("li", null, h("button", { type: "button", class: "bank-fp-row" + (on ? " on" : "") + (end ? " end" : ""), "aria-pressed": String(on), onClick: pick },
+    h("span", { class: "bank-fp-who" }, h("b", null, x.name, " ", fundTags(x, f ? riskTag(f) : null)), h("small", null, end ? "正在結束，等開盤賣完" : x.desc || (f && f.stop ? `停損 ${f.stop}%` : "沒有設停損"))),
+    h("span", { class: "bank-fp-val" }, h("b", null, x.mf && !x.mf.hold ? "還沒持有" : fmt(x.value)), chgTag(x.chg)),
     h("span", { class: "bank-fp-go" }, "申購／贖回")));
 }
 const STEP = 100000;
-function opCard(kit, v, cfg, f) {
-  const x = fundView(f), min = minSub(cfg), fee = minFee(cfg), has = (f.units || 0) > 0;
+// 金額框：大字＋加減。onChange(金額) 在每次改的時候叫
+function amountBox(onChange) {
   let amt = Number.isFinite(UI.fundAmt) ? UI.fundAmt : 500000;
   const input = h("input", { type: "text", inputmode: "numeric", class: "bank-fp-input", "aria-label": "申購或贖回的金額（籌碼）", value: fmt(amt) });
-  const hint = h("p", { class: "bank-hint", role: "status" });
-  const lines = more => [["金額", fmt(amt)], ["進出費至少", `${fee}%`], ["成交", "開盤後照淨值"]].concat(more || []);
-  const buy = btn("單筆申購", () => {
-    if (firstSub(f)) { subForm(kit, v, cfg, f, f); return; }
-    const n = amt;
-    ask(`申購 ${x.name}`, `你手上有 ${fmt(v.cash)} 籌碼。`, lines(), "確認申購", () => send({ op: "sub", uid: f.uid, amt: n }));
-  }, "bank-btn gold");
-  const sell = btn("申請贖回", () => {
-    const n = amt, all = n >= x.value;
-    ask(`贖回 ${x.name}`, `市值 ${fmt(x.value)}・${unitText(f.units)} 單位。`, [["贖回", all ? "全部" : fmt(n)], ["進出費至少", `${fee}%`], ["績效費", `賺到創新高的部分抽 ${cfg.feePct}%`]], "確認贖回", () => send(all ? { op: "red", uid: f.uid, all: true } : { op: "red", uid: f.uid, amt: n }));
-  }, "bank-btn");
-  const sync = () => {
-    UI.fundAmt = amt;
-    const noBuy = f.end || amt < min || amt > v.cash, noSell = f.end || !has || amt < 1;
-    buy.disabled = !!noBuy; sell.disabled = !!noSell;
-    hint.textContent = f.end ? "這檔正在結束，不能再申購、贖回。" : amt < min ? `最少申購 ${fmt(min)}。` : amt > v.cash ? `籌碼不夠申購，最多 ${fmt(v.cash)}。` : amt >= x.value && has ? "按贖回就是全部贖回。" : "";
-  };
-  const set = n => { amt = Math.max(0, Math.floor(n) || 0); input.value = fmt(amt); sync(); };
-  input.addEventListener("input", () => { amt = Math.floor(Number(input.value.replace(/\D/g, "")) || 0); sync(); });
+  const emit = () => { UI.fundAmt = amt; onChange(amt); };
+  const set = n => { amt = Math.max(0, Math.floor(n) || 0); input.value = fmt(amt); emit(); };
+  input.addEventListener("input", () => { amt = Math.floor(Number(input.value.replace(/\D/g, "")) || 0); emit(); });
   input.addEventListener("change", () => set(amt));
   const step = (t, d, label) => h("button", { type: "button", class: "bank-fp-step", "aria-label": label, onClick: () => set(amt + d) }, t);
-  const chip = (t, n) => h("button", { type: "button", class: "bank-cp-chip", onClick: () => set(n) }, t);
-  sync();
-  return h("section", { class: "bank-fp-op" },
-    h("header", null, h("b", null, x.name), h("small", null, `持有 ${fmt(x.value)}`)),
-    h("div", { class: "bank-fp-amt" }, h("label", null, h("span", null, "申購／贖回金額（籌碼）"), input), step("－", -STEP, "減十萬"), step("＋", STEP, "加十萬")),
-    h("div", { class: "bank-cp-chips" }, chip("最少", min), has ? chip("持有的壹半", x.value / 2) : null, has ? chip("全部持有", x.value) : null),
-    h("div", { class: "bank-fp-acts" }, buy, sell), hint, pendBox(f),
+  return { el: h("div", { class: "bank-fp-amt" }, h("label", null, h("span", null, "申購／贖回金額（籌碼）"), input), step("－", -STEP, "減十萬"), step("＋", STEP, "加十萬")), set, emit, get: () => amt };
+}
+const quickChips = (box, min, value) => h("div", { class: "bank-cp-chips" }, [["最少", min], value > 0 ? ["持有的壹半", value / 2] : null, value > 0 ? ["全部持有", value] : null].filter(Boolean).map(([t, n]) => h("button", { type: "button", class: "bank-cp-chip", onClick: () => box.set(n) }, t)));
+const opShell = (x, ...kids) => h("section", { class: "bank-fp-op" }, h("header", null, h("b", null, x.name), h("small", null, `持有 ${fmt(x.value)}`)), ...kids);
+function opCard(kit, v, cfg, f) {
+  const x = fundView(f), min = minSub(cfg), fee = minFee(cfg), has = (f.units || 0) > 0;
+  const hint = h("p", { class: "bank-hint", role: "status" });
+  let buy = null, sell = null;
+  const box = amountBox(amt => {
+    buy.disabled = !!(f.end || amt < min || amt > v.cash); sell.disabled = !!(f.end || !has || amt < 1);
+    hint.textContent = f.end ? "這檔正在結束，不能再申購、贖回。" : amt < min ? `最少申購 ${fmt(min)}。` : amt > v.cash ? `籌碼不夠申購，最多 ${fmt(v.cash)}。` : amt >= x.value && has ? "按贖回就是全部贖回。" : "";
+  });
+  buy = btn("單筆申購", () => {
+    if (firstSub(f)) { subForm(kit, v, cfg, f, f); return; }
+    const n = box.get();
+    ask(`申購 ${x.name}`, `你手上有 ${fmt(v.cash)} 籌碼。`, [["金額", fmt(n)], ["進出費至少", `${fee}%`], ["成交", "開盤後照淨值"]], "確認申購", () => send({ op: "sub", uid: f.uid, amt: n }));
+  }, "bank-btn gold");
+  sell = btn("申請贖回", () => {
+    const n = box.get(), all = n >= x.value;
+    ask(`贖回 ${x.name}`, `市值 ${fmt(x.value)}・${unitText(f.units)} 單位。`, [["贖回", all ? "全部" : fmt(n)], ["進出費至少", `${fee}%`], ["績效費", `賺到創新高的部分抽 ${cfg.feePct}%`]], "確認贖回", () => send(all ? { op: "red", uid: f.uid, all: true } : { op: "red", uid: f.uid, amt: n }));
+  }, "bank-btn");
+  box.emit();
+  return opShell(x, box.el, quickChips(box, min, has ? x.value : 0), h("div", { class: "bank-fp-acts" }, buy, sell), hint, pendBox(f),
     h("div", { class: "bank-fp-more" }, h("details", { class: "bank-fc-more" }, h("summary", null, "明細"), h("div", { class: "bank-cp-stats small" }, stat("單位", unitText(f.units)), stat("淨值", f.nav != null ? (+f.nav).toFixed(2) : "—"), stat("申購總額", fmt(f.put)), stat("最高水位", fmt(f.hwm)), stat("付過績效費", fmt(f.paid)), stat("停損", f.stop ? `${f.stop}%` : "不設"))),
       h("button", { type: "button", class: "bank-cp-chip", disabled: f.end ? true : null, onClick: () => stopPop(kit, f) }, f.stop ? `停損 ${f.stop}%` : "設停損")));
 }
-const rulesCard = cfg => h("section", { class: "bank-fp-rules" }, h("header", null, h("b", null, "申贖手續費與規則"), h("small", null, `進出費至少 ${minFee(cfg)}%・績效費 ${cfg.feePct}%`)),
-  h("p", null, "績效費只抽你賺到創新高的部分。不是馬上成交：等基金持有的市場開盤，照開盤後的淨值成交，成交前可以取消。"));
+// 館方基金：開盤時下單馬上成交，收盤時排到下次開盤；沒有停損、沒有公開說明書
+function mfOpCard(v, m, f) {
+  const x = mfView(f), min = m.cfg.minAmt, has = !!f.hold, qs = m.q.filter(o => o.f === f.id);
+  const when = f.open ? "現在，照目前淨值" : `排到${f.mkName}開盤`;
+  const hint = h("p", { class: "bank-hint", role: "status" });
+  let buy = null, sell = null;
+  const box = amountBox(amt => {
+    buy.disabled = amt < min || amt > v.cash; sell.disabled = !has || amt < min;
+    hint.textContent = amt < min ? `最少 ${fmt(min)}。` : amt > v.cash ? `籌碼不夠申購，最多 ${fmt(v.cash)}。` : amt >= x.value && has ? "按贖回就是全部贖回。" : f.open ? "" : `${f.mkName}現在沒開盤，下單會先排著。`;
+  });
+  buy = btn("單筆申購", () => { const n = box.get(); ask(`申購 ${x.name}`, `你手上有 ${fmt(v.cash)} 籌碼。`, [["金額", fmt(n)], ["申購手續費", `${m.cfg.inPct}%`], ["成交", when]], "確認申購", () => send({ op: "mfSub", f: f.id, amt: n })); }, "bank-btn gold");
+  sell = btn("申請贖回", () => { const n = box.get(), all = n >= x.value; ask(`贖回 ${x.name}`, `市值 ${fmt(x.value)}。`, [["贖回", all ? "全部" : fmt(n)], ["成交", when], ["入帳", "成交後下壹次換日（05:00）"]], "確認贖回", () => send(all ? { op: "mfRed", f: f.id, all: true } : { op: "mfRed", f: f.id, amt: n })); }, "bank-btn");
+  box.emit();
+  return opShell(x, box.el, quickChips(box, min, has ? x.value : 0), h("div", { class: "bank-fp-acts" }, buy, sell), hint,
+    qs.length ? h("div", { class: "bank-fd-pend", role: "status" }, qs.map(o => h("p", null,
+      h("span", null, h("b", null, o.k === "red" ? `贖回 ${unitText(o.u)} 單位` : `申購 ${fmt(o.amt)}`), h("small", null, `排到${f.mkName}開盤成交`)),
+      btn("取消", () => send({ op: "mfCancel", no: o.no }), "bank-btn")))) : null,
+    h("details", { class: "bank-fc-more" }, h("summary", null, "明細"), h("div", { class: "bank-cp-stats small" }, stat("淨值", f.nav.toFixed(2)), stat("昨收", f.prev.toFixed(2)), stat("單位", has ? unitText(f.hold.units) : "—"), stat("投入（含手續費）", has ? fmt(f.hold.put) : "—"))));
+}
+const rulesCard = (sub, text) => h("section", { class: "bank-fp-rules" }, h("header", null, h("b", null, "申贖手續費與規則"), h("small", null, sub)), h("p", null, text));
 function minePane(kit, v, R) {
-  const cfg = R.copy.cfg, fs = holdsOf(R), sel = fs.find(f => f.uid === UI.fundSel) || fs[0];
+  const cfg = R.copy.cfg, m = mfOn(R), items = mfMine(m).map(mfView).concat(holdsOf(R).map(fundView));
+  const picked = m && m.funds.find(f => "mf:" + f.id === UI.fundSel); // 從市場按進來、還沒買的那檔
+  if (picked && !items.some(x => x.key === UI.fundSel)) items.unshift(mfView(picked));
+  const sel = items.find(x => x.key === UI.fundSel) || items[0];
+  const due = m ? m.due.reduce((a, d) => a + d.amt, 0) : 0;
   const list = kit.panel("目前持有基金", "開盤時照淨值成交",
-    fs.length ? h("ul", { class: "bank-fp-list" }, fs.map(f => fundRow(f, f === sel, () => { UI.fundSel = f.uid; rerender(); })))
-      : [h("p", { class: "bank-empty-dark" }, "還沒有基金。挑壹檔申購，錢會跟著經理人買賣。"), h("div", { class: "bank-cp-acts" }, btn("到基金市場 →", () => { UI.copyView = "find"; rerender(); }, "bank-btn gold"))]);
-  return h("div", { class: "bank-fp-two" }, list, h("div", { class: "bank-fp-side" }, sel ? opCard(kit, v, cfg, sel) : null, rulesCard(cfg)));
+    items.length ? h("ul", { class: "bank-fp-list" }, items.map(x => fundRow(x, x.key === sel.key, () => { UI.fundSel = x.key; rerender(); })))
+      : [h("p", { class: "bank-empty-dark" }, "還沒有基金。到基金市場挑壹檔申購。"), h("div", { class: "bank-cp-acts" }, btn("到基金市場 →", () => { UI.copyView = "find"; rerender(); }, "bank-btn gold"))],
+    due ? h("p", { class: "bank-meta sm" }, `贖回的 ${fmt(due)} 籌碼，下壹次換日（05:00）入帳。`) : null);
+  return h("div", { class: "bank-fp-two" }, list, h("div", { class: "bank-fp-side" },
+    sel && sel.mf ? mfOpCard(v, m, sel.mf) : sel ? opCard(kit, v, cfg, sel.f) : null,
+    sel && sel.mf ? rulesCard(`申購手續費 ${m.cfg.inPct}%`, m.cfg.rule) : rulesCard(`進出費至少 ${minFee(cfg)}%・績效費 ${cfg.feePct}%`, "績效費只抽你賺到創新高的部分。不是馬上成交：等基金持有的市場開盤，照開盤後的淨值成交，成交前可以取消。")));
 }
 
 // ---------- 我管的基金 ----------
@@ -341,12 +376,13 @@ export function copyPane(v, kit) {
   if (stale()) load();
   const R = C.r;
   if (!R || !R.copy || !R.leads) return msg(C.err || "正在拿基金資料……", !!C.err);
-  const hs = holdsOf(R), n = hs.length;
+  const hs = holdsOf(R), m = mfOn(R), held = m ? m.funds.filter(f => f.hold) : [], n = hs.length + held.length;
   const views = [["mine", n ? `我的基金（${n} 檔）` : "我的基金"], ["find", "基金市場"], ["lead", "我管的"]];
-  const def = n ? "mine" : R.copy.lead && R.copy.lead.on ? "lead" : "find";
+  const def = n || mfMine(m).length ? "mine" : R.copy.lead && R.copy.lead.on ? "lead" : "find";
   const cur = views.some(x => x[0] === UI.copyView) ? UI.copyView : def;
   const sw = kit.seg(views, cur, k => { UI.copyView = k; rerender(); }, "kind bk-kinds bank-cp-views");
-  const worth = hs.reduce((a, f) => a + fundWorth(f), 0), base = hs.reduce((a, f) => a + (1 + (f.ret || 0) > 0 ? fundWorth(f) / (1 + (f.ret || 0)) : 0), 0);
+  const worth = hs.reduce((a, f) => a + fundWorth(f), 0) + held.reduce((a, f) => a + f.hold.value, 0);
+  const base = hs.reduce((a, f) => a + (1 + (f.ret || 0) > 0 ? fundWorth(f) / (1 + (f.ret || 0)) : 0), 0) + held.reduce((a, f) => a + f.hold.put, 0);
   const head = h("div", { class: "bank-fp-head" }, h("h3", null, "基金投資"), sw,
     n ? h("p", { class: "bank-fp-total" }, h("span", null, "持有基金總值"), h("b", null, fmt(worth)), chgTag(base > 0 ? worth / base - 1 : 0)) : null);
   const pane = cur === "find" ? h("div", { class: "bank-fp-market" }, findPane(kit, v, R)) : cur === "lead" ? leadPane(kit, v, R) : minePane(kit, v, R);
