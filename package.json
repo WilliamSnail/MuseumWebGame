@@ -62,6 +62,7 @@
     "mock:record": "node tools/dev/mock_record.cjs",
     "qa:copy": "node tools/dev/qa/qa_copy.cjs",
     "qa:fx": "node tools/dev/qa/qa_fx.cjs",
+    "qa:fxa": "node tools/dev/qa/qa_fxa.cjs",
     "qa:run": "node tools/dev/qa/qa_run.cjs",
     "functions:shared": "node tools/release/copy_shared.cjs",
     "level:new": "node tools/content/day/new_level.cjs",
