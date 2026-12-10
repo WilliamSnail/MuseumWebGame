@@ -360,6 +360,9 @@ T("公佈欄：一週一則，每天多一行；週一重要、之後只亮小�
   assert.strictEqual(days(n3).length, 3);
   assert.strictEqual(n3.importance, "normal");
   assert.ok(n3.v > n1.v, "版本加壹，又變成沒讀");
+  assert.strictEqual(n3.images.length, 0, "沒寫 boardImg 就沒有附圖");
+  W3.days[0].boardImg = "museum_floorplan"; W3.days[1].boardImg = "沒登記的圖";
+  assert.strictEqual(G.storyNotice(W3, "2026-11-11", at("2026-11-11T06:00:00")).images.map(g => g.src).join(), "/board/museum_floorplan.webp", "第壹天的附圖整週都在，沒登記的不放");
   // 接進公佈欄：NOTICE_EXTRA
   G.NOTICE_EXTRA.push((P, today) => G.storyNotice(G.storyWeek(lib, today), today, at("2026-11-09T06:00:00")));
   const P = fresh(G);
