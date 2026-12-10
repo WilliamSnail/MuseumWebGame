@@ -100,11 +100,23 @@ export function openPass(o = {}) {
   };
   const casOff = v => v.free || !UI.net || !NET.loggedIn; // 自由模式、沒登入：賭場在伺服器，看不到
   const casLine = () => cas && cas.ok ? `${cas.risk ? cas.risk.name + "・" : ""}${cas.copy && cas.copy.on ? "開放申購中・" : ""}${cas.copy && cas.copy.follows ? `持有 ${cas.copy.follows} 檔基金・` : ""}成就${cas.ach.have}／${cas.ach.total}${cas.wk ? `・本週收藏 ${cas.wk.got}／${cas.wk.total}` : ""}` : cas ? "現在讀不到" : "讀取中……";
+  // 廳徽章（12-10 翊文：九枚貼紙）：拿到的是彩色，沒拿到的灰；點壹下看條件。賭場那枚還不知道（沒登入、還沒讀到）畫問號
+  let badge = null;
+  const roomSec = v => {
+    const R = v.roomBadges;
+    if (!R) return null;
+    const cur = R.list.find(b => b.id === badge);
+    const state = b => (b.got ? (b.got === true ? "拿到了" : `${b.got} 拿到`) : b.known ? "還沒拿到" : "登入進過賭場才看得到");
+    return sec(`${R.title}　${R.have}／${R.total}`,
+      h("div", { class: "ps-rb" }, R.list.map(b => h("button", { type: "button", class: "ps-rb-i" + (b.got ? " got" : b.known ? "" : " unknown") + (b.id === badge ? " on" : ""), "aria-pressed": String(b.id === badge), "aria-label": `${b.name}：${state(b)}。${b.need}`, title: `${b.name}：${b.need}`, onClick: () => { badge = b.id === badge ? null : b.id; draw(); } },
+        h("img", { src: `/badges/badge_${b.id}.webp`, alt: "", width: "64", height: "64" }), h("span", null, b.name)))),
+      h("p", { class: "sp-note", role: "status" }, cur ? `${cur.name}：${cur.need}。（${state(cur)}）` : R.hint));
+  };
   const overviewPane = v => {
     loadCas(v);
     const x = v.visitor;
     return [
-      voteSec(v),
+      voteSec(v), roomSec(v),
       h("div", { class: "ps-tiles" },
         tile("pepe", "佩佩與書", v.free ? "自由模式" : `收藏 ${num(v.pepe.have)}／${num(v.pepe.total)}`, `圖書館的書 ${v.books.origin.text.replace(/^(✓ )?讀過 /, "")}・徽章 ${v.ach.have}／${v.ach.total}`, "pepe"),
         tile("casino", "賭場", casOff(v) ? (v.free ? "自由模式沒有" : "要登入") : cas && cas.ok ? `籌碼 ${casNum(cas.chips)}` : "…", casOff(v) ? (v.free ? "" : "賭場在伺服器上，登入才看得到") : casLine(), "casino"),
@@ -349,7 +361,7 @@ export function openPass(o = {}) {
   const PANES = { card: overviewPane, pepe: v => [...pepePane(v), badgesSec(v), ...booksPane(v)], hall: hallPane, casino: casinoPane, visitor: visitorPane, deco: decoPane };
   function draw() {
     const vote = ADDONS.votePass ? ADDONS.votePass(() => { if (m.layer.isConnected) draw(); }) : null; // 還沒問到就先不畫，問到了再重畫
-    const v = passView(P, { today: todayStr(), vote, signins: SAVE && !isFree(P) ? signinState(SAVE).count : undefined, streak: SAVE && !isFree(P) ? signStreak(SAVE, todayStr()) : undefined });
+    const v = passView(P, { today: todayStr(), vote, casinoSt: cas && cas.ok ? cas.st || {} : undefined, signins: SAVE && !isFree(P) ? signinState(SAVE).count : undefined, streak: SAVE && !isFree(P) ? signStreak(SAVE, todayStr()) : undefined });
     const tabs = h("div", { class: "nb-tabs", role: "tablist", "aria-label": "典藏冊" }, PASS_TABS.map(([id, name]) => {
       const b = h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "nb-tab" + (id === tab ? " on" : "") }, name);
       tipOn(b, PASS_TIPS[id]); b.addEventListener("click", () => { tab = id; draw(); snd("flip"); }); // 先接說明牌、再接點擊（長按顯示說明那壹下不算點擊）
