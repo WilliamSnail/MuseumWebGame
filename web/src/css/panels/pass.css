@@ -274,3 +274,14 @@
 
 /* 館友證多出來的那壹格（讀懂 u-m-count 之後）：空的、虛線，看起來像本來就印在那裡；不是鎖住的樣子 */
 .ps-chip.ps-blank, .nb-pass .ps-chip.ps-blank { min-width: 4.5em; min-height: 1.5em; background: transparent; box-shadow: none; border: 2px dashed rgba(120, 84, 24, .9); }
+
+/* 廳徽章（12-10）：電腦壹排九枚，手機壹排五枚 */
+.ps-rb { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+.ps-rb-i { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 4px 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font-size: var(--type-small, .75rem); cursor: pointer; }
+.ps-rb-i img { width: 100%; max-width: 72px; height: auto; aspect-ratio: 1; object-fit: contain; filter: grayscale(1); opacity: .32; }
+.ps-rb-i.got img { filter: none; opacity: 1; }
+.ps-rb-i.unknown { position: relative; }
+.ps-rb-i.unknown::after { content: "？"; position: absolute; top: 30%; left: 0; right: 0; text-align: center; font-weight: 700; }
+.ps-rb-i.on { border-color: currentColor; }
+@media (max-width: 760px) { .ps-rb { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.ps-rb-i span { white-space: nowrap; letter-spacing: 0; }
