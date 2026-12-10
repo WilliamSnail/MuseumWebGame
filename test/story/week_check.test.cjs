@@ -669,8 +669,10 @@ T("帳本 main.units（兩週壹段）、world.mapPlan、weeks.<週>.unit：真�
 });
 T("館外地圖資料 content/map/館外.json：對的過；後面的、破梗、格式錯都擋", () => {
   const good = () => ({ version: 1, spots: [{ id: "m-alley", name: "巷口", layer: "L1", from: "2026-11-16", x: 30, y: 78, icon: "lamp", line: "路燈下有人在數街。", npc: ["c-umbrella"], need: "c-small-map", source: "2026-W47/b24" }] });
-  const withMap = (mut) => { const c = regular(); c.map = good(); if (mut) mut(c); return c; };
+  // 寫到 11-22 了：計畫在那之前的點都要在地圖上（沒放會擋「地圖落後」，下面最後壹條）
+  const withMap = (mut) => { const c = regular(); c.map = good(); c.ledger.world.mapPlan.list.filter(p => p.date <= "2026-11-22" && p.id !== "m-alley").forEach(p => c.map.spots.push({ id: p.id, name: p.name, layer: p.layer === "L0" ? "L1" : p.layer, from: p.date, x: p.x, y: p.y, icon: "pin", line: "路燈下有人在數街。", npc: [], source: "2026-W47/b24" })); if (mut) mut(c); return c; };
   assert.deepStrictEqual(run(withMap()).errors, [], "對的地圖資料要過");
+  expectErr(c => { c.map = good(); }, /地圖落後/);
   expectErr(c => { c.map = good(); c.map.spots[0].from = "2027-03-01"; }, /不能先寫/);
   expectErr(c => { c.map = good(); c.map.spots[0].line = "整本帳只是壹頁，別的館也在對帳"; c.ledger.mysteries.list[0].truth = "整本帳只是壹頁，別的館也在對帳。"; }, /破梗/);
   expectErr(c => { c.map = good(); c.map.spots[0].need = "小地圖"; }, /need 要是線索 id/);
