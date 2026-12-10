@@ -21,9 +21,10 @@
 > 2 開分支（day:plan 印的那條）；npm run day:new     週一建 week.json 和 d1 骨架，週二起只建今天的
 > 3 npm run ledger -- today     帳本今天要看的（extend 也在裡面）
 > 4 查新聞和政治梗（第一節）；週一填 week.json（第一節）；每天寫今天的 dN.json（第二節），照 dayPlan 今天那一項
+> 4b 原味（決定 0192，一之四之五）：每天至少壹樣佩佩的東西；週三放 day:plan 印的「原味」那件；說明牌、書用短句，括號裡的你冷靜到荒謬
 > 5 npm run ledger -- day --hook "…" --ties "…" --meme "…" --world "…" --side "…" --touched st-xxx    寫今天的帳本（揭露日自動 reveal）
 > 6 npm run svg -- content/weeks/<週>/dN.json      有畫新圖才跑，用 Read 看 PNG
-> 7 npm run day:check -- --strict                    要過
+> 7 npm run day:check -- --strict                    要過（「原味（提醒）」那項的警告照改；改不了在 PR 說明寫原因）
 > 8 npm run day:pr；npm run doc:new -- <log.json>
 > 9 npm run ship -- --title "…" --body-file <pr_body.md> --no-notice --after-deploy "gh workflow run discord-scheduled.yml --ref main"
 > 10 看到 ✓ PR … 部署成功 就完成，不要再手動發 Discord
@@ -438,6 +439,17 @@
    - 不寫真人、品牌；克蘇魯的不安用小事（字比他的小、紙是溫的、數目多壹個），不寫「詭異」「恐怖」。
 5. **內容要推動線**：壹天至少壹句碰到帳本 `sideArcs` 或主線 `mysteries` 的壹條線索（交代的事跟那條線的地方對得上），推完更新 `at`；3 個任務裡至少壹個直接碰今天的書或房間（「二」第 2 點）。
 6. **記下來**：帳本 `weeks.<週>.plan` 寫今天誰交了哪幾個、鉤子是什麼；`npm run ledger -- day --hook "…"` 把鉤子記進 `hooks`。
+
+### 一之四之五、原味（決定 0192，12-11 起；W52 起帳本的劇本照這個寫）
+
+翊文 12-11：「我們要以更原味的方式拓展，並且加入更多世界觀元素探討」「做好壹套流程，讓劇情和每日排程都可以用」。
+
+1. **先讀**：`docs/規劃/劇情/世界規則重塑.md` 第壹節的規則 13～16（迷因當真、你的反應比事情小、規則寫在說明牌上、佩佩是那個不可名狀），和 `世界擴展準則.md`〈原味〉。
+2. **每天**：今天的檔至少壹樣看得到的佩佩的東西（佩佩、蹲、腳跟、帽子、瓜子、躺平、比讚、8+9、抱枕、雕像…）。不用每句，但不能整天都是警衛和帳本。
+3. **週三是館藏日**：`day:plan` 印的「原味」就是今天那件（帳本 `extend.weeks.<週>.relic`）。照第 2 代格式放進今天的書或特展：標題、短句、最後壹句翻過來、理智檢定寫在說明牌上、成功和失敗各壹句括號。標題要原樣，`day:check` 用標題找。
+4. **寫完**：`npm run day:check` 的「原味（提醒）」會印今天和這週到今天的數字，有警告照改。`day:pr` 會把數字和信仰線走到哪寫進 PR 說明。
+5. **想看整週**：`npm run story:flavor -- --week <週>`（`--asides` 列出括號句，`--text 檔案` 量壹段草稿）。
+6. **信仰線**（帳本 `main.core.relics.line`）：館藏日的物件照「痕跡 → 用具 → 人 → 祂」壹步壹步走，「祂」這個字走到最後壹步才能用。不要自己往前跳；排到哪由延伸劇情世界定。
 
 ### 一之五之二、追新聞線，當天更新（選戰）
 
