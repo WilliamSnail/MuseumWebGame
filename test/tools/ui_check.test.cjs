@@ -12,7 +12,7 @@ const NAV = fs.readFileSync(path.join(ROOT, "web/src/core/ui_core.js"), "utf8").
 const known = new Set([...NAV.matchAll(/\["(\w+)"/g)].map(m => m[1]).concat(["today", "tasks", "fusion2", "cellarrun", "fight", "route", "shop", "signin", "calendar", "pass", "title", "office", "vote"]));
 for (const s of U.SCREENS) assert.ok(known.has(s.id.split(":")[0]), `畫面 ${s.id} 不是 debug_boot 認得的名字`);
 assert.deepStrictEqual(Object.keys(U.SIZES).sort(), ["desktop", "phone"]);
-assert.deepStrictEqual([U.SIZES.phone.w, U.SIZES.phone.h, U.SIZES.desktop.w, U.SIZES.desktop.h], [375, 740, 2140, 1440]);
+assert.deepStrictEqual([U.SIZES.phone.w, U.SIZES.phone.h, U.SIZES.desktop.w, U.SIZES.desktop.h], [375, 740, 1440, 960]);
 // 量測程式要是合法的 JS（在瀏覽器才會真的跑）
 assert.doesNotThrow(() => new Function("return " + U.MEASURE));
 // 報告整理

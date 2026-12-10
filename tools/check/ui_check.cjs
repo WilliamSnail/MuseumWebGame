@@ -1,5 +1,5 @@
 // 畫面版面自動檢查（npm run ui:check，11-20，翊文：「把約束寫進程式碼，不是文件」）。
-// 起 dev server，用無頭 Edge／Chrome 打開主要畫面（網址 #畫面 的假資料，自動靜音），各用手機 375×740 和電腦 2140×1440 看：
+// 起 dev server，用無頭 Edge／Chrome 打開主要畫面（網址 #畫面 的假資料，自動靜音），各用手機 375×740 和電腦 1440×960（翊文的 2160×1440 螢幕開 150%）看：
 //   1. 超出視窗的元素：右邊超過視窗寬（或左邊 < 0），而且外面沒有可以橫向捲動／切掉它的容器（只報「源頭」，不報它底下跟著超出的子孫）。頁面本身出現橫向捲軸也報。
 //   2. 被切掉的按鈕：可見的寬或高 < 實際的 80%（被 overflow:hidden 的容器切掉、被視窗左右邊切掉）。
 //   3. 字被擠成直排：按鈕或標題的字壹行只有 1～1.3 個字（至少 3 個字、至少 3 行）。
@@ -80,7 +80,7 @@ const SCREENS = [
 ];
 // 手機上「最重要」的畫面（翊文 11-22）：能按的東西短邊至少這麼多 px（目標 44，量到 40 以下才報）
 const TAP_SCREENS = /^(today|tasks|pass|calendar|vote)/, TAP_MIN = 40, HEAD_MAX = 0.3, HEAD_SKIP = /^(hall|codex)$/, TABS_SKIP = /^(gallery|codex)$/; // TABS_SKIP 白名單（只在手機）：畫廊、圖鑑的頁籤本來就排兩排（12-07 掃出來），要另外重排，排好就刪； // HEAD_SKIP 白名單：展廳、圖鑑的手機標題列本來就高（下緣 511、458px，12-07 掃出來；不是這次改的），要另外重排，排好就刪這行； // 標題列（含回大廳、按鈕）下緣不超過手機畫面高度的 30%（含最上面的狀態列約 60px）
-const SIZES = { phone: { w: 375, h: 740, mobile: true, dpr: 2 }, desktop: { w: 2140, h: 1440, mobile: false, dpr: 1 } };
+const SIZES = { phone: { w: 375, h: 740, mobile: true, dpr: 2 }, desktop: { w: 1440, h: 960, mobile: false, dpr: 1.5 } };
 
 // ---------- 在頁面裡跑的量測（回傳壹個 JSON） ----------
 // 寫成字串是為了丟進 Runtime.evaluate；不能用外面的變數。
@@ -176,7 +176,7 @@ const MEASURE = `(() => {
   }
   // 6. 頁籤和切換鈕只能一排（NN/g Tabs, Used Right）：頁籤列的按鈕排成兩排（又不能橫向捲）就報
   for (const p of window.__TABS ? document.querySelectorAll("[role=tablist], .bank-tabs, .bank-segs, .tabs, .seg") : []) {
-    if (!shown(p) || hiddenChain(p)) continue;
+    if (!shown(p) || hiddenChain(p) || getComputedStyle(p).flexDirection === "column") continue; // 直排的側欄（銀行電腦版 12-10）本來就是壹顆壹排
     const ks = [...p.children].filter(c => shown(c) && /^(button|a)$/i.test(c.tagName)); if (ks.length < 2) continue;
     const tops = ks.map(c => c.getBoundingClientRect().top), hmin = Math.min(...ks.map(c => c.getBoundingClientRect().height));
     if (Math.max(...tops) - Math.min(...tops) > hmin * 0.6 && p.scrollWidth <= p.clientWidth + 1) out.tabwrap.push({ el: label(p), n: ks.length });
