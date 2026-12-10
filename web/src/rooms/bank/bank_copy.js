@@ -2,7 +2,7 @@
 // 資料和動作都走 casinoCopy（functions/casino/copy.js）；錢怎麼算在 shared/casino/copy.js，這裡只畫畫面。
 // 在基金帳戶下單＝銀行最上面切到基金帳戶（bank_lead.js），這裡只管撥錢、拿回、開關。
 // 不 import ui_bank.js（不准繞圈）：面板、數字欄這些由 ui_bank.js 傳進來（kit）；館友證用 ADDONS.copyPass 叫這裡。
-import { ADDONS, closeOnOutside, miniLayer, navTo, rerender, setChips } from "../../core/ui_core.js"; import { UI, bankSay, btn, h, note, snd } from "../../core/ui_dom.js";
+import { ADDONS, closeOnOutside, miniLayer, navTo, refreshQuiet, rerender, setChips } from "../../core/ui_core.js"; import { UI, bankSay, btn, h, note, snd } from "../../core/ui_dom.js";
 import { NET } from "../../core/net_firebase.js";
 import { bankSfx } from "../../fx/bank_sfx.js";
 import { NUM } from "../../../../shared/core/config.js";
@@ -39,7 +39,7 @@ const loggedIn = () => !!(NET && NET.loggedIn);
 let bankHallView = null; // 動錢之後銀行其他頁的帳也要換新：換格式的函式由 ui_bank.js 給
 let pass = null; // 開著的館友證（一次只會有一本）：資料回來要重畫它。只記一個：放一串的話，重畫時又登記新的，會跑不完
 const typing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName); }; // 打字中不重畫（游標會跑掉）
-function paint() { if (UI.screen === "bank" && (UI.bankTab === "copy" || UI.bankLead || (UI.bankTab === "stock" && !typing()))) rerender(); if (pass) { if (pass.alive()) pass.redraw(); else pass = null; } }
+function paint() { if (UI.screen === "bank" && (UI.bankTab === "copy" || UI.bankLead || (UI.bankTab === "stock" && !typing()))) refreshQuiet(); if (pass) { if (pass.alive()) pass.redraw(); else pass = null; } }
 function take(r) {
   const C = box();
   C.r = Object.assign({}, C.r, r);
@@ -63,7 +63,7 @@ export async function leadLoad() {
   const had = !!(C.r && C.r.copy && C.r.copy.lead);
   try { const r = await NET.call("casinoCopy", { op: "lead" }); if (r && r.ok !== false) take(r); }
   catch (e) { /* 拿不到就不畫開關，下次進銀行再試 */ }
-  finally { C.leadLoading = false; C.leadAt = Date.now(); if (UI.screen === "bank" && had !== !!(C.r && C.r.copy && C.r.copy.lead)) rerender(); else paint(); }
+  finally { C.leadLoading = false; C.leadAt = Date.now(); if (UI.screen === "bank" && had !== !!(C.r && C.r.copy && C.r.copy.lead)) refreshQuiet(); else paint(); }
 }
 // 切到基金帳戶／切回我的錢包。兩邊選的股票分開記
 export function setLead(on) {

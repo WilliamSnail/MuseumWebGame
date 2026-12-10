@@ -22,6 +22,7 @@ const STEPS = [
   ["交代人壹天兩個任務：挑現在該說哪壹句（giverPick）", ["test/story/giver_pick.test.cjs"]],
   ["新玩家的下一步", ["test/web/guide.test.cjs"]],
   ["公佈欄、信箱", ["test/web/notice.test.cjs"]],
+  ["背景資料回來的重畫：不放進場動畫、留住框捲到的位置、好幾次併成壹次（12-10 銀行手機自己重整）", ["test/web/quiet_render.test.cjs"]],
   ["公告一則一個檔：拆檔遷移（id 和順序不變、可以重跑）、合成、舊陣列偵測、併 main 救援", ["test/tools/notices_split.test.cjs"]],
   ["手作坊顯示的地下效果跟地下實際算的一樣", ["test/cellar/cellar_fx.test.cjs"]],
   ["參觀者一位接一位（遺物、選職業抽優缺點、歷任紀錄）", ["test/game/legacy.test.cjs"]],

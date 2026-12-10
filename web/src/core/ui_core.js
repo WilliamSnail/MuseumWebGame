@@ -23,6 +23,7 @@ import { syncMail, unclaimedCount } from "../../../shared/social/mailbox.js";
 import { holidayClass, holidayOf } from "../../../shared/story/holidays.js";
 import { titleName, titleText } from "../../../shared/core/titles.js";
 import { storyState } from "../../../shared/story/state.js";
+import { quietQueue, scrollBack, scrollMarks } from "./quiet_render.js";
 import { NET } from "./net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
 import { UI, h, $, $$, icon, cicon, btn, wait, holdFor, later, clearTimers, note, bankSay, snd, startChime, sndFile } from "./ui_dom.js"; // 12-05 拆到下層
 export let SAVE = null, P = null, IMG = {}, FIT = { hatY: 0, hatS: 1, handX: 0, handY: 0 };
@@ -763,7 +764,8 @@ export function render() {
   document.body.classList.remove("lobby-wide-on", "cellar-on"); // 新的大廳（ui_lobby.js）畫的時候再加回去：大螢幕的大廳不受 #room 的寬度限制
   markNav();
   if (P) scanFresh(P, UI.screen); // 先看有沒有新東西，畫面上的小牌子才畫得到
-  const screen = h("section", { class: "screen enter scr-" + UI.screen, "aria-label": ROOM_NAMES[UI.screen] || "" });
+  const screen = h("section", { class: "screen " + (UI.quietDraw ? "" : "enter ") + "scr-" + UI.screen, // 背景資料回來的重畫不放進場動畫（refreshQuiet）
+    "aria-label": ROOM_NAMES[UI.screen] || "" });
   // 動畫結束就拿掉 transform，不然裡面 position: fixed 的東西會被框在這一區
   screen.addEventListener("animationend", e => { if (e.target === screen) screen.classList.remove("enter"); });
   (SCREENS[UI.screen] || SCREENS.lobby)(screen, UI.params);
@@ -772,6 +774,17 @@ export function render() {
   applyBodyState();
 }
 export function rerender() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+// 背景資料回來的重畫（不是玩家按的，12-10）：不放進場動畫、框捲到哪裡留在哪裡、150 毫秒內叫好幾次只畫壹次。
+// 打字中先不畫（游標、打到壹半的字會不見），離開輸入框再畫。說明在 quiet_render.js
+export const refreshQuiet = quietQueue(() => {
+  const room = $("#room"), a = document.activeElement;
+  if (!room) return;
+  if (a && room.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { a.addEventListener("blur", () => refreshQuiet(), { once: true }); return; }
+  const marks = scrollMarks(room);
+  UI.quietDraw = true;
+  try { rerender(); } finally { UI.quietDraw = false; }
+  scrollBack(room, marks);
+}, 150);
 // 每個動作：瘋狂發作倒數
 export function actionTick() {
   const r = tickAction(P);

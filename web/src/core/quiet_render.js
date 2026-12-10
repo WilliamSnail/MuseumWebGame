@@ -1,0 +1,32 @@
+// 背景資料回來的重畫（不是玩家按的）：不放進場動畫、留住框裡捲到的位置、短時間內好幾次併成壹次。
+// 12-10 翊文：手機在銀行「好像會自己重整，而且幾秒內好幾次」、有人說手機會熱。
+// 原因：銀行的資料（帳、基金、基金帳戶、外匯走勢、存檔變了的通知）每回來壹份就整頁重畫壹次，
+// 每次都重播進場動畫（淡入、往上滑），銀行的內容又是在框裡捲的（.bank-stage），重畫就跳回最上面。
+// 這支只放不碰 ui_core 的小工具，ui_core.js 的 refreshQuiet() 用它；測試在 test/web/quiet_render.test.cjs。
+
+// 框的名字：標籤＋class（拿掉會跟著狀態變的 on、enter），同名的照出現順序編號
+const SKIP = new Set(["on", "enter"]);
+const nameOf = el => String(el.tagName || "").toLowerCase() + "." + String(el.className && el.className.baseVal != null ? el.className.baseVal : el.className || "").split(/\s+/).filter(c => c && !SKIP.has(c)).sort().join(".");
+function named(root) {
+  const seen = new Map(), out = [];
+  for (const el of root.querySelectorAll("*")) { const n = nameOf(el), i = seen.get(n) || 0; seen.set(n, i + 1); out.push([n + "#" + i, el]); }
+  return out;
+}
+// 重畫前：記下捲過的框（上下或左右）
+export function scrollMarks(root) {
+  if (!root) return [];
+  return named(root).filter(([, el]) => el.scrollTop > 0 || el.scrollLeft > 0).map(([k, el]) => [k, el.scrollTop, el.scrollLeft]);
+}
+// 重畫後：同名的框捲回原本的位置
+export function scrollBack(root, marks) {
+  if (!root || !marks || !marks.length) return 0;
+  const want = new Map(marks.map(([k, y, x]) => [k, [y, x]]));
+  let n = 0;
+  for (const [k, el] of named(root)) { const m = want.get(k); if (!m) continue; el.scrollTop = m[0]; el.scrollLeft = m[1]; n++; }
+  return n;
+}
+// 併成壹次：wait 毫秒內叫好幾次，只跑最後壹次（setT 給測試換）
+export function quietQueue(run, wait, setT = setTimeout) {
+  let t = null;
+  return () => { if (t) return; t = setT(() => { t = null; run(); }, wait); };
+}
