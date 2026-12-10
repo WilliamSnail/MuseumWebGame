@@ -223,6 +223,8 @@ if (require.main === module) {
       const i = a.indexOf("--date"), date = i >= 0 ? a[i + 1] : G.taipeiDay(Date.now());
       const week = G.isoWeek(date), prev = G.isoWeek(G.addDays(G.isoMonday(week), -7));
       console.log(`帳本：今天 ${date}，${week}。只印跟這週有關的；要看別的用 npm run ledger -- get <路徑>\n`);
+      const plan = require("../story/week_plan.cjs").weekPlan(load(), week);
+      if (plan) console.log(plan + "\n");
       for (const [t, v] of today(load(), week, prev, { full: a.includes("--full") })) console.log(`【${t}】\n${show(v)}\n`);
     } else if (cmd === "range") {
       const { load: loadShared } = require("../../../test/load_shared.cjs"), G = loadShared();

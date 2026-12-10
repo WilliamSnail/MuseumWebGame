@@ -35,5 +35,19 @@ T("漏看節錄只留點到的週；沒有的週會報錯", () => {
   assert.ok(miss(arc, ["W05"]).includes("鞋") && !miss(arc, ["W05"]).includes("燈"));
   assert.throws(() => miss(arc, ["W99"]));
 });
-console.log(`${pass} passed, ${fail} failed（到期清單、長線藍圖）`);
+const { weekPlan } = require("../../tools/content/story/week_plan.cjs");
+T("下週劇本沒寫會列；寫了不列", () => {
+  const L = { extend: { weeks: { "2026-W51": {}, "2026-W52": { script: {} } , "2026-W53": {} } } };
+  const rows = w => dueList({ ledger: w, spots: [], registry: {}, date: "2026-12-18", G }).filter(r => r.kind === "劇本").map(r => r.id);
+  assert.deepStrictEqual(rows(L), []);
+  delete L.extend.weeks["2026-W52"].script;
+  assert.deepStrictEqual(rows(L), ["2026-W52"]);
+});
+T("本週計畫：故事照藍圖、館藏照信仰線；範圍外的週不印", () => {
+  const L = { main: { core: { arc: { weeks: [{ week: "W52", 看得到: "抱枕", 懂了: "墊著", 看懂: "膝蓋" }] }, relics: { line: [{ week: "2026-W52", title: "躺平經", step: "痕跡" }] } } }, extend: { weeks: { "2026-W52": {} } } };
+  const s = weekPlan(L, "2026-W52");
+  assert.ok(s.includes("抱枕") && s.includes("躺平經") && s.includes("劇本還沒寫"));
+  assert.strictEqual(weekPlan(L, "2026-W50"), "");
+});
+console.log(`${pass} passed, ${fail} failed（到期清單、本週計畫、長線藍圖）`);
 if (fail) process.exit(1);

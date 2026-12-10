@@ -2,7 +2,7 @@
 
 > 最後更新：2026-11-29（11-29 只改了路徑和 keep 欄位；整份還沒逐節確認）
 
-> 2026-11-09 寫（Claude）。給每週一 04:30、每天 04:30 的排程看，人也可以看。
+> 2026-11-09 寫（Claude）。給每天 08:23 的排程看，人也可以看。
 > 規劃在 `docs/規劃/劇情/每週劇情.md`；排程每一步怎麼做在 `content/schedule/README.md`。
 > 遊戲的規則在 `shared/story/core.js`，畫面在 `web/src/panels/ui_story.js`，檢查程式 `tools/content/day/week_check.cjs`（`npm test` 會跑）。
 > 格式改了，這份、檢查程式、`shared/story/core.js` 要一起改。
@@ -23,7 +23,7 @@ content/
 └─ weeks/               ← 網頁只讀這裡的 .json（web/src/panels/ui_story.js 的 import.meta.glob）
    ├─ 2026-W47/         ← 正式週：ISO 週的名字（週一開始）
    │  ├─ week.json      ← 週的設定（週一排程寫；npm run day:new 會先建骨架）
-   │  ├─ d1.json … d7.json ← 一天一個（d1＝週一。那天 04:30 寫）
+   │  ├─ d1.json … d7.json ← 一天一個（d1＝週一。那天 08:23 寫）
    │  └─ 靈感來源.md     ← 新聞的連結、取了什麼、為什麼安全（只給審的人看；.md 不進網頁）
    └─ 備用/
       ├─ 常青1/          ← 備用週：week.json＋d1–d7 都寫好（不寫 week、start、date）
