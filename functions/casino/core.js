@@ -326,10 +326,11 @@ export const shape = (ctx, extra) => {
   hall.fxm = casFxmView(ctx.w, ctx.house, ctx.day, ctx.t); // 外匯保證金帳戶（決定 0179）
   hall.fxa = casFxaView(ctx.w, ctx.house, ctx.day, ctx.t); // 外資帳戶（決定 0177）；開關關著是 null
   hall.gs = gsView(ctx.w, ctx.house, ctx.day, ctx.t); // 世界集團的股票：價格、指數、我的持股（決定 0121）
+  hall.cashflow = casCfView(ctx.w, ctx.day); // 金流帳本（12-11）：這個人自己的收支
   hall.flow = casFlowHub(ctx.house, ctx.day); // 金流頁籤（11-17）：今天 05:00 起各條線的流量
   if (hall && hall.stocks) Object.assign(hall.stocks, { lev: lev.lev, positions: lev.positions, credit: lev.credit, trades: lev.trades, levCap: lev.levCap });
   return Object.assign({ ok: true, wallet: casWalletView(ctx.w, ctx.day, ctx.house), wk: casWkView(ctx.w, ctx.day), wkNew: sync.newItems, wkDone: sync.completed,
-    econ: casEconView(ctx.w, ctx.day), bank: casBankView(ctx.w, ctx.day), bankHall: hall, cashflow: casCfView(ctx.w, ctx.day), stock: lev, bond: casBondView(ctx.w, ctx.house, ctx.day), bankNotes: casBankTakeNotes(ctx.w).concat(casBondTakeNotes(ctx.w), casStockTakeNotes(ctx.w), casLevTakeNotes(ctx.w), casFxTakeNotes(ctx.w), casFxmTakeNotes(ctx.w), casFxaTakeNotes(ctx.w)), round: ctx.round ? casRoundView(ctx.round, "") : null, house: casHouseLines(ctx.house), reopen: ctx.reopen || null, evPacks: ctx.evPacks || 0 }, extra || {});
+    econ: casEconView(ctx.w, ctx.day), bank: casBankView(ctx.w, ctx.day), bankHall: hall, stock: lev, bond: casBondView(ctx.w, ctx.house, ctx.day), bankNotes: casBankTakeNotes(ctx.w).concat(casBondTakeNotes(ctx.w), casStockTakeNotes(ctx.w), casLevTakeNotes(ctx.w), casFxTakeNotes(ctx.w), casFxmTakeNotes(ctx.w), casFxaTakeNotes(ctx.w)), round: ctx.round ? casRoundView(ctx.round, "") : null, house: casHouseLines(ctx.house), reopen: ctx.reopen || null, evPacks: ctx.evPacks || 0 }, extra || {});
 };
 export const no = r => ({ ok: false, reason: r.reason || "沒辦法" });
 
@@ -543,7 +544,7 @@ export const casino = onCall(async req => {
   const me = await needMember(req);
   const { act } = req.data || {};
   const d = req.data || {};
-  const lk = [act, d.op].filter(Boolean).join(":");
+  const lk = act === "hit" || act === "stand" ? "deal" : [act, d.op].filter(Boolean).join(":"); // 21 點的三個動作併成壹類
   me.lk = /^[A-Za-z:]{1,24}$/.test(lk) ? lk : "other";
   switch (act) {
     // 進賭場：錢包（第一次會建）、這一手有沒有沒打完的、舊資料有沒有可以認領的

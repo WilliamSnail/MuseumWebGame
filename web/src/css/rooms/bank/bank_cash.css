@@ -1,0 +1,32 @@
+/* 銀行「金流」頁籤：收支帳本（翊文 12-11 照參考圖）。rooms/bank/bank_cash.js */
+.bank-cf { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.bank-cf-card, .bank-cf-net { display: flex; flex-direction: column; gap: 2px; }
+.bank-cf-card > span, .bank-cf-net > span { font-size: var(--type-small, .75rem); color: #A9B4C8; }
+.bank-cf-card > b, .bank-cf-net > b { font-size: 1.5rem; color: #FFFFFF; font-variant-numeric: tabular-nums; } /* 字級略過：合計是這頁的主角 */
+.bank-cf b.up, .bank-cf strong.up, .bank-cf em.up { color: var(--money-up); }
+.bank-cf b.down, .bank-cf strong.down, .bank-cf em.down { color: var(--money-down); }
+.bank-cf-net p { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0 0; padding-top: 6px; border-top: 1px solid rgba(214, 178, 94, .25); font-size: var(--type-small, .75rem); color: #A9B4C8; }
+.bank-cf-net em { font-style: normal; font-variant-numeric: tabular-nums; }
+.bank-cf-filter { display: flex; gap: 6px; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen.bank-onescreen .onescreen-main .bank-stage .bank-cf .bank-cf-filter .bk-chip { height: 30px; min-height: 30px; padding: 0 14px; }
+.bank-cf-list { margin: 0; padding: 0; list-style: none; }
+.bank-cf-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid rgba(214, 178, 94, .2); }
+.bank-cf-row div { display: flex; flex-direction: column; min-width: 0; }
+.bank-cf-row small { font-size: var(--type-small, .75rem); color: #A9B4C8; }
+.bank-cf-row strong { flex: none; font-variant-numeric: tabular-nums; }
+.bank-cf-share h3 { margin: 4px 0; font-size: var(--type-body, .875rem); color: var(--bank-gold-hi, #F3DFA6); }
+.bank-cf-share div p { display: flex; justify-content: space-between; margin: 4px 0 2px; font-size: var(--type-small, .75rem); }
+.bank-cf-share i { display: block; height: 5px; border-radius: 3px; background: var(--money-up); }
+.bank-cf-share.out i { background: var(--money-down); }
+/* 手機頁籤固定五顆：金流、經濟在財報頁上面切 */
+@media (max-width: 760px) { .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn.bank-tab-wide { display: none; } }
+@media (min-width: 761px) and (min-height: 501px) {
+  .screen.onescreen-room.bank-onescreen.bank-page-cash .onescreen-main { grid-template-columns: minmax(0, 1fr); }
+  .screen.onescreen-room.bank-onescreen.bank-page-cash .bank-side { display: none; }
+  .bank-cf.wide { flex: 1; gap: 10px; }
+  .bank-cf-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .bank-cf-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); gap: 10px; }
+  .bank-cf-cols > .bank-panel { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+}
+/* 手機：明細加底板，不直接壓在背景上 */
+@media (max-width: 760px) { .bank-cf-list { padding: 0 8px; border-radius: 10px; background: rgba(16, 24, 42, .92); } }
