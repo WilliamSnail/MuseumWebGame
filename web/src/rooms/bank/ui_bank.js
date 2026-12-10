@@ -1170,7 +1170,7 @@ SCREENS.bank = root => {
   const v = view(), lead = leadOn(), tab = lead && LEAD_OFF.has(UI.bankTab) ? "stock" : UI.bankTab || "report";
   const trading = lead && (tab === "stock" || tab === "fx"), lv = trading ? leadView(v) : null; // lv：帶單帳戶的股票、外匯
   const body = trading ? (lv ? PANES[tab](lv) : h("p", { class: "bank-demo" }, "正在拿基金帳戶的資料……")) : PANES[tab](v);
-  root.classList.toggle("bank-lead", lead); root.classList.toggle("bank-page-fx", homeTab(tab) === "fx");
+  root.classList.toggle("bank-lead", lead); root.classList.toggle("bank-page-fx", homeTab(tab) === "fx"); root.classList.toggle("bank-page-copy", homeTab(tab) === "copy");
   const sv = tab === "fx" ? fxSide(lv || v) : lv || v; // 右欄：外匯頁的信用卡寫外匯的上限
   const list = TABS.filter(t => !NO_TAB.has(t[0])), offOf = id => lead && LEAD_OFF.has(id);
   const pick = id => { if (offOf(id)) { leadNo(); return; } UI.bankTab = id; rerender(); };
