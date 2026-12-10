@@ -2034,6 +2034,7 @@
             "title": "禁書《躺平經》",
             "step": "痕跡",
             "links": [
+              "grant-doc",
               "m-capital"
             ],
             "走到哪": "經：有人抄",
@@ -2046,6 +2047,8 @@
             "title": "不可名狀",
             "step": "用具",
             "links": [
+              "culture-floorplan",
+              "square-stamp",
               "m-capital"
             ],
             "走到哪": "寫經的人在鑑定",
@@ -2058,6 +2061,7 @@
             "title": "瓜子殼",
             "step": "用具",
             "links": [
+              "m-count",
               "postman",
               "clerk"
             ],
@@ -2071,6 +2075,8 @@
             "title": "嘔吐雕像吐出來的",
             "step": "用具",
             "links": [
+              "old-statue",
+              "b2-statue",
               "number"
             ],
             "走到哪": "聖物有人收",
@@ -2095,6 +2101,7 @@
             "title": "莫斯科寄來的明信片",
             "step": "人",
             "links": [
+              "moscow-ticket",
               "postman"
             ],
             "走到哪": "朝聖",
@@ -2107,6 +2114,7 @@
             "title": "多擺的一副碗筷",
             "step": "人",
             "links": [
+              "nameplate",
               "hall"
             ],
             "走到哪": "儀式在館裡辦",
@@ -2120,6 +2128,7 @@
             "step": "人",
             "links": [
               "m-bridgehead",
+              "grant-doc",
               "m-capital"
             ],
             "走到哪": "用具",
@@ -2132,6 +2141,8 @@
             "title": "參拜簽到簿",
             "step": "人",
             "links": [
+              "nameplate",
+              "square-stamp",
               "m-capital"
             ],
             "走到哪": "看到人：城裡的誰",
@@ -2144,6 +2155,7 @@
             "title": "閉館後的畫面",
             "step": "人",
             "links": [
+              "old-hidden-god",
               "m-capital"
             ],
             "走到哪": "看到人：一排",
@@ -2156,6 +2168,8 @@
             "title": "經書最後一頁",
             "step": "祂",
             "links": [
+              "culture-floorplan",
+              "grant-doc",
               "m-capital"
             ],
             "走到哪": "祂（第一次寫）",
