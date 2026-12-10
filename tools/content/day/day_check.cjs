@@ -177,6 +177,7 @@ function main() {
   const pf = packFresh(); results.push({ name: "NPC 名單打包", ok: pf.ok, warnings: [], errors: pf.ok ? [] : [pf.message], note: pf.ok ? pf.message : "" });
   { const mf = mapFresh(); results.push({ name: "館外地圖打包", ok: mf.ok, warnings: [], errors: mf.ok ? [] : [mf.message], note: mf.ok ? mf.message : "" }); }
   results.push(run("故事設定追蹤表（content/story/registry.json）", ["tools/content/day/registry_check.cjs"]));
+  results.push(run("追梗：線索有主、收線要有看懂、看懂拿得到（npm run story:threads）", ["tools/content/story/thread_check.cjs", "--strict"]));
   results.push(run("維護日誌", ["tools/check/log_check.cjs"]));
   results.push(run("預約公告和工作流程", ["tools/content/discord/announce.cjs", "--check"]));
   results.push(run("趣味節日清單（今日冷知識）", ["test/story/funday.test.cjs"]));
