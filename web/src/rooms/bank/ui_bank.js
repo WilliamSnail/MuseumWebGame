@@ -24,7 +24,7 @@ import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, s
 import { stNm } from "./bank_emo.js"; import { copyHelp, copyPane } from "./bank_copy.js"; import { fundDetail, fundHold, fundList, fundPicked, fundRows } from "./bank_copy_stock.js"; // 跟單（決定 0169）、帶單排進股票清單
 import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
 import { closeAsk, inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, sellPer, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
-import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHead, fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
+import { isWide, saveHead, saveWide, loanWide, bondWide } from "./bank_save.js"; import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHead, fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
 import { actDone } from "../../panels/ui_story.js";
 import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { quickTicket, realBit, statCards, stockHead } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
 
@@ -875,7 +875,7 @@ function gstockPane(v) {
 // 股票頁籤（翊文 11-20：集團股併進來）：上面一排切「台股・美股・館內股」和「集團股」；選集團股畫集團股那套，銀行說明預設跳「集團股」。成交紀錄之後放這裡
 const stockHome = v => { if (v.lead) { const fr = document.createDocumentFragment(); fr.append(seg([["std", "一般股"], ["grp", "集團股", true]], "std", () => {}, "kind bank-grpsw"), stockPane(v)); return fr; } const hasG = v.gs && v.gs.list && v.gs.list.length, grp = UI.bankGrp === "grp"; if (!hasG || !v.stocks) return hasG ? gstockPane(v) : stockPane(v); const fr = document.createDocumentFragment(), sw = seg([["std", "一般股"], ["grp", "集團股"]], grp ? "grp" : "std", k => { UI.bankGrp = k; rerender(); }, "kind bank-grpsw"); if (!grp && isPhone()) return stockPane(Object.assign({}, v, { grpsw: sw })); fr.append(sw, grp ? gstockPane(v) : stockPane(v)); return fr; };
 const flowReload = () => { if (UI.screen === "bank" && UI.bankTab === "flow" && !UI.bankLoading) bankLoad(); }; // 金流頁籤開著：每 45 秒重拿（bank_flow.js 排）
-const PANES = { fxa: v => fxaPane(v, { panel, seg, numField, confirmTrade, bankDo }), save: savePane, loan: loanPane, bond: bondPane, stock: stockHome, report: reportPane, flow: v => flowPane(v, { panel, reload: flowReload }), fx: v => fxPane(v, { panel, seg, numField, confirmTrade, bankDo }), copy: v => copyPane(v, { panel, seg, numField, confirmTrade, bankHallView }) };
+const PANES = { fxa: v => fxaPane(v, { panel, seg, numField, confirmTrade, bankDo }), save: v => (isWide() ? saveWide(v, { panel, bankDo, savePane }) : savePane(v)), loan: v => (isWide() ? loanWide(v, { panel, confirmTrade, bankDo, creditPanel, loanPane }) : loanPane(v)), bond: v => (isWide() ? bondWide(v, { panel, confirmTrade, bankDo, bondPane }) : bondPane(v)), stock: stockHome, report: reportPane, flow: v => flowPane(v, { panel, reload: flowReload }), fx: v => fxPane(v, { panel, seg, numField, confirmTrade, bankDo }), copy: v => copyPane(v, { panel, seg, numField, confirmTrade, bankHallView }) };
 
 // ---------- 右欄 ----------
 // 我的帳戶的幾行（銀行右欄、賭場和同桌賭桌的小塊共用，11-16）
@@ -1170,7 +1170,7 @@ SCREENS.bank = root => {
   const v = view(), lead = leadOn(), tab = lead && LEAD_OFF.has(UI.bankTab) ? "stock" : UI.bankTab || "report";
   const trading = lead && (tab === "stock" || tab === "fx"), lv = trading ? leadView(v) : null; // lv：帶單帳戶的股票、外匯
   const body = trading ? (lv ? PANES[tab](lv) : h("p", { class: "bank-demo" }, "正在拿基金帳戶的資料……")) : PANES[tab](v);
-  root.classList.toggle("bank-lead", lead); root.classList.toggle("bank-page-fx", homeTab(tab) === "fx"); root.classList.toggle("bank-page-copy", homeTab(tab) === "copy");
+  root.classList.toggle("bank-lead", lead); root.classList.toggle("bank-page-fx", homeTab(tab) === "fx"); root.classList.toggle("bank-page-save", homeTab(tab) === "save"); root.classList.toggle("bank-page-copy", homeTab(tab) === "copy");
   const sv = tab === "fx" ? fxSide(lv || v) : lv || v; // 右欄：外匯頁的信用卡寫外匯的上限
   const list = TABS.filter(t => !NO_TAB.has(t[0])), offOf = id => lead && LEAD_OFF.has(id);
   const pick = id => { if (offOf(id)) { leadNo(); return; } UI.bankTab = id; rerender(); };
@@ -1183,7 +1183,7 @@ SCREENS.bank = root => {
     leadBar(), tabs, // 店員、阿秤在銀行：頭像在房間頂上「這裡現在 N 人」那顆鈕，點開才看（11-22，ui_roomnow.js；原本兩張大卡插在這裡，手機上把財報推到螢幕外）
     // 示範資料要壹眼看得出來（11-15 玩家：「進到銀行好像持倉變成官方還是別人的了」——其實是連不上時的示範資料，手機版又把那行藏起來了）：
     //   上面壹條紅色橫幅（手機也顯示）＋整頁斜的「示範資料」浮水印（.bank-stage.is-demo）
-    h("div", { class: "onescreen-main" }, h("div", { class: "bank-stage" + (v.demo && !UI.bankLoading ? " is-demo" : "") }, v.demo ? h("p", { class: "bank-demo" + (UI.bankLoading ? "" : " warn"), role: UI.bankLoading ? null : "alert" }, UI.bankLoading ? "正在跟銀行拿資料……" : UI.bankErr ? `示範資料，不是你的帳戶：連不上銀行（${UI.bankErr}）。你的錢和股票都還在，等壹下再進來。` : "示範資料，不是你的帳戶：登入之後才看得到自己的錢和股票。") : null, pageSwitch(tab, v, offOf, pick, homeTab(tab) === "fx" ? fxHead(lv || v) : null), body), lead ? leadSide(sv, { panel, creditPanel }) || side(v) : side(sv)),
+    h("div", { class: "onescreen-main" }, h("div", { class: "bank-stage" + (v.demo && !UI.bankLoading ? " is-demo" : "") }, v.demo ? h("p", { class: "bank-demo" + (UI.bankLoading ? "" : " warn"), role: UI.bankLoading ? null : "alert" }, UI.bankLoading ? "正在跟銀行拿資料……" : UI.bankErr ? `示範資料，不是你的帳戶：連不上銀行（${UI.bankErr}）。你的錢和股票都還在，等壹下再進來。` : "示範資料，不是你的帳戶：登入之後才看得到自己的錢和股票。") : null, pageSwitch(tab, v, offOf, pick, homeTab(tab) === "fx" ? fxHead(lv || v) : homeTab(tab) === "save" ? saveHead(v) : null), body), lead ? leadSide(sv, { panel, creditPanel }) || side(v) : side(sv)),
     v.stocks && tab !== "copy" && tab !== "fx" && tab !== "fxa" && !lead ? ticker(v, tab === "stock") : null); // 股票還沒開：不畫今日行情（測試 11-13：空的行情條被切）；跟單、外匯頁不畫（手機高度留給名單、下單和部位）
   mountMood(root, "bank"); // 房間效果：吊燈、景氣的冷暖、看板的光
   requestAnimationFrame(() => { const on = tabs.querySelector(".on"); if (on) tabs.scrollLeft += on.getBoundingClientRect().left - tabs.getBoundingClientRect().left - (tabs.clientWidth - on.offsetWidth) / 2; }); // 頁籤多了（手機放不下）：選中的那顆捲到中間
