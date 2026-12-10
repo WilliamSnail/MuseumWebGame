@@ -1,0 +1,296 @@
+{
+  "day": 4,
+  "date": "2026-12-10",
+  "holiday": null,
+  "board": "今天的值班紀錄，整頁是空的。",
+  "books": [
+    {
+      "id": "4a",
+      "line": "w50-ledger",
+      "title": "已點",
+      "spine": "已點",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-ledger-4729",
+      "pages": [
+        "警衛的值班紀錄翻到今天，整頁是空的。\n外頭在清點選後的案子，聽說壹件壹件編號，數字每天往上加。\nB4 那本帳，今天也多了壹行。",
+        "帳上多了壹行：4729，你館友證背面那個號。名字欄空著，旁邊蓋著「已點」。",
+        "「已點」的章是空心的，只蓋下壹圈，跟上週往來欄那枚同形。\n上壹行的號碼你不認得。下壹行還沒有。",
+        "那壹行旁邊有壹圈水痕，大小剛好是你的指尖。",
+        "你把手收進口袋。\n(整個下午，那根手指都是涼的)"
+      ]
+    },
+    {
+      "id": "4b",
+      "line": "w50-ledger",
+      "title": "代為保管",
+      "spine": "代為保管",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-statue-in-care",
+      "pages": [
+        "今天手作坊在教摺白布。\n對角摺壹次，往裡收兩折，最後壓在下巴底下。",
+        "B2 多了壹尊蓋白布的雕像。腳邊的名牌空白，壓著壹張字條：「代為保管」。",
+        "字條的字很工整，沒有署名。\n紙是館裡的公文紙，角上有壹圈乾掉的水痕。",
+        "手作坊的人下去看了壹眼，說折法就是今天教的那種。\n可是那尊，昨晚就在了。",
+        "雕像蹲著。白布從頭蓋到腳，下擺剛好碰到地。\n(你經過的時候，下擺往你這邊動了壹下)"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d4a",
+      "kind": "read",
+      "book": "4a",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "clerk",
+      "says": "今天只要你讀壹本：B4 那本帳，翻到最後壹行。",
+      "done": "讀完了？那圈水痕我沒摸。你也別再摸了。"
+    },
+    {
+      "id": "d4b",
+      "kind": "show",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      },
+      "giver": "postman",
+      "says": "特展今天又掛出那幅舊畫。你去看，看車頭朝哪邊。",
+      "done": "看完了？我送信走過那條路，是平的。畫裡那條不是。"
+    },
+    {
+      "id": "d4c",
+      "kind": "fuse",
+      "n": 1,
+      "reward": {
+        "insp": 1
+      },
+      "giver": "scale",
+      "says": "去融合室融合壹次。今天我不秤東西，只看你的手。",
+      "done": "融好了。你按鈕的那根手指，指尖是涼的。我沒記。"
+    },
+    {
+      "id": "d4d",
+      "kind": "food",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "hall",
+      "says": "手作坊今天教摺白布，我顧餐車。你來吃壹樣，碗筷我照人數擺。",
+      "done": "收碗的時候，多擺的那副，筷子是濕的。"
+    },
+    {
+      "id": "d4e",
+      "kind": "stockLook",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，錢莊昨晚把利錢往上調了壹格。你去看壹支股票的走勢，數數它停了幾次。",
+      "done": "R。我數到最後壹格，那格沒有數字，只蓋了壹個空心的「已點」。"
+    },
+    {
+      "id": "d4f",
+      "kind": "gift",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "number",
+      "says": "叫號：送壹隻佩佩，給下壹位。",
+      "done": "叫過很多次，椅子是溫的，沒有人應。"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [
+    {
+      "task": "w2",
+      "words": "今天夜班那壹欄沒有蓋章。整張值班表，只有日期是印好的。"
+    }
+  ],
+  "show": {
+    "title": "又掛出來的車",
+    "intro": "今天特展掛在 B1 走廊盡頭：壹幅很久以前就在館裡的舊畫、壹張撥款公文，和手作坊今天教的摺布圖。",
+    "works": [
+      {
+        "id": "s4a",
+        "frame": "gold",
+        "fx": [
+          "sepia"
+        ],
+        "san": "0/1D3",
+        "title": "祭司與轎車",
+        "lines": [
+          "舊畫又掛出來：祭司圍著黑色轎車，車裡那名很眼熟，膝上攤著《地下收藏目錄》。",
+          "湊近看，車頭是朝下的。輪子底下的路，壹直往畫框下面斜。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#211a14'/>",
+          "<rect x='0' y='0' width='240' height='120' fill='#3a2f24'/><circle cx='190' cy='40' r='18' fill='#8a7350' opacity='.35'/>",
+          "<polygon points='0,120 240,120 240,150 0,150' fill='#2b231b'/>",
+          "<polygon points='20,140 110,140 240,300 120,300' fill='#4a3f33'/>",
+          "<path d='M65 140 L180 300' stroke='#c9b48a' stroke-width='2' stroke-dasharray='8 10' opacity='.5'/>",
+          "<g transform='rotate(28 120 190)'><rect x='70' y='168' width='110' height='34' rx='8' fill='#0c0b0a'/><path d='M88 168 Q100 146 130 146 Q156 146 164 168Z' fill='#0c0b0a'/>",
+          "<path d='M96 166 Q104 152 124 152 L124 166Z' fill='#6b604e' opacity='.8'/><circle cx='114' cy='158' r='5' fill='#2a251f'/><rect x='108' y='162' width='12' height='5' fill='#d9ccab'/>",
+          "<circle cx='88' cy='204' r='10' fill='#1a1714' stroke='#3c352c' stroke-width='3'/><circle cx='162' cy='204' r='10' fill='#1a1714' stroke='#3c352c' stroke-width='3'/></g>",
+          "<g fill='#5a4b3a'><path d='M30 250 L44 196 L58 250Z'/><circle cx='44' cy='192' r='8'/><path d='M180 196 L192 150 L204 196Z'/><circle cx='192' cy='146' r='7'/><path d='M60 150 L70 116 L80 150Z'/><circle cx='70' cy='113' r='6'/><path d='M190 286 L206 230 L222 286Z'/><circle cx='206' cy='226' r='9'/></g>",
+          "<g fill='#3a3026'><circle cx='44' cy='192' r='5'/><circle cx='192' cy='146' r='4'/><circle cx='70' cy='113' r='3.5'/><circle cx='206' cy='226' r='5.5'/></g>",
+          "<text x='14' y='292' font-size='11' fill='#bfae8a' font-family='serif'>車頭，朝下。</text></svg>"
+        ]
+      },
+      {
+        "id": "s4b",
+        "frame": "plain",
+        "fx": [],
+        "title": "撥款公文的紙角",
+        "lines": [
+          "撥款公文從檔案櫃裡拿出來晾。紙角有壹圈很小的水痕，乾了，邊緣微微翹起。",
+          "那壹圈的大小，跟壹個指尖差不多。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#2a2a28'/>",
+          "<rect x='34' y='24' width='176' height='240' fill='#e4dcc6'/><rect x='34' y='24' width='176' height='240' fill='none' stroke='#9a9078' stroke-width='1.5'/>",
+          "<text x='96' y='50' font-size='14' fill='#3a3428' font-family='serif'>撥款</text><path d='M50 62 H194' stroke='#6d6450' stroke-width='1'/>",
+          "<g stroke='#7a7058' stroke-width='1.2'><path d='M50 82 H180 M50 100 H170 M50 118 H186 M50 136 H150 M50 154 H176 M50 172 H160'/></g>",
+          "<rect x='140' y='196' width='40' height='40' fill='none' stroke='#a3302a' stroke-width='2.5' opacity='.8'/><path d='M148 206 H172 M148 216 H172 M148 226 H168' stroke='#a3302a' stroke-width='2' opacity='.7'/>",
+          "<path d='M34 228 L70 264 L34 264Z' fill='#d2c8ae'/><path d='M34 228 L70 264' stroke='#9a9078' stroke-width='1'/>",
+          "<circle cx='48' cy='250' r='6' fill='none' stroke='#8b8166' stroke-width='1.6' opacity='.85'/><circle cx='48' cy='250' r='6' fill='#c6bb9c' opacity='.35'/>",
+          "<text x='108' y='290' font-size='11' fill='#b9b3a2' font-family='serif'>紙角那壹圈。</text></svg>"
+        ]
+      },
+      {
+        "id": "s4c",
+        "frame": "wood",
+        "fx": [],
+        "title": "白布的摺法",
+        "lines": [
+          "手作坊今天教摺白布：對角壹次，往裡收兩折，最後壓在下巴底下。",
+          "圖上畫的是空的布。老師說，摺好以後要有東西撐著，才站得住。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#efe9dc'/>",
+          "<g stroke='#5a5246' stroke-width='1.5' fill='#fbf8f1'><rect x='22' y='30' width='60' height='60'/><polygon points='158,30 218,90 158,90'/></g>",
+          "<path d='M22 90 L82 30' stroke='#5a5246' stroke-width='1.2' stroke-dasharray='4 4'/><path d='M96 60 H140' stroke='#5a5246' stroke-width='1.5'/><path d='M134 54 L142 60 L134 66' stroke='#5a5246' stroke-width='1.5' fill='none'/>",
+          "<g stroke='#5a5246' stroke-width='1.5' fill='#fbf8f1'><polygon points='30,130 90,130 74,186 46,186'/></g><path d='M44 130 L54 186 M76 130 L66 186' stroke='#5a5246' stroke-width='1.2' stroke-dasharray='4 4'/>",
+          "<path d='M104 160 H140' stroke='#5a5246' stroke-width='1.5'/><path d='M134 154 L142 160 L134 166' stroke='#5a5246' stroke-width='1.5' fill='none'/>",
+          "<path d='M168 120 Q190 104 212 120 L224 230 Q190 240 156 230Z' fill='#fbf8f1' stroke='#5a5246' stroke-width='1.5'/><path d='M174 150 Q190 160 206 150' stroke='#5a5246' stroke-width='1.2' fill='none'/><path d='M176 180 L172 228 M204 180 L208 228' stroke='#b0a896' stroke-width='1'/>",
+          "<g font-size='12' fill='#5a5246' font-family='serif'><text x='46' y='108'>壹</text><text x='54' y='204'>貳</text><text x='184' y='252'>參</text></g>",
+          "<text x='60' y='286' font-size='11' fill='#6b6356' font-family='serif'>最後，壓在下巴底下。</text></svg>"
+        ]
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "whitestatue",
+      "floor": 2,
+      "line": "w50-ledger",
+      "title": "蓋白布的那尊",
+      "hint": "去 B2，看雕像之間多出來的那尊",
+      "clue": "c-statue-cloth-breath",
+      "intro": "B2 的雕像之間多了壹尊。蹲著，白布從頭蓋到腳，腳邊的名牌是空白的。",
+      "lines": [
+        "白布蓋著臉的那壹塊，吸進去，又鼓起來。折法是你上次蓋的那種。",
+        "旁邊幾尊的白布，都沒有在動。"
+      ],
+      "mood": null,
+      "color": "白",
+      "choices": [
+        {
+          "label": "抽出名牌底下的字條",
+          "check": {
+            "type": "skill",
+            "skill": "偵查",
+            "mod": 0
+          },
+          "success": {
+            "text": "字條背面也有字，被水泡開了，只剩壹個「位」。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你把字條翻過去又翻回來。名牌上寫著你的名字。你眨了眼，又是空白的。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "把耳朵貼近白布",
+          "check": {
+            "type": "san",
+            "spec": "0/1D3"
+          },
+          "success": {
+            "text": "布底下很安靜。你數到第九下，才聽見下壹口氣。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你聽了很久。回過神來，你的呼吸跟著那塊布，吸進去，鼓起來。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "把白布的下擺拉平",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "你拉平了。手壹放開，下擺又回到原來那壹折。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 3
+      }
+    }
+  ],
+  "recap": "值班表寫上了「守夜的警衛」。他說寫他壹個就夠了。抽屜裡有三格舊表。",
+  "casino": {
+    "note": "招領櫃檯的帳頁今天多了壹行，只有號碼，沒有名字。荷官看完，沒念，用空心的章在旁邊蓋了壹圈。"
+  },
+  "real": [
+    "大安森林公園的耶誕燈每晚都亮，亮到元旦。",
+    "台北街上八十多處耶誕燈飾這個月都在，展演壹場接壹場。",
+    "板橋的耶誕城還開著，月底才收。"
+  ],
+  "usTalk": "昨夜錢莊把利錢往上調了壹格。櫃台的人先把算盤歸零，綠眼那欄連跌幾晚後終於往上走，方窗那欄掉了壹截。最後壹格他沒有撥，只在旁邊蓋了壹個空心的章。",
+  "market": [
+    {
+      "title": "錢莊把利錢調高",
+      "line": "大錢莊昨晚把利錢往上調壹格，大盤先摔壹跤，收盤前爬回原地。",
+      "tone": "flat",
+      "ref": [
+        "bigindex"
+      ]
+    },
+    {
+      "title": "綠眼顯卡止跌",
+      "line": "連跌幾晚的綠眼顯卡，昨晚往上走了壹段。季帳還是沒交。",
+      "tone": "up",
+      "ref": [
+        "greeneye"
+      ]
+    },
+    {
+      "title": "方窗軟體退壹步",
+      "line": "前壹晚領著往上的方窗軟體，昨晚掉回去壹截。",
+      "tone": "down",
+      "ref": [
+        "squarewin"
+      ]
+    },
+    {
+      "title": "夜光街收平",
+      "line": "夜光街半夜暗了壹陣，收盤前又亮回來，收得很平。",
+      "tone": "flat",
+      "ref": [
+        "nightindex"
+      ]
+    }
+  ]
+}
