@@ -1,4 +1,4 @@
-// 「存貸與館債」電腦版（翊文 12-10 照參考圖）：頁名那一條右邊放生息資產合計和信用；三個分頁各是兩欄卡。手機直拿照舊（ui_bank.js 的 savePane、loanPane、bondPane）。
+// 「存貸與館債」電腦版（翊文 12-10 照參考圖）：頁名那一條右邊放生息資產合計和信用；三個分頁各是兩欄卡。手機直拿：借款、館債用同樣的卡排成壹欄；存款是 savePhone（翊文 12-11 照手機參考圖）。
 // 清單類的卡（定存、欠的錢、我持有的）直接用原本那三個畫法的右半邊，這裡只畫左邊的操作卡。
 // 不 import ui_bank.js（不准繞圈）：面板、確認框、送出和原本的畫法由 ui_bank.js 傳進來（kit）。
 import { UI, btn, h } from "../../core/ui_dom.js";
@@ -95,9 +95,26 @@ export function saveWide(v, kit) {
   terms.querySelector(".bank-ph").after(stat("目前定存總額", fmt(sum(s.terms, "amt")), h("small", null, `${s.terms.length}／${s.termMax} 筆進行中・到期那天 +2 信用點`)));
   return cols(depositCard(v, kit), terms);
 }
+// 手機的存款：兩張小卡。按鈕直接拿 ui_bank.js 原本那兩張卡上的（按了做的事不變），這裡只重排
+export function savePhone(v, kit) {
+  const s = v.save, [liquid, terms] = kit.savePane(v).children, [put, take] = liquid.querySelectorAll(".bank-acts .btn");
+  put.textContent = "存入"; take.textContent = "領回錢包";
+  const rows = [...terms.querySelectorAll('[role="row"]:not(.empty)')].filter(r => r.querySelector(".btn"));
+  const add = terms.querySelector('[role="row"].empty .btn');
+  if (add) add.textContent = `開立新定存（${wan(s.termMin)}起）`;
+  return h("div", { class: "bank-cols bank-sw" },
+    kit.panel("活期存款", `${pctText(s.savePct)}／天`,
+      h("b", { class: "bank-sw-big" }, fmt(s.save)),
+      h("p", { class: "bank-meta" }, "昨天利息 ", h("b", { class: s.earned > 0 ? "up" : "" }, sign(s.earned)), "・每天 05:00 給"),
+      h("div", { class: "bank-sw-acts" }, put, take)),
+    kit.panel("定期存款（到期 +2 信用點）", fmt(sum(s.terms, "amt")),
+      rows.length ? h("div", { class: "bank-sw-terms", role: "table" }, rows) : h("p", { class: "bank-meta" }, "目前沒有定存。3 天 1%、7 天 3%。"),
+      h("div", { class: "bank-sw-acts one" }, add || h("p", { class: "bank-meta" }, `定存最多 ${s.termMax} 筆，都開滿了。`))));
+}
 export function loanWide(v, kit) {
   const c = v.stocks && v.stocks.credit, old = kit.loanPane(v);
-  return cols(borrowCard(v, kit), [c ? kit.creditPanel(c) : null, ...old.children[1].children]);
+  const credit = c ? kit.creditPanel(c) : null, debts = [...old.children[1].children];
+  return cols(borrowCard(v, kit), isWide() ? [credit, ...debts] : [...debts, credit]);
 }
 export function bondWide(v, kit) {
   if (!v.bonds) return kit.bondPane(v);
