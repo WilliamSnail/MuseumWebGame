@@ -803,7 +803,7 @@ function outsidePanel(e, trade) {
       events.length ? h("ul", { class: "bank-who" }, events.slice(0, 6).map(x => h("li", null, h("small", { class: "bank-tab-num" }, String(x.day || "").slice(5).replace("-", () => "/") + "　"), String(x.text || "")))) : h("p", { class: "bank-meta sm" }, "這週沒有換狀態的。")));
 }
 function reportPane(v) {
-  const e = v.econ, world = worldPanel(v);
+  const e = v.econ, world = worldPanel(v); if (world) world.classList.add("bank-world-top"); // 手機排最上面（12-10）
   if (!e) return h("div", { class: "bank-cols" }, panel("館內經濟", "每天 05:00 結算昨天", h("p", { class: "bank-empty" }, "館內的帳每天 05:00 結算昨天，今天的還沒出來。")), h("div", { class: "bank-stack" }, world, fold("已知世界", outsidePanel(e, v.bankHall && v.bankHall.trade)), foldAlways("館方投資", houseInvPanel(v))));
   const tone = e.idx > 0.3 ? "好" : e.idx < -0.3 ? "差" : "普通";
   return h("div", { class: "bank-cols report" },

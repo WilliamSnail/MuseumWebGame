@@ -96,6 +96,15 @@ const SFX = { leadPut: "put", sub: "put", follow: "put", add: "put", leadTake: "
 // ---------- 共用小零件 ----------
 const stat = (label, value, cls, big) => h("div", { class: "bank-cp-stat" + (big ? " big" : "") }, h("span", null, label), h("b", { class: cls || null }, value));
 const retStats = (ret30, retAll, dd) => [stat("近 30 天", pct(ret30), tone(ret30)), stat("全部", pct(retAll), tone(retAll)), stat("最大回檔", `${(Math.abs(dd || 0) * 100).toFixed(1)}%`)];
+// 基金卡的頭：名字和小字在左，價值和報酬在右（翊文 12-10 參考圖）
+const cardHead = (name, sub, value, ret, retLabel) => h("header", { class: "bank-fc-head" }, h("div", null, h("b", null, name), h("small", null, sub)),
+  h("div", { class: "bank-fc-val" }, value != null ? h("b", null, value) : null, ret != null ? h("span", { class: tone(ret) }, `${retLabel || ""}${ret > 0 ? "▲" : ret < 0 ? "▼" : "－"} ${(Math.abs(ret) * 100).toFixed(1)}%`) : null));
+// 我持有的基金總值：每檔的市值加起來；報酬＝總市值對「照各檔報酬回推的本金」
+function totalCard(fs2) {
+  if (!fs2.length) return null;
+  const worth = fs2.reduce((a, f) => a + fundWorth(f), 0), base = fs2.reduce((a, f) => a + (1 + (f.ret || 0) > 0 ? fundWorth(f) / (1 + (f.ret || 0)) : 0), 0), ret = base > 0 ? worth / base - 1 : 0;
+  return h("div", { class: "bank-fc-total" }, h("div", null, h("span", null, "我持有的基金總值"), h("b", null, fmt(worth))), h("em", { class: tone(ret) }, `${ret > 0 ? "▲ +" : ret < 0 ? "▼ −" : ""}${(Math.abs(ret) * 100).toFixed(2)}%`));
+}
 const holdList = (hold, empty) => (hold.length ? h("ul", { class: "bank-cp-hold" }, hold.map(x => h("li", null, h("b", null, nameOf(x.id)), h("span", null, shares(x.n)), h("em", null, fmt(x.value))))) : empty ? h("p", { class: "bank-meta sm" }, empty) : null);
 const levList = lev => (lev.length ? h("ul", { class: "bank-cp-hold" }, lev.map(p => h("li", null, h("b", null, nameOf(p.id), h("i", { class: "bank-dir " + p.side }, sideText(p))), h("span", null, `保證金 ${fmt(p.margin)}`), h("em", { class: tone(p.eq - p.margin) }, fmt(p.eq))))) : null);
 const bars = rows => h("ul", { class: "bank-cp-bars" }, rows.map(([name, f]) => h("li", null, h("span", null, name), h("i", { "aria-hidden": "true" }, h("u", { style: { width: Math.min(100, f * 100) + "%" } })), h("b", null, share(f)))));
@@ -241,8 +250,8 @@ function findPane(kit, v, R) {
     leads.length ? h("div", { class: "bank-cp-leads" }, leads.map(x => {
       const f = mine.get(x.uid), nav = navLast(x);
       return h("article", { class: "bank-cp-lead" },
-        h("header", null, h("b", null, fundShort(x), " ", riskTag(x)), h("small", null, `${fmt(x.followers)} 人持有${nav != null ? `・淨值 ${nav.toFixed(1)}` : ""}`)),
-        h("div", { class: "bank-cp-stats" }, retStats(x.ret30, x.retAll, x.dd)),
+        cardHead([fundShort(x), " ", riskTag(x)], `${fmt(x.followers)} 人持有${nav != null ? `・淨值 ${nav.toFixed(1)}` : ""}・最大回檔 ${(Math.abs(x.dd || 0) * 100).toFixed(1)}%`, null, x.retAll, "全部 "),
+        h("p", { class: "bank-fc-30" }, "近 30 天 ", h("b", { class: tone(x.ret30) }, pct(x.ret30))),
         h("p", { class: "bank-cp-top" }, x.spot.length ? mix(x).slice(0, 3).map(([n, p]) => h("span", null, n, h("b", null, share(p)))) : h("span", null, "現在全是現金"), x.lev.length ? h("span", { class: "lev" }, `槓桿 ${x.lev.length} 筆`) : null),
         h("div", { class: "bank-cp-acts" }, btn("看明細 →", () => leadDetail(kit, v, cfg, x, f), "bank-btn"),
           f ? btn("已持有 →", () => { UI.copyView = "mine"; rerender(); }, "bank-btn") : btn("申購", () => subForm(kit, v, cfg, x, null), "bank-btn gold", { disabled: full ? true : null })));
@@ -256,9 +265,8 @@ function minePane(kit, v, R) {
   const cfg = R.copy.cfg, fs = holdsOf(R);
   return kit.panel("我持有的基金", fs.length ? `${fs.length}${cfg.maxFollow ? `／${cfg.maxFollow}` : ""} 檔` : "還沒有",
     fs.length ? h("div", { class: "bank-cp-leads" }, fs.map(f => h("article", { class: "bank-cp-follow" + (f.end ? " end" : "") },
-      h("header", null, h("b", null, fundShort(f), " ", riskTag(f)), f.end ? h("small", { class: "bank-cp-ending" }, "正在結束，等開盤賣完") : null),
-      h("div", { class: "bank-cp-stats" }, stat("市值", fmt(fundWorth(f)), null, true), stat("報酬", pct(f.ret), tone(f.ret), true)),
-      h("div", { class: "bank-cp-stats small" }, stat("單位", unitText(f.units)), stat("淨值", f.nav != null ? (+f.nav).toFixed(2) : "—"), stat("申購總額", fmt(f.put)), stat("最高水位", fmt(f.hwm)), stat("付過績效費", fmt(f.paid)), stat("停損", f.stop ? `${f.stop}%` : "不設")),
+      cardHead([fundShort(f), " ", riskTag(f)], f.end ? "正在結束，等開盤賣完" : f.stop ? `停損 ${f.stop}%` : "沒有設停損", fmt(fundWorth(f)), f.ret),
+      h("details", { class: "bank-fc-more" }, h("summary", null, "明細"), h("div", { class: "bank-cp-stats small" }, stat("單位", unitText(f.units)), stat("淨值", f.nav != null ? (+f.nav).toFixed(2) : "—"), stat("申購總額", fmt(f.put)), stat("最高水位", fmt(f.hwm)), stat("付過績效費", fmt(f.paid)), stat("停損", f.stop ? `${f.stop}%` : "不設"))),
       pendBox(f),
       h("div", { class: "bank-cp-acts" }, btn("再申購", () => subForm(kit, v, cfg, f, f), "bank-btn gold", { disabled: f.end ? true : null }),
         btn("贖回", () => sellPop(kit, f, cfg), "bank-btn", { disabled: f.end || !((f.units || 0) > 0) ? true : null }),
@@ -296,13 +304,14 @@ export function copyPane(v, kit) {
   if (!R || !R.copy || !R.leads) return msg(C.err || "正在拿基金資料……", !!C.err);
   const n = holdsOf(R).length;
   const phone = window.innerWidth < 761 || window.innerHeight < 501;
-  const views = (phone ? [["find", "找基金"]] : []).concat([["mine", n ? `我持有的 ${n}` : "我持有的"], ["lead", R.copy.lead && R.copy.lead.on ? "我管的基金・開放中" : "我管的基金"]]);
+  const views = [["mine", n ? `我的基金（${n}）` : "我的基金"]].concat(phone ? [["find", "基金市場"]] : [], [["lead", !phone && R.copy.lead && R.copy.lead.on ? "我管的・開放中" : "我管的"]]);
   const def = phone ? (n ? "mine" : "find") : n || !R.copy.lead ? "mine" : "lead";
   const cur = views.some(x => x[0] === UI.copyView) ? UI.copyView : def;
   const sw = kit.seg(views, cur, k => { UI.copyView = k; rerender(); }, "kind bk-kinds bank-cp-views");
   const pane = cur === "find" ? findPane(kit, v, R) : cur === "lead" ? leadPane(kit, v, R) : minePane(kit, v, R);
-  if (phone) return h("div", { class: "bank-cols bank-cp phone" }, sw, pane);
-  return h("div", { class: "bank-cols bank-cp" }, h("div", { class: "bank-stack" }, findPane(kit, v, R)), h("div", { class: "bank-stack" }, sw, pane));
+  const total = totalCard(holdsOf(R));
+  if (phone) return h("div", { class: "bank-cols bank-cp phone" }, total, sw, pane);
+  return h("div", { class: "bank-cols bank-cp" }, h("div", { class: "bank-stack" }, findPane(kit, v, R)), h("div", { class: "bank-stack" }, total, sw, pane));
 }
 
 // ---------- 館友證：同一個開關＋「開放申購・N 人持有」 ----------
