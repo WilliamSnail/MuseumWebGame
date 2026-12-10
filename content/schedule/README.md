@@ -415,6 +415,7 @@
    - 帳本 `world.mapPlan` 是計畫（哪個點在哪段、哪天亮）；**`content/map/館外.json` 是揭露當天才寫的**，只增不減，不能先寫後面的（網頁會把它打包出去；`week_check` 擋：`from` 不能比現有最晚的週包晚）。
    - 格式：`{ "version": 1, "spots": [ { "id": "m-alley", "name": "巷口", "layer": "L1", "from": "2026-11-16", "x": 30, "y": 78, "icon": "lamp", "line": "路燈下有人在數街。", "npc": ["c-umbrella"], "need": "c-xxx", "source": "2026-W47/b24" } ] }`。
    - `id`、`x`、`y`、`layer` 照 `world.mapPlan`；`from` ＝放進遊戲的那天；`line` 壹句話、36 字內（用「壹」、沒有英文字母、不寫真實國家機構地名、不寫別的館的名字和總數、不寫謎底）；`need` 是同壹天那本書或房間的 `clue` id（玩家拿到才亮字，沒拿到只看到輪廓；不寫就是日期到了全亮）；`source` 寫是哪個揭露（`週/b24`）；`icon` 是美術圖示的英文名字（還沒有圖示先用 `pin`）。
+   - **照 `world.mapPlan` 的日期放，不用等回聲週週日**（12-11 起）：日期到了還沒放，`day:plan` 開頭的「到期清單」會印，`week_check` 會擋（清單也管伏筆、設定回收、要交的檔；單獨看跑 `npm run story:due`）。
    - 一天只加那天揭露的點；回聲週的進展加「這壹段 `map` 還沒亮的」。寫完跑 `npm run day:check`。
 4. **不破梗**：`tell` 只寫看到什麼；收線那段照 `mysteries` 收，不抄謎底；地圖上的字同樣過 `week_check` 的謎底字句檢查。
 

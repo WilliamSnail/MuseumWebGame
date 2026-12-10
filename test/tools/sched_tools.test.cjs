@@ -141,6 +141,13 @@ T("day:check：館外地圖打包有沒有跟上", () => {
   const r = C.mapFresh(dir); assert.ok(!r.ok && r.message.includes("map_pack"));
 });
 
+T("地圖落後：計畫日期到了還沒放的點要抓出來", () => {
+  const { mapOverdue } = require("../../tools/content/day/week_check.cjs");
+  const L = { world: { mapPlan: { list: [{ id: "m-a", date: "2026-11-30" }, { id: "m-b", date: "2026-12-14" }] } } };
+  assert.deepStrictEqual(mapOverdue(L, [], "2026-12-11").map(p => p.id), ["m-a"]);
+  assert.deepStrictEqual(mapOverdue(L, [{ id: "m-a" }], "2026-12-11"), []);
+});
+
 // ---------- 3. day_lib ----------
 T("day_lib：clue 從書、特展、房間找，同壹個只算壹次，分得出在哪", () => {
   const d = { books: [{ id: "a", title: "書名", clue: "c-1" }], show: { works: [{ title: "畫", clue: "c-2" }, { title: "畫2", clue: "c-1" }] }, adds: [{ title: "房", choices: [{ success: { clue: "c-3" } }] }], casino: { clue: "c-4" } };
