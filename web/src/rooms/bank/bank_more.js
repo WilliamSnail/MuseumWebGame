@@ -4,6 +4,7 @@
 import { closeOnOutside, miniLayer } from "../../core/ui_core.js";
 import { btn, h } from "../../core/ui_dom.js";
 export const subTabs = fxa => new Set(["report", "flow", fxa ? "save" : "fxa", "loan", "bond", "auction"]); // 收進「更多」的；fxa：外資帳戶開著沒
+export const SIDE_GROUPS = { report: "總覽與帳務", stock: "市場交易", save: "存貸與債券" }; // 電腦側欄的分組標題，放在那一組第壹個頁籤前面（12-10）
 const MORE_GROUPS = [["投資", ["fxa"]], ["存借", ["save", "loan", "bond"]], ["帳務", ["report", "flow", "auction"]]];
 export function moreSheet(list, tab, pick, offOf, iconOf, sub) {
   const m = miniLayer("更多", ""); m.layer.classList.add("bank-more-layer"); m.card.classList.add("bank-more"); m.card.querySelector(".sub").remove();
