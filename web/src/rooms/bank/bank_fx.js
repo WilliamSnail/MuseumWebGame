@@ -11,7 +11,7 @@ import { money } from "./bank_fxa.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { pickRow, ticketBox } from "./bank_ticket.js";
 import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js";
-import { fxmMini, fxmOn, fxmPanel } from "./bank_fxm.js"; // 外匯保證金帳戶（決定 0179）：開著時新開的單走它
+import { fxmBar, fxmMini, fxmOn, fxmPanel } from "./bank_fxm.js"; // 外匯保證金帳戶（決定 0179）：開著時新開的單走它
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 const wan = n => (n >= 10000 && n % 10000 === 0 ? `${fmt(n / 10000)} 萬` : fmt(n));
@@ -43,6 +43,13 @@ export function fxSide(v) {
   return Object.assign({}, v, { stocks: Object.assign({}, v.stocks, { credit }) });
 }
 
+// 電腦版頁名那一條右邊：外幣和籌碼約值、信用幾級最高幾倍（翊文 12-10 參考圖；外匯頁電腦版不放右欄）
+export function fxHead(v) {
+  const A = v && v.fxa, F = v && v.fx, on = F && F.on !== false;
+  return h("div", { class: "bank-fx-head" }, A ? h("p", null, h("span", null, "外幣與籌碼約值"), h("b", null, fmt(Math.floor((A.cash != null ? A.cash : v.cash) + (A.total || 0))))) : null,
+    on ? h("i", null, `信用 ${F.credit || 0} 級・最高 ${levNow(F)}×`) : null);
+}
+
 // ---------- 報價 ----------
 function quotes(F, cur, M) {
   return h("div", { class: "bank-fx-pairs", role: "group", "aria-label": "貨幣對" }, F.pairs.map(p => {
@@ -56,7 +63,7 @@ function quotes(F, cur, M) {
 
 // ---------- 下單 ----------
 const blocked = (F, p) => (!F.open ? "週末休市，下週一開盤才能下單。" : !(p.px > 0) || p.open === false ? "這一對還沒有報價，等一下。" : p.stale ? "這一對暫時抓不到新價，先不能下單。" : ""); // 壹檢查略過
-function ticket(kit, v, F, p, M) {
+function ticket(kit, v, F, p, M, wide) { // wide：電腦版要壹屏看得到下單鈕，說明併進標題、兩組切換排壹列
   const G = M || F, act = M ? "fxm" : "fx", f = form(), order = f.mode === "order", long = f.side === "long";
   const dayMax = p.maxLev || (M ? M.maxLev : levNow(F)), holdMax = G.holdLev > 0 ? G.holdLev : 0, hold = holdMax > 0 && !!f.hold; // 留倉最多 holdLev 倍
   const max = hold ? Math.min(dayMax, holdMax) : dayMax, lev = Math.max(1, Math.min(f.lev, max)), nx = levNext(F), rates = `做多、放空都是 ${G.nightPct}%`;
@@ -113,15 +120,18 @@ function ticket(kit, v, F, p, M) {
   const levList = (hold && !LEVS.includes(max) ? [max, ...LEVS].sort((a, b) => a - b) : LEVS).map(n => [n, n <= max ? "" : hold && n <= dayMax ? `留倉最多 ${holdMax} 倍` : `信用等級還沒到，現在最多 ${max} 倍`]);
   const atField = order ? kit.numField(long ? "跌到多少就買" : "漲到多少就空", f.at, x => { f.at = x; box.paint(); }, { min: 0, step: Math.pow(10, -dec(p)) }) : null;
   const near = pct => { f.at = rate(p, p.px * (1 + (long ? -pct : pct) / 100)); rerender(); };
+  const modeSeg = kit.seg([["now", "現在下單"], ["order", "掛單"]], f.mode, k => { f.mode = k; rerender(); }, "kind bk-kinds");
+  const hp = holdMax ? holdPick(kit.seg, hold, x => { f.hold = x; rerender(); }, rates) : null;
+  const levNote = hold ? `留倉最多 ${max} 倍（當沖最多 ${dayMax} 倍）` : `信用 ${F.credit} 級最多 ${max} 倍`, capNote = Number.isFinite(limit) ? `本金 ${fmt(used)}／${fmt(limit)}` : "";
   return kit.panel(p.name, `1 ${baseCoin(p)}＝${rate(p, p.px)}`,
     kit.seg([["long", "做多"], ["short", "放空"]], f.side, k => { f.side = k; rerender(); }, "side"),
-    kit.seg([["now", "現在下單"], ["order", "掛單"]], f.mode, k => { f.mode = k; rerender(); }, "kind bk-kinds"),
-    h("p", { class: "bank-fx-note" }, order ? `匯率碰到你填的價之後，用下壹個新價成交，不用盯著。掛的時候先扣住保證金和價差，取消、到期沒成交會退回。` : "按下去先排隊，下一分鐘的新價出來才成交（不是現在看到的價），排了就不能反悔。"),
+    wide ? h("div", { class: "bank-fx-duo" }, modeSeg, hp) : modeSeg,
+    wide && !order ? null : h("p", { class: "bank-fx-note" }, order ? `匯率碰到你填的價之後，用下壹個新價成交，不用盯著。掛的時候先扣住保證金和價差，取消、到期沒成交會退回。` : "按下去先排隊，下一分鐘的新價出來才成交（不是現在看到的價），排了就不能反悔。"),
     order ? h("div", { class: "bank-fx-at" }, atField, h("div", { class: "bank-fx-chips" }, [0.5, 1, 2].map(n => h("button", { type: "button", class: "bk-chip", onClick: () => near(n) }, `${long ? "−" : "＋"}${n}%`)))) : null,
     order ? pickRow("有效幾個開盤日（週末不算）", Array.from({ length: F.orderDays || 7 }, (_, i) => [i + 1, ""]), f.days, n => { f.days = n; rerender(); }, n => `${n} 天`) : null,
-    holdMax ? holdPick(kit.seg, hold, x => { f.hold = x; rerender(); }, rates) : null,
-    pickRow("倍數", levList, lev, n => { f.lev = n; rerender(); }, n => `${n}×`),
-    h("p", { class: "bank-fx-note" }, hold ? `留倉最多 ${max} 倍（當沖最多 ${dayMax} 倍）。` : `信用 ${F.credit} 級最多 ${max} 倍。`, !hold && nx ? `升到 ${nx[0]} 級可以到 ${nx[1]} 倍。` : "", Number.isFinite(limit) ? `本金 ${fmt(used)}／${fmt(limit)}。` : ""),
+    wide ? null : hp,
+    pickRow(wide ? ["倍數", h("small", null, [levNote, capNote].filter(Boolean).join("・"))] : "倍數", levList, lev, n => { f.lev = n; rerender(); }, n => `${n}×`),
+    wide ? null : h("p", { class: "bank-fx-note" }, hold ? `留倉最多 ${max} 倍（當沖最多 ${dayMax} 倍）。` : `信用 ${F.credit} 級最多 ${max} 倍。`, !hold && nx ? `升到 ${nx[0]} 級可以到 ${nx[1]} 倍。` : "", Number.isFinite(limit) ? `本金 ${fmt(used)}／${fmt(limit)}。` : ""),
     box,
     h("p", { class: "bank-fx-note" }, hold ? "留倉單隨時可以排平倉。" : "部位當天結束：每天 05:00 換日用最後的價自動平倉。", M ? "賺賠留在帳戶裡，是報價的那種幣，不會自動換成籌碼。" : "賺賠平倉時自動換回籌碼，不收換匯價差。"));
 }
@@ -190,7 +200,7 @@ export function fxPane(v, kit) {
   const phone = window.innerWidth < 761 || window.innerHeight < 501;
   const M = fxmOn(v) ? v.fxm : null; // 外匯保證金帳戶開著：新開的單走它，舊單留在最下面（決定 0179）
   if (M) { M.positions = M.positions || []; M.orders = M.orders || []; }
-  const top = M ? (phone ? fxmMini(M) : h("div", { class: "bank-fxm-top" }, fxmPanel(kit, v, M, false))) : null; // 手機：一行摘要，點開才看完整帳戶
+  const top = M ? (phone ? fxmMini(M) : h("div", { class: "bank-fxm-top" }, fxmBar(kit, v, M))) : null; // 手機：一行摘要，點開才看完整帳戶
   const old = M && (F.positions.length || (F.orders || []).length) ? [positions(kit, F, null, "舊單（照舊規則）"), (F.orders || []).length ? orders(kit, F, null) : null] : null;
   if (phone) {
     const n = (M || F).positions.length, m = (M || F).orders.length;
@@ -198,9 +208,9 @@ export function fxPane(v, kit) {
     return h("div", { class: "bank-cols bank-fx phone" }, top, closed, quotes(F, cur, M), kit.seg(views, view, k => { UI.fxView = k; rerender(); }, "kind bk-kinds"),
       view === "acct" ? fxmPanel(kit, v, M, true) : view === "pos" ? [positions(kit, F, M), old] : view === "orders" ? orders(kit, F, M) : view === "chart" ? fxChartPanel(kit, F, cur, NET) : ticket(kit, v, F, cur, M));
   }
-  return h("div", { class: "bank-cols bank-fx" }, top,
-    h("div", { class: "bank-stack" }, closed, quotes(F, cur, M), ticket(kit, v, F, cur, M)),
-    h("div", { class: "bank-stack" }, fxChartPanel(kit, F, cur, NET), positions(kit, F, M), orders(kit, F, M), old));
+  return h("div", { class: "bank-cols bank-fx wide" }, top,
+    h("div", { class: "bank-stack" }, closed, kit.panel("貨幣對", "點壹下切換下單", quotes(F, cur, M)), fxChartPanel(kit, F, cur, NET), positions(kit, F, M), orders(kit, F, M), old),
+    h("div", { class: "bank-stack" }, ticket(kit, v, F, cur, M, true)));
 }
 
 // ---------- 規則與小提示的「外匯」那一頁（ui_bank.js 的 helpSections 叫） ----------

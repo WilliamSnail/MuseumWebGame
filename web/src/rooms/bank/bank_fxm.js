@@ -112,6 +112,22 @@ export function fxmPanel(kit, v, M, phone) {
     (M.notes || []).length ? h("ul", { class: "bank-fxa-notes" }, M.notes.map(t => h("li", null, t))) : null);
 }
 
+// 電腦版（翊文 12-10 照參考圖）：壹條帳戶列＋「移入／移出擔保品」打開四種錢的抽屜
+export function fxmBar(kit, v, M) {
+  const warn = M.danger === "warn", sw = M.swaps || [], open = !!UI.fxmOpen, gap = Math.max(0, M.equity - M.forceAt);
+  const item = (label, val, cls) => h("div", { class: cls || null }, h("span", null, label), h("b", null, val));
+  return h("section", { class: "bank-fxm-bar" + (warn ? " warn" : ""), "aria-label": "外匯保證金帳戶" },
+    h("div", { class: "bank-fxm-line" },
+      item("帳戶剩的錢", `${fmt(M.equity)} 籌碼`), item("初始保證金", fmt(M.im)), item("維持率", pctText(M.ratio), warn ? "warn" : null), item("可以動的錢", fmt(M.free)),
+      h("p", { class: "bank-fxm-warnline", role: "note" }, h("b", null, "小心："), fxmWarn),
+      btn("移入／移出擔保品", () => { UI.fxmOpen = !open; rerender(); }, "bank-btn gold"), btn("帳內換匯", () => swapPop(kit, M), "bank-btn")),
+    h("p", { class: "bank-fxm-gap" }, M.ratio == null ? "沒有部位，不會被強平。" : warn ? `快被強平了：離強平線只剩 ${fmt(gap)}。` : `離強平線還有 ${fmt(gap)}（強平線 ${fmt(M.forceAt)}，掉到那裡就開始強平）。`,
+      `擔保品 ${fmt(M.collateral)}・浮動賺賠 `, h("b", { class: M.unreal > 0 ? "up" : M.unreal < 0 ? "down" : null }, `${M.unreal > 0 ? "+" : M.unreal < 0 ? "−" : ""}${fmt(Math.abs(M.unreal))}`),
+      sw.length ? `・換匯排隊 ${sw.map(x => `${money(x.from, x.amt)} → ${NAME[x.to]}`).join("、")}` : "", M.legacy > 0 ? `・舊單 ${M.legacy} 張（照舊規則，列在下面）` : ""),
+    open ? h("div", { class: "bank-fxm-curs" }, M.cur.map(c => curCard(kit, v, M, c))) : null,
+    (M.notes || []).length ? h("ul", { class: "bank-fxa-notes" }, M.notes.map(t => h("li", null, t))) : null);
+}
+
 // 手機：一行摘要（點了到「帳戶」那一頁）
 export function fxmMini(M) {
   const warn = M.danger === "warn";
