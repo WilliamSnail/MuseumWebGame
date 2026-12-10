@@ -17,7 +17,7 @@ function weekPlan(ledger, week) {
   if (!k) return "";
   const find = rows => list(rows).find(r => String(r.week).startsWith(k));
   const story = find(core.arc && core.arc.weeks), out = find(core.arc && core.arc["外面"]);
-  const relic = find(core.relics && core.relics["信仰線"]), draft = find(core.relics && core.relics["第壹批"]);
+  const relic = list(core.relics && core.relics.line).find(r => r.week === week), draft = find(core.relics && core.relics["第壹批"]);
   const step = list(core.trunk && core.trunk.weeks).find(r => r.week === week);
   const x = L.extend && L.extend.weeks && L.extend.weeks[week];
   if (!story && !x) return "";
@@ -27,7 +27,7 @@ function weekPlan(ledger, week) {
     if (core.arc["規矩"]) lines.push(`  規矩：${core.arc["規矩"]}`);
   }
   if (out) lines.push(`  城裡：${out["事"]}（地圖：${out["地圖"]}）`);
-  if (relic) lines.push(`  週三館藏：${relic["館藏日"]}｜${relic["走到哪"]}｜掛在：${relic["掛在哪"]}｜物證：${relic["物證"]}｜文化部：${relic["文化部"]}`);
+  if (relic) lines.push(`  週三館藏：〈${relic.title}〉｜${relic.step}（${relic["走到哪"]}）｜掛在：${relic["掛在哪"]}｜物證：${relic["物證"]}｜文化部：${relic["文化部"]}`);
   if (draft) lines.push(`  館藏樣稿：${list(draft["樣稿"]).join(" ／ ")}`);
   if (step) lines.push(`  初代方向：${step["初代方向"]}`);
   if (!story) lines.push("  （藍圖沒有這一週：照 extend）");

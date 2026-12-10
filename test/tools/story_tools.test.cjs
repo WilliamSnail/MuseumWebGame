@@ -44,7 +44,7 @@ T("下週劇本沒寫會列；寫了不列", () => {
   assert.deepStrictEqual(rows(L), ["2026-W52"]);
 });
 T("本週計畫：故事照藍圖、館藏照信仰線；範圍外的週不印", () => {
-  const L = { main: { core: { arc: { weeks: [{ week: "W52", 看得到: "抱枕", 懂了: "墊著", 看懂: "膝蓋" }] }, relics: { 信仰線: [{ week: "W52", 館藏日: "躺平經" }] } } }, extend: { weeks: { "2026-W52": {} } } };
+  const L = { main: { core: { arc: { weeks: [{ week: "W52", 看得到: "抱枕", 懂了: "墊著", 看懂: "膝蓋" }] }, relics: { line: [{ week: "2026-W52", title: "躺平經", step: "痕跡" }] } } }, extend: { weeks: { "2026-W52": {} } } };
   const s = weekPlan(L, "2026-W52");
   assert.ok(s.includes("抱枕") && s.includes("躺平經") && s.includes("劇本還沒寫"));
   assert.strictEqual(weekPlan(L, "2026-W50"), "");

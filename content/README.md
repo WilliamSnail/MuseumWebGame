@@ -112,6 +112,7 @@ content/
   "date": "2026-11-16",          // 正式週要寫：週一往後 day-1 天。備用週不寫
   "holiday": null,               // 節日的接口：寫節日的名字（之後接簽到分支的 holidayOf）
   "board": "失物招領箱出現在 B1；書架多了 2 本書。", // 公佈欄那則公告多的一行（44 字以內；遊戲會在前面加「第 N 天：」）
+  "boardImg": "museum_floorplan",  // 選填：公佈欄這週的公告附壹張圖（整週都在、點了放大）。只能寫 shared/story/core.js 的 BOARD_IMAGES 裡有的名字
   "books": [                     // 1–2 本
     { "id": "1a", "line": "lost", "title": "招領箱", "spine": "招領箱", "unlock": { "type": "now" },
       "pages": ["守夜的警衛在值班紀錄上寫：\n「凌晨三點，B1 樓梯口多了壹個木箱。」", "…"] },

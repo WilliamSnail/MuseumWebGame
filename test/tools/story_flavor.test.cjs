@@ -41,5 +41,36 @@ T("命令列：跑得起來、印出基準（不檢查數字，數字跟著劇�
   const text = String(execFileSync(process.execPath, [require("path").join(__dirname, "../../tools/content/story/flavor.cjs"), "--week", "2000-W01"], { encoding: "utf8" }));
   assert.ok(text.includes("基準"), text.slice(0, 200));
 });
+T("每天排程用：沒有佩佩的東西、週三館藏日沒放、週日看整週", () => {
+  const { dayFlavor, relicTitle } = require("../../tools/content/story/flavor.cjs");
+  assert.strictEqual(relicTitle("館藏日 d3：禁書《躺平經》。本經共壹頁"), "躺平經");
+  const plain = { books: [{ title: "值班表", text: "警衛換了新電池。" }] };
+  assert.ok(dayFlavor({ day: plain, weekday: 2 }).warnings.some(x => x.includes("沒有佩佩")));
+  const wed = { books: [{ title: "今日", text: "佩佩蹲著。" }] };
+  assert.ok(dayFlavor({ day: wed, weekday: 3, relic: "禁書《躺平經》" }).warnings.some(x => x.includes("館藏日")));
+  const wedOk = { books: [{ title: "躺平經", text: "佩佩說：不要站起來。" }] };
+  assert.ok(!dayFlavor({ day: wedOk, weekday: 3, relic: "禁書《躺平經》" }).warnings.some(x => x.includes("館藏日")));
+  const sun = dayFlavor({ day: wedOk, weekDays: { 7: wedOk }, weekday: 7 });
+  assert.ok(sun.warnings.some(x => x.includes("規則 14")) && sun.warnings.some(x => x.includes("規則 15")));
+  assert.deepStrictEqual(dayFlavor({ day: null, weekday: 2 }).warnings, []);
+});
+T("信仰線：一次一步、祂不能提早、links 要找得到", () => {
+  const { lineCheck } = require("../../tools/content/story/flavor.cjs");
+  const reg = { list: [{ id: "guard" }] }, map = { spots: [{ id: "m-sluice" }] };
+  const led = (line) => ({ taskGivers: [{ id: "clerk" }], mysteries: [{ id: "m-capital" }], main: { core: { relics: { line } } } });
+  assert.ok(lineCheck({}, reg, map).warnings[0].includes("還沒有"));
+  const ok = lineCheck(led([{ week: "2026-W52", title: "躺平經", step: "痕跡", links: ["guard", "m-sluice"] }, { week: "2026-W53", title: "手冊", step: "用具", links: ["clerk", "m-capital"] }]), reg, map);
+  assert.deepStrictEqual([ok.errors, ok.warnings], [[], []]);
+  assert.strictEqual(ok.reached, "用具");
+  assert.deepStrictEqual(Object.keys(ok.kinds).sort(), ["交代人", "設定", "謎", "館外"].sort());
+  const jump = lineCheck(led([{ week: "2026-W52", title: "a", step: "人", links: ["guard"] }]), reg, map);
+  assert.ok(jump.warnings.some(x => x.includes("一次只走一步")));
+  const early = lineCheck(led([{ week: "2026-W52", title: "a", step: "痕跡", links: ["guard"], text: "祂在看" }]), reg, map);
+  assert.ok(early.errors.some(x => x.includes("不能出現")));
+  const bad = lineCheck(led([{ week: "2026-W52", title: "a", step: "痕跡", links: ["沒有這個"] }]), reg, map);
+  assert.ok(bad.errors.some(x => x.includes("找不到")));
+  const none = lineCheck(led([{ week: "2026-W52", title: "a", step: "痕跡" }]), reg, map);
+  assert.ok(none.warnings.some(x => x.includes("沒有掛到")));
+});
 console.log(`story_flavor.test：${pass} 過，${fail} 沒過`);
 if (fail) process.exit(1);

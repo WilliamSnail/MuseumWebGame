@@ -61,6 +61,23 @@ export function overlay(kind, title, label, ic, onClose) {
   return { layer, frame, surface, foot, setTop, close };
 }
 
+// 公告的附圖：蓋滿整個畫面；點圖在「整張」和「放大」之間切換（手機上圖裡的字很小），放大時用手指拖著看
+function zoomImage(g) {
+  const img = h("img", { src: g.src, alt: g.alt, draggable: "false" });
+  const stage = h("div", { class: "nb-zoom-stage" }, img);
+  const layer = h("div", { class: "nb-layer nb-zoom", role: "dialog", "aria-label": g.alt });
+  const close = () => { layer.remove(); document.removeEventListener("keydown", onKey, true); };
+  const onKey = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  img.addEventListener("click", e => {
+    const r = img.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height; // 放大到剛剛點的地方
+    const on = layer.classList.toggle("big");
+    if (on) { stage.scrollLeft = fx * img.offsetWidth - stage.clientWidth / 2; stage.scrollTop = fy * img.offsetHeight - stage.clientHeight / 2; }
+  });
+  layer.append(h("div", { class: "nb-zoom-top" }, h("span", null, "點圖放大、再點縮回"), btn("關閉", close, "small")), stage);
+  document.body.append(layer);
+  document.addEventListener("keydown", onKey, true);
+}
+
 // 一則公告：釘在板子上的一張紙
 function sheet(n, today, close) {
   const st = noticeStatus(n, today);
@@ -88,6 +105,7 @@ function sheet(n, today, close) {
     h("div", { class: "nb-tags" }, (n.tags || []).map(t => h("span", { class: "nb-tag" + (t === "重要" ? " hot" : "") }, t)), st ? h("span", { class: "nb-tag st" }, st) : null),
     h("h3", null, n.title),
     h("p", { class: "nb-date" }, n.weekly ? "這壹週" : `${md(n.publish)} 發布`),
+    (n.images || []).map(g => h("button", { type: "button", class: "nb-img", onClick: () => zoomImage(g) }, h("img", { src: g.src, alt: g.alt, loading: "lazy" }), h("span", null, "附圖：點壹下放大"))),
     (n.sections || []).map(([name, lines]) => h("section", { class: "nb-sec" }, h("h4", null, `〓${name}〓`), lines.map(l => h("p", null, markText(l))))),
     n.cta ? h("div", { class: "nb-cta" }, btn([n.cta.label, " ", h("span", { "aria-hidden": "true" }, "→")], goCta, "primary")) : null);
 }
