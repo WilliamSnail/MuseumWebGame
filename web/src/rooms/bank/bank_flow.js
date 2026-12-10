@@ -187,8 +187,8 @@ export function flowPane(v, deps) {
   clearTimeout(timer);
   const tick = () => { if (!document.querySelector(".bank-flow")) return; if (document.hidden) { timer = setTimeout(tick, 45000); return; } deps.reload(); };
   timer = setTimeout(tick, 45000); // 即時：開著就每 45 秒重拿壹次（只在這個頁籤、分頁在前景；沒開這頁就不再排）
-  if (!F || !F.edges) return panel("金流", "今天 05:00 起", h("p", { class: "bank-empty" }, "今天的帳還沒開始記，等銀行把今天的第壹份帳結算好（每天 05:00 之後第壹個人進來時）就會有。"));
-  if (!F.edges.length) return panel("金流", "今天 05:00 起", h("p", { class: "bank-empty" }, "今天到目前沒有錢在動。"));
+  if (!F || !F.edges) return panel("經濟", "今天 05:00 起", h("p", { class: "bank-empty" }, "今天的帳還沒開始記，等銀行把今天的第壹份帳結算好（每天 05:00 之後第壹個人進來時）就會有。"));
+  if (!F.edges.length) return panel("經濟", "今天 05:00 起", h("p", { class: "bank-empty" }, "今天到目前沒有錢在動。"));
   const phone = typeof window !== "undefined" && window.innerWidth < 760, move = !still();
   const box = h("div", { class: "bank-flow" }), mapBox = h("div", { class: "bank-flow-map" }), side = h("div", { class: "bank-flow-side" });
   const pick = o => { SEL.e = o.e; SEL.n = o.n; draw(); };
@@ -268,5 +268,5 @@ export function flowPane(v, deps) {
   };
   draw();
   box.append(mapBox, side);
-  return panel("金流", "今天 05:00 起", box, h("p", { class: "bank-hint" }, "圓片跑的方向＝錢走的方向，線越粗今天流得越多。點金額小牌看來源；點方塊只看那個地方的進出。有 ▸ 的方塊（已知世界、各集團、佩佩博物館）點了放大一層，上面的路徑或「－」回上一層；電腦按住 Ctrl 滾輪、手機兩指分開／靠攏也能縮放。都是合計，不會列個別的人。"));
+  return panel("經濟", "今天 05:00 起", box, h("p", { class: "bank-hint" }, "圓片跑的方向＝錢走的方向，線越粗今天流得越多。點金額小牌看來源；點方塊只看那個地方的進出。有 ▸ 的方塊（已知世界、各集團、佩佩博物館）點了放大一層，上面的路徑或「－」回上一層；電腦按住 Ctrl 滾輪、手機兩指分開／靠攏也能縮放。都是合計，不會列個別的人。"));
 }

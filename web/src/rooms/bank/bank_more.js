@@ -12,7 +12,7 @@ export function pageSwitch(tab, v, offOf, pick, extra) { // extra：頁名那一
   const home = homeTab(tab);
   const items = home === "save" ? [["save", "存款"], ["loan", "借款"], ["bond", "館債"]]
     : home === "fx" && v.fxa ? [["fxa", "現貨（換匯）"], ["fx", "槓桿（做多、放空）"]]
-    : home === "report" || home === "flow" ? [["report", "財報"], ["flow", "金流"]] : null; // 這組只有手機畫（電腦側欄有金流）
+    : home === "report" || home === "cash" || home === "flow" ? [["report", "財報"], ["cash", "金流"], ["flow", "經濟"]] : null; // 這組只有手機畫（電腦側欄有金流）
   if (!items) return null;
   const title = LABELS[home] ? LABELS[home][0] : "財報";
   return h("div", { class: "bank-pagehead" + (items[0][0] === "report" ? " phone-only" : "") }, h("h2", { class: "bank-pagehead-t" }, title),
