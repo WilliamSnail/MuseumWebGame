@@ -85,7 +85,7 @@
 .bank-pageseg { box-sizing: border-box; height: 44px; padding: 1px; border: 1px solid rgba(214, 178, 94, .45); }
 .bank-pageseg-b { min-height: 40px; height: 40px; }
 .bank-pagehead-t { line-height: 44px; }
-.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main :is(.bank-btn, .bank-segs .bank-seg, .bk-chip) { box-sizing: border-box; min-height: 44px; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-segs .bank-seg { box-sizing: border-box; min-height: 44px; }
 @media (max-width: 760px) and (orientation: portrait) {
   .screen.onescreen-room.bank-onescreen > .bank-tabs { height: 44px; align-self: center; }
   .screen.onescreen-room.bank-onescreen > .bank-lead-bar.on { padding: 4px 8px; gap: 2px 10px; }
@@ -182,7 +182,7 @@
 
 /* 高度再收壹輪（翊文 12-10：「也有很多不合理高度」）。尺度：切換鈕 30（外框 36）、壹般按鈕 40、主要按鈕 40、行距 1.3 */
 .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-segs.kind:not(.unit) .bank-seg { height: 30px; min-height: 30px; padding-top: 0; padding-bottom: 0; }
-.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main :is(.bank-btn, .bk-chip) { min-height: 40px; }
+.screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main :is(.bank-btn, .bk-chip) { box-sizing: border-box; min-height: 40px; } /* 上面別再用 :is(…, .bank-segs .bank-seg) 帶到這兩個：權重會變高、把這行蓋掉（12-11） */
 .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sv .bank-sv-row { padding: 3px 6px; line-height: 1.3; }
 .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sv .bank-sv-row > div b { line-height: 1.3; }
 .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sv :is(.bank-sv-step, .bank-sv-n) { height: 36px; }
