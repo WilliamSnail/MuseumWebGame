@@ -99,12 +99,6 @@ const retStats = (ret30, retAll, dd) => [stat("近 30 天", pct(ret30), tone(ret
 // 基金卡的頭：名字和小字在左，價值和報酬在右（翊文 12-10 參考圖）
 const cardHead = (name, sub, value, ret, retLabel) => h("header", { class: "bank-fc-head" }, h("div", null, h("b", null, name), h("small", null, sub)),
   h("div", { class: "bank-fc-val" }, value != null ? h("b", null, value) : null, ret != null ? h("span", { class: tone(ret) }, `${retLabel || ""}${ret > 0 ? "▲" : ret < 0 ? "▼" : "－"} ${(Math.abs(ret) * 100).toFixed(1)}%`) : null));
-// 我持有的基金總值：每檔的市值加起來；報酬＝總市值對「照各檔報酬回推的本金」
-function totalCard(fs2) {
-  if (!fs2.length) return null;
-  const worth = fs2.reduce((a, f) => a + fundWorth(f), 0), base = fs2.reduce((a, f) => a + (1 + (f.ret || 0) > 0 ? fundWorth(f) / (1 + (f.ret || 0)) : 0), 0), ret = base > 0 ? worth / base - 1 : 0;
-  return h("div", { class: "bank-fc-total" }, h("div", null, h("span", null, "我持有的基金總值"), h("b", null, fmt(worth))), h("em", { class: tone(ret) }, `${ret > 0 ? "▲ +" : ret < 0 ? "▼ −" : ""}${(Math.abs(ret) * 100).toFixed(2)}%`));
-}
 const holdList = (hold, empty) => (hold.length ? h("ul", { class: "bank-cp-hold" }, hold.map(x => h("li", null, h("b", null, nameOf(x.id)), h("span", null, shares(x.n)), h("em", null, fmt(x.value))))) : empty ? h("p", { class: "bank-meta sm" }, empty) : null);
 const levList = lev => (lev.length ? h("ul", { class: "bank-cp-hold" }, lev.map(p => h("li", null, h("b", null, nameOf(p.id), h("i", { class: "bank-dir " + p.side }, sideText(p))), h("span", null, `保證金 ${fmt(p.margin)}`), h("em", { class: tone(p.eq - p.margin) }, fmt(p.eq))))) : null);
 const bars = rows => h("ul", { class: "bank-cp-bars" }, rows.map(([name, f]) => h("li", null, h("span", null, name), h("i", { "aria-hidden": "true" }, h("u", { style: { width: Math.min(100, f * 100) + "%" } })), h("b", null, share(f)))));
@@ -250,28 +244,73 @@ function findPane(kit, v, R) {
     leads.length ? h("div", { class: "bank-cp-leads" }, leads.map(x => {
       const f = mine.get(x.uid), nav = navLast(x);
       return h("article", { class: "bank-cp-lead" },
-        cardHead([fundShort(x), " ", riskTag(x)], `${fmt(x.followers)} 人持有${nav != null ? `・淨值 ${nav.toFixed(1)}` : ""}・最大回檔 ${(Math.abs(x.dd || 0) * 100).toFixed(1)}%`, null, x.retAll, "全部 "),
+        cardHead([fundShort(x), " ", fundTags(fundView(x), riskTag(x))], `${fmt(x.followers)} 人持有${nav != null ? `・淨值 ${nav.toFixed(1)}` : ""}・最大回檔 ${(Math.abs(x.dd || 0) * 100).toFixed(1)}%`, null, x.retAll, "全部 "),
+        x.desc ? h("p", { class: "bank-fp-desc" }, x.desc) : null,
         h("p", { class: "bank-fc-30" }, "近 30 天 ", h("b", { class: tone(x.ret30) }, pct(x.ret30))),
         h("p", { class: "bank-cp-top" }, x.spot.length ? mix(x).slice(0, 3).map(([n, p]) => h("span", null, n, h("b", null, share(p)))) : h("span", null, "現在全是現金"), x.lev.length ? h("span", { class: "lev" }, `槓桿 ${x.lev.length} 筆`) : null),
         h("div", { class: "bank-cp-acts" }, btn("看明細 →", () => leadDetail(kit, v, cfg, x, f), "bank-btn"),
-          f ? btn("已持有 →", () => { UI.copyView = "mine"; rerender(); }, "bank-btn") : btn("申購", () => subForm(kit, v, cfg, x, null), "bank-btn gold", { disabled: full ? true : null })));
+          f ? btn("已持有 →", () => { UI.copyView = "mine"; rerender(); }, "bank-btn") : btn("立即申購", () => subForm(kit, v, cfg, x, null), "bank-btn gold", { disabled: full ? true : null })));
     })) : h("p", { class: "bank-empty-dark" }, "現在還沒有人開「開放申購」。你可以到「我管的基金」當第壹位。"),
     full ? h("p", { class: "bank-why" }, `你已經持有 ${cfg.maxFollow} 檔，全部贖回壹檔才能再申購別檔。`) : null,
     h("p", { class: "bank-meta sm" }, `基金賺到創新高的部分，週結時抽 ${cfg.feePct}% 績效費給經理人。虧了不抽。`));
 }
 
-// ---------- 我持有的基金 ----------
+// ---------- 我持有的基金（翊文 12-10 參考圖：左列表、右操作卡） ----------
+// 列和操作卡只吃 { name, house, kind, desc, value, chg } 這個形狀；館方基金接資料時不用動版面
+const fundView = f => ({ name: fundShort(f), house: !!f.house, kind: f.kind || null, desc: f.desc || "", value: fundWorth(f), chg: f.ret });
+const fundTags = (x, risk) => [x.house ? h("em", { class: "bank-fp-tag house" }, "館方") : null, x.kind ? h("em", { class: "bank-fp-tag" }, x.kind) : risk];
+const chgTag = chg => (chg == null ? null : h("span", { class: "bank-fp-chg " + (tone(chg) || "") }, `${chg > 0 ? "▲ +" : chg < 0 ? "▼ −" : "－ "}${(Math.abs(chg) * 100).toFixed(1)}%`));
+function fundRow(f, on, pick) {
+  const x = fundView(f);
+  return h("li", null, h("button", { type: "button", class: "bank-fp-row" + (on ? " on" : "") + (f.end ? " end" : ""), "aria-pressed": String(on), onClick: pick },
+    h("span", { class: "bank-fp-who" }, h("b", null, x.name, " ", fundTags(x, riskTag(f))), h("small", null, f.end ? "正在結束，等開盤賣完" : x.desc || (f.stop ? `停損 ${f.stop}%` : "沒有設停損"))),
+    h("span", { class: "bank-fp-val" }, h("b", null, fmt(x.value)), chgTag(x.chg)),
+    h("span", { class: "bank-fp-go" }, "申購／贖回")));
+}
+const STEP = 100000;
+function opCard(kit, v, cfg, f) {
+  const x = fundView(f), min = minSub(cfg), fee = minFee(cfg), has = (f.units || 0) > 0;
+  let amt = Number.isFinite(UI.fundAmt) ? UI.fundAmt : 500000;
+  const input = h("input", { type: "text", inputmode: "numeric", class: "bank-fp-input", "aria-label": "申購或贖回的金額（籌碼）", value: fmt(amt) });
+  const hint = h("p", { class: "bank-hint", role: "status" });
+  const lines = more => [["金額", fmt(amt)], ["進出費至少", `${fee}%`], ["成交", "開盤後照淨值"]].concat(more || []);
+  const buy = btn("單筆申購", () => {
+    if (firstSub(f)) { subForm(kit, v, cfg, f, f); return; }
+    const n = amt;
+    ask(`申購 ${x.name}`, `你手上有 ${fmt(v.cash)} 籌碼。`, lines(), "確認申購", () => send({ op: "sub", uid: f.uid, amt: n }));
+  }, "bank-btn gold");
+  const sell = btn("申請贖回", () => {
+    const n = amt, all = n >= x.value;
+    ask(`贖回 ${x.name}`, `市值 ${fmt(x.value)}・${unitText(f.units)} 單位。`, [["贖回", all ? "全部" : fmt(n)], ["進出費至少", `${fee}%`], ["績效費", `賺到創新高的部分抽 ${cfg.feePct}%`]], "確認贖回", () => send(all ? { op: "red", uid: f.uid, all: true } : { op: "red", uid: f.uid, amt: n }));
+  }, "bank-btn");
+  const sync = () => {
+    UI.fundAmt = amt;
+    const noBuy = f.end || amt < min || amt > v.cash, noSell = f.end || !has || amt < 1;
+    buy.disabled = !!noBuy; sell.disabled = !!noSell;
+    hint.textContent = f.end ? "這檔正在結束，不能再申購、贖回。" : amt < min ? `最少申購 ${fmt(min)}。` : amt > v.cash ? `籌碼不夠申購，最多 ${fmt(v.cash)}。` : amt >= x.value && has ? "按贖回就是全部贖回。" : "";
+  };
+  const set = n => { amt = Math.max(0, Math.floor(n) || 0); input.value = fmt(amt); sync(); };
+  input.addEventListener("input", () => { amt = Math.floor(Number(input.value.replace(/\D/g, "")) || 0); sync(); });
+  input.addEventListener("change", () => set(amt));
+  const step = (t, d, label) => h("button", { type: "button", class: "bank-fp-step", "aria-label": label, onClick: () => set(amt + d) }, t);
+  const chip = (t, n) => h("button", { type: "button", class: "bank-cp-chip", onClick: () => set(n) }, t);
+  sync();
+  return h("section", { class: "bank-fp-op" },
+    h("header", null, h("b", null, x.name), h("small", null, `持有 ${fmt(x.value)}`)),
+    h("div", { class: "bank-fp-amt" }, h("label", null, h("span", null, "申購／贖回金額（籌碼）"), input), step("－", -STEP, "減十萬"), step("＋", STEP, "加十萬")),
+    h("div", { class: "bank-cp-chips" }, chip("最少", min), has ? chip("持有的壹半", x.value / 2) : null, has ? chip("全部持有", x.value) : null),
+    h("div", { class: "bank-fp-acts" }, buy, sell), hint, pendBox(f),
+    h("div", { class: "bank-fp-more" }, h("details", { class: "bank-fc-more" }, h("summary", null, "明細"), h("div", { class: "bank-cp-stats small" }, stat("單位", unitText(f.units)), stat("淨值", f.nav != null ? (+f.nav).toFixed(2) : "—"), stat("申購總額", fmt(f.put)), stat("最高水位", fmt(f.hwm)), stat("付過績效費", fmt(f.paid)), stat("停損", f.stop ? `${f.stop}%` : "不設"))),
+      h("button", { type: "button", class: "bank-cp-chip", disabled: f.end ? true : null, onClick: () => stopPop(kit, f) }, f.stop ? `停損 ${f.stop}%` : "設停損")));
+}
+const rulesCard = cfg => h("section", { class: "bank-fp-rules" }, h("header", null, h("b", null, "申贖手續費與規則"), h("small", null, `進出費至少 ${minFee(cfg)}%・績效費 ${cfg.feePct}%`)),
+  h("p", null, "績效費只抽你賺到創新高的部分。不是馬上成交：等基金持有的市場開盤，照開盤後的淨值成交，成交前可以取消。"));
 function minePane(kit, v, R) {
-  const cfg = R.copy.cfg, fs = holdsOf(R);
-  return kit.panel("我持有的基金", fs.length ? `${fs.length}${cfg.maxFollow ? `／${cfg.maxFollow}` : ""} 檔` : "還沒有",
-    fs.length ? h("div", { class: "bank-cp-leads" }, fs.map(f => h("article", { class: "bank-cp-follow" + (f.end ? " end" : "") },
-      cardHead([fundShort(f), " ", riskTag(f)], f.end ? "正在結束，等開盤賣完" : f.stop ? `停損 ${f.stop}%` : "沒有設停損", fmt(fundWorth(f)), f.ret),
-      h("details", { class: "bank-fc-more" }, h("summary", null, "明細"), h("div", { class: "bank-cp-stats small" }, stat("單位", unitText(f.units)), stat("淨值", f.nav != null ? (+f.nav).toFixed(2) : "—"), stat("申購總額", fmt(f.put)), stat("最高水位", fmt(f.hwm)), stat("付過績效費", fmt(f.paid)), stat("停損", f.stop ? `${f.stop}%` : "不設"))),
-      pendBox(f),
-      h("div", { class: "bank-cp-acts" }, btn("再申購", () => subForm(kit, v, cfg, f, f), "bank-btn gold", { disabled: f.end ? true : null }),
-        btn("贖回", () => sellPop(kit, f, cfg), "bank-btn", { disabled: f.end || !((f.units || 0) > 0) ? true : null }),
-        btn("停損", () => stopPop(kit, f), "bank-btn", { disabled: f.end ? true : null }))))) :
-      [h("p", { class: "bank-empty-dark" }, "挑壹檔館友管的基金申購，錢會跟著經理人買賣。"), h("div", { class: "bank-cp-acts" }, btn("找基金 →", () => { UI.copyView = "find"; rerender(); }, "bank-btn gold"))]);
+  const cfg = R.copy.cfg, fs = holdsOf(R), sel = fs.find(f => f.uid === UI.fundSel) || fs[0];
+  const list = kit.panel("目前持有基金", "開盤時照淨值成交",
+    fs.length ? h("ul", { class: "bank-fp-list" }, fs.map(f => fundRow(f, f === sel, () => { UI.fundSel = f.uid; rerender(); })))
+      : [h("p", { class: "bank-empty-dark" }, "還沒有基金。挑壹檔申購，錢會跟著經理人買賣。"), h("div", { class: "bank-cp-acts" }, btn("到基金市場 →", () => { UI.copyView = "find"; rerender(); }, "bank-btn gold"))]);
+  return h("div", { class: "bank-fp-two" }, list, h("div", { class: "bank-fp-side" }, sel ? opCard(kit, v, cfg, sel) : null, rulesCard(cfg)));
 }
 
 // ---------- 我管的基金 ----------
@@ -302,16 +341,16 @@ export function copyPane(v, kit) {
   if (stale()) load();
   const R = C.r;
   if (!R || !R.copy || !R.leads) return msg(C.err || "正在拿基金資料……", !!C.err);
-  const n = holdsOf(R).length;
-  const phone = window.innerWidth < 761 || window.innerHeight < 501;
-  const views = [["mine", n ? `我的基金（${n}）` : "我的基金"]].concat(phone ? [["find", "基金市場"]] : [], [["lead", !phone && R.copy.lead && R.copy.lead.on ? "我管的・開放中" : "我管的"]]);
-  const def = phone ? (n ? "mine" : "find") : n || !R.copy.lead ? "mine" : "lead";
+  const hs = holdsOf(R), n = hs.length;
+  const views = [["mine", n ? `我的基金（${n} 檔）` : "我的基金"], ["find", "基金市場"], ["lead", "我管的"]];
+  const def = n ? "mine" : R.copy.lead && R.copy.lead.on ? "lead" : "find";
   const cur = views.some(x => x[0] === UI.copyView) ? UI.copyView : def;
   const sw = kit.seg(views, cur, k => { UI.copyView = k; rerender(); }, "kind bk-kinds bank-cp-views");
-  const pane = cur === "find" ? findPane(kit, v, R) : cur === "lead" ? leadPane(kit, v, R) : minePane(kit, v, R);
-  const total = totalCard(holdsOf(R));
-  if (phone) return h("div", { class: "bank-cols bank-cp phone" }, total, sw, pane);
-  return h("div", { class: "bank-cols bank-cp" }, h("div", { class: "bank-stack" }, findPane(kit, v, R)), h("div", { class: "bank-stack" }, total, sw, pane));
+  const worth = hs.reduce((a, f) => a + fundWorth(f), 0), base = hs.reduce((a, f) => a + (1 + (f.ret || 0) > 0 ? fundWorth(f) / (1 + (f.ret || 0)) : 0), 0);
+  const head = h("div", { class: "bank-fp-head" }, h("h3", null, "基金投資"), sw,
+    n ? h("p", { class: "bank-fp-total" }, h("span", null, "持有基金總值"), h("b", null, fmt(worth)), chgTag(base > 0 ? worth / base - 1 : 0)) : null);
+  const pane = cur === "find" ? h("div", { class: "bank-fp-market" }, findPane(kit, v, R)) : cur === "lead" ? leadPane(kit, v, R) : minePane(kit, v, R);
+  return h("div", { class: "bank-cols bank-cp bank-fp" }, head, pane);
 }
 
 // ---------- 館友證：同一個開關＋「開放申購・N 人持有」 ----------
@@ -353,7 +392,7 @@ export function copyHelp() {
       "壹次最多贖回基金淨值的 25%，超過的照下單順序排到下壹個開盤。贖回可以壹部分，也可以全部。"]],
     ["停損", [
       `申購時設停損（預設 ${K.stopPct}%，填 0 不設）：你在這檔的價值掉到投入的這麼多 %，就自動排壹筆全部贖回，開盤成交。所以停損價和成交價之間的跳空是你自己的。`,
-      "之後可以在「我持有的基金」按「停損」改。"]],
+      "之後可以在「我的基金」選那檔，按「停損」改。"]],
     ["績效費", [
       `每週壹換日和贖回時結算：你的價值超過「最高水位」的部分，抽 ${K.feePct}% 給經理人。虧了不抽。`,
       "最高水位壹開始是你申購的錢，再申購就壹起加；抽完之後水位升到新的高點，賠掉的要先賺回來才會再抽。",
