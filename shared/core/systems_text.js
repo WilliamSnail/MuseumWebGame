@@ -809,3 +809,17 @@ export const VOTE_TEXT = {
     noChange: "只能改 {n} 次票，已經改過了。",
   },
 };
+// 館友證的廳徽章（12-10 翊文：九枚風格貼紙「館友證的廳徽章」「在那個廳做過壹件代表的事」；規則在 shared/social/room_badges.js）。新的字是草稿，Yuga 可以改
+export const ROOM_BADGE_TEXT = {
+  title: "廳徽章",
+  hint: "在每個廳做過壹件代表的事，就貼上壹枚。不發獎勵，只是收集。",
+  lobby: { name: "大廳", need: "跟其他館友同時在館壹次" },
+  codex: { name: "圖鑑", need: "收滿圖鑑的壹整列" },
+  office: { name: "館長室", need: "買過第壹個升級" },
+  hall: { name: "展廳", need: "辦過壹次展，有旅客來看" },
+  board: { name: "公佈欄", need: "點開讀過壹則公告" },
+  fusion: { name: "融合", need: "融合成功壹次" },
+  cellar: { name: "地下收藏庫", need: "走完地下壹整層" },
+  gallery: { name: "畫廊", need: "買或賣過壹幅畫" },
+  casino: { name: "賭場", need: "坐上牌桌打完壹局" },
+};

@@ -25,6 +25,7 @@ import { limitedBox, limitedCount, limitedInfo, ownsLimited, stockOf, wornDeco }
 import { storyState } from "../story/state.js";
 import { UNDERSTAND_LAYERS } from "../story/clues.js";
 import { casCleanSouvenirs, casCleanTitle } from "../casino/wallet.js";
+import { roomBadgesView } from "./room_badges.js";
 
 // 收線那天讀懂的 id 是「u-」加謎的 id（tools/content/day/day_check.cjs 會擋）。讀懂這件之後館友證多壹格空白：沒有名字、按了沒反應，不算進件數。
 export const PASS_BLANK_AFTER = "u-m-count";
@@ -260,6 +261,7 @@ export function passView(P, o = {}) {
       have: lim.have, total: lim.total,
       items: LIMITED_ITEMS.map(it => { const x = limitedInfo(it.id), own = it.kind === "mat" ? free || !!limitedBox(P).got[it.id] : ownsLimited(P, it.id); return { id: it.id, name: x.name, kindName: x.kindName, own, desc: own ? x.desc : "", origin: own ? x.origin : "", worn: it.kind === "deco" && wornDeco(P, it.slot) === it.id, kind: it.kind, n: it.kind === "mat" && !free ? stockOf(P, it.opt) : null }; }), // n：材料剩幾份（不是材料、自由模式是 null）
     },
+    roomBadges: roomBadgesView(P, o, free), // 廳徽章（12-10）：o.casinoSt 給了才知道賭場那枚
     ach: { have: BADGES.filter(b => P.badges && P.badges[b.id]).length, total: BADGES.length, list: BADGES.map(b => ({ id: b.id, name: b.name, got: (P.badges && P.badges[b.id]) || null })) },
   };
 }
