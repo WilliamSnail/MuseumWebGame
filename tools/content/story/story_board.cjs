@@ -7,7 +7,8 @@ const fs = require("fs"), path = require("path");
 const { load } = require("./player_text.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const QUIET_WEEKS = 3; // 在用的線超過這麼多週沒出現就提醒
-const weekNo = w => { const m = /^(\d{4})-W(\d{2})$/.exec(w || ""); return m ? +m[1] * 52 + +m[2] : null; };
+// ISO 週換成連續的號碼（有 53 週的年也不會跟隔年第一週撞在一起）
+const weekNo = w => { const m = /^(\d{4})-W(\d{2})$/.exec(w || ""); if (!m) return null; const jan4 = Date.UTC(+m[1], 0, 4), mon = jan4 - ((new Date(jan4).getUTCDay() + 6) % 7) * 864e5; return Math.round((mon + (+m[2] - 1) * 6048e5) / 6048e5); };
 
 function board({ rows, registry, today, nowWeek }) {
   const lines = [], warnings = [];
@@ -25,6 +26,17 @@ function board({ rows, registry, today, nowWeek }) {
   }
   return { lines, warnings };
 }
+// 支線（帳本 sideArcs）：沒停掉的，要在這週或之後排得到一步
+function arcLines(ledger, nowWeek) {
+  const lines = [], warnings = [];
+  for (const a of ((ledger.sideArcs || {}).list || [])) {
+    if (a.stop) continue;
+    const next = Object.keys(a.plan || {}).sort().find(w => w >= nowWeek) || null;
+    lines.push({ id: a.id, name: a.name, next, what: next ? a.plan[next] : "" });
+    if (!next) warnings.push(`${a.id}：支線沒有排下一步（排進 sideArcs 的 plan，或寫 stop 和原因）`);
+  }
+  return { lines, warnings };
+}
 // 同一個謎，各處寫的收線週要一樣
 function closeIssues(ledger) {
   const errors = [], closeBy = new Map((ledger.mysteries.list || []).map(m => [m.id, m.closeBy]));
@@ -39,10 +51,11 @@ function checkAll(o = {}) {
   const t = load(o);
   const registry = o.registry || JSON.parse(fs.readFileSync(path.join(ROOT, "content", "story", "registry.json"), "utf8"));
   const r = board({ rows: t.rows, registry, today: t.today, nowWeek: t.G.isoWeek(t.today) });
-  return { ...r, errors: closeIssues(t.ledger) };
+  const a = arcLines(t.ledger, t.G.isoWeek(t.today));
+  return { ...r, arcs: a.lines, warnings: r.warnings.concat(a.warnings), errors: closeIssues(t.ledger) };
 }
 
-module.exports = { board, closeIssues, checkAll, QUIET_WEEKS };
+module.exports = { board, arcLines, closeIssues, checkAll, QUIET_WEEKS };
 
 if (require.main === module) {
   const r = checkAll();
@@ -51,6 +64,7 @@ if (require.main === module) {
   if (!process.argv.includes("--strict")) {
     r.lines.sort((a, b) => (b.quiet === null ? 99 : b.quiet) - (a.quiet === null ? 99 : a.quiet))
       .forEach(l => console.log(`${l.name}（${l.id}）${l.status}　收：${l.payoff || "—"}\n  最後看到：${at(l.last)}${l.quiet ? `（${l.quiet} 週前）` : ""}\n  下一次：${l.next ? at(l.next) + "［未上線］" : "劇本裡沒有"}`));
+    r.arcs.forEach(a => console.log(`支線 ${a.name}（${a.id}）下一步：${a.next ? a.next + "　" + a.what : "沒排"}`));
     console.log("");
   }
   r.warnings.forEach(x => console.log("警告 " + x));

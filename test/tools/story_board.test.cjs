@@ -1,6 +1,6 @@
 // 線的總表和「新拼圖」檢查（tools/content/story/story_board.cjs、read_check.cjs，12-11）
 const assert = require("assert");
-const { board, closeIssues } = require("../../tools/content/story/story_board.cjs");
+const { board, arcLines, closeIssues } = require("../../tools/content/story/story_board.cjs");
 const { before } = require("../../tools/content/story/player_text.cjs");
 const { checkScript } = require("../../tools/content/story/read_check.cjs");
 let pass = 0, fail = 0;
@@ -34,6 +34,21 @@ T("新拼圖：沒寫、翻不到舊句都擋；翻得到就過；只看更早�
   assert.ok(checkScript(L({ fact, flips: "手套又掛出來了" }), rows).some(x => x.includes("找不到")), "同一週的不算舊句");
   assert.deepStrictEqual(checkScript(L({ fact, flips: "牠壹直沒有站起來" }), rows), []);
   assert.strictEqual(before(rows, "2026-W51").length, 1);
+});
+T("禁書掛上架週：還沒上架的也算在它那一週，跟書同名的看懂跟著走", () => {
+  const { load } = require("../../tools/content/story/player_text.cjs");
+  const G = require("../load_shared.cjs").load();
+  const rs = load({ G, today: "2026-12-01", ledger: { extend: { weeks: {} } } }).rows;
+  const late = G.BOOK_SEQUELS.find(b => b.need === "from:2026-12-23");
+  const mine = rs.filter(r => r.on === "2026-12-23");
+  assert.ok(late && mine.length && mine.every(r => r.week === "2026-W52" && !r.live));
+  assert.ok(!before(rs, "2026-W52").some(r => r.on === "2026-12-23"));
+  assert.ok(before(rs, "2026-W53").some(r => r.on === "2026-12-23"));
+});
+T("支線：停掉的不列，沒排下一步的提醒", () => {
+  const r = arcLines({ sideArcs: { list: [{ id: "a", plan: { "2026-W53": "x" } }, { id: "b", plan: { "2026-W40": "x" } }, { id: "c", stop: "不走了" }] } }, "2026-W51");
+  assert.deepStrictEqual(r.lines.map(l => l.id), ["a", "b"]);
+  assert.strictEqual(r.warnings.length, 1);
 });
 
 console.log(`線的總表和新拼圖：${pass} 過，${fail} 沒過`);

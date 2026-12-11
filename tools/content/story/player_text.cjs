@@ -3,7 +3,8 @@
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..", "..");
-const WHERE = { recap: "前情", board: "公佈欄", adds: "房間", show: "今日特展", books: "書", understand: "讀懂", daily: "任務", market: "市場" };
+const WHERE = { recap: "前情", board: "公佈欄", adds: "房間", show: "今日特展", books: "書", understand: "讀懂", daily: "任務", market: "市場", casino: "賭場", weeklyWords: "週任務", voteBoard: "投票榜" };
+const WEEK_WHERE = { casino: "賭場", anomaly: "異狀", summary: "本週", question: "本週", events: "活動" };
 const SKIP = /^(id|clue|need|svg|art|img|boardImg|layer|san|line|type|kind|vote|check|reward|foe|f|after|spine|key|unit|giver|on|see|date|room)$/;
 
 const strings = (v, out) => {
@@ -13,10 +14,15 @@ const strings = (v, out) => {
   return out;
 };
 
-// 每日檔：已經寫出來的就算玩家看得到
+// 每日檔和 week.json：已經寫出來的就算玩家看得到
 function dayRows(weeksDir) {
   const rows = [];
   for (const w of fs.readdirSync(weeksDir).filter(x => /^\d{4}-W\d{2}$/.test(x)).sort()) {
+    const wf = path.join(weeksDir, w, "week.json");
+    if (fs.existsSync(wf)) {
+      const wk = JSON.parse(fs.readFileSync(wf, "utf8"));
+      for (const [k, where] of Object.entries(WEEK_WHERE)) strings(wk[k], []).forEach(text => rows.push({ week: w, day: 0, where, text, live: true }));
+    }
     for (let d = 1; d <= 7; d++) {
       const f = path.join(weeksDir, w, `d${d}.json`);
       if (!fs.existsSync(f)) continue;
@@ -39,16 +45,16 @@ function scriptRows(ledger, have) {
   });
   return rows;
 }
-// 已經上架的禁書和固定看懂。G＝test/load_shared.cjs 載出來的 shared
+// 禁書和固定看懂，全部列出、各掛上架週（跟禁書同名的看懂用那本的日期）。live＝今天看得到；「某週以前」交給 before()
 function bookRows(G, today) {
-  const rows = [];
+  const rows = [], dates = new Map();
   (G.BOOK_SEQUELS || []).forEach(b => {
     const from = /^from:(\d{4}-\d{2}-\d{2})$/.exec(b.need || "");
-    if (from && from[1] > today) return;
-    const week = from ? G.isoWeek(from[1]) : "常設";
-    strings(b, []).forEach(text => rows.push({ week, day: 0, where: "禁書", text, live: true }));
+    const at = from ? { week: G.isoWeek(from[1]), live: from[1] <= today, on: from[1] } : { week: "常設", live: true };
+    dates.set(b.id, at);
+    strings(b, []).forEach(text => rows.push({ ...at, day: 0, where: "禁書", text }));
   });
-  (G.UNDERSTAND_TEXT || []).forEach(u => rows.push({ week: "常設", day: 0, where: "看懂", text: u.text, live: true }));
+  (G.UNDERSTAND_TEXT || []).forEach(u => rows.push({ ...(dates.get(u.id) || { week: "常設", live: true }), day: 0, where: "看懂", text: u.text }));
   return rows;
 }
 function load(o = {}) {

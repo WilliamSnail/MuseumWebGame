@@ -189,8 +189,9 @@ function scriptPacket(week, file) {
   // 第三份：這週以前玩家看得到的全部（含上架的禁書和看懂），給沒看過帳本的讀者查爆雷、打架、同一招
   const P = require("./player_text.cjs"), t = P.load({ ledger: L });
   out.push(path.join(dir, week + "_至今.txt"));
-  const so = P.before(t.rows, week).map(r => `${r.week}${r.day ? " d" + r.day : ""} ${r.where}：${r.text}`).join("\n");
-  fs.writeFileSync(out[0], full); fs.writeFileSync(out[1], skip); fs.writeFileSync(out[2], `# 玩家到這週以前看得到的全部\n${so}\n\n# 這週（要審的）\n${show(s, DAYS)}\n`);
+  // 這週中途才上架的禁書也列出來（標上架日），查爆雷用
+  const so = P.before(t.rows, week).concat(t.rows.filter(r => r.week === week && r.on)).map(r => `${r.week}${r.day ? " d" + r.day : ""}${r.week === week ? "（" + r.on + " 上架）" : ""} ${r.where}：${r.text}`).join("\n");
+  fs.writeFileSync(out[0], full); fs.writeFileSync(out[1], skip); fs.writeFileSync(out[2], `# 玩家到這週以前看得到的（每日檔、週檔、禁書、看懂；章節書、地下、舊展品不在內）\n${so}\n\n# 這週（要審的）\n${show(s, DAYS)}\n`);
   const problems = [...checkScript({ extend: { weeks: { [week]: { script: s } } } }, t.rows), ...require("../day/week_check.cjs").scriptLengthIssues({ extend: { weeks: { [week]: { ...weeks[week], script: s } } } })];
   return { out, problems };
 }
