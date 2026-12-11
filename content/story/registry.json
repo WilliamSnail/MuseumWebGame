@@ -227,7 +227,7 @@
         "最後壹號"
       ],
       "status": "live",
-      "payoff": "2026-W53"
+      "payoff": "2026-W53 d6"
     },
     {
       "id": "duty-roster",
@@ -248,7 +248,7 @@
         "代為保管"
       ],
       "status": "live",
-      "payoff": "2026-W53"
+      "payoff": "2026-W53 d5"
     },
     {
       "id": "chair-dent",
@@ -377,7 +377,7 @@
         "壹位"
       ],
       "status": "live",
-      "payoff": "2026-W53"
+      "payoff": "2027-W05"
     },
     {
       "id": "proxy-holder",
@@ -405,6 +405,18 @@
       ],
       "status": "planted",
       "payoff": "2027-W06"
+    },
+    {
+      "id": "closing-song",
+      "name": "閉館歌；有人叫名字不能應",
+      "kind": "規矩",
+      "file": "content/story/帳本.json",
+      "words": [
+        "閉館歌",
+        "應聲"
+      ],
+      "status": "live",
+      "payoff": "2027-W09"
     }
   ]
 }
