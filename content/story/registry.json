@@ -1,41 +1,410 @@
 {
   "說明": "故事設定追蹤表（翊文 12-06：各種故事設定都要有結構性方法追蹤並補足）。每個設定一列：id、name、kind（人／物／地方／規矩／數字）、words（內容裡找這些字，找得到才算出現）、status（planted 種下、live 在用、paid 收了、dropped 不收了）、payoff（收線的週，例 2026-W51 或 2026-W51 d2；或「不收：原因」）。檢查在 tools/content/day/registry_check.cjs（npm test 會跑）：登記了卻從來沒出現、收線的週已過卻沒收、W49 起內容裡出現沒登記的 3 位數以上數字，都會擋。寫新的設定（新的人、物、數字、規矩）時，先在這裡加壹列。只寫看得到的字，謎底不寫在這裡（repo 是公開的）。",
   "list": [
-    { "id": "accountant", "name": "會計", "kind": "人", "words": ["會計"], "status": "live", "payoff": "2026-W50 d2" },
-    { "id": "guard", "name": "守夜的警衛", "kind": "人", "words": ["警衛"], "status": "live", "payoff": "2026-W50 d5" },
-    { "id": "first-collector", "name": "第壹位收藏者", "kind": "人", "words": ["第壹位收藏者"], "status": "live", "payoff": "2026-W50 d6" },
-    { "id": "lost-note-hand", "name": "招領單上又小又整齊的字", "kind": "物", "words": ["招領單"], "status": "live", "payoff": "2026-W50 d1" },
-    { "id": "hollow-stamp", "name": "空心的圓章", "kind": "物", "words": ["空心的圓章", "空心圓章", "空心的圓"], "status": "paid", "payoff": "2026-W49 d5" },
-    { "id": "square-stamp", "name": "缺壹角的方章、空著的承辦人欄", "kind": "物", "words": ["方章", "承辦人"], "status": "live", "payoff": "2027-W01" },
-    { "id": "grant-doc", "name": "撥款公文（單位寫壹位）", "kind": "物", "words": ["撥款公文"], "status": "paid", "payoff": "2026-W49 d6" },
-    { "id": "num-472", "name": "號碼 472／4728／4729", "kind": "數字", "words": ["472", "4728", "4729"], "status": "live", "payoff": "2026-W51 d2" },
-    { "id": "letter-count", "name": "地板縫的信：多出 參、貳、壹、零", "kind": "數字", "words": ["「多出"], "status": "live", "payoff": "2026-W50 d6" },
-    { "id": "floor-crack", "name": "地板縫、水聲八下停九下", "kind": "規矩", "words": ["地板縫", "八下"], "status": "live", "payoff": "不收：每週都會有的氣氛，卷二續用" },
-    { "id": "answer-pen", "name": "筆（滾到你這邊、交還那支筆）", "kind": "物", "words": ["那支筆", "筆滾"], "status": "live", "payoff": "2026-W51 d2" },
-    { "id": "night-stamp", "name": "夜班欄的「守」章", "kind": "物", "words": ["「守」"], "status": "live", "payoff": "2026-W50 d7" },
-    { "id": "three-grid", "name": "三格表（前壹位、名牌、後壹位）", "kind": "物", "words": ["三格表", "三格"], "status": "live", "payoff": "2026-W50 d7" },
-    { "id": "nameplate", "name": "櫃台上的空白名牌", "kind": "物", "words": ["名牌"], "status": "live", "payoff": "2026-W50 d7" },
-    { "id": "flashlight", "name": "警衛的手電筒（遺物）", "kind": "物", "words": ["手電筒"], "status": "live", "payoff": "2026-W50 d5" },
-    { "id": "catalog", "name": "《地下收藏目錄》最後壹號", "kind": "物", "words": ["地下收藏目錄", "目錄最後壹號", "目錄"], "status": "live", "payoff": "2026-W50 d6" },
-    { "id": "moscow-ticket", "name": "莫斯科來回票", "kind": "物", "words": ["來回票"], "status": "live", "payoff": "不收：只當 W50 d6 的物證" },
-    { "id": "borrowed-painting", "name": "借來的畫（背面的章、空白的紙、三格表）", "kind": "物", "words": ["借來的畫"], "status": "live", "payoff": "2026-W50 d6" },
-    { "id": "returned-painting", "name": "回來的畫（B3，朝著牆又轉正）", "kind": "物", "words": ["回來的畫", "朝著牆", "畫上簽名「會計」"], "status": "live", "payoff": "2026-W50 d1" },
-    { "id": "photo-tomorrow", "name": "照片：另壹間館，日期是明天", "kind": "物", "words": ["照片"], "status": "paid", "payoff": "2026-W49 d6" },
-    { "id": "dex-last-number", "name": "圖鑑牆多出的那壹格、圖鑑最後壹號往後挪", "kind": "規矩", "words": ["圖鑑牆", "最後壹號"], "status": "live", "payoff": "2026-W53" },
-    { "id": "duty-roster", "name": "值班表打勾的那壹格", "kind": "物", "words": ["值班表"], "status": "live", "payoff": "2026-W50 d3" },
-    { "id": "b2-statue", "name": "B2 蓋白布的雕像（代為保管）", "kind": "物", "words": ["白布", "代為保管"], "status": "live", "payoff": "2026-W53" },
-    { "id": "chair-dent", "name": "館長室熱的椅子和壓痕", "kind": "物", "words": ["壓痕", "椅子是熱"], "status": "live", "payoff": "2027-W01" },
-    { "id": "ledger-water", "name": "B4 水面浮起的帳本", "kind": "物", "words": ["水面"], "status": "live", "payoff": "2026-W50 d2" },
-    { "id": "your-handwriting", "name": "簽名欄旁你的筆跡", "kind": "物", "words": ["你的筆跡"], "status": "live", "payoff": "2026-W51 d2" },
-    { "id": "visitor-counted", "name": "說明牌「參觀者壹位。已點。」（你被點到了）", "kind": "規矩", "words": ["參觀者壹位", "已點"], "status": "live", "payoff": "2026-W50 d4" },
-    { "id": "mouth", "name": "嘴：手舉在嘴邊、嘴形跟你的壹樣", "kind": "規矩", "words": ["嘴邊", "嘴形"], "status": "live", "payoff": "不收：W50 的身體部位，之後換別的" },
-    { "id": "new-year-card", "name": "寄給第壹位收藏者的賀年卡（三個轉寄章）", "kind": "物", "words": ["賀年卡"], "status": "live", "payoff": "2027-W01" },
-    { "id": "palm-print", "name": "卡背的小掌印（跟你的手指對上）", "kind": "物", "words": ["掌印"], "status": "paid", "payoff": "2026-W49 d4" },
-    { "id": "old-priest-car", "name": "原設定：祭司圍著轎車的畫（車中的祭司眼熟）", "kind": "物", "file": "shared/core/config.js", "words": ["祭司圍繞"], "ext": ["祭司", "轎車"], "status": "live", "payoff": "不收：常設設定，W50 d4 重掛（車頭朝下）、d6 目錄；卷二往下接" },
-    { "id": "old-hidden-god", "name": "原設定：蓋著白布的小神像（每隻眼睛是壹位參觀者）", "kind": "物", "file": "shared/core/systems_text.js", "words": ["神像的每壹隻眼睛"], "ext": ["神像", "眼睛"], "status": "live", "payoff": "不收：常設設定，往「歷任參觀者」接" },
-    { "id": "old-statue", "name": "原設定：吐東西的雕像（把吞下去的可能性吐回世界）", "kind": "物", "file": "shared/core/systems_text.js", "words": ["雕像不是在吐"], "ext": ["雕像"], "status": "live", "payoff": "不收：常設設定，往「底下多出來的壹個壹個上來」接" },
-    { "id": "unit-one", "name": "單位：壹位（日報、公佈欄）", "kind": "規矩", "words": ["壹位"], "status": "live", "payoff": "2026-W53" },
-    { "id": "proxy-holder", "name": "代收人（玩家置物櫃裡的抱枕）", "kind": "物", "words": ["代收人"], "status": "planted", "payoff": "2027-W01" },
-    { "id": "culture-floorplan", "name": "文化部的館舍平面圖（圖上多的銀行是一面牆；牆後面往下）", "kind": "物", "file": "content/story/帳本.json", "words": ["平面圖"], "ext": ["寄來平面圖", "平面圖上", "牆裡先敲", "往下的樓梯"], "status": "planted", "payoff": "2027-W01" }
+    {
+      "id": "accountant",
+      "name": "會計",
+      "kind": "人",
+      "words": [
+        "會計"
+      ],
+      "status": "paid",
+      "payoff": "2026-W50 d2",
+      "understood": "u-m-accountant"
+    },
+    {
+      "id": "guard",
+      "name": "守夜的警衛",
+      "kind": "人",
+      "words": [
+        "警衛"
+      ],
+      "status": "paid",
+      "payoff": "2026-W50 d5",
+      "understood": "u-m-guard"
+    },
+    {
+      "id": "first-collector",
+      "name": "第壹位收藏者",
+      "kind": "人",
+      "words": [
+        "第壹位收藏者"
+      ],
+      "status": "paid",
+      "payoff": "2026-W50 d6",
+      "understood": "u-m-ledger"
+    },
+    {
+      "id": "lost-note-hand",
+      "name": "招領單上又小又整齊的字",
+      "kind": "物",
+      "words": [
+        "招領單"
+      ],
+      "status": "paid",
+      "payoff": "2026-W50 d1"
+    },
+    {
+      "id": "hollow-stamp",
+      "name": "空心的圓章",
+      "kind": "物",
+      "words": [
+        "空心的圓章",
+        "空心圓章",
+        "空心的圓"
+      ],
+      "status": "paid",
+      "payoff": "2026-W49 d5"
+    },
+    {
+      "id": "square-stamp",
+      "name": "缺壹角的方章、空著的承辦人欄",
+      "kind": "物",
+      "words": [
+        "方章",
+        "承辦人"
+      ],
+      "status": "live",
+      "payoff": "2027-W01"
+    },
+    {
+      "id": "grant-doc",
+      "name": "撥款公文（單位寫壹位）",
+      "kind": "物",
+      "words": [
+        "撥款公文"
+      ],
+      "status": "paid",
+      "payoff": "2026-W49 d6"
+    },
+    {
+      "id": "num-472",
+      "name": "號碼 472／4728／4729",
+      "kind": "數字",
+      "words": [
+        "472",
+        "4728",
+        "4729"
+      ],
+      "status": "paid",
+      "payoff": "2026-W51 d2",
+      "understood": "u-m-you"
+    },
+    {
+      "id": "letter-count",
+      "name": "地板縫的信：多出 參、貳、壹、零",
+      "kind": "數字",
+      "words": [
+        "「多出"
+      ],
+      "status": "paid",
+      "payoff": "2026-W50 d6"
+    },
+    {
+      "id": "floor-crack",
+      "name": "地板縫、水聲八下停九下",
+      "kind": "規矩",
+      "words": [
+        "地板縫",
+        "八下"
+      ],
+      "status": "live",
+      "payoff": "不收：每週都會有的氣氛，卷二續用"
+    },
+    {
+      "id": "answer-pen",
+      "name": "筆（滾到你這邊、交還那支筆）",
+      "kind": "物",
+      "words": [
+        "那支筆",
+        "筆滾"
+      ],
+      "status": "paid",
+      "payoff": "2026-W51 d2"
+    },
+    {
+      "id": "night-stamp",
+      "name": "夜班欄的「守」章",
+      "kind": "物",
+      "words": [
+        "「守」"
+      ],
+      "status": "paid",
+      "payoff": "2026-W50 d7"
+    },
+    {
+      "id": "three-grid",
+      "name": "三格表（前壹位、名牌、後壹位）",
+      "kind": "物",
+      "words": [
+        "三格表",
+        "三格"
+      ],
+      "status": "paid",
+      "payoff": "2026-W50 d7",
+      "understood": "u-m-queue"
+    },
+    {
+      "id": "nameplate",
+      "name": "櫃台上的空白名牌",
+      "kind": "物",
+      "words": [
+        "名牌"
+      ],
+      "status": "paid",
+      "payoff": "2026-W51 d3"
+    },
+    {
+      "id": "flashlight",
+      "name": "警衛的手電筒（遺物）",
+      "kind": "物",
+      "words": [
+        "手電筒"
+      ],
+      "status": "live",
+      "payoff": "不收：警衛的遺物，之後當館裡的物件用"
+    },
+    {
+      "id": "catalog",
+      "name": "《地下收藏目錄》最後壹號",
+      "kind": "物",
+      "words": [
+        "地下收藏目錄",
+        "目錄最後壹號",
+        "目錄"
+      ],
+      "status": "paid",
+      "payoff": "2026-W50 d6"
+    },
+    {
+      "id": "moscow-ticket",
+      "name": "莫斯科來回票",
+      "kind": "物",
+      "words": [
+        "來回票"
+      ],
+      "status": "live",
+      "payoff": "不收：只當 W50 d6 的物證"
+    },
+    {
+      "id": "borrowed-painting",
+      "name": "借來的畫（背面的章、空白的紙、三格表）",
+      "kind": "物",
+      "words": [
+        "借來的畫"
+      ],
+      "status": "paid",
+      "payoff": "2026-W50 d6"
+    },
+    {
+      "id": "returned-painting",
+      "name": "回來的畫（B3，朝著牆又轉正）",
+      "kind": "物",
+      "words": [
+        "回來的畫",
+        "朝著牆",
+        "畫上簽名「會計」"
+      ],
+      "status": "paid",
+      "payoff": "2026-W50 d1"
+    },
+    {
+      "id": "photo-tomorrow",
+      "name": "照片：另壹間館，日期是明天",
+      "kind": "物",
+      "words": [
+        "照片"
+      ],
+      "status": "paid",
+      "payoff": "2026-W49 d6"
+    },
+    {
+      "id": "dex-last-number",
+      "name": "圖鑑牆多出的那壹格、圖鑑最後壹號往後挪",
+      "kind": "規矩",
+      "words": [
+        "圖鑑牆",
+        "最後壹號"
+      ],
+      "status": "live",
+      "payoff": "2026-W53"
+    },
+    {
+      "id": "duty-roster",
+      "name": "值班表打勾的那壹格",
+      "kind": "物",
+      "words": [
+        "值班表"
+      ],
+      "status": "paid",
+      "payoff": "2026-W50 d3"
+    },
+    {
+      "id": "b2-statue",
+      "name": "B2 蓋白布的雕像（代為保管）",
+      "kind": "物",
+      "words": [
+        "白布",
+        "代為保管"
+      ],
+      "status": "live",
+      "payoff": "2026-W53"
+    },
+    {
+      "id": "chair-dent",
+      "name": "館長室熱的椅子和壓痕",
+      "kind": "物",
+      "words": [
+        "壓痕",
+        "椅子是熱"
+      ],
+      "status": "live",
+      "payoff": "2027-W01"
+    },
+    {
+      "id": "ledger-water",
+      "name": "B4 水面浮起的帳本",
+      "kind": "物",
+      "words": [
+        "水面"
+      ],
+      "status": "paid",
+      "payoff": "2026-W50 d2"
+    },
+    {
+      "id": "your-handwriting",
+      "name": "簽名欄旁你的筆跡",
+      "kind": "物",
+      "words": [
+        "你的筆跡"
+      ],
+      "status": "paid",
+      "payoff": "2026-W51 d2",
+      "understood": "u-m-you"
+    },
+    {
+      "id": "visitor-counted",
+      "name": "說明牌「參觀者壹位。已點。」（你被點到了）",
+      "kind": "規矩",
+      "words": [
+        "參觀者壹位",
+        "已點"
+      ],
+      "status": "paid",
+      "payoff": "2026-W50 d4",
+      "understood": "u-m-you"
+    },
+    {
+      "id": "mouth",
+      "name": "嘴：手舉在嘴邊、嘴形跟你的壹樣",
+      "kind": "規矩",
+      "words": [
+        "嘴邊",
+        "嘴形"
+      ],
+      "status": "live",
+      "payoff": "不收：W50 的身體部位，之後換別的"
+    },
+    {
+      "id": "new-year-card",
+      "name": "寄給第壹位收藏者的賀年卡（三個轉寄章）",
+      "kind": "物",
+      "words": [
+        "賀年卡"
+      ],
+      "status": "live",
+      "payoff": "2027-W01"
+    },
+    {
+      "id": "palm-print",
+      "name": "卡背的小掌印（跟你的手指對上）",
+      "kind": "物",
+      "words": [
+        "掌印"
+      ],
+      "status": "paid",
+      "payoff": "2026-W49 d4"
+    },
+    {
+      "id": "old-priest-car",
+      "name": "原設定：祭司圍著轎車的畫（車中的祭司眼熟）",
+      "kind": "物",
+      "file": "shared/core/config.js",
+      "words": [
+        "祭司圍繞"
+      ],
+      "ext": [
+        "祭司",
+        "轎車"
+      ],
+      "status": "live",
+      "payoff": "不收：常設設定，W50 d4 重掛（車頭朝下）、d6 目錄；卷二往下接"
+    },
+    {
+      "id": "old-hidden-god",
+      "name": "原設定：蓋著白布的小神像（每隻眼睛是壹位參觀者）",
+      "kind": "物",
+      "file": "shared/core/systems_text.js",
+      "words": [
+        "神像的每壹隻眼睛"
+      ],
+      "ext": [
+        "神像",
+        "眼睛"
+      ],
+      "status": "live",
+      "payoff": "不收：常設設定，往「歷任參觀者」接"
+    },
+    {
+      "id": "old-statue",
+      "name": "原設定：吐東西的雕像（把吞下去的可能性吐回世界）",
+      "kind": "物",
+      "file": "shared/core/systems_text.js",
+      "words": [
+        "雕像不是在吐"
+      ],
+      "ext": [
+        "雕像"
+      ],
+      "status": "live",
+      "payoff": "不收：常設設定，往「底下多出來的壹個壹個上來」接"
+    },
+    {
+      "id": "unit-one",
+      "name": "單位：壹位（日報、公佈欄）",
+      "kind": "規矩",
+      "words": [
+        "壹位"
+      ],
+      "status": "live",
+      "payoff": "2026-W53"
+    },
+    {
+      "id": "proxy-holder",
+      "name": "代收人（玩家置物櫃裡的抱枕）",
+      "kind": "物",
+      "words": [
+        "代收人"
+      ],
+      "status": "planted",
+      "payoff": "2027-W01"
+    },
+    {
+      "id": "culture-floorplan",
+      "name": "文化部的館舍平面圖（圖上多的銀行是一面牆；牆後面往下）",
+      "kind": "物",
+      "file": "content/story/帳本.json",
+      "words": [
+        "平面圖"
+      ],
+      "ext": [
+        "寄來平面圖",
+        "平面圖上",
+        "牆裡先敲",
+        "往下的樓梯"
+      ],
+      "status": "planted",
+      "payoff": "2027-W01"
+    }
   ]
 }
