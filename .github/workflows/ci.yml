@@ -51,3 +51,6 @@ jobs:
       - name: PR 改了程式就要有維護日誌
         if: github.event_name == 'pull_request'
         run: node tools/check/log_check.cjs --base origin/${{ github.base_ref }}
+      - name: PR 改了流程工具就要一起改流程說明
+        if: github.event_name == 'pull_request'
+        run: node tools/check/flow_docs.cjs --base origin/${{ github.base_ref }}
