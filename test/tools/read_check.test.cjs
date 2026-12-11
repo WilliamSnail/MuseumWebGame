@@ -1,0 +1,64 @@
+// 新禁書和看懂的檢查擋得住壞的（tools/content/story/read_check.cjs）：node test/tools/read_check.test.cjs（npm test 也會跑）
+const assert = require("assert"), fs = require("fs"), path = require("path");
+const R = require("../../tools/content/story/read_check.cjs");
+let pass = 0, fail = 0;
+function T(name, fn) { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL " + name + "\n    " + e.message); } }
+
+const book = (o = {}) => ({ id: "bookX", title: "測試書", need: "from:2027-01-01", lines: ["我走進去。", "佩佩蹲在櫃台前。", "牠把[[帽子|hat]]推過來。", "我沒有拿。"], ...o });
+const other = n => ({ ...book(), id: "book" + n, title: "別本" + n });
+const und = (id, o = {}) => ({ id, text: "帽子不是給你的。", see: "帽子推過來", ...o });
+const reads = (b, u, score = 8) => ({ [b.id]: { hash: R.hashOf(b, u.text), readers: Object.fromEntries(R.READERS.map(n => [n, score])) } });
+const run = (b, u, r) => R.checkBooks({ books: [b, other(1)], understand: [u, und("book1", { text: "牠先到了。" })], reads: { ...(r === undefined ? reads(b, u) : r), ...reads(other(1), und("book1", { text: "牠先到了。" })) } }).join("\n");
+const has = (out, word) => assert.ok(out.includes(word), `應該擋下（${word}），結果：${out || "沒擋"}`);
+
+T("寫齊的過", () => assert.strictEqual(run(book(), und("bookX")), ""));
+T("不是照日期上架的舊續集不查", () => assert.deepStrictEqual(R.checkBooks({ books: [book({ need: "idleOrigin", lines: ["一行。"] })], understand: [], reads: {} }), []));
+T("缺佩佩、缺可以點的字、太短都擋", () => {
+  has(run(book({ lines: ["我填表。", "表有三格。", "第一格用抄的。", "[[格|hat]]子。"] }), und("bookX")), "沒有佩佩");
+  has(run(book({ lines: ["我走進去。", "佩佩蹲著。", "帽子推過來。", "我沒有拿。"] }), und("bookX")), "沒有可以點的字");
+  has(run(book({ lines: ["我看到佩佩的[[帽子|hat]]推過來。"] }), und("bookX")), "至少四行");
+});
+T("看懂放數字、沒寫出處、出處書裡沒有都擋", () => {
+  has(run(book(), und("bookX", { text: "第 3,413 格是你的。" })), "不放數字");
+  has(run(book(), und("bookX", { see: undefined })), "see");
+  has(run(book(), und("bookX", { see: "書裡沒有的話" })), "see");
+});
+T("沒試讀、改過沒重讀、分數不夠都擋", () => {
+  const b = book(), u = und("bookX");
+  has(run(b, u, {}), "沒有試讀紀錄");
+  has(run(b, und("bookX", { text: "改過的看懂。" }), reads(b, u)), "改過了");
+  has(run(b, u, reads(b, u, 6)), "衝擊不夠");
+});
+T("翊文、Yuga 自己改的字認可過就不用重讀；別人、認可後又改都不算", () => {
+  const b = book(), u = und("bookX", { text: "人改過的看懂。" }), ok = by => ({ bookX: { hash: R.hashOf(b, u.text), approved: by } });
+  assert.strictEqual(run(b, u, ok("Yuga")), "");
+  has(run(b, u, ok("Claude")), "五位");
+  has(run(b, und("bookX", { text: "又改了一次。" }), ok("Yuga")), "改過了");
+  const s = { d1: { must: [{ where: "書", text: "牠蹲著。" }] } };
+  assert.deepStrictEqual(R.scriptReadErrors({ ...s, approved: "翊文", readHash: R.scriptHash(s) }), []);
+  assert.ok(R.scriptReadErrors({ ...s, approved: "翊文", readHash: "x" }).length);
+});
+T("「不是A，是B」超過一半就擋", () => {
+  const u = und("bookX", { text: "帽子不是給你的。是給下一位的。" }), v = und("book1", { text: "門不是關著。是還沒開。" });
+  has(R.checkBooks({ books: [book(), other(1)], understand: [u, v], reads: { ...reads(book(), u), ...reads(other(1), v) } }).join("\n"), "最多一半");
+});
+T("每週的讀懂：W52 起要有那天以前看得到的出處", () => {
+  const files = (see, text = "抱枕是墊在牠膝蓋下面。") => ({ "2026-W52/d6.json": { board: "每壹攤都在賣抱枕。" }, "2026-W52/d7.json": { understand: [{ id: "u-x", text, see }] } });
+  assert.deepStrictEqual(R.checkWeeks(files("都在賣抱枕")), []);
+  has(R.checkWeeks(files("沒有這句話")).join("\n"), "see");
+  has(R.checkWeeks(files("都在賣抱枕", "少了 2 個。")).join("\n"), "數字");
+  assert.deepStrictEqual(R.checkWeeks({ "2026-W51/d7.json": { understand: [{ id: "u-old", text: "舊的。" }] } }), [], "以前的週不查");
+});
+T("劇本的讀懂：出處要在之前的必寫句裡", () => {
+  const led = see => ({ extend: { weeks: { "2026-W52": { script: { d6: { must: [{ where: "房間", text: "每壹攤都在賣抱枕。" }] }, d7: { must: [{ where: "讀懂", text: "抱枕是墊的。", see }, { where: "讀懂", text: "(你放輕腳步)" }] } } } } } });
+  assert.deepStrictEqual(R.checkScript(led("都在賣抱枕")), []);
+  has(R.checkScript(led(undefined)).join("\n"), "see");
+});
+T("可以點的動作清單跟畫面一致", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "..", "web", "src", "rooms", "ui_rooms_main.js"), "utf8");
+  const block = src.slice(src.indexOf("Object.assign(BOOK_ACTIONS, {"));
+  const names = [...block.slice(0, block.indexOf("\n});")).matchAll(/^  ([a-z]+):/gm)].map(m => m[1]);
+  assert.deepStrictEqual(names, R.ACTIONS);
+});
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

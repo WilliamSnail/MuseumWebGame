@@ -205,6 +205,8 @@ const STEPS = [
   ["同壹週同壹句不重複超過三天（W48 讀者，11-29）", ["test/tools/repeat_check.test.cjs"]],
   ["故事設定追蹤表的檢查擋得住壞的（登記了沒出現、到期沒收、沒登記的數字、原設定沒延伸，12-06）", ["test/tools/registry_check.test.cjs"]],
   ["故事設定追蹤表（content/story/registry.json）", ["tools/content/day/registry_check.cjs"]],
+  ["新禁書和看懂的檢查擋得住壞的（出處、佩佩、可以點的字、盲測分數，12-11）", ["test/tools/read_check.test.cjs"]],
+  ["新禁書和看懂（content/story/book_reads.json）", ["tools/content/story/read_check.cjs"]],
   ["世界擴展準則的檢查擋得住壞的（定案事實原句、帳本的規則編號、階梯、方向，11-29）", ["test/tools/world_check.test.cjs"]],
   ["世界擴展準則（定案事實清單和帳本，docs/規劃/劇情/世界擴展準則.md）", ["tools/content/world/canon_check.cjs"]],
   ["引用的文件路徑要存在、搬檔改引用（docs 重整，11-29）", ["test/tools/doc_paths.test.cjs"]],
