@@ -87,7 +87,7 @@
 1. 寫之前先看上架那週的劇情，禁書裡要有一件事發生在一個人身上、有佩佩、有一個可以點的字（`[[字|動作]]`），至少四行。
 2. 看懂翻的是書裡的一句，把那句抄進 `see`。不放數字（數字放書裡當證據）。「不是 A，是 B」整批最多一半。
 3. 盲測：`node tools/content/story/read_check.cjs --packet <書的 id…>` 出題本（新的和三句舊看懂混在一起、不標示），派五位讀者（sonnet）：恐怖迷、推理迷、文學讀者、一般玩家、老玩家，每篇打衝擊 0～10、扣合、清楚，寫「可以上／要改」。
-4. 平均 7 以上、每位至少 5 才算過；不過就改了再讀。記分數：`node tools/content/story/read_check.cjs --record <id> 恐怖迷=8 推理迷=8 文學讀者=8 一般玩家=8 老玩家=8`（寫進 `content/story/book_reads.json`；書或看懂改過就要重讀，`npm test` 會擋）。
+4. **至少三輪**（翊文 12-11）：每一輪照流程寫、審、改。第三輪以後，平均 7 以上、每位至少 5 才算過。記分數：`node tools/content/story/read_check.cjs --record <id> <第幾輪> 恐怖迷=8 推理迷=8 文學讀者=8 一般玩家=8 老玩家=8`（寫進 `content/story/book_reads.json`；書或看懂改過就要重讀，`npm test` 會擋）。翊文或 Yuga 自己改的字用 `--approve <id> Yuga`，不用重讀。
 
 ## 舊內容原文索引（11-22 整理，原名「延伸世界展品整理」）
 

@@ -17,7 +17,7 @@ import { FRESH_KEY, freshRooms, freshUnder, isFresh } from "../../../shared/core
 import { nextStep } from "../../../shared/core/guide.js";
 import { addVisitor, cleanName, freeSlots, renameVisitor, switchVisitor, visitorSlots } from "../../../shared/social/visitors.js";
 import { traitDesc, traitName } from "../../../shared/core/legacy.js";
-import { noteCraft, ADDONS, understandFlow, HIDE_CHROME, IMG, P, PANELS, RCOLOR, ROOM_NAMES, SAVE, SCREENS, actionTick, applySettings, ask, checkEnding, collectionItems, costText, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, limitPill, miniPill, navTo, noteCured, pepePlacard, persist, placard, placeTarget, ptNode, quirkCureText, quirkHereBox, quirkLeftNode, quirkLeftText, quirkMakeBox, quirkProgText, rdot, rerender, sanFlow, sanShort, sanWords, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, planPortrait, $$, UI, btn, every, h, icon, later, motionOff, note, snd, wait } from "../core/ui_dom.js";
+import { noteCraft, ADDONS, choiceBox, understandFlow, HIDE_CHROME, IMG, P, PANELS, RCOLOR, ROOM_NAMES, SAVE, SCREENS, actionTick, applySettings, ask, checkEnding, collectionItems, costText, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, limitPill, miniPill, navTo, noteCured, pepePlacard, persist, placard, placeTarget, ptNode, quirkCureText, quirkHereBox, quirkLeftNode, quirkLeftText, quirkMakeBox, quirkProgText, rdot, rerender, sanFlow, sanShort, sanWords, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, planPortrait, $$, UI, btn, every, h, icon, later, motionOff, note, snd, wait } from "../core/ui_dom.js";
 import { BOOK_ACTIONS, BOOK_LINK, bookBack, bookGain, bookLine, bookReader, onescreenDrawer, roomHead } from "../core/ui_room.js";
 import { colorGame } from "./ui_rooms_collect.js";
 import { askVisitorName, growthFlow, legacyFill, pickJob, visitorLabel } from "./ui_rooms_play.js";
@@ -546,7 +546,7 @@ function weekUnderstoodBox() {
   if (!v.done.length && !v.near.length && !v.keeps.length) return null;
   return h("div", { class: "uk-weeks" },
     h("h3", { class: "uk-sub" }, "這些週看懂的"),
-    v.done.length ? h("ol", { class: "uk-list" }, v.done.map(x => h("li", null, h("span", { class: "uk-from" }, x.from || "館裡"), h("span", { class: "uk-line" }, ptNode(x.text))))) : null,
+    v.done.length ? h("ol", { class: "uk-list" }, v.done.map(x => h("li", null, h("span", { class: "uk-from" }, x.from || "館裡"), h("span", { class: "uk-line" }, ptNode(x.text)), x.choice ? choiceBox(x) : null))) : null,
     v.near.map(x => h("p", { class: "uk-near" }, `有件事快看懂了：還差 ${x.left} 條。`, x.hint ? h("span", { class: "uk-hint" }, ptNode(x.hint)) : null)),
     v.keeps.length ? [h("h3", { class: "uk-sub" }, "口袋裡的"), h("ul", { class: "uk-list" }, v.keeps.map(k => h("li", null, h("span", { class: "uk-from" }, k.name), h("span", { class: "uk-line" }, ptNode(k.text)))))] : null); // 劇情遺物（讀懂時擲理智失敗拿到的，11-28）
 }

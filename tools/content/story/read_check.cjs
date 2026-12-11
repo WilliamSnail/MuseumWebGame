@@ -1,7 +1,7 @@
 // 禁書、看懂、每週劇本的檢查和試讀工具（12-11 翊文：看懂句和禁書愈來愈沒衝擊、跟劇情沒關係；其他劇情流程也照這樣改）
 //   node tools/content/story/read_check.cjs                      檢查（npm test 會跑）
 //   node tools/content/story/read_check.cjs --packet book6a …    出盲測題本（新的和舊的混在一起、不標示）到 .claude/試讀/
-//   node tools/content/story/read_check.cjs --record book6a 恐怖迷=8 推理迷=8 文學讀者=8 一般玩家=8 老玩家=8   記下衝擊分數
+//   node tools/content/story/read_check.cjs --record book6a 3 恐怖迷=8 推理迷=8 文學讀者=8 一般玩家=8 老玩家=8 第幾輪、衝擊分數
 //   node tools/content/story/read_check.cjs --approve book6a Yuga                                       人改過的字不用重讀（記誰認可的）；劇本用 --approve .claude/試讀/W52.json 翊文
 //   node tools/content/story/read_check.cjs --script 2026-W52 .claude/試讀/W52.json                     出每週劇本的兩份題本（全週、漏看四天）
 //   node tools/content/story/read_check.cjs --script-record .claude/試讀/W52.json 3 恐怖迷=9 … 漏看玩家=9   第幾輪、分數寫回草稿，順便產生帳本用的 apply 檔
@@ -14,7 +14,7 @@ const FROM = "2026-W52"; // 每週內容和劇本從這週起查
 const READERS = ["恐怖迷", "推理迷", "文學讀者", "一般玩家", "老玩家"];
 const PASS_AVG = 7, PASS_MIN = 5;
 const SCRIPT_READERS = ["恐怖迷", "推理迷", "文學讀者", "一般玩家", "漏看玩家"];
-const SCRIPT_PASS = 7, MIN_ROUNDS = 3; // 每週劇本：每位至少 7 分、至少寫改審三輪（翊文 12-11）
+const SCRIPT_PASS = 7, MIN_ROUNDS = 3; // 每週劇本每位至少 7 分；劇本、禁書和看懂都至少寫改審三輪（翊文 12-11）
 const OWNERS = ["翊文", "Yuga"]; // 他們自己改的字以他們為準（AGENTS.md），記下認可就不用重讀；AI 不可以替他們記
 const ACTIONS = ["void", "mirror", "window", "beat", "hat", "codex", "cellar"]; // 跟 ui_rooms_main.js 的 BOOK_ACTIONS 對齊（測試會比）
 const BODY = /佩佩|腳跟|蹲|運動服|瓜子|帽/;
@@ -40,8 +40,9 @@ function scriptReadErrors(script) {
   return out;
 }
 
-// 要查的禁書：照日期上架的（need 有 from:），11-30 起的新書都是這種
-const newBooks = list => (list || []).filter(b => [].concat(b.need).some(n => String(n).startsWith("from:")));
+// 要查的禁書：下面這幾本舊的以外都查（用名單，新書不管怎麼解鎖都跑不掉）
+const OLD_BOOKS = ["book1b", "book2b", "book2c", "book3b", "book4b"];
+const newBooks = list => (list || []).filter(b => !OLD_BOOKS.includes(b.id));
 
 function checkBooks({ books, understand, reads }) {
   const errors = [], list = newBooks(books), by = {};
@@ -61,6 +62,7 @@ function checkBooks({ books, understand, reads }) {
     if (!r) { E("沒有試讀紀錄（--packet 出題本，--record 記分數）"); continue; }
     if (r.hash === hashOf(b, u.text) && OWNERS.includes(r.approved)) continue;
     if (r.hash !== hashOf(b, u.text)) { E("試讀之後書或看懂改過了：再讀一次"); continue; }
+    if (!(Number.isInteger(r.round) && r.round >= MIN_ROUNDS)) E(`試讀要滿 ${MIN_ROUNDS} 輪（每輪：寫、審、改）`);
     const s = READERS.map(n => (r.readers || {})[n]);
     if (s.some(v => !(typeof v === "number" && v >= 0 && v <= 10))) E(`試讀分數要有五位：${READERS.join("、")}`);
     else if (s.reduce((a, v) => a + v, 0) / s.length < PASS_AVG || Math.min(...s) < PASS_MIN) E(`衝擊不夠（平均要 ${PASS_AVG}、每位至少 ${PASS_MIN}）：改了再讀`);
@@ -156,13 +158,13 @@ function writeDraft(week, file, s) {
   return apply;
 }
 
-function record(id, pairs) {
+function record(id, round, pairs) {
   const G = loadGame(), b = G.BOOK_SEQUELS.find(x => x.id === id), u = G.UNDERSTAND_TEXT.find(x => x.id === id);
   if (!b || !u) throw new Error("沒有這本或沒有看懂：" + id);
   const readers = {};
   pairs.forEach(p => { const [n, v] = p.split("="); if (!READERS.includes(n) || !(+v >= 0 && +v <= 10)) throw new Error("寫成 名字=分數，名字：" + READERS.join("、")); readers[n] = +v; });
   const all = fs.existsSync(path.join(ROOT, READS)) ? rd(READS) : {};
-  all[id] = { hash: hashOf(b, u.text), readers };
+  all[id] = { hash: hashOf(b, u.text), round: +round, readers };
   fs.writeFileSync(path.join(ROOT, READS), JSON.stringify(all, null, 1) + "\n");
 }
 
@@ -171,7 +173,7 @@ function scriptPacket(week, file) {
   const s = readDraft(file), L = rd("content/story/帳本.json"), weeks = L.extend.weeks;
   const show = (x, days) => days.filter(d => x[d]).map(d => `【${d}】\n` + x[d].must.map(m => `${m.where}：${m.text}`).join("\n")).join("\n\n");
   const prev = Object.keys(weeks).filter(k => k < week && weeks[k].script).sort().pop(), c = s.choice;
-  const end = c ? `\n最後讓玩家二選一：${c.ask}\n登記：${c.yes}\n不登記：${c.no}\n` : "";
+  const end = c ? `\n最後讓玩家二選一：${c.ask}\n${c.yes.label}：${c.yes.after}\n${c.no.label}：${c.no.after}\n` : "";
   const full = (prev ? `# 上週（玩家已經看過）\n${show(weeks[prev].script, DAYS)}\n\n` : "") + `# 這週（要審的）\n${show(s, DAYS)}\n${end}`;
   const skip = `# 你只看得到這四天（其他天沒上線）\n這週在問：${weeks[week].question || ""}\n\n${show(s, ["d1", "d3", "d6", "d7"])}\n`;
   const dir = path.join(ROOT, ".claude", "試讀"), out = [path.join(dir, week + "_題本.txt"), path.join(dir, week + "_漏看.txt")];
@@ -195,6 +197,6 @@ if (require.main === module) {
   else if (mode === "--script") { const r = scriptPacket(argv[1], argv[2]); r.out.forEach(f => console.log("題本：" + f)); r.problems.forEach(x => console.log("  ✗ " + x)); process.exit(r.problems.length ? 1 : 0); }
   else if (mode === "--script-record") { const r = scriptRecord(weekOf(argv[1]), argv[1], argv[2], argv.slice(3)); r.errors.forEach(x => console.log("  ✗ " + x)); console.log("寫回草稿；進帳本：npm run ledger -- apply " + r.apply); }
   else if (mode === "--approve") console.log("記好了：" + approve(argv[1], argv[2]));
-  else if (mode === "--record") { record(argv[1], argv.slice(2)); console.log("記好了：" + argv[1]); }
+  else if (mode === "--record") { record(argv[1], argv[2], argv.slice(3)); console.log("記好了：" + argv[1]); }
   else { const e = checkAll(); e.forEach(x => console.log("  ✗ " + x)); console.log(e.length ? `禁書和看懂：${e.length} 項沒過` : "禁書和看懂：都過了"); process.exit(e.length ? 1 : 0); }
 }

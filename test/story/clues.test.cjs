@@ -200,5 +200,21 @@ T("劇情遺物（11-28）：讀懂時擲理智失敗才放進 P.keeps、事件�
   const none = run(lib(), 0.99); assert.strictEqual(none.ev[0].keep, null);
   assert.strictEqual(G.understandView(none.P, lib(), TODAY).keeps.length, 0);
 });
+T("收尾的選擇（12-11）：事件和《看懂的事》帶 choice；要先看懂、只能選一次、壞的 choice 不理", G => {
+  const mk = c => { const L = lib(); L.weeks["2026-W47"].days[2].understand[0].choice = c; return L; };
+  const good = { ask: "要登記嗎？", yes: { label: "登記", after: "帳又差一隻。" }, no: { label: "不登記", after: "牠又高了一點。" } };
+  const P = player(G); read(G, P, "1a"); found(G, P); viewed(G, P); read(G, P, "2a");
+  const ev = G.clueSync(P, mk(good), TODAY), id = ev[0].id;
+  assert.strictEqual(ev[0].choice.yes.label, "登記");
+  assert.strictEqual(G.understandView(P, mk(good), TODAY).done[0].picked, null);
+  assert.strictEqual(G.chooseUnderstood(P, "沒看懂的", "yes", TODAY), false);
+  assert.strictEqual(G.chooseUnderstood(P, id, "maybe", TODAY), false);
+  assert.strictEqual(G.chooseUnderstood(P, id, "no", TODAY), true);
+  assert.strictEqual(G.chooseUnderstood(P, id, "yes", TODAY), false, "選了不能改");
+  assert.strictEqual(G.understandView(P, mk(good), TODAY).done[0].picked, "no");
+  const Q = player(G); read(G, Q, "1a"); found(G, Q); viewed(G, Q); read(G, Q, "2a");
+  assert.strictEqual(G.clueSync(Q, mk({ ask: "？", yes: { label: "登記" } }), TODAY)[0].choice, null);
+});
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

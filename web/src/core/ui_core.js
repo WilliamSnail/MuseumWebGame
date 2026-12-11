@@ -23,6 +23,7 @@ import { syncMail, unclaimedCount } from "../../../shared/social/mailbox.js";
 import { holidayClass, holidayOf } from "../../../shared/story/holidays.js";
 import { titleName, titleText } from "../../../shared/core/titles.js";
 import { storyState } from "../../../shared/story/state.js";
+import { chooseUnderstood } from "../../../shared/story/clues.js";
 import { quietQueue, scrollBack, scrollMarks } from "./quiet_render.js";
 import { NET } from "./net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
 import { UI, h, $, $$, icon, cicon, btn, wait, holdFor, later, clearTimers, note, bankSay, snd, startChime, sndFile } from "./ui_dom.js"; // 12-05 拆到下層
@@ -1128,12 +1129,23 @@ export function quirkMakeBox(pick) {
 }
 // 看懂了什麼（翊文 11-08）：蓋壹張紫色的卡片，再發作；第壹次看懂的記進圖書館的《看懂的事》
 // 集齊線索看懂的（shared/story/clues.js）：跟看懂檢定同壹張大卡片，按了才關，不會錯過。不扣理智、不發作
+// 收尾的選擇（登記／不登記）：選之前兩顆鈕，選了換成那一邊的結果。關掉不選的話，《看懂的事》裡那一件下面還能選
+export function choiceBox(x) {
+  const done = pick => [h("p", { class: "uk-picked" }, `你選了：${x.choice[pick].label}。`), h("p", { class: "uk-aside" }, ptNode(x.choice[pick].after))];
+  if (x.picked) return h("div", { class: "uk-choice" }, done(x.picked));
+  const box = h("div", { class: "uk-choice" });
+  const choose = pick => () => { if (chooseUnderstood(P, x.id, pick, todayStr())) { persist(); snd("eerie", 1); } box.replaceChildren(...done((P.choices[x.id] || {}).pick || pick)); };
+  box.append(h("p", null, ptNode(x.choice.ask)), h("div", { class: "ask-btns" }, btn(x.choice.yes.label, choose("yes"), "ghost"), btn(x.choice.no.label, choose("no"), "ghost")),
+    h("p", { class: "uk-note" }, "選了不能改。只記在你自己這裡。"));
+  return box;
+}
 export function understoodCard(e) {
   snd("eerie", 2); sndFile("suspense-short", 0.4); // 「你看懂了」：越來越緊張的壹段（11-16 翊文，Pixabay「Suspense Tension」）
   return quirkLayer("你看懂了", e.from ? `來自：${e.from}` : "", [
     h("p", { class: "uk-text" }, ptNode(e.text), e.san && e.san.aside ? h("span", { class: "uk-aside" }, " ", ptNode(e.san.aside), e.san.loss ? `（理智 −${e.san.loss}）` : "") : null),
     e.keep ? h("p", { class: "uk-keep" }, `你身上多了：${e.keep.name}。`, h("span", { class: "uk-aside" }, " ", ptNode(e.keep.text))) : null, h("p", { class: "uk-note" }, `這件事記進了圖書館書架上的《看懂的事》${e.insp ? `，+${e.insp} 靈感` : ""}${e.keep ? `；${e.keep.name}放進了口袋（《看懂的事》最下面看得到）` : ""}。`),
-  ], "uk-modal", "我看懂了");
+  , e.choice ? choiceBox(e) : null
+  ], "uk-modal", e.choice ? "關上" : "我看懂了");
 }
 export function understandFlow(src) {
   const u = understandLine(P, src);

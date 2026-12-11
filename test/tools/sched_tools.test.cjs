@@ -17,6 +17,14 @@ let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack || e.message); } };
 
 // ---------- 1. ship：只動內容就跳過本機的 npm test 和 build ----------
+T("劇本有收尾的選擇：讀懂那天沒照抄就擋，抄了就過，別天不查", () => {
+  const choice = { ask: "要登記嗎？", yes: { label: "登記", after: "有號碼了。" }, no: { label: "不登記", after: "沒有號碼。" } };
+  const ledger = { extend: { weeks: { "2026-W52": { script: { choice, d6: { must: [{ where: "公佈欄", text: "甲" }] }, d7: { must: [{ where: "讀懂", text: "乙" }] } } } } } };
+  const run = (weekday, day) => C.scriptIssues({ p: { week: "2026-W52", weekday, dayFile: "d.json" }, day, ledger }).join("\n");
+  assert.ok(run(7, { understand: [{ text: "乙" }] }).includes("script.choice"));
+  assert.strictEqual(run(7, { understand: [{ text: "乙", choice }] }), "");
+  assert.strictEqual(run(6, { board: "甲" }), "");
+});
 T("ship：內容路徑（content、維護日誌、公告、.claude、打包檔）才算內容", () => {
   ["content/weeks/2026-W47/d2.json", "content/story/帳本.json", "docs/維護日誌/2026/11-16_翊文_x.md", "content/notices/upd-x.json", ".claude/交接/x.md", "shared/npc/roster.js", "shared/world/map_data.js"]
     .forEach(f => assert.ok(SHIP.isContentFile(f), f));
