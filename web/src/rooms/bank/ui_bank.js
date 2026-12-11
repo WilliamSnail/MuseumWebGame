@@ -603,7 +603,8 @@ function holdPanel(v, S, list) {
 }
 function stockPane(v) {
   if (!v.stocks) return soon("股票", "館內五家店和館外股票（跟著真的漲跌）正在準備，開放時館方公告會說。");
-  actDone("stockLook"); const S = v.stocks, list = S.list, cur = list[Math.min(UI.bankStock || 0, list.length - 1)];
+  const S = v.stocks, list = S.list, cur = list[Math.min(UI.bankStock || 0, list.length - 1)];
+  actDone("stockLook", "s:" + (cur && cur.id)); // 換壹支看才再算壹次（補做用，12-11）
   list.forEach(x => { if (x.market === "tw" || x.market === "in" || x.market === "us") x.session = twSess(S, x); });
   markSeen(v, list);
   const phone = window.innerWidth < 761 || window.innerHeight < 501, FD = fundList(v), pick = fundPicked(FD); // 帶單：排進行情清單，點了右邊開帶單明細
