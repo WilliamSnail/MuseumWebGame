@@ -84,18 +84,24 @@ FRIEND_ACTIONS.push({ id: "fuse", label: "邀請壹起融合", show: p => p.stat
 //   跟被邀請同壹個地方（右下角）、同樣的卡、會響鈴。新的即時提示都用這張：ADDONS.noticeCard(...)（ui_core 不能 import 這個檔，所以掛在 ADDONS）
 //   who 粗體的那個人／東西、text 接在後面的話、sub 小字補充（可以沒有）、actions [{ label, run, primary }]（按了先收卡再 run；沒給是「知道了」）、
 //   ms 幾毫秒沒按自己收起來（預設 60 秒）。回傳收起來的函式
+//   wait：有框開著（body.nb-open，例如投票、任務板）時先藏起來，框關了才出現；藏著的時間不算進 ms（12-11 翊文：任務提示卡蓋住投票畫面）。
+//   不急的提示才用 wait；賭場裡的提示本來就要蓋在賭場的框上，不用。
+//   onClose：卡收起來（按了鈕，或露出來的時間到了）時叫壹次；「看過才記」的提示把記號寫在這裡，藏著時重新整理就不算看過。
 const mailCards = [];
-export function noticeCard({ who, text, sub, actions, ms }) {
+export function noticeCard({ who, text, sub, actions, ms, wait, onClose }) {
   const acts = Array.isArray(actions) && actions.length ? actions : [{ label: "知道了" }];
-  const card = h("div", { class: "inv-card inv-in inv-note", role: "alertdialog", "aria-label": `${who || ""}${text || ""}` },
+  const card = h("div", { class: "inv-card inv-in inv-note" + (wait ? " inv-wait" : ""), role: "alertdialog", "aria-label": `${who || ""}${text || ""}` },
     h("p", { class: "inv-t" }, who ? h("b", null, who) : null, text || ""),
     sub ? h("p", { class: "inv-sub" }, sub) : null,
     h("div", { class: "inv-btns" }, acts.map(x => btn(x.label, () => { close(); if (x.run) x.run(); }, x.primary ? "primary small" : "small"))));
-  const timer = setTimeout(() => close(), ms > 0 ? ms : 60000);
-  function close() { clearTimeout(timer); const i = mailCards.indexOf(card); if (i >= 0) mailCards.splice(i, 1); card.remove(); drawInvites(); }
+  const covered = () => !!wait && document.body.classList.contains("nb-open");
+  let left = ms > 0 ? ms : 60000;
+  const timer = wait ? setInterval(() => { if (!covered()) left -= 1000; if (left <= 0) close(); }, 1000) : setTimeout(() => close(), left);
+  let done = false;
+  function close() { clearTimeout(timer); clearInterval(timer); if (!done && onClose) { done = true; try { onClose(); } catch (e) { /* ignore */ } } const i = mailCards.indexOf(card); if (i >= 0) mailCards.splice(i, 1); card.remove(); drawInvites(); }
   mailCards.push(card);
   drawInvites();
-  snd("bell");
+  if (!covered()) snd("bell");
   return close;
 }
 // 收到信（還款專員在銀行、賭場寄的…）：用上面那張。60 秒沒按就收起來，信還在信箱
