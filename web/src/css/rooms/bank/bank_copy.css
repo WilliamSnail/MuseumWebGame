@@ -158,6 +158,8 @@
 .bank-fp-two { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 10px; align-items: start; }
 .bank-fp-side { display: grid; gap: 10px; min-width: 0; }
 .bank-fp-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bank-lv-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bank-lv-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid rgba(214, 178, 94, .25); border-radius: 10px; background: rgba(255, 255, 255, .05); }
 .bank-fp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 8px 12px; border: 1px solid rgba(214, 178, 94, .25); border-radius: 10px; background: rgba(255, 255, 255, .05); color: #EEF1F6; font: inherit; text-align: left; cursor: pointer; }
 .bank-fp-row.on { border-color: #D6B25E; background: rgba(214, 178, 94, .12); }
 .bank-fp-row.end { border-style: dashed; }
