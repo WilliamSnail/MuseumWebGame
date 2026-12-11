@@ -74,10 +74,17 @@ T("W52 起沒劇本、劇本沒試讀過都擋（12-11 審查第 1 條）", () =
   const L = s => ({ extend: { weeks: { "2026-W53": s === undefined ? {} : { script: s } } } });
   assert.deepStrictEqual(scriptMissing("2026-W51", L()), [], "W51 不查");
   assert.ok(scriptMissing("2026-W53", L())[0].includes("還沒有"));
-  const s = { d1: { must: [{ where: "書", text: "壹句" }] }, round: 3, readers: Object.fromEntries(SCRIPT_READERS.map(n => [n, 8])) };
+  const days = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(n => ["d" + n, { must: [{ where: "書", text: "第 " + n + " 天" }] }]));
+  const s = { ...days, round: 3, readers: Object.fromEntries(SCRIPT_READERS.map(n => [n, 8])) };
   assert.ok(scriptMissing("2026-W53", L({ ...s })).some(x => x.includes("readHash")), "沒記雜湊");
   assert.deepStrictEqual(scriptMissing("2026-W53", L({ ...s, readHash: scriptHash(s) })), []);
   assert.ok(scriptMissing("2026-W53", L({ ...s, round: 1, readHash: scriptHash(s) })).length, "只讀壹輪");
+  const only1 = { d1: s.d1, round: 3, readers: s.readers }; only1.readHash = scriptHash(only1);
+  assert.ok(scriptMissing("2026-W53", L(only1)).some(x => x.includes("d2、d3、d4、d5、d6、d7")), "只有 d1 要擋");
+  const none = { round: 3, readers: s.readers }; none.readHash = scriptHash(none);
+  assert.ok(scriptMissing("2026-W53", L(none)).some(x => x.includes("d1、")), "壹天都沒有要擋");
+  const empty = { ...s, d4: { must: [] } }; empty.readHash = scriptHash(empty);
+  assert.ok(scriptMissing("2026-W53", L(empty)).some(x => x.includes("缺 d4")), "空的 must 也算缺");
 });
 T("收尾的選擇逐欄位比，順序不同不誤擋（12-11 審查第 9 條）", () => {
   const { sameChoice } = require("../../tools/content/day/day_check.cjs");

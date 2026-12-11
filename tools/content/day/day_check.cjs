@@ -123,7 +123,10 @@ function scriptMissing(week, ledger) {
   if (!(week >= SCRIPT_FROM)) return [];
   const X = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week];
   if (!isObj(X) || !isObj(X.script)) return [`帳本 extend.weeks.${week}.script 還沒有：W52 起排程不自己寫劇本、也不能跳過試讀。停在這裡，照 content/schedule/steps.md 第五節回報，請延伸劇情世界先寫好劇本、三輪試讀`];
-  return require("../story/read_check.cjs").scriptReadErrors(X.script).map(e => `帳本 extend.weeks.${week}.script 試讀還沒過：${e}`);
+  // d1～d7 每天都要有必寫句（劇情審查 12-11：只寫 d1 的劇本也會過，缺的那幾天排程等於自己寫、沒人讀過）
+  const gaps = [1, 2, 3, 4, 5, 6, 7].filter(n => !asList(isObj(X.script["d" + n]) && X.script["d" + n].must).some(m => m && m.text));
+  const out = gaps.length ? [`帳本 extend.weeks.${week}.script 缺 ${gaps.map(n => "d" + n).join("、")} 的必寫句（must）：每天都要有，劇本寫滿七天再試讀`] : [];
+  return out.concat(require("../story/read_check.cjs").scriptReadErrors(X.script).map(e => `帳本 extend.weeks.${week}.script 試讀還沒過：${e}`));
 }
 function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   const E = [];
