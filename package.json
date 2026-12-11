@@ -78,7 +78,8 @@
     "sfx:add": "node tools/assets/sfx_add.cjs",
     "san:levels": "node tools/content/day/san_levels.cjs",
     "pool": "node tools/content/day/pool_levels.cjs",
-    "recent": "node tools/content/day/recent.cjs"
+    "recent": "node tools/content/day/recent.cjs",
+    "handoff:tidy": "node tools/dev/handoff_tidy.cjs"
   },
   "devDependencies": {
     "acorn": "^8.19.0",

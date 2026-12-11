@@ -50,6 +50,7 @@
 | **每天的排程做新關卡**：幾個旋鈕 → 地下今天的怪物；自動調難度、模擬 1～4 人、印出玩家會看到什麼、寫進當天的檔 | `npm run level:new -- 規格.json`（`--write` 寫進 `dN.json`；`--styles` 列出打法；格式在 `tools/content/day/new_level.cjs` 開頭；步驟在 `content/schedule/README.md` 一之八） |
 | 打怪物的模擬（改 `NUM.fight`、`CELLAR_FOES` 之後跑） | `node test/sim/cellar/sim_fight.cjs 200`（`RANK=3` 看 3 級的） |
 | 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --name 名字 --branch claude/主題`（`--remove` 收掉）。放在工作副本資料夾：主資料夾叫 `main` 時是它旁邊的 `wt\`，不然是 `.claude\worktrees\`；上線後 `wt_clean` 會自己收。要放別的地方才用 `--dir 路徑`（那種不會自己收） |
+| 整理 session 交接信箱 `.claude/交接/`（不進 git；12-11 翊文：「很亂」） | `npm run handoff:tidy` 只列出來，`-- --do` 真的搬。超過 14 天沒動的搬進 `舊/年-月/`、圖搬進 `舊/截圖/`，記在 `舊/搬移紀錄.txt`；README、素材資料夾、repo 裡有檔案提到名字的不搬；也列出檔名沒照「月-日_主題」的 |
 | 按 GitHub 的手動流程，只認新的那一次、照結束碼回報 | `npm run wf -- discord-log.yml -f hours=2 --grep "^2026-"`（多行文字用 `--file 名字=檔案`） |
 | 看、改模擬器的資料（莊家破產、隱身、次數歸零） | `npm run emu:doc -- --set 8 data casinoHouse/main bankroll=-500000` |
 | Yuga Bot 每個指令花多久（正式環境的真實紀錄） | `npm run wf -- discord-log.yml -f hours=2 --grep "^2026-\|^=="` |
