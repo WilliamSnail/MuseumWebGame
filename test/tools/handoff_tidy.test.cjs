@@ -31,9 +31,9 @@ T("真的搬：只搬不刪、記進搬移紀錄、沒加 --do 不動", () => {
   const dir = tmpDir("handoff-");
   const f = path.join(dir, "11-01_很舊.md"); fs.writeFileSync(f, "x");
   const old = (NOW - 40 * DAY) / 1000; fs.utimesSync(f, old, old);
-  run({ dir, now: NOW, log: () => {} });
+  run({ dir, now: NOW, log: () => {}, isMentioned: () => false });
   assert.ok(fs.existsSync(f), "沒加 --do 不動");
-  run({ dir, now: NOW, apply: true, log: () => {} });
+  run({ dir, now: NOW, apply: true, log: () => {}, isMentioned: () => false });
   assert.ok(!fs.existsSync(f) && fs.existsSync(path.join(dir, "舊", "2026-11", "11-01_很舊.md")));
   assert.ok(fs.readFileSync(path.join(dir, "舊", "搬移紀錄.txt"), "utf8").includes("11-01_很舊.md\t舊/2026-11/11-01_很舊.md"));
 });
@@ -58,7 +58,7 @@ T("審查補的：git 出錯當有提到、--days 不是數字不動、同組一
   const dir = tmpDir("handoff-");
   const f = path.join(dir, "11-01_撞.md"); fs.writeFileSync(f, "新"); const t0 = (NOW - 40 * DAY) / 1000; fs.utimesSync(f, t0, t0);
   fs.mkdirSync(path.join(dir, "舊", "2026-11"), { recursive: true }); fs.writeFileSync(path.join(dir, "舊", "2026-11", "11-01_撞.md"), "舊的");
-  run({ dir, now: NOW, apply: true, log: () => {} });
+  run({ dir, now: NOW, apply: true, log: () => {}, isMentioned: () => false });
   assert.strictEqual(fs.readFileSync(path.join(dir, "舊", "2026-11", "11-01_撞.md"), "utf8"), "舊的", "不能蓋掉");
   assert.ok(fs.existsSync(f));
 });

@@ -60,11 +60,12 @@ function decide(it, { now, days = 14, isMentioned = () => false, taken = () => f
   }
 }
 
-function run({ dir = handoffDir(), now, days = 14, apply = false, log = console.log } = {}) {
+// isMentioned 可以換（測試用：測試檔自己會提到假檔名，進了 git 就會被當成「有提到」）
+function run({ dir = handoffDir(), now, days = 14, apply = false, log = console.log, isMentioned = n => mentioned(n) } = {}) {
   if (!Number.isFinite(days) || days < 0) { log(`--days 要是 0 以上的數字，收到「${days}」`); return null; }
   if (!fs.existsSync(dir)) { log(`找不到交接資料夾：${dir}`); return null; }
   const items = fs.readdirSync(dir).map(name => { const p = path.join(dir, name); return { name, touched: lastTouch(p), isDir: fs.statSync(p).isDirectory() }; });
-  const out = plan(items, { now: now === undefined ? Date.now() : now, days, isMentioned: n => mentioned(n), taken: to => fs.existsSync(path.join(dir, to)) });
+  const out = plan(items, { now: now === undefined ? Date.now() : now, days, isMentioned, taken: to => fs.existsSync(path.join(dir, to)) });
   const move = out.filter(x => x.to), keep = out.filter(x => !x.to && x.age >= days && !KEEP.includes(x.name)), odd = out.filter(x => !x.named);
   log(`交接資料夾：${items.length} 項；${days} 天沒動、要搬 ${move.length} 項；舊的但留著 ${keep.length} 項`);
   move.forEach(x => log(`  搬　${x.name}（${x.age} 天）→ ${x.to}`));
