@@ -228,5 +228,15 @@ T("經理人那一欄：老帳號寫開館元老、新帳號寫館友第 N 天�
   const w = G.casWalletNew(); w.st = { hands: 3 }; w.bond = null; G.casBondFix(w, "2026-12-07");
   assert.strictEqual(w.bond.born, G.CAS_ELDER_DAY);
 });
+T("贖回要付的比基金現金多：不能先付（現金會變負、被歸零，等於憑空生錢）", G => {
+  const s = world(G, { us: 3990000 }), w = s.h1;
+  s.sub(w, 1000000); s.run(w);
+  for (const px of [11000]) {
+    s.house.stk.px[A] = px;
+    const t0 = s.total();
+    G.casFundRed(w, "L1", { all: true }, s.nav(), 2000);
+    for (let i = 0; i < 4; i++) { s.run(w); assert.ok(s.L.chips >= 0); assert.strictEqual(s.total(), t0, "帳不變"); }
+  }
+});
 console.log(`casino_fund.test：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);

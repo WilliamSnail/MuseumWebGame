@@ -13,6 +13,7 @@ import { OUT_STOCKS } from "../../../../shared/stock/text.js";
 import { fxPair } from "../../../../shared/stock/fx.js";
 import { stNm } from "./bank_emo.js";
 import { sayEditor, sayLine } from "./bank_fund_say.js";
+import { lvButton, lvPanel } from "./bank_fund_lv.js";
 import { fundShort, holdsOf, pendNote, pendOf, profileBox, riskTag, warnBox, fundWorth } from "./bank_fundinfo.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
@@ -88,7 +89,7 @@ export async function send(data, market) {
     else { ok = true; take(r); bankSfx(data.op === "trade" ? market || "stock" : "bank", Object.assign({}, data, { op: SFX[data.op] || data.act2 })); (r.lines || []).forEach(t => note(t, "good")); }
   } catch (e) { note((e && e.message) || "連不上銀行", "bad"); }
   finally { C.busy = false; }
-  if (ok && ["sub", "red", "cancel", "setStop", "follow", "add", "stop", "leadSet", "redeem", "redeemCancel"].includes(data.op)) { C.at = 0; await load(); } else paint(); // 持有人數、列表要重拿
+  if (ok && ["sub", "red", "cancel", "setStop", "lvOpen", "lvClose", "lvCancel", "follow", "add", "stop", "leadSet", "redeem", "redeemCancel"].includes(data.op)) { C.at = 0; await load(); } else paint(); // 持有人數、列表要重拿
   return ok;
 }
 const SFX = { mfSub: "put", mfRed: "take", leadPut: "put", sub: "put", follow: "put", add: "put", leadTake: "take", red: "take", redeem: "take" }; // 錢放進去、拿回來的聲音跟存款壹樣
@@ -181,7 +182,7 @@ function leadDetail(kit, v, cfg, x, f) {
   m.card.classList.add("bank-cp-pop", "bank-cp-detail");
   m.card.append(h("div", { class: "bank-cp-stats" }, retStats(x.ret30, x.retAll, x.dd)));
   for (const n of fundSheet(x, cfg)) if (n) m.card.append(n); // append 不會攤平陣列、null 會印成字（12-04 翊文截圖）
-  m.card.append(h("div", { class: "bank-cp-acts" }, btn(f ? "再申購" : "申購", () => { m.close(); subForm(kit, v, cfg, x, f); }, "big primary"), btn("關閉", () => m.close(), "big")));
+  m.card.append(h("div", { class: "bank-cp-acts" }, btn(f ? "再申購" : "申購", () => { m.close(); subForm(kit, v, cfg, x, f); }, "big primary"), lvButton(kit, v, cfg, x, d => { m.close(); return send(d); }, "big"), btn("關閉", () => m.close(), "big")));
   closeOnOutside(m);
 }
 
@@ -311,7 +312,7 @@ function opCard(kit, v, cfg, f) {
   box.emit();
   return opShell(x, box.el, quickChips(box, min, has ? x.value : 0), h("div", { class: "bank-fp-acts" }, buy, sell), hint, pendBox(f),
     h("div", { class: "bank-fp-more" }, h("details", { class: "bank-fc-more" }, h("summary", null, "明細"), h("div", { class: "bank-cp-stats small" }, stat("單位", unitText(f.units)), stat("淨值", f.nav != null ? (+f.nav).toFixed(2) : "—"), stat("申購總額", fmt(f.put)), stat("最高水位", fmt(f.hwm)), stat("付過績效費", fmt(f.paid)), stat("停損", f.stop ? `${f.stop}%` : "不設"))),
-      h("button", { type: "button", class: "bank-cp-chip", disabled: f.end ? true : null, onClick: () => stopPop(kit, f) }, f.stop ? `停損 ${f.stop}%` : "設停損")));
+      h("button", { type: "button", class: "bank-cp-chip", disabled: f.end ? true : null, onClick: () => stopPop(kit, f) }, f.stop ? `停損 ${f.stop}%` : "設停損"), lvButton(kit, v, cfg, f, send, "bank-cp-chip")));
 }
 // 館方基金：開盤時下單馬上成交，收盤時排到下次開盤；沒有停損、沒有公開說明書
 function mfOpCard(v, m, f) {
@@ -343,7 +344,8 @@ function minePane(kit, v, R) {
     items.length ? h("ul", { class: "bank-fp-list" }, items.map(x => fundRow(x, x.key === sel.key, () => { UI.fundSel = x.key; rerender(); })))
       : [h("p", { class: "bank-empty-dark" }, "還沒有基金。到基金市場挑壹檔申購。"), h("div", { class: "bank-cp-acts" }, btn("到基金市場 →", () => { UI.copyView = "find"; rerender(); }, "bank-btn gold"))],
     due ? h("p", { class: "bank-meta sm" }, `贖回的 ${fmt(due)} 籌碼，下壹次換日（05:00）入帳。`) : null);
-  return h("div", { class: "bank-fp-two" }, list, h("div", { class: "bank-fp-side" },
+  const lv = lvPanel(kit, R, send);
+  return h("div", { class: "bank-fp-two" }, lv ? h("div", { class: "bank-fp-side" }, list, lv) : list, h("div", { class: "bank-fp-side" },
     sel && sel.mf ? mfOpCard(v, m, sel.mf) : sel ? opCard(kit, v, cfg, sel.f) : null,
     sel && sel.mf ? rulesCard(`申購手續費 ${m.cfg.inPct}%`, m.cfg.rule) : rulesCard(`進出費至少 ${minFee(cfg)}%・績效費 ${cfg.feePct}%`, "績效費只抽你賺到創新高的部分。不是馬上成交：等基金持有的市場開盤，照開盤後的淨值成交，成交前可以取消。")));
 }

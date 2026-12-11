@@ -15,6 +15,7 @@ import { casFxaOn } from "../shared/stock/fxa_wallet.js";
 import { casLevClose, casLevGapWhy, casLevSet } from "../shared/stock/lev.js";
 import { CAS_COPY } from "../shared/casino/copy_text.js";
 import { casSaySet } from "../shared/casino/say.js";
+import { casFundLeadGuard } from "../shared/casino/fund_lev.js";
 import { casCopyAdd, casCopyDebt, casCopyFix, casCopyLeadArgs, casCopyLeadOpen, casCopyLeadStock, casCopyTouch, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopyRedeem, casCopyRedeemCancel, casCopySync, casCopyView, casCopyWaiting } from "../shared/casino/copy.js";
 import { OUT_STOCKS } from "../shared/stock/text.js";
 import { needMember, now } from "../coop/party.js";
@@ -78,11 +79,16 @@ function leadTrade(ctx, d) {
   if (!LEAD_OPS.includes(op)) return { ok: false, reason: CAS_COPY.noOrder };
   if ((op !== "close" && op !== "levset" && op !== "fxCancel") && !STOCK_IDS.includes(id) && !FX_IDS.includes(id)) return { ok: false, reason: CAS_COPY.outOnly };
   if (FX_IDS.includes(id) && (op === "buy" || op === "sell" || op === "buyAmt" || op === "sellAmt")) return { ok: false, reason: CAS_COPY.outOnly }; // 外匯只有槓桿
+  // 有人對基金做高、放空時，經理人下單不能讓「曝險 × 持有人倍數」超過上限（fund_lev.js；先在複製的錢包試一次）
+  const run = (w, house) => {
+  const L = casCopyFix(w).lead;
   const isFxPos = no => L.lev.pos.some(p => p.no === +no && p.mk === "fx") || ((L.fx && L.fx.q) || []).some(x => x.no === +no);
-  const r = op === "buy" || op === "sell" || op === "buyAmt" || op === "sellAmt" ? casCopyLeadStock(ctx.w, ctx.house, op, d, ctx.day, ctx.t)
-    : op === "open" ? casCopyLeadOpen(ctx.w, ctx.house, d, ctx.day, ctx.t) /* 主人欠錢擋下（模擬找到的洞） */ : op === "levset" ? casLevSet(L, ctx.house, casCopyLeadArgs(d), ctx.day, ctx.t)
-    : op === "fxOrder" ? (casCopyDebt(ctx.w, ctx.day) ? { ok: false, reason: CAS_COPY.debt } : d.hold && casLevGapWhy(ctx.w) ? { ok: false, reason: casLevGapWhy(ctx.w) } : casFxOrder(L, ctx.house, casCopyLeadArgs(d), ctx.day, ctx.t)) : op === "fxCancel" ? casFxCancel(L, ctx.house, d.no, ctx.day, ctx.t)
-    : isFxPos(d.no) ? casFxClose(L, ctx.house, d.no, ctx.day, ctx.t) : casLevClose(L, ctx.house, d.no, ctx.day, ctx.t);
+  return op === "buy" || op === "sell" || op === "buyAmt" || op === "sellAmt" ? casCopyLeadStock(w, house, op, d, ctx.day, ctx.t)
+    : op === "open" ? casCopyLeadOpen(w, house, d, ctx.day, ctx.t) /* 主人欠錢擋下（模擬找到的洞） */ : op === "levset" ? casLevSet(L, house, casCopyLeadArgs(d), ctx.day, ctx.t)
+    : op === "fxOrder" ? (casCopyDebt(w, ctx.day) ? { ok: false, reason: CAS_COPY.debt } : d.hold && casLevGapWhy(w) ? { ok: false, reason: casLevGapWhy(w) } : casFxOrder(L, house, casCopyLeadArgs(d), ctx.day, ctx.t)) : op === "fxCancel" ? casFxCancel(L, house, d.no, ctx.day, ctx.t)
+    : isFxPos(d.no) ? casFxClose(L, house, d.no, ctx.day, ctx.t) : casLevClose(L, house, d.no, ctx.day, ctx.t);
+  };
+  const r = casFundLeadGuard(ctx.w, ctx.house, run);
   if (r.ok) L.ver += 1;
   return r;
 }
@@ -94,7 +100,7 @@ export const casinoCopy = onCall(async req => {
   const play2 = (opts, fn) => playCore(me, null, opts, fn);
   if (op === "list") { const ls = await leadList(), mine = await play(ctx => view(ctx, null, Object.fromEntries(ls.list.map(x => [x.uid, x.nav / 100])))); return Object.assign({}, mine, { leads: ls.list.filter(x => x.uid !== me.uid), me: me.uid, myFollowers: ls.n[me.uid] || 0 }); }
   if (op === "leadPut" || op === "leadTake" || op === "leadSet") return play(ctx => {
-    const r = op === "leadPut" ? casCopyLeadPut(ctx.w, d.amt, ctx.day, ctx.house) : op === "leadTake" ? casCopyLeadTake(ctx.w, d.amt, ctx.day, ctx.house) : casCopyLeadSet(ctx.w, !!d.on, ctx.house, ctx.day);
+    const r = op === "leadPut" ? casCopyLeadPut(ctx.w, d.amt, ctx.day, ctx.house) : op === "leadTake" ? casFundLeadGuard(ctx.w, ctx.house, (w, house) => casCopyLeadTake(w, d.amt, ctx.day, house)) : casCopyLeadSet(ctx.w, !!d.on, ctx.house, ctx.day);
     return r.ok ? view(ctx, { lines: r.lines }) : no(r);
   });
   if (op === "say") return play(ctx => { const r = casSaySet(ctx.w, d.text, ctx.t); return r.ok ? view(ctx, { lines: r.lines }) : no(r); }); // 經理人的話（12-07）：寫、改、清空自己的壹句話；快照由 playCore 順手寫

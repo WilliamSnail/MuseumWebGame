@@ -49,5 +49,9 @@ export function copyMock(FIX, mode, nope, d) {
     cfg: { inPct: 0.2, outPct: 0, minAmt: 10000, cap: 500000000, rule: "館方基金照持股的價算淨值；持股的市場開著才成交，收盤時下的單排到下次開盤。申購收 0.2%，贖回不收費，贖回的錢下壹個遊戲日 05:00 入帳。" } };
   mf.total = mf.funds.reduce((n, f) => n + (f.hold ? f.hold.value : 0), 0);
   return Object.assign(hallRes, { mf, leads: leads.map(nameIt), me: "mock-me", myFollowers: none ? 0 : 4, leadStocks: none ? null : S,
-    copy: { earn: none ? 0 : 42800, lead: myLead, follows, holds, cfg: { fund: { minSub: 10000, minFeePct: 0.1, waitPct: 10, gatePct: 25, ack: true, ownMinPct: 5, navCap: 1000000000 }, feePct: 10, maxMult: 3, levCap: 5, fxHold: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, stopPct: 30, minTrade: 100 } } });
+    copy: { earn: none ? 0 : 42800, lead: myLead, follows, holds,
+      lv: none || !holds.length ? [] : [{ uid: holds[0].uid, nick: holds[0].nick, short: holds[0].short, nav: 133.5,
+        pos: [{ no: 1, side: "long", lev: 3, margin: 498500, entry: 128.2, value: 580700, pnl: 82200, liqNav: 98.47, closing: false }],
+        pend: [{ no: 2, k: "open", side: "short", lev: 2, margin: 100000, pid: 0, t: 0, wait: ["us"], auto: false }] }],
+      cfg: { lv: { on: true, max: 3, minMargin: 10000, maxPos: 4, forcePct: 30 }, fund: { minSub: 10000, minFeePct: 0.1, waitPct: 10, gatePct: 25, ack: true, ownMinPct: 5, navCap: 1000000000 }, feePct: 10, maxMult: 3, levCap: 5, fxHold: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, stopPct: 30, minTrade: 100 } } });
 }

@@ -28,7 +28,7 @@ T("沒有別人的單位：不記，也不留舊的", G => {
 });
 
 T("有持有人：一分鐘一格，沒碰過的是 0，價 ＝ 淨值 × 100", G => {
-  const s = world(G, true), nav = G.casCopyNav(s.L, s.house);
+  const s = world(G, true), nav = G.casCopyLvPx(s.L, s.house); // 紀錄的是做高用的價（扣掉申贖的跳動）
   assert.strictEqual(G.casFundNavMark(s.lead, s.house, D, at(D, 3)), 3);
   assert.strictEqual(JSON.stringify(s.L.nvs.s.slice(0, 3)), "[0,0,0]");
   assert.strictEqual(s.L.nvs.s[3], Math.round(nav * 10000));

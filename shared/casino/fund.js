@@ -76,6 +76,8 @@ export function casFundRates(L, house) {
   return { inR: Math.max(min, W.tw * C.tw.in + W.us * C.us.in), outR: Math.max(min, W.tw * C.tw.out + W.us * C.us.out), w: W };
 }
 const fdWaitMarkets = (L, house) => { const W = fdWeights(L, house); return FD_MKS.filter(mk => W[mk] >= fdK().waitPct / 100); };
+// 做高、放空基金（fund_lev.js）也照同一套定價點：need 要等哪些市場、open 今天哪些開過盤
+export const casFundWaitFor = (L, house, day) => ({ need: fdWaitMarkets(L, house), open: { tw: fdOpen(house, "tw", day), us: fdOpen(house, "us", day) } });
 function fdMark(U, L, house, day) {
   const waits = fdWaitMarkets(L, house);
   for (const o of U.q) {
@@ -183,6 +185,7 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
     if (free > 0) { U.seq += 1; U.q.push({ no: U.seq, k: "red", amt: 0, units: free, t, seen: { tw: false, us: false }, wait: [], auto: true }); fdMark(U, L, house, day); fdTell(hw, casFill(CAS_FUND.redAuto, { name })); }
   }
   const gate = () => { if (!L.gate || L.gate.day !== day) L.gate = { day, cap: Math.floor(casCopyEquity(L, house) * F.gatePct / 100), used: 0 }; return L.gate; };
+  const navIn = casCopyNav(L, house); // 申贖前後的淨值：差的部分不算進做高、放空的價（進出費留在基金裡，不然可以靠一直申贖幫做高的人抬價）
   for (const o of U.q.slice().sort((a, b) => a.t - b.t || a.no - b.no)) {
     if (o.wait.length) continue; // 還在等開盤
     const nav = casCopyNav(L, house), eq = casCopyEquity(L, house), R = casFundRates(L, house);
@@ -207,7 +210,8 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
     let X = Math.min(have, Math.max(0, (G.cap - G.used) / nav));
     for (let i = 0; i < 6 && X > 0; i++) { const c = calc(X); if (c.pay <= cash) break; X = fdR6(X * Math.max(0.5, cash / Math.max(1, c.pay)) * 0.999); }
     const c = X > 0 ? calc(X) : null;
-    if (!c || c.pay <= 0 || (c.b * nav < K.minTrade && X < have)) { fdRaise(L, house, Math.floor(Math.min(have * nav, G.cap - G.used) * (1 - R.outR)) - cash, day, t); continue; }
+    // 現金不夠付就不付（付了基金現金會變負、被歸零，等於憑空生錢）：先賣股，下次再付
+    if (!c || c.pay <= 0 || c.pay > cash || (c.b * nav < K.minTrade && X < have)) { fdRaise(L, house, Math.floor(Math.min(have * nav, G.cap - G.used) * (1 - R.outR)) - cash, day, t); continue; }
     const share = X / U.units;
     L.chips -= c.pay; hw.chips += c.pay;
     L.units = fdR6(L.units - c.b); L.ext = fdR6(Math.max(0, L.ext - X)); G.used += X * nav;
@@ -219,6 +223,8 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
     if (o.units < 1e-6 || U.units < 1e-6) U.q.splice(U.q.indexOf(o), 1);
     else fdRaise(L, house, Math.floor(Math.min(o.units * nav, Math.max(0, G.cap - G.used)) * (1 - R.outR)) - Math.max(0, L.chips - casFxHeld(L)), day, t);
   }
+  const navOut = casCopyNav(L, house);
+  if (navIn > 0 && navOut > 0 && Math.abs(navOut / navIn - 1) > 1e-12) L.fa = (L.fa > 0 ? L.fa : 1) * (navOut / navIn);
   // 週結績效費（用單位付）
   const wk = casCopyWeek(day);
   if (U.units > 0 && U.wk !== wk) {

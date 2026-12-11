@@ -1,13 +1,13 @@
 // ================================================================
 //  基金每分鐘的淨值紀錄（決定 0182 的做高前置，docs/規劃/經濟/帶單併帳基金規劃.md 15.2）
-//  做高（單位槓桿）要有「基金的價」才能開倉、強平、停損：價 ＝ 每單位淨值 × 100（淨值 1.1372 → 價 113.72，兩位小數）。
+//  做高（單位槓桿）要有「基金的價」才能開倉、強平、停損：價 ＝ 每單位淨值（扣掉申贖的影響，casCopyLvPx）× 100（1.1372 → 113.72，兩位小數）。
 //  紀錄放在帶單帳戶 w.cp.lead.nvs，只有基金裡有別人的單位（L.ext > 0）才記：
 //    { d: 今天（遊戲日）, s: [每分鐘的淨值 × 10000，整數；0 ＝ 那分鐘沒人碰過、不知道], p: { d: 前一個遊戲日, s: [...] } | 沒有 }
 //  第 i 格 ＝ 遊戲日 05:00 之後第 i 分鐘（跟外匯同一套編號，fxIdx）。只留今天和前一個遊戲日。
 //  誰來記：帶單帳戶每次被碰到就記（playCore 在寫公開快照前叫 casFundNavMark）；有持有人的基金，copyRun 每分鐘都碰一次。
 //  還沒接：開倉、平倉、強平、做高的限制（下一步）。這個檔只管「記」和「讀」，不動錢。
 // ================================================================
-import { casCopyNav } from "./copy.js";
+import { casCopyLvPx } from "./copy.js";
 import { fxIdx } from "../stock/fx.js";
 
 const fnBox = x => !!x && typeof x === "object" && !Array.isArray(x);
@@ -28,13 +28,13 @@ export function casFundNavFix(L) {
 export function casFundNavMark(w, house, day, t) {
   const L = fnBox(w && w.cp) ? w.cp.lead : null;
   if (!L) return -1;
-  if (!(L.units > 0) || !(L.ext > 0)) { delete L.nvs; return -1; } // 沒有別人的錢：不用記，也不留舊的
+  if (!(L.units > 0) || !(L.ext > 0 || (L.lv && Object.keys(L.lv).length))) { delete L.nvs; return -1; } // 沒有別人的錢：不用記，也不留舊的
   if (!fnDay(day) || !Number.isFinite(+t)) return -1;
   let N = casFundNavFix(L);
   if (N && day < N.d) return -1; // 日子倒退：不動
   if (!N) N = L.nvs = { d: day, s: [] };
   else if (N.d !== day) { L.nvs = { d: day, s: [], p: { d: N.d, s: N.s } }; N = L.nvs; }
-  const i = Math.min(fnLen - 1, Math.max(0, fxIdx(t))), v = Math.round(casCopyNav(L, house) * 10000);
+  const i = Math.min(fnLen - 1, Math.max(0, fxIdx(t))), v = Math.round(casCopyLvPx(L, house) * 10000);
   if (!(v > 0)) return -1;
   while (N.s.length < i) N.s.push(0);
   N.s[i] = v;

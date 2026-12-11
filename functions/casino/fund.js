@@ -5,10 +5,11 @@ import { NUM } from "../shared/core/config.js";
 import { casCopyFix, casCopyView } from "../shared/casino/copy.js";
 import { CAS_COPY } from "../shared/casino/copy_text.js";
 import { casSayView } from "../shared/casino/say.js";
+import { casFundLvBusy, casFundLvCancel, casFundLvCfg, casFundLvClose, casFundLvFix, casFundLvOpen, casFundLvRun, casFundLvView } from "../shared/casino/fund_lev.js";
 import { casFundCancel, casFundFix, casFundMgrTag, casFundMigrate, casFundName, casFundRed, casFundRun, casFundSetStop, casFundShort, casFundSub, casFundView, casFundWaiting } from "../shared/casino/fund.js";
 import { no } from "./core.js";
 
-export const FUND_OPS = ["sub", "red", "cancel", "setStop"];
+export const FUND_OPS = ["sub", "red", "cancel", "setStop", "lvOpen", "lvClose", "lvCancel"];
 // 舊的動作名（畫面還沒換、舊分頁）接到基金：follow、add → 申購；redeem → 贖回；stop → 全部贖回；redeemCancel → 取消最後一張贖回單
 export function fundAlias(d) {
   const x = Object.assign({}, d || {}), op = String(x.op || "");
@@ -20,8 +21,8 @@ export function fundAlias(d) {
 }
 // 這個人現在持有的基金（帶單者 uid 清單）和有沒有單在排隊，寫進 copyLinks
 export function fundLinkInfo(w) {
-  const U = casFundFix(w);
-  return { fl: Object.keys(U), fq: casFundWaiting(w) };
+  const U = casFundFix(w), M = casFundLvFix(w);
+  return { fl: [...new Set(Object.keys(U).concat(Object.keys(M)))], fq: casFundWaiting(w) || casFundLvBusy(w) }; // 做高、放空的部位每分鐘要看強平
 }
 // 清單上每檔基金多的欄位（名字、風險等級、淨值、經理人那一欄：「館友第 N 天」或「開館元老」）
 export function fundLeadRow(x, day) {
@@ -31,6 +32,7 @@ export function fundLeadRow(x, day) {
 export function fundMerge(copy, ctx, navs) {
   const v = casFundView(ctx.w, ctx.house, uid => (navs && navs[uid]) || 0);
   copy.holds = v.holds; copy.cfg.fund = v.fund;
+  copy.lv = casFundLvView(ctx.w); copy.cfg.lv = casFundLvCfg();
   if (copy.lead && v.fundLead) copy.lead = Object.assign(copy.lead, v.fundLead, { name: casFundName(ctx.nick), short: casFundShort(ctx.nick) });
   if (copy.lead) copy.lead.say = casSayView(casCopyFix(ctx.w).lead); // 經理人的話（自己的：沒寫也有，畫輸入框用）
   for (const h of v.holds) { // 舊畫面還在看 follows：基金持有也畫成壹列（錢都在基金裡，所以 chips 0、倍數 1）
@@ -51,10 +53,13 @@ export function fundAct(play, me, d, snap, linkOld, view) {
     const r = op === "sub" ? casFundSub(ctx.w, uid, snap, { amt: d.amt, stop: d.stop, ack: d.ack === true, self: uid === me.uid }, day, t)
       : op === "red" ? casFundRed(ctx.w, uid, { amt: d.amt, all: !!d.all }, nav, t)
       : op === "setStop" ? casFundSetStop(ctx.w, uid, d.stop)
+      : op === "lvOpen" ? casFundLvOpen(ctx.w, uid, snap, { uid: me.uid, side: d.side, lev: d.lev, margin: d.margin, self: uid === me.uid }, ctx.house, ctx.others[uid] ? casCopyFix(ctx.others[uid]).lead : null, day, t)
+      : op === "lvClose" ? casFundLvClose(ctx.w, uid, d.no, t)
+      : op === "lvCancel" ? casFundLvCancel(ctx.w, uid, d.no)
       : casFundCancel(ctx.w, uid, d.last === "red" ? lastRed(ctx.w, uid) : d.no);
     if (!r.ok) return no(r);
     const lw = ctx.others[uid];
-    if (lw) { casFundRun(ctx.w, lw, uid, ctx.house, day, t); ctx.othersDirty[uid] = true; }
+    if (lw) { casFundRun(ctx.w, lw, uid, ctx.house, day, t); casFundLvRun(ctx.w, lw, uid, me.uid, ctx.house, day, t); ctx.othersDirty[uid] = true; }
     ctx.extraDocs.push([`copyLinks/${me.uid}`, Object.assign({}, linkOld || {}, { nick: me.nick, at: Date.now() }, fundLinkInfo(ctx.w), { leads: (linkOld && linkOld.leads) || {} })]);
     return view(ctx, { lines: r.lines });
   });
@@ -75,8 +80,9 @@ export async function fundTick(playCore, fUid, link, snaps) {
       const lw = ctx.others[uid];
       if (!lw) continue;
       const r = casFundRun(ctx.w, lw, uid, ctx.house, ctx.day, ctx.t);
+      const v = casFundLvRun(ctx.w, lw, uid, fUid, ctx.house, ctx.day, ctx.t);
       ctx.othersDirty[uid] = true;
-      if (r.pend) pend = true;
+      if (r.pend || v.pend) pend = true;
     }
     ctx.extraDocs.push([`copyLinks/${fUid}`, Object.assign({}, link, fundLinkInfo(ctx.w), { at: Date.now() })]);
     return { ok: true };
