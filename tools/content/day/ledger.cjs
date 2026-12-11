@@ -85,7 +85,7 @@ function today(L, week, prevWeek, opts = {}) {
   // 其他大段：只印提到這週的那幾筆
   // 長篇支線：每條都列（條數少），只給走到哪、下壹段要寫什麼；排程照這個挑這週推哪壹兩條（11-15：之前 sideArcs 是 { 說明, list }，被下面那段略過了）
   const arcs = L.sideArcs && Array.isArray(L.sideArcs.list) ? L.sideArcs.list : [];
-  add("長篇支線 sideArcs（走到第幾段、下壹段；挑這週推哪壹兩條，推完 set sideArcs.list.<id>.at）", arcs.map(a => ({ id: a.id, name: a.name, ties: a.ties, at: a.at, next: Array.isArray(a.stages) ? a.stages[a.at] || "（已經走完）" : null, ...(a.note ? { note: a.note } : {}) })));
+  add("長篇支線 sideArcs（走到第幾段、下壹段；挑這週推哪壹兩條，推完 set sideArcs.list.<id>.at）", arcs.filter(a => !a.stop).map(a => ({ id: a.id, name: a.name, 這週要走: (a.plan || {})[week] || null, ties: a.ties, at: a.at, next: Array.isArray(a.stages) ? a.stages[a.at] || "（已經走完）" : null, ...(a.note ? { note: a.note } : {}) })));
   for (const [key, arrPath] of [["seasonal", "lines"], ["mysteries", "list"], ["newsThreads", "list"], ["revealBeats", "list"], ["calendar", null], ["lines", null]]) {
     const base = L[key]; if (!base) continue;
     const arr = arrPath ? base[arrPath] : base;

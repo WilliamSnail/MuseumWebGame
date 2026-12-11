@@ -47,7 +47,8 @@ const dayKey = (k) => { const [w, d] = k.split(" "); return w + d; };
 const weekOf = k => k.split(" ")[0];
 
 // today：今天的 ISO 週名（例：2026-W50）。回傳 { errors, warnings, rows }
-function checkRegistry({ reg, days, today, readFile }) {
+// due：到期沒收算錯（day:check 帶 --due）；不然只是警告，排程停了也不會讓 npm test 一直紅
+function checkRegistry({ reg, days, today, readFile, due = false }) {
   const errors = [], warnings = [], rows = [];
   const E = (id, msg) => errors.push(`${id}：${msg}`), W = (id, msg) => warnings.push(`${id}：${msg}`);
   const list = asList(reg && reg.list);
@@ -79,7 +80,7 @@ function checkRegistry({ reg, days, today, readFile }) {
     if (!pw && !/^不收：\S/.test(p)) { E(id, "payoff 要寫收線的週（例：2026-W51 或 2026-W51 d2），或「不收：原因」"); return; }
     if (s.status === "paid") return;
     if (pw) {
-      if (today && pw[1] < today) E(id, `收線的週 ${pw[1]} 已經過了，status 還是 ${s.status}（收了就改 paid、不收了就改 dropped 並寫 reason）`);
+      if (today && pw[1] < today) (due ? E : W)(id, `收線的週 ${pw[1]} 已經過了，status 還是 ${s.status}（收了就改 paid、不收了就改 dropped 並寫 reason）`);
       if (!keys.some(k => weekOf(k) === pw[1])) { /* 那週還沒有內容也沒有劇本：不報 */ } else if (!hit.some(k => weekOf(k) === pw[1])) W(id, `收線的週 ${pw[1]} 的內容裡沒有出現（words：${asList(s.words).join("、")}）`);
     }
     if (hit.length === 1 && s.status === "live" && pw && weekOf(hit[0]) < today) W(id, `只在 ${hit[0]} 出現過壹次，之後沒有回收`);
@@ -98,7 +99,7 @@ function checkAll(o = {}) {
   const ledger = JSON.parse(fs.readFileSync(o.ledger || LEDGER, "utf8"));
   const days = readDays(o.weeks || WEEKS, ledger);
   const readFile = f => { const p = path.join(ROOT, f); return fs.existsSync(p) && fs.statSync(p).isFile() ? fs.readFileSync(p, "utf8") : null; };
-  return checkRegistry({ reg, days, today: o.today || todayWeek(), readFile });
+  return checkRegistry({ reg, days, today: o.today || todayWeek(), readFile, due: !!o.due });
 }
 function todayWeek() {
   const { load } = require("../../../test/load_shared.cjs"), G = load();
@@ -107,7 +108,7 @@ function todayWeek() {
 
 module.exports = { KINDS, STATUS, readDays, checkRegistry, checkAll };
 if (require.main === module) {
-  const r = checkAll();
+  const r = checkAll({ due: process.argv.includes("--due") });
   if (process.argv.includes("--report")) {
     r.rows.forEach(x => console.log(`${x.status.padEnd(7)} ${x.kind} ${x.name}（${x.id}）：${x.hit.length} 天（${x.hit[0] || "—"} → ${x.hit[x.hit.length - 1] || "—"}），收：${x.payoff || "—"}`));
     console.log("");

@@ -26,6 +26,11 @@ function board({ rows, registry, today, nowWeek }) {
   }
   return { lines, warnings };
 }
+// 謎（帳本 mysteries）：沒收的都列，過了收線週要看得出來
+function mysteryLines(ledger, nowWeek) {
+  const lines = ((ledger.mysteries || {}).list || []).filter(m => m.status !== "closed").map(m => ({ id: m.id, q: m.q, closeBy: m.closeBy, late: m.closeBy < nowWeek }));
+  return { lines, warnings: lines.filter(m => m.late).map(m => `${m.id}：收線週 ${m.closeBy} 過了，還沒標收`) };
+}
 // 支線（帳本 sideArcs）：沒停掉的，要在這週或之後排得到一步
 function arcLines(ledger, nowWeek) {
   const lines = [], warnings = [];
@@ -52,10 +57,11 @@ function checkAll(o = {}) {
   const registry = o.registry || JSON.parse(fs.readFileSync(path.join(ROOT, "content", "story", "registry.json"), "utf8"));
   const r = board({ rows: t.rows, registry, today: t.today, nowWeek: t.G.isoWeek(t.today) });
   const a = arcLines(t.ledger, t.G.isoWeek(t.today));
-  return { ...r, arcs: a.lines, warnings: r.warnings.concat(a.warnings), errors: closeIssues(t.ledger) };
+  const m = mysteryLines(t.ledger, t.G.isoWeek(t.today));
+  return { ...r, arcs: a.lines, mysteries: m.lines, warnings: r.warnings.concat(a.warnings, m.warnings), errors: closeIssues(t.ledger) };
 }
 
-module.exports = { board, arcLines, closeIssues, checkAll, QUIET_WEEKS };
+module.exports = { board, arcLines, mysteryLines, closeIssues, checkAll, QUIET_WEEKS };
 
 if (require.main === module) {
   const r = checkAll();
@@ -64,6 +70,7 @@ if (require.main === module) {
   if (!process.argv.includes("--strict")) {
     r.lines.sort((a, b) => (b.quiet === null ? 99 : b.quiet) - (a.quiet === null ? 99 : a.quiet))
       .forEach(l => console.log(`${l.name}（${l.id}）${l.status}　收：${l.payoff || "—"}\n  最後看到：${at(l.last)}${l.quiet ? `（${l.quiet} 週前）` : ""}\n  下一次：${l.next ? at(l.next) + "［未上線］" : "劇本裡沒有"}`));
+    r.mysteries.sort((a, b) => a.closeBy.localeCompare(b.closeBy)).forEach(m => console.log(`謎 ${m.id}「${m.q}」收：${m.closeBy}${m.late ? "（過期沒標收）" : ""}`));
     r.arcs.forEach(a => console.log(`支線 ${a.name}（${a.id}）下一步：${a.next ? a.next + "　" + a.what : "沒排"}`));
     console.log("");
   }

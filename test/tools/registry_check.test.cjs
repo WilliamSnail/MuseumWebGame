@@ -22,7 +22,9 @@ T("登記了卻從來沒出現要報；不收了的不報", () => {
   has(run([row({ words: ["不存在的詞"], status: "dropped" })]).errors, "reason");
 });
 T("收線的週過了還沒收要報；收了（paid）不報", () => {
-  has(run([row({ payoff: "2026-W49 d6" })], "2026-W50").errors, "已經過了");
+  const late = [row({ payoff: "2026-W49 d6" })], due = R.checkRegistry({ reg: { list: late }, days, today: "2026-W50", due: true });
+  has(due.errors, "已經過了");
+  has(run(late, "2026-W50").warnings, "已經過了"); assert.deepStrictEqual(run(late, "2026-W50").errors, [], "npm test 只警告，排程停了不能卡住所有 PR");
   assert.deepStrictEqual(run([row({ payoff: "2026-W49 d6", status: "paid" })], "2026-W50").errors, []);
 });
 T("W49 起內容裡 3 位數以上的數字沒登記要報；登記了就過；W48 以前不查", () => {

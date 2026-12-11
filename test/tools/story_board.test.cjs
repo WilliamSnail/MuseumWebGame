@@ -1,6 +1,6 @@
 // 線的總表和「新拼圖」檢查（tools/content/story/story_board.cjs、read_check.cjs，12-11）
 const assert = require("assert");
-const { board, arcLines, closeIssues } = require("../../tools/content/story/story_board.cjs");
+const { board, arcLines, mysteryLines, closeIssues } = require("../../tools/content/story/story_board.cjs");
 const { before } = require("../../tools/content/story/player_text.cjs");
 const { checkScript } = require("../../tools/content/story/read_check.cjs");
 let pass = 0, fail = 0;
@@ -48,6 +48,11 @@ T("禁書掛上架週：還沒上架的也算在它那一週，跟書同名的�
 T("支線：停掉的不列，沒排下一步的提醒", () => {
   const r = arcLines({ sideArcs: { list: [{ id: "a", plan: { "2026-W53": "x" } }, { id: "b", plan: { "2026-W40": "x" } }, { id: "c", stop: "不走了" }] } }, "2026-W51");
   assert.deepStrictEqual(r.lines.map(l => l.id), ["a", "b"]);
+  assert.strictEqual(r.warnings.length, 1);
+});
+T("謎：收掉的不列，過期沒收的提醒", () => {
+  const r = mysteryLines({ mysteries: { list: [{ id: "a", status: "open", closeBy: "2026-W50" }, { id: "b", status: "open", closeBy: "2026-W52" }, { id: "c", status: "closed", closeBy: "2026-W40" }] } }, "2026-W51");
+  assert.deepStrictEqual(r.lines.map(m => m.id), ["a", "b"]);
   assert.strictEqual(r.warnings.length, 1);
 });
 

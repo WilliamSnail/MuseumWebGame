@@ -90,7 +90,7 @@ function checkContent(args = {}) {
   const runs = G.NUM.story.vote.options.map(vote => ({ vote, result: checkOnce(args, vote) }));
   return { errors: shape.errors.concat(voteMerge(runs, "errors")), warnings: voteMerge(runs, "warnings"), lib: G.storyLibrary(args.files) };
 }
-function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today = null, map = null, ctx = {} } = {}, vote) {
+function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today = null, map = null, ctx = {}, due = false } = {}, vote) {
   const errors = bad.slice(), warnings = [];
   const E = (where, msg) => errors.push(`${where}：${msg}`), W = (where, msg) => warnings.push(`${where}：${msg}`);
   today = today || process.env.WEEK_CHECK_TODAY || G.taipeiDay(Date.now());
@@ -734,7 +734,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
       if (m.status !== "closed" && /^\d{4}-W\d{2}$/.test(m.closeBy || "") && m.closeBy < nowWeek) W(`${lw}.mysteries「${m.id}」`, `預計 ${m.closeBy} 收，到期了還沒收（status 還是 ${m.status}）`);
     });
     // 揭露節奏（決定 0078）：沒有 revealBeats 的舊帳本照常。格式錯、揭露太像謎底、露臉、地方太少都擋
-    if (L.revealBeats != null) checkRevealBeats(L, G, E, W, `${lw}.revealBeats`, nowWeek);
+    if (L.revealBeats != null) checkRevealBeats(L, G, E, W, `${lw}.revealBeats`, nowWeek, due, W);
     // 延伸世界（翊文 11-22）：六週表、人物線、旁證審查；沒有 extend 的舊帳本照常
     checkExtend(L, E, W, lw);
     scriptLengthIssues(L).forEach(msg => E(lw, msg)); // 劇本的必寫句放得進今天的檔、每天有前情（11-29）
@@ -797,7 +797,8 @@ function understandSanProblem(u, G) {
   if (!paren(u.successAside) || !paren(u.failAside)) return "successAside、failAside 要有，寫成 (…)，40 字內";
   return null;
 }
-function checkRevealBeats(L, G, E, W, lw, nowWeek) {
+// due：到期沒記算錯（day:check）；不然只是警告（D）。
+function checkRevealBeats(L, G, E, W, lw, nowWeek, due, D = W) {
   const R = L.revealBeats;
   if (!isObj(R) || !Array.isArray(R.list)) { E(lw, "revealBeats 要是 { list: [...] }"); return; }
   const mys = asList(L.mysteries && L.mysteries.list), MARKS = /[\s，。、；：！？「」『』（）()\[\]【】《》…—,.;:!?"'·]/g;
@@ -848,7 +849,7 @@ function checkRevealBeats(L, G, E, W, lw, nowWeek) {
       if (!asList(b.clues).length) E(w, "revealed 的 clues 要填實際放進遊戲的 clue id");
     } else if (b.status === "planned" && b.revealedOn) E(w, "planned 的 revealedOn 要是空的");
     if (b.concrete && (typeof b.safe !== "string" || !b.safe.trim())) E(w, "concrete 的揭露要在 safe 寫為什麼還是不破梗");
-    if (b.status === "planned" && /^\d{4}-W\d{2}$/.test(b.week || "") && b.week < nowWeek) E(w, `${b.week} 已經過了，還是 planned：放了就改 revealed，沒放就改 skipped`);
+    if (b.status === "planned" && /^\d{4}-W\d{2}$/.test(b.week || "") && b.week < nowWeek) (due ? E : D)(w, `${b.week} 已經過了，還是 planned：放了就改 revealed，沒放就改 skipped`);
   });
 }
 
@@ -1061,7 +1062,7 @@ function checkBundle() {
 function main() {
   const { files, bad } = readWeeks();
   const MAPF = path.join(ROOT, "content", "map", "館外.json");
-  const r = checkContent({ files, bad, ledger: fs.existsSync(LEDGER) ? readJSON(LEDGER) : null, settings: fs.existsSync(SETTINGS) ? readJSON(SETTINGS) : null, map: fs.existsSync(MAPF) ? readJSON(MAPF) : null });
+  const r = checkContent({ files, bad, ledger: fs.existsSync(LEDGER) ? readJSON(LEDGER) : null, settings: fs.existsSync(SETTINGS) ? readJSON(SETTINGS) : null, map: fs.existsSync(MAPF) ? readJSON(MAPF) : null, due: process.argv.includes("--due") });
   r.errors.push(...checkBundle());
   { const N = require("../../check/npc_check.cjs"), nr = N.readNpc(); const nc = N.checkNpc({ npcs: nr.npcs, bad: nr.bad, banned: BANNED, ledger: fs.existsSync(LEDGER) ? readJSON(LEDGER) : null }); r.errors.push(...nc.errors); r.warnings.push(...nc.warnings); } // 館內 NPC（content/npc/，11-14）
   r.warnings.forEach(w => console.log("警告 " + w));
