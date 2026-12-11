@@ -40,6 +40,7 @@
 .bank-fx-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .bank-fx .bk-chips.five { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .bank-fx .bk-sec .bk-chips.five:has(> :nth-child(7)) { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.bank-fx .bk-sec .bk-chips.five:has(> :nth-child(10)) { grid-template-columns: repeat(5, minmax(0, 1fr)); } /* 外匯倍數 10 顆：5 顆兩排（決定 0196） */
 .bank-fx .bk-sec .bk-chip { padding-left: 0; padding-right: 0; white-space: nowrap; }
 
 /* 部位、掛單 */
@@ -80,6 +81,7 @@
   .bank-onescreen .bank-cols.bank-fx .bank-segs.kind .bank-seg { min-height: 44px; }
   .bank-fx .bk-chips.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bank-fx .bk-sec .bk-chips.five:has(> :nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bank-fx .bk-sec .bk-chips.five:has(> :nth-child(10)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 /* 貨幣對前面的小國旗（bank_fx_flags.js，翊文 12-04） */

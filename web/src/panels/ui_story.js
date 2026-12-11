@@ -104,7 +104,9 @@ export function storyTick() {
   // 新制（每日任務改積分）第壹次：進館跳壹張提示，只跳壹次（記在這台裝置，不動存檔格式）
   const dN = todayOf(W);
   // 記號等卡收起來才寫（onClose）：卡被投票等框蓋著時重新整理，下次進館還會再跳
-  if (warm && dN && ptsDay(dN) && !ptsIntroUp) { let seen = true; try { seen = localStorage.getItem("pm-pts-intro") === "1"; } catch (e) { /* ignore */ }
+  // 自動化瀏覽器（截圖、ui:check、實測）和開發版的 #畫面 網址不跳：那些每次都是新的瀏覽器，記號存不住，會壹直蓋住要照的畫面（12-11 翊文）
+  const autoShot = (typeof navigator !== "undefined" && navigator.webdriver) || (import.meta.env.DEV && !!location.hash);
+  if (warm && dN && ptsDay(dN) && !ptsIntroUp && !autoShot) { let seen = true; try { seen = localStorage.getItem("pm-pts-intro") === "1"; } catch (e) { /* ignore */ }
     if (!seen) { ptsIntroUp = true; noticeCard({ wait: true, onClose: () => { try { localStorage.setItem("pm-pts-intro", "1"); } catch (e) { /* ignore */ } }, who: "任務", text: "每日任務換成積分了：每天最多 120 分，每週 500 分領大獎，中間還有獎勵。", actions: [{ label: "打開任務板", primary: true, run: () => PANELS.today && PANELS.today() }, { label: "知道了" }], ms: 30000 }); } }
   warm = true;
   trackBar();
