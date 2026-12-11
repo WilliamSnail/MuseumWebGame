@@ -5,7 +5,7 @@
 .bank-lead-side.on { background: linear-gradient(180deg, #F0D995, #C8A25A); color: #1D2B45; cursor: default; }
 .bank-lead-side:not(.on):active { transform: translateY(1px); }
 
-/* 切過去之後：橘色粗框的橫幅＋整個銀行換紫色，跟自己的錢包壹眼分得出來 */
+/* 切過去之後：橘色粗框的橫幅＋零件換紫色（背景不疊紫，翊文 12-11），跟自己的錢包壹眼分得出來 */
 .bank-lead-bar.on { padding: 6px 12px 6px 8px; border: 3px solid #FFB454; border-radius: 12px; background: repeating-linear-gradient(135deg, #5A2F7C 0 18px, #4C276B 18px 36px); box-shadow: 0 0 14px rgba(255, 180, 84, .45); }
 .bank-lead-tell { flex: 1 1 240px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 16px; min-width: 0; margin: 0; color: #FFFFFF; }
 .bank-lead-tell > b { font-size: 1.1rem; color: #FFE3B0; }
@@ -15,7 +15,6 @@
 .bank-lead-cash em { font-style: normal; font-weight: 800; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .bank-lead-tell small { font-size: var(--type-small, .8125rem); color: #E9D8F7; }
 .bank-onescreen.bank-lead { --bank-navy: #45295F; --bank-navy-2: #321B4A; --bank-navy-3: #231136; }
-body[data-screen="bank"]:has(.screen.bank-lead) { background: linear-gradient(rgba(82, 38, 112, .74), rgba(48, 20, 72, .86)), #2A1440 url(/ui_skin/ui2-bg-bank.webp) center top / cover fixed no-repeat; background-blend-mode: normal; } /* background-blend-mode 不在 background 縮寫裡，要自己歸零（bank.css 的景氣光有十層混色，12-07）；基金帳戶是紫色的底，不疊景氣的光 */
 .bank-onescreen.bank-lead .bank-btn:not(.gold), .bank-onescreen.bank-lead .bank-seg:not(.on) { background: linear-gradient(180deg, #5E3D80, #432862); }
 .bank-onescreen.bank-lead .bank-fx-pair:not(.on), .bank-onescreen.bank-lead .bank-fx-tf:not(.on), .bank-onescreen.bank-lead .bank-fx-chart { background: #2A1642; }
 

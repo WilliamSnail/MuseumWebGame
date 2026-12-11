@@ -137,13 +137,13 @@
 .screen.onescreen-room.bank-onescreen .bank-chart-head .bank-ctfs { display: flex; flex: none; gap: 2px; padding: 2px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 8px; background: #0F192B; }
 .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-chart-head .bank-ctfs .bank-ctf { height: 28px; min-height: 28px; padding: 0 10px; border: 0; border-radius: 6px; font-size: var(--type-small, .75rem); white-space: nowrap; }
 .bank-sv-ticket { display: grid; gap: 8px; }
-.bank-sv-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid rgba(214, 178, 94, .3); border-radius: 8px; background: rgba(255, 255, 255, .04); }
+.bank-sv-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 2px solid var(--bank-gold, #D6B25E); border-radius: 10px; background: #F3EFE0; } /* 白底，跟外匯、美股的下單欄壹樣（翊文 12-11） */
 .bank-sv-row > div { flex: 1 1 auto; min-width: 0; }
-.bank-sv-row > div b { display: block; font-size: var(--type-body, .875rem); color: #EEF1F6; }
-.bank-sv-row > div small { font-size: var(--type-tiny, .6875rem); color: #A9B4C8; }
-.bank-sv-step { flex: none; width: 44px; height: 44px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 8px; background: #0F192B; color: #F3DFA6; font: inherit; font-size: var(--type-head, 1.05rem); font-weight: 800; cursor: pointer; }
+.bank-sv-row > div b { display: block; font-size: var(--type-body, .875rem); color: #1D2B45; }
+.bank-sv-row > div small { font-size: var(--type-tiny, .6875rem); color: #5A4A28; }
+.bank-sv-step { flex: none; width: 44px; height: 44px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 8px; background: linear-gradient(180deg, #2A3C5E, #1D2B45); color: #F8E3A0; font: inherit; font-size: var(--type-head, 1.05rem); font-weight: 800; cursor: pointer; }
 .bank-sv-step:disabled { opacity: .4; }
-.bank-sv-n { flex: none; width: 5.5em; height: 44px; box-sizing: border-box; border: 0; background: none; text-align: center; color: #F3DFA6; font: inherit; font-size: var(--type-head, 1.05rem); font-weight: 800; }
+.bank-sv-n { flex: none; width: 5.5em; height: 44px; box-sizing: border-box; border: 0; background: none; text-align: center; color: #1D2B45; font: inherit; font-size: var(--type-head, 1.05rem); font-weight: 800; }
 .bank-sv-chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sv-chips .bk-chip { height: 32px; min-height: 32px; }
 .bank-sv-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
