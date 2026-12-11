@@ -65,7 +65,7 @@ T("斷線：沒排下一次又兩週沒出現要提醒；有排下一次、已�
   assert.ok(!board({ rows: R, registry: reg("paid"), nowWeek: "2026-W50" }).warnings.some(x => x.includes("斷線")), "已收");
   assert.ok(!board({ rows: R, registry: reg("live"), nowWeek: "2026-W49" }).warnings.some(x => x.includes("斷線")), "才一週");
 });
-T("世界觀累積：劇本的 new 優先、沒有用藍圖，再加看懂和揭露；照週排、分上線沒上線（12-11）", () => {
+T("世界觀累積：藍圖的想法優先、劇本的原句另外標「讓這句變意思」（劇情審查第三輪），再加看懂和揭露；照週排、分上線沒上線（12-11）", () => {
   const { worldLog } = require("../../tools/content/story/story_board.cjs");
   const ledger = {
     extend: { weeks: { "2026-W52": { script: { new: { fact: "牠是跪著", flips: "牠沒站起來" } } } } },
@@ -75,7 +75,10 @@ T("世界觀累積：劇本的 new 優先、沒有用藍圖，再加看懂和揭
   const lib = { weeks: { "2026-W49": { days: { 7: { understand: [{ text: "地板底下是另壹座館" }] } } } } };
   const w = worldLog({ ledger, lib, nowWeek: "2026-W51" });
   assert.deepStrictEqual(w.map(e => e.week), ["2026-W49", "2026-W51", "2026-W52", "2027-W01"]);
-  assert.strictEqual(w[2].knew, "牠是跪著", "劇本優先於藍圖");
+  assert.strictEqual(w[2].knew, "藍圖的說法", "藍圖寫的是想法，優先");
+  assert.strictEqual(w[2].quote, "牠沒站起來", "劇本 flips 是玩家讀過的原句，另外標");
+  assert.ok(require("../../tools/content/story/story_board.cjs").worldText(w, { nowWeek: "2026-W51" }).join("\n").includes("讓這句變意思：「牠沒站起來」"));
+  assert.strictEqual(worldLog({ ledger: { extend: ledger.extend }, lib, nowWeek: "2026-W51" }).find(e => e.week === "2026-W52").knew, "牠是跪著", "藍圖沒寫才用劇本");
   assert.strictEqual(w[1].flips, "館蓋在地上");
   assert.deepStrictEqual(w[0].reveals.map(x => x.text), ["牆上的正字"], "沒放的揭露不算");
   assert.strictEqual(w[0].understand[0].text, "地板底下是另壹座館");
