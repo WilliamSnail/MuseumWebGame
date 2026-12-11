@@ -7,12 +7,15 @@ function T(name, fn) { try { fn(); pass++; } catch (e) { fail++; console.log("FA
 const book = (o = {}) => ({ id: "bookX", title: "測試書", need: "from:2027-01-01", lines: ["我走進去。", "佩佩蹲在櫃台前。", "牠把[[帽子|hat]]推過來。", "我沒有拿。"], ...o });
 const other = n => ({ ...book(), id: "book" + n, title: "別本" + n });
 const und = (id, o = {}) => ({ id, text: "帽子不是給你的。", see: "帽子推過來", ...o });
-const reads = (b, u, score = 8) => ({ [b.id]: { hash: R.hashOf(b, u.text), readers: Object.fromEntries(R.READERS.map(n => [n, score])) } });
+const reads = (b, u, score = 8) => ({ [b.id]: { hash: R.hashOf(b, u.text), round: 3, readers: Object.fromEntries(R.READERS.map(n => [n, score])) } });
 const run = (b, u, r) => R.checkBooks({ books: [b, other(1)], understand: [u, und("book1", { text: "牠先到了。" })], reads: { ...(r === undefined ? reads(b, u) : r), ...reads(other(1), und("book1", { text: "牠先到了。" })) } }).join("\n");
 const has = (out, word) => assert.ok(out.includes(word), `應該擋下（${word}），結果：${out || "沒擋"}`);
 
 T("寫齊的過", () => assert.strictEqual(run(book(), und("bookX")), ""));
-T("不是照日期上架的舊續集不查", () => assert.deepStrictEqual(R.checkBooks({ books: [book({ need: "idleOrigin", lines: ["一行。"] })], understand: [], reads: {} }), []));
+T("名單裡的舊續集不查；新書不照日期解鎖也要查", () => {
+  assert.deepStrictEqual(R.checkBooks({ books: [book({ id: "book1b", need: "idleOrigin", lines: ["一行。"] })], understand: [], reads: {} }), []);
+  has(R.checkBooks({ books: [book({ need: "idleOrigin" })], understand: [], reads: {} }).join("\n"), "看懂");
+});
 T("缺佩佩、缺可以點的字、太短都擋", () => {
   has(run(book({ lines: ["我填表。", "表有三格。", "第一格用抄的。", "[[格|hat]]子。"] }), und("bookX")), "沒有佩佩");
   has(run(book({ lines: ["我走進去。", "佩佩蹲著。", "帽子推過來。", "我沒有拿。"] }), und("bookX")), "沒有可以點的字");
@@ -28,6 +31,7 @@ T("沒試讀、改過沒重讀、分數不夠都擋", () => {
   has(run(b, u, {}), "沒有試讀紀錄");
   has(run(b, und("bookX", { text: "改過的看懂。" }), reads(b, u)), "改過了");
   has(run(b, u, reads(b, u, 6)), "衝擊不夠");
+  has(run(b, u, { bookX: { ...reads(b, u).bookX, round: 2 } }), "滿 3 輪");
 });
 T("翊文、Yuga 自己改的字認可過就不用重讀；別人、認可後又改都不算", () => {
   const b = book(), u = und("bookX", { text: "人改過的看懂。" }), ok = by => ({ bookX: { hash: R.hashOf(b, u.text), approved: by } });

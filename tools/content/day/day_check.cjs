@@ -90,6 +90,9 @@ function scriptIssues({ p, day, ledger }) {
     else if (!hay.includes(squash(m.text))) E.push(`${f}：劇本 script.d${p.weekday} 要在「${m.where}」原樣放這句：${m.text}`);
   });
   asList(sc.san).forEach(x => { const hay = x && part(x.where); if (hay !== null && hay !== undefined && !hay.includes(squash(x.spec))) E.push(`${f}：劇本 script.d${p.weekday} 要在「${x.where}」配理智檢定 ${x.spec}（${x.why || ""}）`); });
+  // 收尾的選擇（12-11）：劇本有 choice，讀懂那天的檔要原樣放（排程只照抄 must 的話，按鈕會漏掉）
+  const choice = X.script.choice;
+  if (choice && asList(sc.must).some(m => m && m.where === "讀懂") && !asList(day.understand).some(u => u && JSON.stringify(u.choice) === JSON.stringify(choice))) E.push(`${f}：劇本 script.choice 要原樣放進今天某壹條 understand 的 choice：${JSON.stringify(choice)}`);
   return E;
 }
 // 時事：週二到週日，靈感來源.md 要有「## dN」那段，裡面至少壹個新聞網址；真的搜不到寫「搜不到：搜了什麼」（11-24，翊文：「時事要結合的夠快」）
