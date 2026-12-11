@@ -67,3 +67,14 @@
   .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk[data-trade="spot"] .bank-sv > .bk-kinds + .bank-sv-ticket > .bank-sv-row > div > :is(b, small) { line-height: 1.2; }
   .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk[data-trade="spot"] .bank-sv > .bk-kinds + .bank-sv-ticket > .bank-sv-row :is(.bank-sv-step, .bank-sv-n) { height: 32px; }
 }
+
+/* 集團股（12-11 照一般股）：清單用同壹種羊皮紙表格 */
+.bank-book.gs .bank-bh, .bank-book.gs .bank-row.gs { grid-template-columns: minmax(0, 2.1fr) minmax(0, .9fr) minmax(82px, 1.1fr) minmax(0, .8fr) minmax(0, .6fr); column-gap: 4px; }
+.bank-book.gs .bank-row.gs .bank-chg.tag { min-width: 0; width: 100%; max-width: 92px; box-sizing: border-box; }
+.bank-book.gs .bank-bh span { white-space: nowrap; }
+.bank-row.gs { width: 100%; }
+.bank-book.gs .bank-row.gs.on { background: #F3E3B0; box-shadow: inset 3px 0 0 var(--bank-up); }
+.bank-row.gs > span:first-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (min-width: 761px) and (min-height: 501px) {
+  .screen.onescreen-room.bank-onescreen .bank-stk .bank-chartbox .bank-spark { height: 150px; }
+}
