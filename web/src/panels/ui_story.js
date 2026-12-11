@@ -119,6 +119,7 @@ export function storyTick() {
 // ---------- 全館投票的內容分版（決定 0166；shared/story/vote.js） ----------
 // 公布時間過後跟伺服器看壹次結果（第壹個看的人會讓伺服器結算），拿到了就把勝方那版內容放進來。拿不到就先不放，十分鐘後再試
 let voteGot = false, voteAsking = false, voteAsked = 0;
+let backOpen = false; // 任務板「前幾天的每日任務」點開了沒（領完重畫時保持原樣）
 let ptsIntroUp = false; // 新制提示這次開網頁已經跳過（卡還藏著也算），不再疊第二張
 async function voteSync() {
   if (voteGot || voteAsking || !UI.net || !NET.loggedIn) return;
@@ -374,12 +375,17 @@ export function storyTaskSections(W, draw, m) {
     bonusRow("5 個都做完：這週限定的那份", weekBonusState(P, W), wbr, () => claimFlow(claimWeekBonus(P, W, today), draw))),
     h("p", { class: "sp-note" }, `每週任務做完壹個拿 ${NUM.story.stampPerTask} 枚週章，全部做完再多 ${NUM.story.stampAllBonus} 枚。週章會存起來，可以到兌換所換裝備、提升技能。`));
   // 前幾天的每日任務：沒做的可以補做，做完沒領的可以領（決定 0060）。全部領過的那天不列
+  // 12-11 翊文（玩家：「為什麼感覺每日任務有 2、3 日」）：積分制壹天 6 個加起來超過上限，本來就做不完，前幾天永遠清不掉、越到週末越長。
+  //   改成：那天已經拿滿積分，沒做的就不列（只剩做完沒領的）；整段預設收成壹行，點開才看。
   const open = t => !(S.tasks[t.id] && S.tasks[t.id].claimed);
-  const back = W.days.filter(x => x.n < W.dayNo && (x.daily.some(open) || dayBonusState(P, W, x.n) === "ready"));
-  const old = back.length ? sec("前幾天的每日任務（可以補做）", back.map(x => [h("h4", { class: "sp-day-h" }, `第 ${x.n} 天`),
-    h("ul", { class: "sp-tasks" }, x.daily.filter(open).map(t => taskRow(W, t, draw, m)),
+  const full = x => ptsDay(x) && dayPts(S, x) >= NUM.story.pts.dayCap;
+  const left = x => x.daily.filter(open).filter(t => !full(x) || taskDone(P, t));
+  const back = W.days.filter(x => x.n < W.dayNo && (left(x).length || dayBonusState(P, W, x.n) === "ready"));
+  const backN = back.reduce((a, x) => a + left(x).length, 0);
+  const old = back.length ? sec("前幾天的每日任務（可以補做）", h("details", { class: "sp-back", open: backOpen, onToggle: e => { backOpen = e.currentTarget.open; } }, h("summary", null, backN ? `還有 ${backN} 個可以補做或領，點開看` : "有獎勵可以領，點開看"), back.map(x => [h("h4", { class: "sp-day-h" }, `第 ${x.n} 天`),
+    h("ul", { class: "sp-tasks" }, left(x).map(t => taskRow(W, t, draw, m)),
       bonusRow(ptsDay(x) ? `當天拿滿 ${NUM.story.pts.dayCap} 分，多壹份` : "3 個都在當天做完，多壹份", dayBonusState(P, W, x.n), x.dailyBonus, () => claimFlow(claimDayBonus(P, W, x.n, today), draw)))]),
-    h("p", { class: "sp-note" }, "補做的任務獎勵照領、書照樣解開；每週任務的「每日任務全部做完」只算當天做完的天。")) : null;
+    h("p", { class: "sp-note" }, "補做的任務獎勵照領、書照樣解開；每週任務的「每日任務全部做完」只算當天做完的天。那天已經拿滿積分的，沒做的不再列。"))) : null;
   return { daily, weekly, old };
 }
 function weekPane(W, draw, m) {
