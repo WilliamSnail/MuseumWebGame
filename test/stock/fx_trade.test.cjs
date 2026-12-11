@@ -85,7 +85,8 @@ T("開倉排隊、下一分鐘的價成交；賺賠用 cv 換成籌碼；錢總�
 });
 T("倍數照信用分級：0 級 20 倍，超過擋", G => {
   const s = world(G, 2);
-  assert.strictEqual(G.casLevMaxLev("fx", 0), 20); assert.strictEqual(G.casLevMaxLev("fx", 3), 50); assert.strictEqual(G.casLevMaxLev("fx", 9), 50);
+  assert.strictEqual(G.casLevMaxLev("fx", 0), 20); assert.strictEqual(G.casLevMaxLev("fx", 3), 50); assert.strictEqual(G.casLevMaxLev("fx", 4), 75); assert.strictEqual(G.casLevMaxLev("fx", 9), 125); assert.strictEqual(G.casLevMaxLev("fx", 10), 150);
+  assert.ok(G.NUM.casino.fx.holdLev <= 10, "超過 50 倍只能當天平倉");
   assert.ok(!G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 21, margin: 10000 }, D, s.t(2)).ok);
   assert.ok(G.casFxOpen(s.w, s.house, { id: "fx_usdtwd", side: "long", lev: 20, margin: 10000 }, D, s.t(2)).ok);
 });
