@@ -15,7 +15,7 @@ function dueList({ ledger, spots, registry, date, G, days = 7, hasFile = () => f
   list(registry && registry.list).forEach(r => { if (r && r.status === "planted" && /^\d{4}-W\d{2}$/.test(r.payoff || "") && r.payoff <= week) add("設定回收", r.id, r.name, r.payoff, r.payoff < G.isoWeek(date)); });
   list(L.main && L.main.deliverables && L.main.deliverables.list).forEach(d => { if (d && d.from <= until && !hasFile(d.find)) add("要交（" + d.who + "）", d.id, d.what, d.from, d.from <= date); });
   const weeks = (L.extend && L.extend.weeks) || {};
-  Object.keys(weeks).sort().forEach(w => { if (w > G.isoWeek(date) && w <= week && !weeks[w].script) add("劇本", w, "這週的劇本還沒寫", w, false); });
+  for (let d = 7; d <= days; d += 7) { const w = G.isoWeek(G.addDays(date, d)); if (w >= "2026-W52" && !(weeks[w] && weeks[w].script)) add("劇本", w, "這週的劇本還沒寫", w, false); } // extend 只排到 W53，之後的週也要提醒
   return out.sort((a, b) => a.due.localeCompare(b.due));
 }
 function format(rows) {

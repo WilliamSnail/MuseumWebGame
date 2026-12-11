@@ -43,11 +43,24 @@ T("下週劇本沒寫會列；寫了不列", () => {
   delete L.extend.weeks["2026-W52"].script;
   assert.deepStrictEqual(rows(L), ["2026-W52"]);
 });
+T("extend 沒排的週（2027 起）劇本沒寫也要列", () => {
+  const ids = dueList({ ledger: { extend: { weeks: {} } }, spots: [], registry: {}, date: "2027-01-04", G }).filter(r => r.kind === "劇本").map(r => r.id);
+  assert.deepStrictEqual(ids, ["2027-W02"]);
+});
+T("W52 起當天沒有佩佩的東西會擋；W51 不擋", () => {
+  const { pepeMissing } = require("../../tools/content/day/day_check.cjs");
+  assert.ok(pepeMissing("2026-W52", { board: "警衛把帳本闔上。" }, 2));
+  assert.ok(!pepeMissing("2026-W52", { board: "佩佩蹲著，腳跟貼地。" }, 2));
+  assert.ok(!pepeMissing("2026-W51", { board: "警衛把帳本闔上。" }, 2));
+});
 T("本週計畫：故事照藍圖、館藏照信仰線；範圍外的週不印", () => {
   const L = { main: { core: { arc: { weeks: [{ week: "W52", 看得到: "抱枕", 懂了: "墊著", 看懂: "膝蓋" }] }, relics: { line: [{ week: "2026-W52", title: "躺平經", step: "痕跡" }] } } }, extend: { weeks: { "2026-W52": {} } } };
   const s = weekPlan(L, "2026-W52");
   assert.ok(s.includes("抱枕") && s.includes("躺平經") && s.includes("劇本還沒寫"));
   assert.strictEqual(weekPlan(L, "2026-W50"), "");
+  L.main.core.arc.weeks.push({ week: "2027-W01", 看得到: "紙條", 懂了: "數", 看懂: "太早" });
+  L.main.core.relics.line.push({ week: "2027-W09", title: "最後一頁", step: "祂" });
+  assert.ok(weekPlan(L, "2027-W01").includes("紙條") && weekPlan(L, "2027-W09").includes("最後一頁"));
 });
 console.log(`${pass} passed, ${fail} failed（到期清單、本週計畫、長線藍圖）`);
 if (fail) process.exit(1);

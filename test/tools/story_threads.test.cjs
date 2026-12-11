@@ -69,10 +69,13 @@ T("舊帳只警告：FROM 以前的線索沒主、謎沒看懂不擋", () => {
 T("信仰線：放過的那件要有 registry 追；走到祂要有看懂；還沒到的不查", () => {
   const line = [{ week: "2026-W52", title: "躺平經", step: "痕跡" }, { week: "2026-W53", title: "最後壹頁", step: "祂" }];
   const L = ledgerOf({ main: { core: { relics: { line } } } });
-  const r = run({ ledger: L });
+  const none = run({ weeks: { "2026-W52": { days: {} } }, ledger: L, today: "2026-12-29" });
+  assert.ok(!none.errors.some(x => x.includes("躺平經")) && none.warnings.some(x => x.includes("還沒看到")), "排了沒放只警告");
+  const put = base(); put["2026-W52"] = { days: { 3: day("2026-12-23", { books: [{ title: "躺平經" }] }) } };
+  const r = run({ weeks: put, ledger: L, today: "2026-12-23" });
   assert.ok(r.errors.some(x => x.includes("躺平經") && x.includes("registry")));
   assert.ok(!r.errors.some(x => x.includes("最後壹頁")), "W53 還沒到");
-  const ok = run({ ledger: L, registry: { list: [{ id: "lie", words: ["躺平經"] }] } });
+  const ok = run({ weeks: put, ledger: L, today: "2026-12-23", registry: { list: [{ id: "lie", words: ["躺平經"] }] } });
   assert.ok(!ok.errors.some(x => x.includes("躺平經")));
   const w = base(); w["2026-W53"] = { days: { 1: day("2026-12-28", { books: [{ title: "最後壹頁" }] }) } };
   const late = run({ weeks: w, ledger: L, today: "2026-12-29", registry: { list: [{ id: "lie", words: ["躺平經"] }, { id: "last", words: ["最後壹頁"] }] } });
