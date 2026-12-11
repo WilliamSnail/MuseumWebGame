@@ -106,6 +106,10 @@ function newsIssues({ p, srcText }) {
 
 // ---------- --strict：今天「一定要」的項目（純函式，測試用） ----------
 // 輸入：p（day_plan 的 planDay 結果）、day（今天的 dN.json，沒有給 null）、wk（這週的 week.json）、ledger（整份帳本）、opts（allowNoMarket、allowNoMeme）。回傳錯誤字串陣列，空的就是過。
+// 決定 0192：W52 起每天至少一樣佩佩的東西
+function pepeMissing(week, day, weekday) { return week >= "2026-W52" && require("../story/flavor.cjs").dayFlavor({ day, weekday }).warnings.some(w => w.startsWith("今天整天沒有佩佩")); }
+// 2027 起的週沒有 extend：週三館藏照信仰線的標題
+function lineRelic(ledger, week) { const x = require("../story/flavor.cjs").lineAt(ledger, week); return x ? `館藏日 d3：〈${x.title}〉` : undefined; }
 function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   const E = [];
   if (!p || p.paused) return E;
@@ -114,6 +118,7 @@ function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   if (!isObj(day) || !g) { E.push(`${f} 還沒寫`); return E; }
   if (isObj(wk) && hasPlaceholder(Object.assign({}, wk, { answer: undefined }))) E.push(`${p.week}/week.json 還有「${CONTENT_PLACEHOLDER}」（day:new 的週骨架留的記號）：全部換成真的內容`);
   if (hasPlaceholder(day)) E.push(`${f} 還有「${CONTENT_PLACEHOLDER}」（day:new 的骨架留的記號）：全部換成真的內容`);
+  if (pepeMissing(p.week, day, n)) E.push(`${f}：今天整天沒有佩佩的東西（決定 0192，W52 起每天至少壹樣：佩佩、蹲、帽子、瓜子、躺平…）`);
   if (!g.clue) E.push(`${f}：今天沒有任何 clue（每天至少壹條，放在書、房間或今日特展）`);
   if (!g.svg) E.push(`${f}：今日特展沒有用 svg 畫的新圖（每天至少 1 幅）`);
   if (!g.market && !p.market.weekend && !opts.allowNoMarket) E.push(`${f}：平日要有 market（世界股市新聞 3～5 則）；真的沒有合適的，加 --allow-no-market 並在 PR 說明寫原因`);
@@ -199,7 +204,7 @@ function main() {
     const { planDay, gatherFor } = require("./day_plan.cjs"), { load } = require("../../../test/load_shared.cjs"), { dayFlavor, flavorRow } = require("../story/flavor.cjs"), G = load();
     const date = i >= 0 ? a[i + 1] : G.taipeiDay(Date.now()), ctx = gatherFor(date, G), p = planDay(ctx), pack = ctx.weeks[p.week] || {};
     const X = ctx.ledger && ctx.ledger.extend && ctx.ledger.extend.weeks && ctx.ledger.extend.weeks[p.week];
-    const f = dayFlavor({ day: pack.days && pack.days[p.weekday] || null, weekDays: pack.days || {}, weekday: p.weekday, relic: X && X.relic });
+    const f = dayFlavor({ day: pack.days && pack.days[p.weekday] || null, weekDays: pack.days || {}, weekday: p.weekday, relic: (X && X.relic) || lineRelic(ctx.ledger, p.week) });
     results.push({ name: "原味（決定 0192，提醒）", ok: true, warnings: p.paused ? [] : f.warnings, errors: [], note: p.paused ? "暫停中" : flavorRow("今天", f.today) + "；" + flavorRow("這週到今天", f.week) });
   } catch (e) { results.push({ name: "原味（提醒）", ok: true, warnings: [`讀不到今天的檔：${e.message}`], errors: [], note: "" }); }
   if (strict) { // 今天「一定要」的項目：缺了就擋
@@ -214,4 +219,4 @@ function main() {
   process.exitCode = results.some(r => !r.ok) ? 1 : 0;
 }
 if (require.main === module) main();
-module.exports = { summarize, packFresh, mapFresh, strictIssues, extendIssues, scriptIssues, newsIssues, readSrc, hasSanSpec, formatReport };
+module.exports = { pepeMissing, summarize, packFresh, mapFresh, strictIssues, extendIssues, scriptIssues, newsIssues, readSrc, hasSanSpec, formatReport };

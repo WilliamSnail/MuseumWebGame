@@ -76,6 +76,9 @@ function threadIssues({ lib, ledger, registry, fixedIds = [], today, isoWeek, fr
   const relics = ledger && ledger.main && ledger.main.core && ledger.main.core.relics;
   list(relics && relics.line).forEach(x => {
     if (!isObj(x) || !x.week || x.week > nowWeek) return; // 還沒到的不查
+    // 「放了」看內容裡有沒有出現標題，不看日期：排了沒寫不能讓全部測試變紅（12-11 檢查）
+    const name = (/[《〈]([^》〉]+)[》〉]/.exec(String(x.title || "")) || [])[1] || String(x.title || "");
+    if (!JSON.stringify(Object.keys((lib && lib.weeks) || {}).filter(w => w >= x.week).map(w => lib.weeks[w])).includes(name)) { if (x.week < nowWeek) warnings.push(`信仰線 ${x.week}〈${x.title}〉排了，內容裡還沒看到（放到後面的週，或改信仰線）`); return; }
     const r = x.reg ? reg.find(y => y && y.id === x.reg) : reg.find(y => y && list(y.words).some(w => String(x.title || "").includes(w) || String(w).includes(x.title)));
     if (!r) say(x.week, `信仰線 ${x.week}〈${x.title}〉已經放了，但 registry 沒有一列追它（words 寫它的標題，或 line 寫 reg）`);
     else if (x.step === "祂" && !(r.understood && hasUnder(r.understood))) say(x.week, `信仰線走到「祂」（${x.week}〈${x.title}〉）要有一條看懂收（registry「${r.id}」的 understood）`);
