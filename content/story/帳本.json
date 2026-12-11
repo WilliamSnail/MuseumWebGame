@@ -7904,7 +7904,11 @@
             "漏看玩家": 9
           },
           "round": 3,
-          "readHash": "fde6d52846d6"
+          "readHash": "fde6d52846d6",
+          "new": {
+            "fact": "牠不是蹲著，是跪著；膝蓋底下要有人墊抱枕，這週輪到你。",
+            "flips": "牠壹直沒有站起來"
+          }
         },
         "ladder": "被看"
       },
@@ -8516,7 +8520,7 @@
           "id": "c-m-capital",
           "line": "m-capital 錢從哪裡來（含撥款公文、名冊號碼）",
           "kind": "謎",
-          "week": "2026-W50",
+          "week": "2026-W49",
           "under": "m-capital",
           "dread": "見 extend.weeks.2026-W50.dread",
           "cost": "見 extend.weeks.2026-W50.cost",
@@ -8527,7 +8531,7 @@
           "id": "c-m-guard",
           "line": "m-guard 守夜的警衛是誰",
           "kind": "謎",
-          "week": "2026-W51",
+          "week": "2026-W50",
           "under": "m-guard",
           "dread": "見 extend.weeks.2026-W51.dread",
           "cost": "見 extend.weeks.2026-W51.cost",
@@ -8538,7 +8542,7 @@
           "id": "c-m-queue",
           "line": "m-queue 多出來的那壹隻在等什麼",
           "kind": "謎",
-          "week": "2026-W52",
+          "week": "2026-W50",
           "under": "m-queue",
           "dread": "見 extend.weeks.2026-W52.dread",
           "cost": "見 extend.weeks.2026-W52.cost",
@@ -8549,7 +8553,7 @@
           "id": "c-m-ledger",
           "line": "m-ledger 館與館誰替誰補帳",
           "kind": "謎",
-          "week": "2026-W52",
+          "week": "2026-W50",
           "under": "m-ledger",
           "dread": "見 extend.weeks.2026-W52.dread",
           "cost": "見 extend.weeks.2026-W52.cost",
@@ -8560,7 +8564,7 @@
           "id": "c-m-you",
           "line": "m-you 記帳的人有沒有被記在帳上",
           "kind": "謎",
-          "week": "2026-W53",
+          "week": "2026-W51",
           "under": "m-you",
           "dread": "見 extend.weeks.2026-W53.dread",
           "cost": "見 extend.weeks.2026-W53.cost",
