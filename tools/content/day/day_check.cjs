@@ -79,6 +79,10 @@ const readSrc = week => { try { return fs.readFileSync(path.join(ROOT, "content"
 const SCRIPT_PART = { 房間: d => d.adds, 今日特展: d => d.show, 書: d => d.books, 公佈欄: d => d.board, 前情: d => d.recap, 任務: d => [d.daily, d.weeklyWords], 賭場: d => d.casino, 讀懂: d => d.understand, 市場: d => d.market };
 const strOf = o => Array.isArray(o) ? o.map(strOf).join("|") : isObj(o) ? Object.keys(o).map(k => strOf(o[k])).join("|") : o == null ? "" : String(o);
 const squash = s => String(s).split(/\s+/).join("");
+// 收尾的選擇逐欄位比（12-11 審查第 9 條：JSON.stringify 欄位順序不同就誤擋）
+const CHOICE_KEYS = ["ask", "yes.label", "yes.after", "no.label", "no.after"];
+const pick = (o, k) => k.split(".").reduce((v, x) => (v && typeof v === "object" ? v[x] : undefined), o);
+const sameChoice = (a, b) => isObj(a) && isObj(b) && CHOICE_KEYS.every(k => pick(a, k) === pick(b, k));
 function scriptIssues({ p, day, ledger }) {
   const E = [], X = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[p.week], sc = X && isObj(X.script) && X.script["d" + p.weekday];
   if (!isObj(sc) || !isObj(day)) return E;
@@ -92,7 +96,7 @@ function scriptIssues({ p, day, ledger }) {
   asList(sc.san).forEach(x => { const hay = x && part(x.where); if (hay !== null && hay !== undefined && !hay.includes(squash(x.spec))) E.push(`${f}：劇本 script.d${p.weekday} 要在「${x.where}」配理智檢定 ${x.spec}（${x.why || ""}）`); });
   // 收尾的選擇（12-11）：劇本有 choice，讀懂那天的檔要原樣放（排程只照抄 must 的話，按鈕會漏掉）
   const choice = X.script.choice;
-  if (choice && asList(sc.must).some(m => m && m.where === "讀懂") && !asList(day.understand).some(u => u && JSON.stringify(u.choice) === JSON.stringify(choice))) E.push(`${f}：劇本 script.choice 要原樣放進今天某壹條 understand 的 choice：${JSON.stringify(choice)}`);
+  if (choice && asList(sc.must).some(m => m && m.where === "讀懂") && !asList(day.understand).some(u => u && sameChoice(u.choice, choice))) E.push(`${f}：劇本 script.choice 要原樣放進今天某壹條 understand 的 choice：${JSON.stringify(choice)}`);
   return E;
 }
 // 時事：週二到週日，靈感來源.md 要有「## dN」那段，裡面至少壹個新聞網址；真的搜不到寫「搜不到：搜了什麼」（11-24，翊文：「時事要結合的夠快」）
@@ -113,11 +117,20 @@ function newsIssues({ p, srcText }) {
 function pepeMissing(week, day, weekday) { return week >= "2026-W52" && require("../story/flavor.cjs").dayFlavor({ day, weekday }).warnings.some(w => w.startsWith("今天整天沒有佩佩")); }
 // 2027 起的週沒有 extend：週三館藏照信仰線的標題
 function lineRelic(ledger, week) { const x = require("../story/flavor.cjs").lineAt(ledger, week); return x ? `館藏日 d3：〈${x.title}〉` : undefined; }
+// W52 起每週都要有劇情 session 先寫好、試讀過的劇本（12-11 審查第 1 條：原本「沒劇本就不用試讀」，W53 會整個繞過三輪試讀）
+const SCRIPT_FROM = "2026-W52";
+function scriptMissing(week, ledger) {
+  if (!(week >= SCRIPT_FROM)) return [];
+  const X = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week];
+  if (!isObj(X) || !isObj(X.script)) return [`帳本 extend.weeks.${week}.script 還沒有：W52 起排程不自己寫劇本、也不能跳過試讀。停在這裡，照 content/schedule/steps.md 第五節回報，請延伸劇情世界先寫好劇本、三輪試讀`];
+  return require("../story/read_check.cjs").scriptReadErrors(X.script).map(e => `帳本 extend.weeks.${week}.script 試讀還沒過：${e}`);
+}
 function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   const E = [];
   if (!p || p.paused) return E;
   const n = p.weekday, f = p.dayFile, rec = ledger && ledger.weeks && ledger.weeks[p.week] || null, g = p.dayGaps;
   if (p.isMonday && !p.weekJsonExists) E.push(`${p.week} 的 week.json 還沒寫（週一要排這壹週）`);
+  E.push(...scriptMissing(p.week, ledger));
   if (!isObj(day) || !g) { E.push(`${f} 還沒寫`); return E; }
   if (isObj(wk) && hasPlaceholder(Object.assign({}, wk, { answer: undefined }))) E.push(`${p.week}/week.json 還有「${CONTENT_PLACEHOLDER}」（day:new 的週骨架留的記號）：全部換成真的內容`);
   if (hasPlaceholder(day)) E.push(`${f} 還有「${CONTENT_PLACEHOLDER}」（day:new 的骨架留的記號）：全部換成真的內容`);
@@ -186,6 +199,9 @@ function main() {
   { const mf = mapFresh(); results.push({ name: "館外地圖打包", ok: mf.ok, warnings: [], errors: mf.ok ? [] : [mf.message], note: mf.ok ? mf.message : "" }); }
   results.push(run("故事設定追蹤表（content/story/registry.json）", ["tools/content/day/registry_check.cjs", "--due"]));
   results.push(run("追梗：線索有主、收線要有看懂、看懂拿得到（npm run story:threads）", ["tools/content/story/thread_check.cjs", "--strict"]));
+  results.push(run("禁書、看懂、劇本的試讀和出處（read_check）", ["tools/content/story/read_check.cjs"]));
+  results.push(run("同一句話一週不超過三天（repeat_check）", ["tools/content/day/repeat_check.cjs"]));
+  results.push(run("世界設定和劇本格式（canon_check）", ["tools/content/world/canon_check.cjs"]));
   results.push(run("維護日誌", ["tools/check/log_check.cjs"]));
   results.push(run("預約公告和工作流程", ["tools/content/discord/announce.cjs", "--check"]));
   results.push(run("趣味節日清單（今日冷知識）", ["test/story/funday.test.cjs"]));
@@ -222,4 +238,4 @@ function main() {
   process.exitCode = results.some(r => !r.ok) ? 1 : 0;
 }
 if (require.main === module) main();
-module.exports = { pepeMissing, summarize, packFresh, mapFresh, strictIssues, extendIssues, scriptIssues, newsIssues, readSrc, hasSanSpec, formatReport };
+module.exports = { pepeMissing, scriptMissing, sameChoice, SCRIPT_FROM, summarize, packFresh, mapFresh, strictIssues, extendIssues, scriptIssues, newsIssues, readSrc, hasSanSpec, formatReport };

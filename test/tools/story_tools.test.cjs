@@ -62,5 +62,28 @@ T("本週計畫：故事照藍圖、館藏照信仰線；範圍外的週不印",
   L.main.core.relics.line.push({ week: "2027-W09", title: "最後一頁", step: "祂" });
   assert.ok(weekPlan(L, "2027-W01").includes("紙條") && weekPlan(L, "2027-W09").includes("最後一頁"));
 });
+T("原味只認佩佩本身的字、要在正文（12-11 審查第 7 條）", () => {
+  const { pepeMissing } = require("../../tools/content/day/day_check.cjs");
+  ["他吐了口氣", "雕像擦乾淨了", "戴上帽子"].forEach(t => assert.ok(pepeMissing("2026-W52", { board: t }, 2), t));
+  assert.ok(pepeMissing("2026-W52", { books: [{ title: "抱枕與瓜子", lines: ["今天下雨"] }] }, 2), "書名不算");
+  assert.ok(!pepeMissing("2026-W52", { books: [{ title: "雨", lines: ["有人蹲在雨裡"] }] }, 2));
+});
+T("W52 起沒劇本、劇本沒試讀過都擋（12-11 審查第 1 條）", () => {
+  const { scriptMissing } = require("../../tools/content/day/day_check.cjs");
+  const { scriptHash, SCRIPT_READERS } = require("../../tools/content/story/read_check.cjs");
+  const L = s => ({ extend: { weeks: { "2026-W53": s === undefined ? {} : { script: s } } } });
+  assert.deepStrictEqual(scriptMissing("2026-W51", L()), [], "W51 不查");
+  assert.ok(scriptMissing("2026-W53", L())[0].includes("還沒有"));
+  const s = { d1: { must: [{ where: "書", text: "壹句" }] }, round: 3, readers: Object.fromEntries(SCRIPT_READERS.map(n => [n, 8])) };
+  assert.ok(scriptMissing("2026-W53", L({ ...s })).some(x => x.includes("readHash")), "沒記雜湊");
+  assert.deepStrictEqual(scriptMissing("2026-W53", L({ ...s, readHash: scriptHash(s) })), []);
+  assert.ok(scriptMissing("2026-W53", L({ ...s, round: 1, readHash: scriptHash(s) })).length, "只讀壹輪");
+});
+T("收尾的選擇逐欄位比，順序不同不誤擋（12-11 審查第 9 條）", () => {
+  const { sameChoice } = require("../../tools/content/day/day_check.cjs");
+  const a = { ask: "q", yes: { label: "是", after: "a" }, no: { label: "否", after: "b" } };
+  assert.ok(sameChoice({ no: { after: "b", label: "否" }, yes: { after: "a", label: "是" }, ask: "q" }, a));
+  assert.ok(!sameChoice({ ...a, ask: "x" }, a) && !sameChoice(undefined, a));
+});
 console.log(`${pass} passed, ${fail} failed（到期清單、本週計畫、長線藍圖）`);
 if (fail) process.exit(1);
