@@ -103,8 +103,9 @@ export function storyTick() {
   }
   // 新制（每日任務改積分）第壹次：進館跳壹張提示，只跳壹次（記在這台裝置，不動存檔格式）
   const dN = todayOf(W);
-  if (warm && dN && ptsDay(dN)) { let seen = true; try { seen = localStorage.getItem("pm-pts-intro") === "1"; if (!seen) localStorage.setItem("pm-pts-intro", "1"); } catch (e) { /* ignore */ }
-    if (!seen) noticeCard({ who: "任務", text: "每日任務換成積分了：每天最多 120 分，每週 500 分領大獎，中間還有獎勵。", actions: [{ label: "打開任務板", primary: true, run: () => PANELS.today && PANELS.today() }, { label: "知道了" }], ms: 30000 }); }
+  // 記號等卡收起來才寫（onClose）：卡被投票等框蓋著時重新整理，下次進館還會再跳
+  if (warm && dN && ptsDay(dN) && !ptsIntroUp) { let seen = true; try { seen = localStorage.getItem("pm-pts-intro") === "1"; } catch (e) { /* ignore */ }
+    if (!seen) { ptsIntroUp = true; noticeCard({ wait: true, onClose: () => { try { localStorage.setItem("pm-pts-intro", "1"); } catch (e) { /* ignore */ } }, who: "任務", text: "每日任務換成積分了：每天最多 120 分，每週 500 分領大獎，中間還有獎勵。", actions: [{ label: "打開任務板", primary: true, run: () => PANELS.today && PANELS.today() }, { label: "知道了" }], ms: 30000 }); } }
   warm = true;
   trackBar();
   roomTaskBar();
@@ -116,6 +117,7 @@ export function storyTick() {
 // ---------- 全館投票的內容分版（決定 0166；shared/story/vote.js） ----------
 // 公布時間過後跟伺服器看壹次結果（第壹個看的人會讓伺服器結算），拿到了就把勝方那版內容放進來。拿不到就先不放，十分鐘後再試
 let voteGot = false, voteAsking = false, voteAsked = 0;
+let ptsIntroUp = false; // 新制提示這次開網頁已經跳過（卡還藏著也算），不再疊第二張
 async function voteSync() {
   if (voteGot || voteAsking || !UI.net || !NET.loggedIn) return;
   const t = nowMs();
