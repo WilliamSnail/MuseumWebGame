@@ -65,7 +65,7 @@ T("斷線：沒排下一次又兩週沒出現要提醒；有排下一次、已�
   assert.ok(!board({ rows: R, registry: reg("paid"), nowWeek: "2026-W50" }).warnings.some(x => x.includes("斷線")), "已收");
   assert.ok(!board({ rows: R, registry: reg("live"), nowWeek: "2026-W49" }).warnings.some(x => x.includes("斷線")), "才一週");
 });
-T("世界觀累積：劇本的 new 優先、沒有用藍圖，再加看懂和揭露；照週排、分上線沒上線（12-11）", () => {
+T("世界觀累積：藍圖的想法優先、劇本的原句另外標「讓這句變意思」（劇情審查第三輪），再加看懂和揭露；照週排、分上線沒上線（12-11）", () => {
   const { worldLog } = require("../../tools/content/story/story_board.cjs");
   const ledger = {
     extend: { weeks: { "2026-W52": { script: { new: { fact: "牠是跪著", flips: "牠沒站起來" } } } } },
@@ -75,11 +75,50 @@ T("世界觀累積：劇本的 new 優先、沒有用藍圖，再加看懂和揭
   const lib = { weeks: { "2026-W49": { days: { 7: { understand: [{ text: "地板底下是另壹座館" }] } } } } };
   const w = worldLog({ ledger, lib, nowWeek: "2026-W51" });
   assert.deepStrictEqual(w.map(e => e.week), ["2026-W49", "2026-W51", "2026-W52", "2027-W01"]);
-  assert.strictEqual(w[2].knew, "牠是跪著", "劇本優先於藍圖");
+  assert.strictEqual(w[2].knew, "藍圖的說法", "藍圖寫的是想法，優先");
+  assert.strictEqual(w[2].quote, "牠沒站起來", "劇本 flips 是玩家讀過的原句，另外標");
+  assert.ok(require("../../tools/content/story/story_board.cjs").worldText(w, { nowWeek: "2026-W51" }).join("\n").includes("讓這句變意思：「牠沒站起來」"));
+  assert.strictEqual(worldLog({ ledger: { extend: ledger.extend }, lib, nowWeek: "2026-W51" }).find(e => e.week === "2026-W52").knew, "牠是跪著", "藍圖沒寫才用劇本");
   assert.strictEqual(w[1].flips, "館蓋在地上");
-  assert.deepStrictEqual(w[0].reveals, ["牆上的正字"], "沒放的揭露不算");
+  assert.deepStrictEqual(w[0].reveals.map(x => x.text), ["牆上的正字"], "沒放的揭露不算");
   assert.strictEqual(w[0].understand[0].text, "地板底下是另壹座館");
   assert.ok(w[1].live && !w[2].live);
+});
+T("世界觀清單第一輪：沒寫的週也印、標謎的問句、有「現在」、揭露預設縮短、結尾說排到哪（劇情審查 12-11）", () => {
+  const { worldLog, worldText } = require("../../tools/content/story/story_board.cjs");
+  const ledger = {
+    mysteries: { list: [{ id: "m-x", q: "帳為什麼差壹隻？" }, { id: "m-y", q: "外面是什麼？" }] },
+    extend: { weeks: { "2026-W48": { closes: ["m-x"] } } },
+    main: { core: { arc: { weeks: [{ week: "W50", 多知道: "館戴在牠頭上", 收: "m-y、別的" }] } } },
+    revealBeats: { list: [{ week: "2026-W47", status: "revealed", mystery: "m-x", detail: "壹二三四五六七八九十壹二三四五六七八九十多出來的字" }] },
+  };
+  const lib = { weeks: { "2026-W46": { days: {} }, "2026-W48": { days: { 7: { understand: [{ id: "u-m-x", text: "差的是在數的人" }] } } } } };
+  const w = worldLog({ ledger, lib, nowWeek: "2026-W48" });
+  assert.deepStrictEqual(w.map(e => e.week), ["2026-W46", "2026-W47", "2026-W48", "2026-W50"], "W46 沒內容也要列");
+  assert.deepStrictEqual(w[2].closes.map(m => m.q), ["帳為什麼差壹隻？"]);
+  assert.strictEqual(w[2].understand[0].mystery, "m-x");
+  assert.deepStrictEqual(w[3].closes.map(m => m.id), ["m-y"], "藍圖的收抓得到謎");
+  const txt = worldText(w, { nowWeek: "2026-W48", relics: [{ week: "2027-W09", title: "最後一頁", step: "祂" }] }).join("\n");
+  assert.ok(txt.indexOf("【玩家目前知道的】") === 0 && txt.includes("【下一週要多知道的】2026-W50　館戴在牠頭上"));
+  assert.ok(txt.includes("2026-W46　（沒寫多知道）"));
+  assert.ok(!txt.includes("多出來的字") && txt.includes("--full"), "揭露預設縮短");
+  assert.ok(worldText(w, { full: true, nowWeek: "2026-W48" }).join("\n").includes("多出來的字"));
+  assert.ok(txt.includes("排到 2026-W50") && txt.includes("2027-W09〈最後一頁〉（祂）"));
+});
+T("世界觀清單第二輪：沒 closed 的謎寫「預定收」、標支線、結尾帶收尾備註（劇情審查 12-11）", () => {
+  const { worldLog, worldText } = require("../../tools/content/story/story_board.cjs");
+  const ledger = {
+    mysteries: { list: [{ id: "m-a", q: "甲？", status: "closed" }, { id: "m-b", q: "乙？", status: "open" }] },
+    extend: { weeks: { "2026-W50": { closes: ["m-a", "m-b"] } } },
+    main: { core: { arc: { weeks: [{ week: "W51", 多知道: "丙", 收: "m-c（收尾寫法要問翊文）" }] } } },
+    sideArcs: { list: [{ id: "arc-x", name: "文化部的補助", plan: { "2026-W50": "壹步" } }, { id: "arc-y", name: "停掉的", stop: "原因", plan: { "2026-W50": "x" } }] },
+  };
+  const w = worldLog({ ledger, lib: { weeks: {} }, nowWeek: "2026-W50" });
+  const txt = worldText(w, { nowWeek: "2026-W50" }).join("\n");
+  assert.ok(txt.includes("收：m-a　預定收：m-b"), txt);
+  assert.ok(txt.includes("m-b「乙？」（預定）") && !txt.includes("m-a「甲？」（預定）"));
+  assert.ok(txt.includes("支線 文化部的補助") && !txt.includes("停掉的"));
+  assert.ok(txt.includes("要注意：2026-W51 收尾寫法要問翊文"), "備註不管在哪週都要帶到結尾");
 });
 console.log(`線的總表和新拼圖：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
