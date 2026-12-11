@@ -1,0 +1,62 @@
+/* 股票頁電腦版（翊文 12-11 照參考圖）。rooms/bank/bank_stockdesk.js */
+@media (min-width: 761px) and (min-height: 501px) {
+  .screen.onescreen-room.bank-onescreen:has(.bank-stk) .onescreen-main { grid-template-columns: minmax(0, 1fr); }
+  .screen.onescreen-room.bank-onescreen:has(.bank-stk) .bank-side { display: none; }
+  .screen.onescreen-room.bank-onescreen .onescreen-main .bank-stk.bank-cols.stocks { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+  .bank-stk-head { display: flex; align-items: center; gap: 14px; padding: 8px 12px; border: 1px solid rgba(214, 178, 94, .55); border-radius: 10px; background: linear-gradient(180deg, var(--bank-navy, #223255), var(--bank-navy-2, #172441)); }
+  .bank-stk-head h2 { margin: 0; font-size: var(--type-head, 1.25rem); color: var(--bank-gold-hi, #F3DFA6); white-space: nowrap; }
+  .screen.onescreen-room.bank-onescreen .bank-stk-head .bank-segs { margin: 0; flex: none; }
+  .screen.onescreen-room.bank-onescreen .bank-stk-head .bank-stk-view { margin-left: auto; }
+  .screen.onescreen-room.bank-onescreen .bank-stk-head .bank-seg { padding-left: 16px; padding-right: 16px; }
+  .bank-stk-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); grid-template-rows: minmax(0, 1fr); gap: 10px; }
+  .bank-stk-body.pos { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .bank-stk-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .bank-stk-col > * { flex: none; }
+  .bank-stk-body:not(.pos) > .bank-stk-col > :only-child { flex: 1 0 auto; }
+
+  /* 左邊清單照原本的羊皮紙表格；名字旁的長說明收掉，名字才不會被切 */
+  .bank-stk-list .bank-row.stock small.ln:not(.real) { display: none; }
+  .bank-stk-list .bank-row.stock .bank-real > :not(b) { display: none; }
+
+  /* 右邊個股卡：現股時「現股／槓桿／掛單」和股數同壹排，買賣兩顆在下面 */
+  .bank-stk[data-trade="spot"] .bank-panel.bank-sv { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-content: start; column-gap: 8px; }
+  .bank-stk[data-trade="spot"] .bank-sv > * { grid-column: 1 / -1; }
+  .bank-stk[data-trade="spot"] .bank-sv:has(> .bk-kinds + .bank-sv-ticket) > .bk-kinds { grid-column: 1; align-self: center; }
+  .bank-stk[data-trade="spot"] .bank-sv > .bank-sv-ticket { display: contents; }
+  .bank-stk[data-trade="spot"] .bank-sv > .bank-sv-ticket > * { grid-column: 1 / -1; }
+  .bank-stk[data-trade="spot"] .bank-sv > .bk-kinds + .bank-sv-ticket > .bank-sv-row { grid-column: 2; }
+  .screen.onescreen-room.bank-onescreen .bank-stk .bank-chart { height: 170px; }
+}
+@media (min-width: 761px) and (min-height: 501px) {
+  .bank-stk > .bank-stk-head, .bank-stk > .bank-stk-body { align-self: stretch; width: 100%; box-sizing: border-box; }
+}
+@media (min-width: 761px) and (min-height: 501px) {
+  /* 右欄「我的帳戶」收掉了：淨值寫在標題旁；底下「今日行情」照參考圖打開 */
+  .screen.onescreen-room.bank-onescreen .bank-hnet { display: inline-block; margin-left: 12px; padding: 2px 10px; border: 1px solid rgba(214, 178, 94, .55); border-radius: 999px; font-size: var(--type-small, .75rem); color: #F3DFA6; white-space: nowrap; vertical-align: middle; }
+  .screen.onescreen-room.bank-onescreen:has(.bank-stk) > .bank-ticker.dup { display: flex; }
+}
+@media (min-width: 761px) and (min-height: 501px) {
+  /* 今日行情收成兩行高 */
+  .screen.onescreen-room.bank-onescreen:has(.bank-stk) > .bank-ticker.dup { padding: 4px 10px; align-items: center; }
+  .screen.onescreen-room.bank-onescreen:has(.bank-stk) > .bank-ticker .bank-tl { white-space: nowrap; }
+  .screen.onescreen-room.bank-onescreen:has(.bank-stk) > .bank-ticker .bank-tl-sub { display: none; }
+  .screen.onescreen-room.bank-onescreen:has(.bank-stk) > .bank-ticker .bank-tk { display: flex; flex-flow: row wrap; align-content: center; align-items: baseline; justify-content: flex-start; gap: 0 8px; flex: none; height: 40px; min-height: 40px; overflow: hidden; padding: 0 10px; line-height: 17px; }
+  .screen.onescreen-room.bank-onescreen:has(.bank-stk) > .bank-ticker .bank-tk > * { margin: 0; line-height: 17px; font-size: var(--type-small, .75rem); }
+  .screen.onescreen-room.bank-onescreen:has(.bank-stk) > .bank-ticker .bank-tk > small { flex: 1 0 100%; text-align: left; white-space: nowrap; }
+}
+
+@media (min-width: 761px) and (min-height: 501px) {
+  /* 基金帳戶（翊文 12-11）：不多壹排橫幅，切換旁邊寫壹行摘要，其他零件照舊變紫色 */
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar.on { grid-column: 3 / 5; grid-row: 1; min-width: 0; justify-self: start; align-self: center; flex-wrap: nowrap; gap: 10px; box-sizing: border-box; height: 44px; margin: 0; padding: 1px; border: 0; background: none; box-shadow: none; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar.on .bank-lead-tell { display: none; }
+  .bank-lead-sum { display: flex; flex-direction: column; line-height: 1.35; margin: 0; padding: 3px 12px; border: 1px solid #D6B25E; border-radius: 10px; background: rgba(214, 178, 94, .18); color: #F3DFA6; font-size: var(--type-small, .75rem); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; }
+  .screen.onescreen-room.bank-onescreen.bank-lead > .bank-tabs { grid-column: 1; grid-row: 2 / -1; background: rgba(49, 27, 74, .9); }
+  .screen.onescreen-room.bank-onescreen.bank-lead .bank-chartbox, .screen.onescreen-room.bank-onescreen.bank-lead .bank-chart { background-color: #2A1642; }
+}
+@media (max-width: 760px), (max-height: 500px) { .bank-lead-sum { display: none; } }
+@media (min-width: 761px) and (min-height: 501px) {
+  /* 基金帳戶那排要塞進原本切換鈕的格子：鈕和摘要都收窄 */
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar.on { gap: 8px; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar.on .bank-lead-side { padding: 0 12px; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar.on .bank-lead-sum { padding: 3px 8px; font-size: var(--type-tiny, .6875rem); }
+}

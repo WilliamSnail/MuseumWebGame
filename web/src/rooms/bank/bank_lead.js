@@ -6,6 +6,7 @@ import { rerender } from "../../core/ui_core.js"; import { UI, h, note, snd } fr
 import { copyBox, leadLoad, send, setLead } from "./bank_copy.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
+const wan = n => (Math.abs(n) >= 10000 ? `${Number((n / 10000).toFixed(1)).toLocaleString("en-US")} 萬` : fmt(n)); // 標題列放不下整串數字
 export const LEAD_WHY = "基金帳戶只能買賣館外股和外匯。";
 export const LEAD_OFF = new Set(["fxa", "save", "loan", "bond", "auction"]); // 帶單帳戶不能用的頁籤
 export const leadNo = () => { snd("error"); note(`${LEAD_WHY}要用這個，先切回我的錢包。`); };
@@ -51,6 +52,7 @@ export function leadBar() {
   return h("div", { class: "bank-lead-bar" + (on ? " on" : "") },
     h("div", { class: "bank-lead-sw", role: "radiogroup", "aria-label": "用哪個帳戶" }, side(false, [h("span", { class: "bank-tl-long" }, "我的"), "錢包"]), side(true, ["基金", h("span", { class: "bank-tl-long" }, "帳戶")])),
     !on && UI.bankHall && UI.bankHall.net != null ? h("p", { class: "bank-lead-net" }, h("small", null, "淨值"), h("b", null, fmt(UI.bankHall.net))) : null, // 手機：淨值放在切換旁邊，右欄那一排收掉（12-07，css/rooms/bank/bank.css）
+    on ? h("p", { class: "bank-lead-sum", role: "status", title: LEAD_WHY }, h("span", null, `${L.on ? "公開操作" : "還沒開放申購"}・${n || 0} 人`), h("span", null, `現金 ${wan(L.chips)}・總值 ${wan(L.eq)}`)) : null, // 電腦版只寫這壹行（翊文 12-11）
     on ? h("p", { class: "bank-lead-tell", role: "status" },
       h("b", null, "現在操作的是：基金帳戶", h("i", null, L.on ? "（館友看得到）" : "（還沒開放申購）")),
       h("span", { class: "bank-lead-cash" }, "帳戶現金 ", h("em", null, fmt(L.chips)), h("u", null, `帳戶值 ${fmt(L.eq)}`)), // 帳戶值：手機收掉右欄，寫在這裡
