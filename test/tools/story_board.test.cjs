@@ -77,9 +77,30 @@ T("世界觀累積：劇本的 new 優先、沒有用藍圖，再加看懂和揭
   assert.deepStrictEqual(w.map(e => e.week), ["2026-W49", "2026-W51", "2026-W52", "2027-W01"]);
   assert.strictEqual(w[2].knew, "牠是跪著", "劇本優先於藍圖");
   assert.strictEqual(w[1].flips, "館蓋在地上");
-  assert.deepStrictEqual(w[0].reveals, ["牆上的正字"], "沒放的揭露不算");
+  assert.deepStrictEqual(w[0].reveals.map(x => x.text), ["牆上的正字"], "沒放的揭露不算");
   assert.strictEqual(w[0].understand[0].text, "地板底下是另壹座館");
   assert.ok(w[1].live && !w[2].live);
+});
+T("世界觀清單第一輪：沒寫的週也印、標謎的問句、有「現在」、揭露預設縮短、結尾說排到哪（劇情審查 12-11）", () => {
+  const { worldLog, worldText } = require("../../tools/content/story/story_board.cjs");
+  const ledger = {
+    mysteries: { list: [{ id: "m-x", q: "帳為什麼差壹隻？" }, { id: "m-y", q: "外面是什麼？" }] },
+    extend: { weeks: { "2026-W48": { closes: ["m-x"] } } },
+    main: { core: { arc: { weeks: [{ week: "W50", 多知道: "館戴在牠頭上", 收: "m-y、別的" }] } } },
+    revealBeats: { list: [{ week: "2026-W47", status: "revealed", mystery: "m-x", detail: "壹二三四五六七八九十壹二三四五六七八九十多出來的字" }] },
+  };
+  const lib = { weeks: { "2026-W46": { days: {} }, "2026-W48": { days: { 7: { understand: [{ id: "u-m-x", text: "差的是在數的人" }] } } } } };
+  const w = worldLog({ ledger, lib, nowWeek: "2026-W48" });
+  assert.deepStrictEqual(w.map(e => e.week), ["2026-W46", "2026-W47", "2026-W48", "2026-W50"], "W46 沒內容也要列");
+  assert.deepStrictEqual(w[2].closes.map(m => m.q), ["帳為什麼差壹隻？"]);
+  assert.strictEqual(w[2].understand[0].mystery, "m-x");
+  assert.deepStrictEqual(w[3].closes.map(m => m.id), ["m-y"], "藍圖的收抓得到謎");
+  const txt = worldText(w, { nowWeek: "2026-W48", relics: [{ week: "2027-W09", title: "最後一頁", step: "祂" }] }).join("\n");
+  assert.ok(txt.indexOf("【玩家目前知道的】") === 0 && txt.includes("【下一週要多知道的】2026-W50　館戴在牠頭上"));
+  assert.ok(txt.includes("2026-W46　（沒寫多知道）"));
+  assert.ok(!txt.includes("多出來的字") && txt.includes("--full"), "揭露預設縮短");
+  assert.ok(worldText(w, { full: true, nowWeek: "2026-W48" }).join("\n").includes("多出來的字"));
+  assert.ok(txt.includes("排到 2026-W50") && txt.includes("2027-W09〈最後一頁〉（祂）"));
 });
 console.log(`線的總表和新拼圖：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
