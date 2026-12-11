@@ -1,12 +1,15 @@
 // 線的總表：一條線一行，看得到玩家最後一次看到哪一句、下一次在哪、什麼時候收。
 //   npm run story:board                 全部列出來
 //   npm run story:board -- --strict     收線週各處對不上就 exit 1（npm test 用）
+//   npm run story:board -- --world      世界觀累積清單：每週玩家多知道了什麼（多知道、翻掉哪句、看懂、揭露），一週一段
+//   npm run story:board -- --warn       只印提醒（day:check 用：斷線、太久沒出現、過期沒收）
 // 清單用 content/story/registry.json；收線週以 mysteries.closeBy 為準。不產生要進 git 的檔。
 "use strict";
 const fs = require("fs"), path = require("path");
 const { load } = require("./player_text.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const QUIET_WEEKS = 3; // 在用的線超過這麼多週沒出現就提醒
+const BROKEN_WEEKS = 2; // 劇本裡沒排下一次、又這麼多週沒出現：斷線（12-11 翊文：「蓋著白布的小神像」三週沒出現也沒人提醒）
 // ISO 週換成連續的號碼（有 53 週的年也不會跟隔年第一週撞在一起）
 const weekNo = w => { const m = /^(\d{4})-W(\d{2})$/.exec(w || ""); if (!m) return null; const jan4 = Date.UTC(+m[1], 0, 4), mon = jan4 - ((new Date(jan4).getUTCDay() + 6) % 7) * 864e5; return Math.round((mon + (+m[2] - 1) * 6048e5) / 6048e5); };
 
@@ -21,10 +24,24 @@ function board({ rows, registry, today, nowWeek }) {
     const next = hit.find(r => !r.live) || null;
     const quiet = last ? weekNo(nowWeek) - weekNo(last.week) : null;
     lines.push({ id: s.id, name: s.name, status: s.status, payoff: s.payoff, last, next, quiet });
-    if (s.status !== "paid" && quiet !== null && quiet > QUIET_WEEKS) warnings.push(`${s.id}：${quiet} 週沒出現了（最後一次 ${last.week} d${last.day}）`);
+    if (s.status !== "paid" && !next && quiet !== null && quiet >= BROKEN_WEEKS) warnings.push(`${s.id}：斷線，${quiet} 週沒出現（最後一次 ${last.week} d${last.day}），劇本裡也沒排下一次：排進之後的劇本，或在 registry 改 paid／dropped 寫原因`);
+    else if (s.status !== "paid" && quiet !== null && quiet > QUIET_WEEKS) warnings.push(`${s.id}：${quiet} 週沒出現了（最後一次 ${last.week} d${last.day}）`);
     if (s.status === "live" && !last) warnings.push(`${s.id}：標成在用，但玩家還沒看過`);
   }
   return { lines, warnings };
+}
+// 世界觀累積清單（12-11 翊文：每週的那件事分散在各週劇本裡，W51 以前也沒寫）。一週一段，照順序：
+//   多知道、翻掉哪句：劇本 script.new（W52 起必填），沒有就用 main.core.arc 的「多知道」「翻掉的想法」
+//   看懂：那週 dN 的 understand（玩家真的讀到的那句）；揭露：revealBeats 標 revealed 的 detail
+// W51 以前沒寫「多知道」的週，靠看懂和揭露補，看得出那週玩家知道了什麼。只讀帳本和週包，不寫檔。
+const arcWeek = (label, nowWeek) => { const m = /W(\d{2})/.exec(label || ""); if (!m) return ""; const y = +String(nowWeek).slice(0, 4), n = +m[1], ny = +String(nowWeek).slice(6); return `${n >= 40 && ny < 40 ? y - 1 : n < 40 && ny >= 40 ? y + 1 : y}-W${m[1]}`; };
+function worldLog({ ledger, lib, nowWeek }) {
+  const weeks = new Map(), at = w => { if (!weeks.has(w)) weeks.set(w, { week: w, knew: "", flips: "", understand: [], reveals: [] }); return weeks.get(w); };
+  for (const [w, x] of Object.entries((ledger.extend && ledger.extend.weeks) || {})) { const n = x && x.script && x.script.new; if (n && n.fact) Object.assign(at(w), { knew: n.fact, flips: n.flips || "" }); }
+  for (const a of ((ledger.main && ledger.main.core && ledger.main.core.arc && ledger.main.core.arc.weeks) || [])) { const w = arcWeek(a.week, nowWeek), e = w && at(w); if (e && !e.knew && a["多知道"]) Object.assign(e, { knew: a["多知道"], flips: a["翻掉的想法"] || "" }); }
+  for (const [w, x] of Object.entries((lib && lib.weeks) || {})) for (const [n, d] of Object.entries(x.days || {})) for (const u of ((d && d.understand) || [])) if (u && u.text) at(w).understand.push({ day: +n, text: u.text });
+  for (const b of ((ledger.revealBeats || {}).list || [])) if (b && b.status === "revealed" && b.detail) at(b.week).reveals.push(b.detail);
+  return [...weeks.values()].filter(e => e.knew || e.understand.length || e.reveals.length).sort((a, b) => a.week.localeCompare(b.week)).map(e => ({ ...e, live: e.week <= nowWeek }));
 }
 // 謎（帳本 mysteries）：沒收的都列，過了收線週要看得出來
 function mysteryLines(ledger, nowWeek) {
@@ -58,16 +75,28 @@ function checkAll(o = {}) {
   const r = board({ rows: t.rows, registry, today: t.today, nowWeek: t.G.isoWeek(t.today) });
   const a = arcLines(t.ledger, t.G.isoWeek(t.today));
   const m = mysteryLines(t.ledger, t.G.isoWeek(t.today));
-  return { ...r, arcs: a.lines, mysteries: m.lines, warnings: r.warnings.concat(a.warnings, m.warnings), errors: closeIssues(t.ledger) };
+  const lib = o.lib || t.G.storyLibrary(require("../day/week_check.cjs").readWeeks().files);
+  const world = worldLog({ ledger: t.ledger, lib, nowWeek: t.G.isoWeek(t.today) });
+  return { ...r, world, arcs: a.lines, mysteries: m.lines, warnings: r.warnings.concat(a.warnings, m.warnings), errors: closeIssues(t.ledger) };
 }
 
-module.exports = { board, arcLines, mysteryLines, closeIssues, checkAll, QUIET_WEEKS };
+module.exports = { board, worldLog, arcLines, mysteryLines, closeIssues, checkAll, QUIET_WEEKS, BROKEN_WEEKS };
 
 if (require.main === module) {
   const r = checkAll();
   const cut = s => (s.length > 36 ? s.slice(0, 36) + "…" : s);
   const at = x => (x ? `${x.week} ${x.day ? "d" + x.day : ""} ${x.where}「${cut(x.text)}」` : "—");
-  if (!process.argv.includes("--strict")) {
+  if (process.argv.includes("--world")) {
+    r.world.forEach(e => {
+      console.log(`${e.week}${e.live ? "" : "［排好，還沒上線］"}`);
+      if (e.knew) console.log(`  多知道：${e.knew}${e.flips ? `（翻掉：${e.flips}）` : ""}`);
+      e.understand.forEach(u => console.log(`  看懂 d${u.day}：${u.text}`));
+      e.reveals.forEach(x => console.log(`  揭露：${x}`));
+    });
+    console.log(`世界觀累積：${r.world.length} 週（已上線 ${r.world.filter(e => e.live).length} 週）`);
+    process.exit(0);
+  }
+  if (!process.argv.includes("--strict") && !process.argv.includes("--warn")) {
     r.lines.sort((a, b) => (b.quiet === null ? 99 : b.quiet) - (a.quiet === null ? 99 : a.quiet))
       .forEach(l => console.log(`${l.name}（${l.id}）${l.status}　收：${l.payoff || "—"}\n  最後看到：${at(l.last)}${l.quiet ? `（${l.quiet} 週前）` : ""}\n  下一次：${l.next ? at(l.next) + "［未上線］" : "劇本裡沒有"}`));
     r.mysteries.sort((a, b) => a.closeBy.localeCompare(b.closeBy)).forEach(m => console.log(`謎 ${m.id}「${m.q}」收：${m.closeBy}${m.late ? "（過期沒標收）" : ""}`));
