@@ -50,9 +50,9 @@ function holdTable(list, K) {
 
 // 資料 v.gs ＝ { list: [{ id, name, unit, price, open, chg, shares, mcap, nav, pb, mine, value, cost, limit }], index: { v }, halt, rule, notes }；動作 bankDo("stock", { op: "buy"|"sell", id, n })
 export function gstockPane(v, K) {
-  actDone("stockLook"); // 每日任務：看股票的走勢（決定 0146；11-24 起壹般股頁 stockPane 也算，翊文）
   const G = v.gs; if (!G || !G.list || !G.list.length) return K.soon("集團股", "世界集團的股票正在準備，開放時館方公告會說。");
   const wide = isWide(), list = G.list, cur = list[Math.min(UI.bankGs || 0, list.length - 1)];
+  actDone("stockLook", "g:" + cur.id); // 每日任務：看股票的走勢（決定 0146；11-24 起壹般股頁 stockPane 也算，翊文）。換壹支看才再算壹次（補做用，12-11）
   const chgEl = x => K.upDown(x.chg / 100, true) || h("span", { class: "bank-tab-num" }, "0%");
   const rows = list.map((x, i) => h("button", { type: "button", class: "bank-row gs" + (x === cur ? " on" : ""), role: "row", onClick: () => { UI.bankGs = i; rerender(); } },
     h("span", null, h("b", null, x.name)), h("span", { class: "bank-tab-num" }, fmt(x.price)), h("span", null, chgEl(x)), h("span", { class: "bank-tab-num" }, x.pb != null ? "×" + x.pb : "—"), h("span", { class: "bank-tab-num" + (x.mine ? " held" : "") }, x.mine ? fmt(x.mine) + " 股" : "—")));

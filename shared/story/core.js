@@ -383,16 +383,50 @@ function ptsFill(daily) {
   daily.forEach(t => { const r = t.reward; if (!r.insp && !r.mood && !r.items.length && !r.stamps && !r.skill) t.reward = reward(NUM.story.pts.reward[taskPts(t)]); });
   return daily;
 }
-// 「做過了」的紀錄：S.acts[日期] = { 種類: 1 }。UI 在真的做了的那一刻叫 storyAct（不重複記）
-export function storyAct(P, kind, today) {
+// 「做過了」的紀錄：S.acts[日期] = { 種類: 做了幾次 }。UI 在真的做了的那一刻叫 storyAct
+// 12-11 起記次數（翊文：補做「做壹次只算壹天」）：今天存兩筆，可以算給今天和前面壹天；once ＝這天記過就不再加（每次檢查都會叫的那種）
+export function storyAct(P, kind, today, once) {
   if (!P || isFree(P) || !STORY_TASKS[kind] || !STORY_TASKS[kind].act) return false;
   const S = storyState(P), a = S.acts[today] || (S.acts[today] = {});
-  if (a[kind]) return false;
-  a[kind] = 1;
+  if (once && a[kind]) return false;
+  a[kind] = Math.min(99, (Number(a[kind]) || 0) + 1);
   Object.keys(S.acts).sort().slice(0, -14).forEach(d => delete S.acts[d]); // 只留最近 14 天
   return true;
 }
 const actSince = (S, kind, from, W) => Object.keys(S.acts).some(d => d >= from && d <= W.end && S.acts[d][kind]);
+// ---------- 每日任務「做壹次只算壹天」（12-11 翊文） ----------
+// 玩家：「今日的任務有刷新過」：以前補做看「那天以後做過就算」，今天做壹次，這週前幾天同壹種的任務會壹起變成做完。
+// 現在：同壹種的每日任務，壹次只能算給壹天。做完的任務記下用掉哪壹天的（st.on；舊的沒有，用 st.done 那天）。
+// 計數器類（做佩佩、交委託、融合…）：任務做完時，別天還沒做完的同種任務 base 往後推（用掉的數量不能再算）。
+const dailyOf = W => W.days.reduce((a, d) => a.concat(d.daily), []);
+function usedOn(S, W, t) { // 別天做完的同種每日任務，各用掉哪壹天：{ 日期: 幾個 }
+  const u = {};
+  dailyOf(W).forEach(x => { const st = S.tasks[x.id]; if (x !== t && x.kind === t.kind && st && st.done) { const d = st.on || st.done; u[d] = (u[d] || 0) + 1; } });
+  return u;
+}
+// 這個每日任務現在可以用哪壹天做的（最早那天）；沒有就 null。act 類看次數；地下收藏庫、抱抱枕看那天有沒有做到
+function freeDay(P, S, W, t) {
+  if (!t.daily || !t.date) return null;
+  const used = usedOn(S, W, t);
+  if (t.kind === "hug") { const d = P.day && P.day.date; return d && d >= t.date && d <= W.end && !used[d] ? d : null; }
+  if (t.kind === "cellar") return W.days.map(d => d.date).filter(d => d >= t.date && !used[d] && (S.deep[d] || 0) >= (t.floor || 1)).sort()[0] || null;
+  return Object.keys(S.acts).filter(d => d >= t.date && d <= W.end && (Number(S.acts[d][t.kind]) || 0) > (used[d] || 0)).sort()[0] || null;
+}
+// 任務 t 剛做完：記下用掉的那天；計數器類把別天同種、還沒做完的任務往後推
+function useUp(P, S, W, t) {
+  const st = S.tasks[t.id];
+  if (!t.daily || !st) return;
+  const c = counterOf(P, t);
+  if (c == null) { const d = freeDay(P, S, W, t); if (d) st.on = d; return; }
+  const n = taskTarget(t, W);
+  dailyOf(W).forEach(x => {
+    const xs = S.tasks[x.id];
+    if (x === t || x.kind !== t.kind || !xs || xs.done || !Number.isFinite(xs.base)) return;
+    if (x.kind === "view" && x.exhibit !== t.exhibit) return;
+    const cx = counterOf(P, x); if (cx == null) return;
+    xs.base = Math.min(cx, xs.base + n);
+  });
+}
 const showDone = (S, d) => !!(d.show && d.show.works.length && d.show.works.every(w => S.works[w.id]));
 // 任務現在做到多少（0 到 taskTarget）
 export function taskCount(P, W, t, S = storyState(P)) {
@@ -401,16 +435,16 @@ export function taskCount(P, W, t, S = storyState(P)) {
   const base = counterOf(P, t);
   if (base != null) n = st && Number.isFinite(st.base) ? base - st.base : 0;
   else switch (t.kind) {
-    case "hug": n = P.day && t.date && P.day.date >= t.date ? Object.keys(P.day.hugs || {}).length : 0; break; // 補做的算補的那天抱的
+    case "hug": n = P.day && t.date && P.day.date >= t.date && (!t.daily || freeDay(P, S, W, t)) ? Object.keys(P.day.hugs || {}).length : 0; break; // 補做的算補的那天抱的；那天已經算給別天的就不算
     case "show": { const s = showOfDay(W, t.day); n = s ? s.works.filter(w => S.works[w.id]).length : 0; break; }
     case "read": n = S.books[t.book] && S.books[t.book].read ? 1 : 0; break;
-    case "cellar": { const all = W.days.map(d => d.date), dates = t.daily ? all.filter(d => d >= t.date) : all; /* 每日的：那天或之後（補做） */ n = dates.some(d => (S.deep[d] || 0) >= (t.floor || 1)) ? 1 : 0; break; }
+    case "cellar": n = t.daily ? (freeDay(P, S, W, t) ? 1 : 0) : (W.days.some(d => (S.deep[d.date] || 0) >= (t.floor || 1)) ? 1 : 0); break; // 每日的：那天或之後、還沒算給別天的（補做）
     case "spot": n = S.spots[t.room] ? 1 : 0; break;
     case "readWeek": n = W.books.filter(b => S.books[b.id] && S.books[b.id].read).length; break;
     case "dailyAll": n = W.days.filter(d => allDailyOnTime(S, d)).length; break; // 只算當天做完的天
     case "showDays": n = W.days.filter(d => showDone(S, d)).length; break;
     case "ending": n = W.books.some(b => b.ending && S.books[b.id] && S.books[b.id].read) ? 1 : 0; break;
-    default: n = STORY_TASKS[t.kind] && STORY_TASKS[t.kind].act ? (actSince(S, t.kind, t.date || W.start, W) ? 1 : 0) : 0; // 靠「做過了」的紀錄（storyAct）；補做的算補的那天做的
+    default: n = STORY_TASKS[t.kind] && STORY_TASKS[t.kind].act ? ((t.daily && t.date ? freeDay(P, S, W, t) : actSince(S, t.kind, t.date || W.start, W)) ? 1 : 0) : 0; // 靠「做過了」的紀錄（storyAct）；補做的算補的那天做的、壹次只算壹天
   }
   if (st && st.done) n = target; // 做完就是做完，數字不會再掉回去
   return clampN(n, 0, target);
@@ -473,11 +507,12 @@ export function syncStory(P, W, today) {
   const cd = P.cellar && P.cellar.coopDeep; // 合作下去（shared/coop/base.js 的 coopMarkDeep）：今天走到第幾層也算
   if (cd && cd.date === today && cd.floor > 0) S.deep[today] = Math.max(S.deep[today] || 0, cd.floor);
   const cn = P.cellar && P.cellar.coopNpc; // 帶旅客下去（決定 0149）：伺服器開始那趟時記的
-  if (cn && cn.date === today) storyAct(P, "withNpc", today);
+  if (cn && cn.date === today) storyAct(P, "withNpc", today, true);
   // 這週多出來的房間：在地下收藏庫過了（P.cellar.won）就算找到
   W.rooms.forEach(r => { if (!S.spots[r.id] && P.cellar && P.cellar.won && P.cellar.won[r.id]) { S.spots[r.id] = today; ev.push({ type: "storySpot", room: r }); } });
   // 任務：這週到今天為止的每日任務（前幾天的可以補做，決定 0060）、這週的每週任務。第一次看到時記下 base
-  const live = W.days.filter(d => d.n <= W.dayNo).reduce((a, d) => a.concat(d.daily), []).concat(W.weekly);
+  // 今天的排最前面（12-11）：今天做的先算給今天的任務，多的才補前幾天
+  const live = W.days.filter(d => d.n <= W.dayNo).reverse().reduce((a, d) => a.concat(d.daily), []).concat(W.weekly);
   const books = () => W.books.forEach(b => {
     if (S.books[b.id] || !bookOpenNow(P, W, b, S)) return;
     S.books[b.id] = { got: today, read: null };
@@ -489,7 +524,7 @@ export function syncStory(P, W, today) {
       let st = S.tasks[t.id];
       if (!st) { const c = counterOf(P, t); st = S.tasks[t.id] = { base: c == null ? 0 : c, done: null, claimed: null }; }
       if (!st.done && taskCount(P, W, t, S) >= taskTarget(t, W)) {
-        st.done = today; if (t.daily && t.date && today > t.date) st.late = true; ev.push({ type: "storyTask", task: t });
+        st.done = today; if (t.daily && t.date && today > t.date) st.late = true; useUp(P, S, W, t); ev.push({ type: "storyTask", task: t });
         if (t.daily && STORY_TASKS[t.kind] && STORY_TASKS[t.kind].chip) { const c = S.chipDue[today] || (S.chipDue[today] = {}); c[t.kind] = 1; Object.keys(S.chipDue).sort().slice(0, -14).forEach(d => delete S.chipDue[d]); } // 伺服器看得到的任務做完了：可以去領籌碼（伺服器自己再看做過沒有）
       }
     });

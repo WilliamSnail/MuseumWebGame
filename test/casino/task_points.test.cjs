@@ -29,10 +29,13 @@ T("每天最多算 120 分", G => {
   assert.strictEqual(G.dayPts(S, w.days[0]), 120); // 130 → 封頂 120
   assert.strictEqual(G.weekPts(S, w), 120);
 });
-T("storyAct 同一天同一種只記一次、自由模式不記", G => {
+T("storyAct 記次數（12-11 起）、once 只記一次、自由模式不記", G => {
   const { P } = setup(G);
   assert.strictEqual(G.storyAct(P, "casino", MON), true);
-  assert.strictEqual(G.storyAct(P, "casino", MON), false);
+  assert.strictEqual(G.storyAct(P, "casino", MON), true);
+  assert.strictEqual(G.storyState(P).acts[MON].casino, 2);
+  assert.strictEqual(G.storyAct(P, "withNpc", MON, true), true);
+  assert.strictEqual(G.storyAct(P, "withNpc", MON, true), false);
   assert.strictEqual(G.storyAct(P, "make", MON), false); // 不是 act 類
   const F = G.newProfile("free"); assert.strictEqual(G.storyAct(F, "casino", MON), false);
 });
@@ -42,9 +45,9 @@ T("拿滿 120：當天做完才有「多壹份」，補做的沒有", G => {
   assert.strictEqual(G.dayBonusState(P, w, 1), "wait");
   G.storyAct(P, "casino", MON); G.syncStory(P, w, MON);
   assert.strictEqual(G.dayBonusState(P, w, 1), "ready");
-  // 第 2 天沒做，第 3 天補第 2 天的：算積分、不給多壹份
+  // 第 2 天沒做，第 3 天補第 2 天的：算積分、不給多壹份。壹次只算壹天（12-11）：第 3 天每樣做兩次，才補得到第 2 天
   const d3 = G.addDays(MON, 2); w = W(d3);
-  ["stockLook", "lesson", "visit", "gift", "bank", "casino"].forEach(k => G.storyAct(P, k, d3)); G.syncStory(P, w, d3);
+  ["stockLook", "lesson", "visit", "gift", "bank", "casino"].forEach(k => { G.storyAct(P, k, d3); G.storyAct(P, k, d3); }); G.syncStory(P, w, d3);
   const S = G.storyState(P);
   assert.strictEqual(G.dayPts(S, w.days[0]), 120);
   assert.strictEqual(G.dayPts(S, w.days[1]), 120);
@@ -83,6 +86,52 @@ T("賭場、銀行這類有籌碼的任務做完會記 chipDue，其他不記", 
   doAll(G, P, w, MON, ["stockLook", "casino"]);
   const S = G.storyState(P);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(S.chipDue[MON])), { casino: 1 });
+});
+T("壹次只算壹天（12-11）：今天做壹次只算今天，前幾天同壹種的不會跟著做完", G => {
+  const { P, W } = setup(G);
+  const d3 = G.addDays(MON, 2), w = W(d3);
+  doAll(G, P, w, d3, K6); // 第 1、2 天都沒做，第 3 天每樣做壹次
+  const S = G.storyState(P);
+  assert.strictEqual(G.dayPts(S, w.days[2]), 120); // 今天的先算
+  assert.strictEqual(G.dayPts(S, w.days[0]), 0);
+  assert.strictEqual(G.dayPts(S, w.days[1]), 0);
+  G.storyAct(P, "bank", d3); G.syncStory(P, w, d3); // 再存壹筆：補離今天最近的那天（第 2 天）
+  assert.strictEqual(S.tasks["2026-W48/d24"].done, d3); assert.strictEqual(S.tasks["2026-W48/d24"].on, d3);
+  assert.ok(!S.tasks["2026-W48/d14"].done);
+  G.storyAct(P, "bank", d3); G.syncStory(P, w, d3); // 再壹筆：第 1 天
+  assert.ok(S.tasks["2026-W48/d14"].done);
+  G.syncStory(P, w, d3); assert.strictEqual(G.taskCount(P, w, w.days[1].daily[5]), 0); // 第 2 天的賭場還是 0（第 3 天只打了壹手）
+});
+T("壹次只算壹天：前幾天做過的照算（第 2、3 天各存壹筆，第 3 天才打開）", G => {
+  const { P, W } = setup(G);
+  const d2 = G.addDays(MON, 1), d3 = G.addDays(MON, 2);
+  G.storyAct(P, "bank", d2); G.storyAct(P, "bank", d3); // 第 2、3 天各存壹筆，中間沒打開任務（沒 sync）
+  const w = W(d3); G.syncStory(P, w, d3);
+  const S = G.storyState(P);
+  assert.ok(S.tasks["2026-W48/d34"].done && S.tasks["2026-W48/d34"].on === d3); // 今天的用今天的
+  assert.ok(S.tasks["2026-W48/d24"].done && S.tasks["2026-W48/d24"].on === d2); // 第 2 天用第 2 天那筆
+  assert.ok(!S.tasks["2026-W48/d14"].done); // 第 1 天的沒有剩
+});
+T("壹次只算壹天：舊存檔做完的任務（沒有 on）用做完那天佔掉", G => {
+  const { P, W } = setup(G);
+  const d3 = G.addDays(MON, 2), w = W(d3);
+  G.syncStory(P, w, d3);
+  const S = G.storyState(P);
+  S.acts[d3] = { bank: 1 }; S.tasks["2026-W48/d34"].done = d3; // 舊版做完的，沒有 on
+  G.syncStory(P, w, d3);
+  assert.ok(!S.tasks["2026-W48/d14"].done); // 那壹筆已經算給第 3 天
+});
+T("壹次只算壹天：計數器類（交委託）做完壹個，別天同種的往後推", G => {
+  const files = { "2026-W48/week.json": { title: "t", theme: "t", summary: [], lines: [{ id: "l", name: "線", kind: "week" }], weekly: [], weeklyBonus: {} } };
+  for (let n = 1; n <= 7; n++) files[`2026-W48/d${n}.json`] = { day: n, date: G.addDays(MON, n - 1), books: [], daily: [{ id: `x${n}`, kind: "deliver", n: 1 }] };
+  const L = G.storyLibrary(files), P = G.newProfile("challenge"); G.ensureDay(P, MON);
+  const d3 = G.addDays(MON, 2), w = G.storyWeekAt(L, "2026-W48", d3);
+  P.done = 5; G.syncStory(P, w, d3); // 第 3 天才打開：三個任務的 base 都是 5
+  P.done = 6; G.syncStory(P, w, d3); // 交壹張
+  const S = G.storyState(P);
+  assert.ok(S.tasks["2026-W48/x3"].done && !S.tasks["2026-W48/x1"].done && !S.tasks["2026-W48/x2"].done);
+  P.done = 8; G.syncStory(P, w, d3); // 再交兩張：補第 1、2 天
+  assert.ok(S.tasks["2026-W48/x1"].done && S.tasks["2026-W48/x2"].done);
 });
 console.log(`task_points：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
