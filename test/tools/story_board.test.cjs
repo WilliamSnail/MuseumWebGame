@@ -26,6 +26,11 @@ T("收線週：collect 和 closeBy 不一樣會擋，一樣不擋", () => {
   assert.strictEqual(closeIssues(L("2026-W52")).length, 1);
   assert.deepStrictEqual(closeIssues(L("2026-W50")), []);
 });
+T("收線週：W51 起兩個大謎排同一週會擋，W50 的舊排法不擋", () => {
+  const L = week => ({ mysteries: { list: [{ id: "m-x", closeBy: week }, { id: "m-y", closeBy: week }] }, extend: {} });
+  assert.strictEqual(closeIssues(L("2026-W52")).length, 1);
+  assert.deepStrictEqual(closeIssues(L("2026-W50")), []);
+});
 T("新拼圖：沒寫、翻不到舊句都擋；翻得到就過；只看更早的週", () => {
   const L = n => ({ extend: { weeks: { "2026-W52": { script: { new: n, d1: { must: [] } } } } } });
   const fact = "牠不是蹲著，是跪著，要有人墊。";

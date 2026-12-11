@@ -109,13 +109,18 @@ function arcLines(ledger, nowWeek) {
   }
   return { lines, warnings };
 }
-// 同一個謎，各處寫的收線週要一樣
+// 大謎一週最多收一條（決定 0195）；W50 以前照舊
+const ONE_PER_WEEK_FROM = "2026-W51";
+// 同一個謎，各處寫的收線週要一樣；一週也只能收一個
 function closeIssues(ledger) {
   const errors = [], closeBy = new Map((ledger.mysteries.list || []).map(m => [m.id, m.closeBy]));
   ((ledger.extend.collect || {}).rows || []).forEach(r => {
     if (r.kind !== "謎" || !closeBy.has(r.under)) return;
     if (r.week !== closeBy.get(r.under)) errors.push(`${r.under}：mysteries.closeBy 是 ${closeBy.get(r.under)}，extend.collect 寫 ${r.week}（以 closeBy 為準，把另一處改掉）`);
   });
+  const byWeek = new Map();
+  for (const [id, w] of closeBy) if (w >= ONE_PER_WEEK_FROM) byWeek.set(w, [...(byWeek.get(w) || []), id]);
+  for (const [w, ids] of byWeek) if (ids.length > 1) errors.push(`${w}：一週收了 ${ids.length} 個大謎（${ids.join("、")}），最多一個（決定 0195），改 mysteries.closeBy`);
   return errors;
 }
 
