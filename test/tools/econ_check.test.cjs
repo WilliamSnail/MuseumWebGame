@@ -51,11 +51,16 @@ T("跟單的數字：現在的全過；抽成太高、minTrade 比 fracMin 小�
   for (const patch of [{ feePct: 0 }, { feePct: 30 }, { minTrade: 50 }, { driftPct: 0 }, { followMin: 500 }, { leadMin: 5000 }, { ageDays: 0 }, { maxFollow: 20 }, { stopPct: 100 }, { syncMin: 60 }]) assert.ok(bad(patch) >= 1, JSON.stringify(patch));
 });
 T("外匯的數字：好的全過；價差太低、倍數太高、強平太緊、掛單太久、本金上限太大都看得出來", () => {
-  const K = { spread: { fx_usdtwd: 0.03, fx_jpytwd: 0.04, fx_eurusd: 0.02, fx_usdjpy: 0.02 }, levels: [[0, 20], [1, 30], [2, 40], [3, 50]], orderDays: 7, forcePct: 30, posLimit: 50000000 };
+  const K = { spread: { fx_usdtwd: 0.03, fx_jpytwd: 0.04, fx_eurusd: 0.02, fx_usdjpy: 0.02 }, levels: [[0, 20], [1, 30], [2, 40], [3, 50]], orderDays: 7, forcePct: 30, posLimit: 50000000, holdLev: 10 };
   const L = { maxLev: { fx: 50 }, forcePct: 50, posLimit: 500000000, maxLagMin: 3 };
   const bad = (k, l) => fxRules(Object.assign({}, K, k), Object.assign({}, L, l)).filter(r => !r[1]).length;
   assert.strictEqual(bad(), 0, JSON.stringify(fxRules(K, L).filter(r => !r[1])));
-  for (const [k, l] of [[{ spread: Object.assign({}, K.spread, { fx_eurusd: 0.005 }) }], [{}, { maxLev: { fx: 100 } }], [{ levels: [[0, 50], [1, 20]] }], [{ forcePct: 80 }], [{ orderDays: 30 }], [{}, { maxLagMin: 10 }], [{ posLimit: 500000000 }], [{ forcePct: 20 }]]) assert.ok(bad(k, l) >= 1, JSON.stringify([k, l]));
+  for (const [k, l] of [[{ spread: Object.assign({}, K.spread, { fx_eurusd: 0.005 }) }], [{}, { maxLev: { fx: 200 } }], [{ holdLev: 20 }, { maxLev: { fx: 150 } }], [{ levels: [[0, 150]] }, { maxLev: { fx: 150 } }], [{ levels: [[0, 50], [1, 20]] }], [{ forcePct: 80 }], [{ orderDays: 30 }], [{}, { maxLagMin: 10 }], [{ posLimit: 500000000 }], [{ forcePct: 20 }]]) assert.ok(bad(k, l) >= 1, JSON.stringify([k, l]));
+});
+T("外匯 150 倍：當天平倉、信用 4 級以上才給 → 沒有紅字", () => {
+  const K = { spread: { fx_usdtwd: 0.03, fx_jpytwd: 0.04, fx_eurusd: 0.02, fx_usdjpy: 0.02 }, levels: [[0, 20], [3, 50], [4, 75], [10, 150]], holdLev: 10, orderDays: 7, forcePct: 30, posLimit: 50000000 };
+  const bad = fxRules(K, { maxLev: { fx: 150 }, forcePct: 50, posLimit: 500000000, maxLagMin: 3 }).filter(r => !r[1] && r[3] !== "warn");
+  assert.strictEqual(bad.length, 0, JSON.stringify(bad));
 });
 T("沒有新報價照最後的匯率換（決定 0188）：價差太小、做太久、沒等過暫停那幾分鐘都會紅；關著不查", () => {
   const A = { spread: { "USD-TWD": 0.03 }, quietSpread: 0.5, quietMaxMin: 300, quietEndIdx: 270, quietBackMin: 60 }, K = { staleMin: 10 };

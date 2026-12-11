@@ -129,7 +129,7 @@ function liq(spread) {
   console.log("貨幣對     倍數  forcePct  被強平的比例  平均損益   賠超過保證金（每萬筆）  那些人多賠平均");
   for (const [p, name] of PAIRS) {
     const s = clean1m(p).s, byDay = new Map(); s.forEach(x => { const d = day(x[0]); (byDay.get(d) || byDay.set(d, []).get(d)).push(x[1]); });
-    for (const lev of [20, 50]) for (const force of [50, 30, 20]) {
+    for (const lev of [20, 50, 100, 150]) for (const force of [50, 30, 20]) {
       let n = 0, hit = 0, sum = 0, bad = 0, badSum = 0;
       for (const a of byDay.values()) for (let i = 1; i + 30 < a.length; i += 7) for (const dir of [1, -1]) {
         const entry = a[i]; let eq = 1, liqd = false;
@@ -148,7 +148,7 @@ function liqLong(spread) {
   console.log("貨幣對     倍數  forcePct  被強平的比例  平均損益   賠超過保證金（每萬筆）");
   for (const [p, name] of PAIRS) {
     const s = clean(series(p, "1h"), 0.008).s, byDay = new Map(); s.forEach(x => { const d = day(x[0]); (byDay.get(d) || byDay.set(d, []).get(d)).push(x[1]); });
-    for (const lev of [20, 50]) for (const force of [50, 30, 20]) {
+    for (const lev of [20, 50, 100, 150]) for (const force of [50, 30, 20]) {
       let n = 0, hit = 0, sum = 0, bad = 0;
       for (const a of byDay.values()) for (let i = 0; i + 1 < a.length; i++) for (const dir of [1, -1]) {
         let eq = 1; for (let j = i + 1; j < a.length; j++) { eq = 1 + dir * lev * (a[j] / a[i] - 1); if (eq <= force / 100) { hit++; break; } }
@@ -209,7 +209,7 @@ function money() {
   console.log("\n== 7 一天最多從海外拿多少（沿用股票槓桿的一天淨賺上限；每個帳戶各算）==");
   const cap = lv => G.casLevProfitCap(lv), lim = lv => G.casLevPosLimit(lv);
   console.log(`  淨賺上限：0 級 ${M(cap(0))}、3 級 ${M(cap(3))}、10 級 ${M(cap(10))}；本金上限：0 級 ${M(lim(0))}、10 級 ${M(lim(10))}（股票槓桿現在的數字，forcePct ${L.forcePct}）`);
-  for (const [lev, move] of [[20, 0.01], [50, 0.01], [50, 0.02]]) console.log(`  ${lev} 倍、同一邊、一天走 ${pct(move, 0)}：賺滿 0 級上限只要本金 ${M(cap(0) / (lev * move))}；滿本金上限的話理論上賺 ${M(lim(0) * lev * move)}，超過上限的不給`);
+  for (const [lev, move] of [[20, 0.01], [50, 0.01], [150, 0.01]]) console.log(`  ${lev} 倍、同一邊、一天走 ${pct(move, 0)}：賺滿 0 級上限只要本金 ${M(cap(0) / (lev * move))}；滿本金上限的話理論上賺 ${M(lim(0) * lev * move)}，超過上限的不給`);
   console.log(`  全館 10 人、每人 1 個帳戶、3 級：一天最多流出 ${M(10 * cap(3))}；每人 5 個帳戶（跟單）：${M(50 * cap(3))}。賠的那邊沒有上限（賠到保證金）。`);
 }
 

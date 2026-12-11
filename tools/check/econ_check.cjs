@@ -46,9 +46,12 @@ function fxRules(K, L) {
   const max = (L.maxLev || {}).fx, force = K.forcePct != null ? K.forcePct : L.forcePct, pos = K.posLimit != null ? K.posLimit : L.posLimit;
   return [
     ["外匯：四對的價差（開、平各收一次）不低於下限", low.length === 0, low.length ? `太低或沒設：${low.join("、")}` : Object.keys(FX_SPREAD_MIN).map(id => `${id.slice(3)} ${S[id]}%`).join("、")],
-    ["外匯：倍數最多 50、信用分級由小到大不超過上限", max > 0 && max <= 50 && V.length > 0 && V.every((x, i) => x[1] <= max && (i === 0 || (x[0] > V[i - 1][0] && x[1] >= V[i - 1][1]))), `最多 ${max} 倍、${JSON.stringify(V)}`],
-    ["外匯：強平線 20～60%；強平那一步（(100−強平線)÷最高倍數）至少是價差來回的 10 倍（不然價差加雜訊就洗掉）", force >= 20 && force <= 60 && Object.keys(FX_SPREAD_MIN).every(id => (100 - force) / max >= 20 * (S[id] || 0)), `強平線 ${force}%、最高 ${max} 倍`],
-    ["外匯跳空（沒有漲跌停）：最高倍數下，剛要強平時再一分鐘跳 " + FX_JUMP_PCT + "% 也不會賠超過保證金（強平線 ÷ 最高倍數 ≥ 這個數）", force / max >= FX_JUMP_PCT, `強平線 ${force}% ÷ ${max} 倍 ＝ 還能擋 ${pct(force / max)}`],
+    ["外匯：倍數最多 150（決定 0196）、信用分級由小到大不超過上限；超過 50 倍的要信用 4 級以上", max > 0 && max <= 150 && V.length > 0 && V.every((x, i) => x[1] <= max && (x[1] <= 50 || x[0] >= 4) && (i === 0 || (x[0] > V[i - 1][0] && x[1] >= V[i - 1][1]))), `最多 ${max} 倍、${JSON.stringify(V)}`],
+    ["外匯：超過 50 倍只能當天平倉（留倉最多 10 倍）", !(max > 50) || (K.holdLev >= 0 && K.holdLev <= 10), `holdLev ${K.holdLev}`],
+    ["外匯：強平線 20～60%；50 倍以下，強平那一步（(100−強平線)÷倍數）至少是一邊價差的 20 倍（不然價差加雜訊就洗掉）", force >= 20 && force <= 60 && Object.keys(FX_SPREAD_MIN).every(id => (100 - force) / Math.min(max, 50) >= 20 * (S[id] || 0)), `強平線 ${force}%、${Math.min(max, 50)} 倍`],
+    ["外匯：最高倍數的強平那一步至少是一邊價差的 10 倍", Object.keys(FX_SPREAD_MIN).every(id => (100 - force) / max >= 10 * (S[id] || 0)), `${pct((100 - force) / max)}（最高 ${max} 倍）`],
+    ["外匯跳空（沒有漲跌停）：50 倍以下，剛要強平時再一分鐘跳 " + FX_JUMP_PCT + "% 也不會賠超過保證金（強平線 ÷ 倍數 ≥ 這個數）", force / Math.min(max, 50) >= FX_JUMP_PCT, `強平線 ${force}% ÷ ${Math.min(max, 50)} 倍 ＝ 還能擋 ${pct(force / Math.min(max, 50))}`],
+    ["外匯跳空：最高倍數下，從開倉價一分鐘跳 " + FX_JUMP_PCT + "% 不會賠超過保證金（100 ÷ 最高倍數 ≥ 這個數；快強平時才跳的，多賠的記借款）", 100 / max >= FX_JUMP_PCT, `100 ÷ ${max} ＝ ${pct(100 / max)}`],
     ["外匯：掛單最多 7 天、報價落後超過 3 分鐘就暫停", K.orderDays >= 1 && K.orderDays <= 7 && L.maxLagMin >= 1 && L.maxLagMin <= 3, `orderDays ${K.orderDays}、maxLagMin ${L.maxLagMin}`],
     ["外匯：本金上限 × 最高倍數不超過股票槓桿部位的 10 倍（倍數高很多；超過就是賺有每天上限、賠沒有）", pos > 0 && pos * max <= L.posLimit * 10, `本金上限 ${fmt(pos)} × ${max} 倍`, "warn"],
   ];

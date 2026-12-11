@@ -23,7 +23,7 @@ const baseCoin = p => COIN[String(p.base || String(p.id).slice(3, 6)).toLowerCas
 const dec = p => Math.max(0, Math.round(Math.log10(p.scale || 1)));
 const rate = (p, px) => (px > 0 ? (px / p.scale).toFixed(dec(p)) : "—"); // 遊戲價 → 看得懂的匯率
 const toPx = (p, r) => Math.round(Number(r) * p.scale);
-const LEVS = [5, 10, 20, 30, 40, 50];
+const LEVS = [5, 10, 20, 30, 40, 50, 75, 100, 125, 150];
 
 const forceOf = F => (F.force > 0 ? F.force : NUM.casino.stockLev.forcePct / 100); // 保證金剩幾成就強制平倉
 const levNow = F => F.maxLev || (F.levels || []).reduce((a, [lv, m]) => (F.credit >= lv ? m : a), 0);
@@ -217,7 +217,7 @@ export function fxPane(v, kit) {
 
 // ---------- 規則與小提示的「外匯」那一頁（ui_bank.js 的 helpSections 叫） ----------
 export function fxHelp(v) {
-  const F = v && v.fx, levels = (F && F.levels) || [[0, 20], [1, 30], [2, 40], [3, 50]];
+  const F = v && v.fx, levels = (F && F.levels) || [[0, 20], [1, 30], [2, 40], [3, 50], [4, 75], [6, 100], [8, 125], [10, 150]];
   const holdLev = (F && F.holdLev) || NUM.casino.fx.holdLev, nightPct = (F && F.nightPct) || NUM.casino.fx.nightPct;
   const M = fxmOn(v) ? v.fxm : null;
   const acct = M ? [["保證金帳戶", [
@@ -232,7 +232,8 @@ export function fxHelp(v) {
     ["怎麼玩", [
       "四對貨幣：美元／台幣、日圓／台幣、歐元／美元、美元／日圓，匯率照真實市場每分鐘更新。",
       "只能開槓桿：做多是賭匯率漲，放空是賭匯率跌。保證金、損益都用籌碼。賺賠平倉時自動換回籌碼，不收換匯價差。",
-      `倍數看信用等級：${levels.map(([lv, m], i) => `${lv} 級${i === levels.length - 1 ? "以上" : ""} ${m} 倍`).join("、")}。倍數越高，匯率動壹點點保證金就差很多。`]],
+      `倍數看信用等級：${levels.map(([lv, m], i) => `${lv} 級${i === levels.length - 1 ? "以上" : ""} ${m} 倍`).join("、")}。倍數越高，匯率動壹點點保證金就差很多。`,
+      "超過 50 倍只能當天平倉。150 倍時匯率反向不到 0.5% 就強制平倉，開加平的價差約占保證金 6%～12%。"]],
     ["為什麼下一分鐘才成交", [
       "開倉和平倉按下去都先排隊，用之後第壹個真的抓到的新價成交。休市前最後壹刻下的，等下壹個開盤日的第壹個價。",
       "排了隊的開倉不能直接取消；反悔只能排平倉，成交後馬上平，價差照收。",
