@@ -102,5 +102,20 @@ T("世界觀清單第一輪：沒寫的週也印、標謎的問句、有「現�
   assert.ok(worldText(w, { full: true, nowWeek: "2026-W48" }).join("\n").includes("多出來的字"));
   assert.ok(txt.includes("排到 2026-W50") && txt.includes("2027-W09〈最後一頁〉（祂）"));
 });
+T("世界觀清單第二輪：沒 closed 的謎寫「預定收」、標支線、結尾帶收尾備註（劇情審查 12-11）", () => {
+  const { worldLog, worldText } = require("../../tools/content/story/story_board.cjs");
+  const ledger = {
+    mysteries: { list: [{ id: "m-a", q: "甲？", status: "closed" }, { id: "m-b", q: "乙？", status: "open" }] },
+    extend: { weeks: { "2026-W50": { closes: ["m-a", "m-b"] } } },
+    main: { core: { arc: { weeks: [{ week: "W51", 多知道: "丙", 收: "m-c（收尾寫法要問翊文）" }] } } },
+    sideArcs: { list: [{ id: "arc-x", name: "文化部的補助", plan: { "2026-W50": "壹步" } }, { id: "arc-y", name: "停掉的", stop: "原因", plan: { "2026-W50": "x" } }] },
+  };
+  const w = worldLog({ ledger, lib: { weeks: {} }, nowWeek: "2026-W50" });
+  const txt = worldText(w, { nowWeek: "2026-W50" }).join("\n");
+  assert.ok(txt.includes("收：m-a　預定收：m-b"), txt);
+  assert.ok(txt.includes("m-b「乙？」（預定）") && !txt.includes("m-a「甲？」（預定）"));
+  assert.ok(txt.includes("支線 文化部的補助") && !txt.includes("停掉的"));
+  assert.ok(txt.includes("要注意：2026-W51 收尾寫法要問翊文"), "備註不管在哪週都要帶到結尾");
+});
 console.log(`線的總表和新拼圖：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);

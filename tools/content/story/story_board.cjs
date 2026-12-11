@@ -39,7 +39,8 @@ const arcWeek = (label, nowWeek) => { const m = /W(\d{2})/.exec(label || ""); if
 const MID = /m-[a-z]+/g;
 function worldLog({ ledger, lib, nowWeek }) {
   const weeks = new Map(), at = w => { if (!weeks.has(w)) weeks.set(w, { week: w, knew: "", flips: "", closes: new Set(), touches: new Set(), understand: [], reveals: [] }); return weeks.get(w); };
-  const qOf = new Map((((ledger.mysteries || {}).list) || []).map(m => [m.id, m.q]));
+  const qOf = new Map((((ledger.mysteries || {}).list) || []).map(m => [m.id, m.q])), done = new Set((((ledger.mysteries || {}).list) || []).filter(m => m.status === "closed").map(m => m.id));
+  const arcs = (((ledger.sideArcs || {}).list) || []).filter(a => a && !a.stop);
   for (const [w, x] of Object.entries((ledger.extend && ledger.extend.weeks) || {})) {
     const n = x && x.script && x.script.new; if (n && n.fact) Object.assign(at(w), { knew: n.fact, flips: n.flips || "" });
     ((x && x.closes) || []).forEach(id => at(w).closes.add(id));
@@ -62,20 +63,22 @@ function worldLog({ ledger, lib, nowWeek }) {
   const first = [filled[0].week].concat(libWeeks).sort()[0], last = filled[filled.length - 1].week, out = [];
   const known = new Map(all.map(e => [e.week, e]));
   for (const w of [...new Set(all.map(e => e.week).concat(libWeeks))].sort()) if (w >= first && w <= last) out.push(known.get(w) || at(w));
-  const name = id => ({ id, q: qOf.get(id) || "" });
-  return out.map(e => ({ week: e.week, live: e.week <= nowWeek, knew: e.knew, flips: e.flips, closes: [...e.closes].map(name), touches: [...e.touches].filter(id => !e.closes.has(id)).map(name), understand: e.understand, reveals: e.reveals }));
+  const name = id => ({ id, q: qOf.get(id) || "", closed: done.has(id) });
+  const arcNote = new Map(((ledger.main && ledger.main.core && ledger.main.core.arc && ledger.main.core.arc.weeks) || []).map(a => [arcWeek(a.week, nowWeek), (String(a["收"] || "").match(/[（(]([^）)]+)[）)]/) || [])[1] || ""]));
+  return out.map(e => ({ week: e.week, live: e.week <= nowWeek, arcs: arcs.filter(a => a.plan && a.plan[e.week]).map(a => a.name), note: arcNote.get(e.week) || "", knew: e.knew, flips: e.flips, closes: [...e.closes].map(name), touches: [...e.touches].filter(id => !e.closes.has(id)).map(name), understand: e.understand, reveals: e.reveals }));
 }
 // 清單的文字（--world；full 才把揭露全印）。relics：帳本 main.core.relics.line，最後一件印在結尾
 function worldText(world, { full = false, relics = [], nowWeek } = {}) {
   const L = [], short = (t, n = 20) => (t.length > n ? t.slice(0, n) + "…" : t);
-  const tag = list => list.map(m => `${m.id}「${m.q || "?"}」`).join("、");
+  const tag = list => list.map(m => `${m.id}「${m.q || "?"}」${m.closed ? "" : "（預定）"}`).join("、");
+  const shut = list => { const a = list.filter(m => m.closed).map(m => m.id), b = list.filter(m => !m.closed).map(m => m.id); return `${a.length ? `　收：${a.join("、")}` : ""}${b.length ? `　預定收：${b.join("、")}` : ""}`; };
   const live = world.filter(e => e.live), next = world.find(e => !e.live);
   L.push(`【玩家目前知道的】（到 ${nowWeek}）`);
-  live.forEach(e => L.push(`  ${e.week}　${e.knew || (e.understand.length ? `（沒寫多知道；看懂：${short(e.understand[e.understand.length - 1].text, 30)}）` : "（沒寫多知道）")}${e.closes.length ? `　收：${e.closes.map(m => m.id).join("、")}` : ""}`));
+  live.forEach(e => L.push(`  ${e.week}　${e.knew || (e.understand.length ? `（沒寫多知道；看懂：${short(e.understand[e.understand.length - 1].text, 30)}）` : "（沒寫多知道）")}${shut(e.closes)}`));
   if (next) L.push(`【下一週要多知道的】${next.week}　${next.knew || "（沒寫）"}`);
   L.push("", "【每週】");
   world.forEach(e => {
-    L.push(`${e.week}${e.live ? "" : "［排好，還沒上線］"}${e.closes.length ? `　收 ${tag(e.closes)}` : ""}${e.touches.length ? `　碰到 ${tag(e.touches)}` : ""}`);
+    L.push(`${e.week}${e.live ? "" : "［排好，還沒上線］"}${e.closes.length ? `　收 ${tag(e.closes)}` : ""}${e.touches.length ? `　碰到 ${tag(e.touches)}` : ""}${e.arcs.length ? `　支線 ${e.arcs.join("、")}` : ""}`);
     L.push(`  多知道：${e.knew || "（沒寫）"}${e.flips ? `（翻掉：${e.flips}）` : ""}`);
     e.understand.forEach(u => L.push(`  看懂 d${u.day}${u.mystery ? `（${u.mystery}）` : ""}：${u.text}`));
     if (e.reveals.length) {
@@ -84,7 +87,8 @@ function worldText(world, { full = false, relics = [], nowWeek } = {}) {
     }
   });
   const end = world.length ? world[world.length - 1].week : "", r = relics.length ? relics[relics.length - 1] : null;
-  L.push("", `【之後】藍圖和劇本排到 ${end || "—"}，之後還沒排${r ? `；信仰線排到 ${r.week}〈${r.title}〉（${r.step}）` : ""}`);
+  const notes = world.filter(e => e.note).map(e => `${e.week} ${e.note}`);
+  L.push("", `【之後】藍圖和劇本排到 ${end || "—"}，之後還沒排${notes.length ? `；要注意：${notes.join("、")}` : ""}${r ? `；信仰線排到 ${r.week}〈${r.title}〉（${r.step}）` : ""}`);
   return L;
 }
 // 謎（帳本 mysteries）：沒收的都列，過了收線週要看得出來
