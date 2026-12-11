@@ -202,6 +202,7 @@ function main() {
   { const mf = mapFresh(); results.push({ name: "館外地圖打包", ok: mf.ok, warnings: [], errors: mf.ok ? [] : [mf.message], note: mf.ok ? mf.message : "" }); }
   results.push(run("故事設定追蹤表（content/story/registry.json）", ["tools/content/day/registry_check.cjs", "--due"]));
   results.push(run("追梗：線索有主、收線要有看懂、看懂拿得到（npm run story:threads）", ["tools/content/story/thread_check.cjs", "--strict"]));
+  results.push(run("線的總表：斷線、太久沒出現、過期沒收（npm run story:board，提醒）", ["tools/content/story/story_board.cjs", "--warn"]));
   results.push(run("禁書、看懂、劇本的試讀和出處（read_check）", ["tools/content/story/read_check.cjs"]));
   results.push(run("同一句話一週不超過三天（repeat_check）", ["tools/content/day/repeat_check.cjs"]));
   results.push(run("世界設定和劇本格式（canon_check）", ["tools/content/world/canon_check.cjs"]));

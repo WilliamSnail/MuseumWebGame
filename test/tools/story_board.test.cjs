@@ -56,5 +56,30 @@ T("謎：收掉的不列，過期沒收的提醒", () => {
   assert.strictEqual(r.warnings.length, 1);
 });
 
+T("斷線：沒排下一次又兩週沒出現要提醒；有排下一次、已收的、剛出現的不提醒（12-11）", () => {
+  const { board } = require("../../tools/content/story/story_board.cjs");
+  const R = [{ week: "2026-W48", day: 3, where: "房間", text: "白布底下的小神像", live: true }];
+  const reg = st => ({ list: [{ id: "god", name: "小神像", words: ["小神像"], status: st, payoff: "不收：常設" }] });
+  assert.ok(board({ rows: R, registry: reg("live"), nowWeek: "2026-W50" }).warnings.some(x => x.includes("斷線")));
+  assert.ok(!board({ rows: R.concat({ week: "2026-W52", day: 1, where: "書", text: "小神像又出現", live: false }), registry: reg("live"), nowWeek: "2026-W50" }).warnings.some(x => x.includes("斷線")), "有排下一次");
+  assert.ok(!board({ rows: R, registry: reg("paid"), nowWeek: "2026-W50" }).warnings.some(x => x.includes("斷線")), "已收");
+  assert.ok(!board({ rows: R, registry: reg("live"), nowWeek: "2026-W49" }).warnings.some(x => x.includes("斷線")), "才一週");
+});
+T("世界觀累積：劇本的 new 優先、沒有用藍圖，再加看懂和揭露；照週排、分上線沒上線（12-11）", () => {
+  const { worldLog } = require("../../tools/content/story/story_board.cjs");
+  const ledger = {
+    extend: { weeks: { "2026-W52": { script: { new: { fact: "牠是跪著", flips: "牠沒站起來" } } } } },
+    main: { core: { arc: { weeks: [{ week: "W52", 多知道: "藍圖的說法" }, { week: "W51（已定）", 多知道: "館戴在牠頭上", 翻掉的想法: "館蓋在地上" }, { week: "W01", 多知道: "明年的事" }] } } },
+    revealBeats: { list: [{ week: "2026-W49", status: "revealed", detail: "牆上的正字" }, { week: "2026-W49", status: "skipped", detail: "沒放的" }] },
+  };
+  const lib = { weeks: { "2026-W49": { days: { 7: { understand: [{ text: "地板底下是另壹座館" }] } } } } };
+  const w = worldLog({ ledger, lib, nowWeek: "2026-W51" });
+  assert.deepStrictEqual(w.map(e => e.week), ["2026-W49", "2026-W51", "2026-W52", "2027-W01"]);
+  assert.strictEqual(w[2].knew, "牠是跪著", "劇本優先於藍圖");
+  assert.strictEqual(w[1].flips, "館蓋在地上");
+  assert.deepStrictEqual(w[0].reveals, ["牆上的正字"], "沒放的揭露不算");
+  assert.strictEqual(w[0].understand[0].text, "地板底下是另壹座館");
+  assert.ok(w[1].live && !w[2].live);
+});
 console.log(`線的總表和新拼圖：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
