@@ -209,6 +209,7 @@ const STEPS = [
   ["故事設定追蹤表（content/story/registry.json）", ["tools/content/day/registry_check.cjs"]],
   ["新禁書和看懂的檢查擋得住壞的（出處、佩佩、可以點的字、盲測分數，12-11）", ["test/tools/read_check.test.cjs"]],
   ["新禁書和看懂（content/story/book_reads.json）", ["tools/content/story/read_check.cjs"]],
+  ["交接資料夾整理：舊的搬進舊/、提到的不搬（npm run handoff:tidy，12-11）", ["test/tools/handoff_tidy.test.cjs"]],
   ["線的總表：看得到最後一次出現、收線週各處一致（npm run story:board，12-11）", ["test/tools/story_board.test.cjs"]],
   ["線的收線週沒有打架（content/story/）", ["tools/content/story/story_board.cjs", "--strict"]],
   ["世界擴展準則的檢查擋得住壞的（定案事實原句、帳本的規則編號、階梯、方向，11-29）", ["test/tools/world_check.test.cjs"]],
