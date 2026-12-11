@@ -306,16 +306,10 @@
   .screen.onescreen-room.bank-onescreen.bank-onescreen .bank-fxm-bar .bank-fxa-acts .bank-btn { height: 30px; min-height: 30px; min-width: 0; padding: 0 8px; }
 }
 
-/* 手機直拿照參考圖（翊文 12-10 第二張截圖）：深色頂列（館名、銀行、聲音、選單）＋一塊深藍標題區（行名、人數；錢包／基金、規則、理專；六個頁籤） */
+/* 手機直拿照參考圖（翊文 12-10 第二張截圖）：一塊深藍標題區（行名、人數；錢包／基金、規則、理專；六個頁籤）。
+   12-11 翊文：「銀行頂部可以就這樣顯示就好了嗎，不用選單那列」：最上面的導覽列不顯示，選單、聲音（設定裡）走底下那排的「選單」。
+   那幾條寫在 css/rooms/lobby.css（只在有底部分頁列的時候拿掉） */
 @media (max-width: 760px) and (orientation: portrait) {
-  body[data-screen="bank"] { --nav-h: 44px; }
-  body[data-screen="bank"] #nav { height: 44px; background: #16130F; border-bottom: 1px solid #2C3D55; box-shadow: none; }
-  body[data-screen="bank"] #nav .brand { letter-spacing: .04em; font-weight: 700; white-space: nowrap; }
-  body[data-screen="bank"] #nav .brand::after { content: "銀行"; margin-left: 8px; padding: 1px 10px; border: 1px solid #8C764D; border-radius: 6px; background: #3B2D14; color: #F6DDA8; font-size: var(--type-small, .75rem); letter-spacing: 0; vertical-align: 2px; }
-  body[data-screen="bank"] #nav .menu-btn { display: inline-flex; align-items: center; gap: 4px; width: auto; height: 32px; padding: 0 10px; border: 1px solid #8C764D; border-radius: 20px; }
-  body[data-screen="bank"] #nav .menu-t { font-size: var(--type-small, .75rem); }
-  body[data-screen="bank"] #nav #soundBtn { width: 32px; height: 32px; }
-  body[data-screen="bank"] #nav .menu-btn :is(.menu-n, .menu-fresh) { display: none; } /* 底部「選單」已經有同樣的數字，頂列不重複 */
   body[data-screen="bank"] #room { padding-top: 0; }
   body[data-screen="bank"] .rtk { top: auto; bottom: calc(var(--status-real, var(--status-h)) + 6px); right: 6px; }
   .screen.onescreen-room.bank-onescreen, .screen.onescreen-room.bank-onescreen.bank-lead { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto auto minmax(0, 1fr) auto; row-gap: 6px; }
