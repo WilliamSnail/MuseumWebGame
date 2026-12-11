@@ -446,3 +446,11 @@ body.reduce-motion .hl-track { animation: none; }
 .ly-tap-list li.now { opacity: 1; color: #FFE08A; font-weight: 700; }
 .ly-tap-t { display: inline-block; min-width: 46px; margin-right: 8px; color: #9fb6a8; font-variant-numeric: tabular-nums; }
 .ly-tap-out { width: 100%; box-sizing: border-box; font: 12px/1.3 monospace; }
+
+/* 手機直拿的銀行不要最上面那條導覽列（翊文 12-11）：從「Yuga Bot 銀行」那排開始，選單走底下的分頁列 */
+@media (max-width: 760px) and (orientation: portrait) {
+  html.new-lobby-on body[data-screen="bank"] { --nav-h: 0px; }
+  html.new-lobby-on body[data-screen="bank"] #nav { display: none; }
+  /* 節日花邊原本掛在導覽列下面，導覽列不在了就畫在畫面最上面 */
+  html.new-lobby-on body.holiday-on[data-screen="bank"]::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: 4px; pointer-events: none; z-index: 20; background: repeating-linear-gradient(90deg, var(--hol-a) 0 16px, var(--hol-b) 16px 32px); opacity: .9; }
+}
