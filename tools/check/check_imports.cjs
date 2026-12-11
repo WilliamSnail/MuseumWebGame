@@ -21,7 +21,7 @@ for (const f of FILES) {
   let ast;
   try { ast = acorn.parse(code, { ecmaVersion: "latest", sourceType: "module", ranges: true, locations: true }); }
   catch (e) { info[f] = { error: `${f}：語法錯誤 ${e.message}` }; continue; }
-  const exported = new Set();
+  const exported = new Set(), local = new Set();
   const imports = [], named = [], reAll = [], reNames = new Set();
   for (const st of ast.body) {
     // 再匯出（export * from "./x.js"、export { a } from "./x.js"）：名字算這個檔的，但不算「宣告在這裡」（所以不會被當成重複）
@@ -32,6 +32,9 @@ for (const f of FILES) {
       if (d.id) exported.add(d.id.name);
       if (d.declarations) d.declarations.forEach(x => x.id.type === "Identifier" && exported.add(x.id.name));
     }
+    // 頂層、沒 export 的宣告（const x、function x）：別的檔用到同名字又沒宣告，多半是搬程式時漏帶（12-11 股票頁 realPx）
+    if (st.type === "VariableDeclaration") st.declarations.forEach(x => x.id.type === "Identifier" && local.add(x.id.name));
+    if ((st.type === "FunctionDeclaration" || st.type === "ClassDeclaration") && st.id) local.add(st.id.name);
     if (st.type === "ImportDeclaration") {
       imports.push(st.source.value);
       named.push({ src: st.source.value, line: st.loc.start.line, names: st.specifiers.filter(s => s.type === "ImportSpecifier").map(s => s.imported.name) });
@@ -42,7 +45,7 @@ for (const f of FILES) {
   const through = [];
   const walkScope = s => { s.through.forEach(r => through.push(r)); };
   walkScope(g);
-  info[f] = { exported, imports, named, through, reAll, reNames };
+  info[f] = { exported, local, imports, named, through, reAll, reNames };
 }
 
 // 這個檔拿得到的名字：自己宣告的＋再匯出的（遞迴）
@@ -56,6 +59,10 @@ const allExports = (f, seen = new Set()) => {
 };
 const owner = {};
 for (const f of FILES) if (info[f].exported) for (const n of info[f].exported) (owner[n] = owner[n] || []).push(f);
+// 沒 export 的頂層名字在哪些檔（瀏覽器本來就有的全域名字不算，見 BROWSER_OK）
+const localOwner = {};
+for (const f of FILES) if (info[f].local) for (const n of info[f].local) (localOwner[n] = localOwner[n] || []).push(f);
+const BROWSER_OK = new Set(Object.getOwnPropertyNames(globalThis).concat(["window", "document", "navigator", "location", "localStorage", "sessionStorage", "history", "screen", "name", "status", "top", "parent", "self", "event", "origin", "length", "close", "open", "print", "stop", "focus", "blur", "scroll", "alert", "confirm", "prompt", "requestAnimationFrame", "cancelAnimationFrame", "getComputedStyle", "matchMedia", "innerWidth", "innerHeight", "devicePixelRatio", "Image", "Audio", "AudioContext", "HTMLElement", "Element", "Node", "CustomEvent", "ResizeObserver", "IntersectionObserver", "MutationObserver", "DOMParser", "FileReader", "Blob", "XMLSerializer", "indexedDB", "caches", "visualViewport"]));
 
 const errs = [];
 for (const f of FILES) {
@@ -64,9 +71,10 @@ for (const f of FILES) {
   const seen = new Set();
   for (const r of it.through) {
     const n = r.identifier.name;
-    if (!owner[n] || seen.has(n)) continue;
-    seen.add(n);
-    errs.push(`${f}:${r.identifier.loc.start.line}：用到「${n}」但沒有 import（它在 ${owner[n].join("、")}）`);
+    if (seen.has(n)) continue;
+    if (owner[n]) { seen.add(n); errs.push(`${f}:${r.identifier.loc.start.line}：用到「${n}」但沒有 import（它在 ${owner[n].join("、")}）`); continue; }
+    const lo = (localOwner[n] || []).filter(x => x !== f);
+    if (lo.length && !BROWSER_OK.has(n)) { seen.add(n); errs.push(`${f}:${r.identifier.loc.start.line}：用到「${n}」但這個檔沒有宣告、也沒有 import（${lo.join("、")} 有同名的頂層宣告，可是沒 export；搬程式時漏帶了？）`); }
   }
   // import 了對方沒 export 的名字（打包也會擋，但 npm test 不打包；開發中的頁面會整頁載不起來）
   for (const im of it.named) {

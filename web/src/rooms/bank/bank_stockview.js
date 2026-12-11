@@ -5,6 +5,8 @@ import { btn, h } from "../../core/ui_dom.js";
 import { isUsd } from "./bank_usd.js";
 
 const fmt = n => Number(n || 0).toLocaleString("en-US");
+// 真實行情的價（12-11 從 ui_bank.js 搬來：12-10 股票卡重排時 realBit 搬過來卻沒帶它，台股的股票頁整頁畫不出來）
+const realPx = (n, mk) => `${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${mk === "tw" ? "元" : "美元"}`;
 export function realBit(s) {
   const r = s.real;
   if (!r) return null;
