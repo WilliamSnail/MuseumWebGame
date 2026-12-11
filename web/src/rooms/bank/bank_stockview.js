@@ -37,7 +37,7 @@ export function quickTicket(o) {
     why.hidden = !why.textContent;
   };
   const set = (v, all) => { st.v = Math.max(0, Math.min(top, v)) || ""; st.all = !!all; paint(); };
-  const step = (d, label) => h("button", { type: "button", class: "bank-sv-step", "aria-label": label, disabled: top > 0 ? null : true, onClick: () => set(n() + d) }, d > 0 ? "＋" : "－");
+  const step = (d, label) => h("button", { type: "button", class: "bank-sv-step", "aria-label": label, disabled: top > 0 ? null : true, onClick: () => { keyBeep(); set(n() + d); } }, d > 0 ? "＋" : "－");
   const chip = (text, v, all) => h("button", { type: "button", class: "bk-chip", disabled: v > 0 && v <= top ? null : true, onClick: () => set(v, all) }, text);
   const box = h("div", { class: "bank-sv-ticket" },
     h("div", { class: "bank-sv-row" }, h("div", null, h("b", null, "交易股數"), h("small", null, o.one)), step(-1, "少壹股"), inp, step(1, "多壹股")),
