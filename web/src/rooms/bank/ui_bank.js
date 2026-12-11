@@ -302,7 +302,6 @@ const feeWord = v => (v > 0 ? pctText(v) : "免手續費"); // 手續費是 0 �
 const feeOf = (S, cur) => (cur && cur.fee != null ? cur.fee : S.fee); // 每支自己的手續費（館外台股、美股照真實，決定 0136）；沒有就用整體的
 const unitCost = (s, fee) => Math.ceil(Math.ceil(s.price * 100) / 100 * (1 + fee)); // 買壹股要付的（含手續費）
 // 真實行情的壹小段：代號、真實價（台股寫元、美股寫美元）、真實漲跌%。沒資料（null）就只寫代號
-const realPx = (n, mk) => `${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${mk === "tw" ? "元" : "美元"}`;
 // 美股：遊戲價旁邊同時寫美金（翊文 11-14：「美股換算台幣，那美股那邊同時顯示美金和台幣」）。倍數 ≥ 30 才算「台幣」（決定 0081 美股 ×32＝美元換台幣），之前的倍數只寫「籌碼」
 const mulText = s => (s && s.market === "us" && Number(s.mult) >= 15 ? `${Number(s.mult).toFixed(2)}（今天的美元對台幣匯率）` : String(s && s.mult));
 const usTwd = s => s && s.market === "us" && Number(s.mult) >= 30;
