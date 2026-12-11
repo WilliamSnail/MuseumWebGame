@@ -60,3 +60,10 @@
   .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar.on .bank-lead-side { padding: 0 12px; }
   .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar.on .bank-lead-sum { padding: 3px 8px; font-size: var(--type-tiny, .6875rem); }
 }
+@media (min-width: 761px) and (min-height: 501px) {
+  /* 下單那兩排壹樣高（40px）：現股切換、股數欄、買進賣出（翊文 12-11） */
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk[data-trade="spot"] .bank-sv:has(> .bk-kinds + .bank-sv-ticket) > .bk-kinds { align-self: stretch; height: 40px; box-sizing: border-box; margin: 0; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk[data-trade="spot"] .bank-sv > .bk-kinds + .bank-sv-ticket > .bank-sv-row { height: 40px; box-sizing: border-box; margin: 0; padding: 0 3px 0 8px; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk[data-trade="spot"] .bank-sv > .bk-kinds + .bank-sv-ticket > .bank-sv-row > div > :is(b, small) { line-height: 1.2; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk[data-trade="spot"] .bank-sv > .bk-kinds + .bank-sv-ticket > .bank-sv-row :is(.bank-sv-step, .bank-sv-n) { height: 32px; }
+}
