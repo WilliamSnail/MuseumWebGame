@@ -1,0 +1,313 @@
+{
+  "day": 5,
+  "date": "2026-12-11",
+  "holiday": null,
+  "board": "明天開投，櫃台的空名牌：寫下名字、不寫，或交還那支筆。警衛室的門今天沒鎖。",
+  "books": [
+    {
+      "id": "5a",
+      "line": "w50-ledger",
+      "title": "燈留給你關",
+      "spine": "燈留給你關",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-guard-door-ajar",
+      "pages": [
+        "警衛的值班紀錄，今天只寫了壹行：\n「陰。外頭驗票驗到第四天，兩邊差的那幾張，壹天比壹天少。」",
+        "警衛室的門沒有鎖。警衛站在門口看了很久。",
+        "他把手電筒的開關推上去，又推下來。前天換的新電池，光很白。\n值班表夜班那壹格，今天是空的。",
+        "「燈留給你關，」他說。他走進去，蹲下來，腳跟貼著地。",
+        "門慢慢掩上，留著壹道縫。手電筒從縫裡滾出來，還亮著。",
+        "你沒有去推那扇門。\n(你站在門口，站的地方，剛好是他剛才站的那兩小塊)"
+      ]
+    },
+    {
+      "id": "5b",
+      "line": "w50-ledger",
+      "title": "多壹個麵圈",
+      "spine": "多壹個麵圈",
+      "unlock": {
+        "type": "now"
+      },
+      "pages": [
+        "今天是麵圈日。堂主烤了壹籃，照人數，壹人壹個。",
+        "發到最後，籃子裡還剩壹個。名單上，每個人都拿過了。",
+        "堂主拿繩子把那個麵圈串起來，掛在警衛室的門把上。\n「他晚點會出來拿，」堂主說。",
+        "門把底下蹲著壹隻佩佩，從麵圈中間的洞往上看。\n(你也蹲下來看了壹下。洞裡只看得到天花板，你看了很久)"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d5a",
+      "kind": "read",
+      "book": "5a",
+      "giver": "postman",
+      "says": "今天沒有警衛的信。你先去讀他今天那本。",
+      "done": "讀完了？我經過警衛室，門縫還亮著。我沒停。",
+      "reward": {
+        "insp": 1
+      }
+    },
+    {
+      "id": "d5b",
+      "kind": "show",
+      "giver": "number",
+      "says": "叫號：特展，壹位。請看門縫，不要敲。",
+      "done": "叫號：……（號碼機吐出壹張紙，這次印了前兩碼：47。）",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      }
+    },
+    {
+      "id": "d5c",
+      "kind": "bank",
+      "giver": "clerk",
+      "says": "我小帳今天記到壹半。你去銀行存壹筆，存多少我不問。",
+      "done": "有壹晚我想問，那壹行就停了壹整晚。後來我就不再問了。",
+      "reward": {
+        "mood": 1
+      }
+    },
+    {
+      "id": "d5d",
+      "kind": "lesson",
+      "giver": "scale",
+      "says": "借出去的那幾本舊帳回來了。你去上壹堂課，我趁空秤壹秤。",
+      "done": "秤好了。厚的薄的，秤起來都壹樣重。重量不是帳本的。",
+      "reward": {
+        "insp": 1
+      }
+    },
+    {
+      "id": "d5e",
+      "kind": "deliver",
+      "n": 1,
+      "giver": "hall",
+      "says": "今天麵圈日，委託櫃台在收麵圈的單子。你交壹張，我照人數烤。",
+      "done": "烤好了，照人數。最後多壹個，我掛在警衛室的門把上。",
+      "reward": {
+        "insp": 1
+      }
+    },
+    {
+      "id": "d5f",
+      "kind": "visit",
+      "giver": "yuga",
+      "says": "R，昨晚外頭的帳面壹口氣往下掉。你去參觀壹位館友的展廳，數數牆上幾隻。",
+      "done": "R。我數了兩遍。第二遍，牆角多壹隻蹲著的。……我沒去，是聽說的。",
+      "reward": {
+        "mood": 1
+      }
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [
+    {
+      "task": "w2",
+      "words": "今天值班表夜班那壹格，第壹次空著。名牌旁邊那個掛勾，還是空的。"
+    }
+  ],
+  "show": {
+    "title": "門縫",
+    "intro": "今天特展掛在 B1 值班室外面的走廊：警衛室的門縫、門把上的麵圈，和阿秤秤過的舊帳。",
+    "works": [
+      {
+        "id": "s5a",
+        "frame": "wood",
+        "fx": [],
+        "san": "0/1D3",
+        "title": "門縫裡的光",
+        "lines": [
+          "警衛室的門留著壹道縫。地上那支手電筒，光朝門裡。",
+          "縫裡看得到兩隻鞋跟，貼著地。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#14161a'/>",
+          "<rect x='40' y='20' width='160' height='230' fill='#23262c'/><rect x='52' y='30' width='136' height='220' fill='#2d3038'/>",
+          "<rect x='52' y='30' width='120' height='220' fill='#3a3d45'/><circle cx='160' cy='150' r='5' fill='#8c8a80'/>",
+          "<rect x='172' y='30' width='16' height='220' fill='#050505'/>",
+          "<rect x='0' y='250' width='240' height='50' fill='#1c1e22'/>",
+          "<polygon points='96,268 176,236 188,250 188,262' fill='#f2ecd0' opacity='.28'/>",
+          "<rect x='176' y='238' width='12' height='12' fill='#e9e2c2' opacity='.6'/>",
+          "<ellipse cx='180' cy='244' rx='4' ry='3' fill='#1a1a1a'/><ellipse cx='185' cy='244' rx='3' ry='3' fill='#1a1a1a'/>",
+          "<g transform='rotate(-12 84 270)'><rect x='60' y='262' width='40' height='14' rx='3' fill='#4a4a4a'/><rect x='98' y='259' width='10' height='20' rx='2' fill='#5c5c5c'/><circle cx='108' cy='269' r='7' fill='#fff7d6'/></g>",
+          "<g fill='#0b0c0e'><ellipse cx='130' cy='262' rx='4' ry='2'/><ellipse cx='150' cy='258' rx='3' ry='2'/><ellipse cx='166' cy='254' rx='3' ry='1.6'/></g>",
+          "<text x='14' y='292' font-size='11' fill='#9aa0a8' font-family='serif'>燈，還亮著。</text></svg>"
+        ]
+      },
+      {
+        "id": "s5b",
+        "frame": "plain",
+        "fx": [],
+        "title": "門把上的麵圈",
+        "lines": [
+          "堂主照人數烤的麵圈，最後多壹個。",
+          "串在繩子上，掛在警衛室的門把底下，輕輕晃。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#e8dfcc'/>",
+          "<rect x='0' y='0' width='240' height='300' fill='#6b5a46' opacity='.25'/><rect x='30' y='0' width='180' height='300' fill='#8a7458'/>",
+          "<path d='M40 0 V300 M200 0 V300' stroke='#5e4d3a' stroke-width='2'/>",
+          "<rect x='150' y='120' width='14' height='50' rx='4' fill='#b9ad8e'/><rect x='124' y='134' width='40' height='10' rx='5' fill='#cfc4a5'/>",
+          "<path d='M136 139 C128 170 118 190 112 200' stroke='#efe7d4' stroke-width='2' fill='none'/>",
+          "<circle cx='110' cy='214' r='26' fill='#c98a45'/><circle cx='110' cy='214' r='9' fill='#8a7458'/>",
+          "<path d='M90 202 Q110 192 130 202' stroke='#e9b977' stroke-width='3' fill='none' opacity='.7'/>",
+          "<g fill='#f6efdd'><circle cx='98' cy='200' r='1.4'/><circle cx='118' cy='196' r='1.4'/><circle cx='126' cy='208' r='1.4'/><circle cx='104' cy='228' r='1.4'/></g>",
+          "<text x='54' y='290' font-size='11' fill='#f1e8d4' font-family='serif'>照人數，多壹個。</text></svg>"
+        ]
+      },
+      {
+        "id": "s5c",
+        "frame": "gold",
+        "fx": [
+          "sepia"
+        ],
+        "title": "壹樣重的舊帳",
+        "lines": [
+          "阿秤把借出去又回來的舊帳，壹本壹本放上秤。",
+          "厚的、薄的，指針停在同壹格。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#2a241d'/>",
+          "<rect x='0' y='240' width='240' height='60' fill='#3b3229'/>",
+          "<rect x='114' y='80' width='12' height='160' fill='#a88d5c'/><rect x='84' y='232' width='72' height='12' rx='3' fill='#a88d5c'/>",
+          "<rect x='30' y='76' width='180' height='8' rx='3' fill='#c4a86d'/><circle cx='120' cy='80' r='8' fill='#d8bf86'/>",
+          "<path d='M120 80 L120 50' stroke='#e8d6a6' stroke-width='3'/><path d='M100 52 A24 24 0 0 1 140 52' stroke='#8f7a52' stroke-width='2' fill='none'/>",
+          "<path d='M44 84 L32 140 M44 84 L56 140 M196 84 L184 140 M196 84 L208 140' stroke='#8f7a52' stroke-width='1.5'/>",
+          "<rect x='24' y='140' width='40' height='6' fill='#c4a86d'/><rect x='176' y='140' width='40' height='6' fill='#c4a86d'/>",
+          "<rect x='28' y='96' width='32' height='44' fill='#5b3a2a'/><path d='M30 104 H58 M30 112 H58 M30 120 H58 M30 128 H58' stroke='#e2d2b0' stroke-width='1'/>",
+          "<rect x='180' y='132' width='32' height='8' fill='#4a5a3e'/><path d='M182 136 H210' stroke='#e2d2b0' stroke-width='1'/>",
+          "<text x='70' y='280' font-size='11' fill='#d8c89c' font-family='serif'>停在同壹格。</text></svg>"
+        ]
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "guardroom",
+      "floor": 1,
+      "line": "w50-ledger",
+      "title": "沒鎖的警衛室",
+      "hint": "去 B1 值班室旁邊，看那扇留了縫的門",
+      "clue": "c-guard-room-light",
+      "intro": "警衛室的門沒有鎖，留著壹道縫。手電筒躺在門縫外面，還亮著。",
+      "lines": [
+        "手電筒照到哪裡，哪裡就多出壹個很小的影子。",
+        "你把光移開。有壹個影子沒有跟著走。"
+      ],
+      "mood": null,
+      "color": "黑",
+      "choices": [
+        {
+          "label": "拿手電筒照進警衛室",
+          "check": {
+            "type": "san",
+            "spec": "0/1D3"
+          },
+          "success": {
+            "text": "光從縫裡照進去。椅子是空的，地上兩小塊磨亮的地方，挨得很近。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你照了很久。回過神，光圈落在你自己的鞋尖前面，那裡也多了壹個很小的影子，蹲著。",
+            "san": "1D3"
+          }
+        },
+        {
+          "label": "數壹數地上的影子",
+          "check": {
+            "type": "skill",
+            "skill": "偵查",
+            "mod": 0
+          },
+          "success": {
+            "text": "你數了三遍，都是九個。手電筒照過的地方，只有八處。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你數完抬頭，牆上自己的影子不見了。低頭找，它在門縫旁邊，矮了壹大截。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "把手電筒的開關推下來",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "開關推不動。光照著門縫，剛好照到裡面那雙鞋的鞋跟。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 3
+      }
+    }
+  ],
+  "market": [
+    {
+      "title": "大盤摔了壹大跤",
+      "line": "錢莊說利錢還要往上，大盤昨晚從開盤壹路往下，收在這週最低的地方。",
+      "tone": "down",
+      "ref": [
+        "bigindex"
+      ]
+    },
+    {
+      "title": "綠眼顯卡又掉壹截",
+      "line": "綠眼顯卡昨晚跌得最深，快回到今年最低那格。有人在問，蓋算盤腦袋的錢從哪來。",
+      "tone": "down",
+      "ref": [
+        "greeneye"
+      ]
+    },
+    {
+      "title": "夜光街整排熄燈",
+      "line": "夜光街昨晚整條暗下來，晶片那排招牌壹盞接壹盞熄掉，紅爪晶片也沒亮。",
+      "tone": "down",
+      "ref": [
+        "nightindex",
+        "redclaw"
+      ]
+    }
+  ],
+  "recap": "帳上多了你的號 4729，名字欄空著。舊畫裡的車頭朝下，車裡的人膝上攤著目錄。",
+  "understand": [
+    {
+      "id": "u-m-guard",
+      "need": [
+        "c-night-stamp-shou",
+        "c-guard-door-ajar",
+        "c-guard-room-light"
+      ],
+      "from": "值班表的章和警衛室的門",
+      "text": "警衛守的不是門。是讓牠們數他，不要數到你。",
+      "hint": "還差的那條，在夜班那枚「守」字章、今天那本書，或警衛室門縫外的手電筒旁邊",
+      "layer": "人",
+      "where": "B1 警衛室",
+      "san": "0/1D4",
+      "successAside": "(你輕輕把門帶上。裡面沒有人叫你)",
+      "failAside": "(你發現自己的膝蓋，也彎下去了壹半)",
+      "keep": {
+        "name": "推回來的手電筒",
+        "text": "還亮著。照到哪裡，哪裡就多出壹個很小的影子。",
+        "on": "fail"
+      }
+    }
+  ],
+  "casino": {
+    "note": "招領櫃檯的帳頁翻到底。最後那行旁邊，有人用很小的字寫：「燈還沒關。」荷官看完，沒念。"
+  },
+  "real": [
+    "大安森林公園的耶誕燈每晚都亮，亮到元旦。",
+    "板橋的耶誕城還開著，月底才收。"
+  ],
+  "usTalk": "昨夜外頭的帳面壹口氣往下掉，櫃台的人撥算盤撥到手痠。綠眼那欄掉得最深，夜光街整排熄燈。他撥到最後壹格停下來，把桌燈留著，沒有關。"
+}
