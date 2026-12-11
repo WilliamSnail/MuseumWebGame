@@ -144,7 +144,10 @@ function packet(ids) {
   return path.join(dir, "題本.txt");
 }
 
-function approve(target, who) {
+// AI 不可以替翊文、Yuga 記認可（12-11 審查第 4 條：原本誰都能跑，寫了名字就免讀）。Claude Code 跑的指令都帶 CLAUDECODE
+const aiShell = (env = process.env) => !!(env.CLAUDECODE || env.CLAUDE_CODE_SESSION_ID || env.CLAUDE_CODE_ENTRYPOINT);
+function approve(target, who, env = process.env) {
+  if (aiShell(env)) throw new Error("--approve 只能由翊文或 Yuga 在自己的終端機跑（AI 的終端機不行）；AI 要走試讀：--script-record／--record");
   if (!OWNERS.includes(who)) throw new Error("只有這兩位可以認可：" + OWNERS.join("、"));
   if (/\.json$/.test(target)) {
     const s = readDraft(target), week = weekOf(target);
@@ -203,7 +206,7 @@ function scriptRecord(week, file, round, pairs) {
   return { errors: scriptReadErrors(s), apply: writeDraft(week, file, s) };
 }
 
-module.exports = { FROM, READERS, SCRIPT_READERS, MIN_ROUNDS, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
+module.exports = { aiShell, approve, FROM, READERS, SCRIPT_READERS, MIN_ROUNDS, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
 if (require.main === module) {
   const argv = process.argv.slice(2), mode = argv[0];
   if (mode === "--packet") console.log("題本：" + packet(argv.slice(1)));

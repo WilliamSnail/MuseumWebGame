@@ -64,5 +64,10 @@ T("可以點的動作清單跟畫面一致", () => {
   const names = [...block.slice(0, block.indexOf("\n});")).matchAll(/^  ([a-z]+):/gm)].map(m => m[1]);
   assert.deepStrictEqual(names, R.ACTIONS);
 });
+T("AI 的終端機不能替翊文、Yuga 記認可（12-11 審查第 4 條）", () => {
+  const { aiShell, approve } = require("../../tools/content/story/read_check.cjs");
+  assert.ok(aiShell({ CLAUDECODE: "1" }) && aiShell({ CLAUDE_CODE_SESSION_ID: "x" }) && !aiShell({}));
+  assert.throws(() => approve("x.json", "翊文", { CLAUDECODE: "1" }), /自己的終端機/);
+});
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
