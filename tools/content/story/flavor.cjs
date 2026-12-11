@@ -42,7 +42,17 @@ function measure(list) {
   };
 }
 // 一天有沒有看得到佩佩的東西
-const dayHasPepe = list => lines(list).some(l => PEPE.test(l) || memeOf(l).length > 0);
+// 「今天有佩佩的東西」只認佩佩本身（12-11 審查第 7 條：吐、雕像、帽子這類一般字太容易碰到，「他吐了口氣」不能算）
+const PEPE_THING = /佩佩|祂|蹲|運動服|腳跟|瓜子|躺平|比讚|8\+9/;
+const dayHasPepe = list => lines(list).some(l => PEPE_THING.test(l));
+// 正文：書名、名字、標籤不算（書名叫《抱枕》不等於今天有佩佩）
+const BODY_SKIP = /^(title|name|label|ask|from|who|hint)$/i;
+const bodyStrings = (x, key = "", out = []) => {
+  if (typeof x === "string") { if (!BODY_SKIP.test(key)) strings(x, key, out); }
+  else if (Array.isArray(x)) x.forEach(v => bodyStrings(v, key, out));
+  else if (x && typeof x === "object") for (const k of Object.keys(x)) if (!BODY_SKIP.test(k) && !SKIP_KEY.test(k)) bodyStrings(x[k], k, out);
+  return out;
+};
 // 一週的警告
 function warn(days, m) {
   const out = [];
@@ -60,7 +70,7 @@ function dayFlavor({ day, weekDays = {}, weekday, relic }) {
   const wk = measure(Object.keys(weekDays).filter(k => +k <= weekday).flatMap(k => strings(weekDays[k] || {})));
   const out = [];
   if (!day) return { today: m, week: wk, warnings: out };
-  if (!dayHasPepe(today)) out.push("今天整天沒有佩佩的東西（決定 0192：每天至少一樣；佩佩、蹲、帽子、瓜子、躺平…）");
+  if (!dayHasPepe(bodyStrings(day || {}))) out.push("今天整天沒有佩佩的東西（決定 0192：每天至少一樣，要在正文；只算佩佩、祂、蹲、運動服、腳跟、瓜子、躺平、比讚、8+9）");
   if (m.avgLen > LIMIT.avgLen) out.push(`今天平均每句 ${m.avgLen} 字（原味 11～13 字；說明牌、書盡量短）`);
   const t = relicTitle(relic);
   if (weekday === 3 && t && !today.some(s => s.includes(t))) out.push(`今天是館藏日（週三），帳本的「${t}」還沒放進今天的書或特展`);
@@ -165,5 +175,5 @@ function main(argv) {
   console.log(bad ? `共 ${bad} 個警告（門檻是草稿：tools/content/story/flavor.cjs 的 LIMIT）` : "沒有警告");
   return strict && bad ? 1 : 0;
 }
-module.exports = { measure, dayHasPepe, warn, strings, dayFlavor, flavorRow, relicTitle, lineCheck, lineAt, worldIds, LINE_STEPS, MEME, LIMIT };
+module.exports = { measure, dayHasPepe, bodyStrings, PEPE_THING, warn, strings, dayFlavor, flavorRow, relicTitle, lineCheck, lineAt, worldIds, LINE_STEPS, MEME, LIMIT };
 if (require.main === module) process.exit(main(process.argv.slice(2)));
