@@ -174,6 +174,7 @@ function planDay(input) {
     suggest: isMonday && (gaps.npc || gaps.fest) ? suggestStores(recent, gaps.fest + (gaps.npc ? 1 : 0)) : [],
     festPlan: isMonday && (gaps.npc || gaps.fest) ? suggestFest(weekItems(monday, G), recent, gaps) : null,
     npc: npcNeeds(npcs, date, monday, G), beatNpc: beat.kind === "揭露週" ? beatNpcGaps(beat.beat, npcs, monday, G) : [],
+    arcSteps: asList(ledger && ledger.sideArcs && ledger.sideArcs.list).filter(a => !a.stop && a.plan && a.plan[week]).map(a => ({ name: a.name, step: a.plan[week] })),
     extend: ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week] ? Object.assign({}, ledger.extend.weeks[week], { threads: asList(ledger.extend.threads).filter(t => asList(ledger.extend.weeks[week].threads).includes(t.id)) }) : null,
     market: { weekend: n >= 6 },
     gdp: { window: gdpWindow(date), quarter: economy && economy.gdp && economy.gdp.quarter || null, published: economy && economy.gdp && economy.gdp.published || null },
@@ -239,6 +240,7 @@ function format(p) {
     B("  每天寫完自問：玩家手上至少有三個能往下追的方向（書、房間、特展、公佈欄、交代人、地下各算一個）？不到就補");
     ["dread", "cost", "pepe", "horror"].forEach(k => { const f = x[k]; if (f) B(`  四問 ${k}（${f.day}，${f.where}）：${f.what}${f.san ? "　理智 " + f.san : ""}`); });
     B("  寫完自問：恐懼、代價、佩佩、嚇人的展品，四件都做了嗎？（排程說明 一、第 2 點 0a）");
+    asList(p.arcSteps).forEach(a => B(`  支線這週要走「${a.name}」（這週挑一天放一句）：${a.step}`));
     if (asList(x.lines).length) B(`  這週要收的線（總表 extend.collect；npm run ledger -- get extend.collect.rows 看每條的四問）：${asList(x.lines).join("、")}`);
     if (x.replan) B(`  ⚠ 這週改期了（以這句為準，下面的 dayPlan 是舊日期）：${x.replan}`); // 決定 0162
     if (x.dayPlan && x.dayPlan["d" + p.weekday]) B(`  今天（d${p.weekday}）照 extend 排的：${x.dayPlan["d" + p.weekday]}`);

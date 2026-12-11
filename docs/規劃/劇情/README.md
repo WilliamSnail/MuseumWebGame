@@ -46,9 +46,9 @@
 
 詳細在 `content/schedule/README.md` 第一節（週一：排這一週）的 0a（四問）、0a2（讀者試讀）、0a3（世界規則）。來由：決定 0164（自己列標準自查）、0165（讀者試讀）、0168（世界規則）。
 
-1. 讀 `世界規則重塑.md` 和 `世界擴展準則.md`。新設定在劇本 `note` 寫「規則 N」（對到 16 條的哪一條，對不到的先問翊文）和它改變哪條定案事實（F 編號）；那週的 `extend.weeks` 加 `vol`、`ladder`、`grow`（2026-W50 起 npm test 會擋，`tools/content/world/canon_check.cjs`）。
+1. 先跑 `npm run story:board`（一條線一行：玩家最後看到哪一句、下一次、什麼時候收），挑這週要推和要收的線寫進劇本 `note`。劇本寫 `new: { fact, flips }`：這週多知道哪一件事、讓哪一句看過的話變了意思（2026-W52 起 `npm test` 會擋）。再讀 `世界規則重塑.md` 和 `世界擴展準則.md`。新設定在劇本 `note` 寫「規則 N」（對到 16 條的哪一條，對不到的先問翊文）和它改變哪條定案事實（F 編號）；那週的 `extend.weeks` 加 `vol`、`ladder`、`grow`（2026-W50 起 npm test 會擋，`tools/content/world/canon_check.cjs`）。
 2. 寫劇本，照下面的標準自查一遍（決定 0164：放膽寫、列標準自查、讀順）。寫完一週跑一次 `npm run story:flavor -- --week <週>` 看原味比例（佩佩、迷因、規則字、回頭看、括號；`--text` 量草稿）。門檻在 `tools/content/story/flavor.cjs` 的 `LIMIT`，現在只印警告。
-3. 把劇本寫成草稿 `.claude/試讀/<週>.json`（`{ note, d1…d7: { scene, must: [{ where, text, see }], free }, choice }`），跑 `node tools/content/story/read_check.cjs --script <週> <草稿>`：查字數和看懂出處，出兩份題本（全週＋上週；漏看版只有第 1、3、6、7 天）。派五位讀者（sonnet）：恐怖迷、推理迷、文學讀者、一般玩家讀全週題本，**並排**舊原文（`舊內容原文索引/8-嚇人展品.md`、`2-特展和書和禁書和讀懂.md`），加問「接不接得上舊規則、衝擊比不比得上」；漏看玩家只讀漏看版，排事件順序、打清楚度。
+3. 把劇本寫成草稿 `.claude/試讀/<週>.json`（`{ note, d1…d7: { scene, must: [{ where, text, see }], free }, choice }`），跑 `node tools/content/story/read_check.cjs --script <週> <草稿>`：查字數和看懂出處，出兩份題本（全週＋上週；漏看版只有第 1、3、6、7 天）。派五位讀者（sonnet）：恐怖迷、推理迷、文學讀者、一般玩家讀全週題本，**並排**舊原文（`舊內容原文索引/8-嚇人展品.md`、`2-特展和書和禁書和讀懂.md`），加問「接不接得上舊規則、衝擊比不比得上」；漏看玩家只讀漏看版，排事件順序、打清楚度。再派一位讀第三份 `<週>_至今.txt`（玩家看過的每日檔、週檔、禁書和看懂；章節書、地下、舊展品不在內；不給帳本），答三題：(a) 這週多知道哪一件事，照抄它翻掉的舊句；答不出算沒過 (b) 列出記得的每條線和現在狀態 (c) 哪一句以前讀過類似的、有沒有爆雷或打架。(a)(c) 有問題就改。
 4. **至少三輪**（翊文 12-11）：每一輪都是整週照流程寫一次、五位審、照意見改。第三輪以後，五位都 7 分以上、都寫「可以上」才算定稿；定稿後一個字都不改（要改就再讀一輪）。記分數：`node tools/content/story/read_check.cjs --script-record <草稿> <第幾輪> 恐怖迷=9 推理迷=9 文學讀者=9 一般玩家=9 漏看玩家=9`（寫進 `script.readers`、`round`、`readHash`；2026-W52 起 `npm test` 會擋沒滿三輪、不到 7 分、定稿後改過的劇本）。翊文或 Yuga 自己改的字不用重讀：`--approve <草稿或書的 id> Yuga`（AI 不可以替他們記）。讀者叫不動（例如排程的環境沒有子代理）就不要寫劇本，回報翊文。
 5. 寫進帳本（`npm run ledger -- apply <草稿>.apply.json`），跑 `day:check --strict`、`week_check`、`story:threads`、`npm test`。館藏日那件和新線索要在 `registry.json` 登記（做法看 `content/schedule/rules.md` 的一之四之五）。
 6. 每天照劇本寫那天的檔，不用再試讀。

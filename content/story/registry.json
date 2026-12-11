@@ -65,7 +65,7 @@
         "承辦人"
       ],
       "status": "live",
-      "payoff": "2027-W01"
+      "payoff": "2027-W06"
     },
     {
       "id": "grant-doc",
@@ -259,7 +259,7 @@
         "椅子是熱"
       ],
       "status": "live",
-      "payoff": "2027-W01"
+      "payoff": "2027-W03"
     },
     {
       "id": "ledger-water",
@@ -313,7 +313,7 @@
         "賀年卡"
       ],
       "status": "live",
-      "payoff": "2027-W01"
+      "payoff": "2027-W05"
     },
     {
       "id": "palm-print",
@@ -404,7 +404,7 @@
         "往下的樓梯"
       ],
       "status": "planted",
-      "payoff": "2027-W01"
+      "payoff": "2027-W06"
     }
   ]
 }
