@@ -43,12 +43,27 @@ export function clueCatalog(lib, today) {
       clList(d.show && d.show.works).forEach(w => { if (clObj(w) && clStr(w.clue) && clStr(w.id)) cat.sources.push(Object.assign({ clue: w.clue, kind: "work", sid: p + w.id, title: clStr(w.title) }, at)); });
       clList(d.understand).forEach(u => {
         if (!clObj(u) || !clStr(u.id) || !clStr(u.text) || !clList(u.need).length) return;
-        cat.defs.push(Object.assign({ id: u.id, need: clList(u.need).filter(c => clStr(c)), from: clStr(u.from), text: u.text, hint: clStr(u.hint), layer: clStr(u.layer), who: clStr(u.who), where: clStr(u.where), san: clStr(u.san), successAside: clStr(u.successAside), failAside: clStr(u.failAside), keep: clKeep(u.keep) }, at));
+        cat.defs.push(Object.assign({ choice: clChoice(u.choice), id: u.id, need: clList(u.need).filter(c => clStr(c)), from: clStr(u.from), text: u.text, hint: clStr(u.hint), layer: clStr(u.layer), who: clStr(u.who), where: clStr(u.where), san: clStr(u.san), successAside: clStr(u.successAside), failAside: clStr(u.failAside), keep: clKeep(u.keep) }, at));
       });
     }
   });
   clCache = { lib, today, cat };
   return cat;
+}
+
+// 收尾的選擇（12-11，卷二「登記／不登記」）：understand 寫 choice: { ask, yes: { label, after }, no: { label, after } }。讀懂以後選一次，只記在自己存檔
+function clChoice(c) {
+  const side = s => (clObj(s) && clStr(s.label) && clStr(s.after) ? { label: s.label, after: s.after } : null);
+  const yes = clObj(c) && side(c.yes), no = clObj(c) && side(c.no);
+  return yes && no && clStr(c.ask) ? { ask: c.ask, yes, no } : null;
+}
+// 記下選擇：要先看懂那件事，選了不能改。回傳有沒有記
+export function chooseUnderstood(P, id, pick, today) {
+  if (!P || typeof P !== "object" || (pick !== "yes" && pick !== "no") || !clObj(P.understood) || !P.understood[id]) return false;
+  if (!clObj(P.choices)) P.choices = {};
+  if (P.choices[id]) return false;
+  P.choices[id] = { pick, day: today };
+  return true;
 }
 
 const clHeld = (P, id) => clObj(P.clues) && !!P.clues[id];
@@ -151,7 +166,7 @@ export function clueSync(P, lib, today) {
       }
       let keep = null; // 劇情遺物：失敗才拿（或 on: always 壹定拿）；同壹件不重複放
       if (def.keep && (def.keep.on === "always" || (san && !san.success))) { if (!clObj(P.keeps)) P.keeps = {}; if (!P.keeps[def.id]) P.keeps[def.id] = { day: today, name: def.keep.name, text: def.keep.text }; keep = { name: def.keep.name, text: def.keep.text }; }
-      out.push({ type: "understood", id: def.id, from: def.from, text: def.text, hint: def.hint, insp, n: cat.defs.filter(x => P.understood[x.id]).length, san, keep });
+      out.push({ type: "understood", id: def.id, from: def.from, text: def.text, hint: def.hint, insp, n: cat.defs.filter(x => P.understood[x.id]).length, san, keep, choice: def.choice });
     });
     return out;
   } catch (e) { return []; }
@@ -165,7 +180,7 @@ export function understandView(P, lib, today) {
     if (clObj(P.keeps)) out.keeps = Object.keys(P.keeps).map(id => Object.assign({ id }, P.keeps[id])).filter(k => clStr(k.name) && clStr(k.text)).sort((a, b) => (clStr(a.day) < clStr(b.day) ? -1 : 1)); // 口袋裡的（劇情遺物）
     const cat = clueCatalog(lib, today), reach = clReachSet(cat, today);
     cat.defs.forEach(def => {
-      if (clObj(P.understood) && P.understood[def.id]) { out.done.push({ id: def.id, from: def.from, text: def.text, date: P.understood[def.id], layer: def.layer, who: def.who, where: def.where }); return; }
+      if (clObj(P.understood) && P.understood[def.id]) { out.done.push({ id: def.id, from: def.from, text: def.text, date: P.understood[def.id], layer: def.layer, who: def.who, where: def.where, choice: def.choice, picked: clObj(P.choices) && P.choices[def.id] ? P.choices[def.id].pick : null }); return; }
       const have = def.need.filter(c => clHeld(P, c)).length, left = def.need.filter(c => !clHeld(P, c) && reach.has(c)).length;
       if (have > 0 && left > 0) out.near.push({ id: def.id, left, hint: def.hint });
     });

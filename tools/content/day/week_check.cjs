@@ -667,6 +667,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
         ["who", "where"].forEach(k => { if (u[k] !== undefined && (typeof u[k] !== "string" || !u[k].trim() || u[k].length > 20)) E(uw + "." + k, `${k} 要是 1～20 字（可以不寫）`); });
         { const sp = understandSanProblem(u, G); if (sp) E(uw + ".san", sp); }
         if (u.keep !== undefined) { const k = u.keep; if (!isObj(k)) E(uw + ".keep", "要是 { name, text, on }"); else { text(uw + ".keep.name", k.name, 12); text(uw + ".keep.text", k.text, 60); if (k.on !== undefined && !G.KEEP_ON.includes(k.on)) E(uw + ".keep.on", `on 要是 ${G.KEEP_ON.join("、")}（不寫＝fail）`); if ((k.on || "fail") === "fail" && !u.san) E(uw + ".keep", "on 是 fail（擲理智失敗才拿）就要寫 san"); } } // 劇情遺物（11-28）
+        if (u.choice !== undefined) { const c = u.choice; if (!isObj(c) || !isObj(c.yes) || !isObj(c.no)) E(uw + ".choice", "要是 { ask, yes: { label, after }, no: { label, after } }"); else { text(uw + ".choice.ask", c.ask, 40); for (const s of ["yes", "no"]) { text(`${uw}.choice.${s}.label`, c[s].label, 6); text(`${uw}.choice.${s}.after`, c[s].after, 60); } } } // 收尾的選擇（12-11）
         text(uw + ".hint", u.hint, LIMITS.understandHint); // 必填：拿到壹部分線索時給的提示（不破梗）
         if (!Array.isArray(u.need) || !u.need.length || u.need.length > LIMITS.understandNeedMax) { E(uw + ".need", `要是線索 id 的陣列，1～${LIMITS.understandNeedMax} 條`); return; }
         if (new Set(u.need).size !== u.need.length) E(uw + ".need", "有重複的線索");
