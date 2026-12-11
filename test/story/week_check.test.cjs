@@ -501,7 +501,7 @@ T("看懂：need 的線索要在同一天或更早，找不到、還沒出現都
     const okSan = c => { withClues(c); Object.assign(c.files["2026-W47/d2.json"].understand[0], { san: "0/1D4", successAside: "(你把手背到身後)", failAside: "(你的手指也在動)" }); return c; };
     assert.deepStrictEqual(run(okSan(regular())).errors, [], "寫對的 san 要過");
     expectErr(c => { okSan(c); c.files["2026-W47/d2.json"].understand[0].san = "1/1D4"; }, /0\/失敗的擲法/);
-    expectErr(c => { okSan(c); c.files["2026-W47/d2.json"].understand[0].san = "0/2D4"; }, /失敗最多扣/);
+    expectErr(c => { okSan(c); c.files["2026-W47/d2.json"].understand[0].san = "0/2D6"; }, /失敗最多扣/);
     expectErr(c => { okSan(c); delete c.files["2026-W47/d2.json"].understand[0].failAside; }, /successAside、failAside/);
     expectErr(c => { withClues(c); c.files["2026-W47/d2.json"].understand[0].successAside = "(只有旁白)"; }, /有旁白但沒有 san/);
   }

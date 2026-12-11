@@ -325,7 +325,7 @@ export const NUM = {
     vote: { id: "2026-w50", opens: "2026-12-12T05:00:00+08:00", closes: "2026-12-15T23:59:59+08:00", result: "2026-12-16T05:00:00+08:00",
       options: ["write", "blank", "return"], nameChoice: "write", nameMax: 12, changes: 1, tieLateHours: 24, tieWinner: "blank", shareStep: 5,
       banned: ["幹你", "操你", "去死", "靠北", "智障", "fuck", "shit", "nigger"] },
-    understandSanMax: 6,    // 《看懂的事》讀懂時的理智檢定（UNDERSTAND_TEXT 的 san）：成功不扣，失敗最多扣這麼多（延伸世界，11-22）
+    understandSanMax: 10,    // 《看懂的事》讀懂時的理智檢定（UNDERSTAND_TEXT 的 san）：成功不扣，失敗最多扣這麼多（延伸世界，11-22；12-11 翊文：卷二收尾加重到 1D10）
     understandInsp: 3,      // 線索集齊、「你看懂了」壹件給幾靈感（壹件只給壹次；不扣理智、不發作，shared/story/clues.js）
     showInsp: [1, 2],       // 今日特展第一次看一幅：不用理智檢定的／要理智檢定的
     showInspDay: 5,         // 今日特展一天最多拿幾靈感
