@@ -118,12 +118,12 @@ content/
       "pages": ["守夜的警衛在值班紀錄上寫：\n「凌晨三點，B1 樓梯口多了壹個木箱。」", "…"] },
     { "id": "1b", "line": "lost", "title": "第壹張招領單", "spine": "招領單", "unlock": { "type": "find", "room": "box" }, "pages": ["…", "…"] }
   ],
-  "daily": [                     // 剛好 3 個每日任務
+  "daily": [                     // 2026-11-21 起 6 個（有積分，看 schedule/steps.md 第二節）；更早的天 3 個。下面是舊格式的例子
     { "id": "d1a", "kind": "view", "exhibit": "portrait", "reward": { "insp": 2 } },
     { "id": "d1b", "kind": "make", "need": { "顏色": "綠" }, "reward": { "insp": 2 } },
     { "id": "d1c", "kind": "show", "reward": { "mood": 5 } }
   ],
-  "dailyBonus": { "items": ["mat:畫布"] },  // 3 個都做完多給的
+  "dailyBonus": { "items": ["mat:畫布"] },  // 舊的天：3 個都做完多給的
   "show": {                      // 今日特展：3–5 幅
     "title": "沒人來領的畫", "intro": "招領箱旁邊靠著幾幅畫。畫框背面都貼著「待領」。",
     "works": [
@@ -199,7 +199,7 @@ content/
 - **房間的獎勵可以多寫技能成長**：`{ "insp": 3, "skill": "偵查" }`（只有房間：`adds`、`anomaly.room`）。技能只能寫 `偵查`、`鑑賞`、`神秘學`、`幸運`、`手工藝`、`說服`；加多少是遊戲定的（`NUM.shop.trialSkill`，現在 +1D5，最多到 80），找到房間時給現在這位參觀者。
   - 有技能成長的房間**不能有 `check.type: "none"` 的選項**（不然不挑戰也算過）。
   - 一天最多一間、一週最多 `NUM.shop.weekSkillRooms`（2）間。結局要讀的書不要指到這種房間（要挑戰才過得了）。
-- **預算**（`NUM.story`）：一天全部（3 個每日任務＋全做完那份＋那天的書 × `bookInsp`＋那天的房間＋今日特展上限）最多 `dayBudget`（靈感 22、心情 10、東西 1、技能成長 1）；每週任務 5 個＋全做完那份＋本週異狀的房間最多 `weekTaskBudget`（靈感 60、心情 20、東西 3、技能成長 1）。
+- **預算**（`NUM.story`）：一天全部（每日任務＋全做完那份＋那天的書 × `bookInsp`＋那天的房間＋今日特展上限）最多 `dayBudget`（靈感 22、心情 10、東西 1、技能成長 1）；每週任務 5 個＋全做完那份＋本週異狀的房間最多 `weekTaskBudget`（靈感 60、心情 20、東西 3、技能成長 1）。
 
 ### 兌換所上架（`week.json` 的 `shop`）
 

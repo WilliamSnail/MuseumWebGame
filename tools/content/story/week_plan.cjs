@@ -6,21 +6,21 @@ const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const list = v => (Array.isArray(v) ? v : []);
 
-// 藍圖用「W52」這種短寫，只蓋 2026-W51～2027-W08
+// 藍圖用「W52」這種短寫，只蓋 2026-W51～2027-W09
 function shortKey(week) {
-  if (week < "2026-W51" || week > "2027-W08") return "";
+  if (week < "2026-W51" || week > "2027-W09") return "";
   return week.slice(5);
 }
 
 function weekPlan(ledger, week) {
   const L = ledger || {}, core = (L.main && L.main.core) || {}, k = shortKey(week);
   if (!k) return "";
-  const find = rows => list(rows).find(r => String(r.week).startsWith(k));
+  const find = rows => list(rows).find(r => String(r.week).replace(/^\d{4}-/, "").startsWith(k)); // 藍圖有的寫 W02、有的寫 2027-W01
   const story = find(core.arc && core.arc.weeks), out = find(core.arc && core.arc["外面"]);
   const relic = list(core.relics && core.relics.line).find(r => r.week === week), draft = find(core.relics && core.relics["第壹批"]);
   const step = list(core.trunk && core.trunk.weeks).find(r => r.week === week);
   const x = L.extend && L.extend.weeks && L.extend.weeks[week];
-  if (!story && !x) return "";
+  if (!story && !x && !list(core.relics && core.relics.line).some(r => r.week === week)) return "";
   const lines = [`【本週計畫 ${week}】故事照這裡；收線、去處、理智檢定照下面的 extend；兩邊的畫面一起放`];
   if (story) {
     lines.push(`  看得到：${story["看得到"]}`, `  玩家懂了：${story["懂了"]}`, `  看懂（草稿）：${story["看懂"]}`);

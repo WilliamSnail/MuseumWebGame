@@ -190,7 +190,9 @@ function commandsFor(p) {
   c.push(`git fetch origin && git checkout -b ${p.branch} origin/main`);
   c.push("npm run ledger -- today    （帳本只看跟這週有關的；改帳本用 npm run ledger -- set／push <路徑> <值>，不要整份重寫）");
   c.push(`npm run svg -- ${p.dayFile}    （今日特展有畫新圖才跑；用 Read 打開 PNG 親眼看過）`);
-  c.push("npm run day:check    （所有內容檢查壹次跑完；沒過不要往下）");
+  c.push("npm run ledger -- day --hook \"…\" --ties \"…\" --meme \"…\" --world \"…\" --side \"…\" --touched st-xxx    （今天的帳本）");
+  c.push("npm run day:check -- --strict    （所有內容檢查壹次跑完；沒過不要往下）");
+  c.push("npm run day:pr    （PR 說明和日誌草稿）；上線前再 npm run recent");
   c.push(`npm run doc:new -- <日誌.json>    （類型「內容」；會順便跑 log:index）`);
   c.push(`npm run ship -- --title "${p.title}" --body-file <PR 說明.md> --no-notice --after-deploy "gh workflow run discord-scheduled.yml --ref main"    （測試、合併、等部署，部署成功後發今日館訊〔揭露週那天後面多壹則「館裡有些不壹樣了」〕；PR 說明要貼檢查的警告）`);
   return c;

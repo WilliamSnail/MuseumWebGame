@@ -42,13 +42,13 @@ function skeleton(p, wk, ledger) {
   }
   const d = {
     day: n, date: p.date, holiday, board: TODO, books,
-    daily: [{ id: `d${n}a`, kind: "read", book: `${n}a`, reward: { insp: 2 } }, { id: `d${n}b`, kind: "view", exhibit: "portrait", reward: { insp: 2 } }, { id: `d${n}c`, kind: "make", need: { 顏色: "綠" }, reward: { mood: 5 } }],
+    daily: [{ id: `d${n}a`, kind: "read", book: `${n}a`, reward: { insp: 2 } }, { id: `d${n}b`, kind: "view", exhibit: "portrait", reward: { insp: 2 } }, { id: `d${n}c`, kind: "make", need: { 顏色: "綠" }, reward: { mood: 5 } }].concat(p.date >= "2026-11-21" ? ["d", "e", "f"].map(k => ({ id: `d${n}${k}`, kind: TODO })) : []),
     dailyBonus: { items: ["mat:畫布"] },
     weeklyWords: [],
     show: { title: TODO, intro: TODO, works: [work(n, 0, "wood"), work(n, 1, "gold"), work(n, 2, "plain")] },
     adds: [],
   };
-  if (!p.market.weekend) d.market = [TODO, TODO, TODO];
+  if (!p.market.weekend) d.market = [0, 1, 2].map(() => ({ title: TODO, line: TODO, tone: "flat", ref: [TODO] }));
   if (p.date >= "2026-11-30") d.recap = TODO; // 本週頁的「前情」（翊文 11-29）
   return d;
 }
