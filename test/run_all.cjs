@@ -14,6 +14,8 @@ const STEPS = [
   ["自動流程健康檢查：失敗的流程、repo 設定、堆著的舊分支（12-05）", ["test/tools/actions_health.test.cjs"]],
   ["原味量測（npm run story:flavor）：量法、每天有沒有佩佩的東西、警告、不算帳本的謎底欄位（12-11）", ["test/tools/story_flavor.test.cjs"]],
   ["追梗（npm run story:threads）：線索有主、收線要有看懂、看懂拿得到、信仰線要登記；W52 起擋、舊帳只警告（12-11）", ["test/tools/story_threads.test.cjs"]],
+  ["流程說明跟著工具改：說明寫的指令和檔都存在、day:check 的每項檢查說明都有提到、PR 改了流程工具要一起改說明（12-11）", ["test/tools/flow_docs.test.cjs"]],
+  ["流程說明跟工具對得上（tools/check/flow_docs.cjs）", ["tools/check/flow_docs.cjs"]],
   ["聲音狀態檢查（npm run snd:check）：每個房間的環境音計時器都進 timers、檔案都接房間的 g、地下→大廳／賭場框／登出的聲音都收乾淨、該放哪首（ambFor）", ["test/tools/snd_check.test.cjs"]],
   ["音效與特效總表：docs/素材/音效與特效總表.md 跟程式對得上（npm run fx:report），掃 snd／sndFile 的解析", ["test/tools/fx_report.test.cjs"]],
   ["npm run sfx:add：Pixabay 檔名和網頁標題解析、登記到 sfx_files.js 和 來源.md", ["test/tools/sfx_add.test.cjs"]],
