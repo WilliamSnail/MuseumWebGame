@@ -19,14 +19,14 @@ import { NUM } from "../../../../shared/core/config.js";
 import { addDays, mdShift, todayStr } from "../../../../shared/core/logic.js"; import { DAY_START_HOUR } from "../../../../shared/core/logic_base.js";
 import { casNum, casPx } from "../../../../shared/casino/core.js";
 import { CAS_ADVISOR } from "../../../../shared/bank/advisor.js";
-import { flowPane } from "./bank_flow.js"; import { cashPane } from "./bank_cash.js"; import { stockDesk } from "./bank_stockdesk.js";
+import { flowPane } from "./bank_flow.js"; import { cashPane } from "./bank_cash.js"; import { stockDesk } from "./bank_stockdesk.js"; import { gstockPane } from "./bank_gstock.js";
 import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js"; import { UNIT_TABS, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
 import { stNm } from "./bank_emo.js"; import { copyHelp, copyPane } from "./bank_copy.js"; import { fundDetail, fundHold, fundList, fundPicked, fundRows } from "./bank_copy_stock.js"; // 跟單（決定 0169）、帶單排進股票清單
 import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
 import { closeAsk, inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, sellPer, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
 import { isWide, saveHead, savePhone, saveWide, loanWide, bondWide } from "./bank_save.js"; import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHead, fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
 import { actDone } from "../../panels/ui_story.js";
-import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { quickTicket, realBit, statCards, stockHead } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
+import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { quickTicket, quoteCards, realBit, statCards, stockHead } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
 
 const fp = casPx; // 股價（小數兩位；決定 0108）
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
@@ -620,7 +620,7 @@ function stockPane(v) {
         stockHead(stNm(cur), cur.line, num("big", priceText(cur, fp)), upDown(cur.chg, true),
           isUsd(cur) ? h("small", { class: "bank-cur" }, twdNote(cur)) : cur.market === "us" ? h("small", { class: "bank-cur" }, usTwd(cur) ? "台幣" : "籌碼") : null, usdText(cur) && !isUsd(cur) ? h("span", { class: "bank-usd", title: "外面那支美股現在的美金價格" }, usdText(cur)) : null),
         cur.market === "in" && cur.cap ? statCards([["旅客合理價", fp(cur.fv), null], ["成交／淨買", `${fmt(cur.vol || 0)}／${(cur.net || 0) >= 0 ? "+" : "−"}${fmt(Math.abs(cur.net || 0))} 股`, null], ["目前持有", hasShares(cur) ? sharesText(cur) : "沒有", hasShares(cur) ? `值 ${worthText(cur)}${cur.locked ? `（${fmt(cur.locked)} 股鎖著）` : ""}` : null]])
-          : statCards([["目前持有", hasShares(cur) ? sharesText(cur) : "沒有", cur.locked ? `${fmt(cur.locked)} 股鎖在賣單裡` : null], hasShares(cur) ? ["現在值", worthText(cur), null] : null]),
+          : statCards([["目前持有", hasShares(cur) ? sharesText(cur) : "沒有", cur.locked ? `${fmt(cur.locked)} 股鎖在賣單裡` : null], hasShares(cur) ? ["現在值", worthText(cur), null] : null]), isWide() ? quoteCards(cur, isUsd(cur) ? usd : fp) : null,
         cur.real && !isUsd(cur) ? h("p", { class: "bank-meta sm bank-realline" }, "真實：外面那支股票今天的漲跌。", realBit(cur), cur.mult ? h("small", null, `　遊戲價＝真實價 × ${mulText(cur)}，每分鐘跟著更新。`) : null) : null,
         cur.div ? h("p", { class: "bank-meta sm bank-divline" }, `${cur.div.future ? "下次除息" : "最近除息"} ${String(cur.div.ex).slice(5)}，每股配 ${isUsd(cur) ? usd(cur.div.each) : fp(cur.div.each)}（除息日開始時持有才領；股利所得稅 ${cur.market === "us" ? "30" : "30.11"}%）`) : null,
         chart(cur),
@@ -822,59 +822,10 @@ function reportPane(v) {
     h("div", { class: "bank-stack" }, world, fold("已知世界", outsidePanel(e, v.trade)),
       v.stocks && v.stocks.maker ? fold("莊家和投資人在買什麼", panel("莊家和投資人在買什麼", "他們的買賣大家都看得到", h("ul", { class: "bank-who" }, (v.stocks.maker || []).map(x => h("li", null, h("b", null, x.who), x.does))))) : null));
 }
-// 集團股的掛單（決定 0124）：限價買、限價賣、停損賣；單當天有效，買單鎖籌碼、賣單鎖股數。op order／cancel（取消要帶 id 和 no）
-function gsOrderTrade(v, S, G, cur) {
-  const f = form(), k = f.okind, halt = !!G.halt, fee = cur.fee != null ? cur.fee : S && S.fee != null ? S.fee : 0.005, free = cur.free != null ? cur.free : cur.mine;
-  if (f.opx === "" || f.opxFor !== cur.id + k) { f.opx = Math.max(0.01, Math.round(cur.price * (k === "buy" ? 0.98 : k === "sell" ? 1.02 : 0.97) * 100) / 100); f.opxFor = cur.id + k; f.on = f.on || 1; }
-  const lockOf = (px, n) => Math.ceil(Math.ceil(px * n - 1e-9) * (1 + fee));
-  const why = (px, n) => (halt ? "停盤中，等開盤再掛單。" : !(n > 0 && px > 0) ? "" : k === "sell" && px <= cur.price ? "賣的價要比現價（" + fp(cur.price) + "）高，現在就想賣請用「現股」。" : k !== "sell" && px >= cur.price ? (k === "buy" ? "買" : "停損") + "的價要比現價（" + fp(cur.price) + "）低，現在就想買請用「現股」。"
-    : k === "buy" ? (lockOf(px, n) > v.cash ? "錢不夠鎖。" : "") : n > free ? "你沒有那麼多股可以鎖。" : "");
-  return [
-    seg([["buy", "限價買"], ["sell", "限價賣", !free], ["stop", "停損賣", !free]], k, x => { f.okind = x; f.opx = ""; rerender(); }, "kind bk-kinds bk-order"),
-    orderTicket({ kind: k, state: f, price: cur.price, why, maxN: px => (k === "buy" ? (px > 0 ? Math.floor(v.cash / (px * (1 + fee))) : 0) : free),
-      rows: (px, n) => [["現價", cur.price.toLocaleString("en-US")], [k === "buy" ? "會先鎖住（約）" : "會先鎖住", px && n ? (k === "buy" ? fmt(lockOf(px, n)) : fmt(n) + " 股") : "—", "total"], [k === "buy" ? "成交價照當時的價，多的退回" : "成交價照當時的價", "", "note"], ["有效", "當天收盤前", "note"]],
-      onGo: (px, n) => confirmTrade("掛單：" + KIND_TEXT[k] + " " + cur.name, [["價格", fp(px)], ["股數", fmt(n) + " 股"], k === "buy" ? ["先鎖住（約）", fmt(lockOf(px, n)), "total"] : ["先鎖住", fmt(n) + " 股", "total"], ["有效", "當天，收盤沒成交就取消退回"]], "確認掛單", () => bankDo("stock", { op: "order", id: cur.id, kind: k, px, n })) }),
-    h("p", { class: "bank-meta sm" }, "集團股的單當天有效，收盤沒成交就取消，退回鎖住的籌碼或股數。成交才收手續費；停盤時不能掛、不能取消。")];
-}
-function gsOrdersPanel(G) {
-  if (!G.orders) return null;
-  const os = G.orders;
-  return panel("掛著的單", os.length ? os.length + " 張" : "沒有掛單",
-    os.length ? h("div", { class: "bank-orders" }, os.map(o => h("div", { class: "bank-order" },
-      h("span", null, h("i", { class: "bank-kind " + o.kind }, o.kindName || KIND_TEXT[o.kind] || o.kind), h("b", null, o.name || o.id)),
-      h("span", { class: "bank-order-d" }, (o.kind === "sell" ? "≥ " : "≤ ") + fp(o.px) + " × " + fmt(o.n) + " 股", h("small", null, "鎖 " + fmt(o.hold) + (o.kind === "buy" ? " 籌碼" : " 股") + "・" + String(o.day || "").slice(5).replace("-", () => "/") + " 收盤前有效")),
-      btn("取消", () => bankDo("stock", { op: "cancel", id: o.id, no: o.no }), "small bank-btn", { disabled: G.halt ? true : null })))) : h("p", { class: "bank-empty-dark" }, "價格到了你設的數字才會成交，當天有效。"));
-}
-// 集團股（決定 0121）：世界集團的股票。資料 v.gs ＝ { list: [{ id, name, unit, price, open, chg, shares, mcap, nav, pb, mine, value, cost, limit }], index: { v }, halt, rule, notes }；動作 bankDo("stock", { op: "buy"|"sell", id, n })
-function gstockPane(v) {
-  actDone("stockLook"); // 每日任務：看股票的走勢（決定 0146；11-24 起壹般股頁 stockPane 也算，翊文）
-  // 翊文 11-17：「這個應該要向其他頁籤可以直接輸入數字」「要有這些功能阿」：買／賣二選壹、下單單（11-27，bank_ticket.js）、自訂股數、走勢
-  const G = v.gs; if (!G || !G.list || !G.list.length) return soon("集團股", "世界集團的股票正在準備，開放時館方公告會說。");
-  const list = G.list, cur = list[Math.min(UI.bankGs || 0, list.length - 1)], tone = n => (n > 0 ? "up" : n < 0 ? "down" : "");
-  const rows = list.map((x, i) => h("div", { class: "bank-row gs" + (x === cur ? " on" : ""), role: "row", tabindex: "0", onClick: () => { UI.bankGs = i; rerender(); } },
-    h("span", null, h("b", null, x.name)), h("span", { class: "bank-tab-num" }, fmt(x.price)), h("span", { class: "bank-tab-num " + tone(x.chg) }, (x.chg > 0 ? "+" : "") + x.chg + "%"), h("span", { class: "bank-tab-num" }, x.pb != null ? "×" + x.pb : "—"), h("span", { class: "bank-tab-num" }, x.mine ? fmt(x.mine) + " 股" : "—")));
-  const ask = (buy, n) => confirmTrade((buy ? "買進 " : "賣出 ") + cur.name, [["股數", fmt(n === "max" ? cur.mine : n) + " 股"], ["股價（約）", fmt(cur.price)]], buy ? "確認買進" : "確認賣出", () => bankDo("stock", { op: buy ? "buy" : "sell", id: cur.id, n }));
-  const S0 = v.stocks, S = S0 ? Object.assign({}, S0, { halt: !!G.halt, positions: (S0.positions || []).filter(p => p.market === "grp") }) : null, curL = Object.assign({}, cur, { market: "grp" }); // 槓桿用股票頁籤那套（市場 grp），停盤照集團股的
-  const gtabs = [["spot", "現股"]].concat(S && S.lev ? [["lev", "槓桿・放空"]] : [], G.orders ? [["order", "掛單"]] : []), gtab = gtabs.some(t => t[0] === UI.bankGsTrade) ? UI.bankGsTrade : "spot";
-  const dis = G.halt ? true : null, sell = UI.bankGsSide === "sell" && cur.mine > 0, side = sell ? "sell" : "buy";
-  const maxBuy = Math.max(0, Math.min(Math.floor((v.cash || 0) / Math.max(1, cur.price * 1.01)), cur.limit != null ? cur.limit - cur.mine : Infinity)), max = sell ? cur.mine : maxBuy;
-  const gst = (UI.bankGsTicket || (UI.bankGsTicket = {})), gkey = `${cur.id}|${side}`;
-  const gsTicket = shareTicket({ side, max: dis ? 0 : max, priceText: fmt(cur.price), sumOf: n => ({ fee: null, total: n * cur.price }), ask: (n, sendN) => ask(!sell, sendN != null ? sendN : n), state: gst[gkey] || (gst[gkey] = {}) });
-  return h("div", { class: "bank-cols" },
-    h("div", { class: "bank-stack" }, panel("世界集團的股票", G.index && G.index.v ? `集團指數 ${G.index.v}` : "", h("div", { class: "bank-ledger", role: "table" }, h("div", { class: "bank-row gs head", role: "row" }, h("span", null, "名稱"), h("span", null, "股價"), h("span", null, "今天"), h("span", null, "股價淨值比"), h("span", null, "持股")), ...rows)),
-      h("p", { class: "bank-meta sm" }, G.rule || "")),
-    h("div", { class: "bank-stack" }, panel(cur.name, `${cur.unit}・${G.halt ? "休市" : "營業中"}`,
-      h("div", { class: "bank-quote" }, num("big", fmt(cur.price)), h("span", { class: "bank-mood " + tone(cur.chg) }, (cur.chg > 0 ? "+" : "") + cur.chg + "%")),
-      h("p", { class: "bank-meta sm" }, `股本 ${fmt(cur.shares)} 股・市值 ${fmt(cur.mcap)}・每股淨值 ${fmt(cur.nav)}`),
-      h("p", { class: "bank-meta sm" }, cur.mine ? `你有 ${fmt(cur.mine)} 股，市值 ${fmt(cur.value)}，成本 ${fmt(cur.cost)}` : "你還沒有這支。"),
-      cur.hist && cur.hist.length > 1 ? h("div", null, spark(cur.hist), h("p", { class: "bank-meta sm" }, "近 " + cur.hist.length + " 天收盤")) : null,
-      gtabs.length > 1 ? seg(gtabs, gtab, k => { UI.bankGsTrade = k; rerender(); }, "kind bk-kinds") : null,
-      ...(gtab === "lev" ? levTrade(v, S, curL) : gtab === "order" ? gsOrderTrade(v, S0, G, cur) : [seg([["buy", "買進"], ["sell", "賣出", !cur.mine]], side, k => { UI.bankGsSide = k; rerender(); }, "side"), gsTicket]),
-      (G.notes || []).length ? h("ul", { class: "bank-who" }, G.notes.map(t => h("li", null, t))) : null),
-      S && S.lev ? positionsPanel(S) : null, gsOrdersPanel(G), tradesPanel(S0 && S0.trades, "grp")));
-}
+// 集團股那頁在 bank_gstock.js（12-11 拆出去）
+const gsPane = v => gstockPane(v, { bankDo, confirmTrade, panel, seg, form, upDown, soon, levTrade, positionsPanel, spark, KIND_TEXT, fp });
 // 股票頁籤（翊文 11-20：集團股併進來）：上面一排切「台股・美股・館內股」和「集團股」；選集團股畫集團股那套，銀行說明預設跳「集團股」。成交紀錄之後放這裡
-const stockHome = v => { if (v.lead) return stockPane(Object.assign({}, v, { grpsw: seg([["std", "一般股"], ["grp", "集團股", true]], "std", () => {}, "kind bank-grpsw") })); const hasG = v.gs && v.gs.list && v.gs.list.length, grp = UI.bankGrp === "grp"; if (!hasG || !v.stocks) return hasG ? gstockPane(v) : stockPane(v); const fr = document.createDocumentFragment(), sw = seg([["std", "一般股"], ["grp", "集團股"]], grp ? "grp" : "std", k => { UI.bankGrp = k; rerender(); }, "kind bank-grpsw"); if (!grp) return stockPane(Object.assign({}, v, { grpsw: sw })); fr.append(sw, grp ? gstockPane(v) : stockPane(v)); return fr; };
+const stockHome = v => { if (v.lead) return stockPane(Object.assign({}, v, { grpsw: seg([["std", "一般股"], ["grp", "集團股", true]], "std", () => {}, "kind bank-grpsw") })); const hasG = v.gs && v.gs.list && v.gs.list.length, grp = UI.bankGrp === "grp"; if (!hasG || !v.stocks) return hasG ? gsPane(v) : stockPane(v); const sw = seg([["std", "一般股"], ["grp", "集團股"]], grp ? "grp" : "std", k => { UI.bankGrp = k; rerender(); }, "kind bank-grpsw"); if (!grp) return stockPane(Object.assign({}, v, { grpsw: sw })); return gsPane(Object.assign({}, v, { grpsw: sw })); };
 const flowReload = () => { if (UI.screen === "bank" && UI.bankTab === "flow" && !UI.bankLoading) bankLoad(); }; // 金流頁籤開著：每 45 秒重拿（bank_flow.js 排）
 const PANES = { fxa: v => fxaPane(v, { panel, seg, numField, confirmTrade, bankDo }), save: v => (isWide() ? saveWide(v, { panel, bankDo, savePane }) : savePhone(v, { panel, savePane })), loan: v => loanWide(v, { panel, confirmTrade, bankDo, creditPanel, loanPane }), bond: v => bondWide(v, { panel, confirmTrade, bankDo, bondPane }), stock: stockHome, report: reportPane, flow: v => flowPane(v, { panel, reload: flowReload }), cash: v => cashPane(v, { panel }), fx: v => fxPane(v, { panel, seg, numField, confirmTrade, bankDo }), copy: v => copyPane(v, { panel, seg, numField, confirmTrade, bankHallView }) };
 

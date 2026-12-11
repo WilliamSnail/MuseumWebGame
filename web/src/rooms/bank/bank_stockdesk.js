@@ -3,7 +3,7 @@
 import { UI, h } from "../../core/ui_dom.js";
 import { rerender } from "../../core/ui_core.js";
 
-export function stockDesk({ grpsw, market, stack, hold, fund, trades }) {
+export function stockDesk({ grpsw, market, stack, hold, fund, trades, listTitle, keepSub }) { // listTitle、keepSub：集團股用（清單標題旁留集團指數）
   const pos = UI.bankDV === "pos";
   const [card, ...rest] = [...stack.children]; // 第壹塊是個股大卡，後面是欠款、部位、掛單、紀錄
   const n = trades ? trades.length : 0;
@@ -13,9 +13,9 @@ export function stockDesk({ grpsw, market, stack, hold, fund, trades }) {
   }));
   // 清單照參考圖叫「股市行情總覽」；手續費和卡片下面的長說明收進「說明與手續費」，行情和下單壹屏看完
   const title = market.querySelector(".bank-ph b"), fee = market.querySelector(".bank-ph small");
-  const feeText = fee ? fee.textContent : "";
-  if (title) title.textContent = "股市行情總覽";
-  if (fee) fee.textContent = "點擊切換個股";
+  const feeText = fee && !keepSub ? fee.textContent : "";
+  if (title) title.textContent = listTitle || "股市行情總覽";
+  if (fee && !keepSub) fee.textContent = "點擊切換個股";
   const notes = card ? [...card.children].filter(c => c.matches(".bank-hint, .bank-realline, .bank-divline, .bank-stale")) : [];
   if (card && !fund) card.append(h("details", { class: "bank-fold bank-stk-notes", open: UI.bankStkNotes ? true : null, onToggle: e => { UI.bankStkNotes = e.target.open; } },
     h("summary", null, h("b", null, "說明與手續費"), h("span", null, "點開 ▾")), notes, feeText ? h("p", { class: "bank-hint" }, feeText) : null));

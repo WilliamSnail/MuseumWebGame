@@ -47,3 +47,13 @@ export function quickTicket(o) {
   paint();
   return box;
 }
+// 第二排小卡（翊文 12-11：集團股看得到的比較多，股票也多給壹些）：昨收、今天最高最低、成本損益、館內股的市值。只放伺服器給的數字推得出來的
+export function quoteCards(s, money) {
+  const live = (s.intraday || []).length > 1, ser = live ? s.intraday : (s.lastSession && s.lastSession.ser) || s.hist || [], when = live ? "今天" : "上壹場";
+  const prev = s.prevClose > 0 ? s.prevClose : typeof s.chg === "number" && s.chg > -1 && s.price > 0 ? s.price / (1 + s.chg) : null;
+  const gain = s.pnl, sign = gain > 0 ? "+" : gain < 0 ? "−" : "";
+  return statCards([prev ? ["昨收", money(Math.round(prev * 100) / 100), null] : null,
+    ser.length > 1 ? [when + "最高", money(Math.max(...ser)), null] : null, ser.length > 1 ? [when + "最低", money(Math.min(...ser)), null] : null,
+    s.mine > 0 && s.avgCost > 0 ? ["平均成本", money(s.avgCost), gain != null ? `損益 ${sign}${money(Math.abs(gain))}` : null] : null,
+    s.cap ? ["市值", fmt(s.cap), `股本 ${fmt(s.shares)} 股`] : null]);
+}
