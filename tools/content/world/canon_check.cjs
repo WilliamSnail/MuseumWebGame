@@ -7,6 +7,7 @@ const ROOT = path.join(__dirname, "..", "..", "..");
 const DOC = path.join(ROOT, "docs", "規劃", "劇情", "世界擴展準則.md");
 const LEDGER = path.join(ROOT, "content", "story", "帳本.json");
 
+const { scriptReadErrors } = require("../story/read_check.cjs");
 const FROM = "2026-W50";
 const SEEN = ["開場", "當週", "要解開", "地下", "觸發"];
 const LADDER = ["看見", "被看", "被數", "被借"]; // 只記玩家的「你」；被請進去只給角色和結局，不算
@@ -57,7 +58,7 @@ function checkFacts(md, read) {
 // 原味（世界擴展準則〈原味〉）
 const FLAVOUR_FROM = "2026-W51", FLAVOUR = /佩佩|運動服|腳跟|蹲|瓜子|帽|賓士|抱枕|牠/;
 
-const READ_FROM = "2026-W52", READERS = ["恐怖迷", "推理迷", "文學讀者", "一般玩家", "漏看玩家"];
+const READ_FROM = "2026-W52";
 
 function checkLedger(L) {
   const errors = [];
@@ -83,13 +84,8 @@ function checkLedger(L) {
       days.filter(d => !FLAVOUR.test(text(d))).forEach(d => E(`script.${d} 看不到佩佩的東西（運動服、腳跟貼地、蹲、瓜子、帽、賓士、抱枕、牠）：見 世界擴展準則〈原味〉`));
       if (days.length && !days.some(d => /[(（]你/.test(text(d)))) E("整週沒有半句括號裡的「你」（原味第 3 條）");
     }
-    // 試讀（12-11 翊文：「我們有流程做試讀嗎」）：W52 起寫了劇本就要附五位讀者最後壹輪的分數
-    if (k >= READ_FROM && w.script !== undefined) {
-      const r = w.script.readers || {};
-      const miss = READERS.filter(n => !(typeof r[n] === "number" && r[n] >= 0 && r[n] <= 10));
-      if (miss.length) E(`script.readers 要寫五位讀者的分數（0～10），缺：${miss.join("、")}（流程在 docs/規劃/劇情/README.md「寫劇本的流程」）`);
-      else if (r.漏看玩家 < 7) E("漏看玩家不到 7 分：改完再給同壹批讀");
-    }
+    // 試讀（12-11 翊文：「我們有流程做試讀嗎」）：W52 起的劇本要有五位讀者的分數、寫改審滿三輪、定稿後沒再改
+    if (k >= READ_FROM && w.script !== undefined) scriptReadErrors(w.script).forEach(E);
     // 有寫的週（包括更早、自願寫的）都算進歷史
     if (LADDER.includes(w.ladder) && Number.isInteger(w.vol)) {
       const n = LADDER.indexOf(w.ladder), last = deepest[w.vol];
