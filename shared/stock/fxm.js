@@ -164,7 +164,7 @@ export function casFxmSet(w, house, args, day, t) {
 }
 export function casFxmTakeNotes(w) { if (!w || !w.fxm) return []; const F = casFxmFix(w), n = F.notes; F.notes = []; return n; }
 
-// ---------- 畫面（bankHall.fxm；欄位說明在 .claude/交接/外匯保證金帳戶_畫面欄位.md，抄進 docs/規劃/經濟/外匯槓桿用外幣規劃.md 9.8） ----------
+// ---------- 畫面（bankHall.fxm；欄位說明在 docs/規劃/經濟/建議/外匯保證金帳戶_畫面欄位.md，抄進 docs/規劃/經濟/外匯槓桿用外幣規劃.md 9.8） ----------
 export function casFxmView(w, house, day, t) {
   if (!casFxmOn()) return null;
   const C = fmC(), F = casFxmFix(w), st = fmState(F, house), D = house && house._fx, hc = fxmHc(), level = casLevLevel(w), S = casLevFix(w);
