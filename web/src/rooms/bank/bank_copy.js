@@ -13,7 +13,7 @@ import { OUT_STOCKS } from "../../../../shared/stock/text.js";
 import { fxPair } from "../../../../shared/stock/fx.js";
 import { stNm } from "./bank_emo.js";
 import { sayEditor, sayLine } from "./bank_fund_say.js";
-import { lvButton, lvPanel } from "./bank_fund_lv.js";
+import { lvButton, lvOn, lvPanel } from "./bank_fund_lv.js";
 import { fundShort, holdsOf, pendNote, pendOf, profileBox, riskTag, warnBox, fundWorth } from "./bank_fundinfo.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
@@ -250,7 +250,7 @@ function findPane(kit, v, R) {
         x.desc ? h("p", { class: "bank-fp-desc" }, x.desc) : null,
         h("p", { class: "bank-fc-30" }, "近 30 天 ", h("b", { class: tone(x.ret30) }, pct(x.ret30))),
         h("p", { class: "bank-cp-top" }, x.spot.length ? mix(x).slice(0, 3).map(([n, p]) => h("span", null, n, h("b", null, share(p)))) : h("span", null, "現在全是現金"), x.lev.length ? h("span", { class: "lev" }, `槓桿 ${x.lev.length} 筆`) : null),
-        h("div", { class: "bank-cp-acts" }, btn("看明細 →", () => leadDetail(kit, v, cfg, x, f), "bank-btn"),
+        h("div", { class: "bank-cp-acts" + (lvOn(cfg) ? " three" : "") }, btn("看明細 →", () => leadDetail(kit, v, cfg, x, f), "bank-btn"), lvButton(kit, v, cfg, x, send, "bank-btn", "做高・放空"),
           f ? btn("已持有 →", () => { UI.copyView = "mine"; rerender(); }, "bank-btn") : btn("立即申購", () => subForm(kit, v, cfg, x, null), "bank-btn gold", { disabled: full ? true : null })));
     }))) : h("p", { class: "bank-empty-dark" }, "現在還沒有人開「開放申購」。你可以到「我管的基金」當第壹位。"),
     full ? h("p", { class: "bank-why" }, `你已經持有 ${cfg.maxFollow} 檔，全部贖回壹檔才能再申購別檔。`) : null,
@@ -271,12 +271,13 @@ const mfCard = f => h("article", { class: "bank-cp-lead house" },
   h("p", { class: "bank-fp-desc" }, f.desc),
   f.hold ? h("p", { class: "bank-fc-30" }, "持有 ", h("b", null, fmt(f.hold.value))) : null,
   h("div", { class: "bank-cp-acts" }, btn(f.hold ? "申購／贖回" : "立即申購", () => { UI.fundSel = "mf:" + f.id; UI.copyView = "mine"; rerender(); }, "bank-btn gold")));
-function fundRow(x, on, pick) {
+// extra：這壹列旁邊的鈕（館友基金的「做高・放空」；翊文 12-11：入口藏太深，玩家找不到）
+function fundRow(x, on, pick, extra) {
   const f = x.f, end = !!(f && f.end);
-  return h("li", null, h("button", { type: "button", class: "bank-fp-row" + (on ? " on" : "") + (end ? " end" : ""), "aria-pressed": String(on), onClick: pick },
+  return h("li", extra ? { class: "lv" } : null, h("button", { type: "button", class: "bank-fp-row" + (on ? " on" : "") + (end ? " end" : ""), "aria-pressed": String(on), onClick: pick },
     h("span", { class: "bank-fp-who" }, h("b", null, x.name, " ", fundTags(x, f ? riskTag(f) : null)), h("small", null, end ? "正在結束，等開盤賣完" : x.desc || (f && f.stop ? `停損 ${f.stop}%` : "沒有設停損"))),
     h("span", { class: "bank-fp-val" }, h("b", null, x.mf && !x.mf.hold ? "還沒持有" : fmt(x.value)), chgTag(x.chg)),
-    h("span", { class: "bank-fp-go" }, "申購／贖回")));
+    h("span", { class: "bank-fp-go" }, "申購／贖回")), extra);
 }
 const STEP = 100000;
 // 金額框：大字＋加減。onChange(金額) 在每次改的時候叫
@@ -312,7 +313,7 @@ function opCard(kit, v, cfg, f) {
   box.emit();
   return opShell(x, box.el, quickChips(box, min, has ? x.value : 0), h("div", { class: "bank-fp-acts" }, buy, sell), hint, pendBox(f),
     h("div", { class: "bank-fp-more" }, h("details", { class: "bank-fc-more" }, h("summary", null, "明細"), h("div", { class: "bank-cp-stats small" }, stat("單位", unitText(f.units)), stat("淨值", f.nav != null ? (+f.nav).toFixed(2) : "—"), stat("申購總額", fmt(f.put)), stat("最高水位", fmt(f.hwm)), stat("付過績效費", fmt(f.paid)), stat("停損", f.stop ? `${f.stop}%` : "不設"))),
-      h("button", { type: "button", class: "bank-cp-chip", disabled: f.end ? true : null, onClick: () => stopPop(kit, f) }, f.stop ? `停損 ${f.stop}%` : "設停損"), lvButton(kit, v, cfg, f, send, "bank-cp-chip")));
+      h("button", { type: "button", class: "bank-cp-chip", disabled: f.end ? true : null, onClick: () => stopPop(kit, f) }, f.stop ? `停損 ${f.stop}%` : "設停損")));
 }
 // 館方基金：開盤時下單馬上成交，收盤時排到下次開盤；沒有停損、沒有公開說明書
 function mfOpCard(v, m, f) {
@@ -341,7 +342,7 @@ function minePane(kit, v, R) {
   const sel = items.find(x => x.key === UI.fundSel) || items[0];
   const due = m ? m.due.reduce((a, d) => a + d.amt, 0) : 0;
   const list = kit.panel("目前持有基金", "開盤時照淨值成交",
-    items.length ? h("ul", { class: "bank-fp-list" }, items.map(x => fundRow(x, x.key === sel.key, () => { UI.fundSel = x.key; rerender(); })))
+    items.length ? h("ul", { class: "bank-fp-list" }, items.map(x => fundRow(x, x.key === sel.key, () => { UI.fundSel = x.key; rerender(); }, x.f && !x.f.end ? lvButton(kit, v, cfg, x.f, send, "bank-btn bank-fp-lv", "做高・放空") : null)))
       : [h("p", { class: "bank-empty-dark" }, "還沒有基金。到基金市場挑壹檔申購。"), h("div", { class: "bank-cp-acts" }, btn("到基金市場 →", () => { UI.copyView = "find"; rerender(); }, "bank-btn gold"))],
     due ? h("p", { class: "bank-meta sm" }, `贖回的 ${fmt(due)} 籌碼，下壹次換日（05:00）入帳。`) : null);
   const lv = lvPanel(kit, R, send);

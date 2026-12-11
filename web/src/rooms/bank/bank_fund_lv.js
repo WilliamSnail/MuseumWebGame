@@ -39,7 +39,7 @@ export function lvPop(kit, v, cfg, x, send) {
 }
 
 // 入口鈕（沒開放就不畫）
-export const lvButton = (kit, v, cfg, x, send, cls) => (lvOn(cfg) ? btn("做高・放空 →", () => lvPop(kit, v, cfg, x, send), cls || "bank-btn") : null);
+export const lvButton = (kit, v, cfg, x, send, cls, label) => (lvOn(cfg) ? btn(label || "做高・放空 →", () => lvPop(kit, v, cfg, x, send), cls || "bank-btn") : null);
 
 // 我開著的部位和排隊中的單。沒有就回 null
 export function lvPanel(kit, R, send) {

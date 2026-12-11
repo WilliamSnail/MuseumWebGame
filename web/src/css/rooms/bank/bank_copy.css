@@ -158,6 +158,12 @@
 .bank-fp-two { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 10px; align-items: start; }
 .bank-fp-side { display: grid; gap: 10px; min-width: 0; }
 .bank-fp-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+/* 每壹列旁邊的「做高・放空」（翊文 12-11） */
+.bank-fp-list li.lv { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.screen.bank-onescreen .onescreen-main .bank-fp .bank-fp-list .bank-fp-lv { height: 40px; min-height: 40px; padding: 0 10px; letter-spacing: 0; white-space: nowrap; }
+/* 基金市場的卡有三顆鈕時要排得進壹行 */
+.bank-cp-acts.three { gap: 6px; }
+.bank-cp-acts.three > .btn { min-width: 0; padding-left: 4px; padding-right: 4px; letter-spacing: 0; white-space: nowrap; }
 .bank-lv-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .bank-lv-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid rgba(214, 178, 94, .25); border-radius: 10px; background: rgba(255, 255, 255, .05); }
 .bank-fp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 8px 12px; border: 1px solid rgba(214, 178, 94, .25); border-radius: 10px; background: rgba(255, 255, 255, .05); color: #EEF1F6; font: inherit; text-align: left; cursor: pointer; }
@@ -207,4 +213,7 @@
   .bank-fp-total { margin-left: 0; width: 100%; justify-content: space-between; }
   .bank-fp-go { display: none; }
   .bank-fp-row { grid-template-columns: minmax(0, 1fr) auto; }
+  /* 手機：鈕放在列的右邊，窄版兩行，跟那一檔看得出是一組 */
+  .bank-fp-list li.lv { gap: 6px; }
+  .screen.bank-onescreen .onescreen-main .bank-fp .bank-fp-list .bank-fp-lv { width: 52px; min-width: 0; padding: 0 4px; white-space: normal; line-height: 1.25; font-size: var(--type-small, .75rem); }
 }
