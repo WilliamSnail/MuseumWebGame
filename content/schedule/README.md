@@ -1,6 +1,6 @@
 # 每週劇情的排程：入口
 
-> 最後確認：2026-12-11（Claude：拆成三份、加本週計畫、修過期的時間字句；各節內容沒有逐節重新確認）
+> 最後確認：2026-12-11（Claude：拆成三份、加本週計畫、修過期的時間字句；晚上補沒劇本會擋。各節內容沒有逐節重新確認。改了 tools/content/day、tools/content/story 的工具，這三份要跟著改，`tools/check/flow_docs.cjs` 會擋）
 
 兩個排程：週一排這一週，週二到週日寫今天。先跑 `npm run day:plan`，它會印到期清單、本週計畫、今天要做什麼。
 
@@ -31,7 +31,7 @@
 > 4b 原味（決定 0192，一之四之五）：每天至少壹樣佩佩的東西；週三放 day:plan 印的「原味」那件；說明牌、書用短句，括號裡的你冷靜到荒謬
 > 5 npm run ledger -- day --hook "…" --ties "…" --meme "…" --world "…" --side "…" --touched st-xxx    寫今天的帳本（揭露日自動 reveal）
 > 6 npm run svg -- content/weeks/<週>/dN.json      有畫新圖才跑，用 Read 看 PNG
-> 7 npm run day:check -- --strict                    要過（「原味（提醒）」那項的警告照改；改不了在 PR 說明寫原因）
+> 7 npm run day:check -- --strict                    要過（「原味（提醒）」那項的警告照改；改不了在 PR 說明寫原因）。2026-W52 起這週帳本沒有劇本、或劇本試讀沒過，這步會擋：不要自己寫劇本，停下來照 steps.md 第五節走備援、開 Issue
 > 8 npm run day:pr；npm run doc:new -- <log.json>
 > 9 npm run ship -- --title "…" --body-file <pr_body.md> --no-notice --after-deploy "gh workflow run discord-scheduled.yml --ref main"
 > 10 看到 ✓ PR … 部署成功 就完成，不要再手動發 Discord
