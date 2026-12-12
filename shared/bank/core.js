@@ -7,7 +7,7 @@
 //  活存：每天換日照「昨天結束時的活存」給利息，本金最多算 saveCap；利息直接進活存。
 //  定存：存 3 天或 7 天，到期那天換日自動把本金加利息放回活存；提早解約只拿回本金。同時最多 termMax 筆。
 //  不用每天回來領：下壹次碰到莊家（任何賭場動作）時，把沒算的天數補算（最多 catchup 天）。
-//  純函式：「今天」從參數來，不碰資料庫和 DOM。錢包欄位 w.bank：{ save, terms: [{ id, amt, days, pct, day, due }], seq, day, earned, notes }
+//  純函式：「今天」從參數來，不碰資料庫和 DOM。錢包欄位 w.bank：{ save, terms: [{ id, amt, days, pct, day, due }], seq, day, earned（開戶以來的利息，活存加定存）, last（活存最近一次發的利息；還沒發過是 null）, notes }
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseMove } from "../casino/book.js";
@@ -37,6 +37,7 @@ export function casBankFix(w) {
   if (!cbkBox(w.bank)) w.bank = { save: 0, terms: [], seq: 0, day: null, earned: 0, notes: [] };
   const B = w.bank;
   B.save = cbkN(B.save); B.seq = cbkN(B.seq); B.earned = cbkN(B.earned);
+  B.last = B.last == null ? null : cbkN(B.last);
   if (!cbkDay(B.day)) B.day = null;
   B.terms = (Array.isArray(B.terms) ? B.terms : []).filter(x => cbkBox(x) && cbkN(x.amt) > 0 && cbkDay(x.due))
     .map(x => ({ id: cbkN(x.id), amt: cbkN(x.amt), days: cbkN(x.days), pct: Math.max(0, +x.pct || 0), day: cbkDay(x.day) ? x.day : x.due, due: x.due }));
@@ -71,7 +72,8 @@ export function casBankAccrue(w, house, day) {
     const d = cbkAddDays(B.day, i);
     // 活存：照前壹天結束時的餘額
     const base = Math.min(B.save, C.saveCap), want = Math.floor(base * C.savePct / 100 * casFxMul(house)); // 利率隨景氣 ±10%
-    if (want > 0) { const got = cbkPay(house, want); if (got < want) broke = true; B.save += got; B.earned += got; out.int += got; }
+    B.last = 0; // 「昨天利息」只看最近一天（12-12，玩家回報：以前拿 earned 當昨天，其實是開戶以來的累計）
+    if (want > 0) { const got = cbkPay(house, want); if (got < want) broke = true; B.save += got; B.earned += got; B.last = got; out.int += got; }
     // 定存：到期日 ≤ 今天的放回活存
     const due = B.terms.filter(x => x.due <= d);
     for (const x of due) {
@@ -167,7 +169,7 @@ const casBooksLive = h => { const N = v => (Number.isFinite(+v) ? Math.floor(+v)
 export function casBankView(w, day) {
   const C = NUM.casino.bank, B = casBankFix(w);
   return {
-    save: B.save, earned: B.earned, savePct: C.savePct, saveCap: C.saveCap, min: C.min, termMin: C.termMin, termCap: C.termCap, termMax: C.termMax,
+    save: B.save, earned: B.earned, last: B.last, savePct: C.savePct, saveCap: C.saveCap, min: C.min, termMin: C.termMin, termCap: C.termCap, termMax: C.termMax,
     perDay: Math.floor(Math.min(B.save, C.saveCap) * C.savePct / 100),
     kinds: C.terms.map((t, i) => ({ i, days: t.days, pct: t.pct })),
     terms: B.terms.map(x => ({ id: x.id, amt: x.amt, days: x.days, pct: x.pct, due: x.due, int: Math.floor(x.amt * x.pct / 100), left: cbkDay(day) ? Math.max(0, cbkDiff(day, x.due)) : null })),

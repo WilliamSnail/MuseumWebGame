@@ -7,6 +7,10 @@ import { keyBeep } from "../../fx/bank_sfx.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 const sign = n => (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
+// 活存的利息：昨天（最近壹次 05:00 發的活存利息）和累計（開戶以來，含定存）。12-12 以前把累計寫成「昨天利息」。還沒記到昨天的先寫「—」
+export const lastInt = s => ["昨天利息 ", h("b", { class: s.last > 0 ? "up" : "" }, s.last == null ? "—" : sign(s.last))];
+export const allInt = s => h("p", { class: "bank-meta" }, "累計利息 ", h("b", { class: s.earned > 0 ? "up" : "" }, sign(s.earned)), "（開戶以來，含定存）");
+export const INT_HINT = "利息由佩佩銀行付。銀行的準備金不夠的時候，利息會少給或停發，銀行通知會說。";
 const pctText = p => `${+(p * 100).toFixed(3)}%`;
 const wan = n => (n >= 10000 && n % 10000 === 0 ? `${fmt(n / 10000)} 萬` : fmt(n));
 const sum = (list, k) => (list || []).reduce((a, x) => a + (x[k] || 0), 0);
@@ -41,10 +45,10 @@ function depositCard(v, kit) {
   const chips = s.quick.map(n => [wan(n), n]).concat([["籌碼全部", Math.max(0, Math.floor(v.cash))], ["活存全部", s.save]]);
   const card = kit.panel("活期存款", "隨時可以領，每天 05:00 給利息",
     stat("目前活存餘額", fmt(s.save)),
-    h("p", { class: "bank-meta" }, "利率 ", h("b", null, `${pctText(s.savePct)}／天`), "　昨天利息 ", h("b", { class: s.earned > 0 ? "up" : "" }, sign(s.earned))),
+    h("p", { class: "bank-meta" }, "利率 ", h("b", null, `${pctText(s.savePct)}／天`), "　", lastInt(s)), allInt(s),
     amount("saveAmt", "操作金額（籌碼）", chips, sync),
     h("div", { class: "bank-sw-acts" }, put, take), why,
-    h("p", { class: "bank-hint" }, "利息由莊家付。莊家缺錢的時候，利息會停發，這裡會寫「莊家吃緊」。"));
+    h("p", { class: "bank-hint" }, INT_HINT));
   sync();
   return card;
 }
@@ -105,7 +109,7 @@ export function savePhone(v, kit) {
   return h("div", { class: "bank-cols bank-sw" },
     kit.panel("活期存款", `${pctText(s.savePct)}／天`,
       h("b", { class: "bank-sw-big" }, fmt(s.save)),
-      h("p", { class: "bank-meta" }, "昨天利息 ", h("b", { class: s.earned > 0 ? "up" : "" }, sign(s.earned)), "・每天 05:00 給"),
+      h("p", { class: "bank-meta" }, lastInt(s), "・每天 05:00 給"), allInt(s),
       h("div", { class: "bank-sw-acts" }, put, take)),
     kit.panel("定期存款（到期 +2 信用點）", fmt(sum(s.terms, "amt")),
       rows.length ? h("div", { class: "bank-sw-terms", role: "table" }, rows) : h("p", { class: "bank-meta" }, "目前沒有定存。3 天 1%、7 天 3%。"),
