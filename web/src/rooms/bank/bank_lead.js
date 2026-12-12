@@ -43,7 +43,7 @@ export function leadDo(act, data) {
   return send(Object.assign(rest, { op: "trade", act2: op }), act);
 }
 
-// 最上面那壹排：開關＋切過去之後的橫幅。沒有帶單帳戶就不畫
+// 最上面那壹排：開關＋切過去之後的摘要（電腦）。沒有帶單帳戶就不畫
 export function leadBar() {
   const L = acct();
   if (!L) return null;
@@ -52,11 +52,12 @@ export function leadBar() {
   return h("div", { class: "bank-lead-bar" + (on ? " on" : "") },
     h("div", { class: "bank-lead-sw", role: "radiogroup", "aria-label": "用哪個帳戶" }, side(false, [h("span", { class: "bank-tl-long" }, "我的"), "錢包"]), side(true, ["基金", h("span", { class: "bank-tl-long" }, "帳戶")])),
     !on && UI.bankHall && UI.bankHall.net != null ? h("p", { class: "bank-lead-net" }, h("small", null, "淨值"), h("b", null, fmt(UI.bankHall.net))) : null, // 手機：淨值放在切換旁邊，右欄那一排收掉（12-07，css/rooms/bank/bank.css）
-    on ? h("p", { class: "bank-lead-sum", role: "status", title: LEAD_WHY }, h("span", null, `${L.on ? "公開操作" : "還沒開放申購"}・${n || 0} 人`), h("span", null, `現金 ${wan(L.chips)}・總值 ${wan(L.eq)}`)) : null, // 電腦版只寫這壹行（翊文 12-11）
-    on ? h("p", { class: "bank-lead-tell", role: "status" },
-      h("b", null, "現在操作的是：基金帳戶", h("i", null, L.on ? "（館友看得到）" : "（還沒開放申購）")),
-      h("span", { class: "bank-lead-cash" }, "帳戶現金 ", h("em", null, fmt(L.chips)), h("u", null, `帳戶值 ${fmt(L.eq)}`)), // 帳戶值：手機收掉右欄，寫在這裡
-      h("small", null, LEAD_WHY, L.on && n ? `${n} 位持有人的錢都在這個帳戶裡。` : "")) : null);
+    on ? h("p", { class: "bank-lead-sum", role: "status", title: LEAD_WHY }, h("span", null, `${L.on ? "公開操作" : "還沒開放申購"}・${n || 0} 人`), h("span", null, `現金 ${wan(L.chips)}・總值 ${wan(L.eq)}`)) : null); // 電腦版只寫這壹行（翊文 12-11）
+}
+// 手機：寫在行名底下，跟我的錢包的淨值同壹個位置（翊文 12-12：原本另外三四行橫幅太佔空間）。分得出是基金帳戶靠整個標題區變紫、切換鈕橘框（css/rooms/bank/bank_lead.css）
+export function leadTitle() {
+  const L = leadOn() ? acct() : null;
+  return L ? h("small", { class: "bank-hlead", role: "status", title: LEAD_WHY }, `現金 ${wan(L.chips)}・總值 ${wan(L.eq)}`) : null;
 }
 
 // 右欄：帳戶換成帶單帳戶的（手機不畫右欄，橫幅上就有）

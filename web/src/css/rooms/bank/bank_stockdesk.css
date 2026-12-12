@@ -48,7 +48,6 @@
 @media (min-width: 761px) and (min-height: 501px) {
   /* 基金帳戶（翊文 12-11）：不多壹排橫幅，切換旁邊寫壹行摘要，其他零件照舊變紫色 */
   .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar.on { grid-column: 3 / 5; grid-row: 1; min-width: 0; justify-self: start; align-self: center; flex-wrap: nowrap; gap: 10px; box-sizing: border-box; height: 44px; margin: 0; padding: 1px; border: 0; background: none; box-shadow: none; }
-  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar.on .bank-lead-tell { display: none; }
   .bank-lead-sum { display: flex; flex-direction: column; line-height: 1.35; margin: 0; padding: 3px 12px; border: 1px solid #D6B25E; border-radius: 10px; background: rgba(214, 178, 94, .18); color: #F3DFA6; font-size: var(--type-small, .75rem); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; }
   .screen.onescreen-room.bank-onescreen.bank-lead > .bank-tabs { grid-column: 1; grid-row: 2 / -1; background: rgba(49, 27, 74, .9); }
   .screen.onescreen-room.bank-onescreen.bank-lead .bank-chartbox, .screen.onescreen-room.bank-onescreen.bank-lead .bank-chart { background-color: #2A1642; }
