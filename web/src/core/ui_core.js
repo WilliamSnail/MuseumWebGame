@@ -23,6 +23,7 @@ import { syncMail, unclaimedCount } from "../../../shared/social/mailbox.js";
 import { holidayClass, holidayOf } from "../../../shared/story/holidays.js";
 import { titleName, titleText } from "../../../shared/core/titles.js";
 import { storyState } from "../../../shared/story/state.js";
+import { passBag } from "../../../shared/social/pass.js";
 import { chooseUnderstood } from "../../../shared/story/clues.js";
 import { quietQueue, scrollBack, scrollMarks } from "./quiet_render.js";
 import { NET } from "./net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
@@ -216,7 +217,7 @@ export function buildNav() {
   const item = (cls, ic, label, fn) => h("button", { type: "button", class: "md-item " + cls, onClick: () => { toggleMenu(false); fn(); } }, ic === "shop" ? cicon(ic) : icon(ic), h("span", { class: "md-t" }, label), h("span", { class: "md-badge" }));
   const roomItem = ([id, name]) => h("a", { href: "#", class: "nav-drawer-link md-item", dataset: { room: id, name }, onClick: e => { e.preventDefault(); toggleMenu(false); navTo(id); } }, icon(NAV_ICON[id] || "sparkle"), h("span", { class: "md-t" }, name), freshTag("nav-fresh"));
   const drawer = h("div", { class: "nav-drawer", id: "navDrawer", hidden: true, role: "region", "aria-label": "選單" },
-    h("div", { class: "md-group" }, item("md-today", "calendar", "任務", () => openPanel("today")), item("md-account", "user", "館友證和典藏冊", () => openPanel("pass"))),
+    h("div", { class: "md-group" }, item("md-today", "calendar", "任務", () => openPanel("today")), item("md-account", "user", "館友證和典藏冊", () => openPanel("pass")), item("md-bag", "bag", "背包", () => PANELS.pass && PANELS.pass({ tab: "deco" }))),
     h("p", { class: "md-h" }, "公告與信件"),
     h("div", { class: "md-group" }, item("md-board", "scroll", "館內公佈欄", () => openPanel("board")), item("md-mail", "mail", "信箱", () => openPanel("mail")), item("md-cal", "calendar", "簽到日曆", () => openPanel("calendar"))), // 簽到日曆（11-09，決定 0030）
     h("p", { class: "md-h" }, "劇情"), // 每週劇情（11-09，ui_story.js 登記 PANELS.story）
@@ -524,6 +525,7 @@ export function updateBoardBadges() {
   setItem(".md-board", boardTxt, badge.seal);
   updateNetMenu();
   setItem(".md-mail", mails ? `${mails} 封沒領` : "", false);
+  const bag = P ? passBag(P) : null; setItem(".md-bag", bag && bag.total ? `${bag.total} 個道具` : "", false); // 背包（12-12）
   if (ADDONS.calBadge) setItem(".md-cal", ADDONS.calBadge(), false); // 「今天還沒簽到」（ui_signin.js）
   const tn = ADDONS.todayCount ? ADDONS.todayCount() : 0, tt = $(".nav-today"); // 「今天」還沒做的幾項（ui_today.js）
   setItem(".md-today", tn ? `${tn} 項` : "", false);
@@ -881,7 +883,7 @@ export async function showEvents(events) {
       const cat = e.key === "bg" ? "背景" : "手上拿的東西";
       note(`拿到「${cat}」的鑰匙：${UI.screen === "workshop" ? "這裡" : "手作坊"}多了「${cat}」頁（可能性 ${num(e.from)} → ${num(e.to)}，已知的組合變成 ${num(e.total)} 種）`, "good");
     }
-    else if (e.type === "foeDrop") { snd("unlock"); const it = limitedInfo(e.id); note(`守門掉了壹樣東西：「${it ? it.name : ""}」。在館友證的「裝飾」看，來歷也寫在那裡`, "good", 7000); } // 打贏守門第壹次的掉落（11-22）
+    else if (e.type === "foeDrop") { snd("unlock"); const it = limitedInfo(e.id); note(`守門掉了壹樣東西：「${it ? it.name : ""}」。在館友證的「背包」看，來歷也寫在那裡`, "good", 7000); } // 打贏守門第壹次的掉落（11-22）
     else if (e.type === "book") {
       snd("eerie", 0);
       const title = e.title || (BOOK4 && e.id === BOOK4.id ? BOOK4.title : ""); // 地下收藏庫 B2 給的那本，事件裡沒有書名

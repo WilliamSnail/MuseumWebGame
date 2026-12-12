@@ -149,6 +149,7 @@
 .sp-bag li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--parch-line); border-radius: 6px; background: rgba(255,255,255,.45); }
 .sp-bag li small { grid-column: 1; color: var(--parch-sub); }
 .sp-bag li > :last-child { grid-column: 2; grid-row: 1 / span 2; }
+@media (max-width: 760px) { .sp-bag li > .sp-keep:last-child { grid-column: 1 / -1; grid-row: auto; text-align: left; } } /* 手機：用不了的原因放下面壹行，不把說明擠成窄欄（12-12） */
 .sp-line { padding: 12px 16px; }
 .sp-line.tracked { box-shadow: 0 0 0 2px var(--gold), 0 3px 8px rgba(0,0,0,.35); }
 .sp-line.done { opacity: .75; }

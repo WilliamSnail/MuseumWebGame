@@ -170,6 +170,17 @@ T("收藏頁列表：失敗作、修復品、抱枕、配方、禁書（沒讀�
   assert.strictEqual(G.passView(fresh(G, "free"), {}).books.forbidden, null);
 });
 
+T("背包頁：技能書、急救箱列得出來，材料另外列，用掉就少；自由模式 null；不改存檔", G => {
+  assert.strictEqual(G.passView(fresh(G, "free"), {}).bag, null);
+  const P = fresh(G); assert.deepStrictEqual(J(G.passView(P, {})).bag, { list: [], total: 0 });
+  const B = G.storyState(P).bag; B.firstAid = 1; B["book:偵查"] = 2; B["mat:畫布"] = 3; B["壞的"] = 5;
+  const before = JSON.stringify(P), v = J(G.passView(P, {}));
+  assert.deepStrictEqual(v.bag.list.map(x => [x.id, x.n]), [["book:偵查", 2], ["firstAid", 1]]); assert.strictEqual(v.bag.total, 3, "材料、認不得的不算");
+  assert.strictEqual(v.mats.list.find(x => x.id === "mat:畫布").n, 3); assert.strictEqual(JSON.stringify(P), before);
+  P.injured = { a: 1 }; assert.ok(G.useStoryItem(P, "firstAid").ok); assert.strictEqual(G.passView(P, {}).bag.total, 2);
+  assert.ok(G.PASS_TABS.findIndex(t => t[1] === "背包") === 1, "背包排第二，手機不用往右滑就看得到");
+});
+
 T("裝飾頁的說明和來歷：拿到了才給，沒拿到不透露（desc、origin）", G => {
   const P = fresh(G); const it = G.LIMITED_ITEMS.find(x => x.from === "foe") || G.LIMITED_ITEMS[0];
   const x0 = J(G.passView(P, {})).deco.items.find(x => x.id === it.id);
