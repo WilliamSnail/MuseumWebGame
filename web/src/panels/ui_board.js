@@ -14,6 +14,7 @@ import { roomBadgeMark } from "../../../shared/social/room_badges.js";
 import { NOTICE_CATS, autoOpenPlan, boardNotices, isUnread, markAllRead, markRead, noticeState, noticeStatus, skipToday, visibleNotices } from "../../../shared/game/notices.js";
 import { claimAllMail, claimMail, daysLeft, giftText, mailList, pruneMail, syncMail } from "../../../shared/social/mailbox.js";
 import { FX } from "../fx/fx.js";
+import { keepScroll } from "../core/quiet_render.js";
 import { ADDONS, P, PANELS, SAVE, go, markText, navTo, persist, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, h, icon, note, snd, sndFile } from "../core/ui_dom.js";
 
 const md = s => s ? s.slice(5).replace("-", () => "/") : ""; // "2026-11-08" → "11/08"
@@ -215,7 +216,7 @@ export function openMailbox() {
           h("span", { class: "nb-env-gift" }, giftText(x.gift) || "（只有信，沒有附東西）")),
         act);
     }) : [h("p", { class: "nb-empty" }, "信箱是空的。")];
-    m.surface.replaceChildren(ADDONS.giverStrip ? ADDONS.giverStrip(["postman"]) : "", h("p", { class: "nb-hint" }, "獎勵、補償、館友送的佩佩、來訪的謝禮，都會寄到這裡。寄到之後 30 天沒領就會不見。"), h("div", { class: "nb-envs" }, envs));
+    keepScroll(m.surface, () => m.surface.replaceChildren(ADDONS.giverStrip ? ADDONS.giverStrip(["postman"]) : "", h("p", { class: "nb-hint" }, "獎勵、補償、館友送的佩佩、來訪的謝禮，都會寄到這裡。寄到之後 30 天沒領就會不見。"), h("div", { class: "nb-envs" }, envs))); // 領完重畫：停在原本的地方
     updateBoardBadges();
   };
   draw();

@@ -4,8 +4,9 @@
 // 每次都重播進場動畫（淡入、往上滑），銀行的內容又是在框裡捲的（.bank-stage），重畫就跳回最上面。
 // 這支只放不碰 ui_core 的小工具，ui_core.js 的 refreshQuiet() 用它；測試在 test/web/quiet_render.test.cjs。
 
-// 框的名字：標籤＋class（拿掉會跟著狀態變的 on、enter），同名的照出現順序編號
-const SKIP = new Set(["on", "enter"]);
+// 框的名字：標籤＋class（拿掉會跟著狀態變的 on、enter，和「往下滑還有」的提示 ui_scrollhint.js 事後加的 sy、sx…），同名的照出現順序編號
+// 12-12：漏了 sy 這幾個，真的能捲的框重畫後名字就對不上，位置留不住（任務板領獎勵、銀行都跳回最上面）
+const SKIP = new Set(["on", "enter", "sy", "sy-more", "sx", "sx-more", "sx-back"]);
 const nameOf = el => String(el.tagName || "").toLowerCase() + "." + String(el.className && el.className.baseVal != null ? el.className.baseVal : el.className || "").split(/\s+/).filter(c => c && !SKIP.has(c)).sort().join(".");
 function named(root) {
   const seen = new Map(), out = [];
@@ -24,6 +25,12 @@ export function scrollBack(root, marks) {
   let n = 0;
   for (const [k, el] of named(root)) { const m = want.get(k); if (!m) continue; el.scrollTop = m[0]; el.scrollLeft = m[1]; n++; }
   return n;
+}
+// 重畫壹個框：swap 把裡面的東西換掉，捲動的位置留著（按「領」之後不跳回最上面；任務板、每週劇情、信箱用，12-12 翊文）
+export function keepScroll(root, swap) {
+  const marks = scrollMarks(root);
+  swap();
+  return scrollBack(root, marks);
 }
 // 併成壹次：wait 毫秒內叫好幾次，只跑最後壹次（setT 給測試換）
 export function quietQueue(run, wait, setT = setTimeout) {
