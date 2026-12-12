@@ -13,6 +13,7 @@ import { dailyCommissions, isFree, realTodayStr, regularsView } from "../../../s
 import { npcWebSet } from "../../../shared/npc/core.js";
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, P, PANELS, navTo, updateBoardBadges } from "../core/ui_core.js"; import { UI, btn, h, icon, snd } from "../core/ui_dom.js";
+import { keepScroll } from "../core/quiet_render.js";
 import { overlay } from "./ui_board.js";
 import { openStory, storyToday, storyTodayNodes } from "./ui_story.js";
 import { signinToday } from "./ui_signin.js";
@@ -154,7 +155,7 @@ function bodyOf(m, draw) {
 }
 export async function openToday() {
   const m = overlay("nb-today", "任務板", "任務板：今天和這週要做的事", "calendar");
-  const draw = () => { if (m.layer.isConnected) m.surface.replaceChildren(bodyOf(m, draw)); };
+  const draw = () => { if (m.layer.isConnected) keepScroll(m.surface, () => m.surface.replaceChildren(bodyOf(m, draw))); }; // 領完重畫：停在原本的地方
   snd("flip");
   draw();
   if (await readCasino()) { draw(); updateBoardBadges(); }

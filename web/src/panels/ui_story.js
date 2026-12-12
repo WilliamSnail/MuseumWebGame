@@ -31,6 +31,7 @@ import { noticeCard } from "./ui_party.js";
 import { eventListBox } from "./ui_events.js";
 import { CAS_WK, weekBox, wkGotCount, wkNextText } from "../rooms/casino/ui_casino_week.js";
 import { bookBack, bookGain, bookReader, roomHead } from "../core/ui_room.js";
+import { keepScroll } from "../core/quiet_render.js";
 import { TASK_ICON, claimBurst, giverTap, ptsPanel, taskCard } from "./ui_tasks.js";
 import { holidayOf } from "../../../shared/story/holidays.js";
 import { ART_HOOKS, artMarketOpen, artMarketRow, artMarketShelf, auctionOn, auctionOpen, auctionPane, collectOn } from "../rooms/ui_art.js"; // 藝術市場：今日特展的畫可以跟館方買賣（11-14）
@@ -299,7 +300,7 @@ export function openStory(o = {}) {
   if (!P) return;
   if (isFree(P)) { note("每週劇情在挑戰模式裡。"); return; }
   const m = overlay("nb-story", "每週劇情", "每週劇情和劇情線", "book");
-  let tab = SP_TABS.some(t => t[0] === o.tab) ? o.tab : "week";
+  let tab = SP_TABS.some(t => t[0] === o.tab) ? o.tab : "week", drawn = ""; // drawn：上壹次畫的是哪壹頁
   const draw = () => {
     storyTick();
     const W = curWeek(), S = storyState(P);
@@ -310,7 +311,9 @@ export function openStory(o = {}) {
       h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "nb-tab" + (id === tab ? " on" : ""), onClick: () => { tab = id; draw(); } },
         name, dots[id] ? h("span", { class: "nb-dot", "aria-label": id === "week" ? "有獎勵可以領" : "有新的下壹步" }) : null)));
     const body = tab === "week" ? weekPane(W, draw, m) : tab === "lines" ? linesPane(W, lines, draw, m) : tab === "case" ? casePane() : reviewPane(m);
-    m.surface.replaceChildren(tabs, h("div", { class: "sp-body" }, body));
+    const swap = () => m.surface.replaceChildren(tabs, h("div", { class: "sp-body" }, body));
+    if (drawn === tab) keepScroll(m.surface, swap); else swap(); // 同壹頁重畫（領獎勵、用東西）停在原本的地方，換頁才從最上面開始
+    drawn = tab;
     if (tab === "lines") markLinesSeen(P, lines);
     persist();
   };
