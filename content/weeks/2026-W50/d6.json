@@ -1,0 +1,275 @@
+{
+  "day": 6,
+  "date": "2026-12-12",
+  "holiday": null,
+  "board": "地板縫又塞上來壹封濕的信：「多出　零」。夾著《地下收藏目錄》最後壹號。今天開投。",
+  "books": [
+    {
+      "id": "6a",
+      "line": "w50-ledger",
+      "title": "最後壹號",
+      "spine": "地下收藏目錄",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-catalog-last-line",
+      "pages": [
+        "地板縫塞上來的那封信，夾著壹頁紙。是《地下收藏目錄》的最後壹號。\n紙是濕的，字沒有暈開。",
+        "收音機說，外頭有壹處的票箱全部看完了。數字封起來，過兩天才念。",
+        "《地下收藏目錄》最後壹號，「館長本人」底下多了壹行：第壹位收藏者。",
+        "館長的離館紀錄：「離館時間」是空的。夾著壹張莫斯科來回票，去的那聯撕掉了，回的那聯還是新的。",
+        "再往下，還有壹行。那壹行是空的，格線印得很清楚。",
+        "頁緣蹲著壹隻佩佩，很小，用鉛筆描的。牠兩手放在膝蓋上，看著那壹行。\n(你把紙翻過來，背面是白的。你又翻回去，牠還在看)"
+      ]
+    },
+    {
+      "id": "6b",
+      "line": "w50-ledger",
+      "title": "退回來的",
+      "spine": "借畫的背面",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-loan-form-back",
+      "pages": [
+        "雙 12 過後，退貨的包裹壹箱壹箱送回館裡。拆開來，裡面的東西都不是當初寄出去的那個。",
+        "其中壹箱，是別的館借來的那幅畫。畫是對的，背面多了壹張紙。",
+        "紙上印著三格：前壹位、名牌、後壹位。字體、缺的那個角，跟館長室抽屜裡那疊舊表格壹模壹樣。",
+        "「前壹位」欄有字，筆跡沒見過。「後壹位」欄是空的。",
+        "你把抽屜那疊拿出來數。少了壹張。\n(你數到第三遍，決定相信第壹遍)"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d6a",
+      "kind": "read",
+      "book": "6a",
+      "giver": "postman",
+      "says": "今天的濕信不是我送的，是自己從地板縫上來的。你先讀夾在裡面那頁。",
+      "done": "讀完了？收件人那欄，這次什麼都沒寫。我照規矩，放進信箱最裡面。",
+      "reward": {
+        "insp": 2
+      }
+    },
+    {
+      "id": "d6b",
+      "kind": "show",
+      "giver": "number",
+      "says": "叫號：特展，壹位。請看畫的背面。",
+      "done": "叫號：……（號碼機這次沒出紙。燈號停在空白那格。）",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      }
+    },
+    {
+      "id": "d6c",
+      "kind": "bank",
+      "giver": "clerk",
+      "says": "我小帳今天翻到新的壹頁。你去銀行存壹筆，我記第壹行。",
+      "done": "記好了。底下那行是空的。不是我留的，它本來就空著。",
+      "reward": {
+        "mood": 2
+      }
+    },
+    {
+      "id": "d6d",
+      "kind": "deliver",
+      "n": 1,
+      "giver": "hall",
+      "says": "雙 12 的退貨堆在委託櫃台，你幫我交壹張單子，我好壹箱壹箱對。",
+      "done": "對完了。每壹箱都不是寄出去的那個，可是每壹箱都說是我們的。",
+      "reward": {
+        "insp": 1
+      }
+    },
+    {
+      "id": "d6e",
+      "kind": "gift",
+      "giver": "scale",
+      "says": "那幅借來的畫要還回去了。你送壹隻佩佩給館友，我趁空秤畫。",
+      "done": "秤好了。背面那張紙，比畫還重。我把指針扶正，它又歪回去。",
+      "reward": {
+        "insp": 1
+      }
+    },
+    {
+      "id": "d6f",
+      "kind": "view",
+      "exhibit": "portrait",
+      "giver": "yuga",
+      "says": "R，今天開投。你去畫廊看壹下肖像，看名牌那格寫了沒。",
+      "done": "R。名牌是空的，可是被摸得很軟。……我沒去，是聽說的。",
+      "reward": {
+        "mood": 1
+      }
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [
+    {
+      "task": "w2",
+      "words": "值班表夜班那壹格，今天還是空的。手電筒的光，從門縫照到走廊上。"
+    }
+  ],
+  "show": {
+    "title": "退回來的",
+    "intro": "今天特展掛在 B1 櫃台旁邊：別的館借來、要還回去的那幅畫，壹箱退回來的包裹，和壹張只剩回程的票。",
+    "works": [
+      {
+        "id": "s6a",
+        "frame": "plain",
+        "fx": [],
+        "san": "0/1D3",
+        "clue": "c-loan-form-printed",
+        "title": "借來的畫・背面",
+        "lines": [
+          "借來的畫背面，那張空白的紙今天印出三格表。",
+          "紙跟抽屜那疊壹樣。抽屜少的，就是這壹張。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#1d1a16'/>",
+          "<rect x='24' y='24' width='192' height='252' fill='#6e5a40'/><rect x='34' y='34' width='172' height='232' fill='#8c7556'/>",
+          "<path d='M34 34 L206 266 M206 34 L34 266' stroke='#6e5a40' stroke-width='6'/>",
+          "<rect x='58' y='70' width='124' height='150' fill='#eae3d0'/><polygon points='182,70 182,86 166,70' fill='#8c7556'/>",
+          "<path d='M58 120 H182 M58 170 H182' stroke='#5a5040' stroke-width='1.5'/>",
+          "<text x='66' y='88' font-size='10' fill='#4a4234' font-family='serif'>前壹位</text><text x='66' y='138' font-size='10' fill='#4a4234' font-family='serif'>名牌</text><text x='66' y='188' font-size='10' fill='#4a4234' font-family='serif'>後壹位</text>",
+          "<path d='M74 104 q8 -6 14 0 t14 -2 t12 4' stroke='#3a3a52' stroke-width='1.5' fill='none'/>",
+          "<rect x='30' y='240' width='26' height='10' fill='#c9b48a' opacity='.6'/><rect x='184' y='240' width='26' height='10' fill='#c9b48a' opacity='.6'/>",
+          "<text x='62' y='292' font-size='11' fill='#bfae8a' font-family='serif'>後壹位，空著。</text></svg>"
+        ]
+      },
+      {
+        "id": "s6b",
+        "frame": "wood",
+        "fx": [],
+        "title": "退貨",
+        "lines": [
+          "雙 12 退回來的包裹，膠帶是原本那條。",
+          "拆開，裡面有壹圈蹲過的凹痕，東西不是當初寄出去的那個。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#d9cfb8'/>",
+          "<rect x='0' y='230' width='240' height='70' fill='#a8987a'/>",
+          "<polygon points='50,130 190,130 200,240 40,240' fill='#b9905c'/><polygon points='50,130 90,96 150,96 190,130' fill='#c9a06a'/>",
+          "<polygon points='50,130 20,104 72,92 90,96' fill='#d4ad78'/><polygon points='190,130 220,104 168,92 150,96' fill='#d4ad78'/>",
+          "<rect x='112' y='130' width='16' height='110' fill='#e8dcb0' opacity='.7'/>",
+          "<polygon points='62,130 90,104 150,104 178,130' fill='#2a2118'/><ellipse cx='120' cy='126' rx='22' ry='8' fill='#14100c'/>",
+          "<rect x='150' y='190' width='34' height='22' fill='#f4efe2'/><path d='M154 198 H180 M154 204 H174' stroke='#777' stroke-width='1'/>",
+          "<text x='60' y='290' font-size='11' fill='#4a3f30' font-family='serif'>不是寄出去的那個。</text></svg>"
+        ]
+      },
+      {
+        "id": "s6c",
+        "frame": "gold",
+        "fx": [
+          "sepia"
+        ],
+        "title": "回程那聯",
+        "lines": [
+          "離館紀錄裡夾著的票。去的那聯撕掉了，撕口很整齊。",
+          "回的那聯還是新的，摺痕都沒有。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#2a241d'/>",
+          "<rect x='30' y='100' width='180' height='90' rx='4' fill='#e6dcc0'/>",
+          "<path d='M30 100 L30 190' stroke='#2a241d' stroke-width='4' stroke-dasharray='4 4'/>",
+          "<path d='M86 100 V190' stroke='#8a7a5a' stroke-width='1.5' stroke-dasharray='3 4'/>",
+          "<text x='98' y='126' font-size='12' fill='#4a3f30' font-family='serif'>回程</text><text x='98' y='150' font-size='10' fill='#6a5a40' font-family='serif'>→ 本館</text>",
+          "<path d='M98 166 H196 M98 176 H170' stroke='#8a7a5a' stroke-width='1'/>",
+          "<circle cx='60' cy='145' r='16' fill='none' stroke='#a04a3a' stroke-width='2' opacity='.6'/>",
+          "<text x='70' y='280' font-size='11' fill='#d8c89c' font-family='serif'>回的那聯，新的。</text></svg>"
+        ]
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "counterroster",
+      "floor": 1,
+      "line": "w50-ledger",
+      "title": "櫃台的值班表",
+      "hint": "去 B1 櫃台，看今天貼出來的那張表",
+      "clue": "c-director-roster-soft",
+      "intro": "櫃台貼出館長的值班表。最下面那格空著，紙已經被摸軟了。",
+      "lines": [
+        "警衛室門縫的光，今天照在你的鞋尖上。",
+        "(信上寫零。你決定不回頭數)"
+      ],
+      "mood": null,
+      "color": "白",
+      "choices": [
+        {
+          "label": "摸壹下最下面那格",
+          "check": {
+            "type": "san",
+            "spec": "0/1D3"
+          },
+          "success": {
+            "text": "紙是溫的。上面那幾格的名字，你壹個都不認得，可是筆跡越往下越像你的。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你的手指停在那格裡，很久才拿開。紙上留了壹圈很小的凹痕，比你的指尖小壹號。",
+            "san": "1D3"
+          }
+        },
+        {
+          "label": "數壹數表上有幾任館長",
+          "check": {
+            "type": "skill",
+            "skill": "偵查",
+            "mod": 0
+          },
+          "success": {
+            "text": "每壹任的離館那欄都是空的。最上面那任的名字旁邊，蓋著壹個很小的「已載」。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你數到最下面那格，嘴裡自己接了壹個數。你沒有說出來。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "站到櫃台後面",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "椅子底下蹲著壹隻佩佩，把椅子讓給你。\n(你說不用了，謝謝。牠沒有起來，也沒有讓開)"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 3
+      }
+    }
+  ],
+  "recap": "警衛走進警衛室蹲下，門留著壹道縫。手電筒還亮著。今天開投：櫃台的空名牌。",
+  "understand": [
+    {
+      "id": "u-m-ledger",
+      "need": [
+        "c-catalog-last-line",
+        "c-loan-form-printed",
+        "c-director-roster-soft"
+      ],
+      "from": "目錄最後壹號和借來的畫",
+      "text": "館長沒有回來，回程那聯還是新的。是《祭司與轎車》那輛車往下開，把他載走的。目錄最後壹號底下，還空著壹行。",
+      "hint": "還差的那條，在濕信夾的目錄、借來的畫背面，或櫃台那張值班表",
+      "layer": "人",
+      "where": "B1 櫃台",
+      "san": "0/1D3",
+      "successAside": "(那壹行的寬度，剛好寫得下你的名字)",
+      "failAside": "(桌上沒有筆。你鬆了壹口氣)"
+    }
+  ],
+  "casino": {
+    "note": "招領櫃檯收到壹箱退貨，裡面是壹張三格表。荷官跟抽屜那疊比過，壹模壹樣，收進招領。"
+  }
+}
