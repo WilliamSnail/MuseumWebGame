@@ -1,7 +1,7 @@
 // ================================================================
 //  館友證和典藏冊（決定 0058；介面整合的第 2 步，見 docs/規劃/介面/介面整合規劃.md）
 //  館友證是封面：暱稱、稱號、入館日、籌碼和週章、紀錄，最下面是帳號的設定（登入了才有，原本的「我的帳號」）。
-//  11-21 重新設計（翊文選方向 A）：左邊證件常駐（證件、紀錄、帳號），右邊冊子 5 個頁籤：總覽、佩佩與書、賭場、參觀者、裝飾。手機證件縮成壹條，紀錄和帳號放進「總覽」。
+//  11-21 重新設計（翊文選方向 A）：左邊證件常駐（證件、紀錄、帳號），右邊冊子 5 個頁籤：總覽、佩佩與書、賭場、參觀者、裝飾（12-12 改成背包，加上技能書、急救箱）。手機證件縮成壹條，紀錄和帳號放進「總覽」。
 //  賭場頁用伺服器的只讀摘要 casino act pass（shared/casino/pass_view.js）：成就、本週收藏、財產、換小獎這週次數；每塊有「前往」帶到賭場的對應頁。
 //  只讀現有的資料（shared/social/pass.js 的 passView），每壹頁有「前往」帶到原本的房間；原本的房間都留著。
 //  賭場全部的紀念品、賭場成就在伺服器：這裡只列掛在展廳的和戴著的稱號，其他連到賭場。
@@ -22,7 +22,7 @@ import { overlay } from "./ui_board.js";
 import { accountRows } from "./ui_login.js";
 import { relicItem, retireWords, whoOf } from "../rooms/ui_rooms_play.js";
 import { itemArt, originNode, useNow } from "./ui_signin.js";
-import { casePane } from "./ui_story.js";
+import { bagRows, casePane } from "./ui_story.js";
 import { gearCard } from "./ui_shop.js";
 import { posterWall } from "./ui_themeshow.js";
 
@@ -118,10 +118,10 @@ export function openPass(o = {}) {
     return [
       voteSec(v), roomSec(v),
       h("div", { class: "ps-tiles" },
+        tile("deco", "背包", v.bag ? `道具 ${v.bag.total}・材料 ${v.mats.total}` : "自由模式", `限定的收藏 ${v.deco.have}／${v.deco.total}`, "deco"),
         tile("pepe", "佩佩與書", v.free ? "自由模式" : `收藏 ${num(v.pepe.have)}／${num(v.pepe.total)}`, `圖書館的書 ${v.books.origin.text.replace(/^(✓ )?讀過 /, "")}・徽章 ${v.ach.have}／${v.ach.total}`, "pepe"),
         tile("casino", "賭場", casOff(v) ? (v.free ? "自由模式沒有" : "要登入") : cas && cas.ok ? `籌碼 ${casNum(cas.chips)}` : "…", casOff(v) ? (v.free ? "" : "賭場在伺服器上，登入才看得到") : casLine(), "casino"),
-        tile("visitor", "參觀者", x ? `${x.name || `第 ${x.n} 位`}・${x.jobName}` : "還沒選職業", x ? [v.visitors ? `第 ${v.visitors.cur + 1} 位／共 ${v.visitors.count} 位在館` : "", x.gear.length ? x.gear.map(g => g.name).join("、") : "還沒穿裝備"].filter(Boolean).join("・") : "", "visitor"),
-        tile("deco", "裝飾", `${v.deco.have}／${v.deco.total}`, "每日簽到和兌換所拿得到", "deco")),
+        tile("visitor", "參觀者", x ? `${x.name || `第 ${x.n} 位`}・${x.jobName}` : "還沒選職業", x ? [v.visitors ? `第 ${v.visitors.cur + 1} 位／共 ${v.visitors.count} 位在館` : "", x.gear.length ? x.gear.map(g => g.name).join("、") : "還沒穿裝備"].filter(Boolean).join("・") : "", "visitor")),
       h("div", { class: "ps-narrow" }, recordsSec(v), accountSec())]; // 手機：左邊的證件縮成壹條，紀錄和帳號放這裡
   };
 
@@ -303,17 +303,20 @@ export function openPass(o = {}) {
       h("p", { class: "sp-note" }, `${M.need} 份材料換 1 枚週章；現在夠換 ${M.stamps} 枚。`),
       h("div", { class: "sp-go" }, PANELS.shop ? goBtn("兌換所換週章", () => PANELS.shop({ tab: "mat" }), "shop:c") : null));
   };
+  // 背包的道具（12-12，原本在每週劇情最下面）：技能書、急救箱，直接用
+  const bagSec = v => !v.bag ? null : sec(`道具　${v.bag.total} 個`, v.bag.list.length ? bagRows(v.bag.list, draw) : h("p", { class: "sp-note" }, "還沒有。任務的獎勵（技能書、急救箱）會放在這裡。"));
   const decoPane = v => {
     const d = v.deco;
     return [
-      signSec(v), matsSec(v),
+      bagSec(v), matsSec(v),
       sec(`限定的收藏　${d.have}／${d.total}`,
         h("div", { class: "ps-items" }, d.items.map(it => h("div", { class: "sg-item k-" + it.kind + (it.own ? "" : " ps-miss") },
           h("span", { class: "sg-item-art", html: it.own ? itemArt(it.id) : "", "aria-hidden": "true" }, it.own ? null : icon("lock")),
           h("div", { class: "sg-item-body" }, h("b", null, it.own ? it.name : "？？？"), h("span", { class: "sg-item-kind" }, it.kindName + (it.worn ? "・用著" : "") + (it.own && it.n !== null && it.n !== Infinity ? `・剩 ${it.n} 份` : "")), it.own && it.desc ? h("small", { class: "sg-item-desc" }, it.desc) : null, it.own ? originNode(it.origin) : null,
             it.own && !v.free ? btn("拿去用", () => useNow(it.id, m.close), "small") : null)))),
         h("p", { class: "sp-note" }, "這些只有每日簽到和兌換所拿得到。"),
-        h("div", { class: "sp-go" }, PANELS.calendar && !v.free ? goBtn("簽到日曆", () => PANELS.calendar(), "calendar") : null, PANELS.shop && !v.free ? goBtn("兌換所", () => PANELS.shop({ tab: "limited" }), "shop:c") : null))];
+        h("div", { class: "sp-go" }, PANELS.calendar && !v.free ? goBtn("簽到日曆", () => PANELS.calendar(), "calendar") : null, PANELS.shop && !v.free ? goBtn("兌換所", () => PANELS.shop({ tab: "limited" }), "shop:c") : null)),
+      signSec(v)];
   };
 
   // 換頭像（11-13）：小視窗，列出收藏過的佩佩，點壹隻就設成頭像；「不用頭像」清掉。小視窗掛在這個框上，框關了它也跟著沒了

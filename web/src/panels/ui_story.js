@@ -1,7 +1,7 @@
 // ================================================================
 //  每週劇情的畫面（規則在 shared/story/core.js；規劃 docs/規劃/劇情/每週劇情.md；內容 content/weeks/，格式 content/README.md）
 //  這個檔放：
-//    「每週劇情」面板（選單、大廳、公佈欄的「前往」打開）：本週、每日任務、每週任務、週章、背包、劇情線、劇情回顧
+//    「每週劇情」面板（選單、大廳、公佈欄的「前往」打開）：本週、週章、劇情線、劇情回顧（任務在任務板、背包在館友證）
 //    圖書館書架的頁籤（館藏、禁書、主線、每週劇情、節日）和合訂本
 //    畫廊的「今日特展」、地下收藏庫的「本週異狀」和這週多出來的房間
 //    大廳的小卡、狀態列的「追蹤」那一行、公佈欄的「本週地下收藏庫」公告
@@ -276,7 +276,7 @@ function claimFlow(r, after) {
   else if (after) after();
 }
 function itemsFlow(ids, after) {
-  const m = miniLayer("拿到了", "可以馬上使用，也可以先收著（收著的在「每週劇情」最下面的背包裡）。");
+  const m = miniLayer("拿到了", "可以馬上使用，也可以先收著（收著的在館友證的「背包」，選單也打得開）。");
   m.layer.classList.add("sp-top");
   const close = () => { m.close(); if (after) after(); };
   const list = h("div", { class: "sp-gotlist" });
@@ -394,6 +394,14 @@ export function storyTaskSections(W, draw, m) {
     h("p", { class: "sp-note" }, "要補前幾天的，同壹件事再做壹次（做壹次只算壹天，今天的先算）。補做的獎勵照領、書照樣解開；每週任務的「每日任務全部做完」只算當天做完的天。那天已經拿滿積分的，沒做的不再列。"))) : null;
   return { daily, weekly, old };
 }
+// 背包裡能用的道具（館友證的「背包」頁用，ui_pass.js；12-12 從每週劇情搬過去）：list 是 passBag(P).list，用完叫 draw 重畫
+export function bagRows(list, draw) {
+  return h("ul", { class: "sp-bag" }, list.map(({ id, n }) => {
+    const can = itemUsable(P, id);
+    return h("li", null, h("b", null, `${itemName(id)} ×${n}`), h("small", null, itemDesc(id)),
+      can.ok ? btn("使用", () => { const u = useStoryItem(P, id); if (!u.ok) { note(u.reason, "bad"); return; } snd("unlock"); note(`用了${itemName(id)}：${u.text}`, "good"); updateStatus(); persist(); draw(); }, "small") : h("span", { class: "sp-keep" }, can.reason));
+  }));
+}
 function weekPane(W, draw, m) {
   if (!W) return h("p", { class: "nb-empty" }, "這週還沒有地下收藏庫的劇情。");
   const S = storyState(P), d = todayOf(W), today = todayStr();
@@ -409,12 +417,7 @@ function weekPane(W, draw, m) {
   const cdef = weekCasino(W), casino = cdef ? weekBox(cdef, todayStr(), { after: draw }) : null; // 賭場的每週收藏（決定 0042）
   const anomaly = W.anomaly ? sec("本週異狀", h("div", { class: "sp-anomaly" }, h("b", null, W.anomaly.title), W.anomaly.text.map(s => h("p", null, ptMark(s))))) : null;
   const taskLink = sec("每日任務和每週任務", h("p", { class: "sp-note" }, "任務搬到「任務板」了：今天的積分、交代的人、每日和每週任務、補做都在那裡。"), btn([icon("calendar"), " 打開任務板"], () => { m.close(); if (PANELS.today) PANELS.today(); }, "primary small"));
-  const bag = Object.entries(S.bag).filter(([, n]) => n > 0);
-  const bagSec = sec("背包", bag.length ? h("ul", { class: "sp-bag" }, bag.map(([id, n]) => {
-    const can = itemUsable(P, id);
-    return h("li", null, h("b", null, `${itemName(id)} ×${n}`), h("small", null, itemDesc(id)),
-      can.ok ? btn("使用", () => { const u = useStoryItem(P, id); if (!u.ok) { note(u.reason, "bad"); return; } snd("unlock"); note(`用了${itemName(id)}：${u.text}`, "good"); updateStatus(); persist(); draw(); }, "small") : h("span", { class: "sp-keep" }, can.reason));
-  })) : h("p", { class: "sp-note" }, "還沒有東西。任務的獎勵（技能書、急救箱、材料）會放在這裡。"));
+  const bagSec = sec("背包", h("p", { class: "sp-note" }, "背包搬到「館友證」了：技能書、急救箱、材料都在那裡用，選單也打得開。"), btn([icon("bag"), " 打開背包"], () => { m.close(); if (PANELS.pass) PANELS.pass({ tab: "deco" }); }, "small"));
   return [head, events, anomaly, casino, taskLink, bagSec];
 }
 function lineCard(l, draw, m) {

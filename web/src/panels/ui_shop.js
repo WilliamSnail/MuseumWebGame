@@ -73,7 +73,7 @@ export function openShop(o = {}) {
     const body = tab === "gear" ? gearPane(draw) : tab === "skill" ? skillPane(draw) : tab === "limited" ? limitedPane(draw) : matPane(draw);
     // 週章怎麼拿（翊文 11-11）：手上沒有的時候自己打開
     const how = h("details", { class: "shp-how", open: S.stamps < 1 ? true : null }, h("summary", null, cicon("stamp"), " 週章怎麼拿"), h("ul", null, stampHow().map(t => h("li", null, t))));
-    // 回館友證（11-22）：從館友證過來的、或是想回去看看的，壹按就回到對的那頁（限定、材料回「裝飾」，其他回「參觀者」）
+    // 回館友證（11-22）：從館友證過來的、或是想回去看看的，壹按就回到對的那頁（限定、材料回「背包」，其他回「參觀者」）
     const back = PANELS.pass ? h("div", { class: "sp-go shp-back" }, btn([icon("user"), " 回館友證"], () => { m.close(); PANELS.pass({ tab: o.back || (tab === "limited" || tab === "mat" ? "deco" : "visitor") }); }, "small primary")) : null;
     const box = h("div", { class: "sp-body", dataset: { tab } }, back, h("p", { class: "sp-note shp-why" }, SHOP_TEXT.why), how, body);
     m.surface.replaceChildren(tabs, box);

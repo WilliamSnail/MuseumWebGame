@@ -31,7 +31,7 @@ import { roomBadgesView } from "./room_badges.js";
 export const PASS_BLANK_AFTER = "u-m-count";
 
 // 典藏冊的頁籤（第壹頁是館友證本身）
-export const PASS_TABS = [["card", "總覽"], ["pepe", "佩佩與書"], ["hall", "展廳"], ["casino", "賭場"], ["visitor", "參觀者"], ["deco", "裝飾"]]; // 11-21 重新設計：7 個收成 5 個（翊文選方向 A）；左邊的證件常駐
+export const PASS_TABS = [["card", "總覽"], ["deco", "背包"], ["pepe", "佩佩與書"], ["hall", "展廳"], ["casino", "賭場"], ["visitor", "參觀者"]]; // 12-12 翊文「背包太不明顯」：原本的「裝飾」頁加上每週劇情的背包，改名背包、排第二（id 還是 deco）。 // 11-21 重新設計：7 個收成 5 個（翊文選方向 A）；左邊的證件常駐
 // 館友證各頁籤、各區塊的說明牌（滑鼠移過去、手機長按；字用「壹」）。title 標題、what 這是什麼、how 怎麼拿到
 export const PASS_TIPS = {
   card: { title: "總覽", what: "每壹頁的進度壹眼看完，點壹塊就翻到那壹頁。", how: ["左邊是你的館友證：頭像、稱號、籌碼、週章", "手機上紀錄和帳號放在這壹頁"] },
@@ -40,7 +40,7 @@ export const PASS_TIPS = {
   art: { title: "收藏的畫", what: "你買到的畫，持有就替展廳加壹點分（有上限）。拍賣中的不算分。", how: ["在畫廊的拍賣和畫市買畫", "館友來參觀你的展廳，也看得到這些畫（看不到買價）"] },
   casino: { title: "賭場", what: "你在 Hamachi 賭場的成就、本週收藏、財產（紀念品）和換小獎。", how: ["打牌、吃東西、開大禮包都可能拿到", "每塊的「前往」會帶你到賭場對應的頁"] },
   visitor: { title: "參觀者", what: "現在這位參觀者的職業、技能、裝備和怪癖；上面的座位可以切到另外兩位，看他們的職業、心情、理智和裝備。", how: ["在館長室選職業、換人", "裝備用週章到兌換所換"] },
-  deco: { title: "裝飾", what: "限定的收藏：每日簽到和兌換所才拿得到的裝飾。", how: ["每日簽到會有機會拿到", "拿到的可以「拿去用」"] },
+  deco: { title: "背包", what: "手上的道具、換週章的材料、限定的收藏。", how: ["技能書、急救箱在這裡按「使用」", "材料到兌換所換週章", "限定的收藏從每日簽到和兌換所拿，拿到的可以「拿去用」"] },
   gear: { title: "隨身物", what: "兌換所換到的裝備，穿在身上才有效果。現在這位參觀者最多穿 2 件。", how: ["點壹下到參觀者頁，穿上或脫下", "裝備用週章到兌換所換，參觀者頁就能直接換"] },
   badge: { title: "徽章", what: "圖鑑室的徽章，做到壹件事就拿到壹個。", how: ["沒拿到的先顯示鎖頭", "到圖鑑室看每個怎麼拿"] },
   ach: { title: "成就", what: "在賭場做到某些事拿到的成就，可以挑壹個當稱號。", how: ["稱號展廳、館友名單、榜單上看得到"] },
@@ -175,6 +175,13 @@ export function passSign(o) {
   if (!o || !Number.isInteger(o.signins) || !o.streak) return null;
   return { count: o.signins, cur: o.streak.cur || 0, best: o.streak.best || 0, makeups: o.streak.makeups || 0 };
 }
+// 背包裡能用的道具（技能書、急救箱；材料在 passMats）。自由模式 null。只讀。用掉在 useStoryItem（shared/story/core.js）
+export function passBag(P) {
+  if (!P || isFree(P)) return null;
+  const bag = storyState(P).bag;
+  const list = Object.keys(STORY_ITEMS).filter(id => STORY_ITEMS[id].kind !== "material" && +bag[id] > 0).map(id => ({ id, name: STORY_ITEMS[id].name, n: Math.floor(+bag[id]) }));
+  return { list, total: list.reduce((a, x) => a + x.n, 0) };
+}
 // 換週章的材料（翊文 11-22：「換週章的材料也要，然後可以在那裡連結的兌換所」）：背包裡的舊畫布、金箔、金線，份數照兌換所的算法（金箔算 2 份）。自由模式 null。只讀。
 export function passMats(P) {
   if (!P || isFree(P)) return null;
@@ -235,6 +242,7 @@ export function passView(P, o = {}) {
     relics: passLegacy(P),
     hall: passHall(P),
     mats: passMats(P),
+    bag: passBag(P),
     cellar: passCellar(P),
     sign: passSign(o),
     vote: o.vote || null, // 全館投票寫下的名字：資料不在存檔（storyVote 只回給本人），不進對外的版本
