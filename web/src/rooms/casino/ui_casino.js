@@ -306,7 +306,7 @@ function savePane(C, io, fig, md, off) {
     h("div", { class: "bk-figs" },
       fig(CAS_BANK.save, casNum(B.save), `每天 ${B.savePct}%・明天約 +${casNum(B.perDay)}`),
       fig(CAS_BANK.term, casNum(B.terms.reduce((s, x) => s + x.amt, 0)), `${B.terms.length}／${B.termMax} 筆`),
-      fig("累計利息", casNum(B.earned), "莊家付的")),
+      fig("累計利息", casNum(B.earned), "開戶以來，含定存")),
     // 11-16 翊文：「簡單型銀行應該以手動輸入為主」：存、領、定存金額都先給輸入欄，快選按鈕放後面
     h("div", { class: "bk-act" }, h("span", { class: "bk-act-l" }, "存活存"),
       w.chips >= B.min ? amtInput(C, "putAmt", { min: B.min, max: w.chips, verb: "存", aria: "自己輸入要存的金額", tip: n => `存 ${casNum(n)}，明天約 +${casNum(Math.floor(n * B.savePct / 100))}` }, n => bank("put", { amt: n }), off) : h("small", null, CAS_BANK.poor),

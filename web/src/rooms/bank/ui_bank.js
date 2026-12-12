@@ -24,7 +24,7 @@ import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, s
 import { stNm } from "./bank_emo.js"; import { copyHelp, copyPane } from "./bank_copy.js"; import { fundDetail, fundHold, fundList, fundPicked, fundRows } from "./bank_copy_stock.js"; // 跟單（決定 0169）、帶單排進股票清單
 import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
 import { closeAsk, inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, sellPer, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
-import { isWide, saveHead, savePhone, saveWide, loanWide, bondWide } from "./bank_save.js"; import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHead, fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
+import { INT_HINT, allInt, isWide, lastInt, saveHead, savePhone, saveWide, loanWide, bondWide } from "./bank_save.js"; import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHead, fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
 import { actDone } from "../../panels/ui_story.js";
 import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { quickTicket, quoteCards, realBit, statCards, stockHead } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
 
@@ -192,10 +192,10 @@ function savePane(v) {
   return h("div", { class: "bank-cols" },
     panel("活存", "隨時可以領，每天 05:00 給利息",
       h("div", { class: "bank-big" }, pic("jar", "jar"), num("big", fmt(s.save))),
-      h("p", { class: "bank-meta" }, "利率 ", h("b", null, `${pctText(s.savePct)}／天`), "　昨天利息 ", h("b", { class: s.earned > 0 ? "up" : "" }, sign(s.earned))),
+      h("p", { class: "bank-meta" }, "利率 ", h("b", null, `${pctText(s.savePct)}／天`), "　", lastInt(s)), allInt(s),
       h("div", { class: "bank-acts" }, btn("存入", () => pickAmt("存進活存", "從手上的籌碼搬進活存", quickOf(s.quick, v.cash, s.min).concat(v.cash >= s.min ? [[v.cash, `全部 ${fmt(v.cash)}`]] : []), amt => bankDo("bank", { op: "put", amt }), { min: s.min, max: v.cash, verb: "存入" }), "primary big bank-btn gold"),
         btn("提出", () => pickAmt("從活存領出", "搬回手上的籌碼", quickOf(s.quick, s.save).concat(s.save > 0 ? [[s.save, `全部 ${fmt(s.save)}`]] : []), amt => bankDo("bank", { op: "take", amt }), { min: 1, max: s.save, verb: "領出" }), "big bank-btn")),
-      h("p", { class: "bank-hint" }, "利息由莊家付。莊家缺錢的時候，利息會停發，這裡會寫「莊家吃緊」。")),
+      h("p", { class: "bank-hint" }, INT_HINT)),
     panel("定存", `3 天 1%、7 天 3%，同時最多 ${s.termMax} 筆`,
       h("div", { class: "bank-safe" }, pic("safe", "safe"), h("small", null, `存了 ${s.terms.length} 筆，鎖到期才領得到利息`)),
       ledger(["期間", "本金 → 到期", ""], termRows)));

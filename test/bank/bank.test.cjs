@@ -30,6 +30,20 @@ T("活存利息：換日給，從莊家出；本金最多算 saveCap；同一天
   assert.ok(G.casBankTakeNotes(s.w).some(l => l.includes("利息")));
   assert.strictEqual(G.casBankTakeNotes(s.w).length, 0, "說過就清掉");
 });
+T("昨天利息只看最近一天；累計含定存（12-12 玩家回報）", G => {
+  const C = G.NUM.casino.bank, s = fresh(G), one = v => Math.floor(Math.min(v, C.saveCap) * C.savePct / 100);
+  s.w.chips = 1000000 + C.termMin; G.casBankPut(s.w, 1000000);
+  assert.strictEqual(G.casBankView(s.w, D1).last, null, "還沒發過是 null");
+  G.casBankAccrue(s.w, s.house, add(D1, 1)); const a = one(1000000);
+  assert.strictEqual(G.casBankView(s.w, D1).last, a);
+  G.casBankAccrue(s.w, s.house, add(D1, 2)); const b = one(1000000 + a);
+  let v = G.casBankView(s.w, D1); assert.strictEqual(v.last, b, "第二天不是兩天加起來"); assert.strictEqual(v.earned, a + b);
+  G.casBankAccrue(s.w, s.house, add(D1, 2)); assert.strictEqual(s.w.bank.last, b, "同一天再叫不會變 0");
+  const d = add(D1, 2), tm = C.terms[0]; s.w.bank.terms = [{ id: 1, amt: C.termMin, days: tm.days, pct: tm.pct, day: d, due: add(d, 1) }];
+  const e = G.casBankAccrue(s.w, s.house, add(d, 1)); v = G.casBankView(s.w, d);
+  assert.ok(e.back[0].int > 0); assert.strictEqual(v.last, e.int, "定存到期的不算進昨天"); assert.strictEqual(v.earned, a + b + e.int + e.back[0].int, "定存算進累計");
+  G.casBankTake(s.w, "max"); G.casBankAccrue(s.w, s.house, add(d, 2)); assert.strictEqual(s.w.bank.last, 0, "沒存錢的那天是 0");
+});
 T("好幾天沒來：補算每一天（最多 catchup 天）", G => {
   const C = G.NUM.casino.bank, s = fresh(G);
   G.casBankPut(s.w, 1000000);
@@ -47,7 +61,7 @@ T("莊家破產（≤ 0）：沒有利息，也不印錢；莊家快沒錢時最
   const t0 = total(G, s);
   const e = G.casBankAccrue(s.w, s.house, add(D1, 1));
   assert.strictEqual(e.int, 0); assert.strictEqual(s.w.bank.save, 1000000); assert.strictEqual(total(G, s), t0);
-  assert.ok(G.casBankTakeNotes(s.w).some(l => l.includes("莊家現在沒錢")));
+  assert.ok(G.casBankTakeNotes(s.w).some(l => l.includes("準備金不夠")));
   const s2 = fresh(G); s2.w.chips = C.saveCap; G.casBankPut(s2.w, C.saveCap); s2.house.bankroll = 1000000;
   const e2 = G.casBankAccrue(s2.w, s2.house, add(D1, 1));
   assert.strictEqual(e2.int, Math.floor(1000000 * C.houseCapPct / 100));
