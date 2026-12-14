@@ -5,7 +5,8 @@
 //  防刷：每個帳號每個遊戲日（台灣 05:00 換日）最多撿 perDay 次；同一個房間同一天只擲一次（沒撿到也算）；房間 id 要是 CELLAR 裡真的有的。
 //  記帳跟大禮包一樣：錢包的籌碼加、莊家（大家共用的那份）減，兩邊守恆；錢包的統計 st.finds（撿到幾次）、st.findChips（共幾枚）、st.chipsMax 一起更新。
 //  沒進過賭場的玩家：錢包不存在時 Functions 的 casWalletFix 會建一份新的（跟狀態列 peek 看到的開場數字一樣），所以第一次進賭場不會再多給一次，也不會少。
-//  錢包的欄位 cf：{ day, n 今天撿到幾次, rooms 今天擲過的房間 }；舊錢包沒有，這裡補。
+//  錢包的欄位 cellarFind：{ day, n 今天撿到幾次, rooms 今天擲過的房間 }；舊錢包沒有，這裡補。
+//  12-14 以前叫 cf，跟 12-11 的收支紀錄（cashflow.js 的 w.cf）撞名：撿到就整個交易失敗，沒撿到就把收支紀錄洗掉。cf 現在只給收支紀錄用。
 //  純函式：亂數用 RNG（測試可以換，也可以從參數 rnd 傳）；「今天」從參數來。籌碼不是錢，這裡沒有任何換成現實東西的路。
 // ================================================================
 import { NUM } from "../core/config.js";
@@ -21,8 +22,8 @@ const cfNum = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 export const casFindRoomOk = id => typeof id === "string" && id.length <= 40 && CELLAR.some(f => f.rooms.some(r => r.id === id));
 // 補欄位、換日歸零（壞資料也不丟錯）
 export function casFindFix(w, day) {
-  if (!cfBox(w.cf)) w.cf = { day, n: 0, rooms: [] };
-  const cf = w.cf;
+  if (!cfBox(w.cellarFind)) w.cellarFind = { day, n: 0, rooms: [] };
+  const cf = w.cellarFind;
   if (cf.day !== day) { cf.day = day; cf.n = 0; cf.rooms = []; }
   cf.n = Math.max(0, Math.floor(cfNum(cf.n)));
   cf.rooms = Array.isArray(cf.rooms) ? cf.rooms.filter(x => typeof x === "string").slice(0, 100) : [];

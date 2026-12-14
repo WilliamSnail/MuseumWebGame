@@ -205,4 +205,21 @@ function T9() {
   const bad = R.checkSwallow(Object.keys(src), f => src[f]);
   assert.deepStrictEqual(bad.map(b => b.split(":")[0]), ["shared/bad.js", "shared/bad2.js"], bad.join(" | "));
 }
+{ // 15. 錢包的欄位不撞名（12-14：w.cf）
+  const src = {
+    "shared/casino/a.js": "export function f(w, day) { if (!w.cf) w.cf = { day, n: 0 }; w.only = []; w.n = 1; }",
+    "shared/casino/b.js": "export function g(w) { if (w.cfc == null) { w.cf = []; return; } w.st = {}; w.n = 2; }",
+    "shared/casino/c.js": "// w.cf = []\nexport function h(w, house) { w.st = {}; house.cf = []; }",
+    "functions/shared/x.js": "w.cf = [];",
+    "shared/casino/d.js": "export function k(w) { w.q = w.q || {}; }",
+    "functions/casino/e.js": "const z = ctx => { ctx.w.q ||= []; };",
+  };
+  const ok = { st: { files: ["shared/casino/b.js", "shared/casino/c.js"], why: "t" } };
+  const bad = R.checkWallet(names(src), mk(src), ok);
+  assert.strictEqual(bad.length, 2, bad.join("｜"));
+  assert.ok(bad[1].includes("w.q") && bad[1].includes("functions/casino/e.js:1"), "|| {}、||= 和 ctx.w 也要認得");
+  assert.ok(bad[0].includes("w.cf") && bad[0].includes("shared/casino/a.js:1") && bad[0].includes("shared/casino/b.js:1") && !bad[0].includes("c.js"));
+  assert.ok(R.checkWallet(names(src), mk(src), { st: { files: ["shared/casino/b.js"], why: "t" } }).some(b => b.includes("w.st")), "白名單以外多一個檔還是要報");
+  assert.ok(R.checkWallet(names(src), mk(src), { st: { files: ["shared/casino/b.js", "shared/casino/c.js", "shared/gone.js"], why: "t" } }).some(b => /gone\.js/.test(b)), "白名單裡沒用到的檔要報");
+}
 console.log("程式的規矩的測試都過了");

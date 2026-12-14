@@ -115,7 +115,8 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
   - functions 裡 import shared 一律寫 `../shared/…`（部署只上傳 functions/）。
 - `npm test` 的「資料夾的規矩」（`tools/check/repo_rules.cjs`）會擋：最上層、各資料夾第一層多出來的檔，數字結尾的檔名和資料夾名，docs 第二層、content 第一層、css、測試和模擬放錯地方，有 README 又另開索引，functions 的 import 指到外面，超過 1,200 行的程式檔（舊的兩支大檔只准變小），`web/src` 的 import 繞圈；`shared/` 的繞圈由 `tools/check/check_imports.cjs` 擋。暫存檔、PR 說明放 `.claude/` 或系統的暫存資料夾。
 - **新增存檔欄位、或新增玩家拿得到的東西，要在 `shared/social/pass_sources.js` 登記**（館友證有沒有跟上；不顯示的寫進 `tools/check/pass_gaps.json` 並寫原因）；補完缺漏就刪白名單那條（`npm run pass:check`，npm test 會擋）。
-- **名字只放一處**：餐車品項（`CAS_MENU`）、交代人（`TASK_GIVERS`）改名時，到 `tools/check/code_rules.cjs` 的 `RENAMES` 加一行「舊名 → 新名」，舊名出現在現役的程式和說明就會被擋（npm test 會擋）。
+- **名字只放一處**：餐車品項（`CAS_MENU`）、交代人（`TASK_GIVERS`）改名時，到 `tools/check/code_rules.cjs` 的 `RENAMES` 加一行「舊名 → 新名」（npm test 會擋舊名）。
+- **錢包欄位不撞名**：一個欄位只給一個功能用（npm test 會擋）。
 - **規矩要寫成檢查**（翊文 11-20，參考「把約束寫進程式碼，不是文件」）：AI 被糾正一次，先問「這能不能寫成檢查？」。能的就加進 `tools/check/`（小的規矩加進 `code_rules.cjs`）、配測試放 `test/tools/`、加進 `test/run_all.cjs`，並在上面那條規矩後面標「（npm test 會擋）」；不要只多寫一條規矩或存進記憶——那兩種漏了沒人知道，檢查漏了 CI 會紅。加檢查前先全掃現有程式，違規的修掉或列白名單（寫原因），不能讓 CI 一開就紅。
 - 工作副本用 `npm run wt -- --name 名字 --branch claude/主題` 開（放在 `.claude\worktrees\`；主資料夾叫 `main` 時放它旁邊的 `wt\`）。用完不用自己刪：上線成功後 `ship` 會在背景跑 `tools/dev/wt_clean.cjs` 收掉（只收已經併進 main、沒有改動的）；用 `--dir` 開在別處的不會自己收。
 - 自動流程失敗會寫進 GitHub issue「自動流程失敗通報」（`tools/check/actions_health.cjs`，每天 20:10）；看到就修，修好關掉。

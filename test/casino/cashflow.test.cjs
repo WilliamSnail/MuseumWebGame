@@ -62,5 +62,24 @@ T("沒開始記的錢包、壞資料不會壞", G => {
   assert.strictEqual(G.casCfView(w, D).list.length, 0);
 });
 
+T("跟地下撿籌碼一起用（12-14：兩邊都用 w.cf，撿到就整個交易失敗、沒撿到就洗掉收支紀錄）", G => {
+  const w = G.casWalletFix(G.casWalletNew(), D), house = G.casHouseFix(G.casHouseNew(), D).house;
+  const rooms = G.CELLAR.flatMap(f => f.rooms.map(r => r.id));
+  G.casCfStart(w, D, t0);
+  w.chips += 100; G.casCfMark(w, "job", D, t0);
+  const c0 = w.chips;
+  const hit = G.casCellarFind(w, house, rooms[0], D, () => 0); // 撿到
+  assert.ok(hit.ok && hit.found > 0);
+  G.casCfMark(w, "cellarFind", D, t0 + 1000);
+  assert.strictEqual(w.chips, c0 + hit.found);
+  assert.deepStrictEqual(Array.from(w.cf, r => [r.k, r.i]), [["job", 100], ["cellarFind", hit.found]]);
+  G.casCfStart(w, D, t0 + 2000);
+  assert.strictEqual(G.casCellarFind(w, house, rooms[1], D, () => 0.999999).found, 0); // 沒撿到
+  G.casCfMark(w, "cellarFind", D, t0 + 2000);
+  G.casCfStart(w, D, t0 + 3000); // 下一次碰到錢包：以前的紀錄還在，走過的房間也還記得
+  assert.strictEqual(w.cf.length, 2);
+  assert.ok(G.casCellarFind(w, house, rooms[0], D, () => 0).dup && G.casCellarFind(w, house, rooms[1], D, () => 0).dup);
+});
+
 console.log(`收支紀錄：${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
