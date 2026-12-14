@@ -1,0 +1,263 @@
+{
+  "day": 1,
+  "date": "2026-12-14",
+  "holiday": null,
+  "recap": "你前面那壹格空了。桌上的筆滾到你這邊，簽名欄旁邊是你的筆跡。",
+  "board": "文化部寄來平面圖。圖上兩間銀行，你走遍全館，只找到壹間。",
+  "boardImg": "museum_floorplan",
+  "books": [
+    {
+      "id": "1a",
+      "line": "w51-lamp",
+      "title": "值班紀錄的最後幾行",
+      "spine": "值班紀錄",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-prev-your-hand",
+      "pages": [
+        "值班紀錄停在上週。\n最後壹行是警衛的字：「燈留給你關。」\n底下空了三行。",
+        "第四行有字，不是他的：\n「他今天去排隊看了壹下。門沒鎖。」\n字很整齊，沒有寫日期。",
+        "外頭說選舉要打延長賽，大家都在等下壹場。\n館裡也在等。櫃台、餐車、號碼機前面，每個人都看過那件制服，沒有人開口。\n有人想問警衛去哪了。嘴張開，念出來的是壹個號碼。",
+        "館長室的抽屜，你上週拉開過。\n上週那張蓋「守」章的表還在，壓在上面。\n抽屜最底多壹張舊表：「前壹位」是你的筆跡，日期在你來之前。",
+        "你把那張表放回去，推上抽屜。\n推到底，裡面有東西輕輕敲了壹下。\n(你沒有再拉開)"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d1a",
+      "kind": "read",
+      "book": "1a",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "postman",
+      "says": "警衛的值班紀錄，我替他收著。最後幾行不是他的字，你先讀。",
+      "done": "讀完了？他的信箱今天是空的。我照樣把它擦了壹遍。"
+    },
+    {
+      "id": "d1b",
+      "kind": "show",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      },
+      "giver": "clerk",
+      "says": "特展掛了走廊那件制服。你去看，我在小帳上記壹筆。",
+      "done": "記好了，「制服，壹件」。底下那行，我沒有問。"
+    },
+    {
+      "id": "d1c",
+      "kind": "spot",
+      "room": "nightcorridor",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "number",
+      "says": "叫號：地下壹樓，值夜的走廊，壹位。",
+      "done": "叫號：下壹位。（沒有人應。走廊的燈，晃了壹下。）"
+    },
+    {
+      "id": "d1d",
+      "kind": "food",
+      "reward": {
+        "mood": 2
+      },
+      "giver": "hall",
+      "says": "今晚熱湯照人數盛。靠牆那壹杯是先盛好的，你別拿那杯。",
+      "done": "杯底那個數字？不是價錢。你喝你的，那杯放著就好。"
+    },
+    {
+      "id": "d1e",
+      "kind": "board",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "scale",
+      "says": "公佈欄貼了文化部的平面圖。信封我秤過，比壹張圖重。",
+      "done": "看過了？圖上多的那間銀行，我也去找了。秤不出它在哪。"
+    },
+    {
+      "id": "d1f",
+      "kind": "casino",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，號碼機前那排椅子今天都是溫的。你替我打壹手，只看牌。",
+      "done": "R。號碼機又叫了壹號，沒人應。那張單子我收著，明天給你看。"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [],
+  "show": {
+    "title": "燈自己在晃",
+    "intro": "這週的特展掛在值夜走廊的入口：牆上那件制服、地上那支還亮著的手電筒，和壹隻蹲在燈底下的佩佩。",
+    "works": [
+      {
+        "id": "s1a",
+        "frame": "dark",
+        "fx": [],
+        "san": "0/1D2",
+        "title": "掛著的制服",
+        "lines": [
+          "制服掛在走廊盡頭的牆上，帽子還戴著。",
+          "下襬底下，地板上有兩小團影子，離牆壹步。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#0c0f12'/>",
+          "<path d='M0 300 L70 150 L170 150 L240 300 Z' fill='#191d21'/>",
+          "<rect x='70' y='40' width='100' height='110' fill='#14181c'/>",
+          "<path d='M0 0 L70 40 L70 150 L0 300 Z' fill='#101317'/><path d='M240 0 L170 40 L170 150 L240 300 Z' fill='#101317'/>",
+          "<radialGradient id='glow' cx='50%' cy='40%' r='60%'><stop offset='0' stop-color='#d8c98a' stop-opacity='.35'/><stop offset='1' stop-color='#d8c98a' stop-opacity='0'/></radialGradient>",
+          "<ellipse cx='120' cy='110' rx='70' ry='90' fill='url(#glow)'/>",
+          "<circle cx='120' cy='48' r='3' fill='#6b6248'/>",
+          "<path d='M104 54 Q120 46 136 54 L134 62 L106 62 Z' fill='#232a3a'/><rect x='100' y='60' width='40' height='5' rx='2' fill='#1a2030'/>",
+          "<path d='M100 70 L140 70 L148 80 L144 132 L96 132 L92 80 Z' fill='#2b3346'/>",
+          "<path d='M92 80 L82 120 L90 122 L98 88 Z M148 80 L158 120 L150 122 L142 88 Z' fill='#262d3e'/>",
+          "<g fill='#c9b46a'><circle cx='120' cy='88' r='1.6'/><circle cx='120' cy='100' r='1.6'/><circle cx='120' cy='112' r='1.6'/></g>",
+          "<rect x='106' y='78' width='10' height='4' fill='#8a7b4a'/>",
+          "<g fill='#0a0c0e'><ellipse cx='111' cy='148' rx='7' ry='4'/><ellipse cx='129' cy='148' rx='7' ry='4'/></g>",
+          "<text x='18' y='288' font-size='11' fill='#7c8288' font-family='serif'>帽子還戴著。</text></svg>"
+        ]
+      },
+      {
+        "id": "s1b",
+        "frame": "wood",
+        "fx": [],
+        "title": "地上那支手電筒",
+        "lines": [
+          "手電筒躺在走廊中間，開關朝上，沒有人碰。",
+          "牆上的光圈往左、往右。數到第八下，停住。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#15120e'/>",
+          "<rect x='0' y='200' width='240' height='100' fill='#221c15'/>",
+          "<g fill='#f0dc96'><path d='M78 236 L20 70 L130 70 Z' opacity='.10'/><path d='M80 236 L60 60 L170 70 Z' opacity='.16'/><path d='M82 236 L110 60 L220 76 Z' opacity='.10'/></g>",
+          "<g fill='none' stroke='#f0dc96' stroke-width='1.5'><ellipse cx='75' cy='72' rx='30' ry='14' opacity='.25'/><ellipse cx='115' cy='66' rx='34' ry='15' opacity='.6'/><ellipse cx='165' cy='72' rx='30' ry='14' opacity='.25'/></g>",
+          "<g transform='rotate(-14 90 238)'><rect x='70' y='230' width='52' height='16' rx='4' fill='#3c3d40'/><rect x='62' y='227' width='12' height='22' rx='3' fill='#4b4c50'/><circle cx='62' cy='238' r='9' fill='#f6e7ad'/><rect x='96' y='226' width='8' height='4' fill='#7a2f22'/></g>",
+          "<g fill='#9a8a62' font-family='serif' font-size='9'><text x='20' y='160'>壹 貳 參 肆 伍 陸 柒 捌</text><text x='150' y='160' fill='#5a5040'>……</text></g>",
+          "<text x='18' y='288' font-size='11' fill='#b8a77c' font-family='serif'>沒有人去關。</text></svg>"
+        ]
+      },
+      {
+        "id": "s1c",
+        "frame": "plain",
+        "fx": [
+          "dust"
+        ],
+        "title": "燈底下的佩佩",
+        "lines": [
+          "牠蹲在值班室那盞燈的正下方，抬頭看。",
+          "燈往左，牠的頭往左；燈停了，牠沒有停。"
+        ],
+        "art": "frog",
+        "pick": {
+          "顏色": "綠",
+          "心情": "傷心",
+          "姿勢": "斯拉夫蹲"
+        }
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "nightcorridor",
+      "floor": 1,
+      "line": "w51-lamp",
+      "title": "值夜的走廊",
+      "hint": "去 B1 值夜的走廊，走到盡頭看看",
+      "clue": "c-uniform-feet",
+      "intro": "走廊盡頭，警衛的制服掛在牆上，帽子還戴著。制服底下，露出壹雙圓圓的小腳，腳跟貼著地。",
+      "lines": [
+        "你往前走了兩步。你的腳步聲停了，牠的沒有。",
+        "警衛留給你的那支手電筒，光自己晃了八下。停壹下。又九下。",
+        "(你沒有去關它)"
+      ],
+      "mood": null,
+      "color": "黑",
+      "choices": [
+        {
+          "label": "拿手電筒照制服底下",
+          "check": {
+            "type": "san",
+            "spec": "0/1D3"
+          },
+          "success": {
+            "text": "光照過去，小腳不見了。地板上留著兩小塊磨亮的地方，跟館長肖像底下那兩塊壹樣大。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "光照過去，那雙小腳還在。你低頭，自己的腳跟正壹點壹點貼到地上。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "數走廊上站著的人",
+          "check": {
+            "type": "skill",
+            "skill": "偵查",
+            "mod": 10
+          },
+          "success": {
+            "text": "你數了壹遍，只有你。制服的袖口晃了壹下，走廊上沒有風。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你數了走廊上站著的人，數完，有人還在數。數到你的時候，那個聲音停了壹拍。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "等號碼機叫號",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "大廳那台號碼機叫了壹號。走廊上沒有人應。制服的帽簷，往下低了壹點。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 3
+      }
+    }
+  ],
+  "market": [
+    {
+      "title": "島上鑄晶坊壹天跌回原地",
+      "line": "上週最後壹天，島上的攤位整排往下，鑄晶坊領頭，這陣子爬上去的壹口氣還回去。",
+      "tone": "down",
+      "ref": [
+        "islandforge"
+      ]
+    },
+    {
+      "title": "夜裡又爬回來壹截",
+      "line": "白天跌完，夜裡那壹盤又爬回來壹截。大家說，帳要等明天開門再對。",
+      "tone": "up",
+      "ref": [
+        "nightindex"
+      ]
+    },
+    {
+      "title": "綠眼顯卡跌破又站回",
+      "line": "綠眼顯卡盤中往下鑽，有人接住，收的時候反而往上。深夜也有人在看。",
+      "tone": "up",
+      "ref": [
+        "greeneye"
+      ]
+    }
+  ],
+  "real": [
+    "新北的耶誕城點著燈，晚上有演唱會。"
+  ],
+  "casino": {
+    "note": "號碼機前那排椅子，今天每張都是溫的。叫了壹號，沒有人應。"
+  }
+}
