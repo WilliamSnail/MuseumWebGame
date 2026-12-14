@@ -9,4 +9,6 @@ export const MAP_SPOTS = [{"id":"m-alley","name":"巷口","layer":"L1","from":"2
 {"id":"m-seals","name":"別的館的章（霧）","layer":"L2","from":"2026-12-06","x":50,"y":10,"icon":"pin","line":"霧裡浮著壹枚章，形狀跟往來欄那枚空心的壹樣。","npc":[],"need":"c-borrowed-stamp"},
 {"id":"m-bell","name":"小鈴（巷口路燈）","layer":"L1","from":"2026-12-11","x":22,"y":74,"icon":"pin","line":"小鈴自己響了八聲，第九聲沒等到。","npc":["v-bell"]},
 {"id":"m-page","name":"壹頁（頁眉分冊號）","layer":"L4","from":"2026-12-11","x":50,"y":3,"icon":"pin","line":"撿到壹頁，頁眉的冊號大得像寫錯。","npc":[]},
-{"id":"m-sluice","name":"水閘","layer":"L2","from":"2026-12-11","x":78,"y":50,"icon":"pin","line":"水閘開到第八格就停，停壹下才肯走。","npc":["v-ferry"]}];
+{"id":"m-sluice","name":"水閘","layer":"L2","from":"2026-12-11","x":78,"y":50,"icon":"pin","line":"水閘開到第八格就停，停壹下才肯走。","npc":["v-ferry"]},
+{"id":"m-cafe","name":"咖啡店","layer":"L1","from":"2026-12-14","x":18,"y":66,"icon":"pin","line":"咖啡店的吊燈，跟館裡壹起晃了八下。","npc":["c-cafe","v-poet","v-student"]},
+{"id":"m-carver","name":"阿鑿的店","layer":"L1","from":"2026-12-14","x":36,"y":60,"icon":"pin","line":"阿鑿刻名牌，刻到名字那格，刀就下不去。","npc":["v-carver"]}];
