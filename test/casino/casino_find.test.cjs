@@ -28,7 +28,7 @@ T("撿到：籌碼加、莊家減、統計對得上", G => {
   assert.strictEqual(w.chips, c0 + C.min); assert.strictEqual(house.bankroll, h0 - C.min);
   assert.strictEqual(w.st.finds, 1); assert.strictEqual(w.st.findChips, C.min);
   assert.strictEqual(w.st.chipsMax, c0 + C.min);
-  assert.strictEqual(w.cf.n, 1); eq(w.cf.rooms, [rooms(G)[0]]);
+  assert.strictEqual(w.cellarFind.n, 1); eq(w.cellarFind.rooms, [rooms(G)[0]]);
   assert.strictEqual(w.chips + house.bankroll, c0 + h0, "兩邊加起來不變");
 });
 T("機率邊界：亂數剛好等於 chance 算沒撿到，比它小一點算撿到", G => {
@@ -43,7 +43,7 @@ T("沒撿到：不動籌碼和莊家，但記下這個房間（不能重擲）�
   const r = G.casCellarFind(w, house, rs[0], D1, MISS);
   assert.ok(r.ok && r.found === 0);
   assert.strictEqual(w.chips, c0); assert.strictEqual(house.bankroll, h0); assert.strictEqual(w.st.finds, 0);
-  assert.strictEqual(w.cf.n, 0); eq(w.cf.rooms, [rs[0]]);
+  assert.strictEqual(w.cellarFind.n, 0); eq(w.cellarFind.rooms, [rs[0]]);
   const again = G.casCellarFind(w, house, rs[0], D1, HIT); // 同一間不能再擲
   assert.ok(!again.ok && again.dup); assert.strictEqual(w.chips, c0);
 });
@@ -65,10 +65,10 @@ T("數量在範圍內、是 step 的倍數；最小、最大的亂數剛好到�
 T("一天上限：撿滿 perDay 次後，換別的房間也不給；撿夠了不寫房間", G => {
   const C = G.NUM.casino.cellarFind, { w, house } = fresh(G), rs = rooms(G);
   for (let i = 0; i < C.perDay; i++) assert.ok(G.casCellarFind(w, house, rs[i], D1, HIT).found > 0);
-  const c = w.chips, n = w.cf.rooms.length;
+  const c = w.chips, n = w.cellarFind.rooms.length;
   const r = G.casCellarFind(w, house, rs[C.perDay], D1, HIT);
   assert.ok(!r.ok && r.capped);
-  assert.strictEqual(w.chips, c); assert.strictEqual(w.cf.rooms.length, n); assert.strictEqual(G.casFindLeft(w, D1), 0);
+  assert.strictEqual(w.chips, c); assert.strictEqual(w.cellarFind.rooms.length, n); assert.strictEqual(G.casFindLeft(w, D1), 0);
 });
 T("一個人把全部房間都走一遍，一天最多也只有 perDay 次", G => {
   const C = G.NUM.casino.cellarFind, { w, house } = fresh(G), c0 = w.chips;
@@ -82,7 +82,7 @@ T("換日（台灣 05:00，由呼叫的人給日期）：次數和房間都歸�
   assert.ok(G.casCellarFind(w, house, rs[C.perDay], D1, HIT).capped);
   const w2 = G.casWalletFix(JS(w), D2); // 隔天讀回來
   const r = G.casCellarFind(w2, house, rs[0], D2, HIT);
-  assert.ok(r.ok && r.found > 0); assert.strictEqual(w2.cf.n, 1); eq(w2.cf.rooms, [rs[0]]);
+  assert.ok(r.ok && r.found > 0); assert.strictEqual(w2.cellarFind.n, 1); eq(w2.cellarFind.rooms, [rs[0]]);
   assert.strictEqual(w2.st.finds, C.perDay + 1, "統計是累計的，不歸零");
   assert.strictEqual(G.casFindLeft(w2, D2), C.perDay - 1);
 });
@@ -92,24 +92,24 @@ T("同一天存進資料庫再讀回來，不重複算", G => {
   const back = G.casWalletFix(JS(w), D1);
   assert.ok(G.casCellarFind(back, house, rs[0], D1, HIT).dup);
 });
-T("舊錢包沒有 cf、沒有 st.finds：補欄位，不丟錯", G => {
-  const old = G.casWalletNew(); delete old.cf; delete old.st.finds; delete old.st.findChips;
+T("舊錢包沒有 cellarFind、沒有 st.finds：補欄位，不丟錯", G => {
+  const old = G.casWalletNew(); delete old.cellarFind; delete old.st.finds; delete old.st.findChips;
   const w = G.casWalletFix(JS(old), D1);
   assert.strictEqual(w.st.finds, 0); assert.strictEqual(w.st.findChips, 0);
   const r = G.casCellarFind(w, null, rooms(G)[0], D1, HIT);
   assert.ok(r.ok && r.found > 0 && w.st.finds === 1);
-  const old2 = G.casWalletNew(); delete old2.cf; delete old2.st;
+  const old2 = G.casWalletNew(); delete old2.cellarFind; delete old2.st;
   const w2 = G.casWalletFix(JS(old2), D1); // st 整個沒有也補得回來
   assert.ok(G.casCellarFind(w2, null, rooms(G)[0], D1, HIT).ok);
 });
-T("壞資料（cf 不是物件、n 是字串、rooms 混了數字）：不丟錯，當作沒有", G => {
+T("壞資料（cellarFind 不是物件、n 是字串、rooms 混了數字）：不丟錯，當作沒有", G => {
   for (const bad of [null, 5, "x", [], { day: D1, n: "abc", rooms: 7 }, { day: D1, n: -4, rooms: [1, null, "z"] }]) {
-    const { w, house } = fresh(G); w.cf = bad;
+    const { w, house } = fresh(G); w.cellarFind = bad;
     const r = G.casCellarFind(w, house, rooms(G)[0], D1, HIT);
     assert.ok(r.ok && r.found > 0, JSON.stringify(bad));
-    assert.ok(w.cf.n >= 1 && Array.isArray(w.cf.rooms));
+    assert.ok(w.cellarFind.n >= 1 && Array.isArray(w.cellarFind.rooms));
   }
-  const { w, house } = fresh(G); w.cf = { day: D1, n: 1e9, rooms: [] };
+  const { w, house } = fresh(G); w.cellarFind = { day: D1, n: 1e9, rooms: [] };
   assert.ok(G.casCellarFind(w, house, rooms(G)[0], D1, HIT).capped, "n 超大算撿夠了");
 });
 T("不認得的房間（空的、數字、物件、太長、story 的）都不給也不寫", G => {

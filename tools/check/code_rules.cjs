@@ -15,6 +15,8 @@
 //  12. 測試不寫真的 functions/shared/（12-01：幾支測試同時清空、重建它，fn_hash 讀到一半檔不見，ship 連兩次失敗）：test/ 裡不准直接跑 copy_shared、
 //      不准呼叫沒給資料夾的 fnHash()、不准用 functions/shared 的路徑；要打包結果用 test/tmp_dir.cjs 的 copyShared()。
 //  13. 行尾註解不准吞掉程式（12-05：行尾註解寫在中間，後面那條不然被一起註解掉，外匯排隊失敗的提示整段消失，語法照樣過、上線了）。
+//  15. 錢包的欄位一個名字只給一個功能用（12-14：地下撿籌碼和收支紀錄都用 w.cf，撿到籌碼就整個交易失敗）：shared/、functions/ 裡兩個檔都寫 `w.欄位 = {…}`／`[…]` 就報；
+//      真的是同一份資料的寫進 WALLET_SHARED 並說原因。
 // 用法：node tools/check/code_rules.cjs [--base origin/main] [--only 1,2,3,4,5]
 //   --base：第 4 項拿哪個版本當基準（CI 用 origin/main）；沒給就自動用 origin/main 和 HEAD 的共同祖先，找不到就跳過第 4 項。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs");
@@ -440,6 +442,38 @@ function checkFont(added, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 15. 錢包的欄位不撞名 ----------
+// 看 shared/、functions/ 裡 `w.欄位 = { … }`、`= [ … ]`、`= w.欄位 || { … }`、`||= { … }`（補欄位都是這樣寫；w、ctx.w 是錢包）。同一個欄位在兩個以上的檔補＝可能是兩個功能撞名。
+// 真的是同一份資料：列出所有檔和原因；多一個檔出現還是會報。
+const WALLET_SHARED = {
+  ach: { files: ["shared/casino/week.js", "shared/social/npcrel.js"], why: "同一份稱號清單：每週收藏和 NPC 交情都往裡面加" },
+  loan: { files: ["shared/casino/copy.js", "shared/stock/lev.js"], why: "同一份借券清單，兩邊補的形狀一樣" },
+  st: { files: ["shared/casino/find.js", "shared/casino/job.js"], why: "同一份統計，各加各的欄位" },
+  stk: { files: ["shared/stock/in.js", "shared/stock/out.js"], why: "同一份持股，館內和館外補的形狀一樣" },
+};
+const newBox = r => /^(Object|Array)Expression$/.test(r.type) || (r.type === "LogicalExpression" && newBox(r.right)) || (r.type === "ConditionalExpression" && (newBox(r.consequent) || newBox(r.alternate)));
+const isWallet = o => (o.type === "Identifier" && o.name === "w") || (o.type === "MemberExpression" && !o.computed && o.property.name === "w");
+function checkWallet(files, read = defaultRead, allow = WALLET_SHARED) {
+  const bad = [], at = new Map(); // 欄位 → Map(檔 → 行)
+  for (const f of files) {
+    if (!/^(shared|functions)\/.+\.js$/.test(f) || /^functions\/(shared|node_modules)\//.test(f)) continue;
+    walk(parse(read(f)), n => {
+      if (n.type !== "AssignmentExpression" || !["=", "||=", "??="].includes(n.operator) || !newBox(n.right)) return;
+      const l = n.left;
+      if (l.type !== "MemberExpression" || l.computed || !isWallet(l.object)) return;
+      const m = at.get(l.property.name) || new Map();
+      if (!m.has(f)) m.set(f, n.loc.start.line);
+      at.set(l.property.name, m);
+    });
+  }
+  for (const [k, m] of at) {
+    if (m.size < 2) continue;
+    const ok = allow[k] ? allow[k].files : [], extra = [...m].filter(([f]) => !ok.includes(f));
+    if (extra.length) bad.push(`錢包的欄位 w.${k} 在 ${m.size} 個檔裡各自建立（${[...m].map(([f, ln]) => f + ":" + ln).join("、")}）：兩個功能撞名會互相洗掉資料，換一個名字；真的是同一份資料才加進 tools/check/code_rules.cjs 的 WALLET_SHARED 並寫原因`);
+  }
+  for (const [k, v] of Object.entries(allow)) for (const f of v.files) if (!at.has(k) || !at.get(k).has(f)) bad.push(`WALLET_SHARED 的 ${k} 裡，${f} 已經沒有建立這個欄位了，從白名單拿掉`);
+  return bad;
+}
 // ---------- 主程式 ----------
 const CHECKS = {
   1: { name: "shared/ 是純函式", run: (files, o) => checkPure(files, o.read) },
@@ -455,6 +489,7 @@ const CHECKS = {
   12: { name: "測試不寫真的 functions/shared/", run: (files, o) => checkTestShared(files, o.read) },
   13: { name: "行尾註解沒有吞掉程式", run: (files, o) => checkSwallow(files, o.read) },
   14: { name: "新加的樣式不寫死字級（用 --type-*）", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 14 項跳過；CI 會跑）"); return []; } return checkFont(a, o.read); } },
+  15: { name: "錢包的欄位不撞名", run: (files, o) => checkWallet(files, o.read) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -473,4 +508,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkSwallow, checkTestShared, checkDocYi, checkFont, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
