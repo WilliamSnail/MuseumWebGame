@@ -67,7 +67,7 @@ import { casFxaCancel, casFxaOrder, casFxaSwap, casFxaSweep, casFxaTakeNotes, ca
 import { casFxaOn } from "../shared/stock/fxa_wallet.js";
 import { casFxaWaiting, casStockUsOld } from "../shared/stock/fxa_keep.js";
 import { casMfTouch, casMfWaiting } from "../shared/bank/house_fund.js";
-import { oldDays } from "../stock/archive.js";
+import { ohlcRead, oldDays } from "../stock/archive.js";
 import { casRiskSet } from "../shared/casino/risk.js";
 import { casAdvisorExtend, casAdvisorLetter } from "../shared/bank/advisor.js";
 import { MAIL_DAYS } from "../shared/social/mailbox.js";
@@ -661,6 +661,8 @@ export const casino = onCall(async req => {
     case "fx": if (String(d.op || "") === "chart") { const h = { }; casFxApply(h, await stocksFx()); return casFxChart(h, String(d.id || ""), String(d.tf || "line"), taipeiDay(now())); } return play(req, me, {}, ctx => actFx(ctx, d)); // 外匯（決定 0171）；chart 走勢圖只讀，不進交易
     case "fxm": return play(req, me, {}, ctx => actFxm(ctx, d)); // 外匯保證金帳戶（決定 0179）
     case "fxa": return play(req, me, {}, ctx => actFxa(ctx, d)); // 外資帳戶（決定 0177）
+    // 走勢圖的 7 日、30 日（12-15）：每天的開高低收，只讀 stocksDaily/{tw|us}，不碰錢包
+    case "stockHist": { const mk = d.mk === "us" ? "us" : d.mk === "tw" ? "tw" : null; if (!mk) return { ok: false, reason: "市場不對" }; return Object.assign({ ok: true, mk }, await ohlcRead(db(), mk)); }
     case "stock": return play(req, me, {}, ctx => actStock(ctx, d)); // 股票：買、賣（11-14） // 銀行廳打開時拿壹次（回答裡的 bankHall，每個賭場動作的回答也都有）
     case "advisor": return play(req, me, {}, ctx => actAdvisor(ctx, d)); // 還款專員：同意延期（決定 0093 第 3 件）
     case "risk": return play(req, me, {}, ctx => { const r = casRiskSet(ctx.w, d.answers, ctx.t); return r.ok ? shape(ctx, { risk: r.risk }) : no(r); }); // 投資人風險屬性問卷（只是好玩，不擋申購、不動錢）：伺服器自己重算分數，存進 w.risk（shared/casino/risk.js）

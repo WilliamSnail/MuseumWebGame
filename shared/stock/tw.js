@@ -148,6 +148,7 @@ export function twDocRoll(old, day, keep, serKeep) {
   if (old && typeof old === "object") {
     const fxOld = okPx(old.fx) ? old.fx : okPx(old.fxLast) ? old.fxLast : null; // 美股匯率：昨天用的，今天還沒抓到前先頂著
     doc.fxLast = fxOld;
+    if (old.ohlcDay) doc.ohlcDay = old.ohlcDay; // 每天的開高低收收到哪壹天（shared/stock/daily.js）
     doc.days = Object.assign({}, old.days);
     // close：那天最後壹次抓到的真實價（遊戲價「已經算進去」的那個），prev：真實前壹收盤；2.8h 每天開盤拉回要用
     if (old.day && old.openIdx != null && old.ser) {

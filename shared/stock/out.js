@@ -231,7 +231,7 @@ const stOkFx = v => typeof v === "number" && isFinite(v) && v >= 15 && v <= 60;
 export const stFxOf = r => (r && stOkFx(r.fx) ? r.fx : r && stOkFx(r.fxLast) ? r.fxLast : null);
 // 遊戲價 ＝ 這個倍數 × 真實價：台股 peg.tw；美股今天的匯率（H.fx），沒有就 peg.us。換股數的基準還是 stPegMult（固定），所以匯率變動只是價格漲跌、不換股數
 const stPxMult = (H, id) => (casFxaUsd(id) ? 1 : stockIsUs(id) ? (stOkFx(H.fx) ? H.fx : NUM.casino.stock.peg.us) : stPegMult(id)); // 美股改用美金以後遊戲價就是美金價
-const stPegMult = id => (stockIsTw(id) ? NUM.casino.stock.peg.tw : stockIsUs(id) ? NUM.casino.stock.peg.us : 0);
+export const stPegMult = id => (stockIsTw(id) ? NUM.casino.stock.peg.tw : stockIsUs(id) ? NUM.casino.stock.peg.us : 0);
 // 壹天最多拉回幾（小數）：2 × 手續費 − drag，小於來回手續費加 drag；手續費改了自動跟著降
 export const casStockPullMax = () => Math.max(0, 2 * NUM.casino.stock.feePct - NUM.casino.stock.drag) / 100;
 const stOkPx = v => typeof v === "number" && isFinite(v) && v > 0;
@@ -1002,7 +1002,9 @@ export function casStockSeen(w, house) {
 // 盤中那幾支的股價 ＝ 這個分鐘的價（今天開盤價 × rel），house.stk.tw／us 記今天的狀態和盤中每分鐘的價（畫面、掛單檢查用）。
 // 每次錢包被碰到、在 casStockRoll 之後呼叫；沒有資料或還沒換日就只更新狀態。純函式：t 從參數來。
 // 狀態 st：pre 開盤前、pending 開盤後等第壹個價（真實開盤價）、open、closed（收盤、超過 giveUp 分鐘沒抓到、週末假日）
-const stTwPx = (base, rel) => Math.max(NUM.casino.stock.floor, stPx(base * rel));
+// 那天的基準價（昨收）＝ 倍數 × 真實前壹收盤；美股改用美金後倍數是 1。盤中圖、每天的開高低收（daily.js）共用
+export function stDayBase(mk, id, prevReal, fx) { return Math.max(NUM.casino.stock.floor, stPx((mk === "us" ? (casFxaOn() ? 1 : fx) : stPegMult(id)) * prevReal)); }
+export const stTwPx = (base, rel) => Math.max(NUM.casino.stock.floor, stPx(base * rel));
 const MKT = { tw: { ids: TW_IDS, C: () => NUM.casino.stock.tw, idx: (t, day) => twIdx(t) }, us: { ids: US_IDS, C: () => NUM.casino.stock.us, idx: (t, day) => usIdx(t, day) } };
 export function casStockIntraApply(house, mk, data, day, t) {
   const C = NUM.casino.stock, M = MKT[mk], MC = M.C(), H = casStockHouseFix(house), T = H[mk], tw = data;
@@ -1030,7 +1032,7 @@ export function casStockIntraApply(house, mk, data, day, t) {
       const arr = cur.ser && cur.ser[id];
       let base = H.hist[day][id];
       if (C.direct && cur.prevReal && stOkPx(cur.prevReal[id])) { // 直接用真實價：基準 ＝ 倍數 × 真實前壹收盤，今天的漲跌 ＝ 真實的漲跌（同壹個前壹收盤）
-        base = Math.max(C.floor, stPx((mk === "us" ? (casFxaOn() ? 1 : fxOf(cur)) : stPegMult(id)) * cur.prevReal[id]));
+        base = stDayBase(mk, id, cur.prevReal[id], fxOf(cur));
         stPegDirect(H, id, base, H.hist[day][id], stPegMult(id)); // 換日時沒有真實價（第壹次、休市），第壹次開盤才換比例
         H.hist[day][id] = base; H.prev[id] = base;
       }
@@ -1047,7 +1049,7 @@ export function casStockIntraApply(house, mk, data, day, t) {
     const r = rec(d);
     if (!r || r.openIdx == null || !r.ser) continue;
     T.past[d] = {}; T.pastFrom[d] = r.openIdx; T.pastBase[d] = {};
-    for (const id of M.ids) { const b = C.direct && r.prev && stOkPx(r.prev[id]) ? Math.max(C.floor, stPx((mk === "us" ? (casFxaOn() ? 1 : fxOf(r)) : stPegMult(id)) * r.prev[id])) : H.hist[d][id]; if (Array.isArray(r.ser[id]) && b > 0) { T.past[d][id] = r.ser[id].slice(r.openIdx).map(x => stTwPx(b, x)); T.pastBase[d][id] = b; } }
+    for (const id of M.ids) { const b = C.direct && r.prev && stOkPx(r.prev[id]) ? stDayBase(mk, id, r.prev[id], fxOf(r)) : H.hist[d][id]; if (Array.isArray(r.ser[id]) && b > 0) { T.past[d][id] = r.ser[id].slice(r.openIdx).map(x => stTwPx(b, x)); T.pastBase[d][id] = b; } }
   }
   if (mk === "us" && casFxaOn()) { // 停盤的分鐘（排換匯成交的美股單要看）；搬家前的歷史價照那天的匯率修正
     T.halt = cur && cur.halt ? Object.assign({}, cur.halt) : {}; T.pastHalt = {};
