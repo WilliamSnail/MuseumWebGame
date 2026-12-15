@@ -40,5 +40,16 @@ T("另存的一天（stocksUsDays、stocksFxDays，整包字串）小於 1 MiB �
   for (const [name, r] of [["us", us], ["fx", fx]]) { const kb = Buffer.byteLength(JSON.stringify(r)) / 1024; assert.ok(kb < 1024 * 0.8, name + " 另存一天約 " + Math.round(kb) + " KB"); }
 });
 
+T("每天的開高低收（stocksDaily，整包字串）留滿也小於 1 MiB 的八成（12-15）", () => {
+  for (const mk of ["us", "tw"]) {
+    const ids = mk === "us" ? G.US_IDS : G.TW_IDS, nb = Math.ceil((G.NUM.casino.stock[mk].len + 1) / G.dailyBarMin(mk)), q = [12345.67, 12399.99, 12300.01, 12345.68];
+    const A = { days: {}, bars: {} };
+    for (let d = 0; d < G.DAILY_KEEP; d++) A.days["day" + d] = Object.fromEntries(ids.map(id => [id, q]));
+    for (let d = 0; d < G.BARS_KEEP; d++) A.bars["day" + d] = Object.assign({ w: G.dailyBarMin(mk) }, Object.fromEntries(ids.map(id => [id, Array.from({ length: nb }, (_, b) => [b].concat(q))])));
+    const kb = Buffer.byteLength(JSON.stringify({ data: JSON.stringify(A) })) / 1024;
+    assert.ok(kb < 1024 * 0.8, mk + " 留滿約 " + Math.round(kb) + " KB");
+  }
+});
+
 console.log(`${pass} passed, ${fail} failed（行情文件的上限）`);
 process.exit(fail ? 1 : 0);
