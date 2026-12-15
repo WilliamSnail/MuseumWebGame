@@ -1,0 +1,298 @@
+{
+  "day": 2,
+  "date": "2026-12-15",
+  "holiday": null,
+  "recap": "制服掛在走廊上，底下有壹雙小腳。舊表的「前壹位」是你寫的。",
+  "board": "投票今晚收。櫃台那塊空名牌，還在等。櫃台旁蹲著壹隻等開票。牠沒有票。",
+  "boardImg": "museum_floorplan",
+  "books": [
+    {
+      "id": "2a",
+      "line": "w51-lamp",
+      "title": "新館長的帳",
+      "spine": "新館長的帳",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-blank-name-cell",
+      "pages": [
+        "店員把帳從櫃台底下拿出來。\n封面寫著「新館長」，底下沒有名字。\n他說這本壹直記到今天。",
+        "前面幾頁你認得。\n上週那行 4729，旁邊蓋著「已點」。\n館長椅子那張表，簽名欄旁邊那半行，是你的筆跡。",
+        "外頭在吵壹張紙該不該有人簽。\n簽名欄空著，兩邊都說自己照規矩。\n館裡沒有人吵。這本帳的簽名欄，也空著。",
+        "再往後，是你做過的每壹隻佩佩、看過的每壹幅畫。\n壹行壹行，字很整齊。\n每壹行最後都打了勾，勾是你的手勢。",
+        "翻到底，有壹格在等人。紙是溫的。\n(你把帳闔上的時候，很小心，沒有壓到那壹格)"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d2a",
+      "kind": "read",
+      "book": "2a",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "clerk",
+      "says": "店員翻到那壹格：「新館長的帳。名字欄，你自己看。」",
+      "done": "看完了？我沒有問你看到什麼。小帳上，今天這壹行我也沒寫。"
+    },
+    {
+      "id": "d2b",
+      "kind": "show",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      },
+      "giver": "postman",
+      "says": "今天的特展掛了那本帳的最後壹頁。信封上寄件人那欄，也是空的。",
+      "done": "看過了？我把信箱擦了壹遍。投信口裡有壹點溫溫的，像剛有人伸手進去過。"
+    },
+    {
+      "id": "d2c",
+      "kind": "spot",
+      "room": "blankplate",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "number",
+      "says": "叫號：地下壹樓，櫃台，壹位。",
+      "done": "叫號：下壹位。（櫃台前沒有人站起來。號碼機多吐了壹張，空白的。）"
+    },
+    {
+      "id": "d2d",
+      "kind": "casino",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，昨天那疊沒人應的號碼單在這。你打壹手，我順便把籌碼核壹遍。",
+      "done": "R。籌碼對了。我數到最後，多念了壹次你的編號。這個不算籌碼。"
+    },
+    {
+      "id": "d2e",
+      "kind": "make",
+      "need": {
+        "顏色": "綠"
+      },
+      "reward": {
+        "mood": 2
+      },
+      "giver": "hall",
+      "says": "今晚開票前，做壹隻綠的。靠牆那壹杯我還放著，你別拿。",
+      "done": "做好了？那杯底的數字，跟你帳上那壹格是同壹個。我不說，你也別念。"
+    },
+    {
+      "id": "d2f",
+      "kind": "sign",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "scale",
+      "says": "去簽個到。簽到簿我秤過，今天比昨天重壹點。",
+      "done": "簽好了？我再秤壹次。多出來的那壹點，跟壹個名字差不多重。"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [
+    {
+      "task": "w2",
+      "words": "外頭在吵壹張紙該不該有人簽；帳上那壹格的名字欄，今天還空著，筆也還沒蓋。"
+    }
+  ],
+  "show": {
+    "title": "帳的最後壹頁",
+    "intro": "今天的特展只掛三樣東西：那本帳的最後壹頁、櫃台上那塊空名牌，和壹隻蹲在票箱旁邊的佩佩。",
+    "works": [
+      {
+        "id": "s2a",
+        "frame": "wood",
+        "fx": [],
+        "san": "0/1D4",
+        "title": "最後壹頁",
+        "lines": [
+          "帳的最後壹頁。最後壹行的編號是 4729，名字欄空著。",
+          "旁邊那支筆沒有蓋。筆尖朝著你站的地方。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#2a2119'/>",
+          "<rect x='26' y='22' width='188' height='256' fill='#e8dcc0'/>",
+          "<g stroke='#b9a985' stroke-width='1'><line x1='26' y1='60' x2='214' y2='60'/><line x1='26' y1='92' x2='214' y2='92'/><line x1='26' y1='124' x2='214' y2='124'/><line x1='26' y1='156' x2='214' y2='156'/><line x1='26' y1='188' x2='214' y2='188'/><line x1='26' y1='220' x2='214' y2='220'/><line x1='86' y1='40' x2='86' y2='252'/><line x1='182' y1='40' x2='182' y2='252'/></g>",
+          "<g font-family='serif' font-size='12' fill='#4a3b28'><text x='34' y='54'>編號</text><text x='96' y='54'>名字</text><text x='188' y='54'>點</text>",
+          "<text x='34' y='84'>4101</text><text x='96' y='84'>王　某</text><text x='190' y='84'>✓</text>",
+          "<text x='34' y='116'>4377</text><text x='96' y='116'>李　某</text><text x='190' y='116'>✓</text>",
+          "<text x='34' y='148'>4615</text><text x='96' y='148'>陳　某</text><text x='190' y='148'>✓</text>",
+          "<text x='34' y='180'>4728</text><text x='96' y='180'>（守）</text><text x='190' y='180'>✓</text></g>",
+          "<rect x='27' y='190' width='186' height='29' fill='#f3e3b0' opacity='.7'/>",
+          "<text x='34' y='212' font-family='serif' font-size='13' fill='#2b1f12' font-weight='bold'>4729</text>",
+          "<g transform='rotate(-28 150 240)'><rect x='104' y='236' width='80' height='7' rx='3' fill='#1d1f24'/><path d='M104 236 L92 239.5 L104 243 Z' fill='#b08d3a'/></g>",
+          "<rect x='176' y='262' width='24' height='8' rx='3' fill='#1d1f24' transform='rotate(12 188 266)'/>",
+          "<text x='34' y='270' font-size='10' fill='#7a6648' font-family='serif'>名字欄：</text></svg>"
+        ]
+      },
+      {
+        "id": "s2b",
+        "frame": "dark",
+        "fx": [
+          "shadow"
+        ],
+        "title": "櫃台上的空名牌",
+        "lines": [
+          "名牌正面什麼都沒有。背面兩道掛繩的印子。",
+          "(你沒有伸手去量，那個寬度你知道)"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><rect width='240' height='300' fill='#100d0a'/>",
+          "<radialGradient id='lamp' cx='50%' cy='35%' r='55%'><stop offset='0' stop-color='#e9c77a' stop-opacity='.4'/><stop offset='1' stop-color='#e9c77a' stop-opacity='0'/></radialGradient>",
+          "<rect width='240' height='300' fill='url(#lamp)'/>",
+          "<path d='M0 190 L240 190 L240 300 L0 300 Z' fill='#3a2617'/><rect x='0' y='184' width='240' height='8' fill='#57391f'/>",
+          "<path d='M84 86 Q120 40 156 86' fill='none' stroke='#6b5a3e' stroke-width='2' stroke-dasharray='3 3'/>",
+          "<rect x='70' y='88' width='100' height='58' rx='4' fill='#b89448'/><rect x='76' y='94' width='88' height='46' rx='2' fill='#cfae62'/>",
+          "<g fill='#8a6a2c' opacity='.8'><rect x='86' y='92' width='6' height='3'/><rect x='148' y='92' width='6' height='3'/></g>",
+          "<ellipse cx='120' cy='188' rx='64' ry='5' fill='#000' opacity='.45'/>",
+          "<g fill='#0a0806'><ellipse cx='196' cy='182' rx='9' ry='5'/><ellipse cx='214' cy='182' rx='9' ry='5'/></g>",
+          "<text x='18' y='280' font-size='11' fill='#b29a6c' font-family='serif'>還在等。</text></svg>"
+        ]
+      },
+      {
+        "id": "s2c",
+        "frame": "plain",
+        "fx": [],
+        "title": "票箱旁邊那壹隻",
+        "lines": [
+          "牠蹲在票箱旁邊，腳跟貼地，抬頭看投票口。",
+          "牠沒有票。(你把自己的票捏緊了壹點)"
+        ],
+        "art": "frog",
+        "pick": {
+          "顏色": "綠",
+          "心情": "傷心",
+          "姿勢": "斯拉夫蹲"
+        }
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "blankplate",
+      "floor": 1,
+      "line": "w51-lamp",
+      "title": "空名牌的櫃台",
+      "hint": "去 B1 櫃台，看看那塊空名牌",
+      "clue": "c-ink-finger",
+      "intro": "櫃台上放著那塊空名牌，掛繩收在旁邊。新館長的帳攤開著，停在最後壹頁。",
+      "lines": [
+        "你的指頭上有墨。今天你沒有寫過字。",
+        "號碼機吐出壹張單子，上面沒有號碼。",
+        "(你把手指在褲子上擦了兩下。墨沒有掉，比剛才多了壹點)"
+      ],
+      "mood": null,
+      "color": "黃",
+      "choices": [
+        {
+          "label": "看名牌背面",
+          "check": {
+            "type": "san",
+            "spec": "0/1D3"
+          },
+          "success": {
+            "text": "背面兩道掛繩的印子，磨得發亮。印子之間的距離，你不用量。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你翻過來的時候，名牌是溫的。你放下它，脖子後面多了兩道很細的勒痕，不痛。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "照著墨跡對帳上那壹格",
+          "check": {
+            "type": "skill",
+            "skill": "偵查",
+            "mod": 10
+          },
+          "success": {
+            "text": "你指頭上的墨，跟最後那格編號的墨是同壹色。編號寫完，筆停在名字欄前面。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你對著那壹格比了比。抬起手，編號的最後壹筆被你帶走了，現在在你的指頭上。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "等號碼機叫號",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "號碼機叫了壹號。你沒有應。店員抬頭看了你壹眼，在小帳上點了壹個點。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 3
+      }
+    }
+  ],
+  "understand": [
+    {
+      "id": "u-m-you",
+      "need": [
+        "c-ledger-4729",
+        "c-chair-small-ring",
+        "c-prev-your-hand"
+      ],
+      "from": "帳上的 4729、簽名欄旁半行字和那張舊表",
+      "text": "帳上只有你沒有名字。翻到最後壹頁，有壹格寫著你的編號，名字欄空著。墨是你的。",
+      "hint": "還差的那條，在上週帳上的 4729、簽名欄旁那半行字，或抽屜最底的舊表",
+      "layer": "人",
+      "where": "B1 櫃台",
+      "san": "0/1D6",
+      "successAside": "(你沒有念出那個編號)",
+      "failAside": "(你記得自己敲過幾下。紙上多壹下)",
+      "keep": {
+        "name": "空白名牌",
+        "text": "正面什麼都沒有。背面有兩道掛繩的印子，摸起來是溫的。空白票是留給數的人的；這塊，是留給被數的。",
+        "on": "fail"
+      }
+    }
+  ],
+  "market": [
+    {
+      "title": "島上鑄晶坊開高走低",
+      "line": "壹開門整排往上衝，收的時候只留下壹小截。高低差了壹大段，大家說帳還沒對完。",
+      "tone": "up",
+      "ref": [
+        "islandforge"
+      ]
+    },
+    {
+      "title": "紅爪晶片壹天爬回來",
+      "line": "前壹天跌得最深的晶片攤，週末前壹口氣爬回來，綠眼顯卡跟在後面。",
+      "tone": "up",
+      "ref": [
+        "redclaw",
+        "greeneye"
+      ]
+    },
+    {
+      "title": "全城大盤壹週往下",
+      "line": "壹整週算下來，全城大盤還是往下。夜光那盤爬回壹點，帳面沒有補齊。",
+      "tone": "down",
+      "ref": [
+        "bigindex",
+        "nightindex"
+      ]
+    }
+  ],
+  "real": [
+    "台中的耶誕嘉年華昨天點燈，傍晚亮到晚上十點。"
+  ],
+  "casino": {
+    "note": "荷官把那疊沒人應的號碼單攤開。最上面那張，號碼跟你的編號壹樣。荷官沒念，把它壓在籌碼底下。"
+  }
+}
