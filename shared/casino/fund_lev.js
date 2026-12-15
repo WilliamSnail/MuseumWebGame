@@ -65,11 +65,18 @@ export function casFundExposure(L, house) {
 }
 const flSum = (L, key, skip) => Object.entries(flBox(L.lv) ? L.lv : {}).reduce((a, [uid, x]) => a + (uid === skip ? 0 : flF(x && x[key])), 0);
 const flMaxK = L => Object.values(flBox(L.lv) ? L.lv : {}).reduce((a, x) => Math.max(a, flN(x && x.k)), 0);
+// 莊家的複本：JSON 複製會丟掉藏起來的欄位（_fx 即時匯率、_usOld 美股舊日子，用 defineProperty 掛上、不寫進文件），要另外接回去。
+//  12-15：漏接 _fx，有人做高、放空基金之後，經理人買賣美股在複本試的那次一律「匯率沒有更新」
+function flHouseCopy(house) {
+  const h2 = JSON.parse(JSON.stringify(house));
+  for (const k of Object.getOwnPropertyNames(house)) if (!Object.prototype.propertyIsEnumerable.call(house, k)) Object.defineProperty(h2, k, { value: house[k], enumerable: false, configurable: true, writable: true });
+  return h2;
+}
 // 經理人下單的護欄：做完之後「曝險 × 持有人最高倍數」超過上限、而且比原本高，就擋。run(w, house) 做真正的下單
 export function casFundLeadGuard(w, house, run) {
   const L = casCopyFix(w).lead, k = L ? flMaxK(L) : 0;
   if (!k) return run(w, house);
-  const w2 = JSON.parse(JSON.stringify(w)), h2 = JSON.parse(JSON.stringify(house)), before = casFundExposure(L, house);
+  const w2 = JSON.parse(JSON.stringify(w)), h2 = flHouseCopy(house), before = casFundExposure(L, house);
   const r = run(w2, h2);
   if (!r.ok) return r;
   const after = casFundExposure(casCopyFix(w2).lead, h2);

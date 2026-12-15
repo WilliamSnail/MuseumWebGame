@@ -109,6 +109,18 @@ T("經理人護欄：有人開 3 倍時，不能再開槓桿把曝險拉高", G 
   assert.ok(!r.ok, "擋");
   assert.ok(G.casFundLeadGuard(s.lead, s.house, () => ({ ok: true })).ok, "不增加曝險的照做");
 });
+T("經理人護欄先在複本試：複本也看得到即時匯率（12-15 有人做高基金後，經理人買賣美股都被「匯率沒有更新」擋）", G => {
+  const s = entered(G, "long", 3, 1000000);
+  const ms = at(5), fx = G.fxDocTick(null, G.fxFromQuotes({ USDTWD: 32, USDJPY: 160, EURUSD: 1.08 }, { t: { USDTWD: ms, USDJPY: ms, EURUSD: ms } }), ms);
+  G.casFxApply(s.house, fx);
+  assert.ok(G.fxaUsdRate(s.house) > 0);
+  const seen = [];
+  const r = G.casFundLeadGuard(s.lead, s.house, (w, h) => { seen.push(G.fxaUsdRate(h)); return { ok: true }; });
+  assert.ok(r.ok);
+  assert.strictEqual(seen.length, 2, "先在複本試、再真的做");
+  assert.ok(seen.every(v => v > 0), "兩次都看得到匯率：" + JSON.stringify(seen));
+  assert.ok(!Object.keys(s.house).includes("_fx"), "匯率還是不寫進莊家文件");
+});
 T("經理人停掉基金：沒成交的退錢、部位排平倉、下一分鐘平", G => {
   const s = entered(G, "long", 2, 100000); assert.ok(s.open(s.h1, "long", 2, 50000, 2).ok);
   const c = s.h1.chips; G.casCopyLeadSet(s.lead, false, s.house, D);
