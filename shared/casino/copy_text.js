@@ -53,7 +53,6 @@ export const CAS_FUND = {
   lvOff: "基金做高和放空還沒開放。", lvDebt: "錢包欠著錢（負的或借款過期），先還清才能做高或放空。", lvBad: "看不懂要做多還是放空。", lvLong: "做高", lvShort: "放空",
   lvLev: "倍數最多 {max} 倍。", lvMin: "保證金最少 {n}。", lvLimit: "做高和放空的保證金合計最多 {n}。", lvMaxPos: "同一檔最多 {n} 筆。", lvNone: "沒有這一筆。",
   lvExposure: "這檔基金自己有開槓桿，曝險乘你的倍數不能超過 {max}；現在最多 {lev} 倍。", lvLongCap: "做高的總額度不能超過基金市值；你最多還能放 {n} 保證金。", lvShortCap: "放空的總額度不能超過經理人自己的單位市值；你最多還能放 {n} 保證金。",
-  lvLeadCap: "有人對你的基金開了 {k} 倍，你的曝險乘 {k} 不能超過 {max}。這筆開了會超過。",
   lvQueued: "排好了：{name} {side} {lev} 倍，保證金 {n}。等基金持有的市場開盤，照那時的淨值成交。", lvCloseQueued: "排好了：{name} 平倉，等基金持有的市場開盤成交。",
   lvDone: "{name} {side} {lev} 倍成交，淨值 {nav}，保證金 {n}（手續費 {fee}）。", lvFail: "{name} 的單沒成交，保證金退回：{why}",
   lvClosed: "{name} {side} {lev} 倍平倉，淨值 {nav}，賺賠 {pnl}（手續費 {fee}）。", lvLiq: "{name} {side} {lev} 倍被強制平倉，淨值 {nav}，賺賠 {pnl}（手續費 {fee}）。",

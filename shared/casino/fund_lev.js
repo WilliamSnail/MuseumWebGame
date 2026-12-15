@@ -6,7 +6,8 @@
 //    部位 ＝ { no, side, lev, margin 現在剩的保證金, im 開倉時的保證金, units 名目換成幾個單位, entry 進場淨值, day, night 過夜費算到哪天, chk: { d, i } }
 //  經理人的基金 L.lv[持有人 uid] ＝ { long, short（單位）, k 最高倍數 }：給三條上限用，每次成交、結算後照持有人的部位重算。
 //  開倉、平倉：跟申購贖回一樣等占基金 waitPct% 以上的市場開過盤，而且最早下一分鐘（擋舊價）。
-//  三條上限：基金曝險 × 做高倍數 ≤ max；做多總名目 ≤ 基金市值；放空總名目 ≤ 經理人自己的單位市值。
+//  三條上限（持有人開倉時看）：基金曝險 × 做高倍數 ≤ max；做多總名目 ≤ 基金市值；放空總名目 ≤ 經理人自己的單位市值。
+//  經理人下單不受持有人的倍數限制（12-15 翊文拿掉，決定 0199）。
 //  強平：剩下的保證金加浮動賺賠 ≤ 開倉保證金的 forcePct%。照每分鐘的淨值紀錄（fund_nav.js）補查，碰到之後用下一個紀錄的價。
 // ================================================================
 import { NUM } from "../core/config.js";
@@ -64,25 +65,6 @@ export function casFundExposure(L, house) {
   return eq > 0 ? (cySpot(L, house) + lev + fx) / eq : 0;
 }
 const flSum = (L, key, skip) => Object.entries(flBox(L.lv) ? L.lv : {}).reduce((a, [uid, x]) => a + (uid === skip ? 0 : flF(x && x[key])), 0);
-const flMaxK = L => Object.values(flBox(L.lv) ? L.lv : {}).reduce((a, x) => Math.max(a, flN(x && x.k)), 0);
-// 莊家的複本：JSON 複製會丟掉藏起來的欄位（_fx 即時匯率、_usOld 美股舊日子，用 defineProperty 掛上、不寫進文件），要另外接回去。
-//  12-15：漏接 _fx，有人做高、放空基金之後，經理人買賣美股在複本試的那次一律「匯率沒有更新」
-function flHouseCopy(house) {
-  const h2 = JSON.parse(JSON.stringify(house));
-  for (const k of Object.getOwnPropertyNames(house)) if (!Object.prototype.propertyIsEnumerable.call(house, k)) Object.defineProperty(h2, k, { value: house[k], enumerable: false, configurable: true, writable: true });
-  return h2;
-}
-// 經理人下單的護欄：做完之後「曝險 × 持有人最高倍數」超過上限、而且比原本高，就擋。run(w, house) 做真正的下單
-export function casFundLeadGuard(w, house, run) {
-  const L = casCopyFix(w).lead, k = L ? flMaxK(L) : 0;
-  if (!k) return run(w, house);
-  const w2 = JSON.parse(JSON.stringify(w)), h2 = flHouseCopy(house), before = casFundExposure(L, house);
-  const r = run(w2, h2);
-  if (!r.ok) return r;
-  const after = casFundExposure(casCopyFix(w2).lead, h2);
-  if (after * k > flC().max + 1e-6 && after > before + 1e-9) return { ok: false, reason: casFill(CAS_FUND.lvLeadCap, { k, max: flC().max }) };
-  return run(w, house);
-}
 // 這位持有人在這檔的部位，寫回經理人那邊
 function flSyncLead(L, hUid, h) {
   if (!flBox(L.lv)) L.lv = {};
