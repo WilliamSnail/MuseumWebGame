@@ -41,19 +41,25 @@ function issueBody(groups, total, win, runUrl, more) {
   return [head, ...rows, "", "查法：docs/操作/伺服器除錯.md。修好就關掉這則 issue。"].join("\n");
 }
 
+// 連不上（fetch 直接丟錯，不是伺服器回錯誤碼）就等一下再試，最多 3 次：12-15 部署完第一次跑就遇到一次 fetch failed，手動再跑就好了
+async function fetchRetry(url, opt, tries = 3, waitMs = 3000) {
+  for (let i = 1; ; i++) {
+    try { return await fetch(url, opt); } catch (e) { if (i >= tries) throw e; await new Promise(r => setTimeout(r, waitMs * i)); }
+  }
+}
 // 用服務帳號金鑰換 token（只要讀紀錄的權限）
 async function tokenOf(sa) {
   const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
   const now = Math.floor(Date.now() / 1000), aud = sa.token_uri || "https://oauth2.googleapis.com/token";
   const unsigned = b64({ alg: "RS256", typ: "JWT" }) + "." + b64({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/logging.read", aud, iat: now, exp: now + 600 });
   const sig = crypto.createSign("RSA-SHA256").update(unsigned).sign(sa.private_key).toString("base64url");
-  const r = await fetch(aud, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: unsigned + "." + sig }) });
+  const r = await fetchRetry(aud, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: unsigned + "." + sig }) });
   if (!r.ok) throw new Error("換不到 token：" + r.status + " " + (await r.text()).slice(0, 200));
   return (await r.json()).access_token;
 }
 async function readErrors(tok, projectId, win) {
   const filter = `timestamp>"${new Date(win.since).toISOString()}" AND timestamp<="${new Date(win.until).toISOString()}" AND (resource.type="cloud_run_revision" OR resource.type="cloud_function") AND severity>=ERROR`;
-  const r = await fetch("https://logging.googleapis.com/v2/entries:list", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+  const r = await fetchRetry("https://logging.googleapis.com/v2/entries:list", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
     body: JSON.stringify({ resourceNames: ["projects/" + projectId], filter, orderBy: "timestamp desc", pageSize: 300 }) });
   if (!r.ok) throw new Error("讀不到紀錄：" + r.status + " " + (await r.text()).slice(0, 200));
   const j = await r.json();
@@ -81,4 +87,4 @@ async function main(argv) {
 // 印出原因：fetch 連不上只會說 fetch failed，真正的原因（DNS、逾時、憑證）在 e.cause（12-15 第一次跑就只看到這句）
 const why = e => [e && e.message || String(e), e && e.cause && (e.cause.code || e.cause.message)].filter(Boolean).join("：");
 if (require.main === module) main(process.argv.slice(2)).catch(e => { console.log(why(e)); process.exitCode = 1; });
-module.exports = { maskLog, groupEntries, windowOf, issueBody, LAG_MS, FIRST_MS, MAX_MS };
+module.exports = { fetchRetry, maskLog, groupEntries, windowOf, issueBody, LAG_MS, FIRST_MS, MAX_MS };
