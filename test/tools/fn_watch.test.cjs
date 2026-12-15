@@ -36,5 +36,20 @@ assert.ok(body.includes("伺服器除錯.md"), body);
 // 訊息裡的反引號不弄壞 markdown
 assert.ok(!W.issueBody([{ t: "", fn: "f", msg: "a`b", n: 1 }], 1, { since: 0, until: 0 }, "", true).includes("a`b"));
 
-console.log("fn_watch：passed");
-process.exit(0);
+// 連不上就再試；試到第 3 次還不行才丟錯；伺服器回錯誤碼不重試（交給呼叫的人看 r.ok）
+(async () => {
+  const real = global.fetch;
+  let n = 0;
+  global.fetch = async () => { n++; if (n < 3) throw new Error("fetch failed"); return { ok: true }; };
+  assert.deepStrictEqual(await W.fetchRetry("u", {}, 3, 1), { ok: true });
+  assert.strictEqual(n, 3);
+  n = 0; global.fetch = async () => { n++; throw new Error("fetch failed"); };
+  await assert.rejects(W.fetchRetry("u", {}, 3, 1), /fetch failed/);
+  assert.strictEqual(n, 3);
+  n = 0; global.fetch = async () => { n++; return { ok: false, status: 500 }; };
+  assert.strictEqual((await W.fetchRetry("u", {}, 3, 1)).status, 500);
+  assert.strictEqual(n, 1);
+  global.fetch = real;
+  console.log("fn_watch：passed");
+  process.exit(0);
+})().catch(e => { console.error(e); process.exit(1); });
