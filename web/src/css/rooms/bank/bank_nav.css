@@ -134,6 +134,7 @@
 .bank-sv-cards dd small { display: block; font-size: var(--type-tiny, .6875rem); font-weight: 500; color: #A9B4C8; }
 .bank-chart-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
 .bank-chart-head .bank-sess { flex: 1 1 12em; margin: 0; }
+.bank-chart-head.range { flex-wrap: nowrap; } /* 1日／7日／30日在左、K 線／走勢線在右，同一排 */
 .screen.onescreen-room.bank-onescreen .bank-chart-head .bank-ctfs { display: flex; flex: none; gap: 2px; padding: 2px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 8px; background: #0F192B; }
 .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-chart-head .bank-ctfs .bank-ctf { height: 28px; min-height: 28px; padding: 0 10px; border: 0; border-radius: 6px; font-size: var(--type-small, .75rem); white-space: nowrap; }
 .bank-sv-ticket { display: grid; gap: 8px; }

@@ -14,7 +14,7 @@ const keyOf = (fn, d) => [fn, d && d.act, d && d.op].filter(Boolean).join(":");
 const MUTATING = new Set(["casino:econ", "casino:pack", "casino:job", "casino:cellarFind", "casino:used", "casino:signWeek", "casino:wkclaim", "casino:risk", "casino:tickets",
   "casino:giver:heard", "casinoHoldem:act", "casinoHoldem:buyin", "casinoHoldem:tick", "casinoHoldem:npcWho", "casinoHoldem:npcInvite", "casinoTable:npcWho", "casinoTable:npcInvite"]);
 // 只讀、但假資料是手寫在 mock_net.js 的（不是錄的）
-const HAND = new Set(["casino:fx:chart"]);
+const HAND = new Set(["casino:fx:chart", "casino:stockHist"]);
 // 桌子的後續動作（buyin、tick、npcWho）假伺服器回錄下來的那張桌子；其他一律「不處理」
 const TABLE_FOLLOW = /^(casinoHoldem|casinoTable):(buyin|tick|npcWho|npcInvite|act|join|bet|hit|stand|say|leave)$/;
 

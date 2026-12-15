@@ -26,7 +26,7 @@ import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadTitl
 import { closeAsk, inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, sellPer, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
 import { INT_HINT, allInt, isWide, lastInt, saveHead, savePhone, saveWide, loanWide, bondWide } from "./bank_save.js"; import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHead, fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
 import { actDone } from "../../panels/ui_story.js";
-import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { quickTicket, quoteCards, realBit, statCards, stockHead } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
+import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { histChart, rangeBar, rangeOf, rangeOn } from "./bank_stock_hist.js"; import { quickTicket, quoteCards, realBit, statCards, stockHead } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
 
 const fp = casPx; // 股價（小數兩位；決定 0108）
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
@@ -338,7 +338,9 @@ const haltText = (S, s) => (s.session && s.session.state !== "open" && SESS_TEXT
 // 虛線和紅綠（11-16 翊文：「改成昨天收盤」，照真實看盤軟體的「平盤／前收」）：盤中圖用昨天收盤（價 ÷（1＋今天漲跌））當基準，現在比昨收高畫紅、低畫綠，跟旁邊的漲跌％壹致；沒有漲跌資料才退回第壹點
 function chart(s) {
   // 11-17 翊文：「這個圖應該保留昨天股市結束之後的摺線圖吧?」：今天還沒有盤中的價（開盤前、等開盤價、休市）就畫伺服器給的上壹場（lastSession），基準是那天的昨收
-  const ss = s.session, ls = ss && ss.state !== "open" && !(s.intraday || []).length && s.lastSession && (s.lastSession.ser || []).length > 1 ? s.lastSession : null;
+  const ss = s.session;
+  if (ss && rangeOn(s) && rangeOf(s) !== "1d") return histChart(s, ss, chartTabs);
+  const ls = ss && ss.state !== "open" && !(s.intraday || []).length && s.lastSession && (s.lastSession.ser || []).length > 1 ? s.lastSession : null;
   const pts = (ls ? ls.ser : ss ? s.intraday : s.hist) || [];
   const W = 240, H = 56, pad = 4, slots = ss ? ss.slots : pts.length, off = ls ? ls.from : ss ? ss.offset : 0;
   let body = "", kInfo = null;
@@ -356,7 +358,8 @@ function chart(s) {
   const label = (ss ? (ss.state === "open" ? (ss.seg === "rest" ? `中間休息，這段不能買賣；夜盤 ${ss.nightAt} 開始。` : `${ss.seg === "post" ? `盤後（夜盤 ${ss.nightAt} 開始）` : ss.night ? `夜盤（盤前 ${ss.preAt}、正常盤 ${ss.reg} 開始）` : ss.pre ? `盤前（正常盤 ${ss.reg} 開始）` : "盤中"}，每${ss.step > 1 ? ` ${ss.step} ` : ""}分鐘更新壹次${ss.at ? `，最新 ${ss.at}` : ""}。`) : SESS_TEXT[ss.state](ss)) : "") + (ls ? `圖是上壹場（${ls.day.slice(5)}）的走勢。` : "") + (kInfo ? `K 線每根 ${kInfo.mins} 分。` : "");
   if (!body && !ss) return null;
   return h("div", { class: "bank-chartbox" },
-    ss ? h("div", { class: "bank-chart-head" }, h("p", { class: "bank-sess " + ss.state }, label), body ? chartTabs() : null) : null,
+    ss ? h("div", { class: "bank-chart-head" }, h("p", { class: "bank-sess " + ss.state }, label), body && !rangeOn(s) ? chartTabs() : null) : null,
+    ss && rangeOn(s) ? rangeBar(s, body ? chartTabs() : null) : null,
     h("div", { class: "bank-chart" + (ss && ss.state !== "open" ? " dim" : ""), role: "img", "aria-label": ss ? `走勢，${label}` : `走勢：從 ${fmt(pts[0])} 到 ${fmt(pts[pts.length - 1])}`, html: body ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${body}</svg>` : "" }, body ? null : h("p", { class: "bank-nochart" }, label)),
     axis);
 }

@@ -16,6 +16,7 @@ import FIX from "./mock/fixtures.json";
 import { copyMock } from "./mock/copy_mock.js";
 import { cashMock } from "./mock/cash_mock.js";
 import { fxmMock } from "./mock/fxm_mock.js";
+import { stockHistMock } from "./mock/stock_hist_mock.js";
 import { fxaMock, fxaStockMock, fxChartMock, fxMock, holdMock } from "./mock/fx_mock.js";
 
 export const MOCK_UID = "mock-me", MOCK_NICK = "測試館友";
@@ -134,6 +135,7 @@ export function mockCall(name, d = {}) {
   let r;
   if (name === "storyVote") return wait(250).then(() => voteAnswer(d));
   if (name === "casino" && d.act === "fx" && d.op === "chart") return wait(60).then(() => fxChartMock(d.id, d.tf)); // 外匯走勢圖（手寫的假資料）
+  if (name === "casino" && d.act === "stockHist") return wait(80).then(() => stockHistMock((((FIX.responses["casino:open"] || {}).bankHall || {}).stocks || {}).list, d.mk, voteParam("hist"))); // 股票 7日／30日（?mock&hist=few|none）
   if (name === "casinoCopy") return wait(60).then(() => apply(copyMock(FIX, voteParam("copy"), NOPE(mockKey(name, d)), d))); // 跟單（?mock&copy=none）
   if (name === "casino" && d.act === "giver" && !(key in FIX.responses) && giverAnswer(d)) return wait(30).then(() => giverAnswer(d));
   if (name === "casinoHoldem" && holdemMode()) r = holdemAnswer(holdemMode(), d);
