@@ -222,4 +222,23 @@ function T9() {
   assert.ok(R.checkWallet(names(src), mk(src), { st: { files: ["shared/casino/b.js"], why: "t" } }).some(b => b.includes("w.st")), "白名單以外多一個檔還是要報");
   assert.ok(R.checkWallet(names(src), mk(src), { st: { files: ["shared/casino/b.js", "shared/casino/c.js", "shared/gone.js"], why: "t" } }).some(b => /gone\.js/.test(b)), "白名單裡沒用到的檔要報");
 }
+{ // 16. 莊家不用 JSON 複製（12-15：基金護欄的複本沒有匯率）
+  const src = {
+    "shared/casino/a.js": "const h2 = JSON.parse(JSON.stringify(house));",
+    "functions/casino/b.js": "const x = 1;\nconst cp = JSON.parse(JSON.stringify(h || {}));",
+    "shared/casino/c.js": "const n = JSON.parse(JSON.stringify(h.npcLive || null)); const w2 = JSON.parse(JSON.stringify(w)); const h3 = copyKeepHidden(house);",
+    "functions/shared/d.js": "JSON.parse(JSON.stringify(house))",
+  };
+  const bad = R.checkHouseCopy(Object.keys(src), f => src[f]);
+  assert.deepStrictEqual(bad.map(b => b.split("：")[0]), ["shared/casino/a.js:1", "functions/casino/b.js:2"], bad.join(" | "));
+}
+{ // copyKeepHidden：藏起來的欄位接回去、還是不會被寫出去
+  const { load } = require("../load_shared.cjs"), G = load();
+  const h = { a: 1, b: { c: 2 } }; Object.defineProperty(h, "_fx", { value: { px: 1 }, enumerable: false, configurable: true, writable: true });
+  const c = G.copyKeepHidden(h);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(c)), { a: 1, b: { c: 2 } }, "藏起來的不寫出去");
+  assert.strictEqual(c._fx, h._fx, "藏起來的接回去");
+  c.b.c = 9; assert.strictEqual(h.b.c, 2, "其他欄位是新的一份");
+  assert.strictEqual(G.copyKeepHidden(null), null);
+}
 console.log("程式的規矩的測試都過了");

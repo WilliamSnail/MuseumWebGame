@@ -81,7 +81,7 @@ import { eventLive, eventsFromWeeks } from "../shared/story/events.js";
 import { storyAct } from "../shared/story/core.js";
 import { EVENT_WEEKS } from "../shared/events_data.js";
 import { CAS_WEEK_LIB } from "../shared/casino_week_data.js";
-import { setRng, taipeiDay } from "../shared/core/logic.js";
+import { copyKeepHidden, setRng, taipeiDay } from "../shared/core/logic.js";
 import { inbox, needMember, newId, now, rtdb, statusOf } from "../coop/party.js";
 import { TW_NAMES, TW_SYMBOLS, stocksTw, twSecret, twStale } from "../stock/tw.js";
 import { US_NAMES, US_SYMBOLS, stocksUs, usStale } from "../stock/us.js";
@@ -476,7 +476,7 @@ async function reportSnap(day) {
     // 這裡在複本上補算昨天的（只拿 npcs 欄位，不動錢、不寫回去）
     const yd = new Date(Date.parse(day + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
     if (!(house.npcs && house.npcs.day === yd)) {
-      try { const cp = JSON.parse(JSON.stringify(house)), sec = await twSecret(); casNpcSpend(cp, yd, sec, NPC_LIST, npcCounters(cp.npcc)); if (cp.npcs && cp.npcs.day === yd) snap.house.npcs = casBookSnap([], cp, 0, day).house.npcs; } catch (e) { console.warn("reportSnap npcs", e && e.message); }
+      try { const cp = copyKeepHidden(house), sec = await twSecret(); casNpcSpend(cp, yd, sec, NPC_LIST, npcCounters(cp.npcc)); if (cp.npcs && cp.npcs.day === yd) snap.house.npcs = casBookSnap([], cp, 0, day).house.npcs; } catch (e) { console.warn("reportSnap npcs", e && e.message); }
     }
     snap.house.econUp = casEconUpcoming(ECON_EVENTS, day); // 要提前公告的劇情經濟事件（日報寫）
     snap.house.festUp = casInFestUp(FEST_DAYS, day); // 預告的活動（日報寫「幾號某店可能舉辦…」）
@@ -495,7 +495,7 @@ async function writeEcon(doc, day) {
     if (h.econ && h.econ.day === day && h.econ.ext && h.econ.ext.day === yd && h.econ.world && h.econ.books && h.econ.led0) return; // 今天已經寫好了（日報別人先建、這個實例第壹次看到時才會走到這裡）
     if (fxDoc) casFxApply(h, fxDoc);
     let snapN = (doc.snap.house && doc.snap.house.npcs) || null;
-    if (!(snapN && snapN.day === yd)) { try { const cp = JSON.parse(JSON.stringify(h)); casNpcSpend(cp, yd, sec, NPC_LIST, npcCounters(cp.npcc)); if (cp.npcs && cp.npcs.day === yd) snapN = casBookSnap([], cp, 0, day).house.npcs; } catch (e) { console.warn("writeEcon npcs", e && e.message); } } // 日報是唯讀、不換日：昨天的 npcs 可能還沒結算，在複本上補算
+    if (!(snapN && snapN.day === yd)) { try { const cp = copyKeepHidden(h); casNpcSpend(cp, yd, sec, NPC_LIST, npcCounters(cp.npcc)); if (cp.npcs && cp.npcs.day === yd) snapN = casBookSnap([], cp, 0, day).house.npcs; } catch (e) { console.warn("writeEcon npcs", e && e.message); } } // 日報是唯讀、不換日：昨天的 npcs 可能還沒結算，在複本上補算
     // 銀行廳的財報頁也讀這裡（shared/casino/gdp.js 的 casBankEcon）：多存每天的 GDP、成長率、昨天發生的事、最熱鬧的那件
     const A = doc.diff.act || {}, g = doc.gdp;
     // 館外來的人（11-15，翊文：「昨天發生的事也沒有變，不是應該有很多npc跟散客了嗎」）：有名字的旅客、散客、他們帶進館的籌碼（shared/npc/spend.js 的 house.npcs，日報那兩行也是讀這個）
@@ -565,7 +565,7 @@ export const casino = onCall(async req => {
       const id = typeof d.id === "string" && d.id.length <= 40 ? d.id : "";
       if (!id || !NPC_LIST.some(x => x && x.id === id && x.kind !== "trace")) return { ok: true, card: null };
       const t = now(), day = taipeiDay(t), sec = await twSecret(), hs = await houseRef().get(), h = hs.exists ? parse(hs) : null, counters = npcCounters(h && h.npcc);
-      const house = JSON.parse(JSON.stringify(h || {})); // 複本
+      const house = copyKeepHidden(h || {}); // 複本
       if (h) { house.reviews = []; casNpcLive(house, day, t, sec, NPC_LIST, counters); } // 今天到了的幾站（byNpc）結到現在；不寫回去
       const card = npcCardView(id, { day, nowMs: t, secret: sec, list: NPC_LIST, counters, house });
       // 好感度（旅客才有；只讀玩家自己的錢包，沒錢包就是 0）：給畫面畫等級和進度條

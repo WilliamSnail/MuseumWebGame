@@ -17,6 +17,8 @@
 //  13. 行尾註解不准吞掉程式（12-05：行尾註解寫在中間，後面那條不然被一起註解掉，外匯排隊失敗的提示整段消失，語法照樣過、上線了）。
 //  15. 錢包的欄位一個名字只給一個功能用（12-14：地下撿籌碼和收支紀錄都用 w.cf，撿到籌碼就整個交易失敗）：shared/、functions/ 裡兩個檔都寫 `w.欄位 = {…}`／`[…]` 就報；
 //      真的是同一份資料的寫進 WALLET_SHARED 並說原因。
+//  16. 莊家不用 JSON 複製（12-15：基金護欄用 JSON 複製莊家試算，藏起來的即時匯率 _fx 被丟掉，經理人買賣美股壹律「匯率沒有更新」）：
+//      shared/、functions/ 裡 `JSON.parse(JSON.stringify(house…))`、`(h…)` 就報，改用 copyKeepHidden（shared/core/logic_base.js）。
 // 用法：node tools/check/code_rules.cjs [--base origin/main] [--only 1,2,3,4,5]
 //   --base：第 4 項拿哪個版本當基準（CI 用 origin/main）；沒給就自動用 origin/main 和 HEAD 的共同祖先，找不到就跳過第 4 項。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs");
@@ -474,6 +476,17 @@ function checkWallet(files, read = defaultRead, allow = WALLET_SHARED) {
   for (const [k, v] of Object.entries(allow)) for (const f of v.files) if (!at.has(k) || !at.get(k).has(f)) bad.push(`WALLET_SHARED 的 ${k} 裡，${f} 已經沒有建立這個欄位了，從白名單拿掉`);
   return bad;
 }
+// ---------- 16. 莊家不用 JSON 複製 ----------
+// 莊家的變數名照慣例是 house、h、h2；後面直接接 ) 或 || 才算（h.npcLive 這種複製壹小塊的不算）
+const HOUSE_COPY_RE = /JSON\.parse\(\s*JSON\.stringify\(\s*(house|h\d?)\s*(\)|\|\|)/;
+function checkHouseCopy(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files) {
+    if (!/^(shared|functions)\/.+\.js$/.test(f) || /^functions\/(shared|node_modules)\//.test(f)) continue;
+    read(f).split("\n").forEach((l, i) => { if (HOUSE_COPY_RE.test(l)) bad.push(`${f}:${i + 1}：莊家不要用 JSON.parse(JSON.stringify(…)) 複製，藏起來的 _fx（即時匯率）、_usOld 會不見；改用 copyKeepHidden（shared/core/logic_base.js）`); });
+  }
+  return bad;
+}
 // ---------- 主程式 ----------
 const CHECKS = {
   1: { name: "shared/ 是純函式", run: (files, o) => checkPure(files, o.read) },
@@ -490,6 +503,7 @@ const CHECKS = {
   13: { name: "行尾註解沒有吞掉程式", run: (files, o) => checkSwallow(files, o.read) },
   14: { name: "新加的樣式不寫死字級（用 --type-*）", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 14 項跳過；CI 會跑）"); return []; } return checkFont(a, o.read); } },
   15: { name: "錢包的欄位不撞名", run: (files, o) => checkWallet(files, o.read) },
+  16: { name: "莊家不用 JSON 複製（藏起來的匯率會不見）", run: (files, o) => checkHouseCopy(files, o.read) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -508,4 +522,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
