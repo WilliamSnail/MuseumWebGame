@@ -61,17 +61,8 @@ async function fnErrors(cred, projectId, hours = 36) {
     body: JSON.stringify({ resourceNames: ["projects/" + projectId], filter, orderBy: "timestamp desc", pageSize: 200 }) });
   if (!r.ok) { console.log("讀不到紀錄：" + r.status + " " + (await r.text()).slice(0, 300)); process.exitCode = 1; return -1; }
   const j = await r.json(), list = j.entries || [];
-  const mask = s => String(s).replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "（email）").replace(/\b[A-Za-z0-9]{28}\b/g, "（uid）");
   console.log(`最近 ${hours} 小時 WARNING 以上或含關鍵字：${list.length} 則（最新在上面）`);
-  const seen = new Map();
-  for (const e of list) {
-    const fn = (e.resource && e.resource.labels && (e.resource.labels.service_name || e.resource.labels.function_name)) || "?";
-    const msg = mask(e.textPayload || (e.jsonPayload && (e.jsonPayload.message || JSON.stringify(e.jsonPayload))) || "").replace(/\s+/g, " ").slice(0, 300);
-    const key = fn + "|" + msg.slice(0, 120);
-    if (seen.has(key)) { seen.get(key).n++; continue; }
-    seen.set(key, { t: e.timestamp, sev: e.severity, fn, msg, n: 1 });
-  }
-  for (const v of seen.values()) console.log(`${v.t.slice(0, 19)}Z ${v.sev} ${v.fn}${v.n > 1 ? `（同樣 ${v.n} 則）` : ""}：${v.msg}`);
+  for (const v of require("./fn_watch.cjs").groupEntries(list)) console.log(`${v.t.slice(0, 19)}Z ${v.sev} ${v.fn}${v.n > 1 ? `（同樣 ${v.n} 則）` : ""}：${v.msg}`); // 遮 email、uid 和併同樣的，跟伺服器錯誤巡查共用
   return errorCount(list);
 }
 // ERROR 以上（ERROR、CRITICAL、ALERT、EMERGENCY）幾則；daily-audit 用這個判斷失敗（純函式）

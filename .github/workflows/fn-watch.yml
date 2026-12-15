@@ -1,0 +1,51 @@
+# 伺服器錯誤巡查（12-15）：上次巡查到現在，Cloud Functions 有 ERROR 以上的紀錄，就寫進 GitHub issue「自動流程失敗通報」。只讀。規則在 tools/fb/fn_watch.cjs。
+# 每天對帳（firebase-task.yml 的 daily-audit）也會查 24 小時的錯誤，但 GitHub 常拖到隔天早上才跑；這支在每次部署完和每 15 分鐘跑（排程常被跳過，實際約幾小時一次）。
+# 上次看到哪個時間記在 Actions cache（.fn-watch/last），所以同一則錯誤只通報一次。
+name: 伺服器錯誤巡查
+
+on:
+  workflow_run:
+    workflows: [Deploy]
+    types: [completed]
+  schedule:
+    - cron: "11-59/15 * * * *" # 每小時 11、26、41、56 分（台灣時間同樣分鐘）
+  workflow_dispatch:
+
+concurrency:
+  group: fn-watch
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: tools
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: 讀上次巡查到哪
+        uses: actions/cache/restore@v4
+        with:
+          path: .fn-watch
+          key: fn-watch-${{ github.run_id }}
+          restore-keys: fn-watch-
+      - name: 看有沒有新的錯誤（有就寫進 issue）
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/sa.json"' EXIT
+          printf '%s' "$SA_JSON" > "$RUNNER_TEMP/sa.json"
+          node tools/fb/fn_watch.cjs --sa "$RUNNER_TEMP/sa.json" --state .fn-watch/last --issue
+      - name: 記下這次巡查到哪
+        uses: actions/cache/save@v4
+        with:
+          path: .fn-watch
+          key: fn-watch-${{ github.run_id }}
