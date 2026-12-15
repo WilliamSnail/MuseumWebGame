@@ -245,5 +245,21 @@ T("亂數壹路做：開、平、移入移出、換匯、掛單、強平、換�
     }
   }
 });
+T("美元兌台幣幾分鐘沒新報價：不到 staleMin 照樣能開倉、轉出外幣；超過才擋（12-15 Yuga 晚上被擋）", G => {
+  const s = world(G, 2), miss = () => ({ USDJPY: Q.USDJPY, EURUSD: Q.EURUSD }); // 沒有美元兌台幣：這一對（和日圓兌台幣）這分鐘沒新報價
+  G.casFxmXfer(s.w, s.house, { dir: "in", cur: "TWD", amt: 5000000 }, D, s.t(2));
+  give(G, s, "USD", 1000); assert.ok(G.casFxmXfer(s.w, s.house, { dir: "in", cur: "USD", amt: 1000 }, D, s.t(2)).ok);
+  const MAX = G.NUM.casino.fx.staleMin;
+  s.tick(5, miss);
+  assert.ok(s.doc.stale.fx_usdtwd, "這分鐘沒新報價");
+  const v = G.casFxmView(s.w, s.house, D, s.t(5)); assert.ok(!v.stale.USD, "畫面也不標未更新");
+  const r = G.casFxmOpen(s.w, s.house, { id: "fx_eurusd", side: "long", lev: 20, margin: 100000 }, D, s.t(5)); assert.ok(r.ok, "幾分鐘沒新報價照樣能開倉：" + r.reason);
+  const x = G.casFxmXfer(s.w, s.house, { dir: "out", cur: "USD", amt: 10 }, D, s.t(5)); assert.ok(x.ok, "照樣能轉出美金：" + x.reason);
+  s.tick(3 + MAX + 1, miss);
+  const r2 = G.casFxmOpen(s.w, s.house, { id: "fx_eurusd", side: "long", lev: 20, margin: 100000 }, D, s.t(3 + MAX + 1));
+  assert.ok(!r2.ok && r2.reason === G.CAS_FXM.stale, "超過 staleMin 分鐘才擋：" + JSON.stringify(r2));
+  const x2 = G.casFxmXfer(s.w, s.house, { dir: "out", cur: "USD", amt: 10 }, D, s.t(3 + MAX + 1)); assert.ok(!x2.ok, "超過才擋轉出");
+  assert.ok(G.casFxmView(s.w, s.house, D, s.t(3 + MAX + 1)).stale.USD, "畫面標未更新");
+});
 console.log(fail ? `外匯保證金帳戶 ${pass} 項過，${fail} 項沒過` : `外匯保證金帳戶 ${pass} 項過，0 項沒過`);
 process.exit(fail ? 1 : 0);

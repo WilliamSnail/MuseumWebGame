@@ -5,7 +5,7 @@
 //  收付一律整數最小單位。賺賠留在報價幣的餘額；賠的幣不夠，自動從別的幣換過來（付帳內換匯價差，照那一刻的中間價）；全部都不夠，缺的記成籌碼借款。
 import { NUM } from "../core/config.js";
 import { casCount, casPoolWorldOut, casWorldIn, casWorldOut } from "../casino/book.js";
-import { fxPair } from "./fx.js";
+import { fxPair, fxStaleLong } from "./fx.js";
 import { FXA_IDS, casFxaRates, fxaLed, fxaScale } from "./fxa_wallet.js";
 
 export const FXM_CURS = ["TWD", "USD", "JPY", "EUR"];
@@ -33,7 +33,12 @@ export const fxmNote = (F, s) => { F.notes.push(s); F.notes = F.notes.slice(-8);
 
 // ---------- 匯率（一單位值多少台幣）和算帳戶價值 ----------
 // 現在的（中間價；顯示、能不能開倉、移出用。成交用下一個真的新價）
-export function fxmRates(house) { const r = casFxaRates(house); return { TWD: 1, USD: r.USD, JPY: r.JPY, EUR: r.EUR, stale: r.stale }; }
+// stale：那個幣超過 NUM.casino.fx.staleMin 分鐘沒有新報價才算（跟開倉看的 fxmNow 同一個規則）。12-15 以前用「這一分鐘沒有新報價」：
+//  晚上美元兌台幣約四分之一的分鐘沒有新報價，開倉、轉出外幣就被擋，跟決定 0184「單一分鐘不擋」不一致
+export function fxmRates(house) {
+  const r = casFxaRates(house), D = house && house._fx, L = id => fxStaleLong(D, id);
+  return { TWD: 1, USD: r.USD, JPY: r.JPY, EUR: r.EUR, stale: { USD: !r.USD || L("fx_usdtwd"), JPY: !r.JPY || L("fx_jpytwd"), EUR: !r.EUR || L("fx_eurusd") || L("fx_usdtwd") } };
+}
 export const fxmValue = (cur, minor, r) => Math.floor(minor / fxmScale(cur) * (r[cur] || 0) + 1e-6); // 這些值多少台幣（不打折）
 // 一筆部位的賺賠（報價幣的最小單位）和約合台幣；做多賺價差、放空賺反過來
 export function fxmPnl(p, px) {
