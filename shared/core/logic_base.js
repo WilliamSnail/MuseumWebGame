@@ -22,6 +22,13 @@ export function mulberry32(a) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+// 複製壹份（JSON），再把藏起來的欄位接回去：莊家上的 _fx（即時匯率）、_usOld（美股舊日子）是用 defineProperty 掛的、不寫進文件，JSON 複製會丟掉。
+//  12-15：基金護欄在複本上試算，複本沒有匯率，經理人買賣美股壹律「匯率沒有更新」。要複製莊家壹律用這個（code_rules 第 16 條擋）
+export function copyKeepHidden(o) {
+  const c = JSON.parse(JSON.stringify(o));
+  if (o && typeof o === "object" && c && typeof c === "object") for (const k of Object.getOwnPropertyNames(o)) if (!Object.prototype.propertyIsEnumerable.call(o, k)) Object.defineProperty(c, k, { value: o[k], enumerable: false, configurable: true, writable: true });
+  return c;
+}
 export const hashStr = t => [...String(t)].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7);
 export const num = n => Number(n).toLocaleString("en-US");
 export const pad = (n, w = 4) => String(n).padStart(w, "0");
