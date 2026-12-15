@@ -20,7 +20,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { outStockWeekend } from "../shared/stock/core.js";
 import { US_IDS, mkLen, twBackfill, usApply, usDocNew, usDocRoll, usIdx, usNeed, usNyDay, usOpenMs, usParseChart, usParseCnbcQuote, usParseNasdaq, usPreMerge, usStartIdx, usT, usTradeDay } from "../shared/stock/tw.js";
 import { twSecret } from "./tw.js";
-import { keepUsDay } from "./archive.js";
+import { keepUsDay, ohlcPrep } from "./archive.js";
 
 const db = () => getFirestore();
 const docRef = () => db().doc("stocksUs/latest");
@@ -165,6 +165,7 @@ export async function stockUsRun(nowMs, fetchFn, secretFn, dbx, fxFn) {
   const done = await D.runTransaction(async tx => {
     const s = await tx.get(ref);
     const old = s.exists ? s.data() : null, doc = usDocRoll(old, day, 5);
+    const ohlc = await ohlcPrep(tx, D, "us", doc); // 換日後收前幾天的開高低收（12-15）
     const first = usNeed(doc, idx);
     if (JSON.stringify(first) !== JSON.stringify(need)) return "別的排程先做了";
     let did = [];
@@ -177,6 +178,7 @@ export async function stockUsRun(nowMs, fetchFn, secretFn, dbx, fxFn) {
     if (fx > 0 && doc.openIdx != null && !(doc.fx > 0)) doc.fx = fx; // 整天固定：今天已經有就不改
     doc.updatedAt = nowMs;
     doc.err = err;
+    ohlc();
     keepUsDay(tx, D, old, doc); // 換日收起來的那天整天另存（外資帳戶開著時，決定 0177）
     tx.set(ref, doc);
     return did.join(",");

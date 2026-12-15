@@ -14,6 +14,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 //  這個檔也給 functions/casino/core.js 讀今天的資料（stocksTw，有快取）。
 // ================================================================
 import { onSchedule } from "firebase-functions/v2/scheduler";
+import { ohlcPrep } from "./archive.js";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { randomBytes } from "node:crypto";
 import { taipeiDay } from "../shared/core/logic.js";
@@ -145,6 +146,7 @@ export async function stockTwRun(nowMs, fetchFn, secretFn, dbx) {
   const done = await D.runTransaction(async tx => {
     const s = await tx.get(ref);
     const doc = twDocRoll(s.exists ? s.data() : null, day, 5);
+    const ohlc = await ohlcPrep(tx, D, "tw", doc); // 換日後收前幾天的開高低收（12-15）
     const first = twNeed(doc, idx);
     if (JSON.stringify(first) !== JSON.stringify(need)) return "別的排程先做了";
     let did = [];
@@ -156,6 +158,7 @@ export async function stockTwRun(nowMs, fetchFn, secretFn, dbx) {
     }
     doc.updatedAt = nowMs;
     doc.err = err;
+    ohlc();
     tx.set(ref, doc);
     return did.join(",");
   });

@@ -4,6 +4,7 @@
 //  開關關著時不寫也不讀。
 import { casFxDropped, casFxWithOld, casFxaNeedDays, casUsClosed } from "../shared/stock/fxa_keep.js";
 import { casFxaOn } from "../shared/stock/fxa_wallet.js";
+import { stockDailyAdd, stockDailyMark, stockDailyMiss } from "../shared/stock/daily.js";
 
 const set = (tx, db, col, day, rec) => tx.set(db.doc(`${col}/${day}`), { data: JSON.stringify(rec) });
 export function keepFxDays(tx, db, old, doc) {
@@ -27,4 +28,18 @@ export async function oldDays(tx, db, w, today, fxDoc, usDoc) {
   }
   await Promise.all(jobs);
   return { fxDoc: casFxWithOld(fxDoc, fx), us };
+}
+// 每天的開高低收（shared/stock/daily.js）：交易裡、任何寫入之前叫。行情文件有還沒收的日子才讀 stocksDaily/{mk}；回傳的函式在寫行情文件之前叫（寫 stocksDaily、記 ohlcDay）
+export async function ohlcPrep(tx, db, mk, doc) {
+  if (!stockDailyMiss(doc).length) return () => {};
+  const ref = db.doc(`stocksDaily/${mk}`), s = await tx.get(ref);
+  let arc = null;
+  if (s.exists) { try { arc = JSON.parse(s.data().data); } catch (e) { console.error(`stocksDaily/${mk} 解不開，這次不寫`); return () => {}; } }
+  return () => { tx.set(ref, { data: JSON.stringify(stockDailyAdd(mk, arc, doc)) }); stockDailyMark(doc); };
+}
+// 讀（銀行走勢圖的 7 日、30 日）：沒有就回空的
+export async function ohlcRead(db, mk) {
+  const s = await db.doc(`stocksDaily/${mk}`).get();
+  if (!s.exists) return { days: {}, bars: {} };
+  try { const a = JSON.parse(s.data().data); return { days: a.days || {}, bars: a.bars || {} }; } catch (e) { return { days: {}, bars: {} }; }
 }
