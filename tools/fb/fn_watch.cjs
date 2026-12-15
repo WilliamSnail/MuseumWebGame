@@ -48,7 +48,7 @@ async function tokenOf(sa) {
   const unsigned = b64({ alg: "RS256", typ: "JWT" }) + "." + b64({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/logging.read", aud, iat: now, exp: now + 600 });
   const sig = crypto.createSign("RSA-SHA256").update(unsigned).sign(sa.private_key).toString("base64url");
   const r = await fetch(aud, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: unsigned + "." + sig }) });
-  if (!r.ok) throw new Error("換不到 token：" + r.status);
+  if (!r.ok) throw new Error("換不到 token：" + r.status + " " + (await r.text()).slice(0, 200));
   return (await r.json()).access_token;
 }
 async function readErrors(tok, projectId, win) {
@@ -65,7 +65,8 @@ async function main(argv) {
   const sa = JSON.parse(fs.readFileSync(arg("--sa"), "utf8")), state = arg("--state");
   const lastTxt = state && fs.existsSync(state) ? fs.readFileSync(state, "utf8").trim() : "";
   const win = windowOf(lastTxt ? Date.parse(lastTxt) : null, Date.now());
-  const { list, more } = await readErrors(await tokenOf(sa), sa.project_id, win);
+  const tok = await tokenOf(sa).catch(e => { throw new Error(`換 token（${String(sa.token_uri || "").split("/")[2] || "沒有 token_uri"}）時 ` + why(e)); });
+  const { list, more } = await readErrors(tok, sa.project_id, win).catch(e => { throw new Error("讀 Cloud Logging 時 " + why(e)); });
   const groups = groupEntries(list);
   console.log(`台灣 ${tw(win.since)}～${tw(win.until)}：ERROR 以上 ${list.length}${more ? " 則以上" : " 則"}`);
   for (const g of groups) console.log(`${g.t.slice(0, 19)}Z ${g.sev} ${g.fn}${g.n > 1 ? `（同樣 ${g.n} 則）` : ""}：${g.msg}`);
@@ -77,5 +78,7 @@ async function main(argv) {
   if (state) { fs.mkdirSync(path.dirname(state), { recursive: true }); fs.writeFileSync(state, new Date(win.until).toISOString() + "\n"); }
 }
 
-if (require.main === module) main(process.argv.slice(2)).catch(e => { console.log(String(e && e.message || e)); process.exitCode = 1; });
+// 印出原因：fetch 連不上只會說 fetch failed，真正的原因（DNS、逾時、憑證）在 e.cause（12-15 第一次跑就只看到這句）
+const why = e => [e && e.message || String(e), e && e.cause && (e.cause.code || e.cause.message)].filter(Boolean).join("：");
+if (require.main === module) main(process.argv.slice(2)).catch(e => { console.log(why(e)); process.exitCode = 1; });
 module.exports = { maskLog, groupEntries, windowOf, issueBody, LAG_MS, FIRST_MS, MAX_MS };
