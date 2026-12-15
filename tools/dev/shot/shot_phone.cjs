@@ -2,6 +2,7 @@
 // 用無頭的 Edge／Chrome 開網頁，模擬手機（寬 375、觸控），可以先跑壹段 JS（按按鈕、略過「請轉橫」）再照。
 // 只准 localhost。用法：
 //   node tools/dev/shot/shot_phone.cjs "http://localhost:5287/?x=1#lobby" [--size 375x812] [--wait 6000] [--js "document.querySelector('.tb-menu').click()"] [--out a.png] [--full]
+// --chrome-arg 可以給好幾次，直接加到瀏覽器的啟動參數（例：--chrome-arg "--blink-settings=forceDarkModeEnabled=true"，看強制深色）。
 // --js 可以給好幾次，照順序跑，每段之間等 800ms。預設會先在 body 加 orient-skip（略過「請轉橫」）。印出 PNG 路徑。
 const fs = require("fs"), path = require("path"), os = require("os");
 const { cdpClose, guardBrowser, spawn } = require("../child.cjs");
@@ -21,7 +22,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const port = 9300 + Math.floor(Math.random() * 500);
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), "phone_"));
-  const br = spawn(exe, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, "--mute-audio", "--no-first-run", "--hide-scrollbars", "about:blank"], { stdio: "ignore" });
+  const br = spawn(exe, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, "--mute-audio", "--no-first-run", "--hide-scrollbars", ...all("--chrome-arg"), "about:blank"], { stdio: "ignore" });
   const kill = guardBrowser(prof, br); // 不管怎麼結束（含出錯的 process.exit）都關乾淨（11-27）
   let list = null;
   for (let i = 0; i < 50 && !list; i++) { await sleep(200); try { list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); } catch (e) { /* 還沒好 */ } }

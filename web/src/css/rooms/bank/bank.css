@@ -55,6 +55,7 @@ body.lights-out, body.faint, body.flee, body.bout { --rm-on: 0; } /* 館友自�
 .bank-panel > .bank-quote .bank-chg.down, .bank-side .bank-chg.down { color: var(--money-down); }
 .bank-book .bank-chg.up, .bank-tk .bank-chg.up { color: var(--money-up); }
 .bank-book .bank-chg.down, .bank-tk .bank-chg.down { color: var(--money-down); }
+.bank-book .bank-chg:not(.up):not(.down):not(.tag) { color: var(--bank-ink); } /* 平盤的「－ 0.0%」在米白底上要看得清楚（館友 12-15） */
 
 /* 按鈕：看得出能按（翊文 11-13：「借款跟存款可以明顯一點嗎，有點看不到像是按鈕」）。深藍底金邊、字加粗，主要的是金色 */
 .bank-onescreen .bank-btn { min-height: 44px; padding: 0 16px; border: 1px solid var(--bank-gold); border-radius: 6px; background: linear-gradient(180deg, #2A3C5E, #1D2B45); color: var(--bank-gold-hi); font-weight: 700; font-size: var(--type-body, .875rem); letter-spacing: .08em; cursor: pointer; box-shadow: 0 1px 0 rgba(255, 255, 255, .15) inset, 0 2px 4px rgba(0, 0, 0, .35); }
