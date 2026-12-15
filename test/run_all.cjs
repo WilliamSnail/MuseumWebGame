@@ -196,6 +196,7 @@ const STEPS = [
   ["外資帳戶的正式站只讀對帳（fxa-audit，12-05）", ["test/tools/fxa_audit.test.cjs"]],
   ["外匯匯率文件有幾分鐘沒新報價（stock-status 印的那一段，12-07）", ["test/tools/fx_status.test.cjs"]],
   ["函式的叫用次數、執行時間、冷啟動（fn-latency，12-06）", ["test/tools/fn_latency.test.cjs"]],
+  ["伺服器錯誤巡查：要看哪段時間、遮個資、issue 的字（fn-watch，12-15）", ["test/tools/fn_watch.test.cjs"]],
   ["排程看自動流程失敗通報（fail:check，12-06）", ["test/tools/fail_report.test.cjs"]],
   ["每週劇情的內容檢查擋得住壞的內容", ["test/story/week_check.test.cjs"]],
   ["每週劇情的內容（content/weeks、帳本、排程設定）", ["tools/content/day/week_check.cjs"]],
