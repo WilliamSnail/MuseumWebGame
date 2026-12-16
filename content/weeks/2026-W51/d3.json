@@ -1,0 +1,344 @@
+{
+  "day": 3,
+  "date": "2026-12-16",
+  "holiday": null,
+  "recap": "帳上只有你沒有名字。圖上兩間銀行，有壹間找不到。",
+  "board": "票數完了，多出壹張。平面圖上多的那間銀行，是壹面牆。你手還沒落下，牆裡先敲了壹下。",
+  "voteBoard": {
+    "write": "館長到",
+    "blank": "仍空著",
+    "return": "牠寫了"
+  },
+  "books": [
+    {
+      "id": "3a",
+      "line": "w51-lamp",
+      "title": "歷任館長的簽到簿",
+      "spine": "簽到簿",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-signin-ring",
+      "pages": [
+        "店員從抽屜最底下拿出這本，封面磨得發白。\n每壹任館長，第壹天都要在這裡簽到。",
+        "字壹任比壹任潦草。有的寫到壹半，筆就斷了。\n每壹個名字後面都寫著「第壹天」。",
+        "歷任館長第壹天的簽到字旁邊，都有壹個很小的圓痕，剛好蹲得下。",
+        "圓痕的位置不太壹樣，大小都壹樣。\n最舊的那幾個，紙已經被壓薄了，對著燈看得到光。",
+        "最後壹行空著。旁邊那個圓痕，墨還沒乾。\n(你用指頭量了量。剛好)"
+      ]
+    },
+    {
+      "id": "3b",
+      "vote": "write",
+      "line": "w51-lamp",
+      "title": "館史：有人坐上那個位子",
+      "spine": "館史",
+      "unlock": {
+        "type": "now"
+      },
+      "pages": [
+        "開票那晚，大廳很安靜。\n多數的票寫的是同壹個字：寫。\n那支沒有蓋的筆，被傳了壹圈。",
+        "每個人在名牌上添了壹筆。\n沒有人知道自己寫的是哪壹筆。\n寫完，名牌上有了壹個名字。你念不出來，但認得。",
+        "牠蹲著，壹格壹格挪到櫃台後面。\n腳跟沒有離開地板。\n店員把椅子推開。牠不用椅子。",
+        "簽到簿最後多了壹行。字很大，歪歪的，像第壹天剛學會寫字。\n旁邊那個圓痕，這次有主人了。",
+        "館終於有館長了。\n隔天早上，目錄最後多了壹個號碼，名字欄空著。\n(你決定當作沒看到。你很擅長這個)"
+      ]
+    },
+    {
+      "id": "3c",
+      "vote": "blank",
+      "line": "w51-lamp",
+      "title": "館史：名牌留白",
+      "spine": "館史",
+      "unlock": {
+        "type": "now"
+      },
+      "pages": [
+        "開票那晚，多數的票寫的是：不寫。\n店員把名牌翻回正面，空白朝上，放回櫃台。",
+        "那支筆沒有人拿。筆蓋還是沒有蓋。\n牠從櫃台旁邊回到隊伍裡，排在最後壹位的後面。",
+        "館還是沒有館長。這句話本來就寫在門口，只是沒有人念過。\n多出來的那壹個，留下來了。",
+        "走廊上那件制服還掛著。今晚沒有人值夜。\n數人的，換成了來參觀的人。你數了壹遍，比早上多壹。",
+        "地板底下有敲聲，壹下，又壹下，很有禮貌。\n樓下有人在排隊，等人開門。\n(你沒有去開。你把腳跟貼緊了地)"
+      ]
+    },
+    {
+      "id": "3d",
+      "vote": "return",
+      "line": "w51-lamp",
+      "title": "館史：有人自己決定了",
+      "spine": "館史",
+      "unlock": {
+        "type": "now"
+      },
+      "pages": [
+        "開票那晚，多數的票寫的是：交還那支筆。\n有人把筆放回櫃台，筆尖朝裡。\n沒有人替牠寫。",
+        "大家散了以後，牠自己蹲到櫃台前。\n牠握筆的樣子，像握著壹顆瓜子。\n名牌轉過去，背對所有人。",
+        "牠寫了很久。\n寫完，牠把筆蓋蓋上。這是這週第壹次，有人把那支筆蓋上。",
+        "牠走進櫃台後面那道門。門沒有關。\n你走過去看，門後是壹面牆。",
+        "館史只多了壹行：「有人自己決定了。」\n目錄的號碼停在原來那壹號，沒有再多。\n(你數了三遍，都對。你覺得少了什麼)"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d3a",
+      "kind": "read",
+      "book": "3a",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "clerk",
+      "says": "店員把簽到簿推過來：「歷任館長的第壹天，都在這本。你看字旁邊就好。」",
+      "done": "看完了？那些圓痕我擦過。擦不掉，只會變淡，隔天又回來。"
+    },
+    {
+      "id": "d3b",
+      "kind": "show",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      },
+      "giver": "postman",
+      "says": "今天館藏日，掛〈蹲姿標準圖〉。這張沒有郵戳，是從投信口底下推上來的。",
+      "done": "看過了？我照著圖蹲了壹下。起來以後，信箱多壹封，收件人欄寫著「合格」。"
+    },
+    {
+      "id": "d3c",
+      "kind": "fuse",
+      "n": 1,
+      "reward": {
+        "insp": 2
+      },
+      "giver": "scale",
+      "says": "去融合室融壹次。開票前後我各秤了票箱，多出來那張的重量，你幫我比。",
+      "done": "融好了？跟那張票壹樣重。我把秤歸零，指針停在零的前面壹點。"
+    },
+    {
+      "id": "d3d",
+      "kind": "stockLook",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，昨晚外頭的盤壹開門往上衝，又整排掉下去。你去看壹眼走勢，我不念數字。",
+      "done": "R。看完了？今天那條線最低的地方，跟票箱旁邊蹲著的那個高度差不多。"
+    },
+    {
+      "id": "d3e",
+      "kind": "lesson",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "hall",
+      "says": "票開完了，課照上。靠牆那壹杯我收起來了，杯底的數字今天不用看。",
+      "done": "上完了？我把杯子洗了。杯底的字洗掉，底下還有壹層。"
+    },
+    {
+      "id": "d3f",
+      "kind": "make",
+      "n": 1,
+      "need": {
+        "顏色": "綠"
+      },
+      "reward": {
+        "mood": 2
+      },
+      "giver": "number",
+      "says": "叫號：做壹隻綠的，壹位。",
+      "done": "叫號：下壹位。（今天號碼機沒有多吐。叫完壹輪，最後那張自己翻了面。）"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [
+    {
+      "task": "w3",
+      "words": "外頭沒人副署的紙又多了壹張，大家已經不太數了；館裡的票倒是數完了，多出壹張。"
+    }
+  ],
+  "show": {
+    "title": "館藏日：蹲姿標準圖",
+    "intro": "今天是館藏日。特展只掛館裡自己的東西：壹張標準圖、壹頁簽到簿，和壹隻照著圖蹲好的佩佩。",
+    "works": [
+      {
+        "id": "s3a",
+        "frame": "gold",
+        "fx": [],
+        "san": "0/1D4",
+        "title": "蹲姿標準圖",
+        "lines": [
+          "〈蹲姿標準圖〉。館藏，共壹張。",
+          "腳跟貼地者，合格。圖裡那壹位，還沒有起來。",
+          "看圖者請做理智檢定（0/1D4）。成：(你覺得這張圖非常嚴謹)敗：(你的腳跟自己合格了)"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><defs><filter id='n' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .16 0 0 0 0 .11 0 0 0 0 .06 0 0 0 .5 -.16'/></filter><filter id='r'><feTurbulence type='fractalNoise' baseFrequency='.03' numOctaves='3' seed='7' result='q'/><feDisplacementMap in='SourceGraphic' in2='q' scale='4' xChannelSelector='R' yChannelSelector='G'/></filter><radialGradient id='v' cx='50%' cy='50%' r='70%'><stop offset='.55' stop-color='#000' stop-opacity='0'/><stop offset='1' stop-color='#000' stop-opacity='.86'/></radialGradient></defs>",
+          "<rect width='240' height='300' fill='#d9caa4'/>",
+          "<g stroke='#bfae86' stroke-width='.6'><path d='M20 40 H220 M20 60 H220 M20 80 H220 M20 100 H220 M20 120 H220 M20 140 H220 M20 160 H220 M20 180 H220 M20 200 H220 M20 220 H220'/><path d='M40 30 V230 M60 30 V230 M80 30 V230 M100 30 V230 M120 30 V230 M140 30 V230 M160 30 V230 M180 30 V230 M200 30 V230'/></g>",
+          "<text x='120' y='24' text-anchor='middle' font-family='serif' font-size='13' fill='#3b2c1a'>蹲姿標準圖</text>",
+          "<g filter='url(#r)' fill='none' stroke='#2b1f12' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'>",
+          "<circle cx='118' cy='112' r='13'/>",
+          "<path d='M118 125 Q112 150 116 172'/>",
+          "<path d='M116 172 L148 160 L142 204'/><path d='M116 172 L90 162 L98 204'/>",
+          "<path d='M114 140 L140 156 M114 140 L94 158'/>",
+          "<path d='M134 204 L154 204 M88 204 L108 204'/></g>",
+          "<line x1='30' y1='205' x2='210' y2='205' stroke='#2b1f12' stroke-width='1.2'/>",
+          "<g stroke='#8a2a1c' stroke-width='1' fill='none'><path d='M176 112 V204'/><path d='M172 112 H180 M172 204 H180'/><path d='M84 214 L104 214 M130 214 L158 214' stroke-dasharray='2 2'/></g>",
+          "<g font-family='serif' font-size='9' fill='#8a2a1c'><text x='184' y='162'>高</text><text x='86' y='226'>腳跟</text><text x='134' y='226'>腳跟</text></g>",
+          "<g transform='rotate(-14 186 258)'><rect x='160' y='244' width='52' height='26' fill='none' stroke='#9c2a20' stroke-width='2'/><text x='186' y='262' text-anchor='middle' font-family='serif' font-size='13' fill='#9c2a20'>合格</text></g>",
+          "<text x='28' y='262' font-family='serif' font-size='9' fill='#5a4630'>附註：本圖示範者</text><text x='28' y='276' font-family='serif' font-size='9' fill='#5a4630'>尚未起身</text>",
+          "<rect width='240' height='300' fill='url(#v)' opacity='.7'/><rect width='240' height='300' filter='url(#n)'/></svg>"
+        ]
+      },
+      {
+        "id": "s3b",
+        "frame": "dark",
+        "fx": [
+          "shadow"
+        ],
+        "title": "簽到簿的最後壹頁",
+        "lines": [
+          "每壹位館長的第壹天，名字旁邊都有壹個小圓。",
+          "最後壹行沒有名字，圓痕的墨還是濕的。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'><defs><filter id='n' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' seed='23' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .16 0 0 0 0 .11 0 0 0 0 .06 0 0 0 .5 -.16'/></filter><filter id='r'><feTurbulence type='fractalNoise' baseFrequency='.03' numOctaves='3' seed='19' result='q'/><feDisplacementMap in='SourceGraphic' in2='q' scale='4' xChannelSelector='R' yChannelSelector='G'/></filter><radialGradient id='v' cx='50%' cy='50%' r='70%'><stop offset='.55' stop-color='#000' stop-opacity='0'/><stop offset='1' stop-color='#000' stop-opacity='.86'/></radialGradient><linearGradient id='lp' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#3a2a1a'/><stop offset='1' stop-color='#120c07'/></linearGradient></defs>",
+          "<rect width='240' height='300' fill='url(#lp)'/>",
+          "<g filter='url(#r)'><rect x='22' y='26' width='196' height='240' fill='#e4d6b4'/><path d='M120 26 V266' stroke='#c2b08a' stroke-width='1'/>",
+          "<g stroke='#b9a985' stroke-width='.7'><path d='M30 78 H210 M30 112 H210 M30 146 H210 M30 180 H210 M30 214 H210'/></g>",
+          "<path d='M48 64 q10 -10 18 0 t18 -2 t14 4' fill='none' stroke='#2a2016' stroke-width='1.6'/><circle cx='124' cy='67' r='3.2' fill='none' stroke='#4a3a26' stroke-width='.9'/><text x='150' y='68' font-family='serif' font-size='9' fill='#6a5538'>第壹天</text><path d='M48 98 q6 -12 14 -2 t20 0 q6 4 12 -6' fill='none' stroke='#2a2016' stroke-width='1.6'/><circle cx='126' cy='101' r='3.2' fill='none' stroke='#4a3a26' stroke-width='.9'/><text x='150' y='102' font-family='serif' font-size='9' fill='#6a5538'>第壹天</text><path d='M48 132 q12 -8 16 2 t16 -6 t18 2' fill='none' stroke='#2a2016' stroke-width='1.6'/><circle cx='128' cy='135' r='3.2' fill='none' stroke='#4a3a26' stroke-width='.9'/><text x='150' y='136' font-family='serif' font-size='9' fill='#6a5538'>第壹天</text><path d='M48 166 q8 -10 16 0 t12 -4 t20 6' fill='none' stroke='#2a2016' stroke-width='1.6'/><circle cx='125' cy='169' r='3.2' fill='none' stroke='#4a3a26' stroke-width='.9'/><text x='150' y='170' font-family='serif' font-size='9' fill='#6a5538'>第壹天</text><path d='M48 200 q10 -6 14 -2 t18 -6 t10 4' fill='none' stroke='#2a2016' stroke-width='1.6'/><circle cx='127' cy='203' r='3.2' fill='none' stroke='#4a3a26' stroke-width='.9'/><text x='150' y='204' font-family='serif' font-size='9' fill='#6a5538'>第壹天</text>",
+          "<path d='M48 236 q4 -8 9 -1 q3 6 8 -4' fill='none' stroke='#2a2016' stroke-width='2.2'/><circle cx='122' cy='238' r='3.2' fill='#3a2c1c' opacity='.55'/></g>",
+          "<text x='30' y='46' font-family='serif' font-size='10' fill='#4a3a26'>歷任館長簽到</text>",
+          "<rect width='240' height='300' fill='url(#v)'/><rect width='240' height='300' filter='url(#n)'/></svg>"
+        ]
+      },
+      {
+        "id": "s3c",
+        "frame": "plain",
+        "fx": [],
+        "title": "照著圖蹲好的那壹隻",
+        "lines": [
+          "牠照著標準圖蹲好，腳跟貼地，抬頭看你。",
+          "說明牌上只寫了兩個字：合格。"
+        ],
+        "art": "frog",
+        "pick": {
+          "顏色": "綠",
+          "心情": "開心",
+          "姿勢": "斯拉夫蹲"
+        }
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "hatrack",
+      "floor": 1,
+      "line": "w51-lamp",
+      "title": "B1 的帽架",
+      "hint": "去 B1 樓梯口，看看那座帽架",
+      "intro": "樓梯口的帽架掛滿帽子，壹任壹頂。最低那根掛勾上，是警衛的帽子。",
+      "lines": [
+        "每頂帽子底下的地板，都有壹小圈磨亮的圓。",
+        "警衛那頂掛得最低，帽簷剛好跟你蹲下來的眼睛壹樣高。",
+        "(你站起來的時候，膝蓋響了壹聲。帽架也響了壹聲)"
+      ],
+      "mood": null,
+      "color": "綠",
+      "choices": [
+        {
+          "label": "量最低那頂的高度",
+          "check": {
+            "type": "skill",
+            "skill": "偵查",
+            "mod": 0
+          },
+          "success": {
+            "text": "從地板到帽簷，剛好是蹲著的高度。尺上那壹格，被人用指甲劃過很多次。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你蹲下去量。尺讀完了，你沒有站起來。過了壹會兒，才想起要站。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "摸摸地上的圓痕",
+          "check": {
+            "type": "san",
+            "spec": "0/1D3"
+          },
+          "success": {
+            "text": "圓痕是溫的。壹圈壹圈摸過去，最新那壹圈還沒磨亮。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你的指頭繞著圓痕畫了壹圈。抬起手，地上多了壹圈，比你的手指小。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "把帽架扶正",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "你把帽架扶正。最高那頂晃了八下，停住。過了壹下，底下有人回了九下。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 3
+      }
+    }
+  ],
+  "market": [
+    {
+      "title": "晶片攤整排開高走低",
+      "line": "壹開門往上衝，半天後整排往下走，收在當天最低的地方附近。",
+      "tone": "down",
+      "ref": [
+        "redclaw",
+        "islandforge",
+        "customchip"
+      ]
+    },
+    {
+      "title": "綠眼顯卡收在今年最低",
+      "line": "綠眼顯卡收在今年最低的那壹格。櫃台的人說，那壹格以前沒人坐過。",
+      "tone": "down",
+      "ref": [
+        "greeneye"
+      ]
+    },
+    {
+      "title": "千面鏡廳跟著往下",
+      "line": "大型的科技攤多半往下，千面鏡廳跌得最深，鏡子裡的人比鏡子外少。",
+      "tone": "down",
+      "ref": [
+        "facehall"
+      ]
+    },
+    {
+      "title": "閃電車行逆著往上",
+      "line": "整條街往下的時候，只有閃電車行往上開，沒有人問它要去哪。",
+      "tone": "up",
+      "ref": [
+        "flashcar"
+      ]
+    },
+    {
+      "title": "全城大盤跌回線底下",
+      "line": "全城大盤跌回大家很在意的那條線底下，是壹個月來第壹次。",
+      "tone": "down",
+      "ref": [
+        "bigindex",
+        "nightindex"
+      ]
+    }
+  ],
+  "usTalk": "昨夜外頭的盤壹開門往上衝，收的時候又全掉回去。櫃台的人把走勢圖翻過來，背面已經畫好同壹條線。他沒說是誰畫的，只把圖壓在票箱底下。"
+}
