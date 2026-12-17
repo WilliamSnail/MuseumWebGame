@@ -17,7 +17,7 @@ export function clueText(c) {
 // 某壹天固定的答案（沒寫的照骰的）：{ "YYYY-MM-DD": [外, 中, 內] }
 export const LOCK_DAYS = {};
 
-// 某壹週的門：{ "2027-W01": { qs: [題目 id ×3], item: { name, lines: [...], leave: ["…", "…"] } } }
+// 某壹週的門：{ "2027-W01": { qs: ["floors", { id: "party", text: "那壹週的說法" }, …三題], item: { name, lines: [...], leave: ["…", "…"] } } }
 //   qs 可以不寫（照那壹週抽三題）；leave 是開門之後能留在門裡的兩樣，選壹樣
 export const DOOR_WEEKS = {};
 

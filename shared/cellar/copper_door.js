@@ -11,7 +11,7 @@ import { JOBS, TRIAL_ROOMS } from "../core/systems_text.js";
 import { ROOM_BADGES } from "../social/room_badges.js";
 
 const doorOpts = (parts, name) => parts.find(p => p.name === name).options.length;
-// 題目是草稿。不問結局、隱藏的東西、禁書、理智歸零會怎樣（界線第一節第 6 條）
+// 題目是草稿。不問結局、隱藏的東西、禁書、理智歸零會怎樣（界線第一節第 6 條）；也不問心情、姿勢、顏色、帽子有幾種：有的要解鎖才看得到，數不到
 export const DOOR_QS = [
   { id: "floors", text: "你們那邊，樓梯下面有幾層？", n: () => CELLAR.length },
   { id: "rooms", text: "樓梯下面，壹層有幾間房？", n: () => CELLAR[0].rooms.length },
@@ -19,24 +19,22 @@ export const DOOR_QS = [
   { id: "jobs", text: "來你們那邊的人，分成幾種職業？", n: () => JOBS.length },
   { id: "mini", text: "同壹個小遊戲，壹天做幾次就沒有靈感了？", n: () => NUM.miniPerDay },
   { id: "dawn", text: "你們幾點才算新的壹天？", n: () => DAY_START_HOUR },
-  { id: "moods", text: "佩佩有幾種心情？", n: () => doorOpts(PEPE_PARTS, "心情") },
   { id: "bg", text: "背景有幾種可以選？", n: () => doorOpts(PEPE_PARTS, "背景") },
   { id: "size", text: "抱枕有幾種大小？", n: () => doorOpts(PILLOW_PARTS, "尺寸") },
   { id: "pillow", text: "做壹個抱枕，要花幾點靈感？", n: () => NUM.costPillow },
-  { id: "upgrades", text: "館長室的升級，壹共有幾種？", n: () => UPGRADES.length },
+  { id: "upgrades", text: "工坊升級壹共有幾種？", n: () => UPGRADES.length },
   { id: "badges", text: "廳徽章壹共有幾枚？", n: () => ROOM_BADGES.length },
   { id: "quirk", text: "壹個怪癖，放著不管幾天會好？", n: () => NUM.quirkDays },
   { id: "fusion", text: "融合室壹天能融幾次？", n: () => NUM.fusionPerDay },
   { id: "down", text: "樓梯下面的層數，加上壹隊最多幾個人，是多少？", n: () => CELLAR.length + COOP.maxPlayers },
-  { id: "job_mood", text: "職業的種類，比佩佩的心情多幾種？", n: () => JOBS.length - doorOpts(PEPE_PARTS, "心情") },
   { id: "stuff", text: "抱枕的材質，比填充多幾種？", n: () => doorOpts(PILLOW_PARTS, "材質") - doorOpts(PILLOW_PARTS, "填充") },
   { id: "trial_floor", text: "試煉房間的數量，比樓梯下面的層數多幾個？", n: () => TRIAL_ROOMS.length - CELLAR.length },
-  { id: "up_floor", text: "館長室的升級，比樓梯下面的層數多幾種？", n: () => UPGRADES.length - CELLAR.length },
+  { id: "up_floor", text: "工坊升級的種類，比樓梯下面的層數多幾種？", n: () => UPGRADES.length - CELLAR.length },
 ];
-// 那一週的三題。有寫就照寫的；沒有寫就照週抽，三題的答案不一樣
+// 那一週的三題。有寫就照寫的（只寫 id，或 { id, text } 換成那一週的說法）；沒有寫就照週抽，三題的答案不一樣
 export function doorQuestions(week) {
   const set = DOOR_WEEKS[week] && DOOR_WEEKS[week].qs;
-  if (set) return set.map(id => DOOR_QS.find(q => q.id === id));
+  if (set) return set.map(x => { const q = DOOR_QS.find(d => d.id === (x.id || x)); return x.text ? { id: q.id, text: x.text, n: q.n } : q; });
   const rng = mulberry32(hashStr(`door:${week}`)), left = DOOR_QS.slice(), out = [];
   while (out.length < 3 && left.length) {
     const q = left.splice(Math.floor(rng() * left.length), 1)[0];
