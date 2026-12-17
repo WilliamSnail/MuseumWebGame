@@ -94,6 +94,15 @@ T("strict：帳本今天那行（hooks、ties、memes、touched）沒寫就擋�
   assert.ok(has(C.strictIssues(mk("2026-11-19", { day: dayObj(4), ledger: L2 })), "memes"));
   assert.ok(!has(C.strictIssues({ ...mk("2026-11-19", { day: dayObj(4), ledger: L2 }), opts: { allowNoMeme: true } }), "memes"));
 });
+T("strict：W52 起帳本要寫今天一件事、同一招不能太多次；以前的週不查", () => {
+  const L = ledger(), w = "2026-W52"; L.weeks[w] = { hooks: ["d2：x"], ties: ["d2：x"], memes: ["d2：x"], subthemes: { touched: { d2: ["st-count"] } } };
+  const run = (text, ones) => { L.weeks[w].ones = ones; const day = dayObj(2, { board: text }); const p = P.planDay({ date: "2026-12-22", G, ledger: L, settings: null, weeks: { [w]: { week: wkJson(), days: { 2: day } } }, recent: [], npcs: [], economy: null }); return C.strictIssues({ p, day, wk: wkJson(), ledger: L, opts: {} }); };
+  assert.ok(has(run("牠蹲著。"), "ones 沒有"));
+  assert.ok(has(run("牠蹲著。", ["d2：今天發生壹件事"]), "ones 沒有"), "沒有因為、回不去也擋");
+  const ok = ["d2：因為昨天門開了，今天有人進來，回不去的是那把鎖"];
+  assert.ok(!has(run("牠蹲著。", ok), "ones 沒有"));
+  assert.ok(has(run("溫的。".repeat(5), ok), "同一招用太多次") && !has(run("牠蹲著。", ok), "同一招用太多次"));
+});
 T("strict：揭露日 clue 不夠、帳本還沒改 revealed 都擋", () => {
   const one = dayObj(3, { books: [{ id: "3a", line: "w47-count", title: "書", clue: "c-a", pages: ["p"] }], show: { title: "展", works: [svgWork()] } }); // 只有 1 個 clue，channels 要 2 個
   assert.ok(has(C.strictIssues(mk("2026-11-18", { day: one, ledger: revealed(ledger()) })), "channels 有 2 個地方要放 clue"));

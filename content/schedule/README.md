@@ -29,7 +29,8 @@
 > 3 npm run ledger -- today     帳本今天要看的（extend 也在裡面）
 > 4 查新聞和政治梗（第一節）；週一填 week.json（第一節）；每天寫今天的 dN.json（第二節），照 dayPlan 今天那一項
 > 4b 原味（決定 0192，一之四之五）：每天至少壹樣佩佩的東西；週三放 day:plan 印的「原味」那件；說明牌、書用短句，括號裡的你冷靜到荒謬
-> 5 npm run ledger -- day --hook "…" --ties "…" --meme "…" --world "…" --side "…" --touched st-xxx    寫今天的帳本（揭露日自動 reveal）
+> 4c 今天只有一件事（2026-12-18 翊文：「不能看起來是流水帳」）：先寫出「因為昨天的什麼，今天發生什麼，什麼回不去了」，書、房間、任務、公佈欄都從這一件長出來；寫不出「因為」就換一件。一週留一天安靜的：只放必寫句和最少的量。市場新聞只留在財報頁，不當劇情的比喻
+> 5 npm run ledger -- day --one "因為…，今天…，回不去的是…" --hook "…" --ties "…" --meme "…" --world "…" --side "…" --touched st-xxx    寫今天的帳本（揭露日自動 reveal）
 > 6 npm run svg -- content/weeks/<週>/dN.json      有畫新圖才跑，用 Read 看 PNG
 > 7 npm run day:check -- --strict                    要過（「原味（提醒）」那項的警告照改；改不了在 PR 說明寫原因）。2026-W52 起這週帳本沒有劇本、或劇本試讀沒過，這步會擋：不要自己寫劇本，停下來照 steps.md 第五節走備援、開 Issue
 > 8 npm run day:pr；npm run doc:new -- <log.json>
@@ -52,7 +53,7 @@
 | 3 | 把 `week.json` 骨架的「待寫」填完（`fest`、`npc` 優先排在有趣味節日的那天，`day:plan` 會列出建議）：標題、疑點、劇情線、本週異狀、5 個每週任務（旁白）、**`events` 活動**（一之二）、**`casino` 賭場收藏**（一之三）、**`npc` 劇情日**（一之九之二）、**`fest` 預告活動**（一之九之三，`day:plan` 會建議店） | 寫今天的 `dN.json`：書、每日任務、今日特展（至少 1～2 幅 `svg` 新畫）、公佈欄、房間／`cellar` |
 | 4 | 寫 `d1.json`（同右）＋`靈感來源.md` | **每天都要有**：至少 1 條 `clue`（一之四）、1 個政治梗、世界觀 `world／sideRefs`；`market` 世界股市新聞（一之十，週末可略）、`real` 現實世界（一之六）、有的話季節線的書、賭場加碼 `casino`、Yuga 交任務（一之四） |
 | 5 | NPC：補故事段、不夠 25 位旅客就補新的（一之十一） | NPC：推 1～2 位（一之十一）；週日放結局書＋**主線章節書**（第二節第 3 點） |
-| 6 | 更新帳本（**用 `npm run ledger -- set／push <路徑> <值>`，壹次改壹個欄位，不要整份重寫**；例：`npm run ledger -- push weeks.2026-W47.hooks "d1：…"`）：`weeks.<週>`（main、subthemes、ties、news、question、motifs、hooks、world、sideRefs、memes、plan、beat）、foreshadow、lines | 更新帳本：**`npm run ledger -- day --hook "…" --ties "…" --meme "…" --world "…" --side "…" --touched st-count,st-outside`**（今天那幾行壹次寫完，自動補「dN：」，重跑會換掉不會變兩行；順便跑 `written`；今天是揭露日而且今天的檔有 clue，就自動 `reveal`）；同壹天有兩筆揭露想各自指定 clue：`npm run ledger -- reveal b01=c-a,c-b b24=c-x`；季節線、主線章、這壹段的 `written` 單獨補用 `npm run ledger -- written`；零散的多個欄位用 `npm run ledger -- apply 檔.json`（壹串 set／push 壹次做完）；伏筆收了標 `closed`（`ledger -- set foreshadow.<id>.closed true`）；GDP 公布期查壹下（一之九） |
+| 6 | 更新帳本（**用 `npm run ledger -- set／push <路徑> <值>`，壹次改壹個欄位，不要整份重寫**；例：`npm run ledger -- push weeks.2026-W47.hooks "d1：…"`）：`weeks.<週>`（main、subthemes、ties、news、question、motifs、hooks、world、sideRefs、memes、plan、beat）、foreshadow、lines | 更新帳本：**`npm run ledger -- day --one "因為…，今天…，回不去的是…" --hook "…" --ties "…" --meme "…" --world "…" --side "…" --touched st-count,st-outside`**（今天那幾行壹次寫完，自動補「dN：」，重跑會換掉不會變兩行；順便跑 `written`；今天是揭露日而且今天的檔有 clue，就自動 `reveal`）；同壹天有兩筆揭露想各自指定 clue：`npm run ledger -- reveal b01=c-a,c-b b24=c-x`；季節線、主線章、這壹段的 `written` 單獨補用 `npm run ledger -- written`；零散的多個欄位用 `npm run ledger -- apply 檔.json`（壹串 set／push 壹次做完）；伏筆收了標 `closed`（`ledger -- set foreshadow.<id>.closed true`）；GDP 公布期查壹下（一之九） |
 | 7 | `npm run svg -- content/weeks/<週>/dN.json`（有畫新圖才跑，用 Read 打開它印的 PNG 親眼看過；雲端無頭 Chrome 截不到時它會自己改用 Playwright，不用另外寫截圖程式）→ **`npm run day:check -- --strict`**（也可以 `npm run day:check:strict`）：所有內容檢查壹次跑完，加上「今天一定要有的」（第三節第 1 點的清單）；沒過不要往下 | 同左 |
 | 8 | **`npm run day:pr`**：照今天的 git diff 產生 PR 說明（`pr_body.md`，含警告）和日誌草稿（`log.json`），印出兩個檔的路徑；再 `npm run doc:new -- <log.json>`（類型「內容」，要補充的話改完再跑）；最後 `npm run recent`（重寫 `docs/維護日誌/最近上線.md`，現況靠它跟上進度，11-29） | 同左 |
 | 9 | `npm run ship -- --title "…" --body-file <day:pr 印的 pr_body.md> --no-notice --after-deploy "gh workflow run discord-scheduled.yml --ref main"`（合併、等部署、**部署成功後發今日館訊**都在裡面。**只動內容的 PR，ship 在本機會跳過 npm test 和 build，改跑 `npm run day:check`**；CI 和部署照跑。劇情內容不用館方公告，所以 `--no-notice`） | 同左 |

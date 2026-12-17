@@ -8,6 +8,8 @@ const DOC = path.join(ROOT, "docs", "規劃", "劇情", "世界擴展準則.md")
 const LEDGER = path.join(ROOT, "content", "story", "帳本.json");
 
 const { scriptReadErrors } = require("../story/read_check.cjs");
+const { phenomenonErrors } = require("../story/book_web.cjs");
+const registryList = () => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "content", "story", "registry.json"), "utf8")).list;
 const FROM = "2026-W50";
 const SEEN = ["開場", "當週", "要解開", "地下", "觸發"];
 const LADDER = ["看見", "被看", "被數", "被借"]; // 只記玩家的「你」；被請進去只給角色和結局，不算
@@ -85,7 +87,9 @@ function checkLedger(L) {
       if (days.length && !days.some(d => /[(（]你/.test(text(d)))) E("整週沒有半句括號裡的「你」（原味第 3 條）");
     }
     // 試讀（12-11 翊文：「我們有流程做試讀嗎」）：W52 起的劇本要有五位讀者的分數、寫改審滿三輪、定稿後沒再改
-    if (k >= READ_FROM && w.script !== undefined) scriptReadErrors(w.script).forEach(E);
+    if (k >= READ_FROM && w.script !== undefined) scriptReadErrors(w.script, k).forEach(E);
+    // 這週的現象（12-18）：多本書各講一面
+    if (w.script !== undefined) phenomenonErrors(k, w.script, registryList()).forEach(E);
     // 有寫的週（包括更早、自願寫的）都算進歷史
     if (LADDER.includes(w.ladder) && Number.isInteger(w.vol)) {
       const n = LADDER.indexOf(w.ladder), last = deepest[w.vol];

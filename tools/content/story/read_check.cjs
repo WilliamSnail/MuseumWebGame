@@ -14,6 +14,8 @@ const FROM = "2026-W52"; // 每週內容和劇本從這週起查
 const READERS = ["恐怖迷", "推理迷", "文學讀者", "一般玩家", "老玩家"];
 const PASS_AVG = 7, PASS_MIN = 5;
 const SCRIPT_READERS = ["恐怖迷", "推理迷", "文學讀者", "一般玩家", "漏看玩家"];
+const PLAIN_READER = "流水帳讀者", PLAIN_FROM = "2027-W01"; // 只看像不像流水帳的那位（翊文 12-18），這週起多這一位
+const readersFor = week => week >= PLAIN_FROM ? [...SCRIPT_READERS, PLAIN_READER] : SCRIPT_READERS;
 const SCRIPT_PASS = 7, MIN_ROUNDS = 3; // 每週劇本每位至少 7 分；劇本、禁書和看懂都至少寫改審三輪（翊文 12-11）
 const OWNERS = ["翊文", "Yuga"]; // 他們自己改的字以他們為準（AGENTS.md），記下認可就不用重讀；AI 不可以替他們記
 const ACTIONS = ["void", "mirror", "window", "beat", "hat", "codex", "cellar"]; // 跟 ui_rooms_main.js 的 BOOK_ACTIONS 對齊（測試會比）
@@ -28,12 +30,13 @@ const hashOf = (book, text) => crypto.createHash("sha1").update(JSON.stringify([
 // 劇本裡玩家看得到的字（每天的必寫句和收尾的選擇）；改了任何一句，試讀分數就不算數
 const DAYS = ["d1", "d2", "d3", "d4", "d5", "d6", "d7"];
 const scriptHash = script => crypto.createHash("sha1").update(JSON.stringify([DAYS.map(d => ((script[d] || {}).must || []).map(m => [m.where, m.text])), script.choice || null])).digest("hex").slice(0, 12);
-function scriptReadErrors(script) {
+function scriptReadErrors(script, week = "") {
+  const NAMES = readersFor(week);
   if (script && OWNERS.includes(script.approved) && script.readHash === scriptHash(script)) return [];
   const r = (script && script.readers) || {};
-  const miss = SCRIPT_READERS.filter(n => !(typeof r[n] === "number" && r[n] >= 0 && r[n] <= 10));
-  if (miss.length) return [`script.readers 要寫五位讀者的分數（0～10），缺：${miss.join("、")}（流程在 docs/規劃/劇情/README.md「寫劇本的流程」）`];
-  const out = [], low = SCRIPT_READERS.filter(n => r[n] < SCRIPT_PASS);
+  const miss = NAMES.filter(n => !(typeof r[n] === "number" && r[n] >= 0 && r[n] <= 10));
+  if (miss.length) return [`script.readers 要寫${NAMES.length === 6 ? "六" : "五"}位讀者的分數（0～10），缺：${miss.join("、")}（流程在 docs/規劃/劇情/README.md「寫劇本的流程」）`];
+  const out = [], low = NAMES.filter(n => r[n] < SCRIPT_PASS);
   if (low.length) out.push(`${low.join("、")}不到 ${SCRIPT_PASS} 分：改完再給同壹批讀`);
   if (!(Number.isInteger(script.round) && script.round >= MIN_ROUNDS)) out.push(`script.round 要寫試讀到第幾輪，至少 ${MIN_ROUNDS}（每輪：照流程寫、審、改）`);
   if (script.readHash !== scriptHash(script)) out.push("試讀之後必寫句改過了（script.readHash 對不上）：再讀壹輪，用 --script-record 記");
@@ -200,13 +203,13 @@ function scriptPacket(week, file) {
 }
 function scriptRecord(week, file, round, pairs) {
   const s = readDraft(file), readers = {};
-  pairs.forEach(p => { const [n, v] = p.split("="); if (!SCRIPT_READERS.includes(n) || !(+v >= 0 && +v <= 10)) throw new Error("寫成 名字=分數，名字：" + SCRIPT_READERS.join("、")); readers[n] = +v; });
+  pairs.forEach(p => { const [n, v] = p.split("="); if (![...SCRIPT_READERS, PLAIN_READER].includes(n) || !(+v >= 0 && +v <= 10)) throw new Error("寫成 名字=分數，名字：" + [...SCRIPT_READERS, PLAIN_READER].join("、")); readers[n] = +v; });
   Object.assign(s, { readers, round: +round, readHash: scriptHash(s) });
   delete s.approved;
   return { errors: scriptReadErrors(s), apply: writeDraft(week, file, s) };
 }
 
-module.exports = { aiShell, approve, FROM, READERS, SCRIPT_READERS, MIN_ROUNDS, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
+module.exports = { aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
 if (require.main === module) {
   const argv = process.argv.slice(2), mode = argv[0];
   if (mode === "--packet") console.log("題本：" + packet(argv.slice(1)));

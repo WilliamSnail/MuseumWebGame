@@ -191,7 +191,7 @@ function commandsFor(p) {
   c.push(`git fetch origin && git checkout -b ${p.branch} origin/main`);
   c.push("npm run ledger -- today    （帳本只看跟這週有關的；改帳本用 npm run ledger -- set／push <路徑> <值>，不要整份重寫）");
   c.push(`npm run svg -- ${p.dayFile}    （今日特展有畫新圖才跑；用 Read 打開 PNG 親眼看過）`);
-  c.push("npm run ledger -- day --hook \"…\" --ties \"…\" --meme \"…\" --world \"…\" --side \"…\" --touched st-xxx    （今天的帳本）");
+  c.push("npm run ledger -- day --one \"因為…，今天…，回不去的是…\" --hook \"…\" --ties \"…\" --meme \"…\" --world \"…\" --side \"…\" --touched st-xxx    （今天的帳本）");
   c.push("npm run day:check -- --strict    （所有內容檢查壹次跑完；沒過不要往下）");
   c.push("npm run day:pr    （PR 說明和日誌草稿）；上線前再 npm run recent");
   c.push(`npm run doc:new -- <日誌.json>    （類型「內容」；會順便跑 log:index）`);
@@ -274,7 +274,7 @@ function format(p) {
   B(`  旅客 ${p.npc.visitors} 位：${p.npc.visitorsLow ? "★少於 25，補新的（每週最多新增 2 位）" : p.npc.visitorsFull ? "已滿 30 位，不用補" : "夠了（25～30）"}`);
   B(""); B("【每天都要有】");
   B(`  ☐ 至少壹條 clue（書、房間、今日特展）　☐ 政治梗壹個，記進 weeks.${p.week}.memes（搜不到要在 PR 寫原因）　☐ 世界觀 world、sideRefs、ties、hooks`);
-  B(`  ☐ market 世界股市新聞 3～5 則${p.market.weekend ? "（週末休市，可以不寫）" : ""}　☐ real 今天的現實世界（查得到才寫）　☐ 今日特展至少 1～2 幅新畫（npm run svg 看過）`);
+  B(`  ☐ market 世界股市新聞 3 則${p.market.weekend ? "（週末休市，可以不寫）" : ""}　☐ real 今天的現實世界（查得到才寫）　☐ 今日特展至少 1～2 幅新畫（npm run svg 看過）`);
   B(`  GDP（content/world/economy.json，目前 ${p.gdp.quarter || "?"}，公布日 ${p.gdp.published || "?"}）：${p.gdp.window ? "★今天在公布期，查壹下有沒有新的" : "今天不在公布期，不用查"}`);
   if (p.isEndingDay) B(`  ★週日（d7）：放壹本 "ending": true 的書收尾，答這週的疑點，留壹個接下週的鉤子`);
   if (p.dayGaps) {
