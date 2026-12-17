@@ -14,7 +14,7 @@ import { ADDONS, P, miniLayer, persist, rerender, updateStatus } from "../../cor
 import { UI, btn, h, icon, snd } from "../../core/ui_dom.js";
 import { todayStr } from "../../../../shared/core/logic_base.js";
 
-const ARROW = ["▲", "▶", "▼", "◀"]; // 位置 0～3：上、右、下、左（順時針）
+// 箭頭永遠是 ▲（臉朝外），隨環壹起轉；位置 0～3＝上、右、下、左（順時針）
 const FACE = ["看上面", "看右邊", "看下面", "看左邊"];
 const RING_CLS = ["outer", "mid", "inner"];
 // 轉哪一環，會一起動的環：外→中、中→內、內只有自己
@@ -23,7 +23,7 @@ const pulled = r => (r < 2 ? [r + 1] : []);
 // ---------- 星盤 ----------
 function dialNode(pos, sel, moved) {
   const rings = [0, 1, 2].map(r => h("div", { class: `rl-ring ${RING_CLS[r]}` + (sel === r ? " sel" : "") + (sel != null && pulled(sel).includes(r) ? " pull" : "") + (moved.includes(r) ? " moved" : ""), style: { "--p": pos[r] }, "aria-label": `${RING_NAMES[r]}那隻，${FACE[pos[r]]}` },
-    h("span", { class: "rl-pepe", title: `${RING_NAMES[r]}那隻` }, h("i", { class: "rl-face" }, ARROW[pos[r]]), h("b", null, RING_NAMES[r][0]))));
+    h("span", { class: "rl-pepe", title: `${RING_NAMES[r]}那隻` }, h("i", { class: "rl-face" }, "▲"), h("b", null, RING_NAMES[r][0]))));
   return h("div", { class: "rl-dial", role: "img", "aria-label": "星盤：" + [0, 1, 2].map(r => `${RING_NAMES[r]}${FACE[pos[r]]}`).join("，") },
     ...rings, h("span", { class: "rl-hub", "aria-hidden": "true" }),
     h("span", { class: "rl-n", "aria-hidden": "true" }, "上"), h("span", { class: "rl-e", "aria-hidden": "true" }, "右"), h("span", { class: "rl-s", "aria-hidden": "true" }, "下"), h("span", { class: "rl-w", "aria-hidden": "true" }, "左"));
@@ -39,10 +39,10 @@ function openLock() {
     const v = lockView(P), over = v.st !== "open";
     const clues = h("ol", { class: "rl-clues" }, v.clues.map((c, i) => h("li", { class: st.badAt === i ? "bad" : (v.st === "solved" ? "ok" : "") },
       h("span", { class: "rl-cn" }, String(i + 1)), h("span", null, clueText(c)), st.badAt === i ? h("em", null, "這條對不上") : v.st === "solved" ? h("em", { class: "g" }, "對") : null)));
-    const sels = h("div", { class: "rl-sel", role: "radiogroup", "aria-label": "要轉哪一圈" }, [0, 1, 2].map(r => h("button", { type: "button", role: "radio", "aria-checked": st.sel === r ? "true" : "false", class: "rl-selb" + (st.sel === r ? " on" : ""), disabled: over, onClick: () => { st.sel = r; st.moved = []; draw(); } },
+    const sels = h("div", { class: "rl-sel", role: "radiogroup", "aria-label": "要轉哪壹圈" }, [0, 1, 2].map(r => h("button", { type: "button", role: "radio", "aria-checked": st.sel === r ? "true" : "false", class: "rl-selb" + (st.sel === r ? " on" : ""), disabled: over, onClick: () => { st.sel = r; st.moved = []; draw(); } },
       h("b", null, RING_NAMES[r]), h("small", null, pulled(r).length ? `連著${RING_NAMES[pulled(r)[0]]}` : "只有自己"))));
-    const turn = dir => { if (over) return; st.pos = turnRing(st.pos, st.sel, dir); st.moved = [st.sel, ...pulled(st.sel)]; st.badAt = null; st.msg = { t: `${RING_NAMES[st.sel]}${dir > 0 ? "順時針" : "逆時針"}轉了一格` + (pulled(st.sel).length ? `，${RING_NAMES[pulled(st.sel)[0]]}跟著轉` : "，其他不動") }; snd("click"); draw(); };
-    const turns = h("div", { class: "rl-turns" }, btn(["↺ 逆時針"], () => turn(-1), "big", { disabled: over, "aria-label": `${RING_NAMES[st.sel]}逆時針轉一格` }), btn(["順時針 ↻"], () => turn(1), "big", { disabled: over, "aria-label": `${RING_NAMES[st.sel]}順時針轉一格` }));
+    const turn = dir => { if (over) return; st.pos = turnRing(st.pos, st.sel, dir); st.moved = [st.sel, ...pulled(st.sel)]; st.badAt = null; st.msg = { t: `${RING_NAMES[st.sel]}${dir > 0 ? "順時針" : "逆時針"}轉了壹格` + (pulled(st.sel).length ? `，${RING_NAMES[pulled(st.sel)[0]]}跟著轉` : "，其他不動") }; snd("click"); draw(); };
+    const turns = h("div", { class: "rl-turns" }, btn(["↺ 逆時針"], () => turn(-1), "big", { disabled: over, "aria-label": `${RING_NAMES[st.sel]}逆時針轉壹格` }), btn(["順時針 ↻"], () => turn(1), "big", { disabled: over, "aria-label": `${RING_NAMES[st.sel]}順時針轉壹格` }));
     const tryIt = () => {
       const r = tryLock(P, st.pos); persist(); updateStatus();
       if (r.ok) { snd("submit"); st.badAt = null; st.msg = { t: `打開了。靈感 +${r.insp}，紙片 +1（這週 ${v.papers + 1} 張）`, good: true }; }
@@ -61,8 +61,8 @@ function openLock() {
         h("div", { class: "rl-left" }, dialNode(st.pos, over ? null : st.sel, st.moved),
           h("p", { class: "rl-link" }, "外圈轉，中圈跟著轉；中圈轉，內圈跟著轉；內圈只有自己動。")),
         h("div", { class: "rl-right" },
-          h("h3", null, "四條線索"), clues, hintNode,
-          h("h3", null, "轉哪一圈"), sels, turns,
+          h("h3", { class: "rl-hc" }, "四條線索"), h("div", { class: "rl-hc" }, clues, hintNode),
+          h("h3", null, "轉哪壹圈"), sels, turns,
           h("p", { class: "rl-msg" + (st.msg ? (st.msg.bad ? " bad" : st.msg.good ? " good" : "") : " empty"), "aria-live": "polite" }, st.msg ? st.msg.t : (over ? "" : "轉到你覺得對的樣子，再按「試著打開」。轉幾下都不算次數。")))),
       h("div", { class: "rl-acts" },
         btn("回到起點", () => { st.pos = v.start.slice(); st.moved = []; st.badAt = null; st.msg = null; draw(); }, "ghost", { disabled: over }),
