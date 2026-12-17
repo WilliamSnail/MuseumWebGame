@@ -24,14 +24,23 @@ function mountLayer(map, portrait) {
     map.append(h("span", { class: "l2-fall", "aria-hidden": "true" }, h("i", { class: "dust" }), h("i", { class: "sheet" })));
     setTimeout(() => { const f = map.querySelector(".l2-fall"); if (f) f.remove(); }, 3200);
   }
-  // 疊圖：橫式照校準疊上去；直式還沒量，先放在中間當示意（導演本第二版 §9）
-  const paper = h("div", { class: "l2-paper" + (portrait ? " port" : ""), "aria-hidden": "true" },
-    h("img", { src: "/lobby/_draft00.png", alt: "", onerror: e => e.target.replaceWith(h("span", { class: "gray" }, "第 00 張（草稿圖不在這台機器上）")) }),
-    portrait ? h("small", null, "直拿的對位還沒量，這裡只是示意") : null);
-  paper.hidden = !UI.paperOpen;
-  const btn = h("button", { type: "button", class: "l2-papbtn", "aria-pressed": UI.paperOpen ? "true" : "false", title: "第 00 張疊在大廳上",
-    onClick: () => { UI.paperOpen = !UI.paperOpen; paper.hidden = !UI.paperOpen; btn.setAttribute("aria-pressed", UI.paperOpen ? "true" : "false"); btn.firstChild.textContent = UI.paperOpen ? "收起圖" : "圖"; } },
-    h("b", null, UI.paperOpen ? "收起圖" : "圖"));
-  map.append(paper, btn);
+  // 疊圖：電腦（橫式）照校準疊在底圖上、放在房間名牌下面；手機直拿的大廳是另壹張平面圖，房間排法不同，
+  // 溫室蓋的畫廊、圖書館、手作坊在直式不相鄰，所以手機改成「點開全畫面看橫的」，不疊（Yuga 12-18 的備案）
+  const img = () => h("img", { src: "/lobby/_draft00.png", alt: "", onerror: e => e.target.replaceWith(h("span", { class: "gray" }, "第 00 張（草稿圖不在這台機器上）")) });
+  const label = () => (UI.paperOpen ? "收起圖" : "圖");
+  let paper = null, view = null;
+  const btn = h("button", { type: "button", class: "l2-papbtn", "aria-pressed": "false", title: "第 00 張" }, h("b", null, "圖"));
+  const close = () => { UI.paperOpen = false; if (paper) paper.hidden = true; if (view) { view.remove(); view = null; } btn.setAttribute("aria-pressed", "false"); btn.firstChild.textContent = "圖"; };
+  const open = () => {
+    UI.paperOpen = true; btn.setAttribute("aria-pressed", "true"); btn.firstChild.textContent = "收起圖";
+    if (portrait) {
+      view = h("div", { class: "l2-papview", role: "dialog", "aria-label": "第 00 張" }, h("div", { class: "pv-bar" }, h("b", null, "第 00 張"), h("small", null, "左右滑動看全部"), h("button", { type: "button", class: "pv-x", onClick: close }, "收起")), h("div", { class: "pv-scroll" }, h("div", { class: "pv-img" }, img())));
+      document.body.append(view);
+    } else if (paper) paper.hidden = false;
+  };
+  if (!portrait) { paper = h("div", { class: "l2-paper", "aria-hidden": "true" }, img()); paper.hidden = !UI.paperOpen; const land = map.querySelector(".l2-land"); if (land) land.after(paper); else map.prepend(paper); }
+  btn.onclick = () => (UI.paperOpen ? close() : open());
+  if (UI.paperOpen) { UI.paperOpen = false; open(); }
+  map.append(btn);
 }
 ADDONS.lobbyLayer = mountLayer;
