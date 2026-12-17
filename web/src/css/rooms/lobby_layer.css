@@ -22,6 +22,7 @@
 .pv-scroll { overflow: auto; display: grid; align-content: center; }
 .pv-img { width: 190vw; } .pv-img img { width: 100%; display: block; }
 .pv-img { position: relative; } .pv-land { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; opacity: 0; transition: opacity .12s; }
-.pv-img img:not(.pv-land) { position: relative; transition: opacity .12s; }
+.pv-img { aspect-ratio: 1024 / 572; }
+.pv-img img:not(.pv-land) { position: absolute; left: -0.68%; top: 1.05%; width: 100%; height: 97%; object-fit: fill; transition: opacity .12s; } /* 跟電腦版疊圖同壹組校準 */
 .l2-papview.peek .pv-land { opacity: 1; } .l2-papview.peek .pv-img img:not(.pv-land) { opacity: .45; }
 .pv-hold { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); min-height: 48px; padding: 0 22px; border: 1px solid #D6B25E; border-radius: 24px; background: rgba(43,23,18,.95); color: #F3DFA6; touch-action: none; user-select: none; }
