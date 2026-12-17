@@ -581,6 +581,7 @@ SCREENS.cellar = root => {
     m.layer.addEventListener("click", e => { if (e.target === m.layer) m.close(); });
   }, "onescreen-big");
   const side = h("aside", { class: "onescreen-side" },
+    ADDONS.cellarLock ? ADDONS.cellarLock() : null, // 今天的星盤鎖、銅門（rooms/cellar/lock_ui.js）
     ADDONS.cellarTop ? ADDONS.cellarTop() : null, // 壹起下去（ui_coop.js）：側欄最上面（翊文 11-11：「壹起下去其實是很重點的但太小了」）
     storyCellarBox(),
     ADDONS.cellar ? ADDONS.cellar() : null); // 試煉房間（決定 0032，ui_shop.js）

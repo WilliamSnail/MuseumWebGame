@@ -1,0 +1,128 @@
+/* 星盤鎖和銅門的版面草稿（灰塊頂著，圖之後換；web/src/rooms/cellar/lock_ui.js）。
+   字色：這些面板是深底（石牆），用 --paper 那組。字級只用 --type-*。尺寸只看電腦 1440×960、手機直拿 375×740。 */
+
+/* 側欄小卡 */
+.rl-box { flex: 1 1 100%; width: 100%; box-sizing: border-box; display: grid; gap: 8px; padding: 10px 12px; border: 1px solid rgba(243,223,166,.35); border-radius: 10px; background: rgba(20,14,10,.72); color: var(--paper); }
+.rl-boxrow { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 52px; }
+.rl-boxrow.dark { opacity: .8; }
+.rl-boxt { display: grid; gap: 2px; min-width: 0; }
+.rl-boxt b { font-size: var(--type-body); color: var(--paper-gold); }
+.rl-boxt small { font-size: var(--type-small); color: var(--paper-soft); }
+.rl-why { font-size: var(--type-small); color: var(--paper-soft); text-align: right; max-width: 6em; }
+.rl-mini { position: relative; display: block; width: 48px; height: 48px; }
+.rl-mini i { position: absolute; left: 50%; top: 50%; border: 2px solid #8a8a8a; border-radius: 50%; transform: translate(-50%, -50%) rotate(calc(var(--p) * 90deg)); }
+.rl-mini i::after { content: ""; position: absolute; left: 50%; top: -4px; width: 8px; height: 8px; margin-left: -4px; background: #bdbdbd; border-radius: 2px; }
+.rl-mini .m0 { width: 46px; height: 46px; } .rl-mini .m1 { width: 31px; height: 31px; } .rl-mini .m2 { width: 17px; height: 17px; }
+.rl-minidoor { display: block; width: 36px; height: 48px; margin: 0 auto; background: #5a5a5a; border: 2px solid #9a9a9a; border-radius: 18px 18px 2px 2px; }
+.rl-boxrow.dark .rl-minidoor { background: #2a2a2a; border-color: #555; }
+
+/* 大的畫面（兩個共用） */
+.rl-modal { background: #F3E6C4; width: min(920px, 96vw); max-height: 94vh; overflow: auto; padding: 14px 18px 12px; display: grid; gap: 10px; text-align: left; color: var(--ink); }
+.rl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rl-head h2 { margin: 0 auto 0 0; font-size: var(--type-head); color: var(--ink-accent); }
+.rl-chip { padding: 4px 10px; border: 1px solid rgba(110,80,32,.45); border-radius: 999px; font-size: var(--type-small); color: var(--ink); }
+.rl-chip.done { border-color: var(--ink-accent); color: var(--ink-accent); font-weight: 700; }
+.rl-x { min-width: 40px; min-height: 40px; color: var(--ink); border: 1px solid var(--ink-soft); border-radius: 8px; background: rgba(255,255,255,.4); }
+.rl-head h2 { color: var(--ink-accent) !important; }
+.rl-body { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.rl-right h3 { margin: 8px 0 4px; font-size: var(--type-small); color: var(--ink-soft); font-weight: 600; }
+.rl-right h3:first-child { margin-top: 0; }
+
+/* 星盤：三個同心環，環上蹲一隻佩佩（灰塊，▲ 是臉朝的方向） */
+.rl-dial { position: relative; width: min(100%, 340px); aspect-ratio: 1; margin: 0 auto; }
+.rl-ring { position: absolute; left: 50%; top: 50%; border: 3px solid #6b5a46; border-radius: 50%; background: rgba(110,80,32,.06); transform: translate(-50%, -50%) rotate(calc(var(--p) * 90deg)); transition: transform .35s ease, border-color .2s, box-shadow .2s; }
+.rl-ring.outer { width: 100%; height: 100%; } .rl-ring.mid { width: 68%; height: 68%; } .rl-ring.inner { width: 38%; height: 38%; }
+.rl-ring.sel { border-color: var(--ink-accent); box-shadow: 0 0 0 3px rgba(110,80,32,.25); }
+.rl-ring.pull { border-color: #e0a84a; border-style: dashed; }
+.rl-ring.moved { animation: rl-pulse .6s ease 1; }
+@keyframes rl-pulse { 50% { box-shadow: 0 0 0 8px rgba(110,80,32,.45); } }
+.rl-pepe { position: absolute; left: 50%; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; border: 2px solid #aaa; border-radius: 10px; background: #5d5d5d; color: #eee; }
+.rl-ring.inner .rl-pepe { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
+.rl-face { position: absolute; top: -13px; font-style: normal; color: #8E2A24; font-size: 1.1rem; line-height: 1; text-shadow: 0 0 3px #fff, 0 0 3px #fff; } /* 字級略過 */
+.rl-pepe b { font-size: var(--type-small); transform: rotate(calc(var(--p) * -90deg)); }
+.rl-hub { position: absolute; left: 50%; top: 50%; width: 10%; height: 10%; transform: translate(-50%, -50%); border-radius: 50%; background: #444; }
+.rl-dial > span[class^="rl-"][aria-hidden]:not(.rl-hub) { position: absolute; font-size: var(--type-tiny); color: var(--ink-soft); }
+.rl-n { left: 50%; top: -14px; transform: translateX(-50%); } .rl-s { left: 50%; bottom: -14px; transform: translateX(-50%); }
+.rl-e { right: -14px; top: 50%; transform: translateY(-50%); } .rl-w { left: -14px; top: 50%; transform: translateY(-50%); }
+.rl-link { margin: 26px 0 0; font-size: var(--type-small); color: var(--ink-soft); text-align: center; }
+
+/* 線索、選環、轉動 */
+.rl-clues { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.rl-clues li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid rgba(110,80,32,.25); border-radius: 8px; font-size: var(--type-body); }
+.rl-clues li.bad { border-color: #8E2A24; background: rgba(160,40,30,.14); }
+.rl-clues li.ok { border-color: var(--ink-good); }
+.rl-clues em { font-style: normal; font-size: var(--type-small); font-weight: 700; color: #8E2A24; }
+.rl-clues em.g { color: var(--ink-good); }
+.rl-cn { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(110,80,32,.2); font-size: var(--type-small); }
+.rl-hint { margin: 6px 0 0; font-size: var(--type-small); color: var(--ink-accent); }
+.rl-sel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.rl-selb { display: grid; gap: 0; padding: 4px 6px; min-height: 48px; text-align: center; border: 1px solid rgba(110,80,32,.4); border-radius: 8px; background: rgba(110,80,32,.1); color: var(--ink); cursor: pointer; }
+.rl-selb small { font-size: var(--type-tiny); color: var(--ink-soft); }
+.rl-selb.on { border-color: var(--ink-accent); background: rgba(110,80,32,.2); box-shadow: inset 0 -3px 0 var(--ink-accent); }
+.rl-selb.on b::before { content: "✓ "; }
+.rl-turns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.rl-turns .btn { min-height: 48px; }
+.rl-msg { min-height: 2.6em; margin: 8px 0 0; font-size: var(--type-body); }
+.rl-msg.bad::before { content: "✗ "; font-weight: 700; color: #8E2A24; }
+.rl-msg.good::before { content: "✓ "; font-weight: 700; color: var(--ink-good); }
+.rl-msg.empty { color: var(--ink-soft); font-size: var(--type-small); }
+.rl-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; padding-top: 4px; }
+.rl-acts .btn { min-height: 44px; }
+
+/* 銅門：灰塊的門（我們這一邊有門把） */
+.rd-door { position: relative; width: min(100%, 220px); aspect-ratio: 3 / 4; margin: 0 auto; background: #5d5d5d; border: 4px solid #9a9a9a; border-radius: 110px 110px 6px 6px; display: grid; place-items: end center; padding-bottom: 14px; }
+.rd-door.dark { background: #262626; border-color: #4a4a4a; }
+.rd-door.open { background: #222; border-style: dashed; }
+.rd-handle { position: absolute; right: 16%; top: 54%; width: 22px; height: 22px; border-radius: 50%; background: #d4b25a; border: 2px solid #8a6a20; }
+.rd-door.dark .rd-handle { background: #5a5a5a; border-color: #3a3a3a; }
+.rd-plate { padding: 2px 12px; border: 1px solid #aaa; border-radius: 4px; font-size: var(--type-small); color: #ddd; }
+.rd-slips { display: grid; gap: 6px; }
+.rd-slip { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid rgba(110,80,32,.4); border-radius: 4px 12px 4px 12px; background: rgba(243,230,196,.12); font-size: var(--type-body); }
+.rd-slip small { font-size: var(--type-tiny); color: var(--ink-soft); }
+.rd-slip.empty { border-style: dashed; opacity: .75; color: var(--ink-soft); }
+.rd-dials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rd-dial { display: grid; justify-items: center; gap: 4px; }
+.rd-dial .btn { min-width: 64px; min-height: 44px; }
+.rd-n { display: grid; place-items: center; width: 64px; height: 56px; border: 2px solid var(--ink-accent); border-radius: 8px; font-family: Georgia, serif; font-size: 2rem; color: var(--ink-accent); background: rgba(255,255,255,.5); } /* 字級略過 */
+.rd-item { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 10px; border: 1px solid rgba(110,80,32,.4); border-radius: 10px; background: rgba(110,80,32,.06); }
+.rd-thing { width: 72px; height: 72px; border-radius: 12px; background: #666; border: 2px solid #aaa; }
+.rd-item h3 { margin: 0 0 4px; font-size: var(--type-body); color: var(--ink-accent); }
+.rd-item ul { margin: 0 0 6px; padding-left: 1.1em; font-size: var(--type-body); }
+.rd-leave { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rd-leave small { width: 100%; font-size: var(--type-small); color: var(--ink-soft); }
+.rd-leave-b { min-height: 44px; }
+.rd-left { padding: 6px 10px; border: 1px solid var(--ink-accent); border-radius: 8px; font-size: var(--type-body); color: var(--ink-accent); }
+.rd-opened { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: var(--type-small); color: var(--ink-soft); }
+.rd-chip { min-height: 40px; padding: 4px 12px; border: 1px solid rgba(110,80,32,.45); border-radius: 999px; background: rgba(110,80,32,.1); color: var(--ink); cursor: pointer; }
+
+/* 手機直拿：兩欄變一欄，星盤縮到 250，按鈕列貼在下面 */
+@media (max-width: 760px) {
+  .rl-head h2 { order: 0; flex: 1 1 calc(100% - 52px); } .rl-x { order: 1; } .rl-chip { order: 2; padding: 2px 8px; }
+  .rl-link { display: none; }
+  .rl-dial { width: min(52vw, 190px); margin-bottom: 14px; }
+  .rl-clues li { padding: 3px 6px; font-size: var(--type-small); gap: 6px; } .rl-clues { gap: 3px; }
+  .rl-right h3 { margin: 4px 0 2px; }
+  .rl-selb { min-height: 44px; } .rl-turns { margin-top: 4px; } .rl-turns .btn { min-height: 44px; }
+  .rl-msg { min-height: 2.2em; margin-top: 4px; font-size: var(--type-small); }
+  .rd-door { width: 84px; aspect-ratio: 3 / 3.4; padding-bottom: 6px; } .rd-plate { font-size: var(--type-tiny); padding: 0 6px; }
+  .rd-slip { padding: 4px 8px; } .rd-slip small { display: none; }
+  .rd-n { width: 56px; height: 44px; font-size: 1.6rem; } .rd-dial .btn { min-height: 40px; min-width: 56px; } /* 字級略過 */
+  .rl-modal { padding: 10px 12px; gap: 8px; max-height: 96vh; }
+  .rl-body { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .rl-pepe { width: 36px; height: 36px; margin: -18px 0 0 -18px; }
+  .rl-ring.inner .rl-pepe { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
+  .rl-link { margin-top: 6px; }
+  .rd-door { width: min(44vw, 150px); }
+  .rl-acts { position: sticky; bottom: -10px; padding: 8px 0 4px; background: linear-gradient(rgba(243,230,196,0), #F3E6C4 30%); }
+  .rl-acts .btn.primary { flex: 1 1 100%; order: 9; }
+}
+
+/* 手機：地下收藏庫的側欄是上面壹排按鈕，我們的卡獨佔壹行，左右各壹格（星盤鎖｜銅門） */
+@media (max-width: 760px) {
+  .screen.onescreen-room.cellar-onescreen .onescreen-side:has(.rl-box) { flex-wrap: wrap; }
+  .screen.onescreen-room.cellar-onescreen .onescreen-side > .rl-box { flex: 1 1 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 6px 8px; }
+  .rl-boxrow { grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; gap: 2px 8px; min-height: 0; }
+  .rl-boxrow .btn, .rl-boxrow .rl-why { grid-column: 1 / -1; justify-self: stretch; text-align: center; min-height: 40px; }
+  .rl-why { max-width: none; align-self: center; }
+  .rl-mini, .rl-minidoor { transform: scale(.8); transform-origin: left center; }
+}

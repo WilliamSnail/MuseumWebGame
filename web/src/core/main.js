@@ -36,6 +36,7 @@ import "../css/panels/today.css"; // 「今天」清單和導覽列的「今天�
 import "../css/panels/pass.css"; // 館友證和典藏冊（11-10，決定 0058）
 import "../css/rooms/hub.css"; // 大廳的總覽（11-10，決定 0061）
 import "../css/rooms/lobby.css";
+import "../css/rooms/cellar_lock.css"; // 星盤鎖和銅門的版面（12-18）
 import "../css/rooms/cellar.css"; // 地下室改版（11-11） // 新的大廳（決定 0066）
 import "../css/rooms/artmarket.css"; // 藝術市場：今日特展的畫可以跟館方買賣（11-14，ui_art.js）
 import "../css/rooms/gallery.css";
@@ -89,6 +90,7 @@ import "../panels/ui_signin.js"; // 每日簽到、簽到日曆、節日特展�
 import "../panels/ui_story.js"; // 每週劇情（11-09）：內容在 content/weeks/，規則在 shared/story/core.js
 import "../panels/ui_vote.js"; // 全館投票（決定 0166）：伺服器在 functions/story/vote.js；要放在 ui_story 後面、大廳前面
 import "../panels/ui_admin.js"; // 管理員介面（只看不改，決定 0033）：資料從 functions/game/admin.js 來
+import "../rooms/cellar/lock_ui.js"; // 星盤鎖和銅門的畫面（12-18，規則在 shared/cellar/）：要放在 ui_rooms_play 後面
 import "../panels/ui_shop.js"; // 兌換所、委託櫃台的上課、地下的試煉房間（11-09，決定 0032）：規則在 shared/core/shop.js
 import "../panels/ui_themeshow.js"; // 主題展辦完（11-09，決定 0035）：規則在 shared/story/themeshow.js
 import "../panels/ui_board_rank.js"; // 本週榜單（11-09，決定 0039）：規則在 shared/social/board.js，資料是 tools/content/discord/weekly_board.cjs 每週寫的。跟公佈欄 ui_board.js 不一樣
