@@ -70,7 +70,7 @@ export function gstockPane(v, K) {
   const card = h("section", { class: "bank-panel bank-sv" },
     stockHead(cur.name, `${cur.unit}・${G.halt ? "休市" : "營業中"}`, h("b", { class: "bank-num big" }, fmt(cur.price)), chgEl(cur)),
     statCards([["目前持有", cur.mine ? fmt(cur.mine) + " 股" : "沒有", cur.mine ? `值 ${fmt(cur.value)}・成本 ${fmt(cur.cost)}` : null], ["市值", fmt(cur.mcap), `股本 ${fmt(cur.shares)} 股`], ["每股淨值", fmt(cur.nav), cur.pb != null ? `股價淨值比 ×${cur.pb}` : null]]),
-    cur.hist && cur.hist.length > 1 ? h("div", { class: "bank-chartbox" }, h("div", { class: "bank-chart-head" }, h("p", { class: "bank-sess" }, `近 ${cur.hist.length} 天收盤`)), K.spark(cur.hist)) : null,
+    cur.hist && cur.hist.length > 1 ? h("div", { class: "bank-chartbox" }, h("div", { class: "bank-chart-head" }, h("p", { class: "bank-sess" }, `近 ${cur.hist.length} 天收盤（最低 ${fmt(Math.min(...cur.hist))}・最高 ${fmt(Math.max(...cur.hist))}）`)), K.spark(cur.hist)) : null,
     gtabs.length > 1 ? K.seg(gtabs, gtab, k => { UI.bankGsTrade = k; rerender(); }, "kind bk-kinds") : null,
     ...(gtab === "lev" ? K.levTrade(v, S, curL) : gtab === "order" ? orderTrade(v, S0, G, cur, K) : spot()),
     wide ? [G.rule ? h("p", { class: "bank-hint" }, G.rule) : null, notes.map(t => h("p", { class: "bank-hint" }, t))] : notes.length ? h("ul", { class: "bank-who" }, notes.map(t => h("li", null, t))) : null);
