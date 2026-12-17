@@ -1,0 +1,389 @@
+{
+  "day": 4,
+  "date": "2026-12-17",
+  "holiday": null,
+  "board": "帽架多了壹頂帽子。",
+  "books": [
+    {
+      "id": "4a",
+      "line": "w51-lamp",
+      "title": "失敗作展櫃管理簿",
+      "spine": "管理簿",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-case-ledger",
+      "pages": [
+        "店員把管理簿攤在櫃台上。失敗作展櫃的鎖在外面，鑰匙在他口袋裡。\n他說：「我只記數量，不記名字。」",
+        "簿子每壹行都是同壹句：「骰子擲出了壹百。來的不是想做的那壹隻。」\n日期、來歷都有，編號欄全是空的。",
+        "今天那壹行的字很新，數量塗過，改過壹次。\n塗改的地方是溫的。",
+        "最底下印著壹行小字：「牠們會長大。請勿餵食，請勿命名。」\n這行字比其他的舊，被人用指甲劃過。",
+        "店員合上簿子。展櫃那邊傳來壹聲很輕的響，像有人用指頭抵住玻璃。\n(你把手收進口袋，口袋也是溫的)"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d4a",
+      "kind": "read",
+      "book": "4a",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "clerk",
+      "says": "店員把管理簿推過來：「失敗作那邊的帳，我只記數量。編號欄你看壹眼就好。」",
+      "done": "看完了？編號欄空著是正常的。今天那壹行，我是閉著眼睛改的。"
+    },
+    {
+      "id": "d4b",
+      "kind": "show",
+      "reward": {
+        "insp": 1,
+        "mood": 1
+      },
+      "giver": "postman",
+      "says": "今天的特展有壹格玻璃櫃的畫。這封信沒有收件人，只寫了「差壹點」。",
+      "done": "看過了？我送信從來不抬頭。今天抬了壹下，那壹尊比我高壹個頭。"
+    },
+    {
+      "id": "d4c",
+      "kind": "cellar",
+      "floor": 1,
+      "reward": {
+        "insp": 1
+      },
+      "giver": "number",
+      "says": "叫號：B1，壹位。帽架那邊，有人排在你前面。",
+      "done": "叫號：下壹位。（今天吐出來的紙，兩張黏在壹起。撕開，背面都印著同壹個號碼。）"
+    },
+    {
+      "id": "d4d",
+      "kind": "fuse",
+      "n": 1,
+      "reward": {
+        "insp": 1
+      },
+      "giver": "scale",
+      "says": "去融合室融壹次。館裡有東西變高了，我想知道重量有沒有跟著變。",
+      "done": "融好了？壹樣重。高了壹個頭，重量沒變。我秤了兩遍，跟重新數票壹樣。"
+    },
+    {
+      "id": "d4e",
+      "kind": "stockLook",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，外頭的盤往下走了幾天，今天科技攤往回爬。你去看壹眼走勢，我不念數字。",
+      "done": "R。看完了？那條線往回爬的樣子，像有人踮著腳。腳跟沒有離地。"
+    },
+    {
+      "id": "d4f",
+      "kind": "lesson",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "hall",
+      "says": "課照上。外頭的冷空氣要來了，館裡先暖起來，帽架那邊最暖。",
+      "done": "上完了？下課鐘我今天晚敲壹下，等壹個還沒到的。"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [],
+  "show": {
+    "title": "展櫃的燈亮了",
+    "intro": "今天特展掛兩樣館裡自己的東西：壹尊還在長的雕像，和失敗作展櫃的壹格玻璃。",
+    "works": [
+      {
+        "id": "s4a",
+        "frame": "wood",
+        "fx": [],
+        "san": "0/1D3",
+        "title": "差壹點",
+        "lines": [
+          "〈差壹點〉。館藏，雕像壹尊。",
+          "「差壹點」那尊，今天高了壹個頭。腳跟還是貼著地。",
+          "看的人請做理智檢定（0/1D3）。成：(你把尺收起來了)敗：(你量了自己的頭，比早上低壹點)"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'>",
+          "<rect width='240' height='300' fill='#d8d2c2'/>",
+          "<rect x='40' y='252' width='160' height='20' fill='#8d8573'/>",
+          "<g fill='#9c9482' stroke='#5b5546' stroke-width='2'><ellipse cx='120' cy='52' rx='26' ry='30'/><path d='M92 80 Q82 150 98 232 L142 232 Q158 150 148 80 Z'/><path d='M98 232 L84 252 L112 252 Z M142 232 L156 252 L128 252 Z'/></g>",
+          "<g stroke='#5b5546' stroke-width='1.2' fill='none' stroke-dasharray='3 3'><path d='M108 14 H132'/><path d='M120 22 V6'/></g>",
+          "<line x1='170' y1='22' x2='170' y2='252' stroke='#8a2a1c' stroke-width='1.2'/><path d='M164 22 H176 M164 252 H176' stroke='#8a2a1c'/>",
+          "<text x='176' y='140' font-size='10' font-family='serif' fill='#8a2a1c'>昨天到這</text><line x1='160' y1='84' x2='182' y2='84' stroke='#8a2a1c' stroke-dasharray='2 2'/>",
+          "<text x='120' y='286' text-anchor='middle' font-size='12' font-family='serif' fill='#3b2c1a'>差壹點</text>",
+          "</svg>"
+        ]
+      },
+      {
+        "id": "s4b-w",
+        "vote": "write",
+        "frame": "dark",
+        "fx": [
+          "shadow"
+        ],
+        "title": "展櫃第三格",
+        "lines": [
+          "展櫃第三格，有壹塊名牌第壹次有了字。",
+          "字不是我們的。筆畫很用力，每壹筆都停過。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'>",
+          "<rect width='240' height='300' fill='#101418'/>",
+          "<rect x='30' y='40' width='180' height='210' fill='#1b1f24' stroke='#7a6a4a' stroke-width='4'/>",
+          "<rect x='38' y='48' width='164' height='194' fill='#262c33'/>",
+          "<path d='M38 48 L110 48 L38 130 Z' fill='#fff' fill-opacity='.05'/>",
+          "<rect x='30' y='250' width='180' height='14' fill='#5a4a30'/>",
+          "<line x1='38' y1='200' x2='202' y2='200' stroke='#7a6a4a' stroke-width='2'/>",
+          "<rect x='60' y='207' width='36' height='20' fill='#e8dcb8'/><text x='78' y='221' text-anchor='middle' font-size='9' font-family='serif' fill='#2b1f12'>▒▒▒</text>",
+          "<rect x='106' y='207' width='36' height='20' fill='#e8dcb8'/><rect x='150' y='207' width='36' height='20' fill='#e8dcb8'/>",
+          "<g fill='#2a2f36'><ellipse cx='78' cy='110' rx='9' ry='10'/><path d='M66 200 Q64 155.0 78 120 Q92 155.0 90 200 Z'/></g>",
+          "<g fill='#14171b'><ellipse cx='124' cy='130' rx='9' ry='10'/><path d='M112 200 Q110 165.0 124 140 Q138 165.0 136 200 Z'/></g>",
+          "<g fill='#2a2f36'><ellipse cx='168' cy='120' rx='9' ry='10'/><path d='M156 200 Q154 160.0 168 130 Q182 160.0 180 200 Z'/></g>",
+          "<text x='120' y='286' text-anchor='middle' font-size='11' font-family='serif' fill='#cbbf9a'>名牌上有字了</text>",
+          "</svg>"
+        ]
+      },
+      {
+        "id": "s4b-b",
+        "vote": "blank",
+        "frame": "dark",
+        "fx": [
+          "shadow"
+        ],
+        "title": "展櫃第三格",
+        "lines": [
+          "展櫃第三格，比昨天多了壹件。",
+          "沒有名牌，也沒有編號。牠站得很直，腳跟貼著底板。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'>",
+          "<rect width='240' height='300' fill='#101418'/>",
+          "<rect x='30' y='40' width='180' height='210' fill='#1b1f24' stroke='#7a6a4a' stroke-width='4'/>",
+          "<rect x='38' y='48' width='164' height='194' fill='#262c33'/>",
+          "<path d='M38 48 L110 48 L38 130 Z' fill='#fff' fill-opacity='.05'/>",
+          "<rect x='30' y='250' width='180' height='14' fill='#5a4a30'/>",
+          "<line x1='38' y1='200' x2='202' y2='200' stroke='#7a6a4a' stroke-width='2'/>",
+          "<rect x='52' y='207' width='28' height='20' fill='#e8dcb8'/><rect x='88' y='207' width='28' height='20' fill='#e8dcb8'/><rect x='124' y='207' width='28' height='20' fill='#e8dcb8'/>",
+          "<g fill='#2a2f36'><ellipse cx='66' cy='120' rx='9' ry='10'/><path d='M54 200 Q52 160.0 66 130 Q80 160.0 78 200 Z'/></g>",
+          "<g fill='#2a2f36'><ellipse cx='102' cy='134' rx='9' ry='10'/><path d='M90 200 Q88 167.0 102 144 Q116 167.0 114 200 Z'/></g>",
+          "<g fill='#2a2f36'><ellipse cx='138' cy='126' rx='9' ry='10'/><path d='M126 200 Q124 163.0 138 136 Q152 163.0 150 200 Z'/></g>",
+          "<g fill='#0a0c0f'><ellipse cx='180' cy='114' rx='9' ry='10'/><path d='M168 200 Q166 157.0 180 124 Q194 157.0 192 200 Z'/></g>",
+          "<text x='180' y='224' text-anchor='middle' font-size='9' font-family='serif' fill='#6b6350'>空</text>",
+          "<text x='120' y='286' text-anchor='middle' font-size='11' font-family='serif' fill='#cbbf9a'>多壹件，沒有名牌</text>",
+          "</svg>"
+        ]
+      },
+      {
+        "id": "s4b-r",
+        "vote": "return",
+        "frame": "dark",
+        "fx": [
+          "dust"
+        ],
+        "title": "音樂盒走對了",
+        "lines": [
+          "走音的音樂盒，今天有壹小段走對了。",
+          "只有壹小段。後面那壹句，比走音的時候更怪。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'>",
+          "<rect width='240' height='300' fill='#2a1d12'/>",
+          "<rect x='50' y='110' width='140' height='110' rx='6' fill='#6b4a2a' stroke='#c9a15a' stroke-width='3'/>",
+          "<path d='M50 110 L70 80 H170 L190 110 Z' fill='#7d5a34' stroke='#c9a15a' stroke-width='3'/>",
+          "<circle cx='120' cy='95' r='8' fill='#c9a15a'/><g stroke='#c9a15a' stroke-width='2' fill='none'><path d='M70 150 H170 M70 175 H170 M70 198 H170'/></g>",
+          "<path d='M196 140 q22 -10 22 12 q0 18 -16 18' stroke='#c9a15a' stroke-width='3' fill='none'/>",
+          "<g fill='#c9a15a' fill-opacity='.7'><circle cx='40' cy='60' r='3'/><circle cx='62' cy='46' r='3'/><circle cx='86' cy='34' r='3'/><circle cx='112' cy='28' r='3'/><circle cx='138' cy='28' r='3'/></g>",
+          "<text x='120' y='262' text-anchor='middle' font-size='11' font-family='serif' fill='#e8dcb8'>壹段曲子走對了</text>",
+          "</svg>"
+        ]
+      },
+      {
+        "id": "s4c",
+        "frame": "plain",
+        "fx": [],
+        "title": "長高壹點的那壹隻",
+        "lines": [
+          "牠還蹲著，腳跟貼地，抬頭看你。",
+          "說明牌上只寫了壹行：今天比昨天高。"
+        ],
+        "art": "frog",
+        "pick": {
+          "顏色": "綠",
+          "心情": "開心",
+          "姿勢": "斯拉夫蹲"
+        }
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "hatinside",
+      "floor": 1,
+      "line": "w51-lamp",
+      "title": "帽架上的新帽子",
+      "hint": "去 B1 樓梯口，看看帽架上多的那頂帽子",
+      "clue": "c-hat-stitch",
+      "intro": "警衛的帽子掛到帽架上了。帽簷內側寫著「借的」。",
+      "lines": [
+        "(帽簷是溫的。像剛從誰頭上拿下來)",
+        "帽子裡面的縫線，跟平面圖的隔間壹模壹樣。",
+        "有壹格縫得特別密。那是你現在站的地方。"
+      ],
+      "mood": null,
+      "color": "綠",
+      "choices": [
+        {
+          "label": "把平面圖攤在帽子旁邊對",
+          "check": {
+            "type": "skill",
+            "skill": "偵查",
+            "mod": 0
+          },
+          "success": {
+            "text": "每壹條縫線都對得上。最密的那壹格，剛好被你的影子蓋住。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你對到壹半，發現圖拿反了。反過來，也對得上。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "把手伸進帽子裡",
+          "check": {
+            "type": "san",
+            "spec": "0/1D3"
+          },
+          "success": {
+            "text": "裡面是空的。襯布從帽簷暖到帽頂。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你的手在帽子裡停了很久。抽出來時，指頭比進去的時候圓。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "把帽子掛回最低的勾子",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "你把帽子掛回去。它自己往下滑了壹格，剛好是蹲著的高度。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 2
+      }
+    },
+    {
+      "id": "chiefhall",
+      "floor": 1,
+      "line": "w51-lamp",
+      "title": "館長室的吊燈",
+      "hint": "去 B1 館長室，看看那盞吊燈和椅子",
+      "intro": "吊燈往左晃八下，停壹下，往右九下。跟那支手電筒壹樣。",
+      "lines": [
+        "館長的椅子還是熱的。簽名欄那半行，今天多了壹個字。",
+        "字只有壹個，墨是濕的。筆放在旁邊，筆蓋沒有蓋。"
+      ],
+      "mood": null,
+      "color": "黃",
+      "choices": [
+        {
+          "label": "數吊燈晃了幾下",
+          "check": {
+            "type": "skill",
+            "skill": "偵查",
+            "mod": 0
+          },
+          "success": {
+            "text": "八下，停，九下。數到最後壹下，椅背輕輕響了壹聲。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你數著數著，膝蓋跟著壹彎壹直。吊燈停了，你還在數。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "把手放在椅背上",
+          "check": {
+            "type": "san",
+            "spec": "0/1D4"
+          },
+          "success": {
+            "text": "你沒有坐。椅背比你的手暖。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你坐下了。椅子不嫌你高，也不嫌你低，剛好。站起來很久，椅面的熱沒有退。",
+            "san": "1D3"
+          }
+        },
+        {
+          "label": "看看簽名欄那個字",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "那個字你看了壹會兒。筆畫的起頭，停了很久才落下。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 2
+      }
+    }
+  ],
+  "market": [
+    {
+      "title": "科技攤兩天後往回爬",
+      "line": "連跌幾天之後，科技攤今天往回走，腳步很小，像怕踩到什麼。",
+      "tone": "up",
+      "ref": [
+        "redclaw",
+        "islandforge"
+      ]
+    },
+    {
+      "title": "綠眼顯卡跟著回暖",
+      "line": "綠眼顯卡從最低那壹格站起來，櫃台的人說，那壹格還是溫的。",
+      "tone": "up",
+      "ref": [
+        "greeneye"
+      ]
+    },
+    {
+      "title": "千面鏡廳小幅反彈",
+      "line": "千面鏡廳往上動了壹點，鏡子裡的人比昨天多壹個。",
+      "tone": "up",
+      "ref": [
+        "facehall"
+      ]
+    },
+    {
+      "title": "閃電車行原地不動",
+      "line": "別人都在往回爬的時候，閃電車行停在原地，沒有人問它在等什麼。",
+      "tone": "flat",
+      "ref": [
+        "flashcar"
+      ]
+    }
+  ],
+  "recap": "平面圖上多的銀行是壹面牆。牆裡有人先敲。",
+  "voteBoard": {
+    "write": "展櫃有壹塊名牌有字了，不是我們的字。",
+    "blank": "展櫃比昨天多了壹件，沒有名牌。",
+    "return": "走音的音樂盒，今天有壹小段走對了。"
+  },
+  "usTalk": "昨夜外頭的盤先跌了幾天，今天科技攤往回爬。櫃台的人把走勢圖掛上牆，圖的邊角被誰按得很平，像有人坐在那裡看了壹整夜。"
+}
