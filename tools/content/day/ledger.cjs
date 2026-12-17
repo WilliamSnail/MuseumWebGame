@@ -15,8 +15,8 @@
 //   npm run ledger -- written [--date D]
 //        季節線那章的 written、主線 main.seasons 那章的 written（填書的 id，例如 2026-W47/7main）、回聲週週日的 main.units[].written，
 //        從那天的書（line 掛哪條）自動找。已經填過的不動
-//   npm run ledger -- day [--date D] [--hook 文字] [--ties 文字] [--meme 文字] [--world 文字] [--side 文字] [--touched st-count,st-outside]
-//        今天那幾行壹起寫：hooks、ties、memes、world、sideRefs 各加壹行「dN：…」（文字沒寫 dN： 會自動補；已經有 dN： 的那行會被換掉，重跑不會變兩行）、
+//   npm run ledger -- day [--date D] [--one 文字] [--hook 文字] [--ties 文字] [--meme 文字] [--world 文字] [--side 文字] [--touched st-count,st-outside]
+//        今天那幾行壹起寫：ones（「因為…，今天…，回不去的是…」，W52 起一定要）、hooks、ties、memes、world、sideRefs 各加壹行「dN：…」（文字沒寫 dN： 會自動補；已經有 dN： 的那行會被換掉，重跑不會變兩行）、
 //        subthemes.touched.dN；然後自動跑 written，今天是揭露日就自動跑 reveal。印出做了什麼
 //   npm run ledger -- apply 檔案.json
 //        壹次吃壹串 [{ "set": "路徑", "value": … }, { "push": "路徑", "value": … }]，只讀寫壹次帳本
@@ -147,7 +147,7 @@ function fillWritten(L, week, day, wk, n) {
 function fillDay(L, week, n, f) {
   const out = [], P = k => `weeks.${week}.${k}`;
   if (!L.weeks || !L.weeks[week]) throw new Error(`帳本 weeks 還沒有 ${week}（週一先寫 weeks.${week}）`);
-  [["hook", "hooks"], ["ties", "ties"], ["meme", "memes"], ["world", "world"], ["side", "sideRefs"]].forEach(([k, key]) => { if (f[k]) out.push(putDayLine(L, P(key), n, f[k])); });
+  [["one", "ones"], ["hook", "hooks"], ["ties", "ties"], ["meme", "memes"], ["world", "world"], ["side", "sideRefs"]].forEach(([k, key]) => { if (f[k]) out.push(putDayLine(L, P(key), n, f[k])); });
   if (f.touched && f.touched.length) { set(L, P(`subthemes.touched.${dayTag(n)}`), f.touched); out.push(`${P("subthemes.touched." + dayTag(n))} = ${f.touched.join("、")}`); }
   return out;
 }
@@ -276,7 +276,7 @@ if (require.main === module) {
         }
         if (cmd === "written") out.push(...fillWritten(L, week, day, wk, n));
         if (cmd === "day") {
-          out.push(...fillDay(L, week, n, { hook: opt("hook"), ties: opt("ties"), meme: opt("meme"), world: opt("world"), side: opt("side"), touched: opt("touched") ? opt("touched").split(",").map(x => x.trim()).filter(Boolean) : [] }));
+          out.push(...fillDay(L, week, n, { one: opt("one"), hook: opt("hook"), ties: opt("ties"), meme: opt("meme"), world: opt("world"), side: opt("side"), touched: opt("touched") ? opt("touched").split(",").map(x => x.trim()).filter(Boolean) : [] }));
           out.push(...fillWritten(L, week, day, wk, n));
           const due = beatsDueToday(L, week, n);
           if (due.length && collectClues(day).length) doReveal(due.map(b => b.id));
@@ -285,7 +285,7 @@ if (require.main === module) {
       }
       save(L); console.log(out.length ? out.map(x => "✓ " + x).join("\n") : "（沒有要改的：都已經填好了）");
     } else {
-      console.log("用法：npm run ledger -- today | get <路徑> | keys <路徑> | set <路徑> <值> | push <路徑> <值> | reveal <b號…> | written | day [--hook …] | apply <檔>（看 tools/content/day/ledger.cjs 開頭）");
+      console.log("用法：npm run ledger -- today | get <路徑> | keys <路徑> | set <路徑> <值> | push <路徑> <值> | reveal <b號…> | written | day [--one …] [--hook …] | apply <檔>（看 tools/content/day/ledger.cjs 開頭）");
       process.exit(cmd ? 1 : 0);
     }
   } catch (e) { console.error("✗ " + e.message); process.exit(1); }

@@ -208,6 +208,8 @@ const STEPS = [
   ["館內 NPC 的內容（content/npc）", ["tools/check/npc_check.cjs"]],
   ["交代人互動台詞的檢查擋得住壞的（決定 0151）", ["test/tools/givers_check.test.cjs"]],
   ["延伸世界帳本（六週表、人物線旁證審查）的檢查", ["test/tools/extend_check.test.cjs"]],
+  ["同一招一天不要用太多次（翊文「不能看起來是流水帳」，12-18）", ["test/tools/tic_check.test.cjs"]],
+  ["書從現象長出來：書和書互相接、劇本的現象（12-18）", ["test/tools/book_web.test.cjs"]],
   ["同壹週同壹句不重複超過三天（W48 讀者，11-29）", ["test/tools/repeat_check.test.cjs"]],
   ["故事設定追蹤表的檢查擋得住壞的（登記了沒出現、到期沒收、沒登記的數字、原設定沒延伸，12-06）", ["test/tools/registry_check.test.cjs"]],
   ["故事設定追蹤表（content/story/registry.json）", ["tools/content/day/registry_check.cjs"]],
