@@ -391,3 +391,12 @@
   .screen.onescreen-room.bank-onescreen.bank-page-fx .onescreen-main .bank-cols.bank-fx.wide { gap: 6px; }
   .screen.onescreen-room.bank-onescreen .bank-fx.wide .bank-stack > .bank-panel { padding-top: 8px; padding-bottom: 6px; }
 }
+
+/* 走勢圖的 Y 軸價格（12-17）：左邊壹條窄欄放最高、最低和虛線的價，右邊才是圖；底下的時間軸跟著讓出同樣寬 */
+.bank-chartbox { grid-template-columns: minmax(0, 1fr); } /* 圖裡的 svg 有自己的比例，不讓它把整塊撐寬 */
+.bank-plot { display: flex; width: 100%; height: 100%; min-width: 0; }
+.bank-plot > svg { flex: 1 1 0; width: auto; min-width: 0; }
+.bank-ylab { position: relative; flex: none; }
+.bank-ylab span { position: absolute; right: 4px; transform: translateY(-50%); font-size: var(--type-tiny, .6875rem); line-height: 1; color: var(--bank-mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bank-ylab span.hi { transform: translateY(-30%); } .bank-ylab span.lo { transform: translateY(-70%); }
+.bank-chartbox .bank-axis { padding-left: calc(10px + var(--ylab-w, 0rem)); }

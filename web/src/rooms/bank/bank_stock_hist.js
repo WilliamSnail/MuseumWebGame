@@ -4,6 +4,7 @@
 // 7日：每天切成幾根（台股每根 60 分、美股 120 分），最後接今天（用 s.intraday 合成）。30日：日 K，最後一根是今天。走勢線：用每根的收盤連線。
 import { refreshQuiet, rerender } from "../../core/ui_core.js"; import { UI, h } from "../../core/ui_dom.js";
 import { NET } from "../../core/net_firebase.js";
+import { plotHtml, yAxis } from "./bank_chart_y.js";
 import { todayStr } from "../../../../shared/core/logic_base.js";
 
 const RANGES = [["1d", "1日"], ["7d", "7日"], ["30d", "30日"]], W = 240, H = 56, PAD = 4, UP = "#FF8A78", DOWN = "#7FD39B", PER = { tw: 60, us: 120 }, MAX_SLOT = 60;
@@ -51,8 +52,9 @@ export function histBars(s, r, range) {
   return out;
 }
 // 畫 K 線或走勢線：回 svg 內容
+function barsRange(bars) { return { lo: Math.min(...bars.map(b => b.l)), hi: Math.max(...bars.map(b => b.h)), base: bars[0].o }; }
 function barsSvg(bars, line) {
-  const lo = Math.min(...bars.map(b => b.l)), hi = Math.max(...bars.map(b => b.h)), span = Math.max(1e-9, hi - lo), y = v => H - PAD - (v - lo) / span * (H - 2 * PAD);
+  const { lo, hi } = barsRange(bars), span = Math.max(1e-9, hi - lo), y = v => H - PAD - (v - lo) / span * (H - 2 * PAD);
   const n = bars.length, slot = Math.min(MAX_SLOT, (W - 2 * PAD) / n), x0 = PAD, bw = Math.max(1.6, Math.min(slot * 0.62, 9)), base = bars[0].o, last = bars[n - 1].c;
   const xs = i => x0 + slot * (i + 0.5);
   const oy = y(base).toFixed(1), bl = `<line x1="${PAD}" x2="${W - PAD}" y1="${oy}" y2="${oy}" stroke="#A9B4C8" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
@@ -82,9 +84,9 @@ export function histChart(s, ss, tabs) {
   else if (bars.length < 2) note = `從 ${nextDay()} 開始累積。`;
   const days = new Set(bars.map(b => b.day)).size, enough = range === "7d" ? 7 : 30;
   const label = note && !bars.length ? what : `${what.replace(/。$/, "")}${days < enough ? `（目前只有 ${days} 天）` : ""}。`;
-  const geo = bars.length > 1 ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${barsSvg(bars, line)}</svg>` : "";
+  const yax = bars.length > 1 ? yAxis(s, Object.assign({ H, pad: PAD }, barsRange(bars))) : null, geo = yax ? plotHtml(W, H, barsSvg(bars, line), yax) : "";
   const axis = bars.length > 1 ? h("div", { class: "bank-axis" }, h("span", null, md(bars[0].day)), h("span", null, md(bars[Math.floor((bars.length - 1) / 2)].day)), h("span", null, md(bars[bars.length - 1].day))) : null;
-  return h("div", { class: "bank-chartbox" },
+  return h("div", { class: "bank-chartbox", style: yax ? { "--ylab-w": yax.w + "rem" } : null },
     h("div", { class: "bank-chart-head" }, h("p", { class: "bank-sess open" }, label)),
     rangeBar(s, bars.length > 1 ? tabs() : null),
     h("div", { class: "bank-chart", role: "img", "aria-label": `走勢，${label}`, html: geo }, geo ? null : h("p", { class: "bank-nochart" }, note || "")),
