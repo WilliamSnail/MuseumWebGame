@@ -50,6 +50,7 @@
     "story:threads": "node tools/content/story/thread_check.cjs",
     "flow:check": "node tools/check/flow_docs.cjs",
     "story:board": "node tools/content/story/story_board.cjs",
+    "story:web": "node tools/content/story/book_web.cjs",
     "notice": "node tools/content/notice/notice.cjs",
     "notices:build": "node tools/content/notice/notices_build.cjs --verbose",
     "notices:migrate": "node tools/content/notice/notices_migrate.cjs",
