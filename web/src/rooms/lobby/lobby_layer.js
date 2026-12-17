@@ -34,8 +34,13 @@ function mountLayer(map, portrait) {
   const open = () => {
     UI.paperOpen = true; btn.setAttribute("aria-pressed", "true"); btn.firstChild.textContent = "收起圖";
     if (portrait) {
-      view = h("div", { class: "l2-papview", role: "dialog", "aria-label": "第 00 張" }, h("div", { class: "pv-bar" }, h("b", null, "第 00 張"), h("small", null, "左右滑動看全部"), h("button", { type: "button", class: "pv-x", onClick: close }, "收起")), h("div", { class: "pv-scroll" }, h("div", { class: "pv-img" }, img())));
+      view = h("div", { class: "l2-papview", role: "dialog", "aria-label": "第 00 張" }, h("div", { class: "pv-bar" }, h("b", null, "第 00 張"), h("small", null, "左右滑動看全部"), h("button", { type: "button", class: "pv-x", onClick: close }, "收起")), h("div", { class: "pv-scroll" }, h("div", { class: "pv-img" }, h("img", { class: "pv-land", src: "/lobby/land.webp", alt: "" }), img())), h("button", { type: "button", class: "pv-hold", "aria-label": "按住看我們的大廳" }, "按住看大廳"));
       document.body.append(view);
+      // 打開先停在樓梯和黑白格小房間那一帶（1/7 只有這裡有東西）
+      const sc = view.querySelector(".pv-scroll"); requestAnimationFrame(() => { sc.scrollLeft = sc.scrollWidth * 0.74 - sc.clientWidth / 2; });
+      const hold = view.querySelector(".pv-hold"), on = v => view && view.classList.toggle("peek", v);
+      ["pointerdown"].forEach(ev => hold.addEventListener(ev, e => { e.preventDefault(); on(true); }));
+      ["pointerup", "pointercancel", "pointerleave"].forEach(ev => hold.addEventListener(ev, () => on(false)));
     } else if (paper) paper.hidden = false;
   };
   if (!portrait) { paper = h("div", { class: "l2-paper", "aria-hidden": "true" }, img()); paper.hidden = !UI.paperOpen; const land = map.querySelector(".l2-land"); if (land) land.after(paper); else map.prepend(paper); }
