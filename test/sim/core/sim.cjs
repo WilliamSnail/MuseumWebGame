@@ -17,6 +17,9 @@ const COST = { view: 25, san: 10, make: 40, pillow: 25, deliver: 20, unlock: 8, 
 const STORY = process.env.STORY !== "0";
 // 館友來參觀（11-09，決定 0020）：VISITS=每天有幾位館友來（照 gifts.js 的 visitGain 算，一天最多 SOCIAL.visitInspMax 次），假設謝禮的信每天都領。預設 0：一個人玩
 const VISITS = Math.max(0, +process.env.VISITS || 0);
+// 星盤鎖和銅門（規劃 docs/規劃/玩法/星盤鎖和銅門規劃.md）：LOCK=每天解開星盤鎖給幾靈感（0 ＝不算）、DOOR=每週開銅門給幾靈感。
+// 假設每天都解、每週都開（最多的情況）；花的時間：星盤 90 秒、銅門 150 秒（規劃估的，還沒人試過）。LOCK_P=每天有解的機率（預設 1）
+const LOCK = Math.max(0, +process.env.LOCK || 0), DOOR = Math.max(0, +process.env.DOOR || 0), LOCK_P = process.env.LOCK_P != null ? +process.env.LOCK_P : 1;
 const STORY_DAYS = (() => {
   if (!STORY) return null;
   const { readWeeks } = require("../../../tools/content/day/week_check.cjs");
@@ -56,12 +59,13 @@ function sim(seed) {
   const out = { shows: 0, showBest: 0, t4: null, tAll: null, made: 0, legends: 0, epics: 0, perfects: 0, failed: 0, endings: 0, quirks: 0, minSan: 99, days: 1, unlockAt10: null };
   let visitorClock = 0;
   const storyDay = () => { if (!STORY_DAYS) return; const s = STORY_DAYS[day % 7]; P.insp += Math.round(s.insp); INC.story += Math.round(s.insp); t += s.sec; };
+  const lockDay = () => { if (!LOCK && !DOOR) return; if (LOCK && rng() < LOCK_P) { P.insp += LOCK; INC.lock += LOCK; t += 90; } if (DOOR && day % 7 === 6) { P.insp += DOOR; INC.lock += DOOR; t += 150; } };
   const friendsDay = () => { let paid = 0; for (let i = 0; i < VISITS; i++) { const g = G.visitGain({ open: true, paidToday: paid }); if (g) { paid++; P.insp += g; INC.friends += g; } } };
   const spend = sec => {
     t += sec; visitorClock += sec;
     G.tickAction(P); // 每個動作讓瘋狂發作倒數
     while (visitorClock >= G.NUM.visitorEvery) { visitorClock -= G.NUM.visitorEvery; const v = G.visitorArrive(P, rng); if (v) INC.visit += v.gain; }
-    if (t - dayStart >= SESSION) { day++; dayStart = t; date = G.addDays("2026-11-08", day); G.ensureDay(P, date); G.moodRecovery(P); signToday(); out.days++; storyDay(); shopDay(); friendsDay(); showToday(); }
+    if (t - dayStart >= SESSION) { day++; dayStart = t; date = G.addDays("2026-11-08", day); G.ensureDay(P, date); G.moodRecovery(P); signToday(); out.days++; storyDay(); lockDay(); shopDay(); friendsDay(); showToday(); }
   };
   const san = (spec, src) => {
     const r = G.sanCheck(P, spec, src);
@@ -158,7 +162,7 @@ function sim(seed) {
   G.setRng(null);
   return out;
 }
-const INC={visit:0,deliver:0,view:0,read:0,badge:0,sign:0,story:0,friends:0,show:0};globalThis.INC=INC;
+const INC={visit:0,deliver:0,view:0,read:0,badge:0,sign:0,story:0,friends:0,show:0,lock:0};globalThis.INC=INC;
 const runs = Array.from({ length: RUNS }, (_, i) => sim(1000 + i));
 const q = (arr, p) => { const a = arr.filter(x => x != null).sort((x, y) => x - y); return a.length ? a[Math.floor((a.length - 1) * p)] : NaN; };
 const f = n => n.toFixed(1);
