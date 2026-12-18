@@ -1,0 +1,36 @@
+// 好不好玩審查的日誌檢查（翊文 12-18：「好不好玩都要審查」；tools/check/log_lib.cjs 的 funNeeded）
+// node test/tools/log_fun.test.cjs（npm test 也會跑）
+const assert = require("assert"), fs = require("fs"), path = require("path"), os = require("os");
+const L = require("../../tools/check/log_lib.cjs");
+let pass = 0, fail = 0;
+const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "logfun-")), ydir = path.join(dir, "2026");
+fs.mkdirSync(ydir);
+const mk = (day, type, scope, extra = "") => {
+  const f = path.join(ydir, `${day.slice(5)}_翊文_測試.md`);
+  fs.writeFileSync(f, `---\n日期: ${day} 10:00:00\n作者: 翊文\nAI: 無\n類型: ${type}\n範圍: [${scope}]\nPR: 無\n版本: 2026.12.19-1\n測試: npm test\n狀態: 待合併\n相關: []\n---\n\n## 為什麼要改\n\n## 改了什麼\n\n## 怎麼確認的\n\n- npm test${extra}\n\n## 還沒做、要注意\n\n## 給下一個人\n`);
+  return L.check(f).filter(e => e.includes("好不好玩"));
+};
+T("新功能改 shared：沒寫會擋", () => assert.strictEqual(mk("2026-12-19", "新功能", "shared/casino/econ_card.js").length, 1));
+T("平衡改 web：沒寫會擋", () => assert.strictEqual(mk("2026-12-20", "平衡", "web/src/ui_core.js").length, 1));
+T("寫了審查結果就過", () => assert.strictEqual(mk("2026-12-19", "新功能", "shared/a.js", "\n- 好不好玩：審查 5 分，改了倍率").length, 0));
+T("寫不適用加原因也過；只寫不適用三個字不過", () => {
+  assert.strictEqual(mk("2026-12-19", "新功能", "shared/a.js", "\n- 好不好玩：不適用：只改工具").length, 0);
+  assert.strictEqual(mk("2026-12-19", "新功能", "shared/a.js", "\n- 好不好玩：不適用").length, 1);
+});
+T("舊日誌、修正、文件、只改 tools 不擋", () => {
+  assert.strictEqual(mk("2026-12-18", "新功能", "shared/a.js").length, 0);
+  assert.strictEqual(mk("2026-12-19", "修正", "shared/a.js").length, 0);
+  assert.strictEqual(mk("2026-12-19", "文件", "docs/a.md").length, 0);
+  assert.strictEqual(mk("2026-12-19", "新功能", "tools/check/a.cjs").length, 0);
+});
+T("doc:new 的 fun 欄會變成那一行，而且過得了檢查", () => {
+  const { logText } = require("../../tools/content/new_doc.cjs");
+  const t = logText({ topic: "x", type: "新功能", scope: ["shared/a.js"], fun: "審查 6 分" }, "2026-12-19 10:00:00", "2026.12.19-1");
+  assert.ok(/^- 好不好玩：審查 6 分$/m.test(t));
+  const f = path.join(ydir, "12-19_翊文_文.md"); fs.writeFileSync(f, t);
+  assert.strictEqual(L.check(f).length, 0, L.check(f).join("\n"));
+});
+fs.rmSync(dir, { recursive: true, force: true });
+console.log(`好不好玩審查的日誌檢查：${pass} 過，${fail} 沒過`);
+process.exit(fail ? 1 : 0);
