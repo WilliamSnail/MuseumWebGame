@@ -1,4 +1,4 @@
-/* 大廳導覽圖上的壹層：細光、掉紙、「圖」鈕、疊圖（導演本第二版 §9 第壹期，灰塊版面） */
+/* 大廳導覽圖上的壹層：細光、掉紙、「圖」鈕、疊圖（第壹期灰塊版面） */
 .l2-shaft { position: absolute; left: 41.5%; top: 24%; width: 4%; height: 40%; pointer-events: none; z-index: 1; transform: rotate(5deg); transform-origin: top center; }
 .l2-shaft i { position: absolute; inset: 0; display: block; background: linear-gradient(180deg, rgba(255,236,185,.0), rgba(255,236,185,.85) 22%, rgba(255,230,170,.55) 70%, rgba(255,230,170,0)); clip-path: polygon(42% 0, 58% 0, 72% 100%, 28% 100%); filter: blur(1.2px) drop-shadow(0 0 6px rgba(255,220,140,.7)); }
 .l2-shaft.port { left: 49%; top: 36%; width: 3.5%; height: 10%; }
