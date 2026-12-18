@@ -216,5 +216,15 @@ T("收尾的選擇（12-11）：事件和《看懂的事》帶 choice；要先�
   assert.strictEqual(G.clueSync(Q, mk({ ask: "？", yes: { label: "登記" } }), TODAY)[0].choice, null);
 });
 
+T("sanFloor（12-18）：失敗最多扣到剩 sanFloor 點；剩 1 的不扣、不變黯淡；已經 0 或黯淡的不擲、照樣看懂；沒寫 sanFloor 照舊", G => {
+  const mk = fl => { const L = lib(), u = L.weeks["2026-W47"].days[2].understand[0]; u.san = "0/" + G.NUM.story.understandSanMax; u.successAside = "(甲)"; u.failAside = "(乙)"; if (fl !== undefined) u.sanFloor = fl; return L; };
+  const run = (san, fl, dark) => { G.setRng(() => 0.99); const P = player(G); P.sanity = san; P.dark = !!dark; read(G, P, "1a"); found(G, P); viewed(G, P); read(G, P, "2a"); return { P, ev: G.clueSync(P, mk(fl), TODAY) }; };
+  [2, 3, 50].forEach(s => { const { P, ev } = run(s, 1); assert.strictEqual(P.sanity, Math.max(1, s - G.NUM.story.understandSanMax), "最多扣到剩 1：" + s); assert.strictEqual(ev[0].san.success, false); assert.strictEqual(ev[0].san.aside, "(乙)"); assert.strictEqual(P.dark, false); });
+  { const { P, ev } = run(1, 1); assert.strictEqual(P.sanity, 1); assert.strictEqual(ev[0].san.loss, 0); assert.strictEqual(ev[0].san.zero, false); assert.strictEqual(P.dark, false); }
+  { const { P, ev } = run(0, 1, true); assert.strictEqual(ev.length, 1, "0 的人照樣看懂"); assert.strictEqual(ev[0].san, null, "0 的人不擲"); assert.strictEqual(P.sanity, 0); assert.ok(P.understood["u-all"]); }
+  { const { P, ev } = run(5, 1, true); assert.strictEqual(ev[0].san, null, "黯淡的不擲"); assert.strictEqual(P.sanity, 5); }
+  { const { P } = run(2); assert.strictEqual(P.sanity, 0, "沒寫 sanFloor 照舊可以扣到 0"); assert.strictEqual(P.dark, true); }
+});
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -504,6 +504,9 @@ T("看懂：need 的線索要在同一天或更早，找不到、還沒出現都
     expectErr(c => { okSan(c); c.files["2026-W47/d2.json"].understand[0].san = "0/2D6"; }, /失敗最多扣/);
     expectErr(c => { okSan(c); delete c.files["2026-W47/d2.json"].understand[0].failAside; }, /successAside、failAside/);
     expectErr(c => { withClues(c); c.files["2026-W47/d2.json"].understand[0].successAside = "(只有旁白)"; }, /有旁白但沒有 san/);
+    assert.deepStrictEqual(run((c => { okSan(c); c.files["2026-W47/d2.json"].understand[0].sanFloor = 1; return c; })(regular())).errors, [], "sanFloor 1 要過（12-18）");
+    expectErr(c => { okSan(c); c.files["2026-W47/d2.json"].understand[0].sanFloor = 0.5; }, /sanFloor/);
+    expectErr(c => { withClues(c); c.files["2026-W47/d2.json"].understand[0].sanFloor = 1; }, /有 sanFloor 但沒有 san/);
   }
   expectErr(c => { withClues(c); c.files["2026-W47/d1.json"].understand = [clone(c.files["2026-W47/d2.json"].understand[0])]; delete c.files["2026-W47/d2.json"].understand; }, /要到 .* 才出現，還沒到/);
   const c = withClues(regular()); // 同一天也可以
