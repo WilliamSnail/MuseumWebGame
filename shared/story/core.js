@@ -225,7 +225,7 @@ export function storyWeekAt(lib, label, today, fb) {
     if (!d) continue;
     const p = spare ? `${label}/d${n}-` : pre;
     if (spare) asList(d.lines).forEach(l => addLine(Object.assign({}, l, { kind: CROSS_WEEK_KINDS.includes(l.kind) ? "side" : l.kind }), p));
-    const unlock = u => !u || !u.type || u.type === "now" ? { type: "now" } : u.type === "find" ? { type: "find", room: "s:" + p + u.room } : u.type === "task" ? { type: "task", task: p + u.task } : u.type === "ending" ? { type: "ending" } : { type: "now" };
+    const unlock = u => !u || !u.type || u.type === "now" ? { type: "now" } : u.type === "find" ? { type: "find", room: "s:" + p + u.room } : u.type === "task" ? { type: "task", task: p + u.task } : u.type === "ending" ? { type: "ending" } : u.type === "scene" && typeof u.scene === "string" ? { type: "scene", scene: u.scene } : { type: "now" };
     const day = {
       n, date, spare, holiday: d.holiday || (STORY_HOLIDAY_OF ? STORY_HOLIDAY_OF(date) : null) || null, board: d.board || "", boardImg: d.boardImg || "", recap: d.recap || "",
       books: asList(d.books).map((b, i) => Object.assign({}, b, { id: p + b.id, local: b.id, day: n, idx: i, line: lineOf(b.line, p), unlock: b.ending ? { type: "ending" } : unlock(b.unlock), pages: asList(b.pages) })),
@@ -458,8 +458,9 @@ const countsForEnding = (W, b) => !b.ending && (lineById(W, b.line) || {}).kind 
 function endingNeed(W) { const others = W.books.filter(b => countsForEnding(W, b)).length; return W.ending.read == null ? others : Math.min(W.ending.read, others); }
 // 這本書的條件到了沒（不看有沒有讀過）
 export function bookOpenNow(P, W, b, S = storyState(P)) {
-  if (W.past) return true;
   const u = b.unlock || { type: "now" };
+  if (u.type === "scene") return !!(P.scenes && P.scenes[u.scene]); // 某壹幕演完才開（12-18，shared/story/scenes.js）：過了那週也壹樣
+  if (W.past) return true;
   if (u.type === "find") return spotFound(P, S, u.room);
   if (u.type === "task") return !!(S.tasks[u.task] && S.tasks[u.task].done);
   if (u.type === "ending") return W.books.filter(x => countsForEnding(W, x) && S.books[x.id] && S.books[x.id].read).length >= endingNeed(W);

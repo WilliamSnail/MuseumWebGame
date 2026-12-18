@@ -51,6 +51,7 @@ const STEPS = [
   ["邀請、隊伍、一起融合", ["test/coop/party.test.cjs"]],
   ["圖的點擊範圍（背景看不到的部分點不到）", ["test/web/art_hit.test.cjs"]],
   ["每週劇情（任務、獎勵、週章、換日換週、書、劇情線、備用週）", ["test/story/story.test.cjs"]],
+  ["幕（照順序演、補演、until 以後收進圖書館、名牌空了又回來、值班欄、等幕的書、壞資料）", ["test/story/scenes.test.cjs"]],
   ["線索 → 你看懂了（拿線索不重複、集齊才跳、只跳壹次、靈感壹次、舊存檔、壞資料、提示不破梗、不扣理智、舊週拿不到不卡、W46 d1）", ["test/story/clues.test.cjs"]],
   ["管理員介面的摘要（算得對、壞存檔不丟錯、舊存檔、沒有 email，決定 0033）", ["test/game/admin.test.cjs"]],
   ["兌換所和技能成長（裝備、提升技能、上課、試煉房間、跟館友學、限定頭飾）", ["test/game/shop.test.cjs"]],

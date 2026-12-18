@@ -108,6 +108,43 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     const braces = s.replace(/\{圖鑑格數\}/g, "");
     if (/[{}]/.test(braces)) E(where, "大括號只能寫 {圖鑑格數}");
   };
+  // 幕（12-18，shared/story/scenes.js；格式 content/README.md「幕」）：那天起照順序演，演完記在自己存檔
+  const sceneSeen = {};
+  const sceneOk = (where, s, date, ctx) => {
+    if (!isObj(s)) { E(where, "scene 要是 { id, title, until, beats, plate?, duty? }"); return; }
+    Object.keys(s).forEach(k => { if (!["id", "title", "until", "beats", "plate", "duty"].includes(k)) E(where, `不認得「${k}」（只能 id、title、until、beats、plate、duty）`); });
+    if (typeof s.id !== "string" || !G.SCENE_ID_RE.test(s.id)) E(where, `id「${s.id}」寫法不對（s- 開頭，小寫英文、數字、-）`);
+    else if (sceneSeen[s.id]) E(where, `id「${s.id}」已經用在 ${sceneSeen[s.id]}`);
+    else { sceneSeen[s.id] = where; if (ctx.scenes) ctx.scenes.add(s.id); }
+    text(where + ".title", s.title, 12);
+    if (typeof s.until !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s.until) || (date && (s.until < date || s.until > G.addDays(date, 14)))) E(where + ".until", "until 要是日期，在這天到 14 天後之間（過了就不自己跳，收在圖書館）");
+    if (s.plate !== undefined && !G.SCENE_PLATES.includes(s.plate)) E(where + ".plate", `plate 只能是 ${G.SCENE_PLATES.join("、")}`);
+    if (s.duty !== undefined && s.duty !== true) E(where + ".duty", "duty 只能寫 true");
+    if (!Array.isArray(s.beats) || !s.beats.length || s.beats.length > 60) { E(where + ".beats", "beats 要 1～60 個"); return; }
+    let rec = 0;
+    s.beats.forEach((b, i) => {
+      const bw = `${where}.beats[${i}]`;
+      if (!isObj(b)) { E(bw, "要是 { text } 或 { ask }"); return; }
+      if (b.ask !== undefined) {
+        Object.keys(b).forEach(k => { if (!["ask", "record"].includes(k)) E(bw, `不認得「${k}」（問題只能 ask、record）`); });
+        if (!Array.isArray(b.ask) || b.ask.length < 2 || b.ask.length > 3) { E(bw + ".ask", "ask 要 2～3 個選項"); return; }
+        b.ask.forEach((o, j) => {
+          const ow = `${bw}.ask[${j}]`;
+          if (!isObj(o)) { E(ow, "要是 { label, again?, max? }"); return; }
+          text(ow + ".label", o.label, 8);
+          if (o.again !== undefined) { text(ow + ".again", o.again, 60); if (j === b.ask.length - 1) E(ow, "最後壹個選項不能寫 again（按了要能往下走）"); }
+          if (o.max !== undefined && (o.again === undefined || !Number.isInteger(o.max) || o.max < 2 || o.max > 5)) E(ow + ".max", "max 要配 again，是 2～5 的整數（按到第幾次等於按最後壹個）");
+        });
+        if (b.record !== undefined && b.record !== true) E(bw + ".record", "record 只能寫 true");
+        if (b.record) rec++;
+        return;
+      }
+      Object.keys(b).forEach(k => { if (!["text", "show"].includes(k)) E(bw, `不認得「${k}」（壹句只能 text、show）`); });
+      text(bw + ".text", typeof b.text === "string" ? b.text.split("{name}").join("名") : b.text, 120); // {name}：畫面換成館友名
+      if (b.show !== undefined && !G.SCENE_SHOWS.includes(b.show)) E(bw + ".show", `show 只能是 ${G.SCENE_SHOWS.join("、")}`);
+    });
+    if (rec > 1) E(where + ".beats", "record 的問題壹幕最多壹個");
+  };
   const lines = (where, arr, lo, hi, max) => {
     if (!Array.isArray(arr) || arr.length < lo || arr.length > hi) { E(where, `要 ${lo}～${hi} 行`); return; }
     arr.forEach((s, i) => text(`${where}[${i}]`, s, max));
@@ -284,7 +321,8 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     const u = b.unlock || { type: "now" };
     if (u.type === "find") { if (!ctx.rooms.has(u.room)) E(where, `unlock.room「${u.room}」不是這週到這天為止的房間`); }
     else if (u.type === "task") { if (!ctx.tasks.has(u.task)) E(where, `unlock.task「${u.task}」不是這週到這天為止的任務`); }
-    else if (u.type !== "now") E(where, "unlock.type 只能是 now／find／task（結局寫 ending: true）");
+    else if (u.type === "scene") { if (!ctx.scenes || !ctx.scenes.has(u.scene)) E(where, `unlock.scene「${u.scene}」不是這週到這天為止的幕`); }
+    else if (u.type !== "now") E(where, "unlock.type 只能是 now／find／task／scene（結局寫 ending: true）");
   };
 
   // ---------- 一天 ----------
@@ -308,6 +346,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     if (mainN > 1) E(where, "主線章節書壹天最多壹本");
     const PT = G.NUM.story.pts, ptsMode = !!(o.date && o.date >= PT.from); // 新制（決定 0146）：從 PT.from 起每天 6 個每日任務、有積分
     if (!Array.isArray(d.daily) || d.daily.length !== (ptsMode ? 6 : 3)) E(where, `daily 要剛好 ${ptsMode ? 6 : 3} 個`);
+    if (d.scene !== undefined) { if (o.spare) E(where, "備用的一天不放幕"); else sceneOk(where + ".scene", d.scene, o.date, ctx); } // 先登記幕，書的 unlock scene 才找得到
     const books = asList(d.books), daily = asList(d.daily);
     books.forEach(b => { ids("書", b && b.id); if (b && b.id) ctx.books.add(b.id); });
     daily.forEach(t => { ids("任務", t && t.id); if (t && t.id) ctx.tasks.add(t.id); });
@@ -462,7 +501,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
       allLines[l.id] = { name: l.name, kind: l.kind, where, week: o.fallback ? null : name, fallback: o.fallback ? name : null };
     });
     if (!weekLine.size) E(where + "/week.json", "lines 裡要有一條 kind 是 week 的（這週的線）");
-    const ctx = { lineIds, weekLine, mainLine, books: new Set(), rooms: new Set(), tasks: new Set(), ids: new Set() };
+    const ctx = { lineIds, weekLine, mainLine, books: new Set(), rooms: new Set(), tasks: new Set(), ids: new Set(), scenes: new Set() };
     if (wk.anomaly != null) {
       text(where + "/week.json.anomaly.title", wk.anomaly.title, LIMITS.anomalyTitle);
       lines(where + "/week.json.anomaly.text", wk.anomaly.text, 1, 3, LIMITS.anomalyText);

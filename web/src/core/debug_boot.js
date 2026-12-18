@@ -137,6 +137,22 @@ const BANK_ALIAS = { 財報: "report", 金流: "cash", 經濟: "flow", 股票: "
       const o = { history: { tab: "history" }, write: { pick: "write", name: "測試的名字" }, blank: { pick: "blank" }, long: { pick: "write", name: "壹貳參肆伍陸柒捌玖拾壹貳參肆" }, edit: { edit: true, pick: "return" }, confirm: { pick: "write", name: "測試的名字", confirm: true }, editconfirm: { edit: true, pick: "blank", confirm: true }, send: { pick: "write", name: "測試的名字", send: true } }[arg] || {};
       go("lobby", {}, { action: false }); setTimeout(() => PANELS.vote(o), 300); return;
     }
+    // #scene（演第壹幕：有「再問壹次」的鈕）、:glass（第二幕的玻璃）、:shelf（圖書館的「幕」，第壹幕演過）、:blank（名牌空了的大廳）。字是假的，不是劇情
+    if (screen === "scene") {
+      const S = await import("../panels/ui_scene.js"), C = await import("../../../shared/story/core.js"), B = await import("../../../shared/core/logic_base.js"), Q = await import("../../../shared/story/scenes.js"), t = todayStr(), wk = C.isoWeek(t), mon = C.weekMonday(t);
+      const sc = (id, title, extra) => Object.assign({ id, title, until: B.addDays(t, 3) }, extra);
+      const lib = { weeks: { [wk]: { name: wk, week: { title: "測試" }, days: {
+        1: { scene: sc("s-dev-one", "測試壹", { plate: "blank", beats: [{ text: "這是測試用的第壹句。" }, { text: "第二句：等壹下會問你。" }, { ask: [{ label: "不要", again: "它又問了壹次。", max: 3 }, { label: "好" }] }, { text: "演完了。" }] }) },
+        2: { scene: sc("s-dev-two", "測試貳", { plate: "back", beats: [{ text: "你抬頭。" }, { text: "上面寫著 {name}。", show: "glass" }] }) },
+        3: { scene: sc("s-dev-three", "測試參", { duty: true, beats: [{ text: "最後壹幕。" }, { ask: [{ label: "答應" }, { label: "不答應" }], record: true }, { text: "記下來了。" }] }) } } } }, fallback: {}, spare: {} };
+      S.setSceneDevLib(lib); P.scenes = {};
+      if (arg === "glass") P.scenes["s-dev-one"] = { day: t, at: mon, plate: "blank" };
+      if (arg === "shelf" || arg === "blank") P.scenes["s-dev-one"] = { day: t, at: mon, plate: "blank" };
+      if (arg === "shelf") { go("origin", {}, { action: false }); return; }
+      go("lobby", {}, { action: false });
+      if (arg !== "blank") setTimeout(() => S.playScene(lib, Q.sceneById(lib, t, arg === "glass" ? "s-dev-two" : "s-dev-one")), 400);
+      return;
+    }
     if (screen === "route") { go("lobby", {}, { action: false }); setTimeout(() => routePreview(arg), 300); return; }
     if (screen === "fight") { go("lobby", {}, { action: false }); setTimeout(() => fightPreview(arg), 300); return; }
     // #cellarlock（地下收藏庫首頁的鎖和門卡）、:lock 開星盤、:door0／:door1／:door3 開銅門（0、1、3 張紙片）、:solved 解開後的星盤

@@ -500,7 +500,7 @@ SCREENS.origin = (root, params) => {
     root.append(originTabs(tab, counts), h("div", { class: "origin-wrap onescreen-main origin-main origin-gb origin-map" }, ADDONS.worldMap()));
     return;
   }
-  root.append(originTabs(tab, counts), h("div", { class: "origin-wrap onescreen-main origin-main" }, h("div", { class: "shelves" }, tab === "shelf" ? [ukCard, shelf] : tab === "forbidden" ? forb : storyShelf(tab, reader, params)), reader));
+  root.append(originTabs(tab, counts), h("div", { class: "origin-wrap onescreen-main origin-main" }, h("div", { class: "shelves" }, tab === "shelf" ? [ukCard, ADDONS.sceneCard ? ADDONS.sceneCard(reader) : null, shelf] : tab === "forbidden" ? forb : storyShelf(tab, reader, params)), reader));
   armIdleSequel(root);
 };
 // 《佩佩起源考・補遺》：讀過上壹本之後，在圖書館什麼都不做 NUM.idleBook 秒（點滑鼠、按鍵盤、滾輪會重來；移動滑鼠沒關係）

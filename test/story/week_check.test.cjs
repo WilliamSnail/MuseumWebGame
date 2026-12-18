@@ -688,5 +688,22 @@ T("館外地圖資料 content/map/館外.json：對的過；後面的、破梗�
   expectErr(c => { c.map = good(); c.map.spots[0].extra = 1; }, /不認得「extra」/);
 });
 
+T("幕（12-18）：格式、id 不重複、最後壹個選項不能 again、書的 unlock scene 要找得到", () => {
+  const sc = () => ({ id: "s-test", title: "壹", until: "2026-11-25", plate: "blank", beats: [{ text: "甲 {name}", show: "glass" }, { ask: [{ label: "不說", again: "又敲了壹次。", max: 3 }, { label: "說" }] }] });
+  const ok = c => { c.files["2026-W47/d2.json"].scene = sc(); return c; };
+  assert.deepStrictEqual(run(ok(regular())).errors, [], "寫對的幕要過");
+  const withBook = c => { ok(c); c.files["2026-W47/d2.json"].books[0].unlock = { type: "scene", scene: "s-test" }; return c; };
+  assert.deepStrictEqual(run(withBook(regular())).errors, [], "書等這壹幕要過");
+  expectErr(c => { ok(c); c.files["2026-W47/d2.json"].books[0].unlock = { type: "scene", scene: "s-nope" }; }, /不是這週到這天為止的幕/);
+  expectErr(c => { ok(c); c.files["2026-W47/d2.json"].scene.id = "壞"; }, /s- 開頭/);
+  expectErr(c => { ok(c); c.files["2026-W47/d3.json"].scene = sc(); }, /已經用在/);
+  expectErr(c => { ok(c); c.files["2026-W47/d2.json"].scene.beats[1].ask[1].again = "x"; }, /最後壹個選項不能寫 again/);
+  expectErr(c => { ok(c); c.files["2026-W47/d2.json"].scene.until = "2026-12-31"; }, /until/);
+  expectErr(c => { ok(c); c.files["2026-W47/d2.json"].scene.plate = "gone"; }, /plate 只能是/);
+  expectErr(c => { ok(c); c.files["2026-W47/d2.json"].scene.beats[0].show = "sky"; }, /show 只能是/);
+  expectErr(c => { ok(c); c.files["2026-W47/d2.json"].scene.beats[0].text = "一句"; }, /用「壹」/);
+  expectErr(c => { ok(c); c.files["2026-W47/d2.json"].scene.beats.push({ ask: [{ label: "好" }, { label: "不好" }], record: true }, { ask: [{ label: "好" }, { label: "不好" }], record: true }); }, /record 的問題壹幕最多壹個/);
+});
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

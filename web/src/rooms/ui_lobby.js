@@ -157,7 +157,7 @@ function mapBox(step) {
 // ---------- 右邊壹欄 ----------
 function passCard() {
   const v = passView(P, { today: todayStr() }), c = v.card;
-  const nick = (UI.net && NET.me && NET.me.nick) || "館友";
+  const nick0 = (UI.net && NET.me && NET.me.nick) || "館友", nick = ADDONS.plateNick ? ADDONS.plateNick(nick0) : nick0; // 幕裡名牌空了（12-18，只在自己畫面）
   return h("button", { type: "button", class: "l2-pass", onClick: () => PANELS.pass && PANELS.pass() },
     // 有挑頭像（11-13）就畫那隻佩佩；沒有就是原本的名牌
     c.avatar ? h("span", { class: "l2-ph l2-av", "aria-hidden": "true", html: frogHTML(fromKey(c.avatar)) }) : h("span", { class: "l2-ph" }, img(L + "ic-nameplate.webp")),

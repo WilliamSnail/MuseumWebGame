@@ -70,6 +70,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | 前綴 | 主要 css | 畫面、意思 |
 |---|---|---|
 | `onescreen-` | `onescreen.css` | 介面重塑的骨架：`onescreen-room`（整個廳）、`-main`、`-side`、`-drawer`、`-pull`、`-card`、`-big`、`-learn`、`-more`、`-lesson-layer`。以前叫 `u2r`、`u2-xxx` |
+| `scene-` | `scene.css` | 幕（12-18，`ui_scene.js`）：全畫面一句一句的演出 `scene-layer`、玻璃 `scene-glass`、圖書館的 `scene-feature` |
 | `hall-` | `onescreen.css`、`signin.css` | 我的展廳；`hall-onescreen`（展廳套骨架）以前叫 `hall-u2`。`signin.css` 的是展廳的簽到 |
 | `lobby-` | `hub.css` | 大廳 |
 | `vote-` | `vote.css` | 全館投票（11-28，`ui_vote.js`）：`vote-entry`（大廳、任務板的卡，放在 `vote-slot` 裡）、`vote-ledger`／`vote-field`／`vote-pen`（帳頁、空欄、筆）、`vote-opt`（三個選項）、`vote-foot`（送出列）、`vote-confirm`（確認框）、`vote-bars`（比例）、`vote-line`（館史）。`l2 vote-on` 是大廳多了這條時加的 |
