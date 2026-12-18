@@ -85,7 +85,7 @@
 | 四問欄位（恐懼 dread、代價 cost、佩佩 pepe、嚇人展品 horror）每週都要寫 | 有：`tools/content/day/extend_check.cjs`（npm test） |
 | 每天照 dayPlan，不能少放線索 | 有：`tools/content/day/day_check.cjs`、`week_check.cjs` |
 | 新設定寫對到哪條規則、階梯不跳、不連四週往下挖、定案事實的原句對得到 | 有：`tools/content/world/canon_check.cjs`（npm test，2026-W50 起） |
-| 同一招一天不要用太多次（溫的、腳跟和蹲、「看完了？」、括號裡的你、秤、沒有人、八下） | 有：`tools/content/day/tic_check.cjs`（W52 起 `day:check --strict` 擋；劇本必寫句不算） |
+| 同一招一天不要用太多次（哪幾招、上限只寫在 `content/schedule/steps.md` 第三節「同一招太多次」） | 有：`tools/content/day/tic_check.cjs`（W52 起 `day:check --strict` 擋；劇本必寫句不算） |
 | 每天只有一件事，寫得出「因為…，今天…，回不去的是…」 | 有：`day:check --strict` 查帳本 `ones` 那一行有沒有寫（W52 起）；寫得好不好靠流水帳讀者 |
 | 一週一個現象，至少兩樣東西、兩本書各講一面 | 有：`tools/content/story/book_web.cjs`（2027-W01 起） |
 | 同一句話一週最多三天 | 有：`tools/content/day/repeat_check.cjs`（7 個字的片段，11-30 以後的週） |
