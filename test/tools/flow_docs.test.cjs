@@ -1,6 +1,6 @@
 // 流程說明跟著工具改（tools/check/flow_docs.cjs，12-11）：三種「說明舊了」都抓得到，對的不誤報
 const assert = require("assert");
-const { flowIssues, prIssues, SKIP_PHRASE } = require("../../tools/check/flow_docs.cjs");
+const { flowIssues, prIssues, dupIssues, SKIP_PHRASE } = require("../../tools/check/flow_docs.cjs");
 let pass = 0, fail = 0;
 const T = (n, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("✗ " + n + "：" + e.message); } };
 
@@ -30,6 +30,18 @@ T("PR 改了流程工具沒改說明要擋；改了說明或日誌寫原因就�
   assert.deepStrictEqual(prIssues({ changed: tool.concat("content/schedule/steps.md"), newLogs: [] }), []);
   assert.deepStrictEqual(prIssues({ changed: tool, newLogs: [`- ${SKIP_PHRASE}：只改錯字`] }), []);
   assert.deepStrictEqual(prIssues({ changed: ["test/tools/story_tools.test.cjs", "shared/core/logic.js"], newLogs: [] }), []);
+});
+T("同一段規矩寫在兩份說明要擋；壹和一當一樣；引文、程式碼、白名單不擋", () => {
+  const rule = "文化部沒有人臉只有缺壹角的方章和空著的承辦人欄每兩三段露一次";
+  const e = dupIssues({ "a.md": "第一行\n" + rule, "b.md": rule.split("壹").join("一") + "。" });
+  assert.strictEqual(e.length, 1, e.join("\n"));
+  assert.ok(e[0].includes("a.md:2") && e[0].includes("b.md:1"), e[0]);
+  assert.deepStrictEqual(dupIssues({ "a.md": rule, "b.md": "照 a.md 那條（連結）" }), [], "另一份只放連結就過");
+  const quote = "翊文：「我們可以延伸世界觀也可以一週劇情不要提到佩佩本佩但是要依附在感受」";
+  assert.deepStrictEqual(dupIssues({ "a.md": quote, "b.md": quote }), [], "引用翊文的話可以兩份都有");
+  assert.deepStrictEqual(dupIssues({ "a.md": "`" + rule + "`", "b.md": "`" + rule + "`" }), [], "程式碼不比");
+  assert.deepStrictEqual(dupIssues({ "a.md": rule, "b.md": rule }, 20, { [rule.split("壹").join("一")]: "測試" }), [], "白名單");
+  assert.deepStrictEqual(dupIssues({ "a.md": rule + "\n" + rule }), [], "同一份裡重複不管");
 });
 T("真的說明和工具現在對得上（npm test 不會紅）", () => {
   const { execFileSync } = require("../../tools/dev/child.cjs");

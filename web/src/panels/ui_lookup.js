@@ -40,7 +40,7 @@ export function openLookUp(nick, mode = "tag") {
       if (pencil) {
         const wr = 4200, dur = 500 * n; // 每個字約半秒
         at(wr, () => layer.classList.add("write"));
-        at(wr + dur + 700, () => { layer.classList.add("knock"); snd("click"); }); // 敲壹下
+        at(wr + dur + 700, () => { layer.classList.add("knock"); snd("knock"); }); // 敲壹下
         at(wr + dur + 1100, () => layer.classList.add("crack")); // 多壹條縫
         at(wr + dur + 2300, () => layer.classList.add("done"));
       }
