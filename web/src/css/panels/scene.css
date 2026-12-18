@@ -29,3 +29,23 @@
 .duty-line { display: flex; align-items: center; gap: 6px; }
 .duty-line b { font-weight: 700; }
 .duty-seal { display: inline-block; width: 14px; height: 14px; background: #8E2F25; clip-path: polygon(0 0, 62% 0, 62% 38%, 100% 38%, 100% 100%, 0 100%); }
+/* 小玻璃的鉛筆字（沒有 clean.webp 時用） */
+.sg-pen { position: absolute; left: 30%; top: 46%; max-width: 44%; transform: rotate(-3deg); color: #3A3A40; font-family: "KaiTi", "BiauKai", "DFKai-SB", "標楷體", serif; opacity: .88; }
+.sg-pen b { font-size: var(--type-head); font-weight: 400; letter-spacing: .08em; }
+/* 夢的樣子（show／dream，ui_scene_fx.js）：全黑、字大、慢慢淡入 */
+.scene-dream { background: #000; }
+.scene-dream .scene-card { position: relative; z-index: 1; border: 0; background: transparent; box-shadow: none; }
+.scene-dream .scene-line { font-size: var(--type-head); line-height: 2; letter-spacing: .04em; animation: scene-dream-in 1.6s ease-out both; }
+.scene-dream .scene-foot { border-top: 0; }
+@keyframes scene-dream-in { from { opacity: 0; } to { opacity: 1; } }
+.scene-layer.sc-lift .scene-card { animation: sc-lift 1s ease-in-out 1; }
+@keyframes sc-lift { 0%, 100% { transform: none; } 40% { transform: translateY(-10px); } }
+.scene-card.sc-nod { animation: sc-nod .8s ease-in-out 1; }
+@keyframes sc-nod { 0%, 100% { transform: none; } 25% { transform: translateY(10px); } 50% { transform: none; } 75% { transform: translateY(10px); } }
+.scene-card.sc-shake { animation: sc-shake .8s ease-in-out 1; }
+@keyframes sc-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-10px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-10px); } 80% { transform: translateX(10px); } }
+.sc-hat { position: absolute; left: 50%; top: -30%; width: min(60vw, 280px); margin-left: calc(min(60vw, 280px) / -2); pointer-events: none; opacity: 0; animation: sc-hat-fall 3.4s ease-in forwards; }
+.sc-hat svg { display: block; width: 100%; height: auto; }
+.sc-hat.gone { animation: none; opacity: 0; transition: opacity 1.4s; }
+@keyframes sc-hat-fall { 0% { opacity: 0; top: -30%; transform: scale(.7); } 25% { opacity: .95; } 100% { opacity: .95; top: 4%; transform: scale(1.05); } }
+.scene-layer.sc-hatin::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .4) 0 2px, transparent 2px 6px), radial-gradient(ellipse at 50% 45%, transparent 30%, #3A332D 92%); -webkit-mask-image: radial-gradient(ellipse at 50% 45%, transparent 26%, #000 78%); mask-image: radial-gradient(ellipse at 50% 45%, transparent 26%, #000 78%); animation: scene-dream-in 2.2s ease-out both; }

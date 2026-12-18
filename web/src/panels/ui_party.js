@@ -13,7 +13,7 @@ import { describePepe, fromKey, isFree, nowMs } from "../../../shared/core/logic
 import { canFuseOne, fusionLeft, fusionPrice } from "../../../shared/core/systems.js";
 import { PARTY, canStartParty, fixParty, partyMembers } from "../../../shared/social/party.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, FRIEND_ACTIONS, P, collectionItems, itemHTML, titleOfId, titleTag } from "../core/ui_core.js"; import { UI, btn, h, note, snd } from "../core/ui_dom.js";
+import { ADDONS, FRIEND_ACTIONS, P, collectionItems, itemHTML, titleOfId, titleTag } from "../core/ui_core.js"; import { UI, btn, h, note, quietNotices, snd } from "../core/ui_dom.js";
 import { overlay } from "./ui_board.js";
 import { learnText } from "../../../shared/core/shop.js";
 
@@ -89,6 +89,7 @@ FRIEND_ACTIONS.push({ id: "fuse", label: "邀請壹起融合", show: p => p.stat
 //   onClose：卡收起來（按了鈕，或露出來的時間到了）時叫壹次；「看過才記」的提示把記號寫在這裡，藏著時重新整理就不算看過。
 const mailCards = [];
 export function noticeCard({ who, text, sub, actions, ms, wait, onClose }) {
+  if (quietNotices()) return () => {};
   const acts = Array.isArray(actions) && actions.length ? actions : [{ label: "知道了" }];
   const card = h("div", { class: "inv-card inv-in inv-note" + (wait ? " inv-wait" : ""), role: "alertdialog", "aria-label": `${who || ""}${text || ""}` },
     h("p", { class: "inv-t" }, who ? h("b", null, who) : null, text || ""),

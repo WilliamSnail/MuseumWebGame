@@ -150,6 +150,19 @@ check("已知世界（決定 0117）：一次性擴充 ≥ 0；成長 ＝ max(gr
 check("館方投資：持股成本上限 ≤ 超過部分的 50%；每天投 ≤ 10%", C.invest.holdCapPct <= 50 && C.invest.dailyPct <= 10, `holdCap ${C.invest.holdCapPct}%、daily ${C.invest.dailyPct}%`);
 check("館方投資：保留金 ≥ 莊家借款的準備金（不動到重開的底）", C.invest.reserve >= C.houseLoan.reserve, `${fmt(C.invest.reserve)} ≥ ${fmt(C.houseLoan.reserve)}`);
 check("借款額度上限 ≤ 莊家壹開始的錢（壹個人借光不會讓莊家破產）", C.loan.capMax <= C.houseStart, `capMax ${fmt(C.loan.capMax)}、莊家 ${fmt(C.houseStart)}`);
+{ // 拚經濟小遊戲「追加預算」（決定 0200）：期望值用算的，不跑模擬
+  const K = C.econCard, E = C.econ;
+  if (K && K.on) {
+    const ev = (t, stop) => { let p = t.p1 / 100, a = t.a1; for (let k = 2; k <= stop; k++) { p *= Math.min(95, t.q[k - 2]) / 100; a = Math.min(K.runCap, Math.floor(a * t.mult)); } return p * a; };
+    const best = K.tiers.map(t => Math.max(...Array.from({ length: K.stages }, (_, i) => ev(t, i + 1))));
+    const oldEv = (() => { let s = 0; for (let r = E.winAbove + 1; r <= E.rMax; r++) s += r * E.winPer; return s / (E.rMax + 1); })();
+    check("拚經濟卡：每張卡最好的收法，期望撥款 ≤ 舊簡單版的 1.25 倍（不變成灌博物館資金的捷徑）", best.every(b => b <= oldEv * 1.25), `最好 ${best.map(fmt).join("、")}；舊的 ${fmt(oldEv)}`);
+    check("拚經濟卡：拚到底不划算（最後壹關收的期望 < 最好的收法）", K.tiers.every((t, i) => ev(t, K.stages) < best[i]), K.tiers.map(t => fmt(ev(t, K.stages))).join("、"));
+    check("拚經濟卡：每關成功率 ≤ 95%、單次撥款上限 ≤ 博物館資金起始的 5%", K.tiers.every(t => t.p1 <= 95 && t.q.length >= K.stages - 1 && t.q.every(q => q <= 95)) && K.runCap <= E.budgetStart * 0.05, `runCap ${fmt(K.runCap)}`);
+    check("拚經濟卡：失敗沉到海底的上限跟舊的壹樣（油水壹天最多不變）", K.sinkR <= E.winAbove, `sinkR ${K.sinkR}、舊的失敗最多 r=${E.winAbove}`);
+    check("拚經濟卡：推市場景氣壹天最多 ≤ 0.1、壹週好壞推共同因子 ≤ 0.05、往下推至少 3 人", K.push.max <= 0.1 && K.week.cPush <= 0.05 && K.push.downPeople >= 3 && K.week.good > K.week.bad, `push ${K.push.max}、cPush ${K.week.cPush}、downPeople ${K.push.downPeople}`);
+  }
+}
 const grants = (C.grants || []).reduce((s, g) => s + g.amt, 0);
 { // 文化部館債分期：單靠現金撐得住嗎？撐不住的部分由博物館資金墊（墊到保留金為止），再不夠要靠莊家的收入
   const days = C.houseLoan.cultureDue ? Math.max(1, Math.round((Date.parse(C.houseLoan.cultureDue) - Date.parse("2026-11-13")) / 86400000)) : 1, owed = grants * Math.pow(1 + C.houseLoan.cultureInterestPct / 100, days / 2) , cash = C.houseStart + grants, padRoom = Math.max(0, C.budgetStart !== undefined ? C.budgetStart : C.econ.budgetStart) - C.invest.budgetKeep;
