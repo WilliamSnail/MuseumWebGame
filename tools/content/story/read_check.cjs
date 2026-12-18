@@ -22,7 +22,7 @@ const SCRIPT_PASS = 7, MIN_ROUNDS = 3; // 每週劇本每位至少 7 分；劇�
 // 每天上線前試讀（翊文 12-18）：劇本試讀讀的是必寫句，每天的檔是照劇本另外寫的，書也是。每天寫完，照玩家看到的樣子讀過才上線
 const DAY_READS = "content/story/day_reads.json";
 const DAY_READERS = ["一般玩家", "漏看玩家", "流水帳讀者"];
-const DAY_FROM = "2026-12-21", DAY_PASS = 7; // 這天（W52 週一）起的每日檔都要讀過；每位至少 7 分
+const DAY_FROM = "2026-12-19", DAY_PASS = 7; // 這天（W51 d6，翊文 12-18「明天就開始」）起的每日檔都要讀過；每位至少 7 分
 const OWNERS = ["翊文", "Yuga"]; // 他們自己改的字以他們為準（AGENTS.md），記下認可就不用重讀；AI 不可以替他們記
 const ACTIONS = ["void", "mirror", "window", "beat", "hat", "codex", "cellar"]; // 跟 ui_rooms_main.js 的 BOOK_ACTIONS 對齊（測試會比）
 const BODY = /佩佩|腳跟|蹲|運動服|瓜子|帽/;
