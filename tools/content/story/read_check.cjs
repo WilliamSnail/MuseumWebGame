@@ -28,6 +28,24 @@ const DAY_FROM = "2026-12-19", DAY_PASS = 7; // 這天（W51 d6，翊文 12-18�
 // 克蘇魯只當範本、不寫本人：這些名字出現在玩家看到的字就擋（PEPE_FROM 起）
 const PEPE_FROM = "2026-12-21", PEPE_WORD = "佩佩";
 const MYTHOS_NAMES = ["克蘇魯", "拉萊耶", "舊日支配者", "Cthulhu", "cthulhu", "R'lyeh"];
+// 讀者說明（翊文 12-18「讀者有沒有也根據我們今天所說的來修正」）：以前讀者的題目每次現寫，今天定的規矩沒跟上——
+// 恐怖迷一直要刪流程規定要有的看懂句、打 7 分又寫「還不行」。出題本時壹起寫這份，派讀者時整份貼進題目
+const READER_BRIEF = {
+  共同: [
+    "打 0～10。7 分以上＝可以上；覺得還不行就打 6 分以下，不要打 7 又寫還不行。最後壹行寫「可以上」或「還不行」",
+    "流程規定要有的東西不評「該不該有」，只評寫法：看懂要給玩家對上的那壹下（最短壹句、用畫面，不用「A 就是 B」；要不要直接講出答案還在試，12-18）；線索要放在公佈欄或書，不只房間",
+    "要有佩佩克蘇魯的感受：古老、很深、在睡、大到講不出名字的秘密，館比佩佩晚到。不用每天出現佩佩，但要依附這個感受；不寫克蘇魯本人和名字",
+    "要連貫：前面出現過的人或東西不見了卻沒人提、前後矛盾、NPC 沒有新事實只是打卡，都要指出來",
+    "每壹條意見寫：哪天、哪壹句、問題是什麼、建議怎麼改",
+  ],
+  恐怖迷: "看留白和不可名狀：哪壹句最嚇人、哪壹句把東西講成設定說明。看懂句只評夠不夠短、是不是畫面",
+  推理迷: "看線索公不公平：答案前面拿不拿得到、前後有沒有矛盾、單數複數和誰是誰",
+  文學讀者: "看句子：節奏、重複的字、哪壹句太長或太平",
+  一般玩家: "照壹般玩家讀：今天發生什麼（壹句）、哪個名詞沒交代、看不看得懂答案、有沒有佩佩克蘇魯的感受、明天想不想再來",
+  漏看玩家: "只看得到部分天數：關鍵那句在公佈欄或書找得到嗎、猜得到前面發生什麼嗎",
+  流水帳讀者: "只看像故事還是像清單：因為前面的什麼、什麼回不去了、跟隔壁對調會不會壞、答案是不是已經講過",
+};
+const briefText = names => `# 讀者說明（派讀者時整份貼進題目）\n\n## 每位都要照的\n${READER_BRIEF.共同.map(x => "- " + x).join("\n")}\n\n## 各自看什麼\n${names.map(n => `- ${n}：${READER_BRIEF[n] || ""}`).join("\n")}\n`;
 const OWNERS = ["翊文", "Yuga"]; // 他們自己改的字以他們為準（AGENTS.md），記下認可就不用重讀；AI 不可以替他們記
 const ACTIONS = ["void", "mirror", "window", "beat", "hat", "codex", "cellar"]; // 跟 ui_rooms_main.js 的 BOOK_ACTIONS 對齊（測試會比）
 const BODY = /佩佩|腳跟|蹲|運動服|瓜子|帽/;
@@ -248,7 +266,8 @@ function scriptPacket(week, file) {
   fs.mkdirSync(dir, { recursive: true });
   // 第三份：這週以前玩家看得到的全部（含上架的禁書和看懂），給沒看過帳本的讀者查爆雷、打架、同一招
   const P = require("./player_text.cjs"), t = P.load({ ledger: L });
-  out.push(path.join(dir, week + "_至今.txt"));
+  out.push(path.join(dir, week + "_至今.txt"), path.join(dir, week + "_讀者說明.txt"));
+  fs.writeFileSync(out[3], briefText(readersFor(week)));
   // 這週中途才上架的禁書也列出來（標上架日），查爆雷用
   const so = P.before(t.rows, week).concat(t.rows.filter(r => r.week === week && r.on)).map(r => `${r.week}${r.day ? " d" + r.day : ""}${r.week === week ? "（" + r.on + " 上架）" : ""} ${r.where}：${r.text}`).join("\n");
   fs.writeFileSync(out[0], full); fs.writeFileSync(out[1], skip); fs.writeFileSync(out[2], `# 玩家到這週以前看得到的（每日檔、週檔、禁書、看懂；章節書、地下、舊展品不在內）\n${so}\n\n# 這週（要審的）\n${show(s, DAYS)}\n`);
@@ -271,6 +290,7 @@ function dayPacket(key) {
   const pd = pepeDays(t.rows, t.G.isoMonday, week, day);
   fs.writeFileSync(out[0], `# 玩家前面看過的\n${before.join("\n\n")}\n\n# 今天 ${date}（要審的）\n${today.map(line).join("\n")}\n\n（參考：這週到今天有 ${pd} 天寫到「佩佩」。不用湊天數，看的是有沒有佩佩克蘇魯的感受）\n`);
   fs.writeFileSync(out[1], `# 你好幾天沒來，今天 ${date} 進館看到的\n${today.map(line).join("\n")}\n`);
+  out.push(path.join(dir, base + "_讀者說明.txt")); fs.writeFileSync(out[2], briefText(DAY_READERS));
   return out;
 }
 function dayRecord(key, pairs) {
@@ -290,7 +310,7 @@ function scriptRecord(week, file, round, pairs) {
   return { errors: scriptReadErrors(s), apply: writeDraft(week, file, s) };
 }
 
-module.exports = { aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
+module.exports = { aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
 if (require.main === module) {
   const argv = process.argv.slice(2), mode = argv[0];
   if (mode === "--packet") console.log("題本：" + packet(argv.slice(1)));
