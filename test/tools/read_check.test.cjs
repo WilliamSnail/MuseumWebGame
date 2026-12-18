@@ -52,11 +52,16 @@ T("每週的讀懂：W52 起要有那天以前看得到的出處", () => {
   has(R.checkWeeks(files("沒有這句話")).join("\n"), "see");
   has(R.checkWeeks(files("都在賣抱枕", "少了 2 個。")).join("\n"), "數字");
   assert.deepStrictEqual(R.checkWeeks({ "2026-W51/d7.json": { understand: [{ id: "u-old", text: "舊的。" }] } }), [], "以前的週不查");
+  const room = { "2026-W52/d6.json": { adds: [{ text: "每壹攤都在賣抱枕。" }] }, "2026-W52/d7.json": { understand: [{ id: "u-x", text: "抱枕是墊的。", see: "都在賣抱枕" }] } };
+  has(R.checkWeeks(room).join("\n"), "只在房間");
+  assert.deepStrictEqual(R.checkWeeks({ ...room, "2026-W52/d7.json": { board: "攤子都在賣抱枕。", understand: room["2026-W52/d7.json"].understand } }), [], "公佈欄也帶就過");
 });
 T("劇本的讀懂：出處要在之前的必寫句裡", () => {
-  const led = see => ({ extend: { weeks: { "2026-W52": { script: { d6: { must: [{ where: "房間", text: "每壹攤都在賣抱枕。" }] }, d7: { must: [{ where: "讀懂", text: "抱枕是墊的。", see }, { where: "讀懂", text: "(你放輕腳步)" }] } } } } } });
+  const led = see => ({ extend: { weeks: { "2026-W52": { script: { d6: { must: [{ where: "公佈欄", text: "每壹攤都在賣抱枕。" }] }, d7: { must: [{ where: "讀懂", text: "抱枕是墊的。", see }, { where: "讀懂", text: "(你放輕腳步)" }] } } } } } });
   assert.deepStrictEqual(R.checkScript(led("都在賣抱枕")), []);
   has(R.checkScript(led(undefined)).join("\n"), "see");
+  const roomLed = { extend: { weeks: { "2027-W01": { script: { d6: { must: [{ where: "房間", text: "每壹攤都在賣抱枕。" }] }, d7: { must: [{ where: "讀懂", text: "抱枕是墊的。", see: "都在賣抱枕" }] } } } } } };
+  has(R.checkScript(roomLed).join("\n"), "只在房間");
 });
 T("可以點的動作清單跟畫面一致", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "..", "web", "src", "rooms", "ui_rooms_main.js"), "utf8");
