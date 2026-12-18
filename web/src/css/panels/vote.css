@@ -155,6 +155,7 @@
 .vote-alert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 0; padding: 10px 12px; border-radius: 4px; background: #6A211A; color: #FFF3E6; box-shadow: inset 0 0 0 1px rgba(255,180,160,.55); font-size: .875rem; line-height: 1.55; }
 .vote-alert span { flex: 1 1 14em; }
 .vote-alert .btn { margin-left: auto; min-height: 44px; }
+.nb-vote .vote-alert .btn.small { min-height: 44px; } /* 共用的 .nb-frame .btn.small 只有 38px，會蓋掉上一行；這裡要壓回 44（12-18 ui:check 報太小） */
 .vote-wait .vote-alert { max-width: 520px; margin: 0 auto; }
 
 /* 確認框：蓋在投票畫面上 */
