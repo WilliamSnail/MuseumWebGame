@@ -60,13 +60,29 @@ const hashOf = (book, text) => crypto.createHash("sha1").update(JSON.stringify([
 // 劇本裡玩家看得到的字（每天的必寫句和收尾的選擇）；改了任何一句，試讀分數就不算數
 const DAYS = ["d1", "d2", "d3", "d4", "d5", "d6", "d7"];
 const scriptHash = script => crypto.createHash("sha1").update(JSON.stringify([DAYS.map(d => ((script[d] || {}).must || []).map(m => [m.where, m.text])), script.choice || null])).digest("hex").slice(0, 12);
+// 克蘇魯範本七題（翊文 12-18：「接下來的劇情都要照著全新流程改」）：這週起劇本要寫 selfcheck，七題都答；
+// 標「天」的四題（2、3、4、7）要寫到哪天（d1～d7）。題目在 docs/規劃/劇情/克蘇魯範本.md 第四節
+const TEMPLATE_FROM = "2026-W53", TEMPLATE_DAY_Q = ["2", "3", "4", "7"];
+// 範本出來前已經在帳本的週：寫好 selfcheck 就刪那行（白名單要寫原因）
+const SELFCHECK_PENDING = { "2026-W53": "12-18 範本出來時第 8 稿還在試讀，延伸劇情世界進帳本時一起寫 selfcheck（12/27 前）" };
+function selfcheckErrors(script, week) {
+  if (!(week >= TEMPLATE_FROM)) return [];
+  if (SELFCHECK_PENDING[week] && !(script && script.selfcheck)) return [];
+  const sc = (script && script.selfcheck) || {}, out = [];
+  const miss = ["1", "2", "3", "4", "5", "6", "7"].filter(q => !(typeof sc[q] === "string" && sc[q].trim().length >= 6));
+  if (miss.length) out.push(`script.selfcheck 要寫克蘇魯範本第四節七題的答案（每題至少壹句，寫哪天哪句），缺第 ${miss.join("、")} 題（docs/規劃/劇情/克蘇魯範本.md）`);
+  const noDay = TEMPLATE_DAY_Q.filter(q => !miss.includes(q) && !/d[1-7]/.test(sc[q]));
+  if (noDay.length) out.push(`script.selfcheck 第 ${noDay.join("、")} 題是看天的：要寫是哪天（d1～d7）`);
+  return out;
+}
 function scriptReadErrors(script, week = "") {
   const NAMES = readersFor(week);
-  if (script && OWNERS.includes(script.approved) && script.readHash === scriptHash(script)) return [];
+  const self = selfcheckErrors(script, week);
+  if (script && OWNERS.includes(script.approved) && script.readHash === scriptHash(script)) return self;
   const r = (script && script.readers) || {};
   const miss = NAMES.filter(n => !(typeof r[n] === "number" && r[n] >= 0 && r[n] <= 10));
-  if (miss.length) return [`script.readers 要寫${NAMES.length === 6 ? "六" : "五"}位讀者的分數（0～10），缺：${miss.join("、")}（流程在 docs/規劃/劇情/README.md「寫劇本的流程」）`];
-  const out = [], low = NAMES.filter(n => r[n] < SCRIPT_PASS);
+  if (miss.length) return [...self, `script.readers 要寫${NAMES.length === 6 ? "六" : "五"}位讀者的分數（0～10），缺：${miss.join("、")}（流程在 docs/規劃/劇情/README.md「寫劇本的流程」）`];
+  const out = [...self], low = NAMES.filter(n => r[n] < SCRIPT_PASS);
   if (low.length) out.push(`${low.join("、")}不到 ${SCRIPT_PASS} 分：改完再給同壹批讀`);
   if (!(Number.isInteger(script.round) && script.round >= MIN_ROUNDS)) out.push(`script.round 要寫試讀到第幾輪，至少 ${MIN_ROUNDS}（每輪：照流程寫、審、改）`);
   if (script.readHash !== scriptHash(script)) out.push("試讀之後必寫句改過了（script.readHash 對不上）：再讀壹輪，用 --script-record 記");
@@ -311,7 +327,7 @@ function scriptRecord(week, file, round, pairs) {
   return { errors: scriptReadErrors(s), apply: writeDraft(week, file, s) };
 }
 
-module.exports = { aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
+module.exports = { selfcheckErrors, TEMPLATE_FROM, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
 if (require.main === module) {
   const argv = process.argv.slice(2), mode = argv[0];
   if (mode === "--packet") console.log("題本：" + packet(argv.slice(1)));
