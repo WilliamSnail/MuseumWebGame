@@ -69,5 +69,19 @@ T("AI 的終端機不能替翊文、Yuga 記認可（12-11 審查第 4 條）", 
   assert.ok(aiShell({ CLAUDECODE: "1" }) && aiShell({ CLAUDE_CODE_SESSION_ID: "x" }) && !aiShell({}));
   assert.throws(() => approve("x.json", "翊文", { CLAUDECODE: "1" }), /自己的終端機/);
 });
+T("每天上線前試讀（12-18）：W52 起每天三位分數、不到 7 分擋、讀完改字要重讀、當天上架的書算進去", () => {
+  const W = "2026-W52", mon = w => w === W ? "2026-12-21" : "2026-12-14";
+  const rows = [{ week: W, day: 3, where: "公佈欄", text: "第三天。", live: true }, { week: W, day: 0, where: "禁書", text: "書。", on: "2026-12-23" }, { week: W, day: 0, where: "禁書", text: "別天的書。", on: "2026-12-24" }];
+  const today = R.dayRowsOf(rows, W, 3, "2026-12-23");
+  assert.deepStrictEqual(today.map(r => r.text), ["第三天。", "書。"]);
+  const ok = { [W + "/d3"]: { hash: R.dayHash(today), readers: { 一般玩家: 8, 漏看玩家: 7, 流水帳讀者: 9 } } };
+  const run = (reads, rs = rows) => R.dayReadErrors({ rows: rs, reads, monday: mon }).join("\n");
+  has(run({}), "--day 2026-W52/d3");
+  assert.strictEqual(run(ok), "");
+  has(run({ [W + "/d3"]: { ...ok[W + "/d3"], readers: { ...ok[W + "/d3"].readers, 流水帳讀者: 6 } } }), "流水帳讀者不到 7 分");
+  has(run({ [W + "/d3"]: { ...ok[W + "/d3"], readers: { 一般玩家: 8 } } }), "缺分數");
+  has(run(ok, rows.map(r => r.day === 3 ? { ...r, text: "改過了。" } : r)), "改過");
+  assert.strictEqual(run({}, rows.map(r => ({ ...r, week: "2026-W51" }))), "", "12-21 以前不查");
+});
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
