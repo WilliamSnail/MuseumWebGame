@@ -1,56 +1,36 @@
-// 拚經濟小遊戲「追加預算」的模擬（12-18，規劃用；docs/規劃/賭場/賭場規劃.md 第四節）
-// 這支是獨立算式：規則還沒寫進 shared/，數字是規劃的建議值（下面的 P），不讀 NUM。動工時改成呼叫真的規則。
+// 拚經濟小遊戲「追加預算」的模擬（決定 0200；docs/規劃/賭場/賭場規劃.md 第四節）
+// 用真的規則（shared/casino/econ_card.js 的 casEconStart、casEconMore、casEconStop），數字讀 NUM.casino.econCard。
 //   node test/sim/casino/sim_econ_card.cjs            全部印
-//   node test/sim/casino/sim_econ_card.cjs 200000     每種策略跑幾次（預設 100,000）
-//   SCALE=1 node test/sim/casino/sim_econ_card.cjs    撥款的倍數（預設 1＝建議值，跟舊的簡單版壹樣大；0.5＝砍半）
-// 看三件事：
+//   node test/sim/casino/sim_econ_card.cjs 200000     每種策略跑幾次（預設 20,000）；WEEKS=1000 第 4 段每種情形跑幾週（預設 300）
+// 看幾件事：
 //   1. 每種玩法（拚到第幾關就收）每拚壹次替館裡撥回多少、玩家自己拿到多少籌碼（油水），跟舊的簡單版比。
 //   2. 只想刷籌碼的人（專挑會撈到油水的玩法）壹天最多拿多少，跟舊的比。
 //   3. 本週全館指標（每拚壹次平均撥回多少）在幾個人、幾種玩法下落在哪壹段，門檻定得合不合理。
+//   6. 推外面的世界經濟（市場景氣）多大、多久。
 "use strict";
-
-// ---------- 建議值（規劃第四節的表） ----------
-const SCALE = process.env.SCALE ? +process.env.SCALE : 1;
-const P = {
-  perDay: 3,                 // 壹人壹天開拚幾次（追加不另算）
-  tiers: {                   // 卡的風險：第壹關成功率、第壹關撥款
-    steady: { name: "穩", p1: 0.85, a1: 1500000 * SCALE, q: 1.0 },
-    normal: { name: "中", p1: 0.70, a1: 1900000 * SCALE, q: 1.0 },
-    bold:   { name: "險", p1: 0.55, a1: 2500000 * SCALE, q: 0.95 },
-  },
-  mult: 1.6,                 // 每追加壹次，這次的撥款 ×1.6
-  q: [0.72, 0.6, 0.5, 0.4],  // 第 2～5 關的成功率（再乘卡的 q）
-  stages: 5,                 // 最多第 5 關
-  runCap: 15000000 * SCALE,          // 壹次最多撥 1,500 萬
-  sinkMax: 30,               // 失敗（第壹關或追加爆掉）：莊家沉到海底 0～30 萬（舊的 r×1 萬，r 0～30）
-  lootPct: 55,               // 只有第壹關失敗會撈到油水（同額，從沉掉的那份流給按的人）
-  ticketPct: 8,              // 收手時多壹張大禮包券的機率（要先開過今天的大禮包；這裡不算券）
-  // 本週全館指標：每拚壹次平均撥回多少（不乘景氣、凍結、政策，只看玩法）
-  weekGood: 1400000 * SCALE, weekBad: 1000000 * SCALE, weekMinRuns: 20, weekMinPeople: 3,
-};
-// 舊的簡單版（決定 0052）：r 0～100，r>30 成功撥 r×3 萬；失敗莊家虧 r×1 萬，55% 撈到同額
-const OLD = { rMax: 100, winAbove: 30, winPer: 30000, losePer: 10000, lootPct: 55 };
+const { load } = require("../../load_shared.cjs");
+const G = load();
+const C = G.NUM.casino.econCard, E = G.NUM.casino.econ;
+const TK = { steady: 0, normal: 1, bold: 2 };
+const P = { perDay: E.perDay, stages: C.stages, runCap: C.runCap, sinkMax: C.sinkR, weekGood: C.week.good, weekBad: C.week.bad, weekMinRuns: C.week.minRuns, weekMinPeople: C.week.minPeople,
+  tiers: Object.fromEntries(C.tiers.map(t => [t.key, { name: G.CAS_ECON.tiers[t.key] }])) };
+const OLD = { rMax: E.rMax, winAbove: E.winAbove, winPer: E.winPer, losePer: E.losePer, lootPct: E.lootPct };
 
 // ---------- 亂數（固定種子，結果可以重跑） ----------
 function mulberry32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 let rnd = mulberry32(20261218);
-const sinkRoll = () => Math.floor(rnd() * (P.sinkMax + 1)) * 10000;
 
+// 壹個錢包、壹個莊家重複用（景氣 0、沒有政策、博物館資金夠，撥款 ＝ 不乘倍率的撥款）
+const DAY = "2026-12-21";
+const W0 = G.casWalletFix(G.casWalletNew(), DAY), H0 = G.casHouseFix(G.casHouseNew(), DAY).house;
 // 拚壹次。stop：拚到第幾關就收（1＝第壹關成功就收）；回 { paid 撥給莊家, sink 沉到海底, loot 油水, stage 到第幾關, ok 有沒有收到 }
 function run(tierKey, stop) {
-  const T = P.tiers[tierKey];
-  if (rnd() >= T.p1) { // 第壹關失敗：跟舊的壹樣
-    const s = sinkRoll(), loot = rnd() * 100 < P.lootPct && s > 0;
-    return { paid: 0, sink: loot ? 0 : s, loot: loot ? s : 0, stage: 1, ok: false };
-  }
-  let pending = T.a1, stage = 1;
-  while (stage < Math.min(stop, P.stages)) {
-    const q = Math.min(0.95, P.q[stage - 1] * T.q);
-    if (rnd() >= q) return { paid: 0, sink: sinkRoll(), loot: 0, stage: stage + 1, ok: false, bust: true }; // 石沉大海：這次的撥款沒下來，莊家沉壹點（沒有油水）
-    pending = Math.min(P.runCap, pending * P.mult);
-    stage++;
-  }
-  return { paid: pending, sink: 0, loot: 0, stage, ok: true };
+  G.casEconFix(W0, DAY); W0.ec.n = 0; W0.ec.run = null; H0.budget = 1e15; const sea0 = H0.sea, chips0 = W0.chips;
+  let r = G.casEconStart(W0, H0, DAY, "sim", TK[tierKey], null, rnd);
+  while (r.ok && r.win && r.stage < Math.min(stop, P.stages)) r = G.casEconMore(W0, H0, DAY, "sim", rnd);
+  const sink = H0.sea - sea0, loot = W0.chips - chips0;
+  if (r.ok && r.win) { const s = G.casEconStop(W0, H0, DAY, "sim", null); return { paid: s.amount, sink, loot, stage: s.stage, ok: true }; }
+  return { paid: 0, sink, loot, stage: r.stage, ok: false, bust: !!r.bust };
 }
 function runOld() {
   const r = Math.floor(rnd() * (OLD.rMax + 1));
@@ -61,10 +41,9 @@ function runOld() {
 
 const fmt = n => Math.round(n).toLocaleString("en-US");
 const wan = n => (n / 10000).toFixed(1) + " 萬";
-const N = +process.argv[2] || 100000;
+const N = +process.argv[2] || 20000;
 
 // ---------- 1. 每種玩法 ----------
-console.log(`撥款倍數 SCALE＝${SCALE}`);
 console.log(`\n== 1. 每拚壹次（各 ${fmt(N)} 次）==`);
 console.log("卡　收在第幾關　撥回（平均）　收到的比例　海底（平均）　油水（平均）　撥回最多");
 const tab = {};
@@ -127,7 +106,7 @@ function week(people, mix, days = 7) {
 }
 for (const people of [3, 6, 10]) {
   for (const [name, m] of Object.entries(mixes)) {
-    const c = { up: 0, flat: 0, down: 0 }, W = 4000;
+    const c = { up: 0, flat: 0, down: 0 }, W = +process.env.WEEKS || 300;
     for (let i = 0; i < W; i++) c[week(people, m)]++;
     console.log(`${people} 人・${name}：好 ${(c.up / W * 100).toFixed(0)}%、普通 ${(c.flat / W * 100).toFixed(0)}%、爛 ${(c.down / W * 100).toFixed(0)}%`);
   }
