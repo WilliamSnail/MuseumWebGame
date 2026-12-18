@@ -44,12 +44,14 @@
 //   fund-say-clear  寫：把壹位經理人（名字欄填暱稱）基金明細上的「經理人的話」清空（翊文 12-07：先不做檢舉鈕，只有翊文能清掉；shared/casino/say.js 的 casSayClear）。
 //                一個交易改兩份：他的錢包（w.cp.lead.say 清空、留壹筆「館方清掉」的紀錄）、公開快照 copyLeads/uid 的 say。只動這句話，不碰錢、不碰別的欄位。
 //                紀錄只印清掉幾個字，不印那句話、不印名字。經理人隨時可以再寫新的（沒有禁言）。要翊文在對話裡要求才按。
+//   budget-history 只讀：最近 N 天（名字欄填天數 1～60，空著是 30）的日報 casinoReport：每天博物館資金剩多少、那天進出多少、每個來源進出多少（shared/casino/report.js 的 casBooksView）；
+//                最後印這段時間的平均、每個來源合計。只印日期、數字和來源代號（12-18 翊文：「查清楚再調」，查拚經濟抽博物館資金的速度）。
 //   fn-latency   只讀：最近 N 天（名字欄填天數 1～30，空著是 7）每支函式的叫用次數、執行時間中位數和 p90、冷啟動次數和多花的時間（Cloud Logging；怎麼算在 tools/fb/fn_latency.cjs 檔頭）。
 //                什麼時候用：要決定合併函式、排程值不值得（12-06 翊文：「先做 1、2、4」）。只印函式名和數字。
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
 
-const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear"];
+const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history"];
 
 // 只讀：函式的錯誤紀錄（見檔頭 fn-errors）。用同壹把金鑰拿 token 呼叫 Cloud Logging 的 entries:list
 async function fnErrors(cred, projectId, hours = 36) {
@@ -500,6 +502,23 @@ async function clientErrors(db) {
     mask(r.stack).split("\n").slice(0, 3).filter(Boolean).forEach(l => console.log("    " + l));
   }
 }
+// 只讀：博物館資金每天的進出（見檔頭 budget-history）。docs 是 casinoReport 的文件（新的在前）；log 可以換掉（測試用）
+async function budgetHistory(db, days, log = console.log, docs = null) {
+  const { pathToFileURL } = require("url"), { casBooksView } = await import(pathToFileURL(path.join(__dirname, "..", "..", "shared", "casino", "report.js")).href);
+  const list = docs || (await db.collection("casinoReport").orderBy("day", "desc").limit(days).get()).docs.map(d => d.data());
+  const fmt = n => Math.round(+n || 0).toLocaleString("en-US"), sg = n => (n > 0 ? "+" : "") + fmt(n), tot = {}, rows = [];
+  for (const raw of list.slice().reverse()) {
+    let r = null; try { r = typeof raw.data === "string" ? JSON.parse(raw.data) : raw; } catch (e) { r = null; }
+    const v = r && casBooksView(r, true); if (!v) { log(`${(raw && raw.day) || "?"}　讀不出來`); continue; }
+    (v.all.budget || []).forEach(x => { tot[x.k] = (tot[x.k] || 0) + x.n; });
+    rows.push(v); log(`${v.day}　博物館資金 ${fmt(v.budget)}　這天 ${sg(v.d.budget)}　${(v.all.budget || []).map(x => x.k + " " + sg(x.n)).join("、") || "（沒有進出）"}`);
+  }
+  if (!rows.length) { log("沒有日報"); return { rows, tot }; }
+  const sum = rows.reduce((a, v) => a + (+v.d.budget || 0), 0);
+  log(`\n${rows.length} 天（${rows[0].day}～${rows[rows.length - 1].day}）：博物館資金 ${fmt(rows[0].budget - rows[0].d.budget)} → ${fmt(rows[rows.length - 1].budget)}，平均每天 ${sg(sum / rows.length)}`);
+  log("每個來源合計（正＝進博物館資金）：" + Object.entries(tot).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([k, n]) => `${k} ${sg(n)}`).join("、"));
+  return { rows, tot };
+}
 async function investStatus(db) {
   const hs = await db.doc("casinoHouse/main").get();
   const h = hs.exists ? JSON.parse(hs.data().data || "{}") : {};
@@ -537,6 +556,7 @@ function parseTask(inputs) {
   if (!ACTIONS.includes(action)) throw new Error("沒有這個動作");
   if (action === "copy-status") return Object.assign(parseTask(Object.assign({}, o, { action: "player-invest" })), { action }); // 名字的檢查跟 player-invest 壹樣
   if (action === "fxa-audit") { const b = String(o.name || "").trim(); const { parseBase } = require("./fxa_audit.cjs"); if (b && !parseBase(b)) throw new Error("名字欄要空著，或填上次的 base:股數,市值"); return { action, base: b ? parseBase(b) : null }; }
+  if (action === "budget-history") { const d = String(o.name || "").trim(); if (d && !/^([1-9]|[1-5]\d|60)$/.test(d)) throw new Error("名字欄要空著，或填天數 1～60"); return { action, days: d ? +d : 30 }; }
   if (action === "fn-latency") { const d = String(o.name || "").trim(); if (d && !/^([1-9]|[12]\d|30)$/.test(d)) throw new Error("名字欄要空著，或填天數 1～30"); return { action, days: d ? +d : 7 }; }
   if (action === "fund-say-clear") return Object.assign(parseTask(Object.assign({}, o, { action: "player-invest" })), { action }); // 名字的檢查跟 player-invest 壹樣
   if (action === "player-invest") { const name = Array.from(String(o.name || "").replace(/[\u0000-\u001f\u007f]/g, "").trim()).slice(0, 40).join(""); if (!name) throw new Error("要填名字"); return { action, name }; }
@@ -646,6 +666,7 @@ async function main() {
   if (task.action === "copy-status") { await copyStatus(db, task.name); return; }
   if (task.action === "player-invest") { await playerInvest(db, task.name); return; }
   if (task.action === "invest-status") { await investStatus(db); return; }
+  if (task.action === "budget-history") { await budgetHistory(db, task.days); return; }
   if (task.action === "client-errors") { await clientErrors(db); return; }
   if (task.action === "advisor-rules-mail") { await advisorRulesMail(db, FieldValue); return; }
   if (task.action === "digest-now") { await digestNow(db); return; }
@@ -661,4 +682,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error("沒做成：" + String(e.message || e).split("\n")[0].slice(0, 300)); process.exit(1); });
-module.exports = { ACTIONS, fundSayClear, parseTask, planTask, econPick, econCrc, houseLedger, worldStatus, digestText, digestNow, findMembers, fxaAudit, dailyAudit, eventInputs, errorCount };
+module.exports = { budgetHistory, ACTIONS, fundSayClear, parseTask, planTask, econPick, econCrc, houseLedger, worldStatus, digestText, digestNow, findMembers, fxaAudit, dailyAudit, eventInputs, errorCount };
