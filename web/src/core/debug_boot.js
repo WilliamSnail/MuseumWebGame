@@ -138,6 +138,8 @@ const BANK_ALIAS = { 財報: "report", 金流: "cash", 經濟: "flow", 股票: "
       go("lobby", {}, { action: false }); setTimeout(() => PANELS.vote(o), 300); return;
     }
     // #scene（演第壹幕：有「再問壹次」的鈕）、:glass（第二幕的玻璃）、:shelf（圖書館的「幕」，第壹幕演過）、:blank（名牌空了的大廳）。字是假的，不是劇情
+    // #walk、:2、:3（黑白格小房間三步，圖在 web/public/walk/，git 不收）
+    if (screen === "walk") { const W = await import("../panels/ui_walk.js"); UI.walkPreview = true; go("lobby", {}, { action: false }); setTimeout(() => W.openWalk(Math.max(0, (Number(arg) || 1) - 1)), 400); return; }
     if (screen === "scene") {
       const S = await import("../panels/ui_scene.js"), C = await import("../../../shared/story/core.js"), B = await import("../../../shared/core/logic_base.js"), Q = await import("../../../shared/story/scenes.js"), t = todayStr(), wk = C.isoWeek(t), mon = C.weekMonday(t);
       const sc = (id, title, extra) => Object.assign({ id, title, until: B.addDays(t, 3) }, extra);
