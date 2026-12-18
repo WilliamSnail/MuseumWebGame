@@ -15,10 +15,11 @@ function box(mode) {
   house.budget = 600000000; casEconFix(w, day);
   if (mode === "crowd" || mode === "done") {
     for (let i = 0; i < 24; i++) { const u = "npc" + (i % 5); w.ec.n = 0; w.ec.run = null; casEconStart(w, house, day, u, i % 3, null, i % 4 ? WIN : LOSE); if (w.ec.run) { if (i % 2) casEconMore(w, house, day, u, i % 5 ? WIN : LOSE); if (w.ec.run) casEconStop(w, house, day, u, LOSE); } }
-    w.ec.n = 0; w.ec.run = null; w.ec.best = 3; w.ec.sday = day; w.ec.sn = 4; w.ec.tday = day; w.ec.ts = 2;
+    w.ec.n = 0; w.ec.run = null; w.ec.best = 3; w.ec.sday = day; w.ec.sn = 4; w.ec.tday = day; w.ec.ts = 2; house.mk = { e: { tourism: 0.42, arts: 0.18, tech: -0.12 } }; // 拚經濟推到外面的（畫面看得到）
   }
   if (mode === "done") w.ec.n = 3;
-  if (mode === "run" || mode === "top") { casEconStart(w, house, day, "me", 1, null, WIN); casEconMore(w, house, day, "me", WIN); }
+  if (mode === "run" || mode === "top" || mode === "near") { casEconStart(w, house, day, "me", 1, null, WIN); casEconMore(w, house, day, "me", WIN); }
+  if (mode === "near") casEconMore(w, house, day, "me", WIN); // 下壹關就蓋章
   if (mode === "top") { casEconMore(w, house, day, "me", WIN); casEconMore(w, house, day, "me", WIN); casEconMore(w, house, day, "me", WIN); }
   M = { mode, day, w, house };
   return M;

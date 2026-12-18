@@ -2510,7 +2510,8 @@
        "value": 0,
        "cost": 0,
        "market": "arts",
-       "hist": []
+       "hist": [],
+       "econ": 2.4
       },
       {
        "id": "g-daily",
@@ -8058,7 +8059,8 @@
        "value": 0,
        "cost": 0,
        "market": "arts",
-       "hist": []
+       "hist": [],
+       "econ": 2.4
       },
       {
        "id": "g-daily",
@@ -13425,7 +13427,8 @@
        "value": 0,
        "cost": 0,
        "market": "arts",
-       "hist": []
+       "hist": [],
+       "econ": 2.4
       },
       {
        "id": "g-daily",
@@ -18576,7 +18579,8 @@
        "value": 0,
        "cost": 0,
        "market": "arts",
-       "hist": []
+       "hist": [],
+       "econ": 2.4
       },
       {
        "id": "g-daily",
@@ -24420,7 +24424,8 @@
        "value": 0,
        "cost": 0,
        "market": "arts",
-       "hist": []
+       "hist": [],
+       "econ": 2.4
       },
       {
        "id": "g-daily",

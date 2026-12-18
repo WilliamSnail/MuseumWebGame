@@ -55,7 +55,7 @@ export function gstockPane(v, K) {
   actDone("stockLook", "g:" + cur.id); // 每日任務：看股票的走勢（決定 0146；11-24 起壹般股頁 stockPane 也算，翊文）。換壹支看才再算壹次（補做用，12-11）
   const chgEl = x => K.upDown(x.chg / 100, true) || h("span", { class: "bank-tab-num" }, "0%");
   const rows = list.map((x, i) => h("button", { type: "button", class: "bank-row gs" + (x === cur ? " on" : ""), role: "row", onClick: () => { UI.bankGs = i; rerender(); } },
-    h("span", null, h("b", null, x.name)), h("span", { class: "bank-tab-num" }, fmt(x.price)), h("span", null, chgEl(x)), h("span", { class: "bank-tab-num" }, x.pb != null ? "×" + x.pb : "—"), h("span", { class: "bank-tab-num" + (x.mine ? " held" : "") }, x.mine ? fmt(x.mine) + " 股" : "—")));
+    h("span", null, h("b", null, x.name), Math.abs(x.econ || 0) >= 0.5 ? h("small", { class: "bank-mk-tr" }, " 拚經濟 " + (x.econ > 0 ? "+" : "−") + Math.abs(x.econ) + "%") : null), h("span", { class: "bank-tab-num" }, fmt(x.price)), h("span", null, chgEl(x)), h("span", { class: "bank-tab-num" }, x.pb != null ? "×" + x.pb : "—"), h("span", { class: "bank-tab-num" + (x.mine ? " held" : "") }, x.mine ? fmt(x.mine) + " 股" : "—")));
   const S0 = v.stocks, S = S0 ? Object.assign({}, S0, { halt: !!G.halt, positions: (S0.positions || []).filter(p => p.market === "grp") }) : null, curL = Object.assign({}, cur, { market: "grp" }); // 槓桿用股票頁籤那套（市場 grp），停盤照集團股的
   const gtabs = [["spot", "現股"]].concat(S && S.lev ? [["lev", "槓桿・放空"]] : [], G.orders ? [["order", "掛單"]] : []), gtab = gtabs.some(t => t[0] === UI.bankGsTrade) ? UI.bankGsTrade : "spot";
   // 現股：跟一般股同一種下單單（股數、買進、賣出）
@@ -68,7 +68,7 @@ export function gstockPane(v, K) {
     wide ? null : h("p", { class: "bank-meta sm" }, G.rule || ""));
   const notes = G.notes || [];
   const card = h("section", { class: "bank-panel bank-sv" },
-    stockHead(cur.name, `${cur.unit}・${G.halt ? "休市" : "營業中"}`, h("b", { class: "bank-num big" }, fmt(cur.price)), chgEl(cur)),
+    stockHead(cur.name, `${cur.unit}・${G.halt ? "休市" : "營業中"}${cur.econ ? "・拚經濟 " + (cur.econ > 0 ? "+" : "−") + Math.abs(cur.econ) + "%" : ""}`, h("b", { class: "bank-num big" }, fmt(cur.price)), chgEl(cur)),
     statCards([["目前持有", cur.mine ? fmt(cur.mine) + " 股" : "沒有", cur.mine ? `值 ${fmt(cur.value)}・成本 ${fmt(cur.cost)}` : null], ["市值", fmt(cur.mcap), `股本 ${fmt(cur.shares)} 股`], ["每股淨值", fmt(cur.nav), cur.pb != null ? `股價淨值比 ×${cur.pb}` : null]]),
     cur.hist && cur.hist.length > 1 ? h("div", { class: "bank-chartbox" }, h("div", { class: "bank-chart-head" }, h("p", { class: "bank-sess" }, `近 ${cur.hist.length} 天收盤（最低 ${fmt(Math.min(...cur.hist))}・最高 ${fmt(Math.max(...cur.hist))}）`)), K.spark(cur.hist)) : null,
     gtabs.length > 1 ? K.seg(gtabs, gtab, k => { UI.bankGsTrade = k; rerender(); }, "kind bk-kinds") : null,

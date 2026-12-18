@@ -40,6 +40,8 @@ export const CAS_WK_CONDS = {
   bigPack: { max: 3, text: n => `這週開到 ${n} 包三星以上的大禮包` },
   meals: { max: 6, text: n => `這週在餐車吃過 ${n} 種不同的餐點` },
   meal: { max: 3, text: (n, c) => `這週在餐車點${casWkMealName(c && c.meal)}${n > 1 ? ` ${n} 次` : ""}` },
+  econ: { max: 21, text: n => `這週拚經濟 ${n} 次` }, // 12-18 拚經濟小遊戲（決定 0200）
+  econDeep: { max: 5, text: n => `這週有 ${n} 天把拚經濟追加到第 ${NUM.casino.econCard.deepAt} 關` }, // 成功追加到 deepAt 關，壹天算壹次（shared/casino/econ_card.js）
 };
 export const CAS_WK_MEALS = CAS_MENU.filter(m => !m.ticket && !m.redirect).map(m => m.id);
 export function casWkMealName(id) {
@@ -60,7 +62,7 @@ export function casWkCondProblems(c) {
 export const casWkCondText = c => (wkBox(c) && CAS_WK_CONDS[c.type] ? CAS_WK_CONDS[c.type].text(Math.max(1, wkInt(c.n, 1, 99)), c) : "");
 
 // ---------- 一週的統計 ----------
-export const casWkCNew = () => ({ hands: 0, wins: 0, pushes: 0, blackjacks: 0, charlies: 0, dealerBusts: 0, tableHands: 0, packs: 0, bigPacks: 0, cur: 0, streak: 0, meals: {} });
+export const casWkCNew = () => ({ hands: 0, wins: 0, pushes: 0, blackjacks: 0, charlies: 0, dealerBusts: 0, tableHands: 0, packs: 0, bigPacks: 0, cur: 0, streak: 0, econ: 0, econDeep: 0, meals: {} });
 export const casWkNew = label => ({ week: label || null, c: casWkCNew(), got: {}, done: null, claimed: null });
 const WK_COUNTERS = Object.keys(casWkCNew()).filter(k => k !== "meals");
 // 讀回來的樣子補好、壞的丟掉（不丟錯）
@@ -106,6 +108,11 @@ export function casWkPacks(w, packs) {
   const c = (w.wk = casWkFix(w.wk)).c;
   asList(packs).forEach(p => { c.packs++; if (p && p.stars >= 3) c.bigPacks++; });
 }
+// 拚經濟（shared/casino/econ_card.js 叫）：deep 是這次成功追加到 deepAt 關、而且是今天第壹次
+export function casWkEcon(w, deep) {
+  const c = (w.wk = casWkFix(w.wk)).c;
+  if (deep) c.econDeep++; else c.econ++;
+}
 export function casWkMeal(w, id) {
   const c = (w.wk = casWkFix(w.wk)).c;
   if (CAS_WK_MEALS.includes(id)) c.meals[id] = (c.meals[id] || 0) + 1;
@@ -126,6 +133,8 @@ export function casWkValue(c, cond) {
     case "bigPack": return wkInt(c.bigPacks);
     case "meals": return wkBox(c.meals) ? Object.keys(c.meals).filter(id => wkInt(c.meals[id]) > 0).length : 0;
     case "meal": return wkBox(c.meals) ? wkInt(c.meals[cond.meal]) : 0;
+    case "econ": return wkInt(c.econ);
+    case "econDeep": return wkInt(c.econDeep);
     default: return 0;
   }
 }

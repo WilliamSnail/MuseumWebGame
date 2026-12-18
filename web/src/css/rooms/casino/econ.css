@@ -62,7 +62,8 @@
 .ec-pend b, .ec-next b { color: #FFF1C8; }
 .ec-next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ec-risk { font-size: var(--type-small); color: #F3C8A8; }
-.ec-acts { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.ec-acts { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: nowrap; }
+.ec-acts .ec-stop:disabled { letter-spacing: 0; } /* 「拚經濟中……」比「收手」長，不要擠到下壹行 */
 .ec-acts .ec-more { min-height: 48px; min-width: 40%; background: rgba(20,14,10,.9); border: 2px solid #C9A24E; color: #F2D58B; }
 .ec-acts .ec-stop { min-height: 52px; min-width: 50%; margin-left: auto; font-size: var(--type-head); letter-spacing: .15em; }
 .ec-say { max-height: 140px; }
@@ -79,6 +80,14 @@
 @keyframes ec-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* 今天全館、本週的尺、自己的紀錄 */
+.ec-out { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 8px; background: rgba(0,0,0,.18); font-size: var(--type-small); color: rgba(243,238,220,.8); }
+.ec-out > b { color: #F8E3A0; }
+.ec-out p { margin: 0; }
+.ec-out small { color: rgba(243,238,220,.6); }
+.ec-out .up, .ec-mk .up { color: var(--money-up); }
+.ec-out .down, .ec-mk .down { color: var(--money-down); }
+.ec-snext { margin: 0; font-size: var(--type-small); color: #F2D58B; }
+
 .ec-today, .ec-me { margin: 0; font-size: var(--type-small); color: rgba(243,238,220,.78); }
 .ec-week { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 8px; background: rgba(0,0,0,.24); cursor: pointer; }
 .ec-week:focus-visible { outline: 2px solid #F2D58B; }
