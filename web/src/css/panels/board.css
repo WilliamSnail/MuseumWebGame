@@ -198,7 +198,8 @@ body.reduce-motion .nb-layer, body.reduce-motion .nb-frame, body.reduce-motion .
   .nb-layer { padding: 0; }
   .nb-frame, .nb-frame.urgent, .nb-frame.nb-mail { width: 100%; height: 100vh; height: 100svh; max-height: none; border-radius: 0; padding: 0 10px 10px; }
   .nb-top { min-height: 58px; padding: 8px 0 6px; }
-  .nb-plaque { padding: 6px 16px 6px 12px; gap: 8px; }
+  .nb-plaque { padding: 6px 14px 6px 16px; gap: 8px; }
+  .nb-plaque::before, .nb-plaque::after { width: 4px; height: 4px; margin-top: -2px; } .nb-plaque::before { left: 4px; } .nb-plaque::after { right: 4px; } /* 釘子縮小貼邊，不壓到圖示和字（12-18） */
   .nb-plaque h2 { font-size: 1.0625rem; letter-spacing: .18em; }
   .nb-plaque .ic, .nb-plaque .ic svg { width: 19px; height: 19px; }
   .nb-surface { padding: 12px 10px; }

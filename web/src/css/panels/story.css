@@ -264,7 +264,7 @@ body.reduce-motion .btn.sl-nudge { animation: none; }
 @media (max-width: 760px) and (orientation: portrait) {
   .nb-story .nb-top { gap: 4px; flex-wrap: nowrap; }
   .nb-story .nb-top-r { flex: 1 1 auto; justify-content: flex-end; min-width: 0; gap: 4px; flex-wrap: nowrap; }
-  .nb-story .nb-plaque { flex: 0 1 auto; min-width: 0; padding: 4px 10px; }
+  .nb-story .nb-plaque { flex: 0 1 auto; min-width: 0; padding: 4px 12px 4px 14px; }
   .nb-story .nb-plaque h2 { font-size: .8125rem; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sp-stamps { font-size: .75rem; white-space: nowrap; }
   .sp-shop { flex: none; white-space: nowrap; min-height: 34px; padding: 0 8px; font-size: .75rem; }

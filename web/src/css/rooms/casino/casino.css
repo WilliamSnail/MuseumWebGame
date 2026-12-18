@@ -462,7 +462,7 @@ body.reduce-motion .live-dot { animation: none; }
    標題壹列收小、頁籤排成 5 欄兩排（不用滑）、銀行那條收成壹行、牌桌頁照矮螢幕的收法，下注和發牌擠進第壹屏 */
 @media (max-width: 760px) and (orientation: portrait) {
   .nb-casino .nb-top { min-height: 0; padding: 4px 0; flex-wrap: nowrap; gap: 6px; }
-  .nb-casino .nb-plaque { padding: 4px 14px 4px 12px; }
+  .nb-casino .nb-plaque { padding: 4px 14px 4px 15px; }
   .nb-casino .nb-plaque h2 { font-size: .875rem; letter-spacing: .08em; }
   .nb-casino .nb-plaque .ic, .nb-casino .nb-plaque .ic svg { width: 16px; height: 16px; }
   .nb-casino .nb-top-r { flex-wrap: nowrap; gap: 4px; }
@@ -579,7 +579,7 @@ body.reduce-motion .cas-bub { animation: none; }
 @media (max-width: 760px) and (orientation: portrait) {
   .nb-casino .rm-neon, .nb-casino .rm-dealer, .nb-casino .rm-chips, .nb-casino .rm-roll { display: none; }
   .nb-casino .nb-top { gap: 4px; }
-  .nb-casino .nb-plaque { flex: 0 1 auto; min-width: 0; padding: 4px 10px; }
+  .nb-casino .nb-plaque { flex: 0 1 auto; min-width: 0; padding: 4px 12px 4px 14px; }
   .nb-casino .nb-plaque h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; letter-spacing: .04em; }
   .nb-casino .nb-top-r { flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
   .nb-casino .cas-chips { padding: 2px 8px; font-size: .8125rem; white-space: nowrap; }
