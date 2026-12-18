@@ -80,6 +80,7 @@ const STEPS = [
   ["賭場的記帳（每條會動籌碼的路都要記到帳上、守恆、快照相減，11-13）", ["test/casino/casino_book.test.cjs"]],
   ["館外股票的每日漲跌（名字表、縮放和上限、休市不動、缺資料用前一天、資料到了沒、抓資料整理，11-13）", ["test/stock/stocks.test.cjs"]],
   ["賭場的拚經濟（成功、失敗、油水的機率邊界、每日上限、換日、莊家和錢包金額、莊家拚回正、文字界線，決定 0052）", ["test/casino/casino_econ.test.cjs"]],
+  ["拚經濟小遊戲「追加預算」（卡、守恆、爆掉沒有油水、換日自動收手、明天的政策、推市場景氣、週結果，決定 0200）", ["test/casino/casino_econ_card.test.cjs"]],
   ["Yuga Bot 銀行的活存、定存（存領、到期、解約、利息從莊家出、破產不給、補算、守恆、利率順序）", ["test/bank/bank.test.cjs"]],
   ["行情文件的上限（stocksUs／stocksTw 的大欄位不建索引、最滿也小於 1 MiB 的八成；11-25 美股寫不進去）", ["test/stock/doc_limits.test.cjs"]],
   ["台股、美股每天的開高低收（換日後收進 stocksDaily、日 K 留 60 天、小 K 留 7 天，走勢圖 7 日、30 日用，12-15）", ["test/stock/stock_daily.test.cjs"]],

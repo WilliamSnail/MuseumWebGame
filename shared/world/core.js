@@ -268,12 +268,14 @@ export function wmTick(house, day, px) {
   // 上週的景氣（11-20 翊文：「加上跟上週比」）：換週那天，先把更新前的值（上週最後壹天）存成 lw，財報照它比
   { const wd = new Date(day + "T00:00:00Z").getUTCDay(), mon = whAddDays(day, -((wd + 6) % 7)); if (!wuBox(m.lw) || m.lw.wk !== mon) m.lw = { wk: mon, b: m.day ? Object.assign({}, m.b) : null }; }
   const real = {}; for (const d of WORLD_MARKETS) real[d.id] = wmReal(m, px, d.anchor, d.cats);
+  const ep = wuBox(house.ecp) && house.ecp.day === day ? house.ecp : null, epV = ep && wuBox(ep.v) ? ep.v : {}; // 拚經濟的推力（決定 0200，shared/casino/econ_card.js 的 casEconDaily 換日時寫）：只用壹次
   for (let i = gap - 1; i >= 0; i--) {
-    const dd = whAddDays(day, -i); m.c = whClamp(C.common * m.c + C.commonSd * wmGauss(dd + "|common"), -1, 1);
-    for (const d of WORLD_MARKETS) m.b[d.id] = Math.round(Math.tanh((1 - d.kappa) * m.b[d.id] + (i === 0 ? real[d.id] * d.beta * C.amp : 0) + d.rho * m.c + d.sd * wmGauss(dd + "|" + d.id) * 0.5) * 1000) / 1000;
+    const dd = whAddDays(day, -i); m.c = whClamp(C.common * m.c + C.commonSd * wmGauss(dd + "|common") + (i === 0 && ep ? whClamp(+ep.c || 0, -0.2, 0.2) : 0), -1, 1);
+    for (const d of WORLD_MARKETS) m.b[d.id] = Math.round(Math.tanh((1 - d.kappa) * m.b[d.id] + (i === 0 ? real[d.id] * d.beta * C.amp + whClamp(+epV[d.id] || 0, -0.2, 0.2) : 0) + d.rho * m.c + d.sd * wmGauss(dd + "|" + d.id) * 0.5) * 1000) / 1000;
   }
   for (const s of OUT_STOCKS) { const p = +(px && px[s.id]); if (p > 0) m.p[s.id] = p; }
   m.g = m.f; m.f = {}; m.day = day;
+  if (ep) house.ecp = null;
   return true;
 }
 // 來館頻率倍率（旅客、散客）和花錢意願倍率：1 ＋ k × 市場景氣，夾在範圍內。沒資料或關掉 ＝ 1

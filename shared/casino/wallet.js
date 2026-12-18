@@ -24,6 +24,7 @@ import { gbDaily, govGrant, govSweep, gbFix, gbLend, gbRoom, gbSplitOn, whTick, 
 import { npcRelFix } from "../social/npcrel.js";
 import { GIVERS } from "../npc/givers.js";
 import { casWeekDef, casWkHand, casWkMeal, casWkNew, casWkPacks, casWkRoll } from "./week.js";
+import { casEconDaily } from "./econ_card.js";
 import { casIsObj, casNz, casAddDays, casDaysBetween } from "./core.js";
 import { casLoanNew, okDay, casLoanFix, casLoanFrom, casLoanOwe, casLoanLeft, casLoanOutCap, casLoanRoll, casLoanWhyNot, casCanRelief, casLoanPartMin, casLoanSplitWhy, casWorkFix, casMustWork, casWorkRoll, casWorkView } from "../bank/loan.js";
 
@@ -140,7 +141,7 @@ function casHouseDaily(h, day) {
   }
   const days = Math.max(1, Math.min(30, casDaysBetween(h.day, day)));
   // 0 已知世界每天成長（真正憑空）：growBase ×（1 ＋ growExtPct% × 外部景氣 b）× 天數
-  { const WC = C.world, yoy = Math.max(0, casNz(h.econ && h.econ.yoy)), base = WC.growYoy ? Math.max(WC.growBase, h.world * yoy / 100 / 365) : WC.growBase * Math.max(0, 1 + WC.growExtPct / 100 * casNz(h.econ && h.econ.b)), g = casWorldGrow(h, Math.floor(base * days)); wuGrow(h, g); whTick(h, day, h.stk && h.stk.px, g); } // 成長按權重分給單位；單位的健康值、週一換狀態（W5）（W3，帳上的分類，總和不變）
+  { const WC = C.world, yoy = Math.max(0, casNz(h.econ && h.econ.yoy)), base = WC.growYoy ? Math.max(WC.growBase, h.world * yoy / 100 / 365) : WC.growBase * Math.max(0, 1 + WC.growExtPct / 100 * casNz(h.econ && h.econ.b)), g = casWorldGrow(h, Math.floor(base * days)); wuGrow(h, g); casEconDaily(h, day); whTick(h, day, h.stk && h.stk.px, g); } // casEconDaily：拚經濟昨天的成績 → 明天的政策、推市場景氣（house.ecp，whTick 裡的 wmTick 讀，決定 0200） // 成長按權重分給單位；單位的健康值、週一換狀態（W5）（W3，帳上的分類，總和不變）
   // 1 已知世界貸款的利息：記在債上（不動莊家的錢），複利。文化部持有的館債（原本的 10 億撥款）也計利息，利率 cultureInterestPct（每天 %）
   if (h.debt.culture > 0 && H.cultureInterestPct > 0) h.debt.culture += Math.ceil(h.debt.culture * (Math.pow(1 + H.cultureInterestPct / 100, days) - 1));
   if (h.debt.world > 0) h.debt.world += Math.ceil(h.debt.world * (Math.pow(1 + H.interestPct / 100, days) - 1));
