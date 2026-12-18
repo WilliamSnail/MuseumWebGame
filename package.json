@@ -28,6 +28,7 @@
     "world:health": "node tools/check/world_health.cjs",
     "world:sim": "node test/sim/world/world_sim.cjs",
     "world:news": "node tools/content/world/world_news.cjs",
+    "world:card": "node tools/content/world/world_card.cjs",
     "now": "node tools/dev/now.cjs",
     "day:plan": "node tools/content/day/day_plan.cjs",
     "day:check": "node tools/content/day/day_check.cjs",

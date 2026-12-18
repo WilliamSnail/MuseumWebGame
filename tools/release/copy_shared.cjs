@@ -83,6 +83,8 @@ function dayData() {
         out[d.date] = { title, n, board: typeof d.board === "string" ? d.board : "", real };
         // 世界股市新聞（財報頁，shared/casino/gdp.js 的 casWorldNews）：壞的在那邊丟掉；檢查在 tools/content/day/week_check.cjs
         if (Array.isArray(d.market) && d.market.length) out[d.date].market = d.market.slice(0, 5);
+        // 拚經濟的政策卡（決定 0200）：張數不對、壞的在 casEconCards 退回常備卡；檢查在 week_check.cjs 的 checkPolicyCard
+        if (Array.isArray(d.policy) && d.policy.length) out[d.date].policy = d.policy.slice(0, 5).map(x => ({ title: x && x.title, line: x && x.line, fx: x && x.fx, market: x && x.market }));
         // Yuga Bot 交代的任務：只放 { id, says }（荷官那句話），不放任務種類、答案、獎勵；week 是為了拼出存檔裡的任務 id（週/任務 id）
         const g = Array.isArray(d.daily) ? d.daily.find(t => t && t.giver === "yuga" && typeof t.says === "string" && t.says.trim() && typeof t.id === "string") : null;
         if (g) { out[d.date].week = name; out[d.date].yuga = { id: g.id, says: g.says.trim().slice(0, 40) }; }

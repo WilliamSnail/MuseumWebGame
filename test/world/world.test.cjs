@@ -143,4 +143,34 @@ T("world_events 打包跟 content/weeks 一致；world:event 加、擋、list、
   const before = fs.readFileSync(f, "utf8"); run(["mood", "--date", "2026-11-21", "--n", "3", "--dry"]); assert.strictEqual(fs.readFileSync(f, "utf8"), before, "--dry 不寫");
   run(["list"]); assert.ok(out.some(x => /san　2026-11-18　c-bus　-5/.test(x))); run(["clear", "--kind", "san"]); assert.ok(!("sanEvents" in JSON.parse(fs.readFileSync(f, "utf8"))) && "unrest" in JSON.parse(fs.readFileSync(f, "utf8"))); run(["clear"]); assert.ok(!("unrest" in JSON.parse(fs.readFileSync(f, "utf8"))));
 });
+const PCARD = require("../../tools/content/world/world_card.cjs"), WKC = require("../../tools/content/day/week_check.cjs");
+T("world:card：拚經濟的政策卡加、檢查、擋真名政黨指控數字英文、剛好 3 張、備用日不能寫、打包和伺服器讀得到（決定 0200）", () => {
+  const G = load(), dir = tmp(); fs.mkdirSync(path.join(dir, "2026-W99")); const f = path.join(dir, "2026-W99", "d3.json"); fs.writeFileSync(f, JSON.stringify({ day: 3, board: "x" }, null, 2) + "\n");
+  fs.writeFileSync(path.join(dir, "2026-W99", "d7.json"), JSON.stringify({ day: 7, spare: true }, null, 2));
+  const out = [], run = a => PCARD.main(a.concat(["--week", "2026-W99", "--day", "3"]), dir, G, x => out.push(x));
+  const card = (title, line, more = []) => ["add", "--title", title, "--line", line].concat(more);
+  // 擋的：真名、政黨、指控、成敗、數字、英文、「一」、不認得的 fx／market
+  for (const [a, re] of [[card("總統撥款", "館裡跟著撥壹筆"), /不能寫的字/], [card("文化預算", "有人說這是弊案"), /不能寫的字/], [card("觀光補助", "補助成功了"), /不能寫的字/], [card("觀光補助", "補助加碼 30%"), /數字/], [card("觀光補助", "補助 ABC"), /英文/], [card("觀光補助", "壹個一個"), /壹/], [card("觀光補助", "很多人來", ["--fx", "moon"]), /fx/], [card("觀光補助", "很多人來", ["--market", "moon"]), /market/], [card("壹二三四五六七八九十壹二三四五", "x"), /title/]])
+    if (re) assert.throws(() => run(a), re); else assert.throws(() => run(a));
+  assert.ok(!("policy" in JSON.parse(fs.readFileSync(f, "utf8"))), "擋掉的不寫");
+  run(card("觀光補助加碼", "外地來的人變多，館裡跟著撥壹筆", ["--fx", "tourism", "--market", "tourism"]));
+  assert.throws(() => run(card("觀光補助加碼", "別的句子")), /不重複/);
+  assert.throws(() => run(["check"]), /剛好 3 張/);
+  const before = fs.readFileSync(f, "utf8"); run(card("文化場館修繕", "老館換屋頂", ["--dry"])); assert.strictEqual(fs.readFileSync(f, "utf8"), before, "--dry 不寫");
+  run(card("文化場館修繕", "老館換屋頂，館裡也想修壹修", ["--market", "arts"])); run(card("科技園區擴建", "新廠房要人，預算跟著追加"));
+  assert.throws(() => run(card("第四張", "多的")), /最多 3 張/);
+  assert.strictEqual(run(["check"]).length, 3); run(["list"]); assert.ok(out.some(x => /1\. .*卡｜觀光補助加碼/.test(x)));
+  assert.throws(() => PCARD.main(["add", "--week", "2026-W99", "--day", "7", "--title", "x", "--line", "y"], dir, G, () => {}), /備用/);
+  // 遊戲讀得進來：照順序是穩、中、險，market 照寫的
+  const d = JSON.parse(fs.readFileSync(f, "utf8")), cs = G.casEconCards("2026-12-20", d.policy);
+  const J = JSON.stringify; assert.strictEqual(J(cs.map(c => c.title)), J(d.policy.map(x => x.title))); assert.strictEqual(J(cs.map(c => c.tier)), J(G.NUM.casino.econCard.tiers.map(x => x.key)));
+  assert.strictEqual(cs[0].market, "tourism"); assert.strictEqual(cs[1].market, "arts");
+  assert.strictEqual(WKC.checkPolicyCard(d.policy[0], G).length, 0);
+  // 寫不滿就用常備卡
+  run(["clear"]); assert.ok(!("policy" in JSON.parse(fs.readFileSync(f, "utf8")))); assert.notStrictEqual(G.casEconCards("2026-12-20", [d.policy[0]])[0].title, d.policy[0].title, "壹張不夠，用常備卡");
+  // 打包：copy_shared 的 day_data 有 policy；functions 讀 DAY_DATA 的 policy
+  const cp = fs.readFileSync(path.join(__dirname, "..", "..", "tools", "release", "copy_shared.cjs"), "utf8"), core = fs.readFileSync(path.join(__dirname, "..", "..", "functions", "casino", "core.js"), "utf8");
+  assert.ok(/out\[d\.date\]\.policy = /.test(cp), "copy_shared 要打包 policy");
+  assert.ok(/casEconCards\(day, DAY_DATA\[day\] && DAY_DATA\[day\]\.policy\)/.test(core) && (core.match(/dayCards\(ctx\.day\)/g) || []).length >= 2, "伺服器開拚和看畫面都要用今天的卡");
+});
 console.log(`世界經濟：${pass} 過，${fail} 沒過`); process.exit(fail ? 1 : 0);

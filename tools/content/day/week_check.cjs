@@ -39,6 +39,28 @@ const MARKET_BANNED = ["輝達", "超微", "聯發科", "鴻海", "台達電", "
 const MOODS = [null, "開心", "傷心", "生氣"];
 const POWER = { 1: [11, 13], 2: [15, 16], 3: [17, 19], 4: [19, 21], 5: [20, 23] }; // 跟 test/content/check_systems.cjs 的 RANGES 一樣
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
+// 拚經濟的政策卡（dN.json 的 policy，決定 0200；content/schedule/rules.md 一之十之三）：檢查一張，回錯誤字串陣列。world:card 和 week_check 共用。
+// 卡面不評論真實政策成敗：除了 BANNED（政黨、真人、災難）和 MARKET_BANNED（真公司、預測），再擋指控、官司、貪腐、成敗的字。
+const POLICY_BANNED = ["貪汙", "貪污", "弊案", "收賄", "賄賂", "官司", "起訴", "判決", "羈押", "醜聞", "失敗", "成功", "失靈", "爛尾", "浪費", "黑箱", "圖利", "抗議", "罷免", "選舉", "公投"];
+function checkPolicyCard(x, G) {
+  const e = [];
+  if (!isObj(x)) return ["要是 { title, line, fx, market }"];
+  Object.keys(x).filter(k => !["title", "line", "fx", "market"].includes(k)).forEach(k => e.push(`不認得的欄位「${k}」`));
+  for (const [k, max] of [["title", 14], ["line", 40]]) { const t = x[k]; if (typeof t !== "string" || !t.trim() || [...t.trim()].length > max) e.push(`${k} 要是 1～${max} 字`); }
+  if (x.fx !== undefined && !G.ECON_CARD_FX.includes(x.fx)) e.push(`fx 要是 ${G.ECON_CARD_FX.join("、")} 其中一個（或不寫）`);
+  if (x.market !== undefined && !G.WORLD_MARKETS.some(m => m.id === x.market)) e.push(`market 要是 ${G.WORLD_MARKETS.map(m => m.id).join("、")} 其中一個（或不寫）`);
+  [x.title, x.line].forEach(t => {
+    if (typeof t !== "string") return;
+    const hit = BANNED.concat(MARKET_BANNED, POLICY_BANNED).find(b => t.includes(b));
+    if (hit) e.push(`有不能寫的字「${hit}」（真名、政黨、預測、指控、成敗；決定 0048、0200）`);
+    if (/[0-9０-９%％]/.test(t)) e.push("不要寫數字和百分比");
+    if (/[A-Za-z]/.test(t)) e.push("畫面不寫英文字母");
+    if (/[@<>`*_~|\\]|:\/\//.test(t)) e.push("不要有連結、@、markdown 符號");
+    if (t.includes("一")) e.push("畫面的字用「壹」，不用「一」");
+  });
+  if (!e.length && !G.casEconCardOk(x)) e.push("遊戲讀不進來（casEconCardOk 不過）");
+  return e;
+}
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const len = s => [...String(s).replace(/\n/g, "")].length;
 const RECAP_FROM = "2026-11-30"; // 這天起每天要有 recap（本週頁的「前情」）
@@ -456,6 +478,16 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
           const key = x.title + "|" + x.line;
           if (seen.has(key)) E(w, "跟前面的重複"); seen.add(key);
         });
+      }
+    }
+    if (d.policy !== undefined) { // 拚經濟的政策卡（決定 0200；content/schedule/rules.md 一之十之三）。可以不寫，寫就剛好 3 張
+      const pk = where + ".policy", n = G.NUM.casino.econCard.tiers.length;
+      if (o.spare) E(pk, "備用的一天不能寫 policy（那不是真的某一天）");
+      else if (!Array.isArray(d.policy) || d.policy.length !== n) E(pk, `要是陣列，剛好 ${n} 張（照順序是穩、中、險；寫不滿就整個不要寫，遊戲用常備卡）`);
+      else {
+        d.policy.forEach((x, i) => checkPolicyCard(x, G).forEach(m => E(`${pk}[${i}]`, m)));
+        const t = d.policy.map(x => x && x.title), l = d.policy.map(x => x && x.line);
+        if (new Set(t).size < n || new Set(l).size < n) E(pk, "同一天的卡不重複");
       }
     }
     rewardOk(where + ".dailyBonus", d.dailyBonus);
@@ -1111,4 +1143,4 @@ function main() {
   console.log(`每週劇情：正式週 ${n} 週、備用週 ${f} 週、備用的一天 ${s} 天，都過了${r.warnings.length ? `（${r.warnings.length} 個警告）` : ""}`);
 }
 if (require.main === module) main();
-module.exports = { scriptLengthIssues, SCRIPT_LIMITS, RECAP_FROM, MARKET_BANNED, checkUnits, checkMapFile, mapOverdue, checkRevealBeats, checkContent, checkBundle, readWeeks, readJSON, LIMITS, BANNED, LEDGER, SETTINGS, WEEKS };
+module.exports = { checkPolicyCard, POLICY_BANNED, scriptLengthIssues, SCRIPT_LIMITS, RECAP_FROM, MARKET_BANNED, checkUnits, checkMapFile, mapOverdue, checkRevealBeats, checkContent, checkBundle, readWeeks, readJSON, LIMITS, BANNED, LEDGER, SETTINGS, WEEKS };
