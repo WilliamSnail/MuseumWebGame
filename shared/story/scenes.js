@@ -5,11 +5,12 @@
 //    { "id": "s-xxx", "title": "…", "until": "YYYY-MM-DD",
 //      "beats": [ { "text": "…" }, { "text": "…", "show": "glass" },
 //                 { "ask": [ { "label": "…", "again": "…", "max": 3 }, { "label": "…" } ], "record": true } ],
-//      "plate": "blank" | "back", "duty": true }
+//      "plate": "blank" | "back", "duty": true, "dream": true }
 //  - 那天起進館就演；前面的還沒演完，後面的不會先演（補演照順序）。until 以後不自己跳，收在圖書館，自己點開看。
 //  - ask 的選項寫了 again：按了只出 again 那句、再問壹次；按到第 max 次，等於按了最後壹個選項。
 //  - record：記下按了哪壹個（P.scenes[id].pick）；沒寫就不記。
 //  - plate：演完名牌變空（blank）或回來（back）；duty：演完值班欄寫上名字。都只在自己的畫面。
+//  - dream：夢的樣子（全黑、字大、慢慢淡入），不寫就是平常的卡。
 //  - text 裡的 {name} 由畫面換成館友名。
 //  存檔：P.scenes[id] = { day, at, pick?, plate?, duty? }（at ＝這壹幕的日期，算名牌用；只記在自己存檔）
 // ================================================================
@@ -21,7 +22,7 @@ const scObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 const scStr = v => (typeof v === "string" ? v : "");
 const scDate = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 export const SCENE_ID_RE = /^s-[a-z0-9]+(-[a-z0-9]+)*$/;
-export const SCENE_SHOWS = ["glass"]; // 美術做的畫面（beat 的 show）：glass ＝抬頭看到的那片玻璃
+export const SCENE_SHOWS = ["glass", "pencil", "lift", "hat", "hatin"]; // 美術做的畫面（beat 的 show）：glass＝抬頭看到的玻璃（有人蹲著）、pencil＝空玻璃上鉛筆寫名字、lift＝畫面往上抬壹下、hat＝帽子的影子落下來、hatin＝四周變成毛線的暗邊（在帽子裡）
 export const SCENE_PLATES = ["blank", "back"];
 
 // 壹個 beat 整理成 { text, show } 或 { ask: [{ label, again, max }], record }；壞的回 null
@@ -51,7 +52,7 @@ export function sceneCatalog(lib, today) {
       const beats = (Array.isArray(s.beats) ? s.beats : []).map(scBeat).filter(Boolean);
       if (!beats.length) continue;
       list.push({ id: s.id, title: scStr(s.title), date, week: label, day: n, until: scDate(s.until) && s.until >= date ? s.until : date, beats,
-        plate: SCENE_PLATES.includes(s.plate) ? s.plate : "", duty: s.duty === true });
+        plate: SCENE_PLATES.includes(s.plate) ? s.plate : "", duty: s.duty === true, dream: s.dream === true });
     }
   });
   scCache = { lib, today, list };
