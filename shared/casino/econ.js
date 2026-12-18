@@ -101,7 +101,7 @@ export function casEconPlay(w, house, day, rnd = RNG) {
 //   回傳 null＝現在沒有有效的政策；{ name 政策名稱, effect 效果白話, day 哪天抽到, until 有效到哪天（含） }
 export function casPolicyView(house, day) {
   if (!casFxPolicyOn(house, day)) return null;
-  const p = house.pol, name = CAS_ECON.policies[p.idx] || "";
+  const p = house.pol, name = typeof p.name === "string" && p.name ? p.name : CAS_ECON.policies[p.idx] || ""; // 小遊戲換日定的政策（決定 0200）帶 name
   const until = new Date(Date.parse(p.day + "T00:00:00Z") + NUM.casino.gdp.polDays * 86400000).toISOString().slice(0, 10);
   return { name, effect: CAS_FX_TEXT[p.fx] || "", day: p.day, until };
 }
