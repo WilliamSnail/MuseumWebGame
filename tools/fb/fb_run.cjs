@@ -4,7 +4,7 @@
 //   npm run fb -- house-ledger --save w4-前           按、印、存到 .claude/fb-snap/w4-前.txt（不進 repo）
 //   npm run fb -- house-ledger --diff w4-前           按、印，再跟存的那份比：哪些數字變了多少、哪些是新出現的、哪些不見了
 //   npm run fb -- --show w4-前 --diff w3-後           不按，直接比兩份存的
-// **只有翊文在對話裡同意才能按**（AGENTS.md、決定 0038）；--show 不按，隨時可以用。只讀的動作：house-ledger、house-size、stock-status、econ-status、fn-errors、stats。
+// **只有翊文在對話裡同意才能按**（AGENTS.md、決定 0038）；--show 不按，隨時可以用。只讀的動作（決定 0158，AI 想看就跑）：house-ledger、house-size、stock-status、econ-status、fn-errors、stats、budget-history 等。
 const fs = require("fs"), path = require("path");
 const { dispatch, runLog } = require("../release/gh_lib.cjs"); // 11-15 合併成共用的
 const WF = "firebase-task.yml";

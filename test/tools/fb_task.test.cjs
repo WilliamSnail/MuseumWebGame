@@ -8,7 +8,7 @@ const TB = (name, fn) => { const prev = later.slice(); later.push(Promise.all(pr
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL " + name + "\n    " + e.message); } };
 
 T("只有固定的動作，其他一律不做", () => {
-  assert.deepStrictEqual(ACTIONS, ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear"]);
+  assert.deepStrictEqual(ACTIONS, ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history"]);
   assert.deepStrictEqual(parseTask({ action: "stock-reroll" }), { action: "stock-reroll" }, "重算股價不用 email");
   // 工作流程的下拉選單要跟程式的清單壹樣，不然按得到的動作程式不認得（或反過來）
   const yml = require("fs").readFileSync(require("path").join(__dirname, "..", "..", ".github", "workflows", "firebase-task.yml"), "utf8");
@@ -133,5 +133,18 @@ TB("fund-say-clear：清掉錢包和公開快照上的話、留館方清掉的�
   assert.strictEqual(w.cp.lead.say.text, ""); assert.deepStrictEqual(w.cp.lead.say.log[1], { at: w.cp.lead.say.at, len: 0, x: 1 });
   assert.strictEqual(w.chips, 7); assert.strictEqual(w.cp.lead.chips, 3, "不碰錢");
   assert.ok(out.join("").includes("4 個字") && !out.join("").includes("不妥") && !out.join("").includes("阿福"), "紀錄只印字數，不印那句話和名字：" + out.join("|"));
+});
+T("budget-history：名字欄是天數 1～60，空著是 30", () => {
+  assert.deepStrictEqual(parseTask({ action: "budget-history" }), { action: "budget-history", days: 30 });
+  assert.deepStrictEqual(parseTask({ action: "budget-history", name: "45" }), { action: "budget-history", days: 45 });
+  for (const bad of ["0", "61", "abc", "-3"]) assert.throws(() => parseTask({ action: "budget-history", name: bad }), /1～60/);
+});
+TA("budget-history：每天剩多少、這天進出、每個來源，最後印平均和合計（只讀，不印名字）", async () => {
+  const { budgetHistory } = require("../../tools/fb/fb_task.cjs"), rep = (day, budget, d, flow) => ({ day, data: JSON.stringify({ day, snap: { house: { budget } }, diff: { budget: d, flow } }) });
+  const out = [], r = await budgetHistory(null, 30, x => out.push(x), [rep("2026-12-03", 970, -20, { econWin: 25, npcCrowdBudget: 5 }), rep("2026-12-02", 990, -10, { econWin: 10 }), { day: "2026-12-01", data: "{壞" }]);
+  assert.strictEqual(r.rows.length, 2); assert.ok(out[0].includes("讀不出來"), "壞的日報照實說");
+  assert.ok(out.some(l => l.startsWith("2026-12-02") && l.includes("博物館資金 990") && l.includes("-10") && l.includes("econWin -10")), out.join("|"));
+  assert.ok(out.some(l => l.includes("2 天") && l.includes("1,000 → 970") && l.includes("平均每天 -15")), out.join("|"));
+  assert.strictEqual(r.tot.econWin, -35); assert.strictEqual(r.tot.npcCrowdBudget, 5);
 });
 Promise.all(later).then(() => { console.log(`${pass} passed, ${fail} failed（Firebase 的固定動作）`); process.exit(fail ? 1 : 0); });
