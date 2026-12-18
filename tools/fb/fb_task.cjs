@@ -32,9 +32,9 @@
 //                 什麼時候用：台股上線在週末，換日找不到收盤、壹直停在起始價（11-15）。
 //   client-errors 只讀：網頁回報上來的前端錯誤（決定 0125，clientErrors 集合，7 天）。依訊息分組：次數、最後出現、版本、畫面、視窗大小、位置、stack 前 3 行。不印名字、uid、email（寫入時就清過，這裡再遮壹次）。
 //                 什麼時候用：玩家說畫面壞了（11-17 壹鍵交件整塊不見），本機重現不了。
-//   digest-now   寫：今天的 Discord 館訊提早發（翊文 11-22：「今天的discord 更新發布可以提早嗎」）。跟伺服器 20:00 的 discordDigestTick 同壹條路：
+//   digest-now   寫：今天的 Discord 館訊提早發（翊文 11-22：「今天的discord 更新發布可以提早嗎」）。照以前 20:00 discordDigestTick 的寫法（11-28 起每天的館訊改成 18:17 那則）：
 //                組好 dcDigestPost（今天發布的館方公告）寫進 discordOutbox/digest-日期，discordOutboxSend 撿起來發。同壹天只寫得進壹次，
-//                所以 20:00 那次會「寫過了」不再發；之後才加的公告就不會出現在今天這則。今天沒有公告就不寫。紀錄只印字數和有沒有寫成。
+//                手動發的不會記進 18:17 那則的「發過了」（discordDigest/seen），18:17 還會再列一次。今天沒有公告就不寫。紀錄只印字數和有沒有寫成。
 //   fxa-audit    只讀：外資帳戶（決定 0177）搬家前後對帳（tools/fb/fxa_audit.cjs）。搬家前跑一次，最後一行 FXA_BASE base:… 存起來；
 //                搬家後再跑，名字欄填那串 base:…，會對股數、市值。只印合計和人數，不印名字、uid、email（12-05 翊文：「三件都派」）。
 //   daily-audit  只讀：每天自動對帳（決定 0181，firebase-task.yml 每天台灣 19:50 定時跑；手動也可以按）。做兩件：
@@ -608,7 +608,7 @@ async function digestNow(db) {
   if (!text) { console.log(`${day} 今天沒有公告，不發`); return; }
   try {
     await db.doc(`discordOutbox/digest-${day}`).create({ kind: "digest", text, status: "pending", at: Date.now() });
-    console.log(`${day} 館訊寫進 discordOutbox 了（${[...text].length} 字），伺服器會馬上發；20:00 那次會看到寫過了，不會再發`);
+    console.log(`${day} 館訊寫進 discordOutbox 了（${[...text].length} 字），伺服器會馬上發；18:17 那則不知道這次發過，還會再列`);
   } catch (e) {
     if (e && (e.code === 6 || /already exists/i.test(String(e.message)))) { console.log(`${day} 今天的館訊已經寫過了，不會重發`); return; }
     throw e;

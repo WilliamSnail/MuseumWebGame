@@ -1,9 +1,9 @@
-# 每天 20:00（台灣）發壹則「今天的更新」到 Discord（翊文 11-15：「Discord更新太洗板了」→ 每天壹則、「晚上8點發」）。
-# 內容是 shared/game/notices.js 今天發布的館方公告標題（tools/content/discord/discord_digest.cjs）；今天沒有就不發。也可以手動按（dry＝只印不發）。
+# 手動補發今天的館訊到 Discord（dry＝只印不發）。內容是今天發布的館方公告標題（tools/content/discord/discord_digest.cjs）；今天沒有就不發。
+# 每天的館訊現在是 18:17 跟傍晚行情合成一則，由伺服器發（functions/stock/evening_post.js，11-28 起）。這支和以前 20:00 的彙整都不定時發了。
 name: Discord 每天的更新彙整
 
-# 11-17 起每天 20:00 由伺服器排程發（functions/discord/digest.js 的 discordDigestTick）：GitHub 的定時晚了 6～9 小時。
-# 這支只留手動（補發、dry 看內容）；手動發不會跟伺服器那則去重，當天伺服器發過就不要再按。
+# 歷史：11-15～11-16 是這支定時 20:00 發（GitHub 晚了 6～9 小時）→ 11-17 搬到伺服器 discordDigestTick → 11-28 起改成 18:17 那則，discordDigestTick 不做事了。
+# 這支只留手動；手動發不會記進 18:17 那則的「發過了」（discordDigest/seen），當天 18:17 發過就不要再按，按了 18:17 也還會再列。
 on:
   workflow_dispatch:
     inputs:
