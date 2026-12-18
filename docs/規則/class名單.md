@@ -71,6 +71,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 |---|---|---|
 | `onescreen-` | `onescreen.css` | 介面重塑的骨架：`onescreen-room`（整個廳）、`-main`、`-side`、`-drawer`、`-pull`、`-card`、`-big`、`-learn`、`-more`、`-lesson-layer`。以前叫 `u2r`、`u2-xxx` |
 | `wk-`、`l2-walkbtn` | `walk.css` | 黑白格小房間三步（`ui_walk.js`，12-18）：全畫面 `wk-layer`；入口鈕 `l2-walkbtn` 在大廳導覽圖左下 |
+| `lk-` | `lookup.css` | 抬頭（鏡 6，`ui_lookup.js`，12-18）：全畫面 `lk-layer`，名牌 `lk-tag`、落灰 `lk-dust` |
 | `scene-` | `scene.css` | 幕（12-18，`ui_scene.js`）：全畫面一句一句的演出 `scene-layer`、玻璃 `scene-glass`、圖書館的 `scene-feature` |
 | `hall-` | `onescreen.css`、`signin.css` | 我的展廳；`hall-onescreen`（展廳套骨架）以前叫 `hall-u2`。`signin.css` 的是展廳的簽到 |
 | `lobby-` | `hub.css` | 大廳 |

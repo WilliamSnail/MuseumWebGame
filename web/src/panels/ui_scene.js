@@ -10,6 +10,7 @@ import { finishScene, plateName, sceneAskStep, sceneById, sceneMarks, sceneNext,
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, P, persist, ptNode, rerender } from "../core/ui_core.js";
 import { UI, btn, h, snd } from "../core/ui_dom.js";
+import { openLookUp } from "./ui_lookup.js";
 
 // 館友名：登入的暱稱；沒登入就寫「你」
 const myNick = () => (UI.net && NET.me && NET.me.nick) || "";
@@ -45,7 +46,10 @@ export function playScene(lib, s) {
       const b = s.beats[i++];
       if (b.text) {
         say(b.text, b.show ? "scene-show-" + b.show : "");
-        if (b.show === "glass") glass();
+        if (b.show === "glass") { // 有圖就全畫面抬頭（ui_lookup.js），沒有圖才用小玻璃
+          openLookUp(myNick()).then(shown => { if (!shown) glass(); foot.append(btn("……", next, "primary")); });
+          return;
+        }
         foot.append(btn("……", next, "primary"));
         return;
       }
