@@ -64,6 +64,14 @@ T("名牌：第壹幕後空、第二幕後回來；值班欄第三幕後才有�
   assert.strictEqual(G.sceneMarks(Q).blank, false, "照幕的日期算，不照存檔的順序");
 });
 
+T("show、dream：只收登記過的 show；dream 只有 true 才算", G => {
+  const l = { weeks: { "2026-W47": { name: "x", week: { title: "x" }, days: { 4: { scene: { id: "s-dz", title: "夢", dream: true, beats: [{ text: "a", show: "pencil" }, { text: "b", show: "nope" }, { text: "c", show: "hatin" }] } }, 5: { scene: { id: "s-nd", title: "平", dream: "yes", beats: [{ text: "a" }] } } } } } };
+  const c = G.sceneCatalog(l, "2026-11-30");
+  assert.deepStrictEqual(c.find(x => x.id === "s-dz").beats.map(b => b.show), ["pencil", "", "hatin"]);
+  assert.strictEqual(c.find(x => x.id === "s-dz").dream, true);
+  assert.strictEqual(c.find(x => x.id === "s-nd").dream, false);
+});
+
 T("ask 的 again：按了再問，第 max 次等於按最後壹個", G => {
   const ask = G.sceneCatalog(lib(), "2026-11-19")[0].beats[1].ask;
   eq(G.sceneAskStep(ask, 0, 1), { next: "again", label: "", line: "又敲了壹次。" });
