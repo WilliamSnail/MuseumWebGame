@@ -14,3 +14,6 @@
 /* 大廳導覽圖上的入口：跟「圖」鈕同壹種小膠囊，放左下角 */
 .l2-walkbtn { position: absolute; left: 3%; bottom: 1.2%; z-index: 6; min-height: 36px; padding: 0 14px; border: 1px solid #D6B25E; border-radius: 18px; background: rgba(43, 23, 18, .92); color: #F3DFA6; }
 @media (max-width: 600px) { .l2-walkbtn { min-height: 40px; } }
+/* 第參步的暖光：圖本身偏弱，用程式在下半補壹層（從地板縫往上透，約 1/3 高） */
+.wk-frame::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s ease-in-out; mix-blend-mode: screen; background: radial-gradient(ellipse 90% 40% at 50% 100%, rgba(255, 160, 60, .85), rgba(255, 140, 50, .4) 55%, transparent 100%); }
+.wk-layer[data-step="2"] .wk-frame::after { opacity: 1; }
