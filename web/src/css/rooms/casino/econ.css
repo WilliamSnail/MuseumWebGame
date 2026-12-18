@@ -1,0 +1,111 @@
+/* 拚經濟小遊戲「追加預算」（決定 0200，ui_casino_econ.js；前綴 ec-，docs/規則/class名單.md）
+   草案：美術統籌 12-18。主角是三張卡、開拚後是梯子和收手鈕；風險用文字＋印章形狀＋條數，不只靠顏色。動畫都只演壹次。 */
+.ec { gap: 10px; }
+.ec-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ec-top h3 { margin: 0; }
+.ec-left { color: rgba(243,238,220,.85); font-size: var(--type-body); }
+.ec-help { margin-left: auto; min-height: 36px; }
+.ec-helptext { margin: 0; padding: 8px 12px 8px 28px; border-radius: 8px; background: rgba(0,0,0,.28); color: rgba(243,238,220,.88); line-height: 1.55; display: flex; flex-direction: column; gap: 3px; }
+.ec-cardsh { display: flex; align-items: center; gap: 8px; color: #F8E3A0; letter-spacing: .06em; }
+.ec-tag { padding: 1px 8px; border-radius: 4px; border: 1px solid rgba(231,200,120,.55); color: #F2D58B; font-size: var(--type-small); cursor: help; }
+.ec-done { margin: 0; color: #F3B8A0; }
+
+/* 三張卡：電腦橫排等寬、手機疊起來 */
+.ec-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ec-cards.spent .ec-card { opacity: .55; }
+.ec-card { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; background: linear-gradient(180deg, rgba(40,28,20,.92), rgba(24,16,12,.92)); border: 2px solid rgba(231,200,120,.35); cursor: pointer; transition: border-color .15s, transform .15s; }
+.ec-card:hover:not(.off), .ec-card:focus-visible { border-color: #F2D58B; transform: translateY(-2px); outline: none; }
+.ec-card.off { cursor: default; }
+.ec-card.t-steady { border-left: 5px solid #5FA878; }
+.ec-card.t-normal { border-left: 5px solid #D9B04A; }
+.ec-card.t-bold { border-left: 5px solid #A8414A; }
+.ec-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ec-title { font-family: var(--serif); font-size: var(--type-head); color: #FFF1C8; letter-spacing: .03em; overflow-wrap: anywhere; }
+.ec-line { margin: 0; color: rgba(243,238,220,.82); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ec-perk { margin: 0; font-size: var(--type-small); color: rgba(243,238,220,.78); line-height: 1.45; }
+.ec-perk b { color: #F2D58B; }
+.ec-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--type-small); color: rgba(243,238,220,.8); margin-top: auto; }
+.ec-meta b { color: #FFF1C8; }
+.ec-odds { display: inline-flex; align-items: center; gap: 6px; }
+.ec-mk { color: rgba(243,238,220,.66); }
+.ec-meta { align-items: center; }
+.ec-pick { margin-left: auto; }
+.ec-pick .btn, .ec-pick button { min-height: 40px; }
+
+/* 風險印章：穩＝圓角方、中＝缺壹角、險＝鋸齒邊；再加壹二三條槓，顏色只是第四個線索 */
+.ec-stamp { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; font-weight: 700; font-family: var(--serif); color: #1B120C; }
+.ec-stamp i { font-style: normal; font-size: var(--type-tiny); letter-spacing: -1px; }
+.ec-stamp.t-steady { background: #8FD0A0; border-radius: 8px; }
+.ec-stamp.t-normal { background: #F0CE6E; border-radius: 3px; clip-path: polygon(0 0, 78% 0, 100% 30%, 100% 100%, 0 100%); }
+.ec-stamp.t-bold { background: #E08A8F; clip-path: polygon(0 10%, 10% 0, 20% 10%, 30% 0, 40% 10%, 50% 0, 60% 10%, 70% 0, 80% 10%, 90% 0, 100% 10%, 100% 90%, 90% 100%, 80% 90%, 70% 100%, 60% 90%, 50% 100%, 40% 90%, 30% 100%, 20% 90%, 10% 100%, 0 90%); padding: 4px 10px; }
+
+/* 成功率的條 */
+.ec-bar { display: inline-block; width: 64px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; vertical-align: middle; }
+.ec-bar span { display: block; height: 100%; background: #E7C878; }
+
+/* 開拚之後 */
+.ec-run { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px; background: linear-gradient(180deg, rgba(40,28,20,.95), rgba(20,14,10,.95)); border: 2px solid rgba(231,200,120,.5); transition: transform 1.2s ease-in, opacity 1.2s ease-in, filter 1.2s ease-in; }
+.ec-run.sinking { transform: translateY(40px); opacity: .2; filter: blur(1.5px); }
+.ec-ladder { display: flex; align-items: center; gap: 0; padding: 4px 0; }
+.ec-rung { flex: 1; height: 0; border-top: 2px dashed rgba(231,200,120,.35); }
+.ec-rung.on { border-top: 3px solid #E7C878; }
+.ec-dot { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(231,200,120,.45); color: rgba(243,238,220,.7); }
+.ec-dot b { font-size: var(--type-body); line-height: 1; }
+.ec-dot small { font-size: var(--type-tiny); line-height: 1; }
+.ec-dot.ok { background: #B8913A; border-color: #E7C878; color: #1B120C; }
+.ec-dot.ok small { display: none; }
+.ec-dot.now { width: 48px; height: 48px; border: 3px solid #F2D58B; color: #FFF1C8; box-shadow: 0 0 0 3px rgba(242,213,139,.2); animation: ec-blink .4s ease-out 1; }
+.ec-dot.out { animation: ec-out .5s ease-in forwards; }
+@keyframes ec-blink { from { transform: scale(1.25); } to { transform: none; } }
+@keyframes ec-out { to { opacity: .15; } }
+.ec-pend, .ec-next, .ec-risk { margin: 0; color: rgba(243,238,220,.86); }
+.ec-pend b, .ec-next b { color: #FFF1C8; }
+.ec-next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ec-risk { font-size: var(--type-small); color: #F3C8A8; }
+.ec-acts { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.ec-acts .ec-more { min-height: 48px; min-width: 40%; background: rgba(20,14,10,.9); border: 2px solid #C9A24E; color: #F2D58B; }
+.ec-acts .ec-stop { min-height: 52px; min-width: 50%; margin-left: auto; font-size: var(--type-head); letter-spacing: .15em; }
+.ec-say { max-height: 140px; }
+.ec-say p { animation: ec-pop .28s ease-out 1; }
+@keyframes ec-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* 結束 */
+.ec-end { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; border-radius: 10px; background: rgba(0,0,0,.3); }
+.ec-end.k-stop { border-left: 4px solid #E7C878; }
+.ec-end.k-bust, .ec-end.k-fail { border-left: 4px solid #8A5A5E; }
+.ec-lost { margin: 0; color: rgba(243,238,220,.6); }
+.ec-lost s { font-size: var(--type-head); }
+.ec-fin { margin: 0; color: #FFF1C8; animation: ec-fade .6s ease-out 1; }
+@keyframes ec-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* 今天全館、本週的尺、自己的紀錄 */
+.ec-today, .ec-me { margin: 0; font-size: var(--type-small); color: rgba(243,238,220,.78); }
+.ec-week { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 8px; background: rgba(0,0,0,.24); cursor: pointer; }
+.ec-week:focus-visible { outline: 2px solid #F2D58B; }
+.ec-wtop { display: flex; justify-content: space-between; gap: 8px; color: #F8E3A0; }
+.ec-wtop small { color: rgba(243,238,220,.6); }
+.ec-rule { position: relative; display: grid; grid-template-columns: 1fr 2fr 1fr; margin: 14px 0 2px; }
+.ec-rule .seg { display: block; text-align: center; font-size: var(--type-small); padding: 3px 0; color: rgba(243,238,220,.85); border-left: 2px solid rgba(243,238,220,.5); }
+.ec-rule .seg:first-child { border-left: none; }
+.ec-rule .bad { background: rgba(168,65,74,.28); }
+.ec-rule .mid { background: rgba(217,176,74,.2); }
+.ec-rule .good { background: rgba(95,168,120,.28); }
+.ec-tri { position: absolute; top: -14px; transform: translateX(-50%); font-style: normal; color: #F2D58B; font-size: var(--type-small); }
+.ec-week.wait .ec-tri { color: rgba(243,238,220,.35); }
+.ec-wnow, .ec-wmore { margin: 0; font-size: var(--type-small); color: rgba(243,238,220,.75); }
+
+@media (max-width: 760px) {
+  .ec-cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ec-card { min-width: 0; }
+  .ec-odds .w1 { display: none; }
+  .ec-card .ec-bar { display: none; }
+  .ec-meta { flex-wrap: nowrap; white-space: nowrap; }
+  .ec-pick .btn, .ec-pick button { min-height: 40px; padding: 0 12px; letter-spacing: 0; }
+  .ec-card { padding: 8px 10px; gap: 3px; }
+  .ec-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+  .ec-line { -webkit-line-clamp: 1; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+  .ec-meta { gap: 2px 10px; }
+  .ec-mk { display: none; }
+  .ec-dot { width: 34px; height: 34px; }
+  .ec-dot.now { width: 42px; height: 42px; }
+}

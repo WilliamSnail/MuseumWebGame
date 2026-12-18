@@ -84,6 +84,7 @@ function sync(r) {
   if ("round" in r) S.round = r.round;
   if (r.house) S.house = r.house;
   if (r.econ && Number.isFinite(r.econ.left)) S.ec = { left: r.econ.left, perDay: r.econ.perDay }; // 拚經濟今天還剩幾次（伺服器算的）
+  if (r.econCard && !(S.ecc && S.ecc.run && r.econRes)) S.ecc = r.econCard; // 拚經濟小遊戲的檢視（決定 0200）；動作的結果由 ui_casino_econ.js 演完才換
   if (r.wk) { setWkView(r.wk); S.wk = r.wk; } // 每週收藏的進度（伺服器算的）
   if (Array.isArray(r.wkNew) && r.wkNew.length) S.wkNew = (S.wkNew || []).concat(r.wkNew); // 新的收藏品：等牌翻完再告訴他（celebrate）
   if (r.wkDone) S.wkDone = true;
@@ -593,63 +594,10 @@ function packsPane() {
   ];
 }
 
-// ---------- 拚經濟（決定 0052） ----------
-// 按下去，伺服器擲好、改好莊家和錢包，回來壹串要跳的字；這裡壹行壹行跳出來（減少動態時幾乎立刻跳完）。籌碼和莊家的數字等跳完才變，不然會先爆雷
+// ---------- 拚經濟（決定 0052；12-18 改成小遊戲「追加預算」，決定 0200） ----------
+// 畫面在 ui_casino_econ.js（ADDONS.casinoEcon）；舊的「按壹下擲壹次」只剩 Discord 用（act econ）
 function econPane() {
-  const ec = S.ec || { left: 0, perDay: NUM.casino.econ.perDay }, lines = S.ecLines || [], playing = !!S.ecPlaying;
-  const stage = h("div", { class: "cas-say cas-econ-stage" + (S.ecKind ? " k-" + S.ecKind : ""), role: "log", "aria-live": "polite", "aria-label": "拚經濟的過程" },
-    lines.length ? lines.map((l, i) => h("p", { class: i === lines.length - 1 ? "last" : "" }, l)) : h("p", null, "按下去，Yuga Bot 就開始拚。"));
-  const can = ec.left > 0 && !S.busy && !playing;
-  return [
-    sec(CAS_ECON.title, h("p", { class: "cas-econ-slogan" }, CAS_ECON.slogan), h("p", { class: "cas-note" }, CAS_ECON.intro), houseLine(), stage,
-      h("div", { class: "cas-acts" }, btn(playing ? "拚經濟中……" : "拚經濟", econGo, "primary cas-econ-go", { disabled: can ? null : true }),
-        h("span", { class: "cas-have" }, ec.left > 0 ? fill(CAS_ECON.left, { n: ec.left }) : CAS_ECON.none)),
-      h("p", { class: "cas-hint" }, CAS_ECON.rule)),
-    sec("為什麼要拚", h("p", { class: "cas-note" }, CAS_ECON.why)),
-    sec("怎麼拚", h("p", { class: "cas-note" }, CAS_ECON.how.join("、"), "。")),
-    sec("Yuga Bot 日報", ...reportNodes()), // 館方的帳（11-13）：莊家、博物館資金、海底，結算過的
-  ];
-}
-// 跳字區矮的時候（手機橫拿），讓最新壹行留在看得到的地方，不然會看不到結果
-function econFollow() {
-  const st = S && S.m && S.m.surface.querySelector(".cas-econ-stage"), last = st && st.lastElementChild;
-  if (!st || !last) return;
-  st.scrollTop = st.scrollHeight;
-  last.scrollIntoView({ block: "nearest" });
-}
-async function econGo() {
-  const s = S;
-  if (!s || s.busy || s.ecPlaying || !s.ec || s.ec.left < 1) return;
-  s.busy = true; s.ecPlaying = true; s.ecLines = []; s.ecKind = "";
-  draw();
-  let r = null;
-  try {
-    r = await NET.call("casino", { act: "econ" });
-    if (!r || !r.ok) { snd("error"); note((r && r.reason) || "沒拚成，等壹下再試。", "bad"); r = null; }
-  } catch (e) { snd("error"); note((e && e.message) || "沒拚成，等壹下再試。", "bad"); r = null; }
-  if (S !== s) return;
-  if (r) {
-    const ev = r.econ;
-    s.ecKind = ev.win ? "win" : "fail";
-    for (let i = 0; i < ev.lines.length; i++) {
-      if (S !== s) return;
-      s.ecLines.push(ev.lines[i]);
-      snd("flip");
-      draw();
-      econFollow();
-      await wait(i < 2 ? 700 : 620);
-    }
-    if (S !== s) return;
-    setChips(r.wallet.chips);
-    sync(r);
-    snd(ev.win ? "coin" : ev.loot ? "coin" : "error");
-    if (!ev.win && !ev.loot) { sndFile("water-splash", 0.5); setTimeout(() => sndFile("waves-short", 0.3), 900); } // 撲通之後水面晃壹下 // 石沉大海：撲通壹聲（11-16 翊文，Pixabay「Water Splash」）
-    if (ev.rescued) { note("把莊家拚回來了！", "good"); snd("unlock"); }
-    celebrate([]);
-  }
-  s.ecPlaying = false; s.busy = false;
-  draw();
-  econFollow();
+  return ADDONS.casinoEcon ? ADDONS.casinoEcon({ sec, houseLine, reportNodes }) : [sec(CAS_ECON.title, h("p", { class: "cas-note" }, "載入中……"))];
 }
 
 // ---------- 實況和斗內（決定 0053） ----------

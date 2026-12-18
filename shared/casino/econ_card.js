@@ -14,7 +14,7 @@
 //  純函式：亂數用參數 rnd（預設 RNG）；「今天」從參數來；uid 只存雜湊。不碰網路和 DOM。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { RNG, hashStr } from "../core/logic_base.js";
+import { RNG, hashStr, mulberry32 } from "../core/logic_base.js";
 import { casCount, casHouseMove } from "./book.js";
 import { CAS_FX_TEXT, casFxMul, casFxPolicy } from "./gdp.js";
 import { CAS_ECON } from "./text.js";
@@ -49,15 +49,27 @@ export function casEconCards(day, policy) {
   const C = eckC(), T = C.tiers, n = T.length;
   if (Array.isArray(policy) && policy.length >= n && policy.slice(0, n).every(casEconCardOk))
     return policy.slice(0, n).map((p, i) => { const fx = p.fx || null; return { i, tier: T[i].key, title: p.title.trim(), line: p.line.trim(), fx, market: eckMk(p.market) || (fx && C.fxMarket[fx]) || C.push.fallback, stock: false }; });
-  const all = CAS_ECON.policies.length, pick = [];
-  for (let g = 0; pick.length < Math.min(n, all) && g < 200; g++) { const k = hashStr("econCard|" + day + "|" + g) % all; if (!pick.includes(k)) pick.push(k); }
-  return pick.map((k, i) => { const fx = NUM.casino.gdp.policyFx[k] || null; return { i, tier: T[i].key, title: CAS_ECON.policies[k], line: CAS_ECON.stockLine, fx, market: (fx && C.fxMarket[fx]) || C.push.fallback, stock: true }; });
+  const pool = CAS_ECON.policies.map((t, k) => ({ title: t, line: CAS_ECON.stockLine, fx: NUM.casino.gdp.policyFx[k] || null })).concat(CAS_ECON.stockCards || []), all = pool.length, pick = []; // 舊的口號＋常備卡（12-18 審查：八句壹週就看完）
+  const r = mulberry32(hashStr("econCard|" + day)); // 只用 hashStr 取餘數，相鄰幾天會挑到差不多的卡
+  for (let g = 0; pick.length < Math.min(n, all) && g < 200; g++) { const k = Math.floor(r() * all); if (!pick.includes(k)) pick.push(k); }
+  return pick.map((k, i) => { const p = pool[k], fx = p.fx || null; return { i, tier: T[i].key, title: p.title, line: p.line || CAS_ECON.stockLine, fx, market: eckMk(p.market) || (fx && C.fxMarket[fx]) || C.push.fallback, stock: true }; });
 }
-// 第 stage 關（1 起）過關的機率 %
-export function casEconOdds(card, stage) {
+// 第 stage 關（1 起）過關的機率 %；bonus 是中卡「跟風」加減的（casEconBonus），只加在第 2 關以後
+export function casEconOdds(card, stage, bonus = 0) {
   const C = eckC(), t = C.tiers[card];
   if (!t || stage < 1 || stage > C.stages) return 0;
-  return stage === 1 ? t.p1 : Math.min(95, +t.q[stage - 2] || 0);
+  return stage === 1 ? t.p1 : eckClamp((+t.q[stage - 2] || 0) + (+bonus || 0), 5, 95);
+}
+// 中卡「跟風」：今天全館這張卡追加成功 − 爆掉，夾 ±crowdMax
+export function casEconBonus(house, day, card) {
+  const t = eckC().tiers[card], D = house && eckBox(house.ecd) && house.ecd.day === day ? house.ecd : null, c = D && Array.isArray(D.c) ? D.c[card] : null;
+  if (!t || t.perk !== "crowd" || !c) return 0;
+  return eckClamp(eckN(c.ok) - eckN(c.bust), -t.crowdMax, t.crowdMax);
+}
+// 穩卡「保底」：從第 2 關往上追加爆掉，還撥第 2 關撥款的 floorPct%（不乘倍率的數字）
+export function casEconFloor(card, stage) {
+  const t = eckC().tiers[card];
+  return t && t.perk === "floor" && stage >= 2 ? Math.floor(t.a1 * t.mult * t.floorPct / 100) : 0;
 }
 
 // ---------- 錢包裡這次在拚的 w.ec.run ----------
@@ -70,12 +82,13 @@ function eckRun(e) {
 }
 // 撥款顯示的數字：× 景氣 × 政策（凍結收手時才算）
 const eckShow = (house, day, raw) => Math.floor(raw * casFxMul(house) * casFxPolicy(house, day, "econ"));
-const eckNext = run => Math.min(eckC().runCap, Math.floor(run.pend * eckC().tiers[run.card].mult));
+const eckMultAt = (card, next) => { const t = eckC().tiers[card]; return t.perk === "top" && next === eckC().stages ? t.topMult : t.mult; }; // 險卡「翻身」：最後壹關倍數不同
+const eckNext = run => Math.min(eckC().runCap, Math.floor(run.pend * eckMultAt(run.card, run.stage + 1)));
 // 台詞照關數輪：同壹個人同壹天同壹關拚到的句子固定（不用亂數，重開也壹樣）
 const eckPick = (list, key) => (Array.isArray(list) && list.length ? list[hashStr(key) % list.length] : "");
 
 // ---------- 全館的成績（莊家）----------
-const eckCardsNew = n => Array.from({ length: n }, () => ({ n: 0, paid: 0, p: {} }));
+const eckCardsNew = n => Array.from({ length: n }, () => ({ n: 0, paid: 0, p: {}, ok: 0, bust: 0 }));
 function eckDayFix(house, day) {
   const n = eckC().tiers.length;
   if (!eckBox(house.ecd) || house.ecd.day !== day) house.ecd = { day, c: eckCardsNew(n), m: [], fx: [], t: [], more: 0, bust: 0, top: 0 };
@@ -117,7 +130,14 @@ export function casEconWeekRes(W) {
 }
 
 // ---------- 收手（含自動收手）----------
-function eckPay(w, house, day, uid, run, rnd, lines) {
+// 自己的紀錄（只給自己看、只當稱號，不發籌碼）：歷來最高收在第幾關、今天最高、連續幾天有收手
+function eckMine(e, day, stage) {
+  e.best = Math.max(eckN(e.best), stage);
+  if (e.tday !== day) { e.tday = day; e.ts = 0; }
+  e.ts = Math.max(eckN(e.ts), stage);
+  if (e.sday !== day) { const y = new Date(Date.parse(day + "T00:00:00Z") - 86400000).toISOString().slice(0, 10); e.sn = e.sday === y ? eckN(e.sn) + 1 : 1; e.sday = day; }
+}
+function eckPay(w, house, day, uid, run, rnd, lines, floor) {
   const E = NUM.casino.econ, e = w.ec, before = house.bankroll;
   let amount = eckShow(house, day, run.pend);
   const dead = house.budget <= E.budgetFloor, frozen = house.budget <= 0 && E.freezeKeep < 100;
@@ -126,6 +146,7 @@ function eckPay(w, house, day, uid, run, rnd, lines) {
   house.budget -= amount;
   e.wins++; casCount(house, "econWin");
   eckRecord(house, run, uid, run.pend);
+  if (!floor) eckMine(e, run.day, run.stage);
   e.run = null;
   const out = { amount, frozen: frozen && !dead, dead, ticket: false, rescued: false };
   if (dead) lines.push(CAS_ECON.okDead); else if (frozen) lines.push(CAS_ECON.okFrozen);
@@ -154,6 +175,13 @@ function eckSink(w, house, e, rnd, loot, lines) {
 }
 
 // ---------- 畫面要的 ----------
+function eckPerkText(house, day, i) {
+  const t = eckC().tiers[i], P = CAS_ECON.perks || {};
+  if (!t || !P[t.perk]) return "";
+  if (t.perk === "floor") return casFill(P.floor, { n: casNum(eckShow(house, day, casEconFloor(i, 2))) });
+  if (t.perk === "crowd") { const b = casEconBonus(house, day, i); return casFill(P.crowd, { b: (b > 0 ? "+" : "") + b, m: t.crowdMax }); }
+  return casFill(P.top, { x: t.topMult });
+}
 export function casEconCardView(w, house, day, cards) {
   const C = eckC(), E = NUM.casino.econ, e = casEconFix(w, day), run = eckRun(e), list = Array.isArray(cards) && cards.length ? cards : casEconCards(day, null);
   const mkName = id => { const m = WORLD_MARKETS.find(x => x.id === id); return m ? m.name : ""; };
@@ -162,8 +190,9 @@ export function casEconCardView(w, house, day, cards) {
   return {
     left: Math.max(0, E.perDay - e.n), perDay: E.perDay, stages: C.stages,
     today: D && ppl >= C.crowdMin ? { runs: D.c.reduce((a, c) => a + eckN(c && c.n), 0), more: eckN(D.more), bust: eckN(D.bust), top: eckN(D.top), people: ppl } : null, // 今天全館的進度：人少不給
-    cards: list.map((c, i) => ({ i, tier: c.tier, tierName: CAS_ECON.tiers[c.tier] || "", title: c.title, line: c.line, fx: c.fx, fxText: c.fx ? CAS_FX_TEXT[c.fx] || "" : "", market: c.market, marketName: mkName(c.market), stock: !!c.stock, odds: casEconOdds(i, 1), pend: eckShow(house, day, C.tiers[i].a1), mult: C.tiers[i].mult })),
-    run: run ? { card: run.card, title: run.title, stage: run.stage, pend: eckShow(house, day, run.pend), today: run.day === day, nextOdds: run.stage < C.stages ? casEconOdds(run.card, run.stage + 1) : 0, nextPend: run.stage < C.stages ? eckShow(house, day, eckNext(run)) : 0, mult: C.tiers[run.card].mult, canMore: run.day === day && run.stage < C.stages && house.budget > 0 } : null,
+    cards: list.map((c, i) => ({ i, tier: c.tier, tierName: CAS_ECON.tiers[c.tier] || "", title: c.title, line: c.line, fx: c.fx, fxText: c.fx ? CAS_FX_TEXT[c.fx] || "" : "", market: c.market, marketName: mkName(c.market), stock: !!c.stock, odds: casEconOdds(i, 1), pend: eckShow(house, day, C.tiers[i].a1), mult: C.tiers[i].mult, perk: C.tiers[i].perk || null, perkName: CAS_ECON.perkName[C.tiers[i].perk] || "", perkText: eckPerkText(house, day, i) })),
+    me: { best: eckN(e.best), today: e.tday === day ? eckN(e.ts) : 0, streak: e.sday === day || e.sday === new Date(Date.parse(day + "T00:00:00Z") - 86400000).toISOString().slice(0, 10) ? eckN(e.sn) : 0, title: CAS_ECON.meTitles[Math.min(C.stages, eckN(e.best))] || "" },
+    run: run ? { card: run.card, tier: C.tiers[run.card].key, title: run.title, stage: run.stage, pend: eckShow(house, day, run.pend), today: run.day === day, nextOdds: run.stage < C.stages ? casEconOdds(run.card, run.stage + 1, casEconBonus(house, run.day, run.card)) : 0, nextPend: run.stage < C.stages ? eckShow(house, day, eckNext(run)) : 0, mult: run.stage < C.stages ? eckMultAt(run.card, run.stage + 1) : 0, floor: run.stage < C.stages ? eckShow(house, day, casEconFloor(run.card, run.stage)) : 0, perkText: eckPerkText(house, day, run.card), canMore: run.day === day && run.stage < C.stages && house.budget > 0 } : null,
     week: { band: W ? casEconWeekRes(W) : "flat", ready: !!W && eckN(W.n) >= C.week.minRuns && Object.keys(W.p).length >= C.week.minPeople, n: W ? eckN(W.n) : 0, people: W && eckBox(W.p) ? Object.keys(W.p).length : 0, idx: W && eckN(W.n) ? Math.floor(eckN(W.paid) / eckN(W.n)) : 0, good: C.week.good, bad: C.week.bad, minRuns: C.week.minRuns, minPeople: C.week.minPeople, last: house && eckBox(house.ecw) && eckBox(house.ecw.res) ? house.ecw.res[casEconMonday(new Date(Date.parse(casEconMonday(day) + "T00:00:00Z") - 86400000).toISOString().slice(0, 10))] || null : null },
   };
 }
@@ -201,8 +230,10 @@ export function casEconMore(w, house, day, uid, rnd = RNG) {
   if (run.stage >= C.stages) return { ok: false, reason: CAS_ECON.cardTop, auto };
   if (house.budget <= 0) return { ok: false, reason: CAS_ECON.cardFrozen, auto };
   if (!(eckBox(house.ecd) && eckDayOk(house.ecd.day) && house.ecd.day > run.day)) eckDayFix(house, run.day).more += 1; // 今天全館追加了幾次（成功、爆掉都算）
-  const lines = [CAS_ECON.failBudget, casFill(CAS_ECON.cardMore, { x: C.tiers[run.card].mult })], key = day + "|" + uid + "|" + e.n + "|" + (run.stage + 1);
-  if (rnd() * 100 < casEconOdds(run.card, run.stage + 1)) {
+  const lines = [CAS_ECON.failBudget, casFill(CAS_ECON.cardMore, { x: eckMultAt(run.card, run.stage + 1) })], key = day + "|" + uid + "|" + e.n + "|" + (run.stage + 1);
+  const live = !(eckBox(house.ecd) && eckDayOk(house.ecd.day) && house.ecd.day > run.day), dc = live ? eckDayFix(house, run.day).c[run.card] : null;
+  if (rnd() * 100 < casEconOdds(run.card, run.stage + 1, casEconBonus(house, run.day, run.card))) {
+    if (dc) dc.ok = eckN(dc.ok) + 1;
     run.pend = eckNext(run); run.stage++;
     lines.push(casFill(CAS_ECON.cardOk, { policy: run.title, stage: run.stage }), casFill(CAS_ECON.cardPend, { n: casNum(eckShow(house, day, run.pend)) }), eckPick(CAS_ECON.cardOkBy[run.stage], key + "|ok"));
     return Object.assign(eckBase(w, house, day, e, auto), { ok: true, win: true, bust: false, card: run.card, stage: run.stage, pend: eckShow(house, day, run.pend), lines });
@@ -212,10 +243,14 @@ export function casEconMore(w, house, day, uid, rnd = RNG) {
   lines.push(CAS_ECON.failBudget, CAS_ECON.failBudget, eckPick(CAS_ECON.cardBustBy[run.stage + 1], key + "|b"), CAS_ECON.cardBust);
   const s = eckSink(w, house, e, rnd, false, lines);
   casCount(house, "econBust");
-  if (!(eckBox(house.ecd) && eckDayOk(house.ecd.day) && house.ecd.day > run.day)) { const d = eckDayFix(house, run.day); d.bust += 1; }
-  eckRecord(house, run, uid, 0);
+  if (live) { const d = eckDayFix(house, run.day); d.bust += 1; dc.bust = eckN(dc.bust) + 1; }
+  const fl = casEconFloor(run.card, run.stage);
+  let floor = 0;
+  if (fl > 0) { const pl = [], r = eckPay(w, house, run.day, uid, Object.assign({}, run, { pend: fl }), null, pl, true); floor = r.amount; lines.push(casFill(CAS_ECON.cardFloor, { n: casNum(floor) }), ...pl); } // 保底：當成收手記（不抽券、不算自己的紀錄）
+  else eckRecord(house, run, uid, 0);
+  e.run = null;
   lines.push(CAS_ECON.failEnd);
-  return Object.assign(eckBase(w, house, day, e, auto), { ok: true, win: false, bust: true, card: run.card, stage: run.stage + 1, pend: 0, lost, sink: s.sink, loot: 0, lines });
+  return Object.assign(eckBase(w, house, day, e, auto), { ok: true, win: false, bust: true, card: run.card, stage: run.stage + 1, pend: 0, lost, floor, sink: s.sink, loot: 0, lines });
 }
 export function casEconStop(w, house, day, uid, rnd = RNG) {
   const C = eckC();
