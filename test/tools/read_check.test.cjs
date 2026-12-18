@@ -42,6 +42,18 @@ T("翊文、Yuga 自己改的字認可過就不用重讀；別人、認可後又
   assert.deepStrictEqual(R.scriptReadErrors({ ...s, approved: "翊文", readHash: R.scriptHash(s) }), []);
   assert.ok(R.scriptReadErrors({ ...s, approved: "翊文", readHash: "x" }).length);
 });
+T("W53 起劇本要寫克蘇魯範本七題自查，看天的題要寫哪天", () => {
+  const s = { d1: { must: [{ where: "書", text: "牠蹲著。" }] } }, ok = { ...s, approved: "翊文", readHash: R.scriptHash(s) };
+  assert.deepStrictEqual(R.scriptReadErrors(ok, "2026-W52"), []);
+  assert.ok(R.scriptReadErrors(ok, "2027-W01").some(e => e.includes("selfcheck") && e.includes("1、2、3、4、5、6、7")));
+  const sc = { 1: "現象：紀錄比館早", 2: "d2 紙越翻越厚", 3: "d2 公佈欄＋房間", 4: "d2 簽名欄畫帽子", 5: "這週尺度用在睡", 6: "d7 明天那格是你的字", 7: "d3 運動服大兩號" };
+  assert.deepStrictEqual(R.scriptReadErrors({ ...ok, selfcheck: sc }, "2027-W01"), []);
+  const noDay = R.scriptReadErrors({ ...ok, selfcheck: { ...sc, 3: "公佈欄和房間都有" } }, "2027-W01");
+  assert.ok(noDay.some(e => e.includes("第 3 題是看天的")));
+  assert.ok(R.scriptReadErrors({ selfcheck: sc }, "2027-W01").some(e => e.includes("readers")));
+  assert.deepStrictEqual(R.selfcheckErrors(ok, R.TEMPLATE_FROM), []); // 白名單的週還沒寫先放行
+  assert.ok(R.selfcheckErrors({ ...ok, selfcheck: { 1: "只寫了一題的答案" } }, R.TEMPLATE_FROM).length); // 寫了就照查
+});
 T("「不是A，是B」超過一半就擋", () => {
   const u = und("bookX", { text: "帽子不是給你的。是給下一位的。" }), v = und("book1", { text: "門不是關著。是還沒開。" });
   has(R.checkBooks({ books: [book(), other(1)], understand: [u, v], reads: { ...reads(book(), u), ...reads(other(1), v) } }).join("\n"), "最多一半");

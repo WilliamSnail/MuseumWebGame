@@ -27,7 +27,8 @@ T("沒寫、東西不夠、沒登記、書不夠、每本講同一面都擋", ()
   assert.ok(bad({ books: [good.books[0], { title: "丙", side: "尺寸" }] }).includes("重複"));
 });
 T("流水帳讀者：這週起要有，以前的五位照舊", () => {
-  const s = { d1: { must: [{ where: "書", text: "牠蹲著。" }] }, round: R.MIN_ROUNDS, readers: Object.fromEntries(R.SCRIPT_READERS.map(n => [n, 8])) };
+  const s = { d1: { must: [{ where: "書", text: "牠蹲著。" }] }, round: R.MIN_ROUNDS, readers: Object.fromEntries(R.SCRIPT_READERS.map(n => [n, 8])),
+    selfcheck: { 1: "現象寫在這裡", 2: "d1 小東西帶出來", 3: "d1 公佈欄＋書", 4: "d1 公文被改了", 5: "這週尺度用在睡", 6: "d1 落到你身上", 7: "d1 好笑還在" } }; // W53 起要有七題自查（read_check）
   s.readHash = R.scriptHash(s);
   assert.deepStrictEqual(R.scriptReadErrors(s, "2026-W53"), []);
   assert.ok(R.scriptReadErrors(s, R.PLAIN_FROM).join("").includes(R.PLAIN_READER));
