@@ -104,6 +104,13 @@ import { makeAmb } from "./fx_amb.js";
     }
 
     const R = {
+      // 敲玻璃（夢裡鉛筆敲壹下，12-18）：很短的清脆壹下，尾巴帶壹點空的回音。AI 聽不到，還沒人聽過
+      knock(t) {
+        tone(t, { type: 'sine', f: 1560, f2: 1320, glide: 0.08, g: 0.1, a: 0.001, d: 0.22 });
+        tone(t, { type: 'sine', f: 2340, g: 0.03, a: 0.001, d: 0.12 });
+        noise(t, { type: 'bandpass', f: 4200, q: 3, g: 0.1, a: 0.001, d: 0.018 });
+        noise(t + 0.05, { type: 'bandpass', f: 1800, q: 5, g: 0.02, a: 0.01, d: 0.3 });
+      },
       click(t) {
         noise(t, { type: 'bandpass', f: 3600, q: 2.5, g: 0.16, a: 0.001, d: 0.022 });
         tone(t, { type: 'triangle', f: 2100, g: 0.035, a: 0.001, d: 0.025 });
