@@ -25,7 +25,7 @@ export function openLookUp(nick, mode = "tag") {
         : h("span", { class: "lk-tag", style: `--n:${n}` }, name);
       const extra = pencil ? [
         h("div", { class: "lk-ring" }),
-        h("div", { class: "lk-crack", html: `<svg viewBox="0 0 672 1456" preserveAspectRatio="none" aria-hidden="true"><path d="${CRACK}" pathLength="1" fill="none" stroke="#2A2A30" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>` }),
+        h("div", { class: "lk-crack", html: `<svg viewBox="0 0 672 1456" preserveAspectRatio="none" aria-hidden="true"><path d="${CRACK}" pathLength="1" fill="none" stroke="#4A4A54" stroke-width="0.9" stroke-opacity=".85" stroke-linecap="round" stroke-linejoin="round"/></svg>` }),
       ] : [];
       const frame = h("div", { class: "lk-frame" }, h("img", { class: "lk-pic", src: img.src, alt: "" }), mark, ...extra, ...dust);
       const go = h("button", { type: "button", class: "btn primary lk-go" }, "……");
