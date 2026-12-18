@@ -5,7 +5,7 @@
 import { CELLAR_POWER, CELLAR_REWARDS, COLOR_POWER, EXHIBITS, LIMITED_FX, MOOD_BEATS, NUM, PEPE_PARTS, PILLOW_PARTS, RECIPES, UPGRADES } from "./config.js";
 import { RECIPE_TEXT, UNDERSTAND_FALLBACK, UNDERSTAND_TEXT } from "./systems_text.js";
 import { CELLAR } from "../cellar/text.js";
-import { CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, KIND_CODE, PILLOW_CATS, PILLOW_TOTAL, RARITY_ORDER, RNG, ROLLED, addDays, addMyth, allChapters, allOpts, applySan, attrsOf, b64d, b64e, bookSequels, canStartCellar, cellarFloor, clampN, codexCount, dailyCommissions, decoOpen, ensureBoardSize, finishMake, fromKey, gainSan, grantOption, hallItem, hasUp, isFree, isUnlocked, knownTotal, limitedHome, needOk, normKey, normPillowKey, num, optOf, parseHallCode, parsePillowKey, partOf, pickOne, possibilities, progressEvents, rarityRank, rollD100, rollExpr, sanCheck, scoreItems, sequelOpen, sortUnlocked, specAllows, teamItems, todayStr, traitSum, understandCheck, usable } from "./logic_base.js";
+import { CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, KIND_CODE, PILLOW_CATS, PILLOW_TOTAL, RARITY_ORDER, RNG, ROLLED, addDays, addMyth, allChapters, allOpts, applySan, attrsOf, b64d, b64e, bookSequels, canStartCellar, cellarFloor, clampN, codexCount, dailyCommissions, decoOpen, ensureBoardSize, finishMake, fromKey, gainSan, grantOption, hallItem, hasUp, isFree, isUnlocked, knownTotal, limitedHome, needOk, normKey, normPillowKey, num, optOf, parseHallCode, parsePillowKey, partOf, pickOne, possibilities, progressEvents, rarityRank, rollD100, rollExpr, sanCheck, scoreItems, sequelOpen, sortUnlocked, specAllows, teamItems, todayStr, traitSum, understandCheck, usable, understandSanRoll } from "./logic_base.js";
 import { cellarDarkLoss, jobSkill, skillOf, traitHits, traitTag } from "./legacy.js";
 import { friendTalent, learnFromFriend, trialWin } from "./shop.js";
 import { weeklyState } from "../story/themeshow.js";
@@ -606,8 +606,8 @@ export function understandLine(P, src) {
   // 讀懂那一刻的理智檢定（11-22，延伸世界「知道了就回不去」）：條目有 san 才擲，只在第壹次讀懂；成功不扣，失敗最多扣 NUM.story.understandSanMax，成功／失敗各有旁白（successAside、failAside）
   let san = null;
   if (isNew && e.san && !isFree(P)) {
-    const sc = sanCheck(P, e.san, "understand:" + id), loss = sc.success ? 0 : Math.min(sc.loss, NUM.story.understandSanMax), ev = applySan(P, loss, "understand:" + id);
-    san = { success: sc.success, loss: ev.loss, aside: (sc.success ? e.successAside : e.failAside) || "", zero: ev.zero, roll: sc.roll.total };
+    const r = understandSanRoll(P, e.san, "understand:" + id);
+    san = Object.assign(r, { aside: (r.success ? e.successAside : e.failAside) || "" });
   }
   return { id, from: e.from, text: e.text, isNew, n: count(), total, san };
 }
