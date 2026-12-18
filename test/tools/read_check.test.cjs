@@ -104,7 +104,7 @@ T("每天上線前試讀（12-18）：W52 起每天三位分數、不到 7 分�
   const { READER_BRIEF, briefText, SCRIPT_READERS, DAY_READERS, PLAIN_READER } = require("../../tools/content/story/read_check.cjs");
   const all = [...SCRIPT_READERS, ...DAY_READERS, PLAIN_READER];
   const txt = briefText(SCRIPT_READERS);
-  const ok = all.every(n => READER_BRIEF[n]) && txt.includes("6 分以下") && txt.includes("不評「該不該有」") && txt.includes("佩佩克蘇魯") && SCRIPT_READERS.every(n => txt.includes("- " + n + "："));
+  const ok = all.every(n => READER_BRIEF[n]) && txt.includes("6 分以下") && txt.includes("不評「該不該有」") && txt.includes("佩佩克蘇魯") && txt.includes("克蘇魯範本") && fs.existsSync(path.join(__dirname, "../../docs/規劃/劇情/克蘇魯範本.md")) && SCRIPT_READERS.every(n => txt.includes("- " + n + "："));
   if (ok) pass++; else { fail++; console.log("✗ 讀者說明：每位讀者都有、共同規矩寫進去"); }
 }
 console.log(`${pass} passed, ${fail} failed`);
