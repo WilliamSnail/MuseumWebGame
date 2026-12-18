@@ -11,7 +11,7 @@ const bad = (mutate, re) => { const L = clone(real); mutate(L); const e = run(L)
 
 T("真的帳本 extend 過得了，六週都有、旁證都審過", () => {
   assert.deepStrictEqual(run(real), []);
-  assert.deepStrictEqual(Object.keys(real.extend.weeks), ["2026-W48", "2026-W49", "2026-W50", "2026-W51", "2026-W52", "2026-W53"]);
+  assert.deepStrictEqual(Object.keys(real.extend.weeks).slice(0, 6), ["2026-W48", "2026-W49", "2026-W50", "2026-W51", "2026-W52", "2026-W53"]); // 2027-W01 起照劇本流程往後加
   assert.ok(real.extend.threads.every(t => t.audit.status === "審過"), "排程只能用審過的旁證");
 });
 T("沒有 extend 的舊帳本照常", () => { const L = clone(real); delete L.extend; assert.deepStrictEqual(run(L), []); });
