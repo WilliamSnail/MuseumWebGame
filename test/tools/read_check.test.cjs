@@ -51,7 +51,7 @@ T("W53 起劇本要寫克蘇魯範本七題自查，看天的題要寫哪天", (
   const noDay = R.scriptReadErrors({ ...ok, selfcheck: { ...sc, 3: "公佈欄和房間都有" } }, "2027-W01");
   assert.ok(noDay.some(e => e.includes("第 3 題是看天的")));
   assert.ok(R.scriptReadErrors({ selfcheck: sc }, "2027-W01").some(e => e.includes("readers")));
-  assert.deepStrictEqual(R.selfcheckErrors(ok, R.TEMPLATE_FROM), []); // 白名單的週還沒寫先放行
+  assert.ok(R.selfcheckErrors(ok, R.TEMPLATE_FROM).length); // 白名單清空了：W53 起沒寫就擋
   assert.ok(R.selfcheckErrors({ ...ok, selfcheck: { 1: "只寫了一題的答案" } }, R.TEMPLATE_FROM).length); // 寫了就照查
 });
 T("「不是A，是B」超過一半就擋", () => {
