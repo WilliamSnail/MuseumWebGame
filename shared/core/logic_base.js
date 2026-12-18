@@ -405,6 +405,17 @@ export function applySan(P, loss, src) {
   if (ev.zero) { P.dark = true; if (P.visit) P.visit.where = src || null; } // 理智在哪裡用完（歷任參觀者牆，11-08）
   return ev;
 }
+// 讀懂那壹刻的理智檢定（11-22，《看懂的事》和每日檔共用）：成功不扣，失敗最多扣 NUM.story.understandSanMax。
+// floor＝最多扣到剩幾點（12-18 除夕那句是 1）；有 floor 時，理智已經 0 或黯淡的人不擲、不扣，回 null（照樣看完）
+export function understandSanRoll(P, spec, src, floor) {
+  const fl = Math.max(0, Math.floor(+floor || 0));
+  if (fl && (!(P.sanity > 0) || P.dark)) return null;
+  const sc = sanCheck(P, spec, src);
+  let loss = sc.success ? 0 : Math.min(sc.loss, NUM.story.understandSanMax);
+  if (fl) loss = Math.max(0, Math.min(loss, P.sanity - fl));
+  const ev = applySan(P, loss, src);
+  return { success: sc.success, loss: ev.loss, zero: ev.zero, roll: sc.roll.total };
+}
 export function gainSan(P, n) { const before = P.sanity; P.sanity = clampN(P.sanity + n, 0, maxSan(P)); if (P.sanity > 0) P.dark = false; return P.sanity - before; }
 // 看懂檢定：50＋佩佩神話。看懂了才會瘋
 export function understandTarget(P) { return Math.min(99, NUM.understandBase + P.myth + traitSum(P, "understand")); } // 小缺點「怕黑」+10（11-08）
