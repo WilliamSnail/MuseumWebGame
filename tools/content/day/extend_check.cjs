@@ -101,8 +101,8 @@ function checkExtend(L, E, W, lw) {
     // 規劃寫好的劇本（11-24，決定 0156）：script.dN 的格式；內容有沒有放進那天的檔，由 day:check --strict 那天查
     if (x.script !== undefined) {
       if (!isObj(x.script)) E(w, "script 要是物件 { d3: {…}, … }");
-      else Object.keys(x.script).filter(k => !["note", "readers", "round", "readHash", "approved", "choice", "new"].includes(k)).forEach(k => {
-        const sc = x.script[k], sw = w + ".script." + k, WH = ["房間", "今日特展", "書", "公佈欄", "前情", "任務", "賭場", "讀懂", "市場"];
+      else Object.keys(x.script).filter(k => !["note", "readers", "round", "readHash", "approved", "choice", "new", "selfcheck"].includes(k)).forEach(k => {
+        const sc = x.script[k], sw = w + ".script." + k, WH = ["房間", "今日特展", "書", "公佈欄", "前情", "任務", "賭場", "讀懂", "市場", "幕"]; // 幕：每日檔的 scene（shared/story/scenes.js），12-18 初夢三幕
         if (!/^d[1-7]$/.test(k)) { E(sw, "鍵要是 d1～d7（或 note）"); return; }
         if (!isObj(sc)) { E(sw, "要是物件 { scene, must, san, free }"); return; }
         if (typeof sc.scene !== "string" || sc.scene.trim().length < 20) E(sw, "scene 要寫這天的場景（20 字以上）");
