@@ -64,7 +64,9 @@ function checkExtend(L, E, W, lw) {
       if (!isObj(r)) { E(w, "要是物件"); return; }
       if (!/^c-[a-z0-9-]+$/.test(r.id || "")) E(w, "id 要是 c-xxx"); else if (cids.has(r.id)) E(w, "id「" + r.id + "」重複"); else cids.add(r.id);
       if (typeof r.line !== "string" || !r.line.trim()) E(w, "line 要有字");
-      if (!weeks[r.week]) E(w, "week「" + r.week + "」不在 extend.weeks 裡");
+      // 年底沒收成的謎可以延後（翊文 12-18：m-ledger 改除夕收）：week 比 extend.weeks 都晚，而且「延後」寫原因；收線週仍要跟 mysteries.closeBy 一樣（story_board 擋）
+      const late = r.kind === "謎" && typeof r["延後"] === "string" && r["延後"].trim().length >= 6 && /^\d{4}-W\d{2}$/.test(r.week || "") && Object.keys(weeks).every(k => k < r.week);
+      if (!weeks[r.week] && !late) E(w, "week「" + r.week + "」不在 extend.weeks 裡" + (r.kind === "謎" ? "（年底以後才收的謎，加「延後」寫原因）" : ""));
       if (typeof r.under !== "string" || !r.under.trim()) E(w, "under 要寫收在哪個謎底下");
       ["dread", "cost", "pepe", "horror"].forEach(k => {
         if (typeof r[k] !== "string" || r[k].trim().length < 4) { E(w, k + " 要有字（寫怎麼做到，或「不負責：原因」）"); return; }
