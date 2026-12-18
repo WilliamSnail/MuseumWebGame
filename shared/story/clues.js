@@ -10,7 +10,7 @@
 //  劇情遺物（11-28，翊文「要所有接下來的劇情都要往上」）：understand 可以寫 keep: { name, text, on }，讀懂那壹刻擲理智失敗（on 不寫或 "fail"）或壹定（on: "always"）就放進 P.keeps[讀懂 id] ＝ { day, name, text }。只是拿在身上看的，不影響數值
 // ================================================================
 import { NUM } from "../core/config.js";
-import { addDays, applySan, isFree, sanCheck } from "../core/logic_base.js";
+import { addDays, isFree, understandSanRoll } from "../core/logic_base.js";
 import { isoMonday, isoWeek, weekDayNo } from "./core.js";
 import { storyState } from "./state.js";
 
@@ -43,7 +43,7 @@ export function clueCatalog(lib, today) {
       clList(d.show && d.show.works).forEach(w => { if (clObj(w) && clStr(w.clue) && clStr(w.id)) cat.sources.push(Object.assign({ clue: w.clue, kind: "work", sid: p + w.id, title: clStr(w.title) }, at)); });
       clList(d.understand).forEach(u => {
         if (!clObj(u) || !clStr(u.id) || !clStr(u.text) || !clList(u.need).length) return;
-        cat.defs.push(Object.assign({ choice: clChoice(u.choice), id: u.id, need: clList(u.need).filter(c => clStr(c)), from: clStr(u.from), text: u.text, hint: clStr(u.hint), layer: clStr(u.layer), who: clStr(u.who), where: clStr(u.where), san: clStr(u.san), successAside: clStr(u.successAside), failAside: clStr(u.failAside), keep: clKeep(u.keep) }, at));
+        cat.defs.push(Object.assign({ choice: clChoice(u.choice), id: u.id, need: clList(u.need).filter(c => clStr(c)), from: clStr(u.from), text: u.text, hint: clStr(u.hint), layer: clStr(u.layer), who: clStr(u.who), where: clStr(u.where), san: clStr(u.san), sanFloor: Math.max(0, Math.floor(+u.sanFloor || 0)), successAside: clStr(u.successAside), failAside: clStr(u.failAside), keep: clKeep(u.keep) }, at));
       });
     }
   });
@@ -161,8 +161,8 @@ export function clueSync(P, lib, today) {
       // 讀懂那一刻的理智檢定（11-22，跟 UNDERSTAND_TEXT 的 san 同壹套）：每日檔的 understand 有 san 才擲，只在第壹次讀懂；成功不扣，失敗最多 NUM.story.understandSanMax
       let san = null;
       if (def.san) {
-        const sc = sanCheck(P, def.san, "understand:" + def.id), loss = sc.success ? 0 : Math.min(sc.loss, NUM.story.understandSanMax), ev = applySan(P, loss, "understand:" + def.id);
-        san = { success: sc.success, loss: ev.loss, aside: (sc.success ? def.successAside : def.failAside) || "", zero: ev.zero, roll: sc.roll.total };
+        const r = understandSanRoll(P, def.san, "understand:" + def.id, def.sanFloor); // sanFloor：最多扣到剩幾點（12-18）
+        if (r) san = Object.assign(r, { aside: (r.success ? def.successAside : def.failAside) || "" });
       }
       let keep = null; // 劇情遺物：失敗才拿（或 on: always 壹定拿）；同壹件不重複放
       if (def.keep && (def.keep.on === "always" || (san && !san.success))) { if (!clObj(P.keeps)) P.keeps = {}; if (!P.keeps[def.id]) P.keeps[def.id] = { day: today, name: def.keep.name, text: def.keep.text }; keep = { name: def.keep.name, text: def.keep.text }; }

@@ -789,7 +789,8 @@ const BEAT_FIRST = "2026-W47"; // 第壹個揭露週；之後每隔壹週
 // 每日檔 understand 的理智檢定（11-22）：san 寫「0/失敗的擲法」（成功不扣），失敗最多 NUM.story.understandSanMax；有 san 就要有括號的成功、失敗旁白；沒 san 就不能有旁白。回傳問題的文字或 null
 function understandSanProblem(u, G) {
   const paren = t => typeof t === "string" && /^\(.+\)$/.test(t.trim()) && t.length <= 40;
-  if (u.san === undefined) return u.successAside !== undefined || u.failAside !== undefined ? "有旁白但沒有 san" : null;
+  if (u.san === undefined) return u.successAside !== undefined || u.failAside !== undefined ? "有旁白但沒有 san" : u.sanFloor !== undefined ? "有 sanFloor 但沒有 san" : null;
+  if (u.sanFloor !== undefined && !(Number.isInteger(u.sanFloor) && u.sanFloor >= 1 && u.sanFloor <= 3)) return "sanFloor（最多扣到剩幾點）要是 1～3 的整數";
   const parts = String(u.san).split("/").map(x => x.trim()), fail = parts[1] || "", mx = /^([0-9]+)D([0-9]+)$/.exec(fail);
   if (parts.length !== 2 || parts[0] !== "0" || !(mx || /^[0-9]+$/.test(fail))) return "san 要寫「0/失敗的擲法」（成功不扣），例：0/1D4";
   const max = mx ? +mx[1] * +mx[2] : +fail, lim = G.NUM.story.understandSanMax;
