@@ -34,7 +34,7 @@ function routePreview(arg) {
   if (!s.ok) { console.warn("#route 開不了：", s.reason); return; }
   const run = s.run, Ps = { me: P };
   if (floor > 1) { run.floor = floor; run.cmap = null; run.phase = "floorDone"; run.next = floor; run.floor = floor - 1; run.votes = {}; coopAct(run, Ps, "me", "floor", { go: "down" }, (clock = Math.max(clock + 1, nowMs()))); }
-  const m = overlay("nb-party nb-coop", "地下收藏庫（開發用：地圖預覽）", "地圖預覽", "stairs");
+  const m = overlay("nb-party nb-coop", "地下收藏庫", "地圖預覽", "stairs"); // 標題跟真的一樣（ui_coop.js）：以前寫「（開發用：地圖預覽）」太長，手機上把面板撐到 392px，ui:check 報超出視窗（12-18）
   let sel = null;
   const finish = () => { // 把現在這個點做完
     for (let i = 0; i < 80 && run.phase !== "route" && run.phase !== "over" && run.phase !== "floorDone"; i++) {
@@ -79,7 +79,7 @@ function fightPreview(arg) {
   }
   if (/^f[1-5][abg]$/.test(arg || "") && run.fight) { run.fight.foe = arg; run.floor = Number(arg[1]); }
   if (arg === "p2") for (let i = 0; i < 12 && run.phase === "fight" && run.fight.phase === 1; i++) ids.forEach(id => coopAct(run, Ps, id, "fight", { act: "push" }, (clock = Math.max(clock + 1, nowMs()))));
-  const m = overlay("nb-party nb-coop", "地下收藏庫（開發用：打怪預覽）", "打怪預覽", "stairs");
+  const m = overlay("nb-party nb-coop", "地下收藏庫", "打怪預覽", "stairs");
   let pick = null;
   const draw = () => {
     const v = viewFor(run, "me"), me = v.members.find(x => x.id === "me");
