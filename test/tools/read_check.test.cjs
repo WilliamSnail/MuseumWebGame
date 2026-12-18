@@ -86,7 +86,7 @@ T("每天上線前試讀（12-18）：W52 起每天三位分數、不到 7 分�
   has(run({ [W + "/d3"]: { ...ok[W + "/d3"], readers: { ...ok[W + "/d3"].readers, 流水帳讀者: 6 } } }), "流水帳讀者不到 7 分");
   has(run({ [W + "/d3"]: { ...ok[W + "/d3"], readers: { 一般玩家: 8 } } }), "缺分數");
   has(run(ok, rows.map(r => r.day === 3 ? { ...r, text: "改過了。" } : r)), "改過");
-  assert.strictEqual(run({}, rows.map(r => ({ ...r, week: "2026-W51" }))), "", "12-21 以前不查");
+  assert.strictEqual(run({}, rows.map(r => ({ ...r, week: "2026-W51" }))), "", "12-19 以前不查");
 });
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
