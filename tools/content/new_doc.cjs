@@ -8,6 +8,7 @@
 //     "why": ["翊文的原話"], "changed": ["改了什麼"], "checked": ["怎麼確認的"],
 //     "todo": ["還沒做的（可以不寫）"], "next": ["給下一個人（可以不寫）"], "related": ["docs/決定/0041-限時活動.md"],
 //     "ai": "Claude Opus 5.5（Claude Code）",                可以不寫
+//     "fun": "審查 6 分，改了…" 或 "不適用：只改工具",      新功能、平衡改到 shared／web 要寫（log_check 擋，docs/操作/好不好玩審查.md）
 //     "decision": { "title": "活動開跑通知", "who": "翊文", "why": ["原話"], "body": "## 決定\n\n1. …" }   可以不寫
 //   }
 const fs = require("fs"), path = require("path");
@@ -53,7 +54,7 @@ ${list(s.changed, "（見範圍）")}
 
 ## 怎麼確認的
 
-${list(s.checked, "`npm test` 全過。")}
+${list(s.checked, "`npm test` 全過。")}${s.fun ? `\n- 好不好玩：${s.fun}` : ""}
 
 ## 還沒做、要注意
 
