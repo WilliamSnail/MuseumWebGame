@@ -89,17 +89,16 @@ T("每天上線前試讀（12-18）：W52 起每天三位分數、不到 7 分�
   assert.strictEqual(run({}, rows.map(r => ({ ...r, week: "2026-W51" }))), "", "12-19 以前不查");
 });
 {
-  const { pepeErrors, PEPE_FROM } = require("../../tools/content/story/read_check.cjs");
+  const { pepeErrors, pepeDays, PEPE_FROM } = require("../../tools/content/story/read_check.cjs");
   const monday = w => (w === "2026-W52" ? PEPE_FROM : "2026-12-14");
   const days = (week, list) => list.map((p, i) => ({ week, day: i + 1, where: "公佈欄", text: p ? "壹隻戴毛帽的佩佩" : "燈自己熄了", live: true }));
   const ok = [
-    !pepeErrors({ rows: days("2026-W52", [0, 0, 0, 0]), monday }).length,
-    pepeErrors({ rows: days("2026-W52", [0, 0, 0, 0, 0]), monday }).length === 1,
-    !pepeErrors({ rows: days("2026-W52", [1, 0, 1, 0, 1, 0, 0]), monday }).length,
-    pepeErrors({ rows: days("2026-W52", [1, 0, 0, 0, 0, 0, 1]), monday }).length === 1,
-    !pepeErrors({ rows: days("2026-W51", [0, 0, 0, 0, 0, 0, 0]), monday }).length,
+    !pepeErrors({ rows: days("2026-W52", [0, 0, 0, 0, 0, 0, 0]), monday }).length,
+    pepeErrors({ rows: days("2026-W52", [1, 0]).concat({ week: "2026-W52", day: 2, where: "書", text: "克蘇魯在睡", live: true }), monday }).some(x => x.includes("不寫本人")),
+    !pepeErrors({ rows: days("2026-W51", [1]).concat({ week: "2026-W51", day: 1, where: "書", text: "克蘇魯", live: true }), monday }).length,
+    pepeDays(days("2026-W52", [1, 0, 1, 1]), monday, "2026-W52", 3) === 2,
   ];
-  if (ok.every(Boolean)) pass++; else { fail++; console.log("✗ 壹週至少三天有佩佩：", ok); }
+  if (ok.every(Boolean)) pass++; else { fail++; console.log("✗ 佩佩克蘇魯：整週沒佩佩不擋、克蘇魯本人的名字擋、題本數天數：", ok); }
 }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
