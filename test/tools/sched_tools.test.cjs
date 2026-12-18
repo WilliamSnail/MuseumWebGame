@@ -413,5 +413,15 @@ T("每天的前情和劇本必寫句的字數（11-29）：公佈欄一天合起
   assert.deepStrictEqual(WC.scriptLengthIssues(real), []);
 });
 
+T("幕裡的［甲］［乙］是問題：每日檔要寫成 ask，不能原樣當字", () => {
+  const L = { extend: { weeks: { "2026-W53": { script: { d7: { must: [{ where: "幕", text: "(你張不開嘴。只有頭能動)" }, { where: "幕", text: "［點頭］［搖頭］" }] } } } } } };
+  const p = { week: "2026-W53", weekday: 7, dayFile: "d7.json" };
+  const good = { scene: { beats: [{ text: "(你張不開嘴。只有頭能動)" }, { ask: [{ label: "點頭" }, { label: "搖頭" }], record: true }] } };
+  assert.deepStrictEqual(C.scriptIssues({ p, day: good, ledger: L }), []);
+  const asText = { scene: { beats: [{ text: "(你張不開嘴。只有頭能動)" }, { text: "［點頭］［搖頭］" }] } };
+  assert.ok(C.scriptIssues({ p, day: asText, ledger: L }).join("").includes("是問題"));
+  const wrongOrder = { scene: { beats: [{ text: "(你張不開嘴。只有頭能動)" }, { ask: [{ label: "搖頭" }, { label: "點頭" }] }] } };
+  assert.ok(C.scriptIssues({ p, day: wrongOrder, ledger: L }).length);
+});
 console.log(`${pass} passed, ${fail} failed（每日排程優化）`);
 process.exit(fail ? 1 : 0);

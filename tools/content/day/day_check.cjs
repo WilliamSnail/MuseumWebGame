@@ -84,12 +84,21 @@ const squash = s => String(s).split(/\s+/).join("");
 const CHOICE_KEYS = ["ask", "yes.label", "yes.after", "no.label", "no.after"];
 const pick = (o, k) => k.split(".").reduce((v, x) => (v && typeof v === "object" ? v[x] : undefined), o);
 const sameChoice = (a, b) => isObj(a) && isObj(b) && CHOICE_KEYS.every(k => pick(a, k) === pick(b, k));
+// 幕的問題句（12-18，翊文定 1/3 夢裡［點頭］［搖頭］）：劇本寫成「［甲］［乙］」，每日檔要是 ask，選項照括號裡的字，不是壹句字
+const BTN_LINE = /^(［[^［］]+］){2,3}$/;
+const btnLabels = t => (String(t).trim().match(/［[^［］]+］/g) || []).map(x => x.slice(1, -1));
+const hasAsk = (scene, labels) => isObj(scene) && asList(scene.beats).some(b => isObj(b) && Array.isArray(b.ask) && b.ask.length === labels.length && labels.every((l, i) => isObj(b.ask[i]) && b.ask[i].label === l));
 function scriptIssues({ p, day, ledger }) {
   const E = [], X = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[p.week], sc = X && isObj(X.script) && X.script["d" + p.weekday];
   if (!isObj(sc) || !isObj(day)) return E;
   const f = p.dayFile, part = w => SCRIPT_PART[w] ? squash(strOf(SCRIPT_PART[w](day))) : null;
   asList(sc.must).forEach(m => {
     if (!m || !m.text) return;
+    if (m.where === "幕" && BTN_LINE.test(String(m.text).trim())) {
+      const labels = btnLabels(m.text);
+      if (!hasAsk(day.scene, labels)) E.push(`${f}：劇本 script.d${p.weekday} 幕裡的「${m.text}」是問題：scene.beats 要有壹個 ask，選項照順序是 ${labels.join("、")}（格式看 content/README.md「幕」；要不要 record 看劇本 free）`);
+      return;
+    }
     const hay = part(m.where);
     if (hay === null) E.push(`${f}：劇本 script.d${p.weekday} 的地方「${m.where}」不認得（只能是 ${Object.keys(SCRIPT_PART).join("、")}）`);
     else if (!hay.includes(squash(m.text))) E.push(`${f}：劇本 script.d${p.weekday} 要在「${m.where}」原樣放這句：${m.text}`);
