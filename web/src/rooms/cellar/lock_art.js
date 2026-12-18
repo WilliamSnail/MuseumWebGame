@@ -3,7 +3,7 @@
 //  - 12-18 重做：照翊文給的兩個範例，主角是「看起來是真的東西」：深色底座裡的黃銅星盤、銅板拱門。
 //  - 只回字串，不碰 DOM。會動的部分有 class（rl-g0～2、rd-leaf…），lock_ui.js 用 Web Animations 轉。
 //  - 光從左上來；顏色：深木 #2A1D15、舊銅 #B8862E、酒紅 #5B0512、羊皮紙 #F3E6C4。
-//  - 環上的佩佩先用黃銅圓章＋字（外、中、內）頂著，尖角是臉朝的方向；之後換成佩佩的圖，位置不用動。
+//  - 環上是黃銅圓章＋字（外、中、內），尖角是臉朝的方向。美術統籌 12-18 定：不換成圖（40px 太小會糊），字外加一圈細刻線。
 // ================================================================
 
 // 三環的大小（viewBox 400×400，中心 200,200）：外緣、內緣、圓章離中心多遠
@@ -24,7 +24,7 @@ function token(r, deg) {
   const y = C - RING_GEO[r].tok;
   return `<g class="rl-tok"><path d="M${C - 9} ${y - 17} L${C} ${y - 30} L${C + 9} ${y - 17} Z" class="rl-face"/>` +
     `<g transform="translate(${C} ${y})"><g class="rl-up rl-up${r}" style="transform: rotate(${-deg}deg)">` +
-    `<circle r="20" class="rl-coin"/><circle r="16" class="rl-coin-in"/>` +
+    `<circle r="20" class="rl-coin"/><circle r="17.5" class="rl-coin-line"/><circle r="15" class="rl-coin-in"/>` +
     `<text y="6.5" text-anchor="middle" class="rl-coin-t">${SHORT[r]}</text></g></g></g>`;
 }
 // 中心的鎖頭：解開時鎖環打開
@@ -43,7 +43,8 @@ const DEFS = `<defs>
 
 // 星盤。ang：三環累積的角度（度）；solved 解開了
 export function dialSvg(ang, { solved = false, mini = false } = {}) {
-  const fixed = mini ? "" : [["上", C, 21], ["右", 384, C + 6], ["下", C, 392], ["左", 16, C + 6]].map(([t, x, y]) => `<text x="${x}" y="${y}" text-anchor="middle" class="rl-dir">${t}</text>`).join("") +
+  if (mini) return miniDial(ang[0], solved);
+  const fixed = [["上", C, 21], ["右", 384, C + 6], ["下", C, 392], ["左", 16, C + 6]].map(([t, x, y]) => `<text x="${x}" y="${y}" text-anchor="middle" class="rl-dir">${t}</text>`).join("") +
     `<path d="M${C - 7} 26 L${C + 7} 26 L${C} 36 Z" class="rl-north"/>`;
   const rings = [0, 1, 2].map(r => {
     const g = RING_GEO[r];
@@ -51,11 +52,20 @@ export function dialSvg(ang, { solved = false, mini = false } = {}) {
       `<circle cx="${C}" cy="${C}" r="${g.out}" fill="${g.fill}" class="rl-band"/>` +
       (g.inn ? `<circle cx="${C}" cy="${C}" r="${g.inn}" class="rl-inner-edge"/>` : "") +
       `<circle cx="${C}" cy="${C}" r="${g.out + 5}" class="rl-pullmark"/>` +
-      ticks(g) + (mini ? `<path d="M${C - 9} ${C - g.tok + 6} L${C} ${C - g.tok - 10} L${C + 9} ${C - g.tok + 6} Z" class="rl-face"/>` : token(r, ang[r])) + "</g>";
+      ticks(g) + token(r, ang[r]) + "</g>";
   }).join("");
   return `<svg viewBox="0 0 400 400" class="rl-svg${solved ? " won" : ""}" aria-hidden="true" focusable="false">${DEFS}` +
     `<circle cx="${C}" cy="${C}" r="198" fill="url(#rlBase)" class="rl-bezel"/><circle cx="${C}" cy="${C}" r="178" class="rl-bezel-in"/>` +
-    fixed + rings + (mini ? "" : hub(solved)) + `<circle cx="${C}" cy="${C}" r="30" class="rl-burst"/></svg>`;
+    fixed + rings + hub(solved) + `<circle cx="${C}" cy="${C}" r="30" class="rl-burst"/></svg>`;
+}
+
+// 側欄 50px 的小星盤：三環在這個大小看不清（美術統籌 12-18），只畫外環和一根粗指針，指著外環現在朝的方向
+function miniDial(deg, solved) {
+  return `<svg viewBox="0 0 400 400" class="rl-svg rl-svg-mini${solved ? " won" : ""}" aria-hidden="true" focusable="false">${DEFS}` +
+    `<circle cx="${C}" cy="${C}" r="196" fill="url(#rlBase)" class="rl-mini-bezel"/>` +
+    `<circle cx="${C}" cy="${C}" r="140" class="rl-mini-ring"/>` +
+    `<g transform="rotate(${deg} ${C} ${C})"><path d="M${C} 30 L${C + 38} ${C} L${C} ${C + 30} L${C - 38} ${C} Z" class="rl-mini-needle"/></g>` +
+    `<circle cx="${C}" cy="${C}" r="26" class="rl-mini-hub"/></svg>`;
 }
 
 // ---------- 銅門 ----------
