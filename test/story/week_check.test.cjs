@@ -108,6 +108,23 @@ T("世界股市新聞 market：3～5 則、字數、遊戲內 id、真名和預�
   assert.ok(!has(run(nameOk), /market/), "遊戲裡的名字（銀蘋果）不能被當成真名擋掉");
   expectErr(c => { c.files["備用/一天/插曲1.json"].market = ok(); }, /備用的一天不能寫 market/);
 });
+T("拚經濟的政策卡 policy：剛好 3 張、字數、真名政黨指控成敗數字都擋、不重複；備用的一天不能寫（決定 0200）", () => {
+  const pc = (title, line, more = {}) => Object.assign({ title, line }, more);
+  const ok = () => [pc("觀光補助加碼", "外地來的人變多，館裡跟著撥壹筆", { fx: "tourism" }), pc("老館換屋頂", "館裡也想修壹修", { market: "arts" }), pc("科技園區擴建", "新廠房要人，預算跟著追加")];
+  const good = regular(); good.files["2026-W47/d2.json"].policy = ok();
+  assert.ok(!has(run(good), /policy/), "好的要過：" + run(good).errors.join(" / "));
+  const bad = (m, re) => expectErr(c => { c.files["2026-W47/d2.json"].policy = m; }, re);
+  bad("x", /policy.*剛好 3 張/);
+  bad(ok().slice(0, 2), /剛好 3 張/);
+  bad(ok().map((x, i) => i ? x : pc("壹".repeat(15), "壹")), /title 要是/);
+  bad(ok().map((x, i) => i ? x : pc("好", "總統說要撥款")), /不能寫的字「總統」/);
+  bad(ok().map((x, i) => i ? x : pc("好", "傳出弊案")), /不能寫的字「弊案」/);
+  bad(ok().map((x, i) => i ? x : pc("好", "撥了 3 億")), /數字/);
+  bad(ok().map((x, i) => i ? x : pc("好", "壹", { fx: "moon" })), /fx 要是/);
+  bad(ok().map((x, i) => i ? x : pc("好", "壹", { url: "x" })), /不認得的欄位/);
+  const dup = ok(); dup[1] = Object.assign({}, dup[0]); bad(dup, /不重複/);
+  expectErr(c => { c.files["備用/一天/插曲1.json"].policy = ok(); }, /備用的一天不能寫 policy/);
+});
 T("任務：種類要存在、每日任務做得完、不放一定要掉理智的", () => {
   expectErr(c => { c.files["2026-W47/d1.json"].daily[0].kind = "visitFriend"; }, /沒有「visitFriend」這種任務/);
   expectErr(c => { c.files["2026-W47/d1.json"].daily[0] = { id: "d1a", kind: "view", exhibit: "strange", reward: { insp: 2 } }; }, /一定要掉理智/);
