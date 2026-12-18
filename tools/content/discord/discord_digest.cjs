@@ -1,6 +1,7 @@
-// 每天 20:00 發壹則「今天的更新」到 Discord（翊文 11-15：「Discord更新太洗板了，可不可以調一下」→ 每天壹則彙整、「晚上8點發」）。
-// 以前每上線壹包就發壹則（ship --say），壹天十幾則。現在平常上線不發，這支在 .github/workflows/discord-digest.yml 每天 20:00 跑：
-//   把 shared/game/notices.js 裡「今天發布」的館方公告，照 NOTICE_AREAS 分段列標題。今天沒有公告就不發。
+// 印出今天的館訊（今天發布的館方公告標題），給 .github/workflows/discord-digest.yml 手動補發、dry 看內容用。
+// 現在每天的館訊是 18:17 跟傍晚行情合成一則，由伺服器發（functions/stock/evening_post.js，11-28 起）；這支和 20:00 的彙整都不再定時發。
+// 歷史：11-15 翊文「Discord更新太洗板了」→ 每天一則、晚上 8 點（20:00）；11-27 翊文「這兩個整合一起 就18:17發一次」。
+//   公告照 NOTICE_AREAS 分段列標題（公告內容在 content/notices/，打包成 shared/game/notices.js 的 NOTICES）。今天沒有公告就印空的。
 //   node tools/content/discord/discord_digest.cjs [--date 2026-11-15]   印出要發的文字（沒有就印空的）；workflow 拿去給 tools/content/discord/discord_post.cjs --say 發
 // 大更新要馬上發：ship --say-now "……"（或 npm run say）。
 const path = require("path"), { pathToFileURL } = require("url");

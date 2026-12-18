@@ -77,7 +77,7 @@ export const join = onCall(async req => {
 export { discordBot } from "./discord/bot.js";
 export { discordLinkCode, discordLinkState, discordUnlink } from "./discord/link.js";
 export { discordOutboxSend } from "./discord/out.js";
-export { discordDigestTick } from "./discord/digest.js"; // 每天台灣 20:00 的 Discord 更新彙整（11-17 從 GitHub 定時搬過來，GitHub 的會晚好幾小時）
+export { discordDigestTick } from "./discord/digest.js"; // 以前每天台灣 20:00 的 Discord 更新彙整；11-28 起不做事，館訊改成 18:17 那則（stock/evening_post.js）
 
 // ---------- 邀請、隊伍、一起融合（M3）：寫在 party.js ----------
 export { invite, inviteReply, partyAction } from "./coop/party.js";

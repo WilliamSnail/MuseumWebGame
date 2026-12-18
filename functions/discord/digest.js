@@ -1,6 +1,7 @@
 import "../options.js"; // 地區、initializeApp：一定要最先（見 options.js）
 // ================================================================
-//  每天台灣 20:00 發「今天的更新」到 Discord（翊文 11-15：每天壹則、晚上 8 點）
+//  11-28 起不發了：館訊改成每天 18:17 跟傍晚行情合成一則（functions/stock/evening_post.js）。下面是以前的做法，排程留著但不做事。
+//  以前：每天台灣 20:00 發「今天的更新」到 Discord（翊文 11-15：每天一則、晚上 8 點）
 //  以前是 GitHub 的定時（.github/workflows/discord-digest.yml），11-15、11-16 都晚了 6～9 小時（11-16 那則隔天 05:32 才發）；
 //  11-17 翊文同意改由伺服器排程（Cloud Scheduler 很準）。GitHub 那支只留手動。
 //  組字：shared/discord/out.js 的 dcDigestPost（今天發布的館方公告，照分段列標題；沒有就不發）。

@@ -13,7 +13,7 @@
 //                     只要有任何程式檔（web/、shared/ 其他檔、functions/、tools/、test/、package.json…）就照舊全跑
 //   沒給 --body：拿這個分支新加的維護日誌的「為什麼要改」「改了什麼」當 PR 說明（11-14：常常忘了給說明被擋）
 //   --say "文字"／--say-file 檔案   **不再馬上發**（11-15，翊文：「Discord更新太洗板了」）：玩家看得到的改動只要加館方公告（npm run notice），
-//                                   每天 20:00 .github/workflows/discord-digest.yml 會把當天的公告合成壹則發出去。給了 --say 只印提醒，不發。
+//                                   每天 18:17 伺服器會把最近的公告和傍晚行情合成一則發出去（functions/stock/evening_post.js）。給了 --say 只印提醒，不發。
 //   --say-now "文字"                大更新要馬上發才用（tools/content/discord/say.cjs）：例如新廳開放、全館活動開跑、壞掉修好要通知大家
 //   --say-now-file 檔案             同上，文字放檔案。**多行壹定用這個**：Windows 上 npm run 經過 cmd.exe，參數裡的換行後面會被切掉（11-17 Discord 只發出標題）
 //   --after-deploy "指令"           部署成功後再跑壹條指令（每日排程用：--after-deploy "gh workflow run discord-scheduled.yml --ref main"）
@@ -121,7 +121,7 @@ function main() {
   const o = parseArgs(process.argv.slice(2)), ai = process.env.SHIP_AI || "Claude Opus 5.5";
   if (!titleOk(o.title)) throw new Error("--title 要寫真的標題：它會變成 commit 訊息和 PR 標題，推上去就改不回來");
   let body = o["body-file"] ? fs.readFileSync(o["body-file"], "utf8") : o.body;
-  if (o.say || o["say-file"]) console.log("（--say 不再馬上發 Discord：每天 20:00 會把今天的館方公告合成壹則發；這次有加公告就會列進去。大更新要馬上發用 --say-now）");
+  if (o.say || o["say-file"]) console.log("（--say 不再馬上發 Discord：每天 18:17 會把最近的館方公告跟傍晚行情合成一則發；這次有加公告就會列進去。大更新要馬上發用 --say-now）");
   if (o["say-now"] && o["say-now-file"]) throw new Error("--say-now 和 --say-now-file 只能擇壹");
   const sayText = o["say-now-file"] ? fs.readFileSync(o["say-now-file"], "utf8") : o["say-now"];
   if (o["say-now"] && process.platform === "win32" && process.env.npm_lifecycle_event) console.log("（提醒：用 npm run 在 Windows 上傳 --say-now，文字裡的換行後面會被切掉；多行請改 --say-now-file 檔案）");
