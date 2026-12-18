@@ -1,0 +1,319 @@
+{
+  "day": 5,
+  "date": "2026-12-18",
+  "holiday": null,
+  "recap": "帽子裡的縫線是館的隔間。吊燈八下、停、九下。你敲牆之前，牆裡先敲了壹下。",
+  "board": "銀行那面牆後是往下的樓梯。最底下蹲著壹隻，腳跟貼地，壹個壹個數。數到你，多出壹個。",
+  "boardImg": "museum_floorplan",
+  "books": [
+    {
+      "id": "5a",
+      "line": "w51-lamp",
+      "title": "招領登記簿",
+      "spine": "招領簿",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-claim-signed",
+      "pages": [
+        "招領處的登記簿，本來只有三欄：日期、失物、放在哪。\n店員說：「我只收，不還。還東西要對名字，我不對名字。」",
+        "招領簿多了「領走的人」欄，失物都簽自己的名。新館長那壹列，墨是濕的。",
+        "雨傘那格簽著「雨傘」。手套簽了兩次，左手壹次，右手壹次。\n警衛那頂帽子的格子，簽的是「借的」，又被劃掉。",
+        "新館長那壹列，失物欄只寫了壹個字：「差」。\n少了壹筆。少的那壹筆，寫在「領走的人」欄的最前面。",
+        "店員把簿子闔上，壓在銀行那面牆的旁邊。\n他說：「今天開始，這本我不收了。它自己會記。」"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d5a",
+      "kind": "read",
+      "book": "5a",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "clerk",
+      "says": "招領簿多了壹欄，不是我加的。你看壹下，我不想再翻。",
+      "done": "看到新館長那壹列了？我沒碰。墨到現在還沒乾。"
+    },
+    {
+      "id": "d5b",
+      "kind": "show",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "postman",
+      "says": "今天的特展有壹道樓梯。信封上的地址，是那道樓梯的最下面壹階。",
+      "done": "看完了？這封我不送了。往下的地址，我不知道要敲哪壹扇門。"
+    },
+    {
+      "id": "d5c",
+      "kind": "cellar",
+      "floor": 2,
+      "reward": {
+        "insp": 2
+      },
+      "giver": "number",
+      "says": "叫號：B2，守門參觀日。白布那尊開放看，請揪人排隊。",
+      "done": "叫號：下壹位。（號碼紙往下印，印到地板，還在出。）"
+    },
+    {
+      "id": "d5d",
+      "kind": "board",
+      "reward": {
+        "insp": 1
+      },
+      "giver": "scale",
+      "says": "公佈欄的平面圖又多畫了壹段。聽說外頭那份預算凍了壹半，圖沒凍。",
+      "done": "看了？我把平面圖放上秤，比前天重。多的那段是往下的。"
+    },
+    {
+      "id": "d5e",
+      "kind": "food",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "hall",
+      "says": "冷氣團到了，餐車今天多煮壹鍋。人多，我杯子先排好。",
+      "done": "吃過了？我排了壹整排杯子，數了兩遍，多壹個。那壹個我沒倒。"
+    },
+    {
+      "id": "d5f",
+      "kind": "bank",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，外頭的晶片攤整排往上跳。你去銀行存壹筆，存在牆這壹邊。",
+      "done": "R。存好了。銀行那面牆今天很安靜，安靜得剛好壹拍。"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [],
+  "show": {
+    "title": "牆後面往下",
+    "intro": "今天特展掛兩幅新的：銀行那面牆的後面，和招領簿攤開的那壹頁。",
+    "works": [
+      {
+        "id": "s5a",
+        "frame": "dark",
+        "fx": [
+          "shadow"
+        ],
+        "san": "0/1D3",
+        "title": "往下的樓梯",
+        "lines": [
+          "銀行那面牆後，樓梯往下，越下去越窄。",
+          "最下面那階，牆上刻滿短短的直線，五條壹組。最後壹組只有四條。",
+          "看的人請做理智檢定（0/1D3）。成：(你把視線收回這壹階)敗：(你數完刻痕，用指甲補了壹條)"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'>",
+          "<rect width='240' height='300' fill='#0d0b0a'/>",
+          "<rect x='0' y='0' width='240' height='40' fill='#5a5248'/>",
+          "<rect x='30' y='40' width='180' height='16' fill='#2b2621'/>",
+          "<path d='M30 56 H210 V72 H198 V88 H186 V104 H174 V120 H162 V136 H150 V152 H138 V168 H126 V184 H114 V200 H102 V300 H30 Z' fill='#1a1714'/>",
+          "<g stroke='#4a4239' stroke-width='2'><path d='M198 72 H210 M186 88 H198 M174 104 H186 M162 120 H174 M150 136 H162 M138 152 H150 M126 168 H138 M114 184 H126 M102 200 H114'/></g>",
+          "<path d='M30 56 L102 200 L102 300' stroke='#3a332c' stroke-width='1.5' fill='none'/>",
+          "<g stroke='#bfb39a' stroke-width='1.6' stroke-opacity='.75'><path d='M44 220 V238 M50 220 V238 M56 220 V238 M62 220 V238 M40 236 L66 222'/><path d='M74 220 V238 M80 220 V238 M86 220 V238 M92 220 V238 M70 236 L96 222'/><path d='M44 248 V266 M50 248 V266 M56 248 V266 M62 248 V266 M40 264 L66 250'/><path d='M74 248 V266 M80 248 V266 M86 248 V266'/></g>",
+          "<path d='M92 248 V266' stroke='#d9cfb8' stroke-width='1.6' stroke-dasharray='3 2'/>",
+          "<ellipse cx='150' cy='286' rx='26' ry='6' fill='#fff' fill-opacity='.06'/>",
+          "<text x='160' y='26' text-anchor='middle' font-size='11' font-family='serif' fill='#1a1714'>銀行</text>",
+          "</svg>"
+        ]
+      },
+      {
+        "id": "s5b",
+        "frame": "wood",
+        "fx": [],
+        "title": "招領簿的壹頁",
+        "lines": [
+          "招領登記簿，攤在今天這壹頁。",
+          "「領走的人」那欄，每壹格都簽了。最後壹格的字還在暈開。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'>",
+          "<rect width='240' height='300' fill='#6b5236'/>",
+          "<rect x='24' y='24' width='192' height='252' fill='#efe6cf'/>",
+          "<g stroke='#8c7a5a' stroke-width='1'><path d='M24 58 H216 M24 92 H216 M24 126 H216 M24 160 H216 M24 194 H216 M24 228 H216'/><path d='M84 24 V276 M150 24 V276'/></g>",
+          "<g font-family='serif' font-size='11' fill='#3b2c1a'><text x='54' y='46' text-anchor='middle'>日期</text><text x='117' y='46' text-anchor='middle'>失物</text><text x='183' y='46' text-anchor='middle'>領走的人</text></g>",
+          "<g font-family='serif' font-size='11' fill='#3b2c1a'><text x='117' y='80' text-anchor='middle'>雨傘</text><text x='183' y='80' text-anchor='middle'>雨傘</text><text x='117' y='114' text-anchor='middle'>手套</text><text x='183' y='114' text-anchor='middle'>手套 手套</text><text x='117' y='148' text-anchor='middle'>帽子</text><text x='183' y='148' text-anchor='middle'>借的</text></g>",
+          "<path d='M168 144 H198' stroke='#3b2c1a' stroke-width='1.2'/>",
+          "<text x='117' y='216' text-anchor='middle' font-size='16' font-family='serif' fill='#1a120a'>差</text>",
+          "<path d='M168 214 q8 -10 14 0 q6 10 14 -2' stroke='#14100b' stroke-width='2' fill='none'/>",
+          "<ellipse cx='184' cy='218' rx='16' ry='8' fill='#14100b' fill-opacity='.25'/>",
+          "<circle cx='190' cy='236' r='2.2' fill='#14100b' fill-opacity='.6'/>",
+          "</svg>"
+        ]
+      },
+      {
+        "id": "s5c",
+        "frame": "plain",
+        "fx": [],
+        "title": "樓梯口那壹隻",
+        "lines": [
+          "牠在最下面那階等你下來。",
+          "說明牌只寫了壹行：開館時間內，請勿從上往下數。"
+        ],
+        "art": "frog",
+        "pick": {
+          "顏色": "紅",
+          "心情": "生氣",
+          "姿勢": "斯拉夫蹲"
+        }
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "clothslid",
+      "floor": 2,
+      "line": "w51-lamp",
+      "title": "白布底下那壹尊",
+      "hint": "去 B2 盡頭，看那尊蓋白布的雕像",
+      "clue": "c-cloth-blank",
+      "intro": "B2 盡頭那尊雕像，白布今天蓋不住了。",
+      "lines": [
+        "白布滑了下來。底下那壹尊的名牌是空白的，牠的頭頂著天花板。上次看，還差很多。",
+        "(你抬頭看了看你的天花板)"
+      ],
+      "mood": "生氣",
+      "color": "紅",
+      "choices": [
+        {
+          "label": "把白布撿起來蓋回去",
+          "check": {
+            "type": "skill",
+            "skill": "幸運",
+            "mod": 0
+          },
+          "success": {
+            "text": "白布蓋回去了，只蓋到肩膀。名牌露在外面，還是空白的。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "布太長了。你拉了很久，回頭看，拉出來的那段多到堆在你腳邊。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "看名牌的空白處",
+          "check": {
+            "type": "san",
+            "spec": "0/1D4"
+          },
+          "success": {
+            "text": "空白處很乾淨。旁邊放著壹支筆，你沒有拿。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你看了很久。走開的時候，手指上沾了墨，你不記得自己碰過筆。",
+            "san": "1D3"
+          }
+        },
+        {
+          "label": "量牠和天花板的距離",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "沒有距離。你量自己頭頂到天花板，尺不夠長。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 2
+      }
+    }
+  ],
+  "market": [
+    {
+      "title": "晶片攤整排往上跳",
+      "line": "前幾天往下走的晶片攤，昨夜整排往上跳。櫃台的人說，跳得像有人在下面推。",
+      "tone": "up",
+      "ref": [
+        "redclaw",
+        "greeneye"
+      ]
+    },
+    {
+      "title": "島上鑄晶坊領著島上的盤",
+      "line": "島上的盤跟著鑄晶坊往上走，夜光指數也站高了壹階。",
+      "tone": "up",
+      "ref": [
+        "islandforge",
+        "nightindex"
+      ]
+    },
+    {
+      "title": "機架行搭上順風",
+      "line": "幫人裝機架的腦袋機架行也被帶著往上，訂單簿翻得很快。",
+      "tone": "up",
+      "ref": [
+        "brainrack"
+      ]
+    }
+  ],
+  "cellar": {
+    "floor": 2,
+    "foe": {
+      "id": "w51-d5-foe",
+      "name": "白布底下那壹尊",
+      "intro": "B2 盡頭蓋著白布的那壹尊，今天碰到天花板了。",
+      "floor": 2,
+      "hp": 50,
+      "mood": "生氣",
+      "color": "紅",
+      "moves": [
+        {
+          "id": "hit",
+          "kind": "hit",
+          "w": 1,
+          "text": "白布的下襬要掃過{x}的腳"
+        },
+        {
+          "id": "scare",
+          "kind": "scare",
+          "w": 2,
+          "text": "白布底下有東西在數{x}",
+          "san": "1D4"
+        },
+        {
+          "id": "grow",
+          "kind": "grow",
+          "w": 1,
+          "text": "名牌那格在等人簽（壓力會變多）",
+          "n": 6
+        }
+      ],
+      "boss": true,
+      "hp2": 34,
+      "moves2": [
+        {
+          "id": "all2",
+          "kind": "all",
+          "w": 2,
+          "text": "白布要整塊滑下來，大家都看得到",
+          "san": "1D3"
+        },
+        {
+          "id": "hit2",
+          "kind": "hit",
+          "w": 1,
+          "text": "白布的下襬要掃過{x}的腳"
+        }
+      ],
+      "phase2": "白布滑了下來。"
+    },
+    "card": [
+      "B2 盡頭，蓋白布的雕像壹尊。登記時量過：頭頂到天花板，沒有空隙。",
+      "名牌是空白的。底座有壹排刻痕，壹道壹道，刻得很整齊。最後壹道刻到壹半。"
+    ],
+    "line": "w51-lamp"
+  },
+  "usTalk": "昨夜外頭的晶片攤整排往上跳，櫃台的人把走勢圖掛上牆。線爬到最高那格，停了壹拍，又往上壹格。圖貼的那面牆，今天摸起來比隔壁那面暖。"
+}
