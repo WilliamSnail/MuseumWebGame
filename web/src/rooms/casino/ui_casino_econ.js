@@ -97,6 +97,7 @@ function pane(o) {
   else main = [
     h("div", { class: "ec-cardsh" }, h("b", null, U.cards), v.cards.some(c => c.stock) ? h("span", { class: "ec-tag", title: U.stockTip }, CAS_ECON.stockTag) : null),
     v.left > 0 ? null : h("p", { class: "ec-done" }, U.done),
+    v.budgetPct > 0 && v.budgetPct < 100 ? h("p", { class: "ec-risk" }, casFill(CAS_ECON.tightNote, { p: v.budgetPct, b: wan(v.budget), t: wan(v.budgetLine) })) : null, // 決定 0202：館方預算吃緊
     h("div", { class: "ec-cards" + (v.left > 0 ? "" : " spent") }, v.cards.map(c => cardEl(c, v, can))),
     say];
   const me = v.me && v.me.best ? h("p", { class: "ec-me" }, casFill(CAS_ECON.meLine, { n: v.me.best }), v.me.streak > 1 ? "・" + casFill(CAS_ECON.meStreak, { n: v.me.streak }) : null) : null;

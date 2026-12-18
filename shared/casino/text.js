@@ -389,6 +389,8 @@ export const CAS_ECON = {
   okLine: "「{policy}」執行成功！",
   okHouse: "莊家入帳：+{n}",
   okFrozen: "（預算凍結中，館方只撥了壹點）",
+  okTight: "（館方預算吃緊，這次只撥了平常的 {p}%）",
+  tightNote: "館方預算 {b}／{t}，吃緊：今天成功只撥卡上的 {p}%，預算回到 {t} 就恢復。",
   okDead: "（館方的預算見底了，這次壹毛都撥不出來）",
   okTicket: "還多了壹張大禮包券！",
   okRescue: "把莊家拚回來了！莊家的帳回到正的了！",

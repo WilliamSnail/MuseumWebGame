@@ -12,7 +12,7 @@ const WIN = () => 0, LOSE = () => 0.999;
 function box(mode) {
   if (M && M.mode === mode) return M;
   const day = todayStr(), w = casWalletFix(casWalletNew(), day), house = casHouseFix(casHouseNew(), day).house;
-  house.budget = 600000000; casEconFix(w, day);
+  house.budget = mode === "tight" ? 360000000 : 600000000; casEconFix(w, day); // tight：館方預算吃緊（決定 0202，撥 72%）
   if (mode === "crowd" || mode === "done") {
     for (let i = 0; i < 24; i++) { const u = "npc" + (i % 5); w.ec.n = 0; w.ec.run = null; casEconStart(w, house, day, u, i % 3, null, i % 4 ? WIN : LOSE); if (w.ec.run) { if (i % 2) casEconMore(w, house, day, u, i % 5 ? WIN : LOSE); if (w.ec.run) casEconStop(w, house, day, u, LOSE); } }
     w.ec.n = 0; w.ec.run = null; w.ec.best = 3; w.ec.sday = day; w.ec.sn = 4; w.ec.tday = day; w.ec.ts = 2; house.mk = { e: { tourism: 0.42, arts: 0.18, tech: -0.12 } }; // 拚經濟推到外面的（畫面看得到）

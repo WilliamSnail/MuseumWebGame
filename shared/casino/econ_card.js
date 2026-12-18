@@ -19,7 +19,7 @@ import { casCount, casHouseMove } from "./book.js";
 import { CAS_FX_TEXT, casFxMul, casFxPolicy } from "./gdp.js";
 import { CAS_ECON } from "./text.js";
 import { casFill, casNum } from "./core.js";
-import { casEconFix } from "./econ.js";
+import { casEconBudgetPct, casEconFix } from "./econ.js";
 import { casWkEcon } from "./week.js";
 import { WORLD_MARKETS } from "../world/markets.js";
 import { wmEconList, wmEconPct } from "../world/core.js";
@@ -151,16 +151,16 @@ function eckDeep(w, e, day, stage) {
 function eckPay(w, house, day, uid, run, rnd, lines, floor) {
   const E = NUM.casino.econ, e = w.ec, before = house.bankroll;
   let amount = eckShow(house, day, run.pend);
-  const dead = house.budget <= E.budgetFloor, frozen = house.budget <= 0 && E.freezeKeep < 100;
-  if (dead) amount = 0; else if (frozen) amount = Math.floor(amount * E.freezeKeep / 100);
+  const pct = casEconBudgetPct(house, day, true), dead = pct <= 0, frozen = !dead && pct < 100 && house.budget <= 0, tight = !dead && !frozen && pct < 100; // 決定 0202：低於 tightAt 照剩多少打折
+  if (pct < 100) amount = Math.floor(amount * pct / 100);
   casHouseMove(house, "econWin", amount);
   house.budget -= amount;
   e.wins++; casCount(house, "econWin");
   eckRecord(house, run, uid, run.pend);
   if (!floor) eckMine(w, e, run.day, run.stage);
   e.run = null;
-  const out = { amount, frozen: frozen && !dead, dead, ticket: false, rescued: false };
-  if (dead) lines.push(CAS_ECON.okDead); else if (frozen) lines.push(CAS_ECON.okFrozen);
+  const out = { amount, frozen, dead, tight: tight ? pct : 0, ticket: false, rescued: false };
+  if (dead) lines.push(CAS_ECON.okDead); else if (frozen) lines.push(CAS_ECON.okFrozen); else if (tight) lines.push(casFill(CAS_ECON.okTight, { p: pct }));
   if (typeof rnd === "function" && rnd() * 100 < E.ticketPct && w.pk && w.pk.opened > 0) { w.tickets += 1; out.ticket = true; lines.push(CAS_ECON.okTicket); }
   if (before < 0 && house.bankroll >= 0) { out.rescued = true; e.rescues++; lines.push(CAS_ECON.okRescue, CAS_ECON.okRescueSub); }
   return out;
@@ -204,6 +204,7 @@ export function casEconCardView(w, house, day, cards) {
     cards: list.map((c, i) => ({ i, tier: c.tier, tierName: CAS_ECON.tiers[c.tier] || "", title: c.title, line: c.line, fx: c.fx, fxText: c.fx ? CAS_FX_TEXT[c.fx] || "" : "", market: c.market, marketName: mkName(c.market), marketPct: wmEconPct(house, c.market), stock: !!c.stock, odds: casEconOdds(i, 1), pend: eckShow(house, day, C.tiers[i].a1), mult: C.tiers[i].mult, perk: C.tiers[i].perk || null, perkName: CAS_ECON.perkName[C.tiers[i].perk] || "", perkText: eckPerkText(house, day, i) })),
     me: { best: eckN(e.best), today: e.tday === day ? eckN(e.ts) : 0, streak: e.sday === day || e.sday === new Date(Date.parse(day + "T00:00:00Z") - 86400000).toISOString().slice(0, 10) ? eckN(e.sn) : 0, deepAt: C.deepAt, deepToday: e.dday === day },
     run: run ? { card: run.card, tier: C.tiers[run.card].key, title: run.title, stage: run.stage, pend: eckShow(house, day, run.pend), today: run.day === day, nextOdds: run.stage < C.stages ? casEconOdds(run.card, run.stage + 1, casEconBonus(house, run.day, run.card)) : 0, nextPend: run.stage < C.stages ? eckShow(house, day, eckNext(run)) : 0, mult: run.stage < C.stages ? eckMultAt(run.card, run.stage + 1) : 0, floor: run.stage < C.stages ? eckShow(house, day, casEconFloor(run.card, run.stage)) : 0, perkText: eckPerkText(house, day, run.card), canMore: run.day === day && run.stage < C.stages && house.budget > 0 } : null,
+    budgetPct: casEconBudgetPct(house, day), budget: Math.floor(+house.budget || 0), budgetLine: NUM.casino.econ.tightAt, // 決定 0202：博物館資金低於 tightAt，成功只撥這麼多 %（100 ＝ 照舊）
     outside: wmEconList(house).slice(0, 4), // 拚經濟推到外面的：集團股基本價動了幾 %（畫價、景氣跟著）
     week: { band: W ? casEconWeekRes(W) : "flat", ready: !!W && eckN(W.n) >= C.week.minRuns && Object.keys(W.p).length >= C.week.minPeople, n: W ? eckN(W.n) : 0, people: W && eckBox(W.p) ? Object.keys(W.p).length : 0, idx: W && eckN(W.n) ? Math.floor(eckN(W.paid) / eckN(W.n)) : 0, good: C.week.good, bad: C.week.bad, minRuns: C.week.minRuns, minPeople: C.week.minPeople, last: house && eckBox(house.ecw) && eckBox(house.ecw.res) ? house.ecw.res[casEconMonday(new Date(Date.parse(casEconMonday(day) + "T00:00:00Z") - 86400000).toISOString().slice(0, 10))] || null : null },
   };
@@ -273,7 +274,7 @@ export function casEconStop(w, house, day, uid, rnd = RNG) {
   if (!run) return { ok: false, reason: CAS_ECON.cardNoRun, auto };
   const lines = [], stage = run.stage, card = run.card, r = eckPay(w, house, day, uid, run, rnd, lines);
   lines.unshift(casFill(CAS_ECON.cardStop, { n: casNum(r.amount) }));
-  return Object.assign(eckBase(w, house, day, e, auto), { ok: true, card, stage, amount: r.amount, frozen: r.frozen, dead: r.dead, ticket: r.ticket, rescued: r.rescued, lines });
+  return Object.assign(eckBase(w, house, day, e, auto), { ok: true, card, stage, amount: r.amount, frozen: r.frozen, dead: r.dead, tight: r.tight, ticket: r.ticket, rescued: r.rescued, lines });
 }
 
 // ---------- 換日（shared/casino/wallet.js 的 casHouseDaily，在 whTick 之前）----------

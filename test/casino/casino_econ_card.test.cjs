@@ -94,6 +94,21 @@ T("最多到第 stages 關，超過只能收手；凍結時不能追加、收手
   const t0 = sum(t), x = G.casEconStop(t.w, t.house, D1, "u1", LOSE);
   assert.ok(x.frozen && x.amount === Math.floor(C.tiers[1].a1 * E.freezeKeep / 100) && sum(t) === t0);
 });
+T("博物館資金低於 tightAt：撥款照剩多少打折、說預算吃緊；還能追加；守恆（決定 0202）", G => {
+  const C = G.NUM.casino.econCard, E = G.NUM.casino.econ, t = fresh(G); t.house.budget = E.tightAt / 2;
+  G.casEconStart(t.w, t.house, D1, "u1", 1, null, WIN);
+  const t0 = sum(t), x = G.casEconStop(t.w, t.house, D1, "u1", LOSE);
+  assert.ok(!x.frozen && x.tight === 50 && x.amount === Math.floor(C.tiers[1].a1 / 2) && sum(t) === t0, JSON.stringify({ tight: x.tight, amount: x.amount }));
+  assert.ok(x.lines.some(l => l.includes("吃緊") && l.includes("50%")));
+  const u = fresh(G); u.house.budget = E.tightAt / 2; G.casEconStart(u.w, u.house, D1, "u1", 1, null, WIN); assert.ok(G.casEconMore(u.w, u.house, D1, "u1", WIN).ok, "吃緊還能追加（只有 ≤ 0 才不能）");
+});
+T("打折壹天只算壹次：同壹天第壹筆撥款鎖住，後面的人資金變了也打壹樣的折；隔天重算；畫面只讀不鎖（決定 0202）", G => {
+  const E = G.NUM.casino.econ, h = { budget: E.tightAt * 0.8 };
+  assert.strictEqual(G.casEconBudgetPct(h, D1), 80); assert.ok(!h.ecbp, "沒 lock 不寫");
+  assert.strictEqual(G.casEconBudgetPct(h, D1, true), 80); h.budget = E.tightAt * 0.3;
+  assert.strictEqual(G.casEconBudgetPct(h, D1, true), 80, "同壹天照第壹筆"); assert.strictEqual(G.casEconBudgetPct(h), 30, "不給日子就看現在");
+  const D2 = new Date(Date.parse(D1 + "T00:00:00Z") + 86400000).toISOString().slice(0, 10); assert.strictEqual(G.casEconBudgetPct(h, D2, true), 30, "隔天重算");
+});
 T("換日還沒收手：下次碰到就自動收手，算在那天；不會重擲", G => {
   const C = G.NUM.casino.econCard, s = fresh(G);
   G.casEconStart(s.w, s.house, D1, "u1", 1, null, WIN);
