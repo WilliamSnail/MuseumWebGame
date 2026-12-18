@@ -84,7 +84,7 @@ function sync(r) {
   if ("round" in r) S.round = r.round;
   if (r.house) S.house = r.house;
   if (r.econ && Number.isFinite(r.econ.left)) S.ec = { left: r.econ.left, perDay: r.econ.perDay }; // 拚經濟今天還剩幾次（伺服器算的）
-  if (r.econCard && !(S.ecc && S.ecc.run && r.econRes)) S.ecc = r.econCard; // 拚經濟小遊戲的檢視（決定 0200）；動作的結果由 ui_casino_econ.js 演完才換
+  if (r.econCard && !r.econRes) S.ecc = r.econCard; // 拚經濟小遊戲的檢視（決定 0200）；動作的結果（開拚、追加、收手）都由 ui_casino_econ.js 演完才換
   if (r.wk) { setWkView(r.wk); S.wk = r.wk; } // 每週收藏的進度（伺服器算的）
   if (Array.isArray(r.wkNew) && r.wkNew.length) S.wkNew = (S.wkNew || []).concat(r.wkNew); // 新的收藏品：等牌翻完再告訴他（celebrate）
   if (r.wkDone) S.wkDone = true;
