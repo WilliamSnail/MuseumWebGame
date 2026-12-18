@@ -117,28 +117,32 @@ console.log("\n== 5. 最壞的壹天 ==");
 const capDay = P.runCap * P.perDay;
 console.log(`壹人壹天撥款最多 ${wan(capDay)}（3 次都到第 ${P.stages} 關、每次頂到上限）；機率約 ${(tab.bold5.ok ** 3 * 100).toExponential(1)}%（險卡）`);
 console.log(`壹人壹天油水最多 ${wan(P.perDay * P.sinkMax * 10000)}（跟舊的壹樣）；莊家壹天最多沉到海底 ${wan(P.perDay * P.sinkMax * 10000)}／人`);
-// ---------- 6. 影響外面的世界：卡標的市場景氣（決定 0121 的 b） ----------
-// 規劃：每張卡今天的成績 s ＝ clamp((平均撥回 − 中線) ÷ 半寬, −1, 1)，推力 ＝ maxPush × s × min(1, 人數 ÷ fullPeople)，下壹次換日加進那個市場的 b：
-//   b ← tanh((1−κ)b ＋ 真實漲跌項 ＋ ρc ＋ 雜訊 ＋ 推力)（shared/world/core.js 的 wmTick 多壹項）。這裡不算真實漲跌和共同因子，只看推力和回平均。
-// 影響：集團股基本價 ×(1＋marketW×b)(1＋healthW×coef×b)（科技 coef 0.3）、旅客來館 ×(1＋0.35b)、花錢 ×(1＋0.3b)
-const W = { maxPush: 0.1, fullPeople: 3, kappa: 0.06, sd: 0.05, marketW: 0.1, healthW: 0.5, coef: 0.3, visitK: 0.35, spendK: 0.3, cost: 2.6 }; // cost：集團股來回成本 %（半個價差 1% ×2 ＋ 手續費 0.2% ×2 ＋ 證交稅 0.2%）
+// ---------- 6. 影響外面的世界：卡標的市場景氣 b（決定 0121）和拚經濟累積值 e（決定 0201） ----------
+// 每張卡今天的成績 s ＝ clamp((平均撥回 − 中線) ÷ 半寬, −1, 1)，推力 ＝ push.max × s × min(1, 人數 ÷ push.full)，換日時兩條路都加：
+//   b ← tanh((1−κ)b ＋ 真實漲跌項 ＋ ρc ＋ 雜訊 ＋ 推力)（shared/world/core.js 的 wmTick）。這裡不算真實漲跌和共同因子，只看推力和回平均。
+//   e ← clamp(e × (1 − econ.decay) ＋ 推力, −1, 1)（只算拚經濟，12-18 決定 0201）。
+// 影響：集團股基本價 ×(1＋marketW×b)(1＋healthW×coef×b)(1＋grpW×e)（科技 coef 0.3；健康值那項以科技為例）、畫價 ＋artPct×e、旅客來館 ×(1＋0.35b)、花錢 ×(1＋0.3b)
+const MK = G.NUM.casino.worldDoc.market, GS = G.NUM.casino.gstock, EC = MK.econ;
+const W = { maxPush: C.push.max, fullPeople: C.push.full, kappa: 0.06, sd: 0.05, marketW: GS.marketW, healthW: GS.healthW, coef: 0.3, visitK: MK.visitK, spendK: MK.spendK, grpW: EC.grpW, artPct: EC.artPct, decay: EC.decay };
+const ST = G.NUM.casino.stock, fee = ST.feeOut && ST.feeOut.grp != null ? ST.feeOut.grp : ST.feePct, cost = 2 * GS.half * 100 + 2 * fee; // 集團股買賣壹趟的成本 %（半個價差 ×2 ＋ 手續費 ×2）
 const gauss = () => { const u = rnd() || 1e-9, v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
-const basePct = b => ((1 + W.marketW * b) * (1 + W.healthW * W.coef * b) - 1) * 100;
-function path(pushOf, days = 42, reps = 2000) {
-  const sum = Array(days).fill(0);
-  for (let r = 0; r < reps; r++) { let b = 0; for (let d = 0; d < days; d++) { b = Math.tanh((1 - W.kappa) * b + W.sd * gauss() * 0.5 + pushOf(d)); sum[d] += b; } }
-  return sum.map(x => x / reps);
+const basePct = (b, e) => ((1 + W.marketW * b) * (1 + W.healthW * W.coef * b) * (1 + W.grpW * e) - 1) * 100;
+const sg = x => (x >= 0 ? "+" : "") + x.toFixed(1) + "%";
+function path(pushOf, days = 60, reps = 2000) {
+  const sb = Array(days).fill(0), se = Array(days).fill(0);
+  for (let r = 0; r < reps; r++) { let b = 0, e = 0; for (let d = 0; d < days; d++) { const p = pushOf(d); b = Math.tanh((1 - W.kappa) * b + W.sd * gauss() * 0.5 + p); e = Math.max(-1, Math.min(1, e * (1 - W.decay) + p)); sb[d] += b; se[d] += e; } }
+  return sb.map((x, d) => ({ b: x / reps, e: se[d] / reps }));
 }
-console.log(`\n== 6. 影響外面的世界（以科技市場為例：回平均每天 ${W.kappa * 100}%；全館壹天最多推 ±${W.maxPush}，少於 ${W.fullPeople} 人照人數打折）==`);
+console.log(`\n== 6. 影響外面的世界（以科技市場為例：景氣回平均每天 ${W.kappa * 100}%、拚經濟累積值每天退 ${W.decay * 100}%；全館壹天最多推 ±${W.maxPush}，少於 ${W.fullPeople} 人照人數打折）==`);
 const show = (name, p) => {
-  const peak = p.reduce((m, x, i) => (Math.abs(x) > Math.abs(p[m]) ? i : m), 0), d14 = p[Math.min(p.length - 1, peak + 14)];
-  console.log(`${name}：最高 b ${p[peak].toFixed(3)}（第 ${peak + 1} 天）→ 集團股基本價 ${basePct(p[peak]) >= 0 ? "+" : ""}${basePct(p[peak]).toFixed(1)}%、旅客來館 ${(W.visitK * p[peak] * 100).toFixed(0)}%、花錢 ${(W.spendK * p[peak] * 100).toFixed(0)}%；停推 14 天後 b ${d14.toFixed(3)}`);
+  const pct = p.map(x => basePct(x.b, x.e)), peak = pct.reduce((m, x, i) => (Math.abs(x) > Math.abs(pct[m]) ? i : m), 0), d14 = Math.min(p.length - 1, peak + 14), x = p[peak];
+  console.log(`${name}：最高在第 ${peak + 1} 天，景氣 b ${x.b.toFixed(2)}、拚經濟 e ${x.e.toFixed(2)} → 集團股基本價 ${sg(pct[peak])}（景氣 ${sg(basePct(x.b, 0))}、拚經濟 ${sg(basePct(0, x.e))}）、畫價 ${sg(W.artPct * x.e)}、旅客來館 ${sg(W.visitK * x.b * 100)}；停推 14 天後基本價 ${sg(pct[d14])}`);
 };
 show("全館拚得好壹週（每天 +" + W.maxPush + "，7 天）", path(d => (d < 7 ? W.maxPush : 0)));
 show("全館拚得爛壹週（每天 −" + W.maxPush + "，7 天）", path(d => (d < 7 ? -W.maxPush : 0)));
 show("全館連好四週", path(d => (d < 28 ? W.maxPush : 0)));
 const solo = W.maxPush / W.fullPeople;
 show(`壹個人自己天天推同壹個市場（每天 +${solo.toFixed(3)}，30 天）`, path(d => (d < 30 ? solo : 0)));
-console.log(`炒股看壹天：全館最多推 ${W.maxPush} → 基本價約 +${basePct(W.maxPush).toFixed(1)}%，集團股來回成本約 ${W.cost}%；壹個人壹天最多 +${basePct(solo).toFixed(1)}%`);
+console.log(`炒股看壹天：全館最多推 ${W.maxPush} → 基本價約 ${sg(basePct(W.maxPush, W.maxPush))}；壹個人壹天最多 ${sg(basePct(solo, solo))}；集團股買賣壹趟的成本 ${cost.toFixed(1)}%`);
 
 console.log("\n模擬完成");

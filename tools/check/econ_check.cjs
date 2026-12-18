@@ -162,10 +162,10 @@ check("借款額度上限 ≤ 莊家壹開始的錢（壹個人借光不會讓�
     check("拚經濟卡：險卡「翻身」到第 4 關時再追加壹次是賺的（成功率 × 倍數 > 1；12-18 審查：只拉倍數時是裝飾）", K.tiers.filter(t => t.perk === "top").every(t => (t.q[K.stages - 2] + (+t.topOdds || 0)) * t.topMult > 100), K.tiers.filter(t => t.perk === "top").map(t => `${t.q[K.stages - 2] + (+t.topOdds || 0)}% × ${t.topMult}`).join("、"));
     { // 12-18 拚經濟接上外面的世界經濟（翊文：「這是拚經濟的重點」「防套利少壹點」）：只擋明顯的漏洞
       // 1 壹個人壹天推得動的（往上只算 1/push.full，往下要 downPeople 人）讓集團股動的 < 買賣壹趟的成本：自己推、自己先買，不會穩賺
-      // 2 全館壹起推的可以比成本大（要大家都拚，而且集團股 23:30 收盤、拚經濟到 05:00，收盤時結果還沒定）；累積最多 ≤ 40%，不會壹直衝
+      // 2 全館壹起推的可以比成本大（要大家都拚，而且集團股 23:30 收盤、拚經濟到 05:00，收盤時結果還沒定）；景氣和拚經濟都推到頂最多 ≤ 70%，不會壹直衝
       // 3 畫價壹天最多動的 < 賣回少拿的
-      const Mk = C.worldDoc.market.econ, Gs = C.gstock, fee = (C.stock.feeOut && C.stock.feeOut.grp != null ? C.stock.feeOut.grp : C.stock.feePct), day = (Gs.marketW + Mk.grpW) * K.push.max * 100, one = day / K.push.full, cost = 2 * Gs.half * 100 + 2 * fee, art = Mk.artPct * K.push.max, top = (Gs.marketW + Mk.grpW) * 100;
-      check("拚經濟推外面：壹個人壹天推得動的集團股 < 買賣壹趟的成本；累積最多 ≤ 40%；畫價壹天最多 < 賣回少拿的", one < cost && top <= 40 && art < 100 - N.art.sellPct && K.push.downPeople >= 2, `壹個人 ${one.toFixed(2)}%、全館 ${day.toFixed(2)}%、成本 ${cost.toFixed(2)}%、累積最多 ${top.toFixed(0)}%；畫價壹天 ${art.toFixed(1)}%、賣回少拿 ${100 - N.art.sellPct}%`);
+      const Mk = C.worldDoc.market.econ, Gs = C.gstock, fee = (C.stock.feeOut && C.stock.feeOut.grp != null ? C.stock.feeOut.grp : C.stock.feePct), hc = Gs.healthW * Math.max(...Object.values(C.worldDoc.sectorCoef || {}).map(x => Math.abs(+x) || 0), 0), dayF = p => ((1 + Gs.marketW * p) * (1 + hc * p) * (1 + Mk.grpW * p) - 1) * 100, day = dayF(K.push.max), one = dayF(K.push.max / K.push.full), /* 健康值那項取最大的行業係數（科技）；12-18 晚補：原本漏算，壹個人其實是 1.8% 不是 1.33% */ cost = 2 * Gs.half * 100 + 2 * fee, art = Mk.artPct * K.push.max, top = dayF(1);
+      check("拚經濟推外面：壹個人壹天推得動的集團股 < 買賣壹趟的成本；景氣和拚經濟都推到頂最多 ≤ 70%；畫價壹天最多 < 賣回少拿的", one < cost && top <= 70 && art < 100 - N.art.sellPct && K.push.downPeople >= 2, `壹個人 ${one.toFixed(2)}%、全館 ${day.toFixed(2)}%、成本 ${cost.toFixed(2)}%、累積最多 ${top.toFixed(0)}%；畫價壹天 ${art.toFixed(1)}%、賣回少拿 ${100 - N.art.sellPct}%`);
     }
     check("拚經濟卡：每關成功率 ≤ 95%、單次撥款上限 ≤ 博物館資金起始的 5%", K.tiers.every(t => t.p1 <= 95 && t.q.length >= K.stages - 1 && t.q.every(q => q <= 95)) && K.runCap <= E.budgetStart * 0.05, `runCap ${fmt(K.runCap)}`);
     check("拚經濟卡：失敗沉到海底的上限跟舊的壹樣（油水壹天最多不變）", K.sinkR <= E.winAbove, `sinkR ${K.sinkR}、舊的失敗最多 r=${E.winAbove}`);
