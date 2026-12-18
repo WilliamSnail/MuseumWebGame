@@ -30,7 +30,10 @@ export function playScene(lib, s) {
     let i = 0, pick = "";
     const presses = {};
     const say = (t, cls) => { const p = h("p", { class: "scene-line" + (cls ? " " + cls : "") }, ptNode(fillName(t))); body.append(p); p.scrollIntoView({ block: "end" }); return p; };
-    const glass = () => { body.append(h("div", { class: "scene-glass" }, h("small", null, "名牌"), h("b", null, myNick() || "你"))); };
+    // 抬頭看到的玻璃：上面冷白、有條縫、蹲著的人只有剪影；我們的暖光從下面照亮他。名牌貼在玻璃左邊（館友名）
+    const glass = () => body.append(h("div", { class: "scene-glass", role: "img", "aria-label": "玻璃，有人蹲在上面，名牌貼在玻璃上" },
+      h("div", { class: "sg-pane", html: GLASS_SVG }),
+      h("div", { class: "sg-plate" }, h("b", null, myNick() || "你"))));
     const end = () => {
       const r = finishScene(P, lib, s.id, pick, todayStr());
       if (r.ok && !r.replay) { persist(); rerender(); }
@@ -92,5 +95,16 @@ export function sceneCard(lib0, reader) {
   card.addEventListener("click", () => { card.classList.add("on"); snd("eerie", 1); open(); });
   return card;
 }
+// 玻璃的畫面（沒有字、沒有人臉，只有剪影）
+const GLASS_SVG = '<svg viewBox="0 0 320 200" aria-hidden="true"><defs><linearGradient id="sgc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6EEF6"/><stop offset="1" stop-color="#AFC2D2"/></linearGradient><radialGradient id="sgw" cx=".28" cy=".95" r=".7"><stop offset="0" stop-color="#F0B060" stop-opacity=".75"/><stop offset="1" stop-color="#F0B060" stop-opacity="0"/></radialGradient></defs><ellipse cx="160" cy="100" rx="150" ry="92" fill="#2B2320"/><ellipse cx="160" cy="100" rx="140" ry="82" fill="url(#sgc)"/><ellipse cx="108" cy="68" rx="20" ry="20" fill="#4A403C"/><path d="M82 84 Q70 150 96 176 L196 176 Q200 120 150 98 Q116 84 82 84Z" fill="#413836"/><ellipse cx="108" cy="72" rx="12" ry="14" fill="#8A6244" opacity=".8"/><path d="M180 40 L200 90 L190 96 L212 160" stroke="#2A2A30" stroke-width="3" fill="none"/><ellipse cx="160" cy="100" rx="140" ry="82" fill="url(#sgw)"/></svg>';
+// 名牌空了：留一塊空白，下面有一條虛線（只在自己畫面）
+export function plateNode(nick) { const n = plateNick(nick); return n ? n : h("span", { class: "plate-blank", "aria-label": "名牌是空的" }, "　　　"); }
+// 值班欄：照過 2/6 帽子那幕就有自己的名字和缺一角的方章
+export function dutyNode() {
+  const m = P && !isFree(P) ? sceneMarks(P) : null;
+  const n = myNick();
+  return m && m.duty && n ? h("small", { class: "duty-line" }, "值班欄　", h("b", null, n), h("i", { class: "duty-seal", "aria-hidden": "true" })) : null;
+}
+ADDONS.plateNode = plateNode; ADDONS.dutyNode = dutyNode;
 ADDONS.plateNick = plateNick;
 ADDONS.sceneMarks = () => (P && !isFree(P) ? sceneMarks(P) : { blank: false, duty: false });

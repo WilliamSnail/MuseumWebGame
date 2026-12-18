@@ -237,7 +237,7 @@ export function openFriends() {
     const card = p => h("div", { class: `nf-card ${p.status}${p.me ? " me" : ""}` },
       h("span", { class: "nf-dot", "aria-hidden": "true" }),
       h("div", { class: "nf-body" },
-        h("b", { class: "nf-nick" + (p.me && ADDONS.frameClass ? ADDONS.frameClass() : "") }, p.me && ADDONS.plateNick ? ADDONS.plateNick(p.nick) : p.nick, p.me ? h("small", null, "（你）") : null), // 名牌框：簽到拿的（11-09）；別人的要等伺服器傳得到（規則還沒改）
+        h("b", { class: "nf-nick" + (p.me && ADDONS.frameClass ? ADDONS.frameClass() : "") }, p.me && ADDONS.plateNode ? ADDONS.plateNode(p.nick) : p.nick, p.me ? h("small", null, "（你）") : null), // 名牌框：簽到拿的（11-09）；別人的要等伺服器傳得到（規則還沒改）
         titleTag(p.title), // 稱號（決定 0050）：沒有就不佔位置
         h("span", { class: "nf-where" }, p.status === "offline" ? `離線・${ago(p.lastSeen)}` : p.status === "away" ? `離開壹下・${roomLabel(p.room)}` : roomLabel(p.room))),
       p.me ? null : friendButtons(p, m.close));
