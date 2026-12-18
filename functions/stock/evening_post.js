@@ -10,7 +10,7 @@ import { OUT_NAMES_EMO } from "../shared/stock/text.js";
 import { TW_IDS, US_IDS, usEarlyClose, usNyDay } from "../shared/stock/tw.js";
 import { dcEveningText } from "../shared/discord/evening.js";
 import { casFxaOn } from "../shared/stock/fxa_wallet.js";
-import { DC_DIGEST_SITE, dcDigestPick, dcDigestText } from "../shared/discord/out.js";
+import { DC_DIGEST_SITE, dcDigestPick, dcDigestText, dcSeenAdd, dcSeenStart } from "../shared/discord/out.js";
 import { NOTICES, NOTICE_AREAS, noticeArea } from "../shared/game/notices.js";
 import { TW_SYMBOLS } from "./tw.js";
 import { US_SYMBOLS } from "./us.js";
@@ -33,11 +33,12 @@ export function eveningText(tw, us, nowMs, twIdx, fxDoc) {
   const usDay = usNyDay(nowMs);
   return dcEveningText({ day: taipeiDay(nowMs), usDay, tw, us, twIdx, names: NAMES, twIds: TW_IDS, usIds: US_IDS, twSyms: TW_SYMBOLS, usSyms: US_SYMBOLS, early: usEarlyClose(usDay), fxDoc });
 }
-// 第壹次（還沒有 seen）：11-28 以前發布的公告都當成發過（11-27 以前每天 20:00 那則發過了）
-export const SEEN_BEFORE = "2026-11-28";
-export function seenStart(seenDoc) {
-  if (seenDoc && Array.isArray(seenDoc.ids)) return seenDoc.ids;
-  return NOTICES.filter(n => n && n.id && typeof n.publish === "string" && n.publish < SEEN_BEFORE).map(n => n.id);
+// 第一次（還沒有 seen）：11-28 以前發布的公告都當成發過（規則在 shared/discord/out.js 的 dcSeenStart）
+// manualDoc：今天手動提早發的那則（discordOutbox/digest-日期，固定動作 digest-now 寫的 ids）。12-18 翊文「修掉」：手動發過的不要 18:17 再列一次。
+//   digest-now 自己也會把 ids 記進 seen；這裡再看一次，是怕它寫 seen 那步沒成功
+export function seenStart(seenDoc, manualDoc) {
+  const base = dcSeenStart(NOTICES, seenDoc);
+  return manualDoc && Array.isArray(manualDoc.ids) ? dcSeenAdd(base, manualDoc.ids) : base;
 }
 // 組那壹則：{ text, picked }；兩邊都沒有回 text ""
 export function eveningPost(tw, us, seenIds, nowMs, twIdx, fxDoc) {
@@ -49,12 +50,12 @@ export function eveningPost(tw, us, seenIds, nowMs, twIdx, fxDoc) {
 }
 export async function eveningRun(nowMs = Date.now(), dbx) {
   const D = dbx || getFirestore(), day = taipeiDay(nowMs), seenRef = D.doc("discordDigest/seen");
-  const [a, b, c, ix] = await Promise.all([D.doc("stocksTw/latest").get(), D.doc("stocksUs/latest").get(), seenRef.get(), fetchTaiex(nowMs)]);
-  const seen = seenStart(c.exists ? c.data() : null);
+  const [a, b, c, m, ix] = await Promise.all([D.doc("stocksTw/latest").get(), D.doc("stocksUs/latest").get(), seenRef.get(), D.doc(`discordOutbox/digest-${day}`).get(), fetchTaiex(nowMs)]);
+  const seen = seenStart(c.exists ? c.data() : null, m.exists ? m.data() : null);
   const fxs = casFxaOn() ? await D.doc("stocksFx/latest").get() : null; // 美股改用美金：行情寫即時匯率
   const { text, picked } = eveningPost(a.exists ? a.data() : null, b.exists ? b.data() : null, seen, nowMs, ix, fxs && fxs.exists ? fxs.data() : null);
   if (!text) return `傍晚那則 ${day}：沒有新公告、兩邊也都沒開，不發`;
   const ok = await outboxPut({ id: `evening-${day}`, kind: "evening", text });
-  if (ok) await seenRef.set({ ids: seen.concat(picked).slice(-400), at: nowMs, day });
+  if (ok) await seenRef.set({ ids: dcSeenAdd(seen, picked), at: nowMs, day });
   return `傍晚那則 ${day}：${ok ? `寫進去了（公告 ${picked.length} 則）` : "寫過了或寫不進去"}`;
 }
