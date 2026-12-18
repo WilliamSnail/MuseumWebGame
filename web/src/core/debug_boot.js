@@ -148,6 +148,10 @@ const BANK_ALIAS = { 財報: "report", 金流: "cash", 經濟: "flow", 股票: "
         2: { scene: sc("s-dev-two", "測試貳", { plate: "back", beats: [{ text: "你抬頭。" }, { text: "上面寫著 {name}。", show: "glass" }] }) },
         3: { scene: sc("s-dev-three", "測試參", { duty: true, beats: [{ text: "最後壹幕。" }, { ask: [{ label: "答應" }, { label: "不答應" }], record: true }, { text: "記下來了。" }] }) } } } }, fallback: {}, spare: {} };
       S.setSceneDevLib(lib); P.scenes = {};
+      if (arg === "dream") { // 夢的畫面：:dream（全部壹串）。字是假的；pencil 要 web/public/lookup/clean.webp，沒有就是小玻璃
+        const dl = { weeks: { [wk]: { name: wk, week: { title: "測試" }, days: { 1: { scene: sc("s-dev-dream", "測試夢", { dream: true, beats: [{ text: "（測試）地板往上動了壹下。", show: "lift" }, { text: "（測試）玻璃那面，有字壹筆壹筆寫上去。", show: "pencil" }, { text: "（測試）壹個影子落下來。", show: "hat" }, { text: "（測試）已經戴在頭上了。", show: "hatin" }, { text: "（測試）只有頭能動。" }, { ask: [{ label: "點頭" }, { label: "搖頭" }], record: true }, { text: "（測試）結束。" }] }) } } } }, fallback: {}, spare: {} };
+        S.setSceneDevLib(dl); go("lobby", {}, { action: false }); setTimeout(() => S.playScene(dl, Q.sceneById(dl, t, "s-dev-dream")), 400); return;
+      }
       if (arg === "glass") P.scenes["s-dev-one"] = { day: t, at: mon, plate: "blank" };
       if (arg === "duty") P.scenes["s-dev-three"] = { day: t, at: mon, duty: true };
       if (arg === "shelf" || arg === "blank") P.scenes["s-dev-one"] = { day: t, at: mon, plate: "blank" };
