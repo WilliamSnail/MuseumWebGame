@@ -674,8 +674,10 @@ export const NUM = {
     //   week：本週全館「每拚壹次平均撥回」（不乘景氣、政策、凍結）≥ good 是好、≤ bad 是爛；少於 minRuns 次或 minPeople 人算普通；好、爛推共同因子 ±cPush。
     //   push：每張卡每天的成績（每人先算自己的平均，再平均，壹人壹票）在 (good+bad)/2 推 0、≥ good 推 +max、≤ bad 推 −max；人數 < full 照人數打折；往下推要至少 downPeople 人。推卡標的市場（決定 0121 的 b），沒標的推 fallback。
     //   fxMarket：常備卡照政策效果標的市場；crowdMin：今天全館的進度（追加幾次、爆掉幾次、最高到第幾關）至少幾人拚過才給畫面（人少看得出是誰）
-    econCard: { on: true, tiers: [{ key: "steady", p1: 85, a1: 1500000, mult: 1.4, q: [79, 71, 68, 61] }, { key: "normal", p1: 70, a1: 1900000, mult: 1.6, q: [69, 63, 59, 53] }, { key: "bold", p1: 55, a1: 2500000, mult: 2, q: [55, 50, 48, 43] }],
-      stages: 5, runCap: 40000000, sinkR: 30, crowdMin: 3,
+    //   12-18 晚翊文「併進畫面那步做」：每張卡壹條特殊規則（perk），期望值照上面的排法重新配 q（econ:check 用最壞情況算）：
+    //     穩 floor：追加到第 3 關以後爆掉，還是撥 floorPct% 的第 2 關撥款（保底）；中 crowd：今天全館這張卡每追加成功壹次 +1、爆掉壹次 −1，加在下壹關成功率，夾 ±crowdMax；險 top：最後壹關的倍數改 topMult。
+    econCard: { on: true, tiers: [{ key: "steady", p1: 85, a1: 1500000, mult: 1.4, q: [79, 63, 62, 56], perk: "floor", floorPct: 30 }, { key: "normal", p1: 70, a1: 1900000, mult: 1.6, q: [69, 63, 59, 53], perk: "crowd", crowdMax: 4 }, { key: "bold", p1: 55, a1: 2500000, mult: 2, q: [55, 50, 48, 34], perk: "top", topMult: 2.5 }],
+      stages: 5, runCap: 50000000, sinkR: 30, crowdMin: 3,
       week: { good: 1400000, bad: 1100000, minRuns: 20, minPeople: 3, cPush: 0.03, keep: 8 },
       push: { max: 0.1, full: 3, downPeople: 3, fallback: "public" },
       fxMarket: { tourism: "tourism", cellar: "arts", grant: "public", tighten: "public" } },

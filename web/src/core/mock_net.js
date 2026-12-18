@@ -18,6 +18,7 @@ import { cashMock } from "./mock/cash_mock.js";
 import { fxmMock } from "./mock/fxm_mock.js";
 import { stockHistMock } from "./mock/stock_hist_mock.js";
 import { fxaMock, fxaStockMock, fxChartMock, fxMock, holdMock } from "./mock/fx_mock.js";
+import { econMock, econMockLeft, econMockView } from "./mock/econ_mock.js";
 
 export const MOCK_UID = "mock-me", MOCK_NICK = "測試館友";
 export const mockKey = (fn, d) => [fn, d && d.act, d && d.op].filter(Boolean).join(":");
@@ -35,6 +36,7 @@ function apply(r) {
   if (S && S.lev && !S.lev.hold) holdMock(S);
   if (S && !S.fxa) fxaStockMock(S, voteParam("fxa")); // 外資帳戶（決定 0177）：美股改美金的樣子
   if (r.bankHall && r.bankHall.fxa === undefined) r.bankHall.fxa = fxaMock(voteParam("fxa")); // ?mock&fxa=closed|stale|empty|owe|off
+  if (r.wallet && r.econ !== undefined && !r.econRes) { r.econCard = econMockView(voteParam("econ")); r.econ = econMockLeft(voteParam("econ")); } // 拚經濟小遊戲：用這個分頁的假錢包（mock/econ_mock.js，?mock&econ=run|top|done|crowd）
   if (OV.chips != null) {
     if (typeof r.chips === "number") r.chips = OV.chips;
     if (r.wallet && typeof r.wallet.chips === "number") r.wallet.chips = OV.chips;
@@ -134,6 +136,7 @@ export function mockCall(name, d = {}) {
   const key = mockKey(name, d);
   let r;
   if (name === "storyVote") return wait(250).then(() => voteAnswer(d));
+  if (name === "casino" && d.act === "econCard") return wait(80).then(() => apply(econMock(voteParam("econ"), d))); // 拚經濟小遊戲：真規則、假錢包
   if (name === "casino" && d.act === "fx" && d.op === "chart") return wait(60).then(() => fxChartMock(d.id, d.tf)); // 外匯走勢圖（手寫的假資料）
   if (name === "casino" && d.act === "stockHist") return wait(80).then(() => stockHistMock((((FIX.responses["casino:open"] || {}).bankHall || {}).stocks || {}).list, d.mk, voteParam("hist"))); // 股票 7日／30日（?mock&hist=few|none）
   if (name === "casinoCopy") return wait(60).then(() => apply(copyMock(FIX, voteParam("copy"), NOPE(mockKey(name, d)), d))); // 跟單（?mock&copy=none）

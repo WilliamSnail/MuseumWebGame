@@ -30,6 +30,7 @@ import "../css/panels/events.css"; // 限時活動（決定 0041）
 import "../css/rooms/casino/casino.css"; // Hamachi 賭場（決定 0040）
 import "../css/rooms/casino/casino_bj.css"; // 賭場牌桌重新設計（11-21）：左邊直排遊戲欄、橢圓牌桌、圓籌碼（前綴 bj-）
 import "../css/panels/tasks.css"; // 每日任務的畫面零件（11-20）
+import "../css/rooms/casino/econ.css"; // 拚經濟小遊戲（12-18，前綴 ec-）
 import "../css/rooms/casino/diner.css"; // 餐車重新設計（11-20）
 import "../css/panels/discord.css"; // 我的帳號裡的「綁定 Discord」（決定 0051）
 import "../css/panels/today.css"; // 「今天」清單和導覽列的「今天」（11-10）
@@ -116,6 +117,7 @@ import "../rooms/casino/ui_casino_live.js"; // 實況和斗內：聽 casinoLive�
 import "../rooms/casino/ui_casino.js";
 import "../rooms/casino/ui_casino_holdem.js"; // 德州撲克 2 人桌（決定 0150）；牌桌切換欄的順序就是這幾行的順序：21 點、德州、轉盤、差壹畫（翊文 11-21）
 import "../rooms/casino/ui_casino_wheel.js"; // 佩佩轉盤（決定 0150，牌桌頁籤的遊戲；要放在 ui_casino.js 後面）
+import "../rooms/casino/ui_casino_econ.js"; // 拚經濟小遊戲「追加預算」（決定 0200；要放在 ui_casino.js 後面）
 import "../rooms/casino/ui_casino_miscount.js"; // 差壹畫（決定 0150） // Hamachi 賭場（決定 0040）：規則在 shared/casino*.js，伺服器在 functions/casino/core.js
 import "./ui_orient.js"; // 手機直拿時請玩家轉橫、橫拿的版面在 css/core/landscape.css（決定 0043）
 import "../panels/ui_discord.js"; // 我的帳號裡的「綁定 Discord」（決定 0051）：伺服器在 functions/discord/link.js，規則在 shared/discord/core.js

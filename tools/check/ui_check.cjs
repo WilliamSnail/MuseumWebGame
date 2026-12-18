@@ -43,6 +43,7 @@ const SCREENS = [
   { id: "casino", name: "賭場：牌桌（假伺服器）" },
   { id: "casino:餐車", name: "賭場：餐車（假伺服器）" },
   { id: "casino:大禮包", name: "賭場：大禮包（假伺服器）" },
+  { id: "casino:econ", name: "賭場：拚經濟小遊戲（假伺服器，12-18）" },
   { id: "casino:我的", name: "賭場：我的（假伺服器）" },
   { id: "bank:財報", name: "銀行：財報（假伺服器）" },
   { id: "bank:金流", name: "銀行：金流帳本（假伺服器）" },

@@ -25,12 +25,12 @@ const DAY = "2026-12-21";
 const W0 = G.casWalletFix(G.casWalletNew(), DAY), H0 = G.casHouseFix(G.casHouseNew(), DAY).house;
 // 拚壹次。stop：拚到第幾關就收（1＝第壹關成功就收）；回 { paid 撥給莊家, sink 沉到海底, loot 油水, stage 到第幾關, ok 有沒有收到 }
 function run(tierKey, stop) {
-  G.casEconFix(W0, DAY); W0.ec.n = 0; W0.ec.run = null; H0.budget = 1e15; const sea0 = H0.sea, chips0 = W0.chips;
+  G.casEconFix(W0, DAY); W0.ec.n = 0; W0.ec.run = null; H0.budget = 1e15; H0.ecd = null; const sea0 = H0.sea, chips0 = W0.chips, bud0 = H0.budget; // 清掉今天全館的紀錄：中卡跟風照 0 算
   let r = G.casEconStart(W0, H0, DAY, "sim", TK[tierKey], null, rnd);
   while (r.ok && r.win && r.stage < Math.min(stop, P.stages)) r = G.casEconMore(W0, H0, DAY, "sim", rnd);
   const sink = H0.sea - sea0, loot = W0.chips - chips0;
   if (r.ok && r.win) { const s = G.casEconStop(W0, H0, DAY, "sim", null); return { paid: s.amount, sink, loot, stage: s.stage, ok: true }; }
-  return { paid: 0, sink, loot, stage: r.stage, ok: false, bust: !!r.bust };
+  return { paid: bud0 - H0.budget, sink, loot, stage: r.stage, ok: false, bust: !!r.bust }; // 穩卡保底：爆掉也有撥
 }
 function runOld() {
   const r = Math.floor(rnd() * (OLD.rMax + 1));
