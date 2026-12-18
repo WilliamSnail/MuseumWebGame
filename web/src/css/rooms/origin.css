@@ -183,3 +183,13 @@ body[data-screen="origin"] { background: #14100E url(/ui_skin/ui2-bg-3.webp) cen
 .book .page.locked { opacity: .55; filter: grayscale(1); display: grid; place-items: center; min-height: 120px; border: 1px dashed currentColor; border-radius: 6px; text-align: center; }
 .page-lock-t { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; }
 .page-lock-t .ic, .page-lock-t .ic svg { width: 18px; height: 18px; }
+/* 電腦：9 個頁籤（加了「地圖」）在 1440 寬多出 80px，最後的「交談紀錄」被切掉。牌子左右留白 12 改 8、字距拿掉，放得下但只剩約 15px：「每週劇情」的沒讀數字到三位數就又會擠（12-18） */
+.screen.onescreen-room.origin-onescreen[class*="-onescreen"] > .seg.big-tabs .seg-btn { padding-left: 8px; padding-right: 8px; letter-spacing: 0; }
+/* 手機直拿：頁籤排一排、橫著滑（12-18，美術重審）。共用規則（tabx.css）在手機排四欄格子，8 個剛好兩排；加了「地圖」變 9 個排成三排。
+   只改圖書館：選擇器多一個 .origin-onescreen，蓋過 tabx.css 的格子。右邊的「往右滑還有」由 ui_scrollhint 自動加；選中的那個在 originTabs() 捲進來。
+   上面留 8px，「新」字小牌才不會被捲動框切掉。 */
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.onescreen-room.origin-onescreen[class*="-onescreen"] > .seg.big-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 3px; padding-top: 8px; margin-top: -6px; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .screen.onescreen-room.origin-onescreen[class*="-onescreen"] > .seg.big-tabs { gap: 5px; }
+  .screen.onescreen-room.origin-onescreen[class*="-onescreen"] > .seg.big-tabs .seg-btn { flex: none; min-height: 40px; padding: 0 12px; } /* 至少 40px 好按（美術統籌 12-18） */
+}
