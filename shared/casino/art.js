@@ -16,6 +16,7 @@
 import { NUM } from "../core/config.js";
 import { casHouseMove } from "./book.js";
 import { casFxMood } from "./gdp.js";
+import { wmE } from "../world/core.js";
 import { casNum } from "./core.js";
 import { galleryInsp, hashStr, mulberry32 } from "../core/logic_base.js";
 
@@ -163,8 +164,9 @@ function casArtPriceRaw(item, id, day, house, det) {
   const b = casFxMood(house), mood = Number.isFinite(b) ? -b * C.moodPct : 0;
   const own = house && arBox(house.art) && arBox(house.art.own) ? arN(house.art.own[id]) : 0;
   const demand = Math.min(C.demandCapPct, own * C.demandPct);
+  const K = NUM.casino.worldDoc.market.econ, arts = K ? K.artPct * wmE(house, "arts") : 0; // 拚經濟推文化藝術市場：畫價 ±artPct%（12-18；賣回只拿 sellPct%，短線吃不到）
   const rnd = !det && arDay(item && item.date) && arDay(day) && typeof id === "string" ? arRandom(item, id, day) : 1;
-  return Math.max(C.unit, Math.round(base * (1 + (age + mood + demand) / 100) * rnd / C.unit) * C.unit);
+  return Math.max(C.unit, Math.round(base * (1 + (age + mood + demand + arts) / 100) * rnd / C.unit) * C.unit);
 }
 // 賣回館方拿多少
 export const casArtSellPrice = price => Math.floor(arN(price) * NUM.art.sellPct / 100);

@@ -426,6 +426,7 @@ function betBar() {
   return h("div", { class: "bj-betbar" }, amt, chipRow(list, w.chips, n => set(Math.min(max, cur() + n)), () => set(max), S.busy),
     h("p", { class: "cas-hint" }, `最少 ${casNum(NUM.casino.minBet)}，最多 ${casNum(NUM.casino.maxBet)}。荷官會挑剔你打的字。`));
 }
+ADDONS.casinoCelebrate = ach => celebrate(ach); // 拚經濟（ui_casino_econ.js）拿到成就、每週收藏時也照這套說
 function celebrate(ach) {
   for (const a of ach || []) { note(`成就「${a.name}」！在「我的」頁籤看、可以當稱號。`, "good"); snd("unlock"); }
   celebrateWk();

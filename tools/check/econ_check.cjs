@@ -153,12 +153,20 @@ check("借款額度上限 ≤ 莊家壹開始的錢（壹個人借光不會讓�
 { // 拚經濟小遊戲「追加預算」（決定 0200）：期望值用算的，不跑模擬
   const K = C.econCard, E = C.econ;
   if (K && K.on) {
-    // 卡的特殊規則（perk）照最有利的情況算：中卡跟風 +crowdMax、穩卡追加爆掉有保底、險卡最後壹關倍數 topMult
-    const ev = (t, stop) => { const b = t.perk === "crowd" ? t.crowdMax : 0, fl = t.perk === "floor" ? Math.floor(t.a1 * t.mult * t.floorPct / 100) : 0; let p = t.p1 / 100, a = t.a1, extra = 0; for (let k = 2; k <= stop; k++) { const q = Math.max(5, Math.min(95, t.q[k - 2] + b)) / 100; if (k >= 3) extra += p * (1 - q) * fl; p *= q; a = Math.min(K.runCap, Math.floor(a * (t.perk === "top" && k === K.stages ? t.topMult : t.mult))); } return p * a + extra; };
+    // 卡的特殊規則（perk）照最有利的情況算：中卡跟風 +crowdMax、穩卡追加爆掉有保底、險卡最後壹關倍數 topMult、成功率 +topOdds
+    const ev = (t, stop) => { const b = t.perk === "crowd" ? t.crowdMax : 0, fl = t.perk === "floor" ? Math.floor(t.a1 * t.mult * t.floorPct / 100) : 0; let p = t.p1 / 100, a = t.a1, extra = 0; for (let k = 2; k <= stop; k++) { const q = Math.max(5, Math.min(95, t.q[k - 2] + b + (t.perk === "top" && k === K.stages ? +t.topOdds || 0 : 0))) / 100; if (k >= 3) extra += p * (1 - q) * fl; p *= q; a = Math.min(K.runCap, Math.floor(a * (t.perk === "top" && k === K.stages ? t.topMult : t.mult))); } return p * a + extra; };
     const best = K.tiers.map(t => Math.max(...Array.from({ length: K.stages }, (_, i) => ev(t, i + 1))));
     const oldEv = (() => { let s = 0; for (let r = E.winAbove + 1; r <= E.rMax; r++) s += r * E.winPer; return s / (E.rMax + 1); })();
     check("拚經濟卡：每張卡最好的收法，期望撥款 ≤ 舊簡單版的 1.25 倍（不變成灌博物館資金的捷徑）", best.every(b => b <= oldEv * 1.25), `最好 ${best.map(fmt).join("、")}；舊的 ${fmt(oldEv)}`);
     check("拚經濟卡：拚到底不划算（最後壹關收的期望 < 最好的收法）", K.tiers.every((t, i) => ev(t, K.stages) < best[i]), K.tiers.map(t => fmt(ev(t, K.stages))).join("、"));
+    check("拚經濟卡：險卡「翻身」到第 4 關時再追加壹次是賺的（成功率 × 倍數 > 1；12-18 審查：只拉倍數時是裝飾）", K.tiers.filter(t => t.perk === "top").every(t => (t.q[K.stages - 2] + (+t.topOdds || 0)) * t.topMult > 100), K.tiers.filter(t => t.perk === "top").map(t => `${t.q[K.stages - 2] + (+t.topOdds || 0)}% × ${t.topMult}`).join("、"));
+    { // 12-18 拚經濟接上外面的世界經濟（翊文：「這是拚經濟的重點」「防套利少壹點」）：只擋明顯的漏洞
+      // 1 壹個人壹天推得動的（往上只算 1/push.full，往下要 downPeople 人）讓集團股動的 < 買賣壹趟的成本：自己推、自己先買，不會穩賺
+      // 2 全館壹起推的可以比成本大（要大家都拚，而且集團股 23:30 收盤、拚經濟到 05:00，收盤時結果還沒定）；累積最多 ≤ 40%，不會壹直衝
+      // 3 畫價壹天最多動的 < 賣回少拿的
+      const Mk = C.worldDoc.market.econ, Gs = C.gstock, fee = (C.stock.feeOut && C.stock.feeOut.grp != null ? C.stock.feeOut.grp : C.stock.feePct), day = (Gs.marketW + Mk.grpW) * K.push.max * 100, one = day / K.push.full, cost = 2 * Gs.half * 100 + 2 * fee, art = Mk.artPct * K.push.max, top = (Gs.marketW + Mk.grpW) * 100;
+      check("拚經濟推外面：壹個人壹天推得動的集團股 < 買賣壹趟的成本；累積最多 ≤ 40%；畫價壹天最多 < 賣回少拿的", one < cost && top <= 40 && art < 100 - N.art.sellPct && K.push.downPeople >= 2, `壹個人 ${one.toFixed(2)}%、全館 ${day.toFixed(2)}%、成本 ${cost.toFixed(2)}%、累積最多 ${top.toFixed(0)}%；畫價壹天 ${art.toFixed(1)}%、賣回少拿 ${100 - N.art.sellPct}%`);
+    }
     check("拚經濟卡：每關成功率 ≤ 95%、單次撥款上限 ≤ 博物館資金起始的 5%", K.tiers.every(t => t.p1 <= 95 && t.q.length >= K.stages - 1 && t.q.every(q => q <= 95)) && K.runCap <= E.budgetStart * 0.05, `runCap ${fmt(K.runCap)}`);
     check("拚經濟卡：失敗沉到海底的上限跟舊的壹樣（油水壹天最多不變）", K.sinkR <= E.winAbove, `sinkR ${K.sinkR}、舊的失敗最多 r=${E.winAbove}`);
     check("拚經濟卡：推市場景氣壹天最多 ≤ 0.1、壹週好壞推共同因子 ≤ 0.05、往下推至少 3 人", K.push.max <= 0.1 && K.week.cPush <= 0.05 && K.push.downPeople >= 3 && K.week.good > K.week.bad, `push ${K.push.max}、cPush ${K.week.cPush}、downPeople ${K.push.downPeople}`);

@@ -13,7 +13,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { WORLD_UNITS } from "../world/roster.js";
-import { whName, wmB, wtLed, wmOfUnit, wuAmounts, wuCredit, wuDebit, wuFix } from "../world/core.js";
+import { whName, wmB, wmE, wmEconPct, wtLed, wmOfUnit, wuAmounts, wuCredit, wuDebit, wuFix } from "../world/core.js";
 import { casCount, casHouseCover, casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolGain, casWorldOut } from "../casino/book.js";
 import { casInIdx } from "./in.js";
 import { casTradeLog, casTradeMarkOrder } from "./trade_log.js";
@@ -48,7 +48,7 @@ const gSnap = (house, id) => { const am = wuAmounts(house); return Math.max(0, g
 export function gsNav(house, id) { const U = gsFix(house).u[id]; return U && U.S > 0 ? gSnap(house, id) / U.S : 0; }
 export function gsFair(house, id) {
   const C = gCfg(), U = gsFix(house).u[id]; if (!U) return 0;
-  const h = house.wh && house.wh.h ? +house.wh.h[id] || 1 : 1, hf = 1 + C.healthW * (h - 1), mf = 1 + C.marketW * wmB(house, wmOfUnit(id));
+  const h = house.wh && house.wh.h ? +house.wh.h[id] || 1 : 1, hf = 1 + C.healthW * (h - 1), mf = (1 + C.marketW * wmB(house, wmOfUnit(id))) * (1 + ((NUM.casino.worldDoc.market.econ || {}).grpW || 0) * wmE(house, wmOfUnit(id))); // 後面那段是拚經濟推出去的（12-18）
   return Math.max(C.floor, gsNav(house, id) * C.pb * hf * mf);
 }
 const gCap = house => gsListed(house).reduce((a, id) => { const U = gsFix(house).u[id]; return a + (U ? U.P * U.S : 0); }, 0);
@@ -322,7 +322,7 @@ export function gsLevSrc(house, day, t) {
 export function gsView(w, house, day, t) {
   const C = gCfg(); if (!C || !C.on || !house) return null;
   gsAdvance(house, day, t); const g = gsFix(house), S = w ? gsWalletFix(w) : null, ids = Object.keys(g.u), sy = w ? gsSync(w, house) : { lines: [] }; // 看畫面時順便領股息、配股
-  const list = ids.map(id => { const U = g.u[id], nav = gsNav(house, id), mine = S ? gN(S.h[id]) : 0; return { id, name: gsNameOf(id), fee: gsFeePct() / 100, unit: whName(id), price: Math.round(U.P * 100) / 100, open: Math.round(U.o * 100) / 100, chg: U.o > 0 ? Math.round((U.P / U.o - 1) * 10000) / 100 : 0, shares: U.S, mcap: Math.floor(U.P * U.S), nav: Math.round(nav * 100) / 100, pb: nav > 0 ? Math.round(U.P / nav * 100) / 100 : null, mine, value: Math.floor(mine * U.P), cost: S ? gN(S.cost[id]) : 0, market: wmOfUnit(id), hist: Array.isArray(U.hist) ? U.hist.slice(-30).map(x => Math.round(+x * 100) / 100) : [] }; });
+  const list = ids.map(id => { const U = g.u[id], nav = gsNav(house, id), mine = S ? gN(S.h[id]) : 0; return { id, name: gsNameOf(id), fee: gsFeePct() / 100, unit: whName(id), price: Math.round(U.P * 100) / 100, open: Math.round(U.o * 100) / 100, chg: U.o > 0 ? Math.round((U.P / U.o - 1) * 10000) / 100 : 0, shares: U.S, mcap: Math.floor(U.P * U.S), nav: Math.round(nav * 100) / 100, pb: nav > 0 ? Math.round(U.P / nav * 100) / 100 : null, mine, value: Math.floor(mine * U.P), cost: S ? gN(S.cost[id]) : 0, market: wmOfUnit(id), econ: wmEconPct(house, wmOfUnit(id)), hist: Array.isArray(U.hist) ? U.hist.slice(-30).map(x => Math.round(+x * 100) / 100) : [] }; });
   const ords = S ? S.orders.map(o => ({ no: o.no, kind: o.kind, kindName: gKind[o.kind], id: o.id, name: gsNameOf(o.id), n: o.n, px: o.px, hold: o.hold, day: o.day })) : [], onotes = S ? S.notes.splice(0) : [];
   return { notes: sy.lines.concat(onotes), orders: ords, list, index: { v: gsIndex(house) }, halt: gHalt(g, day, t), rule: `集團的股票：價格由這個世界的買賣和經濟決定。每人持股沒有上限、壹天買賣最多 ${C.dayVolPct}%、每天漲跌停 ±${C.dayLim}%。` };
 }

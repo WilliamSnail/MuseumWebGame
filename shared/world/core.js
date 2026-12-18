@@ -248,11 +248,16 @@ export function wmFix(house) {
   if (!wuBox(house)) return null;
   const m = wuBox(house.mk) ? house.mk : (house.mk = {});
   m.day = wdDayOk(m.day) ? m.day : null; m.c = Number.isFinite(+m.c) ? whClamp(+m.c, -1, 1) : 0;
-  for (const k of ["b", "p", "f", "g"]) if (!wuBox(m[k])) m[k] = {};
-  for (const d of WORLD_MARKETS) m.b[d.id] = Number.isFinite(+m.b[d.id]) ? whClamp(+m.b[d.id], -1, 1) : 0;
+  for (const k of ["b", "p", "f", "g", "e"]) if (!wuBox(m[k])) m[k] = {};
+  for (const d of WORLD_MARKETS) { m.b[d.id] = Number.isFinite(+m.b[d.id]) ? whClamp(+m.b[d.id], -1, 1) : 0; m.e[d.id] = Number.isFinite(+m.e[d.id]) ? whClamp(+m.e[d.id], -1, 1) : 0; }
   return m;
 }
 export const wmB = (house, id) => { const m = house && wuBox(house.mk) ? house.mk : null; return m && Number.isFinite(+m.b[id]) ? +m.b[id] : 0; };
+// 拚經濟推出去的累積值（−1～1）和它讓集團股基本價動了幾 %（壹位小數）。house.mk.e 只有 wmTick 寫
+export const wmE = (house, id) => { const m = house && wuBox(house.mk) && wuBox(house.mk.e) ? house.mk.e : null; return m && Number.isFinite(+m[id]) ? whClamp(+m[id], -1, 1) : 0; };
+export const wmEconPct = (house, id) => { const K = wmCfg() && wmCfg().econ; return K ? Math.round(K.grpW * wmE(house, id) * 1000) / 10 : 0; };
+// 拚經濟頁、財報用：動到門檻以上的市場 [{ id, name, pct }]，動最多的在前
+export function wmEconList(house) { const K = wmCfg() && wmCfg().econ; if (!K) return []; return WORLD_MARKETS.map(d => ({ id: d.id, name: d.name, pct: wmEconPct(house, d.id) })).filter(x => Math.abs(x.pct) >= K.show).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)); }
 export const wmTotal = house => WORLD_MARKETS.length ? WORLD_MARKETS.reduce((a, d) => a + wmB(house, d.id), 0) / WORLD_MARKETS.length : 0;
 // 真實市場昨天到今天的漲跌（%）：anchor 那個市場的館外股平均。沒有價就 0
 function wmReal(m, px, anchor, cats) {
@@ -272,6 +277,7 @@ export function wmTick(house, day, px) {
   for (let i = gap - 1; i >= 0; i--) {
     const dd = whAddDays(day, -i); m.c = whClamp(C.common * m.c + C.commonSd * wmGauss(dd + "|common") + (i === 0 && ep ? whClamp(+ep.c || 0, -0.2, 0.2) : 0), -1, 1);
     for (const d of WORLD_MARKETS) m.b[d.id] = Math.round(Math.tanh((1 - d.kappa) * m.b[d.id] + (i === 0 ? real[d.id] * d.beta * C.amp + whClamp(+epV[d.id] || 0, -0.2, 0.2) : 0) + d.rho * m.c + d.sd * wmGauss(dd + "|" + d.id) * 0.5) * 1000) / 1000;
+    const K = C.econ; if (K) for (const d of WORLD_MARKETS) m.e[d.id] = Math.round(whClamp(m.e[d.id] * (1 - K.decay) + (i === 0 && ep ? whClamp(+epV[d.id] || 0, -0.2, 0.2) + whClamp(+ep.c || 0, -0.2, 0.2) : 0), -1, 1) * 1000) / 1000; // 拚經濟另外記的累積值：沒人拚就慢慢退
   }
   for (const s of OUT_STOCKS) { const p = +(px && px[s.id]); if (p > 0) m.p[s.id] = p; }
   m.g = m.f; m.f = {}; m.day = day;
@@ -580,7 +586,7 @@ export function whCard(house, day) {
   const avg = us.length ? us.reduce((a, u) => a + whMult(house, u.id), 0) / us.length : 1;
   const un = [0, 0, 0, 0]; us.forEach(u => { un[{ calm: 0, stir: 1, uneasy: 2, turmoil: 3 }[statBandOf("unitUnrest", whUnrest(house, u.id))]]++; });
   const lw = wuBox(house.mk) && wuBox(house.mk.lw) && wuBox(house.mk.lw.b) ? house.mk.lw.b : null;
-  const mk = wuBox(house.mk) ? WORLD_MARKETS.map(d => { const v = statView("marketB", null, wmB(house, d.id)), pv = lw && Number.isFinite(+lw[d.id]) ? statView("marketB", null, +lw[d.id]) : null; return v ? { id: d.id, name: d.name, band: v.band, label: v.label, tone: v.tone, prev: pv ? pv.band : null } : null; }).filter(Boolean) : []; // 各市場景氣只給分級（決定 0121）
+  const mk = wuBox(house.mk) ? WORLD_MARKETS.map(d => { const v = statView("marketB", null, wmB(house, d.id)), pv = lw && Number.isFinite(+lw[d.id]) ? statView("marketB", null, +lw[d.id]) : null; return v ? { id: d.id, name: d.name, band: v.band, label: v.label, tone: v.tone, prev: pv ? pv.band : null, econ: wmEconPct(house, d.id) } : null; }).filter(Boolean) : []; // 各市場景氣只給分級（決定 0121）
   return { day: w.day, states, bands, unrestBands: un, markets: mk, marketSummary: wmSummary(mk), mood: w.mood ? { v: w.mood.v, band: statBandOf("crowdMood", w.mood.v) } : null, avgMult: Math.round(avg * 100) / 100, events: whNews(house, day || w.day, 7).map(e => ({ day: e.day, text: e.text })).concat(wtNews(house, day || w.day, 7)) };
 }
 

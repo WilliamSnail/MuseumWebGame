@@ -31,7 +31,7 @@ function cardEl(c, v, can) {
     h("div", { class: "ec-meta" },
       h("span", null, U.pay, " ", h("b", null, wan(c.pend))),
       h("span", { class: "ec-odds" }, h("span", { class: "w1" }, U.odds1), U.odds, " ", h("b", null, c.odds + "%"), bar(c.odds)),
-      c.marketName ? h("span", { class: "ec-mk" }, U.push, "：", c.marketName) : null,
+      c.marketName ? h("span", { class: "ec-mk" }, U.push, "：", c.marketName, c.marketPct ? h("small", { class: c.marketPct > 0 ? "up" : "down" }, " " + sgn(c.marketPct)) : null) : null,
       h("span", { class: "ec-pick" }, btn(U.pick, e => { e.stopPropagation(); go(); }, "primary", { disabled: can ? null : true }))));
   return el;
 }
@@ -54,6 +54,7 @@ function runEl(v, e) {
     h("p", { class: "ec-pend" }, U.pend, " ", h("b", null, wan(r.pend))),
     top ? h("p", { class: "ec-risk" }, U.top) : h("p", { class: "ec-next" }, U.next, " ", h("b", null, r.nextOdds + "%"), bar(r.nextOdds), h("span", { class: "ec-np" }, U.nextPay, " ", h("b", null, wan(r.nextPend)))),
     top ? null : h("p", { class: "ec-risk" }, frozen ? U.frozen : risk),
+    !top && !frozen && v.me && r.stage + 1 === v.me.deepAt && !v.me.deepToday ? h("p", { class: "ec-snext" }, casFill(CAS_ECON.deepNext, { n: v.me.deepAt })) : null,
     r.perkText ? h("p", { class: "ec-perk" }, r.perkText) : null,
     h("div", { class: "ec-acts" },
       top ? null : btn(U.more, more, "ec-more", { disabled: busy || frozen ? true : null }),
@@ -98,12 +99,20 @@ function pane(o) {
     v.left > 0 ? null : h("p", { class: "ec-done" }, U.done),
     h("div", { class: "ec-cards" + (v.left > 0 ? "" : " spent") }, v.cards.map(c => cardEl(c, v, can))),
     say];
-  const me = v.me && v.me.best ? h("p", { class: "ec-me" }, casFill(CAS_ECON.meLine, { n: v.me.best, title: v.me.title }), v.me.streak > 1 ? "・" + casFill(CAS_ECON.meStreak, { n: v.me.streak }) : null) : null;
+  const me = v.me && v.me.best ? h("p", { class: "ec-me" }, casFill(CAS_ECON.meLine, { n: v.me.best }), v.me.streak > 1 ? "・" + casFill(CAS_ECON.meStreak, { n: v.me.streak }) : null) : null;
   const today = v.today ? h("p", { class: "ec-today" }, casFill(CAS_ECON.todayLine, v.today)) : null;
   return [
-    h("section", { class: "cas-sec ec" }, head, help, ...main, today, weekEl(v, e), me, o.houseLine()),
+    h("section", { class: "cas-sec ec" }, head, help, ...main, today, weekEl(v, e), outEl(v), me, o.houseLine()),
     o.sec("Yuga Bot 日報", ...o.reportNodes()),
   ];
+}
+
+// ---------- 拚經濟推到外面（集團股基本價 %；shared/world/core.js 的 wmEconList）----------
+const sgn = n => (n > 0 ? "+" : "−") + Math.abs(n) + "%";
+function outEl(v) {
+  if (!Array.isArray(v.outside)) return null;
+  return h("div", { class: "ec-out" }, h("b", null, CAS_ECON.outTitle),
+    v.outside.length ? [h("p", null, CAS_ECON.outLine, v.outside.map((x, i) => [i ? "、" : "", x.name, " ", h("span", { class: x.pct > 0 ? "up" : "down" }, sgn(x.pct))])), h("small", null, CAS_ECON.outNote)] : h("p", null, CAS_ECON.outNone));
 }
 
 // ---------- 動作 ----------
@@ -132,6 +141,7 @@ async function play(op, data) {
     else if (op === "stop") { e.end = { kind: "stop", amount: x.amount }; snd("coin"); }
     else snd("coin");
     if (x.rescued) { note("把莊家拚回來了！", "good"); snd("unlock"); }
+    if (ADDONS.casinoCelebrate) ADDONS.casinoCelebrate(x.ach); // 賭場成就、每週收藏（ui_casino.js 的 celebrate）
   });
   e.playing = false; casinoRefresh();
   return r;
