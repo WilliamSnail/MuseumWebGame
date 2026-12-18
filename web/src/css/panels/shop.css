@@ -94,3 +94,9 @@
 .shp-how summary { cursor: pointer; font-weight: 700; display: flex; align-items: center; gap: 6px; }
 .shp-how summary .ic, .shp-how summary .ic svg { width: 18px; height: 18px; }
 .shp-how ul { margin: 6px 0 0; padding-left: 1.4em; line-height: 1.6; }
+/* 手機直拿：4 個頁籤排一排（12-18，美術重審）。共用的 .nb-tab（board.css）左右留 18px、間隔 12px，加起來 407px，框只有 333px，「材料」掉到第二排。
+   只改兌換所：留白 10px、字距縮小、間隔 6px，約 308px 一排放得下，不用橫滑。高度照舊 40px。 */
+@media (max-width: 760px) and (orientation: portrait) {
+  .nb-shop .nb-tabs { flex-wrap: nowrap; gap: 6px; }
+  .nb-shop .nb-tabs .nb-tab { flex: none; padding: 0 10px; letter-spacing: .04em; }
+}
