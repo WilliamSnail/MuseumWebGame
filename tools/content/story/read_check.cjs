@@ -82,6 +82,10 @@ function checkBooks({ books, understand, reads }) {
 }
 
 // 每週內容的讀懂（FROM 起）：不放數字，see 要是那週到那天為止玩家看得到的字
+// 房間的線索只有當天進那間才看得到；漏看的人補不回，看懂翻的那一句也要放進公佈欄、書、前情或特展（12-18 劇情審查）
+const ROOM_ONLY = "see 的出處只在房間：漏看那天的人補不回，公佈欄、書、前情或特展也要帶這一句";
+// 這條規矩加之前就定稿的劇本：必寫句不改（改了要重讀），寫每日檔時把那句也放進公佈欄或書，checkWeeks 會查
+const ROOM_ONLY_OK = { "2026-W52": "12-18 以前定稿；d1 那句寫每日檔時也放公佈欄", "2026-W53": "12-18 以前定稿、等三幕重排；d1 那句寫每日檔時也放公佈欄" };
 function checkWeeks(files) {
   const errors = [], weeks = {};
   for (const [rel, d] of Object.entries(files || {})) {
@@ -89,14 +93,16 @@ function checkWeeks(files) {
     if (m && m[1] >= FROM) (weeks[m[1]] = weeks[m[1]] || {})[m[2]] = d;
   }
   for (const [w, days] of Object.entries(weeks)) {
-    let seen = "";
+    let seen = "", open = "";
     for (const n of Object.keys(days).sort()) {
-      const { understand, ...rest } = days[n] || {};
+      const { understand, ...rest } = days[n] || {}, { adds, ...outside } = rest;
       seen += plain(JSON.stringify(rest));
+      open += plain(JSON.stringify(outside));
       (understand || []).forEach(u => {
         const E = msg => errors.push(`${w}/d${n}.json 讀懂 ${u.id}：${msg}`);
         if (DIGIT.test(u.text || "")) E("看懂不放數字");
         if (!u.see || u.see.length < 4 || !seen.includes(u.see)) E("要寫 see：它翻的是這週到今天為止看得到的哪一句（照原字抄至少四個字）");
+        else if (!open.includes(u.see)) E(ROOM_ONLY);
       });
     }
   }
@@ -116,14 +122,16 @@ function checkScript(ledger, rows) {
   for (const [w, x] of Object.entries((ledger && ledger.extend && ledger.extend.weeks) || {})) {
     if (w < FROM || !x.script) continue;
     if (rows) errors.push(...newPieceErrors(w, x.script, rows));
-    let seen = "";
+    let seen = "", open = "";
     for (const d of Object.keys(x.script).filter(k => /^d[1-7]$/.test(k)).sort()) {
       const must = x.script[d].must || [];
       seen += must.filter(m => m.where !== "讀懂").map(m => m.text).join("\n");
+      open += must.filter(m => m.where !== "讀懂" && m.where !== "房間").map(m => m.text).join("\n");
       must.filter(m => m.where === "讀懂" && !/^[(（]/.test(m.text)).forEach(m => {
         const E = msg => errors.push(`extend.weeks.${w}.script.${d} 讀懂：${msg}`);
         if (DIGIT.test(m.text)) E("看懂不放數字");
         if (!m.see || m.see.length < 4 || !seen.includes(m.see)) E("要寫 see：它翻的是這週到今天為止哪一句必寫句（照原字抄至少四個字）");
+        else if (!open.includes(m.see) && !ROOM_ONLY_OK[w]) E(ROOM_ONLY);
       });
     }
   }
