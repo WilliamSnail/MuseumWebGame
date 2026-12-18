@@ -144,7 +144,7 @@ TA("budget-history：每天剩多少、這天進出、每個來源，最後印�
   const out = [], r = await budgetHistory(null, 30, x => out.push(x), [rep("2026-12-03", 970, -20, { econWin: 25, npcCrowdBudget: 5 }), rep("2026-12-02", 990, -10, { econWin: 10 }), { day: "2026-12-01", data: "{壞" }]);
   assert.strictEqual(r.rows.length, 2); assert.ok(out[0].includes("讀不出來"), "壞的日報照實說");
   assert.ok(out.some(l => l.startsWith("2026-12-02") && l.includes("博物館資金 990") && l.includes("-10") && l.includes("econWin -10")), out.join("|"));
-  assert.ok(out.some(l => l.includes("2 天") && l.includes("1,000 → 970") && l.includes("平均每天 -15")), out.join("|"));
+  assert.ok(out.some(l => l.includes("2 份日報") && l.includes("990 → 970") && l.includes("平均每天 -20")), out.join("|"));
   assert.strictEqual(r.tot.econWin, -35); assert.strictEqual(r.tot.npcCrowdBudget, 5);
 });
 Promise.all(later).then(() => { console.log(`${pass} passed, ${fail} failed（Firebase 的固定動作）`); process.exit(fail ? 1 : 0); });

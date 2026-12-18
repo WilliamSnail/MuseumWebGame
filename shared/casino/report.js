@@ -16,6 +16,7 @@ import { NPC_ROSTER } from "../npc/roster.js";
 import { npcCounters, npcNews } from "../npc/core.js";
 import { CAS_ECON_EV, casEconUpText } from "../world/econ_events.js";
 import { casFill } from "./core.js";
+import { casEconBudgetPct } from "./econ.js";
 
 export const CAS_REPORT = {
   title: "Yuga Bot 日報",
@@ -25,7 +26,7 @@ export const CAS_REPORT = {
   // 已知世界的池子（規劃 2.12）：每個來源讓池子變多少（正＝進已知世界）
   world: { npcGift: "邀旅客下地下的禮物（館友送給旅客）", govSweep: "稅收搬進公共機構的帳", cultureGift: "文化部資助", pLoan: "新借款（佩佩銀行借出）", pLoanBack: "館友還款（還給佩佩銀行）", pBankInt: "存款利息（佩佩銀行付）", pBond: "館債（佩佩銀行）", bondMove: "舊館債本金（莊家搬給佩佩銀行）", hdepIn: "莊家水位上繳（存進佩佩銀行）", hdepOut: "莊家領回存款", hdepInt: "佩佩銀行付莊家的存款利息", gbSweepH: "佩佩銀行盈餘（給莊家）", gbSweepB: "佩佩銀行盈餘（給博物館資金）", groupDeposit: "集團存進佩佩銀行", groupWithdraw: "集團從佩佩銀行領回", groupLoan: "集團向佩佩銀行借款", groupRepay: "集團還佩佩銀行", groupIntDep: "佩佩銀行付集團的存款利息", groupIntLoan: "集團付佩佩銀行的放款利息", groupBankLoan: "佩佩銀行向博物館資金借", groupBankRepay: "佩佩銀行還博物館資金", groupBankInt: "佩佩銀行付博物館資金的利息", gRaise: "集團增資（莊家買新股，錢進集團）", gBuy: "集團庫藏股（集團買回，錢給莊家）", gDiv: "集團股息（集團付）", stockBuy: "買股票（錢給海外）", mfIn: "申購館方基金（錢給海外）", mfOut: "館方基金贖回入帳（海外付）", stockSell: "賣股票（海外付）", stockRebase: "股票換比例的零頭", houseInvFix: "館方投資換比例校正（補莊家）", budgetInvFix: "館方投資換比例校正（補博物館資金）", bizTax: "營業稅（政府先拿）", dividend: "股息（海外付）", inMarket: "館內股的旅客散客買賣、造市商回補（跟已知世界）", entTax: "娛樂稅（政府先拿）", stockLevWin: "槓桿賺的", stockLevLoss: "槓桿賠的", fxaIn: "外資帳戶換外幣（籌碼給海外）", fxaOut: "外資帳戶換回籌碼（海外付）", worldLoan: "貸款給莊家", worldRepay: "莊家還貸款", grant: "文化部借款撥款", cultureRepay: "莊家還文化部借款", ticket: "參觀者門票（展廳主）", ticketBudget: "參觀者門票（博物館資金）", ticketMuseum: "參觀者門票（修繕基金）", npcArt: "旅客買畫、賣畫", npcTicketBudget: "NPC 的門票（博物館資金）", npcTicketMuseum: "NPC 的門票（修繕基金）", npcCrowdBudget: "散客的門票（博物館資金）", npcCrowdMuseum: "散客的門票（修繕基金）", npcFood: "NPC 在餐車花的", npcBj: "NPC 在牌桌花的", npcJob: "NPC 在委託櫃台花的", npcCellar: "NPC 在地下收藏庫花的", npcCraft: "NPC 在手作坊花的", houseInvestBuy: "莊家投資（買）", houseInvestSell: "莊家投資（賣）", budgetInvestBuy: "博物館資金投資（買）", budgetInvestSell: "博物館資金投資（賣）" },
   burn: { exchange: "換小獎", cultureRepay: "莊家還文化部借款", worldRepay: "莊家還已知世界貸款" },
-  flow: { fxaFee: "美股的美金手續費（換成籌碼）", fxaTax: "美股的美金稅款（換成籌碼）", fxaBack: "買美股沒用完的美金換回籌碼", taskChips: "每日任務的籌碼（博物館資金出）", taskWeek: "每週積分的獎（博物館資金出）", govSweep: "稅收搬進公共機構的帳", gStock: "集團股票（莊家當造市商）", gRaise: "集團增資（莊家買新股）", gBuy: "集團庫藏股（莊家收到買回的錢）", stockIn: "館內股票（莊家當對手盤）", stockLev: "槓桿（莊家當對手盤）", gLev: "集團股槓桿（莊家當對手盤）", bond: "債券", art: "旅客買畫、賣畫（莊家）", artAuction: "畫的拍賣", bankInt: "銀行利息", investFee: "館方投資的手續費", stockFee: "股票手續費", mfFee: "館方基金申購手續費", artFee: "拍賣手續費", stockTax: "股票證交稅", divTax: "股利所得稅", bizTax: "營業稅（店裡的花費）", entTax: "娛樂稅（門票）", npcArtBuy: "旅客買畫（莊家收到）", tax: "莊家稅", budgetLoan: "跟博物館資金借（莊家破產重開）", budgetFix: "博物館資金補撥給莊家（11-17 館債那期照新規定該由博物館資金付，一次性）", budgetRepay: "還博物館資金", bj: "21 點", pack: "免費和買來的大禮包", food: "餐車", loan: "借出去的錢", loanBack: "借款還回來（含逾期被扣）", econWin: "拚經濟成功（博物館資金撥來）", econLoot: "拚經濟被撈走的油水", econSea: "拚經濟沉到海底", job: "交委託", find: "地下撿到的" },
+  flow: { fxaFee: "美股的美金手續費（換成籌碼）", fxaTax: "美股的美金稅款（換成籌碼）", fxaBack: "買美股沒用完的美金換回籌碼", taskChips: "每日任務的籌碼（博物館資金出）", taskWeek: "每週積分的獎（博物館資金出）", govSweep: "稅收搬進公共機構的帳", gStock: "集團股票（莊家當造市商）", gRaise: "集團增資（莊家買新股）", gBuy: "集團庫藏股（莊家收到買回的錢）", stockIn: "館內股票（莊家當對手盤）", stockLev: "槓桿（莊家當對手盤）", gLev: "集團股槓桿（莊家當對手盤）", bond: "債券", art: "旅客買畫、賣畫（莊家）", artAuction: "畫的拍賣", bankInt: "銀行利息", investFee: "館方投資的手續費", stockFee: "股票手續費", mfFee: "館方基金申購手續費", artFee: "拍賣手續費", stockTax: "股票證交稅", divTax: "股利所得稅", bizTax: "營業稅（店裡的花費）", entTax: "娛樂稅（門票）", npcArtBuy: "旅客買畫（莊家收到）", tax: "莊家稅", budgetLoan: "跟博物館資金借（莊家破產重開）", budgetFix: "博物館資金補撥給莊家（11-17 館債那期照新規定該由博物館資金付，一次性）", budgetRepay: "還博物館資金", budgetRefill: "莊家滿了，補回博物館資金", bj: "21 點", pack: "免費和買來的大禮包", food: "餐車", loan: "借出去的錢", loanBack: "借款還回來（含逾期被扣）", econWin: "拚經濟成功（博物館資金撥來）", econLoot: "拚經濟被撈走的油水", econSea: "拚經濟沉到海底", job: "交委託", find: "地下撿到的" },
   gag: "對帳：差 1 枚，原因不明。",
   seaNote: "水面底下有人在數東西。",
 };
@@ -65,7 +66,7 @@ export function casBooksView(doc, full) {
   add(world, "worldGrow", casReportLabel("worldGrow", "world"), hm.worldGrow); add(world, "worldExpand", casReportLabel("worldExpand", "world"), hm.worldExpand);
   add(budget, "ticketBudget", R.houseMint.ticketBudget, hm.ticketBudget); add(museum, "ticketMuseum", R.houseMint.ticketMuseum, hm.ticketMuseum);
   for (const [k, pool] of Object.entries(CAS_BOOK_POOL)) add(pool === "budget" ? budget : pool === "gov" ? gov : museum, k, casReportLabel(k), fl[k]); // 池子自己的角度：flow 正＝進池子
-  add(budget, "econWin", R.flow.econWin, -(fl.econWin || 0)); add(budget, "investFee", "投資手續費", -(fl.investFee || 0)); add(budget, "budgetLoan", R.flow.budgetLoan, -(fl.budgetLoan || 0)); add(budget, "budgetFix", R.flow.budgetFix, -(fl.budgetFix || 0)); add(budget, "budgetRepay", R.flow.budgetRepay, -(fl.budgetRepay || 0)); // 這幾個動的是莊家（拚經濟撥款、投資手續費、借還），博物館資金在對面：反號
+  add(budget, "econWin", R.flow.econWin, -(fl.econWin || 0)); add(budget, "investFee", "投資手續費", -(fl.investFee || 0)); add(budget, "budgetLoan", R.flow.budgetLoan, -(fl.budgetLoan || 0)); add(budget, "budgetFix", R.flow.budgetFix, -(fl.budgetFix || 0)); add(budget, "budgetRepay", R.flow.budgetRepay, -(fl.budgetRepay || 0)); add(budget, "budgetRefill", R.flow.budgetRefill, -(fl.budgetRefill || 0)); // 這幾個動的是莊家（拚經濟撥款、投資手續費、借還），博物館資金在對面：反號
   const N = v => Math.round(+v) || 0;
   const out = { day: doc.day || null, bankroll: N(H.bankroll), budget: N(H.budget), museum: N(H.museum), gov: N(H.gov), sea: N(H.sea), world: H.world == null ? null : N(H.world), ext: H.ext == null ? null : N(H.ext), gb: H.gb == null ? null : N(H.gb),
     d: { bankroll: N(d.bankroll), budget: N(d.budget), museum: N(d.museum), gov: N(d.gov), sea: N(d.sea), world: N(d.world), ext: N(d.ext), gb: N(d.gb) }, top: { bankroll: top(bank), budget: top(budget), museum: top(museum), gov: top(gov), sea: [], world: top(world), ext: top(ext), gb: top(gbk) } };
@@ -149,6 +150,7 @@ export function casReportView(doc) {
   if (H.budget <= 0) bl.push(`博物館資金剩 ${rpN(H.budget)}。預算凍結中：拚經濟成功只撥平常的 ${NUM.casino.econ.freezeKeep}%。`);
   else {
     bl.push(`博物館資金剩 ${rpN(H.budget)}${first ? "" : `（這段時間 ${rpSign(d.budget)}）`}。`);
+    { const p = casEconBudgetPct(H); if (p < 100) bl.push(`低於 ${rpN(NUM.casino.econ.tightAt)}：拚經濟成功只撥平常的 ${p}%（決定 0202）。`); }
     if (!first && d.budget < 0) { const days = Math.floor(H.budget / (-d.budget / span)); bl.push(`照這個速度，大約還撐 ${rpN(days)} 天。`); }
   }
   secs.push({ t: "博物館資金（館方）", lines: bl });
@@ -244,7 +246,7 @@ export const CAS_FLOW_LINE = {
   fxaFee: ["ext", "budget"], fxaTax: ["ext", "gov"], fxaBack: ["ext", "players"],
   bj: ["house", "players"], pack: ["house", "players"], taskChips: ["budget", "players"], taskWeek: ["budget", "players"], food: ["house", "players"], loan: ["house", "players"], loanBack: ["house", "players"], job: ["house", "players"], find: ["house", "players"], econLoot: ["house", "players"], bankInt: ["house", "players"],
   gStock: ["house", "players"], gRaise: ["world", "house"], gBuy: ["world", "house"], gDiv: ["world", "players"], stockIn: ["house", "players"], stockLev: ["house", "players"], gLev: ["house", "players"], bond: ["house", "players"], art: ["house", "players"], artAuction: ["house", "players"], tax: ["house", "gov"], econSea: ["house", "sea"],
-  investFee: ["house", "budget"], budgetLoan: ["house", "budget"], budgetFix: ["house", "budget"], budgetRepay: ["house", "budget"], econWin: ["house", "budget"],
+  investFee: ["house", "budget"], budgetLoan: ["house", "budget"], budgetFix: ["house", "budget"], budgetRepay: ["house", "budget"], budgetRefill: ["house", "budget"], econWin: ["house", "budget"],
   stockFee: ["players", "budget"], mfFee: ["players", "budget"], artFee: ["players", "budget"], stockTax: ["players", "gov"], divTax: ["players", "gov"],
   bizTax: ["world", "gov"], entTax: ["world", "gov"], govSweep: ["gov", "world"],
   npcFood: ["world", "house"], npcBj: ["world", "house"], npcArtBuy: ["world", "house"], inMarket: ["world", "house"], grant: ["world", "house"], worldLoan: ["world", "house"], worldRepay: ["world", "house"], cultureRepay: ["world", "house"],

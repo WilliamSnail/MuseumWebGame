@@ -25,8 +25,15 @@ T("預算凍結：博物館資金 ≤ 0 時成功只撥 freezeKeep%，加起來�
   assert.ok(r.win && r.frozen); assert.strictEqual(r.amount, Math.floor(50 * C.winPer * C.freezeKeep / 100));
   assert.strictEqual(s.house.bankroll, b0 + r.amount); assert.strictEqual(s.house.budget, -r.amount); assert.strictEqual(sum(s), t0);
   assert.ok(r.lines.some(l => l.includes("預算凍結")));
+  // 12-18 起（決定 0202）：低於 tightAt 照「剩多少 ÷ tightAt」打折，最少 freezeKeep%；≥ tightAt 照舊
   s = fresh(G); s.house.budget = 1; r = G.casEconPlay(s.w, s.house, D1, seq(atR(G, 50), 0.3, 0.99));
-  assert.ok(r.win && !r.frozen && r.amount === 50 * C.winPer, "博物館資金還有壹點就照舊");
+  assert.ok(r.win && !r.frozen && r.tight === C.freezeKeep && r.amount === Math.floor(50 * C.winPer * C.freezeKeep / 100), "剩壹點：吃緊，撥 freezeKeep%");
+  assert.ok(r.lines.some(l => l.includes("吃緊") && l.includes(C.freezeKeep + "%")));
+  s = fresh(G); s.house.budget = C.tightAt / 2; r = G.casEconPlay(s.w, s.house, D1, seq(atR(G, 50), 0.3, 0.99));
+  assert.ok(r.win && r.tight === 50 && r.amount === Math.floor(50 * C.winPer / 2), "剩壹半：撥 50%");
+  s = fresh(G); s.house.budget = C.tightAt; r = G.casEconPlay(s.w, s.house, D1, seq(atR(G, 50), 0.3, 0.99));
+  assert.ok(r.win && !r.tight && r.amount === 50 * C.winPer, "到 tightAt 就照舊");
+  assert.strictEqual(G.casEconBudgetPct({ budget: C.budgetFloor }), 0); assert.strictEqual(G.casEconBudgetPct({ budget: C.tightAt * 0.9 }), 90);
   s = fresh(G); s.house.budget = -5; r = G.casEconPlay(s.w, s.house, D1, seq(atR(G, 20), 0));
   assert.ok(!r.win && !r.frozen && s.house.budget === -5, "失敗不受凍結影響");
   G.NUM.casino.econ.freezeKeep = 100; s = fresh(G); s.house.budget = -5; r = G.casEconPlay(s.w, s.house, D1, seq(atR(G, 50), 0.3, 0.99));
@@ -49,10 +56,10 @@ T("博物館資金、海底（決定 0056、0057）：成功從博物館資金�
   assert.ok(r.loot); assert.strictEqual(s.house.budget, b0); assert.strictEqual(s.house.sea, 0); assert.strictEqual(sum(s), t0);
   s = fresh(G); r = G.casEconPlay(s.w, s.house, D1, seq(atR(G, 50), 0.3, 0.99)); // 成功：海底不動
   assert.ok(r.win && s.house.sea === 0);
-  // 不夠也照拚，變成負的（只記帳，先不擋）
+  // 不夠也照拚，變成負的（只記帳，先不擋）；12-18 起低於 tightAt 照剩多少打折，最少 freezeKeep%（決定 0202）
   s = fresh(G); s.house.budget = 100;
   r = G.casEconPlay(s.w, s.house, D1, seq(atR(G, 40), 0, 0.99));
-  assert.ok(r.ok && r.win && s.house.budget === 100 - 40 * C.winPer);
+  assert.ok(r.ok && r.win && s.house.budget === 100 - Math.floor(40 * C.winPer * C.freezeKeep / 100));
   // 舊的莊家沒有 budget：補上；壞資料也補；破產重開不動博物館資金
   assert.strictEqual(G.casHouseFix({ v: 1, bankroll: 5 }, D1).house.budget, C.budgetStart);
   assert.strictEqual(G.casHouseFix({ v: 1, bankroll: 5, budget: "壞" }, D1).house.budget, C.budgetStart);

@@ -167,6 +167,10 @@ check("借款額度上限 ≤ 莊家壹開始的錢（壹個人借光不會讓�
       const Mk = C.worldDoc.market.econ, Gs = C.gstock, fee = (C.stock.feeOut && C.stock.feeOut.grp != null ? C.stock.feeOut.grp : C.stock.feePct), hc = Gs.healthW * Math.max(...Object.values(C.worldDoc.sectorCoef || {}).map(x => Math.abs(+x) || 0), 0), dayF = p => ((1 + Gs.marketW * p) * (1 + hc * p) * (1 + Mk.grpW * p) - 1) * 100, day = dayF(K.push.max), one = dayF(K.push.max / K.push.full), /* 健康值那項取最大的行業係數（科技）；12-18 晚補：原本漏算，壹個人其實是 1.8% 不是 1.33% */ cost = 2 * Gs.half * 100 + 2 * fee, art = Mk.artPct * K.push.max, top = dayF(1);
       check("拚經濟推外面：壹個人壹天推得動的集團股 < 買賣壹趟的成本；景氣和拚經濟都推到頂最多 ≤ 70%；畫價壹天最多 < 賣回少拿的", one < cost && top <= 70 && art < 100 - N.art.sellPct && K.push.downPeople >= 2, `壹個人 ${one.toFixed(2)}%、全館 ${day.toFixed(2)}%、成本 ${cost.toFixed(2)}%、累積最多 ${top.toFixed(0)}%；畫價壹天 ${art.toFixed(1)}%、賣回少拿 ${100 - N.art.sellPct}%`);
     }
+    { // 12-18 博物館資金回補（決定 0202）：莊家滿了先補回博物館資金，補到 refillTo；低於 tightAt 撥款照剩多少打折。tightAt 要低於 refillTo（不然補滿了還在打折），freezeKeep 是打折的底
+      const B = C.bankSplit || {}, E = C.econ;
+      check("博物館資金回補：refillPct 0～100；tightAt < refillTo ≤ 起始的兩倍；打折的底 freezeKeep 1～100", B.refillPct >= 0 && B.refillPct <= 100 && E.tightAt > 0 && E.tightAt < B.refillTo && B.refillTo <= 2 * E.budgetStart && E.freezeKeep >= 1 && E.freezeKeep <= 100, `refillPct ${B.refillPct}%、tightAt ${E.tightAt}、refillTo ${B.refillTo}、freezeKeep ${E.freezeKeep}%`);
+    }
     check("拚經濟卡：每關成功率 ≤ 95%、單次撥款上限 ≤ 博物館資金起始的 5%", K.tiers.every(t => t.p1 <= 95 && t.q.length >= K.stages - 1 && t.q.every(q => q <= 95)) && K.runCap <= E.budgetStart * 0.05, `runCap ${fmt(K.runCap)}`);
     check("拚經濟卡：失敗沉到海底的上限跟舊的壹樣（油水壹天最多不變）", K.sinkR <= E.winAbove, `sinkR ${K.sinkR}、舊的失敗最多 r=${E.winAbove}`);
     check("拚經濟卡：推市場景氣壹天最多 ≤ 0.1、壹週好壞推共同因子 ≤ 0.05、往下推至少 3 人", K.push.max <= 0.1 && K.week.cPush <= 0.05 && K.push.downPeople >= 3 && K.week.good > K.week.bad, `push ${K.push.max}、cPush ${K.week.cPush}、downPeople ${K.push.downPeople}`);

@@ -514,8 +514,8 @@ async function budgetHistory(db, days, log = console.log, docs = null) {
     rows.push(v); log(`${v.day}　博物館資金 ${fmt(v.budget)}　這天 ${sg(v.d.budget)}　${(v.all.budget || []).map(x => x.k + " " + sg(x.n)).join("、") || "（沒有進出）"}`);
   }
   if (!rows.length) { log("沒有日報"); return { rows, tot }; }
-  const sum = rows.reduce((a, v) => a + (+v.d.budget || 0), 0);
-  log(`\n${rows.length} 天（${rows[0].day}～${rows[rows.length - 1].day}）：博物館資金 ${fmt(rows[0].budget - rows[0].d.budget)} → ${fmt(rows[rows.length - 1].budget)}，平均每天 ${sg(sum / rows.length)}`);
+  const a = rows[0], z = rows[rows.length - 1], span = Math.max(1, rows.length - 1); // 從第壹份日報的餘額算起（第壹份的「這天」可能是開帳，不算進平均）
+  log(`\n${rows.length} 份日報（${a.day}～${z.day}）：博物館資金 ${fmt(a.budget)} → ${fmt(z.budget)}，平均每天 ${sg((z.budget - a.budget) / span)}`);
   log("每個來源合計（正＝進博物館資金）：" + Object.entries(tot).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([k, n]) => `${k} ${sg(n)}`).join("、"));
   return { rows, tot };
 }

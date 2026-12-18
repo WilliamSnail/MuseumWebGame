@@ -42,6 +42,15 @@ T("每天壹次：舊館債本金搬一次（莊家 → gb）；莊家超過水�
   const h = Math.floor(10000000 * S.sweepHousePct / 100); assert.strictEqual(s.h.budget - bud0, 10000000 - h); assert.strictEqual(s.h.gb.inc, 0); assert.strictEqual(inv(G, s), t0); assert.ok(G.gbDaily(s.h, add(D0, 1)) === false, "同壹天不重做"); void gbc0;
   s.h.gb.mig = 1; const b1 = s.h.bankroll; G.gbDaily(s.h, add(D0, 2)); assert.strictEqual(s.h.bankroll, S.hdepW, "莊家壓在水位（多的存進 gb）"); void b1;
 });
+T("莊家超過水位的先補回博物館資金（補到 refillTo），剩的才存進 gb；refillPct 0 ＝ 不補；守恆（決定 0202）", G => {
+  const S = G.NUM.casino.bankSplit, s = mk(G); s.h.gb.mig = 1; s.h.gb.inc = 0; s.h.gb.day = null; s.h.bankroll = S.hdepW + 100000000; s.h.budget = S.refillTo - 30000000; const t0 = inv(G, s), hd0 = s.h.gb.hdep;
+  G.gbDaily(s.h, add(D0, 1));
+  assert.strictEqual(s.h.budget, S.refillTo, "補到 refillTo"); assert.strictEqual(s.h.gb.hdep - hd0, 70000000, "剩的存進 gb"); assert.strictEqual(s.h.bankroll, S.hdepW); assert.strictEqual(s.h.led.flow.budgetRefill, -30000000); assert.strictEqual(inv(G, s), t0);
+  const s2 = mk(G); s2.h.gb.mig = 1; s2.h.gb.inc = 0; s2.h.gb.day = null; s2.h.bankroll = S.hdepW + 100000000; s2.h.budget = 100; G.gbDaily(s2.h, add(D0, 1));
+  assert.strictEqual(s2.h.budget, 100 + Math.floor(100000000 * S.refillPct / 100), "博物館資金差很多：照 refillPct 補");
+  G.NUM.casino.bankSplit.refillPct = 0; const s3 = mk(G); s3.h.gb.mig = 1; s3.h.gb.inc = 0; s3.h.gb.day = null; s3.h.bankroll = S.hdepW + 100000000; s3.h.budget = 100; G.gbDaily(s3.h, add(D0, 1));
+  assert.strictEqual(s3.h.budget, 100, "refillPct 0 不補"); G.NUM.casino.bankSplit.refillPct = 100;
+});
 T("莊家缺錢（低於 hdepLow）才能領回 hdep，每天最多多餘現金的 hdepOutPct%；領回後守恆", G => {
   const S = G.NUM.casino.bankSplit, s = mk(G, 1000000000); s.h.gb.hdep = 500000000; s.h.bankroll = 1000000; const t0 = inv(G, s); G.gbDaily(s.h, add(D0, 1));
   assert.ok(s.h.bankroll > 1000000 && s.h.bankroll <= 1000000 + Math.floor(1000000000 * S.hdepOutPct / 100) + 10000000); assert.ok(s.h.gb.hdep < 500000000); assert.strictEqual(inv(G, s), t0);

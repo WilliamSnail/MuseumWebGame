@@ -18,6 +18,19 @@ import { CAS_FX_TEXT, casFxMul, casFxPolicy, casFxPolicyOn } from "./gdp.js";
 import { CAS_ECON } from "./text.js";
 import { casFill, casNum } from "./core.js";
 import { RNG } from "../core/logic_base.js";
+// 博物館資金夠不夠：撥款是平常的幾 %（決定 0202）。≤ budgetFloor 撥 0；≥ tightAt 撥 100；中間照「剩多少 ÷ tightAt」，最少 freezeKeep（≤ 0 就是舊的凍結）
+// 給 day：壹天只算壹次（那天第壹筆撥款時的值，記在 house.ecbp），同壹天先拚、後拚的人打壹樣的折；lock 才寫（畫面只讀）
+export function casEconBudgetPct(house, day, lock) {
+  const L = house && house.ecbp; if (day && L && L.day === day && Number.isFinite(+L.p)) return +L.p;
+  const p = casEconBudgetPctNow(house); if (day && lock && house) house.ecbp = { day, p };
+  return p;
+}
+function casEconBudgetPctNow(house) {
+  const C = NUM.casino.econ, b = Math.floor(+(house && house.budget) || 0);
+  if (b <= C.budgetFloor) return 0;
+  if (!(C.tightAt > 0) || b >= C.tightAt) return 100;
+  return Math.max(Math.min(100, C.freezeKeep), Math.floor(100 * Math.max(0, b) / C.tightAt));
+}
 
 const ecBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 const ecNum = (v, d = 0) => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : d);
@@ -58,10 +71,11 @@ export function casEconPlay(w, house, day, rnd = RNG) {
   // 景氣和政策的影響（11-14，規劃 2.7 節）：成功的撥款 × 景氣倍率（±10%）× 還有效的政策（多或少一成）
   if (x.win) { x.amount = Math.floor(x.amount * casFxMul(house) * casFxPolicy(house, day, "econ")); out.amount = x.amount; }
   // 預算凍結（翊文 11-13 同意方向，規劃 2.6 節）：博物館資金用完（≤ 0）的時候，成功也只撥平常的 freezeKeep%，不再把錢印出來
-  const frozen = house.budget <= 0 && C.freezeKeep < 100;
+  // 12-18 起（決定 0202）：低於 tightAt 就照剩多少打折（casEconBudgetPct），≤ 0 是舊的凍結
+  const pct = x.win ? casEconBudgetPct(house, day, true) : casEconBudgetPct(house), frozen = pct < 100 && house.budget <= 0, tight = pct < 100 && !frozen;
   const dead = x.win && house.budget <= C.budgetFloor; // 博物館資金低到硬下限：完全不撥款（不再欠館方更多）
   if (dead) { x.amount = 0; out.amount = 0; out.frozen = true; out.dead = true; }
-  else if (x.win && frozen) { x.amount = Math.floor(x.amount * C.freezeKeep / 100); out.amount = x.amount; out.frozen = true; }
+  else if (x.win && pct < 100) { x.amount = Math.floor(x.amount * pct / 100); out.amount = x.amount; out.frozen = frozen; out.tight = tight ? pct : 0; }
   if (x.win) {
     casHouseMove(house, "econWin", x.amount);
     house.budget -= x.amount; // 從博物館資金撥過來
@@ -73,6 +87,7 @@ export function casEconPlay(w, house, day, rnd = RNG) {
     lines.push(casFill(CAS_ECON.okLine, { policy: CAS_ECON.policies[x.policy] }), casFill(CAS_ECON.okHouse, { n: casNum(x.amount) }));
     if (dead) lines.push(CAS_ECON.okDead);
     else if (frozen) lines.push(CAS_ECON.okFrozen);
+    else if (tight) lines.push(casFill(CAS_ECON.okTight, { p: pct }));
     if (fx) lines.push(`政策效果：${CAS_FX_TEXT[fx]}，到明天。`);
     if (x.ticketRoll && w.pk && w.pk.opened > 0) { w.tickets += 1; out.ticket = true; lines.push(CAS_ECON.okTicket); } // 舊的：要先開過今天的大禮包
     if (before < 0 && house.bankroll >= 0) { out.rescued = true; e.rescues++; lines.push(CAS_ECON.okRescue, CAS_ECON.okRescueSub); }
