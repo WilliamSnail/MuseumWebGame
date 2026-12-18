@@ -147,10 +147,11 @@ const BANK_ALIAS = { 財報: "report", 金流: "cash", 經濟: "flow", 股票: "
         3: { scene: sc("s-dev-three", "測試參", { duty: true, beats: [{ text: "最後壹幕。" }, { ask: [{ label: "答應" }, { label: "不答應" }], record: true }, { text: "記下來了。" }] }) } } } }, fallback: {}, spare: {} };
       S.setSceneDevLib(lib); P.scenes = {};
       if (arg === "glass") P.scenes["s-dev-one"] = { day: t, at: mon, plate: "blank" };
+      if (arg === "duty") P.scenes["s-dev-three"] = { day: t, at: mon, duty: true };
       if (arg === "shelf" || arg === "blank") P.scenes["s-dev-one"] = { day: t, at: mon, plate: "blank" };
       if (arg === "shelf") { go("origin", {}, { action: false }); return; }
       go("lobby", {}, { action: false });
-      if (arg !== "blank") setTimeout(() => S.playScene(lib, Q.sceneById(lib, t, arg === "glass" ? "s-dev-two" : "s-dev-one")), 400);
+      if (arg !== "blank" && arg !== "duty") setTimeout(() => S.playScene(lib, Q.sceneById(lib, t, arg === "glass" ? "s-dev-two" : "s-dev-one")), 400);
       return;
     }
     if (screen === "route") { go("lobby", {}, { action: false }); setTimeout(() => routePreview(arg), 300); return; }

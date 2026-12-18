@@ -383,7 +383,7 @@ function galleryHoliday() {
 }
 
 // ---------- 展廳：展台裝飾、館主名牌 ----------
-const myName = () => { const n = (UI.net && NET.me && NET.me.nick) || ""; return n ? (ADDONS.plateNick ? ADDONS.plateNick(n) : n) : "這間博物館"; }; // 館主＝帳號（登入的暱稱）；幕裡名牌空了就是空的（12-18，只在自己畫面）
+const myName = () => { const n = (UI.net && NET.me && NET.me.nick) || ""; return n ? (ADDONS.plateNode ? ADDONS.plateNode(n) : n) : "這間博物館"; }; // 館主＝帳號（登入的暱稱）；幕裡名牌空了就是空的（12-18，只在自己畫面）
 function hallAddon(root, room) {
   if (!P) return;
   const stand = wornDeco(P, "stand"), frame = wornDeco(P, "frame");
