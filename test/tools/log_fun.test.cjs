@@ -1,10 +1,11 @@
 // 好不好玩審查的日誌檢查（翊文 12-18：「好不好玩都要審查」；tools/check/log_lib.cjs 的 funNeeded）
 // node test/tools/log_fun.test.cjs（npm test 也會跑）
-const assert = require("assert"), fs = require("fs"), path = require("path"), os = require("os");
+const assert = require("assert"), fs = require("fs"), path = require("path");
+const { tmpDir } = require("../tmp_dir.cjs");
 const L = require("../../tools/check/log_lib.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "logfun-")), ydir = path.join(dir, "2026");
+const dir = tmpDir("logfun-"), ydir = path.join(dir, "2026");
 fs.mkdirSync(ydir);
 const mk = (day, type, scope, extra = "") => {
   const f = path.join(ydir, `${day.slice(5)}_翊文_測試.md`);
@@ -31,6 +32,5 @@ T("doc:new 的 fun 欄會變成那一行，而且過得了檢查", () => {
   const f = path.join(ydir, "12-19_翊文_文.md"); fs.writeFileSync(f, t);
   assert.strictEqual(L.check(f).length, 0, L.check(f).join("\n"));
 });
-fs.rmSync(dir, { recursive: true, force: true });
 console.log(`好不好玩審查的日誌檢查：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
