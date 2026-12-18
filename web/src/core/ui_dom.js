@@ -52,7 +52,9 @@ export const holdFor = ms => new Promise(r => setTimeout(r, ms)); // 要讓人�
 export function later(fn, ms) { const t = setTimeout(fn, ms); UI.timers.push(t); return t; }
 export function every(fn, ms) { const t = setInterval(fn, ms); UI.timers.push(t); return t; }
 export function clearTimers() { UI.timers.forEach(t => { clearTimeout(t); clearInterval(t); }); UI.timers = []; UI.cleanup.forEach(f => { try { f(); } catch (e) { /* 已經拿掉了 */ } }); UI.cleanup = []; }
-export const note = (text, tone, ms, action) => FX.toast(text, { tone, ms: Math.max(ms || 0, 6500, 2600 + String(text).length * 90), action }); // action：{ label, run }，toast 上多一顆按鈕（例如「去看看」）。提示壹律至少 6.5 秒，字越多留越久（翊文 11-08：「你一天內掉太多理智了」這種說明太快消失，至少要 6 秒）
+// 看畫面用的網址（開發版、帶 #畫面）不跳提示和通知卡：不然每張圖都要先關掉壹堆舊通知（翊文 12-18）。要看提示：網址加 &notice，或用 #toast
+export const quietNotices = () => !!import.meta.env.DEV && typeof location !== "undefined" && location.hash.length > 1 && !/^#toast/.test(location.hash) && !/[?&#]notice\b/.test(location.search + location.hash);
+export const note = (text, tone, ms, action) => quietNotices() ? null : FX.toast(text, { tone, ms: Math.max(ms || 0, 6500, 2600 + String(text).length * 90), action }); // action：{ label, run }，toast 上多一顆按鈕（例如「去看看」）。提示壹律至少 6.5 秒，字越多留越久（翊文 11-08：「你一天內掉太多理智了」這種說明太快消失，至少要 6 秒）
 export const bankSay = r => { ((r && r.bankNotes) || []).forEach(t => note(t, "good")); return r; }; // 伺服器回提示（利息、成交、跟單抽成…）的同時就從錢包拿掉：拿到銀行回應的畫面要叫這個（賭場面板是荷官自己說）
 export const snd = (n, a) => FX.sound.play(n, a);
 // 整點鐘聲（11-16）：每 15 秒看台灣時間，剛跨過整點就滴答、再敲 12 小時制的鐘點下。所有畫面都響（音量、靜音照舊）；剛開遊戲不補敲、分頁在背景不敲
