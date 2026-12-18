@@ -100,5 +100,12 @@ T("每天上線前試讀（12-18）：W52 起每天三位分數、不到 7 分�
   ];
   if (ok.every(Boolean)) pass++; else { fail++; console.log("✗ 佩佩克蘇魯：整週沒佩佩不擋、克蘇魯本人的名字擋、題本數天數：", ok); }
 }
+{
+  const { READER_BRIEF, briefText, SCRIPT_READERS, DAY_READERS, PLAIN_READER } = require("../../tools/content/story/read_check.cjs");
+  const all = [...SCRIPT_READERS, ...DAY_READERS, PLAIN_READER];
+  const txt = briefText(SCRIPT_READERS);
+  const ok = all.every(n => READER_BRIEF[n]) && txt.includes("6 分以下") && txt.includes("不評「該不該有」") && txt.includes("佩佩克蘇魯") && SCRIPT_READERS.every(n => txt.includes("- " + n + "："));
+  if (ok) pass++; else { fail++; console.log("✗ 讀者說明：每位讀者都有、共同規矩寫進去"); }
+}
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
