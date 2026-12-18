@@ -238,16 +238,17 @@ function roomTaskBar() {
     document.body.append(el);
   }
   const t = pend[0] || got[0], n = taskCount(P, W, t), tgt = taskTarget(t, W);
-  const text = pend.length
-    ? `這裡有任務：${taskText(t, W)}（${n}／${tgt}）${pend.length > 1 ? `　還有 ${pend.length - 1} 個` : ""}`
-    : `完成 +${taskPts(t) || 0} 分${got.length > 1 ? `（共 ${got.length} 個）` : ""}・到任務板領獎勵`;
+  // 字拆兩段：前段太長時用「…」收，後段（進度、還有幾個）一定排得出來（手機只排一行，12-18）
+  const head = pend.length ? `這裡有任務：${taskText(t, W)}` : `完成 +${taskPts(t) || 0} 分${got.length > 1 ? `（共 ${got.length} 個）` : ""}・到任務板領獎勵`;
+  const tail = pend.length ? `（${n}／${tgt}）${pend.length > 1 ? `　還有 ${pend.length - 1} 個` : ""}` : "";
+  const text = head + tail;
   const gl = t.giver && t.says && t.giver !== "yuga" ? `${giverName(t.giver)}：${state === "done" && t.done ? t.done : t.says}` : "", gid = gl ? t.giver : ""; // 交代人在這個房間多說壹句（Yuga 的話荷官在賭場自己說）
   const key = state + "|" + text + "|" + gl;
   if (el.dataset.k !== key || el.dataset.room !== room) {
     el.dataset.k = key; el.dataset.room = room;
     el.className = "rtk " + state;
     el.replaceChildren(
-      h("button", { type: "button", class: "rtk-main", onClick: () => PANELS.today && PANELS.today() }, icon(state === "done" ? "check" : "scroll"), h("span", { class: "rtk-col" }, h("span", { class: "rtk-t" }, text), gl ? h("small", { class: "rtk-g" }, giverTap(h("b", null, giverName(gid)), gid), gl.slice(giverName(gid).length)) : null), h("span", { class: "rtk-go", "aria-hidden": "true" }, "任務板 →")),
+      h("button", { type: "button", class: "rtk-main", onClick: () => PANELS.today && PANELS.today() }, icon(state === "done" ? "check" : "scroll"), h("span", { class: "rtk-col" }, h("span", { class: "rtk-t" }, h("span", { class: "rtk-h" }, head), tail ? h("span", { class: "rtk-n" }, tail) : null), gl ? h("small", { class: "rtk-g" }, giverTap(h("b", null, giverName(gid)), gid), gl.slice(giverName(gid).length)) : null), h("span", { class: "rtk-go", "aria-hidden": "true" }, "任務板 →")),
       h("button", { type: "button", class: "rtk-x", "aria-label": "先關掉這條", title: "先關掉", onClick: () => { RT_SKIP[room + "|" + state] = day; el.hidden = true; } }, icon("close")));
   }
   el.hidden = false;
