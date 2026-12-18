@@ -262,6 +262,7 @@ const STEPS = [
   ["ES 模組接得上", ["test/esm_smoke.mjs"]],
   ["import／export 都對得上（沒有漏 import、ui_core 沒 import 後面的檔）", ["tools/check/check_imports.cjs"]],
   ["維護日誌的格式", ["tools/check/log_check.cjs"]],
+  ["好不好玩審查：新功能、平衡改到 shared／web 的日誌要有「好不好玩」那一行（12-18）", ["test/tools/log_fun.test.cjs"]],
   ["不准用 Write 新建維護日誌的 hook（.claude/settings.json，11-22）", ["test/tools/hook_log_write.test.cjs"]],
   ["維護日誌的標題自動修（log:fix，ship 上線前先跑，11-22）", ["test/tools/log_fix.test.cjs"]],
   ["館友證的來源檢查（登記表、白名單、passView、對外欄位雙向對得上；來源多了或拿掉了要擋，11-22）", ["test/tools/pass_sources.test.cjs", "tools/check/pass_sources.cjs"]],

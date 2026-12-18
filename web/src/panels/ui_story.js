@@ -568,6 +568,8 @@ function refreshTabFresh() {
 // counts：館藏、禁書的 [幾本, 沒讀幾本, 新的幾本]（ui_rooms_main.js 算好傳進來）
 export function originTabs(tab, counts = {}) {
   const sc = storyCounts();
+  // 手機上頁籤排一排、橫著滑（origin.css）：畫好後把選中的那個捲進來，不然選了「交談紀錄」回來會看不到它亮著（12-18）
+  requestAnimationFrame(() => { const bar = document.querySelector(".origin-tabs"), on = bar && bar.querySelector(".seg-btn.on"); if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - bar.offsetLeft - 24); });
   return h("div", { class: "seg big-tabs origin-tabs", role: "tablist", "aria-label": "書架的分類" }, ORIGIN_TABS.map(([id, name]) => {
     const c = counts[id] || sc[id] || [0, 0, 0];
     const b = h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "seg-btn tab-" + id + (id === tab ? " on" : ""), onClick: () => go("origin", { tab: id }, { action: false }) },

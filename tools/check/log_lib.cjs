@@ -12,6 +12,10 @@ const NAME_RE = /^(\d{2})-(\d{2})_([^_]+)_(.+)\.md$/; // 月-日_作者_主題.m
 // 日期：台灣時間寫到秒（2026-11-09 00:25:13，npm run now 印得出來）。這一天以前的舊日誌只有日期，照舊可以
 const DATE_RE = /^(\d{4}-\d{2}-\d{2})( \d{2}:\d{2}:\d{2})?$/;
 const TIME_FROM = "2026-11-09"; // 決定 0029
+// 好不好玩審查（翊文 12-18：「好不好玩都要審查」）：這天起，新功能、平衡改到 shared/ 或 web/ 的日誌，「怎麼確認的」要有一行「- 好不好玩：…」
+// 寫審查的結果（幾分、改了什麼），或「不適用：原因」（例如只改工具、看不到的程式）。做法：docs/操作/好不好玩審查.md
+const FUN_FROM = "2026-12-19", FUN_TYPES = ["新功能", "平衡"], FUN_RE = /^- 好不好玩：\s*\S.{3,}/m;
+const funNeeded = meta => { const d = String(meta.日期 || "").slice(0, 10); return d >= FUN_FROM && FUN_TYPES.includes(meta.類型) && Array.isArray(meta.範圍) && meta.範圍.some(p => /^(shared|web)\//.test(p)); };
 
 // 所有日誌檔：docs/維護日誌/年份/*.md（範本.md、README.md 不算）
 function listLogs() {
@@ -60,7 +64,8 @@ function check(file) {
   if (meta.作者 && nm && meta.作者 !== nm[3]) errs.push(`${rel}：作者「${meta.作者}」跟檔名的「${nm[3]}」對不上`);
   if (meta.範圍 && !Array.isArray(meta.範圍)) errs.push(`${rel}：範圍要寫成 [檔案, 檔案]`);
   for (const h of HEADINGS) if (!body.includes(h)) errs.push(`${rel}：少了標題「${h}」`);
+  if (funNeeded(meta) && !FUN_RE.test(body)) errs.push(`${rel}：${meta.類型}改到 shared／web，「怎麼確認的」要有一行「- 好不好玩：審查結果」或「- 好不好玩：不適用：原因」（docs/操作/好不好玩審查.md；doc:new 的 fun 欄）`);
   return errs;
 }
 
-module.exports = { ROOT, LOG_DIR, FIELDS, TYPES, STATES, HEADINGS, NAME_RE, DATE_RE, TIME_FROM, listLogs, parse, check };
+module.exports = { ROOT, LOG_DIR, FIELDS, TYPES, STATES, HEADINGS, NAME_RE, DATE_RE, TIME_FROM, FUN_FROM, funNeeded, listLogs, parse, check };
