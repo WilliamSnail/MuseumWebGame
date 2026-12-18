@@ -24,6 +24,7 @@ import { NET } from "../core/net_firebase.js";
 import { ADDONS, HOOKS, P, PANELS, SCREENS, freshMark, freshTag, go, markFreshNav, miniLayer, navTo, noteCured, persist, placard, ptNode, quirkHereBox, rerender, sanFlow, sanShort, sanWords, updateStatus } from "../core/ui_core.js"; import { $$, UI, btn, cicon, h, icon, later, note, snd, sndFile } from "../core/ui_dom.js";
 import { CAS_AUC } from "../../../shared/casino/auction.js";
 import { casebookView, clueNew, clueSync, understandView } from "../../../shared/story/clues.js";
+import { sceneCard, sceneTick } from "./ui_scene.js";
 import { voteTimes } from "../../../shared/story/vote.js";
 import { FRESH_KEY } from "../../../shared/core/fresh.js";
 import { overlay } from "./ui_board.js";
@@ -96,6 +97,7 @@ export function storyTick() {
   }
   const seen = clueSync(P, STORY_LIB, today); // 線索 → 你看懂了（集齊才有事件）
   if (seen.length) { seen.forEach(() => markFresh(P, "origin", FRESH_KEY.understood, UI.screen)); markFreshNav(); cards.push(...seen); persist(); }
+  if (warm) sceneTick(STORY_LIB); // 幕（12-18）：那天起進館就演，照順序補演
   if (warm && ev.some(e => e.type === "storyTask" && STORY_TASKS[e.task.kind] && STORY_TASKS[e.task.kind].chip)) settleChips(); // 賭場、銀行、餐車、參觀、送佩佩的任務做完了：去領籌碼（伺服器自己再看做過沒有）
   if (ev.length) {
     ev.forEach(e => { if (e.type === "storyBook") markFresh(P, "origin", "story:" + e.book.id, UI.screen); });
@@ -143,7 +145,8 @@ export function actDone(kind, key) {
   if (key != null) { const k = todayStr() + "|" + kind + "|" + key; if (actKeys.has(k)) return; actKeys.add(k); }
   if (storyAct(P, kind, todayStr())) { persist(); updateStatus(); }
 }
-ADDONS.actDone = actDone; // 公佈欄（ui_board.js）透過 ADDONS 叫，不 import 這支
+ADDONS.actDone = actDone;
+ADDONS.sceneCard = reader => sceneCard(STORY_LIB, reader); // 圖書館館藏書架上的「幕」（ui_rooms_main.js） // 公佈欄（ui_board.js）透過 ADDONS 叫，不 import 這支
 let settling = false;
 // 跟伺服器領籌碼：每日任務（賭場、銀行、餐車、參觀、送佩佩，壹天最多 2 個）和每週積分的籌碼、禮盒。博物館資金出，不夠就先不付，下次再領
 export async function settleChips(quiet) {
@@ -442,9 +445,9 @@ function reviewPane(m) {
     btn("到書架看", () => { m.close(); go("origin", { tab: "weekly", week: W.label }); }, "small"))), oldSeasons.map(l => h("li", null, h("span", { class: "sp-l-kind" }, l.kindText), h("b", null, `〈${l.name}〉`), h("small", null, `讀了 ${l.read}／${l.books} 本`),
     btn("到書架看", () => { m.close(); go("origin", { tab: "season" }); }, "small"))), past.map(w => {
     const lines = storyLines(P, w);
-    const read = w.books.filter(b => bookState(P, w, b) === "read").length;
+    const read = w.books.filter(b => bookState(P, w, b) === "read").length, all = shownBooks(w).length;
     return h("li", null, h("span", { class: "sp-l-kind" }, `${seasonName(seasonOf(w.label))}・${w.label}`), h("b", null, `〈${w.title}〉`),
-      h("small", null, `${lines.map(l => l.name).join("、")}・讀了 ${read}／${w.books.length} 本`),
+      h("small", null, `${lines.map(l => l.name).join("、")}・讀了 ${read}／${all} 本`),
       btn("到書架看", () => { m.close(); go("origin", { tab: "weekly", week: w.label }); }, "small"));
   }));
 }
@@ -544,7 +547,7 @@ function storyCounts() {
   const out = { mainline: [0, 0, 0], weekly: [0, 0, 0], season: [0, 0, 0], curate: ADDONS.curateCounts ? ADDONS.curateCounts() : [0, 0, 0], map: ADDONS.mapCounts ? ADDONS.mapCounts() : [0, 0, 0] };
   if (!on()) return out;
   const cur = curWeek();
-  allWeeks().forEach(w => w.books.forEach(b => {
+  allWeeks().forEach(w => shownBooks(w).forEach(b => {
     const st = bookState(P, w, b), c = out[tabOfBook(w, b)];
     if (!c || st === "locked") return;
     c[0]++; if (st === "open") c[1]++; if (storyFresh(w, b, st, cur)) c[2]++;
@@ -602,6 +605,9 @@ export function shelfRow(key, label, spines, extra) {
   draw();
   return box;
 }
+// 等某壹幕演完才有的書（12-18，shared/story/scenes.js）：鎖著時整本不出現（書架、目錄、讀了幾本都不算）
+const hiddenBook = (w, b) => !!(b.unlock && b.unlock.type === "scene") && bookState(P, w, b) === "locked";
+const shownBooks = w => w.books.filter(b => !hiddenBook(w, b));
 function spineFor(w, b, reader) {
   const st = bookState(P, w, b);
   const el = h("button", { type: "button", class: "spine story" + (st === "locked" ? " locked sealed" : "") + (st === "open" ? " lit" : "") + (b.ending ? " ending" : ""),
@@ -657,7 +663,7 @@ function casinoSpine(w, reader) {
 }
 // 一週（合訂本裡的一冊）：書的清單
 function weekVolume(w, reader) {
-  const items = w.books.map(b => {
+  const items = shownBooks(w).map(b => {
     const st = bookState(P, w, b);
     return h("li", null, h("button", { type: "button", class: "vol-book" + (st === "open" ? " unread" : ""), onClick: () => openStoryBook(w, b, reader) },
       h("span", null, `第 ${b.day} 天`), h("b", null, st === "locked" ? "（還打不開）" : `〈${b.title}〉`), st === "read" ? icon("check") : null));
@@ -680,7 +686,7 @@ export function storyShelf(tab, reader, params = {}) {
   const W = curWeek(), weeks = allWeeks();
   if (params.week) { const w = weeks.find(x => x.label === params.week); if (w) later(() => weekVolume(w, reader), 0); }
   if (tab === "weekly") {
-    const cur = W ? W.books.filter(b => tabOfBook(W, b) === "weekly").map(b => spineFor(W, b, reader)) : [];
+    const cur = W ? shownBooks(W).filter(b => tabOfBook(W, b) === "weekly").map(b => spineFor(W, b, reader)) : [];
     const cs = W ? casinoSpine(W, reader) : null; // 賭場集滿的小故事（領過週章才有）
     if (cs) cur.push(cs);
     const rows = [shelfRow("cur", W ? `本週〈${W.title}〉・第 ${W.dayNo} 天` : "本週", cur, "這週的書，每天 05:00 會多 1～2 本。")];
@@ -704,13 +710,13 @@ export function storyShelf(tab, reader, params = {}) {
   if (tab === "season") { // 季節線：一條線一排，新的在上面；過了那週還是可以補讀（決定 0037）
     const rows = seasonLines(P, weeks).reverse().map(l => shelfRow("season-" + l.id, `${l.name}${l.done ? "（走完了）" : ""}`, l.list.map(o => spineFor(o.w, o.b, reader))));
     const hol = [];
-    weeks.forEach(w => w.books.forEach(b => { if (kindOfBook(w, b) === "holiday") hol.push(spineFor(w, b, reader)); }));
+    weeks.forEach(w => shownBooks(w).forEach(b => { if (kindOfBook(w, b) === "holiday") hol.push(spineFor(w, b, reader)); }));
     if (!rows.length) rows.push(shelfRow("season", "季節", [], "壹年四季各壹條線，大約兩週壹本。第壹本寫好就會放在這裡。"));
     rows.push(shelfRow("holiday", "節日", hol, "節日那週的故事會放在這裡。")); // 節日的書排在季節線下面（11-22 翊文：季節和節日整合在壹塊）
     return rows;
   }
   const list = [];
-  weeks.forEach(w => w.books.forEach(b => { if (kindOfBook(w, b) === "main") list.push(spineFor(w, b, reader)); }));
+  weeks.forEach(w => shownBooks(w).forEach(b => { if (kindOfBook(w, b) === "main") list.push(spineFor(w, b, reader)); }));
   return [shelfRow(tab, "主線", list, "地下收藏庫的大謎團，壹章壹本。每週劇情走到主線的時候，這裡會多壹本。")];
 }
 
