@@ -23,6 +23,9 @@ const SCRIPT_PASS = 7, MIN_ROUNDS = 3; // 每週劇本每位至少 7 分；劇�
 const DAY_READS = "content/story/day_reads.json";
 const DAY_READERS = ["一般玩家", "漏看玩家", "流水帳讀者"];
 const DAY_FROM = "2026-12-19", DAY_PASS = 7; // 這天（W51 d6，翊文 12-18「明天就開始」）起的每日檔都要讀過；每位至少 7 分
+// 這天起每天玩家看到的字至少要有壹處「佩佩」（翊文 12-18「補回來，照建議」：初代每千字 17 次，W46～W51 剩 1～2 次，《有人》0.2）
+// 翊文又說「不壹定要每天，可以壹個禮拜三次之類的」：壹週至少三天有佩佩；寫到某天已經湊不到三天就擋那天
+const PEPE_FROM = "2026-12-21", PEPE_WORD = "佩佩", PEPE_DAYS = 3;
 const OWNERS = ["翊文", "Yuga"]; // 他們自己改的字以他們為準（AGENTS.md），記下認可就不用重讀；AI 不可以替他們記
 const ACTIONS = ["void", "mirror", "window", "beat", "hat", "codex", "cellar"]; // 跟 ui_rooms_main.js 的 BOOK_ACTIONS 對齊（測試會比）
 const BODY = /佩佩|腳跟|蹲|運動服|瓜子|帽/;
@@ -157,6 +160,17 @@ function dayReadErrors({ rows, reads, monday }) {
     if (low.length) E(`${low.join("、")}不到 ${DAY_PASS} 分：照讀者說的改今天的檔，再讀一次`);
     if (r.hash !== dayHash(dayRowsOf(rows, w, +d, date))) E("讀完以後這天的字改過了：再讀一次，用 --day-record 記");
   }
+  return errors.concat(pepeErrors({ rows, monday }));
+}
+// PEPE_FROM 起每週至少 PEPE_DAYS 天有佩佩出場；寫到第 d 天，已有的天數加剩下的天數湊不到就擋
+function pepeErrors({ rows, monday }) {
+  const errors = [], weeks = [...new Set(rows.filter(r => r.live && r.day).map(r => r.week))].sort();
+  for (const w of weeks) {
+    if (!monday(w) || monday(w) < PEPE_FROM) continue;
+    const written = [...new Set(rows.filter(r => r.week === w && r.live && r.day).map(r => r.day))].sort((a, b) => a - b), last = written[written.length - 1];
+    const have = written.filter(d => dayRowsOf(rows, w, d, dateOf(monday, w, d)).some(r => r.text.includes(PEPE_WORD))).length;
+    if (have + (7 - last) < PEPE_DAYS) errors.push(`${w}/d${last}：這週到今天只有 ${have} 天有佩佩出場，剩下的天湊不到 ${PEPE_DAYS} 天：今天放壹隻真的佩佩（樣子、心情、帽子），不要只寫「牠」（content/schedule/steps.md 第三節「佩佩要出場」）`);
+  }
   return errors;
 }
 const rd = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8"));
@@ -271,7 +285,7 @@ function scriptRecord(week, file, round, pairs) {
   return { errors: scriptReadErrors(s), apply: writeDraft(week, file, s) };
 }
 
-module.exports = { aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
+module.exports = { aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, PEPE_DAYS, pepeErrors, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
 if (require.main === module) {
   const argv = process.argv.slice(2), mode = argv[0];
   if (mode === "--packet") console.log("題本：" + packet(argv.slice(1)));
