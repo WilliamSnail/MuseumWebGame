@@ -58,7 +58,13 @@
 .rl-g.pull .rl-pullmark { opacity: .9; }
 .rl-coin { fill: url(#rlBrass); stroke: #4A2E10; stroke-width: 1.5; }
 .rl-coin-in { fill: none; stroke: rgba(74,46,16,.45); stroke-width: 1; }
-.rl-coin-t { fill: #3B2410; font-family: var(--serif); font-size: 20px; font-weight: 700; } /* 字級略過 */
+.rl-coin-line { fill: none; stroke: #5A3A14; stroke-width: .8; stroke-dasharray: 1.4 1.6; opacity: .75; }
+.rl-coin-t { fill: #3B2410; font-family: var(--serif); font-size: 18px; font-weight: 700; } /* 字級略過 */
+.rl-mini-bezel { stroke: #8A6422; stroke-width: 8; }
+.rl-mini-ring { fill: none; stroke: #C59B38; stroke-width: 44; }
+.rl-mini-needle { fill: url(#rlBrass); stroke: #4A2E10; stroke-width: 8; stroke-linejoin: round; }
+.rl-mini-hub { fill: #2A1D15; stroke: #C59B38; stroke-width: 8; }
+.rl-svg-mini.won .rl-mini-hub { fill: #C59B38; }
 .rl-face { fill: #FDE7A8; stroke: #3B2410; stroke-width: 1.5; stroke-linejoin: round; }
 .rl-dir { fill: #E8C66A; font-family: var(--serif); font-size: 17px; font-weight: 700; } /* 字級略過 */
 .rl-north { fill: #E8C66A; }
