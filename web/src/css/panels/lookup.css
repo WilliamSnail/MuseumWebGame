@@ -13,3 +13,23 @@
 @keyframes lk-fall { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: .85; } 100% { opacity: 0; transform: translateY(260%); } }
 .lk-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); background: linear-gradient(0deg, rgba(6, 4, 5, .7), transparent); }
 .lk-bar .btn { min-width: 120px; min-height: 48px; }
+/* 空玻璃（pencil）：鉛筆寫名字、敲壹下、多壹條縫 */
+.lk-pen { position: absolute; left: 33%; top: 26.2%; width: 34%; height: 3.4%; display: grid; place-items: center; transform: rotate(-2deg); color: #3A3A40; opacity: .88; white-space: nowrap; font-family: "KaiTi", "BiauKai", "DFKai-SB", "標楷體", serif; font-size: min(4.2cqw, 12cqw / var(--n)); clip-path: inset(0 100% 0 0); }
+.lk-pen b { font-weight: 400; letter-spacing: .08em; text-shadow: .4px .4px 0 rgba(58, 58, 64, .5), -.3px 0 0 rgba(58, 58, 64, .35); }
+.lk-pencil.write .lk-pen { animation: lk-write calc(var(--n) * .5s) steps(var(--n), end) forwards; }
+@keyframes lk-write { to { clip-path: inset(0 0 0 0); } }
+.lk-ring { position: absolute; left: 50%; top: 23.4%; width: 33%; aspect-ratio: 1; margin: -16.5% 0 0 -16.5%; border: 2px solid rgba(255, 255, 255, .7); border-radius: 50%; opacity: 0; pointer-events: none; }
+.lk-pencil.knock .lk-ring { animation: lk-ring .8s ease-out 1 forwards; }
+@keyframes lk-ring { from { opacity: .8; transform: scale(.9); } to { opacity: 0; transform: scale(1.35); } }
+.lk-pencil.knock .lk-frame { animation: lk-thud .3s ease-out 1; }
+@keyframes lk-thud { 0%, 100% { translate: 0 0; } 25% { translate: -2px 1px; } 55% { translate: 2px -1px; } 80% { translate: -1px 0; } }
+.lk-crack { position: absolute; inset: 0; pointer-events: none; }
+.lk-crack svg { width: 100%; height: 100%; }
+.lk-crack path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.lk-pencil.crack .lk-crack path { animation: lk-crack .9s ease-out forwards; }
+@keyframes lk-crack { to { stroke-dashoffset: 0; } }
+/* 點壹下跳到最後：動畫不演，直接停在結果 */
+.lk-layer.done .lk-frame, .lk-layer.done .lk-tag, .lk-layer.done .lk-pen, .lk-layer.done .lk-crack path, .lk-layer.done .lk-ring { animation: none !important; transition: none !important; }
+.lk-layer.done .lk-pen { clip-path: none; opacity: .88; }
+.lk-layer.done .lk-crack path { stroke-dashoffset: 0; }
+.lk-layer.done .lk-ring { opacity: 0; }

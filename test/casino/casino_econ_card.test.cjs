@@ -1,0 +1,196 @@
+// 拚經濟小遊戲「追加預算」（決定 0200）：node test/casino/casino_econ_card.test.cjs（npm test 也會跑）
+// 卡（排程的、常備的）、機率讀 NUM、每壹步守恆、追加中不動錢、爆掉沒有油水、不能重擲、每日上限、凍結、換日自動收手、
+// 換日結算（明天的政策、推市場景氣、壹人壹票、往下推要多人、週結果）、wmTick 吃推力、畫面資料、台詞不接卡名、簡單版還能用。
+const assert = require("assert");
+const { load } = require("../load_shared.cjs");
+let pass = 0, fail = 0;
+const T = (name, fn) => { const G = load(); try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } finally { G.setRng(null); } };
+const D1 = "2026-12-21", D2 = "2026-12-22"; // D1 是週壹
+const fresh = (G, day = D1) => { const w = G.casWalletFix(G.casWalletNew(), day); G.casEconFix(w, day); return { w, house: G.casHouseFix(G.casHouseNew(), day).house }; };
+const seq = (...xs) => { let i = 0; return () => xs[Math.min(i++, xs.length - 1)]; };
+const sum = s => s.house.budget + s.house.sea + s.house.bankroll + s.w.chips;
+const same = (a, b, m) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b), m); // 打包的陣列跟這裡的不同 realm
+const WIN = () => 0, LOSE = () => 0.999;
+const rOf = (G, r) => (r + 0.5) / (G.NUM.casino.econCard.sinkR + 1); // 讓沉的 r 剛好是某個整數
+
+T("今天的卡：排程寫的 3 張合格就用；不合格用常備卡（3 張不重複、同壹天壹樣）；市場照卡、沒寫照政策效果", G => {
+  const C = G.NUM.casino.econCard;
+  const pol = [{ title: "港口加開夜班", line: "碼頭的燈多亮了兩個小時。", fx: "tourism", market: "tourism" }, { title: "學校多壹間教室", line: "走廊盡頭多了壹扇門。" }, { title: "老街修屋頂", line: "工人在雨停的空檔爬上去。", fx: "cellar" }];
+  const a = G.casEconCards(D1, pol);
+  same(a.map(c => c.tier), C.tiers.map(t => t.key));
+  assert.ok(a.every(c => !c.stock));
+  same(a.map(c => c.market), ["tourism", C.push.fallback, C.fxMarket.cellar]);
+  const bad = G.casEconCards(D1, [pol[0], pol[1], { title: "這個標題超過了十四個字所以不合格的", line: "壹句" }]);
+  assert.ok(bad.every(c => c.stock), "有壹張不合格就整組用常備卡");
+  assert.strictEqual(new Set(bad.map(c => c.title)).size, 3);
+  same(G.casEconCards(D1, null), bad, "同壹天常備卡壹樣");
+  for (let i = 0; i < 30; i++) { const d = G.casAddDays(D1, i), c = G.casEconCards(d, null); assert.strictEqual(new Set(c.map(x => x.title)).size, 3, d); assert.ok(c.every(x => G.CAS_ECON.policies.includes(x.title))); }
+  assert.ok(!G.casEconCardOk({ title: "壹", line: "壹", market: "moon" }) && !G.casEconCardOk({ title: "壹", line: "壹", fx: "rich" }));
+});
+T("機率讀 NUM：第壹關照 p1，之後照這張卡的 q；超過關數是 0", G => {
+  const C = G.NUM.casino.econCard;
+  C.tiers.forEach((t, i) => { assert.strictEqual(G.casEconOdds(i, 1), t.p1); for (let s = 2; s <= C.stages; s++) assert.strictEqual(G.casEconOdds(i, s), Math.min(95, t.q[s - 2])); assert.strictEqual(G.casEconOdds(i, C.stages + 1), 0); });
+});
+T("開拚成功、追加成功：不動錢（只記在 w.ec.run）；撥款 ＝ a1 × 這張卡的倍數", G => {
+  const C = G.NUM.casino.econCard, s = fresh(G), t0 = sum(s), b0 = s.house.budget;
+  let r = G.casEconStart(s.w, s.house, D1, "u1", 2, null, WIN);
+  assert.ok(r.ok && r.win && r.stage === 1 && r.pend === C.tiers[2].a1); assert.strictEqual(sum(s), t0); assert.strictEqual(s.house.budget, b0);
+  r = G.casEconMore(s.w, s.house, D1, "u1", WIN);
+  assert.ok(r.ok && r.win && r.stage === 2 && r.pend === Math.floor(C.tiers[2].a1 * C.tiers[2].mult)); assert.strictEqual(sum(s), t0);
+  assert.strictEqual(s.w.ec.n, 1, "追加不算次數");
+});
+T("收手：博物館資金 → 莊家，守恆；記壹次成功；同壹次不能收兩次", G => {
+  const C = G.NUM.casino.econCard, s = fresh(G), t0 = sum(s), h0 = s.house.bankroll, b0 = s.house.budget;
+  G.casEconStart(s.w, s.house, D1, "u1", 1, null, WIN); G.casEconMore(s.w, s.house, D1, "u1", WIN);
+  const pend = Math.floor(C.tiers[1].a1 * C.tiers[1].mult), r = G.casEconStop(s.w, s.house, D1, "u1", LOSE);
+  assert.ok(r.ok && r.amount === pend && r.stage === 2);
+  assert.strictEqual(s.house.bankroll, h0 + pend); assert.strictEqual(s.house.budget, b0 - pend); assert.strictEqual(sum(s), t0);
+  assert.strictEqual(s.w.ec.wins, 1); assert.strictEqual(s.house.act.econWin, 1); assert.strictEqual(s.w.ec.run, null);
+  assert.ok(!G.casEconStop(s.w, s.house, D1, "u1", LOSE).ok, "不能再收壹次");
+  assert.ok(!G.casEconMore(s.w, s.house, D1, "u1", WIN).ok, "收手後不能追加");
+});
+T("追加爆掉：撥款沒下來、莊家沉 r × losePer 到海底、沒有油水、守恆；記爆掉", G => {
+  const E = G.NUM.casino.econ, s = fresh(G);
+  G.casEconStart(s.w, s.house, D1, "u1", 0, null, WIN);
+  const t0 = sum(s), sea0 = s.house.sea, chips0 = s.w.chips, b0 = s.house.budget;
+  const r = G.casEconMore(s.w, s.house, D1, "u1", seq(0.999, rOf(G, 20), 0));
+  assert.ok(r.ok && r.bust && !r.win && r.lost > 0);
+  assert.strictEqual(s.house.sea, sea0 + 20 * E.losePer); assert.strictEqual(s.w.chips, chips0, "爆掉沒有油水"); assert.strictEqual(s.house.budget, b0);
+  assert.strictEqual(sum(s), t0); assert.strictEqual(s.house.act.econBust, 1); assert.strictEqual(s.w.ec.run, null);
+});
+T("第壹關失敗：跟簡單版壹樣，沉到海底或撈到油水（同額），守恆", G => {
+  const E = G.NUM.casino.econ;
+  let s = fresh(G), t0 = sum(s), c0 = s.w.chips;
+  let r = G.casEconStart(s.w, s.house, D1, "u1", 1, null, seq(0.999, rOf(G, 10), 0));
+  assert.ok(r.ok && !r.win && r.loot === 10 * E.losePer && s.w.chips === c0 + r.loot && sum(s) === t0);
+  s = fresh(G); t0 = sum(s);
+  r = G.casEconStart(s.w, s.house, D1, "u1", 1, null, seq(0.999, rOf(G, 10), 0.999));
+  assert.ok(r.ok && !r.win && r.loot === 0 && r.sink === 10 * E.losePer && sum(s) === t0);
+});
+T("每日上限、還沒收手不能再開、壞的卡號什麼都不改", G => {
+  const E = G.NUM.casino.econ, s = fresh(G);
+  G.casEconStart(s.w, s.house, D1, "u1", 0, null, WIN);
+  const before = JSON.stringify([s.w, s.house]);
+  let r = G.casEconStart(s.w, s.house, D1, "u1", 1, null, WIN);
+  assert.ok(!r.ok && r.reason === G.CAS_ECON.cardBusy); assert.strictEqual(JSON.stringify([s.w, s.house]), before);
+  G.casEconStop(s.w, s.house, D1, "u1", LOSE);
+  assert.ok(!G.casEconStart(s.w, s.house, D1, "u1", 7, null, WIN).ok);
+  for (let i = 1; i < E.perDay; i++) { G.casEconStart(s.w, s.house, D1, "u1", 0, null, LOSE); }
+  r = G.casEconStart(s.w, s.house, D1, "u1", 0, null, WIN);
+  assert.ok(!r.ok && r.reason === G.CAS_ECON.none);
+  assert.strictEqual(G.casEconCardView(s.w, s.house, D1).left, 0);
+});
+T("最多到第 stages 關，超過只能收手；凍結時不能追加、收手只撥 freezeKeep%", G => {
+  const C = G.NUM.casino.econCard, E = G.NUM.casino.econ, s = fresh(G);
+  G.casEconStart(s.w, s.house, D1, "u1", 0, null, WIN);
+  for (let i = 2; i <= C.stages; i++) assert.ok(G.casEconMore(s.w, s.house, D1, "u1", WIN).win);
+  const r = G.casEconMore(s.w, s.house, D1, "u1", WIN);
+  assert.ok(!r.ok && r.reason === G.CAS_ECON.cardTop);
+  assert.ok(s.w.ec.run.pend <= C.runCap);
+  s.house.budget = 0;
+  const t = fresh(G); t.house.budget = 0;
+  G.casEconStart(t.w, t.house, D1, "u1", 1, null, WIN);
+  assert.ok(!G.casEconMore(t.w, t.house, D1, "u1", WIN).ok, "凍結不能追加");
+  const t0 = sum(t), x = G.casEconStop(t.w, t.house, D1, "u1", LOSE);
+  assert.ok(x.frozen && x.amount === Math.floor(C.tiers[1].a1 * E.freezeKeep / 100) && sum(t) === t0);
+});
+T("換日還沒收手：下次碰到就自動收手，算在那天；不會重擲", G => {
+  const C = G.NUM.casino.econCard, s = fresh(G);
+  G.casEconStart(s.w, s.house, D1, "u1", 1, null, WIN);
+  const t0 = sum(s), h0 = s.house.bankroll;
+  const r = G.casEconStart(s.w, s.house, D2, "u1", 0, null, LOSE);
+  assert.ok(r.auto && r.auto.amount === C.tiers[1].a1, "自動收手");
+  assert.strictEqual(s.house.bankroll - h0, C.tiers[1].a1 - (r.sink === undefined ? 0 : 0) + (r.loot ? -r.loot : 0) - (r.sink || 0));
+  assert.strictEqual(sum(s), t0);
+  assert.strictEqual(s.w.ec.n, 1, "D2 那次照算");
+});
+T("換日結算：撥最多的卡 → 明天的政策（名字照卡）；推力壹人壹票、人少打折、往下推要多人", G => {
+  const C = G.NUM.casino.econCard, P = C.push, s = fresh(G);
+  const cards = G.casEconCards(D1, [{ title: "港口加開夜班", line: "碼頭的燈。", fx: "tourism", market: "tourism" }, { title: "學校多壹間教室", line: "多壹扇門。", fx: "grant", market: "school" }, { title: "老街修屋頂", line: "雨停了。", fx: "cellar", market: "arts" }]);
+  // 卡 2（險）三個人都追加到第 3 關收手：成績很高 → 推 +max；卡 0 壹個人收第壹關 → 照人數打折
+  for (const u of ["a", "b", "c"]) { G.casEconStart(s.w, s.house, D1, u, 2, cards, WIN); G.casEconMore(s.w, s.house, D1, u, WIN); G.casEconMore(s.w, s.house, D1, u, WIN); G.casEconStop(s.w, s.house, D1, u, LOSE); s.w.ec.n = 0; }
+  G.casEconStart(s.w, s.house, D1, "d", 0, cards, WIN); G.casEconStop(s.w, s.house, D1, "d", LOSE); s.w.ec.n = 0;
+  // 卡 1 壹個人故意爆掉 → 成績很低，但只有壹個人，不往下推
+  G.casEconStart(s.w, s.house, D1, "e", 1, cards, WIN); G.casEconMore(s.w, s.house, D1, "e", LOSE);
+  const out = G.casEconDaily(s.house, D2);
+  assert.ok(out && out.pol && out.pol.fx === "cellar" && out.pol.name === "老街修屋頂" && out.pol.day === D1);
+  assert.strictEqual(G.casPolicyView(s.house, D2).name, "老街修屋頂");
+  assert.strictEqual(s.house.ecp.day, D2);
+  assert.strictEqual(s.house.ecp.v.arts, P.max);
+  const s0 = Math.max(-1, Math.min(1, (C.tiers[0].a1 - (C.week.good + C.week.bad) / 2) / ((C.week.good - C.week.bad) / 2)));
+  assert.ok(Math.abs(s.house.ecp.v.tourism - Math.round(P.max * s0 / P.full * 1000) / 1000) < 1e-9, "壹個人 ÷ full");
+  assert.ok(!("school" in s.house.ecp.v), "壹個人不能往下推");
+  assert.strictEqual(s.house.ecd.day, D2, "今天的重新開始");
+});
+T("往下推：至少 downPeople 人都拚得爛才推 −max", G => {
+  const C = G.NUM.casino.econCard, s = fresh(G), cards = G.casEconCards(D1, null);
+  for (let i = 0; i < C.push.downPeople; i++) { G.casEconStart(s.w, s.house, D1, "p" + i, 1, cards, WIN); G.casEconMore(s.w, s.house, D1, "p" + i, LOSE); s.w.ec.n = 0; }
+  G.casEconDaily(s.house, D2);
+  assert.strictEqual(s.house.ecp.v[cards[1].market], -C.push.max);
+});
+T("wmTick 吃推力：同壹天同樣的雜訊，有推力的市場景氣比較高；用過就清掉", G => {
+  const mk = () => { const h = G.casHouseFix(G.casHouseNew(), D1).house; G.wmFix(h); h.mk.day = D1; return h; };
+  const a = mk(), b = mk();
+  b.ecp = { day: D2, v: { tourism: 0.1 }, c: 0.03 };
+  G.wmTick(a, D2, {}); G.wmTick(b, D2, {});
+  assert.ok(b.mk.b.tourism > a.mk.b.tourism + 0.05, `${b.mk.b.tourism} vs ${a.mk.b.tourism}`);
+  assert.ok(b.mk.c > a.mk.c, "共同因子");
+  assert.ok(b.mk.b.tech >= a.mk.b.tech, "共同因子讓別的市場也動壹點");
+  assert.strictEqual(b.ecp, null);
+  const c = mk(); c.ecp = { day: "2026-12-30", v: { tourism: 0.1 } }; G.wmTick(c, D2, {}); assert.strictEqual(c.mk.b.tourism, a.mk.b.tourism, "別天的不用");
+});
+T("換週：本週結果（好、普通、爛）存起來，好、爛推共同因子；人太少算普通", G => {
+  const C = G.NUM.casino.econCard, cards = G.casEconCards(D1, null);
+  const play = (s, n, ppl, stop) => { for (let i = 0; i < n; i++) { const u = "u" + (i % ppl); G.casEconStart(s.w, s.house, D1, u, 1, cards, WIN); for (let k = 1; k < stop; k++) G.casEconMore(s.w, s.house, D1, u, stop > 4 ? LOSE : WIN); G.casEconStop(s.w, s.house, D1, u, LOSE); s.w.ec.n = 0; s.w.ec.run = null; } };
+  const nextMon = "2026-12-28";
+  let s = fresh(G); play(s, C.week.minRuns, C.week.minPeople, 3); let o = G.casEconDaily(s.house, nextMon);
+  assert.strictEqual(o.week.res, "up"); assert.strictEqual(s.house.ecw.res[D1], "up"); assert.strictEqual(s.house.ecp.c, C.week.cPush); assert.strictEqual(s.house.ecw.wk, nextMon); assert.strictEqual(s.house.ecw.n, 0);
+  s = fresh(G); play(s, C.week.minRuns, C.week.minPeople, 5); o = G.casEconDaily(s.house, nextMon);
+  assert.strictEqual(o.week.res, "down"); assert.strictEqual(s.house.ecp.c, -C.week.cPush);
+  s = fresh(G); play(s, C.week.minRuns, 1, 3); o = G.casEconDaily(s.house, nextMon);
+  assert.strictEqual(o.week.res, "flat", "人太少");
+  s = fresh(G); assert.strictEqual(G.casEconDaily(s.house, D2), null, "沒人玩：什麼都不動");
+});
+T("莊家換日（casHouseFix）會叫 casEconDaily：政策換成昨天撥最多的卡", G => {
+  const s = fresh(G);
+  G.casEconStart(s.w, s.house, D1, "a", 0, null, WIN); G.casEconStop(s.w, s.house, D1, "a", LOSE);
+  const fx = G.casEconCards(D1, null)[0].fx;
+  G.casHouseFix(s.house, D2);
+  if (fx) assert.ok(s.house.pol && s.house.pol.fx === fx && s.house.pol.idx === -1);
+  assert.strictEqual(s.house.ecd.day, D2);
+});
+T("畫面資料：今天全館的進度人少不給；在拚的那次給下壹關機率和撥款；本週的段", G => {
+  const C = G.NUM.casino.econCard, s = fresh(G);
+  G.casEconStart(s.w, s.house, D1, "a", 2, null, WIN); G.casEconStop(s.w, s.house, D1, "a", LOSE); s.w.ec.n = 0;
+  assert.strictEqual(G.casEconCardView(s.w, s.house, D1).today, null, "壹個人：不給");
+  for (const u of ["b", "c"]) { G.casEconStart(s.w, s.house, D1, u, 1, null, WIN); G.casEconMore(s.w, s.house, D1, u, u === "b" ? WIN : LOSE); if (u === "b") G.casEconStop(s.w, s.house, D1, u, LOSE); s.w.ec.n = 0; }
+  G.casEconStart(s.w, s.house, D1, "me", 1, null, WIN);
+  const v = G.casEconCardView(s.w, s.house, D1);
+  assert.ok(v.today && v.today.people === C.crowdMin && v.today.runs === 3 && v.today.bust === 1 && v.today.top === 2 && v.today.more === 2, JSON.stringify(v.today));
+  assert.ok(v.run && v.run.stage === 1 && v.run.nextOdds === C.tiers[1].q[0] && v.run.nextPend === Math.floor(C.tiers[1].a1 * C.tiers[1].mult) && v.run.canMore);
+  assert.strictEqual(v.cards.length, 3); assert.ok(v.cards.every(c => c.tierName && c.marketName && c.mult > 1));
+  assert.ok(["up", "flat", "down"].includes(v.week.band) && v.week.ready === false);
+});
+T("台詞：失敗、爆掉的句子不接卡名；有照關數輪的句子；用「壹」", G => {
+  const s = fresh(G), title = "港口加開夜班", cards = G.casEconCards(D1, [{ title, line: "燈。" }, { title: "學校多壹間教室", line: "門。" }, { title: "老街修屋頂", line: "雨。" }]);
+  G.casEconStart(s.w, s.house, D1, "a", 0, cards, WIN);
+  const b = G.casEconMore(s.w, s.house, D1, "a", seq(0.999, 0, 0));
+  assert.ok(b.bust && b.lines.every(l => !l.includes(title)));
+  s.w.ec.n = 0;
+  const f = G.casEconStart(s.w, s.house, D1, "a", 0, cards, seq(0.999, 0, 0.999));
+  assert.ok(!f.win && f.lines.every(l => !l.includes(title)));
+  const E = G.CAS_ECON;
+  for (let k = 1; k <= G.NUM.casino.econCard.stages; k++) assert.ok(E.cardOkBy[k] && E.cardOkBy[k].length >= 2, "成功 " + k);
+  for (let k = 2; k <= G.NUM.casino.econCard.stages; k++) assert.ok(E.cardBustBy[k] && E.cardBustBy[k].length >= 2, "爆掉 " + k);
+  const all = [].concat(...Object.values(E.cardOkBy), ...Object.values(E.cardBustBy), ...Object.values(E.cardFailBy));
+  assert.ok(all.every(l => !l.includes("一")), "用壹");
+});
+T("簡單版還能用，跟小遊戲共用每天的次數", G => {
+  const E = G.NUM.casino.econ, s = fresh(G);
+  const r = G.casEconPlay(s.w, s.house, D1, seq(0.5, 0.3, 0.99));
+  assert.ok(r.ok);
+  G.casEconStart(s.w, s.house, D1, "a", 0, null, LOSE);
+  assert.strictEqual(G.casEconCardView(s.w, s.house, D1).left, E.perDay - 2);
+});
+console.log(`拚經濟小遊戲：${pass} 過，${fail} 失敗`);
+process.exit(fail ? 1 : 0);

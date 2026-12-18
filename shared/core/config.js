@@ -667,6 +667,18 @@ export const NUM = {
         minSd: { greeneye: 0.09, redclaw: 0.15, nightindex: 0.05, silverapple: 0.05, flashcar: 0.09, squarewin: 0.06, bigshipport: 0.1, greenleafclinic: 0.11, quantumfrog: 0.19, smallcore: 0.19, messengerlab: 0.22, oldgamestore: 0.09, fingerbank: 0.11, betkingdom: 0.14, droidhive: 0.12, treadclub: 0.09, blockpark: 0.16, popcornhall: 0.14, blackgoldwell: 0.09, bluefireyard: 0.08, greenglowmine: 0.15, raremountain: 0.12, redcoppermine: 0.1, richsoilshop: 0.11, vaultbrick: 0.1, blackbarrel: 0.12, searchshop: 0.09, facehall: 0.08, boxyard: 0.08, bigindex: 0.04 },
         sd15: { greeneye: 0.37, redclaw: 0.62, nightindex: 0.19, silverapple: 0.19, flashcar: 0.37, squarewin: 0.26, bigshipport: 0.38, greenleafclinic: 0.45, quantumfrog: 0.76, smallcore: 0.74, messengerlab: 0.89, oldgamestore: 0.34, fingerbank: 0.44, betkingdom: 0.55, droidhive: 0.47, treadclub: 0.37, blockpark: 0.62, popcornhall: 0.54, blackgoldwell: 0.34, bluefireyard: 0.3, greenglowmine: 0.61, raremountain: 0.49, redcoppermine: 0.4, richsoilshop: 0.43, vaultbrick: 0.42, blackbarrel: 0.47, searchshop: 0.35, facehall: 0.3, boxyard: 0.32, bigindex: 0.13 } } },
     econ: { perDay: 3, rMax: 100, winAbove: 30, winPer: 30000, losePer: 10000, ticketPct: 8, lootPct: 55, budgetStart: 1000000000, freezeKeep: 20, budgetFloor: -100000000 }, // freezeKeep：博物館資金 ≤ 0（預算凍結）時，成功只撥平常的幾 %（11-13，沒錢就不再印錢；100 ＝ 不凍結）
+    // 拚經濟小遊戲「追加預算」（決定 0200，shared/casino/econ_card.js；規劃 docs/規劃/賭場/賭場規劃.md 第四節）。每天 3 張卡照順序是 tiers 的穩、中、險：
+    //   p1 第壹關成功率 %、a1 第壹關撥款、mult 這張卡每追加壹次撥款 ×、q 第 2～stages 關的成功率 %；runCap 壹次最多撥多少。
+    //   12-18 好不好玩審查（5 分：「追壹次就收」是固定答案）：每追加壹關的「成功率 × 倍數」照 1.10、1.00、0.95、0.85 排，收在第 2、3 關差不多，第 4 關小虧、拚到底虧；三張卡倍數不同（穩 ×1.4、中 ×1.6、險 ×2）。
+    //   失敗（第壹關或追加爆掉）莊家沉 0～sinkR × econ.losePer 到海底；只有第壹關失敗會撈到油水（econ.lootPct）。收手時 econ.ticketPct% 多壹張券。開拚次數照 econ.perDay。
+    //   week：本週全館「每拚壹次平均撥回」（不乘景氣、政策、凍結）≥ good 是好、≤ bad 是爛；少於 minRuns 次或 minPeople 人算普通；好、爛推共同因子 ±cPush。
+    //   push：每張卡每天的成績（每人先算自己的平均，再平均，壹人壹票）在 (good+bad)/2 推 0、≥ good 推 +max、≤ bad 推 −max；人數 < full 照人數打折；往下推要至少 downPeople 人。推卡標的市場（決定 0121 的 b），沒標的推 fallback。
+    //   fxMarket：常備卡照政策效果標的市場；crowdMin：今天全館的進度（追加幾次、爆掉幾次、最高到第幾關）至少幾人拚過才給畫面（人少看得出是誰）
+    econCard: { on: true, tiers: [{ key: "steady", p1: 85, a1: 1500000, mult: 1.4, q: [79, 71, 68, 61] }, { key: "normal", p1: 70, a1: 1900000, mult: 1.6, q: [69, 63, 59, 53] }, { key: "bold", p1: 55, a1: 2500000, mult: 2, q: [55, 50, 48, 43] }],
+      stages: 5, runCap: 40000000, sinkR: 30, crowdMin: 3,
+      week: { good: 1400000, bad: 1100000, minRuns: 20, minPeople: 3, cPush: 0.03, keep: 8 },
+      push: { max: 0.1, full: 3, downPeople: 3, fallback: "public" },
+      fxMarket: { tourism: "tourism", cellar: "arts", grant: "public", tighten: "public" } },
     // 參觀者門票（11-13，翊文同意方向，規劃玩法 11、2.6 節）：展廳每來一位付 評分×perScore 籌碼；展廳主分紅 ownerPct%、博物館資金 budgetPct%、其餘進修繕基金；每人每天最多 perDay 位付。先照這樣，等翊文
     // NPC 來館花錢（11-14，shared/npc/spend.js，翊文：「要」）：on 開關；ticket 每位到館的 NPC 付壹張門票（不分紅給玩家：ticketBudgetPct% 進博物館資金、其餘修繕基金）；
     //   shopPct 去的每家店花 perDay 的幾 %（餐車、牌桌進莊家，委託櫃台、地下收藏庫、手作坊進博物館資金）；dayPct 每位 NPC 壹天最多花 perDay 的幾 %（連門票）；
