@@ -30,10 +30,11 @@
 > 3 npm run ledger -- today     帳本今天要看的（extend 也在裡面）
 > 4 查新聞和政治梗（第一節）；週一填 week.json（第一節）；每天寫今天的 dN.json（第二節），照 dayPlan 今天那一項
 > 4b 原味（決定 0192，一之四之五）：每天至少壹樣佩佩的東西；週三放 day:plan 印的「原味」那件；說明牌、書用短句，括號裡的你冷靜到荒謬
-> 4c 今天只有一件事（2026-12-18 翊文：「不能看起來是流水帳」）：先寫出「因為昨天的什麼，今天發生什麼，什麼回不去了」，書、房間、任務、公佈欄都從這一件長出來；寫不出「因為」就換一件。一週留一天安靜的：只放必寫句和最少的量。市場新聞只留在財報頁，不當劇情的比喻
+> 4c 今天只有一件事（2026-12-18 翊文：「不能看起來是流水帳」）：先寫出「因為昨天的什麼，今天發生什麼，什麼回不去了」，書、房間、任務、公佈欄都從這一件長出來；寫不出「因為」就換一件。三條（12-18 審查）：看懂要翻的那句也放公佈欄或書（只在房間 read_check 擋）、NPC 沒有今天的新事實就不出現、答案只在看懂講一次，週末的書不重講整週。一週留一天安靜的：只放必寫句和最少的量。市場新聞只留在財報頁，不當劇情的比喻
 > 5 npm run ledger -- day --one "因為…，今天…，回不去的是…" --hook "…" --ties "…" --meme "…" --world "…" --side "…" --touched st-xxx    寫今天的帳本（揭露日自動 reveal）
 > 6 npm run svg -- content/weeks/<週>/dN.json      有畫新圖才跑，用 Read 看 PNG
 > 7 npm run day:check -- --strict                    要過（「原味（提醒）」那項的警告照改；改不了在 PR 說明寫原因）。2026-W52 起這週帳本沒有劇本、或劇本試讀沒過，這步會擋：不要自己寫劇本，停下來照 steps.md 第五節走備援、開 Issue
+> 7b 每天上線前試讀（2026-12-21 起擋；翊文 12-18：「應該都要一天一天讀過」）：node tools/content/story/read_check.cjs --day <週>/dN，派三位讀者（一般玩家、漏看玩家、流水帳讀者），都 7 分以上才記 --day-record；不到就改今天的檔再讀。題目在 docs/規劃/劇情/README.md「寫劇本的流程」第 7 步。讀者叫不動就不上線，照第五節開 Issue
 > 8 npm run day:pr；npm run doc:new -- <log.json>
 > 9 npm run ship -- --title "…" --body-file <pr_body.md> --no-notice --after-deploy "gh workflow run discord-scheduled.yml --ref main"
 > 10 看到 ✓ PR … 部署成功 就完成，不要再手動發 Discord

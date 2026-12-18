@@ -10,7 +10,7 @@
 - **要小圖示、章**：看「圖示和印章」（房間圖示、狀態列、籌碼、券、心情、理智）。
 - **要人物頭像**：看「人物頭像」。要餐點、道具：看「品項和道具插畫」。
 - **要房間背景、場景**：看「房間和場景插畫」；怪物和特效在「怪物和特效」；館外地圖在「地圖零件」。
-- 路徑都是 `web/public` 底下（標題畫面那組在 `web/src/assets`）。程式裡用 `/kit/…`、`/diner/…` 這樣的網址。
+- 路徑都是 `web/public` 底下（標題畫面那組在 `web/public/title/`）。程式裡用 `/kit/…`、`/diner/…` 這樣的網址。
 
 ## 規則
 1. **原圖不進 repo**（翊文 11-20）：只存裁好的成品（去綠底、切好、轉 webp），放 `web/public/<地方>/`；**會被別處借用的零件放 `web/public/kit/`**。
@@ -21,7 +21,7 @@
 6. 不放 Pepe the Frog 的樣子（決定 0005；Yuga Bot 頭像是決定 0147 的唯一例外）；圖裡不放真人、品牌、政黨標誌；沒有字。授權照 `assets/授權.md`。
 
 ## 音效
-`web/public/sfx/`，清單在 `web/src/sfx_files.js`。
+`web/public/sfx/`，清單在 `shared/game/sfx_files.js`。
 
 <!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->
 共 361 個成品，361 個有標註說明（沒標註的在最下面「待標註」）。
