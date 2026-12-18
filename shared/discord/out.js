@@ -12,7 +12,7 @@
 import { NUM } from "../core/config.js";
 import { dcNick, dcNum } from "./core.js";
 
-export const DC_OUT_KINDS = ["broke", "breaker", "rescued", "join", "liveOn", "donate", "bj"]; // 每天 20:00 的彙整（kind "digest"，functions/discord/digest.js）不是遊戲事件，不列在這裡
+export const DC_OUT_KINDS = ["broke", "breaker", "rescued", "join", "liveOn", "donate", "bj"]; // 館訊（kind "digest"：11-28 起只剩手動的 digest-now；每天的是 18:17 那則 kind "evening"）不是遊戲事件，不列在這裡
 export const DC_OUT_TEXT = {
   broke: "💸 莊家破產了。Yuga 正在翻抽屜找零錢。想幫忙的人，到賭場的「拚經濟」。",
   breaker: "💥 {nick} 壹把把莊家打到破產了！荷官的手在抖。",
@@ -139,6 +139,23 @@ export function dcDigestText(list, day, areaOf, areas, pick, max) {
 }
 // 18:17 合併那則（11-27 翊文：館訊和傍晚行情「整合壹起 就18:17發壹次」）：挑最近 3 天發布、還沒發過的公告（seen：發過的 id）。晚上才上線的更新，隔天那則會補上
 export const DC_DIGEST_BACK_DAYS = 3;
+// 發過的 id 記在 discordDigest/seen（{ ids }）。還沒有這份的第一次：這天以前發布的都當發過（11-27 以前每天 20:00 那則發過了）
+export const DC_SEEN_BEFORE = "2026-11-28";
+export const DC_SEEN_MAX = 400;
+export function dcSeenStart(list, seenDoc) {
+  if (seenDoc && Array.isArray(seenDoc.ids)) return seenDoc.ids.slice();
+  return (list || []).filter(n => n && n.id && typeof n.publish === "string" && n.publish < DC_SEEN_BEFORE).map(n => n.id);
+}
+// 把這次發的 id 加進發過的：不重複，只留最後 DC_SEEN_MAX 個
+export function dcSeenAdd(seen, ids) {
+  const out = (Array.isArray(seen) ? seen : []).slice(), have = new Set(out);
+  for (const id of ids || []) if (id && !have.has(id)) { out.push(id); have.add(id); }
+  return out.slice(-DC_SEEN_MAX);
+}
+// 手動提早發的館訊（固定動作 digest-now，12-18 翊文「修掉」）列了哪些公告：跟 dcDigestText 沒給 pick 時挑的一樣（今天發布的）
+export function dcDigestTodayIds(list, day) {
+  return (list || []).filter(n => n && n.title && n.id && n.publish === day && n.cat !== "特展活動").map(n => n.id);
+}
 export function dcDigestPick(list, day, seen) {
   const from = new Date(Date.parse(day + "T00:00:00Z") - DC_DIGEST_BACK_DAYS * 86400000).toISOString().slice(0, 10), S = new Set(Array.isArray(seen) ? seen : []);
   return (list || []).filter(n => n && n.title && n.id && typeof n.publish === "string" && n.publish >= from && n.publish <= day && n.cat !== "特展活動" && !S.has(n.id));
