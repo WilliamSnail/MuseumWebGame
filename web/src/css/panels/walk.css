@@ -1,0 +1,16 @@
+/* 黑白格小房間（美術統籌 12-18，web/src/panels/ui_walk.js）：三張圖疊在壹起，壹步顯示壹張 */
+.wk-layer { position: fixed; inset: 0; z-index: 9600; display: flex; justify-content: center; background: #060405; }
+.wk-stage { position: relative; height: 100%; aspect-ratio: 672 / 1456; max-width: 100%; overflow: hidden; }
+.wk-frame { position: absolute; inset: 0; transform-origin: 50% 30%; transition: transform .4s ease-in-out; }
+.wk-layer[data-step="1"] .wk-frame { transform: translateY(1.5%) scale(1.05); }
+.wk-layer[data-step="2"] .wk-frame { transform: translateY(3%) scale(1.1); }
+.wk-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .4s; }
+.wk-pic.on { opacity: 1; }
+.wk-gray { display: grid; place-items: center; background: #3A322C; color: #CDBFAA; font-size: var(--type-body); }
+.wk-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 12px; padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); background: linear-gradient(0deg, rgba(6, 4, 5, .8), transparent); }
+.wk-bar .btn { min-width: 120px; min-height: 48px; }
+.wk-shake { animation: wk-shake .4s ease-out; }
+@keyframes wk-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
+/* 大廳導覽圖上的入口：跟「圖」鈕同壹種小膠囊，放左下角 */
+.l2-walkbtn { position: absolute; left: 3%; bottom: 1.2%; z-index: 6; min-height: 36px; padding: 0 14px; border: 1px solid #D6B25E; border-radius: 18px; background: rgba(43, 23, 18, .92); color: #F3DFA6; }
+@media (max-width: 600px) { .l2-walkbtn { min-height: 40px; } }
