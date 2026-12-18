@@ -64,7 +64,7 @@ const scriptHash = script => crypto.createHash("sha1").update(JSON.stringify([DA
 // 標「天」的四題（2、3、4、7）要寫到哪天（d1～d7）。題目在 docs/規劃/劇情/克蘇魯範本.md 第四節
 const TEMPLATE_FROM = "2026-W53", TEMPLATE_DAY_Q = ["2", "3", "4", "7"];
 // 範本出來前已經在帳本的週：寫好 selfcheck 就刪那行（白名單要寫原因）
-const SELFCHECK_PENDING = { "2026-W53": "12-18 範本出來時第 8 稿還在試讀，延伸劇情世界進帳本時一起寫 selfcheck（12/27 前）" };
+const SELFCHECK_PENDING = {}; // 還沒寫 selfcheck 先放行的週（W53 12-18 已寫，拿掉）
 function selfcheckErrors(script, week) {
   if (!(week >= TEMPLATE_FROM)) return [];
   if (SELFCHECK_PENDING[week] && !(script && script.selfcheck)) return [];
