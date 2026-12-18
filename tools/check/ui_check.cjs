@@ -30,6 +30,8 @@ const SCREENS = [
   { id: "office", name: "館長室" },
   { id: "office:upgrades", name: "館長室：升級" },
   { id: "cellarrun", name: "地下（B1）" },
+  { id: "cellarlock:lock", name: "地下：星盤鎖" }, // 12-18 重做，1/4 才給玩家看（#cellarlock 是開發用的預覽）
+  { id: "cellarlock:door3", name: "地下：銅門（三張紙片）" },
   { id: "fight", name: "打怪物" },
   { id: "route", name: "地下地圖選路" },
   { id: "shop", name: "兌換所" },

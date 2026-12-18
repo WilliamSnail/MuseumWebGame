@@ -52,11 +52,16 @@ T("每週的讀懂：W52 起要有那天以前看得到的出處", () => {
   has(R.checkWeeks(files("沒有這句話")).join("\n"), "see");
   has(R.checkWeeks(files("都在賣抱枕", "少了 2 個。")).join("\n"), "數字");
   assert.deepStrictEqual(R.checkWeeks({ "2026-W51/d7.json": { understand: [{ id: "u-old", text: "舊的。" }] } }), [], "以前的週不查");
+  const room = { "2026-W52/d6.json": { adds: [{ text: "每壹攤都在賣抱枕。" }] }, "2026-W52/d7.json": { understand: [{ id: "u-x", text: "抱枕是墊的。", see: "都在賣抱枕" }] } };
+  has(R.checkWeeks(room).join("\n"), "只在房間");
+  assert.deepStrictEqual(R.checkWeeks({ ...room, "2026-W52/d7.json": { board: "攤子都在賣抱枕。", understand: room["2026-W52/d7.json"].understand } }), [], "公佈欄也帶就過");
 });
 T("劇本的讀懂：出處要在之前的必寫句裡", () => {
-  const led = see => ({ extend: { weeks: { "2026-W52": { script: { d6: { must: [{ where: "房間", text: "每壹攤都在賣抱枕。" }] }, d7: { must: [{ where: "讀懂", text: "抱枕是墊的。", see }, { where: "讀懂", text: "(你放輕腳步)" }] } } } } } });
+  const led = see => ({ extend: { weeks: { "2026-W52": { script: { d6: { must: [{ where: "公佈欄", text: "每壹攤都在賣抱枕。" }] }, d7: { must: [{ where: "讀懂", text: "抱枕是墊的。", see }, { where: "讀懂", text: "(你放輕腳步)" }] } } } } } });
   assert.deepStrictEqual(R.checkScript(led("都在賣抱枕")), []);
   has(R.checkScript(led(undefined)).join("\n"), "see");
+  const roomLed = { extend: { weeks: { "2027-W01": { script: { d6: { must: [{ where: "房間", text: "每壹攤都在賣抱枕。" }] }, d7: { must: [{ where: "讀懂", text: "抱枕是墊的。", see: "都在賣抱枕" }] } } } } } };
+  has(R.checkScript(roomLed).join("\n"), "只在房間");
 });
 T("可以點的動作清單跟畫面一致", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "..", "web", "src", "rooms", "ui_rooms_main.js"), "utf8");
@@ -69,5 +74,31 @@ T("AI 的終端機不能替翊文、Yuga 記認可（12-11 審查第 4 條）", 
   assert.ok(aiShell({ CLAUDECODE: "1" }) && aiShell({ CLAUDE_CODE_SESSION_ID: "x" }) && !aiShell({}));
   assert.throws(() => approve("x.json", "翊文", { CLAUDECODE: "1" }), /自己的終端機/);
 });
+T("每天上線前試讀（12-18）：W52 起每天三位分數、不到 7 分擋、讀完改字要重讀、當天上架的書算進去", () => {
+  const W = "2026-W52", mon = w => w === W ? "2026-12-21" : "2026-12-14";
+  const rows = [{ week: W, day: 3, where: "公佈欄", text: "第三天。", live: true }, { week: W, day: 0, where: "禁書", text: "書。", on: "2026-12-23" }, { week: W, day: 0, where: "禁書", text: "別天的書。", on: "2026-12-24" }];
+  const today = R.dayRowsOf(rows, W, 3, "2026-12-23");
+  assert.deepStrictEqual(today.map(r => r.text), ["第三天。", "書。"]);
+  const ok = { [W + "/d3"]: { hash: R.dayHash(today), readers: { 一般玩家: 8, 漏看玩家: 7, 流水帳讀者: 9 } } };
+  const run = (reads, rs = rows) => R.dayReadErrors({ rows: rs, reads, monday: mon }).join("\n");
+  has(run({}), "--day 2026-W52/d3");
+  assert.strictEqual(run(ok), "");
+  has(run({ [W + "/d3"]: { ...ok[W + "/d3"], readers: { ...ok[W + "/d3"].readers, 流水帳讀者: 6 } } }), "流水帳讀者不到 7 分");
+  has(run({ [W + "/d3"]: { ...ok[W + "/d3"], readers: { 一般玩家: 8 } } }), "缺分數");
+  has(run(ok, rows.map(r => r.day === 3 ? { ...r, text: "改過了。" } : r)), "改過");
+  assert.strictEqual(run({}, rows.map(r => ({ ...r, week: "2026-W51" }))), "", "12-19 以前不查");
+});
+{
+  const { pepeErrors, pepeDays, PEPE_FROM } = require("../../tools/content/story/read_check.cjs");
+  const monday = w => (w === "2026-W52" ? PEPE_FROM : "2026-12-14");
+  const days = (week, list) => list.map((p, i) => ({ week, day: i + 1, where: "公佈欄", text: p ? "壹隻戴毛帽的佩佩" : "燈自己熄了", live: true }));
+  const ok = [
+    !pepeErrors({ rows: days("2026-W52", [0, 0, 0, 0, 0, 0, 0]), monday }).length,
+    pepeErrors({ rows: days("2026-W52", [1, 0]).concat({ week: "2026-W52", day: 2, where: "書", text: "克蘇魯在睡", live: true }), monday }).some(x => x.includes("不寫本人")),
+    !pepeErrors({ rows: days("2026-W51", [1]).concat({ week: "2026-W51", day: 1, where: "書", text: "克蘇魯", live: true }), monday }).length,
+    pepeDays(days("2026-W52", [1, 0, 1, 1]), monday, "2026-W52", 3) === 2,
+  ];
+  if (ok.every(Boolean)) pass++; else { fail++; console.log("✗ 佩佩克蘇魯：整週沒佩佩不擋、克蘇魯本人的名字擋、題本數天數：", ok); }
+}
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
