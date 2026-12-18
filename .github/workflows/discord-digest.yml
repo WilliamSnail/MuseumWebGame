@@ -3,7 +3,7 @@
 name: Discord 每天的更新彙整
 
 # 歷史：11-15～11-16 是這支定時 20:00 發（GitHub 晚了 6～9 小時）→ 11-17 搬到伺服器 discordDigestTick → 11-28 起改成 18:17 那則，discordDigestTick 不做事了。
-# 這支只留手動；手動發不會記進 18:17 那則的「發過了」（discordDigest/seen），當天 18:17 發過就不要再按，按了 18:17 也還會再列。
+# 這支只留手動，直接發到 Discord、碰不到 discordDigest/seen：按了，18:17 那則還會再列同樣的公告。要提早發今天的館訊，用固定動作 digest-now（會記進發過的，18:17 不會再列）。
 on:
   workflow_dispatch:
     inputs:
