@@ -153,7 +153,8 @@ check("借款額度上限 ≤ 莊家壹開始的錢（壹個人借光不會讓�
 { // 拚經濟小遊戲「追加預算」（決定 0200）：期望值用算的，不跑模擬
   const K = C.econCard, E = C.econ;
   if (K && K.on) {
-    const ev = (t, stop) => { let p = t.p1 / 100, a = t.a1; for (let k = 2; k <= stop; k++) { p *= Math.min(95, t.q[k - 2]) / 100; a = Math.min(K.runCap, Math.floor(a * t.mult)); } return p * a; };
+    // 卡的特殊規則（perk）照最有利的情況算：中卡跟風 +crowdMax、穩卡追加爆掉有保底、險卡最後壹關倍數 topMult
+    const ev = (t, stop) => { const b = t.perk === "crowd" ? t.crowdMax : 0, fl = t.perk === "floor" ? Math.floor(t.a1 * t.mult * t.floorPct / 100) : 0; let p = t.p1 / 100, a = t.a1, extra = 0; for (let k = 2; k <= stop; k++) { const q = Math.max(5, Math.min(95, t.q[k - 2] + b)) / 100; if (k >= 3) extra += p * (1 - q) * fl; p *= q; a = Math.min(K.runCap, Math.floor(a * (t.perk === "top" && k === K.stages ? t.topMult : t.mult))); } return p * a + extra; };
     const best = K.tiers.map(t => Math.max(...Array.from({ length: K.stages }, (_, i) => ev(t, i + 1))));
     const oldEv = (() => { let s = 0; for (let r = E.winAbove + 1; r <= E.rMax; r++) s += r * E.winPer; return s / (E.rMax + 1); })();
     check("拚經濟卡：每張卡最好的收法，期望撥款 ≤ 舊簡單版的 1.25 倍（不變成灌博物館資金的捷徑）", best.every(b => b <= oldEv * 1.25), `最好 ${best.map(fmt).join("、")}；舊的 ${fmt(oldEv)}`);
