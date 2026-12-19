@@ -137,7 +137,8 @@ export const CAS_NEWS = {
 // 每天排劇情的排程把「昨天外面股市發生的事」改寫成遊戲裡的新聞，寫在 content/weeks/<週>/dN.json 的 market（3～5 則）。
 // 只描述已經發生的事、用模糊的話，不放真名、不放數字、不預測。格式和規矩看 content/README.md、content/schedule/README.md 一之十。
 // copy_shared.cjs 把它打包進 functions/shared/day_data.js（依日期），這裡只負責挑出要給畫面的樣子。
-export const WORLD_NEWS = { min: 3, max: 5, title: 14, line: 40, days: 3, tones: ["up", "down", "flat"] };
+// line 40 → 120（12-19，翊文「根據真實消息寫的再詳細壹點點」）：照新聞的樣子寫發生什麼、為什麼、誰跟著動
+export const WORLD_NEWS = { min: 3, max: 5, title: 14, line: 120, days: 3, tones: ["up", "down", "flat"] };
 // 整理壹則新聞（壞的回 null）。refs 換成 [{ id, name }]，只留遊戲裡有的股票（OUT_STOCKS 的 id）
 export function casWorldItem(x, stocks) {
   if (!x || typeof x !== "object" || typeof x.title !== "string" || typeof x.line !== "string") return null;

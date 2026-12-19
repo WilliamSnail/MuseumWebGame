@@ -93,7 +93,7 @@ T("世界股市新聞 market：3～5 則、字數、遊戲內 id、真名和預�
   bad(ok().slice(0, 2), /3～5 則/);
   bad(ok().concat(ok()), /3～5 則/);
   bad(ok().map((x, i) => i ? x : it("壹".repeat(15), "壹")), /太長了/);
-  bad(ok().map((x, i) => i ? x : it("好", "壹".repeat(41))), /太長了/);
+  bad(ok().map((x, i) => i ? x : it("好", "壹".repeat(require("../load_shared.cjs").load().WORLD_NEWS.line + 1))), /太長了/); // 上限讀 WORLD_NEWS（12-19 從 40 放到 120）
   bad(ok().map((x, i) => i ? x : it("好", "壹", "sideways")), /tone/);
   bad(ok().map((x, i) => i ? x : it("好", "壹", "up", ["NVDA"])), /不是遊戲裡的館外股票 id/);
   bad(ok().map((x, i) => i ? x : it("輝達新晶片", "壹")), /不能寫的字「輝達」/);

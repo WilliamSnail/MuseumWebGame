@@ -28,8 +28,8 @@ function checkItem(x, { W, stockIds, names, banned }) {
   return e;
 }
 function ctx() {
-  const { load } = require("../../../test/load_shared.cjs"), G = load(), { MARKET_BANNED } = require("../day/week_check.cjs");
-  return { W: G.WORLD_NEWS, stockIds: G.OUT_STOCKS.map(s => s.id), names: G.OUT_STOCKS.map(s => s.name).concat(G.IN_STOCKS.map(s => s.name)), banned: MARKET_BANNED };
+  const { load } = require("../../../test/load_shared.cjs"), G = load(), { MARKET_BANNED, marketV2Errors, MARKET_V2 } = require("../day/week_check.cjs");
+  return { v2: marketV2Errors, v2day: MARKET_V2, W: G.WORLD_NEWS, stockIds: G.OUT_STOCKS.map(s => s.id), names: G.OUT_STOCKS.map(s => s.name).concat(G.IN_STOCKS.map(s => s.name)), banned: MARKET_BANNED };
 }
 // 草稿（W5）：從集團的狀態變化產生「某某減薪了」這類已經發生的新聞，給排程挑、改寫；不寫檔。events 來自 whNews（house.wh.ev），units 是名單（用名字和旗下股票）。
 // 每則 { title, line, tone, ref, command }：command 是可以直接貼的 world:news add；寫進去之前仍會過 checkItem。
@@ -41,6 +41,13 @@ function draft(events, units, week = "<週>", day = "<幾>") {
     return { title, line: u.name + d.line.replace("那邊", () => ""), tone: d.tone, ref, day: e.day, command: `npm run world:news -- add --week ${week} --day ${day} --title ${title} --line ${u.name}${d.line.replace("那邊", () => "")} --tone ${d.tone}${ref.length ? " --ref " + ref.join(",") : ""}` };
   });
 }
+// 第一步（12-19）：靈感來源.md 那天的段落有沒有白話版。只看 12-19 以後、有寫 market 的日子
+function plainOk(weeksDir, week, day) {
+  const f = path.join(weeksDir, week, "靈感來源.md");
+  if (!fs.existsSync(f)) return false;
+  const sec = fs.readFileSync(f, "utf8").split(/^## /m).find(p => new RegExp(`^d${day}(?!\\d)`).test(p));
+  return !!sec && /^- 白話/m.test(sec);
+}
 function main(argv, weeksDir = path.join(ROOT, "content", "weeks"), c = null, log = console.log) {
   const o = parse(argv), cmd = o._[0], C = c || ctx();
   if (!o.week || !o.day) throw new Error("要寫 --week 2026-W47 --day 3");
@@ -51,11 +58,11 @@ function main(argv, weeksDir = path.join(ROOT, "content", "weeks"), c = null, lo
   const save = () => { if (!o.dry) fs.writeFileSync(file, JSON.stringify(d, null, 2) + tail); };
   const list = Array.isArray(d.market) ? d.market : [];
   if (cmd === "list") { list.forEach((x, i) => log(`${i + 1}. [${x.tone}] ${x.title}｜${x.line}${x.ref ? "｜" + [].concat(x.ref).join(",") : ""}`)); log(`${list.length} 則`); return list; }
-  if (cmd === "check") { const errs = []; if (list.length < C.W.min || list.length > C.W.max) errs.push(`要 ${C.W.min}～${C.W.max} 則（現在 ${list.length}；沒有合適的就整個不寫）`); list.forEach((x, i) => checkItem(x, C).forEach(m => errs.push(`第 ${i + 1} 則：${m}`))); if (errs.length) throw new Error(errs.join("\n  ")); log(`✓ ${list.length} 則都對`); return list; }
+  if (cmd === "check") { const errs = []; if (C.v2) errs.push(...C.v2(list, d.date)); if (C.v2 && d.date >= C.v2day && list.length && !plainOk(weeksDir, o.week, +o.day)) errs.push(`靈感來源.md 的「## d${+o.day}」要先寫白話版：「- 白話：」一行，用真實名字講發生什麼、為什麼、誰跟著動（content/schedule/rules.md 一之十）`); if (list.length < C.W.min || list.length > C.W.max) errs.push(`要 ${C.W.min}～${C.W.max} 則（現在 ${list.length}；沒有合適的就整個不寫）`); list.forEach((x, i) => checkItem(x, C).forEach(m => errs.push(`第 ${i + 1} 則：${m}`))); if (errs.length) throw new Error(errs.join("\n  ")); log(`✓ ${list.length} 則都對`); return list; }
   if (cmd === "clear") { delete d.market; save(); log((o.dry ? "（只印不寫）" : "✓ ") + "market 拿掉了"); return []; }
   if (cmd === "add") {
     const x = { title: o.title, line: o.line, tone: o.tone }; if (o.ref) x.ref = o.ref.split(",").filter(Boolean);
-    const errs = checkItem(x, C); if (errs.length) throw new Error("這則不合格，沒寫：\n  " + errs.join("\n  "));
+    const errs = checkItem(x, C).concat(C.v2 ? C.v2(list.concat([x]), d.date) : []); if (errs.length) throw new Error("這則不合格，沒寫：\n  " + errs.join("\n  "));
     if (list.some(y => y.title === x.title || y.line === x.line)) throw new Error("同一天內容不重複");
     if (list.length >= C.W.max) throw new Error(`最多 ${C.W.max} 則`);
     d.market = list.concat([x]); save(); log((o.dry ? "（只印不寫）" : "✓ 寫好了 ") + `第 ${d.market.length} 則：${x.title}`); return d.market;
