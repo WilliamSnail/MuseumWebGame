@@ -6,7 +6,7 @@
 //   node tools/content/story/read_check.cjs --script 2026-W52 .claude/試讀/W52.json                     出每週劇本的兩份題本（全週、漏看四天）
 //   node tools/content/story/read_check.cjs --script-record .claude/試讀/W52.json 3 恐怖迷=9 … 漏看玩家=9   第幾輪、分數寫回草稿，順便產生帳本用的 apply 檔
 //   node tools/content/story/read_check.cjs --day 2026-W52/d3                                           寫完今天的檔、上線前：出兩份題本（這週到今天、只有今天）
-//   node tools/content/story/read_check.cjs --day-record 2026-W52/d3 冷讀書=8 一般玩家=8 漏看玩家=8 流水帳讀者=8 不懂=2 怪事=5    記分數到 content/story/day_reads.json（12-20 起；以前只有後三位）
+//   node tools/content/story/read_check.cjs --day-record 2026-W52/d3 冷讀書=8 一般玩家=8 漏看玩家=8 流水帳讀者=8 不懂=帽架、牆後數數 怪事=5    記分數到 content/story/day_reads.json（12-20 起；以前只有後三位）
 // 流程在 docs/規劃/劇情/README.md「寫禁書和看懂」
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 
@@ -30,6 +30,25 @@ const DAY_FROM = "2026-12-19", DAY_PASS = 7; // 這天（W51 d6，翊文 12-18�
 const DAY_V2 = "2026-12-20";
 const DAY_READERS_V2 = ["冷讀書", "一般玩家", "漏看玩家", "流水帳讀者"];
 const DAY_UNKNOWN_MAX = 3, DAY_ODD_MAX = 6;
+// 遊戲本身的字（翊文 12-19「改了之後試讀看看有比較好就改」）：W51 d6 試讀時，漏看玩家數的「不懂」在 2～8 個之間跳，
+// 有一部分是理智檢定、館友、委託櫃台這種每個玩家都懂的字。題本附這張表，表上的字不算；記分時附原句清單，程式自己數
+const GAME_WORDS = ["理智", "理智檢定", "擲理智", "館", "博物館", "大廳", "展廳", "畫廊", "特展", "今日特展", "公佈欄", "前情", "書", "任務", "委託", "委託櫃台", "手作坊", "抱枕工作台", "圖鑑",
+  "地下收藏庫", "走廊", "樓梯", "B1", "B2", "銀行", "賭場", "餐車", "牌桌", "股市", "存款", "籌碼", "靈感", "館友", "館長", "佩佩", "展品", "說明牌", "市場", "海外", "島上"];
+// 每天交代任務的人：任務旁邊會寫名字，玩家每天看得到（名字只放 shared/story/core.js 一處，這裡讀出來）
+const giverNames = () => { const m = /TASK_GIVERS = \{([^}]*)\}/.exec(fs.readFileSync(path.join(ROOT, "shared/story/core.js"), "utf8")); return m ? [...m[1].matchAll(/"([^"]+)"/g)].map(x => x[1]) : []; };
+// 館外股的名字：銀行看得到（只放 shared/stock/text.js 一處，這裡讀出來）
+const stockNames = () => [...fs.readFileSync(path.join(ROOT, "shared/stock/text.js"), "utf8").matchAll(/kind: "stock"[^}]*?name: "([^"]+)"/g)].map(x => x[1]);
+const gameWordsAll = () => [...new Set([...GAME_WORDS, ...giverNames(), "郵差", "店員", ...stockNames()])];
+const bare = w => String(w).replace(/[「」〈〉《》『』()（）\s：:。，、？！]/g, "");
+// 讀者列的字算不算遊戲本身的字：整個字由表上的字拼成（「B1 銀行」），後面可以接骰子、數字（「理智檢定（0/1D3）」）
+function gameWord(w, words = gameWordsAll()) {
+  const seg = b => { const ok = [true]; for (let i = 1; i <= b.length; i++) ok[i] = words.some(g => i >= g.length && ok[i - g.length] && b.slice(i - g.length, i) === g); return b.length > 0 && !!ok[b.length]; };
+  const b = bare(w), dice = /[0-9]*[\/／]?[0-9]*[DＤd][0-9]+$/;
+  // 股票名字的簡稱（「機架行」是「腦袋機架行」）：三個字以上、包在某支股票的名字裡
+  if (b.length >= 3 && stockNames().some(n => n.includes(b))) return true;
+  return dice.test(b) && !b.replace(dice, "") || seg(b) || seg(b.replace(dice, ""));
+}
+const gameWordsText = () => `# 遊戲本身的字（你本來就懂，不算不懂）\n${gameWordsAll().join("、")}\n（每天的任務旁邊都會寫交代的人是誰；「綠」「開心」「斯拉夫蹲」這種單獨的顏色、心情、姿勢是佩佩圖的標籤）\n`;
 const dayReadersFor = date => date >= DAY_V2 ? DAY_READERS_V2 : DAY_READERS;
 const DAY_BRIEF = {
   共同: [
@@ -40,7 +59,7 @@ const DAY_BRIEF = {
   ],
   冷讀書: "只讀「書」題本（今天的書，沒有前面任何天）：用一句話說這本書在講什麼；照原句列出你不知道在指什麼的字；哪一頁開始跟不上。單讀這本看不懂，就打 6 分以下",
   一般玩家: "只讀「記不住」題本（前幾天只剩你記得的前情和公佈欄，今天是全文）：今天發生什麼（用自己的話一句）、哪個名詞前面沒交代、有沒有佩佩克蘇魯的感受（古老、在睡、館比佩佩晚到）、明天想不想再來",
-  漏看玩家: `只讀「漏看」題本（只有今天）：照原句列出所有你不知道在指什麼的名字和東西，寫「不懂：N 個」；數今天有幾件怪事、哪幾件看得出是同一個原因，寫「怪事：N 件」。不懂超過 ${DAY_UNKNOWN_MAX} 個，或怪事超過 ${DAY_ODD_MAX} 件，就打 6 分以下`,
+  漏看玩家: `只讀「漏看」題本（只有今天）：照原句列出所有你不知道在指什麼的名字和東西，寫「不懂：N 個」，一行一個、照原句抄；題本最後那張「遊戲本身的字」不算，今天別的地方交代過是什麼的也不算；列出今天的怪事，看得出是同一個原因的歸成一組，寫「怪事：N 條」＝組數加上歸不進任何組的件數（同一個原因不管出現幾次只算一條）。不懂超過 ${DAY_UNKNOWN_MAX} 個，或怪事超過 ${DAY_ODD_MAX} 條，就打 6 分以下`,
   流水帳讀者: "讀「當天」題本（前面看過的全文＋今天）：因為昨天的什麼、今天什麼回不去了、跟昨天對調會不會壞、NPC 的話有沒有新東西、答案是不是已經講過、前面出現過的人或東西有沒有不見了卻沒人提",
 };
 const dayBriefText = names => `# 讀者說明（派讀者時整份貼進題目）\n\n## 每位都要照的\n${DAY_BRIEF.共同.map(x => "- " + x).join("\n")}\n\n## 各自讀哪份、看什麼\n${names.map(n => `- ${n}：${DAY_BRIEF[n] || READER_BRIEF[n] || ""}`).join("\n")}\n`;
@@ -64,7 +83,7 @@ const READER_BRIEF = {
   推理迷: "看線索公不公平：答案前面拿不拿得到、前後有沒有矛盾、單數複數和誰是誰",
   文學讀者: "看句子：節奏、重複的字、哪壹句太長或太平",
   一般玩家: "照壹般玩家讀：今天發生什麼（壹句）、哪個名詞沒交代、看不看得懂答案、有沒有佩佩克蘇魯的感受、明天想不想再來",
-  漏看玩家: "只看得到部分天數：關鍵那句在公佈欄或書找得到嗎、猜得到前面發生什麼嗎",
+  漏看玩家: `只看得到部分天數：關鍵那句在公佈欄或書找得到嗎、猜得到前面發生什麼嗎。另外讀「每天」題本：每一天分開，只看那天的句子，照原句列出不知道在指什麼的名字（最後那張遊戲本身的字不算）；哪天超過 ${DAY_UNKNOWN_MAX} 個就指出來，並說哪個字要帶半句提醒`,
   流水帳讀者: "只看像故事還是像清單：因為前面的什麼、什麼回不去了、跟隔壁對調會不會壞、答案是不是已經講過",
 };
 const briefText = names => `# 讀者說明（派讀者時整份貼進題目）\n\n## 每位都要照的\n${READER_BRIEF.共同.map(x => "- " + x).join("\n")}\n\n## 各自看什麼\n${names.map(n => `- ${n}：${READER_BRIEF[n] || ""}`).join("\n")}\n`;
@@ -218,10 +237,10 @@ function dayReadErrors({ rows, reads, monday }) {
     const low = names.filter(n => r.readers[n] < DAY_PASS);
     if (low.length) E(`${low.join("、")}不到 ${DAY_PASS} 分：照讀者說的改今天的檔，再讀一次`);
     if (date >= DAY_V2) {
-      if (!(typeof r.unknown === "number" && typeof r.odd === "number")) E("缺漏看玩家數的「不懂」「怪事」：--day-record 加 不懂=N 怪事=N");
+      if (!(typeof r.unknown === "number" && typeof r.odd === "number")) E("缺漏看玩家數的「不懂」「怪事」：--day-record 加 不懂=原句、原句 怪事=N");
       else {
-        if (r.unknown > DAY_UNKNOWN_MAX) E(`漏看玩家看不懂的名字 ${r.unknown} 個，超過 ${DAY_UNKNOWN_MAX} 個：沒交代的名字交代或刪掉，再讀一次`);
-        if (r.odd > DAY_ODD_MAX) E(`今天的怪事 ${r.odd} 件，超過 ${DAY_ODD_MAX} 件：各自獨立的小異象刪掉，或讓它們看得出同一個原因，再讀一次`);
+        if (r.unknown > DAY_UNKNOWN_MAX) E(`漏看玩家看不懂的名字 ${r.unknown} 個${r.unknownWords ? "（" + r.unknownWords.join("、") + "）" : ""}，超過 ${DAY_UNKNOWN_MAX} 個：沒交代的名字在今天別處補一句交代，或刪掉，再讀一次`);
+        if (r.odd > DAY_ODD_MAX) E(`今天的怪事 ${r.odd} 條（同一個原因算一條），超過 ${DAY_ODD_MAX} 條：各自獨立的小異象刪掉，或讓它們看得出同一個原因，再讀一次`);
       }
     }
     if (r.hash !== dayHash(dayRowsOf(rows, w, +d, date))) E("讀完以後這天的字改過了：再讀一次，用 --day-record 記");
@@ -307,12 +326,15 @@ function scriptPacket(week, file) {
   const prev = Object.keys(weeks).filter(k => k < week && weeks[k].script).sort().pop(), c = s.choice;
   const end = c ? `\n最後讓玩家二選一：${c.ask}\n${c.yes.label}：${c.yes.after}\n${c.no.label}：${c.no.after}\n` : "";
   const full = (prev ? `# 上週（玩家已經看過）\n${show(weeks[prev].script, DAYS)}\n\n` : "") + `# 這週（要審的）\n${show(s, DAYS)}\n${end}`;
+  // 每天只看今天（翊文 12-19）：每天的必寫句要照原樣放，提到前幾天的東西，每天寫的人改不了；劇本這步就先數
+  const each = DAYS.filter(d => s[d]).map(d => `【${d}，你好幾天沒來，今天只看得到這些】\n` + s[d].must.map(m => `${m.where}：${m.text}`).join("\n")).join("\n\n") + "\n\n" + gameWordsText();
   const skip = `# 你只看得到這四天（其他天沒上線）\n這週在問：${weeks[week].question || ""}\n\n${show(s, ["d1", "d3", "d6", "d7"])}\n`;
   const dir = path.join(ROOT, ".claude", "試讀"), out = [path.join(dir, week + "_題本.txt"), path.join(dir, week + "_漏看.txt")];
   fs.mkdirSync(dir, { recursive: true });
   // 第三份：這週以前玩家看得到的全部（含上架的禁書和看懂），給沒看過帳本的讀者查爆雷、打架、同一招
   const P = require("./player_text.cjs"), t = P.load({ ledger: L });
-  out.push(path.join(dir, week + "_至今.txt"), path.join(dir, week + "_讀者說明.txt"));
+  out.push(path.join(dir, week + "_至今.txt"), path.join(dir, week + "_讀者說明.txt"), path.join(dir, week + "_每天.txt"));
+  fs.writeFileSync(out[4], each);
   fs.writeFileSync(out[3], briefText(readersFor(week)));
   // 這週中途才上架的禁書也列出來（標上架日），查爆雷用
   const so = P.before(t.rows, week).concat(t.rows.filter(r => r.week === week && r.on)).map(r => `${r.week}${r.day ? " d" + r.day : ""}${r.week === week ? "（" + r.on + " 上架）" : ""} ${r.where}：${r.text}`).join("\n");
@@ -335,7 +357,7 @@ function dayPacket(key) {
   fs.mkdirSync(dir, { recursive: true });
   const pd = pepeDays(t.rows, t.G.isoMonday, week, day);
   fs.writeFileSync(out[0], `# 玩家前面看過的\n${before.join("\n\n")}\n\n# 今天 ${date}（要審的）\n${today.map(line).join("\n")}\n\n（參考：這週到今天有 ${pd} 天寫到「佩佩」。不用湊天數，看的是有沒有佩佩克蘇魯的感受）\n`);
-  fs.writeFileSync(out[1], `# 你好幾天沒來，今天 ${date} 進館看到的\n${today.map(line).join("\n")}\n`);
+  fs.writeFileSync(out[1], `# 你好幾天沒來，今天 ${date} 進館看到的\n${today.map(line).join("\n")}\n` + (date >= DAY_V2 ? "\n" + gameWordsText() : ""));
   const names = dayReadersFor(date);
   out.push(path.join(dir, base + "_讀者說明.txt")); fs.writeFileSync(out[2], date >= DAY_V2 ? dayBriefText(names) : briefText(DAY_READERS));
   if (date >= DAY_V2) {
@@ -354,15 +376,21 @@ function dayRecord(key, pairs) {
   const t = require("./player_text.cjs").load({}), date = dateOf(t.G.isoMonday, week, day), names = dayReadersFor(date);
   pairs.forEach(p => {
     const [n, v] = p.split("=");
-    if (date >= DAY_V2 && (n === "不懂" || n === "怪事")) { if (!(+v >= 0)) throw new Error(n + "=N，N 是數字"); counts[n] = +v; return; }
-    if (!names.includes(n) || !(+v >= 0 && +v <= 10)) throw new Error("寫成 名字=分數，名字：" + names.join("、") + (date >= DAY_V2 ? "；再加 不懂=N 怪事=N（漏看玩家數的）" : ""));
+    if (date >= DAY_V2 && n === "不懂") {
+      if (/^\d+$/.test(v || "")) throw new Error("不懂 寫漏看玩家列的原句，用「、」隔開（沒有就寫 不懂=）：程式會拿掉遊戲本身的字再數");
+      const words = (v || "").split(/[、,，]/).map(x => x.trim()).filter(Boolean);
+      counts.不懂 = words.filter(x => !gameWord(x)); counts.遊戲字 = words.filter(x => gameWord(x)); return;
+    }
+    if (date >= DAY_V2 && n === "怪事") { if (!(+v >= 0)) throw new Error(n + "=N，N 是數字"); counts[n] = +v; return; }
+    if (!names.includes(n) || !(+v >= 0 && +v <= 10)) throw new Error("寫成 名字=分數，名字：" + names.join("、") + (date >= DAY_V2 ? "；再加 不懂=原句、原句 怪事=N（漏看玩家列的）" : ""));
     readers[n] = +v;
   });
   const miss = names.filter(n => !(n in readers)).concat(date >= DAY_V2 ? ["不懂", "怪事"].filter(n => !(n in counts)) : []);
   if (miss.length) throw new Error("都要記，缺：" + miss.join("、"));
   const all = fs.existsSync(path.join(ROOT, DAY_READS)) ? rd(DAY_READS) : {};
-  all[`${week}/d${day}`] = { hash: dayHash(dayRowsOf(t.rows, week, day, date)), readers, ...(date >= DAY_V2 ? { unknown: counts.不懂, odd: counts.怪事 } : {}), at: t.today };
+  all[`${week}/d${day}`] = { hash: dayHash(dayRowsOf(t.rows, week, day, date)), readers, ...(date >= DAY_V2 ? { unknown: counts.不懂.length, unknownWords: counts.不懂, odd: counts.怪事 } : {}), at: t.today };
   fs.writeFileSync(path.join(ROOT, DAY_READS), JSON.stringify(all, null, 1) + "\n");
+  return { unknown: counts.不懂 || [], game: counts.遊戲字 || [] };
 }
 function scriptRecord(week, file, round, pairs) {
   const s = readDraft(file), readers = {};
@@ -372,7 +400,7 @@ function scriptRecord(week, file, round, pairs) {
   return { errors: scriptReadErrors(s), apply: writeDraft(week, file, s) };
 }
 
-module.exports = { DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor, selfcheckErrors, TEMPLATE_FROM, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
+module.exports = { GAME_WORDS, gameWord, gameWordsAll, DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor, selfcheckErrors, TEMPLATE_FROM, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
 if (require.main === module) {
   const argv = process.argv.slice(2), mode = argv[0];
   if (mode === "--packet") console.log("題本：" + packet(argv.slice(1)));
@@ -380,7 +408,7 @@ if (require.main === module) {
   else if (mode === "--script-record") { const r = scriptRecord(weekOf(argv[1]), argv[1], argv[2], argv.slice(3)); r.errors.forEach(x => console.log("  ✗ " + x)); console.log("寫回草稿；進帳本：npm run ledger -- apply " + r.apply); }
   else if (mode === "--approve") console.log("記好了：" + approve(argv[1], argv[2]));
   else if (mode === "--day") dayPacket(argv[1]).forEach(f => console.log("題本：" + f));
-  else if (mode === "--day-record") { dayRecord(argv[1], argv.slice(2)); console.log("記好了：" + argv[1]); }
+  else if (mode === "--day-record") { const r = dayRecord(argv[1], argv.slice(2)); console.log("記好了：" + argv[1] + (r.unknown.length || r.game.length ? `（不懂 ${r.unknown.length} 個：${r.unknown.join("、") || "無"}；遊戲本身的字不算：${r.game.join("、") || "無"}）` : "")); }
   else if (mode === "--record") { record(argv[1], argv[2], argv.slice(3)); console.log("記好了：" + argv[1]); }
   else { const e = checkAll(); e.forEach(x => console.log("  ✗ " + x)); console.log(e.length ? `禁書和看懂：${e.length} 項沒過` : "禁書和看懂：都過了"); process.exit(e.length ? 1 : 0); }
 }
