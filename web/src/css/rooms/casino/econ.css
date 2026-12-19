@@ -160,3 +160,6 @@
   .ec-roll { grid-template-columns: minmax(0, 1fr) 3.2em; gap: 6px 8px; padding: 6px 10px; }
   .ec-rlab { grid-column: 1 / -1; }
 }
+
+/* 點壹下跳過（12-19）：跳過以後這壹段的動畫全部關掉，直接是最後的樣子；結果還是伺服器回的 */
+.ec-fast, .ec-fast * { animation: none !important; }
