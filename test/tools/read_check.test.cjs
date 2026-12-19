@@ -109,10 +109,14 @@ T("冷讀（12-19）：12-20 起四位讀者、記不懂和怪事、超過就擋
   const run = r => R.dayReadErrors({ rows, reads: { [W + "/d1"]: { hash: h, ...r } }, monday: mon }).join("\n");
   assert.strictEqual(run({ readers: all10, unknown: DAY_UNKNOWN_MAX, odd: DAY_ODD_MAX }), "");
   has(run({ readers: { 一般玩家: 8, 漏看玩家: 8, 流水帳讀者: 8 }, unknown: 0, odd: 0 }), "缺分數：冷讀書");
-  has(run({ readers: all10 }), "不懂=N 怪事=N");
+  has(run({ readers: all10 }), "不懂=原句、原句 怪事=N");
+  has(run({ readers: all10, unknown: 4, unknownWords: ["帽架", "牆後數數", "〈牠〉", "那道弧"], odd: 0 }), "帽架、牆後數數");
   has(run({ readers: all10, unknown: DAY_UNKNOWN_MAX + 1, odd: 0 }), "看不懂的名字");
   has(run({ readers: all10, unknown: 0, odd: DAY_ODD_MAX + 1 }), "怪事");
   assert.deepStrictEqual(dayReadersFor("2026-12-19"), R.DAY_READERS, "12-19 照舊");
+  // 遊戲本身的字不算不懂（12-19 試讀）：表上的字、拼起來的、後面接骰子的
+  ["理智檢定（0/1D3）", "擲理智", "B1 銀行", "便利商店店員", "館友", "0/1D3"].forEach(w => assert.ok(R.gameWord(w), w));
+  ["帽架", "〈長高壹點的那壹隻〉", "文化部", "銀行那面牆", ""].forEach(w => assert.ok(!R.gameWord(w), w));
   assert.ok(DAY_V2 === "2026-12-20" && DAY_READERS_V2.every(n => DAY_BRIEF[n]) && dayBriefText(DAY_READERS_V2).includes("記不住") && dayBriefText(DAY_READERS_V2).includes("不懂：N 個"));
 });
 {
