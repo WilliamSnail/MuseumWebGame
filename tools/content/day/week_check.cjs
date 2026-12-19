@@ -36,6 +36,16 @@ const BANNED = [
 // 世界股市新聞（market）多擋的：真實的公司、人名、指數、機構（對照 functions/stock/tw.js、stock_us.js 的真實代號；名字只在這裡擋，不進遊戲），
 // 預測和買賣建議（只能寫已經發生的事）。遊戲裡的名字（銀蘋果工坊等）先拿掉再比，免得「蘋果」誤擋。數字和百分比壹律不准寫（不能像真實價格）
 const MARKET_BANNED = ["輝達", "超微", "聯發科", "鴻海", "台達電", "中華電", "台積", "蘋果公司", "特斯拉", "微軟", "谷歌", "亞馬遜", "英特爾", "那斯達克", "納斯達克", "道瓊", "標普", "費半", "費城半導體", "加權指數", "台灣加權", "華爾街", "聯準會", "央行", "證交所", "證券交易所", "馬斯克", "黃仁勳", "蘇姿丰", "庫克", "蓋茲", "巴菲特", "目標價", "預測", "預期", "預計", "將會", "明天會", "明日", "看漲", "看跌", "買進", "賣出", "建議", "推薦", "穩賺", "必漲", "必跌", "利多", "利空"];
+// 世界市場 12-19 起的寫法（content/schedule/rules.md 一之十）：標題先寫哪個市場，櫃台的人壹天最多講壹句。以前的日子不管。
+const MARKET_V2 = "2026-12-19", MARKET_PLACES = ["海外：", "島上："], MARKET_COUNTER = "櫃台";
+function marketV2Errors(list, date) {
+  if (!date || date < MARKET_V2 || !Array.isArray(list)) return [];
+  const e = [];
+  list.forEach((x, i) => { if (x && typeof x.title === "string" && !MARKET_PLACES.some(p => x.title.startsWith(p))) e.push(`第 ${i + 1} 則的標題要用「${MARKET_PLACES.join("」或「")}」開頭（讀者分不清是哪個市場）`); });
+  const n = list.filter(x => x && typeof x.line === "string" && x.line.includes(MARKET_COUNTER)).length;
+  if (n > 1) e.push(`櫃台的人壹天最多講壹句（現在 ${n} 則都有），放在最適合的那則`);
+  return e;
+}
 const MOODS = [null, "開心", "傷心", "生氣"];
 const POWER = { 1: [11, 13], 2: [15, 16], 3: [17, 19], 4: [19, 21], 5: [20, 23] }; // 跟 test/content/check_systems.cjs 的 RANGES 一樣
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -478,6 +488,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
           const key = x.title + "|" + x.line;
           if (seen.has(key)) E(w, "跟前面的重複"); seen.add(key);
         });
+        marketV2Errors(d.market, d.date).forEach(m => E(mk, m));
       }
     }
     if (d.policy !== undefined) { // 拚經濟的政策卡（決定 0200；content/schedule/rules.md 一之十之三）。可以不寫，寫就剛好 3 張
@@ -1143,4 +1154,4 @@ function main() {
   console.log(`每週劇情：正式週 ${n} 週、備用週 ${f} 週、備用的一天 ${s} 天，都過了${r.warnings.length ? `（${r.warnings.length} 個警告）` : ""}`);
 }
 if (require.main === module) main();
-module.exports = { checkPolicyCard, POLICY_BANNED, scriptLengthIssues, SCRIPT_LIMITS, RECAP_FROM, MARKET_BANNED, checkUnits, checkMapFile, mapOverdue, checkRevealBeats, checkContent, checkBundle, readWeeks, readJSON, LIMITS, BANNED, LEDGER, SETTINGS, WEEKS };
+module.exports = { marketV2Errors, MARKET_V2, MARKET_PLACES, checkPolicyCard, POLICY_BANNED, scriptLengthIssues, SCRIPT_LIMITS, RECAP_FROM, MARKET_BANNED, checkUnits, checkMapFile, mapOverdue, checkRevealBeats, checkContent, checkBundle, readWeeks, readJSON, LIMITS, BANNED, LEDGER, SETTINGS, WEEKS };

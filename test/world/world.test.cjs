@@ -114,6 +114,25 @@ T("world:news：加、檢查、數字和真實名字和預測擋掉、3～5 則�
   const before = fs.readFileSync(f, "utf8"); run(["add", "--title", "再一則", "--line", "也很平靜。", "--tone", "flat", "--dry"]); assert.strictEqual(fs.readFileSync(f, "utf8"), before, "--dry 不寫");
   run(["clear"]); assert.ok(!("market" in JSON.parse(fs.readFileSync(f, "utf8"))));
 });
+T("world:news 12-19 起的寫法：標題先寫海外或島上、櫃台壹天最多壹句、要先寫白話版；以前的日子不管", () => {
+  const G = load(), WC = require("../../tools/content/day/week_check.cjs"), dir = tmp(); fs.mkdirSync(path.join(dir, "2026-W99"));
+  const f = path.join(dir, "2026-W99", "d6.json"), old = path.join(dir, "2026-W99", "d5.json"), insp = path.join(dir, "2026-W99", "靈感來源.md");
+  fs.writeFileSync(f, JSON.stringify({ day: 6, date: "2026-12-19" })); fs.writeFileSync(old, JSON.stringify({ day: 5, date: "2026-12-18" }));
+  const c = { v2: WC.marketV2Errors, v2day: WC.MARKET_V2, W: G.WORLD_NEWS, stockIds: G.OUT_STOCKS.map(x => x.id), names: G.OUT_STOCKS.map(x => x.name).concat(G.IN_STOCKS.map(x => x.name)), banned: [] };
+  const run = (day, a) => NW.main(a.concat(["--week", "2026-W99", "--day", String(day)]), dir, c, () => {});
+  assert.throws(() => run(6, ["add", "--title", "晶片店訂單多", "--line", "傳出壹批大單。", "--tone", "up"]), /海外：/);
+  run(6, ["add", "--title", "海外：晶片店訂單多", "--line", "傳出壹批大單。櫃台的人說很忙。", "--tone", "up"]);
+  assert.throws(() => run(6, ["add", "--title", "島上：車行熱鬧", "--line", "櫃台的人也說很熱鬧。", "--tone", "up"]), /櫃台/);
+  run(6, ["add", "--title", "島上：車行熱鬧", "--line", "展示間排了長長的隊。", "--tone", "up"]); run(6, ["add", "--title", "海外：軟體店安靜", "--line", "今天沒有新消息。", "--tone", "flat"]);
+  assert.throws(() => run(6, ["check"]), /白話版/);
+  fs.writeFileSync(insp, "## d6（12-19）\n\n- 白話（market 第壹則）：某公司接到大單。\n\n## d16（不是 d6）\n");
+  run(6, ["check"]);
+  fs.writeFileSync(insp, "## d16（12-29）\n\n- 白話：別天的\n"); assert.throws(() => run(6, ["check"]), /白話版/, "d16 的白話不算 d6 的");
+  run(5, ["add", "--title", "晶片店訂單多", "--line", "櫃台說好。", "--tone", "up"]); run(5, ["add", "--title", "車行熱鬧", "--line", "櫃台說熱鬧。", "--tone", "up"]); run(5, ["add", "--title", "軟體店安靜", "--line", "沒有新消息。", "--tone", "flat"]); run(5, ["check"]);
+  assert.deepStrictEqual(WC.marketV2Errors([{ title: "晶片店", line: "櫃台" }, { title: "車行", line: "櫃台" }], "2026-12-18"), [], "12-18 以前不管");
+  assert.strictEqual(WC.marketV2Errors([{ title: "海外：甲", line: "櫃台" }, { title: "島上：乙", line: "櫃台" }], "2026-12-20").length, 1, "week_check 也擋兩句櫃台");
+  assert.strictEqual(G.WORLD_NEWS.line, 120);
+});
 const HL = require("../../tools/check/world_health.cjs");
 T("world:health／world:sim --scan／world:news draft：景氣差時科技進緊縮裁員、有下限；草稿過檢查", () => {
   const ns = L.readNpcs(), NT = ["casino.worldDoc.trade.wealthW=0", "casino.worldDoc.trade.loan.pct=0"] /* 決定 0119 的交易另外在 world_trade.test 測；這裡看舊的健康值規則 */, names = {}; L.readUnits().forEach(u => { names[u.id] = u.name; });
