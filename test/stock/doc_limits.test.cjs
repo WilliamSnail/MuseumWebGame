@@ -22,7 +22,9 @@ T("stocksUs、stocksTw 的大欄位都設成不建索引", () => {
 T("最滿的文件（今天整天＋days 留滿）小於 1 MiB 的八成", () => {
   for (const mk of ["us", "tw"]) {
     const ids = mk === "us" ? G.US_IDS : G.TW_IDS, len = G.NUM.casino.stock[mk].len, keep = 5;
-    const day = () => { const ser = {}; ids.forEach(id => { ser[id] = Array.from({ length: len + 1 }, (_, i) => 12345.67 + i / 100); }); return ser; };
+    // ser 存的是相對昨收的倍數、小數 5 位（shared/stock/tw.js 的 twRound），一個數字最長 7 個字；Firestore 存數字也是一個 8 bytes。
+    // 12-19 以前用 12345.67 估（8 個字），30 支估 800 KB，正式站量到 689 KB（house-size）；改照真的格式估是 692 KB
+    const day = () => { const ser = {}; ids.forEach(id => { ser[id] = Array.from({ length: len + 1 }, (_, i) => (111111 + (i % 9)) / 1e5); }); return ser; };
     const doc = G.twDocNew("2026-11-25");
     doc.ser = day(); ids.forEach(id => { doc.R[id] = { px: 123.45, lag: 1 }; doc.A[id] = 12345.67; doc.prevReal[id] = 123.45; doc.lag[id] = 1; doc.stale[id] = 0; });
     const sk = G.NUM.casino.stock[mk].serKeep || keep; // 決定 0159：美股前幾天只有最近 serKeep 天留每分鐘的價
