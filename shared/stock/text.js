@@ -67,6 +67,9 @@ export const OUT_STOCKS = [
   { id: "boxyard", kind: "stock", market: "us", cat: "tech", ext: true, name: "萬箱貨棧", emo: "📦", intro: "倉庫大到看不見盡頭，箱子日夜進出；你想要的東西，它總比你先知道放在哪壹格。" },
   // 11-28 翊文：「美股也可以加入 SPY」：第二個美股指數，比夜光科技指數廣，各行各業都算
   { id: "bigindex", kind: "index", market: "us", cat: "index", ext: true, name: "全城大盤指數", emo: "🏙️", intro: "整座城五百家大店的平均行情，賣什麼的都算進來；不看哪壹家，是看整座城今天過得好不好。" },
+  // 12-19 翊文：「美股可以加入幾個記憶體股票」「找兩支最容易漲跌的加進去就好」：美光、SanDisk（四支記憶體、硬碟股裡波動最大的兩支）
+  { id: "memoryvault", kind: "stock", market: "us", cat: "tech", ext: true, name: "微光記憶庫", emo: "💾", intro: "把東西記在小小晶片格子裡的大倉庫。大家搶著蓋更會想的機器時，格子不夠賣，價錢就飆；格子壹多，價錢就塌。" },
+  { id: "sandflash", kind: "stock", market: "us", cat: "tech", ext: true, name: "沙粒快閃行", emo: "⏳", intro: "把壹整櫃的書塞進壹粒沙大的卡片，斷了電也不忘事，隨身帶著走。價錢也像沙子，壹陣風來就整堆移位。" },
 ];
 // 名字前面加 emoji（emo，11-28 翊文「discord上股票有emoji，遊戲上也可以顯示嗎」）：Discord 的晨間、傍晚行情用這張；銀行畫面用 web/src/rooms/bank/bank_emo.js
 export const OUT_NAMES_EMO = Object.fromEntries(OUT_STOCKS.map(s => [s.id, s.emo ? `${s.emo} ${s.name}` : s.name]));
