@@ -1,0 +1,294 @@
+{
+  "day": 6,
+  "date": "2026-12-19",
+  "holiday": null,
+  "recap": "銀行那面牆後，有人蹲著數。數到你，多出壹個。",
+  "board": "平面圖外多畫了壹圈帽簷，館裡沒有那壹圈。B1 帽架最低那頂，剛好是蹲著的高度。",
+  "boardImg": "museum_floorplan",
+  "books": [
+    {
+      "id": "6a",
+      "line": "w51-lamp",
+      "title": "說明牌更換登記",
+      "spine": "說明牌",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-plate-lower",
+      "pages": [
+        "說明牌歸店員管。換壹塊，要登記三欄：哪壹件、原本寫什麼、換成什麼。\n他說：「我只換字，不換東西。」",
+        "這本平常壹個月寫不滿壹頁。\n這個月寫了三頁，每壹行的筆跡都是他的。",
+        "今天只有壹行，不是他寫的。\n「長高壹點的那壹隻」，原本寫：今天比昨天高。\n換成：今天，館比較矮。",
+        "「換的人」那欄空著。\n店員說他沒換。早上開門，牌子已經是新的了。字是刻上去的，刻痕底下還有木屑。",
+        "他把登記簿翻到第壹頁。第壹行比館的名字還早：\n「〈牠〉，蹲姿。說明：先到。」\n原本寫什麼那欄，空著。"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d6a",
+      "kind": "read",
+      "book": "6a",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "clerk",
+      "says": "說明牌換了壹塊，不是我換的。登記簿你自己翻，我不想再寫那壹行。",
+      "done": "看到第壹頁了？那行我第壹天上班就在了。我壹直以為是範例。"
+    },
+    {
+      "id": "d6b",
+      "kind": "show",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "postman",
+      "says": "文化部又寄了壹張圖來，這次是館的側面。我送到特展了，你去看。",
+      "done": "看完了？那張的寄件人欄簽的是〈牠〉，跟說明牌登記簿第壹行同壹個寫法。"
+    },
+    {
+      "id": "d6c",
+      "kind": "deliver",
+      "n": 1,
+      "reward": {
+        "mood": 1
+      },
+      "giver": "number",
+      "says": "叫號：委託櫃台，請交壹張。今天號碼紙出得比較慢。",
+      "done": "叫號：下壹位。（號碼紙捲起來的那頭，摸起來在起伏。）"
+    },
+    {
+      "id": "d6d",
+      "kind": "pillow",
+      "n": 1,
+      "reward": {
+        "mood": 1
+      },
+      "giver": "scale",
+      "says": "外頭的總預算還沒審完，先動支了壹筆。我也先動支壹個抱枕墊秤，地板今天不平。",
+      "done": "墊好了。指針還是在跳，壹下多，壹下少，跟著地板。"
+    },
+    {
+      "id": "d6e",
+      "kind": "bank",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "R，昨夜外頭的盤整排收高。你去銀行存壹筆，今天的櫃台離那面牆近了壹點。",
+      "done": "R。存好了。牆那邊有人在點，點得很慢。你那壹筆，他念了兩次。"
+    },
+    {
+      "id": "d6f",
+      "kind": "gift",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "hall",
+      "says": "天冷，送壹隻佩佩給館友吧。我今天的杯子都往裡挪了壹格，不是我挪的。",
+      "done": "送了？我今天倒的每壹杯，茶面都比杯緣低壹指。我明明倒滿了。"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [],
+  "show": {
+    "title": "館的側面",
+    "intro": "今天特展掛兩幅新的：走廊盡頭那幅地板，和文化部寄來的館的側面。",
+    "works": [
+      {
+        "id": "s6a",
+        "frame": "dark",
+        "fx": [
+          "shadow"
+        ],
+        "san": "0/1D3",
+        "clue": "c-floor-brow",
+        "title": "棋盤地板",
+        "lines": [
+          "走廊盡頭多了壹幅棋盤地板的畫。地板下面兩道橫紋，像額頭。紋皺了壹下。",
+          "看的人請擲理智（0/1D3）。成：(畫裡的格子都對齊了)敗：(畫外的地磚，有壹塊也皺了)"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'>",
+          "<rect width='240' height='300' fill='#0e0c0b'/>",
+          "<path d='M100 70 H140 L240 300 H0 Z' fill='#2a2622'/>",
+          "<g fill='#d8cfbd'><path d='M100 70 H110 L104 100 H90 Z'/><path d='M120 70 H130 L134 100 H120 Z'/><path d='M104 100 H120 L119 140 H96 Z'/><path d='M134 100 H150 L160 140 H137 Z'/><path d='M80 140 H96 L90 190 H66 Z'/><path d='M119 140 H137 L139 190 H116 Z'/><path d='M160 140 H178 L192 190 H163 Z'/><path d='M43 190 H66 L56 250 H26 Z'/><path d='M90 190 H116 L113 250 H83 Z'/><path d='M139 190 H163 L172 250 H141 Z'/><path d='M192 190 H210 L228 250 H202 Z'/><path d='M56 250 H83 L80 300 H48 Z'/><path d='M113 250 H141 L144 300 H112 Z'/><path d='M172 250 H202 L212 300 H178 Z'/></g>",
+          "<path d='M30 232 Q120 214 214 232' stroke='#0b0908' stroke-width='5' fill='none' stroke-opacity='.75'/>",
+          "<path d='M24 264 Q120 244 220 264' stroke='#0b0908' stroke-width='5' fill='none' stroke-opacity='.75'/>",
+          "<rect x='100' y='40' width='40' height='30' fill='#1a1714'/>",
+          "<rect x='112' y='46' width='16' height='24' fill='#3a332c'/>",
+          "</svg>"
+        ]
+      },
+      {
+        "id": "s6b",
+        "frame": "wood",
+        "fx": [],
+        "clue": "c-side-brim",
+        "title": "館的側面",
+        "lines": [
+          "文化部寄來的第二張圖，這次是館的側面。",
+          "圓頂底下多畫了壹道弧，兩頭往外翹，比館寬壹圈。弧的下面標了壹行小字：不開放。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'>",
+          "<rect width='240' height='300' fill='#e9e2cf'/>",
+          "<g stroke='#c9bfa6' stroke-width='.6'><path d='M0 30 H240 M0 60 H240 M0 90 H240 M0 120 H240 M0 150 H240 M0 180 H240 M0 210 H240 M0 240 H240 M0 270 H240'/><path d='M30 0 V300 M60 0 V300 M90 0 V300 M120 0 V300 M150 0 V300 M180 0 V300 M210 0 V300'/></g>",
+          "<g stroke='#2d3a52' stroke-width='1.6' fill='none'>",
+          "<path d='M60 150 Q60 70 120 70 Q180 70 180 150'/>",
+          "<rect x='50' y='150' width='140' height='100'/>",
+          "<path d='M50 250 H190'/>",
+          "<path d='M80 250 V200 H100 V250 M140 250 V200 H160 V250'/>",
+          "</g>",
+          "<path d='M14 162 Q40 148 60 150 H180 Q200 148 226 162' stroke='#8a2a20' stroke-width='2' fill='none' stroke-dasharray='5 3'/>",
+          "<text x='120' y='176' text-anchor='middle' font-size='9' font-family='serif' fill='#8a2a20'>不開放</text>",
+          "<text x='120' y='24' text-anchor='middle' font-size='11' font-family='serif' fill='#2d3a52'>館舍側面圖</text>",
+          "<path d='M120 70 V56' stroke='#2d3a52' stroke-width='1.2'/>",
+          "</svg>"
+        ]
+      },
+      {
+        "id": "s6c",
+        "frame": "plain",
+        "fx": [],
+        "title": "長高壹點的那壹隻",
+        "lines": [
+          "說明牌換了壹行。這週四那塊寫：今天比昨天高。",
+          "今天這塊寫：今天，館比較矮。"
+        ],
+        "art": "frog",
+        "pick": {
+          "顏色": "綠",
+          "心情": "開心",
+          "姿勢": "斯拉夫蹲"
+        }
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "wallwalk",
+      "floor": 1,
+      "line": "w51-lamp",
+      "title": "銀行那面牆",
+      "hint": "去 B1 銀行旁邊那面牆，看走廊那雙小腳",
+      "clue": "c-feet-wall",
+      "intro": "前幾天露在警衛制服底下的那雙小腳，今天不在了。",
+      "lines": [
+        "走廊那雙小腳，走進銀行那面牆。地板是溫的，八下、停、九下，像在呼吸。",
+        "(你往旁邊挪了壹格。地板也挪了壹格)"
+      ],
+      "mood": "開心",
+      "color": "綠",
+      "choices": [
+        {
+          "label": "把耳朵貼上牆",
+          "check": {
+            "type": "san",
+            "spec": "0/1D3"
+          },
+          "success": {
+            "text": "牆裡很安靜。你數到八，就把耳朵拿開了。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "牆裡有人在數。數完，那人停了壹拍，換了壹種聲音再念壹遍，是你的編號。",
+            "san": "1D3"
+          }
+        },
+        {
+          "label": "摸牆腳的地板",
+          "check": {
+            "type": "skill",
+            "skill": "偵查",
+            "mod": 0
+          },
+          "success": {
+            "text": "溫的那壹條是壹道弧，從牆腳彎出去，兩頭往上翹。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你的手掌貼上去，地板停了壹拍。等你把手抽回來，它才又開始。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "照那雙腳走的方向走",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "牆擋住了。牆上留著兩個小小的圓印，高度剛好在腳踝。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 2
+      }
+    },
+    {
+      "id": "stairwarm",
+      "floor": 2,
+      "line": "w51-lamp",
+      "title": "往下的樓梯",
+      "hint": "去 B2，從銀行牆後那道樓梯往下看",
+      "clue": "c-stair-brim",
+      "intro": "牆後那道樓梯，今天開著燈。",
+      "lines": [
+        "樓梯越往下越暖。最底下，透上來壹圈帽簷的形狀。"
+      ],
+      "mood": "傷心",
+      "color": "綠",
+      "choices": [
+        {
+          "label": "往下走壹階",
+          "check": {
+            "type": "san",
+            "spec": "0/1D4"
+          },
+          "success": {
+            "text": "你停在第三階。再往下的那幾階，邊緣磨得很圓。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你只走了壹階。回頭看，樓梯口在上面四階的地方。",
+            "san": "1D3"
+          }
+        },
+        {
+          "label": "看那圈的形狀",
+          "check": {
+            "type": "skill",
+            "skill": "幸運",
+            "mod": 0
+          },
+          "success": {
+            "text": "那圈缺壹個口。口的寬度，跟 B1 帽架最低那頂的帽簷壹樣。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你看太久，那圈慢慢收小了壹點。等你回神，你低著頭，下巴快碰到胸口。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "回到樓梯口",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "樓梯口的燈晃了壹下。你沒有碰到它。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 2
+      }
+    }
+  ],
+  "usTalk": "昨夜外頭的盤整排收高，櫃台的人把收盤表貼在銀行那面牆上。表貼得很平，過壹會兒，中間鼓起來壹點，又平回去。"
+}
