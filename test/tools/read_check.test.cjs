@@ -91,7 +91,7 @@ T("每天上線前試讀（12-18）：W52 起每天三位分數、不到 7 分�
   const rows = [{ week: W, day: 3, where: "公佈欄", text: "第三天。", live: true }, { week: W, day: 0, where: "禁書", text: "書。", on: "2026-12-23" }, { week: W, day: 0, where: "禁書", text: "別天的書。", on: "2026-12-24" }];
   const today = R.dayRowsOf(rows, W, 3, "2026-12-23");
   assert.deepStrictEqual(today.map(r => r.text), ["第三天。", "書。"]);
-  const ok = { [W + "/d3"]: { hash: R.dayHash(today), readers: { 一般玩家: 8, 漏看玩家: 7, 流水帳讀者: 9 } } };
+  const ok = { [W + "/d3"]: { hash: R.dayHash(today), readers: { 冷讀書: 8, 一般玩家: 8, 漏看玩家: 7, 流水帳讀者: 9 }, unknown: 1, odd: 4 } };
   const run = (reads, rs = rows) => R.dayReadErrors({ rows: rs, reads, monday: mon }).join("\n");
   has(run({}), "--day 2026-W52/d3");
   assert.strictEqual(run(ok), "");
@@ -99,6 +99,21 @@ T("每天上線前試讀（12-18）：W52 起每天三位分數、不到 7 分�
   has(run({ [W + "/d3"]: { ...ok[W + "/d3"], readers: { 一般玩家: 8 } } }), "缺分數");
   has(run(ok, rows.map(r => r.day === 3 ? { ...r, text: "改過了。" } : r)), "改過");
   assert.strictEqual(run({}, rows.map(r => ({ ...r, week: "2026-W51" }))), "", "12-19 以前不查");
+});
+T("冷讀（12-19）：12-20 起四位讀者、記不懂和怪事、超過就擋；12-19 照舊三位", () => {
+  const { DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor } = R;
+  const W = "2026-W52", mon = w => w === W ? "2026-12-21" : "2026-12-14";
+  const rows = [{ week: W, day: 1, where: "書", text: "書。", live: true }];
+  const h = R.dayHash(R.dayRowsOf(rows, W, 1, "2026-12-21"));
+  const all10 = Object.fromEntries(DAY_READERS_V2.map(n => [n, 8]));
+  const run = r => R.dayReadErrors({ rows, reads: { [W + "/d1"]: { hash: h, ...r } }, monday: mon }).join("\n");
+  assert.strictEqual(run({ readers: all10, unknown: DAY_UNKNOWN_MAX, odd: DAY_ODD_MAX }), "");
+  has(run({ readers: { 一般玩家: 8, 漏看玩家: 8, 流水帳讀者: 8 }, unknown: 0, odd: 0 }), "缺分數：冷讀書");
+  has(run({ readers: all10 }), "不懂=N 怪事=N");
+  has(run({ readers: all10, unknown: DAY_UNKNOWN_MAX + 1, odd: 0 }), "看不懂的名字");
+  has(run({ readers: all10, unknown: 0, odd: DAY_ODD_MAX + 1 }), "怪事");
+  assert.deepStrictEqual(dayReadersFor("2026-12-19"), R.DAY_READERS, "12-19 照舊");
+  assert.ok(DAY_V2 === "2026-12-20" && DAY_READERS_V2.every(n => DAY_BRIEF[n]) && dayBriefText(DAY_READERS_V2).includes("記不住") && dayBriefText(DAY_READERS_V2).includes("不懂：N 個"));
 });
 {
   const { pepeErrors, pepeDays, PEPE_FROM } = require("../../tools/content/story/read_check.cjs");

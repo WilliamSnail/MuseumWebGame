@@ -6,7 +6,7 @@
 //   node tools/content/story/read_check.cjs --script 2026-W52 .claude/試讀/W52.json                     出每週劇本的兩份題本（全週、漏看四天）
 //   node tools/content/story/read_check.cjs --script-record .claude/試讀/W52.json 3 恐怖迷=9 … 漏看玩家=9   第幾輪、分數寫回草稿，順便產生帳本用的 apply 檔
 //   node tools/content/story/read_check.cjs --day 2026-W52/d3                                           寫完今天的檔、上線前：出兩份題本（這週到今天、只有今天）
-//   node tools/content/story/read_check.cjs --day-record 2026-W52/d3 一般玩家=8 漏看玩家=8 流水帳讀者=8    記分數到 content/story/day_reads.json
+//   node tools/content/story/read_check.cjs --day-record 2026-W52/d3 冷讀書=8 一般玩家=8 漏看玩家=8 流水帳讀者=8 不懂=2 怪事=5    記分數到 content/story/day_reads.json（12-20 起；以前只有後三位）
 // 流程在 docs/規劃/劇情/README.md「寫禁書和看懂」
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 
@@ -23,6 +23,27 @@ const SCRIPT_PASS = 7, MIN_ROUNDS = 3; // 每週劇本每位至少 7 分；劇�
 const DAY_READS = "content/story/day_reads.json";
 const DAY_READERS = ["一般玩家", "漏看玩家", "流水帳讀者"];
 const DAY_FROM = "2026-12-19", DAY_PASS = 7; // 這天（W51 d6，翊文 12-18「明天就開始」）起的每日檔都要讀過；每位至少 7 分
+// 冷讀（翊文 12-19「今天新增的書本看起來還是有點不知所云」）：排程的三位讀者給 W51 d6 都 8 分，
+// 另派兩位不給讀者說明、只問白話題目的讀者，只讀書和只讀今天都 4 分。原因：「當天」題本給兩週全文，等於記性完美的玩家；
+// 讀者沒被逼著列出看不懂的名字。這天起多一位只讀今天的書的冷讀書，一般玩家改讀「記不住」題本（前幾天只有前情和公佈欄），
+// 漏看玩家數看不懂的名字和怪事，記分時一起記，超過就擋
+const DAY_V2 = "2026-12-20";
+const DAY_READERS_V2 = ["冷讀書", "一般玩家", "漏看玩家", "流水帳讀者"];
+const DAY_UNKNOWN_MAX = 3, DAY_ODD_MAX = 6;
+const dayReadersFor = date => date >= DAY_V2 ? DAY_READERS_V2 : DAY_READERS;
+const DAY_BRIEF = {
+  共同: [
+    "你是普通玩家：每天上線幾分鐘，記不住細節。只讀派給你的那份題本，不讀別的檔",
+    "單獨一個顏色、心情、姿勢的字（像「綠」「開心」「斯拉夫蹲」）是佩佩圖的標籤，不是壞掉的字",
+    "照實答，不用客氣。打 0～10；7 分以上＝可以上，覺得還不行就打 6 分以下，不要打 7 又寫還不行。最後一行寫「可以上」或「還不行」",
+    "每條意見寫：哪一句、問題是什麼、建議怎麼改",
+  ],
+  冷讀書: "只讀「書」題本（今天的書，沒有前面任何天）：用一句話說這本書在講什麼；照原句列出你不知道在指什麼的字；哪一頁開始跟不上。單讀這本看不懂，就打 6 分以下",
+  一般玩家: "只讀「記不住」題本（前幾天只剩你記得的前情和公佈欄，今天是全文）：今天發生什麼（用自己的話一句）、哪個名詞前面沒交代、有沒有佩佩克蘇魯的感受（古老、在睡、館比佩佩晚到）、明天想不想再來",
+  漏看玩家: `只讀「漏看」題本（只有今天）：照原句列出所有你不知道在指什麼的名字和東西，寫「不懂：N 個」；數今天有幾件怪事、哪幾件看得出是同一個原因，寫「怪事：N 件」。不懂超過 ${DAY_UNKNOWN_MAX} 個，或怪事超過 ${DAY_ODD_MAX} 件，就打 6 分以下`,
+  流水帳讀者: "讀「當天」題本（前面看過的全文＋今天）：因為昨天的什麼、今天什麼回不去了、跟昨天對調會不會壞、NPC 的話有沒有新東西、答案是不是已經講過、前面出現過的人或東西有沒有不見了卻沒人提",
+};
+const dayBriefText = names => `# 讀者說明（派讀者時整份貼進題目）\n\n## 每位都要照的\n${DAY_BRIEF.共同.map(x => "- " + x).join("\n")}\n\n## 各自讀哪份、看什麼\n${names.map(n => `- ${n}：${DAY_BRIEF[n] || READER_BRIEF[n] || ""}`).join("\n")}\n`;
 // 佩佩克蘇魯（翊文 12-18）：初代每千字「佩佩」17 次，W46～W51 剩 1～2 次。翊文說可以延伸世界觀、整週不提佩佩本佩，
 // 但要依附「佩佩克蘇魯」的感受、劇情連貫：這靠讀者打分，不數字數；題本上印這週寫到佩佩的天數給讀者參考。
 // 克蘇魯只當範本、不寫本人：這些名字出現在玩家看到的字就擋（PEPE_FROM 起）
@@ -190,11 +211,19 @@ function dayReadErrors({ rows, reads, monday }) {
     if (!date || date < DAY_FROM) continue;
     const E = msg => errors.push(`${k}（${date}）上線前試讀：${msg}（流程在 content/schedule/steps.md 第三節「每天上線前試讀」）`);
     const r = (reads || {})[k];
-    if (!r) { E(`還沒讀：--day ${k} 出題本，三位讀完用 --day-record 記`); continue; }
-    const miss = DAY_READERS.filter(n => !(typeof (r.readers || {})[n] === "number"));
+    if (!r) { E(`還沒讀：--day ${k} 出題本，讀者讀完用 --day-record 記`); continue; }
+    const names = dayReadersFor(date);
+    const miss = names.filter(n => !(typeof (r.readers || {})[n] === "number"));
     if (miss.length) { E("缺分數：" + miss.join("、")); continue; }
-    const low = DAY_READERS.filter(n => r.readers[n] < DAY_PASS);
+    const low = names.filter(n => r.readers[n] < DAY_PASS);
     if (low.length) E(`${low.join("、")}不到 ${DAY_PASS} 分：照讀者說的改今天的檔，再讀一次`);
+    if (date >= DAY_V2) {
+      if (!(typeof r.unknown === "number" && typeof r.odd === "number")) E("缺漏看玩家數的「不懂」「怪事」：--day-record 加 不懂=N 怪事=N");
+      else {
+        if (r.unknown > DAY_UNKNOWN_MAX) E(`漏看玩家看不懂的名字 ${r.unknown} 個，超過 ${DAY_UNKNOWN_MAX} 個：沒交代的名字交代或刪掉，再讀一次`);
+        if (r.odd > DAY_ODD_MAX) E(`今天的怪事 ${r.odd} 件，超過 ${DAY_ODD_MAX} 件：各自獨立的小異象刪掉，或讓它們看得出同一個原因，再讀一次`);
+      }
+    }
     if (r.hash !== dayHash(dayRowsOf(rows, w, +d, date))) E("讀完以後這天的字改過了：再讀一次，用 --day-record 記");
   }
   return errors.concat(pepeErrors({ rows, monday }));
@@ -307,16 +336,32 @@ function dayPacket(key) {
   const pd = pepeDays(t.rows, t.G.isoMonday, week, day);
   fs.writeFileSync(out[0], `# 玩家前面看過的\n${before.join("\n\n")}\n\n# 今天 ${date}（要審的）\n${today.map(line).join("\n")}\n\n（參考：這週到今天有 ${pd} 天寫到「佩佩」。不用湊天數，看的是有沒有佩佩克蘇魯的感受）\n`);
   fs.writeFileSync(out[1], `# 你好幾天沒來，今天 ${date} 進館看到的\n${today.map(line).join("\n")}\n`);
-  out.push(path.join(dir, base + "_讀者說明.txt")); fs.writeFileSync(out[2], briefText(DAY_READERS));
+  const names = dayReadersFor(date);
+  out.push(path.join(dir, base + "_讀者說明.txt")); fs.writeFileSync(out[2], date >= DAY_V2 ? dayBriefText(names) : briefText(DAY_READERS));
+  if (date >= DAY_V2) {
+    // 冷讀書：只有今天的書；記不住：前幾天只留前情和公佈欄（每天上線幾分鐘的玩家記得的），今天全文
+    const books = today.filter(r => /書/.test(r.where));
+    if (!books.length) throw new Error(key + " 今天沒有書：冷讀書沒東西讀");
+    const recall = before.map(b => b.split("\n").filter((x, i) => i === 0 || /^(前情|公佈欄)：/.test(x)).join("\n"));
+    out.push(path.join(dir, base + "_書.txt"), path.join(dir, base + "_記不住.txt"));
+    fs.writeFileSync(out[3], `# 今天 ${date} 館裡新上架的書\n${books.map(r => r.text).join("\n\n")}\n`);
+    fs.writeFileSync(out[4], `# 前幾天你只記得這些\n${recall.join("\n\n")}\n\n# 今天 ${date}（要審的）\n${today.map(line).join("\n")}\n`);
+  }
   return out;
 }
 function dayRecord(key, pairs) {
-  const { week, day } = dayKey(key), readers = {};
-  pairs.forEach(p => { const [n, v] = p.split("="); if (!DAY_READERS.includes(n) || !(+v >= 0 && +v <= 10)) throw new Error("寫成 名字=分數，名字：" + DAY_READERS.join("、")); readers[n] = +v; });
-  const miss = DAY_READERS.filter(n => !(n in readers));
-  if (miss.length) throw new Error("三位都要記，缺：" + miss.join("、"));
-  const t = require("./player_text.cjs").load({}), all = fs.existsSync(path.join(ROOT, DAY_READS)) ? rd(DAY_READS) : {};
-  all[`${week}/d${day}`] = { hash: dayHash(dayRowsOf(t.rows, week, day, dateOf(t.G.isoMonday, week, day))), readers, at: t.today };
+  const { week, day } = dayKey(key), readers = {}, counts = {};
+  const t = require("./player_text.cjs").load({}), date = dateOf(t.G.isoMonday, week, day), names = dayReadersFor(date);
+  pairs.forEach(p => {
+    const [n, v] = p.split("=");
+    if (date >= DAY_V2 && (n === "不懂" || n === "怪事")) { if (!(+v >= 0)) throw new Error(n + "=N，N 是數字"); counts[n] = +v; return; }
+    if (!names.includes(n) || !(+v >= 0 && +v <= 10)) throw new Error("寫成 名字=分數，名字：" + names.join("、") + (date >= DAY_V2 ? "；再加 不懂=N 怪事=N（漏看玩家數的）" : ""));
+    readers[n] = +v;
+  });
+  const miss = names.filter(n => !(n in readers)).concat(date >= DAY_V2 ? ["不懂", "怪事"].filter(n => !(n in counts)) : []);
+  if (miss.length) throw new Error("都要記，缺：" + miss.join("、"));
+  const all = fs.existsSync(path.join(ROOT, DAY_READS)) ? rd(DAY_READS) : {};
+  all[`${week}/d${day}`] = { hash: dayHash(dayRowsOf(t.rows, week, day, date)), readers, ...(date >= DAY_V2 ? { unknown: counts.不懂, odd: counts.怪事 } : {}), at: t.today };
   fs.writeFileSync(path.join(ROOT, DAY_READS), JSON.stringify(all, null, 1) + "\n");
 }
 function scriptRecord(week, file, round, pairs) {
@@ -327,7 +372,7 @@ function scriptRecord(week, file, round, pairs) {
   return { errors: scriptReadErrors(s), apply: writeDraft(week, file, s) };
 }
 
-module.exports = { selfcheckErrors, TEMPLATE_FROM, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
+module.exports = { DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor, selfcheckErrors, TEMPLATE_FROM, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
 if (require.main === module) {
   const argv = process.argv.slice(2), mode = argv[0];
   if (mode === "--packet") console.log("題本：" + packet(argv.slice(1)));
