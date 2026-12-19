@@ -2,17 +2,17 @@
 //  拚經濟小遊戲「追加預算」的畫面（決定 0200；規則 shared/casino/econ_card.js，伺服器 casino act econCard）
 //  草案：.claude/交接/拚經濟小遊戲_介面草案_美術.md（美術統籌 12-18）。主角只有兩個：沒開拚時是三張卡，開拚後是關數的梯子和收手鈕。
 //  數字都是伺服器算好的（econCard 檢視）；這裡只畫和演。跳字壹行壹行出來，籌碼、莊家等跳完才變。
-//  登記成 ADDONS.casinoEcon（ui_casino.js 的大禮包頁籤叫它）；動畫只演壹次，沒有無限循環。
+//  登記成 ADDONS.casinoEcon（ui_casino.js 的大禮包頁籤叫它）；動畫只演壹次，沒有無限循環。演出中點畫面任何地方就跳過（pause、skip）。
 // ================================================================
 import { CAS_ECON } from "../../../../shared/casino/text.js";
 import { casFill, casNum } from "../../../../shared/casino/core.js";
-import { ADDONS, setChips } from "../../core/ui_core.js"; import { btn, h, note, snd, sndFile, wait } from "../../core/ui_dom.js";
+import { ADDONS, setChips } from "../../core/ui_core.js"; import { btn, h, note, snd, sndFile } from "../../core/ui_dom.js";
 import { casinoAct, casinoRefresh, casinoState } from "./ui_casino.js";
 
 const U = CAS_ECON.ui, BARS = { steady: 1, normal: 2, bold: 3 };
 // 這個賭場階段的狀態：跳字、演出中、結束畫面、說明開著沒、尺展開沒
 let E = null;
-const st = () => { const S = casinoState(); if (!E || E.S !== S) E = { S, lines: [], playing: false, end: null, help: false, week: false, sinking: false, roll: null, pick: -1, topAt: 0 }; return E; };
+const st = () => { const S = casinoState(); if (!E || E.S !== S) E = { S, lines: [], playing: false, end: null, help: false, week: false, sinking: false, roll: null, pick: -1, topAt: 0, fast: false, wake: new Set() }; return E; };
 const wan = n => casNum(n);
 // 演出從哪個時間點開始：畫面中途重畫時，用負的 animationDelay 接著演，不會從頭再演壹次
 const since = t0 => ({ animationDelay: -Math.max(0, Math.round(performance.now() - t0)) + "ms" });
@@ -34,7 +34,7 @@ function cardEl(c, v, can, pick, e) {
       h("span", null, U.pay, " ", h("b", null, wan(c.pend))),
       h("span", { class: "ec-odds" }, h("span", { class: "w1" }, U.odds1), U.odds, " ", h("b", null, c.odds + "%"), bar(c.odds)),
       c.marketName ? h("span", { class: "ec-mk" }, U.push, "：", c.marketName, c.marketPct ? h("small", { class: c.marketPct > 0 ? "up" : "down" }, " " + sgn(c.marketPct)) : null) : null,
-      h("span", { class: "ec-pick" }, btn(U.pick, ev => { ev.stopPropagation(); go(); }, "primary", { disabled: can ? null : true }))),
+      h("span", { class: "ec-pick" }, pick === c.i && e.playing && !e.fast ? btn(U.skipShort, ev => { ev.stopPropagation(); skip(e); }, "primary") : btn(U.pick, ev => { ev.stopPropagation(); go(); }, "primary", { disabled: can ? null : true }))),
     pick === c.i ? rollEl(e) : null);
   return el;
 }
@@ -62,14 +62,14 @@ function runEl(v, e) {
     r.perkText ? h("p", { class: "ec-perk" }, r.perkText) : null,
     h("div", { class: "ec-acts" },
       top ? null : btn(U.more, more, "ec-more", { disabled: busy || frozen ? true : null }),
-      btn(busy ? U.busy : U.stop, stop, "primary ec-stop", { disabled: busy ? true : null })));
+      busy && !e.fast ? btn(U.skip, () => skip(e), "primary ec-stop") : btn(busy ? U.busy : U.stop, stop, "primary ec-stop", { disabled: busy ? true : null })));
 }
 function endEl(e) {
   const x = e.end;
   return h("div", { class: "ec-end k-" + x.kind },
     x.kind === "bust" ? h("p", { class: "ec-lost" }, h("s", null, wan(x.lost)), " ", h("small", null, U.sunk)) : null,
     x.kind === "stop" ? h("div", { class: "ec-seal", style: since(x.t0) }, h("small", null, U.seal), h("b", null, wan(x.amount))) : null, // 收手、失敗的那句已經在跳字裡了，不重複
-    btn(U.back, () => { e.end = null; e.lines = []; casinoRefresh(); }, ""));
+    btn(U.back, () => { e.end = null; e.lines = []; e.fast = false; casinoRefresh(); }, ""));
 }
 // 本週全館的尺：爛｜普通｜好，三角是現在的位置；人太少就是灰的「還在算」
 // 擲成功率：指針從左掃到右再退回來，停在成功區（金）或失敗區（暗紅），0.9 秒、只演壹次
@@ -85,16 +85,34 @@ function rollEl(e) {
     h("b", { class: "ec-rres" }, res));
 }
 // 數字往上跳：直接改那個元素的字，不重畫整個賭場；分頁在背景時 rAF 不跑，用計時器保底
-function countUp(sel, from, to, ms) {
+// 跳過了就直接是最後的數字
+async function countUp(e, sel, from, to, ms) {
   const el = document.querySelector(sel);
-  if (!el || !(to > from)) return Promise.resolve();
+  if (!el || !(to > from) || e.fast) return;
   el.classList.add("ec-up");
-  return new Promise(done => {
-    const t0 = performance.now(), end = () => { el.textContent = wan(to); done(); };
-    const step = t => { const k = Math.min(1, (t - t0) / ms); el.textContent = wan(Math.round(from + (to - from) * (1 - (1 - k) ** 3))); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
-    requestAnimationFrame(step); setTimeout(end, ms + 60);
+  const t0 = performance.now();
+  const step = t => { if (e.fast || !el.isConnected) return; const k = Math.min(1, (t - t0) / ms); el.textContent = wan(Math.round(from + (to - from) * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+  await pause(e, ms + 60);
+  el.textContent = wan(to);
+}
+// 點壹下跳過（12-19）：演出中點畫面任何地方（或按 Esc；聽 click，手指滑動捲畫面不算），還在等的停頓都馬上結束，後面不再等、不再演
+// 結果照舊是伺服器回的；跳過只省畫面。跳過後 .ec-fast 把這壹段的 CSS 動畫都關掉，直接是最後的樣子
+function pause(e, ms) {
+  if (e.fast) return Promise.resolve();
+  return new Promise(ok => {
+    const done = () => { clearTimeout(t); e.wake.delete(done); ok(); };
+    const t = setTimeout(done, ms);
+    e.wake.add(done);
   });
 }
+function skip(e) {
+  if (!e.playing || e.fast) return;
+  e.fast = true;
+  [...e.wake].forEach(f => f());
+  casinoRefresh();
+}
+// 提示：演出中，選的那張卡的鈕、追加時的收手鈕都換成「點壹下跳過」（放在畫面下方會蓋到跳字）
 // 追加成功：撥款旁邊浮出「×倍數」
 function multPop(mult) {
   const el = document.querySelector(".ec-pend");
@@ -136,7 +154,7 @@ function pane(o) {
   const me = v.me && v.me.best ? h("p", { class: "ec-me" }, casFill(CAS_ECON.meLine, { n: v.me.best }), v.me.streak > 1 ? "・" + casFill(CAS_ECON.meStreak, { n: v.me.streak }) : null) : null;
   const today = v.today ? h("p", { class: "ec-today" }, casFill(CAS_ECON.todayLine, v.today)) : null;
   return [
-    h("section", { class: "cas-sec ec" }, head, help, ...main, today, weekEl(v, e), outEl(v), me, o.houseLine()),
+    h("section", { class: "cas-sec ec" + (e.fast ? " ec-fast" : "") }, head, help, ...main, today, weekEl(v, e), outEl(v), me, o.houseLine()),
     o.sec("Yuga Bot 日報", ...o.reportNodes()),
   ];
 }
@@ -153,10 +171,14 @@ function outEl(v) {
 async function play(op, data) {
   const e = st(), S = casinoState();
   if (!S || e.playing || S.busy) return;
-  e.playing = true; e.lines = []; e.roll = null; e.topAt = 0; e.pick = op === "start" ? data.card : -1; casinoRefresh();
+  e.playing = true; e.fast = false; e.lines = []; e.roll = null; e.topAt = 0; e.pick = op === "start" ? data.card : -1;
+  const tap = () => skip(e), esc = ev => { if (ev.key === "Escape") skip(e); };
+  document.addEventListener("click", tap, true); document.addEventListener("keydown", esc, true);
+  casinoRefresh();
   if (op === "start") snd("click");
   const old = S.ecc, oldCard = old && op === "start" ? old.cards.find(c => c.i === data.card) : null;
-  const r = await casinoAct("casino", Object.assign({ act: "econCard", op }, data), async res => {
+  let r;
+  try { r = await casinoAct("casino", Object.assign({ act: "econCard", op }, data), async res => {
     const x = res.econRes, chips = res.wallet && res.wallet.chips;
     if (x.auto) e.lines.push(x.auto);
     const wasRun = old && old.run; // 演完才換成新的檢視：籌碼、撥款、關數先不爆雷（ui_casino.js 的 sync 也不會先換）
@@ -165,20 +187,22 @@ async function play(op, data) {
     if (odds > 0) await roll(e, S, odds, !!x.win);
     for (let i = 0; i < x.lines.length; i++) {
       if (casinoState() !== S) return;
-      e.lines.push(x.lines[i]); snd("flip"); casinoRefresh();
-      await wait(i < 2 ? 650 : 560);
+      e.lines.push(x.lines[i]);
+      if (e.fast) continue;
+      snd("flip"); casinoRefresh();
+      await pause(e, i < 2 ? 650 : 560);
     }
     if (casinoState() !== S) return;
     if (op === "more" && x.win && wasRun) { // 撥款往上跳，旁邊浮出倍數
-      multPop(wasRun.mult); snd("coin");
-      await countUp(".ec-pend b", wasRun.pend, x.pend, 650);
-      await wait(200);
+      if (!e.fast) { multPop(wasRun.mult); snd("coin"); }
+      await countUp(e, ".ec-pend b", wasRun.pend, x.pend, 650);
+      await pause(e, 200);
       if (res.econCard && res.econCard.run && res.econCard.run.stage >= res.econCard.stages) e.topAt = performance.now();
     }
     e.roll = null;
-    if (x.bust) {
-      e.sinking = true; casinoRefresh(); sndFile("water-splash", 0.5); setTimeout(() => sndFile("waves-short", 0.3), 900);
-      await wait(1300);
+    if (x.bust && !e.fast) {
+      e.sinking = true; casinoRefresh(); sndFile("water-splash", 0.5); setTimeout(() => { if (!e.fast) sndFile("waves-short", 0.3); }, 900);
+      await pause(e, 1300);
       e.sinking = false;
     }
     S.ecc = res.econCard;
@@ -188,27 +212,29 @@ async function play(op, data) {
     else if (e.topAt) snd("bell");
     else if (op === "start") snd("coin");
     if (op === "stop") { // 收手：蓋「撥款」章，數字從 0 跳上去
-      casinoRefresh(); await wait(260); snd("stamp");
-      await countUp(".ec-seal b", 0, x.amount, 700); snd("coin");
+      casinoRefresh(); await pause(e, 260);
+      if (!e.fast) snd("stamp");
+      await countUp(e, ".ec-seal b", 0, x.amount, 700); snd("coin");
     }
     if (x.rescued) { note("把莊家拚回來了！", "good"); snd("unlock"); }
     if (ADDONS.casinoCelebrate) ADDONS.casinoCelebrate(x.ach); // 賭場成就、每週收藏（ui_casino.js 的 celebrate）
-  });
-  e.playing = false; e.pick = -1; e.roll = null; casinoRefresh();
+  }); } finally { document.removeEventListener("click", tap, true); document.removeEventListener("keydown", esc, true); }
+  e.playing = false; e.pick = -1; e.roll = null; e.wake.clear(); casinoRefresh();
   return r;
 }
 // 擲成功率的演出：先畫指針掃，0.9 秒後停住、亮出成功或失敗
 async function roll(e, S, odds, win) {
   // 畫面的位置，不影響結果；三成停在邊界旁邊，演「差壹點」（好不好玩審查 12-19）
   const edge = Math.random() < 0.3, k = edge ? (win ? 0.88 : 0.08) + Math.random() * 0.06 : 0.2 + Math.random() * 0.6;
-  e.roll = { odds, win, pos: Math.round(win ? odds * k : odds + (100 - odds) * k), t0: performance.now(), done: false };
-  casinoRefresh(); snd("dice");
+  e.roll = { odds, win, pos: Math.round(win ? odds * k : odds + (100 - odds) * k), t0: performance.now(), done: e.fast };
+  casinoRefresh();
   const el = document.querySelector(".ec-roll");
   if (el && el.scrollIntoView) el.scrollIntoView({ block: "center" });
-  await wait(900);
+  if (!e.fast) { snd("dice"); await pause(e, 900); }
   if (casinoState() !== S || !e.roll) return;
   e.roll.done = true; casinoRefresh(); snd(win ? "click" : "error");
-  await wait(300);
+  // 跳過了也讓成功／失敗亮 0.18 秒、響壹聲（好不好玩審查 12-19：跳過後結果還要有份量）
+  await (e.fast ? new Promise(ok => setTimeout(ok, 180)) : pause(e, 300));
 }
 const start = card => play("start", { card });
 const more = () => play("more", {});
