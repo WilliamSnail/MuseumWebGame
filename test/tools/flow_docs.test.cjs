@@ -1,6 +1,6 @@
 // 流程說明跟著工具改（tools/check/flow_docs.cjs，12-11）：三種「說明舊了」都抓得到，對的不誤報
 const assert = require("assert");
-const { flowIssues, prIssues, dupIssues, SKIP_PHRASE } = require("../../tools/check/flow_docs.cjs");
+const { flowIssues, prIssues, dupIssues, lenIssues, MAX_LEN, DUP_DOCS, SKIP_PHRASE } = require("../../tools/check/flow_docs.cjs");
 let pass = 0, fail = 0;
 const T = (n, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("✗ " + n + "：" + e.message); } };
 
@@ -42,6 +42,13 @@ T("同一段規矩寫在兩份說明要擋；壹和一當一樣；引文、程�
   assert.deepStrictEqual(dupIssues({ "a.md": "`" + rule + "`", "b.md": "`" + rule + "`" }), [], "程式碼不比");
   assert.deepStrictEqual(dupIssues({ "a.md": rule, "b.md": rule }, 20, { [rule.split("壹").join("一")]: "測試" }), [], "白名單");
   assert.deepStrictEqual(dupIssues({ "a.md": rule + "\n" + rule }), [], "同一份裡重複不管");
+});
+T("說明超過字數上限要擋；換行的寫法不算字；每一份都有上限", () => {
+  assert.deepStrictEqual(lenIssues({ "a.md": "壹二三\r\n" }, { "a.md": 4 }), []);
+  const e = lenIssues({ "a.md": "壹二三四五" }, { "a.md": 4 });
+  assert.strictEqual(e.length, 1);
+  assert.ok(e[0].includes("5 字") && e[0].includes("上限 4"), e[0]);
+  for (const f of DUP_DOCS) assert.ok(MAX_LEN[f], f + " 沒有上限");
 });
 T("真的說明和工具現在對得上（npm test 不會紅）", () => {
   const { execFileSync } = require("../../tools/dev/child.cjs");
