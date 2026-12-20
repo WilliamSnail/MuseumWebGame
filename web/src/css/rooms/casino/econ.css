@@ -113,6 +113,7 @@
 .ec-end.k-bust, .ec-end.k-fail { border-left: 4px solid #8A5A5E; }
 .ec-lost { margin: 0; color: rgba(243,238,220,.6); }
 .ec-lost s { font-size: var(--type-head); }
+.ec-world { margin: 0; color: #F2D58B; }
 /* 收手：「撥款」章蓋下去（0.32 秒、只演壹次），數字再從 0 跳上去 */
 .ec-seal { display: inline-flex; align-items: baseline; gap: 10px; padding: 6px 16px; border: 3px solid #E7C878; border-radius: 6px; color: #FFF1C8; transform: rotate(-3deg); animation: ec-seal .32s cubic-bezier(.3,1.4,.5,1) 1 both; }
 .ec-seal small { font-family: var(--serif); font-size: var(--type-body); color: #F2D58B; letter-spacing: .2em; }

@@ -1,7 +1,7 @@
 // ================================================================
 //  拚經濟小遊戲「追加預算」（決定 0200；規劃 docs/規劃/賭場/賭場規劃.md 第四節）
 //  每天 3 張政策卡（照順序是穩、中、險）：選壹張開拚 → 第壹關成功後，收手（撥款入帳）或追加預算（撥款 ×mult、下壹關比較難，最多 stages 關）；
-//  追加失敗 ＝ 石沉大海（這次的撥款沒撥下來）。數字都在 NUM.casino.econCard，開拚次數、油水、券、凍結照舊用 NUM.casino.econ。
+//  追加失敗 ＝ 石沉大海（這次的撥款沒撥下來），但是對外面世界的效果照爆掉前那筆的 bustWorld% 算（決定 0205）。數字都在 NUM.casino.econCard，開拚次數、油水、券、凍結照舊用 NUM.casino.econ。
 //  錢怎麼走（守恆）：
 //    收手：博物館資金 → 莊家（econWin，決定 0056），× 景氣 × 政策 × 凍結（跟簡單版壹樣）。
 //    追加中：還沒動錢，只記在錢包 w.ec.run。
@@ -111,25 +111,27 @@ function eckWeekFix(house, day) {
   if (!eckDayOk(W.wk)) W.wk = wk;
   return W;
 }
-// 壹次拚完（收手、第壹關失敗、爆掉）記壹筆：raw 是不乘倍率的撥款（沒收到是 0）
-function eckRecord(house, run, uid, raw) {
+// 壹次拚完（收手、第壹關失敗、爆掉）記壹筆：raw 是「對世界的效果」，不乘倍率的撥款（第壹關失敗是 0；爆掉是爆掉前那筆的 bustWorld%，決定 0205）；stop 是不是收手（最高關只算收手的）
+function eckRecord(house, run, uid, raw, stop) {
   const k = eckUid(uid);
   if (!(eckBox(house.ecd) && eckDayOk(house.ecd.day) && house.ecd.day > run.day)) { // 換日結算過了就不記那天的（推力、政策已經算好）
     const d = eckDayFix(house, run.day), c = d.c[run.card];
     c.n = eckN(c.n) + 1; c.paid = eckN(c.paid) + raw;
     const me = Array.isArray(c.p[k]) ? c.p[k] : [0, 0]; c.p[k] = [eckN(me[0]) + 1, eckN(me[1]) + raw];
     d.m[run.card] = run.market; d.fx[run.card] = run.fx; d.t[run.card] = run.title;
-    d.top = Math.max(d.top, raw > 0 ? run.stage : 0); // 收手的最高關
+    d.top = Math.max(d.top, stop ? run.stage : 0); // 收手的最高關
   }
   const W = eckWeekFix(house, run.day);
   if (W.wk === casEconMonday(run.day)) { W.n += 1; W.paid += raw; W.p[k] = 1; }
 }
+// 那壹天用的門檻（好、爛）：換門檻的那週壹開始才換，拚到壹半的不換
+function eckBand(day) { const K = eckC().week; return K.prev && eckDayOk(day) && day < K.since ? K.prev : K; }
 // 本週的結果：up 好、flat 普通、down 爛
 export function casEconWeekRes(W) {
   const C = eckC().week, n = eckN(W && W.n), ppl = W && eckBox(W.p) ? Object.keys(W.p).length : 0;
   if (n < C.minRuns || ppl < C.minPeople) return "flat";
-  const idx = eckN(W.paid) / n;
-  return idx >= C.good ? "up" : idx <= C.bad ? "down" : "flat";
+  const idx = eckN(W.paid) / n, B = eckBand(W.wk);
+  return idx >= B.good ? "up" : idx <= B.bad ? "down" : "flat";
 }
 
 // ---------- 收手（含自動收手）----------
@@ -148,7 +150,7 @@ function eckDeep(w, e, day, stage) {
   e.dday = day; casWkEcon(w, true);
   return true;
 }
-function eckPay(w, house, day, uid, run, rnd, lines, floor) {
+function eckPay(w, house, day, uid, run, rnd, lines, floor, world) {
   const E = NUM.casino.econ, e = w.ec, before = house.bankroll;
   let amount = eckShow(house, day, run.pend);
   const pct = casEconBudgetPct(house, day, true), dead = pct <= 0, frozen = !dead && pct < 100 && house.budget <= 0, tight = !dead && !frozen && pct < 100; // 決定 0202：低於 tightAt 照剩多少打折
@@ -156,7 +158,7 @@ function eckPay(w, house, day, uid, run, rnd, lines, floor) {
   casHouseMove(house, "econWin", amount);
   house.budget -= amount;
   e.wins++; casCount(house, "econWin");
-  eckRecord(house, run, uid, run.pend);
+  eckRecord(house, run, uid, floor ? Math.max(run.pend, eckN(world)) : run.pend, !floor);
   if (!floor) eckMine(w, e, run.day, run.stage);
   e.run = null;
   const out = { amount, frozen, dead, tight: tight ? pct : 0, ticket: false, rescued: false };
@@ -206,7 +208,7 @@ export function casEconCardView(w, house, day, cards) {
     run: run ? { card: run.card, tier: C.tiers[run.card].key, title: run.title, stage: run.stage, pend: eckShow(house, day, run.pend), today: run.day === day, nextOdds: run.stage < C.stages ? casEconOdds(run.card, run.stage + 1, casEconBonus(house, run.day, run.card)) : 0, nextPend: run.stage < C.stages ? eckShow(house, day, eckNext(run)) : 0, mult: run.stage < C.stages ? eckMultAt(run.card, run.stage + 1) : 0, floor: run.stage < C.stages ? eckShow(house, day, casEconFloor(run.card, run.stage)) : 0, perkText: eckPerkText(house, day, run.card), canMore: run.day === day && run.stage < C.stages && house.budget > 0 } : null,
     budgetPct: casEconBudgetPct(house, day), budget: Math.floor(+house.budget || 0), budgetLine: NUM.casino.econ.tightAt, // 決定 0202：博物館資金低於 tightAt，成功只撥這麼多 %（100 ＝ 照舊）
     outside: wmEconList(house).slice(0, 4), // 拚經濟推到外面的：集團股基本價動了幾 %（畫價、景氣跟著）
-    week: { band: W ? casEconWeekRes(W) : "flat", ready: !!W && eckN(W.n) >= C.week.minRuns && Object.keys(W.p).length >= C.week.minPeople, n: W ? eckN(W.n) : 0, people: W && eckBox(W.p) ? Object.keys(W.p).length : 0, idx: W && eckN(W.n) ? Math.floor(eckN(W.paid) / eckN(W.n)) : 0, good: C.week.good, bad: C.week.bad, minRuns: C.week.minRuns, minPeople: C.week.minPeople, last: house && eckBox(house.ecw) && eckBox(house.ecw.res) ? house.ecw.res[casEconMonday(new Date(Date.parse(casEconMonday(day) + "T00:00:00Z") - 86400000).toISOString().slice(0, 10))] || null : null },
+    week: { band: W ? casEconWeekRes(W) : "flat", ready: !!W && eckN(W.n) >= C.week.minRuns && Object.keys(W.p).length >= C.week.minPeople, n: W ? eckN(W.n) : 0, people: W && eckBox(W.p) ? Object.keys(W.p).length : 0, idx: W && eckN(W.n) ? Math.floor(eckN(W.paid) / eckN(W.n)) : 0, good: eckBand(casEconMonday(day)).good, bad: eckBand(casEconMonday(day)).bad, minRuns: C.week.minRuns, minPeople: C.week.minPeople, last: house && eckBox(house.ecw) && eckBox(house.ecw.res) ? house.ecw.res[casEconMonday(new Date(Date.parse(casEconMonday(day) + "T00:00:00Z") - 86400000).toISOString().slice(0, 10))] || null : null },
   };
 }
 
@@ -259,13 +261,14 @@ export function casEconMore(w, house, day, uid, rnd = RNG) {
   const s = eckSink(w, house, e, rnd, false, lines);
   casCount(house, "econBust");
   if (live) { const d = eckDayFix(house, run.day); d.bust += 1; dc.bust = eckN(dc.bust) + 1; }
-  const fl = casEconFloor(run.card, run.stage);
+  const fl = casEconFloor(run.card, run.stage), world = Math.floor(run.pend * eckClamp(+C.bustWorld || 0, 0, 100) / 100); // 對世界的效果：錢沒撥下來也算
   let floor = 0;
-  if (fl > 0) { const pl = [], r = eckPay(w, house, run.day, uid, Object.assign({}, run, { pend: fl }), null, pl, true); floor = r.amount; lines.push(casFill(CAS_ECON.cardFloor, { n: casNum(floor) }), ...pl); } // 保底：當成收手記（不抽券、不算自己的紀錄）
-  else eckRecord(house, run, uid, 0);
+  if (fl > 0) { const pl = [], r = eckPay(w, house, run.day, uid, Object.assign({}, run, { pend: fl }), null, pl, true, world); floor = r.amount; lines.push(casFill(CAS_ECON.cardFloor, { n: casNum(floor) }), ...pl); } // 保底：當成收手記（不抽券、不算自己的紀錄）
+  else eckRecord(house, run, uid, world);
+  if (world > 0) lines.push(casFill(CAS_ECON.cardWorld, { p: C.bustWorld }));
   e.run = null;
   lines.push(CAS_ECON.failEnd);
-  return Object.assign(eckBase(w, house, day, e, auto), { ok: true, win: false, bust: true, card: run.card, stage: run.stage + 1, pend: 0, lost, floor, sink: s.sink, loot: 0, lines });
+  return Object.assign(eckBase(w, house, day, e, auto), { ok: true, win: false, bust: true, card: run.card, stage: run.stage + 1, pend: 0, lost, floor, world, sink: s.sink, loot: 0, lines });
 }
 export function casEconStop(w, house, day, uid, rnd = RNG) {
   const C = eckC();
@@ -282,8 +285,8 @@ export function casEconStop(w, house, day, uid, rnd = RNG) {
 // 回 { pol, push, week } 給測試和日報看；什麼都沒有就是 null
 export function casEconDaily(house, day) {
   const C = eckC(); if (!C || !C.on || !eckDayOk(day)) return null;
-  const out = { pol: null, push: null, week: null }, P = C.push, mid = (C.week.good + C.week.bad) / 2, half = (C.week.good - C.week.bad) / 2;
-  const d = house.ecd;
+  const out = { pol: null, push: null, week: null }, P = C.push;
+  const d = house.ecd, B = eckBand(d && d.day), old = B !== C.week, mid = old ? (B.good + B.bad) / 2 : P.mid, half = old ? (B.good - B.bad) / 2 : P.half;
   if (eckBox(d) && eckDayOk(d.day) && d.day < day && Array.isArray(d.c)) {
     let best = -1;
     d.c.forEach((c, i) => { if (eckN(c && c.paid) > 0 && (best < 0 || eckN(c.paid) > eckN(d.c[best].paid))) best = i; });
