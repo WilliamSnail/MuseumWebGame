@@ -8,7 +8,7 @@ import { copyBox, leadLoad, send, setLead } from "./bank_copy.js";
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 const wan = n => (Math.abs(n) >= 10000 ? `${Number((n / 10000).toFixed(1)).toLocaleString("en-US")} 萬` : fmt(n)); // 標題列放不下整串數字
 export const LEAD_WHY = "基金帳戶只能買賣館外股和外匯。";
-export const LEAD_OFF = new Set(["fxa", "save", "loan", "bond", "auction"]); // 帶單帳戶不能用的頁籤
+export const LEAD_OFF = new Set(["home", "fxa", "save", "loan", "bond", "auction"]); // 帶單帳戶不能用的頁籤
 export const leadNo = () => { snd("error"); note(`${LEAD_WHY}要用這個，先切回我的錢包。`); };
 
 const acct = () => { const R = copyBox().r; return R && R.copy && R.copy.lead ? R.copy.lead : null; };
