@@ -61,7 +61,7 @@ function briefText({ ledger, G, date, p, ticRows = [], reads = {}, due = "" }) {
     B("  動筆前先定一句：今天之後什麼回不去了（誰答應了、什麼被收走、什麼少了）。寫成玩家看得到的畫面，放進書或房間，存 carry 時寫進 one");
     B(`  場景：${sc.scene}`);
     B("  必寫句（原樣放，不改寫；旁邊可以補半句交代）：");
-    asList(sc.must).forEach(m => B(`    ${m.where}：${m.text}`));
+    asList(sc.must).forEach(m => B(`    ${m.where}：${m.text}${m.see ? `　see（抄進 understand）：${m.see}` : ""}`));
     asList(sc.san).forEach(m => B(`    理智（${m.where}）：${m.spec}　${m.why || ""}`));
     if (sc.free) B(`  你補的：${sc.free}`);
     if (n === 3 && x.relic) B(`  館藏日：${x.relic}`);
@@ -71,6 +71,7 @@ function briefText({ ledger, G, date, p, ticRows = [], reads = {}, due = "" }) {
     ["dread", "cost", "pepe", "horror"].forEach(k => { const f = x[k]; if (f && f.day === d) B(`  今天要有（放在${f.where}；同一句只寫一個地方，其他地方寫別的畫面）：${f.what}${f.san ? `　理智 ${f.san}` : ""}`); });
     if (n === 7 && asList(x.closes).length) B(`  今天收線：${x.closes.join("、")}（understand 的 id 是 u-加謎的 id；旁白、san 抄帳本 extend.weeks.${p.week}.cost.understand）`);
   }
+  if (n === 7 && p.unit && p.unit.which === 2) B(`  這壹段的進展（第 ${p.unit.no} 段「${p.unit.title}」到今天結束）：主線章節書最後多壹頁「這壹段」，3～5 行排好兩週看到的事、結尾壹個問句；跑 npm run ledger -- written 填 main.units 的 written`);
   const beats = [p.isBeatDay && p.beat && p.beat.beat].concat(asList(p.beat && p.beat.extras)).filter(b => b && (b.day === undefined || b.day === d));
   beats.forEach(b => B(`  揭露 ${b.id}：${b.detail}（放在${asList(b.channels).map(c => c.where + (c.clue ? "，要 clue" : "")).join("、")}）`));
   asList(p.chapters).filter(c => !c.written).forEach(c => B(`  季節線「${c.title}」這週還沒放書${n === 7 ? "：★今天一定要放" : n === 1 ? "：今天決定這週哪天放（d7 以前），寫進 weeks.<週>.plan" : "：週一排在今天才放"}`));

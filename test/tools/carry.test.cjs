@@ -53,6 +53,15 @@ T("day:brief：印故事、今天為什麼、必寫句，別天的不印", () =>
   ["這週在講壹把鎖", "守夜的＝警衛", "鎖是誰的", "昨天門開了", "門開著。", "門後的影子", "送讀者前"].forEach(x => assert.ok(s.includes(x), x));
   ["別天的展品", "第四天的場景"].forEach(x => assert.ok(!s.includes(x), x));
 });
+T("day:brief 週日：讀懂的 see 和兩週一段的進展都印；第 1 週、平日不印進展", () => {
+  const L = { weeks: {}, extend: { weeks: { "2026-W52": { script: { d7: { scene: "門關了", must: [{ where: "讀懂", text: "門一直是你關的。", see: "門開著" }] } } } } } };
+  const p = (weekday, which) => ({ weekday, week: "2026-W52", beat: {}, market: {}, dayGaps: {}, unit: { no: 3, title: "試", which } });
+  const run = (w, u) => R.briefText({ ledger: L, G, date: "2026-12-" + (20 + w), p: p(w, u) });
+  const s = run(7, 2);
+  ["see（抄進 understand）：門開著", "這壹段的進展", "main.units 的 written"].forEach(x => assert.ok(s.includes(x), x));
+  assert.ok(!run(7, 1).includes("這壹段的進展"));
+  assert.ok(!run(6, 2).includes("這壹段的進展"));
+});
 T("指令列：同一個參數可以寫很多次", () => {
   assert.deepStrictEqual(C.parseArgs(["save", "--fact", "a", "--fact", "b", "--keep-open", "--next", "c"]), { cmd: "save", fact: ["a", "b"], keepOpen: true, next: "c" });
 });
