@@ -14,7 +14,7 @@
 > 排程在 https://claude.ai/code/routines/trig_012nRLA2opvSjuzd6zJ7J6bV （「每日排程」，11-27 在這個帳號重建，舊的 trig_015j94DEvD1BZRJxQigtD2Xi 在另壹台電腦暫停；環境 Yi-Wen Cloud Session，模型 Opus 5.5，不接連接器，工具多開 WebSearch、WebFetch 搜新聞；實際用的模型和 `SHIP_AI` 環境變數有沒有設，也要看過設定確認——ship 預設署名 Claude Opus 5.5）。
 
 > **【2026-W48～W53 以帳本 `extend` 為準（翊文 11-22）】**
-> 1. 這六週每週都有揭露、加開和收線，**不用「兩週壹次、回聲週不放新細節、大揭曉週」的舊節奏**（下面凡是寫揭露週／回聲週／大揭曉週／兩週壹段的地方，W48～W53 都不適用；2027 年以後新的卷會另外寫）。
+> 1. **不用「揭露週、回聲週、大揭曉週」的舊節奏**。帳本有 `extend.weeks.<這週>` 的週都一樣，2027 年的《有人》也是。
 > 2. 每天照 `npm run day:brief` 印的寫：這週的故事、昨天留的、今天的事、今天收不收線。週一另外看 `npm run day:plan` 的「延伸世界」那段。
 > 3. 收線那天寫 `understand`：`layer` 必填，理智代價的 `san`、`successAside`、`failAside` 從 `cost.understand` 抄；帳本寫了「最多扣到剩幾點」就加 `sanFloor`（12-18，格式見 content/README.md）。
 > 4. 八個謎全部在這六週收完（`mysteries[].closeBy`）；全館投票（12-12～12-15，12-16 公布）看 `extend.vote`、`extend.endings`。
@@ -44,12 +44,12 @@
 
 ## 週一的清單（週二到週日照上面的指令序列就好）
 
-**壹開始**：沒有 `node_modules` 就先 **`npm ci`**（**不要 `npm install`**：它會改 `package-lock.json`，11-15 被包進 PR；ship 現在會自動還原，但能不改最好）。`git fetch origin`，然後 `npm run day:plan`。它會印出今天是週幾、這週是揭露週／回聲週／大揭曉週、週包缺什麼、哪些 NPC 該補段、要建立哪些檔、最後要跑的指令（`npm run day:plan -- --week` 看這七天的節日）。**再跑 `npm run fail:check`**：看「自動流程失敗通報」有沒有新的失敗，有就查原因、留言回報（第五節「看自動流程失敗通報」；只查、只回報，不擋今天的劇情）。接著 `npm run ledger -- today`：只印帳本裡今天用得到的（主旨、這季這章、這週 weeks、還沒收的伏筆、提到這週的謎底、選戰線、揭露、季節線），**不用整份讀帳本**（它很大，約 190 KB）；要看別段用 `npm run ledger -- get <路徑>`。`content/schedule/settings.json` 暫停（`pause`、`pauseWeeks`）的話它會寫「暫停」：什麼都不寫，跳到第五節。
+**壹開始**：沒有 `node_modules` 就先 **`npm ci`**（**不要 `npm install`**：它會改 `package-lock.json`，11-15 被包進 PR；ship 現在會自動還原，但能不改最好）。`git fetch origin`，然後 `npm run day:plan`。它會印出今天是週幾、週包缺什麼、哪些 NPC 該補段、要建立哪些檔、最後要跑的指令（`npm run day:plan -- --week` 看這七天的節日）。**再跑 `npm run fail:check`**：看「自動流程失敗通報」有沒有新的失敗，有就查原因、留言回報（第五節「看自動流程失敗通報」；只查、只回報，不擋今天的劇情）。接著 `npm run ledger -- today`：只印帳本裡今天用得到的（主旨、這季這章、這週 weeks、還沒收的伏筆、提到這週的謎底、選戰線、揭露、季節線），**不用整份讀帳本**（它很大，約 190 KB）；要看別段用 `npm run ledger -- get <路徑>`。`content/schedule/settings.json` 暫停（`pause`、`pauseWeeks`）的話它會寫「暫停」：什麼都不寫，跳到第五節。
 
 | 順序 | 週一（排這壹週，第壹節） |
 |---|---|
 | 1 | 開分支（`day:plan` 印的那條）。讀〇的檔。**`npm run day:new`**：**週一先建這週的 `week.json` 骨架**（title／theme／question／summary〔新一季頭一週第壹行自動寫好〕、lines〔這週的線填「待寫」、主線 `main-sN`、季節線〕、5 個 weekly 空殼；`answer` 週日才寫，不放），再產生今天的 `dN.json` 骨架（要填的地方寫「待寫」，沒填完 `--strict` 會擋；已經有檔就不覆蓋，只印還差什麼；週日自動多結局書、主線章節書的空殼；順便印昨天留的鉤子和今天的揭露） |
-| 2 | **查新聞**（含政治梗）＋**揭露週檢查**（一之四、`docs/規劃/劇情/劇情揭露節奏.md`）→ 定這週的疑點、線、梗＋**挑子主旨**（一之四之二：1 主打、1 陪襯） |
+| 2 | **查新聞**（含政治梗）→ 照帳本排這週的劇情（steps.md 第一節第 2 點），定這週的疑點、線、梗 |
 | 3 | 把 `week.json` 骨架的「待寫」填完（`fest`、`npc` 優先排在有趣味節日的那天，`day:plan` 會列出建議）：標題、疑點、劇情線、本週異狀、5 個每週任務（旁白）、**`events` 活動**（一之二）、**`casino` 賭場收藏**（一之三）、**`npc` 劇情日**（一之九之二）、**`fest` 預告活動**（一之九之三，`day:plan` 會建議店） |
 | 4 | 寫 `d1.json`（照第二節）＋`靈感來源.md` |
 | 5 | NPC：補故事段、不夠 25 位旅客就補新的（一之十一） |
@@ -63,6 +63,6 @@
 
 **週日清單**：週日除了壹般的每天，還要：(1) 結局書（`"ending": true`）；(2) 主線章節書（`main-sN`，一之十二）；(3) `week.json` 的 `answer`（疑點簿的答案）；(4) 季節線這週的章若還沒放書，今天一定要放；(5) 回聲週（這壹段的第 2 週）週日再做「這壹段的進展」四件事（一之四之三）；(6) 旅客理智走到 edge 的分岔結局放在這天（一之十一之二）。`day:plan` 週日會印、`day:new` 會建空殼、`day:check --strict` 會擋缺的（1）（2）（3）和回聲週的 `units.written`。
 
-**（W48～W53 不適用，以 extend 為準）兩週壹段（11-16）**：`day:plan` 會印「這週是第 N 段的第 1 或 2 週」。第 1 週放揭露，第 2 週做這壹段的進展（地圖亮壹塊、主線書多壹頁、NPC 日報壹句）。帳本 `weeks.<週>` 要寫 `unit`、`unitRole`。做法看「一之四之三」；旅客理智走到 edge 的結局看「一之十一之二」。
+**兩週壹段**：`day:plan` 會印這週是第幾段的第幾週。帳本 `weeks.<週>` 要寫 `unit`、`unitRole`（沒寫會擋），第 2 週的週日寫這壹段的進展。做法看「一之四之三」；旅客理智走到 edge 的結局看「一之十一之二」。
 
 失敗、來不及：第五節。上線後出問題：第四節。不能做的事：第六節。**這張清單只是順序；每壹步的規矩在 steps.md 和 rules.md。**

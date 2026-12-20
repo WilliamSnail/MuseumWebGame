@@ -1155,4 +1155,4 @@ function main() {
   console.log(`每週劇情：正式週 ${n} 週、備用週 ${f} 週、備用的一天 ${s} 天，都過了${r.warnings.length ? `（${r.warnings.length} 個警告）` : ""}`);
 }
 if (require.main === module) main();
-module.exports = { marketV2Errors, MARKET_V2, MARKET_PLACES, checkPolicyCard, POLICY_BANNED, scriptLengthIssues, SCRIPT_LIMITS, RECAP_FROM, MARKET_BANNED, checkUnits, checkMapFile, mapOverdue, checkRevealBeats, checkContent, checkBundle, readWeeks, readJSON, LIMITS, BANNED, LEDGER, SETTINGS, WEEKS };
+module.exports = { LIMITS, marketV2Errors, MARKET_V2, MARKET_PLACES, checkPolicyCard, POLICY_BANNED, scriptLengthIssues, SCRIPT_LIMITS, RECAP_FROM, MARKET_BANNED, checkUnits, checkMapFile, mapOverdue, checkRevealBeats, checkContent, checkBundle, readWeeks, readJSON, LIMITS, BANNED, LEDGER, SETTINGS, WEEKS };

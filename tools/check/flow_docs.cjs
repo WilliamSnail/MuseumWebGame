@@ -16,7 +16,7 @@ const ROOT = path.join(__dirname, "..", "..");
 const DOCS = ["content/schedule/README.md", "content/schedule/steps.md", "content/schedule/rules.md", "docs/規劃/劇情/README.md"];
 const DUP_DOCS = [...DOCS, "docs/規劃/劇情/克蘇魯範本.md"], DUP_LEN = 20;
 // 每份的字數上限（12-20 當時的長度往上取整）。只准調低
-const MAX_LEN = { "content/schedule/README.md": 6800, "content/schedule/steps.md": 22000, "content/schedule/rules.md": 28500, "docs/規劃/劇情/README.md": 13500, "docs/規劃/劇情/克蘇魯範本.md": 2700 };
+const MAX_LEN = { "content/schedule/README.md": 6600, "content/schedule/steps.md": 16100, "content/schedule/rules.md": 28500, "docs/規劃/劇情/README.md": 13500, "docs/規劃/劇情/克蘇魯範本.md": 2700 };
 // 真的要兩份都寫的片段（寫原因）；片段寫只剩中文字的樣子
 const DUP_OK = {};
 const TOOL_DIR = /^tools\/content\/(day|story)\/[^/]+\.cjs$/;
