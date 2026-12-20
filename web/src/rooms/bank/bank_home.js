@@ -100,8 +100,11 @@ const priorTag = { due: "到期", safe: "安全", settle: "結算", pay: "分紅
 function notices(v) {
   const out = [], today = todayStr();
   const dueTxt = d => (d < 0 ? "已經逾期" : d === 0 ? "今天到期" : d === 1 ? "明天到期" : ` ${d} 天後到期`);
-  (v.loan ? v.loan.list : []).forEach(x => { if (!x.dueIso) return; const d = daysBetween(today, x.dueIso); if (d <= 3) out.push({ t: "due", bad: d <= 0, s: `借款${dueTxt(d)}：${fmt(x.owe)}` }); });
-  if (v.bonds) v.bonds.held.forEach(x => { if (!x.due) return; const y = Number(today.slice(0, 4)); let iso = `${y}-${x.due}`; if (daysBetween(today, iso) < -180) iso = `${y + 1}-${x.due}`; const d = daysBetween(today, iso); if (d >= 0 && d <= 3) out.push({ t: "due", s: `館債${dueTxt(d)}：${fmt(x.amt)} 加利息` }); });
+  // 同一天到期的合成一則（翊文 12-20：「合在一起的一起通知比較有意義」）：寫幾筆、共多少；早到期的在前
+  const byDay = (name, rows, tail, bad) => { const g = {}; rows.forEach(([d, n]) => { const x = g[Math.max(-1, d)] = g[Math.max(-1, d)] || { d, c: 0, n: 0 }; x.c++; x.n += n; }); Object.values(g).sort((p, q) => p.d - q.d).forEach(x => out.push({ t: "due", bad: bad && x.d <= 0, s: `${name}${dueTxt(x.d)}：${x.c > 1 ? `${x.c} 筆，共 ` : ""}${fmt(x.n)}${tail}` })); };
+  const bondDays = iso0 => { const y = Number(today.slice(0, 4)); let iso = `${y}-${iso0}`; if (daysBetween(today, iso) < -180) iso = `${y + 1}-${iso0}`; return daysBetween(today, iso); };
+  byDay("借款", (v.loan ? v.loan.list : []).filter(x => x.dueIso).map(x => [daysBetween(today, x.dueIso), x.owe]).filter(x => x[0] <= 3), "", true);
+  byDay("館債", (v.bonds ? v.bonds.held : []).filter(x => x.due).map(x => [bondDays(x.due), x.amt]).filter(x => x[0] >= 0 && x[0] <= 3), " 加利息", false);
   const M = v.fxm;
   if (M && M.on && (M.positions || []).length) { const warn = M.danger === "warn"; out.push({ t: "safe", bad: warn, s: `外匯保證金維持率 ${M.ratio == null ? "—" : Math.round(M.ratio * 100) + "%"}${warn ? "，快被強平了" : ""}（可動 ${short(M.free || 0)}）` }); }
   const t = new Date(nowMs() + TZ_HOURS * 3600000), m = t.getUTCHours() * 60 + t.getUTCMinutes(); let left = DAY_START_HOUR * 60 - m; if (left <= 0) left += 1440;
@@ -115,7 +118,7 @@ function notices(v) {
 function notice(v, o) {
   const list = notices(v), e = v.econ, mood = e ? (e.idx > 0.3 ? "好" : e.idx < -0.3 ? "差" : "普通") : null;
   return card("重要通知", h("small", null, `${list.length} 則帳務提醒`), "note",
-    h("ul", { class: "bank-hm-notes" }, list.slice(0, 5).map(x => h("li", { class: x.bad ? "bad" : "" }, h("em", { class: "bank-hm-tag " + x.t }, priorTag[x.t]), h("span", null, x.s)))),
+    h("ul", { class: "bank-hm-notes" }, list.slice(0, 7).map(x => h("li", { class: x.bad ? "bad" : "" }, h("em", { class: "bank-hm-tag " + x.t }, priorTag[x.t]), h("span", null, x.s)))),
     h("footer", null, h("span", null, mood ? `昨日館內景氣：${mood}` : "館內景氣：今天的還沒出來"), link("查看金流", () => o.go("cash"))));
 }
 
@@ -180,7 +183,7 @@ export function homeHelp() {
     ["這一頁是什麼", ["進銀行先看到這頁：帳戶、通知、投資組合、行情壹次看完。要動錢，去上面其他頁籤。", "手機上的財報、經濟，用最上面那排「首頁、財報、經濟」切換，往下捲也看得到。"]],
     ["數字怎麼來", ["帳戶總淨值＝現金＋存款＋館債＋股票＋基金＋外幣，扣掉借款。館內的股票照今天的開盤價算，跟股票頁的盤中價會差壹點。", "今日變動＝現在的淨值減前壹次進館記下的淨值；中間隔了沒進館的日子，會寫「比 MM-DD」。", "總值圖每天記壹筆（只記你有進館的日子），沒進館的日子用虛線接起來。最多 90 天。"]],
     ["投資組合", ["四類：股票和集團股、基金、外幣和槓桿保證金、現金存款和館債。圓環不含借款，借款另外寫在下面。", "每壹類都有自己的形狀和百分比，不只看顏色。"]],
-    ["重要通知", ["借款和館債快到期（3 天內）排最前面，外匯保證金吃緊會標警告，之後是結算、門票入帳、掛單。"]],
+    ["重要通知", ["借款和館債快到期（3 天內）排最前面，同壹天到期的合成壹則，外匯保證金吃緊會標警告，之後是結算、門票入帳、掛單。"]],
     ["在基金帳戶", ["切到「基金帳戶」時首頁不能按：它講的是你自己的錢包。先切回我的錢包。"]],
   ];
 }

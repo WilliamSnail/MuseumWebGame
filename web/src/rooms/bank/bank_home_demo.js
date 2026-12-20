@@ -33,6 +33,9 @@ export function homeDemo(kind) {
     v.cash = 1200000; v.save = Object.assign({}, v.save, { save: 0, terms: [] }); v.bonds = null; v.copy = 0; v.fxa = null; v.fxm = null; v.stocks.total = 3000000; v.lockedChips = 0;
     v.loan = Object.assign({}, v.loan, { list: [{ id: "l1", amt: 6000000, owe: 6600000, day: "12-12", due: "12-21", dueIso: "2026-12-21", today: false, from: "莊家" }, { id: "l2", amt: 2000000, owe: 2200000, day: "12-15", due: "12-26", dueIso: "2026-12-26", today: false, from: "莊家" }], left: 37000000 });
     v.net = net(); v.netHist = walk(DAYS(33), 9000000, v.net, [4, 5, 13, 14, 15], 5).map(x => ({ d: x.d, n: x.v }));
+  } else if (kind === "很多到期") {
+    v.bonds.held = [1, 2, 3, 4, 5, 6, 7, 8].map(i => ({ id: "b" + i, amt: 100000, int: 900, due: "12-21" }));
+    v.loan = Object.assign({}, v.loan, { list: [1, 2, 3].map(i => ({ id: "l" + i, amt: 500000, owe: 550000, day: "12-12", due: "12-21", dueIso: i < 3 ? "2026-12-20" : "2026-12-22", today: i < 3, from: "莊家" })) });
   } else if (kind === "保證金") {
     v.fxm = Object.assign({}, v.fxm, { danger: "warn", ratio: 0.42, free: 0 });
   } else if (kind === "無經濟") {
