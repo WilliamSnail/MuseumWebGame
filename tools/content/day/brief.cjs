@@ -1,0 +1,86 @@
+// 今天寫這張（決定 0203；翊文 12-20：「從排程的角度看時，會不會覺得混亂不知怎麼撰寫」「缺什麼」）
+// 以前寫一天要讀約 4.5 萬字，真正用得到的約 3 千字，還缺「今天為什麼會發生」「誰是誰」（12-20 請一位讀者假裝排程實際讀過）。
+// 這張只印今天用得到的：昨天留的 carry、這週的故事、今天的劇本、今天一定要有的。沒印在這裡的就是今天不用管。
+//   npm run day:brief [-- --date 2026-12-22]
+// 故事那兩格由寫劇本的人填在帳本 extend.weeks.<週>.script：
+//   story：{ plain: 這週到底在講什麼（白話三四句，連謎底都寫）, who: [{ name, means }], hide: [還不能寫破的事＋哪天才說] }
+//   dN.because：今天為什麼會發生（接昨天的哪件事）
+const fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, "..", "..", "..");
+const { carryPart, SELF_CHECK, ticRowsFor } = require("./carry.cjs");
+const STORY_FROM = "2026-W52"; // 這週起劇本要有 story 和每天的 because（day:check --strict 擋）
+const asList = x => Array.isArray(x) ? x : [];
+const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
+const str = x => typeof x === "string" && x.trim().length > 0;
+
+// 劇本有沒有講清楚這週的故事（純函式）
+function storyErrors(week, script) {
+  if (!(week >= STORY_FROM) || !isObj(script)) return [];
+  const E = [], w = `帳本 extend.weeks.${week}.script`, s = script.story;
+  if (!isObj(s) || !str(s.plain)) E.push(`${w}.story.plain 要寫：這週到底在講什麼（白話三四句，連謎底都寫，只給寫的人看）`);
+  else if (!asList(s.who).length || asList(s.who).some(x => !x || !str(x.name) || !str(x.means))) E.push(`${w}.story.who 要寫：這週出場的是誰（name＝畫面上的叫法，means＝他其實是誰）`);
+  const gaps = [1, 2, 3, 4, 5, 6, 7].filter(n => !str((script["d" + n] || {}).because));
+  if (gaps.length) E.push(`${w} 缺 ${gaps.map(n => "d" + n).join("、")} 的 because：今天為什麼會發生（接昨天的哪件事）。寫不出來就是劇本沒講清楚`);
+  return E;
+}
+
+// ctx：day_plan 的 gatherFor；p：planDay；回傳整張字
+function briefText({ ledger, G, date, p, ticRows = [], reads = {}, due = "" }) {
+  const n = p.weekday, d = "d" + n, L = [], B = s => L.push(s);
+  const x = (ledger.extend && ledger.extend.weeks && ledger.extend.weeks[p.week]) || null, script = x && x.script, sc = script && script[d];
+  B(`【今天寫這張】${date}（${p.week} ${d}）`);
+  B("照這張寫就好。沒印在這裡的，今天不用管；怎麼做某一樣東西，再查 content/schedule/rules.md。");
+  if (p.paused) { B("★ 暫停中：什麼都不寫。"); return L.join("\n"); }
+  B(""); B("■ 一、這週的故事（只給你看，不要寫破）");
+  const s = script && script.story;
+  if (isObj(s)) {
+    B("  " + s.plain);
+    if (asList(s.who).length) { B("  誰是誰："); s.who.forEach(w => B(`    ${w.name}＝${w.means}`)); }
+    if ([1, 2, 3, 4, 5, 6, 7].some(k => str((script["d" + k] || {}).because))) { B("  這週每天（★是今天；別天的事不要先寫）："); for (let k = 1; k <= 7; k++) B(`    ${k === n ? "★" : "　"}d${k} ${(script["d" + k] || {}).because || "（沒寫）"}`); }
+    if (asList(s.hide).length) { B("  還不能寫破："); s.hide.forEach(h => B(`    ・${h}`)); }
+  } else B(`  ★劇本沒有 story${x && x.question ? `。這週的問題：${x.question}` : ""}`);
+  B(""); B("■ 二、昨天留給今天的"); B(carryPart({ ledger, G, date, ticRows, reads }));
+  B(""); B("■ 三、今天的事");
+  if (sc) {
+    B(`  為什麼會發生（給你看的，不是都能寫出來）：${sc.because || "★沒寫"}`);
+    B(`  場景：${sc.scene}`);
+    B("  必寫句（原樣放，不改寫；旁邊可以補半句交代）：");
+    asList(sc.must).forEach(m => B(`    ${m.where}：${m.text}`));
+    asList(sc.san).forEach(m => B(`    理智（${m.where}）：${m.spec}　${m.why || ""}`));
+    if (sc.free) B(`  你補的：${sc.free}`);
+    if (n === 3 && x.relic) B(`  館藏日：${x.relic}`);
+    if (script.choice && asList(sc.must).some(m => m && m.where === "讀懂")) B(`  收尾的選擇（原樣放進 understand 的 choice）：${JSON.stringify(script.choice)}`);
+  } else B("  ★今天沒有劇本：不要自己寫，照 steps.md 第五節。");
+  if (x) {
+    ["dread", "cost", "pepe", "horror"].forEach(k => { const f = x[k]; if (f && f.day === d) B(`  今天要有（放在${f.where}）：${f.what}${f.san ? `　理智 ${f.san}` : ""}`); });
+    if (n === 7 && asList(x.closes).length) B(`  今天收線：${x.closes.join("、")}（understand 的 id 是 u-加謎的 id；旁白、san 抄帳本 extend.weeks.${p.week}.cost.understand）`);
+  }
+  const beats = [p.isBeatDay && p.beat && p.beat.beat].concat(asList(p.beat && p.beat.extras)).filter(b => b && (b.day === undefined || b.day === d));
+  beats.forEach(b => B(`  揭露 ${b.id}：${b.detail}（放在${asList(b.channels).map(c => c.where + (c.clue ? "，要 clue" : "")).join("、")}）`));
+  asList(p.chapters).filter(c => !c.written).forEach(c => B(`  季節線「${c.title}」這週還沒放書${n === 7 ? "：★今天一定要放" : n === 1 ? "：今天決定這週哪天放（d7 以前），寫進 weeks.<週>.plan" : "：週一排在今天才放"}`));
+  B(""); B("■ 四、今天一定要有的（day:check --strict 會擋）");
+  const g = p.dayGaps || {}, mark = ok => ok ? "✓" : "☐";
+  B(`  ${mark(g.books)} 1～2 本書，至少一本講今天的事（2～6 頁，一頁 120 字內）　${mark(false)} 6 個每日任務（每個有交代的人）`);
+  B(`  ${mark(g.svg)} 今日特展 3～5 幅，至少 1 幅新的 svg　${mark(g.clue)} 至少一條 clue　☐ 佩佩的東西至少一樣`);
+  B(`  ${p.market && p.market.weekend ? "（週末不用 market）" : `${mark(g.market)} market 3 則`}　☐ 昨天到今早的一則時事，在劇情裡碰一句　☐ 一個梗`);
+  if (n === 7) B('  ☐ "ending": true 的結局書　☐ 主線章節書　☐ week.json 的 answer');
+  const days = [p.holiday && (typeof p.holiday === "string" ? p.holiday : p.holiday.name)].concat(asList(p.funDays).map(f => f && f.name || f), asList(p.calendar).map(c => c.name)).filter(Boolean);
+  B(`  搭得上才寫，搭不上就跳過：${days.length ? "今天的日子（" + days.join("、") + "）、" : ""}real、policy、usTalk、賭場加碼`);
+  if (due) { B(""); B(due); }
+  B(""); SELF_CHECK.forEach(B);
+  return L.join("\n");
+}
+
+function main() {
+  const { load } = require("../../../test/load_shared.cjs"), G = load(), { gatherFor, planDay } = require("./day_plan.cjs"), a = process.argv.slice(2), i = a.indexOf("--date");
+  const date = i >= 0 ? a[i + 1] : G.taipeiDay(Date.now());
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) throw new Error("--date 要寫成 2026-12-22");
+  const ctx = gatherFor(date, G), p = planDay(ctx);
+  let reads = {}, due = "";
+  try { reads = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "story", "day_reads.json"), "utf8")); } catch (e) { /* 還沒有試讀紀錄 */ }
+  // 到期清單只印今天要處理的；快到期的週一看 day:plan
+  try { const D = require("./due.cjs"); due = D.format(D.gather(date, G).filter(r => r.late)); } catch (e) { due = "到期清單跑不出來：" + e.message; }
+  console.log(briefText({ ledger: ctx.ledger, G, date, p, reads, due, ticRows: p.weekday > 1 ? ticRowsFor(ctx.ledger, p.week, p.weekday - 1) : [] }));
+}
+if (require.main === module) { try { main(); } catch (e) { console.error(e.message); process.exit(1); } }
+module.exports = { STORY_FROM, storyErrors, briefText };

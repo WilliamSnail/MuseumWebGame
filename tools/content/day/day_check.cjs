@@ -16,7 +16,9 @@
 //   --fix                               名單、館外地圖的打包沒跟上時，直接幫你打包（要 git add；ship 會 add -A）
 const fs = require("fs"), path = require("path");
 const { spawnSync } = require("../../dev/child.cjs");
-const { ticIssues, FROM: TIC_FROM } = require("./tic_check.cjs");
+const { ticIssues } = require("./tic_check.cjs");
+const { CARRY_FROM, carryOf, carryErrors, prevDay } = require("./carry.cjs");
+const { storyErrors } = require("./brief.cjs");
 const { asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
@@ -138,15 +140,13 @@ function scriptMissing(week, ledger) {
   const out = gaps.length ? [`帳本 extend.weeks.${week}.script 缺 ${gaps.map(n => "d" + n).join("、")} 的必寫句（must）：每天都要有，劇本寫滿七天再試讀`] : [];
   return out.concat(require("../story/read_check.cjs").scriptReadErrors(X.script, week).map(e => `帳本 extend.weeks.${week}.script 試讀還沒過：${e}`));
 }
-// 今天一件事（翊文 12-18：「不能看起來是流水帳」）
-const ONE_LINE = /因為.{2,}今天.{2,}回不去的是.{2,}/;
-const dayLine = (list, n) => String(asList(list).filter(x => typeof x === "string" && x.startsWith(`d${n}：`)).pop() || "");
 function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   const E = [];
   if (!p || p.paused) return E;
   const n = p.weekday, f = p.dayFile, rec = ledger && ledger.weeks && ledger.weeks[p.week] || null, g = p.dayGaps;
   if (p.isMonday && !p.weekJsonExists) E.push(`${p.week} 的 week.json 還沒寫（週一要排這壹週）`);
   E.push(...scriptMissing(p.week, ledger));
+  E.push(...storyErrors(p.week, ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[p.week] && ledger.extend.weeks[p.week].script)); // 這週在講什麼、每天為什麼會發生（決定 0203）
   if (!isObj(day) || !g) { E.push(`${f} 還沒寫`); return E; }
   if (isObj(wk) && hasPlaceholder(Object.assign({}, wk, { answer: undefined }))) E.push(`${p.week}/week.json 還有「${CONTENT_PLACEHOLDER}」（day:new 的週骨架留的記號）：全部換成真的內容`);
   if (hasPlaceholder(day)) E.push(`${f} 還有「${CONTENT_PLACEHOLDER}」（day:new 的骨架留的記號）：全部換成真的內容`);
@@ -157,11 +157,13 @@ function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   // 帳本今天那幾行（dN：開頭）
   if (!rec) E.push(`帳本 weeks.${p.week} 還沒有`);
   else {
-    if (!hasDayLine(rec.hooks, n)) E.push(`帳本 weeks.${p.week}.hooks 沒有「d${n}：」開頭的那壹行（今天留了什麼鉤子、哪天接）`);
-    if (!hasDayLine(rec.ties, n)) E.push(`帳本 weeks.${p.week}.ties 沒有「d${n}：」開頭的那壹行（今天碰到主軸的哪壹點）`);
+    const carry = p.date >= CARRY_FROM; // 12-21 起只查一張 carry，不再分開查 hooks、ties、touched（決定 0203）
+    if (carry) carryErrors(carryOf(ledger, p.week, n)).forEach(e => E.push(`帳本 weeks.${p.week}.carry.d${n}（明天看這裡）：${e}（npm run day:carry -- save）`));
+    if (!carry && !hasDayLine(rec.hooks, n)) E.push(`帳本 weeks.${p.week}.hooks 沒有「d${n}：」開頭的那壹行（今天留了什麼鉤子、哪天接）`);
+    if (!carry && !hasDayLine(rec.ties, n)) E.push(`帳本 weeks.${p.week}.ties 沒有「d${n}：」開頭的那壹行（今天碰到主軸的哪壹點）`);
     if (!hasDayLine(rec.memes, n) && !opts.allowNoMeme) E.push(`帳本 weeks.${p.week}.memes 沒有「d${n}：」開頭的那壹行（今天的政治梗）；搜不到的話加 --allow-no-meme 並在 PR 說明寫原因`);
     const touched = rec.subthemes && rec.subthemes.touched && rec.subthemes.touched[`d${n}`];
-    if (!asList(touched).length) E.push(`帳本 weeks.${p.week}.subthemes.touched.d${n} 是空的（今天碰了哪條子主旨；ledger -- day --touched st-xx）`);
+    if (!carry && !asList(touched).length) E.push(`帳本 weeks.${p.week}.subthemes.touched.d${n} 是空的（今天碰了哪條子主旨；ledger -- day --touched st-xx）`);
     if (p.isMonday) p.ledgerMissing.forEach(k => E.push(`帳本 weeks.${p.week}.${k} 週一要寫`));
     if (p.isMonday && p.unit) { if (rec.unit !== p.unit.id) E.push(`帳本 weeks.${p.week}.unit 要是 ${p.unit.id}`); if (!rec.unitRole) E.push(`帳本 weeks.${p.week}.unitRole 要寫（第 1 週 beat、第 2 週 echo）`); }
   }
@@ -175,7 +177,6 @@ function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   E.push(...extendIssues({ p, day, ledger })); // 延伸世界：今天排到的四問、收線
   E.push(...scriptIssues({ p, day, ledger })); // 規劃寫好的劇本
   { const X = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[p.week], must = X && X.script && X.script[`d${n}`] && X.script[`d${n}`].must; E.push(...ticIssues(p.week, day, must).map(e => `${f}：${e}`)); } // 同一招太多次（12-18）
-  if (p.week >= TIC_FROM && rec && !ONE_LINE.test(dayLine(rec.ones, n))) E.push(`帳本 weeks.${p.week}.ones 沒有「d${n}：因為…，今天…，回不去的是…」：今天只有一件事，寫不出「因為」就是流水帳（ledger -- day --one "因為…，今天…，回不去的是…"）`);
   if (src !== undefined) E.push(...newsIssues({ p, srcText: src })); // 時事（src＝這週的靈感來源.md；沒傳就不查，測試用）
   // 週日：結局書、主線章節書、疑點簿 answer
   if (n === 7) {
@@ -234,6 +235,7 @@ function main() {
       if (g.ending === false) W.push(`${p.dayFile}：週日要有 "ending": true 的結局書`);
       if (p.beat.kind === "揭露週" && p.isBeatDay && !g.clue) W.push("今天是揭露日，但沒有 clue：揭露要放進書、房間或今日特展");
     }
+    if (!p.paused && date > CARRY_FROM) { const y = prevDay(G, date); if (!carryOf(gatherFor(date, G).ledger, y.week, y.n)) W.push(`昨天（${y.week} d${y.n}）沒有 carry：今天開工少了「昨天留的」，看昨天的 dN.json 補回來`); }
     if (!p.paused && !p.isMonday && !p.weekJsonExists) W.push(`${p.week} 沒有 week.json：週一沒寫成？先補週包或走備用週`);
     if (!p.paused && !g && !p.dayExists) W.push(`${p.dayFile} 還沒寫（這項檢查只在今天的檔存在時才看內容）`);
     results.push({ name: "今天的檔（提醒）", ok: true, warnings: W, errors: [], note: W.length ? "" : "每天該有的都有" });

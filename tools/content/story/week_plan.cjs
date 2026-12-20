@@ -23,8 +23,10 @@ function weekPlan(ledger, week) {
   if (!story && !x && !list(core.relics && core.relics.line).some(r => r.week === week)) return "";
   const lines = [`【本週計畫 ${week}】故事照這裡；收線、去處、理智檢定照下面的 extend；兩邊的畫面一起放`];
   if (story) {
-    lines.push(`  看得到：${story["看得到"]}`, `  玩家懂了：${story["懂了"]}`, `  看懂（草稿）：${story["看懂"]}`);
-    if (core.arc["規矩"]) lines.push(`  規矩：${core.arc["規矩"]}`);
+    const scripted = !!(L.extend && L.extend.weeks && L.extend.weeks[week] && L.extend.weeks[week].script); // 有劇本就照劇本，草稿的看懂和規矩不印（決定 0203）
+    lines.push(`  看得到：${story["看得到"]}`, `  玩家懂了：${story["懂了"]}`);
+    if (!scripted) lines.push(`  看懂（草稿）：${story["看懂"]}`);
+    if (!scripted && core.arc["規矩"]) lines.push(`  規矩：${core.arc["規矩"]}`);
   }
   if (out) lines.push(`  城裡：${out["事"]}（地圖：${out["地圖"]}）`);
   if (relic) lines.push(`  週三館藏：〈${relic.title}〉｜${relic.step}（${relic["走到哪"]}）｜掛在：${relic["掛在哪"]}｜物證：${relic["物證"]}｜文化部：${relic["文化部"]}`);

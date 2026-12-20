@@ -136,6 +136,8 @@
 | `tools/dev/us_quote_probe.cjs` | 美股盤外時段（盤後、夜盤、盤前）的報價長什麼樣：印 CNBC、Nasdaq、Yahoo 回的原始欄位（只讀公開報價）：node tools/dev/us_quote_probe.cjs [代號,代號…]。改盤外時段的抓價之前先在那個時段跑一次（決定 0186、0187） |
 | `npm run books:sign` | `node tools/check/books_sign_check.cjs` |
 | `npm run day:check:strict` | `node tools/content/day/day_check.cjs --strict` |
+| `npm run day:brief` | `node tools/content/day/brief.cjs`（每天寫劇情只讀這一張，決定 0203） |
+| `npm run day:carry -- save` | `node tools/content/day/carry.cjs save`（寫完留給明天的一張，決定 0203） |
 | `npm run day:new` | `node tools/content/day/day_new.cjs` |
 | `npm run story:due` | `node tools/content/day/due.cjs`（7 天內到期或過期的地圖點、伏筆、設定回收、要交的檔；day:plan 開頭也會印） |
 | `npm run story:arc` | `node tools/content/story/arc_view.cjs`（長線藍圖和漏看節錄，從帳本產生到 .claude/交接/） |

@@ -178,7 +178,7 @@ function planDay(input) {
     extend: ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week] ? Object.assign({}, ledger.extend.weeks[week], { threads: asList(ledger.extend.threads).filter(t => asList(ledger.extend.weeks[week].threads).includes(t.id)) }) : null,
     market: { weekend: n >= 6 },
     gdp: { window: gdpWindow(date), quarter: economy && economy.gdp && economy.gdp.quarter || null, published: economy && economy.gdp && economy.gdp.published || null },
-    ledgerMissing: missingWeekly, hookToday, hooksCount: hooks.length,
+    ledgerMissing: missingWeekly, hookToday, carryToday: !!(rec && rec.carry && rec.carry["d" + n]), hooksCount: hooks.length,
     dayGaps: dayGaps(dayObj, n), isEndingDay: n === 7,
   };
   out.title = `週劇情 ${week}${isMonday ? "" : " d" + n}`;
@@ -191,7 +191,7 @@ function commandsFor(p) {
   c.push(`git fetch origin && git checkout -b ${p.branch} origin/main`);
   c.push("npm run ledger -- today    （帳本只看跟這週有關的；改帳本用 npm run ledger -- set／push <路徑> <值>，不要整份重寫）");
   c.push(`npm run svg -- ${p.dayFile}    （今日特展有畫新圖才跑；用 Read 打開 PNG 親眼看過）`);
-  c.push("npm run ledger -- day --one \"因為…，今天…，回不去的是…\" --hook \"…\" --ties \"…\" --meme \"…\" --world \"…\" --side \"…\" --touched st-xxx    （今天的帳本）");
+  c.push("npm run day:carry -- save --one \"因為…，今天…，回不去的是…\" --fact \"…\" --next \"…\" --name \"叫法=交代\" --keep-open    （留給明天的壹張；梗另外記：npm run ledger -- day --meme \"…\"）");
   c.push("npm run day:check -- --strict    （所有內容檢查壹次跑完；沒過不要往下）");
   c.push("npm run day:pr    （PR 說明和日誌草稿）；上線前再 npm run recent");
   c.push(`npm run doc:new -- <日誌.json>    （類型「內容」；會順便跑 log:index）`);
@@ -242,12 +242,14 @@ function format(p) {
     B("  寫完自問：恐懼、代價、佩佩、嚇人的展品，四件都做了嗎？（排程說明 一、第 2 點 0a）");
     asList(p.arcSteps).forEach(a => B(`  支線這週要走「${a.name}」（這週挑一天放一句）：${a.step}`));
     if (asList(x.lines).length) B(`  這週要收的線（總表 extend.collect；npm run ledger -- get extend.collect.rows 看每條的四問）：${asList(x.lines).join("、")}`);
-    if (x.replan) B(`  ⚠ 這週改期了（以這句為準，下面的 dayPlan 是舊日期）：${x.replan}`); // 決定 0162
-    if (x.dayPlan && x.dayPlan["d" + p.weekday]) B(`  今天（d${p.weekday}）照 extend 排的：${x.dayPlan["d" + p.weekday]}`);
+    const hasScript = isObj(x.script); // 有劇本就只照劇本：舊的排法不印（決定 0203）
+    if (!hasScript && x.replan) B(`  ⚠ 這週改期了（以這句為準，下面的 dayPlan 是舊日期）：${x.replan}`); // 決定 0162
+    if (!hasScript && x.dayPlan && x.dayPlan["d" + p.weekday]) B(`  今天（d${p.weekday}）照 extend 排的：${x.dayPlan["d" + p.weekday]}`);
+    if (hasScript && isObj(x.script.story)) { B(`  這週在講什麼：${x.script.story.plain}`); asList(x.script.story.who).forEach(w => B(`    ${w.name}＝${w.means}`)); }
     const sc = x.script && x.script["d" + p.weekday];
-    if (sc) { B(""); B(`【今天有寫好的劇本（決定 0156）：場景照走、必寫句原樣放，你只補細節和時事；day:check --strict 會查】`); B(`  場景：${sc.scene}`); asList(sc.must).forEach(m => B(`  必寫（${m.where}）：${m.text}`)); asList(sc.san).forEach(m => B(`  理智（${m.where}）：${m.spec}　${m.why || ""}`)); if (sc.free) B(`  你補的：${sc.free}`); }
+    if (sc) { B(""); B(`【今天有寫好的劇本（決定 0156）：場景照走、必寫句原樣放，你只補細節和時事；day:check --strict 會查】`); if (sc.because) B(`  為什麼會發生：${sc.because}`); B(`  場景：${sc.scene}`); asList(sc.must).forEach(m => B(`  必寫（${m.where}）：${m.text}`)); asList(sc.san).forEach(m => B(`  理智（${m.where}）：${m.spec}　${m.why || ""}`)); if (sc.free) B(`  你補的：${sc.free}`); }
     if (x.relic) B(`  原味（決定看 世界擴展準則〈原味〉）：${x.relic}`);
-    if (x.note) B(`  注意：${x.note}`);
+    if (!hasScript && x.note) B(`  注意：${x.note}`);
     B("  規矩：只用審過的旁證、不自己加；壹週放壹天；放了在 weeks.<週>.ties 記壹行（排程說明 一、第 2 點）");
   }
   if (p.unit) { B(""); B(`【兩週壹段】第 ${p.unit.no} 段「${p.unit.title}」的第 ${p.unit.which} 週（${p.extend ? "延伸週：不分揭露週／回聲週；只有壹項照做：週日（d7）做這壹段的進展（地圖亮壹塊、主線章節書、NPC 日報壹句）" : p.unit.which === 1 ? "揭露週" : "回聲週：週日要做這壹段的進展（地圖亮壹塊、主線書多壹頁、NPC 日報壹句）"}）；地圖這段要亮：${p.unit.map.join("、") || "（無）"}（資料寫進 content/map/館外.json，揭露當天才寫）`); }
@@ -266,14 +268,14 @@ function format(p) {
     B(`  帳本 weeks.${p.week} 週一要有：${WEEKLY_KEYS.join("、")}${p.ledgerMissing.length ? "　★目前缺：" + p.ledgerMissing.join("、") : "　（都有了）"}`);
     B(`  還有：events（限時活動 0～2 場）、casino（賭場每週收藏）、question、shop（選填）、靈感來源.md`);
   } else {
-    B(""); B(`【帳本 weeks.${p.week}】hooks 今天那行（d${p.weekday}：…）：${p.hookToday ? "已有" : "★還沒寫（寫完書再補）"}`);
+    B(""); B(`【帳本 weeks.${p.week}】今天的 carry（d${p.weekday}，留給明天）：${p.carryToday ? "已有" : "★還沒寫（寫完書再補）"}`);
   }
   B(""); B("【NPC（content/npc/）】");
   { const tw = p.npc.thisWeek, tied = tw.filter(x => x.ties.length); B(`  本週會上線的段：共 ${tw.length} 段${tied.length ? "；有掛謎的：" + tied.map(x => `${x.from.slice(5)} ${x.name}#${x.step}→${x.ties.join("/")}`).join("；") : ""}`); }
   B(`  最需要補壹段的（沒有排到之後的段、不到 6 段；今天最多推 2 位）：${p.npc.need.slice(0, 6).map(x => `${x.id}（${x.name}，${x.steps} 段）`).join("、") || "（都有排）"}`);
   B(`  旅客 ${p.npc.visitors} 位：${p.npc.visitorsLow ? "★少於 25，補新的（每週最多新增 2 位）" : p.npc.visitorsFull ? "已滿 30 位，不用補" : "夠了（25～30）"}`);
   B(""); B("【每天都要有】");
-  B(`  ☐ 至少壹條 clue（書、房間、今日特展）　☐ 政治梗壹個，記進 weeks.${p.week}.memes（搜不到要在 PR 寫原因）　☐ 世界觀 world、sideRefs、ties、hooks`);
+  B(`  ☐ 至少壹條 clue（書、房間、今日特展）　☐ 政治梗壹個，記進 weeks.${p.week}.memes（搜不到要在 PR 寫原因）　☐ 留給明天的 carry（npm run day:carry -- save）`);
   B(`  ☐ market 世界股市新聞 3 則${p.market.weekend ? "（週末休市，可以不寫）" : ""}　☐ real 今天的現實世界（查得到才寫）　☐ 今日特展至少 1～2 幅新畫（npm run svg 看過）`);
   B(`  GDP（content/world/economy.json，目前 ${p.gdp.quarter || "?"}，公布日 ${p.gdp.published || "?"}）：${p.gdp.window ? "★今天在公布期，查壹下有沒有新的" : "今天不在公布期，不用查"}`);
   if (p.isEndingDay) B(`  ★週日（d7）：放壹本 "ending": true 的書收尾，答這週的疑點，留壹個接下週的鉤子`);

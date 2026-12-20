@@ -1,0 +1,59 @@
+// 明天看這裡（tools/content/day/carry.cjs，決定 0203）：昨天的 carry 讀得到、缺欄位擋得住、線的上限、重跑不會變兩行
+const assert = require("assert");
+const C = require("../../tools/content/day/carry.cjs"), N = require("../../tools/content/day/day_new.cjs"), R = require("../../tools/content/day/brief.cjs");
+const { load } = require("../load_shared.cjs"), G = load();
+let passed = 0;
+const T = (name, fn) => { fn(); passed++; console.log("  ✓ " + name); };
+const ONE = "因為昨天門開了，今天有人進來，回不去的是那把鎖";
+const good = (x = {}) => ({ one: ONE, names: [{ name: "守夜的", means: "館裡值夜的警衛" }], facts: ["門開著"], open: ["鎖去哪了"], next: "看誰進來", ...x });
+
+T("合格的 carry 沒有錯；每一格缺了都擋", () => {
+  assert.deepStrictEqual(C.carryErrors(good()), []);
+  assert.deepStrictEqual(C.carryErrors(good({ names: [], open: [] })), [], "沒有新叫法、沒有開著的線也可以");
+  assert.deepStrictEqual(C.carryErrors(null), ["還沒寫"]);
+  [[{ one: "今天有人進來" }, "one"], [{ facts: [] }, "facts"], [{ next: " " }, "next"], [{ names: [{ name: "守夜的", means: "" }] }, "names"], [{ open: undefined }, "open"], [{ next: "待寫" }, "待寫"]]
+    .forEach(([x, k]) => assert.ok(C.carryErrors(good(x)).some(e => e.includes(k)), k));
+});
+T("開著的線超過上限就擋，剛好不擋", () => {
+  const many = n => Array.from({ length: n }, (_, i) => "線" + i);
+  assert.deepStrictEqual(C.carryErrors(good({ open: many(C.OPEN_MAX) })), []);
+  assert.ok(C.carryErrors(good({ open: many(C.OPEN_MAX + 1) })).some(e => e.includes("最多")));
+});
+T("save：抄昨天的線、加新的、收舊的；順便寫 ones、hooks；重跑不會變兩行", () => {
+  const L = { weeks: { "2026-W51": { carry: { d7: good({ open: ["鎖去哪了（d7）", "燈"] }) } } } }, o = { one: ONE, fact: ["鎖在抽屜"], next: "開抽屜", name: ["抽屜＝櫃台最底下那格"], keepOpen: true, close: ["鎖"], open: ["鑰匙"] };
+  const r = C.saveCarry(L, G, "2026-12-21", o); // 週一：昨天是上週 d7
+  assert.deepStrictEqual(r.errors, []);
+  assert.deepStrictEqual(r.carry.open, ["燈", "鑰匙"]);
+  assert.deepStrictEqual(r.carry.names, [{ name: "抽屜", means: "櫃台最底下那格" }]);
+  C.saveCarry(L, G, "2026-12-21", { ...o, next: "換成關抽屜" });
+  assert.deepStrictEqual(L.weeks["2026-W52"].hooks, ["d1：換成關抽屜"]);
+  assert.deepStrictEqual(L.weeks["2026-W52"].ones, ["d1：" + ONE]);
+});
+T("day:brief 的「昨天留的」：印昨天留的、這週的事實和叫法、讀者不懂的字；昨天沒有就明講", () => {
+  const L = { weeks: { "2026-W52": { carry: { d1: good(), d2: good({ facts: ["鎖在抽屜"], next: "開抽屜" }) } } } };
+  const s = C.carryPart({ ledger: L, G, date: "2026-12-23", reads: { "2026-W52/d2": { unknownWords: ["圓痕"] } } });
+  ["開抽屜", "d1：門開著", "d2：鎖在抽屜", "守夜的＝館裡值夜的警衛", "鎖去哪了", "圓痕"].forEach(x => assert.ok(s.includes(x), x));
+  assert.ok(C.carryPart({ ledger: L, G, date: "2026-12-25" }).includes("昨天沒有 carry"));
+});
+T("day:new 的「昨天留的鉤子」先看 carry", () => {
+  const L = { weeks: { "2026-W51": { hooks: ["d7：舊的"], carry: { d7: good({ next: "新的" }) } } } };
+  assert.strictEqual(N.yesterdayHook(L, "2026-W52", "2026-W51", 1), "d7：新的");
+});
+T("劇本要有 story 和每天的 because；W51 以前不查", () => {
+  const days = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(n => ["d" + n, { because: "因為昨天的事" }])), story = { plain: "這週在講壹把鎖", who: [{ name: "守夜的", means: "警衛" }] };
+  assert.deepStrictEqual(R.storyErrors("2026-W52", { ...days, story }), []);
+  assert.ok(R.storyErrors("2026-W52", days).some(e => e.includes("story.plain")));
+  assert.ok(R.storyErrors("2026-W52", { ...days, story: { plain: "x", who: [] } }).some(e => e.includes("story.who")));
+  assert.ok(R.storyErrors("2026-W52", { ...days, d3: {}, story }).some(e => e.includes("d3")));
+  assert.deepStrictEqual(R.storyErrors("2026-W51", {}), []);
+});
+T("day:brief：印故事、今天為什麼、必寫句，別天的不印", () => {
+  const L = { weeks: {}, extend: { weeks: { "2026-W52": { dread: { day: "d2", what: "門後的影子", where: "房間" }, horror: { day: "d4", what: "別天的展品", where: "展櫃" }, script: { story: { plain: "這週在講壹把鎖", who: [{ name: "守夜的", means: "警衛" }], hide: ["鎖是誰的"] }, d2: { because: "昨天門開了", scene: "有人進來", must: [{ where: "房間", text: "門開著。" }] }, d4: { because: "x", scene: "第四天的場景", must: [] } } } } } };
+  const s = R.briefText({ ledger: L, G, date: "2026-12-22", p: { weekday: 2, week: "2026-W52", beat: {}, market: {}, dayGaps: {} } });
+  ["這週在講壹把鎖", "守夜的＝警衛", "鎖是誰的", "昨天門開了", "門開著。", "門後的影子", "送讀者前"].forEach(x => assert.ok(s.includes(x), x));
+  ["別天的展品", "第四天的場景"].forEach(x => assert.ok(!s.includes(x), x));
+});
+T("指令列：同一個參數可以寫很多次", () => {
+  assert.deepStrictEqual(C.parseArgs(["save", "--fact", "a", "--fact", "b", "--keep-open", "--next", "c"]), { cmd: "save", fact: ["a", "b"], keepOpen: true, next: "c" });
+});
+console.log(`明天看這裡（carry）：${passed} 項通過`);
