@@ -117,6 +117,13 @@ T("冷讀（12-19）：12-20 起四位讀者、記不懂和怪事、超過就擋
   // 遊戲本身的字不算不懂（12-19 試讀）：表上的字、拼起來的、後面接骰子的
   ["理智檢定（0/1D3）", "擲理智", "B1 銀行", "便利商店店員", "館友", "0/1D3"].forEach(w => assert.ok(R.gameWord(w), w));
   ["帽架", "〈長高壹點的那壹隻〉", "文化部", "銀行那面牆", ""].forEach(w => assert.ok(!R.gameWord(w), w));
+  // 保底（12-20）：改到第 8 輪，每位 ≥5、不懂和怪事各多 2 以內就放行；不到第 8 輪照舊擋
+  const { DAY_FLOOR_ROUND, DAY_FLOOR, DAY_FLOOR_SLACK } = R;
+  const five = { ...all10, 冷讀書: DAY_FLOOR };
+  has(run({ readers: five, unknown: 0, odd: 0, round: DAY_FLOOR_ROUND - 1 }), "輪=N");
+  assert.strictEqual(run({ readers: five, unknown: DAY_UNKNOWN_MAX + DAY_FLOOR_SLACK, odd: DAY_ODD_MAX + DAY_FLOOR_SLACK, round: DAY_FLOOR_ROUND }), "", "第 8 輪 5 分放行");
+  has(run({ readers: { ...all10, 冷讀書: DAY_FLOOR - 1 }, unknown: 0, odd: 0, round: DAY_FLOOR_ROUND + 3 }), "不到 5 分");
+  has(run({ readers: five, unknown: DAY_UNKNOWN_MAX + DAY_FLOOR_SLACK + 1, odd: 0, round: DAY_FLOOR_ROUND }), "看不懂的名字");
   assert.ok(DAY_V2 === "2026-12-20" && DAY_READERS_V2.every(n => DAY_BRIEF[n]) && dayBriefText(DAY_READERS_V2).includes("記不住") && dayBriefText(DAY_READERS_V2).includes("不懂：N 個"));
 });
 {

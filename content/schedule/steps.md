@@ -209,7 +209,7 @@
 **開 Issue 告訴翊文**（哪壹天、哪壹步、為什麼）：用 **`npm run issue -- "標題" "內文"`**（內文長就 `--body-file 檔案.md`，要標籤加 `--label 排程`）。**不要用 `gh issue create`**：它走 GraphQL，雲端環境擋住，會失敗。`npm run issue` 走 REST（`POST /repos/{owner}/{repo}/issues`），雲端跑得了；印出 Issue 的網址。內文寫：日期、哪壹步停的、錯誤訊息最後幾行、做到哪裡（PR 號碼、分支名）；不要貼 token、不要 `@` 人名。
 
 **各種失敗怎麼辦**：
-1. **`day:check` 沒過**：照錯誤改到過，這是最常見的、自己修。改不好就走備援（遊戲用備用的壹天），開 Issue，PR 不要合併。
+1. **`day:check` 沒過**：照錯誤改到過，這是最常見的、自己修。上線前試讀沒過不能停：照 `docs/規劃/劇情/README.md`「寫劇本的流程」第 7 步「沒過不能停」改到過，或照那裡的保底上線（12-20）。其他改不好的才走備援（遊戲用備用的壹天），開 Issue，PR 不要合併。
 2. **本機檢查或測試沒過（程式 PR）**：先看是不是自己這次改的造成的；不是（例如別的 session 剛合併的）就在 Issue 寫，不要硬改別人的東西。
 3. **CI 沒過**（ship 印 `PR N 的 CI 沒過：<哪壹項>`）：用 `gh run list --branch <分支>`、`gh run view <id> --log-failed` 看哪壹項。是這次內容造成的（`week_check`、`test/web/map.test.cjs` 之類）→ 修好、再 `npm run ship`（會接著走，不會重開 PR）；不是這次造成的（main 本來就壞了、GitHub 抽風）→ 重跑壹次 CI（`gh run rerun <id>`）；還是不過就**不合併**、開 Issue（附 PR 號碼），今天用備援。
 4. **合併衝突**：ship 會自己再併壹次 `main`（公告、日誌總表的衝突自動解），最多 4 次；**兩邊都留**。還是失敗就開 Issue，PR 留著不要關。
