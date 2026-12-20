@@ -45,7 +45,7 @@ const SCREENS = [
   { id: "casino:大禮包", name: "賭場：大禮包（假伺服器）" },
   { id: "casino:econ", name: "賭場：拚經濟小遊戲（假伺服器，12-18）" },
   { id: "casino:我的", name: "賭場：我的（假伺服器）" },
-  { id: "bank:財報", name: "銀行：財報（假伺服器）" },
+  { id: "bank:首頁", name: "銀行：投資首頁（假資料）" }, { id: "bank:財報", name: "銀行：財報（假伺服器）" },
   { id: "bank:金流", name: "銀行：金流帳本（假伺服器）" },
   { id: "bank:經濟", name: "銀行：經濟流向圖（假伺服器）" },
   { id: "bank:股票", name: "銀行：股票（假伺服器）" },
