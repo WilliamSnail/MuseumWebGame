@@ -19,7 +19,7 @@ const { spawnSync } = require("../../dev/child.cjs");
 const { ticIssues } = require("./tic_check.cjs");
 const { CARRY_FROM, carryOf, carryErrors, prevDay } = require("./carry.cjs");
 const { storyErrors } = require("./brief.cjs");
-const { asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER } = require("./day_lib.cjs");
+const { dayLines, fixedLines, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
 // 一項檢查的結果整理：結束碼、警告行、錯誤行（純函式，測試用）
@@ -77,9 +77,9 @@ function extendIssues({ p, day, ledger }) {
 }
 
 // ---------- 規劃寫好的劇本（11-24，翊文：「你做真正的規劃……排程每天只做細節補足，並結合時事」，決定 0156） ----------
-// 帳本 extend.weeks.<週>.script.dN：{ scene, must: [{ where, text }], san: [{ where, spec }], free }。今天有劇本，must 的句子要原樣出現在今天的檔對應的地方（空白、換行不算），san 的擲法也要在那個地方找得到。
+// 帳本 extend.weeks.<週>.script.dN：{ scene, must: [{ where, text }], san: [{ where, spec }], add: [{ where, text, why }], free }。今天有劇本，must、add 的句子要原樣出現在今天的檔對應的地方（空白、換行不算），san 的擲法也要在那個地方找得到。
 const readSrc = week => { try { return fs.readFileSync(path.join(ROOT, "content", "weeks", week, "靈感來源.md"), "utf8"); } catch (e) { return ""; } };
-const SCRIPT_PART = { 房間: d => d.adds, 今日特展: d => d.show, 書: d => d.books, 公佈欄: d => d.board, 前情: d => d.recap, 任務: d => [d.daily, d.weeklyWords], 賭場: d => d.casino, 讀懂: d => d.understand, 市場: d => d.market, 幕: d => d.scene };
+const SCRIPT_PART = { 房間: d => d.adds, 今日特展: d => d.show, 書: d => d.books, 公佈欄: d => d.board, 前情: d => d.recap, 任務: d => [d.daily, d.weeklyWords], 賭場: d => d.casino, 讀懂: d => d.understand, 市場: d => d.market, 幕: d => d.scene, 公佈欄或書: d => [d.board, d.books] };
 const strOf = o => Array.isArray(o) ? o.map(strOf).join("|") : isObj(o) ? Object.keys(o).map(k => strOf(o[k])).join("|") : o == null ? "" : String(o);
 const squash = s => String(s).split(/\s+/).join("");
 // 收尾的選擇逐欄位比（12-11 審查第 9 條：JSON.stringify 欄位順序不同就誤擋）
@@ -94,8 +94,8 @@ function scriptIssues({ p, day, ledger }) {
   const E = [], X = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[p.week], sc = X && isObj(X.script) && X.script["d" + p.weekday];
   if (!isObj(sc) || !isObj(day)) return E;
   const f = p.dayFile, part = w => SCRIPT_PART[w] ? squash(strOf(SCRIPT_PART[w](day))) : null;
-  asList(sc.must).forEach(m => {
-    if (!m || !m.text) return;
+  fixedLines(sc).forEach(m => {
+    if (!m.text) return;
     if (m.where === "幕" && BTN_LINE.test(String(m.text).trim())) {
       const labels = btnLabels(m.text);
       if (!hasAsk(day.scene, labels)) E.push(`${f}：劇本 script.d${p.weekday} 幕裡的「${m.text}」是問題：scene.beats 要有壹個 ask，選項照順序是 ${labels.join("、")}（格式看 content/README.md「幕」；要不要 record 看劇本 free）`);
@@ -150,8 +150,6 @@ function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   if (isObj(wk) && hasPlaceholder(Object.assign({}, wk, { answer: undefined }))) E.push(`${p.week}/week.json 還有「${CONTENT_PLACEHOLDER}」（day:new 的週骨架留的記號）：全部換成真的內容`);
   if (hasPlaceholder(day)) E.push(`${f} 還有「${CONTENT_PLACEHOLDER}」（day:new 的骨架留的記號）：全部換成真的內容`);
   if (pepeMissing(p.week, day, n)) E.push(`${f}：今天整天沒有佩佩的東西（決定 0192，W52 起每天至少壹樣：佩佩、蹲、帽子、瓜子、躺平…）`);
-  const { adds, understand, ...outside } = day, outText = JSON.stringify(outside).replace(/\[\[([^|\]]+)\|[^\]]+\]\]/g, "$1");
-  require("../story/read_check.cjs").seeToCopy(ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[p.week] && ledger.extend.weeks[p.week].script, n).filter(r => !outText.includes(r.see)).forEach(r => E.push(`${f}：「${r.see}」只放在房間，公佈欄或書也要照抄壹次（d${r.day} 讀懂要引用它）`));
   if (!g.clue) E.push(`${f}：今天沒有任何 clue（每天至少壹條，放在書、房間或今日特展）`);
   if (!g.svg) E.push(`${f}：今日特展沒有用 svg 畫的新圖（每天至少 1 幅）`);
   if (!g.market && !p.market.weekend && !opts.allowNoMarket) E.push(`${f}：平日要有 market（世界股市新聞 3 則）；真的沒有合適的，加 --allow-no-market 並在 PR 說明寫原因`);
@@ -166,6 +164,7 @@ function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
     const touched = rec.subthemes && rec.subthemes.touched && rec.subthemes.touched[`d${n}`];
     if (!carry && !asList(touched).length) E.push(`帳本 weeks.${p.week}.subthemes.touched.d${n} 是空的（今天碰了哪條子主旨；ledger -- day --touched st-xx）`);
     if (p.isMonday) p.ledgerMissing.forEach(k => E.push(`帳本 weeks.${p.week}.${k} 週一要寫`));
+    if (p.isMonday && carry) { const no = [2, 3, 4, 5, 6, 7].filter(k => !dayLines(rec.plan, k).length); if (no.length) E.push(`帳本 weeks.${p.week}.plan 沒有「${no.map(k => `d${k}：`).join("」「")}」開頭的行：週一把支線、線索、季節線、地下加房間分到各天，那天的 day:brief 會印（一天一行，不能寫「d2～d4：」；沒有要加的寫「照劇本」）`); }
     if (p.isMonday && p.unit) { if (rec.unit !== p.unit.id) E.push(`帳本 weeks.${p.week}.unit 要是 ${p.unit.id}`); if (!rec.unitRole) E.push(`帳本 weeks.${p.week}.unitRole 要寫（第 1 週 beat、第 2 週 echo）`); }
   }
   // 揭露日：放了對的 clue、帳本改 revealed
@@ -177,7 +176,7 @@ function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   }
   E.push(...extendIssues({ p, day, ledger })); // 延伸世界：今天排到的四問、收線
   E.push(...scriptIssues({ p, day, ledger })); // 規劃寫好的劇本
-  { const X = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[p.week], must = X && X.script && X.script[`d${n}`] && X.script[`d${n}`].must; E.push(...ticIssues(p.week, day, must).map(e => `${f}：${e}`)); } // 同一招太多次（12-18）
+  { const X = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[p.week], must = X && X.script && fixedLines(X.script[`d${n}`]); E.push(...ticIssues(p.week, day, must).map(e => `${f}：${e}`)); } // 同一招太多次（12-18）
   if (src !== undefined) E.push(...newsIssues({ p, srcText: src })); // 時事（src＝這週的靈感來源.md；沒傳就不查，測試用）
   // 週日：結局書、主線章節書、疑點簿 answer
   if (n === 7) {

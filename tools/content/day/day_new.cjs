@@ -10,7 +10,7 @@
 //   weekly 5 個空殼、weeklyBonus、ending；新一季頭一週的 summary 第壹行自動寫「📖 主線第 N 季〈季名〉開始：第壹章〈章名〉」。要填的寫「待寫」，day:check --strict 會擋。
 //   answer 週日才寫，骨架不放（印提醒）；events／casino／npc／fest／anomaly 是選填，骨架不放（day:plan 會建議）；帳本 unit／unitRole 印提醒。已經有 week.json 不覆蓋。
 const fs = require("fs"), path = require("path");
-const { asList, isObj, isMainBook, CONTENT_PLACEHOLDER: TODO } = require("./day_lib.cjs");
+const { fixedLines, asList, isObj, isMainBook, CONTENT_PLACEHOLDER: TODO } = require("./day_lib.cjs");
 const { carryOf } = require("./carry.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
@@ -22,7 +22,7 @@ const work = (n, i, frame) => ({ id: `s${n}${"abcde"[i]}`, frame, fx: [], title:
 // 一間最多 3 句（week_check 擋），超過就分到下一間；哪句該在哪一間，寫的人再搬
 function roomStub(ledger, week, n, line) {
   const x = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week], sc = x && x.script && x.script["d" + n];
-  const must = asList(sc && sc.must).filter(m => m && m.where === "房間").map(m => m.text), san = asList(sc && sc.san).find(s => s && s.where === "房間");
+  const must = fixedLines(sc).filter(m => m.where === "房間").map(m => m.text), san = asList(sc && sc.san).find(s => s && s.where === "房間");
   if (!must.length) return [];
   const pick = (check, extra = {}) => ({ label: TODO, check, success: { text: TODO, ...extra }, ...(check.type === "none" ? {} : { fail: { text: TODO, san: "1D2" } }) });
   const groups = must.reduce((g, t, i) => { if (i % 3 === 0) g.push([]); g[g.length - 1].push(t); return g; }, []);

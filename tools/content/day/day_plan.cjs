@@ -9,6 +9,7 @@
 //
 // 規矩的詳細在 content/schedule/README.md（最上面的清單會指到每一節）。這支只做「查表」：判斷用的函式都是純函式，test/story/day_plan.test.cjs 用假資料測。
 const fs = require("fs"), path = require("path");
+const { fixedLines } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
 const STORES = ["food", "bj", "job", "cellar", "craft"]; // week.json 的 npc、fest 能用的店（content/schedule/README.md 一之九之二）
@@ -241,15 +242,12 @@ function format(p) {
     ["dread", "cost", "pepe", "horror"].forEach(k => { const f = x[k]; if (f) B(`  四問 ${k}（${f.day}，${f.where}）：${f.what}${f.san ? "　理智 " + f.san : ""}`); });
     B("  寫完自問：恐懼、代價、佩佩、嚇人的展品，四件都做了嗎？（steps.md 第一節第 2 點「四問」）");
     asList(p.arcSteps).forEach(a => B(`  支線這週要走「${a.name}」（這週挑一天放一句）：${a.step}`));
-    if (asList(x.lines).length) B(`  這週要收的線（總表 extend.collect；npm run ledger -- get extend.collect.rows 看每條的四問）：${asList(x.lines).join("、")}`);
-    const hasScript = isObj(x.script); // 有劇本就只照劇本：舊的排法不印（決定 0203）
-    if (!hasScript && x.replan) B(`  ⚠ 這週改期了（以這句為準，下面的 dayPlan 是舊日期）：${x.replan}`); // 決定 0162
-    if (!hasScript && x.dayPlan && x.dayPlan["d" + p.weekday]) B(`  今天（d${p.weekday}）照 extend 排的：${x.dayPlan["d" + p.weekday]}`);
+    if (asList(x.lines).length) B(`  這週要收的線（總表 extend.collect；npm run ledger -- get extend.collect.rows 看每條）。跟劇本不一樣照劇本，劇本沒寫到的最多加一句，不加理智檢定：${asList(x.lines).join("、")}`);
+    const hasScript = isObj(x.script);
     if (hasScript && isObj(x.script.story)) { B(`  這週在講什麼：${x.script.story.plain}`); asList(x.script.story.who).forEach(w => B(`    ${w.name}＝${w.means}`)); }
     const sc = x.script && x.script["d" + p.weekday];
-    if (sc) { B(""); B(`【今天有寫好的劇本（決定 0156）：場景照走、必寫句原樣放，你只補細節和時事；day:check --strict 會查】`); if (sc.because) B(`  為什麼會發生：${sc.because}`); B(`  場景：${sc.scene}`); asList(sc.must).forEach(m => B(`  必寫（${m.where}）：${m.text}`)); asList(sc.san).forEach(m => B(`  理智（${m.where}）：${m.spec}　${m.why || ""}`)); if (sc.free) B(`  你補的：${sc.free}`); }
+    if (sc) { B(""); B(`【今天有寫好的劇本（決定 0156）：場景照走、必寫句原樣放，你只補細節和時事；day:check --strict 會查】`); if (sc.because) B(`  為什麼會發生：${sc.because}`); B(`  場景：${sc.scene}`); fixedLines(sc).forEach(m => B(`  必寫（${m.where}）：${m.text}${m.why ? `　（定稿後補的：${m.why}）` : ""}`)); asList(sc.san).forEach(m => B(`  理智（${m.where}）：${m.spec}　${m.why || ""}`)); if (sc.free) B(`  你補的：${sc.free}`); }
     if (x.relic) B(`  原味（決定看 世界擴展準則〈原味〉）：${x.relic}`);
-    if (!hasScript && x.note) B(`  注意：${x.note}`);
     B("  規矩：只用審過的旁證、不自己加；壹週放壹天；放了在 weeks.<週>.ties 記壹行（steps.md 第一節第 2 點）");
   }
   if (p.unit) { B(""); B(`【兩週壹段】第 ${p.unit.no} 段「${p.unit.title}」的第 ${p.unit.which} 週（${p.extend ? "延伸週：不分揭露週／回聲週；照做兩樣：帳本寫 unit、unitRole；第 2 週的週日做這壹段的進展（主線章節書）" : p.unit.which === 1 ? "揭露週" : "回聲週：週日要做這壹段的進展（地圖亮壹塊、主線書多壹頁、NPC 日報壹句）"}）；地圖這段要亮：${p.unit.map.join("、") || "（無）"}（每個點照 world.mapPlan 的日期，那天才寫進 content/map/館外.json）`); }

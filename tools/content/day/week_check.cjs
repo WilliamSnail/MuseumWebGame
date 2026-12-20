@@ -4,6 +4,7 @@
 // 有錯（errors）就失敗；警告（warnings，例如到期還沒收的伏筆）只印出來，排程要寫進 PR。
 // 別的檔可以 require 這支，用 checkContent({ files, ledger, settings, today }) 檢查記憶體裡的內容（test/story/week_check.test.cjs）。
 const fs = require("fs"), path = require("path");
+const { fixedLines } = require("./day_lib.cjs");
 const { load } = require("../../../test/load_shared.cjs");
 const { eventSlotOk } = require("../discord/announce.cjs");
 const { checkExtend } = require("./extend_check.cjs");
@@ -76,16 +77,16 @@ const len = s => [...String(s).replace(/\n/g, "")].length;
 const RECAP_FROM = "2026-11-30"; // 這天起每天要有 recap（本週頁的「前情」）
 // 劇本的必寫句要放得進今天的檔：超過那個地方的字數上限，排程原樣放就過不了檢查（11-29：W49 d1 公佈欄兩句 84 字，上限 44）
 // 公佈欄、前情是整個欄位壹串字，同壹天的句子加起來算；其他地方壹句壹行
-const SCRIPT_LIMITS = { 公佈欄: { max: LIMITS.board, sum: true }, 前情: { max: LIMITS.recap, sum: true }, 房間: { max: LIMITS.roomLine }, 今日特展: { max: LIMITS.workLine }, 書: { max: LIMITS.page }, 任務: { max: LIMITS.weeklyWords }, 讀懂: { max: LIMITS.understandText } };
+const SCRIPT_LIMITS = { 公佈欄: { max: LIMITS.board, sum: true }, 公佈欄或書: { max: LIMITS.page }, 前情: { max: LIMITS.recap, sum: true }, 房間: { max: LIMITS.roomLine }, 今日特展: { max: LIMITS.workLine }, 書: { max: LIMITS.page }, 任務: { max: LIMITS.weeklyWords }, 讀懂: { max: LIMITS.understandText } };
 const SCRIPT_LIMIT_FROM = "2026-W49";
 function scriptLengthIssues(ledger) {
   const out = [], weeks = (ledger && ledger.extend && ledger.extend.weeks) || {};
   Object.keys(weeks).filter(k => k >= SCRIPT_LIMIT_FROM && weeks[k] && weeks[k].script).forEach(k => {
     for (let n = 1; n <= 7; n++) {
-      const sc = weeks[k].script["d" + n], must = (sc && Array.isArray(sc.must) ? sc.must : []).filter(m => m && typeof m.text === "string");
+      const sc = weeks[k].script["d" + n], must = fixedLines(sc);
       if (!sc) continue;
       const at = `extend.weeks.${k}.script.d${n}`;
-      if (!must.some(m => m.where === "前情")) out.push(`${at} 要有壹句「前情」（每天開頭一句，只放畫面）`);
+      if (!(Array.isArray(sc.must) ? sc.must : []).some(m => m && m.where === "前情")) out.push(`${at} 要有壹句「前情」（每天開頭一句，只放畫面）`);
       Object.keys(SCRIPT_LIMITS).forEach(w => {
         const L = SCRIPT_LIMITS[w], xs = must.filter(m => m.where === w);
         const list = L.sum ? (xs.length ? [xs.map(m => m.text).join("")] : []) : xs.map(m => m.text);

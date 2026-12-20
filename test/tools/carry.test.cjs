@@ -62,19 +62,22 @@ T("day:brief 週日：讀懂的 see 和兩週一段的進展都印；第 1 週�
   assert.ok(!run(7, 1).includes("這壹段的進展"));
   assert.ok(!run(6, 2).includes("這壹段的進展"));
 });
-T("讀懂要引用的那句只排在房間：當天的 day:brief 要提醒、--strict 當天就擋；別的必寫句有帶到就不提", () => {
-  const { seeToCopy } = require("../../tools/content/story/read_check.cjs"), { strictIssues } = require("../../tools/content/day/day_check.cjs");
-  const script = more => ({ d1: { scene: "x", must: [{ where: "房間", text: "卡上縫著：門是你關的。" }].concat(more || []) }, d7: { must: [{ where: "讀懂", text: "你關的。", see: "門是你關的" }] } });
-  assert.deepStrictEqual(seeToCopy(script(), 1), [{ see: "門是你關的", day: 7 }]);
-  assert.deepStrictEqual(seeToCopy(script(), 2), []);
-  assert.deepStrictEqual(seeToCopy(script([{ where: "公佈欄", text: "門是你關的。" }]), 1), []);
-  const L = { weeks: {}, extend: { weeks: { "2026-W52": { dayPlan: { d1: "舊排法　【交代】公佈欄另加壹句" }, script: script() } } } };
-  const b = R.briefText({ ledger: L, G, date: "2026-12-21", p: { weekday: 1, week: "2026-W52", beat: {}, market: {}, dayGaps: {} } });
-  ["★「門是你關的」", "另外要放：【交代】公佈欄另加壹句"].forEach(x => assert.ok(b.includes(x), x));
-  assert.ok(!b.includes("舊排法"));
-  const run = day => strictIssues({ p: { week: "2026-W52", weekday: 1, date: "2026-12-21", dayFile: "d1.json", dayGaps: {}, market: {} }, day, wk: {}, ledger: L }).filter(e => e.includes("只放在房間"));
-  assert.strictEqual(run({ adds: [{ text: ["卡上縫著：門是你關的。"] }] }).length, 1);
-  assert.strictEqual(run({ board: "門是你關的。" }).length, 0);
+T("定稿後補的句子（script.dN.add，決定 0206）：day:brief 會印、--strict 當天查有沒有照放、算字數、試讀的雜湊不變", () => {
+  const { strictIssues } = require("../../tools/content/day/day_check.cjs"), { checkScript, scriptHash } = require("../../tools/content/story/read_check.cjs"), { scriptLengthIssues } = require("../../tools/content/day/week_check.cjs");
+  const mk = add => ({ d1: { scene: "x", must: [{ where: "前情", text: "門。" }, { where: "房間", text: "卡上縫著：門是你關的。" }], add }, d7: { must: [{ where: "前情", text: "門。" }, { where: "讀懂", text: "你關的。", see: "門是你關的" }] } });
+  const led = s => ({ weeks: {}, extend: { weeks: { "2027-W09": { script: s } } } }), row = { where: "公佈欄或書", text: "門是你關的", why: "d7 要引用" };
+  assert.ok(checkScript(led(mk())).join().includes("只在房間"), "只在房間要擋");
+  assert.ok(!checkScript(led(mk([row]))).join().includes("只在房間"), "補在 add 就過");
+  assert.ok(checkScript(led(mk([Object.assign({}, row, { where: "房間" })]))).join().includes("只在房間"));
+  assert.strictEqual(scriptHash(mk()), scriptHash(mk([row])));
+  const p = { week: "2027-W09", weekday: 1, date: "2027-03-01", dayFile: "d1.json", dayGaps: {}, beat: {}, market: {} };
+  const b = R.briefText({ ledger: led(mk([row])), G, date: "2027-03-01", p });
+  assert.ok(b.includes("公佈欄或書：門是你關的　（定稿後補的，也要原樣放：d7 要引用）"), b);
+  const run = day => strictIssues({ p, day, wk: {}, ledger: led(mk([row])) }).filter(e => e.includes("公佈欄或書"));
+  assert.strictEqual(run({ adds: [{ text: ["門是你關的"] }] }).length, 1);
+  assert.strictEqual(run({ board: "卡上寫：門是你關的。" }).length, 0);
+  assert.strictEqual(run({ books: [{ pages: ["門是你關的。"] }] }).length, 0);
+  assert.ok(scriptLengthIssues(led(mk([{ where: "公佈欄", text: "壹".repeat(50), why: "x" }]))).join().includes("公佈欄"));
 });
 T("指令列：同一個參數可以寫很多次", () => {
   assert.deepStrictEqual(C.parseArgs(["save", "--fact", "a", "--fact", "b", "--keep-open", "--next", "c"]), { cmd: "save", fact: ["a", "b"], keepOpen: true, next: "c" });
