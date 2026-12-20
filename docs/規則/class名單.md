@@ -88,13 +88,10 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `ly-` | `lobby.css`、`lyrics_tap.css`（開發用） | 深夜大廳歌曲字幕（11-21，`ui_lyrics.js`）：`ly-box`、`ly-line`（`on` 顯示、`whisper` 耳語）。開發用對時工具用 `ly-tap`、`ly-tap-*` |
 | `bank-` | `bank.css` | Yuga Bot 銀行廳（`ui_bank.js`）：`bank-onescreen`（套骨架）、`bank-panel`（深藍面板）、`bank-book`（米色存摺表格）、`bank-ticker`（最下面的今日行情）。賭場銀行用的是 `cas-bank`、`bk-`，不要搞混 |
 | `bank-fx-` | `bank_fx.css` | 外匯（決定 0171，`bank_fx.js`）：`bank-fx-pair`（四對報價的鈕）、`bank-fx-at`（掛單價）、`bank-fx-pos`／`bank-fx-order`（部位、掛單的卡）、`bank-fx-pend`（等待成交） |
-<<<<<<< HEAD
+| `bank-hm-` | `bank_home.css` | 投資首頁（12-20，`bank_home.js`）：`bank-hm-card`（六張卡）、`bank-hm-seg`（小切換）、`bank-hm-plotbox`（走勢圖的框）、`bank-hm-donut`（投資組合圓環）、`bank-hm-mv`（市場動向的列） |
 | `bank-cp-` | `bank_copy.css` | 基金（決定 0169 跟單、0182 併帳基金，`bank_copy.js`）：`bank-cp-lead`／`bank-cp-follow`（卡片）、`bank-cp-stats`（數字格）、`bank-cp-switch`（開放申購的開關，館友證也用）、`bank-cp-pop`（小視窗） |
 | `bank-fd-` | `bank_copy.css` | 基金小檔案、風險等級、警語、排隊中的單、第一次申購的勾選（`bank_fundinfo.js`、`bank_copy.js`，決定 0182）：`bank-fd-prof`、`bank-fd-risk`、`bank-fd-warn`、`bank-fd-pend`、`bank-fd-ack` |
-=======
-| `bank-cp-` | `bank_copy.css` | 跟單（決定 0169，`bank_copy.js`）：`bank-cp-lead`／`bank-cp-follow`（卡片）、`bank-cp-stats`（數字格）、`bank-cp-switch`（讓人跟單的開關，館友證也用）、`bank-cp-pop`（小視窗） |
 | `bank-pln-` | `bank_planner.css` | 理財專員阿利（12-06，`bank_planner.js`）：`bank-plnbtn`（標題列的「理專」鈕）、`bank-pln-say`（他說的話）、`bank-pln-fund`（今天介紹的那一檔）、`bank-pln-face`（圓形的頭像，圖還沒畫）；投資人風險屬性問卷（12-07，`bank_risk.js`）也用這個前綴：`bank-pln-quiz`（題目區）、`bank-pln-qno`（第幾題）、`bank-pln-opts`／`bank-pln-opt`（選項）、`bank-pln-res`（結果）、`bank-pln-risk`（理專卡上那一行） |
->>>>>>> origin/main
 | `bank-fs-` | `bank_fund_say.css` | 基金的「經理人的話」（12-07，`bank_fund_say.js`）：`bank-fs-say`（明細上那一行）、`bank-fs-edit`（我管的基金裡的輸入區）、`bank-fs-in`（輸入框）、`bank-fs-count`（幾 / 40 字）、`bank-fs-log`（改動紀錄）、`bank-fs-note`（提醒小字） |
 | `bank-psp-` | `bank_planner.css` | 基金公開說明書（12-07，`bank_prospectus.js`）：`bank-psp`（那張長卡）、`bank-psp-toc`（上面跳到哪一條的小標籤）、`bank-psp-sec`（每一條）；`bank-fd-warnwrap` 是警語加「看公開說明書」鈕 |
 | `bank-lead-` | `bank_lead.css` | 切到帶單帳戶（`bank_lead.js`）：`bank-lead-bar`（開關，電腦版加一行摘要）、`bank-hlead`（手機的現金和總值，寫在行名底下）、`bank-lead-off`（不能用的區塊）；`.screen` 加 `bank-lead` ＝整個銀行換紫色 |
