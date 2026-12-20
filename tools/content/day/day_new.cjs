@@ -11,6 +11,7 @@
 //   answer 週日才寫，骨架不放（印提醒）；events／casino／npc／fest／anomaly 是選填，骨架不放（day:plan 會建議）；帳本 unit／unitRole 印提醒。已經有 week.json 不覆蓋。
 const fs = require("fs"), path = require("path");
 const { asList, isObj, isMainBook, CONTENT_PLACEHOLDER: TODO } = require("./day_lib.cjs");
+const { carryOf } = require("./carry.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
 // svg 不能放註解（week_check 擋 <!），所以 stub 只是壹塊深色；「待寫」的記號放在標題和說明
@@ -22,9 +23,11 @@ function seasonNo(ledger, week) {
   const s = asList(ledger && ledger.main && ledger.main.seasons).find(x => x && asList(x.chapters).some(c => c && c.week === week));
   return s && Number.isInteger(s.season) ? s.season : null;
 }
-// 昨天留的鉤子：這週 hooks 裡「d(N-1)：」那行；週一看上週最後壹行（純函式，測試用）
+// 昨天留的鉤子：先看昨天的 carry.next（決定 0203），沒有再看這週 hooks 裡「d(N-1)：」那行；週一看上週最後壹行（純函式，測試用）
 function yesterdayHook(ledger, week, prevWeek, n) {
   const w = ledger && ledger.weeks, pick = (rec, k) => asList(rec && rec.hooks).filter(h => typeof h === "string" && new RegExp(`^d${k}\\s*[：:]`).test(h.trim()));
+  const c = carryOf(ledger, n > 1 ? week : prevWeek, n > 1 ? n - 1 : 7);
+  if (c && c.next) return `d${n > 1 ? n - 1 : 7}：${c.next}`;
   if (n > 1) return pick(w && w[week], n - 1).pop() || null;
   const prev = asList(w && w[prevWeek] && w[prevWeek].hooks).filter(h => typeof h === "string" && /^d\d\s*[：:]/.test(h.trim()));
   return prev.pop() || null;

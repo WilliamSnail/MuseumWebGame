@@ -795,9 +795,10 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
       const rec = isObj(L.weeks) ? L.weeks[d.where] : null;
       if (!rec || typeof rec.main !== "string" || !rec.main.trim()) E(d.where, "帳本的 weeks 裡要寫這週主線推到哪（main）：每週至少把主線往前推一步（第十二節）");
       if (!rec || !asList(rec.ties).length) W(d.where, "帳本的 weeks 裡沒有 ties：這週的線、每天的書碰到主軸的哪一點（決定 0037）");
-      if (d.where >= "2026-W47" && (!rec || !asList(rec.world).length)) W(d.where, "帳本的 weeks 裡沒有 world：這週世界觀多露出了什麼（決定 0048）");
+      const old = d.where >= "2026-W47" && d.where < "2026-W52"; // W52 起 world、sideRefs 不用每天填（決定 0203：carry 取代）
+      if (old && (!rec || !asList(rec.world).length)) W(d.where, "帳本的 weeks 裡沒有 world：這週世界觀多露出了什麼（決定 0048）");
       if (d.where >= "2026-W47" && isObj(L.main) && L.main.subthemes != null && (!rec || !isObj(rec.subthemes))) W(d.where, "帳本的 weeks 裡沒有 subthemes：這週主打哪條子主旨、陪襯哪條（排程說明 一之四之二）");
-      if (d.where >= "2026-W47" && (!rec || !asList(rec.sideRefs).length)) W(d.where, "帳本的 weeks 裡沒有 sideRefs：哪些支線提到了主線新露出來的東西（決定 0048）");
+      if (old && (!rec || !asList(rec.sideRefs).length)) W(d.where, "帳本的 weeks 裡沒有 sideRefs：哪些支線提到了主線新露出來的東西（決定 0048）");
       if (d.wk && d.wk.casino !== undefined && (!rec || !asList(rec.casino).length)) W(d.where, "帳本的 weeks 裡沒有 casino：這週賭場的收藏接劇情的哪一條線、碰到主軸的哪一點（決定 0042）");
       // 故事要串成壹條線（排程說明 一之七）：本週疑點、能追的梗、每天留的鉤子
       if (d.where >= "2026-W46") {

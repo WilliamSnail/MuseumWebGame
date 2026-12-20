@@ -216,6 +216,7 @@ const STEPS = [
   ["同壹週同壹句不重複超過三天（W48 讀者，11-29）", ["test/tools/repeat_check.test.cjs"]],
   ["故事設定追蹤表的檢查擋得住壞的（登記了沒出現、到期沒收、沒登記的數字、原設定沒延伸，12-06）", ["test/tools/registry_check.test.cjs"]],
   ["故事設定追蹤表（content/story/registry.json）", ["tools/content/day/registry_check.cjs"]],
+  ["明天看這裡：昨天留給今天的 carry 讀得到、缺的擋得住、線最多 5 條（12-20，決定 0203）", ["test/tools/carry.test.cjs"]],
   ["新禁書和看懂的檢查擋得住壞的（出處、佩佩、可以點的字、盲測分數，12-11）", ["test/tools/read_check.test.cjs"]],
   ["新禁書和看懂（content/story/book_reads.json）", ["tools/content/story/read_check.cjs"]],
   ["交接資料夾整理：舊的搬進舊/、提到的不搬（npm run handoff:tidy，12-11）", ["test/tools/handoff_tidy.test.cjs"]],

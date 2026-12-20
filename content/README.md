@@ -301,7 +301,7 @@ content/
 | `characters[]`、`places[]`、`items[]` | 角色（名字、說話的樣子）、地點、物品，避免前後不一樣 |
 | `news[]` | 用過的新聞元素（只寫抽象的元素） |
 | `seasonal.lines[]` | 季節線一季一條：`id`、`name`、`season`（冬／春／夏／秋）、`year`、`status`、`summary` 或 `direction`、`chapters[]`（第八節） |
-| `weeks{}` | 每週一筆：`use`（正式週或 `備用/常青1`）、`main`（這週主線推到哪，正式週一定要寫）、`ties`（這週碰到主軸的哪一點，每天加一行；沒寫只警告）、`news`（這週用的元素）、`casino`（有賭場收藏的週要寫：這週賭場收藏接哪條線、碰到主軸的哪一點） |
+| `weeks{}` | 每週一筆：`use`（正式週或 `備用/常青1`）、`main`（這週主線推到哪，正式週一定要寫）、`ties`（這週碰到主軸的哪一點，週一寫；沒寫只警告）、`carry`（每天留給明天的一張，`tools/content/day/carry.cjs`）、`news`（這週用的元素）、`casino`（有賭場收藏的週要寫：這週賭場收藏接哪條線、碰到主軸的哪一點） |
 
 ## 六、排程設定：`content/schedule/settings.json`
 

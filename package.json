@@ -31,6 +31,8 @@
     "world:card": "node tools/content/world/world_card.cjs",
     "now": "node tools/dev/now.cjs",
     "day:plan": "node tools/content/day/day_plan.cjs",
+    "day:brief": "node tools/content/day/brief.cjs",
+    "day:carry": "node tools/content/day/carry.cjs",
     "day:check": "node tools/content/day/day_check.cjs",
     "day:check:strict": "node tools/content/day/day_check.cjs --strict",
     "day:new": "node tools/content/day/day_new.cjs",
