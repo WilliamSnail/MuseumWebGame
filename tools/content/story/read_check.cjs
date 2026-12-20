@@ -9,6 +9,7 @@
 //   node tools/content/story/read_check.cjs --day-record 2026-W52/d3 冷讀書=8 一般玩家=8 漏看玩家=8 流水帳讀者=8 不懂=帽架、牆後數數 怪事=5 輪=2    記分數到 content/story/day_reads.json（12-20 起；以前只有後三位）
 // 流程在 docs/規劃/劇情/README.md「寫禁書和看懂」
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
+const { fixedLines } = require("../day/day_lib.cjs");
 
 const ROOT = path.join(__dirname, "..", "..", "..");
 const READS = "content/story/book_reads.json";
@@ -165,18 +166,7 @@ function checkBooks({ books, understand, reads }) {
 
 // 每週內容的讀懂（FROM 起）：不放數字，see 要是那週到那天為止玩家看得到的字
 // 房間的線索只有當天進那間才看得到；漏看的人補不回，看懂翻的那一句也要放進公佈欄、書、前情或特展（12-18 劇情審查）
-const ROOM_ONLY = "see 的出處只在房間：漏看那天的人補不回，公佈欄、書、前情或特展也要帶這一句";
-// 這條規矩加之前就定稿的劇本：必寫句不改（改了要重讀），寫每日檔時把那句也放進公佈欄或書，checkWeeks 會查
-// 第 n 天的房間必寫句裡，哪幾句是之後讀懂要引用（see）的，而且這週到那天為止的其他必寫句都沒帶到：當天也要放進房間以外的地方，不然收線那天才被擋（12-20 試排 W52 找到）
-function seeToCopy(script, n) {
-  const out = [], must = k => (script && script["d" + k] && Array.isArray(script["d" + k].must) ? script["d" + k].must : []).filter(m => m && m.text);
-  for (let k = n; k <= 7; k++) must(k).filter(m => m.where === "讀懂" && m.see).forEach(m => {
-    const has = (t, room) => [1, 2, 3, 4, 5, 6, 7].filter(q => q <= k).find(q => must(q).some(x => (x.where === "房間") === room && x.where !== "讀懂" && plain(x.text).includes(m.see)));
-    if (has(m.see, true) === n && !has(m.see, false)) out.push({ see: m.see, day: k });
-  });
-  return out;
-}
-const ROOM_ONLY_OK = { "2026-W52": "12-18 以前定稿；d1 那句寫每日檔時也放公佈欄", "2026-W53": "12-18 以前定稿、等三幕重排；d1 那句寫每日檔時也放公佈欄" };
+const ROOM_ONLY = "see 的出處只在房間：漏看那天的人補不回，公佈欄、書、前情或特展也要帶這一句（劇本已經定稿就補在那天的 script.dN.add，where 寫「公佈欄或書」）";
 function checkWeeks(files) {
   const errors = [], weeks = {};
   for (const [rel, d] of Object.entries(files || {})) {
@@ -217,12 +207,12 @@ function checkScript(ledger, rows) {
     for (const d of Object.keys(x.script).filter(k => /^d[1-7]$/.test(k)).sort()) {
       const must = x.script[d].must || [];
       seen += must.filter(m => m.where !== "讀懂").map(m => m.text).join("\n");
-      open += must.filter(m => m.where !== "讀懂" && m.where !== "房間").map(m => m.text).join("\n");
+      open += fixedLines(x.script[d]).filter(m => m.where !== "讀懂" && m.where !== "房間").map(m => m.text).join("\n");
       must.filter(m => m.where === "讀懂" && !/^[(（]/.test(m.text)).forEach(m => {
         const E = msg => errors.push(`extend.weeks.${w}.script.${d} 讀懂：${msg}`);
         if (DIGIT.test(m.text)) E("看懂不放數字");
         if (!m.see || m.see.length < 4 || !seen.includes(m.see)) E("要寫 see：它翻的是這週到今天為止哪一句必寫句（照原字抄至少四個字）");
-        else if (!open.includes(m.see) && !ROOM_ONLY_OK[w]) E(ROOM_ONLY);
+        else if (!open.includes(m.see)) E(ROOM_ONLY);
       });
     }
   }
@@ -334,12 +324,12 @@ function record(id, round, pairs) {
 function readDraft(file) { return JSON.parse(fs.readFileSync(path.resolve(file), "utf8")); }
 function scriptPacket(week, file) {
   const s = readDraft(file), L = rd("content/story/帳本.json"), weeks = L.extend.weeks;
-  const show = (x, days) => days.filter(d => x[d]).map(d => `【${d}】\n` + x[d].must.map(m => `${m.where}：${m.text}`).join("\n")).join("\n\n");
+  const show = (x, days) => days.filter(d => x[d]).map(d => `【${d}】\n` + fixedLines(x[d]).map(m => `${m.where}：${m.text}`).join("\n")).join("\n\n");
   const prev = Object.keys(weeks).filter(k => k < week && weeks[k].script).sort().pop(), c = s.choice;
   const end = c ? `\n最後讓玩家二選一：${c.ask}\n${c.yes.label}：${c.yes.after}\n${c.no.label}：${c.no.after}\n` : "";
   const full = (prev ? `# 上週（玩家已經看過）\n${show(weeks[prev].script, DAYS)}\n\n` : "") + `# 這週（要審的）\n${show(s, DAYS)}\n${end}`;
   // 每天只看今天（翊文 12-19）：每天的必寫句要照原樣放，提到前幾天的東西，每天寫的人改不了；劇本這步就先數
-  const each = DAYS.filter(d => s[d]).map(d => `【${d}，你好幾天沒來，今天只看得到這些】\n` + s[d].must.map(m => `${m.where}：${m.text}`).join("\n")).join("\n\n") + "\n\n" + gameWordsText();
+  const each = DAYS.filter(d => s[d]).map(d => `【${d}，你好幾天沒來，今天只看得到這些】\n` + fixedLines(s[d]).map(m => `${m.where}：${m.text}`).join("\n")).join("\n\n") + "\n\n" + gameWordsText();
   const skip = `# 你只看得到這四天（其他天沒上線）\n這週在問：${weeks[week].question || ""}\n\n${show(s, ["d1", "d3", "d6", "d7"])}\n`;
   const dir = path.join(ROOT, ".claude", "試讀"), out = [path.join(dir, week + "_題本.txt"), path.join(dir, week + "_漏看.txt")];
   fs.mkdirSync(dir, { recursive: true });
@@ -423,7 +413,7 @@ function scriptRecord(week, file, round, pairs) {
   return { errors: scriptReadErrors(s), apply: writeDraft(week, file, s) };
 }
 
-module.exports = { DAY_FLOOR_ROUND, DAY_FLOOR, DAY_FLOOR_SLACK, GAME_WORDS, gameWord, gameWordsAll, DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor, selfcheckErrors, TEMPLATE_FROM, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, seeToCopy, checkScript, checkAll };
+module.exports = { DAY_FLOOR_ROUND, DAY_FLOOR, DAY_FLOOR_SLACK, GAME_WORDS, gameWord, gameWordsAll, DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor, selfcheckErrors, TEMPLATE_FROM, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
 if (require.main === module) {
   const argv = process.argv.slice(2), mode = argv[0];
   if (mode === "--packet") console.log("題本：" + packet(argv.slice(1)));

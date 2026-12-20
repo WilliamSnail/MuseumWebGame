@@ -6,6 +6,7 @@
 //   story：{ plain: 這週到底在講什麼（白話三四句，連謎底都寫）, who: [{ name, means }], hide: [還不能寫破的事＋哪天才說] }
 //   dN.because：今天為什麼會發生（接昨天的哪件事）
 const fs = require("fs"), path = require("path");
+const { dayLines } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const { carryPart, SELF_CHECK, ticRowsFor } = require("./carry.cjs");
 const { TICS } = require("./tic_check.cjs");
@@ -62,11 +63,9 @@ function briefText({ ledger, G, date, p, ticRows = [], reads = {}, due = "" }) {
     B(`  場景：${sc.scene}`);
     B("  必寫句（原樣放，不改寫；旁邊可以補半句交代）：");
     asList(sc.must).forEach(m => B(`    ${m.where}：${m.text}${m.see ? `　see（抄進 understand）：${m.see}` : ""}`));
+    asList(sc.add).forEach(m => B(`    ${m.where}：${m.text}　（定稿後補的，也要原樣放：${m.why}）`));
     asList(sc.san).forEach(m => B(`    理智（${m.where}）：${m.spec}　${m.why || ""}`));
     if (sc.free) B(`  你補的：${sc.free}`);
-    require("../story/read_check.cjs").seeToCopy(script, n).forEach(r => B(`  ★「${r.see}」這句除了房間，今天的公佈欄或書也要照抄壹次：d${r.day} 讀懂要引用它（會擋）`));
-    const plan = String(x.dayPlan && x.dayPlan[d] || ""), at = plan.indexOf("【"); // 劇本定稿後才加的交代寫在 dayPlan 的【】裡
-    if (at >= 0) plan.slice(at).split("　").filter(t => !t.startsWith("【看懂出處")).forEach(t => B(`  另外要放：${t}（公佈欄一天合起來最多 ${require("./week_check.cjs").LIMITS.board} 字，放不下就放書）`));
     if (n === 3 && x.relic) B(`  館藏日：${x.relic}`);
     if (script.choice && asList(sc.must).some(m => m && m.where === "讀懂")) B(`  收尾的選擇（原樣放進 understand 的 choice）：${JSON.stringify(script.choice)}`);
   } else B("  ★今天沒有劇本：不要自己寫，照 steps.md 第五節。");
@@ -74,10 +73,15 @@ function briefText({ ledger, G, date, p, ticRows = [], reads = {}, due = "" }) {
     ["dread", "cost", "pepe", "horror"].forEach(k => { const f = x[k]; if (f && f.day === d) B(`  今天要有（放在${f.where}；同一句只寫一個地方，其他地方寫別的畫面）：${f.what}${f.san ? `　理智 ${f.san}` : ""}`); });
     if (n === 7 && asList(x.closes).length) B(`  今天收線：${x.closes.join("、")}（understand 的 id 是 u-加謎的 id；旁白、san 抄帳本 extend.weeks.${p.week}.cost.understand）`);
   }
+  const plan = ((ledger.weeks || {})[p.week] || {}).plan, planned = dayLines(plan, n);
+  // 季節線的書：週一排在之後的天，今天就不提；沒排或過了還沒放，今天放
+  const later = [1, 2, 3, 4, 5, 6, 7].filter(k => k > n && dayLines(plan, k).some(t => t.includes("季節線")));
+  if (planned.length) planned.forEach(t => B(`  週一排給今天的：${t}`));
+  else if (n > 1) B("  ★週一沒有寫今天要放什麼（weeks.<週>.plan 的「d" + n + "：」）：跑 npm run day:plan 看「支線」「線索」還有哪條沒放");
   if (n === 7 && p.unit && p.unit.which === 2) B(`  這壹段的進展（第 ${p.unit.no} 段「${p.unit.title}」到今天結束）：主線章節書最後多壹頁「這壹段」，3～5 行排好兩週看到的事、結尾壹個問句；跑 npm run ledger -- written 填 main.units 的 written`);
   const beats = [p.isBeatDay && p.beat && p.beat.beat].concat(asList(p.beat && p.beat.extras)).filter(b => b && (b.day === undefined || b.day === d));
   beats.forEach(b => B(`  揭露 ${b.id}：${b.detail}（放在${asList(b.channels).map(c => c.where + (c.clue ? "，要 clue" : "")).join("、")}）`));
-  asList(p.chapters).filter(c => !c.written).forEach(c => B(`  季節線「${c.title}」這週還沒放書${n === 7 ? "：★今天一定要放" : n === 1 ? "：今天決定這週哪天放（d7 以前），寫進 weeks.<週>.plan" : "：週一排在今天才放"}`));
+  asList(p.chapters).filter(c => !c.written && !(n > 1 && later.length)).forEach(c => B(`  季節線「${c.title}」這週還沒放書${n === 7 ? "：★今天一定要放" : n === 1 ? "：今天決定這週哪天放（d7 以前），寫進 weeks.<週>.plan 那天的「dN：」（要有「季節線」三個字）" : "：★今天放（週一排在今天，或排的那天沒放到）"}`));
   B(""); B("■ 四、今天一定要有的（day:check --strict 會擋）");
   const g = p.dayGaps || {}, mark = ok => ok ? "✓" : "☐";
   B(`  ${mark(g.books)} 1～2 本書，至少一本講今天的事（2～6 頁，一頁 120 字內）　${mark(false)} 6 個每日任務（每個有交代的人）`);

@@ -104,6 +104,16 @@ T("strict：W52 起帳本要有今天的 carry（不再分開查 hooks、ties、
   ["carry.d2", "hooks 沒有", "ties 沒有", "touched.d2"].forEach(s => assert.ok(!has(E, s), s));
   assert.ok(has(run("溫的。".repeat(5), ok), "同一招用太多次") && !has(run("牠蹲著。", ok), "同一招用太多次"));
 });
+T("strict：W52 起週一要把事情分到各天（plan 的「dN：」），day:brief 那天印出來（決定 0206）", () => {
+  const L = ledger(), w = "2026-W52"; L.weeks[w] = { plan: ["活動：12/23 coopBoost", "d2：支線「文化部」放任務", "d3：照劇本"] };
+  const run = date => { const n = new Date(date).getUTCDay(), day = dayObj(n), p = P.planDay({ date, G, ledger: L, settings: null, weeks: { [w]: { week: wkJson(), days: { [n]: day } } }, recent: [], npcs: [], economy: null }); return { E: C.strictIssues({ p, day, wk: wkJson(), ledger: L, opts: {} }), b: require("../../tools/content/day/brief.cjs").briefText({ ledger: L, G, date, p }) }; };
+  assert.ok(has(run("2026-12-21").E, "「d4：」「d5：」「d6：」「d7：」"));
+  assert.ok(run("2026-12-22").b.includes("週一排給今天的：支線「文化部」放任務") && !has(run("2026-12-22").E, "週一把支線"));
+  assert.ok(run("2026-12-24").b.includes("★週一沒有寫今天要放什麼"));
+  L.weeks[w].plan.push("d4："); assert.ok(has(run("2026-12-21").E, "「d4：」"), "只寫 d4：不算");
+  const S = require("../../tools/content/day/day_lib.cjs"); assert.deepStrictEqual(S.dayLines("d2：甲\nd3：乙", 2), ["甲"]);
+  L.weeks[w].plan.push("d4：照劇本", "d5：x", "d6：x", "d7：x"); assert.ok(!has(run("2026-12-21").E, "週一把支線"));
+});
 T("strict：揭露日 clue 不夠、帳本還沒改 revealed 都擋", () => {
   const one = dayObj(3, { books: [{ id: "3a", line: "w47-count", title: "書", clue: "c-a", pages: ["p"] }], show: { title: "展", works: [svgWork()] } }); // 只有 1 個 clue，channels 要 2 個
   assert.ok(has(C.strictIssues(mk("2026-11-18", { day: one, ledger: revealed(ledger()) })), "channels 有 2 個地方要放 clue"));

@@ -8,7 +8,7 @@
 //   草稿不進 repo（放系統暫存資料夾），要補充的話改完再丟給 ship／doc:new。
 const fs = require("fs"), os = require("os"), path = require("path");
 const { spawnSync } = require("../../dev/child.cjs");
-const { asList, isObj } = require("./day_lib.cjs");
+const { fixedLines, asList, isObj } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
 // 今天的檔摘要（純函式，測試用）
@@ -44,7 +44,7 @@ function prBody(info) {
   const st = subthemeNames(ledger, rec); if (st) L.push(`- 子主旨：主打 ${st.main || "（沒寫）"}${st.side.length ? "，陪襯 " + st.side.join("、") : ""}`);
   if (p.isMonday) L.push("- 靈感來源：見 content/weeks/" + p.week + "/靈感來源.md");
   const X = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[p.week], sc = X && X.script && X.script["d" + p.weekday];
-  if (sc) L.push("", "## 寫好的劇本（決定 0156）", "", `- 必寫句 ${asList(sc.must).length} 句、理智檢定 ${asList(sc.san).length} 個：day:check --strict 查過有原樣放進去`);
+  if (sc) L.push("", "## 寫好的劇本（決定 0156）", "", `- 必寫句 ${fixedLines(sc).length} 句、理智檢定 ${asList(sc.san).length} 個：day:check --strict 查過有原樣放進去`);
   if (X) { const q = [["dread", "恐懼"], ["cost", "代價"], ["pepe", "佩佩"], ["horror", "嚇人的展品"]].filter(([k]) => X[k] && X[k].day === "d" + p.weekday); if (q.length) L.push("", "## 四問（今天排到的）", "", ...q.map(([k, nm]) => `- ${nm}：${X[k].where}`)); }
   if (info.flavor) { const f = info.flavor; L.push("", "## 原味（決定 0192；npm run story:flavor）", "", "- " + f.todayRow, "- " + f.weekRow, ...(f.line ? ["- 信仰線這週：" + f.line] : [])); }
   L.push("", "## 自查（決定 0164：放膽寫、列標準自查、讀順）", "", "- " + (selfCheck || "（沒寫：照排程說明第二節的三步：放膽寫、列標準自查、讀順；寫壹行改了哪幾句，用 --self \"…\" 帶進來）"));

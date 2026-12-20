@@ -13,6 +13,7 @@
 //        寫今天的 carry（重跑會整張換掉）；順便寫帳本 ones、hooks 今天那行（舊的工具還在讀）。
 //        --keep-open 先抄昨天的 open，再加 --open、刪 --close（--close 寫線的開頭幾個字就好）
 const fs = require("fs"), path = require("path");
+const { fixedLines } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const FILE = path.join(ROOT, "content", "story", "帳本.json");
 const CARRY_FROM = "2026-12-21"; // 這天起 day:check --strict 擋今天的 carry（W51 d7 手補第壹張）
@@ -137,7 +138,7 @@ function ticRowsFor(ledger, week, upto) {
   const { ticCounts } = require("./tic_check.cjs"), script = ((ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week]) || {}).script || {}, out = [];
   for (let k = 1; k <= upto; k++) {
     const f = path.join(ROOT, "content", "weeks", week, `d${k}.json`);
-    if (fs.existsSync(f)) out.push({ n: k, rows: ticCounts(JSON.parse(fs.readFileSync(f, "utf8")), (script["d" + k] || {}).must) });
+    if (fs.existsSync(f)) out.push({ n: k, rows: ticCounts(JSON.parse(fs.readFileSync(f, "utf8")), fixedLines(script["d" + k])) });
   }
   return out;
 }

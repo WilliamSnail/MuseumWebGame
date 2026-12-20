@@ -3,6 +3,7 @@
 // 帳本劇本的必寫句、讀懂（照抄的）、財報新聞、Discord 用的 real 不算。
 // 用法：node tools/content/day/tic_check.cjs [--week 2026-W52]   印每天的次數；day:check --strict 只擋今天
 const fs = require("fs"), path = require("path");
+const { fixedLines } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const FROM = "2026-W52";
 // max：一天最多幾次（W47～W49 平常的日子都在這以下；W50、W51 讀者嫌多的日子會超過）
@@ -41,7 +42,7 @@ if (require.main === module) {
   for (let d = 1; d <= 7; d++) {
     const f = path.join(dir, week, `d${d}.json`);
     if (!fs.existsSync(f)) continue;
-    const rows = ticCounts(JSON.parse(fs.readFileSync(f, "utf8")), (script["d" + d] || {}).must);
+    const rows = ticCounts(JSON.parse(fs.readFileSync(f, "utf8")), fixedLines(script["d" + d]));
     console.log(`${week} d${d}　${rows.map(t => `${t.name} ${t.n}${t.n > t.max ? `（超過 ${t.max}）` : ""}`).join("｜")}`);
   }
 }

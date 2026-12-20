@@ -159,7 +159,7 @@
 
 **支線**（帳本 `sideArcs`）：
 
-- 週一挑這週要推哪一兩條，寫進 `weeks.<週>.plan`；每天碰一點點，推完更新 `at`。可以開新的線，但要先寫好它接到 `mysteries` 的哪個謎、最後怎麼收。
+- 週一挑這週要推哪一兩條，寫進 `weeks.<週>.plan` 那天的「dN：」；每天碰一點點，推完更新 `at`。可以開新的線，但要先寫好它接到 `mysteries` 的哪個謎、最後怎麼收。
 - **主線也要點到支線**：這週主線推到哪個謎，就至少有一處主線內容（主線的書、公佈欄、每週任務旁白）讓接著它的支線露一下（`npm run ledger -- today` 的「長篇支線」列了 `ties`）：同一個名字、編號、物品、筆跡再出現一次。只點，不解釋，不替支線往前推。記進 `weeks.<週>.ties`。
 
 **世界觀慢慢變大**：每週讓世界多露出一點點（館外面是什麼、地下多深、以前的收藏者和別的館），不揭曉謎底。寫之前查 `content/story/registry.json` 和帳本 `foreshadow`，不能矛盾；新的地點、人物、物品登記在 `registry.json`（帳本的 `places`、`characters`、`items` 是舊清單，不再更新）。一週至少兩種支線提到主線最近露出來的東西。
@@ -481,10 +481,10 @@ npm run world:card -- clear --week 2026-W52 --day 3   # 寫不滿就整個拿掉
 
 **照劇本寫**（帳本 `extend.weeks.<週>.script.dN`，決定 0156）：
 
-- `scene` 照走；`must` 的句子**原樣**放進寫的地方，`san` 照配。不改寫、不減弱、不另外加謎底（`day:check --strict` 會查）。
+- `scene` 照走；`must`、`add` 的句子**原樣**放進寫的地方，`san` 照配。`add` 是定稿後補的；寫「公佈欄或書」的挑一個地方放，前後可以加字。不改寫、不減弱、不另外加謎底（`day:check --strict` 會查）。
 - 必寫句的地方是「幕」：寫進 `dN.json` 的 `scene.beats`，照順序一句一個 `text`。寫成「［甲］［乙］」的那句是問題，寫成一個 `ask`（選項照括號裡的字和順序），不要當成一句字。`record`、`again`、`plate`、`duty`、`until`、`show` 照那天的 `free`（格式看 `content/README.md`「幕」）。
 - `script` 有 `choice`（二選一）的那週，讀懂那天把它原樣放進那條 `understand` 的 `choice`。
-- 你做的是 `free` 列的細節：其他書頁、交代人台詞、畫、market、梗。
+- 你做的是 `free` 列的：其他書頁、交代人台詞、畫、market、梗，和它另外交代的事。
 - **到了那天還沒有劇本**：排程不自己寫劇本，照 `steps.md` 第五節走備援，開 Issue。分數照實用 `--script-record` 記；`--approve` 只有翊文、Yuga 能跑。
 
 **時事**（搭得上才進劇情，決定 0204）：

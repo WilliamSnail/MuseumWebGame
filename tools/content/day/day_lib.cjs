@@ -39,4 +39,8 @@ function isMainBook(book, wk) {
 const hasDayLine = (list, n) => asList(list).some(x => typeof x === "string" && new RegExp(`^d${n}\\s*[：:]`).test(x.trim()));
 const hasPlaceholder = day => JSON.stringify(day || {}).includes(CONTENT_PLACEHOLDER);
 
-module.exports = { asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };
+// 劇本某一天要原樣放的句子：must（試讀過、定稿）加 add（定稿後才補的，決定 0206）。要看「哪些句子會原樣出現」的工具都用這支，不要自己讀 must
+const fixedLines = sc => asList(isObj(sc) && sc.must).concat(asList(isObj(sc) && sc.add)).filter(m => isObj(m) && typeof m.text === "string");
+// 週一排給第 n 天的事：weeks.<週>.plan 裡「dN：」開頭的那幾行，day:brief 那天會印（決定 0206）
+const dayLines = (list, n) => asList(list).flatMap(x => String(x).split("\n")).filter(x => hasDayLine([x], n)).map(x => x.trim().replace(/^d\d\s*[：:]\s*/, () => "")).filter(Boolean);
+module.exports = { dayLines, fixedLines, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };

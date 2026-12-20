@@ -63,7 +63,8 @@
    - **整條連著讀**：跨週的線寫到一段，要有人從第一週連著讀到最後，每條線寫懂不懂、哪一週懂、滿不滿意。
    - **單句盲測**：新的看懂跟最早的幾句混在一起、不標新舊，每句打震撼分數。新的平均不能輸給舊的。
    - **派讀者以前先確認題本檔真的在**（12-18 派了六位去讀還沒寫出來的資料夾）。
-5. 寫進帳本（`npm run ledger -- apply <草稿>.apply.json`），跑 `day:check --strict`、`week_check`、`story:threads`、`npm test`。館藏日那件和新線索要在 `registry.json` 登記（做法看 `content/schedule/rules.md` 的一之四之五）。
+5. **定稿後要補的，只寫在 `script.dN`**（決定 0206）：原句寫 `add`（`{ where, text, why }`，一天最多兩句，不用重讀），其他交代寫 `free`。寫別的欄位排程看不到，`npm test` 會擋。
+   寫進帳本（`npm run ledger -- apply <草稿>.apply.json`），跑 `day:check --strict`、`week_check`、`story:threads`、`npm test`。館藏日那件和新線索要在 `registry.json` 登記（做法看 `content/schedule/rules.md` 的一之四之五）。
 6. 每天照劇本寫那天的檔。必寫句原樣放（`day:check` 擋）；劇本以外加的字（時事、任務、房間、公佈欄）不開新的謎、不換說法重講劇本的事。另外三條（12-18 劇情審查照玩家順序讀 W46～W51 找到的，翊文「都照建議改」）：
    - **唯一出處要放在補得回的地方**：看懂翻的那一句、或整週結論要靠的那一句，房間以外也要出現在公佈欄、書、前情或特展。房間只有當天進去才看得到，漏看的人補不回（`read_check` 擋：看懂的 `see` 只在房間）。
    - **NPC 沒有當天的新事實就不出現**：交代和完成後的話要嘛帶一件今天才有的事，要嘛今天不出現。同一句口頭禪一週最多留兩次。
@@ -89,7 +90,7 @@
 | 標準 | 自動檢查 |
 |---|---|
 | 四問欄位（恐懼 dread、代價 cost、佩佩 pepe、嚇人展品 horror）每週都要寫 | 有：`tools/content/day/extend_check.cjs`（npm test） |
-| 每天照 dayPlan，不能少放線索 | 有：`tools/content/day/day_check.cjs`、`week_check.cjs` |
+| 每天照劇本的必寫句和補的句子 | 有：`tools/content/day/day_check.cjs`、`week_check.cjs` |
 | 新設定寫對到哪條規則、階梯不跳、不連四週往下挖、定案事實的原句對得到 | 有：`tools/content/world/canon_check.cjs`（npm test，2026-W50 起） |
 | 同一招一天不要用太多次（哪幾招、上限只寫在 `content/schedule/steps.md` 第三節「同一招太多次」） | 有：`tools/content/day/tic_check.cjs`（W52 起 `day:check --strict` 擋；劇本必寫句不算） |
 | 每天只有一件事，寫得出「因為…，今天…，回不去的是…」 | 有：`day:check --strict` 查當天 carry 的 `one`（`tools/content/day/carry.cjs`）；寫得好不好靠流水帳讀者 |

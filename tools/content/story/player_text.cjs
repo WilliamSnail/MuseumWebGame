@@ -2,6 +2,7 @@
 // 總表（story_board.cjs）和試讀（read_check.cjs）共用這一份，不要各讀各的。
 "use strict";
 const fs = require("fs"), path = require("path");
+const { fixedLines } = require("../day/day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const WHERE = { recap: "前情", board: "公佈欄", adds: "房間", show: "今日特展", books: "書", understand: "讀懂", daily: "任務", market: "市場", casino: "賭場", weeklyWords: "週任務", voteBoard: "投票榜" };
 const WEEK_WHERE = { casino: "賭場", anomaly: "異狀", summary: "本週", question: "本週", events: "活動" };
@@ -40,7 +41,7 @@ function scriptRows(ledger, have) {
     if (!sc || typeof sc !== "object") return;
     for (let d = 1; d <= 7; d++) {
       if (have.has(`${w}/${d}`)) continue;
-      ((sc["d" + d] || {}).must || []).forEach(m => rows.push({ week: w, day: d, where: m.where, text: m.text, live: false }));
+      fixedLines(sc["d" + d]).forEach(m => rows.push({ week: w, day: d, where: m.where, text: m.text, live: false }));
     }
   });
   return rows;

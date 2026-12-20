@@ -3,6 +3,7 @@
 const isObj = v => v && typeof v === "object" && !Array.isArray(v);
 const asList = v => Array.isArray(v) ? v : [];
 const MARKS = /[\s，。、；：！？「」『』（）()\[\]【】《》…—,.;:!?"'·]/g;
+const SCRIPT_ONLY_FROM = "2026-W52", OLD_FIELDS = ["dayPlan", "replan", "note"], ADD_MAX = 2; // 決定 0206
 const AUDIT_STATUS = ["待審", "審過", "退回"];
 
 // L：帳本；giverIds：交代人 id；E(位置, 訊息) 錯誤；W 警告
@@ -108,6 +109,9 @@ function checkExtend(L, E, W, lw) {
         if (typeof sc.scene !== "string" || sc.scene.trim().length < 20) E(sw, "scene 要寫這天的場景（20 字以上）");
         if (!asList(sc.must).length) E(sw, "must 至少壹句（排程要原樣放的句子）");
         asList(sc.must).forEach((m, j) => { if (!isObj(m) || !WH.includes(m.where) || typeof m.text !== "string" || !m.text.trim()) E(sw + ".must[" + j + "]", "要有 where（" + WH.join("、") + "）和 text"); else if (/一/.test(m.text)) E(sw + ".must[" + j + "]", "畫面上的字用「壹」"); });
+        // add：定稿後才補的句子（決定 0206）。不算進試讀的雜湊，所以一天最多兩句、要寫為什麼補；多的要重新試讀
+        if (sc.add !== undefined && (!Array.isArray(sc.add) || sc.add.length > ADD_MAX)) E(sw + ".add", "要是陣列，一天最多 " + ADD_MAX + " 句（再多就改劇本、重新試讀）");
+        asList(sc.add).forEach((m, j) => { if (!isObj(m) || !WH.concat("公佈欄或書").includes(m.where) || ["讀懂", "幕"].includes(m.where) || typeof m.text !== "string" || !m.text.trim() || typeof m.why !== "string" || !m.why.trim()) E(sw + ".add[" + j + "]", "要有 where（不能是讀懂、幕：那兩種要重新試讀）、text、why（為什麼補）"); else if (/一/.test(m.text)) E(sw + ".add[" + j + "]", "畫面上的字用「壹」"); });
         asList(sc.san).forEach((m, j) => { if (!isObj(m) || !WH.includes(m.where) || !/^0\/([0-9]+D[0-9]+|[0-9]+)$/.test(String(m.spec || "").split(" ").join(""))) E(sw + ".san[" + j + "]", "要有 where 和 spec（0/失敗的擲法，成功不扣）"); });
       });
     }
@@ -129,7 +133,11 @@ function checkExtend(L, E, W, lw) {
       });
     });
     // 每週都要有 dayPlan（d1～d7；翊文 11-22，排程每天看今天那壹項）
-    if (!isObj(x.dayPlan)) E(w, "dayPlan 要有：{ d1: \"…\", …, d7: \"…\" }（每天放什麼）");
+    // lines 會印成「這週要收的線」：總表排在別週的不要留在這裡（12-20：W52 還列著 W50 收完的）
+    if (k >= SCRIPT_ONLY_FROM) asList(x.lines).forEach(id => { const r = asList(X.collect && X.collect.rows).find(y => y && y.id === id); if (r && r.week !== k) E(w, `lines「${id}」在總表排的是 ${r.week}，不是這週`); });
+    // 2026-W52 起給排程的話只寫在 script.dN（決定 0206）：舊欄位有劇本時不會印，寫了等於沒人看到
+    if (k >= SCRIPT_ONLY_FROM) OLD_FIELDS.filter(o => x[o] !== undefined).forEach(o => E(w, o + " 不用了，排程看不到：要原樣放的句子寫 script.dN.add，其他交代寫 script.dN.free，給寫劇本的人看的寫 script.note"));
+    else if (!isObj(x.dayPlan)) E(w, "dayPlan 要有：{ d1: \"…\", …, d7: \"…\" }（每天放什麼）");
     else ["d1", "d2", "d3", "d4", "d5", "d6", "d7"].forEach(d => { if (typeof x.dayPlan[d] !== "string" || x.dayPlan[d].trim().length < 8) E(w, "dayPlan." + d + " 要寫這天放什麼（8 字以上）"); });
     if (asList(x.leads).length < 3) E(w, "leads 至少要三個去處（三條線索原則、永遠有三個去處）");
     else asList(x.leads).forEach(l => { if (typeof l !== "string" || !l.trim()) E(w, "leads 每個要有字"); });
