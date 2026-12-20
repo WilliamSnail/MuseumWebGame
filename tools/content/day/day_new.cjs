@@ -18,6 +18,18 @@ const ROOT = path.join(__dirname, "..", "..", "..");
 const stubSvg = () => ["<svg viewBox='0 0 240 300'>", "<rect width='240' height='300' fill='#222'/>", "</svg>"];
 const work = (n, i, frame) => ({ id: `s${n}${"abcde"[i]}`, frame, fx: [], title: TODO, lines: [TODO], svg: stubSvg() });
 
+// 房間的骨架：劇本必寫句是「房間」的先原樣放進 lines（12-20 試寫：寫的人沒有房間的格式，要翻舊天才知道）。
+// 一間最多 3 句（week_check 擋），超過就分到下一間；哪句該在哪一間，寫的人再搬
+function roomStub(ledger, week, n, line) {
+  const x = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week], sc = x && x.script && x.script["d" + n];
+  const must = asList(sc && sc.must).filter(m => m && m.where === "房間").map(m => m.text), san = asList(sc && sc.san).find(s => s && s.where === "房間");
+  if (!must.length) return [];
+  const pick = (check, extra = {}) => ({ label: TODO, check, success: { text: TODO, ...extra }, ...(check.type === "none" ? {} : { fail: { text: TODO, san: "1D2" } }) });
+  const groups = must.reduce((g, t, i) => { if (i % 3 === 0) g.push([]); g[g.length - 1].push(t); return g; }, []);
+  return groups.map((lines, i) => ({ id: TODO, floor: 1, line, title: TODO, hint: `去 B1，${TODO}`, ...(i ? {} : { clue: `c-${TODO}` }), intro: TODO, lines, mood: "傷心", color: "綠",
+    choices: [pick(san && !i ? { type: "san", spec: san.spec } : { type: "skill", skill: "偵查", mod: 0 }, { insp: 3 }), pick({ type: "skill", skill: "幸運", mod: 0 }, { insp: 3 }), pick({ type: "none" })], reward: { insp: i ? 1 : 2 } }));
+}
+
 // 這週主線是第幾季（帳本 main.seasons 裡，哪一季有這週的章）；序章（season 0）→ main-s0
 function seasonNo(ledger, week) {
   const s = asList(ledger && ledger.main && ledger.main.seasons).find(x => x && asList(x.chapters).some(c => c && c.week === week));
@@ -45,13 +57,13 @@ function skeleton(p, wk, ledger) {
   }
   const d = {
     day: n, date: p.date, holiday, board: TODO, books,
-    daily: [{ id: `d${n}a`, kind: "read", book: `${n}a`, reward: { insp: 2 } }, { id: `d${n}b`, kind: "view", exhibit: "portrait", reward: { insp: 2 } }, { id: `d${n}c`, kind: "make", need: { 顏色: "綠" }, reward: { mood: 5 } }].concat(p.date >= "2026-11-21" ? ["d", "e", "f"].map(k => ({ id: `d${n}${k}`, kind: TODO })) : []),
+    daily: [{ id: `d${n}a`, kind: "read", book: `${n}a`, reward: { insp: 2 } }, { id: `d${n}b`, kind: "view", exhibit: "portrait", reward: { insp: 2 } }, { id: `d${n}c`, kind: "make", need: { 顏色: "綠" }, reward: { mood: 5 } }].concat(p.date >= "2026-11-21" ? ["d", "e", "f"].map(k => ({ id: `d${n}${k}`, kind: TODO, reward: { mood: 1 } })) : []),
     dailyBonus: { items: ["mat:畫布"] },
     weeklyWords: [],
     show: { title: TODO, intro: TODO, works: [work(n, 0, "wood"), work(n, 1, "gold"), work(n, 2, "plain")] },
-    adds: [],
+    adds: roomStub(ledger, p.week, n, weekLine),
   };
-  if (!p.market.weekend) d.market = [0, 1, 2].map(() => ({ title: TODO, line: TODO, tone: "flat", ref: [TODO] }));
+  if (!p.market.weekend) d.market = ["海外", "島上", "海外"].map(at => ({ title: `${at}：${TODO}`, line: TODO, tone: "flat", ref: [TODO] }));
   if (p.date >= "2026-11-30") d.recap = TODO; // 本週頁的「前情」（翊文 11-29）
   return d;
 }
@@ -172,4 +184,4 @@ function main() {
   if (p.isMonday && !fs.existsSync(ins)) { fs.writeFileSync(ins, INSPIRE_HEAD(p.week)); console.log(`建好了 ${path.relative(ROOT, ins)}（表頭）`); }
 }
 if (require.main === module) { try { main(); } catch (e) { console.error("✗ " + e.message); process.exit(1); } }
-module.exports = { weekSkeleton, weekNotes, seasonOf, seasonOpenLine, chapterLabel, skeleton, notes, yesterdayHook, missingNotes, seasonNo, SKEL_KEYS };
+module.exports = { roomStub, weekSkeleton, weekNotes, seasonOf, seasonOpenLine, chapterLabel, skeleton, notes, yesterdayHook, missingNotes, seasonNo, SKEL_KEYS };

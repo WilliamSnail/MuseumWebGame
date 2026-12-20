@@ -8,6 +8,7 @@
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const { carryPart, SELF_CHECK, ticRowsFor } = require("./carry.cjs");
+const { TICS } = require("./tic_check.cjs");
 const STORY_FROM = "2026-W52"; // 這週起劇本要有 story 和每天的 because（day:check --strict 擋）
 const asList = x => Array.isArray(x) ? x : [];
 const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
@@ -22,6 +23,20 @@ function storyErrors(week, script) {
   const gaps = [1, 2, 3, 4, 5, 6, 7].filter(n => !str((script["d" + n] || {}).because));
   if (gaps.length) E.push(`${w} 缺 ${gaps.map(n => "d" + n).join("、")} 的 because：今天為什麼會發生（接昨天的哪件事）。寫不出來就是劇本沒講清楚`);
   return E;
+}
+
+// 會擋的數字和要跟著登記的東西（12-20 試寫 W52 d1：寫的人沒有這幾行，只能一直跑檢查試錯）
+function limitLines(G) {
+  const N = G.NUM.story, T = G.STORY_TASKS, pts = Object.keys(T).filter(k => T[k].pts && T[k].when !== "weekly").map(k => `${k} ${T[k].pts}`).join("、");
+  return [
+    "  寫的時候就照這些數字（會擋）：",
+    `    任務：6 個種類不重複，積分合起來 140～175，拿滿 ${N.pts.dayCap} 分最慢 ${N.dailyMinutes} 分鐘內；同一種一週最多 2 次。積分：${pts}`,
+    `    獎勵：任務、書、房間、特展全部加起來，靈感最多 ${N.dayBudget.insp}、心情最多 ${N.dayBudget.mood}；每個任務都要有 reward`,
+    `    同一招（必寫句不算）：${TICS.map(t => `${t.name}最多 ${t.max} 次`).join("、")}`,
+    "    新的 clue id：加進 content/story/registry.json 裡它講的那樣東西的 clues（沒有那樣東西就加一列；寫在帳本 mysteries 不算），不然算「沒有主」",
+    "    房間：格式在 day:new 的骨架，必寫句已經放好，改「待寫」就好。一間最多 3 句；id 用英文，week.json 的 spot 任務填這個 id",
+    "    這週新的劇情線：week.json 的 lines 和帳本的 lines 都要有同一個 id",
+  ];
 }
 
 // ctx：day_plan 的 gatherFor；p：planDay；回傳整張字
@@ -43,6 +58,7 @@ function briefText({ ledger, G, date, p, ticRows = [], reads = {}, due = "" }) {
   B(""); B("■ 三、今天的事");
   if (sc) {
     B(`  為什麼會發生（給你看的，不是都能寫出來）：${sc.because || "★沒寫"}`);
+    B("  動筆前先定一句：今天之後什麼回不去了（誰答應了、什麼被收走、什麼少了）。寫成玩家看得到的畫面，放進書或房間，存 carry 時寫進 one");
     B(`  場景：${sc.scene}`);
     B("  必寫句（原樣放，不改寫；旁邊可以補半句交代）：");
     asList(sc.must).forEach(m => B(`    ${m.where}：${m.text}`));
@@ -52,7 +68,7 @@ function briefText({ ledger, G, date, p, ticRows = [], reads = {}, due = "" }) {
     if (script.choice && asList(sc.must).some(m => m && m.where === "讀懂")) B(`  收尾的選擇（原樣放進 understand 的 choice）：${JSON.stringify(script.choice)}`);
   } else B("  ★今天沒有劇本：不要自己寫，照 steps.md 第五節。");
   if (x) {
-    ["dread", "cost", "pepe", "horror"].forEach(k => { const f = x[k]; if (f && f.day === d) B(`  今天要有（放在${f.where}）：${f.what}${f.san ? `　理智 ${f.san}` : ""}`); });
+    ["dread", "cost", "pepe", "horror"].forEach(k => { const f = x[k]; if (f && f.day === d) B(`  今天要有（放在${f.where}；同一句只寫一個地方，其他地方寫別的畫面）：${f.what}${f.san ? `　理智 ${f.san}` : ""}`); });
     if (n === 7 && asList(x.closes).length) B(`  今天收線：${x.closes.join("、")}（understand 的 id 是 u-加謎的 id；旁白、san 抄帳本 extend.weeks.${p.week}.cost.understand）`);
   }
   const beats = [p.isBeatDay && p.beat && p.beat.beat].concat(asList(p.beat && p.beat.extras)).filter(b => b && (b.day === undefined || b.day === d));
@@ -62,10 +78,11 @@ function briefText({ ledger, G, date, p, ticRows = [], reads = {}, due = "" }) {
   const g = p.dayGaps || {}, mark = ok => ok ? "✓" : "☐";
   B(`  ${mark(g.books)} 1～2 本書，至少一本講今天的事（2～6 頁，一頁 120 字內）　${mark(false)} 6 個每日任務（每個有交代的人）`);
   B(`  ${mark(g.svg)} 今日特展 3～5 幅，至少 1 幅新的 svg　${mark(g.clue)} 至少一條 clue　☐ 佩佩的東西至少一樣`);
-  B(`  ${p.market && p.market.weekend ? "（週末不用 market）" : `${mark(g.market)} market 3 則`}　☐ 昨天到今早的一則時事，在劇情裡碰一句　☐ 一個梗`);
+  B(`  ${p.market && p.market.weekend ? "（週末不用 market）" : `${mark(g.market)} market 3 則`}　☐ 一個梗`);
+  limitLines(G).forEach(B);
   if (n === 7) B('  ☐ "ending": true 的結局書　☐ 主線章節書　☐ week.json 的 answer');
   const days = [p.holiday && (typeof p.holiday === "string" ? p.holiday : p.holiday.name)].concat(asList(p.funDays).map(f => f && f.name || f), asList(p.calendar).map(c => c.name)).filter(Boolean);
-  B(`  搭得上才寫，搭不上就跳過：${days.length ? "今天的日子（" + days.join("、") + "）、" : ""}real、policy、usTalk、賭場加碼`);
+  B(`  搭得上才寫，搭不上就跳過：時事放進劇情、${days.length ? "今天的日子（" + days.join("、") + "）、" : ""}real、policy、usTalk、賭場加碼`);
   if (due) { B(""); B(due); }
   B(""); SELF_CHECK.forEach(B);
   return L.join("\n");
@@ -83,4 +100,4 @@ function main() {
   console.log(briefText({ ledger: ctx.ledger, G, date, p, reads, due, ticRows: p.weekday > 1 ? ticRowsFor(ctx.ledger, p.week, p.weekday - 1) : [] }));
 }
 if (require.main === module) { try { main(); } catch (e) { console.error(e.message); process.exit(1); } }
-module.exports = { STORY_FROM, storyErrors, briefText };
+module.exports = { STORY_FROM, storyErrors, briefText, limitLines };

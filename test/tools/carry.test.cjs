@@ -11,7 +11,7 @@ T("合格的 carry 沒有錯；每一格缺了都擋", () => {
   assert.deepStrictEqual(C.carryErrors(good()), []);
   assert.deepStrictEqual(C.carryErrors(good({ names: [], open: [] })), [], "沒有新叫法、沒有開著的線也可以");
   assert.deepStrictEqual(C.carryErrors(null), ["還沒寫"]);
-  [[{ one: "今天有人進來" }, "one"], [{ facts: [] }, "facts"], [{ next: " " }, "next"], [{ names: [{ name: "守夜的", means: "" }] }, "names"], [{ open: undefined }, "open"], [{ next: "待寫" }, "待寫"]]
+  [[{ one: "今天有人進來" }, "one"], [{ facts: [] }, "facts"], [{ next: " " }, "next"], [{ names: [{ name: "守夜的", means: "" }] }, "names"], [{ open: undefined }, "open"], [{ next: "待寫" }, "待寫"], [{ facts: ["台階今天剩一級"] }, "今天、昨天"], [{ open: ["昨晚的信"] }, "今天、昨天"]]
     .forEach(([x, k]) => assert.ok(C.carryErrors(good(x)).some(e => e.includes(k)), k));
 });
 T("開著的線超過上限就擋，剛好不擋", () => {
