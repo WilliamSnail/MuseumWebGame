@@ -670,17 +670,19 @@ export const NUM = {
     econ: { perDay: 3, rMax: 100, winAbove: 30, winPer: 30000, losePer: 10000, ticketPct: 8, lootPct: 55, budgetStart: 1000000000, freezeKeep: 20, budgetFloor: -100000000, tightAt: 500000000 }, // freezeKeep：博物館資金 ≤ 0（預算凍結）時，成功只撥平常的幾 %（11-13，沒錢就不再印錢；100 ＝ 不凍結）。tightAt（12-18，決定 0202）：博物館資金低於這條線，撥款照「剩多少 ÷ tightAt」打折（最少 freezeKeep%），不要等到 0 才壹下子凍結
     // 拚經濟小遊戲「追加預算」（決定 0200，shared/casino/econ_card.js；規劃 docs/規劃/賭場/賭場規劃.md 第四節）。每天 3 張卡照順序是 tiers 的穩、中、險：
     //   p1 第壹關成功率 %、a1 第壹關撥款、mult 這張卡每追加壹次撥款 ×、q 第 2～stages 關的成功率 %；runCap 壹次最多撥多少。
-    //   12-18 好不好玩審查（5 分：「追壹次就收」是固定答案）：每追加壹關的「成功率 × 倍數」照 1.10、1.00、0.95、0.85 排，收在第 2、3 關差不多，第 4 關小虧、拚到底虧；三張卡倍數不同（穩 ×1.4、中 ×1.6、險 ×2）。
+    //   12-18 好不好玩審查（5 分：「追壹次就收」是固定答案）：每追加壹關的「成功率 × 倍數」照 1.10、1.00、0.95、0.85 排，收在第 2、3 關差不多，第 4 關小虧、拚到底虧；三張卡倍數不同。
+    //   12-20 翊文「失敗機率低壹點」（決定 0205）：成功率調高、倍數跟著小降，這個排法不變，所以平均撥出去的錢不變（博物館資金最大的出口就是這裡，不能變多）。
     //   失敗（第壹關或追加爆掉）莊家沉 0～sinkR × econ.losePer 到海底；只有第壹關失敗會撈到油水（econ.lootPct）。收手時 econ.ticketPct% 多壹張券。開拚次數照 econ.perDay。
-    //   week：本週全館「每拚壹次平均撥回」（不乘景氣、政策、凍結）≥ good 是好、≤ bad 是爛；少於 minRuns 次或 minPeople 人算普通；好、爛推共同因子 ±cPush。
-    //   push：每張卡每天的成績（每人先算自己的平均，再平均，壹人壹票）在 (good+bad)/2 推 0、≥ good 推 +max、≤ bad 推 −max；人數 < full 照人數打折；往下推要至少 downPeople 人。推卡標的市場（決定 0121 的 b），沒標的推 fallback。
+    //   week：本週全館「每拚壹次平均推動多少」（收手算撥款、追加爆掉算爆掉前的 bustWorld%、第壹關失敗算 0；不乘景氣、政策、凍結）≥ good 是好、≤ bad 是爛；少於 minRuns 次或 minPeople 人算普通；好、爛推共同因子 ±cPush。
+    //   push：每張卡每天的成績（每人先算自己的平均，再平均，壹人壹票）在 push.mid 推 0、高出 push.half 推 +max、低於 push.half 推 −max（12-20 起跟週的門檻分開，決定 0205：週要有「爛」的懸念，可是只拚第壹關的人不該把市場往下推）；人數 < full 照人數打折；往下推要至少 downPeople 人。推卡標的市場（決定 0121 的 b），沒標的推 fallback。
     //   fxMarket：常備卡照政策效果標的市場；crowdMin：今天全館的進度（追加幾次、爆掉幾次、最高到第幾關）至少幾人拚過才給畫面（人少看得出是誰）
     //   12-18 晚翊文「併進畫面那步做」：每張卡壹條特殊規則（perk），期望值照上面的排法重新配 q（econ:check 用最壞情況算）：
     //     穩 floor：追加到第 3 關以後爆掉，還是撥 floorPct% 的第 2 關撥款（保底）；中 crowd：今天全館這張卡每追加成功壹次 +1、爆掉壹次 −1，加在下壹關成功率，夾 ±crowdMax；險 top：最後壹關的倍數改 topMult。
-    econCard: { on: true, tiers: [{ key: "steady", p1: 85, a1: 1500000, mult: 1.4, q: [79, 63, 62, 56], perk: "floor", floorPct: 30 }, { key: "normal", p1: 70, a1: 1900000, mult: 1.6, q: [69, 63, 59, 53], perk: "crowd", crowdMax: 4 }, { key: "bold", p1: 55, a1: 2500000, mult: 2, q: [55, 50, 48, 34], perk: "top", topMult: 2.5, topOdds: 7 }],
+    econCard: { on: true, tiers: [{ key: "steady", p1: 85, a1: 1500000, mult: 1.25, q: [88, 74, 73, 66], perk: "floor", floorPct: 30 }, { key: "normal", p1: 70, a1: 1900000, mult: 1.4, q: [79, 71, 67, 61], perk: "crowd", crowdMax: 4 }, { key: "bold", p1: 55, a1: 2500000, mult: 1.7, q: [65, 59, 56, 40], perk: "top", topMult: 2.2, topOdds: 7 }],
+      bustWorld: 50, // 追加爆掉：錢沒撥下來，可是對外面世界的效果（推市場、本週全館、明天的政策）照爆掉前那筆的幾 % 算（決定 0205）
       stages: 5, runCap: 50000000, sinkR: 30, crowdMin: 3, deepAt: 4, // deepAt：成功追加到第幾關，算賭場每週收藏的「追加到第 N 關」那天（壹天算壹次；12-18 審查：追加要有個人的理由，翊文：併進現有的收藏，不另開壹套）
-      week: { good: 1400000, bad: 1100000, minRuns: 20, minPeople: 3, cPush: 0.03, keep: 8 },
-      push: { max: 0.1, full: 3, downPeople: 3, fallback: "public" },
+      week: { good: 1600000, bad: 1150000, since: "2026-12-21", prev: { good: 1400000, bad: 1100000 }, /* 門檻從 since 那週起用；之前的日子照 prev（12-20 上線，拚到壹半的那週不換尺，決定 0205） */ minRuns: 20, minPeople: 3, cPush: 0.03, keep: 8 },
+      push: { max: 0.1, mid: 1300000, half: 300000, full: 3, downPeople: 3, fallback: "public" },
       fxMarket: { tourism: "tourism", cellar: "arts", grant: "public", tighten: "public" } },
     // 參觀者門票（11-13，翊文同意方向，規劃玩法 11、2.6 節）：展廳每來一位付 評分×perScore 籌碼；展廳主分紅 ownerPct%、博物館資金 budgetPct%、其餘進修繕基金；每人每天最多 perDay 位付。先照這樣，等翊文
     // NPC 來館花錢（11-14，shared/npc/spend.js，翊文：「要」）：on 開關；ticket 每位到館的 NPC 付壹張門票（不分紅給玩家：ticketBudgetPct% 進博物館資金、其餘修繕基金）；

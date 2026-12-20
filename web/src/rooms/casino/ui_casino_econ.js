@@ -68,6 +68,7 @@ function endEl(e) {
   const x = e.end;
   return h("div", { class: "ec-end k-" + x.kind },
     x.kind === "bust" ? h("p", { class: "ec-lost" }, h("s", null, wan(x.lost)), " ", h("small", null, U.sunk)) : null,
+    x.kind === "bust" && x.world > 0 ? h("p", { class: "ec-world" }, casFill(U.world, { n: wan(x.world) })) : null, // 決定 0205：錢沒了，對世界的效果還在
     x.kind === "stop" ? h("div", { class: "ec-seal", style: since(x.t0) }, h("small", null, U.seal), h("b", null, wan(x.amount))) : null, // 收手、失敗的那句已經在跳字裡了，不重複
     btn(U.back, () => { e.end = null; e.lines = []; e.fast = false; casinoRefresh(); }, ""));
 }
@@ -207,7 +208,7 @@ async function play(op, data) {
     }
     S.ecc = res.econCard;
     if (Number.isFinite(chips)) setChips(chips);
-    if (x.bust || (op === "start" && !x.win)) { e.end = { kind: x.bust ? "bust" : "fail", lost: x.lost }; snd(x.loot ? "coin" : "error"); }
+    if (x.bust || (op === "start" && !x.win)) { e.end = { kind: x.bust ? "bust" : "fail", lost: x.lost, world: x.world }; snd(x.loot ? "coin" : "error"); }
     else if (op === "stop") e.end = { kind: "stop", amount: x.amount, t0: performance.now() };
     else if (e.topAt) snd("bell");
     else if (op === "start") snd("coin");

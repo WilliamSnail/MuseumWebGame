@@ -25,18 +25,18 @@ const DAY = "2026-12-21";
 const W0 = G.casWalletFix(G.casWalletNew(), DAY), H0 = G.casHouseFix(G.casHouseNew(), DAY).house;
 // 拚壹次。stop：拚到第幾關就收（1＝第壹關成功就收）；回 { paid 撥給莊家, sink 沉到海底, loot 油水, stage 到第幾關, ok 有沒有收到 }
 function run(tierKey, stop) {
-  G.casEconFix(W0, DAY); W0.ec.n = 0; W0.ec.run = null; H0.budget = 1e15; H0.ecd = null; const sea0 = H0.sea, chips0 = W0.chips, bud0 = H0.budget; // 清掉今天全館的紀錄：中卡跟風照 0 算
+  G.casEconFix(W0, DAY); W0.ec.n = 0; W0.ec.run = null; H0.budget = 1e15; H0.ecd = null; H0.ecw = null; const sea0 = H0.sea, chips0 = W0.chips, bud0 = H0.budget; // 清掉今天全館的紀錄：中卡跟風照 0 算
   let r = G.casEconStart(W0, H0, DAY, "sim", TK[tierKey], null, rnd);
   while (r.ok && r.win && r.stage < Math.min(stop, P.stages)) r = G.casEconMore(W0, H0, DAY, "sim", rnd);
   const sink = H0.sea - sea0, loot = W0.chips - chips0;
-  if (r.ok && r.win) { const s = G.casEconStop(W0, H0, DAY, "sim", null); return { paid: s.amount, sink, loot, stage: s.stage, ok: true }; }
-  return { paid: bud0 - H0.budget, sink, loot, stage: r.stage, ok: false, bust: !!r.bust }; // 穩卡保底：爆掉也有撥
+  if (r.ok && r.win) { const s = G.casEconStop(W0, H0, DAY, "sim", null); return { paid: s.amount, world: H0.ecw.paid, sink, loot, stage: s.stage, ok: true }; }
+  return { paid: bud0 - H0.budget, world: H0.ecw.paid, sink, loot, stage: r.stage, ok: false, bust: !!r.bust }; // 穩卡保底：爆掉也有撥
 }
 function runOld() {
   const r = Math.floor(rnd() * (OLD.rMax + 1));
-  if (r > OLD.winAbove) return { paid: r * OLD.winPer, sink: 0, loot: 0, ok: true };
+  if (r > OLD.winAbove) return { paid: r * OLD.winPer, world: r * OLD.winPer, sink: 0, loot: 0, ok: true };
   const loot = rnd() * 100 < OLD.lootPct && r > 0;
-  return { paid: 0, sink: loot ? 0 : r * OLD.losePer, loot: loot ? r * OLD.losePer : 0, ok: false };
+  return { paid: 0, world: 0, sink: loot ? 0 : r * OLD.losePer, loot: loot ? r * OLD.losePer : 0, ok: false };
 }
 
 const fmt = n => Math.round(n).toLocaleString("en-US");
@@ -45,13 +45,13 @@ const N = +process.argv[2] || 20000;
 
 // ---------- 1. 每種玩法 ----------
 console.log(`\n== 1. 每拚壹次（各 ${fmt(N)} 次）==`);
-console.log("卡　收在第幾關　撥回（平均）　收到的比例　海底（平均）　油水（平均）　撥回最多");
+console.log("卡　收在第幾關　撥回（平均）　收到的比例　海底（平均）　油水（平均）　撥回最多　對世界的效果（平均，決定 0205）");
 const tab = {};
 function stat(label, f) {
-  let paid = 0, sink = 0, loot = 0, ok = 0, max = 0, sq = 0;
-  for (let i = 0; i < N; i++) { const x = f(); paid += x.paid; sink += x.sink; loot += x.loot; ok += x.ok ? 1 : 0; max = Math.max(max, x.paid); sq += x.paid * x.paid; }
+  let paid = 0, world = 0, sink = 0, loot = 0, ok = 0, max = 0, sq = 0;
+  for (let i = 0; i < N; i++) { const x = f(); paid += x.paid; world += x.world; sink += x.sink; loot += x.loot; ok += x.ok ? 1 : 0; max = Math.max(max, x.paid); sq += x.paid * x.paid; }
   const m = paid / N, sd = Math.sqrt(sq / N - m * m);
-  console.log(`${label}　${wan(m)}（標準差 ${wan(sd)}）　${(ok / N * 100).toFixed(1)}%　${wan(sink / N)}　${wan(loot / N)}　${wan(max)}`);
+  console.log(`${label}　${wan(m)}（標準差 ${wan(sd)}）　${(ok / N * 100).toFixed(1)}%　${wan(sink / N)}　${wan(loot / N)}　${wan(max)}　${wan(world / N)}`);
   return { m, sd, sink: sink / N, loot: loot / N, ok: ok / N, max };
 }
 tab.old = stat("舊　 簡單版　", runOld);
@@ -91,14 +91,14 @@ for (const [name, m] of Object.entries(mixes)) {
 }
 
 // ---------- 4. 本週全館指標 ----------
-console.log("\n== 4. 本週全館指標（每拚壹次平均撥回；好 ≥ " + wan(P.weekGood) + "、爛 ≤ " + wan(P.weekBad) + "，至少 " + P.weekMinRuns + " 次、" + P.weekMinPeople + " 人）==");
+console.log("\n== 4. 本週全館指標（每拚壹次平均推到外面多少；好 ≥ " + wan(P.weekGood) + "、爛 ≤ " + wan(P.weekBad) + "，至少 " + P.weekMinRuns + " 次、" + P.weekMinPeople + " 人）==");
 function week(people, mix, days = 7) {
   const keys = Object.keys(mix), w = keys.map(k => mix[k]);
   let paid = 0, runs = 0;
   for (let d = 0; d < days; d++) for (let p = 0; p < people; p++) for (let i = 0; i < P.perDay; i++) {
     if (rnd() < 0.3) continue; // 有 3 成的次數沒用（不是每個人每天都來）
     let r = rnd(), j = 0; while (j < w.length - 1 && r >= w[j]) { r -= w[j]; j++; }
-    const k = keys[j]; paid += run(k.replace(/\d$/, ""), +k.slice(-1)).paid; runs++;
+    const k = keys[j]; paid += run(k.replace(/\d$/, ""), +k.slice(-1)).world; runs++;
   }
   const idx = runs ? paid / runs : 0;
   const res = runs < P.weekMinRuns || people < P.weekMinPeople ? "flat" : idx >= P.weekGood ? "up" : idx <= P.weekBad ? "down" : "flat";

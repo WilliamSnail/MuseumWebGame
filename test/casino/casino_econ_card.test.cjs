@@ -58,6 +58,30 @@ T("追加爆掉：撥款沒下來、莊家沉 r × losePer 到海底、沒有油
   assert.strictEqual(s.house.sea, sea0 + 20 * E.losePer); assert.strictEqual(s.w.chips, chips0, "爆掉沒有油水"); assert.strictEqual(s.house.budget, b0);
   assert.strictEqual(sum(s), t0); assert.strictEqual(s.house.act.econBust, 1); assert.strictEqual(s.w.ec.run, null);
 });
+T("追加爆掉：錢沒撥下來，對世界的效果照爆掉前那筆的 bustWorld% 記；第壹關失敗記 0；最高關只算收手的（決定 0205）", G => {
+  const C = G.NUM.casino.econCard, t = C.tiers[1], s = fresh(G), half = Math.floor(t.a1 * C.bustWorld / 100);
+  G.casEconStart(s.w, s.house, D1, "u1", 1, null, WIN);
+  const b0 = s.house.budget, r = G.casEconMore(s.w, s.house, D1, "u1", LOSE);
+  assert.ok(r.bust && half > 0 && r.world === half); assert.strictEqual(s.house.budget, b0, "錢沒動");
+  assert.strictEqual(s.house.ecd.c[1].paid, half); assert.strictEqual(s.house.ecw.paid, half); assert.strictEqual(s.house.ecd.top, 0);
+  assert.ok(r.lines.some(l => l.includes(C.bustWorld + "%")), "畫面要說外面照樣動");
+  G.casEconStart(s.w, s.house, D1, "u1", 1, null, LOSE);
+  assert.strictEqual(s.house.ecw.paid, half, "第壹關失敗不加"); assert.strictEqual(s.house.ecw.n, 2);
+  const all = JSON.stringify([G.CAS_ECON.cardHelp, G.CAS_ECON.ui, G.CAS_ECON.weekNote]);
+  assert.ok(!all.includes("壹半") || C.bustWorld === 50, "說明寫「壹半」，改 bustWorld 要壹起改字");
+});
+T("穩卡保底：對世界的效果取保底和 bustWorld% 大的那個，只記壹次", G => {
+  const C = G.NUM.casino.econCard, t = C.tiers[0], s = fresh(G);
+  G.casEconStart(s.w, s.house, D1, "u1", 0, null, WIN); G.casEconMore(s.w, s.house, D1, "u1", WIN);
+  const r = G.casEconMore(s.w, s.house, D1, "u1", LOSE);
+  assert.ok(r.bust && r.floor > 0); assert.strictEqual(s.house.ecw.n, 1);
+  assert.strictEqual(s.house.ecw.paid, Math.max(G.casEconFloor(0, 2), Math.floor(Math.floor(t.a1 * t.mult) * C.bustWorld / 100)));
+});
+T("換門檻：since 之前的週照舊門檻（prev），那週起用新的", G => {
+  const K = G.NUM.casino.econCard.week, p = { a: 1, b: 1, c: 1 }, idx = Math.floor((K.good + K.prev.good) / 2), W = wk => ({ wk, n: K.minRuns, paid: idx * K.minRuns, p });
+  assert.strictEqual(G.casEconWeekRes(W("2026-12-14")), "up"); assert.strictEqual(G.casEconWeekRes(W(K.since)), "flat");
+  assert.strictEqual(G.casEconCardView(fresh(G).w, fresh(G).house, "2026-12-20").week.good, K.prev.good);
+});
 T("第壹關失敗：跟簡單版壹樣，沉到海底或撈到油水（同額），守恆", G => {
   const E = G.NUM.casino.econ;
   let s = fresh(G), t0 = sum(s), c0 = s.w.chips;
@@ -132,7 +156,7 @@ T("換日結算：撥最多的卡 → 明天的政策（名字照卡）；推力
   assert.strictEqual(G.casPolicyView(s.house, D2).name, "老街修屋頂");
   assert.strictEqual(s.house.ecp.day, D2);
   assert.strictEqual(s.house.ecp.v.arts, P.max);
-  const s0 = Math.max(-1, Math.min(1, (C.tiers[0].a1 - (C.week.good + C.week.bad) / 2) / ((C.week.good - C.week.bad) / 2)));
+  const s0 = Math.max(-1, Math.min(1, (C.tiers[0].a1 - P.mid) / P.half));
   assert.ok(Math.abs(s.house.ecp.v.tourism - Math.round(P.max * s0 / P.full * 1000) / 1000) < 1e-9, "壹個人 ÷ full");
   assert.ok(!("school" in s.house.ecp.v), "壹個人不能往下推");
   assert.strictEqual(s.house.ecd.day, D2, "今天的重新開始");
