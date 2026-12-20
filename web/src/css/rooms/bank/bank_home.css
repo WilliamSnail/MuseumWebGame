@@ -56,7 +56,7 @@
 .bank-hm-donut b { font-size: var(--type-small, .75rem); color: #FFFFFF; font-variant-numeric: tabular-nums; }
 .bank-hm-leg { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .bank-hm-leg li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 6px; align-items: center; }
-.bank-hm-leg i { grid-row: 1 / 3; font-style: normal; font-size: var(--type-body, .875rem); line-height: 1; }
+.bank-hm-leg i { grid-row: 1 / 3; width: 1.1em; text-align: center; font-style: normal; font-size: var(--type-body, .875rem); line-height: 1; }
 .bank-hm-leg span { font-size: var(--type-small, .75rem); color: #E8EDF5; }
 .bank-hm-leg em { font-style: normal; font-size: var(--type-tiny, .6875rem); color: var(--bank-mute, #A9B4C8); font-variant-numeric: tabular-nums; }
 .bank-hm-leg b { grid-column: 3; grid-row: 1 / 3; font-size: var(--type-body, .875rem); color: #FFFFFF; font-variant-numeric: tabular-nums; }
@@ -77,7 +77,7 @@
 .bank-hm-card.mv .bank-hm-seg button.on { background: #1D2B45; color: #F3DFA6; }
 .bank-hm-mv { margin: 0; padding: 0; list-style: none; flex: 1 1 auto; }
 .bank-hm-mv li { border-bottom: 1px solid rgba(58, 42, 18, .2); }
-.bank-hm-mv button { width: 100%; min-height: 44px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto 3em; align-items: center; gap: 8px; padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bank-hm-mv button { width: 100%; min-height: 44px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto 5.2em; align-items: center; gap: 8px; padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .bank-hm-mv b { font-size: var(--type-body, .875rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bank-hm-px { font-size: var(--type-body, .875rem); font-variant-numeric: tabular-nums; text-align: right; }
 .bank-hm-mv small { font-size: var(--type-small, .75rem); color: var(--bank-ink-soft, #6B7894); text-align: right; white-space: nowrap; }

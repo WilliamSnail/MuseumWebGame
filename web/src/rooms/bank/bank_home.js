@@ -10,12 +10,12 @@ import { priceText } from "./bank_usd.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 const sgn = n => (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(Math.round(n)));
-const short = n => { const a = Math.abs(n), s = n < 0 ? "−" : ""; return a >= 1e8 ? `${s}${(a / 1e8).toFixed(2)} 億` : a >= 1e4 ? `${s}${fmt(Math.round(a / 1e4))} 萬` : `${s}${fmt(Math.round(a))}`; };
+const short = n => { const a = Math.abs(n), s = n < 0 ? "−" : ""; return a >= 1e8 ? `${s}${(a / 1e8).toFixed(2)} 億` : a >= 1e4 ? `${s}${a < 1e5 ? Number((a / 1e4).toFixed(1)) : fmt(Math.round(a / 1e4))} 萬` : `${s}${fmt(Math.round(a))}`; };
 const md = d => String(d).slice(5);
 const tone = n => (n > 0 ? "up" : n < 0 ? "down" : "");
 const arrow = n => (n > 0 ? "▲" : n < 0 ? "▼" : "－");
 const pctTxt = p => `${p >= 0 ? "+" : "−"}${Math.abs(p * 100).toFixed(2)}%`;
-const withPct = (d, base) => (base > 0 ? `${sgn(d)}（${pctTxt(d / base)}）` : sgn(d)); // 起點是 0 或負的，百分比沒有意義，只寫數字
+const withPct = (d, base) => (base > 0 ? `${sgn(d)} (${pctTxt(d / base)})` : sgn(d)); // 起點是 0 或負的，百分比沒有意義，只寫數字
 
 // ---------- 小圖：面積折線（形狀用 preserveAspectRatio="none" 拉伸，字用 HTML 疊上去，不會變形） ----------
 // pts：[{ x, y }]（x 是第幾天或第幾格）；o.gap：兩點之間隔了沒進館的日子就畫虛線
@@ -100,9 +100,9 @@ function worth(v, hist, standalone) {
 const priorTag = { due: "到期", safe: "安全", settle: "結算", pay: "分紅", order: "委託" };
 function notices(v) {
   const out = [], today = todayStr();
-  const dueTxt = d => (d < 0 ? "已經逾期" : d === 0 ? "今天到期" : d === 1 ? "明天到期" : `${d} 天後到期`);
-  (v.loan ? v.loan.list : []).forEach(x => { if (!x.dueIso) return; const d = daysBetween(today, x.dueIso); if (d <= 3) out.push({ t: "due", bad: d <= 0, s: `借款 ${fmt(x.owe)} ${dueTxt(d)}` }); });
-  if (v.bonds) v.bonds.held.forEach(x => { if (!x.due) return; const y = Number(today.slice(0, 4)); let iso = `${y}-${x.due}`; if (daysBetween(today, iso) < -180) iso = `${y + 1}-${x.due}`; const d = daysBetween(today, iso); if (d >= 0 && d <= 3) out.push({ t: "due", s: `館債 ${fmt(x.amt)} ${dueTxt(d)}，本金和利息會入帳` }); });
+  const dueTxt = d => (d < 0 ? "已經逾期" : d === 0 ? "今天到期" : d === 1 ? "明天到期" : ` ${d} 天後到期`);
+  (v.loan ? v.loan.list : []).forEach(x => { if (!x.dueIso) return; const d = daysBetween(today, x.dueIso); if (d <= 3) out.push({ t: "due", bad: d <= 0, s: `借款${dueTxt(d)}：${fmt(x.owe)}` }); });
+  if (v.bonds) v.bonds.held.forEach(x => { if (!x.due) return; const y = Number(today.slice(0, 4)); let iso = `${y}-${x.due}`; if (daysBetween(today, iso) < -180) iso = `${y + 1}-${x.due}`; const d = daysBetween(today, iso); if (d >= 0 && d <= 3) out.push({ t: "due", s: `館債${dueTxt(d)}：${fmt(x.amt)} 加利息` }); });
   const M = v.fxm;
   if (M && M.on && (M.positions || []).length) { const warn = M.danger === "warn"; out.push({ t: "safe", bad: warn, s: `外匯保證金維持率 ${M.ratio == null ? "—" : Math.round(M.ratio * 100) + "%"}${warn ? "，快被強平了" : ""}（可動 ${short(M.free || 0)}）` }); }
   const t = new Date(nowMs() + TZ_HOURS * 3600000), m = t.getUTCHours() * 60 + t.getUTCMinutes(); let left = DAY_START_HOUR * 60 - m; if (left <= 0) left += 1440;
@@ -160,12 +160,12 @@ function market(v, o) {
 const MV = [["up", "漲幅榜"], ["down", "跌幅榜"], ["mine", "我的持股"]], WHERE = { tw: "台股", us: "美股", in: "館內" };
 function movers(v, o) {
   const list = (v.stocks && v.stocks.list) || [], cur = UI.homeMv || "up", idx = s => list.indexOf(s);
-  const live = list.filter(s => !s.halted && s.chg != null);
+  const live = list.filter(s => Math.abs(s.chg || 0) >= 0.0005); // 休市的也列（週末、收盤後不然整榜是空的），右邊寫「休市」；不到 0.05% 的畫出來是 0.0%，不列
   const pick = cur === "up" ? live.filter(s => s.chg > 0).sort((a, b) => b.chg - a.chg) : cur === "down" ? live.filter(s => s.chg < 0).sort((a, b) => a.chg - b.chg) : list.filter(s => s.mine > 0).sort((a, b) => (b.price * b.mine) - (a.price * a.mine));
   const rows = pick.slice(0, 4).map(s => h("li", null, h("button", { type: "button", onClick: () => o.openStock(idx(s)), "aria-label": `${stNm(s)}，去交易` },
-    h("b", null, stNm(s)), h("span", { class: "bank-hm-px" }, priceText(s, o.fp)), o.upDown(s.chg || 0, true), h("small", null, cur === "mine" ? `持 ${fmt(s.mine)}${s.halted ? "・休市" : ""}` : WHERE[s.market] || "館內"))));
+    h("b", null, stNm(s)), h("span", { class: "bank-hm-px" }, priceText(s, o.fp)), o.upDown(s.chg || 0, true), h("small", null, cur === "mine" ? `持 ${fmt(s.mine)}${s.halted ? "・休市" : ""}` : (WHERE[s.market] || "館內") + (s.halted ? "・休市" : "")))));
   return card("市場動向", seg(MV, cur, k => { UI.homeMv = k; rerender(); }, "榜單"), "mv",
-    rows.length ? h("ul", { class: "bank-hm-mv" }, rows) : h("p", { class: "bank-hm-empty" }, cur === "mine" ? "還沒有持股。去股票頁買壹張看看。" : cur === "up" ? "現在沒有上漲的（休市的不列）。" : "現在沒有下跌的（休市的不列）。"),
+    rows.length ? h("ul", { class: "bank-hm-mv" }, rows) : h("p", { class: "bank-hm-empty" }, cur === "mine" ? "還沒有持股。去股票頁買壹張看看。" : cur === "up" ? "現在沒有上漲的。" : "現在沒有下跌的。"),
     h("footer", null, h("span", null, "點壹列直接去交易"), link("全部行情", () => o.goStock(true))));
 }
 
