@@ -400,3 +400,5 @@
 .bank-ylab span { position: absolute; right: 4px; transform: translateY(-50%); font-size: var(--type-tiny, .6875rem); line-height: 1; color: var(--bank-mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bank-ylab span.hi { transform: translateY(-30%); } .bank-ylab span.lo { transform: translateY(-70%); }
 .bank-chartbox .bank-axis { padding-left: calc(10px + var(--ylab-w, 0rem)); }
+/* 手機「首頁｜財報｜經濟」那條：往下捲也固定在最上面（翊文 12-20：「手機版要一直看的到這三個選項」） */
+@media (max-width: 760px) and (orientation: portrait) { .bank-pagehead.phone-only { position: sticky; top: 0; z-index: 6; } .bank-pagehead.phone-only .bank-pageseg { box-shadow: 0 4px 10px rgba(0, 0, 0, .55); } }
