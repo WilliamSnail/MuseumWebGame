@@ -111,15 +111,14 @@ function scriptIssues({ p, day, ledger }) {
   if (choice && asList(sc.must).some(m => m && m.where === "讀懂") && !asList(day.understand).some(u => u && sameChoice(u.choice, choice))) E.push(`${f}：劇本 script.choice 要原樣放進今天某壹條 understand 的 choice：${JSON.stringify(choice)}`);
   return E;
 }
-// 時事：週二到週日，靈感來源.md 要有「## dN」那段，裡面至少壹個新聞網址；真的搜不到寫「搜不到：搜了什麼」（11-24，翊文：「時事要結合的夠快」）
+// 時事：週二到週日，靈感來源.md 要有「## dN」那段，裡面至少壹個新聞網址；真的搜不到寫「搜不到：搜了什麼」，搜到但今天沒用寫「沒用：原因」。放不放進劇情是選填（12-20，翊文：「搭得上才寫進劇情」，決定 0204）
 function newsIssues({ p, srcText }) {
   if (!p || p.weekday === 1) return [];
   const txt = String(srcText || ""), at = txt.search(new RegExp("^##\\s*d" + p.weekday + "(?![0-9])", "m"));
   if (at < 0) return [`content/weeks/${p.week}/靈感來源.md 沒有「## d${p.weekday}」那段：寫今天用了哪些新聞（附網址）`];
   const rest = txt.slice(at + 3), next = rest.search(/^##\s/m), sec = next < 0 ? rest : rest.slice(0, next);
   const E = [];
-  if (!/https?:\/\//.test(sec) && !/搜不到：\S/.test(sec)) E.push(`content/weeks/${p.week}/靈感來源.md 的「## d${p.weekday}」要有新聞網址（昨天到今早的；真的搜不到寫「搜不到：搜了什麼」）`);
-  if (/https?:\/\//.test(sec) && !/劇情：\S/.test(sec)) E.push(`content/weeks/${p.week}/靈感來源.md 的「## d${p.weekday}」要有「劇情：」那行：時事放進了哪本書、哪個任務或公佈欄（不能只放財報）`);
+  if (!/https?:\/\//.test(sec) && !/(搜不到|沒用)：\S/.test(sec)) E.push(`content/weeks/${p.week}/靈感來源.md 的「## d${p.weekday}」要有新聞網址（昨天到今早的；真的搜不到寫「搜不到：搜了什麼」，沒用寫「沒用：原因」）`);
   return E;
 }
 

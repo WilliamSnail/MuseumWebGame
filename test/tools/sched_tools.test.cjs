@@ -283,6 +283,14 @@ T("ledger apply：壹串 set／push 壹次做完；格式錯就停", () => {
   assert.throws(() => LG.applyOps(L, [{ set: "c" }]), /value/);
 });
 
+T("day:new：劇本必寫句是房間的先放進骨架，一間最多 3 句、理智照劇本；沒有劇本就空的（12-20 試寫）", () => {
+  const L = { extend: { weeks: { "2026-W52": { script: { d1: { must: ["a", "b", "c", "d"].map(x => ({ where: "房間", text: x })).concat([{ where: "書", text: "e" }]), san: [{ where: "房間", spec: "0/1D3" }] } } } } } };
+  const R = N.roomStub(L, "2026-W52", 1, "w52-x");
+  assert.deepStrictEqual(R.map(r => r.lines), [["a", "b", "c"], ["d"]]);
+  assert.strictEqual(R[0].choices[0].check.spec, "0/1D3");
+  assert.strictEqual(R.every(r => r.choices.length === 3), true);
+  assert.deepStrictEqual(N.roomStub(L, "2026-W52", 2, "w52-x"), []);
+});
 // ---------- 8. day:new 週一的 week.json 骨架（11-16 第二批） ----------
 const seasonLedger = () => {
   const L = ledger();
@@ -389,10 +397,12 @@ T("劇本：必寫句不在對的地方就擋，放了就過；換行空白不�
   assert.deepStrictEqual(ok, []);
   assert.deepStrictEqual(C.scriptIssues({ p: { ...p, weekday: 4 }, day: {}, ledger: L }), [], "沒有劇本的日子不查");
 });
-T("時事：週二起靈感來源要有 ## dN、網址、「劇情：」；搜不到要寫搜了什麼；週一不查", () => {
+T("時事：週二起靈感來源要有 ## dN、網址；放進劇情是選填（決定 0204）；搜不到、沒用要寫原因；週一不查", () => {
   const p = { week: "2026-W48", weekday: 2 };
   assert.strictEqual(C.newsIssues({ p, srcText: "## d1\nhttps://a 劇情：書" }).length, 1, "沒有 d2 那段");
-  assert.strictEqual(C.newsIssues({ p, srcText: "## d2\nhttps://a" }).length, 1, "有網址沒寫劇情");
+  assert.deepStrictEqual(C.newsIssues({ p, srcText: "## d2\nhttps://a" }), [], "沒放進劇情也可以");
+  assert.deepStrictEqual(C.newsIssues({ p, srcText: "## d2\n沒用：跟今天的事搭不上" }), []);
+  assert.strictEqual(C.newsIssues({ p, srcText: "## d2\n沒用：" }).length, 1, "沒寫原因");
   assert.deepStrictEqual(C.newsIssues({ p, srcText: "## d2（11-24）\n- https://a\n- 劇情：書第壹頁\n## d3\n" }), []);
   assert.deepStrictEqual(C.newsIssues({ p, srcText: "## d2\n搜不到：選舉 新聞" }), []);
   assert.strictEqual(C.newsIssues({ p, srcText: "## d20\nhttps://a 劇情：x" }).length, 1, "d20 不是 d2");

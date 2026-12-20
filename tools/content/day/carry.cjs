@@ -37,6 +37,8 @@ function carryErrors(c) {
   else c.names.forEach((x, i) => { if (!x || !str(x.name) || !str(x.means)) E.push(`names 第 ${i + 1} 筆要有 name 和 means（給第壹次看的人的半句白話）`); });
   if (!Array.isArray(c.open)) E.push("open 要是陣列：還沒收的線，整份");
   else if (c.open.length > OPEN_MAX) E.push(`open 有 ${c.open.length} 條，最多 ${OPEN_MAX} 條：要開新的線，先收壹條或寫「先放著」`);
+  // 12-20 試寫：事實寫「今天剩一級」，隔天的人整句照抄，玩家讀到的就差一天
+  asList(c.facts).concat(asList(c.open)).filter(str).filter(f => /今天|昨天|前天|明天|今早|昨晚/.test(f)).forEach(f => E.push(`facts、open 是給之後的人看的，不要寫「今天、昨天」，寫日期或寫成現在的樣子：「${f.slice(0, 24)}…」`));
   if (JSON.stringify(c).includes(PLACEHOLDER)) E.push(`還有「${PLACEHOLDER}」`);
   return E;
 }
@@ -68,7 +70,7 @@ function carryPart({ ledger, G, date, ticRows = [], reads = {} }) {
   }
   const open = asList(yc && yc.open);
   L.push("");
-  L.push(`【還開著的線】${open.length} 條（最多 ${OPEN_MAX}）`);
+  L.push(`【還開著的線】${open.length} 條（最多 ${OPEN_MAX}）：今天挑一條，在任務或特展用一句話帶到，要比上次多一點變化（不照抄），帶半句那是什麼；其他的今天不提，也不放進書`);
   open.forEach(o => L.push(`  ・${o}`));
   if (open.length >= OPEN_MAX) L.push("  ★已經滿了：今天要開新的線，先收壹條或寫「先放著」。這週劇本本來就有的不算新線");
   if (n === 1 && yc && asList(yc.facts).length) { L.push(""); L.push("【上週最後的事實】"); yc.facts.forEach(f => L.push(`  ${f}`)); }
@@ -92,6 +94,8 @@ function carryPart({ ledger, G, date, ticRows = [], reads = {} }) {
 const SELF_CHECK = [
   "■ 五、送讀者前自己對四點",
   "  1 叫法：前幾天出現過的東西用前幾天的叫法；新東西第壹次出現補半句交代",
+  "  1b 書要單讀也懂：不寫「上週的書」「昨天」「還在原處」這種要靠前幾天才懂的話；沒收的舊線不要塞進書裡",
+  "  1c 必寫句講過的答案，書和任務不要再講壹次；書講這件事的另壹面",
   "  2 怪事：今天只有壹件事。其他的字不是在講這件事，就寫成普通的日常",
   `  3 線：今天新開的線算進 open，最多 ${OPEN_MAX} 條；讀者問過的線接了沒`,
   "  4 說法：同一招一天別用太多次（上面有列次數就照那個）",

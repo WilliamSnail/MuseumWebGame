@@ -29,7 +29,7 @@
 > 2 開分支 claude/週劇情-<週>-dN（週一 claude/週劇情-<週>）；npm run day:new     週一建 week.json 和 d1 骨架，週二起只建今天的
 > 3 npm run fail:check          有新的自動流程失敗就照 steps.md 第五節留言回報，不擋今天的劇情
 > 4 查新聞和一個梗；寫今天的 dN.json（steps.md 第二節；週一先填 week.json，第一節）
-> 4b 一週留一天安靜的：只放必寫句和最少的量。週三放 day:brief 印的館藏那件。市場新聞只留在財報頁，不當劇情的比喻；劇情碰時事是另外一句
+> 4b 一週留一天安靜的：只放必寫句和最少的量。週三放 day:brief 印的館藏那件。市場新聞只留在財報頁，不當劇情的比喻；時事搭得上才寫進劇情（決定 0204）
 > 5 npm run day:carry -- save …     留給明天的一張（寫法在 steps.md 第二節第 6 點）；npm run ledger -- day --meme "…"（揭露日自動 reveal）
 > 6 npm run svg -- content/weeks/<週>/dN.json      有畫新圖才跑，用 Read 看 PNG
 > 7 npm run day:check -- --strict                    要過（「原味（提醒）」那項的警告照改；改不了在 PR 說明寫原因）。2026-W52 起這週帳本沒有劇本、或劇本試讀沒過，這步會擋：不要自己寫劇本，停下來照 steps.md 第五節走備援、開 Issue
