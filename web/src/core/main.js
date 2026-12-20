@@ -59,6 +59,7 @@ import "../css/rooms/bank/bank_save.css";
 import "../css/rooms/bank/bank_cash.css";
 import "../css/rooms/bank/bank_stockdesk.css";
 import "../css/rooms/bank/bank_nav.css"; // 銀行電腦版的側欄排法（12-10）
+import "../css/rooms/bank/bank_home.css"; // 投資首頁（12-20，rooms/bank/bank_home.js）；要在 bank_nav、bank_lead 之後（手機的列數蓋掉它們）
 import "../css/rooms/bank/bank_lead.css"; // 切到帶單帳戶（rooms/bank/bank_lead.js）
 import "../css/rooms/bank/bank_hold.css"; // 槓桿留倉（rooms/bank/bank_hold.js）
 import "../css/rooms/bank/bank_fxa.css"; // 外資帳戶（rooms/bank/bank_fxa.js）

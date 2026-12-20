@@ -1,5 +1,6 @@
 // 開發用：網址後面加 #畫面 就直接打開那個畫面，並放好假的收藏。只在 npm run dev 時載入（main.js），不會進正式打包。
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
+import { homeDemo } from "../rooms/bank/bank_home_demo.js";
 import { STORY_CHAPTERS } from "../../../shared/core/content.js";
 import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, ensureDay, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, partOf, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
 import { coopRoom } from "../../../shared/coop/base.js";
@@ -96,7 +97,7 @@ function fightPreview(arg) {
 
 // 假伺服器的網址可以用中文頁籤名：#casino:餐車、#bank:財報
 const CAS_ALIAS = { 牌桌: "table", 餐車: "diner", 大禮包: "gift", 我的: "mine" };
-const BANK_ALIAS = { 財報: "report", 金流: "cash", 經濟: "flow", 股票: "stock", 存款: "save", 借款: "loan", 館債: "bond", 跟單: "copy", 基金: "copy", 外匯: "fx", 外資帳戶: "fxa" };
+const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "flow", 股票: "stock", 存款: "save", 借款: "loan", 館債: "bond", 跟單: "copy", 基金: "copy", 外匯: "fx", 外資帳戶: "fxa" };
 (function () {
   const want = decodeURIComponent((location.hash || "").slice(1));
   if (!want) return;
@@ -183,7 +184,7 @@ const BANK_ALIAS = { 財報: "report", 金流: "cash", 經濟: "flow", 股票: "
     // #casino:德州 → 直接進德州（假伺服器 ?mock&holdem=play／other／over 看打牌中、結算；沒帶 holdem 就是開桌畫面）
     if (screen === "casino" && (arg === "德州" || arg === "holdem")) { go("lobby", {}, { action: false }); setTimeout(async () => { const P0 = await import("../panels/ui_party.js"), C0 = await import("../rooms/casino/ui_casino.js"); if (/[?&]holdem=/.test(location.search)) { P0.PARTY_HOOKS.holdem.open("mock-pid"); return; } if (PANELS.casino) PANELS.casino({ tab: "table" }); setTimeout(() => { const cs = C0.casinoState(); if (cs) { cs.game = "holdem"; C0.casinoRefresh(); } }, 500); }, 300); return; }
     if (screen === "signin" || screen === "calendar" || screen === "shop" || screen === "casino" || screen === "pass" || screen === "today") { go("lobby", {}, { action: false }); setTimeout(() => PANELS[screen] && PANELS[screen](screen === "casino" && arg && arg !== "lowsan" ? { tab: CAS_ALIAS[arg] || arg } : undefined), 300); return; } // #casino:餐車 → 賭場開在那一頁（casTabOf 認得的名字：table、diner…）
-    if (screen === "bank") { UI.bankTab = arg && arg !== "lowsan" ? BANK_ALIAS[arg] || arg : "report"; if (UI.bankTab === "fx" && extra) { if (extra === "order") UI.fxForm = { side: "long", lev: 20, mode: "order", margin: 100000, stopOn: true, stop: 0.5, takeOn: false, take: 1, days: 3, at: "", atFor: "" }; else if (extra === "spot") UI.fxKind = "spot"; else UI.fxView = extra; } if (UI.bankTab === "stock" && extra === "us") { UI.bankStock = 999; UI.usPay = "twd"; } if (UI.bankTab === "stock" && extra === "sell") { UI.bankStock = 999; UI.bankSide = "sell"; } if (UI.bankTab === "copy" && extra) { UI.copyView = extra; } if (extra === "lead" && UI.bankTab !== "copy") { UI.bankLead = true; UI.fxView = undefined; } go("bank", {}, { action: false }); return; } // #bank:股票 → 銀行開在那一頁（report、flow、stock、save、loan、bond、copy；#bank:跟單:find、:mine、:lead；#bank:外匯:order、:chart、:pos、:orders、:spot（現貨換匯）；#bank:股票:us（最後那支美股、用籌碼付）；#bank:股票:lead、#bank:外匯:lead ＝ 切到帶單帳戶）
+    if (screen === "bank") { UI.bankTab = arg && arg !== "lowsan" ? BANK_ALIAS[arg] || arg : "home"; if (UI.bankTab === "home") { UI.bankHall = homeDemo(extra); UI.bankAt = Date.now(); } /* 首頁的假資料：#bank:首頁:新帳號／欠錢／保證金／無經濟／無歷史／壹筆／大數字／負淨值 */ if (UI.bankTab === "fx" && extra) { if (extra === "order") UI.fxForm = { side: "long", lev: 20, mode: "order", margin: 100000, stopOn: true, stop: 0.5, takeOn: false, take: 1, days: 3, at: "", atFor: "" }; else if (extra === "spot") UI.fxKind = "spot"; else UI.fxView = extra; } if (UI.bankTab === "stock" && extra === "us") { UI.bankStock = 999; UI.usPay = "twd"; } if (UI.bankTab === "stock" && extra === "sell") { UI.bankStock = 999; UI.bankSide = "sell"; } if (UI.bankTab === "copy" && extra) { UI.copyView = extra; } if (extra === "lead" && UI.bankTab !== "copy") { UI.bankLead = true; UI.fxView = undefined; } go("bank", {}, { action: false }); return; } // #bank:股票 → 銀行開在那一頁（report、flow、stock、save、loan、bond、copy；#bank:跟單:find、:mine、:lead；#bank:外匯:order、:chart、:pos、:orders、:spot（現貨換匯）；#bank:股票:us（最後那支美股、用籌碼付）；#bank:股票:lead、#bank:外匯:lead ＝ 切到帶單帳戶）
     // #tasks：每日任務的畫面零件（11-20，ui_tasks.js），假資料；#tasks:full 是領得到的樣子
     if (screen === "tasks") {
       go("lobby", {}, { action: false });

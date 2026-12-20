@@ -1,0 +1,109 @@
+/* 銀行「投資首頁」（翊文 12-20 照參考稿；rooms/bank/bank_home.js）：六張深藍卡，電腦 3×2、手機直排。顏色照銀行現有的（深藍卡、金框、米色紙），漲紅跌綠。 */
+.screen.onescreen-room.bank-onescreen.bank-page-home .onescreen-main { grid-template-columns: minmax(0, 1fr); }
+.bank-hm { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(262px, 1fr)); gap: 12px; }
+.bank-hm-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; box-sizing: border-box; padding: 12px 14px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 10px; background: linear-gradient(160deg, #1D2B45 0%, #142036 60%, #0F192B 100%); color: var(--bank-text, #EEF1F6); overflow: hidden; }
+.bank-hm-card.bal { border-color: #D6B25E; box-shadow: 0 0 0 1px rgba(214, 178, 94, .25); }
+.bank-hm-card > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
+.bank-hm-card h3 { margin: 0; font-family: var(--serif, Georgia, serif); font-size: var(--type-head, 1.05rem); letter-spacing: .12em; color: var(--bank-gold-hi, #F3DFA6); white-space: nowrap; }
+.bank-hm-card > header small { font-size: var(--type-small, .75rem); color: var(--bank-mute, #A9B4C8); }
+.bank-hm-card > footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding-top: 4px; border-top: 1px solid rgba(214, 178, 94, .25); font-size: var(--type-small, .75rem); color: var(--bank-mute, #A9B4C8); }
+.bank-hm-card > footer > span { min-width: 0; overflow-wrap: anywhere; }
+.bank-hm-link { flex: none; min-height: 40px; padding: 0 2px; border: 0; background: none; color: var(--bank-gold-hi, #F3DFA6); font: inherit; font-size: var(--type-small, .75rem); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+.bank-hm-pill { flex: none; padding: 3px 10px; border: 1px solid rgba(214, 178, 94, .5); border-radius: 999px; font-size: var(--type-small, .75rem); color: #E8EDF5; white-space: nowrap; }
+/* 切換（7天／30天／全部、館內GDP／全城／夜光、漲幅榜…）：整排壹個框，選中的金色；高 32、按的範圍 40 */
+.bank-hm-seg { flex: none; display: flex; gap: 2px; padding: 2px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 8px; background: #0F192B; }
+.bank-hm-seg button { position: relative; height: 28px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: #E8EDF5; font: inherit; font-size: var(--type-small, .75rem); font-weight: 700; white-space: nowrap; cursor: pointer; }
+.bank-hm-seg button::after { content: ""; position: absolute; inset: -6px -1px; }
+.bank-hm-seg button.on { background: linear-gradient(180deg, #F0D995, #C8A25A); color: #1D2B45; }
+/* 帳戶結餘 */
+.bank-hm-net { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border: 1px solid rgba(214, 178, 94, .3); border-radius: 8px; background: rgba(0, 0, 0, .28); }
+.bank-hm-lab { font-size: var(--type-small, .75rem); color: var(--bank-mute, #A9B4C8); }
+.bank-hm-big { min-width: 0; font-size: 1.75rem; line-height: 1.15; color: #FFFFFF; font-variant-numeric: tabular-nums; white-space: nowrap; } /* 字級略過：這張卡的主角 */
+.bank-hm-day { margin: 0; color: var(--bank-text, #EEF1F6); display: flex; flex-direction: row; justify-content: space-between; align-items: baseline; gap: 8px; font-size: var(--type-body, .875rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+.bank-hm-day small { font-size: var(--type-tiny, .6875rem); font-weight: 500; color: var(--bank-mute, #A9B4C8); }
+.bank-hm-day.up { color: var(--money-up); } .bank-hm-day.down { color: var(--money-down); }
+.bank-hm-tiles { display: none; }
+.bank-hm-rows { margin: 0; padding: 0; list-style: none; }
+.bank-hm-rows li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 2px; border-bottom: 1px solid rgba(214, 178, 94, .15); font-size: var(--type-body, .875rem); color: var(--bank-mute, #A9B4C8); }
+.bank-hm-rows b { color: #FFFFFF; font-variant-numeric: tabular-nums; } .bank-hm-rows b.down { color: var(--money-up); }
+.bank-hm-chartin { display: none; }
+/* 走勢圖（總值圖、指數共用） */
+.bank-hm-worth { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.bank-hm-chead { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--type-small, .75rem); color: var(--bank-mute, #A9B4C8); font-variant-numeric: tabular-nums; }
+.bank-hm-range { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: var(--type-body, .875rem); color: var(--bank-mute, #A9B4C8); }
+.bank-hm-range small { font-size: var(--type-tiny, .6875rem); }
+.bank-hm-chg { font-weight: 800; font-variant-numeric: tabular-nums; } .bank-hm-chg.up { color: var(--money-up); } .bank-hm-chg.down { color: var(--money-down); }
+.bank-hm-plotbox { position: relative; flex: 1 1 auto; min-height: 96px; display: flex; flex-direction: column; border: 1px solid rgba(214, 178, 94, .25); border-radius: 8px; background: rgba(0, 0, 0, .28); padding: 6px 8px 4px; }
+.bank-hm-plotbox.empty { align-items: center; justify-content: center; text-align: center; font-size: var(--type-small, .75rem); color: var(--bank-mute, #A9B4C8); }
+.bank-hm-plotbox.empty p { margin: 0; }
+.bank-hm-plot { flex: 1 1 auto; min-height: 60px; } .bank-hm-plot svg { display: block; width: 100%; height: 100%; }
+.bank-hm-yl { position: absolute; left: 12px; top: 6px; bottom: 22px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; font-size: var(--type-tiny, .6875rem); color: var(--bank-mute, #A9B4C8); font-variant-numeric: tabular-nums; text-shadow: 0 0 3px #0F192B, 0 0 3px #0F192B; }
+.bank-hm-xl { display: flex; justify-content: space-between; padding-top: 3px; font-size: var(--type-tiny, .6875rem); color: var(--bank-mute, #A9B4C8); font-variant-numeric: tabular-nums; }
+/* 重要通知 */
+.bank-hm-notes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.bank-hm-notes li { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(214, 178, 94, .18); font-size: var(--type-body, .875rem); line-height: 1.4; }
+.bank-hm-notes li span { min-width: 0; overflow-wrap: anywhere; }
+.bank-hm-tag { flex: none; min-width: 3em; box-sizing: border-box; padding: 1px 6px; border: 1px solid #D6B25E; border-radius: 5px; background: rgba(214, 178, 94, .16); font-style: normal; font-size: var(--type-small, .75rem); font-weight: 800; text-align: center; color: var(--bank-gold-hi, #F3DFA6); }
+.bank-hm-tag.due { border-color: var(--money-up); color: var(--money-up); background: rgba(255, 138, 120, .12); }
+.bank-hm-notes li.bad .bank-hm-tag { background: var(--money-up); border-color: var(--money-up); color: #3A1008; }
+.bank-hm-notes li.bad > span { color: #FFC4B9; font-weight: 700; }
+/* 投資組合 */
+.bank-hm-pbody { display: flex; align-items: center; gap: 14px; flex: 1 1 auto; min-height: 0; }
+.bank-hm-donut { position: relative; flex: none; width: 112px; height: 112px; }
+.bank-hm-donut svg { display: block; width: 100%; height: 100%; }
+.bank-hm-donut p { position: absolute; inset: 0; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.bank-hm-donut small { font-size: var(--type-tiny, .6875rem); color: var(--bank-mute, #A9B4C8); }
+.bank-hm-donut b { font-size: var(--type-small, .75rem); color: #FFFFFF; font-variant-numeric: tabular-nums; }
+.bank-hm-leg { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.bank-hm-leg li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 6px; align-items: center; }
+.bank-hm-leg i { grid-row: 1 / 3; font-style: normal; font-size: var(--type-body, .875rem); line-height: 1; }
+.bank-hm-leg span { font-size: var(--type-small, .75rem); color: #E8EDF5; }
+.bank-hm-leg em { font-style: normal; font-size: var(--type-tiny, .6875rem); color: var(--bank-mute, #A9B4C8); font-variant-numeric: tabular-nums; }
+.bank-hm-leg b { grid-column: 3; grid-row: 1 / 3; font-size: var(--type-body, .875rem); color: #FFFFFF; font-variant-numeric: tabular-nums; }
+/* 市場指數 */
+.bank-hm-idx { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.bank-hm-idx.empty { align-items: center; justify-content: center; text-align: center; font-size: var(--type-small, .75rem); color: var(--bank-mute, #A9B4C8); }
+.bank-hm-iv { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.bank-hm-iv b { font-size: 1.375rem; color: #FFFFFF; font-variant-numeric: tabular-nums; } /* 字級略過：指數的主角 */
+.bank-hm-iv span { font-size: var(--type-body, .875rem); font-weight: 800; color: #C9D1DE; font-variant-numeric: tabular-nums; }
+.bank-hm-iv span.up { color: var(--money-up); } .bank-hm-iv span.down { color: var(--money-down); }
+/* 市場動向（米色紙卡） */
+.bank-hm-card.mv { border-color: #B79B5A; background: var(--bank-paper, #F6F1E3); color: var(--bank-ink, #26324A); }
+.bank-hm-card.mv h3 { color: #3A2A12; }
+.bank-hm-card.mv > footer { border-top-color: rgba(58, 42, 18, .25); color: var(--bank-ink-soft, #6B7894); }
+.bank-hm-card.mv .bank-hm-link { color: #7A4F12; }
+.bank-hm-card.mv .bank-hm-seg { border-color: rgba(58, 42, 18, .35); background: #E1D6B8; }
+.bank-hm-card.mv .bank-hm-seg button { color: #3A2A12; }
+.bank-hm-card.mv .bank-hm-seg button.on { background: #1D2B45; color: #F3DFA6; }
+.bank-hm-mv { margin: 0; padding: 0; list-style: none; flex: 1 1 auto; }
+.bank-hm-mv li { border-bottom: 1px solid rgba(58, 42, 18, .2); }
+.bank-hm-mv button { width: 100%; min-height: 44px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto 3em; align-items: center; gap: 8px; padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bank-hm-mv b { font-size: var(--type-body, .875rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bank-hm-px { font-size: var(--type-body, .875rem); font-variant-numeric: tabular-nums; text-align: right; }
+.bank-hm-mv small { font-size: var(--type-small, .75rem); color: var(--bank-ink-soft, #6B7894); text-align: right; white-space: nowrap; }
+.bank-hm-empty { flex: 1 1 auto; margin: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-size: var(--type-small, .75rem); color: var(--bank-ink-soft, #6B7894); }
+/* 電腦：側欄多了「投資首頁」，其他不變；卡高壹屏放得下 */
+@media (min-width: 761px) and (min-height: 501px) {
+  .bank-page-home .bank-stage { padding-bottom: 2px; }
+}
+/* 手機直拿：直排；總值圖併進帳戶結餘；頁籤六顆壹排（錢包切換、淨值在上壹排） */
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn { font-size: var(--type-body, .875rem); }
+  .bank-hm { display: flex; flex-direction: column; gap: 10px; }
+  .bank-hm-card { flex: none; padding: 10px 12px; }
+  .bank-hm-card.chart { display: none; }
+  .bank-hm-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .bank-hm-tiles > div { min-width: 0; padding: 5px 8px; border: 1px solid rgba(214, 178, 94, .3); border-radius: 8px; background: rgba(255, 255, 255, .04); display: flex; flex-direction: column; }
+  .bank-hm-tiles span { font-size: var(--type-tiny, .6875rem); color: var(--bank-mute, #A9B4C8); white-space: nowrap; }
+  .bank-hm-tiles b { font-size: var(--type-body, .875rem); color: #FFFFFF; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bank-hm-rows li.t { display: none; }
+  .bank-hm-rows li { padding: 2px 2px; font-size: var(--type-small, .75rem); }
+  .bank-hm-chartin { display: block; }
+  .bank-hm-chartin .bank-hm-plotbox { min-height: 104px; }
+  .bank-hm-big { font-size: 1.5rem; } /* 字級略過：手機上主角略小 */
+  .bank-hm-card.bal > footer { min-height: 36px; }
+  .bank-hm-pbody { gap: 12px; }
+  .bank-hm-donut { width: 104px; height: 104px; }
+  .bank-hm-mv button { min-height: 46px; }
+  .bank-hm-plotbox { min-height: 100px; }
+}
