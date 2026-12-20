@@ -171,6 +171,11 @@ check("借款額度上限 ≤ 莊家壹開始的錢（壹個人借光不會讓�
       const B = C.bankSplit || {}, E = C.econ;
       check("博物館資金回補：refillPct 0～100；tightAt < refillTo ≤ 起始的兩倍；打折的底 freezeKeep 1～100", B.refillPct >= 0 && B.refillPct <= 100 && E.tightAt > 0 && E.tightAt < B.refillTo && B.refillTo <= 2 * E.budgetStart && E.freezeKeep >= 1 && E.freezeKeep <= 100, `refillPct ${B.refillPct}%、tightAt ${E.tightAt}、refillTo ${B.refillTo}、freezeKeep ${E.freezeKeep}%`);
     }
+    { // 12-20（決定 0205）：對世界的效果 ＝ 收手算全部、爆掉算爆掉前那筆的 bustWorld%。以前爆掉算 0，拚得越多反而把市場往下推
+      const wv = (t, stop) => { let p = t.p1 / 100, a = t.a1, s = 0; for (let k = 2; k <= stop; k++) { const q = Math.max(5, Math.min(95, t.q[k - 2] + (t.perk === "top" && k === K.stages ? +t.topOdds || 0 : 0))) / 100; s += p * (1 - q) * a * (+K.bustWorld || 0) / 100; p *= q; a = Math.min(K.runCap, Math.floor(a * (t.perk === "top" && k === K.stages ? t.topMult : t.mult))); } return p * a + s; };
+      const w1 = K.tiers.map(t => wv(t, 1)), w2 = K.tiers.map(t => wv(t, 2)), w5 = K.tiers.map(t => wv(t, K.stages)), avg = x => x.reduce((s, v) => s + v, 0) / x.length, mid = K.push.mid;
+      check("拚經濟卡：有追加的，平均對世界的效果比第壹關就收多，而且平均不會把市場往下推（> push.mid）；第壹關就收平均也不往下推", K.tiers.every((t, i) => w2[i] > w1[i] && w5[i] > w1[i] && w2[i] > mid && w5[i] > mid) && avg(w1) >= mid, `第 1 關 ${w1.map(fmt).join("、")}；第 2 關 ${w2.map(fmt).join("、")}；拚到底 ${w5.map(fmt).join("、")}；中間 ${fmt(mid)}`);
+    }
     check("拚經濟卡：每關成功率 ≤ 95%、單次撥款上限 ≤ 博物館資金起始的 5%", K.tiers.every(t => t.p1 <= 95 && t.q.length >= K.stages - 1 && t.q.every(q => q <= 95)) && K.runCap <= E.budgetStart * 0.05, `runCap ${fmt(K.runCap)}`);
     check("拚經濟卡：失敗沉到海底的上限跟舊的壹樣（油水壹天最多不變）", K.sinkR <= E.winAbove, `sinkR ${K.sinkR}、舊的失敗最多 r=${E.winAbove}`);
     check("拚經濟卡：推市場景氣壹天最多 ≤ 0.1、壹週好壞推共同因子 ≤ 0.05、往下推至少 3 人", K.push.max <= 0.1 && K.week.cPush <= 0.05 && K.push.downPeople >= 3 && K.week.good > K.week.bad, `push ${K.push.max}、cPush ${K.week.cPush}、downPeople ${K.push.downPeople}`);
