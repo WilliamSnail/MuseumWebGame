@@ -64,6 +64,9 @@ function briefText({ ledger, G, date, p, ticRows = [], reads = {}, due = "" }) {
     asList(sc.must).forEach(m => B(`    ${m.where}：${m.text}${m.see ? `　see（抄進 understand）：${m.see}` : ""}`));
     asList(sc.san).forEach(m => B(`    理智（${m.where}）：${m.spec}　${m.why || ""}`));
     if (sc.free) B(`  你補的：${sc.free}`);
+    require("../story/read_check.cjs").seeToCopy(script, n).forEach(r => B(`  ★「${r.see}」這句除了房間，今天的公佈欄或書也要照抄壹次：d${r.day} 讀懂要引用它（會擋）`));
+    const plan = String(x.dayPlan && x.dayPlan[d] || ""), at = plan.indexOf("【"); // 劇本定稿後才加的交代寫在 dayPlan 的【】裡
+    if (at >= 0) plan.slice(at).split("　").filter(t => !t.startsWith("【看懂出處")).forEach(t => B(`  另外要放：${t}（公佈欄一天合起來最多 ${require("./week_check.cjs").LIMITS.board} 字，放不下就放書）`));
     if (n === 3 && x.relic) B(`  館藏日：${x.relic}`);
     if (script.choice && asList(sc.must).some(m => m && m.where === "讀懂")) B(`  收尾的選擇（原樣放進 understand 的 choice）：${JSON.stringify(script.choice)}`);
   } else B("  ★今天沒有劇本：不要自己寫，照 steps.md 第五節。");

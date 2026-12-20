@@ -150,6 +150,8 @@ function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   if (isObj(wk) && hasPlaceholder(Object.assign({}, wk, { answer: undefined }))) E.push(`${p.week}/week.json 還有「${CONTENT_PLACEHOLDER}」（day:new 的週骨架留的記號）：全部換成真的內容`);
   if (hasPlaceholder(day)) E.push(`${f} 還有「${CONTENT_PLACEHOLDER}」（day:new 的骨架留的記號）：全部換成真的內容`);
   if (pepeMissing(p.week, day, n)) E.push(`${f}：今天整天沒有佩佩的東西（決定 0192，W52 起每天至少壹樣：佩佩、蹲、帽子、瓜子、躺平…）`);
+  const { adds, understand, ...outside } = day, outText = JSON.stringify(outside).replace(/\[\[([^|\]]+)\|[^\]]+\]\]/g, "$1");
+  require("../story/read_check.cjs").seeToCopy(ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[p.week] && ledger.extend.weeks[p.week].script, n).filter(r => !outText.includes(r.see)).forEach(r => E.push(`${f}：「${r.see}」只放在房間，公佈欄或書也要照抄壹次（d${r.day} 讀懂要引用它）`));
   if (!g.clue) E.push(`${f}：今天沒有任何 clue（每天至少壹條，放在書、房間或今日特展）`);
   if (!g.svg) E.push(`${f}：今日特展沒有用 svg 畫的新圖（每天至少 1 幅）`);
   if (!g.market && !p.market.weekend && !opts.allowNoMarket) E.push(`${f}：平日要有 market（世界股市新聞 3 則）；真的沒有合適的，加 --allow-no-market 並在 PR 說明寫原因`);

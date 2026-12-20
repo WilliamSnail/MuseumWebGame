@@ -167,6 +167,15 @@ function checkBooks({ books, understand, reads }) {
 // 房間的線索只有當天進那間才看得到；漏看的人補不回，看懂翻的那一句也要放進公佈欄、書、前情或特展（12-18 劇情審查）
 const ROOM_ONLY = "see 的出處只在房間：漏看那天的人補不回，公佈欄、書、前情或特展也要帶這一句";
 // 這條規矩加之前就定稿的劇本：必寫句不改（改了要重讀），寫每日檔時把那句也放進公佈欄或書，checkWeeks 會查
+// 第 n 天的房間必寫句裡，哪幾句是之後讀懂要引用（see）的，而且這週到那天為止的其他必寫句都沒帶到：當天也要放進房間以外的地方，不然收線那天才被擋（12-20 試排 W52 找到）
+function seeToCopy(script, n) {
+  const out = [], must = k => (script && script["d" + k] && Array.isArray(script["d" + k].must) ? script["d" + k].must : []).filter(m => m && m.text);
+  for (let k = n; k <= 7; k++) must(k).filter(m => m.where === "讀懂" && m.see).forEach(m => {
+    const has = (t, room) => [1, 2, 3, 4, 5, 6, 7].filter(q => q <= k).find(q => must(q).some(x => (x.where === "房間") === room && x.where !== "讀懂" && plain(x.text).includes(m.see)));
+    if (has(m.see, true) === n && !has(m.see, false)) out.push({ see: m.see, day: k });
+  });
+  return out;
+}
 const ROOM_ONLY_OK = { "2026-W52": "12-18 以前定稿；d1 那句寫每日檔時也放公佈欄", "2026-W53": "12-18 以前定稿、等三幕重排；d1 那句寫每日檔時也放公佈欄" };
 function checkWeeks(files) {
   const errors = [], weeks = {};
@@ -414,7 +423,7 @@ function scriptRecord(week, file, round, pairs) {
   return { errors: scriptReadErrors(s), apply: writeDraft(week, file, s) };
 }
 
-module.exports = { DAY_FLOOR_ROUND, DAY_FLOOR, DAY_FLOOR_SLACK, GAME_WORDS, gameWord, gameWordsAll, DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor, selfcheckErrors, TEMPLATE_FROM, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
+module.exports = { DAY_FLOOR_ROUND, DAY_FLOOR, DAY_FLOOR_SLACK, GAME_WORDS, gameWord, gameWordsAll, DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor, selfcheckErrors, TEMPLATE_FROM, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, seeToCopy, checkScript, checkAll };
 if (require.main === module) {
   const argv = process.argv.slice(2), mode = argv[0];
   if (mode === "--packet") console.log("題本：" + packet(argv.slice(1)));

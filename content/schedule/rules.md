@@ -149,7 +149,7 @@
 5. **玩家不一定拿齊**：錯過的週，書補讀得到，房間和畫補不到。所以 `need` 裡至少放一條書的線索。
 6. **答案不能提早寫出來**：`text` 只在收線那天出現，之前只留線索。`closeBy` 過了還沒 `closed`，`npm test` 會警告。
 
-**揭露日**（帳本 `revealBeats` 有排到這週才有；W48～W53 放哪天照 `extend.weeks.<週>.dayPlan`，其他週的排法看 `steps.md` 第一節「揭露週檢查」和 `docs/規劃/劇情/劇情揭露節奏.md`）：
+**揭露日**（帳本 `revealBeats` 有排到這週才有；放哪天照劇本和 `weeks.<週>.beat`）：
 
 - 照那一筆的 `detail` 寫，`channels` 標 `clue` 的地方加 `clue`。只說「看到了什麼」，不說「為什麼」「所以」；跟謎底連續 6 個字一樣會擋。標 `concrete` 的可以給一個稱呼或一點原因，照 `safe` 寫的界線。
 - 不寫總數（例如別的館有幾間），劇情角色不露臉。揭露穿這週的新聞和場面出現，不能因為新聞換掉揭露。
@@ -485,7 +485,7 @@ npm run world:card -- clear --week 2026-W52 --day 3   # 寫不滿就整個拿掉
 - 必寫句的地方是「幕」：寫進 `dN.json` 的 `scene.beats`，照順序一句一個 `text`。寫成「［甲］［乙］」的那句是問題，寫成一個 `ask`（選項照括號裡的字和順序），不要當成一句字。`record`、`again`、`plate`、`duty`、`until`、`show` 照那天的 `free`（格式看 `content/README.md`「幕」）。
 - `script` 有 `choice`（二選一）的那週，讀懂那天把它原樣放進那條 `understand` 的 `choice`。
 - 你做的是 `free` 列的細節：其他書頁、交代人台詞、畫、market、梗。
-- **到了那天還沒有劇本**：不能跳過讀者試讀。先照 `docs/規劃/劇情/README.md`「寫劇本的流程」寫好、讀滿三輪，再寫當天。叫不動讀者就不要自己寫當天，照 `steps.md` 第五節走備援，開 Issue。分數照實用 `--script-record` 記；`--approve` 只有翊文、Yuga 能跑。
+- **到了那天還沒有劇本**：排程不自己寫劇本，照 `steps.md` 第五節走備援，開 Issue。分數照實用 `--script-record` 記；`--approve` 只有翊文、Yuga 能跑。
 
 **時事**（搭得上才進劇情，決定 0204）：
 

@@ -239,7 +239,7 @@ function format(p) {
     B(`  結論：${x.conclusion}　線索：${asList(x.clues).map(c => c.where + "—" + c.what).join("；")}`);
     B("  每天寫完自問：玩家手上至少有三個能往下追的方向（書、房間、特展、公佈欄、交代人、地下各算一個）？不到就補");
     ["dread", "cost", "pepe", "horror"].forEach(k => { const f = x[k]; if (f) B(`  四問 ${k}（${f.day}，${f.where}）：${f.what}${f.san ? "　理智 " + f.san : ""}`); });
-    B("  寫完自問：恐懼、代價、佩佩、嚇人的展品，四件都做了嗎？（排程說明 一、第 2 點 0a）");
+    B("  寫完自問：恐懼、代價、佩佩、嚇人的展品，四件都做了嗎？（steps.md 第一節第 2 點「四問」）");
     asList(p.arcSteps).forEach(a => B(`  支線這週要走「${a.name}」（這週挑一天放一句）：${a.step}`));
     if (asList(x.lines).length) B(`  這週要收的線（總表 extend.collect；npm run ledger -- get extend.collect.rows 看每條的四問）：${asList(x.lines).join("、")}`);
     const hasScript = isObj(x.script); // 有劇本就只照劇本：舊的排法不印（決定 0203）
@@ -250,9 +250,9 @@ function format(p) {
     if (sc) { B(""); B(`【今天有寫好的劇本（決定 0156）：場景照走、必寫句原樣放，你只補細節和時事；day:check --strict 會查】`); if (sc.because) B(`  為什麼會發生：${sc.because}`); B(`  場景：${sc.scene}`); asList(sc.must).forEach(m => B(`  必寫（${m.where}）：${m.text}`)); asList(sc.san).forEach(m => B(`  理智（${m.where}）：${m.spec}　${m.why || ""}`)); if (sc.free) B(`  你補的：${sc.free}`); }
     if (x.relic) B(`  原味（決定看 世界擴展準則〈原味〉）：${x.relic}`);
     if (!hasScript && x.note) B(`  注意：${x.note}`);
-    B("  規矩：只用審過的旁證、不自己加；壹週放壹天；放了在 weeks.<週>.ties 記壹行（排程說明 一、第 2 點）");
+    B("  規矩：只用審過的旁證、不自己加；壹週放壹天；放了在 weeks.<週>.ties 記壹行（steps.md 第一節第 2 點）");
   }
-  if (p.unit) { B(""); B(`【兩週壹段】第 ${p.unit.no} 段「${p.unit.title}」的第 ${p.unit.which} 週（${p.extend ? "延伸週：不分揭露週／回聲週；只有壹項照做：週日（d7）做這壹段的進展（地圖亮壹塊、主線章節書、NPC 日報壹句）" : p.unit.which === 1 ? "揭露週" : "回聲週：週日要做這壹段的進展（地圖亮壹塊、主線書多壹頁、NPC 日報壹句）"}）；地圖這段要亮：${p.unit.map.join("、") || "（無）"}（資料寫進 content/map/館外.json，揭露當天才寫）`); }
+  if (p.unit) { B(""); B(`【兩週壹段】第 ${p.unit.no} 段「${p.unit.title}」的第 ${p.unit.which} 週（${p.extend ? "延伸週：不分揭露週／回聲週；照做兩樣：帳本寫 unit、unitRole；第 2 週的週日做這壹段的進展（主線章節書）" : p.unit.which === 1 ? "揭露週" : "回聲週：週日要做這壹段的進展（地圖亮壹塊、主線書多壹頁、NPC 日報壹句）"}）；地圖這段要亮：${p.unit.map.join("、") || "（無）"}（每個點照 world.mapPlan 的日期，那天才寫進 content/map/館外.json）`); }
   if (p.chapters.length) { B(""); B("【季節線】"); p.chapters.forEach(c => B(`  ${c.line}「${c.title}」：${c.written ? "已放（" + c.written + "）" : "★還沒放書，這週某壹天放，放了把 written 填書的 id"}`)); }
   if (p.isMonday) {
     B(""); B("【週一要排的（week.json）】");
