@@ -27,6 +27,7 @@ import { casNum, casRoundView } from "../shared/casino/core.js";
 import { casPoolDay, casPoolEnsure, casPoolTake, casPoolView, casNetWorth } from "../shared/bank/core.js";
 import { casAchCheck, casCultureFund, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casBorrow, casRelief, casLoanTakeNotes, casSignWeekChips, casTaskChips, casSetTitle, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
 import { casCfMark, casCfStart, casCfView } from "../shared/casino/cashflow.js";
+import { casNetMark, casNetView } from "../shared/bank/net_hist.js";
 import { casCultureGift, casGiftWho, casRepay, casRepayPart, casLoanSplit, casLoanToHouse, casWorkStart, casWorkCheer, casWorkEnd, casWorkView, casMustWork, casWorkMeet, casWorkPublic } from "../shared/bank/loan.js";
 import { CAS_LIVE, CAS_TEXT } from "../shared/casino/text.js";
 import { casWkSync, casWkView } from "../shared/casino/week.js";
@@ -38,7 +39,7 @@ import { titlePublish } from "../shared/core/titles.js";
 import { casCellarFind } from "../shared/casino/find.js";
 import { casBookDiff, casBookGap, casBookOpening, casBookOpeningNext, casBookSnap } from "../shared/casino/book.js";
 import { CAS_FLOW_UNIT, casBooksView, casFlowHub, casFlowLed0, casReportView } from "../shared/casino/report.js";
-import { casGdpExt, casGdpIndex, casGdpOf } from "../shared/casino/gdp.js";
+import { casGdpHistAdd, casGdpExt, casGdpIndex, casGdpOf } from "../shared/casino/gdp.js";
 import { ECONOMY } from "../shared/economy_data.js";
 import { DAY_DATA } from "../shared/day_data.js";
 import { casTicketClaimKeys } from "../shared/casino/ticket.js";
@@ -214,6 +215,7 @@ export async function playCore(me, email, opts, fn) {
         put(tx, walletRef(a.uid), ow);
         if (ow.cp && ow.cp.lead) { tx.set(db().doc(`copyLeads/${a.uid}`), casCopySnap(ow, ctx.house, a.nick || "", day)); }
       }
+      casNetMark(ctx.w, casNetWorth(ctx.w, ctx.house), day); // 今天的淨值（投資首頁，12-20）：寫之前照最後的樣子記
       put(tx, walletRef(me.uid), ctx.w);
       put(tx, houseRef(), ctx.house);
       if (ctx.roundDirty || !rs.exists) { if (ctx.round) put(tx, roundRef(me.uid), ctx.round); }
@@ -330,6 +332,7 @@ export const shape = (ctx, extra) => {
   hall.fxa = casFxaView(ctx.w, ctx.house, ctx.day, ctx.t); // 外資帳戶（決定 0177）；開關關著是 null
   hall.gs = gsView(ctx.w, ctx.house, ctx.day, ctx.t); // 世界集團的股票：價格、指數、我的持股（決定 0121）
   hall.cashflow = casCfView(ctx.w, ctx.day); // 金流帳本（12-11）：這個人自己的收支
+  hall.netHist = casNetView(ctx.w, hall.net, ctx.day); // 每天的淨值（投資首頁，12-20）
   hall.flow = casFlowHub(ctx.house, ctx.day); // 金流頁籤（11-17）：今天 05:00 起各條線的流量
   if (hall && hall.stocks) Object.assign(hall.stocks, { lev: lev.lev, positions: lev.positions, credit: lev.credit, trades: lev.trades, levCap: lev.levCap });
   return Object.assign({ ok: true, wallet: casWalletView(ctx.w, ctx.day, ctx.house), wk: casWkView(ctx.w, ctx.day), wkNew: sync.newItems, wkDone: sync.completed,
@@ -497,10 +500,20 @@ async function reportSnap(day) {
 }
 // 景氣、昨天館外來客等寫回莊家（銀行財報頁讀 house.econ）。冪等：今天已經寫好就不動。日報文件別人先建了（ref.create 沒成功）、或這個實例重開，都要補寫，不然財報會停在前壹天
 let ECON_DONE = "";
+// 以前的日報裡每天的 GDP：莊家還沒有走勢（第壹次）才讀最近 14 份（跟 casReport 讀的壹樣多），之後每天只接壹筆。日報結算的是前壹天，日子記前壹天。讀不到就從今天開始
+async function gdpHistOld(day) {
+  try {
+    const h = parse(await houseRef().get());
+    if (h && h.econ && Array.isArray(h.econ.hist) && h.econ.hist.length) return [];
+    const q = await db().collection("casinoReport").where("day", "<", day).orderBy("day", "desc").limit(14).get();
+    return q.docs.map(s => JSON.parse(s.data().data)).filter(o => o.index && Number.isFinite(o.index.perDay)).map(o => [new Date(Date.parse(o.day + "T00:00:00Z") - 86400000).toISOString().slice(0, 10), o.index.perDay]);
+  } catch (e) { console.warn("gdpHistOld", e && e.message); return []; }
+}
 async function writeEcon(doc, day) {
   if (ECON_DONE === day) return;
   const sec = await twSecret();
   const fxDoc = casFxaOn() ? await stocksFx() : null; // 館方投資的快照、池子淨值照即時匯率（決定 0177）
+  const gdpOld = await gdpHistOld(day);
   await db().runTransaction(async tx => {
     const hs = await tx.get(houseRef()), h = casHouseFix(parse(hs), null).house, yd = new Date(Date.parse(day + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
     if (h.econ && h.econ.day === day && h.econ.ext && h.econ.ext.day === yd && h.econ.world && h.econ.books && h.econ.led0) return; // 今天已經寫好了（日報別人先建、這個實例第壹次看到時才會走到這裡）
@@ -517,7 +530,8 @@ async function writeEcon(doc, day) {
     const top = ["food", "bjHands", "econWin", "ticketPeople"].map(k => ({ key: k, n: A[k] || 0 })).sort((a, b) => b.n - a.n)[0];
     h.invPub = casInvestPublic(h, day); // 銀行財報頁的館方投資（延遲壹天：日報產生那壹刻的快照，整天不變）
     h.econ = { yoy: doc.ext && doc.ext.ok ? doc.ext.yoy : 0, b: doc.index.b, bIn: doc.index.bIn, bExt: doc.index.bExt, label: doc.index.label, day,
-      perDay: doc.index.perDay, g: doc.index.g, ext: casNpcExt(N), world: whCard(h, day), books: casBooksView(doc), led0: casFlowLed0(doc.snap), rows, top: top && top.n > 0 ? top : null, frozen: h.budget <= 0 };
+      perDay: doc.index.perDay, g: doc.index.g, ext: casNpcExt(N), world: whCard(h, day), books: casBooksView(doc), led0: casFlowLed0(doc.snap), rows, top: top && top.n > 0 ? top : null, frozen: h.budget <= 0,
+      hist: casGdpHistAdd(gdpOld, (h.econ && h.econ.hist) || [], [[yd, doc.index.perDay]]) }; // 館內 GDP 的走勢（投資首頁，12-20）
     if (doc.snap && doc.snap.poolNws) casPoolDay(h, day, doc.snap.poolNws); // 決定 0132：池子水位每天壹次
     put(tx, houseRef(), h);
   });

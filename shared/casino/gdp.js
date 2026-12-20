@@ -94,6 +94,14 @@ export function casFxPolicy(house, day, kind) {
 // 政策的白話（日報和拚經濟的畫面用）
 export const CAS_FX_TEXT = { tourism: "門票多一成", cellar: "地下撿到的籌碼多一成", grant: "拚經濟的撥款多一成", tighten: "拚經濟的撥款少一成，博物館資金少花一些" };
 
+// 館內 GDP 的走勢（投資首頁，翊文 12-20）：house.econ.hist ＝ [[日子, 那天的 GDP], …]，舊的在前，同壹天以新的為準，最多 CAS_GDP_HIST 天
+export const CAS_GDP_HIST = 30;
+export function casGdpHistAdd(...lists) {
+  const by = {};
+  for (const r of lists.flat()) if (Array.isArray(r) && /^\d{4}-\d{2}-\d{2}$/.test(r[0]) && Number.isFinite(r[1])) by[r[0]] = Math.floor(r[1]);
+  return Object.keys(by).sort().slice(-CAS_GDP_HIST).map(d => [d, by[d]]);
+}
+
 // ---------- 銀行廳的「財報」頁（11-14，翊文：「接著做: 股票、財報」） ----------
 // 資料是日報產生時寫進莊家的 house.econ（b、perDay、g、rows…），這裡只整理成畫面要的格式。
 // 回傳 null＝還沒有第壹份日報，畫面會寫「即將開放」。
@@ -103,7 +111,7 @@ export function casBankEcon(house) {
   if (!e || typeof e !== "object" || !e.day) return null;
   const idx = gdClamp(+e.b || 0, -1, 1);
   const rows = (Array.isArray(e.rows) ? e.rows : []).filter(r => Array.isArray(r) && r.length === 2).map(r => [String(r[0]), String(r[1])]);
-  return { gdp: gdNz(e.perDay), growth: typeof e.g === "number" && isFinite(e.g) ? e.g : 0, idx, news: casEconNews(e), report: rows, ext: e.ext && typeof e.ext === "object" ? e.ext : null, world: e.world && typeof e.world === "object" ? e.world : null, books: e.books && typeof e.books === "object" ? e.books : null };
+  return { gdp: gdNz(e.perDay), growth: typeof e.g === "number" && isFinite(e.g) ? e.g : 0, idx, news: casEconNews(e), report: rows, ext: e.ext && typeof e.ext === "object" ? e.ext : null, world: e.world && typeof e.world === "object" ? e.world : null, books: e.books && typeof e.books === "object" ? e.books : null, hist: casGdpHistAdd(Array.isArray(e.hist) ? e.hist : []).map(([d, gdp]) => ({ d, gdp })) };
 }
 // 今天的壹句新聞：照景氣、昨天最熱鬧的那件事、博物館資金的狀況挑。純函式，不抽亂數（每個人看到的壹樣）
 export function casEconNews(e) {
