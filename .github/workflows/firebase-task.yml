@@ -12,9 +12,9 @@ on:
         description: 要做什麼
         required: true
         type: choice
-        options: [stats, invite, admin-on, admin-off, disable, enable, stock-reroll, house-ledger, stock-status, econ-status, stock-tw-peg, house-size, fn-errors, world-status, player-invest, copy-status, invest-status, client-errors, advisor-rules-mail, digest-now, fxa-audit, daily-audit, fn-latency, fund-say-clear, budget-history]
+        options: [stats, invite, admin-on, admin-off, disable, enable, stock-reroll, house-ledger, stock-status, econ-status, stock-tw-peg, house-size, fn-errors, world-status, player-invest, copy-status, invest-status, client-errors, advisor-rules-mail, digest-now, fxa-audit, daily-audit, fn-latency, fund-say-clear, budget-history, real-check]
       email:
-        description: Gmail（stats、stock-reroll、house-ledger、stock-status、econ-status、stock-tw-peg、house-size、fn-errors、world-status、client-errors、advisor-rules-mail、digest-now、fxa-audit、daily-audit、fn-latency 不用填）
+        description: Gmail（stats、stock-reroll、house-ledger、stock-status、econ-status、stock-tw-peg、house-size、fn-errors、world-status、client-errors、advisor-rules-mail、digest-now、fxa-audit、daily-audit、fn-latency、real-check 不用填）
         required: false
       name:
         description: 名字（邀請時可以填；player-invest、copy-status、fund-say-clear 填館友暱稱；fxa-audit 搬家後填上次的 base:股數,市值；fn-latency 可以填天數 1～30，空著是 7；budget-history 可以填天數 1～60，空著是 30）
@@ -44,3 +44,18 @@ jobs:
       - name: 刪掉暫存的金鑰
         if: always()
         run: rm -f "$RUNNER_TEMP/sa.json"
+      # real-check（tools/check/real_check.cjs）：上壹步只讀、把資料存在這台機器的暫存檔；這裡沒有金鑰，只連這台機器上的模擬器
+      - if: inputs.action == 'real-check'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: 裝模擬器
+        if: inputs.action == 'real-check'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: 做這個動作（模擬器，不帶金鑰）
+        if: inputs.action == 'real-check'
+        run: node tools/check/real_check.cjs exec "$RUNNER_TEMP/real.json"
+      - name: 刪掉真資料暫存檔
+        if: always()
+        run: rm -f "$RUNNER_TEMP/real.json"

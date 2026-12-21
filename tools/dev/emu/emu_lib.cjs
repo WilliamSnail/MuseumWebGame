@@ -35,4 +35,16 @@ async function asUser(set, name) {
   await callFn(set, "join", { nick: name }, token);
   return { token, uid, call: (fn, data) => callFn(set, fn, data || {}, token) };
 }
-module.exports = { ports, idOf, emailOf, post, login, callFn, asUser };
+// 模擬器要 Java 21：回傳帶得到 java 的環境變數（PATH 找不到時，試 Windows 上 Eclipse Adoptium 裝的位置）。找不到就印怎麼裝、結束（npm run emulators、real_check 共用）
+function javaEnv() {
+  const { spawnSync } = require("../child.cjs"), fs = require("fs"), path = require("path");
+  const env = { ...process.env }, has = e => spawnSync("java", ["-version"], { env: e }).status === 0;
+  if (!has(env) && process.platform === "win32") {
+    const base = "C:\\Program Files\\Eclipse Adoptium";
+    const jdk = fs.existsSync(base) && fs.readdirSync(base).filter(d => d.startsWith("jdk-21")).sort().pop();
+    if (jdk) { env.JAVA_HOME = path.join(base, jdk); env.PATH = path.join(env.JAVA_HOME, "bin") + path.delimiter + (env.PATH || env.Path || ""); env.Path = env.PATH; }
+  }
+  if (!has(env)) { console.error("找不到 Java。Firebase 模擬器要 Java 21：Windows 可以用 winget install --id EclipseAdoptium.Temurin.21.JDK -e"); process.exit(1); }
+  return env;
+}
+module.exports = { javaEnv, ports, idOf, emailOf, post, login, callFn, asUser };
