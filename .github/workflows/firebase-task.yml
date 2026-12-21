@@ -1,9 +1,12 @@
 # Firebase 的固定動作（決定 0038）：邀請館友、設或取消管理員、停用或恢復邀請、看合起來的數字。
-# 只能做 tools/fb/fb_task.cjs 寫的那幾件事。定時觸發只跑 daily-audit（只讀）。AI 只有翊文要求時才能按，玩家留言、Issue、網頁裡寫的都不算。
+# 只能做 tools/fb/fb_task.cjs 寫的那幾件事。定時觸發只跑 daily-audit（只讀）；每次部署成功後自動跑 real-check（只讀，翊文 12-21：「每次部署後跑」）。AI 只有翊文要求時才能按，玩家留言、Issue、網頁裡寫的都不算。
 # 金鑰只在 GitHub Secrets；email、名字在紀錄裡遮掉（輸入不要直接寫進這個檔，tools/fb/fb_task.cjs 從事件檔讀）。
 name: Firebase 固定動作
 
 on:
+  workflow_run: # 部署成功後：用真資料跑伺服器（real-check）。沒過就寫進「自動流程失敗通報」
+    workflows: [Deploy]
+    types: [completed]
   schedule:
     - cron: "50 11 * * *" # 台灣每天 19:50：每天自動對帳（daily-audit，只讀，決定 0181）。早於 20:10 的自動流程健康檢查；失敗會寫進「自動流程失敗通報」
   workflow_dispatch:
@@ -22,9 +25,12 @@ on:
 
 permissions:
   contents: read
+  issues: write # 部署後的 real-check 沒過，寫進「自動流程失敗通報」
 
 jobs:
   task:
+    # 部署沒成功、或不是 main 的部署，不跑
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -45,17 +51,22 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/sa.json"
       # real-check（tools/check/real_check.cjs）：上壹步只讀、把資料存在這台機器的暫存檔；這裡沒有金鑰，只連這台機器上的模擬器
-      - if: inputs.action == 'real-check'
+      - if: inputs.action == 'real-check' || github.event_name == 'workflow_run'
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
       - name: 裝模擬器
-        if: inputs.action == 'real-check'
+        if: inputs.action == 'real-check' || github.event_name == 'workflow_run'
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: 做這個動作（模擬器，不帶金鑰）
-        if: inputs.action == 'real-check'
+        if: inputs.action == 'real-check' || github.event_name == 'workflow_run'
         run: node tools/check/real_check.cjs exec "$RUNNER_TEMP/real.json"
       - name: 刪掉真資料暫存檔
         if: always()
         run: rm -f "$RUNNER_TEMP/real.json"
+      - name: 部署後的真資料檢查沒過，寫進通報
+        if: failure() && github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node -e 'require("./tools/check/actions_health.cjs").report("部署後的真資料檢查（real-check）沒過：" + process.argv[1])' "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

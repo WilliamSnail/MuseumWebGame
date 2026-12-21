@@ -70,7 +70,10 @@ async function pullFrom(db, file) { // tools/fb/fb_task.cjs 的 real-check 也�
   const out = {}, counts = [];
   const take = (name, docs) => { out[name] = Object.fromEntries(docs.map(d => [d.id, enc(d.data())])); counts.push(`${name} ${docs.length}`); };
   for (const name of WHOLE) take(name, (await db.collection(name).get()).docs);
-  for (const [name, n] of Object.entries(LATEST)) take(name, (await db.collection(name).orderBy("day", "desc").limit(n).get()).docs);
+  for (const [name, n] of Object.entries(LATEST)) { // 文件 id 是日期：照 id 取最新幾份（worldDays 沒有 day 欄位，12-21 用 orderBy("day") 抓到 0 份）
+    const refs = (await db.collection(name).listDocuments()).sort((a, b) => (a.id < b.id ? 1 : -1)).slice(0, n);
+    take(name, refs.length ? (await db.getAll(...refs)).filter(d => d.exists) : []);
+  }
   const ms = (await db.collection("members").get()).docs;
   out.members = Object.fromEntries(ms.map(d => [d.id, enc(Object.fromEntries(MEMBER_KEEP.filter(k => d.data()[k] != null).map(k => [k, d.data()[k]])))]));
   counts.push(`members ${ms.length}（只留暱稱、加入時間）`);

@@ -69,6 +69,7 @@ T("daily-audit：定時觸發沒有 inputs 就做 daily-audit；手動照 inputs
   assert.deepStrictEqual(T0.eventInputs({ schedule: "50 11 * * *" }), { action: "daily-audit" });
   assert.deepStrictEqual(T0.eventInputs({ inputs: { action: "stats" } }), { action: "stats" });
   assert.deepStrictEqual(T0.eventInputs({}), {});
+  assert.deepStrictEqual(T0.eventInputs({ workflow_run: { conclusion: "success" } }), { action: "real-check" }); // 部署完自動跑（12-21）
   assert.deepStrictEqual(T0.parseTask({ action: "daily-audit" }), { action: "daily-audit" });
   assert.strictEqual(T0.errorCount([{ severity: "WARNING" }, { severity: "DEFAULT" }, { severity: "ERROR" }, { severity: "CRITICAL" }]), 2);
   const yml = require("fs").readFileSync(require("path").join(__dirname, "..", "..", ".github", "workflows", "firebase-task.yml"), "utf8");
