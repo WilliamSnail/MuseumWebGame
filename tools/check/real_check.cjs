@@ -44,9 +44,9 @@ function badNumbers(v, at = "", out = new Set()) {
   else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) badNumbers(x, at ? at + "." + k : k, out);
   return out;
 }
-// 錯誤訊息遮掉 email、uid 樣子的字、館友暱稱（暱稱照長到短換，免得短的先換掉長的壹部分）
+// 錯誤訊息遮掉引號裡的字（JSON.parse 的錯會帶資料片段）、email、uid 樣子的字、館友暱稱（暱稱照長到短換，免得短的先換掉長的壹部分）
 function mask(s, nicks = []) {
-  let t = String(s == null ? "" : s).replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "某信箱").replace(/\b[A-Za-z0-9]{20,}\b/g, "某id");
+  let t = String(s == null ? "" : s).replace(/"[^"]*"|'[^']*'|`[^`]*`/g, "「…」").replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "某信箱").replace(/\b[A-Za-z0-9]{20,}\b/g, "某id");
   for (const n of nicks.filter(x => x && x.length >= 2).sort((a, b) => b.length - a.length)) t = t.split(n).join("某館友");
   return t;
 }
@@ -91,7 +91,8 @@ async function fake(file) {
 // ---------- run：只准連模擬器 ----------
 function emuOnly() {
   const host = String(process.env.FIRESTORE_EMULATOR_HOST || "");
-  if (!/^(127\.0\.0\.1|localhost):\d+$/.test(host)) throw new Error("run 只准連本機的模擬器（FIRESTORE_EMULATOR_HOST 要是 127.0.0.1:埠）");
+  const local = h => /^(127\.0\.0\.1|localhost):\d+$/.test(String(h || ""));
+  if (!local(host) || !local(process.env.FIREBASE_DATABASE_EMULATOR_HOST)) throw new Error("run 只准連本機的模擬器（FIRESTORE_EMULATOR_HOST、FIREBASE_DATABASE_EMULATOR_HOST 都要是 127.0.0.1:埠）");
   delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
   Object.assign(process.env, { GCLOUD_PROJECT: PROJECT, FUNCTIONS_EMULATOR: "true", FIREBASE_CONFIG: JSON.stringify({ projectId: PROJECT, databaseURL: `https://${PROJECT}.firebaseio.com` }) });
 }
@@ -106,7 +107,7 @@ function setClock(at) { clockOffset = at - RealDate.now(); global.Date = ShiftDa
 // 伺服器自己印的字先收起來（可能有暱稱），最後遮過才印前幾行
 function quiet() {
   const kept = [], orig = {};
-  for (const k of ["log", "info", "warn", "error"]) { orig[k] = console[k]; console[k] = (...a) => kept.push(k + " " + a.map(x => (x instanceof Error ? x.message : typeof x === "string" ? x : JSON.stringify(x))).join(" ")); }
+  for (const k of ["log", "info", "warn", "error"]) { orig[k] = console[k]; console[k] = (...a) => kept.push(k + " " + a.map(x => (x instanceof Error ? x.message : typeof x === "string" ? x : typeof x === "object" && x ? "{物件}" : String(x))).join(" ")); }
   return { kept, restore: () => Object.assign(console, orig) };
 }
 
@@ -133,10 +134,10 @@ async function run(file) {
   };
   const t0 = RealDate.now(), rounds = [{ name: "現在", at: t0 }, { name: "隔天 05:10（換日）", at: nextMorning(t0) }];
   let bad = 0;
-  for (const r of rounds) {
+  try { for (const r of rounds) {
     setClock(r.at);
     const before = await bookNow(), fails = [], q = quiet();
-    for (const w of order) {
+    try { for (const w of order) {
       const me = { uid: w.uid, nick: String((snap.members && snap.members[w.uid] && snap.members[w.uid].nick) || "") };
       try {
         const res = await core.playCore(me, null, {}, ctx => core.shape(ctx));
@@ -146,17 +147,15 @@ async function run(file) {
         const at = String(e && e.stack || "").split("\n").find(l => /functions[\\/]/.test(l)) || "";
         fails.push(`#${w.no} 丟出錯誤：${mask(e && e.message, nicks).slice(0, 160)}${at ? "（" + at.trim().replace(/^at /, "").replace(/.*?(functions[\\/])/, "$1").slice(0, 100) + "）" : ""}`);
       }
-    }
-    q.restore();
+    } } finally { q.restore(); }
     const after = await bookNow(), gap = book.casBookGap(after, book.casBookOpening(before));
     const day = new RealDate(r.at + 8 * 3600000).toISOString().slice(0, 16).replace("T", " ");
     console.log(`\n${r.name}（台灣 ${day}）：通過 ${order.length - fails.length}、沒過 ${fails.length}；全館的錢跑前跑後差 ${gap.toLocaleString("en-US")}${gap ? "（應該是 0）" : ""}`);
     fails.forEach(f => console.log("  " + f));
     const loud = q.kept.filter(l => /^(warn|error)/.test(l));
-    if (loud.length) { console.log(`  伺服器印了 ${loud.length} 行警告或錯誤（遮過，前 5 行）：`); loud.slice(0, 5).forEach(l => console.log("    " + mask(l, nicks).slice(0, 200))); }
+    if (loud.length) { console.log(`  伺服器印了 ${loud.length} 行警告或錯誤（遮過，前 5 行的開頭）：`); loud.slice(0, 5).forEach(l => console.log("    " + mask(l, nicks).slice(0, 80))); }
     bad += fails.length + (gap ? 1 : 0);
-  }
-  global.Date = RealDate;
+  } } finally { global.Date = RealDate; }
   const big = Buffer.byteLength((await db.doc("casinoHouse/main").get()).data()?.data || "");
   console.log(`\n莊家文件跑完後 ${(big / 1024).toFixed(1)} KB（上限 1024 KB）`);
   console.log(bad ? `\n✗ 有 ${bad} 個問題` : "\n✓ 真資料跑過，沒有問題");

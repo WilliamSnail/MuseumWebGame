@@ -22,6 +22,9 @@ T("遮掉 email、uid 樣子的字、暱稱（長的先換）", () => {
   const s = mask("小明明 和 小明 a.b+c@gmail.com uid abcdefghijklmnopqrstuvwxyz12", ["小明", "小明明", "a"]);
   assert.strictEqual(s, "某館友 和 某館友 某信箱 uid 某id");
 });
+T("引號裡的字遮掉（JSON.parse 的錯會帶資料）", () => {
+  assert.strictEqual(mask("\"小明有 300\" is not valid JSON"), "「…」 is not valid JSON");
+});
 T("下壹個台灣 05:10", () => {
   const tw = iso => Date.parse(iso + "+08:00");
   assert.strictEqual(nextMorning(tw("2026-12-21T14:00:00")), tw("2026-12-22T05:10:00"));
@@ -38,5 +41,7 @@ T("run 沒有模擬器不跑（不會連到正式站）", () => {
   assert.strictEqual(r.status, 1); assert.match(r.stderr, /只准連本機的模擬器/);
   const r2 = spawnSync(process.execPath, [path.join(__dirname, "..", "..", "tools", "check", "real_check.cjs"), "run", "nothing.json"], { env: Object.assign(env, { FIRESTORE_EMULATOR_HOST: "firestore.googleapis.com:443" }), encoding: "utf8" });
   assert.strictEqual(r2.status, 1); assert.match(r2.stderr, /只准連本機的模擬器/);
+  const r3 = spawnSync(process.execPath, [path.join(__dirname, "..", "..", "tools", "check", "real_check.cjs"), "run", "nothing.json"], { env: Object.assign({}, env, { FIRESTORE_EMULATOR_HOST: "127.0.0.1:8580", FIREBASE_DATABASE_EMULATOR_HOST: "" }), encoding: "utf8" });
+  assert.strictEqual(r3.status, 1); assert.match(r3.stderr, /只准連本機的模擬器/); // 即時資料庫沒指到模擬器也不跑
 });
 console.log(`真資料檢查：${pass} 過，${fail} 沒過`); process.exit(fail ? 1 : 0);
