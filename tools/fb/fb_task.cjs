@@ -48,10 +48,12 @@
 //                最後印這段時間的平均、每個來源合計。只印日期、數字和來源代號（12-18 翊文：「查清楚再調」，查拚經濟抽博物館資金的速度）。
 //   fn-latency   只讀：最近 N 天（名字欄填天數 1～30，空著是 7）每支函式的叫用次數、執行時間中位數和 p90、冷啟動次數和多花的時間（Cloud Logging；怎麼算在 tools/fb/fn_latency.cjs 檔頭）。
 //                什麼時候用：要決定合併函式、排程值不值得（12-06 翊文：「先做 1、2、4」）。只印函式名和數字。
+//   real-check   只讀：用真資料跑伺服器（tools/check/real_check.cjs，12-21 翊文：「測試改用真資料」）。這壹步只讀幾個集合存成 runner 的暫存檔；
+//                下壹步刪掉金鑰、開模擬器、替每個錢包跑銀行廳（現在、隔天換日）。只印通過幾個、哪裡壞（錢包用 #1、#2），不印名字、uid、email、錢包內容。
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
 
-const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history"];
+const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check"];
 
 // 只讀：函式的錯誤紀錄（見檔頭 fn-errors）。用同壹把金鑰拿 token 呼叫 Cloud Logging 的 entries:list
 async function fnErrors(cred, projectId, hours = 36) {
@@ -667,6 +669,7 @@ async function main() {
   if (task.action === "player-invest") { await playerInvest(db, task.name); return; }
   if (task.action === "invest-status") { await investStatus(db); return; }
   if (task.action === "budget-history") { await budgetHistory(db, task.days); return; }
+  if (task.action === "real-check") { await require("../check/real_check.cjs").pullFrom(db, path.join(process.env.RUNNER_TEMP || require("os").tmpdir(), "real.json")); return; }
   if (task.action === "client-errors") { await clientErrors(db); return; }
   if (task.action === "advisor-rules-mail") { await advisorRulesMail(db, FieldValue); return; }
   if (task.action === "digest-now") { await digestNow(db); return; }

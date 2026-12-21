@@ -12,7 +12,7 @@ const SNAP = path.join(__dirname, "..", "..", ".claude", "fb-snap");
 
 // 紀錄壹行「工作\t步驟\t時間 內容」：只留「做這個動作」那步的內容，拿掉顏色碼和 GitHub 的雜訊行
 function stepLines(log) {
-  return String(log).split("\n").map(l => l.split("\t")).filter(p => p.length >= 3 && p[1] === "做這個動作")
+  return String(log).split("\n").map(l => l.split("\t")).filter(p => p.length >= 3 && p[1].startsWith("做這個動作"))
     .map(p => p.slice(2).join("\t").replace(/^\S+ /, "").replace(/\x1b\[[0-9;]*m/g, ""))
     .filter(l => l.trim() && !/^(##\[|\[command\]|shell:|env:|\s+SA_JSON|GOOGLE_APPLICATION|printf )/.test(l.trimStart()));
 }

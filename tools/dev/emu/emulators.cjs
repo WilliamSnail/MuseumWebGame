@@ -5,33 +5,16 @@
 // - 開之前把 shared/ 複製進 functions/shared/（Functions 要 import 同一份規則）。
 // - 同時開好幾套（好幾個分支各測各的 Functions）：EMU_SET=1 npm run emulators，每個連接埠加 1000×EMU_SET、資料不存；
 //   網頁要連同一套：VITE_EMU_SET=1 npx vite --port 5190 --strictPort（web/src/core/firebase_config.js）。沒設就是原本那一套。
-const { spawnSync, spawn } = require("../child.cjs");
+const { spawn } = require("../child.cjs");
+const { javaEnv } = require("./emu_lib.cjs");
 const fs = require("fs"), path = require("path");
 
 const ROOT = path.join(__dirname, "..", "..", "..");
 const DATA = path.join(ROOT, ".firebase-data");
-const env = { ...process.env };
 // functions/discord/warm.js 有 top-level await：新版 Node 的 require() 載不了，firebase-tools 又只有 require 失敗成 ERR_REQUIRE_ESM 才改用 import。
 // 關掉 require(esm)，模擬器才載得起來（正式環境本來就用 import）。
+const env = javaEnv(); // 找 Java 21（emu_lib.cjs）；找不到就結束
 env.NODE_OPTIONS = [env.NODE_OPTIONS, "--no-experimental-require-module"].filter(Boolean).join(" ");
-
-function hasJava(e) {
-  const r = spawnSync("java", ["-version"], { env: e });
-  return r.status === 0;
-}
-if (!hasJava(env) && process.platform === "win32") {
-  const base = "C:\\Program Files\\Eclipse Adoptium";
-  const jdk = fs.existsSync(base) && fs.readdirSync(base).filter(d => d.startsWith("jdk-21")).sort().pop();
-  if (jdk) {
-    env.JAVA_HOME = path.join(base, jdk);
-    env.PATH = path.join(env.JAVA_HOME, "bin") + path.delimiter + (env.PATH || env.Path || "");
-    env.Path = env.PATH;
-  }
-}
-if (!hasJava(env)) {
-  console.error("找不到 Java。Firebase 模擬器要 Java 21：Windows 可以用 winget install --id EclipseAdoptium.Temurin.21.JDK -e");
-  process.exit(1);
-}
 
 require("../../release/copy_shared.cjs");
 

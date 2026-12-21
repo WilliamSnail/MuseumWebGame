@@ -198,6 +198,7 @@ const STEPS = [
   ["functions 用到的名字都有 import（11-15：casino.js 少 import NUM，日報每天 ReferenceError）", ["test/tools/functions_imports.test.cjs"]],
   ["Discord 每天 20:00 的更新彙整（今天的館方公告、分段、長度上限，11-15）", ["test/discord/discord_digest.test.cjs"]],
   ["npm run fb：按固定動作、存結果、跟上次比（11-15）", ["test/tools/fb_run.test.cjs"]],
+  ["真資料檢查的小零件、只准連模擬器（12-21）", ["test/tools/real_check.test.cjs"]],
   ["Firebase 的固定動作", ["test/tools/fb_task.test.cjs"]],
   ["外資帳戶的正式站只讀對帳（fxa-audit，12-05）", ["test/tools/fxa_audit.test.cjs"]],
   ["外匯匯率文件有幾分鐘沒新報價（stock-status 印的那一段，12-07）", ["test/tools/fx_status.test.cjs"]],
