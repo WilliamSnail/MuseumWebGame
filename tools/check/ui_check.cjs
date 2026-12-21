@@ -9,10 +9,11 @@
 // 改畫面的人上線前一定要跑（AGENTS.md）。還沒放進 npm test 和 CI（要瀏覽器、太慢）。
 // 用法：npm run ui:check [-- --screens lobby,today --sizes phone,desktop --url http://localhost:5173 --shots 資料夾 --wait 3500 --js "先在頁面跑的 JS" --json]
 //   --url：已經有 dev server 就給網址（會印警告、而且比對它是不是這個資料夾起的，不是就停；不然自己找空的埠起一個，結束時關掉；--port 可指定埠）。--shots：每個畫面存壹張 PNG（看報告的位置用）。
-//   有任何一項問題 exit 1；只有「跳過」不算失敗。
+//   有新問題 exit 1；「跳過」和舊問題（tools/check/ui_check_known.json，規矩寫在那份的「說明」）不算。--all：舊問題也印。
 const fs = require("fs"), path = require("path"), os = require("os");
 const { spawn, cdpClose, guardBrowser } = require("../dev/child.cjs");
 const ROOT = path.join(__dirname, "..", "..");
+const KNOWN_FILE = path.join(__dirname, "ui_check_known.json");
 
 // 畫面清單：id 是網址 # 後面那串（docs/規則/架構.md 第 3 節）。needLogin 的只列出來不測。
 const SCREENS = [
@@ -319,10 +320,20 @@ async function main() {
     }
   } finally { B.close(); if (srv) srv.proc.kill(); }
   if (!opts.json) process.stdout.write("\n");
-  const problems = summarize(report);
-  if (opts.json) { console.log(JSON.stringify({ report, skipped: skipped.map(s => s.id) }, null, 1)); process.exit(problems.length ? 1 : 0); }
-  print(report, skipped, problems);
-  process.exit(problems.length ? 1 : 0);
+  const all = summarize(report), sp = splitKnown(all, readKnown(), report), problems = a.includes("--all") ? all : sp.fresh;
+  if (opts.json) { console.log(JSON.stringify({ report, skipped: skipped.map(s => s.id), fresh: sp.fresh.map(problemKey), known: sp.old.map(problemKey), fixed: sp.fixed }, null, 1)); process.exit(sp.fresh.length ? 1 : 0); }
+  print(report, skipped, problems, a.includes("--all") ? sp.old.length : 0);
+  if (sp.old.length && !a.includes("--all")) console.log(`（另有 ${sp.old.length} 個舊問題，列在 tools/check/ui_check_known.json，不擋；要看加 --all）`);
+  if (sp.fixed.length) console.log(`\n✓ 這幾個舊問題量不到了，修好就從 ui_check_known.json 刪掉：\n   ${sp.fixed.join("\n   ")}`);
+  process.exit(sp.fresh.length ? 1 : 0);
+}
+// 舊問題的 key：元素取到第壹個「：」「（」「 被 」前面，數字換成 N（按鈕字「賣出 8 股」的股數會變）；「錯誤」「標題列太高」只認種類
+const problemKey = p => `${p.r.scr.id}@${p.r.size}｜${p.kind}｜${/^(錯誤|標題列太高)$/.test(p.kind) ? "" : String(p.text).split(/：|（| 被 /)[0].replace(/\d[\d,.]*/g, "N")}`;
+function readKnown(file = KNOWN_FILE) { try { return JSON.parse(fs.readFileSync(file, "utf8")).known || {}; } catch (e) { return {}; } }
+// fixed：這次量過（沒打不開）的畫面，舊問題卻沒再出現
+function splitKnown(all, known, report) {
+  const keys = new Set(all.map(problemKey)), ran = new Set(report.filter(r => !r.error).map(r => `${r.scr.id}@${r.size}`));
+  return { fresh: all.filter(p => !known[problemKey(p)]), old: all.filter(p => known[problemKey(p)]), fixed: Object.keys(known).filter(k => !keys.has(k) && ran.has(k.split("｜")[0])) };
 }
 function summarize(report) {
   const out = [];
@@ -341,7 +352,7 @@ function summarize(report) {
   }
   return out;
 }
-function print(report, skipped, problems) {
+function print(report, skipped, problems, oldN = 0) {
   const by = {};
   for (const p of problems) { const k = `${p.r.scr.id}（${p.r.scr.name}）@${p.r.size}`; (by[k] = by[k] || []).push(p); }
   const empty = report.filter(r => !r.error && r.m.texts < 20);
@@ -351,7 +362,8 @@ function print(report, skipped, problems) {
   const login = report.filter(r => !r.error && r.state.login).map(r => r.scr.id + "@" + r.size);
   if (login.length) console.log(`\n⚠ 畫面上有「登入」字樣（可能被登入擋住，結果不準）：${[...new Set(login)].join("、")}`);
   if (skipped.length) console.log(`\n跳過（要登入）：${skipped.map(s => `${s.id}（${s.name}）`).join("、")}。用 docs/操作/本機模擬器實測.md 的方法另外看。`);
-  console.log(problems.length ? `\n${problems.length} 個問題` : "\n沒有發現問題");
+  const freshN = problems.length - oldN;
+  console.log(freshN ? `\n${freshN} 個新問題${oldN ? `（上面另有 ${oldN} 個舊問題，--all 才印）` : ""}` : `\n沒有發現新問題${oldN ? `（上面 ${oldN} 個是舊問題）` : ""}`);
 }
 if (require.main === module) main().catch(e => { console.error("✗", e.message); process.exit(1); });
-module.exports = { SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, summarize, freePort, serverIsHere, startServer };
+module.exports = { SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere, startServer };
