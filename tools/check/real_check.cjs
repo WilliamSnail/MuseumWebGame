@@ -149,7 +149,7 @@ async function run(file) {
       }
     } } finally { q.restore(); }
     const after = await bookNow(), gap = book.casBookGap(after, book.casBookOpening(before));
-    const day = new RealDate(r.at + 8 * 3600000).toISOString().slice(0, 16).replace("T", " ");
+    const day = new RealDate(r.at + 8 * 3600000).toISOString().slice(0, 16).split("T").join(" ");
     console.log(`\n${r.name}（台灣 ${day}）：通過 ${order.length - fails.length}、沒過 ${fails.length}；全館的錢跑前跑後差 ${gap.toLocaleString("en-US")}${gap ? "（應該是 0）" : ""}`);
     fails.forEach(f => console.log("  " + f));
     const loud = q.kept.filter(l => /^(warn|error)/.test(l));
