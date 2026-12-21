@@ -75,7 +75,8 @@ T("W52 起沒劇本、劇本沒試讀過都擋（12-11 審查第 1 條）", () =
   assert.deepStrictEqual(scriptMissing("2026-W51", L()), [], "W51 不查");
   assert.ok(scriptMissing("2026-W53", L())[0].includes("還沒有"));
   const days = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(n => ["d" + n, { must: [{ where: "書", text: "第 " + n + " 天" }] }]));
-  const s = { ...days, round: 3, readers: Object.fromEntries(SCRIPT_READERS.map(n => [n, 8])) };
+  const selfcheck = Object.fromEntries(["1", "2", "3", "4", "5", "6", "7"].map(q => [q, "測試用的答案，寫在 d1"])); // 12-18 起 W53 要寫克蘇魯範本七題（read_check 的 selfcheckErrors）；這支測試 12-21 才登記進 npm test，之前沒跟上
+  const s = { ...days, round: 3, readers: Object.fromEntries(SCRIPT_READERS.map(n => [n, 8])), selfcheck };
   assert.ok(scriptMissing("2026-W53", L({ ...s })).some(x => x.includes("readHash")), "沒記雜湊");
   assert.deepStrictEqual(scriptMissing("2026-W53", L({ ...s, readHash: scriptHash(s) })), []);
   assert.ok(scriptMissing("2026-W53", L({ ...s, round: 1, readHash: scriptHash(s) })).length, "只讀壹輪");

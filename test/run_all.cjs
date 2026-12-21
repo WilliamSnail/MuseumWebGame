@@ -277,6 +277,12 @@ const STEPS = [
   ["程式的規矩檢查本體（對現在的 repo 跑壹遍）", ["tools/check/code_rules.cjs"]],
   ["畫面版面檢查 npm run ui:check（不開瀏覽器：畫面清單、量測程式、報告整理、AGENTS.md 有寫；真的開瀏覽器太慢，改畫面的人自己跑，11-20）", ["test/tools/ui_check.test.cjs"]],
   ["搬家前的舊檔清理（只刪清單上、不在 git 裡的；ship 上線前會跑，11-20）", ["test/tools/clean_stale.test.cjs"]],
+  ["拍賣：封閉式第二價、同價先出的得標、只有壹人出價付底價、鎖籌碼和退回、守恆、重複收標不會付兩次（11-14；12-21 才登記）", ["test/casino/casino_auction.test.cjs"]],
+  ["掌聲門檻、整點鐘聲的判斷（11-16；12-21 才登記）", ["test/web/applause.test.cjs"]],
+  ["閒置省電：沒操作 REST_MS 之後只停無限循環的動畫（12-21 才登記）", ["test/web/rest.test.cjs"]],
+  ["到期清單、本週計畫、長線藍圖、W52 起沒劇本或沒試讀要擋（12-11；12-21 才登記）", ["test/tools/story_tools.test.cjs"]],
+  ["測試檔都要登記進這份（tools/check/test_list.cjs）；一支測試 load() 超過上限算沒過（test/load_shared.cjs，12-21）", ["test/tools/test_list.test.cjs"]],
+  ["測試檔都登記了（沒登記的 npm test 不會跑）", ["tools/check/test_list.cjs"]],
   ["資料夾的規矩（最上層只放清單裡的、模擬放 test/sim/、shared 子資料夾、檔名不用數字結尾、單檔不超過 1,200 行、web/src 不繞圈，11-20）", ["tools/check/repo_rules.cjs"]],
 ];
 
