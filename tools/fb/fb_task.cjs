@@ -592,8 +592,8 @@ function planTask(task, exists, data) {
   }
 }
 
-// 定時觸發（firebase-task.yml 的 schedule）沒有 inputs：一律做 daily-audit（純函式）
-const eventInputs = ev => (ev && ev.inputs) || (ev && ev.schedule ? { action: "daily-audit" } : {});
+// 定時觸發（firebase-task.yml 的 schedule）沒有 inputs：一律做 daily-audit；部署完（workflow_run）做 real-check（純函式）
+const eventInputs = ev => (ev && ev.inputs) || (ev && ev.schedule ? { action: "daily-audit" } : ev && ev.workflow_run ? { action: "real-check" } : {});
 const readEvent = () => {
   const p = process.env.GITHUB_EVENT_PATH;
   if (!p) throw new Error("這支要在 GitHub Actions 裡跑");
