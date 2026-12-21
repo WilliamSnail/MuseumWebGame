@@ -11,6 +11,42 @@ for (const must of ["lobby", "today", "casino", "bank", "fusion2", "cellarrun", 
 const NAV = fs.readFileSync(path.join(ROOT, "web/src/core/ui_core.js"), "utf8").match(/NAV_ROOMS = \[(.*?)\];/)[1];
 const known = new Set([...NAV.matchAll(/\["(\w+)"/g)].map(m => m[1]).concat(["today", "tasks", "fusion2", "cellarrun", "fight", "route", "shop", "signin", "calendar", "pass", "title", "office", "vote", "cellarlock"]));
 for (const s of U.SCREENS) assert.ok(known.has(s.id.split(":")[0]), `畫面 ${s.id} 不是 debug_boot 認得的名字`);
+// 每個房間、銀行和賭場的每個頁籤都要列進 SCREENS（12-20 投資首頁漏列，沒量到）
+const ids = U.SCREENS.map(s => s.id), hasScreen = p => ids.some(id => id === p || id.startsWith(p + ":"));
+const ROOM_AS = { fusion: "fusion2", cellar: "cellarrun" }; // 這兩個房間要先放東西才有畫面可量
+for (const m of NAV.matchAll(/\["(\w+)"/g)) assert.ok(hasScreen(ROOM_AS[m[1]] || m[1]), `房間 ${m[1]} 沒列進 ui:check 的 SCREENS`);
+const DBG = fs.readFileSync(path.join(ROOT, "web/src/core/debug_boot.js"), "utf8");
+const tabsOf = (file, alias, room, skip) => {
+  const keys = [...fs.readFileSync(path.join(ROOT, file), "utf8").match(/const TABS = \[(.*?)\];/)[1].matchAll(/\["(\w+)"/g)].map(m => m[1]).filter(k => !skip.includes(k));
+  const map = Object.entries(Function("return " + DBG.match(new RegExp(`const ${alias} = (\\{.*?\\});`))[1])());
+  for (const k of keys) {
+    const names = map.filter(([, v]) => v === k).map(([n]) => n);
+    assert.ok(names.length, `${room} 的頁籤 ${k} 在 debug_boot.js 的 ${alias} 沒有中文名，網址 #${room}:… 打不開`);
+    assert.ok(names.some(n => hasScreen(`${room}:${n}`)) || (k === keys[0] && ids.includes(room)), `${room} 的頁籤 ${k}（${names.join("／")}）沒列進 ui:check 的 SCREENS`);
+  }
+  return keys.length;
+};
+assert.ok(tabsOf("web/src/rooms/bank/ui_bank.js", "BANK_ALIAS", "bank", ["auction"]) >= 10, "銀行頁籤讀不到"); // 拍賣按了是去畫廊，不是銀行的頁
+assert.ok(tabsOf("web/src/rooms/casino/ui_casino.js", "CAS_ALIAS", "casino", []) >= 4, "賭場頁籤讀不到");
+// 舊問題：數字變了還是同壹條；沒量到、打不開的畫面不算修好
+const pk = (id, size, kind, text) => ({ r: { scr: { id }, size }, kind, text });
+const kA = U.problemKey(pk("bank:股票", "phone", "按鈕太高", "button.buy：高 48px"));
+assert.strictEqual(kA, U.problemKey(pk("bank:股票", "phone", "按鈕太高", "button.buy：高 50px")), "量到的數字變了還是同壹個舊問題");
+const sp = U.splitKnown([pk("bank:股票", "phone", "按鈕太高", "button.buy：高 48px"), pk("lobby", "phone", "字變直排", "h2.t：4 個字排成 4 行")],
+  { [kA]: "舊的", "bank:股票@phone｜按鈕太高｜button.sell": "修好了", "gallery@phone｜按鈕被切｜button.x": "這次沒量" }, [{ scr: { id: "bank:股票" }, size: "phone" }, { scr: { id: "lobby" }, size: "phone" }]);
+assert.deepStrictEqual([sp.fresh.length, sp.old.length, sp.fixed], [1, 1, ["bank:股票@phone｜按鈕太高｜button.sell"]]);
+assert.deepStrictEqual(U.splitKnown([pk("bank:股票", "phone", "錯誤", "timeout")], { [kA]: "舊的" }, [{ scr: { id: "bank:股票" }, size: "phone", error: "timeout" }]).fixed, []);
+assert.strictEqual(U.problemKey(pk("lobby", "phone", "字被疊住", "span.a 被 div.b 蓋住 40%")), U.problemKey(pk("lobby", "phone", "字被疊住", "span.a 被 div.c 蓋住 55%")));
+assert.strictEqual(U.problemKey(pk("lobby", "phone", "超出視窗", "頁面出現橫向捲軸（內容寬 500）")), U.problemKey(pk("lobby", "phone", "超出視窗", "頁面出現橫向捲軸（內容寬 512）")));
+assert.strictEqual(U.problemKey(pk("bank:股票:sell", "phone", "按鈕太高", "button.go「賣出 8 股」：高 48px")), U.problemKey(pk("bank:股票:sell", "phone", "按鈕太高", "button.go「賣出 12 股」：高 48px")), "按鈕字裡的股數變了還是同壹條");
+assert.strictEqual(U.problemKey(pk("hall", "phone", "標題列太高", "標題列下緣在 511px，超過")), U.problemKey(pk("hall", "phone", "標題列太高", "標題列下緣在 498px，超過")));
+// 清單每條要寫原因，畫面要還在 SCREENS 裡
+const KN = JSON.parse(fs.readFileSync(U.KNOWN_FILE, "utf8"));
+for (const [k, why] of Object.entries(KN.known)) {
+  assert.ok(typeof why === "string" && why.trim().length >= 4, `ui_check_known.json 的 ${k} 要寫原因`);
+  const [scrSize] = k.split("｜"), [id, size] = scrSize.split("@");
+  assert.ok(ids.includes(id) && U.SIZES[size], `ui_check_known.json 的 ${k}：畫面或尺寸不在清單裡，刪掉這條`);
+}
 assert.deepStrictEqual(Object.keys(U.SIZES).sort(), ["desktop", "phone"]);
 assert.deepStrictEqual([U.SIZES.phone.w, U.SIZES.phone.h, U.SIZES.desktop.w, U.SIZES.desktop.h], [375, 740, 1440, 960]);
 // 量測程式要是合法的 JS（在瀏覽器才會真的跑）

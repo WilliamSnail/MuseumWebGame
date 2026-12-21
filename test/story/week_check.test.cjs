@@ -10,9 +10,10 @@ const base = readWeeks();
 const ledger0 = readJSON(LEDGER), settings0 = readJSON(SETTINGS);
 const TODAY = "2026-11-22"; // W47 的週日
 
-const SIX_FROM = require("../load_shared.cjs").load().NUM.story.pts.from;
+const G0 = require("../load_shared.cjs").load(); // 只載入壹次：load() 每次重建（約 20 毫秒），放在 sixTasks 裡會叫兩千多次（12-21）
+const SIX_FROM = G0.NUM.story.pts.from;
 // 新制的壹天：6 個種類不重複、不用指到書和房間、積分 170、有籌碼的 2 個、心情獎勵不超過壹天的預算
-const sixTasks = n => [["show", {}], ["cellar", { floor: 1 }], ["casino", {}], ["visit", {}], ["make", {}], ["fuse", {}]].map(([kind, extra], i) => { const G0 = require("../load_shared.cjs").load(); return Object.assign({ id: "d" + n + "x" + i, kind, reward: G0.NUM.story.pts.reward[G0.STORY_TASKS[kind].pts] }, extra); }); // 獎勵照積分表給，才不超過壹天的預算
+const sixTasks = n => [["show", {}], ["cellar", { floor: 1 }], ["casino", {}], ["visit", {}], ["make", {}], ["fuse", {}]].map(([kind, extra], i) => Object.assign({ id: "d" + n + "x" + i, kind, reward: G0.NUM.story.pts.reward[G0.STORY_TASKS[kind].pts] }, extra)); // 獎勵照積分表給，才不超過壹天的預算
 // 備用週「常青1」複製成正式週 2026-W47：補上 week、start、每天的 date，劇情線換成這週的 id，帳本也補上
 function regular() {
   const files = clone(base.files), out = {};
@@ -41,7 +42,7 @@ const has = (r, re) => r.errors.some(e => re.test(e));
 const expectErr = (mutate, re) => { const c = regular(); mutate(c); const r = run(c); assert.ok(has(r, re), `應該擋下（${re}），結果：\n${r.errors.slice(0, 5).join("\n") || "沒擋"}`); };
 
 T("真的內容（content/）：都過", () => {
-  const r = run({ files: base.files, bad: base.bad, ledger: ledger0, settings: settings0, today: require("../load_shared.cjs").load().taipeiDay(Date.now()) });
+  const r = run({ files: base.files, bad: base.bad, ledger: ledger0, settings: settings0, today: G0.taipeiDay(Date.now()) });
   assert.deepStrictEqual(r.errors, []);
 });
 T("複製出來的正式週也過（底是好的，下面才看得出擋了什麼）", () => {
@@ -93,7 +94,7 @@ T("世界股市新聞 market：3～5 則、字數、遊戲內 id、真名和預�
   bad(ok().slice(0, 2), /3～5 則/);
   bad(ok().concat(ok()), /3～5 則/);
   bad(ok().map((x, i) => i ? x : it("壹".repeat(15), "壹")), /太長了/);
-  bad(ok().map((x, i) => i ? x : it("好", "壹".repeat(require("../load_shared.cjs").load().WORLD_NEWS.line + 1))), /太長了/); // 上限讀 WORLD_NEWS（12-19 從 40 放到 120）
+  bad(ok().map((x, i) => i ? x : it("好", "壹".repeat(G0.WORLD_NEWS.line + 1))), /太長了/); // 上限讀 WORLD_NEWS（12-19 從 40 放到 120）
   bad(ok().map((x, i) => i ? x : it("好", "壹", "sideways")), /tone/);
   bad(ok().map((x, i) => i ? x : it("好", "壹", "up", ["NVDA"])), /不是遊戲裡的館外股票 id/);
   bad(ok().map((x, i) => i ? x : it("輝達新晶片", "壹")), /不能寫的字「輝達」/);
