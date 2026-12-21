@@ -11,4 +11,5 @@ export const MAP_SPOTS = [{"id":"m-alley","name":"巷口","layer":"L1","from":"2
 {"id":"m-page","name":"壹頁（頁眉分冊號）","layer":"L4","from":"2026-12-11","x":50,"y":3,"icon":"pin","line":"撿到壹頁，頁眉的冊號大得像寫錯。","npc":[]},
 {"id":"m-sluice","name":"水閘","layer":"L2","from":"2026-12-11","x":78,"y":50,"icon":"pin","line":"水閘開到第八格就停，停壹下才肯走。","npc":["v-ferry"]},
 {"id":"m-cafe","name":"咖啡店","layer":"L1","from":"2026-12-14","x":18,"y":66,"icon":"pin","line":"咖啡店的吊燈，跟館裡壹起晃了八下。","npc":["c-cafe","v-poet","v-student"]},
-{"id":"m-carver","name":"阿鑿的店","layer":"L1","from":"2026-12-14","x":36,"y":60,"icon":"pin","line":"阿鑿刻名牌，刻到名字那格，刀就下不去。","npc":["v-carver"]}];
+{"id":"m-carver","name":"阿鑿的店","layer":"L1","from":"2026-12-14","x":36,"y":60,"icon":"pin","line":"阿鑿刻名牌，刻到名字那格，刀就下不去。","npc":["v-carver"]},
+{"id":"m-blank","name":"沒有名字的方格","layer":"L3","from":"2026-12-21","x":50,"y":24,"icon":"pin","line":"帽簷外面多了壹格，沒有名字。格子裡放著壹個抱枕。","npc":[]}];

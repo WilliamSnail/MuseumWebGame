@@ -224,8 +224,9 @@
       "words": [
         "來回票"
       ],
-      "status": "live",
-      "payoff": "不收：只當 W50 d6 的物證"
+      "status": "dropped",
+      "payoff": "不收：只當 W50 d6 的物證，W52 起的劇本沒有排回來（12-21 排程照 story:board 改 dropped）",
+      "reason": "不收：只當 W50 d6 的物證，W52 起的劇本沒有排回來（12-21 排程照 story:board 改 dropped）"
     },
     {
       "id": "borrowed-painting",
@@ -343,8 +344,9 @@
         "嘴邊",
         "嘴形"
       ],
-      "status": "live",
-      "payoff": "不收：W50 的身體部位，之後換別的"
+      "status": "dropped",
+      "payoff": "不收：W50 的身體部位，之後換膝蓋、背這些別的部位（12-21 排程照 story:board 改 dropped）",
+      "reason": "不收：W50 的身體部位，之後換膝蓋、背這些別的部位（12-21 排程照 story:board 改 dropped）"
     },
     {
       "id": "new-year-card",
@@ -392,8 +394,9 @@
         "祭司",
         "轎車"
       ],
-      "status": "live",
-      "payoff": "不收：常設設定，W50 d4 重掛（車頭朝下）、d6 目錄；卷二往下接"
+      "status": "dropped",
+      "payoff": "不收：常設展品，畫壹直掛在畫廊；卷二的劇本沒有排它回來（12-21 排程照 story:board 改 dropped）",
+      "reason": "不收：常設展品，畫壹直掛在畫廊；卷二的劇本沒有排它回來（12-21 排程照 story:board 改 dropped）"
     },
     {
       "id": "old-hidden-god",
@@ -442,7 +445,10 @@
         "代收人"
       ],
       "status": "planted",
-      "payoff": "2027-W05"
+      "payoff": "2027-W05",
+      "clues": [
+        "c-proxy-card"
+      ]
     },
     {
       "id": "culture-floorplan",
@@ -472,6 +478,32 @@
       ],
       "status": "planted",
       "payoff": "2027-W05"
+    },
+    {
+      "id": "lobby-pillow",
+      "name": "大廳多出來的抱枕（兩個圓圓的凹）",
+      "kind": "物",
+      "words": [
+        "兩個凹",
+        "兩個圓圓的凹"
+      ],
+      "status": "live",
+      "payoff": "2026-W52 d7",
+      "clues": [
+        "c-lobby-pillow",
+        "c-pillow-dents",
+        "c-knee-dents"
+      ]
+    },
+    {
+      "id": "wool-hat",
+      "name": "戴毛線帽的那隻佩佩",
+      "kind": "人",
+      "words": [
+        "毛線帽"
+      ],
+      "status": "live",
+      "payoff": "2026-W52 d7"
     }
   ]
 }
