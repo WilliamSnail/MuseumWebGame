@@ -21,7 +21,17 @@ function names() { return [...new Set(ORDER.flatMap(f => exportsOf(read(f))))]; 
 // 回傳一個物件：G.名字 讀到的永遠是 vm 裡現在的值（例如 setRng 之後的 RNG）
 // 同一個程序裡每次 load 都要重組、重新編譯整份 shared/（約 1.3 秒），壹支測試有幾十項就慢了：組好的程式和編譯結果只做壹次，每次只換新的 vm 環境（資料都是全新的）
 let compiled = null;
+// 每次 load 還是要新建 vm 環境、跑壹遍整份程式（約 20 毫秒）。只讀數值、表格的測試在檔頭載入壹次就好；要改 NUM、要乾淨狀態的才每項重載。
+// 12-21：劇情檢查的測試在產生假資料的小函式裡叫 load()，壹個檔叫了 4,816 次、多花快壹分鐘。測試檔（*.test.cjs）超過 LOAD_MAX 次就算沒過（npm test 會擋）
+const LOAD_MAX = Number(process.env.LOAD_MAX) || 300;
+let loads = 0;
+const mainFile = (require.main && require.main.filename) || "";
+if (/\.test\.cjs$/.test(mainFile)) process.on("exit", () => {
+  if (process.env.LOAD_REPORT) console.log(`LOADS ${loads} ${path.relative(path.join(__dirname, ".."), mainFile)}`);
+  if (loads > LOAD_MAX) { console.log(`FAIL load() 叫了 ${loads} 次，超過 ${LOAD_MAX}（每次約 20 毫秒）。只讀數值的測試在檔頭載入壹次就好（test/load_shared.cjs）`); process.exitCode = 1; }
+});
 function load(extra = {}) {
+  loads++;
   const ctx = Object.assign({ console, Buffer, setTimeout, clearTimeout }, extra);
   vm.createContext(ctx);
   if (!compiled) {
