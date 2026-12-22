@@ -7,7 +7,7 @@ import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { h, icon, snd } from "../../core/ui_dom.js";
 import { itemIcon } from "./board_icons.js";
 
-const T = BD_TEXT.got, ICON = { insp: "sparkle", floor: "stairs", unlock: "unlock", key: "key", book: "book", foe: "medal", drop: "gift", hurt: "heart" }, PIC = { chips: "/kit/chip-coin.webp", san: "/kit/icon-san.webp" }; // 有現成的圖就用圖；其他的小牌美術之後畫
+const T = BD_TEXT.got, ICON = { insp: "sparkle", floor: "stairs", unlock: "unlock", key: "key", book: "book", foe: "medal", drop: "gift", line: "eye", hurt: "heart" }, PIC = { chips: "/kit/chip-coin.webp", san: "/kit/icon-san.webp" }; // 有現成的圖就用圖；其他的小牌美術之後畫
 const row = x => h("li", { class: "crate-got-r k-" + x.k + (x.bad ? " bad" : "") }, x.k === "item" ? itemIcon(x.id) : PIC[x.k] ? h("img", { class: "crate-got-i", src: PIC[x.k], alt: "" }) : h("i", { class: "crate-got-i", "aria-hidden": "true" }, icon(ICON[x.k] || "star")), h("span", { class: "crate-got-t" }, h("b", null, x.t), x.s ? h("small", null, x.s) : null), x.n ? h("strong", null, x.n) : null);
 const HEAD = o => (o.win === false ? (o.trial ? T.trialLose : T.lose) : o.trial ? T.trial : T.head);
 export function gotView(lines, o = {}) {
