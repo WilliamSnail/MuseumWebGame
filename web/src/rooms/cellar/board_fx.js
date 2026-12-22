@@ -42,8 +42,9 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
   const dir = (a, b) => { const p = posOf(a), q = posOf(b), x = q.x - p.x, z = q.z - p.z, l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
   const pop = (id, text, cls) => { const g = piece(id); if (g && on.pop) on.pop(text, view.at(0, 0, g.userData.k * 0.95, g.position), cls); };
 
+  // from：剛剛出手的是從哪裡來的，被打到的往反方向退
   async function play(ev, s) {
-    view.set(s); const later = []; let n = 0, from = null; // from：剛剛出手的是從哪裡來的，被打到的往反方向退 const nm = id => (s.units.find(u => u.id === id) || {}).name || "";
+    view.set(s); const later = []; let n = 0, from = null; const nm = id => (s.units.find(u => u.id === id) || {}).name || "";
     for (const e of ev) {
       if (st.wake) st.wake(); if (n++ > 60) break; const g = e.id && piece(e.id);
       if (e.t === "move" && g) { on.snd && on.snd("step"); await slide(e.id, view.spot(e.x, e.y), Math.min(0.42, 0.16 + g.position.distanceTo(view.spot(e.x, e.y)) * 0.06)); if (bdTile(s, e.x, e.y) === "~") { on.snd && on.snd("wade"); later.push(burst(posOf(e.id), { n: 9, color: "#bfeaf7", up: 1.7, speed: 0.9, size: 0.09, sec: 0.45 })); ring(posOf(e.id), 0.55); } }
