@@ -27,7 +27,7 @@
 `web/public/sfx/`，清單在 `shared/game/sfx_files.js`。
 
 <!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->
-共 382 個成品，382 個有標註說明（沒標註的在最下面「待標註」）。
+共 383 個成品，383 個有標註說明（沒標註的在最下面「待標註」）。
 
 ### 框和邊條
 
@@ -163,7 +163,7 @@
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
 | `cellar_fight/map-mark.webp`、`cellar_fight/map-node.webp` | 492×128、795×160 | 地下地圖：各層、節點、標記 | 地下選路 | css/rooms/route.css、rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
-| `map/fog.webp`、`map/ledger.webp`、`map/paper.webp`、`map/pin-lit.webp`、`map/pin-new.webp`、`map/pin-outline.webp`、`map/stamp-header.webp`、`map/stamp-initials.webp`、`map/stamp-ring1.webp`、`map/stamp-ring2.webp`、`map/stamp-ring3.webp`、`map/stamp-square.webp`、`map/who-abacus.webp`、`map/who-apron.webp`、`map/who-broom.webp`、`map/who-chisel.webp`、`map/who-hat.webp`、`map/who-lantern.webp`、`map/who-postman.webp`、`map/who-scale.webp`、`map/who-scarf.webp`、`map/who-umbrella.webp` | 800×242、74×86、512×512、176×266、177×266、170×262、357×138、199×199、263×263、261×261、227×232、200×187、200×199、199×187 | 館外地圖零件：紙底、帳頁行線、紙邊角、圖釘、章、人物剪影、腳印、霧 | 館外地圖 | rooms/ui_map.js | assets/map/M-1～M-9（11-16，41f45c13）；tools/map_assets.py |
+| `map/fog.webp`、`map/ledger.webp`、`map/paper.webp`、`map/pin-lit.webp`、`map/pin-new.webp`、`map/pin-outline.webp`、`map/stamp-header.webp`、`map/stamp-initials.webp`、`map/stamp-ring1.webp`、`map/stamp-ring2.webp`、`map/stamp-ring3.webp`、`map/stamp-square.webp`、`map/town-0.svg`、`map/who-abacus.webp`、`map/who-apron.webp`、`map/who-broom.webp`、`map/who-chisel.webp`、`map/who-hat.webp`、`map/who-lantern.webp`、`map/who-postman.webp`、`map/who-scale.webp`、`map/who-scarf.webp`、`map/who-umbrella.webp` | 800×242、74×86、512×512、176×266、177×266、170×262、357×138、199×199、263×263、261×261、227×232、、200×187、200×199、199×187 | 館外地圖零件：紙底、帳頁行線、紙邊角、圖釘、章、人物剪影、腳印、霧 | 館外地圖 | rooms/ui_map.js | assets/map/M-1～M-9（11-16，41f45c13）；tools/map_assets.py |
 | `map/icon-blank.webp`、`map/icon-bridge.webp`、`map/icon-cup.webp`、`map/icon-gate.webp`、`map/icon-harbour.webp`、`map/icon-island.webp`、`map/icon-lamp.webp`、`map/icon-mailbox.webp`、`map/icon-market.webp`、`map/icon-pawn.webp`、`map/icon-school.webp`、`map/icon-shop.webp`、`map/icon-signboard.webp`、`map/icon-stop.webp`、`map/icon-umbrella.webp` | 121×125、159×86、77×102、154×137、152×85、136×119、46×148、80×121、142×136、120×132、143×142、116×103、109×148、72×143、114×115 | 館外地圖的地點圖示 | 館外地圖 | rooms/ui_map.js | assets/map/M-5（41f45c13）；tools/map_assets.py |
 
 ### 其他
