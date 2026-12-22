@@ -137,6 +137,10 @@ export const inviteReply = onCall(async req => {
     await inbox(inv.from, { t: "invite_closed", iid, reason: "full", by: me.nick });
     throw bad(`${inv.fromNick} 的隊伍滿了`);
   }
+  if (!party && inv.kind === "board") { // 重造的地下：邀的人已經走進去了，不能為了我開新的壹隊（會把走到壹半的那場拆掉）
+    const at = (await rtdb().ref(`partyOf/${inv.from}`).get()).val(), cur = at ? fixParty((await rtdb().ref(`parties/${at}`).get()).val()) : null;
+    if (cur && cur.kind === "board" && cur.phase === "running") { await closeInvite(); throw bad(`${inv.fromNick} 已經下去了，等他上來再約`); }
+  }
   if (!(party && party.members[me.uid])) await leaveCurrent(me.uid, me.nick); // 已經在這一隊（例如重新整理過、框不見了）就不用先離開
   let pid = party ? party.pid : null;
   if (!pid) {

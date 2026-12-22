@@ -59,6 +59,8 @@ function failText(out) {
   const lines = out.trim().split("\n"), i = lines.findIndex(l => l.startsWith("✗"));
   return (i >= 0 ? lines.slice(i, i + 25) : lines.slice(-25)).join("\n");
 }
+// 改了程式，卻沒動到未來更新：提醒把做完的那行刪掉、沒做完的寫進去（翊文 12-22：「一步一步有寫在roadmap然後跟著做，做完把它移到開發日誌嗎?」）。只提醒，不擋
+function roadmapWarning(files) { return files.some(f => /^(shared|web\/src|functions)\//.test(f)) && !files.includes("docs/未來更新.md") ? "提醒：這次改了程式，docs/未來更新.md 沒有動。做完的那行刪了嗎？還沒做的寫進去了嗎？" : ""; }
 function run(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { cwd: ROOT, encoding: "utf8", shell: opts.shell || false, input: opts.input, maxBuffer: 1 << 26 });
   if (r.error) throw r.error;
@@ -177,6 +179,7 @@ function main() {
   if (rw) console.log(rw);
   const sr = statusReminder(files, +(git(["log", "-1", "--format=%ct", "origin/main", "--", "docs/現況.md"], { ok: true }).out.trim() || 0) * 1000, Date.now());
   if (sr) console.log(sr);
+  if (roadmapWarning(files)) console.log(roadmapWarning(files));
   say("推上去");
   git(["push", "-q", "-u", "origin", branch]);
 

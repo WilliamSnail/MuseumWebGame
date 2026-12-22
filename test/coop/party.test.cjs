@@ -154,5 +154,14 @@ T("一起融合：同一個種子結果一樣（伺服器重算得出同一隻�
   assert.strictEqual(run(), run());
 });
 
+T("重造的地下（board）：壹個人也能開、最多四個，旅客也佔座位；每人最多三隻、三樣道具", () => {
+  const p = G.newParty({ pid: "p", kind: "board", leader: "a", leaderNick: "甲", now: 1 });
+  assert.ok(G.partyPick(p, "a", ["1", "2", "3"]).ok); assert.strictEqual(G.partyPick(p, "a", ["1", "2", "3", "4"]).ok, false);
+  assert.ok(G.partyBag(p, "a", ["cocoa", "cocoa", "crib", 5, "x", "y"]).ok); assert.deepStrictEqual(Array.from(p.members.a.bag), ["cocoa", "crib", "x"]);
+  G.partyReady(p, "a", true); assert.ok(G.canStartParty(p, "a").ok);
+  ["n1", "n2"].forEach(n => assert.ok(G.partyNpcAdd(p, "a", { npc: n, name: n }, 3).ok)); assert.strictEqual(p.members.a.ready, false);
+  assert.ok(G.partyJoin(p, "b", "乙", 2).ok); assert.strictEqual(G.partyJoin(p, "c", "丙", 3).ok, false);
+  const q = G.fixParty(JSON.parse(JSON.stringify(p))); assert.deepStrictEqual(Array.from(q.members.b.bag), []); // 空的陣列存進 Realtime Database 會不見
+});
 console.log(`${pass} passed, ${fail} failed（邀請、隊伍、一起融合）`);
 process.exit(fail ? 1 : 0);
