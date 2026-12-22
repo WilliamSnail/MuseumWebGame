@@ -137,13 +137,14 @@ async function offline(c, H, ms) {
 }
 
 // ---------- 結算：直接讀模擬器裡的存檔、錢包；改走到一半的那場讓它馬上走完 ----------
-const emu = () => require("../dev/emu/emu_lib.cjs").ports(3), OWNER = { Authorization: "Bearer owner" };
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : d; }; // --set 哪壹套模擬器、--trial 在走試煉
+const emu = () => require("../dev/emu/emu_lib.cjs").ports(+arg("--set", 3)), OWNER = { Authorization: "Bearer owner" };
 const fsUrl = p => `http://127.0.0.1:${emu().fs}/v1/projects/demo-pepe4/databases/(default)/documents/${p}`;
 const doc = async p => { const r = await (await fetch(fsUrl(p), { headers: OWNER })).json(); return r.fields ? JSON.parse(r.fields.data.stringValue) : null; };
 const paid = async id => { const s = await doc("saves/" + id), P = s && s.profiles.challenge, c = (P && P.cellar) || {}; return { insp: P && P.insp, paid: c.paid || [], scenes: c.scenes || {}, pay: c.pay || null }; };
 const chips = async id => { const w = await doc("casinoWallets/" + id); return w ? w.chips : null; };
 const db = (p, method, body) => fetch(`http://127.0.0.1:${emu().rtdb}/${p}.json?ns=demo-pepe4`, { method, headers: OWNER, body: body === undefined ? undefined : J(body) }).then(r => r.json());
-const VEIL = "[...document.querySelectorAll('.crate-veil h2')].some(e=>e.textContent.includes('你不在的時候走完了'))";
+const VEIL = +arg("--trial", 0) ? "!!document.querySelector('.crate-veil .crate-room')" : "[...document.querySelectorAll('.crate-veil h2')].some(e=>e.textContent.includes('你不在的時候走完了'))"; // 試煉：回來直接打開題目
 async function reenter(c, i, u) {
   const b = Object.assign(await open(`http://localhost:${c.port}/?user=${encodeURIComponent(u)}&crate=1`, ...c.size(i)), { u, i }); c.L[i] = b;
   await b.until("window.__qa&&__qa.NET.loggedIn", 60000); await sleep(800); await b.run("__qa.enter()"); await sleep(2000); return b;
@@ -177,7 +178,7 @@ async function missed(c, H, gone) {
   return { b, run, veil, s };
 }
 CASES.latepay = async (c, H) => {
-  const { b, run, veil } = await missed(c, H, 1500); c.line(veil, "走完時不在的人，回來看到補發");
+  const { b, run, veil } = await missed(c, H, 1500); c.line(veil, "走完時不在的人，回來看到補發"); if (+arg("--trial", 0)) { console.log("　　" + (await b.run("(document.querySelector('.crate-room')||{innerText:''}).innerText.split('\\n').filter(Boolean).join('／')"))); return; }
   if (!veil) return; await b.run("(()=>{const x=[...document.querySelectorAll('.crate-veil button')].find(k=>k.textContent.trim()==='收下');x&&x.click()})()"); await sleep(4000);
   const s = await paid(c.ids[1]); c.line(s.paid.includes(run.id), "補發有記進存檔");
   b.close(); const n = await reenter(c, 1, b.u); await n.run("__qa.go('crate')"); await sleep(5000); const t = await paid(c.ids[1]); c.line(!(await n.run(VEIL)) && J(t) === J(s), "再進來一次不會拿兩次");
