@@ -201,7 +201,7 @@
 - 帳本 `world.mapPlan` 是計畫（哪個點哪天亮）。`content/map/館外.json` 只增不減，後面的不能先寫（`week_check` 會擋）。
 - 到期清單（伏筆、設定回收、要交的檔）單獨看：`npm run story:due`。
 - 格式：`{ "id": "m-alley", "name": "巷口", "layer": "L1", "from": "2026-11-16", "x": 30, "y": 78, "icon": "lamp", "line": "路燈下有人在數街。", "npc": ["c-umbrella"], "need": "c-xxx", "source": "2026-W47/b24" }`，加在 `spots` 裡。
-- `id`、`x`、`y`、`layer` 照 `world.mapPlan`；`from` 是放進遊戲那天；`line` 一句話、36 字內，不寫真實國家、機構、地名，不寫別的館的名字和總數；`need` 是同一天那本書或房間的 `clue` id（拿到才亮字，不寫就到期全亮）；`source` 寫哪個揭露，沒有揭露就照現有的寫法；`icon` 沒有圖示先用 `pin`。
+- `id`、`layer` 照 `world.mapPlan`（位置、圖示、短名字、出處 `map_pack` 會自己抄，不用寫）；`from` 是放進遊戲那天；`line` 一句話、36 字內，不寫真實國家、機構、地名，不寫別的館的名字和總數；`need` 是同一天那本書或房間的 `clue` id（拿到才亮字，不寫就到期全亮）；`source` 寫哪個揭露，沒有揭露就照現有的寫法。
 - 寫完跑 `node tools/content/pack/map_pack.cjs`，再跑 `npm run day:check`。
 
 ### 一之四之四、每日任務有角色交代（交代人在帳本 `taskGivers`）
