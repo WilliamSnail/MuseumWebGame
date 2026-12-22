@@ -152,7 +152,12 @@ const cyLvAny = L => !!(L && cyBox(L.lv) && Object.keys(L.lv).length);
 export const casCopyHeld = w => casCopySubs(w).reduce((a, s) => a + cyN(s.chips) + cyN(s.lev && s.lev.hold) + cyN(s.stk && s.stk.hold) + cyN(s.fxa && s.fxa.holdTwd), 0) + cyEscrow(w) + cyLvHeld(w);
 // 淨值要的：小錢包全部的市值，加上基金單位的市值（單位 × 上次知道的每單位淨值）
 const cyUnitsWorth = w => Math.floor((cyBox(w.cp) && cyBox(w.cp.u) ? Object.values(w.cp.u) : []).reduce((a, u) => a + (cyBox(u) ? (+u.units || 0) * (+u.nav || 0) : 0), 0));
-export const casCopyWorth = (w, house) => casCopySubs(w).reduce((a, s) => a + casCopyEquity(s, house) - cyN(s.owe), 0) + cyUnitsWorth(w) + cyEscrow(w) + cyLvHeld(w);
+//  決定 0214：自己管的基金只算自己那幾單位（L.ext 是別人的）；做高放空照現在的市值（保證金加賺賠，賠光算 0），跟基金頁同壹個算法
+const cyOwnPart = L => (L && L.ext > 0 && L.units > 0 ? Math.max(0, L.units - L.ext) / L.units : 1);
+const cyLvPnl = w => (cyBox(w.cp) && cyBox(w.cp.lv) ? Object.values(w.cp.lv) : []).filter(cyBox).reduce((a, h) => a + (h.nav > 0 ? (h.pos || []).reduce((b, p) => b + (cyBox(p) && p.units > 0 && p.entry > 0 ? Math.max(-cyN(p.margin), Math.round((p.side === "short" ? p.entry - h.nav : h.nav - p.entry) * p.units)) : 0), 0) : 0), 0);
+export const casCopyWorth = (w, house) => { const L = cyBox(w.cp) ? w.cp.lead : null; return casCopySubs(w).reduce((a, s) => a + Math.floor(casCopyEquity(s, house) * (s === L ? cyOwnPart(L) : 1)) - cyN(s.owe), 0) + cyUnitsWorth(w) + cyEscrow(w) + cyLvHeld(w) + cyLvPnl(w); };
+// 跟 12-22 以前的算法差多少（別人的錢、做高放空的賺賠）：只給換算法那壹次用（bank/core.js 的 casNetShift）
+export const casCopyShift = (w, house) => { const L = cyBox(w.cp) ? w.cp.lead : null, eq = L ? casCopyEquity(L, house) : 0; return cyLvPnl(w) - (L ? eq - Math.floor(eq * cyOwnPart(L)) : 0); };
 // 主人欠錢（錢包是負的、借款過期）：小錢包不能新開槓桿（錢包本身就擋，帳戶裡沒有借款所以要另外擋）
 export const casCopyDebt = (w, day) => w.chips < 0 || (cyBox(w.loan) && Array.isArray(w.loan.list) && w.loan.list.some(x => x && cyDay(day) && day > x.due));
 
