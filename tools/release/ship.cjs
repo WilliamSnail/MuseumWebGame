@@ -194,7 +194,7 @@ function main() {
   const sr = statusReminder(files, +(git(["log", "-1", "--format=%ct", "origin/main", "--", "docs/現況.md"], { ok: true }).out.trim() || 0) * 1000, Date.now());
   if (sr) console.log(sr);
   if (roadmapWarning(files)) console.log(roadmapWarning(files));
-  { const w = require("../dev/team.cjs").warnClash(files); if (w) console.log(w + "\n  （先跟他說一句再合併；docs/操作/一起開發.md）"); } // 兩個人一起改：只提醒，不擋（12-22）
+  { const w = require("../dev/team.cjs").warnClash(files); if (w) console.log(w + "\n  （先跟他說一句再合併；docs/操作/一起開發.md）"); const y = require("../dev/team.cjs").warnYuga(); if (y) console.log(y); } // 兩個人一起改：只提醒，不擋（12-22）
   say("推上去");
   git(["push", "-q", "-u", "origin", branch]);
 

@@ -31,11 +31,25 @@ function openWork() {
   const l = json([`repos/${REPO}/pulls?state=open&per_page=50`, "--jq", "[.[]|{n:.number,title,login:.user.login,branch:.head.ref,draft,at:.updated_at}]"], { ok: true }) || [];
   return l.map(p => Object.assign(p, { who: nameOf(p.login), files: api([`repos/${REPO}/pulls/${p.n}/files?per_page=100`, "--paginate", "--jq", ".[].filename"], { ok: true }).out.split(/\r?\n/).filter(Boolean) }));
 }
+// ---------- 改到別人親手寫的句子（翊文 12-22 同意：「三樣都補」；規矩是「Yuga 改過的以 Yuga 的為準」，可是 AI 看不出哪句是他改的） ----------
+// 看 git 的紀錄：origin/main 上那一行最後是誰改的。只看玩家看得到的字
+const TEXT_FILE = /^(shared|content|web\/src)\/.*\.(js|json)$/, CJK = /[\u4e00-\u9fff]/;
+// git diff -U0 → 改掉或刪掉的是 main 上的哪幾行 [{ file, from, n }]
+function oldLines(diff) { const out = []; let file = null; for (const l of diff.split("\n")) { const f = /^--- a\/(.+?)\t?$/.exec(l), h = /^@@ -(\d+)(?:,(\d+))? \+/.exec(l); if (/^--- /.test(l)) file = f ? f[1] : null; else if (h && file && h[2] !== "0") out.push({ file, from: +h[1], n: h[2] === undefined ? 1 : +h[2] }); } return out; }
+// git blame --line-porcelain → 他寫的那幾行 [{ line, text }]
+function linesBy(blame, re) { const out = []; let line = 0, who = ""; for (const l of blame.split("\n")) { const h = /^[0-9a-f]{40} \d+ (\d+)/.exec(l); if (h) { line = +h[1]; who = ""; } else if (/^author(-mail)? /.test(l)) who += l; else if (l[0] === "\t" && re.test(who) && CJK.test(l)) out.push({ line, text: l.trim() }); } return out; }
+function yugaLines(max = 80) {
+  const at = oldLines(git(["diff", "-U0", "--no-renames", "origin/main"], { ok: true }).out).filter(x => TEXT_FILE.test(x.file)).slice(0, max);
+  return at.flatMap(x => linesBy(git(["blame", "--line-porcelain", "-L", `${x.from},+${x.n}`, "origin/main", "--", x.file], { ok: true }).out, /yuga/i).map(y => Object.assign({ file: x.file }, y)));
+}
+const yugaText = l => (l.length ? `⚠ 改到 Yuga 親手寫的 ${l.length} 行（Yuga 改過的以 Yuga 的為準，先問他）：\n` + l.slice(0, 6).map(x => `  ${x.file}:${x.line}　${x.text.slice(0, 50)}`).join("\n") : "");
+// ship 和 npm run team 會叫；Yuga 自己的電腦不用提醒
+function warnYuga() { try { return whoHere() === "Yuga" ? "" : yugaText(yugaLines()); } catch (e) { return ""; } }
 function myFiles() { const a = git(["diff", "--name-only", "origin/main...HEAD"], { ok: true }).out, b = git(["status", "--porcelain"], { ok: true }).out; return [...new Set(a.split(/\r?\n/).concat(b.split(/\r?\n/).map(l => l.slice(3).split(" -> ").pop().split("\"").join("").trim())).filter(Boolean))]; }
 const branchNow = () => git(["branch", "--show-current"]).out;
 // npm run ship 會叫：跟別人撞檔就印出來，不擋；連不上就算了
 function warnClash(files = myFiles()) { try { return clashText(clash(files, openWork(), branchNow())); } catch (e) { return ""; } }
-module.exports = { PEOPLE, areas, clash, clashText, nameOf, warnClash, whoFrom, whoHere, workLine };
+module.exports = { PEOPLE, areas, clash, clashText, linesBy, nameOf, oldLines, warnClash, warnYuga, whoFrom, whoHere, workLine };
 
 function main(argv) {
   if (!api(["user"], { ok: true }).ok) throw new Error("還沒登入 GitHub 的指令工具：先裝（winget install --id GitHub.cli -e），再跑 gh auth login");
@@ -57,6 +71,7 @@ function main(argv) {
   git(["fetch", "-q", "origin"], { ok: true });
   const mine = json([`repos/${REPO}/issues?state=open&labels=${encodeURIComponent(LABEL)}&assignee=${me}&per_page=30`, "--jq", "[.[]|{n:.number,title,login:.user.login}]"], { ok: true }) || [], work = openWork(), hit = clash(myFiles(), work, branchNow());
   console.log(`你是 ${nameOf(me)}（${me}）`); console.log(mine.length ? "要你接手的：\n" + mine.map(x => `  Issue ${x.n}｜${x.title}｜${nameOf(x.login)} 給的`).join("\n") : "要你接手的：沒有");
+  { const y = warnYuga(); if (y) console.log(y); }
   console.log(work.length ? "正在做的：\n" + work.map(p => "  " + workLine(p, Date.now())).join("\n") : "正在做的：沒有開著的 PR"); console.log(hit.length ? clashText(hit) : "你這個分支沒有跟別人改到同一個檔。");
 }
 if (require.main === module) { try { main(process.argv.slice(2)); } catch (e) { console.log("✗ " + e.message); process.exit(1); } }

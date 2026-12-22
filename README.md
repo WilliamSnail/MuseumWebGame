@@ -17,7 +17,7 @@
 | 第一天來的人 | 下面「第壹次怎麼開始」把遊戲跑起來 | `docs/README.md`（文件地圖）→ `docs/規則/架構.md`（程式怎麼分） |
 | 想照著做一次完整流程 | `docs/操作/加一個新展品.md`（從改程式到上線） | `docs/操作/新人演練.md`（每月檢查一次文件找不找得到） |
 | 一起開發的人（翊文、Yuga）和他們的 AI | `docs/操作/一起開發.md`（開工先看什麼、撞檔、交接、誰決定什麼） | `AGENTS.md` |
-| 要改文字、數值的人（例如 Yuga） | 下面「資料夾」的「想改設定、文字的人」 | 改完 `npm test`、`npm run dev` 看一下 |
+| 要改文字的人（例如 Yuga） | `docs/操作/改文字.md`（哪句字在哪個檔、怎麼看） | 改完 `npm run ship` |
 | 正在做的人 | `docs/未來更新.md`（誰在做什麼）、`docs/現況.md`（坑和已知問題） | `docs/決定/README.md`（為什麼這樣做，照系統分） |
 | 寫劇情的人 | `docs/規劃/劇情/README.md`「寫劇本的流程」 | `docs/規劃/劇情/世界規則重塑.md` |
 | AI | `AGENTS.md` | 它列的讀序 |
@@ -98,11 +98,7 @@ MuseumWebGame/
 └─ dist/           ← npm run build 打包出來的（不進 repo）
 ```
 
-**想改設定、文字的人**（例如 Yuga）：
-
-- 選項、數值：`shared/core/config.js` 最上面那一段。
-- 劇情、委託、提示：`shared/core/content.js`、`shared/core/systems_text.js`。
-- 改完跑 `npm test`，再用 `npm run dev` 看一下。
+**想改文字的人**（例如 Yuga）：看 `docs/操作/改文字.md`。選項、數值在 `shared/core/config.js`，改數值先問翊文。
 
 ---
 
