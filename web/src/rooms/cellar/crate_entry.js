@@ -9,18 +9,19 @@ import { NET } from "../../core/net_firebase.js";
 import { PARTY_HOOKS } from "../../panels/ui_party.js";
 
 const KEY = "pm4_crate";
-try { const q = new URLSearchParams(location.search); if (q.has("crate")) { if (q.get("crate") === "off") localStorage.removeItem(KEY); else localStorage.setItem(KEY, "1"); } } catch (e) { /* 沒有 localStorage 就只看 NUM */ }
+let straight = false; // 這次是從 ?crate 的網址進來的：按「地下」直接到新的（翊文 12-22 在電腦上看到的還是舊的：「桌面的介面還沒改嗎?」）
+try { const q = new URLSearchParams(location.search); if (q.has("crate")) { if (q.get("crate") === "off") localStorage.removeItem(KEY); else { localStorage.setItem(KEY, "1"); straight = true; } } } catch (e) { /* 沒有 localStorage 就只看 NUM */ }
 const open = () => { try { return !!(NUM.ui && NUM.ui.crate) || localStorage.getItem(KEY) === "1"; } catch (e) { return !!(NUM.ui && NUM.ui.crate); } };
 HIDE_CHROME.push("crate"); // 頁首和下面的大選單收起來，地圖的格子才夠大
 ADDONS.crateOpen = open; // 手作坊的說明先換成新的地下（ui_rooms_main.js 的 cellarFxBox）
-ADDONS.crateTry = () => (open() ? btn("新的地下（試玩）", () => go("crate", {}, { action: false }), "primary big crate-try") : null);
+ADDONS.crateTry = () => { if (straight && open()) { straight = false; setTimeout(() => { if (UI.screen === "cellar") go("crate", {}, { action: false }); }, 0); } return open() ? btn("新的地下收藏庫（試玩）", () => go("crate", {}, { action: false }), "primary big crate-try") : null; }; // 只帶壹次：從新的出來以後，看得到舊的
 let live = null; // 背景資料回來會整頁重畫（render）：玩到壹半的那個搬過去接著用，不能重開
-SCREENS.crate = root => {
+SCREENS.crate = (root, params = {}) => {
   root.classList.add("crate-screen"); if (live) { root.append(live.box); return; }
   const me = live = { box: h("div", { class: "crate-box" }, h("p", { class: "crate-wait" }, "點燈中…")), close: null, left: false }; root.append(me.box);
   const pid = UI.cratePid; UI.cratePid = null; UI.cleanup.push(() => { me.left = true; if (live === me) live = null; setCellarSnd(null, "room"); if (me.close) me.close(); });
-  import("./crate_ui.js").then(m => { if (me.left) return null; me.box.replaceChildren(); return m.mountCrate(me.box, { trial: true, pid, onExit: () => go("cellar", {}, { action: false }) }); }).then(f => { if (!f) return; me.close = f.close; me.join = f.join; me.pid = f.pid; if (me.next) f.join(me.next); if (me.left) f.close(); })
-    .catch(err => { console.error(err); if (!me.left) me.box.replaceChildren(h("p", { class: "crate-wait" }, "這台打不開新的地下。", btn("回去", () => go("cellar", {}, { action: false })))); });
+  import("./crate_ui.js").then(m => { if (me.left) return null; me.box.replaceChildren(); return m.mountCrate(me.box, { trial: true, pid, at: params.floor ? params : null, onExit: () => go("cellar", {}, { action: false }) }); }).then(f => { if (!f) return; me.close = f.close; me.join = f.join; me.pid = f.pid; if (me.next) f.join(me.next); if (me.left) f.close(); })
+    .catch(err => { console.error(err); if (!me.left) me.box.replaceChildren(h("p", { class: "crate-wait" }, "這台打不開新的地下收藏庫。", btn("回去", () => go("cellar", {}, { action: false })))); });
 };
 // ---------- 壹起下去（翊文 12-22）：答應邀請、有人加入、重新整理回來，都進同壹頁 ----------
 // 收到邀請的人不用開關也進得來：邀他的人開了就好

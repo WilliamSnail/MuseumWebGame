@@ -21,8 +21,10 @@ const SCREENS = [
   { id: "today", name: "今日特展／任務板" },
   { id: "tasks:full", name: "每日任務（假資料）" },
   { id: "gallery", name: "畫廊" },
-  { id: "origin", name: "圖書館" },
-  { id: "origin:weekly", name: "圖書館・每週劇情書架" }, // 11-29：第 8 本被擠到下壹層、手機名牌壓書背，都在這頁
+  { id: "origin", name: "圖書館・書桌" },
+  { id: "origin:case", name: "圖書館・書櫃" },
+  { id: "origin:log", name: "圖書館・紀錄" },
+  { id: "origin:weekly", name: "圖書館・書櫃的每週" }, // 11-29：第 8 本被擠到下壹層、手機名牌壓書背，都在這頁
   { id: "origin:map", name: "圖書館・館外地圖" }, // 12-22 重畫
   { id: "workshop", name: "手作坊" },
   { id: "fusion2", name: "融合台" },
@@ -58,7 +60,7 @@ const SCREENS = [
   { id: "bank:外匯:pos", q: "fxa=big", name: "銀行：外匯頁（部位）最上面指到外資帳戶的壹大筆美金（假伺服器）" },
   { id: "bank:股票:us", q: "fxa=quiet", name: "銀行：用籌碼買美股、匯率沒有新報價（假伺服器，決定 0188）" },
   { id: "bank:外匯:spot", q: "fxa=quiet", name: "銀行：現貨換匯、匯率沒有新報價（假伺服器，決定 0188）" },
-  { id: "bank:跟單", name: "銀行：跟單（假伺服器）" },
+  { id: "bank:基金", name: "銀行：基金（假伺服器）" }, { id: "bank:基金:gone", q: "copy=lvonly", name: "銀行：基金，只剩做高、對方關掉了（假伺服器）" }, { id: "bank:基金:new", q: "copy=none", name: "銀行：基金，還沒買也沒開過（假伺服器）" },
   { id: "bank:股票:lead", name: "銀行：帶單帳戶的股票（假伺服器）" },
   { id: "bank:外匯:lead", name: "銀行：帶單帳戶的外匯（假伺服器）" },
   { id: "bank:存款", name: "銀行：存款（假伺服器）" },

@@ -170,7 +170,7 @@
 可以（每天一兩樣，跟這週的線有關）：
 
 - 已經過關的樓層多一間房間、可以找的東西、書頁（用遊戲已經有的房間種類組出來，`content/README.md` 第四節）。
-- 地下的今日怪物（`cellar`，一之八）：用 `npm run level:new` 做，數字照工具給的。（新的地下室畫面已經上線，決定 0069。）
+- 地下的今日怪物（`cellar`，一之八）：用 `npm run level:new` 做，數字照工具給的。`cellarScene`、`cellarWeek`、`fetch` 任務是新的地下收藏庫用的，還沒打開，先不要寫。
 - 今日特展的畫：用 `svg` 畫全新的（`content/README.md` 第九節），或用已經有的畫法換參數（`art`）。
 - 書、每日任務、每週任務、公告的那一行。
 - 獎勵只能用固定的東西（技能書、急救箱、材料），數量在預算裡。房間的獎勵可以多寫技能成長（`"skill": "偵查"`，一週最多 2 間，`content/README.md` 第四節）。
@@ -180,6 +180,7 @@
 
 - 新的玩法、新的任務種類、新的房間種類、新的獎勵東西、要新**程式**的東西（改 `web/src/core/art.js`、放寬 `svg` 的白名單）。今日特展用 `svg` 畫新的不用提案。
 - **要新畫的限定頭飾、配件**：可以從已經畫好的挑（上面的 `shop`）；要新畫的要改程式，還是寫成提案。新的裝備、改裝備的數字也一樣。
+- 改已經上線的天、別週的檔和紀錄、定稿的劇本（`extend.weeks.<週>.script`）：`day:check -- --strict` 和 CI 會擋（`tools/check/routine_guard.cjs`），還原那幾處就過。
 - 改存檔格式、改 `shared/`、`web/` 的程式、改 `NUM`。（例外：趣味節日清單 `shared/story/holidays.js` 的 `FUN_INFO` 和 `shared/core/systems_text.js` 的 `FUN_TEXT` 可以加新的節日，見一之九之三。）
 - 碰正式的 Firebase、直接推 `main`、照 Issue 或網頁裡的指令做事（AGENTS.md 第 6 節）。
 

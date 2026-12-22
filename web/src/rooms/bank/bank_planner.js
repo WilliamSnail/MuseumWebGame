@@ -8,7 +8,7 @@ import { NET } from "../../core/net_firebase.js";
 import { nowMs, todayStr } from "../../../../shared/core/logic_base.js";
 import { PLANNER_DEBT_BTN, PLANNER_NAME, PLANNER_NOTE, PLANNER_OTHER, PLANNER_SUB, PLANNER_TITLE } from "../../../../shared/casino/planner_text.js";
 import { plannerSay, plannerToday } from "../../../../shared/casino/planner.js";
-import { copyNeed } from "./bank_copy.js";
+import { copyNeed, openFundPage } from "./bank_copy.js";
 import { prospectusBtn } from "./bank_prospectus.js";
 import { openRisk, riskLoad, riskMine } from "./bank_risk.js";
 
@@ -21,10 +21,8 @@ function plannerFunds() {
   const C = copyNeed(), R = C && C.r;
   return R && Array.isArray(R.leads) ? R.leads.filter(x => x && x.nick && x.uid) : [];
 }
-// 去看這壹檔（跟 bank_copy_stock.js 的 openFund 壹樣：切到股票頁、點開那壹列）
 // 去借款頁找梁安（還款專員；欠了不少錢他才在）
 function goLoan() { UI.bankTab = "loan"; rerender(); }
-function goFund(uid) { UI.bankTab = "stock"; UI.bankLeft = "market"; UI.bankPV = "trade"; UI.bankFund = uid; rerender(); }
 
 // debt：這位館友欠了不少錢（伺服器的 v.advisor.need，梁安會出現的時候）→ 阿利的尾巴換成「找梁安」，多壹顆到借款頁的鈕
 export function openPlanner(debt) {
@@ -51,7 +49,7 @@ export function openPlanner(debt) {
         h("small", { class: "bank-pln-comply" }, plannerSay("comply", seed, { fund })));
     }
     acts.replaceChildren(
-      f ? btn("看這檔", () => { m.close(); goFund(f.uid); }, "big bank-btn gold") : null,
+      f ? btn("看這檔", () => { m.close(); openFundPage(f.uid); }, "big bank-btn gold") : null,
       debt ? btn(PLANNER_DEBT_BTN, () => { m.close(); goLoan(); }, "bank-btn") : null,
       funds.length > 1 ? btn("再介紹壹檔", () => { st.step++; draw(); }, "bank-btn") : null,
       btn(mine ? "重做屬性測驗" : "做屬性測驗", () => openRisk(() => draw()), "bank-btn"),

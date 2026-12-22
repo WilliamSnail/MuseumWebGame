@@ -24,7 +24,7 @@ export function sayEditor(L, send) {
   const max = s.max || casSayMax(), now = draft != null ? draft : s.text;
   const inp = h("input", { type: "text", class: "bank-fs-in", value: now, placeholder: CAS_SAY.place, autocomplete: "off", "aria-label": CAS_SAY.title, spellcheck: "false" });
   const count = h("small", { class: "bank-fs-count", "aria-live": "polite" });
-  const save = btn("更新", async () => { const ok = await send({ op: "say", text: inp.value }); if (ok) draft = null; }, "bank-btn gold");
+  const save = btn("更新", async () => { const ok = await send({ op: "say", text: inp.value }); if (ok) draft = null; }, "bank-btn");
   const off = btn("拿掉", async () => { const ok = await send({ op: "say", text: "" }); if (ok) draft = null; }, "bank-btn", { disabled: s.text ? null : true });
   const sync = () => {
     const c = casSayClean(inp.value), len = casSayLen(c);
@@ -33,8 +33,7 @@ export function sayEditor(L, send) {
     save.disabled = len > max || c === s.text;
   };
   inp.addEventListener("input", sync);
-  const wrap = h("div", { class: "bank-fs-edit" }, h("h3", null, CAS_SAY.title), h("p", { class: "bank-meta sm" }, CAS_SAY.hint),
-    h("div", { class: "bank-fs-row" }, inp, count), h("div", { class: "bank-cp-acts" }, save, off),
+  const wrap = h("div", { class: "bank-fs-edit" }, h("h3", null, CAS_SAY.title), h("div", { class: "bank-fs-row" }, inp, save, s.text ? off : null), h("p", { class: "bank-fs-note" }, count, "　", CAS_SAY.hint),
     s.n ? h("p", { class: "bank-fs-log" }, `改過 ${s.n} 次。最近：`, (s.log || []).slice(-3).reverse().map(e => h("span", null, `${when(e.at, true)}・${e.x ? "館方清掉" : e.len ? `${e.len} 個字` : "拿掉"}`))) : null,
     h("p", { class: "bank-fs-note" }, CAS_SAY.note));
   sync();

@@ -33,6 +33,10 @@ const click = t => `(()=>{const b=[...document.querySelectorAll("button")].filte
     const state = b => b.run("JSON.stringify(__board.s)").then(x => (x ? JSON.parse(x) : null)), idle = b => b.until("!__board.busy||!!__board.s.over", 25000), ids = await all(b => b.run("__qa.me().id")), slow = [];
     const online = async when => { for (const b of L) { const off = await b.run("(()=>{const N=__qa.NET,p=__crate.people.party;return p?Object.keys(p.members).filter(id=>id!==N.me.id&&(N.roster.find(r=>r.id===id)||{}).status!=='online').map(id=>p.members[id].nick+':'+((N.roster.find(r=>r.id===id)||{}).status||'不在名單')).join():'沒有隊伍'})()"); if (off) console.log(`　　[${when}] ${b.u} 看到 ${off}`); } };
     await online("剛進場");
+    if (rest[0]) { // 說壹句、指壹格：對方的畫面要出現
+      line(await A.until(click("說"), 6000), "按得到「說」"); await sleep(250); await shot(A, "5a短句"); await A.until(click("壹起推"), 4000); line(await rest[0].until("[...document.querySelectorAll('.crate-heard')].some(e=>/壹起推/.test(e.textContent))", 5000), `${rest[0].u} 看得到「壹起推」`);
+      await sleep(1000); await A.until(click("說"), 4000); await sleep(200); await A.until(click("看這裡"), 4000); await sleep(200); await A.run("__board.tap(3,5)"); line(await rest[0].until("!!document.querySelector('.crate-heard.ring')", 5000), `${rest[0].u} 看得到指的那壹格`); await sleep(300); await all(b => shot(b, "5b指壹格"));
+    }
     let left = false; for (let r = 0; r < ROUNDS * 2; r++) {
       await online("第" + (r + 1) + "輪");
       let s = await state(A); if (!s || s.over) break;
@@ -52,7 +56,7 @@ const click = t => `(()=>{const b=[...document.querySelectorAll("button")].filte
     }
     await sleep(1500); const end = await state(A); line(!!(end && end.over), `打完了：${end && end.over}（第 ${end && end.round} 回合）`); await all(b => (left && b.i === 1 ? null : shot(b, "a結果")));
     if (slow.length) { slow.sort((a, b) => a - b); line(slow[Math.floor(slow.length / 2)] < 1500, `壹個人走路，另壹個人看到：中間值 ${slow[Math.floor(slow.length / 2)]} 毫秒（${slow.length} 次，最慢 ${slow[slow.length - 1]}）`); }
-    if (!left) { await online("打完"); await all(b => b.run(click("回到木箱"))); await sleep(2500); await online("回木箱"); await all(b => shot(b, "b回木箱")); line((await all(b => b.run("document.querySelectorAll('.crate-who').length"))).every(n => n >= L.length), "回到木箱，還是同壹隊"); }
+    if (!left) { await online("打完"); await all(b => b.run(click("回到地面"))); await sleep(2500); await online("回地面"); await all(b => shot(b, "b回到地面")); line((await all(b => b.run("document.querySelectorAll('.crate-who').length"))).every(n => n >= L.length), "回到木箱，還是同壹隊"); }
     for (const b of L) { const c = [...new Set((await b.run("window.__cover||[]")) || [])]; line(!c.length, `${b.u} 的按鈕沒有被蓋住` + (c.length ? "：" + c.join("、").slice(0, 300) : "")); }
     for (const b of L) { const e = [...new Set(b.errs)].filter(x => !/favicon|ERR_|net::/.test(x)); line(!e.length, `${b.u} 的畫面沒有出錯` + (e.length ? "：" + e.slice(0, 3).join("｜").slice(0, 400) : "")); }
   } finally { L.forEach(b => b.close()); console.log(bad.length ? `有 ${bad.length} 個問題` : "全部都過"); setTimeout(() => process.exit(bad.length ? 1 : 0), 400); }

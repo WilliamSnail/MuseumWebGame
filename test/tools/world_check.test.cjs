@@ -45,6 +45,9 @@ T("原味：W51 起每天看得到佩佩的東西，整週有壹句括號的你"
   const d = t => ({ must: [{ where: "書", text: t }] }), s = (a, b) => reviewed({ note: "規則 4。", d1: d(a), d2: d(b) });
   assert.deepStrictEqual(led({ "2026-W52": wk({ script: s("運動服掛在門口。", "(你決定不去想)牠蹲著。") }) }), []);
   has(led({ "2026-W52": wk({ script: s("抽屜開了。", "(你笑了)帽子在動。") }) }), "d1 看不到佩佩");
+  const add = s("抽屜開了。", "(你笑了)帽子在動。");
+  add.d1.add = [{ where: "房間", text: "牠蹲著。" }]; // 補句也算
+  assert.deepStrictEqual(led({ "2026-W52": wk({ script: add }) }), []);
   has(led({ "2026-W52": wk({ script: s("牠蹲著。", "帽子在動。") }) }), "括號");
   assert.deepStrictEqual(led({ "2026-W50": wk({ script: s("抽屜開了。", "門關了。") }) }), []);
 });

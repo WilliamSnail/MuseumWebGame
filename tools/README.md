@@ -22,7 +22,7 @@
 | `tools/check/` | 檢查和報表：check_imports、repo_rules、test_list（測試檔都要登記進 run_all）、real_check（用真資料跑伺服器：固定動作 real-check，資料只在 GitHub 那台機器上）、log_*、actions_health、econ_*、books_sign_check、fx_report、fx_source、snd_check、npc_check、world_check、world_health、doc_paths（引用的文件路徑要存在）、comment_swallow（行尾註解吃掉後面的程式） |
 | `tools/content/` | 每天排程和內容（12-05 起分子資料夾：`day/` 每天排程和內容檢查、`world/` 世界經濟、`discord/` 發文和公告排程、`notice/` 館方公告、`pack/` 打包成 shared 的資料、`stock/` 股價抓取；第一層留 new_doc、regen、file_index、decision_index）：day_*、week_check、weekly_board、notice*、*_pack、new_doc、new_level、ledger、repeat_check（同一句一週最多三天）、world_check（世界擴展準則：定案事實原句、帳本的規則編號、階梯、方向）、registry_check（故事設定追蹤表 content/story/registry.json：登記了沒出現、到期沒收、沒登記的 3 位數字；`--report` 印每個設定出現在哪幾天）、world_* 內容工具、Discord 發文（say、announce、discord_*）、股價抓取發布 |
 | `tools/assets/` | 素材：*.py、flat_prompts、svg_preview、sfx_add |
-| `tools/dev/` | 開發和實測：12-05 起分三組子資料夾 `qa/`（qa_*）、`emu/`（emu_*、emulators、local_game）、`shot/`（shot*）；其他留第一層：perf_idle、wt_clean、handoff_tidy、clean_stale（搬家前的舊檔，ship 會跑）、new_worktree、now、edit_lib、apply_edits、tune、move_paths（搬檔改名，順便改所有引用）、rename_names（改檔名，連只寫檔名的引用一起改，歷史不改，寫進 docs/規則/改名對照.md）、split_doc（大文件照段落拆，原檔留當索引） |
+| `tools/dev/` | 開發和實測：12-05 起分三組子資料夾 `qa/`（qa_*）、`emu/`（emu_*、emulators、local_game）、`shot/`（shot*）；其他留第一層：who_runs（誰在用電腦）、heavy（低優先、排隊）、browser_watch（看著測試瀏覽器，開它的程式死了就收掉；child.cjs 會自己開）、perf_idle、wt_clean、handoff_tidy、clean_stale（搬家前的舊檔，ship 會跑）、new_worktree、now、edit_lib、apply_edits、tune、move_paths（搬檔改名，順便改所有引用）、rename_names（改檔名，連只寫檔名的引用一起改，歷史不改，寫進 docs/規則/改名對照.md）、split_doc（大文件照段落拆，原檔留當索引） |
 | `tools/check/fail_report.cjs` | `npm run fail:check`：每日排程看「自動流程失敗通報」、留言回報（12-06） |
 | `tools/fb/` | 正式 Firebase 的固定動作：fb_run、fb_task、fn_latency（fn-latency 量冷啟動的算法）、fxa_audit（外資帳戶對帳的算法，fb_task 的 fxa-audit、每天定時的 daily-audit 用）、fx_status（外匯每分鐘的匯率有幾分鐘沒新報價，stock-status 印的那一段）、fn_watch（伺服器錯誤巡查：部署完和每 15 分鐘看有沒有新的 ERROR，有就寫進 issue「自動流程失敗通報」；fn-watch.yml 叫） |
 
@@ -30,7 +30,7 @@
 
 | 要做什麼 | 指令 |
 |---|---|
-| 上線：本機測試 → commit → 併 main → 推 → 開 PR → 等 CI → 合併 → 等部署 → 回到 main 拉最新 | `npm run ship -- --title "標題" --body "內容"`（放背景跑；`--no-merge` 不合併；沒給 `--body` 就拿新加的維護日誌兩段；`--say "文字"` 部署成功後發 Discord；`--after-deploy "指令"` 部署後再跑一條；改了 web／shared／functions 沒加公告會警告，不是玩家看得到的加 `--no-notice`；在 worktree 裡不切回 main） |
+| 上線：本機快檢查 → commit → 併 main → 推 → 開 PR → 等 CI（整套測試和打包在這裡跑；本機全跑加 `--full`）→ 合併 → 等部署 → 回到 main 拉最新 | `npm run ship -- --title "標題" --body "內容"`（放背景跑；`--no-merge` 不合併；沒給 `--body` 就拿新加的維護日誌兩段；`--say "文字"` 部署成功後發 Discord；`--after-deploy "指令"` 部署後再跑一條；改了 web／shared／functions 沒加公告會警告，不是玩家看得到的加 `--no-notice`；在 worktree 裡不切回 main） |
 | **發 Discord**：發一則手動公告，等到成功或失敗 | `npm run say -- "文字"`（`--file 檔案`、`--dry` 只印；擋空的、太長、@ 人） |
 | **加館方公告**（寫成 `content/notices/<id>.json`，一則一個檔，不會撞） | `npm run notice -- --area 賭場 --title "標題" "第壹句" "第二句"`（area 要是 NOTICE_AREAS 其中一個；`--id`、`--section`、`--importance`、`--expire`、`--dry`，看 tools/content/notice/notice.cjs 開頭） |
 | **經濟三支**：價格總表（玩家看得到的價格和上限，名字、值、路徑）；寫死金額掃描（文字裡的「1,000 萬」跟 NUM 對不上的，列檔名:行；白名單 `tools/check/econ_scan_allow.json`）；正式站帳面一鍵拿（按固定動作 econ-status → 存 log → 餵 `econ_check --ledger`，**只有翊文同意才能跑，要加 `--yes`**） | `npm run econ:prices [-- --md]`；`npm run econ:scan [-- --all --strict]`；`npm run econ:status -- --yes` |
@@ -85,6 +85,8 @@
 | **畫面版面檢查（改了畫面，上線前一定要跑）**：自己起 dev server、無頭瀏覽器開主要畫面（`#畫面` 假資料，自動靜音），手機 375×740 和電腦 1440×960；報超出視窗、按鈕被切、字變直排等。要登入的畫面跳過。要瀏覽器，不在 `npm test`。舊問題列在 `tools/check/ui_check_known.json`，不擋 | `npm run ui:check [-- --screens lobby,today --sizes phone --shots 資料夾 --url http://localhost:5173]`（`tools/check/ui_check.cjs`；有新問題 exit 1；`--all` 連舊問題也印；畫面清單是檔案開頭的 SCREENS，新房間、新頁籤沒列 `npm test` 會擋） |
 | 地下重造的畫面檢查：真的走一遍，量停著重畫幾次、顯示卡叫幾次、進出十次記憶體、慢 4 倍時每秒幾格、按鈕大小、字的對比，順便照圖（先開 `npx vite --port 5488`） | `node tools/check/crate_check.cjs`（`--size 1440x960`、`--fast`） |
 | 地下重造幾個人一起玩：真的開兩個瀏覽器，邀請、準備、進場、打完，比對兩邊狀態一不一樣，順便量別人多久看到、照圖（先開模擬器、備帳號，檔頭有寫） | `node tools/check/crate_party.cjs --port 5507 --users 甲,乙 [--npc 1] [--quit 2] [--idle 1]` |
+| 誰在用電腦：照工作副本列開著幾支程式、記憶體、開多久；`--sweep` 把沒人控制的測試瀏覽器收掉 | `npm run who [-- --sweep]` |
+| 大量計算、整套測試的共用零件：`low()` 低優先、`jobs()` 開幾支、`waitTurn(名字)` 全部 session 最多兩組、滿了排隊。新的模擬、批次工具都要用 | `tools/dev/heavy.cjs` |
 | 看今天的館訊（館方公告標題）長怎樣 | `node tools/content/discord/discord_digest.cjs [--date 2026-11-15]`（只印；每天的館訊是 18:17 跟傍晚行情合成一則，伺服器 `functions/stock/evening_post.js` 發；以前 20:00 的 `discordDigestTick` 11-28 起不做事；GitHub 的 `discord-digest.yml` 只留手動補發） |
 | 寫新腳本要叫 GitHub（觸發流程、等跑完、讀紀錄、找 gh） | 用 `tools/release/gh_lib.cjs` 的 `dispatch`、`runLog`、`ghRun`，**不要再自己寫一份**；雲端擋 GraphQL，只用 `gh workflow／run／api` |
 
@@ -108,6 +110,7 @@
 | `tools/content/scene/scene.cjs`（`npm run scene`） | 地下重造的場景（決定 0207）：`rooms` 列常設房、`new --day` 照那天的劇情產生骨架、`look` 畫成字圖、`check` 檢查加試走、`play` 試走細節。遊戲還沒接，排程先不要用 |
 | `tools/content/scene/scene_play.cjs` | 上面那支用的自動試走：三種過法各走很多次，看太難、太簡單、只有一種過得了 |
 | `tools/content/scene/party_play.cjs` | 幾個人一起下去的模擬：一到四個人、加不加旅客，各走很多場，看人多會不會太簡單、帶旅客會不會變難；`--set party.hp=0.2` 可以試別的數字 |
+| `tools/content/scene/scene_bench.cjs` | 多核心一起試走很多場：比改數字前後、帶道具和帽子差多少（設定寫法在檔頭） |
 | `tools/content/pack/cellar_pack.cjs` | `content/cellar/maps/` 打包成 `shared/cellar/scene_maps.js`（地下常設房） |
 | `tools/content/day/recent.cjs`（`npm run recent`） | 從維護日誌產生 `docs/維護日誌/最近上線.md`，每天排程上線前跑 |
 
@@ -115,6 +118,7 @@
 
 | 腳本或指令 | 做什麼 |
 |---|---|
+| `tools/assets/origin_art.cjs` | 畫圖書館六種書封面和「地圖」頁籤：顏色和紋章在 `web/src/rooms/origin/origin_art.js`，用無頭瀏覽器轉成 webp。裡面的 `svgToWebp(清單, 資料夾, 品質)` 可以給別的工具用。 |
 | `tools/assets/gen_index.cjs` | 素材索引的清單部分：掃 web/public 和 web/src/assets 的圖，照用途分類，寫進 docs/素材/README.md 的 AUTO 區。 |
 | `tools/check/doc_fresh.cjs` | 入口文件要寫「最後確認」日期（11-29，翊文：新人跟在做的人都能 navigate 嗎；研究：過期的文件比沒有更糟） |
 | `tools/check/doc_shape.cjs` | 兩份狀態頁的寫法（11-27，翊文同意參考 hub 寫法；npm test 會擋）： |
@@ -150,9 +154,12 @@
 | `npm run story:due` | `node tools/content/day/due.cjs`（7 天內到期或過期的地圖點、伏筆、設定回收、要交的檔；day:plan 開頭也會印） |
 | `npm run story:arc` | `node tools/content/story/arc_view.cjs`（長線藍圖和漏看節錄，從帳本產生到 .claude/交接/） |
 | `npm run flow:check` | `node tools/check/flow_docs.cjs`（流程說明跟著工具改：content/schedule 三份和 docs/規劃/劇情/README.md 寫的指令、檔都存在；day:check 的每項檢查、每個 day:／story: 指令說明都有提到；CI 加 `--base`：PR 改了 tools/content/day、story 卻沒改說明就擋，真的不用改在日誌寫「流程說明不用改：原因」，12-11） |
+| `node tools/check/routine_guard.cjs --base origin/main` | 每日排程只能動今天：新增當天檔的 PR 改到舊的天、別週、定稿的劇本就擋（CI 和 `day:check -- --strict` 會跑，12-22） |
 | `npm run story:threads` | `node tools/content/story/thread_check.cjs`（追梗：線索有主、謎收線和 registry 的 paid 要有看懂、看懂要的線索玩家那天還拿得到、信仰線放過的要登記；W52 起是錯，以前的只警告，`--all` 列出舊帳，12-11） |
 | `npm run story:events` | `node tools/content/story/event_check.cjs`（劇情大事照日期印出來；週表和大事表不同週、需要的事還沒發生、原句提早寫出來、新的週沒靠上一週的事、館外那條線斷掉或沒接館裡，都會擋；`-- --outside` 只印館外，`-- --text` 印館外全文給讀者看。跟著 canon_check 跑，12-22） |
+| `node tools/content/story/device_check.cjs` | 帳本劇本一週用了兩種以上的老手法就擋（2027-W06 起；npm test 會跑） |
 | `npm run story:board` | `node tools/content/story/story_board.cjs`（線的總表：一條線一行，玩家最後看到哪一句、下一次、收線週；`--strict` 在收線週各處對不上時擋，npm test 用；寫週劇本前先跑，12-11） |
+| `npm run story:whole` | `node tools/content/story/whole_read.cjs`（整體審查：把整條劇情從頭印成一份給三位讀者；`-- --record 一般玩家= 克蘇魯和哲理= 故事結構=` 記分數；滿 4 週沒跑，新的一週不能記試讀） |
 | `npm run story:web [-- --week 週]` | 每樣東西被哪幾本書講過、每本書接到哪幾本舊書、哪些書跟別本沒關係（寫書以前先看，12-18） |
 | `npm run story:flavor` | `node tools/content/story/flavor.cjs`（佩佩克蘇魯的原味量測：每週提到佩佩、迷因的東西、規則字、括號句、句長，跟第 1、2 代比；`--week`、`--asides`、`--text 草稿`；只印警告，12-11） |
 | `npm run story:week` | `node tools/content/story/week_plan.cjs --week 2026-W52`（本週計畫：故事、城裡、週三館藏，從帳本印；day:plan 和 ledger -- today 也會印，12-11） |

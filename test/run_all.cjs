@@ -14,6 +14,7 @@ const STEPS = [
   ["自動流程健康檢查：失敗的流程、repo 設定、堆著的舊分支（12-05）", ["test/tools/actions_health.test.cjs"]],
   ["原味量測（npm run story:flavor）：量法、每天有沒有佩佩的東西、警告、不算帳本的謎底欄位（12-11）", ["test/tools/story_flavor.test.cjs"]],
   ["追梗（npm run story:threads）：線索有主、收線要有看懂、看懂拿得到、信仰線要登記；W52 起擋、舊帳只警告（12-11）", ["test/tools/story_threads.test.cjs"]],
+  ["同一種手法一週最多一種：抓得到兩種、舊的週不管（12-22）", ["test/tools/story_device.test.cjs"]],
   ["流程說明跟著工具改：說明寫的指令和檔都存在、day:check 的每項檢查說明都有提到、PR 改了流程工具要一起改說明（12-11）、同一段規矩不寫兩份（12-18）", ["test/tools/flow_docs.test.cjs"]],
   ["流程說明跟工具對得上（tools/check/flow_docs.cjs）", ["tools/check/flow_docs.cjs"]],
   ["聲音狀態檢查（npm run snd:check）：每個房間的環境音計時器都進 timers、檔案都接房間的 g、地下→大廳／賭場框／登出的聲音都收乾淨、該放哪首（ambFor）", ["test/tools/snd_check.test.cjs"]],
@@ -92,6 +93,7 @@ const STEPS = [
   ["銀行金流頁籤的資料（每個來源歸線、方向、淨額、led0 相減、只給合計）", ["test/casino/flow_hub.test.cjs"]],
   ["收支紀錄（只多記不動錢、併筆、別處改的記 other、只留 7 天，12-11）", ["test/casino/cashflow.test.cjs"]],
   ["每天的淨值、館內 GDP 走勢（只多記不動錢、壹天壹筆、壞資料，12-20）", ["test/bank/net_hist.test.cjs"]],
+  ["淨值算對基金（館方基金要算、自己的基金只算自己那份、做高放空照市值、換算法那天走勢重新開始，決定 0214）", ["test/bank/net_worth.test.cjs"]],
   ["銀行館內經濟的幾個帳（books：餘額、昨天變化、進出最大的幾筆）", ["test/casino/casino_books.test.cjs"]],
   ["帳的正負號對帳（莊家／博物館資金／修繕基金／已知世界的每個來源方向、兩邊相反、名字、日報文字、掃程式；npm run books:sign）", ["test/casino/books_sign.test.cjs"]],
   ["文化部館債 30 天內還清（每天至少還剩餘÷剩下天數、博物館資金墊、逾期記帳、日報寫出來、館方投資不動還款的錢）", ["test/casino/casino_culture.test.cjs"]],
@@ -165,6 +167,10 @@ const STEPS = [
   ["館友證的廳徽章（九枚都有字、從現有紀錄算、大廳和公佈欄另外記、賭場看伺服器、自由模式不顯示、壞資料，12-10）", ["test/social/room_badges.test.cjs"]],
   ["交代人資料打包（shared/npc/givers.js 跟上 content/givers）", ["test/tools/givers_pack.test.cjs"]],
   ["地下重造的規則（決定 0207）", ["test/cellar/board.test.cjs"]],
+  ["選過的事，後面的內容讀得到（照自己選過的換字、檢查，12-22）", ["test/story/choice.test.cjs"]],
+  ["大的計算讓出電腦、排隊（12-22）", ["test/tools/heavy.test.cjs"]],
+  ["誰在用電腦（照工作副本算程式和記憶體，12-22）", ["test/tools/who_runs.test.cjs"]],
+  ["地下跟著每天、每週的劇情；任務叫人去地下找東西（決定 0207 第三步）", ["test/cellar/scene_day.test.cjs"]],
   ["新的地下一起下去：同時動、倒數、離開、旅客自己動（決定 0211）", ["test/cellar/board_party.test.cjs"]],
   ["地下的道具：六種真的有用、每日發放、背包不會爆（決定 0208）", ["test/cellar/items.test.cjs"]],
   ["分段配樂：換段對在拍子上、檔案夠長、停得掉（12-22）", ["test/web/fx_stages.test.cjs"]],
@@ -229,7 +235,10 @@ const STEPS = [
   ["新禁書和看懂（content/story/book_reads.json）", ["tools/content/story/read_check.cjs"]],
   ["交接資料夾整理：舊的搬進舊/、提到的不搬（npm run handoff:tidy，12-11）", ["test/tools/handoff_tidy.test.cjs"]],
   ["線的總表：看得到最後一次出現、收線週各處一致（npm run story:board，12-11）", ["test/tools/story_board.test.cjs"]],
+  ["整體審查：滿四週或新的一卷會擋、從頭讀照順序（npm run story:whole，12-22）", ["test/tools/whole_read.test.cjs"]],
+  ["排程只動今天：改到舊的天、別週、定稿的劇本會擋（routine_guard，12-22）", ["test/tools/routine_guard.test.cjs"]],
   ["線的收線週沒有打架（content/story/）", ["tools/content/story/story_board.cjs", "--strict"]],
+  ["劇本一週最多一種手法（content/story/帳本.json）", ["tools/content/story/device_check.cjs"]],
   ["世界擴展準則的檢查擋得住壞的（定案事實原句、帳本的規則編號、階梯、方向，11-29）", ["test/tools/world_check.test.cjs"]],
   ["劇情大事表的檢查（週表和劇本同一件事、下一週接得上上一週，12-22）", ["test/tools/event_check.test.cjs"]],
   ["世界擴展準則（定案事實清單和帳本，docs/規劃/劇情/世界擴展準則.md）", ["tools/content/world/canon_check.cjs"]],
@@ -296,13 +305,13 @@ const STEPS = [
   ["資料夾的規矩（最上層只放清單裡的、模擬放 test/sim/、shared 子資料夾、檔名不用數字結尾、單檔不超過 1,200 行、web/src 不繞圈，11-20）", ["tools/check/repo_rules.cjs"]],
 ];
 
-// 同時跑好幾項（翊文 11-13：「你能優化一下測試嗎」）：以前壹項排完才跑下壹項，現在壹次跑「核心數 − 1」項。
+// 同時跑好幾項（翊文 11-13：「你能優化一下測試嗎」）：以前壹項排完才跑下壹項，現在壹次跑好幾項：GitHub 上「核心數 − 1」，本機三分之一的執行緒（這台 4 支）、低優先、全部 session 加起來最多兩組（tools/dev/heavy.cjs，12-22）。
 // 每項本來就是自己的 Node 程式；會寫檔的（tools.test）都用自己的暫存資料夾、伺服器用隨機 port，同時跑不會打架。
 // 打包 functions/shared 的測試用 test/tmp_dir.cjs 的 copyShared()（code_rules 第 12 條擋寫到真的資料夾）。
 // 結果還是照上面的順序印。TEST_JOBS=1 ＝ 照舊壹項壹項跑（懷疑同時跑出問題時用）。--slow：最後列出最慢的 10 項。
-const os = require("os");
 const { spawn } = require("../tools/dev/child.cjs");
-const JOBS = Math.max(1, Number(process.env.TEST_JOBS) || Math.max(2, (os.availableParallelism ? os.availableParallelism() : os.cpus().length) - 1));
+const HEAVY = require("../tools/dev/heavy.cjs"); HEAVY.low(); HEAVY.waitTurn("整套測試");
+const JOBS = Math.max(1, Number(process.env.TEST_JOBS) || HEAVY.jobs());
 const t0 = Date.now();
 const results = new Array(STEPS.length);
 let next = 0, printed = 0, failed = 0;

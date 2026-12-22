@@ -6,7 +6,7 @@
 .bank-fs-edit { display: grid; gap: 6px; margin: 4px 0; }
 .bank-fs-edit > h3 { margin: 0; font-size: var(--type-body, .875rem); }
 .bank-fs-edit p { margin: 0; }
-.bank-fs-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.bank-fs-row { display: flex; align-items: center; gap: 8px; } .bank-fs-row > .bank-fs-in { flex: 1 1 0; } .bank-fs-row > .btn { flex: none; }
 .bank-fs-in { min-width: 0; width: 100%; box-sizing: border-box; min-height: 40px; padding: 0 10px; border: 1px solid var(--bank-gold); border-radius: 6px; background: var(--bank-paper); color: var(--bank-ink); font: inherit; font-size: var(--type-body, .875rem); }
 .bank-fs-in:focus { outline: 2px solid var(--bank-gold-hi); outline-offset: 1px; }
 .bank-fs-count { white-space: nowrap; font-variant-numeric: tabular-nums; opacity: .8; }

@@ -21,7 +21,9 @@ import { STORY_ITEMS, isPlain, storyState } from "./state.js";
 import { cellarOpen, pocketGain, pocketPick } from "../cellar/items.js";
 import { growSkill, limitedNames, rangeWords, shopOnSale } from "../core/shop.js";
 import { casArtMarkViewed, casArtViewCredit } from "../casino/art.js";
+import { choiceFlat } from "./choice.js";
 import { voteDay } from "./vote.js";
+import { fetchOf } from "./fetch.js";
 
 // ---------- 固定的種類（排程只能從這裡挑；要新的種類得寫程式、走一般的 PR） ----------
 // 任務：when ＝ daily（只能當每日任務）、weekly（只能當每週任務）、both；min ＝大約幾分鐘做得完（檢查「每天做得完」用）
@@ -38,6 +40,7 @@ export const STORY_TASKS = {
   read: { when: "both", min: 2.5, pts: 25 },     // 讀這週的某一本書（book ＝書的 id）
   cellar: { when: "both", min: 4, pts: 40 },     // 在地下收藏庫走到 B{floor}
   spot: { when: "both", min: 4, pts: 40 },       // 找到這週多出來的房間（room ＝房間的 id）
+  fetch: { when: "daily", min: 4, pts: 40 },     // 去地下找某樣東西（at ＝當天 cellarScene 裡的東西，或 "thing" ＝這週那樣；shared/story/fetch.js）。新的地下打開以後才能用
   casino: { when: "daily", min: 1.5, pts: 20, act: 1, chip: 1 },  // 在賭場打壹手 21 點（不設輸贏、不設下注額）
   bank: { when: "daily", min: 1.5, pts: 20, act: 1, chip: 1 },    // 在銀行存壹筆
   food: { when: "daily", min: 1, pts: 15, act: 1, chip: 1 },      // 到餐車吃壹樣東西
@@ -128,14 +131,14 @@ export function weekSeason(label) { const m = isoMonday(label); return m ? yearS
 // files：{ "2026-W46/week.json": 內容, "2026-W46/d1.json": 內容, "備用/常青1/d1.json": …, "備用/一天/插曲1.json": … }（路徑從 content/weeks/ 算起）
 // vote：全館投票的勝方（"write"｜"blank"｜"return"）；不給＝還沒公布，分版的內容全部不放（shared/story/vote.js 的 voteDay）
 export function storyLibrary(files, vote) {
-  const lib = { weeks: {}, fallback: {}, spare: {}, skipped: [] };
+  const lib = { weeks: {}, fallback: {}, spare: {}, skipped: [], choice: {} }; // choice：照自己選過的換字（choice.js），這裡面放的都是預設句
   const put = (box, name, file, v) => {
     const w = box[name] || (box[name] = { name, week: null, days: {} });
     if (file === "week.json") w.week = v;
     else { const m = /^d([1-7])\.json$/.exec(file); if (m) w.days[+m[1]] = voteDay(v, vote); else lib.skipped.push(file); }
   };
   Object.keys(files || {}).sort().forEach(path => {
-    const v = files[path], p = String(path).split("/");
+    const v = choiceFlat(files[path], lib.choice), p = String(path).split("/");
     if (!v || typeof v !== "object") { lib.skipped.push(path); return; }
     if (p.length === 2 && /^\d{4}-W\d{2}$/.test(p[0])) put(lib.weeks, p[0], p[1], v);
     else if (p.length === 3 && p[0] === "備用" && p[1] === "一天" && /\.json$/.test(p[2])) lib.spare[p[2].replace(/\.json$/, "")] = v;
@@ -199,6 +202,7 @@ export function storyWeekAt(lib, label, today, fb) {
     lines: [], days: [], books: [], rooms: [], works: [], daily: [],
     ending: { read: wk.ending && wk.ending.need && Number.isFinite(+wk.ending.need.read) ? +wk.ending.need.read : null },
     weeklyBonus: reward(wk.weeklyBonus), anomaly: null, events: reg ? cleanEvents(wk.events, monday, label) : [], // events：這週的限時活動（決定 0041，shared/story/events.js）
+     cellarWeek: isPlain(wk.cellarWeek) ? wk.cellarWeek : null, // 這週地下：主場開哪間、慢慢變的那樣東西（shared/cellar/scene.js 的 scWeekThing）
      shop: asList(wk.shop), // shop：這週兌換所上架的限定頭飾（shared/core/shop.js 的 shopOnSale）
   };
   const lineMap = {};
@@ -234,6 +238,7 @@ export function storyWeekAt(lib, label, today, fb) {
       dailyBonus: reward(d.dailyBonus),
       show: d.show ? { title: d.show.title || "", intro: d.show.intro || "", works: asList(d.show.works).map(w => Object.assign({}, w, { id: p + w.id, local: w.id, day: n, date })) } : null,
       adds: asList(d.adds).map(r => room(r, p, n)),
+      cellarScene: isPlain(d.cellarScene) && d.cellarScene.id ? Object.assign({}, d.cellarScene, { id: p + d.cellarScene.id, local: d.cellarScene.id, day: n, floor: +d.cellarScene.floor || 1 }) : null, // 今天地下的場景（決定 0207；scene 這個名字是「幕」）
     };
     // 每週任務的旁白（決定 0048）：今天可以換某個每週任務底下那句話（新聞的新梗每天才查得到）。只會讀到今天為止的天，晚的蓋掉早的
     asList(d.weeklyWords).forEach(x => { const t = x && W.weekly.find(w => w.local === x.task); if (t && typeof x.words === "string" && x.words.trim()) t.words = x.words; });
@@ -264,6 +269,7 @@ export function lineById(W, id) { return W ? W.lines.find(l => l.id === id) || n
 export function pruneStory(S, today) {
   const cutDate = addDays(weekMonday(today), -56), cutWeek = isoWeek(cutDate);
   ["tasks", "works", "said"].forEach(k => Object.keys(S[k]).forEach(id => { if (id.split("/")[0] < cutWeek) delete S[k][id]; }));
+  Object.keys(S.spots).forEach(k => { if (k.startsWith("f:") && S.spots[k] < cutDate) delete S.spots[k]; }); // 地下找過的東西：八週前的清掉
   ["deep", "showInsp"].forEach(k => Object.keys(S[k]).forEach(d => { if (d < cutDate) delete S[k][d]; }));
   if (S.log.length > 100) S.log = S.log.slice(-100);
 }
@@ -276,7 +282,7 @@ const roomOf = (W, id) => W ? W.rooms.find(r => r.id === id) || null : null;
 export function showOfDay(W, n) { const d = dayOf(W, n); return d && d.show ? d.show : null; }
 export function taskTarget(t, W) {
   if (t.kind === "show") { const s = showOfDay(W, t.day); return s ? s.works.length : 1; }
-  if (t.kind === "read" || t.kind === "spot" || t.kind === "ending" || t.kind === "cellar" || (STORY_TASKS[t.kind] && STORY_TASKS[t.kind].act)) return 1;
+  if (t.kind === "read" || t.kind === "spot" || t.kind === "fetch" || t.kind === "ending" || t.kind === "cellar" || (STORY_TASKS[t.kind] && STORY_TASKS[t.kind].act)) return 1;
   return t.n;
 }
 // 任務的字（畫面用）
@@ -293,6 +299,7 @@ export function taskText(t, W) {
     case "read": { const b = bookOf(W, t.book); return `讀書架上的〈${b ? b.title : "？"}〉`; }
     case "cellar": return `在地下收藏庫走到 B${t.floor || 1}`;
     case "spot": { const r = roomOf(W, t.room); return r ? (r.hint || `去 B${r.floor} 看看`) : "找到這週多出來的地方"; }
+    case "fetch": { const f = fetchOf(t, W); return f ? `去地下找「${f.look}」` : "去地下找東西"; }
     case "casino": return "到賭場打壹手 21 點";
     case "bank": return "到銀行存壹筆";
     case "food": return "到餐車吃壹樣東西";
@@ -334,6 +341,7 @@ export function taskGo(t, W) {
     case "show": case "showDays": return { room: "gallery", params: { show: true } };
     case "read": case "readWeek": case "ending": return { room: "origin", params: { tab: "weekly" } };
     case "cellar": case "spot": case "withNpc": return { room: "cellar" };
+    case "fetch": { const f = fetchOf(t, W); return { room: "crate", params: f ? { floor: f.floor, scene: f.scene } : {} }; } // 直接打開木箱，燈停在那層
     case "casino": return { room: "casino" };
     case "food": return { room: "casino", params: { tab: "diner" } }; // 直接開餐車那壹頁（翊文 11-23）
     case "bank": case "stockLook": return { room: "bank" };
@@ -441,6 +449,7 @@ export function taskCount(P, W, t, S = storyState(P)) {
     case "read": n = S.books[t.book] && S.books[t.book].read ? 1 : 0; break;
     case "cellar": n = t.daily ? (freeDay(P, S, W, t) ? 1 : 0) : (W.days.some(d => (S.deep[d.date] || 0) >= (t.floor || 1)) ? 1 : 0); break; // 每日的：那天或之後、還沒算給別天的（補做）
     case "spot": n = S.spots[t.room] ? 1 : 0; break;
+    case "fetch": { const f = fetchOf(t, W); n = f && S.spots[f.key] ? 1 : 0; break; }
     case "readWeek": n = W.books.filter(b => S.books[b.id] && S.books[b.id].read).length; break;
     case "dailyAll": n = W.days.filter(d => allDailyOnTime(S, d)).length; break; // 只算當天做完的天
     case "showDays": n = W.days.filter(d => showDone(S, d)).length; break;

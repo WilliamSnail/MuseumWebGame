@@ -1,195 +1,220 @@
 /* ================================================================
-   圖書館重做（11-14，美術統籌）：套 onescreen 骨架（onescreen.css），整頁不捲。
-   標題壹行｜頁籤壹排（銅牌，跟畫廊、館長室壹樣）｜左：書架（翊文生的書背、銅邊隔板）、右：讀書的地方，各自在裡面捲。
-   前綴：origin-（docs/規則/class名單.md）
+   圖書館（12-22 整個重排，決定 0212；畫面 rooms/origin/ui_origin.js）
+   手機：書桌、書櫃、地圖、紀錄四頁，書打開是整頁的紙。電腦：左書櫃、右書桌，書打開蓋掉書桌。
+   書的封面、「地圖」頁籤是畫好的圖（tools/assets/origin_art.cjs）；書名直排燙金，壓在封面上。
+   前綴：og-（docs/規則/class名單.md）。前半是版面和零件，最後壹段是手機
    ================================================================ */
-.screen.origin-onescreen > .onescreen-main.origin-main { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 20px; align-items: stretch; }
-.origin-onescreen .origin-main > .shelves { gap: 26px; padding: 0 6px 24px 0; align-content: start; min-height: 0; }
-.origin-onescreen .origin-main > .reader { min-height: 0; align-items: flex-start; justify-content: center; padding: 0 4px 10px; }
-.origin-onescreen .origin-main > .reader > .empty { align-self: center; }
-
-/* 頁籤：壹排牌子，放不下左右滑（牌子的圖和字色在 tabx.css） */
-.screen.onescreen-room.origin-onescreen > .seg.big-tabs { flex: none; display: flex; flex-wrap: nowrap; gap: 4px; margin: 0 0 8px; padding: 0; background: none; border: 0; box-shadow: none; overflow-x: auto; scrollbar-width: none; }
-.origin-onescreen > .seg.big-tabs .seg-btn { flex: none; display: inline-flex; align-items: center; white-space: nowrap; position: relative; }
-.origin-onescreen > .seg.big-tabs .seg-btn .tab-fresh { position: absolute; top: -6px; right: -4px; }
-
-/* 書架：暗色格子＋銅邊木隔板，書立在隔板上 */
-.origin-onescreen .shelf { background: linear-gradient(180deg, rgba(14, 9, 12, .78), rgba(30, 20, 22, .6)); padding: 30px 14px 6px; border-radius: 4px; border: 1px solid rgba(168, 138, 82, .45); box-shadow: inset 0 10px 18px rgba(0, 0, 0, .5); position: relative; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 14px; }
-.origin-onescreen .shelf::after { content: ""; position: absolute; left: -6px; right: -6px; bottom: -20px; height: 26px; background: url(/ui_skin/ui2-shelf-board.webp) center / 100% 100% no-repeat; pointer-events: none; z-index: 0; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .45)); }
-.origin-onescreen .shelf > :not(.shelf-label):not(.shelf-pager) { position: relative; z-index: 1; }
-.origin-onescreen .shelf-label { position: absolute; }
-.origin-onescreen .shelf-label { top: 7px; left: 14px; color: var(--paper-gold, #F3DFA6); font-size: var(--type-small, .75rem); letter-spacing: .2em; }
-
-/* 書背：用翊文生的書的圖（直的、窄的那幾本輪流用），字壓在上面用深色小牌保證看得清楚 */
-.origin-onescreen .spine { width: 56px; height: 168px; border: 0; border-radius: 3px 3px 0 0; background: url(/ui_skin/ui2-book-6.webp) center / 100% 100% no-repeat; box-shadow: none; filter: drop-shadow(2px 3px 3px rgba(0, 0, 0, .5)); padding: 18px 0 14px; }
-.origin-onescreen .spine:nth-child(3n) { height: 156px; } .origin-onescreen .spine:nth-child(4n) { height: 176px; }
-.origin-onescreen .spine:nth-child(2) { background-image: url(/ui_skin/ui2-book-2.webp); }
-.origin-onescreen .spine:nth-child(3) { background-image: url(/ui_skin/ui2-book-3.webp); }
-.origin-onescreen .spine:nth-child(4) { background-image: url(/ui_skin/ui2-book-9.webp); }
-.origin-onescreen .spine:nth-child(5) { background-image: url(/ui_skin/ui2-book-5.webp); }
-.origin-onescreen .spine:nth-child(6) { background-image: url(/ui_skin/ui2-book-11.webp); }
-.origin-onescreen .spine:nth-child(7) { background-image: url(/ui_skin/ui2-book-1.webp); }
-.origin-onescreen .spine:nth-child(8) { background-image: url(/ui_skin/ui2-book-8.webp); }
-.origin-onescreen .spine:nth-child(9) { background-image: url(/ui_skin/ui2-book-10.webp); }
-.origin-onescreen .spine:nth-child(10) { background-image: url(/ui_skin/ui2-book-12.webp); }
-.origin-onescreen .spine .spine-t { padding: 6px 2px; border-radius: 3px; background: rgba(18, 10, 6, .62); color: var(--paper-gold, #F3DFA6); font-size: var(--type-small, .75rem); letter-spacing: .22em; text-shadow: 0 1px 0 rgba(0, 0, 0, .6); }
-.origin-onescreen .spine:hover { transform: translateY(-6px); }
-.origin-onescreen .spine.on { transform: translateY(-12px); filter: drop-shadow(0 0 10px rgba(238, 215, 156, .8)) drop-shadow(2px 3px 3px rgba(0, 0, 0, .5)); }
-.origin-onescreen .spine.lit { filter: drop-shadow(0 0 12px rgba(238, 215, 156, .95)) drop-shadow(2px 3px 3px rgba(0, 0, 0, .5)); }
-.origin-onescreen .spine.locked { opacity: .6; filter: grayscale(.6) drop-shadow(2px 3px 3px rgba(0, 0, 0, .5)); }
-/* 禁書：暗紫的書圖（色調濾鏡只加在底圖上，字不跟著變暗） */
-.origin-onescreen .spine.dark, .origin-onescreen .spine.dark:nth-child(n) { background: none; }
-.origin-onescreen .spine.dark::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 3px 3px 0 0; background: url(/ui_skin/ui2-book-9.webp) center / 100% 100% no-repeat; filter: hue-rotate(250deg) saturate(1.1) brightness(1.15); }
-.origin-onescreen .spine.dark .spine-t { color: #E6DBFA; }
-.origin-onescreen .spine.dark.on { filter: drop-shadow(0 0 10px rgba(180, 150, 240, .85)) drop-shadow(2px 3px 3px rgba(0, 0, 0, .5)); }
-.origin-onescreen .series .spine { width: 40px; }
-
-/* 手機直拿：書架壹排左右滑，下面是讀書的地方 */
-@media (max-width: 760px) {
-  .screen.origin-onescreen > .onescreen-main.origin-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
-  .origin-onescreen .origin-main > .shelves { gap: 8px; padding: 0 0 4px; max-height: 210px; overflow-y: auto; }
-  .origin-onescreen .shelf { flex-wrap: nowrap; overflow-x: auto; padding-top: 26px; margin-bottom: 8px; scrollbar-width: thin; }
-  .origin-onescreen .shelf::after { bottom: -14px; height: 20px; }
-  .origin-onescreen .spine { flex: none; width: 46px; height: 120px; padding: 10px 0 8px; }
-  .origin-onescreen .spine:nth-child(3n), .origin-onescreen .spine:nth-child(4n) { height: 120px; }
-  .origin-onescreen > .seg.big-tabs { margin-bottom: 4px; }
-}
-/* 手機橫拿：標題、回大廳、頁籤擠成壹行；左書架右讀書 */
-@media (max-height: 500px) and (orientation: landscape) {
-  .screen.onescreen-room.origin-onescreen { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 8px; align-content: stretch; }
-  .screen.origin-onescreen > .room-head { display: flex; grid-column: 1; grid-row: 1; margin: 0; min-width: 0; }
-  .screen.origin-onescreen > .room-head h1 { font-size: .8rem; padding: 2px 10px 4px; }
-  .screen.origin-onescreen > .room-head .sub { display: none; }
-  .screen.origin-onescreen > .room-head .rh-row { margin: 0; }
-  .screen.origin-onescreen > .room-head .btn { min-height: 30px; padding: 0 8px; font-size: .75rem; }
-  .screen.origin-onescreen > .seg.big-tabs { grid-column: 2; grid-row: 1; align-self: end; margin: 0; min-width: 0; }
-  .screen.origin-onescreen > .onescreen-main.origin-main { grid-column: 1 / -1; grid-row: 2; min-height: 0; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: 12px; }
-  .origin-onescreen .spine, .origin-onescreen .spine:nth-child(3n), .origin-onescreen .spine:nth-child(4n) { width: 42px; height: 110px; padding: 8px 0 6px; }
-  .origin-onescreen .origin-main > .shelves { max-height: none; }
-  .origin-onescreen .shelf { padding-top: 24px; }
-}
-
-/* 頁籤的「幾本・幾本沒讀」：不要灰色小圓牌壓在銅牌上，直接用深色字寫在名字後面（翊文 11-14：「這個感覺很奇怪」） */
-.origin-onescreen > .seg.big-tabs .seg-btn { padding: 4px 22px 2px; gap: 8px; letter-spacing: .06em; }
-.origin-onescreen > .seg.big-tabs .seg-btn .tab-c { min-width: 0; padding: 0; background: none; color: #4A2A14; font-size: var(--type-small, .75rem); font-weight: 700; letter-spacing: 0; text-shadow: 0 1px 0 rgba(255, 240, 200, .6); }
-.origin-onescreen > .seg.big-tabs .seg-btn .tab-c::before { content: "｜"; opacity: .45; margin-right: 4px; }
-@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) { .origin-onescreen > .seg.big-tabs .seg-btn { padding: 2px 14px; gap: 5px; } }
-
-/* ----- 照 U-6：房間是 B-3（暗木牆、吊燈、藍光的窗），書架是壹座木框大書櫃，隔板把書分成幾層 ----- */
-.origin-onescreen { background: none; }
 body[data-screen="origin"] { background: #14100E url(/ui_skin/ui2-bg-3.webp) center top / cover fixed no-repeat; }
-.origin-onescreen .origin-main > .shelves { padding: 0; gap: 0; border: 22px solid transparent; border-image: url(/ui_skin/ui2-shelf-frame.webp) 34 / 22px stretch; background: rgba(14, 9, 8, .78); box-shadow: 0 10px 26px rgba(0, 0, 0, .55); overflow-y: auto; scrollbar-width: thin; align-content: start; }
-.origin-onescreen .origin-main > .shelves > .shelf { background: none; border: 0; box-shadow: none; border-radius: 0; margin: 0 0 22px; padding-left: 8px; padding-right: 8px; }
-.origin-onescreen .origin-main > .shelves > .shelf::after { left: -22px; right: -22px; }
-.origin-onescreen .origin-main > .shelves > .shelf:last-child { margin-bottom: 8px; }
-.origin-onescreen .origin-main > .reader { padding: 0 4px 10px; }
-@media (max-width: 760px) { .origin-onescreen .origin-main > .shelves { border-width: 14px; border-image-width: 14px; } .origin-onescreen .origin-main > .shelves > .shelf::after { left: -14px; right: -14px; } }
-@media (max-height: 500px) and (orientation: landscape) { .origin-onescreen .origin-main > .shelves { border-width: 12px; border-image-width: 12px; } .origin-onescreen .origin-main > .shelves > .shelf::after { left: -12px; right: -12px; } }
+.origin-onescreen { --type-small: .8125rem; --type-body: .9375rem; --og-h: 1rem; --og-title: 1.75rem; --og-book: 1.625rem; --og-page: 1.1875rem; --og-go: 1.125rem;
+  --og-line: #6D5230; --og-panel: rgba(18, 11, 9, .86); --og-ink: #F3DFA6; --og-dim: #CDB88E; position: relative; background: none; }
+.onescreen-room.origin-onescreen > .onescreen-main.og-main { display: grid; grid-template-columns: 560px minmax(0, 1fr); gap: 22px; align-items: stretch; }
+.onescreen-room.origin-onescreen > .og-main > .reader { display: none; min-height: 0; }
+.onescreen-room.origin-onescreen > .og-main > .og-case { overflow: visible; }
+.onescreen-room.origin-onescreen > .og-main.book-open > .og-desk { display: none; }
+.onescreen-room.origin-onescreen > .og-main.book-open > .reader { display: flex; align-items: stretch; justify-content: stretch; overflow: visible; }
 
-/* ----- 翻書：羊皮紙（ui2-note-1）、酒紅絲帶標題（照 U-6 右邊那張）、翻頁鈕固定在紙的底下，內文自己捲 ----- */
-.origin-onescreen .reader .book { display: flex; flex-direction: column; max-height: 100%; min-height: 0; max-width: 600px; width: 100%; padding: 10px 14px 6px; border: 34px solid transparent; border-image: url(/ui_skin/ui2-note-1.webp) 70 fill / 34px stretch; background: none; box-shadow: none; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .5)); }
-.origin-onescreen .reader .book > .book-title { flex: none; align-self: center; margin: -18px 0 10px; padding: 6px 34px 7px; font-size: var(--type-head, 1.05rem); letter-spacing: .24em; color: #F6E4B0; text-shadow: 0 1px 0 rgba(40, 0, 0, .7); background: linear-gradient(180deg, #9A2E38, #6E1C26); border: 1px solid #C9A24E; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%); }
+/* ----- 標題和頁籤（電腦壹排） ----- */
+@media (min-width: 761px) {
+  .screen.onescreen-room.origin-onescreen { display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 22px; }
+  .screen.onescreen-room.origin-onescreen.og-on-log { grid-template-rows: auto auto minmax(0, 1fr); }
+  .origin-onescreen > .room-head { grid-column: 1; }
+  .origin-onescreen > .onescreen-main, .origin-onescreen > .og-logs { grid-column: 1 / -1; }
+}
+.screen.onescreen-room.origin-onescreen > .og-tabs.big-tabs { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 0; overflow: visible; background: none; border: 0; box-shadow: none; }
+.screen.onescreen-room.origin-onescreen > .og-tabs.big-tabs .seg-btn { position: relative; flex: none; min-width: 124px; min-height: 46px; justify-content: center; font-size: var(--og-h); }
+.og-n { position: absolute; top: -7px; right: -3px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #E9B949; color: #3A1C0A; font-family: sans-serif; font-size: var(--type-small); font-style: normal; font-weight: 700; line-height: 20px; letter-spacing: 0; text-align: center; text-shadow: none; box-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.og-tabs .og-n { top: -15px; right: -10px; }
+/* 「地圖」是壹張摺過的紙地圖（翊文 11-16、12-22），跟木牌不壹樣 */
+.screen.onescreen-room.origin-onescreen > .og-tabs.big-tabs .seg-btn.tab-map, .screen.onescreen-room.origin-onescreen[class*="-onescreen"] > .og-tabs.big-tabs .seg-btn.tab-map { height: 59px; border: 0; border-image: none; background: none; color: #33190A; font-weight: 800; text-shadow: 0 0 3px #FFF3CF, 0 0 3px #FFF3CF, 0 0 5px #FFF3CF; filter: none; }
+.og-tabs .tab-map::before { content: ""; position: absolute; inset: 3px 0; background: url(/ui_skin/og-tab-map-l1.webp) center / 100% 100% no-repeat; transform: rotate(-1.5deg); filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .6)); } /* 圖自己壹層：濾鏡和字放同壹層，手機尺寸的字會不見 */
+.og-tabs .tab-map.on::before { background-image: url(/ui_skin/og-tab-map-l2.webp); } .og-tabs .tab-map:hover::before { filter: brightness(1.07) drop-shadow(0 3px 3px rgba(0, 0, 0, .6)); }
+.og-tabs .tab-map > span { position: relative; }
+.og-tabs .tab-map .og-n { top: -6px; right: -3px; }
+
+/* ----- 六類書：封面圖，和書籤用的同色皮 ----- */
+.og-c-main { --og-cv: url(/ui_skin/og-cover-main.webp); --og-c1: #8E3436; --og-c2: #531A1D; }
+.og-c-week { --og-cv: url(/ui_skin/og-cover-week.webp); --og-c1: #3A5B8C; --og-c2: #1E3353; }
+.og-c-seas { --og-cv: url(/ui_skin/og-cover-seas.webp); --og-c1: #A86F33; --og-c2: #623A13; }
+.og-c-coll { --og-cv: url(/ui_skin/og-cover-coll.webp); --og-c1: #397059; --og-c2: #1B3D2F; }
+.og-c-forb { --og-cv: url(/ui_skin/og-cover-forb.webp); --og-c1: #6B4884; --og-c2: #36204A; }
+.og-c-cura { --og-cv: url(/ui_skin/og-cover-cura.webp); --og-c1: #64605C; --og-c2: #33302D; }
+.og-c-all { --og-c1: #A47C42; --og-c2: #624319; }
+
+/* ----- 書：封面正面朝外 ----- */
+.og-bk { position: relative; flex: none; width: 74px; height: 122px; padding: 0; border: 0; border-radius: 2px 5px 5px 2px; background: none; color: #F7DF9F; font: inherit; cursor: pointer; }
+.og-face { position: absolute; inset: 0; background: var(--og-cv) center / 100% 100% no-repeat; filter: drop-shadow(3px 4px 4px rgba(0, 0, 0, .55)); }
+.og-bk:hover > :not(.fresh-tag), .og-bk.on > :not(.fresh-tag) { translate: 0 -4px; }
+.og-bk:focus-visible { outline: 3px solid #FFE9A8; outline-offset: 3px; }
+.og-books > .og-bk.on, .og-books > .og-bk.is-next { box-shadow: 0 0 0 3px #FFE49A; }
+.og-bk.is-read > .og-face { filter: brightness(.72) saturate(.85) drop-shadow(2px 3px 3px rgba(0, 0, 0, .55)); } .og-bk.is-read > .og-bt { opacity: .86; }
+.og-bk.is-locked > .og-face { filter: grayscale(.7) brightness(calc(.62 + var(--idle, 0) * .9)); } .og-bk.is-locked > .og-bt { opacity: .8; }
+.og-bt { position: absolute; left: 21%; right: 9%; top: 8.5%; height: 66%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: var(--serif); font-weight: 700; text-shadow: 0 1px 0 rgba(0, 0, 0, .85), 0 0 1px #000; pointer-events: none; }
+.og-bt > small { font-size: calc(.75rem * max(1, var(--og-k, 1))); line-height: 1.2; color: #EBCF92; white-space: nowrap; }
+.og-bt-t { display: flex; flex-direction: row-reverse; align-items: flex-start; font-size: calc(var(--og-fs, .9rem) * var(--og-k, 1)); line-height: 1.08; }
+.og-bt-t > span { display: flex; flex-direction: column; align-items: center; width: 1.24em; white-space: pre; }
+.og-tcy { letter-spacing: -.06em; }
+.og-bk .fresh-tag.og-new { position: absolute; top: -10px; right: -7px; margin: 0; }
+.og-read { position: absolute; right: 0; bottom: 5px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 12px; border: 2px solid var(--og-ink); background: #2F6B3A; color: #fff; }
+.og-read .ic, .og-read .ic svg { width: 14px; height: 14px; }
+.og-again { position: absolute; top: -17px; right: -8px; padding: 0 7px; border-radius: 10px; background: #D9C6FF; color: #34205C; font-size: var(--type-small); font-weight: 700; line-height: 20px; white-space: nowrap; }
+.og-lock { position: absolute; left: 21%; right: 9%; bottom: 12%; display: grid; place-items: center; color: #F3DFA6; background: rgba(10, 6, 4, .7); border-radius: 4px; }
+.og-lock .ic, .og-lock .ic svg { width: 20px; height: 20px; }
+
+/* ----- 書桌 ----- */
+.og-desk { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.og-hero { flex: none; display: flex; align-items: center; gap: 26px; border: 26px solid transparent; border-image: url(/ui_skin/ui2-note-1.webp) 70 fill / 26px stretch; color: #3A2412; }
+.og-hero > .og-bk { width: 138px; height: 222px; --og-k: 1.85; }
+.og-hero-t { flex: 1; min-width: 0; }
+.og-hero-t > small { color: #8E2A24; font-size: var(--type-body); font-weight: 700; letter-spacing: .08em; }
+.og-hero-t > h2 { margin: 2px 0 6px; color: #3A2412; font-family: var(--serif); font-size: var(--og-title); line-height: 1.3; letter-spacing: .02em; }
+.og-hero-t > p { display: flex; flex-direction: column; margin: 0 0 14px; color: #5F4125; font-size: var(--type-body); line-height: 1.6; }
+.og-hero-t > .btn.og-go { width: 100%; max-width: 300px; min-height: 48px; font-size: var(--og-go); justify-content: center; }
+.og-box { flex: none; padding: 12px 14px 14px; border: 1px solid var(--og-line); border-radius: 10px; background: var(--og-panel); }
+.og-box > h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 0 10px; color: var(--og-ink); font-size: var(--og-h); }
+.og-box > h3 > span { flex: none; color: var(--og-dim); font-size: var(--type-small); font-weight: 400; }
+.og-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.og-days > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 58px; padding: 0; border: 1px solid var(--og-line); border-radius: 8px; background: #2A1C15; color: #F0E0B8; font: inherit; cursor: pointer; }
+.og-days > button > b { font-size: var(--og-h); }
+.og-days > button > small { font-size: var(--type-small); color: var(--og-dim); white-space: nowrap; }
+.og-days > button:hover:not(:disabled) { filter: brightness(1.15); }
+.og-days > .is-new { border: 2px solid #E9B949; background: #4A3315; } .og-days > .is-new > small { color: #FFD98A; }
+.og-days > .is-next { border: 2px solid #FFF0C0; background: linear-gradient(180deg, #F0C75E, #D29A2E); color: #3A1C0A; box-shadow: 0 2px 0 #7C5518; } .og-days > .is-next > small { color: #3A1C0A; font-weight: 700; }
+.og-days > .is-done > small { color: #8FD09A; } .og-days > .is-done .ic, .og-days > .is-done .ic svg { width: 15px; height: 15px; }
+.og-days > .is-wait, .og-days > .is-none { border-style: dashed; background: none; color: #A08C6A; cursor: default; } .og-days > .is-wait > small, .og-days > .is-none > small { color: #A08C6A; }
+.og-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.og-kinds > button { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 70px; padding: 6px 12px 6px 9px; border: 1px solid var(--og-line); border-radius: 8px; background: #2A1C15; color: #F0E0B8; font: inherit; text-align: left; cursor: pointer; }
+.og-kinds > button:hover { border-color: #C8A24F; background: #35241A; }
+.og-kinds > button > span { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+.og-kinds b { font-size: var(--og-h); white-space: nowrap; }
+.og-kinds small { color: #FFD98A; font-size: var(--type-small); white-space: nowrap; } .og-kinds small.is-done { color: #8FD09A; } .og-kinds small.is-none { color: var(--og-dim); }
+.og-kinds em { grid-column: 1 / -1; height: 5px; margin-top: 6px; border-radius: 3px; background: #120B09; overflow: hidden; } .og-kinds em > i { display: block; height: 100%; background: #C8942F; }
+.og-mini { flex: none; width: 33px; height: 53px; background: var(--og-cv) center / 100% 100% no-repeat; }
+
+/* ----- 書櫃：皮書籤夾在書櫃頂上，顏色和紋章跟那壹類的書壹樣（翊文 12-22：「這個好像變不明顯」） ----- */
+.og-case { display: flex; flex-direction: column; min-height: 0; }
+.og-chips { flex: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; gap: 6px; height: 66px; padding: 0 8px; }
+.og-chip { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; height: 56px; padding: 2px 0 0; border: 2px solid #D9B566; border-bottom: 0; border-radius: 9px 9px 0 0; background: linear-gradient(180deg, var(--og-c1), var(--og-c2)); color: #FFF0C4; font: inherit; font-size: var(--type-body); font-weight: 700; letter-spacing: .06em; cursor: pointer; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .28), 0 -2px 6px rgba(0, 0, 0, .4); }
+.og-chip:hover:not(.on) { filter: brightness(1.18); }
+.og-chip.on { height: 66px; border-color: #FFF3CC; background: linear-gradient(180deg, #FBE7AE, #E0B656); color: #3A1C0A; text-shadow: none; box-shadow: 0 0 14px rgba(255, 224, 140, .55); }
+.og-em svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.og-frame { flex: 1; min-height: 0; display: flex; flex-direction: column; border: 22px solid transparent; border-image: url(/ui_skin/ui2-shelf-frame.webp) 34 / 22px stretch; background: rgba(14, 9, 8, .84); background-clip: padding-box; box-shadow: 0 10px 26px rgba(0, 0, 0, .55); }
+.og-bar { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; border-bottom: 1px solid rgba(200, 162, 79, .35); color: var(--og-dim); font-size: var(--type-body); }
+.og-only { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0; border: 0; background: none; color: #F7E8BF; font: inherit; font-weight: 700; cursor: pointer; }
+.og-only > i { position: relative; width: 46px; height: 26px; border: 2px solid #D9B566; border-radius: 13px; background: #3B2A1B; }
+.og-only > i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 9px; background: #F3DFA6; transition: transform .15s; }
+.og-only.on > i { background: #3E8A4C; } .og-only.on > i::after { transform: translateX(20px); background: #fff; }
+.og-shelves { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; padding: 6px 14px 14px; container-type: inline-size; }
+.og-row { position: relative; isolation: isolate; padding-bottom: 26px; }
+.og-row > h3, .og-past > h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 8px 0 14px; color: var(--og-ink); font-size: var(--og-h); }
+.og-row > h3 > span { flex: none; color: var(--og-dim); font-size: var(--type-small); font-weight: 400; }
+.og-books { display: grid; grid-template-columns: repeat(6, 74px); justify-content: start; gap: 38px 8px; }
+/* 每壹排書下面都有壹片木隔板：掛在那壹排的第壹本，伸到整個書櫃寬（電腦壹排 6 本、手機 4 本） */
+.og-books > .og-bk:nth-child(6n+1)::before { content: ""; }
+.og-books > .og-bk::before { position: absolute; left: -14px; width: calc(100cqw + 28px); bottom: -19px; height: 24px; background: url(/ui_skin/ui2-shelf-board.webp) center / 100% 100% no-repeat; pointer-events: none; z-index: -1; }
+.og-wk, .og-sign, .og-up { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; margin: 0 0 8px; padding: 4px 12px 4px 8px; border: 1px solid var(--og-line); border-radius: 8px; background: #2A1C15; color: #F0E0B8; font: inherit; font-size: var(--type-body); text-align: left; cursor: pointer; }
+.og-wk:hover, .og-sign:hover, .og-up:hover { border-color: #C8A24F; background: #35241A; }
+.og-wk > img { flex: none; width: 50px; height: 40px; object-fit: contain; }
+.og-wk > span:not(.ic) { flex: 1; min-width: 0; display: flex; flex-direction: column; } .og-wk b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .og-wk small { color: var(--og-dim); font-size: var(--type-small); }
+.og-wk > em { flex: none; font-style: normal; font-size: var(--type-small); color: #FFD98A; } .og-wk > em.is-done { color: #8FD09A; }
+.og-wk > .ic, .og-wk > .ic svg, .og-sign > .ic, .og-sign > .ic svg, .og-up > .ic, .og-up > .ic svg { flex: none; width: 16px; height: 16px; }
+.og-season { border-style: double; border-width: 3px; }
+.og-sign { min-height: 44px; padding-left: 14px; } .og-sign > span:first-child { flex: 1; }
+.og-up { width: auto; min-height: 44px; padding: 0 16px 0 10px; }
+.og-warn { margin: 8px 0 4px; padding: 9px 13px; border: 1px solid #9A7FD0; border-radius: 8px; background: #2A1A40; color: #E6DBFA; font-size: var(--type-body); line-height: 1.5; }
+.og-sum, .og-empty { margin: 10px 0; color: #E3D2A6; font-size: var(--type-body); line-height: 1.8; } .og-empty { padding: 30px 10px; text-align: center; }
+.og-shelves > .uk-feature { width: 100%; margin: 6px 0 10px; }
+/* 等續集打開的時候：蓋著的那本（書桌上是「禁書」那格）慢慢亮起來、快好時抖（ui_rooms_main.js 的 armIdleSequel） */
+.og-main [data-seq] { --idle: 0; box-shadow: 0 0 calc(var(--idle) * 26px) rgba(205, 170, 255, calc(var(--idle) * .95)); }
+.og-main [data-seq].stir { animation: idleStir .5s ease-in-out infinite; }
+.origin-onescreen > .idle-sign { position: absolute; left: 0; right: 0; bottom: 6px; z-index: 5; margin: 0; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+
+/* ----- 翻開的書：整張羊皮紙 ----- */
+.origin-onescreen .reader .book { display: flex; flex-direction: column; width: 100%; max-width: none; height: 100%; min-height: 0; margin: 0; padding: 0; border: 30px solid transparent; border-image: url(/ui_skin/ui2-note-1.webp) 70 fill / 30px stretch; background: none; box-shadow: none; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .5)); }
+.origin-onescreen .reader .book > * { flex: none; }
+.book-top { display: flex; align-items: center; justify-content: space-between; flex-direction: row-reverse; min-height: 44px; margin: -14px -14px 0; }
+.book-back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #A88A52; border-radius: 8px; background: #F3E6C4; color: #3A2412; font: inherit; font-size: var(--type-body); font-weight: 700; cursor: pointer; }
+.book-back:hover { background: #FFF4D6; } .book-back > .bb-p { display: none; }
+.book-back .ic, .book-back .ic svg { width: 14px; height: 14px; }
+.origin-onescreen .book-top .page-n { margin: 0 0 0 14px; color: #6B4A2A; font-size: var(--type-body); }
+.origin-onescreen .reader .book > .book-title { margin: -34px 110px 2px; padding: 0; background: none; border: 0; color: #8E2A24; font-family: var(--serif); font-size: var(--og-book); font-weight: 700; line-height: 1.35; letter-spacing: .06em; text-align: center; }
 .origin-onescreen .reader .book > .book-title::after { display: none; }
-.origin-onescreen .reader .book > .book-hint { flex: none; }
-.origin-onescreen .reader .book > .page { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-right: 4px; }
-.origin-onescreen .reader .book > .book-nav { flex: none; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(120, 90, 50, .45); }
-.origin-onescreen .reader .book > .book-gains { flex: none; }
-.origin-onescreen .origin-main > .reader { align-items: stretch; }
-.origin-onescreen .reader > .empty { display: flex; flex-direction: column; align-items: center; gap: 4px; align-self: center; text-align: center; }
-.origin-onescreen .reader > .empty::before { content: ""; width: 170px; height: 150px; background: url(/ui_skin/ui2-book-open.webp) center / contain no-repeat; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .5)); }
-@media (max-width: 760px) {
-  .origin-onescreen .reader .book { border-width: 24px; border-image-width: 24px; padding: 4px 8px 2px; }
-  .origin-onescreen .reader .book > .book-title { margin-top: -12px; padding: 4px 24px 5px; }
-  .origin-onescreen .reader > .empty::before { width: 110px; height: 90px; }
-}
-@media (max-height: 500px) and (orientation: landscape) { .origin-onescreen .reader .book { border-width: 20px; border-image-width: 20px; } .origin-onescreen .reader > .empty::before { display: none; } }
-@media (max-width: 760px) and (orientation: portrait) {
-  .origin-onescreen .origin-main > .shelves { max-height: 158px; }
-  .origin-onescreen .spine, .origin-onescreen .spine:nth-child(3n), .origin-onescreen .spine:nth-child(4n) { height: 100px; width: 42px; padding: 8px 0 6px; }
-  .origin-onescreen .spine .spine-t { font-size: .75rem; padding: 4px 1px; }
-}
-@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) {
-  .origin-onescreen .reader .book > .book-gains { max-height: 28px; overflow: hidden; }
-  .origin-onescreen .reader .book > .book-gains > * { min-height: 0; padding: 2px 10px; font-size: .75rem; line-height: 1.4; margin: 0; }
-  .origin-onescreen .reader .book > .book-nav { margin-top: 2px; padding-top: 2px; }
-  .origin-onescreen .reader .book > .book-nav .book-arrow { min-height: 36px; }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  .origin-onescreen > .seg.big-tabs .seg-btn .tab-c { display: none; }
-  .origin-onescreen .reader .book { border-width: 16px; border-image-width: 16px; padding: 0 8px; }
-  .origin-onescreen .reader .book > .book-title { margin: -12px 0 4px; padding: 2px 22px 3px; font-size: .875rem; }
-  .origin-onescreen .reader .book > .page { min-height: 70px; }
-  .origin-onescreen .reader .book > .book-nav .book-arrow { min-height: 30px; }
-  .origin-onescreen .reader .book > .book-gains { display: none; }
-}
-
-/* ===== 圖書館書架整理（翊文 11-19：「書本疊在一起，有些書有奇怪的顏色背景」）=====
-   1) 書背顏色：story.css 給每週劇情的書背壹個底色（#24464A 等），透過書圖透明的地方露出來，變成奇怪的色塊 → 全部拿掉，只用書的圖
-   2) 書背的圖照「第幾本書」輪流（以前用 nth-child，被書架的標籤算進去，每排和每個書架換的都不壹樣，超過 10 本還沒有圖）
-   3) 疊在壹起：每本固定壹樣高、排與排隔開，書架左欄加寬到壹排放得下 8 本 */
-.screen.origin-onescreen > .onescreen-main.origin-main { grid-template-columns: minmax(300px, 540px) minmax(0, 1fr); }
-.origin-onescreen .spine, .origin-onescreen .spine.story, .origin-onescreen .spine.story:nth-child(n), .origin-onescreen .spine.story.vol { background-color: transparent; }
-.origin-onescreen .spine:nth-of-type(6n+1) { background-image: url(/ui_skin/ui2-book-6.webp); }
-.origin-onescreen .spine:nth-of-type(6n+2) { background-image: url(/ui_skin/ui2-book-2.webp); }
-.origin-onescreen .spine:nth-of-type(6n+3) { background-image: url(/ui_skin/ui2-book-3.webp); }
-.origin-onescreen .spine:nth-of-type(6n+4) { background-image: url(/ui_skin/ui2-book-9.webp); }
-.origin-onescreen .spine:nth-of-type(6n+5) { background-image: url(/ui_skin/ui2-book-5.webp); }
-.origin-onescreen .spine:nth-of-type(6n) { background-image: url(/ui_skin/ui2-book-11.webp); }
-.origin-onescreen .spine, .origin-onescreen .spine:nth-child(n) { height: 150px; }
-@media (max-width: 760px) { .origin-onescreen .spine, .origin-onescreen .spine:nth-child(n) { height: 120px; } }
-.origin-onescreen .spine.story.bound { background: url(/ui_skin/ui2-book-12.webp) center / 100% 100% no-repeat; filter: hue-rotate(-40deg) saturate(1.3) drop-shadow(2px 3px 3px rgba(0, 0, 0, .5)); }
-.origin-onescreen .story-shelf { row-gap: 14px; min-height: 0; padding-bottom: 8px; }
-.origin-onescreen .spine.ending { box-shadow: none; filter: sepia(.4) saturate(1.5) drop-shadow(2px 3px 3px rgba(0, 0, 0, .5)); }
-.origin-onescreen .story-shelf { padding-top: 44px; }
-.origin-onescreen .story-shelf .shelf-label { top: 10px; }
-@media (min-width: 761px) { .origin-onescreen .shelf { overflow-x: visible; } }
-@media (max-width: 760px) {
-  /* 架子不准被壓扁：壓扁了書靠底對齊會往上冒，蓋住名牌（11-29）；放不下就整欄上下捲 */
-  .origin-onescreen .origin-main > .shelves { max-height: none; overflow-y: auto; }
-  .origin-onescreen .origin-main > .shelves > .shelf { flex-shrink: 0; }
-  .origin-onescreen .spine, .origin-onescreen .spine:nth-child(n) { height: 104px; }
-  .origin-onescreen .story-shelf { padding-top: 40px; }
-  .origin-onescreen .story-shelf .shelf-label { top: 8px; }
-}
-
-/* ===== 手機直拿：書打開看不到（翊文 11-20）=====
-   原因：上面「書架整理」把左欄寫成 minmax(300px,540px) 兩欄，蓋掉了手機的單欄，讀書的地方被擠到螢幕右邊外面。
-   做法：手機直拿回單欄；書打開時蓋住書架（.book-open），書上面有「回書架」。電腦和橫拿不用這個鍵。 */
-.book-back { display: none; }
-@media (max-width: 760px) and (orientation: portrait) {
-  .screen.origin-onescreen > .onescreen-main.origin-main { grid-template-columns: minmax(0, 1fr); }
-  .origin-onescreen .origin-main.book-open > .shelves { display: none; }
-  .origin-onescreen .origin-main:not(.book-open) > .reader { display: none; }
-  .origin-onescreen .origin-main > .reader { padding: 0; }
-  /* 回書架：放在書的最下面、置中（標題在最上面置中，上下對稱）；做成書籤的樣子，不搶書名牌 */
-  .origin-onescreen .reader .book > .book-back { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; align-self: center; min-height: 34px; margin: 8px 0 0; padding: 0 20px; border-radius: 17px; border: 1px solid rgba(110, 28, 38, .55); background: rgba(110, 28, 38, .08); color: #6E1C26; font: inherit; font-size: .875rem; letter-spacing: .1em; cursor: pointer; }
-  .origin-onescreen .reader .book > .book-back svg { width: 14px; height: 14px; }
-  /* 還打不開的書：標題、提示、內文縮小，跟回書架分開 */
-  .origin-onescreen .reader .book.sealed-book > .book-title { margin: -12px auto 8px; font-size: .9375rem; padding: 4px 22px 5px; }
-  .origin-onescreen .reader .book.sealed-book > .book-hint { margin: 0 0 6px; font-size: .8125rem; }
-  .origin-onescreen .reader .book.sealed-book > .sealed-hint { font-size: .9375rem; line-height: 1.6; padding: 8px 10px; margin: 0; }
-}
-
-/* 書架換行（11-20，翊文截圖：第二排的書壓在隔板上、下面一排的標籤被切）：書架下緣多留空間給隔板，排與排之間隔開 */
-.origin-onescreen .story-shelf { padding-bottom: 28px; margin-bottom: 36px; }
-.origin-onescreen .story-shelf .spine { margin-bottom: 0; }
-.origin-onescreen .story-shelf .shelf-label { z-index: 2; }
-@media (max-width: 760px) { .origin-onescreen .story-shelf { padding-bottom: 20px; margin-bottom: 28px; } }
-/* 看懂的事（11-21 翊文：「底下沒有紙」）：這本沒有 .page 包著，內容超過紙就掉到紙外；讓整本自己捲 */
-.origin-onescreen .reader .book.uk-book { overflow-y: auto; scrollbar-width: thin; }
-.origin-onescreen .reader .book.uk-book > * { flex: none; }
-
+.origin-onescreen .reader .book > .book-from { margin: 0 0 12px; text-align: center; color: #6F4E2C; font-size: var(--type-body); }
+.origin-onescreen .reader .book > .book-hint { justify-content: center; margin: 0 0 8px; color: #7A5418; font-size: var(--type-body); }
+.origin-onescreen .reader .book > .page { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 0 10px; font-size: var(--og-page); line-height: 1.95; }
+.origin-onescreen .reader .book > .book-gains { order: 1; margin: 8px 0 0; }
+.origin-onescreen .reader .book > .book-map { order: 2; margin-top: 8px; }
+.origin-onescreen .reader .book > .book-nav { order: 3; display: flex; gap: 10px; margin-top: 10px; padding: 0; border: 0; }
+.origin-onescreen .book-nav .book-arrow { justify-content: center; min-height: 48px; border-radius: 8px; }
+.origin-onescreen .book-nav .prev { flex: none; border-color: #A88A52; background: #F3E6C4; color: #3A2412; }
+.origin-onescreen .book-nav .next { flex: 1; min-width: 0; font-size: var(--og-h); }
+.origin-onescreen .book-nav .next.to-next > span:first-child { flex: none; }
+.origin-onescreen .book-nav .next.to-next > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.origin-onescreen .reader .sealed-book > .sealed-hint { margin: 10px; font-size: var(--og-h); }
+.origin-onescreen .reader .sealed-book > .og-bk { align-self: center; margin: 26px 0 0; width: 138px; height: 222px; --og-k: 1.85; }
+.origin-onescreen .reader .scene-list > .scene-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 /* 禁書的附頁（11-22）：還沒拿到對應的掉落就灰著 */
 .book .page.locked { opacity: .55; filter: grayscale(1); display: grid; place-items: center; min-height: 120px; border: 1px dashed currentColor; border-radius: 6px; text-align: center; }
 .page-lock-t { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; }
 .page-lock-t .ic, .page-lock-t .ic svg { width: 18px; height: 18px; }
-/* 電腦：9 個頁籤（加了「地圖」）在 1440 寬多出 80px，最後的「交談紀錄」被切掉。牌子左右留白 12 改 8、字距拿掉，放得下但只剩約 15px：「每週劇情」的沒讀數字到三位數就又會擠（12-18） */
-.screen.onescreen-room.origin-onescreen[class*="-onescreen"] > .seg.big-tabs .seg-btn { padding-left: 8px; padding-right: 8px; letter-spacing: 0; }
-/* 手機直拿：頁籤排一排、橫著滑（12-18，美術重審）。共用規則（tabx.css）在手機排四欄格子，8 個剛好兩排；加了「地圖」變 9 個排成三排。
-   只改圖書館：選擇器多一個 .origin-onescreen，蓋過 tabx.css 的格子。右邊的「往右滑還有」由 ui_scrollhint 自動加；選中的那個在 originTabs() 捲進來。
-   上面留 8px，「新」字小牌才不會被捲動框切掉。 */
-@media (max-width: 760px) and (orientation: portrait) {
-  .screen.onescreen-room.origin-onescreen[class*="-onescreen"] > .seg.big-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 3px; padding-top: 8px; margin-top: -6px; scrollbar-width: none; overscroll-behavior-x: contain; }
-  .screen.onescreen-room.origin-onescreen[class*="-onescreen"] > .seg.big-tabs { gap: 5px; }
-  .screen.onescreen-room.origin-onescreen[class*="-onescreen"] > .seg.big-tabs .seg-btn { flex: none; min-height: 40px; padding: 0 12px; } /* 至少 40px 好按（美術統籌 12-18） */
+
+/* ----- 紀錄 ----- */
+.og-logs { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); gap: 8px; margin: 0 0 10px; }
+.og-logs > button { position: relative; min-height: 44px; padding: 0 8px; border: 1px solid #C8A24F; border-radius: 8px; background: #3A2618; color: #F7E8BF; font: inherit; font-size: var(--type-body); font-weight: 700; cursor: pointer; }
+.og-logs > button:hover:not(.on) { background: #4C3220; }
+.og-logs > button.on { border-color: #FFF3CC; background: linear-gradient(180deg, #FBE7AE, #E0B656); color: #3A1C0A; }
+.origin-gb > .gv-log { grid-column: 1 / -1; min-height: 0; overflow-y: auto; scrollbar-width: thin; border: 30px solid transparent; border-image: url(/ui_skin/ui2-note-1.webp) 70 fill / 30px stretch; }
+.origin-gb > .gv-log > .nb-hint, .origin-gb > .gv-log > .nb-empty, .origin-gb > .gv-log > .gv-log-head { color: #4A3016; text-shadow: none; }
+.og-logs .fresh-tag.og-new { position: absolute; top: -9px; right: -4px; margin: 0; }
+.onescreen-room.origin-onescreen > .onescreen-main.og-uk { display: block; }
+.onescreen-room.origin-onescreen > .og-uk > .reader { height: 100%; min-height: 0; display: flex; align-items: stretch; justify-content: center; overflow: visible; }
+.origin-onescreen .og-uk > .reader .book { max-width: 860px; overflow-y: auto; scrollbar-width: thin; }
+.origin-onescreen .og-uk > .reader .book > .book-title { margin: 0 0 6px; }
+.og-uk .uk-book { --parch-sub: #5F4125; } .og-uk .uk-list li.unknown .uk-line { opacity: 1; }
+
+/* ================= 手機直拿 ================= */
+@media (max-width: 760px) {
+  .origin-onescreen { --og-title: 1.25rem; --og-book: 1.375rem; --og-page: 1.125rem; --og-day: .75rem; }
+  .onescreen-room.origin-onescreen > .room-head { flex-wrap: nowrap; gap: 8px; height: 42px; margin: 0 0 6px; }
+  .onescreen-room.origin-onescreen > .room-head h1 { padding: 2px 16px 4px; border-width: 10px; border-image-width: 10px 22px; font-size: var(--og-h); letter-spacing: .12em; }
+  .onescreen-room.origin-onescreen > .room-head .rh-row { flex: 1; min-width: 0; flex-wrap: nowrap; justify-content: space-between; gap: 6px; }
+  .onescreen-room.origin-onescreen > .room-head .rh-row > * { flex: 0 1 auto; min-width: 0; min-height: 40px; padding: 0 9px; font-size: var(--type-small); letter-spacing: .02em; white-space: nowrap; }
+  .screen.onescreen-room.origin-onescreen[class*="-onescreen"] > .og-tabs.big-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 9px; }
+  .screen.onescreen-room.origin-onescreen[class*="-onescreen"] > .og-tabs.big-tabs .seg-btn { min-width: 0; min-height: 44px; padding: 0; border-width: 9px; border-image-width: 9px 14px; font-size: var(--og-h); letter-spacing: .04em; overflow: visible; }
+  .screen.onescreen-room.origin-onescreen[class*="-onescreen"] > .og-tabs.big-tabs .seg-btn.tab-map { height: 48px; }
+  .og-tabs .tab-map::before { inset: 0; background-image: url(/ui_skin/og-tab-map-s1.webp); } .og-tabs .tab-map.on::before { background-image: url(/ui_skin/og-tab-map-s2.webp); }
+  .onescreen-room.origin-onescreen > .onescreen-main.og-main { display: flex; flex-direction: column; gap: 0; }
+  .onescreen-room.origin-onescreen > .og-main > * { flex: 1; }
+  .onescreen-room.origin-onescreen.og-on-desk > .og-main > .og-case, .onescreen-room.origin-onescreen.og-on-case > .og-main > .og-desk, .onescreen-room.origin-onescreen > .og-main.book-open > .og-case { display: none; }
+  /* 書打開：標題和頁籤收起來，整頁都是紙 */
+  .onescreen-room.origin-onescreen:has(> .og-main.book-open) > .room-head, .screen.onescreen-room.origin-onescreen[class*="-onescreen"]:has(> .og-main.book-open) > .og-tabs.big-tabs { display: none; }
+
+  .og-tabs .og-n { top: -13px; right: -8px; } .og-tabs .tab-map .og-n { top: -5px; right: -2px; }
+  .og-desk { gap: 8px; }
+  .og-hero { gap: 14px; border-width: 16px; border-image-width: 20px; }
+  .og-hero > .og-bk { width: 78px; height: 127px; --og-k: 1.04; }
+  .og-hero-t > h2 { margin: 0 0 2px; } .og-hero-t > p { margin-bottom: 7px; line-height: 1.4; } .og-hero-t > p > span { display: none; }
+  .og-hero-t > .btn.og-go { min-height: 44px; }
+  .og-box { padding: 7px 10px 9px; } .og-box > h3 { margin-bottom: 6px; }
+  .og-days { gap: 5px; } .og-days > button { min-height: 46px; gap: 0; } .og-days > button > small { font-size: var(--og-day); letter-spacing: -.02em; }
+  .og-kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .og-kinds > button { min-height: 50px; padding: 3px 5px; gap: 6px; } .og-kinds > button > span { grid-template-columns: 1fr; } .og-kinds em { display: none; }
+  .og-mini { width: 26px; height: 42px; }
+
+  .og-chips { gap: 3px; height: 60px; padding: 0 4px; }
+  .og-chip { height: 50px; letter-spacing: 0; border-radius: 7px 7px 0 0; } .og-chip.on { height: 60px; }
+  .og-em svg { width: 20px; height: 20px; }
+  .origin-gb > .gv-log { border-width: 20px; border-image-width: 20px; }
+  .og-frame { border-width: 14px; border-image-width: 14px; } .og-bar { padding: 0 8px; } .og-shelves { padding: 4px 8px 10px; }
+  .og-books { grid-template-columns: repeat(4, 70px); justify-content: space-between; gap: 38px 6px; } .og-books > .og-bk { width: 70px; height: 116px; --og-k: .95; }
+  .og-books > .og-bk:nth-child(n)::before { content: none; } .og-books > .og-bk:nth-child(4n+1)::before { content: ""; } .og-books > .og-bk::before { left: -8px; width: calc(100cqw + 16px); }
+
+  .origin-onescreen .reader .book { border-width: 20px; border-image-width: 20px; }
+  .book-top { flex-direction: row; margin: -8px -6px 6px; } .book-back > .bb-p { display: inline-flex; align-items: center; gap: 4px; } .book-back > .bb-w { display: none; }
+  .origin-onescreen .book-top .page-n { margin: 0 6px 0 0; }
+  .origin-onescreen .reader .book > .book-title { margin: 0 0 2px; } .origin-onescreen .reader .book > .book-from { font-size: var(--type-small); text-wrap: balance; }
+  .origin-onescreen .reader .book > .page { padding: 0 4px; line-height: 1.9; }
+  .origin-onescreen .book-nav .book-arrow { padding: 0 12px; }
+  .origin-onescreen .book-nav .next.to-next { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; padding: 3px 12px; line-height: 1.3; letter-spacing: .02em; }
+  .origin-onescreen .book-nav .next.to-next > span:first-child { font-size: var(--type-small); } .origin-onescreen .book-nav .next.to-next > b { grid-row: 2; } .origin-onescreen .book-nav .next.to-next > .ic { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+  .og-logs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 }

@@ -40,7 +40,7 @@ export function scOpen(sc, o = {}) {
 export function scNeeds(sc) {
   const b = scBase(sc), foes = (sc.put || []).filter(p => p.foe && !p.extra).map(p => BD_FOES[p.foe]).filter(Boolean), out = [], add = (k, t) => out.push({ k, t }), any = f => foes.some(f), cells = b.map.flatMap((r, y) => [...r].map((ch, x) => [x, y, ch]).filter(c => c[2] !== "#"));
   if (any(f => f.big)) add("big", "很重"); if (any(f => f.paper)) add("paper", "怕水"); if (any(f => (f.trait || {}).kind === "stubborn")) add("stubborn", "很難講話"); if (any(f => (f.trait || {}).kind === "mark")) add("mark", "會記帳");
-  if (b.map.some(r => r.includes("~"))) add("water", "有水"); if (cells.filter(([x, y]) => !b.lamps.some(l => Math.abs(l[0] - x) + Math.abs(l[1] - y) <= NUM.cellarBoard.lampLight)).length * 2 > cells.length) add("dark", "很暗"); if ((b.high || []).some(r => /2/.test(r))) add("high", "有高架子");
+  if (b.map.some(r => r.includes("~"))) add("water", "有水"); if (b.map.some(r => r.includes("="))) add("wax", "地板很滑"); if (b.map.some(r => r.includes("%"))) add("cloth", "有白布"); if (cells.filter(([x, y]) => !b.lamps.some(l => Math.abs(l[0] - x) + Math.abs(l[1] - y) <= NUM.cellarBoard.lampLight)).length * 2 > cells.length) add("dark", "很暗"); if ((b.high || []).some(r => /2/.test(r))) add("high", "有高架子");
   return out.slice(0, 4);
 }
 // 以前留下的記號看到什麼：第壹條對得上的；都對不上就是最後那條（沒有記號的）
@@ -54,7 +54,7 @@ export function scCheck(sc) {
   if (sc.base && !SCENE_MAPS[sc.base]) bad.push(`沒有「${sc.base}」這張底圖`);
   const b = scBase(sc);
   // 地圖
-  if (!Array.isArray(b.map) || b.map.length !== B.h || b.map.some(r => typeof r !== "string" || r.length !== B.w || /[^.~#]/.test(r))) { bad.push(`map 要 ${B.h} 排、每排 ${B.w} 個字，只能用 . ~ #`); return bad; }
+  if (!Array.isArray(b.map) || b.map.length !== B.h || b.map.some(r => typeof r !== "string" || r.length !== B.w || /[^.~#=%]/.test(r))) { bad.push(`map 要 ${B.h} 排、每排 ${B.w} 個字，只能用 . ~ # = %`); return bad; }
   if (b.high && (b.high.length !== B.h || b.high.some(r => !/^[0-2]+$/.test(r) || r.length !== B.w))) { bad.push(`high 要 ${B.h} 排、每排 ${B.w} 個 0～2`); return bad; }
   if (!Array.isArray(b.start)) { bad.push("start（樓梯口）要寫"); return bad; }
   const ids = put.map(p => p.id); if (new Set(ids).size !== ids.length || ids.some(i => !cnStr(i))) bad.push("put 的 id 要寫、不能重複");
@@ -129,6 +129,12 @@ export function scDayMix(base, day) {
   const starts = m.starts || [m.start], row = x => (flip ? x.split("").reverse().join("") : x);
   return { base, flip, map: m.map.map(row), high: m.high.map(row), lamps: m.lamps.map(fx), decor: (m.decor || []).map(d => [d[0]].concat(fx([d[1], d[2]]))), start: fx(starts[Math.floor(r() * starts.length)]), foes: [m.foes[0]].concat(mix(m.foes.slice(1))).map(fx), puts: mix(m.puts).map(fx), goal: fx(m.goal), entry: (m.entry || []).map(fx) };
 }
+// 這壹週每層的常設場景：{ 1: 場景, … }。輪到哪張底圖就用寫在那張底圖上的場景；那張還沒有人寫，先用那層原來的（fallback）
+//   pool：content/cellar/scenes 打包出來的（SCENE_POOL）；week：週包（cellarWeek.rooms 指定主場）。同壹張底圖有好幾場就照週數輪。網頁和伺服器都叫這個
+export function scBases(monday, week, pool, fallback) {
+  const pick = (week && week.cellarWeek && week.cellarWeek.rooms) || null, n = Math.floor(Date.parse(monday + "T00:00:00Z") / 604800000), out = {};
+  for (const f of Object.keys(fallback || {})) { const b = scWeekBase(+f, monday, pick), l = Object.values(pool || {}).concat(Object.values(fallback)).filter(x => x.floor === +f && x.base === b); out[f] = l.length ? l[n % l.length] : fallback[f]; } return out;
+}
 // 每層固定不輪的地方
 export const scFixed = floor => Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === floor && SCENE_MAPS[k].fixed);
 // ---------- 每週怎麼接劇情（劇情 12-22 定的） ----------
@@ -139,10 +145,22 @@ export function scWeekThing(week, dayNo) { // 今天那樣東西看到哪壹句�
   const t = week && week.cellarWeek && week.cellarWeek.thing; if (!t || !t.days) return null;
   const since = Object.keys(t.days).map(Number).filter(d => d <= dayNo).sort((a, b) => b - a)[0]; return since ? { floor: t.floor, look: t.look, box: t.box || null, at: t.at || null, text: t.days[since], since, changed: since === dayNo } : null;
 }
+// 把這週那樣東西擺進壹個場景（同壹層才擺；沒寫放哪就找壹個空的、燈照得到的格子）
+export function scWithThing(sc, t) {
+  if (!sc || !t || t.floor !== (sc.floor || 1) || (sc.put || []).some(p => p.id === "thing")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join()])), s = scOpen(Object.assign({}, sc, { put: [] }), { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), foes = (sc.put || []).filter(p => p.foe);
+  const ok = bdReach(s, s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && bdLit(Object.assign({}, s, { units: [] }), p.x, p.y) && !foes.some(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y) <= 2)).sort((a, c) => a.y - c.y || a.x - c.x)[0], at = t.at && !used.has(t.at.join()) ? t.at : ok ? [ok.x, ok.y] : null;
+  return at ? Object.assign({}, sc, { put: (sc.put || []).concat({ id: "thing", look: t.look, text: t.text, at, art: t.art || "note" }) }) : sc;
+}
+// 壹起下去：隊長選的那個 id 是哪壹場。伺服器用這個找，跟網頁打開的要壹樣（不壹樣就會兩個人看到不同的地圖）。
+//   o：{ data 每天的資料（copy_shared.cjs 打包的 CELLAR_DATA）, today, more 示範的今天, bases 每層的常設場景 }。只找得到今天的；別天的、不認得的回 null
+export function scTogether(id, o) {
+  const D = (o.data && o.data.days && o.data.days[o.today]) || null, week = D && o.data.weeks[D.week], thing = week ? scWeekThing({ cellarWeek: week }, D.n) : null, own = [D && D.scene].concat(o.more || []).find(x => x && x.id === id); if (own) return own;
+  const base = Object.values(o.bases || {}).find(x => x.id === id); return base ? scWithThing(base, thing) : null;
+}
 // 同壹天只能有壹樣東西有新變化（這週那樣東西、書裡講過的東西都算）。第壹次出現不算變化。days：這週的 dN.json（第 1 天在最前面）
 export function scWeekClash(week, days = []) {
   const seen = {}, out = [];
-  days.forEach((d, i) => { const t = scWeekThing(week, i + 1), ch = t && t.changed && i > 0 ? [t.look] : []; ((d.scene && d.scene.put) || []).filter(p => p.from).forEach(p => { if (seen[p.from] != null && seen[p.from] !== p.text) ch.push(p.look || p.id); seen[p.from] = p.text; }); if (ch.length > 1) out.push(`第 ${i + 1} 天有 ${ch.length} 樣東西同時變（${ch.join("、")}），壹天只能變壹樣`); });
+  days.forEach((d, i) => { const t = scWeekThing(week, i + 1), ch = t && t.changed && i > 0 ? [t.look] : []; ((d.cellarScene && d.cellarScene.put) || []).filter(p => p.from).forEach(p => { if (seen[p.from] != null && seen[p.from] !== p.text) ch.push(p.look || p.id); seen[p.from] = p.text; }); if (ch.length > 1) out.push(`第 ${i + 1} 天有 ${ch.length} 樣東西同時變（${ch.join("、")}），壹天只能變壹樣`); });
   return out;
 }
 export function scWeekCheck(week) {
@@ -159,7 +177,7 @@ export function scWeekCheck(week) {
 }
 // 這週有幾樣東西跟書對得上（場景的東西寫 from: "3a"＝哪壹本書）。days：這週的 dN.json。回傳 { n, need, wrong 指到不存在的書 }
 export function scWeekLinks(days) {
-  const books = new Set(days.flatMap(d => (d.books || []).map(b => b.id))), from = days.flatMap(d => ((d.scene && d.scene.put) || []).map(p => p.from).filter(Boolean));
+  const books = new Set(days.flatMap(d => (d.books || []).map(b => b.id))), from = days.flatMap(d => ((d.cellarScene && d.cellarScene.put) || []).map(p => p.from).filter(Boolean));
   return { n: new Set(from.filter(x => books.has(x))).size, need: SCENE_WEEK.links, wrong: from.filter(x => !books.has(x)) };
 }
 // 木箱最上面那塊擺什麼：top ＝[{ from, to?, look }]（日期 "YYYY-MM-DD"，含頭尾），最後開始的那條算；都不在就回 null（平常的樣子）
