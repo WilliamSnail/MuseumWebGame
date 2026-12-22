@@ -190,7 +190,7 @@ export const NUM = {
     // 長相的本事各加多少（規則 board.js 和說明 crew.js 都讀這裡，改數字說明會跟著變）：heavy 推手、warm 燈邊、thumb 旁邊每隻比讚 → 推多幾點；steady 站穩、sit 坐著 → 少痛幾點；sway 腳快多走幾格；climb 倒立爬幾階；sturdy 很壯、perfect 完美 → 體力多幾點
     // 幾個人壹起（board_party.js）：hp 多壹個真人，主要那隻的不安多幾成；npcHp 多壹位旅客多幾成（帶旅客不該變難，12-22 用 party_play.cjs 試走看到的）；flank 不同人的隊員都站在牠旁邊，推多幾點（也撞得動大的）；endMs 有人按了結束，其他人還有多久；npcLeave 旅客的理智剩多少就先上去
     party: { hp: 0.15, npcHp: 0, flank: 1, endMs: 40000, npcLeave: 25 },
-    fx: { heavy: 1, warm: 1, thumb: 1, steady: 1, sit: 1, sway: 1, climb: 2, sturdy: 1, perfect: 1 },
+    fx: { heavy: 1, warm: 1, thumb: 1, steady: 1, sit: 1, sway: 1, climb: 2, sturdy: 1, perfect: 1, thumbGuard: 1, climbPush: 2, rallyRounds: 2, knock: 1 },
     // 道具（決定 0208）：carry 壹趟帶幾樣、keep 每種最多存幾個；cocoa 回幾點、crib 成功率多多少、range 丟多遠、sewing 站起來有幾點體力
     item: { carry: 3, keep: 3, cocoa: 2, crib: 30, range: 3, sewing: 2 } },
   // 地下室的小地圖（shared/cellar/map.js）：rows 排；每排壹定有壹間探索房（翊文 11-12：「房間探索還是要保留喔，是個重點」），壹趟可以把這層的房間全部走完

@@ -108,6 +108,7 @@
 | `tools/content/scene/scene.cjs`（`npm run scene`） | 地下重造的場景（決定 0207）：`rooms` 列常設房、`new --day` 照那天的劇情產生骨架、`look` 畫成字圖、`check` 檢查加試走、`play` 試走細節。遊戲還沒接，排程先不要用 |
 | `tools/content/scene/scene_play.cjs` | 上面那支用的自動試走：三種過法各走很多次，看太難、太簡單、只有一種過得了 |
 | `tools/content/scene/party_play.cjs` | 幾個人一起下去的模擬：一到四個人、加不加旅客，各走很多場，看人多會不會太簡單、帶旅客會不會變難；`--set party.hp=0.2` 可以試別的數字 |
+| `tools/content/scene/scene_bench.cjs` | 多核心一起試走很多場：比改數字前後、帶道具和帽子差多少（設定寫法在檔頭） |
 | `tools/content/pack/cellar_pack.cjs` | `content/cellar/maps/` 打包成 `shared/cellar/scene_maps.js`（地下常設房） |
 | `tools/content/day/recent.cjs`（`npm run recent`） | 從維護日誌產生 `docs/維護日誌/最近上線.md`，每天排程上線前跑 |
 
@@ -126,6 +127,7 @@
 | `tools/content/file_index.cjs` | 逐檔表：docs/規則/檔案表.md（每支程式一行：路徑＋檔頭註解的第一句；11-29，架構.md 的逐檔表漏了 90 支） |
 | `tools/content/pack/givers_pack.cjs` | 把 content/givers/*.json 打包成 shared/npc/givers.js（網頁和伺服器共用的交代人互動資料，決定 0151）。 |
 | `tools/content/pack/map_pack.cjs` | 把 content/map/館外.json 打包成 shared/world/map_data.js（圖書館「地圖」頁籤讀的點，11-16；規格 docs/規劃/劇情/主線拓展規劃稿.md… |
+| `tools/content/pack/map_draw.cjs` | 館外地圖的底圖怎麼畫（街、房子、河、館），map_pack 會叫它，不用自己跑 |
 | `tools/content/pack/market_pack.cjs` | 把 content/world/markets/*.json 打包成 shared/world/markets.js（景氣分市場，決定 0121）。內容改了就跑 node tool… |
 | `tools/content/pack/npc_pack.cjs` | 把 content/npc/*.json 打包成 shared/npc/roster.js（網頁和伺服器共用的館內 NPC 名單，11-14）。 |
 | `tools/content/day/pool_levels.cjs` | 館門口池子的水位（決定 0132、0133）：印出每日排程要讀的那份公開 JSON。 |
