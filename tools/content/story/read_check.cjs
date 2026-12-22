@@ -330,10 +330,11 @@ function record(id, round, pairs) {
 function readDraft(file) { return JSON.parse(fs.readFileSync(path.resolve(file), "utf8")); }
 function scriptPacket(week, file) {
   const s = readDraft(file), L = rd("content/story/帳本.json"), weeks = L.extend.weeks;
-  const show = (x, days) => days.filter(d => x[d]).map(d => `【${d}】\n` + fixedLines(x[d]).map(m => `${m.where}：${m.text}`).join("\n")).join("\n\n");
-  const prev = Object.keys(weeks).filter(k => k < week && weeks[k].script).sort().pop(), c = s.choice;
-  const end = c ? `\n最後讓玩家二選一：${c.ask}\n${c.yes.label}：${c.yes.after}\n${c.no.label}：${c.no.after}\n` : "";
-  const full = (prev ? `# 上週（玩家已經看過）\n${show(weeks[prev].script, DAYS)}\n\n` : "") + `# 這週（要審的）\n${show(s, DAYS)}\n${end}`;
+  // 收尾的選擇印在讀懂那天後面（12-22：以前印在整份最後，除夕那題被五位讀者當成週日的）
+  const ask = c => c ? `\n最後讓玩家二選一：${c.ask}\n${c.yes.label}：${c.yes.after}\n${c.no.label}：${c.no.after}` : "";
+  const show = (x, days) => days.filter(d => x[d]).map(d => `【${d}】\n` + fixedLines(x[d]).map(m => `${m.where}：${m.text}`).join("\n") + ((x[d].must || []).some(m => m && m.where === "讀懂") ? ask(x.choice) : "")).join("\n\n");
+  const prev = Object.keys(weeks).filter(k => k < week && weeks[k].script).sort().pop();
+  const full = (prev ? `# 上週（玩家已經看過）\n${show(weeks[prev].script, DAYS)}\n\n` : "") + `# 這週（要審的）\n${show(s, DAYS)}\n`;
   // 每天只看今天（翊文 12-19）：每天的必寫句要照原樣放，提到前幾天的東西，每天寫的人改不了；劇本這步就先數
   const each = DAYS.filter(d => s[d]).map(d => `【${d}，你好幾天沒來，今天只看得到這些】\n` + fixedLines(s[d]).map(m => `${m.where}：${m.text}`).join("\n")).join("\n\n") + "\n\n" + gameWordsText();
   const skip = `# 你只看得到這四天（其他天沒上線）\n這週在問：${weeks[week].question || ""}\n\n${show(s, ["d1", "d3", "d6", "d7"])}\n`;
