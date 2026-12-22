@@ -14,13 +14,13 @@ import { makeFx } from "./board_fx.js";
 
 export const LV = 0.6; // 高壹階有多高
 const WALL = 1.25, LOW = 0.42, DIP = 0.2; // LOW：地圖中間的牆只做矮櫃那麼高，不然站在後面的隊員只看得到帽子（12-22 招領走道）
-// 每層的地板、牆、光（美術統籌 12-22 定的）
+// 每層的地板、牆、光（美術統籌 12-22 定的）。top：地圖中間的牆，頂面多暗（跟地板要分得開）
 const LOOK = {
   1: { floor: "map-b1", wall: "/cellar/kit/stone.webp", tone: [1, 0.96, 0.9], lamp: "#ffb45e", sky: "#9a8fb8" },
   2: { floor: "map-b2", wall: "/cellar_fight/map-b2.webp", tone: [0.92, 0.97, 1.05], lamp: "#e4ecff", sky: "#8f9dc0" },
   3: { floor: "map-b1", wall: "/cellar_fight/map-b3.webp", tone: [0.72, 0.6, 0.5], lamp: "#d2e08a", sky: "#7f8f78" },
-  4: { floor: "map-b4", wall: "/cellar_fight/map-b1.webp", tone: [1, 0.95, 0.85], lamp: "#ffc25a", sky: "#9a8a72" },
-  5: { floor: "map-b5", wall: "/cellar_fight/map-b5.webp", tone: [1.05, 1.03, 1], lamp: "#ffffff", sky: "#c8c4d0" },
+  4: { floor: "map-b4", wall: "/cellar_fight/map-b1.webp", top: 0.26, tone: [1.1, 1.04, 0.94], lamp: "#ffc25a", sky: "#9a8a72" },
+  5: { floor: "map-b5", wall: "/cellar_fight/map-b5.webp", top: 0.4, tone: [0.74, 0.72, 0.72], lamp: "#ffffff", sky: "#c8c4d0" },
 };
 const DARK = [0.3, 0.33, 0.52]; // 暗的格子：整格連側面都蓋壹層深藍
 
@@ -62,7 +62,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     const unit = [[0, 0], [1, 0], [1, 1], [0, 1]], bottom = (x, y) => (y + 1 >= H ? B : bdTile(s, x, y + 1) === "#" ? 9 : topOf(x, y + 1));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const t = bdTile(s, x, y), tag = x + "," + y, h = topOf(x, y), hi = bdHigh(s, x, y);
-      if (t === "#") { const top = wallTop(y); flat("wall", x, y, top, third(x, y), null, 0.55, 0.5); const b = y + 1 >= H ? B : topOf(x, y + 1); if (!(y + 1 < H && bdTile(s, x, y + 1) === "#")) front("wall", x, y, b, top, null, 0.9); continue; }
+      if (t === "#") { const top = wallTop(y); flat("wall", x, y, top, third(x, y), null, look.top || 0.55, 0.5); const b = y + 1 >= H ? B : topOf(x, y + 1); if (!(y + 1 < H && bdTile(s, x, y + 1) === "#")) front("wall", x, y, b, top, null, 0.9); continue; }
       if (t === "~") { flat("water", x, y, h, [[x, -y - 1], [x + 1, -y - 1], [x + 1, -y], [x, -y]], tag, 1, 0.5); F.quad("side", [[wx(x) - 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h + DIP, wz(y) - 0.5], [wx(x) - 0.5, h + DIP, wz(y) - 0.5]], [0, 0, 1], unit, tag, 0.6); continue; }
       flat(t === "=" ? "wax" : "floor", x, y, h, t === "=" ? unit : third(x, y), tag, t === "=" ? 1 : hi === 2 ? 1.22 : hi ? 1.1 : (x + y) % 2 ? 0.93 : 1);
       if (t === "%") { // 白布：地上壹塊，前面再垂壹片，站進去的人只露出上半身

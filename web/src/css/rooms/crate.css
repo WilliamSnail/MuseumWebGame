@@ -14,8 +14,9 @@
 .crate-stage { position: relative; min-height: 0; min-width: 0; overflow: hidden; }
 
 /* ---------- 木箱 ---------- */
-.crate-home { height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-.crate-exit { position: absolute; left: 10px; top: 8px; z-index: 3; }
+.crate-home { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.crate-name { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 4px 10px; border-bottom: 1px solid var(--line); } .crate-name h1 { margin: 0; font-size: var(--type-head); line-height: 1.2; color: #ffd98a; letter-spacing: .12em; }
+.crate-exit { position: absolute; left: 10px; top: 4px; }
 .crate-back { min-width: 48px; min-height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--brass); background: #1a1416e6; font-size: var(--type-small); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
 .crate-exit { flex-direction: row; gap: 6px; } .crate-back.sure { background: #8c2620; border-color: #ff9a86; }
 .crate-tags { position: absolute; inset: 0; pointer-events: none; }
@@ -147,7 +148,7 @@ body[data-screen="crate"] .sy-pill { display: none; } /* 下壹排露壹半就�
   .crate, .crate-wait { --type-tiny: 14.5px; --type-small: 16px; --type-body: 18px; --type-head: 25px; }
   .crate-home { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 400px; } .crate-side { border-top: 0; border-left: 1px solid var(--brass); padding: 9vh 28px 0; display: flex; flex-direction: column; justify-content: flex-start; } .crate-side h1 { font-size: var(--type-head); } .crate-say-floor { font-size: var(--type-body); margin: 6px 0 20px; } .crate-crew { margin-bottom: 16px; } .crate-crew-one { width: 62px; height: 62px; } .crate-crew-one svg { width: 58px; height: 58px; } .crate-place { min-height: 52px; } .crate-go { min-height: 60px; font-size: var(--type-head) !important; }
   .crate-crew-bag { flex-basis: 100%; margin: 0; padding: 0; border: 0; } .crate-crew-bag .crate-ico { width: 30px; height: 30px; }
-  .crate-tag { padding: 9px 11px; } .crate-tag b { font-size: var(--type-head); } .crate-tag small, .crate-tag i { font-size: var(--type-tiny); } .crate-exit { left: 16px; top: 14px; }
+  .crate-tag { padding: 9px 11px; } .crate-tag b { font-size: var(--type-head); } .crate-tag small, .crate-tag i { font-size: var(--type-tiny); } .crate-name { position: absolute; left: 16px; top: 14px; min-height: 0; padding: 0; border: 0; flex-direction: column; align-items: flex-start; gap: 14px; } .crate-exit { position: static; }
   .crate-pick { grid-template: minmax(0, 1fr) auto auto / 480px minmax(0, 1fr); column-gap: 32px; padding: 26px 36px 28px; } .crate-pick-l { grid-area: 1 / 1; } .crate-pick-tabs { display: none; } .crate-pick .crate-pick-crew { display: flex !important; grid-area: 1 / 2 / 4 / 3; gap: 14px; border-width: 22px 30px; border-image-width: 26px 36px; padding: 6px 4px 0; } .crate-pick .crate-pick-bag { display: block !important; grid-area: 2 / 1; overflow: visible; border: 0; padding: 0; } .crate-pick-go { grid-area: 3 / 1; } .crate-pick .crate-pick-go { min-height: 56px; } .crate-bag-h { display: block; font-size: var(--type-body); color: #ffd98a; margin-bottom: 8px; }
   .crate-sheet { align-items: center; } .crate-sheet-in { border-radius: 14px; padding: 24px 28px; gap: 18px; }
   .crate-stand .crate-pf { width: 132px; height: 126px; } .crate-stands { background-size: 420px; margin-top: 14px; }   .crate-pips i { width: 13px; height: 16px; } .crate-about { height: 204px; padding: 14px 16px; } .crate-stand-t { display: grid; justify-items: center; gap: 2px; } .crate-stand-t .crate-pips i { width: 13px; } .crate-stand .crate-stand-b b { font-size: var(--type-head); } .crate-cover .crate-ico { width: 34px; height: 34px; } .crate-need { margin-top: 12px; }
