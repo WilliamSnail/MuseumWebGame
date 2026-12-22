@@ -18,6 +18,7 @@ import { casWkDefFor } from "../../../shared/casino/wallet.js";
 import { isFresh, markFresh } from "../../../shared/core/fresh.js";
 import { LINE_KINDS, STORY_TASKS, claimMile, taskPts, dayPts, giverName, giverPick, milesText, milesView, ptsDay, storyAct, weekPts, stampHow, bookHint, bookState, claimDayBonus, claimSpot, claimTask, claimWeekBonus, dayBonusState, isoWeek, itemName, itemUsable, lineById, markLinesSeen, readStoryBook, rewardText, roomOpen, sanitizeSvg, seasonName, seasonOf, setStoryHolidayOf, shelfTabOf, seasonLines, spotClaimed, startStoryRoom, storyLibrary, storyLines, storyNotice, storyPastWeeks, storyWeek, syncStory, taskCount, taskDone, taskGo, taskTarget, taskText, todayOf, trackLine, unclaimed, useStoryItem, viewCollectWork, viewShowWork, weekBonusState, weekLeftText, weekReview } from "../../../shared/story/core.js";
 import { itemDesc, storyState } from "../../../shared/story/state.js";
+import { pocketName } from "../../../shared/cellar/items.js";
 import { ART } from "../core/art.js";
 import { understoodCard, markText, ptMark, setChips } from "../core/ui_core.js";
 import { NET } from "../core/net_firebase.js";
@@ -365,7 +366,7 @@ function ptsBox(W, S, d, draw) {
   const claim = v => {
     const r = claimMile(P, W, v.at, todayStr());
     if (!r.ok) { snd("error"); note(r.reason, "bad"); return; }
-    claimBurst(`${v.at} 分的獎勵`, milesText(v));
+    claimBurst(`${v.at} 分的獎勵`, milesText(v) + (r.pocket && r.pocket.id ? `、${pocketName(r.pocket.id)}（地下用）` : ""));
     claimFlow(r, draw);
     if (r.chips || r.box) setTimeout(() => settleChips(), 600);
   };

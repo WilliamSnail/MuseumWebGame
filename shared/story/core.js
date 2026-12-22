@@ -18,6 +18,7 @@ import { NUM, SKILLS } from "../core/config.js";
 import { CATS, DAY_MS, DAY_START_HOUR, TZ_HOURS, addDays, asList, canStartCellar, cellarFloor, clampN, cureByTask, daysBetween, exhibitById, fromKey, hashStr, isFree, optOf, parseDice, rollExpr, splitSan, weekIndex } from "../core/logic_base.js";
 import { cleanEvents, eventListLine } from "./events.js";
 import { STORY_ITEMS, isPlain, storyState } from "./state.js";
+import { cellarOpen, pocketGain, pocketPick } from "../cellar/items.js";
 import { growSkill, limitedNames, rangeWords, shopOnSale } from "../core/shop.js";
 import { casArtMarkViewed, casArtViewCredit } from "../casino/art.js";
 import { voteDay } from "./vote.js";
@@ -652,7 +653,8 @@ export function claimMile(P, W, at, today) {
   if (!isPlain(rec.miles)) rec.miles = {};
   rec.miles[at] = today;
   give(P, S, v.reward, today, `${W.label}/pts${at}`);
-  return { ok: true, reward: v.reward, chips: v.chips, box: v.box };
+  const pocket = cellarOpen() ? pocketGain(P, pocketPick(weekIndex(W.start) + at / 100)) : null; // 每領壹格，多壹樣地下的道具（決定 0208）
+  return { ok: true, reward: v.reward, chips: v.chips, box: v.box, pocket };
 }
 // 還沒領的：這週做完、還沒領的任務（每日任務錯過當天，只要還在這週就還能領）
 export function unclaimed(P, W) {
@@ -665,6 +667,7 @@ export function itemUsable(P, id) {
   const it = STORY_ITEMS[id], S = storyState(P);
   if (!it || !(S.bag[id] > 0)) return { ok: false, reason: "沒有這個" };
   if (it.kind === "material") return { ok: false, reason: "收著，到兌換所換週章" };
+  if (it.kind === "cellar") return { ok: false, reason: "下地下的時候帶著用" };
   if (isFree(P)) return { ok: false, reason: "自由模式用不到" };
   if (it.kind === "skillBook") {
     if (!P.skills || !SKILLS.includes(it.skill)) return { ok: false, reason: "這位參觀者還沒有技能（先選職業）" };
