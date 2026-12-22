@@ -1,4 +1,4 @@
-/* 銀行「投資首頁」（翊文 12-20 照參考稿；rooms/bank/bank_home.js）：六張深藍卡，電腦 3×2、手機直排。顏色照銀行現有的（深藍卡、金框、米色紙），漲紅跌綠。 */
+/* 銀行「投資首頁」（翊文 12-20 照參考稿；rooms/bank/bank_home.js）：六張深藍卡，電腦 3×2；手機版的樣式在 bank_home_phone.css。顏色照銀行現有的（深藍卡、金框、米色紙），漲紅跌綠。 */
 .screen.onescreen-room.bank-onescreen.bank-page-home .onescreen-main { grid-template-columns: minmax(0, 1fr); }
 .bank-hm { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(262px, 1fr)); gap: 12px; }
 .bank-hm-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; box-sizing: border-box; padding: 12px 14px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 10px; background: linear-gradient(160deg, #1D2B45 0%, #142036 60%, #0F192B 100%); color: var(--bank-text, #EEF1F6); overflow: hidden; }
@@ -22,11 +22,9 @@
 .bank-hm-day { margin: 0; color: var(--bank-text, #EEF1F6); display: flex; flex-direction: row; justify-content: space-between; align-items: baseline; gap: 8px; font-size: var(--type-body, .875rem); font-weight: 800; font-variant-numeric: tabular-nums; }
 .bank-hm-day small { font-size: var(--type-tiny, .6875rem); font-weight: 500; color: var(--bank-mute, #A9B4C8); }
 .bank-hm-day.up { color: var(--money-up); } .bank-hm-day.down { color: var(--money-down); }
-.bank-hm-tiles { display: none; }
 .bank-hm-rows { margin: 0; padding: 0; list-style: none; }
 .bank-hm-rows li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 2px; border-bottom: 1px solid rgba(214, 178, 94, .15); font-size: var(--type-body, .875rem); color: var(--bank-mute, #A9B4C8); }
 .bank-hm-rows b { color: #FFFFFF; font-variant-numeric: tabular-nums; } .bank-hm-rows b.down { color: var(--money-up); }
-.bank-hm-chartin { display: none; }
 /* 走勢圖（總值圖、指數共用） */
 .bank-hm-worth { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
 .bank-hm-chead { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--type-small, .75rem); color: var(--bank-mute, #A9B4C8); font-variant-numeric: tabular-nums; }
@@ -85,24 +83,4 @@
 /* 電腦：側欄多了「投資首頁」，其他不變；卡高壹屏放得下 */
 @media (min-width: 761px) and (min-height: 501px) {
   .bank-page-home .bank-stage { padding-bottom: 2px; }
-}
-/* 手機直拿：直排；總值圖併進帳戶結餘；頁籤六顆壹排（錢包切換、淨值在上壹排） */
-@media (max-width: 760px) and (orientation: portrait) {
-  .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn { font-size: var(--type-body, .875rem); }
-  .bank-hm { display: flex; flex-direction: column; gap: 10px; }
-  .bank-hm-card { flex: none; padding: 10px 12px; }
-  .bank-hm-card.chart { display: none; }
-  .bank-hm-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .bank-hm-tiles > div { min-width: 0; padding: 5px 8px; border: 1px solid rgba(214, 178, 94, .3); border-radius: 8px; background: rgba(255, 255, 255, .04); display: flex; flex-direction: column; }
-  .bank-hm-tiles span { font-size: var(--type-tiny, .6875rem); color: var(--bank-mute, #A9B4C8); white-space: nowrap; }
-  .bank-hm-tiles b { font-size: var(--type-body, .875rem); color: #FFFFFF; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .bank-hm-rows li.t { display: none; }
-  .bank-hm-rows li { padding: 2px 2px; font-size: var(--type-small, .75rem); }
-  .bank-hm-chartin { display: block; }
-  .bank-hm-chartin .bank-hm-plotbox { min-height: 104px; }
-  .bank-hm-big { font-size: 1.5rem; } /* 字級略過：手機上主角略小 */
-  .bank-hm-card.bal > footer { min-height: 36px; }
-  .bank-hm-pbody { gap: 12px; }
-  .bank-hm-donut { width: 104px; height: 104px; }
-  .bank-hm-plotbox { min-height: 100px; }
 }
