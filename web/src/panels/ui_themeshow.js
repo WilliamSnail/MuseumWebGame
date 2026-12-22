@@ -4,7 +4,7 @@
 //    展廳：牆下面的展期、三級和獎勵（ADDONS.hallShow）、牆上的海報、主題小卡上的獎牌（ADDONS.themeCard）
 //    本週特展：到金拿什麼（ADDONS.weeklyShow）
 //    手作坊：帽子那頁的一行字（ADDONS.hatNote）
-//    圖書館：書架的「策展」頁籤（ADDONS.curateShelf、ADDONS.curateCounts）
+//    圖書館：書櫃的「策展」那壹類（ADDONS.curateBooks）
 //    每次 updateStatus：看展期、換週，辦完蓋一張卡（HOOKS.themeShow）
 //  ui_core 不能 import 這個檔（它在後面）：這裡把自己登記進 ui_core 的 ADDONS、HOOKS。
 //  提示用現有的 note()，不亮小紅點；只有新的手記標「新」（跟每週劇情的新書一樣）。
@@ -22,7 +22,6 @@ import { ART } from "../core/art.js";
 import { ADDONS, HOOKS, P, freshMark, go, miniLayer, persist, rerender, updateStatus } from "../core/ui_core.js"; import { $$, UI, btn, h, icon, later, note, snd, sndFile } from "../core/ui_dom.js";
 import { bookReader } from "../core/ui_room.js";
 import { itemArt, useNow } from "./ui_signin.js";
-import { shelfRow } from "./ui_story.js";
 
 const on = () => !!(P && !isFree(P));
 const themeName = t => (HALL_THEME_TEXT[t] || { name: t }).name;
@@ -206,44 +205,19 @@ function hatNote() {
 
 // ---------- 圖書館：策展手記 ----------
 function themeKnown(t) { return t !== "russia8" || isUnlocked(P, "心情", "俄國8+9") || noteOpen(P, t); } // 還沒見過 8+9 的人不列（跟主題小卡壹樣）
-function noteSpine(theme, reader) {
-  const N = SHOW_NOTES[theme], open = noteOpen(P, theme), unread = open && !noteRead(P, theme);
-  const el = h("button", { type: "button", class: "spine story" + (open ? "" : " locked sealed") + (unread ? " lit" : ""),
-    "aria-label": open ? `〈${N.title}〉${unread ? "（還沒讀）" : ""}` : "還沒辦過的展覽的手記", dataset: { note: theme } },
-  h("span", { class: "spine-t" }, open ? N.spine : "？"), open ? null : icon("lock"));
-  freshMark(el, open && isFresh(P, "origin", "show:" + theme));
-  el.addEventListener("click", () => {
-    $$(".spine.on").forEach(x => x.classList.remove("on")); el.classList.add("on");
-    openNote(theme, reader, el);
+// 書櫃要的清單（ui_origin.js 畫封面、開書）
+function curateBooks() {
+  return SHOW_THEMES.filter(themeKnown).map(t => {
+    const N = SHOW_NOTES[t], open = noteOpen(P, t);
+    return { key: "note:" + t, theme: t, title: N.title.split("　")[0], pages: N.pages.length, state: !open ? "locked" : noteRead(P, t) ? "read" : "open", fresh: open && isFresh(P, "origin", "show:" + t),
+      hint: `在展廳把「${fullName(t)}」掛滿 ${NUM.show.days} 天，分數到 ${showTiers(t)[0]} 以上（銅）。`, run: r => openNote(t, r) };
   });
-  return el;
 }
-function openNote(theme, reader, el) {
+function openNote(theme, reader) {
   const N = SHOW_NOTES[theme];
-  if (!noteOpen(P, theme)) {
-    snd("eerie", 1);
-    reader.replaceChildren(h("div", { class: "book sealed-book" }, h("h2", { class: "book-title" }, "這場展覽還沒辦過"), h("p", { class: "book-hint" }, icon("key"), " 怎麼打開"),
-      h("p", { class: "sealed-hint" }, `在展廳把「${fullName(theme)}」掛滿 ${NUM.show.days} 天，分數到 ${showTiers(theme)[0]} 以上（銅）。`)));
-    return;
-  }
-  bookReader(reader, N.title, N.pages, { onEnd: () => {
-    readShowNote(P, theme, todayStr());
-    if (el) el.classList.remove("lit");
-    persist();
-  } });
+  bookReader(reader, N.title, N.pages, { onEnd: () => { readShowNote(P, theme, todayStr()); persist(); } });
   const d = showBox(P).done[theme], book = reader.querySelector(".book");
-  if (book && d) book.insertBefore(h("p", { class: "book-from" }, `策展手記・${SHOW_TIER_NAME[d.tier]}・最高 ${d.score} 分・辦完 ${d.runs} 場`), book.children[1] || null);
-}
-function curateShelf(reader, params) {
-  if (!on()) return h("div", { class: "shelf story-shelf" }, h("span", { class: "shelf-label" }, "策展"), h("p", { class: "shelf-empty" }, "策展手記在挑戰模式裡。"));
-  const list = SHOW_THEMES.filter(themeKnown);
-  if (params.note && list.includes(params.note)) { const t = params.note; params.note = null; later(() => openNote(t, reader, document.querySelector(`.spine[data-note="${t}"]`)), 0); }
-  return [shelfRow("curate", "策展手記", list.map(t => noteSpine(t, reader)))];
-}
-function curateCounts() {
-  if (!on()) return [0, 0, 0];
-  const [a, b] = noteCounts(P);
-  return [a, b, SHOW_THEMES.filter(t => noteOpen(P, t) && isFresh(P, "origin", "show:" + t)).length];
+  if (book && d) book.insertBefore(h("p", { class: "book-from" }, `策展手記・${SHOW_TIER_NAME[d.tier]}・最高 ${d.score} 分・辦完 ${d.runs} 場`), book.querySelector(".book-title").nextSibling);
 }
 
 ADDONS.hallShow = hallShow;
@@ -251,6 +225,5 @@ ADDONS.themeCard = themeCard;
 ADDONS.themeSide = themeSide;
 ADDONS.weeklyShow = weeklyShow;
 ADDONS.hatNote = hatNote;
-ADDONS.curateShelf = curateShelf;
-ADDONS.curateCounts = curateCounts;
+ADDONS.curateBooks = curateBooks;
 HOOKS.themeShow = showTick;

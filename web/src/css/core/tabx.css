@@ -44,9 +44,6 @@
 @media (max-height: 500px) and (orientation: landscape) {
   .screen.onescreen-room > .seg.big-tabs .seg-btn { font-size: .8125rem; }
 }
-/* 圖書館有 8 個頁籤：電腦寬度也放得下（字 14px，牌子左右少留一點） */
-.screen.onescreen-room.origin-onescreen > .seg.big-tabs .seg-btn { font-size: .875rem; padding: 2px 12px; gap: 5px; }
-.screen.onescreen-room.origin-onescreen > .seg.big-tabs .seg-btn .tab-c::before { display: none; }
 /* 手機直拿：四欄，8 個頁籤剛好兩排（字 13px；牌子邊縮小、左右少留） */
 @media (max-width: 760px) and (orientation: portrait) {
   .screen.onescreen-room[class*="-onescreen"] > .seg.big-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 3px; }
@@ -68,8 +65,3 @@
 @media (max-width: 760px) and (orientation: portrait) { .nb-casino .nb-tab { min-height: 40px; padding: 0 6px; border-width: 8px; border-image-width: 8px 14px; } }
 @media (max-height: 500px) and (orientation: landscape) { .nb-casino .nb-tab { min-height: 32px; padding: 0 4px; border-width: 6px; border-image-width: 6px 10px; } }
 
-/* 圖書館的「地圖」頁籤跟其他木牌不壹樣（翊文 11-16）：泛黃摺痕的航海圖紙牌（tools/assets/map_tab_plate.py 畫的），左角羅盤、右角叉記號，選好是紅蠟邊；字用墨色，斜壹點像釘在書櫃上的壹張地圖 */
-.origin-onescreen > .seg.big-tabs .seg-btn.tab-map { border-image-source: url(/ui_skin/ui2-tabx-map-1.webp); color: #3A2410; text-shadow: 0 1px 0 rgba(255, 255, 255, .5); transform: rotate(-1.2deg); }
-.origin-onescreen > .seg.big-tabs .seg-btn.tab-map.on { border-image-source: url(/ui_skin/ui2-tabx-map-2.webp); color: #5A1A0A; }
-.origin-onescreen > .seg.big-tabs .seg-btn.tab-map:not(.on):hover { filter: brightness(1.06); color: #3A2410; }
-.origin-onescreen > .seg.big-tabs .seg-btn.tab-map .tab-c { color: #6A3A1A; text-shadow: none; }

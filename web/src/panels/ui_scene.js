@@ -1,7 +1,7 @@
 // ================================================================
 //  幕的畫面（12-18 翊文「都照建議」：連三天的三幕；規則 shared/story/scenes.js，內容在每日檔的 scene）
 //  - 進館時 storyTick 叫 sceneTick(lib)：有該演的就蓋壹層全畫面，壹句壹句點下去；演完才關（不會錯過）。
-//  - 圖書館館藏書架《看懂的事》下面多壹張「幕」：演過的重看、過了 until 沒演的也從這裡演（ADDONS.sceneCard）。
+//  - 圖書館書櫃的館藏多壹張「幕」：演過的重看、過了 until 沒演的也從這裡演（ADDONS.sceneCard）。
 //  - 名牌：plateNick() 給自己的名牌用（空了回 ""）；只在自己的畫面。
 //  - show: "glass" 那句：美術之後換成抬頭看到的玻璃（現在是壹塊框，裡面寫館友名）。
 // ================================================================
@@ -11,6 +11,7 @@ import { NET } from "../core/net_firebase.js";
 import { ADDONS, P, persist, ptNode, rerender } from "../core/ui_core.js";
 import { UI, btn, h, snd } from "../core/ui_dom.js";
 import { openLookUp } from "./ui_lookup.js";
+import { bookBack } from "../core/ui_room.js";
 import { nodCard, sceneFx } from "./ui_scene_fx.js";
 
 // 館友名：登入的暱稱；沒登入就寫「你」
@@ -83,7 +84,7 @@ export function sceneTick(lib) {
   if (s) playScene(L, s);
 }
 
-// 圖書館館藏書架上的那張「幕」（沒有幕就不放）
+// 圖書館書櫃館藏上的那張「幕」（沒有幕就不放）
 export function sceneCard(lib0, reader) {
   const lib = devLib || lib0;
   if (!P || isFree(P)) return null;
@@ -99,7 +100,7 @@ export function sceneCard(lib0, reader) {
       h("span", null, `${x.date.slice(5).split("-").join("/")}`), h("b", null, x.title || "幕"),
       x.pick ? h("small", null, `你按了：${x.pick}`) : null,
       x.open ? btn(x.done ? "再看壹次" : "演", async () => { await playScene(lib, sceneById(lib, todayStr(), x.id)); open(); }, "small") : h("small", null, "前壹幕演完才有")));
-    reader.replaceChildren(h("div", { class: "book scene-list" }, h("h2", { class: "book-title" }, "幕"), h("ol", { class: "scene-rows" }, rows)));
+    reader.replaceChildren(h("div", { class: "book scene-list" }, bookBack(reader), h("h2", { class: "book-title" }, "幕"), h("ol", { class: "scene-rows" }, rows)));
   };
   card.addEventListener("click", () => { card.classList.add("on"); snd("eerie", 1); open(); });
   return card;

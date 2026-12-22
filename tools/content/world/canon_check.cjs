@@ -8,6 +8,7 @@ const DOC = path.join(ROOT, "docs", "規劃", "劇情", "世界擴展準則.md")
 const LEDGER = path.join(ROOT, "content", "story", "帳本.json");
 
 const { scriptReadErrors } = require("../story/read_check.cjs");
+const { fixedLines } = require("../day/day_lib.cjs");
 const { phenomenonErrors } = require("../story/book_web.cjs");
 const registryList = () => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "content", "story", "registry.json"), "utf8")).list;
 const FROM = "2026-W50";
@@ -62,6 +63,14 @@ const FLAVOUR_FROM = "2026-W51", FLAVOUR = /佩佩|運動服|腳跟|蹲|瓜子|�
 
 const READ_FROM = "2026-W52";
 
+// 原味：每天一定要照放的句子（必寫句和補句）至少一樣佩佩的東西，整週至少一句括號裡的「你」。草稿給讀者讀之前也查（read_check --script）
+function flavourIssues(script) {
+  const out = [], E = x => out.push(x);
+  const days = Object.keys(script).filter(d => /^d[1-7]$/.test(d)), text = d => fixedLines(script[d]).map(m => m.text).join(""); // 補句（add）也是一定要照放的，一起算
+  days.filter(d => !FLAVOUR.test(text(d))).forEach(d => E(`script.${d} 看不到佩佩的東西（運動服、腳跟貼地、蹲、瓜子、帽、賓士、抱枕、牠）：見 世界擴展準則〈原味〉`));
+  if (days.length && !days.some(d => /[(（]你/.test(text(d)))) E("整週沒有半句括號裡的「你」（原味第 3 條）");
+  return out;
+}
 function checkLedger(L) {
   const errors = [];
   const weeks = (L && L.extend && L.extend.weeks) || {};
@@ -80,11 +89,9 @@ function checkLedger(L) {
       if (!LADDER.includes(w.ladder)) E(`要寫 ladder（${LADDER.join("、")}）`);
       if (!GROW.includes(w.grow)) E(`要寫 grow（${GROW.join("、")}）`);
     }
-    // 原味（12-11）：W52 起每天的必寫句至少壹樣佩佩的東西，整週至少壹句括號裡的「你」
+    // 原味（12-11）：W52 起每天一定要照放的句子至少壹樣佩佩的東西，整週至少壹句括號裡的「你」
     if (k >= FLAVOUR_FROM && w.script !== undefined) {
-      const days = Object.keys(w.script).filter(d => /^d[1-7]$/.test(d)), text = d => (Array.isArray(w.script[d].must) ? w.script[d].must : []).map(m => String((m && m.text) || "")).join("");
-      days.filter(d => !FLAVOUR.test(text(d))).forEach(d => E(`script.${d} 看不到佩佩的東西（運動服、腳跟貼地、蹲、瓜子、帽、賓士、抱枕、牠）：見 世界擴展準則〈原味〉`));
-      if (days.length && !days.some(d => /[(（]你/.test(text(d)))) E("整週沒有半句括號裡的「你」（原味第 3 條）");
+      flavourIssues(w.script).forEach(E);
     }
     // 試讀（12-11 翊文：「我們有流程做試讀嗎」）：W52 起的劇本要有五位讀者的分數、寫改審滿三輪、定稿後沒再改
     if (k >= READ_FROM && w.script !== undefined) scriptReadErrors(w.script, k).forEach(E);
@@ -109,7 +116,7 @@ function checkAll(root = ROOT) {
   return { errors: checkFacts(md, read).concat(checkLedger(L), require("../story/event_check.cjs").checkAll(root)), facts: (parseFacts(md) || []).length };
 }
 
-module.exports = { FROM, SEEN, LADDER, GROW, MAX_DOWN, RULES, RETIRED, squash, parseFacts, checkFacts, checkLedger, checkAll };
+module.exports = { FROM, SEEN, LADDER, GROW, MAX_DOWN, RULES, RETIRED, squash, parseFacts, checkFacts, flavourIssues, checkLedger, checkAll };
 if (require.main === module) {
   const { errors, facts } = checkAll();
   errors.forEach(x => console.log("✗ " + x));

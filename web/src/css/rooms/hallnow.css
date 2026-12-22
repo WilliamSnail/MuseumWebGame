@@ -47,7 +47,7 @@
 .hn-gb-side, .hn-gb-main { min-height: 0; overflow-y: auto; scrollbar-width: thin; border: 12px solid transparent; border-image: url(/ui_skin/ui2-side.webp) 60 fill / 12px stretch; padding: 4px 6px; color: var(--ink, #2E2014); }
 .hn-gb-side h3 { margin: 6px 0 4px; font-size: var(--type-body, .875rem); color: var(--ink-accent, #8E2A24); }
 .hn-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.hn-chip { min-height: 34px; padding: 0 12px; border: 1px solid #A88A52; border-radius: 999px; background: rgba(255, 255, 255, .55); color: var(--ink, #2E2014); font: inherit; font-size: var(--type-small, .75rem); font-weight: 700; cursor: pointer; }
+.hn-chip { min-height: 40px; padding: 0 12px; border: 1px solid #A88A52; border-radius: 999px; background: rgba(255, 255, 255, .55); color: var(--ink, #2E2014); font: inherit; font-size: var(--type-small, .75rem); font-weight: 700; cursor: pointer; }
 .hn-chip.on { background: linear-gradient(180deg, #F0D995, #D6B25E 60%, #B8923E); border-color: #8A6A28; }
 .hn-note { margin: 10px 0 2px; font-size: var(--type-small, .75rem); color: var(--ink-soft, #5A4030); line-height: 1.5; }
 .hn-gb-head { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 8px; color: var(--ink-accent, #8E2A24); font-size: var(--type-head, 1.05rem); }

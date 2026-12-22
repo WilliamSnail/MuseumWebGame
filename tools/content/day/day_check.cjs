@@ -247,6 +247,7 @@ function main() {
     const f = dayFlavor({ day: pack.days && pack.days[p.weekday] || null, weekDays: pack.days || {}, weekday: p.weekday, relic: (X && X.relic) || lineRelic(ctx.ledger, p.week) });
     results.push({ name: "原味（決定 0192，提醒）", ok: true, warnings: p.paused ? [] : f.warnings, errors: [], note: p.paused ? "暫停中" : flavorRow("今天", f.today) + "；" + flavorRow("這週到今天", f.week) });
   } catch (e) { results.push({ name: "原味（提醒）", ok: true, warnings: [`讀不到今天的檔：${e.message}`], errors: [], note: "" }); }
+  if (strict) results.push(run("排程只動今天（舊的天、別週、定稿的劇本不能改）", ["tools/check/routine_guard.cjs"]));
   if (strict) { // 今天「一定要」的項目：缺了就擋
     try {
       const { planDay, gatherFor } = require("./day_plan.cjs"), { load } = require("../../../test/load_shared.cjs"), G = load();
