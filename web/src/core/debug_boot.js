@@ -156,7 +156,7 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
       if (arg === "glass") P.scenes["s-dev-one"] = { day: t, at: mon, plate: "blank" };
       if (arg === "duty") P.scenes["s-dev-three"] = { day: t, at: mon, duty: true };
       if (arg === "shelf" || arg === "blank") P.scenes["s-dev-one"] = { day: t, at: mon, plate: "blank" };
-      if (arg === "shelf") { go("origin", {}, { action: false }); return; }
+      if (arg === "shelf") { go("origin", { tab: "shelf" }, { action: false }); return; }
       go("lobby", {}, { action: false });
       if (arg !== "blank" && arg !== "duty") setTimeout(() => S.playScene(lib, Q.sceneById(lib, t, arg === "glass" ? "s-dev-two" : "s-dev-one")), 400);
       return;

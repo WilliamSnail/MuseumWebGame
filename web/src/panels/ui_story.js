@@ -2,7 +2,7 @@
 //  每週劇情的畫面（規則在 shared/story/core.js；規劃 docs/規劃/劇情/每週劇情.md；內容 content/weeks/，格式 content/README.md）
 //  這個檔放：
 //    「每週劇情」面板（選單、大廳、公佈欄的「前往」打開）：本週、週章、劇情線、劇情回顧（任務在任務板、背包在館友證）
-//    圖書館書架的頁籤（館藏、禁書、主線、每週劇情、節日）和合訂本
+//    圖書館：每週劇情的書翻開以後的事（讀過、靈感、新）；書櫃的畫面在 rooms/origin/ui_origin.js
 //    畫廊的「今日特展」、地下收藏庫的「本週異狀」和這週多出來的房間
 //    大廳的小卡、狀態列的「追蹤」那一行、公佈欄的「本週地下收藏庫」公告
 //    賭場的每週收藏（決定 0042）：劇情面板的「本週賭場收藏」、劇情線裡的一條「賭場收藏」、集滿後的小故事放書架的「每週劇情」（畫法在 ui_casino_week.js）
@@ -147,7 +147,7 @@ export function actDone(kind, key) {
   if (storyAct(P, kind, todayStr())) { persist(); updateStatus(); }
 }
 ADDONS.actDone = actDone;
-ADDONS.sceneCard = reader => sceneCard(STORY_LIB, reader); // 圖書館館藏書架上的「幕」（ui_rooms_main.js） // 公佈欄（ui_board.js）透過 ADDONS 叫，不 import 這支
+ADDONS.sceneCard = reader => sceneCard(STORY_LIB, reader); // 圖書館書櫃館藏裡的「幕」（ui_origin.js） // 公佈欄（ui_board.js）透過 ADDONS 叫，不 import 這支
 let settling = false;
 // 跟伺服器領籌碼：每日任務（賭場、銀行、餐車、參觀、送佩佩，壹天最多 2 個）和每週積分的籌碼、禮盒。博物館資金出，不夠就先不付，下次再領
 export async function settleChips(quiet) {
@@ -179,7 +179,7 @@ function flushEvents() {
   ev.forEach(e => {
     if (e.type === "storyBook") {
       const l = lineById(W, e.book.line);
-      note(`書架多了壹本：〈${e.book.title}〉（圖書館的「${shelfName(shelfTabOf(l))}」）`, "good", 7000);
+      note(`書架多了壹本：〈${e.book.title}〉（圖書館書櫃的「${SHELF_NAME[shelfTabOf(l)]}」）`, "good", 7000);
     } else if (e.type === "storyTask") {
       snd("bell");
       note(`任務完成：${taskText(e.task, W)}。到「任務板」領獎勵。`, "good", 0, PANELS.today ? { label: "打開任務板", run: () => PANELS.today() } : undefined);
@@ -508,12 +508,11 @@ export function storyLobby() {
   return card;
 }
 
-// ---------- 圖書館：書架的頁籤 ----------
-export const ORIGIN_TABS = [["shelf", "館藏"], ["forbidden", "禁書"], ["mainline", "主線"], ["map", "地圖"], ["weekly", "每週劇情"], ["season", "季節與節日"], ["curate", "策展"], ["guestbook", "旅客留言簿"], ["talk", "交談紀錄"]]; // 策展：主題展的手記（決定 0035，ui_themeshow.js）
-const shelfName = id => (ORIGIN_TABS.find(t => t[0] === id) || [id, id])[1];
+// ---------- 圖書館：每週劇情的書（畫面在 rooms/origin/ui_origin.js） ----------
+const SHELF_NAME = { mainline: "主線", weekly: "每週", season: "節日" }; // shelfTabOf 給的代號 → 書櫃上的類別
 // 全部的週（今天這週＋以前的），舊的在前
 let pastCache = { key: null, list: [] };
-function allWeeks() {
+export function allWeeks() {
   const W = curWeek(), today = todayStr(), key = today + "|" + Object.keys((P && P.story && P.story.weeks) || {}).length; // 每次 updateStatus 都會用到（季節線），一天算一次就好
   if (pastCache.key !== key) pastCache = { key, list: storyPastWeeks(STORY_LIB, today, P).reverse() };
   return W ? pastCache.list.concat([W]) : pastCache.list.slice();
@@ -531,11 +530,11 @@ function casinoLine(W) {
   return { id, name: def.title || "賭場收藏", kind: "casino", kindText: "賭場收藏", week: W.label, books: casWkBase(def).length, read: wkGotCount(def, view), next: t ? { text: t, panel: "casino", params: { tab: "week" } } : null,
     done, fresh: !done && !!t && S.seen[id] !== key, key, tracked: S.track === id, started: true };
 }
-const kindOfBook = (w, b) => { const l = lineById(w, b.line); return l ? l.kind : "week"; };
+export const kindOfBook = (w, b) => { const l = lineById(w, b.line); return l ? l.kind : "week"; };
 const tabOfBook = (w, b) => shelfTabOf({ kind: kindOfBook(w, b) });
 // 這本算不算「新」：剛解開還沒看到的，或這週的書還沒讀
 // 11-30 翊文：「每周劇情沒有讀過有新的時不會顯示 新」→ 原本進出圖書館一次「新」就消掉，書明明還沒讀。這週還沒讀的一直標新
-function storyFresh(w, b, st, cur) {
+export function storyFresh(w, b, st, cur) {
   if (st === "locked") return false;
   return isFresh(P, "origin", "story:" + b.id) || (st === "open" && !!cur && w.label === cur.label);
 }
@@ -544,93 +543,10 @@ ADDONS.freshExtra = () => {
   const W = on() ? curWeek() : null;
   return { origin: W ? W.books.filter(b => bookState(P, W, b) === "open").length : 0 };
 };
-// 每個頁籤：幾本（打得開的）、沒讀幾本、有沒有新的
-function storyCounts() {
-  const out = { mainline: [0, 0, 0], weekly: [0, 0, 0], season: [0, 0, 0], curate: ADDONS.curateCounts ? ADDONS.curateCounts() : [0, 0, 0], map: ADDONS.mapCounts ? ADDONS.mapCounts() : [0, 0, 0] };
-  if (!on()) return out;
-  const cur = curWeek();
-  allWeeks().forEach(w => shownBooks(w).forEach(b => {
-    const st = bookState(P, w, b), c = out[tabOfBook(w, b)];
-    if (!c || st === "locked") return;
-    c[0]++; if (st === "open") c[1]++; if (storyFresh(w, b, st, cur)) c[2]++;
-  }));
-  return out;
-}
-// 讀完一本：劇情的頁籤（主線、每週、季節）數字和「新」當場更新，不用等重畫
-function refreshTabFresh() {
-  const sc = storyCounts();
-  ["mainline", "weekly", "season"].forEach(id => {
-    const b = document.querySelector(".origin-tabs .tab-" + id), c = sc[id];
-    if (!b) return;
-    const t = b.querySelector(".tab-c"); if (t) t.textContent = c[1] ? `${c[0]}・${c[1]} 沒讀` : String(c[0]);
-    if (!c[2]) b.querySelectorAll(".tab-fresh").forEach(x => x.remove());
-  });
-}
-// counts：館藏、禁書的 [幾本, 沒讀幾本, 新的幾本]（ui_rooms_main.js 算好傳進來）
-export function originTabs(tab, counts = {}) {
-  const sc = storyCounts();
-  // 手機上頁籤排一排、橫著滑（origin.css）：畫好後把選中的那個捲進來，不然選了「交談紀錄」回來會看不到它亮著（12-18）
-  requestAnimationFrame(() => { const bar = document.querySelector(".origin-tabs"), on = bar && bar.querySelector(".seg-btn.on"); if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - bar.offsetLeft - 24); });
-  return h("div", { class: "seg big-tabs origin-tabs", role: "tablist", "aria-label": "書架的分類" }, ORIGIN_TABS.map(([id, name]) => {
-    const c = counts[id] || sc[id] || [0, 0, 0];
-    const b = h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "seg-btn tab-" + id + (id === tab ? " on" : ""), onClick: () => go("origin", { tab: id }, { action: false }) },
-      h("span", null, name), h("span", { class: "tab-c", title: `${c[0]} 本，${c[1]} 本還沒讀` }, c[1] ? `${c[0]}・${c[1]} 沒讀` : String(c[0])));
-    if (c[2]) b.append(freshTag("tab-fresh"));
-    return b;
-  }));
-}
-// 一排書，超過 NUM.story.shelfRow 本就分頁（手機也一樣，不會撐長）
-// 架子比較窄、放不下 NUM.story.shelfRow 本時，照量到的寬度少放幾本（11-29：第 8 本被擠到下一層，壓在「這一季」底下看不到）
-export function shelfRow(key, label, spines, extra) {
-  let per = NUM.story.shelfRow, pages = Math.max(1, Math.ceil(spines.length / per));
-  const store = UI.shelfPage || (UI.shelfPage = {});
-  let p = Math.min(store[key] || 0, pages - 1);
-  const box = h("div", { class: "shelf story-shelf" }, h("span", { class: "shelf-label" }, label));
-  const fit = () => {
-    const shown = [...box.children].filter(x => x.classList.contains("spine"));
-    if (!shown.length || !box.clientWidth) return;
-    const cs = getComputedStyle(box), gap = parseFloat(cs.columnGap) || 0;
-    const room = box.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-    const step = Math.max(...shown.map(x => { const s = getComputedStyle(x); return x.offsetWidth + (parseFloat(s.marginLeft) || 0) + (parseFloat(s.marginRight) || 0); })) + gap;
-    const n = Math.max(1, Math.min(NUM.story.shelfRow, Math.floor((room + gap) / step)));
-    if (n === per) return;
-    const at = p * per;
-    per = n; pages = Math.max(1, Math.ceil(spines.length / per)); p = Math.min(Math.floor(at / per), pages - 1);
-    draw();
-  };
-  if (spines.length > 1 && typeof ResizeObserver === "function") new ResizeObserver(() => fit()).observe(box);
-  const draw = () => {
-    box.replaceChildren(h("span", { class: "shelf-label" }, label), ...(spines.length ? spines.slice(p * per, p * per + per) : [h("p", { class: "shelf-empty" }, extra || "這裡還沒有書。")]),
-      pages > 1 ? h("div", { class: "shelf-pager" },
-        h("button", { type: "button", class: "shelf-pg-b", "aria-label": "上壹排", disabled: p === 0, onClick: () => { p--; store[key] = p; draw(); } }, icon("arrowLeft"), h("span", { class: "pg-t" }, "上壹排")),
-        h("b", { class: "shelf-pg-n" }, `${p + 1}／${pages}`),
-        h("button", { type: "button", class: "shelf-pg-b", "aria-label": "下壹排", disabled: p >= pages - 1, onClick: () => { p++; store[key] = p; draw(); } }, h("span", { class: "pg-t" }, "下壹排"), icon("arrowRight"))) : null);
-  };
-  draw();
-  return box;
-}
 // 等某壹幕演完才有的書（12-18，shared/story/scenes.js）：鎖著時整本不出現（書架、目錄、讀了幾本都不算）
 const hiddenBook = (w, b) => !!(b.unlock && b.unlock.type === "scene") && bookState(P, w, b) === "locked";
-const shownBooks = w => w.books.filter(b => !hiddenBook(w, b));
-function spineFor(w, b, reader) {
-  const st = bookState(P, w, b);
-  const el = h("button", { type: "button", class: "spine story" + (st === "locked" ? " locked sealed" : "") + (st === "open" ? " lit" : "") + (b.ending ? " ending" : ""),
-    "aria-label": st === "locked" ? `還打不開的書。${bookHint(w, b)}` : `〈${b.title}〉${st === "open" ? "（還沒讀）" : ""}` },
-  h("span", { class: "spine-t" }, st === "locked" ? "？" : b.spine), st === "locked" ? icon("lock") : null);
-  freshMark(el, storyFresh(w, b, st, curWeek()));
-  el.addEventListener("click", () => {
-    $$(".spine.on").forEach(x => x.classList.remove("on")); el.classList.add("on");
-    openStoryBook(w, b, reader, el);
-  });
-  return el;
-}
-export function openStoryBook(w, b, reader, el) {
-  const st = bookState(P, w, b);
-  if (st === "locked") {
-    snd("eerie", 1);
-    reader.replaceChildren(h("div", { class: "book sealed-book" }, h("h2", { class: "book-title" }, "還打不開的書"), h("p", { class: "book-hint" }, icon("key"), " 怎麼打開"), h("p", { class: "sealed-hint" }, bookHint(w, b)), bookBack(reader)));
-    return;
-  }
+export const shownBooks = w => w.books.filter(b => !hiddenBook(w, b));
+export function openStoryBook(w, b, reader) {
   const l = lineById(w, b.line);
   if (l && l.kind === "main" && b.big) sndFile("impact-boom", 0.55); // 大揭曉的那本（書上寫 big: true）先轟壹聲（11-16 翊文）
   if (l && l.kind === "main") sndFile(["film-reveal", "film-inspiring", "film-sad"][[...b.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 3], 0.45, { duck: true }); // 背景音樂先讓開（11-22）；主線劇情揭露：三首輪流（沒有情緒資料，用書 id 固定分配）（翊文 11-15、11-16）
@@ -638,12 +554,9 @@ export function openStoryBook(w, b, reader, el) {
     const r = readStoryBook(P, w, b.id, todayStr());
     if (r.first && r.insp) { bookGain(reader, `+${r.insp} 靈感`, "good"); snd("coin"); }
     if (r.first && b.ending) note(`〈${l ? l.name : w.title}〉走完了。`, "good");
-    if (el) el.classList.remove("lit");
     // 11-30 翊文：「讀完也要馬上拿掉新」→ 這本的新標記清掉，書背、頁籤上的「新」不等換畫面
     const fb = P.fresh && P.fresh.origin; if (fb && ("story:" + b.id) in fb) fb["story:" + b.id] = false;
-    if (el) { el.classList.remove("has-fresh"); el.querySelectorAll(".fresh-tag").forEach(x => x.remove()); el.setAttribute("aria-label", `〈${b.title}〉`); }
     storyTick(); updateStatus(); persist();
-    refreshTabFresh();
     const spot = ADDONS.mapOfBook && ADDONS.mapOfBook(b.title), gains = spot && reader.querySelector(".book-gains"); // 讀完：這本寫到的地方，地圖上找得到（12-22）
     if (gains) gains.after(h("button", { type: "button", class: "book-map", onClick: () => { UI.mapAt = spot.id; go("origin", { tab: "map" }, { action: false }); } }, icon("arrowRight"), `在地圖上看：${spot.short || spot.name}`));
   } });
@@ -652,85 +565,19 @@ export function openStoryBook(w, b, reader, el) {
 }
 // 照書名找那本書：打得開才回傳「翻開它」的函式（館外地圖的「打開這本」，12-22）
 ADDONS.storyOpener = title => {
-  for (const w of allWeeks()) for (const b of shownBooks(w)) if (b.title === title && bookState(P, w, b) !== "locked") return () => { go("origin", { tab: tabOfBook(w, b) }, { action: false }); setTimeout(() => { const r = document.querySelector(".reader"); if (r) openStoryBook(w, b, r); }, 60); };
+  for (const w of allWeeks()) for (const b of shownBooks(w)) if (b.title === title && bookState(P, w, b) !== "locked") return () => go("origin", { tab: tabOfBook(w, b), open: "story:" + b.id, from: "地圖" }, { action: false });
   return null;
 };
 // 賭場集滿的小故事（決定 0042）：領過週章（P.story.cas）才放上書架，過了那週還是讀得到
-function casinoStory(w) {
+export function casinoStory(w) {
   const def = weekCasino(w), S = storyState(P);
   return def && S.cas[w.label] && def.reward.story.pages.length ? { def, title: def.reward.story.title || "賭場的小故事", pages: def.reward.story.pages } : null;
 }
-function openCasinoStory(w, st, reader) {
+export function openCasinoStory(w, st, reader) {
   bookReader(reader, st.title, st.pages);
   const book = reader.querySelector(".book");
   if (book) book.insertBefore(h("p", { class: "book-from" }, `賭場收藏〈${st.def.title}〉・${w.label}`), (book.querySelector(".book-title") || {}).nextSibling || null);
 }
-function casinoSpine(w, reader) {
-  const st = casinoStory(w);
-  if (!st) return null;
-  const el = h("button", { type: "button", class: "spine story casino", "aria-label": `賭場收藏的小故事：${st.title}` }, h("span", { class: "spine-t" }, "賭場"));
-  el.addEventListener("click", () => { $$(".spine.on").forEach(x => x.classList.remove("on")); el.classList.add("on"); snd("flip"); openCasinoStory(w, st, reader); });
-  return el;
-}
-// 一週（合訂本裡的一冊）：書的清單
-function weekVolume(w, reader) {
-  const items = shownBooks(w).map(b => {
-    const st = bookState(P, w, b);
-    return h("li", null, h("button", { type: "button", class: "vol-book" + (st === "open" ? " unread" : ""), onClick: () => openStoryBook(w, b, reader) },
-      h("span", null, `第 ${b.day} 天`), h("b", null, st === "locked" ? "（還打不開）" : `〈${b.title}〉`), st === "read" ? icon("check") : null));
-  });
-  const cst = casinoStory(w);
-  if (cst) items.push(h("li", null, h("button", { type: "button", class: "vol-book", onClick: () => openCasinoStory(w, cst, reader) }, h("span", null, "賭場"), h("b", null, `〈${cst.title}〉`))));
-  reader.replaceChildren(h("div", { class: "book vol-book-list" }, h("h2", { class: "book-title" }, `〈${w.title}〉`),
-    h("p", { class: "book-from" }, `${seasonName(seasonOf(w.label))}・${w.label}（${w.start.slice(5).replace("-", () => "/")} 起）`),
-    w.summary.map(s => h("p", { class: "vol-sum" }, ptNode(s))), h("ol", { class: "vol-list" }, items)));
-}
-function seasonVolume(n, weeks, reader) {
-  reader.replaceChildren(h("div", { class: "book vol-book-list" }, h("h2", { class: "book-title" }, `${seasonName(n)}合訂本`),
-    h("p", { class: "book-from" }, `${weeks.length} 週。點壹週打開。`),
-    h("ol", { class: "vol-list" }, weeks.map(w => h("li", null, h("button", { type: "button", class: "vol-book", onClick: () => weekVolume(w, reader) }, h("span", null, w.label), h("b", null, `〈${w.title}〉`)))))));
-}
-// 書架：主線、每週劇情、季節與節日（館藏、禁書照舊在 ui_rooms_main.js）
-export function storyShelf(tab, reader, params = {}) {
-  if (tab === "curate" && ADDONS.curateShelf) return ADDONS.curateShelf(reader, params); // 策展手記（決定 0035）
-  if (!on()) return h("div", { class: "shelf story-shelf" }, h("span", { class: "shelf-label" }, shelfName(tab)), h("p", { class: "shelf-empty" }, "每週劇情在挑戰模式裡。"));
-  const W = curWeek(), weeks = allWeeks();
-  if (params.week) { const w = weeks.find(x => x.label === params.week); if (w) later(() => weekVolume(w, reader), 0); }
-  if (tab === "weekly") {
-    const cur = W ? shownBooks(W).filter(b => tabOfBook(W, b) === "weekly").map(b => spineFor(W, b, reader)) : [];
-    const cs = W ? casinoSpine(W, reader) : null; // 賭場集滿的小故事（領過週章才有）
-    if (cs) cur.push(cs);
-    const rows = [shelfRow("cur", W ? `本週〈${W.title}〉・第 ${W.dayNo} 天` : "本週", cur, "這週的書，每天 05:00 會多 1～2 本。")];
-    const past = weeks.filter(w => w !== W);
-    const sNow = W ? seasonOf(W.label) : null;
-    const same = past.filter(w => seasonOf(w.label) === sNow).reverse();
-    if (same.length) rows.push(shelfRow("season", `這壹季（${seasonName(sNow)}）`, same.map(w => {
-      const el = h("button", { type: "button", class: "spine story vol", "aria-label": `${w.label}〈${w.title}〉` }, h("span", { class: "spine-t" }, w.title.slice(0, 6)), h("span", { class: "spine-m" }, w.label.slice(5)));
-      el.addEventListener("click", () => { $$(".spine.on").forEach(x => x.classList.remove("on")); el.classList.add("on"); weekVolume(w, reader); });
-      return el;
-    })));
-    const seasons = [...new Set(past.map(w => seasonOf(w.label)).filter(s => s !== sNow))].sort((a, b) => b - a);
-    if (seasons.length) rows.push(shelfRow("bound", "合訂本", seasons.map(s => {
-      const ws = past.filter(w => seasonOf(w.label) === s);
-      const el = h("button", { type: "button", class: "spine story vol bound", "aria-label": `${seasonName(s)}合訂本` }, h("span", { class: "spine-t" }, seasonName(s)), h("span", { class: "spine-m" }, "合訂本"));
-      el.addEventListener("click", () => { $$(".spine.on").forEach(x => x.classList.remove("on")); el.classList.add("on"); seasonVolume(s, ws, reader); });
-      return el;
-    })));
-    return rows;
-  }
-  if (tab === "season") { // 季節線：一條線一排，新的在上面；過了那週還是可以補讀（決定 0037）
-    const rows = seasonLines(P, weeks).reverse().map(l => shelfRow("season-" + l.id, `${l.name}${l.done ? "（走完了）" : ""}`, l.list.map(o => spineFor(o.w, o.b, reader))));
-    const hol = [];
-    weeks.forEach(w => shownBooks(w).forEach(b => { if (kindOfBook(w, b) === "holiday") hol.push(spineFor(w, b, reader)); }));
-    if (!rows.length) rows.push(shelfRow("season", "季節", [], "壹年四季各壹條線，大約兩週壹本。第壹本寫好就會放在這裡。"));
-    rows.push(shelfRow("holiday", "節日", hol, "節日那週的故事會放在這裡。")); // 節日的書排在季節線下面（11-22 翊文：季節和節日整合在壹塊）
-    return rows;
-  }
-  const list = [];
-  weeks.forEach(w => shownBooks(w).forEach(b => { if (kindOfBook(w, b) === "main") list.push(spineFor(w, b, reader)); }));
-  return [shelfRow(tab, "主線", list, "地下收藏庫的大謎團，壹章壹本。每週劇情走到主線的時候，這裡會多壹本。")];
-}
-
 // ---------- 畫廊：今日特展 ----------
 const SHOW_FRESH = day => "show:" + day;
 // 今天的特展：標題、幾幅、還有幾幅沒看（大廳的總覽、「新」的標記用）。今天沒有特展就是 null
