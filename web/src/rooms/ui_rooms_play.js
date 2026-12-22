@@ -518,8 +518,8 @@ export function historyCard(x, made) {
 // ---------- 地下收藏庫（系統 M） ----------
 SCREENS.cellar = root => {
   setCellarSnd(P.cellar.run && P.cellar.run.floor ? { floor: P.cellar.run.floor, mode: "explore" } : null, "room"); // 地下的聲音照層換（11-15）
-  if (P.cellar.run) { cellarRoom(root); return; }
-  if (cellarOpen()) { root.append(h("p", { class: "crate-wait" }, "點燈中…")); setTimeout(() => { if (UI.screen === "cellar") go("crate", {}, { action: false }); }, 0); return; } // 新的地下（決定 0207）：這頁只剩每週多出來的房間、試煉在用
+  if (P.cellar.run && !(cellarOpen() && P.cellar.run.extra)) { cellarRoom(root); return; } // 劇情多出來的房間、試煉：新的地下自己走（crate_room.js）
+  if (cellarOpen()) { root.append(h("p", { class: "crate-wait" }, "點燈中…")); setTimeout(() => { if (UI.screen === "cellar") go("crate", {}, { action: false }); }, 0); return; } // 新的地下（決定 0207）：這頁只剩改版前還沒走完的那壹趟
   // 地下室改版（翊文 11-11 生的素材 web/public/cellar/，css/rooms/cellar.css）：跟新大廳同壹個總開關 NUM.ui.newLobby
   const newLobby = !!(NUM.ui && NUM.ui.newLobby);
   if (newLobby) document.body.classList.add("cellar-on"); // 石牆背景；換房間時 ui_core 的 render 會拿掉

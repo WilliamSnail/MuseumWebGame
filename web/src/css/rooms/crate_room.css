@@ -1,0 +1,8 @@
+/* 地下收藏庫：劇情的房間、試煉走到以後的卡片（web/src/rooms/cellar/crate_room.js） */
+.crate-room { display: flex; flex-direction: column; } .crate-room-pic { flex: none; height: 112px; margin: 0 6px; border: 13px solid; border-image: var(--frame) / 15px stretch; background: center / auto 86% no-repeat, radial-gradient(60% 80% at 50% 55%, #ffc45c80, #ffc45c00) padding-box, #2a160a padding-box; background-origin: padding-box; }
+.crate-room .crate-card { padding: 20px 16px 10px; } .crate-room .crate-card p { line-height: 1.5; }
+.crate-room-l { display: grid; gap: 7px; margin-top: 10px; }
+.crate-choice { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 2px 10px 2px 6px; border: solid transparent; border-width: 7px 9px; border-image: var(--stone); background: none; color: var(--dark-ink); text-align: left; cursor: pointer; }
+.crate-choice .crate-ico { flex: none; width: 38px; height: 38px; } .crate .crate-choice b { display: block; font: 700 var(--type-body)/1.3 var(--crate-serif); color: var(--dark-ink); text-shadow: none; } .crate .crate-choice small { display: block; font-size: var(--type-small); line-height: 1.3; color: #3d2811; text-shadow: none; }
+.crate-choice:hover, .crate-choice:focus-visible { filter: brightness(1.1); } .crate-choice:disabled { opacity: .55; cursor: default; } .crate-choice.on:disabled { opacity: 1; filter: brightness(1.15); }
+@media (min-width: 900px) { .crate-room { width: 520px; } .crate-room-pic { height: 150px; } .crate-choice { min-height: 62px; } }

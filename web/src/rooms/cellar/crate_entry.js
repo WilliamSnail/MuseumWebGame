@@ -22,7 +22,7 @@ SCREENS.crate = (root, params = {}) => {
   root.classList.add("crate-screen"); if (live) { root.append(live.box); return; }
   const me = live = { box: h("div", { class: "crate-box" }, h("p", { class: "crate-wait" }, "點燈中…")), close: null, left: false }; root.append(me.box);
   const pid = UI.cratePid; UI.cratePid = null; UI.cleanup.push(() => { me.left = true; if (live === me) live = null; setCellarSnd(null, "room"); if (me.close) me.close(); });
-  import("./crate_ui.js").then(m => { if (me.left) return null; me.box.replaceChildren(); return m.mountCrate(me.box, { trial: !(NUM.ui && NUM.ui.crate), pid, at: params.floor ? params : null, onExit: leaveCrate, onRoom: () => go("cellar", {}, { action: false }) }); }).then(f => { if (!f) return; me.close = f.close; me.join = f.join; me.pid = f.pid; if (me.next) f.join(me.next); if (me.left) f.close(); })
+  import("./crate_ui.js").then(m => { if (me.left) return null; me.box.replaceChildren(); return m.mountCrate(me.box, { trial: !(NUM.ui && NUM.ui.crate), pid, at: params.floor ? params : null, onExit: leaveCrate }); }).then(f => { if (!f) return; me.close = f.close; me.join = f.join; me.pid = f.pid; if (me.next) f.join(me.next); if (me.left) f.close(); })
     .catch(async err => { console.error(err); const old = await isOldBuild(); if (me.left) return; const back = btn("回去", leaveCrate, old ? "ghost" : undefined);
       me.box.replaceChildren(h("p", { class: "crate-wait" }, old ? "館裡剛更新過，重新整理就進得去。存檔不會不見。" : "地下收藏庫打不開。檢查壹下網路，再試壹次。", old ? btn("重新整理", reloadApp, "primary") : btn("再試壹次", () => go("crate", params, { action: false }), "primary"), back)); });
 };

@@ -113,10 +113,17 @@ export const scCanGo = (floor, best, when) => when === "today" || floor <= (best
 // 爬得上去嗎（畫地圖頁用）：兩格差幾階
 export const scStep = (b, p, q) => Math.abs(bdHigh(b, p[0], p[1]) - bdHigh(b, q[0], q[1]));
 
-// 現在的三選壹房間 → 場景：沒有怪物，走到那個地方打開原本的卡片（字、選項、檢定都用舊的規則）
-export function scRoomScene(room, seedText = "") {
+// 現在的三選壹房間 → 場景：走到那個地方打開原本的卡片（字、選項、檢定都用舊的規則；畫面 crate_room.js）
+//   trial：試煉多壹隻擋路的，先推開或請牠讓開才走得過去。劇情的房間沒有怪物，只是走過去看
+const ROOM_ART = [[/帽架|衣架/, "hatstand"], [/抱枕|縫|針線/, "sewing"], [/椅/, "chair"], [/傘/, "umbrella"], [/鞋/, "shoes"], [/號碼|取票/, "machine"], [/杯|茶/, "cup"], [/箱|櫃|架/, "lostbox"], [/燈/, "lantern"], [/鑰匙|鎖/, "key"], [/桶|水/, "bucket"], [/畫|框/, "oval"], [/牌/, "tag"]];
+export const scRoomArt = title => (ROOM_ART.find(([r]) => r.test(title || "")) || [0, "memo"])[1];
+const GUARD = { 1: "f1a", 2: "f2b", 3: "f3a", 4: "f4b", 5: "f5b" }, GUARD_WAYS = [
+  { kind: "push", to: "guard", do: "把擋路的推開", ok: "牠退到旁邊，讓出路來。", no: "你們被請回樓梯口。要看的東西還在原來的地方。", then: "stairs" },
+  { kind: "talk", to: "guard", skill: "說服", do: "請牠讓開", ok: "牠看了看你，往旁邊挪了壹步。", no: "牠沒有要讓的意思。", then: "san 0/1D2" }];
+export function scRoomScene(room, seedText = "", trial = false) {
   const list = Object.keys(SCENE_MAPS), same = list.filter(k => SCENE_MAPS[k].floor === room.floor), base = (same.length ? same : list)[hashStr(room.id + seedText) % (same.length || list.length)], m = SCENE_MAPS[base];
-  return { id: `room:${room.id}`, title: room.title, floor: room.floor || 1, base, goalAt: "place", room: room.id, put: [{ id: "place", look: room.title, at: m.goal, room: room.id }], ways: [], must: [] };
+  const put = [{ id: "place", look: room.title, at: m.goal, room: room.id, art: scRoomArt(room.title) }]; if (trial) put.push({ id: "guard", foe: GUARD[room.floor] || GUARD[1], hard: 1, at: m.foes[0], hot: true, name: "擋路的" });
+  return { id: `room:${room.id}`, title: room.title, floor: room.floor || 1, base, goalAt: "place", room: room.id, open: room.intro || room.hint || "", end: "", put, ways: trial ? GUARD_WAYS : [], must: [] };
 }
 // ---------- 每週、每天不壹樣的地方（全館同壹天都壹樣） ----------
 // 這壹週，這壹層開的是哪壹間常設房：照順序輪，所以連著兩週壹定不壹樣（那壹層只有壹張底圖就沒得換）。week：那週週壹的日期 "YYYY-MM-DD"

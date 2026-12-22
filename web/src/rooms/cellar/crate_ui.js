@@ -9,7 +9,7 @@
 import { CELLAR } from "../../../../shared/cellar/text.js";
 import { crewUnit } from "../../../../shared/cellar/crew.js";
 import { traitSum } from "../../../../shared/core/logic_base.js";
-import { scBases, scCanGo, scPlaces, scSee, scWeekThing, scWithThing } from "../../../../shared/cellar/scene.js";
+import { scBases, scCanGo, scPlaces, scRoomScene, scSee, SCENE_ART, scWeekThing, scWithThing } from "../../../../shared/cellar/scene.js";
 import { SCENE_DAY, SCENE_FLOORS, SCENE_TRY } from "../../../../shared/cellar/scene_try.js";
 import { SCENE_MAPS } from "../../../../shared/cellar/scene_maps.js";
 import { SCENE_POOL } from "../../../../shared/cellar/scene_pool.js";
@@ -22,13 +22,15 @@ import { liveEvent } from "../../panels/ui_events.js";
 import { curWeek } from "../../panels/ui_story.js";
 import { CELLAR_FOES, NUM, SKILLS } from "../../../../shared/core/config.js";
 import { skillOf } from "../../../../shared/core/legacy.js";
-import { nowMs, todayStr } from "../../../../shared/core/logic_base.js";
+import { leaveCellar } from "../../../../shared/core/systems.js";
+import { canStartCellar, nowMs, todayStr } from "../../../../shared/core/logic_base.js";
 import { ADDONS, P, collectionItems, go, itemHTML, itemTitle, lossFlow, persist, setCellarSnd, showEvents } from "../../core/ui_core.js";
 import { UI, h, note, snd } from "../../core/ui_dom.js";
 import { CELLAR_ITEMS, pocketAll, pocketAuto } from "../../../../shared/cellar/items.js";
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { openCrateBoard } from "./board_ui.js";
 import { gotView } from "./crate_got.js";
+import { openRoomCard } from "./crate_room.js";
 import { NET } from "../../core/net_firebase.js";
 import { makePeople } from "./crate_people.js";
 import { openPick } from "./crate_pick.js";
@@ -54,7 +56,8 @@ export async function mountCrate(root, o = {}) {
   const roomsOf = f => (o.trial || people.ready() ? [] : (W ? W.rooms.filter(r => r.floor === f.n && roomOpen(P, r) && !found(r.id)).sort((a, b) => (b.day === W.dayNo) - (a.day === W.dayNo) || !!b.anomaly - !!a.anomaly || (a.day || 0) - (b.day || 0)).map(r => ({ id: "room:" + r.id, room: r.id, title: r.title, when: r.day === W.dayNo ? "today" : "week", say: r.anomaly && W.anomaly ? W.anomaly.text.join("") : r.hint || "" })) : [])
     .concat(trialRooms().filter(r => r.floor === f.n && trialState(P, r.id).state === "open").map(r => ({ id: "trial:" + r.id, room: r.id, title: r.title, when: "trial", say: `過了，${r.skill}會進步。壹間壹週 ${NUM.shop.trialPerWeek} 次。` }))));
   const places = f => scPlaces({ today: day && day.floor === f.n ? [day] : [], rooms: roomsOf(f), base: bases[f.n] || null }), canGo = (f, p) => o.trial || !!p.room || scCanGo(f.n, best, p.when);
-  let going = base; if (o.at && o.at.floor >= 1) { sel = o.at.floor - 1; place = Math.max(0, places(floors[sel]).findIndex(p => p.id === o.at.scene)); } else if (day) sel = Math.max(0, floors.findIndex(x => x.n === day.floor)); // 燈停在任務說的那層；沒有就停在今天有新東西的那層
+  let going = base, inRoom = null; if (!o.trial && P.cellar && P.cellar.run && P.cellar.run.extra) leaveCellar(P); // inRoom：正在走的是劇情的房間或試煉。上次走到卡片就關掉的：還沒選，當沒來過
+   if (o.at && o.at.floor >= 1) { sel = o.at.floor - 1; place = Math.max(0, places(floors[sel]).findIndex(p => p.id === o.at.scene)); } else if (day) sel = Math.max(0, floors.findIndex(x => x.n === day.floor)); // 燈停在任務說的那層；沒有就停在今天有新東西的那層
   let team = readTeam().filter(k => all().some(it => it.key === k)); if (!team.length) team = autoTeam(all());
   // 帶的道具：試玩六種都能帶；正式的看背包。壹趟最多三樣，預設幫你挑好
   const have = () => (o.trial ? Object.keys(CELLAR_ITEMS).map(id => ({ id, n: 1, tool: !!CELLAR_ITEMS[id].tool, ready: true })) : pocketAll(P, todayStr())), carry = NUM.cellarBoard.item.carry; let bag = o.trial ? ["bucket", "cocoa", "umbrella"] : pocketAuto(P, todayStr());
@@ -89,13 +92,13 @@ export async function mountCrate(root, o = {}) {
       if (busy) return; if (!p || !team.length) { snd("error"); if (p && !team.length) swap(); return; }
       if (!people.ready()) people.alone(); // 不管去哪，自己下去就把邀請收掉
       if (p.room) { goRoom(p); return; }
-      going = sceneOf(p.id);
+      going = sceneOf(p.id); inRoom = null;
       await go2();
     }
-    // 卡片房間：要三隻，不夠就幫你補滿；走完回到這裡
-    function goRoom(p) {
-      const keys = team.concat(autoTeam(all()).filter(k => !team.includes(k))).slice(0, 3), r = p.when === "trial" ? startTrial(P, p.room, keys, undefined, liveEvent("trialBoost")) : startStoryRoom(P, W, p.room, keys);
-      if (!r.ok) { snd("error"); note(r.reason, "bad"); return; } UI.cellarTeam = keys; snd("whoosh"); persist(); o.onRoom();
+    // 劇情多出來的房間、試煉：走到那裡才打開卡片（crate_room.js）。要三隻，不夠就幫你補滿
+    async function goRoom(p) {
+      const keys = team.concat(autoTeam(all()).filter(k => !team.includes(k))).slice(0, 3), trial = p.when === "trial", room = (trial ? trialRooms() : W.rooms).find(r => r.id === p.room), can = room ? canStartCellar(P, room.floor, keys) : { ok: false, reason: "這個地方已經不在了" };
+      if (!can.ok) { snd("error"); note(can.reason, "bad"); return; } going = scRoomScene(room, "", trial); inRoom = { trial, keys, begin: () => (trial ? startTrial(P, room.id, keys, undefined, liveEvent("trialBoost")) : startStoryRoom(P, W, room.id, keys)) }; await go2();
     }
     const freeAll = () => { ro.disconnect(); if (view) { view.free(); view = null; } }; open.free = freeAll;
     fit(); drawCard(); if (from) { await view.back(); if (dead) return; still = true; fit(); } busy = false; if (import.meta.env.DEV) window.__crate = { floors, get view() { return view; }, st, pick, get busy() { return busy; }, get team() { return team; }, people };
@@ -108,9 +111,9 @@ export async function mountCrate(root, o = {}) {
   }
   // 走完一場（第五步）：正式的直接記進存檔；試玩在副本上算，只給你看會拿到什麼。籌碼從海底撈，伺服器算，晚一點才知道
   const settleOf = (sc, id) => r => {
-    const Q = o.trial ? JSON.parse(JSON.stringify(P)) : P, g = crateSettle(Q, sc, Object.assign({ id }, r), { day: todayStr(), when: day && sc.id === day.id ? "today" : "base", boost: liveEvent("coopBoost") });
+    const Q = o.trial ? JSON.parse(JSON.stringify(P)) : P, g = crateSettle(Q, sc, Object.assign({ id }, r, sc.room ? { over: "room", settled: false } : {}), /* 試煉：路上只算扣掉的，獎勵在卡片裡 */ { day: todayStr(), when: day && sc.id === day.id ? "today" : "base", boost: liveEvent("coopBoost") });
     if (!o.trial) { fetchMark(P, (r.seen || []).map(x => (x === "thing" ? fetchKey(W ? W.label : "", x) : fetchKey(sc.id, x))), todayStr()); persist(); } // 任務「去地下找某樣東西」也在這裡記
-    return { g, lines: crateGot(g), chips: !o.trial && g.win && !g.dup && ADDONS.cellarDive ? ADDONS.cellarDive(sc.id) : null };
+    return { g, lines: crateGot(g), chips: !o.trial && !sc.room && g.win && !g.dup && ADDONS.cellarDive ? ADDONS.cellarDive(sc.id) : null };
   };
   // 回到地面以後才演：扣理智（看懂檢定、怪癖、熄燈都在 lossFlow）、解鎖、結局。演到一半離開地下的就不回來了
   async function after(got, sc) {
@@ -125,9 +128,9 @@ export async function mountCrate(root, o = {}) {
   }
   async function play() {
     const net = people.ready() && people.party.phase === "running" ? people.net() : null; if (net && !net.run) return; if (net) going = [SCENE_DAY].concat(scenes).find(x => x.id === net.run.scene) || SCENE_TRY; const sc = going;
-    const items = team.map(k => all().find(it => it.key === k)).filter(Boolean).map(it => Object.assign({}, it, { name: itemTitle(it), label: (P.pepes[it.key] || {}).nm || "" }));
-    board = await openCrateBoard(host, { scene: sc, want: wantIn(sc), net, crew: items, san: Math.max(10, P.sanity || 50), skills: Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)])), seed: (nowMs() + n++) % 2147483647 || 1, trial: o.trial, power: traitSum(P, "power"), bag, recall: scSee(sc, crateMarks(P)), settle: settleOf(sc, net ? net.run.id : `${sc.id}:${nowMs()}`),
-      onEnd: async (r, next) => { board = null; if (dead) return; if (next === "lost") { lost(); return; } if (!(await after(r.got, sc)) || dead) return; if (next === "again") play(); else open(true); } });
+    const rm = net ? null : inRoom, items = (rm ? rm.keys : team).map(k => all().find(it => it.key === k)).filter(Boolean).map(it => Object.assign({}, it, { name: itemTitle(it), label: (P.pepes[it.key] || {}).nm || "" }));
+    board = await openCrateBoard(host, { scene: sc, want: wantIn(sc), net, crew: items, san: Math.max(10, P.sanity || 50), skills: Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)])), seed: (nowMs() + n++) % 2147483647 || 1, trial: o.trial, power: traitSum(P, "power"), bag, recall: scSee(sc, crateMarks(P)), settle: rm && !rm.trial ? null : settleOf(sc, net ? net.run.id : `${sc.id}:${nowMs()}`), room: rm ? (card, got, onClose) => openRoomCard(card, { begin: rm.begin, art: SCENE_ART[sc.put[0].art] || SCENE_ART.note, got, onClose }) : null,
+      onEnd: async (r, next) => { board = null; if (dead) return; if (next === "lost") { lost(); return; } if (!(await after(r.got, sc)) || dead) return; if (next === "again") play(); else { inRoom = null; going = base; open(true); } } });
   }
   function lost() { host.replaceChildren(h("div", { class: "crate-veil" }, h("div", { class: "crate-card" }, h("h2", null, "燈閃了壹下"), h("p", null, "手機把畫面收走了。再打開就好，這場要重來。"), h("button", { type: "button", class: "crate-go", onClick: () => open() }, "再打開")))); }
   const show = UI.crateShow; UI.crateShow = ""; // 開發用：#crate:board、#crate:pick
