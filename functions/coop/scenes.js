@@ -8,5 +8,5 @@ import { isoMonday, isoWeek } from "../shared/story/core.js";
 
 export function sceneOf(id, today) {
   const D = CELLAR_DATA.days[today], wk = D && CELLAR_DATA.weeks[D.week];
-  return scTogether(id, { data: CELLAR_DATA, today, more: [SCENE_DAY], bases: scBases(isoMonday(isoWeek(today)), wk ? { cellarWeek: wk } : null, SCENE_POOL, SCENE_FLOORS) });
+  return scTogether(id, { data: CELLAR_DATA, today, more: [SCENE_DAY], bases: scBases(isoMonday(isoWeek(today)), wk ? { cellarWeek: wk } : null, SCENE_POOL, SCENE_FLOORS, today) });
 }
