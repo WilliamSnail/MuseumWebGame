@@ -42,7 +42,8 @@ const INFINITE_ALLOW = {
   "mood.css": { names: ["rm-sway", "rm-stkbob", "rm-roll", "rm-neon", "rm-smoke", "rm-smoke-bg", "rm-glowpulse"], why: "房間氣氛效果（旗幟、霓虹、煙、光暈），這是整個氣氛系統的本體" },
   "onescreen.css": { names: ["fusion-orb"], why: "融合祭壇的光球" },
   "route.css": { names: ["rt-march", "rt-bob"], why: "地下地圖：可走的路在流動、棋子輕輕浮動" },
-  "theme_skin.css": { names: ["tipsy", "hueSpin", "wiggle", "twinkle", "idleStir", "dkBlink"], why: "收藏品和佩佩的小動作（醉、彩虹、搖、閃星、書脊騷動、眼睛眨）" },
+  "origin.css": { names: ["idleStir"], why: "續集快出現時蓋著的書會抖，等的時候才有（以前寫在 theme_skin.css）" },
+  "theme_skin.css": { names: ["tipsy", "hueSpin", "wiggle", "twinkle", "dkBlink"], why: "收藏品和佩佩的小動作（醉、彩虹、搖、閃星、眼睛眨）" },
   "ui.css": { names: ["wobble", "breathe", "blink", "spin", "shakehand"], why: "低理智的晃動、佩佩呼吸眨眼、轉盤、手抖（bout）" },
 };
 // 5. 改名對照：舊名 → 新名。新名要在 table（CAS_MENU 的品項名／TASK_GIVERS 的名字）裡找得到。改名時加壹行。
