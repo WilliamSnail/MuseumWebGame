@@ -241,7 +241,7 @@ export function boardNudges(ins, prev, wk) {
     if (s.showAlmost) return T.show;
     if (s.signWeek >= N.signNear && s.signWeek < N.fullDays) return fill(T.sign, N.fullDays - s.signWeek);
     if (s.gear === 0 && s.stamps > 0 && s.stamps < price) return fill(T.stamps, price - s.stamps);
-    if (prev && s.deepest > brdInt(b.deepest)) return fill(T.deep, s.deepest);
+    if (prev && s.deepest > brdInt(b.deep2)) return fill(T.deep, s.deepest);
     return null;
   };
   const list = ins.map(p => ({ nick: p.nick, text: pick(p) })).filter(x => x.text);
@@ -251,7 +251,7 @@ export function boardNudges(ins, prev, wk) {
 // ---------- 整份榜單 ----------
 // people：boardPeopleOf 的結果；prevSnap：上週的快照 { people: { uid: 數字 } }，沒有就是第一週；ctx 見 boardTips
 // doc：給玩家看的，放進 boards/{週} 和 boards/latest。沒有 uid、email
-// snapshot：下週相減用，放進 boards/{週}/private/people（有 uid，玩家讀不到）。讀不了的人留上週的數字，下週才不會多算
+// snapshot（deep2：新的地下走到第幾層，12-22 重新從 B1 算，所以不沿用舊的 deepest）：下週相減用，放進 boards/{週}/private/people（有 uid，玩家讀不到）。讀不了的人留上週的數字，下週才不會多算
 export function boardCompute(people, prevSnap, wk, ctx = {}) {
   const list = asList(people).filter(brdObj);
   const prev = prevSnap && brdObj(prevSnap.people) ? prevSnap.people : null, first = !prev;
@@ -288,7 +288,7 @@ export function boardCompute(people, prevSnap, wk, ctx = {}) {
   });
   const snap = {};
   list.forEach(p => {
-    if (p.stats && p.stats.ok && p.stats.entered) snap[p.uid] = { codex: p.stats.codex, books: p.stats.books, hall: p.stats.hall, deepest: p.stats.deepest };
+    if (p.stats && p.stats.ok && p.stats.entered) snap[p.uid] = { codex: p.stats.codex, books: p.stats.books, hall: p.stats.hall, deep2: p.stats.deepest };
     else if (prev && brdObj(prev[p.uid])) snap[p.uid] = Object.assign({}, prev[p.uid]);
     if (p.cas) { // 賭場的累計放在 cas 裡；讀不了的人留上週的（沒有就標 bad：下週當沒有基準）
       const old = brdBefore(prev, p.uid).cas;

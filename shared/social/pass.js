@@ -7,7 +7,7 @@
 import { BADGES, CELLAR_FOES, GEAR_ITEMS, LIMITED_ITEMS, NUM, RECIPES, SKILLS, UPGRADES } from "../core/config.js";
 import { BOOK_SEQUELS, RECIPE_TEXT, UNDERSTAND_TEXT, UPGRADE_TEXT } from "../core/systems_text.js";
 import { BOOK4, CELLAR, ENDING_CELLAR, FOE_TEXT } from "../cellar/text.js";
-import { cellarOpen } from "../cellar/items.js";
+import { cellarDeep, cellarOpen } from "../cellar/items.js";
 import { ENDINGS, FORBIDDEN_BOOKS } from "../core/content.js";
 import { CORE_TOTAL, FAILED, RARITY_ORDER, ROLLED, activeQuirks, codexCount, fromKey, hallItem, hallScore, isFree, maxSan, todayStr } from "../core/logic_base.js";
 import { hallArt } from "./gifts.js";
@@ -166,7 +166,7 @@ export function passCellar(P) {
   const foeList = CELLAR_FOES.map(f => ({ id: f.id, floor: f.floor, boss: !!f.boss, d: typeof foes[f.id] === "string" ? foes[f.id] : null }));
   foeList.forEach(f => { f.name = f.d ? (FOE_TEXT[f.id] || {}).name || "說不出名字的東西" : "？？？"; f.how = ["push", "find", "talk"].filter(k => how[f.id] && how[f.id][k]); });
   return {
-    best: cellarOpen() ? (W && W.best) || 0 : C.best || 0, floors: CELLAR.length,
+    best: cellarDeep(P), floors: CELLAR.length,
     floorList: CELLAR.map(f => ({ n: f.floor, d: typeof done[f.floor] === "string" ? done[f.floor] : done[f.floor] ? "走過" : null })),
     foes: foeList, foesGot: foeList.filter(f => f.d).length,
     endings: ["curator", "museum", "cellar"].map(id => ({ id, d: typeof end[id] === "string" ? end[id] : end[id] ? "有" : null, name: end[id] ? endName(id) : "？？？" })),
@@ -220,7 +220,7 @@ export function passView(P, o = {}) {
   keys.forEach(k => { const p = fromKey(k); if (p) byR[p[ROLLED]] = (byR[p[ROLLED]] || 0) + 1; });
   const recent = keys.map(k => ({ key: k, first: (P.pepes[k] && P.pepes[k].first) || "" })).filter(x => fromKey(x.key))
     .sort((a, b) => (a.first < b.first ? 1 : a.first > b.first ? -1 : 0)).slice(0, 6).map(x => x.key);
-  const best = (P.cellar && P.cellar.best) || 0;
+  const best = cellarDeep(P);
   const records = [
     ["做過的佩佩", `${st.made || 0} 隻`],
     ["傳說級", `${st.legends || 0} 隻`],

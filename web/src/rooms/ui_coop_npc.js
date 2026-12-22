@@ -5,6 +5,7 @@
 //  - 理智只顯示分級，不寫數字（決定 0090）；說話的字最多 30 字，直接用伺服器給的 line
 //  這個檔不 import ui_coop.js（不准繞圈）；要重畫準備區，由 ui_coop.js 把 draw 傳進來。
 // ================================================================
+// @retired 舊的地下 到期 2027-01-31 地下重造（決定 0207）換掉的；NUM.ui.crate 改回 false 才走得到
 import { NET } from "../core/net_firebase.js";
 import { travelerHeard } from "../panels/ui_traveler_talk.js";
 import { NUM } from "../../../shared/core/config.js";

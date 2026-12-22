@@ -241,7 +241,7 @@ export function unlockState(P, cat, name) {
   if (o.mix) return { state: "mutant", text: "要在融合室用兩種顏色調出來（融合室有調色盤）" };
   if (o.gift) { const l = typeof CLIENT_LINES !== "undefined" && CLIENT_LINES[o.gift]; return { state: "gift", text: `跟${l ? l.name : "委託人"}的委託走完才會收到` }; }
   if (o.key) return { state: "key", text: o.key === "bg" ? "地下收藏庫 B3 的鑰匙打開" : "地下收藏庫 B5 的鑰匙打開" };
-  if (o.limited) return { state: "limited", text: o.limited === "shop" ? "兌換所限定：用週章換" : o.limited === "week" ? "每週特展限定：那週的特展到金才拿得到" : o.limited === "show" ? "主題展限定：辦到金才拿得到" : o.limited === "foe" ? "地下守門限定：第壹次打贏才拿得到" : "簽到限定：每週全簽到拿得到" }; // 決定 0030、0032、0035
+  if (o.limited) return { state: "limited", text: o.limited === "shop" ? "兌換所限定：用週章換" : o.limited === "week" ? "每週特展限定：那週的特展到金才拿得到" : o.limited === "show" ? "主題展限定：辦到金才拿得到" : o.limited === "foe" ? "地下守門限定：第壹次過了才拿得到" : "簽到限定：每週全簽到拿得到" }; // 決定 0030、0032、0035
   if (!reqMet(P, o.req)) return { state: "req", text: reqText(o.req) };
   const cost = unlockCost(P);
   return { state: "buy", cost, ok: P.insp >= cost, text: `${cost} 靈感解鎖` };
@@ -798,7 +798,7 @@ export const bookSequels = () => (typeof BOOK_SEQUELS !== "undefined" ? BOOK_SEQ
 //   from:2026-12-07     這天（含）以後才亮（對齊每週揭露）
 //   clue:線索id         手上有那條線索（P.clues，shared/story/clues.js）
 //   understood:條目id   讀懂了那件事（P.understood）
-//   item:限定品id       有那件掉落（LIMITED_ITEMS：守門第壹次打贏掉的）
+//   item:限定品id       有那件掉落（LIMITED_ITEMS：守門第壹次過了掉的）
 // 不認得的寫法、壞掉的日期＝不成立（寧可不亮，不要亂亮）。附頁（s.appendix.need）也用同壹套：有那件才看得到最後壹頁
 export function needOk(P, need) {
   if (Array.isArray(need)) return need.length > 0 && need.every(n => needOk(P, n));

@@ -4,12 +4,12 @@
 //    Realtime Database /parties/{pid}   隊伍（kind "board"）。邀請、準備、離開跟壹起融合同壹套（party.js），旅客跟舊的合作地下同壹套（npc.js）
 //    Realtime Database /boardRun/{pid}  這壹場 { r 第幾步, j JSON 字串 }。隊員讀得到、只有這裡寫；隊伍解散就刪
 //  每壹步是 /boardRun 上的壹個交易：兩個人同時按也照順序算。骰子的種子在場景裡，交易重跑結果壹樣。
-//  還是試玩：開始時只讀存檔（帶的佩佩是不是真的有、有沒有受傷），不寫存檔、不給獎勵。獎勵和受傷跟單人的壹起接（規劃第五步）。
+//  這裡只讀存檔（帶的佩佩是不是真的有、有沒有受傷），不寫。獎勵、受傷、理智由每個人自己的畫面照結果算（shared/cellar/pay.js 的 crateSettle，同壹場只算壹次），跟單人壹樣。
 // ================================================================
 import "../options.js"; // 地區、initializeApp：一定要最先（見 options.js）
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { bpOpen, bpStep } from "../shared/cellar/board_party.js";
+import { bpBack, bpOpen, bpStep } from "../shared/cellar/board_party.js";
 import { crewBoost, crewUnit } from "../shared/cellar/crew.js";
 import { traitSum } from "../shared/core/logic_base.js";
 import { CELLAR_ITEMS, cellarOpen, pocketAll } from "../shared/cellar/items.js";
@@ -45,11 +45,10 @@ async function step(pid, uid, act, data) {
   if (run.s.over) await ended(pid, run);
   return { ok: true, n: run.n };
 }
-// 結束：隊伍回到「走完了」，旅客回館裡。試玩不動他們的理智
+// 結束：隊伍回到「走完了」，旅客回館裡；壹起走完的加好感度
 async function ended(pid, run) {
   await rtdb().ref(`parties/${pid}`).update({ phase: "done", npcs: null }).catch(() => {});
-  const npcs = run.s.players.filter(p => p.npc); if (!npcs.length) return;
-  const back = { id: run.id, over: "board", members: npcs.map(p => ({ npc: p.npc, san: cellarOpen() ? p.san : p.san0 })) };
+  if (!run.s.players.some(p => p.npc)) return; const back = bpBack(run, cellarOpen());
   await coopNpcEnd(back).catch(() => coopNpcEnd(back)).catch(e => console.error("壹起下地下：旅客收尾寫不進去", run.id, e));
 }
 

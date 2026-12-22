@@ -158,7 +158,7 @@ export const NUM = {
   // newCellar：地下室改版（決定 0067、0068）。true ＝合作地下每一層的房間探索完之後要打守門，打贏才算走完。
   //   11-12 翊文說直接打開，不用先自己測（決定 0069）。有問題改回 false 就回到舊的（房間走完直接算這一層走完），舊的程式都還在
   ui: { newLobby: true, newCellar: true, crate: true, lobbyCrowdMusic: 150, lobbySan: [55, 30, 15], casinoBusyMusic: 35, workshopBusyMusic: 20 }, // crate：地下重造（決定 0207）給全部的人看；false ＝只有網址加 ?crate 的裝置看得到試玩　workshopBusyMusic：手作坊超過幾人換成翊文的錄音（11-17 翊文：「這首手作坊多人的時候可以放」；20 是先估的） // casinoBusyMusic：賭場超過幾人換成 Copper Nights（11-16 翊文：「賭場裡超過35人就改播這個」）； // lobbySan：大廳照理智換曲（11-16 翊文）：低於 55 放「Familiar Melody, Subly Wrong」、低於 30「Lobby Silence」、低於 15 到 0 放原本的合成旋律； // lobbyCrowdMusic：館內同時超過幾人，大廳換成「Inviting Loop」（11-16 翊文：「人潮很多的時候用這首」；150 是先估的，太常/太少出現就改）
-  // 地下室改版（決定 0067，規劃 docs/規劃/玩法/地下室改版規劃.md）：打怪物的規則 shared/cellar/fight.js。數字都是草稿，模擬 node test/sim/cellar/sim_fight.cjs
+  // 地下室改版（決定 0067，規劃 docs/規劃/舊的/地下室改版規劃.md）：打怪物的規則 shared/cellar/fight.js。數字都是草稿，模擬 node test/sim/cellar/sim_fight.cjs
   //   baseTeam、perPlayer、pressureHp：怪物的壓力照隊伍放大＝基本 × 隻數 ÷ baseTeam ×（1 ＋ perPlayer ×（人數 − 1））＋ pressureHp × 全隊理智壓力的級數
   //   die：每個人「推」擲的骰子；weakMult：看穿之後「推」乘多少（館方助手不算）
   //   seeMod、calmMod：看穿（偵查、神秘學取高的）、安撫（說服）的技能加多少；calmHp：安撫成功順便減多少壓力
@@ -173,9 +173,9 @@ export const NUM = {
   //   courage：壯膽，每多壹個真人隊友，每個人多這麼多「膽量」，先替理智擋（這壹趟用完就沒了，不會留在存檔）；coopInsp：每多壹個真人隊友，打贏多給多少靈感
   //   tap：有些回合可以按時機（「有時候 B」）：chance ＝下壹回合可以按的機率，找到弱點的下壹回合壹定可以；good、great ＝按得好、按得很準，「推」多加多少。只加不扣，不按也沒事
   fight: { baseTeam: 3, perPlayer: 0.5, pressureHp: 3, die: "1D6", weakMult: 1.5, seeMod: 20, calmMod: 25, calmHp: 2, guardDodge: 0.5, softDodge: 0.5, wizard: 2, cheer: 2, tentacleMult: 2, tentacleSan: "1D3", rest: "1D3", maxRounds: 15, pressureSan: 2, injure: 1, rankHp: [1, 1.3, 1.55], rankSan: [0, 0, 1], rankInsp: [0, 1, 2], flee: 60, fleeBoss: 40, courage: 5, coopInsp: 1, tap: { chance: 0.25, good: 1, great: 2 },
-    // 結算演出（docs/規劃/玩法/打怪演出規劃.md）：每件事演 replayStep 毫秒，最後小結 replayTail，最多 replayMax。演完才開始倒數：伺服器把這段時間加進下一回合的期限
+    // 結算演出（docs/規劃/舊的/打怪演出規劃.md）：每件事演 replayStep 毫秒，最後小結 replayTail，最多 replayMax。演完才開始倒數：伺服器把這段時間加進下一回合的期限
     replayStep: 750, replayTail: 1600, replayMax: 9000,
-    // 佩佩身上的（docs/規劃/玩法/打怪玩法規劃.md 第三節）：red 推 +；green 每回合結束理智 +；yellow 看穿、安撫 +％；black 被嚇少扣；moodCombo 全隊湊到三種心情推 +
+    // 佩佩身上的（docs/規劃/舊的/打怪玩法規劃.md 第三節）：red 推 +；green 每回合結束理智 +；yellow 看穿、安撫 +％；black 被嚇少扣；moodCombo 全隊湊到三種心情推 +
     color: { red: 1, green: 1, yellow: 10, black: 1 }, moodCombo: 1,
     // 合作的新行動（第四節）：inspire 鼓舞讓隊友推 +；comfort 安慰回理智（骰子＋說服 ÷ comfortDiv）；reveal 看清（偵查 ＋ revealMod）
     inspire: 3, comfort: "1D3", comfortDiv: 30, revealMod: 20,

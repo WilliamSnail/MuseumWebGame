@@ -35,6 +35,7 @@ import { walkDown } from "./crate_walk.js";
 import { NET } from "../../core/net_firebase.js";
 import { makePeople } from "./crate_people.js";
 import { crateNpc } from "./crate_npc.js";
+import { marksZero } from "./crate_marks.js";
 import { openPick } from "./crate_pick.js";
 import { crateIcon, itemIcon } from "./board_icons.js";
 import { openRules, rulesHang } from "./crate_rules.js";
@@ -142,7 +143,7 @@ export async function mountCrate(root, o = {}) {
   // 回到地面以後才演：扣理智（看懂檢定、怪癖、熄燈都在 lossFlow）、解鎖、結局。演到一半離開地下的就不回來了
   async function after(got, sc) {
     if (o.trial || !got) return true; const g = got.g; bag = pocketAuto(P, todayStr()); team = team.filter(k => all().some(it => it.key === k)); best = crateWalk(P).best; floors.forEach(f => { f.st = stOf(f.n); });
-    if (g.sanLoss) { const ev = await lossFlow(g.sanLoss, `cellar:${sc.floor || 1}:${sc.id}`); if (ev && ev.zero) return false; } if (dead) return false; if (g.events.length) await showEvents(g.events); if (dead) return false;
+    if (g.sanLoss) { const ev = await lossFlow(g.sanLoss, `cellar:${sc.floor || 1}:${sc.id}`); if (ev && ev.zero) { marksZero(sc); return false; } } if (dead) return false; if (g.events.length) await showEvents(g.events); if (dead) return false;
     if (g.floor && g.floor.ending) { go("ending", { id: g.floor.ending }, { action: false }); return false; } return true;
   }
   // 斷線、關掉網頁以後回來，那一場已經走完：該拿的補一次（同一場只算一次，P.cellar.paid 記著）
@@ -165,7 +166,7 @@ export async function mountCrate(root, o = {}) {
   const show = UI.crateShow; UI.crateShow = ""; // 開發用：#crate:board、#crate:pick
   if (o.pid) people.join(o.pid);
   if (import.meta.env.DEV && SCENE_MAPS[show]) { going = Object.assign({}, SCENE_FLOORS[SCENE_MAPS[show].floor], { base: show }); play(); } // 開發用：#crate:b3-long 直接看那張底圖
-  else if (show === "board") play(); else { await open(); if (show === "pick") { const b = host.querySelector(".crate-crew"); if (b) b.click(); } }
+  else if (show === "board") play(); else { await open(); const at = { pick: ".crate-crew", ask: ".crate-ask" }[show], b = at && host.querySelector(at); if (b) b.click(); }
   const close = () => { dead = true; if (walk) walk.gone(); people.close(); setCellarSnd(null, "room"); if (board && board.close) board.close(); if (open.free) open.free(); host.remove(); };
   return { close, join: people.join, pid: () => people.pid };
 }

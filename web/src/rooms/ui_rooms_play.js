@@ -22,6 +22,7 @@ import { ADDONS, P, PANELS, SCREENS, setCellarSnd, actionTick, ask, collectionIt
 import { onescreenDrawer, roomHead } from "../core/ui_room.js";
 import { SOCIAL } from "../../../shared/social/gifts.js";
 import { cellarOpen } from "../../../shared/cellar/items.js";
+import { crewPartFx } from "../../../shared/cellar/crew.js";
 import { storyCellarBox } from "../panels/ui_story.js"; // 每週劇情（11-09）：本週異狀、這週多出來的地方
 
 // 選職業（每一位參觀者都一樣，第一位也是；11-08 翊文：「6 個職業自己選，再抽優缺點」，決定 0028）：
@@ -516,10 +517,12 @@ export function historyCard(x, made) {
 }
 
 // ---------- 地下收藏庫（系統 M） ----------
-SCREENS.cellar = root => {
+SCREENS.cellar = root => { // 任務、導覽列都來這裡，新的地下打開就轉過去
   setCellarSnd(P.cellar.run && P.cellar.run.floor ? { floor: P.cellar.run.floor, mode: "explore" } : null, "room"); // 地下的聲音照層換（11-15）
-  if (P.cellar.run && !(cellarOpen() && P.cellar.run.extra)) { cellarRoom(root); return; } // 劇情多出來的房間、試煉：新的地下自己走（crate_room.js）
-  if (cellarOpen()) { root.append(h("p", { class: "crate-wait" }, "點燈中…")); setTimeout(() => { if (UI.screen === "cellar") go("crate", {}, { action: false }); }, 0); return; } // 新的地下（決定 0207）：這頁只剩改版前還沒走完的那壹趟
+  if (cellarOpen()) { if (P.cellar.run) { leaveCellar(P); persist(); } // 改版前還沒走完的那壹趟：直接回到地面；劇情的房間、試煉由新的地下自己走（crate_room.js）
+    root.append(h("p", { class: "crate-wait" }, "點燈中…")); setTimeout(() => { if (UI.screen === "cellar") go("crate", {}, { action: false }); }, 0); return; } // 新的地下（決定 0207）：這頁只剩改版前還沒走完的那壹趟
+  // @retired 舊的地下 到期 2027-01-31 地下重造（決定 0207）換掉的；NUM.ui.crate 改回 false 才走得到
+  if (P.cellar.run) { cellarRoom(root); return; }
   // 地下室改版（翊文 11-11 生的素材 web/public/cellar/，css/rooms/cellar.css）：跟新大廳同壹個總開關 NUM.ui.newLobby
   const newLobby = !!(NUM.ui && NUM.ui.newLobby);
   if (newLobby) document.body.classList.add("cellar-on"); // 石牆背景；換房間時 ui_core 的 render 會拿掉
@@ -729,6 +732,7 @@ export async function advanceFlow(result) {
     btn("回到地面", () => { leaveCellar(P); persist(); go("cellar", {}, { action: false }); }, a.next ? "ghost" : "primary")));
 }
 
+// @retired-end
 // ---------- 展廳的頁籤、每週特展 ----------
 export function hallTabs(active) {
   return h("div", { class: "seg hall-tabs big-tabs" },
@@ -765,6 +769,7 @@ export function weeklyHall(root, params) {
     room, strip);
 }
 
+// @retired 舊的地下 到期 2027-01-31 地下重造（決定 0207）換掉的；NUM.ui.crate 改回 false 才走得到
 // ---------- 地下收藏庫的舞台（翊文 11-08：選項要有互動） ----------
 export const CS_ROW = { 坐著: 1, 躺平: 2 }; // 0 前排、1 中排、2 後排
 export const CS_SKILL_IC = { 偵查: "magnifier", 鑑賞: "eye", 神秘學: "book", 幸運: "dice", 手工藝: "hammer", 說服: "handshake" };
@@ -874,13 +879,14 @@ export function teamRules() {
       R("hand", "姿勢", "比讚", G("全隊 + 隊伍人數（帶兩隻疊兩次）"), "、躺平", G("回理智"), "、斯拉夫蹲", G("不會被推倒"), "（擋壹次受傷）、倒立 ", G("+1"), "。毛帽、躺平：每壹層第壹次走時，各回 ", G("1D3 理智"), "。")));
 }
 
+// @retired-end
 // 融合室的調色盤（翊文 11-10：「現有的幾個融合起來有新顏色，可以給提示，像調色盤一樣解新顏色」）
 // 調出來過：寫出配方和色塊；兩種材料手上都有：給壹句提示（不說是哪兩種）；還缺材料：只說還缺
 export function palettePane() {
   const dot = c => h("i", { class: "pal-dot", style: `background:${(ART.COLORS[c] || ["#888"])[0]}`, "aria-hidden": "true" });
   const cells = paletteView(P).map(v => {
     const t = (typeof RECIPE_TEXT !== "undefined" && RECIPE_TEXT[v.id]) || { name: v.id, hint: "" };
-    if (v.got) return h("li", { class: "pal-cell got" }, h("span", { class: "pal-mix" }, dot(v.a), "＋", dot(v.b), "＝", dot(v.color)), h("b", null, `${v.a}＋${v.b}＝${v.color}`), h("small", null, `調出來的顏色，在地下強度 +${COLOR_POWER[v.color] || 0}`));
+    if (v.got) return h("li", { class: "pal-cell got" }, h("span", { class: "pal-mix" }, dot(v.a), "＋", dot(v.b), "＝", dot(v.color)), h("b", null, `${v.a}＋${v.b}＝${v.color}`), h("small", null, `調出來的顏色，下地下${crewPartFx("顏色", v.color).map(x => x.say).join("、")}`));
     if (v.ready) return h("li", { class: "pal-cell ready" }, h("span", { class: "pal-mix" }, h("i", { class: "pal-dot q", "aria-hidden": "true" }, "？")), h("b", null, "你手上的顏色調得出來"), h("small", null, t.hint));
     return h("li", { class: "pal-cell" }, h("span", { class: "pal-mix" }, h("i", { class: "pal-dot q", "aria-hidden": "true" }, "？")), h("b", null, "？？？"), h("small", null, "還缺壹種顏色。先調出別的。"));
   });

@@ -1,11 +1,12 @@
 // ================================================================
-//  合作地下收藏庫的地圖選路畫面（地下室改版，決定 0067；規劃 docs/規劃/玩法/地下室改版規劃.md 第三節、第八節「選路的畫面」）
+//  合作地下收藏庫的地圖選路畫面（地下室改版，決定 0067；規劃 docs/規劃/舊的/地下室改版規劃.md 第三節、第八節「選路的畫面」）
 //  規則在 shared/coop/route.js；伺服器在 functions/coop/core.js（動作 route、rest、ack）。這個檔只畫伺服器給的樣子。
 //  ui_coop.js 在 phase 是 route、rest、chest 的時候叫這裡：routeStage（上面的地圖）、routeCard／restCard／chestCard（下面的卡片）。
 //  第八節：最上面一行寫現在要做什麼；能走的點會跳、有框、有字；點一個先看小卡（是什麼、誰投了這裡），再按「走這裡」才算投票；
 //    最下面一直有「撤退」。
 //  圖：web/public/cellar_fight/map-node.webp（探索、遭遇、寶箱、休息、守門，一條五格）、map-mark.webp（爪痕 1～3、棋子、標籤、印章）
 // ================================================================
+// @retired 舊的地下 到期 2027-01-31 地下重造（決定 0207）換掉的；NUM.ui.crate 改回 false 才走得到
 import { NUM } from "../../../shared/core/config.js";
 import { cellarFloor } from "../../../shared/core/logic_base.js";
 import { describePepe, fromKey } from "../../../shared/core/logic.js";

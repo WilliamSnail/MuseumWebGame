@@ -1,6 +1,6 @@
 # 佩佩博物館2（第 4 版）— 給 AI 的規則
 
-> 最後確認：2026-12-22（Claude：開工先寫步驟）
+> 最後確認：2026-12-22（Claude：同一件事只寫一份、換掉的要標）
 
 > 給一起開發的 AI（Claude Code、Google Antigravity）和人看。
 > **規則只寫在這一份。** `CLAUDE.md` 只是帶進這份。不要建 `GEMINI.md`、不要在 `.agent/rules/` 另外寫；要加就寫回這份。
@@ -50,7 +50,7 @@ npm run econ:check     # 經濟自我檢查（套利條件、上限、利率順�
 npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入口：改好幾處、自動跑檢查和模擬、不過就還原（tools/dev/tune.cjs）
 ```
 
-- **在瀏覽器看**：`npm run dev`，網址加 `#畫面` 直接進那個畫面、放好假收藏，例如 `#lobby`、`#cellarrun`、`#fusion2`、`#office:upgrades`、`#gallery:lowsan`。**這會清掉這個瀏覽器在 localhost:5173 的存檔**。完整清單見 `docs/規則/架構.md` 第 3 節。**賭場、銀行不用登入也看得到**：`#casino`、`#casino:餐車`、`#bank:財報`…（假伺服器，只能看畫面、不動錢；說明在 `docs/操作/本機模擬器實測.md` 第 0 節）。
+- **在瀏覽器看**：`npm run dev`，網址加 `#畫面` 直接進那個畫面、放好假收藏，例如 `#lobby`、`#crate`、`#fusion2`、`#office:upgrades`、`#gallery:lowsan`。**這會清掉這個瀏覽器在 localhost:5173 的存檔**。完整清單見 `docs/規則/架構.md` 第 3 節。**賭場、銀行不用登入也看得到**：`#casino`、`#casino:餐車`、`#bank:財報`…（假伺服器，只能看畫面、不動錢；說明在 `docs/操作/本機模擬器實測.md` 第 0 節）。
 - 要看的尺寸：電腦 1440×960、手機直拿 375×740。無頭截圖用這兩個。
 - **聲音 AI 聽不到**，要用量的（`docs/規則/架構.md` 第 3、4.6 節），日誌寫「還沒人聽過」。開發版和自動化瀏覽器一律靜音（`shared/game/quiet.js`），要出聲加 `&sound`。
 - **看畫面只開帶 `#畫面` 的網址或無頭截圖；測完自己關分頁、停 dev server 和模擬器**。交辦給別的 session 也照抄這句。
@@ -76,7 +76,7 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 **放哪裡**：
 
 - 數值 → `shared/core/config.js`（`NUM` 等）。
-- 文字 → `shared/core/content.js`、`shared/core/systems_text.js`（地下收藏庫的字在 `shared/cellar/text.js`；systems_text.js 超過 1,000 行就先拆再加）。
+- 文字 → `shared/core/content.js`、`shared/core/systems_text.js`（地下收藏庫的在 `shared/cellar/board_text.js`；systems_text.js 超過 1,000 行就先拆再加）。
 - 判斷 → `shared/core/logic.js`、`shared/core/systems.js`。底層共用的在 `shared/core/logic_base.js`；shared/ 的 import 單向、不准繞圈（check_imports 擋）。
 - 演出 → `web/src/` 的畫面檔。
 
@@ -98,7 +98,7 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 **模組**（架構.md 4.1）：
 
 - 新的頂層名字要 export（`export function`、`export const`，寫在宣告前面）。
-- 用到別的檔的名字，要在檔頭的 import 加上。打包只會擋「import 了對方沒 export 的名字」；**忘了 import** 由 `npm test` 裡的 `tools/check/check_imports.cjs` 擋（它也檢查 ui_core 有沒有 import 後面的檔）。還是要在瀏覽器實際走過。
+- 用到別的檔的名字，要在檔頭的 import 加上。打包只會擋「import 了對方沒 export 的名字」；**忘了 import** 由 `npm test` 裡的 `tools/check/check_imports.cjs` 擋（它也檢查 ui_core 有沒有 import 後面的檔）。
 - `shared/` 的 import 寫成一行；一個 export 只宣告一個名字；不要用 `export { }`、`export default`；五個檔的頂層名字不能重複（`test/load_shared.cjs` 靠這些）。
 - **`ui_core.js` 不准 import 比它後面的檔**（ui_rooms_main、ui_rooms_collect、ui_rooms_play、ui_curio、ui_odd、ui_board、boot、debug_boot）。需要的東西搬進 `ui_core.js`。
 - **共用狀態 `SAVE`、`P`、`IMG`、`FIT` 宣告在 `ui_core.js`，別的檔不能直接賦值**，要用 `setSave()`、`setP()`、`setImg()`、`setFit()`。改裡面的欄位（`P.insp += 2`）可以直接改。
@@ -106,20 +106,21 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 - 新的畫面檔要加進 `web/src/core/main.js`，放在 `boot.js` 前面。
 - 開發用的程式（`debug_boot.js`）只在 `npm run dev` 載入，不能進 `dist/`。
 
-**架構**（11-20 架構整理）：
+**架構**：
 
-- 動手前先想**放哪個資料夾、哪支檔**：同一個系統的新檔放在一起（賭場的放 `shared/casino/`）；不要再開 `xxx3.js` 這種帶數字、看不出用途的檔名。
+- 動手前先想**放哪個資料夾、哪支檔**：同一個系統的新檔放在一起（賭場的放 `shared/casino/`）。
 - **不准互相 import**：A import B，B 就不能 import A（繞圈也不行）。兩邊都要用的東西搬到下層的新檔；畫面檔之間要叫對方，用 `PANELS`／`ADDONS` 登記（例：`ADDONS.actDone`、`PANELS.afterEnter`）。
 - **單檔不要超過 1,200 行**：快到了就照分段拆成幾支。
-- **命名和放哪**：照 `docs/規則/目標結構.md`（每個資料夾放什麼、新檔放哪、命名規則；翊文 12-05）。重點：
+- **命名和放哪**：照 `docs/規則/目標結構.md`（翊文 12-05）。重點：
   - 程式讀的路徑一律英文 snake_case，名字不用數字結尾；同一個系統同一個字，資料夾名＝系統名，shared、functions、test 用同一套。
   - 新檔放進對的系統資料夾，新系統開新資料夾；搬檔、改名用 `tools/dev/move_paths.cjs`（完整路徑、相對 import、`__dirname` 都會改，也會記改名對照）。
   - functions 裡 import shared 一律寫 `../shared/…`（部署只上傳 functions/）。
-- `npm test` 的「資料夾的規矩」（`tools/check/repo_rules.cjs`）會擋：最上層、各資料夾第一層多出來的檔，數字結尾的檔名和資料夾名，docs 第二層、content 第一層、css、測試和模擬放錯地方，有 README 又另開索引，functions 的 import 指到外面，超過 1,200 行的程式檔（舊的兩支大檔只准變小），`web/src` 的 import 繞圈；`shared/` 的繞圈由 `tools/check/check_imports.cjs` 擋。暫存檔、PR 說明放 `.claude/` 或系統的暫存資料夾。
+- `npm test` 的「資料夾的規矩」（`tools/check/repo_rules.cjs`）會擋：檔放錯資料夾、數字結尾的名字、有 README 又另開索引、functions 的 import 指到外面、超過 1,200 行、`web/src` 的 import 繞圈（細節看檔頭）。暫存檔、PR 說明放 `.claude/` 或系統的暫存資料夾。
 - **新增存檔欄位、或新增玩家拿得到的東西，要在 `shared/social/pass_sources.js` 登記**（館友證有沒有跟上；不顯示的寫進 `tools/check/pass_gaps.json` 並寫原因）；補完缺漏就刪白名單那條（`npm run pass:check`，npm test 會擋）。
-- **名字只放一處**：餐車品項（`CAS_MENU`）、交代人（`TASK_GIVERS`）改名時，到 `tools/check/code_rules.cjs` 的 `RENAMES` 加一行「舊名 → 新名」（npm test 會擋舊名）。
+- **同一件事只寫一份**（翊文 12-22）：說明的數字讀 `NUM`、有什麼效果讀規則，不要抄。合不成一份的加進 `test/tools/links.test.cjs`；說明寫「在地下有效果」的在 `test/cellar/uses.test.cjs` 登記。餐車品項、交代人改名，到 `tools/check/code_rules.cjs` 的 `RENAMES` 加「舊名 → 新名」（npm test 會擋）。
+- **換掉一個畫面、一套玩法**：舊的前後標 `// @retired 名字 到期 日期 原因`、`// @retired-end`，舊說法加進 `tools/check/retired.cjs` 的 `WORDS`，開關打開加 `FLAGS`（漏接、字或說明沒改，npm test 會擋）。
 - **錢包欄位不撞名**：一個欄位只給一個功能用（npm test 會擋）。
-- **規矩要寫成檢查**（翊文 11-20）：AI 被糾正一次，先問「這能不能寫成檢查？」。能的就加進 `tools/check/`（小的規矩加進 `code_rules.cjs`）、配測試放 `test/tools/`、加進 `test/run_all.cjs`，並在上面那條規矩後面標「（npm test 會擋）」；不要只多寫一條規矩或存進記憶——那兩種漏了沒人知道，檢查漏了 CI 會紅。加檢查前先全掃現有程式，違規的修掉或列白名單（寫原因），不能讓 CI 一開就紅。
+- **規矩要寫成檢查**（翊文 11-20）：AI 被糾正一次，先問「這能不能寫成檢查？」。能的就加進 `tools/check/`、配測試放 `test/tools/`、加進 `test/run_all.cjs`，規矩後面標「（npm test 會擋）」；不要只多寫一條規矩或存進記憶。加檢查前先全掃現有程式，違規的修掉或列白名單（寫原因）。
 - 工作副本用 `npm run wt -- --name 名字 --branch claude/主題` 開（放在 `.claude\worktrees\`；主資料夾叫 `main` 時放它旁邊的 `wt\`）。用完不用自己刪：上線成功後 `ship` 會在背景跑 `tools/dev/wt_clean.cjs` 收掉（只收已經併進 main、沒有改動的）；用 `--dir` 開在別處的不會自己收。
 - 自動流程失敗會寫進 GitHub issue「自動流程失敗通報」（`tools/check/actions_health.cjs`，每天 20:10）；看到就修，修好關掉。
 

@@ -9,7 +9,7 @@
 //    - 「同一個交易」由後端負責：sendGift 改好送的人的 P、回傳要寄給對方的信，後端把兩邊一起寫進去。
 //  數字在 SOCIAL（之後可以搬進 config.js 的 NUM）。畫面上的字用「壹」。
 // ================================================================
-import { cellarOpen } from "../cellar/items.js";
+import { cellarDeep } from "../cellar/items.js";
 import { NUM } from "../core/config.js";
 import { CATS, CORE_TOTAL, allOpts, asList, codexCount, describePepe, fromKey, hallItem, hallScore, isFree, normKey, parsePillowKey, progressEvents, todayStr, wornGear } from "../core/logic_base.js";
 import { showPosters } from "../story/themeshow.js";
@@ -59,7 +59,7 @@ export function hallView(save) {
 // 這裡只算裝備、收藏數、最深樓層、徽章數、簽到天數；暱稱、名牌框、稱號、紀念品本來就在展廳的 view 裡。成就數用圖鑑徽章（賭場成就在賭場錢包，不從這裡讀）
 export function hallPassView(save, P) {
   const sg = save && save.signin && typeof save.signin === "object" ? save.signin : null;
-  return { gear: wornGear(P).map(g => g.id), have: codexCount(P), total: CORE_TOTAL, best: (P.cellar && Math.floor(+(cellarOpen() ? (P.cellar.walk || {}).best : P.cellar.best))) || 0, badges: Object.keys(P.badges && typeof P.badges === "object" ? P.badges : {}).length, signins: sg && Number.isFinite(+sg.count) ? Math.max(0, Math.floor(+sg.count)) : 0 };
+  return { gear: wornGear(P).map(g => g.id), have: codexCount(P), total: CORE_TOTAL, best: cellarDeep(P), badges: Object.keys(P.badges && typeof P.badges === "object" ? P.badges : {}).length, signins: sg && Number.isFinite(+sg.count) ? Math.max(0, Math.floor(+sg.count)) : 0 };
 }
 // 展廳主人收藏的畫（翊文 11-14：「大家的展廳也可以看到買的畫」「其他人參觀別人展廳時也可以看到」）：只給畫的 id、名字、稀有度、拍賣中與否；
 // **不給買價、現價、籌碼、買的日期**（買價是主人的錢的資訊，現價可以算出怎麼賺）。從存檔的 P.art.own 讀，不信存檔以外的東西。稀有的在前、同稀有度照買的日期（舊的在前）

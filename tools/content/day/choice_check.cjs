@@ -3,7 +3,7 @@
 "use strict";
 const OPT = o => Object.keys(o).filter(k => k !== "from"), PER_DAY = 2;
 // 這幾個地方不能換字（寫原因）
-const NOT_HERE = { board: "公佈欄會被轉發，大家要看到一樣的", voteBoard: "公佈欄會被轉發，大家要看到一樣的", title: "標題要一樣，別的地方會提到", casino: "賭場是大家一起看的", market: "財經是大家一起看的", policy: "政策是大家一起投的", real: "Discord 會發", cellarScene: "新的地下收藏庫還沒接" };
+const NOT_HERE = { board: "公佈欄會被轉發，大家要看到一樣的", voteBoard: "公佈欄會被轉發，大家要看到一樣的", title: "標題要一樣，別的地方會提到", casino: "賭場是大家一起看的", market: "財經是大家一起看的", policy: "政策是大家一起投的", real: "Discord 會發", cellarScene: "地下的場景不會照選擇換字" };
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v), list = v => (Array.isArray(v) ? v : []);
 // 能指的來源：看懂的（有 choice）→ yes／no；幕（有 record 的問題）→ 按鈕上的字。回傳 { id: { date, keys } }
 function sources(files) {
