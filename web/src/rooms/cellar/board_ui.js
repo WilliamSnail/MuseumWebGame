@@ -23,6 +23,7 @@ import { makeBoardView } from "./board_view.js";
 import { crateIcon, hitIcon, itemIcon } from "./board_icons.js";
 import { crateMine } from "../../../../shared/cellar/pay.js";
 import { gotView } from "./crate_got.js";
+import { CRATE_NPC, crateNpc, npcOpen } from "./crate_npc.js";
 
 const X = BD_TEXT, WAIT_MS = 9000, fill = (t, o) => Object.entries(o).reduce((a, [k, v]) => a.split("{" + k + "}").join(String(v)), t);
 const SFX = { push: () => snd("crack"), shove: () => sndFile("bench-thud", 0.5), hit: null, ouch: () => snd("hurt"), wet: () => sndFile("water-splash", 0.45), fall: () => sndFile("bench-thud", 0.6), calm: () => snd("hug"), down: () => snd("defeat"), up: () => snd("sanUp"), see: () => sndFile("skill-reveal", 0.4), hush: () => snd("shimmer"), cheer: () => sndFile("war-drums-hit", 0.35), block: () => snd("block"), san: () => snd("sanDrop"), swing: () => snd("whoosh"), spawn: () => snd("puff"), got: () => snd("sparkle"), give: () => snd("flip"), stamp: () => snd("stamp"), dice: () => snd("dice"), item: () => snd("flip"), cocoa: () => snd("sanUp"), lampOn: () => snd("shimmer"), ok: () => snd("sanOk"), no: () => snd("sanBad"), step: () => snd("click"), wade: () => sndFile("water-splash", 0.16) };
@@ -35,7 +36,7 @@ export async function openCrateBoard(host, o) {
   const $ = {}, el = (k, tag, cls, more = {}, ...kids) => ($[k] = h(tag, Object.assign({ class: cls }, more), ...kids)), seenTips = (() => { try { return new Set(JSON.parse(localStorage.getItem("pm4_crate_tips") || "[]")); } catch (e) { return new Set(); } })();
   host.replaceChildren(el("root", "div", "crate-scene", {},
     h("div", { class: "crate-top" }, el("back", "button", "crate-back", { type: "button", "aria-label": "離開，回到地面", onClick: () => leave() }, h("span", { "aria-hidden": "true" }, "↑"), X.ui.leave), h("div", { class: "crate-goal" }, el("title", "b", "crate-title", {}, o.scene.title), el("round", "span", "crate-round"), el("san", "span", "crate-san")), el("foe", "div", "crate-foe", { role: "status" })),
-    el("stage", "div", "crate-stage", {}, el("labels", "div", "crate-labels", { "aria-hidden": "true" }), el("glow", "div", "crate-glow", { "aria-hidden": "true" }), el("pops", "div", "crate-pops", { "aria-hidden": "true" }), el("say", "div", "crate-say", { role: "status", "aria-live": "polite", hidden: true }), el("banner", "div", "crate-banner", { role: "status", hidden: true }), el("roll", "div", "crate-roll", { role: "status", hidden: true }), el("talk", "div", "crate-talk", { hidden: true })),
+    el("stage", "div", "crate-stage", {}, el("labels", "div", "crate-labels", { "aria-hidden": "true" }), el("npcs", "div", "crate-npcs"), el("glow", "div", "crate-glow", { "aria-hidden": "true" }), el("pops", "div", "crate-pops", { "aria-hidden": "true" }), el("say", "div", "crate-say", { role: "status", "aria-live": "polite", hidden: true }), el("banner", "div", "crate-banner", { role: "status", hidden: true }), el("roll", "div", "crate-roll", { role: "status", hidden: true }), el("talk", "div", "crate-talk", { hidden: true })),
     h("div", { class: "crate-panel" }, el("mates", "div", "crate-mates", { hidden: !net }), el("team", "div", "crate-team"), el("hint", "p", "crate-hint", { "aria-live": "polite" }), el("acts", "div", "crate-acts"), el("info", "div", "crate-info"),
       h("div", { class: "crate-row" }, el("undo", "button", "crate-undo", { type: "button", onClick: () => back() }, X.ui.undo), el("end", "button", "crate-end", { type: "button", onClick: () => endTurn() }, X.ui.end))),
     el("card", "div", "crate-veil", { hidden: true })));
@@ -67,7 +68,9 @@ export async function openCrateBoard(host, o) {
     await new Promise(r => { const t = setTimeout(done, 1100); function done() { clearTimeout(t); $.stage.removeEventListener("pointerdown", done); r(); } $.stage.addEventListener("pointerdown", done); }); await close(); $.roll.hidden = true;
   }
   // 逛的時候：東西和怪物旁邊寫名字，知道能點什麼
+  const npcAt = (s.decor || []).find(d => d[0] === CRATE_NPC.art) || null, npc = npcAt ? crateNpc({ img: !!view.flat }) : null; if (npc) $.npcs.append(npc.el); // 底圖上擺著號碼機：點他說說話，不算動作
   function labels() {
+    if (npc) { const r = $.stage.getBoundingClientRect(), c = Math.abs(view.at(1, 0)[0] - view.at(0, 0)[0]), [x, y] = view.at(npcAt[1], npcAt[2]), w = Math.max(44, c * 0.8), hh = Math.max(48, c * 1.15); npc.el.hidden = !!s.over || busy || s.mode !== "walk"; /* 打起來就讓開：那格也是走得到的 */ npc.put({ left: x - r.left - w / 2, top: Math.max(4, y - r.top - hh * 0.94), width: w, height: hh }); }
     const r = $.stage.getBoundingClientRect(), out = []; if (s.mode === "walk" && !s.over && !busy) {
       s.things.filter(t => !t.held && !t.gone && !t.low).forEach(t => out.push([want(t) ? X.ui.job + t.name : t.name, t.x, t.y, want(t) ? "want" : t.seen ? "seen" : "", 0.75])); bdMain(s).filter(f => !f.gone).forEach(f => out.push([f.quiet ? f.name : f.name || "？", f.x, f.y, f.quiet ? "seen" : "foe", f.big ? 1.9 : 1.2])); }
     if (s.mode === "turn" && !s.over && !busy) s.things.filter(t => want(t) && !t.held && !t.gone).forEach(t => out.push([X.ui.job + t.name, t.x, t.y, "want", 0.75]));
@@ -238,7 +241,7 @@ export async function openCrateBoard(host, o) {
   // 第壹次遇到的記號，在旁邊教壹次
   function tips() { if (s.over || dead || s.mode !== "turn") return; const D = bdDanger(s), all = [["touch", own().some(u => !u.moved && !u.acted && !u.down && u.kind !== "you" && bdReach(s, u).some(p => bdTouch(s, u, p.x, p.y)))], ["hit", D.some(d => d.n || d.n == null)], ["stare", D.some(d => d.san)], ["dark", own().some(u => !bdLit(s, u.x, u.y))], ["high", s.high.some(r => /[12]/.test(r))], ["water", s.map.some(r => r.includes("~"))], ["wax", s.map.some(r => r.includes("="))], ["cloth", s.map.some(r => r.includes("%"))]], t = all.concat(net ? [["flank", own().some(u => bdFoes(s).some(f => bdDist(u, f) === 1 && bdFlank(s, u, f)))]] : []).find(([k, on]) => on && !seenTips.has(k)); if (!t) return; seenTips.add(t[0]); try { localStorage.setItem("pm4_crate_tips", JSON.stringify([...seenTips])); } catch (e) { /* 只留在這次 */ } teach = t[0] === "flank" ? fill(X.ui.flank, { n: NUM.cellarBoard.party.flank }) : X.tip[t[0]]; draw(); }
   function key(e) {
-    if (dead || busy || !$.card.hidden || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName)) return; const n = +e.key;
+    if (dead || busy || npcOpen() || !$.card.hidden || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName)) return; const n = +e.key;
     if (e.key === "Tab" && !e.shiftKey && !e.target.closest(".crate-top")) { e.preventDefault(); const l = own().filter(x => !x.down), k = l.findIndex(x => x.id === sel); sel = l[(k + 1) % l.length].id; refresh(); } else if (n >= 1 && n <= 6) { const b = $.acts.children[n - 1]; if (b && b.click) b.click(); } else if (e.key === "z" || e.key === "Z") back(); else if (e.key === "Enter" && e.target.tagName !== "BUTTON") endTurn(); else if (e.key === "Escape") { focus = null; tray = false; aim = null; say(""); refresh(); }
   }
   let gone = 0; // 打到壹半按「上去」：再按壹次才真的走（測試 12-22：誤觸就整場沒了）
