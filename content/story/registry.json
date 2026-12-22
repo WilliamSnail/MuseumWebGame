@@ -88,7 +88,7 @@
         "承辦人"
       ],
       "status": "live",
-      "payoff": "2027-W08",
+      "payoff": "2027-W06",
       "back": [
         {
           "week": "2026-W52",
@@ -301,7 +301,7 @@
         "椅子是熱"
       ],
       "status": "live",
-      "payoff": "2027-W05"
+      "payoff": "不收：當館長室平常的樣子"
     },
     {
       "id": "ledger-water",
@@ -465,7 +465,7 @@
         "往下的樓梯"
       ],
       "status": "planted",
-      "payoff": "2027-W05"
+      "payoff": "2027-W02"
     },
     {
       "id": "closing-song",

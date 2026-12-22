@@ -71,14 +71,15 @@ function carryPart({ ledger, G, date, ticRows = [], reads = {} }) {
   }
   const open = asList(yc && yc.open);
   L.push("");
-  L.push(`【還開著的線】${open.length} 條（最多 ${OPEN_MAX}）：今天挑一條，在任務或特展用一句話帶到，要比上次多一點變化（不照抄），帶半句那是什麼；其他的今天不提，也不放進書`);
+  if (!open.length) L.push("【還開著的線】沒有，今天不用帶舊的線");
+  else L.push(`【還開著的線】${open.length} 條（最多 ${OPEN_MAX}）：今天挑一條，在任務或特展用一句話帶到，要比上次多一點變化（不照抄），帶半句那是什麼；其他的今天不提，也不放進書`);
   open.forEach(o => L.push(`  ・${o}`));
   if (open.length >= OPEN_MAX) L.push("  ★已經滿了：今天要開新的線，先收壹條或寫「先放著」。這週劇本本來就有的不算新線");
   if (n === 1 && yc && asList(yc.facts).length) { L.push(""); L.push("【上週最後的事實】"); yc.facts.forEach(f => L.push(`  ${f}`)); }
   if (n > 1) {
-    const s = weekSoFar(ledger, week, n - 1);
-    L.push("");
-    L.push(`【這週到昨天的事實】${s.facts.length ? "" : "（還沒有）"}`);
+    const s = weekSoFar(ledger, week, n - 1), who = asList((((((ledger && ledger.extend) || {}).weeks || {})[week] || {}).script || {}).story && ledger.extend.weeks[week].script.story.who).map(w => w && w.name);
+    s.names = s.names.filter(t => !who.some(w => t.replace(/^d\d：/, "").startsWith(w + "＝"))); // 第一節「誰是誰」印過的不再印
+    if (s.facts.length) { L.push(""); L.push("【這週到昨天的事實】"); }
     s.facts.forEach(f => L.push(`  ${f}`));
     if (s.names.length) { L.push("【這週用過的叫法】"); s.names.forEach(x => L.push(`  ${x}`)); }
   }
@@ -93,13 +94,12 @@ function carryPart({ ledger, G, date, ticRows = [], reads = {} }) {
   return L.join("\n");
 }
 const SELF_CHECK = [
-  "■ 五、送讀者前自己對四點",
+  "■ 五、送讀者前自己對五點",
   "  1 叫法：前幾天出現過的東西用前幾天的叫法；新東西第壹次出現補半句交代",
-  "  1b 書要單讀也懂：不寫「上週的書」「昨天」「還在原處」這種要靠前幾天才懂的話；沒收的舊線不要塞進書裡",
-  "  1c 必寫句講過的答案，書和任務不要再講壹次；書講這件事的另壹面",
-  "  2 怪事：今天只有壹件事。其他的字不是在講這件事，就寫成普通的日常",
-  `  3 線：今天新開的線算進 open，最多 ${OPEN_MAX} 條；讀者問過的線接了沒`,
-  "  4 說法：同一招一天別用太多次（上面有列次數就照那個）",
+  "  2 書要單讀也懂：不寫「上週的書」「昨天」「還在原處」這種要靠前幾天才懂的話；沒收的舊線不要塞進書裡",
+  "  3 必寫句講過的答案，書和任務不要再講壹次；書講這件事的另壹面",
+  "  4 怪事：你自己加的字只講今天那壹件事，不然就寫成普通的日常（必寫句裡的怪事不用你解釋）",
+  `  5 線：今天新開的線算進 open，最多 ${OPEN_MAX} 條；讀者問過的線接了沒`,
 ];
 
 // 寫今天的 carry（會改 ledger；回傳做了什麼）
