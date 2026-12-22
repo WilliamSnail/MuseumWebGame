@@ -19,6 +19,7 @@ T("舊的二十間房間都轉得成底稿：把待寫填上就過檢查（過�
   assert.ok(clean >= ids.length / 2, "一半以上直接能用，現在 " + clean);
   assert.throws(() => S.fromRoom(G, "zz"), /沒有「zz」/);
 });
+T("每種怪物都寫了圖長什麼樣，骨架會提醒取名字要對得上", () => { Object.keys(G.BD_FOES).forEach(k => assert.ok(S.FOE_LOOK[k], "沒寫 " + k)); assert.ok(S.skeleton(G, { floor: 1, foe: "f1b", kind: "foe" }).put[0].name.includes("木箱")); });
 T("照日子輪樓層和怪物；--map 寫進去的地圖改得動、填完過檢查", () => { const f = [1, 2, 3, 4, 5, 6, 7].map(d => S.skeleton(G, { day: "2030-W10/d" + d, kind: "foe" })); assert.deepStrictEqual([...new Set(f.map(x => x.floor))].sort(), [1, 2, 3]); assert.ok(new Set(f.map(x => x.put[0].foe)).size >= 4); assert.strictEqual(S.skeleton(G, { day: "2030-W10/d1", floor: 5, kind: "foe" }).floor, 5); for (const x of f) { const m = S.withMap(G, x, "2030-03-0" + x.floor); assert.strictEqual(m.map.length, 8); assert.deepStrictEqual(JS(G.scCheck(fill(m))), []); } });
 T("最近用過的底圖會避開", () => { const dir = require("../tmp_dir.cjs").tmpDir("scn-"); fs.mkdirSync(path.join(dir, "2026-W53")); fs.writeFileSync(path.join(dir, "2026-W53", "d1.json"), JSON.stringify({ cellarScene: { base: "b1-pipes" } })); assert.deepStrictEqual(S.recentBases(14, dir), ["b1-pipes"]); fs.rmSync(dir, { recursive: true, force: true }); });
 console.log(`地下的場景工具：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

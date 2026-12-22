@@ -9,13 +9,24 @@
   {
    "id": "boss",
    "foe": "f2a",
-   "hard": 1,
+   "hard": 2,
    "at": [
     3,
     1
    ],
    "name": "不舒服的那尊",
    "hot": true
+  },
+  {
+   "id": "side",
+   "foe": "f2b",
+   "hard": 1,
+   "at": [
+    1,
+    3
+   ],
+   "name": "空白的名牌",
+   "extra": true
   },
   {
    "id": "water",
@@ -25,7 +36,7 @@
     1,
     0
    ],
-   "art": "lantern"
+   "art": "cup"
   },
   {
    "id": "draft",
@@ -35,17 +46,17 @@
     6,
     5
    ],
-   "art": "note"
+   "art": "memo"
   },
   {
    "id": "edge",
-   "look": "白布的邊",
-   "text": "有點濕，有壹股酸味。",
+   "look": "旁邊的桶子",
+   "text": "特地放在牠腳邊，還是空的。",
    "at": [
     0,
     5
    ],
-   "art": "scroll"
+   "art": "bucket"
   }
  ],
  "ways": [
@@ -69,7 +80,7 @@
    "to": "boss",
    "skill": "說服",
    "do": "問牠哪裡不舒服",
-   "ok": "布底下的手指，指向自己的胸口。",
+   "ok": "布底下鼓起壹小塊，在胸口的地方。",
    "no": "牠悶悶地回了壹聲，你耳朵嗡嗡的。",
    "then": "san 0/1D3"
   }

@@ -16,7 +16,8 @@ import { bdBlocked, bdHigh, bdLit, bdNew, bdReach, bdTile } from "./board.js";
 
 // 地圖上的東西用哪張圖（put 的 art；沒寫就是壹張紙）。路徑在 web/public/ 底下，都是現成的素材
 export const SCENE_ART = { note: "cellar/notice.webp", tag: "cellar/tag.webp", key: "cellar/key.webp", lantern: "cellar/lantern.webp", scroll: "cellar/scroll.webp", medal: "cellar/medallion.webp", door: "cellar/door-open.webp", shut: "cellar/door-locked.webp", stand: "cellar/ped-normal.webp", broken: "cellar/ped-broken.webp",
-  bucket: "cellar_board/prop-bucket.webp", chair: "cellar_board/prop-chair.webp", hatstand: "cellar_board/prop-hat-stand.webp", lostbox: "cellar_board/prop-lost-box.webp", machine: "cellar_board/prop-number-machine.webp", sewing: "cellar_board/prop-sewing-kit.webp", shoes: "cellar_board/prop-shoes.webp", umbrella: "cellar_board/prop-umbrella.webp" }; // 道具的圖另外在 web/src/rooms/cellar/board_icons.js
+  bucket: "cellar_board/prop-bucket.webp", chair: "cellar_board/prop-chair.webp", hatstand: "cellar_board/prop-hat-stand.webp", lostbox: "cellar_board/prop-lost-box.webp", machine: "cellar_board/prop-number-machine.webp", sewing: "cellar_board/prop-sewing-kit.webp", shoes: "cellar_board/prop-shoes.webp", umbrella: "cellar_board/prop-umbrella.webp",
+  memo: "cellar_board/prop-crib.webp", plank: "cellar_board/crate-side.webp", cup: "diner/prop-cup.webp", pin: "map/pin-lit.webp", stamp: "map/stamp-header.webp", quill: "lobby/ic-quill.webp" }; // 道具的圖另外在 web/src/rooms/cellar/board_icons.js
 export const SCENE_THEN = ["stairs", "follow", "san", "dark", "shut"];
 export const SCENE_LIMIT = { line: 30, must: 50, total: 600, mustFull: 4, reads: 2, places: 3, spots: 8 }; // spots：樓梯口附近要站得下幾個（四個人、每人帶壹隻）
 const SC_BAD = /倒下|打倒|打死|流血|死掉|模型|[Pp]epe|蛙|一/; // 給玩家看的字：不寫打倒（劇情定的）；用「壹」
