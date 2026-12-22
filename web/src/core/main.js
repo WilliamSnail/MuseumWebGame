@@ -41,6 +41,7 @@ import "../css/rooms/cellar_lock.css";
 import "../css/rooms/crate.css"; // 地下重造：材質、場景、結果的卡（決定 0207）
 import "../css/rooms/crate_home.css"; // 木箱頁、找誰一起下去
 import "../css/rooms/crate_pick.css"; // 選隊員
+import "../css/rooms/crate_walk.css"; // 走進房間的那壹段
 import "../css/rooms/crate_room.css"; // 劇情的房間、試煉的卡片
 import "../css/rooms/lobby_layer.css"; // 大廳細光、圖鈕、疊圖
 import "../css/rooms/cellar.css"; // 地下室改版（11-11） // 新的大廳（決定 0066）

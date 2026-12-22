@@ -26,10 +26,10 @@ export function stage() {
   const canvas = document.createElement("canvas"); canvas.className = "crate-canvas"; canvas.setAttribute("aria-hidden", "true");
   const ren = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
   ren.shadowMap.enabled = true; ren.shadowMap.type = PCFShadowMap; ren.autoClear = false; ren.info.autoReset = false;
-  const st = { canvas, ren, frames: 0, calls: 0, lost: false, w: 1, h: 1, view: null, onLost: null }, jobs = new Set(); let raf = 0, last = 0;
+  const st = { canvas, ren, frames: 0, calls: 0, lost: false, w: 1, h: 1, view: null, onLost: null, rush: false }, jobs = new Set(); let raf = 0, last = 0;
   const tick = t => {
     raf = 0; const dt = last ? Math.min(0.05, (t - last) / 1000) : 1 / 60; last = t;
-    for (const j of [...jobs]) if (j.step(dt) === false) { jobs.delete(j); j.done(); }
+    for (const j of [...jobs]) if (j.step(st.rush ? dt * 9 : dt) === false) { jobs.delete(j); j.done(); }
     if (st.view && !st.lost) { ren.info.reset(); ren.clear(); st.view.draw(ren); st.frames++; st.calls = ren.info.render.calls; }
     if (jobs.size) ask(); else last = 0;
   };
