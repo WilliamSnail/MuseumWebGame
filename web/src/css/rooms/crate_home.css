@@ -6,7 +6,7 @@
 .crate-tag { position: absolute; pointer-events: auto; background: none; border: 2px solid transparent; border-radius: 5px; padding: 5px 6px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
 .crate-tag b { font-weight: 700; font-size: var(--type-head); line-height: 1.2; background: #1a1416e6; color: #ffe3a0; border: 1px solid var(--brass); border-radius: 4px; padding: 1px 8px; }
 .crate-tag small { font-size: var(--type-tiny); background: #1a1416d9; color: #e6d2a4; border-radius: 3px; padding: 0 6px; }
-.crate-tag i { position: absolute; right: 8px; top: 7px; font-size: var(--type-small); line-height: 1.4; font-style: normal; background: #ffd98a; color: #2a1705; border-radius: 10px; padding: 1px 9px; }
+.crate-tag > i { position: absolute; right: 8px; top: 7px; font-size: var(--type-small); line-height: 1.4; font-style: normal; background: #ffd98a; color: #2a1705; border-radius: 10px; padding: 1px 9px; }
 .crate-tag.lock b { border-style: dashed; color: #a8977a; } .crate-tag.lock small { color: #a8977a; }
 .crate-tag.on { border-color: var(--gold); } .crate-tag.on b { background: var(--gold); color: #2a1705; border-style: solid; }
 
@@ -54,7 +54,7 @@
 
 @media (max-height: 690px) and (max-width: 899px) { .crate-seat { --fig: 50px; } .crate-crew-one { width: 50px; height: 50px; } .crate-crew-one svg { width: 40px; height: 40px; } .crate-crew-one.item { width: 38px; height: 38px; } }
 @media (min-width: 900px) {
-  .crate-home { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 440px; } .crate-name { position: absolute; left: 16px; top: 14px; min-height: 0; padding: 0; background: none; flex-direction: column; align-items: flex-start; gap: 34px; } .crate-name h1 { font-size: var(--type-body); border-width: 5px 19px; border-image-width: 8px 12px; } .crate-name::after { content: none; } .crate-exit { position: static; } .crate-tag { padding: 9px 11px; }
+  .crate-home { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 440px; } .crate-name { position: absolute; min-height: 0; flex-direction: column; } .crate-name::after { content: none; } .crate-exit { position: static; }
   .crate-side { padding: 54px 30px 24px 42px; display: flex; flex-direction: column; justify-content: flex-start; } .crate-side::before { right: auto; top: 0; bottom: 0; width: 18px; height: auto; background: url(/kit/wood-gold-edge-v.webp) 0 0 / 100% auto repeat-y; }
   .crate-side h1 .crate-plate { border-width: 5px 16px; border-image-width: 11px 16px; } .crate-say-floor { font-size: var(--type-body); margin: 8px 0 18px; } .crate-place { min-height: 72px; } .crate-place small { height: 30px; padding-left: 36px; } .crate-place small i { width: 38px; height: 38px; }
   .crate-side .crate-seats { grid-template-columns: 1fr 1fr; gap: 14px 10px; margin-bottom: 18px; } .crate-side .crate-seat { --fig: 116px; } .crate-side .crate-seat .crate-plate { border-width: 7px 14px; border-image-width: 12px 18px; font-size: var(--type-body); line-height: 24px; } .crate-seat small { min-height: 22px; line-height: 22px; }
