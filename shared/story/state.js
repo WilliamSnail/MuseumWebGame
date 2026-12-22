@@ -15,6 +15,9 @@ export const STORY_ITEMS = {
   "book:手工藝": { name: "技能書《縫線入門》", kind: "skillBook", skill: "手工藝" },
   "book:說服": { name: "技能書《怎麼說好話》", kind: "skillBook", skill: "說服" },
   firstAid: { name: "急救箱", kind: "heal" },
+  // 地下的道具（決定 0208）：怎麼用、數字在 shared/cellar/items.js、NUM.cellarBoard.item
+  "dn:熱可可": { name: "熱可可", kind: "cellar", desc: "地下用：讓壹隻佩佩回 2 點體力。" }, "dn:小抄": { name: "小抄", kind: "cellar", desc: "地下用：下壹次擲骰的成功率多 30%。" },
+  "dn:水桶": { name: "水桶", kind: "cellar", desc: "地下用：丟到三格內，那壹格變成水。" }, "dn:舊傘": { name: "舊傘", kind: "cellar", desc: "地下用：替壹隻佩佩擋下壹次。" },
   "mat:畫布": { name: "舊畫布", kind: "material" },
   "mat:金箔": { name: "金箔", kind: "material", worth: 2 }, // 換週章算 2 份（翊文 11-09：「幫我改金箔」，它比舊畫布貴很多）
   "mat:金線": { name: "金線", kind: "material" },
@@ -43,6 +46,7 @@ export function itemDesc(id) {
   const it = STORY_ITEMS[id];
   if (!it) return "";
   if (it.kind === "skillBook") { const p = parseDice(NUM.story.skillBook); return `用了：${it.skill} +${p.m ? `${p.n}～${p.n * p.m}` : p.flat}（最多到 ${NUM.story.skillCap}）。給現在這位參觀者。`; }
+  if (it.kind === "cellar") return it.desc;
   if (it.kind === "heal") return "用了：地下收藏庫受傷的佩佩，全部馬上好。";
   return `用來換週章：到兌換所，每 ${NUM.shop.matToStamp} 份換壹枚。這個算 ${it.worth || 1} 份。`;
 }

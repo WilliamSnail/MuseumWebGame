@@ -97,10 +97,11 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
   const decor = new Group(); props.add(decor);
   for (const [k, x, y] of s.decor || []) { const onWall = bdTile(s, x, y) === "#", d = art.thing({ art: k }), z = 0.86, m = standee(d, z, { glow: 0.22 }); m.rotation.x = -0.3; m.position.set(wx(x), (onWall ? WALL : topOf(x, y)) + z * 0.47, wz(y) - (onWall ? 0.05 : 0.4)); m.castShadow = false; decor.add(m); }
   const lampGroup = new Group(); props.add(lampGroup);
-  function buildLamps() { for (const [x, y] of s.lamps) { const p = new PointLight(look.lamp, 8, 4.2, 1.5), pic = standee(texOf(art.canvas(imLamp, { edge: 0 })), 0.46, { glow: 0.95 }); p.position.copy(spot(x, y, 0.85)); pic.rotation.x = -0.42; pic.position.copy(spot(x, y, 0.62)); pic.position.x += 0.3; pic.position.z -= 0.28; pic.castShadow = false; lampGroup.add(p, pic); } }
+  let lampN = 0; // 小夜燈會多放：只加新的
+  function buildLamps() { for (const [x, y] of s.lamps.slice(lampN)) { lampN++; const p = new PointLight(look.lamp, 8, 4.2, 1.5), pic = standee(texOf(art.canvas(imLamp, { edge: 0 })), 0.46, { glow: 0.95 }); p.position.copy(spot(x, y, 0.85)); pic.rotation.x = -0.42; pic.position.copy(spot(x, y, 0.62)); pic.position.x += 0.3; pic.position.z -= 0.28; pic.castShadow = false; lampGroup.add(p, pic); } }
 
   // ---------- 照規則的狀態擺好 ----------
-  let ui = { sel: null, focus: null, reach: true, preview: null };
+  let ui = { sel: null, focus: null, reach: true, preview: null, aim: null };
   function sync(next) {
     if (next) ui = Object.assign(ui, next);
     for (const u of s.units) {
@@ -112,7 +113,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
     for (const u of s.units) { const g = pieces.get(u.id); if (!g) continue; const near = (dy, big) => s.units.some(v => !v.gone && !v.down && v !== u && v.x === u.x && v.y === u.y + dy && !!v.big === big); if (u.down) continue; const off = u.big ? 0 : near(-1, false) ? 0.15 : near(1, false) ? -0.15 : 0; g.userData.body.position.x = off; g.userData.off = off; const hides = u.big && s.units.some(v => !v.gone && v.x === u.x && (v.y === u.y - 1 || v.y === u.y - 2)); g.userData.pic.material.opacity = hides ? 0.78 : 1; }
     syncThings(); tint(); light(); drawMarks(); st.kick();
   }
-  function pose(g, u) { const { pic, body, k } = g.userData, face = art.face(u); if (g.userData.face !== face) { const t = art.tex(u); pic.material.map = t; pic.material.emissiveMap = t; g.userData.face = face; } body.rotation.set(0, 0, u.down ? 1.25 : 0); body.position.set(u.down ? 0.34 : 0, u.down ? 0.12 : 0, 0); body.scale.setScalar(1); pic.position.set(0, k * 0.46, 0.02); pic.material.color.set(u.wet ? "#9fc4e6" : "#ffffff"); }
+  function pose(g, u) { const { pic, body, k } = g.userData, face = art.face(u); if (g.userData.face !== face) { const t = art.tex(u); pic.material.map = t; pic.material.emissiveMap = t; g.userData.face = face; } body.rotation.set(0, 0, u.down ? 1.25 : 0); body.position.set(u.down ? 0.34 : 0, u.down ? 0.12 : 0, 0); body.scale.setScalar(1); pic.position.set(0, k * 0.46, 0.02); const spent = u.side === "us" && s.mode === "turn" && !s.over && u.acted; pic.material.color.set(u.wet ? "#9fc4e6" : spent ? "#6f6a72" : "#ffffff"); pic.material.emissiveIntensity = spent ? 0.1 : 0.36; if (u.side === "us") g.userData.base.material.color.set(spent ? "#4d4750" : u.kind === "you" ? "#e0b04a" : "#b98a34"); } // 這回合做過事的變灰：壹眼看得出還有誰沒動
   function light() { const y = s.units.find(u => u.kind === "you" && u.id === (ui.lead || "you")) || s.units.find(u => u.kind === "you"); if (!y) return; const p = pieces.has(y.id) ? pieces.get(y.id).position : spot(y.x, y.y), dim = Math.max(0.35, 1 + (s.dim || 0) * 0.3); you.position.set(p.x + 0.5, p.y + 3.6, p.z + 1.5); you.target.position.set(p.x, p.y, p.z - 0.4); you.intensity = 60 * dim; glow.position.set(p.x + 0.2, p.y + 0.9, p.z + 0.45); glow.intensity = 7 * dim; }
   // 每壹塊壹樣高的地方只標壹個（最前面、最左邊那格），不然記號黏成壹片
   const peaks = () => { const seen = new Set(), out = []; for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) { const n = bdHigh(s, x, y); if (!n || bdTile(s, x, y) === "#" || seen.has(x + "," + y)) continue; out.push([x, y, n]); const q = [[x, y]]; seen.add(x + "," + y); while (q.length) { const [a, b] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (a + dx) + "," + (b + dy); if (!seen.has(k) && bdHigh(s, a + dx, b + dy) === n && bdTile(s, a + dx, b + dy) !== "#") { seen.add(k); q.push([a + dx, b + dy]); } } } } return out; };
@@ -128,11 +129,12 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
       const tell = new Set([...cells.values()].flatMap(o => [...o.by])), only = tell.size > 1 && tell.has(ui.focus) ? ui.focus : null; // 兩隻以上要動手：點了誰就只亮誰的
       cells.forEach((o, k) => { const [x, y] = k.split(",").map(Number), red = o.n > 0 || o.hide; let t = o.hide ? "？" : "−" + (o.n || o.san); const who = s.units.some(v => !v.gone && v.x === x && v.y === y), dim = only && !o.by.has(only); if (who) t = ""; put(x, y, (dim ? "soft" : "hit") + red + t, hatch(t, red), 0.98, 2);
         [[0, -1, 0], [0, 1, 0], [-1, 0, 1], [1, 0, 1]].forEach(([dx, dy, up]) => { const v = cells.get((x + dx) + "," + (y + dy)); if (dim || (v && (v.n > 0 || v.hide) === red)) return; marks.put("rimdark", shade, wx(x) + dx * 0.53, topOf(x, y) + 0.005, wz(y) + dy * 0.53, 1.12, 2, up ? Math.PI / 2 : 0, 0.2); marks.put("rim" + red, edge(red), wx(x) + dx * 0.485, topOf(x, y) + 0.01, wz(y) + dy * 0.485, 1.06, 3, up ? Math.PI / 2 : 0, 0.17); }); }); // 只描整塊的外框：看得出是同壹招打的範圍
-      if (u && !u.moved && !u.down && ui.reach) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); const hot = cells.has(p.x + "," + p.y); put(p.x, p.y, hot ? "risky" : "dot" + dark, hot ? risky : dot(dark), 0.72, 3); }); marks.fade(id => id.startsWith("dot"), 0.78);
+      if (u && !u.moved && !u.down && ui.reach && !ui.aim) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); const hot = cells.has(p.x + "," + p.y); put(p.x, p.y, hot ? "risky" : "dot" + dark, hot ? risky : dot(dark), 0.72, 3); }); marks.fade(id => id.startsWith("dot"), 0.78);
       marks.fade(id => id.startsWith("soft"), 0.3);
     }
     if (u) put(u.x, u.y, "sel", ring("#ffd257", 9), 1.02, 3);
     const f = s.units.find(v => v.id === ui.focus && !v.gone && v.side === "foe"); if (f) put(f.x, f.y, "focus", ring("#ff9a86", 7, [22, 10]), 1.1, 3);
+    (ui.aim || []).forEach(([x, y]) => put(x, y, "aim", ring("#8ff0b8", 9, [18, 12]), 0.96, 4)); // 道具：可以點的地方
     if (pv && pv.arrow) put(pv.arrow.x, pv.arrow.y, "arrow" + pv.arrow.dir, arrow(pv.arrow.dir), 0.9, 4);
   }
 
@@ -172,7 +174,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
     // 牠真的出手的那壹刻：先讓那幾格亮壹下（數字不寫），回傳收掉的函式
     async strike(list, red) { now.clear(); list.forEach(([x, y]) => { now.put("s" + red, hatch("", red), wx(x), topOf(x, y) + 0.01, wz(y), 0.98, 4); }); await st.run(0.24, (e, t) => now.fade(() => true, 0.45 + 0.55 * hop(t)), linear); return () => st.run(0.3, e => now.fade(() => true, 1 - e)).then(() => { now.clear(); now.fade(() => true, 1); }); },
     hush() { marks.clear(); st.kick(); }, add(u) { if (!pieces.has(u.id)) pieces.set(u.id, makePiece(u)); return pieces.get(u.id); },
-    get s() { return s; }, set(next) { s = next; }, rebuild: build,
+    get s() { return s; }, set(next) { s = next; }, rebuild: build, moreLamps: buildLamps,
     fit(w, h) { st.size(w, h); fit(w, h); }, refit: () => fit(...sized),
     async shake(n = 0.09, sec = 0.26) { await st.run(sec, (e, t) => { shake.set(Math.sin(t * 34) * n * (1 - t), Math.cos(t * 27) * n * 0.6 * (1 - t), 0); fit(...sized); }, linear); shake.set(0, 0, 0); fit(...sized); },
     async push(x, y, to = 1.25, sec = 0.4) { zoomAt = spot(x, y); const from = zoom; await st.run(sec, e => { zoom = from + (to - from) * e; fit(...sized); }); },
