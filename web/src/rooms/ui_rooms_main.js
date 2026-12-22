@@ -11,6 +11,8 @@ import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
 import { CATS, CORE_TOTAL, FAILED, RARITY_ORDER, RNG, ROLLED, activeQuirks, addMyth, understandTarget, allChapters, allOpts, asList, baseOpts, blockedWhy, bookMyth, canMake, chapterOpen, clampN, codexCount, d100Faces, dailyCommissions, decoOpen, describePepe, doUnlock, exhibitById, exhibitOpen, fill, finishChapter, finishMake, galleryInsp, isBlocked, isFree, isUnlocked, knownTotal, makeCost, maniaQuirk, maxSan, miniReward, moodRecovery, newProfile, num, optOf, pad, partOf, pepeKey, pickOne, possibilities, progressEvents, pushRoll, quirkName, rarityOfRoll, rarityRank, moodNoteOf, readOrigin, reviewsLeft, sanSpecFor, spendRange, startMake, unlockState, usable, viewExhibit, viewsToday } from "../../../shared/core/logic.js";
 import { bookSequels, hasUp, sequelAppendixOpen, sequelEvents, sequelOpen, unlockSequel } from "../../../shared/core/logic_base.js";
+import { CREW_POWER } from "../../../shared/cellar/crew.js";
+import { cellarOpen } from "../../../shared/cellar/items.js";
 import { cellarFloors, cellarFxShort, cellarPartFx, cellarPickFx, fusionLeft, hasTalent, understandList, rereadTry, rereadReady, rerollTens, rerollsLeft, roomProgress, sequelVisible, sequelsAfter, skillCheck, upgradeState } from "../../../shared/core/systems.js";
 import { jobInfo } from "../../../shared/core/legacy.js";
 import { FRESH_KEY, freshRooms, freshUnder, isFresh } from "../../../shared/core/fresh.js";
@@ -654,8 +656,14 @@ function afraidBar(cat) {
 }
 // 「在地下的效果」（翊文 11-14：「地下的帽子、姿勢等效果，在手作坊就可以顯示相對應數值，讓大家參考來製作」）
 // 數字全部來自 shared/core/systems.js 的 cellarPickFx（跟地下實際算的同壹份）。opts.rarityKnown：做好的成品才有稀有度和完美，沒做之前不把稀有度算進去
+// 新的地下打開以後（或這台裝置開了試玩）自己換成新的說明
+const nextCellar = () => cellarOpen() || !!(ADDONS.crateOpen && ADDONS.crateOpen());
 export function cellarFxBox(pick, opts = {}) {
-  const fx = cellarPickFx(pick, opts), known = !!opts.rarityKnown;
+  const fx = cellarPickFx(pick, { ...opts, next: nextCellar() }), known = !!opts.rarityKnown;
+  if (fx.next) return h("details", { class: "onescreen-card ws-fx next", open: known ? "" : null },
+    h("summary", null, h("b", null, cellarOpen() ? "在地下會什麼" : "在新的地下會什麼（試玩）"), h("span", { class: "ws-fx-n" }, known ? `${fx.role}・力氣 ${fx.power}` : fx.role)),
+    known ? null : h("p", { class: "ws-fx-pow" }, "力氣看稀有度，做出來才知道：" + ["普通", "稀有", "超稀有", "傳說級稀有"].map(k => `${k} ${CREW_POWER[k]}`).join("、") + "。"),
+    h("ul", { class: "ws-fx-list" }, fx.lines.filter(f => f.where !== "力氣" || /失敗作/.test(f.name)).map(f => h("li", null, h("i", { class: "ws-fx-w" }, f.where), h("b", null, f.name), h("span", null, f.text)))));
   return h("details", { class: "onescreen-card ws-fx", open: known ? "" : null },
     h("summary", null, h("b", null, "在地下的效果"), h("span", { class: "ws-fx-n" }, known ? `強度 ${fx.power}` : `強度加成 +${fx.power}`)),
     h("p", { class: "ws-fx-pow" }, known ? `這壹隻自己的強度：${fx.power}（含稀有度）。房間或怪物的心情、顏色對上了還會再變。` : `顏色、姿勢帶來的強度加成：+${fx.power}。稀有度做出來才知道：普通 1、稀有 2、超稀有 3、傳說 5，完美作品再 +1。`),
@@ -761,7 +769,7 @@ SCREENS.workshop = (root, params) => {
       : h("span", { class: "thumb", html: st.state === "open" ? frogHTML(preview) : ART.frog(preview, { silhouette: true }) });
     const card = h("button", { type: "button", class: `card${on && !rolledTab ? " on" : ""}${st.state !== "open" ? " locked" : ""}${blocked ? " afraid" : ""}${o.forbidden ? " forbidden" : ""}`,
       role: "option", "aria-selected": String(on), "aria-label": `${cat}：${name}${st.state !== "open" ? "（" + (st.text || "鎖住") + "）" : ""}` },
-      art, h("span", { class: "c-name" }, name), sub, st.state === "open" && !rolledTab && cellarFxShort(cat, name) ? h("span", { class: "c-fx", title: cellarPartFx(cat, name).map(f => f.where + "：" + f.text).join("\n") }, cellarFxShort(cat, name)) : null);
+      art, h("span", { class: "c-name" }, name), sub, st.state === "open" && !rolledTab && cellarFxShort(cat, name, nextCellar()) ? h("span", { class: "c-fx", title: cellarPartFx(cat, name, nextCellar()).map(f => f.where + "：" + f.text).join("\n") }, cellarFxShort(cat, name, nextCellar())) : null);
     freshMark(card, isFresh(P, "workshop", FRESH_KEY.opt(cat, name))); // 新解開的選項、剛能解鎖的選項：卡片角上「新」（11-08）
     let armed = false;
     const activate = () => {
