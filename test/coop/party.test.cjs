@@ -13,6 +13,7 @@ T("邀請：給對的人、60 秒內才能回", () => {
   assert.ok(G.inviteProblem(inv, "b", NOW + G.PARTY.inviteMs + 1), "過期");
   inv.state = "closed";
   assert.ok(G.inviteProblem(inv, "b", NOW), "結束了");
+  assert.ok(G.inviteProblem(Object.assign({}, inv, { state: "left", fromNick: "甲" }), "b", NOW).includes("先下去了"), "邀的人先下去了");
 });
 
 // ---------- 隊伍 ----------

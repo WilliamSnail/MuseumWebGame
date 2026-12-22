@@ -37,6 +37,7 @@ export function newInvite({ iid, kind, from, fromNick, to, toNick, now, pid }) {
 export function inviteProblem(inv, uid, now) {
   if (!inv) return "找不到這個邀請";
   if (inv.to !== uid) return "這不是給你的邀請";
+  if (inv.state === "left") return `${inv.fromNick} 先下去了`;
   if (inv.state !== "open") return "這個邀請已經結束了";
   if (now > inv.expires) return "邀請過期了";
   return null;
