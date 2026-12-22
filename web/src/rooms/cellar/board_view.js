@@ -1,0 +1,176 @@
+// ================================================================
+//  地下重造（決定 0207）：壹個場景的立體畫面。規則全部在 shared/cellar/board.js，這裡只照 s 畫、把事件 ev 演出來。
+//    makeBoardView({ s, art, on })  → { sync, play, pick, at, show, free, … }；art ＝每個隊員、怪物、東西的圖（board_ui.js 準備）
+//    sync(ui)     照 s 擺好：立牌、暗的格子、地上的記號（圓點、波浪、高處、會被打到）
+//    play(ev, s)  照順序演；數字和字（DOM）交給 on.pop、on.banner
+//    pick(x, y)   點到什麼：先看點到哪壹格（走得到的空格優先），再看立牌
+//  鏡頭固定不轉。壹個方向的影子只有「你」那盞燈（壹盞會投影子的燈）。
+// ================================================================
+import { AmbientLight, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PointLight, Points, PointsMaterial, Scene, SpotLight, Vector3 } from "three";
+import { bdBlocked, bdDanger, bdHigh, bdLit, bdReach, bdTile } from "../../../../shared/cellar/board.js";
+import { dotTex, easeIn, freeAll, hop, linear, loadImg, makeDecals, makeFaces, planks, plane, seeded, stage, standee, texOf, tileTex } from "./gl_kit.js";
+import { makeWater } from "./board_water.js";
+import { makeFx } from "./board_fx.js";
+
+export const LV = 0.6; // 高壹階有多高
+const WALL = 1.25, DIP = 0.2;
+// 每層的地板、牆、光（美術統籌 12-22 定的）
+const LOOK = {
+  1: { floor: "map-b1", wall: "/cellar/kit/stone.webp", tone: [1, 0.96, 0.9], lamp: "#ffb45e", sky: "#9a8fb8" },
+  2: { floor: "map-b2", wall: "/cellar_fight/map-b2.webp", tone: [0.92, 0.97, 1.05], lamp: "#e4ecff", sky: "#8f9dc0" },
+  3: { floor: "map-b1", wall: "/cellar_fight/map-b3.webp", tone: [0.72, 0.6, 0.5], lamp: "#d2e08a", sky: "#7f8f78" },
+  4: { floor: "map-b4", wall: "/cellar_fight/map-b1.webp", tone: [1, 0.95, 0.85], lamp: "#ffc25a", sky: "#9a8a72" },
+  5: { floor: "map-b5", wall: "/cellar_fight/map-b5.webp", tone: [1.05, 1.03, 1], lamp: "#ffffff", sky: "#c8c4d0" },
+};
+const DARK = [0.3, 0.33, 0.52]; // 暗的格子：整格連側面都蓋壹層深藍
+
+// ---------- 地上的記號（形狀都不壹樣，不靠顏色也分得出來） ----------
+const dot = dark => g => { g.beginPath(); g.arc(64, 64, dark ? 20 : 15, 0, 7); g.lineWidth = dark ? 13 : 7; g.strokeStyle = "#120c0a"; g.stroke(); if (dark) { g.lineWidth = 7; g.strokeStyle = "#fff"; g.stroke(); } else { g.fillStyle = "#fff"; g.fill(); } };
+const hatch = (label, red) => g => {
+  const c = red ? ["#d8231c40", "#ff6f58d0", "#a32a1e"] : ["#7a3fd040", "#c49bffd0", "#5b2f9a"];
+  g.save(); g.beginPath(); g.rect(4, 4, 120, 120); g.clip(); g.fillStyle = c[0]; g.fillRect(0, 0, 128, 128); g.strokeStyle = c[1]; g.lineWidth = 5; for (let i = -128; i < 128; i += 26) { g.beginPath(); if (red) { g.moveTo(i, 128); g.lineTo(i + 128, 0); } else { g.moveTo(i, 0); g.lineTo(i + 128, 128); } g.stroke(); } g.restore(); if (!label) return;
+  g.beginPath(); g.arc(94, 34, 29, 0, 7); g.fillStyle = c[2]; g.fill(); g.lineWidth = 5; g.strokeStyle = "#fff"; g.stroke(); g.font = "bold 36px sans-serif"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(label, 93, 47);
+};
+const edge = red => g => { const r = g.createLinearGradient(0, 0, 0, 128); r.addColorStop(0, red ? "#ff5a4200" : "#b27bff00"); r.addColorStop(0.42, red ? "#ff6b52" : "#c49bff"); r.addColorStop(0.5, "#fff"); r.addColorStop(0.58, red ? "#ff6b52" : "#c49bff"); r.addColorStop(1, red ? "#ff5a4200" : "#b27bff00"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); };
+const ring = (color, w, dash) => g => { g.beginPath(); g.arc(64, 64, 50, 0, 7); if (dash) g.setLineDash(dash); g.lineWidth = w + 5; g.strokeStyle = "#120c0a"; g.stroke(); g.lineWidth = w; g.strokeStyle = color; g.stroke(); };
+const up = n => g => { g.font = "bold 30px sans-serif"; g.lineWidth = 8; g.strokeStyle = "#241208"; g.fillStyle = "#ffe6b0"; g.strokeText("▲".repeat(n), 8, 36); g.fillText("▲".repeat(n), 8, 36); };
+const arrow = dir => g => { g.translate(64, 64); g.rotate(dir * Math.PI / 2); g.beginPath(); g.moveTo(-40, -13); g.lineTo(6, -13); g.lineTo(6, -34); g.lineTo(48, 0); g.lineTo(6, 34); g.lineTo(6, 13); g.lineTo(-40, 13); g.closePath(); g.fillStyle = "#ffd257"; g.strokeStyle = "#241208"; g.lineWidth = 7; g.stroke(); g.fill(); };
+
+export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
+  let s = first, sized = [1, 1]; const st = stage(), look = LOOK[floor] || LOOK[1], H = s.map.length, W = s.map[0].length;
+  const scene = new Scene(); scene.background = new Color("#0f0b0e");
+  const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60), world = new Group(), props = new Group(), pieces = new Map(), marks = makeDecals(W * H * 2); scene.add(world, props, marks.group);
+  const wx = x => x - (W - 1) / 2, wz = y => y - (H - 1) / 2, topOf = (x, y) => bdHigh(s, x, y) * LV - (bdTile(s, x, y) === "~" ? DIP : 0), spot = (x, y, dy = 0) => new Vector3(wx(x), topOf(x, y) + dy, wz(y));
+  const [imFloor, imWall, imLamp] = await Promise.all([loadImg(`/cellar_fight/${look.floor}.webp`), loadImg(look.wall), loadImg("/cellar/lantern.webp")]), [imSide, imFrame] = await Promise.all([loadImg("/cellar_board/crate-side.webp"), loadImg("/cellar_board/frame-wood.webp")]);
+
+  // ---------- 燈 ----------
+  const amb = new AmbientLight(look.sky, 2.1), sun = new DirectionalLight("#ffe9cf", 0.75), you = new SpotLight(look.lamp, 60, 9, 1.05, 1, 1.5), glow = new PointLight(look.lamp, 7, 3.2, 1.5);
+  sun.position.set(-4, 9, 6); you.castShadow = true; you.shadow.mapSize.set(1024, 1024); you.shadow.bias = -0.002; you.shadow.normalBias = 0.03; you.shadow.camera.near = 0.5; you.shadow.camera.far = 12; scene.add(amb, sun, you, you.target, glow);
+
+  // ---------- 地圖 ----------
+  let board = null; const water = makeWater();
+  function build() {
+    if (board) freeAll(board);
+    const F = makeFaces(), third = (x, y) => { const u = x / 3, v = 1 - y / 3, k = 1 / 3; return [[u, v - k], [u + k, v - k], [u + k, v], [u, v]]; }, g = 0.485, B = -0.95;
+    const front = (mat, x, y, from, to, tag, tone) => F.quad(mat, [[wx(x) - g, from, wz(y) + g], [wx(x) + g, from, wz(y) + g], [wx(x) + g, to, wz(y) + g], [wx(x) - g, to, wz(y) + g]], [0, 0, 1], mat === "side" ? [[x, 1 - Math.min(1, to - from)], [x + 1, 1 - Math.min(1, to - from)], [x + 1, 1], [x, 1]] : [[x / 2, 0], [x / 2 + 0.5, 0], [x / 2 + 0.5, (to - from) / 2], [x / 2, (to - from) / 2]], tag, tone); // 側面的圖上緣有銅釘，要對齊最上面
+    const flat = (mat, x, y, h, uv, tag, tone, k = g) => F.quad(mat, [[wx(x) - k, h, wz(y) + k], [wx(x) + k, h, wz(y) + k], [wx(x) + k, h, wz(y) - k], [wx(x) - k, h, wz(y) - k]], [0, 1, 0], uv, tag, tone);
+    const unit = [[0, 0], [1, 0], [1, 1], [0, 1]], bottom = (x, y) => (y + 1 >= H ? B : bdTile(s, x, y + 1) === "#" ? 9 : topOf(x, y + 1));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = bdTile(s, x, y), tag = x + "," + y, h = topOf(x, y), hi = bdHigh(s, x, y);
+      if (t === "#") { flat("wall", x, y, WALL, third(x, y), null, 0.55, 0.5); const b = y + 1 >= H ? B : topOf(x, y + 1); if (!(y + 1 < H && bdTile(s, x, y + 1) === "#")) front("wall", x, y, b, WALL, null, 0.9); continue; }
+      if (t === "~") { flat("water", x, y, h, [[x, -y - 1], [x + 1, -y - 1], [x + 1, -y], [x, -y]], tag, 1, 0.5); F.quad("side", [[wx(x) - 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h + DIP, wz(y) - 0.5], [wx(x) - 0.5, h + DIP, wz(y) - 0.5]], [0, 0, 1], unit, tag, 0.6); continue; }
+      flat("floor", x, y, h, third(x, y), tag, hi === 2 ? 1.22 : hi ? 1.1 : (x + y) % 2 ? 0.93 : 1);
+      const b = bottom(x, y); if (b < h) front("side", x, y, b, h, tag, 0.85);
+      if (hi && b < h) F.quad("trim", [[wx(x) - g, h - 0.045, wz(y) + g + 0.012], [wx(x) + g, h - 0.045, wz(y) + g + 0.012], [wx(x) + g, h + 0.012, wz(y) + g - 0.02], [wx(x) - g, h + 0.012, wz(y) + g - 0.02]], [0, 0.6, 0.8], unit, tag, 1); // 高處的亮邊
+    }
+    // 箱子：後面的牆、左右和前面的木框
+    const zb = wz(0) - 0.5, zf = wz(H - 1) + 0.5, xl = wx(0) - 0.5, xr = wx(W - 1) + 0.5, rim = 0.3, up1 = 0.34;
+    F.quad("wall", [[xl, B, zb], [xr, B, zb], [xr, 1.55, zb], [xl, 1.55, zb]], [0, 0, 1], [[0, 0], [3.2, 0], [3.2, 1.1], [0, 1.1]], null, 0.72);
+    const slab = (a, b, c, d, y) => { const up = d - c > b - a, n = (up ? d - c : b - a) / 2.4; F.quad("wood", [[a, y, d], [b, y, d], [b, y, c], [a, y, c]], [0, 1, 0], up ? [[0, 0], [0, 1], [n, 1], [n, 0]] : [[0, 0], [n, 0], [n, 1], [0, 1]], null, 1.05); }; // 外框的圖上下有金邊：直的那兩條要轉 90 度
+    slab(xl - rim, xl, zb - rim, zf + rim, up1); slab(xr, xr + rim, zb - rim, zf + rim, up1); slab(xl - rim, xr + rim, zb - rim, zb, 1.55); slab(xl - rim, xr + rim, zf, zf + rim * 0.7, up1 - 0.36);
+    F.quad("wood", [[xl - rim, B - 0.5, zf + rim * 0.7], [xr + rim, B - 0.5, zf + rim * 0.7], [xr + rim, up1 - 0.36, zf + rim * 0.7], [xl - rim, up1 - 0.36, zf + rim * 0.7]], [0, 0, 1], [[0, 0], [3.2, 0], [3.2, 1], [0, 1]], null, 0.75);
+    const lam = (o, k = {}) => new MeshLambertMaterial(Object.assign({ vertexColors: true, side: DoubleSide }, o, k));
+    board = F.build({ floor: lam({ map: tileTex(imFloor) }), wall: lam({ map: tileTex(imWall) }), side: lam({ map: imSide ? tileTex(imSide) : planks(3, "#7d5636", "#4a2f1e") }), wood: lam({ map: imFrame ? tileTex(imFrame) : planks(8, "#8a5f3b", "#53351f") }), water: water.mat, trim: new MeshBasicMaterial({ vertexColors: true, color: "#ffe2a4", side: DoubleSide }) });
+    world.add(board); tint();
+  }
+  const tint = () => board.userData.tint(tag => { const [x, y] = tag.split(",").map(Number), k = bdLit(s, x, y) ? look.tone : DARK; return k; });
+
+  // ---------- 立牌 ----------
+  const discUs = new CylinderGeometry(0.37, 0.41, 0.07, 22), discFoe = new CylinderGeometry(0.5, 0.56, 0.07, 4), sizeOf = u => (u.kind === "you" ? 1.08 : u.kind === "pepe" ? 1.14 : u.big ? 1.72 : 1.08);
+  function makePiece(u) {
+    const g = new Group(), k = sizeOf(u), pic = standee(art.tex(u), k), base = new Mesh(u.side === "us" ? discUs : discFoe, new MeshLambertMaterial({ color: u.side === "us" ? (u.kind === "you" ? "#e0b04a" : "#b98a34") : "#8d2f2a" })), body = new Group();
+    pic.rotation.x = -0.42; pic.position.set(0, k * 0.46, 0.02); if (u.side === "foe") base.rotation.y = Math.PI / 4; base.position.y = 0.035; base.receiveShadow = true; body.add(pic); g.add(body, base); g.userData = { pic, base, body, k, id: u.id, face: "" }; props.add(g); g.position.copy(spot(u.x, u.y)); return g;
+  }
+  // 地上的東西：小紙板，撿起來就不見
+  const thingAt = new Map();
+  function syncThings() {
+    for (const t of s.things) {
+      const show = !t.held && !t.gone && !t.low; let g = thingAt.get(t.id);
+      if (!show) { if (g) { freeAll(g); thingAt.delete(t.id); } continue; }
+      if (!g) { g = new Group(); const k = t.solid ? 0.98 : 0.6, pic = standee(art.thing(t), k, { glow: 0.5 }); pic.rotation.x = -0.42; pic.position.y = k * 0.48; g.add(pic); props.add(g); thingAt.set(t.id, g); }
+      g.position.copy(spot(t.x, t.y)); g.position.z -= 0.12;
+    }
+  }
+  // 常設房的擺設：靠後面的牆，或放在牆頭上。只是好看，不擋路、點不到
+  const decor = new Group(); props.add(decor);
+  for (const [k, x, y] of s.decor || []) { const onWall = bdTile(s, x, y) === "#", d = art.thing({ art: k }), z = 0.86, m = standee(d, z, { glow: 0.22 }); m.rotation.x = -0.3; m.position.set(wx(x), (onWall ? WALL : topOf(x, y)) + z * 0.47, wz(y) - (onWall ? 0.05 : 0.4)); m.castShadow = false; decor.add(m); }
+  const lampGroup = new Group(); props.add(lampGroup);
+  function buildLamps() { for (const [x, y] of s.lamps) { const p = new PointLight(look.lamp, 8, 4.2, 1.5), pic = standee(texOf(art.canvas(imLamp, { edge: 3 })), 0.62, { glow: 0.85 }); p.position.copy(spot(x, y, 0.85)); pic.rotation.x = -0.42; pic.position.copy(spot(x, y, 0.3)); pic.position.x += 0.3; pic.position.z -= 0.28; pic.castShadow = false; lampGroup.add(p, pic); } }
+
+  // ---------- 照規則的狀態擺好 ----------
+  let ui = { sel: null, focus: null, reach: true, preview: null };
+  function sync(next) {
+    if (next) ui = Object.assign(ui, next);
+    for (const u of s.units) {
+      let g = pieces.get(u.id); if (u.gone) { if (g) { freeAll(g); pieces.delete(u.id); } continue; }
+      if (!g) { g = makePiece(u); pieces.set(u.id, g); } g.position.copy(spot(u.x, u.y)); pose(g, u);
+    }
+    for (const [id, g] of pieces) if (!s.units.some(u => u.id === id)) { freeAll(g); pieces.delete(id); }
+    // 前面那隻擋到後面的：前面的變半透明
+    for (const u of s.units) { const g = pieces.get(u.id); if (!g) continue; const hides = u.id !== ui.sel && (s.units.some(v => !v.gone && v !== u && v.x === u.x && (v.y === u.y - 1 || (u.big && v.y === u.y - 2))) || s.things.some(t => !t.held && !t.gone && t.x === u.x && t.y === u.y - 1)); g.userData.pic.material.opacity = hides ? 0.66 : 1; }
+    syncThings(); tint(); light(); drawMarks(); st.kick();
+  }
+  function pose(g, u) { const { pic, body, k } = g.userData, face = art.face(u); if (g.userData.face !== face) { const t = art.tex(u); pic.material.map = t; pic.material.emissiveMap = t; g.userData.face = face; } body.rotation.set(0, 0, u.down ? 1.25 : 0); body.position.set(u.down ? 0.34 : 0, u.down ? 0.12 : 0, 0); body.scale.setScalar(1); pic.position.set(0, k * 0.46, 0.02); pic.material.color.set(u.wet ? "#9fc4e6" : "#ffffff"); }
+  function light() { const y = s.units.find(u => u.kind === "you" && u.id === (ui.lead || "you")) || s.units.find(u => u.kind === "you"); if (!y) return; const p = pieces.has(y.id) ? pieces.get(y.id).position : spot(y.x, y.y), dim = Math.max(0.35, 1 + (s.dim || 0) * 0.3); you.position.set(p.x + 0.5, p.y + 3.6, p.z + 1.5); you.target.position.set(p.x, p.y, p.z - 0.4); you.intensity = 60 * dim; glow.position.set(p.x + 0.2, p.y + 0.9, p.z + 0.45); glow.intensity = 7 * dim; }
+  const put = (x, y, id, draw, size, order) => marks.put(id, draw, wx(x), topOf(x, y), wz(y), size, order);
+  function drawMarks() {
+    marks.clear(); const u = s.units.find(v => v.id === ui.sel && !v.gone);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const n = bdHigh(s, x, y); if (n && bdTile(s, x, y) !== "#") put(x, y, "up" + n, up(n), 0.94, 1); }
+    s.things.filter(t => !t.held && !t.gone && !t.low && !t.seen).forEach(t => put(t.x, t.y, "thing", ring("#eadfc4", 6, [16, 12]), 0.84, 1)); // 還沒看過的東西：虛線圈
+    if (s.over) return;
+    const pv = ui.preview;
+    if (s.mode === "turn") {
+      const cells = new Map(); (pv && pv.danger ? pv.danger : bdDanger(s)).forEach(d => { const k = d.x + "," + d.y, o = cells.get(k) || { n: 0, san: 0, hide: false }; if (d.n == null) o.hide = true; else { o.n += d.n; o.san += d.san || 0; } cells.set(k, o); });
+      cells.forEach((o, k) => { const [x, y] = k.split(",").map(Number), red = o.n > 0 || o.hide, t = o.hide ? "？" : "−" + (o.n || o.san); put(x, y, "hit" + red + t, hatch(t, red), 0.97, 2);
+        [[0, -1, 0], [0, 1, 0], [-1, 0, 1], [1, 0, 1]].forEach(([dx, dy, up]) => { const v = cells.get((x + dx) + "," + (y + dy)); if (v && (v.n > 0 || v.hide) === red) return; marks.put("rim" + red, edge(red), wx(x) + dx * 0.485, topOf(x, y) + 0.01, wz(y) + dy * 0.485, 1.06, 3, up ? Math.PI / 2 : 0, 0.17); }); }); // 只描整塊的外框：看得出是同壹招打的範圍
+      if (u && !u.moved && !u.down && ui.reach) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); put(p.x, p.y, "dot" + dark, dot(dark), 0.94, 3); });
+    }
+    if (u) put(u.x, u.y, "sel", ring("#ffd257", 9), 1.02, 3);
+    const f = s.units.find(v => v.id === ui.focus && !v.gone && v.side === "foe"); if (f) put(f.x, f.y, "focus", ring("#ff9a86", 7, [22, 10]), 1.1, 3);
+    if (pv && pv.arrow) put(pv.arrow.x, pv.arrow.y, "arrow" + pv.arrow.dir, arrow(pv.arrow.dir), 0.9, 4);
+  }
+
+  // ---------- 鏡頭 ----------
+  const shake = new Vector3(); let zoom = 1, zoomAt = new Vector3();
+  function fit(w, h) {
+    sized = [w, h]; const a = w / h, need = W + 0.42, tall = 8.1, vw = Math.max(need, tall * a), k = vw / 2 / zoom; cam.left = -k; cam.right = k; cam.top = k / a; cam.bottom = -k / a;
+    const c = zoomAt.clone().multiplyScalar(1 - 1 / zoom); cam.position.set(c.x + shake.x, 13 + c.y + shake.y, 11.16 + c.z); cam.lookAt(c.x + shake.x, c.y + shake.y, c.z - 0.5); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  }
+  const at = (x, y, dy = 0, free = null) => { const r = st.canvas.getBoundingClientRect(), v = (free || spot(x, y, dy)).clone(); if (free) v.y += dy; v.project(cam); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
+  // 點到誰：格子優先（高的、前面的先），不在格子上才看立牌的身體，最後才找最近的
+  function pick(px, py) {
+    const [ax, ay] = at(0, 0), [bx, by] = at(1, 1), cw = Math.abs(bx - ax), u = s.units.find(v => v.id === ui.sel), can = new Set(u && !u.down && (s.mode === "walk" || !u.moved) ? bdReach(s, u).map(p => p.x + "," + p.y) : []); void ay; void by;
+    const ch = (() => { const a = at(0, 0, 0, new Vector3(0, 0, 0)), b = at(0, 0, 0, new Vector3(0, 0, 1)); return Math.abs(b[1] - a[1]); })(); let cell = null;
+    for (let y = H - 1; y >= 0 && !cell; y--) for (let x = 0; x < W; x++) { if (bdTile(s, x, y) === "#") continue; const [cx, cy] = at(x, y); if (Math.abs(px - cx) <= cw / 2 && Math.abs(py - cy) <= ch / 2) { cell = { x, y }; break; } }
+    const has = c => s.units.find(v => !v.gone && v.x === c.x && v.y === c.y), info = c => { const o = has(c); return { cell: c, unit: o || null, thing: s.things.find(t => !t.held && !t.gone && !t.low && t.x === c.x && t.y === c.y) || null, can: can.has(c.x + "," + c.y) }; };
+    if (cell && (has(cell) || info(cell).thing || (s.mode === "turn" && can.has(cell.x + "," + cell.y)))) return info(cell);
+    const bodies = s.units.filter(v => !v.gone).map(v => { const k = sizeOf(v), [cx, cy] = at(v.x, v.y), tall = k * ch * 1.2; return { v, in: Math.abs(px - cx) <= k * cw * 0.36 + 4 && py <= cy + 6 && py >= cy - tall }; }).filter(b => b.in).sort((a, b) => b.v.y - a.v.y);
+    if (bodies.length) return info({ x: bodies[0].v.x, y: bodies[0].v.y });
+    if (cell) return info(cell);
+    let best = null; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (bdBlocked(s, x, y)) continue; const [cx, cy] = at(x, y), d = Math.hypot(px - cx, (py - cy) * 1.2); if (d < 44 && (!best || d < best.d)) best = { d, x, y }; }
+    return best ? info({ x: best.x, y: best.y }) : null;
+  }
+
+  build(); buildLamps();
+  // 空氣裡的灰塵：燈照得到的地方才看得見
+  const N = 34, dust = new Points(new BufferGeometry(), new PointsMaterial({ map: dotTex(), color: "#ffe2b0", size: 3, sizeAttenuation: false, transparent: true, opacity: 0.42, depthWrite: false })), dr = seeded(floor * 31), motes = Array.from({ length: N }, () => [dr() * 5 - 2.5, 0.3 + dr() * 1.7, dr() * 4.4 - 2.2, dr() * 6.28, 0.5 + dr()]); dust.geometry.setAttribute("position", new BufferAttribute(new Float32Array(N * 3), 3)); dust.frustumCulled = false; scene.add(dust);
+  const flames = lampGroup.children.filter(o => o.isPointLight);
+  // 有人在玩的時候：水在流、燈火輕輕晃、灰塵飄、怪物微微喘氣。k 快停時降到 0，回到原來的樣子
+  st.live((t, k) => {
+    water.time(t); const f = 1 + k * (Math.sin(t * 7.3) * 0.035 + Math.sin(t * 12.7) * 0.025); glow.intensity = 7 * f * Math.max(0.35, 1 + (s.dim || 0) * 0.3); flames.forEach((p, i) => { p.intensity = 8 * (1 + k * Math.sin(t * 6.1 + i * 2) * 0.07); });
+    const p = dust.geometry.attributes.position, c = you.target.position; motes.forEach((m, i) => p.setXYZ(i, c.x + m[0] + Math.sin(t * 0.35 * m[4] + m[3]) * 0.4, c.y + 0.1 + ((m[1] + t * 0.05 * m[4]) % 1.9), c.z + m[2] + Math.cos(t * 0.3 * m[4] + m[3]) * 0.3)); p.needsUpdate = true;
+    for (const u of s.units) { const g = pieces.get(u.id); if (g && u.side === "foe" && !u.quiet && !u.gone) g.userData.pic.scale.set(g.userData.k * (1 - k * 0.012 * Math.sin(t * 2.6 + u.x)), g.userData.k * (1 + k * 0.022 * Math.sin(t * 2.6 + u.x)), 1); }
+  });
+  const view = { draw(ren) { ren.render(scene, cam); if (view.over) view.over(ren); }, over: null, scene, cam, props, pieces, spot, wx, wz, topOf, at, pick, sync, light, drawMarks, look,
+    async warn() { await st.run(1.05, (e, t) => marks.fade(id => /^(hit|rim)/.test(id), 0.35 + 0.65 * Math.abs(Math.cos(t * Math.PI * 3))), linear); marks.fade(id => /^(hit|rim)/.test(id), 1); }, // 亮招：閃三下就停
+    hush() { marks.clear(); st.kick(); }, add(u) { if (!pieces.has(u.id)) pieces.set(u.id, makePiece(u)); return pieces.get(u.id); },
+    get s() { return s; }, set(next) { s = next; }, rebuild: build,
+    fit(w, h) { st.size(w, h); fit(w, h); }, refit: () => fit(...sized),
+    async shake(n = 0.09, sec = 0.26) { await st.run(sec, (e, t) => { shake.set(Math.sin(t * 34) * n * (1 - t), Math.cos(t * 27) * n * 0.6 * (1 - t), 0); fit(...sized); }, linear); shake.set(0, 0, 0); fit(...sized); },
+    async push(x, y, to = 1.25, sec = 0.4) { zoomAt = spot(x, y); const from = zoom; await st.run(sec, e => { zoom = from + (to - from) * e; fit(...sized); }); },
+    async arrive() { st.wake && st.wake(); const g = [...pieces.values()]; zoom = 1.5; zoomAt = spot(...(s.units[0] ? [s.units[0].x, s.units[0].y] : [3, 7])); const li = you.intensity, am = amb.intensity; await st.run(0.9, e => { zoom = 1.5 - 0.5 * e; you.intensity = li * e; amb.intensity = am * (0.25 + 0.75 * e); g.forEach((p, i) => { p.userData.body.position.y = Math.max(0, (1 - Math.min(1, e * 1.6 - i * 0.05)) * 0.5); }); fit(...sized); }); zoom = 1; fit(...sized); sync(); },
+    dimTo(v) { amb.intensity = 2.1 * v; you.intensity = 60 * v; },
+    water, free() { st.live(null); fx.free(); [discUs, discFoe].forEach(g => g.dispose()); art.free(); freeAll(scene); if (st.view === view) st.view = null; pieces.clear(); thingAt.clear(); } };
+  const fx = makeFx({ st, view, on, plane, easeIn, hop }); view.play = fx.play; view.dice = fx.dice;
+  st.view = view; return view;
+}

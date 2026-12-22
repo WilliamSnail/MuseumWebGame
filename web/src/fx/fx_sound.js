@@ -636,7 +636,7 @@ import { makeAmb } from "./fx_amb.js";
       send.connect(g); send.connect(dl); dl.connect(fb); fb.connect(dl); fb.connect(g);
       return send;
     }
-    const AMB = makeAmb({ tone, tonef, noise, want, every, lfo, bed, fileLoop, fileOnce, songCycle, creepyHook, murmur, farSteps, echoSend, play, lastSfxAt: () => lastSfxAt }); // 環境音表在 fx_amb.js（12-05 拆出去）
+    const AMB = makeAmb({ tone, tonef, noise, want, every, lfo, bed, fileLoop, fileOnce, fileBuf, songCycle, creepyHook, murmur, farSteps, echoSend, play, lastSfxAt: () => lastSfxAt }); // 環境音表在 fx_amb.js（12-05 拆出去）
     function startAmb(type) {
       const c = ac;
       const g = c.createGain();
