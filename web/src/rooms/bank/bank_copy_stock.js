@@ -5,18 +5,17 @@
 import { rerender } from "../../core/ui_core.js"; import { UI, btn, h } from "../../core/ui_dom.js";
 import { NET } from "../../core/net_firebase.js";
 import { NUM } from "../../../../shared/core/config.js";
-import { copyNeed, dayChg, firstSub, fundSheet, navLast, openFundPage, ownFund, pendBox, sellPop, sinceText, stopPop, subForm } from "./bank_copy.js";
+import { copyNeed, dayChg, firstSub, fundSheet, navLast, openFundPage, ownFund, pendBox, sellPop, sinceText, stopPop, subForm, moneyTone } from "./bank_copy.js";
 import { fundShort, holdsOf, pendOf, riskTag, fundWorth } from "./bank_fundinfo.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
-const tone = v => (v > 0 ? "up" : v < 0 ? "down" : "");
 const pct = v => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${(Math.abs(v) * 100).toFixed(1)}%`);
 
 // 股票頁要不要有基金：基金開著、登入了、不是在基金帳戶裡（基金帳戶不能申購別人的基金）
 export const fundOn = v => !!(NUM.casino.copy.on && NET && NET.loggedIn && !v.lead && !v.demo);
 
 const gain = f => fundWorth(f) - f.put;
-const plCell = f => h("span", { class: "bank-tab-num" }, h("span", { class: "bank-pl " + tone(gain(f)) }, h("b", null, `${gain(f) > 0 ? "+" : gain(f) < 0 ? "−" : ""}${fmt(Math.abs(gain(f)))}`), f.put > 0 ? h("small", null, pct(gain(f) / f.put)) : null));
+const plCell = f => h("span", { class: "bank-tab-num" }, h("span", { class: "bank-pl " + moneyTone(gain(f)) }, h("b", null, `${gain(f) > 0 ? "+" : gain(f) < 0 ? "−" : ""}${fmt(Math.abs(gain(f)))}`), f.put > 0 ? h("small", null, pct(gain(f) / f.put)) : null));
 
 // 清單：自己管的排最前面，再來是開著「開放申購」的經理人，加上我還持有、但對方已經關掉的。資料還沒回來（或沒有人）回 null
 export function fundList(v) {
@@ -67,7 +66,7 @@ function myBox(f) {
   const cell = (k, v, cls) => h("div", { class: "bank-cp-stat" }, h("span", null, k), h("b", { class: cls || null }, v));
   return h("div", { class: "bank-cp-mine" },
     h("p", { class: "bank-cp-minehead" }, h("b", null, "我的持有"), f.end ? h("small", { class: "bank-cp-ending" }, "正在結束，等開盤賣完") : null),
-    h("div", { class: "bank-cp-stats" }, cell("單位", f.units == null ? "—" : Number(f.units).toLocaleString("en-US", { maximumFractionDigits: 2 })), cell("淨值", f.nav != null ? (+f.nav).toFixed(2) : "—"), cell("市值", fmt(fundWorth(f))), cell("損益", `${gain(f) > 0 ? "+" : gain(f) < 0 ? "−" : ""}${fmt(Math.abs(gain(f)))}`, tone(gain(f)))),
+    h("div", { class: "bank-cp-stats" }, cell("單位", f.units == null ? "—" : Number(f.units).toLocaleString("en-US", { maximumFractionDigits: 2 })), cell("淨值", f.nav != null ? (+f.nav).toFixed(2) : "—"), cell("市值", fmt(fundWorth(f))), cell("損益", `${gain(f) > 0 ? "+" : gain(f) < 0 ? "−" : ""}${fmt(Math.abs(gain(f)))}`, moneyTone(gain(f)))),
     pendBox(f));
 }
 
@@ -76,7 +75,7 @@ export function fundDetail(kit, v, F, x, phone) {
   const R = F.R, cfg = R.copy.cfg, f = F.mine.get(x.uid), nav = navLast(x) != null ? navLast(x) : f && f.nav != null ? +f.nav : null, full = !f && cfg.maxFollow && holdsOf(R).length >= cfg.maxFollow;
   const buy = () => subForm(kit, v, cfg, f || x, f || null);
   return h("div", { class: "bank-stack" }, kit.panel(fundShort(x), x.gone ? "已經不開放申購" : `${fmt(x.followers)} 人持有`,
-    nav == null && !phone ? null : h("div", { class: "bank-quote bank-cp-quote" }, nav == null ? null : [h("b", { class: "bank-num big" }, nav.toFixed(1)), h("small", { class: "bank-cur" }, "淨值"), riskTag(x), h("span", { class: "bank-chg " + tone(x.ret30) }, `近 30 天 ${pct(x.ret30)}`)],
+    nav == null && !phone ? null : h("div", { class: "bank-quote bank-cp-quote" }, nav == null ? null : [h("b", { class: "bank-num big" }, nav.toFixed(1)), h("small", { class: "bank-cur" }, "淨值"), riskTag(x), h("span", { class: "bank-chg " + moneyTone(x.ret30) }, `近 30 天 ${pct(x.ret30)}`)],
       phone ? btn("← 行情", () => { UI.bankPV = "market"; rerender(); }, "bank-btn small bank-cp-back") : null),
     x.own ? h("div", { class: "bank-cp-acts" }, btn("去管理這檔 →", () => openFundPage("me"), "bank-btn gold")) : h("div", { class: "bank-cp-acts" }, btn(f ? "再申購" : "申購", buy, "bank-btn gold", { disabled: x.gone || full || (f && f.end) ? true : null }),
       btn("贖回", () => sellPop(kit, f, cfg), "bank-btn", { disabled: !f || f.end || !((f.units || 0) > 0) ? true : null }),

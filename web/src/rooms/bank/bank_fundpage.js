@@ -4,7 +4,7 @@
 // 這裡只整理資料和排版；拿資料、送動作在 bank_copy.js。kit（面板、數字欄）由 ui_bank.js 傳進來，不 import ui_bank.js（不准繞圈）。
 import { rerender } from "../../core/ui_core.js"; import { $, UI, btn, h } from "../../core/ui_dom.js";
 import { scrollBack, scrollMarks } from "../../core/quiet_render.js";
-import { copyBox, dayChg, load, loggedIn, navLast, navLine, ownFund, setHallView, stale, tone } from "./bank_copy.js";
+import { copyBox, dayChg, load, loggedIn, navLast, navLine, ownFund, setHallView, stale, moneyTone } from "./bank_copy.js";
 import { chgTag, fundDesk, navSvg, stay } from "./bank_funddesk.js";
 import { lvOf, lvRoom, lvWait, sideName } from "./bank_fund_lv.js";
 import { fundShort, fundWorth, holdsOf, pendOf, riskTag, waitText } from "./bank_fundinfo.js";
@@ -83,13 +83,13 @@ const only = cat => { UI.fundCat = UI.fundCat === cat ? null : cat; stay(); };
 // ---------- 上面兩張卡 ----------
 function hero(sum, v, me) {
   const { T, all, wait } = sum, gain = all.value - all.put, sumPos = CATS.reduce((a, c) => a + Math.max(0, T[c[0]].value), 0);
-  const line = (k, n, tail) => h("span", null, h("small", null, k), h("i", { class: "bank-fg-chg " + tone(Math.round(n)) }, signed(n), tail || ""));
+  const line = (k, n, tail) => h("span", null, h("small", null, k), h("i", { class: "bank-fg-chg " + moneyTone(Math.round(n)) }, signed(n), tail || ""));
   return h("section", { class: "bank-fg-card bank-fg-hero" },
     h("header", null, h("h3", null, "我的基金"), h("small", null, `手上可用 ${short(v.cash)}${wait ? `・等成交 ${short(wait)}` : ""}`)),
     h("div", { class: "bank-fg-total" }, h("b", null, fmt(all.value)), all.value ? [line("總賺賠", gain, all.put > 0 ? `（${Math.abs(rate(gain, all.put) * 100).toFixed(1)}%）` : ""), line("今天", all.today)] : h("span", null, h("small", null, "還沒有基金，從下面挑壹檔。"))),
     h("div", { class: "bank-fg-bar", "aria-hidden": "true" }, sumPos ? CATS.filter(c => T[c[0]].value > 0).map(c => h("i", { style: `flex-grow:${(T[c[0]].value / sumPos * 100).toFixed(2)};background:${c[2]}` })) : null),
     h("div", { class: "bank-fg-tiles" }, CATS.map(([k, name, color, mark]) => { const t = T[k], add = k === "me" && !me; return h("button", { type: "button", class: UI.fundCat === k ? "on" : "", "aria-pressed": String(UI.fundCat === k), "aria-label": add ? "開壹檔自己的基金" : `${name} ${short(t.value)}，只看這壹類`, onClick: () => (add ? open("me") : only(k)) },
-      h("small", null, h("u", { style: `color:${color}`, "aria-hidden": "true" }, mark), name), h("b", null, add ? "開壹檔 ›" : t.value ? short(t.value) : "—"), t.value && t.put > 0 ? h("i", { class: "bank-fg-chg " + tone(t.value - t.put) }, `${t.value >= t.put ? "+" : "−"}${Math.abs(rate(t.value - t.put, t.put) * 100).toFixed(1)}%`) : null); })));
+      h("small", null, h("u", { style: `color:${color}`, "aria-hidden": "true" }, mark), name), h("b", null, add ? "開壹檔 ›" : t.value ? short(t.value) : "—"), t.value && t.put > 0 ? h("i", { class: "bank-fg-chg " + moneyTone(t.value - t.put) }, `${t.value >= t.put ? "+" : "−"}${Math.abs(rate(t.value - t.put, t.put) * 100).toFixed(1)}%`) : null); })));
 }
 const noteBody = n => [h("em", { class: n.bad ? "bad" : "" }, n.t), h("span", null, n.s)];
 const noteRow = n => (n.key ? h("button", { type: "button", onClick: () => open(n.key, n.act) }, noteBody(n), h("u", { "aria-hidden": "true" }, "›")) : h("p", null, noteBody(n)));

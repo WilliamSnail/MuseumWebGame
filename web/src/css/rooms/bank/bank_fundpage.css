@@ -32,7 +32,7 @@
 .bank-fg-tiles button:hover, .bank-fg-row:hover { filter: brightness(1.12); }
 .bank-fg-tiles button.on { border-color: #F0D995; background: rgba(214, 178, 94, .24); box-shadow: 0 0 0 1px #F0D995; }
 .bank-fg-tiles small { grid-column: 1 / -1; white-space: nowrap; } .bank-fg-tiles u { margin-right: 5px; font-size: .625rem; } /* 字級略過：記號不是字 */
-.bank-fg-tiles b { font-size: 1rem; color: #FFFFFF; white-space: nowrap; }
+.bank-fg-tiles b { font-size: var(--type-head, 1.05rem); color: #FFFFFF; white-space: nowrap; }
 .bank-fg-notes { position: relative; display: flex; flex-direction: column; min-height: 0; }
 .bank-fg-notelist { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .bank-fg-notelist > *, .bank-fg-noteflip { box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 40px; margin: 0; padding: 2px 0; border: 0; border-bottom: 1px solid var(--fg-soft); background: none; text-align: left; }
@@ -56,7 +56,7 @@
 .bank-fg-row.on { border-color: #F0D995; background: rgba(214, 178, 94, .22); box-shadow: 0 0 0 1px #F0D995; }
 .bank-fg-row .who { display: grid; gap: 1px; min-width: 0; } .bank-fg-row .who > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bank-fg-row .who b { color: #FFFFFF; } .bank-fg-row .who :is(.bank-fg-tag, .bank-fd-risk) { margin-right: 6px; }
 .bank-fg-row .spark .bank-fg-line { height: 26px; }
-.bank-fg-row .nav, .bank-fg-row .val { display: grid; justify-items: end; line-height: 1.35; white-space: nowrap; } .bank-fg-row > u { color: #D6B25E; font-size: 1.1rem; }
+.bank-fg-row .nav, .bank-fg-row .val { display: grid; justify-items: end; line-height: 1.35; white-space: nowrap; } .bank-fg-row > u { color: #D6B25E; font-size: var(--type-head, 1.05rem); }
 .bank-fg-none { margin: 16px 4px; line-height: 1.7; color: #C9D1DE; }
 
 /* ----- 每壹檔的明細 ----- */

@@ -23,7 +23,7 @@ export const nameOf = id => (NAMES[id] ? stNm(NAMES[id]) : fxPair(id) ? fxPair(i
 // 成交的數量和價：外匯是多少外幣、匯率；股票是股、股價
 const COIN = { USD: "美元", JPY: "日圓", EUR: "歐元" };
 const fillText = t => { const p = fxPair(t.id); return p ? `${fmt(t.n)} ${COIN[p.base]} × ${(t.price / p.scale).toFixed(Math.round(Math.log10(p.scale)))}` : `${Number(t.n).toLocaleString("en-US", { maximumFractionDigits: 4 })} 股 × ${t.cur === "USD" ? "$" : ""}${casPx(t.price)}`; };
-export const tone = v => (v > 0 ? "up" : v < 0 ? "down" : "");
+export const moneyTone = v => (v > 0 ? "up" : v < 0 ? "down" : "");
 export const pct = v => `${v > 0 ? "+" : v < 0 ? "−" : ""}${(Math.abs(v || 0) * 100).toFixed(1)}%`;
 export const share = f => `${(f * 100 >= 10 ? Math.round(f * 100) : Math.round(f * 1000) / 10)}%`; // 占比
 const shares = n => `${Number(n).toLocaleString("en-US", { maximumFractionDigits: 4 })} 股`;
@@ -100,7 +100,7 @@ const SFX = { mfSub: "put", mfRed: "take", leadPut: "put", sub: "put", follow: "
 
 // ---------- 共用小零件 ----------
 export const holdList = hold => (hold.length ? h("ul", { class: "bank-cp-hold" }, hold.map(x => h("li", null, h("b", null, nameOf(x.id)), h("span", null, shares(x.n)), h("em", null, fmt(x.value))))) : null);
-export const levList = lev => (lev.length ? h("ul", { class: "bank-cp-hold" }, lev.map(p => h("li", null, h("b", null, nameOf(p.id), h("i", { class: "bank-dir " + p.side }, sideText(p))), h("span", null, `保證金 ${fmt(p.margin)}`), h("em", { class: tone(p.eq - p.margin) }, fmt(p.eq))))) : null);
+export const levList = lev => (lev.length ? h("ul", { class: "bank-cp-hold" }, lev.map(p => h("li", null, h("b", null, nameOf(p.id), h("i", { class: "bank-dir " + p.side }, sideText(p))), h("span", null, `保證金 ${fmt(p.margin)}`), h("em", { class: moneyTone(p.eq - p.margin) }, fmt(p.eq))))) : null);
 export const bars = rows => h("ul", { class: "bank-cp-bars" }, rows.map(([name, f]) => h("li", null, h("span", null, name), h("i", { "aria-hidden": "true" }, h("u", { style: { width: Math.min(100, f * 100) + "%" } })), h("b", null, share(f)))));
 // 基金的比例：現股照占比，再加現金
 export const mix = x => x.spot.map(s => [nameOf(s.id), s.f]).concat(x.cash > 0.0005 ? [["現金", x.cash]] : []);
@@ -110,7 +110,7 @@ export const switchBtn = (on, onClick, off) => h("button", { type: "button", rol
 const badge = n => h("span", { class: "bank-cp-badge" }, `開放申購・${fmt(n)} 人持有`);
 
 // 小視窗：幾行說明＋一顆確認
-export function ask(title, sub, lines, okText, onOk) {
+export function askFund(title, sub, lines, okText, onOk) {
   const m = miniLayer(title, sub);
   m.card.classList.add("bank-cp-pop");
   m.layer.classList.add("sp-top"); // 館友證（nb-layer）上面也要看得到
@@ -122,7 +122,7 @@ export function ask(title, sub, lines, okText, onOk) {
 export function toggleLead(on) {
   if (on) { send({ op: "leadSet", on: true }); return; }
   const n = box().r.myFollowers || 0;
-  ask("關掉「開放申購」", n ? `持有你基金的 ${n} 人會自動排贖回。` : "現在沒有人持有你的基金。",
+  askFund("關掉「開放申購」", n ? `持有你基金的 ${n} 人會自動排贖回。` : "現在沒有人持有你的基金。",
     [["不收新申購", "馬上生效"], ["持有人", n ? `自動排贖回，開盤成交（${n} 人）` : "沒有"], ["績效費", n ? "贖回時壹起結" : "沒有要結的"], ["你的基金帳戶", "錢和股票都還在"]], "確認關掉", () => send({ op: "leadSet", on: false }));
 }
 // 輸入金額的小視窗（撥進、拿回）
