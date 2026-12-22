@@ -344,10 +344,10 @@ export function setAmbOver(name, heatFn) {
   clearInterval(UI.ambTimer); UI.ambTimer = name ? setInterval(audioState, 30000) : null; // 開著的時候每 30 秒照最新的熱鬧程度調壹次；關掉就不再跑
   audioState();
 }
-// 地下的聲音狀態（11-15）：{ floor: 1～5, mode: "map"|"explore"|"fight"|"gate"|"rest" }，null ＝不在地下的某壹層裡。有變才重算聲音
+// 地下的聲音狀態（11-15）：{ floor: 1～5, mode: "map"|"explore"|"fight"|"gate"|"rest"|"board"（小地圖，另外給 stage 1～4） }，null ＝不在地下的某壹層裡。有變才重算聲音
 // from：誰設的（"coop" 合作的框、"room" 地下收藏庫這個畫面）。"room" 設的在離開地下收藏庫時由 go() 收掉（11-16 翊文：被理智嚇退出房間，原本的聲音不會停）
 export function setCellarSnd(st, from = "coop") {
-  const k = st ? st.floor + ":" + st.mode + ":" + (st.rank || 0) + ":" + (st.trial ? 1 : 0) : "";
+  const k = st ? st.floor + ":" + st.mode + ":" + (st.rank || 0) + ":" + (st.trial ? 1 : 0) + ":" + (st.stage || 0) : "";
   UI.cellarSndFrom = st ? from : null;
   if (k === (UI.cellarSndKey || "")) return;
   UI.cellarSndKey = k; UI.cellarSnd = st || null; audioState();
