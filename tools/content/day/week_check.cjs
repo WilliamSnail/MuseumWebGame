@@ -13,6 +13,7 @@ const G = load();
 
 const ROOT = path.join(__dirname, "..", "..", "..");
 const WEEKS = path.join(ROOT, "content", "weeks");
+const { choiceRuns, choiceShape } = require("./choice_check.cjs");
 const { voteShape, voteMerge } = require("./vote_check.cjs"); // 照投票結果分版的內容
 const LEDGER = path.join(ROOT, "content", "story", "帳本.json");
 const SETTINGS = path.join(ROOT, "content", "schedule", "settings.json");
@@ -119,6 +120,8 @@ const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } c
 // files：readWeeks 的結果；ledger：帳本；settings：排程設定；today：台灣的今天（不給就照現在）
 // 內容有照投票結果分版的（tools/content/day/vote_check.cjs）：分版本身查壹次，其他檢查三個結果各跑壹遍
 function checkContent(args = {}) {
+  const picks = choiceShape(args.files || {}, G); // 照自己選過的換字（choice_check.cjs）：寫法查壹次，其他檢查每個版本各跑壹遍
+  if (picks.has) { const rs = choiceRuns(args.files, G).map(files => checkContent(Object.assign({}, args, { files }))), all = k => [...new Set(rs.flatMap(r => r[k]))]; return { errors: picks.errors.concat(all("errors")), warnings: all("warnings"), lib: G.storyLibrary(args.files) }; }
   const shape = voteShape(args.files || {}, G);
   if (!shape.has) return checkOnce(args);
   const runs = G.NUM.story.vote.options.map(vote => ({ vote, result: checkOnce(args, vote) }));

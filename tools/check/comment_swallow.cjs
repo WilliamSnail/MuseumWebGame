@@ -7,14 +7,16 @@ const CJK = /[　-鿿＀-￯]/;
 const ALLOW = [
   "tools/check/code_rules.cjs|require(\"../tmp_dir.cjs\")", // 說明裡舉例的程式字串，不是被吃掉的程式
 ];
-function tailOf(line) {
+// 整段註解（給 STMT 用）：被吃掉的程式裡面又有中文字的時候，只看最後一個中文字後面會漏掉（12-22：crate_check 的「走路每秒幾格」就這樣一直沒檢查）
+const STMT = /[　-鿿＀-￯] (await [\w$.]+\(|(const|let) [\w$\[{][^=]{0,40} = |return [\w$(]|if \().*[;}]\s*$/;
+function tailOf(line, whole = false) {
   let q = null;
   for (let i = 0; i < line.length - 1; i++) {
     const c = line[i];
     if (q) { if (c === "\\") { i++; continue; } if (c === q) q = null; continue; }
     if (c === "\"" || c === "'" || c === "`") { q = c; continue; }
     if (c === "/" && line[i + 1] === "/" && line[i - 1] !== ":") {
-      const cm = line.slice(i + 2); if (!CJK.test(cm)) return null;
+      const cm = line.slice(i + 2); if (!CJK.test(cm)) return null; if (whole) return cm;
       let last = -1; for (let j = 0; j < cm.length; j++) if (CJK.test(cm[j])) last = j;
       return cm.slice(last + 1).trim();
     }
@@ -22,6 +24,7 @@ function tailOf(line) {
   return null;
 }
 function swallowed(line) {
+  const all = tailOf(line, true), hit = all && STMT.exec(all); if (hit) return hit[0].slice(2);
   const t = tailOf(line); if (!t || t.length < 40) return null;
   if (!/^(else\b|[A-Za-z_$][\w$.]*\s*(\(|:\s|=\s|\[))/.test(t)) return null;
   const keys = (t.match(/\b[A-Za-z_$][\w$]*:\s/g) || []).length;

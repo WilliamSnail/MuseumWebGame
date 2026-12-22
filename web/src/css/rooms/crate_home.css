@@ -1,6 +1,7 @@
 /* 地下重造：木箱頁和「找誰壹起下去」（crate_ui.js、crate_people.js）。12-22 照翊文看過的樣圖重做；材質寫在 crate.css 最上面。前綴 crate-。 */
-.crate-home { height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-.crate-exit { position: absolute; left: 8px; top: 0; z-index: 3; flex-direction: row; gap: 6px; isolation: isolate; border: 0; background: none; } .crate-exit::before { content: ""; position: absolute; inset: 5px 0; z-index: -1; border-radius: 7px; border: 1px solid var(--brass); background: #1a1416f0; } /* 看起來小壹點，按得到的範圍還是 44：不要壓到 B1 的牌子 */
+.crate-home { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.crate-name { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 10px 6px; background: var(--wall); } .crate-name::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: url(/cellar_board/frame-wood.webp) 0 0 / auto 100% repeat-x; }
+.crate-name h1 { margin: 0; font-size: var(--type-head); border-width: 4px 22px; border-image-width: 11px 16px; } .crate-exit { position: absolute; left: 8px; top: 0; flex-direction: row; gap: 6px; }
 .crate-tags { position: absolute; inset: 0; pointer-events: none; }
 .crate-tag { position: absolute; pointer-events: auto; background: none; border: 2px solid transparent; border-radius: 5px; padding: 5px 6px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
 .crate-tag b { font-weight: 700; font-size: var(--type-head); line-height: 1.2; background: #1a1416e6; color: #ffe3a0; border: 1px solid var(--brass); border-radius: 4px; padding: 1px 8px; }
@@ -48,7 +49,7 @@
 
 @media (max-height: 690px) and (max-width: 899px) { .crate-seat { --fig: 50px; } .crate-crew-one { width: 44px; height: 44px; } .crate-crew-one svg { width: 38px; height: 38px; } }
 @media (min-width: 900px) {
-  .crate-home { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 440px; } .crate-exit { left: 16px; top: 14px; } .crate-tag { padding: 9px 11px; }
+  .crate-home { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 440px; } .crate-name { position: absolute; left: 16px; top: 14px; min-height: 0; padding: 0; background: none; flex-direction: column; align-items: flex-start; gap: 14px; } .crate-name::after { content: none; } .crate-exit { position: static; } .crate-tag { padding: 9px 11px; }
   .crate-side { padding: 54px 30px 24px 42px; display: flex; flex-direction: column; justify-content: flex-start; } .crate-side::before { right: auto; top: 0; bottom: 0; width: 18px; height: auto; background: url(/kit/wood-gold-edge-v.webp) 0 0 / 100% auto repeat-y; }
   .crate-side h1 .crate-plate { border-width: 5px 16px; border-image-width: 11px 16px; } .crate-say-floor { font-size: var(--type-body); margin: 8px 0 18px; } .crate-place { min-height: 60px; }
   .crate-side .crate-seats { grid-template-columns: 1fr 1fr; gap: 14px 10px; margin-bottom: 18px; } .crate-side .crate-seat { --fig: 116px; } .crate-side .crate-seat .crate-plate { border-width: 7px 14px; border-image-width: 12px 18px; font-size: var(--type-body); line-height: 24px; } .crate-seat small { min-height: 22px; line-height: 22px; }

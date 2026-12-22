@@ -24,7 +24,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { randomInt } from "node:crypto";
 import { NUM } from "../shared/core/config.js"; // 11-15：日報用到 NUM.casino.world.start 卻沒 import，11-15 起日報都產生失敗（ReferenceError）
 import { casNum, casRoundView } from "../shared/casino/core.js";
-import { casPoolDay, casPoolEnsure, casPoolTake, casPoolView, casNetWorth } from "../shared/bank/core.js";
+import { casPoolDay, casPoolEnsure, casPoolTake, casPoolView, casNetShift, casNetWorth, CAS_NET_V } from "../shared/bank/core.js";
 import { casAchCheck, casCultureFund, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casBorrow, casRelief, casLoanTakeNotes, casSignWeekChips, casTaskChips, casSetTitle, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
 import { casCfMark, casCfStart, casCfView } from "../shared/casino/cashflow.js";
 import { casNetMark, casNetView } from "../shared/bank/net_hist.js";
@@ -102,6 +102,7 @@ const houseRef = () => db().doc("casinoHouse/main");
 const legacyRef = email => db().doc(`casinoLegacy/${email}`);
 const saveRef = uid => db().doc(`saves/${uid}`);
 const parse = s => (s.exists ? JSON.parse(s.data().data) : null);
+const netChg = ctx => ({ v: CAS_NET_V, by: casNetShift(ctx.w, ctx.house) }); // 淨值算法換版（決定 0214）：總值走勢要不要重新開始
 const put = (tx, ref, obj) => tx.set(ref, { data: JSON.stringify(obj), updatedAt: FieldValue.serverTimestamp() });
 const emailOf = req => String((req.auth && req.auth.token && req.auth.token.email) || "").toLowerCase();
 
@@ -215,7 +216,7 @@ export async function playCore(me, email, opts, fn) {
         put(tx, walletRef(a.uid), ow);
         if (ow.cp && ow.cp.lead) { tx.set(db().doc(`copyLeads/${a.uid}`), casCopySnap(ow, ctx.house, a.nick || "", day)); }
       }
-      casNetMark(ctx.w, casNetWorth(ctx.w, ctx.house), day); // 今天的淨值（投資首頁，12-20）：寫之前照最後的樣子記
+      casNetMark(ctx.w, casNetWorth(ctx.w, ctx.house), day, netChg(ctx)); // 今天的淨值（投資首頁，12-20）：寫之前照最後的樣子記
       put(tx, walletRef(me.uid), ctx.w);
       put(tx, houseRef(), ctx.house);
       if (ctx.roundDirty || !rs.exists) { if (ctx.round) put(tx, roundRef(me.uid), ctx.round); }
@@ -332,7 +333,7 @@ export const shape = (ctx, extra) => {
   hall.fxa = casFxaView(ctx.w, ctx.house, ctx.day, ctx.t); // 外資帳戶（決定 0177）；開關關著是 null
   hall.gs = gsView(ctx.w, ctx.house, ctx.day, ctx.t); // 世界集團的股票：價格、指數、我的持股（決定 0121）
   hall.cashflow = casCfView(ctx.w, ctx.day); // 金流帳本（12-11）：這個人自己的收支
-  hall.netHist = casNetView(ctx.w, hall.net, ctx.day); // 每天的淨值（投資首頁，12-20）
+  hall.netHist = casNetView(ctx.w, hall.net, ctx.day, netChg(ctx)); // 每天的淨值（投資首頁，12-20）
   hall.flow = casFlowHub(ctx.house, ctx.day); // 金流頁籤（11-17）：今天 05:00 起各條線的流量
   if (hall && hall.stocks) Object.assign(hall.stocks, { lev: lev.lev, positions: lev.positions, credit: lev.credit, trades: lev.trades, levCap: lev.levCap });
   return Object.assign({ ok: true, wallet: casWalletView(ctx.w, ctx.day, ctx.house), wk: casWkView(ctx.w, ctx.day), wkNew: sync.newItems, wkDone: sync.completed,

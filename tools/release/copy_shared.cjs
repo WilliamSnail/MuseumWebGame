@@ -95,6 +95,19 @@ function dayData() {
   return out;
 }
 fs.writeFileSync(path.join(to, "day_data.js"), "// copy_shared.cjs 產生的，不要改。content/weeks 每天的館訊（board）和現實消息（real），依日期查（給 Discord 的 /pepe-今日活動）\nexport const DAY_DATA = " + JSON.stringify(dayData()) + ";\n");
+// 地下收藏庫（決定 0207、0211）：每天的場景（dN.json 的 cellarScene）和這週慢慢變的那樣東西（week.json 的 cellarWeek），給一起下去用。
+// 伺服器只開得了「今天」那一場（functions/coop/board.js），還沒到的日子開不了。沒寫的日子不佔位子；一場約 3 KB
+function cellarData() {
+  const dir = path.join(ROOT, "content", "weeks"), out = { days: {}, weeks: {} }, read = f => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { if (fs.existsSync(f)) console.error("地下的場景：讀不出來", f, e.message); return null; } };
+  if (!fs.existsSync(dir)) return out;
+  for (const name of fs.readdirSync(dir).sort()) {
+    if (!/^\d{4}-W\d{2}$/.test(name)) continue;
+    const wk = read(path.join(dir, name, "week.json")); if (!wk) continue; if (wk.cellarWeek) out.weeks[name] = wk.cellarWeek;
+    for (let n = 1; n <= 7; n++) { const d = read(path.join(dir, name, "d" + n + ".json")); if (d && /^\d{4}-\d{2}-\d{2}$/.test(d.date || "") && (d.cellarScene || wk.cellarWeek)) out.days[d.date] = Object.assign({ week: name, n }, d.cellarScene ? { scene: d.cellarScene } : {}); }
+  }
+  return out;
+}
+fs.writeFileSync(path.join(to, "cellar_day_data.js"), "// copy_shared.cjs 產生的，不要改。content/weeks 每天的地下場景（cellarScene）、每週那樣東西（cellarWeek），給一起下去用\nexport const CELLAR_DATA = " + JSON.stringify(cellarData()) + ";\n");
 // 已知世界的經濟（11-14）：content/world/economy.json 的 gdp（台灣最新一季 GDP 年增率），每日排劇情的排程更新，給景氣指數的外部景氣用（shared/casino/gdp.js 的 casGdpExt）。
 function economyData() {
   const f = path.join(ROOT, "content", "world", "economy.json");

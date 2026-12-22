@@ -15,5 +15,11 @@ T("說明裡的資料形狀、短的例子不擋", () => {
   assert.strictEqual(swallowed("x = 1; // 純中文說明，後面沒有程式"), null);
 });
 T("現在的 repo 沒有被吃掉的程式", () => { const bad = scanRepo(); assert.deepStrictEqual(bad, []); });
+{ // 被吃掉的程式裡面又有中文字（12-22：crate_check 的「走路每秒幾格」一直沒檢查）
+  const { swallowed: sw } = require("../../tools/check/comment_swallow.cjs");
+  assert.ok(sw('  let fps = 0; // 量三次取最好的，會忽高忽低 await B.send("x", { rate: 1 }); say("慢 4 倍時走路", fps);'));
+  assert.ok(sw('  a(); // 說明到這裡 const b = f("中文"); go(b);'));
+  assert.strictEqual(sw("  a(); // 等 await 的那一步好了再往下，if 沒過就算了"), null);
+}
 console.log(`${pass} passed, ${fail} failed（行尾註解吃掉程式）`);
 process.exit(fail ? 1 : 0);
