@@ -40,7 +40,7 @@ function draw(G, sc) {
 function skeleton(G, o) {
   const floor = +o.floor || 1, used = recentBases(), all = Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === floor), list = all.length ? all : Object.keys(G.SCENE_MAPS);
   const base = o.base || list.slice().sort((a, b) => used.lastIndexOf(a) - used.lastIndexOf(b))[0], m = G.SCENE_MAPS[base]; if (!m) throw new Error(`沒有「${base}」這張底圖；npm run scene -- rooms 看有哪些`);
-  const lit = p => m.lamps.some(l => Math.abs(l[0] - p[0]) + Math.abs(l[1] - p[1]) <= G.NUM.cellarBoard.lampLight), t = n => `${TODO}（${n} 字內）`, id = o.day ? "s-" + o.day.toLowerCase().replace("/", "-") : "s-new", bright = m.puts.find(lit) || m.lamps[0], hard = m.puts.find(p => p !== bright);
+  const lit = p => m.lamps.some(l => Math.abs(l[0] - p[0]) + Math.abs(l[1] - p[1]) <= G.NUM.cellarBoard.lampLight), t = n => `${TODO}（${n} 字內）`, id = o.day ? "s-" + o.day.toLowerCase().split("/").join("-") : "s-new", bright = m.puts.find(lit) || m.lamps[0], hard = m.puts.find(p => p !== bright);
   const st = o.day ? storyOf(o.day) : null, musts = st && st.must.length ? st.must : null; if (musts && musts.length >= G.SCENE_LIMIT.mustFull && !o.kind) o.kind = "walk"; // 主線的字多的那天，不跟玩法搶
   if (o.kind === "walk") return { id, floor, title: TODO, hint: `去 B${floor} ${TODO}`, line: TODO, base, goalAt: "place", must: musts ? musts.map((x, i) => (i ? { text: x, on: "place" } : { text: x })) : [{ text: t(50) }, { text: t(50), on: "place" }], open: t(30), end: t(30), put: [{ id: "place", look: TODO, at: lit(m.goal) ? m.goal : bright, text: t(30) }], ways: [], reward: { insp: 2 } };
   const foe = o.foe || Object.keys(G.BD_FOES).find(k => k[1] === String(floor)); if (!G.BD_FOES[foe]) throw new Error(`沒有「${foe}」這隻怪物`);
