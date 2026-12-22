@@ -2,7 +2,8 @@
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;
-const T = (name, fn) => { try { fn(load()); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
+const T = (name, fn) => { try { const G = load(); G.NUM.ui = Object.assign({}, G.NUM.ui, { crate: false }); fn(G); pass++; } // 先當新的地下還沒打開（舊的效果），要看新的那條自己打開
+ catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
 const mk = pick => ({ pick: Object.assign({ 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "沒有", 姿勢: "站著" }, pick), perfect: false });
 
 T("巫師帽、觸手帽、紳士帽、倒立的數字，就是 teamPower、memberPower 實際加的", G => {
