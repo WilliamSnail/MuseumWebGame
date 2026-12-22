@@ -1,0 +1,60 @@
+// 地下收藏庫（單人）的自動玩家：只透過畫面上的隊員卡、點格子、動作鈕、結束回合玩。要先開 dev server。
+//   node tools/check/crate_bot.cjs --port 5173 [--ways push,find,talk] [--times 3] [--flat] [--size 375x740] [--out 資料夾]
+// 每場印出：按了幾下、哪個動作按幾次、卡住幾次、回合、輸贏、理智、血。兩個人以上的用 crate_party.cjs。
+const fs = require("fs"), path = require("path"), os = require("os");
+const { open, sleep } = require("./crate_check.cjs");
+const val = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
+const PORT = val("--port", "5173"), [W, H] = val("--size", "375x740").split("x").map(Number), OUT = val("--out", path.join(os.tmpdir(), "crate_shots"));
+fs.mkdirSync(OUT, { recursive: true });
+const ROOT = path.resolve(__dirname, "..", "..").split(path.sep).join("/"), WAYS = val("--ways", "push,find,talk"), TIMES = +val("--times", 1), flat = process.argv.includes("--flat") ? "flat" : "";
+const BOT = `window.__bot=async way=>{
+const R=await import('/@fs/${ROOT}/shared/cellar/board.js');
+const w=ms=>new Promise(r=>setTimeout(r,ms)),$=q=>document.querySelector(q),st={way,clicks:0,acts:{},stuck:0,walkFail:0,rounds:0,why:{}};
+const B=()=>window.__board,S=()=>B().s,over=()=>!!$('.crate-card')&&!$('.crate-veil').hidden;
+const idle=async()=>{for(let i=0;i<150&&B()&&B().busy;i++)await w(100);if(B()&&B().busy)st.stuck++};
+const click=async el=>{el.click();st.clicks++;await w(60);await idle()};
+const get=id=>S().units.find(u=>u.id===id&&!u.gone);
+const boss=()=>S().units.find(u=>u.id==='boss');
+const cards=()=>[...document.querySelectorAll('.crate-mate')];
+const select=async id=>{const ids=R.bdUs(S()).map(u=>u.id);const c=cards()[ids.indexOf(id)];if(c)await click(c)};
+const walk=async(id,score)=>{const u=get(id);if(!u||over())return;if(S().mode==='turn'&&u.moved)return;const D=R.bdDanger(S()),cells=R.bdReach(S(),u).concat([{x:u.x,y:u.y,c:0}]);
+ const best=cells.map(q=>[score(q)+D.filter(d=>d.x===q.x&&d.y===q.y).reduce((a,d)=>a+(d.n==null?2:d.n+d.san),0)*(id==='you'?30:6)+q.c*.05,q]).sort((a,b)=>a[0]-b[0])[0][1];
+ if(best.x===u.x&&best.y===u.y)return;B().tap(best.x,best.y);st.clicks++;await w(150);await idle();const n=get(id);if(n&&(n.x!==best.x||n.y!==best.y))st.walkFail++};
+const press=async k=>{const b=document.querySelector('.crate-acts button.k-'+k+':not(.no)');if(!b||over())return false;st.acts[k]=(st.acts[k]||0)+1;await click(b);return true};
+const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+for(let i=0;i<60&&!over();i++){
+ await idle();if(over())break;const turn=S().mode==='turn';if(turn)st.rounds=S().round;
+ const tag=S().things.find(t=>t.id==='tag'),crates=R.bdFoes(S()).filter(f=>f.minion||f.id!=='boss');
+ for(const id of R.bdUs(S()).map(u=>u.id)){if(over())break;let u=get(id);if(!u||u.down)continue;await select(id);const b=boss();if(!b||b.quiet)break;
+  let target=b,want=1;
+  if(way==='push'&&id==='you'){want=3}
+  if(way==='find'){const holder=tag&&tag.held;if(!holder){if(id==='p1'){target=tag;want=0}else{want=3}}else if(holder!==id){want=crates.length&&id!=='you'?1:3;if(crates[0]&&id!=='you')target=crates[0]}}
+  if(way==='talk'){if(id==='you'){want=b.known?2:3}else if(crates[0]){target=crates[0]}else want=2}
+  await walk(id,q=>Math.abs(dist(q,target)-want)*10);u=get(id);if(!u||over())continue;
+  await press('help');
+  if(way==='find'&&tag&&tag.held===id){await press('use')}
+  if(way==='talk'){if(id==='you'){if(!b.known){R.bdMain(S()).length&&await press('look')}else await press('talk')}else{await press('calm')}}
+  if(id!=='you'&&!(way==='find'&&tag&&tag.held===id)){if(way==='push'){if(!await press('big'))await press('push')}else if(crates.length)await press('push')}
+  await press('cheer');if(way==='push')await press('shove');
+ }
+ if(over())break;
+ if(S().mode==='turn'){const e=$('.crate-end');await click(e);if(e.classList.contains('sure')||/再按|確定/.test(e.textContent))await click(e);await idle()}
+ else await walk('you',q=>Math.abs(dist(q,way==='find'&&tag&&!tag.held?tag:boss())-(way==='talk'?3:way==='find'?0:1))*10+i*0);
+}
+await w(600);st.over=S().over;st.how=S().how;st.round=S().round;st.san=S().players[0].san;st.hp=R.bdUs(S()).map(u=>u.hp+(u.down?'倒':''));st.bossHp=boss()&&boss().hp;st.title=$('.crate-card h2')&&$('.crate-card h2').textContent;return st};`;
+(async () => {
+  for (const way of WAYS.split(",")) for (let g = 0; g < TIMES; g++) {
+    let B;
+    try {
+      B = await open(`http://localhost:${PORT}/?x=1${flat ? "&flat=1" : ""}#crate:board`, W, H);
+      if (!(await B.until("window.__board && !__board.busy", 30000))) throw new Error("進不了場景 " + B.errs[0]);
+      await B.run("document.body.classList.add('orient-skip')"); await sleep(300);
+      await B.run(BOT + "1");
+      const r = await B.run(`__bot('${way}').catch(e=>({err:String(e&&e.stack||e)}))`);
+      await B.shot(path.join(OUT, `bot_${W}_${way}${g}${flat}.png`));
+      console.log(`${W}x${H}`, flat || "3d", JSON.stringify(r), B.errs.length ? "錯誤:" + B.errs[0].slice(0, 200) : "");
+    } catch (e) { console.log(way, "壞了", e.message.slice(0, 300)); }
+    finally { if (B) B.close(); await sleep(500); }
+  }
+  process.exit(0);
+})();

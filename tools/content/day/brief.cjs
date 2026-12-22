@@ -95,7 +95,7 @@ function briefText({ ledger, G, date, p, ticRows = [], reads = {}, due = "" }) {
     const rooms = asList(sc.must).concat(asList(sc.add)).filter(m => m && m.where === "房間").length;
     if (rooms > 3) B(`    （房間有 ${rooms} 句，分成 ${Math.ceil(rooms / 3)} 間，day:new 的骨架已經分好）`);
     asList(sc.san).forEach(m => B(`    理智（${m.where}）：${m.spec}　${m.why || ""}`));
-    B(`  地下（決定 0207）：今天的「房間」必寫句可以放進地下的場景 cellarScene。骨架：npm run scene -- new --day ${date ? G.isoWeek(date) : "週"}/d${n} --floor 1 --out 檔。新的地下還沒打開以前，adds 的房間照舊要寫`);
+    B(`  地下（決定 0207）：今天的「房間」必寫句可以放進地下的場景 cellarScene。骨架：npm run scene -- new --day ${date ? G.isoWeek(date) : "週"}/d${n} --floor 1 --out 檔。等 B1 試寫三天審過再寫 cellarScene；adds 的房間照舊要寫，新的地下入口會列出來`);
     if (sc.free) freeLines(sc.free).forEach((t, i) => B(i ? `    ${t}` : `  你補的：${t}`));
     outs.forEach(e => {
       B(e.where === "市場" ? `  館外今天（算在 market 3 則裡；原樣放，不解釋，書和任務不用再講）：title「${e.title}」，tone 用 flat，line：` : `  館外今天（放在${e.where}${e.title || ""}；原樣放，不解釋）：`);

@@ -278,6 +278,7 @@ export function openParty(pid) {
 // ---------- 伺服器送來的通知 ----------
 // 隊伍有變：開著這一隊的框就跳提示；沒開著，先確認隊伍還在、自己還是隊員才打開（離線時累積的舊通知、已經解散的隊伍都不理）
 async function partyNotice(m) {
+  if (m.dropped) { if (UI.screen !== "crate") noticeCard({ text: "你離線太久，隊伍先走了。" }); return; } // 還開著地下那頁的人，那邊自己會說
   dropOutgoing(m.iid);
   const hookOpen = Object.values(PARTY_HOOKS).find(k => k.isOpen(m.pid));
   if (hookOpen) { hookOpen.say(m); return; } // 別種隊伍的框開著這一隊：它自己提示
