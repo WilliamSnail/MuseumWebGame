@@ -18,6 +18,10 @@ T("四種寫法都認得", () => {
   }
 });
 T("長得像的字不算", () => assert.deepStrictEqual(deviceErrors(ledger("2027-W07", "八下午的事。", "你的字典多了很多灰。", "敲了九下。")), []));
+T("稱呼不算，真的在敲還是算", () => {
+  assert.deepStrictEqual(deviceErrors(ledger("2027-W07", "敲八下的那位下樓了。", "寫著你的名字。")), []);
+  assert.strictEqual(deviceErrors(ledger("2027-W07", "敲八下的那位敲了八下。", "寫著你的名字。")).length, 1);
+});
 T("起擋的週以前不管", () => assert.deepStrictEqual(deviceErrors(ledger("2027-W05", "敲了八下。", "多了一隻。")), []));
 T("沒有劇本、壞資料不丟錯", () => {
   assert.deepStrictEqual(deviceErrors({}), []);
