@@ -11,7 +11,7 @@ const { open, sleep } = require("./crate_check.cjs");
 
 const J = JSON.stringify;
 const IN = "window.__board&&!__board.busy&&!!document.querySelector('.crate-scene')";
-const SEE = `({scene:!!document.querySelector('.crate-scene'),home:!!document.querySelector('.crate-people'),busy:!!(window.__board&&__board.busy),card:(document.querySelector('.crate-veil:not([hidden]) h2')||{}).textContent||'',mates:[...document.querySelectorAll('.crate-matec')].map(e=>e.textContent),hint:(document.querySelector('.crate-hint')||{}).textContent||'',end:(document.querySelector('.crate-end')||{}).textContent||'',notes:[...document.querySelectorAll('.note,.toast,.inv-note,[class*=note]')].map(e=>e.textContent).filter(Boolean).slice(-3)})`;
+const SEE = `({scene:!!document.querySelector('.crate-scene'),home:!!document.querySelector('.crate-seats,.crate-people'),busy:!!(window.__board&&__board.busy),card:(document.querySelector('.crate-veil:not([hidden]) h2')||{}).textContent||'',mates:[...document.querySelectorAll('.crate-matec')].map(e=>e.textContent),hint:(document.querySelector('.crate-hint')||{}).textContent||'',end:(document.querySelector('.crate-end')||{}).textContent||'',notes:[...document.querySelectorAll('.note,.toast,.inv-note,[class*=note]')].map(e=>e.textContent).filter(Boolean).slice(-3)})`;
 
 function helpers(c) {
   const { line, ids } = c, see = b => b.run(SEE), st = b => b.run("window.__board?JSON.stringify(__board.s):''").then(x => (x ? JSON.parse(x) : null));
