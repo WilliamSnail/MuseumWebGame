@@ -13,6 +13,7 @@ const KEY = "pm4_crate";
 let straight = false; // 這次是從 ?crate 的網址進來的：按「地下」直接到新的（翊文 12-22 在電腦上看到的還是舊的：「桌面的介面還沒改嗎?」）
 try { const q = new URLSearchParams(location.search); if (q.has("crate")) { if (q.get("crate") === "off") localStorage.removeItem(KEY); else { localStorage.setItem(KEY, "1"); straight = true; } } } catch (e) { /* 沒有 localStorage 就只看 NUM */ }
 const open = () => { try { return !!(NUM.ui && NUM.ui.crate) || localStorage.getItem(KEY) === "1"; } catch (e) { return !!(NUM.ui && NUM.ui.crate); } };
+const leaveCrate = () => go(NUM.ui && NUM.ui.crate ? "lobby" : "cellar", {}, { action: false }); // 正式打開以後，舊的頁面只剩卡片房間
 HIDE_CHROME.push("crate"); // 頁首和下面的大選單收起來，地圖的格子才夠大
 ADDONS.crateOpen = open; // 手作坊的說明先換成新的地下（ui_rooms_main.js 的 cellarFxBox）
 ADDONS.crateTry = () => { if (straight && open()) { straight = false; setTimeout(() => { if (UI.screen === "cellar") go("crate", {}, { action: false }); }, 0); } return open() ? btn("新的地下收藏庫（試玩）", () => go("crate", {}, { action: false }), "primary big crate-try") : null; }; // 只帶壹次：從新的出來以後，看得到舊的
@@ -21,8 +22,8 @@ SCREENS.crate = (root, params = {}) => {
   root.classList.add("crate-screen"); if (live) { root.append(live.box); return; }
   const me = live = { box: h("div", { class: "crate-box" }, h("p", { class: "crate-wait" }, "點燈中…")), close: null, left: false }; root.append(me.box);
   const pid = UI.cratePid; UI.cratePid = null; UI.cleanup.push(() => { me.left = true; if (live === me) live = null; setCellarSnd(null, "room"); if (me.close) me.close(); });
-  import("./crate_ui.js").then(m => { if (me.left) return null; me.box.replaceChildren(); return m.mountCrate(me.box, { trial: !(NUM.ui && NUM.ui.crate), pid, at: params.floor ? params : null, onExit: () => go("cellar", {}, { action: false }) }); }).then(f => { if (!f) return; me.close = f.close; me.join = f.join; me.pid = f.pid; if (me.next) f.join(me.next); if (me.left) f.close(); })
-    .catch(async err => { console.error(err); const old = await isOldBuild(); if (me.left) return; const back = btn("回去", () => go("cellar", {}, { action: false }), old ? "ghost" : undefined);
+  import("./crate_ui.js").then(m => { if (me.left) return null; me.box.replaceChildren(); return m.mountCrate(me.box, { trial: !(NUM.ui && NUM.ui.crate), pid, at: params.floor ? params : null, onExit: leaveCrate, onRoom: () => go("cellar", {}, { action: false }) }); }).then(f => { if (!f) return; me.close = f.close; me.join = f.join; me.pid = f.pid; if (me.next) f.join(me.next); if (me.left) f.close(); })
+    .catch(async err => { console.error(err); const old = await isOldBuild(); if (me.left) return; const back = btn("回去", leaveCrate, old ? "ghost" : undefined);
       me.box.replaceChildren(h("p", { class: "crate-wait" }, old ? "館裡剛更新過，重新整理就進得去。存檔不會不見。" : "地下收藏庫打不開。檢查壹下網路，再試壹次。", old ? btn("重新整理", reloadApp, "primary") : btn("再試壹次", () => go("crate", params, { action: false }), "primary"), back)); });
 };
 // ---------- 壹起下去（翊文 12-22）：答應邀請、有人加入、重新整理回來，都進同壹頁 ----------
