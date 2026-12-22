@@ -63,12 +63,24 @@ export const tileTex = img => texOf(canvasOf(512, 512, g => { if (img) g.drawIma
 export function planks(seed, base, alt) {
   return texOf(canvasOf(256, 256, g => { const r = seeded(seed); g.fillStyle = base; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 4; i++) { g.globalAlpha = 0.12 + r() * 0.3; g.fillStyle = alt; g.fillRect(0, i * 64, 256, 62); g.globalAlpha = 0.6; g.fillStyle = "#150c08"; g.fillRect(0, i * 64, 256, 3); g.fillRect(30 + r() * 190, i * 64, 3, 64); } g.globalAlpha = 0.14; for (let i = 0; i < 60; i++) g.fillRect(r() * 256, r() * 256, 16 + r() * 60, 1.5); }), true);
 }
+// 打過蠟的地板：深蜜色的長木條，上面斜斜的反光。白布：摺痕；hang ＝垂下來那片，下緣是波浪
+export const waxCanvas = () => canvasOf(128, 128, g => {
+  g.fillStyle = "#a8662a"; g.fillRect(0, 0, 128, 128); g.fillStyle = "#8a4f1e"; for (let i = 1; i < 4; i++) g.fillRect(0, i * 32 - 1, 128, 2);
+  for (const [x, w, a] of [[8, 26, 0.6], [44, 9, 0.42], [92, 16, 0.34]]) { const r = g.createLinearGradient(x, 0, x + w, 0); r.addColorStop(0, "#fff3cf00"); r.addColorStop(0.5, `rgba(255,243,207,${a})`); r.addColorStop(1, "#fff3cf00"); g.save(); g.transform(1, 0, -0.45, 1, 40, 0); g.fillStyle = r; g.fillRect(x, 0, w, 128); g.restore(); }
+  g.strokeStyle = "#ffe2a4"; g.lineWidth = 3; g.strokeRect(1.5, 1.5, 125, 125);
+});
+export const clothCanvas = hang => canvasOf(128, 128, g => {
+  g.beginPath(); if (hang) { g.moveTo(0, 0); g.lineTo(128, 0); g.lineTo(128, 112); for (let x = 128; x > 0; x -= 32) g.quadraticCurveTo(x - 16, 132, x - 32, 112); g.closePath(); g.clip(); }
+  g.fillStyle = hang ? "#e4dfd2" : "#f3efe4"; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 5; i++) { const x = 14 + i * 26, r = g.createLinearGradient(x - 9, 0, x + 9, 0); r.addColorStop(0, "#8d88a000"); r.addColorStop(0.5, hang ? "#8d88a0aa" : "#8d88a055"); r.addColorStop(1, "#8d88a000"); g.fillStyle = r; g.fillRect(x - 9, 0, 18, 128); }
+  if (hang) { g.fillStyle = "#fffdf6"; g.fillRect(0, 0, 128, 9); }
+});
 // 紙板立牌的圖：從圖裡切壹格（i／n），底部對齊，外面描壹圈奶油色的紙邊。flat ＝全黑的影子（還沒去過的層）
-export function paperCanvas(img, { i = 0, n = 1, edge = 5, flat = null, size = 256 } = {}) {
+export function paperCanvas(img, { i = 0, n = 1, edge = 1.2, flat = null, size = 256 } = {}) {
   return canvasOf(size, size, g => {
     if (!img) { g.fillStyle = "#c9b38a"; g.fillRect(size * 0.2, size * 0.25, size * 0.6, size * 0.75); return; }
     const sw = img.width / n, k = Math.min((size - edge * 2 - 4) / sw, (size - edge - 6) / img.height), w = sw * k, h = img.height * k, dx = (size - w) / 2, dy = size - h - 2, put = (x, y) => g.drawImage(img, sw * i, 0, sw, img.height, dx + x, dy + y, w, h);
-    if (edge && !flat) { g.filter = "brightness(0) invert(1) sepia(.35)"; for (let a = 0; a < 12; a++) put(Math.cos(a * Math.PI / 6) * edge, Math.sin(a * Math.PI / 6) * edge); g.filter = "none"; }
+    if (edge && !flat) { g.filter = "brightness(0) invert(.8) sepia(.4)"; g.globalAlpha = 0.5; for (let a = 0; a < 12; a++) put(Math.cos(a * Math.PI / 6) * edge, Math.sin(a * Math.PI / 6) * edge); g.filter = "none"; g.globalAlpha = 1; }
     put(0, 0); if (flat) { g.globalCompositeOperation = "source-in"; g.fillStyle = flat; g.fillRect(0, 0, size, size); }
   });
 }

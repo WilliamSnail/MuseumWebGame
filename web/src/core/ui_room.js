@@ -3,6 +3,7 @@
 //  書裡 [[字|動作]] 的動作表 BOOK_ACTIONS 在這裡，內容由 ui_rooms_main.js 加進來
 // ================================================================
 import { CORE_TOTAL, clampN, num } from "../../../shared/core/logic.js";
+import { pickText } from "../../../shared/story/choice.js";
 import { ADDONS, HIDE_CHROME, P, navTo, ptNode } from "./ui_core.js"; import { $$, UI, btn, h, icon, snd } from "./ui_dom.js";
 
 export const BOOK_ACTIONS = {};
@@ -49,7 +50,7 @@ export function bookReader(reader, title, pages, o = {}) {
   const draw = () => {
     const pg = pages[i], lock = pg && typeof pg === "object" && pg.locked; // 禁書的附頁（最後壹頁）：還沒拿到那件掉落就灰著、翻不開
     page.classList.toggle("locked", !!lock);
-    page.replaceChildren(...(lock ? [h("p", { class: "page-lock-t" }, icon("lock"), " ", pg.text)] : String(pg).split("\n").map(l => bookLine(l))));
+    page.replaceChildren(...(lock ? [h("p", { class: "page-lock-t" }, icon("lock"), " ", pg.text)] : String(pickText(P, pg)).split("\n").map(l => bookLine(l))));
     if (o.aside && i === (o.asideAt != null ? o.asideAt : pages.length - 1)) page.append(h("p", { class: "pl-aside" }, ptNode(o.aside)));
     count.textContent = `${i + 1}／${pages.length}`;
     prev.disabled = i === 0;

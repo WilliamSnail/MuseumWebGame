@@ -159,6 +159,7 @@ T("重造的地下（board）：壹個人也能開、最多四個，旅客也佔
   assert.ok(G.partyPick(p, "a", ["1", "2", "3"]).ok); assert.strictEqual(G.partyPick(p, "a", ["1", "2", "3", "4"]).ok, false);
   assert.ok(G.partyBag(p, "a", ["cocoa", "cocoa", "crib", 5, "x", "y"]).ok); assert.deepStrictEqual(Array.from(p.members.a.bag), ["cocoa", "crib", "x"]);
   G.partyReady(p, "a", true); assert.ok(G.canStartParty(p, "a").ok);
+  assert.ok(G.partyPick(p, "a", ["1", "2", "3"]).ok); assert.strictEqual(p.members.a.ready, true, "重送壹樣的隊員，準備好不能被取消"); G.partyPick(p, "a", ["1", "2"]); assert.strictEqual(p.members.a.ready, false); G.partyReady(p, "a", true);
   ["n1", "n2"].forEach(n => assert.ok(G.partyNpcAdd(p, "a", { npc: n, name: n }, 3).ok)); assert.strictEqual(p.members.a.ready, false);
   assert.ok(G.partyJoin(p, "b", "乙", 2).ok); assert.strictEqual(G.partyJoin(p, "c", "丙", 3).ok, false);
   const q = G.fixParty(JSON.parse(JSON.stringify(p))); assert.deepStrictEqual(Array.from(q.members.b.bag), []); // 空的陣列存進 Realtime Database 會不見

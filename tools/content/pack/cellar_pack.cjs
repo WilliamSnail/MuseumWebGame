@@ -7,8 +7,15 @@ function maps(dir = path.join(ROOT, "content", "cellar", "maps")) {
   for (const f of fs.readdirSync(dir).sort()) { if (!f.endsWith(".json")) continue; const o = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); if (o.id + ".json" !== f) throw new Error(`${f} 的 id 要跟檔名一樣`); out[o.id] = Object.fromEntries(KEYS.filter(k => o[k] !== undefined).map(k => [k, o[k]])); }
   return out;
 }
-const HEAD = "// tools/content/pack/cellar_pack.cjs 產生的，不要改（改 content/cellar/maps/*.json，再跑 node tools/content/pack/cellar_pack.cjs）。\n// 地下收藏庫的常設房：map 用字畫（. 地　~ 水　# 柱子），欄位說明在 content/cellar/README.md。\n";
+const HEAD = "// tools/content/pack/cellar_pack.cjs 產生的，不要改（改 content/cellar/maps/*.json，再跑 node tools/content/pack/cellar_pack.cjs）。\n// 地下收藏庫的常設房：map 用字畫（. 地　~ 水　# 柱子　= 打過蠟　% 白布），欄位說明在 content/cellar/README.md。\n";
 const source = m => HEAD + "export const SCENE_MAPS = " + JSON.stringify(m) + ";\n";
-function write() { const f = path.join(ROOT, "shared", "cellar", "scene_maps.js"), s = source(maps()); if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== s) fs.writeFileSync(f, s); return f; }
-module.exports = { maps, source, write };
+// 常設場景（content/cellar/scenes/*.json，壹場一檔）：寫在哪張底圖上，輪到那張的那壹週就開這場（shared/cellar/scene.js 的 scBases）
+function scenes(dir = path.join(ROOT, "content", "cellar", "scenes")) {
+  const out = {}; if (!fs.existsSync(dir)) return out;
+  for (const f of fs.readdirSync(dir).sort()) { if (!f.endsWith(".json")) continue; const o = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); if (o.id + ".json" !== f) throw new Error(`${f} 的 id 要跟檔名一樣`); out[o.id] = o; } return out;
+}
+const poolSource = m => "// tools/content/pack/cellar_pack.cjs 產生的，不要改（改 content/cellar/scenes/*.json，再跑 node tools/content/pack/cellar_pack.cjs）。\nexport const SCENE_POOL = " + JSON.stringify(m) + ";\n";
+const put = (f, s) => { if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== s) fs.writeFileSync(f, s); return f; };
+function write() { put(path.join(ROOT, "shared", "cellar", "scene_pool.js"), poolSource(scenes())); const f = path.join(ROOT, "shared", "cellar", "scene_maps.js"), s = source(maps()); if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== s) fs.writeFileSync(f, s); return f; }
+module.exports = { maps, scenes, source, poolSource, write };
 if (require.main === module) console.log("寫好了", write());

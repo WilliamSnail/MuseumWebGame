@@ -31,7 +31,7 @@ async function setupUser(set, nick, extra) {
     for (const k of ["pepes", "sanity", "insp", "hall", "seed"]) if (arg(k)) a.push(`--${k}`, arg(k));
     const r = spawnSync(process.execPath, [path.join(__dirname, "qa_seed_save.cjs"), ...a], { encoding: "utf8" });
     process.stdout.write(r.stdout + r.stderr);
-    if (r.status) process.exit(r.status);
+    if (r.status) throw new Error(`存檔放不進去（${nick}）`);
   }
   if (!has("no-wallet")) { await ensureWallet(set, u, nick, extra); console.log(`錢包文件建好了（熟識度已清空${extra.length ? "；" + extra.join("、") : ""}）。`); }
 }
@@ -39,7 +39,8 @@ async function main() {
   const set = Number(arg("set", 8)), nicks = String(arg("nick", "")).split(",").filter(Boolean);
   if (!nicks.length) throw new Error("用法：npm run qa:user -- --set 7 --nick 聊乙[,聊丙] [--pepes 12] [--chips 50000000] [--born 2026-01-01] [--no-save] [--no-wallet]");
   const extra = walletPairs(arg("chips"), arg("born"));
-  for (const nick of nicks) await setupUser(set, nick, extra);
+  // 模擬器剛開好、電腦又忙的時候，頭幾次連線會斷（ECONNRESET）：等一下再試，最多四次（12-22）
+  for (const nick of nicks) for (let k = 0; ; k++) { try { await setupUser(set, nick, extra); break; } catch (e) { if (k >= 3) throw e; console.log(`（${nick}：${e.message}，等一下再試）`); await new Promise(r => setTimeout(r, 4000)); } }
 }
 module.exports = { walletPairs };
 if (require.main === module) main().catch(e => { console.error("✗", e.message); process.exit(1); });

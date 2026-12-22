@@ -11,5 +11,13 @@ T("照那天的劇情：必寫句照抄進去、多的那天變成只走過去�
   const led = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "story", "帳本.json"), "utf8")).extend.weeks, days = Object.keys(led).flatMap(w => ["d1", "d2", "d3", "d4", "d5", "d6", "d7"].map(d => w + "/" + d)).filter(d => (S.storyOf(d) || { must: [] }).must.length);
   assert.ok(days.length > 5); for (const day of days) { const st = S.storyOf(day), sk = S.skeleton(G, { day, floor: 1 }); assert.deepStrictEqual(S.mustMissing(sk, day), []); assert.strictEqual(sk.ways.length === 0, st.must.length >= G.SCENE_LIMIT.mustFull, day); sk.must.pop(); assert.strictEqual(S.mustMissing(sk, day).length, 1); }
 });
-T("最近用過的底圖會避開", () => { const dir = require("../tmp_dir.cjs").tmpDir("scn-"); fs.mkdirSync(path.join(dir, "2026-W53")); fs.writeFileSync(path.join(dir, "2026-W53", "d1.json"), JSON.stringify({ scene: { base: "b1-pipes" } })); assert.deepStrictEqual(S.recentBases(14, dir), ["b1-pipes"]); fs.rmSync(dir, { recursive: true, force: true }); });
+T("舊的二十間房間都轉得成底稿：把待寫填上就過檢查（過法太像的會說），舊的字不會不見", () => {
+  const ids = G.CELLAR.flatMap(f => f.rooms.map(r => r.id)); assert.ok(ids.length >= 20); let clean = 0;
+  for (const id of ids) { const { sc, old } = S.fromRoom(G, id), r = G.CELLAR.flatMap(f => f.rooms).find(x => x.id === id), all = JSON.stringify(sc) + old.join(""), alike = old.some(x => x.startsWith("過法太像"));
+    r.choices.forEach(c => assert.ok(all.includes(c.label.split("一").join("壹")), id + "「" + c.label + "」不見了")); assert.ok(S.todos(sc).length > 0);
+    const bad = JS(G.scCheck(fill(sc))); if (alike) assert.ok(bad.length, id + " 說太像，卻過了檢查"); else { assert.deepStrictEqual(bad, [], id); clean++; } }
+  assert.ok(clean >= ids.length / 2, "一半以上直接能用，現在 " + clean);
+  assert.throws(() => S.fromRoom(G, "zz"), /沒有「zz」/);
+});
+T("最近用過的底圖會避開", () => { const dir = require("../tmp_dir.cjs").tmpDir("scn-"); fs.mkdirSync(path.join(dir, "2026-W53")); fs.writeFileSync(path.join(dir, "2026-W53", "d1.json"), JSON.stringify({ cellarScene: { base: "b1-pipes" } })); assert.deepStrictEqual(S.recentBases(14, dir), ["b1-pipes"]); fs.rmSync(dir, { recursive: true, force: true }); });
 console.log(`地下的場景工具：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

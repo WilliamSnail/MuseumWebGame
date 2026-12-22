@@ -8,10 +8,12 @@ const { fixedLines } = require("./day_lib.cjs");
 const { load } = require("../../../test/load_shared.cjs");
 const { eventSlotOk } = require("../discord/announce.cjs");
 const { checkExtend } = require("./extend_check.cjs");
+const cellarDay = require("../scene/scene_day.cjs"); // 地下的場景、去地下找東西的任務
 const G = load();
 
 const ROOT = path.join(__dirname, "..", "..", "..");
 const WEEKS = path.join(ROOT, "content", "weeks");
+const { choiceRuns, choiceShape } = require("./choice_check.cjs");
 const { voteShape, voteMerge } = require("./vote_check.cjs"); // 照投票結果分版的內容
 const LEDGER = path.join(ROOT, "content", "story", "帳本.json");
 const SETTINGS = path.join(ROOT, "content", "schedule", "settings.json");
@@ -118,6 +120,8 @@ const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } c
 // files：readWeeks 的結果；ledger：帳本；settings：排程設定；today：台灣的今天（不給就照現在）
 // 內容有照投票結果分版的（tools/content/day/vote_check.cjs）：分版本身查壹次，其他檢查三個結果各跑壹遍
 function checkContent(args = {}) {
+  const picks = choiceShape(args.files || {}, G); // 照自己選過的換字（choice_check.cjs）：寫法查壹次，其他檢查每個版本各跑壹遍
+  if (picks.has) { const rs = choiceRuns(args.files, G).map(files => checkContent(Object.assign({}, args, { files }))), all = k => [...new Set(rs.flatMap(r => r[k]))]; return { errors: picks.errors.concat(all("errors")), warnings: all("warnings"), lib: G.storyLibrary(args.files) }; }
   const shape = voteShape(args.files || {}, G);
   if (!shape.has) return checkOnce(args);
   const runs = G.NUM.story.vote.options.map(vote => ({ vote, result: checkOnce(args, vote) }));
@@ -336,6 +340,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     if (t.kind === "read" && !ctx.books.has(t.book)) E(where, `book「${t.book}」不是這週${when === "daily" ? "到這天為止" : ""}的書`);
     if (t.kind === "spot" && !ctx.rooms.has(t.room)) E(where, `room「${t.room}」不是這週${when === "daily" ? "到這天為止" : ""}的房間`);
     if (t.kind === "cellar" && !isInt(t.floor, 1, when === "daily" ? 2 : 5)) E(where, `floor 要是 1～${when === "daily" ? 2 : 5}`);
+    if (t.kind === "fetch") cellarDay.fetchTask(G, t, ctx.day || {}, ctx.wk).bad.forEach(m => E(where, m));
     rewardOk(where + ".reward", t.reward);
     return K.min * (["make", "deliver", "fuse", "pillow", "hug"].includes(t.kind) ? n : t.kind === "cellar" ? (t.floor || 1) : 1);
   };
@@ -372,6 +377,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     const ids = (kind, id) => { if (typeof id !== "string" || !id) { E(where, `${kind} 要有 id`); return; } if (ctx.ids.has(id)) E(where, `id「${id}」這週用過了（書、任務、畫、房間的 id 一週裡不能重複）`); ctx.ids.add(id); };
     asList(d.adds).forEach((r, i) => { ids("房間", r && r.id); roomOk(`${where}.adds[${i}]`, r, ctx); if (r && r.id) ctx.rooms.add(r.id); });
     if (asList(d.adds).length > 2) E(where, "一天最多加 2 個房間");
+    { const c = cellarDay.dayScene(G, d, (/\d{4}-W\d{2}\/d[1-7]/.exec(where) || [""])[0]); c.bad.forEach(m => E(where, m)); c.warn.forEach(m => W(where, m)); if (asList(d.daily).filter(t => t && t.kind === "fetch").length > 1) E(where, "去地下找東西的任務一天最多一個"); }
     if (o.spare && asList(d.adds).length) E(where, "備用的一天不加房間（不影響主線）");
     // 主線章節書（kind main 的線，排程說明第二節第 3 點：週日「再多放壹本」）不算在每天 1～2 本裡，壹天最多壹本（11-16：W46 序章那本就是被這條擋掉沒放）
     const mainN = asList(d.books).filter(b => b && ctx.mainLine && ctx.mainLine.has(b.line)).length, otherN = asList(d.books).length - mainN;
@@ -545,7 +551,8 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
       allLines[l.id] = { name: l.name, kind: l.kind, where, week: o.fallback ? null : name, fallback: o.fallback ? name : null };
     });
     if (!weekLine.size) E(where + "/week.json", "lines 裡要有一條 kind 是 week 的（這週的線）");
-    const ctx = { lineIds, weekLine, mainLine, books: new Set(), rooms: new Set(), tasks: new Set(), ids: new Set(), scenes: new Set() };
+    cellarDay.weekCellar(G, wk, [1, 2, 3, 4, 5, 6, 7].map(n => pack.days[n] || {})).bad.forEach(m => E(where + "/week.json", m));
+    const ctx = { wk, lineIds, weekLine, mainLine, books: new Set(), rooms: new Set(), tasks: new Set(), ids: new Set(), scenes: new Set() };
     if (wk.anomaly != null) {
       text(where + "/week.json.anomaly.title", wk.anomaly.title, LIMITS.anomalyTitle);
       lines(where + "/week.json.anomaly.text", wk.anomaly.text, 1, 3, LIMITS.anomalyText);

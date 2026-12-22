@@ -25,6 +25,7 @@ import { titleName, titleText } from "../../../shared/core/titles.js";
 import { storyState } from "../../../shared/story/state.js";
 import { passBag } from "../../../shared/social/pass.js";
 import { chooseUnderstood } from "../../../shared/story/clues.js";
+import { pickText } from "../../../shared/story/choice.js";
 import { quietQueue, scrollBack, scrollMarks } from "./quiet_render.js";
 import { NET } from "./net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
 import { UI, h, $, $$, icon, cicon, btn, wait, holdFor, later, clearTimers, note, bankSay, snd, startChime, sndFile } from "./ui_dom.js"; // 12-05 拆到下層
@@ -51,7 +52,8 @@ export const FRIEND_ACTIONS = [];
 
 // 說明牌上的字：偏執發作時都寫「牠們在看你」，理智低時偶爾歪掉、錯字
 export const TYPO = { 佩: "珮", 的: "旳", 你: "妳", 是: "昰", 看: "着", 了: "子", 這: "这", 一: "－", 隻: "只", 心: "忄" };
-export function pt(text) {
+export function pt(raw) {
+  const text = pickText(P, raw); // 照自己選過的換字（shared/story/choice.js）；沒有版本的就是原來那句
   if (!P || isFree(P)) return text;
   if (P.bout && P.bout.i === 3) return "牠們在看你";
   if (P.sanity < 40 && Math.random() < 0.35) {
@@ -68,7 +70,7 @@ export function pt(text) {
 }
 export function ptNode(text, cls) {
   const s = pt(text);
-  const glitch = P && !isFree(P) && P.sanity < 40 && s !== text;
+  const glitch = P && !isFree(P) && P.sanity < 40 && s !== pickText(P, text);
   return h("span", { class: (cls || "") + (glitch ? " glitch" : "") }, s);
 }
 
@@ -76,7 +78,7 @@ export function ptNode(text, cls) {
 export const markText = text => markTokens(text).map(x => (x.k ? h("b", { class: "mk mk-" + x.k }, x.t) : x.t));
 export function ptMark(text, cls) {
   const s = pt(text);
-  const glitch = P && !isFree(P) && P.sanity < 40 && s !== text;
+  const glitch = P && !isFree(P) && P.sanity < 40 && s !== pickText(P, text);
   return h("span", { class: (cls || "") + (glitch ? " glitch" : "") }, markText(s));
 }
 

@@ -15,34 +15,69 @@ const noArgs = fn => (cmd, opts, ...rest) => (typeof opts === "function" ? fn(cm
 //   出錯時直接 process.exit(1) 的腳本連 kill 都沒跑。所以照 --user-data-dir（每次開的暫存資料夾）找出所有還開著的 Edge／Chrome 程序，壹次關掉，再刪資料夾。
 // killBrowserProfile(prof)：同步，可以在 process.on("exit") 裡跑。sweepStaleBrowsers()：收掉上次被硬關、沒收乾淨的（guardBrowser 會先跑壹次）。guardBrowser(prof, br)：開了就叫，回傳 close()；程式不管怎麼結束（正常、丟錯、process.exit）都會關。
 const fs = require("fs");
-function killBrowserProfile(prof) {
-  if (!prof) return;
-  const key = String(prof);
+// 12-22 查到為什麼一直積（65 支、5.9 GB）：電腦忙的時候 PowerShell 20 秒查不完，瀏覽器沒關掉，可是資料夾照刪，連 .owner 一起刪了，之後就再也認不出來。
+//   現在：先照 PID 連子程式一起關（快）；關不掉才用 PowerShell 找；.owner 最後才刪，資料夾刪不掉就把它改成 0（沒人管了），下次誰開瀏覽器都會收
+const PREFIX = /^(crate_|perf_|phone_|shot-|svgprev-|trailer_br_|uichk_)/, OLD_MS = 10 * 60000;
+const nodePath = require("path");
+function killByPath(list) { // 壹次找好幾組：PowerShell 開壹次就好
+  if (!list.length) return;
   if (process.platform === "win32") {
-    const lit = key.split("'").join("''");
-    const ps = "Get-CimInstance Win32_Process -Filter \"Name='msedge.exe' OR Name='chrome.exe'\" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains('" + lit + "') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }";
-    try { cp.spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps], hide({ stdio: "ignore", timeout: 20000 })); } catch (e) { /* 關不到就算了 */ }
-  } else {
-    try { cp.spawnSync("pkill", ["-f", "--", key], hide({ stdio: "ignore", timeout: 10000 })); } catch (e) { /* 沒有 pkill */ }
-  }
-  for (let i = 0; i < 3; i++) { try { fs.rmSync(key, { recursive: true, force: true }); break; } catch (e) { /* 還有程序佔著，再試 */ } }
+    const any = list.map(p => "$c.Contains('" + String(p).split("'").join("''") + "')").join(" -or ");
+    const ps = "Get-CimInstance Win32_Process -Filter \"Name='msedge.exe' OR Name='chrome.exe'\" | ForEach-Object { $c = [string]$_.CommandLine; if ($c -and (" + any + ")) { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } }";
+    try { cp.spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps], hide({ stdio: "ignore", timeout: 60000 })); } catch (e) { /* 關不到：.owner 留著，下次再收 */ }
+  } else for (const p of list) { try { cp.spawnSync("pkill", ["-f", "--", String(p)], hide({ stdio: "ignore", timeout: 10000 })); } catch (e) { /* 沒有 pkill */ } }
+}
+// 刪設定資料夾：.owner 最後才刪。還有程序佔著就刪不掉，回 false
+function dropProfile(dir) {
+  let names; try { names = fs.readdirSync(dir); } catch (e) { return true; }
+  for (const n of names) if (n !== ".owner") { try { fs.rmSync(nodePath.join(dir, n), { recursive: true, force: true }); } catch (e) { return false; } }
+  try { fs.rmSync(dir, { recursive: true, force: true }); return true; } catch (e) { return false; }
+}
+const giveUp = dir => { try { fs.writeFileSync(nodePath.join(dir, ".owner"), "0"); } catch (e) { /* 資料夾已經不在 */ } };
+function killBrowserProfile(prof, pid) {
+  if (!prof) return; const key = String(prof);
+  if (pid && process.platform === "win32") { try { cp.spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], hide({ stdio: "ignore", timeout: 15000 })); } catch (e) { /* 已經結束 */ } }
+  if (dropProfile(key)) return; killByPath([key]);
+  for (let k = 0; k < 3; k++) if (dropProfile(key)) return; giveUp(key);
 }
 // 被硬關的腳本（工具逾時、手動停止）連 process.on("exit") 都不會跑，開的瀏覽器就留下來（12-05 又留了 154 個程序）。
-// 所以開瀏覽器時在設定資料夾裡留壹個 .owner（開它的 node 的 PID）；下次任何腳本開瀏覽器前先掃暫存資料夾：.owner 的 PID 已經不在了，就照那個資料夾把瀏覽器關掉、刪資料夾
+// 所以開瀏覽器時在設定資料夾裡留壹個 .owner（開它的 node 的 PID）；下次任何腳本開瀏覽器前先掃暫存資料夾：主人不在了（或 0、或我們的資料夾卻沒有 .owner 而且放了十分鐘以上），就照那個資料夾把瀏覽器關掉、刪資料夾
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
-function sweepStaleBrowsers(dir) {
-  const root = dir || require("os").tmpdir(); let n = 0;
-  let names = []; try { names = fs.readdirSync(root); } catch (e) { return 0; }
-  for (const name of names) { const p = require("path").join(root, name), own = require("path").join(p, ".owner"); let pid = 0;
-    try { pid = +fs.readFileSync(own, "utf8"); } catch (e) { continue; }
-    if (pid > 0 && pid !== process.pid && !alive(pid)) { killBrowserProfile(p); n++; } }
-  return n;
+function staleProfiles(root, now = Date.now()) {
+  let names = []; try { names = fs.readdirSync(root); } catch (e) { return []; }
+  return names.map(n => nodePath.join(root, n)).filter(p => {
+    let own = null; try { own = fs.readFileSync(nodePath.join(p, ".owner"), "utf8").trim(); } catch (e) { /* 沒有紀錄 */ }
+    if (own != null) return own === "0" || (+own > 0 && +own !== process.pid && !alive(+own));
+    if (!PREFIX.test(nodePath.basename(p))) return false; try { return now - fs.statSync(p).mtimeMs > OLD_MS; } catch (e) { return false; }
+  });
 }
+function sweepStaleBrowsers(dir) { const l = staleProfiles(dir || require("os").tmpdir()); if (!l.length) return 0; const left = l.filter(p => !dropProfile(p)); if (left.length) { killByPath(left); left.filter(p => !dropProfile(p)).forEach(giveUp); } return l.length; }
+// 開之前先排隊：全部 session 的測試瀏覽器加起來最多 MAX_BR 個（自己已經有一個的不用再排，兩個人連線的測試才不會互相卡住）；記憶體不到 ROOM 就等。等 10 分鐘還是不行就丟錯，不硬開（12-22，同一台電腦還有別的服務）
+const MAX_BR = 3, GATE_MS = 10 * 60000;
+function liveProfiles(root) {
+  let names = []; try { names = fs.readdirSync(root); } catch (e) { return []; }
+  return names.filter(n => PREFIX.test(n)).map(n => { try { return { dir: nodePath.join(root, n), own: +fs.readFileSync(nodePath.join(root, n, ".owner"), "utf8") }; } catch (e) { return null; } }).filter(x => x && x.own > 0 && alive(x.own));
+}
+function browserGate(args, o = {}) {
+  const list = Array.isArray(args) ? args.map(String) : [], a = list.find(x => x.startsWith("--user-data-dir=")); if (!a || !list.some(x => x.startsWith("--headless")) || (process.env.CI && !o.force)) return 0;
+  const prof = a.slice(16), root = nodePath.dirname(prof), t0 = Date.now(), H = require("./heavy.cjs"), free = o.free || H.freeGB, max = o.max || MAX_BR; let told = 0;
+  for (;;) {
+    const l = liveProfiles(root).filter(x => x.dir !== prof), mine = l.some(x => x.own === process.pid), full = l.length >= max, low = free() < H.ROOM_GB; if (mine || (!full && !low)) break;
+    if (Date.now() - t0 > (o.wait == null ? GATE_MS : o.wait)) throw new Error(`等不到空位開測試瀏覽器（現在開著 ${l.length} 個，剩 ${free().toFixed(1)} GB）：先看 npm run who`);
+    if (!told || Date.now() - told > 30000) { told = Date.now(); (o.say || (t => console.error(t)))(full ? `測試瀏覽器已經開了 ${l.length} 個，等別人用完…` : `記憶體只剩 ${free().toFixed(1)} GB，等一下再開瀏覽器…`); } H.nap(o.every || 2000);
+  }
+  try { fs.writeFileSync(nodePath.join(prof, ".owner"), String(process.pid)); } catch (e) { /* 資料夾還沒建好就算了 */ } return Date.now() - t0;
+}
+// 瀏覽器會把背景分頁的優先度調到最低。CPU 滿載時，那些程序連「結束」都排不到 CPU，已經關了還佔著記憶體（12-22 量到 147 個卡在最後一步）。加這兩個就不會自己降
+const KEEP_PRI = ["--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"];
+const headless = args => Array.isArray(args) && args.some(x => String(x).startsWith("--headless")) && args.some(x => String(x).startsWith("--user-data-dir="));
+const openGated = fn => (cmd, args, ...rest) => { if (!headless(args)) return fn(cmd, args, ...rest); browserGate(args); return fn(cmd, KEEP_PRI.filter(x => !args.includes(x)).concat(args), ...rest); };
 function guardBrowser(prof, br) {
-  try { fs.writeFileSync(require("path").join(prof, ".owner"), String(process.pid)); } catch (e) { /* 資料夾還沒建好就算了 */ }
-  sweepStaleBrowsers(require("path").dirname(prof));
+  try { fs.writeFileSync(nodePath.join(prof, ".owner"), String(process.pid)); } catch (e) { /* 資料夾還沒建好就算了 */ }
+  sweepStaleBrowsers(nodePath.dirname(prof));
+  if (br && br.pid && !process.env.CI) { try { cp.spawn(process.execPath, [nodePath.join(__dirname, "browser_watch.cjs"), String(process.pid), String(prof), String(br.pid)], hide({ detached: true, stdio: "ignore" })).unref(); } catch (e) { /* 開不了看門的：下次誰開瀏覽器還是會掃 */ } }
   let done = false;
-  const close = () => { if (done) return; done = true; try { if (br) br.kill(); } catch (e) { /* 已經結束 */ } killBrowserProfile(prof); };
+  const close = () => { if (done) return; done = true; killBrowserProfile(prof, br && br.pid); try { if (br) br.kill(); } catch (e) { /* 已經結束 */ } }; // 先收整棵，再殺主程式：主程式先死，子程式就找不到了
   process.on("exit", close);
   return close;
 }
@@ -50,11 +85,15 @@ function guardBrowser(prof, br) {
 function cdpClose(ws) { try { ws.send(JSON.stringify({ id: 999999, method: "Browser.close" })); } catch (e) { /* 已經斷了 */ } try { ws.close(); } catch (e) { /* 已經關了 */ } }
 
 module.exports = {
+  alive,
+  browserGate,
+  liveProfiles,
   killBrowserProfile,
   sweepStaleBrowsers,
+  staleProfiles,
   guardBrowser,
   cdpClose,
-  spawn: withArgs(cp.spawn),
+  spawn: openGated(withArgs(cp.spawn)),
   spawnSync: withArgs(cp.spawnSync),
   execFile: withArgs(cp.execFile),
   execFileSync: withArgs(cp.execFileSync),

@@ -103,6 +103,7 @@ export function partyPick(p, uid, keys) {
   const list = (Array.isArray(keys) ? keys : []).filter(k => typeof k === "string" && k.length > 0 && k.length <= 120);
   if (new Set(list).size !== list.length) return { ok: false, reason: "同壹隻不能帶兩次" };
   if (list.length > PARTY.picks[p.kind]) return { ok: false, reason: `每人最多帶 ${PARTY.picks[p.kind]} 隻` };
+  if (m.pick.length === list.length && m.pick.every((k, i) => k === list[i])) return { ok: true }; // 沒換：不用重新按準備（晚到的重送會把「準備好」蓋掉，12-22 實測抓到）
   m.pick = list;
   m.ready = false;
   delete p.fail; // 換了佩佩：上次「開始不了」的原因不算了（p.fail 是伺服器寫的，兩個人都看得到）
@@ -112,6 +113,11 @@ export function partyPick(p, uid, keys) {
 export function partyBag(p, uid, list) {
   const m = p.members[uid]; if (!m) return { ok: false, reason: "你不在這個隊伍裡" }; if (p.phase !== "lobby") return { ok: false, reason: "已經開始了" };
   m.bag = [...new Set((Array.isArray(list) ? list : []).filter(k => typeof k === "string" && k.length > 0 && k.length <= 24))].slice(0, 3); return { ok: true };
+}
+// 重造的地下：隊長選去哪裡（有沒有這個地方，伺服器先看過）。換地方不用重新按準備
+export function partyPlace(p, uid, id) {
+  if (p.kind !== "board" || p.phase !== "lobby") return { ok: false, reason: "現在不能換地方" }; if (p.leader !== uid) return { ok: false, reason: "要隊長選" };
+  p.scene = String(id).slice(0, 40); return { ok: true };
 }
 export function partyReady(p, uid, ready) {
   const m = p.members[uid];

@@ -9,10 +9,13 @@
 import "../options.js"; // 地區、initializeApp：一定要最先（見 options.js）
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { CELLAR_DATA } from "../shared/cellar_day_data.js";
 import { bpOpen, bpStep } from "../shared/cellar/board_party.js";
 import { crewUnit } from "../shared/cellar/crew.js";
 import { CELLAR_ITEMS, cellarOpen, pocketAll } from "../shared/cellar/items.js";
-import { SCENE_TRY } from "../shared/cellar/scene_try.js";
+import { scBases, scTogether } from "../shared/cellar/scene.js";
+import { SCENE_POOL } from "../shared/cellar/scene_pool.js";
+import { SCENE_DAY, SCENE_FLOORS, SCENE_TRY } from "../shared/cellar/scene_try.js";
 import { casHouseFix } from "../shared/casino/wallet.js";
 import { coopNpcKey, coopNpcP } from "../shared/coop/npc.js";
 import { NUM, SKILLS } from "../shared/core/config.js";
@@ -20,13 +23,15 @@ import { skillOf } from "../shared/core/legacy.js";
 import { ensureDay, fromKey, hashStr, taipeiDay } from "../shared/core/logic.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { npcCoopHold, npcCoopInfo, npcCoopLine } from "../shared/npc/coop.js";
-import { canStartParty, fixParty, newParty, partyBack, partyBag, partyMembers } from "../shared/social/party.js";
+import { isoMonday, isoWeek } from "../shared/story/core.js";
+import { canStartParty, fixParty, newParty, partyBack, partyBag, partyMembers, partyPlace } from "../shared/social/party.js";
 import { nwSan } from "../shared/world/base.js";
 import { coopNpcEnd } from "./npc.js";
 import { bad, changeParty, leaveCurrent, ledParty, needMember, newId, now, partyHooks, rtdb } from "./party.js";
 
 const runRef = pid => rtdb().ref(`boardRun/${pid}`);
-const SCENES = { [SCENE_TRY.id]: SCENE_TRY }; // 現在只有試玩那場；每天、每週的場景接上以後從那裡拿
+// 能壹起去的：今天的場景（每日檔的 cellarScene）、每層的常設場景（這週那樣東西擺在裡面）、試玩示範的今天。別天的開不了
+const sceneOf = id => { const today = taipeiDay(now()), D = CELLAR_DATA.days[today], wk = D && CELLAR_DATA.weeks[D.week]; return scTogether(id, { data: CELLAR_DATA, today, more: [SCENE_DAY], bases: scBases(isoMonday(isoWeek(today)), wk ? { cellarWeek: wk } : null, SCENE_POOL, SCENE_FLOORS) }); };
 const skillsOf = P => Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)]));
 
 // 壹步：在 /boardRun 的交易裡算
@@ -70,7 +75,7 @@ async function start(me, pid) {
       return { id: m.id, name: m.nick, san: Math.max(10, P.sanity || 50), skills: skillsOf(P), bag, crew };
     });
     const npcs = npcIds.length ? await holdNpcs(me, pid, npcIds, today, t) : [];
-    const id = `${pid}:${t}`, run = bpOpen(SCENES[party.scene] || SCENE_TRY, { id, members, npcs, seed: hashStr(id) | 0 || 1 });
+    const id = `${pid}:${t}`, run = bpOpen((party.scene && sceneOf(party.scene)) || SCENE_TRY, { id, members, npcs, seed: hashStr(id) | 0 || 1 });
     await runRef(pid).set({ r: 0, j: JSON.stringify(run) });
   } catch (e) { // 開始不了：回到準備的樣子，原因寫進隊伍，大家都看得到
     if (e && e.npcLost) await Promise.all(e.npcLost.map(n => rtdb().ref(`parties/${pid}/npcs/${n}`).remove())).catch(() => {});
@@ -110,8 +115,9 @@ export const boardStep = onCall(async req => {
   }
   if (typeof pid !== "string" || !/^[0-9A-Za-z]{8,40}$/.test(pid)) throw new HttpsError("invalid-argument", "少了隊伍的號碼");
   if (act === "bag") { await changeParty(pid, p => partyBag(p, me.uid, data && data.bag)); return { ok: true }; }
+  if (act === "place") { const id = data && data.scene; if (typeof id !== "string" || !sceneOf(id)) throw bad("這個地方還不能壹起去"); await changeParty(pid, p => partyPlace(p, me.uid, id)); return { ok: true }; }
   if (act === "start") return start(me, pid);
   if (act === "again") { await changeParty(pid, p => (p.kind === "board" ? partyBack(p, me.uid) : { ok: false, reason: "這不是地下的隊伍" })); await runRef(pid).remove().catch(() => {}); return { ok: true }; }
-  if (["act", "end", "undo", "tick"].includes(act)) return step(pid, me.uid, act, data);
+  if (["act", "end", "undo", "tick", "say"].includes(act)) return step(pid, me.uid, act, data);
   throw new HttpsError("invalid-argument", "不認得的動作");
 });
