@@ -45,6 +45,8 @@ const FOE_LOOK = { f1a: "壹個紙箱", f1b: "裝滿舊衣服和傘的木箱", f
 // 東西的圖（put 的 art）長什麼樣：look 的名字要對得上
 const ART_LOOK = { note: "壹張舊紙", tag: "吊牌、名牌", key: "鑰匙", lantern: "提燈", scroll: "捲起來的紙，兩頭有木軸", medal: "圓的銅章", door: "打開的門", shut: "鎖住的門", stand: "空的展示台", broken: "破掉的展示台", bucket: "水桶", chair: "紅色的椅子", hatstand: "衣帽架", lostbox: "招領的木箱", machine: "取號碼的機器", sewing: "針線盒", shoes: "壹雙舊球鞋", umbrella: "壹把傘", carpet: "捲起來的地毯", oval: "橢圓的空畫框", wide: "橫的空畫框", tall: "直的空畫框", cabinet: "檔案櫃", archive: "檔案盒", binders: "壹排資料夾", carton: "紙箱", memo: "摺過的小抄，幾張疊著", plank: "木板", cup: "茶杯", pin: "紅色的圖釘", stamp: "紅色的長方印章", quill: "羽毛筆和墨水" };
 const artLines = sc => (sc.put || []).filter(p => !p.foe).map(p => `「${p.look || p.id}」← 圖是${ART_LOOK[p.art || "note"] || p.art}`).concat((sc.put || []).filter(p => p.foe).map(p => `「${p.name}」← 圖是${FOE_LOOK[p.foe] || p.foe}`));
+// 放的東西跟地圖本來的擺設是同一張圖：畫面上會變成兩個（12-22 照圖才發現）。要把 decor 寫進場景、拿掉那個
+const twinLines = (G, sc) => { const d = new Set((G.scBase(sc).decor || []).map(x => x[0])); return (sc.put || []).filter(p => p.art && d.has(p.art)).map(p => `「${p.look || p.id}」跟地圖本來的擺設是同壹張圖，畫面上會有兩個：場景加 decor，把擺設那個拿掉`); };
 // 沒寫 --floor、--foe 的時候照日子輪（12-22：以前每天都給 B1 同一隻）：這週有指定主場就用主場，沒有就 B1～B3 輪；怪物是那層的小隻輪著來
 function dayPick(G, day) {
   if (!day) return { floor: 1, n: 0 }; const [w, d] = day.split("/"), n = Math.floor(Date.parse(G.isoMonday(w) + "T00:00:00Z") / 86400000) + +d.slice(1) - 1; let rooms = null;
@@ -124,7 +126,7 @@ function judge(G, sc, runs = GATE.runs) {
 const mustElsewhere = (file, x) => { try { return (JSON.parse(fs.readFileSync(file, "utf8")).adds || []).some(r => JSON.stringify(r).includes(JSON.stringify(x).slice(1, -1))); } catch (e) { return false; } };
 // 場景有沒有照抄那天的必寫句（漏了、改了字都算）
 function mustMissing(sc, day) { const st = storyOf(day); return st ? st.must.filter(x => !(sc.must || []).some(m => m.text === x)) : []; }
-module.exports = { ART_LOOK, FOE_LOOK, artLines, tryBases, mustElsewhere, dayPick, fromRoom, withMap, weekText, storyOf, mustMissing, read, draw, skeleton, todos, lookText, judge, recentBases, GATE };
+module.exports = { ART_LOOK, FOE_LOOK, artLines, twinLines, tryBases, mustElsewhere, dayPick, fromRoom, withMap, weekText, storyOf, mustMissing, read, draw, skeleton, todos, lookText, judge, recentBases, GATE };
 if (require.main === module) {
   const [cmd, ...rest] = process.argv.slice(2), val = k => { const i = rest.indexOf("--" + k); return i >= 0 ? rest[i + 1] : undefined; }, target = rest[0] && !rest[0].startsWith("--") ? rest[0] : null, G = load();
   try {
@@ -134,7 +136,7 @@ if (require.main === module) {
     else if (cmd === "look") console.log(lookText(G, read(target)).join("\n"));
     else if (cmd === "check") {
       const sc = read(target), left = todos(sc), bad = left.length ? [`還有 ${left.length} 處「${TODO}」：${left.slice(0, 6).join("、")}`] : G.scCheck(sc); if (/^\d{4}-W\d{2}\/d[1-7]$/.test(target || "")) mustMissing(sc, target).filter(x => !mustElsewhere(fileOf(target), x)).forEach(x => bad.push(`今天的必寫句，場景和 adds 的房間都沒有（要照抄）：${x}`));
-      console.log("名字跟圖對得上嗎：\n  " + artLines(sc).join("\n  "));
+      console.log("名字跟圖對得上嗎：\n  " + artLines(sc).join("\n  ")); twinLines(G, sc).forEach(x => console.log("！" + x));
       if (!bad.length && !rest.includes("--fast")) { const j = judge(G, sc); j.rows.forEach(r => console.log(`試走　${KIND[r.kind]}　過 ${Math.round(r.win * 100)}%　${r.rounds.toFixed(1)} 回合　理智 −${r.san.toFixed(1)}（程式玩的）`)); bad.push(...j.bad); }
       if (bad.length) { console.error("✗ 沒過：\n  " + bad.join("\n  ")); process.exit(1); } console.log("✓ 場景過了");
     } else if (cmd === "week") { if (!/^\d{4}-W\d{2}$/.test(target || "")) throw new Error("要寫哪壹週，例如 2026-W53"); const r = weekText(G, target); console.log(r.L.join("\n")); if (r.bad.length) { console.error("✗ " + r.bad.join("\n✗ ")); process.exit(1); }
