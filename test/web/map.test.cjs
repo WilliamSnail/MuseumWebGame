@@ -51,6 +51,15 @@ eq(G.mapSpots("2026-11-16", {}, [null, { id: "x" }, { id: "y", from: 5 }]).lengt
   eq([map.spots[0].line, map.spots[0].from, map.spots[0].more.map(m => m.from + m.line)], ["甲", "2027-01-04", ["2027-01-13乙"]], "新點和換句子");
   eq(pack.syncSpots(map, L, till("2027-W02")).length, 0, "不重複放");
 }
+// 5d. 位置只改計畫壹處、出處、畫到第幾步
+{
+  const L = { world: { mapPlan: { list: [{ id: "m-a", date: "2026-11-16", x: 9, y: 8, icon: "lamp", short: "巷" }], bend: [{ week: "2027-W01", day: "d1", to: 0.1 }, { week: "2027-W09", day: "d1", to: 0.4 }] } } };
+  const map = { version: 1, spots: [{ id: "m-a", from: "2026-11-18", x: 1, y: 1, icon: "pin", line: "甲", need: "c-x" }] };
+  pack.syncSpots(map, L, w => w <= "2027-W02", id => ({ kind: "book", id, title: "書" }));
+  eq([map.spots[0].x, map.spots[0].icon, map.spots[0].short, map.spots[0].read[0].title, map.bend], [9, "lamp", "巷", "書", [{ from: "2027-01-04", to: 0.1 }]], "照計畫抄、出處、步數");
+  const B = [{ from: "2027-01-04", to: 0.1 }, { from: "2027-03-01", to: 0.4 }];
+  eq([G.mapBend("2027-01-01", B), G.mapBend("2027-01-05", B), G.mapBend("2027-04-01", B)], [0, 0.1, 0.4], "畫到第幾步");
+}
 // 6. 頁籤數字、透明片
 eq(G.mapCounts("2026-11-16", { clues: {} }, S), [2, 1], "頁籤：2 個點、1 個還沒亮字");
 eq(G.mapLayersOn(G.mapSpots("2026-11-16", {}, S)), ["L1"], "第壹段只有 L1");

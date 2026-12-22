@@ -7,11 +7,7 @@ const { load } = require("../../../test/load_shared.cjs");
 const { buildProfile } = require("../../../test/sim/cellar/sim_cellar.cjs");
 
 const PLANS = ["push", "find", "talk", "mix"], NAMES = { push: "只硬推", find: "找牠缺的", talk: "靠說話", mix: "什麼都用" }, STAGES = { early: "剛起步", mid: "中期", late: "後期" };
-const DEMO = {
-  id: "demo-stack", title: "多出壹箱的那疊", floor: 1, base: "b1-shelf", open: "那疊紙箱正在數自己。數完，又從頭數。",
-  put: [{ id: "boss", foe: "f1g", hard: 2, at: [4, 1], hot: true }, { id: "crate", foe: "f1a", hard: 1, at: [2, 2], extra: true }, { id: "tag", look: "掉下來的名牌", text: "上面寫著「共幾箱」，數字磨掉了。", at: [0, 0] }, { id: "lamp", look: "燈", text: "燈是熱的。有人剛走。", at: [6, 4] }],
-  ways: [{ kind: "push", to: "boss", do: "把牠推回架子邊", ok: "壹箱壹箱放好。數過了，沒有多。", no: "你醒來時在樓梯口，燈放在旁邊。", then: "stairs" }, { kind: "find", need: "tag", to: "boss", do: "把名牌掛回去", ok: "牠數了數自己，剛好。" }, { kind: "talk", to: "boss", skill: "說服", do: "「你是第幾箱？」", ok: "最上面那箱自己打開，讓你看了壹眼。", no: "牠聽錯了，更不安了。", then: "san 0/1D3" }],
-};
+const DEMO = JSON.parse(JSON.stringify(load().SCENE_TRY)); // 示範場景跟試玩同壹份：shared/cellar/scene_try.js
 const crewCache = new Map();
 // 照收藏的階段挑三隻：力氣大的先，盡量三種本事都有（玩家自己挑大概也是這樣）
 function crewOf(G, stage, n) {

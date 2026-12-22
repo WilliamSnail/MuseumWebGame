@@ -157,7 +157,7 @@ export const NUM = {
   // newLobby：新的大廳（導覽圖底圖、右欄、圓形圖示）。有問題改成 false 就回到舊的大廳，舊的程式都還在
   // newCellar：地下室改版（決定 0067、0068）。true ＝合作地下每一層的房間探索完之後要打守門，打贏才算走完。
   //   11-12 翊文說直接打開，不用先自己測（決定 0069）。有問題改回 false 就回到舊的（房間走完直接算這一層走完），舊的程式都還在
-  ui: { newLobby: true, newCellar: true, lobbyCrowdMusic: 150, lobbySan: [55, 30, 15], casinoBusyMusic: 35, workshopBusyMusic: 20 }, // workshopBusyMusic：手作坊超過幾人換成翊文的錄音（11-17 翊文：「這首手作坊多人的時候可以放」；20 是先估的） // casinoBusyMusic：賭場超過幾人換成 Copper Nights（11-16 翊文：「賭場裡超過35人就改播這個」）； // lobbySan：大廳照理智換曲（11-16 翊文）：低於 55 放「Familiar Melody, Subly Wrong」、低於 30「Lobby Silence」、低於 15 到 0 放原本的合成旋律； // lobbyCrowdMusic：館內同時超過幾人，大廳換成「Inviting Loop」（11-16 翊文：「人潮很多的時候用這首」；150 是先估的，太常/太少出現就改）
+  ui: { newLobby: true, newCellar: true, crate: false, lobbyCrowdMusic: 150, lobbySan: [55, 30, 15], casinoBusyMusic: 35, workshopBusyMusic: 20 }, // crate：地下重造（決定 0207）給全部的人看；false ＝只有網址加 ?crate 的裝置看得到試玩　workshopBusyMusic：手作坊超過幾人換成翊文的錄音（11-17 翊文：「這首手作坊多人的時候可以放」；20 是先估的） // casinoBusyMusic：賭場超過幾人換成 Copper Nights（11-16 翊文：「賭場裡超過35人就改播這個」）； // lobbySan：大廳照理智換曲（11-16 翊文）：低於 55 放「Familiar Melody, Subly Wrong」、低於 30「Lobby Silence」、低於 15 到 0 放原本的合成旋律； // lobbyCrowdMusic：館內同時超過幾人，大廳換成「Inviting Loop」（11-16 翊文：「人潮很多的時候用這首」；150 是先估的，太常/太少出現就改）
   // 地下室改版（決定 0067，規劃 docs/規劃/玩法/地下室改版規劃.md）：打怪物的規則 shared/cellar/fight.js。數字都是草稿，模擬 node test/sim/cellar/sim_fight.cjs
   //   baseTeam、perPlayer、pressureHp：怪物的壓力照隊伍放大＝基本 × 隻數 ÷ baseTeam ×（1 ＋ perPlayer ×（人數 − 1））＋ pressureHp × 全隊理智壓力的級數
   //   die：每個人「推」擲的骰子；weakMult：看穿之後「推」乘多少（館方助手不算）
@@ -186,7 +186,9 @@ export const NUM = {
   //   powerMax 力氣最大、bumpBig 力氣多少才撞得動大的；highBonus 站得高、moodBonus 心情相剋、knownBonus 看懂了，推各多多少；thumbMax 比讚最多加幾點；rallyMax 全隊鼓勁壹次最多幾點、rallyStack 最多疊幾份
   //   fall 每掉壹階、wet 掉水裡、wetPaper 紙做的掉水裡；useCalm 大的不安剩幾成以下，才還得了東西（安撫過的不管）；talkTries 說話最多失敗幾次、talkBig 大的要說動幾次、talkSoft 聽進去壹次少多少、talkSan 沒過扣多少理智、talkHalf 不安剩壹半、talkCalm 剛安撫過，各多幾 %
   //   darkSan 在暗處結束回合每隻扣多少、darkMax 壹回合最多扣多少；minionMax 小的最多幾隻、minionHp 小的不安多少；lateRound 第幾回合起越來越重；stick 黏住：回合開始時站在牠旁邊，走開多花幾步；toppleR 倒向人的招砸到目標周圍幾格、pounceR 撲得到幾格（數值平衡 12-22 用程式試走定的）
-  cellarBoard: { w: 7, h: 8, rounds: 8, walk: 4, hp: 2, youHp: 4, light: 3, lampLight: 3, near: 2, climb: 1, powerMax: 4, bumpBig: 3, highBonus: 1, moodBonus: 1, knownBonus: 1, thumbMax: 2, rallyMax: 3, rallyStack: 2, fall: 2, wet: 2, wetPaper: 4, useCalm: 0.6, talkTries: 2, talkBig: 2, talkSoft: 3, talkSan: 2, talkHalf: 20, talkCalm: 15, talkRange: 2, lookRange: 4, lookMod: 20, calmRange: 3, cheerRange: 3, giveRange: 3, darkSan: 1, darkMax: 2, minionMax: 2, minionHp: 3, lateRound: 6, stick: 2, toppleR: 2, pounceR: 2 },
+  cellarBoard: { w: 7, h: 8, rounds: 8, walk: 4, hp: 2, youHp: 4, light: 3, lampLight: 3, near: 2, climb: 1, powerMax: 4, bumpBig: 3, highBonus: 1, moodBonus: 1, knownBonus: 1, thumbMax: 2, rallyMax: 3, rallyStack: 2, fall: 2, wet: 2, wetPaper: 4, useCalm: 0.6, talkTries: 2, talkBig: 2, talkSoft: 3, talkSan: 2, talkHalf: 20, talkCalm: 15, talkRange: 2, lookRange: 4, lookMod: 20, calmRange: 3, cheerRange: 3, giveRange: 3, darkSan: 1, darkMax: 2, minionMax: 2, minionHp: 3, lateRound: 6, stick: 2, toppleR: 2, pounceR: 2,
+    // 道具（決定 0208）：carry 壹趟帶幾樣、keep 每種最多存幾個；cocoa 回幾點、crib 成功率多多少、range 丟多遠、sewing 站起來有幾點體力
+    item: { carry: 3, keep: 3, cocoa: 2, crib: 30, range: 3, sewing: 2 } },
   // 地下室的小地圖（shared/cellar/map.js）：rows 排；每排壹定有壹間探索房（翊文 11-12：「房間探索還是要保留喔，是個重點」），壹趟可以把這層的房間全部走完
   //   wide：某壹排有 3 個點的機率（不然 2 個）；最後壹排是休息＋別的；最底是守門
   //   rank2、rank3：遭遇的怪物是 2 級、3 級的機率 ＝ [第壹排的機率, 每往下壹排多多少]

@@ -3,9 +3,10 @@
 // 唯一改的：館友按鈕音效最後響的時間 lastSfxAt 是 fx_sound 閉包裡會變的值，這裡改成呼叫 lastSfxAt() 拿現在的值。
 // makeAmb(k)：k 是 fx_sound 閉包裡的合成工具（tone、noise、fileLoop、play…），回傳 AMB 表。
 import { now, pick, rand } from "./fx_core.js";
+import { makeStages } from "./fx_stages.js";
 
 export function makeAmb(k) {
-  const { tone, tonef, noise, want, every, lfo, bed, fileLoop, fileOnce, songCycle, creepyHook, murmur, farSteps, echoSend, play, lastSfxAt } = k;
+  const { tone, tonef, noise, want, every, lfo, bed, fileLoop, fileOnce, fileBuf, songCycle, creepyHook, murmur, farSteps, echoSend, play, lastSfxAt } = k;
     const AMB = {
       // ---- 翊文 11-08：每個房間都有自己的背景音 ----
       // 大廳：優雅、慢慢走的博物館門廳音樂（Claude 自己寫的，不是任何現成的歌）。
@@ -284,12 +285,14 @@ export function makeAmb(k) {
           5: { bed: { wind: 0.05, basement: 0, sewer: 0, void: 0.3 }, odd: ['echo-far'], gap: [90, 180], drip: 0 }, // 很大的白色房間：故意很空，只有很低的「虛空回響」（Pixabay「Echo of the Void」）
         };
         // 在做什麼：bed 底音乘幾倍、gapK 冒聲音的間隔乘幾倍（0＝不冒）、dripK 滴水
-        const MODE = { map: { bed: 1, gapK: 1, dripK: 1 }, explore: { bed: 0.7, gapK: 0.6, dripK: 1 }, fight: { bed: 0.35, gapK: 0, dripK: 0.3 }, gate: { bed: 0.2, gapK: 0, dripK: 0 }, gate2: { bed: 0.15, gapK: 0, dripK: 0 }, rest: { bed: 0, gapK: 0, dripK: 0, wind: 0.08 } };
+        const MODE = { map: { bed: 1, gapK: 1, dripK: 1 }, explore: { bed: 0.7, gapK: 0.6, dripK: 1 }, fight: { bed: 0.35, gapK: 0, dripK: 0.3 }, gate: { bed: 0.2, gapK: 0, dripK: 0 }, gate2: { bed: 0.15, gapK: 0, dripK: 0 }, rest: { bed: 0, gapK: 0, dripK: 0, wind: 0.08 }, board: { bed: 0.6, gapK: 0.8, dripK: 1 }, boardHot: { bed: 0.25, gapK: 0, dripK: 0.3 } }; // board：地下重造的小地圖（決定 0207），音樂分四段照局勢換（fx_stages.js）
         const b = bed(c, g, 'bandpass', 420, 1.1, 0.035); // 合成的風，墊底
         const L = { wind: fileLoop(c, g, 'wind', 0), basement: fileLoop(c, g, 'basement-ambience', 0), sewer: fileLoop(c, g, 'sewer-pipe', 0), void: fileLoop(c, g, 'void-echo', 0), drips: fileLoop(c, g, 'water-drips', 0), cave: fileLoop(c, g, 'cave-drips', 0), waves: fileLoop(c, g, 'waves', 0) }; // cave：選樓層大廳的洞穴滴水；waves：B4 的水波（11-16 翊文） // drips：11-16 翊文「這可以改成地下室廳的水聲特效」，取代合成的滴水，音量照每層的 drip
         const nodes = [b.n, lfo(c, 0.11, 260, b.fl.frequency), lfo(c, 0.17, 0.015, b.v.gain), L.wind.n, L.basement.n, L.sewer.n, L.void.n, L.drips.n, L.cave.n, L.waves.n];
         // 11-15 翊文給的音樂（Pixabay，shared/game/sfx_files.js）：用到才下載（lazy）。戰鬥＝ready-fight、守門＝stairs-boss、B2～B5 平常＝緊張的 suspense-*（B1 不放）
         const LZ = {};
+        let song = null; // 分段的配樂：第壹次用到才建
+        const songTo = (n) => { if (!song) { if (!n) return; song = makeStages(c, g, (id) => fileBuf(c, id)); nodes.push({ stop() { song.stop(); } }); } song.set(n); };
         const music = (id, v, fade) => { // v＝這個狀態要多大聲；0 而且還沒建過就不建（不下載）
           if (!LZ[id]) { if (v <= 0) return; LZ[id] = fileLoop(c, g, id, 0); nodes.push(LZ[id].n); }
           LZ[id].v.gain.setTargetAtTime(v, c.currentTime, fade);
@@ -305,6 +308,7 @@ export function makeAmb(k) {
         };
         const applyMusic = (fade) => {
           const md = cur.mode, fl = cur.floorNo;
+          songTo(md === 'board' ? cur.stage || 1 : 0);
           music('ready-fight', md === 'fight' && !cur.trial && (cur.rank || 0) < 3 ? 0.45 : 0, fade);
           music('fight-gladiator', md === 'fight' && !cur.trial && (cur.rank || 0) >= 3 ? 0.45 : 0, fade); // 11-16 翊文：等級 3 的強怪換成 Dark Gladiator（Pixabay）
           music('gate-viking', md === 'gate' ? 0.5 : md === 'gate2' ? 0.18 : 0, fade); // 11-16 翊文：守門第壹階段換成 Viking Battle（Pixabay），原本的 stairs-boss 不用了
@@ -330,8 +334,8 @@ export function makeAmb(k) {
             const f = FLOOR[m.floor] || FLOOR.base, md = MODE[m.mode] || MODE.map;
             const FG = (x) => x === 'fight' || x === 'gate' || x === 'gate2';
             const into = FG(m.mode) && !FG(cur.mode), to2 = m.mode === 'gate2' && cur.mode === 'gate';
-            if (f === cur.f && m.mode === cur.mode && (m.rank || 0) === (cur.rank || 0) && !!m.trial === !!cur.trial) return;
-            cur.f = f; cur.m = md; cur.mode = m.mode; cur.floorNo = m.floor || null; cur.rank = m.rank || 0; cur.trial = !!m.trial;
+            if (f === cur.f && m.mode === cur.mode && (m.rank || 0) === (cur.rank || 0) && !!m.trial === !!cur.trial && (m.stage || 0) === (cur.stage || 0)) return;
+            cur.f = f; cur.m = m.mode === 'board' && (m.stage || 1) > 1 ? MODE.boardHot : md; cur.mode = m.mode; cur.stage = m.stage || 0; cur.floorNo = m.floor || null; cur.rank = m.rank || 0; cur.trial = !!m.trial;
             apply(1.5); applyMusic(1.5);
             if (to2) { fileOnce(c, g, 'impact-boom', 0.6, own); setTimeout(() => fileOnce(c, g, 'pulse-rise', 0.5, own), 450); } // 11-16 翊文：進第二階段先「轟」壹聲（Pixabay「Cinematic Impact Boom 05」） // 守門進第二階段：再劍戰壹下
             if (into) { fileOnce(c, g, 'someone-coming', m.mode === 'gate' ? 0.3 : 0.24, own); fileOnce(c, g, m.mode === 'gate' ? 'boss-intro' : 'basement-noise', m.mode === 'gate' ? 0.65 : 0.5, own); } // 遇到怪物：地下的怪聲（11-16 翊文：「打鬥時的刀劍音效跟我們實際做的事情不太配合」——推、安撫、擋都不是拿劍，原本的 sword-fight 拿掉）；守門：Boss 登場

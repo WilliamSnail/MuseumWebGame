@@ -92,5 +92,9 @@ export const SFX_FILES = {
   "clock-tick": { name: "Ticking and 12 chime of an old Junghans Wall Clock（截 4 秒滴答聲，前後淡入淡出）", by: "freesound_community", url: "https://pixabay.com/sound-effects/city-ticking-and-12-chime-of-an-old-junghans-wall-clock-27215/", use: "整點敲鐘前的滴答聲" },
   "repair": { name: "Wind the wall clock（截前 3.5 秒，淡出）", by: "spinopel", url: "https://pixabay.com/sound-effects/film-special-effects-wind-the-wall-clock-381831/", use: "維修任何東西時（修復台修修看、治好受傷的佩佩；之後修繕基金的修繕也用）" },
   "casino-jazz": { name: "Copper Nights - Jazz Background Music for Video Stories (Full Version)（做成循環）", by: "pink_sound", url: "https://pixabay.com/music/copper-nights-jazz-background-music-for-video-stories-full-version-633222/", loop: true, use: "賭場超過 35 人時的背景音樂（取代合成的爵士）" },
+  "board-quiet": { name: "Suspense Music Cinematic（0:00 那段）（截 0.3～37 秒）", by: "OceanFrameMusic", url: "https://pixabay.com/music/suspense-suspense-music-cinematic-511173/", hq: true, use: "地下小地圖第一段：還在逛（翊文 12-22 分的四段）" },
+  "board-found": { name: "Suspense Music Cinematic（0:39 那段）（截 40～80.6 秒）", by: "OceanFrameMusic", url: "https://pixabay.com/music/suspense-suspense-music-cinematic-511173/", hq: true, use: "地下小地圖第二段：牠發現你們了" },
+  "board-tense": { name: "Suspense Music Cinematic（1:18 那段）（截 79.6～144.1 秒）", by: "OceanFrameMusic", url: "https://pixabay.com/music/suspense-suspense-music-cinematic-511173/", hq: true, use: "地下小地圖第三段：打到一半、有人蹲下" },
+  "board-last": { name: "Suspense Music Cinematic（2:49 那段）（截 170.9～235.3 秒）", by: "OceanFrameMusic", url: "https://pixabay.com/music/suspense-suspense-music-cinematic-511173/", hq: true, use: "地下小地圖第四段：最後關頭" },
 };
 export const SFX_LICENSE = "Pixabay Content License";

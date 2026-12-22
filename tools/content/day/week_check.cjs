@@ -1101,7 +1101,7 @@ function checkMapFile(map, L, E, W, latest, ctx = {}) {
   map.spots.forEach((s, i) => {
     const w = `${w0}.spots[${i}]`;
     if (!isObj(s)) { E(w, "要是物件"); return; }
-    Object.keys(s).forEach(k => { if (!["id", "name", "layer", "from", "x", "y", "icon", "line", "npc", "need", "source", "more"].includes(k)) E(w, `不認得「${k}」（只能 id、name、layer、from、x、y、icon、line、npc、need、source、more）`); });
+    Object.keys(s).forEach(k => { if (!["id", "name", "layer", "from", "x", "y", "icon", "line", "npc", "need", "source", "more", "short", "place", "read"].includes(k)) E(w, `不認得「${k}」（只能 id、name、layer、from、x、y、icon、line、npc、need、source、more、short、place、read）`); });
     if (!/^m-[a-z0-9-]+$/.test(s.id || "")) E(w, "id 要是 m-xxx"); else if (seen.has(s.id)) E(w, `id「${s.id}」重複`); seen.add(s.id);
     if (plan.size && !plan.has(s.id)) W(w, `「${s.id}」不在帳本 world.mapPlan（先在計畫裡加）`);
     if (typeof s.name !== "string" || !s.name.trim() || len(s.name) > 12) E(w, "name 要是 1～12 字");

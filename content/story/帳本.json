@@ -6729,7 +6729,7 @@
       }
     ],
     "mapPlan": {
-      "說明": "館外地圖的計畫（2026-11-16，規劃稿 docs/規劃/劇情/主線拓展規劃稿.md 第貳節）：每個點在哪一段、哪一天亮。只放帳本，不進網頁。真正給網頁讀的是 content/map/館外.json，揭露當天才由排程寫（排程說明 一之四之三），不能先寫後面的。x、y 是百分比（上＝外，下＝館），美術可以改。",
+      "說明": "館外地圖的計畫（2026-11-16，規劃稿 docs/規劃/劇情/主線拓展規劃稿.md 第貳節）：每個點在哪一段、哪一天亮。只放帳本，不進網頁。真正給網頁讀的是 content/map/館外.json，揭露當天才由排程寫（排程說明 一之四之三），不能先寫後面的。x、y 是百分比（上＝外，下＝館），美術可以改。 12-22：x、y、icon、short（圖上的短名字，4 字內）、place（clip＝不是地方、收進夾頁）只改這裡，map_pack 會抄進 館外.json。bend：地圖畫到第幾步（0～1），那天的檔寫了才抄出去；為什麼變，看 world.truth，畫面不說。",
       "list": [
         {
           "id": "m-hall",
@@ -6739,7 +6739,9 @@
           "date": "2026-11-16",
           "x": 50,
           "y": 94,
-          "npc": []
+          "npc": [],
+          "short": "館",
+          "icon": "gate"
         },
         {
           "id": "m-mailbox",
@@ -6751,7 +6753,9 @@
           "y": 87,
           "npc": [
             "c-postman"
-          ]
+          ],
+          "short": "信箱",
+          "icon": "mailbox"
         },
         {
           "id": "m-alley",
@@ -6767,7 +6771,9 @@
             "c-eighth",
             "c-cat",
             "v-dancer"
-          ]
+          ],
+          "short": "巷口",
+          "icon": "lamp"
         },
         {
           "id": "m-nightmarket",
@@ -6784,7 +6790,9 @@
             "v-duck",
             "v-taxi",
             "v-scale"
-          ]
+          ],
+          "short": "夜市",
+          "icon": "market"
         },
         {
           "id": "m-bridgehead",
@@ -6801,7 +6809,9 @@
             "v-fog",
             "v-granny",
             "c-tourist"
-          ]
+          ],
+          "short": "橋頭",
+          "icon": "bridge"
         },
         {
           "id": "m-ring-trade",
@@ -6811,7 +6821,10 @@
           "date": "2026-11-23",
           "x": 50,
           "y": 36,
-          "npc": []
+          "npc": [],
+          "short": "往來",
+          "icon": "blank",
+          "place": "clip"
         },
         {
           "id": "m-sluice",
@@ -6823,7 +6836,9 @@
           "y": 50,
           "npc": [
             "v-ferry"
-          ]
+          ],
+          "short": "水閘",
+          "icon": "gate"
         },
         {
           "id": "m-seals",
@@ -6833,7 +6848,10 @@
           "date": "2026-11-30",
           "x": 50,
           "y": 10,
-          "npc": []
+          "npc": [],
+          "short": "霧裡的章",
+          "icon": "blank",
+          "place": "clip"
         },
         {
           "id": "m-page",
@@ -6843,7 +6861,10 @@
           "date": "2026-11-30",
           "x": 50,
           "y": 3,
-          "npc": []
+          "npc": [],
+          "short": "壹頁",
+          "icon": "blank",
+          "place": "clip"
         },
         {
           "id": "m-bell",
@@ -6855,7 +6876,9 @@
           "y": 74,
           "npc": [
             "v-bell"
-          ]
+          ],
+          "short": "小鈴",
+          "icon": "signboard"
         },
         {
           "id": "m-carver",
@@ -6867,7 +6890,9 @@
           "y": 60,
           "npc": [
             "v-carver"
-          ]
+          ],
+          "short": "阿鑿的店",
+          "icon": "shop"
         },
         {
           "id": "m-cafe",
@@ -6881,7 +6906,9 @@
             "c-cafe",
             "v-poet",
             "v-student"
-          ]
+          ],
+          "short": "咖啡店",
+          "icon": "cup"
         },
         {
           "id": "m-blank",
@@ -6891,7 +6918,9 @@
           "date": "2026-12-21",
           "x": 50,
           "y": 24,
-          "npc": []
+          "npc": [],
+          "short": "沒有名字",
+          "icon": "blank"
         },
         {
           "id": "m-port",
@@ -6905,7 +6934,8 @@
             "v-xiaoman",
             "v-yun"
           ],
-          "icon": "harbour"
+          "icon": "harbour",
+          "short": "港"
         },
         {
           "id": "m-oldstreet",
@@ -6922,7 +6952,8 @@
             "v-bread",
             "v-qian"
           ],
-          "icon": "shop"
+          "icon": "shop",
+          "short": "舊街"
         }
       ],
       "archive": {
@@ -7047,7 +7078,44 @@
             ]
           }
         ]
-      }
+      },
+      "bend": [
+        {
+          "week": "2027-W01",
+          "day": "d1",
+          "to": 0.05
+        },
+        {
+          "week": "2027-W02",
+          "day": "d3",
+          "to": 0.1
+        },
+        {
+          "week": "2027-W03",
+          "day": "d4",
+          "to": 0.15
+        },
+        {
+          "week": "2027-W05",
+          "day": "d5",
+          "to": 0.25
+        },
+        {
+          "week": "2027-W06",
+          "day": "d5",
+          "to": 0.35
+        },
+        {
+          "week": "2027-W09",
+          "day": "d2",
+          "to": 0.45
+        },
+        {
+          "week": "2027-W10",
+          "day": "d3",
+          "to": 0.5
+        }
+      ]
     },
     "truth": {
       "問題": "館不是這座島的政府，為什麼整個國家都繞著它轉？文化部為什麼那麼重要？（翊文 12-22）",

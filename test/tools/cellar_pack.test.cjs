@@ -14,4 +14,5 @@ for (const [id, m] of Object.entries(maps())) T(id, () => {
     m.foes.concat(m.puts, [m.goal], m.lamps, m.entry).forEach(p => assert.ok(ok.has(p.join()), `從樓梯口 ${start} 走不到 ${p}`)); m.foes.forEach(p => assert.ok(Math.abs(p[0] - start[0]) + Math.abs(p[1] - start[1]) >= 3, `怪物 ${p} 離樓梯口 ${start} 太近`));
   }
 });
+T("擺設：圖都有、只放在柱子上或最裡面那排（不擋路）", () => { for (const [id, m] of Object.entries(G.SCENE_MAPS)) for (const [k, x, y] of m.decor || []) { assert.ok(G.SCENE_ART[k], id + " 沒有「" + k + "」"); assert.ok(m.map[y][x] === "#" || y === 0, id + " 的 " + k + " 擺在走道中間"); } });
 console.log(`地下常設房：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

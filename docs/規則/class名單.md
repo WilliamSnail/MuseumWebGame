@@ -102,6 +102,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `hn-` | `hallnow.css` | 展廳現在幾人、NPC 的即時評價（11-14，`ui_hallnow.js`）：`hn-box`（小區塊）、`hn-lobby`／`hn-hall`（大廳深色、展廳羊皮紙）、`hn-list`、`hn-rv`（一則評價）、`hn-layer`（看全部） |
 | `origin-` | `origin.css`、`story.css` | 圖書館重做（11-14，`ui_rooms_main.js` 的 `SCREENS.origin`）：`origin-onescreen`（套骨架）、`origin-main`（左書架右讀書）、`origin-wrap`、`origin-tabs`（頁籤） |
 | `cellar-` | `cellar.css`、`onescreen.css` | 地下收藏庫入口；`cellar-onescreen`（套骨架）、`cellar-entry`、`cellar-facts`、`cellar-buff`、`cellar-power` 在 `onescreen.css` |
+| `crate-` | `crate.css` | 地下重造（決定 0207）：木箱、選隊員、小地圖的介面、平面版。畫面檔 `web/src/rooms/cellar/`（`crate_*`、`board_*`） |
 | `codex-` | `onescreen.css` | 圖鑑室套骨架：`codex-onescreen`、`codex-stage`（主區的框）、`codex-filter`（篩選）、`codex-no-side`（沒有側欄的頁籤）。不要跟 `cx-`（地下探險）搞混 |
 | `room-` | `onescreen.css`、`landscape.css` | 各房間共用的標題列（`room-head`） |
 | `nav-` | `theme_skin.css`、`lobby.css` | 上面的導覽列 |
