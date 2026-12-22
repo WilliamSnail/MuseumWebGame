@@ -28,6 +28,10 @@ const click = t => `(()=>{const b=[...document.querySelectorAll("button")].filte
     const t0 = Date.now(); line(await A.until(click("提燈去"), 8000), "隊長按出發"); const on = await all(b => b.until("window.__board&&!__board.busy&&document.querySelector('.crate-scene')", 30000)); line(on.every(Boolean), `大家都進場（${((Date.now() - t0) / 1000).toFixed(1)} 秒）`); if (!on.every(Boolean)) { for (const b of L) await shot(b, "5卡住"); return; }
     await sleep(600); await all(b => shot(b, "5進場"));
     const state = b => b.run("JSON.stringify(__board.s)").then(x => (x ? JSON.parse(x) : null)), idle = b => b.until("!__board.busy||!!__board.s.over", 25000), ids = await all(b => b.run("__qa.me().id")), slow = [];
+    if (rest[0]) { // 說壹句、指壹格：對方的畫面要出現
+      line(await A.until(click("說"), 6000), "按得到「說」"); await sleep(250); await shot(A, "5a短句"); await A.until(click("壹起推"), 4000); line(await rest[0].until("[...document.querySelectorAll('.crate-heard')].some(e=>/壹起推/.test(e.textContent))", 5000), `${rest[0].u} 看得到「壹起推」`);
+      await sleep(1000); await A.until(click("說"), 4000); await sleep(200); await A.until(click("看這裡"), 4000); await sleep(200); await A.run("__board.tap(3,5)"); line(await rest[0].until("!!document.querySelector('.crate-heard.ring')", 5000), `${rest[0].u} 看得到指的那壹格`); await sleep(300); await all(b => shot(b, "5b指壹格"));
+    }
     let left = false; for (let r = 0; r < ROUNDS * 2; r++) {
       let s = await state(A); if (!s || s.over) break;
       await all(async b => { // 大家同時動

@@ -64,11 +64,11 @@ export function planks(seed, base, alt) {
   return texOf(canvasOf(256, 256, g => { const r = seeded(seed); g.fillStyle = base; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 4; i++) { g.globalAlpha = 0.12 + r() * 0.3; g.fillStyle = alt; g.fillRect(0, i * 64, 256, 62); g.globalAlpha = 0.6; g.fillStyle = "#150c08"; g.fillRect(0, i * 64, 256, 3); g.fillRect(30 + r() * 190, i * 64, 3, 64); } g.globalAlpha = 0.14; for (let i = 0; i < 60; i++) g.fillRect(r() * 256, r() * 256, 16 + r() * 60, 1.5); }), true);
 }
 // 紙板立牌的圖：從圖裡切壹格（i／n），底部對齊，外面描壹圈奶油色的紙邊。flat ＝全黑的影子（還沒去過的層）
-export function paperCanvas(img, { i = 0, n = 1, edge = 5, flat = null, size = 256 } = {}) {
+export function paperCanvas(img, { i = 0, n = 1, edge = 1.2, flat = null, size = 256 } = {}) {
   return canvasOf(size, size, g => {
     if (!img) { g.fillStyle = "#c9b38a"; g.fillRect(size * 0.2, size * 0.25, size * 0.6, size * 0.75); return; }
     const sw = img.width / n, k = Math.min((size - edge * 2 - 4) / sw, (size - edge - 6) / img.height), w = sw * k, h = img.height * k, dx = (size - w) / 2, dy = size - h - 2, put = (x, y) => g.drawImage(img, sw * i, 0, sw, img.height, dx + x, dy + y, w, h);
-    if (edge && !flat) { g.filter = "brightness(0) invert(1) sepia(.35)"; for (let a = 0; a < 12; a++) put(Math.cos(a * Math.PI / 6) * edge, Math.sin(a * Math.PI / 6) * edge); g.filter = "none"; }
+    if (edge && !flat) { g.filter = "brightness(0) invert(.8) sepia(.4)"; g.globalAlpha = 0.5; for (let a = 0; a < 12; a++) put(Math.cos(a * Math.PI / 6) * edge, Math.sin(a * Math.PI / 6) * edge); g.filter = "none"; g.globalAlpha = 1; }
     put(0, 0); if (flat) { g.globalCompositeOperation = "source-in"; g.fillStyle = flat; g.fillRect(0, 0, size, size); }
   });
 }
