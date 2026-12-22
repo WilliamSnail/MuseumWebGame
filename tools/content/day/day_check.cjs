@@ -19,7 +19,7 @@ const { spawnSync } = require("../../dev/child.cjs");
 const { ticIssues } = require("./tic_check.cjs");
 const { CARRY_FROM, carryOf, carryErrors, prevDay } = require("./carry.cjs");
 const { storyErrors } = require("./brief.cjs");
-const { cellarOf, dayLines, fixedLines, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER } = require("./day_lib.cjs");
+const { cellarWeekOf, cellarOf, dayLines, fixedLines, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
 // 一項檢查的結果整理：結束碼、警告行、錯誤行（純函式，測試用）
@@ -150,6 +150,9 @@ function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   if (isObj(wk) && hasPlaceholder(Object.assign({}, wk, { answer: undefined }))) E.push(`${p.week}/week.json 還有「${CONTENT_PLACEHOLDER}」（day:new 的週骨架留的記號）：全部換成真的內容`);
   if (hasPlaceholder(day)) E.push(`${f} 還有「${CONTENT_PLACEHOLDER}」（day:new 的骨架留的記號）：全部換成真的內容`);
   if (pepeMissing(p.week, day, n)) E.push(`${f}：今天整天沒有佩佩的東西（決定 0192，W52 起每天至少壹樣：佩佩、蹲、帽子、瓜子、躺平…）`);
+  if (day.cellar !== undefined) E.push(`${f}：不要寫 cellar（舊的今日怪物），新的地下遇不到（排程說明 一之八）`);
+  asList(day.daily).filter(x => x && x.kind === "cellar" && (+x.floor || 1) > 1).forEach(x => E.push(`${f}：每日任務「走到 B${x.floor}」改成 floor 1：層數 12-22 大家重新開始，很多人還走不到（B2 以下放每週）`));
+  { const cw = cellarWeekOf(ledger, p.week); if (cw && isObj(wk) && JSON.stringify(wk.cellarWeek) !== JSON.stringify(cw)) E.push(`${p.week}/week.json 的 cellarWeek 要跟帳本 extend.weeks.${p.week}.cellar.week 一樣`); }
   { const c = cellarOf(ledger, p.week, n); // 地下的場景審過才進帳本：要原樣放，沒寫的日子排程不自己寫
     if (c && JSON.stringify(day.cellarScene) !== JSON.stringify(c.scene)) E.push(`${f}：cellarScene 要跟帳本 extend.weeks.${p.week}.cellar.d${n}.scene 一樣（day:new 會放好，不要改字）`);
     if (c && isObj(c.task) && !asList(day.daily).some(x => x && x.kind === "fetch" && x.at === c.task.at)) E.push(`${f}：少了去地下找東西的任務（帳本 cellar.d${n}.task）`); }

@@ -10,7 +10,7 @@
 //   weekly 5 個空殼、weeklyBonus、ending；新一季頭一週的 summary 第壹行自動寫「📖 主線第 N 季〈季名〉開始：第壹章〈章名〉」。要填的寫「待寫」，day:check --strict 會擋。
 //   answer 週日才寫，骨架不放（印提醒）；events／casino／npc／fest／anomaly 是選填，骨架不放（day:plan 會建議）；帳本 unit／unitRole 印提醒。已經有 week.json 不覆蓋。
 const fs = require("fs"), path = require("path");
-const { cellarOf, fixedLines, asList, isObj, isMainBook, CONTENT_PLACEHOLDER: TODO } = require("./day_lib.cjs");
+const { cellarWeekOf, cellarOf, fixedLines, asList, isObj, isMainBook, CONTENT_PLACEHOLDER: TODO } = require("./day_lib.cjs");
 const { carryOf } = require("./carry.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
@@ -125,7 +125,8 @@ function weekSkeleton(p, ledger, prevWk) {
     if (l && asList(l.chapters).some(c => c && c.week === p.week)) lines.push({ id: l.id, name: l.name, kind: "season" });
   });
   const bonus = prevWk && isObj(prevWk.weeklyBonus) ? prevWk.weeklyBonus : { insp: 10, items: ["mat:金線"] };
-  return {
+  const cw = cellarWeekOf(ledger, p.week);
+  return Object.assign({
     week: p.week, start: p.monday, title: TODO, theme: TODO, holidayWeek: false, question: TODO,
     summary: [open || TODO, TODO],
     lines,
@@ -138,7 +139,7 @@ function weekSkeleton(p, ledger, prevWk) {
     ],
     weeklyBonus: bonus,
     ending: { need: { read: 6 } },
-  };
+  }, cw ? { cellarWeek: cw } : {});
 }
 // 週一建 week.json 時要印的提醒（純函式，測試用）
 function weekNotes(p, ledger) {
