@@ -5,6 +5,8 @@
 import { CELLAR_POWER, CELLAR_REWARDS, COLOR_POWER, EXHIBITS, LIMITED_FX, MOOD_BEATS, NUM, PEPE_PARTS, PILLOW_PARTS, RECIPES, UPGRADES } from "./config.js";
 import { RECIPE_TEXT, UNDERSTAND_FALLBACK, UNDERSTAND_TEXT } from "./systems_text.js";
 import { CELLAR } from "../cellar/text.js";
+import { crewPartFx, crewRole, crewUnit } from "../cellar/crew.js";
+import { cellarOpen } from "../cellar/items.js";
 import { CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, KIND_CODE, PILLOW_CATS, PILLOW_TOTAL, RARITY_ORDER, RNG, ROLLED, addDays, addMyth, allChapters, allOpts, applySan, attrsOf, b64d, b64e, bookSequels, canStartCellar, cellarFloor, clampN, codexCount, dailyCommissions, decoOpen, ensureBoardSize, finishMake, fromKey, gainSan, grantOption, hallItem, hasUp, isFree, isUnlocked, knownTotal, limitedHome, needOk, normKey, normPillowKey, num, optOf, parseHallCode, parsePillowKey, partOf, pickOne, possibilities, progressEvents, rarityRank, rollD100, rollExpr, sanCheck, scoreItems, sequelOpen, sortUnlocked, specAllows, teamItems, todayStr, traitSum, understandCheck, usable, understandSanRoll } from "./logic_base.js";
 import { cellarDarkLoss, jobSkill, skillOf, traitHits, traitTag } from "./legacy.js";
 import { friendTalent, learnFromFriend, trialWin } from "./shop.js";
@@ -655,7 +657,13 @@ export function limitedFxShort(name) {
   if (f.skill) return `檢定 +${f.skill}`; if (f.rainbow) return "全隊 + 顏色"; if (f.teamIfColor) return "搭配加成"; if (f.rest) return `回 ${f.rest} 理智`; if (f.block) return `擋 ${f.block} 次`;
   if (f.sanCut) return "少扣理智"; if (f.minPower) return `強度 ≥ ${f.minPower}`; if (f.home) return "館內效果"; if (f.fight) return "有招式"; return "";
 }
-export function cellarPartFx(cat, name) {
+// 新的地下（決定 0207）：說明全部讀 cellar/crew.js 的 crewPartFx。NUM.ui.crate 打開，手作坊、抽屜就自己換過去；next 給試玩的人先看
+function nextPartFx(cat, name) {
+  const out = crewPartFx(cat, name).map(t => ({ where: cat === "心情" ? "角色" : cat === ROLLED ? "力氣" : cat, text: `${t.name === name || t.name === "力氣" ? "" : t.name + "："}${t.say}${t.n ? `（壹趟 ${t.n} 次）` : ""}` }));
+  return cat === "帽子" ? out.concat(limitedFxLines(name).filter(x => x.where === "館內")) : out;
+}
+export function cellarPartFx(cat, name, next = cellarOpen()) {
+  if (next) return nextPartFx(cat, name);
   const F = NUM.fight, X = NUM.cellarFx, out = [];
   const add = (where, text) => out.push({ where, text });
   if (cat === ROLLED) { if (CELLAR_POWER[name] != null && name !== "失敗作") add("強度", `強度 ${CELLAR_POWER[name]}（完美作品再 +${CELLAR_POWER.perfect}）`); }
@@ -686,7 +694,8 @@ export function cellarPartFx(cat, name) {
   return out;
 }
 // 卡片上的短標（壹眼看得到）：沒有效果回 ""
-export function cellarFxShort(cat, name) {
+export function cellarFxShort(cat, name, next = cellarOpen()) {
+  if (next) { const t = crewPartFx(cat, name)[0]; return t ? t.word : nextPartFx(cat, name).length ? "館內效果" : ""; }
   const F = NUM.fight, X = NUM.cellarFx;
   if (cat === ROLLED) return CELLAR_POWER[name] != null && name !== "失敗作" ? `強度 ${CELLAR_POWER[name]}` : "";
   if (cat === "顏色") return COLOR_POWER[name] ? `強度 +${COLOR_POWER[name]}` : "";
@@ -696,8 +705,9 @@ export function cellarFxShort(cat, name) {
 }
 // 壹隻整隻的地下效果：lines＝每個有效果的選項的說明；power＝這隻自己的強度（沒有房間的時候；稀有度還沒擲就不算進去，rarityKnown 才含稀有度與完美）
 export function cellarPickFx(pick, o = {}) {
-  const lines = [];
-  PEPE_PARTS.forEach(pt => { if (pt.deco || (pt.name === ROLLED && !o.rarityKnown)) return; cellarPartFx(pt.name, pick[pt.name]).forEach(f => lines.push({ cat: pt.name, name: pick[pt.name], where: f.where, text: f.text })); });
+  const lines = [], next = o.next === undefined ? cellarOpen() : o.next;
+  PEPE_PARTS.forEach(pt => { if (pt.deco || (pt.name === ROLLED && !o.rarityKnown)) return; cellarPartFx(pt.name, pick[pt.name], next).forEach(f => lines.push({ cat: pt.name, name: pick[pt.name], where: f.where, text: f.text })); });
+  if (next) { const u = crewUnit({ pick, perfect: !!o.perfect }); return { lines, power: o.rarityKnown ? u.pw : 0, role: crewRole(u).name, next: true }; }
   const base = Object.assign({}, pick, o.rarityKnown ? {} : { [ROLLED]: "失敗作" });
   return { lines, power: memberPower({ pick: base, perfect: !!o.perfect }, null) };
 }

@@ -103,6 +103,7 @@
 .ws-fx > :not(summary) { margin: 6px 4px 0; }
 .ws-fx-pow, .ws-fx-none { font-size: var(--type-small, .75rem); line-height: 1.5; color: var(--ink-soft, #5A4030); }
 .ws-fx-list { padding: 0; list-style: none; display: grid; gap: 4px; font-size: var(--type-small, .75rem); line-height: 1.45; color: var(--ink, #2E2014); }
+.ws-fx.next .ws-fx-list li { display: grid; grid-template-columns: 3em 5.2em minmax(0, 1fr); gap: 0 8px; align-items: baseline; } .ws-fx.next .ws-fx-w { margin: 0; text-align: center; }
 .ws-fx-w { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 999px; background: var(--ink-accent, #8E2A24); color: #fff; font-style: normal; font-size: .6875rem; font-weight: 700; }
 .c-fx { margin-top: 2px; padding: 0 6px; border-radius: 999px; background: rgba(142, 42, 36, .14); color: var(--ink-accent, #8E2A24); font-size: .6875rem; font-weight: 700; line-height: 1.5; white-space: nowrap; }
 .ws-fx { border-radius: 6px; background: rgba(243, 230, 196, .96); color: var(--ink, #2E2014); }
