@@ -60,7 +60,7 @@ function logSpec(info) {
   return {
     topic: `每日劇情 ${p.week}${p.isMonday ? " 週一" : " d" + p.weekday}`, type: "內容", scope: scope.length ? scope : ["content/weeks/" + p.week],
     test: "npm run day:check -- --strict 通過；CI 全跑",
-    ai: "Claude Opus 5.5（Claude Code 排程）",
+    ai: "Claude Opus 5.5（Claude Code 排程）", session: "每日排程",
     why: ["每日排程（決定 0031）：照帳本和 weeks.<週> 的安排，寫今天的內容"],
     changed: s ? [`${p.date}（${p.weekdayName}）：書 ${s.books.map(b => "《" + b.title + "》").join("、")}；每日任務 ${s.daily.length} 個；今日特展《${s.show}》${s.works} 幅（svg ${s.svg}）`, "帳本 content/story/帳本.json：今天的 hooks／ties／memes 等欄位用 ledger 腳本回填"] : ["（今天的檔沒有）"],
     checked: ["`npm run day:check -- --strict` 全部通過（內容 PR 本機跳過 npm test，CI 和部署照跑）"],

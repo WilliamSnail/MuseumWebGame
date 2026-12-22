@@ -67,9 +67,9 @@ T("extendTail：今天排到的四問、這週的 extend.items、collect 的四�
 });
 
 // ---- 4. ship：署名來自 SHIP_AI、失敗報告 ----
-T("署名：commitText 用傳進來的 ai（main 讀 SHIP_AI，沒設是 Claude Opus 5.5）", () => {
-  assert.ok(S.commitText("標題", "Claude Sonnet 5.5").includes("Co-Authored-By: Claude Sonnet 5.5") && S.commitText("標題").includes("Claude Opus 5.5"));
-  assert.ok(require("fs").readFileSync(require("path").join(__dirname, "..", "..", "tools", "release", "ship.cjs"), "utf8").includes("process.env.SHIP_AI || \"Claude Opus 5.5\""));
+T("署名：commitText 用傳進來的 ai；沒給就寫沒寫，不猜模型（12-22：以前固定寫 Opus 5.5，早就換了）", () => {
+  assert.ok(S.commitText("標題", "Claude Sonnet 5.5").includes("AI: Claude Sonnet 5.5（Claude Code）") && S.commitText("標題").includes("AI: （沒寫）") && !S.commitText("標題").includes("session:"));
+  assert.ok(!/"Claude Opus \d/.test(require("fs").readFileSync(require("path").join(__dirname, "..", "..", "tools", "release", "ship.cjs"), "utf8")), "ship.cjs 不寫死模型");
 });
 T("失敗報告：可以直接貼進 issue（標題、時間、分支、停在哪、原因），原因最多 30 行", () => {
   const r = S.failReport({ message: Array.from({ length: 50 }, (_, i) => "行" + i).join("\n"), step: "等 PR 12 的 CI", branch: "claude/x", title: "週劇情 d2", when: new Date("2026-11-23T00:30:00Z") });
