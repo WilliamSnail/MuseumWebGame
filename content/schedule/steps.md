@@ -7,7 +7,7 @@
 0. `npm run day:plan`：今天要做什麼、這週是不是揭露週，一次看完（它只讀檔，不寫）。開好分支（第 1 步）以後再 `npm run day:new` 建今天的骨架（**週一連這週的 `week.json` 骨架也一起建**：title、theme、question、summary、lines、5 個 weekly 空殼；新一季頭一週 summary 第壹行已經寫好「📖 主線第 N 季〈季名〉開始：第壹章〈章名〉」；要填的寫「待寫」，`day:check --strict` 擋；已經有檔不覆蓋）。
 1. 在 repo 的最新 `main` 開一個分支：`claude/週劇情-2026-W47`（週一）或 `claude/週劇情-2026-W47-d3`（每天）。
    - 週中才發現缺 `week.json`：用 `npm run day:new -- --date <那週週一>` 補建。
-   - 週一另外看到期清單：地圖點到期要寫進 `content/map/館外.json`；新一季第一週要在帳本 `lines` 加 `main-sN`。
+   - 新一季第一週要在帳本 `lines` 加 `main-sN`。
 2. **週二到週日只讀 `npm run day:brief`**（和界線 `docs/規則/界線.md`；格式忘了再查 `content/README.md`）。**週一**要排一整週，先讀這些：
    - `AGENTS.md`（規則）、`docs/規則/界線.md`（不能做的事）。
    - `content/schedule/settings.json`：`pause` 是 `true`，或這週在 `pauseWeeks` 裡 → **什麼都不寫**，跳到第五節「沒寫內容的時候」。
