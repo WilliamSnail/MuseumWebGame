@@ -1,5 +1,5 @@
 /* 地下重造：木箱頁和「找誰壹起下去」（crate_ui.js、crate_people.js）。12-22 照翊文看過的樣圖重做；材質寫在 crate.css 最上面。前綴 crate-。 */
-.crate-home { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.crate-home { height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
 .crate-name { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 10px 6px; background: var(--wall); } .crate-name::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: url(/cellar_board/frame-wood.webp) 0 0 / auto 100% repeat-x; }
 .crate-name h1 { margin: 0; font-size: var(--type-head); border-width: 4px 22px; border-image-width: 11px 16px; } .crate-exit { position: absolute; left: 8px; top: 0; flex-direction: row; gap: 6px; }
 .crate-tags { position: absolute; inset: 0; pointer-events: none; }
