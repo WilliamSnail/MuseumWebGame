@@ -175,7 +175,10 @@ function main() {
   say("併 origin/main");
   mergeMain(ai);
   // 另開壹個程式去產：併進來的可能就是產索引的程式，這裡載入的還是舊的（12-22：索引多列了壹張圖，CI 紅了壹次）
+  { const m = require("../content/decision_renumber.cjs").run(); if (m.length) console.log("決定的號碼跟 main 撞了，換成：" + m.map(x => x.to).join("、")); }
   { run(process.execPath, [path.join(__dirname, "..", "content", "regen.cjs")]); if (git(["status", "--porcelain"]).out) { git(["add", "-A"]); git(["commit", "-q", "-F", "-"], { input: commitText("併 main 後重產自動索引", ai) }); console.log("併 main 後重產了自動索引"); } }
+  // CI 只看「跟 main 差在哪」的那兩條，推上去以前先查：幾秒就知道，不用等 GitHub 跑一輪（12-22）
+  if (lp.mode !== "skip") { say("跟 main 比的檢查"); ["flow_docs", "log_check"].forEach(q => run(process.execPath, [path.join(ROOT, "tools", "check", q + ".cjs"), "--base", "origin/main"])); }
   const files = changedFiles();
   if (!body) {
     const log = files.find(f => /^docs\/維護日誌\/\d{4}\/.+\.md$/.test(f));

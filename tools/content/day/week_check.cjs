@@ -167,9 +167,11 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
         if (!Array.isArray(b.ask) || b.ask.length < 2 || b.ask.length > 3) { E(bw + ".ask", "ask 要 2～3 個選項"); return; }
         b.ask.forEach((o, j) => {
           const ow = `${bw}.ask[${j}]`;
-          if (!isObj(o)) { E(ow, "要是 { label, again?, max? }"); return; }
+          if (!isObj(o)) { E(ow, "要是 { label, again?, max?, after? }"); return; }
           text(ow + ".label", o.label, 8);
           if (o.again !== undefined) { text(ow + ".again", o.again, 60); if (j === b.ask.length - 1) E(ow, "最後壹個選項不能寫 again（按了要能往下走）"); }
+          if (o.after !== undefined) text(ow + ".after", o.after, 60);
+          Object.keys(o).forEach(k => { if (!["label", "again", "max", "after"].includes(k)) E(ow, `不認得「${k}」（選項只能 label、again、max、after）`); });
           if (o.max !== undefined && (o.again === undefined || !Number.isInteger(o.max) || o.max < 2 || o.max > 5)) E(ow + ".max", "max 要配 again，是 2～5 的整數（按到第幾次等於按最後壹個）");
         });
         if (b.record !== undefined && b.record !== true) E(bw + ".record", "record 只能寫 true");
