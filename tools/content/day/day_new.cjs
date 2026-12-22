@@ -179,6 +179,7 @@ function main() {
   }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(skel, null, 2) + "\n");
+  { const M = require("../pack/map_pack.cjs"), added = M.sync(); if (added.length) { M.write(); added.forEach(x => console.log("地圖自動換好了：" + x)); } }
   console.log(`\n建好了 ${p.dayFile}：把每個「${TODO}」換成真的內容（改好才過得了 npm run day:check -- --strict）`);
   const ins = path.join(path.dirname(file), "靈感來源.md");
   if (p.isMonday && !fs.existsSync(ins)) { fs.writeFileSync(ins, INSPIRE_HEAD(p.week)); console.log(`建好了 ${path.relative(ROOT, ins)}（表頭）`); }
