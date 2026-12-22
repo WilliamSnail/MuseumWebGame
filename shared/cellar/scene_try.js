@@ -1,4 +1,4 @@
-// 地下重造的試玩場景（決定 0207）：每層壹場（SCENE_FLOORS），先逛再處理。程式試走（tools/content/scene/scene_play.cjs）和試玩都用這壹份。
+// 地下重造的試玩場景（決定 0207）：每層壹場（SCENE_FLOORS），先逛再處理。愈下面愈難（12-22 用程式試走定的：B2 多壹回合、B3 東西放遠、B5 放守門）。程式試走（tools/content/scene/scene_play.cjs）和試玩都用這壹份。
 // 只是試玩用的，跟劇情無關（這個 repo 是公開的，還沒播的事不能寫在這裡）。字是草稿，Yuga 可以改。
 export const SCENE_TRY = {
   id: "demo-stack", title: "多出壹箱的那疊", floor: 1, base: "b1-shelf", open: "那疊紙箱正在數自己。數完，又從頭數。", end: "架子上的東西都在。你也數了壹遍。",
@@ -30,7 +30,7 @@ export const SCENE_DAY = {
   ],
 };
 const SCENE_B2 = {
-  id: "demo-cloth", title: "沒有名牌的那尊", floor: 2, base: "b2-rows", open: "每壹尊都有名牌，只有牠沒有。布正在往下滑。", end: "兩排雕像都看著同壹邊。",
+  id: "demo-cloth", title: "沒有名牌的那尊", floor: 2, base: "b2-rows", rounds: 9, open: "每壹尊都有名牌，只有牠沒有。布正在往下滑。", end: "兩排雕像都看著同壹邊。",
   put: [
     { id: "statue", foe: "f2g", hard: 2, at: [3, 2], name: "沒有名牌的那壹尊" }, { id: "cover", foe: "f2a", hard: 1, at: [1, 2], name: "白布底下的", extra: true },
     { id: "plate", look: "掉下來的說明牌", text: "只寫了姿勢：站著，看左邊。", at: [0, 0], art: "tag" },
@@ -47,7 +47,7 @@ const SCENE_B3 = {
   id: "demo-shadow", title: "不肯回框的那幅", floor: 3, base: "b3-long", open: "框是空的。畫站在走廊中間，沒有要回去的意思。", end: "作品卡上的字，跟畫對得起來了。",
   put: [
     { id: "pic", foe: "f3g", hard: 2, at: [3, 1], name: "不肯回框的那壹幅" }, { id: "shadow", foe: "f3a", hard: 1, at: [5, 2], name: "走下來的影子", extra: true },
-    { id: "cord", look: "掛畫的繩子", text: "剛好是那幅畫的長度。", at: [0, 0], art: "key" },
+    { id: "cord", look: "掛畫的繩子", text: "剛好是那幅畫的長度。", at: [6, 6], art: "key" },
     { id: "rag", look: "打蠟的布", text: "地板是剛剛才打的，布還是溫的。", at: [6, 0], art: "scroll" },
     { id: "card", look: "作品卡", text: "寫著「走路的人」。畫上沒有人。", at: [0, 4], art: "note" },
   ],
@@ -74,7 +74,7 @@ const SCENE_B4 = {
 const SCENE_B5 = {
   id: "demo-line", title: "排在最前面的", floor: 5, base: "b5-queue", open: "椅子都空著，還是有人在排隊。", end: "椅子排得很直。最後壹張是熱的。",
   put: [
-    { id: "first", foe: "f5a", hard: 3, at: [3, 2], name: "排隊的" }, { id: "second", foe: "f5b", hard: 1, at: [2, 4], name: "差壹點的", extra: true },
+    { id: "first", foe: "f5g", hard: 3, at: [3, 2], name: "排隊的" }, { id: "second", foe: "f5b", hard: 1, at: [2, 4], name: "差壹點的", extra: true },
     { id: "ticket", look: "號碼牌", text: "上面是下壹號。", at: [0, 0], art: "tag" },
     { id: "rope", look: "收起來的繩子", text: "繩子還在晃，剛剛才有人收。", at: [6, 0], art: "scroll" },
     { id: "mark", look: "地上的線", text: "線畫到這裡就沒有了。", at: [0, 4], art: "note" },
