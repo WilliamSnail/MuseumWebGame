@@ -7,7 +7,7 @@ import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { h, snd } from "../../core/ui_dom.js";
 import { itemIcon } from "./board_icons.js";
 
-const T = BD_TEXT.got, MEDAL = ["insp", "floor", "unlock", "key", "book", "foe", "drop", "hurt"], PIC = { chips: "/kit/chip-coin.webp", san: "/kit/icon-san.webp" }; // MEDAL：小銅章一排的順序（圖用 tools/assets/got_medals.cjs 畫）
+const T = BD_TEXT.got, MEDAL = ["insp", "floor", "unlock", "key", "book", "foe", "drop", "hurt", "line"], PIC = { chips: "/kit/chip-coin.webp", san: "/kit/icon-san.webp" }; // MEDAL：小銅章一排的順序（圖用 tools/assets/got_medals.cjs 畫）
 const row = x => h("li", { class: "crate-got-r k-" + x.k + (x.bad ? " bad" : "") }, x.k === "item" ? itemIcon(x.id) : PIC[x.k] ? h("img", { class: "crate-got-i", src: PIC[x.k], alt: "" }) : h("i", { class: "crate-got-i medal", "aria-hidden": "true", style: { backgroundPosition: 100 * Math.max(0, MEDAL.indexOf(x.k)) / (MEDAL.length - 1) + "% 0" } }), h("span", { class: "crate-got-t" }, h("b", null, x.t), x.s ? h("small", null, x.s) : null), x.n ? h("strong", null, x.n) : null);
 const HEAD = o => (o.win === false ? (o.trial ? T.trialLose : T.lose) : o.trial ? T.trial : T.head);
 export function gotView(lines, o = {}) {
