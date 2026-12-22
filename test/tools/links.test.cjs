@@ -11,4 +11,5 @@ T("狀態列「理智怎麼恢復」寫的，真的會回理智", () => {
 });
 T("交代人在哪裡：帳本和 content/givers 講的是同一個地方", () => { const l = JSON.parse(read("content/story/帳本.json")).taskGivers.list; for (const x of l) { const g = G.GIVERS[x.id]; assert.ok(g, "content/givers 沒有 " + x.id); const a = g.where.split("、"), b = x.where; assert.ok(a.some(w => b.includes(w) || w.includes(b.split("、")[0])), `${x.id}：帳本寫「${b}」，givers 寫「${g.where}」`); } });
 T("交代人的位置只有一份（ui_tasks.js 不另外寫）", () => { assert.ok(/GIVER_WHERE = Object\.fromEntries\(Object\.values\(GIVERS\)/.test(read("web/src/panels/ui_tasks.js"))); });
+T("改文字的說明寫的字數上限，跟檢查用的一樣", () => { const m = /const LIMITS = \{([\s\S]*?)\};/.exec(read("tools/content/day/week_check.cjs"))[1], n = k => +new RegExp("\\b" + k + ": (\\d+)").exec(m)[1], d = read("docs/操作/改文字.md"); for (const [w, key] of [["書名", "bookTitle"], ["書每一頁", "page"], ["公佈欄", "board"], ["房間每一句", "roomLine"], ["任務那句話", "yugaSays"]]) assert.ok(d.includes(`${w} ${n(key)}`), `${w} 現在是 ${n(key)}`); });
 console.log(`同一件事的兩邊：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
