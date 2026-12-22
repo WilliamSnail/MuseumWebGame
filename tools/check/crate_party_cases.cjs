@@ -115,8 +115,7 @@ async function away(c, H, ms, note) {
   const b = Object.assign(await open(`http://localhost:${c.port}/?user=${encodeURIComponent(B.u)}&crate=1`, ...c.size(1)), { u: B.u, i: 1 }); c.L[1] = b;
   if (ms > 10000) { // 已經被移出隊伍：回來只到大廳，要跳一句說明
     await b.until("window.__qa&&__qa.NET.loggedIn", 60000); await sleep(800); await b.run("__qa.enter()");
-    c.line(await b.until("document.body.textContent.includes('你離線太久，隊伍先走了')", 8000), "回來的人看到為什麼只剩大廳"); console.log("　　隊長看到", J(await H.see(A))); await c.shot(b, "g1回來"); await c.shot(A, "g2隊長"); if (ok) await H.same([A, b], note);
-    await c.shot(b, "g1回來"); return;
+    c.line(await b.until("document.body.textContent.includes('你離線太久，隊伍先走了')", 8000), "回來的人看到為什麼只剩大廳"); console.log("　　隊長看到", J(await H.see(A))); await c.shot(b, "g1回來"); await c.shot(A, "g2隊長"); return;
   }
   const ok = await H.comeBack(b, note); await sleep(1500); console.log("　　回來的人看到", J(await H.see(b)));
 }
