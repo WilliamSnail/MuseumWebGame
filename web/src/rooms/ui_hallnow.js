@@ -126,7 +126,7 @@ export function hallNowBar() {
     if (box.isConnected) shown = true;
     const c = counts();
     box.replaceChildren(
-      btn([h("span", null, h("b", null, "館內"), c.known ? ` ${c.all.total} 人` : " ？"), c.known ? h("small", null, `展廳 ${c.total}・旅客 ${c.all.tourists}・散客 ${c.all.crowd}`) : null], openAll, "ghost small hn-bar-n", { title: "館內現在有多少人、展廳有誰、最近的評價" }),
+      btn([h("span", null, h("b", null, "館內"), h("span", { class: "hn-n" }, c.known ? ` ${c.all.total} 人` : " ？")), c.known ? h("small", null, `展廳 ${c.total}・旅客 ${c.all.tourists}・散客 ${c.all.crowd}`) : null], openAll, "ghost small hn-bar-n", { title: "館內現在有多少人、展廳有誰、最近的評價" }),
       inviteBtn(c));
   };
   DRAWS.add(draw);
