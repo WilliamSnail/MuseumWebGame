@@ -19,7 +19,7 @@ const LOOK = {
   1: { floor: "map-b1", wall: "/cellar/kit/stone.webp", tone: [1, 0.96, 0.9], lamp: "#ffb45e", sky: "#9a8fb8" },
   2: { own: 2, top: 0.8, back: 0.7, tone: [0.76, 0.79, 0.85], lamp: "#e4ecff", sky: "#8f9dc0" }, // own：這層有自己的壹套圖（tools/assets/cellar_layers.py）
   3: { own: 3, n: 2, top: 1, tone: [1.05, 1, 0.95], lamp: "#ffd98a", sky: "#8f8f88" }, // n：地板圖是幾格乘幾格
-  4: { own: 4, top: 0.9, back: 1.25, tone: [1.1, 1.08, 1], lamp: "#ffc25a", sky: "#9a8a72" },
+  4: { own: 4, litter: "/cellar_board/litter-4.webp", top: 0.9, back: 1.25, tone: [1.1, 1.08, 1], lamp: "#ffc25a", sky: "#9a8a72" },
   5: { floor: "map-b5", wall: "/cellar_fight/map-b5.webp", top: 0.4, tone: [0.5, 0.485, 0.475], lamp: "#ffffff", sky: "#c8c4d0" },
 };
 const picTex = (im, w, h) => (im ? texOf(canvasOf(w, h, g => g.drawImage(im, 0, 0, w, h))) : null);
@@ -47,7 +47,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60), world = new Group(), props = new Group(), pieces = new Map(), marks = makeDecals(W * H * 2), now = makeDecals(W * H); scene.add(world, props, marks.group, now.group);
   const wx = x => x - (W - 1) / 2, wz = y => y - (H - 1) / 2, topOf = (x, y) => bdHigh(s, x, y) * LV - (bdTile(s, x, y) === "~" ? DIP : 0), spot = (x, y, dy = 0) => new Vector3(wx(x), topOf(x, y) + dy, wz(y));
   const wallTop = y => (y === 0 ? WALL : LOW); // 最後面那排是真的牆
-  const own = k => (look.own ? loadImg(`/cellar_board/layer-${look.own}-${k}.webp`) : null), cloth = look.own === 2, [imBack, imBlock, imTop, imCloth, imHang] = await Promise.all([own("back"), own("block"), own("top"), cloth ? loadImg("/cellar_board/sheet-top.webp") : null, cloth ? loadImg("/cellar_board/sheet-hang.webp") : null]);
+  const own = k => (look.own ? loadImg(`/cellar_board/layer-${look.own}-${k}.webp`) : null), cloth = look.own === 2, [imBack, imBlock, imTop, imCloth, imHang] = await Promise.all([own("back"), own("block"), own("top"), cloth ? loadImg("/cellar_board/sheet-top.webp") : null, cloth ? loadImg("/cellar_board/sheet-hang.webp") : null]), imLitter = look.litter ? await loadImg(look.litter) : null;
   const [imFloor, imWall, imLamp, imNight] = await Promise.all([own("floor") || loadImg(`/cellar_fight/${look.floor}.webp`), look.wall ? loadImg(look.wall) : null, loadImg("/cellar/lantern.webp"), loadImg("/cellar_board/prop-nightlight.webp")]), [imSide, imFrame] = await Promise.all([own("side") || loadImg("/cellar_board/crate-side.webp"), loadImg("/cellar_board/frame-wood.webp")]);
 
   // ---------- 燈 ----------
@@ -55,7 +55,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   sun.position.set(-4, 9, 6); you.castShadow = true; you.shadow.mapSize.set(1024, 1024); you.shadow.bias = -0.002; you.shadow.normalBias = 0.03; you.shadow.camera.near = 0.5; you.shadow.camera.far = 12; scene.add(amb, sun, you, you.target, glow);
 
   // ---------- 地圖 ----------
-  let board = null; const water = makeWater();
+  let board = null, papers = null; const water = makeWater();
   function build() {
     if (board) freeAll(board);
     const F = makeFaces(), N = look.n || 3, third = (x, y) => { const u = x / N, v = 1 - y / N, k = 1 / N; return [[u, v - k], [u + k, v - k], [u + k, v], [u, v]]; }, g = 0.485, B = -0.95;
@@ -74,6 +74,14 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
       const b = bottom(x, y); if (b < h) front("side", x, y, b, h, tag, 0.85);
       if (hi && b < h) F.quad("trim", [[wx(x) - g, h - 0.045, wz(y) + g + 0.012], [wx(x) + g, h - 0.045, wz(y) + g + 0.012], [wx(x) + g, h + 0.012, wz(y) + g - 0.02], [wx(x) - g, h + 0.012, wz(y) + g - 0.02]], [0, 0.6, 0.8], unit, tag, 1); // 高處的亮邊
     }
+    // 地上散著的紙（look.litter：一張圖 2×2 種）：同壹張地圖每次都在壹樣的地方；水上、有東西的格子、樓梯口不放
+    if (imLitter && !papers) { // 只排壹次：打到壹半地圖重蓋，紙不會跳到別的地方
+      const r = seeded(W * 131 + H * 17 + [...s.map.join("")].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)), full = new Set([...s.things, ...s.units].map(o => o.x + "," + o.y).concat((s.decor || []).map(d => d[1] + "," + d[2]))), spots = [];
+      for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) { const t = bdTile(s, x, y); if ((t !== "~" && t !== "=" && t !== "%") && !(t === "#" && y === 0) && !full.has(x + "," + y)) spots.push([x, y, r()]); }
+      const pick = []; spots.sort((a, b) => a[2] - b[2]).forEach(([x, y]) => { if (pick.length < 7 && pick.every(p => Math.abs(p[0] - x) + Math.abs(p[1] - y) > 1)) pick.push([x, y]); });
+      papers = pick.map(p => p.concat(r(), r(), r(), r()));
+    }
+    if (papers) papers.forEach(([x, y, ra, rk, rx, rz], i) => { if (bdTile(s, x, y) === "~") return; const wall = bdTile(s, x, y) === "#", h = (wall ? wallTop(y) : topOf(x, y)) + 0.012, a = ra * 6.28, k = 0.5 + rk * 0.08, cx = wx(x) + (rx - 0.5) * 0.16, cz = wz(y) + (rz - 0.5) * 0.12, p = (u, v) => [cx + (u * Math.cos(a) - v * Math.sin(a)) * k, h, cz + (u * Math.sin(a) + v * Math.cos(a)) * k], u0 = (i % 2) / 2, v0 = (i >> 1) % 2 / 2; F.quad("litter", [p(-1, 1), p(1, 1), p(1, -1), p(-1, -1)], [0, 1, 0], [[u0, v0], [u0 + 0.5, v0], [u0 + 0.5, v0 + 0.5], [u0, v0 + 0.5]], wall ? null : x + "," + y, 0.9); });
     // 箱子：後面的牆、左右和前面的木框
     const zb = wz(0) - 0.5, zf = wz(H - 1) + 0.5, xl = wx(0) - 0.5, xr = wx(W - 1) + 0.5, rim = 0.3, up1 = 0.34;
     if (imBack) F.quad("back", [[xl, 0, zb], [xr, 0, zb], [xr, 1.55, zb], [xl, 1.55, zb]], [0, 0, 1], unit, null, look.back || 0.95); else F.quad("wall", [[xl, B, zb], [xr, B, zb], [xr, 1.55, zb], [xl, 1.55, zb]], [0, 0, 1], [[0, 0], [3.2, 0], [3.2, 1.1], [0, 1.1]], null, 0.72);
@@ -81,7 +89,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     slab(xl - rim, xl, zb - rim, zf + rim, up1); slab(xr, xr + rim, zb - rim, zf + rim, up1); slab(xl - rim, xr + rim, zb - rim, zb, 1.55); slab(xl - rim, xr + rim, zf, zf + rim * 0.7, up1 - 0.36);
     F.quad("wood", [[xl - rim, B - 0.5, zf + rim * 0.7], [xr + rim, B - 0.5, zf + rim * 0.7], [xr + rim, up1 - 0.36, zf + rim * 0.7], [xl - rim, up1 - 0.36, zf + rim * 0.7]], [0, 0, 1], [[0, 0], [3.2, 0], [3.2, 1], [0, 1]], null, 0.75);
     const lam = (o, k = {}) => new MeshLambertMaterial(Object.assign({ vertexColors: true, side: DoubleSide }, o, k));
-    board = F.build({ floor: lam({ map: tileTex(imFloor) }), wall: lam({ map: tileTex(imWall) }), back: lam({ map: picTex(imBack, 1400, 200) }), block: lam({ map: picTex(imBlock, 256, 108) }), top: lam({ map: picTex(imTop, 256, 256) }), side: lam({ map: imSide ? tileTex(imSide) : planks(3, "#7d5636", "#4a2f1e") }), wood: lam({ map: imFrame ? tileTex(imFrame) : planks(8, "#8a5f3b", "#53351f") }), water: water.mat, wax: lam({ map: texOf(waxCanvas()) }), cloth: lam({ map: picTex(imCloth, 256, 256) || texOf(clothCanvas(false)) }), drape: lam({ map: picTex(imHang, 256, 256) || texOf(clothCanvas(true)), transparent: true, alphaTest: 0.4 }), trim: new MeshBasicMaterial({ vertexColors: true, color: "#ffe2a4", side: DoubleSide }) });
+    board = F.build({ floor: lam({ map: tileTex(imFloor) }), wall: lam({ map: tileTex(imWall) }), back: lam({ map: picTex(imBack, 1400, 200) }), block: lam({ map: picTex(imBlock, 256, 108) }), top: lam({ map: picTex(imTop, 256, 256) }), side: lam({ map: imSide ? tileTex(imSide) : planks(3, "#7d5636", "#4a2f1e") }), wood: lam({ map: imFrame ? tileTex(imFrame) : planks(8, "#8a5f3b", "#53351f") }), water: water.mat, wax: lam({ map: texOf(waxCanvas()) }), cloth: lam({ map: picTex(imCloth, 256, 256) || texOf(clothCanvas(false)) }), drape: lam({ map: picTex(imHang, 256, 256) || texOf(clothCanvas(true)), transparent: true, alphaTest: 0.4 }), litter: lam({ map: picTex(imLitter, 512, 512), transparent: true, depthWrite: false }), trim: new MeshBasicMaterial({ vertexColors: true, color: "#ffe2a4", side: DoubleSide }) });
     world.add(board); tint();
   }
   const tint = () => board.userData.tint(tag => { const [x, y] = tag.split(",").map(Number), k = bdLit(s, x, y) ? look.tone : DARK; return k; });

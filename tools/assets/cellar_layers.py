@@ -116,11 +116,10 @@ def b4():
     a = slabs(S, S, R, (134, 122, 98), .06, (52, 48, 40), 8, 14, 1.1, .86); chk = np.kron(np.indices((6, 6)).sum(0) % 2, np.ones((256, 256))); a *= (1 - .13 * chk)[..., None]
     wet = noise(S, S, 130, 130, 71); wet = np.clip((wet + .25) * 1.6, 0, 1); a *= (1 - .3 * wet)[..., None]  # 濕的地方比較暗，邊上一圈水痕
     im = I(a * (1 + .13 * stain(S, S, 80))[..., None]); r = np.random.default_rng(7); d = ImageDraw.Draw(im)
-    for cx, cy, t in ((330, 290, .5), (860, 1290, -.4), (1260, 720, 1.2)): paper(d, cx, cy, 200, 262, t, r, (134, 124, 100), (92, 84, 66), (112, 103, 82), False)
     save(wobble(im, 4, 40, 22).resize((512, 512), L), "layer-4-floor")
     save(I(A(mirror_wall(4, 48, 1238, 216, 556)) * 1.2), "layer-4-back", 80)
     s = stage(4); o = Image.new("RGB", (194, 82)); o.paste(s.crop((956, 354, 1150, 414)).resize((194, 72), L), (0, 0)); o.paste(s.crop((956, 352, 1150, 360)).resize((194, 10), L), (0, 72)); save(I(A(o.resize((256, 108), L)) * [1.5, 1.46, 1.36]), "layer-4-block", 88)
-    a = flat(512, 512, (86, 66, 46)) * (1 + .16 * stain(512, 512, 90))[..., None]; im = I(a); d = ImageDraw.Draw(im); d.rectangle((6, 6, 505, 505), outline=(32, 24, 18), width=12); d.line((256, 0, 256, 512), fill=(36, 27, 20), width=9); d.line((264, 14, 264, 498), fill=(122, 98, 70), width=4); paper(d, 140, 270, 150, 200, -.25, r, (112, 90, 62), (52, 40, 28), (78, 62, 44), False); save(wobble(im, 3, 30, 5).resize((256, 256), L), "layer-4-top")
+    a = flat(512, 512, (86, 66, 46)) * (1 + .16 * stain(512, 512, 90))[..., None]; im = I(a); d = ImageDraw.Draw(im); d.rectangle((6, 6, 505, 505), outline=(32, 24, 18), width=12); d.line((256, 0, 256, 512), fill=(36, 27, 20), width=9); d.line((264, 14, 264, 498), fill=(122, 98, 70), width=4); save(wobble(im, 3, 30, 5).resize((256, 256), L), "layer-4-top")
     g = noise(512, 512, 60, 2.5, 4) * .6 + noise(512, 512, 90, 9, 5) * .4; a = np.array([112, 92, 66]) * (1 + .22 * g)[..., None]  # 棧板：橫木條，下半泡過水
     for y in range(0, 512, 128): a[y:y + 8] *= .3; a[y + 8:y + 14] *= 1.3; a[y + 116:y + 128] *= .6
     a[300:] *= [.62, .72, .72]; a[290:300] *= .5; a[:14] *= 1.35; im = I(a); d = ImageDraw.Draw(im); [d.ellipse((x - 7, y - 7, x + 7, y + 7), fill=(40, 32, 26)) for x in (50, 462) for y in (66, 194, 322, 450)]; save(wobble(im, 3, 30, 6).resize((256, 256), L), "layer-4-side")
