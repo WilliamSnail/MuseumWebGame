@@ -48,7 +48,7 @@ async function part(name, fn) { let B; try { B = await boot(); await fn(B); cons
   await part("切走再回來", async B => {
     await B.run("__t.alarm()");
     await B.run("(()=>{const e=document.querySelector('.crate-end');e.click();if(e.classList.contains('sure'))e.click()})()"); await sleep(150);
-    await B.send("Page.setWebLifecycleState", { state: "frozen" }); await sleep(2500); await B.send("Page.setWebLifecycleState", { state: "active" });
+    // 不用 Page.setWebLifecycleState 凍結：開發伺服器斷線接回會自己重載整頁，測到的不是遊戲
     await B.run("Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))"); await sleep(1500);
     await B.run("Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'))");
     console.log("回來後能收尾", await J(B, "__t.idle()"), await J(B, "__t.alive()"), await J(B, "__t.state()"));

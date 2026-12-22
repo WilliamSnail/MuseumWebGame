@@ -19,6 +19,7 @@ import { connectDatabaseEmulator, get, getDatabase, onChildAdded, onDisconnect, 
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { setNowClock } from "../../../shared/core/logic.js";
 import { titlesFromDb } from "../../../shared/core/titles.js";
+import { presenceLost } from "../../../shared/social/party.js";
 import { dcJoinParam, dcStripJoin } from "../../../shared/discord/core.js";
 import { EMULATOR_PORTS, FIREBASE_PROJECTS, FUNCTIONS_REGION, firebaseTarget } from "./firebase_config.js";
 import { NetError } from "./net_error.js";
@@ -257,6 +258,9 @@ export function createFirebaseNet(opts = {}) {
     roster = list;
     emit("roster", list);
   }
+  const lost = () => !!(me && statusRaw && presenceLost(statusRaw[me.id], { connected: state === "online", leaving, invisible: me.invisible }));
+  // 被別條連線寫成離線：等一下再寫回去（別的分頁登出的話，這時候這裡也已經登出了，就不寫）
+  function keepOnline() { if (lost()) setTimeout(() => { if (lost() && auth.currentUser) writeStatus(); }, 1500); }
   function connect() {
     wanted = true; leaving = false;
     hookWindow();
@@ -276,6 +280,7 @@ export function createFirebaseNet(opts = {}) {
       // 在線狀態一個帳號只有一格：同一個帳號的舊連線（另一個分頁、手機換網路）斷掉時會把它寫成離線。自己還連著就寫回去，不然隊友以為你斷線、把你移出隊伍
       const own = me && statusRaw[me.id]; if (own && own.state === "offline" && state === "online" && !leaving && !me.invisible) writeStatus();
       setRoster(rosterNow());
+      keepOnline();
     }, () => setState("retrying")));
     // 稱號：Functions 寫、館友讀。讀不到（規則還沒放、斷線）就當大家都沒有稱號，不影響連線狀態
     offs.push(onValue(ref(rtdb, "titles"), snap => {

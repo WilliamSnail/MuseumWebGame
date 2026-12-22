@@ -164,5 +164,11 @@ T("重造的地下（board）：壹個人也能開、最多四個，旅客也佔
   assert.ok(G.partyJoin(p, "b", "乙", 2).ok); assert.strictEqual(G.partyJoin(p, "c", "丙", 3).ok, false);
   const q = G.fixParty(JSON.parse(JSON.stringify(p))); assert.deepStrictEqual(Array.from(q.members.b.bag), []); // 空的陣列存進 Realtime Database 會不見
 });
+T("自己那格被別條連線寫成離線：還連著就寫回去；自己要走、隱身、沒連上都不寫", () => {
+  const on = { connected: true, leaving: false, invisible: false };
+  assert.ok(G.presenceLost({ state: "offline" }, on));
+  assert.ok(!G.presenceLost({ state: "online" }, on)); assert.ok(!G.presenceLost({ state: "away" }, on)); assert.ok(!G.presenceLost(null, on));
+  for (const k of [{ connected: false }, { leaving: true }, { invisible: true }]) assert.ok(!G.presenceLost({ state: "offline" }, Object.assign({}, on, k)), JSON.stringify(k));
+});
 console.log(`${pass} passed, ${fail} failed（邀請、隊伍、一起融合）`);
 process.exit(fail ? 1 : 0);
