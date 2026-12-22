@@ -20,12 +20,12 @@ const LOOK = {
   2: { floor: "map-b2", wall: "/cellar_fight/map-b2.webp", tone: [0.92, 0.97, 1.05], lamp: "#e4ecff", sky: "#8f9dc0" },
   3: { floor: "map-b1", wall: "/cellar_fight/map-b3.webp", tone: [0.72, 0.6, 0.5], lamp: "#d2e08a", sky: "#7f8f78" },
   4: { floor: "map-b4", wall: "/cellar_fight/map-b1.webp", top: 0.26, tone: [1.1, 1.04, 0.94], lamp: "#ffc25a", sky: "#9a8a72" },
-  5: { floor: "map-b5", wall: "/cellar_fight/map-b5.webp", top: 0.4, tone: [0.74, 0.72, 0.72], lamp: "#ffffff", sky: "#c8c4d0" },
+  5: { floor: "map-b5", wall: "/cellar_fight/map-b5.webp", top: 0.4, tone: [0.5, 0.485, 0.475], lamp: "#ffffff", sky: "#c8c4d0" },
 };
 const DARK = [0.3, 0.33, 0.52]; // 暗的格子：整格連側面都蓋壹層深藍
 
 // ---------- 地上的記號（形狀都不壹樣，不靠顏色也分得出來） ----------
-const dot = dark => g => { g.beginPath(); g.arc(64, 64, dark ? 20 : 15, 0, 7); g.lineWidth = dark ? 13 : 7; g.strokeStyle = "#120c0a"; g.stroke(); if (dark) { g.lineWidth = 7; g.strokeStyle = "#fff"; g.stroke(); } else { g.fillStyle = "#fff"; g.fill(); } };
+const dot = dark => g => { g.beginPath(); g.arc(64, 64, dark ? 20 : 15, 0, 7); g.lineWidth = dark ? 13 : 11; g.strokeStyle = "#120c0a"; g.stroke(); if (dark) { g.lineWidth = 7; g.strokeStyle = "#fff"; g.stroke(); } else { g.fillStyle = "#fff"; g.fill(); } };
 // 走到這裡就推得到牠：圓點外面加壹圈金色（翊文 12-22：「我什麼粉色還有動作，介面上看不出來」）
 const touch = hot => g => { g.beginPath(); g.arc(64, 64, 34, 0, 7); g.lineWidth = 17; g.strokeStyle = "#120c0a"; g.stroke(); g.lineWidth = 10; g.strokeStyle = "#ffd257"; g.stroke(); g.beginPath(); g.arc(64, 64, 15, 0, 7); g.fillStyle = hot ? "#ff6f58" : "#fff"; g.fill(); g.lineWidth = 4; g.strokeStyle = "#120c0a"; g.stroke(); };
 const risky = g => { g.beginPath(); g.arc(32, 94, 11, 0, 7); g.lineWidth = 6; g.strokeStyle = "#120c0a"; g.stroke(); g.fillStyle = "#fff"; g.fill(); }; // 走得到，但是會被打
