@@ -8,6 +8,7 @@ const KEY = "pm4_crate";
 try { const q = new URLSearchParams(location.search); if (q.has("crate")) { if (q.get("crate") === "off") localStorage.removeItem(KEY); else localStorage.setItem(KEY, "1"); } } catch (e) { /* 沒有 localStorage 就只看 NUM */ }
 const open = () => { try { return !!(NUM.ui && NUM.ui.crate) || localStorage.getItem(KEY) === "1"; } catch (e) { return !!(NUM.ui && NUM.ui.crate); } };
 HIDE_CHROME.push("crate"); // 頁首和下面的大選單收起來，地圖的格子才夠大
+ADDONS.crateOpen = open; // 手作坊的說明先換成新的地下（ui_rooms_main.js 的 cellarFxBox）
 ADDONS.crateTry = () => (open() ? btn("新的地下（試玩）", () => go("crate", {}, { action: false }), "primary big crate-try") : null);
 let live = null; // 背景資料回來會整頁重畫（render）：玩到壹半的那個搬過去接著用，不能重開
 SCREENS.crate = root => {

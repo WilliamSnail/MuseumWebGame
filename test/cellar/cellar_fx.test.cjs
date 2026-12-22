@@ -39,5 +39,17 @@ T("疊加（決定 0109）：比讚、巫師帽帶幾隻算幾份、最多 2 份
   assert.strictEqual(G.fightMoveUses(seat([{ 帽子: "觸手帽" }], true), "tentacle"), 2, "完美觸手帽 2 次");
   assert.strictEqual(G.fightMoveUses(seat([{ 帽子: "棒球帽" }], true), "cap"), 2);
 });
+// 翊文 12-22：「另外這些在手作彷也會更新嗎，本來就是自動連動的才對吧?」
+T("新的地下打開：手作坊自己換成新的說明，跟選隊員逐字壹樣；關著還是舊的", G => {
+  const base = { 稀有度: "普通", 心情: "開心", 顏色: "橘", 帽子: "沒有", 姿勢: "站著" }, old = JSON.stringify(G.cellarPartFx("帽子", "巫師帽"));
+  assert.strictEqual(JSON.stringify(G.cellarPartFx("帽子", "巫師帽", true)) === old, false);
+  G.NUM.ui = Object.assign({}, G.NUM.ui, { crate: true });
+  for (const cat of ["心情", "顏色", "帽子", "姿勢"]) for (const o of G.PEPE_PARTS.find(p => p.name === cat).options) {
+    const pick = Object.assign({}, base, { [cat]: o.name }), crew = Array.from(G.crewTraits({ pick })).filter(t => t.from === cat), ws = Array.from(G.cellarPickFx(pick, { rarityKnown: true }).lines).filter(l => l.cat === cat && l.where !== "館內");
+    assert.strictEqual(ws.length, crew.length, o.name); crew.forEach((t, i) => assert.ok(ws[i].text.includes(t.say) && (!t.n || ws[i].text.includes(`${t.n} 次`)), o.name));
+    if (crew.length) assert.strictEqual(G.cellarFxShort(cat, o.name), crew[0].word);
+  }
+  const f = G.cellarPickFx(Object.assign({}, base, { 稀有度: "超稀有" }), { rarityKnown: true }); assert.strictEqual(f.power, G.crewUnit({ pick: Object.assign({}, base, { 稀有度: "超稀有" }) }).pw); assert.strictEqual(f.role, "鼓舞");
+});
 console.log(`${pass} passed, ${fail} failed（手作坊的地下效果）`);
 process.exit(fail ? 1 : 0);

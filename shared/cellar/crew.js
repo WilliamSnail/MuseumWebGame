@@ -30,36 +30,46 @@ export function crewHat(hat) {
   if (hat === "礦工帽") o.light = 1;
   return o;
 }
+const crewColor = c => CREW_COLOR[c] || (COLOR_POWER[c] || c === "虹彩" || c === "夜市金" ? "sturdy" : null);
 // 壹隻佩佩 → 隊員的資料（還沒放上地圖）。it ＝ { key, pick, perfect }
 export function crewUnit(it) {
-  const p = it.pick || {}, B = NUM.cellarBoard, hat = crewHat(p.帽子), color = CREW_COLOR[p.顏色] || (COLOR_POWER[p.顏色] || p.顏色 === "虹彩" || p.顏色 === "夜市金" ? "sturdy" : null);
+  const p = it.pick || {}, B = NUM.cellarBoard, hat = crewHat(p.帽子), color = crewColor(p.顏色);
   const pw = Math.min(B.powerMax, Math.max(hat.minPower, CREW_POWER[p.稀有度] || 1));
-  const hp = B.hp + (it.perfect ? 1 : 0) + (color === "sturdy" ? 1 : 0);
-  return { key: it.key, kind: "pepe", look: p, pw, hp, hpMax: hp, mv: B.walk + (CREW_MOOD[p.心情] === "sway" ? 1 : 0), mood: p.心情, gift: CREW_MOOD[p.心情] || null, pose: CREW_POSE[p.姿勢] || null, color, pink: p.顏色 === "粉",
+  const hp = B.hp + (it.perfect ? B.fx.perfect : 0) + (color === "sturdy" ? B.fx.sturdy : 0);
+  return { key: it.key, kind: "pepe", look: p, pw, hp, hpMax: hp, mv: B.walk + (CREW_MOOD[p.心情] === "sway" ? B.fx.sway : 0), mood: p.心情, gift: CREW_MOOD[p.心情] || null, pose: CREW_POSE[p.姿勢] || null, color, pink: p.顏色 === "粉",
     unseen: p.稀有度 === "失敗作", light: (color === "glow" ? 1 : 0) + hat.light, hat, left: { cap: hat.cap, rally: hat.rally, tentacle: hat.tentacle, reroll: hat.reroll, squat: hat.squat + (p.姿勢 === "斯拉夫蹲" ? 1 : 0) } };
 }
 // 角色：選隊員的時候先看這個（心情決定）。icon 是動作圖示的名字
-export const CREW_ROLE = { heavy: { name: "推手", icon: "push", say: "推多 1，大的也撞得動" }, calm: { name: "安撫", icon: "calm", say: "讓牠下壹招變輕" }, cheer: { name: "鼓舞", icon: "cheer", say: "讓隊友再做壹件事" }, sway: { name: "腳快", icon: "walk", say: "每回合多走壹格" }, steady: { name: "站穩", icon: "cap", say: "每回合第壹下少痛 1" }, none: { name: "幫手", icon: "push", say: "什麼都做壹點" } };
+export const CREW_ROLE = { heavy: { name: "推手", icon: "push" }, calm: { name: "安撫", icon: "calm" }, cheer: { name: "鼓舞", icon: "cheer" }, sway: { name: "腳快", icon: "walk" }, steady: { name: "站穩", icon: "cap" }, none: { name: "幫手", icon: "push" } };
 // 叫牠什麼：選隊員和場上用同壹個叫法（「生氣的紅佩佩」→「紅」；自己取過名字的用名字）
 export const crewCall = (title, nm) => nm || String(title || "").split("佩佩").join("").split("的").pop();
 export const crewRole = u => CREW_ROLE[u.gift] || CREW_ROLE.none;
-// 這隻會的，壹樣壹塊：[{ name, say }]。手作坊、選隊員都讀這裡，說明才不會跟規則對不上（換隊員那頁排成小塊，不要接成壹長串：翊文 12-22「選腳色的介面也要重新完整規畫壹次」）
-export function crewTraits(it) {
-  const u = crewUnit(it), h = u.hat, out = [], add = (name, say) => out.push({ name, say }), r = crewRole(u); if (u.gift) add(r.name, r.say);
-  const Z = { sit: ["坐著", "沒走路的回合少痛 1"], rest: ["躺平", "休息多回理智"], thumb: ["比讚", "旁邊的隊友推多 1"], squat: ["斯拉夫蹲", "壹趟壹次，撐住不倒"], climb: ["倒立", "高兩階也爬得上"] }[u.pose]; if (Z) add(...Z);
-  const C = { warm: ["紅", "燈旁邊推多 1"], swim: ["綠", "走水裡不會慢"], glow: ["黃", "自己會亮壹點"], dark: ["黑", "在暗處不掉理智"], sturdy: ["很壯", "體力多 1"] }[u.color]; if (C) add(...C);
-  if (u.unseen) add("失敗作", "牠們不會先注意到牠"); if (h.cap) add("擋壹下", `壹趟 ${h.cap} 次`); if (h.rally) add("全隊鼓勁", `大家推多 ${h.rallyN}，壹趟 ${h.rally} 次`);
-  if (h.tentacle) add("大力推", `兩倍，壹趟 ${h.tentacle} 次${h.tentacleSan ? "，要付理智" : ""}`); if (h.reroll) add("重擲", `檢定沒過再擲，壹趟 ${h.reroll} 次`);
-  if (h.skill) add("會說話", `檢定 +${h.skill}`); if (h.sanCut) add("沉得住氣", `掉理智時少掉 ${h.sanCut}`); if (h.rest) add("會休息", "休息多回理智"); if (h.squat) add("撐住", "壹趟壹次，撐住不倒"); if (h.light) add("頭燈", "自己會亮壹點"); if (h.pinkN) add("粉紅隊長", `粉紅的隊友推多 ${h.pinkN}`);
-  if (it.perfect) add("完美", "體力多 1");
+// 每個選項在地下會什麼：說明只寫這壹份（翊文 12-22：「這些在手作彷也會更新嗎，本來就是自動連動的才對吧?」）。
+//   選隊員、手作坊（systems.js 的 cellarPartFx）、抽屜都讀這裡；數字讀 NUM.cellarBoard.fx 和 crewHat，跟規則算的同壹份，不要在畫面另外寫。
+//   回傳 [{ from 哪壹類, name 名字, say 會什麼（短，壹行放得下）, word 小圖下面寫的詞, n 壹趟幾次（0 ＝壹直有） }]
+export function crewPartFx(cat, name) {
+  const X = NUM.cellarBoard.fx, out = [], add = (nm, say, word, n = 0) => out.push({ from: cat, name: nm, say, word: word || nm, n });
+  if (cat === "心情") { const g = CREW_MOOD[name], say = { heavy: `推多 ${X.heavy}，撞得動大的`, calm: "牠下壹招變輕", cheer: "隊友再做壹件事", sway: `每回合多走 ${X.sway} 格`, steady: `第壹下少痛 ${X.steady}` }[g]; if (g) add(CREW_ROLE[g].name, say); }
+  if (cat === "姿勢") { const l = { sit: [`沒走路少痛 ${X.sit}`, "坐著少痛"], rest: ["休息多回理智", "會休息"], thumb: [`旁邊的推多 ${X.thumb}`, "幫旁邊推"], squat: ["撐住不倒", "撐得住", 1], climb: [`爬得上 ${X.climb} 階`, "爬得高"] }[CREW_POSE[name]]; if (l) add(name, ...l); }
+  if (cat === "顏色") { const c = crewColor(name), l = { warm: [`燈邊推多 ${X.warm}`, "燈邊推多"], swim: ["走水不會慢", "走水不慢"], glow: ["自己會發亮", "會發亮"], dark: ["暗處不掉理智", "不怕暗"] }[c]; if (l) add(name, ...l); if (c === "sturdy") add("很壯", `體力多 ${X.sturdy}`); }
+  if (cat === "稀有度") { add("力氣", String(CREW_POWER[name] || 1), `力氣 ${CREW_POWER[name] || 1}`); if (name === "失敗作") add("失敗作", "不會先被盯上", "不被注意"); }
+  if (cat === "帽子") {
+    const h = crewHat(name); if (h.cap) add("擋壹下", "替隊友擋掉", "", h.cap); if (h.rally) add("全隊鼓勁", `大家推多 ${h.rallyN}`, "", h.rally); if (h.tentacle) add("大力推", h.tentacleSan ? "推兩倍，扣理智" : "推兩倍", "", h.tentacle); if (h.reroll) add("重擲", "檢定沒過再擲", "", h.reroll);
+    if (h.skill) add("會說話", `檢定 +${h.skill}`); if (h.sanCut) add("沉得住氣", `理智少掉 ${h.sanCut}`); if (h.rest) add("會休息", "休息多回理智"); if (h.squat) add("撐住", "撐住不倒", "撐得住", h.squat); if (h.light) add("頭燈", "自己會發亮", "會發亮"); if (h.pinkN) add("粉紅隊長", `粉紅的推多 ${h.pinkN}`); if (h.minPower) add("有底", `力氣至少 ${h.minPower}`);
+  }
   return out;
 }
+// 這隻會的，壹樣壹列。力氣另外畫成格子，不寫在這裡
+export function crewTraits(it) {
+  const p = it.pick || {}, out = ["心情", "姿勢", "顏色", "稀有度", "帽子"].flatMap(c => crewPartFx(c, p[c])).filter(t => t.name !== "力氣");
+  if (it.perfect) out.push({ from: "完美", name: "完美", say: `體力多 ${NUM.cellarBoard.fx.perfect}`, word: "體力 +" + NUM.cellarBoard.fx.perfect, n: 0 }); return out;
+}
 // 小圖下面寫的兩個詞：帽子的招先寫，再來是顏色、姿勢（角色另外有圖示，不重複寫）
-const CREW_WORD_LAST = ["坐著", "躺平", "比讚", "斯拉夫蹲", "倒立", "完美", "失敗作"], CREW_WORD = { 紅: "燈邊推多", 綠: "走水不慢", 黃: "會發亮", 黑: "不怕暗", 坐著: "坐著少痛", 躺平: "會休息", 比讚: "幫旁邊推", 斯拉夫蹲: "撐得住", 倒立: "爬得高", 完美: "體力 +1", 失敗作: "不被注意" };
-export function crewWords(it, n = 2) { const role = crewRole(crewUnit(it)).name, l = crewTraits(it).map(t => t.name).filter(x => x !== role), hat = l.filter(x => !CREW_WORD[x]), color = l.filter(x => CREW_WORD[x] && !CREW_WORD_LAST.includes(x)), last = l.filter(x => CREW_WORD_LAST.includes(x)); return [...new Set(hat.concat(color, last).map(x => CREW_WORD[x] || x))].slice(0, n); }
+const CREW_WORD_ORDER = ["帽子", "顏色", "姿勢", "稀有度", "完美"];
+export function crewWords(it, n = 2) { const l = crewTraits(it); return [...new Set(CREW_WORD_ORDER.flatMap(c => l.filter(t => t.from === c).map(t => t.word)))].slice(0, n); }
 // 換上去差在哪：a 換成 b，力氣差多少、多了什麼、少了什麼
-export function crewDiff(a, b) { const w = it => (it ? [...new Set([crewRole(crewUnit(it)).name].concat(crewWords(it, 9)).map(t => (t === "會發亮" || t === "頭燈" ? "不怕暗" : t)))] : []), x = w(a), y = w(b); return { power: crewUnit(b).pw - (a ? crewUnit(a).pw : 0), plus: y.filter(v => !x.includes(v)), minus: x.filter(v => !y.includes(v)) }; }
-export const crewLines = it => [`力氣 ${crewUnit(it).pw}`].concat(crewTraits(it).map(t => `${t.name}：${t.say}`));
+export function crewDiff(a, b) { const w = it => (it ? [...new Set([crewRole(crewUnit(it)).name].concat(crewWords(it, 9)).map(t => (t === "會發亮" ? "不怕暗" : t)))] : []), x = w(a), y = w(b); return { power: crewUnit(b).pw - (a ? crewUnit(a).pw : 0), plus: y.filter(v => !x.includes(v)), minus: x.filter(v => !y.includes(v)) }; }
+export const crewLines = it => [`力氣 ${crewUnit(it).pw}`].concat(crewTraits(it).map(t => `${t.name}：${t.say}${t.n ? `，壹趟 ${t.n} 次` : ""}`));
 // 這幾隻合起來：力氣加總、有沒有撞得動大的、會安撫、會鼓舞、招有幾個；缺的列在 miss
 export function crewCover(us) {
   const B = NUM.cellarBoard, tricks = us.reduce((n, u) => n + Object.values(u.left).reduce((a, v) => a + v, 0), 0), o = { power: us.reduce((n, u) => n + u.pw, 0), big: us.some(u => u.gift === "heavy" || u.pw >= B.bumpBig), calm: us.some(u => u.gift === "calm"), cheer: us.some(u => u.gift === "cheer"), tricks };

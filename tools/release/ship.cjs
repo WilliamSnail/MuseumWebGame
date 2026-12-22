@@ -162,7 +162,8 @@ function main() {
   }
   say("併 origin/main");
   mergeMain(ai);
-  { require("../content/regen.cjs").regen(); if (git(["status", "--porcelain"]).out) { git(["add", "-A"]); git(["commit", "-q", "-F", "-"], { input: commitText("併 main 後重產自動索引", ai) }); console.log("併 main 後重產了自動索引"); } }
+  // 另開壹個程式去產：併進來的可能就是產索引的程式，這裡載入的還是舊的（12-22：索引多列了壹張圖，CI 紅了壹次）
+  { run(process.execPath, [path.join(__dirname, "..", "content", "regen.cjs")]); if (git(["status", "--porcelain"]).out) { git(["add", "-A"]); git(["commit", "-q", "-F", "-"], { input: commitText("併 main 後重產自動索引", ai) }); console.log("併 main 後重產了自動索引"); } }
   const files = changedFiles();
   if (!body) {
     const log = files.find(f => /^docs\/維護日誌\/\d{4}\/.+\.md$/.test(f));

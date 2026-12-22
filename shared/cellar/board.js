@@ -87,7 +87,7 @@ export function bdReach(s, u) {
     const [x, y] = q[h], c = best.get(y * 100 + x);
     for (const [dx, dy] of BD_DIRS) {
       const nx = x + dx, ny = y + dy, k = ny * 100 + nx; if (bdBlocked(s, nx, ny)) continue;
-      const dh = bdHigh(s, nx, ny) - bdHigh(s, x, y); if (dh > (u.pose === "climb" ? 2 : bdB().climb)) continue;
+      const dh = bdHigh(s, nx, ny) - bdHigh(s, x, y); if (dh > (u.pose === "climb" ? bdB().fx.climb : bdB().climb)) continue;
       const o = bdAt(s, nx, ny); if (o && o.side !== u.side && !o.quiet) continue; // 安靜了的可以從旁邊過，不然站在走廊上就卡死
       const nc = free ? 0 : c + 1 + (dh > 0 && u.pose !== "climb" ? 1 : 0) + (bdTile(s, nx, ny) === "~" && u.color !== "swim" ? 1 : 0) + (x === u.x && y === u.y ? stick : 0); // 黏住：回合開始時站在牠旁邊，走開多花幾步
       if (!free && nc > u.mv) continue; if (best.has(k) && best.get(k) <= nc) continue;
@@ -110,8 +110,8 @@ function bdHurt(s, u, n, why, ev) {
   if (u.gone || u.down || n <= 0) return 0;
   if (u.side === "us") {
     if (u.guard) { u.guard = false; ev.push({ t: "block", id: u.id }); return 0; }
-    if (u.gift === "steady" && !u.softed) { u.softed = true; n--; }
-    if (u.pose === "sit" && !u.moved && s.mode === "turn") n--;
+    if (u.gift === "steady" && !u.softed) { u.softed = true; n -= bdB().fx.steady; }
+    if (u.pose === "sit" && !u.moved && s.mode === "turn") n -= bdB().fx.sit;
     if (n <= 0) { ev.push({ t: "block", id: u.id }); return 0; }
     if (n >= u.hp && u.left.squat > 0) { u.left.squat--; n = u.hp - 1; ev.push({ t: "squat", id: u.id }); if (n <= 0) return 0; }
   }
@@ -122,8 +122,8 @@ function bdHurt(s, u, n, why, ev) {
 // 推會讓牠少多少不安
 export function bdPushDmg(s, u, f, big = false) {
   const B = bdB(), d = BD_FOES[f.foe], tr = d.trait || {};
-  let n = u.pw + (u.gift === "heavy" ? 1 : 0) + (MOOD_BEATS[u.mood] && MOOD_BEATS[u.mood] === f.mood ? B.moodBonus : 0) + (bdHigh(s, u.x, u.y) > bdHigh(s, f.x, f.y) ? B.highBonus : 0) + (f.wet ? 1 : 0) + (f.known ? B.knownBonus : 0) + (u.color === "warm" && bdByLamp(s, u) ? 1 : 0) + (s.rallyN || 0);
-  const near = bdUp(s).filter(v => v !== u && bdDist(u, v) === 1); n += Math.min(B.thumbMax, near.filter(v => v.pose === "thumb").length); if (u.pink) n += Math.max(0, ...bdUp(s).map(v => (v.hat && v.hat.pinkN) || 0));
+  let n = u.pw + (u.gift === "heavy" ? B.fx.heavy : 0) + (MOOD_BEATS[u.mood] && MOOD_BEATS[u.mood] === f.mood ? B.moodBonus : 0) + (bdHigh(s, u.x, u.y) > bdHigh(s, f.x, f.y) ? B.highBonus : 0) + (f.wet ? 1 : 0) + (f.known ? B.knownBonus : 0) + (u.color === "warm" && bdByLamp(s, u) ? B.fx.warm : 0) + (s.rallyN || 0);
+  const near = bdUp(s).filter(v => v !== u && bdDist(u, v) === 1); n += Math.min(B.thumbMax, near.filter(v => v.pose === "thumb").length * B.fx.thumb); if (u.pink) n += Math.max(0, ...bdUp(s).map(v => (v.hat && v.hat.pinkN) || 0));
   if (big) n *= 2;
   if (tr.kind === "shell" && !f.known && !f.wet) n = Math.ceil(n / 2);
   if (tr.kind === "thick" && !f.thinned && !f.wet) n -= tr.n;
