@@ -46,9 +46,9 @@ T("ship：CI 的結果（REST 的 check runs，11-15 雲端擋 GraphQL）", () =
   assert.strictEqual(checksState([{ status: "completed", conclusion: "success" }, { status: "completed", conclusion: "failure" }]), "fail");
 });
 T("ship：commit 和 PR 的署名", () => {
-  const c = commitText("改了東西\n");
+  const c = commitText("改了東西\n", "Claude Opus 5.6", "總 session");
   assert.ok(c.startsWith("改了東西\n\n"));
-  assert.ok(c.includes("Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>") && c.includes("AI: Claude Opus 5.5（Claude Code）"));
+  assert.ok(c.includes("Co-Authored-By: Claude Code <noreply@anthropic.com>") && c.includes("\nsession: 總 session\n") && c.trim().endsWith("AI: Claude Opus 5.6（Claude Code）"));
   const b = prBody("內容");
   assert.ok(b.trim().endsWith("https://claude.com/claude-code)"));
   assert.strictEqual(prBody(b).split("Generated with").length, 2, "不會多壹行");

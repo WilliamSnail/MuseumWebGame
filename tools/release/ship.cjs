@@ -20,7 +20,7 @@
 //   --brief           只印 ✓／✗ 那幾行（結果和失敗原因）：背景跑、只想看結論時用，不用再接 grep（11-22）
 //   --doc 檔.json     先用這個 spec 寫維護日誌（npm run doc:new）再上線；一個指令做完「寫日誌＋上線」（11-22）。檔案不存在就停，免得沒日誌被 CI 擋
 //   --no-notice       不是玩家看得到的改動，不用提醒公告（改了 web／shared／functions 卻沒加 content/notices/ 的公告檔會印警告，不擋）
-// AI 的名字從環境變數 SHIP_AI 來（預設 Claude Opus 5.5）。可以跑很久，放背景跑。
+// 署名自動帶（tools/dev/sign.cjs）：模型看這次新加的日誌，沒有就看登記的；環境變數 SHIP_AI 最優先。可以跑很久，放背景跑。
 const fs = require("fs"), path = require("path");
 const { spawnSync } = require("../dev/child.cjs");
 require("../dev/heavy.cjs").low(); // 測試、打包會用掉整台電腦：低優先，有人要用就先讓
@@ -43,8 +43,12 @@ function parseArgs(argv) {
   }
   return out;
 }
-const commitText = (msg, ai = "Claude Opus 5.5") => `${String(msg).trim()}\n\nCo-Authored-By: ${ai} <noreply@anthropic.com>\nAI: ${ai}（Claude Code）\n`;
-const prBody = body => { const b = String(body || "").trim(); return b.includes(FOOTER) ? b + "\n" : `${b}\n\n${FOOTER}\n`; };
+// 署名（tools/dev/sign.cjs）：ai 是「模型（工具）」，session 是登記過的名字
+const { fullAi, me: signMe, signLine } = require("../dev/sign.cjs");
+const commitText = (msg, ai = "", session = "") => `${String(msg).trim()}\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>${session ? `\nsession: ${session}` : ""}\nAI: ${fullAi(ai) || "（沒寫）"}\n`;
+// 這次新加的日誌寫的是哪個模型：日誌是做事的 AI 自己寫的，最準（12-22：以前固定寫 Opus 5.5，模型早就換了）
+const aiOfLogs = files => files.filter(f => /^docs\/維護日誌\/\d{4}\/.+\.md$/.test(f)).map(f => { try { return (/^AI: (.+)$/m.exec(fs.readFileSync(path.join(ROOT, f), "utf8")) || [])[1]; } catch (e) { return ""; } }).filter(Boolean).pop() || "";
+const prBody = (body, sign = "") => { let b = String(body || "").trim(); if (sign && !/^(- )?誰：/m.test(b)) b = b.includes(FOOTER) ? b.split(FOOTER).join(`誰：${sign}\n\n${FOOTER}`) : `${b}\n\n誰：${sign}`; return b.includes(FOOTER) ? b + "\n" : `${b}\n\n${FOOTER}\n`; };
 // main 不能直接動
 const branchOk = b => !!b && b !== "main" && b !== "master";
 const titleOk = t => [...String(t || "").trim()].length >= 4; // 擋掉 --title x 這種占位的
@@ -75,7 +79,7 @@ const LAST = { step: null }; // 最後做到哪壹步（失敗報告用）
 const say = t => { LAST.step = t; console.log(`\n▶ ${t}`); };
 const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
-const mergeMain = ai => mergeFromMain(commitText("併 main（自動解衝突）", ai));
+const mergeMain = (ai, session) => mergeFromMain(commitText("併 main（自動解衝突）", ai, session));
 
 // 只動「內容」嗎（純函式，測試用）：每個檔案都在內容路徑裡才算；空的清單不算（沒東西就照舊全跑）。
 // 內容路徑：content/、docs/維護日誌/（公告在 content/notices/）、.claude/（交接檔，不進遊戲），以及 content 打包出來的 shared/npc/roster.js、shared/world/map_data.js
@@ -127,7 +131,7 @@ function statusReminder(files, lastMs, nowMs) {
 const changedFiles = () => git(["diff", "--name-only", "origin/main...HEAD"], { ok: true }).out.split("\n").map(s => s.trim()).filter(Boolean);
 
 function main() {
-  const o = parseArgs(process.argv.slice(2)), ai = process.env.SHIP_AI || "Claude Opus 5.5";
+  const o = parseArgs(process.argv.slice(2)), who = signMe(), session = who.session; let ai = fullAi(process.env.SHIP_AI) || aiOfLogs(pendingFiles()) || who.ai;
   if (!titleOk(o.title)) throw new Error("--title 要寫真的標題：它會變成 commit 訊息和 PR 標題，推上去就改不回來");
   let body = o["body-file"] ? fs.readFileSync(o["body-file"], "utf8") : o.body;
   if (o.say || o["say-file"]) console.log("（--say 不再馬上發 Discord：每天 18:17 會把最近的館方公告跟傍晚行情合成一則發；這次有加公告就會列進去。大更新要馬上發用 --say-now）");
@@ -171,13 +175,13 @@ function main() {
   if (git(["status", "--porcelain"]).out) {
     say("commit");
     git(["add", "-A"]);
-    git(["commit", "-q", "-F", "-"], { input: commitText(o.message || o.title, ai) });
+    git(["commit", "-q", "-F", "-"], { input: commitText(o.message || o.title, ai = fullAi(process.env.SHIP_AI) || aiOfLogs(pendingFiles()) || ai, session) });
   }
   say("併 origin/main");
-  mergeMain(ai);
+  mergeMain(ai, session);
   // 另開壹個程式去產：併進來的可能就是產索引的程式，這裡載入的還是舊的（12-22：索引多列了壹張圖，CI 紅了壹次）
   { const m = require("../content/decision_renumber.cjs").run(); if (m.length) console.log("決定的號碼跟 main 撞了，換成：" + m.map(x => x.to).join("、")); }
-  { run(process.execPath, [path.join(__dirname, "..", "content", "regen.cjs")]); if (git(["status", "--porcelain"]).out) { git(["add", "-A"]); git(["commit", "-q", "-F", "-"], { input: commitText("併 main 後重產自動索引", ai) }); console.log("併 main 後重產了自動索引"); } }
+  { run(process.execPath, [path.join(__dirname, "..", "content", "regen.cjs")]); if (git(["status", "--porcelain"]).out) { git(["add", "-A"]); git(["commit", "-q", "-F", "-"], { input: commitText("併 main 後重產自動索引", ai, session) }); console.log("併 main 後重產了自動索引"); } }
   // CI 只看「跟 main 差在哪」的那兩條，推上去以前先查：幾秒就知道，不用等 GitHub 跑一輪（12-22）
   if (lp.mode !== "skip") { say("跟 main 比的檢查"); ["flow_docs", "log_check"].forEach(q => run(process.execPath, [path.join(ROOT, "tools", "check", q + ".cjs"), "--base", "origin/main"])); }
   const files = changedFiles();
@@ -204,14 +208,14 @@ function main() {
   const owner = REPO.split("/")[0];
   let n = api([`repos/${REPO}/pulls?state=open&head=${encodeURIComponent(owner + ":" + branch)}`, "--jq", ".[0].number // empty"], { ok: true }).out;
   if (!n) {
-    n = api(["-X", "POST", `repos/${REPO}/pulls`, "-f", `title=${o.title}`, "-f", `head=${branch}`, "-f", "base=main", "-f", `body=${prBody(body)}`, "--jq", ".number"]).out;
+    n = api(["-X", "POST", `repos/${REPO}/pulls`, "-f", `title=${o.title}`, "-f", `head=${branch}`, "-f", "base=main", "-f", `body=${prBody(body, signLine({ who: who.who, session, ai }))}`, "--jq", ".number"]).out;
     console.log(`https://github.com/${REPO}/pull/${n}`);
     sleep(15000);
   } else { // 開工時先開的（npm run team -- --start，標題寫［還在做］）：換成這次的標題和說明
     console.log(`已經有 PR ${n}`); const old = JSON.parse(api([`repos/${REPO}/pulls/${n}`, "--jq", "{draft,title}"], { ok: true }).out || "{}");
-    if (old.draft || String(old.title).startsWith(require("../dev/team.cjs").WIP)) api(["-X", "PATCH", `repos/${REPO}/pulls/${n}`, "-f", `title=${o.title}`, "-f", `body=${prBody(body)}`]);
+    if (old.draft || String(old.title).startsWith(require("../dev/team.cjs").WIP)) api(["-X", "PATCH", `repos/${REPO}/pulls/${n}`, "-f", `title=${o.title}`, "-f", `body=${prBody(body, signLine({ who: who.who, session, ai }))}`]);
     // 別的工具開的草稿：草稿不能合併，轉正式要 GraphQL，雲端會擋 → 轉不動就關掉、用同一個分支重開一個
-    if (old.draft && run(gh(), ["pr", "ready", String(n), "--repo", REPO], { ok: true }).status !== 0) { const was = n; api(["-X", "PATCH", `repos/${REPO}/pulls/${n}`, "-f", "state=closed"]); n = api(["-X", "POST", `repos/${REPO}/pulls`, "-f", `title=${o.title}`, "-f", `head=${branch}`, "-f", "base=main", "-f", `body=${prBody(body)}`, "--jq", ".number"]).out; console.log(`PR ${was} 是草稿、這裡轉不動，換成 PR ${n}`); sleep(15000); }
+    if (old.draft && run(gh(), ["pr", "ready", String(n), "--repo", REPO], { ok: true }).status !== 0) { const was = n; api(["-X", "PATCH", `repos/${REPO}/pulls/${n}`, "-f", "state=closed"]); n = api(["-X", "POST", `repos/${REPO}/pulls`, "-f", `title=${o.title}`, "-f", `head=${branch}`, "-f", "base=main", "-f", `body=${prBody(body, signLine({ who: who.who, session, ai }))}`, "--jq", ".number"]).out; console.log(`PR ${was} 是草稿、這裡轉不動，換成 PR ${n}`); sleep(15000); }
   }
 
   // 等 CI：看 PR 最新那個 commit 的 check runs，全部跑完才算；有壹個不是 success／skipped／neutral 就是沒過
@@ -243,7 +247,7 @@ function main() {
     if (m.status === 0 && m.out) { sha = m.out; break; }
     if (tryN >= 4) throw new Error(`PR ${n} 合併失敗 ${tryN} 次：${(m.stdout + m.stderr).trim().slice(-300)}`);
     say(`合併失敗（main 動了），再併壹次 main 重來（第 ${tryN + 1} 次）`);
-    mergeMain(ai);
+    mergeMain(ai, session);
     git(["push", "-q", "origin", branch]);
     sleep(15000);
   }
@@ -332,4 +336,4 @@ if (require.main === module) {
     process.exit(1);
   }
 }
-module.exports = { statusReminder, failReport, briefLine, isContentFile, contentOnly, localPlan, quickTests, parseArgs, commitText, prBody, branchOk, noChecksYet, checksState, staleHead, titleOk, bodyFromLog, noticeWarning, rolloverWarning };
+module.exports = { statusReminder, failReport, briefLine, isContentFile, contentOnly, localPlan, quickTests, parseArgs, commitText, aiOfLogs, prBody, branchOk, noChecksYet, checksState, staleHead, titleOk, bodyFromLog, noticeWarning, rolloverWarning };

@@ -4,6 +4,7 @@
 //   npm run team -- --start "主題" --where "會動到哪裡"   開工：把分支推上去、開一個標題寫「［還在做］」的 PR，別人馬上看得到。做完照常 npm run ship，會用同一個 PR、換掉標題
 //   npm run team -- --to Yuga "標題" --file 說明.md       交接：開一張 Issue 指派給他（標籤「交接」）
 //   npm run team -- --done 123                     交接做完，關掉那張
+//   npm run team -- --me "美術統籌" --ai "Claude Opus 5.6（Claude Code）"   登記這個 session 叫什麼、是哪個模型（一次就好）。日誌、PR、提交會自己署名（sign.cjs）
 // repo 是公開的：Issue、PR 都不寫謎底、還沒播的句子、玩家資料、金鑰。謎底寫在帳本，Issue 只寫「看帳本哪一格」。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("./child.cjs"), { gh } = require("../release/gh_lib.cjs");
 const ROOT = path.join(__dirname, "..", ".."), REPO = "WilliamSnail/MuseumWebGame", LABEL = "交接", OLD_DAYS = 3, WIP = "［還在做］"; // 不用 GitHub 的草稿：草稿轉正式只有 GraphQL 做得到，雲端會擋（12-22 Yuga 的 AI 抓到）
@@ -21,16 +22,19 @@ const clashText = list => list.map(p => `⚠ ${p.who} 的 PR ${p.n}「${p.title}
 function areas(files, max = 4) { const c = {}; files.filter(f => !AUTO.test(f)).forEach(f => { const k = f.split("/").slice(0, 2).join("/"); c[k] = (c[k] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, max).map(x => x[0]); }
 function workLine(p, now) { const d = Math.floor((now - Date.parse(p.at)) / 86400000), a = areas(p.files); return `${p.who}｜PR ${p.n}｜${String(p.title).split(WIP).join("")}｜${p.draft || String(p.title).startsWith(WIP) ? "還在做" : "要合併了"}${d >= OLD_DAYS ? `｜${d} 天沒動，問他還要不要` : ""}${a.length ? "｜" + a.join("、") : ""}`; }
 
-// 現在是誰在用：先看 gh 登入的帳號（不連網路），雲端沒有那個設定，再問 GitHub。都不知道就當翊文。維護日誌的作者讀這裡
-const whoFrom = login => (Object.keys(PEOPLE).includes(nameOf(login)) ? nameOf(login) : "翊文");
-let here = null;
-function whoHere() { if (here) return here; try { const a = run(gh(), ["config", "get", "user", "-h", "github.com"], { ok: true }), login = a.ok && a.out ? a.out : api(["user", "--jq", ".login"], { ok: true }).out; here = whoFrom(login); } catch (e) { here = "翊文"; } return here; }
+// 現在是誰在用：先看 gh 登入的帳號（不連網路），雲端沒有那個設定，再問 GitHub，再看 Claude 帳號的信箱像不像 Yuga（信箱不寫進 repo、不印出來）。維護日誌的作者讀這裡
+//   都不知道就當翊文（每日排程）；sure 是 false 的時候 npm run team 會提醒，不要默默寫成別人（翊文 12-22：「還有YUGA協作的也會吧」）
+const known = login => (Object.keys(PEOPLE).includes(nameOf(login)) ? nameOf(login) : ""), whoFrom = (login, mail = "") => known(login) || (/yuga/i.test(mail) ? "Yuga" : "翊文");
+let here = null, sure = true;
+function whoHere() { if (here) return here; try { const a = run(gh(), ["config", "get", "user", "-h", "github.com"], { ok: true }), login = a.ok && a.out ? a.out : api(["user", "--jq", ".login"], { ok: true }).out; mail = process.env.CLAUDE_CODE_USER_EMAIL || ""; here = whoFrom(login, mail); sure = !!known(login) || here !== "翊文"; } catch (e) { here = "翊文"; sure = false; } return here; }
+// PR 說明裡的「誰：翊文・美術統籌・模型」→「翊文・美術統籌」
+const signedBy = body => { const m = /^(?:- )?誰：(.+)$/m.exec(body || ""); return m ? m[1].trim().split("・").slice(0, 2).join("・") : ""; };
 const run = (cmd, args, o = {}) => { const r = spawnSync(cmd, args, Object.assign({ cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }, o)); if (r.status !== 0 && !o.ok) throw new Error(`${cmd} ${args.slice(0, 3).join(" ")} 失敗：${(r.stderr || r.stdout || "").trim().slice(-300)}`); return { ok: r.status === 0, out: (r.stdout || "").trim() }; };
 const git = (a, o) => run("git", ["-c", "core.quotepath=off", ...a], o), api = (a, o) => run(gh(), ["api", ...a], o); // 全走 REST：雲端排程的環境擋 GraphQL
 const json = (a, o) => { const r = api(a, o); try { return JSON.parse(r.out || "null"); } catch (e) { return null; } };
 function openWork() {
-  const l = json([`repos/${REPO}/pulls?state=open&per_page=50`, "--jq", "[.[]|{n:.number,title,login:.user.login,branch:.head.ref,draft,at:.updated_at}]"], { ok: true }) || [];
-  return l.map(p => Object.assign(p, { who: nameOf(p.login), files: api([`repos/${REPO}/pulls/${p.n}/files?per_page=100`, "--paginate", "--jq", ".[].filename"], { ok: true }).out.split(/\r?\n/).filter(Boolean) }));
+  const l = json([`repos/${REPO}/pulls?state=open&per_page=50`, "--jq", "[.[]|{n:.number,title,login:.user.login,branch:.head.ref,draft,at:.updated_at,body}]"], { ok: true }) || [];
+  return l.map(p => Object.assign(p, { who: signedBy(p.body) || nameOf(p.login), files: api([`repos/${REPO}/pulls/${p.n}/files?per_page=100`, "--paginate", "--jq", ".[].filename"], { ok: true }).out.split(/\r?\n/).filter(Boolean) }));
 }
 // ---------- 改到別人親手寫的句子（翊文 12-22 同意：「三樣都補」；規矩是「Yuga 改過的以 Yuga 的為準」，可是 AI 看不出哪句是他改的） ----------
 // 看 git 的紀錄：origin/main 上那一行最後是誰改的。只看玩家看得到的字
@@ -59,17 +63,19 @@ function myFiles() { const a = git(["diff", "--name-only", "origin/main...HEAD"]
 const branchNow = () => git(["branch", "--show-current"]).out;
 // npm run ship 會叫：跟別人撞檔就印出來，不擋；連不上就算了
 function warnClash(files = myFiles()) { try { return clashText(clash(files, openWork(), branchNow())); } catch (e) { return ""; } }
-module.exports = { PEOPLE, areas, clash, clashText, linesBy, mergeIsYuga, nameOf, oldLines, warnClash, warnYuga, whoFrom, whoHere, workLine, WIP };
+module.exports = { PEOPLE, areas, clash, clashText, linesBy, mergeIsYuga, nameOf, oldLines, signedBy, warnClash, warnYuga, whoFrom, whoHere, workLine, WIP };
 
 function main(argv) {
   if (!api(["user"], { ok: true }).ok) throw new Error("還沒登入 GitHub 的指令工具：先裝（winget install --id GitHub.cli -e），再跑 gh auth login");
   const val = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : ""; }, me = api(["user", "--jq", ".login"]).out;
+  const sign = require("./sign.cjs");
+  if (argv.includes("--me")) { const r = sign.register(val("--me"), val("--ai"), val("--id") || undefined); console.log(`登記好了：${sign.signLine({ who: whoHere(), session: r.session, ai: r.ai })}`); return; }
   if (argv.includes("--start")) {
     const title = val("--start"), branch = branchNow(), where = val("--where"); if (!title || title.startsWith("--")) throw new Error("要寫主題：npm run team -- --start \"主題\" --where \"會動到哪裡\""); if (!branch || branch === "main") throw new Error("先開自己的分支（npm run wt -- --name 名字 --branch claude/主題）");
     const had = json([`repos/${REPO}/pulls?state=open&head=WilliamSnail:${encodeURIComponent(branch)}`, "--jq", ".[0].number // null"], { ok: true }); if (had) { console.log(`這個分支已經有 PR ${had}`); return; }
-    if (git(["rev-list", "--count", "origin/main..HEAD"]).out === "0") git(["commit", "-q", "--allow-empty", "-m", `開工：${title}\n\nAI: ${process.env.SHIP_AI || "Claude Opus 5.6（Claude Code）"}`]);
+    if (git(["rev-list", "--count", "origin/main..HEAD"]).out === "0") git(["commit", "-q", "--allow-empty", "-m", `開工：${title}\n\nAI: ${sign.me().ai || "（沒登記）"}`]);
     git(["push", "-q", "-u", "origin", branch]);
-    const n = api(["-X", "POST", `repos/${REPO}/pulls`, "-f", `title=${WIP}${title}`, "-f", `head=${branch}`, "-f", "base=main", "-f", `body=還在做，先不要合併。\n\n- 誰：${nameOf(me)}\n- 會動到：${where || "（還不知道）"}`, "--jq", ".number"]).out;
+    const n = api(["-X", "POST", `repos/${REPO}/pulls`, "-f", `title=${WIP}${title}`, "-f", `head=${branch}`, "-f", "base=main", "-f", `body=還在做，先不要合併。\n\n- 誰：${sign.signLine(sign.me())}\n- 會動到：${where || "（還不知道）"}`, "--jq", ".number"]).out;
     console.log(`開工了：https://github.com/${REPO}/pull/${n}\n做完照常 npm run ship，會用同一個 PR。`); return;
   }
   if (argv.includes("--to")) {
@@ -80,7 +86,7 @@ function main(argv) {
   if (argv.includes("--done")) { const n = +val("--done"); if (!n) throw new Error("要寫哪一張：npm run team -- --done 123"); api(["-X", "PATCH", `repos/${REPO}/issues/${n}`, "-f", "state=closed"]); console.log(`Issue ${n} 關掉了`); return; }
   git(["fetch", "-q", "origin"], { ok: true });
   const mine = json([`repos/${REPO}/issues?state=open&labels=${encodeURIComponent(LABEL)}&assignee=${me}&per_page=30`, "--jq", "[.[]|{n:.number,title,login:.user.login}]"], { ok: true }) || [], work = openWork(), hit = clash(myFiles(), work, branchNow());
-  console.log(`你是 ${nameOf(me)}（${me}）`); console.log(mine.length ? "要你接手的：\n" + mine.map(x => `  Issue ${x.n}｜${x.title}｜${nameOf(x.login)} 給的`).join("\n") : "要你接手的：沒有");
+  { const s = sign.me(); if (!sure) console.log("⚠ 認不出你是誰，日誌會寫成翊文。不是翊文的話，寫日誌時在 spec 加 author，並跟翊文說一聲。"); console.log(`你是 ${[s.who, s.session, s.ai].filter(Boolean).join("・")}（${me}）${s.session && s.ai ? "" : "\n  還沒登記名字或模型：npm run team -- --me \"負責什麼\" --ai \"模型（工具）\""}`); } console.log(mine.length ? "要你接手的：\n" + mine.map(x => `  Issue ${x.n}｜${x.title}｜${nameOf(x.login)} 給的`).join("\n") : "要你接手的：沒有");
   { const y = warnYuga(); if (y) console.log(y); }
   console.log(work.length ? "正在做的：\n" + work.map(p => "  " + workLine(p, Date.now())).join("\n") : "正在做的：沒有開著的 PR"); console.log(hit.length ? clashText(hit) : "你這個分支沒有跟別人改到同一個檔。");
 }

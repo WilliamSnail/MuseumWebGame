@@ -7,7 +7,7 @@
 //     "scope": ["tools/content/discord/announce.cjs"], "test": "npm test 全過",
 //     "why": ["翊文的原話"], "changed": ["改了什麼"], "checked": ["怎麼確認的"],
 //     "todo": ["還沒做的（可以不寫）"], "next": ["給下一個人（可以不寫）"], "related": ["docs/決定/0041-限時活動.md"],
-//     "ai": "Claude Opus 5.5（Claude Code）",                可以不寫
+//     "ai": "Claude Opus 5.6（Claude Code）",                登記過就可以不寫（npm run team -- --me 名字 --ai 模型）；都沒有會擋，不猜
 //     "fun": "審查 6 分，改了…" 或 "不適用：只改工具",      新功能、平衡改到 shared／web 要寫（log_check 擋，docs/操作/好不好玩審查.md）
 //     "decision": { "title": "活動開跑通知", "who": "翊文", "why": ["原話"], "body": "## 決定\n\n1. …" }   可以不寫
 //   }
@@ -34,8 +34,8 @@ function logText(s, now, version) {
   return `---
 日期: ${now}
 作者: ${s.author || "翊文"}
-AI: ${s.ai || "Claude Opus 5.5（Claude Code）"}
-類型: ${s.type}
+AI: ${s.ai || "（沒寫）"}
+${s.session ? `session: ${s.session}\n` : ""}類型: ${s.type}
 範圍: [${(s.scope || []).join(", ")}]
 PR: 無
 版本: ${version}
@@ -88,7 +88,7 @@ function main() {
   if (!file) throw new Error("用法：npm run doc:new -- spec.json");
   const s = normSpec(JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""))), now = spawnSync(process.execPath, ["tools/dev/now.cjs"], { cwd: ROOT, encoding: "utf8" }).stdout.trim();
   const [y, mo, d] = now.slice(0, 10).split("-");
-  if (!s.author) s.author = require("../dev/team.cjs").whoHere(); // 誰的電腦就寫誰（12-22：Yuga 加進來以後，不能都寫翊文）
+  { const m = require("../dev/sign.cjs").me(); if (!s.author) s.author = m.who; if (!s.session) s.session = m.session; if (!s.ai) s.ai = m.ai; if (!s.ai) throw new Error("ai 要寫你是哪個模型，例如「Claude Opus 5.6（Claude Code）」；或先登記：npm run team -- --me 名字 --ai 模型"); } // 誰的電腦就寫誰（12-22：Yuga 加進來以後，不能都寫翊文）
   if (s.decision && !s.decision.who) s.decision.who = s.author;
   if (s.decision) {
     const dir = path.join(ROOT, "docs", "決定"), num = nextDecision(fs.readdirSync(dir)), f = path.join(dir, `${num}-${safeName(s.decision.title)}.md`);
