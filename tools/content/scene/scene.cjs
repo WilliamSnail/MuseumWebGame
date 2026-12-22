@@ -1,0 +1,96 @@
+// 地下的場景工具（決定 0207；翊文 12-22：「要做好工具讓每日排程能方便更改地下室」）。寫的人只填字，其他的程式代勞
+//   npm run scene -- rooms [--floor 1]                          列出常設房（畫成字圖），挑底圖用
+//   npm run scene -- new --floor 1 --foe f1b [--hard 2] [--kind foe|walk] [--base 名字] [--day 2026-W53/d1] [--out 檔]
+//                                                               產生骨架：底圖（避開最近用過的）、位置、三種過法都擺好，要填的寫「待寫」和字數上限
+//                                                               有寫 --day：照那天的劇情（帳本的劇本）帶進「房間」必寫句、故事原因、提到的物件；必寫句 4 句以上自動變成「只走過去看」
+//                                                               （翊文 12-22：「根據當時的劇情等等的更改地下室」）。帳本有謎底：印在畫面上的「故事」只給寫的人看，不要貼到公開的地方
+//   npm run scene -- look <檔或 2026-W53/d1>                     把場景畫成字圖，加上玩家每壹步會看到的字
+//   npm run scene -- check <檔或 2026-W53/d1> [--fast]           格式、走不走得到、字數、用詞、「待寫」；再讓程式試走（--fast 不試走）。有問題結束碼 1
+//   npm run scene -- week 2026-W53                              這壹週地下長什麼樣：每層開哪間、那樣東西每天的樣子、每天的場景寫了沒、跟書對得上幾次；有錯結束碼 1
+//   npm run scene -- play <檔> [--runs 40] …                     試走的細節（同 scene_play.cjs）
+// 檔可以是整份 dN.json（讀裡面的 scene）、或只有場景的 json
+const fs = require("fs"), path = require("path");
+const { load } = require("../../../test/load_shared.cjs");
+const ROOT = path.join(__dirname, "..", "..", ".."), WEEKS = path.join(ROOT, "content", "weeks"), TODO = "待寫";
+const KIND = { push: "推", find: "還牠缺的", talk: "說話" }, THEN = { stairs: "從樓梯口重新走，擋路的不擋了", follow: "牠跟著你走", san: "擲壹次理智", dark: "燈暗壹格", shut: "這條路關上" };
+
+const fileOf = x => (/^\d{4}-W\d{2}\/d[1-7]$/.test(x) ? path.join(WEEKS, x + ".json") : path.resolve(x));
+function read(x) { const j = JSON.parse(fs.readFileSync(fileOf(x), "utf8")), sc = j.scene || (j.ways || j.put ? j : null); if (!sc) throw new Error("這個檔沒有 scene"); return sc; }
+// 最近幾天用過的底圖（避開）
+function recentBases(n = 14, dir = WEEKS) {
+  const out = []; if (!fs.existsSync(dir)) return out;
+  for (const w of fs.readdirSync(dir).filter(d => /^\d{4}-W\d{2}$/.test(d)).sort().slice(-4)) for (const f of fs.readdirSync(path.join(dir, w)).filter(x => /^d[1-7]\.json$/.test(x)).sort()) { try { const j = JSON.parse(fs.readFileSync(path.join(dir, w, f), "utf8")); out.push(j.scene ? j.scene.base || null : null); } catch (e) { out.push(null); } }
+  return out.slice(-n).filter(Boolean);
+}
+// 那壹天的劇情：房間的必寫句（照抄）、為什麼發生、提到哪些登記過的物件（可以拿來擺在地圖上）
+function storyOf(day, root = ROOT) {
+  const m = /^(\d{4}-W\d{2})\/(d[1-7])$/.exec(day || ""); if (!m) return null;
+  const led = JSON.parse(fs.readFileSync(path.join(root, "content", "story", "帳本.json"), "utf8")), w = ((led.extend || {}).weeks || {})[m[1]], d = w && w.script && w.script[m[2]]; if (!d) return null;
+  const must = (d.must || []).filter(x => /房間|異狀/.test(x.where)).map(x => x.text), all = [d.scene || ""].concat((d.must || []).map(x => x.text)).join("\n"), reg = JSON.parse(fs.readFileSync(path.join(root, "content", "story", "registry.json"), "utf8")).list || [];
+  return { must, because: d.because || "", scene: d.scene || "", things: reg.filter(r => r.kind === "物" && (r.words || [r.name]).some(k => k && all.includes(k))).map(r => r.name) };
+}
+// 字圖：地形、高度、東西。大寫字母是怪物，小寫是東西，S 樓梯口、* 燈
+function draw(G, sc) {
+  const b = G.scBase(sc), put = sc.put || [], mark = {}, legend = []; let f = 0, t = 0;
+  put.forEach(p => { const c = p.foe ? "ABCDEFGH"[f++] : "abcdefghijk"[t++]; mark[p.at.join()] = c; legend.push(`${c} ${p.foe ? `${p.name || G.fightFoeName(p.foe)}（難度 ${p.hard || 1}${p.hot ? "，走近就發現" : ""}）` : (p.look || p.id) + (p.low ? "（理智低才看得到）" : "") + (sc.goalAt === p.id ? "（走到這裡算完）" : "")}`); });
+  b.lamps.forEach(l => { if (!mark[l.join()]) mark[l.join()] = "*"; }); mark[b.start.join()] = "S";
+  const rows = b.map.map((r, y) => "  " + [...r].map((c, x) => { const h = b.high ? b.high[y][x] : "0"; return (mark[x + "," + y] || c) + (h === "0" ? " " : h); }).join(" "));
+  return rows.concat(["  （數字是高度；S 樓梯口、* 燈、~ 水、# 柱子）"], legend.map(l => "  " + l));
+}
+function skeleton(G, o) {
+  const floor = +o.floor || 1, used = recentBases(), all = Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === floor), list = all.length ? all : Object.keys(G.SCENE_MAPS);
+  const base = o.base || list.slice().sort((a, b) => used.lastIndexOf(a) - used.lastIndexOf(b))[0], m = G.SCENE_MAPS[base]; if (!m) throw new Error(`沒有「${base}」這張底圖；npm run scene -- rooms 看有哪些`);
+  const lit = p => m.lamps.some(l => Math.abs(l[0] - p[0]) + Math.abs(l[1] - p[1]) <= G.NUM.cellarBoard.lampLight), t = n => `${TODO}（${n} 字內）`, id = o.day ? "s-" + o.day.toLowerCase().split("/").join("-") : "s-new", bright = m.puts.find(lit) || m.lamps[0], hard = m.puts.find(p => p !== bright);
+  const st = o.day ? storyOf(o.day) : null, musts = st && st.must.length ? st.must : null; if (musts && musts.length >= G.SCENE_LIMIT.mustFull && !o.kind) o.kind = "walk"; // 主線的字多的那天，不跟玩法搶
+  if (o.kind === "walk") return { id, floor, title: TODO, hint: `去 B${floor} ${TODO}`, line: TODO, base, goalAt: "place", must: musts ? musts.map((x, i) => (i ? { text: x, on: "place" } : { text: x })) : [{ text: t(50) }, { text: t(50), on: "place" }], open: t(30), end: t(30), put: [{ id: "place", look: TODO, at: lit(m.goal) ? m.goal : bright, text: t(30) }], ways: [], reward: { insp: 2 } };
+  const foe = o.foe || Object.keys(G.BD_FOES).find(k => k[1] === String(floor)); if (!G.BD_FOES[foe]) throw new Error(`沒有「${foe}」這隻怪物`);
+  return { id, floor, title: TODO, hint: `去 B${floor} ${TODO}`, line: TODO, base, must: musts ? musts.map((x, i) => (i ? { text: x, on: "seen" } : { text: x })) : [{ text: t(50) }], open: t(30), end: t(30),
+    put: [{ id: "foe", foe, hard: +o.hard || 2, at: m.foes[0], hot: true, name: TODO }, { id: "real", look: `${TODO}：牠真正缺的那樣`, text: t(30), at: hard }, { id: "seen", look: TODO, text: t(30), at: bright }],
+    ways: [{ kind: "push", to: "foe", do: t(30), ok: t(30), no: t(30), then: "stairs", okMark: ["foe=calm"] }, { kind: "find", need: "real", to: "foe", do: t(30), ok: t(30), okMark: ["foe=given"] }, { kind: "talk", to: "foe", skill: "說服", do: t(30), ok: t(30), no: t(30), then: "san 0/1D3", okMark: ["foe=friend"] }],
+    see: [{ mark: "foe=friend", text: t(30) }, { text: t(30) }], keep: "week", mate: { "v-noodle": { when: "push", text: t(30) } }, reward: { insp: 2 } };
+}
+// 還有哪些地方沒填
+function todos(o, at = "", out = []) { if (typeof o === "string") { if (o.includes(TODO)) out.push(at); } else if (o && typeof o === "object") Object.entries(o).forEach(([k, v]) => todos(v, at ? at + "." + k : k, out)); return out; }
+function lookText(G, sc) {
+  const L = [`〈${sc.title}〉 B${sc.floor}　底圖 ${sc.base || "自己畫的"}`].concat(draw(G, sc), [""]); (sc.must || []).filter(m => !m.on).forEach(m => L.push("走進去　" + m.text)); if (sc.open) L.push("走進去　" + sc.open); if ((sc.see || []).length) sc.see.forEach(x => L.push(`${x.mark ? `有記號 ${x.mark}` : "沒有記號"}　${x.text}`));
+  (sc.put || []).filter(p => !p.foe).forEach(p => { const m = (sc.must || []).filter(x => x.on === p.id).map(x => x.text); if (p.text || m.length) L.push(`看${p.look || p.id}　${m.concat(p.text || []).join(" ")}${p.clue ? `〔線索 ${p.clue}〕` : ""}`); });
+  (sc.ways || []).forEach((w, i) => { L.push(`過法 ${i + 1} ${KIND[w.kind]}${w.skill ? `（擲${w.skill}）` : w.kind === "talk" ? "（擲說服）" : "（不用擲）"}${w.hide ? "〔看過才出現〕" : ""}　${w.do}`, `　　過了　${w.ok}${w.okMark ? `　→ 記 ${w.okMark.join("、")}` : ""}`); if (w.no) { const [k, a] = String(w.then || "").split(" "); L.push(`　　沒過　${w.no}　→ ${THEN[k] || k}${a ? " " + a : ""}${w.follow ? `（${w.follow}）` : ""}`); } });
+  Object.entries(sc.mate || {}).forEach(([k, m]) => L.push(`隊友 ${k}（你選「${KIND[m.when]}」時）　${m.text}`)); if (sc.end) L.push("最後　" + sc.end); return L;
+}
+// 壹整週的地下（劇情 12-22：壹週壹層當主場、同壹樣東西慢慢變、至少兩次跟書對得上）
+function weekText(G, name, dir = WEEKS) {
+  const d = path.join(dir, name), rd = f => (fs.existsSync(path.join(d, f)) ? JSON.parse(fs.readFileSync(path.join(d, f), "utf8")) : null), wk = rd("week.json") || {}, days = [1, 2, 3, 4, 5, 6, 7].map(n => rd(`d${n}.json`)), L = [], bad = G.scWeekCheck(wk).slice(), pick = (wk.cellarWeek || {}).rooms || {};
+  const y = +name.slice(0, 4), w = +name.slice(6), jan4 = new Date(Date.UTC(y, 0, 4)), monday = new Date(jan4.getTime() + ((w - 1) * 7 - ((jan4.getUTCDay() + 6) % 7)) * 86400000).toISOString().slice(0, 10);
+  L.push(`${name}（${monday} 起）`); for (const f of [1, 2, 3, 4, 5]) { const b = G.scWeekBase(f, monday, pick); L.push(`  B${f}　${b ? `${G.SCENE_MAPS[b].name}（${b}）${pick[f] ? "　← 主場，劇本指定" : "　照順序輪"}` : "還沒有常設房（第四步補）"}${G.scFixed(f).map(k => "　固定：" + G.SCENE_MAPS[k].name).join("")}`); }
+  if ((wk.cellarWeek || {}).thing) L.push(`  這週那樣東西：${wk.cellarWeek.thing.look}（B${wk.cellarWeek.thing.floor}）`); else L.push("  這週那樣東西：還沒寫（week.json 的 cellarWeek.thing）");
+  days.forEach((j, i) => { const t = G.scWeekThing(wk, i + 1), st = storyOf(`${name}/d${i + 1}`), sc = j && j.scene; L.push(`  第 ${i + 1} 天　${sc ? `場景〈${sc.title}〉` : j && (j.adds || []).length ? `舊格式的房間：${j.adds.map(a => a.title).join("、")}` : "沒有新的，走常設房"}${t ? `　｜${t.changed ? "變：" : "不變："}${t.text}` : ""}${st && !j ? `　｜劇本有 ${st.must.length} 句房間必寫句` : ""}`); });
+  const k = G.scWeekLinks(days.filter(Boolean)); k.wrong.forEach(x => bad.push(`from 寫的「${x}」不是這週的書`)); L.push(`  跟書對得上：${k.n} 次${k.n < k.need ? `（建議至少 ${k.need} 次；只提醒）` : ""}`); return { L, bad };
+}
+// 試走的門檻（草稿，數值平衡會定）：中期的普通玩家，至少兩種過法過得了；沒有壹種幾乎每次都過、其他都過不了
+const GATE = { stage: "mid", runs: 10, ok: 0.4, two: 2, best: 0.95, worst: 0.15 };
+function judge(G, sc, runs = GATE.runs) {
+  const P = require("./scene_play.cjs"), kinds = [...new Set((sc.ways || []).map(w => w.kind))]; if (!kinds.length) return { bad: [], rows: [] };
+  const rows = kinds.map(k => { const t = P.trial(G, sc, k, GATE.stage, runs, 1); return { kind: k, win: t.win, rounds: t.rounds, san: t.san }; }), wins = rows.map(r => r.win), bad = [];
+  if (wins.filter(w => w >= GATE.ok).length < Math.min(GATE.two, kinds.length)) bad.push(`太難：過得了的過法不到 ${GATE.two} 種（${rows.map(r => KIND[r.kind] + Math.round(r.win * 100) + "%").join("、")}）。把 hard 調低，或把東西放近壹點`);
+  if (Math.min(...wins) >= GATE.best) bad.push("太簡單：每壹種過法幾乎都會過。把 hard 調高，或多放壹隻");
+  if (Math.max(...wins) >= GATE.best && wins.filter(w => w <= GATE.worst).length === wins.length - 1) bad.push("只有壹種過法過得了，其他的等於沒有");
+  return { bad, rows };
+}
+// 場景有沒有照抄那天的必寫句（漏了、改了字都算）
+function mustMissing(sc, day) { const st = storyOf(day); return st ? st.must.filter(x => !(sc.must || []).some(m => m.text === x)) : []; }
+module.exports = { weekText, storyOf, mustMissing, read, draw, skeleton, todos, lookText, judge, recentBases, GATE };
+if (require.main === module) {
+  const [cmd, ...rest] = process.argv.slice(2), val = k => { const i = rest.indexOf("--" + k); return i >= 0 ? rest[i + 1] : undefined; }, target = rest[0] && !rest[0].startsWith("--") ? rest[0] : null, G = load();
+  try {
+    if (cmd === "rooms") { const fl = val("floor"); for (const [k, m] of Object.entries(G.SCENE_MAPS)) if (!fl || m.floor === +fl) console.log([`${k}　B${m.floor} ${m.name}`].concat(draw(G, { base: k, put: [] }), [""]).join("\n")); const u = recentBases(); if (u.length) console.log("最近用過：" + u.join("、")); }
+    else if (cmd === "new") { const sc = skeleton(G, { floor: val("floor"), foe: val("foe"), hard: val("hard"), kind: val("kind"), base: val("base"), day: val("day") }), out = val("out"), text = JSON.stringify(sc, null, 1); if (out) { if (fs.existsSync(path.resolve(out))) throw new Error("這個檔已經有了，不蓋掉"); fs.writeFileSync(path.resolve(out), text + "\n"); console.log(`寫好 ${out}：${todos(sc).length} 處要填`); } else console.log(text); console.error(draw(G, sc).join("\n")); const st = storyOf(val("day")); if (st) console.error(`\n故事（只給寫的人看，不要公開）\n  今天：${st.because}\n  畫面：${st.scene}\n  必寫句 ${st.must.length} 句，已經放進 must${st.things.length ? `\n  可以擺出來的物件：${st.things.join("、")}` : ""}\n  選擇只放在新加的那壹樣東西上，主線的字走進去就看得到`); else if (val("day")) console.error("（帳本這天沒有劇本，照空白骨架寫）"); }
+    else if (cmd === "look") console.log(lookText(G, read(target)).join("\n"));
+    else if (cmd === "check") {
+      const sc = read(target), left = todos(sc), bad = left.length ? [`還有 ${left.length} 處「${TODO}」：${left.slice(0, 6).join("、")}`] : G.scCheck(sc); if (/^\d{4}-W\d{2}\/d[1-7]$/.test(target || "")) mustMissing(sc, target).forEach(x => bad.push(`少了今天的必寫句（要照抄）：${x}`));
+      if (!bad.length && !rest.includes("--fast")) { const j = judge(G, sc); j.rows.forEach(r => console.log(`試走　${KIND[r.kind]}　過 ${Math.round(r.win * 100)}%　${r.rounds.toFixed(1)} 回合　理智 −${r.san.toFixed(1)}（程式玩的）`)); bad.push(...j.bad); }
+      if (bad.length) { console.error("✗ 沒過：\n  " + bad.join("\n  ")); process.exit(1); } console.log("✓ 場景過了");
+    } else if (cmd === "week") { if (!/^\d{4}-W\d{2}$/.test(target || "")) throw new Error("要寫哪壹週，例如 2026-W53"); const r = weekText(G, target); console.log(r.L.join("\n")); if (r.bad.length) { console.error("✗ " + r.bad.join("\n✗ ")); process.exit(1); }
+    } else if (cmd === "play") { const r = require("../../dev/child.cjs").spawnSync(process.execPath, [path.join(__dirname, "scene_play.cjs")].concat(rest), { stdio: "inherit" }); process.exit(r.status || 0); }
+    else { console.log("用法：npm run scene -- rooms｜week｜new｜look｜check｜play（看檔案開頭）"); process.exit(cmd ? 1 : 0); }
+  } catch (e) { console.error("✗ " + e.message); process.exit(1); }
+}
