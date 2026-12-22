@@ -178,6 +178,7 @@ const STEPS = [
   ["地下的道具：六種真的有用、每日發放、背包不會爆（決定 0208）", ["test/cellar/items.test.cjs"]],
   ["分段配樂：換段對在拍子上、檔案夠長、停得掉（12-22）", ["test/web/fx_stages.test.cjs"]],
   ["地下常設房：打包跟上、每間走得通（決定 0207）", ["test/tools/cellar_pack.test.cjs"]],
+   ["兩個人一起做：誰在做什麼、會不會改到同一個檔（翊文 12-22）", ["test/tools/team.test.cjs"]],
    ["換掉的舊程式跟活的有沒有漏接：功能只剩舊的在用、活的還在叫舊的、字還是舊說法、開關開了說明沒改（翊文 12-22）", ["test/tools/retired.test.cjs"]],
    ["退役的程式都對得上（tools/check/retired.cjs）", ["tools/check/retired.cjs"]],
    ["同一件事寫在兩個地方的，兩邊一樣（翊文 12-22）", ["test/tools/links.test.cjs"]],

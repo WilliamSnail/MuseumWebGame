@@ -1,0 +1,10 @@
+// 兩個人一起做的工具（tools/dev/team.cjs）：node test/tools/team.test.cjs（npm test 也會跑）。只測純函式，不連 GitHub
+const assert = require("assert"), { PEOPLE, areas, clash, clashText, nameOf, workLine } = require("../../tools/dev/team.cjs"); let pass = 0, fail = 0;
+const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 3).join("\n    ")); } };
+const PR = o => Object.assign({ n: 7, who: "Yuga", title: "改書名", branch: "yuga/書名", draft: true, at: "2026-12-22T00:00:00Z", files: ["shared/core/content.js", "docs/規則/檔案表.md"] }, o), NOW = Date.parse("2026-12-22T12:00:00Z");
+T("別人的 PR 改到同一個檔：說是誰、哪個檔", () => { const l = clash(["shared/core/content.js", "web/a.js"], [PR(), PR({ n: 8, files: ["web/b.js"] })], "claude/x"); assert.strictEqual(l.length, 1); assert.ok(/Yuga 的 PR 7.*content\.js/.test(clashText(l))); });
+T("自己這個分支的 PR、自動產生的檔、日誌、公告不算撞", () => { assert.strictEqual(clash(["shared/core/content.js"], [PR({ branch: "claude/x" })], "claude/x").length, 0); assert.strictEqual(clash(["docs/規則/檔案表.md", "docs/維護日誌/2026/a.md", "content/notices/2026-12/a.json"], [PR({ files: ["docs/規則/檔案表.md", "docs/維護日誌/2026/a.md", "content/notices/2026-12/a.json"] })], "claude/x").length, 0); });
+T("檔很多只列五個，寫總共幾個", () => { const f = Array.from({ length: 9 }, (_, i) => "web/" + i + ".js"); assert.ok(/等 9 個檔/.test(clashText(clash(f, [PR({ files: f })], "x")))); });
+T("改到哪幾塊、幾天沒動", () => { assert.deepStrictEqual(areas(["web/src/a.js", "web/src/b.js", "shared/core/c.js", "docs/規則/檔案表.md"]), ["web/src", "shared/core"]); assert.ok(/還在做/.test(workLine(PR(), NOW))); assert.ok(!/沒動/.test(workLine(PR(), NOW))); assert.ok(/5 天沒動/.test(workLine(PR({ at: "2026-12-17T00:00:00Z", draft: false }), NOW))); });
+T("帳號對得到名字，不認得的照寫帳號", () => { assert.strictEqual(nameOf("yuga-f-f-ds"), "Yuga"); assert.strictEqual(nameOf(PEOPLE.翊文.toLowerCase()), "翊文"); assert.strictEqual(nameOf("someone"), "someone"); });
+console.log(`兩個人一起做：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

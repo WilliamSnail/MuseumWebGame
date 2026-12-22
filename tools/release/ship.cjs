@@ -194,6 +194,7 @@ function main() {
   const sr = statusReminder(files, +(git(["log", "-1", "--format=%ct", "origin/main", "--", "docs/現況.md"], { ok: true }).out.trim() || 0) * 1000, Date.now());
   if (sr) console.log(sr);
   if (roadmapWarning(files)) console.log(roadmapWarning(files));
+  { const w = require("../dev/team.cjs").warnClash(files); if (w) console.log(w + "\n  （先跟他說一句再合併；docs/操作/一起開發.md）"); } // 兩個人一起改：只提醒，不擋（12-22）
   say("推上去");
   git(["push", "-q", "-u", "origin", branch]);
 
@@ -206,7 +207,9 @@ function main() {
     n = api(["-X", "POST", `repos/${REPO}/pulls`, "-f", `title=${o.title}`, "-f", `head=${branch}`, "-f", "base=main", "-f", `body=${prBody(body)}`, "--jq", ".number"]).out;
     console.log(`https://github.com/${REPO}/pull/${n}`);
     sleep(15000);
-  } else console.log(`已經有 PR ${n}`);
+  } else { // 開工時先開的草稿（npm run team -- --start）：換成這次的標題和說明、轉成正式的
+    console.log(`已經有 PR ${n}`); if (api([`repos/${REPO}/pulls/${n}`, "--jq", ".draft"], { ok: true }).out === "true") { api(["-X", "PATCH", `repos/${REPO}/pulls/${n}`, "-f", `title=${o.title}`, "-f", `body=${prBody(body)}`]); run(gh(), ["pr", "ready", String(n), "--repo", REPO]); }
+  }
 
   // 等 CI：看 PR 最新那個 commit 的 check runs，全部跑完才算；有壹個不是 success／skipped／neutral 就是沒過
   const waitCi = () => {
