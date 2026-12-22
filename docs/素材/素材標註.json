@@ -1,6 +1,7 @@
 {
   "說明": "素材索引的標註規則（tools/assets/gen_index.cjs 讀）。每條：match＝檔路徑的正規表示式（第一條對到的算）；cat＝用途分類（框和邊條、底和材質、按鈕和標籤、圖示和印章、人物頭像、品項和道具插畫、房間和場景插畫、怪物和特效、地圖零件、其他）；what＝是什麼；use＝還可以用在哪；from＝從哪張原圖切的（原圖已移出 repo，git 版本 41f45c13 以前都找得到：git show 41f45c13:assets/…）。新增素材：照同樣的格式加一條，跑 node tools/assets/gen_index.cjs。",
   "rules": [
+    { "match": "public/cellar_board/place\\.", "cat": "圖示和印章", "what": "小銅章，一張 4 格，每格 96：1 太陽 今天 2 日曆 這週 3 箭靶 試煉 4 腳印 隨便走走", "use": "地下入口「去哪裡」的卡；也可以當今天、這週的記號", "from": "tools/assets/got_medals.cjs 畫的（12-22）" },
     { "match": "public/cellar_board/got\\.", "cat": "圖示和印章", "what": "結果卡「這次拿到的」小銅章。一張 9 格，每格 96：1 靈感 2 走過一層 3 解鎖 4 鑰匙 5 書 6 怪物圖鑑 7 守門掉的 8 要休息 9 看懂的句子；跟 kit/icon-san、chip-coin 同一種銅環", "use": "獎勵清單、解鎖提示、圖鑑", "from": "tools/assets/got_medals.cjs 畫的（12-22）" },
     { "match": "public/cellar_board/act\\.", "cat": "圖示和印章", "what": "地下格子盤的動作圖示。一張 15 格，每格 112：1 推 2 大力推 3 看懂 4 說話 5 安撫 6 鼓舞 7 撞開 8 全隊鼓勁 9 擋一下 10 看看 11 遞給 12 還給牠 13 扶起 14 走 15 結束回合；深藍底＝一個人做的，酒紅底＝全隊的", "use": "任何同樣動作的按鈕；24px 看得出來", "from": "3、9、14 是 cellar_fight/act 的原圖，6、8 是 act-team；1、5、11、12、13 是 SVG 重畫的（扶起用遊戲裡佩佩的造型）；其他用原圖的手、紙箱和 SVG 拼（12-22）" },
     { "match": "public/cellar_board/prop-", "cat": "品項和道具插畫", "what": "B1 的小擺設：椅子、舊傘、號碼機、水桶、針線包、招領箱、鞋、衣帽架、小夜燈、熱可可、小抄。去背，長邊 256，光從左上", "use": "地下的場景擺設、道具圖", "from": "SVG 畫的（12-22），沒有生成原圖" },
