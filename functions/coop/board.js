@@ -12,7 +12,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { bpOpen, bpStep } from "../shared/cellar/board_party.js";
 import { crewUnit } from "../shared/cellar/crew.js";
 import { CELLAR_ITEMS, cellarOpen, pocketAll } from "../shared/cellar/items.js";
-import { SCENE_TRY } from "../shared/cellar/scene_try.js";
+import { SCENE_DAY, SCENE_TRY } from "../shared/cellar/scene_try.js";
 import { casHouseFix } from "../shared/casino/wallet.js";
 import { coopNpcKey, coopNpcP } from "../shared/coop/npc.js";
 import { NUM, SKILLS } from "../shared/core/config.js";
@@ -20,13 +20,13 @@ import { skillOf } from "../shared/core/legacy.js";
 import { ensureDay, fromKey, hashStr, taipeiDay } from "../shared/core/logic.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { npcCoopHold, npcCoopInfo, npcCoopLine } from "../shared/npc/coop.js";
-import { canStartParty, fixParty, newParty, partyBack, partyBag, partyMembers } from "../shared/social/party.js";
+import { canStartParty, fixParty, newParty, partyBack, partyBag, partyMembers, partyPlace } from "../shared/social/party.js";
 import { nwSan } from "../shared/world/base.js";
 import { coopNpcEnd } from "./npc.js";
 import { bad, changeParty, leaveCurrent, ledParty, needMember, newId, now, partyHooks, rtdb } from "./party.js";
 
 const runRef = pid => rtdb().ref(`boardRun/${pid}`);
-const SCENES = { [SCENE_TRY.id]: SCENE_TRY }; // 現在只有試玩那場；每天、每週的場景接上以後從那裡拿
+const SCENES = { [SCENE_TRY.id]: SCENE_TRY, [SCENE_DAY.id]: SCENE_DAY }; // 現在只有試玩那場；每天、每週的場景接上以後從那裡拿
 const skillsOf = P => Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)]));
 
 // 壹步：在 /boardRun 的交易裡算
@@ -110,6 +110,7 @@ export const boardStep = onCall(async req => {
   }
   if (typeof pid !== "string" || !/^[0-9A-Za-z]{8,40}$/.test(pid)) throw new HttpsError("invalid-argument", "少了隊伍的號碼");
   if (act === "bag") { await changeParty(pid, p => partyBag(p, me.uid, data && data.bag)); return { ok: true }; }
+  if (act === "place") { const id = data && data.scene; if (typeof id !== "string" || !Object.prototype.hasOwnProperty.call(SCENES, id)) throw bad("這個地方還不能壹起去"); await changeParty(pid, p => partyPlace(p, me.uid, id)); return { ok: true }; }
   if (act === "start") return start(me, pid);
   if (act === "again") { await changeParty(pid, p => (p.kind === "board" ? partyBack(p, me.uid) : { ok: false, reason: "這不是地下的隊伍" })); await runRef(pid).remove().catch(() => {}); return { ok: true }; }
   if (["act", "end", "undo", "tick", "say"].includes(act)) return step(pid, me.uid, act, data);

@@ -16,11 +16,11 @@ HIDE_CHROME.push("crate"); // 頁首和下面的大選單收起來，地圖的�
 ADDONS.crateOpen = open; // 手作坊的說明先換成新的地下（ui_rooms_main.js 的 cellarFxBox）
 ADDONS.crateTry = () => { if (straight && open()) { straight = false; setTimeout(() => { if (UI.screen === "cellar") go("crate", {}, { action: false }); }, 0); } return open() ? btn("新的地下（試玩）", () => go("crate", {}, { action: false }), "primary big crate-try") : null; }; // 只帶壹次：從新的出來以後，看得到舊的
 let live = null; // 背景資料回來會整頁重畫（render）：玩到壹半的那個搬過去接著用，不能重開
-SCREENS.crate = root => {
+SCREENS.crate = (root, params = {}) => {
   root.classList.add("crate-screen"); if (live) { root.append(live.box); return; }
   const me = live = { box: h("div", { class: "crate-box" }, h("p", { class: "crate-wait" }, "點燈中…")), close: null, left: false }; root.append(me.box);
   const pid = UI.cratePid; UI.cratePid = null; UI.cleanup.push(() => { me.left = true; if (live === me) live = null; setCellarSnd(null, "room"); if (me.close) me.close(); });
-  import("./crate_ui.js").then(m => { if (me.left) return null; me.box.replaceChildren(); return m.mountCrate(me.box, { trial: true, pid, onExit: () => go("cellar", {}, { action: false }) }); }).then(f => { if (!f) return; me.close = f.close; me.join = f.join; me.pid = f.pid; if (me.next) f.join(me.next); if (me.left) f.close(); })
+  import("./crate_ui.js").then(m => { if (me.left) return null; me.box.replaceChildren(); return m.mountCrate(me.box, { trial: true, pid, at: params.floor ? params : null, onExit: () => go("cellar", {}, { action: false }) }); }).then(f => { if (!f) return; me.close = f.close; me.join = f.join; me.pid = f.pid; if (me.next) f.join(me.next); if (me.left) f.close(); })
     .catch(err => { console.error(err); if (!me.left) me.box.replaceChildren(h("p", { class: "crate-wait" }, "這台打不開新的地下。", btn("回去", () => go("cellar", {}, { action: false })))); });
 };
 // ---------- 壹起下去（翊文 12-22）：答應邀請、有人加入、重新整理回來，都進同壹頁 ----------

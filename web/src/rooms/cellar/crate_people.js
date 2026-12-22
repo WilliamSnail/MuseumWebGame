@@ -57,7 +57,7 @@ export function makePeople(o) {
     try {
       if (party.phase === "running") { listen(); if (run) o.onRun(); }
       else if (!lead()) { const on = !mine().ready; await line1.catch(() => {}); if (on) await mineIs(team, bag); await call("partyAction", { pid, act: "ready", ready: on }); snd(on ? "submit" : "click"); }
-      else { if (party.phase === "done") await call("boardStep", { pid, act: "again" }); await mineIs(team, bag); await call("boardStep", { pid, act: "start" }); }
+      else { await line1.catch(() => {}); if (party.phase === "done") await call("boardStep", { pid, act: "again" }); await mineIs(team, bag); await call("boardStep", { pid, act: "start" }); }
     } catch (e) { say(e); } busy = ""; change();
   }
 
@@ -102,5 +102,6 @@ export function makePeople(o) {
   const gone = new Map(), roster = NET.on("roster", () => {
     if (box) drawSheet(); if (!party) return; for (const x of people()) { if (x.me || x.npc) continue; const f = NET.roster.find(r => r.id === x.id), off = NET.roster.length && (!f || f.status === "offline"); if (!off) { clearTimeout(gone.get(x.id)); gone.delete(x.id); } else if (!gone.has(x.id)) gone.set(x.id, setTimeout(() => { gone.delete(x.id); if (pid && !dead) call("partyAction", { pid, act: "prune", uid: x.id }).catch(() => {}); }, PARTY.offlineWaitMs)); }
   });
-  return { join, leave, ready, row, sheet, quota, label, press, net, get pid() { return pid; }, get party() { return party; }, get busy() { return !!busy; }, mineIs: (t, b) => (party && party.phase === "lobby" ? mineIs(t, b).catch(() => {}) : null), close() { dead = true; close(); if (roster) roster(); if (closed) closed(); const id = pid; drop(); if (id) call("partyAction", { pid: id, act: "leave" }).catch(() => {}); } }; // 離開這壹頁＝離開隊伍
+  const go = id => { if (ready() && lead() && party.phase === "lobby" && party.scene !== id) { party.scene = id; line1 = line1.catch(() => {}).then(() => call("boardStep", { pid, act: "place", data: { scene: id } })).catch(say); } }; // 隊長選去哪裡，大家的木箱上都看得到
+  return { join, leave, go, lead, ready, row, sheet, quota, label, press, net, get pid() { return pid; }, get party() { return party; }, get busy() { return !!busy; }, mineIs: (t, b) => (party && party.phase === "lobby" ? mineIs(t, b).catch(() => {}) : null), close() { dead = true; close(); if (roster) roster(); if (closed) closed(); const id = pid; drop(); if (id) call("partyAction", { pid: id, act: "leave" }).catch(() => {}); } }; // 離開這壹頁＝離開隊伍
 }
