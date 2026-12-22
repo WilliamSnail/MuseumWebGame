@@ -66,14 +66,18 @@ function weekText(G, name, dir = WEEKS) {
   days.forEach((j, i) => { const t = G.scWeekThing(wk, i + 1), st = storyOf(`${name}/d${i + 1}`), sc = j && j.scene; L.push(`  第 ${i + 1} 天　${sc ? `場景〈${sc.title}〉` : j && (j.adds || []).length ? `舊格式的房間：${j.adds.map(a => a.title).join("、")}` : "沒有新的，走常設房"}${t ? `　｜${t.changed ? "變：" : "不變："}${t.text}` : ""}${st && !j ? `　｜劇本有 ${st.must.length} 句房間必寫句` : ""}`); });
   const k = G.scWeekLinks(days.filter(Boolean)); k.wrong.forEach(x => bad.push(`from 寫的「${x}」不是這週的書`)); L.push(`  跟書對得上：${k.n} 次${k.n < k.need ? `（建議至少 ${k.need} 次；只提醒）` : ""}`); return { L, bad };
 }
-// 試走的門檻（草稿，數值平衡會定）：中期的普通玩家，至少兩種過法過得了；沒有壹種幾乎每次都過、其他都過不了
-const GATE = { stage: "mid", runs: 10, ok: 0.4, two: 2, best: 0.95, worst: 0.15 };
+// 試走的門檻（數值平衡定的，12-22；都是拿「普通玩家」的程式比，不是真人）。用哪壹種收藏試走看樓層：越下面的層，走到的人收藏越多。
+//   大的（守門）：至少兩種過法 55% 以上；每壹種都 90% 以上＝太簡單；最好的比第二好的多 35% 以上＝只有壹種過法
+//   小的：至少兩種過法 75% 以上；硬推不到 3 回合就打完＝太簡單（找牠缺的本來就快，不看）
+const GATE = { stage: { 1: "early", 2: "mid", 3: "mid", 4: "late", 5: "late" }, runs: 30, two: 2, big: { ok: 0.55, easy: 0.9, lead: 0.35 }, small: { ok: 0.75, easyRounds: 3 } };
 function judge(G, sc, runs = GATE.runs) {
   const P = require("./scene_play.cjs"), kinds = [...new Set((sc.ways || []).map(w => w.kind))]; if (!kinds.length) return { bad: [], rows: [] };
-  const rows = kinds.map(k => { const t = P.trial(G, sc, k, GATE.stage, runs, 1); return { kind: k, win: t.win, rounds: t.rounds, san: t.san }; }), wins = rows.map(r => r.win), bad = [];
-  if (wins.filter(w => w >= GATE.ok).length < Math.min(GATE.two, kinds.length)) bad.push(`太難：過得了的過法不到 ${GATE.two} 種（${rows.map(r => KIND[r.kind] + Math.round(r.win * 100) + "%").join("、")}）。把 hard 調低，或把東西放近壹點`);
-  if (Math.min(...wins) >= GATE.best) bad.push("太簡單：每壹種過法幾乎都會過。把 hard 調高，或多放壹隻");
-  if (Math.max(...wins) >= GATE.best && wins.filter(w => w <= GATE.worst).length === wins.length - 1) bad.push("只有壹種過法過得了，其他的等於沒有");
+  const big = (sc.put || []).some(p => p.foe && !p.extra && (G.BD_FOES[p.foe] || {}).big), T = big ? GATE.big : GATE.small, stage = GATE.stage[sc.floor] || "mid";
+  const rows = kinds.map(k => { const t = P.trial(G, sc, k, stage, runs, 1); return { kind: k, win: t.win, rounds: t.rounds, san: t.san }; }), wins = rows.map(r => r.win).sort((x, y) => y - x), bad = [];
+  if (wins.filter(w => w >= T.ok).length < Math.min(GATE.two, kinds.length)) bad.push(`太難：過得了的過法不到 ${GATE.two} 種（${rows.map(r => KIND[r.kind] + Math.round(r.win * 100) + "%").join("、")}）。把 hard 調低，或把東西放近壹點`);
+  const push = rows.find(r => r.kind === "push");
+  if (big ? kinds.length > 1 && wins[wins.length - 1] >= T.easy : push && push.win >= 0.95 && push.rounds < T.easyRounds) bad.push("太簡單：" + (big ? "每壹種過法幾乎都會過" : "推兩下就安靜了") + "。把 hard 調高，或多放壹隻");
+  if (big && wins.length > 1 && wins[0] - wins[1] > T.lead) bad.push("只有壹種過法過得了，其他的等於沒有");
   return { bad, rows };
 }
 // 場景有沒有照抄那天的必寫句（漏了、改了字都算）

@@ -185,8 +185,8 @@ export const NUM = {
   //   walk 每回合走幾格；hp 佩佩的體力、youHp 你的體力；light 你的燈照幾格、lampLight 放著的燈照幾格；near 「很兇的」幾格內會驚動；climb 壹次爬幾階
   //   powerMax 力氣最大、bumpBig 力氣多少才撞得動大的；highBonus 站得高、moodBonus 心情相剋、knownBonus 看懂了，推各多多少；thumbMax 比讚最多加幾點；rallyMax 全隊鼓勁壹次最多幾點、rallyStack 最多疊幾份
   //   fall 每掉壹階、wet 掉水裡、wetPaper 紙做的掉水裡；useCalm 大的不安剩幾成以下，才還得了東西（安撫過的不管）；talkTries 說話最多失敗幾次、talkBig 大的要說動幾次、talkSoft 聽進去壹次少多少、talkSan 沒過扣多少理智、talkHalf 不安剩壹半、talkCalm 剛安撫過，各多幾 %
-  //   darkSan 在暗處結束回合每隻扣多少、darkMax 壹回合最多扣多少；minionMax 小的最多幾隻、minionHp 小的不安多少；lateRound 第幾回合起越來越重
-  cellarBoard: { w: 7, h: 8, rounds: 8, walk: 4, hp: 3, youHp: 4, light: 3, lampLight: 3, near: 2, climb: 1, powerMax: 4, bumpBig: 3, highBonus: 1, moodBonus: 1, knownBonus: 1, thumbMax: 2, rallyMax: 3, rallyStack: 2, fall: 2, wet: 2, wetPaper: 4, useCalm: 0.6, talkTries: 2, talkBig: 2, talkSoft: 3, talkSan: 2, talkHalf: 20, talkCalm: 15, talkRange: 2, lookRange: 4, lookMod: 20, calmRange: 3, cheerRange: 3, giveRange: 3, darkSan: 1, darkMax: 2, minionMax: 2, minionHp: 3, lateRound: 6 },
+  //   darkSan 在暗處結束回合每隻扣多少、darkMax 壹回合最多扣多少；minionMax 小的最多幾隻、minionHp 小的不安多少；lateRound 第幾回合起越來越重；stick 黏住：回合開始時站在牠旁邊，走開多花幾步；toppleR 倒向人的招砸到目標周圍幾格、pounceR 撲得到幾格（數值平衡 12-22 用程式試走定的）
+  cellarBoard: { w: 7, h: 8, rounds: 8, walk: 4, hp: 2, youHp: 4, light: 3, lampLight: 3, near: 2, climb: 1, powerMax: 4, bumpBig: 3, highBonus: 1, moodBonus: 1, knownBonus: 1, thumbMax: 2, rallyMax: 3, rallyStack: 2, fall: 2, wet: 2, wetPaper: 4, useCalm: 0.6, talkTries: 2, talkBig: 2, talkSoft: 3, talkSan: 2, talkHalf: 20, talkCalm: 15, talkRange: 2, lookRange: 4, lookMod: 20, calmRange: 3, cheerRange: 3, giveRange: 3, darkSan: 1, darkMax: 2, minionMax: 2, minionHp: 3, lateRound: 6, stick: 2, toppleR: 2, pounceR: 2 },
   // 地下室的小地圖（shared/cellar/map.js）：rows 排；每排壹定有壹間探索房（翊文 11-12：「房間探索還是要保留喔，是個重點」），壹趟可以把這層的房間全部走完
   //   wide：某壹排有 3 個點的機率（不然 2 個）；最後壹排是休息＋別的；最底是守門
   //   rank2、rank3：遭遇的怪物是 2 級、3 級的機率 ＝ [第壹排的機率, 每往下壹排多多少]

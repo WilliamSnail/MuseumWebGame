@@ -21,7 +21,7 @@ const bdB = () => NUM.cellarBoard;
 export const bdDist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 export const bdTile = (s, x, y) => (s.map[y] || "")[x] || "#";
 export const bdHigh = (s, x, y) => +((s.high[y] || "")[x] || 0);
-export const bdAt = (s, x, y) => s.units.find(u => !u.gone && u.x === x && u.y === y) || null;
+export const bdAt = (s, x, y) => { for (const u of s.units) if (!u.gone && u.x === x && u.y === y) return u; return null; };
 export const bdGet = (s, id) => s.units.find(u => u.id === id) || null;
 export const bdUs = s => s.units.filter(u => u.side === "us" && !u.gone);
 export const bdFoes = s => s.units.filter(u => u.side === "foe" && !u.gone);
@@ -37,8 +37,8 @@ export function bdRnd(s) {
 const bdDie = (s, n) => 1 + Math.floor(bdRnd(s) * n);
 // 複製壹場（試算用）：只有兩層的資料，比整份 JSON 來回快
 export function bdCopy(s) {
-  const flat = o => { const c = Object.assign({}, o); if (o.left) c.left = Object.assign({}, o.left); if (o.intent) c.intent = Object.assign({}, o.intent); if (o.mark) c.mark = Object.assign({}, o.mark); return c; };
-  return Object.assign({}, s, { units: s.units.map(flat), things: s.things.map(flat), players: s.players.map(flat), lamps: s.lamps.slice(), ways: s.ways.map(flat), shut: Object.assign({}, s.shut), marks: s.marks.slice() }); // ways 也要複製：說壞了會把那條路關上，試算不能關到真的
+  const flat = o => { const c = { ...o }; if (o.left) c.left = { ...o.left }; if (o.intent) c.intent = { ...o.intent }; if (o.mark) c.mark = { ...o.mark }; return c; }; // 用展開寫法：比 Object.assign 快很多
+  return { ...s, units: s.units.map(flat), things: s.things.map(flat), players: s.players.map(flat), lamps: s.lamps.slice(), ways: s.ways.map(flat), shut: { ...s.shut }, marks: s.marks.slice() }; // ways 也要複製：說壞了會把那條路關上，試算不能關到真的
 }
 
 // ---------- 開壹場 ----------
@@ -71,26 +71,29 @@ export function bdBlocked(s, x, y) { return bdTile(s, x, y) === "#" || !!s.shut[
 // ---------- 光 ----------
 export function bdLit(s, x, y) {
   const p = { x, y };
-  return s.lamps.some(l => bdDist({ x: l[0], y: l[1] }, p) <= bdB().lampLight) || bdUs(s).some(u => u.light > 0 && bdDist(u, p) <= Math.max(0, u.light + (u.kind === "you" ? s.dim || 0 : 0)));
+  const far = bdB().lampLight;
+  for (const l of s.lamps) if (Math.abs(l[0] - x) + Math.abs(l[1] - y) <= far) return true;
+  for (const u of s.units) if (u.side === "us" && !u.gone && u.light > 0 && bdDist(u, p) <= Math.max(0, u.light + (u.kind === "you" ? s.dim || 0 : 0))) return true;
+  return false;
 }
 const bdByLamp = (s, u) => s.lamps.some(l => bdDist({ x: l[0], y: l[1] }, u) <= 1) || bdUs(s).some(v => v.kind === "you" && v !== u && bdDist(u, v) <= 1);
 
 // ---------- 走路 ----------
 // 走得到的格子：[{ x, y, c 走幾步 }]。上壹階多壹步、水多壹步、不能壹次爬兩階（倒立的可以）；可以穿過自己人
 export function bdReach(s, u) {
-  const free = s.mode === "walk", best = new Map([[u.x + "," + u.y, 0]]), q = [[u.x, u.y]], out = [];
-  while (q.length) {
-    const [x, y] = q.shift(), c = best.get(x + "," + y);
+  const free = s.mode === "walk", stick = !free && u.side === "us" && s.units.some(v => v.side === "foe" && !v.gone && !v.quiet && bdDist(u, v) === 1) ? bdB().stick || 0 : 0, best = new Map([[u.y * 100 + u.x, 0]]), q = [[u.x, u.y]], out = []; // 格子用整數當鍵：這支被試走叫非常多次
+  for (let h = 0; h < q.length; h++) {
+    const [x, y] = q[h], c = best.get(y * 100 + x);
     for (const [dx, dy] of BD_DIRS) {
-      const nx = x + dx, ny = y + dy, k = nx + "," + ny; if (bdBlocked(s, nx, ny)) continue;
+      const nx = x + dx, ny = y + dy, k = ny * 100 + nx; if (bdBlocked(s, nx, ny)) continue;
       const dh = bdHigh(s, nx, ny) - bdHigh(s, x, y); if (dh > (u.pose === "climb" ? 2 : bdB().climb)) continue;
       const o = bdAt(s, nx, ny); if (o && o.side !== u.side && !o.quiet) continue; // 安靜了的可以從旁邊過，不然站在走廊上就卡死
-      const nc = free ? 0 : c + 1 + (dh > 0 && u.pose !== "climb" ? 1 : 0) + (bdTile(s, nx, ny) === "~" && u.color !== "swim" ? 1 : 0);
+      const nc = free ? 0 : c + 1 + (dh > 0 && u.pose !== "climb" ? 1 : 0) + (bdTile(s, nx, ny) === "~" && u.color !== "swim" ? 1 : 0) + (x === u.x && y === u.y ? stick : 0); // 黏住：回合開始時站在牠旁邊，走開多花幾步
       if (!free && nc > u.mv) continue; if (best.has(k) && best.get(k) <= nc) continue;
       best.set(k, nc); q.push([nx, ny]);
     }
   }
-  best.forEach((c, k) => { const [x, y] = k.split(",").map(Number); if (!bdAt(s, x, y) && !(x === u.x && y === u.y)) out.push({ x, y, c }); });
+  best.forEach((c, k) => { const x = k % 100, y = (k - x) / 100; if (!bdAt(s, x, y) && !(x === u.x && y === u.y)) out.push({ x, y, c }); });
   return out;
 }
 
@@ -286,10 +289,11 @@ export function bdDanger(s) {
   return out;
 }
 const BD_RING = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const bdDiamond = r => { const o = []; for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) if (Math.abs(x) + Math.abs(y) <= r) o.push([x, y]); return o; };
 function bdHitCells(h, f, t) {
   const dx = t.x - f.x, dy = t.y - f.y, d = Math.abs(dx) + Math.abs(dy);
-  if (h.k === "pounce") return d === 1 ? [[dx, dy]] : null;
-  if (h.k === "topple") return d <= 3 ? [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(c => [dx + c[0], dy + c[1]]).filter(c => c[0] || c[1]) : null;
+  if (h.k === "pounce") return d >= 1 && d <= (bdB().pounceR || 1) ? [[dx, dy]] : null;
+  if (h.k === "topple") return d <= 3 ? bdDiamond(bdB().toppleR || 1).map(c => [dx + c[0], dy + c[1]]).filter(c => c[0] || c[1]) : null;
   if (h.k === "ring") return Math.max(Math.abs(dx), Math.abs(dy)) <= 1 ? BD_RING : null;
   if (h.k === "stare") return d <= 4 ? [[dx, dy]] : null;
   if (h.k === "line") { if (d > 3 || (dx && dy)) return null; const ux = Math.sign(dx), uy = Math.sign(dy); return [1, 2, 3].map(i => [ux * i, uy * i]); }
