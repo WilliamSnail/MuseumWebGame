@@ -4,11 +4,11 @@
 //  一行一樣：小圖、名字、多少；為什麼拿到寫在下面小字。扣掉的（理智、受傷）排最後、用紅色
 // ================================================================
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
-import { h, icon, snd } from "../../core/ui_dom.js";
+import { h, snd } from "../../core/ui_dom.js";
 import { itemIcon } from "./board_icons.js";
 
-const T = BD_TEXT.got, ICON = { insp: "sparkle", floor: "stairs", unlock: "unlock", key: "key", book: "book", foe: "medal", drop: "gift", hurt: "heart" }, PIC = { chips: "/kit/chip-coin.webp", san: "/kit/icon-san.webp" }; // 有現成的圖就用圖；其他的小牌美術之後畫
-const row = x => h("li", { class: "crate-got-r k-" + x.k + (x.bad ? " bad" : "") }, x.k === "item" ? itemIcon(x.id) : PIC[x.k] ? h("img", { class: "crate-got-i", src: PIC[x.k], alt: "" }) : h("i", { class: "crate-got-i", "aria-hidden": "true" }, icon(ICON[x.k] || "star")), h("span", { class: "crate-got-t" }, h("b", null, x.t), x.s ? h("small", null, x.s) : null), x.n ? h("strong", null, x.n) : null);
+const T = BD_TEXT.got, MEDAL = ["insp", "floor", "unlock", "key", "book", "foe", "drop", "hurt"], PIC = { chips: "/kit/chip-coin.webp", san: "/kit/icon-san.webp" }; // MEDAL：小銅章一排的順序（圖用 tools/assets/got_medals.cjs 畫）
+const row = x => h("li", { class: "crate-got-r k-" + x.k + (x.bad ? " bad" : "") }, x.k === "item" ? itemIcon(x.id) : PIC[x.k] ? h("img", { class: "crate-got-i", src: PIC[x.k], alt: "" }) : h("i", { class: "crate-got-i medal", "aria-hidden": "true", style: { backgroundPosition: 100 * Math.max(0, MEDAL.indexOf(x.k)) / (MEDAL.length - 1) + "% 0" } }), h("span", { class: "crate-got-t" }, h("b", null, x.t), x.s ? h("small", null, x.s) : null), x.n ? h("strong", null, x.n) : null);
 const HEAD = o => (o.win === false ? (o.trial ? T.trialLose : T.lose) : o.trial ? T.trial : T.head);
 export function gotView(lines, o = {}) {
   const list = h("ul", { class: "crate-got-l" }, lines.map(row)), box = h("section", { class: "crate-got" + (o.trial ? " trial" : ""), "aria-label": HEAD(o) }, h("h3", null, HEAD(o)), lines.length ? list : h("p", { class: "crate-got-0" }, T.none), o.trial && o.win ? h("p", { class: "crate-got-0" }, T.chipsMaybe) : null);
