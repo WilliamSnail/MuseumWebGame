@@ -1,5 +1,5 @@
 // 銀行「投資首頁」（翊文 12-20 照參考稿）：進銀行先看到的壹頁，六張卡：帳戶結餘、帳戶總值圖、重要通知、投資組合、市場指數、市場動向。
-// 電腦 3×2 一屏看完；手機直排，總值圖併在帳戶結餘那張裡。資料全是 bankHallView 的 v；v.netHist、v.econ.hist 沒有時照常畫（寫「從哪天開始記」）。
+// 這裡是電腦版（3×2 一屏看完）；手機版在 bank_home_phone.js，用這裡 export 的算法。資料全是 bankHallView 的 v；v.netHist、v.econ.hist 沒有時照常畫（寫「從哪天開始記」）。
 // 不 import ui_bank.js（不准繞圈）：acctRows、upDown、fp 由 ui_bank.js 用參數傳進來。
 import { UI, h } from "../../core/ui_dom.js";
 import { rerender } from "../../core/ui_core.js";
@@ -8,18 +8,18 @@ import { DAY_START_HOUR, TZ_HOURS, daysBetween, nowMs } from "../../../../shared
 import { stNm } from "./bank_emo.js";
 import { priceText } from "./bank_usd.js";
 
-const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
-const sgn = n => (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(Math.round(n)));
-const short = n => { const a = Math.abs(n), s = n < 0 ? "−" : ""; return a >= 1e8 ? `${s}${(a / 1e8).toFixed(2)} 億` : a >= 1e4 ? `${s}${a < 1e5 ? Number((a / 1e4).toFixed(1)) : fmt(Math.round(a / 1e4))} 萬` : `${s}${fmt(Math.round(a))}`; };
-const md = d => String(d).slice(5);
-const tone = n => (n > 0 ? "up" : n < 0 ? "down" : "");
-const arrow = n => (n > 0 ? "▲" : n < 0 ? "▼" : "－");
-const pctTxt = p => `${p >= 0 ? "+" : "−"}${Math.abs(p * 100).toFixed(2)}%`;
+export const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
+export const sgn = n => (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(Math.round(n)));
+export const short = n => { const a = Math.abs(n), s = n < 0 ? "−" : ""; return a >= 1e8 ? `${s}${(a / 1e8).toFixed(2)} 億` : a >= 1e4 ? `${s}${a < 1e5 ? Number((a / 1e4).toFixed(1)) : fmt(Math.round(a / 1e4))} 萬` : `${s}${fmt(Math.round(a))}`; };
+export const md = d => String(d).slice(5);
+export const tone = n => (n > 0 ? "up" : n < 0 ? "down" : "");
+export const arrow = n => (n > 0 ? "▲" : n < 0 ? "▼" : "－");
+export const pctTxt = p => `${p >= 0 ? "+" : "−"}${Math.abs(p * 100).toFixed(2)}%`;
 const withPct = (d, base) => (base > 0 ? `${sgn(d)} (${pctTxt(d / base)})` : sgn(d)); // 起點是 0 或負的，百分比沒有意義，只寫數字
 
 // ---------- 小圖：面積折線（形狀用 preserveAspectRatio="none" 拉伸，字用 HTML 疊上去，不會變形） ----------
 // pts：[{ x, y }]（x 是第幾天或第幾格）；o.gap：兩點之間隔了沒進館的日子就畫虛線
-function plot(pts, o = {}) {
+export function plot(pts, o = {}) {
   if (pts.length < 2) return null;
   const W = 300, H = 100, xs = pts.map(p => p.x), ys = pts.map(p => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs);
   let lo = Math.min(...ys), hi = Math.max(...ys); if (hi - lo < 1e-9) { lo -= 1; hi += 1; } const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
@@ -40,12 +40,12 @@ function chartBox(pts, o, xl) {
     h("div", { class: "bank-hm-yl", "aria-hidden": "true" }, ticks.map(t => h("span", null, t))),
     h("div", { class: "bank-hm-xl", "aria-hidden": "true" }, xl.map(t => h("span", null, t))));
 }
-const seg = (items, cur, onPick, label) => h("div", { class: "bank-hm-seg", role: "tablist", "aria-label": label }, items.map(([k, t]) => h("button", { type: "button", role: "tab", "aria-selected": String(k === cur), class: k === cur ? "on" : "", onClick: () => onPick(k) }, t)));
+export const seg = (items, cur, onPick, label) => h("div", { class: "bank-hm-seg", role: "tablist", "aria-label": label }, items.map(([k, t]) => h("button", { type: "button", role: "tab", "aria-selected": String(k === cur), class: k === cur ? "on" : "", onClick: () => onPick(k) }, t)));
 const card = (title, aside, cls, ...kids) => h("section", { class: "bank-hm-card " + (cls || "") }, h("header", null, h("h3", null, title), aside || null), ...kids);
 const link = (t, on) => h("button", { type: "button", class: "bank-hm-link", onClick: on }, t, " →");
 
 // ---------- 資料整理 ----------
-function parts(v, rows) {
+export function parts(v, rows) {
   const g = k => { const r = rows.find(x => x[0] === k); return r ? r[1] || 0 : 0; };
   const terms = (v.save && v.save.terms || []).reduce((n, t) => n + t.amt, 0);
   const bonds = v.bonds ? v.bonds.held.reduce((n, x) => n + x.amt, 0) + (v.bonds.iou || 0) : 0;
@@ -55,8 +55,8 @@ function parts(v, rows) {
   const gap = Math.round((v.net || 0) - (cashAll + locked + stock + fund + fx - owe)); // 館內股票的差額：淨值用當天開盤價算，持股市值用盤中價；併進股票，加起來才等於淨值（翊文 12-20：「併進投資部位」）
   return { stock: stock + gap, fund, fx, cashAll, locked, owe, deposit: cashAll - (v.cash || 0) };
 }
-const histOf = v => (Array.isArray(v.netHist) ? v.netHist.filter(x => x && x.d && x.n != null) : []);
-function dayChange(v, hist) {
+export const histOf = v => (Array.isArray(v.netHist) ? v.netHist.filter(x => x && x.d && x.n != null) : []);
+export function dayChange(v, hist) {
   const last = hist[hist.length - 1], prev = hist[hist.length - 2];
   if (!last || !prev) return null;
   const d = v.net - prev.n; return { d, base: prev.n, since: prev.d === addDays(last.d, -1) ? null : md(prev.d) };
@@ -72,13 +72,11 @@ function balance(v, rows, o) {
   const tiles = [["可動現金", v.cash], ["存款・館債", P.deposit], ["掛單鎖住", P.locked]];
   const rest = [["投資部位", P.stock + P.fund + P.fx], P.owe ? ["借款", -P.owe] : null].filter(Boolean);
   return card("帳戶結餘", h("span", { class: "bank-hm-pill" }, c ? `我的錢包・信用 ${c.level} 級` : "我的錢包"), "bal", net,
-    h("div", { class: "bank-hm-tiles" }, tiles.map(([k, n]) => h("div", null, h("span", null, k), h("b", null, short(n || 0))))),
-    h("ul", { class: "bank-hm-rows" }, tiles.map(x => [x, "t"]).concat(rest.map(x => [x, ""])).map(([[k, n], c]) => h("li", { class: c }, h("span", null, k), h("b", { class: n < 0 ? "down" : "" }, n < 0 ? "−" + fmt(-n) : fmt(n || 0))))), // 電腦列全部；手機前三項已經在上面的小方格，這裡只留後面的
-    h("div", { class: "bank-hm-chartin" }, worth(v, hist)),
+    h("ul", { class: "bank-hm-rows" }, tiles.concat(rest).map(([k, n]) => h("li", null, h("span", null, k), h("b", { class: n < 0 ? "down" : "" }, n < 0 ? "−" + fmt(-n) : fmt(n || 0))))),
     h("footer", null, h("span", null, v.loan ? `借款 ${P.owe ? short(P.owe) : "0"}・額度 ${short(v.loan.limit || 0)}` : ""), link("完整財報", () => o.go("report"))));
 }
-const RANGES = [["7", "7天"], ["30", "30天"], ["all", "全部"]];
-function worth(v, hist, standalone) {
+export const RANGES = [["7", "7天"], ["30", "30天"], ["all", "全部"]];
+function worth(v, hist) {
   const r = UI.homeRange || "30", n = r === "all" ? 9999 : Number(r), last = hist.length ? hist[hist.length - 1].d : null;
   const cut = last ? addDays(last, -(n - 1)) : null, list = last ? hist.filter(x => x.d >= cut) : [];
   let body, sub;
@@ -92,12 +90,11 @@ function worth(v, hist, standalone) {
     sub = h("span", { class: "bank-hm-chg " + tone(d) }, withPct(d, a.n));
   }
   const head = h("div", { class: "bank-hm-chead" }, h("span", null, list.length > 1 ? `${md(list[0].d)} – ${md(list[list.length - 1].d)}` : "淨值走勢"), seg(RANGES, r, k => { UI.homeRange = k; rerender(); }, "看幾天")); // 日期範圍在左、切換在右，同壹排
-  const w = h("div", { class: "bank-hm-worth" }, head, h("p", { class: "bank-hm-range" }, h("small", null, "這段期間"), sub), body);
-  return standalone ? card("帳戶總值圖", null, "chart", w) : w;
+  return card("帳戶總值圖", null, "chart", h("div", { class: "bank-hm-worth" }, head, h("p", { class: "bank-hm-range" }, h("small", null, "這段期間"), sub), body));
 }
 
-const priorTag = { due: "到期", safe: "安全", settle: "結算", pay: "分紅", order: "委託" };
-function notices(v) {
+export const priorTag = { due: "到期", safe: "安全", settle: "結算", pay: "分紅", order: "委託" };
+export function notices(v) {
   const out = [], today = todayStr();
   const dueTxt = d => (d < 0 ? "已經逾期" : d === 0 ? "今天到期" : d === 1 ? "明天到期" : ` ${d} 天後到期`);
   // 同一天到期的合成一則（翊文 12-20：「合在一起的一起通知比較有意義」）：寫幾筆、共多少；早到期的在前
@@ -122,7 +119,7 @@ function notice(v, o) {
     h("footer", null, h("span", null, mood ? `昨日館內景氣：${mood}` : "館內景氣：今天的還沒出來"), link("查看金流", () => o.go("cash"))));
 }
 
-const KINDS = [["stock", "股票・集團股", "#E8C778", "●"], ["fund", "基金", "#7F9FD1", "■"], ["fx", "外幣・保證金", "#B28DDB", "◆"], ["cash", "現金・存款・館債", "#C9D1DE", "▲"]];
+export const KINDS = [["stock", "股票・集團股", "#E8C778", "●"], ["fund", "基金", "#7F9FD1", "■"], ["fx", "外幣・保證金", "#B28DDB", "◆"], ["cash", "現金・存款・館債", "#C9D1DE", "▲"]];
 function portfolio(v, rows, o) {
   const P = parts(v, rows), val = { stock: P.stock, fund: P.fund, fx: P.fx, cash: P.cashAll + P.locked }, total = KINDS.reduce((n, k) => n + Math.max(0, val[k[0]]), 0);
   let acc = 0;
@@ -134,7 +131,8 @@ function portfolio(v, rows, o) {
     h("footer", null, h("span", null, P.owe ? `借款 −${short(P.owe)}（不算進圓環）` : "沒有借款"), link("調整持倉", () => o.goStock())));
 }
 
-const IDX = [["gdp", "館內GDP"], ["big", "全城"], ["night", "夜光"]], IDX_ID = { big: "bigindex", night: "nightindex" };
+const IDX = [["gdp", "館內GDP"], ["big", "全城"], ["night", "夜光"]];
+export const IDX_ID = { big: "bigindex", night: "nightindex" };
 function market(v, o) {
   const e = v.econ, list = (v.stocks && v.stocks.list) || [], find = k => list.find(s => s.id === IDX_ID[k]);
   const items = IDX.filter(([k]) => (k === "gdp" ? true : !!find(k)));
@@ -174,13 +172,13 @@ function movers(v, o) {
 // 整頁。o：{ acctRows, upDown, fp, go(tab), goStock(market), openStock(i) }（ui_bank.js 傳進來）
 export function homePane(v, o) {
   const rows = o.acctRows(v);
-  return h("div", { class: "bank-hm" }, balance(v, rows, o), worth(v, histOf(v), true), notice(v, o), portfolio(v, rows, o), market(v, o), movers(v, o));
+  return h("div", { class: "bank-hm" }, balance(v, rows, o), worth(v, histOf(v)), notice(v, o), portfolio(v, rows, o), market(v, o), movers(v, o));
 }
 
 // 規則與小提示的「首頁」那一頁
 export function homeHelp() {
   return [
-    ["這一頁是什麼", ["進銀行先看到這頁：帳戶、通知、投資組合、行情壹次看完。要動錢，去上面其他頁籤。", "手機上的財報、經濟，用最上面那排「首頁、財報、經濟」切換，往下捲也看得到。"]],
+    ["這一頁是什麼", ["進銀行先看到這頁：帳戶、通知、投資組合、行情壹次看完。要動錢，去上面其他頁籤。", "手機上的財報、經濟，用最上面那排「首頁、財報、經濟」切換，往下捲也看得到。", "手機上通知只露最要緊的壹則，點壹下看全部；每壹格都能點，點了去那壹頁。"]],
     ["數字怎麼來", ["帳戶總淨值＝現金＋存款＋館債＋股票＋基金＋外幣，扣掉借款。館內的股票照今天的開盤價算，跟股票頁的盤中價會差壹點。", "今日變動＝現在的淨值減前壹次進館記下的淨值；中間隔了沒進館的日子，會寫「比 MM-DD」。", "總值圖每天記壹筆（只記你有進館的日子），沒進館的日子用虛線接起來。最多 90 天。"]],
     ["投資組合", ["四類：股票和集團股、基金、外幣和槓桿保證金、現金存款和館債。圓環不含借款，借款另外寫在下面。", "每壹類都有自己的形狀和百分比，不只看顏色。"]],
     ["重要通知", ["借款和館債快到期（3 天內）排最前面，同壹天到期的合成壹則，外匯保證金吃緊會標警告，之後是結算、門票入帳、掛單。"]],
