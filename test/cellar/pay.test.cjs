@@ -1,0 +1,32 @@
+// 新的地下收藏庫走完一場怎麼算（shared/cellar/pay.js，12-22 第五步）：第一次的照舊、不能刷、存檔只加不刪
+const assert = require("assert");
+const G = require("../load_shared.cjs").load(), X = G.NUM.cellarPay, J = x => JSON.parse(JSON.stringify(x));
+let pass = 0, fail = 0;
+const T = (n, f) => { try { f(); pass++; } catch (e) { fail++; console.log("FAIL", n, "\n   ", e.stack.split("\n").slice(0, 3).join("\n    ")); } };
+const D = "2026-12-23", D2 = "2026-12-24", F = G.SCENE_FLOORS; G.setRng(() => 0.5);
+const P0 = (o = {}) => { const P = G.newProfile(o.free ? "free" : "challenge"); G.ensureDay(P, D); P.sanity = 60; return P; };
+let no = 0; const res = (o = {}) => Object.assign({ id: "run" + ++no, over: "win", how: "push", settled: true, san0: 60, san: 60, hurt: [], marks: [], used: [], players: 1 }, o), go = (P, sc, r, when = "base", day = D) => G.crateSettle(P, sc, res(r), { day, when }), sum = o => o.insp.reduce((n, x) => n + x.n, 0);
+
+T("第一次走過一層：靈感、解鎖、鑰匙、書、結局、最深走到哪，跟舊的一模一樣", () => {
+  for (let f = 1; f <= 5; f++) { const A = P0(), B = P0(); A.cellar.best = B.cellar.best = f - 1; for (let i = 1; i < f; i++) A.cellar.floorsDone[i] = B.cellar.floorsDone[i] = D;
+    const i0 = A.insp, o = go(A, F[f]); const j0 = B.insp; B.cellar.run = { floor: f, idx: G.cellarFloor(f).rooms.length - 1, team: [], used: {}, log: [] }; const old = G.cellarAdvance(B);
+    assert.strictEqual(o.floor.first, true); assert.strictEqual(A.cellar.best, f); assert.ok(A.cellar.floorsDone[f]); assert.strictEqual(A.insp - i0 - sum(o), B.insp - j0); assert.deepStrictEqual(J(A.keys), J(B.keys)); const drop = o.drops.map(id => (G.LIMITED_ITEMS.find(x => x.id === id) || {}).opt); assert.deepStrictEqual(J(Object.fromEntries(Object.entries(A.unlocked).map(([k, l]) => [k, l.filter(n => !drop.includes(n) || B.unlocked[k].includes(n))]))), J(B.unlocked)); assert.strictEqual(o.floor.ending || null, old.ending || null); assert.deepStrictEqual(J(A.endings), J(B.endings)); assert.strictEqual(A.cellar.run, null); }
+});
+T("還走不到的那層：今天的場景進得去、有獎勵，但是不算走過那層；常設的跳著走也不算", () => { const P = P0(), o = go(P, Object.assign(J(F[4]), { id: "t4" }), {}, "today"); assert.ok(o.today && sum(o) > 0); assert.strictEqual(P.cellar.best, 0); assert.strictEqual(o.floor, null); const q = go(P, F[3], {}); assert.strictEqual(q.floor, null); assert.strictEqual(P.cellar.best, 0); });
+T("每天拿得到的有上限：今天的場景一天一次；走過的再過最多 againDay 次；換日再來", () => {
+  const P = P0(), t = Object.assign(J(F[1]), { id: "tt" }); P.cellar.best = 1; P.cellar.floorsDone[1] = D; const a = go(P, t, {}, "today"); assert.ok(a.insp.some(x => x.why === "today")); assert.strictEqual(a.items.length, 1); const b = go(P, t, {}, "today"); assert.ok(!b.insp.some(x => x.why === "today")); assert.strictEqual(b.items.length, 0);
+  let n = 0; for (let i = 0; i < 20; i++) n += sum(go(P, t, {}, "today")) + sum(go(P, F[1], { how: "push" })); assert.ok(n <= X.first + X.way + X.againDay * X.again, "多刷了 " + n); assert.ok(go(P, t, {}, "today", D2).today);
+});
+T("同一場只算一次：斷線回來、重複送都不會多拿", () => { const P = P0(), r = res(); G.crateSettle(P, F[1], r, { day: D, when: "base" }); const was = J(P), o = G.crateSettle(P, F[1], r, { day: D, when: "base" }); assert.ok(o.dup); assert.deepStrictEqual(J(P), was); });
+T("人多多一點：每多一個真人多 mate、有上限、一天一次；旅客不算", () => { const m = (n, npc) => { const P = P0(), o = go(P, F[1], { players: n, npc }); return (o.insp.find(x => x.why === "mate") || { n: 0 }).n; }; assert.deepStrictEqual([m(1), m(1, true), m(2), m(4), m(9)], [0, 0, X.mate, 3 * X.mate, X.mateMax * X.mate]); const P = P0(); go(P, F[1], { players: 4 }); assert.ok(!go(P, F[1], { players: 4 }).insp.some(x => x.why === "mate")); });
+T("理智：回傳掉多少，不自己扣；不會加回來。受傷、道具照算；沒過也一樣", () => {
+  const P = P0(), key = Object.keys(P.pepes)[0] || "k1"; if (!P.pepes[key]) P.pepes[key] = { n: 1 }; P.story = P.story || {}; const s0 = P.sanity, o = go(P, F[1], { over: "fail", settled: false, san0: 60, san: 52, hurt: [key, "沒有這隻"] }); assert.strictEqual(o.win, false); assert.strictEqual(o.sanLoss, 8); assert.strictEqual(P.sanity, s0); assert.deepStrictEqual(J(o.injured.map(x => x.key)), [key]); assert.ok(P.injured[key] > D); assert.strictEqual(sum(o), 0); assert.strictEqual(P.cellar.best, 0); assert.strictEqual(go(P, F[1], { san0: 40, san: 55 }).sanLoss, 0);
+});
+T("圖鑑：安靜下來的都記；守門第一次掉東西；怎麼過的各一格，每格第一次給一點", () => {
+  const P = P0(), a = go(P, F[1], { how: "push" }), b = go(P, F[1], { how: "talk" }), c = go(P, F[1], { how: "talk" }), id = F[1].put.find(p => p.foe && !p.extra).foe; assert.ok(a.foes.includes(id)); assert.ok(P.cellar.foes[id]); assert.deepStrictEqual(Object.keys(P.cellar.how[id]).sort(), ["push", "talk"]); assert.ok(b.insp.some(x => x.why === "way") && !c.insp.some(x => x.why === "way")); assert.strictEqual(b.foes.length, 0);
+});
+T("做過的事留下來：記號存起來給場景看；八週後忘掉", () => { const P = P0(); go(P, F[1], { marks: ["coat=chair", "壞的"] }); assert.deepStrictEqual(J(G.crateMarks(P)), ["coat=chair"]); go(P, F[1], { marks: ["coat=box"] }); assert.deepStrictEqual(J(G.crateMarks(P)), ["coat=box"]); go(P, F[1], {}, "base", "2027-03-30"); assert.deepStrictEqual(J(G.crateMarks(P)), []); });
+T("任務認得：今天走到第幾層、有沒有帶旅客", () => { const P = P0(); go(P, F[3], { over: "left", settled: false, npc: true }); assert.deepStrictEqual(J(P.cellar.coopDeep), { date: D, floor: 3 }); assert.strictEqual(P.cellar.coopNpc.date, D); go(P, F[1], {}); assert.strictEqual(P.cellar.coopDeep.floor, 3); });
+T("自由模式：沒有靈感、不受傷、不扣理智；壞存檔不會當掉；舊存檔沒有新欄位也可以", () => { const P = P0({ free: true }), i = P.insp, o = go(P, F[1], { san0: 60, san: 1 }); assert.strictEqual(sum(o), 0); assert.strictEqual(o.sanLoss, 0); assert.strictEqual(P.insp, i); for (const b of [null, {}, { cellar: null }]) assert.strictEqual(G.crateSettle(b, F[1], res(), { day: D, when: "base" }).ok, false); const Q = P0(); Object.assign(Q.cellar, { pay: "x", paid: 3, how: [], marks: null, scenes: 5 }); assert.ok(go(Q, F[1], {}).win); });
+T("新存檔欄位存得起來、讀得回來", () => { const P = P0(); go(P, F[1], { marks: ["a=b"] }); const Q = J(P); assert.deepStrictEqual(Q.cellar, J(P.cellar)); });
+console.log(`新的地下怎麼算獎勵：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
