@@ -88,7 +88,7 @@ function matesStrip() {
         : h("span", null, UI.net ? "現在沒有別的館友在線。" : "登入了才看得到館友。"),
       list.length ? null : null);
     box.onclick = () => { if (PANELS.friends) PANELS.friends(); };
-    chip.replaceChildren(h("i", { class: "l2-live", "aria-hidden": "true" }), h("b", null, "館友"), list.length ? ` ${list.length} 位在線` : UI.net ? " 沒有人" : " 未登入");
+    chip.replaceChildren(h("i", { class: "l2-live", "aria-hidden": "true" }), h("b", null, "館友"), h("span", { class: "hn-n" }, list.length ? ` ${list.length} 位在線` : UI.net ? " 沒有人" : " 未登入"));
     chip.title = list.length ? list.map(x => `${x.m.nick}・${x.room}`).join("、") : "現在沒有別的館友在線";
   };
   draw();

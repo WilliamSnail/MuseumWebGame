@@ -4,7 +4,7 @@
 // 不 import ui_lobby.js（不准繞圈）：要用的東西由 lobby2() 用參數傳進來。
 import { h } from "../../core/ui_dom.js";
 
-const tile = (label, main, sub, onClick, o = {}) => h("button", { type: "button", class: "lp-tile " + (o.cls || ""), title: o.tip || null, onClick },
+const tile = (label, main, sub, onClick, o = {}) => h("button", { type: "button", class: "lp-tile " + (o.cls || ""), title: o.tip || null, "aria-label": o.tip ? `${o.tip} ${main}${sub || ""}` : null, onClick },
   h("small", null, label), h("b", null, main, sub ? h("i", null, sub) : null), o.pct == null ? null : h("u", { "aria-hidden": "true" }, h("s", { style: `width:${Math.max(0, Math.min(100, Math.round(o.pct * 100)))}%` })));
 
 // 現在做什麼：todayItems 排第壹張的那件；都做完了就說做完了
@@ -22,10 +22,10 @@ const nextCard = x => { const c = x.cards.filter(k => k.todo)[1]; return c ? h("
 function rail(x) {
   return h("aside", { class: "lp-rail", "aria-label": "今天的狀況" },
     h("button", { type: "button", class: "lp-tile lp-me", onClick: x.goPass, "aria-label": "打開館友證" }, x.avatar, h("small", null, x.free ? "自由模式" : `第 ${x.dayNo} 天`)),
-    x.pts ? tile("今天積分", x.pts.td, `／${x.pts.cap}`, x.goToday, { pct: x.pts.td / x.pts.cap }) : null,
-    x.pts ? tile("這週積分", x.pts.wk, `／${x.pts.goal}`, x.goToday, { pct: x.pts.wk / x.pts.goal }) : null,
-    x.jobs ? tile("委託還剩", x.jobs.left, `／${x.jobs.total}`, x.goJobs, { cls: x.jobs.left ? "" : "ok" }) : null,
-    tile("收藏", x.have, x.total ? `／${x.total}` : "", x.goCodex),
+    x.pts ? tile("積分", x.pts.td, `／${x.pts.cap}`, x.goToday, { cls: "i-day", tip: "今天的積分", pct: x.pts.td / x.pts.cap }) : null,
+    x.pts ? tile("這週", x.pts.wk, `／${x.pts.goal}`, x.goToday, { cls: "i-week", tip: "這週的積分", pct: x.pts.wk / x.pts.goal }) : null,
+    x.jobs ? tile("委託", x.jobs.left, `／${x.jobs.total}`, x.goJobs, { cls: "i-jobs" + (x.jobs.left ? "" : " ok"), tip: "今天還剩幾件委託" }) : null,
+    tile("收藏", x.have, x.total ? `／${x.total}` : "", x.goCodex, { cls: "i-codex" }),
     x.hallBar, x.mates);
 }
 
