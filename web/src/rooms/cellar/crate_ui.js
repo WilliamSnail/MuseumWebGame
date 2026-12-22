@@ -9,12 +9,15 @@ import { CELLAR } from "../../../../shared/cellar/text.js";
 import { crewLines, crewUnit } from "../../../../shared/cellar/crew.js";
 import { scCanGo, scPlaces } from "../../../../shared/cellar/scene.js";
 import { SCENE_TRY } from "../../../../shared/cellar/scene_try.js";
-import { CELLAR_FOES, SKILLS } from "../../../../shared/core/config.js";
+import { CELLAR_FOES, NUM, SKILLS } from "../../../../shared/core/config.js";
 import { skillOf } from "../../../../shared/core/legacy.js";
-import { nowMs } from "../../../../shared/core/logic_base.js";
-import { P, collectionItems, itemHTML, itemTitle, setCellarSnd } from "../../core/ui_core.js";
+import { nowMs, todayStr } from "../../../../shared/core/logic_base.js";
+import { P, collectionItems, itemHTML, itemTitle, persist, setCellarSnd } from "../../core/ui_core.js";
 import { UI, h, snd } from "../../core/ui_dom.js";
+import { CELLAR_ITEMS, pocketAll, pocketAuto, pocketSpend } from "../../../../shared/cellar/items.js";
+import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { openCrateBoard } from "./board_ui.js";
+import { itemIcon } from "./board_icons.js";
 import { makeCrateView } from "./crate_view.js";
 import { flatStage, makeFlatCrate } from "./board_flat.js";
 import { stage, webglOk } from "./gl_kit.js";
@@ -29,6 +32,8 @@ export async function mountCrate(root, o = {}) {
   const best = (P.cellar && P.cellar.best) || 0, floors = CELLAR.map(f => ({ n: f.floor, name: f.name, say: f.intro, st: P.cellar && P.cellar.floorsDone && P.cellar.floorsDone[f.floor] ? "done" : f.floor <= best + 1 ? "next" : "lock", foes: CELLAR_FOES.filter(x => x.floor === f.floor).sort((a, b) => (a.boss ? 1 : 0) - (b.boss ? 1 : 0)).map(x => x.id) }));
   const places = f => (f.n === 1 ? scPlaces({ week: [SCENE_TRY] }) : []); // 第二步只做 B1；每天、每週的在第三步接上
   let team = readTeam().filter(k => all().some(it => it.key === k)); if (!team.length) team = autoTeam(all());
+  // 帶的道具：試玩六種都能帶；正式的看背包。壹趟最多三樣，預設幫你挑好
+  const have = () => (o.trial ? Object.keys(CELLAR_ITEMS).map(id => ({ id, n: 1, tool: !!CELLAR_ITEMS[id].tool, ready: true })) : pocketAll(P, todayStr())), carry = NUM.cellarBoard.item.carry; let bag = o.trial ? ["bucket", "cocoa", "umbrella"] : pocketAuto(P, todayStr());
   const host = h("div", { class: "crate" }); root.append(host);
 
   async function open(from) {
@@ -43,7 +48,7 @@ export async function mountCrate(root, o = {}) {
       const go = h("button", { type: "button", class: "crate-go" + (can ? "" : " lock"), onClick: () => enter(ps[place]) }, lock ? `要先走過 B${f.n - 1}` : none ? "這層還在整理" : !team.length ? "先挑隊員" : `提燈去「${ps[place].title}」`);
       card.replaceChildren(h("h1", null, `B${f.n}　${lock ? "？？？" : f.name}`), h("p", { class: "crate-say-floor" }, lock ? "燈還照不到這裡。" : f.say),
         ps.length > 1 ? h("div", { class: "crate-places", role: "radiogroup", "aria-label": "去哪裡" }, ps.map((p, i) => h("button", { type: "button", role: "radio", "aria-checked": String(i === place), class: "crate-place" + (i === place ? " on" : ""), onClick: () => { place = i; snd("click"); drawCard(); } }, h("b", null, p.title), h("small", { class: p.fresh ? "new" : "" }, WHEN[p.when])))) : null,
-        h("div", { class: "crate-crew" }, h("div", { class: "crate-crew-l", "aria-label": "這次帶的佩佩" }, [0, 1, 2].map(i => { const it = all().find(x => x.key === team[i]); return h("span", { class: "crate-crew-one" + (it ? "" : " empty"), html: it ? itemHTML(it, { noBg: true }) : "", title: it ? itemTitle(it) : "空位" }); })), h("button", { type: "button", class: "crate-swap", onClick: () => { if (!busy) swap(); } }, team.length ? "換人" : "挑隊員")), go, o.trial ? h("p", { class: "crate-trial" }, "試玩：只有 B1 這壹場，不會動到你的存檔。") : null);
+        h("div", { class: "crate-crew" }, h("div", { class: "crate-crew-l", "aria-label": "這次帶的佩佩" }, [0, 1, 2].map(i => { const it = all().find(x => x.key === team[i]); return h("span", { class: "crate-crew-one" + (it ? "" : " empty"), html: it ? itemHTML(it, { noBg: true }) : "", title: it ? itemTitle(it) : "空位" }); }), bag.length ? h("span", { class: "crate-crew-bag", "aria-label": "帶的道具：" + bag.map(id => BD_TEXT.items[id][0]).join("、") }, bag.map(itemIcon)) : null), h("button", { type: "button", class: "crate-swap", onClick: () => { if (!busy) swap(); } }, team.length ? "換人" : "挑隊員")), go, o.trial ? h("p", { class: "crate-trial" }, "試玩：只有 B1 這壹場，不會動到你的存檔。") : null);
     }
     async function enter(p) {
       if (busy) return; if (!p || !team.length) { snd("error"); if (p && !team.length) swap(); return; }
@@ -60,6 +65,7 @@ export async function mountCrate(root, o = {}) {
         const old = veil.querySelector(".crate-pick-list"), y = old ? old.scrollTop : 0, put = k => { if (team.includes(k)) team = team.filter(x => x !== k); else if (team.length < 3) team = team.concat(k); else { snd("error"); return; } snd("click"); draw(); };
         veil.replaceChildren(h("div", { class: "crate-pick", role: "dialog", "aria-modal": "true", "aria-label": "挑隊員" }, h("div", { class: "crate-pick-top" }, h("h2", null, "帶誰下去"), h("button", { type: "button", class: "crate-swap", onClick: () => { team = autoTeam(all()); snd("submit"); draw(); } }, "幫我挑")),
           h("div", { class: "crate-slots" }, [0, 1, 2].map(i => { const x = list.find(y => y.it.key === team[i]); return h("button", { type: "button", class: "crate-slot" + (x ? "" : " empty"), "aria-label": x ? `換下 ${itemTitle(x.it)}` : "空位", onClick: () => { if (x) put(x.it.key); } }, x ? [h("span", { class: "crate-slot-a", html: itemHTML(x.it, { noBg: true }) }), h("small", null, x.l[1] || x.l[0]), h("i", { "aria-hidden": "true" }, "✕")] : h("small", null, "空位")); })),
+          have().length ? h("div", { class: "crate-bag" }, h("b", null, `帶的道具 ${bag.length}／${carry}`), h("div", null, have().map(x => h("button", { type: "button", class: "crate-bagone" + (bag.includes(x.id) ? " on" : "") + (x.ready ? "" : " no"), "aria-pressed": String(bag.includes(x.id)), "aria-label": `${BD_TEXT.items[x.id][0]}：${BD_TEXT.items[x.id][1]}`, onClick: () => { if (!x.ready) { snd("error"); return; } if (bag.includes(x.id)) bag = bag.filter(k => k !== x.id); else if (bag.length < carry) bag = bag.concat(x.id); else { snd("error"); return; } snd("click"); draw(); } }, itemIcon(x.id), h("span", null, h("b", null, BD_TEXT.items[x.id][0], x.n > 1 ? ` ×${x.n}` : ""), h("small", null, x.ready ? BD_TEXT.items[x.id][1] : BD_TEXT.ui.daily)))))) : h("span"),
           h("div", { class: "crate-gifts" }, GIFT.map(([k, t]) => h("button", { type: "button", class: "crate-gift" + (gift === k ? " on" : ""), "aria-pressed": String(gift === k), onClick: () => { gift = k; draw(); } }, t))),
           h("div", { class: "crate-pick-list" }, list.filter(x => !gift || x.u.gift === gift).map(x => h("button", { type: "button", class: "crate-one" + (team.includes(x.it.key) ? " on" : ""), "aria-pressed": String(team.includes(x.it.key)), onClick: () => put(x.it.key) }, h("span", { class: "crate-one-a", html: itemHTML(x.it, { noBg: true }) }), h("span", { class: "crate-one-t" }, h("b", null, itemTitle(x.it)), h("small", null, x.l.join("・")))))),
           h("button", { type: "button", class: "crate-go" + (team.length ? "" : " lock"), onClick: () => { if (team.length) done(); } }, team.length ? "就帶這幾隻" : "至少帶壹隻")));
@@ -70,8 +76,8 @@ export async function mountCrate(root, o = {}) {
   }
   async function play() {
     const items = team.map(k => all().find(it => it.key === k)).filter(Boolean).map(it => Object.assign({}, it, { name: itemTitle(it), label: (P.pepes[it.key] || {}).nm || "" }));
-    board = await openCrateBoard(host, { scene: SCENE_TRY, crew: items, san: Math.max(10, P.sanity || 50), skills: Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)])), seed: (nowMs() + n++) % 2147483647 || 1, trial: o.trial,
-      onEnd: (r, next) => { board = null; if (dead) return; if (next === "again") play(); else if (next === "lost") lost(); else open(true); } });
+    board = await openCrateBoard(host, { scene: SCENE_TRY, crew: items, san: Math.max(10, P.sanity || 50), skills: Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)])), seed: (nowMs() + n++) % 2147483647 || 1, trial: o.trial, bag,
+      onEnd: (r, next) => { board = null; if (!o.trial) { pocketSpend(P, r.used, todayStr()); persist(); bag = pocketAuto(P, todayStr()); } if (dead) return; if (next === "again") play(); else if (next === "lost") lost(); else open(true); } });
   }
   function lost() { host.replaceChildren(h("div", { class: "crate-veil" }, h("div", { class: "crate-card" }, h("h2", null, "燈閃了壹下"), h("p", null, "手機把畫面收走了。再打開就好，這場要重來。"), h("button", { type: "button", class: "crate-go", onClick: () => open() }, "再打開")))); }
   const show = UI.crateShow; UI.crateShow = ""; // 開發用：#crate:board、#crate:pick
