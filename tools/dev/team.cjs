@@ -21,6 +21,9 @@ const clashText = list => list.map(p => `⚠ ${p.who} 的 PR ${p.n}「${p.title}
 function areas(files, max = 4) { const c = {}; files.filter(f => !AUTO.test(f)).forEach(f => { const k = f.split("/").slice(0, 2).join("/"); c[k] = (c[k] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, max).map(x => x[0]); }
 function workLine(p, now) { const d = Math.floor((now - Date.parse(p.at)) / 86400000), a = areas(p.files); return `${p.who}｜PR ${p.n}｜${p.title}｜${p.draft ? "還在做" : "要合併了"}${d >= OLD_DAYS ? `｜${d} 天沒動，問他還要不要` : ""}${a.length ? "｜" + a.join("、") : ""}`; }
 
+// 這台電腦是誰在用：看 gh 登入的帳號（不連網路）。對不到就當翊文（雲端的每日排程也是）。維護日誌的作者讀這裡
+const whoFrom = login => (Object.keys(PEOPLE).includes(nameOf(login)) ? nameOf(login) : "翊文");
+function whoHere() { try { return whoFrom(run(gh(), ["config", "get", "user", "-h", "github.com"], { ok: true }).out); } catch (e) { return "翊文"; } }
 const run = (cmd, args, o = {}) => { const r = spawnSync(cmd, args, Object.assign({ cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }, o)); if (r.status !== 0 && !o.ok) throw new Error(`${cmd} ${args.slice(0, 3).join(" ")} 失敗：${(r.stderr || r.stdout || "").trim().slice(-300)}`); return { ok: r.status === 0, out: (r.stdout || "").trim() }; };
 const git = (a, o) => run("git", ["-c", "core.quotepath=off", ...a], o), api = (a, o) => run(gh(), ["api", ...a], o); // 全走 REST：雲端排程的環境擋 GraphQL
 const json = (a, o) => { const r = api(a, o); try { return JSON.parse(r.out || "null"); } catch (e) { return null; } };
@@ -32,9 +35,10 @@ function myFiles() { const a = git(["diff", "--name-only", "origin/main...HEAD"]
 const branchNow = () => git(["branch", "--show-current"]).out;
 // npm run ship 會叫：跟別人撞檔就印出來，不擋；連不上就算了
 function warnClash(files = myFiles()) { try { return clashText(clash(files, openWork(), branchNow())); } catch (e) { return ""; } }
-module.exports = { PEOPLE, areas, clash, clashText, nameOf, warnClash, workLine };
+module.exports = { PEOPLE, areas, clash, clashText, nameOf, warnClash, whoFrom, whoHere, workLine };
 
 function main(argv) {
+  if (!api(["user"], { ok: true }).ok) throw new Error("還沒登入 GitHub 的指令工具：先裝（winget install --id GitHub.cli -e），再跑 gh auth login");
   const val = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : ""; }, me = api(["user", "--jq", ".login"]).out;
   if (argv.includes("--start")) {
     const title = val("--start"), branch = branchNow(), where = val("--where"); if (!title || title.startsWith("--")) throw new Error("要寫主題：npm run team -- --start \"主題\" --where \"會動到哪裡\""); if (!branch || branch === "main") throw new Error("先開自己的分支（npm run wt -- --name 名字 --branch claude/主題）");

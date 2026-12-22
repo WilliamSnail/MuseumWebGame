@@ -75,7 +75,7 @@ function decisionText(d, num, now) {
 
 ## 背景
 
-翊文：
+${d.who || "翊文"}：
 
 ${quote(d.why)}
 
@@ -88,6 +88,8 @@ function main() {
   if (!file) throw new Error("用法：npm run doc:new -- spec.json");
   const s = normSpec(JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""))), now = spawnSync(process.execPath, ["tools/dev/now.cjs"], { cwd: ROOT, encoding: "utf8" }).stdout.trim();
   const [y, mo, d] = now.slice(0, 10).split("-");
+  if (!s.author) s.author = require("../dev/team.cjs").whoHere(); // 誰的電腦就寫誰（12-22：Yuga 加進來以後，不能都寫翊文）
+  if (s.decision && !s.decision.who) s.decision.who = s.author;
   if (s.decision) {
     const dir = path.join(ROOT, "docs", "決定"), num = nextDecision(fs.readdirSync(dir)), f = path.join(dir, `${num}-${safeName(s.decision.title)}.md`);
     fs.writeFileSync(f, require("../dev/doc_yi_fix.cjs").fixText(decisionText(s.decision, num, now)));

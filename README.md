@@ -27,7 +27,8 @@
 
 ## 第一次怎麼開始（一起開發的朋友看這段）
 
-1. 裝好：**Git**、**Node.js 22.13 以上**、**Java 21**（Firebase 模擬器要用；Windows：`winget install --id EclipseAdoptium.Temurin.21.JDK -e`）。
+1. 裝好：**Git**、**Node.js 22.13 以上**、**Java 21**（Firebase 模擬器要用；Windows：`winget install --id EclipseAdoptium.Temurin.21.JDK -e`）、**GitHub 的指令工具 `gh`**（Windows：`winget install --id GitHub.cli -e`，裝好跑 `gh auth login` 登入自己的帳號；`npm run team`、`npm run ship` 都靠它）。
+   - repo 是公開的，commit 上的信箱大家看得到。不想公開，就到 GitHub 的 Settings → Emails 打開「Keep my email addresses private」，把那個 noreply 信箱填進 `git config --global user.email`。
 2. 把 repo 抓下來：`git clone <repo 網址>`，進到資料夾。
 3. 裝套件（第一次）：
 
