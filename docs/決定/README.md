@@ -3,7 +3,7 @@
 一個決定一檔，編號照順序；被取代的不刪，狀態寫「被第 N 篇取代」。新的用 `npm run doc:new`（spec 加 `decision`）。
 這份由 `node tools/content/decision_index.cjs` 產生（doc:new 會自己更新），**不要手改**；分類照標題的關鍵字，分錯就改腳本的 GROUPS。
 
-共 208 篇。
+共 209 篇。
 
 ## 基本規矩和名字（13）
 
