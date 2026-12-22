@@ -165,6 +165,7 @@ const STEPS = [
   ["館友證的廳徽章（九枚都有字、從現有紀錄算、大廳和公佈欄另外記、賭場看伺服器、自由模式不顯示、壞資料，12-10）", ["test/social/room_badges.test.cjs"]],
   ["交代人資料打包（shared/npc/givers.js 跟上 content/givers）", ["test/tools/givers_pack.test.cjs"]],
   ["地下重造的規則（決定 0207）", ["test/cellar/board.test.cjs"]],
+  ["選過的事，後面的內容讀得到（照自己選過的換字、檢查，12-22）", ["test/story/choice.test.cjs"]],
   ["大的計算讓出電腦、排隊（12-22）", ["test/tools/heavy.test.cjs"]],
   ["誰在用電腦（照工作副本算程式和記憶體，12-22）", ["test/tools/who_runs.test.cjs"]],
   ["地下跟著每天、每週的劇情；任務叫人去地下找東西（決定 0207 第三步）", ["test/cellar/scene_day.test.cjs"]],

@@ -21,6 +21,7 @@ import { STORY_ITEMS, isPlain, storyState } from "./state.js";
 import { cellarOpen, pocketGain, pocketPick } from "../cellar/items.js";
 import { growSkill, limitedNames, rangeWords, shopOnSale } from "../core/shop.js";
 import { casArtMarkViewed, casArtViewCredit } from "../casino/art.js";
+import { choiceFlat } from "./choice.js";
 import { voteDay } from "./vote.js";
 import { fetchOf } from "./fetch.js";
 
@@ -130,14 +131,14 @@ export function weekSeason(label) { const m = isoMonday(label); return m ? yearS
 // files：{ "2026-W46/week.json": 內容, "2026-W46/d1.json": 內容, "備用/常青1/d1.json": …, "備用/一天/插曲1.json": … }（路徑從 content/weeks/ 算起）
 // vote：全館投票的勝方（"write"｜"blank"｜"return"）；不給＝還沒公布，分版的內容全部不放（shared/story/vote.js 的 voteDay）
 export function storyLibrary(files, vote) {
-  const lib = { weeks: {}, fallback: {}, spare: {}, skipped: [] };
+  const lib = { weeks: {}, fallback: {}, spare: {}, skipped: [], choice: {} }; // choice：照自己選過的換字（choice.js），這裡面放的都是預設句
   const put = (box, name, file, v) => {
     const w = box[name] || (box[name] = { name, week: null, days: {} });
     if (file === "week.json") w.week = v;
     else { const m = /^d([1-7])\.json$/.exec(file); if (m) w.days[+m[1]] = voteDay(v, vote); else lib.skipped.push(file); }
   };
   Object.keys(files || {}).sort().forEach(path => {
-    const v = files[path], p = String(path).split("/");
+    const v = choiceFlat(files[path], lib.choice), p = String(path).split("/");
     if (!v || typeof v !== "object") { lib.skipped.push(path); return; }
     if (p.length === 2 && /^\d{4}-W\d{2}$/.test(p[0])) put(lib.weeks, p[0], p[1], v);
     else if (p.length === 3 && p[0] === "備用" && p[1] === "一天" && /\.json$/.test(p[2])) lib.spare[p[2].replace(/\.json$/, "")] = v;

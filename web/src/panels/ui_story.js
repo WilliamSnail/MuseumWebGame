@@ -27,6 +27,7 @@ import { CAS_AUC } from "../../../shared/casino/auction.js";
 import { casebookView, clueNew, clueSync, understandView } from "../../../shared/story/clues.js";
 import { sceneCard, sceneTick } from "./ui_scene.js";
 import { voteTimes } from "../../../shared/story/vote.js";
+import { pickText, setChoiceBook } from "../../../shared/story/choice.js";
 import { FRESH_KEY } from "../../../shared/core/fresh.js";
 import { overlay } from "./ui_board.js";
 import { noticeCard } from "./ui_party.js";
@@ -45,6 +46,7 @@ setStoryHolidayOf(holidayOf);
 const RAW = import.meta.glob("../../../content/weeks/**/*.json", { eager: true, import: "default" });
 const FILES = Object.fromEntries(Object.entries(RAW).map(([k, v]) => [k.split("/content/weeks/")[1], v]));
 export let STORY_LIB = storyLibrary(FILES); // 全館投票公布後換成含勝方那版的（voteSync）
+setChoiceBook(STORY_LIB.choice); // 照自己選過的換字
 
 // 今天這一週（照 todayStr()，台灣時間 05:00 換日、週一 05:00 換週）。同一天同一個備用週就用同一份
 let weekCache = { key: null, W: null };
@@ -133,7 +135,7 @@ async function voteSync() {
   try {
     const r = await NET.call("storyVote", { op: "peek" });
     const winner = r && r.result && r.result.winner;
-    if (winner) { voteGot = true; STORY_LIB = storyLibrary(FILES, winner); weekCache = { key: null, W: null }; pastCache = { key: null, list: [] }; updateStatus(); }
+    if (winner) { voteGot = true; STORY_LIB = storyLibrary(FILES, winner); setChoiceBook(STORY_LIB.choice); weekCache = { key: null, W: null }; pastCache = { key: null, list: [] }; updateStatus(); }
   } catch (e) { /* 離線或讀不到：下次再看 */ }
   finally { voteAsking = false; }
 }
@@ -413,7 +415,7 @@ function weekPane(W, draw, m) {
   const head = h("div", { class: "sp-head" },
     h("p", { class: "sp-kicker" }, `本週地下收藏庫・第 ${W.dayNo} 天／7 天・這週還剩 ${weekLeftText(nowMs(), W.start)}`),
     h("h2", null, `〈${W.title}〉`), W.summary.map(s => h("p", null, ptMark(s))),
-    d && d.recap ? h("p", { class: "sp-question sp-recap" }, h("span", null, "前情"), d.recap) : null,
+    d && d.recap ? h("p", { class: "sp-question sp-recap" }, h("span", null, "前情"), pickText(P, d.recap)) : null,
     W.question ? h("p", { class: "sp-question" }, h("span", null, "本週疑點"), W.question) : null,
     h("div", { class: "sp-go" }, btn([icon("book"), " 圖書館的書架"], () => { m.close(); go("origin", { tab: "weekly" }); }, "small"),
       d && d.show ? btn([icon("gallery"), ` 今日特展：${d.show.title}`], () => { m.close(); go("gallery", { show: true }); }, "small") : null,
