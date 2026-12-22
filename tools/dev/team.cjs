@@ -1,12 +1,12 @@
 // 兩個人、好幾個 AI 一起做：誰在做什麼、會不會改到同一個檔、有沒有要我接手的（翊文 12-22：「現在Yuga加進來了，有幫我做多ai，多個session的協作方法嗎」）。
 // 只看 GitHub，所以哪台電腦、哪種 AI 都一樣。怎麼合作：docs/操作/一起開發.md
 //   npm run team                                  要我接手的、開著的工作（PR）、跟我這個分支改到同一個檔的
-//   npm run team -- --start "主題" --where "會動到哪裡"   開工：把分支推上去、開一個草稿 PR，別人馬上看得到。做完照常 npm run ship，會用同一個 PR
+//   npm run team -- --start "主題" --where "會動到哪裡"   開工：把分支推上去、開一個標題寫「［還在做］」的 PR，別人馬上看得到。做完照常 npm run ship，會用同一個 PR、換掉標題
 //   npm run team -- --to Yuga "標題" --file 說明.md       交接：開一張 Issue 指派給他（標籤「交接」）
 //   npm run team -- --done 123                     交接做完，關掉那張
 // repo 是公開的：Issue、PR 都不寫謎底、還沒播的句子、玩家資料、金鑰。謎底寫在帳本，Issue 只寫「看帳本哪一格」。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("./child.cjs"), { gh } = require("../release/gh_lib.cjs");
-const ROOT = path.join(__dirname, "..", ".."), REPO = "WilliamSnail/MuseumWebGame", LABEL = "交接", OLD_DAYS = 3;
+const ROOT = path.join(__dirname, "..", ".."), REPO = "WilliamSnail/MuseumWebGame", LABEL = "交接", OLD_DAYS = 3, WIP = "［還在做］"; // 不用 GitHub 的草稿：草稿轉正式只有 GraphQL 做得到，雲端會擋（12-22 Yuga 的 AI 抓到）
 const PEOPLE = { 翊文: "WilliamSnail", Yuga: "yuga-f-f-ds" }; // 名字 → GitHub 帳號。加新的人就加一行
 const AUTO = /^docs\/規則\/檔案表\.md$|^docs\/維護日誌\/|^content\/notices\/|^docs\/決定\/README\.md$|^docs\/素材\/README\.md$/; // 自動產生、一則一檔的：撞到不用管
 const nameOf = login => (Object.entries(PEOPLE).find(([, v]) => v.toLowerCase() === String(login).toLowerCase()) || [login])[0];
@@ -19,11 +19,12 @@ function clash(mine, prs, branch) {
 const clashText = list => list.map(p => `⚠ ${p.who} 的 PR ${p.n}「${p.title}」也在改：${p.same.slice(0, 5).join("、")}${p.same.length > 5 ? ` 等 ${p.same.length} 個檔` : ""}`).join("\n");
 // 改到哪幾塊：前兩層資料夾，多的在前
 function areas(files, max = 4) { const c = {}; files.filter(f => !AUTO.test(f)).forEach(f => { const k = f.split("/").slice(0, 2).join("/"); c[k] = (c[k] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, max).map(x => x[0]); }
-function workLine(p, now) { const d = Math.floor((now - Date.parse(p.at)) / 86400000), a = areas(p.files); return `${p.who}｜PR ${p.n}｜${p.title}｜${p.draft ? "還在做" : "要合併了"}${d >= OLD_DAYS ? `｜${d} 天沒動，問他還要不要` : ""}${a.length ? "｜" + a.join("、") : ""}`; }
+function workLine(p, now) { const d = Math.floor((now - Date.parse(p.at)) / 86400000), a = areas(p.files); return `${p.who}｜PR ${p.n}｜${String(p.title).split(WIP).join("")}｜${p.draft || String(p.title).startsWith(WIP) ? "還在做" : "要合併了"}${d >= OLD_DAYS ? `｜${d} 天沒動，問他還要不要` : ""}${a.length ? "｜" + a.join("、") : ""}`; }
 
-// 這台電腦是誰在用：看 gh 登入的帳號（不連網路）。對不到就當翊文（雲端的每日排程也是）。維護日誌的作者讀這裡
+// 現在是誰在用：先看 gh 登入的帳號（不連網路），雲端沒有那個設定，再問 GitHub。都不知道就當翊文。維護日誌的作者讀這裡
 const whoFrom = login => (Object.keys(PEOPLE).includes(nameOf(login)) ? nameOf(login) : "翊文");
-function whoHere() { try { return whoFrom(run(gh(), ["config", "get", "user", "-h", "github.com"], { ok: true }).out); } catch (e) { return "翊文"; } }
+let here = null;
+function whoHere() { if (here) return here; try { const a = run(gh(), ["config", "get", "user", "-h", "github.com"], { ok: true }), login = a.ok && a.out ? a.out : api(["user", "--jq", ".login"], { ok: true }).out; here = whoFrom(login); } catch (e) { here = "翊文"; } return here; }
 const run = (cmd, args, o = {}) => { const r = spawnSync(cmd, args, Object.assign({ cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }, o)); if (r.status !== 0 && !o.ok) throw new Error(`${cmd} ${args.slice(0, 3).join(" ")} 失敗：${(r.stderr || r.stdout || "").trim().slice(-300)}`); return { ok: r.status === 0, out: (r.stdout || "").trim() }; };
 const git = (a, o) => run("git", ["-c", "core.quotepath=off", ...a], o), api = (a, o) => run(gh(), ["api", ...a], o); // 全走 REST：雲端排程的環境擋 GraphQL
 const json = (a, o) => { const r = api(a, o); try { return JSON.parse(r.out || "null"); } catch (e) { return null; } };
@@ -36,11 +37,20 @@ function openWork() {
 const TEXT_FILE = /^(shared|content|web\/src)\/.*\.(js|json)$/, CJK = /[\u4e00-\u9fff]/;
 // git diff -U0 → 改掉或刪掉的是 main 上的哪幾行 [{ file, from, n }]
 function oldLines(diff) { const out = []; let file = null; for (const l of diff.split("\n")) { const f = /^--- a\/(.+?)\t?$/.exec(l), h = /^@@ -(\d+)(?:,(\d+))? \+/.exec(l); if (/^--- /.test(l)) file = f ? f[1] : null; else if (h && file && h[2] !== "0") out.push({ file, from: +h[1], n: h[2] === undefined ? 1 : +h[2] }); } return out; }
-// git blame --line-porcelain → 他寫的那幾行 [{ line, text }]
-function linesBy(blame, re) { const out = []; let line = 0, who = ""; for (const l of blame.split("\n")) { const h = /^[0-9a-f]{40} \d+ (\d+)/.exec(l); if (h) { line = +h[1]; who = ""; } else if (/^author(-mail)? /.test(l)) who += l; else if (l[0] === "\t" && re.test(who) && CJK.test(l)) out.push({ line, text: l.trim() }); } return out; }
+// git blame --line-porcelain → 他寫的那幾行 [{ line, text }]。is(誰, 哪個 commit)：是不是他
+function linesBy(blame, is) { const out = []; let line = 0, who = "", id = ""; for (const l of blame.split("\n")) { const h = /^([0-9a-f]{40}) \d+ (\d+)/.exec(l); if (h) { id = h[1]; line = +h[2]; who = ""; } else if (/^author(-mail)? /.test(l)) who += l; else if (l[0] === "\t" && CJK.test(l) && is(who, id)) out.push({ line, text: l.trim() }); } return out; }
+// 是不是 Yuga：提交的人是他；或那個 commit 是跟著他的 PR 進 main 的（在雲端開工，提交都記成 Claude，只有合併那一筆記的是本人，12-22）
+const mergeIsYuga = s => { const [who, title] = String(s).split("\u0001"); return /yuga/i.test(who) || /^Merge pull request #\d+ from [^/]+\/yuga\//i.test(title || ""); }; // 標題裡有 Yuga 三個字不算（例如分支叫「Yuga第一次開工」）
+const seen = new Map(); let mainLine = null;
+function isYuga(who, id) {
+  if (/yuga/i.test(who)) return true; if (seen.has(id)) return seen.get(id);
+  if (!mainLine) mainLine = git(["rev-list", "--first-parent", "origin/main"], { ok: true }).out.split(/\r?\n/);
+  const after = new Set(git(["rev-list", "--ancestry-path", `${id}..origin/main`], { ok: true }).out.split(/\r?\n/)), m = mainLine.includes(id) ? id : mainLine.filter(x => after.has(x)).pop(), r = !!m && mergeIsYuga(git(["log", "-1", "--format=%an %ae%x01%s", m], { ok: true }).out);
+  seen.set(id, r); return r;
+}
 function yugaLines(max = 80) {
   const at = oldLines(git(["diff", "-U0", "--no-renames", "origin/main"], { ok: true }).out).filter(x => TEXT_FILE.test(x.file)).slice(0, max);
-  return at.flatMap(x => linesBy(git(["blame", "--line-porcelain", "-L", `${x.from},+${x.n}`, "origin/main", "--", x.file], { ok: true }).out, /yuga/i).map(y => Object.assign({ file: x.file }, y)));
+  return at.flatMap(x => linesBy(git(["blame", "--line-porcelain", "-L", `${x.from},+${x.n}`, "origin/main", "--", x.file], { ok: true }).out, isYuga).map(y => Object.assign({ file: x.file }, y)));
 }
 const yugaText = l => (l.length ? `⚠ 改到 Yuga 親手寫的 ${l.length} 行（Yuga 改過的以 Yuga 的為準，先問他）：\n` + l.slice(0, 6).map(x => `  ${x.file}:${x.line}　${x.text.slice(0, 50)}`).join("\n") : "");
 // ship 和 npm run team 會叫；Yuga 自己的電腦不用提醒
@@ -49,7 +59,7 @@ function myFiles() { const a = git(["diff", "--name-only", "origin/main...HEAD"]
 const branchNow = () => git(["branch", "--show-current"]).out;
 // npm run ship 會叫：跟別人撞檔就印出來，不擋；連不上就算了
 function warnClash(files = myFiles()) { try { return clashText(clash(files, openWork(), branchNow())); } catch (e) { return ""; } }
-module.exports = { PEOPLE, areas, clash, clashText, linesBy, nameOf, oldLines, warnClash, warnYuga, whoFrom, whoHere, workLine };
+module.exports = { PEOPLE, areas, clash, clashText, linesBy, mergeIsYuga, nameOf, oldLines, warnClash, warnYuga, whoFrom, whoHere, workLine, WIP };
 
 function main(argv) {
   if (!api(["user"], { ok: true }).ok) throw new Error("還沒登入 GitHub 的指令工具：先裝（winget install --id GitHub.cli -e），再跑 gh auth login");
@@ -59,7 +69,7 @@ function main(argv) {
     const had = json([`repos/${REPO}/pulls?state=open&head=WilliamSnail:${encodeURIComponent(branch)}`, "--jq", ".[0].number // null"], { ok: true }); if (had) { console.log(`這個分支已經有 PR ${had}`); return; }
     if (git(["rev-list", "--count", "origin/main..HEAD"]).out === "0") git(["commit", "-q", "--allow-empty", "-m", `開工：${title}\n\nAI: ${process.env.SHIP_AI || "Claude Opus 5.6（Claude Code）"}`]);
     git(["push", "-q", "-u", "origin", branch]);
-    const n = api(["-X", "POST", `repos/${REPO}/pulls`, "-f", `title=${title}`, "-f", `head=${branch}`, "-f", "base=main", "-F", "draft=true", "-f", `body=還在做，先不要合併。\n\n- 誰：${nameOf(me)}\n- 會動到：${where || "（還不知道）"}`, "--jq", ".number"]).out;
+    const n = api(["-X", "POST", `repos/${REPO}/pulls`, "-f", `title=${WIP}${title}`, "-f", `head=${branch}`, "-f", "base=main", "-f", `body=還在做，先不要合併。\n\n- 誰：${nameOf(me)}\n- 會動到：${where || "（還不知道）"}`, "--jq", ".number"]).out;
     console.log(`開工了：https://github.com/${REPO}/pull/${n}\n做完照常 npm run ship，會用同一個 PR。`); return;
   }
   if (argv.includes("--to")) {
