@@ -278,10 +278,12 @@ content/
 新的地下 12-22 打開了；每天的房間照舊寫 `adds`。劇情 session 寫好、審過的場景放帳本 `extend.weeks.<週>.cellar.dN`（`{ scene, task }`），`day:new` 原樣帶進那天的檔。格式、產生骨架、試走都在 `docs/規劃/玩法/地下收藏庫重造規劃.md` 第六節。
 
 - `scene` 是「幕」，地下的場景寫 `cellarScene`。`npm run scene -- new --day 2026-W53/d1 --out 檔` 產生骨架，`check` 過了才放進來。
-- `cellarWeek`：這週主場開哪間、哪樣東西慢慢變。
+- `cellarWeek`：這週主場開哪間、哪樣東西慢慢變。寫在帳本 `extend.weeks.<週>.cellar.week`，週一的 `day:new` 會放進 `week.json`。
 - 任務 `{ "kind": "fetch", "at": "東西的 id" }`：去地下找今天場景裡的那樣（寫 `"thing"` 是這週那樣）。不能指怪物、暗處、理智低才看得到的；一天最多一個；新的地下打開以後才能用。
 
-### 地下的今日怪物（`dN.json` 的 `cellar`，決定 0067、0068）
+### 地下的今日怪物（`dN.json` 的 `cellar`，決定 0067、0068；12-22 起不再寫）
+
+**新的地下遇不到，`day:check` 會擋。** 下面的格式只給看舊的週檔用。
 
 今天地下多一隻怪物（地圖中間那一排多一個點，標「今天」）。**用 `npm run level:new` 產生，不要手寫數字**（步驟在 `content/schedule/README.md` 一之八）。
 

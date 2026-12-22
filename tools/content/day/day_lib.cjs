@@ -50,4 +50,6 @@ const choiceNote = sc => {
 };
 // 帳本寫好、審過的地下場景（extend.weeks.<週>.cellar.dN：{ scene, task }；沒寫給 null）。放在 script 外面：地下是另外審的，改它不用把整週劇本重讀
 const cellarOf = (ledger, week, n) => { const x = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week], c = x && x.cellar && x.cellar["d" + n]; return isObj(c) && isObj(c.scene) ? c : null; };
-module.exports = { cellarOf, dayLines, fixedLines, choiceNote, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };
+// 這週地下的主場、慢慢變的那樣東西：帳本 cellar.week，週一原樣放進 week.json 的 cellarWeek
+const cellarWeekOf = (ledger, week) => { const x = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week], w = x && x.cellar && x.cellar.week; return isObj(w) ? w : null; };
+module.exports = { cellarWeekOf, cellarOf, dayLines, fixedLines, choiceNote, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };
