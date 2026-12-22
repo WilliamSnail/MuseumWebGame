@@ -301,7 +301,7 @@ const STEPS = [
   ["資料夾的規矩（最上層只放清單裡的、模擬放 test/sim/、shared 子資料夾、檔名不用數字結尾、單檔不超過 1,200 行、web/src 不繞圈，11-20）", ["tools/check/repo_rules.cjs"]],
 ];
 
-// 同時跑好幾項（翊文 11-13：「你能優化一下測試嗎」）：以前壹項排完才跑下壹項，現在壹次跑好幾項：GitHub 上「核心數 − 1」，本機六成的核心、低優先、全部 session 加起來最多兩組（tools/dev/heavy.cjs，12-22）。
+// 同時跑好幾項（翊文 11-13：「你能優化一下測試嗎」）：以前壹項排完才跑下壹項，現在壹次跑好幾項：GitHub 上「核心數 − 1」，本機三分之一的執行緒（這台 4 支）、低優先、全部 session 加起來最多兩組（tools/dev/heavy.cjs，12-22）。
 // 每項本來就是自己的 Node 程式；會寫檔的（tools.test）都用自己的暫存資料夾、伺服器用隨機 port，同時跑不會打架。
 // 打包 functions/shared 的測試用 test/tmp_dir.cjs 的 copyShared()（code_rules 第 12 條擋寫到真的資料夾）。
 // 結果還是照上面的順序印。TEST_JOBS=1 ＝ 照舊壹項壹項跑（懷疑同時跑出問題時用）。--slow：最後列出最慢的 10 項。

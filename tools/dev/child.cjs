@@ -52,9 +52,30 @@ function staleProfiles(root, now = Date.now()) {
   });
 }
 function sweepStaleBrowsers(dir) { const l = staleProfiles(dir || require("os").tmpdir()); if (!l.length) return 0; const left = l.filter(p => !dropProfile(p)); if (left.length) { killByPath(left); left.filter(p => !dropProfile(p)).forEach(giveUp); } return l.length; }
+// 開之前先排隊：全部 session 的測試瀏覽器加起來最多 MAX_BR 個（自己已經有一個的不用再排，兩個人連線的測試才不會互相卡住）；記憶體不到 ROOM 就等。等 10 分鐘還是不行就丟錯，不硬開（12-22，同一台電腦還有別的服務）
+const MAX_BR = 3, GATE_MS = 10 * 60000;
+function liveProfiles(root) {
+  let names = []; try { names = fs.readdirSync(root); } catch (e) { return []; }
+  return names.filter(n => PREFIX.test(n)).map(n => { try { return { dir: nodePath.join(root, n), own: +fs.readFileSync(nodePath.join(root, n, ".owner"), "utf8") }; } catch (e) { return null; } }).filter(x => x && x.own > 0 && alive(x.own));
+}
+function browserGate(args, o = {}) {
+  const list = Array.isArray(args) ? args.map(String) : [], a = list.find(x => x.startsWith("--user-data-dir=")); if (!a || !list.some(x => x.startsWith("--headless")) || (process.env.CI && !o.force)) return 0;
+  const prof = a.slice(16), root = nodePath.dirname(prof), t0 = Date.now(), H = require("./heavy.cjs"), free = o.free || H.freeGB, max = o.max || MAX_BR; let told = 0;
+  for (;;) {
+    const l = liveProfiles(root).filter(x => x.dir !== prof), mine = l.some(x => x.own === process.pid), full = l.length >= max, low = free() < H.ROOM_GB; if (mine || (!full && !low)) break;
+    if (Date.now() - t0 > (o.wait == null ? GATE_MS : o.wait)) throw new Error(`等不到空位開測試瀏覽器（現在開著 ${l.length} 個，剩 ${free().toFixed(1)} GB）：先看 npm run who`);
+    if (!told || Date.now() - told > 30000) { told = Date.now(); (o.say || (t => console.error(t)))(full ? `測試瀏覽器已經開了 ${l.length} 個，等別人用完…` : `記憶體只剩 ${free().toFixed(1)} GB，等一下再開瀏覽器…`); } H.nap(o.every || 2000);
+  }
+  try { fs.writeFileSync(nodePath.join(prof, ".owner"), String(process.pid)); } catch (e) { /* 資料夾還沒建好就算了 */ } return Date.now() - t0;
+}
+// 瀏覽器會把背景分頁的優先度調到最低。CPU 滿載時，那些程序連「結束」都排不到 CPU，已經關了還佔著記憶體（12-22 量到 147 個卡在最後一步）。加這兩個就不會自己降
+const KEEP_PRI = ["--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"];
+const headless = args => Array.isArray(args) && args.some(x => String(x).startsWith("--headless")) && args.some(x => String(x).startsWith("--user-data-dir="));
+const openGated = fn => (cmd, args, ...rest) => { if (!headless(args)) return fn(cmd, args, ...rest); browserGate(args); return fn(cmd, KEEP_PRI.filter(x => !args.includes(x)).concat(args), ...rest); };
 function guardBrowser(prof, br) {
   try { fs.writeFileSync(nodePath.join(prof, ".owner"), String(process.pid)); } catch (e) { /* 資料夾還沒建好就算了 */ }
   sweepStaleBrowsers(nodePath.dirname(prof));
+  if (br && br.pid && !process.env.CI) { try { cp.spawn(process.execPath, [nodePath.join(__dirname, "browser_watch.cjs"), String(process.pid), String(prof), String(br.pid)], hide({ detached: true, stdio: "ignore" })).unref(); } catch (e) { /* 開不了看門的：下次誰開瀏覽器還是會掃 */ } }
   let done = false;
   const close = () => { if (done) return; done = true; killBrowserProfile(prof, br && br.pid); try { if (br) br.kill(); } catch (e) { /* 已經結束 */ } }; // 先收整棵，再殺主程式：主程式先死，子程式就找不到了
   process.on("exit", close);
@@ -64,12 +85,15 @@ function guardBrowser(prof, br) {
 function cdpClose(ws) { try { ws.send(JSON.stringify({ id: 999999, method: "Browser.close" })); } catch (e) { /* 已經斷了 */ } try { ws.close(); } catch (e) { /* 已經關了 */ } }
 
 module.exports = {
+  alive,
+  browserGate,
+  liveProfiles,
   killBrowserProfile,
   sweepStaleBrowsers,
   staleProfiles,
   guardBrowser,
   cdpClose,
-  spawn: withArgs(cp.spawn),
+  spawn: openGated(withArgs(cp.spawn)),
   spawnSync: withArgs(cp.spawnSync),
   execFile: withArgs(cp.execFile),
   execFileSync: withArgs(cp.execFileSync),
