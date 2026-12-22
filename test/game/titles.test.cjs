@@ -178,8 +178,9 @@ T("規則：status 沒有開 title 欄位（在線狀態還是只能寫原本那
   assert.strictEqual(rules.status["$uid"]["$other"][".validate"], false);
 });
 T("規則：其他地方沒被放寬（頂層的鍵、根目錄還是不能讀寫、members 還是讀不到）", G => {
-  assert.deepStrictEqual(Object.keys(rules).sort(), [".read", ".write", "casinoChat", "casinoLive", "casinoView", "coopChat", "coopReports", "coopTalkLog", "coopView", "holdemView", "inbox", "invites", "lostFound", "lounge", "members", "partyOf", "parties", "status", "titles", "traces", "workers"].sort());
+  assert.deepStrictEqual(Object.keys(rules).sort(), [".read", ".write", "boardRun", "casinoChat", "casinoLive", "casinoView", "coopChat", "coopReports", "coopTalkLog", "coopView", "holdemView", "inbox", "invites", "lostFound", "lounge", "members", "partyOf", "parties", "status", "titles", "traces", "workers"].sort());
   assert.strictEqual(rules.lostFound[".write"], false, "招領單只有伺服器寫得動（ui_lost.js、functions/social/lostfound.js）");
+  const run = rules.boardRun; assert.deepStrictEqual(Object.keys(run), ["$pid"]); assert.strictEqual(run.$pid[".write"], false, "新的地下走到壹半的那場只有伺服器寫得動（functions/coop/board.js）"); assert.strictEqual(run.$pid[".read"], "auth != null && root.child('parties').child($pid).child('members').child(auth.uid).exists()", "只有同壹隊的人讀得到");
   assert.strictEqual(rules[".read"], false);
   assert.strictEqual(rules[".write"], false);
   assert.strictEqual(rules.members[".read"], false);

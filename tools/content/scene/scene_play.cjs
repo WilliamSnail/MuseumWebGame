@@ -16,46 +16,9 @@ function crewOf(G, stage, n) {
   for (const g of ["heavy", "calm", "cheer"]) { const u = all.find(x => x.gift === g && !pick.includes(x)); if (u) pick.push(u); } for (const u of all) if (pick.length < 3 && !pick.includes(u)) pick.push(u);
   const o = { crew: pick.slice(0, 3).map(u => Object.assign(u, { owner: "me" })), skills: Object.fromEntries(G.SKILLS.map(s => [s, G.skillOf(P, s)])) }; crewCache.set(k, o); return o;
 }
-function score(G, s, plan, me) {
-  if (s.over === "win") return 1e4; if (s.over) return -1e4; if (s.settled) return 5e3;
-  let v = 0; const foes = G.bdFoes(s), boss = foes.find(f => !f.minion && !f.extra) || foes[0], us = G.bdUs(s), dg = new Map(); G.bdDanger(s).forEach(d => { const k = d.x + "," + d.y; const o = dg.get(k) || [0, 0]; o[0] += d.n == null ? 1.5 : d.n; o[1] += d.san || 0; dg.set(k, o); });
-  foes.forEach(f => { v -= f.hp * (f.minion ? 1.2 : 2.6) + 2; });
-  for (const u of us) { if (u.down) { v -= 24; continue; } v += u.hp * 5; const d = dg.get(u.x + "," + u.y); if (d) { const n = u.guard ? 0 : Math.min(d[0], u.hp); v -= n * 6 + (n >= u.hp ? 16 : 0) + d[1] * 2; } if (s.mode === "turn" && u.color !== "dark" && !G.bdLit(s, u.x, u.y)) v -= 1.6; if (boss) v -= G.bdDist(u, boss) * (u.kind === "you" ? (plan === "talk" ? 2.2 : 0.2) : 0.5); }
-  G.bdDanger(s).forEach(d => { const o = G.bdAt(s, d.x, d.y); if (o && o.side === "foe" && o.id !== d.by) v += 3 * (d.n || 1); });
-  if (plan === "find" || plan === "mix") { const w = s.ways.find(x => x.kind === "find" && !x.shut), t = w && G.bdThing(s, w.need); if (t && !t.gone && boss) { const h = t.held && G.bdGet(s, t.held); v += h ? (h.down ? -20 : 34 - G.bdDist(h, boss) * 4) : -Math.min(...us.filter(u => !u.down).map(u => G.bdDist(u, t)).concat([9])) * 3; } }
-  if ((plan === "talk" || plan === "mix") && boss && s.ways.some(w => w.kind === "talk" && !w.shut)) v += (boss.known ? 14 : 0) + (boss.heard || 0) * 40;
-  if (s.players[0].crib && (plan === "talk" || plan === "mix") && boss && G.bdDist(s.units[0], boss) <= G.NUM.cellarBoard.talkRange) v += 8;
-  return v + s.players[0].san * 0.8;
-}
 function step(G, s, plan, noise, rnd) {
-  const b0 = score(G, s, plan), jitter = () => (noise ? (rnd() - 0.5) * noise : 0); let best = null;
-  const keep = (c, seq, bonus = 0) => { const v = score(G, c, plan) + bonus + jitter(); if (!best || v > best.v) best = { v, seq }; };
-  for (const u of G.bdUs(s)) {
-    if (u.down) continue; const foes = G.bdFoes(s), pos = [null].concat(s.mode === "turn" && u.moved ? [] : G.bdReach(s, u));
-    for (const p of pos) {
-      let c = s; const seq = []; if (p) { c = G.bdCopy(s); const a = { k: "walk", x: p.x, y: p.y }; if (!G.bdAct(c, "me", u.id, a).ok) continue; seq.push([u.id, a]); keep(c, seq); }
-      const cu = G.bdGet(c, u.id); if (!cu || c.over) continue; const touch = foes.some(f => G.bdDist(cu, f) === 1); // 走到牠旁邊才試近的動作，遠的動作只在原地和牠旁邊試（不然太慢）
-      for (const k of G.bdSlots(cu).flatMap(x => (x === "hold" ? ["use", "give"] : x === "aid" ? ["help", "use", "give"] : x === "see" || x === "trait" ? [] : [x]))) {
-        if (p && !touch && !(k === "talk" && foes.some(f => G.bdDist(cu, f) === 2))) continue; if ((k === "talk" || k === "look") && (plan === "push" || plan === "find")) continue; if (k === "use" && (plan === "push" || plan === "talk")) continue; if (k === "give" && plan !== "find" && plan !== "mix") continue;
-        const tos = k === "use" || k === "rally" ? [undefined] : c.units.filter(v => !v.gone && (["give", "help", "cheer", "cap"].includes(k) ? v.side === "us" : v.side === "foe")).map(v => v.id);
-        for (const to of tos) {
-          const a = { k, to };
-          if (k === "talk") { const f = G.bdGet(c, to), w = c.ways.find(x => x.kind === "talk"), ch = w ? G.bdTalkChance(c, "me", f, w.skill) / 100 : 0, t = G.bdCopy(c); if (!w || !G.bdAct(t, "me", u.id, a).ok) continue; const bad = G.bdCopy(c); G.bdSan(bad, "me", 2, [], ""); const good = (f.heard || 0) + 1 >= 2 ? 400 : 44; const v = ch * good + (1 - ch) * (-14 - (f.bad || 0) * 16) + score(G, c, plan) + jitter(); if (!best || v > best.v) best = { v, seq: seq.concat([[u.id, a]]) }; continue; }
-          const d = G.bdCopy(c); if (!G.bdAct(d, "me", u.id, a).ok) continue; keep(d, seq.concat([[u.id, a]]), k === "cheer" ? 7 : k === "rally" ? 5 : 0);
-        }
-      }
-    }
-  }
-  const me = s.units[0], bag = s.players[0].bag; // 道具（決定 0208）：只有你能用。水桶只丟在怪物腳下，小夜燈只放在暗處的隊友腳下
-  if (bag.length && !me.down && !(s.mode === "turn" && me.acted)) for (const p of [null].concat(s.mode === "turn" && me.moved ? [] : G.bdReach(s, me))) {
-    let c = s; const seq = []; if (p) { c = G.bdCopy(s); const a = { k: "walk", x: p.x, y: p.y }; if (!G.bdAct(c, "me", me.id, a).ok) continue; seq.push([me.id, a]); } if (c.over) continue;
-    for (const item of bag) {
-      const at = item === "bucket" ? G.bdFoes(c).map(f => ({ x: f.x, y: f.y })) : item === "nightlight" ? G.bdUs(c).filter(v => !G.bdLit(c, v.x, v.y)).map(v => ({ x: v.x, y: v.y })) : item === "crib" ? [{}] : G.bdUs(c).map(v => ({ to: v.id }));
-      for (const x of at) { const a = Object.assign({ k: "item", item }, x), d = G.bdCopy(c); if (G.bdAct(d, "me", me.id, a).ok) keep(d, seq.concat([[me.id, a]])); }
-    }
-  }
-  if (!best || best.v <= b0 + 0.01 + noise / 4) return false;
-  for (const [id, a] of best.seq) { const r = G.bdAct(s, "me", id, a); if (r.ok) s.used = Object.assign(s.used || {}, { [a.k]: ((s.used || {})[a.k] || 0) + 1 }); }
+  const seq = G.aiStep(s, { who: "me", plan, noise, rnd }); if (!seq) return false;
+  for (const [id, a] of seq) { const r = G.bdAct(s, "me", id, a); if (r.ok) s.used = Object.assign(s.used || {}, { [a.k]: ((s.used || {})[a.k] || 0) + 1 }); }
   return true;
 }
 function play(G, sc, plan, stage, n, noise, bag = []) {

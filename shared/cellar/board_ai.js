@@ -1,0 +1,54 @@
+// ================================================================
+//  地下重造（決定 0207）：程式怎麼動壹隻隊員。純函式，只看不改（要做的事由叫的人去做）。
+//  同壹份腦袋三個地方用：場景試走（tools/content/scene/scene_play.cjs）、多人模擬、旅客自己動（board_party.js）。改好壹次，三邊壹起變。
+// ================================================================
+import { NUM } from "../core/config.js";
+import { bdAct, bdAt, bdCopy, bdDanger, bdDist, bdFoes, bdGet, bdLit, bdReach, bdSan, bdSlots, bdTalkChance, bdThing, bdUs } from "./board.js";
+
+// 現在這樣有多好：牠越不安穩越好、自己人不要站在會被打的地方；plan 另外加分
+export function aiScore(s, plan, who) {
+  const me = s.players.find(p => p.id === who) || s.players[0], you = s.units.find(u => u.kind === "you" && u.owner === me.id) || s.units[0];
+  if (s.over === "win") return 1e4; if (s.over) return -1e4; if (s.settled) return 5e3;
+  let v = 0; const foes = bdFoes(s), boss = foes.find(f => !f.minion && !f.extra) || foes[0], us = bdUs(s), dg = new Map(); bdDanger(s).forEach(d => { const k = d.x + "," + d.y; const o = dg.get(k) || [0, 0]; o[0] += d.n == null ? 1.5 : d.n; o[1] += d.san || 0; dg.set(k, o); });
+  foes.forEach(f => { v -= f.hp * (f.minion ? 1.2 : 2.6) + 2; });
+  for (const u of us) { if (u.down) { v -= 24; continue; } v += u.hp * 5; const d = dg.get(u.x + "," + u.y); if (d) { const n = u.guard ? 0 : Math.min(d[0], u.hp); v -= n * 6 + (n >= u.hp ? 16 : 0) + d[1] * 2; } if (s.mode === "turn" && u.color !== "dark" && !bdLit(s, u.x, u.y)) v -= 1.6; if (boss) v -= bdDist(u, boss) * (u.kind === "you" ? (plan === "talk" ? 2.2 : 0.2) : 0.5); }
+  bdDanger(s).forEach(d => { const o = bdAt(s, d.x, d.y); if (o && o.side === "foe" && o.id !== d.by) v += 3 * (d.n || 1); });
+  if (plan === "find" || plan === "mix") { const w = s.ways.find(x => x.kind === "find" && !x.shut), t = w && bdThing(s, w.need); if (t && !t.gone && boss) { const h = t.held && bdGet(s, t.held); v += h ? (h.down ? -20 : 34 - bdDist(h, boss) * 4) : -Math.min(...us.filter(u => !u.down).map(u => bdDist(u, t)).concat([9])) * 3; } }
+  if ((plan === "talk" || plan === "mix") && boss && s.ways.some(w => w.kind === "talk" && !w.shut)) v += (boss.known ? 14 : 0) + (boss.heard || 0) * 40;
+  if (me.crib && (plan === "talk" || plan === "mix") && boss && bdDist(you, boss) <= NUM.cellarBoard.talkRange) v += 8;
+  return v + me.san * 0.8;
+}
+// 最值得做的壹件事：[[隊員 id, 動作]…]（走過去＋做事）；沒有值得做的回 null。
+//   o：{ who 誰的隊員, plan push｜find｜talk｜mix, noise 亂數多少（像普通玩家）, rnd, helper 旅客：不搶著收尾、不碰牠缺的東西 }
+export function aiStep(s, o) {
+  const { who, plan, noise = 0, rnd = () => 0.5, helper = false } = o, mine = u => u.owner === who, me = s.units.find(u => u.kind === "you" && mine(u)), pl = s.players.find(p => p.id === who);
+  const b0 = aiScore(s, plan, who), jitter = () => (noise ? (rnd() - 0.5) * noise : 0); let best = null;
+  const keep = (c, seq, bonus = 0) => { if (helper && (c.over || c.settled)) return; const v = aiScore(c, plan, who) + bonus + jitter(); if (!best || v > best.v) best = { v, seq }; };
+  for (const u of bdUs(s).filter(mine)) {
+    if (u.down) continue; const foes = bdFoes(s), pos = [null].concat(s.mode === "turn" && u.moved ? [] : bdReach(s, u));
+    for (const p of pos) {
+      if (helper && p && s.things.some(t => t.take && !t.held && !t.gone && t.x === p.x && t.y === p.y)) continue; // 牠缺的東西留給玩家撿
+      let c = s; const seq = []; if (p) { c = bdCopy(s); const a = { k: "walk", x: p.x, y: p.y }; if (!bdAct(c, who, u.id, a).ok) continue; seq.push([u.id, a]); keep(c, seq); }
+      const cu = bdGet(c, u.id); if (!cu || c.over) continue; const touch = foes.some(f => bdDist(cu, f) === 1); // 走到牠旁邊才試近的動作，遠的動作只在原地和牠旁邊試（不然太慢）
+      for (const k of bdSlots(cu).flatMap(x => (x === "hold" ? ["use", "give"] : x === "aid" ? ["help", "use", "give"] : x === "see" || x === "trait" ? [] : [x]))) {
+        if (p && !touch && !(k === "talk" && foes.some(f => bdDist(cu, f) === 2))) continue; if ((k === "talk" || k === "look") && (plan === "push" || plan === "find")) continue; if (helper && (k === "talk" || k === "use")) continue; if (k === "use" && (plan === "push" || plan === "talk")) continue; if (k === "give" && plan !== "find" && plan !== "mix") continue;
+        const tos = k === "use" || k === "rally" ? [undefined] : c.units.filter(v => !v.gone && (["give", "help", "cheer", "cap"].includes(k) ? v.side === "us" : v.side === "foe")).map(v => v.id);
+        for (const to of tos) {
+          const a = { k, to };
+          if (k === "talk") { const f = bdGet(c, to), w = c.ways.find(x => x.kind === "talk"), ch = w ? bdTalkChance(c, who, f, w.skill) / 100 : 0, t = bdCopy(c); if (!w || !bdAct(t, who, u.id, a).ok) continue; const bad = bdCopy(c); bdSan(bad, who, 2, [], ""); const good = (f.heard || 0) + 1 >= 2 ? 400 : 44; const v = ch * good + (1 - ch) * (-14 - (f.bad || 0) * 16) + aiScore(c, plan, who) + jitter(); if (!best || v > best.v) best = { v, seq: seq.concat([[u.id, a]]) }; continue; }
+          const d = bdCopy(c); if (!bdAct(d, who, u.id, a).ok) continue; keep(d, seq.concat([[u.id, a]]), k === "cheer" ? 7 : k === "rally" ? 5 : 0);
+        }
+      }
+    }
+  }
+  const bag = pl ? pl.bag : []; // 道具（決定 0208）：只有你能用。水桶只丟在怪物腳下，小夜燈只放在暗處的隊友腳下
+  if (me && bag.length && !me.down && !(s.mode === "turn" && me.acted)) for (const p of [null].concat(s.mode === "turn" && me.moved ? [] : bdReach(s, me))) {
+    let c = s; const seq = []; if (p) { c = bdCopy(s); const a = { k: "walk", x: p.x, y: p.y }; if (!bdAct(c, who, me.id, a).ok) continue; seq.push([me.id, a]); } if (c.over) continue;
+    for (const item of bag) {
+      const at = item === "bucket" ? bdFoes(c).map(f => ({ x: f.x, y: f.y })) : item === "nightlight" ? bdUs(c).filter(v => !bdLit(c, v.x, v.y)).map(v => ({ x: v.x, y: v.y })) : item === "crib" ? [{}] : bdUs(c).map(v => ({ to: v.id }));
+      for (const x of at) { const a = Object.assign({ k: "item", item }, x), d = bdCopy(c); if (bdAct(d, who, me.id, a).ok) keep(d, seq.concat([[me.id, a]])); }
+    }
+  }
+  if (!best || best.v <= b0 + 0.01 + noise / 4) return null;
+  return best.seq;
+}

@@ -29,7 +29,7 @@ const md = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 const nowSpots = () => mapSpots(todayStr(), P);
 const townOf = () => MAP_TOWN[String(mapBend(todayStr()))] || Object.values(MAP_TOWN).pop();
 
-// 頁籤上的數字（ui_story.js 的 storyCounts 用）：[幾個點, 0, 新的幾個]。「沒讀幾個」是書的說法，這裡不寫
+// 頁籤上的數字（圖書館的頁籤用，ui_origin.js）：[幾個點, 0, 新的幾個]。「沒讀幾個」是書的說法，這裡不寫
 export function mapTabCounts() {
   const v = nowSpots();
   return [v.length, 0, v.filter(isNew).length];

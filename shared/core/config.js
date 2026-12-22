@@ -188,6 +188,8 @@ export const NUM = {
   //   darkSan 在暗處結束回合每隻扣多少、darkMax 壹回合最多扣多少；minionMax 小的最多幾隻、minionHp 小的不安多少；lateRound 第幾回合起越來越重；stick 黏住：回合開始時站在牠旁邊，走開多花幾步；toppleR 倒向人的招砸到目標周圍幾格、pounceR 撲得到幾格；restSan 躺平的佩佩過了這場讓理智回幾點（帽子的照 LIMITED_FX 的 rest）（數值平衡 12-22 用程式試走定的）
   cellarBoard: { w: 7, h: 8, rounds: 8, walk: 4, hp: 2, youHp: 4, light: 3, lampLight: 3, near: 2, climb: 1, powerMax: 4, bumpBig: 3, highBonus: 1, moodBonus: 1, knownBonus: 1, thumbMax: 2, rallyMax: 3, rallyStack: 2, fall: 2, wet: 2, wetPaper: 4, useCalm: 0.6, talkTries: 2, talkBig: 2, talkSoft: 3, talkSan: 2, talkHalf: 20, talkCalm: 15, talkRange: 2, lookRange: 4, lookMod: 20, calmRange: 3, cheerRange: 3, giveRange: 3, darkSan: 1, darkMax: 2, minionMax: 2, minionHp: 3, lateRound: 6, stick: 2, toppleR: 2, pounceR: 2, restSan: 2,
     // 長相的本事各加多少（規則 board.js 和說明 crew.js 都讀這裡，改數字說明會跟著變）：heavy 推手、warm 燈邊、thumb 旁邊每隻比讚 → 推多幾點；steady 站穩、sit 坐著 → 少痛幾點；sway 腳快多走幾格；climb 倒立爬幾階；sturdy 很壯、perfect 完美 → 體力多幾點
+    // 幾個人壹起（board_party.js）：hp 多壹個真人，主要那隻的不安多幾成；npcHp 多壹位旅客多幾成（帶旅客不該變難，12-22 用 party_play.cjs 試走看到的）；flank 不同人的隊員都站在牠旁邊，推多幾點（也撞得動大的）；endMs 有人按了結束，其他人還有多久；npcLeave 旅客的理智剩多少就先上去
+    party: { hp: 0.15, npcHp: 0, flank: 1, endMs: 40000, npcLeave: 25 },
     fx: { heavy: 1, warm: 1, thumb: 1, steady: 1, sit: 1, sway: 1, climb: 2, sturdy: 1, perfect: 1 },
     // 道具（決定 0208）：carry 壹趟帶幾樣、keep 每種最多存幾個；cocoa 回幾點、crib 成功率多多少、range 丟多遠、sewing 站起來有幾點體力
     item: { carry: 3, keep: 3, cocoa: 2, crib: 30, range: 3, sewing: 2 } },
@@ -364,7 +366,6 @@ export const NUM = {
     startWeek: "2026-W46",  // 每週劇情從這一週開始有（更早的週沒有劇情，也不用備用週）
     seasonStart: "2026-11-16", // 第一季從這一週開始（2026-W47）；之前的算「序章」
     seasonWeeks: 4,         // 一季幾週（書架上一季收成一本合訂本）
-    shelfRow: 8,            // 書架一排最多放幾本，超過就分頁
   },
   // 第 4 版（11-09，決定 0032）：兌換所、技能成長（規則 shared/core/shop.js）。數字是草稿，跑 test/sim/core/sim.cjs、sim_san.cjs、sim_cellar.cjs 看過（維護日誌 11-09_翊文_兌換所和技能.md）
   // 技能的上限：技能書、提升技能、試煉房間、跟館友學都到 NUM.story.skillCap（80）；上課只到 lessonCap（60）；換日的經驗檢定照舊到 99

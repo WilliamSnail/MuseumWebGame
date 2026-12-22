@@ -27,7 +27,7 @@ const put = (tx, ref, obj) => tx.set(ref, { data: JSON.stringify(obj), updatedAt
 const needLobby = async (me, pid) => {
   const p = fixParty((await rtdb().ref(`parties/${pid}`).get()).val());
   if (!p || !p.members || !p.members[me.uid]) throw bad("你不在這個隊伍裡");
-  if (p.kind !== "cellar" || p.phase !== "lobby") throw bad("現在不能邀旅客");
+  if ((p.kind !== "cellar" && p.kind !== "board") || p.phase !== "lobby") throw bad("現在不能邀旅客"); // board：重造的地下
   return p;
 };
 

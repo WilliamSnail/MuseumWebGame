@@ -14,7 +14,7 @@ export function flatStage() {
   const st = { canvas: h("div", { class: "crate-canvas crate-flat", "aria-hidden": "true" }), frames: 0, calls: 0, flat: true, onLost: null, view: null, kick() {}, stopJobs() {}, busy: () => false, size() {}, run: async (sec, fn) => { await HOLD(sec * 1000); fn(1, 1); }, ren: { info: { memory: { geometries: 0, textures: 0 } } } };
   return st;
 }
-export function makeFlatView({ st, s: first, art, on = {}, floor = 1 }) {
+export function makeFlatView({ st, s: first, art, on = {}, floor = 1, me = null, tint = null }) {
   let s = first, ui = { sel: null, focus: null, reach: true, preview: null }; const H = s.map.length, W = s.map[0].length, grid = h("div", { class: `crate-grid f${floor}`, style: { "--w": W, "--h": H } }), cells = [], faces = new Map(); st.canvas.replaceChildren(grid);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = h("div", { class: "crate-cell" }); cells.push(c); grid.append(c); }
   const cell = (x, y) => cells[y * W + x], pieces = new Map(), frame = u => (faces.has(u.id) ? faces.get(u.id) : u.quiet ? 2 : u.intent && u.intent.cells ? 1 : 0);
@@ -24,7 +24,7 @@ export function makeFlatView({ st, s: first, art, on = {}, floor = 1 }) {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const k = x + "," + y, t = bdTile(s, x, y), hi = bdHigh(s, x, y), v = s.units.find(z => !z.gone && z.x === x && z.y === y), th = s.things.find(z => !z.held && !z.gone && !z.low && z.x === x && z.y === y), d = hit.get(k), c = cell(x, y), lit = bdLit(s, x, y);
       c.className = "crate-cell" + (t === "#" ? " wall" : t === "~" ? " water" : "") + (hi ? " h" + hi : "") + (lit ? "" : " dark") + (d ? (d.n || d.q ? " hit" : " stare") : "") + (v && v.id === ui.sel ? " sel" : "") + (v && v.id === ui.focus ? " focus" : "") + ((ui.aim || []).some(q => q[0] === x && q[1] === y) ? " aim" : "");
-      c.replaceChildren(hi ? h("i", { class: "crate-up" }, "▲".repeat(hi)) : "", s.lamps.some(l => l[0] === x && l[1] === y) ? h("img", { class: "crate-ft lamp", src: "/cellar/lantern.webp", alt: "" }) : "", th ? h("img", { class: "crate-ft", src: "/" + SCENE_ART[th.art || "note"], alt: "" }) : "", v ? h("span", { class: "crate-fu" + (v.down ? " down" : "") + (v.side === "us" && s.mode === "turn" && v.acted ? " spent" : "") }, pieceOf(v)) : "", go.has(k) ? h("i", { class: "crate-dot" + (lit ? "" : " hollow") }) : "", d ? h("b", { class: "crate-n" }, d.q ? "？" : "−" + (d.n || d.san)) : "");
+      c.replaceChildren(...[hi ? h("i", { class: "crate-up" }, "▲".repeat(hi)) : "", s.lamps.filter(l => l[0] === x && l[1] === y).map(l => h("img", { class: "crate-ft lamp", src: l[2] === "night" ? "/cellar_board/prop-nightlight.webp" : "/cellar/lantern.webp", alt: "" })), th ? h("img", { class: "crate-ft", src: "/" + SCENE_ART[th.art || "note"], alt: "" }) : "", v ? h("span", { class: "crate-fu" + (v.down ? " down" : "") + (v.side === "us" && s.mode === "turn" && v.acted ? " spent" : "") + (me && v.side === "us" && v.owner !== me ? " other" : ""), style: me && v.side === "us" ? { "--who": tint(v.owner) } : null }, pieceOf(v)) : "", go.has(k) ? h("i", { class: "crate-dot" + (lit ? "" : " hollow") }) : "", d ? h("b", { class: "crate-n" }, d.q ? "？" : "−" + (d.n || d.san)) : ""].flat());
     }
     pieces.clear(); s.units.filter(v => !v.gone).forEach(v => pieces.set(v.id, { x: v.x, y: v.y, userData: { pic: { material: {} } } }));
   }

@@ -205,21 +205,6 @@ button.st-item { cursor: pointer; min-height: 44px; }
 .timer i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; animation: timer 20s linear forwards; }
 @keyframes timer { to { transform: scaleX(0); } }
 
-/* ----- 4 起源室：書架 ----- */
-.origin-wrap { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 48px; align-items: start; }
-.shelves { display: flex; flex-direction: column; gap: 34px; }
-.shelf { display: flex; gap: 10px; align-items: flex-end; padding-bottom: 10px; border-bottom: 2px solid var(--ink); position: relative; padding-top: 22px; }
-.shelf-label { position: absolute; top: 0; left: 0; font-size: .75rem; color: var(--sub); letter-spacing: .2em; }
-.spine { width: 54px; height: 190px; border: 1px solid var(--line); background: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14px 0 10px; transition: transform .25s var(--ease), box-shadow .25s, border-color .25s; position: relative; }
-.spine:nth-child(3n) { height: 176px; } .spine:nth-child(4n) { height: 200px; }
-.spine:hover { transform: translateY(-8px); box-shadow: 0 10px 18px rgba(0,0,0,.08); }
-.spine.on { transform: translateY(-14px); border-color: var(--ink); }
-.spine-t { writing-mode: vertical-rl; letter-spacing: .3em; font-size: .9rem; }
-.spine-m { font-size: .625rem; color: var(--sub); writing-mode: vertical-rl; }
-.spine.locked { opacity: .45; cursor: default; }
-.spine.lit { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 22px rgba(63,143,74,.35); }
-.spine.dark { background: #2A2730; color: #E8E4F0; border-color: #2A2730; }
-.spine.dark .spine-m { color: #A79FC0; }
 .reader { min-height: 380px; display: flex; align-items: center; justify-content: center; }
 .book { width: 100%; max-width: 560px; background: #fff; border: 1px solid var(--line); padding: 38px 44px 22px; box-shadow: 0 14px 34px rgba(0,0,0,.06); outline: none; touch-action: pan-y; }
 .book-title { font-weight: 300; letter-spacing: .14em; font-size: 1.2rem; margin: 0 0 22px; }
@@ -536,7 +521,7 @@ body.holding .ped-slot .ped-block { border-style: dashed; border-color: var(--ac
   #status.open .st-row { flex-wrap: wrap; overflow: visible; }
   #status.open .st-track, #status.open .st-extra, #status.open .st-bout { display: flex; }
   #status.open .st-track { display: inline-block; }
-  .lobby-wrap, .ws-top, .pl-top, .origin-wrap, .cx-wrap, .hall-wrap, .lib-wrap { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .lobby-wrap, .ws-top, .pl-top, .cx-wrap, .hall-wrap, .lib-wrap { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .lobby-side { display: none; }
   .corridor { gap: 36px; margin: 0 -16px; padding: 20px 24px 30px; }
   .frame { height: 260px; }
@@ -568,8 +553,6 @@ body.holding .ped-slot .ped-block { border-style: dashed; border-color: var(--ac
   .cx-grid { grid-template-columns: repeat(auto-fill, minmax(20px, 1fr)); }
   .cx-detail { position: static; }
   .fit-wrap { position: static; }
-  .shelf { overflow-x: auto; }
-  .spine { flex: 0 0 auto; width: 48px; height: 160px; }
   .book { padding: 26px 22px 16px; }
   /* 委託、圖鑑、展廳從底部滑上來，像抽屜 */
   .scr-commission.enter, .scr-codex.enter, .scr-hall.enter { animation: drawer .38s var(--ease) both; }

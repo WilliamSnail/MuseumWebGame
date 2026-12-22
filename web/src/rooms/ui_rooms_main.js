@@ -20,12 +20,12 @@ import { nextStep } from "../../../shared/core/guide.js";
 import { addVisitor, cleanName, freeSlots, renameVisitor, switchVisitor, visitorSlots } from "../../../shared/social/visitors.js";
 import { traitDesc, traitName } from "../../../shared/core/legacy.js";
 import { noteCraft, ADDONS, choiceBox, understandFlow, HIDE_CHROME, IMG, P, PANELS, RCOLOR, ROOM_NAMES, SAVE, SCREENS, actionTick, applySettings, ask, checkEnding, collectionItems, costText, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, limitPill, miniPill, navTo, noteCured, pepePlacard, persist, placard, placeTarget, ptNode, quirkCureText, quirkHereBox, quirkLeftNode, quirkLeftText, quirkMakeBox, quirkProgText, rdot, rerender, sanFlow, sanShort, sanWords, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, planPortrait, $$, UI, btn, every, h, icon, later, motionOff, note, snd, wait } from "../core/ui_dom.js";
-import { BOOK_ACTIONS, BOOK_LINK, bookBack, bookGain, bookLine, bookReader, onescreenDrawer, roomHead } from "../core/ui_room.js";
+import { BOOK_ACTIONS, BOOK_LINK, bookGain, bookLine, bookRead, bookReader, onescreenDrawer, roomHead } from "../core/ui_room.js";
 import { colorGame } from "./ui_rooms_collect.js";
 import { askVisitorName, growthFlow, legacyFill, pickJob, visitorLabel } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";
 import { lobbyFriends, loginArea, refreshLogin } from "../panels/ui_login.js";
-import { ORIGIN_TABS, galleryAuction, galleryCollect, galleryRules, galleryShell, originTabs, storyLobby, storyShelf, storyShow, weekUnderstood } from "../panels/ui_story.js"; // 每週劇情（11-09）
+import { galleryAuction, galleryCollect, galleryRules, galleryShell, storyLobby, storyShow, weekUnderstood } from "../panels/ui_story.js"; // 每週劇情（11-09）
 
 
 
@@ -420,107 +420,23 @@ export function diffGame(ex, artBox, info) {
   });
 }
 
-// ---------- 4 圖書館：書架 ----------
-SCREENS.origin = (root, params) => {
-  root.classList.add("onescreen-room", "origin-onescreen"); // 11-14 圖書館套 onescreen 骨架（css/rooms/origin.css）
-  root.append(roomHead("圖書館", "書可以翻開。新章節解鎖時，書背會亮起來。"));
-  const tab = ORIGIN_TABS.some(t => t[0] === (params.tab === "holiday" ? "season" : params.tab)) ? (params.tab === "holiday" ? "season" : params.tab) : "shelf"; // 書架分頁籤（11-09，docs/規劃/劇情/每週劇情.md 第九節）：館藏、禁書照舊，主線、每週劇情、節日在 ui_story.js
-  const reader = h("div", { class: "reader", "aria-live": "polite" }, h("p", { class: "empty" }, "從書架上挑一本書。"));
-  const books = [{ id: 0, title: "起源", spine: "起源", gen1: true }].concat(allChapters());
-  const shelf = h("div", { class: "shelf" }, h("span", { class: "shelf-label" }, "館藏"),
-    books.map(b => {
-      const open = b.gen1 || chapterOpen(P, b.id);
-      const unread = open && !P.chaptersRead[b.id];
-      const el = h("button", { type: "button", class: "spine" + (open ? "" : " locked") + (unread ? " lit" : ""), "aria-label": open ? b.title : "還沒解鎖的章節" },
-        h("span", { class: "spine-t" }, open ? b.spine : "？"), open ? null : icon("lock"));
-      freshMark(el, open && !b.gen1 && isFresh(P, "origin", FRESH_KEY.ch(b.id))); // 新的章節（11-08）
-      el.addEventListener("click", () => {
-        if (!open) { note(b.lockHint || (b.id === 4 ? "走到地下收藏庫 B4，這一章會亮起來。" : `解鎖 ${b.id === 2 ? NUM.ch2 : NUM.ch3} 個選項後，這一章會亮起來。`)); return; }
-        $$(".spine.on", root).forEach(x => x.classList.remove("on")); el.classList.add("on"); el.classList.remove("lit");
-        openBook(b, reader);
-      });
-      return el;
-    }));
-  // 《看懂的事》不夾在章節裡（翊文 11-23：「只是普通的壹本書」；手機上還被擠到書架右邊外面）：放在館藏書架上面，紫色封面、寫件數
-  // 壹件都還沒看懂也放（翊文 11-10：館友證寫「放在圖書館」卻找不到）；翻開都是「？？？」，不破梗
-  let ukCard = null;
-  if (!isFree(P)) {
-    const got = UNDERSTAND_TEXT.filter(x => P.understood && P.understood[x.id]).length;
-    ukCard = h("button", { type: "button", class: "uk-feature", "aria-label": `看懂的事，${got}／${UNDERSTAND_TEXT.length}` },
-      h("span", { class: "uk-f-cover" }, h("span", { class: "uk-f-t" }, "看懂的事")),
-      h("span", { class: "uk-f-body" }, h("b", null, "《看懂的事》"), h("span", { class: "uk-f-n" }, `看懂 ${got}／${UNDERSTAND_TEXT.length}`), h("span", { class: "uk-f-s" }, "看懂過的事，照故事的順序排。")),
-      h("span", { class: "uk-f-go" }, "翻開"));
-    freshMark(ukCard, isFresh(P, "origin", FRESH_KEY.understood)); // 《看懂的事》多了壹件（11-08）
-    ukCard.addEventListener("click", () => { $$(".spine.on, .uk-feature.on", root).forEach(x => x.classList.remove("on")); ukCard.classList.add("on"); snd("eerie", 1); openUnderstood(reader); });
-  }
-  const forbList = [];
-  FORBIDDEN_BOOKS.concat(typeof BOOK4 !== "undefined" && (P.keys.book4 || isFree(P)) ? [BOOK4] : []).forEach(b => {
-    forbList.push(b, ...sequelsAfter(b.id));
-  });
-  // 續集接在哪壹本後面（翊文 11-09：「禁書的哪個是哪壹個的續集有點難看得出來」）：書背寫上第壹本的名字，也貼著那壹本放
-  const seriesRoot = b => { let r = b; while (r && r.after) { const id = r.after; r = forbList.find(x => x.id === id); } return r || b; };
-  const seriesTag = b => h("span", { class: "spine-of" }, `${seriesRoot(b).spine} 續集`);
-  const forbSpine = b => {
-      if (b.after && !sequelVisible(P, b)) return null;
-      if (b.after && !sequelOpen(P, b)) {
-        const sealed = h("button", { type: "button", class: "spine dark sealed sequel", dataset: { seq: b.id }, "aria-label": `還打不開的《${seriesRoot(b).spine}》續集。${b.hint}` }, h("span", { class: "spine-of" }, seriesRoot(b).spine), h("span", { class: "spine-t" }, "續集"), icon("lock"));
-        sealed.addEventListener("click", () => {
-          $$(".spine.on", root).forEach(x => x.classList.remove("on")); sealed.classList.add("on"); snd("eerie", 1);
-          reader.replaceChildren(h("div", { class: "book sealed-book" }, h("h2", { class: "book-title" }, "還打不開的續集"), h("p", { class: "book-hint" }, icon("key"), " 怎麼打開"), h("p", { class: "sealed-hint" }, b.hint, b.need === "idleOrigin" ? `大約 ${NUM.idleBook} 秒。` : "")));
-        });
-        return sealed;
-      }
-      const el = h("button", { type: "button", class: "spine dark" + (b.after ? " sequel" : ""), "aria-label": b.after ? `禁書：${b.title}（《${seriesRoot(b).spine}》的續集）` : `禁書：${b.title}` },
-        b.after ? h("span", { class: "spine-two" }, h("span", { class: "spine-t" }, b.spine.replace(`${seriesRoot(b).spine}・`, () => "")), seriesTag(b)) : h("span", { class: "spine-t" }, b.spine), !isFree(P) && !P.mythFrom[b.id] ? h("span", { class: "spine-m" }, `神話 +${b.myth}`) : null,
-        rereadReady(P, b) ? h("span", { class: "spine-m spine-again", title: "讀過了還沒看懂：今天可以再翻開壹次" }, "再看壹次") : null);
-      freshMark(el, isFresh(P, "origin", FRESH_KEY.book(b.id))); // 新的禁書、續集（11-08）
-      el.addEventListener("click", () => openForbidden(b, reader));
-      return el;
-    };
-  // 壹套書框在壹起（翊文 11-10：「書架區也整理一下」）：原書和它的續集放同壹格，有續集的上面寫這壹套的名字，套跟套之間留空
-  const forb = h("div", { class: "shelf forbidden" }, h("span", { class: "shelf-label" }, "禁書"),
-    forbList.filter(b => !b.after).map(r => {
-      const els = forbList.filter(b => seriesRoot(b) === r).map(forbSpine).filter(Boolean);
-      return h("div", { class: "series" + (els.length > 1 ? " multi" : ""), role: "group", "aria-label": `《${r.spine}》這壹套，${els.length} 本` },
-        els.length > 1 ? h("span", { class: "series-cap", "aria-hidden": "true" }, r.spine) : null, els);
-    }));
-  const opened = books.filter(b => b.gen1 || chapterOpen(P, b.id)), fbVis = forbList.filter(b => !b.after || sequelOpen(P, b));
-  const counts = { shelf: [opened.length, opened.filter(b => !P.chaptersRead[b.id]).length, opened.filter(b => !b.gen1 && isFresh(P, "origin", FRESH_KEY.ch(b.id))).length + (isFresh(P, "origin", FRESH_KEY.understood) ? 1 : 0)],
-    forbidden: [fbVis.length, isFree(P) ? 0 : fbVis.filter(b => !P.mythFrom[b.id]).length, fbVis.filter(b => isFresh(P, "origin", FRESH_KEY.book(b.id))).length] }; // 頁籤上的「幾本・幾本沒讀」
-  if (tab === "guestbook" && ADDONS.guestbook) { // 旅客留言簿（11-14）：NPC 的歷史評價，按旅客、按日期篩（ui_hallnow.js）
-    root.classList.add("origin-gb-on");
-    root.append(originTabs(tab, counts), h("div", { class: "origin-wrap onescreen-main origin-main origin-gb" }, ADDONS.guestbook()));
-    return;
-  }
-  if (tab === "talk" && ADDONS.giverLog) { // 交談紀錄（11-21）：六位交代人各一本，ui_giver_log.js
-    root.classList.add("origin-gb-on");
-    root.append(originTabs(tab, Object.assign(counts, { talk: [6, 0, 0] })), h("div", { class: "origin-wrap onescreen-main origin-main origin-gb" }, ADDONS.giverLog()));
-    return;
-  }
-  if (tab === "map" && ADDONS.worldMap) { // 館外地圖（11-16）：日期到了亮輪廓、拿到線索才亮字（ui_map.js）
-    root.classList.add("origin-gb-on");
-    root.append(originTabs(tab, counts), h("div", { class: "origin-wrap onescreen-main origin-main origin-gb origin-map" }, ADDONS.worldMap()));
-    return;
-  }
-  root.append(originTabs(tab, counts), h("div", { class: "origin-wrap onescreen-main origin-main" }, h("div", { class: "shelves" }, tab === "shelf" ? [ukCard, ADDONS.sceneCard ? ADDONS.sceneCard(reader) : null, shelf] : tab === "forbidden" ? forb : storyShelf(tab, reader, params)), reader));
-  armIdleSequel(root);
-};
+// ---------- 4 圖書館：翻開館藏和禁書（畫面在 rooms/origin/ui_origin.js） ----------
 // 《佩佩起源考・補遺》：讀過上壹本之後，在圖書館什麼都不做 NUM.idleBook 秒（點滑鼠、按鍵盤、滾輪會重來；移動滑鼠沒關係）
-// 等的時候：書架上蓋著的那本越來越亮、快好時會抖，書架下面浮出壹行字，壹半時有低語（翊文 11-08：等了看起來沒作用）
+// 等的時候：蓋著的那本（書桌上是「禁書」那格）越來越亮、快好時會抖，下面浮出壹行字，壹半時有低語（翊文 11-08：等了看起來沒作用）
 export function armIdleSequel(root) {
   const s1 = bookSequels().find(x => x.need === "idleOrigin");
   if (!s1 || isFree(P) || !P.mythFrom[s1.after] || sequelOpen(P, s1)) return;
   const token = UI.idleToken = {};
   UI.lastInput = Date.now();
   let whispered = false;
+  $$(".idle-sign", root).forEach(x => x.remove());
   const sign = h("p", { class: "idle-sign", "aria-live": "polite" });
   root.append(sign);
   const LINES = ["……書架那邊，好像有什麼在動。", "……有誰在翻書。不是你。", "……"];
   const watch = () => {
     if (UI.idleToken !== token || UI.screen !== "origin" || !sign.isConnected || sequelOpen(P, s1)) return;
     const idle = Date.now() - UI.lastInput, k = Math.min(1, idle / (NUM.idleBook * 1000));
-    const spine = root.querySelector(`.spine.sealed[data-seq="${s1.id}"]`);
-    if (spine) { spine.style.setProperty("--idle", k.toFixed(2)); spine.classList.toggle("stir", k > 0.8); }
+    $$(`[data-seq="${s1.id}"]`, root).forEach(x => { x.style.setProperty("--idle", k.toFixed(2)); x.classList.toggle("stir", k > 0.8); });
     if (idle < 1500) { whispered = false; sign.classList.remove("on"); }
     else if (k > 0.25) { sign.textContent = LINES[k < 0.55 ? 0 : k < 0.85 ? 1 : 2]; sign.classList.add("on"); }
     if (k >= 0.5 && !whispered) { whispered = true; snd("whisper"); }
@@ -530,9 +446,9 @@ export function armIdleSequel(root) {
   later(watch, 400);
 }
 // 《看懂的事》：看懂檢定看懂過的，照故事的順序排（翊文 11-08：故事線）
-export function openUnderstood(reader) {
+export function understoodPage() {
   const list = understandList(P), got = list.filter(x => x.got).length;
-  reader.replaceChildren(h("div", { class: "book uk-book" },
+  return h("div", { class: "book uk-book" },
     h("h2", { class: "book-title" }, "看懂的事"),
     h("p", { class: "uk-count" }, `看懂了 ${got}／${UNDERSTAND_TEXT.length} 件。照發生的順序排，拼起來就是這間博物館的祕密。`),
     h("p", { class: "uk-how" }, "怎麼看懂：被嚇到壹次掉 5 點以上的理智，再擲過看懂檢定。讀過的禁書，隔天再翻開可以直接擲看懂檢定。還沒看懂的，下面寫了去哪裡看。"),
@@ -540,7 +456,7 @@ export function openUnderstood(reader) {
       ? h("li", null, h("span", { class: "uk-from" }, x.from), h("span", { class: "uk-line" }, ptNode(x.text)))
       : h("li", { class: "unknown" + (x.again ? " again" : "") }, h("span", { class: "uk-line" }, "？？？（還沒看懂）"), x.again ? h("span", { class: "uk-again" }, "再看壹次") : null,
         x.hint ? h("span", { class: "uk-hint" }, "提示：" + x.hint) : null))),
-    weekUnderstoodBox(), bookBack(reader))); // 手機直拿要靠 bookBack 蓋住書架才看得到書（11-23 才發現這本從來沒接上）
+    weekUnderstoodBox());
 }
 // 每週劇情裡看懂的（線索集齊才會多壹件，shared/story/clues.js）。快看懂的只說還差幾條和提示，不給答案
 function weekUnderstoodBox() {
@@ -583,7 +499,6 @@ export async function openForbidden(b, reader) {
         if (!u) return;
         await FX.rollOverlay({ title: "看懂檢定", sub: `《${b.title}》：你讀過了，這次看你「看懂了沒」。擲出 ≤ ${u.target} 就是看懂了。（50＋佩佩神話，懂得越多越容易看懂）`, spec: "d100", result: u.roll,
           outcome: { text: u.success ? "你看懂了。" : "你沒看懂。明天再翻開壹次。", tone: u.success ? "bad" : "good" } });
-        const sp = $$(".shelf.forbidden .spine-again").find(x => x.closest(".spine") && x.closest(".spine").classList.contains("on")); if (sp) sp.remove();
         bookReader(reader, b.title, fbPages(b), { asideAt: 0, aside: u.success ? "(字還是那些字。只是這次，你看懂了)" : "(字還在。你還是不知道它們要說什麼)" });
         if (!u.success) { bookGain(reader, "還沒看懂：明天可以再翻開壹次", "neutral"); return; }
         await understandFlow("book:" + b.id);
@@ -613,7 +528,7 @@ export async function openForbidden(b, reader) {
     let m = bookMyth(P, b);
     if (m && hasTalent(P, "神秘學")) m += 1; // 神秘學家讀得更懂
     if (m) { const ev = addMyth(P, m); bookGain(reader, `佩佩神話 +${m}`, "bad"); note(`佩佩神話 +${m}：理智上限變成 ${maxSan(P)}`, "bad", 7000); await showEvents(ev); }
-    updateStatus(); persist();
+    updateStatus(); persist(); bookRead(reader); // 讀過了才記神話，書櫃要再對壹次
     const sev = sequelEvents(P); if (sev.length) await showEvents(sev);
     if (first && UI.screen === "origin") armIdleSequel($(".scr-origin") || $("#room"));
     if (res.involuntary === "backout") { await wait(1400); go("lobby"); }

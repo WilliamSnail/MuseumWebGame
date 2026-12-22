@@ -57,7 +57,7 @@ function bookPage(id, rows, back, name, resolve = giverLogText) {
     kids.push(h("li", { class: x.r.tag === "小故事" ? "page" : "" }, x.r.tag ? h("small", null, x.r.tag) : null, x.r.text.split("\n").map(t => h("span", { class: "gv-log-t" }, t))));
   }
   return h("div", { class: "gv-log-page" },
-    h("div", { class: "gv-log-head" }, btn("‹ 回書架", back, "small ghost"), h("b", null, name || giverName(id))),
+    h("div", { class: "gv-log-head" }, btn("‹ 回上壹頁", back, "small ghost"), h("b", null, name || giverName(id))),
     lines.length ? h("ul", { class: "gv-log-list" }, kids) : h("p", { class: "nb-empty" }, "還沒聽他說過話。"));
 }
 export function giverLog() {
@@ -72,7 +72,7 @@ export function giverLog() {
     if (open) return box.replaceChildren(bookPage(open, rowsOf(data, open), () => { open = null; paint(); }, null, s => giverLogText(s, open)));
     if (openT === "*") { // 旅客交談：每位旅客壹頁（只列有可顯示句子的）
       const ids = Object.keys(trav).filter(k => (trav[k] || []).some(([, s]) => travelerText(k, s)));
-      return box.replaceChildren(h("div", { class: "gv-log-head" }, btn("‹ 回書架", () => { openT = null; paint(); }, "small ghost"), h("b", null, "旅客交談")),
+      return box.replaceChildren(h("div", { class: "gv-log-head" }, btn("‹ 回上壹頁", () => { openT = null; paint(); }, "small ghost"), h("b", null, "旅客交談")),
         ids.length ? h("div", { class: "gv-log-books" }, ids.map(k => h("button", { type: "button", class: "gv-log-book", onClick: () => { openT = k; paint(); } }, h("b", null, travelerName(k))))) : h("p", { class: "nb-empty" }, "還沒聽旅客說過話。"));
     }
     if (openT) return box.replaceChildren(bookPage(openT, trav[openT], () => { openT = "*"; paint(); }, travelerName(openT), s => travelerText(openT, s)));

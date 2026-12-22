@@ -1,0 +1,84 @@
+// ================================================================
+//  地下重造（決定 0209 之後）：幾個人壹起下同壹場。純函式：伺服器（functions/coop/board.js）跑，畫面只拿來算名額；規則本身還是 board.js。
+//  翊文 12-22：「應該和邀請玩家和旅客合在一起做」「本身那個介面就整合邀請的功能，不必跟單人分開」
+//  ・大家同時動，誰先按誰先做。每個人只動自己的燈和佩佩。
+//  ・壹個人按了「結束回合」，其他人還有 NUM.cellarBoard.party.endMs；時間到，畫面叫 tick，伺服器幫他結束。
+//  ・旅客等真人都做完才動（用 board_ai.js 的腦袋）：會推、會撞、會扶人、會看，但是不搶著收尾，也不碰牠缺的東西。逛的時候跟著帶頭的人走。
+//    bpQuota(真人幾個, 旅客幾位)   每個真人帶幾隻
+//    bpOpen(場景, o)              開場；o：{ id, members: [{ id, name, san, skills, bag, crew }], npcs: [{ npc, name, role, san, skills, crew, lines }], seed }
+//    bpStep(run, 誰, 動作, 資料, 現在)  動作：act { id, a, nonce }、end { off }、undo、leave、tick。回傳 { ok, why, noop }，做了什麼放在 run.log
+//  run ＝ { v, id, scene, s 那壹場, n 第幾步, log 最近幾步 [{ n, by, k, ev, side, npc, ended, nonce }], due 還沒按結束的人剩到幾點, undo, lines }。整份存成壹段 JSON，每個隊員都看得到（裡面沒有祕密）
+// ================================================================
+import { NUM } from "../core/config.js";
+import { aiStep } from "./board_ai.js";
+import { bdAct, bdEnd, bdFollow, bdGet, bdLeave, bdMain } from "./board.js";
+import { BD_TEXT } from "./board_text.js";
+import { scOpen } from "./scene.js";
+
+const BP_LOG = 8, BP_ACTS = ["walk", "push", "big", "shove", "calm", "cheer", "rally", "cap", "look", "talk", "use", "give", "help", "see", "item"], BP_PLAN = { carry: "push", lead: "mix", calm: "push" };
+export const bpQuota = (humans, npcs = 0) => (humans + npcs <= 1 ? 3 : Math.max(1, Math.min(2, Math.floor((4 - npcs) / Math.max(1, humans)))));
+export const bpNpcId = npc => "npc:" + npc;
+
+export function bpOpen(scene, o) {
+  const npcs = o.npcs || [], q = bpQuota(o.members.length, npcs.length), players = [], crew = []; let n = 0;
+  const add = (id, m, max) => { players.push({ id, name: m.name, san: m.san, skills: m.skills, bag: m.bag || [] }); (m.crew || []).slice(0, max).forEach(u => crew.push(Object.assign({}, u, { id: "p" + ++n, owner: id }))); };
+  o.members.forEach(m => add(m.id, m, q)); npcs.forEach(m => add(bpNpcId(m.npc), m, 1));
+  const s = scOpen(scene, { players, crew, seed: o.seed }); s.players.forEach(p => { const m = npcs.find(x => bpNpcId(x.npc) === p.id); if (m) { p.npc = m.npc; p.role = m.role || null; } });
+  const more = 1 + NUM.cellarBoard.party.hp * (o.members.length - 1) + NUM.cellarBoard.party.npcHp * npcs.length; bdMain(s).forEach(f => { f.hp = f.hpMax = Math.round(f.hpMax * more); }); // 人多，牠比較難安靜
+  return { v: 1, id: o.id, scene: scene.id, s, n: 0, log: [], due: null, undo: null, lines: Object.fromEntries(npcs.map(m => [bpNpcId(m.npc), m.lines || {}])) };
+}
+export const bpHumans = s => s.players.filter(p => !p.npc && !p.away);
+const bpNpcs = s => s.players.filter(p => p.npc && !p.away), bpYou = (s, who) => s.units.find(u => u.kind === "you" && u.owner === who && !u.gone);
+
+export function bpStep(run, who, act, data = {}, now = 0) {
+  const s = run.s, p = s.players.find(x => x.id === who && !x.npc && !x.away), W = BD_TEXT.why, no = why => ({ ok: false, why, noop: false }), out = { by: who, k: act, ev: [], side: [], npc: [] };
+  const done = () => { run.n++; run.log.push(Object.assign({ n: run.n }, out)); run.log = run.log.slice(-BP_LOG); return { ok: true, why: "", noop: false }; };
+  if (!p) return no(W.none); if (s.over) return no(W.over);
+  if (act === "act") {
+    const a = bpClean(data.a), id = String(data.id || ""); if (!a) return no(W.none); if (a.k === "item" && !p.bag.includes(a.item)) return no(W.none);
+    const was = a.k === "walk" && s.mode === "turn" ? JSON.stringify(s) : null, r = bdAct(s, who, id, a); if (!r.ok) return no(r.why);
+    out.id = id; out.a = a; out.ev = r.ev; if (data.nonce) out.nonce = String(data.nonce).slice(0, 24);
+    run.undo = was && !r.ev.some(e => e.t !== "move") ? { by: who, s: was } : null; if (p.done) { p.done = false; if (!s.players.some(x => !x.npc && x.done)) run.due = null; } // 按了結束又想動：算還沒結束
+    if (a.k === "walk" && s.mode === "walk" && id === (bpYou(s, who) || {}).id) { // 逛的時候：自己的佩佩跟上；帶頭的人走，旅客也跟上
+      const lead = bpHumans(s)[0], follow = [who].concat(lead && lead.id === who ? bpNpcs(s).map(x => x.id) : []);
+      for (const w of follow) for (const m of bdFollow(s, w, id)) { if (s.mode !== "walk") break; const q = bdAct(s, w, m.id, { k: "walk", x: m.x, y: m.y }); if (q.ok) out.side.push(q.ev); }
+    }
+    if (s.over) run.due = null; return done();
+  }
+  if (act === "undo") { if (!run.undo || run.undo.by !== who) return no(W.later); run.s = JSON.parse(run.undo.s); run.undo = null; return done(); }
+  run.undo = null;
+  if (act === "end") {
+    if (s.mode !== "turn") return no(W.later);
+    if (data.off) { p.done = false; if (!s.players.some(x => !x.npc && x.done)) run.due = null; return done(); }
+    p.done = true; if (bpHumans(s).some(x => !x.done)) { run.due = run.due || now + NUM.cellarBoard.party.endMs; return done(); }
+    bpRound(run, out); return done();
+  }
+  if (act === "tick") { if (!run.due || now < run.due || s.mode !== "turn") return { ok: true, why: "", noop: true }; bpHumans(s).forEach(x => { x.done = true; }); bpRound(run, out); return done(); } // 有人按了結束，其他人時間到
+  if (act === "leave") {
+    const was = s.round, r = bdLeave(s, who); out.ev = r.ev; const left = bpHumans(s); if (s.over || s.round !== was) { run.due = null; out.ended = !s.over; } // 只剩他沒按：bdLeave 已經讓牠們動了
+    if (!s.over && !left.length) bpNpcs(s).forEach(x => { out.ev.push(...bdLeave(s, x.id).ev); }); // 真人都上去了，旅客也上去
+    else if (!s.over && s.mode === "turn" && left.every(x => x.done)) bpRound(run, out); // 還有旅客沒動：真人都按了，照順序來
+    return done();
+  }
+  return no(W.none);
+}
+// 真人都做完了：旅客動，然後輪到牠們
+function bpRound(run, out) {
+  const s = run.s; run.due = null;
+  for (const x of bpNpcs(s)) {
+    const ev = []; for (let k = 0; k < 6 && !s.over && !s.settled; k++) { const seq = aiStep(s, { who: x.id, plan: BP_PLAN[x.role] || "push", helper: true }); if (!seq) break; let any = false; for (const [id, a] of seq) { const r = bdAct(s, x.id, id, a); if (r.ok) { any = true; ev.push(...r.ev); } } if (!any) break; }
+    if (ev.length) out.npc.push({ id: x.id, ev }); x.done = true;
+  }
+  if (!s.over && s.mode === "turn") { const last = s.players.find(x => !x.away); out.ev = bdEnd(s, last.id).ev; }
+  out.ended = true; if (s.over) return;
+  for (const x of bpNpcs(s)) if (x.san <= NUM.cellarBoard.party.npcLeave) { const you = bpYou(s, x.id); out.say = { id: x.id, unit: you ? you.id : null, k: "scared" }; out.ev.push(...bdLeave(s, x.id).ev); } // 理智太低，他先上去
+}
+// 畫面送來的動作：只留認得的欄位
+function bpClean(a) {
+  if (!a || typeof a !== "object" || !BP_ACTS.includes(a.k)) return null;
+  const o = { k: a.k }; if (typeof a.to === "string") o.to = a.to.slice(0, 24); ["x", "y", "way"].forEach(k => { if (Number.isInteger(a[k])) o[k] = a[k]; }); if (typeof a.item === "string") o.item = a.item.slice(0, 24);
+  return a.k === "walk" && !(Number.isInteger(o.x) && Number.isInteger(o.y)) ? null : o;
+}
+// 這位旅客說什麼（沒有就空字串）；unit 是他站在地圖上的那盞燈
+export const bpLine = (run, id, k) => (run.lines[id] || {})[k] || "";
+export const bpUnitOf = (s, who) => (bpYou(s, who) || bdGet(s, "you") || {}).id;
