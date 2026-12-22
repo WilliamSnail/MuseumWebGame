@@ -39,6 +39,8 @@ function draw(G, sc) {
   const rows = b.map.map((r, y) => "  " + [...r].map((c, x) => { const h = b.high ? b.high[y][x] : "0"; return (mark[x + "," + y] || c) + (h === "0" ? " " : h); }).join(" "));
   return rows.concat(["  （數字是高度；S 樓梯口、* 燈、~ 水、# 柱子、= 打過蠟、% 白布）"], legend.map(l => "  " + l));
 }
+// 怪物的圖跟著種類走（web/public/cellar_fight/foe-*.webp）：取名字要對得上（12-22：叫「水桶」的畫出來是壹疊紙箱）
+const FOE_LOOK = { f1a: "壹個紙箱", f1b: "裝滿舊衣服和傘的木箱", f1g: "壹疊紙箱，最上面是皮箱", f2a: "罩著白布的", f2b: "會飛的空白銅牌", f2g: "罩著布的石像", f3a: "深色的空框，會爬出酒紅色", f3b: "金框，畫裡有兩點光、紅顏料往下滴", f3g: "從框裡走下來的畫", f4a: "泡過水的舊紙", f4b: "銅圈裡的算盤珠", f4g: "打開的帳本和羽毛筆", f5a: "圍欄後面還沒刻完的人像", f5b: "紅框裡畫糊掉的人像", f5g: "高背椅上看不清楚的人" };
 // 沒寫 --floor、--foe 的時候照日子輪（12-22：以前每天都給 B1 同一隻）：這週有指定主場就用主場，沒有就 B1～B3 輪；怪物是那層的小隻輪著來
 function dayPick(G, day) {
   if (!day) return { floor: 1, n: 0 }; const [w, d] = day.split("/"), n = Math.floor(Date.parse(G.isoMonday(w) + "T00:00:00Z") / 86400000) + +d.slice(1) - 1; let rooms = null;
@@ -53,7 +55,7 @@ function skeleton(G, o) {
   if (o.kind === "walk") return { id, floor, title: TODO, hint: `去 B${floor} ${TODO}`, line: TODO, base, goalAt: "place", must: musts ? musts.map((x, i) => (i ? { text: x, on: "place" } : { text: x })) : [{ text: t(50) }, { text: t(50), on: "place" }], open: t(30), end: t(30), put: [{ id: "place", look: TODO, at: lit(m.goal) ? m.goal : bright, text: t(30) }], ways: [], reward: { insp: 2 } };
   const small = Object.keys(G.BD_FOES).filter(k => k[1] === String(floor) && !G.BD_FOES[k].big), foe = o.foe || small[auto.n % small.length]; if (!G.BD_FOES[foe]) throw new Error(`沒有「${foe}」這隻怪物`);
   return { id, floor, title: TODO, hint: `去 B${floor} ${TODO}`, line: TODO, base, must: musts ? musts.map((x, i) => (i ? { text: x, on: "seen" } : { text: x })) : [{ text: t(50) }], open: t(30), end: t(30),
-    put: [{ id: "foe", foe, hard: +o.hard || 2, at: m.foes[0], hot: true, name: TODO }, { id: "real", look: `${TODO}：牠真正缺的那樣`, text: t(30), at: hard }, { id: "seen", look: TODO, text: t(30), at: bright }],
+    put: [{ id: "foe", foe, hard: +o.hard || 2, at: m.foes[0], hot: true, name: `${TODO}（圖是${FOE_LOOK[foe]}）` }, { id: "real", look: `${TODO}：牠真正缺的那樣`, text: t(30), at: hard }, { id: "seen", look: TODO, text: t(30), at: bright }],
     ways: [{ kind: "push", to: "foe", do: t(30), ok: t(30), no: t(30), then: "stairs", okMark: ["foe=calm"] }, { kind: "find", need: "real", to: "foe", do: t(30), ok: t(30), okMark: ["foe=given"] }, { kind: "talk", to: "foe", skill: "說服", do: t(30), ok: t(30), no: t(30), then: "san 0/1D3", okMark: ["foe=friend"] }],
     see: [{ mark: "foe=friend", text: t(30) }, { text: t(30) }], keep: "week", mate: { "v-noodle": { when: "push", text: t(30) } }, reward: { insp: 2 } };
 }
@@ -65,7 +67,7 @@ function fromRoom(G, id) {
   const fl = G.CELLAR.find(f => f.rooms.some(r => r.id === id)); if (!fl) throw new Error(`沒有「${id}」這間。有：${G.CELLAR.flatMap(f => f.rooms.map(r => r.id)).join("、")}`);
   const r = fl.rooms.find(x => x.id === id), n = fl.rooms.indexOf(r), bases = Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === fl.floor), base = bases[n % bases.length], m = G.SCENE_MAPS[base], max = G.SCENE_LIMIT.line, old = [];
   const fix = s => String(s || "").split("一").join("壹"), fit = (s, w) => { const t = fix(s); if (t && [...t].length <= max && !/倒下|打倒|流血/.test(t)) return t; if (t) old.push(w + "：" + t); return `${TODO}（${max} 字內）`; };
-  const foe = Object.keys(G.BD_FOES).filter(k => k[1] === String(fl.floor) && !G.BD_FOES[k].big)[n % 2], spots = m.puts.concat([m.goal]), put = [{ id: "foe", foe, hard: 1, at: m.foes[0], hot: true, name: TODO }], ways = [];
+  const foe = Object.keys(G.BD_FOES).filter(k => k[1] === String(fl.floor) && !G.BD_FOES[k].big)[n % 2], spots = m.puts.concat([m.goal]), put = [{ id: "foe", foe, hard: 1, at: m.foes[0], hot: true, name: `${TODO}（圖是${FOE_LOOK[foe]}）` }], ways = [];
   r.choices.forEach((c, i) => { const k = c.check.type, kind = k === "power" ? "push" : k === "san" ? "talk" : "find", w = { kind, to: "foe", do: fit(c.label, "選項" + (i + 1)), ok: fit(c.success && c.success.text, "過了" + (i + 1)) };
     if (kind === "find") { w.need = "t" + (i + 1); put.push({ id: w.need, look: TODO, text: `${TODO}（${max} 字內）`, at: spots[put.length - 1] }); if (k === "skill") { w.skill = c.check.skill; if (c.check.mod) w.mod = c.check.mod; } } if (kind === "talk") w.skill = "說服";
     if (kind !== "find" || w.skill) { w.no = fit(c.fail && c.fail.text, "沒過" + (i + 1)); w.then = kind === "push" ? "stairs" : `san 0/${/^\d+D\d+$/.test((c.fail || {}).san) ? c.fail.san : "1D2"}`; } ways.push(w); });
@@ -106,7 +108,7 @@ function judge(G, sc, runs = GATE.runs) {
 }
 // 場景有沒有照抄那天的必寫句（漏了、改了字都算）
 function mustMissing(sc, day) { const st = storyOf(day); return st ? st.must.filter(x => !(sc.must || []).some(m => m.text === x)) : []; }
-module.exports = { dayPick, fromRoom, withMap, weekText, storyOf, mustMissing, read, draw, skeleton, todos, lookText, judge, recentBases, GATE };
+module.exports = { FOE_LOOK, dayPick, fromRoom, withMap, weekText, storyOf, mustMissing, read, draw, skeleton, todos, lookText, judge, recentBases, GATE };
 if (require.main === module) {
   const [cmd, ...rest] = process.argv.slice(2), val = k => { const i = rest.indexOf("--" + k); return i >= 0 ? rest[i + 1] : undefined; }, target = rest[0] && !rest[0].startsWith("--") ? rest[0] : null, G = load();
   try {
