@@ -421,6 +421,8 @@ function dayRecord(key, pairs) {
   return { unknown: counts.不懂 || [], game: counts.遊戲字 || [] };
 }
 function scriptRecord(week, file, round, pairs) {
+  const due = require("./whole_read.cjs").wholeDue(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "content", "story", "帳本.json"), "utf8")), week);
+  if (due) throw new Error(due + "：先跑 npm run story:whole，讀完用 --record 記分數");
   const s = readDraft(file), readers = {};
   pairs.forEach(p => { const [n, v] = p.split("="); if (![...SCRIPT_READERS, PLAIN_READER].includes(n) || !(+v >= 0 && +v <= 10)) throw new Error("寫成 名字=分數，名字：" + [...SCRIPT_READERS, PLAIN_READER].join("、")); readers[n] = +v; });
   Object.assign(s, { readers, round: +round, readHash: scriptHash(s) });

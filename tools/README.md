@@ -117,6 +117,7 @@
 
 | 腳本或指令 | 做什麼 |
 |---|---|
+| `tools/assets/origin_art.cjs` | 畫圖書館六種書封面和「地圖」頁籤：顏色和紋章在 `web/src/rooms/origin/origin_art.js`，用無頭瀏覽器轉成 webp。裡面的 `svgToWebp(清單, 資料夾, 品質)` 可以給別的工具用。 |
 | `tools/assets/gen_index.cjs` | 素材索引的清單部分：掃 web/public 和 web/src/assets 的圖，照用途分類，寫進 docs/素材/README.md 的 AUTO 區。 |
 | `tools/check/doc_fresh.cjs` | 入口文件要寫「最後確認」日期（11-29，翊文：新人跟在做的人都能 navigate 嗎；研究：過期的文件比沒有更糟） |
 | `tools/check/doc_shape.cjs` | 兩份狀態頁的寫法（11-27，翊文同意參考 hub 寫法；npm test 會擋）： |
@@ -152,9 +153,11 @@
 | `npm run story:due` | `node tools/content/day/due.cjs`（7 天內到期或過期的地圖點、伏筆、設定回收、要交的檔；day:plan 開頭也會印） |
 | `npm run story:arc` | `node tools/content/story/arc_view.cjs`（長線藍圖和漏看節錄，從帳本產生到 .claude/交接/） |
 | `npm run flow:check` | `node tools/check/flow_docs.cjs`（流程說明跟著工具改：content/schedule 三份和 docs/規劃/劇情/README.md 寫的指令、檔都存在；day:check 的每項檢查、每個 day:／story: 指令說明都有提到；CI 加 `--base`：PR 改了 tools/content/day、story 卻沒改說明就擋，真的不用改在日誌寫「流程說明不用改：原因」，12-11） |
+| `node tools/check/routine_guard.cjs --base origin/main` | 每日排程只能動今天：新增當天檔的 PR 改到舊的天、別週、定稿的劇本就擋（CI 和 `day:check -- --strict` 會跑，12-22） |
 | `npm run story:threads` | `node tools/content/story/thread_check.cjs`（追梗：線索有主、謎收線和 registry 的 paid 要有看懂、看懂要的線索玩家那天還拿得到、信仰線放過的要登記；W52 起是錯，以前的只警告，`--all` 列出舊帳，12-11） |
 | `npm run story:events` | `node tools/content/story/event_check.cjs`（劇情大事照日期印出來；週表和大事表不同週、需要的事還沒發生、原句提早寫出來、新的週沒靠上一週的事、館外那條線斷掉或沒接館裡，都會擋；`-- --outside` 只印館外，`-- --text` 印館外全文給讀者看。跟著 canon_check 跑，12-22） |
 | `npm run story:board` | `node tools/content/story/story_board.cjs`（線的總表：一條線一行，玩家最後看到哪一句、下一次、收線週；`--strict` 在收線週各處對不上時擋，npm test 用；寫週劇本前先跑，12-11） |
+| `npm run story:whole` | `node tools/content/story/whole_read.cjs`（整體審查：把整條劇情從頭印成一份給三位讀者；`-- --record 一般玩家= 克蘇魯和哲理= 故事結構=` 記分數；滿 4 週沒跑，新的一週不能記試讀） |
 | `npm run story:web [-- --week 週]` | 每樣東西被哪幾本書講過、每本書接到哪幾本舊書、哪些書跟別本沒關係（寫書以前先看，12-18） |
 | `npm run story:flavor` | `node tools/content/story/flavor.cjs`（佩佩克蘇魯的原味量測：每週提到佩佩、迷因的東西、規則字、括號句、句長，跟第 1、2 代比；`--week`、`--asides`、`--text 草稿`；只印警告，12-11） |
 | `npm run story:week` | `node tools/content/story/week_plan.cjs --week 2026-W52`（本週計畫：故事、城裡、週三館藏，從帳本印；day:plan 和 ledger -- today 也會印，12-11） |

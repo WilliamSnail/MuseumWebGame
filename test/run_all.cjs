@@ -232,6 +232,8 @@ const STEPS = [
   ["新禁書和看懂（content/story/book_reads.json）", ["tools/content/story/read_check.cjs"]],
   ["交接資料夾整理：舊的搬進舊/、提到的不搬（npm run handoff:tidy，12-11）", ["test/tools/handoff_tidy.test.cjs"]],
   ["線的總表：看得到最後一次出現、收線週各處一致（npm run story:board，12-11）", ["test/tools/story_board.test.cjs"]],
+  ["整體審查：滿四週或新的一卷會擋、從頭讀照順序（npm run story:whole，12-22）", ["test/tools/whole_read.test.cjs"]],
+  ["排程只動今天：改到舊的天、別週、定稿的劇本會擋（routine_guard，12-22）", ["test/tools/routine_guard.test.cjs"]],
   ["線的收線週沒有打架（content/story/）", ["tools/content/story/story_board.cjs", "--strict"]],
   ["世界擴展準則的檢查擋得住壞的（定案事實原句、帳本的規則編號、階梯、方向，11-29）", ["test/tools/world_check.test.cjs"]],
   ["劇情大事表的檢查（週表和劇本同一件事、下一週接得上上一週，12-22）", ["test/tools/event_check.test.cjs"]],

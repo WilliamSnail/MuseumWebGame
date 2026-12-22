@@ -100,7 +100,8 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `bank-fxa-` | `bank_fxa.css` | 外資帳戶（`bank_fxa.js`、`bank_usd.js`，決定 0177）：`bank-fxa-total`（總額和上限條）、`bank-fxa-cur`（幣卡）、`bank-fxa-side`（現貨的付出／換成）、`bank-fxa-pay`（美股付法）、`bank-fxa-hint`（外匯頁最上面指到外資帳戶的那一行，樣子用 `bank-fxm-mini`，12-08） |
 | `gal-` | `gallery.css` | 畫廊重做（11-14，`ui_story.js` 的 `galleryShell`、`ui_art.js` 的拍賣）：`gallery-onescreen`（套骨架）、`gal-wall`（畫牆）、`gal-corridor`（畫框走廊）、`gal-side`／`gal-rules`（側欄）、`gal-lot`／`gal-easel`（拍賣的畫架） |
 | `hn-` | `hallnow.css` | 展廳現在幾人、NPC 的即時評價（11-14，`ui_hallnow.js`）：`hn-box`（小區塊）、`hn-lobby`／`hn-hall`（大廳深色、展廳羊皮紙）、`hn-list`、`hn-rv`（一則評價）、`hn-layer`（看全部） |
-| `origin-` | `origin.css`、`story.css` | 圖書館重做（11-14，`ui_rooms_main.js` 的 `SCREENS.origin`）：`origin-onescreen`（套骨架）、`origin-main`（左書架右讀書）、`origin-wrap`、`origin-tabs`（頁籤） |
+| `origin-` | `origin.css` | 圖書館（`rooms/origin/ui_origin.js`）：`origin-onescreen`（套骨架）、`origin-main`（主要那塊；翻開書時多 `book-open`）、`origin-gb`（留言簿、交談紀錄的兩欄，樣式在 `hallnow.css`）、`origin-map` |
+| `og-` | `origin.css` | 圖書館的零件（12-22，決定 0212）：`og-bk`（一本書的封面）、`og-desk`（書桌）、`og-case`（書櫃）、`og-chip`（類別的皮書籤）、`og-tabs`、`og-logs`（紀錄的三顆鈕）；`og-c-類別` 只帶顏色和封面圖 |
 | `cellar-` | `cellar.css`、`onescreen.css` | 地下收藏庫入口；`cellar-onescreen`（套骨架）、`cellar-entry`、`cellar-facts`、`cellar-buff`、`cellar-power` 在 `onescreen.css` |
 | `crate-` | `crate.css` | 地下重造（決定 0207）：木箱、選隊員、小地圖的介面、平面版。畫面檔 `web/src/rooms/cellar/`（`crate_*`、`board_*`） |
 | `codex-` | `onescreen.css` | 圖鑑室套骨架：`codex-onescreen`、`codex-stage`（主區的框）、`codex-filter`（篩選）、`codex-no-side`（沒有側欄的頁籤）。不要跟 `cx-`（地下探險）搞混 |

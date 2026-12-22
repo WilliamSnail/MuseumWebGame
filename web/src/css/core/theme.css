@@ -135,16 +135,6 @@ body.reduce-motion .t-free { transform: none; }
 .focus-layer { background-color: var(--wallNow); background-image: radial-gradient(ellipse at 50% 0%, rgba(255,226,170,.18), rgba(0,0,0,0) 60%), var(--damask); }
 .timer { background: rgba(200,162,90,.25); } .timer i { background: var(--gold); }
 
-/* ----- 4 起源室：書架與皮革書背 ----- */
-.shelf { border-bottom: 0; background: var(--wood); padding: 34px 16px 0; border-radius: 3px; box-shadow: inset 0 14px 18px rgba(0,0,0,.45), 0 12px 0 #1E130D, 0 18px 30px rgba(0,0,0,.45); }
-.shelf-label { top: 8px; left: 16px; color: var(--gold); }
-.spine { border: 0; border-radius: 3px 3px 0 0; color: var(--gold-hi); background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.08) 30%, rgba(0,0,0,.25)), #6B2430; box-shadow: inset 0 18px 0 -14px var(--gold), inset 0 -22px 0 -18px var(--gold), 2px 0 3px rgba(0,0,0,.4); font-family: var(--serif); }
-.spine:nth-child(3) { background-color: #23395B; } .spine:nth-child(4) { background-color: #2E4D3A; } .spine:nth-child(5) { background-color: #5A3A1E; }
-.spine.on { box-shadow: inset 0 18px 0 -14px var(--gold-hi), inset 0 -22px 0 -18px var(--gold-hi), 0 0 18px rgba(238,215,156,.45); }
-.spine.lit { box-shadow: inset 0 18px 0 -14px var(--gold-hi), inset 0 -22px 0 -18px var(--gold-hi), 0 0 0 2px var(--gold-hi), 0 0 26px rgba(238,215,156,.7); }
-.spine.locked { opacity: .55; }
-.spine.dark { background: linear-gradient(90deg, rgba(0,0,0,.4), rgba(140,110,200,.12) 30%, rgba(0,0,0,.3)), #17121F; color: #C8B6F0; box-shadow: inset 0 18px 0 -14px #7E68B5, inset 0 -22px 0 -18px #7E68B5, 2px 0 3px rgba(0,0,0,.4); }
-.spine.dark .spine-m { color: #A79FC0; }
 .book { background: radial-gradient(ellipse at 50% 30%, #FBF4E2, #EEDFBF 90%); border: 1px solid var(--gold-lo); box-shadow: inset 0 0 0 4px #FBF4E2, inset 0 0 0 5px rgba(200,162,90,.6), inset 0 0 40px rgba(140,100,40,.18), 0 20px 40px rgba(0,0,0,.45); }
 .book-title { font-family: var(--serif); color: var(--gold-deep); letter-spacing: .2em; text-align: center; }
 .book-title::after { content: ""; display: block; height: 14px; margin-top: 8px; background: var(--orn) center / 180px 14px no-repeat; }

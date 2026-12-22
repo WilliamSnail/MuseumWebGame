@@ -366,7 +366,6 @@ export const NUM = {
     startWeek: "2026-W46",  // 每週劇情從這一週開始有（更早的週沒有劇情，也不用備用週）
     seasonStart: "2026-11-16", // 第一季從這一週開始（2026-W47）；之前的算「序章」
     seasonWeeks: 4,         // 一季幾週（書架上一季收成一本合訂本）
-    shelfRow: 8,            // 書架一排最多放幾本，超過就分頁
   },
   // 第 4 版（11-09，決定 0032）：兌換所、技能成長（規則 shared/core/shop.js）。數字是草稿，跑 test/sim/core/sim.cjs、sim_san.cjs、sim_cellar.cjs 看過（維護日誌 11-09_翊文_兌換所和技能.md）
   // 技能的上限：技能書、提升技能、試煉房間、跟館友學都到 NUM.story.skillCap（80）；上課只到 lessonCap（60）；換日的經驗檢定照舊到 99

@@ -258,7 +258,6 @@
   .poss-n { font-size: 1.4rem; }
   .ws-info .ws-make { grid-column: 2; grid-row: 1; }
   .hold-hint { margin: 0 0 4px; font-size: .75rem; }
-  .origin-wrap { grid-template-columns: minmax(180px, 280px) minmax(0, 1fr); gap: 18px; }
   .pl-top { grid-template-columns: minmax(0, 1fr) minmax(220px, 290px); gap: 16px; }
   .pillow-art { width: min(200px, 40vh); height: min(200px, 40vh); }
   .cx-wrap { grid-template-columns: minmax(0, 1fr) minmax(200px, 260px); gap: 14px; }
