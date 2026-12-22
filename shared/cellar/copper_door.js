@@ -4,18 +4,16 @@
 import { CELLAR } from "./text.js";
 import { DOOR_POOL, DOOR_WEEKS } from "./lock_text.js";
 import { ensureLock } from "./ring_lock.js";
-import { NUM, PEPE_PARTS, PILLOW_PARTS, UPGRADES } from "../core/config.js";
-import { COOP } from "../coop/base.js";
+import { NUM, PEPE_PARTS, PILLOW_PARTS, SKILLS, UPGRADES } from "../core/config.js";
 import { DAY_START_HOUR, hashStr, isFree, mulberry32, todayStr } from "../core/logic_base.js";
-import { JOBS, TRIAL_ROOMS } from "../core/systems_text.js";
+import { JOBS } from "../core/systems_text.js";
 import { ROOM_BADGES } from "../social/room_badges.js";
 
 const doorOpts = (parts, name) => parts.find(p => p.name === name).options.length;
+// 12-22（決定 0207）：拿掉問「壹層幾間、壹隊幾人、試煉幾間」的四題，地下重造後那些數字會變、也數不到了。
 // 題目是草稿。不問結局、隱藏的東西、禁書、理智歸零會怎樣（界線第一節第 6 條）；也不問心情、姿勢、顏色、帽子有幾種：有的要解鎖才看得到，數不到
 export const DOOR_QS = [
   { id: "floors", text: "你們那邊，樓梯下面有幾層？", n: () => CELLAR.length },
-  { id: "rooms", text: "樓梯下面，壹層有幾間房？", n: () => CELLAR[0].rooms.length },
-  { id: "party", text: "最多幾個人壹起走下去？", n: () => COOP.maxPlayers },
   { id: "jobs", text: "來你們那邊的人，分成幾種職業？", n: () => JOBS.length },
   { id: "mini", text: "同壹個小遊戲，壹天做幾次就沒有靈感了？", n: () => NUM.miniPerDay },
   { id: "dawn", text: "你們幾點才算新的壹天？", n: () => DAY_START_HOUR },
@@ -26,9 +24,11 @@ export const DOOR_QS = [
   { id: "badges", text: "廳徽章壹共有幾枚？", n: () => ROOM_BADGES.length },
   { id: "quirk", text: "壹個怪癖，放著不管幾天會好？", n: () => NUM.quirkDays },
   { id: "fusion", text: "融合室壹天能融幾次？", n: () => NUM.fusionPerDay },
-  { id: "down", text: "樓梯下面的層數，加上壹隊最多幾個人，是多少？", n: () => CELLAR.length + COOP.maxPlayers },
+  { id: "skills", text: "來你們那邊的人，會的技能有幾種？", n: () => SKILLS.length },
+  { id: "dials", text: "樓梯口的星盤，壹天能試幾次？", n: () => NUM.lockDoor.tries },
   { id: "stuff", text: "抱枕的材質，比填充多幾種？", n: () => doorOpts(PILLOW_PARTS, "材質") - doorOpts(PILLOW_PARTS, "填充") },
-  { id: "trial_floor", text: "試煉房間的數量，比樓梯下面的層數多幾個？", n: () => TRIAL_ROOMS.length - CELLAR.length },
+  { id: "jobs_size", text: "職業比抱枕的大小多幾種？", n: () => JOBS.length - doorOpts(PILLOW_PARTS, "尺寸") },
+  { id: "badge_jobs", text: "廳徽章比職業多幾枚？", n: () => ROOM_BADGES.length - JOBS.length },
   { id: "up_floor", text: "工坊升級的種類，比樓梯下面的層數多幾種？", n: () => UPGRADES.length - CELLAR.length },
 ];
 // 那一週的三題。有寫就照寫的（只寫 id，或 { id, text } 換成那一週的說法）；沒有寫就照週抽，三題的答案不一樣

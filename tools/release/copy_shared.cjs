@@ -8,6 +8,7 @@ require("../content/pack/world_pack.cjs").write(); require("../content/pack/mark
 require("../content/pack/world_events_pack.cjs").write(); // 排程填的世界事件（shared/world/events.js，決定 0092） // 世界單位名單（shared/world/roster.js，W3）先跟上 content/world/units/
 require("../content/pack/map_pack.cjs").write(); // 館外地圖的點（shared/world/map_data.js）
 require("../content/pack/npc_pack.cjs").write(); // 館內 NPC 名單（shared/npc/roster.js）先跟上 content/npc/
+require("../content/pack/cellar_pack.cjs").write(); // 地下常設房（shared/cellar/scene_maps.js）先跟上 content/cellar/maps/
 require("../content/pack/givers_pack.cjs").write(); // 交代人互動資料（shared/npc/givers.js）先跟上 content/givers/
 const from = path.join(ROOT, "shared"), to = process.env.COPY_SHARED_TO || path.join(ROOT, "functions", "shared"); // COPY_SHARED_TO：測試用，複製到自己的暫存資料夾，不動真的 functions/shared/（11-21）
 fs.mkdirSync(to, { recursive: true });

@@ -64,6 +64,7 @@
     "wf": "node tools/release/wf_run.cjs",
     "emu:doc": "node tools/dev/emu/emu_doc.cjs",
     "wt": "node tools/dev/new_worktree.cjs",
+    "scene": "node tools/content/scene/scene.cjs",
     "svg": "node tools/assets/svg_preview.cjs",
     "shot": "node tools/dev/shot/shot.cjs",
     "merge:main": "node tools/release/merge_main.cjs",
