@@ -6,7 +6,7 @@
 //   node tools/content/story/read_check.cjs --script 2026-W52 .claude/試讀/W52.json                     出每週劇本的兩份題本（全週、漏看四天）
 //   node tools/content/story/read_check.cjs --script-record .claude/試讀/W52.json 3 恐怖迷=9 … 漏看玩家=9   第幾輪、分數寫回草稿，順便產生帳本用的 apply 檔
 //   node tools/content/story/read_check.cjs --day 2026-W52/d3                                           寫完今天的檔、上線前：出兩份題本（這週到今天、只有今天）
-//   node tools/content/story/read_check.cjs --day-record 2026-W52/d3 冷讀書=8 一般玩家=8 漏看玩家=8 流水帳讀者=8 不懂=帽架、牆後數數 怪事=5 輪=2    記分數到 content/story/day_reads.json（12-20 起；以前只有後三位）
+//   node tools/content/story/read_check.cjs --day-record 2026-W52/d3 冷讀書=8 一般玩家=8 漏看玩家=8 流水帳讀者=8 不懂=帽架、牆後數數 怪事=5 輪=2    （讀者派不出來：--day-record 週/dN 沒讀者=原因）記分數到 content/story/day_reads.json（12-20 起；以前只有後三位）
 // 流程在 docs/規劃/劇情/README.md「寫禁書和看懂」
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const { fixedLines } = require("../day/day_lib.cjs");
@@ -235,6 +235,9 @@ function dayReadErrors({ rows, reads, monday }) {
     const E = msg => errors.push(`${k}（${date}）上線前試讀：${msg}（流程在 content/schedule/steps.md 第三節「每天上線前試讀」）`);
     const r = (reads || {})[k];
     if (!r) { E(`還沒讀：--day ${k} 出題本，讀者讀完用 --day-record 記`); continue; }
+    const changed = () => { if (r.hash !== dayHash(dayRowsOf(rows, w, +d, date))) E("讀完以後這天的字改過了：再讀一次，用 --day-record 記"); };
+    // 讀者派不出來的那天照樣上線（翊文 12-22，決定 0210）：記原因，同一天開 Issue
+    if (r.unread) { changed(); continue; }
     const names = dayReadersFor(date);
     const miss = names.filter(n => !(typeof (r.readers || {})[n] === "number"));
     if (miss.length) { E("缺分數：" + miss.join("、")); continue; }
@@ -248,7 +251,7 @@ function dayReadErrors({ rows, reads, monday }) {
         if (r.odd > DAY_ODD_MAX + slack) E(`今天的怪事 ${r.odd} 條（同一個原因算一條），超過 ${DAY_ODD_MAX} 條：各自獨立的小異象刪掉，或讓它們看得出同一個原因，再讀一次`);
       }
     }
-    if (r.hash !== dayHash(dayRowsOf(rows, w, +d, date))) E("讀完以後這天的字改過了：再讀一次，用 --day-record 記");
+    changed();
   }
   return errors.concat(pepeErrors({ rows, monday }));
 }
@@ -387,6 +390,15 @@ function bookPacketText(week, day) {
 function dayRecord(key, pairs) {
   const { week, day } = dayKey(key), readers = {}, counts = {};
   const t = require("./player_text.cjs").load({}), date = dateOf(t.G.isoMonday, week, day), names = dayReadersFor(date);
+  const none = pairs.find(p => p.startsWith("沒讀者="));
+  if (none) {
+    const why = none.slice("沒讀者=".length).trim();
+    if (!why || pairs.length > 1) throw new Error("沒讀者=為什麼派不出來（只寫這一項；讀得到讀者就要照常記分數）");
+    const all = fs.existsSync(path.join(ROOT, DAY_READS)) ? rd(DAY_READS) : {};
+    all[`${week}/d${day}`] = { hash: dayHash(dayRowsOf(t.rows, week, day, date)), unread: why, at: t.today };
+    fs.writeFileSync(path.join(ROOT, DAY_READS), JSON.stringify(all, null, 1) + "\n");
+    return { unknown: [], game: [] };
+  }
   pairs.forEach(p => {
     const [n, v] = p.split("=");
     if (date >= DAY_V2 && n === "不懂") {
