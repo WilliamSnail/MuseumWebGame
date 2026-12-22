@@ -195,7 +195,8 @@ export function scWeekLinks(days) {
 export const scTop = (top, day) => (top || []).filter(x => x.from <= day && (!x.to || day <= x.to)).sort((a, b) => (a.from < b.from ? 1 : -1))[0] || null;
 // 木箱上這壹層能去哪。o：{ today: [房間或場景], week: [還沒找到的], base: 常設場景 }。最多三個，順序固定；今天的、這週的各只列壹個
 export function scPlaces(o) {
-  const out = [], seen = new Set(), add = (x, when) => { if (x && !seen.has(x.id)) { seen.add(x.id); out.push({ id: x.id, title: x.title, when, fresh: when !== "base" }); } };
-  add((o.today || [])[0], "today"); add((o.week || []).find(x => !seen.has(x.id)), "week"); add(o.base, "base");
+  const out = [], seen = new Set(), add = (x, when) => { if (x && !seen.has(x.id)) { seen.add(x.id); const w = x.when || when, p = { id: x.id, title: x.title, when: w, fresh: w !== "base" }; if (x.room) Object.assign(p, { room: x.room, say: x.say || "" }); out.push(p); } };
+  add((o.today || [])[0], "today"); add((o.week || []).find(x => !seen.has(x.id)), "week");
+  (o.rooms || []).slice(0, Math.max(0, SCENE_LIMIT.places - out.length - (o.base ? 1 : 0))).forEach(x => add(x, "week")); add(o.base, "base"); // rooms：每週多出來的房間、異狀、試煉（{ id, title, when, room, say }），留壹格給常設場景
   return out.slice(0, SCENE_LIMIT.places);
 }

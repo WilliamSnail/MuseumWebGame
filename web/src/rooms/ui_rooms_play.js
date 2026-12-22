@@ -21,6 +21,7 @@ import { cleanName, renameVisitor } from "../../../shared/social/visitors.js";
 import { ADDONS, P, PANELS, SCREENS, setCellarSnd, actionTick, ask, collectionItems, costText, freshMark, freshTag, go, inspHave, itemHTML, itemTitle, limitPill, lossFlow, miniLayer, persist, persistNow, placard, placeTarget, ptNode, quirkCard, rerender, sanFlow, sanShort, sanWords, showEvents, updateStatus } from "../core/ui_core.js"; import { $, $$, UI, sndFile, btn, h, icon, later, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip } from "../core/ui_strip.js";
 import { onescreenDrawer, roomHead } from "../core/ui_room.js";
 import { SOCIAL } from "../../../shared/social/gifts.js";
+import { cellarOpen } from "../../../shared/cellar/items.js";
 import { storyCellarBox } from "../panels/ui_story.js"; // 每週劇情（11-09）：本週異狀、這週多出來的地方
 
 // 選職業（每一位參觀者都一樣，第一位也是；11-08 翊文：「6 個職業自己選，再抽優缺點」，決定 0028）：
@@ -518,6 +519,7 @@ export function historyCard(x, made) {
 SCREENS.cellar = root => {
   setCellarSnd(P.cellar.run && P.cellar.run.floor ? { floor: P.cellar.run.floor, mode: "explore" } : null, "room"); // 地下的聲音照層換（11-15）
   if (P.cellar.run) { cellarRoom(root); return; }
+  if (cellarOpen()) { root.append(h("p", { class: "crate-wait" }, "點燈中…")); setTimeout(() => { if (UI.screen === "cellar") go("crate", {}, { action: false }); }, 0); return; } // 新的地下（決定 0207）：這頁只剩每週多出來的房間、試煉在用
   // 地下室改版（翊文 11-11 生的素材 web/public/cellar/，css/rooms/cellar.css）：跟新大廳同壹個總開關 NUM.ui.newLobby
   const newLobby = !!(NUM.ui && NUM.ui.newLobby);
   if (newLobby) document.body.classList.add("cellar-on"); // 石牆背景；換房間時 ui_core 的 render 會拿掉
