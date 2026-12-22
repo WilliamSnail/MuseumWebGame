@@ -79,6 +79,7 @@ const READER_BRIEF = {
     "流程規定要有的東西不評「該不該有」，只評寫法：看懂要給出答案（一般玩家和漏看玩家要答得出來），但用新的東西給：身體的感覺、接上前面留下的壹條小線，不重講前面用過的字，不用「A 就是 B」（W52 比過：不講答案的版本一般、漏看接不上；重講前面標籤的版本恐怖、文學嫌重述）；線索要放在公佈欄或書，不只房間",
     "要有佩佩克蘇魯的感受：古老、很深、在睡、大到講不出名字的秘密，館比佩佩晚到。不用每天出現佩佩，但要依附這個感受；不寫克蘇魯本人和名字",
     "克蘇魯範本（docs/規劃/劇情/克蘇魯範本.md）：只有那壹件怪不寫實、其他都寫實；很大的東西用小東西的變化帶出來，不正面描寫本體（佩佩的樣子不算本體）；關鍵碎片至少兩處、其中壹處是公佈欄或書；公文是被改變了（編號、日期比館早，多壹格空欄，簽名在不可能的地方），不是有人在遮；怪有沒有落到「你」身上；俗的東西還是用當真的口氣，好笑沒被削掉",
+    "深度（12-22）：說出這週翻掉哪一樣玩家以前就看過或親手做過的東西、讓你對佩佩多知道什麼、什麼事從此回不去；把佩佩換成別的怪物也說得通，或只是換句話講前幾週講過的事，打 6 分以下",
     "要連貫：前面出現過的人或東西不見了卻沒人提、前後矛盾、NPC 沒有新事實只是打卡、週中開的小線（不見又出現的、翻得開翻不開的、說壹半的）週末前沒下文，都要指出來",
     "每壹條意見寫：哪天、哪壹句、問題是什麼、建議怎麼改",
   ],
@@ -107,13 +108,15 @@ const scriptHash = script => crypto.createHash("sha1").update(JSON.stringify([DA
 // 標「天」的四題（2、3、4、7）要寫到哪天（d1～d7）。題目在 docs/規劃/劇情/克蘇魯範本.md 第四節
 const TEMPLATE_FROM = "2026-W53", TEMPLATE_DAY_Q = ["2", "3", "4", "7"];
 // 範本出來前已經在帳本的週：寫好 selfcheck 就刪那行（白名單要寫原因）
+// 深度三題（翊文 12-22：「我們要的「克蘇魯 佩佩」有沒有做到，我們有準則嗎」）：前七題只管寫法和氣氛，每週都過卻在重講同一件事。
+const DEPTH_FROM = "2027-W03", DEPTH_Q = ["8", "9", "10"];
 const SELFCHECK_PENDING = {}; // 還沒寫 selfcheck 先放行的週（W53 12-18 已寫，拿掉）
 function selfcheckErrors(script, week) {
   if (!(week >= TEMPLATE_FROM)) return [];
   if (SELFCHECK_PENDING[week] && !(script && script.selfcheck)) return [];
   const sc = (script && script.selfcheck) || {}, out = [];
-  const miss = ["1", "2", "3", "4", "5", "6", "7"].filter(q => !(typeof sc[q] === "string" && sc[q].trim().length >= 6));
-  if (miss.length) out.push(`script.selfcheck 要寫克蘇魯範本第四節七題的答案（每題至少壹句，寫哪天哪句），缺第 ${miss.join("、")} 題（docs/規劃/劇情/克蘇魯範本.md）`);
+  const miss = ["1", "2", "3", "4", "5", "6", "7", ...(week >= DEPTH_FROM ? DEPTH_Q : [])].filter(q => !(typeof sc[q] === "string" && sc[q].trim().length >= 6));
+  if (miss.length) out.push(`script.selfcheck 要寫克蘇魯範本第四節的答案（每題至少壹句，寫哪天哪句），缺第 ${miss.join("、")} 題（docs/規劃/劇情/克蘇魯範本.md）`);
   const noDay = TEMPLATE_DAY_Q.filter(q => !miss.includes(q) && !/d[1-7]/.test(sc[q]));
   if (noDay.length) out.push(`script.selfcheck 第 ${noDay.join("、")} 題是看天的：要寫是哪天（d1～d7）`);
   return out;
@@ -425,7 +428,7 @@ function scriptRecord(week, file, round, pairs) {
   return { errors: scriptReadErrors(s), apply: writeDraft(week, file, s) };
 }
 
-module.exports = { DAY_FLOOR_ROUND, DAY_FLOOR, DAY_FLOOR_SLACK, GAME_WORDS, gameWord, gameWordsAll, DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor, selfcheckErrors, TEMPLATE_FROM, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
+module.exports = { DAY_FLOOR_ROUND, DAY_FLOOR, DAY_FLOOR_SLACK, GAME_WORDS, gameWord, gameWordsAll, DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor, selfcheckErrors, TEMPLATE_FROM, DEPTH_FROM, DEPTH_Q, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
 if (require.main === module) {
   const argv = process.argv.slice(2), mode = argv[0];
   if (mode === "--packet") console.log("題本：" + packet(argv.slice(1)));
