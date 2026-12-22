@@ -56,6 +56,7 @@ import "../css/rooms/bank/bank_fx.css"; // 外匯（決定 0171，rooms/bank/ban
 import "../css/rooms/bank/bank_fund_say.css"; // 基金的「經理人的話」（12-07，rooms/bank/bank_fund_say.js）
 import "../css/rooms/bank/bank_planner.css"; // 理財專員阿利（12-06，rooms/bank/bank_planner.js）
 import "../css/rooms/bank/bank_copy.css"; // 跟單（決定 0169，rooms/bank/bank_copy.js）
+import "../css/rooms/bank/bank_fundpage.css"; // 基金頁籤（12-22，rooms/bank/bank_fundpage.js）
 import "../css/rooms/bank/bank_save.css";
 import "../css/rooms/bank/bank_cash.css";
 import "../css/rooms/bank/bank_stockdesk.css";
