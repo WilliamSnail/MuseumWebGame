@@ -53,6 +53,9 @@ t(() => {
   assert.ok(l.includes("atrim=start=5:end=72") && l.includes("atrim=start=72:end=75") && l.includes("acrossfade=d=3") && l.includes("I=-28"));
   assert.ok(S.buildFilter({ lufs: -20, fadeout: 5 }, 26).includes("afade=t=out:st=21:d=5"));
   assert.ok(!S.buildFilter({ lufs: -20, stereo: true }, 30).includes("mono"));
+  const g = S.buildFilter({ lufs: -20, gain: -9, stereo: true, trim: { a: 39.958, b: 80.622 } }, 240); // 只調大小：不拉平、切點不四捨五入
+  assert.ok(g.includes("volume=-9dB") && !g.includes("loudnorm") && g.includes("start=39.958:end=80.622"));
+  assert.ok(S.addToSfxFiles(SFX, { ...E, hq: true }).includes("hq: true, loop: true"));
 });
 // 真實的檔案也要能加得進去（只測字串，不寫檔）
 t(() => {

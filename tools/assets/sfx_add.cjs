@@ -11,6 +11,8 @@
 //        一般：單聲道 80 kbps、loudnorm I=-20 TP=-2
 //        --loop：照 --trim 截一段，頭尾 3 秒交叉淡化，可以接起來循環；64 kbps、I=-28
 //        --trim 起:迄  只留這一段（秒；只給「:迄」就是從頭）；--fadeout N 最後 N 秒淡出
+//        --gain -9    只整體調大小（dB），不用 loudnorm 拉平：同一首切成好幾段時用，段落之間的強弱才會留著
+//        --hq         音樂，可以到 2 MB（登記時加 hq: true）
 //        --stereo 保留雙聲道；--lufs、--kbps 自己指定；超過 800 KB 會警告（test/web/sfx_files.test.cjs 會擋）
 //   3. 在 shared/game/sfx_files.js 和 web/public/sfx/來源.md 各加一列（id 重複就報錯）。
 //   4. 原檔先複製到 .claude/交接/音效/原檔/（桌面的檔會被移走）。
@@ -62,7 +64,7 @@ function nameWithNote(name, o) {
 function addToSfxFiles(text, e) {
   const re = new RegExp('^\\s*"' + e.id.replace(/[-]/g, "\\-") + '":', "m");
   if (re.test(text)) throw new Error(`id「${e.id}」已經在 shared/game/sfx_files.js 裡了`);
-  const row = `  ${JSON.stringify(e.id)}: { name: ${JSON.stringify(e.name)}, by: ${JSON.stringify(e.by)}, url: ${JSON.stringify(e.url)},${e.loop ? " loop: true," : ""} use: ${JSON.stringify(e.use)} },\n`;
+  const row = `  ${JSON.stringify(e.id)}: { name: ${JSON.stringify(e.name)}, by: ${JSON.stringify(e.by)}, url: ${JSON.stringify(e.url)},${e.hq ? " hq: true," : ""}${e.loop ? " loop: true," : ""} use: ${JSON.stringify(e.use)} },\n`;
   const end = text.indexOf("\n};\nexport const SFX_LICENSE");
   if (end < 0) throw new Error("shared/game/sfx_files.js 的格式變了（找不到 SFX_FILES 結尾），tools/assets/sfx_add.cjs 要跟著改");
   return text.slice(0, end + 1) + row + text.slice(end + 1);
@@ -81,7 +83,7 @@ function addToSourceMd(text, e) {
 function buildFilter(o, dur) {
   const a = o.trim ? o.trim.a : 0, b = o.trim && o.trim.b !== null ? Math.min(o.trim.b, dur) : dur;
   const len = b - a;
-  const norm = `loudnorm=I=${o.lufs}:TP=-2:LRA=11`;
+  const norm = Number.isFinite(o.gain) ? `volume=${o.gain}dB` : `loudnorm=I=${o.lufs}:TP=-2:LRA=11`;
   const mono = o.stereo ? "" : "aformat=channel_layouts=mono,";
   const cut = `atrim=start=${a}:end=${b},asetpts=PTS-STARTPTS`;
   if (o.loop) {
@@ -128,7 +130,7 @@ function repoMain() { // 備份放主資料夾的 .claude（worktree 收掉原�
 }
 
 function parseArgs(argv) {
-  const o = { _: [] }, flags = new Set(["loop", "stereo", "dry"]);
+  const o = { _: [] }, flags = new Set(["loop", "stereo", "dry", "hq"]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith("--")) { const k = a.slice(2); if (flags.has(k)) o[k] = true; else { if (i + 1 >= argv.length) throw new Error("--" + k + " 後面要有值"); o[k] = argv[++i]; } }
@@ -161,7 +163,7 @@ async function main() {
   // 壓縮
   ffmpegBin();
   const loop = !!a.loop, trim = parseTrim(a.trim), fadeout = a.fadeout ? +a.fadeout : 0;
-  const opt = { loop, trim, fadeout, stereo: !!a.stereo, lufs: a.lufs !== undefined ? +a.lufs : loop ? -28 : -20 };
+  const opt = { loop, trim, fadeout, stereo: !!a.stereo, lufs: a.lufs !== undefined ? +a.lufs : loop ? -28 : -20, gain: a.gain !== undefined ? +a.gain : NaN };
   const kbps = a.kbps ? +a.kbps : loop ? 64 : 80;
   const dur = probeDuration(file), filter = buildFilter(opt, dur);
   const out = path.join(OUT_DIR, a.id + ".mp3");
@@ -170,7 +172,7 @@ async function main() {
   const r = cp.spawnSync("ffmpeg", args, { encoding: "utf8" });
   if (r.status !== 0) throw new Error("ffmpeg 失敗：" + (r.stderr || "").slice(-400));
   const kb = Math.round(fs.statSync(out).size / 1024), outDur = probeDuration(out);
-  if (kb > MAX_KB) console.warn(`警告：${a.id}.mp3 有 ${kb} KB，超過 ${MAX_KB} KB，test/web/sfx_files.test.cjs 會擋；請加 --trim 截短或 --kbps 降低`);
+  if (kb > (a.hq ? 2048 : MAX_KB)) console.warn(`警告：${a.id}.mp3 有 ${kb} KB，超過 ${a.hq ? 2048 : MAX_KB} KB，test/web/sfx_files.test.cjs 會擋；請加 --trim 截短或 --kbps 降低`);
 
   // 備份原檔
   const bak = path.join(repoMain(), ".claude", "交接", "音效", "原檔");
@@ -179,7 +181,7 @@ async function main() {
   if (!fs.existsSync(bakFile)) fs.copyFileSync(file, bakFile);
 
   // 登記
-  const e = { id: a.id, name: nameWithNote(name, opt), by, url, loop, use: a.use };
+  const e = { id: a.id, name: nameWithNote(name, opt), by, url, loop, hq: !!a.hq, use: a.use };
   fs.writeFileSync(SFX_JS, addToSfxFiles(fs.readFileSync(SFX_JS, "utf8"), e));
   fs.writeFileSync(SRC_MD, addToSourceMd(fs.readFileSync(SRC_MD, "utf8"), e));
 
