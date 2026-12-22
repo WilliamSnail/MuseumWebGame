@@ -7,6 +7,7 @@
 //   story：{ plain: 這週到底在講什麼（白話三四句，連謎底都寫）, who: [{ name, means }], hide: [還不能寫破的事＋哪天才說] }
 //   dN.because：今天為什麼會發生（接昨天的哪件事）
 const fs = require("fs"), path = require("path");
+const { outsideOf } = require("../story/event_check.cjs");
 const { dayLines } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const { carryPart, SELF_CHECK, ticRowsFor } = require("./carry.cjs");
@@ -90,6 +91,7 @@ function briefText({ ledger, G, date, p, ticRows = [], reads = {}, due = "" }) {
     asList(sc.add).forEach(m => B(`    ${m.where}：${m.text}　（定稿後補的，也要原樣放：${m.why}）`));
     asList(sc.san).forEach(m => B(`    理智（${m.where}）：${m.spec}　${m.why || ""}`));
     if (sc.free) freeLines(sc.free).forEach((t, i) => B(i ? `    ${t}` : `  你補的：${t}`));
+    outsideOf(ledger, p.week, d).forEach(e => B(`  館外今天（原樣放在${e.where || "公佈欄"}；不解釋為什麼）：${e.see || e.what}${e.understood ? `　讀懂：${e.understood}` : ""}${e.line ? `　地圖 ${e.spot} 換一句（content/map/館外.json 的 more；那天才亮的新點寫在 line）：${e.line}` : ""}`));
     if (n === 3 && x.relic) B(`  館藏日：${x.relic}`);
     if (script.choice && asList(sc.must).some(m => m && m.where === "讀懂")) B(`  收尾的選擇（原樣放進 understand 的 choice）：${JSON.stringify(script.choice)}`);
   } else B("  ★今天沒有劇本：不要自己寫，照 steps.md 第五節。");

@@ -1,7 +1,9 @@
 // 劇情大事表：讓週表、劇本、每天的字講同一件事，下一週接得上上一週（12-22 劇情審查：週表停在舊版、換順序以後因果斷掉）
+//   npm run story:events -- --outside   只印館外那條線
 //   npm run story:events     照日期印出大事（改週表、寫新劇本、討論骨架前先看這個，不要照交接檔寫）
 // 表在帳本 main.core.events：[{ id, what, week: "2027-W06", day: "d1", needs: [id], words: ["畫面上的原句"] }]
 // 週表 main.core.arc.weeks 那一列用 does: [id] 寫「這週發生哪幾件」。
+// 館外的事也在同一張表，多寫 spot（地圖點，world.mapPlan 的 id）、see（公佈欄寫的字）、line（地圖上那個點換成的一句，36 字內）、understood（有才寫）：自己一條線，每週至少一件，而且要寫因為館裡哪一件、因為館外上一件（翊文 12-22：「館外的事情也要自己追蹤的骨架」）
 "use strict";
 const fs = require("fs"), path = require("path");
 const { readDays } = require("../day/registry_check.cjs");
@@ -9,6 +11,8 @@ const ROOT = path.join(__dirname, "..", "..", "..");
 
 // 這週起，有劇本的週一定要有大事，而且要靠上一週的某一件（更早的已經定稿，不補）
 const CHAIN_FROM = "2027-W06";
+// 這週起館外每週至少一件
+const OUT_FROM = "2027-W01";
 const WEEK = /^\d{4}-W\d{2}$/;
 const squash = s => String(s).replace(/\[\[([^|\]]+)\|[^\]]*\]\]/g, "$1").replace(/\s+/g, "");
 
@@ -24,8 +28,18 @@ function prevWeek(w) {
   const t = monday(y, n) - 7 * 864e5 + 3 * 864e5, year = new Date(t).getUTCFullYear();
   return `${year}-W${String(Math.floor((t - monday(year, 1)) / (7 * 864e5)) + 1).padStart(2, "0")}`;
 }
+// 那件事是幾月幾日
+const dateOf = e => { const jan4 = Date.UTC(Number(e.week.slice(0, 4)), 0, 4); return new Date(jan4 - ((new Date(jan4).getUTCDay() + 6) % 7) * 864e5 + ((Number(e.week.slice(6)) - 1) * 7 + Number((e.day || "d1").slice(1)) - 1) * 864e5).toISOString().slice(0, 10); };
 const at = e => `${e.week} ${e.day || "d1"}`;
 const arcRows = L => Object.values((L.main && L.main.core && L.main.core.arc && L.main.core.arc.weeks) || {});
+
+// 館外的大事寫到那天，地圖上那個點也要換成新的一句（翊文 12-22：「地圖的揭露和其他怎麼連結也重新規劃一下」）
+function mapLineErrors(L, days, spots) {
+  return ((L.main && L.main.core && L.main.core.events) || []).filter(e => e && e.spot && e.line && e.week >= OUT_FROM && days[at(e)]).flatMap(e => {
+    const s = (spots || []).find(x => x && x.id === e.spot), day = dateOf(e);
+    return s && [s, ...(s.more || [])].some(m => m.from === day && m.line === e.line) ? [] : [`main.core.events[${e.id}]：${day} 已經寫了，content/map/館外.json 的 ${e.spot} 還沒換句子（more 加 { "from": "${day}", "line": "${e.line}" }；那天才亮的新點就寫在 line）`];
+  });
+}
 
 // days：{ "2027-W01 d1": "那天玩家看到的全部字" }（registry_check.readDays）
 function eventErrors(L, days) {
@@ -54,6 +68,19 @@ function eventErrors(L, days) {
     if (early) E(w, `「${e.what}」排在 ${at(e)}，可是 ${early} 就寫出來了`);
     else if (days[at(e)] && !words.some(x => squash(days[at(e)]).includes(x))) E(w, `${at(e)} 的字裡沒有 words 任何一句：劇本改了，大事表沒跟著改`);
   }
+  // 館外：自己一條線，也要接著館裡
+  const plan = new Map(((L.world && L.world.mapPlan && L.world.mapPlan.list) || []).map(p => [p.id, p])), outside = good.filter(e => e.spot).sort((a, b) => at(a).localeCompare(at(b)));
+  outside.forEach((e, i) => {
+    const w = `main.core.events[${e.id}]`, needs = (e.needs || []).map(n => byId.get(n)).filter(Boolean), p = plan.get(e.spot);
+    if (!p) E(w, `spot「${e.spot}」不在 world.mapPlan`);
+    else if (p.date > dateOf(e)) E(w, `發生在「${p.name}」，可是地圖 ${p.date} 才有這個點`);
+    if (e.week < OUT_FROM) return;
+    if (!needs.some(n => !n.spot)) E(w, `館外「${e.what}」沒有接到館裡的任何一件（needs 加館裡的大事）`);
+    if (i && !needs.some(n => n.spot)) E(w, `館外「${e.what}」沒有接到館外的上一件（needs 加館外的大事）`);
+  });
+  const outWeeks = new Set(outside.map(e => e.week));
+  if (outside.length) [...new Set(good.map(e => e.week))].filter(w => w >= OUT_FROM && !outWeeks.has(w)).sort().forEach(w => E(w, "這週館外沒有事（大事表加一件有 spot 的）"));
+
   // 週表寫的週和大事表要一樣
   const claimed = new Map();
   for (const row of arcRows(L)) for (const id of row.does || []) {
@@ -69,23 +96,29 @@ function eventErrors(L, days) {
     if (!mine.length) { E(wk, "寫了劇本，大事表沒有這週的事（main.core.events）"); continue; }
     mine.filter(e => !claimed.has(e.id)).forEach(e => E(wk, `週表沒寫「${e.what}」（arc 那一列的 does 加 ${e.id}）`));
     const before = prevWeek(wk);
-    if (!mine.some(e => (e.needs || []).some(n => byId.has(n) && byId.get(n).week === before))) E(wk, `沒有一件事是靠 ${before} 的事才發生的：兩週對調也不會壞。在大事的 needs 寫上週哪一件引出它；寫不出來就改劇情`);
+    if (!mine.some(e => !e.spot && (e.needs || []).some(n => byId.has(n) && !byId.get(n).spot && byId.get(n).week === before))) E(wk, `沒有一件事是靠 ${before} 的事才發生的：兩週對調也不會壞。在大事的 needs 寫上週哪一件引出它；寫不出來就改劇情`);
   }
   return errors;
 }
 
 const load = root => JSON.parse(fs.readFileSync(path.join(root, "content", "story", "帳本.json"), "utf8"));
-const checkAll = (root = ROOT) => { const L = load(root); return eventErrors(L, readDays(path.join(root, "content", "weeks"), L)); };
+const checkAll = (root = ROOT) => {
+  const L = load(root), days = readDays(path.join(root, "content", "weeks"), L);
+  return [...eventErrors(L, days), ...mapLineErrors(L, days, JSON.parse(fs.readFileSync(path.join(root, "content", "map", "館外.json"), "utf8")).spots)];
+};
 
-function timeline(L) {
+// 某一週（或某一天）的館外：給週計畫和「今天寫這張」用
+const outsideOf = (L, week, day) => ((((L || {}).main || {}).core || {}).events || []).filter(e => e && e.spot && e.week === week && (!day || (e.day || "d1") === day));
+
+function timeline(L, onlyOut) {
   const list = [...((L.main.core.events) || [])].sort((a, b) => at(a).localeCompare(at(b)));
   const name = id => (list.find(e => e.id === id) || { what: id }).what;
-  return list.map(e => `${at(e)}　${e.what}${(e.needs || []).length ? `　← 因為：${e.needs.map(name).join("、")}` : ""}`);
+  return list.filter(e => !onlyOut || e.spot).map(e => `${at(e)}　${e.spot ? "〔館外〕" : ""}${e.what}${(e.needs || []).length ? `　← 因為：${e.needs.map(name).join("、")}` : ""}`);
 }
 
-module.exports = { CHAIN_FROM, arcWeek, prevWeek, eventErrors, checkAll, timeline };
+module.exports = { CHAIN_FROM, OUT_FROM, dateOf, outsideOf, arcWeek, prevWeek, eventErrors, mapLineErrors, checkAll, timeline };
 if (require.main === module) {
-  const L = load(ROOT), lines = timeline(L), errors = checkAll();
+  const L = load(ROOT), lines = timeline(L, process.argv.includes("--outside")), errors = checkAll();
   console.log(lines.length ? lines.join("\n") : "大事表是空的（帳本 main.core.events）。");
   errors.forEach(x => console.log("✗ " + x));
   process.exit(errors.length ? 1 : 0);

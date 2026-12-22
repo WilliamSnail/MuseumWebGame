@@ -3,12 +3,13 @@
 //   順序：故事和看懂照 main.core.arc；收線、去處、理智檢定照 extend.weeks；週三館藏照 main.core.relics；trunk 只剩初代方向
 "use strict";
 const fs = require("fs"), path = require("path");
+const { outsideOf } = require("./event_check.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const list = v => (Array.isArray(v) ? v : []);
 
-// 藍圖用「W52」這種短寫，只蓋 2026-W51～2027-W09
+// 藍圖用「W52」這種短寫，只蓋 2026-W51～2027-W10
 function shortKey(week) {
-  if (week < "2026-W51" || week > "2027-W09") return "";
+  if (week < "2026-W51" || week > "2027-W10") return "";
   return week.slice(5);
 }
 
@@ -28,7 +29,9 @@ function weekPlan(ledger, week) {
     if (!scripted) lines.push(`  看懂（草稿）：${story["看懂"]}`);
     if (!scripted && core.arc["規矩"]) lines.push(`  規矩：${core.arc["規矩"]}`);
   }
-  if (out) lines.push(`  城裡：${out["事"]}（地圖：${out["地圖"]}）`);
+  const outs = outsideOf(L, week);
+  if (outs.length) outs.forEach(e => lines.push(`  館外 ${e.day}：${e.see || e.what}`));
+  else if (out) lines.push(`  城裡：${out["事"]}（地圖：${out["地圖"]}）`);
   if (relic) lines.push(`  週三館藏：〈${relic.title}〉｜${relic.step}（${relic["走到哪"]}）｜掛在：${relic["掛在哪"]}｜物證：${relic["物證"]}｜文化部：${relic["文化部"]}`);
   if (draft) lines.push(`  館藏樣稿：${list(draft["樣稿"]).join(" ／ ")}`);
   if (step) lines.push(`  初代方向：${step["初代方向"]}`);

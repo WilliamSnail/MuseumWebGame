@@ -3,12 +3,12 @@
 // 改了就跑 node tools/content/pack/map_pack.cjs；npm test 會檢查有沒有跟上（test/web/map.test.cjs）。copy_shared.cjs 也會順手跑。
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..", "..");
-const KEEP = ["id", "name", "layer", "from", "x", "y", "icon", "line", "npc", "need"]; // source 是給審的人看的，不進遊戲
+const KEEP = ["id", "name", "layer", "from", "x", "y", "icon", "line", "npc", "need", "more"]; // source 是給審的人看的，不進遊戲
 function spots(file = path.join(ROOT, "content", "map", "館外.json")) {
   if (!fs.existsSync(file)) return [];
   let o; try { o = JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { console.error("地圖：讀不出來", e.message); return []; }
   const list = o && Array.isArray(o.spots) ? o.spots : [];
-  return list.filter(s => s && typeof s.id === "string").map(s => { const r = {}; KEEP.forEach(k => { if (s[k] !== undefined) r[k] = s[k]; }); return r; }).sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : a.id < b.id ? -1 : 1));
+  return list.filter(s => s && typeof s.id === "string").map(s => { const r = {}; KEEP.forEach(k => { if (s[k] !== undefined) r[k] = s[k]; }); if (Array.isArray(r.more)) r.more = r.more.map(m => ({ from: m.from, line: m.line })); return r; }).sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : a.id < b.id ? -1 : 1));
 }
 const HEAD = "// tools/content/pack/map_pack.cjs 產生的，不要改（改 content/map/館外.json，再跑 node tools/content/pack/map_pack.cjs）。\n// 館外地圖的點（揭露當天才寫進去）：規則在 shared/world/map.js，畫面在 web/src/rooms/ui_map.js。\n";
 const source = list => HEAD + "export const MAP_SPOTS = " + JSON.stringify(list).replace(/\},\{/g, "},\n{") + ";\n";

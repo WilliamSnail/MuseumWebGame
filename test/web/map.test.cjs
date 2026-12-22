@@ -34,6 +34,14 @@ eq(G.mapSpots("2027-01-01", { clues: { "c-x": "2026-12-30" } }, S).every(s => s.
 eq(G.mapSpots("2026-11-16", null, S).map(s => s.lit), [false, true], "P 是 null");
 eq(G.mapSpots("2026-11-16", { clues: [] }, S).map(s => s.lit), [false, true], "clues 是陣列");
 eq(G.mapSpots("2026-11-16", {}, [null, { id: "x" }, { id: "y", from: 5 }]).length, 0, "壞的點略過");
+// 5b. 點會換句子：日期到了才換，舊的留著
+{
+  const M = [{ id: "m-m", from: "2027-01-04", line: "甲", more: [{ from: "2027-01-13", line: "乙" }, { from: "2027-02-01", line: "丙" }] }];
+  const at = d => { const s = G.mapSpots(d, {}, M)[0]; return [s.line, s.changed, s.old.map(o => o.line), "more" in s]; };
+  eq(at("2027-01-05"), ["甲", "2027-01-04", [], false], "還沒換");
+  eq(at("2027-01-13"), ["乙", "2027-01-13", ["甲"], false], "換了壹次");
+  eq(at("2027-03-01"), ["丙", "2027-02-01", ["乙", "甲"], false], "換了兩次，新的在前");
+}
 // 6. 頁籤數字、透明片
 eq(G.mapCounts("2026-11-16", { clues: {} }, S), [2, 1], "頁籤：2 個點、1 個還沒亮字");
 eq(G.mapLayersOn(G.mapSpots("2026-11-16", {}, S)), ["L1"], "第壹段只有 L1");
