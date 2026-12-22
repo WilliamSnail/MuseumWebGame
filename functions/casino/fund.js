@@ -33,7 +33,7 @@ export function fundMerge(copy, ctx, navs) {
   const v = casFundView(ctx.w, ctx.house, uid => (navs && navs[uid]) || 0);
   copy.holds = v.holds; copy.cfg.fund = v.fund;
   copy.lv = casFundLvView(ctx.w); copy.cfg.lv = casFundLvCfg();
-  if (copy.lead && v.fundLead) copy.lead = Object.assign(copy.lead, v.fundLead, { name: casFundName(ctx.nick), short: casFundShort(ctx.nick) });
+  if (copy.lead && v.fundLead) copy.lead = Object.assign(copy.lead, { navs: copy.lead.nav }, v.fundLead, { /* nav 換成現在的淨值（數字），淨值線留在 navs（12-22：自己的基金原本畫不出線） */ name: casFundName(ctx.nick), short: casFundShort(ctx.nick) });
   if (copy.lead) copy.lead.say = casSayView(casCopyFix(ctx.w).lead); // 經理人的話（自己的：沒寫也有，畫輸入框用）
   for (const h of v.holds) { // 舊畫面還在看 follows：基金持有也畫成壹列（錢都在基金裡，所以 chips 0、倍數 1）
     if (copy.follows.some(f => f.uid === h.uid)) continue;

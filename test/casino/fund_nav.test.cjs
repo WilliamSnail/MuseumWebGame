@@ -79,5 +79,14 @@ T("公開快照有 fund 旗標（copyRun 看這個每分鐘碰一次）", G => {
   assert.strictEqual(G.casCopySnap(a.lead, a.house, "Y", D).fund, 0);
   assert.strictEqual(G.casCopySnap(b.lead, b.house, "Y", D).fund, 1);
 });
+T("自己的基金：現在的淨值是數字，淨值線留在 navs（基金頁畫線用，12-22）", G => {
+  const fs = require("fs"), path = require("path"), s = world(G, true);
+  const src = fs.readFileSync(path.join(__dirname, "../../functions/casino/fund.js"), "utf8").replace(/^import .*$/gm, "").replace(/^export /gm, "");
+  const fundView = new Function("G", `with (G) { ${src}; return fundView; }`)(G);
+  s.L.hist = [[D, 1], [D2, 1.04]];
+  const lead = fundView({ w: s.lead, house: s.house, day: D2 }, {}).lead;
+  assert.strictEqual(typeof lead.nav, "number");
+  assert.ok(Array.isArray(lead.navs) && lead.navs.length >= 2, JSON.stringify(lead.navs));
+});
 console.log(`casino_fund_nav.test：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
