@@ -1,4 +1,4 @@
-# B4 地上的紙：一張圖 2×2 格，四種紙，去背。用法：python -I papers.py 輸出.webp wet|dry
+# B4 地上的紙：一張圖 2×2 格，四種紙，去背。用法：python -I tools/assets/cellar_papers.py 輸出.webp wet|dry
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
