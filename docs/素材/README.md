@@ -27,7 +27,7 @@
 `web/public/sfx/`，清單在 `shared/game/sfx_files.js`。
 
 <!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->
-共 424 個成品，424 個有標註說明（沒標註的在最下面「待標註」）。
+共 425 個成品，425 個有標註說明（沒標註的在最下面「待標註」）。
 
 ### 框和邊條
 
@@ -72,6 +72,7 @@
 |---|---|---|---|---|---|
 | `cellar_board/crate-side.webp` | 256×256 | 木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來 | 木箱、櫃子、台子的側面；外框轉 90 度就是直的 | rooms/cellar/board_view.js | kit/wood-fill 加工（12-22） |
 | `cellar_board/frame-wood.webp` | 256×64 | 木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來 | 木箱、櫃子、台子的側面；外框轉 90 度就是直的 | css/rooms/crate.css、css/rooms/crate_home.css、rooms/cellar/board_view.js | kit/wood-fill 加工（12-22） |
+| `cellar_board/litter-4.webp` | 512×512 | 地下 B4 地上泡過水的紙，去背，2×2 格四種：單張、兩張疊、撕角、摺過 | 散在 B4 棋盤的地上（board_view.js 的 litter） | rooms/cellar/board_view.js | tools/assets/cellar_papers.py 畫的（12-22） |
 | `cellar_fight/map-b1.webp` | 512×512 | 地下各層的材質：B1 舊木板 | 地板、木頭的面；地下選路的底 | css/rooms/route.css、rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
 | `cellar_fight/map-b2.webp` | 512×512 | 地下各層的材質：B2 碎石板 | 地板、石牆；地下選路的底 | css/rooms/crate.css、css/rooms/route.css、rooms/cellar/board_view.js | assets/cellar2 1-1、1-4（41f45c13） |
 | `cellar_fight/map-b3.webp` | 512×512 | 地下各層的材質：B3 綠色花紋壁紙 | 牆（是壁紙，不要當地板）；地下選路的底 | css/rooms/route.css、rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
