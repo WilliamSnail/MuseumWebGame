@@ -234,14 +234,14 @@ export function createFirebaseNet(opts = {}) {
   }
 
   // ── 在線名單（Realtime Database 的 /status） ──
-  let offs = [], lastInput = Date.now(), awayTimer = null, wasAway = false, winHooked = false, baseline = true;
+  let offs = [], lastInput = Date.now(), awayTimer = null, wasAway = false, winHooked = false, baseline = true, leaving = false;
   const statusRef = () => ref(rtdb, `status/${me.id}`);
   function statusNow() {
     const away = Date.now() - lastInput > AWAY_MS;
     return { state: me.invisible ? "offline" : away ? "away" : "online", room: room && ROOM_RE.test(room) ? room : "title", nick: [...me.nick].slice(0, 12).join(""), at: rtdbNow() };
   }
   function writeStatus() { if (me && rtdb && wanted) set(statusRef(), statusNow()).catch(() => {}); }
-  async function goOffline() { if (me && rtdb) { try { await set(statusRef(), { state: "offline", room: room && ROOM_RE.test(room) ? room : "title", nick: me.nick, at: rtdbNow() }); } catch (e) { /* 已經斷了 */ } } }
+  async function goOffline() { leaving = true; if (me && rtdb) { try { await set(statusRef(), { state: "offline", room: room && ROOM_RE.test(room) ? room : "title", nick: me.nick, at: rtdbNow() }); } catch (e) { /* 已經斷了 */ } } }
   const rosterNow = () => Object.entries(statusRaw || {}).map(([id, s]) => ({ id, nick: s.nick || "館友", status: s.state || "offline", room: s.room || null, lastSeen: s.at ? new Date(s.at).toISOString() : null, me: id === me.id, title: Object.prototype.hasOwnProperty.call(titles, id) ? titles[id] : null }));
   function setRoster(list) {
     if (!baseline) {
@@ -258,7 +258,7 @@ export function createFirebaseNet(opts = {}) {
     emit("roster", list);
   }
   function connect() {
-    wanted = true;
+    wanted = true; leaving = false;
     hookWindow();
     if (!me || offs.length) return;
     setState("connecting");
@@ -273,6 +273,8 @@ export function createFirebaseNet(opts = {}) {
     }));
     offs.push(onValue(ref(rtdb, "status"), snap => {
       statusRaw = snap.val() || {};
+      // 在線狀態一個帳號只有一格：同一個帳號的舊連線（另一個分頁、手機換網路）斷掉時會把它寫成離線。自己還連著就寫回去，不然隊友以為你斷線、把你移出隊伍
+      const own = me && statusRaw[me.id]; if (own && own.state === "offline" && state === "online" && !leaving && !me.invisible) writeStatus();
       setRoster(rosterNow());
     }, () => setState("retrying")));
     // 稱號：Functions 寫、館友讀。讀不到（規則還沒放、斷線）就當大家都沒有稱號，不影響連線狀態

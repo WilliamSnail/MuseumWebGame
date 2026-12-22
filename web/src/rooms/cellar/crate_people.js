@@ -32,7 +32,7 @@ export function makePeople(o) {
   function join(id) {
     if (!id || id === pid) return; drop(); pid = id;
     offs.push(NET.watch(`parties/${id}`, v => {
-      const p = v ? fixParty(v) : null, was = party && party.phase; if (!p || !p.members[me()]) { if (party) note("隊伍解散了。"); drop(); change(); return; }
+      const p = v ? fixParty(v) : null, was = party && party.phase; if (!p || !p.members[me()]) { const out = was === "running"; if (party) note(out ? "你離線太久，隊伍先走了。" : "隊伍解散了。", out ? "bad" : undefined); drop(); change(); if (out && !dead && o.onOut) o.onOut(); return; } // 走到一半被移出：場景要收掉，不然還以為自己在裡面
       party = p; if (p.phase === "running") listen(); if (p.phase === "lobby" && was === "done") stopRun(); change();
     }));
   }
