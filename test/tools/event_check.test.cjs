@@ -38,6 +38,23 @@ T("新的週要靠上一週的事；定稿的週不查", () => {
   assert.ok(run(ledger([a, ev("b", "2027-W06", "d1", { needs: ["a"] })], [], ["2027-W06"])).includes("週表沒寫"));
   assert.strictEqual(run(ledger([], [], ["2027-W01"])), "");
 });
+T("館外：要接館裡、要接館外上一件、每週至少一件、地圖要先有那個點", () => {
+  const mk = (evs) => { const L = ledger(evs); L.world = { mapPlan: { list: [{ id: "m-port", name: "港", date: "2026-12-28" }, { id: "m-late", name: "晚", date: "2027-03-01" }] } }; return run(L); };
+  const a = ev("a", "2027-W01", "d1"), o1 = ev("o1", "2027-W01", "d2", { spot: "m-port", needs: ["a"] });
+  assert.strictEqual(mk([a, o1]), "");
+  assert.ok(mk([a, ev("o1", "2027-W01", "d2", { spot: "m-port" })]).includes("沒有接到館裡"));
+  assert.ok(mk([a, o1, ev("o2", "2027-W01", "d3", { spot: "m-port", needs: ["a"] })]).includes("沒有接到館外的上一件"));
+  assert.ok(mk([a, o1, ev("b", "2027-W02", "d1", { needs: ["a"] })]).includes("這週館外沒有事"));
+  assert.ok(mk([a, ev("o1", "2027-W01", "d2", { spot: "m-late", needs: ["a"] })]).includes("才有這個點"));
+  assert.ok(mk([a, ev("o1", "2027-W01", "d2", { spot: "m-x", needs: ["a"] })]).includes("不在 world.mapPlan"));
+  assert.strictEqual(C.dateOf(ev("x", "2027-W05", "d5")), "2027-02-05");
+});
+T("館外寫到那天，地圖的點要換句子", () => {
+  const L = ledger([ev("o1", "2027-W02", "d3", { spot: "m-port", line: "新的一句" })]), S = more => [{ id: "m-port", from: "2026-12-28", line: "舊", more }];
+  assert.strictEqual(C.mapLineErrors(L, {}, S()).length, 0);
+  assert.strictEqual(C.mapLineErrors(L, { "2027-W02 d3": "x" }, S()).length, 1);
+  assert.strictEqual(C.mapLineErrors(L, { "2027-W02 d3": "x" }, S([{ from: "2027-01-13", line: "新的一句" }])).length, 0);
+});
 T("現在的帳本是綠的", () => assert.deepStrictEqual(C.checkAll(), []));
 console.log(`event_check: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
