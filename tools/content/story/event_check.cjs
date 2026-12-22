@@ -1,5 +1,5 @@
 // 劇情大事表：讓週表、劇本、每天的字講同一件事，下一週接得上上一週（12-22 劇情審查：週表停在舊版、換順序以後因果斷掉）
-//   npm run story:events -- --outside   只印館外那條線
+//   npm run story:events -- --outside   只印館外那條線；-- --text 印館外全文（給讀者看，含謎底，不要貼到公開的地方）
 //   npm run story:events     照日期印出大事（改週表、寫新劇本、討論骨架前先看這個，不要照交接檔寫）
 // 表在帳本 main.core.events：[{ id, what, week: "2027-W06", day: "d1", needs: [id], words: ["畫面上的原句"] }]
 // 週表 main.core.arc.weeks 那一列用 does: [id] 寫「這週發生哪幾件」。
@@ -113,14 +113,18 @@ const checkAll = (root = ROOT) => {
 // 某一週（或某一天）的館外：給週計畫和「今天寫這張」用
 const outsideOf = (L, week, day) => ((((L || {}).main || {}).core || {}).events || []).filter(e => e && e.spot && e.week === week && (!day || (e.day || "d1") === day));
 
+// 館外全文：給讀者和審查看，不用另外抄一份稿子
+const outsideText = L => (L.main.core.events || []).filter(e => e.spot && e.see).sort((a, b) => at(a).localeCompare(at(b))).map(e => `━━ ${dateOf(e)}　${e.title || ""}\n${e.see}${e.understood ? `\n看懂：「${e.understood}」` : ""}`).join("\n\n");
+
 function timeline(L, onlyOut) {
   const list = [...((L.main.core.events) || [])].sort((a, b) => at(a).localeCompare(at(b)));
   const name = id => (list.find(e => e.id === id) || { what: id }).what;
   return list.filter(e => !onlyOut || e.spot).map(e => `${at(e)}　${e.spot ? "〔館外〕" : ""}${e.what}${(e.needs || []).length ? `　← 因為：${e.needs.map(name).join("、")}` : ""}`);
 }
 
-module.exports = { CHAIN_FROM, OUT_FROM, dateOf, outsideOf, arcWeek, prevWeek, eventErrors, mapLineErrors, checkAll, timeline };
+module.exports = { CHAIN_FROM, OUT_FROM, dateOf, outsideOf, arcWeek, prevWeek, eventErrors, mapLineErrors, checkAll, timeline, outsideText };
 if (require.main === module) {
+  if (process.argv.includes("--text")) { console.log(outsideText(load(ROOT))); process.exit(0); }
   const L = load(ROOT), lines = timeline(L, process.argv.includes("--outside")), errors = checkAll();
   console.log(lines.length ? lines.join("\n") : "大事表是空的（帳本 main.core.events）。");
   errors.forEach(x => console.log("✗ " + x));
