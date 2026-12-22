@@ -7,7 +7,8 @@
 import { AmbientLight, BufferAttribute, BufferGeometry, DirectionalLight, DoubleSide, EdgesGeometry, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, Points, PointsMaterial, Quaternion, Scene, Vector3 } from "three";
 import { bdTile } from "../../../../shared/cellar/board.js";
 import { makeHits } from "./board_hits.js";
-import { canvasOf, dotTex, easeOut, freeAll, linear, loadImg, seeded, texOf } from "./gl_kit.js";
+import { ITEM_ART } from "./board_icons.js";
+import { canvasOf, dotTex, easeOut, freeAll, linear, loadImg, paperCanvas, seeded, standee, texOf } from "./gl_kit.js";
 
 // 現成的特效圖：幾格、多大、演幾秒、離地多高
 const SHEETS = {
@@ -42,6 +43,17 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
   const dir = (a, b) => { const p = posOf(a), q = posOf(b), x = q.x - p.x, z = q.z - p.z, l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
   const pop = (id, text, cls) => { const g = piece(id); if (g && on.pop) on.pop(text, view.at(0, 0, g.userData.k * 0.95, g.position), cls); };
 
+  // 道具：水桶、小夜燈丟過去；熱可可、小抄、舊傘在那隻身上亮壹下
+  async function useItem(e) {
+    on.snd && on.snd("item");
+    if (e.x != null) {
+      const a = ITEM_ART[e.item], img = await loadImg("/" + a[0]), t = texOf(paperCanvas(img, { i: a[1], n: a[2] })), m = standee(t, 0.62, { glow: 0.5 }), p = posOf(e.id), q = view.spot(e.x, e.y); m.rotation.x = -0.42; m.castShadow = false; view.props.add(m);
+      await st.run(0.42, (k, x) => { m.position.set(p.x + (q.x - p.x) * x, p.y + 0.6 + (q.y - p.y - 0.3) * x + hop(x) * 1.1, p.z + (q.z - p.z) * x); if (e.item === "bucket") m.rotation.z = -2.4 * x; }, linear); freeAll(m);
+      if (e.item === "bucket") { on.snd && on.snd("wet"); view.rebuild(); ring(q, 1); await burst(q, { n: 34, color: "#bfeaf7", up: 3.2, speed: 2, size: 0.13, sec: 0.6 }); }
+      else { on.snd && on.snd("lampOn"); view.moreLamps(); view.sync({ reach: false }); view.hush(); await sheet("brave", q, 0.9); } return;
+    }
+    const id = e.to || e.id; if (e.item === "cocoa") { on.snd && on.snd("cocoa"); pop(id, "體力 ＋" + e.n, "good"); await sheet("calm", posOf(id)); } else if (e.item === "crib") { pop(id, "下次 ＋30%", "gold"); await sheet("see", posOf(id), 0.9); } else if (e.item === "umbrella") { on.snd && on.snd("block"); pop(id, "擋著了", "good"); await sheet("guard", posOf(id)); }
+  }
   // from：剛剛出手的是從哪裡來的，被打到的往反方向退
   async function play(ev, s) {
     view.set(s); const later = []; let n = 0, from = null; const nm = id => (s.units.find(u => u.id === id) || {}).name || "";
@@ -75,6 +87,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "give") { on.snd && on.snd("give"); const [dx, dz] = dir(e.id, e.to); await lunge(e.id, dx, dz, 0.3, 0.26); pop(e.to, "接住了", "good"); }
       else if (e.t === "drop") { pop(e.id, "掉在地上", "us"); await HOLD(160); }
       else if (e.t === "used") { const [dx, dz] = dir(e.id, e.to); on.snd && on.snd("stamp"); await lunge(e.id, dx, dz, 0.4, 0.3); view.face && view.face(e.to, 2); await sheet("stamp", posOf(e.to), 1.3); }
+      else if (e.t === "item") await useItem(e);
       else if (e.t === "dark") { on.banner && on.banner("燈暗了壹點", "bad"); await st.run(0.5, x => view.dimTo(1 - 0.35 * x)); view.light(); }
       else if (e.t === "roll") { if (on.roll) await on.roll(e); }
     }

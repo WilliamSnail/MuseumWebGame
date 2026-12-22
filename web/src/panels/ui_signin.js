@@ -18,6 +18,7 @@ import { HOLIDAY_YEARS, funDaysOf, holidayOf, holidaysOn, nextHoliday } from "..
 import { cycleReward, weekRewardText, limitedInfo, limitedCount, makeupCheck, makeupDays, ownsLimited, signIn, signMakeup, signPreview, signedOn, signinMonth, signinState, stockOf, useTarget, wearDeco, weekProgress, wornDeco } from "../../../shared/social/signin.js";
 import { stampHow } from "../../../shared/story/core.js";
 import { storyState } from "../../../shared/story/state.js";
+import { cellarOpen, pocketName } from "../../../shared/cellar/items.js";
 import { casNum } from "../../../shared/casino/core.js";
 import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, realTodayStr, sanSpecFor } from "../../../shared/core/logic.js";
 import { ART } from "../core/art.js";
@@ -75,6 +76,7 @@ const useBtn = (id, close) => btn([SIGNIN_TEXT.useNow, " ", h("span", { "aria-hi
 function gainRow(g, close) {
   if (g.kind === "insp") return h("li", { class: "sg-gain" }, icon("sparkle"), h("span", null, `靈感 +${g.n}`));
   if (g.kind === "mood") return h("li", { class: "sg-gain" }, icon("heart"), h("span", null, `心情 +${g.n}`));
+  if (g.kind === "pocket") return h("li", { class: "sg-gain" }, icon("bag"), h("span", null, `${pocketName(g.id)} ×${g.n}（地下用）`)); // 地下的道具（決定 0208）
   const it = limitedInfo(g.id);
   const note2 = g.dup ? h("span", { class: "sg-item-note" }, `${SIGNIN_TEXT.dup} +${g.insp}`) : g.n ? h("span", { class: "sg-item-note" }, `×${g.n}（現在有 ${stockOf(P, it.opt)} 份）`) : h("span", { class: "sg-item-note" }, it.desc);
   return h("li", { class: "sg-gain item" }, itemCard(g.id, note2), g.dup ? null : useBtn(g.id, close));
@@ -116,7 +118,7 @@ export function doMakeup(date) {
   snd("stamp");
   if (r.weekly) setTimeout(() => snd("bell"), 420);
   persistNow(); updateStatus(); updateBoardBadges();
-  const got = r.gains.map(g => g.kind === "insp" ? `靈感 +${g.n}` : g.kind === "mood" ? `心情 +${g.n}` : g.why === "week" ? `這週全簽到：${limitedInfo(g.id).name}` : "").filter(Boolean).join("、");
+  const got = r.gains.map(g => g.kind === "insp" ? `靈感 +${g.n}` : g.kind === "mood" ? `心情 +${g.n}` : g.kind === "pocket" ? pocketName(g.id) : g.why === "week" ? `這週全簽到：${limitedInfo(g.id).name}` : "").filter(Boolean).join("、");
   note(`補簽了 ${dayLabel(date)}（花了 ${r.cost} 枚週章）${got ? "：" + got : ""}`, "good", 6000);
   if (r.events && r.events.length) setTimeout(() => showEvents(r.events), 600);
   refreshLobbySign();
@@ -147,7 +149,7 @@ function cycleTrack(k, done) {
   return h("ol", { class: "sg-cycle", "aria-label": `七天壹輪：今天是第 ${k} 天` }, [1, 2, 3, 4, 5, 6, 7].map(i => {
     const r = cycleReward(i);
     return h("li", { class: "sg-cy" + (i < k || (i === k && done) ? " done" : "") + (i === k ? " today" : "") + (i === 7 ? " big" : "") },
-      h("small", null, `第 ${i} 天`), r.insp ? h("span", null, `靈感 +${r.insp}`) : null, r.mood ? h("span", null, `心情 +${r.mood}`) : null,
+      h("small", null, `第 ${i} 天`), r.insp ? h("span", null, `靈感 +${r.insp}`) : null, r.mood ? h("span", null, `心情 +${r.mood}`) : null, cellarOpen() ? h("span", null, "地下道具") : null,
       i < k || (i === k && done) ? h("i", { class: "sg-cy-ok", html: ART.icon("check"), "aria-hidden": "true" }) : null);
   }));
 }
