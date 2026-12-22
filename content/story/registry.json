@@ -504,6 +504,22 @@
       ],
       "status": "live",
       "payoff": "2026-W52 d7"
+    },
+    {
+      "id": "proxy-sweat",
+      "name": "衣帽架上的運動服（大兩號，名條寫代收人）",
+      "kind": "物",
+      "words": [
+        "運動服"
+      ],
+      "status": "planted",
+      "payoff": "2026-W52 d4",
+      "clues": [
+        "c-sweat-back",
+        "c-sweat-try",
+        "c-name-tag",
+        "c-old-card"
+      ]
     }
   ]
 }
