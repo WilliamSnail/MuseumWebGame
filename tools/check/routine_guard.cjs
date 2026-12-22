@@ -25,6 +25,7 @@ function guardIssues({ files, before, after, branch }) {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), get = (L, ...k) => k.reduce((o, x) => (o || {})[x], L) || {};
   const X = get(before, "extend", "weeks"), Y = get(after, "extend", "weeks");
   for (const k of new Set([...Object.keys(X), ...Object.keys(Y)])) if (!same((X[k] || {}).script, (Y[k] || {}).script)) E.push(`帳本 extend.weeks.${k}.script：定稿的劇本不能由排程改`);
+  for (const k of new Set([...Object.keys(X), ...Object.keys(Y)])) if (!same((X[k] || {}).cellar, (Y[k] || {}).cellar)) E.push(`帳本 extend.weeks.${k}.cellar：審過的地下場景不能由排程改`);
   const P = get(before, "weeks"), Q = get(after, "weeks");
   for (const k of Object.keys(P)) if (!weeks.has(k) && !same(P[k], Q[k])) E.push(`帳本 weeks.${k}：不是這週的紀錄`);
   return E;
