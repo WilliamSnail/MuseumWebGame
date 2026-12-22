@@ -267,7 +267,7 @@ export async function openCrateBoard(host, o) {
 
   st.canvas.addEventListener("click", tap); document.addEventListener("keydown", key); st.onLost = () => { if (!dead) { close(); o.onEnd({ over: "lost" }, "lost"); } };
   if (net) { drawTalk(); offNet = net.on(take); clock = setInterval(beat, 500); }
-  view.sync({ lead: YOU, sel, focus }); fit(); draw(); await view.arrive(); busy = false; if (dead) return { close }; refresh(); say([o.scene.open, o.recall].filter(Boolean).join("　")); /* recall：以前做過的事留下的樣子（scSee） */ if (net) { const x = crowd.find(y => y.npc && bpLine(top, y.id, "enter")); if (x) setTimeout(() => { if (!dead && s.mode === "walk") say(bpLine(top, x.id, "enter"), x.name); }, 4200); if (q.length) pump(); else if (s.over) finish(); }
+  view.sync({ lead: YOU, sel, focus }); fit(); draw(); if (o.walk) await o.walk.open(); if (!dead) await view.arrive(!!o.full && !(net && s.round > 0)); st.rush = false; if (o.walk) o.walk.end(); busy = false; if (dead) return { close }; refresh(); say([o.scene.open, o.recall].filter(Boolean).join("　")); /* recall：以前做過的事留下的樣子（scSee） */ if (net) { const x = crowd.find(y => y.npc && bpLine(top, y.id, "enter")); if (x) setTimeout(() => { if (!dead && s.mode === "walk") say(bpLine(top, x.id, "enter"), x.name); }, 4200); if (q.length) pump(); else if (s.over) finish(); }
   if (import.meta.env.DEV) window.__board = { get s() { return s; }, set s(v) { s = v; refresh(); }, view, st, act, endTurn, tap: (x, y, dy = 0) => { const [cx, cy] = view.at(x, y, dy); st.canvas.dispatchEvent(new MouseEvent("click", { clientX: cx, clientY: cy, bubbles: true })); }, get busy() { return busy; }, refresh, finish, pick: id => { sel = id; refresh(); } };
   return { close };
 }

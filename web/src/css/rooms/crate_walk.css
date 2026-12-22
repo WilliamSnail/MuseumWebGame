@@ -1,0 +1,9 @@
+/* 地下收藏庫：走進房間時提燈走下樓梯的那一段（web/src/rooms/cellar/crate_walk.js） */
+.crate.crate-walk { z-index: 61; background: #0b0709; cursor: pointer; }
+.crate-walk > * { position: absolute; }
+.crate-walk-wall { inset: -6%; background: url(/cellar/bg.webp) center / cover no-repeat; opacity: .8; -webkit-mask-image: radial-gradient(60% 52% at 50% 40%, #000 20%, #0000 100%); mask-image: radial-gradient(60% 52% at 50% 40%, #000 20%, #0000 100%); }
+.crate-walk-steps { left: 50%; top: 50%; width: 0; height: 0; } .crate-walk-steps i { position: absolute; left: -36vmin; top: 0; width: 72vmin; height: 9vmin; border-radius: 2px; background: linear-gradient(#ffd89a40, #0000 30%, #0007), url(/cellar_board/frame-wood.webp) center / auto 100% repeat-x; box-shadow: 0 3vmin 3vmin #000c; will-change: transform, opacity; }
+.crate-walk-steps i::before { content: ""; position: absolute; left: 0; right: 0; bottom: 99%; height: 78%; background: linear-gradient(#000b, #0000 90%), url(/cellar_board/frame-wood.webp) center / auto 220% repeat-x; clip-path: polygon(9% 0, 91% 0, 100% 100%, 0 100%); } /* 踏面：往遠處收窄、變暗 */
+.crate-walk-glow { inset: 0; background: radial-gradient(46vmin 46vmin at 50% 40%, #ffbf6a59, #ffb25a1f 55%, #0000 75%), radial-gradient(75vmin 82vmin at 50% 46%, #0000 45%, #0b0709 100%); }
+.crate-walk-lamp { left: 50%; top: 24%; width: clamp(74px, 17vmin, 170px); transform: translate(-50%, 0); transform-origin: 50% -30%; filter: brightness(1.2) drop-shadow(0 0 22px #ffb95ab3); }
+.crate-walk-t { left: 12px; right: 12px; top: 7%; display: grid; justify-items: center; gap: 4px; text-align: center; text-shadow: 0 2px 6px #000, 0 0 14px #000; } .crate-walk-t small { font: 400 var(--type-body)/1.3 var(--crate-serif); color: var(--dim); } .crate-walk-t b { font: 700 calc(var(--type-head) * 1.5)/1.2 var(--crate-serif); color: var(--cream); }

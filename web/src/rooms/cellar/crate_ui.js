@@ -31,6 +31,7 @@ import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { openCrateBoard } from "./board_ui.js";
 import { gotView } from "./crate_got.js";
 import { openRoomCard } from "./crate_room.js";
+import { walkDown } from "./crate_walk.js";
 import { NET } from "../../core/net_firebase.js";
 import { makePeople } from "./crate_people.js";
 import { openPick } from "./crate_pick.js";
@@ -40,6 +41,7 @@ import { flatStage, makeFlatCrate } from "./board_flat.js";
 import { stage, webglOk } from "./gl_kit.js";
 
 const TEAM_KEY = "pm4_crate_team", readTeam = () => { try { return JSON.parse(localStorage.getItem(TEAM_KEY)) || []; } catch (e) { return []; } }, keepTeam = l => { try { localStorage.setItem(TEAM_KEY, JSON.stringify(l)); } catch (e) { /* 只留在這次 */ } };
+const been = new Set(); // 這次開館走進去過的房間（重新整理就重來）
 const WHEN = { today: "今天", week: "這週", trial: "試煉", base: "隨便走走" }; // 每種自己的顏色和小銅章（cellar_board/place.webp，順序跟這裡壹樣）；翊文 12-22：「不夠明顯分別」
 // 幫我挑：力氣大的先，三種本事盡量都有
 function autoTeam(all) { const l = all.map(it => ({ it, u: crewUnit(it) })).sort((a, b) => b.u.pw - a.u.pw || b.u.hp - a.u.hp), out = []; for (const g of ["heavy", "calm", "cheer"]) { const x = l.find(y => y.u.gift === g && !out.includes(y)); if (x) out.push(x); } for (const x of l) if (out.length < 3 && !out.includes(x)) out.push(x); return out.slice(0, 3).map(x => x.it.key); }
@@ -90,8 +92,9 @@ export async function mountCrate(root, o = {}) {
     // 隊長換到別層：跟著過去，才看得到要去哪
     const follow = () => { if (busy || !people.ready() || people.lead() || !people.party.scene) return; const i = floors.findIndex(f => places(f).some(p => p.id === people.party.scene)); if (i >= 0 && i !== sel) { sel = i; view.select(i); drawTags(); } };
     redraw = () => { if (view) { follow(); drawCard(); } }; launch = async () => { const pk = host.querySelector(".crate-pickv"); if (pk) pk.remove(); await go2(); };
-    // 走進去：鏡頭靠近，換成場景
-    async function go2() { busy = true; redraw = launch = null; snd("whoosh"); tags.replaceChildren(); await view.enter(); if (dead) return; ro.disconnect(); view.free(); view = null; await play(); }
+    const net = () => (people.ready() && people.party.phase === "running" ? people.net().run : null);
+    // 走進去：鏡頭靠近、提燈走下樓梯（crate_walk.js，也蓋住載入）、換成場景
+    async function go2() { busy = true; redraw = launch = null; snd("whoosh"); tags.replaceChildren(); const near = view.enter(); await new Promise(r => setTimeout(r, 380)); if (dead) return; walk = walkIn(net() ? trialScene(net().scene) || scenes.find(x => x.id === net().scene) || going : going); await Promise.all([near, walk.covered]); if (dead) return; ro.disconnect(); view.free(); view = null; await play(); }
     async function enter(p) {
       if (busy) return; if (!p || !team.length) { snd("error"); if (p && !team.length) swap(); return; }
       if (!people.ready()) people.alone(); // 不管去哪，自己下去就把邀請收掉
@@ -135,17 +138,20 @@ export async function mountCrate(root, o = {}) {
     if (sc.room && run.s.over === "win") { const card = h("div", { class: "crate-veil" }); host.append(card); cardOf(trialRun(trialRooms().find(x => x.id === sc.room), fill3(team)), sc)(card, got, async () => { card.remove(); await after(got, sc); if (redraw) redraw(); }, Math.max(1, r.players - 1)); return; } // 試煉：題目還沒看到，回來再打開
     const veil = h("div", { class: "crate-veil" }, h("div", { class: "crate-card", role: "dialog", "aria-modal": "true" }, h("h2", null, "你不在的時候走完了"), h("p", null, sc.title), gotView(got.lines, { chips: got.chips }), h("button", { type: "button", class: "crate-go", onClick: async () => { veil.remove(); await after(got, sc); } }, "收下"))); host.append(veil);
   }
+  // 走進房間的那壹段：這次開館第壹次進這間放完整的，之後放短的
+  let walk = null; const walkIn = sc => walkDown(root, { floor: sc.floor || 1, name: (floors.find(f => f.n === (sc.floor || 1)) || floors[0]).name, title: sc.title, full: !been.has(sc.id), onSkip: () => { if (webglOk()) stage().rush = true; } });
   async function play() {
-    const net = people.ready() && people.party.phase === "running" ? people.net() : null; if (net && !net.run) return; if (net) going = trialScene(net.run.scene) || [SCENE_DAY].concat(scenes).find(x => x.id === net.run.scene) || SCENE_TRY; const sc = going;
+    const net = people.ready() && people.party.phase === "running" ? people.net() : null; if (net && !net.run) { if (walk) walk.gone(); walk = null; return; } if (net) going = trialScene(net.run.scene) || [SCENE_DAY].concat(scenes).find(x => x.id === net.run.scene) || SCENE_TRY; const sc = going;
     const rm = !net ? inRoom : sc.room ? trialRun(trialRooms().find(r => r.id === sc.room), fill3(team.filter(k => all().some(it => it.key === k)))) : null, items = (rm ? rm.keys : team).map(k => all().find(it => it.key === k)).filter(Boolean).map(it => Object.assign({}, it, { name: itemTitle(it), label: (P.pepes[it.key] || {}).nm || "" }));
-    board = await openCrateBoard(host, { scene: sc, want: wantIn(sc), net, crew: items, san: Math.max(10, P.sanity || 50), skills: Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)])), seed: (nowMs() + n++) % 2147483647 || 1, trial: o.trial, power: traitSum(P, "power"), bag, recall: scSee(sc, crateMarks(P)), settle: rm && !rm.trial ? null : settleOf(sc, net ? net.run.id : `${sc.id}:${nowMs()}`), room: rm ? cardOf(rm, sc) : null,
-      onEnd: async (r, next) => { board = null; if (dead) return; if (next === "lost") { lost(); return; } if (!(await after(r.got, sc)) || dead) return; if (next === "again") play(); else { inRoom = null; going = base; open(true); } } });
+    const w = walk || walkIn(sc), full = !been.has(sc.id); walk = w; if (webglOk() && !w.skipped) stage().rush = false; await w.covered; if (dead) { w.gone(); return; } been.add(sc.id);
+    board = await openCrateBoard(host, { walk: w, full, scene: sc, want: wantIn(sc), net, crew: items, san: Math.max(10, P.sanity || 50), skills: Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)])), seed: (nowMs() + n++) % 2147483647 || 1, trial: o.trial, power: traitSum(P, "power"), bag, recall: scSee(sc, crateMarks(P)), settle: rm && !rm.trial ? null : settleOf(sc, net ? net.run.id : `${sc.id}:${nowMs()}`), room: rm ? cardOf(rm, sc) : null,
+      onEnd: async (r, next) => { board = null; walk = null; if (dead) return; if (next === "lost") { lost(); return; } if (!(await after(r.got, sc)) || dead) return; if (next === "again") play(); else { inRoom = null; going = base; open(true); } } });
   }
   function lost() { host.replaceChildren(h("div", { class: "crate-veil" }, h("div", { class: "crate-card" }, h("h2", null, "燈閃了壹下"), h("p", null, "手機把畫面收走了。再打開就好，這場要重來。"), h("button", { type: "button", class: "crate-go", onClick: () => open() }, "再打開")))); }
   const show = UI.crateShow; UI.crateShow = ""; // 開發用：#crate:board、#crate:pick
   if (o.pid) people.join(o.pid);
   if (import.meta.env.DEV && SCENE_MAPS[show]) { going = Object.assign({}, SCENE_FLOORS[SCENE_MAPS[show].floor], { base: show }); play(); } // 開發用：#crate:b3-long 直接看那張底圖
   else if (show === "board") play(); else { await open(); if (show === "pick") { const b = host.querySelector(".crate-crew"); if (b) b.click(); } }
-  const close = () => { dead = true; people.close(); setCellarSnd(null, "room"); if (board && board.close) board.close(); if (open.free) open.free(); host.remove(); };
+  const close = () => { dead = true; if (walk) walk.gone(); people.close(); setCellarSnd(null, "room"); if (board && board.close) board.close(); if (open.free) open.free(); host.remove(); };
   return { close, join: people.join, pid: () => people.pid };
 }

@@ -4,7 +4,7 @@
 //  停著不畫。圖都是現成的：地板和牆 map-b1～b5、怪物 foe-*（安靜了用第三格，沒去過的塗黑）、提燈。
 // ================================================================
 import { AmbientLight, BoxGeometry, Color, DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PlaneGeometry, PointLight, Scene, Vector3 } from "three";
-import { canvasOf, coverBack, freeAll, loadImg, paperCanvas, planks, plane, stage, standee, texOf, tileTex } from "./gl_kit.js";
+import { canvasOf, coverBack, freeAll, linear, loadImg, paperCanvas, planks, plane, stage, standee, texOf, tileTex } from "./gl_kit.js";
 
 const FH = 1.62, W = 5.7, D = 1.9, yOf = i => -i * FH;
 // lift：還沒走過的時候牆提亮幾倍。黑影要看得到，每層跟牆的明暗差 1.5 倍以上（crate_check 會量）
@@ -15,7 +15,7 @@ export async function makeCrateView({ floors, sel: first = 0 }) {
   const st = stage(), sc = new Scene(), body = new Group(), cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60); sc.background = new Color("#0f0b0e"); sc.add(body); const back = await coverBack(sc, 2.4);
   const urls = [...new Set(LOOK.flatMap(l => [l.floor, l.wall]))], foes = [...new Set(floors.flatMap(f => f.foes))], im = {}; let sel = first, dead = false, size = [1, 1, false], zoom = 1;
   await Promise.all([...urls.map(async k => { im[k] = await loadImg(`/cellar_fight/map-${k}.webp`); }), ...foes.map(async k => { im["foe:" + k] = await loadImg(`/cellar_fight/foe-${k}.webp`); }), (async () => { im.lamp = await loadImg("/cellar/lantern.webp"); im.frame = await loadImg("/cellar_board/frame-wood.webp"); })()]);
-  const dir = new DirectionalLight("#ffe6c4", 1.25); dir.position.set(-3, 5, 8); sc.add(new AmbientLight("#a79ab8", 1.7), dir);
+  const dir = new DirectionalLight("#ffe6c4", 1.25); dir.position.set(-3, 5, 8); const lights = [new AmbientLight("#a79ab8", 1.7), dir]; sc.add(...lights);
   const wood = im.frame ? tileTex(im.frame) : planks(21, "#8a5f3b", "#53351f"), dark = planks(22, "#4a3020", "#2c1b12"), lam = m => new MeshLambertMaterial(m), box = (w, h, d, m, x, y, z) => { const b = new Mesh(new BoxGeometry(w, h, d), m); b.position.set(x, y, z); return b; };
   const H = floors.length * FH, post = (() => { const t = wood.clone(); t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; t.repeat.set(3.4, 1); t.needsUpdate = true; return lam({ map: t }); })(), frame = lam({ map: wood }), top = lam({ map: wood, color: "#e0bd92" });
   body.add(box(0.26, H + 0.3, D + 0.25, post, -W / 2 - 0.13, -H / 2 + 0.85, 0), box(0.26, H + 0.3, D + 0.25, post, W / 2 + 0.13, -H / 2 + 0.85, 0), box(W + 0.9, 0.28, D + 0.4, frame, 0, -H + 0.72, 0), box(W + 1.3, 0.2, D + 0.5, top, 0, FH - 0.62, 0));
@@ -35,7 +35,10 @@ export async function makeCrateView({ floors, sel: first = 0 }) {
   hang(); const view = { draw(ren) { ren.shadowMap.enabled = false; ren.render(sc, cam); ren.shadowMap.enabled = true; },
     get sel() { return sel; }, fit(w, h, wide) { size = [w, h, wide]; st.size(w, h); back.fit(w, h); cams(); },
     async select(i) { sel = i; const a = lampY, b = yOf(i) + 0.22; await st.run(Math.min(0.55, 0.2 + Math.abs(a - b) * 0.08), e => { if (sel !== i) return; lampY = a + (b - a) * e; hang(); }); },
-    async enter() { await st.run(0.55, e => { zoom = 1 + e * 2.4; cams(); }); }, async back() { zoom = 2.6; await st.run(0.5, e => { zoom = 2.6 - 1.6 * e; cams(); }); zoom = 1; cams(); st.kick(); },
+    async enter() { // 燈先亮起來、晃兩下，鏡頭往那盞燈靠過去，別的地方暗下來
+      const am = lights.map(l => l.intensity), g0 = glow.intensity; await st.run(0.78, (e, t) => { const k = t * t * (3 - 2 * t), z = t < 0.3 ? 0 : (t - 0.3) / 0.7; zoom = 1 + z * z * 3.2; lights.forEach((l, i) => { l.intensity = am[i] * (1 - k * 0.8); }); glow.intensity = g0 * (1 + Math.sin(Math.min(1, t * 1.6) * Math.PI / 2) * 2.4); halo.scale.setScalar(1.9 + k * 2.6); lamp.rotation.z = Math.sin(t * 13) * 0.2 * (1 - t * 0.5); cams(); }, linear);
+      lights.forEach((l, i) => { l.intensity = am[i]; }); glow.intensity = g0; halo.scale.set(1.9, 1.9, 1); lamp.rotation.z = 0;
+    }, async back() { zoom = 2.6; await st.run(0.5, e => { zoom = 2.6 - 1.6 * e; cams(); }); zoom = 1; cams(); st.kick(); },
     box(i) { const p = (x, y) => new Vector3(x, y, D / 2).project(cam), a = p(-W / 2, yOf(i) + FH / 2), b = p(W / 2, yOf(i) - FH / 2), X = v => (v + 1) / 2 * size[0], Y = v => (1 - v) / 2 * size[1]; return { left: X(a.x), top: Y(a.y), width: X(b.x) - X(a.x), height: Y(b.y) - Y(a.y) }; },
     free() { if (dead) return; dead = true; back.free(); freeAll(sc); if (st.view === view) st.view = null; } };
   st.view = view; return view;
