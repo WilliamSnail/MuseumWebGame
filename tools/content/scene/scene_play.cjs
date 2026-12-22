@@ -63,7 +63,7 @@ function trial(G, sc, plan, stage, runs, noise) {
   for (let i = 0; i < runs; i++) { const s = play(G, sc, plan, stage, i, noise ? 24 : 0), w = s.over === "win"; t.win += w; t.rounds += s.round; t.san += s.players[0].san0 - s.players[0].san; t.down += G.bdUs(s).filter(u => u.down).length; const h = w ? s.how : s.over; t.how[h] = (t.how[h] || 0) + 1; for (const k in s.used || {}) if (k !== "walk") t.acts[k] = (t.acts[k] || 0) + s.used[k]; }
   ["win", "rounds", "san", "down"].forEach(k => { t[k] /= runs; }); return t;
 }
-module.exports = { DEMO, crewOf, play, trial, PLANS };
+module.exports = { DEMO, crewOf, play, trial, PLANS, clearCrew: () => crewCache.clear() }; // clearCrew：改了 NUM.cellarBoard 之後要清掉
 if (require.main === module) {
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, file = a[0] && !a[0].startsWith("--") ? a[0] : null, G = load(), runs = +val("--runs", 40), st = val("--stage", "all"), nz = val("--noise", "both"), plans = val("--plan", "") ? [val("--plan")] : PLANS;
   let sc = file ? JSON.parse(require("fs").readFileSync(file, "utf8")) : DEMO; sc = sc.scene || sc; const bad = G.scCheck(sc); if (bad.length) { console.error("格式有問題：\n  " + bad.join("\n  ")); process.exit(1); }

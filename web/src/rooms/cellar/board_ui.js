@@ -6,7 +6,7 @@
 // ================================================================
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { bdAct, bdCopy, bdDanger, bdDist, bdEnd, bdFoes, bdFollow, bdGet, bdHigh, bdItems, bdLeave, bdLit, bdMain, bdOptions, bdReach, bdTension, bdThing, bdTile, bdUs } from "../../../../shared/cellar/board.js";
-import { crewUnit } from "../../../../shared/cellar/crew.js";
+import { crewCall, crewUnit } from "../../../../shared/cellar/crew.js";
 import { scOpen } from "../../../../shared/cellar/scene.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { setCellarSnd } from "../../core/ui_core.js";
@@ -19,7 +19,6 @@ import { crateIcon, hitIcon, itemIcon } from "./board_icons.js";
 
 const ME = "me", X = BD_TEXT, fill = (t, o) => Object.entries(o).reduce((a, [k, v]) => a.split("{" + k + "}").join(String(v)), t);
 const SFX = { push: () => snd("crack"), shove: () => sndFile("bench-thud", 0.5), hit: null, ouch: () => snd("hurt"), wet: () => sndFile("water-splash", 0.45), fall: () => sndFile("bench-thud", 0.6), calm: () => snd("hug"), down: () => snd("defeat"), up: () => snd("sanUp"), see: () => sndFile("skill-reveal", 0.4), hush: () => snd("shimmer"), cheer: () => sndFile("war-drums-hit", 0.35), block: () => snd("block"), san: () => snd("sanDrop"), swing: () => snd("whoosh"), spawn: () => snd("puff"), got: () => snd("sparkle"), give: () => snd("flip"), stamp: () => snd("stamp"), dice: () => snd("dice"), item: () => snd("flip"), cocoa: () => snd("sanUp"), lampOn: () => snd("shimmer"), ok: () => snd("sanOk"), no: () => snd("sanBad"), step: () => snd("click"), wade: () => sndFile("water-splash", 0.16) };
-const short = n => String(n || "").split("佩佩").join("").split("的").pop();
 
 export async function openCrateBoard(host, o) {
   const items = {}, crew = o.crew.map((it, i) => { const id = "p" + (i + 1); items[id] = it; return Object.assign(crewUnit(it), { id, owner: ME, name: it.name || "" }); });
@@ -48,7 +47,8 @@ export async function openCrateBoard(host, o) {
   // ---------- 浮在地圖上的字 ----------
   // 地圖四邊閃壹下：受傷紅、掉理智紫、被發現橘。只閃壹次
   function glow(k) { $.glow.className = "crate-glow"; void $.glow.offsetWidth; $.glow.className = "crate-glow " + k; }
-  function pop(text, [x, y], cls = "") { const r = $.stage.getBoundingClientRect(), e = h("span", { class: "crate-pop " + cls }, text); e.style.left = Math.max(34, Math.min(r.width - 34, x - r.left)) + "px"; e.style.top = Math.max(26, y - r.top) + "px"; $.pops.append(e); setTimeout(() => e.remove(), 1300); }
+  // 怪物的跳字往旁邊讓：頭上那塊牌子也有數字
+  function pop(text, [x, y], cls = "") { const r = $.stage.getBoundingClientRect(), e = h("span", { class: "crate-pop " + cls }, text); e.style.left = Math.max(34, Math.min(r.width - 34, x - r.left + (cls === "foe" ? 38 : 0))) + "px"; e.style.top = Math.max(26, y - r.top) + "px"; $.pops.append(e); setTimeout(() => e.remove(), 1300); }
   let bannerT = 0; function banner(text, cls = "") { clearTimeout(bannerT); $.banner.className = "crate-banner " + cls; $.banner.textContent = text; $.banner.hidden = false; bannerT = setTimeout(() => { $.banner.hidden = true; }, 1500); }
   // 有人寫的字：紙的顏色。點壹下收起來；做下壹件事也會收
   function say(text, who = "") { if (!text) { $.say.hidden = true; return; } $.say.replaceChildren(who ? h("b", null, who) : "", h("span", null, text), h("button", { type: "button", class: "crate-say-x", "aria-label": "收起來", onClick: () => say("") }, "✕")); $.say.hidden = false; }
@@ -82,12 +82,13 @@ export async function openCrateBoard(host, o) {
         h("p", { class: "crate-next" + (it ? "" : " calm") + (it && it.cells && !it.n && !hide ? " san" : "") }, h("span", null, it && it.cells ? hitIcon(it.k) : null, next), it && it.cells ? h("em", null, hide ? "？" : [it.n ? `體力 −${it.n}` : "", it.san ? `理智 −${it.san}` : ""].filter(Boolean).join("　")) : null));
     }
   }
-  const cur = () => { const u = bdGet(s, sel); return u && !u.gone ? u : null; }, nameOf = u => (u.kind === "you" ? X.you : u.kind === "pepe" ? items[u.id].label || short(u.name) || u.mood : u.name || "牠");
+  const cur = () => { const u = bdGet(s, sel); return u && !u.gone ? u : null; }, nameOf = u => (u.kind === "you" ? X.you : u.kind === "pepe" ? crewCall(u.name, items[u.id].label) || u.mood : u.name || "牠");
   function draw() {
     if (dead) return; const u = cur(), turn = s.mode === "turn", me = s.players[0];
     const last = s.max - s.round + 1; $.round.textContent = turn ? (last <= 2 ? fill(X.ui.last, { n: last }) : fill(X.ui.round, { n: s.round, m: s.max })) : ""; $.round.classList.toggle("hot", turn && last <= 2); $.san.classList.toggle("low", me.san <= 10); $.san.replaceChildren(h("i", null, X.ui.san), h("b", null, String(me.san)));
     $.root.dataset.mode = s.over ? "over" : s.settled ? "settled" : s.mode; foeBar(); info();
-    $.team.replaceChildren(...bdUs(s).map(x => { const state = !turn || x.down ? "" : !x.acted ? "todo" : !x.moved ? "go" : "fin", w = threat(x), sign = w.hit ? (w.q ? "？" : "−" + w.n) : w.san ? "理智" : w.dark ? X.ui.dim : ""; return h("button", { type: "button", class: "crate-mate" + (x.id === sel ? " on" : "") + (w.hit ? " hit" : "") + (x.down ? " down" : "") + (state ? " st-" + state : ""), "aria-pressed": String(x.id === sel), "aria-label": `${nameOf(x)}，體力 ${x.hp}／${x.hpMax}` + (x.down ? "，蹲著不動" : state ? "，" + X.ui[state] : "") + (w.hit ? "，站在會被打到的地方" : w.dark ? "，站在暗處" : ""), onClick: () => { if (busy) return; sel = x.id; preview = null; refresh(); } },
+    $.team.classList.toggle("few", waiting().length > 0 && waiting().length <= 2); // 剩兩隻以下才填滿金色：四張都亮等於沒有重點
+    $.team.replaceChildren(...bdUs(s).map(x => { const state = !turn || x.down ? "" : !x.acted ? (x.moved ? "walked" : "todo") : !x.moved ? "go" : "fin", w = threat(x), sign = w.hit ? (w.q ? "？" : "−" + w.n) : w.san ? "理智" : w.dark ? X.ui.dim : ""; return h("button", { type: "button", class: "crate-mate" + (x.id === sel ? " on" : "") + (w.hit ? " hit" : "") + (x.down ? " down" : "") + (state ? " st-" + state : ""), "aria-pressed": String(x.id === sel), "aria-label": `${nameOf(x)}，體力 ${x.hp}／${x.hpMax}` + (x.down ? "，蹲著不動" : state ? "，" + X.ui[state] : "") + (w.hit ? "，站在會被打到的地方" : w.dark ? "，站在暗處" : ""), onClick: () => { if (busy) return; sel = x.id; preview = null; refresh(); } },
       h("span", { class: "crate-face" }, x.kind === "you" ? h("img", { src: "/cellar/lantern.webp", alt: "" }) : h("span", { html: art.svg(x.id) }), s.things.some(t => t.held === x.id) ? h("i", { class: "crate-hold", title: "手上有東西" }) : null, x.guard ? h("i", { class: "crate-guard" }) : null),
       sign ? h("em", { class: "crate-sign" + (w.hit ? "" : " san") }, sign) : null, h("span", { class: "crate-mate-n" }, nameOf(x)), h("span", { class: "crate-hp" }, ...Array.from({ length: x.hpMax }, (_, i) => h("i", { class: i < x.hp ? "" : "off" }))),
       h("span", { class: "crate-can" }, x.down ? "蹲著" : state ? (state === "fin" ? "✓ " : "") + X.ui[state] : "")); }));
@@ -165,7 +166,8 @@ export async function openCrateBoard(host, o) {
     if (dead || busy || !$.card.hidden || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName)) return; const n = +e.key;
     if (e.key === "Tab" && !e.shiftKey && !e.target.closest(".crate-top")) { e.preventDefault(); const l = bdUs(s).filter(x => !x.down), k = l.findIndex(x => x.id === sel); sel = l[(k + 1) % l.length].id; refresh(); } else if (n >= 1 && n <= 6) { const b = $.acts.children[n - 1]; if (b && b.click) b.click(); } else if (e.key === "z" || e.key === "Z") back(); else if (e.key === "Enter" && e.target.tagName !== "BUTTON") endTurn(); else if (e.key === "Escape") { focus = null; tray = false; aim = null; say(""); refresh(); }
   }
-  const leave = () => { if (busy) return; if (!s.over) bdLeave(s, ME); finish(true); };
+  let gone = 0; // 打到壹半按「上去」：再按壹次才真的走（測試 12-22：誤觸就整場沒了）
+  const leave = () => { if (busy) { lastTip = X.ui.wait; draw(); lastTip = ""; return; } if (s.mode === "turn" && !s.over && Date.now() - gone > 3000) { gone = Date.now(); snd("error"); lastTip = X.ui.sureUp; $.back.classList.add("sure"); draw(); lastTip = ""; setTimeout(() => { if (!dead) { $.back.classList.remove("sure"); if (!busy) draw(); } }, 3000); return; } if (!s.over) bdLeave(s, ME); finish(true); };
 
   // ---------- 結果 ----------
   function finish(left) {

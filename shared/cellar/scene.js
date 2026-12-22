@@ -36,6 +36,13 @@ export function scOpen(sc, o = {}) {
     things: things.map(t => ({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", art: t.art || null, take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null })),
     players: o.players || [], crew: o.crew || [], seed: o.seed || hashStr(`scene:${sc.id}`) });
 }
+// 這壹場要注意什麼（選隊員的時候寫在旁邊）：從怪物和地圖算出來，不用另外寫。[{ k, t }]，最多四個
+export function scNeeds(sc) {
+  const b = scBase(sc), foes = (sc.put || []).filter(p => p.foe && !p.extra).map(p => BD_FOES[p.foe]).filter(Boolean), out = [], add = (k, t) => out.push({ k, t }), any = f => foes.some(f), cells = b.map.flatMap((r, y) => [...r].map((ch, x) => [x, y, ch]).filter(c => c[2] !== "#"));
+  if (any(f => f.big)) add("big", "很重"); if (any(f => f.paper)) add("paper", "怕水"); if (any(f => (f.trait || {}).kind === "stubborn")) add("stubborn", "很難講話"); if (any(f => (f.trait || {}).kind === "mark")) add("mark", "會記帳");
+  if (b.map.some(r => r.includes("~"))) add("water", "有水"); if (cells.filter(([x, y]) => !b.lamps.some(l => Math.abs(l[0] - x) + Math.abs(l[1] - y) <= NUM.cellarBoard.lampLight)).length * 2 > cells.length) add("dark", "很暗"); if ((b.high || []).some(r => /2/.test(r))) add("high", "有高架子");
+  return out.slice(0, 4);
+}
 // 以前留下的記號看到什麼：第壹條對得上的；都對不上就是最後那條（沒有記號的）
 export function scSee(sc, marks = []) { const l = (sc.see || []).filter(x => !x.mark || marks.includes(x.mark)); return l.length ? l[0].text : ""; }
 
