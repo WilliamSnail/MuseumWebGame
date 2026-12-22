@@ -48,4 +48,6 @@ const choiceNote = sc => {
   const t = isObj(sc) && typeof sc.free === "string" ? sc.free : "", at = t.search(/幕：「［|照選擇換字/);
   return at < 0 ? "" : t.slice(at).replace(/任務、[^。「」]*照常。$/, () => "");
 };
-module.exports = { dayLines, fixedLines, choiceNote, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };
+// 帳本寫好、審過的地下場景（extend.weeks.<週>.cellar.dN：{ scene, task }；沒寫給 null）。放在 script 外面：地下是另外審的，改它不用把整週劇本重讀
+const cellarOf = (ledger, week, n) => { const x = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week], c = x && x.cellar && x.cellar["d" + n]; return isObj(c) && isObj(c.scene) ? c : null; };
+module.exports = { cellarOf, dayLines, fixedLines, choiceNote, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };
