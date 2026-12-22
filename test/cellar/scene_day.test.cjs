@@ -23,6 +23,12 @@ T("每週輪流：輪到哪張底圖就開寫在那張上的場景；沒有人�
   for (const m of mondays) { const r = at(m, null); assert.deepStrictEqual(Object.keys(r), ["1", "2", "3", "4", "5"]); assert.strictEqual(r[1].base, G.scWeekBase(1, m)); assert.strictEqual(r[3].id, F[3].id); for (const [n, sc] of Object.entries(at(m, null, {}))) assert.strictEqual(sc.id, F[n].id); }
   assert.strictEqual(new Set(mondays.map(m => at(m, null)[1].base)).size, 3); assert.deepStrictEqual([...new Set(mondays.map(m => at(m, { cellarWeek: { rooms: { 1: "b1-pipes" } } })[1].id))].sort(), ["b", "c"]);
 });
+T("每天的擺法：每場示範擺到那層每張底圖、連續兩個月都過檢查；同壹天大家壹樣；天天不太壹樣；字和過法不變", G => {
+  const days = Array.from({ length: 60 }, (_, i) => G.addDays("2026-12-23", i)); let kept = 0, all = 0; for (const [f, sc] of Object.entries(G.SCENE_FLOORS)) for (const base of Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === +f)) {
+    const seen = new Set(); for (const d of days) { const x = G.scDaily(sc, d, base); all++; if (x === sc) kept++; assert.deepStrictEqual(J(G.scCheck(x)), [], `${sc.id} ${base} ${d}`); seen.add(JSON.stringify([x.map, x.start, x.put.map(p => p.at)])); assert.deepStrictEqual(J(x.ways), J(sc.ways)); assert.deepStrictEqual(J(x.put.map(p => [p.id, p.foe, p.text])), J(sc.put.map(p => [p.id, p.foe, p.text]))); }
+    assert.ok(seen.size >= 12, `${sc.id} ${base} 兩個月只有 ${seen.size} 種`); } assert.ok(kept / all < 0.02, "退回原來擺法的太多：" + kept + "／" + all);
+  assert.deepStrictEqual(J(G.scDaily(G.SCENE_TRY, "2026-12-25")), J(G.scDaily(G.SCENE_TRY, "2026-12-25"))); const own = Object.assign(J(G.SCENE_TRY), { map: G.SCENE_MAPS["b1-shelf"].map }); assert.strictEqual(G.scDaily(own, "2026-12-25"), own); assert.strictEqual(J(G.scBases("2026-12-21", null, {}, G.SCENE_FLOORS, "2026-12-23"))[1].base, G.scWeekBase(1, "2026-12-21"));
+});
 T("壹起下去：伺服器找得到今天的場景，別天的、不認得的開不了；常設場景裡也擺著這週那樣東西，跟網頁壹樣", G => {
   const W = week(G).weeks["2026-W47"].week.cellarWeek, sc = Object.assign(J(G.SCENE_DAY), { id: "s-a" }), o = d => ({ data: { days: { "2026-11-16": { week: "2026-W47", n: 1, scene: sc }, "2026-11-18": { week: "2026-W47", n: 3 } }, weeks: { "2026-W47": W } }, today: d, bases: G.SCENE_FLOORS, more: [G.SCENE_DAY] });
   assert.strictEqual(G.scTogether("s-a", o("2026-11-16")).title, sc.title); assert.strictEqual(G.scTogether("s-a", o("2026-11-18")), null); assert.strictEqual(G.scTogether("沒有這場", o("2026-11-16")), null); assert.strictEqual(G.scTogether("constructor", o("2026-11-16")), null);

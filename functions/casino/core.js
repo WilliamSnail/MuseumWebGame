@@ -36,7 +36,9 @@ import { casWheelInfo, casWheelSpin } from "../shared/casino/wheel.js";
 import { casHInplay } from "../shared/casino/holdem.js";
 import { casMiscountInfo, casMiscountSpin } from "../shared/casino/miscount.js";
 import { titlePublish } from "../shared/core/titles.js";
-import { casCellarFind } from "../shared/casino/find.js";
+import { casCellarDive, casCellarFind } from "../shared/casino/find.js";
+import { cellarOpen } from "../shared/cellar/items.js";
+import { sceneOf } from "../coop/scenes.js";
 import { casBookDiff, casBookGap, casBookOpening, casBookOpeningNext, casBookSnap } from "../shared/casino/book.js";
 import { CAS_FLOW_UNIT, casBooksView, casFlowHub, casFlowLed0, casReportView } from "../shared/casino/report.js";
 import { casGdpHistAdd, casGdpExt, casGdpIndex, casGdpOf } from "../shared/casino/gdp.js";
@@ -650,6 +652,12 @@ export const casino = onCall(async req => {
     case "cellarFind": return play(req, me, {}, ctx => {
       const boost = eventLive(eventsFromWeeks(EVENT_WEEKS), "cellarChips", ctx.t); // 限時活動（翊文 11-12）：伺服器的時間說了算
       const r = casCellarFind(ctx.w, ctx.house, d.room, ctx.day, undefined, boost);
+      return r.ok ? { ok: true, found: r.found, bonus: r.bonus || 0, t: r.t == null ? null : r.t, chips: ctx.w.chips } : no(r);
+    });
+    // 海底打撈（新的地下收藏庫，12-22）：畫面只說過了哪一場；認不認得、今天幾次、撈到多少都是這裡算。新的地下打開以後才有
+    case "cellarDive": return play(req, me, {}, ctx => {
+      const sc = cellarOpen() && typeof d.scene === "string" ? sceneOf(d.scene, ctx.day) : null; if (!sc) return no({ reason: "不認得這一場" });
+      const r = casCellarDive(ctx.w, ctx.house, sc, ctx.day, undefined, eventLive(eventsFromWeeks(EVENT_WEEKS), "cellarChips", ctx.t));
       return r.ok ? { ok: true, found: r.found, bonus: r.bonus || 0, t: r.t == null ? null : r.t, chips: ctx.w.chips } : no(r);
     });
     // 交委託拿籌碼（決定 0062）：畫面只說交了今天的哪幾張，給多少、一天幾張、同一張不重複都是這裡算
