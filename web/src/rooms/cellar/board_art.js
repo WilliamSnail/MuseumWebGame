@@ -8,7 +8,7 @@ const FOE = foe => `/cellar_fight/foe-${foe}.webp`;
 export async function makeArt(s, items = {}) { // items：隊員 id → 收藏裡的那隻（itemHTML 吃的格式）
   const svg = {}, img = new Map(), tex = new Map(), frames = new Map(), foes = new Set(s.units.filter(u => u.side === "foe").map(u => u.foe)); foes.forEach(f => { if (f === "f1g") foes.add("f1a"); if (f === "f5g") foes.add("f5a"); }); // 會生小的，先載
   s.units.filter(u => u.kind === "pepe").forEach(u => { svg[u.id] = itemHTML(items[u.id] || { kind: "pepe", key: u.key, pick: u.look }, { noBg: true }); });
-  const want = [["you", "/cellar/lantern.webp"], ["note", "/" + SCENE_ART.note]].concat([...foes].map(f => [f, FOE(f)]), Object.entries(svg), s.things.map(t => ["art:" + (t.art || "note"), "/" + SCENE_ART[t.art || "note"]]));
+  const want = [["you", "/cellar/lantern.webp"], ["note", "/" + SCENE_ART.note]].concat([...foes].map(f => [f, FOE(f)]), Object.entries(svg), s.things.map(t => t.art || "note").concat((s.decor || []).map(d => d[0])).map(k => ["art:" + k, "/" + SCENE_ART[k]]));
   await Promise.all(want.map(async ([k, src]) => { img.set(k, await loadImg(src)); }));
   const get = (k, make) => { if (!tex.has(k)) tex.set(k, texOf(make())); return tex.get(k); };
   const frame = u => (frames.has(u.id) ? frames.get(u.id) : u.quiet || u.gone ? 2 : u.intent && u.intent.cells ? 1 : 0); // 亮招的時候就是出招的樣子，看得出誰要動手

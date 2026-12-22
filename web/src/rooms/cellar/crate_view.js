@@ -13,11 +13,11 @@ const LOOK = [
 export async function makeCrateView({ floors, sel: first = 0 }) {
   const st = stage(), sc = new Scene(), body = new Group(), cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60); sc.background = new Color("#0f0b0e"); sc.add(body);
   const urls = [...new Set(LOOK.flatMap(l => [l.floor, l.wall]))], foes = [...new Set(floors.flatMap(f => f.foes))], im = {}; let sel = first, dead = false, size = [1, 1, false], zoom = 1;
-  await Promise.all([...urls.map(async k => { im[k] = await loadImg(`/cellar_fight/map-${k}.webp`); }), ...foes.map(async k => { im["foe:" + k] = await loadImg(`/cellar_fight/foe-${k}.webp`); }), (async () => { im.lamp = await loadImg("/cellar/lantern.webp"); })()]);
+  await Promise.all([...urls.map(async k => { im[k] = await loadImg(`/cellar_fight/map-${k}.webp`); }), ...foes.map(async k => { im["foe:" + k] = await loadImg(`/cellar_fight/foe-${k}.webp`); }), (async () => { im.lamp = await loadImg("/cellar/lantern.webp"); im.frame = await loadImg("/cellar_board/frame-wood.webp"); })()]);
   const dir = new DirectionalLight("#ffe6c4", 1.25); dir.position.set(-3, 5, 8); sc.add(new AmbientLight("#a79ab8", 1.7), dir);
-  const wood = planks(21, "#8a5f3b", "#53351f"), dark = planks(22, "#4a3020", "#2c1b12"), lam = m => new MeshLambertMaterial(m), box = (w, h, d, m, x, y, z) => { const b = new Mesh(new BoxGeometry(w, h, d), m); b.position.set(x, y, z); return b; };
-  const H = floors.length * FH, frame = lam({ map: wood }), top = lam({ map: wood, color: "#e0bd92" });
-  body.add(box(0.26, H + 0.3, D + 0.25, frame, -W / 2 - 0.13, -H / 2 + 0.85, 0), box(0.26, H + 0.3, D + 0.25, frame, W / 2 + 0.13, -H / 2 + 0.85, 0), box(W + 0.9, 0.28, D + 0.4, frame, 0, -H + 0.72, 0), box(W + 1.3, 0.2, D + 0.5, top, 0, FH - 0.62, 0));
+  const wood = im.frame ? tileTex(im.frame) : planks(21, "#8a5f3b", "#53351f"), dark = planks(22, "#4a3020", "#2c1b12"), lam = m => new MeshLambertMaterial(m), box = (w, h, d, m, x, y, z) => { const b = new Mesh(new BoxGeometry(w, h, d), m); b.position.set(x, y, z); return b; };
+  const H = floors.length * FH, post = (() => { const t = wood.clone(); t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; t.repeat.set(3.4, 1); t.needsUpdate = true; return lam({ map: t }); })(), frame = lam({ map: wood }), top = lam({ map: wood, color: "#e0bd92" });
+  body.add(box(0.26, H + 0.3, D + 0.25, post, -W / 2 - 0.13, -H / 2 + 0.85, 0), box(0.26, H + 0.3, D + 0.25, post, W / 2 + 0.13, -H / 2 + 0.85, 0), box(W + 0.9, 0.28, D + 0.4, frame, 0, -H + 0.72, 0), box(W + 1.3, 0.2, D + 0.5, top, 0, FH - 0.62, 0));
   const surf = (k, rx, ry) => { const t = tileTex(im[k]); t.repeat.set(rx, ry); return t; };
   floors.forEach((f, i) => {
     const L = LOOK[i], y = yOf(i), dim = f.st === "lock" ? 0.2 : f.st === "next" ? 0.62 : 1, sh = c => new Color(c).multiplyScalar(dim);

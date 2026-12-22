@@ -101,14 +101,14 @@ export function makeFaces() {
 }
 // 地上的記號：同壹種記號合成壹次畫
 export function makeDecals(max = 64) {
-  const g = new Group(), kinds = new Map(), m4 = new Matrix4(); let lift = 0;
+  const g = new Group(), kinds = new Map(), m4 = new Matrix4(), turned = new Matrix4(); let lift = 0;
   return {
-    group: g,
+    group: g, fade(test, v) { kinds.forEach((k, id) => { if (test(id)) k.material.opacity = v; }); },
     clear() { kinds.forEach(k => { k.count = 0; }); lift = 0; },
-    put(id, draw, x, y, z, size = 0.94, order = 2) {
+    put(id, draw, x, y, z, size = 0.94, order = 2, turn = 0, thin = 1) { // turn 轉幾度（弧度）、thin 高度縮成幾倍（邊線用）
       let k = kinds.get(id);
       if (!k) { k = new InstancedMesh(PLANE, new MeshBasicMaterial({ map: texOf(canvasOf(128, 128, draw)), transparent: true, depthWrite: false }), max); k.count = 0; k.frustumCulled = false; k.renderOrder = order; kinds.set(id, k); g.add(k); }
-      if (k.count >= max) return; m4.makeRotationX(-Math.PI / 2); m4.scale({ x: size, y: size, z: 1 }); m4.setPosition(x, y + 0.02 + (lift += 0.0003), z); k.setMatrixAt(k.count++, m4); k.instanceMatrix.needsUpdate = true;
+      if (k.count >= max) return; m4.makeRotationX(-Math.PI / 2); if (turn) m4.multiply(turned.makeRotationZ(turn)); m4.scale({ x: size, y: size * thin, z: 1 }); m4.setPosition(x, y + 0.02 + (lift += 0.0003), z); k.setMatrixAt(k.count++, m4); k.instanceMatrix.needsUpdate = true;
     },
   };
 }

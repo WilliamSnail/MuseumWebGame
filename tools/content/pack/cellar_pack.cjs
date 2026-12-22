@@ -1,7 +1,7 @@
 // 把 content/cellar/maps/*.json 打包成 shared/cellar/scene_maps.js（網頁和伺服器共用的地下常設房，決定 0207）。
 // 內容改了就跑 node tools/content/pack/cellar_pack.cjs；上線（copy_shared.cjs、regen.cjs）也會順手跑，npm test 檢查有沒有跟上、每間走不走得通（test/tools/cellar_pack.test.cjs）。
 const fs = require("fs"), path = require("path");
-const ROOT = path.join(__dirname, "..", "..", ".."), KEYS = ["floor", "name", "say", "fixed", "map", "high", "lamps", "start", "starts", "foes", "puts", "entry", "goal"];
+const ROOT = path.join(__dirname, "..", "..", ".."), KEYS = ["floor", "name", "say", "fixed", "map", "high", "lamps", "decor", "start", "starts", "foes", "puts", "entry", "goal"];
 function maps(dir = path.join(ROOT, "content", "cellar", "maps")) {
   const out = {};
   for (const f of fs.readdirSync(dir).sort()) { if (!f.endsWith(".json")) continue; const o = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); if (o.id + ".json" !== f) throw new Error(`${f} 的 id 要跟檔名一樣`); out[o.id] = Object.fromEntries(KEYS.filter(k => o[k] !== undefined).map(k => [k, o[k]])); }

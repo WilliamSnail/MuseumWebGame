@@ -28,9 +28,10 @@ const DARK = [0.3, 0.33, 0.52]; // 暗的格子：整格連側面都蓋壹層深
 const dot = dark => g => { g.beginPath(); g.arc(64, 64, dark ? 20 : 15, 0, 7); g.lineWidth = dark ? 13 : 7; g.strokeStyle = "#120c0a"; g.stroke(); if (dark) { g.lineWidth = 7; g.strokeStyle = "#fff"; g.stroke(); } else { g.fillStyle = "#fff"; g.fill(); } };
 const hatch = (label, red) => g => {
   const c = red ? ["#d8231c40", "#ff6f58d0", "#a32a1e"] : ["#7a3fd040", "#c49bffd0", "#5b2f9a"];
-  g.save(); g.beginPath(); g.rect(4, 4, 120, 120); g.clip(); g.fillStyle = c[0]; g.fillRect(0, 0, 128, 128); g.strokeStyle = c[1]; g.lineWidth = 8; for (let i = -128; i < 128; i += 30) { g.beginPath(); if (red) { g.moveTo(i, 128); g.lineTo(i + 128, 0); } else { g.moveTo(i, 0); g.lineTo(i + 128, 128); } g.stroke(); } g.lineWidth = 10; g.strokeRect(4, 4, 120, 120); g.restore();
+  g.save(); g.beginPath(); g.rect(4, 4, 120, 120); g.clip(); g.fillStyle = c[0]; g.fillRect(0, 0, 128, 128); g.strokeStyle = c[1]; g.lineWidth = 5; for (let i = -128; i < 128; i += 26) { g.beginPath(); if (red) { g.moveTo(i, 128); g.lineTo(i + 128, 0); } else { g.moveTo(i, 0); g.lineTo(i + 128, 128); } g.stroke(); } g.restore(); if (!label) return;
   g.beginPath(); g.arc(94, 34, 29, 0, 7); g.fillStyle = c[2]; g.fill(); g.lineWidth = 5; g.strokeStyle = "#fff"; g.stroke(); g.font = "bold 36px sans-serif"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(label, 93, 47);
 };
+const edge = red => g => { const r = g.createLinearGradient(0, 0, 0, 128); r.addColorStop(0, red ? "#ff5a4200" : "#b27bff00"); r.addColorStop(0.42, red ? "#ff6b52" : "#c49bff"); r.addColorStop(0.5, "#fff"); r.addColorStop(0.58, red ? "#ff6b52" : "#c49bff"); r.addColorStop(1, red ? "#ff5a4200" : "#b27bff00"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); };
 const ring = (color, w, dash) => g => { g.beginPath(); g.arc(64, 64, 50, 0, 7); if (dash) g.setLineDash(dash); g.lineWidth = w + 5; g.strokeStyle = "#120c0a"; g.stroke(); g.lineWidth = w; g.strokeStyle = color; g.stroke(); };
 const up = n => g => { g.font = "bold 30px sans-serif"; g.lineWidth = 8; g.strokeStyle = "#241208"; g.fillStyle = "#ffe6b0"; g.strokeText("▲".repeat(n), 8, 36); g.fillText("▲".repeat(n), 8, 36); };
 const arrow = dir => g => { g.translate(64, 64); g.rotate(dir * Math.PI / 2); g.beginPath(); g.moveTo(-40, -13); g.lineTo(6, -13); g.lineTo(6, -34); g.lineTo(48, 0); g.lineTo(6, 34); g.lineTo(6, 13); g.lineTo(-40, 13); g.closePath(); g.fillStyle = "#ffd257"; g.strokeStyle = "#241208"; g.lineWidth = 7; g.stroke(); g.fill(); };
@@ -38,9 +39,9 @@ const arrow = dir => g => { g.translate(64, 64); g.rotate(dir * Math.PI / 2); g.
 export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
   let s = first, sized = [1, 1]; const st = stage(), look = LOOK[floor] || LOOK[1], H = s.map.length, W = s.map[0].length;
   const scene = new Scene(); scene.background = new Color("#0f0b0e");
-  const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60), world = new Group(), props = new Group(), pieces = new Map(), marks = makeDecals(W * H + 8); scene.add(world, props, marks.group);
+  const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60), world = new Group(), props = new Group(), pieces = new Map(), marks = makeDecals(W * H * 2); scene.add(world, props, marks.group);
   const wx = x => x - (W - 1) / 2, wz = y => y - (H - 1) / 2, topOf = (x, y) => bdHigh(s, x, y) * LV - (bdTile(s, x, y) === "~" ? DIP : 0), spot = (x, y, dy = 0) => new Vector3(wx(x), topOf(x, y) + dy, wz(y));
-  const [imFloor, imWall, imLamp] = await Promise.all([loadImg(`/cellar_fight/${look.floor}.webp`), loadImg(look.wall), loadImg("/cellar/lantern.webp")]);
+  const [imFloor, imWall, imLamp] = await Promise.all([loadImg(`/cellar_fight/${look.floor}.webp`), loadImg(look.wall), loadImg("/cellar/lantern.webp")]), [imSide, imFrame] = await Promise.all([loadImg("/cellar_board/crate-side.webp"), loadImg("/cellar_board/frame-wood.webp")]);
 
   // ---------- 燈 ----------
   const amb = new AmbientLight(look.sky, 2.1), sun = new DirectionalLight("#ffe9cf", 0.75), you = new SpotLight(look.lamp, 60, 9, 1.05, 1, 1.5), glow = new PointLight(look.lamp, 7, 3.2, 1.5);
@@ -51,7 +52,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
   function build() {
     if (board) freeAll(board);
     const F = makeFaces(), third = (x, y) => { const u = x / 3, v = 1 - y / 3, k = 1 / 3; return [[u, v - k], [u + k, v - k], [u + k, v], [u, v]]; }, g = 0.485, B = -0.95;
-    const front = (mat, x, y, from, to, tag, tone) => F.quad(mat, [[wx(x) - g, from, wz(y) + g], [wx(x) + g, from, wz(y) + g], [wx(x) + g, to, wz(y) + g], [wx(x) - g, to, wz(y) + g]], [0, 0, 1], [[x / 2, 0], [x / 2 + 0.5, 0], [x / 2 + 0.5, (to - from) / 2], [x / 2, (to - from) / 2]], tag, tone);
+    const front = (mat, x, y, from, to, tag, tone) => F.quad(mat, [[wx(x) - g, from, wz(y) + g], [wx(x) + g, from, wz(y) + g], [wx(x) + g, to, wz(y) + g], [wx(x) - g, to, wz(y) + g]], [0, 0, 1], mat === "side" ? [[x, 1 - Math.min(1, to - from)], [x + 1, 1 - Math.min(1, to - from)], [x + 1, 1], [x, 1]] : [[x / 2, 0], [x / 2 + 0.5, 0], [x / 2 + 0.5, (to - from) / 2], [x / 2, (to - from) / 2]], tag, tone); // 側面的圖上緣有銅釘，要對齊最上面
     const flat = (mat, x, y, h, uv, tag, tone, k = g) => F.quad(mat, [[wx(x) - k, h, wz(y) + k], [wx(x) + k, h, wz(y) + k], [wx(x) + k, h, wz(y) - k], [wx(x) - k, h, wz(y) - k]], [0, 1, 0], uv, tag, tone);
     const unit = [[0, 0], [1, 0], [1, 1], [0, 1]], bottom = (x, y) => (y + 1 >= H ? B : bdTile(s, x, y + 1) === "#" ? 9 : topOf(x, y + 1));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -65,11 +66,11 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
     // 箱子：後面的牆、左右和前面的木框
     const zb = wz(0) - 0.5, zf = wz(H - 1) + 0.5, xl = wx(0) - 0.5, xr = wx(W - 1) + 0.5, rim = 0.3, up1 = 0.34;
     F.quad("wall", [[xl, B, zb], [xr, B, zb], [xr, 1.55, zb], [xl, 1.55, zb]], [0, 0, 1], [[0, 0], [3.2, 0], [3.2, 1.1], [0, 1.1]], null, 0.72);
-    const slab = (a, b, c, d, y) => F.quad("wood", [[a, y, d], [b, y, d], [b, y, c], [a, y, c]], [0, 1, 0], [[a / 2, d / 2], [b / 2, d / 2], [b / 2, c / 2], [a / 2, c / 2]], null, 1.05);
+    const slab = (a, b, c, d, y) => { const up = d - c > b - a, n = (up ? d - c : b - a) / 2.4; F.quad("wood", [[a, y, d], [b, y, d], [b, y, c], [a, y, c]], [0, 1, 0], up ? [[0, 0], [0, 1], [n, 1], [n, 0]] : [[0, 0], [n, 0], [n, 1], [0, 1]], null, 1.05); }; // 外框的圖上下有金邊：直的那兩條要轉 90 度
     slab(xl - rim, xl, zb - rim, zf + rim, up1); slab(xr, xr + rim, zb - rim, zf + rim, up1); slab(xl - rim, xr + rim, zb - rim, zb, 1.55); slab(xl - rim, xr + rim, zf, zf + rim * 0.7, up1 - 0.36);
-    F.quad("wood", [[xl - rim, B - 0.5, zf + rim * 0.7], [xr + rim, B - 0.5, zf + rim * 0.7], [xr + rim, up1 - 0.36, zf + rim * 0.7], [xl - rim, up1 - 0.36, zf + rim * 0.7]], [0, 0, 1], [[0, 0], [4, 0], [4, 0.6], [0, 0.6]], null, 0.75);
+    F.quad("wood", [[xl - rim, B - 0.5, zf + rim * 0.7], [xr + rim, B - 0.5, zf + rim * 0.7], [xr + rim, up1 - 0.36, zf + rim * 0.7], [xl - rim, up1 - 0.36, zf + rim * 0.7]], [0, 0, 1], [[0, 0], [3.2, 0], [3.2, 1], [0, 1]], null, 0.75);
     const lam = (o, k = {}) => new MeshLambertMaterial(Object.assign({ vertexColors: true, side: DoubleSide }, o, k));
-    board = F.build({ floor: lam({ map: tileTex(imFloor) }), wall: lam({ map: tileTex(imWall) }), side: lam({ map: planks(3, "#7d5636", "#4a2f1e") }), wood: lam({ map: planks(8, "#8a5f3b", "#53351f") }), water: water.mat, trim: new MeshBasicMaterial({ vertexColors: true, color: "#ffe2a4", side: DoubleSide }) });
+    board = F.build({ floor: lam({ map: tileTex(imFloor) }), wall: lam({ map: tileTex(imWall) }), side: lam({ map: imSide ? tileTex(imSide) : planks(3, "#7d5636", "#4a2f1e") }), wood: lam({ map: imFrame ? tileTex(imFrame) : planks(8, "#8a5f3b", "#53351f") }), water: water.mat, trim: new MeshBasicMaterial({ vertexColors: true, color: "#ffe2a4", side: DoubleSide }) });
     world.add(board); tint();
   }
   const tint = () => board.userData.tint(tag => { const [x, y] = tag.split(",").map(Number), k = bdLit(s, x, y) ? look.tone : DARK; return k; });
@@ -90,6 +91,9 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
       g.position.copy(spot(t.x, t.y)); g.position.z -= 0.12;
     }
   }
+  // 常設房的擺設：靠後面的牆，或放在牆頭上。只是好看，不擋路、點不到
+  const decor = new Group(); props.add(decor);
+  for (const [k, x, y] of s.decor || []) { const onWall = bdTile(s, x, y) === "#", d = art.thing({ art: k }), z = 0.86, m = standee(d, z, { glow: 0.22 }); m.rotation.x = -0.3; m.position.set(wx(x), (onWall ? WALL : topOf(x, y)) + z * 0.47, wz(y) - (onWall ? 0.05 : 0.4)); m.castShadow = false; decor.add(m); }
   const lampGroup = new Group(); props.add(lampGroup);
   function buildLamps() { for (const [x, y] of s.lamps) { const p = new PointLight(look.lamp, 8, 4.2, 1.5), pic = standee(texOf(art.canvas(imLamp, { edge: 3 })), 0.62, { glow: 0.85 }); p.position.copy(spot(x, y, 0.85)); pic.rotation.x = -0.42; pic.position.copy(spot(x, y, 0.3)); pic.position.x += 0.3; pic.position.z -= 0.28; pic.castShadow = false; lampGroup.add(p, pic); } }
 
@@ -117,7 +121,8 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
     const pv = ui.preview;
     if (s.mode === "turn") {
       const cells = new Map(); (pv && pv.danger ? pv.danger : bdDanger(s)).forEach(d => { const k = d.x + "," + d.y, o = cells.get(k) || { n: 0, san: 0, hide: false }; if (d.n == null) o.hide = true; else { o.n += d.n; o.san += d.san || 0; } cells.set(k, o); });
-      cells.forEach((o, k) => { const [x, y] = k.split(",").map(Number), red = o.n > 0 || o.hide, t = o.hide ? "？" : "−" + (o.n || o.san); put(x, y, "hit" + red + t, hatch(t, red), 0.95, 2); });
+      cells.forEach((o, k) => { const [x, y] = k.split(",").map(Number), red = o.n > 0 || o.hide, t = o.hide ? "？" : "−" + (o.n || o.san); put(x, y, "hit" + red + t, hatch(t, red), 0.97, 2);
+        [[0, -1, 0], [0, 1, 0], [-1, 0, 1], [1, 0, 1]].forEach(([dx, dy, up]) => { const v = cells.get((x + dx) + "," + (y + dy)); if (v && (v.n > 0 || v.hide) === red) return; marks.put("rim" + red, edge(red), wx(x) + dx * 0.485, topOf(x, y) + 0.01, wz(y) + dy * 0.485, 1.06, 3, up ? Math.PI / 2 : 0, 0.17); }); }); // 只描整塊的外框：看得出是同壹招打的範圍
       if (u && !u.moved && !u.down && ui.reach) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); put(p.x, p.y, "dot" + dark, dot(dark), 0.94, 3); });
     }
     if (u) put(u.x, u.y, "sel", ring("#ffd257", 9), 1.02, 3);
@@ -157,6 +162,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
     for (const u of s.units) { const g = pieces.get(u.id); if (g && u.side === "foe" && !u.quiet && !u.gone) g.userData.pic.scale.set(g.userData.k * (1 - k * 0.012 * Math.sin(t * 2.6 + u.x)), g.userData.k * (1 + k * 0.022 * Math.sin(t * 2.6 + u.x)), 1); }
   });
   const view = { draw(ren) { ren.render(scene, cam); if (view.over) view.over(ren); }, over: null, scene, cam, props, pieces, spot, wx, wz, topOf, at, pick, sync, light, drawMarks, look,
+    async warn() { await st.run(1.05, (e, t) => marks.fade(id => /^(hit|rim)/.test(id), 0.35 + 0.65 * Math.abs(Math.cos(t * Math.PI * 3))), linear); marks.fade(id => /^(hit|rim)/.test(id), 1); }, // 亮招：閃三下就停
     hush() { marks.clear(); st.kick(); }, add(u) { if (!pieces.has(u.id)) pieces.set(u.id, makePiece(u)); return pieces.get(u.id); },
     get s() { return s; }, set(next) { s = next; }, rebuild: build,
     fit(w, h) { st.size(w, h); fit(w, h); }, refit: () => fit(...sized),

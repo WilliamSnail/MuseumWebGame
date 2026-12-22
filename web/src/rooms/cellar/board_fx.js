@@ -6,6 +6,7 @@
 // ================================================================
 import { AmbientLight, BufferAttribute, BufferGeometry, DirectionalLight, DoubleSide, EdgesGeometry, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, Points, PointsMaterial, Quaternion, Scene, Vector3 } from "three";
 import { bdTile } from "../../../../shared/cellar/board.js";
+import { makeHits } from "./board_hits.js";
 import { canvasOf, dotTex, easeOut, freeAll, linear, loadImg, seeded, texOf } from "./gl_kit.js";
 
 // 現成的特效圖：幾格、多大、演幾秒、離地多高
@@ -31,6 +32,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
     return st.run(sec, (e, t) => { for (let i = 0; i < n; i++) { const T = t * sec; p[i * 3] = pos.x + v[i][0] * T; p[i * 3 + 1] = Math.max(pos.y + 0.03, pos.y + 0.12 + v[i][1] * T - 6 * T * T); p[i * 3 + 2] = pos.z + v[i][2] * T; } g.attributes.position.needsUpdate = true; m.material.opacity = 1 - t * t; }, linear).then(() => freeAll(m));
   }
   const ring = (p, big = 0.5) => { if (view.water) { view.water.drop(p.x, p.z, big); st.run(1.1, (x, t) => view.water.age(t), linear); } }; // 水面的漣漪
+  const hits = makeHits({ st, view, plane, burst });
   const piece = id => view.pieces.get(id), body = id => piece(id) && piece(id).userData.body, posOf = id => (piece(id) ? piece(id).position.clone() : new Vector3());
   const slide = async (id, to, sec, arc = 0.22) => { const g = piece(id); if (!g) return; const a = g.position.clone(), lead = g.userData.id.startsWith("you"); await st.run(sec, (e, t) => { g.position.lerpVectors(a, to, e); g.position.y = a.y + (to.y - a.y) * (to.y > a.y ? Math.min(1, t * 1.7) : t * t) + hop(t) * arc; if (lead) view.light(); }, easeOut); g.position.copy(to); };
   const lunge = (id, dx, dz, n = 0.34, sec = 0.2) => { const b = body(id); return b ? st.run(sec, (e, t) => { b.position.x = dx * n * hop(t); b.position.z = dz * n * hop(t); b.rotation.z = -dx * 0.18 * hop(t); }, linear) : null; };
@@ -60,7 +62,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "cheer") { on.snd && on.snd("cheer"); later.push(lunge(e.id, 0, -1, 0.12, 0.3)); await sheet("brave", posOf(e.to)); pop(e.to, "再來壹次", "good"); }
       else if (e.t === "trick") { on.snd && on.snd(e.k === "cap" ? "block" : "cheer"); if (e.k === "rally") { on.banner && on.banner(`全隊鼓勁：這回合推多 ${e.n}`, "good"); await sheet("brave", posOf(e.id), 1.3); } else { pop(e.to || e.id, "擋著了", "good"); await sheet("guard", posOf(e.to || e.id)); } }
       else if (e.t === "san") { on.snd && on.snd("san"); on.san && on.san(e); const y = s.units.find(u => u.kind === "you" && u.owner === e.who); if (y) { later.push(sheet("san", posOf(y.id))); pop(y.id, "理智 −" + e.n, "san"); } later.push(st.run(0.5, (x, t) => view.dimTo(1 - 0.45 * hop(t)), linear).then(() => { view.dimTo(1); view.light(); })); await HOLD(260); }
-      else if (e.t === "hit") { on.snd && on.snd("swing"); const c = e.cells[0] || [0, 0], f = posOf(e.id), t = view.spot(c[0], c[1]), l = Math.hypot(t.x - f.x, t.z - f.z) || 1; await lunge(e.id, (t.x - f.x) / l, (t.z - f.z) / l, 0.5, 0.26); view.shake(0.05, 0.2); await HOLD(60); }
+      else if (e.t === "hit") { on.snd && on.snd("swing"); const c = e.cells.filter(p => bdTile(s, p[0], p[1]) !== "#").map(p => view.spot(p[0], p[1])); await hits.play(e, c.length ? c : [posOf(e.id)]); await HOLD(40); }
       else if (e.t === "spawn") { const m = view.add(s.units.find(u => u.id === e.id)); m.position.copy(view.spot(e.x, e.y)); if (m) { on.snd && on.snd("spawn"); later.push(burst(m.position, { n: 14 })); await st.run(0.34, x => m.scale.setScalar(0.2 + 0.8 * x)); m.scale.setScalar(1); pop(e.id, "又多了壹個", "foe"); } }
       else if (e.t === "grow") { pop(e.id, "更不安了 ＋" + e.n, "foe"); await sheet("grow", posOf(e.id)); }
       else if (e.t === "steal") { on.banner && on.banner(`${nm(e.from)}的招被拿走壹次`, "bad"); await HOLD(320); }
@@ -97,7 +99,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
     await st.run(0.3, (e, t) => set.forEach(d => { d.m.scale.setScalar(0.92 + 0.16 * hop(t)); }), linear);
     return async () => { await st.run(0.25, e => { K.veil.material.opacity = 0.62 * (1 - e); set.forEach(d => d.m.scale.setScalar(0.92 * (1 - e) + 0.001)); }); view.over = null; st.kick(); };
   }
-  return { play, dice, sheet, burst, free() { sheets.forEach(t => t.dispose()); sheets.clear(); if (D) { freeAll(D.sc); D = null; } } };
+  return { play, dice, sheet, burst, free() { hits.free(); sheets.forEach(t => t.dispose()); sheets.clear(); if (D) { freeAll(D.sc); D = null; } } };
 }
 
 // 十面骰：上下兩個尖角、中間十個點，每面壹個箏形
