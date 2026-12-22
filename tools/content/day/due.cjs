@@ -20,7 +20,7 @@ function dueList({ ledger, spots, registry, date, G, days = 7, hasFile = () => f
 }
 function format(rows) {
   if (!rows.length) return "";
-  return "【到期清單】（7 天內到期或過期，還沒做）\n" + rows.map(r => `  ${r.late ? "★過期／今天" : "快到期"}　${r.kind}　${r.id}「${String(r.what).slice(0, 40)}」（${r.due}）`).join("\n") +
+  return "【到期清單】（7 天內到期或過期，還沒做）\n" + rows.map(r => `  ${r.late ? "★過期／今天" : "快到期"}　${r.kind}　${r.id}「${String(r.what).slice(0, 80)}」（${r.due}）`).join("\n") +
     (rows.some(r => r.kind === "地圖" && r.late) ? "\n  地圖今天要補：寫進 content/map/館外.json（一句話接這週的劇情），跑 node tools/content/pack/map_pack.cjs；沒放，檢查會擋" : "");
 }
 function tracked(dir = ROOT, out = []) {
