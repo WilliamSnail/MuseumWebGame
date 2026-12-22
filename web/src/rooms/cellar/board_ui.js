@@ -15,6 +15,7 @@ import { describePepe, nowMs } from "../../../../shared/core/logic.js";
 import { bpLine } from "../../../../shared/cellar/board_party.js";
 import { setCellarSnd } from "../../core/ui_core.js";
 import { h, snd, sndFile } from "../../core/ui_dom.js";
+import { npcShort } from "./npc_bust.js";
 import { makeArt } from "./board_art.js";
 import { flatStage, makeFlatView } from "./board_flat.js";
 import { stage, webglOk } from "./gl_kit.js";
@@ -74,9 +75,14 @@ export async function openCrateBoard(host, o) {
       bdFoes(s).filter(f => f.intent && !f.quiet).forEach(f => { const it = f.intent, hide = bdDanger(s).some(d => d.by === f.id && d.n == null); out.push([!it.cells ? "＋1" : hide ? "？" : it.n ? `−${it.n}` : `理智 −${it.san}`, f.x, f.y, "next" + (it.cells && !it.n && !hide ? " san" : ""), f.big ? 1.78 : 1.12]); }); // 牠頭上：下壹招多重
       own().forEach(u => { const w = threat(u); if (w.hit) out.push([w.q ? "？" : "−" + w.n, u.x, u.y, "warn", 1.0]); else if (w.san) out.push(["理智 −" + w.san, u.x, u.y, "warn san", 1.0]); });
     }
-    if (net && !s.over) bdUs(s).filter(u => u.kind === "you" && u.owner !== ME).forEach(u => out.push([personOf(u.owner).name || "", u.x, u.y, "who", 1.02, personOf(u.owner).tint]));
+    if (net && !s.over) bdUs(s).filter(u => u.kind === "you" && u.owner !== ME).forEach(u => out.push([tight(personOf(u.owner)), u.x, u.y, "who", 1.02, personOf(u.owner).tint]));
     $.labels.replaceChildren(...out.map(([t, x, y, cls, up, color]) => { const [px, py] = view.at(x, y, up), e = h("span", { class: "crate-label " + cls }, t); if (color) e.style.setProperty("--who", color); e.dataset.x = px - r.left + (/warn/.test(cls) ? (view.at(1, 0)[0] - view.at(0, 0)[0]) * 0.42 : 0); e.style.top = Math.max(26, py - r.top) + "px"; return e; }));
-    for (const e of $.labels.children) { const w = e.offsetWidth / 2 + 4; e.style.left = Math.max(w, Math.min(r.width - w, +e.dataset.x)) + "px"; }
+    const seat = []; // 隊友的名牌疊到別張就往上讓
+    for (const e of $.labels.children) {
+      const w = e.offsetWidth / 2 + 4, x = Math.max(w, Math.min(r.width - w, +e.dataset.x)), hh = e.offsetHeight; let y = parseFloat(e.style.top); e.style.left = x + "px";
+      if (e.classList.contains("who")) { for (let i = 0, hit; i < 6 && (hit = seat.find(q => Math.abs(q.x - x) < q.w + w - 6 && y > q.y - q.h && y - hh < q.y)); i++) y = hit.y - hit.h - 1; e.style.top = Math.max(26, y) + "px"; }
+      seat.push({ x, y, w, h: hh });
+    }
   }
 
   // 這隻現在站的地方有什麼危險：會被打幾格、會掉幾點理智、是不是暗處
@@ -116,11 +122,12 @@ export async function openCrateBoard(host, o) {
     if (asking() && left && !busy && !s.over) return; // 正在問「再按壹次就結束」：倒數每半秒重畫，不要把它洗掉
     $.end.disabled = busy || !!s.over; $.end.className = "crate-end" + (left ? "" : " ready"); const bump = turn && !left && !s.over ? own().find(x => !x.down && x.acted && !x.bumped && bdOptions(s, ME, x.id).some(q => q.ok && q.k === "shove")) : null; const inHit = turn ? own().filter(x => threat(x).hit).length : 0; $.end.replaceChildren(X.ui.end, h("small", { class: inHit ? "hot" : "" }, [!left ? (bump ? fill(X.ui.bump, { t: nameOf(bump) }) : X.ui.all) : left <= 2 ? fill(X.ui.who, { t: wait.map(nameOf).join("、") }) : fill(X.ui.left, { n: left }), inHit ? fill(X.ui.danger, { n: inHit }) : "", net && top.due ? fill(X.ui.hurry, { n: Math.max(0, Math.ceil((top.due - nowMs()) / 1000)) }) : ""].filter(Boolean).join("・")));
   }
+  const tight = x => (x.npc && crowd.length > 3 ? npcShort(x.name) : x.name || ""); // 滿四個人時旅客用短名，不然三張牌放不下
   // 別人現在怎樣：做完了、還有幾個沒動、上去了
   function mateChip(x) {
     const p = s.players.find(q => q.id === x.id), l = bdUs(s).filter(u => u.owner === x.id), n = l.filter(u => !u.down && !u.acted).length, down = l.some(u => u.down);
-    const st = !p || p.away || !l.length ? X.ui.gone : s.mode !== "turn" ? (x.npc ? X.ui.along : X.ui.roam) : p.done ? X.ui.fin : x.npc ? (crowd.length > 3 ? X.ui.after2 : X.ui.after) : fill(X.ui.rest, { n });
-    return h("span", { class: "crate-matec" + (p && p.done ? " fin" : "") + (down ? " hurt" : ""), style: { "--who": x.tint } }, h("b", null, x.name), h("small", null, down ? X.ui.squat : st));
+    const st = !p || p.away || !l.length ? X.ui.gone : s.mode !== "turn" ? (x.npc ? (crowd.length > 3 ? X.ui.along2 : X.ui.along) : X.ui.roam) : p.done ? X.ui.fin : x.npc ? (crowd.length > 3 ? X.ui.after2 : X.ui.after) : fill(crowd.length > 3 ? X.ui.rest2 : X.ui.rest, { n });
+    return h("span", { class: "crate-matec" + (p && p.done ? " fin" : "") + (down ? " hurt" : ""), style: { "--who": x.tint } }, h("b", null, tight(x)), h("small", null, down ? X.ui.squat : st));
   }
   const noteOf = (u, x) => {
     const N = X.note, t = x.to ? bdGet(s, x.to) : null; if (x.info) return { say: TRAIT(u) }; if (!x.ok) return { say: x.why };
