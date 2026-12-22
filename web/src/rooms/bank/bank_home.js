@@ -94,6 +94,7 @@ function worth(v, hist) {
 }
 
 export const priorTag = { due: "到期", safe: "安全", settle: "結算", pay: "分紅", order: "委託" };
+export const tagText = x => (x.bad && x.t === "safe" ? "危險" : priorTag[x.t]);
 export function notices(v) {
   const out = [], today = todayStr();
   const dueTxt = d => (d < 0 ? "已經逾期" : d === 0 ? "今天到期" : d === 1 ? "明天到期" : ` ${d} 天後到期`);
@@ -110,12 +111,12 @@ export function notices(v) {
   if (tk) out.push({ t: "pay", s: `參觀者門票 ${sgn(tk.i)} 已入帳` });
   const n = [v.stocks && v.stocks.orders, v.fx && v.fx.orders, v.fxm && v.fxm.orders, v.fxa && v.fxa.orders, v.gs && v.gs.orders].reduce((a, x) => a + (Array.isArray(x) ? x.length : 0), 0);
   if (n) out.push({ t: "order", s: `${n} 筆掛單排隊等待成交` });
-  return out;
+  return out.filter(x => x.bad).concat(out.filter(x => !x.bad)); // 有危險的排最前面
 }
 function notice(v, o) {
   const list = notices(v), e = v.econ, mood = e ? (e.idx > 0.3 ? "好" : e.idx < -0.3 ? "差" : "普通") : null;
   return card("重要通知", h("small", null, `${list.length} 則帳務提醒`), "note",
-    h("ul", { class: "bank-hm-notes" }, list.slice(0, 7).map(x => h("li", { class: x.bad ? "bad" : "" }, h("em", { class: "bank-hm-tag " + x.t }, priorTag[x.t]), h("span", null, x.s)))),
+    h("ul", { class: "bank-hm-notes" }, list.slice(0, 7).map(x => h("li", { class: x.bad ? "bad" : "" }, h("em", { class: "bank-hm-tag " + x.t }, tagText(x)), h("span", null, x.s)))),
     h("footer", null, h("span", null, mood ? `昨日館內景氣：${mood}` : "館內景氣：今天的還沒出來"), link("查看金流", () => o.go("cash"))));
 }
 
@@ -181,7 +182,7 @@ export function homeHelp() {
     ["這一頁是什麼", ["進銀行先看到這頁：帳戶、通知、投資組合、行情壹次看完。要動錢，去上面其他頁籤。", "手機上的財報、經濟，用最上面那排「首頁、財報、經濟」切換，往下捲也看得到。", "手機上通知只露最要緊的壹則，點壹下看全部；每壹格都能點，點了去那壹頁。"]],
     ["數字怎麼來", ["帳戶總淨值＝現金＋存款＋館債＋股票＋基金＋外幣，扣掉借款。館內的股票照今天的開盤價算，跟股票頁的盤中價會差壹點。", "今日變動＝現在的淨值減前壹次進館記下的淨值；中間隔了沒進館的日子，會寫「比 MM-DD」。", "總值圖每天記壹筆（只記你有進館的日子），沒進館的日子用虛線接起來。最多 90 天。"]],
     ["投資組合", ["四類：股票和集團股、基金、外幣和槓桿保證金、現金存款和館債。圓環不含借款，借款另外寫在下面。", "每壹類都有自己的形狀和百分比，不只看顏色。"]],
-    ["重要通知", ["借款和館債快到期（3 天內）排最前面，同壹天到期的合成壹則，外匯保證金吃緊會標警告，之後是結算、門票入帳、掛單。"]],
+    ["重要通知", ["今天到期或逾期的借款、快被強平的外匯保證金排最前面，後面是 3 天內到期的借款和館債、結算、門票入帳、掛單。同壹天到期的合成壹則。"]],
     ["在基金帳戶", ["切到「基金帳戶」時首頁不能按：它講的是你自己的錢包。先切回我的錢包。"]],
   ];
 }
