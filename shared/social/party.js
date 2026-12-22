@@ -103,6 +103,7 @@ export function partyPick(p, uid, keys) {
   const list = (Array.isArray(keys) ? keys : []).filter(k => typeof k === "string" && k.length > 0 && k.length <= 120);
   if (new Set(list).size !== list.length) return { ok: false, reason: "同壹隻不能帶兩次" };
   if (list.length > PARTY.picks[p.kind]) return { ok: false, reason: `每人最多帶 ${PARTY.picks[p.kind]} 隻` };
+  if (m.pick.length === list.length && m.pick.every((k, i) => k === list[i])) return { ok: true }; // 沒換：不用重新按準備（晚到的重送會把「準備好」蓋掉，12-22 實測抓到）
   m.pick = list;
   m.ready = false;
   delete p.fail; // 換了佩佩：上次「開始不了」的原因不算了（p.fail 是伺服器寫的，兩個人都看得到）

@@ -42,7 +42,9 @@ export function makePeople(o) {
   async function open() { if (pid) return pid; const r = await call("boardStep", { act: "open" }); join(r.pid); return r.pid; }
   async function leave() { const id = pid; drop(); change(); if (id) await call("partyAction", { pid: id, act: "leave" }).catch(() => {}); }
   const same = (a, b) => a.length === b.length && a.every((k, i) => k === b[i]);
-  async function mineIs(team, bag) { const m = mine(); if (!m) return; const t = team.slice(0, quota()); if (!same(m.pick, t)) await call("partyAction", { pid, act: "pick", keys: t }); if (!same(m.bag || [], bag)) await call("boardStep", { pid, act: "bag", data: { bag } }); }
+  // 我帶哪幾隻、哪幾樣：排隊送，壹個送完才送下壹個。不然慢的那個晚到，會把「準備好」取消掉
+  let line1 = Promise.resolve(); const mineIs = (team, bag) => (line1 = line1.catch(() => {}).then(() => sendMine(team, bag)));
+  async function sendMine(team, bag) { const m = mine(); if (!m) return; const t = team.slice(0, quota()); if (!same(m.pick, t)) await call("partyAction", { pid, act: "pick", keys: t }); if (!same(m.bag || [], bag)) await call("boardStep", { pid, act: "bag", data: { bag } }); }
 
   // ---------- 大按鈕 ----------
   function label(go) { // go：自己下去時寫的字。回傳 { text, cls, sub }
@@ -54,7 +56,7 @@ export function makePeople(o) {
     if (busy) return; busy = "go"; change();
     try {
       if (party.phase === "running") { listen(); if (run) o.onRun(); }
-      else if (!lead()) { const on = !mine().ready; if (on) await mineIs(team, bag); await call("partyAction", { pid, act: "ready", ready: on }); snd(on ? "submit" : "click"); }
+      else if (!lead()) { const on = !mine().ready; await line1.catch(() => {}); if (on) await mineIs(team, bag); await call("partyAction", { pid, act: "ready", ready: on }); snd(on ? "submit" : "click"); }
       else { if (party.phase === "done") await call("boardStep", { pid, act: "again" }); await mineIs(team, bag); await call("boardStep", { pid, act: "start" }); }
     } catch (e) { say(e); } busy = ""; change();
   }
