@@ -5,7 +5,7 @@ import { UI, h } from "../../core/ui_dom.js";
 import { rerender } from "../../core/ui_core.js";
 import { addDays } from "../../../../shared/core/logic.js";
 import { daysBetween } from "../../../../shared/core/logic_base.js";
-import { IDX_ID, KINDS, RANGES, arrow, dayChange, fmt, histOf, md, notices, parts, pctTxt, plot, priorTag, seg, sgn, short, tone } from "./bank_home.js";
+import { IDX_ID, KINDS, RANGES, arrow, dayChange, fmt, histOf, md, notices, parts, pctTxt, plot, seg, sgn, short, tagText, tone } from "./bank_home.js";
 
 const pct1 = p => `${Math.abs((p || 0) * 100).toFixed(1)}%`;
 const chg = (n, txt) => h("span", { class: "bank-hp-chg " + tone(n) }, `${arrow(n)} ${txt}`);
@@ -29,10 +29,10 @@ function hero(v) {
 
 // 通知：平常只露最要緊的一則（出事的排最前面，其他照 notices 的順序）。點一下，全部的蓋在下面的卡片上，不推版面；點旁邊也會收起
 function alerts(v) {
-  const all = notices(v), list = all.filter(x => x.bad).concat(all.filter(x => !x.bad)), more = list.length - 1, open = !!UI.homeNote && more > 0, show = open ? list : list.slice(0, 1);
+  const list = notices(v), more = list.length - 1, open = !!UI.homeNote && more > 0, show = open ? list : list.slice(0, 1);
   const flip = () => { UI.homeNote = !open && more > 0; rerender(); };
   return [open ? h("div", { class: "bank-hp-scrim", "aria-hidden": "true", onClick: flip }) : null, h("div", { class: "bank-hp-notebox" }, h("button", { type: "button", class: "bank-hp-card bank-hp-note" + (open ? " open" : ""), "aria-expanded": String(open), onClick: flip },
-    h("span", { class: "bank-hp-nl" }, show.map(x => h("span", { class: "bank-hp-n" + (x.bad ? " bad" : "") }, h("em", { class: "bank-hm-tag " + x.t }, x.bad && x.t === "safe" ? "危險" : priorTag[x.t]), h("span", null, x.s)))),
+    h("span", { class: "bank-hp-nl" }, show.map(x => h("span", { class: "bank-hp-n" + (x.bad ? " bad" : "") }, h("em", { class: "bank-hm-tag " + x.t }, tagText(x)), h("span", null, x.s)))),
     more > 0 ? h("span", { class: "bank-hp-more" }, open ? "收起 ▴" : `還有 ${more} 則 ▾`) : null))];
 }
 
