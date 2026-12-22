@@ -27,6 +27,7 @@ T("結構檢查：抓得到壞掉的寫法（每一種都試）", () => {
 });
 T("結構檢查：UI 端的清除點（登出、離開地下、框走 nbClose）", () => {
   assert.deepStrictEqual(checkUi().bad, []);
+  for (const s of ["crate", "cellar", "lobby"]) assert.ok(new RegExp("[{ ]" + s + ": \"").test((rd("web/src/core/ui_core.js").match(/export const AMB_OF = \{([\s\S]*?)\};/) || [, ""])[0]), s + " 沒登記背景聲");
   const lg = rd("web/src/panels/ui_login.js");
   assert.ok(/nbClose/.test(lg) && /setAmbOver\(null\)/.test(lg));
 });
@@ -47,6 +48,7 @@ T("ambFor：每個房間放自己的環境音；沒登記的畫面是 room；沒
   assert.strictEqual(F({ screen: "lobby", hasP: false, live: false }).amb, null);
   assert.strictEqual(F({ screen: "ending" }).amb, null);
 });
+T("新的地下入口（crate）放地下大廳的聲音；走進場景照層換，出來又回大廳那種", () => { assert.deepStrictEqual(F({ screen: "crate" }), { amb: "cellar", mix: ["cellar", { floor: null, mode: "map" }] }); assert.deepStrictEqual(F({ screen: "crate", cellarSnd: { floor: 3, mode: "board", stage: 2 } }).mix[1], { floor: 3, mode: "board", stage: 2 }); });
 T("ambFor：地下→大廳（被嚇退、昏倒、逃跑都是這條）：地下的聲音一清掉就是大廳", () => {
   assert.strictEqual(F({ screen: "cellar", cellarSnd: { floor: 2, mode: "explore" } }).amb, "cellar");
   const r = F({ screen: "lobby", cellarSnd: null });

@@ -8,7 +8,7 @@
 // ================================================================
 import { AmbientLight, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PointLight, Points, PointsMaterial, Scene, SpotLight, Vector3 } from "three";
 import { bdBlocked, bdDanger, bdHigh, bdLit, bdReach, bdTile, bdTouch } from "../../../../shared/cellar/board.js";
-import { canvasOf, clothCanvas, dotTex, easeIn, freeAll, hop, linear, loadImg, makeDecals, makeFaces, planks, plane, seeded, stage, standee, texOf, tileTex, waxCanvas } from "./gl_kit.js";
+import { canvasOf, clothCanvas, coverBack, dotTex, easeIn, freeAll, hop, linear, loadImg, makeDecals, makeFaces, planks, plane, seeded, stage, standee, texOf, tileTex, waxCanvas } from "./gl_kit.js";
 import { makeWater } from "./board_water.js";
 import { makeFx } from "./board_fx.js";
 
@@ -43,7 +43,7 @@ const arrow = dir => g => { g.translate(64, 64); g.rotate(dir * Math.PI / 2); g.
 
 export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = null, tint: hue = null }) {
   let s = first, sized = [1, 1]; const st = stage(), look = LOOK[floor] || LOOK[1], H = s.map.length, W = s.map[0].length;
-  const scene = new Scene(); scene.background = new Color("#0f0b0e");
+  const scene = new Scene(); scene.background = new Color("#0f0b0e"); const back = await coverBack(scene, 1.7);
   const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60), world = new Group(), props = new Group(), pieces = new Map(), marks = makeDecals(W * H * 2), now = makeDecals(W * H); scene.add(world, props, marks.group, now.group);
   const wx = x => x - (W - 1) / 2, wz = y => y - (H - 1) / 2, topOf = (x, y) => bdHigh(s, x, y) * LV - (bdTile(s, x, y) === "~" ? DIP : 0), spot = (x, y, dy = 0) => new Vector3(wx(x), topOf(x, y) + dy, wz(y));
   const wallTop = y => (y === 0 ? WALL : LOW); // 最後面那排是真的牆
@@ -195,12 +195,12 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     async strike(list, red) { now.clear(); list.forEach(([x, y]) => { now.put("s" + red, hatch("", red), wx(x), topOf(x, y) + 0.01, wz(y), 0.98, 4); }); await st.run(0.24, (e, t) => now.fade(() => true, 0.45 + 0.55 * hop(t)), linear); return () => st.run(0.3, e => now.fade(() => true, 1 - e)).then(() => { now.clear(); now.fade(() => true, 1); }); },
     hush() { marks.clear(); st.kick(); }, add(u) { if (!pieces.has(u.id)) pieces.set(u.id, makePiece(u)); return pieces.get(u.id); },
     get s() { return s; }, set(next) { s = next; }, rebuild: build, moreLamps: buildLamps,
-    fit(w, h) { st.size(w, h); fit(w, h); }, refit: () => fit(...sized),
+    fit(w, h) { st.size(w, h); back.fit(w, h); fit(w, h); }, refit: () => fit(...sized),
     async shake(n = 0.09, sec = 0.26) { await st.run(sec, (e, t) => { shake.set(Math.sin(t * 34) * n * (1 - t), Math.cos(t * 27) * n * 0.6 * (1 - t), 0); fit(...sized); }, linear); shake.set(0, 0, 0); fit(...sized); },
     async push(x, y, to = 1.25, sec = 0.4) { zoomAt = spot(x, y); const from = zoom; await st.run(sec, e => { zoom = from + (to - from) * e; fit(...sized); }); },
     async arrive() { st.wake && st.wake(); const g = [...pieces.values()]; zoom = 1.5; zoomAt = spot(...(s.units[0] ? [s.units[0].x, s.units[0].y] : [3, 7])); const li = you.intensity, am = amb.intensity; await st.run(0.9, e => { zoom = 1.5 - 0.5 * e; you.intensity = li * e; amb.intensity = am * (0.25 + 0.75 * e); g.forEach((p, i) => { p.userData.body.position.y = Math.max(0, (1 - Math.min(1, e * 1.6 - i * 0.05)) * 0.5); }); fit(...sized); }); zoom = 1; fit(...sized); sync(); },
     dimTo(v) { amb.intensity = 2.1 * v; you.intensity = 60 * v; },
-    water, free() { st.live(null); fx.free(); [discUs, discFoe].forEach(g => g.dispose()); art.free(); freeAll(scene); if (st.view === view) st.view = null; pieces.clear(); thingAt.clear(); } };
+    water, free() { st.live(null); fx.free(); [discUs, discFoe].forEach(g => g.dispose()); art.free(); back.free(); freeAll(scene); if (st.view === view) st.view = null; pieces.clear(); thingAt.clear(); } };
   const fx = makeFx({ st, view, on, plane, easeIn, hop }); view.play = fx.play; view.dice = fx.dice;
   st.view = view; return view;
 }

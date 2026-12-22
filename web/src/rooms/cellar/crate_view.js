@@ -4,7 +4,7 @@
 //  停著不畫。圖都是現成的：地板和牆 map-b1～b5、怪物 foe-*（安靜了用第三格，沒去過的塗黑）、提燈。
 // ================================================================
 import { AmbientLight, BoxGeometry, Color, DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PlaneGeometry, PointLight, Scene, Vector3 } from "three";
-import { canvasOf, freeAll, loadImg, paperCanvas, planks, plane, stage, standee, texOf, tileTex } from "./gl_kit.js";
+import { canvasOf, coverBack, freeAll, loadImg, paperCanvas, planks, plane, stage, standee, texOf, tileTex } from "./gl_kit.js";
 
 const FH = 1.62, W = 5.7, D = 1.9, yOf = i => -i * FH;
 // lift：還沒走過的時候牆提亮幾倍。黑影要看得到，每層跟牆的明暗差 1.5 倍以上（crate_check 會量）
@@ -12,7 +12,7 @@ const LOOK = [
   { floor: "b1", wall: "b1", tint: "#8a7468", light: "#ffb45e", lift: 1 }, { floor: "b2", wall: "b2", tint: "#7d8596", light: "#cfe0ff", lift: 1.9 }, { floor: "b1", wall: "b3", tint: "#d4d4d4", light: "#b9d67a", lift: 4 }, { floor: "b4", wall: "b1", tint: "#7c6348", light: "#ffc25a", lift: 13.5 }, { floor: "b5", wall: "b5", tint: "#f0e6d2", light: "#ffffff", lift: 0.85 },
 ];
 export async function makeCrateView({ floors, sel: first = 0 }) {
-  const st = stage(), sc = new Scene(), body = new Group(), cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60); sc.background = new Color("#0f0b0e"); sc.add(body);
+  const st = stage(), sc = new Scene(), body = new Group(), cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60); sc.background = new Color("#0f0b0e"); sc.add(body); const back = await coverBack(sc, 2.4);
   const urls = [...new Set(LOOK.flatMap(l => [l.floor, l.wall]))], foes = [...new Set(floors.flatMap(f => f.foes))], im = {}; let sel = first, dead = false, size = [1, 1, false], zoom = 1;
   await Promise.all([...urls.map(async k => { im[k] = await loadImg(`/cellar_fight/map-${k}.webp`); }), ...foes.map(async k => { im["foe:" + k] = await loadImg(`/cellar_fight/foe-${k}.webp`); }), (async () => { im.lamp = await loadImg("/cellar/lantern.webp"); im.frame = await loadImg("/cellar_board/frame-wood.webp"); })()]);
   const dir = new DirectionalLight("#ffe6c4", 1.25); dir.position.set(-3, 5, 8); sc.add(new AmbientLight("#a79ab8", 1.7), dir);
@@ -33,10 +33,10 @@ export async function makeCrateView({ floors, sel: first = 0 }) {
   const hang = () => { const t = FH - 0.6; lamp.position.set(0.52, lampY, 0.72); rope.scale.y = Math.max(0.1, t - lampY - 0.22); rope.position.set(0.52, (t + lampY + 0.22) / 2, 0.7); };
   function cams() { const [w, h, wide] = size, a = w / h, vh = Math.max(H + 0.95, (W + (wide ? 2 : 0.72)) / a), k = vh / 2 / zoom, cy = -H / 2 + 0.98, q = 1 - 1 / zoom, ty = cy + (yOf(sel) - cy) * q; cam.left = -k * a; cam.right = k * a; cam.top = k; cam.bottom = -k; cam.position.set(0, ty + 2.1, 12); cam.lookAt(0, ty, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
   hang(); const view = { draw(ren) { ren.shadowMap.enabled = false; ren.render(sc, cam); ren.shadowMap.enabled = true; },
-    get sel() { return sel; }, fit(w, h, wide) { size = [w, h, wide]; st.size(w, h); cams(); },
+    get sel() { return sel; }, fit(w, h, wide) { size = [w, h, wide]; st.size(w, h); back.fit(w, h); cams(); },
     async select(i) { sel = i; const a = lampY, b = yOf(i) + 0.22; await st.run(Math.min(0.55, 0.2 + Math.abs(a - b) * 0.08), e => { if (sel !== i) return; lampY = a + (b - a) * e; hang(); }); },
     async enter() { await st.run(0.55, e => { zoom = 1 + e * 2.4; cams(); }); }, async back() { zoom = 2.6; await st.run(0.5, e => { zoom = 2.6 - 1.6 * e; cams(); }); zoom = 1; cams(); st.kick(); },
     box(i) { const p = (x, y) => new Vector3(x, y, D / 2).project(cam), a = p(-W / 2, yOf(i) + FH / 2), b = p(W / 2, yOf(i) - FH / 2), X = v => (v + 1) / 2 * size[0], Y = v => (1 - v) / 2 * size[1]; return { left: X(a.x), top: Y(a.y), width: X(b.x) - X(a.x), height: Y(b.y) - Y(a.y) }; },
-    free() { if (dead) return; dead = true; freeAll(sc); if (st.view === view) st.view = null; } };
+    free() { if (dead) return; dead = true; back.free(); freeAll(sc); if (st.view === view) st.view = null; } };
   st.view = view; return view;
 }

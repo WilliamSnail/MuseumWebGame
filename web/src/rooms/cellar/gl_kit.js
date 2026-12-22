@@ -128,6 +128,18 @@ export function makeDecals(max = 64) {
 }
 
 // ---------- 收拾 ----------
+// 整個畫面後面的底圖：石牆、架子、木箱（翊文 12-22：「背景現在黑黑的。可以放原本收藏庫的背景圖嗎」）。鋪滿，不跟鏡頭動。
+//   lift 調亮幾倍（這張圖本來很暗，圖大半被櫃子擋住，露出來的兩邊要看得到）。回傳 { fit(寬, 高), free() }；圖抓不到就維持深色底
+export async function coverBack(sc, lift = 1) {
+  const im = await loadImg("/cellar/bg.webp"); if (!im) return { fit() {}, free() {} };
+  const c = canvasOf(4, 4, () => {}), t = texOf(c); let was = 0;
+  return { fit(w, h) {
+    const k = w / h, W = Math.round(im.height * k); if (!(W > 0) || W === was) return; was = W; c.width = W; c.height = im.height; const g = c.getContext("2d"), half = Math.ceil(W / 2); g.filter = `brightness(${lift})`;
+    if (W >= im.width) { const hh = im.width / k; g.drawImage(im, 0, 0, im.width, hh, 0, 0, W, im.height); } // 比圖寬：放大、裁下面
+    else { g.drawImage(im, 0, 0, half, im.height, 0, 0, half, im.height); g.drawImage(im, im.width - (W - half), 0, W - half, im.height, half, 0, W - half, im.height); } // 比圖窄：左半貼左、右半貼右，架子和木箱才不會被裁掉；接縫在中間，被櫃子擋住
+    t.dispose(); t.needsUpdate = true; sc.background = t;
+  }, free() { t.dispose(); } };
+}
 export function freeAll(obj) {
   obj.traverse(o => {
     if (o.isInstancedMesh) o.dispose(); if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose();
