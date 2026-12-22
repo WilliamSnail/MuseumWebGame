@@ -106,8 +106,8 @@
 
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
-| `cellar_board/prop-bucket.webp`、`cellar_board/prop-chair.webp`、`cellar_board/prop-number-machine.webp`、`cellar_board/prop-sewing-kit.webp`、`cellar_board/prop-umbrella.webp` | 187×256、189×256、162×256、227×256、115×256 | B1 的小擺設：椅子、舊傘、號碼機、水桶、針線包。去背，長邊 256，光從左上 | 地下的場景擺設、道具圖 | （還沒接） | SVG 畫的（12-22），沒有生成原圖 |
-| `cellar_board/prop-hat-stand.webp`、`cellar_board/prop-lost-box.webp`、`cellar_board/prop-shoes.webp` | 105×256、251×256、256×239 | B1 的小擺設：招領箱、衣帽架、鞋。去背，長邊 256 | 地下的場景擺設、道具圖 | （還沒接） | 從 props/ballotbox、props/hatstand、cellar_fight 動作圖示的原圖去背（41f45c13） |
+| `cellar_board/prop-bucket.webp`、`cellar_board/prop-chair.webp`、`cellar_board/prop-lost-box.webp`、`cellar_board/prop-number-machine.webp`、`cellar_board/prop-sewing-kit.webp`、`cellar_board/prop-shoes.webp`、`cellar_board/prop-umbrella.webp` | 187×256、189×256、256×213、162×256、227×256、256×186、115×256 | B1 的小擺設：椅子、舊傘、號碼機、水桶、針線包、招領箱、鞋。去背，長邊 256，光從左上 | 地下的場景擺設、道具圖 | （還沒接） | SVG 畫的（12-22），沒有生成原圖 |
+| `cellar_board/prop-hat-stand.webp` | 105×256 | B1 的小擺設：衣帽架。去背，長邊 256 | 地下的場景擺設、道具圖 | （還沒接） | 從 props/hatstand 的原圖去背（41f45c13） |
 | `diner/food-admiral.webp`、`diner/food-chicken.webp`、`diner/food-feast.webp`、`diner/food-juice.webp`、`diner/food-sushi.webp`、`diner/food-tea.webp`、`diner/food-ticket1.webp`、`diner/food-ticket11.webp` | 209×215、210×213、209×213、210×215、212×212 | 餐車品項插畫（烤雞、啤酒、壽司、分享餐、葡萄酒、白蘭地、1 抽券、11 抽券） | 品項卡、獎勵、任務 | rooms/casino/ui_casino.js | 餐車 D-7 八格＋D-7_beer（11-20） |
 | `diner/prop-board.webp` | 240×194 | 餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框 | 字條、托盤、說明板 | （還沒接） | 餐車 D-8（11-20） |
 | `diner/prop-cup.webp`、`diner/prop-tray.webp` | 120×103、240×132 | 餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框 | 字條、托盤、說明板 | rooms/casino/ui_casino.js | 餐車 D-8（11-20） |
