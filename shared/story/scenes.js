@@ -8,6 +8,7 @@
 //      "plate": "blank" | "back", "duty": true, "dream": true }
 //  - 那天起進館就演；前面的還沒演完，後面的不會先演（補演照順序）。until 以後不自己跳，收在圖書館，自己點開看。
 //  - ask 的選項寫了 again：按了只出 again 那句、再問壹次；按到第 max 次，等於按了最後壹個選項。
+//  - ask 的選項寫了 after：按完先多出這壹句，再往下（12-22）。
 //  - record：記下按了哪壹個（P.scenes[id].pick）；沒寫就不記。
 //  - plate：演完名牌變空（blank）或回來（back）；duty：演完值班欄寫上名字。都只在自己的畫面。
 //  - dream：夢的樣子（全黑、字大、慢慢淡入），不寫就是平常的卡。
@@ -31,7 +32,7 @@ function scBeat(b) {
   if (Array.isArray(b.ask)) {
     const ask = b.ask.filter(o => scObj(o) && scStr(o.label)).map(o => {
       const again = scStr(o.again), max = Math.floor(+o.max || 0);
-      return again ? { label: o.label, again, max: max >= 2 ? max : 0 } : { label: o.label, again: "", max: 0 };
+      return Object.assign({ label: o.label, again, max: again && max >= 2 ? max : 0 }, scStr(o.after) ? { after: o.after } : {});
     });
     return ask.length >= 2 && !ask[ask.length - 1].again ? { ask, record: b.record === true } : null; // 最後壹個選項不能寫 again（不然走不出去）
   }
@@ -99,11 +100,12 @@ export function sceneMarks(P) {
 }
 // 名牌上要寫的名字：空的時候回 ""
 export function plateName(P, nick) { return sceneMarks(P).blank ? "" : nick; }
-// 按了 ask 的某個選項以後：{ next: "go"（往下）｜"again"（出 again 那句、再問）, label（算數的那壹個）}。n ＝這個選項這是第幾次按（1 起）
+// 按了 ask 的某個選項以後：{ next: "go"（往下）｜"again"（出 again 那句、再問）, label（算數的那壹個）, line（要多出的那句：again，或往下時算數那個選項的 after）}。n ＝這個選項這是第幾次按（1 起）
 export function sceneAskStep(ask, idx, n) {
   const o = ask && ask[idx];
   if (!o) return { next: "again", label: "", line: "" };
-  if (!o.again) return { next: "go", label: o.label, line: "" };
-  if (o.max && n >= o.max) return { next: "go", label: ask[ask.length - 1].label, line: "" };
+  const go = x => ({ next: "go", label: x.label, line: scStr(x.after) });
+  if (!o.again) return go(o);
+  if (o.max && n >= o.max) return go(ask[ask.length - 1]);
   return { next: "again", label: "", line: o.again };
 }

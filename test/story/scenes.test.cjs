@@ -78,6 +78,9 @@ T("ask 的 again：按了再問，第 max 次等於按最後壹個", G => {
   eq(G.sceneAskStep(ask, 0, 2), { next: "again", label: "", line: "又敲了壹次。" });
   eq(G.sceneAskStep(ask, 0, 3), { next: "go", label: "說", line: "" });
   eq(G.sceneAskStep(ask, 1, 1), { next: "go", label: "說", line: "" });
+  // after：按完多出壹句再往下；按到第 max 次算最後壹個，出的也是最後壹個的
+  const L2 = lib(); L2.weeks["2026-W47"].days[4].scene.beats[1].ask = [{ label: "不說", again: "又敲了壹次。", max: 2, after: "不會出現" }, { label: "說", after: "你說完，外面安靜了。" }];
+  const a2 = G.sceneById(L2, "2026-11-19", "s-one").beats[1].ask; eq(G.sceneAskStep(a2, 1, 1), { next: "go", label: "說", line: "你說完，外面安靜了。" }); eq(G.sceneAskStep(a2, 0, 1), { next: "again", label: "", line: "又敲了壹次。" }); eq(G.sceneAskStep(a2, 0, 2), { next: "go", label: "說", line: "你說完，外面安靜了。" });
 });
 
 T("等某壹幕的書：演完才開，過了那週也壹樣", G => {
