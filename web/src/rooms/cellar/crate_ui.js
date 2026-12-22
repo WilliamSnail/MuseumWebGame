@@ -8,12 +8,12 @@
 // ================================================================
 import { CELLAR } from "../../../../shared/cellar/text.js";
 import { crewUnit } from "../../../../shared/cellar/crew.js";
-import { scBases, scCanGo, scPlaces, scWeekThing, scWithThing } from "../../../../shared/cellar/scene.js";
+import { scBases, scCanGo, scPlaces, scSee, scWeekThing, scWithThing } from "../../../../shared/cellar/scene.js";
 import { SCENE_DAY, SCENE_FLOORS, SCENE_TRY } from "../../../../shared/cellar/scene_try.js";
 import { SCENE_POOL } from "../../../../shared/cellar/scene_pool.js";
 import { isoMonday, isoWeek, taskDone, todayOf } from "../../../../shared/story/core.js";
 import { fetchKey, fetchMark, fetchOf } from "../../../../shared/story/fetch.js";
-import { crateGot, crateMine, crateSettle } from "../../../../shared/cellar/pay.js";
+import { crateGot, crateMarks, crateMine, crateSettle, crateWalk } from "../../../../shared/cellar/pay.js";
 import { curWeek } from "../../panels/ui_story.js";
 import { CELLAR_FOES, NUM, SKILLS } from "../../../../shared/core/config.js";
 import { skillOf } from "../../../../shared/core/legacy.js";
@@ -39,7 +39,7 @@ function autoTeam(all) { const l = all.map(it => ({ it, u: crewUnit(it) })).sort
 
 export async function mountCrate(root, o = {}) {
   let dead = false, view = null, board = null, sel = 0, place = 0, busy = true, n = 0; const all = () => collectionItems("pepe").filter(it => !(P.injured || {})[it.key]);
-  const best = (P.cellar && P.cellar.best) || 0, floors = CELLAR.map(f => ({ n: f.floor, name: f.name, say: f.intro, st: P.cellar && P.cellar.floorsDone && P.cellar.floorsDone[f.floor] ? "done" : o.trial || f.floor <= best + 1 ? "next" : "lock", foes: CELLAR_FOES.filter(x => x.floor === f.floor).sort((a, b) => (a.boss ? 1 : 0) - (b.boss ? 1 : 0)).map(x => x.id) }));
+  let best = crateWalk(P).best; const stOf = n => (crateWalk(P).done[n] ? "done" : o.trial || n <= best + 1 ? "next" : "lock"), floors = CELLAR.map(f => ({ n: f.floor, name: f.name, say: f.intro, st: stOf(f.floor), foes: CELLAR_FOES.filter(x => x.floor === f.floor).sort((a, b) => (a.boss ? 1 : 0) - (b.boss ? 1 : 0)).map(x => x.id) }));
   // 今天的場景（每日檔的 cellarScene；還沒有的日子，試玩用示範的）、這週慢慢變的那樣東西擺在常設房裡、任務要找的東西
   const W = curWeek(), D = W && todayOf(W), day = (D && D.cellarScene) || (o.trial ? SCENE_DAY : null), thing = W && scWeekThing(W, W.dayNo), bases = Object.fromEntries(Object.entries(scBases(isoMonday(isoWeek(todayStr())), W, SCENE_POOL, SCENE_FLOORS)).map(([n, sc]) => [n, scWithThing(sc, thing)])), base = bases[1]; // 試玩：五層都打開，每層壹場示範
   const jobs = D ? D.daily.filter(t => t.kind === "fetch" && !taskDone(P, t)).map(t => fetchOf(t, W)).filter(Boolean) : [], wantIn = sc => jobs.filter(j => (j.scene ? j.scene === sc.id : sc.put.some(p => p.id === j.id))).map(j => j.id).concat(sc === SCENE_DAY ? sc.put.filter(p => p.want).map(p => p.id) : []);
@@ -95,7 +95,7 @@ export async function mountCrate(root, o = {}) {
   };
   // 回到地面以後才演：扣理智（看懂檢定、怪癖、熄燈都在 lossFlow）、解鎖、結局。演到一半離開地下的就不回來了
   async function after(got, sc) {
-    if (o.trial || !got) return true; const g = got.g; bag = pocketAuto(P, todayStr()); team = team.filter(k => all().some(it => it.key === k));
+    if (o.trial || !got) return true; const g = got.g; bag = pocketAuto(P, todayStr()); team = team.filter(k => all().some(it => it.key === k)); best = crateWalk(P).best; floors.forEach(f => { f.st = stOf(f.n); });
     if (g.sanLoss) { const ev = await lossFlow(g.sanLoss, "cellar:" + sc.id); if (ev && ev.zero) return false; } if (dead) return false; if (g.events.length) await showEvents(g.events); if (dead) return false;
     if (g.floor && g.floor.ending) { go("ending", { id: g.floor.ending }, { action: false }); return false; } return true;
   }
@@ -107,7 +107,7 @@ export async function mountCrate(root, o = {}) {
   async function play() {
     const net = people.ready() && people.party.phase === "running" ? people.net() : null; if (net && !net.run) return; if (net) going = [SCENE_DAY].concat(scenes).find(x => x.id === net.run.scene) || SCENE_TRY; const sc = going;
     const items = team.map(k => all().find(it => it.key === k)).filter(Boolean).map(it => Object.assign({}, it, { name: itemTitle(it), label: (P.pepes[it.key] || {}).nm || "" }));
-    board = await openCrateBoard(host, { scene: sc, want: wantIn(sc), net, crew: items, san: Math.max(10, P.sanity || 50), skills: Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)])), seed: (nowMs() + n++) % 2147483647 || 1, trial: o.trial, bag, settle: settleOf(sc, net ? net.run.id : `${sc.id}:${nowMs()}`),
+    board = await openCrateBoard(host, { scene: sc, want: wantIn(sc), net, crew: items, san: Math.max(10, P.sanity || 50), skills: Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)])), seed: (nowMs() + n++) % 2147483647 || 1, trial: o.trial, bag, recall: scSee(sc, crateMarks(P)), settle: settleOf(sc, net ? net.run.id : `${sc.id}:${nowMs()}`),
       onEnd: async (r, next) => { board = null; if (dead) return; if (next === "lost") { lost(); return; } if (!(await after(r.got, sc)) || dead) return; if (next === "again") play(); else open(true); } });
   }
   function lost() { host.replaceChildren(h("div", { class: "crate-veil" }, h("div", { class: "crate-card" }, h("h2", null, "燈閃了壹下"), h("p", null, "手機把畫面收走了。再打開就好，這場要重來。"), h("button", { type: "button", class: "crate-go", onClick: () => open() }, "再打開")))); }

@@ -11,9 +11,9 @@
 //    crateMine(s, 誰)           從那一場拿出我的那一份 r（畫面、斷線回來補算都用）
 //    crateGot(g)                結算的結果 → 結果卡上一行一樣 [{ k, t, n, s, id, bad }]（字在 board_text.js 的 got）
 //  籌碼（海底撈到的）在伺服器算：shared/casino/find.js 的 casCellarDive
-//  存檔（只加不刪）：P.cellar.scenes { 場景: { n 過幾次, d 第一次, how } }、how { 怪物: { push｜find｜talk: 日期 } }、marks { 東西: { v, d } }、pay { date, again, today, mate }、paid [最近幾場的編號]
+//  存檔（只加不刪）：P.cellar.walk { best, done }（新的地下走到第幾層）、P.cellar.scenes { 場景: { n 過幾次, d 第一次, how } }、how { 怪物: { push｜find｜talk: 日期 } }、marks { 東西: { v, d } }、pay { date, again, today, mate }、paid [最近幾場的編號]
 // ================================================================
-import { CELLAR_FOES, NUM } from "../core/config.js";
+import { CELLAR_FOES, CELLAR_REWARDS, NUM } from "../core/config.js";
 import { addDays, cellarFloor, daysBetween, isFree, limitedHome } from "../core/logic_base.js";
 import { cellarAdvance, injureDaysOf } from "../core/systems.js";
 import { bdHurtKeys } from "./board.js";
@@ -30,8 +30,15 @@ export function crateMine(s, who) {
 }
 // 今天的次數（換日歸零）
 function payDay(c, day) { const p = pyPart(c, "pay", {}); if (p.date !== day) { p.date = day; p.again = 0; p.today = null; p.mate = false; } return p; }
-// 第一次走過這層：靈感、鑰匙、書、結局、下一層都跟舊的同一段程式（跟 coop/base.js 的 coopFloorReward 同一招）
-function payFloor(P, floor) { const keep = P.cellar.run, f = cellarFloor(floor); if (!f) return null; P.cellar.run = { floor, idx: f.rooms.length - 1, team: [], used: {}, log: [] }; const a = cellarAdvance(P); P.cellar.run = keep; return a; }
+// 新的地下走到第幾層，大家從零開始（翊文 12-22：「我們完全重製了，玩家原本的層數可以歸零大家一起來玩，其他解開的不用歸零」，決定 0216）
+//   記在 P.cellar.walk ＝ { best, done: { 層: 日期 } }。舊的 best、floorsDone 不動：章節、徽章、兌換所這些「走過 B幾才有」的還是看舊的，才不會又鎖起來
+export const crateWalk = P => { const w = P && P.cellar && P.cellar.walk; return pyBox(w) ? { best: Math.max(0, Math.floor(+w.best || 0)), done: pyBox(w.done) ? w.done : {} } : { best: 0, done: {} }; };
+// 第一次走過這層。以前沒走過的：靈感、鑰匙、書、結局都跟舊的同一段程式（跟 coop/base.js 的 coopFloorReward 同一招）；以前走過的：靈感再給一次，解開的東西本來就有了，結局不重播
+function payFloor(P, floor, day) {
+  const c = P.cellar, f = cellarFloor(floor), W = pyPart(c, "walk", { best: 0, done: {} }), done = pyPart(W, "done", {}); if (!f) return null; const first = !done[floor], had = !!(pyBox(c.floorsDone) && c.floorsDone[floor]); done[floor] = done[floor] || day; W.best = Math.max(+W.best || 0, floor); if (!first) return { floorDone: true, floor, first: false, reward: null, events: [], ending: null };
+  if (had) { const n = (CELLAR_REWARDS[floor] || {}).insp || 0; if (n && !isFree(P)) P.insp += n; return { floorDone: true, floor, first: true, reward: { insp: n }, events: [], ending: null }; }
+  const keep = c.run; c.run = { floor, idx: f.rooms.length - 1, team: [], used: {}, log: [] }; const a = cellarAdvance(P); c.run = keep; return Object.assign(a, { first: true });
+}
 
 export function crateSettle(P, sc, r, o) {
   const out = { ok: true, dup: false, win: false, first: false, today: false, insp: [], items: [], injured: [], foes: [], drops: [], floor: null, events: [], sanLoss: 0 };
@@ -54,7 +61,7 @@ export function crateSettle(P, sc, r, o) {
   if (o.when === "today" && pay.today !== sc.id) { pay.today = sc.id; out.today = true; gain("today", X.today); if (!free) { const g = pocketGain(P, pocketPick(day.split("-").reduce((n, x) => n * 31 + +x, 7))); if (g.id) out.items.push(g.id); else out.insp.push({ why: "full", n: g.insp }); } }
   else if (!out.first && pay.again < X.againDay) { pay.again++; gain("again", X.again); }
   const mates = Math.min(X.mateMax, Math.max(0, Math.floor(+r.players || 1) - 1)); if (mates && !pay.mate) { pay.mate = true; gain("mate", mates * X.mate); }
-  if (o.when === "base" && cellarFloor(floor) && floor <= (c.best || 0) + 1) { if (P.visit) P.visit.deepest = Math.max(P.visit.deepest || 0, floor); out.floor = payFloor(P, floor); if (out.floor) out.events.push(...out.floor.events); }
+  if (o.when === "base" && cellarFloor(floor) && floor <= crateWalk(P).best + 1) { if (P.visit) P.visit.deepest = Math.max(P.visit.deepest || 0, floor); out.floor = payFloor(P, floor, day); if (out.floor) out.events.push(...out.floor.events); }
   return out;
 }
 // 以前留下的記號，給 scSee 用：["coat=box", …]
