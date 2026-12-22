@@ -178,7 +178,8 @@ const MEASURE = `(() => {
   const seenRow = new Set();
   for (const p of new Set(btns.map(b => b.parentElement).filter(Boolean))) {
     if (hiddenChain(p) || p.closest("[aria-hidden=true], .fx-toast, .status-bar, #status, .l2-map, .map-paper")) continue; // 大廳地圖、館外地圖的點本來就大小不一
-    const kids = [...p.children].filter(c => btns.includes(c) && shown(c)).map(c => ({ c, r: c.getBoundingClientRect() })).filter(x => x.r.height > 4);
+    // 疊在角落的小鈕（絕對定位，例如換下來的 ✕）不算同一排（12-22）
+    const kids = [...p.children].filter(c => btns.includes(c) && shown(c) && getComputedStyle(c).position !== "absolute").map(c => ({ c, r: c.getBoundingClientRect() })).filter(x => x.r.height > 4);
     const rows = []; for (const k of kids) { const row = rows.find(r => Math.abs(r.top - k.r.top) < 4); if (row) row.list.push(k); else rows.push({ top: k.r.top, list: [k] }); }
     for (const row of rows) {
       if (row.list.length < 2) continue;

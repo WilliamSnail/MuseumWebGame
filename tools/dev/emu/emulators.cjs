@@ -14,6 +14,7 @@ const DATA = path.join(ROOT, ".firebase-data");
 // functions/discord/warm.js 有 top-level await：新版 Node 的 require() 載不了，firebase-tools 又只有 require 失敗成 ERR_REQUIRE_ESM 才改用 import。
 // 關掉 require(esm)，模擬器才載得起來（正式環境本來就用 import）。
 const env = javaEnv(); // 找 Java 21（emu_lib.cjs）；找不到就結束
+if (!env.FUNCTIONS_DISCOVERY_TIMEOUT) env.FUNCTIONS_DISCOVERY_TIMEOUT = "90"; // 載 functions 最多等幾秒。預設 10 秒，電腦忙的時候（好幾個 session 在跑測試）載不完就整套開不起來（12-22）
 env.NODE_OPTIONS = [env.NODE_OPTIONS, "--no-experimental-require-module"].filter(Boolean).join(" ");
 
 require("../../release/copy_shared.cjs");

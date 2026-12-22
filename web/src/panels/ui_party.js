@@ -17,7 +17,7 @@ import { ADDONS, FRIEND_ACTIONS, P, collectionItems, itemHTML, titleOfId, titleT
 import { overlay } from "./ui_board.js";
 import { learnText } from "../../../shared/core/shop.js";
 
-const KIND_TEXT = { fusion: "壹起融合", cellar: "壹起下地下收藏庫", table: "壹起玩 21 點" };
+const KIND_TEXT = { fusion: "壹起融合", cellar: "壹起下地下收藏庫", board: "壹起下地下收藏庫", table: "壹起玩 21 點" };
 // 別種隊伍的框（合作地下在 ui_coop.js 登記）：{ cellar: { open(pid), isOpen(pid), say(m) } }。這個檔不 import 它，不然會繞圈
 export const PARTY_HOOKS = {};
 const canFuseHere = () => !!P && !isFree(P);
@@ -95,11 +95,11 @@ export function noticeCard({ who, text, sub, actions, ms, wait, onClose }) {
     h("p", { class: "inv-t" }, who ? h("b", null, who) : null, text || ""),
     sub ? h("p", { class: "inv-sub" }, sub) : null,
     h("div", { class: "inv-btns" }, acts.map(x => btn(x.label, () => { close(); if (x.run) x.run(); }, x.primary ? "primary small" : "small"))));
-  const covered = () => !!wait && document.body.classList.contains("nb-open");
+  const covered = () => (!!wait && document.body.classList.contains("nb-open")) || document.body.dataset.screen === "crate"; // 新的地下是整頁的，提示卡會蓋住按鈕：先藏著，出來再看（crate.css）
   let left = ms > 0 ? ms : 60000;
-  const timer = wait ? setInterval(() => { if (!covered()) left -= 1000; if (left <= 0) close(); }, 1000) : setTimeout(() => close(), left);
+  const timer = setInterval(() => { if (!covered()) left -= 1000; if (left <= 0) close(); }, 1000);
   let done = false;
-  function close() { clearTimeout(timer); clearInterval(timer); if (!done && onClose) { done = true; try { onClose(); } catch (e) { /* ignore */ } } const i = mailCards.indexOf(card); if (i >= 0) mailCards.splice(i, 1); card.remove(); drawInvites(); }
+  function close() { clearInterval(timer); if (!done && onClose) { done = true; try { onClose(); } catch (e) { /* ignore */ } } const i = mailCards.indexOf(card); if (i >= 0) mailCards.splice(i, 1); card.remove(); drawInvites(); }
   mailCards.push(card);
   drawInvites();
   if (!covered()) snd("bell");
@@ -118,6 +118,7 @@ function inviteCard(m) {
     h("p", { class: "inv-t" }, h("b", null, m.from.nick), ` 邀請你${KIND_TEXT[m.kind] || ""}`),
     m.kind === "fusion" ? h("p", { class: "inv-sub" }, "兩個人各放壹隻佩佩，做出來的那隻兩個人都拿到；各扣各的靈感和融合次數。") : null,
     m.kind === "cellar" ? h("p", { class: "inv-sub" }, "每個人帶 1–2 隻佩佩，壹起投票、看同壹顆骰子；理智各扣各的。") : null,
+    m.kind === "board" ? h("p", { class: "inv-sub" }, "同壹張地圖，各動各的燈和佩佩。試玩，不會動到存檔。") : null,
     m.kind === "table" ? h("p", { class: "inv-sub" }, "Hamachi 賭場：同壹張桌、同壹副牌，各下各的注，輪流要牌。") : null,
     h("div", { class: "inv-btns" }, btn("接受", () => reply(true), "primary small"), btn("婉拒", () => reply(false), "small"),
       h("span", { class: "inv-left", dataset: { exp: String(m.expires) } }, `還有 ${secLeft(m.expires)} 秒`)),

@@ -1,6 +1,6 @@
 // ================================================================
 //  地下重造（決定 0207）：選隊員和道具（翊文 12-22：「選腳色的介面也要重新完整規畫壹次」）
-//    openPick(host, o)  o：{ all 收藏, team 現在帶的 key, bag 帶的道具, items 有的道具, carry, scene 要去的那場, auto() 幫我挑, onDone(team, bag) }
+//    openPick(host, o)  o：{ slots 帶幾隻（壹起下去的時候會變少）, all 收藏, team 現在帶的 key, bag 帶的道具, items 有的道具, carry, scene 要去的那場, auto() 幫我挑, onDone(team, bag) }
 //  壹句話：點上面選要換哪壹隻，點下面看牠會什麼，再點壹次（或按「換上去」）才換。
 //    翊文 12-22：「這樣選的時候，是不是反而沒有這個介面的敘述了」→ 小圖下面寫兩個詞、點壹下是看不是換、跟現在那隻比多了什麼少了什麼；電腦的卡片直接寫完整說明
 //    上面三個位子：大大的站著，寫角色和力氣。亮著的那個就是等壹下要換的
@@ -21,8 +21,8 @@ const SORTS = [["power", "力氣大的先"], ["fit", "適合的先"], ["new", "�
 const ROLES = [["", "全部"], ["heavy", "推手"], ["calm", "安撫"], ["cheer", "鼓舞"], ["more", "其他"]];
 export function openPick(host, o) {
   const needs = o.scene ? scNeeds(o.scene) : [], list = o.all.map(it => { const u = crewUnit(it); return { it, u, key: it.key, call: crewCall(itemTitle(it), o.nick && o.nick(it.key)), role: crewRole(u), fit: crewFit(u, needs), last: o.team.includes(it.key), age: (o.when && o.when(it.key)) || 0 }; }).sort((a, b) => b.u.pw - a.u.pw || (b.fit ? 1 : 0) - (a.fit ? 1 : 0) || b.u.hp - a.u.hp); list.filter(x => x.fit).slice(6).forEach(x => { x.fit = ""; }); // 星星只給最適合的六隻：每隻都有就等於沒說
-  const of = k => list.find(x => x.key === k);
-  let tip = "", team = [0, 1, 2].map(i => (of(o.team[i]) ? o.team[i] : null)), bag = o.bag.slice(), slot = Math.max(0, team.indexOf(null)), look = null, tab = "crew", scroll = 0, sheet = false, limit = STEP; const F = UI.crateFilt || (UI.crateFilt = { role: "", picks: [], sort: "power" }), cache = new Map();
+  const of = k => list.find(x => x.key === k), slots = Array.from({ length: o.slots || 3 }, (_, i) => i);
+  let tip = "", team = slots.map(i => (of(o.team[i]) ? o.team[i] : null)), bag = o.bag.slice(), slot = Math.max(0, team.indexOf(null)), look = null, tab = "crew", scroll = 0, sheet = false, limit = STEP; const F = UI.crateFilt || (UI.crateFilt = { role: "", picks: [], sort: "power" }), cache = new Map();
   const veil = h("div", { class: "crate-veil crate-pickv" }), n = () => team.filter(Boolean).length, pips = v => h("span", { class: "crate-pips", "aria-label": "力氣 " + v }, Array.from({ length: NUM.cellarBoard.powerMax }, (_, i) => h("i", { class: i < v ? "" : "off" })));
   const face = x => h("span", { class: "crate-pf", html: itemHTML(x.it, { noBg: true }) }), done = () => { if (!n()) return; document.removeEventListener("keydown", key); veil.remove(); o.onDone(team.filter(Boolean), bag); }, key = e => { if (e.key === "Escape") done(); };
   function put(x) { // 點收藏：第壹下是看，同壹隻再點壹下才換上去
@@ -64,10 +64,10 @@ export function openPick(host, o) {
       h("div", { class: "crate-sheet-go" }, h("button", { type: "button", class: "crate-swap", onClick: () => { F.picks = []; top(); snd("click"); draw(); } }, "清掉"), h("button", { type: "button", class: "crate-go", onClick: () => { sheet = false; snd("submit"); draw(); } }, n1 ? `看這 ${n1} 隻` : "沒有這樣的佩佩"))));
   }
   function draw() {
-    const old = veil.querySelector(".crate-tiles"); if (old) scroll = old.scrollTop; const show = shown(), tabs = [["crew", `佩佩 ${n()}/3`]].concat(o.items.length ? [["bag", `道具 ${bag.length}/${o.carry}`]] : []);
+    const old = veil.querySelector(".crate-tiles"); if (old) scroll = old.scrollTop; const show = shown(), tabs = [["crew", `佩佩 ${n()}/${slots.length}`]].concat(o.items.length ? [["bag", `道具 ${bag.length}/${o.carry}`]] : []);
     veil.replaceChildren(h("div", { class: "crate-pick t-" + tab + (F.role && F.role !== "more" ? " oneRole" : "") + (look && !team.includes(look) ? " looking" : ""), role: "dialog", "aria-modal": "true", "aria-label": "帶誰下去" },
-      h("div", { class: "crate-pick-l" }, h("div", { class: "crate-pick-top" }, h("h2", null, "帶誰下去"), h("button", { type: "button", class: "crate-swap", onClick: () => { const l = o.auto(); team = [0, 1, 2].map(i => l[i] || null); slot = Math.max(0, team.indexOf(null)); look = null; snd("submit"); draw(); } }, "幫我挑")),
-        h("div", { class: "crate-stands" }, [0, 1, 2].map(stand)), about()),
+      h("div", { class: "crate-pick-l" }, h("div", { class: "crate-pick-top" }, h("h2", null, "帶誰下去"), h("button", { type: "button", class: "crate-swap", onClick: () => { const l = o.auto(); team = slots.map(i => l[i] || null); slot = Math.max(0, team.indexOf(null)); look = null; snd("submit"); draw(); } }, "幫我挑")),
+        h("div", { class: "crate-stands", style: { "--n": slots.length } }, slots.map(stand)), about()),
       h("div", { class: "crate-pick-tabs", role: "tablist" }, tabs.map(([k, t]) => h("button", { type: "button", role: "tab", "aria-selected": String(tab === k), class: tab === k ? "on" : "", onClick: () => { tab = k; snd("click"); draw(); } }, t))),
       h("div", { class: "crate-pick-crew" }, h("div", { class: "crate-roles" }, ROLES.filter(([k]) => !k || list.some(x => (k === "more" ? !["heavy", "calm", "cheer"].includes(x.u.gift) : x.u.gift === k))).map(([k, t]) => h("button", { type: "button", class: F.role === k ? "on" : "", "aria-pressed": String(F.role === k), onClick: () => { F.role = k; top(); snd("click"); draw(); } }, t)),
           h("button", { type: "button", class: "crate-filtb" + (F.picks.length ? " on" : ""), "aria-expanded": String(sheet), onClick: () => { sheet = true; snd("flip"); draw(); } }, F.picks.length ? `篩選 ${F.picks.length}` : "篩選")),
