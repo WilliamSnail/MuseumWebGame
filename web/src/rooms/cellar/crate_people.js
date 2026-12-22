@@ -1,7 +1,7 @@
 // ================================================================
 //  地下重造：木箱頁上的「誰壹起下去」（翊文 12-22：「本身那個介面就整合邀請的功能，不必跟單人分開」）。
 //    makePeople(o)  o：{ onChange() 人或準備有變、onRun() 開始了 }。沒有邀人就是自己下去，邀到人就是壹起，畫面同壹個。
-//      ready()       現在有沒有別人；row() 那壹排人；sheet(host) 找誰壹起下去；quota() 每人帶幾隻；label() 大按鈕要寫什麼；press(team, bag) 按下去
+//      ready()       現在有沒有別人；row() 四個位子（人站在展台上，空的放壹盞燈）；sheet(host) 找誰壹起下去；quota() 每人帶幾隻；label() 大按鈕要寫什麼；press(team, bag) 按下去
 //      net()         走到壹半的那場給 board_ui.js 用：{ me, run, on, send, people, lead }
 //  隊伍、邀請跟壹起融合同壹套（shared/social/party.js、functions/coop/party.js），旅客跟舊的合作地下同壹套（coopNpc），這壹場在 functions/coop/board.js。
 //  沒登入（自由模式、開發看畫面）也打得開，只是找不了人。
@@ -9,13 +9,13 @@
 import { bpQuota } from "../../../../shared/cellar/board_party.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { fromKey, isFree } from "../../../../shared/core/logic.js";
-import { NPC_COOP_ROLE_TEXT } from "../../../../shared/npc/coop.js";
 import { PARTY, fixParty, partyMembers } from "../../../../shared/social/party.js";
 import { NET } from "../../core/net_firebase.js";
 import { P, itemHTML, setChips } from "../../core/ui_core.js";
 import { UI, h, note, snd } from "../../core/ui_dom.js";
 import { sendInvite } from "../../panels/ui_party.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
+import { npcBust } from "./npc_bust.js";
 
 export const SEATS = 4, TINT = ["#ffd257", "#7cc4ff", "#ff9ecb", "#b6e06a"]; // 每個人壹種顏色：木箱上的名字、場上腳下的圈、隊員列都壹樣。自己永遠是第壹個（金色），從每個人自己的角度看
 const ROLE = { carry: "會幫忙推", lead: "會先看懂牠", calm: "會扶人、安撫" }, may = p => (p >= 75 ? "多半會答應" : p >= 50 ? "可能會答應" : "不太想去");
@@ -61,16 +61,21 @@ export function makePeople(o) {
     } catch (e) { say(e); } busy = ""; change();
   }
 
-  // ---------- 那壹排人 ----------
-  const face = x => { const k = x.pick && x.pick[0]; return h("span", { class: "crate-who-f" }, k ? h("span", { html: itemHTML({ kind: "pepe", key: k, pick: fromKey(k) }, { noBg: true }) }) : x.npc ? h("b", null, String(x.name).slice(0, 1)) : h("img", { src: "/cellar/lantern.webp", alt: "" })); };
-  function row(host) {
-    const l = people(), ask = pending().slice(0, SEATS - l.length), multi = l.length + ask.length > 1; return h("div", { class: "crate-people", "aria-label": "壹起下去的人" }, multi ? l.map(x => h("button", { type: "button", class: "crate-who" + (x.me ? " me" : "") + (x.ready ? "" : " wait"), style: { "--who": x.tint }, "aria-label": `${x.name}${x.me ? "，你" : x.npc ? "，旅客" : x.ready ? "，準備好了" : "，還沒準備好"}`, onClick: () => sheet(host) }, face(x), h("span", { class: "crate-who-t" }, h("b", null, x.me ? "你" : x.name), h("small", null, x.npc ? "旅客" : x.me ? (x.lead ? "隊長" : x.ready ? "好了" : "還沒好") : x.ready ? "好了" : x.lead ? "隊長" : "還沒好")))) : null,
-      ask.map(x => h("span", { class: "crate-who ask" }, h("span", { class: "crate-who-f" }, h("b", null, String(x.name).slice(0, 1))), h("span", { class: "crate-who-t" }, h("b", null, x.name), h("small", null, "邀請中")))),
-      l.length + ask.length < SEATS ? h("button", { type: "button", class: "crate-ask" + (multi ? " small" : ""), "aria-label": "找人壹起下去", onClick: () => sheet(host) }, h("i", { "aria-hidden": "true" }, "＋"), multi ? null : h("span", null, "找人壹起下去", h("small", null, "館友或旅客，壹起在同壹張地圖上"))) : null);
+  // ---------- 四個位子：人站在展台上，名字刻在銅牌；準備好的展台會亮，空的放壹盞沒點的燈（翊文 12-22 看過樣圖） ----------
+  let myKey = ""; // 我自己站的那壹隻：這次帶的第壹隻
+  const pet = k => h("span", { class: "crate-pet", html: itemHTML({ kind: "pepe", key: k, pick: fromKey(k) }, { noBg: true }) }), face = x => { const k = x.me ? myKey || (x.pick && x.pick[0]) : x.pick && x.pick[0]; return k ? pet(k) : x.me ? h("img", { class: "crate-lamp lit", src: "/cellar/lantern.webp", alt: "" }) : npcBust(x.npc, x.name); };
+  const stateOf = x => (x.npc ? "旅客" : !ready() ? "自己下去" : x.lead ? "隊長" : x.ready ? "好了" : "還沒好");
+  const seat = (tag, cls, more, pic, name, sub) => h(tag, Object.assign({ class: "crate-seat " + cls }, more), h("span", { class: "crate-seat-f" }, pic), h("i", { class: "crate-ped", "aria-hidden": "true" }), h("b", { class: "crate-plate" }, name), h("small", null, sub));
+  // host：按下去打開「找誰壹起下去」；沒有 host（已經在那壹頁）就只是看的
+  function seats(host) {
+    const l = people(), ask = pending().slice(0, SEATS - l.length), tag = host ? "button" : "span", go = label => (host ? { type: "button", "aria-label": label, onClick: () => sheet(host) } : {});
+    return l.map(x => { const st = stateOf(x), on = x.npc || x.ready || (x.me && !ready()) || x.lead; return seat(tag, "crate-who" + (on ? " ready" : " wait"), Object.assign(go(`${x.me ? "你" : x.name}，${st}`), { style: { "--who": x.tint } }), face(x), x.me ? "你" : x.name, st); })
+      .concat(ask.map(x => seat(tag, "wait ask", go(`${x.name}，邀請中`), npcBust(null, x.name), x.name, "邀請中")), Array.from({ length: SEATS - l.length - ask.length }, () => seat(tag, "crate-ask empty", go("找人壹起下去"), h("img", { class: "crate-lamp", src: "/cellar/lantern.webp", alt: "" }), host ? "找人" : "空的", "")));
   }
+  const row = (host, key) => { myKey = key || ""; return h("div", { class: "crate-seats", role: "group", "aria-label": "壹起下去的人" }, seats(host)); };
 
   // ---------- 找誰壹起下去 ----------
-  function sheet(host) { if (box) return; snd("flip"); box = h("div", { class: "crate-sheet crate-asks", onClick: e => { if (e.target === box) close(); } }); host.append(box); document.addEventListener("keydown", key, true); drawSheet(); if (can()) loadWho(); }
+  function sheet(host) { if (box) return; snd("flip"); box = h("div", { class: "crate-asks", onClick: e => { if (e.target === box) close(); } }); host.append(box); document.addEventListener("keydown", key, true); drawSheet(); if (can()) loadWho(); }
   function close() { if (!box) return; box.remove(); box = null; said = null; document.removeEventListener("keydown", key, true); }
   function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
   async function loadWho() { if (!(NUM.casino.coopNpc && NUM.casino.coopNpc.on)) { who = []; return; } try { await open(); const r = await call("coopNpc", { pid, act: "who" }); who = (r && r.list) || []; } catch (e) { who = []; } if (box) drawSheet(); }
@@ -85,15 +90,16 @@ export function makePeople(o) {
   async function askFriend(f) { if (waiting(f.id)) return; asked.set(f.id, { until: Date.now() + PARTY.inviteMs, name: f.nick }); change(); await sendInvite(f, "board"); setTimeout(change, PARTY.inviteMs + 500); }
   const closed = NET.on("message", m => { if (!m || m.t !== "invite_closed") return; for (const [id, x] of asked) if (x.name === m.by) asked.delete(id); change(); });
   function drawSheet() {
-    const l = people(), full = l.length >= SEATS, friends = can() ? NET.roster.filter(f => !f.me && f.status !== "offline" && !l.some(x => x.id === f.id)) : [], gift = NUM.casino.coopNpc.gift, poor = typeof UI.chips === "number" && UI.chips < gift;
-    const line = (a, name, sub, ...btns) => h("li", null, a, h("span", { class: "crate-ask-t" }, h("b", null, name), h("small", null, sub)), h("span", { class: "crate-ask-b" }, btns)), b = (t, fn, cls = "", off = false) => h("button", { type: "button", class: cls, disabled: off || !!busy, onClick: fn }, t), av = t => h("span", { class: "crate-who-f" }, h("b", null, String(t).slice(0, 1)));
-    box.replaceChildren(h("div", { class: "crate-sheet-in", role: "dialog", "aria-label": "找誰壹起下去" }, h("h2", null, "找誰壹起下去"),
-      l.length > 1 ? h("section", null, h("b", null, `現在這隊 ${l.length}/${SEATS}`), h("ul", { class: "crate-asklist" }, l.map(x => line(face(x), x.me ? "你" : x.name, x.npc ? "旅客・" + (NPC_COOP_ROLE_TEXT[x.role] || "跟著走") : `${x.lead ? "隊長・" : ""}${x.ready ? "準備好了" : "還沒準備好"}`, x.npc ? b(busy === x.npc ? "…" : "請他回去", () => sendAway(x)) : x.me ? b("離開這隊", () => { close(); leave(); }) : null)))) : null,
-      !can() ? h("p", { class: "crate-asknone" }, online() ? "要用挑戰模式的參觀者，才能找人壹起下去。" : "登入以後才能找人壹起下去。") : full ? h("p", { class: "crate-asknone" }, "隊伍滿了，最多四個。") : [
-        h("section", null, h("b", null, "館友"), friends.length ? h("ul", { class: "crate-asklist" }, friends.map(f => { const w = waiting(f.id); return line(av(f.nick), f.nick, f.status === "away" ? "離開壹下" : "在館裡", b(w ? "等他回覆" : "邀請", () => askFriend(f), w ? "" : "go", w)); })) : h("p", { class: "crate-asknone" }, "現在沒有別的館友在線。")),
-        h("section", null, h("b", null, "旅客"), said ? h("p", { class: "crate-asksay" + (said.ok ? " ok" : "") }, h("b", null, said.name + (said.ok ? "　答應了" : "　婉拒了")), `「${said.line}」`) : null, who === null ? h("p", { class: "crate-asknone" }, "看看誰在館裡…") : who.length ? h("ul", { class: "crate-asklist" }, who.map(x => line(av(x.name), x.name, `${ROLE[x.role] || "跟著走，會幫忙推"}・${x.cool > 0 ? "剛婉拒了你" : may(x.chance)}`, x.cool > 0 ? b("等壹下", () => {}, "", true) : [b(busy === x.id ? "…" : "邀請", () => askNpc(x, false), "go"), b(`送 ${gift.toLocaleString("en-US")}`, () => askNpc(x, true), "", poor)]))) : h("p", { class: "crate-asknone" }, "現在沒有旅客邀得動，晚點再看看。"),
-          who && who.length ? h("p", { class: "crate-asknone" }, `送他 ${gift.toLocaleString("en-US")} 籌碼比較容易答應；婉拒就不收。`) : null)],
-      h("button", { type: "button", class: "crate-go plain", onClick: close }, "好了")));
+    const old = box.querySelector(".crate-asks-in"), top = old ? old.scrollTop : 0, l = people(), full = l.length >= SEATS, friends = can() ? NET.roster.filter(f => !f.me && f.status !== "offline" && !l.some(x => x.id === f.id)) : [], gift = NUM.casino.coopNpc.gift, poor = typeof UI.chips === "number" && UI.chips < gift, npcs = l.filter(x => x.npc);
+    const b = (t, fn, cls = "", off = false) => h("button", { type: "button", class: cls, disabled: off || !!busy, onClick: fn }, t), none = t => h("p", { class: "crate-asknone" }, t);
+    const card = (pic, name, sub, ...btns) => h("li", null, pic, h("span", { class: "crate-ask-t" }, h("b", null, name), h("small", null, sub)), h("span", { class: "crate-ask-b" }, btns));
+    const heard = said ? h("div", { class: "crate-asksay" + (said.ok ? " ok" : "") }, npcBust(said.id, said.name), h("p", null, h("b", null, said.name, h("em", null, said.ok ? "答應了" : "婉拒了")), `「${said.line}」`)) : null; // 他說的話：從他的頭像冒出來
+    box.replaceChildren(h("div", { class: "crate-board", role: "dialog", "aria-modal": "true", "aria-label": "找誰壹起下去" }, h("h2", { class: "crate-plate" }, "找誰壹起下去"), h("div", { class: "crate-seats small" }, seats(null)),
+      ready() ? h("div", { class: "crate-asks-out" }, npcs.map(x => b(busy === x.npc ? "…" : `請${x.name}回去`, () => sendAway(x))), b("離開這隊", () => { close(); leave(); })) : null,
+      h("div", { class: "crate-asks-in" }, !can() ? none(online() ? "要用挑戰模式的參觀者，才能找人壹起下去。" : "登入以後才能找人壹起下去。") : [full ? none("隊伍滿了，最多四個。") : h("section", null, h("b", null, "館友"), friends.length ? h("ul", { class: "crate-asklist" }, friends.map(f => { const w = waiting(f.id); return card(npcBust(null, f.nick), f.nick, f.status === "away" ? "離開壹下" : "在館裡", b(w ? "等他回覆" : "邀請", () => askFriend(f), w ? "" : "go", w)); })) : none("現在沒有別的館友在線。")),
+        full && !heard ? null : h("section", null, h("b", null, "旅客"), heard, full ? null : who === null ? none("看看誰在館裡…") : who.length ? h("ul", { class: "crate-asklist" }, who.map(x => card(npcBust(x.id, x.name), x.name, `${ROLE[x.role] || "跟著走，會幫忙推"}・${x.cool > 0 ? "剛婉拒了你" : may(x.chance)}`, x.cool > 0 ? b("等壹下", () => {}, "", true) : [b(busy === x.id ? "…" : "邀請", () => askNpc(x, false), "go"), b(`送 ${gift.toLocaleString("en-US")}`, () => askNpc(x, true), "", poor)]))) : none("現在沒有旅客邀得動，晚點再看看。"))]),
+      can() && !full && who && who.length ? none(`送他 ${gift.toLocaleString("en-US")} 籌碼比較容易答應；婉拒就不收。`) : null, h("button", { type: "button", class: "crate-go", onClick: close }, "好了")));
+    const now = box.querySelector(".crate-asks-in"); if (now) now.scrollTop = top;
   }
 
   // ---------- 走到壹半的那場 ----------

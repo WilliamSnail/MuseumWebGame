@@ -136,7 +136,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
       if (u && !u.moved && !u.down && ui.reach && !ui.aim) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); const hot = cells.has(p.x + "," + p.y); if (!u.acted && bdTouch(s, u, p.x, p.y)) put(p.x, p.y, "touch" + hot, touch(hot), 0.8, 3); else if (hot) put(p.x, p.y, "risky", risky, 0.94, 3); else put(p.x, p.y, "dot" + dark, dot(dark), 0.72, 3); }); marks.fade(id => id.startsWith("dot"), 0.78);
       marks.fade(id => id.startsWith("soft"), 0.3);
     }
-    if (s.mode === "turn") s.units.filter(v => v.side === "us" && (!me || v.owner === me) && !v.gone && !v.down && !v.acted && v !== u).forEach(v => put(v.x, v.y, "todo", ring("#fff3cf", 5), 0.9, 3)); // 還沒做事的：腳下壹圈細亮邊（黑和燈本來就暗，只靠變灰看不出來）
+    if (s.mode === "turn") s.units.filter(v => (ui.wait || []).includes(v.id) && !v.gone && v !== u).forEach(v => put(v.x, v.y, "todo" + !!v.moved, ring(v.moved ? "#7cc8ff" : "#a6e36e", 8), 0.92, 3)); // 還能動的：腳下的圈跟隊員那排的標籤同色，待命綠、走過了藍
     if (me && hue) s.units.filter(v => v.side === "us" && v.owner !== me && !v.gone && !v.down).forEach(v => put(v.x, v.y, "who" + hue(v.owner), ring(hue(v.owner), 7), 0.98, 3)); // 別人的：腳下是他的顏色
     if (u) put(u.x, u.y, "sel", ring("#ffd257", 9), 1.02, 3);
     const f = s.units.find(v => v.id === ui.focus && !v.gone && v.side === "foe"); if (f) put(f.x, f.y, "focus", ring("#ff9a86", 7, [22, 10]), 1.1, 3);

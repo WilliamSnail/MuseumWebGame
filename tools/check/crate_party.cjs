@@ -49,7 +49,7 @@ const click = t => `(()=>{const b=[...document.querySelectorAll("button")].filte
     }
     await sleep(1500); const end = await state(A); line(!!(end && end.over), `打完了：${end && end.over}（第 ${end && end.round} 回合）`); await all(b => (left && b.i === 1 ? null : shot(b, "a結果")));
     if (slow.length) { slow.sort((a, b) => a - b); line(slow[Math.floor(slow.length / 2)] < 1500, `壹個人走路，另壹個人看到：中間值 ${slow[Math.floor(slow.length / 2)]} 毫秒（${slow.length} 次，最慢 ${slow[slow.length - 1]}）`); }
-    if (!left) { await all(b => b.run(click("回到木箱"))); await sleep(2500); await all(b => shot(b, "b回木箱")); line((await all(b => b.run("document.querySelectorAll('.crate-who').length"))).every(n => n >= L.length), "回到木箱，還是同壹隊"); }
+    if (!left) { await all(b => b.run(click("回到地面"))); await sleep(2500); await all(b => shot(b, "b回地面")); line((await all(b => b.run("document.querySelectorAll('.crate-who').length"))).every(n => n >= L.length), "回到地面，還是同壹隊"); }
     for (const b of L) { const c = [...new Set((await b.run("window.__cover||[]")) || [])]; line(!c.length, `${b.u} 的按鈕沒有被蓋住` + (c.length ? "：" + c.join("、").slice(0, 300) : "")); }
     for (const b of L) { const e = [...new Set(b.errs)].filter(x => !/favicon|ERR_|net::/.test(x)); line(!e.length, `${b.u} 的畫面沒有出錯` + (e.length ? "：" + e.slice(0, 3).join("｜").slice(0, 400) : "")); }
   } finally { L.forEach(b => b.close()); console.log(bad.length ? `有 ${bad.length} 個問題` : "全部都過"); setTimeout(() => process.exit(bad.length ? 1 : 0), 400); }
