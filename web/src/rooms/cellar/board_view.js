@@ -112,7 +112,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
       g.position.copy(spot(t.x, t.y)); g.position.z -= 0.12;
     }
   }
-  // 常設房的擺設：靠後面的牆，或放在牆頭上。只是好看，不擋路、點不到
+  // 常設房的擺設：靠後面的牆，或放在牆頭上。只是好看，不擋路、點不到（號碼機例外：board_ui.js 蓋壹顆鈕）
   const decor = new Group(); props.add(decor);
   for (const [k, x, y] of s.decor || []) { const onWall = bdTile(s, x, y) === "#", d = art.thing({ art: k }), z = 0.86, m = standee(d, z, { glow: 0.22 }); m.rotation.x = -0.3; m.position.set(wx(x), (onWall ? wallTop(y) : topOf(x, y)) + z * 0.47, wz(y) - (onWall ? 0.05 : 0.4)); m.castShadow = false; decor.add(m); }
   const lampGroup = new Group(); props.add(lampGroup);

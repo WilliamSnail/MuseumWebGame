@@ -42,5 +42,5 @@ export function makeFlatView({ st, s: first, art, on = {}, floor = 1, me = null,
 }
 export function makeFlatCrate({ st, floors, sel: first = 0 }) {
   let sel = first; const rows = floors.map(f => h("div", { class: `crate-row-flat f${f.n} ${f.st}` }, f.foes.slice(0, 3).map(k => h("span", { class: "crate-fp foe", style: { backgroundImage: `url(/cellar_fight/foe-${k}.webp)`, backgroundPosition: (f.st === "done" ? 100 : 0) + "% 100%" } })))); st.canvas.replaceChildren(h("div", { class: "crate-rows" }, rows));
-  const view = { get sel() { return sel; }, fit() {}, async select(i) { sel = i; }, async enter() {}, async back() {}, box(i) { const a = rows[i].getBoundingClientRect(), b = st.canvas.getBoundingClientRect(); return { left: a.left - b.left, top: a.top - b.top, width: a.width, height: a.height }; }, free() { st.canvas.replaceChildren(); } }; st.view = view; return view;
+  const view = { get sel() { return sel; }, fit() {}, async select(i) { sel = i; }, async enter() {}, async back() {}, box(i) { const a = rows[i].getBoundingClientRect(), b = st.canvas.getBoundingClientRect(); return { left: a.left - b.left, top: a.top - b.top, width: a.width, height: a.height }; }, npc() { const b = view.box(0); return { left: b.left + 62, top: b.top - 2, width: 44, height: b.height + 4 }; }, free() { st.canvas.replaceChildren(); } }; st.view = view; return view;
 }
