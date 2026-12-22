@@ -5,6 +5,7 @@
 "use strict";
 const fs = require("fs"), path = require("path");
 const { load } = require("./player_text.cjs");
+const { choiceNote } = require("../day/day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const LEDGER = path.join(ROOT, "content", "story", "帳本.json");
 const EVERY = 4;
@@ -43,9 +44,13 @@ function choiceRows(ledger) {
     return { week: w, day, where: "選擇", text: `${c.ask}［${c.yes.label}］${c.yes.after}［${c.no.label}］${c.no.after}` };
   });
 }
+// 週中的幕選完發生什麼、隔天照選擇換的字（12-22：沒印，故事結構的讀者以為選了別的還是寫成同一邊）
+function pickRows(ledger) {
+  return scripted(ledger || {}).flatMap(w => [1, 2, 3, 4, 5, 6, 7].map(d => ({ week: w, day: d, where: "選擇", text: choiceNote(weeksOf(ledger)[w].script["d" + d]) })).filter(r => r.text));
+}
 function wholeText({ rows, ledger, through }) {
   let out = "# 玩家從開館到現在會讀到的主線（任務、賭場、市場不在內）\n", w = "";
-  [...rows, ...choiceRows(ledger)].filter(r => r.week !== "常設" && r.week <= through && KEEP.has(r.where))
+  [...rows, ...choiceRows(ledger), ...pickRows(ledger)].filter(r => r.week !== "常設" && r.week <= through && KEEP.has(r.where))
     .map((r, i) => ({ r, i })).sort((a, b) => (a.r.week < b.r.week ? -1 : a.r.week > b.r.week ? 1 : (a.r.day || 0) - (b.r.day || 0) || a.i - b.i))
     .forEach(({ r }) => { if (r.week !== w) { w = r.week; out += `\n## ${w}\n`; } out += `${r.day ? "d" + r.day + " " : ""}${r.where}：${r.text}\n`; });
   return out;

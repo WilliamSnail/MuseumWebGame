@@ -26,6 +26,12 @@ T("二選一印在讀懂那天後面", () => {
   assert.ok(s.includes("d5 選擇：問［好］甲［不］乙"));
   assert.ok(s.indexOf("讀懂") < s.indexOf("選擇") && s.indexOf("選擇") < s.indexOf("隔天"));
 });
+T("週中的幕選完發生什麼，印在那天後面；給每天寫檔的人的話不印", () => {
+  const ledger = { extend: { weeks: { "2027-W01": { script: { d2: { free: "安靜日。幕：「［去］［不去］」寫成 ask，兩個選項各寫 after：去＝「甲。」；不去＝「乙。」任務、市場照常。" }, d3: { free: "任務照常。" } } } } } };
+  const s = wholeText({ through: "2027-W01", ledger, rows: [{ week: "2027-W01", day: 2, where: "幕", text: "［去］［不去］" }, { week: "2027-W01", day: 3, where: "書", text: "隔天" }] });
+  assert.ok(s.includes("去＝「甲。」") && s.includes("不去＝「乙。」") && s.indexOf("甲") < s.indexOf("隔天"));
+  assert.ok(!s.includes("安靜日") && !s.includes("照常"));
+});
 T("記分數：三位都要有，讀到最後一份劇本那週", () => {
   const l = led(W, [{ through: "2027-W03" }]);
   assert.throws(() => record(l, ["一般玩家=7"], "2027-01-01"));
