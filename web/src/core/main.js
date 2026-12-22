@@ -40,6 +40,7 @@ import "../css/rooms/lobby.css";
 import "../css/rooms/cellar_lock.css";
 import "../css/rooms/crate.css"; // 地下重造：材質、場景、結果的卡（決定 0207）
 import "../css/rooms/crate_home.css"; // 木箱頁、找誰一起下去
+import "../css/rooms/crate_wall.css"; // 入口牆上掛的：標題、卷軸、異狀、第壹次的獎勵
 import "../css/rooms/crate_pick.css"; // 選隊員
 import "../css/rooms/crate_walk.css"; // 走進房間的那壹段
 import "../css/rooms/crate_room.css"; // 劇情的房間、試煉的卡片
