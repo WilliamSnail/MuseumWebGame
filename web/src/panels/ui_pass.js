@@ -132,7 +132,7 @@ export function openPass(o = {}) {
     return [
       sec(`地下收藏庫　走到 B${C.best || 0}／B${C.floors}`, h("ul", { class: "pv-gear" }, C.floorList.map(f => h("li", { class: f.d ? "" : "ps-miss" }, icon(f.d ? "star" : "lock"), h("span", null, h("b", null, `B${f.n}`), h("small", null, f.d ? `通關・${f.d}` : "還沒通關"))))),
         h("div", { class: "sp-go" }, goBtn("地下收藏庫", () => go("cellar"), "stairs"))),
-      sec(`怪物圖鑑　${C.foesGot}／${C.foes.length}`, h("ul", { class: "pv-gear" }, C.foes.map(f => h("li", { class: f.d ? "" : "ps-miss" }, icon(f.d ? "eye" : "lock"), h("span", null, h("b", null, f.name), h("small", null, `B${f.floor}${f.boss ? "・守門" : ""}${f.d ? `・第壹次打贏 ${f.d}` : "・還沒打贏"}`))))),
+      sec(`怪物圖鑑　${C.foesGot}／${C.foes.length}`, h("ul", { class: "pv-gear" }, C.foes.map(f => h("li", { class: f.d ? "" : "ps-miss" }, icon(f.d ? "eye" : "lock"), h("span", null, h("b", null, f.name), h("small", null, `B${f.floor}${f.boss ? "・守門" : ""}${f.how && f.how.length ? "・" + f.how.map(k => ({ push: "推過", find: "還過東西", talk: "說過話" })[k]).join("、") : ""}${f.d ? `・第壹次打贏 ${f.d}` : "・還沒打贏"}`))))),
         h("p", { class: "sp-note" }, "和館友壹起下去、打贏了才會記下來。")),
       sec("結局", h("ul", { class: "pv-gear" }, C.endings.map(e => h("li", { class: e.d ? "" : "ps-miss" }, icon(e.d ? "star" : "lock"), h("span", null, h("b", null, e.name), h("small", null, e.d ? (e.d === "有" ? "看過" : `看過・${e.d}`) : "還沒看過")))))), ];
   };

@@ -13,6 +13,16 @@ const HIT = () => 0, MISS = () => 0.999999;
 // 依序給固定的亂數
 const seq = (...xs) => { let i = 0; return () => xs[Math.min(i++, xs.length - 1)]; };
 
+T("海底打撈：錢從海底搬到錢包、總量不變；同壹場壹天壹次、壹天三次、換日歸零；海底太少不撈", G => {
+  const C = G.NUM.casino.sea, sc = (id, floor = 4) => ({ id, floor }), { w, house } = fresh(G); house.sea = 5890000; const c0 = w.chips, h0 = house.bankroll;
+  const r = G.casCellarDive(w, house, sc("a"), D1, () => 0.5); assert.ok(r.ok && r.found > 0); assert.strictEqual(r.found % C.step, 0); assert.strictEqual(w.chips - c0, r.found); assert.strictEqual(5890000 - house.sea, r.found); assert.strictEqual(house.bankroll, h0, "莊家不出錢"); assert.strictEqual(house.led.flow.dive, -r.found); assert.strictEqual(w.st.findChips, r.found);
+  assert.ok(Math.abs(r.found - 5890000 * C.pct / 100) <= 5890000 * C.pct / 100 * 0.15); assert.ok(G.casCellarDive(w, house, sc("a"), D1, () => 0.5).dup); for (const id of ["b", "c"]) assert.ok(G.casCellarDive(w, house, sc(id), D1, () => 0.5).found > 0); assert.ok(G.casCellarDive(w, house, sc("d"), D1, () => 0.5).capped); assert.ok(G.casCellarDive(w, house, sc("a"), D2, () => 0.5).found > 0);
+  const low = fresh(G); low.house.sea = C.low - 1; eq(G.casCellarDive(low.w, low.house, sc("a"), D1, HIT), { ok: true, found: 0 }); assert.strictEqual(low.house.sea, C.low - 1);
+});
+T("海底打撈：愈深愈容易、B4 壹定撈得到；最多最少有框；壞資料什麼都不改", G => {
+  const C = G.NUM.casino.sea; assert.strictEqual(C.chance.length, 5); assert.strictEqual(C.chance[3], 1); for (const sea of [C.low, 1e6, 1e9]) for (const x of [0, 0.5, 0.999]) { const { w, house } = fresh(G); house.sea = sea; const f = G.casCellarDive(w, house, { id: "x", floor: 4 }, D1, () => x).found; assert.ok(f >= C.min * 0.9 && f <= C.max * 1.2, sea + " " + x + " " + f); assert.ok(house.sea >= 0); }
+  const { w, house } = fresh(G); house.sea = 1e7; assert.strictEqual(G.casCellarDive(w, house, { id: "m", floor: 1 }, D1, () => 0.9).found, 0); for (const bad of [null, {}, { id: "" }, { id: 3 }, { id: "x".repeat(200) }]) { const b = JSON.stringify([w, house]); assert.strictEqual(G.casCellarDive(w, house, bad, D1, HIT).ok, false); assert.strictEqual(JSON.stringify([w, house]), b); }
+});
 T("數字是一點點：最大的一次也比最小的大禮包少；一天最多也比最小的大禮包少", G => {
   const C = G.NUM.casino.cellarFind;
   assert.ok(C.chance > 0 && C.chance < 1 && C.min > 0 && C.max >= C.min && C.step > 0 && C.perDay >= 1);

@@ -105,7 +105,7 @@ CASES["inv-late"] = async (c, H) => {
   const [A, B] = c.L; if (!(await invite(c, H))) return; await A.run("(()=>{const s=[...document.querySelectorAll('.crate-asks button')].find(x=>x.textContent.trim()==='好了');s&&s.click()})()"); await sleep(500);
   console.log("　　隊長的大按鈕", J(await A.run("(document.querySelector('.crate-go')||{}).textContent")));
   await A.run("document.querySelector('.crate-go').click()"); const solo = await A.until(IN, 20000); c.line(solo, "邀請還沒回，隊長自己先下去");
-  await c.shot(B, "j0卡還在"); await accept(B); await sleep(6000); console.log("　　按接受的人看到", J(await H.see(B))); console.log("　　先下去的人看到", J(await H.see(A))); await c.shot(B, "j1"); await c.shot(A, "j2");
+  await c.shot(B, "j0卡還在"); await accept(B); c.line(await B.until("document.body.textContent.includes('先下去了')", 8000), "晚接受的人看到「他先下去了」"); await sleep(3000); console.log("　　按接受的人看到", J(await H.see(B))); console.log("　　先下去的人看到", J(await H.see(A))); await c.shot(B, "j1"); await c.shot(A, "j2");
   c.line(!(await H.see(A)).busy && !!(await A.run("!!document.querySelector('.crate-scene')")), "先下去的人那場沒有被拆掉");
 };
 
@@ -113,7 +113,8 @@ CASES["inv-late"] = async (c, H) => {
 async function away(c, H, ms, note) {
   const [A, B] = c.L; await H.fight(c.L); B.close(); await sleep(ms); console.log("　　他不在的時候隊長看到", J(await H.see(A))); await c.shot(A, "g0他不在");
   const b = Object.assign(await open(`http://localhost:${c.port}/?user=${encodeURIComponent(B.u)}&crate=1`, ...c.size(1)), { u: B.u, i: 1 }); c.L[1] = b;
-  const ok = await H.comeBack(b, note); await sleep(1500); console.log("　　回來的人看到", J(await H.see(b))); console.log("　　隊長看到", J(await H.see(A))); await c.shot(b, "g1回來"); await c.shot(A, "g2隊長"); if (ok) await H.same([A, b], note);
+  const ok = await H.comeBack(b, note); await sleep(1500); console.log("　　回來的人看到", J(await H.see(b)));
+  if (ms > 10000) c.line(await b.until("document.body.textContent.includes('你離線太久，隊伍先走了')", 8000), "回來的人看到為什麼只剩大廳"); console.log("　　隊長看到", J(await H.see(A))); await c.shot(b, "g1回來"); await c.shot(A, "g2隊長"); if (ok) await H.same([A, b], note);
 }
 async function offline(c, H, ms) {
   const [A, B] = c.L; await H.fight(c.L); const net = off => B.send("Network.emulateNetworkConditions", { offline: off, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });

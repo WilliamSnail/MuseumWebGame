@@ -1,9 +1,10 @@
 // 地下的場景工具（決定 0207；翊文 12-22：「要做好工具讓每日排程能方便更改地下室」）。寫的人只填字，其他的程式代勞
 //   npm run scene -- rooms [--floor 1]                          列出常設房（畫成字圖），挑底圖用
-//   npm run scene -- new --floor 1 --foe f1b [--hard 2] [--kind foe|walk] [--base 名字] [--day 2026-W53/d1] [--out 檔]
+//   npm run scene -- new --floor 1 --foe f1b [--hard 2] [--kind foe|walk] [--base 名字] [--day 2026-W53/d1] [--map] [--out 檔]
 //                                                               產生骨架：底圖（避開最近用過的）、位置、三種過法都擺好，要填的寫「待寫」和字數上限
 //                                                               有寫 --day：照那天的劇情（帳本的劇本）帶進「房間」必寫句、故事原因、提到的物件；必寫句 4 句以上自動變成「只走過去看」
 //                                                               （翊文 12-22：「根據當時的劇情等等的更改地下室」）。帳本有謎底：印在畫面上的「故事」只給寫的人看，不要貼到公開的地方
+//                                                               沒寫 --floor、--foe 就照日子輪；--map 把地圖的字畫也寫進去，今天可以直接改地圖
 //   npm run scene -- room 1a [--out 檔]                          把現在的三選一房間轉成新場景的底稿（舊的字放得下就填好）
 //   npm run scene -- look <檔或 2026-W53/d1>                     把場景畫成字圖，加上玩家每壹步會看到的字
 //   npm run scene -- check <檔或 2026-W53/d1> [--fast]           格式、走不走得到、字數、用詞、「待寫」；再讓程式試走（--fast 不試走）。有問題結束碼 1
@@ -38,18 +39,26 @@ function draw(G, sc) {
   const rows = b.map.map((r, y) => "  " + [...r].map((c, x) => { const h = b.high ? b.high[y][x] : "0"; return (mark[x + "," + y] || c) + (h === "0" ? " " : h); }).join(" "));
   return rows.concat(["  （數字是高度；S 樓梯口、* 燈、~ 水、# 柱子、= 打過蠟、% 白布）"], legend.map(l => "  " + l));
 }
+// 沒寫 --floor、--foe 的時候照日子輪（12-22：以前每天都給 B1 同一隻）：這週有指定主場就用主場，沒有就 B1～B3 輪；怪物是那層的小隻輪著來
+function dayPick(G, day) {
+  if (!day) return { floor: 1, n: 0 }; const [w, d] = day.split("/"), n = Math.floor(Date.parse(G.isoMonday(w) + "T00:00:00Z") / 86400000) + +d.slice(1) - 1; let rooms = null;
+  try { rooms = (JSON.parse(fs.readFileSync(path.join(WEEKS, w, "week.json"), "utf8")).cellarWeek || {}).rooms; } catch (e) { /* 還沒有週檔 */ } const main = Object.keys(rooms || {}).map(Number).filter(x => x >= 1 && x <= 5);
+  return { floor: main.length ? main[n % main.length] : 1 + (n % 3), n };
+}
 function skeleton(G, o) {
-  const floor = +o.floor || 1, used = recentBases(), all = Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === floor), list = all.length ? all : Object.keys(G.SCENE_MAPS);
+  const auto = dayPick(G, o.day), floor = +o.floor || auto.floor, used = recentBases(), all = Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === floor), list = all.length ? all : Object.keys(G.SCENE_MAPS);
   const base = o.base || list.slice().sort((a, b) => used.lastIndexOf(a) - used.lastIndexOf(b))[0], m = G.SCENE_MAPS[base]; if (!m) throw new Error(`沒有「${base}」這張底圖；npm run scene -- rooms 看有哪些`);
   const lit = p => m.lamps.some(l => Math.abs(l[0] - p[0]) + Math.abs(l[1] - p[1]) <= G.NUM.cellarBoard.lampLight), t = n => `${TODO}（${n} 字內）`, id = o.day ? "s-" + o.day.toLowerCase().split("/").join("-") : "s-new", bright = m.puts.find(lit) || m.lamps[0], hard = m.puts.find(p => p !== bright);
   const st = o.day ? storyOf(o.day) : null, musts = st && st.must.length ? st.must : null; if (musts && musts.length >= G.SCENE_LIMIT.mustFull && !o.kind) o.kind = "walk"; // 主線的字多的那天，不跟玩法搶
   if (o.kind === "walk") return { id, floor, title: TODO, hint: `去 B${floor} ${TODO}`, line: TODO, base, goalAt: "place", must: musts ? musts.map((x, i) => (i ? { text: x, on: "place" } : { text: x })) : [{ text: t(50) }, { text: t(50), on: "place" }], open: t(30), end: t(30), put: [{ id: "place", look: TODO, at: lit(m.goal) ? m.goal : bright, text: t(30) }], ways: [], reward: { insp: 2 } };
-  const foe = o.foe || Object.keys(G.BD_FOES).find(k => k[1] === String(floor)); if (!G.BD_FOES[foe]) throw new Error(`沒有「${foe}」這隻怪物`);
+  const small = Object.keys(G.BD_FOES).filter(k => k[1] === String(floor) && !G.BD_FOES[k].big), foe = o.foe || small[auto.n % small.length]; if (!G.BD_FOES[foe]) throw new Error(`沒有「${foe}」這隻怪物`);
   return { id, floor, title: TODO, hint: `去 B${floor} ${TODO}`, line: TODO, base, must: musts ? musts.map((x, i) => (i ? { text: x, on: "seen" } : { text: x })) : [{ text: t(50) }], open: t(30), end: t(30),
     put: [{ id: "foe", foe, hard: +o.hard || 2, at: m.foes[0], hot: true, name: TODO }, { id: "real", look: `${TODO}：牠真正缺的那樣`, text: t(30), at: hard }, { id: "seen", look: TODO, text: t(30), at: bright }],
     ways: [{ kind: "push", to: "foe", do: t(30), ok: t(30), no: t(30), then: "stairs", okMark: ["foe=calm"] }, { kind: "find", need: "real", to: "foe", do: t(30), ok: t(30), okMark: ["foe=given"] }, { kind: "talk", to: "foe", skill: "說服", do: t(30), ok: t(30), no: t(30), then: "san 0/1D3", okMark: ["foe=friend"] }],
     see: [{ mark: "foe=friend", text: t(30) }, { text: t(30) }], keep: "week", mate: { "v-noodle": { when: "push", text: t(30) } }, reward: { insp: 2 } };
 }
+// --map：把底圖的字畫直接寫進場景，今天就改這張（加一灘水、搬一根柱子、換樓梯口）；改完一樣用 look 看、check 查
+function withMap(G, sc, day) { const x = G.scDaily(sc, day || "2026-01-01"); return x === sc ? Object.assign({}, sc, (({ map, high, lamps, start }) => ({ map, high, lamps, start }))(G.SCENE_MAPS[sc.base])) : x; }
 // 現在的三選一房間 → 新場景的底稿：舊的字放得下就填好，放不下、本來沒有的寫「待寫」。三個選項變三種過法：比力氣 → 推；技能 → 找東西（擲那個技能）；理智 → 說話；不用檢定 → 找東西（不擲）
 // 舊房間沒有怪物，照那層的小隻輪著放一隻；字、名字、那樣東西都要有人看過再用（規劃第八節：「由人挑好的改」）
 function fromRoom(G, id) {
@@ -97,12 +106,12 @@ function judge(G, sc, runs = GATE.runs) {
 }
 // 場景有沒有照抄那天的必寫句（漏了、改了字都算）
 function mustMissing(sc, day) { const st = storyOf(day); return st ? st.must.filter(x => !(sc.must || []).some(m => m.text === x)) : []; }
-module.exports = { fromRoom, weekText, storyOf, mustMissing, read, draw, skeleton, todos, lookText, judge, recentBases, GATE };
+module.exports = { dayPick, fromRoom, withMap, weekText, storyOf, mustMissing, read, draw, skeleton, todos, lookText, judge, recentBases, GATE };
 if (require.main === module) {
   const [cmd, ...rest] = process.argv.slice(2), val = k => { const i = rest.indexOf("--" + k); return i >= 0 ? rest[i + 1] : undefined; }, target = rest[0] && !rest[0].startsWith("--") ? rest[0] : null, G = load();
   try {
     if (cmd === "rooms") { const fl = val("floor"); for (const [k, m] of Object.entries(G.SCENE_MAPS)) if (!fl || m.floor === +fl) console.log([`${k}　B${m.floor} ${m.name}`].concat(draw(G, { base: k, put: [] }), [""]).join("\n")); const u = recentBases(); if (u.length) console.log("最近用過：" + u.join("、")); }
-    else if (cmd === "new") { const sc = skeleton(G, { floor: val("floor"), foe: val("foe"), hard: val("hard"), kind: val("kind"), base: val("base"), day: val("day") }), out = val("out"), text = JSON.stringify(sc, null, 1); if (out) { if (fs.existsSync(path.resolve(out))) throw new Error("這個檔已經有了，不蓋掉"); fs.writeFileSync(path.resolve(out), text + "\n"); console.log(`寫好 ${out}：${todos(sc).length} 處要填`); } else console.log(text); console.error(draw(G, sc).join("\n")); const st = storyOf(val("day")); if (st) console.error(`\n故事（只給寫的人看，不要公開）\n  今天：${st.because}\n  畫面：${st.scene}\n  必寫句 ${st.must.length} 句，已經放進 must${st.things.length ? `\n  可以擺出來的物件：${st.things.join("、")}` : ""}\n  選擇只放在新加的那壹樣東西上，主線的字走進去就看得到`); else if (val("day")) console.error("（帳本這天沒有劇本，照空白骨架寫）"); }
+    else if (cmd === "new") { const sk = skeleton(G, { floor: val("floor"), foe: val("foe"), hard: val("hard"), kind: val("kind"), base: val("base"), day: val("day") }), sc = rest.includes("--map") ? withMap(G, sk, val("day")) : sk, out = val("out"), text = JSON.stringify(sc, null, 1); if (out) { if (fs.existsSync(path.resolve(out))) throw new Error("這個檔已經有了，不蓋掉"); fs.writeFileSync(path.resolve(out), text + "\n"); console.log(`寫好 ${out}：${todos(sc).length} 處要填`); } else console.log(text); console.error(draw(G, sc).join("\n")); const st = storyOf(val("day")); if (st) console.error(`\n故事（只給寫的人看，不要公開）\n  今天：${st.because}\n  畫面：${st.scene}\n  必寫句 ${st.must.length} 句，已經放進 must${st.things.length ? `\n  可以擺出來的物件：${st.things.join("、")}` : ""}\n  選擇只放在新加的那壹樣東西上，主線的字走進去就看得到`); else if (val("day")) console.error("（帳本這天沒有劇本，照空白骨架寫）"); }
     else if (cmd === "room") { const { sc, old } = fromRoom(G, target), out = val("out"), text = JSON.stringify(sc, null, 1); if (out) { if (fs.existsSync(path.resolve(out))) throw new Error("這個檔已經有了，不蓋掉"); fs.writeFileSync(path.resolve(out), text + "\n"); console.log(`寫好 ${out}：還有 ${todos(sc).length} 處待寫`); } else console.log(text); if (old.length) console.log("\n放不下的舊字：\n  " + old.join("\n  ")); }
     else if (cmd === "look") console.log(lookText(G, read(target)).join("\n"));
     else if (cmd === "check") {
