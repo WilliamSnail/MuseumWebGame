@@ -8,7 +8,7 @@ const { load } = require("./player_text.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const LEDGER = path.join(ROOT, "content", "story", "帳本.json");
 const EVERY = 4;
-const KEEP = new Set(["前情", "書", "禁書", "房間", "幕", "公佈欄", "讀懂", "看懂", "今日特展"]);
+const KEEP = new Set(["前情", "書", "禁書", "房間", "幕", "公佈欄", "讀懂", "看懂", "今日特展", "選擇"]);
 const COMMON = [
   "從第一行讀到最後一行，分段讀完，不可以跳；不改檔",
   "打 0～10，7 分以上才算過；最後一行寫「可以繼續」或「要先改」",
@@ -35,9 +35,17 @@ function wholeDue(ledger, week) {
   return "";
 }
 
+// 劇本收尾的二選一，印在讀懂那天後面（12-22：以前沒印，故事結構的讀者以為沒有選項）
+function choiceRows(ledger) {
+  return scripted(ledger || {}).filter(w => weeksOf(ledger)[w].script.choice).map(w => {
+    const s = weeksOf(ledger)[w].script, c = s.choice;
+    const day = [1, 2, 3, 4, 5, 6, 7].find(d => ((s["d" + d] || {}).must || []).some(m => m && m.where === "讀懂")) || 7;
+    return { week: w, day, where: "選擇", text: `${c.ask}［${c.yes.label}］${c.yes.after}［${c.no.label}］${c.no.after}` };
+  });
+}
 function wholeText({ rows, ledger, through }) {
   let out = "# 玩家從開館到現在會讀到的主線（任務、賭場、市場不在內）\n", w = "";
-  rows.filter(r => r.week !== "常設" && r.week <= through && KEEP.has(r.where))
+  [...rows, ...choiceRows(ledger)].filter(r => r.week !== "常設" && r.week <= through && KEEP.has(r.where))
     .map((r, i) => ({ r, i })).sort((a, b) => (a.r.week < b.r.week ? -1 : a.r.week > b.r.week ? 1 : (a.r.day || 0) - (b.r.day || 0) || a.i - b.i))
     .forEach(({ r }) => { if (r.week !== w) { w = r.week; out += `\n## ${w}\n`; } out += `${r.day ? "d" + r.day + " " : ""}${r.where}：${r.text}\n`; });
   return out;

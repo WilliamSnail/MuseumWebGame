@@ -101,10 +101,6 @@
         {
           "week": "2027-W01",
           "what": "《白布的尺寸》訂單蓋缺角方章"
-        },
-        {
-          "week": "2027-W05",
-          "what": "2/6 值班欄你的名字旁"
         }
       ]
     },
@@ -436,7 +432,7 @@
         "『壹位』"
       ],
       "status": "live",
-      "payoff": "2027-W05"
+      "payoff": "2027-W07"
     },
     {
       "id": "proxy-holder",
@@ -446,7 +442,7 @@
         "代收人"
       ],
       "status": "planted",
-      "payoff": "2027-W05",
+      "payoff": "2027-W07",
       "clues": [
         "c-proxy-card"
       ]
@@ -478,7 +474,7 @@
         "應聲"
       ],
       "status": "planted",
-      "payoff": "2027-W05"
+      "payoff": "2027-W07"
     },
     {
       "id": "lobby-pillow",
@@ -521,6 +517,16 @@
         "c-name-tag",
         "c-old-card"
       ]
+    },
+    {
+      "id": "hat-tag",
+      "name": "B1 帽架的寄物牌",
+      "kind": "物",
+      "words": [
+        "寄物牌"
+      ],
+      "status": "live",
+      "payoff": "2027-W08"
     }
   ]
 }
