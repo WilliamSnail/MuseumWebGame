@@ -17,5 +17,5 @@ export function crateNpc({ img = false } = {}) {
   const paint = () => { const on = !!(gv && gv.fresh()); dot.hidden = !on; el.setAttribute("aria-label", `${name}，點他說說話${on ? "。有新的話" : ""}`); return true; };
   if (gv) { el.paint = paint; gv.watch(el); }
   paint();
-  return { el, put(b) { if (b.out && !el.querySelector("img")) el.prepend(h("img", { src: "/" + SCENE_ART[CRATE_NPC.art], alt: "" })); el.classList.toggle("out", !!b.out); Object.assign(el.style, { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }); } };
+  return { el, put(b) { Object.assign(el.style, { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }); } };
 }
