@@ -233,7 +233,7 @@ function dayReadErrors({ rows, reads, monday }) {
     const r = (reads || {})[k];
     if (!r) { E(`還沒讀：--day ${k} 出題本，讀者讀完用 --day-record 記`); continue; }
     const changed = () => { if (r.hash !== dayHash(dayRowsOf(rows, w, +d, date))) E("讀完以後這天的字改過了：再讀一次，用 --day-record 記"); };
-    // 讀者派不出來的那天照樣上線（翊文 12-22，決定 0209）：記原因，同一天開 Issue
+    // 讀者派不出來的那天照樣上線（翊文 12-22，決定 0210）：記原因，同一天開 Issue
     if (r.unread) { changed(); continue; }
     const names = dayReadersFor(date);
     const miss = names.filter(n => !(typeof (r.readers || {})[n] === "number"));
