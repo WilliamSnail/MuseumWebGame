@@ -7,11 +7,16 @@ import { isUsd } from "./bank_usd.js";
 const fmt = n => Number(n || 0).toLocaleString("en-US");
 // 真實行情的價（12-11 從 ui_bank.js 搬來：12-10 股票卡重排時 realBit 搬過來卻沒帶它，台股的股票頁整頁畫不出來）
 const realPx = (n, mk) => `${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${mk === "tw" ? "元" : "美元"}`;
-export function realBit(s) {
+// 外面那支股票的代號和名字：行情清單、個股標題都用這壹份。代號包在 .bank-code，被切掉 ui:check 會報（翊文 12-22：「美股的代號在新界面看不到了」）
+export const symBit = c => h("b", null, h("span", { class: "bank-code" }, c.sym), c.name && c.name !== c.sym ? ` ${c.name}` : null);
+// 個股標題旁邊的代號：有真實價的、還沒開過盤只有代號的都寫；館內店沒有
+export const codeTag = s => (s.real || s.code ? h("small", { class: "bank-sv-code" }, symBit(s.real || s.code)) : null);
+// noSym：標題已經寫了代號，這裡就不再寫
+export function realBit(s, noSym) {
   const r = s.real;
   if (!r) return null;
   const c = typeof r.chg === "number" ? r.chg : null;
-  return h("span", { class: "bank-real" }, h("i", { class: "bank-realtag", title: "真實：外面那支股票現在的行情。遊戲價＝真實價 × 倍數，每分鐘跟著真實行情更新，漲跌幅壹樣。" }, "真實"), h("b", null, r.name ? `${r.sym} ${r.name}` : r.sym), r.px != null && !isUsd(s) ? h("span", null, realPx(r.px, s.market)) : null,
+  return h("span", { class: "bank-real" }, h("i", { class: "bank-realtag", title: "真實：外面那支股票現在的行情。遊戲價＝真實價 × 倍數，每分鐘跟著真實行情更新，漲跌幅壹樣。" }, "真實"), noSym ? null : symBit(r), r.px != null && !isUsd(s) ? h("span", null, realPx(r.px, s.market)) : null,
     c != null ? h("em", { class: c > 0 ? "up" : c < 0 ? "down" : "" }, `${c > 0 ? "▲" : c < 0 ? "▼" : "－"} ${(Math.abs(c) * 100).toFixed(1)}%`) : null);
 }
 export function stockHead(name, line, priceEl, chgEl, ...extra) {
