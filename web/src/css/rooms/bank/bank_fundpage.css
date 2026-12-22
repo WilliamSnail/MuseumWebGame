@@ -70,7 +70,7 @@
 .bank-fg .bank-fs-say { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0; padding: 5px 10px; border: 0; border-left: 3px solid #D6B25E; border-radius: 0 6px 6px 0; background: rgba(214, 178, 94, .12); } .bank-fg .bank-fs-say > b { color: #E5C377; } .bank-fg .bank-fs-say > small { order: 2; } .bank-fg .bank-fs-edit { margin: 0; } .bank-fg .bank-fs-edit h3 { font-size: var(--type-body, .875rem); } .bank-fg .bank-fs-in { border-color: var(--fg-line); background: rgba(0, 0, 0, .34); color: #FFFFFF; } .bank-fg .bank-fs-in::placeholder { color: #A9B4C8; }
 .bank-fg-warn { margin: 0; padding: 6px 10px; border: 1px dashed #FF9F7A; border-radius: 8px; color: #FFD9CC; }
 .bank-fg-desc { margin: 0; line-height: 1.6; color: #D5DCE9; }
-.bank-fg-fig { margin: 0; } .bank-fg-fig .bank-fg-line { height: clamp(52px, 12vh - 58px, 140px); border-radius: 6px; overflow: hidden; background: rgba(0, 0, 0, .24); } .bank-fg-fig figcaption { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: var(--type-small, .75rem); color: #B9C4D8; }
+.bank-fg-fig { margin: 0; } .bank-fg-plot, .bank-fg-y { display: flex; } .bank-fg-y { flex: none; } .bank-fg-plot .bank-fg-line { flex: 1 1 0; min-width: 0; } .bank-fg-y .bank-ylab span { color: #D5DCE8; } .bank-fg-fig .bank-fg-line { height: clamp(52px, 12vh - 58px, 140px); border-radius: 6px; overflow: hidden; background: rgba(0, 0, 0, .24); } .bank-fg-fig figcaption { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; padding-left: var(--ylab-w, 0); font-size: var(--type-small, .75rem); color: #B9C4D8; } .bank-fg-fig figcaption > span { white-space: nowrap; } .bank-fg-fig .n100 { font-style: normal; }
 .bank-fg-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-radius: 8px; background: rgba(0, 0, 0, .26); }
 .bank-fg-stats > * { display: grid; align-content: center; justify-items: start; min-width: 0; min-height: 44px; padding: 5px 10px; border: 0; border-left: 1px solid var(--fg-soft); background: none; text-align: left; } .bank-fg-stats > :first-child { border-left: 0; }
 .bank-fg-stats small, .bank-fg-stats b { white-space: nowrap; } .bank-fg-stats button u { margin-left: 8px; font-size: var(--type-small, .75rem); color: var(--bank-gold-hi, #F3DFA6); text-decoration: underline; text-underline-offset: 3px; }
@@ -120,7 +120,7 @@
   .bank-fg .bank-fs-say > small { display: none; } /* 日期省下來，申購鈕才在第壹屏 */
   .bank-fg-desk { gap: 7px; padding: 8px 10px 10px; overflow: visible; }
   .bank-fg-dh.bank-fg-dh { align-items: center; } .bank-fg-nav b { font-size: 1.25rem; } /* 字級略過 */ .bank-fg-nav b small { display: none; } .bank-fg-name h3 { font-size: 1rem; } .bank-fg-name .bank-fg-tag { display: none; } /* 自己的看紫色，館方的小字有寫；名字才放得進壹行 */ .bank-fg-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bank-fg-fig .bank-fg-line { height: 46px; }
+  .bank-fg-fig .bank-fg-line { height: 56px; } .bank-fg-fig figcaption { padding-left: 0; } .bank-fg-fig .n100 { display: none; } /* 左邊的 Y 軸已經寫了 100 */
   .bank-fg-stats { grid-auto-columns: auto; justify-content: stretch; } .bank-fg-stats > * { padding: 3px 7px; } .bank-fg-stats b { font-size: var(--type-small, .8125rem); } .bank-fg-stats button u { margin-left: 5px; }
   .bank-fg-amt { padding: 3px 6px 3px 10px; } .bank-fg-lvrow { gap: 6px; } .bank-fg-pick button { font-size: var(--type-small, .8125rem); }
 }
