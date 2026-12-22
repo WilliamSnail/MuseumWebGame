@@ -7,6 +7,9 @@
 //   ghost    同帳號另一個分頁關掉
 //   inv-casino／inv-cellar／inv-noflag  收到邀請時在賭場／舊地下／沒開開關
 //   inv-late 邀的人自己先下去了，被邀的才按接受
+//   結算（要先在工作副本把 NUM.ui.crate 暫時改 true，NUM.casino.sea.chance 改 1 才撈得到；不要提交；模擬器 --set 3）
+//   grab 兩人同時走上同壹樣東西／shove 兩人的佩佩同時推同壹隻（直接改模擬器裡的站位，一定走得到）
+//     pay 打完兩人都記到、重進不重複、撈籌碼進錢包／latepay 關掉馬上走完、回來補拿／lategone 離太久才回來
 const { open, sleep } = require("./crate_check.cjs");
 
 const J = JSON.stringify;
@@ -25,7 +28,12 @@ function helpers(c) {
       const G = c.G, you = s.units.find(u => u.kind === "you" && u.owner === ids[k]), f = G.bdMain(s)[0], p = you && G.bdReach(s, you).sort((x, y) => G.bdDist(x, f) - G.bdDist(y, f))[0];
       if (!p) continue; await b.run(`__board.act(${J(you.id)},{k:"walk",x:${p.x},y:${p.y}})`); await sleep(1200); await b.until("!__board.busy", 15000);
     }
-    await sleep(2500); const s = await st(A); line(!!s && s.mode === "turn", "走到回合制了"); return s;
+    await sleep(2500); let s = await st(A);
+    if (s && s.mode !== "turn" && !s.over) { // 走到旁邊牠不一定先動手：把隊長的佩佩擺過去推壹下開打
+      const u = s.units.find(x => x.id !== "box" && x.kind === "pepe" && x.owner === s.players[0].id), foe = c.G.bdFoes(s)[0];
+      if (u && foe && await place(c, { st }, [u.id], foe)) { await A.run(`__board.act(${J(u.id)},{k:"push",to:${J(foe.id)}})`); await sleep(4000); s = await st(A); }
+    }
+    line(!!s && s.mode === "turn", "走到回合制了");return s;
   };
   const pressEnd = b => b.run("(async()=>{const c=()=>document.querySelector('.crate-end').click();c();await new Promise(r=>setTimeout(r,250));if(/再按/.test(document.querySelector('.crate-end').textContent))c();return document.querySelector('.crate-end').textContent})()");
   // 照玩家的路重新進館（不加 qa=，不然它會自己再叫壹次 go）
@@ -111,7 +119,7 @@ CASES["inv-late"] = async (c, H) => {
 
 // 關掉分頁幾毫秒再開壹個同壹個人
 async function away(c, H, ms, note) {
-  const [A, B] = c.L; await H.fight(c.L); B.close(); await sleep(ms); console.log("　　他不在的時候隊長看到", J(await H.see(A))); await c.shot(A, "g0他不在");
+  const [A, B] = c.L; await H.fight(c.L); const who = await B.run("__qa.me().id"); B.close(); await sleep(ms); if (ms > 10000) console.log("　　他的信箱", J(await db("inbox/" + who, "GET"))); console.log("　　他不在的時候隊長看到", J(await H.see(A))); await c.shot(A, "g0他不在");
   const b = Object.assign(await open(`http://localhost:${c.port}/?user=${encodeURIComponent(B.u)}&crate=1`, ...c.size(1)), { u: B.u, i: 1 }); c.L[1] = b;
   if (ms > 10000) { // 已經被移出隊伍：回來只到大廳，要跳一句說明
     await b.until("window.__qa&&__qa.NET.loggedIn", 60000); await sleep(800); await b.run("__qa.enter()");
@@ -127,6 +135,80 @@ async function offline(c, H, ms) {
   if (ms > 10000) return; // 離線超過 10 秒會被移出，下面比兩邊狀態就沒意義
   const s = await Promise.all([A, B].map(H.st)); c.line(!!s[0] && !!s[1] && J(s[0]) === J(s[1]), `斷網 ${ms / 1000} 秒接回來：兩邊狀態壹樣`); c.line(!(await H.see(B)).busy, "斷網的人沒有卡住");
 }
+
+// ---------- 結算：直接讀模擬器裡的存檔、錢包；改走到一半的那場讓它馬上走完 ----------
+const emu = () => require("../dev/emu/emu_lib.cjs").ports(3), OWNER = { Authorization: "Bearer owner" };
+const fsUrl = p => `http://127.0.0.1:${emu().fs}/v1/projects/demo-pepe4/databases/(default)/documents/${p}`;
+const doc = async p => { const r = await (await fetch(fsUrl(p), { headers: OWNER })).json(); return r.fields ? JSON.parse(r.fields.data.stringValue) : null; };
+const paid = async id => { const s = await doc("saves/" + id), P = s && s.profiles.challenge, c = (P && P.cellar) || {}; return { insp: P && P.insp, paid: c.paid || [], scenes: c.scenes || {}, pay: c.pay || null }; };
+const chips = async id => { const w = await doc("casinoWallets/" + id); return w ? w.chips : null; };
+const db = (p, method, body) => fetch(`http://127.0.0.1:${emu().rtdb}/${p}.json?ns=demo-pepe4`, { method, headers: OWNER, body: body === undefined ? undefined : J(body) }).then(r => r.json());
+const VEIL = "[...document.querySelectorAll('.crate-veil h2')].some(e=>e.textContent.includes('你不在的時候走完了'))";
+async function reenter(c, i, u) {
+  const b = Object.assign(await open(`http://localhost:${c.port}/?user=${encodeURIComponent(u)}&crate=1`, ...c.size(i)), { u, i }); c.L[i] = b;
+  await b.until("window.__qa&&__qa.NET.loggedIn", 60000); await sleep(800); await b.run("__qa.enter()"); await sleep(2000); return b;
+}
+CASES.pay = async c => {
+  await sleep(6000); const before = []; console.log("　　帳號", J(c.ids), J(await Promise.all(c.L.map(b => b.run("__qa.me().id+' '+__qa.me().nick")))));
+  for (const [i, b] of c.L.entries()) {
+    const s = await paid(c.ids[i]), w = await chips(c.ids[i]); before.push(s); console.log(`　　${b.u}`, J({ 靈感: s.insp, paid: s.paid, scenes: s.scenes, pay: s.pay, 籌碼: w })); console.log(`　　${b.u} 結果卡`, J(await b.run("(document.querySelector('.crate-res')||{}).textContent")));
+    c.line(s.paid.length === 1 && Object.keys(s.scenes).length === 1, `${b.u} 的存檔記到這一場`); await c.shot(b, "p0結果");
+  }
+  for (const [i, b] of c.L.entries()) { b.close(); const n = await reenter(c, i, b.u); await n.run("__qa.go('crate')"); await sleep(5000); c.line(!(await n.run(VEIL)), `${n.u} 重新進來不會再跳補發`); const s = await paid(c.ids[i]); c.line(J([s.insp, s.paid, s.scenes, s.pay]) === J([before[i].insp, before[i].paid, before[i].scenes, before[i].pay]), `${n.u} 重新進來存檔沒有多拿`); }
+  // 撈籌碼：直接叫伺服器，對錢包
+  const [A] = c.L, house = await doc("casinoHouse/main"); house.sea = 1e7;
+  await fetch(fsUrl("casinoHouse/main") + "?updateMask.fieldPaths=data", { method: "PATCH", headers: OWNER, body: J({ fields: { data: { stringValue: J(house) } } }) });
+  let had = await chips(c.ids[0]), n = 0; console.log("　　撈之前錢包", had, "今天撈過", J(((await doc("casinoWallets/" + c.ids[0])) || {}).dive));
+  for (const id of ["demo-stack", "demo-glove", "demo-cloth", "demo-shadow", "demo-page", "demo-line"]) {
+    const r = await A.run(`__qa.casino({act:"cellarDive",scene:${J(id)}}).then(r=>r,e=>({error:e.message}))`), now = await chips(c.ids[0]); console.log(`　　撈 ${id}`, J(r), "錢包", now);
+    if (r && r.found) { n++; c.line(now - had === r.found, `撈到 ${r.found}，錢包多了 ${now - had}`); } else c.line(now === had, `沒撈到（${id}）錢包不動`);
+    had = now;
+  }
+  const d = ((await doc("casinoWallets/" + c.ids[0])) || {}).cellarDive; console.log("　　今天撈的紀錄", J(d)); c.line(!!d && d.n <= 3, `一天最多三次（${d && d.n}）`);
+};
+async function missed(c, H, gone) {
+  const [A, B] = c.L; await H.fight(c.L); const pid = await A.run("__crate.people.pid"); B.close(); await sleep(gone);
+  const run = JSON.parse((await db("boardRun/" + pid, "GET")).j); run.s.over = "win"; run.s.how = "find"; run.n++;
+  await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await db(`parties/${pid}/phase`, "PUT", "done"); await sleep(1500);
+  console.log("　　重開前隊伍", J(Object.keys(((await db("parties/" + pid, "GET")) || { members: {} }).members)), "走完後隊長那邊", J(await H.see(A)));
+  const b = await reenter(c, 1, B.u), veil = await b.until(VEIL, 8000); await c.shot(b, "m0回來"); await c.shot(A, "m1隊長"); const s = await paid(c.ids[1]);
+  console.log("　　回來的人", J({ 補發: veil, paid: s.paid, scenes: s.scenes, insp: s.insp }), "隊伍", J(Object.keys(((await db("parties/" + pid, "GET")) || { members: {} }).members))); console.log("　　回來的人看到", J(await b.run("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)")));
+  const a = await paid(c.ids[0]); c.line(a.paid.includes(run.id), "在場的隊長有記到");
+  return { b, run, veil, s };
+}
+CASES.latepay = async (c, H) => {
+  const { b, run, veil } = await missed(c, H, 1500); c.line(veil, "走完時不在的人，回來看到補發");
+  if (!veil) return; await b.run("(()=>{const x=[...document.querySelectorAll('.crate-veil button')].find(k=>k.textContent.trim()==='收下');x&&x.click()})()"); await sleep(4000);
+  const s = await paid(c.ids[1]); c.line(s.paid.includes(run.id), "補發有記進存檔");
+  b.close(); const n = await reenter(c, 1, b.u); await n.run("__qa.go('crate')"); await sleep(5000); const t = await paid(c.ids[1]); c.line(!(await n.run(VEIL)) && J(t) === J(s), "再進來一次不會拿兩次");
+};
+CASES.lategone = async (c, H) => { const { veil, s, run } = await missed(c, H, 25000); console.log("　　離開 25 秒才回來：" + (veil || s.paid.includes(run.id) ? "有補發" : "沒有補發")); };
+
+// ---------- 同時撿、同時推：把兩個人擺到目標旁邊，再一起出手 ----------
+async function place(c, H, ids, target) {
+  const G = c.G, pid = await c.L[0].run("__crate.people.pid"), run = JSON.parse((await db("boardRun/" + pid, "GET")).j), s = run.s, used = [];
+  for (const id of ids) {
+    const u = s.units.find(x => x.id === id), near = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([x, y]) => ({ x: target.x + x, y: target.y + y })).filter(p => !(["#", "~", undefined].includes(G.bdTile(s, p.x, p.y))) && !G.bdBlocked(s, p.x, p.y) && !used.some(q => q.x === p.x && q.y === p.y));
+    const taken = p => s.units.find(x => x !== u && !x.gone && x.x === p.x && x.y === p.y), cell = near.find(p => !taken(p)) || near[0], other = cell && taken(cell); if (u && other) { other.x = u.x; other.y = u.y; } // 旁邊都站了人：換位子
+    if (!u || !cell) return null; u.x = cell.x; u.y = cell.y; u.acted = false; u.moved = false; used.push(cell);
+  }
+  run.n++; run.ev = []; await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await sleep(3000); return H.st(c.L[0]);
+}
+const both = (c, list) => Promise.all(c.L.map((b, i) => b.run(`__board.act(${J(list[i][0])},${J(list[i][1])})`)));
+CASES.grab = async (c, H) => {
+  let s = await H.fight(c.L); const t = s.things.find(x => x.take && !x.held && !x.gone); if (!t) return c.line(false, "這一局沒有撿得起來的東西");
+  const ids = c.ids.map(o => s.units.find(u => u.kind === "you" && u.owner === o).id); s = await place(c, H, ids, t); c.line(!!s, "兩個人擺到東西旁邊了"); if (!s) return;
+  await both(c, ids.map(id => [id, { k: "walk", x: t.x, y: t.y }])); await sleep(6000); s = await H.same(c.L, "同時撿"); const got = s.things.find(x => x.id === t.id), there = s.units.filter(u => !u.gone && u.x === t.x && u.y === t.y);
+  console.log("　　", t.id, "在誰手上", got.held, "那格站著", J(there.map(u => u.id))); c.line(there.length === 1 && got.held === there[0].id, "只有站上去的那一個拿到");
+  for (const b of c.L) { const v = await H.see(b); c.line(!v.busy, `${b.u} 沒有卡住`); console.log(`　　${b.u} 提示「${v.hint}」`); await c.shot(b, "t1撿完"); }
+};
+CASES.shove = async (c, H) => {
+  let s = await H.fight(c.L); const foe = c.G.bdFoes(s).find(x => !x.quiet); const ids = c.ids.map(o => (s.units.find(u => u.kind === "pepe" && u.owner === o && !u.down) || {}).id);
+  s = await place(c, H, ids, foe); c.line(!!s, "兩隻佩佩擺到同壹隻旁邊了"); if (!s) return; const hp = s.units.find(u => u.id === foe.id).hp;
+  await both(c, ids.map(id => [id, { k: "push", to: foe.id }])); await sleep(7000); s = await H.same(c.L, "同時推"); const after = s.units.find(u => u.id === foe.id), acted = ids.map(id => s.units.find(u => u.id === id).acted);
+  console.log("　　血", hp, "→", after.gone ? "安靜了" : after.hp, "兩隻出手了嗎", J(acted), "結束", J(s.over)); c.line(after.gone || s.over || acted.every(Boolean), "兩個人的推都算到了");
+  for (const b of c.L) { const v = await H.see(b); c.line(!v.busy, `${b.u} 沒有卡住`); console.log(`　　${b.u} 提示「${v.hint}」`); await c.shot(b, "t2推完"); }
+};
 
 exports.names = Object.keys(CASES);
 exports.run = async (name, c) => {
