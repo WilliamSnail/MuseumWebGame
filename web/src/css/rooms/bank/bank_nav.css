@@ -123,6 +123,8 @@
 .bank-sv-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
 .bank-sv-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .bank-sv-name > b { font-size: var(--type-head, 1.05rem); color: #F3DFA6; }
+.bank-sv-code { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: var(--type-body, .875rem); color: #D5DCE8; white-space: nowrap; } .bank-sv-code b { font-weight: 400; } .bank-sv-code .bank-code { font-weight: 800; letter-spacing: .04em; color: #FFFFFF; }
+@media (max-width: 760px) { .bank-sv-name { gap: 2px 8px; } .bank-sv-name > .bank-sv-code { order: 3; flex: 0 0 100%; } .bank-sv-name:has(> .bank-sv-code) + .bank-sv-price { flex-flow: column nowrap; align-items: flex-end; gap: 0; } } /* 手機：代號在名字下面，價錢和約多少籌碼上下排，長的公司名才不會疊到價錢 */
 .bank-sv-price { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 4px 8px; }
 .bank-sv-price .bank-num.big { font-size: 1.75rem; color: #FFFFFF; } /* 字級略過：這張卡的主角 */
 .bank-sv-line { grid-column: 1 / -1; margin: 0; font-size: var(--type-small, .75rem); color: #A9B4C8; }

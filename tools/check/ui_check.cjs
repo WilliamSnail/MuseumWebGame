@@ -2,6 +2,7 @@
 // 起 dev server，用無頭 Edge／Chrome 打開主要畫面（網址 #畫面 的假資料，自動靜音），各用手機 375×740 和電腦 1440×960（翊文的 2160×1440 螢幕開 150%）看：
 //   1. 超出視窗的元素：右邊超過視窗寬（或左邊 < 0），而且外面沒有可以橫向捲動／切掉它的容器（只報「源頭」，不報它底下跟著超出的子孫）。頁面本身出現橫向捲軸也報。
 //   2. 被切掉的按鈕：可見的寬或高 < 實際的 80%（被 overflow:hidden 的容器切掉、被視窗左右邊切掉）。
+//      股票的代號（.bank-code）也用同壹套量：被切掉、被省略就報（12-22 翊文：「美股的代號在新界面看不到了」）。別的壹定要看得到的字，加進 MEASURE 的 MUST。
 //   3. 字被擠成直排：按鈕或標題的字壹行只有 1～1.3 個字（至少 3 個字、至少 3 行）。
 //   4. 字被疊住：標籤、標題跟同壹層的兄弟元素重疊超過自己的 30%（11-29 手機書架名牌壓書背）。
 //   5. 按鈕太高：只有壹排字的按鈕、輸入框超過 TALL_MAX（12-10 翊文：「過多的高度能夠自己避免嗎」；目前只量銀行）。
@@ -121,7 +122,8 @@ const MEASURE = `(() => {
   }
   const se = document.scrollingElement; out.hscroll = se.scrollWidth > vw + 1; out.scrollW = se.scrollWidth;
   // 2. 按鈕被切
-  const btns = all.filter(e => e.matches("button, .btn, [role=button], a.btn, input[type=button], input[type=submit]") && shown(e) && !hiddenChain(e) && !e.disabled);
+  const MUST = ".bank-code";
+  const btns = all.filter(e => e.matches("button, .btn, [role=button], a.btn, input[type=button], input[type=submit], " + MUST) && shown(e) && !hiddenChain(e) && !e.disabled);
   for (const b of btns) {
     if (b.closest(".l2-hl, [class*=marquee], [class*=ticker]")) continue; // 跑馬燈裡本來就在移動、會被切
     const r = b.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
@@ -136,7 +138,7 @@ const MEASURE = `(() => {
     }
     if (!xFree) { L = Math.max(L, 0); R = Math.min(R, vw); } // 沒有捲動容器：視窗左右也是邊界（上下可以捲，不算）
     const vwid = Math.max(0, R - L), vhei = Math.max(0, B - T);
-    if (vwid < r.width * 0.8 || vhei < r.height * 0.8) out.clipped.push({ el: label(b), w: Math.round(r.width), h: Math.round(r.height), vw: Math.round(vwid), vh: Math.round(vhei) });
+    if (vwid < r.width * 0.8 || vhei < r.height * 0.8) out.clipped.push({ el: label(b), must: b.matches(MUST), w: Math.round(r.width), h: Math.round(r.height), vw: Math.round(vwid), vh: Math.round(vhei) });
   }
   // 2b. 點擊面積太小（11-22 翊文：「基本上手機版最重要就是任務板跟館友證」；原則在 docs/規則/介面設計原則.md 第七節）：只在手機看任務板、館友證、簽到日曆（window.__TAP），能按的東西短邊要 ≥ __TAP_MIN px
   const layers = [...document.querySelectorAll(".nb-layer, .mini-layer")], seenTap = new Set(); // 有蓋層（館友證、任務板是視窗）就只量最上面那層，底下的大廳不算；提示小卡（toast）、狀態列不算
@@ -346,7 +348,7 @@ function summarize(report) {
     if (r.error) { out.push({ r, kind: "錯誤", text: r.error }); continue; }
     for (const x of r.m.over) out.push({ r, kind: "超出視窗", text: `${x.el}：右邊 ${x.right}、左邊 ${x.left}、寬 ${x.w}${x.fixed ? "（固定／絕對位置）" : ""}` });
     if (r.m.hscroll && !r.m.over.length) out.push({ r, kind: "超出視窗", text: `頁面出現橫向捲軸（內容寬 ${r.m.scrollW}）` });
-    for (const x of r.m.clipped) out.push({ r, kind: "按鈕被切", text: `${x.el}：實際 ${x.w}×${x.h}，可見 ${x.vw}×${x.vh}` });
+    for (const x of r.m.clipped) out.push({ r, kind: x.must ? "重要的字被切" : "按鈕被切", text: `${x.el}：實際 ${x.w}×${x.h}，可見 ${x.vw}×${x.vh}` });
     for (const x of r.m.small || []) out.push({ r, kind: "按鈕太小", text: `${x.el}：${x.w}×${x.h}（手機上最重要的畫面，短邊要 ≥ ${TAP_MIN}px）` });
     if (r.m.head) out.push({ r, kind: "標題列太高", text: `標題列下緣在 ${r.m.head.bottom}px，超過畫面高度 ${r.m.head.vh}px 的 ${Math.round(HEAD_MAX * 100)}%，控制列排太多排` });
     for (const x of r.m.rowh || []) out.push({ r, kind: "同排按鈕高度不一", text: `${x.el}：${x.hs}` });

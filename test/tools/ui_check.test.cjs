@@ -60,6 +60,9 @@ const ps = U.summarize([
 assert.deepStrictEqual(ps.map(p => p.kind), ["超出視窗", "按鈕被切", "字變直排", "錯誤"]);
 assert.deepStrictEqual(U.summarize([{ scr, size: "phone", m: { over: [], clipped: [], vertical: [], small: [{ el: "button.go", w: 60, h: 28 }], hscroll: false } }]).map(p => p.kind), ["按鈕太小"], "手機上最重要的畫面，按鈕太小要報");
 assert.ok(U.TAP_SCREENS.test("pass") && U.TAP_SCREENS.test("tasks:full") && !U.TAP_SCREENS.test("gallery"));
+// 股票代號被切掉要報，而且跟按鈕分得出來（12-22 翊文：「美股的代號在新界面看不到了」）
+assert.deepStrictEqual(U.summarize([{ scr, size: "desktop", m: { over: [], clipped: [{ el: "span.bank-code", must: true, w: 33, h: 14, vw: 0, vh: 14 }], vertical: [], hscroll: false } }]).map(p => p.kind), ["重要的字被切"], "代號被切也要報");
+assert(U.MEASURE.includes(".bank-code"), "量測要看股票代號");
 assert.deepStrictEqual(U.summarize([{ scr, size: "phone", m: { over: [], clipped: [], vertical: [], hscroll: true, scrollW: 500 } }]).map(p => p.kind), ["超出視窗"], "只有橫向捲軸也要報");
 // 有寫進 package.json 和 AGENTS.md（改畫面的人要看得到）
 assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).scripts["ui:check"], "node tools/check/ui_check.cjs");

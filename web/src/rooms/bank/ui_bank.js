@@ -26,7 +26,7 @@ import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadTitl
 import { closeAsk, inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, sellPer, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
 import { INT_HINT, allInt, isWide, lastInt, saveHead, savePhone, saveWide, loanWide, bondWide } from "./bank_save.js"; import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHead, fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
 import { actDone } from "../../panels/ui_story.js";
-import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { histChart, rangeBar, rangeOf, rangeOn } from "./bank_stock_hist.js"; import { plotHtml, yAxis } from "./bank_chart_y.js"; import { quickTicket, quoteCards, realBit, statCards, stockHead } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
+import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { histChart, rangeBar, rangeOf, rangeOn } from "./bank_stock_hist.js"; import { plotHtml, yAxis } from "./bank_chart_y.js"; import { codeTag, quickTicket, quoteCards, realBit, statCards, stockHead, symBit } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
 
 const fp = casPx; // 股價（小數兩位；決定 0108）
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
@@ -308,7 +308,7 @@ const mulText = s => (s && s.market === "us" && Number(s.mult) >= 15 ? `${Number
 const usTwd = s => s && s.market === "us" && Number(s.mult) >= 30;
 const usdText = s => (s && s.market === "us" && s.real && s.real.px != null ? `US$ ${Number(s.real.px).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "");
 // 還沒抓到真實價的（新上架、還沒開過盤）：先寫代號和名字（11-16，翊文：「怎麼新的沒有股票號碼那些」）
-const codeBit = s => h("span", { class: "bank-real" }, h("b", null, s.code.name ? `${s.code.sym} ${s.code.name}` : s.code.sym), h("span", null, "開盤後才有價"));
+const codeBit = s => h("span", { class: "bank-real" }, symBit(s.code), h("span", null, "開盤後才有價"));
 const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const toMin = t => { const [a, b] = String(t).split(":").map(Number); return a * 60 + (b || 0); };
 const MK_NAME = { tw: "台股", us: "美股", in: "館內店" };
@@ -622,11 +622,11 @@ function stockPane(v) {
     left === "hold" ? holdPanel(v, S, list) : marketPanel);
   const stackEl = h("div", { class: "bank-stack" },
       h("section", { class: "bank-panel bank-sv" },
-        stockHead(stNm(cur), cur.line, num("big", priceText(cur, fp)), upDown(cur.chg, true),
+        stockHead(stNm(cur), cur.line, num("big", priceText(cur, fp)), [codeTag(cur), upDown(cur.chg, true)],
           isUsd(cur) ? h("small", { class: "bank-cur" }, twdNote(cur)) : cur.market === "us" ? h("small", { class: "bank-cur" }, usTwd(cur) ? "台幣" : "籌碼") : null, usdText(cur) && !isUsd(cur) ? h("span", { class: "bank-usd", title: "外面那支美股現在的美金價格" }, usdText(cur)) : null),
         cur.market === "in" && cur.cap ? statCards([["旅客合理價", fp(cur.fv), null], ["成交／淨買", `${fmt(cur.vol || 0)}／${(cur.net || 0) >= 0 ? "+" : "−"}${fmt(Math.abs(cur.net || 0))} 股`, null], ["目前持有", hasShares(cur) ? sharesText(cur) : "沒有", hasShares(cur) ? `值 ${worthText(cur)}${cur.locked ? `（${fmt(cur.locked)} 股鎖著）` : ""}` : null]])
           : statCards([["目前持有", hasShares(cur) ? sharesText(cur) : "沒有", cur.locked ? `${fmt(cur.locked)} 股鎖在賣單裡` : null], hasShares(cur) ? ["現在值", worthText(cur), null] : null]), isWide() ? quoteCards(cur, isUsd(cur) ? usd : fp) : null,
-        cur.real && !isUsd(cur) ? h("p", { class: "bank-meta sm bank-realline" }, "真實：外面那支股票今天的漲跌。", realBit(cur), cur.mult ? h("small", null, `　遊戲價＝真實價 × ${mulText(cur)}，每分鐘跟著更新。`) : null) : null,
+        cur.real && !isUsd(cur) ? h("p", { class: "bank-meta sm bank-realline" }, "真實：外面那支股票今天的漲跌。", realBit(cur, true), cur.mult ? h("small", null, `　遊戲價＝真實價 × ${mulText(cur)}，每分鐘跟著更新。`) : null) : null,
         cur.div ? h("p", { class: "bank-meta sm bank-divline" }, `${cur.div.future ? "下次除息" : "最近除息"} ${String(cur.div.ex).slice(5)}，每股配 ${isUsd(cur) ? usd(cur.div.each) : fp(cur.div.each)}（除息日開始時持有才領；股利所得稅 ${cur.market === "us" ? "30" : "30.11"}%）`) : null,
         chart(cur),
         cur.stale ? h("p", { class: "bank-stale" }, h("b", null, "未更新　"), cur.stale) : null,
