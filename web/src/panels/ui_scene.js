@@ -6,6 +6,7 @@
 //  - show: "glass" 那句：美術之後換成抬頭看到的玻璃（現在是壹塊框，裡面寫館友名）。
 // ================================================================
 import { isFree, todayStr } from "../../../shared/core/logic.js";
+import { pickText } from "../../../shared/story/choice.js";
 import { finishScene, plateName, sceneAskStep, sceneById, sceneMarks, sceneNext, sceneShelf } from "../../../shared/story/scenes.js";
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, P, persist, ptNode, rerender } from "../core/ui_core.js";
@@ -33,7 +34,7 @@ export function playScene(lib, s) {
     document.body.append(layer);
     let i = 0, pick = "";
     const presses = {};
-    const say = (t, cls) => { const p = h("p", { class: "scene-line" + (cls ? " " + cls : "") }, ptNode(fillName(t))); body.append(p); p.scrollIntoView({ block: "end" }); return p; };
+    const say = (t, cls) => { const p = h("p", { class: "scene-line" + (cls ? " " + cls : "") }, ptNode(fillName(pickText(P, t)))); body.append(p); p.scrollIntoView({ block: "end" }); return p; };
     // 抬頭看到的玻璃：上面冷白、有條縫、蹲著的人只有剪影；我們的暖光從下面照亮他。名牌貼在玻璃左邊（館友名）
     const glass = pencil => body.append(h("div", { class: "scene-glass", role: "img", "aria-label": pencil ? "玻璃，上面用鉛筆寫著名字" : "玻璃，有人蹲在上面，名牌貼在玻璃上" },
       h("div", { class: "sg-pane", html: glassSvg(!pencil) }),

@@ -27,6 +27,7 @@ function table(G, sc, o) {
 function setNum(G, text) { (text || "").split(",").filter(Boolean).forEach(kv => { const [k, v] = kv.split("="), path = k.split("."), last = path.pop(), box = path.reduce((o, p) => o[p], G.NUM.cellarBoard); if (!(last in box)) throw new Error("NUM.cellarBoard 沒有 " + k); box[last] = Number(v); }); }
 module.exports = { play, table, setNum, COMBOS };
 if (require.main === module) {
+  require("../../dev/heavy.cjs").waitTurn("模擬");
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, file = a[0] && !a[0].startsWith("--") ? a[0] : null, G = load(); setNum(G, val("--set", ""));
   let sc = file ? JSON.parse(require("fs").readFileSync(file, "utf8")) : DEMO; sc = sc.scene || sc; const o = { runs: +val("--runs", 30), stage: val("--stage", "mid"), noise: +val("--noise", 1) ? 24 : 0, plan: val("--plan", "mix") };
   console.log(`${sc.title}：每列 ${o.runs} 場，${o.stage}，${o.noise ? "普通玩家" : "很會算的"}，${o.plan}（程式玩的，不是真人）`);

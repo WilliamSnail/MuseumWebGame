@@ -15,7 +15,7 @@ export async function makeArt(s, items = {}) { // items：隊員 id → 收藏�
   return {
     face: u => (u.side === "foe" ? u.foe + ":" + frame(u) : u.kind === "you" ? "you" : u.id),
     tex: u => (u.side === "foe" ? get(u.foe + ":" + frame(u), () => paperCanvas(img.get(u.foe), { i: frame(u), n: 3, size: u.big ? 384 : 256 })) : u.kind === "you" ? get("you", () => paperCanvas(img.get("you"))) : get(u.id, () => paperCanvas(img.get(u.id)))),
-    thing: t => get("art:" + (t.art || "note"), () => paperCanvas(img.get("art:" + (t.art || "note")), { size: 192, edge: 4 })),
+    thing: t => get("art:" + (t.art || "note"), () => paperCanvas(img.get("art:" + (t.art || "note")), { size: 192, edge: 0.9 })),
     setFrame(id, k) { if (k == null) frames.delete(id); else frames.set(id, k); }, canvas: paperCanvas, svg: id => svg[id] || "", foeUrl: foe => FOE(foe),
     clearFrames() { frames.clear(); }, free() { tex.forEach(t => t.dispose()); tex.clear(); img.clear(); },
   };

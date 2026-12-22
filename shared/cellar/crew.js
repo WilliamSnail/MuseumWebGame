@@ -50,11 +50,11 @@ export const crewRole = u => CREW_ROLE[u.gift] || CREW_ROLE.none;
 export function crewPartFx(cat, name) {
   const X = NUM.cellarBoard.fx, out = [], add = (nm, say, word, n = 0) => out.push({ from: cat, name: nm, say, word: word || nm, n });
   if (cat === "心情") { const g = CREW_MOOD[name], say = { heavy: `推多 ${X.heavy}，撞得動大的`, calm: "牠下壹招變輕", cheer: "隊友再做壹件事", sway: `每回合多走 ${X.sway} 格`, steady: `第壹下少痛 ${X.steady}` }[g]; if (g) add(CREW_ROLE[g].name, say); }
-  if (cat === "姿勢") { const l = { sit: [`沒走路少痛 ${X.sit}`, "坐著少痛"], rest: [`過場後理智回 ${NUM.cellarBoard.restSan}`, "回理智"], thumb: [`旁邊的推多 ${X.thumb}`, "幫旁邊推"], squat: ["撐住不倒", "撐得住", 1], climb: [`爬得上 ${X.climb} 階`, "爬得高"] }[CREW_POSE[name]]; if (l) add(name, ...l); }
+  if (cat === "姿勢") { const l = { sit: [`沒走路少痛 ${X.sit}`, "坐著少痛"], rest: [`過場後理智回 ${NUM.cellarBoard.restSan}`, "回理智"], thumb: [`旁邊推多${X.thumb}少痛${X.thumbGuard}`, "幫旁邊推"], squat: ["撐住不倒", "撐得住", 1], climb: [`爬${X.climb}階，下推加倍`, "爬得高"] }[CREW_POSE[name]]; if (l) add(name, ...l); }
   if (cat === "顏色") { const c = crewColor(name), l = { warm: [`燈邊推多 ${X.warm}`, "燈邊推多"], swim: ["走水不會慢", "走水不慢"], glow: ["自己會發亮", "會發亮"], dark: ["暗處不掉理智", "不怕暗"] }[c]; if (l) add(name, ...l); if (c === "sturdy") add("很壯", `體力多 ${X.sturdy}`); }
   if (cat === "稀有度") { add("力氣", String(CREW_POWER[name] || 1), `力氣 ${CREW_POWER[name] || 1}`); if (name === "失敗作") add("失敗作", "不會先被盯上", "不被注意"); }
   if (cat === "帽子") {
-    const h = crewHat(name); if (h.cap) add("擋壹下", "替隊友擋掉", "", h.cap); if (h.rally) add("全隊鼓勁", `大家推多 ${h.rallyN}`, "", h.rally); if (h.tentacle) add("大力推", h.tentacleSan ? "推兩倍，扣理智" : "推兩倍", "", h.tentacle); if (h.reroll) add("重擲", "檢定沒過再擲", "", h.reroll);
+    const h = crewHat(name); if (h.cap) add("擋壹下", "替隊友擋掉", "", h.cap); if (h.rally) add("全隊鼓勁", `兩回合推多 ${h.rallyN}`, "", h.rally); if (h.tentacle) add("大力推", h.tentacleSan ? "推兩倍撞退，扣理智" : "推兩倍，撞退", "", h.tentacle); if (h.reroll) add("重擲", "檢定沒過再擲", "", h.reroll);
     if (h.skill) add("會說話", `檢定 +${h.skill}`); if (h.sanCut) add("沉得住氣", `理智少掉 ${h.sanCut}`); if (h.rest) add("歇口氣", `過場後理智回 ${h.rest}`, "回理智"); if (h.squat) add("撐住", "撐住不倒", "撐得住", h.squat); if (h.light) add("頭燈", "自己會發亮", "會發亮"); if (h.pinkN) add("粉紅隊長", `粉紅的推多 ${h.pinkN}`); if (h.minPower) add("有底", `力氣至少 ${h.minPower}`);
   }
   return out;

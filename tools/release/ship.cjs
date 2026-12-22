@@ -23,6 +23,7 @@
 // AI 的名字從環境變數 SHIP_AI 來（預設 Claude Opus 5.5）。可以跑很久，放背景跑。
 const fs = require("fs"), path = require("path");
 const { spawnSync } = require("../dev/child.cjs");
+require("../dev/heavy.cjs").low(); // 測試、打包會用掉整台電腦：低優先，有人要用就先讓
 const { mergeMain: mergeFromMain } = require("./merge_main.cjs");
 
 const ROOT = path.join(__dirname, "..", "..");
@@ -78,12 +79,17 @@ const mergeMain = ai => mergeFromMain(commitText("併 main（自動解衝突）"
 // 只動「內容」嗎（純函式，測試用）：每個檔案都在內容路徑裡才算；空的清單不算（沒東西就照舊全跑）。
 // 內容路徑：content/、docs/維護日誌/（公告在 content/notices/）、.claude/（交接檔，不進遊戲），以及 content 打包出來的 shared/npc/roster.js、shared/world/map_data.js
 const { isContentFile, contentOnly } = require("./changed_files.cjs"); // 11-16 第二批：抽到共用的檔，CI 也用同壹個判斷
-// 本機要跑什麼：{ mode: "skip" | "content" | "full", line }（line 是要印的壹行說明）
+// 本機要跑什麼：{ mode: "skip" | "content" | "quick" | "full", line }（line 是要印的壹行說明）
+// 平常是 quick（12-22）：整套測試和打包 GitHub 的 CI 每個 PR 都會跑，沒過就合併不了，大約 2 分鐘；本機再跑一次是重複的，好幾個 session 同時上線時要 15 分鐘以上，還把整台電腦卡住
+//   本機只跑 QUICK（幾秒的規矩檢查）和這次改到的測試檔，錯了早點知道。要在本機全跑：--full
+const QUICK = ["check/code_rules", "check/check_imports", "check/comment_swallow", "check/repo_rules", "check/index_cover", "check/test_list", "check/flow_docs"];
+const quickTests = files => files.filter(f => /^test\/.+\.test\.cjs$/.test(f) && fs.existsSync(path.join(ROOT, f))).slice(0, 12);
 function localPlan(files, flags) {
   const has = x => flags && flags.has && flags.has(x);
   if (has("skip-local")) return { mode: "skip", line: "（--skip-local：不跑本機的 npm test 和 build，CI 還是會跑）" };
   if (!has("full") && contentOnly(files)) return { mode: "content", line: `這次只改內容（${files.length} 個檔，全在 content/、docs/維護日誌/、公告、.claude/）：跳過本機的 npm test 和 build，改跑 npm run day:check；CI 和部署照跑。要全跑加 --full` };
-  return { mode: "full", line: has("full") ? "（--full：本機全跑 npm test 和 build）" : "" };
+  if (!has("full")) return { mode: "quick", line: "（本機只跑快檢查和改到的測試；整套測試和打包交給 GitHub 的 CI，沒過不會合併。要在本機全跑加 --full）" };
+  return { mode: "full", line: "（--full：本機全跑 npm test 和 build）" };
 }
 // 還沒 commit 的時候，這個分支相對 origin/main 改到哪些檔（已 commit、沒 commit、新檔都算）
 function pendingFiles() {
@@ -151,6 +157,10 @@ function main() {
     say("本機測試");
     run("npm", ["test"], { shell: true });
     run("npx", ["vite", "build"], { shell: true });
+  } else if (lp.mode === "quick") {
+    say("本機快檢查");
+    QUICK.forEach(q => run(process.execPath, [path.join(ROOT, "tools", q + ".cjs")]));
+    quickTests(pendingFiles()).forEach(f => run(process.execPath, [path.join(ROOT, f)]));
   } else if (lp.mode === "content") {
     say("內容檢查（npm run day:check）");
     run("npm", ["run", "day:check"], { shell: true });
@@ -312,4 +322,4 @@ if (require.main === module) {
     process.exit(1);
   }
 }
-module.exports = { statusReminder, failReport, briefLine, isContentFile, contentOnly, localPlan, parseArgs, commitText, prBody, branchOk, noChecksYet, checksState, titleOk, bodyFromLog, noticeWarning, rolloverWarning };
+module.exports = { statusReminder, failReport, briefLine, isContentFile, contentOnly, localPlan, quickTests, parseArgs, commitText, prBody, branchOk, noChecksYet, checksState, titleOk, bodyFromLog, noticeWarning, rolloverWarning };
