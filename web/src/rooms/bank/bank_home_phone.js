@@ -6,7 +6,6 @@ import { rerender } from "../../core/ui_core.js";
 import { addDays } from "../../../../shared/core/logic.js";
 import { daysBetween } from "../../../../shared/core/logic_base.js";
 import { IDX_ID, KINDS, RANGES, arrow, dayChange, fmt, histOf, md, notices, parts, pctTxt, plot, priorTag, seg, sgn, short, tone } from "./bank_home.js";
-import { stNm } from "./bank_emo.js";
 
 const pct1 = p => `${Math.abs((p || 0) * 100).toFixed(1)}%`;
 const chg = (n, txt) => h("span", { class: "bank-hp-chg " + tone(n) }, `${arrow(n)} ${txt}`);
@@ -28,12 +27,13 @@ function hero(v) {
       : h("p", { class: "bank-hp-nochart" }, list.length ? `從 ${md(a.d)} 開始記，明天起就有線。` : "進館的每壹天都會記下淨值，兩天就有走勢。"));
 }
 
-// 通知：平常只露最要緊的壹則（notices 已經排好順序），點壹下在原地展開
+// 通知：平常只露最要緊的一則（出事的排最前面，其他照 notices 的順序）。點一下，全部的蓋在下面的卡片上，不推版面；點旁邊也會收起
 function alerts(v) {
-  const list = notices(v), open = !!UI.homeNote, show = open ? list : list.slice(0, 1), more = list.length - 1;
-  return h("button", { type: "button", class: "bank-hp-card bank-hp-note" + (open ? " open" : ""), "aria-expanded": String(open), onClick: () => { UI.homeNote = !open; rerender(); } },
-    h("span", { class: "bank-hp-nl" }, show.map(x => h("span", { class: "bank-hp-n" + (x.bad ? " bad" : "") }, h("em", { class: "bank-hm-tag " + x.t }, priorTag[x.t]), h("span", null, x.s)))),
-    more > 0 ? h("span", { class: "bank-hp-more" }, open ? "收起 ▴" : `還有 ${more} 則 ▾`) : null);
+  const all = notices(v), list = all.filter(x => x.bad).concat(all.filter(x => !x.bad)), more = list.length - 1, open = !!UI.homeNote && more > 0, show = open ? list : list.slice(0, 1);
+  const flip = () => { UI.homeNote = !open && more > 0; rerender(); };
+  return [open ? h("div", { class: "bank-hp-scrim", "aria-hidden": "true", onClick: flip }) : null, h("div", { class: "bank-hp-notebox" }, h("button", { type: "button", class: "bank-hp-card bank-hp-note" + (open ? " open" : ""), "aria-expanded": String(open), onClick: flip },
+    h("span", { class: "bank-hp-nl" }, show.map(x => h("span", { class: "bank-hp-n" + (x.bad ? " bad" : "") }, h("em", { class: "bank-hm-tag " + x.t }, x.bad && x.t === "safe" ? "危險" : priorTag[x.t]), h("span", null, x.s)))),
+    more > 0 ? h("span", { class: "bank-hp-more" }, open ? "收起 ▴" : `還有 ${more} 則 ▾`) : null))];
 }
 
 // 錢放在哪：壹條比例＋四格，格子點了去那壹頁
@@ -49,18 +49,20 @@ function assets(v, o) {
       h("small", null, h("i", { style: `color:${c}`, "aria-hidden": "true" }, mk), NAME[k], h("em", null, total ? `${Math.round(share(k))}%` : "—")), h("b", null, short(val[k]))))));
 }
 
-// 市場：上排三個指數，下排今天漲最多、跌最多、我的持股裡動最大的
+// 市場：上排三個指數，下排今天漲最多、跌最多、我的持股裡動最大的。格子窄，股票名不放 emoji（最長 6 個字，剛好放得下）；休市寫在標題旁邊
+const MKT = { tw: "台股", us: "美股" };
 function market(v, o) {
   const e = v.econ, all = (v.stocks && v.stocks.list) || [], ids = Object.values(IDX_ID), list = all.filter(s => !ids.includes(s.id) && Math.abs(s.chg || 0) >= 0.0005);
   const tile = (k, main, n, on, off) => h("button", { type: "button", class: "bank-hp-tile", onClick: on }, h("small", null, k, n == null ? h("em", null, "—") : chg(n, pct1(n))), h("b", null, main, off ? h("i", null, "休市") : null));
   const idx = (k, name) => { const s = all.find(x => x.id === IDX_ID[k]); return s ? tile(name, fmt(Math.round(s.price)), s.chg || 0, () => o.openStock(all.indexOf(s)), s.halted) : null; };
-  const st = (k, s, none) => (s ? tile(k, stNm(s), s.chg, () => o.openStock(all.indexOf(s)), s.halted) : h("div", { class: "bank-hp-tile none" }, h("small", null, k), h("span", null, none)));
+  const st = (k, s, none) => (s ? tile(k, s.name, s.chg, () => o.openStock(all.indexOf(s))) : h("div", { class: "bank-hp-tile none" }, h("small", null, k), h("span", null, none)));
+  const own = all.some(s => s.mine > 0), shut = Object.keys(MKT).filter(m => { const l = all.filter(s => s.market === m && !ids.includes(s.id)); return l.length && l.every(s => s.halted); }).map(m => MKT[m]);
   const best = (l, f) => l.reduce((m, s) => (!m || f(s) > f(m) ? s : m), null);
   return h("section", { class: "bank-hp-card" },
-    h("header", null, h("h3", null, "市場"), h("button", { type: "button", class: "bank-hm-link", onClick: () => o.goStock(true) }, "全部行情 →")),
+    h("header", null, h("h3", null, "市場", shut.length ? h("small", null, shut.join("、") + "休市中") : null), h("button", { type: "button", class: "bank-hm-link", onClick: () => o.goStock(true) }, "全部行情 →")),
     h("div", { class: "bank-hp-grid" }, tile("GDP", e ? short(e.gdp) : "還沒結算", e ? e.growth : null, () => o.go("flow")), idx("big", "全城"), idx("night", "夜光")),
     h("div", { class: "bank-hp-grid" }, st("漲最多", best(list.filter(s => s.chg > 0), s => s.chg), "沒有上漲的"), st("跌最多", best(list.filter(s => s.chg < 0), s => -s.chg), "沒有下跌的"),
-      st("持股", best(list.filter(s => s.mine > 0), s => Math.abs(s.chg)), all.some(s => s.mine > 0) ? "今天沒動" : "還沒有持股")));
+      own ? st("持股", best(list.filter(s => s.mine > 0), s => Math.abs(s.chg)), "今天沒動") : h("button", { type: "button", class: "bank-hp-tile none", onClick: () => o.goStock(true) }, h("small", null, "還沒有持股"), h("span", null, "去看看 →"))));
 }
 
 export const homePhone = (v, o) => h("div", { class: "bank-hp" }, hero(v), alerts(v), assets(v, o), market(v, o));
