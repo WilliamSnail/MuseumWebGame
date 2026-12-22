@@ -40,7 +40,7 @@ npm test               # 全部檢查，要全過（不含模擬）
 npm run build          # 打包到 dist/，要成功
 npm run version:bump   # 換版本號（version.json）
 npm run ship|local|doc:new  # 省步驟的腳本（子代理也用）：tools/README.md。要重複做的事都要寫腳本；同樣的邏輯有兩份以上就合併成共用的（翊文 11-15）
-npm run asset -- 傘    # 找現成的圖，做新圖前先找；-- --page 是圖庫
+npm run asset -- 傘    # 找現成的圖，做新圖前先找
 npm run code:check      # 程式的規矩（npm test 有包含）
 npm run ui:check        # 畫面版面檢查（要瀏覽器，不在 npm test）：改了畫面，上線前一定要跑；手機 375×740 和電腦 1440×960
 npm run log:index      # 在本機重產日誌索引（不進 git，不要手改）
@@ -95,7 +95,7 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 - 會用到亂數的測試要固定骰子（`G.setRng(...)`）。
 - 測試要打包結果用 `test/tmp_dir.cjs` 的 `copyShared()`，不要寫到真的 `functions/shared/`（npm test 會擋）。
 
-**模組**（原因見 `docs/規則/架構.md` 4.1 節）：
+**模組**（架構.md 4.1）：
 
 - 新的頂層名字要 export（`export function`、`export const`，寫在宣告前面）。
 - 用到別的檔的名字，要在檔頭的 import 加上。打包只會擋「import 了對方沒 export 的名字」；**忘了 import** 由 `npm test` 裡的 `tools/check/check_imports.cjs` 擋（它也檢查 ui_core 有沒有 import 後面的檔）。還是要在瀏覽器實際走過。
