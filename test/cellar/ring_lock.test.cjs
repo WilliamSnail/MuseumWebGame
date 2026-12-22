@@ -100,11 +100,11 @@ T("DOOR_WEEKS、LOCK_DAYS 寫的格式對：題目 id 存在、東西有名字�
 });
 T("那一週可以換題目的說法，答案還是從資料算；沒換的照原本的字", G => {
   const P = P0(G), w = G.isoWeek(DAY);
-  G.DOOR_WEEKS[w] = { qs: ["floors", { id: "party", text: "換過的說法" }, "badges"] };
+  G.DOOR_WEEKS[w] = { qs: ["floors", { id: "jobs", text: "換過的說法" }, "badges"] };
   [0, 1, 2].forEach(i => solve(G, P, plus(G, i)));
   const notes = Array.from(G.doorView(P, plus(G, 2)).notes);
   assert.strictEqual(notes[1].text, "換過的說法"); assert.strictEqual(notes[0].text, G.DOOR_QS.find(q => q.id === "floors").text);
-  assert.ok(G.tryDoor(P, [G.CELLAR.length, G.COOP.maxPlayers, G.ROOM_BADGES.length], plus(G, 2)).ok);
+  assert.ok(G.tryDoor(P, [G.CELLAR.length, G.JOBS.length, G.ROOM_BADGES.length], plus(G, 2)).ok);
 });
 T("湊滿三張才開得了門；題目拿到紙片才看得到；轉錯說對幾個，一天三次；開了給靈感和東西", G => {
   const P = P0(G), w = G.isoWeek(DAY), code = codeOf(G, w);
