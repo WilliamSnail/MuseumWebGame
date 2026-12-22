@@ -61,6 +61,7 @@
     "notices:migrate": "node tools/content/notice/notices_migrate.cjs",
     "local": "node tools/dev/emu/local_game.cjs",
     "who": "node tools/dev/who_runs.cjs",
+    "team": "node tools/dev/team.cjs",
     "doc:new": "node tools/content/new_doc.cjs",
     "edits": "node tools/dev/apply_edits.cjs",
     "wf": "node tools/release/wf_run.cjs",

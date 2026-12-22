@@ -1,7 +1,7 @@
 # session 分工：誰負責什麼、怎麼互相找
 
 > 2026-12-22，總 session 寫。翊文：「現在各個session的分工有沒有在開發紀錄哩，這樣他們才知道這些session可以互相合作並且互相傳訊息」。
-> 只管翊文這台電腦上 Claude 桌面版的 session。每天自動跑的排程在雲端，收不到訊息：要交代它的事寫進帳本或 `content/schedule/`。
+> 只管翊文這台電腦上 Claude 桌面版的 session。跟 Yuga 和他的 AI 怎麼合作：`一起開發.md`。每天自動跑的排程在雲端，收不到訊息：要交代它的事寫進帳本或 `content/schedule/`。
 
 ## 誰負責什麼
 
