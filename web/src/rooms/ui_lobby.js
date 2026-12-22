@@ -26,6 +26,7 @@ import { roomHasNew } from "./ui_rooms_main.js";
 import { todayItems } from "../panels/ui_today.js";
 import { storyToday } from "../panels/ui_story.js";
 import { giverAv, giverTap } from "../panels/ui_tasks.js";
+import { lobbyPhone } from "./lobby/lobby_phone.js";
 
 const L = "/lobby/"; // 素材（web/public/lobby，打包時原樣複製）
 // 房間在底圖上的位置：box 是橫式底圖（land.webp，1024×572）的像素，port 是直式底圖（port.webp，572×1024，手機直拿用）的像素。icon：assets/rooms 有圖的才放
@@ -63,6 +64,7 @@ function eventStrip() {
     if (key === last) return;
     const liveNow = !!(b && b.phase === "live"), evFlip = last !== null && liveNow !== box._live; // 活動開始／結束：大廳的音樂跟著換（11-16）
     last = key; box._live = liveNow;
+    box.classList.toggle("live", liveNow); // 手機大廳：活動開始了才佔那壹條（lobby_phone.css）
     if (evFlip && ADDONS.audioState) ADDONS.audioState();
     if (!b) { box.replaceChildren(h("b", null, "活動預告"), h("span", { class: "l2-ev-l" }, h("span", null, "今天沒有限時活動。每週劇情、委託、地下收藏庫都在等你。"))); return; }
     const ev = b.ev;
@@ -168,7 +170,7 @@ function passCard() {
       ADDONS.dutyNode ? ADDONS.dutyNode() : null,
       h("small", null, `收藏 ${num(v.pepe.have)}／${num(v.pepe.total)}`, c.stamps !== null ? `・週章 ${c.stamps} 枚` : "")));
 }
-function todoCards(step) {
+function todoList(step) { // 大廳要列的事，照順序；電腦的任務卡和手機的「現在做什麼」共用
   const items = isFree(P) ? [] : todayItems();
   const cards = [];
   const st = isFree(P) ? null : storyToday();
@@ -181,6 +183,10 @@ function todoCards(step) {
   const rest = x => x.key !== "vote" && !/^(yuga|daily)-/.test(x.key); // 全館投票在最上面那條（voteSlot），不佔任務卡的位子
   items.filter(x => x.todo && rest(x)).forEach(x => cards.push({ t: x.title, s: x.sub, go: x.go, todo: true }));
   items.filter(x => !x.todo && rest(x)).forEach(x => cards.push({ t: x.title, s: x.sub, go: x.go, todo: false }));
+  return { cards, st };
+}
+function todoCards(step) {
+  const { cards, st } = todoList(step);
   const shown = cards.slice(0, ADDONS.hallNowBox ? 2 : 4); // 最多 2 張（右欄多了展廳現在、最近的評價）；再多右欄就擠出畫面（全部在導覽列的「今天」）
   const bar = st && st.pts ? h("button", { type: "button", class: "l2-pts", title: "打開任務板", onClick: () => PANELS.today && PANELS.today() },
     h("span", null, h("b", null, "今天 " + st.pts.td), `／${st.pts.cap}`), h("i", { class: "l2-pts-bar", "aria-hidden": "true" }, h("u", { style: `width:${Math.min(100, Math.round(st.pts.td / st.pts.cap * 100))}%` })),
@@ -189,7 +195,7 @@ function todoCards(step) {
   return h("div", { class: "l2-todos" }, bar, shown.map((c, i) => h("button", { type: "button", class: "l2-todo" + (c.todo && i === 0 ? " on" : "") + (c.todo ? "" : " done") + (c.giver ? " has-giver" : ""), onClick: () => c.go && c.go() },
     c.giver ? giverTap(giverAv(c.giver, { small: true }), c.giver) : null, h("span", { class: "l2-todo-t" }, h("b", null, c.t), c.s ? h("small", null, c.s) : null))));
 }
-ADDONS.lobbyTodoRedraw = () => { const box = document.querySelector(".l2-todobox"); if (!box || !P) return; const old = box.querySelector(".l2-todos, .l2-empty"); if (old) old.replaceWith(todoCards(isFree(P) ? null : nextStep(P))); };
+ADDONS.lobbyTodoRedraw = () => { const lp = document.querySelector(".l2.lp"); if (lp && P) { lp._redraw(); return; } const box = document.querySelector(".l2-todobox"); if (!box || !P) return; const old = box.querySelector(".l2-todos, .l2-empty"); if (old) old.replaceWith(todoCards(isFree(P) ? null : nextStep(P))); };
 function seals() {
   if (isFree(P)) return null;
   const left = dailyCommissions(P, P.day.date).filter(c => !c.done).length, total = dailyCommissions(P, P.day.date).length;
@@ -209,21 +215,36 @@ export function lobby2(root) {
   const { map, drawWho } = mapBox(step);
   const mates = matesStrip();
   const live = ADDONS.lobbyLive ? ADDONS.lobbyLive() : null; // 有人在實況就壹小行（ui_casino_live.js）
-  const side = h("aside", { class: "l2-side", "aria-label": "今天" },
-    passCard(),
-    mates.box,
-    h("div", { class: "l2-box l2-todobox" }, h("div", { class: "l2-h" }, "任務"), todoCards(step)), // 手機直拿：排到導覽圖上面（css/rooms/lobby.css）
-    isFree(P) || !(UI.net || import.meta.env.DEV) || !ADDONS.hallNowBox ? null : h("div", { class: "l2-box l2-hnbox" }, ADDONS.hallNowBox("lobby")), // 展廳現在幾人、最近的評價（ui_hallnow.js；登入了才有）
-    isFree(P) ? null : h("div", { class: "l2-box" }, h("div", { class: "l2-h" }, "手上有的"), seals()));
-  const wrap = h("div", { class: "l2" },
-    h("section", { class: "l2-left", "aria-label": "大廳" }, h("div", { class: "l2-strips" }, ADDONS.voteSlot ? ADDONS.voteSlot("lobby") : null, eventStrip(), headlineStrip(), h("div", { class: "l2-pbar" }, ADDONS.hallNowBar && (UI.net || import.meta.env.DEV) && !isFree(P) ? ADDONS.hallNowBar() : null, mates.chip)), live, h("div", { class: "l2-mapbox" }, map)),
-    side);
+  const wrap = planPortrait() ? phoneWrap(step, map, mates, live) : wideWrap(step, map, mates, live);
   root.append(wrap); if (ADDONS.lobbyLyrics) root.append(ADDONS.lobbyLyrics()); // 深夜曲的字幕（fixed，不佔位；ui_lyrics.js）
   document.body.classList.add("lobby-wide-on"); // 大螢幕放寬（css/rooms/lobby.css）；換房間時 ui_core 的 render 會拿掉
   // 名單有變：橫幅和名牌跟著換（換了房間就不再理）
   const offs = [];
   const onRoster = () => { if (!wrap.isConnected) { offs.forEach(f => f && f()); return; } mates.draw(); drawWho(); if (ADDONS.moodRedraw) ADDONS.moodRedraw(); };
   offs.push(NET.on("roster", onRoster), NET.on("status", onRoster));
+}
+// 手機直拿：壹屏放完（lobby/lobby_phone.js）
+function phoneWrap(step, map, mates, live) {
+  const free = isFree(P), signed = !free && (UI.net || import.meta.env.DEV), hallBar = signed && ADDONS.hallNowBar ? ADDONS.hallNowBar() : null;
+  return lobbyPhone({ map, live, strips: [ADDONS.voteSlot ? ADDONS.voteSlot("lobby") : null, eventStrip(), headlineStrip()],
+    todo: () => ({ free, cards: todoList(free ? null : nextStep(P)).cards, face: id => giverAv(id, { small: true }) }),
+    stats: () => {
+      const v = passView(P, { today: todayStr() }), jobs = free ? [] : dailyCommissions(P, P.day.date), st = free ? null : storyToday(), av = v.card.avatar;
+      return { free, dayNo: v.card.dayNo, avatar: h("span", { class: "lp-av", "aria-hidden": "true", html: av ? frogHTML(fromKey(av)) : `<img src="${L}ic-nameplate.webp" alt="">` }), goPass: () => PANELS.pass && PANELS.pass(),
+        pts: st && st.pts, goToday: () => PANELS.today && PANELS.today(), jobs: free ? null : { left: jobs.filter(c => !c.done).length, total: jobs.length }, goJobs: () => navTo("commission"),
+        have: num(codexCount(P)), total: "", goCodex: () => navTo("codex"), hallBar, mates: mates.chip };
+    } });
+}
+function wideWrap(step, map, mates, live) {
+  const side = h("aside", { class: "l2-side", "aria-label": "今天" },
+    passCard(),
+    mates.box,
+    h("div", { class: "l2-box l2-todobox" }, h("div", { class: "l2-h" }, "任務"), todoCards(step)), // 手機直拿：排到導覽圖上面（css/rooms/lobby.css）
+    isFree(P) || !(UI.net || import.meta.env.DEV) || !ADDONS.hallNowBox ? null : h("div", { class: "l2-box l2-hnbox" }, ADDONS.hallNowBox("lobby")), // 展廳現在幾人、最近的評價（ui_hallnow.js；登入了才有）
+    isFree(P) ? null : h("div", { class: "l2-box" }, h("div", { class: "l2-h" }, "手上有的"), seals()));
+  return h("div", { class: "l2" },
+    h("section", { class: "l2-left", "aria-label": "大廳" }, h("div", { class: "l2-strips" }, ADDONS.voteSlot ? ADDONS.voteSlot("lobby") : null, eventStrip(), headlineStrip(), h("div", { class: "l2-pbar" }, ADDONS.hallNowBar && (UI.net || import.meta.env.DEV) && !isFree(P) ? ADDONS.hallNowBar() : null, mates.chip)), live, h("div", { class: "l2-mapbox" }, map)),
+    side);
 }
 ADDONS.lobby2 = lobby2;
 ADDONS.useLobby2 = useLobby2;

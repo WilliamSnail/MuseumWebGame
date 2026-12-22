@@ -1,0 +1,39 @@
+/* 大廳的手機直拿版面（翊文 12-22 重新規劃；rooms/lobby/lobby_phone.js）：375×740 壹屏放完。
+   要放在 lobby.css、hallnow.css 後面。導覽圖吃掉剩下的高度，右邊壹排小格跟它壹樣高。 */
+@media (max-width: 760px) and (orientation: portrait) {
+  #room:has(> .screen > .l2.lp) { padding: 10px 12px var(--status-real, 105px); }
+  #room > .screen:has(> .l2.lp) { padding: 0; }
+  .l2.lp { box-sizing: border-box; height: calc(100svh - var(--nav-h, 58px) - var(--status-real, 105px) - 18px); min-height: 505px; gap: 6px; }
+  .l2.lp > *, .lp .l2-strips, .lp .l2-mapbox { order: 0; flex: none; }
+  /* 活動和要聞以前講同壹件事：平常只放要聞（裡面就有預告），活動開始了才換成活動 */
+  .lp .l2-ev:not(.live) { display: none; } .lp .l2-ev.live ~ .l2-hl { display: none; }
+  /* 現在做什麼 */
+  .lp-now { position: relative; box-sizing: border-box; width: 100%; min-height: 54px; padding: 6px 12px; display: flex; align-items: center; gap: 10px; border: 1px solid #E3B95A; border-radius: 12px; background: linear-gradient(170deg, #5A1E2A, #3A121B); box-shadow: 0 3px 10px rgba(0, 0, 0, .4); color: #F6ECD2; font: inherit; text-align: left; cursor: pointer; }
+  .lp-now:active { filter: brightness(1.15); }
+  .lp-now.done { border-color: rgba(214, 178, 94, .45); background: rgba(32, 19, 14, .9); cursor: default; }
+  .lp-now-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .lp-now-t b { font-size: .9375rem; line-height: 1.3; color: #FFE9B0; } /* 字級略過：大廳最要先看的壹行 */
+  .lp-now-t small { font-size: .75rem; line-height: 1.35; color: #E6D6B4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* 字級略過：跟大廳其他小字壹樣 */
+  .lp-now-n { flex: none; font-size: .75rem; color: #E6D6B4; white-space: nowrap; order: 2; } /* 字級略過：跟大廳其他小字壹樣 */
+  .lp-now-go { flex: none; order: 3; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, #F0D995, #C8A25A); color: #3A121B; font-weight: 700; }
+  /* 導覽圖＋右邊壹排 */
+  .l2.lp > .lp-body { flex: 1 1 0; min-height: 0; display: flex; justify-content: center; gap: 6px; }
+  .lp .l2-mapbox { width: auto; height: min(100%, calc((100vw - 111px) * 1024 / 572)); align-self: flex-start; display: block; } /* 高的手機：照寬度封頂，右邊那排至少留 80px */
+  .lp .l2-map.port { height: 100%; width: auto; max-width: none; aspect-ratio: 572 / 1024; margin: 0; }
+  .lp-rail { flex: 1 1 0; min-width: 78px; max-width: 130px; max-height: calc((100vw - 111px) * 1024 / 572); display: flex; flex-direction: column; gap: 5px; }
+  .lp-rail .hn-bar .btn.hn-inv { white-space: normal; }
+  .lp-now.next { display: none; min-height: 40px; background: rgba(32, 19, 14, .9); border-color: rgba(214, 178, 94, .45); }
+  .lp-rail .hn-bar { display: contents; }
+  .lp-rail :is(.lp-tile, .hn-bar .btn, .l2-pm) { box-sizing: border-box; flex: 1 1 0; width: 100%; min-width: 0; min-height: 40px; margin: 0; padding: 3px 8px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1px; border: 1px solid rgba(214, 178, 94, .4); border-radius: 10px; background: rgba(28, 16, 12, .88); color: #F6ECD2; font: inherit; font-size: .75rem; line-height: 1.25; text-align: left; white-space: nowrap; cursor: pointer; } /* 字級略過：跟大廳其他小字壹樣 */
+  .lp-rail > :active { background: rgba(214, 178, 94, .3); }
+  .lp-tile small { font-size: .6875rem; color: #D8C59A; } /* 字級略過：格子的標題 */
+  .lp-tile b { font-size: .9375rem; color: #FFF3D2; font-variant-numeric: tabular-nums; } /* 字級略過：格子的數字 */
+  .lp-tile b i { font-size: .6875rem; font-style: normal; font-weight: 500; color: #D8C59A; } /* 字級略過：分母 */
+  .lp-tile u { display: block; width: 100%; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .16); overflow: hidden; text-decoration: none; }
+  .lp-tile u s { display: block; height: 100%; border-radius: 2px; background: #E3B95A; text-decoration: none; }
+  .lp-tile.ok b { color: #9FD8A8; }
+  .lp-me .lp-av { flex: none; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; border: 1px solid #D6B25E; background: #EADFC4; } .lp-me .lp-av :is(svg, img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .lp-rail .hn-bar-n small { display: none; }
+}
+/* 高的手機導覽圖被寬度封頂，多出來的高度多放壹件待辦 */
+@media (max-width: 760px) and (min-height: 800px) and (orientation: portrait) { .lp-now.next { display: flex; } }
