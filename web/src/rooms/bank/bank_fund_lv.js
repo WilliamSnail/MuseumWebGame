@@ -12,7 +12,7 @@ export const lvWait = o => (o.wait.length ? `等${o.wait.map(k => MKT[k]).join("
 // 離強制平倉還有多遠（淨值要再動幾成）；0.1 以下算危險
 export const lvRoom = (p, nav) => (nav > 0 ? Math.abs(nav - p.liqNav) / nav : 1);
 
-// 下單表單。o：{ v, cfg, uid, name, send, ask, amountBox, chips }
+// 下單表單。o：{ v, cfg, uid, name, send, ask, amountBox, chips }。手機不給 chips：少一排，金鈕才在第一屏
 export function lvForm(o) {
   const C = o.cfg.lv, st = UI.fundLv || (UI.fundLv = { side: "long", lev: 2 });
   if (st.lev > C.max) st.lev = C.max;
@@ -31,7 +31,7 @@ export function lvForm(o) {
   };
   const box = o.amountBox("lv", `保證金（手上有 ${fmt(o.v.cash)}）`, n => { amt = n; sync(); });
   return [h("div", { class: "bank-fg-lvrow" }, pick("side", [["做高（賭漲）", "long"], ["放空（賭跌）", "short"]], "方向"), pick("lev", Array.from({ length: C.max }, (_, i) => [`${i + 1} 倍`, i + 1]), "倍數")),
-    box.el, o.chips(box, [["1 萬", 10000], ["10 萬", 100000], ["100 萬", 1000000], ["壹半", o.v.cash / 2], ["全部", o.v.cash]], C.minMargin, o.v.cash), go, hint,
+    box.el, !o.chips ? null : o.chips(box, [["1 萬", 10000], ["10 萬", 100000], ["100 萬", 1000000], ["壹半", o.v.cash / 2], ["全部", o.v.cash]], C.minMargin, o.v.cash), go, hint,
     h("details", { class: "bank-fc-more" }, h("summary", null, "做高、放空的規則"), h("ul", { class: "bank-cp-rules" }, [
       "不是馬上成交：要等基金持有的市場開盤，照那時的淨值。平倉也壹樣。",
       `剩下的保證金只有開倉時的 ${C.forcePct}% 以下就強制平倉；淨值壹次跳太多，賠超過保證金的部分要自己補（不夠就記成借款）。`,

@@ -80,7 +80,7 @@ export const stale = () => { const C = box(); return !C.loading && (!C.at || Dat
 // 股票頁的「基金」和持倉要同壹份資料（bank_copy_stock.js）：舊了就再拿
 export function copyNeed() { if (loggedIn() && stale()) load(); return box(); }
 // 到「基金」頁、打開某壹檔（key：館友的 uid、"mf:館方基金"、"me" 我自己管的；不給就是清單）。理專、館友證、股票頁都走這裡
-export function openFundPage(key) { setLead(false); UI.bankTab = "copy"; UI.fundSel = key || null; UI.fundCat = null; if (UI.screen === "bank") rerender(); else navTo("bank"); }
+export function openFundPage(key) { setLead(false); UI.bankTab = "copy"; UI.fundSel = key || null; UI.fundCat = null; UI.fundAct = "sub"; if (UI.screen === "bank") rerender(); else navTo("bank"); }
 // 做一件事（casinoCopy）。回傳有沒有成功。market：基金帳戶下單時是 stock 還是 fx（挑音效）
 export async function send(data, market) {
   const C = box();
@@ -90,7 +90,7 @@ export async function send(data, market) {
   try {
     const r = await NET.call("casinoCopy", data);
     if (!r || r.ok === false) { snd("error"); note((r && r.reason) || "沒辦法", "bad"); }
-    else { ok = true; take(r); bankSfx(data.op === "trade" ? market || "stock" : "bank", Object.assign({}, data, { op: SFX[data.op] || data.act2 })); (r.lines || []).forEach(t => note(t, "good")); }
+    else { ok = true; take(r); const act = { sub: "sub", mfSub: "sub", red: "red", mfRed: "red", lvOpen: "lv" }[data.op]; if (act && UI.fundAmts) UI.fundAmts[`${data.f ? "mf:" + data.f : data.uid}|${act}`] = 0; /* 送出去了：金額框清掉，不會再按壹次 */ bankSfx(data.op === "trade" ? market || "stock" : "bank", Object.assign({}, data, { op: SFX[data.op] || data.act2 })); (r.lines || []).forEach(t => note(t, "good")); }
   } catch (e) { note((e && e.message) || "連不上銀行", "bad"); }
   finally { C.busy = false; }
   if (ok && ["sub", "red", "cancel", "setStop", "lvOpen", "lvClose", "lvCancel", "follow", "add", "stop", "leadSet", "redeem", "redeemCancel"].includes(data.op)) { C.at = 0; await load(); } else paint(); // 持有人數、列表要重拿
@@ -265,7 +265,7 @@ ADDONS.copyPass = o => {
 
 // ---------- 規則與小提示的「基金」那一頁（ui_bank.js 的 helpSections 叫） ----------
 export function copyHelp() {
-  const K = NUM.casino.copy;
+  const K = NUM.casino.copy, M = NUM.casino.mf, LV = K.fund.lv;
   return [
     ["基金是什麼", [
       "館友開放自己的「基金帳戶」，別人拿籌碼申購，就變成同壹檔基金的持有人。大家的錢放在壹起，經理人買賣，持有人照單位分賺賠。名字叫「主動式 ○○ 避險基金」。",
@@ -284,6 +284,14 @@ export function copyHelp() {
       "申購、贖回都不是馬上成交：要等基金持有的市場開盤，照開盤後的淨值成交。休市（週末、假日）就排到下次開盤。成交前隨時可以取消，錢和單位原封不動。",
       "進出都要付進出費，單邊至少 0.1%，照基金現在的持股算；費留在基金裡，補基金買賣的成本。",
       "壹次最多贖回基金淨值的 25%，超過的照下單順序排到下壹個開盤。贖回可以壹部分，也可以全部。"]],
+    ["館方基金", [
+      "館方基金由館方管，持股固定，規則跟館友的不壹樣：市場開盤時下單馬上成交，收盤時才排到下次開盤。",
+      `最少申購 ${casNum(M.minAmt)}，申購收 ${M.inPct}% 手續費${M.outPct ? `，贖回收 ${M.outPct}%` : "，贖回不收"}。贖回的錢在成交後下壹次 05:00 入帳。沒有停損，也沒有績效費。`]],
+    ["做高・放空", [
+      `不買基金，拿保證金賭館友那檔的淨值：做高賭漲、放空賭跌，可以開 1 到 ${LV.max} 倍，賺賠照倍數算。保證金最少 ${casNum(LV.minMargin)}。`,
+      "開倉和平倉都要等基金持有的市場開盤，照那時的淨值成交。",
+      `剩下的保證金掉到開倉時的 ${NUM.casino.fx.forcePct || 30}% 以下就強制平倉。淨值壹次跳太多，賠超過保證金的部分要自己補，不夠就記成借款。`,
+      "留過夜每天收費：做高收利息，放空收借券費。"]],
     ["停損", [
       `申購時設停損（預設 ${K.stopPct}%，填 0 不設）：你在這檔的價值掉到投入的這麼多 %，就自動排壹筆全部贖回，開盤成交。所以停損價和成交價之間的跳空是你自己的。`,
       "之後在銀行「基金」點那壹檔，按「停損」那壹格改。"]],

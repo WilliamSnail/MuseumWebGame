@@ -12,7 +12,7 @@ export function copyMock(FIX, mode, nope, d) {
   if (d.op === "say") { const t = String(d.text || "").replace(/\s+/g, " ").trim(); if (Array.from(t).length > 40) return Object.assign({}, nope, { ok: false, reason: "最多 40 個字。" }); const at = Date.now(); mySay = { text: t, at, n: mySay.n + 1, log: mySay.log.concat([{ at, len: Array.from(t).length }]).slice(-10) }; d = Object.assign({}, d, { op: "lead" }); }
   if (d.op !== "list" && d.op !== "lead") return nope; // lead：銀行切到帶單帳戶時拿畫面
   const hallRes = JSON.parse(JSON.stringify(FIX.responses["casino:bankHall"])), S = JSON.parse(JSON.stringify(hallRes.bankHall.stocks));
-  const none = mode === "none";
+  const gone = mode === "lvonly", none = mode === "none" || gone; // lvonly：什麼都沒有，只剩壹筆做高，而且對方已經關掉基金
   S.list.forEach(s => {
     if (PX[s.id]) Object.assign(s, { price: PX[s.id], halted: false, chg: 0.012 });
     if (s.market === "tw" && PX[s.id]) Object.assign(s, { twState: "open", intraday: [PX[s.id] * 0.99, PX[s.id] * 1.004, PX[s.id] * 0.996, PX[s.id]] });
@@ -50,7 +50,7 @@ export function copyMock(FIX, mode, nope, d) {
   mf.total = mf.funds.reduce((n, f) => n + (f.hold ? f.hold.value : 0), 0);
   return Object.assign(hallRes, { mf, leads: leads.filter(x => none || x.uid !== "u-kk").map(nameIt), me: "mock-me", myFollowers: none ? 0 : 4, leadStocks: none ? null : S,
     copy: { earn: none ? 0 : 42800, lead: myLead, follows, holds,
-      lv: none || !holds.length ? [] : [{ uid: holds[0].uid, nick: holds[0].nick, short: holds[0].short, nav: 133.5,
+      lv: gone ? [{ uid: "u-gone", nick: "阿離", short: "阿離 基金", nav: 101.5, pos: [{ no: 1, side: "long", lev: 2, margin: 50000, entry: 100, value: 51500, pnl: 1500, liqNav: 65, closing: true }], pend: [{ no: 2, k: "close", side: "long", lev: 2, margin: 0, pid: 1, t: 0, wait: ["us"], auto: true }] }] : none || !holds.length ? [] : [{ uid: holds[0].uid, nick: holds[0].nick, short: holds[0].short, nav: 133.5,
         pos: [{ no: 1, side: "long", lev: 3, margin: 498500, entry: 128.2, value: 580700, pnl: 82200, liqNav: 98.47, closing: false }],
         pend: [{ no: 2, k: "open", side: "short", lev: 2, margin: 100000, pid: 0, t: 0, wait: ["us"], auto: false }] }],
       cfg: { lv: { on: true, max: 3, minMargin: 10000, maxPos: 4, forcePct: 30 }, fund: { minSub: 10000, minFeePct: 0.1, waitPct: 10, gatePct: 25, ack: true, ownMinPct: 5, navCap: 1000000000 }, feePct: 10, maxMult: 3, levCap: 5, fxHold: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, stopPct: 30, minTrade: 100 } } });

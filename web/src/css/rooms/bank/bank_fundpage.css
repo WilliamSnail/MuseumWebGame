@@ -98,7 +98,10 @@
 .bank-fg .bank-cp-tl { max-height: none; } .bank-fg .bank-cp-tl li { border-color: var(--fg-soft); } .bank-fg .bank-cp-tl :is(small, span), .bank-fg .bank-cp-note { color: #C9D1DE; }
 .bank-fg .bank-fg-more h3 { font-size: var(--type-body, .875rem); } .bank-fg .bank-fd-warn { color: #B9C4D8; }
 
+.bank-fg .bank-fc-more > summary { min-height: 40px; line-height: 40px; }
+
 @media (min-width: 761px) and (min-height: 501px) {
+  .bank-fg-go.bank-fg-go { height: 42px; min-height: 42px; }
   .bank-fg-notelist > * { min-height: 34px; }
   .screen.onescreen-room.bank-onescreen.bank-page-copy .onescreen-main { grid-template-columns: minmax(0, 1fr); }
   .screen.onescreen-room.bank-onescreen.bank-page-copy :is(.bank-side, .bank-pagehead) { display: none; }
@@ -112,7 +115,7 @@
   .bank-fg-hero { gap: 5px; } .bank-fg-total > b { flex-basis: 100%; font-size: 1.6rem; } /* 字級略過：主角 */ .bank-fg-total { gap: 1px 14px; } .bank-fg-total .bank-fg-chg { font-size: var(--type-small, .75rem); }
   .bank-fg-tiles { gap: 6px; } .bank-fg-tiles button { grid-template-columns: minmax(0, 1fr); padding: 3px 6px; line-height: 1.35; } .bank-fg-tiles u { margin-right: 3px; } .bank-fg-tiles b { font-size: var(--type-body, .875rem); }
   .bank-fg-notes.one { padding: 0 12px; } .bank-fg-notes.one .bank-fg-notelist { flex: none; overflow: visible; } .bank-fg-noteflip { border-bottom: 0; } .bank-fg-noteflip b { flex: none; margin-left: auto; font-size: var(--type-small, .75rem); color: var(--bank-gold-hi, #F3DFA6); } .bank-fg-notes.one.open .bank-fg-noteflip { border-bottom: 1px solid var(--fg-soft); font-weight: 700; color: var(--bank-gold-hi, #F3DFA6); } .bank-fg-notes.one.open .bank-fg-notelist span { white-space: normal; }
-  .bank-fg-list { display: block; padding: 8px; } .bank-fg-list > header { min-height: 24px; padding-right: 20px; } .bank-fg-list > header .k2 { width: auto; } .bank-fg-rows { overflow: visible; padding: 2px 0 0; } .bank-fg-rows h4 { margin: 6px 2px 3px; } .bank-fg-rows h4:is(.g0, .g1) { display: none; } .bank-fg-rows ul + ul { margin-top: 4px; }
+  .bank-fg-list { display: block; padding: 8px; } .bank-fg-list > header { min-height: 24px; padding-right: 20px; } .bank-fg-list > header .k2 { width: auto; } .bank-fg-list > header :is(h3, button) { white-space: nowrap; } .bank-fg-list > header.cut { min-height: 40px; align-items: center; padding-right: 0; } .bank-fg-list > header.cut small { display: none; } .bank-fg-rows { overflow: visible; padding: 2px 0 0; } .bank-fg-rows h4 { margin: 6px 2px 3px; } .bank-fg-rows h4:is(.g0, .g1) { display: none; } .bank-fg-rows ul + ul { margin-top: 4px; }
   .bank-fg-row { grid-template-columns: minmax(0, 1fr) 54px 86px 8px; gap: 6px; padding: 3px 6px 3px 9px; } .bank-fg-row .spark { display: none; }
   .bank-fg .bank-fs-say > small { display: none; } /* 日期省下來，申購鈕才在第壹屏 */
   .bank-fg-desk { gap: 7px; padding: 8px 10px 10px; overflow: visible; }
