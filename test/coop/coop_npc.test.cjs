@@ -16,7 +16,7 @@ function findNow(G, house) {
 
 T("名單：cellar 欄位的才邀得動，劇情角色（t-）一個都沒有", G => {
   const ok = G.NPC_ROSTER.filter(n => G.npcCoopOk(n, D)).map(n => n.id).sort();
-  assert.strictEqual(ok.length, 11, ok.join()); assert.ok(ok.every(id => !id.startsWith("t-")));
+  assert.strictEqual(ok.length, 10, ok.join()); assert.ok(!ok.includes("c-first"), "沒有人見過他，不能陪人下去（決定 0217）"); assert.ok(ok.every(id => !id.startsWith("t-")));
   assert.ok(["v-lantern", "v-ke", "c-guardday"].every(id => ok.includes(id)) && !ok.includes("v-scale") && !ok.includes("c-postman") && !ok.includes("v-qian"));
 });
 T("邀得動的人：在館裡、理智夠、今天陪的趟數沒滿；理智低、陪滿的不在名單", G => {
