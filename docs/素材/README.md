@@ -27,7 +27,7 @@
 `web/public/sfx/`，清單在 `shared/game/sfx_files.js`。
 
 <!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->
-共 422 個成品，422 個有標註說明（沒標註的在最下面「待標註」）。
+共 424 個成品，424 個有標註說明（沒標註的在最下面「待標註」）。
 
 ### 框和邊條
 
@@ -143,6 +143,7 @@
 | `cellar/ped-glow.webp` | 240×253 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/crate.css、css/rooms/crate_home.css、css/rooms/crate_pick.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `cellar/ped-normal.webp` | 240×234 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/crate_home.css、rooms/ui_rooms_play.js | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `cellar/tag.webp` | 220×202 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/crate.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
+| `lobby/cellar-land.webp`、`lobby/cellar-port.webp` | 636×354、570×471 | 大廳地圖的地下收藏庫那一格：石頭井、螺旋樓梯、底下的火光、提燈（橫式／手機直式） | 蓋在大廳底圖上（ui_lobby.js 的 cellarArt） | （還沒接） | tools/assets/lobby_cellar.cjs 畫的（12-22） |
 | `lobby/land.webp` | 1024×572 | 大廳導覽圖底圖（橫式／手機直式） | 大廳 | rooms/lobby/lobby_layer.js、rooms/ui_lobby.js | assets/floorplan（41f45c13） |
 | `lobby/port.webp` | 572×1024 | 大廳導覽圖底圖（橫式／手機直式） | 大廳 | （還沒接） | assets/floorplan（41f45c13） |
 | `ui_skin/ui2-bank-chart.webp`、`ui_skin/ui2-bank-tag-down.webp`、`ui_skin/ui2-bank-tag-up.webp` | 240×163、211×121 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/rooms/bank/bank.css、rooms/bank/ui_bank.js | assets/ui2/B-*、P-*（41f45c13） |

@@ -15,6 +15,7 @@
 .l2-paper img { position: absolute; left: -0.68%; top: 1.05%; width: 100%; height: 97%; object-fit: fill; opacity: .6; display: block; } /* 校準：用邊緣相關對 land.webp 量的，縮 0.97、左移 7px、下移 6px（1024×572 底圖像素） */
 .l2-paper .gray { position: absolute; inset: 8%; display: grid; place-items: center; background: rgba(243,230,196,.6); color: #2b2018; border: 2px dashed #6b5a46; }
 .l2-paper[hidden] { display: none; }
+.l2-paper:not([hidden]) ~ .l2-cellar { display: none; } /* 疊圖打開時要跟底圖對著看，地下那格的大圖（ui_lobby.js）先收起來 */
 
 .l2-papview { position: fixed; inset: 0; z-index: 900; display: grid; grid-template-rows: auto minmax(0, 1fr); background: rgba(20,12,8,.94); }
 .pv-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: #F3DFA6; }

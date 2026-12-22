@@ -3,4 +3,4 @@
 .pool-door.port { left: 31%; width: 38%; }
 .pool-door svg { display: block; width: 100%; height: auto; overflow: visible; }
 /* 夜裡：大廳的燈暗壹格 */
-.l2-map.pool-night .l2-land { filter: brightness(.8) saturate(.92); }
+.l2-map.pool-night .l2-land, .l2-map.pool-night .l2-cellar { filter: brightness(.8) saturate(.92); }

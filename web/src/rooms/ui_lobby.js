@@ -49,6 +49,13 @@ export const LOBBY2_ROOMS = [
 // 要不要用新的大廳（決定 0066）：總開關在 NUM.ui.newLobby（回滾用），玩家自己也可以選舊的
 export const useLobby2 = () => !!(NUM.ui && NUM.ui.newLobby) && !(SAVE && SAVE.settings && SAVE.settings.oldLobby);
 
+// 地下那格另外壹張大的（底圖裡只有 205×113，放大會糊；tools/assets/lobby_cellar.cjs 畫的）。位置是牆框裡面那圈，比按鈕的 box 小壹點；直式左上角照斜牆切掉
+const CELLAR_ART = { land: [763.5, 211, 968, 323.5], port: [353.5, 459, 538, 610], portCut: "polygon(24% 0, 100% 0, 100% 100%, 0 100%, 0 28%)" };
+function cellarArt(portrait, W, H) {
+  const [x0, y0, x1, y1] = portrait ? CELLAR_ART.port : CELLAR_ART.land, e = img(L + (portrait ? "cellar-port.webp" : "cellar-land.webp"), "l2-cellar");
+  Object.assign(e.style, { left: x0 / W * 100 + "%", top: y0 / H * 100 + "%", width: (x1 - x0) / W * 100 + "%", height: (y1 - y0) / H * 100 + "%", clipPath: portrait ? CELLAR_ART.portCut : "" });
+  return e;
+}
 const img = (src, cls) => h("img", { class: cls || null, src, alt: "", draggable: "false" });
 const progText = p => (p && p.text ? String(p.text).replace(/^✓ /, "") : "");
 
@@ -114,9 +121,7 @@ function mapBox(step) {
   // 手機直拿換成直式的底圖（翊文 11-11 生的 port.webp）；轉橫、轉直時 boot.js 會重畫大廳
   const portrait = planPortrait(), W = portrait ? 572 : 1024, H = portrait ? 1024 : 572;
   const map = h("div", { class: "l2-map" + (portrait ? " port" : ""), role: "group", "aria-label": "館內導覽圖：點壹間房走進去" }, img(L + (portrait ? "port.webp" : "land.webp"), "l2-land"));
-  { const c = LOBBY2_ROOMS.find(r => r.id === "cellar"), [x0, y0, x1, y1] = portrait ? c.port : c.box; // 地下那格另外壹張大的（底圖裡只有 212×118，放大會糊；tools/assets/lobby_cellar.cjs 畫的）
-    const e = img(L + (portrait ? "cellar-port.webp" : "cellar-land.webp"), "l2-cellar"); Object.assign(e.style, { left: x0 / W * 100 + "%", top: y0 / H * 100 + "%", width: (x1 - x0) / W * 100 + "%", height: (y1 - y0) / H * 100 + "%" });
-    if (portrait) e.style.clipPath = `polygon(${c.pcut.map(([x, y]) => `${(x - x0) / (x1 - x0) * 100}% ${(y - y0) / (y1 - y0) * 100}%`).join(",")})`; map.append(e); }
+  map.append(cellarArt(portrait, W, H));
   mountMood(map, "lobby", { portrait, roomFx: "glow,folks,pill", rooms: LOBBY2_ROOMS.filter(r => r.id !== "bank" || (SCREENS.bank && ADDONS.bankOpen)), counts: roomCounts }); // 房間效果（燈光、旗、人影、怪影子）：在房間按鈕下面，不擋點擊
   const whoBoxes = {};
   LOBBY2_ROOMS.filter(r => r.id !== "bank" || (SCREENS.bank && ADDONS.bankOpen)).forEach(r => {

@@ -55,6 +55,7 @@
     { "match": "public/cellar_fight/", "cat": "其他", "what": "地下打怪的其他介面零件", "use": "打怪畫面", "from": "assets/cellar2（41f45c13）" },
     { "match": "public/lobby/nav-", "cat": "圖示和印章", "what": "頂欄的房間圖示（96px）", "use": "導覽列、手機下排", "from": "assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png）" },
     { "match": "public/lobby/st-", "cat": "圖示和印章", "what": "狀態列小圖示（64px）：天數、心情、理智、靈感、週章…", "use": "狀態列、任何要小圖示的數字", "from": "assets/status/_icons-11（11-11，41f45c13；assets/status/ 還留切好的 png）" },
+    { "match": "public/lobby/cellar-", "cat": "房間和場景插畫", "what": "大廳地圖的地下收藏庫那一格：石頭井、螺旋樓梯、底下的火光、提燈（橫式／手機直式）", "use": "蓋在大廳底圖上（ui_lobby.js 的 cellarArt）", "from": "tools/assets/lobby_cellar.cjs 畫的（12-22）" },
     { "match": "public/lobby/(land|port)", "cat": "房間和場景插畫", "what": "大廳導覽圖底圖（橫式／手機直式）", "use": "大廳", "from": "assets/floorplan（41f45c13）" },
     { "match": "public/lobby/seal-", "cat": "圖示和印章", "what": "大廳右欄的小圓章", "use": "週章、委託、靈感、收藏的數字章", "from": "assets/ui 印章（41f45c13）" },
     { "match": "public/lobby/", "cat": "其他", "what": "大廳零件（卡、分隔線、頭像框…）", "use": "大廳", "from": "assets/ui（41f45c13）" },
