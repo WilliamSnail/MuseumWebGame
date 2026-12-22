@@ -8,6 +8,7 @@ import { BADGES, GEN_TEXT, NUM, PILLOW_PARTS, RECIPES } from "../../../shared/co
 import { ENDINGS, HALL_THEME_TEXT, HUG_TEXT } from "../../../shared/core/content.js";
 import { CLIENT_LINES, LEGACY_TEXT, RECIPE_TEXT } from "../../../shared/core/systems_text.js";
 import { ENDING_CELLAR } from "../../../shared/cellar/text.js";
+import { CELLAR_HOW } from "../../../shared/cellar/board_text.js";
 import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
 import { BASE_TOTAL, autoBarInfo, CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, FAILED, PILLOW_CATS, PILLOW_TOTAL, ROLLED, SAVE_KEY, asList, autoDeliverables, baseOpts, canMakePillow, codexCount, codexPick, coreKey, dailyCommissions, decoOpen, deliver, deliverAll, describePepe, describePillow, exportCode, fromKey, gainSan, gameDayNo, hallItem, hallScore, hug, importCode, isBasePick, isFree, isSpecialOpt, isUnlocked, makePillow, miniReward, newProfile, newSave, num, pad, parsePillowKey, partOf, pepeKey, pickOne, pillowKeyOf, pillowPossibilities, placeInHall, possibilities, quirkName, regularsView, themeProgress, todayStr, usable } from "../../../shared/core/logic.js";
@@ -916,6 +917,6 @@ export function howToPlay() {
       R("scroll", "佩佩神話", "理智上限＝", E("99－佩佩神話"), "。讀禁書、看隱藏展品會懂更多，也會打開", E("禁忌選項"), "。", B("理智 0"), "的時候，會發生壹些事。"), // 不破梗（翊文 11-08）
       R("pillow", "補理智", G("抱抱枕"), "、", G("完成委託"), "、", G("圖鑑整類全收集"), "可以補理智。"),
       R("fusion", "融合室・館長室", "兩隻佩佩融合成壹隻：每壹類各 ", E("45% 遺傳"), "、", E("10% 突變"), "，試出", E("隱藏配方"), "。館長室可以買升級、修東西、送佩佩給館友。"),
-      R("cellar", "職業・地下收藏庫", "每位參觀者自己選職業，再抽", G("壹個小優點"), "、", B("壹個小缺點"), "（館長室的名片上看得到）。技能", E("擲 d100 ≤ 技能值"), "就成功，用成功的技能隔天會成長。地下收藏庫帶 ", E("3 隻佩佩"), "下去：", E("心情相剋"), "、", E("帽子是技能"), "、", E("姿勢是站位"), "。"),
+      R("cellar", "職業・地下收藏庫", "每位參觀者自己選職業，再抽", G("壹個小優點"), "、", B("壹個小缺點"), "（館長室的名片上看得到）。技能", E("擲 d100 ≤ 技能值"), "就成功，用成功的技能隔天會成長。地下收藏庫帶 ", E(CELLAR_HOW.team), "下去，三種過法選壹種：", CELLAR_HOW.ways.flatMap(([, t], i) => [i ? "、" : "", E(t)]), "。", CELLAR_HOW.parts.map(([p, w]) => `${p}：${w}`).join("、"), "。"),
       R("hourglass", "歷任參觀者", "換下壹位參觀者時，可以", E("留下壹樣東西"), "給下壹位。館長室看得到歷任參觀者。"))); // 不破梗：不寫什麼時候換人（11-08）
 }

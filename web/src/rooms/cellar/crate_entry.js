@@ -1,5 +1,5 @@
-// 地下重造（決定 0207）的入口。還在做，藏在開關後面：網址加 ?crate 打開試玩（記在這台裝置，?crate=off 關掉），或 NUM.ui.crate 改成 true 給全部的人。
-//   打開以後，地下收藏庫首頁最上面多壹顆「新的地下（試玩）」。畫面和 three.js 進去才下載。試玩不寫存檔。
+// 新的地下收藏庫（決定 0207，12-22 打開）的入口：NUM.ui.crate 是 true 就給全部的人，改回 false 就退回舊的（紀錄不會不見）。畫面和 three.js 進去才下載。
+//   開關沒開的時候，網址加 ?crate 可以試玩（記在這台裝置，?crate=off 關掉），試玩不寫存檔。
 import { NUM } from "../../../../shared/core/config.js";
 import { ADDONS, HIDE_CHROME, P, PANELS, SCREENS, go, setCellarSnd } from "../../core/ui_core.js";
 import { UI, btn, h, note } from "../../core/ui_dom.js";
@@ -8,6 +8,7 @@ import { fixParty } from "../../../../shared/social/party.js";
 import { NET } from "../../core/net_firebase.js";
 import { isOldBuild, reloadApp } from "../../core/ui_update.js";
 import { PARTY_HOOKS } from "../../panels/ui_party.js";
+import { claimMyLikes } from "../ui_trace.js";
 
 const KEY = "pm4_crate";
 let straight = false; // 這次是從 ?crate 的網址進來的：按「地下」直接到新的（翊文 12-22 在電腦上看到的還是舊的：「桌面的介面還沒改嗎?」）
@@ -15,11 +16,15 @@ try { const q = new URLSearchParams(location.search); if (q.has("crate")) { if (
 const open = () => { try { return !!(NUM.ui && NUM.ui.crate) || localStorage.getItem(KEY) === "1"; } catch (e) { return !!(NUM.ui && NUM.ui.crate); } };
 const leaveCrate = () => go(NUM.ui && NUM.ui.crate ? "lobby" : "cellar", {}, { action: false }); // 正式打開以後，舊的頁面只剩卡片房間
 HIDE_CHROME.push("crate"); // 頁首和下面的大選單收起來，地圖的格子才夠大
+// 大廳的「邀旅客壹起下地下」：到入口，直接打開「找誰壹起下去」。舊的準備區（ui_coop.js）已經收掉，不能再從那裡開（12-22 抓到還開得到舊的）
+const oldNpc = ADDONS.coopWithNpc; ADDONS.coopWithNpc = () => { if (!open()) return oldNpc ? oldNpc() : null; UI.crateShow = "ask"; go("crate", {}, { action: false }); return null; };
 ADDONS.crateOpen = open; // 手作坊的說明先換成新的地下（ui_rooms_main.js 的 cellarFxBox）
+// @retired-ok crateTry 開關關掉的時候，舊的首頁要放試玩的入口
 ADDONS.crateTry = () => { if (straight && open()) { straight = false; setTimeout(() => { if (UI.screen === "cellar") go("crate", {}, { action: false }); }, 0); } return open() ? btn("新的地下收藏庫（試玩）", () => go("crate", {}, { action: false }), "primary big crate-try") : null; }; // 只帶壹次：從新的出來以後，看得到舊的
 let live = null; // 背景資料回來會整頁重畫（render）：玩到壹半的那個搬過去接著用，不能重開
 SCREENS.crate = (root, params = {}) => {
   root.classList.add("crate-screen"); if (live) { root.append(live.box); return; }
+  claimMyLikes().catch(() => {}); // 有館友讚了我的牌子：領靈感
   const me = live = { box: h("div", { class: "crate-box" }, h("p", { class: "crate-wait" }, "點燈中…")), close: null, left: false }; root.append(me.box);
   const pid = UI.cratePid; UI.cratePid = null; UI.cleanup.push(() => { me.left = true; if (live === me) live = null; setCellarSnd(null, "room"); if (me.close) me.close(); });
   import("./crate_ui.js").then(m => { if (me.left) return null; me.box.replaceChildren(); return m.mountCrate(me.box, { trial: !(NUM.ui && NUM.ui.crate), pid, at: params.floor ? params : null, onExit: leaveCrate }); }).then(f => { if (!f) return; me.close = f.close; me.join = f.join; me.pid = f.pid; if (me.next) f.join(me.next); if (me.left) f.close(); })

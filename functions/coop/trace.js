@@ -13,9 +13,10 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { bad, inbox, needMember, newId, now, rtdb } from "./party.js";
-import { claimLikes, likeProblem, newShadow, newSign, okWispKey, shadowsToDrop, signProblem, signsToDrop, traceRoomById } from "../shared/coop/trace.js";
+import { claimLikes, likeProblem, newShadow, newSign, okWispKey, shadowsToDrop, signProblem, signsToDrop, traceRoomById, traceSceneId } from "../shared/coop/trace.js";
 import { coopMember } from "../shared/coop/base.js";
 import { taipeiDay } from "../shared/core/logic.js";
+import { sceneOf } from "./scenes.js";
 
 const LOUNGE_KEEP = 30; // 交誼廳留最近幾張
 
@@ -62,12 +63,15 @@ async function post(me, id) {
 
 // ---------- 留言牌 ----------
 // 要走過這一間才能留（存檔的 P.cellar.cleared）。字都是清單上的。超過 10 則，最舊的被換掉
+// 新的地下：今天走得到的那幾場才認得（scenes.js）。回傳 { title, floor } 或 null
+const placeOf = room => { const sc = traceSceneId(room) ? sceneOf(room, taipeiDay(now())) : null; return sc ? { title: sc.title, floor: sc.floor || 1 } : null; };
 async function sign(me, room, tpl, word) {
-  const problem = signProblem(room, tpl, word);
+  const problem = signProblem(room, tpl, word, placeOf(room));
   if (problem) throw bad(problem);
   const s = await getFirestore().doc(`saves/${me.uid}`).get();
   const P = s.exists ? (JSON.parse(s.data().data).profiles || {}).challenge : null;
-  if (!P || !P.cellar || !P.cellar.cleared || !P.cellar.cleared[room]) throw bad("要先走過這壹間");
+  const c = (P && P.cellar) || {};
+  if (!(c.cleared && c.cleared[room]) && !(c.scenes && c.scenes[room] && c.scenes[room].n > 0)) throw bad("要先走過這壹間");
   const mine = (await rtdb().ref(`traces/mine/${me.uid}`).get()).val() || {};
   const upd = {};
   signsToDrop(mine).forEach(x => { upd[`traces/rooms/${x.room}/signs/${x.id}`] = null; upd[`traces/mine/${me.uid}/${x.id}`] = null; });
@@ -78,7 +82,7 @@ async function sign(me, room, tpl, word) {
   return { ok: true, id };
 }
 async function like(me, room, id) {
-  if (!traceRoomById(room) || typeof id !== "string" || !/^[0-9a-f]+$/.test(id)) throw new HttpsError("invalid-argument", "沒有這塊牌子");
+  if ((!traceRoomById(room) && !traceSceneId(room)) || typeof id !== "string" || !/^[0-9a-f]+$/.test(id)) throw new HttpsError("invalid-argument", "沒有這塊牌子");
   let problem = null, owner = null;
   const tx = await rtdb().ref(`traces/rooms/${room}/signs/${id}`).transaction(cur => {
     if (cur === null) return cur; // 第一次拿到的可能是空值，伺服器會再給一次真的
@@ -113,11 +117,11 @@ async function addShadow(room, s) {
 }
 // 單人：理智在這一間歸零了（伺服器自己看存檔；字從房間的選項拿）
 async function shadow(me, room, choice) {
-  if (!traceRoomById(room)) throw bad("沒有這壹間");
+  const place = placeOf(room); if (!place && !traceRoomById(room)) throw bad("沒有這壹間");
   const s = await getFirestore().doc(`saves/${me.uid}`).get();
   const P = s.exists ? (JSON.parse(s.data().data).profiles || {}).challenge : null;
   if (!P || !P.dark) return { ok: true, added: false }; // 他的存檔沒有歸零：不留
-  await addShadow(room, newShadow({ nick: me.nick, room, choice, now: now() }));
+  await addShadow(room, newShadow({ nick: me.nick, room, choice, now: now(), place }));
   return { ok: true, added: true };
 }
 // 單人走完一層

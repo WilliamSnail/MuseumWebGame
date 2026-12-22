@@ -243,7 +243,7 @@ export const ART = (() => {
     金瓜子項鍊: { h: 0, wear: g => seedNecklace(g, "#E2B53E", "#8A6512", "#C99A2E") },
   });
 
-  // 打怪掉的（11-22 翊文：「打怪掉的 5 件裝飾」）：5 隻守門第一次打贏各掉一件。名字、說明是草稿（延伸劇情世界會改）；改名要連 LIMITED_ITEMS 的 opt 壹起改
+  // 打怪掉的（11-22 翊文：「打怪掉的 5 件裝飾」）：5 隻守門第一次打贏各掉一件。名字、說明是草稿（延伸劇情世界會改）；帽子的名字要跟 PEPE_PARTS 的選項一樣（test/tools/links.test.cjs 會擋）
   Object.assign(HATS, {
     紙箱頂: { h: 52, svg: h => `<g transform="rotate(-6 100 ${h})"><rect x="73" y="${h - 32}" width="54" height="32" fill="#C9A06A" stroke="#7A5A2E" stroke-width="${SW}" stroke-linejoin="round"/><path d="M73 ${h - 32}L80 ${h - 38}H120L127 ${h - 32}Z" fill="#B88C54" stroke="#7A5A2E" stroke-width="1.6" stroke-linejoin="round"/>` +
       `<rect x="94" y="${h - 32}" width="12" height="32" fill="#E9D9A8" stroke="#B9A05E" stroke-width="1"/><rect x="84" y="${h - 52}" width="32" height="14" fill="#D7B37B" stroke="#7A5A2E" stroke-width="${SW}" stroke-linejoin="round" transform="rotate(7 100 ${h - 45})"/></g>` +

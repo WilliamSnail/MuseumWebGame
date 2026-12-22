@@ -212,4 +212,5 @@ export function lockBox() {
       d.have === 0 ? h("span", { class: "rl-why" }, "還沒有紙片") : btn(d.ready ? "轉開" : "走到門前", openDoor, d.ready ? "primary small" : "small")));
 }
 ADDONS.cellarLock = lockBox;
+// @retired-ok cellarLock 新的入口 12-23 接（1/4 上線）；接好就刪這行
 export const openStarLock = openLock, openCopperDoor = openDoor; // 開發用（debug_boot 的 #cellarlock）

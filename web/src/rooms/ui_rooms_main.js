@@ -213,7 +213,7 @@ export function roomHasNew(id) {
   if (id === "workshop") return !isFree(P) && CATS.some(c => allOpts(c).some(n => { const s = unlockState(P, c, n); return s.state === "buy" && s.ok; }));
   if (id === "commission") return dailyCommissions(P, P.day.date).some(c => !c.done);
   if (id === "fusion") return !isFree(P) && fusionLeft(P) > 0 && Object.keys(P.pepes).length >= 2 && !P.stats.fused;
-  if (id === "cellar") return !isFree(P) && Object.keys(P.pepes).length >= 3 && (cellarOpen() ? !((P.cellar.walk || {}).best > 0) : (P.cellar.best || 0) < cellarFloors().length && !P.cellar.floorsDone[(P.cellar.best || 0) + 1] && (P.cellar.best || 0) === 0);
+  if (id === "cellar") return !isFree(P) && Object.keys(P.pepes).length >= (cellarOpen() ? 1 : 3) && (cellarOpen() ? !((P.cellar.walk || {}).best > 0) : (P.cellar.best || 0) < cellarFloors().length && !P.cellar.floorsDone[(P.cellar.best || 0) + 1] && (P.cellar.best || 0) === 0);
   if (id === "office") return !isFree(P) && UPGRADES.some(u => { const s = upgradeState(P, u.id); return s.state === "buy" && s.ok; });
   return false;
 }

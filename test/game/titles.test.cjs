@@ -160,7 +160,7 @@ T("榜單：Discord 公告沒有稱號（公告的字跟以前一樣）", G => {
 T("榜單：快照（下週相減用）沒有稱號", G => {
   const wk = G.boardWeekOf(RUN);
   const snap = J(G.boardCompute(people(G, [{ id: "bj", name: "x" }]), null, wk).snapshot);
-  assert.deepStrictEqual(Object.keys(snap.people.u0).sort(), ["books", "codex", "deepest", "hall"]);
+  assert.deepStrictEqual(Object.keys(snap.people.u0).sort(), ["books", "codex", "deep2", "hall"]);
 });
 
 // ---------- Realtime Database 規則：只放寬 titles 一個地方 ----------

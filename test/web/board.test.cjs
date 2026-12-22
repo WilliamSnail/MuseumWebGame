@@ -33,7 +33,7 @@ const pepes = (G, P, n) => {
 function saveOf(G, over = {}) {
   const { save, P } = fresh(G);
   if (over.codex) pepes(G, P, over.codex);
-  if (over.deepest) P.cellar.best = over.deepest;
+  if (over.deepest) P.cellar.walk = { best: over.deepest, done: {} }; // 新的地下走到第幾層（決定 0216：大家從 B1 重新開始）
   const S = G.storyState(P);
   for (let i = 0; i < (over.sign || 0); i++) G.signIn(save, P, G.addDays(MON, i));
   for (let i = 0; i < (over.read || 0); i++) S.books[`2026-W46/b${i}`] = { got: MON, read: WED };
@@ -140,7 +140,7 @@ T("展廳評分、地下最深；地下超過樓層數的假存檔拉回來", G 
   const { save, P } = fresh(G);
   pepes(G, P, 6);
   P.hall = Object.keys(P.pepes).slice(0, 6).map(key => ({ kind: "pepe", key }));
-  P.cellar.best = 9999;
+  P.cellar.best = 5; P.cellar.walk = { best: 9999, done: {} };
   const s = G.boardStatsOf(JSON.stringify(save), wk);
   assert.strictEqual(s.hall, G.hallScore(P).score);
   assert.ok(s.hall > 0);
@@ -337,7 +337,8 @@ T("小提醒：只講快到了、做到了；一人一條；最多 3 條；不�
     { uid: "d", nick: "快換裝", stats: G.boardStatsOf(secretSave(G, { balance: 3 }), wk) },
     { uid: "e", nick: "走更深", stats: G.boardStatsOf(secretSave(G, { deepest: 3, gear: true }), wk) },
   ];
-  const n = J(G.boardNudges(people, { a: {}, b: {}, c: {}, d: {}, e: { deepest: 1 } }, wk));
+  const n = J(G.boardNudges(people, { a: {}, b: {}, c: {}, d: {}, e: { deep2: 1 } }, wk));
+  assert.ok(J(G.boardNudges([people.find(p => p.uid === "e")], { e: { deepest: 5 } }, wk))[0].text.includes("B3"), "上週的快照還是舊的地下（B5）：不拿來比，新的走到 B3 就算");
   assert.ok(n.length <= G.NUM.board.nudgesMax);
   assert.strictEqual(new Set(n.map(x => x.nick)).size, n.length);
   const byName = Object.fromEntries(n.map(x => [x.nick, x.text]));
@@ -362,7 +363,7 @@ T("給玩家看的文件和公告：沒有 uid、email、存檔內容；uid 只�
   PRIVATE_VALUES.forEach(v => assert.ok(!pub.includes(String(v))));
   assert.ok(pub.includes("小明"));
   assert.ok(JSON.stringify(J(r.snapshot)).includes(uid));
-  assert.deepStrictEqual(Object.keys(J(r.snapshot).people[uid]).sort(), ["books", "codex", "deepest", "hall"], "快照只有累計數字");
+  assert.deepStrictEqual(Object.keys(J(r.snapshot).people[uid]).sort(), ["books", "codex", "deep2", "hall"], "快照只有累計數字");
   assert.ok(!JSON.stringify(J(r.snapshot)).includes(FAKE_EMAIL));
   assert.strictEqual(JSON.stringify(J(r.doc)), JSON.stringify(J(JSON.parse(JSON.stringify(J(r.doc))))), "沒有 undefined（Firestore 不收）");
 });
