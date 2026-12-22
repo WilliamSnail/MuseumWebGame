@@ -51,6 +51,7 @@ const titleOk = t => [...String(t || "").trim()].length >= 4; // 擋掉 --title 
 // PR 剛開，GitHub 可能還沒登記 CI：這時 gh pr checks 會失敗，但不是真的失敗，要等
 // CI 的結果（純函式，測試用）：none 還沒有、wait 還在跑、ok 全過、fail 有沒過的
 const CI_OK = ["success", "skipped", "neutral"];
+const staleHead = (sha, want) => !!want && String(sha || "").trim() !== want; // GitHub 上的 commit 還不是這次推的
 const checksState = runs => !runs || !runs.length ? "none" : runs.some(r => r.status !== "completed") ? "wait" : runs.every(r => CI_OK.includes(r.conclusion)) ? "ok" : "fail";
 const noChecksYet = text => /no checks reported/i.test(String(text || ""));
 
@@ -210,12 +211,12 @@ function main() {
   // 等 CI：看 PR 最新那個 commit 的 check runs，全部跑完才算；有壹個不是 success／skipped／neutral 就是沒過
   const waitCi = () => {
     say(`等 PR ${n} 的 CI`);
-    let netErr = 0;
+    let netErr = 0, stale = 0; const want = git(["rev-parse", "HEAD"]).out.trim(); // 剛推上去的幾秒，GitHub 回的還是舊的 commit：要等到是這次推的才看結果（12-22：拿上壹輪的「沒過」判斷；反過來會沒測新的就合併）
     for (let i = 0; i < 120; i++) { // 最多 20 分鐘
       const shaR = api([`repos/${REPO}/pulls/${n}`, "--jq", ".head.sha"], { ok: true });
       if (shaR.status !== 0 || !shaR.out) { if (++netErr >= 6) throw new Error(`查 PR ${n} 的最新 commit 連續失敗 ${netErr} 次：${(shaR.stderr || "").trim().slice(-200)}`); sleep(10000); continue; } // 網路短暫錯誤：等壹下再查
       netErr = 0;
-      const sha = shaR.out;
+      const sha = shaR.out; if (staleHead(sha, want)) { if (++stale > 18) throw new Error(`PR ${n} 的最新 commit（${sha.slice(0, 8)}）不是這裡推的（${want.slice(0, 8)}）：有別人也推了這個分支？先 git pull 再跑壹次`); sleep(10000); continue; }
       const runs = JSON.parse(api([`repos/${REPO}/commits/${sha}/check-runs?per_page=100`, "--jq", "[.check_runs[]|{name,status,conclusion}]"], { ok: true }).out || "[]");
       const st = checksState(runs);
       if (st === "ok") { console.log(`CI 過了（${runs.length} 項）`); return; }
@@ -232,7 +233,7 @@ function main() {
     waitCi();
     if (o.flags.has("no-merge")) { console.log("\nCI 過了，沒有合併（--no-merge）。"); return; }
     say("合併");
-    const m = api(["-X", "PUT", `repos/${REPO}/pulls/${n}/merge`, "-f", "merge_method=merge", "--jq", ".sha"], { ok: true });
+    const m = api(["-X", "PUT", `repos/${REPO}/pulls/${n}/merge`, "-f", "merge_method=merge", "-f", `sha=${git(["rev-parse", "HEAD"]).out.trim()}`, "--jq", ".sha"], { ok: true });
     if (m.status === 0 && m.out) { sha = m.out; break; }
     if (tryN >= 4) throw new Error(`PR ${n} 合併失敗 ${tryN} 次：${(m.stdout + m.stderr).trim().slice(-300)}`);
     say(`合併失敗（main 動了），再併壹次 main 重來（第 ${tryN + 1} 次）`);
@@ -325,4 +326,4 @@ if (require.main === module) {
     process.exit(1);
   }
 }
-module.exports = { statusReminder, failReport, briefLine, isContentFile, contentOnly, localPlan, quickTests, parseArgs, commitText, prBody, branchOk, noChecksYet, checksState, titleOk, bodyFromLog, noticeWarning, rolloverWarning };
+module.exports = { statusReminder, failReport, briefLine, isContentFile, contentOnly, localPlan, quickTests, parseArgs, commitText, prBody, branchOk, noChecksYet, checksState, staleHead, titleOk, bodyFromLog, noticeWarning, rolloverWarning };
