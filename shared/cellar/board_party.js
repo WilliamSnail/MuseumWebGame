@@ -25,6 +25,7 @@ export function bpOpen(scene, o) {
   o.members.forEach(m => add(m.id, m, q)); npcs.forEach(m => add(bpNpcId(m.npc), m, 1));
   const s = scOpen(scene, { players, crew, seed: o.seed }); s.players.forEach(p => { const m = npcs.find(x => bpNpcId(x.npc) === p.id); if (m) { p.npc = m.npc; p.role = m.role || null; } });
   const more = 1 + NUM.cellarBoard.party.hp * (o.members.length - 1) + NUM.cellarBoard.party.npcHp * npcs.length; bdMain(s).forEach(f => { f.hp = f.hpMax = Math.round(f.hpMax * more); }); // 人多，牠比較難安靜
+  s.max += Math.round(NUM.cellarBoard.party.rounds * (o.members.length + npcs.length - 1)); // 人多，多給一點時間
   return { v: 1, id: o.id, scene: scene.id, s, n: 0, log: [], due: null, undo: null, lines: Object.fromEntries(npcs.map(m => [bpNpcId(m.npc), m.lines || {}])) };
 }
 export const bpHumans = s => s.players.filter(p => !p.npc && !p.away);
