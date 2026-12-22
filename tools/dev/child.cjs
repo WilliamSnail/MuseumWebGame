@@ -56,7 +56,7 @@ function guardBrowser(prof, br) {
   try { fs.writeFileSync(nodePath.join(prof, ".owner"), String(process.pid)); } catch (e) { /* 資料夾還沒建好就算了 */ }
   sweepStaleBrowsers(nodePath.dirname(prof));
   let done = false;
-  const close = () => { if (done) return; done = true; killBrowserProfile(prof, br && br.pid); };
+  const close = () => { if (done) return; done = true; killBrowserProfile(prof, br && br.pid); try { if (br) br.kill(); } catch (e) { /* 已經結束 */ } }; // 先收整棵，再殺主程式：主程式先死，子程式就找不到了
   process.on("exit", close);
   return close;
 }

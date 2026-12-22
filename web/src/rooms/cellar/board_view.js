@@ -13,7 +13,7 @@ import { makeWater } from "./board_water.js";
 import { makeFx } from "./board_fx.js";
 
 export const LV = 0.6; // 高壹階有多高
-const WALL = 1.25, DIP = 0.2;
+const WALL = 1.25, LOW = 0.42, DIP = 0.2; // LOW：地圖中間的牆只做矮櫃那麼高，不然站在後面的隊員只看得到帽子（12-22 招領走道）
 // 每層的地板、牆、光（美術統籌 12-22 定的）
 const LOOK = {
   1: { floor: "map-b1", wall: "/cellar/kit/stone.webp", tone: [1, 0.96, 0.9], lamp: "#ffb45e", sky: "#9a8fb8" },
@@ -45,6 +45,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   const scene = new Scene(); scene.background = new Color("#0f0b0e");
   const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60), world = new Group(), props = new Group(), pieces = new Map(), marks = makeDecals(W * H * 2), now = makeDecals(W * H); scene.add(world, props, marks.group, now.group);
   const wx = x => x - (W - 1) / 2, wz = y => y - (H - 1) / 2, topOf = (x, y) => bdHigh(s, x, y) * LV - (bdTile(s, x, y) === "~" ? DIP : 0), spot = (x, y, dy = 0) => new Vector3(wx(x), topOf(x, y) + dy, wz(y));
+  const wallTop = y => (y === 0 ? WALL : LOW); // 最後面那排是真的牆
   const [imFloor, imWall, imLamp, imNight] = await Promise.all([loadImg(`/cellar_fight/${look.floor}.webp`), loadImg(look.wall), loadImg("/cellar/lantern.webp"), loadImg("/cellar_board/prop-nightlight.webp")]), [imSide, imFrame] = await Promise.all([loadImg("/cellar_board/crate-side.webp"), loadImg("/cellar_board/frame-wood.webp")]);
 
   // ---------- 燈 ----------
@@ -61,7 +62,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     const unit = [[0, 0], [1, 0], [1, 1], [0, 1]], bottom = (x, y) => (y + 1 >= H ? B : bdTile(s, x, y + 1) === "#" ? 9 : topOf(x, y + 1));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const t = bdTile(s, x, y), tag = x + "," + y, h = topOf(x, y), hi = bdHigh(s, x, y);
-      if (t === "#") { flat("wall", x, y, WALL, third(x, y), null, 0.55, 0.5); const b = y + 1 >= H ? B : topOf(x, y + 1); if (!(y + 1 < H && bdTile(s, x, y + 1) === "#")) front("wall", x, y, b, WALL, null, 0.9); continue; }
+      if (t === "#") { const top = wallTop(y); flat("wall", x, y, top, third(x, y), null, 0.55, 0.5); const b = y + 1 >= H ? B : topOf(x, y + 1); if (!(y + 1 < H && bdTile(s, x, y + 1) === "#")) front("wall", x, y, b, top, null, 0.9); continue; }
       if (t === "~") { flat("water", x, y, h, [[x, -y - 1], [x + 1, -y - 1], [x + 1, -y], [x, -y]], tag, 1, 0.5); F.quad("side", [[wx(x) - 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h + DIP, wz(y) - 0.5], [wx(x) - 0.5, h + DIP, wz(y) - 0.5]], [0, 0, 1], unit, tag, 0.6); continue; }
       flat("floor", x, y, h, third(x, y), tag, hi === 2 ? 1.22 : hi ? 1.1 : (x + y) % 2 ? 0.93 : 1);
       const b = bottom(x, y); if (b < h) front("side", x, y, b, h, tag, 0.85);
@@ -97,7 +98,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   }
   // 常設房的擺設：靠後面的牆，或放在牆頭上。只是好看，不擋路、點不到
   const decor = new Group(); props.add(decor);
-  for (const [k, x, y] of s.decor || []) { const onWall = bdTile(s, x, y) === "#", d = art.thing({ art: k }), z = 0.86, m = standee(d, z, { glow: 0.22 }); m.rotation.x = -0.3; m.position.set(wx(x), (onWall ? WALL : topOf(x, y)) + z * 0.47, wz(y) - (onWall ? 0.05 : 0.4)); m.castShadow = false; decor.add(m); }
+  for (const [k, x, y] of s.decor || []) { const onWall = bdTile(s, x, y) === "#", d = art.thing({ art: k }), z = 0.86, m = standee(d, z, { glow: 0.22 }); m.rotation.x = -0.3; m.position.set(wx(x), (onWall ? wallTop(y) : topOf(x, y)) + z * 0.47, wz(y) - (onWall ? 0.05 : 0.4)); m.castShadow = false; decor.add(m); }
   const lampGroup = new Group(); props.add(lampGroup);
   let lampN = 0; // 小夜燈會多放：只加新的
   function buildLamps() { for (const [x, y, kind] of s.lamps.slice(lampN)) { lampN++; const p = new PointLight(look.lamp, 8, 4.2, 1.5), pic = standee(texOf(art.canvas(kind === "night" ? imNight : imLamp, { edge: 0 })), 0.46, { glow: 0.95 }); p.position.copy(spot(x, y, 0.85)); pic.rotation.x = -0.42; pic.position.copy(spot(x, y, 0.62)); pic.position.x += 0.3; pic.position.z -= 0.28; pic.castShadow = false; lampGroup.add(p, pic); } }

@@ -14,3 +14,18 @@ export const SCENE_TRY = {
     { kind: "talk", to: "boss", skill: "說服", do: "問牠是第幾箱", ok: "最上面那箱自己打開，讓你看了壹眼。", no: "牠聽錯了，更不安了。", then: "san 0/1D3" },
   ],
 };
+// 試玩時木箱上的「今天」：示範每日場景和「去地下找東西」的任務長什麼樣（跟劇情無關；真的每天由 content/weeks 的 cellarScene 寫）
+export const SCENE_DAY = {
+  id: "demo-glove", title: "少壹隻的手套", floor: 1, base: "b1-aisle", hint: "去 B1 招領走道找手套", open: "壹整排手套掛著，中間空了壹格。", end: "空的那格補上了。整排手套輕輕晃了壹下。",
+  put: [
+    { id: "box", foe: "f1a", hard: 1, at: [3, 1], name: "抱著手套的紙箱" },
+    { id: "glove", look: "左手的手套", text: "毛線的，大拇指補過。還有壹點溫溫的。", at: [5, 4], art: "tag", want: true },
+    { id: "tape", look: "壹捲膠帶", text: "快用完了，剛好夠貼壹個箱子。", at: [1, 4], art: "scroll" },
+    { id: "row", look: "掛手套的那排", text: "每壹隻底下都有名字，空的那格沒有。", at: [2, 6], art: "note" },
+  ],
+  ways: [
+    { kind: "push", to: "box", do: "把紙箱推回牆邊", ok: "箱子自己把蓋子闔上了。", no: "箱子把你擠回樓梯口。", then: "stairs" },
+    { kind: "find", need: "tape", to: "box", do: "幫牠把裂開的地方貼好", ok: "牠抖了壹下，不漏了。" },
+    { kind: "talk", to: "box", skill: "說服", do: "問牠在幫誰留", ok: "牠把蓋子打開壹點，讓你放進去。", no: "牠抱得更緊了。", then: "san 0/1D2" },
+  ],
+};

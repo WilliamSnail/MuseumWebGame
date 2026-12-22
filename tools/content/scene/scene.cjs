@@ -8,18 +8,18 @@
 //   npm run scene -- check <檔或 2026-W53/d1> [--fast]           格式、走不走得到、字數、用詞、「待寫」；再讓程式試走（--fast 不試走）。有問題結束碼 1
 //   npm run scene -- week 2026-W53                              這壹週地下長什麼樣：每層開哪間、那樣東西每天的樣子、每天的場景寫了沒、跟書對得上幾次；有錯結束碼 1
 //   npm run scene -- play <檔> [--runs 40] …                     試走的細節（同 scene_play.cjs）
-// 檔可以是整份 dN.json（讀裡面的 scene）、或只有場景的 json
+// 檔可以是整份 dN.json（讀裡面的 cellarScene；scene 是「幕」，不一樣）、或只有場景的 json
 const fs = require("fs"), path = require("path");
 const { load } = require("../../../test/load_shared.cjs");
 const ROOT = path.join(__dirname, "..", "..", ".."), WEEKS = path.join(ROOT, "content", "weeks"), TODO = "待寫";
 const KIND = { push: "推", find: "還牠缺的", talk: "說話" }, THEN = { stairs: "從樓梯口重新走，擋路的不擋了", follow: "牠跟著你走", san: "擲壹次理智", dark: "燈暗壹格", shut: "這條路關上" };
 
 const fileOf = x => (/^\d{4}-W\d{2}\/d[1-7]$/.test(x) ? path.join(WEEKS, x + ".json") : path.resolve(x));
-function read(x) { const j = JSON.parse(fs.readFileSync(fileOf(x), "utf8")), sc = j.scene || (j.ways || j.put ? j : null); if (!sc) throw new Error("這個檔沒有 scene"); return sc; }
+function read(x) { const j = JSON.parse(fs.readFileSync(fileOf(x), "utf8")), sc = j.cellarScene || (j.ways || j.put ? j : null); if (!sc) throw new Error("這個檔沒有 cellarScene（地下的場景）"); return sc; }
 // 最近幾天用過的底圖（避開）
 function recentBases(n = 14, dir = WEEKS) {
   const out = []; if (!fs.existsSync(dir)) return out;
-  for (const w of fs.readdirSync(dir).filter(d => /^\d{4}-W\d{2}$/.test(d)).sort().slice(-4)) for (const f of fs.readdirSync(path.join(dir, w)).filter(x => /^d[1-7]\.json$/.test(x)).sort()) { try { const j = JSON.parse(fs.readFileSync(path.join(dir, w, f), "utf8")); out.push(j.scene ? j.scene.base || null : null); } catch (e) { out.push(null); } }
+  for (const w of fs.readdirSync(dir).filter(d => /^\d{4}-W\d{2}$/.test(d)).sort().slice(-4)) for (const f of fs.readdirSync(path.join(dir, w)).filter(x => /^d[1-7]\.json$/.test(x)).sort()) { try { const j = JSON.parse(fs.readFileSync(path.join(dir, w, f), "utf8")); out.push(j.cellarScene ? j.cellarScene.base || null : null); } catch (e) { out.push(null); } }
   return out.slice(-n).filter(Boolean);
 }
 // 那壹天的劇情：房間的必寫句（照抄）、為什麼發生、提到哪些登記過的物件（可以拿來擺在地圖上）
@@ -63,7 +63,7 @@ function weekText(G, name, dir = WEEKS) {
   const y = +name.slice(0, 4), w = +name.slice(6), jan4 = new Date(Date.UTC(y, 0, 4)), monday = new Date(jan4.getTime() + ((w - 1) * 7 - ((jan4.getUTCDay() + 6) % 7)) * 86400000).toISOString().slice(0, 10);
   L.push(`${name}（${monday} 起）`); for (const f of [1, 2, 3, 4, 5]) { const b = G.scWeekBase(f, monday, pick); L.push(`  B${f}　${b ? `${G.SCENE_MAPS[b].name}（${b}）${pick[f] ? "　← 主場，劇本指定" : "　照順序輪"}` : "還沒有常設房（第四步補）"}${G.scFixed(f).map(k => "　固定：" + G.SCENE_MAPS[k].name).join("")}`); }
   if ((wk.cellarWeek || {}).thing) L.push(`  這週那樣東西：${wk.cellarWeek.thing.look}（B${wk.cellarWeek.thing.floor}）`); else L.push("  這週那樣東西：還沒寫（week.json 的 cellarWeek.thing）");
-  days.forEach((j, i) => { const t = G.scWeekThing(wk, i + 1), st = storyOf(`${name}/d${i + 1}`), sc = j && j.scene; L.push(`  第 ${i + 1} 天　${sc ? `場景〈${sc.title}〉` : j && (j.adds || []).length ? `舊格式的房間：${j.adds.map(a => a.title).join("、")}` : "沒有新的，走常設房"}${t ? `　｜${t.changed ? "變：" : "不變："}${t.text}` : ""}${st && !j ? `　｜劇本有 ${st.must.length} 句房間必寫句` : ""}`); });
+  days.forEach((j, i) => { const t = G.scWeekThing(wk, i + 1), st = storyOf(`${name}/d${i + 1}`), sc = j && j.cellarScene; L.push(`  第 ${i + 1} 天　${sc ? `場景〈${sc.title}〉` : j && (j.adds || []).length ? `舊格式的房間：${j.adds.map(a => a.title).join("、")}` : "沒有新的，走常設房"}${t ? `　｜${t.changed ? "變：" : "不變："}${t.text}` : ""}${st && !j ? `　｜劇本有 ${st.must.length} 句房間必寫句` : ""}`); });
   const k = G.scWeekLinks(days.filter(Boolean)); k.wrong.forEach(x => bad.push(`from 寫的「${x}」不是這週的書`)); L.push(`  跟書對得上：${k.n} 次${k.n < k.need ? `（建議至少 ${k.need} 次；只提醒）` : ""}`); return { L, bad };
 }
 // 試走的門檻（數值平衡定的，12-22；都是拿「普通玩家」的程式比，不是真人）。用哪壹種收藏試走看樓層：越下面的層，走到的人收藏越多。

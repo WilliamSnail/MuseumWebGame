@@ -114,6 +114,11 @@ export function partyBag(p, uid, list) {
   const m = p.members[uid]; if (!m) return { ok: false, reason: "你不在這個隊伍裡" }; if (p.phase !== "lobby") return { ok: false, reason: "已經開始了" };
   m.bag = [...new Set((Array.isArray(list) ? list : []).filter(k => typeof k === "string" && k.length > 0 && k.length <= 24))].slice(0, 3); return { ok: true };
 }
+// 重造的地下：隊長選去哪裡（有沒有這個地方，伺服器先看過）。換地方不用重新按準備
+export function partyPlace(p, uid, id) {
+  if (p.kind !== "board" || p.phase !== "lobby") return { ok: false, reason: "現在不能換地方" }; if (p.leader !== uid) return { ok: false, reason: "要隊長選" };
+  p.scene = String(id).slice(0, 40); return { ok: true };
+}
 export function partyReady(p, uid, ready) {
   const m = p.members[uid];
   if (!m) return { ok: false, reason: "你不在這個隊伍裡" };
