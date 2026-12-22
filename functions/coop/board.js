@@ -12,7 +12,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { bpOpen, bpStep } from "../shared/cellar/board_party.js";
 import { crewUnit } from "../shared/cellar/crew.js";
 import { CELLAR_ITEMS, cellarOpen, pocketAll } from "../shared/cellar/items.js";
-import { SCENE_DAY, SCENE_TRY } from "../shared/cellar/scene_try.js";
+import { SCENE_DAY, SCENE_FLOORS, SCENE_TRY } from "../shared/cellar/scene_try.js";
 import { casHouseFix } from "../shared/casino/wallet.js";
 import { coopNpcKey, coopNpcP } from "../shared/coop/npc.js";
 import { NUM, SKILLS } from "../shared/core/config.js";
@@ -26,7 +26,7 @@ import { coopNpcEnd } from "./npc.js";
 import { bad, changeParty, leaveCurrent, ledParty, needMember, newId, now, partyHooks, rtdb } from "./party.js";
 
 const runRef = pid => rtdb().ref(`boardRun/${pid}`);
-const SCENES = { [SCENE_TRY.id]: SCENE_TRY, [SCENE_DAY.id]: SCENE_DAY }; // 現在只有試玩那場；每天、每週的場景接上以後從那裡拿
+const SCENES = Object.fromEntries([SCENE_DAY].concat(Object.values(SCENE_FLOORS)).map(x => [x.id, x])); // 現在只有試玩的：每層壹場、示範的今天；每天、每週的場景接上以後從那裡拿
 const skillsOf = P => Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)]));
 
 // 壹步：在 /boardRun 的交易裡算

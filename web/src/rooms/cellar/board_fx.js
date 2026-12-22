@@ -63,6 +63,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "mode" && e.mode === "turn") { on.banner && on.banner(e.byUs ? "先動手，牠還沒反應過來" : "牠發現你們了", "turn"); view.shake(0.06, 0.3); await HOLD(520); }
       else if (e.t === "push" || e.t === "shove") { const [dx, dz] = dir(e.id, e.to); on.snd && on.snd(e.t); later.push(lunge(e.id, dx, dz, e.big ? 0.55 : 0.38, 0.24)); await HOLD(95); later.push(sheet("push", posOf(e.to), e.big ? 1.35 : 1)); if (e.t === "shove") later.push(burst(posOf(e.to), { n: 10 })); }
       else if (e.t === "slide" && g) await slide(e.id, view.spot(e.x, e.y), 0.24, 0.05);
+      else if (e.t === "drape" && g) { on.snd && on.snd("hush"); pop(e.id, "蓋住了", "good"); later.push(sheet("calm", posOf(e.id))); await HOLD(260); }
       else if (e.t === "fall") { later.push(burst(posOf(e.id), { n: 20 }), view.shake(0.1, 0.3)); on.snd && on.snd("fall"); }
       else if (e.t === "wet" && g) { on.snd && on.snd("wet"); later.push(burst(posOf(e.id), { n: 26, color: "#bfeaf7", up: 3.4, speed: 1.6, size: 0.12, sec: 0.7 })); g.userData.pic.material.color.set("#9fc4e6"); ring(posOf(e.id), 1); await HOLD(140); }
       else if (e.t === "hurt") { const us = (s.units.find(u => u.id === e.id) || {}).side === "us"; on.snd && on.snd(us ? "ouch" : "hit"); const k = us && from ? knock(e.id, from) : flinch(e.id, us ? "#ff6a55" : "#ffe3a0"); later.push(k); if (us) await HOLD(110); pop(e.id, "−" + e.n, us ? "us" : "foe"); if (us) view.shake(0.07, 0.24); await HOLD(210); }

@@ -40,7 +40,7 @@ export function scOpen(sc, o = {}) {
 export function scNeeds(sc) {
   const b = scBase(sc), foes = (sc.put || []).filter(p => p.foe && !p.extra).map(p => BD_FOES[p.foe]).filter(Boolean), out = [], add = (k, t) => out.push({ k, t }), any = f => foes.some(f), cells = b.map.flatMap((r, y) => [...r].map((ch, x) => [x, y, ch]).filter(c => c[2] !== "#"));
   if (any(f => f.big)) add("big", "很重"); if (any(f => f.paper)) add("paper", "怕水"); if (any(f => (f.trait || {}).kind === "stubborn")) add("stubborn", "很難講話"); if (any(f => (f.trait || {}).kind === "mark")) add("mark", "會記帳");
-  if (b.map.some(r => r.includes("~"))) add("water", "有水"); if (cells.filter(([x, y]) => !b.lamps.some(l => Math.abs(l[0] - x) + Math.abs(l[1] - y) <= NUM.cellarBoard.lampLight)).length * 2 > cells.length) add("dark", "很暗"); if ((b.high || []).some(r => /2/.test(r))) add("high", "有高架子");
+  if (b.map.some(r => r.includes("~"))) add("water", "有水"); if (b.map.some(r => r.includes("="))) add("wax", "地板很滑"); if (b.map.some(r => r.includes("%"))) add("cloth", "有白布"); if (cells.filter(([x, y]) => !b.lamps.some(l => Math.abs(l[0] - x) + Math.abs(l[1] - y) <= NUM.cellarBoard.lampLight)).length * 2 > cells.length) add("dark", "很暗"); if ((b.high || []).some(r => /2/.test(r))) add("high", "有高架子");
   return out.slice(0, 4);
 }
 // 以前留下的記號看到什麼：第壹條對得上的；都對不上就是最後那條（沒有記號的）
@@ -54,7 +54,7 @@ export function scCheck(sc) {
   if (sc.base && !SCENE_MAPS[sc.base]) bad.push(`沒有「${sc.base}」這張底圖`);
   const b = scBase(sc);
   // 地圖
-  if (!Array.isArray(b.map) || b.map.length !== B.h || b.map.some(r => typeof r !== "string" || r.length !== B.w || /[^.~#]/.test(r))) { bad.push(`map 要 ${B.h} 排、每排 ${B.w} 個字，只能用 . ~ #`); return bad; }
+  if (!Array.isArray(b.map) || b.map.length !== B.h || b.map.some(r => typeof r !== "string" || r.length !== B.w || /[^.~#=%]/.test(r))) { bad.push(`map 要 ${B.h} 排、每排 ${B.w} 個字，只能用 . ~ # = %`); return bad; }
   if (b.high && (b.high.length !== B.h || b.high.some(r => !/^[0-2]+$/.test(r) || r.length !== B.w))) { bad.push(`high 要 ${B.h} 排、每排 ${B.w} 個 0～2`); return bad; }
   if (!Array.isArray(b.start)) { bad.push("start（樓梯口）要寫"); return bad; }
   const ids = put.map(p => p.id); if (new Set(ids).size !== ids.length || ids.some(i => !cnStr(i))) bad.push("put 的 id 要寫、不能重複");

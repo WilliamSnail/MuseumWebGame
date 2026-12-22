@@ -8,7 +8,7 @@
 // ================================================================
 import { AmbientLight, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PointLight, Points, PointsMaterial, Scene, SpotLight, Vector3 } from "three";
 import { bdBlocked, bdDanger, bdHigh, bdLit, bdReach, bdTile, bdTouch } from "../../../../shared/cellar/board.js";
-import { dotTex, easeIn, freeAll, hop, linear, loadImg, makeDecals, makeFaces, planks, plane, seeded, stage, standee, texOf, tileTex } from "./gl_kit.js";
+import { clothCanvas, dotTex, easeIn, freeAll, hop, linear, loadImg, makeDecals, makeFaces, planks, plane, seeded, stage, standee, texOf, tileTex, waxCanvas } from "./gl_kit.js";
 import { makeWater } from "./board_water.js";
 import { makeFx } from "./board_fx.js";
 
@@ -64,7 +64,11 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
       const t = bdTile(s, x, y), tag = x + "," + y, h = topOf(x, y), hi = bdHigh(s, x, y);
       if (t === "#") { const top = wallTop(y); flat("wall", x, y, top, third(x, y), null, 0.55, 0.5); const b = y + 1 >= H ? B : topOf(x, y + 1); if (!(y + 1 < H && bdTile(s, x, y + 1) === "#")) front("wall", x, y, b, top, null, 0.9); continue; }
       if (t === "~") { flat("water", x, y, h, [[x, -y - 1], [x + 1, -y - 1], [x + 1, -y], [x, -y]], tag, 1, 0.5); F.quad("side", [[wx(x) - 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h + DIP, wz(y) - 0.5], [wx(x) - 0.5, h + DIP, wz(y) - 0.5]], [0, 0, 1], unit, tag, 0.6); continue; }
-      flat("floor", x, y, h, third(x, y), tag, hi === 2 ? 1.22 : hi ? 1.1 : (x + y) % 2 ? 0.93 : 1);
+      flat(t === "=" ? "wax" : "floor", x, y, h, t === "=" ? unit : third(x, y), tag, t === "=" ? 1 : hi === 2 ? 1.22 : hi ? 1.1 : (x + y) % 2 ? 0.93 : 1);
+      if (t === "%") { // 白布：地上壹塊，前面再垂壹片，站進去的人只露出上半身
+        flat("cloth", x, y, h + 0.03, unit, tag, 1, 0.47); const z = wz(y) + 0.4, l = wx(x) - 0.47, r = wx(x) + 0.47, top = h + 0.36;
+        F.quad("drape", [[l, h, z + 0.05], [r, h, z + 0.05], [r, top, z], [l, top, z]], [0, 0.3, 1], unit, tag, 1);
+      }
       const b = bottom(x, y); if (b < h) front("side", x, y, b, h, tag, 0.85);
       if (hi && b < h) F.quad("trim", [[wx(x) - g, h - 0.045, wz(y) + g + 0.012], [wx(x) + g, h - 0.045, wz(y) + g + 0.012], [wx(x) + g, h + 0.012, wz(y) + g - 0.02], [wx(x) - g, h + 0.012, wz(y) + g - 0.02]], [0, 0.6, 0.8], unit, tag, 1); // 高處的亮邊
     }
@@ -75,7 +79,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     slab(xl - rim, xl, zb - rim, zf + rim, up1); slab(xr, xr + rim, zb - rim, zf + rim, up1); slab(xl - rim, xr + rim, zb - rim, zb, 1.55); slab(xl - rim, xr + rim, zf, zf + rim * 0.7, up1 - 0.36);
     F.quad("wood", [[xl - rim, B - 0.5, zf + rim * 0.7], [xr + rim, B - 0.5, zf + rim * 0.7], [xr + rim, up1 - 0.36, zf + rim * 0.7], [xl - rim, up1 - 0.36, zf + rim * 0.7]], [0, 0, 1], [[0, 0], [3.2, 0], [3.2, 1], [0, 1]], null, 0.75);
     const lam = (o, k = {}) => new MeshLambertMaterial(Object.assign({ vertexColors: true, side: DoubleSide }, o, k));
-    board = F.build({ floor: lam({ map: tileTex(imFloor) }), wall: lam({ map: tileTex(imWall) }), side: lam({ map: imSide ? tileTex(imSide) : planks(3, "#7d5636", "#4a2f1e") }), wood: lam({ map: imFrame ? tileTex(imFrame) : planks(8, "#8a5f3b", "#53351f") }), water: water.mat, trim: new MeshBasicMaterial({ vertexColors: true, color: "#ffe2a4", side: DoubleSide }) });
+    board = F.build({ floor: lam({ map: tileTex(imFloor) }), wall: lam({ map: tileTex(imWall) }), side: lam({ map: imSide ? tileTex(imSide) : planks(3, "#7d5636", "#4a2f1e") }), wood: lam({ map: imFrame ? tileTex(imFrame) : planks(8, "#8a5f3b", "#53351f") }), water: water.mat, wax: lam({ map: texOf(waxCanvas()) }), cloth: lam({ map: texOf(clothCanvas(false)) }), drape: lam({ map: texOf(clothCanvas(true)), transparent: true, alphaTest: 0.4 }), trim: new MeshBasicMaterial({ vertexColors: true, color: "#ffe2a4", side: DoubleSide }) });
     world.add(board); tint();
   }
   const tint = () => board.userData.tint(tag => { const [x, y] = tag.split(",").map(Number), k = bdLit(s, x, y) ? look.tone : DARK; return k; });
