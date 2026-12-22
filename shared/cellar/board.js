@@ -110,6 +110,7 @@ function bdHurt(s, u, n, why, ev) {
   if (u.gone || u.down || n <= 0) return 0;
   if (u.side === "us") {
     if (u.guard) { u.guard = false; ev.push({ t: "block", id: u.id }); return 0; }
+    if (!u.thumbed && bdUp(s).some(v => v !== u && v.pose === "thumb" && bdDist(u, v) === 1)) { u.thumbed = true; n -= bdB().fx.thumbGuard; } // 比讚：旁邊的隊友每回合第一下少痛
     if (u.gift === "steady" && !u.softed) { u.softed = true; n -= bdB().fx.steady; }
     if (u.pose === "sit" && !u.moved && s.mode === "turn") n -= bdB().fx.sit;
     if (n <= 0) { ev.push({ t: "block", id: u.id }); return 0; }
@@ -120,9 +121,11 @@ function bdHurt(s, u, n, why, ev) {
   return n;
 }
 // 推會讓牠少多少不安
+// 高低差太多就搆不到：往上最多一階；倒立的站得上幾階，就能從幾階高往下推
+const bdTooHigh = (s, u, f) => { const d = bdHigh(s, u.x, u.y) - bdHigh(s, f.x, f.y); return d < -1 || d > (u.pose === "climb" ? bdB().fx.climb : 1); };
 export function bdPushDmg(s, u, f, big = false) {
   const B = bdB(), d = BD_FOES[f.foe], tr = d.trait || {};
-  let n = u.pw + (u.gift === "heavy" ? B.fx.heavy : 0) + (MOOD_BEATS[u.mood] && MOOD_BEATS[u.mood] === f.mood ? B.moodBonus : 0) + (bdHigh(s, u.x, u.y) > bdHigh(s, f.x, f.y) ? B.highBonus : 0) + (f.wet ? 1 : 0) + (f.known ? B.knownBonus : 0) + (u.color === "warm" && bdByLamp(s, u) ? B.fx.warm : 0) + (s.rallyN || 0);
+  let n = u.pw + (u.gift === "heavy" ? B.fx.heavy : 0) + (MOOD_BEATS[u.mood] && MOOD_BEATS[u.mood] === f.mood ? B.moodBonus : 0) + (bdHigh(s, u.x, u.y) > bdHigh(s, f.x, f.y) ? B.highBonus * (u.pose === "climb" ? B.fx.climbPush : 1) : 0) + (f.wet ? 1 : 0) + (f.known ? B.knownBonus : 0) + (u.color === "warm" && bdByLamp(s, u) ? B.fx.warm : 0) + (s.rallyN || 0);
   const near = bdUp(s).filter(v => v !== u && bdDist(u, v) === 1); n += Math.min(B.thumbMax, near.filter(v => v.pose === "thumb").length * B.fx.thumb); if (u.pink) n += Math.max(0, ...bdUp(s).map(v => (v.hat && v.hat.pinkN) || 0));
   if (big) n *= 2;
   if (tr.kind === "shell" && !f.known && !f.wet) n = Math.ceil(n / 2);
@@ -238,10 +241,10 @@ export function bdAct(s, who, id, a) {
     t.held = f.id; t.since = s.round; ev.push({ t: "give", id: u.id, to: f.id, thing: t.id }); return yes();
   }
   if (a.k === "shove") {
-    if (turn && u.bumped) return no(W.used); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (bdDist(u, f) !== 1) return no(W.near); if (Math.abs(bdHigh(s, f.x, f.y) - bdHigh(s, u.x, u.y)) > 1) return no(W.high); if (!bdCanBump(u, f)) return no(W.heavy);
+    if (turn && u.bumped) return no(W.used); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (bdDist(u, f) !== 1) return no(W.near); if (bdTooHigh(s, u, f)) return no(W.high); if (!bdCanBump(u, f)) return no(W.heavy);
     bdAlarm(s, ev, true); u.bumped = true; ev.push({ t: "shove", id: u.id, to: f.id }); bdSlide(s, f, Math.sign(f.x - u.x), Math.sign(f.y - u.y), ev); return yes();
   }
-  if (a.k === "rally") { if (!(u.left.rally > 0)) return no(W.trick); if (!turn) return no(W.later); u.left.rally--; s.rallyN = Math.min(B.rallyMax * B.rallyStack, (s.rallyN || 0) + u.hat.rallyN); ev.push({ t: "trick", k: "rally", id: u.id, n: u.hat.rallyN }); return yes(); }
+  if (a.k === "rally") { if (!(u.left.rally > 0)) return no(W.trick); if (!turn) return no(W.later); u.left.rally--; s.rallyN = Math.min(B.rallyMax * B.rallyStack, (s.rallyN || 0) + u.hat.rallyN); if (B.fx.rallyRounds > 1) s.rallyHold = Math.min(B.rallyMax * B.rallyStack, (s.rallyHold || 0) + u.hat.rallyN); ev.push({ t: "trick", k: "rally", id: u.id, n: u.hat.rallyN }); return yes(); }
   if (a.k === "cap") { if (!(u.left.cap > 0)) return no(W.trick); if (!turn) return no(W.later); const v = f || u; if (v.side !== "us" || v.down || bdDist(u, v) > B.giveRange) return no(W.far3); if (v.guard) return no(W.guarded); u.left.cap--; v.guard = true; ev.push({ t: "trick", k: "cap", id: u.id, to: v.id }); return yes(); }
   if (turn && u.acted) return no(W.used);
   if (a.k === "item") { // 道具（決定 0208）：只有你能用，算做壹件事；逛的時候也能先佈置
@@ -258,10 +261,10 @@ export function bdAct(s, who, id, a) {
     if (!turn) return no(W.later); if (v.guard) return no(W.guarded); spend({ to: v.id }); v.guard = true; return yes();
   }
   if (a.k === "push" || a.k === "big") {
-    if (u.kind === "you") return no(W.pepe); if (a.k === "big" && !(u.left.tentacle > 0)) return no(W.trick); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (bdDist(u, f) !== 1) return no(W.near); if (Math.abs(bdHigh(s, f.x, f.y) - bdHigh(s, u.x, u.y)) > 1) return no(W.high);
+    if (u.kind === "you") return no(W.pepe); if (a.k === "big" && !(u.left.tentacle > 0)) return no(W.trick); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (bdDist(u, f) !== 1) return no(W.near); if (bdTooHigh(s, u, f)) return no(W.high);
     bdAlarm(s, ev, true); const n = bdPushDmg(s, u, f, a.k === "big"); f.thinned = true; u.acted = true; ev.push({ t: "push", id: u.id, to: f.id, big: a.k === "big" });
     if (a.k === "big") { u.left.tentacle--; if (u.hat.tentacleSan) bdSan(s, who, bdDie(s, 3), ev, "tentacle"); }
-    bdHurt(s, f, n, "push", ev); return yes();
+    bdHurt(s, f, n, "push", ev); if (a.k === "big" && B.fx.knock && !f.gone && !f.quiet && !s.over) bdSlide(s, f, Math.sign(f.x - u.x), Math.sign(f.y - u.y), ev); return yes(); // 大力推順便撞退一格，大的也退
   }
   if (a.k === "calm") {
     if (u.gift !== "calm") return no(W.calm); if (!turn) return no(W.later); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (bdDist(u, f) > B.calmRange) return no(W.far3); if (!f.intent && !f.mark) return no(W.still);
@@ -383,7 +386,7 @@ function bdFoeTurn(s, ev) {
   bdSettle(s, ev); if (s.over || s.settled) return;
   for (const p of s.players) { const n = bdUp(s).filter(u => u.owner === p.id && u.color !== "dark" && !bdLit(s, u.x, u.y)).length; if (n) bdSan(s, p.id, Math.min(B.darkMax, n * B.darkSan), ev, "dark"); if (s.over) return; }
   if (!bdUp(s).length) { bdFail(s, bdWay(s, "push"), s.players[0].id, ev, "down"); return; }
-  s.units.forEach(u => { u.moved = u.acted = u.bumped = u.softed = u.guard = u.cheered = false; }); s.rallyN = 0; s.players.forEach(p => { p.done = false; });
+  s.units.forEach(u => { u.moved = u.acted = u.bumped = u.softed = u.thumbed = u.guard = u.cheered = false; }); s.rallyN = s.rallyHold || 0; s.rallyHold = 0; s.players.forEach(p => { p.done = false; });
   s.round++; if (s.round > s.max) { s.round = s.max; bdFail(s, bdWay(s, "push"), s.players[0].id, ev, "away"); return; }
   bdPlan(s, ev);
 }
