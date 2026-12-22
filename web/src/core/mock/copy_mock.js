@@ -37,8 +37,6 @@ export function copyMock(FIX, mode, nope, d) {
   // 併帳基金（15.5）：我持有的 holds、基金小檔案的欄位、排隊中的單。舊的 follows 還留著（舊欄位照填，畫面優先讀 holds）
   const holds = follows.map((f, i) => ({ uid: f.uid, nick: f.nick, name: `主動式 ${f.nick} 避險基金`, short: `${f.nick} 基金`, risk: i === 0 ? 5 : 4, units: Math.round(f.eq / (i === 0 ? 133.5 : 95.35) * 100) / 100, nav: i === 0 ? 133.5 : 95.35, value: f.eq - (f.owe || 0), put: f.put, hwm: f.hwm, stop: f.stop, since: "2026-11-12", paid: f.paid, ret: f.ret,
     pend: i === 0 ? (mode === "rd" ? [{ no: 2, k: "red", units: 2200, t: 1, wait: ["tw", "us"] }] : [{ no: 1, k: "sub", amt: 300000, t: 1, wait: ["us"] }]) : [{ no: 1, k: "red", units: 2900, t: 1, wait: ["tw"], auto: true }] })); // 老K 關掉了基金：自動排贖回
-  const inCopy = (myLead ? myLead.eq : 0) + follows.reduce((n, x) => n + x.eq, 0); // 淨值要算撥進跟單的錢
-  Object.assign(hallRes.bankHall, { copy: inCopy, net: hallRes.bankHall.net + inCopy });
   // 館方基金（12-10，shared/bank/house_fund.js 的 casMfView 形狀）：none 就是都沒買
   const mfF = (id, name, kind, desc, mk, nav, prev, hold) => ({ id, name, kind, desc, mk, mkName: mk === "tw" ? "台股" : "美股", ids: (NUM.casino.mf.funds.find(f => f.id === id) || { ids: [] }).ids, nav, prev, chg: Math.round((nav / prev - 1) * 1e4) / 1e4, open: mk === "us", hold });
   const mf = { on: true, q: none ? [] : [{ no: 3, f: "defense", k: "sub", amt: 200000, u: 0, t: 1 }], due: none ? [] : [{ amt: 150000, d: "2026-12-10" }],
@@ -48,6 +46,9 @@ export function copyMock(FIX, mode, nope, d) {
       mfF("defense", "博物館防禦收益基金", "穩健型", "配置台股的電廠、變壓、藥房、鋼條，跌得比較少，但還是會跌", "tw", 100.6, 100.4, null)],
     cfg: { inPct: 0.2, outPct: 0, minAmt: 10000, cap: 500000000, rule: "館方基金照持股的價算淨值；持股的市場開著才成交，收盤時下的單排到下次開盤。申購收 0.2%，贖回不收費，贖回的錢下壹個遊戲日 05:00 入帳。" } };
   mf.total = mf.funds.reduce((n, f) => n + (f.hold ? f.hold.value : 0), 0);
+  // 投資首頁的「基金」和淨值（決定 0214）：自己那份、持有的、館方、做高放空，加上等成交、還沒入帳的（基金頁的總值不含最後這兩樣）
+  const lvs = gone ? 51500 : none ? 0 : 580700 + 100000, inCopy = (myLead ? myLead.ownValue : 0) + holds.reduce((n, x) => n + x.value + x.pend.reduce((a, p) => a + (p.k === "sub" ? p.amt : 0), 0), 0) + mf.total + mf.due.reduce((n, x) => n + x.amt, 0) + lvs;
+  Object.assign(hallRes.bankHall, { copy: inCopy, net: hallRes.bankHall.net + inCopy });
   return Object.assign(hallRes, { mf, leads: leads.filter(x => none || x.uid !== "u-kk").map(nameIt), me: "mock-me", myFollowers: none ? 0 : 4, leadStocks: none ? null : S,
     copy: { earn: none ? 0 : 42800, lead: myLead, follows, holds,
       lv: gone ? [{ uid: "u-gone", nick: "阿離", short: "阿離 基金", nav: 101.5, pos: [{ no: 1, side: "long", lev: 2, margin: 50000, entry: 100, value: 51500, pnl: 1500, liqNav: 65, closing: true }], pend: [{ no: 2, k: "close", side: "long", lev: 2, margin: 0, pid: 1, t: 0, wait: ["us"], auto: true }] }] : none || !holds.length ? [] : [{ uid: holds[0].uid, nick: holds[0].nick, short: holds[0].short, nav: 133.5,

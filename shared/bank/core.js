@@ -18,7 +18,8 @@ import { casFill, casNum } from "../casino/core.js";
 import { casLoanView } from "../casino/wallet.js";
 import { casBondHeld, casBondView } from "./bond.js";
 import { casStockValue, casStockViewAll } from "../stock/out.js";
-import { casCopyWorth } from "../casino/copy.js";
+import { casCopyShift, casCopyWorth } from "../casino/copy.js";
+import { casMfWorth } from "./house_fund.js";
 import { casNpcToday } from "../npc/spend.js";
 import { casInvestPubView } from "./invest.js";
 import { casDebtView } from "./debt.js";
@@ -144,7 +145,7 @@ export function casBankHall(w, day, house, t, stale, dayData) {
   const stocks = house ? casStockViewAll(w, house, day, t, stale) : null;
   const owe = loan.list.reduce((s, x) => s + x.owe, 0);
   const held = save.save + save.terms.reduce((s, x) => s + x.amt, 0) + casBondHeld(w) + (bonds ? bonds.iou : 0) + (house ? casStockValue(w, house) : 0);
-  const copy = house ? casCopyWorth(w, house) : 0; // 帶單帳戶、跟單帳戶（決定 0169）：撥進去的錢還是自己的，淨值要算
+  const copy = house ? casCopyWorth(w, house) + casMfWorth(w, house) : 0; // 畫面的「基金」：自己管的、持有館友的、館方的、做高放空（決定 0169、0214）
   const extra = cbkExtra(w, house);
   return Object.assign(extra, { debt: casDebtView(w, t), advisor: casAdvisorPlan(w, house, day, t), cash: w.chips, save, loan, bonds, stocks, econ: house ? casBankEcon(house) : null, today: house ? casNpcToday(house.npcLive, day) : null, houseInv: house ? casInvestPubView(house) : null, live: house ? casBooksLive(house) : null, world: casWorldNews(dayData, day, OUT_STOCKS), copy, net: house ? casNetWorth(w, house) : w.chips + held + extra.lockedChips + extra.levMargin - owe });
 }
@@ -184,8 +185,11 @@ export function casNetWorth(w, house) {
   if (!w || !house) return 0;
   const owe = w.loan && Array.isArray(w.loan.list) ? w.loan.list.reduce((s, x) => s + N(x && x.owe), 0) : 0;
   const x = cbkExtra(w, house), stock = casStockValue(w, house); // stock 已經含股票掛單鎖住的籌碼；cbkFxa 已經含美金槓桿保證金和換匯排隊鎖住的籌碼。下面不要重算
-  return N(w.chips) + casCopyWorth(w, house) + casBankHeld(w) + casBondHeld(w) + N(w.bond && w.bond.iou) + stock + N(w.fx && w.fx.hold) + N(w.gs && w.gs.hold) + N(w.auc && w.auc.hold) + x.levMargin + x.gsValue + cbkFxa(w, house) - owe;
+  return N(w.chips) + casCopyWorth(w, house) + casMfWorth(w, house) + casBankHeld(w) + casBondHeld(w) + N(w.bond && w.bond.iou) + stock + N(w.fx && w.fx.hold) + N(w.gs && w.gs.hold) + N(w.auc && w.auc.hold) + x.levMargin + x.gsValue + cbkFxa(w, house) - owe;
 }
+// 算法改了（決定 0214）：這個人的淨值跟舊算法差多少。總值走勢換算法那壹次用（net_hist.js）。池子水位關著（決定 0161），再打開時每個人的起點 base 要照新算法重設
+export const casNetShift = (w, house) => (w && house ? casMfWorth(w, house) + casCopyShift(w, house) : 0);
+export const CAS_NET_V = 2; // 淨值算法的版本：再改就加 1，上面那個差也要跟著換
 const plRound = v => Math.round(v * 10000) / 10000;
 // 收到資助的人壹進來：莊家文件 house.pool 還沒有就建（起點 base ＝ 這一刻的淨值，水位在 start）。回傳有沒有新建
 // 決定 0143：水位看好幾個人合計賺的（house.pool.who ＝ { uid: { base 上壹次日報的淨值, e 累計賺的 } }）；第壹位建池子，之後收到資助的人壹進來加進 who（起點是那一刻的淨值，收到的款已經在裡面）
