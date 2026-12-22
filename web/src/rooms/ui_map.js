@@ -76,7 +76,7 @@ export function worldMap() {
   const list = () => h("section", { class: "map-all" }, h("h4", null, "全部的地方"), h("div", { class: "map-grid" }, spots.map(s => h("button", { type: "button", class: "map-row" + (s.lit ? "" : " dim") + (sel === s.id ? " on" : ""), onClick: () => pick(s.id, true) }, pic(iconOf(s)), h("span", null, nameOf(s))))));
   function body() {
     const s = spots.find(x => x.id === sel), clip = sel === "clip";
-    if (!s && !clip) return [h("h3", { class: "map-t" }, recent.some(isNew) ? "有變的地方" : "最近變的"), all.length ? h("div", { class: "map-recent" }, recent.map(chip)) : h("p", { class: "map-hint" }, "地圖上還沒有任何標記。有消息的時候，會一個一個浮出來。"), list()];
+    if (!s && !clip) return [h("h3", { class: "map-t" }, recent.some(isNew) ? "有變的地方" : "最近變的"), all.length ? h("div", { class: "map-recent" }, recent.map(chip)) : h("p", { class: "map-hint" }, "地圖上還沒有任何標記。有消息的時候，會壹個壹個浮出來。"), list()];
     const close = h("button", { type: "button", class: "map-x", "aria-label": "收起來", onClick: () => pick(null) }, "✕"), more = h("button", { type: "button", class: "map-more", "aria-expanded": String(open), onClick: () => { open = !open; draw(); } }, open ? "收起來" : "看更多");
     const head = h("div", { class: "map-h" }, pic(clip ? IMG("stamp-header") : iconOf(s)), h("h3", null, clip ? "夾頁" : s.lit ? s.name : "看不清"), more, close);
     return [head, h("p", { class: "map-brief" }, clip ? `夾在地圖邊邊的 ${clips.length} 張紙。` : s.lit ? s.line : "這裡有東西，你還沒有線索。"),
