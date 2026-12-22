@@ -14,6 +14,8 @@ import { BD_FOES } from "./board_foes.js";
 import { SCENE_MAPS } from "./scene_maps.js";
 import { bdBlocked, bdHigh, bdLit, bdNew, bdReach, bdTile } from "./board.js";
 
+// 地圖上的東西用哪張圖（put 的 art；沒寫就是壹張紙）。路徑在 web/public/ 底下，都是現成的素材
+export const SCENE_ART = { note: "cellar/notice.webp", tag: "cellar/tag.webp", key: "cellar/key.webp", lantern: "cellar/lantern.webp", scroll: "cellar/scroll.webp", medal: "cellar/medallion.webp", door: "cellar/door-open.webp", shut: "cellar/door-locked.webp", stand: "cellar/ped-normal.webp", broken: "cellar/ped-broken.webp" };
 export const SCENE_THEN = ["stairs", "follow", "san", "dark", "shut"];
 export const SCENE_LIMIT = { line: 30, must: 50, total: 600, mustFull: 4, reads: 2, places: 3, spots: 8 }; // spots：樓梯口附近要站得下幾個（四個人、每人帶壹隻）
 const SC_BAD = /倒下|打倒|打死|流血|死掉|模型|[Pp]epe|蛙|一/; // 給玩家看的字：不寫打倒（劇情定的）；用「壹」
@@ -29,7 +31,7 @@ export function scOpen(sc, o = {}) {
   return bdNew({ id: sc.id, floor: b.floor, map: b.map, high: b.high || undefined, lamps: b.lamps, start: b.start, goalAt: sc.goalAt || null, rounds: sc.rounds,
     ways: (sc.ways || []).map(w => ({ kind: w.kind, to: w.to, need: w.need, skill: w.skill, mod: w.mod, then: w.then, hide: !!w.hide, ok: !!w.ok, no: !!w.no, okMark: w.okMark, noMark: w.noMark })),
     foes: foes.map(f => ({ id: f.id, foe: f.foe, hard: f.hard || 1, x: f.at[0], y: f.at[1], name: f.name, mood: f.mood, hot: f.hot, extra: f.extra })),
-    things: things.map(t => ({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null })),
+    things: things.map(t => ({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", art: t.art || null, take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null })),
     players: o.players || [], crew: o.crew || [], seed: o.seed || hashStr(`scene:${sc.id}`) });
 }
 // 以前留下的記號看到什麼：第壹條對得上的；都對不上就是最後那條（沒有記號的）
@@ -59,6 +61,7 @@ export function scCheck(sc) {
   // 樓梯口站得下嗎、壹進去會不會就貼著牠
   { const near = [...ok].map(k => k.split(",").map(Number)).filter(p => Math.abs(p[0] - b.start[0]) + Math.abs(p[1] - b.start[1]) <= 4); if (near.length < L.spots) bad.push(`樓梯口附近只站得下 ${near.length} 個，至少要 ${L.spots} 個`);
     else { const t = scOpen(Object.assign({}, sc, { put: things }), { players: [{ id: "x", san: 50, skills: {} }], crew: [1, 2, 3].map(() => ({ owner: "x", kind: "pepe", left: {}, hat: {}, hp: 1, hpMax: 1, mv: 1, pw: 1 })), seed: 1 }); foes.forEach(f => { if (t.units.some(u => Math.abs(u.x - f.at[0]) + Math.abs(u.y - f.at[1]) <= (f.hot ? B.near : 1))) bad.push(`「${f.id}」壹開始就貼著隊伍，放遠壹點`); }); } }
+  things.filter(t => t.art && !SCENE_ART[t.art]).forEach(t => bad.push(`「${t.id}」的 art 沒有「${t.art}」（可以用：${Object.keys(SCENE_ART).join("、")}）`));
   // 過法
   const big = foes.filter(f => !f.extra);
   if (big.length) {

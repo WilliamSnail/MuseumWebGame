@@ -4,8 +4,9 @@
 //    play(ev, s)   照順序演完才回來（數字、橫幅交給 on.pop、on.banner、on.san）
 //    dice(roll)    真的滾兩顆十面骰（十位、個位），停下來那面就是規則擲出來的數字
 // ================================================================
-import { AmbientLight, BufferAttribute, BufferGeometry, DirectionalLight, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, Points, PointsMaterial, Quaternion, Scene, Vector3 } from "three";
-import { canvasOf, easeOut, freeAll, linear, loadImg, seeded, texOf } from "./gl_kit.js";
+import { AmbientLight, BufferAttribute, BufferGeometry, DirectionalLight, DoubleSide, EdgesGeometry, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, Points, PointsMaterial, Quaternion, Scene, Vector3 } from "three";
+import { bdTile } from "../../../../shared/cellar/board.js";
+import { canvasOf, dotTex, easeOut, freeAll, linear, loadImg, seeded, texOf } from "./gl_kit.js";
 
 // 現成的特效圖：幾格、多大、演幾秒、離地多高
 const SHEETS = {
@@ -26,9 +27,10 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
   // 壹把碎片：灰塵、水花、紙屑
   function burst(pos, { n = 16, color = "#d9c49a", speed = 2, up = 2.4, size = 0.13, sec = 0.6 } = {}) {
     const p = new Float32Array(n * 3), v = []; for (let i = 0; i < n; i++) { const a = rnd() * 6.28, r = (0.35 + rnd() * 0.65) * speed; v.push([Math.cos(a) * r, up * (0.5 + rnd() * 0.6), Math.sin(a) * r * 0.8]); p.set([pos.x, pos.y + 0.12, pos.z], i * 3); }
-    const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(p, 3)); const m = new Points(g, new PointsMaterial({ color, size: size * (st.h / 8), sizeAttenuation: false, transparent: true, depthWrite: false })); m.frustumCulled = false; m.renderOrder = 8; view.props.add(m);
+    const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(p, 3)); const m = new Points(g, new PointsMaterial({ map: dotTex(), color, size: size * (st.h / 8), sizeAttenuation: false, transparent: true, depthWrite: false })); m.frustumCulled = false; m.renderOrder = 8; view.props.add(m);
     return st.run(sec, (e, t) => { for (let i = 0; i < n; i++) { const T = t * sec; p[i * 3] = pos.x + v[i][0] * T; p[i * 3 + 1] = Math.max(pos.y + 0.03, pos.y + 0.12 + v[i][1] * T - 6 * T * T); p[i * 3 + 2] = pos.z + v[i][2] * T; } g.attributes.position.needsUpdate = true; m.material.opacity = 1 - t * t; }, linear).then(() => freeAll(m));
   }
+  const ring = (p, big = 0.5) => { if (view.water) { view.water.drop(p.x, p.z, big); st.run(1.1, (x, t) => view.water.age(t), linear); } }; // 水面的漣漪
   const piece = id => view.pieces.get(id), body = id => piece(id) && piece(id).userData.body, posOf = id => (piece(id) ? piece(id).position.clone() : new Vector3());
   const slide = async (id, to, sec, arc = 0.22) => { const g = piece(id); if (!g) return; const a = g.position.clone(), lead = g.userData.id.startsWith("you"); await st.run(sec, (e, t) => { g.position.lerpVectors(a, to, e); g.position.y = a.y + (to.y - a.y) * (to.y > a.y ? Math.min(1, t * 1.7) : t * t) + hop(t) * arc; if (lead) view.light(); }, easeOut); g.position.copy(to); };
   const lunge = (id, dx, dz, n = 0.34, sec = 0.2) => { const b = body(id); return b ? st.run(sec, (e, t) => { b.position.x = dx * n * hop(t); b.position.z = dz * n * hop(t); b.rotation.z = -dx * 0.18 * hop(t); }, linear) : null; };
@@ -39,13 +41,13 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
   async function play(ev, s) {
     view.set(s); const later = []; let n = 0; const nm = id => (s.units.find(u => u.id === id) || {}).name || "";
     for (const e of ev) {
-      if (n++ > 60) break; const g = e.id && piece(e.id);
-      if (e.t === "move" && g) { on.snd && on.snd("step"); await slide(e.id, view.spot(e.x, e.y), Math.min(0.42, 0.16 + g.position.distanceTo(view.spot(e.x, e.y)) * 0.06)); }
+      if (st.wake) st.wake(); if (n++ > 60) break; const g = e.id && piece(e.id);
+      if (e.t === "move" && g) { on.snd && on.snd("step"); await slide(e.id, view.spot(e.x, e.y), Math.min(0.42, 0.16 + g.position.distanceTo(view.spot(e.x, e.y)) * 0.06)); if (bdTile(s, e.x, e.y) === "~") { on.snd && on.snd("wade"); later.push(burst(posOf(e.id), { n: 9, color: "#bfeaf7", up: 1.7, speed: 0.9, size: 0.09, sec: 0.45 })); ring(posOf(e.id), 0.55); } }
       else if (e.t === "mode" && e.mode === "turn") { on.banner && on.banner(e.byUs ? "先動手，牠還沒反應過來" : "牠發現你們了", "turn"); view.shake(0.06, 0.3); await HOLD(520); }
       else if (e.t === "push" || e.t === "shove") { const [dx, dz] = dir(e.id, e.to); on.snd && on.snd(e.t); later.push(lunge(e.id, dx, dz, e.big ? 0.55 : 0.38, 0.24)); await HOLD(95); later.push(sheet("push", posOf(e.to), e.big ? 1.35 : 1)); if (e.t === "shove") later.push(burst(posOf(e.to), { n: 10 })); }
       else if (e.t === "slide" && g) await slide(e.id, view.spot(e.x, e.y), 0.24, 0.05);
       else if (e.t === "fall") { later.push(burst(posOf(e.id), { n: 20 }), view.shake(0.1, 0.3)); on.snd && on.snd("fall"); }
-      else if (e.t === "wet" && g) { on.snd && on.snd("wet"); later.push(burst(posOf(e.id), { n: 26, color: "#bfeaf7", up: 3.4, speed: 1.6, size: 0.12, sec: 0.7 })); g.userData.pic.material.color.set("#9fc4e6"); await HOLD(140); }
+      else if (e.t === "wet" && g) { on.snd && on.snd("wet"); later.push(burst(posOf(e.id), { n: 26, color: "#bfeaf7", up: 3.4, speed: 1.6, size: 0.12, sec: 0.7 })); g.userData.pic.material.color.set("#9fc4e6"); ring(posOf(e.id), 1); await HOLD(140); }
       else if (e.t === "hurt") { const us = (s.units.find(u => u.id === e.id) || {}).side === "us"; on.snd && on.snd(us ? "ouch" : "hit"); pop(e.id, "−" + e.n, us ? "us" : "foe"); later.push(flinch(e.id, us ? "#ff6a55" : "#ffe3a0")); if (us) view.shake(0.07, 0.24); await HOLD(210); }
       else if (e.t === "block") { on.snd && on.snd("block"); pop(e.id, "擋住了", "good"); later.push(sheet("guard", posOf(e.id))); await HOLD(180); }
       else if (e.t === "squat") { pop(e.id, "撐住了", "good"); await HOLD(180); }
@@ -58,8 +60,8 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "cheer") { on.snd && on.snd("cheer"); later.push(lunge(e.id, 0, -1, 0.12, 0.3)); await sheet("brave", posOf(e.to)); pop(e.to, "再來壹次", "good"); }
       else if (e.t === "trick") { on.snd && on.snd(e.k === "cap" ? "block" : "cheer"); if (e.k === "rally") { on.banner && on.banner(`全隊鼓勁：這回合推多 ${e.n}`, "good"); await sheet("brave", posOf(e.id), 1.3); } else { pop(e.to || e.id, "擋著了", "good"); await sheet("guard", posOf(e.to || e.id)); } }
       else if (e.t === "san") { on.snd && on.snd("san"); on.san && on.san(e); const y = s.units.find(u => u.kind === "you" && u.owner === e.who); if (y) { later.push(sheet("san", posOf(y.id))); pop(y.id, "理智 −" + e.n, "san"); } later.push(st.run(0.5, (x, t) => view.dimTo(1 - 0.45 * hop(t)), linear).then(() => { view.dimTo(1); view.light(); })); await HOLD(260); }
-      else if (e.t === "hit") { view.face && view.face(e.id, 1); on.snd && on.snd("swing"); const c = e.cells[0] || [0, 0], f = posOf(e.id), t = view.spot(c[0], c[1]), l = Math.hypot(t.x - f.x, t.z - f.z) || 1; await lunge(e.id, (t.x - f.x) / l, (t.z - f.z) / l, 0.5, 0.26); view.shake(0.05, 0.2); await HOLD(60); }
-      else if (e.t === "spawn") { view.sync(); const m = piece(e.id); if (m) { on.snd && on.snd("spawn"); later.push(burst(m.position, { n: 14 })); await st.run(0.34, x => m.scale.setScalar(0.2 + 0.8 * x)); m.scale.setScalar(1); pop(e.id, "又多了壹個", "foe"); } }
+      else if (e.t === "hit") { on.snd && on.snd("swing"); const c = e.cells[0] || [0, 0], f = posOf(e.id), t = view.spot(c[0], c[1]), l = Math.hypot(t.x - f.x, t.z - f.z) || 1; await lunge(e.id, (t.x - f.x) / l, (t.z - f.z) / l, 0.5, 0.26); view.shake(0.05, 0.2); await HOLD(60); }
+      else if (e.t === "spawn") { const m = view.add(s.units.find(u => u.id === e.id)); m.position.copy(view.spot(e.x, e.y)); if (m) { on.snd && on.snd("spawn"); later.push(burst(m.position, { n: 14 })); await st.run(0.34, x => m.scale.setScalar(0.2 + 0.8 * x)); m.scale.setScalar(1); pop(e.id, "又多了壹個", "foe"); } }
       else if (e.t === "grow") { pop(e.id, "更不安了 ＋" + e.n, "foe"); await sheet("grow", posOf(e.id)); }
       else if (e.t === "steal") { on.banner && on.banner(`${nm(e.from)}的招被拿走壹次`, "bad"); await HOLD(320); }
       else if (e.t === "mark") { pop(e.to, "被記了壹筆", "san"); later.push(sheet("stamp", posOf(e.to), 0.8)); await HOLD(320); }
@@ -71,7 +73,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "dark") { on.banner && on.banner("燈暗了壹點", "bad"); await st.run(0.5, x => view.dimTo(1 - 0.35 * x)); view.light(); }
       else if (e.t === "roll") { if (on.roll) await on.roll(e); }
     }
-    await Promise.all(later.filter(Boolean)); view.sync();
+    await Promise.all(later.filter(Boolean)); if (view.unface) view.unface(); view.sync();
   }
 
   // ---------- 骰子 ----------
@@ -79,8 +81,8 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
   function diceKit() {
     if (D) return D; const sc = new Scene(), cam = new OrthographicCamera(-3, 3, 3, -3, 0.1, 30); cam.position.set(0, 0, 10); sc.add(new AmbientLight("#ffffff", 1.5)); const l = new DirectionalLight("#ffe7c0", 2.4); l.position.set(-3, 5, 8); sc.add(l);
     const veil = new Mesh(plane, new MeshBasicMaterial({ color: "#07050a", transparent: true, opacity: 0, depthWrite: false })); veil.position.z = -5; veil.scale.set(60, 60, 1); sc.add(veil);
-    const atlas = (tens, c1, c2) => texOf(canvasOf(640, 256, g => { for (let i = 0; i < 10; i++) { const x = (i % 5) * 128, y = Math.floor(i / 5) * 128; g.fillStyle = i % 2 ? c1 : c2; g.fillRect(x, y, 128, 128); g.fillStyle = "#ffe9b8"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `bold ${tens ? 48 : 62}px Georgia, serif`; g.fillText(tens ? i + "0" : String(i), x + 64, y + 68); if (!tens && (i === 6 || i === 9)) g.fillRect(x + 46, y + 100, 36, 5); } }));
-    const make = (tens, c1, c2) => { const o = d10(); const m = new Mesh(o.geo, new MeshLambertMaterial({ map: atlas(tens, c1, c2) })); m.userData.faces = o.faces; sc.add(m); return m; };
+    const atlas = (tens, c1, c2) => texOf(canvasOf(640, 256, g => { for (let i = 0; i < 10; i++) { const x = (i % 5) * 128, y = Math.floor(i / 5) * 128; g.fillStyle = i % 2 ? c1 : c2; g.fillRect(x, y, 128, 128); g.fillStyle = "#fff3d2"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `bold ${tens ? 33 : 44}px Georgia, serif`; g.fillText(tens ? i + "0" : String(i), x + 64, y + 70); if (!tens && (i === 6 || i === 9)) g.fillRect(x + 52, y + 91, 24, 4); } }));
+    const make = (tens, c1, c2) => { const o = d10(); const m = new Mesh(o.geo, new MeshLambertMaterial({ map: atlas(tens, c1, c2) })); m.userData.faces = o.faces; m.add(new LineSegments(o.edges, new LineBasicMaterial({ color: "#f0cf8a" }))); sc.add(m); return m; };
     D = { sc, cam, veil, a: make(true, "#4b2a63", "#5d3679"), b: make(false, "#7a2d2d", "#913a36") }; return D;
   }
   // 停下來時那壹面正對鏡頭、字是正的
@@ -107,5 +109,5 @@ function d10() {
     for (let t of [[T, a, m], [T, m, b]]) { const N = t[1].clone().sub(t[0]).cross(t[2].clone().sub(t[0])); if (N.dot(n) < 0) t = [t[0], t[2], t[1]]; t.forEach(p => { pos.push(p.x, p.y, p.z); uv.push(...uvOf(p)); }); }
     faces.push({ n, up });
   }
-  const geo = new BufferGeometry(); geo.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); geo.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); geo.computeVertexNormals(); return { geo, faces };
+  const geo = new BufferGeometry(); geo.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); geo.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); geo.computeVertexNormals(); return { geo, faces, edges: new EdgesGeometry(geo, 12) };
 }

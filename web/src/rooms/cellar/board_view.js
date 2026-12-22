@@ -6,9 +6,10 @@
 //    pick(x, y)   點到什麼：先看點到哪壹格（走得到的空格優先），再看立牌
 //  鏡頭固定不轉。壹個方向的影子只有「你」那盞燈（壹盞會投影子的燈）。
 // ================================================================
-import { AmbientLight, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PointLight, Scene, SpotLight, Vector3 } from "three";
+import { AmbientLight, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PointLight, Points, PointsMaterial, Scene, SpotLight, Vector3 } from "three";
 import { bdBlocked, bdDanger, bdHigh, bdLit, bdReach, bdTile } from "../../../../shared/cellar/board.js";
-import { easeIn, freeAll, hop, linear, loadImg, makeDecals, makeFaces, planks, plane, stage, standee, texOf, tileTex } from "./gl_kit.js";
+import { dotTex, easeIn, freeAll, hop, linear, loadImg, makeDecals, makeFaces, planks, plane, seeded, stage, standee, texOf, tileTex } from "./gl_kit.js";
+import { makeWater } from "./board_water.js";
 import { makeFx } from "./board_fx.js";
 
 export const LV = 0.6; // 高壹階有多高
@@ -46,7 +47,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
   sun.position.set(-4, 9, 6); you.castShadow = true; you.shadow.mapSize.set(1024, 1024); you.shadow.bias = -0.002; you.shadow.normalBias = 0.03; you.shadow.camera.near = 0.5; you.shadow.camera.far = 12; scene.add(amb, sun, you, you.target, glow);
 
   // ---------- 地圖 ----------
-  let board = null;
+  let board = null; const water = makeWater();
   function build() {
     if (board) freeAll(board);
     const F = makeFaces(), third = (x, y) => { const u = x / 3, v = 1 - y / 3, k = 1 / 3; return [[u, v - k], [u + k, v - k], [u + k, v], [u, v]]; }, g = 0.485, B = -0.95;
@@ -56,7 +57,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const t = bdTile(s, x, y), tag = x + "," + y, h = topOf(x, y), hi = bdHigh(s, x, y);
       if (t === "#") { flat("wall", x, y, WALL, third(x, y), null, 0.55, 0.5); const b = y + 1 >= H ? B : topOf(x, y + 1); if (!(y + 1 < H && bdTile(s, x, y + 1) === "#")) front("wall", x, y, b, WALL, null, 0.9); continue; }
-      if (t === "~") { flat("water", x, y, h, unit, tag, 1, 0.5); F.quad("side", [[wx(x) - 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h + DIP, wz(y) - 0.5], [wx(x) - 0.5, h + DIP, wz(y) - 0.5]], [0, 0, 1], unit, tag, 0.6); continue; }
+      if (t === "~") { flat("water", x, y, h, [[x, -y - 1], [x + 1, -y - 1], [x + 1, -y], [x, -y]], tag, 1, 0.5); F.quad("side", [[wx(x) - 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h + DIP, wz(y) - 0.5], [wx(x) - 0.5, h + DIP, wz(y) - 0.5]], [0, 0, 1], unit, tag, 0.6); continue; }
       flat("floor", x, y, h, third(x, y), tag, hi === 2 ? 1.22 : hi ? 1.1 : (x + y) % 2 ? 0.93 : 1);
       const b = bottom(x, y); if (b < h) front("side", x, y, b, h, tag, 0.85);
       if (hi && b < h) F.quad("trim", [[wx(x) - g, h - 0.045, wz(y) + g + 0.012], [wx(x) + g, h - 0.045, wz(y) + g + 0.012], [wx(x) + g, h + 0.012, wz(y) + g - 0.02], [wx(x) - g, h + 0.012, wz(y) + g - 0.02]], [0, 0.6, 0.8], unit, tag, 1); // 高處的亮邊
@@ -67,8 +68,8 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
     const slab = (a, b, c, d, y) => F.quad("wood", [[a, y, d], [b, y, d], [b, y, c], [a, y, c]], [0, 1, 0], [[a / 2, d / 2], [b / 2, d / 2], [b / 2, c / 2], [a / 2, c / 2]], null, 1.05);
     slab(xl - rim, xl, zb - rim, zf + rim, up1); slab(xr, xr + rim, zb - rim, zf + rim, up1); slab(xl - rim, xr + rim, zb - rim, zb, 1.55); slab(xl - rim, xr + rim, zf, zf + rim * 0.7, up1 - 0.36);
     F.quad("wood", [[xl - rim, B - 0.5, zf + rim * 0.7], [xr + rim, B - 0.5, zf + rim * 0.7], [xr + rim, up1 - 0.36, zf + rim * 0.7], [xl - rim, up1 - 0.36, zf + rim * 0.7]], [0, 0, 1], [[0, 0], [4, 0], [4, 0.6], [0, 0.6]], null, 0.75);
-    const lam = (o, k = {}) => new MeshLambertMaterial(Object.assign({ vertexColors: true, side: DoubleSide }, o, k)), waterTex = texOf(waterCanvas());
-    board = F.build({ floor: lam({ map: tileTex(imFloor) }), wall: lam({ map: tileTex(imWall) }), side: lam({ map: planks(3, "#7d5636", "#4a2f1e") }), wood: lam({ map: planks(8, "#8a5f3b", "#53351f") }), water: lam({ map: waterTex, emissive: new Color("#1f5a74"), emissiveIntensity: 0.55 }), trim: new MeshBasicMaterial({ vertexColors: true, color: "#ffe2a4", side: DoubleSide }) });
+    const lam = (o, k = {}) => new MeshLambertMaterial(Object.assign({ vertexColors: true, side: DoubleSide }, o, k));
+    board = F.build({ floor: lam({ map: tileTex(imFloor) }), wall: lam({ map: tileTex(imWall) }), side: lam({ map: planks(3, "#7d5636", "#4a2f1e") }), wood: lam({ map: planks(8, "#8a5f3b", "#53351f") }), water: water.mat, trim: new MeshBasicMaterial({ vertexColors: true, color: "#ffe2a4", side: DoubleSide }) });
     world.add(board); tint();
   }
   const tint = () => board.userData.tint(tag => { const [x, y] = tag.split(",").map(Number), k = bdLit(s, x, y) ? look.tone : DARK; return k; });
@@ -128,7 +129,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
   const shake = new Vector3(); let zoom = 1, zoomAt = new Vector3();
   function fit(w, h) {
     sized = [w, h]; const a = w / h, need = W + 0.42, tall = 8.1, vw = Math.max(need, tall * a), k = vw / 2 / zoom; cam.left = -k; cam.right = k; cam.top = k / a; cam.bottom = -k / a;
-    const c = zoomAt.clone().multiplyScalar(1 - 1 / zoom); cam.position.set(c.x + shake.x, 13 + c.y + shake.y, 11.5 + c.z); cam.lookAt(c.x + shake.x, c.y + shake.y, c.z - 0.16); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const c = zoomAt.clone().multiplyScalar(1 - 1 / zoom); cam.position.set(c.x + shake.x, 13 + c.y + shake.y, 11.16 + c.z); cam.lookAt(c.x + shake.x, c.y + shake.y, c.z - 0.5); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
   const at = (x, y, dy = 0, free = null) => { const r = st.canvas.getBoundingClientRect(), v = (free || spot(x, y, dy)).clone(); if (free) v.y += dy; v.project(cam); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
   // 點到誰：格子優先（高的、前面的先），不在格子上才看立牌的身體，最後才找最近的
@@ -146,18 +147,24 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
   }
 
   build(); buildLamps();
+  // 空氣裡的灰塵：燈照得到的地方才看得見
+  const N = 34, dust = new Points(new BufferGeometry(), new PointsMaterial({ map: dotTex(), color: "#ffe2b0", size: 3, sizeAttenuation: false, transparent: true, opacity: 0.42, depthWrite: false })), dr = seeded(floor * 31), motes = Array.from({ length: N }, () => [dr() * 5 - 2.5, 0.3 + dr() * 1.7, dr() * 4.4 - 2.2, dr() * 6.28, 0.5 + dr()]); dust.geometry.setAttribute("position", new BufferAttribute(new Float32Array(N * 3), 3)); dust.frustumCulled = false; scene.add(dust);
+  const flames = lampGroup.children.filter(o => o.isPointLight);
+  // 有人在玩的時候：水在流、燈火輕輕晃、灰塵飄、怪物微微喘氣。k 快停時降到 0，回到原來的樣子
+  st.live((t, k) => {
+    water.time(t); const f = 1 + k * (Math.sin(t * 7.3) * 0.035 + Math.sin(t * 12.7) * 0.025); glow.intensity = 7 * f * Math.max(0.35, 1 + (s.dim || 0) * 0.3); flames.forEach((p, i) => { p.intensity = 8 * (1 + k * Math.sin(t * 6.1 + i * 2) * 0.07); });
+    const p = dust.geometry.attributes.position, c = you.target.position; motes.forEach((m, i) => p.setXYZ(i, c.x + m[0] + Math.sin(t * 0.35 * m[4] + m[3]) * 0.4, c.y + 0.1 + ((m[1] + t * 0.05 * m[4]) % 1.9), c.z + m[2] + Math.cos(t * 0.3 * m[4] + m[3]) * 0.3)); p.needsUpdate = true;
+    for (const u of s.units) { const g = pieces.get(u.id); if (g && u.side === "foe" && !u.quiet && !u.gone) g.userData.pic.scale.set(g.userData.k * (1 - k * 0.012 * Math.sin(t * 2.6 + u.x)), g.userData.k * (1 + k * 0.022 * Math.sin(t * 2.6 + u.x)), 1); }
+  });
   const view = { draw(ren) { ren.render(scene, cam); if (view.over) view.over(ren); }, over: null, scene, cam, props, pieces, spot, wx, wz, topOf, at, pick, sync, light, drawMarks, look,
+    hush() { marks.clear(); st.kick(); }, add(u) { if (!pieces.has(u.id)) pieces.set(u.id, makePiece(u)); return pieces.get(u.id); },
     get s() { return s; }, set(next) { s = next; }, rebuild: build,
     fit(w, h) { st.size(w, h); fit(w, h); }, refit: () => fit(...sized),
     async shake(n = 0.09, sec = 0.26) { await st.run(sec, (e, t) => { shake.set(Math.sin(t * 34) * n * (1 - t), Math.cos(t * 27) * n * 0.6 * (1 - t), 0); fit(...sized); }, linear); shake.set(0, 0, 0); fit(...sized); },
     async push(x, y, to = 1.25, sec = 0.4) { zoomAt = spot(x, y); const from = zoom; await st.run(sec, e => { zoom = from + (to - from) * e; fit(...sized); }); },
-    async arrive() { const g = [...pieces.values()]; zoom = 1.5; zoomAt = spot(...(s.units[0] ? [s.units[0].x, s.units[0].y] : [3, 7])); const li = you.intensity, am = amb.intensity; await st.run(0.9, e => { zoom = 1.5 - 0.5 * e; you.intensity = li * e; amb.intensity = am * (0.25 + 0.75 * e); g.forEach((p, i) => { p.userData.body.position.y = Math.max(0, (1 - Math.min(1, e * 1.6 - i * 0.05)) * 0.5); }); fit(...sized); }); zoom = 1; fit(...sized); sync(); },
+    async arrive() { st.wake && st.wake(); const g = [...pieces.values()]; zoom = 1.5; zoomAt = spot(...(s.units[0] ? [s.units[0].x, s.units[0].y] : [3, 7])); const li = you.intensity, am = amb.intensity; await st.run(0.9, e => { zoom = 1.5 - 0.5 * e; you.intensity = li * e; amb.intensity = am * (0.25 + 0.75 * e); g.forEach((p, i) => { p.userData.body.position.y = Math.max(0, (1 - Math.min(1, e * 1.6 - i * 0.05)) * 0.5); }); fit(...sized); }); zoom = 1; fit(...sized); sync(); },
     dimTo(v) { amb.intensity = 2.1 * v; you.intensity = 60 * v; },
-    free() { fx.free(); [discUs, discFoe].forEach(g => g.dispose()); art.free(); freeAll(scene); if (st.view === view) st.view = null; pieces.clear(); thingAt.clear(); } };
+    water, free() { st.live(null); fx.free(); [discUs, discFoe].forEach(g => g.dispose()); art.free(); freeAll(scene); if (st.view === view) st.view = null; pieces.clear(); thingAt.clear(); } };
   const fx = makeFx({ st, view, on, plane, easeIn, hop }); view.play = fx.play; view.dice = fx.dice;
   st.view = view; return view;
-}
-function waterCanvas() {
-  const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), k = g.createLinearGradient(0, 0, 0, 128); k.addColorStop(0, "#2c6f8c"); k.addColorStop(1, "#1d4c66"); g.fillStyle = k; g.fillRect(0, 0, 128, 128);
-  g.strokeStyle = "#a9e3f2"; g.lineWidth = 5; g.lineCap = "round"; for (const [x, y] of [[18, 44], [46, 88]]) { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 15, y - 15, x + 31, y); g.quadraticCurveTo(x + 46, y + 15, x + 62, y); g.stroke(); } return c;
 }

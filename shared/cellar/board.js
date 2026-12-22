@@ -176,6 +176,16 @@ function bdFail(s, i, who, ev, over = "fail") {
 export const bdMain = s => { const l = s.units.filter(u => u.side === "foe" && !u.minion), m = l.filter(u => !u.extra); return m.length ? m : l; };
 function bdSettle(s, ev) { if (s.over || s.settled) return; const m = bdMain(s); if (m.length && m.every(f => f.gone)) { bdFoes(s).filter(f => f.minion).forEach(f => { f.gone = true; }); bdWin(s, bdWay(s, "push"), ev); } }
 
+// 逛的時候你走，隊友自己跟上：回傳 [{ id, x, y }]，畫面照順序叫 bdAct(…walk)。離你兩格內的不用動；不會自己踩到要撿的東西、不會自己走近很兇的
+export function bdFollow(s, who, lead = "you") {
+  const L = bdGet(s, lead), out = []; if (s.mode !== "walk" || !L) return out; const c = bdCopy(s), hot = bdFoes(c).filter(f => f.hot && !f.quiet);
+  for (const u of bdUs(c).filter(v => v.owner === who && v !== L && v.id !== lead && !v.down)) {
+    if (bdDist(u, L) <= 2) continue;
+    const p = bdReach(c, u).filter(q => bdTile(c, q.x, q.y) !== "~" && bdDist(q, L) <= 3 && !c.things.some(t => t.take && !t.held && !t.gone && t.x === q.x && t.y === q.y) && !hot.some(f => bdDist(f, q) <= bdB().near)).sort((a, b) => bdDist(a, L) - bdDist(b, L) || (bdLit(c, b.x, b.y) ? 1 : 0) - (bdLit(c, a.x, a.y) ? 1 : 0) || a.y - b.y || a.x - b.x)[0];
+    if (p) { u.x = p.x; u.y = p.y; out.push({ id: u.id, x: p.x, y: p.y }); }
+  }
+  return out;
+}
 // 現在有多緊張（1 還在逛、2 被發現、3 打到一半、4 最後關頭）：配樂照這個換段。只看狀態、不改任何東西
 export function bdTension(s) {
   if (s.over || s.mode !== "turn") return 1;
@@ -271,7 +281,7 @@ export function bdOptions(s, who, id, focus = null) {
   const T = u.side === "us" ? s.units.filter(v => !v.gone && v !== u) : [];
   const one = k => {
     if (k === "see") { const l = s.things.filter(t => !t.held && !t.gone && !t.low).sort((a, b) => (a.seen ? 1 : 0) - (b.seen ? 1 : 0) || bdDist(u, a) - bdDist(u, b)), rs = l.map(t => ({ t, r: bdAct(bdCopy(s), who, id, { k, to: t.id }) })), hit = rs.find(x => x.r.ok); return hit ? { k, ok: true, why: "", to: hit.t.id, thing: true, many: rs.filter(x => x.r.ok).length > 1 } : { k, ok: false, why: rs.length ? rs.slice().sort((a, b) => bdDist(u, a.t) - bdDist(u, b.t))[0].r.why : BD_TEXT.why.none }; }
-    const tos = k === "rally" || k === "use" ? [null] : k === "cap" ? [u].concat(T.filter(v => v.side === "us")) : T.filter(v => (["give", "help", "cheer"].includes(k) ? v.side === "us" : v.side === "foe"));
+    const tos = k === "rally" || k === "use" ? [null] : k === "cap" ? [u].concat(T.filter(v => v.side === "us")) : T.filter(v => (["give", "help", "cheer"].includes(k) ? v.side === "us" : v.side === "foe" && (k !== "talk" || bdMain(s).includes(v))));
     const hits = [], whys = []; let near = 99;
     for (const v of tos) { const c = bdCopy(s), r = bdAct(c, who, id, { k, to: v ? v.id : undefined }); if (r.ok) hits.push({ v, c }); else { const d = v ? bdDist(u, v) : 0; if (d <= near) { near = d; whys.unshift(r.why); } else whys.push(r.why); } }
     if (!hits.length) { const c = bdAct(bdCopy(s), who, id, { k }); return { k, ok: false, why: k === "cap" || !tos.length ? c.why : whys[0] || c.why }; }

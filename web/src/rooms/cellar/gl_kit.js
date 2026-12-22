@@ -2,6 +2,7 @@
 //  地下重造（決定 0207）：three.js 的共用零件。只有進到地下才會下載（crate_entry.js 用 import() 載入）。
 //    stage()        整個遊戲共用壹張畫布、壹個 renderer（進出很多次也只有壹個，記憶體才不會壹直長）
 //      .kick()      畫壹次。停著不動就不畫，連 requestAnimationFrame 都不排（手機才不會熱）
+//      .live(fn)    氣氛（水在流、燈火在晃）：有人在玩的時候每秒畫 24 次，停手 LIVE_SEC 秒就慢慢停下來，回到不畫
 //      .run(秒, fn) 演壹段：fn(0～1)，演完就停；回傳 promise
 //    makeFaces()    把整張地圖的面按材質合成幾個（壹種材質叫壹次顯示卡），每壹格可以單獨變暗
 //    standee()      紙板立牌：四邊有奶油色的紙邊，暗處也認得出是誰
@@ -18,7 +19,8 @@ export const seeded = n => { let a = n | 0; return () => { a = (a + 0x6d2b79f5) 
 
 // ---------- 畫布 ----------
 let one = null;
-export function webglOk() { try { const c = document.createElement("canvas"); return !!(window.WebGL2RenderingContext && c.getContext("webgl2")); } catch (e) { return false; } }
+export const LIVE_SEC = 8, LIVE_FPS = 24;
+export function webglOk() { try { if (/[?&]flat\b/.test(location.search)) return false; const c = document.createElement("canvas"); return !!(window.WebGL2RenderingContext && c.getContext("webgl2")); } catch (e) { return false; } }
 export function stage() {
   if (one && !one.lost) return one;
   const canvas = document.createElement("canvas"); canvas.className = "crate-canvas"; canvas.setAttribute("aria-hidden", "true");
@@ -34,8 +36,11 @@ export function stage() {
   const ask = () => { if (!raf) raf = requestAnimationFrame(tick); };
   st.kick = ask;
   st.run = (sec, fn, ease = easeOut) => new Promise(done => { let t = 0; jobs.add({ step(dt) { t = Math.min(1, t + dt / sec); fn(ease(t), t); return t < 1 ? true : false; }, done }); ask(); });
+  let amb = null, until = 0, clock = 0, tm = 0; const pulse = () => { tm = 0; if (!amb || document.hidden) return; const left = (until - performance.now()) / 1000; if (left <= 0) return; clock += 1 / LIVE_FPS; amb(clock, Math.min(1, left / 1.5)); ask(); tm = setTimeout(pulse, 1000 / LIVE_FPS); };
+  st.live = fn => { amb = fn; if (!fn) { clearTimeout(tm); tm = 0; } }; st.wake = () => { until = performance.now() + LIVE_SEC * 1000; if (amb && !tm) pulse(); }; // 第二個參數：快停的時候從 1 降到 0，動作才不會突然定住
+  ["pointerdown", "pointermove", "keydown"].forEach(k => document.addEventListener(k, () => { if (amb) st.wake(); }, { passive: true }));
   st.busy = () => jobs.size > 0;
-  st.stopJobs = () => { for (const j of jobs) j.done(); jobs.clear(); };
+  st.stopJobs = () => { st.live(null); for (const j of jobs) j.done(); jobs.clear(); };
   st.size = (w, h) => { st.w = Math.max(1, w); st.h = Math.max(1, h); ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); ren.setSize(st.w, st.h, false); ask(); };
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); st.lost = true; if (st.onLost) st.onLost(); });
   one = st; return st;
@@ -66,6 +71,8 @@ export function paperCanvas(img, { i = 0, n = 1, edge = 5, flat = null, size = 2
   });
 }
 
+// 圓的小點（碎片、水花、灰塵）：沒有這張圖的話，點是方的
+export const dotTex = () => texOf(canvasOf(32, 32, g => { const r = g.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, "#fff"); r.addColorStop(0.55, "#fff"); r.addColorStop(1, "#fff0"); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }));
 // ---------- 形狀 ----------
 const PLANE = new PlaneGeometry(1, 1); PLANE.userData.keep = true;
 export const plane = PLANE;

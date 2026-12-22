@@ -1,0 +1,22 @@
+// 地下重造（決定 0207）：場景裡每個人、每隻怪物、每樣東西的圖。先全部載好、畫成紙板，畫面檔只管拿。
+//   怪物壹張三格：0 平常、1 出招、2 安靜了（掛著牌子）。佩佩用遊戲裡的畫法（itemHTML），你是壹盞提燈。
+import { SCENE_ART } from "../../../../shared/cellar/scene.js";
+import { itemHTML } from "../../core/ui_core.js";
+import { loadImg, paperCanvas, texOf } from "./gl_kit.js";
+
+const FOE = foe => `/cellar_fight/foe-${foe}.webp`;
+export async function makeArt(s, items = {}) { // items：隊員 id → 收藏裡的那隻（itemHTML 吃的格式）
+  const svg = {}, img = new Map(), tex = new Map(), frames = new Map(), foes = new Set(s.units.filter(u => u.side === "foe").map(u => u.foe)); foes.forEach(f => { if (f === "f1g") foes.add("f1a"); if (f === "f5g") foes.add("f5a"); }); // 會生小的，先載
+  s.units.filter(u => u.kind === "pepe").forEach(u => { svg[u.id] = itemHTML(items[u.id] || { kind: "pepe", key: u.key, pick: u.look }, { noBg: true }); });
+  const want = [["you", "/cellar/lantern.webp"], ["note", "/" + SCENE_ART.note]].concat([...foes].map(f => [f, FOE(f)]), Object.entries(svg), s.things.map(t => ["art:" + (t.art || "note"), "/" + SCENE_ART[t.art || "note"]]));
+  await Promise.all(want.map(async ([k, src]) => { img.set(k, await loadImg(src)); }));
+  const get = (k, make) => { if (!tex.has(k)) tex.set(k, texOf(make())); return tex.get(k); };
+  const frame = u => (frames.has(u.id) ? frames.get(u.id) : u.quiet || u.gone ? 2 : u.intent && u.intent.cells ? 1 : 0); // 亮招的時候就是出招的樣子，看得出誰要動手
+  return {
+    face: u => (u.side === "foe" ? u.foe + ":" + frame(u) : u.kind === "you" ? "you" : u.id),
+    tex: u => (u.side === "foe" ? get(u.foe + ":" + frame(u), () => paperCanvas(img.get(u.foe), { i: frame(u), n: 3, size: u.big ? 384 : 256 })) : u.kind === "you" ? get("you", () => paperCanvas(img.get("you"))) : get(u.id, () => paperCanvas(img.get(u.id)))),
+    thing: t => get("art:" + (t.art || "note"), () => paperCanvas(img.get("art:" + (t.art || "note")), { size: 192, edge: 4 })),
+    setFrame(id, k) { if (k == null) frames.delete(id); else frames.set(id, k); }, canvas: paperCanvas, svg: id => svg[id] || "", foeUrl: foe => FOE(foe),
+    clearFrames() { frames.clear(); }, free() { tex.forEach(t => t.dispose()); tex.clear(); img.clear(); },
+  };
+}
