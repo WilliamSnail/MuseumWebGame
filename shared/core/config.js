@@ -193,6 +193,9 @@ export const NUM = {
     fx: { heavy: 1, warm: 1, thumb: 1, steady: 1, sit: 1, sway: 1, climb: 2, sturdy: 1, perfect: 1, thumbGuard: 1, climbPush: 2, rallyRounds: 2, knock: 1 },
     // 道具（決定 0208）：carry 壹趟帶幾樣、keep 每種最多存幾個；cocoa 回幾點、crib 成功率多多少、range 丟多遠、sewing 站起來有幾點體力
     item: { carry: 3, keep: 3, cocoa: 2, crib: 30, range: 3, sewing: 2 } },
+  // 新的地下走完壹場的靈感（shared/cellar/pay.js；第壹次走過壹層的獎勵另外照 CELLAR_REWARDS）：first 第壹次過這壹場；way 同壹隻第壹次用這種過法；today 今天的場景（壹天壹次）；again 走過的再過，壹天最多 againDay 次；
+  //   mate 每多壹個真人多幾點（最多算 mateMax 個、壹天壹次；旅客不算）
+  cellarPay: { first: 2, way: 1, today: 4, again: 2, againDay: 3, mate: 2, mateMax: 3 },
   // 地下室的小地圖（shared/cellar/map.js）：rows 排；每排壹定有壹間探索房（翊文 11-12：「房間探索還是要保留喔，是個重點」），壹趟可以把這層的房間全部走完
   //   wide：某壹排有 3 個點的機率（不然 2 個）；最後壹排是休息＋別的；最底是守門
   //   rank2、rank3：遭遇的怪物是 2 級、3 級的機率 ＝ [第壹排的機率, 每往下壹排多多少]
@@ -558,6 +561,9 @@ export const NUM = {
     // 地下探險撿籌碼（決定 0047，翊文 11-09：「讓地下探險劇情也有機會可以拿到一點點籌碼」）。先照這樣，等翊文：
     // 走完壹個房間擲壹次，chance 的機率撿到 min～max（每 step 壹級）；壹天最多撿 perDay 次。對照：最小的注 100、壹杯啤酒 1,750、免費大禮包最小 10,000、換壹點靈感 200,000，壹天最多也只有 6,000
     cellarFind: { chance: 0.25, min: 500, max: 2000, step: 100, perDay: 3 },
+    // 海底打撈（新的地下，翊文 12-22：「還有從海底撈到的籌碼」「每次可以撈多一點」）：從海底（拚經濟沉下去的錢）出，不是莊家出。每次撈海底的 pct%（上下浮動五成）、最少 min、最多 max；
+    //   海底低於 low 不撈；壹人壹天 perDay 次、同壹場壹天壹次；chance 是 B1～B5 過了壹場撈得到的機率（B4 就是水底，壹定撈得到）。12-22 海底有 589 萬、平均每天沉進 14 萬：撈的人多水位就降，每次撈到的跟著變少
+    sea: { pct: 1, min: 3000, max: 100000, step: 100, low: 100000, perDay: 3, chance: [0.4, 0.5, 0.6, 1, 0.75] },
     // 交委託拿籌碼（決定 0062，翊文 11-10：「委託給的靈感再少一點，可以改給一些籌碼」）。先照這樣，等翊文：
     // 交壹張給 min～max（每 step 壹級），壹定有；壹天最多 perDay 張。壹天最多 10,000，跟最小的免費大禮包壹樣多
     job: { min: 1000, max: 2000, step: 100, perDay: 5 },

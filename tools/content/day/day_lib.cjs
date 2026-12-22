@@ -43,4 +43,9 @@ const hasPlaceholder = day => JSON.stringify(day || {}).includes(CONTENT_PLACEHO
 const fixedLines = sc => asList(isObj(sc) && sc.must).concat(asList(isObj(sc) && sc.add)).filter(m => isObj(m) && typeof m.text === "string");
 // 週一排給第 n 天的事：weeks.<週>.plan 裡「dN：」開頭的那幾行，day:brief 那天會印（決定 0206）
 const dayLines = (list, n) => asList(list).flatMap(x => String(x).split("\n")).filter(x => hasDayLine([x], n)).map(x => x.trim().replace(/^d\d\s*[：:]\s*/, () => "")).filter(Boolean);
-module.exports = { dayLines, fixedLines, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };
+// 劇本那天的說明（free）裡，選項的結果和照選擇換的字：題本要印出來，不然讀者以為選了沒有差（12-22）
+const choiceNote = sc => {
+  const t = isObj(sc) && typeof sc.free === "string" ? sc.free : "", at = t.search(/幕：「［|照選擇換字/);
+  return at < 0 ? "" : t.slice(at).replace(/任務、[^。「」]*照常。$/, () => "");
+};
+module.exports = { dayLines, fixedLines, choiceNote, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };

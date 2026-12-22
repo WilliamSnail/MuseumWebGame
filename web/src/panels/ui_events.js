@@ -65,7 +65,7 @@ function markSeen(id) {
 function eventGo(ev) {
   if (ev.kind === "casinoBoost") return { label: "去賭場", run: () => PANELS.casino && PANELS.casino() };
   // cellarChips：跟合作、試煉壹樣去地下
-  return UI.screen === "cellar" ? undefined : { label: "去地下", run: () => navTo("cellar") };
+  return UI.screen === "cellar" || UI.screen === "crate" ? undefined : { label: "去地下", run: () => navTo("cellar") };
 }
 function eventNoticeTick() {
   if (!P || document.hidden || HIDE_CHROME.includes(UI.screen)) return;

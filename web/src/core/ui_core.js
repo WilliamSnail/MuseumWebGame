@@ -160,7 +160,7 @@ export function netRoom(name) {
 export function roomLabel(room) {
   if (!room) return "在館裡";
   if (room === "title") return "在門口";
-  if (room.startsWith("cellar")) return "在地下收藏庫";
+  if (room.startsWith("cellar") || room === "crate") return "在地下收藏庫";
   if (room === "reveal") return "在手作坊";
   return ROOM_NAMES[room] ? "在" + ROOM_NAMES[room] : "在館裡";
 }

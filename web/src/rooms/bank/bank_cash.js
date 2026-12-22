@@ -11,7 +11,7 @@ const tone = n => (n > 0 ? "up" : n < 0 ? "down" : "");
 // 類別的名字：k 是「動作」或「動作:做法」（伺服器記的），或自動結算的代號
 const NAMES = {
   deal: "21 點", relief: "Yuga 的救濟", borrow: "向銀行借款", repay: "還借款", loanSplit: "借款分期", signWeek: "全簽到贈籌碼", pack: "大禮包", buy: "餐車", exchange: "兌換", job: "打工", wheel: "轉盤", miscount: "點錯鈔",
-  taskChips: "任務獎勵", tickets: "參觀者門票", giver: "交代人", cellarFind: "地下撿到", donate: "贊助直播", open: "進賭場", advisor: "還款專員",
+  taskChips: "任務獎勵", tickets: "參觀者門票", giver: "交代人", cellarFind: "地下撿到", cellarDive: "海底撈到", donate: "贊助直播", open: "進賭場", advisor: "還款專員",
   "bank:put": "存進活存", "bank:take": "活存領回", "bank:term": "開定存", "bank:bond": "買館債", "bank:break": "定存解約", "bank:bondRedeem": "館債憑證兌回",
   "stock:buy": "買股票", "stock:buyAmt": "買股票", "stock:sell": "賣股票", "stock:sellAmt": "賣股票", "stock:sellDebt": "賣股還債", "stock:open": "槓桿開倉", "stock:close": "槓桿平倉", "stock:order": "股票下單", "stock:cancel": "股票撤單", stock: "股票",
   fx: "外匯", fxm: "外匯保證金", fxa: "外資帳戶", workStart: "地下打工", workEnd: "地下打工", workCheer: "地下打工", workMeet: "地下打工",
