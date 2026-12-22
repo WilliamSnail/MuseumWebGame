@@ -11,6 +11,7 @@ import { crewUnit } from "../../../../shared/cellar/crew.js";
 import { traitSum } from "../../../../shared/core/logic_base.js";
 import { scBases, scCanGo, scPlaces, scSee, scWeekThing, scWithThing } from "../../../../shared/cellar/scene.js";
 import { SCENE_DAY, SCENE_FLOORS, SCENE_TRY } from "../../../../shared/cellar/scene_try.js";
+import { SCENE_MAPS } from "../../../../shared/cellar/scene_maps.js";
 import { SCENE_POOL } from "../../../../shared/cellar/scene_pool.js";
 import { isoMonday, isoWeek, roomOpen, startStoryRoom, taskDone, todayOf } from "../../../../shared/story/core.js";
 import { storyState } from "../../../../shared/story/state.js";
@@ -128,7 +129,8 @@ export async function mountCrate(root, o = {}) {
   function lost() { host.replaceChildren(h("div", { class: "crate-veil" }, h("div", { class: "crate-card" }, h("h2", null, "燈閃了壹下"), h("p", null, "手機把畫面收走了。再打開就好，這場要重來。"), h("button", { type: "button", class: "crate-go", onClick: () => open() }, "再打開")))); }
   const show = UI.crateShow; UI.crateShow = ""; // 開發用：#crate:board、#crate:pick
   if (o.pid) people.join(o.pid);
-  if (show === "board") play(); else { await open(); if (show === "pick") { const b = host.querySelector(".crate-swap"); if (b) b.click(); } }
+  if (import.meta.env.DEV && SCENE_MAPS[show]) { going = Object.assign({}, SCENE_FLOORS[SCENE_MAPS[show].floor], { base: show }); play(); } // 開發用：#crate:b3-long 直接看那張底圖
+  else if (show === "board") play(); else { await open(); if (show === "pick") { const b = host.querySelector(".crate-swap"); if (b) b.click(); } }
   const close = () => { dead = true; people.close(); setCellarSnd(null, "room"); if (board && board.close) board.close(); if (open.free) open.free(); host.remove(); };
   return { close, join: people.join, pid: () => people.pid };
 }
