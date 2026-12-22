@@ -114,6 +114,9 @@ function mapBox(step) {
   // 手機直拿換成直式的底圖（翊文 11-11 生的 port.webp）；轉橫、轉直時 boot.js 會重畫大廳
   const portrait = planPortrait(), W = portrait ? 572 : 1024, H = portrait ? 1024 : 572;
   const map = h("div", { class: "l2-map" + (portrait ? " port" : ""), role: "group", "aria-label": "館內導覽圖：點壹間房走進去" }, img(L + (portrait ? "port.webp" : "land.webp"), "l2-land"));
+  { const c = LOBBY2_ROOMS.find(r => r.id === "cellar"), [x0, y0, x1, y1] = portrait ? c.port : c.box; // 地下那格另外壹張大的（底圖裡只有 212×118，放大會糊；tools/assets/lobby_cellar.cjs 畫的）
+    const e = img(L + (portrait ? "cellar-port.webp" : "cellar-land.webp"), "l2-cellar"); Object.assign(e.style, { left: x0 / W * 100 + "%", top: y0 / H * 100 + "%", width: (x1 - x0) / W * 100 + "%", height: (y1 - y0) / H * 100 + "%" });
+    if (portrait) e.style.clipPath = `polygon(${c.pcut.map(([x, y]) => `${(x - x0) / (x1 - x0) * 100}% ${(y - y0) / (y1 - y0) * 100}%`).join(",")})`; map.append(e); }
   mountMood(map, "lobby", { portrait, roomFx: "glow,folks,pill", rooms: LOBBY2_ROOMS.filter(r => r.id !== "bank" || (SCREENS.bank && ADDONS.bankOpen)), counts: roomCounts }); // 房間效果（燈光、旗、人影、怪影子）：在房間按鈕下面，不擋點擊
   const whoBoxes = {};
   LOBBY2_ROOMS.filter(r => r.id !== "bank" || (SCREENS.bank && ADDONS.bankOpen)).forEach(r => {

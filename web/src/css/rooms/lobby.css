@@ -79,6 +79,7 @@ body.reduce-motion.new-lobby-on #nav .nav-link > .ic, html.new-lobby-on body.red
 /* 「新」：名字標籤的左上角（翊文 11-11） */
 .l2-new { position: absolute; top: -.95em; left: -.5em; padding: 0 5px; line-height: 1.5; font-size: .7rem; font-weight: 700; color: #2A1A0C; letter-spacing: 0;
   background: linear-gradient(180deg, #F3DE9E, #C9A55A); border-radius: 3px; box-shadow: 0 0 0 1px #6E5020, 0 2px 4px rgba(0,0,0,.4); transform: rotate(-6deg); }
+.l2-cellar { position: absolute; display: block; pointer-events: none; }
 .l2-who { position: absolute; top: 7%; left: 5%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none; }
 .l2-who i { font-style: normal; display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 3px; border-radius: 9px; font-size: .68rem; color: #fff; max-width: 9em; overflow: hidden; text-overflow: ellipsis;
   background: rgba(20,12,8,.8); box-shadow: inset 0 0 0 1px rgba(159,216,176,.6); white-space: nowrap; }
