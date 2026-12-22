@@ -10,7 +10,8 @@ const SKIP = new Set([".git", ".claude", "node_modules", "dist", "docs", "conten
 function dueList({ ledger, spots, registry, date, G, days = 7, hasFile = () => false }) {
   const L = ledger || {}, until = G.addDays(date, days), week = G.isoWeek(until), have = new Set(list(spots).map(s => s && s.id)), out = [];
   const add = (kind, id, what, due, late) => out.push({ kind, id, what, due, late });
-  list(L.world && L.world.mapPlan && L.world.mapPlan.list).forEach(p => { if (p && p.date <= until && !have.has(p.id)) add("地圖", p.id, p.name, p.date, p.date <= date); });
+  const auto = new Set(list(L.main && L.main.core && L.main.core.events).filter(e => e && e.spot && e.line).map(e => e.spot)); // 大事表排好句子的，map_pack 會自己放
+  list(L.world && L.world.mapPlan && L.world.mapPlan.list).forEach(p => { if (p && !auto.has(p.id) && p.date <= until && !have.has(p.id)) add("地圖", p.id, p.name, p.date, p.date <= date); });
   list(L.foreshadow).forEach(f => { if (f && !f.closed && /^\d{4}-W\d{2}$/.test(f.due || "") && f.due <= week) add("伏筆", f.id, f.what, f.due, f.due < G.isoWeek(date)); });
   list(registry && registry.list).forEach(r => { if (r && r.status === "planted" && /^\d{4}-W\d{2}$/.test(r.payoff || "") && r.payoff <= week) add("設定回收", r.id, r.name, r.payoff, r.payoff < G.isoWeek(date)); });
   list(L.main && L.main.deliverables && L.main.deliverables.list).forEach(d => { if (d && d.from <= until && !hasFile(d.find)) add("要交（" + d.who + "）", d.id, d.what, d.from, d.from <= date); });
@@ -20,7 +21,7 @@ function dueList({ ledger, spots, registry, date, G, days = 7, hasFile = () => f
 }
 function format(rows) {
   if (!rows.length) return "";
-  return "【到期清單】（7 天內到期或過期，還沒做）\n" + rows.map(r => `  ${r.late ? "★過期／今天" : "快到期"}　${r.kind}　${r.id}「${String(r.what).slice(0, 40)}」（${r.due}）`).join("\n") +
+  return "【到期清單】（7 天內到期或過期，還沒做）\n" + rows.map(r => `  ${r.late ? "★過期／今天" : "快到期"}　${r.kind}　${r.id}「${String(r.what).slice(0, 80)}」（${r.due}）`).join("\n") +
     (rows.some(r => r.kind === "地圖" && r.late) ? "\n  地圖今天要補：寫進 content/map/館外.json（一句話接這週的劇情），跑 node tools/content/pack/map_pack.cjs；沒放，檢查會擋" : "");
 }
 function tracked(dir = ROOT, out = []) {

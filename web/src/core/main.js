@@ -139,6 +139,7 @@ import "../rooms/casino/ui_casino_table.js"; // 賭場的館友同桌（第二�
 import "./ui_scrollhint.js"; // 「往下滑還有」的提示（11-16）
 import "../css/core/scrollhint.css";
 import "../css/fx/sanfx.css"; // 理智低時畫廊、展廳、大廳的怪事（11-22，ui_sanfx.js）
+import "../css/rooms/lobby_phone.css"; // 大廳手機直拿的版面（12-22）；要在 lobby、hallnow、vote 之後
 import "./ui_update.js"; // 有新版本的提示（11-10）：還開著的舊網頁跳「館裡更新了」；判斷在 shared/game/notices.js
 
 const debugScreen = import.meta.env.DEV && location.hash.length > 1;

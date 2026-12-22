@@ -210,7 +210,7 @@ function main() {
   const a = process.argv.slice(2), i = a.indexOf("--date"), results = [], strict = a.includes("--strict"), fix = a.includes("--fix");
   if (fix) { // 打包沒跟上就直接打（要放在檢查前面）
     if (!packFresh().ok) require("../pack/npc_pack.cjs").write();
-    if (!mapFresh().ok) require("../pack/map_pack.cjs").write();
+    { const M = require("../pack/map_pack.cjs"); if (M.sync().length || !mapFresh().ok) M.write(); }
   }
   results.push(run("每週劇情、帳本、揭露節奏", ["tools/content/day/week_check.cjs", "--due"]));
   results.push(run("館內 NPC", ["tools/check/npc_check.cjs"]));

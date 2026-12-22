@@ -53,6 +53,17 @@ T("day:brief：印故事、今天為什麼、必寫句，別天的不印", () =>
   ["這週在講壹把鎖", "守夜的＝警衛", "鎖是誰的", "昨天門開了", "門開著。", "門後的影子", "送讀者前"].forEach(x => assert.ok(s.includes(x), x));
   ["別天的展品", "第四天的場景"].forEach(x => assert.ok(!s.includes(x), x));
 });
+T("day:brief：只印到今天和明天的原因；週日印下週一；「你補的」壹件事壹行（12-22 盲測）", () => {
+  const days = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(n => ["d" + n, { because: "原因" + n, scene: "x", must: [], free: "甲。　【乙】丙。" }]));
+  const L = { weeks: {}, extend: { weeks: { "2026-W52": { script: { story: { plain: "鎖", who: [{ name: "a", means: "b" }] }, ...days } }, "2026-W53": { script: { d1: { because: "下週的原因" } } } } } };
+  const run = (n, led = L) => R.briefText({ ledger: led, G, date: "2026-12-" + (20 + n), p: { weekday: n, week: "2026-W52", beat: {}, market: {}, dayGaps: {} } });
+  const s = run(3), z = run(7);
+  ["d1 原因1", "★d3 原因3", "原因4", "你補的：甲。\n    【乙】丙。"].forEach(x => assert.ok(s.includes(x), x));
+  ["原因5", "原因7"].forEach(x => assert.ok(!s.includes(x), x));
+  assert.strictEqual(s.split("原因3").length, 2, "同壹個原因只印壹次");
+  assert.ok(z.includes("下週一　下週的原因"));
+  assert.ok(run(7, { ...L, extend: { weeks: { "2026-W52": L.extend.weeks["2026-W52"] } } }).includes("下週的劇本還沒寫"));
+});
 T("day:brief 週日：讀懂的 see 和兩週一段的進展都印；第 1 週、平日不印進展", () => {
   const L = { weeks: {}, extend: { weeks: { "2026-W52": { script: { d7: { scene: "門關了", must: [{ where: "讀懂", text: "門一直是你關的。", see: "門開著" }] } } } } } };
   const p = (weekday, which) => ({ weekday, week: "2026-W52", beat: {}, market: {}, dayGaps: {}, unit: { no: 3, title: "試", which } });
@@ -61,6 +72,12 @@ T("day:brief 週日：讀懂的 see 和兩週一段的進展都印；第 1 週�
   ["see（抄進 understand）：門開著", "這壹段的進展", "main.units 的 written"].forEach(x => assert.ok(s.includes(x), x));
   assert.ok(!run(7, 1).includes("這壹段的進展"));
   assert.ok(!run(6, 2).includes("這壹段的進展"));
+});
+T("day:brief 直接印內容，不叫人去翻帳本：季節線要寫什麼、收線的理智和旁白、上週看到的（12-22 盲測）", () => {
+  const L = { weeks: {}, main: { core: { arc: { weeks: [{ week: "W51", 看得到: "上週的燈" }] } } }, seasonal: { lines: [{ chapters: [{ week: "2026-W52", title: "碗", tell: ["碗空了"] }] }] }, extend: { weeks: { "2026-W52": { closes: ["m-x"], cost: { day: "d7", what: "代價那行", understand: { id: "u-m-x", san: "0/1D6", successAside: "(閉嘴)", failAside: "(張嘴)" } }, script: { d7: { scene: "x", must: [] } } } } } };
+  const s = R.briefText({ ledger: L, G, date: "2026-12-27", p: { weekday: 7, week: "2026-W52", beat: {}, market: {}, dayGaps: {}, chapters: [{ title: "碗", line: "季" }], unit: { no: 3, title: "試", which: 2 } } });
+  ["碗空了", "u-m-x", "0/1D6", "(閉嘴)", "(張嘴)", "上週的燈"].forEach(x => assert.ok(s.includes(x), x));
+  assert.ok(!s.includes("代價那行"), "收線日的代價只印壹次");
 });
 T("定稿後補的句子（script.dN.add，決定 0206）：day:brief 會印、--strict 當天查有沒有照放、算字數、試讀的雜湊不變", () => {
   const { strictIssues } = require("../../tools/content/day/day_check.cjs"), { checkScript, scriptHash } = require("../../tools/content/story/read_check.cjs"), { scriptLengthIssues } = require("../../tools/content/day/week_check.cjs");

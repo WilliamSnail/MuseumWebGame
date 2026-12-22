@@ -1,5 +1,5 @@
 // 地下的場景工具（npm run scene，決定 0207）：骨架填完就過、沒填會擋、必寫句漏了會擋、照劇情帶進來
-const assert = require("assert"), fs = require("fs"), path = require("path"), { tmpDir } = require("../tmp_dir.cjs");
+const assert = require("assert"), fs = require("fs"), path = require("path");
 const S = require("../../tools/content/scene/scene.cjs"), G = require("../load_shared.cjs").load(), JS = x => JSON.parse(JSON.stringify(x));
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 3).join("\n    ")); } };
@@ -11,5 +11,5 @@ T("照那天的劇情：必寫句照抄進去、多的那天變成只走過去�
   const led = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "story", "帳本.json"), "utf8")).extend.weeks, days = Object.keys(led).flatMap(w => ["d1", "d2", "d3", "d4", "d5", "d6", "d7"].map(d => w + "/" + d)).filter(d => (S.storyOf(d) || { must: [] }).must.length);
   assert.ok(days.length > 5); for (const day of days) { const st = S.storyOf(day), sk = S.skeleton(G, { day, floor: 1 }); assert.deepStrictEqual(S.mustMissing(sk, day), []); assert.strictEqual(sk.ways.length === 0, st.must.length >= G.SCENE_LIMIT.mustFull, day); sk.must.pop(); assert.strictEqual(S.mustMissing(sk, day).length, 1); }
 });
-T("最近用過的底圖會避開", () => { const dir = tmpDir("scn-"); fs.mkdirSync(path.join(dir, "2026-W53")); fs.writeFileSync(path.join(dir, "2026-W53", "d1.json"), JSON.stringify({ scene: { base: "b1-pipes" } })); assert.deepStrictEqual(S.recentBases(14, dir), ["b1-pipes"]); });
+T("最近用過的底圖會避開", () => { const dir = require("../tmp_dir.cjs").tmpDir("scn-"); fs.mkdirSync(path.join(dir, "2026-W53")); fs.writeFileSync(path.join(dir, "2026-W53", "d1.json"), JSON.stringify({ scene: { base: "b1-pipes" } })); assert.deepStrictEqual(S.recentBases(14, dir), ["b1-pipes"]); fs.rmSync(dir, { recursive: true, force: true }); });
 console.log(`地下的場景工具：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -7,7 +7,7 @@
 0. `npm run day:plan`：今天要做什麼、這週是不是揭露週，一次看完（它只讀檔，不寫）。開好分支（第 1 步）以後再 `npm run day:new` 建今天的骨架（**週一連這週的 `week.json` 骨架也一起建**：title、theme、question、summary、lines、5 個 weekly 空殼；新一季頭一週 summary 第壹行已經寫好「📖 主線第 N 季〈季名〉開始：第壹章〈章名〉」；要填的寫「待寫」，`day:check --strict` 擋；已經有檔不覆蓋）。
 1. 在 repo 的最新 `main` 開一個分支：`claude/週劇情-2026-W47`（週一）或 `claude/週劇情-2026-W47-d3`（每天）。
    - 週中才發現缺 `week.json`：用 `npm run day:new -- --date <那週週一>` 補建。
-   - 週一另外看到期清單：地圖點到期要寫進 `content/map/館外.json`；新一季第一週要在帳本 `lines` 加 `main-sN`。
+   - 新一季第一週要在帳本 `lines` 加 `main-sN`。
 2. **週二到週日只讀 `npm run day:brief`**（和界線 `docs/規則/界線.md`；格式忘了再查 `content/README.md`）。**週一**要排一整週，先讀這些：
    - `AGENTS.md`（規則）、`docs/規則/界線.md`（不能做的事）。
    - `content/schedule/settings.json`：`pause` 是 `true`，或這週在 `pauseWeeks` 裡 → **什麼都不寫**，跳到第五節「沒寫內容的時候」。
@@ -74,7 +74,7 @@
 2. 查昨天到今早的新聞，合適的寫進 `market`。跟今天的事搭得上才在劇情裡碰一句，搭不上就不寫，不要為了時事多開一段（`靈感來源.md` 的寫法看一之十二）。順便挑一個梗。
 3. `npm run day:new` 建骨架，寫 `dN.json`：先寫書，再寫房間和特展，最後寫任務和公佈欄。必寫句原樣放，`san` 照配。寫法照「放膽寫、自查、讀順」三步（一之十二）。
 4. 有新畫就跑 `npm run svg -- content/weeks/<週>/dN.json`，用 Read 打開 PNG 看過。
-5. 照 `day:brief` 最下面的四點自己對一遍，改完再送讀者（第三節的每天上線前試讀）。
+5. 照 `day:brief` 最下面的五點自己對一遍，改完再送讀者（第三節的每天上線前試讀）。
 6. 留給明天：（`--fact`、`--open` 寫日期，不寫「今天、昨天」，會擋）`npm run day:carry -- save --one "因為…，今天…，回不去的是…" --fact "…" --next "…" --name "叫法=白話交代" --keep-open --open "新開的線" --close "收掉的線"`，再 `npm run ledger -- day --meme "…"`（會順便填 `written`；今天是揭露日也會標好）。
 7. 第三節：檢查、PR、上線。
 

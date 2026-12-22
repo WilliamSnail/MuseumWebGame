@@ -1101,7 +1101,7 @@ function checkMapFile(map, L, E, W, latest, ctx = {}) {
   map.spots.forEach((s, i) => {
     const w = `${w0}.spots[${i}]`;
     if (!isObj(s)) { E(w, "要是物件"); return; }
-    Object.keys(s).forEach(k => { if (!["id", "name", "layer", "from", "x", "y", "icon", "line", "npc", "need", "source"].includes(k)) E(w, `不認得「${k}」（只能 id、name、layer、from、x、y、icon、line、npc、need、source）`); });
+    Object.keys(s).forEach(k => { if (!["id", "name", "layer", "from", "x", "y", "icon", "line", "npc", "need", "source", "more"].includes(k)) E(w, `不認得「${k}」（只能 id、name、layer、from、x、y、icon、line、npc、need、source、more）`); });
     if (!/^m-[a-z0-9-]+$/.test(s.id || "")) E(w, "id 要是 m-xxx"); else if (seen.has(s.id)) E(w, `id「${s.id}」重複`); seen.add(s.id);
     if (plan.size && !plan.has(s.id)) W(w, `「${s.id}」不在帳本 world.mapPlan（先在計畫裡加）`);
     if (typeof s.name !== "string" || !s.name.trim() || len(s.name) > 12) E(w, "name 要是 1～12 字");
@@ -1111,13 +1111,16 @@ function checkMapFile(map, L, E, W, latest, ctx = {}) {
     else { const p = plan.get(s.id); if (p && s.from < p.date) W(w, `from 比計畫的日期（${p.date}）早`); }
     ["x", "y"].forEach(k => { if (typeof s[k] !== "number" || s[k] < 0 || s[k] > 100) E(w, `${k} 要是 0～100`); });
     if (typeof s.icon !== "string" || !/^[a-z][a-z0-9-]*$/.test(s.icon)) E(w, "icon 要是英文小寫（美術圖示的名字）");
-    if (typeof s.line !== "string" || !s.line.trim() || len(s.line) > 36) E(w, "line 要是 1～36 字的壹句話");
-    else {
+    if (s.more !== undefined && !Array.isArray(s.more)) E(w, "more 要是陣列：[{ from, line, source }]");
+    asList(s.more).forEach(m => { if (!isObj(m) || typeof m.from !== "string" || !ISO_DATE.test(m.from) || !(m.from > s.from) || (latest && m.from > latest)) E(w, "more 的 from 要是比這個點晚、而且已經寫到的日期（後面的不能先寫）"); });
+    [s].concat(asList(s.more).filter(isObj)).forEach(said => {
+      const s = { line: said.line, name: map.spots[i].name };
+      if (typeof s.line !== "string" || !s.line.trim() || len(s.line) > 36) { E(w, "line 要是 1～36 字的壹句話"); return; }
       if (s.line.includes("一") || String(s.name).includes("一")) E(w, "畫面上的字用「壹」，不要用「一」（決定 0001）");
       const hit = BANNED.find(x => (s.line + s.name).includes(x)); if (hit) E(w, `有禁用字「${hit}」`);
       if (/[A-Za-z]/.test((s.line + s.name).replace(/B\d/g, ""))) E(w, "不要有英文字母");
       const t = s.line.replace(MARKS, ""); for (let i = 0; i + 6 <= t.length; i++) if (grams.has(t.slice(i, i + 6))) { E(w, `破梗：「${t.slice(i, i + 6)}」跟帳本謎底字句壹樣`); break; }
-    }
+    });
     asList(s.npc).forEach(n => { if (npcIds && !npcIds.has(n)) E(w, `npc「${n}」不在 content/npc/ 裡`); });
     if (s.need !== undefined && (typeof s.need !== "string" || !/^c-[a-z0-9]+(-[a-z0-9]+)*$/.test(s.need))) E(w, "need 要是線索 id（c-xxx）：拿到那條線索才亮字；不寫就是日期到了全亮");
     if (typeof s.source !== "string" || !s.source.trim()) E(w, "source 要寫這個點是哪個揭露（例如 2026-W47/b24）或哪壹週的哪件事");
