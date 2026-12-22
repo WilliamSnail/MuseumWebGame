@@ -176,6 +176,14 @@ function bdFail(s, i, who, ev, over = "fail") {
 export const bdMain = s => { const l = s.units.filter(u => u.side === "foe" && !u.minion), m = l.filter(u => !u.extra); return m.length ? m : l; };
 function bdSettle(s, ev) { if (s.over || s.settled) return; const m = bdMain(s); if (m.length && m.every(f => f.gone)) { bdFoes(s).filter(f => f.minion).forEach(f => { f.gone = true; }); bdWin(s, bdWay(s, "push"), ev); } }
 
+// 現在有多緊張（1 還在逛、2 被發現、3 打到一半、4 最後關頭）：配樂照這個換段。只看狀態、不改任何東西
+export function bdTension(s) {
+  if (s.over || s.mode !== "turn") return 1;
+  const m = bdMain(s), hp = m.reduce((n, f) => n + (f.gone ? 0 : f.hp), 0) / Math.max(1, m.reduce((n, f) => n + f.hpMax, 0)), us = bdUs(s), down = us.filter(u => u.down).length, left = s.max - s.round, low = s.players.some(p => p.san <= 5) || us.some(u => u.kind === "you" && (u.down || u.hp === 1));
+  if (hp <= 0.25 || left <= 1 || down * 2 >= us.length || low) return 4;
+  return hp <= 0.6 || s.round * 2 > s.max || down || m.some(f => f.heard || f.bad) ? 3 : 2;
+}
+
 // ---------- 開始變回合制 ----------
 // byUs：我們先動手，那壹回合牠們還沒反應過來（沒有下壹招）；被牠們發現、說話說壞了，牠們馬上亮招
 export function bdAlarm(s, ev, byUs = false) {
