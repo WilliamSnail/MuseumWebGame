@@ -165,6 +165,7 @@ const STEPS = [
   ["館友證的廳徽章（九枚都有字、從現有紀錄算、大廳和公佈欄另外記、賭場看伺服器、自由模式不顯示、壞資料，12-10）", ["test/social/room_badges.test.cjs"]],
   ["交代人資料打包（shared/npc/givers.js 跟上 content/givers）", ["test/tools/givers_pack.test.cjs"]],
   ["地下重造的規則（決定 0207）", ["test/cellar/board.test.cjs"]],
+  ["大的計算讓出電腦、排隊（12-22）", ["test/tools/heavy.test.cjs"]],
   ["誰在用電腦（照工作副本算程式和記憶體，12-22）", ["test/tools/who_runs.test.cjs"]],
   ["新的地下一起下去：同時動、倒數、離開、旅客自己動（決定 0211）", ["test/cellar/board_party.test.cjs"]],
   ["地下的道具：六種真的有用、每日發放、背包不會爆（決定 0208）", ["test/cellar/items.test.cjs"]],
@@ -297,13 +298,13 @@ const STEPS = [
   ["資料夾的規矩（最上層只放清單裡的、模擬放 test/sim/、shared 子資料夾、檔名不用數字結尾、單檔不超過 1,200 行、web/src 不繞圈，11-20）", ["tools/check/repo_rules.cjs"]],
 ];
 
-// 同時跑好幾項（翊文 11-13：「你能優化一下測試嗎」）：以前壹項排完才跑下壹項，現在壹次跑「核心數 − 1」項。
+// 同時跑好幾項（翊文 11-13：「你能優化一下測試嗎」）：以前壹項排完才跑下壹項，現在壹次跑好幾項：GitHub 上「核心數 − 1」，本機六成的核心、低優先、全部 session 加起來最多兩組（tools/dev/heavy.cjs，12-22）。
 // 每項本來就是自己的 Node 程式；會寫檔的（tools.test）都用自己的暫存資料夾、伺服器用隨機 port，同時跑不會打架。
 // 打包 functions/shared 的測試用 test/tmp_dir.cjs 的 copyShared()（code_rules 第 12 條擋寫到真的資料夾）。
 // 結果還是照上面的順序印。TEST_JOBS=1 ＝ 照舊壹項壹項跑（懷疑同時跑出問題時用）。--slow：最後列出最慢的 10 項。
-const os = require("os");
 const { spawn } = require("../tools/dev/child.cjs");
-const JOBS = Math.max(1, Number(process.env.TEST_JOBS) || Math.max(2, (os.availableParallelism ? os.availableParallelism() : os.cpus().length) - 1));
+const HEAVY = require("../tools/dev/heavy.cjs"); HEAVY.low(); HEAVY.waitTurn("整套測試");
+const JOBS = Math.max(1, Number(process.env.TEST_JOBS) || HEAVY.jobs());
 const t0 = Date.now();
 const results = new Array(STEPS.length);
 let next = 0, printed = 0, failed = 0;

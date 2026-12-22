@@ -23,6 +23,7 @@
 // AI 的名字從環境變數 SHIP_AI 來（預設 Claude Opus 5.5）。可以跑很久，放背景跑。
 const fs = require("fs"), path = require("path");
 const { spawnSync } = require("../dev/child.cjs");
+require("../dev/heavy.cjs").low(); // 測試、打包會用掉整台電腦：低優先，有人要用就先讓
 const { mergeMain: mergeFromMain } = require("./merge_main.cjs");
 
 const ROOT = path.join(__dirname, "..", "..");
