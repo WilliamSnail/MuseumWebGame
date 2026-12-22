@@ -105,9 +105,6 @@
       ]
     }
   },
-  "cellar": {
-    "role": "calm"
-  },
   "bond": {
     "title": {
       "id": "letter",
