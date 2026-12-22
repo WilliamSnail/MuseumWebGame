@@ -22,7 +22,7 @@ function crewOf(G, stage, n) {
 }
 function score(G, s, plan, me) {
   if (s.over === "win") return 1e4; if (s.over) return -1e4; if (s.settled) return 5e3;
-  let v = 0; const foes = G.bdFoes(s), boss = foes.find(f => !f.minion) || foes[0], us = G.bdUs(s), dg = new Map(); G.bdDanger(s).forEach(d => { const k = d.x + "," + d.y; const o = dg.get(k) || [0, 0]; o[0] += d.n == null ? 1.5 : d.n; o[1] += d.san || 0; dg.set(k, o); });
+  let v = 0; const foes = G.bdFoes(s), boss = foes.find(f => !f.minion && !f.extra) || foes[0], us = G.bdUs(s), dg = new Map(); G.bdDanger(s).forEach(d => { const k = d.x + "," + d.y; const o = dg.get(k) || [0, 0]; o[0] += d.n == null ? 1.5 : d.n; o[1] += d.san || 0; dg.set(k, o); });
   foes.forEach(f => { v -= f.hp * (f.minion ? 1.2 : 2.6) + 2; });
   for (const u of us) { if (u.down) { v -= 24; continue; } v += u.hp * 5; const d = dg.get(u.x + "," + u.y); if (d) { const n = u.guard ? 0 : Math.min(d[0], u.hp); v -= n * 6 + (n >= u.hp ? 16 : 0) + d[1] * 2; } if (s.mode === "turn" && u.color !== "dark" && !G.bdLit(s, u.x, u.y)) v -= 1.6; if (boss) v -= G.bdDist(u, boss) * (u.kind === "you" ? (plan === "talk" ? 2.2 : 0.2) : 0.5); }
   G.bdDanger(s).forEach(d => { const o = G.bdAt(s, d.x, d.y); if (o && o.side === "foe" && o.id !== d.by) v += 3 * (d.n || 1); });
@@ -38,7 +38,7 @@ function step(G, s, plan, noise, rnd) {
     for (const p of pos) {
       let c = s; const seq = []; if (p) { c = G.bdCopy(s); const a = { k: "walk", x: p.x, y: p.y }; if (!G.bdAct(c, "me", u.id, a).ok) continue; seq.push([u.id, a]); keep(c, seq); }
       const cu = G.bdGet(c, u.id); if (!cu || c.over) continue; const touch = foes.some(f => G.bdDist(cu, f) === 1); // 走到牠旁邊才試近的動作，遠的動作只在原地和牠旁邊試（不然太慢）
-      for (const k of G.bdSlots(cu)) {
+      for (const k of G.bdSlots(cu).flatMap(x => (x === "hold" ? ["use", "give"] : x === "aid" ? ["help", "use", "give"] : x === "see" || x === "trait" ? [] : [x]))) {
         if (p && !touch && !(k === "talk" && foes.some(f => G.bdDist(cu, f) === 2))) continue; if ((k === "talk" || k === "look") && (plan === "push" || plan === "find")) continue; if (k === "use" && (plan === "push" || plan === "talk")) continue; if (k === "give" && plan !== "find" && plan !== "mix") continue;
         const tos = k === "use" || k === "rally" ? [undefined] : c.units.filter(v => !v.gone && (["give", "help", "cheer", "cap"].includes(k) ? v.side === "us" : v.side === "foe")).map(v => v.id);
         for (const to of tos) {

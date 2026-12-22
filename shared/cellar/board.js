@@ -38,7 +38,7 @@ const bdDie = (s, n) => 1 + Math.floor(bdRnd(s) * n);
 // 複製壹場（試算用）：只有兩層的資料，比整份 JSON 來回快
 export function bdCopy(s) {
   const flat = o => { const c = Object.assign({}, o); if (o.left) c.left = Object.assign({}, o.left); if (o.intent) c.intent = Object.assign({}, o.intent); if (o.mark) c.mark = Object.assign({}, o.mark); return c; };
-  return Object.assign({}, s, { units: s.units.map(flat), things: s.things.map(flat), players: s.players.map(flat), lamps: s.lamps.slice(), shut: Object.assign({}, s.shut), marks: s.marks.slice() });
+  return Object.assign({}, s, { units: s.units.map(flat), things: s.things.map(flat), players: s.players.map(flat), lamps: s.lamps.slice(), ways: s.ways.map(flat), shut: Object.assign({}, s.shut), marks: s.marks.slice() }); // ways 也要複製：說壞了會把那條路關上，試算不能關到真的
 }
 
 // ---------- 開壹場 ----------
@@ -50,7 +50,7 @@ export function bdNew(o) {
   const spots = bdSpots(s, o.start, o.players.length + o.crew.length);
   o.players.forEach((p, i) => s.units.push({ id: "you" + (i ? i + 1 : ""), kind: "you", side: "us", owner: p.id, name: p.name || BD_TEXT.you, hp: B.youHp, hpMax: B.youHp, mv: B.walk, pw: 0, light: B.light, left: {}, hat: {}, x: spots[i][0], y: spots[i][1] }));
   o.crew.forEach((c, i) => { const [x, y] = spots[o.players.length + i]; s.units.push(Object.assign({}, c, { id: c.id || "p" + (i + 1), side: "us", x, y, left: Object.assign({}, c.left) })); });
-  (o.foes || []).forEach((f, i) => s.units.push(bdFoeUnit(f.id || "f" + (i + 1), f.foe, f.hard || 1, f.x, f.y, { name: f.name || "", mood: f.mood || null, hot: !!f.hot })));
+  (o.foes || []).forEach((f, i) => s.units.push(bdFoeUnit(f.id || "f" + (i + 1), f.foe, f.hard || 1, f.x, f.y, { name: f.name || "", mood: f.mood || null, hot: !!f.hot, extra: !!f.extra })));
   s.units.forEach(u => { u.down = false; u.moved = u.acted = u.bumped = false; });
   return s;
 }
@@ -62,6 +62,7 @@ export function bdFoeUnit(id, foe, hard, x, y, more = {}) {
 function bdSpots(s, start, n) {
   const out = [], seen = new Set([start.join()]), q = [start];
   while (q.length && out.length < n) { const [x, y] = q.shift(); if (!bdBlocked(s, x, y)) out.push([x, y]); for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1], [0, 1]]) { const k = [x + dx, y + dy]; if (!seen.has(k.join()) && bdTile(s, k[0], k[1]) !== "#" && Math.abs(bdHigh(s, k[0], k[1]) - bdHigh(s, x, y)) < 2) { seen.add(k.join()); q.push(k); } } }
+  for (let y = 0; y < s.map.length && out.length < n; y++) for (let x = 0; x < s.map[y].length && out.length < n; x++) if (!bdBlocked(s, x, y) && !out.some(p => p[0] === x && p[1] === y)) out.push([x, y]); // 起點附近不夠站（scCheck 會先擋）：補別的空格，不要整場打不開
   return out;
 }
 // 走不進去的：牆、關上的門、擋路的東西
@@ -83,7 +84,7 @@ export function bdReach(s, u) {
     for (const [dx, dy] of BD_DIRS) {
       const nx = x + dx, ny = y + dy, k = nx + "," + ny; if (bdBlocked(s, nx, ny)) continue;
       const dh = bdHigh(s, nx, ny) - bdHigh(s, x, y); if (dh > (u.pose === "climb" ? 2 : bdB().climb)) continue;
-      const o = bdAt(s, nx, ny); if (o && o.side !== u.side) continue;
+      const o = bdAt(s, nx, ny); if (o && o.side !== u.side && !o.quiet) continue; // 安靜了的可以從旁邊過，不然站在走廊上就卡死
       const nc = free ? 0 : c + 1 + (dh > 0 && u.pose !== "climb" ? 1 : 0) + (bdTile(s, nx, ny) === "~" && u.color !== "swim" ? 1 : 0);
       if (!free && nc > u.mv) continue; if (best.has(k) && best.get(k) <= nc) continue;
       best.set(k, nc); q.push([nx, ny]);
@@ -150,7 +151,7 @@ function bdRoll(s, who, skill, chance, ev) {
 }
 
 // ---------- 過法 ----------
-const bdWay = (s, kind, to) => s.ways.findIndex(w => w.kind === kind && !w.shut && (!w.to || w.to === to || kind !== "push"));
+const bdWay = (s, kind, to) => s.ways.findIndex(w => w.kind === kind && !w.shut && (!w.to || !to || w.to === to)); // to 沒給＝整場（推完了、回合用完）
 // 這場的「還東西」：手上（或看過、不用拿的）有那樣東西
 export const bdUseWays = (s, u) => s.ways.map((w, i) => ({ w, i })).filter(({ w }) => w.kind === "find" && !w.shut && (() => { const t = bdThing(s, w.need); return !!t && (t.held === u.id || (w.hide && t.seen && !t.gone)); })());
 function bdWin(s, i, ev) {
@@ -171,7 +172,9 @@ function bdFail(s, i, who, ev, over = "fail") {
   else { bdOver(s, over, then, ev, i); return; }
   if (over !== "fail") bdOver(s, over, then, ev, i);
 }
-function bdSettle(s, ev) { if (s.over || s.settled) return; if (s.units.some(u => u.side === "foe") && !bdFoes(s).some(f => !f.minion)) { bdFoes(s).forEach(f => { f.gone = true; }); bdWin(s, bdWay(s, "push"), ev); } }
+// 這場要處理的是哪幾隻：順便多出來的（extra）、牠生出來的（minion）不算；整場都是 extra 才全部算
+export const bdMain = s => { const l = s.units.filter(u => u.side === "foe" && !u.minion), m = l.filter(u => !u.extra); return m.length ? m : l; };
+function bdSettle(s, ev) { if (s.over || s.settled) return; const m = bdMain(s); if (m.length && m.every(f => f.gone)) { bdFoes(s).filter(f => f.minion).forEach(f => { f.gone = true; }); bdWin(s, bdWay(s, "push"), ev); } }
 
 // ---------- 開始變回合制 ----------
 // byUs：我們先動手，那壹回合牠們還沒反應過來（沒有下壹招）；被牠們發現、說話說壞了，牠們馬上亮招
@@ -185,7 +188,7 @@ export function bdAlarm(s, ev, byUs = false) {
 export function bdWhy(s, who, id, a) { return bdAct(bdCopy(s), who, id, a).why || ""; }
 export function bdAct(s, who, id, a) {
   const ev = [], no = why => ({ ok: false, why, ev: [] }), W = BD_TEXT.why, u = bdGet(s, id), B = bdB(), f = a.to ? bdGet(s, a.to) : null, turn = s.mode === "turn";
-  if (s.over) return no(W.over); if (!u || u.side !== "us" || u.gone) return no(W.none); if (u.owner !== who) return no(W.owner); if (u.down) return no(W.down);
+  if (s.over) return no(W.over); if (!u || u.side !== "us" || u.gone) return no(W.none); if (u.owner !== who) return no(W.owner); if ((bdPlayer(s, who) || {}).away) return no(W.over); if (u.down) return no(W.down);
   const yes = () => { bdSettle(s, ev); return { ok: true, why: "", ev }; }, main = () => { if (turn) u.acted = true; };
   if (a.k === "walk") {
     if (turn && u.moved) return no(W.moved); if (!bdReach(s, u).some(p => p.x === a.x && p.y === a.y)) return no(W.far);
@@ -196,9 +199,9 @@ export function bdAct(s, who, id, a) {
     return yes();
   }
   if (a.k === "see") { // 看東西：不花動作
-    const t = bdThing(s, a.to); if (!t || t.gone || t.held) return no(W.none); if (t.low && !a.low) return no(W.none); if (bdDist(u, t) > 1) return no(W.near);
+    const t = bdThing(s, a.to); if (!t || t.gone || t.held) return no(W.none); if (t.low && !a.low) return no(W.none); if (bdDist(u, t) > 1) return no(W.near); if (s.goalAt === t.id && turn) return no(W.busy);
     t.seen = true; ev.push({ t: "see", thing: t.id, text: t.text || "" });
-    if (s.goalAt === t.id) { if (turn) return no(W.busy); if (!s.settled) s.how = "slip"; bdOver(s, "win", s.how, ev, s.way); }
+    if (s.goalAt === t.id) { if (!s.settled) s.how = "slip"; bdOver(s, "win", s.how, ev, s.way); }
     return { ok: true, why: "", ev };
   }
   if (a.k === "give") {
@@ -233,26 +236,33 @@ export function bdAct(s, who, id, a) {
     main(); const ok = bdRoll(s, who, "偵查", bdLookChance(s, who), ev); f.known = true; ev.push({ t: "known", id: f.id }); if (!ok) { f.angry = true; bdAlarm(s, ev); } return yes();
   }
   if (a.k === "talk") {
-    const i = bdWay(s, "talk", a.to); if (!f || f.side !== "foe" || f.quiet || f.minion) return no(W.none); if (i < 0) return no(W.deaf); if (!f.known) return no(W.look); if (bdDist(u, f) > B.talkRange) return no(W.far2);
+    const i = bdWay(s, "talk", a.to); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (!bdMain(s).includes(f) || (i < 0 && s.ways.some(w => w.kind === "talk" && !w.shut))) return no(W.mute); if (i < 0) return no(W.deaf); if (!f.known) return no(W.look); if (bdDist(u, f) > B.talkRange) return no(W.far2);
     main(); f.tries++; const ok = bdRoll(s, who, s.ways[i].skill || "說服", bdTalkChance(s, who, f, s.ways[i].skill), ev);
     if (ok) { f.heard = (f.heard || 0) + 1; if (f.heard >= (f.big ? B.talkBig : 1)) bdWin(s, i, ev); else { f.intent = null; ev.push({ t: "heard", id: f.id }); bdHurt(s, f, B.talkSoft, "talk", ev); } }
     else { f.angry = true; f.bad = (f.bad || 0) + 1; bdSan(s, who, B.talkSan, ev, "talk"); if (f.bad >= B.talkTries) bdFail(s, i, who, ev); bdAlarm(s, ev); }
     return yes();
   }
   if (a.k === "use") {
-    const c = bdUseWays(s, u).find(x => a.way == null || x.i === a.way); if (!c) return no(W.empty); const t = c.w.to ? bdGet(s, c.w.to) : bdFoes(s).find(v => !v.minion && !v.quiet); if (!t) return no(W.none); if (bdDist(u, t) !== 1) return no(W.near); if (turn && bdThing(s, c.w.need).since >= s.round) return no(W.wait); // 剛拿到、剛接過來的那回合還來不及還
+    const c = bdUseWays(s, u).find(x => a.way == null || x.i === a.way); if (!c) return no(W.empty); const t = c.w.to ? bdGet(s, c.w.to) : bdMain(s).find(v => !v.gone && !v.quiet); if (!t || t.gone || t.quiet) return no(W.none); if (bdDist(u, t) !== 1) return no(W.near); if (turn && bdThing(s, c.w.need).since >= s.round) return no(W.wait); // 剛拿到、剛接過來的那回合還來不及還
     if (turn && t.big && t.intent && !t.calmed && t.hp > t.hpMax * B.useCalm) return no(W.wild); // 大的動得太兇，掛不上去：先安撫，或先讓牠不安少壹點
     main(); const ok = !c.w.skill || bdRoll(s, who, c.w.skill, bdUseChance(s, who, c.w), ev), th = bdThing(s, c.w.need); if (ok) { th.held = null; th.gone = true; ev.push({ t: "used", id: u.id, to: t.id, thing: th.id }); bdWin(s, c.i, ev); } else { bdFail(s, c.i, who, ev); if (!s.over) { t.angry = true; bdAlarm(s, ev); } }
     return yes();
   }
   return no(W.none);
 }
-// 固定位置的動作（畫面的六格）。回傳 [{ k, ok, why, to, note 要顯示的結果, many 還有別的對象 }]，順序永遠壹樣
-export function bdSlots(u) { return u.kind === "you" ? ["look", "talk", "shove", "use", "give", "help"] : ["push", u.left.tentacle || u.hat.tentacle ? "big" : u.gift === "calm" ? "calm" : u.gift === "cheer" ? "cheer" : u.hat.rally ? "rally" : u.hat.cap ? "cap" : null, "shove", "use", "give", "help"].filter(Boolean); }
+// 固定位置的動作（畫面的六格）：1 推／看懂　2 心情的本事／說話　3 撞開　4 帽子的招（沒有就是看看）　5 手上的東西（還給牠；還不能還就遞給隊友）　6 扶起。
+// 每隻會的都看得到，不會被藏起來：會三招的那隻第 5 格給招，第 6 格「扶起、手上的東西」合成壹格（aid）。沒有主動本事的第 2 格是 trait（只寫牠壹直有的本事，不是按鈕）
+export function bdSlots(u) {
+  if (u.kind === "you") return ["look", "talk", "shove", "see", "hold", "help"];
+  const own = [u.gift === "calm" ? "calm" : u.gift === "cheer" ? "cheer" : null, u.hat.tentacle ? "big" : null, u.hat.rally ? "rally" : null, u.hat.cap ? "cap" : null].filter(Boolean);
+  return ["push", own[0] || "trait", "shove", own[1] || "see", own[2] || "hold", own[2] ? "aid" : "help"];
+}
+// 回傳 [{ k, ok, why, to, many 還有別的對象, dmg… 結果, tip 還有什麼沒說 }]，順序永遠壹樣
 export function bdOptions(s, who, id, focus = null) {
   const u = bdGet(s, id); if (!u) return [];
   const T = u.side === "us" ? s.units.filter(v => !v.gone && v !== u) : [];
-  return bdSlots(u).map(k => {
+  const one = k => {
+    if (k === "see") { const l = s.things.filter(t => !t.held && !t.gone && !t.low).sort((a, b) => (a.seen ? 1 : 0) - (b.seen ? 1 : 0) || bdDist(u, a) - bdDist(u, b)), rs = l.map(t => ({ t, r: bdAct(bdCopy(s), who, id, { k, to: t.id }) })), hit = rs.find(x => x.r.ok); return hit ? { k, ok: true, why: "", to: hit.t.id, thing: true, many: rs.filter(x => x.r.ok).length > 1 } : { k, ok: false, why: rs.length ? rs.slice().sort((a, b) => bdDist(u, a.t) - bdDist(u, b.t))[0].r.why : BD_TEXT.why.none }; }
     const tos = k === "rally" || k === "use" ? [null] : k === "cap" ? [u].concat(T.filter(v => v.side === "us")) : T.filter(v => (["give", "help", "cheer"].includes(k) ? v.side === "us" : v.side === "foe"));
     const hits = [], whys = []; let near = 99;
     for (const v of tos) { const c = bdCopy(s), r = bdAct(c, who, id, { k, to: v ? v.id : undefined }); if (r.ok) hits.push({ v, c }); else { const d = v ? bdDist(u, v) : 0; if (d <= near) { near = d; whys.unshift(r.why); } else whys.push(r.why); } }
@@ -262,7 +272,9 @@ export function bdOptions(s, who, id, focus = null) {
     if (v && v.side === "foe" && ["push", "big", "shove"].includes(k)) Object.assign(o, { dmg: v.hp - (n.gone ? 0 : n.hp), wet: !!n.wet && !v.wet, moved: n.x !== v.x || n.y !== v.y, done: !!n.gone });
     if (k === "talk") o.chance = bdTalkChance(s, who, v, (s.ways[bdWay(s, "talk", v.id)] || {}).skill); if (k === "look") o.chance = bdLookChance(s, who); if (k === "use") { const w = bdUseWays(s, u)[0]; o.way = w.i; o.chance = bdUseChance(s, who, w.w); }
     return o;
-  });
+  };
+  const hold = () => { const use = one("use"); if (use.ok) return use; const give = one("give"); return give.ok ? Object.assign(give, { tip: use.why }) : use; };
+  return bdSlots(u).map(k => { if (k === "trait") return { k, ok: false, why: "", info: true }; if (k === "hold") return hold(); if (k === "aid") { const a = one("help"); return a.ok || !s.things.some(t => t.held === u.id) ? a : hold(); } return one(k); });
 }
 
 // ---------- 牠們的回合 ----------
@@ -325,6 +337,11 @@ function bdFoeTurn(s, ev) {
 }
 function bdMark(s, f, ev) { const t = bdGet(s, f.mark.to); if (t && !t.gone) { ev.push({ t: "ink", id: f.id, to: t.id }); bdSan(s, t.owner, f.mark.san, ev, "mark"); } f.mark = null; }
 // 自己上樓：什麼時候都可以，東西照拿
-export function bdLeave(s, who) { const ev = []; if (s.over) return { ok: false, why: BD_TEXT.why.over, ev }; const p = bdPlayer(s, who); p.away = true; if (s.players.every(x => x.away)) bdOver(s, "left", "left", ev); return { ok: true, why: "", ev }; }
+export function bdLeave(s, who) { const ev = []; if (s.over) return { ok: false, why: BD_TEXT.why.over, ev }; const p = bdPlayer(s, who); if (!p || p.away) return { ok: false, why: BD_TEXT.why.none, ev }; p.away = true;
+  if (s.players.every(x => x.away)) { bdOver(s, "left", "left", ev); return { ok: true, why: "", ev }; }
+  s.units.filter(u => u.owner === who).forEach(u => { u.gone = true; s.things.filter(t => t.held === u.id).forEach(t => { t.held = null; t.x = u.x; t.y = u.y; ev.push({ t: "drop", id: u.id, thing: t.id }); }); ev.push({ t: "leave", id: u.id }); }); // 牠的佩佩壹起上樓，手上那樣留在地上
+  if (s.mode === "turn" && s.players.every(x => x.away || x.done)) bdFoeTurn(s, ev); // 其他人早就按了結束：不用再等
+  return { ok: true, why: "", ev };
+}
 // 沒扶起來、打完還蹲著的佩佩（這幾隻才算受傷）
-export const bdHurtKeys = s => bdUs(s).filter(u => u.kind === "pepe" && u.down && !u.lent).map(u => ({ owner: u.owner, key: u.key }));
+export const bdHurtKeys = s => s.units.filter(u => u.side === "us" && u.kind === "pepe" && u.down && !u.lent).map(u => ({ owner: u.owner, key: u.key }));

@@ -15,7 +15,7 @@ import { SCENE_MAPS } from "./scene_maps.js";
 import { bdBlocked, bdHigh, bdLit, bdNew, bdReach, bdTile } from "./board.js";
 
 export const SCENE_THEN = ["stairs", "follow", "san", "dark", "shut"];
-export const SCENE_LIMIT = { line: 30, must: 50, total: 600, mustFull: 4, reads: 2, places: 3 };
+export const SCENE_LIMIT = { line: 30, must: 50, total: 600, mustFull: 4, reads: 2, places: 3, spots: 8 }; // spots：樓梯口附近要站得下幾個（四個人、每人帶壹隻）
 const SC_BAD = /倒下|打倒|打死|流血|死掉|模型|[Pp]epe|蛙|一/; // 給玩家看的字：不寫打倒（劇情定的）；用「壹」
 const cnStr = v => typeof v === "string" && !!v.trim(), cnLen = v => [...String(v || "")].length;
 
@@ -28,7 +28,7 @@ export function scOpen(sc, o = {}) {
   const b = scBase(sc), foes = (sc.put || []).filter(p => p.foe), things = (sc.put || []).filter(p => !p.foe), needs = new Set((sc.ways || []).filter(w => w.kind === "find" && !w.hide).map(w => w.need));
   return bdNew({ id: sc.id, floor: b.floor, map: b.map, high: b.high || undefined, lamps: b.lamps, start: b.start, goalAt: sc.goalAt || null, rounds: sc.rounds,
     ways: (sc.ways || []).map(w => ({ kind: w.kind, to: w.to, need: w.need, skill: w.skill, mod: w.mod, then: w.then, hide: !!w.hide, ok: !!w.ok, no: !!w.no, okMark: w.okMark, noMark: w.noMark })),
-    foes: foes.map(f => ({ id: f.id, foe: f.foe, hard: f.hard || 1, x: f.at[0], y: f.at[1], name: f.name, mood: f.mood, hot: f.hot })),
+    foes: foes.map(f => ({ id: f.id, foe: f.foe, hard: f.hard || 1, x: f.at[0], y: f.at[1], name: f.name, mood: f.mood, hot: f.hot, extra: f.extra })),
     things: things.map(t => ({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null })),
     players: o.players || [], crew: o.crew || [], seed: o.seed || hashStr(`scene:${sc.id}`) });
 }
@@ -51,11 +51,14 @@ export function scCheck(sc) {
   const foes = put.filter(p => p.foe), things = put.filter(p => !p.foe); foes.forEach(f => { if (!BD_FOES[f.foe]) bad.push(`${f.id}：沒有「${f.foe}」這隻怪物`); if (f.hard != null && ![1, 2, 3].includes(f.hard)) bad.push(`${f.id}：hard 要是 1～3`); });
   if (foes.some(f => !BD_FOES[f.foe])) return bad;
   // 走得到
-  const s = scOpen(Object.assign({}, sc, { put: things.map(t => Object.assign({}, t, { solid: false })) }), { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), me = s.units[0], ok = new Set(bdReach(s, me).map(p => p.x + "," + p.y).concat([me.x + "," + me.y]));
+  const s = scOpen(Object.assign({}, sc, { put: things }), { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), me = s.units[0], ok = new Set(bdReach(s, me).map(p => p.x + "," + p.y).concat([me.x + "," + me.y])); // 擋路的東西照真的擋；怪物不算（安靜了就過得去）
   if (bdBlocked(s, b.start[0], b.start[1])) bad.push("start 站不上去");
-  put.forEach(p => { if (!ok.has(p.at.join())) bad.push(`「${p.id}」走不到（壹次只能爬壹階）`); });
+  put.forEach(p => { if (!(p.solid ? [[1, 0], [-1, 0], [0, 1], [0, -1]].some(d => ok.has([p.at[0] + d[0], p.at[1] + d[1]].join())) : ok.has(p.at.join()))) bad.push(`「${p.id}」走不到（壹次只能爬壹階）`); });
   if (new Set(put.map(p => p.at.join())).size !== put.length) bad.push("兩樣東西放在同壹格");
   if (foes.some(f => Math.abs(f.at[0] - b.start[0]) + Math.abs(f.at[1] - b.start[1]) < 3)) bad.push("怪物離樓梯口至少要三格");
+  // 樓梯口站得下嗎、壹進去會不會就貼著牠
+  { const near = [...ok].map(k => k.split(",").map(Number)).filter(p => Math.abs(p[0] - b.start[0]) + Math.abs(p[1] - b.start[1]) <= 4); if (near.length < L.spots) bad.push(`樓梯口附近只站得下 ${near.length} 個，至少要 ${L.spots} 個`);
+    else { const t = scOpen(Object.assign({}, sc, { put: things }), { players: [{ id: "x", san: 50, skills: {} }], crew: [1, 2, 3].map(() => ({ owner: "x", kind: "pepe", left: {}, hat: {}, hp: 1, hpMax: 1, mv: 1, pw: 1 })), seed: 1 }); foes.forEach(f => { if (t.units.some(u => Math.abs(u.x - f.at[0]) + Math.abs(u.y - f.at[1]) <= (f.hot ? B.near : 1))) bad.push(`「${f.id}」壹開始就貼著隊伍，放遠壹點`); }); } }
   // 過法
   const big = foes.filter(f => !f.extra);
   if (big.length) {
@@ -65,6 +68,8 @@ export function scCheck(sc) {
   if (must.length >= L.mustFull && ways.length) bad.push(`必寫句 ${L.mustFull} 句以上的那天不寫過法，只走過去看`);
   if (!big.length && !sc.goalAt) bad.push("沒有怪物的場景要寫 goalAt（走到哪裡算看完）");
   if (sc.goalAt && !things.some(t => t.id === sc.goalAt)) bad.push(`goalAt「${sc.goalAt}」不在 put 裡`);
+  if (sc.goalAt && ways.some(w => w.kind === "find" && !w.hide && w.need === sc.goalAt)) bad.push(`goalAt「${sc.goalAt}」會被撿走，就走不到了，換壹樣`);
+  ways.forEach(w => { const t = w.kind === "find" && !w.hide && things.find(x => x.id === w.need); if (t && t.solid) bad.push(`「${t.id}」要能撿，不能是擋路的`); if (w.kind === "talk" && w.to && foes.some(f => f.id === w.to && f.extra)) bad.push(`說話的對象「${w.to}」不能是順便多出來的那隻`); });
   ways.forEach((w, i) => {
     const at = `過法 ${i + 1}`; if (!["push", "find", "talk"].includes(w.kind)) { bad.push(`${at} 的 kind 要是 push、find、talk`); return; }
     if (!cnStr(w.do) || !cnStr(w.ok)) bad.push(`${at} 要寫 do、ok`);
