@@ -2,7 +2,7 @@
 //  新的地下收藏庫走完一場怎麼算（第五步，翊文 12-22：「從1獎勵和存檔開始，一步步做」）。純函式：只改傳進來的 P
 //    crateSettle(P, sc, r, o)   結算一場。回傳 { ok, dup, win, first, today, insp: [{ why, n }], items, injured, foes, drops, floor, events, sanLoss }
 //      r：{ id 這一場的編號（同一個只算一次）, over, how, settled, san0, san, hurt: [佩佩 key], marks: ["coat=box"], used: [道具], players 幾個真人, npc 有沒有帶旅客 }
-//      o：{ day 今天, when: "base"（那層的常設場景）｜"today"（今天的）｜"trial" }
+//      o：{ day 今天, when: "base"（那層的常設場景）｜"today"（今天的）｜"trial", boost 限時活動 coopBoost }
 //  原則（規劃第四節〈獎勵〉、第八節〈舊的怎麼辦〉）：
 //    第一次走過一層的獎勵、鑰匙、書、結局、守門掉的東西，跟舊的一樣（借 cellarAdvance 算，不另寫一份）
 //    靈感總量先不加：每天拿得到的有上限（NUM.cellarPay）；人多多一點，一天只算一次，所以開兩個帳號刷不了
@@ -15,7 +15,10 @@
 // ================================================================
 import { CELLAR_FOES, CELLAR_REWARDS, NUM } from "../core/config.js";
 import { addDays, cellarFloor, daysBetween, isFree, limitedHome } from "../core/logic_base.js";
+import { cellarDarkLoss } from "../core/legacy.js";
 import { cellarAdvance, injureDaysOf } from "../core/systems.js";
+import { UNDERSTAND_TEXT } from "../core/systems_text.js";
+import { eventScale } from "../story/events.js";
 import { bdHurtKeys } from "./board.js";
 import { BD_TEXT } from "./board_text.js";
 import { foeDrop, foeLog } from "./fight.js";
@@ -40,13 +43,15 @@ function payFloor(P, floor, day) {
   const keep = c.run; c.run = { floor, idx: f.rooms.length - 1, team: [], used: {}, log: [] }; const a = cellarAdvance(P); c.run = keep; return Object.assign(a, { first: true });
 }
 
+const PY_MATE_LINES = { 1: ["coop_dust"], 2: ["coop_statue"], 3: ["coop_frame"], 4: ["coop_water"], 5: ["coop_hat", "coop_none"] };
 export function crateSettle(P, sc, r, o) {
   const out = { ok: true, dup: false, win: false, first: false, today: false, insp: [], items: [], injured: [], foes: [], drops: [], floor: null, events: [], sanLoss: 0 };
   if (!P || !pyBox(P.cellar) || !sc || !r || !o || !o.day) return Object.assign(out, { ok: false }); const c = P.cellar, X = NUM.cellarPay, free = isFree(P), day = o.day, floor = sc.floor || 1;
   const paid = pyPart(c, "paid", []); if (r.id && paid.includes(r.id)) return Object.assign(out, { dup: true }); if (r.id) { paid.push(r.id); if (paid.length > pyKeep) paid.splice(0, paid.length - pyKeep); }
   const win = out.win = r.over === "win" || (!!r.settled && r.over === "left"), gain = (why, n) => { if (n > 0 && !free) { P.insp += n; out.insp.push({ why, n }); } };
   pocketSpend(P, r.used, day);
-  if (!free) { out.sanLoss = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))); if (+r.san > 0) out.sanLoss = Math.max(0, Math.min(out.sanLoss, P.sanity - 1)); // 場上還有理智就不會熄燈（理智 10 以下的人，下去時當 10 算）
+  if (!free) { out.sanLoss = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))); out.sanLoss += cellarDarkLoss(P, out.sanLoss); // 怕黑多扣、探險燈少扣，跟卡片房間壹樣
+    if (+r.san > 0) out.sanLoss = Math.max(0, Math.min(out.sanLoss, P.sanity - 1)); // 場上還有理智就不會熄燈（理智 10 以下的人，下去時當 10 算）
     for (const key of r.hurt || []) if (P.pepes && P.pepes[key]) { const d = injureDaysOf(P); P.injured[key] = addDays(day, d); out.injured.push({ key, days: d }); } }
   // 今天走到第幾層（每日任務「走到 B幾」）、帶了旅客（任務 withNpc）：跟舊的合作記同一格，任務那邊不用改
   c.coopDeep = { date: day, floor: Math.max(pyBox(c.coopDeep) && c.coopDeep.date === day ? c.coopDeep.floor || 0 : 0, floor) }; if (r.npc) c.coopNpc = { date: day };
@@ -60,7 +65,9 @@ export function crateSettle(P, sc, r, o) {
   if (out.first) gain("first", X.first + (limitedHome(P).winInsp || 0)); // 礦工帽：第壹次過多壹點，跟舊的房間壹樣
   if (o.when === "today" && pay.today !== sc.id) { pay.today = sc.id; out.today = true; gain("today", X.today); if (!free) { const g = pocketGain(P, pocketPick(day.split("-").reduce((n, x) => n * 31 + +x, 7))); if (g.id) out.items.push(g.id); else out.insp.push({ why: "full", n: g.insp }); } }
   else if (!out.first && pay.again < X.againDay) { pay.again++; gain("again", X.again); }
-  const mates = Math.min(X.mateMax, Math.max(0, Math.floor(+r.players || 1) - 1)); if (mates && !pay.mate) { pay.mate = true; gain("mate", mates * X.mate); }
+  const mates = Math.min(X.mateMax, Math.max(0, Math.floor(+r.players || 1) - 1)); if (mates && !pay.mate) { pay.mate = true; gain("mate", eventScale(o.boost, mates * X.mate)); } // 限時活動 coopBoost：壹起下去多拿的再乘
+  // 找朋友壹起走完才看得懂的句子（以前是舊合作猜真相給的，決定 0207 以後那套沒有了）：每層壹句，B5 有兩句
+  if (mates && !free) { const u = (PY_MATE_LINES[floor] || []).find(id => !(P.understood || {})[id]); if (u) { (P.understood = P.understood || {})[u] = day; if (P.visit) (P.visit.understood = P.visit.understood || {})[u] = true; out.line = u; } }
   if (o.when === "base" && cellarFloor(floor) && floor <= crateWalk(P).best + 1) { if (P.visit) P.visit.deepest = Math.max(P.visit.deepest || 0, floor); out.floor = payFloor(P, floor, day); if (out.floor) out.events.push(...out.floor.events); }
   return out;
 }
@@ -71,6 +78,7 @@ export function crateGot(g) {
   if (fl) out.push({ k: "floor", t: fillGot(T.floor, { n: fl.floor }), n: r.insp ? "+" + r.insp + " " + T.insp : "" }); if (r.unlock) out.push({ k: "unlock", t: fillGot(T.unlock, { t: r.unlock[1] }), n: "" }); if (r.key) out.push({ k: "key", t: T.key[r.key] || T.key.any, n: "" }); if (r.book) out.push({ k: "book", t: T.book, n: "" });
   if (n) out.push({ k: "insp", t: T.insp, n: "+" + n, s: ["first", "way", "today", "again", "mate", "full"].filter(k => pay.some(x => x.why === k)).map(k => T.why[k]).join("、") });
   g.items.forEach(id => out.push({ k: "item", id, t: BD_TEXT.items[id][0], n: "+1" })); if (g.foes.length) out.push({ k: "foe", t: T.foe, n: "+" + g.foes.length }); g.drops.forEach(id => out.push({ k: "drop", id, t: T.drop, n: "" }));
+  const line = g.line && UNDERSTAND_TEXT.find(x => x.id === g.line); if (line) out.push({ k: "line", t: T.line, n: "", s: line.text });
   if (dup) out.push({ k: "drop", t: T.why.dup, n: "+" + dup.n + " " + T.insp });
   if (g.sanLoss) out.push({ k: "san", t: T.san, n: "−" + g.sanLoss, bad: true }); if (g.injured.length) out.push({ k: "hurt", t: fillGot(T.hurt, { n: g.injured.length }), n: fillGot(T.days, { n: Math.max(...g.injured.map(x => x.days)) }), bad: true });
   return out;

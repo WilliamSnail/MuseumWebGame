@@ -17,4 +17,6 @@ const BUST = {
   "v-photo": `${HEAD}<path d="M14.500 16.500C14 9.500 18 6.500 24 6.500s10 3 9.500 10c-6-2.300-13-2.300-19 0z" fill="${C}" stroke="${B}" stroke-width="1.200"/>${COAT}${L("M16 33l3 5M32 33l-3 5", 1.4)}<rect x="14" y="36.500" width="20" height="11" rx="2" fill="${B}"/><rect x="15.600" y="38" width="16.800" height="9" rx="1.200" fill="${C}"/><circle cx="24" cy="42.500" r="3.600" fill="${B}"/><circle cx="24" cy="42.500" r="1.700" fill="${C}"/>`, // 攝影師：毛帽、相機
   "v-poet": `${HEAD}<path d="M13.500 20c-2-3-1-6 1-7 0-4 4-7 7-6 3-2 8-1 9 2 3 0 5 5 3.500 10-2-1-3-3-3.500-5-5 2-11 1-13-1-1 3-2 5-4 7z" fill="${C}"/>${COAT}<path d="M16 30c4 3 12 3 16 0v4.500c-4 2.500-12 2.500-16 0z" fill="${C}" stroke="${B}" stroke-width="1.400"/>${L("M36 30c-5 3-8 8-9 16", 1.500)}<path d="M37 27c1 5-2 9-7 11 0-5 2-9 7-11z" fill="${B}"/>`, // 寫詩的：亂髮、圍巾、羽毛筆
 };
+// 旅客的短名：只留最後那段（博物館的警衛 → 警衛），小牌子才放得下。玩家取的名字不要用這個
+export const npcShort = n => { const t = String(n || "").split("的").pop(); return t.length > 1 ? t : String(n || ""); };
 export const npcBust = (id, name) => h("span", { class: "crate-ring" }, BUST[id] ? h("span", { html: `<svg viewBox="0 0 48 48" aria-hidden="true">${BUST[id]}</svg>` }) : h("b", null, String(name || "？").slice(0, 1)));
