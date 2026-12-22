@@ -35,7 +35,7 @@ function draw(G, sc) {
   put.forEach(p => { const c = p.foe ? "ABCDEFGH"[f++] : "abcdefghijk"[t++]; mark[p.at.join()] = c; legend.push(`${c} ${p.foe ? `${p.name || G.fightFoeName(p.foe)}（難度 ${p.hard || 1}${p.hot ? "，走近就發現" : ""}）` : (p.look || p.id) + (p.low ? "（理智低才看得到）" : "") + (sc.goalAt === p.id ? "（走到這裡算完）" : "")}`); });
   b.lamps.forEach(l => { if (!mark[l.join()]) mark[l.join()] = "*"; }); mark[b.start.join()] = "S";
   const rows = b.map.map((r, y) => "  " + [...r].map((c, x) => { const h = b.high ? b.high[y][x] : "0"; return (mark[x + "," + y] || c) + (h === "0" ? " " : h); }).join(" "));
-  return rows.concat(["  （數字是高度；S 樓梯口、* 燈、~ 水、# 柱子）"], legend.map(l => "  " + l));
+  return rows.concat(["  （數字是高度；S 樓梯口、* 燈、~ 水、# 柱子、= 打過蠟、% 白布）"], legend.map(l => "  " + l));
 }
 function skeleton(G, o) {
   const floor = +o.floor || 1, used = recentBases(), all = Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === floor), list = all.length ? all : Object.keys(G.SCENE_MAPS);

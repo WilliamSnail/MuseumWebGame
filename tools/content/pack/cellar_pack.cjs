@@ -7,7 +7,7 @@ function maps(dir = path.join(ROOT, "content", "cellar", "maps")) {
   for (const f of fs.readdirSync(dir).sort()) { if (!f.endsWith(".json")) continue; const o = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); if (o.id + ".json" !== f) throw new Error(`${f} 的 id 要跟檔名一樣`); out[o.id] = Object.fromEntries(KEYS.filter(k => o[k] !== undefined).map(k => [k, o[k]])); }
   return out;
 }
-const HEAD = "// tools/content/pack/cellar_pack.cjs 產生的，不要改（改 content/cellar/maps/*.json，再跑 node tools/content/pack/cellar_pack.cjs）。\n// 地下收藏庫的常設房：map 用字畫（. 地　~ 水　# 柱子），欄位說明在 content/cellar/README.md。\n";
+const HEAD = "// tools/content/pack/cellar_pack.cjs 產生的，不要改（改 content/cellar/maps/*.json，再跑 node tools/content/pack/cellar_pack.cjs）。\n// 地下收藏庫的常設房：map 用字畫（. 地　~ 水　# 柱子　= 打過蠟　% 白布），欄位說明在 content/cellar/README.md。\n";
 const source = m => HEAD + "export const SCENE_MAPS = " + JSON.stringify(m) + ";\n";
 function write() { const f = path.join(ROOT, "shared", "cellar", "scene_maps.js"), s = source(maps()); if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== s) fs.writeFileSync(f, s); return f; }
 module.exports = { maps, source, write };

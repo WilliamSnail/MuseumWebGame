@@ -23,6 +23,23 @@ T("第壹次出招最多打掉壹格體力（不會壹開場就輸）", () => { 
 T("推不會落空，數字跟預告壹樣", () => { const s = turn(mk({}, { p1: [3, 2] })), o = G.bdOptions(s, "me", "p1").find(x => x.k === "push"), hp = G.bdGet(s, "f").hp; act(s, "p1", { k: "push", to: "f" }); assert.strictEqual(hp - G.bdGet(s, "f").hp, o.dmg); });
 T("站得高、心情相剋、看懂了都推得多", () => { const base = turn(mk({}, { p1: [3, 2] })), u = G.bdGet(base, "p1"), f = G.bdGet(base, "f"), n = G.bdPushDmg(base, u, f); f.known = true; assert.strictEqual(G.bdPushDmg(base, u, f), n + B.knownBonus); f.known = false; u.mood = "開心"; f.mood = "傷心"; assert.strictEqual(G.bdPushDmg(base, u, f), n + B.moodBonus); });
 T("撞開：掉進水裡會泡軟，撞牆會疼", () => { const map = flat(); map[2] = "...~..."; const s = turn(mk({ map, foes: [{ id: "f", foe: "f1a", hard: 1, x: 3, y: 3 }] }, { p1: [3, 4] })), r = act(s, "p1", { k: "shove", to: "f" }); assert.ok(evs(r, "wet").length); const s2 = turn(mk({ foes: [{ id: "f", foe: "f1b", hard: 1, x: 3, y: 0 }] }, { p1: [3, 1] })), hp = G.bdGet(s2, "f").hp; act(s2, "p1", { k: "shove", to: "f" }); assert.strictEqual(G.bdGet(s2, "f").hp, hp - 1); });
+T("打過蠟的地板：撞牠壹下就壹路滑到底，最後撞到東西照樣疼；水在盡頭就掉進水裡", () => {
+  const map = flat(); map[1] = ".====.."; map[3] = ".===~.."; const go = y => { const s = turn(mk({ map, foes: [{ id: "f", foe: "f1b", hard: 1, x: 1, y }] }, { p1: [0, y], you: [6, 7] })), r = act(s, "p1", { k: "shove", to: "f" }); return { s, r, f: G.bdGet(s, "f") }; };
+  const a = go(1); assert.deepStrictEqual([a.f.x, a.f.y], [5, 1]); assert.strictEqual(evs(a.r, "slide").length, 4); const b = go(3); assert.deepStrictEqual([b.f.x, b.f.wet], [4, true]);
+  const wall = flat(); wall[1] = ".===#.."; const s = turn(mk({ map: wall, foes: [{ id: "f", foe: "f1b", hard: 1, x: 1, y: 1 }] }, { p1: [0, 1], you: [6, 7] })), r = act(s, "p1", { k: "shove", to: "f" }); assert.strictEqual(G.bdGet(s, "f").x, 3); assert.strictEqual(evs(r, "hurt").filter(e => e.why === "wall").length, 1);
+});
+T("白布：躲在裡面，兩格以外的牠找不到；走到旁邊就找得到", () => {
+  const map = flat(); map[4] = "...%..."; for (let seed = 1; seed < 40; seed++) for (const foe of Object.keys(G.BD_FOES)) {
+    const s = mk({ map, seed, crew: [], foes: [{ id: "f", foe, hard: 2, x: 3, y: 0 }] }, { you: [3, 4] }); G.bdAlarm(s, []); const f = G.bdGet(s, "f"), on = G.bdDanger(s).some(d => d.x === 3 && d.y === 4 && d.by === "f" && f.intent.k !== "ring");
+    if (G.bdDist(f, { x: 3, y: 4 }) > 1) assert.ok(!on, foe + " 隔著 " + G.bdDist(f, { x: 3, y: 4 }) + " 格還是瞄得到");
+  }
+  assert.ok(G.bdHid(mk({ map }, { you: [3, 4] }), { x: 3, y: 4 }, { x: 3, y: 2 })); assert.ok(!G.bdHid(mk({ map }, { you: [3, 4] }), { x: 3, y: 4 }, { x: 3, y: 3 }));
+});
+T("把牠撞進白布：這回合的招沒了；還沒亮招就下壹回合不動；每隻只蓋得住壹次", () => {
+  const map = flat(); map[3] = "...%..."; const s = turn(mk({ map, foes: [{ id: "f", foe: "f1b", hard: 1, x: 3, y: 4 }] }, { p1: [3, 5], you: [0, 7] })), f = G.bdGet(s, "f"); f.intent = { k: "stare", cells: [[0, 1]], n: 0, san: 1 };
+  assert.ok(G.bdOptions(s, "me", "p1").find(x => x.k === "shove").draped); const r = act(s, "p1", { k: "shove", to: "f" }); assert.strictEqual(evs(r, "drape").length, 1); assert.strictEqual(f.intent, null); assert.ok(!f.still);
+  const q = mk({ map, foes: [{ id: "f", foe: "f1b", hard: 1, x: 3, y: 4 }] }, { p1: [3, 5], you: [0, 7] }), g = G.bdGet(q, "f"); act(q, "p1", { k: "shove", to: "f" }); assert.ok(g.still); G.bdPlan(q, []); assert.ok(!g.intent && !g.still); g.intent = { k: "stare", cells: [[0, 1]], n: 0, san: 1 }; g.x = 3; g.y = 4; G.bdGet(q, "p1").x = 3; G.bdGet(q, "p1").y = 5; q.units.forEach(u => { u.bumped = false; }); act(q, "p1", { k: "shove", to: "f" }); assert.ok(g.intent, "第二次蓋不住");
+});
 T("大的撞不動：不算用掉，會寫原因；你也撞不動", () => { const foes = [{ id: "f", foe: "f1g", hard: 1, x: 3, y: 3 }], s = turn(mk({ foes }, { p1: [3, 4], you: [2, 3] })); const r = act(s, "p1", { k: "shove", to: "f" }); assert.strictEqual(r.why, G.BD_TEXT.why.heavy); assert.strictEqual(G.bdGet(s, "p1").bumped, false); assert.strictEqual(act(s, "you", { k: "shove", to: "f" }).why, G.BD_TEXT.why.heavy); const h = turn(mk({ foes, crew: [pepe({ 心情: "生氣", 稀有度: "普通" })] }, { p1: [3, 4] })); assert.ok(act(h, "p1", { k: "shove", to: "f" }).ok); });
 T("把牠撞開，牠的招也跟著歪", () => { const s = turn(mk({ foes: [{ id: "f", foe: "f1a", hard: 1, x: 3, y: 3 }] }, { p1: [3, 4] })); G.bdGet(s, "f").intent = { k: "pounce", cells: [[0, 1]], n: 1, san: 0 }; const a = G.bdDanger(s)[0]; act(s, "p1", { k: "shove", to: "f" }); const b = G.bdDanger(s)[0]; assert.strictEqual(b.y, a.y - 1); });
 T("安撫讓招變輕，變到零就取消", () => { const s = turn(mk({ crew: [pepe({ 心情: "傷心" })] }, { p1: [3, 3] })), f = G.bdGet(s, "f"); f.intent = { k: "topple", cells: [[0, 1]], n: 2, san: 0 }; act(s, "p1", { k: "calm", to: "f" }); assert.strictEqual(f.intent.n, 1); });

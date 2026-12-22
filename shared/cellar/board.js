@@ -140,7 +140,13 @@ function bdSlide(s, f, dx, dy, ev) {
   f.x = nx; f.y = ny; ev.push({ t: "slide", id: f.id, x: nx, y: ny });
   if (dh < 0) { ev.push({ t: "fall", id: f.id }); bdHurt(s, f, B.fall * -dh, "fall", ev); }
   if (bdTile(s, nx, ny) === "~") bdSoak(s, f, ev);
+  if (bdTile(s, nx, ny) === "%") bdDrape(s, f, ev);
+  if (bdTile(s, nx, ny) === "=" && !f.gone) bdSlide(s, f, dx, dy, ev); // 打過蠟的地板：壹路滑到底，最後撞到東西照樣疼
 }
+// 被撞進白布底下：布蓋住頭，這回合的招就沒了（還沒亮招的，下壹回合不動）。每隻只會被蓋住壹次，不然可以壹直蓋
+function bdDrape(s, f, ev) { if (f.draped || f.side !== "foe" || f.gone) return; f.draped = true; if (f.intent || f.mark) { f.intent = null; f.mark = null; } else f.still = true; ev.push({ t: "drape", id: f.id }); }
+// 躲在白布底下的人，離兩格以上的牠找不到
+export const bdHid = (s, u, at) => bdTile(s, u.x, u.y) === "%" && bdDist(u, at) > 1;
 // 泡到水：只有第壹次會更不安地掉，紙做的掉更多
 function bdSoak(s, f, ev) { const B = bdB(); if (f.wet || f.side !== "foe" || f.gone) return; f.wet = true; ev.push({ t: "wet", id: f.id }); bdHurt(s, f, f.paper ? B.wetPaper : B.wet, "wet", ev); }
 
@@ -323,7 +329,7 @@ export function bdOptions(s, who, id, focus = null) {
     if (!hits.length) { const c = bdAct(bdCopy(s), who, id, { k }); return { k, ok: false, why: k === "cap" || !tos.length ? c.why : whys[0] || c.why }; }
     hits.sort((a, b) => (b.v && b.v.id === focus) - (a.v && a.v.id === focus) || (k === "help" || k === "cheer" ? (b.v.pw || 0) - (a.v.pw || 0) : ((a.v && a.v.minion) ? 1 : 0) - ((b.v && b.v.minion) ? 1 : 0)));
     const { v, c } = hits[0], n = v && c.units.find(x => x.id === v.id), o = { k, ok: true, why: "", to: v ? v.id : null, many: hits.length > 1 };
-    if (v && v.side === "foe" && ["push", "big", "shove"].includes(k)) Object.assign(o, { dmg: v.hp - (n.gone ? 0 : n.hp), wet: !!n.wet && !v.wet, moved: n.x !== v.x || n.y !== v.y, done: !!n.gone });
+    if (v && v.side === "foe" && ["push", "big", "shove"].includes(k)) Object.assign(o, { dmg: v.hp - (n.gone ? 0 : n.hp), wet: !!n.wet && !v.wet, draped: !!n.draped && !v.draped, moved: n.x !== v.x || n.y !== v.y, done: !!n.gone });
     if (k === "talk") o.chance = bdTalkChance(s, who, v, (s.ways[bdWay(s, "talk", v.id)] || {}).skill); if (k === "look") o.chance = bdLookChance(s, who); if (k === "use") { const w = bdUseWays(s, u)[0]; o.way = w.i; o.chance = bdUseChance(s, who, w.w); }
     return o;
   };
@@ -356,13 +362,13 @@ const BD_WANT = { pounce: 1, topple: 2, ring: 1, stare: 3, line: 2 };
 export function bdPlan(s, ev) {
   const B = bdB(), minions = () => bdFoes(s).filter(f => f.minion).length, first = !s.planned, holds = u => s.things.some(t => t.held === u.id); s.planned = true; // 誰拿著牠的東西，牠先追誰
   for (const f of bdFoes(s)) {
-    if (f.quiet) continue; f.calmed = false; f.thinned = false; f.intent = null; const d = BD_FOES[f.foe], tr = d.trait || {}, up = bdUp(s); if (!up.length) return;
+    if (f.quiet) continue; f.calmed = false; f.thinned = false; f.intent = null; if (f.still) { f.still = false; continue; } const d = BD_FOES[f.foe], tr = d.trait || {}, up = bdUp(s); if (!up.length) return;
     const total = d.hits.reduce((n, h) => n + h.w, 0); let r = bdRnd(s) * total, h = d.hits[0]; for (const x of d.hits) { r -= x.w; if (r < 0) { h = x; break; } }
-    const t = up.map(u => [bdDist(u, f) + bdRnd(s) * 1.5 + (u.unseen ? 3 : 0) - (holds(u) ? 3 : 0), u]).sort((a, b) => a[0] - b[0])[0][1];
-    const spots = bdReach(s, Object.assign({}, f, { pose: null, color: null })).concat([{ x: f.x, y: f.y, c: 0 }]).map(p => { const at = { x: p.x, y: p.y }, cells = bdHitCells(h, at, t); return [(cells ? 0 : 10) + Math.abs(bdDist(at, t) - BD_WANT[h.k]) + p.c * 0.05 + (bdTile(s, p.x, p.y) === "~" && d.paper ? 5 : 0), p, cells]; }).sort((a, b) => a[0] - b[0]);
+    const t = up.map(u => [bdDist(u, f) + bdRnd(s) * 1.5 + (u.unseen ? 3 : 0) + (bdHid(s, u, f) ? 4 : 0) - (holds(u) ? 3 : 0), u]).sort((a, b) => a[0] - b[0])[0][1];
+    const spots = bdReach(s, Object.assign({}, f, { pose: null, color: null })).concat([{ x: f.x, y: f.y, c: 0 }]).map(p => { const at = { x: p.x, y: p.y }, cells = bdHid(s, t, at) ? null : bdHitCells(h, at, t); return [(cells ? 0 : 10) + Math.abs(bdDist(at, t) - BD_WANT[h.k]) + p.c * 0.05 + (bdTile(s, p.x, p.y) === "~" && d.paper ? 5 : 0), p, cells]; }).sort((a, b) => a[0] - b[0]);
     const go = spots[0][1]; if (go.x !== f.x || go.y !== f.y) { f.x = go.x; f.y = go.y; ev.push({ t: "move", id: f.id, x: f.x, y: f.y }); }
     const grow = tr.kind === "grow" && s.round % tr.every === 0;
-    const cells = bdHitCells(h, f, t), soft = first ? 1 : 9, late = s.round >= B.lateRound ? 1 : 0; // 第壹次出招手下留情；拖太久會越來越重
+    const cells = bdHid(s, t, f) ? null : bdHitCells(h, f, t), soft = first ? 1 : 9, late = s.round >= B.lateRound ? 1 : 0; // 第壹次出招手下留情；拖太久會越來越重
     if (cells) f.intent = { k: h.k, cells, n: h.n ? Math.min(soft, h.n + (f.angry ? 1 : 0) + (f.minion ? 0 : late)) : 0, san: h.san ? h.san + (f.angry ? 1 : 0) : 0 };
     if (grow) { if (d.minion && minions() < B.minionMax) f.intent = Object.assign(f.intent || { k: "spawn" }, { spawn: d.minion }); else if (tr.n) { f.hp = Math.min(f.hpMax, f.hp + tr.n); ev.push({ t: "grow", id: f.id, n: tr.n }); } }
     if (tr.kind === "steal" && s.round % tr.every === 0) { const v = up.find(u => ["cap", "rally", "tentacle", "reroll"].some(k => u.left[k] > 0)); if (v) { const k = ["rally", "cap", "tentacle", "reroll"].find(x => v.left[x] > 0); v.left[k]--; ev.push({ t: "steal", id: f.id, from: v.id, k }); } }
