@@ -8,6 +8,7 @@
 //    靈感總量先不加：每天拿得到的有上限（NUM.cellarPay）；人多多一點，一天只算一次，所以開兩個帳號刷不了
 //    理智：場上掉多少就是多少。場上回的不會超過下去時的，所以不能靠下去刷理智（界線）
 //    扣理智交給畫面（lossFlow：看懂檢定、怪癖都在那裡），這裡只回 sanLoss
+//    crateMine(s, 誰)           從那一場拿出我的那一份 r（畫面、斷線回來補算都用）
 //    crateGot(g)                結算的結果 → 結果卡上一行一樣 [{ k, t, n, s, id, bad }]（字在 board_text.js 的 got）
 //  籌碼（海底撈到的）在伺服器算：shared/casino/find.js 的 casCellarDive
 //  存檔（只加不刪）：P.cellar.scenes { 場景: { n 過幾次, d 第一次, how } }、how { 怪物: { push｜find｜talk: 日期 } }、marks { 東西: { v, d } }、pay { date, again, today, mate }、paid [最近幾場的編號]
@@ -15,12 +16,18 @@
 import { CELLAR_FOES, NUM } from "../core/config.js";
 import { addDays, cellarFloor, daysBetween, isFree, limitedHome } from "../core/logic_base.js";
 import { cellarAdvance, injureDaysOf } from "../core/systems.js";
+import { bdHurtKeys } from "./board.js";
 import { BD_TEXT } from "./board_text.js";
 import { foeDrop, foeLog } from "./fight.js";
 import { pocketGain, pocketPick, pocketSpend } from "./items.js";
 
 const pyBox = v => !!v && typeof v === "object" && !Array.isArray(v), pyKeep = 12, PY_MARK_DAYS = 56;
 const pyPart = (c, k, d) => { if (Array.isArray(d) ? !Array.isArray(c[k]) : !pyBox(c[k])) c[k] = d; return c[k]; };
+// 走完的那一場（board.js 的 s）裡，我的那一份：給 crateSettle 的 r。自己先上去的算「離開」。不在這場裡回 null
+export function crateMine(s, who) {
+  const p = s && Array.isArray(s.players) ? s.players.find(x => x.id === who) : null; if (!p) return null;
+  return { over: p.away && s.over !== "win" ? "left" : p.away ? "gone" : s.over, how: s.how, way: s.way, settled: !!s.settled && !p.away, san0: p.san0, san: p.san, marks: p.away ? [] : (s.marks || []).slice(), used: (p.used || []).slice(), seen: s.things.filter(t => t.seen || t.held || t.gone).map(t => t.id), hurt: bdHurtKeys(s).filter(x => x.owner === who).map(x => x.key), players: s.players.filter(x => !x.npc && !x.away).length, npc: s.players.some(x => x.npc) };
+}
 // 今天的次數（換日歸零）
 function payDay(c, day) { const p = pyPart(c, "pay", {}); if (p.date !== day) { p.date = day; p.again = 0; p.today = null; p.mate = false; } return p; }
 // 第一次走過這層：靈感、鑰匙、書、結局、下一層都跟舊的同一段程式（跟 coop/base.js 的 coopFloorReward 同一招）

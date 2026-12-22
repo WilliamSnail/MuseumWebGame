@@ -22,6 +22,12 @@ T("人多多一點：每多一個真人多 mate、有上限、一天一次；旅
 T("理智：回傳掉多少，不自己扣；不會加回來。受傷、道具照算；沒過也一樣", () => {
   const P = P0(), key = Object.keys(P.pepes)[0] || "k1"; if (!P.pepes[key]) P.pepes[key] = { n: 1 }; P.story = P.story || {}; const s0 = P.sanity, o = go(P, F[1], { over: "fail", settled: false, san0: 60, san: 52, hurt: [key, "沒有這隻"] }); assert.strictEqual(o.win, false); assert.strictEqual(o.sanLoss, 8); assert.strictEqual(P.sanity, s0); assert.deepStrictEqual(J(o.injured.map(x => x.key)), [key]); assert.ok(P.injured[key] > D); assert.strictEqual(sum(o), 0); assert.strictEqual(P.cellar.best, 0); assert.strictEqual(go(P, F[1], { san0: 40, san: 55 }).sanLoss, 0);
 });
+T("一起下去：從那一場拿出每個人自己的那份；先上去的不算過；旅客不算人數", () => {
+  const crew = o => [G.crewUnit({ key: o + "-a", pick: G.fromKey(Object.keys(P0().pepes)[0] || "普通|開心|紅|沒有|站著|沒有|沒有") })], run = G.bpOpen(F[1], { id: "r1", members: ["甲", "乙"].map(n => ({ id: n, name: n, san: 50, skills: {}, bag: ["cocoa"], crew: crew(n) })), npcs: [], seed: 5 }), s = run.s;
+  s.over = "win"; s.how = "push"; s.settled = true; s.marks = ["a=b"]; s.players[0].san = 44; s.players[1].used = ["cocoa"]; const pe = s.units.find(u => u.kind === "pepe" && u.owner === "乙"); pe.down = true; const a = G.crateMine(s, "甲"), b = G.crateMine(s, "乙");
+  assert.deepStrictEqual([a.san0 - a.san, a.hurt.length, a.players, a.over], [6, 0, 2, "win"]); assert.deepStrictEqual(J([b.used, b.hurt]), [["cocoa"], [pe.key]]); assert.strictEqual(G.crateMine(s, "丙"), null);
+  s.players[1].away = true; const c = G.crateMine(s, "乙"), P = P0(), o = G.crateSettle(P, F[1], Object.assign({ id: "r1" }, c), { day: D, when: "base" }); assert.strictEqual(o.win, false); assert.strictEqual(P.cellar.best, 0); assert.deepStrictEqual(J(G.crateMarks(P)), []);
+});
 T("圖鑑：安靜下來的都記；守門第一次掉東西；怎麼過的各一格，每格第一次給一點", () => {
   const P = P0(), a = go(P, F[1], { how: "push" }), b = go(P, F[1], { how: "talk" }), c = go(P, F[1], { how: "talk" }), id = F[1].put.find(p => p.foe && !p.extra).foe; assert.ok(a.foes.includes(id)); assert.ok(P.cellar.foes[id]); assert.deepStrictEqual(Object.keys(P.cellar.how[id]).sort(), ["push", "talk"]); assert.ok(b.insp.some(x => x.why === "way") && !c.insp.some(x => x.why === "way")); assert.strictEqual(b.foes.length, 0);
 });

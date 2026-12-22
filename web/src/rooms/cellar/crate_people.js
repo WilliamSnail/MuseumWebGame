@@ -34,6 +34,7 @@ export function makePeople(o) {
     offs.push(NET.watch(`parties/${id}`, v => {
       const p = v ? fixParty(v) : null, was = party && party.phase; if (!p || !p.members[me()]) { const out = was === "running"; if (party) note(out ? "你離線太久，隊伍先走了。" : "隊伍解散了。", out ? "bad" : undefined); drop(); change(); if (out && !dead && o.onOut) o.onOut(); return; } // 走到一半被移出：場景要收掉，不然還以為自己在裡面
       party = p; if (p.phase === "running") listen(); if (p.phase === "lobby" && was === "done") stopRun(); change();
+      if (p.phase === "done" && !was && o.onLate) NET.read(`boardRun/${id}`).then(v => { if (!dead && pid === id && v && v.j) o.onLate(JSON.parse(v.j)); }).catch(() => {}); // 回來的時候已經走完了：該拿的補給他
     }));
   }
   function stopRun() { if (runOff) runOff(); runOff = null; run = null; heard.clear(); wantRun = false; }

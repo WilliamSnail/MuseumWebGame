@@ -20,6 +20,7 @@ import { flatStage, makeFlatView } from "./board_flat.js";
 import { stage, webglOk } from "./gl_kit.js";
 import { makeBoardView } from "./board_view.js";
 import { crateIcon, hitIcon, itemIcon } from "./board_icons.js";
+import { crateMine } from "../../../../shared/cellar/pay.js";
 import { gotView } from "./crate_got.js";
 
 const X = BD_TEXT, WAIT_MS = 9000, fill = (t, o) => Object.entries(o).reduce((a, [k, v]) => a.split("{" + k + "}").join(String(v)), t);
@@ -245,7 +246,7 @@ export async function openCrateBoard(host, o) {
   }
   // 結算只做壹次：算出來的寫在結果卡上，演出（扣理智、解鎖）等回到地面再做（crate_ui.js 的 onEnd）
   let got = null;
-  const settle = over => { if (!got && o.settle) got = o.settle(res({ over, how: s.how, way: s.way, settled: !!s.settled, san0: pl().san0, san: pl().san, marks: s.marks.slice(), hurt: own().filter(u => u.kind === "pepe" && u.down && !u.lent).map(u => u.key), players: s.players.filter(p => !p.away && !(net && (crowd.find(x => x.id === p.id) || {}).npc)).length, npc: !!net && crowd.some(x => x.npc) })); return got; };
+  const settle = over => { if (!got && o.settle) got = o.settle(Object.assign(crateMine(s, ME), { over })); return got; };
   function finish(left) {
     if (shown) return; shown = true;
     const w = s.way != null ? o.scene.ways[s.way] : null, win = s.over === "win", good = win || !!s.settled, hurt = own().filter(u => u.kind === "pepe" && u.down).map(nameOf); if (left && s.over === "left" && !s.settled) { settle("left"); close(); o.onEnd(res({ over: "left", got }), "crate"); return; }

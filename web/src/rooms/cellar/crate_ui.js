@@ -13,7 +13,7 @@ import { SCENE_DAY, SCENE_FLOORS, SCENE_TRY } from "../../../../shared/cellar/sc
 import { SCENE_POOL } from "../../../../shared/cellar/scene_pool.js";
 import { isoMonday, isoWeek, taskDone, todayOf } from "../../../../shared/story/core.js";
 import { fetchKey, fetchMark, fetchOf } from "../../../../shared/story/fetch.js";
-import { crateGot, crateSettle } from "../../../../shared/cellar/pay.js";
+import { crateGot, crateMine, crateSettle } from "../../../../shared/cellar/pay.js";
 import { curWeek } from "../../panels/ui_story.js";
 import { CELLAR_FOES, NUM, SKILLS } from "../../../../shared/core/config.js";
 import { skillOf } from "../../../../shared/core/legacy.js";
@@ -23,6 +23,8 @@ import { UI, h, snd } from "../../core/ui_dom.js";
 import { CELLAR_ITEMS, pocketAll, pocketAuto } from "../../../../shared/cellar/items.js";
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { openCrateBoard } from "./board_ui.js";
+import { gotView } from "./crate_got.js";
+import { NET } from "../../core/net_firebase.js";
 import { makePeople } from "./crate_people.js";
 import { openPick } from "./crate_pick.js";
 import { itemIcon } from "./board_icons.js";
@@ -49,7 +51,7 @@ export async function mountCrate(root, o = {}) {
   const have = () => (o.trial ? Object.keys(CELLAR_ITEMS).map(id => ({ id, n: 1, tool: !!CELLAR_ITEMS[id].tool, ready: true })) : pocketAll(P, todayStr())), carry = NUM.cellarBoard.item.carry; let bag = o.trial ? ["bucket", "cocoa", "umbrella"] : pocketAuto(P, todayStr());
   const host = h("div", { class: "crate" }); root.append(host); let redraw = null, launch = null, told = "";
   // 有人進出、準備好：重畫那壹塊；剛進隊伍的時候，把我帶的先告訴大家
-  const people = makePeople({ onChange() { const p = people.party; if (p && p.phase === "lobby" && people.ready() && told !== people.pid + people.quota()) { told = people.pid + people.quota(); people.mineIs(team, bag); } if (!people.ready()) told = ""; if (redraw) redraw(); }, onRun() { if (dead || board) return; if (launch) launch(); else play(); }, onOut() { if (!board) return; board.close(); board = null; open(true); } });
+  const people = makePeople({ onChange() { const p = people.party; if (p && p.phase === "lobby" && people.ready() && told !== people.pid + people.quota()) { told = people.pid + people.quota(); people.mineIs(team, bag); } if (!people.ready()) told = ""; if (redraw) redraw(); }, onRun() { if (dead || board) return; if (launch) launch(); else play(); }, onLate: late, onOut() { if (!board) return; board.close(); board = null; open(true); } });
 
   async function open(from) {
     busy = true; const tags = h("div", { class: "crate-tags" }), box = h("div", { class: "crate-stage" }, tags), card = h("div", { class: "crate-side" });
@@ -96,6 +98,11 @@ export async function mountCrate(root, o = {}) {
     if (o.trial || !got) return true; const g = got.g; bag = pocketAuto(P, todayStr()); team = team.filter(k => all().some(it => it.key === k));
     if (g.sanLoss) { const ev = await lossFlow(g.sanLoss, "cellar:" + sc.id); if (ev && ev.zero) return false; } if (dead) return false; if (g.events.length) await showEvents(g.events); if (dead) return false;
     if (g.floor && g.floor.ending) { go("ending", { id: g.floor.ending }, { action: false }); return false; } return true;
+  }
+  // 斷線、關掉網頁以後回來，那一場已經走完：該拿的補一次（同一場只算一次，P.cellar.paid 記著）
+  async function late(run) {
+    if (dead || board || o.trial || !run || !run.s || !run.s.over || !NET.me || ((P.cellar || {}).paid || []).includes(run.id)) return; const sc = [SCENE_DAY].concat(scenes).find(x => x.id === run.scene), r = crateMine(run.s, NET.me.id); if (!sc || !r) return;
+    const got = settleOf(sc, run.id)(r); if (got.g.dup) return; const veil = h("div", { class: "crate-veil" }, h("div", { class: "crate-card", role: "dialog", "aria-modal": "true" }, h("h2", null, "你不在的時候走完了"), h("p", null, sc.title), gotView(got.lines, { chips: got.chips }), h("button", { type: "button", class: "crate-go", onClick: async () => { veil.remove(); await after(got, sc); } }, "收下"))); host.append(veil);
   }
   async function play() {
     const net = people.ready() && people.party.phase === "running" ? people.net() : null; if (net && !net.run) return; if (net) going = [SCENE_DAY].concat(scenes).find(x => x.id === net.run.scene) || SCENE_TRY; const sc = going;
