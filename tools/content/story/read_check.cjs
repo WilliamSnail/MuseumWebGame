@@ -348,6 +348,7 @@ function scriptPacket(week, file) {
   const so = P.before(t.rows, week).concat(t.rows.filter(r => r.week === week && r.on)).map(r => `${r.week}${r.day ? " d" + r.day : ""}${r.week === week ? "（" + r.on + " 上架）" : ""} ${r.where}：${r.text}`).join("\n");
   fs.writeFileSync(out[0], full); fs.writeFileSync(out[1], skip); fs.writeFileSync(out[2], `# 玩家到這週以前看得到的（每日檔、週檔、禁書、看懂；章節書、地下、舊展品不在內）\n${so}\n\n# 這週（要審的）\n${show(s, DAYS)}\n`);
   const problems = [...checkScript({ extend: { weeks: { [week]: { script: s } } } }, t.rows), ...require("../day/week_check.cjs").scriptLengthIssues({ extend: { weeks: { [week]: { ...weeks[week], script: s } } } })];
+  problems.push(...require("../world/canon_check.cjs").flavourIssues(s));
   return { out, problems };
 }
 // 每天上線前試讀的題本：上週＋這週到昨天（玩家看過的）＋今天；漏看版只有今天
