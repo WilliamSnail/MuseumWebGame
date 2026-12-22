@@ -9,7 +9,7 @@ import { canvasOf, freeAll, loadImg, paperCanvas, planks, plane, stage, standee,
 const FH = 1.62, W = 5.7, D = 1.9, yOf = i => -i * FH;
 // lift：還沒走過的時候牆提亮幾倍。黑影要看得到，每層跟牆的明暗差 1.5 倍以上（crate_check 會量）
 const LOOK = [
-  { floor: "b1", wall: "b1", tint: "#8a7468", light: "#ffb45e", lift: 1 }, { floor: "b2", wall: "b2", tint: "#7d8596", light: "#cfe0ff", lift: 1.9 }, { floor: "b1", wall: "b3", tint: "#d4d4d4", light: "#b9d67a", lift: 4 }, { floor: "b4", wall: "b1", tint: "#7c6348", light: "#ffc25a", lift: 11 }, { floor: "b5", wall: "b5", tint: "#f0e6d2", light: "#ffffff", lift: 0.85 },
+  { floor: "b1", wall: "b1", tint: "#8a7468", light: "#ffb45e", lift: 1 }, { floor: "b2", wall: "b2", tint: "#7d8596", light: "#cfe0ff", lift: 1.9 }, { floor: "b1", wall: "b3", tint: "#d4d4d4", light: "#b9d67a", lift: 4 }, { floor: "b4", wall: "b1", tint: "#7c6348", light: "#ffc25a", lift: 13.5 }, { floor: "b5", wall: "b5", tint: "#f0e6d2", light: "#ffffff", lift: 0.85 },
 ];
 export async function makeCrateView({ floors, sel: first = 0 }) {
   const st = stage(), sc = new Scene(), body = new Group(), cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60); sc.background = new Color("#0f0b0e"); sc.add(body);

@@ -55,6 +55,8 @@ async function main() {
       if (W < 900) { await B.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] }); await sleep(60); await B.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); } else { await m("mouseMoved"); await sleep(300); await m("mousePressed"); await sleep(60); await m("mouseReleased"); }
       await sleep(400); const did = await B.run("__board.s.units.find(u=>u.id===__pid).acted"); await B.until("!__board.busy"); say("按壹下「推」就推了", did ? "有" : "沒有", !!did); await B.run("__board.s=JSON.parse(__keep)"); await sleep(300);
     } else say("按壹下「推」就推了", "找不到「推」", false);
+    // 閃三下的提示正在變淡時會量錯：等會停的動畫跑完再量
+    await B.run("Promise.race([Promise.allSettled(document.getAnimations().filter(a=>a.effect&&a.effect.getComputedTiming().iterations!==Infinity).map(a=>a.finished)),new Promise(r=>setTimeout(r,3000))]).then(()=>1)");
     const dim = JSON.parse((await B.run(CONTRAST)) || "[]"); say("看不清楚的字", dim.length ? dim.slice(0, 6).join("、") : "沒有", !dim.length);
     for (const js of args.flatMap((x, i) => (x === "--js" ? [args[i + 1]] : []))) { await B.run(js); await sleep(700); } if (args.includes("--js")) await B.shot(path.join(out, `之後_${tag}.png`));
     if (!args.includes("--fast")) {
