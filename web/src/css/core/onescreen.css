@@ -5,7 +5,7 @@
    注意：前綴不要拿 html／body 上的全域 class 來用（名單在 docs/規則/class名單.md）。html 本身有 .new-lobby-on（新大廳，ui_lobby.js），寫 .new-lobby-on .note-card 會改到全部的委託單、打怪面板（11-13 踩過，PR 218 上線後才發現）。以前叫 u2r、u2-main 等，11-13 改名。
      標題壹行（銅牌＋羊皮紙條＋按鈕）｜主區＋右邊側欄｜最下面收藏的抽屜
    ================================================================ */
-.screen.onescreen-room { --onescreen-gap: 10px; display: flex; flex-direction: column; height: calc(100svh - var(--nav-h) - var(--status-real, var(--status-h)) - 20px); }
+.screen.onescreen-room { --onescreen-gap: 10px; display: flex; flex-direction: column; height: calc(var(--room-h, 100svh) - var(--nav-h) - var(--status-real, var(--status-h)) - 20px); }
 #room:has(> .screen.onescreen-room) { padding-top: 10px; padding-bottom: calc(var(--status-real, var(--status-h)) + 10px); }
 /* 主區、側欄用剩下的高度；太多的時候在自己裡面捲，整頁不捲 */
 .onescreen-room > .onescreen-main { flex: 1 1 auto; min-height: 0; }
