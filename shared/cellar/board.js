@@ -254,7 +254,7 @@ export function bdAct(s, who, id, a) {
     const spend = more => { p.bag.splice(i, 1); p.used.push(a.item); main(); ev.push(Object.assign({ t: "item", item: a.item, id: u.id }, more)); };
     if (it.aim === "self") { if (p.crib) return no(W.guarded); spend({}); p.crib = I.crib; return yes(); }
     if (it.aim === "cell") { const c = { x: a.x, y: a.y }; if (!Number.isInteger(a.x) || !Number.isInteger(a.y)) return no(W.none); if (bdDist(u, c) > I.range) return no(W.far3); if (bdBlocked(s, a.x, a.y)) return no(W.none);
-      if (a.item === "nightlight") { if (s.lamps.some(l => l[0] === a.x && l[1] === a.y)) return no(W.none); spend(c); s.lamps.push([a.x, a.y]); return yes(); }
+      if (a.item === "nightlight") { if (s.lamps.some(l => l[0] === a.x && l[1] === a.y)) return no(W.none); spend(c); s.lamps.push([a.x, a.y, "night"]); return yes(); }
       if (bdTile(s, a.x, a.y) === "~") return no(W.none); spend(c); s.map[a.y] = s.map[a.y].slice(0, a.x) + "~" + s.map[a.y].slice(a.x + 1); const o = bdAt(s, a.x, a.y); if (o && o.side === "foe" && !o.quiet) { bdAlarm(s, ev, true); if (!o.big) bdSoak(s, o, ev); else if (!o.doused) { o.doused = true; ev.push({ t: "wet", id: o.id }); bdHurt(s, o, o.paper ? B.wetPaper : B.wet, "wet", ev); } } return yes(); } // 水桶潑大的只掉血、不算泡軟：泡軟（推多 1、撞得動）要靠自己撞下水
     const v = f; if (!v || v.side !== "us" || v.gone) return no(W.none); if (bdDist(u, v) > I.range) return no(W.far3);
     if (it.aim === "down") { if (!v.down) return no(W.fine); spend({ to: v.id }); v.down = false; v.hp = Math.min(v.hpMax, I.sewing); ev.push({ t: "up", id: v.id, by: u.id }); return yes(); }
