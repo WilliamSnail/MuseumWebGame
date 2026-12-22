@@ -42,12 +42,12 @@ export function crewUnit(it) {
 export function crewLines(it) {
   const u = crewUnit(it), h = u.hat, out = [`力氣 ${u.pw}`];
   const G = { heavy: "生氣：推多 1，撞得動大的", calm: "會安撫：讓牠下壹招變輕", cheer: "會鼓舞：讓隊友再做壹件事", sway: "微醺：多走壹格", steady: "站得很穩：每回合第壹下少痛 1" }[u.gift]; if (G) out.push(G);
-  const Z = { sit: "坐著：這回合沒走路，少痛 1", rest: "躺平：每層第壹次休息多回理智", thumb: "比讚：旁邊的隊友推多 1", squat: "斯拉夫蹲：壹趟壹次，撐住不倒", climb: "倒立：高兩階也爬得上去" }[u.pose]; if (Z) out.push(Z);
+  const Z = { sit: "坐著：這回合沒走路，少痛 1", rest: `躺平：過了這場，理智回 ${NUM.cellarBoard.restSan}`, thumb: "比讚：旁邊的隊友推多 1", squat: "斯拉夫蹲：壹趟壹次，撐住不倒", climb: "倒立：高兩階也爬得上去" }[u.pose]; if (Z) out.push(Z);
   const C = { warm: "紅：站在燈旁邊，推多 1", swim: "綠：走水裡不會慢", glow: "黃：自己會亮壹點", dark: "黑：在暗處不掉理智", sturdy: "體力多 1" }[u.color]; if (C) out.push(C);
   if (u.unseen) out.push("失敗作：牠們不會先注意到牠");
   if (h.cap) out.push(`擋壹下：壹趟 ${h.cap} 次`); if (h.rally) out.push(`全隊鼓勁：這回合大家推多 ${h.rallyN}，壹趟 ${h.rally} 次`);
   if (h.tentacle) out.push(`大力推：兩倍，壹趟 ${h.tentacle} 次${h.tentacleSan ? "，要付理智" : ""}`); if (h.reroll) out.push(`檢定沒過重擲：壹趟 ${h.reroll} 次`);
-  if (h.skill) out.push(`檢定 +${h.skill}`); if (h.sanCut) out.push(`掉理智時少掉 ${h.sanCut}`); if (h.rest) out.push("每層第壹次休息多回理智"); if (h.squat) out.push("壹趟壹次，撐住不倒"); if (h.light) out.push("自己會亮壹點"); if (h.pinkN) out.push(`粉紅的隊友推多 ${h.pinkN}`);
+  if (h.skill) out.push(`檢定 +${h.skill}`); if (h.sanCut) out.push(`掉理智時少掉 ${h.sanCut}`); if (h.rest) out.push(`過了這場，理智回 ${h.rest}`); if (h.squat) out.push("壹趟壹次，撐住不倒"); if (h.light) out.push("自己會亮壹點"); if (h.pinkN) out.push(`粉紅的隊友推多 ${h.pinkN}`);
   if (it.perfect) out.push("完美：體力多 1");
   return out;
 }
