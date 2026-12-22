@@ -13,7 +13,8 @@ import { CELLAR_DATA } from "../shared/cellar_day_data.js";
 import { bpOpen, bpStep } from "../shared/cellar/board_party.js";
 import { crewUnit } from "../shared/cellar/crew.js";
 import { CELLAR_ITEMS, cellarOpen, pocketAll } from "../shared/cellar/items.js";
-import { scTogether } from "../shared/cellar/scene.js";
+import { scBases, scTogether } from "../shared/cellar/scene.js";
+import { SCENE_POOL } from "../shared/cellar/scene_pool.js";
 import { SCENE_DAY, SCENE_FLOORS, SCENE_TRY } from "../shared/cellar/scene_try.js";
 import { casHouseFix } from "../shared/casino/wallet.js";
 import { coopNpcKey, coopNpcP } from "../shared/coop/npc.js";
@@ -22,6 +23,7 @@ import { skillOf } from "../shared/core/legacy.js";
 import { ensureDay, fromKey, hashStr, taipeiDay } from "../shared/core/logic.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { npcCoopHold, npcCoopInfo, npcCoopLine } from "../shared/npc/coop.js";
+import { isoMonday, isoWeek } from "../shared/story/core.js";
 import { canStartParty, fixParty, newParty, partyBack, partyBag, partyMembers, partyPlace } from "../shared/social/party.js";
 import { nwSan } from "../shared/world/base.js";
 import { coopNpcEnd } from "./npc.js";
@@ -29,7 +31,7 @@ import { bad, changeParty, leaveCurrent, ledParty, needMember, newId, now, party
 
 const runRef = pid => rtdb().ref(`boardRun/${pid}`);
 // 能壹起去的：今天的場景（每日檔的 cellarScene）、每層的常設場景（這週那樣東西擺在裡面）、試玩示範的今天。別天的開不了
-const sceneOf = id => scTogether(id, { data: CELLAR_DATA, today: taipeiDay(now()), more: [SCENE_DAY], bases: SCENE_FLOORS });
+const sceneOf = id => { const today = taipeiDay(now()), D = CELLAR_DATA.days[today], wk = D && CELLAR_DATA.weeks[D.week]; return scTogether(id, { data: CELLAR_DATA, today, more: [SCENE_DAY], bases: scBases(isoMonday(isoWeek(today)), wk ? { cellarWeek: wk } : null, SCENE_POOL, SCENE_FLOORS) }); };
 const skillsOf = P => Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)]));
 
 // 壹步：在 /boardRun 的交易裡算
