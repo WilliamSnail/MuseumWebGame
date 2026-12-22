@@ -1,6 +1,6 @@
 // 素材索引的清單部分：掃 web/public 的圖（12-05 起 web/src/assets 併進 web/public/title），照用途分類，寫進 docs/素材/README.md 的 AUTO 區。
 // 用法：node tools/assets/gen_index.cjs        新增素材之後跑壹次（要改說明、用途、來源，改 docs/素材/素材標註.json 的規則）
-//       node tools/assets/gen_index.cjs --check  只檢查：索引是不是最新、有幾個沒標註（npm test 可以接）
+//       node tools/assets/gen_index.cjs --check  只檢查：索引是不是最新、有沒有沒標註的（npm test 會跑；上線時 regen.cjs 會自己重產）
 // 每個成品壹行：路徑、尺寸、是什麼、用途、現在哪些畫面用、從哪張原圖切的。「用在」是自動 grep web/src 找的。
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
@@ -38,15 +38,18 @@ function guessCat(rel) {
   if (/(icon|ic-|st-|seal|coin|ticket|dot|gem|lock|ring|medal|badge)/.test(n)) return "圖示和印章";
   return "其他";
 }
-function main() {
+// 程式用組的檔名載圖（`/cellar_fight/foe-${id}.webp`、"/badges/badge_" + id）：把固定的那一段抓出來，開頭對得上就算有用到（12-22：以前寫成「還沒接」，照著刪會壞）
+const dynamicParts = t => [...t.matchAll(/(\/[a-z][\w-]*\/[\w/-]*)(?:\$\{|["'`]\s*\+)/g)].map(m => m[1]);
+function build() {
   const files = DIRS.flatMap(d => walk(path.join(ROOT, d))).filter(f => EXT.test(f)).map(f => path.relative(ROOT, f).split(path.sep).join("/")).sort();
   const notes = fs.existsSync(NOTES) ? JSON.parse(fs.readFileSync(NOTES, "utf8")).rules : [];
   const rules = notes.map(r => Object.assign({}, r, { re: new RegExp(r.match) }));
   const srcText = walk(path.join(ROOT, "web", "src")).filter(f => /\.(js|css|html)$/.test(f)).map(f => ({ f: path.relative(path.join(ROOT, "web", "src"), f).split(path.sep).join("/"), t: fs.readFileSync(f, "utf8") }));
-  const idx = path.join(ROOT, "web", "index.html"); if (fs.existsSync(idx)) srcText.push({ f: "index.html", t: fs.readFileSync(idx, "utf8") });
+  srcText.forEach(s => { s.dyn = dynamicParts(s.t); });
+  const idx = path.join(ROOT, "web", "index.html"); if (fs.existsSync(idx)) srcText.push({ f: "index.html", t: fs.readFileSync(idx, "utf8"), dyn: [] });
   const usedBy = rel => {
     const pub = rel.replace(/^web\/public/, ""), base = path.basename(rel);
-    const hit = srcText.filter(s => s.t.includes(pub) || (rel.startsWith("web/src/assets") && s.t.includes("assets/" + rel.split("/assets/")[1]))).map(s => s.f);
+    const hit = srcText.filter(s => s.t.includes(pub) || s.dyn.some(d => pub.startsWith(d)) || (rel.startsWith("web/src/assets") && s.t.includes("assets/" + rel.split("/assets/")[1]))).map(s => s.f);
     return [...new Set(hit)].slice(0, 3).join("、");
   };
   const rows = files.map(rel => {
@@ -72,11 +75,16 @@ function main() {
   let doc = fs.readFileSync(INDEX, "utf8");
   const a = doc.indexOf("<!-- AUTO:START"), b = doc.indexOf(END);
   const next = a >= 0 && b > a ? doc.slice(0, a) + block + doc.slice(b + END.length) : doc.replace(/\s*$/, "\n\n## 全部成品（自動產生）\n\n") + block + "\n";
-  if (process.argv.includes("--check")) {
-    if (next !== doc) { console.error("素材索引不是最新：跑 node tools/assets/gen_index.cjs"); process.exit(1); }
-    console.log(`素材索引是最新（${rows.length} 個成品，${todo.length} 個沒標註）`); return;
-  }
-  fs.writeFileSync(INDEX, next);
-  console.log(`寫好 docs/素材/README.md：${rows.length} 個成品，${todo.length} 個沒標註`);
+  return { doc, next, n: rows.length, todo: todo.map(r => r.rel) };
 }
-main();
+function write() { const r = build(); if (r.next !== r.doc) fs.writeFileSync(INDEX, r.next); return r; }
+module.exports = { build, write, dynamicParts };
+if (require.main === module) {
+  if (process.argv.includes("--check")) {
+    const r = build(); let bad = false;
+    if (r.next !== r.doc) { console.error("素材索引不是最新：跑 node tools/assets/gen_index.cjs"); bad = true; }
+    if (r.todo.length) { console.error("這些圖還沒寫說明（docs/素材/素材標註.json 加一條）：" + r.todo.join("、")); bad = true; }
+    if (bad) process.exit(1);
+    console.log(`素材索引是最新（${r.n} 個成品，都有說明）`);
+  } else { const r = write(); console.log(`寫好 docs/素材/README.md：${r.n} 個成品，${r.todo.length} 個沒標註`); }
+}
