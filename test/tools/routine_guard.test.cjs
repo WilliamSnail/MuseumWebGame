@@ -19,6 +19,9 @@ T("改定稿的劇本、別週的紀錄會擋；劇本以外的欄位不擋", ()
   assert.strictEqual(go([NEW], L({ weeks: { "2026-W52": { a: 1 } } })), 1);
   assert.strictEqual(go([NEW], L({ extend: { weeks: { "2026-W53": { script: { d1: "定稿" }, note: "y" } } } })), 0);
 });
+T("排程加或改審過的地下場景（cellar）會擋", () => {
+  assert.strictEqual(go([NEW], L({ extend: { weeks: { "2026-W53": { script: { d1: "定稿" }, note: "x", cellar: { d1: {} } } } } })), 1);
+});
 T("沒有新增今天的檔：看分支名字；一般的 PR 不管", () => {
   assert.strictEqual(branchDay("claude/週劇情-2026-W52"), "2026-W52/d1");
   assert.strictEqual(go([["M", W + "d3.json"]], L(), "claude/週劇情-2026-W52-d3"), 0);

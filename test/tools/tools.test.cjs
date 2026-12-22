@@ -1,6 +1,6 @@
 // 給 AI 重複用的腳本：tools/release/ship.cjs、local_game.cjs、new_doc.cjs、edit_lib.cjs（只測規則，不會真的合併、開伺服器）
 const assert = require("assert");
-const { parseArgs, commitText, prBody, branchOk, noChecksYet, checksState, titleOk } = require("../../tools/release/ship.cjs");
+const { parseArgs, commitText, prBody, branchOk, noChecksYet, checksState, staleHead, titleOk } = require("../../tools/release/ship.cjs");
 const wf = require("../../tools/release/wf_run.cjs");
 const emuDoc = require("../../tools/dev/emu/emu_doc.cjs");
 const wt = require("../../tools/dev/new_worktree.cjs");
@@ -39,6 +39,7 @@ T("ship：CI 還沒登記要等，不算失敗；真的失敗不會被當成沒�
   assert.ok(!noChecksYet(""));
 });
 T("ship：CI 的結果（REST 的 check runs，11-15 雲端擋 GraphQL）", () => {
+  assert.strictEqual(staleHead("aaa", "bbb"), true, "剛推上去，GitHub 還是舊的"); assert.strictEqual(staleHead("bbb\n", "bbb"), false); assert.strictEqual(staleHead("aaa", ""), false);
   assert.strictEqual(checksState([]), "none");
   assert.strictEqual(checksState([{ status: "in_progress", conclusion: null }, { status: "completed", conclusion: "success" }]), "wait");
   assert.strictEqual(checksState([{ status: "completed", conclusion: "success" }, { status: "completed", conclusion: "skipped" }]), "ok");

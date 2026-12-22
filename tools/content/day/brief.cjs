@@ -8,7 +8,7 @@
 //   dN.because：今天為什麼會發生（接昨天的哪件事）
 const fs = require("fs"), path = require("path");
 const { outsideOf } = require("../story/event_check.cjs");
-const { dayLines } = require("./day_lib.cjs");
+const { cellarOf, dayLines } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const { carryPart, SELF_CHECK, ticRowsFor } = require("./carry.cjs");
 const { TICS } = require("./tic_check.cjs");
@@ -95,7 +95,7 @@ function briefText({ ledger, G, date, p, ticRows = [], reads = {}, due = "" }) {
     const rooms = asList(sc.must).concat(asList(sc.add)).filter(m => m && m.where === "房間").length;
     if (rooms > 3) B(`    （房間有 ${rooms} 句，分成 ${Math.ceil(rooms / 3)} 間，day:new 的骨架已經分好）`);
     asList(sc.san).forEach(m => B(`    理智（${m.where}）：${m.spec}　${m.why || ""}`));
-    B(`  地下（決定 0207）：今天的「房間」必寫句可以放進地下的場景 cellarScene。骨架：npm run scene -- new --day ${date ? G.isoWeek(date) : "週"}/d${n} --floor 1 --out 檔。等 B1 試寫三天審過再寫 cellarScene；adds 的房間照舊要寫，新的地下入口會列出來`);
+    { const c = cellarOf(ledger, p.week, n); B(c ? `  地下：今天的場景〈${c.scene.title}〉已經寫好、審過，day:new 會放進 cellarScene${c.task ? "，也放好壹個去地下找東西的任務" : ""}。不要改字；adds 的房間照舊寫，不要再講同一件事` : "  地下：今天沒有寫好的場景，不寫 cellarScene；adds 的房間照舊寫"); }
     if (sc.free) freeLines(sc.free).forEach((t, i) => B(i ? `    ${t}` : `  你補的：${t}`));
     outs.forEach(e => {
       B(e.where === "市場" ? `  館外今天（算在 market 3 則裡；原樣放，不解釋，書和任務不用再講）：title「${e.title}」，tone 用 flat，line：` : `  館外今天（放在${e.where}${e.title || ""}；原樣放，不解釋）：`);

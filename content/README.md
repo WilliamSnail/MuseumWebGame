@@ -275,7 +275,7 @@ content/
 
 ### 地下的場景（`dN.json` 的 `cellarScene`、`week.json` 的 `cellarWeek`，決定 0207）
 
-新的地下還沒打開，現在寫了玩家看不到；每天的房間照舊寫 `adds`。格式、產生骨架、試走都在 `docs/規劃/玩法/地下收藏庫重造規劃.md` 第六節。
+新的地下 12-22 打開了；每天的房間照舊寫 `adds`。劇情 session 寫好、審過的場景放帳本 `extend.weeks.<週>.cellar.dN`（`{ scene, task }`），`day:new` 原樣帶進那天的檔。格式、產生骨架、試走都在 `docs/規劃/玩法/地下收藏庫重造規劃.md` 第六節。
 
 - `scene` 是「幕」，地下的場景寫 `cellarScene`。`npm run scene -- new --day 2026-W53/d1 --out 檔` 產生骨架，`check` 過了才放進來。
 - `cellarWeek`：這週主場開哪間、哪樣東西慢慢變。

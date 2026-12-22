@@ -157,6 +157,12 @@ export function startTrial(P, id, keys, date = dateOf(P), boost = null) {
   P.cellar.run = { floor: r.floor, idx: 0, team: keys.slice(), used: {}, log: [], extra };
   return { ok: true };
 }
+// 有館友壹起來的試煉（翊文 12-22：「試煉還不能邀館友一起。我們先來做這個」「人多應該獎勵好一些」）：每多壹個真人，技能檢定多 trialMate%（最多 trialMateMax），隊伍的門檻少 1。旅客不算。回傳多幾 %
+export function trialHelp(P, mates) {
+  const ex = P && P.cellar && P.cellar.run && P.cellar.run.extra, n = Math.max(0, Math.floor(+mates || 0)); if (!ex || !ex.trial || !n || ex.help) return 0;
+  const plus = Math.min(NUM.shop.trialMateMax, n * NUM.shop.trialMate); ex.help = plus;
+  ex.choices = ex.choices.map(c => (c.check.type === "skill" ? Object.assign({}, c, { check: Object.assign({}, c.check, { mod: (c.check.mod || 0) + plus }) }) : c.check.type === "power" ? Object.assign({}, c, { check: Object.assign({}, c.check, { target: c.check.target - n }) }) : c)); return plus;
+}
 // 過關（systems.js 的 cellarApply 叫）：room.trial ＝哪個技能。給成長、記這週的次數。這週拿過了回傳 null
 export function trialWin(P, room, date = dateOf(P)) {
   if (!P || isFree(P) || !room || !room.trial || trialUsed(P, room.id, date) >= NUM.shop.trialPerWeek) return null;

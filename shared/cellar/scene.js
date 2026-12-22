@@ -122,7 +122,7 @@ const GUARD = { 1: "f1a", 2: "f2b", 3: "f3a", 4: "f4b", 5: "f5b" }, GUARD_WAYS =
   { kind: "talk", to: "guard", skill: "說服", do: "請牠讓開", ok: "牠看了看你，往旁邊挪了壹步。", no: "牠沒有要讓的意思。", then: "san 0/1D2" }];
 export function scRoomScene(room, seedText = "", trial = false) {
   const list = Object.keys(SCENE_MAPS), same = list.filter(k => SCENE_MAPS[k].floor === room.floor), base = (same.length ? same : list)[hashStr(room.id + seedText) % (same.length || list.length)], m = SCENE_MAPS[base];
-  const put = [{ id: "place", look: room.title, at: m.goal, room: room.id, art: scRoomArt(room.title) }]; if (trial) put.push({ id: "guard", foe: GUARD[room.floor] || GUARD[1], hard: 1, at: m.foes[0], hot: true, name: "擋路的" });
+  const put = [{ id: "place", look: room.title, at: m.goal, room: room.id, art: scRoomArt(room.title) }]; if (trial) put.push({ id: "guard", foe: GUARD[room.floor] || GUARD[1], hard: 2, at: m.foes[0], hot: true, name: "擋路的" });
   return { id: `room:${room.id}`, title: room.title, floor: room.floor || 1, base, goalAt: "place", room: room.id, open: room.intro || room.hint || "", end: "", put, ways: trial ? GUARD_WAYS : [], must: [] };
 }
 // ---------- 每週、每天不壹樣的地方（全館同壹天都壹樣） ----------

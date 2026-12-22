@@ -1,7 +1,7 @@
 // ================================================================
 //  地下收藏庫：每週多出來的房間、本週異狀、試煉（翊文 12-22：「這兩個點進去怎麼還是舊的玩法?」）
-//    openRoomCard(host, { begin, art, got, onClose })
-//      begin() 開始這壹間（startStoryRoom／startTrial），回傳 { ok, reason }；art 那個地方的圖；got 走過來的路上扣掉的（試煉有擋路的）；onClose() 回到地面
+//    openRoomCard(host, { begin, art, got, title, mates, onClose })
+//      begin() 開始這壹間（startStoryRoom／startTrial），回傳 { ok, reason }；art 那個地方的圖；got 走過來的路上扣掉的（試煉有擋路的）；title 試煉的名字；mates 還有幾位館友壹起（每個人各開各的卡片、各選各的）；onClose() 回到地面
 //  走到那個地方、按「看看」以後打開：上面是那裡的字，下面是原本的選擇。字、選項、擲骰、獎勵全照原本的規則（systems.js 的 cellarResolve、cellarApply），這裡只換畫面。
 //  還沒走到就離開、關掉網頁：什麼都沒開始，下次再來就好。
 // ================================================================
@@ -10,6 +10,7 @@ import { cellarDarkLoss, skillOf, traitHits, traitTag } from "../../../../shared
 import { clampN, teamItems } from "../../../../shared/core/logic_base.js";
 import { cellarAdvance, cellarApply, cellarResolve, currentRoom, limitedFx, teamPower } from "../../../../shared/core/systems.js";
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
+import { trialHelp } from "../../../../shared/core/shop.js";
 import { FX } from "../../fx/fx.js";
 import { P, actionTick, itemTitle, lossFlow, persist, sanFlow, sanShort, showEvents, updateStatus } from "../../core/ui_core.js";
 import { h, note, snd } from "../../core/ui_dom.js";
@@ -21,12 +22,12 @@ const ICON = c => (c.type === "power" ? "push" : c.type === "san" ? "see" : c.ty
 const darkWhy = () => { const l = traitHits(P, "cellarSan"); return l.length === 1 ? l[0].name : l.map(traitTag).join("、"); };
 
 export function openRoomCard(host, o) {
-  const st = o.begin(); if (!st.ok) { snd("error"); note(st.reason, "bad"); o.onClose(); return; } persist();
+  const st = o.begin(); if (!st.ok) { if (o.mates) { host.replaceChildren(h("div", { class: "crate-res crate-room", role: "dialog", tabindex: "-1", "aria-modal": "true", "aria-label": o.title }, h("h2", { class: "crate-plate" }, o.title), h("div", { class: "crate-card" }, h("p", null, fill(X.watch, { t: st.reason }))), h("div", { class: "crate-res-btns" }, h("button", { type: "button", class: "crate-go", onClick: o.onClose }, X.back)))); host.className = "crate-veil r-win"; host.hidden = false; return; } snd("error"); note(st.reason, "bad"); o.onClose(); return; } const help = trialHelp(P, o.mates || 0); persist(); // 陪朋友來、自己不能練的：說壹聲就好
   const run = P.cellar.run, room = currentRoom(P), team = teamItems(P, run.team), tp = teamPower(P, team, room), src = `cellar:${run.floor}:${room.id}`; let busy = false;
   const chance = c => clampN(skillOf(P, c.skill) + (c.mod || 0) + (team.some(t => t.pick.帽子 === "紳士帽") ? NUM.cellarFx.gent : 0) + limitedFx(team).skill, 1, 99);
   const tag = c => (c.type === "power" ? fill(X.power, { p: clampN((tp.total + 11 - c.target) * 10, 0, 100) }) : c.type === "skill" ? `${c.skill} ${chance(c)}%` : c.type === "san" ? fill(X.san, { t: sanShort(c.spec) }) : X.safe);
   const list = h("div", { class: "crate-room-l" }, room.choices.map((c, i) => h("button", { type: "button", class: "crate-choice", onClick: () => pick(i) }, crateIcon(ICON(c.check)), h("span", null, h("b", null, c.label), h("small", null, tag(c.check))))));
-  const body = h("div", { class: "crate-card" }, room.intro ? h("p", null, room.intro) : null, (room.lines || []).map(t => h("p", null, t)));
+  const body = h("div", { class: "crate-card" }, room.intro ? h("p", null, room.intro) : null, (room.lines || []).map(t => h("p", null, t)), help ? h("p", { class: "crate-card-s" }, X.help) : null);
   const box = h("div", { class: "crate-res crate-room", role: "dialog", tabindex: "-1", "aria-modal": "true", "aria-label": room.title }, h("div", { class: "crate-room-pic", "aria-hidden": "true", style: { backgroundImage: `url(/${o.art})` } }), h("h2", { class: "crate-plate" }, room.title), body, list);
   host.replaceChildren(box); host.className = "crate-veil r-win"; host.hidden = false; box.focus();
 

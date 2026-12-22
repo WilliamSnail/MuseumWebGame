@@ -382,7 +382,7 @@ export const NUM = {
     lessonCap: 60,          // 上課最多上到幾
     lessonPrice: [{ below: 30, insp: 6 }, { below: 45, insp: 10 }, { below: 61, insp: 15 }], // 技能現在低於 below 時要幾靈感
     trialSkill: "1D5",      // 地下的試煉房間、週包房間獎勵的技能成長
-    trialPerWeek: 1,        // 一間試煉房間一週可以拿幾次成長（週一 05:00 換週）
+    trialPerWeek: 1, trialMate: 5, trialMateMax: 15,        // 一間試煉房間一週可以拿幾次成長（週一 05:00 換週）
     weekSkillRooms: 2,      // 週包一週最多幾間房間的獎勵可以寫技能成長（tools/content/day/week_check.cjs 檢查）
     learnChance: 50,        // 一起融合：對方拿手的技能比你高，你那個技能 +1 的機率（%）
     learnPerDay: 2,         // 一天最多這樣學會幾次（P.day 的）
