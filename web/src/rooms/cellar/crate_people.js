@@ -21,7 +21,7 @@ export const SEATS = 4, TINT = ["#ffd257", "#7cc4ff", "#ff9ecb", "#b6e06a"]; // 
 const ROLE = { carry: "會幫忙推", lead: "會先看懂牠", calm: "會扶人、安撫" }, may = p => (p >= 75 ? "多半會答應" : p >= 50 ? "可能會答應" : "不太想去");
 
 export function makePeople(o) {
-  let pid = null, party = null, offs = [], runOff = null, run = null, heard = new Set(), dead = false, who = null, asked = new Map(), said = null, busy = "", box = null, wantRun = false;
+  let whoWhy = "", pid = null, party = null, offs = [], runOff = null, run = null, heard = new Set(), dead = false, who = null, asked = new Map(), said = null, busy = "", box = null, wantRun = false;
   const me = () => (NET.me && NET.me.id) || "me", online = () => !!(UI.net && NET.loggedIn && NET.me), can = () => online() && !isFree(P);
   const people = () => (party ? partyMembers(party).map(m => ({ id: m.id, name: m.nick, me: m.id === me(), lead: party.leader === m.id, ready: m.ready, pick: m.pick })).concat(Object.entries(party.npcs || {}).map(([id, n]) => ({ id: "npc:" + id, npc: id, name: n.name, role: n.role, ready: true, pick: [] }))) : [{ id: me(), name: "你", me: true, lead: true, ready: true, pick: [] }]).map((x, i, l) => Object.assign(x, { tint: x.me ? TINT[0] : TINT[1 + l.filter((y, j) => j < i && !y.me).length] }));
   const ready = () => people().length > 1, lead = () => !party || party.leader === me(), mine = () => party && party.members[me()], quota = () => (ready() ? bpQuota(partyMembers(party).length, Object.keys(party.npcs || {}).length) : 3);
@@ -40,7 +40,9 @@ export function makePeople(o) {
   function stopRun() { if (runOff) runOff(); runOff = null; run = null; heard.clear(); wantRun = false; }
   function drop() { offs.forEach(f => { try { f(); } catch (e) { /* 已經停了 */ } }); offs = []; stopRun(); pid = null; party = null; who = null; }
   function listen() { if (runOff) return; wantRun = true; runOff = NET.watch(`boardRun/${pid}`, v => { if (!v || !v.j) return; run = JSON.parse(v.j); if (wantRun) { wantRun = false; o.onRun(); } else heard.forEach(f => f(run)); }); }
-  async function open() { if (pid) return pid; const r = await call("boardStep", { act: "open" }); join(r.pid); return r.pid; }
+  // 走完壹場以後隊伍停在「走完了」，要先重新準備才能再邀人（只有隊長做得到；12-22 正式站有人連續五次叫不到旅客）
+  const again = async () => { if (party && party.phase === "done" && lead()) await call("boardStep", { pid, act: "again" }); };
+  async function open() { if (pid) { await again(); return pid; } const r = await call("boardStep", { act: "open" }); join(r.pid); return r.pid; }
   async function leave() { const id = pid; drop(); change(); if (id) await call("partyAction", { pid: id, act: "leave" }).catch(() => {}); }
   const same = (a, b) => a.length === b.length && a.every((k, i) => k === b[i]);
   // 我帶哪幾隻、哪幾樣：排隊送，壹個送完才送下壹個。不然慢的那個晚到，會把「準備好」取消掉
@@ -79,7 +81,7 @@ export function makePeople(o) {
   function sheet(host) { if (box) return; snd("flip"); box = h("div", { class: "crate-asks", onClick: e => { if (e.target === box) close(); } }); host.append(box); document.addEventListener("keydown", key, true); drawSheet(); if (can()) loadWho(); }
   function close() { if (!box) return; box.remove(); box = null; said = null; document.removeEventListener("keydown", key, true); }
   function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
-  async function loadWho() { if (!(NUM.casino.coopNpc && NUM.casino.coopNpc.on)) { who = []; return; } try { await open(); const r = await call("coopNpc", { pid, act: "who" }); who = (r && r.list) || []; } catch (e) { who = []; } if (box) drawSheet(); }
+  async function loadWho() { if (!(NUM.casino.coopNpc && NUM.casino.coopNpc.on)) { who = []; return; } whoWhy = ""; if (party && party.phase === "done" && !lead()) { who = []; whoWhy = "等隊長回來，才能再邀旅客。"; drawSheet(); return; } try { await open(); const r = await call("coopNpc", { pid, act: "who" }); who = (r && r.list) || []; } catch (e) { who = []; whoWhy = (e && e.message) || ""; } if (box) drawSheet(); }
   async function askNpc(x, gift) {
     if (busy) return; busy = x.id; drawSheet();
     try { await open(); const r = await call("coopNpc", { pid, act: "invite", npc: x.id, gift }); said = { id: x.id, name: r.name || x.name, line: r.line || "", ok: !!r.accepted }; travelerHeard(x.id, r.line, "cellar"); if (typeof r.chips === "number") setChips(r.chips); snd(r.accepted ? "submit" : "flip"); who = (who || []).filter(w => w.id !== x.id); } catch (e) { say(e); }
@@ -88,7 +90,7 @@ export function makePeople(o) {
   async function sendAway(x) { if (busy) return; busy = x.id; drawSheet(); try { await call("coopNpc", { pid, act: "dismiss", npc: x.npc }); who = null; } catch (e) { say(e); } busy = ""; if (box) { drawSheet(); if (!who) loadWho(); } }
   // 邀請中的人先排在那壹排（右下角的卡在這壹頁不顯示）。他婉拒、過期就拿掉
   const waiting = id => asked.has(id) && asked.get(id).until > Date.now(), pending = () => [...asked].filter(([id]) => waiting(id) && !(party && party.members[id])).map(([id, x]) => ({ id, name: x.name }));
-  async function askFriend(f) { if (waiting(f.id)) return; asked.set(f.id, { until: Date.now() + PARTY.inviteMs, name: f.nick }); change(); await sendInvite(f, "board"); setTimeout(change, PARTY.inviteMs + 500); }
+  async function askFriend(f) { if (waiting(f.id)) return; asked.set(f.id, { until: Date.now() + PARTY.inviteMs, name: f.nick }); change(); await again().catch(() => {}); await sendInvite(f, "board"); setTimeout(change, PARTY.inviteMs + 500); }
   const closed = NET.on("message", m => { if (!m || m.t !== "invite_closed") return; for (const [id, x] of asked) if (x.name === m.by) asked.delete(id); change(); });
   function drawSheet() {
     const old = box.querySelector(".crate-asks-in"), top = old ? old.scrollTop : 0, l = people(), full = l.length >= SEATS, friends = can() ? NET.roster.filter(f => !f.me && f.status !== "offline" && !l.some(x => x.id === f.id)) : [], gift = NUM.casino.coopNpc.gift, poor = typeof UI.chips === "number" && UI.chips < gift, npcs = l.filter(x => x.npc);
@@ -98,7 +100,7 @@ export function makePeople(o) {
     box.replaceChildren(h("div", { class: "crate-board", role: "dialog", "aria-modal": "true", "aria-label": "找誰壹起下去" }, h("h2", { class: "crate-plate" }, "找誰壹起下去"), h("div", { class: "crate-seats small" }, seats(null)),
       ready() ? h("div", { class: "crate-asks-out" }, npcs.map(x => b(busy === x.npc ? "…" : `請${x.name}回去`, () => sendAway(x))), b("離開這隊", () => { close(); leave(); })) : null,
       h("div", { class: "crate-asks-in" }, !can() ? none(online() ? "要用挑戰模式的參觀者，才能找人壹起下去。" : "登入以後才能找人壹起下去。") : [full ? none("隊伍滿了，最多四個。") : h("section", null, h("b", null, "館友"), friends.length ? h("ul", { class: "crate-asklist" }, friends.map(f => { const w = waiting(f.id); return card(npcBust(null, f.nick), f.nick, f.status === "away" ? "離開壹下" : "在館裡", b(w ? "等他回覆" : "邀請", () => askFriend(f), w ? "" : "go", w)); })) : none("現在沒有別的館友在線。")),
-        full && !heard ? null : h("section", null, h("b", null, "旅客"), heard, full ? null : who === null ? none("看看誰在館裡…") : who.length ? h("ul", { class: "crate-asklist" }, who.map(x => card(npcBust(x.id, x.name), x.name, `${ROLE[x.role] || "跟著走，會幫忙推"}・${x.cool > 0 ? "剛婉拒了你" : may(x.chance)}`, x.cool > 0 ? b("等壹下", () => {}, "", true) : [b(busy === x.id ? "…" : "邀請", () => askNpc(x, false), "go"), b(`送 ${gift.toLocaleString("en-US")}`, () => askNpc(x, true), "", poor)]))) : none("現在沒有旅客邀得動，晚點再看看。"))]),
+        full && !heard ? null : h("section", null, h("b", null, "旅客"), heard, full ? null : who === null ? none("看看誰在館裡…") : who.length ? h("ul", { class: "crate-asklist" }, who.map(x => card(npcBust(x.id, x.name), x.name, `${ROLE[x.role] || "跟著走，會幫忙推"}・${x.cool > 0 ? "剛婉拒了你" : may(x.chance)}`, x.cool > 0 ? b("等壹下", () => {}, "", true) : [b(busy === x.id ? "…" : "邀請", () => askNpc(x, false), "go"), b(`送 ${gift.toLocaleString("en-US")}`, () => askNpc(x, true), "", poor)]))) : none(whoWhy || "現在沒有旅客邀得動，晚點再看看。"))]),
       can() && !full && who && who.length ? none(`送他 ${gift.toLocaleString("en-US")} 籌碼比較容易答應；婉拒就不收。`) : null, h("button", { type: "button", class: "crate-go", onClick: close }, "好了")));
     const now = box.querySelector(".crate-asks-in"); if (now) now.scrollTop = top;
   }

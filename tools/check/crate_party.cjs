@@ -80,7 +80,10 @@ const click = t => `(()=>{const b=[...document.querySelectorAll("button")].filte
       const fsPort = require("../dev/emu/emu_lib.cjs").ports(+val("--set", 3)).fs, bond = async id => { const d = await (await fetch(`http://127.0.0.1:${fsPort}/v1/projects/demo-pepe4/databases/(default)/documents/casinoWallets/${id}`, { headers: { Authorization: "Bearer owner" } })).json(); return d.fields ? Object.values(JSON.parse(d.fields.data.stringValue).npcRel || {}).filter(x => x.today && x.today.cellar).length : -1; };
       await sleep(2500); const got = await Promise.all(ids.map(bond)); line(got.every(n => n > 0), `每個人跟旅客的好感度都加了（${got.join("、")} 位；-1 ＝ 沒有錢包）`);
     }
-    if (!left && L.length > 1) { await online("打完"); await all(b => b.run(click("回到地面"))); await sleep(2500); await online("回地面"); await all(b => shot(b, "b回到地面")); line((await all(b => b.run("document.querySelectorAll('.crate-who').length"))).every(n => n >= L.length), "回到地面，還是同壹隊"); }
+    if (!left && L.length > 1) { await online("打完"); await all(b => b.run(click("回到地面"))); await sleep(2500); await online("回地面"); await all(b => shot(b, "b回到地面")); line((await all(b => b.run("document.querySelectorAll('.crate-who').length"))).every(n => n >= L.length), "回到地面，還是同壹隊");
+      // 走完以後再邀旅客（12-22 正式站有人連續五次叫不到：隊伍還停在「走完了」，伺服器說現在不能邀）
+      await A.run("window.__calls=[];(()=>{const N=__qa.NET,o=N.call.bind(N);N.call=async(n,d)=>{try{const r=await o(n,d);__calls.push(n+':'+(d&&d.act)+' 好');return r}catch(e){__calls.push(n+':'+(d&&d.act)+' 不行 '+e.message);throw e}}})();document.querySelector('.crate-seat').click()"); await sleep(3500); const calls = await A.run("__calls.join('｜')"); await shot(A, "d再邀"); line(/coopNpc:who 好/.test(calls) && !/不行/.test(calls), `走完再打開邀人頁，叫得到旅客（${calls}）`); await A.run(click("好了"));
+    }
     for (const b of L) { const c = [...new Set((await b.run("window.__cover||[]")) || [])]; line(!c.length, `${b.u} 的按鈕沒有被蓋住` + (c.length ? "：" + c.join("、").slice(0, 300) : "")); }
     for (const b of L) { const e = [...new Set(b.errs)].filter(x => !/favicon|ERR_|net::/.test(x)); line(!e.length, `${b.u} 的畫面沒有出錯` + (e.length ? "：" + e.slice(0, 3).join("｜").slice(0, 400) : "")); }
   } finally { L.forEach(b => b.close()); console.log(bad.length ? `有 ${bad.length} 個問題` : "全部都過"); setTimeout(() => process.exit(bad.length ? 1 : 0), 400); }
