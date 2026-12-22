@@ -40,6 +40,8 @@ export function crewUnit(it) {
 }
 // 角色：選隊員的時候先看這個（心情決定）。icon 是動作圖示的名字
 export const CREW_ROLE = { heavy: { name: "推手", icon: "push", say: "推多 1，大的也撞得動" }, calm: { name: "安撫", icon: "calm", say: "讓牠下壹招變輕" }, cheer: { name: "鼓舞", icon: "cheer", say: "讓隊友再做壹件事" }, sway: { name: "腳快", icon: "walk", say: "每回合多走壹格" }, steady: { name: "站穩", icon: "cap", say: "每回合第壹下少痛 1" }, none: { name: "幫手", icon: "push", say: "什麼都做壹點" } };
+// 叫牠什麼：選隊員和場上用同壹個叫法（「生氣的紅佩佩」→「紅」；自己取過名字的用名字）
+export const crewCall = (title, nm) => nm || String(title || "").split("佩佩").join("").split("的").pop();
 export const crewRole = u => CREW_ROLE[u.gift] || CREW_ROLE.none;
 // 這隻會的，壹樣壹塊：[{ name, say }]。手作坊、選隊員都讀這裡，說明才不會跟規則對不上（換隊員那頁排成小塊，不要接成壹長串：翊文 12-22「選腳色的介面也要重新完整規畫壹次」）
 export function crewTraits(it) {

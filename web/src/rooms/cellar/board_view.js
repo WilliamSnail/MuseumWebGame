@@ -133,6 +133,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
       if (u && !u.moved && !u.down && ui.reach && !ui.aim) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); const hot = cells.has(p.x + "," + p.y); if (hot) put(p.x, p.y, "risky", risky, 0.94, 3); else put(p.x, p.y, "dot" + dark, dot(dark), 0.72, 3); }); marks.fade(id => id.startsWith("dot"), 0.78);
       marks.fade(id => id.startsWith("soft"), 0.3);
     }
+    if (s.mode === "turn") s.units.filter(v => v.side === "us" && !v.gone && !v.down && !v.acted && v !== u).forEach(v => put(v.x, v.y, "todo", ring("#fff3cf", 5), 0.9, 3)); // 還沒做事的：腳下壹圈細亮邊（黑和燈本來就暗，只靠變灰看不出來）
     if (u) put(u.x, u.y, "sel", ring("#ffd257", 9), 1.02, 3);
     const f = s.units.find(v => v.id === ui.focus && !v.gone && v.side === "foe"); if (f) put(f.x, f.y, "focus", ring("#ff9a86", 7, [22, 10]), 1.1, 3);
     (ui.aim || []).forEach(([x, y]) => put(x, y, "aim", ring("#8ff0b8", 9, [18, 12]), 0.96, 4)); // 道具：可以點的地方

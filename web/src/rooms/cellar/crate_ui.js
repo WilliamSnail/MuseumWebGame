@@ -61,7 +61,7 @@ export async function mountCrate(root, o = {}) {
     // ---------- 選隊員 ----------
     function swap() {
       const f = floors[sel], p = places(f)[place], sc = p && p.id === SCENE_TRY.id ? SCENE_TRY : null;
-      openPick(host, { all: all(), team, bag, items: have(), carry, scene: sc, resting: Object.keys(P.injured || {}).length, auto: () => autoTeam(all()), when: k => (P.pepes[k] || {}).s || 0, onDone: (t, b) => { team = t; bag = b; keepTeam(team); drawCard(); } });
+      openPick(host, { all: all(), team, bag, items: have(), carry, scene: sc, resting: Object.keys(P.injured || {}).length, auto: () => autoTeam(all()), when: k => (P.pepes[k] || {}).s || 0, nick: k => (P.pepes[k] || {}).nm || "", onDone: (t, b) => { team = t; bag = b; keepTeam(team); drawCard(); } });
     }
   }
   async function play() {
