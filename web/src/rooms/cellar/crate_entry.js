@@ -34,6 +34,6 @@ const before = PANELS.coopResume;
 PANELS.coopResume = async () => {
   if (before && await before()) return true; if (!UI.net || !NET.me || !P || isFree(P)) return false;
   const pid = await NET.read(`partyOf/${NET.me.id}`), p = typeof pid === "string" && pid ? fixParty(await NET.read(`parties/${pid}`)) : null; if (!p || p.kind !== "board" || !p.members[NET.me.id]) return false;
-  if (p.phase !== "running" && Object.keys(p.members).length + Object.keys(p.npcs).length < 2) { NET.call("partyAction", { pid, act: "leave" }).catch(() => {}); return false; } // 只剩自己、還沒開始：不用接回去
+  if (p.phase === "lobby" && Object.keys(p.members).length + Object.keys(p.npcs).length < 2) { NET.call("partyAction", { pid, act: "leave" }).catch(() => {}); return false; } // 只剩自己、還沒開始：不用接回去
   joinCrate(pid); return true;
 };
