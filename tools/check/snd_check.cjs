@@ -118,6 +118,9 @@ function checkUi() {
     const snd = [...s.matchAll(/setCellarSnd\(([^)]*)\)/g)].map(m => m[1].trim());
     if (snd.some(a => !a.startsWith("null")) && !snd.some(a => a.startsWith("null")) && !/"room"/.test(s)) bad.push(`${f}：setCellarSnd 設了地下聲音，沒有清掉的地方（也不是 "room"）`);
   }
+  // 每個畫面都要登記背景聲（AMB_OF）：沒登記會放成壹般房間的聲音，沒人發現（12-22 新的地下入口就漏了）
+  const amb = (core.match(/export const AMB_OF = \{([\s\S]*?)\};/) || [, ""])[1], known = new Set([...amb.matchAll(/(\w+):/g)].map(m => m[1])), SKIP = new Set(["darkroom"]); // darkroom：理智歸零才進得去，放 zero
+  for (const f of files) for (const m of rd("web/src/" + f).matchAll(/\bSCREENS\.(\w+)\s*=(?!=)/g)) if (!known.has(m[1]) && !SKIP.has(m[1])) bad.push(`${f}：畫面 ${m[1]} 沒有登記背景聲（web/src/core/ui_core.js 的 AMB_OF）`);
   if (!/prev === "cellar" && name !== "cellar" && UI\.cellarSndFrom === "room"/.test(core)) bad.push("ui_core.js go()：離開地下收藏庫沒有收 room 設的地下聲音");
   if (!/clearInterval\(UI\.ambTimer\)/.test(core)) bad.push("ui_core.js setAmbOver：沒有 clearInterval(UI.ambTimer)");
   const lg = rd("web/src/panels/ui_login.js"), lo = lg.slice(lg.indexOf('NET.on("logout"'), lg.indexOf("// ---------- 伺服器改了我的存檔"));
