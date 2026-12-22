@@ -1,0 +1,123 @@
+/* 銀行「基金」頁籤（翊文 12-22 重造；rooms/bank/bank_fundpage.js、bank_funddesk.js、bank_fund_lv.js）。前綴 bank-fg-（bank- 底下，docs/規則/class名單.md）。
+   電腦壹屏放完：上面兩張卡、下面左清單右明細，兩邊各自捲。手機：總覽＋清單，點壹檔換成整頁明細。紫色＝自己管的。 */
+.bank-fg { --fg-line: rgba(214, 178, 94, .5); --fg-soft: rgba(214, 178, 94, .22); flex: 1 1 auto; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; color: #EEF1F6; font-size: var(--type-body, .875rem); }
+.bank-fg :is(b, i, input) { font-variant-numeric: lining-nums tabular-nums; }
+.bank-fg i, .bank-fg em, .bank-fg u { font-style: normal; text-decoration: none; }
+.bank-fg small { font-size: var(--type-small, .75rem); color: #B9C4D8; }
+.bank-fg button { font: inherit; color: inherit; cursor: pointer; }
+.bank-fg button:focus-visible, .bank-fg input:focus-visible { outline: 2px solid var(--bank-gold-hi, #F3DFA6); outline-offset: 1px; }
+.bank-fg button:disabled { opacity: .45; cursor: not-allowed; }
+.bank-fg h3 { margin: 0; font-size: var(--type-head, 1.1rem); color: var(--bank-gold-hi, #F3DFA6); }
+.bank-fg-card { box-sizing: border-box; min-width: 0; padding: 10px 14px; border: 1px solid var(--fg-line); border-radius: 12px; background: linear-gradient(180deg, #223255, #172441); }
+.bank-fg-card > header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.bank-fg-chg { font-size: var(--type-small, .75rem); font-weight: 700; color: #C9D1DE; white-space: nowrap; }
+.bank-fg .up { color: var(--money-up); } .bank-fg .down { color: var(--money-down); }
+.bank-fg-tag { display: inline-block; padding: 0 7px; border: 1px solid currentColor; border-radius: 4px; font-size: var(--type-small, .75rem); font-weight: 700; line-height: 1.5; color: #E5C377; white-space: nowrap; vertical-align: middle; }
+.bank-fg-tag.me { border-color: #CDB6FF; background: #CDB6FF; color: #1B1436; }
+.bank-fg .bank-fd-risk { margin: 0; padding: 0 7px; border-radius: 4px; line-height: 1.5; }
+.bank-fg-line { display: block; } .bank-fg-line svg { display: block; width: 100%; height: 100%; }
+.bank-fg-line polyline { fill: none; stroke-width: 1.8; vector-effect: non-scaling-stroke; } .bank-fg-line line { stroke: rgba(214, 178, 94, .6); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.bank-fg-line.up polyline { stroke: var(--money-up); } .bank-fg-line.down polyline { stroke: var(--money-down); }
+.bank-fg-line.up polygon { fill: var(--money-up); opacity: .16; } .bank-fg-line.down polygon { fill: var(--money-down); opacity: .16; }
+
+/* ----- 上面：我的基金、要注意的 ----- */
+.bank-fg-top { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 10px; }
+.bank-fg-hero { display: grid; gap: 7px; }
+.bank-fg-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; }
+.bank-fg-total > b { font-size: 1.9rem; line-height: 1.05; color: #FFFFFF; } /* 字級略過：這壹頁的主角 */
+.bank-fg-total small { margin-right: 6px; } .bank-fg-total .bank-fg-chg { font-size: var(--type-body, .875rem); }
+.bank-fg-bar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(169, 180, 200, .2); } .bank-fg-bar i { flex: 1 1 0; min-width: 3px; }
+.bank-fg-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.bank-fg-tiles button { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 6px; min-width: 0; min-height: 44px; padding: 5px 10px; border: 1px solid rgba(214, 178, 94, .35); border-radius: 8px; background: rgba(255, 255, 255, .07); text-align: left; }
+.bank-fg-tiles button:hover, .bank-fg-row:hover { filter: brightness(1.12); }
+.bank-fg-tiles button.on { border-color: #F0D995; background: rgba(214, 178, 94, .24); box-shadow: 0 0 0 1px #F0D995; }
+.bank-fg-tiles small { grid-column: 1 / -1; white-space: nowrap; } .bank-fg-tiles u { margin-right: 5px; font-size: .625rem; } /* 字級略過：記號不是字 */
+.bank-fg-tiles b { font-size: 1rem; color: #FFFFFF; white-space: nowrap; }
+.bank-fg-notes { position: relative; display: flex; flex-direction: column; min-height: 0; }
+.bank-fg-notelist { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.bank-fg-notelist > *, .bank-fg-noteflip { box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 40px; margin: 0; padding: 2px 0; border: 0; border-bottom: 1px solid var(--fg-soft); background: none; text-align: left; }
+.bank-fg-notelist > :last-child { border-bottom: 0; }
+.bank-fg-notes em { flex: none; padding: 0 7px; border: 1px solid #D6B25E; border-radius: 4px; font-size: var(--type-small, .75rem); font-weight: 700; color: var(--bank-gold-hi, #F3DFA6); }
+.bank-fg-notes em.bad { border-color: #FF8E7C; background: #FF8E7C; color: #2E0D07; }
+.bank-fg-notes span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bank-fg-notes u { color: #D6B25E; }
+.bank-fg-notes .none { color: #B9C4D8; }
+
+/* ----- 清單 ----- */
+.bank-fg-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; min-height: 0; }
+.bank-fg-list { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; padding: 10px 4px 0 10px; }
+.bank-fg-list > header { min-height: 28px; padding-right: 32px; } .bank-fg-list h3 { margin-right: auto; } .bank-fg-list > header .k2 { width: 104px; text-align: right; }
+.bank-fg-clear { position: relative; min-height: 28px; padding: 0 10px; border: 1px solid #D6B25E; border-radius: 999px; background: rgba(214, 178, 94, .18); font-size: var(--type-small, .75rem); font-weight: 700; color: var(--bank-gold-hi, #F3DFA6); } .bank-fg-clear::after { content: ""; position: absolute; inset: -6px -4px; }
+.bank-fg-rows { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 1px 6px 10px 1px; }
+.bank-fg-rows h4 { margin: 8px 2px 4px; font-size: var(--type-small, .75rem); letter-spacing: .1em; color: #D6B25E; } .bank-fg-rows > h4:first-child { margin-top: 2px; }
+.bank-fg-rows ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.bank-fg-row { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 64px 62px 98px 10px; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 4px 8px 4px 12px; border: 1px solid rgba(214, 178, 94, .2); border-radius: 8px; background: rgba(255, 255, 255, .05); text-align: left; }
+.bank-fg-row.me, .bank-fg-row.add { border-left: 4px solid #A98BEB; background: rgba(169, 139, 235, .15); } .bank-fg-row.add { grid-template-columns: minmax(0, 1fr) 10px; border-style: dashed; border-color: #A98BEB; }
+.bank-fg-row.end { border-style: dashed; }
+.bank-fg-row.on { border-color: #F0D995; background: rgba(214, 178, 94, .22); box-shadow: 0 0 0 1px #F0D995; }
+.bank-fg-row .who { display: grid; gap: 1px; min-width: 0; } .bank-fg-row .who > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bank-fg-row .who b { color: #FFFFFF; } .bank-fg-row .who :is(.bank-fg-tag, .bank-fd-risk) { margin-right: 6px; }
+.bank-fg-row .spark .bank-fg-line { height: 26px; }
+.bank-fg-row .nav, .bank-fg-row .val { display: grid; justify-items: end; line-height: 1.35; white-space: nowrap; } .bank-fg-row > u { color: #D6B25E; font-size: 1.1rem; }
+.bank-fg-none { margin: 16px 4px; line-height: 1.7; color: #C9D1DE; }
+
+/* ----- 每壹檔的明細 ----- */
+.bank-fg-desk { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.bank-fg-desk > * { flex: none; }
+.bank-fg-desk.own { border-color: #A98BEB; background: linear-gradient(180deg, #33285A, #1A1733); }
+.bank-fg-dh.bank-fg-dh { align-items: flex-start; }
+.bank-fg-name { flex: 1 1 0; min-width: 0; } .bank-fg-name h3 { overflow-wrap: anywhere; } .bank-fg .bank-fg-name h3 > * { margin-left: 6px; } .bank-fg-name small { display: block; margin-top: 2px; }
+.bank-fg-nav { display: grid; justify-items: end; } .bank-fg-nav b { font-size: 1.45rem; line-height: 1.1; color: #FFFFFF; white-space: nowrap; } /* 字級略過：明細的主角 */
+.bank-fg-back { flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--fg-line); border-radius: 8px; background: #22304C; font-size: 1.25rem; } /* 字級略過：箭頭 */
+.bank-fg .bank-fs-say { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0; padding: 5px 10px; border: 0; border-left: 3px solid #D6B25E; border-radius: 0 6px 6px 0; background: rgba(214, 178, 94, .12); } .bank-fg .bank-fs-say > b { color: #E5C377; } .bank-fg .bank-fs-say > small { order: 2; } .bank-fg .bank-fs-edit { margin: 0; } .bank-fg .bank-fs-edit h3 { font-size: var(--type-body, .875rem); } .bank-fg .bank-fs-in { border-color: var(--fg-line); background: rgba(0, 0, 0, .34); color: #FFFFFF; } .bank-fg .bank-fs-in::placeholder { color: #A9B4C8; }
+.bank-fg-warn { margin: 0; padding: 6px 10px; border: 1px dashed #FF9F7A; border-radius: 8px; color: #FFD9CC; }
+.bank-fg-desc { margin: 0; line-height: 1.6; color: #D5DCE9; }
+.bank-fg-fig { margin: 0; } .bank-fg-fig .bank-fg-line { height: clamp(52px, 12vh - 58px, 140px); border-radius: 6px; overflow: hidden; background: rgba(0, 0, 0, .24); } .bank-fg-fig figcaption { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: var(--type-small, .75rem); color: #B9C4D8; }
+.bank-fg-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-radius: 8px; background: rgba(0, 0, 0, .26); }
+.bank-fg-stats > * { display: grid; align-content: center; justify-items: start; min-width: 0; min-height: 44px; padding: 5px 10px; border: 0; border-left: 1px solid var(--fg-soft); background: none; text-align: left; } .bank-fg-stats > :first-child { border-left: 0; }
+.bank-fg-stats small, .bank-fg-stats b { white-space: nowrap; } .bank-fg-stats button u { margin-left: 8px; font-size: var(--type-small, .75rem); color: var(--bank-gold-hi, #F3DFA6); text-decoration: underline; text-underline-offset: 3px; }
+/* 申購／贖回／做高・放空 */
+.bank-fg-op, .bank-fg-more { display: grid; gap: 8px; min-width: 0; }
+.bank-fg-tabs { display: flex; }
+.bank-fg-tabs.acts { border-bottom: 2px solid #D6B25E; } .bank-fg-tabs.acts button { flex: 1 1 0; min-height: 40px; padding: 0 4px; border: 0; border-radius: 8px 8px 0 0; background: rgba(255, 255, 255, .06); font-weight: 700; color: #D5DCE9; white-space: nowrap; }
+.bank-fg-tabs.acts button + button { margin-left: 4px; } .bank-fg-tabs.acts button.on { background: linear-gradient(180deg, #F0D995, #C8A25A); color: #1D2B45; }
+.bank-fg-tabs i { margin-left: 6px; padding: 0 6px; border-radius: 9px; background: #E5C377; color: #1D2B45; font-size: var(--type-small, .75rem); } .bank-fg-tabs button.on i { background: #1D2B45; color: #F3DFA6; }
+.bank-fg-tabs.more { gap: 18px; border-bottom: 1px solid var(--fg-soft); } .bank-fg-tabs.more button { min-height: 40px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; font-weight: 700; color: #C9D1DE; white-space: nowrap; } .bank-fg-tabs.more button.on { border-color: #F0D995; color: var(--bank-gold-hi, #F3DFA6); }
+.bank-fg-amt { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px; align-items: center; gap: 6px; padding: 5px 8px 5px 12px; border-radius: 8px; background: rgba(0, 0, 0, .34); }
+.bank-fg-amt label { display: grid; min-width: 0; } .bank-fg-amt input { width: 100%; height: 30px; padding: 0; border: 0; background: transparent; color: #FFFFFF; font: inherit; font-size: 1.45rem; font-weight: 700; } /* 字級略過：金額大字 */ .bank-fg-amt input::placeholder { color: #7F8BA3; }
+.bank-fg-amt button, .bank-fg-chips button, .bank-fg-two button, .bank-fg-pick button { min-width: 0; min-height: 40px; padding: 0 2px; border: 1px solid var(--fg-line); border-radius: 8px; background: #22304C; font-weight: 700; white-space: nowrap; }
+.bank-fg-amt button { font-size: var(--type-head, 1.1rem); }
+.bank-fg-chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } .bank-fg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.own .bank-fg-two button { background: #3A2E66; }
+.bank-fg-go.bank-fg-go { width: 100%; min-height: 46px; border: 1px solid #F7E6B4; border-radius: 8px; background: linear-gradient(180deg, #F0D995, #C39A4C); color: #1D2B45; font-size: var(--type-head, 1.05rem); font-weight: 800; }
+.bank-fg-hint { margin: 0; font-size: var(--type-small, .75rem); line-height: 1.6; color: #B9C4D8; }
+.bank-fg-lvrow { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; } .bank-fg-pick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.bank-fg-pick button.on { border-color: #F0D995; background: rgba(214, 178, 94, .32); box-shadow: 0 0 0 1px #F0D995; color: #FFF3D0; }
+.bank-fg-pend { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 5px 6px 5px 12px; border: 1px dashed #D6B25E; border-radius: 8px; } .bank-fg-pend > span { display: grid; min-width: 0; } .bank-fg-pend b { font-weight: 700; color: #FFFFFF; } .bank-fg-pend .btn { flex: none; }
+.bank-fg-sw { display: flex; align-items: center; gap: 12px; } .bank-fg-sw > small { flex: 1 1 0; line-height: 1.5; } .bank-fg-sw .bank-cp-switch { flex: none; min-height: 46px; border-width: 1px; background: rgba(0, 0, 0, .28); }
+/* 從基金小視窗搬進來的零件（紙底的顏色換成深底） */
+.bank-fg .bank-cp-bars u { background: #D6B25E; } .bank-fg .bank-cp-bars i { background: rgba(0, 0, 0, .35); }
+.bank-fg .bank-cp-tl { max-height: none; } .bank-fg .bank-cp-tl li { border-color: var(--fg-soft); } .bank-fg .bank-cp-tl :is(small, span), .bank-fg .bank-cp-note { color: #C9D1DE; }
+.bank-fg .bank-fg-more h3 { font-size: var(--type-body, .875rem); } .bank-fg .bank-fd-warn { color: #B9C4D8; }
+
+@media (min-width: 761px) and (min-height: 501px) {
+  .bank-fg-notelist > * { min-height: 34px; }
+  .screen.onescreen-room.bank-onescreen.bank-page-copy .onescreen-main { grid-template-columns: minmax(0, 1fr); }
+  .screen.onescreen-room.bank-onescreen.bank-page-copy :is(.bank-side, .bank-pagehead) { display: none; }
+}
+@media (max-width: 760px) {
+  .bank-fg { display: flex; flex-direction: column; gap: 7px; }
+  .bank-fg > * { flex: none; }
+  .screen.onescreen-room.bank-onescreen.bank-page-copy :is(.bank-side, .bank-pagehead) { display: none; }
+  .screen.onescreen-room.bank-onescreen.bank-page-copy > .onescreen-main { grid-template-rows: minmax(0, 1fr); row-gap: 0; }
+  .bank-fg-card { padding: 8px 12px; }
+  .bank-fg-hero { gap: 5px; } .bank-fg-total > b { flex-basis: 100%; font-size: 1.6rem; } /* 字級略過：主角 */ .bank-fg-total { gap: 1px 14px; } .bank-fg-total .bank-fg-chg { font-size: var(--type-small, .75rem); }
+  .bank-fg-tiles { gap: 6px; } .bank-fg-tiles button { grid-template-columns: minmax(0, 1fr); padding: 3px 6px; line-height: 1.35; } .bank-fg-tiles u { margin-right: 3px; } .bank-fg-tiles b { font-size: var(--type-body, .875rem); }
+  .bank-fg-notes.one { padding: 0 12px; } .bank-fg-notes.one .bank-fg-notelist { flex: none; overflow: visible; } .bank-fg-noteflip { border-bottom: 0; } .bank-fg-noteflip b { flex: none; margin-left: auto; font-size: var(--type-small, .75rem); color: var(--bank-gold-hi, #F3DFA6); } .bank-fg-notes.one.open .bank-fg-noteflip { border-bottom: 1px solid var(--fg-soft); font-weight: 700; color: var(--bank-gold-hi, #F3DFA6); } .bank-fg-notes.one.open .bank-fg-notelist span { white-space: normal; }
+  .bank-fg-list { display: block; padding: 8px; } .bank-fg-list > header { min-height: 24px; padding-right: 20px; } .bank-fg-list > header .k2 { width: auto; } .bank-fg-rows { overflow: visible; padding: 2px 0 0; } .bank-fg-rows h4 { margin: 6px 2px 3px; } .bank-fg-rows h4:is(.g0, .g1) { display: none; } .bank-fg-rows ul + ul { margin-top: 4px; }
+  .bank-fg-row { grid-template-columns: minmax(0, 1fr) 54px 86px 8px; gap: 6px; padding: 3px 6px 3px 9px; } .bank-fg-row .spark { display: none; }
+  .bank-fg .bank-fs-say > small { display: none; } /* 日期省下來，申購鈕才在第壹屏 */
+  .bank-fg-desk { gap: 7px; padding: 8px 10px 10px; overflow: visible; }
+  .bank-fg-dh.bank-fg-dh { align-items: center; } .bank-fg-nav b { font-size: 1.25rem; } /* 字級略過 */ .bank-fg-nav b small { display: none; } .bank-fg-name h3 { font-size: 1rem; } .bank-fg-name .bank-fg-tag { display: none; } /* 自己的看紫色，館方的小字有寫；名字才放得進壹行 */ .bank-fg-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bank-fg-fig .bank-fg-line { height: 46px; }
+  .bank-fg-stats { grid-auto-columns: auto; justify-content: stretch; } .bank-fg-stats > * { padding: 3px 7px; } .bank-fg-stats b { font-size: var(--type-small, .8125rem); } .bank-fg-stats button u { margin-left: 5px; }
+  .bank-fg-amt { padding: 3px 6px 3px 10px; } .bank-fg-lvrow { gap: 6px; } .bank-fg-pick button { font-size: var(--type-small, .8125rem); }
+}
