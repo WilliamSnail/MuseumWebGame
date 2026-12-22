@@ -207,8 +207,11 @@ function main() {
     n = api(["-X", "POST", `repos/${REPO}/pulls`, "-f", `title=${o.title}`, "-f", `head=${branch}`, "-f", "base=main", "-f", `body=${prBody(body)}`, "--jq", ".number"]).out;
     console.log(`https://github.com/${REPO}/pull/${n}`);
     sleep(15000);
-  } else { // 開工時先開的草稿（npm run team -- --start）：換成這次的標題和說明、轉成正式的
-    console.log(`已經有 PR ${n}`); if (api([`repos/${REPO}/pulls/${n}`, "--jq", ".draft"], { ok: true }).out === "true") { api(["-X", "PATCH", `repos/${REPO}/pulls/${n}`, "-f", `title=${o.title}`, "-f", `body=${prBody(body)}`]); run(gh(), ["pr", "ready", String(n), "--repo", REPO]); }
+  } else { // 開工時先開的（npm run team -- --start，標題寫［還在做］）：換成這次的標題和說明
+    console.log(`已經有 PR ${n}`); const old = JSON.parse(api([`repos/${REPO}/pulls/${n}`, "--jq", "{draft,title}"], { ok: true }).out || "{}");
+    if (old.draft || String(old.title).startsWith(require("../dev/team.cjs").WIP)) api(["-X", "PATCH", `repos/${REPO}/pulls/${n}`, "-f", `title=${o.title}`, "-f", `body=${prBody(body)}`]);
+    // 別的工具開的草稿：草稿不能合併，轉正式要 GraphQL，雲端會擋 → 轉不動就關掉、用同一個分支重開一個
+    if (old.draft && run(gh(), ["pr", "ready", String(n), "--repo", REPO], { ok: true }).status !== 0) { const was = n; api(["-X", "PATCH", `repos/${REPO}/pulls/${n}`, "-f", "state=closed"]); n = api(["-X", "POST", `repos/${REPO}/pulls`, "-f", `title=${o.title}`, "-f", `head=${branch}`, "-f", "base=main", "-f", `body=${prBody(body)}`, "--jq", ".number"]).out; console.log(`PR ${was} 是草稿、這裡轉不動，換成 PR ${n}`); sleep(15000); }
   }
 
   // 等 CI：看 PR 最新那個 commit 的 check runs，全部跑完才算；有壹個不是 success／skipped／neutral 就是沒過
