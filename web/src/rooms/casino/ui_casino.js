@@ -877,6 +877,11 @@ ADDONS.cellarFind = roomId => {
     note(`${lines[(r.t | 0) % lines.length]}（+${casNum(r.found)} 籌碼${r.bonus > 0 ? `，其中 ${casNum(r.bonus)} 是限時活動多的` : ""}）`, "good");
   }).catch(() => {});
 };
+// 新的地下過了壹場：跟伺服器說，看海底撈到多少（12-22）。回傳 Promise：{ found, line } 或 null；結果卡自己補上去，這裡只換狀態列的數字
+ADDONS.cellarDive = scene => {
+  try { if (!scene || !P || isFree(P) || !UI.net || !NET.loggedIn) return null; return Promise.resolve(NET.call("casino", { act: "cellarDive", scene: String(scene) })).then(r => { if (!r || !r.ok || !(r.found > 0)) return null; if (typeof r.chips === "number") setChips(r.chips); const l = CAS_FIND_TEXT.dive; return { found: r.found, line: l[(r.t | 0) % l.length] }; }).catch(() => null); }
+  catch (e) { return null; }
+};
 // 交了委託（ui_rooms_collect.js：手動交壹張、壹鍵交件交好幾張）：跟伺服器說交了今天的哪幾張（決定 0062）。給多少是伺服器的事；不等它，連不上就算了
 ADDONS.chipsOn = () => { try { return !!(P && !isFree(P) && UI.net && NET.loggedIn); } catch (e) { return false; } };
 ADDONS.jobChips = (ids, clients) => {

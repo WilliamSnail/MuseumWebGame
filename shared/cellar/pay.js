@@ -8,12 +8,14 @@
 //    靈感總量先不加：每天拿得到的有上限（NUM.cellarPay）；人多多一點，一天只算一次，所以開兩個帳號刷不了
 //    理智：場上掉多少就是多少。場上回的不會超過下去時的，所以不能靠下去刷理智（界線）
 //    扣理智交給畫面（lossFlow：看懂檢定、怪癖都在那裡），這裡只回 sanLoss
+//    crateGot(g)                結算的結果 → 結果卡上一行一樣 [{ k, t, n, s, id, bad }]（字在 board_text.js 的 got）
 //  籌碼（海底撈到的）在伺服器算：shared/casino/find.js 的 casCellarDive
 //  存檔（只加不刪）：P.cellar.scenes { 場景: { n 過幾次, d 第一次, how } }、how { 怪物: { push｜find｜talk: 日期 } }、marks { 東西: { v, d } }、pay { date, again, today, mate }、paid [最近幾場的編號]
 // ================================================================
 import { CELLAR_FOES, NUM } from "../core/config.js";
 import { addDays, cellarFloor, daysBetween, isFree, limitedHome } from "../core/logic_base.js";
 import { cellarAdvance, injureDaysOf } from "../core/systems.js";
+import { BD_TEXT } from "./board_text.js";
 import { foeDrop, foeLog } from "./fight.js";
 import { pocketGain, pocketPick, pocketSpend } from "./items.js";
 
@@ -30,7 +32,8 @@ export function crateSettle(P, sc, r, o) {
   const paid = pyPart(c, "paid", []); if (r.id && paid.includes(r.id)) return Object.assign(out, { dup: true }); if (r.id) { paid.push(r.id); if (paid.length > pyKeep) paid.splice(0, paid.length - pyKeep); }
   const win = out.win = r.over === "win" || (!!r.settled && r.over === "left"), gain = (why, n) => { if (n > 0 && !free) { P.insp += n; out.insp.push({ why, n }); } };
   pocketSpend(P, r.used, day);
-  if (!free) { out.sanLoss = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))); for (const key of r.hurt || []) if (P.pepes && P.pepes[key]) { const d = injureDaysOf(P); P.injured[key] = addDays(day, d); out.injured.push({ key, days: d }); } }
+  if (!free) { out.sanLoss = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))); if (+r.san > 0) out.sanLoss = Math.max(0, Math.min(out.sanLoss, P.sanity - 1)); // 場上還有理智就不會熄燈（理智 10 以下的人，下去時當 10 算）
+    for (const key of r.hurt || []) if (P.pepes && P.pepes[key]) { const d = injureDaysOf(P); P.injured[key] = addDays(day, d); out.injured.push({ key, days: d }); } }
   // 今天走到第幾層（每日任務「走到 B幾」）、帶了旅客（任務 withNpc）：跟舊的合作記同一格，任務那邊不用改
   c.coopDeep = { date: day, floor: Math.max(pyBox(c.coopDeep) && c.coopDeep.date === day ? c.coopDeep.floor || 0 : 0, floor) }; if (r.npc) c.coopNpc = { date: day };
   // 做過的事：東西變成什麼樣子，隔天的場景看得到；八週後忘掉
@@ -49,3 +52,13 @@ export function crateSettle(P, sc, r, o) {
 }
 // 以前留下的記號，給 scSee 用：["coat=box", …]
 export const crateMarks = P => { const m = P && P.cellar && P.cellar.marks; return pyBox(m) ? Object.keys(m).filter(k => pyBox(m[k])).map(k => `${k}=${m[k].v}`) : []; };
+export function crateGot(g) {
+  if (!g || !g.ok || g.dup) return []; const T = BD_TEXT.got, out = [], pay = g.insp.filter(x => x.why !== "dup"), dup = g.insp.find(x => x.why === "dup"), n = pay.reduce((a, x) => a + x.n, 0), fl = g.floor && g.floor.first ? g.floor : null, r = (fl && fl.reward) || {};
+  if (fl) out.push({ k: "floor", t: fillGot(T.floor, { n: fl.floor }), n: r.insp ? "+" + r.insp + " " + T.insp : "" }); if (r.unlock) out.push({ k: "unlock", t: fillGot(T.unlock, { t: r.unlock[1] }), n: "" }); if (r.key) out.push({ k: "key", t: T.key[r.key] || T.key.any, n: "" }); if (r.book) out.push({ k: "book", t: T.book, n: "" });
+  if (n) out.push({ k: "insp", t: T.insp, n: "+" + n, s: ["first", "way", "today", "again", "mate", "full"].filter(k => pay.some(x => x.why === k)).map(k => T.why[k]).join("、") });
+  g.items.forEach(id => out.push({ k: "item", id, t: BD_TEXT.items[id][0], n: "+1" })); if (g.foes.length) out.push({ k: "foe", t: T.foe, n: "+" + g.foes.length }); g.drops.forEach(id => out.push({ k: "drop", id, t: T.drop, n: "" }));
+  if (dup) out.push({ k: "drop", t: T.why.dup, n: "+" + dup.n + " " + T.insp });
+  if (g.sanLoss) out.push({ k: "san", t: T.san, n: "−" + g.sanLoss, bad: true }); if (g.injured.length) out.push({ k: "hurt", t: fillGot(T.hurt, { n: g.injured.length }), n: fillGot(T.days, { n: Math.max(...g.injured.map(x => x.days)) }), bad: true });
+  return out;
+}
+const fillGot = (s, o) => Object.entries(o).reduce((a, [k, v]) => a.split("{" + k + "}").join(String(v)), s);
