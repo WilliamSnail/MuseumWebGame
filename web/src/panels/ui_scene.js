@@ -68,7 +68,7 @@ export function playScene(lib, s) {
         if (b.record) pick = st.label;
         say(`［${st.label}］`, "scene-picked");
         ask.querySelectorAll("button").forEach(x => { x.disabled = true; });
-        nodCard(card, st.label, next);
+        nodCard(card, st.label, st.line ? () => { say(st.line); foot.replaceChildren(btn("……", next, "primary")); } : next); // after：先多出壹句，再往下
       }, "ghost")));
       foot.append(ask);
     };
