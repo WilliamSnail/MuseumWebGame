@@ -255,5 +255,26 @@ T("qa_holdem：守恆總額＝錢包＋桌上（扣旅客）＋莊家＋world＋
   assert.strictEqual(holdemTotal([], null, null).total, 0);
 });
 
+T("emu_proxy：沒有代理什麼都不加；有代理時連自己直接連、連外面還是走代理（12-22 雲端開不起模擬器）", () => {
+  const { spawnSync } = require("../../tools/dev/child.cjs"), px = require("../../tools/dev/emu/emu_proxy.cjs");
+  assert.deepStrictEqual(px.proxyArgs({ PATH: "x", HTTPS_PROXY: "" }), []);
+  assert.strictEqual(px.proxyArgs({ https_proxy: "http://127.0.0.1:1" })[0], "--require");
+  assert.strictEqual(px.noProxyOf({ NO_PROXY: "a.test,localhost" }), "a.test,localhost,127.0.0.1,::1");
+  // 真的連一次：一台假代理（記下誰來過）、一台本機伺服器，照 firebase-tools 的寫法用 undici.ProxyAgent
+  const code = `const http = require("http"), u = require("undici"), seen = [];
+    const proxy = http.createServer(), web = http.createServer((q, r) => r.end("local"));
+    proxy.on("connect", (q, s) => { seen.push(q.url); s.end("HTTP/1.1 403 Forbidden\\r\\n\\r\\n"); });
+    proxy.listen(0, "127.0.0.1", () => web.listen(0, "127.0.0.1", async () => {
+      const dispatcher = new u.ProxyAgent({ uri: "http://127.0.0.1:" + proxy.address().port });
+      const local = await u.fetch("http://127.0.0.1:" + web.address().port, { dispatcher }).then(r => r.text(), () => "blocked");
+      await u.fetch("https://outside.test/", { dispatcher }).catch(() => {});
+      console.log(JSON.stringify({ local, seen })); process.exit(0);
+    }));`;
+  const env = Object.assign({}, process.env, { HTTPS_PROXY: "http://127.0.0.1:1", NODE_OPTIONS: "" }); delete env.NO_PROXY; delete env.no_proxy;
+  const go = args => JSON.parse(spawnSync(process.execPath, [...args, "-e", code], { cwd: require("path").join(__dirname, "..", ".."), encoding: "utf8", timeout: 20000, env }).stdout);
+  assert.deepStrictEqual(go(px.proxyArgs(env)), { local: "local", seen: ["outside.test:443"] });
+  assert.strictEqual(go([]).local, "blocked", "不帶這支會被擋：哪天 firebase-tools 或 undici 自己修好了，這支就可以拿掉");
+});
+
 console.log(`${pass} passed, ${fail} failed（重複用的腳本）`);
 process.exit(fail ? 1 : 0);

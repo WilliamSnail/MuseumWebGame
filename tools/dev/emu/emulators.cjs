@@ -7,6 +7,7 @@
 //   網頁要連同一套：VITE_EMU_SET=1 npx vite --port 5190 --strictPort（web/src/core/firebase_config.js）。沒設就是原本那一套。
 const { spawn } = require("../child.cjs");
 const { javaEnv } = require("./emu_lib.cjs");
+const { proxyArgs } = require("./emu_proxy.cjs");
 const fs = require("fs"), path = require("path");
 
 const ROOT = path.join(__dirname, "..", "..", "..");
@@ -37,6 +38,7 @@ if (SET) {
 }
 // 直接用 node 跑 firebase-tools（不經過 shell：路徑裡有空白、中文也沒關係）
 const bin = path.join(ROOT, "node_modules", "firebase-tools", "lib", "bin", "firebase.js");
-const child = spawn(process.execPath, [bin, ...args], { cwd: ROOT, env, stdio: "inherit" });
+// 環境有代理（雲端）才多帶一支，不然連自己也會被送去代理（emu_proxy.cjs）
+const child = spawn(process.execPath, [...proxyArgs(env), bin, ...args], { cwd: ROOT, env, stdio: "inherit" });
 child.on("exit", code => process.exit(code || 0));
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => child.kill(sig));
