@@ -178,6 +178,7 @@ const STEPS = [
   ["地下的道具：六種真的有用、每日發放、背包不會爆（決定 0208）", ["test/cellar/items.test.cjs"]],
   ["分段配樂：換段對在拍子上、檔案夠長、停得掉（12-22）", ["test/web/fx_stages.test.cjs"]],
   ["地下常設房：打包跟上、每間走得通（決定 0207）", ["test/tools/cellar_pack.test.cjs"]],
+   ["兩個人一起做：誰在做什麼、會不會改到同一個檔（翊文 12-22）", ["test/tools/team.test.cjs"]],
   ["地下的場景工具：骨架、檢查、照當天劇情（決定 0207）", ["test/tools/scene_tool.test.cjs"]],
   ["德州撲克邀旅客 NPC（邀請、錢從已知世界來、額度、離座、打法合規、亂打，決定 0150 補充二）", ["test/casino/holdem_npc.test.cjs"]],
   ["交代人熟識度和旅客好感度（門檻、每天上限、只增不減、Lv3 發稱號進稱號系統、旅客答應率加成、不給籌碼，決定 0151、0150 補充二）", ["test/social/npcrel.test.cjs"]],
