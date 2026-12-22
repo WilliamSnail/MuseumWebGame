@@ -8,9 +8,10 @@
 // ================================================================
 import { CELLAR } from "../../../../shared/cellar/text.js";
 import { crewUnit } from "../../../../shared/cellar/crew.js";
-import { scCanGo, scPlaces, scWeekThing, scWithThing } from "../../../../shared/cellar/scene.js";
+import { scBases, scCanGo, scPlaces, scWeekThing, scWithThing } from "../../../../shared/cellar/scene.js";
 import { SCENE_DAY, SCENE_FLOORS, SCENE_TRY } from "../../../../shared/cellar/scene_try.js";
-import { taskDone, todayOf } from "../../../../shared/story/core.js";
+import { SCENE_POOL } from "../../../../shared/cellar/scene_pool.js";
+import { isoMonday, isoWeek, taskDone, todayOf } from "../../../../shared/story/core.js";
 import { fetchKey, fetchMark, fetchOf } from "../../../../shared/story/fetch.js";
 import { curWeek } from "../../panels/ui_story.js";
 import { CELLAR_FOES, NUM, SKILLS } from "../../../../shared/core/config.js";
@@ -37,7 +38,7 @@ export async function mountCrate(root, o = {}) {
   let dead = false, view = null, board = null, sel = 0, place = 0, busy = true, n = 0; const all = () => collectionItems("pepe").filter(it => !(P.injured || {})[it.key]);
   const best = (P.cellar && P.cellar.best) || 0, floors = CELLAR.map(f => ({ n: f.floor, name: f.name, say: f.intro, st: P.cellar && P.cellar.floorsDone && P.cellar.floorsDone[f.floor] ? "done" : o.trial || f.floor <= best + 1 ? "next" : "lock", foes: CELLAR_FOES.filter(x => x.floor === f.floor).sort((a, b) => (a.boss ? 1 : 0) - (b.boss ? 1 : 0)).map(x => x.id) }));
   // 今天的場景（每日檔的 cellarScene；還沒有的日子，試玩用示範的）、這週慢慢變的那樣東西擺在常設房裡、任務要找的東西
-  const W = curWeek(), D = W && todayOf(W), day = (D && D.cellarScene) || (o.trial ? SCENE_DAY : null), thing = W && scWeekThing(W, W.dayNo), bases = Object.fromEntries(Object.entries(SCENE_FLOORS).map(([n, sc]) => [n, scWithThing(sc, thing)])), base = bases[1]; // 試玩：五層都打開，每層壹場示範
+  const W = curWeek(), D = W && todayOf(W), day = (D && D.cellarScene) || (o.trial ? SCENE_DAY : null), thing = W && scWeekThing(W, W.dayNo), bases = Object.fromEntries(Object.entries(scBases(isoMonday(isoWeek(todayStr())), W, SCENE_POOL, SCENE_FLOORS)).map(([n, sc]) => [n, scWithThing(sc, thing)])), base = bases[1]; // 試玩：五層都打開，每層壹場示範
   const jobs = D ? D.daily.filter(t => t.kind === "fetch" && !taskDone(P, t)).map(t => fetchOf(t, W)).filter(Boolean) : [], wantIn = sc => jobs.filter(j => (j.scene ? j.scene === sc.id : sc.put.some(p => p.id === j.id))).map(j => j.id).concat(sc === SCENE_DAY ? sc.put.filter(p => p.want).map(p => p.id) : []);
   const scenes = [day].concat(Object.values(bases)).filter(Boolean), sceneOf = id => scenes.find(x => x.id === id) || base;
   const places = f => scPlaces({ today: day && day.floor === f.n ? [day] : [], base: bases[f.n] || null });
@@ -47,7 +48,7 @@ export async function mountCrate(root, o = {}) {
   const have = () => (o.trial ? Object.keys(CELLAR_ITEMS).map(id => ({ id, n: 1, tool: !!CELLAR_ITEMS[id].tool, ready: true })) : pocketAll(P, todayStr())), carry = NUM.cellarBoard.item.carry; let bag = o.trial ? ["bucket", "cocoa", "umbrella"] : pocketAuto(P, todayStr());
   const host = h("div", { class: "crate" }); root.append(host); let redraw = null, launch = null, told = "";
   // 有人進出、準備好：重畫那壹塊；剛進隊伍的時候，把我帶的先告訴大家
-  const people = makePeople({ onChange() { const p = people.party; if (p && p.phase === "lobby" && people.ready() && told !== people.pid + people.quota()) { told = people.pid + people.quota(); people.mineIs(team, bag); } if (!people.ready()) told = ""; if (redraw) redraw(); }, onRun() { if (dead || board) return; if (launch) launch(); else play(); } });
+  const people = makePeople({ onChange() { const p = people.party; if (p && p.phase === "lobby" && people.ready() && told !== people.pid + people.quota()) { told = people.pid + people.quota(); people.mineIs(team, bag); } if (!people.ready()) told = ""; if (redraw) redraw(); }, onRun() { if (dead || board) return; if (launch) launch(); else play(); }, onOut() { if (!board) return; board.close(); board = null; open(true); } });
 
   async function open(from) {
     busy = true; const tags = h("div", { class: "crate-tags" }), box = h("div", { class: "crate-stage" }, tags), card = h("div", { class: "crate-side" });
