@@ -117,7 +117,7 @@ export async function openCrateBoard(host, o) {
   // 別人現在怎樣：做完了、還有幾個沒動、上去了
   function mateChip(x) {
     const p = s.players.find(q => q.id === x.id), l = bdUs(s).filter(u => u.owner === x.id), n = l.filter(u => !u.down && !u.acted).length, down = l.some(u => u.down);
-    const st = !p || p.away || !l.length ? X.ui.gone : s.mode !== "turn" ? (x.npc ? X.ui.along : X.ui.roam) : p.done ? X.ui.fin : x.npc ? X.ui.after : fill(X.ui.rest, { n });
+    const st = !p || p.away || !l.length ? X.ui.gone : s.mode !== "turn" ? (x.npc ? X.ui.along : X.ui.roam) : p.done ? X.ui.fin : x.npc ? (crowd.length > 3 ? X.ui.after2 : X.ui.after) : fill(X.ui.rest, { n });
     return h("span", { class: "crate-matec" + (p && p.done ? " fin" : "") + (down ? " hurt" : ""), style: { "--who": x.tint } }, h("b", null, x.name), h("small", null, down ? X.ui.squat : st));
   }
   const noteOf = (u, x) => {
