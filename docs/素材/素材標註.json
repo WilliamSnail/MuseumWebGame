@@ -1,6 +1,10 @@
 {
   "說明": "素材索引的標註規則（tools/assets/gen_index.cjs 讀）。每條：match＝檔路徑的正規表示式（第一條對到的算）；cat＝用途分類（框和邊條、底和材質、按鈕和標籤、圖示和印章、人物頭像、品項和道具插畫、房間和場景插畫、怪物和特效、地圖零件、其他）；what＝是什麼；use＝還可以用在哪；from＝從哪張原圖切的（原圖已移出 repo，git 版本 41f45c13 以前都找得到：git show 41f45c13:assets/…）。新增素材：照同樣的格式加一條，跑 node tools/assets/gen_index.cjs。",
   "rules": [
+    { "match": "public/cellar_board/act\\.", "cat": "圖示和印章", "what": "地下格子盤的動作圖示。一張 15 格，每格 112：1 推 2 大力推 3 看懂 4 說話 5 安撫 6 鼓舞 7 撞開 8 全隊鼓勁 9 擋一下 10 看看 11 遞給 12 還給牠 13 扶起 14 走 15 結束回合；深藍底＝一個人做的，酒紅底＝全隊的", "use": "任何同樣動作的按鈕；30px 看得出來", "from": "1、3、5、9、14 是 cellar_fight/act 的原圖，6、8 是 act-team；其他用原圖的手、紙箱、名牌和 SVG 拼（12-22）" },
+    { "match": "public/cellar_board/prop-(lost-box|hat-stand|shoes)\\.", "cat": "品項和道具插畫", "what": "B1 的小擺設：招領箱、衣帽架、鞋。去背，長邊 256", "use": "地下的場景擺設、道具圖", "from": "從 props/ballotbox、props/hatstand、cellar_fight 動作圖示的原圖去背（41f45c13）" },
+    { "match": "public/cellar_board/prop-", "cat": "品項和道具插畫", "what": "B1 的小擺設：椅子、舊傘、號碼機、水桶、針線包。去背，長邊 256，光從左上", "use": "地下的場景擺設、道具圖", "from": "SVG 畫的（12-22），沒有生成原圖" },
+    { "match": "public/cellar_board/(crate-side|frame-wood)\\.", "cat": "底和材質", "what": "木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來", "use": "木箱、櫃子、台子的側面；外框轉 90 度就是直的", "from": "kit/wood-fill 加工（12-22）" },
     { "match": "public/kit/wood-gold-", "cat": "框和邊條", "what": "暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接）", "use": "貴重的牌子、獎勵框、任何要金邊的木框", "from": "餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo）" },
     { "match": "public/kit/wood-(corner|edge|fill)", "cat": "框和邊條", "what": "普通木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸）", "use": "兌換所、銀行、賭場的木牌、任何木框", "from": "餐車 D-5 普通第 2 組（翊文 11-20 生，原圖不進 repo）" },
     { "match": "public/kit/gold-thin-", "cat": "框和邊條", "what": "金色細框：橫條和四個角（四角有花飾）", "use": "細金邊的卡、面板、頁籤框", "from": "assets/panel-kit/card-active-raw（41f45c13）" },
