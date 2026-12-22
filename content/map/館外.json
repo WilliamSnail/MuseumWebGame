@@ -11,7 +11,8 @@
       "icon": "gate",
       "line": "地下的牆，數的人站哪，字就多高。",
       "npc": [],
-      "source": "2026-W47/b24"
+      "source": "2026-W47/b24",
+      "short": "館"
     },
     {
       "id": "m-mailbox",
@@ -25,7 +26,8 @@
       "npc": [
         "c-postman"
       ],
-      "source": "2026-W47/b24"
+      "source": "2026-W47/b24",
+      "short": "信箱"
     },
     {
       "id": "m-alley",
@@ -43,7 +45,16 @@
         "c-cat"
       ],
       "need": "c-stair-map",
-      "source": "2026-W47/b24"
+      "source": "2026-W47/b24",
+      "short": "巷口",
+      "read": [
+        {
+          "kind": "room",
+          "id": "stairmap",
+          "title": "樓梯口的小地圖",
+          "date": "2026-11-18"
+        }
+      ]
     },
     {
       "id": "m-nightmarket",
@@ -58,7 +69,16 @@
         "c-nightmarket"
       ],
       "need": "c-stair-map",
-      "source": "2026-W47/b24"
+      "source": "2026-W47/b24",
+      "short": "夜市",
+      "read": [
+        {
+          "kind": "room",
+          "id": "stairmap",
+          "title": "樓梯口的小地圖",
+          "date": "2026-11-18"
+        }
+      ]
     },
     {
       "id": "m-bridgehead",
@@ -73,7 +93,16 @@
         "c-tourist"
       ],
       "need": "c-stair-map-pic",
-      "source": "2026-W47/b24"
+      "source": "2026-W47/b24",
+      "short": "橋頭",
+      "read": [
+        {
+          "kind": "show",
+          "id": "s3b",
+          "title": "樓梯口的手繪小地圖",
+          "date": "2026-11-18"
+        }
+      ]
     },
     {
       "id": "m-ring-trade",
@@ -82,11 +111,21 @@
       "from": "2026-11-29",
       "x": 50,
       "y": 36,
-      "icon": "pin",
+      "icon": "blank",
       "line": "往來單的對方欄，蓋著同壹枚空心的章。",
       "npc": [],
       "need": "c-hollow-stamp",
-      "source": "2026-W48/b25"
+      "source": "2026-W48/b25",
+      "short": "往來",
+      "place": "clip",
+      "read": [
+        {
+          "kind": "book",
+          "id": "3a",
+          "title": "往來欄的圓章",
+          "date": "2026-11-25"
+        }
+      ]
     },
     {
       "id": "m-seals",
@@ -95,11 +134,21 @@
       "from": "2026-12-06",
       "x": 50,
       "y": 10,
-      "icon": "pin",
+      "icon": "blank",
       "line": "霧裡浮著壹枚章，形狀跟往來欄那枚空心的壹樣。",
       "npc": [],
       "need": "c-borrowed-stamp",
-      "source": "2026-W49/b26"
+      "source": "2026-W49/b26",
+      "short": "霧裡的章",
+      "place": "clip",
+      "read": [
+        {
+          "kind": "show",
+          "id": "s5a",
+          "title": "借來的畫",
+          "date": "2026-12-04"
+        }
+      ]
     },
     {
       "id": "m-sluice",
@@ -108,12 +157,13 @@
       "from": "2026-12-11",
       "x": 78,
       "y": 50,
-      "icon": "pin",
+      "icon": "gate",
       "line": "水閘開到第八格就停，停壹下才肯走。",
       "npc": [
         "v-ferry"
       ],
-      "source": "2026-W51"
+      "source": "2026-W51",
+      "short": "水閘"
     },
     {
       "id": "m-page",
@@ -122,10 +172,12 @@
       "from": "2026-12-11",
       "x": 50,
       "y": 3,
-      "icon": "pin",
+      "icon": "blank",
       "line": "撿到壹頁，頁眉的冊號大得像寫錯。",
       "npc": [],
-      "source": "2026-W51"
+      "source": "2026-W51",
+      "short": "壹頁",
+      "place": "clip"
     },
     {
       "id": "m-bell",
@@ -134,12 +186,13 @@
       "from": "2026-12-11",
       "x": 22,
       "y": 74,
-      "icon": "pin",
+      "icon": "signboard",
       "line": "小鈴自己響了八聲，第九聲沒等到。",
       "npc": [
         "v-bell"
       ],
-      "source": "2026-W51"
+      "source": "2026-W51",
+      "short": "小鈴"
     },
     {
       "id": "m-carver",
@@ -148,12 +201,13 @@
       "from": "2026-12-14",
       "x": 36,
       "y": 60,
-      "icon": "pin",
+      "icon": "shop",
       "line": "阿鑿刻名牌，刻到名字那格，刀就下不去。",
       "npc": [
         "v-carver"
       ],
-      "source": "2026-W51"
+      "source": "2026-W51",
+      "short": "阿鑿的店"
     },
     {
       "id": "m-cafe",
@@ -162,14 +216,15 @@
       "from": "2026-12-14",
       "x": 18,
       "y": 66,
-      "icon": "pin",
+      "icon": "cup",
       "line": "咖啡店的吊燈，跟館裡壹起晃了八下。",
       "npc": [
         "c-cafe",
         "v-poet",
         "v-student"
       ],
-      "source": "2026-W51"
+      "source": "2026-W51",
+      "short": "咖啡店"
     },
     {
       "id": "m-blank",
@@ -178,10 +233,11 @@
       "from": "2026-12-21",
       "x": 50,
       "y": 24,
-      "icon": "pin",
-      "line": "帽簷外面多了壹格，沒有名字。格子裡放著壹個抱枕。",
+      "icon": "blank",
+      "line": "島的外面多了壹格，沒有名字。格子裡放著壹個抱枕。",
       "npc": [],
-      "source": "2026-W52"
+      "source": "2026-W52",
+      "short": "沒有名字"
     }
   ]
 }
