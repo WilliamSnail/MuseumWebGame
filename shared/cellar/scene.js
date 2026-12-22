@@ -1,0 +1,151 @@
+// ================================================================
+//  地下重造（決定 0207）：壹個場景的格式、檢查、打開。場景是資料（content/weeks 的 dN.json 之後寫 "scene"，格式見規劃第六節）
+//    scCheck(場景)            回傳問題的清單，沒問題是空的（每天的檢查 scene:check 用；程式試走另外在 tools/content/scene/）
+//    scOpen(場景, o)          變成壹場（board.js 的 s）；o：{ players, crew, marks 以前的記號, seed }
+//    scRoomScene(房間)         現在的三選壹房間（CELLAR、每週的 adds、異狀、試煉）包成壹個場景：地圖上壹個可以走過去看的地方，字原樣不動
+//    scWeekBase、scDayMix       每週換哪壹間、每天換樓梯口和擺的位置（全館壹樣）；entry 是樓梯口，三間共用，帽架這類東西放那裡就不會跟著輪掉
+//    scWeekThing、scWeekCheck、scWeekLinks、scTop  這週那樣東西今天的樣子、週包的檢查、跟書對得上幾次、木箱最上面擺什麼
+//    scPlaces(o)              木箱上這壹層能去哪：最多三個（今天的、這週的、隨便走走；規劃第五節「功能變多也不能變難找」）
+//  純函式，不碰 P、不碰畫面
+// ================================================================
+import { NUM } from "../core/config.js";
+import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { BD_FOES } from "./board_foes.js";
+import { SCENE_MAPS } from "./scene_maps.js";
+import { bdBlocked, bdHigh, bdLit, bdNew, bdReach, bdTile } from "./board.js";
+
+export const SCENE_THEN = ["stairs", "follow", "san", "dark", "shut"];
+export const SCENE_LIMIT = { line: 30, must: 50, total: 600, mustFull: 4, reads: 2, places: 3, spots: 8 }; // spots：樓梯口附近要站得下幾個（四個人、每人帶壹隻）
+const SC_BAD = /倒下|打倒|打死|流血|死掉|模型|[Pp]epe|蛙|一/; // 給玩家看的字：不寫打倒（劇情定的）；用「壹」
+const cnStr = v => typeof v === "string" && !!v.trim(), cnLen = v => [...String(v || "")].length;
+
+// 底圖和自己寫的合起來
+export function scBase(sc) {
+  const b = SCENE_MAPS[sc.base] || {};
+  return { map: sc.map || b.map, high: sc.map ? sc.high || null : sc.high || b.high, lamps: sc.lamps || b.lamps || [], start: sc.start || b.start, floor: sc.floor || b.floor || 1 };
+}
+export function scOpen(sc, o = {}) {
+  const b = scBase(sc), foes = (sc.put || []).filter(p => p.foe), things = (sc.put || []).filter(p => !p.foe), needs = new Set((sc.ways || []).filter(w => w.kind === "find" && !w.hide).map(w => w.need));
+  return bdNew({ id: sc.id, floor: b.floor, map: b.map, high: b.high || undefined, lamps: b.lamps, start: b.start, goalAt: sc.goalAt || null, rounds: sc.rounds,
+    ways: (sc.ways || []).map(w => ({ kind: w.kind, to: w.to, need: w.need, skill: w.skill, mod: w.mod, then: w.then, hide: !!w.hide, ok: !!w.ok, no: !!w.no, okMark: w.okMark, noMark: w.noMark })),
+    foes: foes.map(f => ({ id: f.id, foe: f.foe, hard: f.hard || 1, x: f.at[0], y: f.at[1], name: f.name, mood: f.mood, hot: f.hot, extra: f.extra })),
+    things: things.map(t => ({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null })),
+    players: o.players || [], crew: o.crew || [], seed: o.seed || hashStr(`scene:${sc.id}`) });
+}
+// 以前留下的記號看到什麼：第壹條對得上的；都對不上就是最後那條（沒有記號的）
+export function scSee(sc, marks = []) { const l = (sc.see || []).filter(x => !x.mark || marks.includes(x.mark)); return l.length ? l[0].text : ""; }
+
+export function scCheck(sc) {
+  const bad = [], L = SCENE_LIMIT, B = NUM.cellarBoard, put = Array.isArray(sc && sc.put) ? sc.put : [], ways = Array.isArray(sc && sc.ways) ? sc.ways : [], must = Array.isArray(sc && sc.must) ? sc.must : [];
+  if (!sc || typeof sc !== "object") return ["場景要是壹個物件"];
+  ["id", "title"].forEach(k => { if (!cnStr(sc[k])) bad.push(`${k} 要寫`); });
+  if (!(sc.floor >= 1 && sc.floor <= 5)) bad.push("floor 要是 1～5");
+  if (sc.base && !SCENE_MAPS[sc.base]) bad.push(`沒有「${sc.base}」這張底圖`);
+  const b = scBase(sc);
+  // 地圖
+  if (!Array.isArray(b.map) || b.map.length !== B.h || b.map.some(r => typeof r !== "string" || r.length !== B.w || /[^.~#]/.test(r))) { bad.push(`map 要 ${B.h} 排、每排 ${B.w} 個字，只能用 . ~ #`); return bad; }
+  if (b.high && (b.high.length !== B.h || b.high.some(r => !/^[0-2]+$/.test(r) || r.length !== B.w))) { bad.push(`high 要 ${B.h} 排、每排 ${B.w} 個 0～2`); return bad; }
+  if (!Array.isArray(b.start)) { bad.push("start（樓梯口）要寫"); return bad; }
+  const ids = put.map(p => p.id); if (new Set(ids).size !== ids.length || ids.some(i => !cnStr(i))) bad.push("put 的 id 要寫、不能重複");
+  if (put.some(p => !Array.isArray(p.at) || bdTile(b, p.at[0], p.at[1]) === "#")) { bad.push("put 的 at 要在走得到的格子上"); return bad; }
+  const foes = put.filter(p => p.foe), things = put.filter(p => !p.foe); foes.forEach(f => { if (!BD_FOES[f.foe]) bad.push(`${f.id}：沒有「${f.foe}」這隻怪物`); if (f.hard != null && ![1, 2, 3].includes(f.hard)) bad.push(`${f.id}：hard 要是 1～3`); });
+  if (foes.some(f => !BD_FOES[f.foe])) return bad;
+  // 走得到
+  const s = scOpen(Object.assign({}, sc, { put: things }), { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), me = s.units[0], ok = new Set(bdReach(s, me).map(p => p.x + "," + p.y).concat([me.x + "," + me.y])); // 擋路的東西照真的擋；怪物不算（安靜了就過得去）
+  if (bdBlocked(s, b.start[0], b.start[1])) bad.push("start 站不上去");
+  put.forEach(p => { if (!(p.solid ? [[1, 0], [-1, 0], [0, 1], [0, -1]].some(d => ok.has([p.at[0] + d[0], p.at[1] + d[1]].join())) : ok.has(p.at.join()))) bad.push(`「${p.id}」走不到（壹次只能爬壹階）`); });
+  if (new Set(put.map(p => p.at.join())).size !== put.length) bad.push("兩樣東西放在同壹格");
+  if (foes.some(f => Math.abs(f.at[0] - b.start[0]) + Math.abs(f.at[1] - b.start[1]) < 3)) bad.push("怪物離樓梯口至少要三格");
+  // 樓梯口站得下嗎、壹進去會不會就貼著牠
+  { const near = [...ok].map(k => k.split(",").map(Number)).filter(p => Math.abs(p[0] - b.start[0]) + Math.abs(p[1] - b.start[1]) <= 4); if (near.length < L.spots) bad.push(`樓梯口附近只站得下 ${near.length} 個，至少要 ${L.spots} 個`);
+    else { const t = scOpen(Object.assign({}, sc, { put: things }), { players: [{ id: "x", san: 50, skills: {} }], crew: [1, 2, 3].map(() => ({ owner: "x", kind: "pepe", left: {}, hat: {}, hp: 1, hpMax: 1, mv: 1, pw: 1 })), seed: 1 }); foes.forEach(f => { if (t.units.some(u => Math.abs(u.x - f.at[0]) + Math.abs(u.y - f.at[1]) <= (f.hot ? B.near : 1))) bad.push(`「${f.id}」壹開始就貼著隊伍，放遠壹點`); }); } }
+  // 過法
+  const big = foes.filter(f => !f.extra);
+  if (big.length) {
+    const kinds = new Set(ways.map(w => w.kind)); if (ways.length < 3 || kinds.size < 2) bad.push("有怪物的場景至少三種過法（push、find、talk 不要都壹樣）");
+    if (!ways.some(w => w.kind === "push" || (w.kind === "find" && !w.skill))) bad.push("至少壹種過法不用擲骰");
+  }
+  if (must.length >= L.mustFull && ways.length) bad.push(`必寫句 ${L.mustFull} 句以上的那天不寫過法，只走過去看`);
+  if (!big.length && !sc.goalAt) bad.push("沒有怪物的場景要寫 goalAt（走到哪裡算看完）");
+  if (sc.goalAt && !things.some(t => t.id === sc.goalAt)) bad.push(`goalAt「${sc.goalAt}」不在 put 裡`);
+  if (sc.goalAt && ways.some(w => w.kind === "find" && !w.hide && w.need === sc.goalAt)) bad.push(`goalAt「${sc.goalAt}」會被撿走，就走不到了，換壹樣`);
+  ways.forEach(w => { const t = w.kind === "find" && !w.hide && things.find(x => x.id === w.need); if (t && t.solid) bad.push(`「${t.id}」要能撿，不能是擋路的`); if (w.kind === "talk" && w.to && foes.some(f => f.id === w.to && f.extra)) bad.push(`說話的對象「${w.to}」不能是順便多出來的那隻`); });
+  ways.forEach((w, i) => {
+    const at = `過法 ${i + 1}`; if (!["push", "find", "talk"].includes(w.kind)) { bad.push(`${at} 的 kind 要是 push、find、talk`); return; }
+    if (!cnStr(w.do) || !cnStr(w.ok)) bad.push(`${at} 要寫 do、ok`);
+    if ((w.kind !== "find" || w.skill) && (!cnStr(w.no) || !SCENE_THEN.includes(String(w.then || "").split(" ")[0]))) bad.push(`${at} 要寫 no 和 then（${SCENE_THEN.join("、")}）`);
+    if (String(w.then || "").startsWith("follow") && !cnStr(w.follow)) bad.push(`${at} 的 then 是 follow，要寫 follow 那壹句`);
+    if (/^san/.test(w.then || "") && !/^san \d+(D\d+)?\/\d+(D\d+)?$/.test(w.then)) bad.push(`${at} 的 then 要寫擲多少，例如 san 0/1D3`);
+    if (w.kind === "find" && !things.some(t => t.id === w.need)) bad.push(`${at} 的 need 不在 put 裡`);
+    if (w.kind !== "find" && w.to && !foes.some(f => f.id === w.to)) bad.push(`${at} 的 to 不是這場的怪物`);
+    [].concat(w.okMark || [], w.noMark || []).forEach(m => { if (!/^[a-z]+=[a-z]+$/.test(m)) bad.push(`${at} 的記號要寫成 coat=chair 這樣`); });
+  });
+  // 字
+  const texts = [sc.open, sc.end].concat(things.map(t => t.text), ways.flatMap(w => [w.do, w.ok, w.no, w.follow]), (sc.see || []).map(x => x.text), Object.values(sc.mate || {}).map(m => m && m.text)).filter(cnStr);
+  texts.forEach(t => { if (cnLen(t) > L.line) bad.push(`「${t.slice(0, 12)}…」超過 ${L.line} 字`); if (SC_BAD.test(t)) bad.push(`「${t.slice(0, 12)}…」有不能用的字（${SC_BAD.exec(t)[0]}）`); });
+  const total = texts.reduce((n, t) => n + cnLen(t), 0); if (total > L.total) bad.push(`字太多：${total}，最多 ${L.total}（必寫句不算）`);
+  must.forEach(m => { if (!m || !cnStr(m.text) || cnLen(m.text) > L.must) bad.push(`必寫句要有字、${L.must} 字以內`); });
+  // 必寫句、線索：走進去就看得到，不能藏在暗處、低理智、過了才有的地方
+  must.filter(m => m && m.on).forEach(m => { const t = things.find(x => x.id === m.on); if (!t) bad.push(`必寫句掛的「${m.on}」不在 put 裡（不能掛在怪物上）`); else if (t.low || !bdLit(Object.assign({}, s, { units: [] }), t.at[0], t.at[1])) bad.push(`必寫句掛的「${m.on}」要放在燈照得到的地方，不能是低理智才看到的`); });
+  things.filter(t => t.clue).forEach(t => { if (t.low) bad.push(`線索「${t.clue}」不能是低理智才看到的`); if (!bdLit(Object.assign({}, s, { units: [] }), t.at[0], t.at[1])) bad.push(`線索「${t.clue}」要放在燈照得到的地方`); });
+  // 記號
+  const see = sc.see || []; if (see.length && see[see.length - 1].mark) bad.push("see 最後壹句要是「沒有記號」時看到的"); if (new Set(see.map(x => x.mark && x.mark.split("=")[0]).filter(Boolean)).size > L.reads) bad.push(`壹個場景最多看 ${L.reads} 樣記號`);
+  Object.entries(sc.mate || {}).forEach(([id, m]) => { if (!m || !["push", "find", "talk"].includes(m.when) || !cnStr(m.text)) bad.push(`隊友 ${id} 要寫 when（反對哪壹種過法）和 text`); });
+  return bad;
+}
+// 爬得上去嗎（畫地圖頁用）：兩格差幾階
+export const scStep = (b, p, q) => Math.abs(bdHigh(b, p[0], p[1]) - bdHigh(b, q[0], q[1]));
+
+// 現在的三選壹房間 → 場景：沒有怪物，走到那個地方打開原本的卡片（字、選項、檢定都用舊的規則）
+export function scRoomScene(room, seedText = "") {
+  const list = Object.keys(SCENE_MAPS), same = list.filter(k => SCENE_MAPS[k].floor === room.floor), base = (same.length ? same : list)[hashStr(room.id + seedText) % (same.length || list.length)], m = SCENE_MAPS[base];
+  return { id: `room:${room.id}`, title: room.title, floor: room.floor || 1, base, goalAt: "place", room: room.id, put: [{ id: "place", look: room.title, at: m.goal, room: room.id }], ways: [], must: [] };
+}
+// ---------- 每週、每天不壹樣的地方（全館同壹天都壹樣） ----------
+// 這壹週，這壹層開的是哪壹間常設房：照順序輪，所以連著兩週壹定不壹樣（那壹層只有壹張底圖就沒得換）。week：那週週壹的日期 "YYYY-MM-DD"
+export function scWeekBase(floor, monday, pick = null) { // pick：週包指定的底圖（{ 1: "b1-pipes" }）；沒寫才照順序輪
+  if (pick && SCENE_MAPS[pick[floor]] && SCENE_MAPS[pick[floor]].floor === floor) return pick[floor];
+  const l = Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === floor && !SCENE_MAPS[k].fixed); if (!l.length) return null; // fixed：每週都在、不輪的地方（主線常用到）
+  const n = Math.floor(Date.parse(monday + "T00:00:00Z") / 604800000); return l[(n + floor) % l.length];
+}
+// 同壹間房，今天從哪個樓梯口進來、怪物和東西擺在哪：照日期換。回傳 { base, start, foes: 位置, puts: 位置, flip 左右對調 }
+export function scDayMix(base, day) {
+  const m = SCENE_MAPS[base], r = mulberry32(hashStr(`mix:${day}:${base}`)), W = NUM.cellarBoard.w, flip = r() < 0.5, fx = p => (flip ? [W - 1 - p[0], p[1]] : p.slice()), mix = a => { const l = a.map(p => p.slice()); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+  const starts = m.starts || [m.start], row = x => (flip ? x.split("").reverse().join("") : x);
+  return { base, flip, map: m.map.map(row), high: m.high.map(row), lamps: m.lamps.map(fx), start: fx(starts[Math.floor(r() * starts.length)]), foes: [m.foes[0]].concat(mix(m.foes.slice(1))).map(fx), puts: mix(m.puts).map(fx), goal: fx(m.goal), entry: (m.entry || []).map(fx) };
+}
+// 每層固定不輪的地方
+export const scFixed = floor => Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === floor && SCENE_MAPS[k].fixed);
+// ---------- 每週怎麼接劇情（劇情 12-22 定的） ----------
+// 週包（week.json）的 cellarWeek：{ rooms: { "1": "b1-shelf" } 主場那層開哪間（最多兩層，沒寫的照順序輪）,
+//   thing: { floor, look 那樣東西叫什麼, box 木箱上擺哪壹件, at 放在常設房的哪壹格（沒寫就放第壹個 puts）, days: { "1": "…", "3": "…" } } } 第幾天換成哪壹句，沒寫的日子跟前壹天壹樣
+export const SCENE_WEEK = { rooms: 2, changes: 4, links: 2 };
+export function scWeekThing(week, dayNo) { // 今天那樣東西看到哪壹句；since ＝哪壹天開始是這個樣子
+  const t = week && week.cellarWeek && week.cellarWeek.thing; if (!t || !t.days) return null;
+  const since = Object.keys(t.days).map(Number).filter(d => d <= dayNo).sort((a, b) => b - a)[0]; return since ? { floor: t.floor, look: t.look, box: t.box || null, at: t.at || null, text: t.days[since], since, changed: since === dayNo } : null;
+}
+export function scWeekCheck(week) {
+  const c = week && week.cellarWeek, bad = [], L = SCENE_LIMIT; if (!c) return bad; const rooms = c.rooms || {}, t = c.thing;
+  if (Object.keys(rooms).length > SCENE_WEEK.rooms) bad.push(`cellarWeek.rooms 最多指定 ${SCENE_WEEK.rooms} 層，其他的照順序輪`);
+  Object.entries(rooms).forEach(([f, b]) => { if (!SCENE_MAPS[b]) bad.push(`cellarWeek.rooms：沒有「${b}」這間`); else if (SCENE_MAPS[b].floor !== +f) bad.push(`cellarWeek.rooms：「${b}」在 B${SCENE_MAPS[b].floor}，不在 B${f}`); });
+  if (t) {
+    if (!(t.floor >= 1 && t.floor <= 5) || !cnStr(t.look)) bad.push("cellarWeek.thing 要寫 floor、look"); const days = Object.keys(t.days || {});
+    if (!days.includes("1")) bad.push("cellarWeek.thing.days 要從第 1 天寫起"); if (days.some(d => !/^[1-7]$/.test(d))) bad.push("cellarWeek.thing.days 的鍵是 1～7");
+    if (days.length - 1 > SCENE_WEEK.changes) bad.push(`同壹樣東西壹週最多變 ${SCENE_WEEK.changes} 次（現在 ${days.length - 1} 次），至少三天不變`);
+    days.forEach(d => { if (!cnStr(t.days[d]) || cnLen(t.days[d]) > L.line) bad.push(`第 ${d} 天那壹句要有字、${L.line} 字以內`); else if (SC_BAD.test(t.days[d])) bad.push(`第 ${d} 天那壹句有不能用的字（${SC_BAD.exec(t.days[d])[0]}）`); });
+  }
+  return bad;
+}
+// 這週有幾樣東西跟書對得上（場景的東西寫 from: "3a"＝哪壹本書）。days：這週的 dN.json。回傳 { n, need, wrong 指到不存在的書 }
+export function scWeekLinks(days) {
+  const books = new Set(days.flatMap(d => (d.books || []).map(b => b.id))), from = days.flatMap(d => ((d.scene && d.scene.put) || []).map(p => p.from).filter(Boolean));
+  return { n: new Set(from.filter(x => books.has(x))).size, need: SCENE_WEEK.links, wrong: from.filter(x => !books.has(x)) };
+}
+// 木箱最上面那塊擺什麼：top ＝[{ from, to?, look }]（日期 "YYYY-MM-DD"，含頭尾），最後開始的那條算；都不在就回 null（平常的樣子）
+export const scTop = (top, day) => (top || []).filter(x => x.from <= day && (!x.to || day <= x.to)).sort((a, b) => (a.from < b.from ? 1 : -1))[0] || null;
+// 木箱上這壹層能去哪。o：{ today: [房間或場景], week: [還沒找到的], base: 常設場景 }。最多三個，順序固定；今天的、這週的各只列壹個
+export function scPlaces(o) {
+  const out = [], seen = new Set(), add = (x, when) => { if (x && !seen.has(x.id)) { seen.add(x.id); out.push({ id: x.id, title: x.title, when, fresh: when !== "base" }); } };
+  add((o.today || [])[0], "today"); add((o.week || []).find(x => !seen.has(x.id)), "week"); add(o.base, "base");
+  return out.slice(0, SCENE_LIMIT.places);
+}
