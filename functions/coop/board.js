@@ -24,11 +24,11 @@ import { npcCoopHold, npcCoopInfo, npcCoopLine } from "../shared/npc/coop.js";
 import { canStartParty, fixParty, newParty, partyBack, partyBag, partyMembers, partyPlace } from "../shared/social/party.js";
 import { nwSan } from "../shared/world/base.js";
 import { coopNpcEnd } from "./npc.js";
-import { sceneOf } from "./scenes.js";
+import { sceneOf, trialScene } from "./scenes.js";
 import { bad, changeParty, leaveCurrent, ledParty, needMember, newId, now, partyHooks, pruneGone, rtdb, withdrawBoardInvites } from "./party.js";
 
 const runRef = pid => rtdb().ref(`boardRun/${pid}`);
-const sceneNow = id => sceneOf(id, taipeiDay(now())); // 能壹起去的：scenes.js
+const sceneNow = id => trialScene(id) || sceneOf(id, taipeiDay(now())); // 能壹起去的：scenes.js
 const skillsOf = P => Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)]));
 
 // 壹步：在 /boardRun 的交易裡算
