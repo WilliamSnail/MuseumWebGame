@@ -32,9 +32,11 @@ export function traceRoomById(id) {
   for (const f of CELLAR) { const r = f.rooms.find(x => x.id === id); if (r) return { room: r, floor: f.floor }; }
   return null;
 }
+// 新的地下（決定 0207）：壹場場景也有自己的牌子和影子。id 是 r-1a、s-2026-w52-d4 這種；認不認得、叫什麼、第幾層由伺服器給（place ＝ { title, floor }）
+export const traceSceneId = id => typeof id === "string" && /^[rs]-[a-z0-9-]{1,38}$/.test(id);
 // 這則留言牌能不能留。可以回 null，不行回傳原因
-export function signProblem(room, tpl, word) {
-  if (!traceRoomById(room)) return "沒有這壹間";
+export function signProblem(room, tpl, word, place = null) {
+  if (!place && !traceRoomById(room)) return "沒有這壹間";
   const t = signTemplate(tpl);
   if (!t) return "沒有這種牌子";
   if (!t.words.includes(word)) return "牌子上只能寫清單上的字";
@@ -67,7 +69,8 @@ export function claimLikes(P, n, today = todayStr()) {
   return { gain, left: Math.max(0, n - take) };
 }
 // 影子：誰在這裡倒下、最後選了什麼（字從房間的選項拿，不收畫面送來的字）
-export function newShadow({ nick, room, choice, now }) {
+export function newShadow({ nick, room, choice, now, place = null }) {
+  if (place) return { nick, room, floor: place.floor || 1, title: place.title || "", choice: null, at: now };
   const r = traceRoomById(room);
   if (!r) return null;
   const c = Number.isInteger(choice) ? r.room.choices[choice] : null;

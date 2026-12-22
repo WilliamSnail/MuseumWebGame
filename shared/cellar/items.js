@@ -17,6 +17,8 @@ export const CELLAR_ITEMS = {
 };
 export const POCKET_KINDS = Object.keys(CELLAR_ITEMS).filter(k => CELLAR_ITEMS[k].bag);
 export const cellarOpen = () => !!(NUM.ui && NUM.ui.crate);
+// 地下走到第幾層，給人看的（館友證、每週榜、管理頁、贈與的門檻）都讀這裡：12-22 大家重新從 B1 開始（決定 0216），看新的那本；「走過 B幾才有」的解鎖看舊的 P.cellar.best
+export const cellarDeep = P => { const c = (P && P.cellar) || {}, n = cellarOpen() ? (c.walk || {}).best : c.best; return Math.max(0, Math.floor(+n) || 0); };
 export const pocketPick = n => POCKET_KINDS[((n % POCKET_KINDS.length) + POCKET_KINDS.length) % POCKET_KINDS.length]; // 照號碼輪，不擲骰：大家同壹天拿到壹樣的
 const pocketBag = P => storyState(P).bag;
 // 現在有什麼：[{ id, n 還有幾個, tool, ready 今天還能用嗎 }]

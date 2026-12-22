@@ -178,7 +178,8 @@ function lessonBox() {
     inspHave(left && price0.length ? Math.min(...price0) : null));
 }
 
-// ---------- 地下收藏庫：試煉房間 ----------
+// @retired 舊的地下 到期 2027-01-31 地下重造（決定 0207）換掉的；NUM.ui.crate 改回 false 才走得到
+// ---------- 地下收藏庫：試煉房間（新的入口在 rooms/cellar/crate_ui.js 的 trialsOf） ----------
 function trialBox() {
   if (!on()) return null;
   const rooms = trialRooms();
@@ -208,6 +209,8 @@ function trialBox() {
   return box;
 }
 
+ADDONS.cellar = trialBox;
+// @retired-end
 // ---------- 館長室的名片：穿了什麼 ----------
 function sheetGear() {
   if (!on()) return null;
@@ -220,6 +223,5 @@ function sheetGear() {
 }
 
 ADDONS.commission = lessonBox;
-ADDONS.cellar = trialBox;
 ADDONS.sheet = sheetGear;
 PANELS.shop = openShop;

@@ -98,6 +98,7 @@ export async function claimMyLikes() {
 }
 
 // ---------- 單人的地下收藏庫 ----------
+// @retired 舊的地下 到期 2027-01-31 地下重造（決定 0207）換掉的；NUM.ui.crate 改回 false 才走得到（新的用 rooms/cellar/crate_marks.js）
 ADDONS.cellarTraces = (room, floor, stage) => {
   if (!on()) return null;
   traceWisp(stage, floor);
@@ -105,6 +106,7 @@ ADDONS.cellarTraces = (room, floor, stage) => {
 };
 // 走完這一間：可以留牌子了
 ADDONS.cellarResolved = (room, result) => { if (on()) result.append(h("div", { class: "tr-single" }, traceBox(room.id, { canSign: true }))); };
+// @retired-end
 // 理智在這一間歸零：留一個影子（伺服器自己再看存檔）
 ADDONS.cellarZero = (room, choice) => {
   if (!on()) return;

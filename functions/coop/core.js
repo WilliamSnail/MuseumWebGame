@@ -20,6 +20,7 @@ import { canStartParty, fixParty, newParty, partyBack, partyFloor, partyGuard, p
 import { trialById } from "../shared/core/shop.js";
 import { ensureDay, hashStr, mulberry32, setRng, taipeiDay } from "../shared/core/logic.js";
 import { NUM } from "../shared/core/config.js";
+import { cellarOpen } from "../shared/cellar/items.js";
 import { switchVisitor } from "../shared/social/visitors.js";
 import { eventLive, eventRunOf, eventsFromWeeks } from "../shared/story/events.js";
 import { EVENT_WEEKS } from "../shared/events_data.js"; // tools/release/copy_shared.cjs 從 content/weeks 打包進來的（限時活動，決定 0041）
@@ -273,6 +274,7 @@ export const coopStep = onCall(async req => {
   const me = await needMember(req);
   const { pid, act, data } = req.data || {};
   // 開一隊（一個人也能下去）：已經當隊長、還沒開始的那一隊就用那一隊
+  if ((act === "open" || act === "start") && cellarOpen()) throw bad("地下收藏庫改版了。重新整理，從「地下」進去就能壹起下去。"); // 決定 0207：舊的不再開新的壹趟，走到壹半的照走
   if (act === "open") {
     const led = await ledParty(me.uid, "cellar");
     if (led) return { pid: led.pid };

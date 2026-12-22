@@ -1,5 +1,5 @@
 // ================================================================
-//  地下重造（決定 0207）：壹個場景的格式、檢查、打開。場景是資料（content/weeks 的 dN.json 之後寫 "scene"，格式見規劃第六節）
+//  地下重造（決定 0207）：壹個場景的格式、檢查、打開。場景是資料（content/weeks 的 dN.json 寫 "cellarScene"，格式見 content/cellar/README.md）
 //    scCheck(場景)            回傳問題的清單，沒問題是空的（每天的檢查 scene:check 用；程式試走另外在 tools/content/scene/）
 //    scOpen(場景, o)          變成壹場（board.js 的 s）；o：{ players, crew, marks 以前的記號, seed }
 //    scRoomScene(房間)         現在的三選壹房間（CELLAR、每週的 adds、異狀、試煉）包成壹個場景：地圖上壹個可以走過去看的地方，字原樣不動

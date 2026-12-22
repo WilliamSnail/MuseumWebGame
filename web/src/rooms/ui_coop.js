@@ -33,6 +33,7 @@ import { chestCard, restCard, routeCard, routeStage } from "./ui_route.js";
 import { npcBox, npcCards, npcCount, npcReset } from "./ui_coop_npc.js";
 
 const canPlay = () => !!P && !isFree(P);
+// @retired 舊的地下 到期 2027-01-31 地下重造（決定 0207）換掉的；NUM.ui.crate 改回 false 才走得到
 const ROLL_HOLD = 1800; // 骰子自己擲（大家看同壹顆，不用等誰按），停多久自己關
 const hashOf = s => [...String(s)].reduce((n, c) => (n * 31 + c.codePointAt(0)) >>> 0, 7);
 
@@ -414,7 +415,7 @@ function oddLine(v) {
 }
 function drawRun(v) {
   const s = S, me = meOf(v), f = floorOf(v), lv = v.pressure ? v.pressure.lv : 0;
-  fightReplaySync(v); // 打怪物：新的壹回合結算出來，開始演（docs/規劃/玩法/打怪演出規劃.md）
+  fightReplaySync(v); // 打怪物：新的壹回合結算出來，開始演（docs/規劃/舊的/打怪演出規劃.md）
   const hold = fightHold(v); // 打完最後壹回合還在演：先畫打怪的舞台，演完才換到下壹步
   const top = [h("span", { class: "cx-clock" }), v.ended ? null : btn("離隊", leaveRun, "small")];
   s.m.setTop(top);
@@ -888,7 +889,8 @@ function sideBox(v) {
   }));
 }
 
-// ---------- 探險報告（機制 9） ----------
+// @retired-end
+// ---------- 探險報告（機制 9）：以前走出來的報告還看得到、還掛在展廳；新的地下不產生 ----------
 // o.live：走完當下的那張（有「掛到展廳」「貼到交誼廳」）；o.posted：交誼廳上的（寫誰貼的）
 export function reportSheet(rep, o = {}) {
   const hung = P && P.hallReport === rep.id;
@@ -935,8 +937,9 @@ ADDONS.hall2 = root => {
   if (rep) root.append(h("div", { class: "cx-hall" }, h("h3", null, "掛在牆上的探險報告"), reportSheet(rep)));
 };
 ADDONS.reportSheet = reportSheet; // 參觀館友的展廳也看得到（ui_visit.js）
-ADDONS.friendsFoot = close => (UI.net ? btn("交誼廳：大家貼的探險報告", () => { close(); openLounge(); }, "small") : null);
+ADDONS.friendsFoot = close => (UI.net && !cellarOpen() ? btn("交誼廳：大家貼的探險報告", () => { close(); openLounge(); }, "small") : null);
 
+// @retired 舊的地下 到期 2027-01-31 地下重造（決定 0207）換掉的；NUM.ui.crate 改回 false 才走得到
 // ---------- 入口 ----------
 async function openNew() {
   if (!canPlay()) { note("要先用挑戰模式的參觀者進館。", "bad"); return; }
@@ -987,7 +990,9 @@ ADDONS.cellarTop = () => {
         h("span", { class: "cxh-on" }, online ? `現在有 ${online} 位館友在線` : "現在沒有別的館友在線，也可以先開好等人"))),
     h("div", { class: "cxh-side" }, btn([icon("scroll"), " 探險報告"], openReports, "small"), btn([icon("users"), " 交誼廳"], openLounge, "small")));
 };
+// @retired-end
 FRIEND_ACTIONS.push({ id: "cellar", label: "邀請壹起打地下收藏庫", show: p => p.status !== "offline" && canPlay(), run: p => sendInvite(p, cellarOpen() ? "board" : "cellar") });
+// @retired 舊的地下 到期 2027-01-31 地下重造（決定 0207）換掉的；NUM.ui.crate 改回 false 才走得到
 PARTY_HOOKS.cellar = {
   open: pid => openCoop(pid),
   isOpen: pid => !!(S && S.pid === pid),
