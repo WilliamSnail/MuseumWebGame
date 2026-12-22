@@ -4,6 +4,9 @@
 > 下面「全部成品」是 `node tools/assets/gen_index.cjs` 從資料夾自動產生的：每個成品一行，寫路徑、尺寸、是什麼、可以用在哪、現在哪些畫面用、從哪張原圖切的，照用途分類。
 
 ## 怎麼找
+- **最快：`npm run asset -- 傘`**，搜圖裡看得到什麼（好幾個詞＝都要有，例如 `npm run asset -- 金 四角`）。
+- **要看圖挑：`npm run asset -- --page`**，做出 `.claude/素材圖庫.html`，用瀏覽器打開：打字就篩，點圖複製網址。
+- 一張裡有好幾格的（怪物、特效、一排圖示），關鍵字照順序寫每一格是什麼。
 - **要框、邊條、九宮格**：看「框和邊條」（木框、金框、深色框、卷軸、鉚釘…）。
 - **要底、材質**：看「底和材質」（木紋、羊皮紙、酒紅絨面、石板）。
 - **要按鈕、頁籤、標籤**：看「按鈕和標籤」。
@@ -15,7 +18,7 @@
 ## 規則
 1. **原圖不進 repo**（翊文 11-20）：只存裁好的成品（去綠底、切好、轉 webp），放 `web/public/<地方>/`；**會被別處借用的零件放 `web/public/kit/`**。
 2. 切法照 `docs/素材/素材生成.md`：零件拆開（底、邊條、四角），不整張拉伸。
-3. 新增素材之後：在 `docs/素材/素材標註.json` 加一條規則（是什麼、可以用在哪、從哪張原圖切的），再跑 `node tools/assets/gen_index.cjs`；忘了寫說明或忘了重產，npm test 會擋（12-22）。
+3. 新增素材之後：在 `docs/素材/素材標註.json` 加一條規則（是什麼、可以用在哪、從哪張原圖切的），在 `docs/素材/素材關鍵字.json` 加一行（圖裡看得到什麼），再跑 `node tools/assets/gen_index.cjs`；忘了寫說明、關鍵字或忘了重產，npm test 會擋（12-22）。
 4. 原圖已移出 repo：要找原檔，`git show 41f45c13:assets/<資料夾>/<檔名>`（那個 commit 以前都有）；`assets/<資料夾>/README.md` 寫了每個資料夾移出了什麼。
 5. `assets/` 還留著的是「切過的單張 png」（切好、沒縮成 webp 的版本，有些還沒接進遊戲），翊文 11-20 決定留下：nav、status、icons、props、rooms、badges、title、ui、cellar、panel-kit 的單張。
 6. 不放 Pepe the Frog 的樣子（決定 0005；Yuga Bot 頭像是決定 0147 的唯一例外）；圖裡不放真人、品牌、政黨標誌；沒有字。授權照 `assets/授權.md`。
@@ -24,7 +27,7 @@
 `web/public/sfx/`，清單在 `shared/game/sfx_files.js`。
 
 <!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->
-共 371 個成品，371 個有標註說明（沒標註的在最下面「待標註」）。
+共 382 個成品，382 個有標註說明（沒標註的在最下面「待標註」）。
 
 ### 框和邊條
 
@@ -60,6 +63,7 @@
 
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
+| `cellar_board/crate-side.webp`、`cellar_board/frame-wood.webp` | 256×256、256×64 | 木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來 | 木箱、櫃子、台子的側面；外框轉 90 度就是直的 | （還沒接） | kit/wood-fill 加工（12-22） |
 | `cellar_fight/map-b1.webp` | 512×512 | 地下各層的材質：B1 舊木板 | 地板、木頭的面；地下選路的底 | css/rooms/route.css | assets/cellar2 1-1、1-4（41f45c13） |
 | `cellar_fight/map-b2.webp` | 512×512 | 地下各層的材質：B2 碎石板 | 地板、石牆；地下選路的底 | css/rooms/route.css | assets/cellar2 1-1、1-4（41f45c13） |
 | `cellar_fight/map-b3.webp` | 512×512 | 地下各層的材質：B3 綠色花紋壁紙 | 牆（是壁紙，不要當地板）；地下選路的底 | css/rooms/route.css | assets/cellar2 1-1、1-4（41f45c13） |
@@ -84,6 +88,7 @@
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
 | `badges/badge_board.webp`、`badges/badge_casino.webp`、`badges/badge_cellar.webp`、`badges/badge_codex.webp`、`badges/badge_fusion.webp`、`badges/badge_gallery.webp`、`badges/badge_hall.webp`、`badges/badge_lobby.webp`、`badges/badge_office.webp` | 256×256 | 館友證的九枚廳徽章（每個廳一枚） | 館友證、任何要代表一個廳的小章 | panels/ui_pass.js | 12-11 加（館友證放九枚廳徽章） |
+| `cellar_board/act.webp` | 1680×112 | 地下格子盤的動作圖示。一張 15 格，每格 112：1 推 2 大力推 3 看懂 4 說話 5 安撫 6 鼓舞 7 撞開 8 全隊鼓勁 9 擋一下 10 看看 11 遞給 12 還給牠 13 扶起 14 走 15 結束回合；深藍底＝一個人做的，酒紅底＝全隊的 | 任何同樣動作的按鈕；30px 看得出來 | （還沒接） | 1、3、5、9、14 是 cellar_fight/act 的原圖，6、8 是 act-team；其他用原圖的手、紙箱、名牌和 SVG 拼（12-22） |
 | `kit/chip-coin.webp`、`kit/icon-mood.webp`、`kit/icon-san.webp`、`kit/ticket.webp` | 96×95、96×96、128×80 | 銅籌碼／米色小券／心情（日出銅章）／理智（水滴銅章） | 價錢、獎勵、任務獎勵文字旁、狀態 | css/rooms/casino/diner.css | 餐車 D-6（翊文 11-20 生，原圖不進 repo） |
 | `lobby/nav-bank.webp`、`lobby/nav-board.webp`、`lobby/nav-casino.webp`、`lobby/nav-cellar.webp`、`lobby/nav-fusion.webp`、`lobby/nav-gallery.webp`、`lobby/nav-hall.webp`、`lobby/nav-menu.webp`、`lobby/nav-office.webp`、`lobby/nav-origin.webp`、`lobby/nav-pillow.webp`、`lobby/nav-shop.webp`、`lobby/nav-workshop.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
 | `lobby/nav-codex.webp`、`lobby/nav-lobby.webp`、`lobby/nav-pass.webp`、`lobby/nav-today.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、css/rooms/lobby_phone.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
@@ -101,6 +106,8 @@
 
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
+| `cellar_board/prop-bucket.webp`、`cellar_board/prop-chair.webp`、`cellar_board/prop-number-machine.webp`、`cellar_board/prop-sewing-kit.webp`、`cellar_board/prop-umbrella.webp` | 187×256、189×256、162×256、227×256、115×256 | B1 的小擺設：椅子、舊傘、號碼機、水桶、針線包。去背，長邊 256，光從左上 | 地下的場景擺設、道具圖 | （還沒接） | SVG 畫的（12-22），沒有生成原圖 |
+| `cellar_board/prop-hat-stand.webp`、`cellar_board/prop-lost-box.webp`、`cellar_board/prop-shoes.webp` | 105×256、251×256、256×239 | B1 的小擺設：招領箱、衣帽架、鞋。去背，長邊 256 | 地下的場景擺設、道具圖 | （還沒接） | 從 props/ballotbox、props/hatstand、cellar_fight 動作圖示的原圖去背（41f45c13） |
 | `diner/food-admiral.webp`、`diner/food-chicken.webp`、`diner/food-feast.webp`、`diner/food-juice.webp`、`diner/food-sushi.webp`、`diner/food-tea.webp`、`diner/food-ticket1.webp`、`diner/food-ticket11.webp` | 209×215、210×213、209×213、210×215、212×212 | 餐車品項插畫（烤雞、啤酒、壽司、分享餐、葡萄酒、白蘭地、1 抽券、11 抽券） | 品項卡、獎勵、任務 | rooms/casino/ui_casino.js | 餐車 D-7 八格＋D-7_beer（11-20） |
 | `diner/prop-board.webp` | 240×194 | 餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框 | 字條、托盤、說明板 | （還沒接） | 餐車 D-8（11-20） |
 | `diner/prop-cup.webp`、`diner/prop-tray.webp` | 120×103、240×132 | 餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框 | 字條、托盤、說明板 | rooms/casino/ui_casino.js | 餐車 D-8（11-20） |

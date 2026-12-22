@@ -4,7 +4,7 @@
 // 每個成品壹行：路徑、尺寸、是什麼、用途、現在哪些畫面用、從哪張原圖切的。「用在」是自動 grep web/src 找的。
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
-const INDEX = path.join(ROOT, "docs", "素材", "README.md"), NOTES = path.join(ROOT, "docs", "素材", "素材標註.json");
+const INDEX = path.join(ROOT, "docs", "素材", "README.md"), NOTES = path.join(ROOT, "docs", "素材", "素材標註.json"), WORDS = path.join(ROOT, "docs", "素材", "素材關鍵字.json");
 const DIRS = ["web/public"], EXT = /\.(webp|png|jpe?g|svg)$/i;
 const START = "<!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->", END = "<!-- AUTO:END -->";
 
@@ -40,10 +40,17 @@ function guessCat(rel) {
 }
 // 程式用組的檔名載圖（`/cellar_fight/foe-${id}.webp`、"/badges/badge_" + id）：把固定的那一段抓出來，開頭對得上就算有用到（12-22：以前寫成「還沒接」，照著刪會壞）
 const dynamicParts = t => [...t.matchAll(/(\/[a-z][\w-]*\/[\w/-]*)(?:\$\{|["'`]\s*\+)/g)].map(m => m[1]);
-function build() {
+// 關鍵字：鍵裡的 {a,b} 展開成好幾張
+function keywords(j) {
+  const out = {}; Object.keys(j).filter(k => k !== "說明").forEach(k => { const m = k.match(/^(.*)\{(.+)\}(.*)$/); (m ? m[2].split(",").map(x => m[1] + x + m[3]) : [k]).forEach(x => { out[x] = j[k]; }); });
+  return out;
+}
+const bare = rel => rel.replace(/^web\/public\//, "").replace(EXT, ""), readWords = () => (fs.existsSync(WORDS) ? keywords(JSON.parse(fs.readFileSync(WORDS, "utf8"))) : {});
+function list() {
   const files = DIRS.flatMap(d => walk(path.join(ROOT, d))).filter(f => EXT.test(f)).map(f => path.relative(ROOT, f).split(path.sep).join("/")).sort();
   const notes = fs.existsSync(NOTES) ? JSON.parse(fs.readFileSync(NOTES, "utf8")).rules : [];
   const rules = notes.map(r => Object.assign({}, r, { re: new RegExp(r.match) }));
+  const kws = readWords();
   const srcText = walk(path.join(ROOT, "web", "src")).filter(f => /\.(js|css|html)$/.test(f)).map(f => ({ f: path.relative(path.join(ROOT, "web", "src"), f).split(path.sep).join("/"), t: fs.readFileSync(f, "utf8") }));
   srcText.forEach(s => { s.dyn = dynamicParts(s.t); });
   const idx = path.join(ROOT, "web", "index.html"); if (fs.existsSync(idx)) srcText.push({ f: "index.html", t: fs.readFileSync(idx, "utf8"), dyn: [] });
@@ -52,10 +59,13 @@ function build() {
     const hit = srcText.filter(s => s.t.includes(pub) || s.dyn.some(d => pub.startsWith(d)) || (rel.startsWith("web/src/assets") && s.t.includes("assets/" + rel.split("/assets/")[1]))).map(s => s.f);
     return [...new Set(hit)].slice(0, 3).join("、");
   };
-  const rows = files.map(rel => {
+  return files.map(rel => {
     const r = rules.find(x => x.re.test(rel)) || {};
-    return { rel, dim: dims(path.join(ROOT, rel)), cat: r.cat || guessCat(rel), what: r.what || "", use: r.use || "", from: r.from || "", used: usedBy(rel), noted: !!r.what };
+    return { rel, dim: dims(path.join(ROOT, rel)), cat: r.cat || guessCat(rel), what: r.what || "", use: r.use || "", from: r.from || "", used: usedBy(rel), noted: !!r.what, kw: kws[bare(rel)] || "" };
   });
+}
+function build() {
+  const rows = list(), have = new Set(rows.map(r => bare(r.rel)));
   // 同一組（同樣的說明）收成壹行：檔名用「、」接起來，免得清單長到沒人看
   const out = [`共 ${rows.length} 個成品，${rows.filter(r => r.noted).length} 個有標註說明（沒標註的在最下面「待標註」）。`, ""];
   for (const cat of CATS) {
@@ -75,16 +85,18 @@ function build() {
   let doc = fs.readFileSync(INDEX, "utf8");
   const a = doc.indexOf("<!-- AUTO:START"), b = doc.indexOf(END);
   const next = a >= 0 && b > a ? doc.slice(0, a) + block + doc.slice(b + END.length) : doc.replace(/\s*$/, "\n\n## 全部成品（自動產生）\n\n") + block + "\n";
-  return { doc, next, n: rows.length, todo: todo.map(r => r.rel) };
+  return { doc, next, n: rows.length, todo: todo.map(r => r.rel), noWord: rows.filter(r => !r.kw).map(r => r.rel), gone: Object.keys(readWords()).filter(k => !have.has(k)) };
 }
 function write() { const r = build(); if (r.next !== r.doc) fs.writeFileSync(INDEX, r.next); return r; }
-module.exports = { build, write, dynamicParts };
+module.exports = { build, write, list, keywords, dynamicParts };
 if (require.main === module) {
   if (process.argv.includes("--check")) {
     const r = build(); let bad = false;
     if (r.next !== r.doc) { console.error("素材索引不是最新：跑 node tools/assets/gen_index.cjs"); bad = true; }
     if (r.todo.length) { console.error("這些圖還沒寫說明（docs/素材/素材標註.json 加一條）：" + r.todo.join("、")); bad = true; }
+    if (r.noWord.length) { console.error("這些圖還沒寫關鍵字，npm run asset 會找不到（docs/素材/素材關鍵字.json 加一行：看得到什麼）：" + r.noWord.join("、")); bad = true; }
+    if (r.gone.length) { console.error("素材關鍵字.json 有這幾行，但是圖不在了（刪掉或改名）：" + r.gone.join("、")); bad = true; }
     if (bad) process.exit(1);
-    console.log(`素材索引是最新（${r.n} 個成品，都有說明）`);
+    console.log(`素材索引是最新（${r.n} 個成品，都有說明和關鍵字）`);
   } else { const r = write(); console.log(`寫好 docs/素材/README.md：${r.n} 個成品，${r.todo.length} 個沒標註`); }
 }
