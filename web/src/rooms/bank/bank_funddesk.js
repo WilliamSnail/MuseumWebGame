@@ -5,6 +5,7 @@ import { rerender } from "../../core/ui_core.js"; import { $, UI, btn, h } from 
 import { keepScroll } from "../../core/quiet_render.js";
 import { OUT_STOCKS } from "../../../../shared/stock/text.js";
 import { amountPop, askFund, bars, firstSub, holdList, levList, mdText, minFee, minSub, mixBars, nameOf, navLine, ownFund, pct, send, setLead, stopPop, subForm, switchBtn, toggleLead, moneyTone, tradeList, unitText } from "./bank_copy.js";
+import { yAxis } from "./bank_chart_y.js";
 import { short } from "./bank_home.js";
 import { isWide } from "./bank_save.js";
 import { NUM } from "../../../../shared/core/config.js";
@@ -25,11 +26,13 @@ export function stay() { UI.quietDraw = true; try { keepScroll($("#room"), reren
 
 // 漲跌小字：▲ +1.2%
 export const chgTag = (c, tail) => h("i", { class: "bank-fg-chg " + moneyTone(Math.round((c || 0) * 1000)) }, `${c >= 0.0005 ? "▲ +" : c <= -0.0005 ? "▼ −" : "－ "}${(Math.abs(c || 0) * 100).toFixed(1)}%${tail || ""}`);
+// 圖的上下界：壹定包含開帳的 100；幾乎沒動的至少留 0.5，不然壹點點就畫成大起大落
+const navRange = pts => { const lo = Math.min(100, ...pts), hi = Math.max(100, ...pts); return { lo, hi: Math.max(hi, lo + 0.5) }; };
 // 淨值線：虛線是開帳的 100。area：大圖才鋪底色
 export function navSvg(line, area) {
   const pts = line.map(p => +p[1]);
   if (pts.length < 2) return null;
-  const lo = Math.min(100, ...pts), hi = Math.max(100, ...pts), span = Math.max(0.5, hi - lo), y = n => (37 - (n - lo) / span * 34).toFixed(2);
+  const { lo, hi } = navRange(pts), span = hi - lo, y = n => (37 - (n - lo) / span * 34).toFixed(2);
   const l = pts.map((n, i) => `${(i / (pts.length - 1) * 100).toFixed(2)},${y(n)}`).join(" ");
   return h("span", { class: "bank-fg-line " + (pts[pts.length - 1] >= 100 ? "up" : "down") + (area ? " area" : ""), "aria-hidden": "true", html: `<svg viewBox="0 0 100 40" preserveAspectRatio="none">${area ? `<polygon points="0,40 ${l} 100,40"/>` : ""}<line x1="0" x2="100" y1="${y(100)}" y2="${y(100)}"/><polyline points="${l}"/></svg>` });
 }
@@ -42,8 +45,9 @@ const head = (c, it, sub) => h("header", { class: "bank-fg-dh" },
 function chart(it, o) {
   const svg = navSvg(it.line, true);
   if (!svg) return h("p", { class: "bank-fg-hint" }, "這檔剛開始，明天起就有淨值線。");
-  return h("figure", { class: "bank-fg-fig", role: "img", "aria-label": `淨值線：${mdText(o.since)} 起算是 100，現在 ${it.nav.toFixed(1)}` }, svg,
-    h("figcaption", null, h("span", null, `${mdText(o.since)} 起算（100）`), h("span", null, "近 30 天 ", h("i", { class: "bank-fg-chg " + moneyTone(o.ret30) }, pct(o.ret30)), `・最大回檔 ${(Math.abs(o.dd || 0) * 100).toFixed(1)}%`), h("span", null, "現在")));
+  const yax = yAxis(null, Object.assign({ H: 40, pad: 3, base: 100 }, navRange(it.line.map(p => +p[1])))); // 左邊的淨值：最高、最低、開帳的 100（翊文 12-22：「基金看不到y軸的數據」），跟股票的走勢圖同壹支
+  return h("figure", { class: "bank-fg-fig", style: { "--ylab-w": yax.w + "rem" }, role: "img", "aria-label": `淨值線：${mdText(o.since)} 起算是 100，現在 ${it.nav.toFixed(1)}` }, h("div", { class: "bank-fg-plot" }, h("div", { class: "bank-fg-y", html: yax.html }), svg),
+    h("figcaption", null, h("span", null, `${mdText(o.since)} 起算`, h("i", { class: "n100" }, "（100）")), h("span", null, "近 30 天 ", h("i", { class: "bank-fg-chg " + moneyTone(o.ret30) }, pct(o.ret30)), `・最大回檔 ${(Math.abs(o.dd || 0) * 100).toFixed(1)}%`), h("span", null, "現在")));
 }
 const cell = (k, v, cls) => h("div", null, h("small", null, k), h("b", { class: cls || null }, v));
 const stats = (...kids) => h("div", { class: "bank-fg-stats" }, kids);
