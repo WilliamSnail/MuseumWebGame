@@ -160,10 +160,15 @@ function bdRoll(s, who, skill, chance, ev) {
 const bdWay = (s, kind, to) => s.ways.findIndex(w => w.kind === kind && !w.shut && (!w.to || !to || w.to === to)); // to 沒給＝整場（推完了、回合用完）
 // 這場的「還東西」：手上（或看過、不用拿的）有那樣東西
 export const bdUseWays = (s, u) => s.ways.map((w, i) => ({ w, i })).filter(({ w }) => w.kind === "find" && !w.shut && (() => { const t = bdThing(s, w.need); return !!t && (t.held === u.id || (w.hide && t.seen && !t.gone)); })());
+// 過了這場歇一下（帽子、躺平）：理智回一點，不超過下去時的。帽子只算最大的那頂
+function bdRest(s, ev) {
+  for (const p of s.players) { const us = bdUs(s).filter(u => u.owner === p.id), n = Math.min(p.san0 - p.san, (us.some(u => u.pose === "rest") ? bdB().restSan : 0) + Math.max(0, ...us.map(u => (u.hat && u.hat.rest) || 0))); if (n > 0) { p.san += n; p.rested = n; ev.push({ t: "rest", who: p.id, n }); } }
+}
 function bdWin(s, i, ev) {
   const w = s.ways[i]; (w && w.okMark || []).forEach(m => s.marks.push(m)); if (w && w.ok) ev.push({ t: "text", k: "ok", way: i });
   s.way = i < 0 ? null : i; s.how = w ? w.kind : "push";
   bdFoes(s).forEach(f => { f.intent = null; f.mark = null; f.quiet = true; });
+  bdRest(s, ev);
   if (!s.goalAt) { bdOver(s, "win", s.how, ev, s.way); return; }
   s.mode = "walk"; s.settled = true; s.units.forEach(u => { u.moved = u.acted = u.bumped = false; }); ev.push({ t: "mode", mode: "walk" });
 }
@@ -245,7 +250,7 @@ export function bdAct(s, who, id, a) {
     if (it.aim === "self") { if (p.crib) return no(W.guarded); spend({}); p.crib = I.crib; return yes(); }
     if (it.aim === "cell") { const c = { x: a.x, y: a.y }; if (!Number.isInteger(a.x) || !Number.isInteger(a.y)) return no(W.none); if (bdDist(u, c) > I.range) return no(W.far3); if (bdBlocked(s, a.x, a.y)) return no(W.none);
       if (a.item === "nightlight") { if (s.lamps.some(l => l[0] === a.x && l[1] === a.y)) return no(W.none); spend(c); s.lamps.push([a.x, a.y]); return yes(); }
-      if (bdTile(s, a.x, a.y) === "~") return no(W.none); spend(c); s.map[a.y] = s.map[a.y].slice(0, a.x) + "~" + s.map[a.y].slice(a.x + 1); const o = bdAt(s, a.x, a.y); if (o && o.side === "foe" && !o.quiet) { bdAlarm(s, ev, true); bdSoak(s, o, ev); } return yes(); }
+      if (bdTile(s, a.x, a.y) === "~") return no(W.none); spend(c); s.map[a.y] = s.map[a.y].slice(0, a.x) + "~" + s.map[a.y].slice(a.x + 1); const o = bdAt(s, a.x, a.y); if (o && o.side === "foe" && !o.quiet) { bdAlarm(s, ev, true); if (!o.big) bdSoak(s, o, ev); else if (!o.doused) { o.doused = true; ev.push({ t: "wet", id: o.id }); bdHurt(s, o, o.paper ? B.wetPaper : B.wet, "wet", ev); } } return yes(); } // 水桶潑大的只掉血、不算泡軟：泡軟（推多 1、撞得動）要靠自己撞下水
     const v = f; if (!v || v.side !== "us" || v.gone) return no(W.none); if (bdDist(u, v) > I.range) return no(W.far3);
     if (it.aim === "down") { if (!v.down) return no(W.fine); spend({ to: v.id }); v.down = false; v.hp = Math.min(v.hpMax, I.sewing); ev.push({ t: "up", id: v.id, by: u.id }); return yes(); }
     if (v.down) return no(W.down);
