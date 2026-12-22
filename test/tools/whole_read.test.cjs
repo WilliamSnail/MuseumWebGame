@@ -20,6 +20,12 @@ T("從頭讀照週、照天排，只放主線", () => {
   assert.ok(s.indexOf("甲") < s.indexOf("乙") && s.indexOf("甲") > 0);
   assert.ok(!s.includes("丙") && !s.includes("丁"));
 });
+T("二選一印在讀懂那天後面", () => {
+  const ledger = { extend: { weeks: { "2027-W01": { script: { d5: { must: [{ where: "讀懂", text: "懂" }] }, choice: { ask: "問", yes: { label: "好", after: "甲" }, no: { label: "不", after: "乙" } } } } } } };
+  const s = wholeText({ through: "2027-W01", ledger, rows: [{ week: "2027-W01", day: 5, where: "讀懂", text: "懂" }, { week: "2027-W01", day: 6, where: "書", text: "隔天" }] });
+  assert.ok(s.includes("d5 選擇：問［好］甲［不］乙"));
+  assert.ok(s.indexOf("讀懂") < s.indexOf("選擇") && s.indexOf("選擇") < s.indexOf("隔天"));
+});
 T("記分數：三位都要有，讀到最後一份劇本那週", () => {
   const l = led(W, [{ through: "2027-W03" }]);
   assert.throws(() => record(l, ["一般玩家=7"], "2027-01-01"));
