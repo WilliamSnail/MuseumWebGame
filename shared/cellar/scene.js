@@ -129,6 +129,12 @@ export function scDayMix(base, day) {
   const starts = m.starts || [m.start], row = x => (flip ? x.split("").reverse().join("") : x);
   return { base, flip, map: m.map.map(row), high: m.high.map(row), lamps: m.lamps.map(fx), decor: (m.decor || []).map(d => [d[0]].concat(fx([d[1], d[2]]))), start: fx(starts[Math.floor(r() * starts.length)]), foes: [m.foes[0]].concat(mix(m.foes.slice(1))).map(fx), puts: mix(m.puts).map(fx), goal: fx(m.goal), entry: (m.entry || []).map(fx) };
 }
+// 這壹週每層的常設場景：{ 1: 場景, … }。輪到哪張底圖就用寫在那張底圖上的場景；那張還沒有人寫，先用那層原來的（fallback）
+//   pool：content/cellar/scenes 打包出來的（SCENE_POOL）；week：週包（cellarWeek.rooms 指定主場）。同壹張底圖有好幾場就照週數輪。網頁和伺服器都叫這個
+export function scBases(monday, week, pool, fallback) {
+  const pick = (week && week.cellarWeek && week.cellarWeek.rooms) || null, n = Math.floor(Date.parse(monday + "T00:00:00Z") / 604800000), out = {};
+  for (const f of Object.keys(fallback || {})) { const b = scWeekBase(+f, monday, pick), l = Object.values(pool || {}).concat(Object.values(fallback)).filter(x => x.floor === +f && x.base === b); out[f] = l.length ? l[n % l.length] : fallback[f]; } return out;
+}
 // 每層固定不輪的地方
 export const scFixed = floor => Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === floor && SCENE_MAPS[k].fixed);
 // ---------- 每週怎麼接劇情（劇情 12-22 定的） ----------
