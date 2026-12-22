@@ -315,5 +315,16 @@
 "ui_skin/ui2-task-card-on":"羊皮紙 卡片 直的 選到 亮",
 "ui_skin/ui2-task-card-done":"卡片 灰 做完",
 "ui_skin/ui2-title":"銅牌 標題 橫的 牌子",
-"ui_skin/ui2-velvet":"絨布 酒紅 銅釘 牌子"
+"ui_skin/ui2-velvet":"絨布 酒紅 銅釘 牌子",
+  "cellar_board/act": "動作圖示 15 格：1 推 兩隻手 2 大力推 爆炸 3 放大鏡 看懂 4 對話框 說話 5 手心 光 安撫 6 小號 喇叭 鼓舞 7 紙箱 撞開 箭頭 8 火 鼓勁 9 盾牌 擋 10 眼睛 看看 11 名牌 兩隻手 遞東西 12 名牌 紙箱 還東西 13 佩佩 扶起 站起來 14 鞋子 走路 15 沙漏 結束回合",
+  "cellar_board/prop-lost-box": "箱子 木箱 投入口 招領箱 失物 金角",
+  "cellar_board/prop-hat-stand": "衣帽架 衣架 帽架 木頭",
+  "cellar_board/prop-shoes": "鞋 鞋子 球鞋 舊鞋",
+  "cellar_board/prop-chair": "椅子 木椅 紅絨",
+  "cellar_board/prop-umbrella": "雨傘 傘 舊傘 收起來 補丁",
+  "cellar_board/prop-number-machine": "號碼機 抽號碼 機器 紙條 紅",
+  "cellar_board/prop-bucket": "水桶 鐵桶 桶子 水",
+  "cellar_board/prop-sewing-kit": "針線包 針線盒 針 線 針插 木盒",
+  "cellar_board/crate-side": "木板 木箱 側面 直木板 銅釘 底",
+  "cellar_board/frame-wood": "木頭 邊條 外框 木框 金邊"
 }
