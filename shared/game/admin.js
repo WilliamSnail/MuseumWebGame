@@ -16,6 +16,7 @@ import { BADGES, PEPE_PARTS } from "../core/config.js";
 import { ENDINGS, FORBIDDEN_BOOKS } from "../core/content.js";
 import { JOBS, QUIRK_TASK_TEXT } from "../core/systems_text.js";
 import { BOOK4, ENDING_CELLAR } from "../cellar/text.js";
+import { cellarDeep } from "../cellar/items.js";
 import { CATS, CORE_TOTAL, activeQuirks, allChapters, asList, codexCount, maxSan, nowMs, taipeiDay } from "../core/logic_base.js";
 import { gameDayNo, migrateSave, quirkDaysLeft, quirkName } from "../core/logic.js";
 import { bookSequels } from "../core/logic_base.js";
@@ -104,7 +105,7 @@ export function adminSummary(raw, now = nowMs()) {
         dayNo: gameDayNo(P, today), playSec: admNum(P.activeSec),
       },
       progress: {
-        codex: { have: codexCount(P), total: CORE_TOTAL }, unlock: adminUnlock(P), deepest: admNum(P.cellar && P.cellar.best),
+        codex: { have: codexCount(P), total: CORE_TOTAL }, unlock: adminUnlock(P), deepest: admNum(cellarDeep(P)),
         books: admBooks(P, S), endings: admEndings(P), badges: { have: BADGES.filter(b => P.badges[b.id]).length, total: BADGES.length },
       },
       week: {

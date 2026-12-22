@@ -103,7 +103,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `hn-` | `hallnow.css` | 展廳現在幾人、NPC 的即時評價（11-14，`ui_hallnow.js`）：`hn-box`（小區塊）、`hn-lobby`／`hn-hall`（大廳深色、展廳羊皮紙）、`hn-list`、`hn-rv`（一則評價）、`hn-layer`（看全部） |
 | `origin-` | `origin.css` | 圖書館（`rooms/origin/ui_origin.js`）：`origin-onescreen`（套骨架）、`origin-main`（主要那塊；翻開書時多 `book-open`）、`origin-gb`（留言簿、交談紀錄的兩欄，樣式在 `hallnow.css`）、`origin-map` |
 | `og-` | `origin.css` | 圖書館的零件（12-22，決定 0212）：`og-bk`（一本書的封面）、`og-desk`（書桌）、`og-case`（書櫃）、`og-chip`（類別的皮書籤）、`og-tabs`、`og-logs`（紀錄的三顆鈕）；`og-c-類別` 只帶顏色和封面圖 |
-| `cellar-` | `cellar.css`、`onescreen.css` | 地下收藏庫入口；`cellar-onescreen`（套骨架）、`cellar-entry`、`cellar-facts`、`cellar-buff`、`cellar-power` 在 `onescreen.css` |
+| `cellar-` | `cellar.css`、`onescreen.css` | 舊的地下收藏庫首頁（已退役）；`cellar-onescreen`（套骨架）、`cellar-entry`、`cellar-facts`、`cellar-buff`、`cellar-power` 在 `onescreen.css` |
 | `crate-` | `crate.css`、`crate_home.css`、`crate_pick.css`、`crate_room.css`、`crate_walk.css` | 地下重造（決定 0207）。`crate.css`：石牆、銅牌、石鈕這些材質，還有場景、結果的卡、平面版；`crate_home.css`：木箱頁和「找誰一起下去」；`crate_pick.css`：選隊員。畫面檔 `web/src/rooms/cellar/`（`crate_*`、`board_*`） |
 | `codex-` | `onescreen.css` | 圖鑑室套骨架：`codex-onescreen`、`codex-stage`（主區的框）、`codex-filter`（篩選）、`codex-no-side`（沒有側欄的頁籤）。不要跟 `cx-`（地下探險）搞混 |
 | `room-` | `onescreen.css`、`landscape.css` | 各房間共用的標題列（`room-head`） |
@@ -126,13 +126,13 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `fg-` | `fight.css` | 打怪（fight） |
 | `nb-` | `board.css` | 佈告欄（notice board）、登入／簽到彈窗也用 |
 | `fx-` | `fx.css` | 特效、拖放（`fx.js`）；`fx-drop-hover` 等 |
-| `cx-` | `coop.css` | 地下探險的畫面（單人與合作共用：英雄卡、成員、寵物） |
-| `cxh-` | `coop.css` | 合作地下的大廳側欄 |
+| `cx-` | `coop.css` | 舊的地下探險的畫面（單人與合作共用：英雄卡、成員、寵物；已退役） |
+| `cxh-` | `coop.css` | 舊的合作地下的大廳側欄（已退役） |
 | `cas-` | `casino.css` | 賭場 |
 | `st-` | `theme_skin.css`、`ui.css` | 狀態列（status） |
 | `sg-` | `signin.css` | 每日簽到（sign-in） |
 | `sl-` | `casino.css` | 賭場的拉霸（slot） |
-| `rt-` | `route.css` | 地下的地圖選路（route） |
+| `rt-` | `route.css` | 舊的地下的地圖選路（route；已退役） |
 | `ts-` | `themeshow.css` | 主題展（theme show） |
 | `vs-` | `visitors.css` | 參觀者卡 |
 | `vw-` | `theme_skin.css` | 歷任參觀者牆（visitor wall） |
@@ -197,7 +197,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `nd-` | `discord.css` | 綁定 Discord 的步驟說明 |
 | `spend-` | `theme_skin.css` | 花靈感、花籌碼的確認框（spend） |
 | `p-` | `themeshow.css` | 主題展裡各種佩佩的圖例（`p-angry`、`p-tears`、`p-russia8`） |
-| `cr-`、`trait-`、`member-`、`ch-` | `cellar.css` | 地下走房間（`cellarRoom`）：`cr-body`／`cr-left`／`cr-right` 兩個等高面板；`trait-` 房間的心情顏色小牌；`member-` 隊員格裡的影響小標；`ch-` 選項的號碼章和小標（11-18 回爐重造） |
+| `cr-`、`trait-`、`member-`、`ch-` | `cellar.css` | 舊的地下走房間（`cellarRoom`，已退役）：`cr-body`／`cr-left`／`cr-right` 兩個等高面板；`trait-` 房間的心情顏色小牌；`member-` 隊員格裡的影響小標；`ch-` 選項的號碼章和小標（11-18 回爐重造） |
 | `pnm-` | `pepename.css` | 替佩佩取名（11-19，`ui_pepename.js`）：`pnm-plate`（銅名牌；`blank` 空白名牌、`mini` 展台用、`flip` 翻過來看背面號碼）、`pnm-stamp`（重新取名後的小空心圓章）、`pnm-ask`（取名小視窗）、`pnm-edit`／`pnm-block`／`pnm-btn` |
 | `tkc-` | `tasks.css` | 每日任務的畫面零件（11-20，`ui_tasks.js`）：`tkc-card`（任務卡）、`tkc-av`（交代人頭像）、`tkc-bubble`、`tkc-pts`（積分板）、`tkc-trough`／`tkc-pin`（槽和里程碑釘）、`tkc-burst`（領獎小儀式） |
 | `rtk`、`rtk-` | `story.css` | 房間裡的『這裡有任務』小橫幅（11-20，`ui_story.js` roomTaskBar）：`rtk`（`done` 做完）、`rtk-main`、`rtk-t`（裡面分 `rtk-h` 任務字、`rtk-n` 進度，12-18）、`rtk-go`、`rtk-x` |

@@ -10,6 +10,7 @@
 import { matesByRoom } from "../../../shared/social/mates.js";
 import { NPC_ROSTER } from "../../../shared/npc/roster.js";
 import { NUM } from "../../../shared/core/config.js";
+import { CELLAR_HOW } from "../../../shared/cellar/board_text.js";
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, closeOnOutside, miniLayer } from "../core/ui_core.js"; import { UI, btn, every, h } from "../core/ui_dom.js";
 import { crowdMoodLine, npcSanBadge } from "../core/ui_stat.js";
@@ -84,7 +85,7 @@ function inviteBtn(c, before) {
     const two = (a, b) => [h("b", null, a), h("small", null, b)]; // 兩顆壹樣高：第壹行名字、第二行小字
     m.card.append(h("div", { class: "hn-inv-menu" },
       btn(two("♠ 去賭場打 21 點", c.inviteN ? `館裡 ${c.inviteN} 位旅客可以邀` : "同桌打牌"), pick(toCasino), "primary big", { title: "邀館裡的旅客、委託人到賭場同桌打 21 點" }),
-      btn(two("▼ 壹起下地下", "到準備區邀，送禮答應率高"), pick(toCellar), "primary big", { title: "開地下收藏庫的隊伍（已經有隊伍就接回去），在準備區的「旅客」那塊邀；送禮答應率比較高" })),
+      btn(two(...CELLAR_HOW.invite), pick(toCellar), "primary big", { title: "到地下收藏庫的入口，打開「找誰壹起下去」" })),
       h("div", { class: "hn-acts" }, btn("先不要", () => m.close(), "ghost small")));
     closeOnOutside(m);
   };

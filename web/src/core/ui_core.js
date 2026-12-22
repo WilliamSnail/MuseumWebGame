@@ -11,7 +11,7 @@ import { ART } from "./art.js";
 import { FX } from "../fx/fx.js";
 import { ambMix, sanDread } from "../../../shared/social/room_mood.js";
 import { ambFor, lobbyNight } from "./audio_state.js";
-import { markTokens, taipeiDay, todayStr } from "../../../shared/core/logic.js";
+import { markTokens, ownedItems, taipeiDay, todayStr } from "../../../shared/core/logic.js";
 import { FIT_KEY, IMG_KEY, ROLLED, SAVE_KEY, activeQuirks, applySan, baseOpts, calmExhibits, clampN, dailyCommissions, describePepe, describePillow, endingDue, ensureDay, exhibitById, expireQuirks, fill, finishMake, fromKey, gainQuirk, gameDayNo, halveCost, halved, involuntary, isFree, maxSan, miniLeft, nowMs, num, pad, parseDice, parsePillowKey, possibilities, quirkDaysLeft, quirkDoneToday, quirkName, quirkNeedDays, realTodayStr, sanCheck, secToNextDay, splitSan, startBout, tickAction, understandCheck } from "../../../shared/core/logic.js";
 import { hasTalent, skillCheck, understandLine } from "../../../shared/core/systems.js";
 import { weeklyTheme } from "../../../shared/story/themeshow.js";
@@ -830,12 +830,7 @@ export function placeTarget(el, accepts, onDrop) {
 }
 
 // ---------- 收藏列（橫向滑動，可以拖） ----------
-export function collectionItems(kind) {
-  if (kind === "repaired") return Object.keys(P.repaired || {}).map(key => ({ kind: "repaired", key, pick: fromKey(key) })).filter(i => i.pick);
-  if (kind === "pepe") return Object.entries(P.pepes).sort((a, b) => (b[1].s || 0) - (a[1].s || 0)).map(([key, e]) => ({ kind: "pepe", key, pick: fromKey(key), perfect: !!e.perfect })).filter(i => i.pick);
-  if (kind === "failed") return Object.keys(P.failed).map(key => ({ kind: "failed", key, pick: fromKey(key) })).filter(i => i.pick);
-  return Object.keys(P.pillows).map(key => ({ kind: "pillow", key }));
-}
+export const collectionItems = kind => ownedItems(P, kind); // 只有壹份：shared/core/logic.js 的 ownedItems
 // ---------- 每天的上限：寫在用得到的地方（翊文 11-08：「這些好像都沒有解釋」） ----------
 // left 是 0 時變紅，提醒明天再來
 // sub：第二行的小字（翊文 11-08：融合室那句太長、看不清楚 → 重點壹行、說明壹行）

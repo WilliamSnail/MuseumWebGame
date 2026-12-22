@@ -16,6 +16,12 @@ import { BD_TEXT } from "./board_text.js";
 import { scOpen } from "./scene.js";
 
 const BP_LOG = 8, BP_ACTS = ["walk", "push", "big", "shove", "calm", "cheer", "rally", "cap", "look", "talk", "use", "give", "help", "see", "item"], BP_PLAN = { carry: "push", lead: "mix", calm: "push" };
+// 走完以後要告訴旅客那邊的（functions/coop/npc.js 的 coopNpcEnd）：旅客剩幾點理智；真的走完（牠安靜了）才帶上真人的名字，好感度才會加
+//   keep：理智要不要真的扣。over 是 "done" 才算壹起走完（12-22 抓到：以前壹律寫 "board"，所以好感度壹次都沒加過）
+export function bpBack(run, keep = true) {
+  const won = run.s.over === "win" || !!run.s.settled, l = run.s.players;
+  return { id: run.id, over: won ? "done" : "board", members: l.filter(p => p.npc).map(p => ({ npc: p.npc, san: keep ? p.san : p.san0 })).concat(won ? l.filter(p => !p.npc && !p.away).map(p => ({ id: p.id })) : []) };
+}
 export const bpQuota = (humans, npcs = 0) => (humans + npcs <= 1 ? 3 : Math.max(1, Math.min(2, Math.floor((4 - npcs) / Math.max(1, humans)))));
 export const bpNpcId = npc => "npc:" + npc;
 

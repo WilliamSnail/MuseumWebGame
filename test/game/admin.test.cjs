@@ -79,7 +79,7 @@ T("摘要：進度", G => {
   const p = G.adminSummary(JSON.stringify(save), NOW).progress;
   assert.deepStrictEqual(J(p.codex), { have: 3, total: G.CORE_TOTAL });
   assert.strictEqual(p.unlock.have, 4);
-  assert.strictEqual(p.deepest, 3);
+  assert.strictEqual(p.deepest, 0, "新的地下大家從 B1 重新開始（決定 0216）"); save.profiles.challenge.cellar.walk = { best: 2, done: {} }; assert.strictEqual(G.adminSummary(JSON.stringify(save), NOW).progress.deepest, 2);
   assert.deepStrictEqual(J(p.books), { total: 5, chapters: { have: 2, total: 1 + G.allChapters().length }, forbidden: 1, story: 2 });
   assert.deepStrictEqual(J(p.endings.map(e => e.id)).sort(), ["curator", "russia8"], "不認得的結局不列");
   assert.strictEqual(p.endings.find(e => e.id === "curator").name, G.ENDINGS.curator.title);

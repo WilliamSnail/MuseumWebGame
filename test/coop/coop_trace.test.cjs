@@ -96,5 +96,10 @@ T("報告裡記的影子：走到歸零，stats.ghosts 有哪一間、選了什�
   assert.strictEqual(run.stats.ghosts[0].roomId, "1a");
   assert.strictEqual(run.stats.ghosts[0].choice, 1);
 });
+T("新的地下的場景也有牌子和影子：認不認得由伺服器給 place", () => {
+  assert.ok(G.traceSceneId("r-1a")); assert.ok(G.traceSceneId("s-2026-w52-d4")); ["1a", "room:x", "r-1a/b", "", null, "r-" + "a".repeat(50)].forEach(x => assert.ok(!G.traceSceneId(x), String(x)));
+  assert.ok(G.signProblem("r-1a", "ahead", "東西"), "伺服器不認得就不行"); assert.strictEqual(G.signProblem("r-1a", "ahead", "東西", { title: "舊海報牆", floor: 1 }), null); assert.ok(G.signProblem("r-1a", "ahead", "亂寫", { title: "舊海報牆", floor: 1 }));
+  assert.deepStrictEqual(J(G.newShadow({ nick: "小明", room: "r-1a", choice: 1, now: NOW, place: { title: "舊海報牆", floor: 1 } })), { nick: "小明", room: "r-1a", floor: 1, title: "舊海報牆", choice: null, at: NOW });
+});
 console.log(`${pass} passed, ${fail} failed（留下痕跡）`);
 process.exit(fail ? 1 : 0);
