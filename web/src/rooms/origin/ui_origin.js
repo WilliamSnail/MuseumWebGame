@@ -73,6 +73,12 @@ function queue(L) {
   const s = L.story.filter(unread), byDay = (a, b) => a.day - b.day, old = c => s.filter(e => !e.now && e.cat === c);
   return s.filter(e => e.now).sort(byDay).concat(old("main"), old("seas"), old("week"), L.coll.filter(unread), L.cura.filter(unread));
 }
+// 讀完這本接哪壹本：同壹套的下壹本先（主線接主線、同壹週接同壹週），同壹套都讀了才照上面的順序
+function after(L, key) {
+  const c = flat(L).find(e => e.key === key), at = e => e.w.label + "-" + e.day;
+  const set = !c ? [] : c.w ? L.story.filter(e => e.cat === c.cat && (c.cat === "main" || e.w === c.w) && at(e) >= at(c)).sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0)) : c.cat === "coll" ? L.coll : c.cat === "cura" ? L.cura : [];
+  return set.slice(set.indexOf(c) + 1).find(unread) || queue(L).find(e => e.key !== key);
+}
 
 // ---------- 封面 ----------
 // 書名直排、燙金：章數（「第伍章　」）放上面小字；五個字以內壹行，再長平分成兩三行，不留落單的字。英文數字橫著擠在壹格
@@ -153,7 +159,7 @@ SCREENS.origin = (root, params) => {
     const box = bookcase.querySelector(".og-shelves"); if (box && !wide()) box.scrollTop = keep;
   });
   main.addEventListener("bookread", redraw);
-  ADDONS.nextBook = () => { const e = queue(gather()).find(x => x.key !== cur); return e ? { title: e.title, run: () => open(e) } : null; };
+  ADDONS.nextBook = () => { const e = after(gather(), cur); return e ? { title: e.title, run: () => open(e) } : null; };
   root.append(main);
   redraw();
   const want = params.note ? "note:" + params.note : params.open, e0 = want && flat(L).find(x => x.key === want); // 指定要翻開哪壹本（展覽卡片的手記、地圖的「打開這本」）
@@ -183,9 +189,9 @@ function drawDesk(el, L, ctx) {
       h("div", { class: "og-days" }, WD.map((d, i) => {
         const n = i + 1, list = now.filter(x => x.day === n), left = list.filter(unread), next = e && list.includes(e);
         const st = n > W.dayNo ? "wait" : next ? "next" : left.length ? "new" : list.some(x => x.state === "locked") ? "lock" : list.length ? "done" : "none";
-        const t = { wait: n === W.dayNo + 1 ? "明天" : "還沒到", next: "接著讀", new: left.length > 1 ? `${left.length} 本` : "沒讀", lock: "鎖著", done: "讀過", none: "沒有" }[st];
+        const t = { wait: n === W.dayNo + 1 ? "明天" : "", next: "這本", new: left.length > 1 ? `${left.length} 本` : "沒讀", lock: "鎖著", done: "讀過", none: "沒有" }[st];
         const go1 = left[0] || list.find(x => x.state === "locked") || list[0];
-        return h("button", { type: "button", class: "is-" + st, disabled: !go1, "aria-label": `週${d}，${t}`, onClick: () => ctx.open(go1) }, h("b", null, d), h("small", null, st === "done" ? icon("check") : t));
+        return h("button", { type: "button", class: "is-" + st, disabled: !go1, "aria-label": `週${d}，${st === "next" ? "接著讀" : t || "還沒到"}`, onClick: () => ctx.open(go1) }, h("b", null, d), h("small", null, st === "done" ? icon("check") : t));
       }))));
   }
   kids.push(h("section", { class: "og-box" }, h("h3", null, "每壹類讀到哪"), h("div", { class: "og-kinds" }, CATS.slice(1).map(([id, name, tab]) => {
@@ -206,7 +212,7 @@ function drawCase(el, L, ctx) {
     const n = all.filter(x => (id === "all" || x.cat === id) && x.fresh).length;
     return h("button", { type: "button", class: `og-chip og-c-${id}` + (id === cat ? " on" : ""), "aria-pressed": String(id === cat), "aria-label": name + (n ? `，${n} 本新的` : ""), onClick: () => pick(id) }, emblem(id), h("span", null, name), n && id !== "all" ? h("i", { class: "og-n", "aria-hidden": "true" }, String(n)) : null);
   }));
-  const pool = all.filter(x => cat === "all" || x.cat === cat), left = pool.filter(unread).length, news = pool.filter(x => x.fresh).length;
+  const pool = all.filter(x => cat === "all" || (cat === "week" && params.week ? x.w && x.w.label === params.week : x.cat === cat)), left = pool.filter(unread).length, news = pool.filter(x => x.fresh).length;
   const bar = h("div", { class: "og-bar" }, h("span", null, news ? `${news} 本新的` : left ? `還有 ${left} 本沒讀` : pool.some(x => x.state !== "locked") ? "都讀了" : pool.length ? "都還打不開" : ""),
     h("button", { type: "button", role: "switch", class: "og-only" + (only ? " on" : ""), "aria-checked": String(only), onClick: () => { UI.ogUnread = !only; snd("click"); redraw(); } }, "只看沒讀的", h("i", { "aria-hidden": "true" })));
   const rows = [], show = e => !only || unread(e), used = new Set();
@@ -235,7 +241,7 @@ function drawCase(el, L, ctx) {
     if (has("forb")) {
       if (cat === "forb" && !free()) rows.push(h("p", { class: "og-warn" }, "第壹次翻開要擲理智。準備好再翻。"));
       const one = L.forb.filter(s => s.list.length < 2), many = L.forb.filter(s => s.list.length > 1);
-      if (cat === "all") row("禁書", L.forb.flatMap(s => s.list));
+      if (cat === "all") row("禁書", L.forb.flatMap(s => s.list), free() ? "" : "第壹次翻要擲理智");
       else { many.forEach(s => row(`《${s.root.title}》這壹套`, s.list)); row(many.length ? "其他" : "禁書", one.flatMap(s => s.list)); }
     }
     if (has("cura")) row("策展手記", L.cura);

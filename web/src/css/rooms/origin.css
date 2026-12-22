@@ -49,7 +49,7 @@ body[data-screen="origin"] { background: #14100E url(/ui_skin/ui2-bg-3.webp) cen
 .og-bk.is-read > .og-face { filter: brightness(.72) saturate(.85) drop-shadow(2px 3px 3px rgba(0, 0, 0, .55)); } .og-bk.is-read > .og-bt { opacity: .86; }
 .og-bk.is-locked > .og-face { filter: grayscale(.7) brightness(calc(.62 + var(--idle, 0) * .9)); } .og-bk.is-locked > .og-bt { opacity: .8; }
 .og-bt { position: absolute; left: 21%; right: 9%; top: 8.5%; height: 66%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: var(--serif); font-weight: 700; text-shadow: 0 1px 0 rgba(0, 0, 0, .85), 0 0 1px #000; pointer-events: none; }
-.og-bt > small { font-size: calc(.75rem * var(--og-k, 1)); line-height: 1.2; color: #EBCF92; white-space: nowrap; }
+.og-bt > small { font-size: calc(.75rem * max(1, var(--og-k, 1))); line-height: 1.2; color: #EBCF92; white-space: nowrap; }
 .og-bt-t { display: flex; flex-direction: row-reverse; align-items: flex-start; font-size: calc(var(--og-fs, .9rem) * var(--og-k, 1)); line-height: 1.08; }
 .og-bt-t > span { display: flex; flex-direction: column; align-items: center; width: 1.24em; white-space: pre; }
 .og-tcy { letter-spacing: -.06em; }
@@ -109,7 +109,8 @@ body[data-screen="origin"] { background: #14100E url(/ui_skin/ui2-bg-3.webp) cen
 .og-row > h3 > span { flex: none; color: var(--og-dim); font-size: var(--type-small); font-weight: 400; }
 .og-books { display: grid; grid-template-columns: repeat(6, 74px); justify-content: start; gap: 38px 8px; }
 /* 每壹排書下面都有壹片木隔板：掛在那壹排的第壹本，伸到整個書櫃寬（電腦壹排 6 本、手機 4 本） */
-.og-books > .og-bk:nth-child(6n+1)::before { content: ""; position: absolute; left: -14px; width: calc(100cqw + 28px); bottom: -19px; height: 24px; background: url(/ui_skin/ui2-shelf-board.webp) center / 100% 100% no-repeat; pointer-events: none; z-index: -1; }
+.og-books > .og-bk:nth-child(6n+1)::before { content: ""; }
+.og-books > .og-bk::before { position: absolute; left: -14px; width: calc(100cqw + 28px); bottom: -19px; height: 24px; background: url(/ui_skin/ui2-shelf-board.webp) center / 100% 100% no-repeat; pointer-events: none; z-index: -1; }
 .og-wk, .og-sign, .og-up { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; margin: 0 0 8px; padding: 4px 12px 4px 8px; border: 1px solid var(--og-line); border-radius: 8px; background: #2A1C15; color: #F0E0B8; font: inherit; font-size: var(--type-body); text-align: left; cursor: pointer; }
 .og-wk:hover, .og-sign:hover, .og-up:hover { border-color: #C8A24F; background: #35241A; }
 .og-wk > img { flex: none; width: 50px; height: 40px; object-fit: contain; }
@@ -161,6 +162,8 @@ body[data-screen="origin"] { background: #14100E url(/ui_skin/ui2-bg-3.webp) cen
 .og-logs > button { position: relative; min-height: 44px; padding: 0 8px; border: 1px solid #C8A24F; border-radius: 8px; background: #3A2618; color: #F7E8BF; font: inherit; font-size: var(--type-body); font-weight: 700; cursor: pointer; }
 .og-logs > button:hover:not(.on) { background: #4C3220; }
 .og-logs > button.on { border-color: #FFF3CC; background: linear-gradient(180deg, #FBE7AE, #E0B656); color: #3A1C0A; }
+.origin-gb > .gv-log { grid-column: 1 / -1; min-height: 0; overflow-y: auto; scrollbar-width: thin; border: 30px solid transparent; border-image: url(/ui_skin/ui2-note-1.webp) 70 fill / 30px stretch; }
+.origin-gb > .gv-log > .nb-hint, .origin-gb > .gv-log > .nb-empty, .origin-gb > .gv-log > .gv-log-head { color: #4A3016; text-shadow: none; }
 .og-logs .fresh-tag.og-new { position: absolute; top: -9px; right: -4px; margin: 0; }
 .onescreen-room.origin-onescreen > .onescreen-main.og-uk { display: block; }
 .onescreen-room.origin-onescreen > .og-uk > .reader { height: 100%; min-height: 0; display: flex; align-items: stretch; justify-content: center; overflow: visible; }
@@ -200,9 +203,10 @@ body[data-screen="origin"] { background: #14100E url(/ui_skin/ui2-bg-3.webp) cen
   .og-chips { gap: 3px; height: 60px; padding: 0 4px; }
   .og-chip { height: 50px; letter-spacing: 0; border-radius: 7px 7px 0 0; } .og-chip.on { height: 60px; }
   .og-em svg { width: 20px; height: 20px; }
+  .origin-gb > .gv-log { border-width: 20px; border-image-width: 20px; }
   .og-frame { border-width: 14px; border-image-width: 14px; } .og-bar { padding: 0 8px; } .og-shelves { padding: 4px 8px 10px; }
   .og-books { grid-template-columns: repeat(4, 70px); justify-content: space-between; gap: 38px 6px; } .og-books > .og-bk { width: 70px; height: 116px; --og-k: .95; }
-  .og-books > .og-bk:nth-child(n)::before { content: none; } .og-books > .og-bk:nth-child(4n+1)::before { content: ""; left: -8px; width: calc(100cqw + 16px); }
+  .og-books > .og-bk:nth-child(n)::before { content: none; } .og-books > .og-bk:nth-child(4n+1)::before { content: ""; } .og-books > .og-bk::before { left: -8px; width: calc(100cqw + 16px); }
 
   .origin-onescreen .reader .book { border-width: 20px; border-image-width: 20px; }
   .book-top { flex-direction: row; margin: -8px -6px 6px; } .book-back > .bb-p { display: inline-flex; align-items: center; gap: 4px; } .book-back > .bb-w { display: none; }
