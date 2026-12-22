@@ -337,7 +337,7 @@ export function refreshInspHave(el) {
 
 // ---------- 聲音跟著狀態走（翊文 11-08） ----------
 // 環境音：看在哪個房間；理智歸零後是遠處的低音鼓；心跳：理智 30 以下；耳鳴：瘋狂發作中；不安的低鳴：理智 40 以下越低越明顯
-export const AMB_OF = { gallery: "gallery", cellar: "cellar", fusion: "fusion", lobby: "lobby", workshop: "workshop", reveal: "workshop", pillow: "pillow", commission: "commission",
+export const AMB_OF = { gallery: "gallery", cellar: "cellar", crate: "cellar", fusion: "fusion", lobby: "lobby", workshop: "workshop", reveal: "workshop", pillow: "pillow", commission: "commission",
   codex: "codex", hall: "hall", origin: "origin", library: "library", office: "office", bank: "bank", settings: "room", title: "title", ending: null }; // 翊文 11-08：每個房間都有自己的背景音；11-15：銀行也有
 // 賭場是蓋在房間上面的框：UI.ambOver ＝ "casino" 時，底下房間的環境樂換成賭場那首（關掉就換回去，不會兩首疊在壹起）。
 // UI.ambHeat：回傳 0～3 熱鬧程度的函式（ui_mood.js 的 ambHeat，賭場打開時設上）

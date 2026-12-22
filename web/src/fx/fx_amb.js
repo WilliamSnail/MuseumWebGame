@@ -333,7 +333,8 @@ export function makeAmb(k) {
             if (!m || m.mode == null) return;
             const f = FLOOR[m.floor] || FLOOR.base, md = MODE[m.mode] || MODE.map;
             const FG = (x) => x === 'fight' || x === 'gate' || x === 'gate2';
-            const into = FG(m.mode) && !FG(cur.mode), to2 = m.mode === 'gate2' && cur.mode === 'gate';
+            const hot = (x, n) => x === 'board' && (n || 1) > 1, into = (FG(m.mode) && !FG(cur.mode)) || (hot(m.mode, m.stage) && !hot(cur.mode, cur.stage)), // 新的地下（board）：從逛變成輪流動，也算遇到怪物
+              to2 = m.mode === 'gate2' && cur.mode === 'gate';
             if (f === cur.f && m.mode === cur.mode && (m.rank || 0) === (cur.rank || 0) && !!m.trial === !!cur.trial && (m.stage || 0) === (cur.stage || 0)) return;
             cur.f = f; cur.m = m.mode === 'board' && (m.stage || 1) > 1 ? MODE.boardHot : md; cur.mode = m.mode; cur.stage = m.stage || 0; cur.floorNo = m.floor || null; cur.rank = m.rank || 0; cur.trial = !!m.trial;
             apply(1.5); applyMusic(1.5);
