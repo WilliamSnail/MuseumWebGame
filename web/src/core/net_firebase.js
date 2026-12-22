@@ -19,6 +19,7 @@ import { connectDatabaseEmulator, get, getDatabase, onChildAdded, onDisconnect, 
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { setNowClock } from "../../../shared/core/logic.js";
 import { titlesFromDb } from "../../../shared/core/titles.js";
+import { presenceLost } from "../../../shared/social/party.js";
 import { dcJoinParam, dcStripJoin } from "../../../shared/discord/core.js";
 import { EMULATOR_PORTS, FIREBASE_PROJECTS, FUNCTIONS_REGION, firebaseTarget } from "./firebase_config.js";
 import { NetError } from "./net_error.js";
@@ -234,14 +235,14 @@ export function createFirebaseNet(opts = {}) {
   }
 
   // ── 在線名單（Realtime Database 的 /status） ──
-  let offs = [], lastInput = Date.now(), awayTimer = null, wasAway = false, winHooked = false, baseline = true;
+  let offs = [], lastInput = Date.now(), awayTimer = null, wasAway = false, winHooked = false, baseline = true, leaving = false;
   const statusRef = () => ref(rtdb, `status/${me.id}`);
   function statusNow() {
     const away = Date.now() - lastInput > AWAY_MS;
     return { state: me.invisible ? "offline" : away ? "away" : "online", room: room && ROOM_RE.test(room) ? room : "title", nick: [...me.nick].slice(0, 12).join(""), at: rtdbNow() };
   }
   function writeStatus() { if (me && rtdb && wanted) set(statusRef(), statusNow()).catch(() => {}); }
-  async function goOffline() { if (me && rtdb) { try { await set(statusRef(), { state: "offline", room: room && ROOM_RE.test(room) ? room : "title", nick: me.nick, at: rtdbNow() }); } catch (e) { /* 已經斷了 */ } } }
+  async function goOffline() { leaving = true; if (me && rtdb) { try { await set(statusRef(), { state: "offline", room: room && ROOM_RE.test(room) ? room : "title", nick: me.nick, at: rtdbNow() }); } catch (e) { /* 已經斷了 */ } } }
   const rosterNow = () => Object.entries(statusRaw || {}).map(([id, s]) => ({ id, nick: s.nick || "館友", status: s.state || "offline", room: s.room || null, lastSeen: s.at ? new Date(s.at).toISOString() : null, me: id === me.id, title: Object.prototype.hasOwnProperty.call(titles, id) ? titles[id] : null }));
   function setRoster(list) {
     if (!baseline) {
@@ -257,8 +258,11 @@ export function createFirebaseNet(opts = {}) {
     roster = list;
     emit("roster", list);
   }
+  const lost = () => !!(me && statusRaw && presenceLost(statusRaw[me.id], { connected: state === "online", leaving, invisible: me.invisible }));
+  // 被別條連線寫成離線：等一下再寫回去（別的分頁登出的話，這時候這裡也已經登出了，就不寫）
+  function keepOnline() { if (lost()) setTimeout(() => { if (lost() && auth.currentUser) writeStatus(); }, 1500); }
   function connect() {
-    wanted = true;
+    wanted = true; leaving = false;
     hookWindow();
     if (!me || offs.length) return;
     setState("connecting");
@@ -274,6 +278,7 @@ export function createFirebaseNet(opts = {}) {
     offs.push(onValue(ref(rtdb, "status"), snap => {
       statusRaw = snap.val() || {};
       setRoster(rosterNow());
+      keepOnline();
     }, () => setState("retrying")));
     // 稱號：Functions 寫、館友讀。讀不到（規則還沒放、斷線）就當大家都沒有稱號，不影響連線狀態
     offs.push(onValue(ref(rtdb, "titles"), snap => {

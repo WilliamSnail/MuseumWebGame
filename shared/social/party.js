@@ -216,6 +216,8 @@ export function partyNpcRemove(p, npcId) {
   delete p.fail;
   return { ok: true };
 }
+// 在線狀態一個帳號只有一格：同帳號的另一條連線斷掉（另一個分頁、手機換網路）會把它寫成離線。自己這條還連著、不是自己要走，就要寫回去
+export function presenceLost(own, { connected, leaving, invisible }) { return !!own && own.state === "offline" && !!connected && !leaving && !invisible; }
 // 隊友斷線了，能不能把他移出隊伍（伺服器在 partyAction 的 prune 用）。可以就回 null，不行回傳原因
 // st：Realtime Database 的 /status/{uid}；invisible：他是不是隱身（隱身的人看起來就是離線，看不出來，不移）
 export function pruneProblem(st, invisible, now) {
