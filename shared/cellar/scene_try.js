@@ -9,7 +9,7 @@ export const SCENE_TRY = {
     { id: "list", look: "清點表", text: "最後壹行寫「少壹箱」，又被人劃掉。", at: [0, 5], art: "note" },
   ],
   ways: [
-    { kind: "push", to: "boss", do: "把牠推回架子邊", ok: "壹箱壹箱放好。數過了，沒有多。", no: "你醒來時在樓梯口，燈放在旁邊。", then: "stairs" },
+    { kind: "push", to: "boss", do: "把牠推回架子邊", ok: "壹箱壹箱放好。數過了，沒有多。", no: "你們被請出來了。醒來時在樓梯口，燈放在旁邊。", then: "stairs" },
     { kind: "find", need: "tag", to: "boss", do: "把名牌掛回去", ok: "牠數了數自己，剛好。" },
     { kind: "talk", to: "boss", skill: "說服", do: "問牠是第幾箱", ok: "最上面那箱自己打開，讓你看了壹眼。", no: "牠聽錯了，更不安了。", then: "san 0/1D3" },
   ],
@@ -38,7 +38,7 @@ const SCENE_B2 = {
     { id: "round", look: "巡房表", text: "每壹尊都打壹個勾，只有這尊打了兩個。", at: [0, 4], art: "note" },
   ],
   ways: [
-    { kind: "push", to: "statue", do: "把牠推回台座旁邊", ok: "布垂下來，剛好蓋住腳。", no: "你醒來時坐在樓梯口，燈蓋著白布。", then: "stairs" },
+    { kind: "push", to: "statue", do: "把牠推回台座旁邊", ok: "布垂下來，剛好蓋住腳。", no: "你們被請出來了。醒來時坐在樓梯口，燈蓋著白布。", then: "stairs" },
     { kind: "find", need: "plate", to: "statue", do: "把說明牌放回牠腳邊", ok: "牠看了看牌子，轉向左邊站好。" },
     { kind: "talk", to: "statue", skill: "說服", do: "問牠站著累不累", ok: "布底下的肩膀慢慢放下來。", no: "布鼓起來，比剛才近。", then: "san 0/1D3" },
   ],
@@ -52,7 +52,7 @@ const SCENE_B3 = {
     { id: "card", look: "作品卡", text: "寫著「走路的人」。畫上沒有人。", at: [0, 4], art: "note" },
   ],
   ways: [
-    { kind: "push", to: "pic", do: "把畫推回牆邊", ok: "畫靠著牆，自己滑進框裡。", no: "你醒來時在樓梯口，鞋底都是蠟。", then: "stairs" },
+    { kind: "push", to: "pic", do: "把畫推回牆邊", ok: "畫靠著牆，自己滑進框裡。", no: "你們被請出來了。醒來時在樓梯口，鞋底都是蠟。", then: "stairs" },
     { kind: "find", need: "cord", to: "pic", do: "把繩子接回去", ok: "牠試了試繩子，自己掛回牆上。" },
     { kind: "talk", to: "pic", skill: "說服", do: "問牠為什麼不回去", ok: "牠翻過來，讓你看背面鬆掉的釘子。", no: "牠停下來，比剛才近了壹步。", then: "san 0/1D3" },
   ],
@@ -66,7 +66,7 @@ const SCENE_B4 = {
     { id: "list", look: "缺壹頁的清單", text: "第八頁和第十頁中間有水痕。", at: [0, 4], art: "note" },
   ],
   ways: [
-    { kind: "push", to: "ledger", do: "把牠推到乾的地方", ok: "書闔起來，水從縫裡流出來。", no: "你醒來時在樓梯口，袖子是濕的。", then: "stairs" },
+    { kind: "push", to: "ledger", do: "把牠推到乾的地方", ok: "書闔起來，水從縫裡流出來。", no: "你們被請出來了。醒來時在樓梯口，袖子是濕的。", then: "stairs" },
     { kind: "find", need: "clip", to: "ledger", do: "夾住寫到壹半的那頁", ok: "牠翻不過去，就停在那壹頁。" },
     { kind: "talk", to: "ledger", skill: "說服", do: "問牠寫到哪壹行", ok: "字停下來，排成壹行給你看。", no: "字散開來，順著水漂到你腳邊。", then: "san 0/1D3" },
   ],
@@ -80,7 +80,7 @@ const SCENE_B5 = {
     { id: "mark", look: "地上的線", text: "線畫到這裡就沒有了。", at: [0, 4], art: "note" },
   ],
   ways: [
-    { kind: "push", to: "first", do: "把牠推回線後面", ok: "牠退回線後面，站好了。", no: "你醒來時在樓梯口，前面沒有人。", then: "stairs" },
+    { kind: "push", to: "first", do: "把牠推回線後面", ok: "牠退回線後面，站好了。", no: "你們被請出來了。醒來時在樓梯口，前面沒有人。", then: "stairs" },
     { kind: "find", need: "ticket", to: "first", do: "把號碼牌給牠", ok: "牠看了看號碼，坐到椅子上等。" },
     { kind: "talk", to: "first", skill: "說服", do: "問牠排的是哪壹隊", ok: "牠往旁邊讓了壹格，把位子留出來。", no: "牠沒有動，可是比剛才近。", then: "san 0/1D4" },
   ],

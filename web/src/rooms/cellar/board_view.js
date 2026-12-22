@@ -20,12 +20,12 @@ const LOOK = {
   2: { floor: "map-b2", wall: "/cellar_fight/map-b2.webp", tone: [0.92, 0.97, 1.05], lamp: "#e4ecff", sky: "#8f9dc0" },
   3: { floor: "map-b1", wall: "/cellar_fight/map-b3.webp", tone: [0.72, 0.6, 0.5], lamp: "#d2e08a", sky: "#7f8f78" },
   4: { floor: "map-b4", wall: "/cellar_fight/map-b1.webp", top: 0.26, tone: [1.1, 1.04, 0.94], lamp: "#ffc25a", sky: "#9a8a72" },
-  5: { floor: "map-b5", wall: "/cellar_fight/map-b5.webp", top: 0.4, tone: [0.74, 0.72, 0.72], lamp: "#ffffff", sky: "#c8c4d0" },
+  5: { floor: "map-b5", wall: "/cellar_fight/map-b5.webp", top: 0.4, tone: [0.5, 0.485, 0.475], lamp: "#ffffff", sky: "#c8c4d0" },
 };
 const DARK = [0.3, 0.33, 0.52]; // 暗的格子：整格連側面都蓋壹層深藍
 
 // ---------- 地上的記號（形狀都不壹樣，不靠顏色也分得出來） ----------
-const dot = dark => g => { g.beginPath(); g.arc(64, 64, dark ? 20 : 15, 0, 7); g.lineWidth = dark ? 13 : 7; g.strokeStyle = "#120c0a"; g.stroke(); if (dark) { g.lineWidth = 7; g.strokeStyle = "#fff"; g.stroke(); } else { g.fillStyle = "#fff"; g.fill(); } };
+const dot = dark => g => { g.beginPath(); g.arc(64, 64, dark ? 20 : 15, 0, 7); g.lineWidth = dark ? 13 : 11; g.strokeStyle = "#120c0a"; g.stroke(); if (dark) { g.lineWidth = 7; g.strokeStyle = "#fff"; g.stroke(); } else { g.fillStyle = "#fff"; g.fill(); } };
 // 走到這裡就推得到牠：圓點外面加壹圈金色（翊文 12-22：「我什麼粉色還有動作，介面上看不出來」）
 const touch = hot => g => { g.beginPath(); g.arc(64, 64, 34, 0, 7); g.lineWidth = 17; g.strokeStyle = "#120c0a"; g.stroke(); g.lineWidth = 10; g.strokeStyle = "#ffd257"; g.stroke(); g.beginPath(); g.arc(64, 64, 15, 0, 7); g.fillStyle = hot ? "#ff6f58" : "#fff"; g.fill(); g.lineWidth = 4; g.strokeStyle = "#120c0a"; g.stroke(); };
 const risky = g => { g.beginPath(); g.arc(32, 94, 11, 0, 7); g.lineWidth = 6; g.strokeStyle = "#120c0a"; g.stroke(); g.fillStyle = "#fff"; g.fill(); }; // 走得到，但是會被打
@@ -121,7 +121,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     syncThings(); tint(); light(); drawMarks(); st.kick();
   }
   // 隊員自己亮壹點、少吃燈的顏色（我們就是用顏色叫牠們的）
-  function pose(g, u) { const { pic, body, k } = g.userData, face = art.face(u); if (g.userData.face !== face) { const t = art.tex(u); pic.material.map = t; pic.material.emissiveMap = t; g.userData.face = face; } body.rotation.set(0, 0, u.down ? 1.25 : 0); body.position.set(u.down ? 0.34 : 0, u.down ? 0.12 : 0, 0); body.scale.setScalar(1); pic.position.set(0, k * 0.46, 0.02); const spent = u.side === "us" && s.mode === "turn" && !s.over && u.acted; pic.material.color.set(u.wet ? "#9fc4e6" : spent ? "#6f6a72" : "#ffffff"); pic.material.emissiveIntensity = spent ? 0.1 : u.side === "us" ? 0.62 : 0.36; if (u.side === "us" && !spent && !u.wet) pic.material.color.set("#b9b2bd"); if (u.side === "us") g.userData.base.material.color.set(spent ? "#4d4750" : u.kind === "you" ? "#e0b04a" : "#b98a34"); } // 這回合做過事的變灰：壹眼看得出還有誰沒動
+  function pose(g, u) { const { pic, body, k } = g.userData, face = art.face(u); if (g.userData.face !== face) { const t = art.tex(u); pic.material.map = t; pic.material.emissiveMap = t; g.userData.face = face; } body.rotation.set(0, 0, u.down ? 1.25 : 0); body.position.set(u.down ? 0.34 : 0, u.down ? 0.12 : 0, 0); body.scale.setScalar(1); pic.position.set(0, k * 0.46, 0.02); const st1 = (ui.state || {})[u.id], spent = u.side === "us" && s.mode === "turn" && !s.over && (st1 ? st1 === "none" || st1 === "fin" : u.acted); pic.material.color.set(u.wet ? "#9fc4e6" : spent ? "#6f6a72" : "#ffffff"); pic.material.emissiveIntensity = spent ? 0.1 : u.side === "us" ? 0.62 : 0.36; if (u.side === "us" && !spent && !u.wet) pic.material.color.set("#b9b2bd"); if (u.side === "us") g.userData.base.material.color.set(spent ? "#4d4750" : u.kind === "you" ? "#e0b04a" : "#b98a34"); } // 這回合做過事的變灰：壹眼看得出還有誰沒動
   function light() { const y = s.units.find(u => u.kind === "you" && u.id === (ui.lead || "you")) || s.units.find(u => u.kind === "you"); if (!y) return; const p = pieces.has(y.id) ? pieces.get(y.id).position : spot(y.x, y.y), dim = Math.max(0.35, 1 + (s.dim || 0) * 0.3); you.position.set(p.x + 0.5, p.y + 3.6, p.z + 1.5); you.target.position.set(p.x, p.y, p.z - 0.4); you.intensity = 60 * dim; glow.position.set(p.x + 0.2, p.y + 0.9, p.z + 0.45); glow.intensity = 7 * dim; }
   // 每壹塊壹樣高的地方只標壹個（最前面、最左邊那格），不然記號黏成壹片
   const peaks = () => { const seen = new Set(), out = []; for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) { const n = bdHigh(s, x, y); if (!n || bdTile(s, x, y) === "#" || seen.has(x + "," + y)) continue; out.push([x, y, n]); const q = [[x, y]]; seen.add(x + "," + y); while (q.length) { const [a, b] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (a + dx) + "," + (b + dy); if (!seen.has(k) && bdHigh(s, a + dx, b + dy) === n && bdTile(s, a + dx, b + dy) !== "#") { seen.add(k); q.push([a + dx, b + dy]); } } } } return out; };
@@ -140,7 +140,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
       if (u && !u.moved && !u.down && ui.reach && !ui.aim) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); const hot = cells.has(p.x + "," + p.y); if (!u.acted && bdTouch(s, u, p.x, p.y)) put(p.x, p.y, "touch" + hot, touch(hot), 0.8, 3); else if (hot) put(p.x, p.y, "risky", risky, 0.94, 3); else put(p.x, p.y, "dot" + dark, dot(dark), 0.72, 3); }); marks.fade(id => id.startsWith("dot"), 0.78);
       marks.fade(id => id.startsWith("soft"), 0.3);
     }
-    if (s.mode === "turn") s.units.filter(v => v.side === "us" && (!me || v.owner === me) && !v.gone && !v.down && !v.acted && v !== u).forEach(v => put(v.x, v.y, "todo", ring("#fff3cf", 5), 0.9, 3)); // 還沒做事的：腳下壹圈細亮邊（黑和燈本來就暗，只靠變灰看不出來）
+    if (s.mode === "turn") s.units.filter(v => /^(todo|walked|go)$/.test((ui.state || {})[v.id]) && !v.gone && v !== u).forEach(v => { const fresh = ui.state[v.id] === "todo"; put(v.x, v.y, "todo" + fresh, ring(fresh ? "#a6e36e" : "#7cc8ff", 8), 0.92, 3); }); // 還能動的：腳下的圈跟隊員那排的標籤同色，待命綠、走過了藍
     if (me && hue) s.units.filter(v => v.side === "us" && v.owner !== me && !v.gone && !v.down).forEach(v => put(v.x, v.y, "who" + hue(v.owner), ring(hue(v.owner), 7), 0.98, 3)); // 別人的：腳下是他的顏色
     if (u) put(u.x, u.y, "sel", ring("#ffd257", 9), 1.02, 3);
     const f = s.units.find(v => v.id === ui.focus && !v.gone && v.side === "foe"); if (f) put(f.x, f.y, "focus", ring("#ff9a86", 7, [22, 10]), 1.1, 3);
