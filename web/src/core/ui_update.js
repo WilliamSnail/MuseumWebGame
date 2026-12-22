@@ -28,21 +28,23 @@ async function check() {
   } catch (e) { /* 離線或伺服器沒回：下次再試 */ }
 }
 
+// 現在跑的是不是舊版。進到某個廳才下載的檔（地下收藏庫）抓不到時問這個：上線以後舊檔名就不在了，不是這台電腦的問題（翊文 12-22 遇到）
+export async function isOldBuild() { if (!mine) return false; try { const r = await fetch("/index.html", { cache: "no-store" }); return r.ok && buildChanged(await r.text(), mine); } catch (e) { return false; } }
+// 先存：登入的人等伺服器存好（最多等 3 秒），再重新整理
+export async function reloadApp(e) {
+  if (e && e.currentTarget) e.currentTarget.disabled = true;
+  try {
+    persist();
+    if (UI.net && NET.flush) await Promise.race([NET.flush(), new Promise(r => setTimeout(r, 3000))]);
+  } catch (err) { /* 存不了也照樣重新整理：存檔本來就隨時在存 */ }
+  location.reload();
+}
 function show() {
   if (bar) return;
-  // 先存：登入的人等伺服器存好（最多等 3 秒），再重新整理
-  const reload = async e => {
-    if (e && e.currentTarget) e.currentTarget.disabled = true;
-    try {
-      persist();
-      if (UI.net && NET.flush) await Promise.race([NET.flush(), new Promise(r => setTimeout(r, 3000))]);
-    } catch (err) { /* 存不了也照樣重新整理：存檔本來就隨時在存 */ }
-    location.reload();
-  };
   const later = () => { snoozeUntil = Date.now() + LATER; bar.remove(); bar = null; };
   bar = h("div", { class: "upd-bar", role: "status" },
     h("span", null, h("b", null, "館裡更新了。"), "重新整理就能看到新的東西，存檔不會不見。"),
-    h("button", { type: "button", class: "btn primary small", onClick: reload }, "重新整理"),
+    h("button", { type: "button", class: "btn primary small", onClick: reloadApp }, "重新整理"),
     h("button", { type: "button", class: "btn ghost small", onClick: later }, "等壹下"));
   document.body.append(bar);
 }

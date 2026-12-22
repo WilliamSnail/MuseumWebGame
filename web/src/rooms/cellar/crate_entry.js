@@ -6,6 +6,7 @@ import { UI, btn, h, note } from "../../core/ui_dom.js";
 import { isFree } from "../../../../shared/core/logic.js";
 import { fixParty } from "../../../../shared/social/party.js";
 import { NET } from "../../core/net_firebase.js";
+import { isOldBuild, reloadApp } from "../../core/ui_update.js";
 import { PARTY_HOOKS } from "../../panels/ui_party.js";
 
 const KEY = "pm4_crate";
@@ -21,7 +22,8 @@ SCREENS.crate = (root, params = {}) => {
   const me = live = { box: h("div", { class: "crate-box" }, h("p", { class: "crate-wait" }, "點燈中…")), close: null, left: false }; root.append(me.box);
   const pid = UI.cratePid; UI.cratePid = null; UI.cleanup.push(() => { me.left = true; if (live === me) live = null; setCellarSnd(null, "room"); if (me.close) me.close(); });
   import("./crate_ui.js").then(m => { if (me.left) return null; me.box.replaceChildren(); return m.mountCrate(me.box, { trial: true, pid, at: params.floor ? params : null, onExit: () => go("cellar", {}, { action: false }) }); }).then(f => { if (!f) return; me.close = f.close; me.join = f.join; me.pid = f.pid; if (me.next) f.join(me.next); if (me.left) f.close(); })
-    .catch(err => { console.error(err); if (!me.left) me.box.replaceChildren(h("p", { class: "crate-wait" }, "這台打不開新的地下收藏庫。", btn("回去", () => go("cellar", {}, { action: false })))); });
+    .catch(async err => { console.error(err); const old = await isOldBuild(); if (me.left) return; const back = btn("回去", () => go("cellar", {}, { action: false }), old ? "ghost" : undefined);
+      me.box.replaceChildren(h("p", { class: "crate-wait" }, old ? "館裡剛更新過，重新整理就進得去。存檔不會不見。" : "地下收藏庫打不開。檢查壹下網路，再試壹次。", old ? btn("重新整理", reloadApp, "primary") : btn("再試壹次", () => go("crate", params, { action: false }), "primary"), back)); });
 };
 // ---------- 壹起下去（翊文 12-22）：答應邀請、有人加入、重新整理回來，都進同壹頁 ----------
 // 收到邀請的人不用開關也進得來：邀他的人開了就好
