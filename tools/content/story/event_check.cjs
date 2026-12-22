@@ -3,7 +3,7 @@
 //   npm run story:events     照日期印出大事（改週表、寫新劇本、討論骨架前先看這個，不要照交接檔寫）
 // 表在帳本 main.core.events：[{ id, what, week: "2027-W06", day: "d1", needs: [id], words: ["畫面上的原句"] }]
 // 週表 main.core.arc.weeks 那一列用 does: [id] 寫「這週發生哪幾件」。
-// 館外的事也在同一張表，多寫 spot（地圖點，world.mapPlan 的 id）、see（公佈欄寫的字）、line（地圖上那個點換成的一句，36 字內）、understood（有才寫）：自己一條線，每週至少一件，而且要寫因為館裡哪一件、因為館外上一件（翊文 12-22：「館外的事情也要自己追蹤的骨架」）
+// 館外的事也在同一張表，多寫 spot（地圖點，world.mapPlan 的 id）、where（放哪，多半是「市場」）、title、see（原樣放的字）、line（地圖上那個點換成的一句，36 字內）、understood（有才寫）：自己一條線，每週至少一件，而且要寫因為館裡哪一件、因為館外上一件（翊文 12-22：「館外的事情也要自己追蹤的骨架」）
 "use strict";
 const fs = require("fs"), path = require("path");
 const { readDays } = require("../day/registry_check.cjs");
@@ -37,7 +37,7 @@ const arcRows = L => Object.values((L.main && L.main.core && L.main.core.arc && 
 function mapLineErrors(L, days, spots) {
   return ((L.main && L.main.core && L.main.core.events) || []).filter(e => e && e.spot && e.line && e.week >= OUT_FROM && days[at(e)]).flatMap(e => {
     const s = (spots || []).find(x => x && x.id === e.spot), day = dateOf(e);
-    return s && [s, ...(s.more || [])].some(m => m.from === day && m.line === e.line) ? [] : [`main.core.events[${e.id}]：${day} 已經寫了，content/map/館外.json 的 ${e.spot} 還沒換句子（more 加 { "from": "${day}", "line": "${e.line}" }；那天才亮的新點就寫在 line）`];
+    return s && [s, ...(s.more || [])].some(m => m.from === day && m.line === e.line) ? [] : [`main.core.events[${e.id}]：${day} 已經寫了，content/map/館外.json 的 ${e.spot} 還沒換成「${e.line}」：跑 node tools/content/pack/map_pack.cjs，它會自己換`];
   });
 }
 
@@ -74,6 +74,8 @@ function eventErrors(L, days) {
     const w = `main.core.events[${e.id}]`, needs = (e.needs || []).map(n => byId.get(n)).filter(Boolean), p = plan.get(e.spot);
     if (!p) E(w, `spot「${e.spot}」不在 world.mapPlan`);
     else if (p.date > dateOf(e)) E(w, `發生在「${p.name}」，可是地圖 ${p.date} 才有這個點`);
+    if (e.where === "市場" && (!/^島上：/.test(e.title || "") || [...e.title].length > 14 || [...(e.see || "")].length > 120 || Number((e.day || "d1").slice(1)) > 5)) E(w, "放市場的：title 用「島上：」開頭、14 字內，see 120 字內，而且排在週一到週五（週末沒有市場）");
+    if (e.line && [...e.line].length > 36) E(w, `line ${[...e.line].length} 字，地圖一句最多 36 字`);
     if (e.week < OUT_FROM) return;
     if (!needs.some(n => !n.spot)) E(w, `館外「${e.what}」沒有接到館裡的任何一件（needs 加館裡的大事）`);
     if (i && !needs.some(n => n.spot)) E(w, `館外「${e.what}」沒有接到館外的上一件（needs 加館外的大事）`);
@@ -104,7 +106,8 @@ function eventErrors(L, days) {
 const load = root => JSON.parse(fs.readFileSync(path.join(root, "content", "story", "帳本.json"), "utf8"));
 const checkAll = (root = ROOT) => {
   const L = load(root), days = readDays(path.join(root, "content", "weeks"), L);
-  return [...eventErrors(L, days), ...mapLineErrors(L, days, JSON.parse(fs.readFileSync(path.join(root, "content", "map", "館外.json"), "utf8")).spots)];
+  const written = Object.fromEntries(Object.entries(days).filter(([k]) => fs.existsSync(path.join(root, "content", "weeks", ...k.split(" ")) + ".json"))); // 只有劇本、還沒上線的不算
+  return [...eventErrors(L, days), ...mapLineErrors(L, written, JSON.parse(fs.readFileSync(path.join(root, "content", "map", "館外.json"), "utf8")).spots)];
 };
 
 // 某一週（或某一天）的館外：給週計畫和「今天寫這張」用

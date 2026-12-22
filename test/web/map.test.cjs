@@ -42,6 +42,15 @@ eq(G.mapSpots("2026-11-16", {}, [null, { id: "x" }, { id: "y", from: 5 }]).lengt
   eq(at("2027-01-13"), ["乙", "2027-01-13", ["甲"], false], "換了壹次");
   eq(at("2027-03-01"), ["丙", "2027-02-01", ["乙", "甲"], false], "換了兩次，新的在前");
 }
+// 5c. 帳本排好的句子自己放上地圖：寫到那天才放、沒有的點照計畫建、不重複放
+{
+  const L = { world: { mapPlan: { list: [{ id: "m-n", name: "新", layer: "L1", date: "2027-01-04", x: 1, y: 2, npc: [] }] } }, main: { core: { events: [
+    { id: "o1", week: "2027-W01", day: "d1", spot: "m-n", line: "甲" }, { id: "o2", week: "2027-W02", day: "d3", spot: "m-n", line: "乙" }, { id: "o3", week: "2027-W03", day: "d1", spot: "m-n", line: "丙" }] } } };
+  const map = { version: 1, spots: [] }, till = w => x => x <= w;
+  eq(pack.syncSpots(map, L, till("2027-W02")).length, 2, "放了兩句");
+  eq([map.spots[0].line, map.spots[0].from, map.spots[0].more.map(m => m.from + m.line)], ["甲", "2027-01-04", ["2027-01-13乙"]], "新點和換句子");
+  eq(pack.syncSpots(map, L, till("2027-W02")).length, 0, "不重複放");
+}
 // 6. 頁籤數字、透明片
 eq(G.mapCounts("2026-11-16", { clues: {} }, S), [2, 1], "頁籤：2 個點、1 個還沒亮字");
 eq(G.mapLayersOn(G.mapSpots("2026-11-16", {}, S)), ["L1"], "第壹段只有 L1");

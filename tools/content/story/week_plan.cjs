@@ -17,7 +17,7 @@ function weekPlan(ledger, week) {
   const L = ledger || {}, core = (L.main && L.main.core) || {}, k = shortKey(week);
   if (!k) return "";
   const find = rows => list(rows).find(r => String(r.week).replace(/^\d{4}-/, "").startsWith(k)); // 藍圖有的寫 W02、有的寫 2027-W01
-  const story = find(core.arc && core.arc.weeks), out = find(core.arc && core.arc["外面"]);
+  const story = find(core.arc && core.arc.weeks);
   const relic = list(core.relics && core.relics.line).find(r => r.week === week), draft = find(core.relics && core.relics["第壹批"]);
   const step = list(core.trunk && core.trunk.weeks).find(r => r.week === week);
   const x = L.extend && L.extend.weeks && L.extend.weeks[week];
@@ -29,9 +29,7 @@ function weekPlan(ledger, week) {
     if (!scripted) lines.push(`  看懂（草稿）：${story["看懂"]}`);
     if (!scripted && core.arc["規矩"]) lines.push(`  規矩：${core.arc["規矩"]}`);
   }
-  const outs = outsideOf(L, week);
-  if (outs.length) outs.forEach(e => lines.push(`  館外 ${e.day}：${e.see || e.what}`));
-  else if (out) lines.push(`  城裡：${out["事"]}（地圖：${out["地圖"]}）`);
+  outsideOf(L, week).forEach(e => lines.push(`  館外 ${e.day}：${e.see || e.what}`));
   if (relic) lines.push(`  週三館藏：〈${relic.title}〉｜${relic.step}（${relic["走到哪"]}）｜掛在：${relic["掛在哪"]}｜物證：${relic["物證"]}｜文化部：${relic["文化部"]}`);
   if (draft) lines.push(`  館藏樣稿：${list(draft["樣稿"]).join(" ／ ")}`);
   if (step) lines.push(`  初代方向：${step["初代方向"]}`);
