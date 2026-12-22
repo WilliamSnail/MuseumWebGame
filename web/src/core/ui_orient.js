@@ -72,7 +72,17 @@ function watchKeyboard() {
     setTimeout(() => { try { if (t.isConnected) t.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (err) { /* 沒關係 */ } }, 320);
   });
 }
+// 手機的網址列、工具列收起來以後，畫面會變高；css 的 100svh 還是照「都露出來」時算，房間下面就空一塊（翊文 12-22：「這個空間有辦法填滿嗎」）。
+// 這裡把現在真的看得到的高度寫進 --view-h，停住 0.3 秒才改一次：用 dvh 會邊滑邊變，整頁跟著跳（11-15）。打字時不改（鍵盤會把高度變矮）。
+// 哪一廳要用，在 css 寫 --room-h: max(100svh, var(--view-h, 0px))。只給內容是清單的廳；圖會跟著高度放大縮小的不要用。
+function watchViewHeight() {
+  let t = 0;
+  const set = () => { const a = document.activeElement; if (a && a.matches && a.matches("input, textarea")) return; document.documentElement.style.setProperty("--view-h", window.innerHeight + "px"); };
+  const later = () => { clearTimeout(t); t = setTimeout(set, 300); };
+  window.addEventListener("resize", later); document.addEventListener("focusout", later);
+  set();
+}
 if (typeof document !== "undefined") {
-  const start = () => { build(); watchKeyboard(); };
+  const start = () => { build(); watchKeyboard(); watchViewHeight(); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 }
