@@ -19,6 +19,8 @@
 
 每層一週開一間，照順序輪（`shared/cellar/scene.js` 的 `scWeekBase`），劇本指定的主場寫在 `week.json` 的 `cellarWeek.rooms`（最多兩層）。同一間每天會左右對調、換樓梯口、換東西的位置（`scDayMix`）。
 
+**常設場景**：`scenes/<名字>.json`，一場一檔，格式跟每天的場景一樣（`docs/規劃/玩法/地下收藏庫重造規劃.md` 第六節），`base` 寫在哪張底圖上。輪到那張底圖的那一週就開這場；同一張有好幾場就照週數輪；沒有人寫的底圖，先開那層原來的示範。舊的三選一房間用 `npm run scene -- room 1a --out content/cellar/scenes/r-1a.json` 轉成底稿，填完「待寫」再 `npm run scene -- check`。
+
 寫字的規矩（12-22，`npm run scene -- check` 會擋得到的都會擋）：
 
 - 今天的場景從樓梯口直接進得去，不看走到第幾層。

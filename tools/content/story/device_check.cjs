@@ -14,13 +14,15 @@ const DEVICES = {
   "多出一個": /多(了|出|出了)?(一|壹)(個|隻|格|行|張|把|雙|條|頂)/,
 };
 
+const NAMES = /敲八下的那位/g; // 只是叫牠的名字，不是在敲、在數
+
 // 回傳 [訊息]；L 是帳本
 function deviceErrors(L, from = FROM) {
   const weeks = (L && L.extend && L.extend.weeks) || {};
   return Object.keys(weeks).filter(w => w >= from).sort().flatMap(w => {
     const script = (weeks[w] && weeks[w].script) || {}, hit = {};
     for (let d = 1; d <= 7; d++) for (const m of (script["d" + d] || {}).must || []) {
-      const text = String((m && m.text) || "");
+      const text = String((m && m.text) || "").split(NAMES).join("那位");
       for (const [name, re] of Object.entries(DEVICES)) if (!hit[name] && re.test(text)) hit[name] = `d${d}「${text.match(re)[0]}」`;
     }
     const used = Object.keys(hit);
