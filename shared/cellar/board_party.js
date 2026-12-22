@@ -6,12 +6,12 @@
 //  ・旅客等真人都做完才動（用 board_ai.js 的腦袋）：會推、會撞、會扶人、會看，但是不搶著收尾，也不碰牠缺的東西。逛的時候跟著帶頭的人走。
 //    bpQuota(真人幾個, 旅客幾位)   每個真人帶幾隻
 //    bpOpen(場景, o)              開場；o：{ id, members: [{ id, name, san, skills, bag, crew }], npcs: [{ npc, name, role, san, skills, crew, lines }], seed }
-//    bpStep(run, 誰, 動作, 資料, 現在)  動作：act { id, a, nonce }、end { off }、undo、leave、tick。回傳 { ok, why, noop }，做了什麼放在 run.log
+//    bpStep(run, 誰, 動作, 資料, 現在)  動作：act { id, a, nonce }、end { off }、undo、leave、tick、say { i 第幾句, x, y 指哪壹格 }。回傳 { ok, why, noop }，做了什麼放在 run.log
 //  run ＝ { v, id, scene, s 那壹場, n 第幾步, log 最近幾步 [{ n, by, k, ev, side, npc, ended, nonce }], due 還沒按結束的人剩到幾點, undo, lines }。整份存成壹段 JSON，每個隊員都看得到（裡面沒有祕密）
 // ================================================================
 import { NUM } from "../core/config.js";
 import { aiStep } from "./board_ai.js";
-import { bdAct, bdEnd, bdFollow, bdGet, bdLeave, bdMain } from "./board.js";
+import { bdAct, bdEnd, bdFollow, bdGet, bdLeave, bdMain, bdTile } from "./board.js";
 import { BD_TEXT } from "./board_text.js";
 import { scOpen } from "./scene.js";
 
@@ -44,6 +44,10 @@ export function bpStep(run, who, act, data = {}, now = 0) {
       for (const w of follow) for (const m of bdFollow(s, w, id)) { if (s.mode !== "walk") break; const q = bdAct(s, w, m.id, { k: "walk", x: m.x, y: m.y }); if (q.ok) out.side.push(q.ev); }
     }
     if (s.over) run.due = null; return done();
+  }
+  if (act === "say") { // 固定的短句、指壹格給大家看：不影響這壹場，也不會擋掉別人的復原
+    const i = data.i; if (!Number.isInteger(i) || !BD_TEXT.say[i]) return no(W.none); if (p.said && now - p.said < NUM.cellarBoard.party.sayMs) return no(W.soon); const at = i === BD_TEXT.say.length - 1; if (at && !(bdTile(s, data.x, data.y) !== "#" && Number.isInteger(data.x) && Number.isInteger(data.y))) return no(W.none);
+    p.said = now; out.i = i; if (at) { out.x = data.x; out.y = data.y; } if (data.nonce) out.nonce = String(data.nonce).slice(0, 24); return done();
   }
   if (act === "undo") { if (!run.undo || run.undo.by !== who) return no(W.later); run.s = JSON.parse(run.undo.s); run.undo = null; return done(); }
   run.undo = null;

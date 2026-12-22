@@ -7,7 +7,7 @@
 //  鏡頭固定不轉。壹個方向的影子只有「你」那盞燈（壹盞會投影子的燈）。
 // ================================================================
 import { AmbientLight, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PointLight, Points, PointsMaterial, Scene, SpotLight, Vector3 } from "three";
-import { bdBlocked, bdDanger, bdHigh, bdLit, bdReach, bdTile } from "../../../../shared/cellar/board.js";
+import { bdBlocked, bdDanger, bdHigh, bdLit, bdReach, bdTile, bdTouch } from "../../../../shared/cellar/board.js";
 import { dotTex, easeIn, freeAll, hop, linear, loadImg, makeDecals, makeFaces, planks, plane, seeded, stage, standee, texOf, tileTex } from "./gl_kit.js";
 import { makeWater } from "./board_water.js";
 import { makeFx } from "./board_fx.js";
@@ -26,6 +26,8 @@ const DARK = [0.3, 0.33, 0.52]; // 暗的格子：整格連側面都蓋壹層深
 
 // ---------- 地上的記號（形狀都不壹樣，不靠顏色也分得出來） ----------
 const dot = dark => g => { g.beginPath(); g.arc(64, 64, dark ? 20 : 15, 0, 7); g.lineWidth = dark ? 13 : 7; g.strokeStyle = "#120c0a"; g.stroke(); if (dark) { g.lineWidth = 7; g.strokeStyle = "#fff"; g.stroke(); } else { g.fillStyle = "#fff"; g.fill(); } };
+// 走到這裡就推得到牠：圓點外面加壹圈金色（翊文 12-22：「我什麼粉色還有動作，介面上看不出來」）
+const touch = hot => g => { g.beginPath(); g.arc(64, 64, 34, 0, 7); g.lineWidth = 17; g.strokeStyle = "#120c0a"; g.stroke(); g.lineWidth = 10; g.strokeStyle = "#ffd257"; g.stroke(); g.beginPath(); g.arc(64, 64, 15, 0, 7); g.fillStyle = hot ? "#ff6f58" : "#fff"; g.fill(); g.lineWidth = 4; g.strokeStyle = "#120c0a"; g.stroke(); };
 const risky = g => { g.beginPath(); g.arc(32, 94, 11, 0, 7); g.lineWidth = 6; g.strokeStyle = "#120c0a"; g.stroke(); g.fillStyle = "#fff"; g.fill(); }; // 走得到，但是會被打
 const hatch = (label, red) => g => {
   const c = red ? ["#170202f0", "#e8402c", "#a32a1e"] : ["#0c0319f0", "#8f5fe0", "#5b2f9a"]; // 先墊壹層深的：跟亮地板的明暗才分得開（以前只差 1.01 倍，只靠顏色分）
@@ -130,7 +132,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
       const tell = new Set([...cells.values()].flatMap(o => [...o.by])), only = tell.size > 1 && tell.has(ui.focus) ? ui.focus : null; // 兩隻以上要動手：點了誰就只亮誰的
       cells.forEach((o, k) => { const [x, y] = k.split(",").map(Number), red = o.n > 0 || o.hide; let t = o.hide ? "？" : "−" + (o.n || o.san); const who = s.units.some(v => !v.gone && v.x === x && v.y === y), dim = only && !o.by.has(only); if (who) t = ""; put(x, y, (dim ? "soft" : "hit") + red + t, hatch(t, red), 0.98, 2);
         [[0, -1, 0], [0, 1, 0], [-1, 0, 1], [1, 0, 1]].forEach(([dx, dy, up]) => { const v = cells.get((x + dx) + "," + (y + dy)); if (dim || (v && (v.n > 0 || v.hide) === red)) return; marks.put("rimdark", shade, wx(x) + dx * 0.53, topOf(x, y) + 0.005, wz(y) + dy * 0.53, 1.12, 2, up ? Math.PI / 2 : 0, 0.2); marks.put("rim" + red, edge(red), wx(x) + dx * 0.485, topOf(x, y) + 0.01, wz(y) + dy * 0.485, 1.06, 3, up ? Math.PI / 2 : 0, 0.17); }); }); // 只描整塊的外框：看得出是同壹招打的範圍
-      if (u && !u.moved && !u.down && ui.reach && !ui.aim) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); const hot = cells.has(p.x + "," + p.y); if (hot) put(p.x, p.y, "risky", risky, 0.94, 3); else put(p.x, p.y, "dot" + dark, dot(dark), 0.72, 3); }); marks.fade(id => id.startsWith("dot"), 0.78);
+      if (u && !u.moved && !u.down && ui.reach && !ui.aim) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); const hot = cells.has(p.x + "," + p.y); if (!u.acted && bdTouch(s, u, p.x, p.y)) put(p.x, p.y, "touch" + hot, touch(hot), 0.8, 3); else if (hot) put(p.x, p.y, "risky", risky, 0.94, 3); else put(p.x, p.y, "dot" + dark, dot(dark), 0.72, 3); }); marks.fade(id => id.startsWith("dot"), 0.78);
       marks.fade(id => id.startsWith("soft"), 0.3);
     }
     if (s.mode === "turn") s.units.filter(v => v.side === "us" && (!me || v.owner === me) && !v.gone && !v.down && !v.acted && v !== u).forEach(v => put(v.x, v.y, "todo", ring("#fff3cf", 5), 0.9, 3)); // 還沒做事的：腳下壹圈細亮邊（黑和燈本來就暗，只靠變灰看不出來）

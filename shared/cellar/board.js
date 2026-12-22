@@ -189,6 +189,8 @@ function bdFail(s, i, who, ev, over = "fail") {
 export const bdMain = s => { const l = s.units.filter(u => u.side === "foe" && !u.minion), m = l.filter(u => !u.extra); return m.length ? m : l; };
 function bdSettle(s, ev) { if (s.over || s.settled) return; const m = bdMain(s); if (m.length && m.every(f => f.gone)) { bdFoes(s).filter(f => f.minion).forEach(f => { f.gone = true; }); bdWin(s, bdWay(s, "push"), ev); } }
 
+// 牠走到這壹格，推得到哪壹隻（沒有就 null）：只看站得近不近、高低差，不看會不會撞得動
+export const bdTouch = (s, u, x, y) => (u.kind === "you" ? null : bdFoes(s).find(f => !f.quiet && Math.abs(f.x - x) + Math.abs(f.y - y) === 1 && Math.abs(bdHigh(s, f.x, f.y) - bdHigh(s, x, y)) <= 1) || null);
 // 逛的時候你走，隊友自己跟上：回傳 [{ id, x, y }]，畫面照順序叫 bdAct(…walk)。離你兩格內的不用動；不會自己踩到要撿的東西、不會自己走近很兇的
 export function bdFollow(s, who, lead = "you") {
   const L = bdGet(s, lead), out = []; if (s.mode !== "walk" || !L) return out; const c = bdCopy(s), hot = bdFoes(c).filter(f => f.hot && !f.quiet);

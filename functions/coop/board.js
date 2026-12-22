@@ -112,6 +112,6 @@ export const boardStep = onCall(async req => {
   if (act === "bag") { await changeParty(pid, p => partyBag(p, me.uid, data && data.bag)); return { ok: true }; }
   if (act === "start") return start(me, pid);
   if (act === "again") { await changeParty(pid, p => (p.kind === "board" ? partyBack(p, me.uid) : { ok: false, reason: "這不是地下的隊伍" })); await runRef(pid).remove().catch(() => {}); return { ok: true }; }
-  if (["act", "end", "undo", "tick"].includes(act)) return step(pid, me.uid, act, data);
+  if (["act", "end", "undo", "tick", "say"].includes(act)) return step(pid, me.uid, act, data);
   throw new HttpsError("invalid-argument", "不認得的動作");
 });
