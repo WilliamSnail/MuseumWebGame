@@ -40,7 +40,7 @@ npm test               # 全部檢查，要全過（不含模擬）
 npm run build          # 打包到 dist/，要成功
 npm run version:bump   # 換版本號（version.json）
 npm run ship|local|doc:new  # 省步驟的腳本（子代理也用）：tools/README.md。要重複做的事都要寫腳本；同樣的邏輯有兩份以上就合併成共用的（翊文 11-15）
-npm run asset -- 傘    # 找現成的圖，做新圖前先找
+npm run asset -- 傘    # 找現成的圖，做圖前先找
 npm run code:check      # 程式的規矩（npm test 有包含）
 npm run ui:check        # 畫面版面檢查（要瀏覽器，不在 npm test）：改了畫面，上線前一定要跑；手機 375×740 和電腦 1440×960
 npm run log:index      # 在本機重產日誌索引（不進 git，不要手改）
@@ -127,7 +127,7 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 
 - 改程式碼不要用 `String.prototype.replace(字串, 字串)`（`$$` 會變成 `$`；要換就用 `.replace("a", () => "b")` 或 split/join；npm test 會擋）。改檔時行尾註解只能放在一行最後，不要插在中間（後面的程式會變成註解；npm test 會擋）。
 - 手機寬度另外看。新動畫不用做「減少動態」的版本（設定已拿掉，翊文 11-15）。提醒用的閃爍（發光、脈動、叫你按這裡）閃 3 下就停，不要寫 infinite（npm test 會擋，白名單在 `tools/check/code_rules.cjs`）；無限動畫會讓瀏覽器每秒畫 60 格，手機會熱（11-17）。氣氛動畫可以 infinite，45 秒沒操作會自己停（`web/src/core/rest.js`），但要加進白名單並寫原因。新的 css 前綴、往 html／body 加的 class，先查 `docs/規則/class名單.md`（`npm test` 會檢查）。
-- 腳本要開外部程式（git、npm、gh…）一律用 `tools/dev/child.cjs`，不要直接用 child_process（不然背景跑時 Windows 會一直閃 CMD 視窗，翊文 11-21；npm test 會擋）。
+- 腳本要開外部程式（git、npm、gh…）一律用 `tools/dev/child.cjs`，不要直接用 child_process（不然背景跑時 Windows 會一直閃視窗，翊文 11-21；npm test 會擋）。
 - **加一顆鈕、一個入口也算改畫面**：照 `docs/規則/介面設計原則.md` 第六節第 5 點的流程（看整排、不自己加換行、手機電腦各照整個畫面；動到標題列、頁籤列、共用零件交美術統籌看）。
 - **改了畫面，上線前一定要跑 `npm run ui:check`**（報超出視窗、被切掉的按鈕、擠成直排的字；要登入的畫面會跳過，另外用模擬器看）。出現的是你改到的畫面就修掉；舊畫面本來就有的不用順手修，寫進日誌。（`tools/check/ui_check.cjs`；太慢、要瀏覽器，不在 npm test 和 CI）
 - 新的文字是草稿，Yuga 可以改；Yuga 改過的以 Yuga 的為準。
