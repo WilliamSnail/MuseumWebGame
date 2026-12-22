@@ -147,7 +147,7 @@ export const eventRange = ev => `${ev.from}～${ev.to}`;
 // 加成一句話
 export function eventEffect(ev) {
   const c = (ev && NUM.events[ev.kind]) || {};
-  if (ev && ev.kind === "coopBoost") return `記號對上、猜對、搬回來的靈感 ×${evNum(c.mult || 1)}，當天多 ${c.extraTurns || 0} 趟有獎勵`;
+  if (ev && ev.kind === "coopBoost") return NUM.ui.crate ? `找朋友壹起下去，多拿的靈感 ×${evNum(c.mult || 1)}` : `記號對上、猜對、搬回來的靈感 ×${evNum(c.mult || 1)}，當天多 ${c.extraTurns || 0} 趟有獎勵`;
   if (ev && ev.kind === "trialBoost") return `試煉房間過關的技能成長 ×${evNum(c.mult || 1)}`;
   if (ev && ev.kind === "casinoBoost") return `賭場多 ${c.extraPacks || 1} 包免費大禮包（籌碼不是錢）`;
   if (ev && ev.kind === "cellarChips") return cellarChipsText();
@@ -165,7 +165,7 @@ export const eventNoticeText = ev => `限時活動開跑：${ev.title}。${event
 export function eventBoostText(boost) {
   if (!boost) return "";
   const m = evNum(boost.mult || 1);
-  if (boost.kind === "coopBoost") return `記號對上、猜對、搬回來的靈感 ×${m}${eventExtraTurns(boost) ? `，今天多 ${eventExtraTurns(boost)} 趟有獎勵` : ""}`;
+  if (boost.kind === "coopBoost") return NUM.ui.crate ? `找朋友壹起下去，多拿的靈感 ×${m}` : `記號對上、猜對、搬回來的靈感 ×${m}${eventExtraTurns(boost) ? `，今天多 ${eventExtraTurns(boost)} 趟有獎勵` : ""}`;
   if (boost.kind === "trialBoost") return `試煉房間過關的技能成長 ×${m}`;
   if (boost.kind === "casinoBoost") return `賭場多 ${NUM.events.casinoBoost.extraPacks} 包免費大禮包`;
   if (boost.kind === "cellarChips") return cellarChipsText();

@@ -155,3 +155,11 @@ body[data-screen="crate"] .inv-note, body[data-screen="crate"] .inv-out { displa
 /* 進到這裡整頁不捲：不然電腦右邊會留壹條捲軸的縫 */
 html:has(body[data-screen="crate"]) { overflow: hidden; scrollbar-gutter: auto; }
 body[data-screen="crate"] { overflow: hidden; }
+/* ---------- 結果卡：這次拿到的（第五步，12-22） ---------- */
+.crate-got { margin: 12px 0 2px; padding: 10px 0 0; border-top: 1px dashed #a9824c; text-align: left; }
+.crate-res:has(.crate-got) { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); } .crate-res:has(.crate-got) .crate-res-pic { flex: 0 1 218px; min-height: 128px; } .crate-res:has(.crate-got) h2, .crate-res:has(.crate-got) .crate-res-btns { flex: none; } .crate-res:has(.crate-got) .crate-card { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 16px; }
+ .crate-got h3 { margin: 0 0 6px; font-size: var(--type-small); font-weight: 700; color: #7a4d1c; text-align: center; }
+.crate-got-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .crate-got-r { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 3px 10px; border-radius: 6px; background: #fff6dfb3; border: 1px solid #d8b987; color: #3a220e; }
+.crate-got-i, .crate-got-r .crate-ico { flex: none; width: 30px; height: 30px; } .crate-got-i.medal { background: url(/cellar_board/got.webp) 0 0 / 900% 100% no-repeat; } .crate-got-t { flex: 1; min-width: 0; line-height: 1.25; } .crate-got-t b { font-weight: 700; font-size: var(--type-body); } .crate-got-t small { display: block; font-size: var(--type-tiny); color: #6b4a26; }
+.r-cold .crate-got-r { background: #eef1f2b3; border-color: #aab4bd; color: #232a33; } .r-cold .crate-got h3, .r-cold .crate-got-t small, .r-cold .crate-card .crate-got-0 { color: #46525f; } .r-cold .crate-got-r.bad { background: #ecd9d6cc; border-color: #b98e88; } img.crate-got-i { object-fit: contain; }
+.crate-got-r strong { flex: none; font-size: var(--type-body); color: #7a4400; font-variant-numeric: tabular-nums; } .crate-got-r.bad { background: #f6dcd3b3; border-color: #cf9a89; } .crate-got-r.bad strong { color: #8c2620; } .crate-got-r.k-chips { background: #dceff3b3; border-color: #8fb9c4; } .crate-card .crate-got-0 { margin: 4px 0; font-size: var(--type-small); color: #6b4a26; text-align: center; }

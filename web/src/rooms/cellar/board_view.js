@@ -20,7 +20,7 @@ const LOOK = {
   2: { own: 2, top: 0.8, back: 0.7, tone: [0.76, 0.79, 0.85], lamp: "#e4ecff", sky: "#8f9dc0" }, // own：這層有自己的壹套圖（tools/assets/cellar_layers.py）
   3: { own: 3, n: 2, top: 1, tone: [1.05, 1, 0.95], lamp: "#ffd98a", sky: "#8f8f88" }, // n：地板圖是幾格乘幾格
   4: { own: 4, top: 0.9, back: 1.25, tone: [1.1, 1.08, 1], lamp: "#ffc25a", sky: "#9a8a72" },
-  5: { own: 5, top: 0.56, back: 0.72, tone: [0.45, 0.442, 0.435], lamp: "#ffffff", sky: "#c8c4d0" },
+  5: { floor: "map-b5", wall: "/cellar_fight/map-b5.webp", top: 0.4, tone: [0.5, 0.485, 0.475], lamp: "#ffffff", sky: "#c8c4d0" },
 };
 const picTex = (im, w, h) => (im ? texOf(canvasOf(w, h, g => g.drawImage(im, 0, 0, w, h))) : null);
 const DARK = [0.3, 0.33, 0.52]; // 暗的格子：整格連側面都蓋壹層深藍
@@ -47,7 +47,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60), world = new Group(), props = new Group(), pieces = new Map(), marks = makeDecals(W * H * 2), now = makeDecals(W * H); scene.add(world, props, marks.group, now.group);
   const wx = x => x - (W - 1) / 2, wz = y => y - (H - 1) / 2, topOf = (x, y) => bdHigh(s, x, y) * LV - (bdTile(s, x, y) === "~" ? DIP : 0), spot = (x, y, dy = 0) => new Vector3(wx(x), topOf(x, y) + dy, wz(y));
   const wallTop = y => (y === 0 ? WALL : LOW); // 最後面那排是真的牆
-  const own = k => (look.own ? loadImg(`/cellar_board/layer-${look.own}-${k}.webp`) : null), cloth = look.own === 2 || look.own === 5, [imBack, imBlock, imTop, imCloth, imHang] = await Promise.all([own("back"), own("block"), own("top"), cloth ? loadImg("/cellar_board/sheet-top.webp") : null, cloth ? loadImg("/cellar_board/sheet-hang.webp") : null]);
+  const own = k => (look.own ? loadImg(`/cellar_board/layer-${look.own}-${k}.webp`) : null), cloth = look.own === 2, [imBack, imBlock, imTop, imCloth, imHang] = await Promise.all([own("back"), own("block"), own("top"), cloth ? loadImg("/cellar_board/sheet-top.webp") : null, cloth ? loadImg("/cellar_board/sheet-hang.webp") : null]);
   const [imFloor, imWall, imLamp, imNight] = await Promise.all([own("floor") || loadImg(`/cellar_fight/${look.floor}.webp`), look.wall ? loadImg(look.wall) : null, loadImg("/cellar/lantern.webp"), loadImg("/cellar_board/prop-nightlight.webp")]), [imSide, imFrame] = await Promise.all([own("side") || loadImg("/cellar_board/crate-side.webp"), loadImg("/cellar_board/frame-wood.webp")]);
 
   // ---------- 燈 ----------

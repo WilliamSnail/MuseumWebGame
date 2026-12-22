@@ -1,4 +1,4 @@
-# 地下五層的地板、牆、矮牆、台階側面（B2～B5）。從舊的房間圖 cellar_fight/stage-b*.webp 切，其他用程式畫。
+# 地下 B2～B4 的地板、牆、矮牆、台階側面，加上這三層的擺設。從舊的房間圖 cellar_fight/stage-b*.webp 切，其他用程式畫。
 # 用法：python -I tools/assets/cellar_layers.py [輸出資料夾，預設 web/public/cellar_board] [只做哪層，例：3]
 #   layer-<層>-floor  地板，可以無縫接（B3 是 2×2 格，其他 3×3 格）
 #   layer-<層>-back   最後面整面牆。照畫面上看到的比例畫（寬 7：高 1），不是 3D 裡的比例，不然會被鏡頭壓扁
@@ -48,10 +48,6 @@ def paper(d, cx, cy, w, h, t, r, fill=(196, 176, 134), ink=(58, 42, 28), row=(12
     if drop: d.polygon([q(-w / 2 + 7, -h / 2 + 9), q(w / 2 + 7, -h / 2 + 9), q(w / 2 + 7, h / 2 + 9), q(-w / 2 + 7, h / 2 + 9)], fill=(38, 34, 28))
     P = [q(-w / 2, -h / 2), q(w / 2, -h / 2), q(w / 2, h / 2), q(-w / 2, h / 2)]; d.polygon(P, fill=fill); d.line(P + [P[0]], fill=ink, width=5, joint="curve")
     for i in range(6): y = -h / 2 + h * (.16 + i * .13); d.line((*q(-w * .36, y), *q(w * (.36 if i < 5 else .05) - r.uniform(0, .1) * w, y)), fill=row, width=5)
-def white(im):  # 白色的實物：顏色拿掉，只留淡淡的明暗
-    g = A(im.convert("L")); g = N.gaussian_filter(g, 3.4); lo, hi = np.percentile(g, 6), np.percentile(g, 94); t = np.clip((g - lo) / (hi - lo + 1), 0, 1) ** .8
-    return (np.array([128, 126, 136]) * (1 - t[..., None]) + np.array([222, 218, 211]) * t[..., None])
-
 # ---------- B2 雕像廳：冷灰石板 ----------
 def b2():
     S = 1536; c = 512; R = []
@@ -129,16 +125,7 @@ def b4():
     for y in range(0, 512, 128): a[y:y + 8] *= .3; a[y + 8:y + 14] *= 1.3; a[y + 116:y + 128] *= .6
     a[300:] *= [.62, .72, .72]; a[290:300] *= .5; a[:14] *= 1.35; im = I(a); d = ImageDraw.Draw(im); [d.ellipse((x - 7, y - 7, x + 7, y + 7), fill=(40, 32, 26)) for x in (50, 462) for y in (66, 194, 322, 450)]; save(wobble(im, 3, 30, 6).resize((256, 256), L), "layer-4-side")
 
-# ---------- B5 白色房間：全白，什麼都沒有，只靠影子看出形狀 ----------
-def b5():
-    save(I(flat(512, 512, (228, 224, 214)) * (1 + .045 * stain(512, 512, 100))[..., None]), "layer-5-floor")
-    W, H = 1400, 200; y = np.linspace(0, 1, H)[:, None]; x = np.abs(np.linspace(-1, 1, W))[None]; k = (.86 + .14 * np.clip(y * 1.6, 0, 1)) * (1 - .12 * np.clip(x * 6 - 5, 0, 1)) * (1 - .22 * np.clip(y * 14 - 13, 0, 1))
-    save(I(flat(W, H, (226, 222, 212)) * (k * (1 + .035 * stain(W, H, 5)))[..., None]), "layer-5-back", 80)
-    y = np.linspace(0, 1, 108)[:, None] * np.ones((1, 256)); save(I(flat(256, 108, (222, 218, 210)) * ((1.06 - .26 * y) * (1 + .03 * stain(256, 108, 7)))[..., None]), "layer-5-block", 88)
-    save(I(flat(256, 256, (214, 210, 203)) * (1 + .04 * stain(256, 256, 7))[..., None]), "layer-5-top")
-    y = np.linspace(0, 1, 256)[:, None] * np.ones((1, 256)); save(I(flat(256, 256, (206, 202, 196)) * ((1.05 - .3 * y) * (1 + .03 * stain(256, 256, 17)))[..., None]), "layer-5-side")
-
-# ---------- 白布（B2、B5 躲進去的格子）：上面一塊、前面垂一片 ----------
+# ---------- 白布（B2 躲進去的格子）：上面一塊、前面垂一片 ----------
 def cloth():
     n = 512; y, x = np.mgrid[0:n, 0:n] / n; w = noise(n, n, 70, 70, 31) * .5
     f = np.sin((x * 3.1 + y * 1.7 + w * 1.3) * 6.28) * .5 + np.sin((x * 1.3 - y * 2.6 + w * 1.8) * 6.28) * .5; s = np.clip(np.gradient(f, axis=1) * 22 + np.gradient(f, axis=0) * 12, -1, 1)
@@ -162,9 +149,6 @@ def put(im, name):
 def props():
     for k in ("frame-oval", "frame-wide", "frame-tall", "cabinet", "archive-box", "binders", "carton", "carpet-roll"):
         im = cut(k); v = A(im); v[..., :3] *= 1.3; put(I(v), k)
-    for k in ("chair", "umbrella", "hat-stand", "frame-tall"):  # B5：同一樣東西，白色的
-        im = Image.open(os.path.join(ROOT, "cellar_board", f"prop-{k}.webp")).convert("RGBA"); im = im.resize((im.width * 3, im.height * 3), L); al = im.getchannel("A"); bg = Image.new("RGB", im.size, (170, 160, 150)); bg.paste(im, (0, 0), al)
-        put(Image.fromarray(np.dstack([white(bg), A(al)]).astype("uint8")), "white-" + k)
 
-for n, f in ((2, b2), (3, b3), (4, b4), (5, b5), ("cloth", cloth), ("props", props)):
+for n, f in ((2, b2), (3, b3), (4, b4), ("cloth", cloth), ("props", props)):
     if not ONLY or ONLY == str(n): f()

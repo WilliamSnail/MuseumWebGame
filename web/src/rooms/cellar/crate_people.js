@@ -15,7 +15,7 @@ import { P, itemHTML, setChips } from "../../core/ui_core.js";
 import { UI, h, note, snd } from "../../core/ui_dom.js";
 import { sendInvite } from "../../panels/ui_party.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
-import { npcBust } from "./npc_bust.js";
+import { npcBust, npcShort } from "./npc_bust.js";
 
 export const SEATS = 4, TINT = ["#ffd257", "#7cc4ff", "#ff9ecb", "#b6e06a"]; // 每個人壹種顏色：木箱上的名字、場上腳下的圈、隊員列都壹樣。自己永遠是第壹個（金色），從每個人自己的角度看
 const ROLE = { carry: "會幫忙推", lead: "會先看懂牠", calm: "會扶人、安撫" }, may = p => (p >= 75 ? "多半會答應" : p >= 50 ? "可能會答應" : "不太想去");
@@ -34,6 +34,7 @@ export function makePeople(o) {
     offs.push(NET.watch(`parties/${id}`, v => {
       const p = v ? fixParty(v) : null, was = party && party.phase; if (!p || !p.members[me()]) { const out = was === "running"; if (party) note(out ? "你離線太久，隊伍先走了。" : "隊伍解散了。", out ? "bad" : undefined); drop(); change(); if (out && !dead && o.onOut) o.onOut(); return; } // 走到一半被移出：場景要收掉，不然還以為自己在裡面
       party = p; if (p.phase === "running") listen(); if (p.phase === "lobby" && was === "done") stopRun(); change();
+      if (p.phase === "done" && !was && o.onLate) NET.read(`boardRun/${id}`).then(v => { if (!dead && pid === id && v && v.j) o.onLate(JSON.parse(v.j)); }).catch(() => {}); // 回來的時候已經走完了：該拿的補給他
     }));
   }
   function stopRun() { if (runOff) runOff(); runOff = null; run = null; heard.clear(); wantRun = false; }
@@ -69,7 +70,7 @@ export function makePeople(o) {
   // host：按下去打開「找誰壹起下去」；沒有 host（已經在那壹頁）就只是看的
   function seats(host) {
     const l = people(), ask = pending().slice(0, SEATS - l.length), tag = host ? "button" : "span", go = label => (host ? { type: "button", "aria-label": label, onClick: () => sheet(host) } : {});
-    return l.map(x => { const st = stateOf(x), on = x.npc || x.ready || (x.me && !ready()) || x.lead; return seat(tag, "crate-who" + (on ? " ready" : " wait"), Object.assign(go(`${x.me ? "你" : x.name}，${st}`), { style: { "--who": x.tint } }), face(x), x.me ? "你" : x.name, st); })
+    return l.map(x => { const st = stateOf(x), on = x.npc || x.ready || (x.me && !ready()) || x.lead; return seat(tag, "crate-who" + (on ? " ready" : " wait"), Object.assign(go(`${x.me ? "你" : x.name}，${st}`), { style: { "--who": x.tint } }), face(x), x.me ? "你" : x.npc ? npcShort(x.name) : x.name, st); })
       .concat(ask.map(x => seat(tag, "wait ask", go(`${x.name}，邀請中`), npcBust(null, x.name), x.name, "邀請中")), Array.from({ length: SEATS - l.length - ask.length }, () => seat(tag, "crate-ask empty", go("找人壹起下去"), h("img", { class: "crate-lamp", src: "/cellar/lantern.webp", alt: "" }), host ? "找人" : "空的", "")));
   }
   const row = (host, key) => { myKey = key || ""; return h("div", { class: "crate-seats", role: "group", "aria-label": "壹起下去的人" }, seats(host)); };

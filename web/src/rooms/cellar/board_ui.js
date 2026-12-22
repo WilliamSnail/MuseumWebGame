@@ -8,24 +8,27 @@
 // ================================================================
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { bdAct, bdCopy, bdDanger, bdDist, bdEnd, bdFlank, bdFoes, bdFollow, bdGet, bdHigh, bdItems, bdLeave, bdLit, bdMain, bdOptions, bdReach, bdTension, bdThing, bdTile, bdTouch, bdUs } from "../../../../shared/cellar/board.js";
-import { crewCall, crewUnit } from "../../../../shared/cellar/crew.js";
+import { crewCall, crewBoost, crewUnit } from "../../../../shared/cellar/crew.js";
 import { scOpen } from "../../../../shared/cellar/scene.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { describePepe, nowMs } from "../../../../shared/core/logic.js";
 import { bpLine } from "../../../../shared/cellar/board_party.js";
 import { setCellarSnd } from "../../core/ui_core.js";
 import { h, snd, sndFile } from "../../core/ui_dom.js";
+import { npcShort } from "./npc_bust.js";
 import { makeArt } from "./board_art.js";
 import { flatStage, makeFlatView } from "./board_flat.js";
 import { stage, webglOk } from "./gl_kit.js";
 import { makeBoardView } from "./board_view.js";
 import { crateIcon, hitIcon, itemIcon } from "./board_icons.js";
+import { crateMine } from "../../../../shared/cellar/pay.js";
+import { gotView } from "./crate_got.js";
 
 const X = BD_TEXT, WAIT_MS = 9000, fill = (t, o) => Object.entries(o).reduce((a, [k, v]) => a.split("{" + k + "}").join(String(v)), t);
 const SFX = { push: () => snd("crack"), shove: () => sndFile("bench-thud", 0.5), hit: null, ouch: () => snd("hurt"), wet: () => sndFile("water-splash", 0.45), fall: () => sndFile("bench-thud", 0.6), calm: () => snd("hug"), down: () => snd("defeat"), up: () => snd("sanUp"), see: () => sndFile("skill-reveal", 0.4), hush: () => snd("shimmer"), cheer: () => sndFile("war-drums-hit", 0.35), block: () => snd("block"), san: () => snd("sanDrop"), swing: () => snd("whoosh"), spawn: () => snd("puff"), got: () => snd("sparkle"), give: () => snd("flip"), stamp: () => snd("stamp"), dice: () => snd("dice"), item: () => snd("flip"), cocoa: () => snd("sanUp"), lampOn: () => snd("shimmer"), ok: () => snd("sanOk"), no: () => snd("sanBad"), step: () => snd("click"), wade: () => sndFile("water-splash", 0.16) };
 
 export async function openCrateBoard(host, o) {
-  const net = o.net || null, ME = net ? net.me : "me", clone = x => JSON.parse(JSON.stringify(x)), items = {}, crew = net ? [] : o.crew.map((it, i) => { const id = "p" + (i + 1); items[id] = it; return Object.assign(crewUnit(it), { id, owner: ME, name: it.name || "" }); });
+  const net = o.net || null, ME = net ? net.me : "me", clone = x => JSON.parse(JSON.stringify(x)), items = {}, crew = net ? [] : o.crew.map((it, i) => { const id = "p" + (i + 1); items[id] = it; return Object.assign(crewUnit(it), { id, owner: ME, name: it.name || "" }); }); crewBoost(crew, o.power || 0);
   let s = net ? clone(net.run.s) : scOpen(o.scene, { players: [{ id: ME, name: "", san: o.san, skills: o.skills || {}, bag: o.bag || [] }], crew, seed: o.seed }); if (net) s.units.filter(u => u.kind === "pepe").forEach(u => { items[u.id] = { kind: "pepe", key: u.key, pick: u.look, name: describePepe(u.look).title, label: u.nm || "" }; });
   const YOU = (s.units.find(u => u.kind === "you" && u.owner === ME) || {}).id || "you", pl = () => s.players.find(p => p.id === ME) || s.players[0], own = () => bdUs(s).filter(u => u.owner === ME), crowd = net ? net.people() : [], personOf = id => crowd.find(x => x.id === id) || {};
   let sel = YOU, focus = null, undo = [], busy = true, dead = false, preview = null, tense = 0, sure = 0, lastTip = "", teach = "", tray = false, aim = null; // tray：六格換成帶的道具；aim：選了道具、等你點要給誰或丟哪裡 { item, tos, cells }　teach：第壹次遇到的記號，寫在隊員下面那壹行，做下壹件事才換掉
@@ -72,9 +75,14 @@ export async function openCrateBoard(host, o) {
       bdFoes(s).filter(f => f.intent && !f.quiet).forEach(f => { const it = f.intent, hide = bdDanger(s).some(d => d.by === f.id && d.n == null); out.push([!it.cells ? "＋1" : hide ? "？" : it.n ? `−${it.n}` : `理智 −${it.san}`, f.x, f.y, "next" + (it.cells && !it.n && !hide ? " san" : ""), f.big ? 1.78 : 1.12]); }); // 牠頭上：下壹招多重
       own().forEach(u => { const w = threat(u); if (w.hit) out.push([w.q ? "？" : "−" + w.n, u.x, u.y, "warn", 1.0]); else if (w.san) out.push(["理智 −" + w.san, u.x, u.y, "warn san", 1.0]); });
     }
-    if (net && !s.over) bdUs(s).filter(u => u.kind === "you" && u.owner !== ME).forEach(u => out.push([personOf(u.owner).name || "", u.x, u.y, "who", 1.02, personOf(u.owner).tint]));
+    if (net && !s.over) bdUs(s).filter(u => u.kind === "you" && u.owner !== ME).forEach(u => out.push([tight(personOf(u.owner)), u.x, u.y, "who", 1.02, personOf(u.owner).tint]));
     $.labels.replaceChildren(...out.map(([t, x, y, cls, up, color]) => { const [px, py] = view.at(x, y, up), e = h("span", { class: "crate-label " + cls }, t); if (color) e.style.setProperty("--who", color); e.dataset.x = px - r.left + (/warn/.test(cls) ? (view.at(1, 0)[0] - view.at(0, 0)[0]) * 0.42 : 0); e.style.top = Math.max(26, py - r.top) + "px"; return e; }));
-    for (const e of $.labels.children) { const w = e.offsetWidth / 2 + 4; e.style.left = Math.max(w, Math.min(r.width - w, +e.dataset.x)) + "px"; }
+    const seat = []; // 隊友的名牌疊到別張就往上讓
+    for (const e of $.labels.children) {
+      const w = e.offsetWidth / 2 + 4, x = Math.max(w, Math.min(r.width - w, +e.dataset.x)), hh = e.offsetHeight; let y = parseFloat(e.style.top); e.style.left = x + "px";
+      if (e.classList.contains("who")) { for (let i = 0, hit; i < 6 && (hit = seat.find(q => Math.abs(q.x - x) < q.w + w - 6 && y > q.y - q.h && y - hh < q.y)); i++) y = hit.y - hit.h - 1; e.style.top = Math.max(26, y) + "px"; }
+      seat.push({ x, y, w, h: hh });
+    }
   }
 
   // 這隻現在站的地方有什麼危險：會被打幾格、會掉幾點理智、是不是暗處
@@ -114,11 +122,12 @@ export async function openCrateBoard(host, o) {
     if (asking() && left && !busy && !s.over) return; // 正在問「再按壹次就結束」：倒數每半秒重畫，不要把它洗掉
     $.end.disabled = busy || !!s.over; $.end.className = "crate-end" + (left ? "" : " ready"); const bump = turn && !left && !s.over ? own().find(x => !x.down && x.acted && !x.bumped && bdOptions(s, ME, x.id).some(q => q.ok && q.k === "shove")) : null; const inHit = turn ? own().filter(x => threat(x).hit).length : 0; $.end.replaceChildren(X.ui.end, h("small", { class: inHit ? "hot" : "" }, [!left ? (bump ? fill(X.ui.bump, { t: nameOf(bump) }) : X.ui.all) : left <= 2 ? fill(X.ui.who, { t: wait.map(nameOf).join("、") }) : fill(X.ui.left, { n: left }), inHit ? fill(X.ui.danger, { n: inHit }) : "", net && top.due ? fill(X.ui.hurry, { n: Math.max(0, Math.ceil((top.due - nowMs()) / 1000)) }) : ""].filter(Boolean).join("・")));
   }
+  const tight = x => (x.npc && crowd.length > 3 ? npcShort(x.name) : x.name || ""); // 滿四個人時旅客用短名，不然三張牌放不下
   // 別人現在怎樣：做完了、還有幾個沒動、上去了
   function mateChip(x) {
     const p = s.players.find(q => q.id === x.id), l = bdUs(s).filter(u => u.owner === x.id), n = l.filter(u => !u.down && !u.acted).length, down = l.some(u => u.down);
-    const st = !p || p.away || !l.length ? X.ui.gone : s.mode !== "turn" ? (x.npc ? X.ui.along : X.ui.roam) : p.done ? X.ui.fin : x.npc ? (crowd.length > 3 ? X.ui.after2 : X.ui.after) : fill(X.ui.rest, { n });
-    return h("span", { class: "crate-matec" + (p && p.done ? " fin" : "") + (down ? " hurt" : ""), style: { "--who": x.tint } }, h("b", null, x.name), h("small", null, down ? X.ui.squat : st));
+    const st = !p || p.away || !l.length ? X.ui.gone : s.mode !== "turn" ? (x.npc ? (crowd.length > 3 ? X.ui.along2 : X.ui.along) : X.ui.roam) : p.done ? X.ui.fin : x.npc ? (crowd.length > 3 ? X.ui.after2 : X.ui.after) : fill(crowd.length > 3 ? X.ui.rest2 : X.ui.rest, { n });
+    return h("span", { class: "crate-matec" + (p && p.done ? " fin" : "") + (down ? " hurt" : ""), style: { "--who": x.tint } }, h("b", null, tight(x)), h("small", null, down ? X.ui.squat : st));
   }
   const noteOf = (u, x) => {
     const N = X.note, t = x.to ? bdGet(s, x.to) : null; if (x.info) return { say: TRAIT(u) }; if (!x.ok) return { say: x.why };
@@ -233,7 +242,7 @@ export async function openCrateBoard(host, o) {
     if (e.key === "Tab" && !e.shiftKey && !e.target.closest(".crate-top")) { e.preventDefault(); const l = own().filter(x => !x.down), k = l.findIndex(x => x.id === sel); sel = l[(k + 1) % l.length].id; refresh(); } else if (n >= 1 && n <= 6) { const b = $.acts.children[n - 1]; if (b && b.click) b.click(); } else if (e.key === "z" || e.key === "Z") back(); else if (e.key === "Enter" && e.target.tagName !== "BUTTON") endTurn(); else if (e.key === "Escape") { focus = null; tray = false; aim = null; say(""); refresh(); }
   }
   let gone = 0; // 打到壹半按「上去」：再按壹次才真的走（測試 12-22：誤觸就整場沒了）
-  const leave = () => { if (busy) { lastTip = X.ui.wait; draw(); lastTip = ""; return; } if ((s.mode === "turn" || net) && !s.over && Date.now() - gone > 3000) { gone = Date.now(); snd("error"); lastTip = X.ui.sureUp; $.back.classList.add("sure"); draw(); lastTip = ""; setTimeout(() => { if (!dead) { $.back.classList.remove("sure"); if (!busy) draw(); } }, 3000); return; } if (net) { const on = !s.over; close(); if (on) net.leave(); o.onEnd(res({ over: "left" }), "crate"); return; } if (!s.over) bdLeave(s, ME); finish(true); };
+  const leave = () => { if (busy) { lastTip = X.ui.wait; draw(); lastTip = ""; return; } if ((s.mode === "turn" || net) && !s.over && Date.now() - gone > 3000) { gone = Date.now(); snd("error"); lastTip = X.ui.sureUp; $.back.classList.add("sure"); draw(); lastTip = ""; setTimeout(() => { if (!dead) { $.back.classList.remove("sure"); if (!busy) draw(); } }, 3000); return; } if (net) { const on = !s.over; settle("left"); close(); if (on) net.leave(); o.onEnd(res({ over: "left", got }), "crate"); return; } if (!s.over) bdLeave(s, ME); finish(true); };
 
   // ---------- 結果 ----------
   let shown = false;
@@ -242,19 +251,23 @@ export async function openCrateBoard(host, o) {
     const l = s.units.filter(u => u.side === "us" && u.kind === "pepe"), who = l.map(u => h("span", { class: u.down ? "low" : "" }, h("b", { html: art.svg(u.id) })));
     return h("div", { class: "crate-res-pic" + (s.over === "zero" ? " out" : ""), "aria-hidden": "true" }, h("i"), good ? null : [h("i"), h("i")], h("div", { class: "crate-res-who" }, good ? h("span", null, h("b", null, h("img", { src: "/cellar/lantern.webp", alt: "" }))) : null, who), good ? null : h("span", { class: "crate-res-lamp" }));
   }
+  // 結算只做壹次：算出來的寫在結果卡上，演出（扣理智、解鎖）等回到地面再做（crate_ui.js 的 onEnd）
+  let got = null;
+  const settle = over => { if (!got && o.settle) got = o.settle(Object.assign(crateMine(s, ME), { over })); return got; };
   function finish(left) {
     if (shown) return; shown = true;
-    const w = s.way != null ? o.scene.ways[s.way] : null, win = s.over === "win", good = win || !!s.settled, hurt = own().filter(u => u.kind === "pepe" && u.down).map(nameOf); if (left && s.over === "left" && !s.settled) { close(); o.onEnd(res({ over: "left" }), "crate"); return; }
+    const w = s.way != null ? o.scene.ways[s.way] : null, win = s.over === "win", good = win || !!s.settled, hurt = own().filter(u => u.kind === "pepe" && u.down).map(nameOf); if (left && s.over === "left" && !s.settled) { settle("left"); close(); o.onEnd(res({ over: "left", got }), "crate"); return; }
+    settle(s.over);
     const title = win ? "牠安靜了" : s.over === "zero" ? "燈滅了" : s.over === "left" ? "你先上去了" : s.over === "away" ? "牠退到燈照不到的地方" : "你們先回到樓梯口", text = win || s.settled ? (w && w.ok) || o.scene.end : (w && (w.follow || w.no)) || "明天再來看看。";
     if (win) snd("fanfare"); setCellarSnd({ floor: o.scene.floor || 1, mode: "rest" }, "room");
-    $.card.replaceChildren(h("div", { class: "crate-res", style: { "--n": s.units.filter(u => u.side === "us" && u.kind === "pepe").length }, role: "dialog", tabindex: "-1", "aria-modal": "true", "aria-label": title }, resPic(good), h("h2", { class: "crate-plate" }, title), h("div", { class: "crate-card" }, h("p", null, text), win && o.scene.end && text !== o.scene.end ? h("p", null, o.scene.end) : null, hurt.length ? h("p", { class: "crate-card-s" }, hurt.join("、") + "蹲著不動，要休息壹下。") : null, pl().rested ? h("p", { class: "crate-card-s" }, fill(X.ui.rested, { n: pl().rested })) : null, net ? crowd.filter(x => x.npc && bpLine(top, x.id, win ? "win" : "lose")).slice(0, 1).map(x => h("p", { class: "crate-card-s" }, `${x.name}：「${bpLine(top, x.id, win ? "win" : "lose")}」`)) : null, o.trial ? h("p", { class: "crate-card-s" }, "這是試玩，不會動到你的存檔。") : null), h("div", { class: "crate-res-btns" }, net ? null : h("button", { type: "button", class: "crate-res-again", onClick: () => { close(); o.onEnd(res({ over: s.over }), "again"); } }, "再來壹次"),
-      h("button", { type: "button", class: "crate-go", onClick: () => { close(); o.onEnd(res({ over: s.over, how: s.how, way: s.way, marks: s.marks, san: pl().san }), "crate"); } }, "回到地面")))); $.card.className = "crate-veil " + (good ? "r-win" : "r-cold"); $.card.hidden = false; $.card.firstChild.focus(); // 焦點放卡片，不放金鈕：連按 Enter 結束回合的人才不會把結果跳過去
+    $.card.replaceChildren(h("div", { class: "crate-res", style: { "--n": s.units.filter(u => u.side === "us" && u.kind === "pepe").length }, role: "dialog", tabindex: "-1", "aria-modal": "true", "aria-label": title }, resPic(good), h("h2", { class: "crate-plate" }, title), h("div", { class: "crate-card" }, h("p", null, text), win && o.scene.end && text !== o.scene.end ? h("p", null, o.scene.end) : null, got ? gotView(got.lines, { trial: o.trial, chips: got.chips, win: got.g.win }) : null, hurt.length ? h("p", { class: "crate-card-s" }, hurt.join("、") + "蹲著不動，要休息壹下。") : null, pl().rested ? h("p", { class: "crate-card-s" }, fill(X.ui.rested, { n: pl().rested })) : null, net ? crowd.filter(x => x.npc && bpLine(top, x.id, win ? "win" : "lose")).slice(0, 1).map(x => h("p", { class: "crate-card-s" }, `${x.name}：「${bpLine(top, x.id, win ? "win" : "lose")}」`)) : null, o.trial ? h("p", { class: "crate-card-s" }, "這是試玩，不會動到你的存檔。") : null), h("div", { class: "crate-res-btns" }, net ? null : h("button", { type: "button", class: "crate-res-again", onClick: () => { close(); o.onEnd(res({ over: s.over, got }), "again"); } }, "再來壹次"),
+      h("button", { type: "button", class: "crate-go", onClick: () => { close(); o.onEnd(res({ over: s.over, how: s.how, way: s.way, marks: s.marks, san: pl().san, got }), "crate"); } }, "回到地面")))); $.card.className = "crate-veil " + (good ? "r-win" : "r-cold"); $.card.hidden = false; $.card.firstChild.focus(); // 焦點放卡片，不放金鈕：連按 Enter 結束回合的人才不會把結果跳過去
   }
   function close() { if (dead) return; dead = true; if (offNet) offNet(); clearInterval(clock); ro.disconnect(); st.stopJobs(); st.onLost = null; clearTimeout(bannerT); document.removeEventListener("keydown", key); st.canvas.removeEventListener("click", tap); view.free(); st.canvas.remove(); }
 
   st.canvas.addEventListener("click", tap); document.addEventListener("keydown", key); st.onLost = () => { if (!dead) { close(); o.onEnd({ over: "lost" }, "lost"); } };
   if (net) { drawTalk(); offNet = net.on(take); clock = setInterval(beat, 500); }
-  view.sync({ lead: YOU, sel, focus }); fit(); draw(); await view.arrive(); busy = false; if (dead) return { close }; refresh(); say(o.scene.open); if (net) { const x = crowd.find(y => y.npc && bpLine(top, y.id, "enter")); if (x) setTimeout(() => { if (!dead && s.mode === "walk") say(bpLine(top, x.id, "enter"), x.name); }, 4200); if (q.length) pump(); else if (s.over) finish(); }
+  view.sync({ lead: YOU, sel, focus }); fit(); draw(); await view.arrive(); busy = false; if (dead) return { close }; refresh(); say([o.scene.open, o.recall].filter(Boolean).join("　")); /* recall：以前做過的事留下的樣子（scSee） */ if (net) { const x = crowd.find(y => y.npc && bpLine(top, y.id, "enter")); if (x) setTimeout(() => { if (!dead && s.mode === "walk") say(bpLine(top, x.id, "enter"), x.name); }, 4200); if (q.length) pump(); else if (s.over) finish(); }
   if (import.meta.env.DEV) window.__board = { get s() { return s; }, set s(v) { s = v; refresh(); }, view, st, act, endTurn, tap: (x, y, dy = 0) => { const [cx, cy] = view.at(x, y, dy); st.canvas.dispatchEvent(new MouseEvent("click", { clientX: cx, clientY: cy, bubbles: true })); }, get busy() { return busy; }, refresh, finish, pick: id => { sel = id; refresh(); } };
   return { close };
 }

@@ -23,6 +23,7 @@ import { ADDONS, FRIEND_ACTIONS, P, PANELS, SAVE, setCellarSnd, ask, checkEnding
 import { overlay } from "../panels/ui_board.js";
 import { eventBoostText } from "../../../shared/story/events.js";
 import { eventTagNode, liveEvent } from "../panels/ui_events.js";
+import { cellarOpen } from "../../../shared/cellar/items.js";
 import { PARTY_HOOKS, sendInvite } from "../panels/ui_party.js";
 import { claimMyLikes, traceBox, traceWisp } from "./ui_trace.js";
 import { afterEnter } from "./ui_rooms_main.js";
@@ -986,7 +987,7 @@ ADDONS.cellarTop = () => {
         h("span", { class: "cxh-on" }, online ? `現在有 ${online} 位館友在線` : "現在沒有別的館友在線，也可以先開好等人"))),
     h("div", { class: "cxh-side" }, btn([icon("scroll"), " 探險報告"], openReports, "small"), btn([icon("users"), " 交誼廳"], openLounge, "small")));
 };
-FRIEND_ACTIONS.push({ id: "cellar", label: "邀請壹起打地下收藏庫", show: p => p.status !== "offline" && canPlay(), run: p => sendInvite(p, "cellar") });
+FRIEND_ACTIONS.push({ id: "cellar", label: "邀請壹起打地下收藏庫", show: p => p.status !== "offline" && canPlay(), run: p => sendInvite(p, cellarOpen() ? "board" : "cellar") });
 PARTY_HOOKS.cellar = {
   open: pid => openCoop(pid),
   isOpen: pid => !!(S && S.pid === pid),

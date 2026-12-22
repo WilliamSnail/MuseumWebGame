@@ -3,7 +3,7 @@
 //    scCheck(場景)            回傳問題的清單，沒問題是空的（每天的檢查 scene:check 用；程式試走另外在 tools/content/scene/）
 //    scOpen(場景, o)          變成壹場（board.js 的 s）；o：{ players, crew, marks 以前的記號, seed }
 //    scRoomScene(房間)         現在的三選壹房間（CELLAR、每週的 adds、異狀、試煉）包成壹個場景：地圖上壹個可以走過去看的地方，字原樣不動
-//    scWeekBase、scDayMix       每週換哪壹間、每天換樓梯口和擺的位置（全館壹樣）；entry 是樓梯口，三間共用，帽架這類東西放那裡就不會跟著輪掉
+//    scWeekBase、scDayMix、scDaily  每週換哪壹間、每天換樓梯口和擺的位置（全館壹樣）；entry 是樓梯口，三間共用，帽架這類東西放那裡就不會跟著輪掉
 //    scWeekThing、scWeekCheck、scWeekLinks、scTop  這週那樣東西今天的樣子、週包的檢查、跟書對得上幾次、木箱最上面擺什麼
 //    scPlaces(o)              木箱上這壹層能去哪：最多三個（今天的、這週的、隨便走走；規劃第五節「功能變多也不能變難找」）
 //  純函式，不碰 P、不碰畫面
@@ -18,7 +18,7 @@ import { bdBlocked, bdHigh, bdLit, bdNew, bdReach, bdTile } from "./board.js";
 export const SCENE_ART = { note: "cellar/notice.webp", tag: "cellar/tag.webp", key: "cellar/key.webp", lantern: "cellar/lantern.webp", scroll: "cellar/scroll.webp", medal: "cellar/medallion.webp", door: "cellar/door-open.webp", shut: "cellar/door-locked.webp", stand: "cellar/ped-normal.webp", broken: "cellar/ped-broken.webp",
   bucket: "cellar_board/prop-bucket.webp", chair: "cellar_board/prop-chair.webp", hatstand: "cellar_board/prop-hat-stand.webp", lostbox: "cellar_board/prop-lost-box.webp", machine: "cellar_board/prop-number-machine.webp", sewing: "cellar_board/prop-sewing-kit.webp", shoes: "cellar_board/prop-shoes.webp", umbrella: "cellar_board/prop-umbrella.webp",
   carpet: "cellar_board/prop-carpet-roll.webp", oval: "cellar_board/prop-frame-oval.webp", wide: "cellar_board/prop-frame-wide.webp", tall: "cellar_board/prop-frame-tall.webp", cabinet: "cellar_board/prop-cabinet.webp", archive: "cellar_board/prop-archive-box.webp", binders: "cellar_board/prop-binders.webp", carton: "cellar_board/prop-carton.webp", // B2 地毯、B3 空畫框、B4 檔案
-  chair0: "cellar_board/prop-white-chair.webp", hatstand0: "cellar_board/prop-white-hat-stand.webp", umbrella0: "cellar_board/prop-white-umbrella.webp", tall0: "cellar_board/prop-white-frame-tall.webp" }; // 名字後面有 0 的：B5 白色的。 // 道具的圖另外在 web/src/rooms/cellar/board_icons.js
+  memo: "cellar_board/prop-crib.webp", plank: "cellar_board/crate-side.webp", cup: "diner/prop-cup.webp", pin: "map/pin-lit.webp", stamp: "map/stamp-header.webp", quill: "lobby/ic-quill.webp" }; // 道具的圖另外在 web/src/rooms/cellar/board_icons.js
 export const SCENE_THEN = ["stairs", "follow", "san", "dark", "shut"];
 export const SCENE_LIMIT = { line: 30, must: 50, total: 600, mustFull: 4, reads: 2, places: 3, spots: 8 }; // spots：樓梯口附近要站得下幾個（四個人、每人帶壹隻）
 const SC_BAD = /倒下|打倒|打死|流血|死掉|模型|[Pp]epe|蛙|一/; // 給玩家看的字：不寫打倒（劇情定的）；用「壹」
@@ -131,11 +131,22 @@ export function scDayMix(base, day) {
   const starts = m.starts || [m.start], row = x => (flip ? x.split("").reverse().join("") : x);
   return { base, flip, map: m.map.map(row), high: m.high.map(row), lamps: m.lamps.map(fx), decor: (m.decor || []).map(d => [d[0]].concat(fx([d[1], d[2]]))), start: fx(starts[Math.floor(r() * starts.length)]), foes: [m.foes[0]].concat(mix(m.foes.slice(1))).map(fx), puts: mix(m.puts).map(fx), goal: fx(m.goal), entry: (m.entry || []).map(fx) };
 }
-// 這壹週每層的常設場景：{ 1: 場景, … }。輪到哪張底圖就用寫在那張底圖上的場景；那張還沒有人寫，先用那層原來的（fallback）
+// 常設場景今天的擺法：同壹場，樓梯口、左右、怪物和東西的位置每天換（scDayMix），全館同壹天都壹樣。base：擺在哪張底圖（沒寫就是場景自己的）。
+//   換完要過得了 scCheck（走得到、離樓梯口夠遠）；不過就換下壹種擺法，都不行才用原來的。自己畫了地圖的場景不換
+export function scDaily(sc, day, base = sc.base) {
+  if (!sc || sc.map || !SCENE_MAPS[base]) return sc;
+  for (let k = 0; k < 8; k++) {
+    const m = scDayMix(base, k ? `${day}#${k}` : day), foes = m.foes.slice(), spots = m.puts.concat([m.goal], m.entry), used = new Set(), take = l => { const p = l.find(q => !used.has(q.join())); if (p) used.add(p.join()); return p; };
+    const put = [], main = (sc.put || []).filter(p => p.foe && !p.extra), rest = (sc.put || []).filter(p => p.foe && p.extra); let ok = true;
+    for (const p of main.concat(rest)) { const at = take(foes); if (!at) ok = false; put.push(Object.assign({}, p, { at })); } for (const p of (sc.put || []).filter(x => !x.foe)) { const at = p.id === sc.goalAt && !used.has(m.goal.join()) ? take([m.goal]) : take(spots); if (!at) ok = false; put.push(Object.assign({}, p, { at })); }
+    if (!ok) continue; const out = Object.assign({}, sc, { base, map: m.map, high: m.high, lamps: m.lamps, decor: m.decor, start: m.start, put: (sc.put || []).map(p => put.find(q => q.id === p.id)) }); if (!scCheck(out).length) return out;
+  } return sc;
+}
+// 這壹週每層的常設場景：{ 1: 場景, … }。輪到哪張底圖就用寫在那張底圖上的場景；那張還沒有人寫，就把那層原來的（fallback）擺到那張圖上。day：有給就換成今天的擺法（scDaily）
 //   pool：content/cellar/scenes 打包出來的（SCENE_POOL）；week：週包（cellarWeek.rooms 指定主場）。同壹張底圖有好幾場就照週數輪。網頁和伺服器都叫這個
-export function scBases(monday, week, pool, fallback) {
+export function scBases(monday, week, pool, fallback, day = null) {
   const pick = (week && week.cellarWeek && week.cellarWeek.rooms) || null, n = Math.floor(Date.parse(monday + "T00:00:00Z") / 604800000), out = {};
-  for (const f of Object.keys(fallback || {})) { const b = scWeekBase(+f, monday, pick), l = Object.values(pool || {}).concat(Object.values(fallback)).filter(x => x.floor === +f && x.base === b); out[f] = l.length ? l[n % l.length] : fallback[f]; } return out;
+  for (const f of Object.keys(fallback || {})) { const b = scWeekBase(+f, monday, pick), l = Object.values(pool || {}).concat(Object.values(fallback)).filter(x => x.floor === +f && x.base === b); const sc = l.length ? l[n % l.length] : fallback[f]; out[f] = day ? scDaily(sc, day, b || sc.base) : sc; } return out;
 }
 // 每層固定不輪的地方
 export const scFixed = floor => Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === floor && SCENE_MAPS[k].fixed);
@@ -186,7 +197,8 @@ export function scWeekLinks(days) {
 export const scTop = (top, day) => (top || []).filter(x => x.from <= day && (!x.to || day <= x.to)).sort((a, b) => (a.from < b.from ? 1 : -1))[0] || null;
 // 木箱上這壹層能去哪。o：{ today: [房間或場景], week: [還沒找到的], base: 常設場景 }。最多三個，順序固定；今天的、這週的各只列壹個
 export function scPlaces(o) {
-  const out = [], seen = new Set(), add = (x, when) => { if (x && !seen.has(x.id)) { seen.add(x.id); out.push({ id: x.id, title: x.title, when, fresh: when !== "base" }); } };
-  add((o.today || [])[0], "today"); add((o.week || []).find(x => !seen.has(x.id)), "week"); add(o.base, "base");
+  const out = [], seen = new Set(), add = (x, when) => { if (x && !seen.has(x.id)) { seen.add(x.id); const w = x.when || when, p = { id: x.id, title: x.title, when: w, fresh: w !== "base" }; if (x.room) Object.assign(p, { room: x.room, say: x.say || "" }); out.push(p); } };
+  add((o.today || [])[0], "today"); add((o.week || []).find(x => !seen.has(x.id)), "week");
+  (o.rooms || []).slice(0, Math.max(0, SCENE_LIMIT.places - out.length - (o.base ? 1 : 0))).forEach(x => add(x, "week")); add(o.base, "base"); // rooms：每週多出來的房間、異狀、試煉（{ id, title, when, room, say }），留壹格給常設場景
   return out.slice(0, SCENE_LIMIT.places);
 }
