@@ -27,7 +27,7 @@ import { isoMonday, isoWeek } from "../shared/story/core.js";
 import { canStartParty, fixParty, newParty, partyBack, partyBag, partyMembers, partyPlace } from "../shared/social/party.js";
 import { nwSan } from "../shared/world/base.js";
 import { coopNpcEnd } from "./npc.js";
-import { bad, changeParty, leaveCurrent, ledParty, needMember, newId, now, partyHooks, rtdb } from "./party.js";
+import { bad, changeParty, leaveCurrent, ledParty, needMember, newId, now, partyHooks, rtdb, withdrawBoardInvites } from "./party.js";
 
 const runRef = pid => rtdb().ref(`boardRun/${pid}`);
 // 能壹起去的：今天的場景（每日檔的 cellarScene）、每層的常設場景（這週那樣東西擺在裡面）、試玩示範的今天。別天的開不了
@@ -113,6 +113,7 @@ export const boardStep = onCall(async req => {
     await leaveCurrent(me.uid, me.nick); const id = newId();
     await rtdb().ref(`parties/${id}`).set(newParty({ pid: id, kind: "board", leader: me.uid, leaderNick: me.nick, now: now() })); await rtdb().ref(`partyOf/${me.uid}`).set(id); return { pid: id };
   }
+  if (act === "alone") { await withdrawBoardInvites(me.uid); return { ok: true }; }
   if (typeof pid !== "string" || !/^[0-9A-Za-z]{8,40}$/.test(pid)) throw new HttpsError("invalid-argument", "少了隊伍的號碼");
   if (act === "bag") { await changeParty(pid, p => partyBag(p, me.uid, data && data.bag)); return { ok: true }; }
   if (act === "place") { const id = data && data.scene; if (typeof id !== "string" || !sceneOf(id)) throw bad("這個地方還不能壹起去"); await changeParty(pid, p => partyPlace(p, me.uid, id)); return { ok: true }; }

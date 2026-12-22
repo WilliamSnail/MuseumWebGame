@@ -72,7 +72,7 @@ export async function mountCrate(root, o = {}) {
     async function go2() { busy = true; redraw = launch = null; snd("whoosh"); tags.replaceChildren(); await view.enter(); if (dead) return; ro.disconnect(); view.free(); view = null; await play(); }
     async function enter(p) {
       if (busy) return; if (!p || !team.length) { snd("error"); if (p && !team.length) swap(); return; }
-      going = sceneOf(p.id);
+      going = sceneOf(p.id); if (!people.ready()) people.alone();
       await go2();
     }
     const freeAll = () => { ro.disconnect(); if (view) { view.free(); view = null; } }; open.free = freeAll;
