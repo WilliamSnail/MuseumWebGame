@@ -165,6 +165,14 @@ export function casMfCancel(w, no) {
   return { ok: true, lines: [CAS_MF.cancelOk] };
 }
 
+// 淨值要的（決定 0214）：持有的單位照現在的淨值，加上贖回了還沒入帳的錢。排著的申購還沒扣錢，不算
+export function casMfWorth(w, house) {
+  const M = mfBox(w && w.mf) ? w.mf : null;
+  if (!M || !house) return 0;
+  const held = Object.entries(mfBox(M.h) ? M.h : {}).reduce((a, [f, x]) => a + (mfDef(f) && mfBox(x) && +x.u > 0 ? Math.floor(+x.u * casMfNav(house, f)) : 0), 0);
+  return held + (Array.isArray(M.due) ? M.due : []).reduce((a, x) => a + (mfBox(x) ? mfN(x.amt) : 0), 0);
+}
+
 // ---------- 給畫面的 ----------
 export function casMfView(w, house, day, t) {
   const K = mfK(), M = mfBox(w.mf) ? casMfFix(w) : { h: {}, q: [], due: [] };

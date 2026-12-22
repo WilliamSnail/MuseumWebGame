@@ -92,6 +92,7 @@ const STEPS = [
   ["銀行金流頁籤的資料（每個來源歸線、方向、淨額、led0 相減、只給合計）", ["test/casino/flow_hub.test.cjs"]],
   ["收支紀錄（只多記不動錢、併筆、別處改的記 other、只留 7 天，12-11）", ["test/casino/cashflow.test.cjs"]],
   ["每天的淨值、館內 GDP 走勢（只多記不動錢、壹天壹筆、壞資料，12-20）", ["test/bank/net_hist.test.cjs"]],
+  ["淨值算對基金（館方基金要算、自己的基金只算自己那份、做高放空照市值、換算法那天走勢重新開始，決定 0214）", ["test/bank/net_worth.test.cjs"]],
   ["銀行館內經濟的幾個帳（books：餘額、昨天變化、進出最大的幾筆）", ["test/casino/casino_books.test.cjs"]],
   ["帳的正負號對帳（莊家／博物館資金／修繕基金／已知世界的每個來源方向、兩邊相反、名字、日報文字、掃程式；npm run books:sign）", ["test/casino/books_sign.test.cjs"]],
   ["文化部館債 30 天內還清（每天至少還剩餘÷剩下天數、博物館資金墊、逾期記帳、日報寫出來、館方投資不動還款的錢）", ["test/casino/casino_culture.test.cjs"]],
