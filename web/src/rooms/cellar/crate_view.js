@@ -7,8 +7,9 @@ import { AmbientLight, BoxGeometry, Color, DirectionalLight, Group, Mesh, MeshBa
 import { canvasOf, freeAll, loadImg, paperCanvas, planks, plane, stage, standee, texOf, tileTex } from "./gl_kit.js";
 
 const FH = 1.62, W = 5.7, D = 1.9, yOf = i => -i * FH;
+// lift：還沒走過的時候牆提亮幾倍。黑影要看得到，每層跟牆的明暗差 1.5 倍以上（crate_check 會量）
 const LOOK = [
-  { floor: "b1", wall: "b1", tint: "#8a7468", light: "#ffb45e" }, { floor: "b2", wall: "b2", tint: "#7d8596", light: "#cfe0ff" }, { floor: "b1", wall: "b3", tint: "#d4d4d4", light: "#b9d67a" }, { floor: "b4", wall: "b1", tint: "#7c6348", light: "#ffc25a" }, { floor: "b5", wall: "b5", tint: "#f0e6d2", light: "#ffffff" },
+  { floor: "b1", wall: "b1", tint: "#8a7468", light: "#ffb45e", lift: 1 }, { floor: "b2", wall: "b2", tint: "#7d8596", light: "#cfe0ff", lift: 1.9 }, { floor: "b1", wall: "b3", tint: "#d4d4d4", light: "#b9d67a", lift: 4 }, { floor: "b4", wall: "b1", tint: "#7c6348", light: "#ffc25a", lift: 11 }, { floor: "b5", wall: "b5", tint: "#f0e6d2", light: "#ffffff", lift: 0.85 },
 ];
 export async function makeCrateView({ floors, sel: first = 0 }) {
   const st = stage(), sc = new Scene(), body = new Group(), cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60); sc.background = new Color("#0f0b0e"); sc.add(body);
@@ -21,7 +22,7 @@ export async function makeCrateView({ floors, sel: first = 0 }) {
   const surf = (k, rx, ry) => { const t = tileTex(im[k]); t.repeat.set(rx, ry); return t; };
   floors.forEach((f, i) => {
     const L = LOOK[i], y = yOf(i), dim = f.st === "lock" ? 0.2 : f.st === "next" ? 0.62 : 1, sh = c => new Color(c).multiplyScalar(dim);
-    body.add(box(W, FH, 0.08, lam({ map: surf(L.wall, 3.3, 0.95), color: sh(L.tint) }), 0, y, -D / 2), box(W, 0.12, D, lam({ map: surf(L.floor, 3, 1), color: sh("#ffffff") }), 0, y - FH / 2 + 0.06, 0), box(W, 0.15, 0.07, lam({ map: dark, color: sh("#e8c79a") }), 0, y - FH / 2 + 0.05, D / 2 + 0.03));
+    body.add(box(W, FH, 0.08, lam({ map: surf(L.wall, 3.3, 0.95), color: sh(L.tint).multiplyScalar(f.st === "done" ? 1 : L.lift) }), 0, y, -D / 2), box(W, 0.12, D, lam({ map: surf(L.floor, 3, 1), color: sh("#ffffff") }), 0, y - FH / 2 + 0.06, 0), box(W, 0.15, 0.07, lam({ map: dark, color: sh("#e8c79a") }), 0, y - FH / 2 + 0.05, D / 2 + 0.03));
     const lx = W / 2 - 0.42, m = lam({ map: wood, color: sh("#ffdca8") }); [-0.17, 0.17].forEach(d => body.add(box(0.055, FH - 0.1, 0.055, m, lx + d, y + 0.02, -D / 2 + 0.12))); for (let k = 0; k < 6; k++) body.add(box(0.34, 0.045, 0.05, m, lx, y - FH / 2 + 0.3 + k * 0.24, -D / 2 + 0.13)); // 梯子
     f.foes.slice(0, 3).forEach((k, j) => { const g = j === 2, s = g ? 1.3 : 1, x = [-1.35, -0.15, 1.25][j], done = f.st === "done", c = paperCanvas(im["foe:" + k], { i: done ? 2 : 0, n: 3, flat: done ? null : "#08060a", edge: done ? 4 : 0 }); const p = done ? standee(texOf(c), s, { glow: 0.3 }) : new Mesh(plane, new MeshBasicMaterial({ map: texOf(c), transparent: true, opacity: f.st === "next" ? 0.92 : 0.6 })); p.scale.set(s, s, 1); p.castShadow = false; p.position.set(x, y - FH / 2 + 0.12 + s / 2, -0.45 + j * 0.28); body.add(p); });
     if (f.st !== "lock") { const p = new PointLight(L.light, f.st === "done" ? 11 : 4.5, 4.4, 1.4); p.position.set(0.2, y + 0.35, 0.75); body.add(p); }
@@ -30,7 +31,7 @@ export async function makeCrateView({ floors, sel: first = 0 }) {
   const lamp = new Group(), lt = texOf(canvasOf(256, 256, g => { if (im.lamp) { const k = 240 / im.lamp.height; g.drawImage(im.lamp, 128 - im.lamp.width * k / 2, 8, im.lamp.width * k, 240); } })), pic = new Mesh(plane, new MeshBasicMaterial({ map: lt, transparent: true })), glow = new PointLight("#ffc06a", 9, 4.2, 1.5), halo = new Mesh(plane, new MeshBasicMaterial({ transparent: true, depthWrite: false, map: texOf(canvasOf(128, 128, g => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, "rgba(255,205,120,.55)"); r.addColorStop(1, "rgba(255,190,90,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); })) })), rope = new Mesh(new PlaneGeometry(0.03, 1), new MeshBasicMaterial({ color: "#c9a25a" }));
   pic.scale.set(0.5, 0.5, 1); halo.scale.set(1.9, 1.9, 1); halo.position.z = -0.02; glow.position.z = 0.5; lamp.add(halo, pic, glow); sc.add(lamp, rope); let lampY = yOf(sel) + 0.22;
   const hang = () => { const t = FH - 0.6; lamp.position.set(0.52, lampY, 0.72); rope.scale.y = Math.max(0.1, t - lampY - 0.22); rope.position.set(0.52, (t + lampY + 0.22) / 2, 0.7); };
-  function cams() { const [w, h, wide] = size, a = w / h, vh = Math.max(H + 0.95, (W + (wide ? 2 : 0.72)) / a), k = vh / 2 / zoom, cy = -H / 2 + 0.98, q = 1 - 1 / zoom, ty = cy + (yOf(sel) - cy) * q; cam.left = -k * a; cam.right = k * a; cam.top = k; cam.bottom = -k; cam.position.set(wide ? 1.4 * (1 - q) : 0, ty + 2.1, 12); cam.lookAt(0, ty, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+  function cams() { const [w, h, wide] = size, a = w / h, vh = Math.max(H + 0.95, (W + (wide ? 2 : 0.72)) / a), k = vh / 2 / zoom, cy = -H / 2 + 0.98, q = 1 - 1 / zoom, ty = cy + (yOf(sel) - cy) * q; cam.left = -k * a; cam.right = k * a; cam.top = k; cam.bottom = -k; cam.position.set(0, ty + 2.1, 12); cam.lookAt(0, ty, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
   hang(); const view = { draw(ren) { ren.shadowMap.enabled = false; ren.render(sc, cam); ren.shadowMap.enabled = true; },
     get sel() { return sel; }, fit(w, h, wide) { size = [w, h, wide]; st.size(w, h); cams(); },
     async select(i) { sel = i; const a = lampY, b = yOf(i) + 0.22; await st.run(Math.min(0.55, 0.2 + Math.abs(a - b) * 0.08), e => { if (sel !== i) return; lampY = a + (b - a) * e; hang(); }); },

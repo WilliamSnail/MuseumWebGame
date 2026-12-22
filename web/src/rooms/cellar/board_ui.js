@@ -15,7 +15,7 @@ import { makeArt } from "./board_art.js";
 import { flatStage, makeFlatView } from "./board_flat.js";
 import { stage, webglOk } from "./gl_kit.js";
 import { makeBoardView } from "./board_view.js";
-import { crateIcon } from "./board_icons.js";
+import { crateIcon, hitIcon } from "./board_icons.js";
 
 const ME = "me", X = BD_TEXT, fill = (t, o) => Object.entries(o).reduce((a, [k, v]) => a.split("{" + k + "}").join(String(v)), t);
 const SFX = { push: () => snd("crack"), shove: () => sndFile("bench-thud", 0.5), hit: null, ouch: () => snd("hurt"), wet: () => sndFile("water-splash", 0.45), fall: () => sndFile("bench-thud", 0.6), calm: () => snd("hug"), down: () => snd("defeat"), up: () => snd("sanUp"), see: () => sndFile("skill-reveal", 0.4), hush: () => snd("shimmer"), cheer: () => sndFile("war-drums-hit", 0.35), block: () => snd("block"), san: () => snd("sanDrop"), swing: () => snd("whoosh"), spawn: () => snd("puff"), got: () => snd("sparkle"), give: () => snd("flip"), stamp: () => snd("stamp"), dice: () => snd("dice"), ok: () => snd("sanOk"), no: () => snd("sanBad"), step: () => snd("click"), wade: () => sndFile("water-splash", 0.16) };
@@ -23,7 +23,7 @@ const short = n => String(n || "").split("佩佩").join("").split("的").pop();
 
 export async function openCrateBoard(host, o) {
   const items = {}, crew = o.crew.map((it, i) => { const id = "p" + (i + 1); items[id] = it; return Object.assign(crewUnit(it), { id, owner: ME, name: it.name || "" }); });
-  let s = scOpen(o.scene, { players: [{ id: ME, name: "", san: o.san, skills: o.skills || {} }], crew, seed: o.seed }), sel = "you", focus = null, undo = [], busy = true, dead = false, preview = null, tense = 0, sure = 0, lastTip = "";
+  let s = scOpen(o.scene, { players: [{ id: ME, name: "", san: o.san, skills: o.skills || {} }], crew, seed: o.seed }), sel = "you", focus = null, undo = [], busy = true, dead = false, preview = null, tense = 0, sure = 0, lastTip = "", teach = ""; // teach：第壹次遇到的記號，寫在隊員下面那壹行，做下壹件事才換掉
   const $ = {}, el = (k, tag, cls, more = {}, ...kids) => ($[k] = h(tag, Object.assign({ class: cls }, more), ...kids)), seenTips = (() => { try { return new Set(JSON.parse(localStorage.getItem("pm4_crate_tips") || "[]")); } catch (e) { return new Set(); } })();
   host.replaceChildren(el("root", "div", "crate-scene", {},
     h("div", { class: "crate-top" }, el("back", "button", "crate-back", { type: "button", "aria-label": "離開，回到木箱", onClick: () => leave() }, h("span", { "aria-hidden": "true" }, "↑"), X.ui.leave), h("div", { class: "crate-goal" }, el("title", "b", "crate-title", {}, o.scene.title), el("round", "span", "crate-round"), el("san", "span", "crate-san")), el("foe", "div", "crate-foe", { role: "status" })),
@@ -63,7 +63,7 @@ export async function openCrateBoard(host, o) {
       s.things.filter(t => !t.held && !t.gone && !t.low).forEach(t => out.push([t.name, t.x, t.y, t.seen ? "seen" : "", 0.75])); bdMain(s).filter(f => !f.gone).forEach(f => out.push([f.quiet ? f.name : f.name || "？", f.x, f.y, f.quiet ? "seen" : "foe", f.big ? 1.9 : 1.2])); }
     if (s.mode === "turn" && !s.over && !busy) {
       bdFoes(s).filter(f => f.intent && !f.quiet).forEach(f => { const it = f.intent, hide = bdDanger(s).some(d => d.by === f.id && d.n == null); out.push([!it.cells ? "＋1" : hide ? "？" : it.n ? `−${it.n}` : `理智 −${it.san}`, f.x, f.y, "next" + (it.cells && !it.n && !hide ? " san" : ""), f.big ? 1.78 : 1.12]); }); // 牠頭上：下壹招多重
-      bdUs(s).forEach(u => { const w = threat(u); if (w.hit) out.push(["！", u.x, u.y, "warn", 1.12]); else if (w.san) out.push(["！", u.x, u.y, "warn san", 1.12]); });
+      bdUs(s).forEach(u => { const w = threat(u); if (w.hit) out.push([w.q ? "？" : "−" + w.n, u.x, u.y, "warn", 1.0]); else if (w.san) out.push(["理智 −" + w.san, u.x, u.y, "warn san", 1.0]); });
     }
     $.labels.replaceChildren(...out.map(([t, x, y, cls, up]) => { const [px, py] = view.at(x, y, up), e = h("span", { class: "crate-label " + cls }, t); e.dataset.x = px - r.left + (/warn/.test(cls) ? (view.at(1, 0)[0] - view.at(0, 0)[0]) * 0.42 : 0); e.style.top = Math.max(26, py - r.top) + "px"; return e; }));
     for (const e of $.labels.children) { const w = e.offsetWidth / 2 + 4; e.style.left = Math.max(w, Math.min(r.width - w, +e.dataset.x)) + "px"; }
@@ -79,7 +79,7 @@ export async function openCrateBoard(host, o) {
     else if (f) {
       const it = f.intent, p = preview && preview.foe === f.id ? preview.hp : null, next = f.quiet ? X.ui.quiet : !it ? X.hits.none : [it.cells ? X.hits[it.k] : "", it.spawn ? X.hits.spawn : ""].filter(Boolean).join("、"), hide = bdDanger(s).some(d => d.by === f.id && d.n == null);
       $.foe.replaceChildren(h("b", { class: "crate-foe-n" }, f.name || "牠"), h("div", { class: "crate-bar", role: "img", "aria-label": `${X.ui.hp} ${f.hp}／${f.hpMax}` }, h("i", { style: { width: 100 * f.hp / f.hpMax + "%" } }), p != null ? h("u", { style: { left: 100 * p / f.hpMax + "%", width: 100 * (f.hp - p) / f.hpMax + "%" } }) : null, h("span", null, `${X.ui.hp} ${f.hp}` + (p != null && p < f.hp ? ` → ${p}` : ""))),
-        h("p", { class: "crate-next" + (it ? "" : " calm") }, h("span", null, next), it && it.cells ? h("em", null, hide ? "？" : [it.n ? `體力 −${it.n}` : "", it.san ? `理智 −${it.san}` : ""].filter(Boolean).join("　")) : null));
+        h("p", { class: "crate-next" + (it ? "" : " calm") + (it && it.cells && !it.n && !hide ? " san" : "") }, h("span", null, it && it.cells ? hitIcon(it.k) : null, next), it && it.cells ? h("em", null, hide ? "？" : [it.n ? `體力 −${it.n}` : "", it.san ? `理智 −${it.san}` : ""].filter(Boolean).join("　")) : null));
     }
   }
   const cur = () => { const u = bdGet(s, sel); return u && !u.gone ? u : null; }, nameOf = u => (u.kind === "you" ? X.you : u.kind === "pepe" ? items[u.id].label || short(u.name) || u.mood : u.name || "牠");
@@ -93,7 +93,7 @@ export async function openCrateBoard(host, o) {
       h("span", { class: "crate-can" }, x.down ? "蹲著" : left.map(([t, off]) => h("i", { class: off ? "off" : "" }, t)))); }));
     const os = u && !s.over ? bdOptions(s, ME, u.id, focus) : [];
     $.acts.replaceChildren(...os.map((x, i) => actBtn(u, x, i)));
-    const many = os.some(x => x.ok && x.many && x.k !== "see"); $.hint.textContent = lastTip || (s.over ? "" : !turn ? (s.settled ? "" : X.ui.walk) : !u || u.down ? X.ui.down : !u.moved ? X.ui.pick + (many ? "；" + X.ui.foe : "") : u.acted && u.bumped ? X.ui.done : many ? X.ui.foe : "");
+    const many = os.some(x => x.ok && x.many && x.k !== "see"); $.hint.classList.toggle("teach", !!teach && !lastTip); $.hint.textContent = lastTip || teach || (s.over ? "" : !turn ? (s.settled ? "" : X.ui.walk) : !u || u.down ? X.ui.down : !u.moved ? X.ui.pick + (many ? "；" + X.ui.foe : "") : u.acted && u.bumped ? X.ui.done : many ? X.ui.foe : "");
     const idle = turn ? bdUs(s).filter(x => !x.down && !x.acted).length : 0; $.undo.hidden = $.end.hidden = !turn; $.undo.disabled = !undo.length || busy; $.end.disabled = busy || !!s.over; $.end.className = "crate-end" + (idle ? "" : " ready"); const inHit = turn ? bdUs(s).filter(x => threat(x).hit).length : 0; $.end.replaceChildren(X.ui.end, h("small", { class: inHit ? "hot" : "" }, [idle ? fill(X.ui.left, { n: idle }) : X.ui.all, inHit ? fill(X.ui.danger, { n: inHit }) : ""].filter(Boolean).join("・")));
     const t = bdTension(s); tense = s.mode === "turn" ? Math.max(tense, t) : 1; setCellarSnd(dead ? null : { floor: o.scene.floor || 1, mode: "board", stage: tense }, "room");
   }
@@ -119,7 +119,7 @@ export async function openCrateBoard(host, o) {
   async function run(ev) { busy = true; labels(); draw(); view.hush(); await view.play(ev, s); // 先演完再擺成最後的樣子：先 sync 的話，還沒演就跳到結果了
     const t = ev.filter(e => e.t === "text").pop(); if (t && !s.over) say(o.scene.ways[t.way][t.k]); busy = false; if (dead) return; const u = cur(); if (!u || u.down) sel = (bdUs(s).find(x => !x.down) || {}).id || sel; if (bdGet(s, focus) && bdGet(s, focus).gone) focus = null; refresh(); if (s.over) finish(); else if (ev.some(e => e.t === "mode" || e.t === "hit") || (s.mode === "turn" && ev.ended)) view.warn(); }
   async function act(id, a) {
-    if (busy || s.over) return; say(""); const was = JSON.stringify(s), r = bdAct(s, ME, id, a); if (!r.ok) { snd("error"); lastTip = r.why; draw(); lastTip = ""; return; }
+    if (busy || s.over) return; say(""); teach = ""; const was = JSON.stringify(s), r = bdAct(s, ME, id, a); if (!r.ok) { snd("error"); lastTip = r.why; draw(); lastTip = ""; return; }
     if (a.k === "walk" && s.mode === "turn" && !r.ev.some(e => e.t !== "move")) undo.push(was); else undo = [];
     const see = r.ev.find(e => e.t === "see"), got = r.ev.find(e => e.t === "got"); if (see || got) { const t = bdThing(s, (see || got).thing), must = (o.scene.must || []).filter(m => m.on === t.id).map(m => m.text); snd("flip"); say([t.text].concat(must).filter(Boolean).join("　"), t.name); }
     if (a.k === "walk" && id === "you" && s.mode === "walk") { const more = bdFollow(s, ME); busy = true; draw(); labels(); view.hush(); const all = [view.play(r.ev, s)]; for (const m of more) { const q = bdAct(s, ME, m.id, { k: "walk", x: m.x, y: m.y }); if (q.ok) all.push(view.play(q.ev, s)); if (s.mode !== "walk") break; } await Promise.all(all); busy = false; if (dead) return; refresh(); if (s.over) finish(); tips(); return; }
@@ -129,7 +129,7 @@ export async function openCrateBoard(host, o) {
   async function endTurn() {
     if (busy || s.over || s.mode !== "turn") return; const idle = bdUs(s).filter(x => !x.down && !x.acted).length;
     if (idle && Date.now() - sure > 2600) { sure = Date.now(); $.end.classList.add("sure"); $.end.replaceChildren(X.ui.sure); setTimeout(() => { if (!dead && !busy && Date.now() - sure >= 2500) draw(); }, 2600); return; }
-    sure = 0; undo = []; say(""); const r = bdEnd(s, ME); if (r.ok) await run(Object.assign(r.ev, { ended: true })); tips();
+    sure = 0; undo = []; say(""); teach = ""; const r = bdEnd(s, ME); if (r.ok) await run(Object.assign(r.ev, { ended: true })); tips();
   }
   // 逛的時候點遠處的東西：自己走到旁邊再看（要撿的走上去）
   async function goSee(t) { const u = cur() && !cur().down ? cur() : bdGet(s, "you"); if (t.take) { await act(u.id, { k: "walk", x: t.x, y: t.y }); return; } if (bdDist(u, t) > 1) { const p = bdReach(s, u).filter(q => bdDist(q, t) <= 1).sort((a, b) => bdDist(a, u) - bdDist(b, u))[0]; if (!p) { lastTip = X.tile.far; draw(); lastTip = ""; return; } await act(u.id, { k: "walk", x: p.x, y: p.y }); if (s.mode !== "walk" || s.over || dead) return; } await act(u.id, { k: "see", to: t.id }); }
@@ -142,7 +142,7 @@ export async function openCrateBoard(host, o) {
     if (p.can && u) { act(u.id, { k: "walk", x: p.cell.x, y: p.cell.y }); return; } lastTip = tileTip(p.cell); draw(); lastTip = "";
   }
   // 第壹次遇到的記號，在旁邊教壹次
-  function tips() { if (s.over || dead || s.mode !== "turn") return; const D = bdDanger(s), all = [["hit", D.some(d => d.n || d.n == null)], ["stare", D.some(d => d.san)], ["dark", bdUs(s).some(u => !bdLit(s, u.x, u.y))], ["high", s.high.some(r => /[12]/.test(r))], ["water", s.map.some(r => r.includes("~"))]], t = all.find(([k, on]) => on && !seenTips.has(k)); if (!t) return; seenTips.add(t[0]); try { localStorage.setItem("pm4_crate_tips", JSON.stringify([...seenTips])); } catch (e) { /* 只留在這次 */ } if ($.say.hidden) say(fill(X.tile[t[0]], { n: NUM.cellarBoard.wet }), "記號"); }
+  function tips() { if (s.over || dead || s.mode !== "turn") return; const D = bdDanger(s), all = [["hit", D.some(d => d.n || d.n == null)], ["stare", D.some(d => d.san)], ["dark", bdUs(s).some(u => !bdLit(s, u.x, u.y))], ["high", s.high.some(r => /[12]/.test(r))], ["water", s.map.some(r => r.includes("~"))]], t = all.find(([k, on]) => on && !seenTips.has(k)); if (!t) return; seenTips.add(t[0]); try { localStorage.setItem("pm4_crate_tips", JSON.stringify([...seenTips])); } catch (e) { /* 只留在這次 */ } teach = X.tip[t[0]]; draw(); }
   function key(e) {
     if (dead || busy || !$.card.hidden || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName)) return; const n = +e.key;
     if (e.key === "Tab" && !e.shiftKey && !e.target.closest(".crate-top")) { e.preventDefault(); const l = bdUs(s).filter(x => !x.down), k = l.findIndex(x => x.id === sel); sel = l[(k + 1) % l.length].id; refresh(); } else if (n >= 1 && n <= 6) { const b = $.acts.children[n - 1]; if (b && b.click) b.click(); } else if (e.key === "z" || e.key === "Z") back(); else if (e.key === "Enter" && e.target.tagName !== "BUTTON") endTurn(); else if (e.key === "Escape") { focus = null; say(""); refresh(); }
