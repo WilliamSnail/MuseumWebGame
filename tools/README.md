@@ -84,6 +84,8 @@
 | **程式的規矩五條**（shared/ 純函式、無限動畫白名單、`.replace(字串, 字串)`、新加的畫面文字用一、改名對照；`npm test` 會跑；改規矩或白名單看 `tools/check/code_rules.cjs` 開頭） | `npm run code:check [-- --base origin/main --only 1,4]`（第 4 項只看跟 base 比新加的行；沒給 base 就用 origin/main 和 HEAD 的共同祖先） |
 | **畫面版面檢查（改了畫面，上線前一定要跑）**：自己起 dev server、無頭瀏覽器開主要畫面（`#畫面` 假資料，自動靜音），手機 375×740 和電腦 1440×960；報超出視窗、按鈕被切、字變直排等。要登入的畫面跳過。要瀏覽器，不在 `npm test`。舊問題列在 `tools/check/ui_check_known.json`，不擋 | `npm run ui:check [-- --screens lobby,today --sizes phone --shots 資料夾 --url http://localhost:5173]`（`tools/check/ui_check.cjs`；有新問題 exit 1；`--all` 連舊問題也印；畫面清單是檔案開頭的 SCREENS，新房間、新頁籤沒列 `npm test` 會擋） |
 | 地下重造的畫面檢查：真的走一遍，量停著重畫幾次、顯示卡叫幾次、進出十次記憶體、慢 4 倍時每秒幾格、按鈕大小、字的對比，順便照圖（先開 `npx vite --port 5488`） | `node tools/check/crate_check.cjs`（`--size 1440x960`、`--fast`） |
+| 地下「一起下去」多人實測：邀請到打完、旅客、各種狀況（`--case`，清單在 `crate_party_cases.cjs` 開頭）（先開模擬器） | `node tools/check/crate_party.cjs --port 5393 --users 甲,乙 [--fake-npc 3] [--case reload]` |
+| 地下（單人）自動試玩、亂按切走實測（先開 dev server） | `node tools/check/crate_bot.cjs --port 5173`、`node tools/check/crate_abuse.cjs --port 5173` |
 | 地下重造幾個人一起玩：真的開兩個瀏覽器，邀請、準備、進場、打完，比對兩邊狀態一不一樣，順便量別人多久看到、照圖（先開模擬器、備帳號，檔頭有寫） | `node tools/check/crate_party.cjs --port 5507 --users 甲,乙 [--npc 1] [--quit 2] [--idle 1]` |
 | 誰在用電腦：照工作副本列開著幾支程式、記憶體、開多久；`--sweep` 把沒人控制的測試瀏覽器收掉 | `npm run who [-- --sweep]` |
 | 大量計算、整套測試的共用零件：`low()` 低優先、`jobs()` 開幾支、`waitTurn(名字)` 全部 session 最多兩組、滿了排隊。新的模擬、批次工具都要用 | `tools/dev/heavy.cjs` |
