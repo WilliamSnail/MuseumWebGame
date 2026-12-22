@@ -277,8 +277,6 @@ export function createFirebaseNet(opts = {}) {
     }));
     offs.push(onValue(ref(rtdb, "status"), snap => {
       statusRaw = snap.val() || {};
-      // 在線狀態一個帳號只有一格：同一個帳號的舊連線（另一個分頁、手機換網路）斷掉時會把它寫成離線。自己還連著就寫回去，不然隊友以為你斷線、把你移出隊伍
-      const own = me && statusRaw[me.id]; if (own && own.state === "offline" && state === "online" && !leaving && !me.invisible) writeStatus();
       setRoster(rosterNow());
       keepOnline();
     }, () => setState("retrying")));
