@@ -20,6 +20,7 @@ export const SCENE_ART = { note: "cellar/notice.webp", tag: "cellar/tag.webp", k
 export const SCENE_THEN = ["stairs", "follow", "san", "dark", "shut"];
 export const SCENE_LIMIT = { line: 30, must: 50, total: 600, mustFull: 4, reads: 2, places: 3, spots: 8 }; // spots：樓梯口附近要站得下幾個（四個人、每人帶壹隻）
 const SC_BAD = /倒下|打倒|打死|流血|死掉|模型|[Pp]epe|蛙|一/; // 給玩家看的字：不寫打倒（劇情定的）；用「壹」
+const SC_CALL = /(叫|喊|唸)(了|出|著)?你(的名字)?(?!們)|應聲|應了(壹|你)/; // 說話這種過法不能這樣寫（劇情定的）
 const cnStr = v => typeof v === "string" && !!v.trim(), cnLen = v => [...String(v || "")].length;
 
 // 底圖和自己寫的合起來
@@ -80,6 +81,7 @@ export function scCheck(sc) {
     if ((w.kind !== "find" || w.skill) && (!cnStr(w.no) || !SCENE_THEN.includes(String(w.then || "").split(" ")[0]))) bad.push(`${at} 要寫 no 和 then（${SCENE_THEN.join("、")}）`);
     if (String(w.then || "").startsWith("follow") && !cnStr(w.follow)) bad.push(`${at} 的 then 是 follow，要寫 follow 那壹句`);
     if (/^san/.test(w.then || "") && !/^san \d+(D\d+)?\/\d+(D\d+)?$/.test(w.then)) bad.push(`${at} 的 then 要寫擲多少，例如 san 0/1D3`);
+    if (w.kind === "talk") [w.do, w.ok, w.no, w.follow].filter(cnStr).forEach(t => { if (SC_CALL.test(t)) bad.push(`${at}：「${t.slice(0, 12)}」不行。說話壹定是玩家先開口，牠不主動叫人、不喊名字`); });
     if (w.kind === "find" && !things.some(t => t.id === w.need)) bad.push(`${at} 的 need 不在 put 裡`);
     if (w.kind !== "find" && w.to && !foes.some(f => f.id === w.to)) bad.push(`${at} 的 to 不是這場的怪物`);
     [].concat(w.okMark || [], w.noMark || []).forEach(m => { if (!/^[a-z]+=[a-z]+$/.test(m)) bad.push(`${at} 的記號要寫成 coat=chair 這樣`); });
@@ -97,6 +99,8 @@ export function scCheck(sc) {
   Object.entries(sc.mate || {}).forEach(([id, m]) => { if (!m || !["push", "find", "talk"].includes(m.when) || !cnStr(m.text)) bad.push(`隊友 ${id} 要寫 when（反對哪壹種過法）和 text`); });
   return bad;
 }
+// 這個地方現在去得了嗎：今天的從樓梯口直接進得去，不看走到第幾層（不然新玩家看不到今天寫的）；其他的要先走過上壹層
+export const scCanGo = (floor, best, when) => when === "today" || floor <= (best || 0) + 1;
 // 爬得上去嗎（畫地圖頁用）：兩格差幾階
 export const scStep = (b, p, q) => Math.abs(bdHigh(b, p[0], p[1]) - bdHigh(b, q[0], q[1]));
 
@@ -127,6 +131,12 @@ export const SCENE_WEEK = { rooms: 2, changes: 4, links: 2 };
 export function scWeekThing(week, dayNo) { // 今天那樣東西看到哪壹句；since ＝哪壹天開始是這個樣子
   const t = week && week.cellarWeek && week.cellarWeek.thing; if (!t || !t.days) return null;
   const since = Object.keys(t.days).map(Number).filter(d => d <= dayNo).sort((a, b) => b - a)[0]; return since ? { floor: t.floor, look: t.look, box: t.box || null, at: t.at || null, text: t.days[since], since, changed: since === dayNo } : null;
+}
+// 同壹天只能有壹樣東西有新變化（這週那樣東西、書裡講過的東西都算）。第壹次出現不算變化。days：這週的 dN.json（第 1 天在最前面）
+export function scWeekClash(week, days = []) {
+  const seen = {}, out = [];
+  days.forEach((d, i) => { const t = scWeekThing(week, i + 1), ch = t && t.changed && i > 0 ? [t.look] : []; ((d.scene && d.scene.put) || []).filter(p => p.from).forEach(p => { if (seen[p.from] != null && seen[p.from] !== p.text) ch.push(p.look || p.id); seen[p.from] = p.text; }); if (ch.length > 1) out.push(`第 ${i + 1} 天有 ${ch.length} 樣東西同時變（${ch.join("、")}），壹天只能變壹樣`); });
+  return out;
 }
 export function scWeekCheck(week) {
   const c = week && week.cellarWeek, bad = [], L = SCENE_LIMIT; if (!c) return bad; const rooms = c.rooms || {}, t = c.thing;

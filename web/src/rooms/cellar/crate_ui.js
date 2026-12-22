@@ -7,7 +7,7 @@
 // ================================================================
 import { CELLAR } from "../../../../shared/cellar/text.js";
 import { crewLines, crewUnit } from "../../../../shared/cellar/crew.js";
-import { scPlaces } from "../../../../shared/cellar/scene.js";
+import { scCanGo, scPlaces } from "../../../../shared/cellar/scene.js";
 import { SCENE_TRY } from "../../../../shared/cellar/scene_try.js";
 import { CELLAR_FOES, SKILLS } from "../../../../shared/core/config.js";
 import { skillOf } from "../../../../shared/core/legacy.js";
@@ -37,16 +37,16 @@ export async function mountCrate(root, o = {}) {
     const flat = !webglOk(), st = flat ? flatStage() : stage(); box.prepend(st.canvas); view = await (flat ? makeFlatCrate : makeCrateView)({ st, floors, sel }); if (dead) { view.free(); return; } setCellarSnd(null, "room");
     const wide = () => matchMedia("(min-width: 900px)").matches, fit = () => { if (!view || !box.clientWidth) return; view.fit(box.clientWidth, box.clientHeight, wide()); drawTags(); }, ro = new ResizeObserver(fit); ro.observe(box);
     const pick = i => { if (busy || i === sel) return; sel = i; place = 0; snd("click"); view.select(i); drawTags(); drawCard(); };
-    function drawTags() { tags.replaceChildren(...floors.map((f, i) => { const b = view.box(i), fresh = f.st === "lock" ? 0 : places(f).filter(p => p.fresh).length; return h("button", { type: "button", class: `crate-tag ${f.st}${i === sel ? " on" : ""}`, "aria-pressed": String(i === sel), "aria-label": `B${f.n} ${f.st === "lock" ? "還不能去" : f.name}${fresh ? `，${fresh} 個新的` : ""}`, style: { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }, onClick: () => pick(i) }, h("b", null, "B" + f.n), h("small", null, f.st === "done" ? "走過了" : f.st === "next" ? "下壹層" : "還沒到"), fresh ? h("i", null, `${fresh} 個新的`) : null); })); }
+    function drawTags() { tags.replaceChildren(...floors.map((f, i) => { const b = view.box(i), fresh = places(f).filter(p => p.fresh && scCanGo(f.n, best, p.when)).length; return h("button", { type: "button", class: `crate-tag ${f.st}${i === sel ? " on" : ""}`, "aria-pressed": String(i === sel), "aria-label": `B${f.n} ${f.st === "lock" ? "還不能去" : f.name}${fresh ? `，${fresh} 個新的` : ""}`, style: { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }, onClick: () => pick(i) }, h("b", null, "B" + f.n), h("small", null, f.st === "done" ? "走過了" : f.st === "next" ? "下壹層" : "還沒到"), fresh ? h("i", null, `${fresh} 個新的`) : null); })); }
     function drawCard() {
-      const f = floors[sel], ps = places(f), lock = f.st === "lock", none = !lock && !ps.length, can = !lock && !none && team.length > 0; if (place >= ps.length) place = 0;
+      const f = floors[sel], ps = places(f).filter(p => scCanGo(f.n, best, p.when)), lock = f.st === "lock" && !ps.length, none = !lock && !ps.length, can = !lock && !none && team.length > 0; if (place >= ps.length) place = 0;
       const go = h("button", { type: "button", class: "crate-go" + (can ? "" : " lock"), onClick: () => enter(ps[place]) }, lock ? `要先走過 B${f.n - 1}` : none ? "這層還在整理" : !team.length ? "先挑隊員" : `提燈去「${ps[place].title}」`);
       card.replaceChildren(h("h1", null, `B${f.n}　${lock ? "？？？" : f.name}`), h("p", { class: "crate-say-floor" }, lock ? "燈還照不到這裡。" : f.say),
         ps.length > 1 ? h("div", { class: "crate-places", role: "radiogroup", "aria-label": "去哪裡" }, ps.map((p, i) => h("button", { type: "button", role: "radio", "aria-checked": String(i === place), class: "crate-place" + (i === place ? " on" : ""), onClick: () => { place = i; snd("click"); drawCard(); } }, h("b", null, p.title), h("small", { class: p.fresh ? "new" : "" }, WHEN[p.when])))) : null,
         h("div", { class: "crate-crew" }, h("div", { class: "crate-crew-l", "aria-label": "這次帶的佩佩" }, [0, 1, 2].map(i => { const it = all().find(x => x.key === team[i]); return h("span", { class: "crate-crew-one" + (it ? "" : " empty"), html: it ? itemHTML(it, { noBg: true }) : "", title: it ? itemTitle(it) : "空位" }); })), h("button", { type: "button", class: "crate-swap", onClick: () => { if (!busy) swap(); } }, team.length ? "換人" : "挑隊員")), go, o.trial ? h("p", { class: "crate-trial" }, "試玩：只有 B1 這壹場，不會動到你的存檔。") : null);
     }
     async function enter(p) {
-      if (busy) return; if (!p || floors[sel].st === "lock" || !team.length) { snd("error"); if (p && !team.length) swap(); return; }
+      if (busy) return; if (!p || !team.length) { snd("error"); if (p && !team.length) swap(); return; }
       busy = true; snd("whoosh"); tags.replaceChildren(); await view.enter(); if (dead) return; ro.disconnect(); view.free(); view = null; await play();
     }
     const freeAll = () => { ro.disconnect(); if (view) { view.free(); view = null; } }; open.free = freeAll;
