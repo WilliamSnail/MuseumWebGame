@@ -26,12 +26,14 @@ const DARK = [0.3, 0.33, 0.52]; // 暗的格子：整格連側面都蓋壹層深
 
 // ---------- 地上的記號（形狀都不壹樣，不靠顏色也分得出來） ----------
 const dot = dark => g => { g.beginPath(); g.arc(64, 64, dark ? 20 : 15, 0, 7); g.lineWidth = dark ? 13 : 7; g.strokeStyle = "#120c0a"; g.stroke(); if (dark) { g.lineWidth = 7; g.strokeStyle = "#fff"; g.stroke(); } else { g.fillStyle = "#fff"; g.fill(); } };
+const risky = g => { g.beginPath(); g.arc(64, 64, 19, 0, 7); g.lineWidth = 15; g.strokeStyle = "#120c0a"; g.stroke(); g.lineWidth = 8; g.strokeStyle = "#ffd9d0"; g.stroke(); }; // 走得到，但是會被打
 const hatch = (label, red) => g => {
-  const c = red ? ["#d8231c40", "#ff6f58d0", "#a32a1e"] : ["#7a3fd040", "#c49bffd0", "#5b2f9a"];
-  g.save(); g.beginPath(); g.rect(4, 4, 120, 120); g.clip(); g.fillStyle = c[0]; g.fillRect(0, 0, 128, 128); g.strokeStyle = c[1]; g.lineWidth = 5; for (let i = -128; i < 128; i += 26) { g.beginPath(); if (red) { g.moveTo(i, 128); g.lineTo(i + 128, 0); } else { g.moveTo(i, 0); g.lineTo(i + 128, 128); } g.stroke(); } g.restore(); if (!label) return;
+  const c = red ? ["#170202f0", "#e8402c", "#a32a1e"] : ["#0c0319f0", "#8f5fe0", "#5b2f9a"]; // 先墊壹層深的：跟亮地板的明暗才分得開（以前只差 1.01 倍，只靠顏色分）
+  g.save(); g.beginPath(); g.rect(4, 4, 120, 120); g.clip(); g.fillStyle = c[0]; g.fillRect(0, 0, 128, 128); g.strokeStyle = c[1]; g.lineWidth = 4; for (let i = -128; i < 128; i += 32) { g.beginPath(); if (red) { g.moveTo(i, 128); g.lineTo(i + 128, 0); } else { g.moveTo(i, 0); g.lineTo(i + 128, 128); } g.stroke(); } g.restore(); if (!label) return;
   g.beginPath(); g.arc(94, 34, 29, 0, 7); g.fillStyle = c[2]; g.fill(); g.lineWidth = 5; g.strokeStyle = "#fff"; g.stroke(); g.font = "bold 36px sans-serif"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(label, 93, 47);
 };
 const edge = red => g => { const r = g.createLinearGradient(0, 0, 0, 128); r.addColorStop(0, red ? "#ff5a4200" : "#b27bff00"); r.addColorStop(0.42, red ? "#ff6b52" : "#c49bff"); r.addColorStop(0.5, "#fff"); r.addColorStop(0.58, red ? "#ff6b52" : "#c49bff"); r.addColorStop(1, red ? "#ff5a4200" : "#b27bff00"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); };
+const shade = g => { const r = g.createLinearGradient(0, 0, 0, 128); r.addColorStop(0, "#0a020200"); r.addColorStop(0.5, "#0a0202e6"); r.addColorStop(1, "#0a020200"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); };
 const ring = (color, w, dash) => g => { g.beginPath(); g.arc(64, 64, 50, 0, 7); if (dash) g.setLineDash(dash); g.lineWidth = w + 5; g.strokeStyle = "#120c0a"; g.stroke(); g.lineWidth = w; g.strokeStyle = color; g.stroke(); };
 const up = n => g => { g.font = "bold 30px sans-serif"; g.lineWidth = 8; g.strokeStyle = "#241208"; g.fillStyle = "#ffe6b0"; g.strokeText("▲".repeat(n), 8, 36); g.fillText("▲".repeat(n), 8, 36); };
 const arrow = dir => g => { g.translate(64, 64); g.rotate(dir * Math.PI / 2); g.beginPath(); g.moveTo(-40, -13); g.lineTo(6, -13); g.lineTo(6, -34); g.lineTo(48, 0); g.lineTo(6, 34); g.lineTo(6, 13); g.lineTo(-40, 13); g.closePath(); g.fillStyle = "#ffd257"; g.strokeStyle = "#241208"; g.lineWidth = 7; g.stroke(); g.fill(); };
@@ -39,7 +41,7 @@ const arrow = dir => g => { g.translate(64, 64); g.rotate(dir * Math.PI / 2); g.
 export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
   let s = first, sized = [1, 1]; const st = stage(), look = LOOK[floor] || LOOK[1], H = s.map.length, W = s.map[0].length;
   const scene = new Scene(); scene.background = new Color("#0f0b0e");
-  const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60), world = new Group(), props = new Group(), pieces = new Map(), marks = makeDecals(W * H * 2); scene.add(world, props, marks.group);
+  const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60), world = new Group(), props = new Group(), pieces = new Map(), marks = makeDecals(W * H * 2), now = makeDecals(W * H); scene.add(world, props, marks.group, now.group);
   const wx = x => x - (W - 1) / 2, wz = y => y - (H - 1) / 2, topOf = (x, y) => bdHigh(s, x, y) * LV - (bdTile(s, x, y) === "~" ? DIP : 0), spot = (x, y, dy = 0) => new Vector3(wx(x), topOf(x, y) + dy, wz(y));
   const [imFloor, imWall, imLamp] = await Promise.all([loadImg(`/cellar_fight/${look.floor}.webp`), loadImg(look.wall), loadImg("/cellar/lantern.webp")]), [imSide, imFrame] = await Promise.all([loadImg("/cellar_board/crate-side.webp"), loadImg("/cellar_board/frame-wood.webp")]);
 
@@ -76,9 +78,9 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
   const tint = () => board.userData.tint(tag => { const [x, y] = tag.split(",").map(Number), k = bdLit(s, x, y) ? look.tone : DARK; return k; });
 
   // ---------- 立牌 ----------
-  const discUs = new CylinderGeometry(0.37, 0.41, 0.07, 22), discFoe = new CylinderGeometry(0.5, 0.56, 0.07, 4), sizeOf = u => (u.kind === "you" ? 1.08 : u.kind === "pepe" ? 1.14 : u.big ? 1.72 : 1.08);
+  const discUs = new CylinderGeometry(0.3, 0.33, 0.07, 22), discFoe = new CylinderGeometry(0.44, 0.49, 0.06, 4), sizeOf = u => (u.kind === "you" ? 1.08 : u.kind === "pepe" ? 1.14 : u.big ? 1.72 : 1.08);
   function makePiece(u) {
-    const g = new Group(), k = sizeOf(u), pic = standee(art.tex(u), k), base = new Mesh(u.side === "us" ? discUs : discFoe, new MeshLambertMaterial({ color: u.side === "us" ? (u.kind === "you" ? "#e0b04a" : "#b98a34") : "#8d2f2a" })), body = new Group();
+    const g = new Group(), k = sizeOf(u), pic = standee(art.tex(u), k), base = new Mesh(u.side === "us" ? discUs : discFoe, new MeshLambertMaterial({ color: u.side === "us" ? (u.kind === "you" ? "#e0b04a" : "#b98a34") : "#4b2b40" })), body = new Group();
     pic.rotation.x = -0.42; pic.position.set(0, k * 0.46, 0.02); if (u.side === "foe") base.rotation.y = Math.PI / 4; base.position.y = 0.035; base.receiveShadow = true; body.add(pic); g.add(body, base); g.userData = { pic, base, body, k, id: u.id, face: "" }; props.add(g); g.position.copy(spot(u.x, u.y)); return g;
   }
   // 地上的東西：小紙板，撿起來就不見
@@ -95,7 +97,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
   const decor = new Group(); props.add(decor);
   for (const [k, x, y] of s.decor || []) { const onWall = bdTile(s, x, y) === "#", d = art.thing({ art: k }), z = 0.86, m = standee(d, z, { glow: 0.22 }); m.rotation.x = -0.3; m.position.set(wx(x), (onWall ? WALL : topOf(x, y)) + z * 0.47, wz(y) - (onWall ? 0.05 : 0.4)); m.castShadow = false; decor.add(m); }
   const lampGroup = new Group(); props.add(lampGroup);
-  function buildLamps() { for (const [x, y] of s.lamps) { const p = new PointLight(look.lamp, 8, 4.2, 1.5), pic = standee(texOf(art.canvas(imLamp, { edge: 3 })), 0.62, { glow: 0.85 }); p.position.copy(spot(x, y, 0.85)); pic.rotation.x = -0.42; pic.position.copy(spot(x, y, 0.3)); pic.position.x += 0.3; pic.position.z -= 0.28; pic.castShadow = false; lampGroup.add(p, pic); } }
+  function buildLamps() { for (const [x, y] of s.lamps) { const p = new PointLight(look.lamp, 8, 4.2, 1.5), pic = standee(texOf(art.canvas(imLamp, { edge: 0 })), 0.46, { glow: 0.95 }); p.position.copy(spot(x, y, 0.85)); pic.rotation.x = -0.42; pic.position.copy(spot(x, y, 0.62)); pic.position.x += 0.3; pic.position.z -= 0.28; pic.castShadow = false; lampGroup.add(p, pic); } }
 
   // ---------- 照規則的狀態擺好 ----------
   let ui = { sel: null, focus: null, reach: true, preview: null };
@@ -106,24 +108,28 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
       if (!g) { g = makePiece(u); pieces.set(u.id, g); } g.position.copy(spot(u.x, u.y)); pose(g, u);
     }
     for (const [id, g] of pieces) if (!s.units.some(u => u.id === id)) { freeAll(g); pieces.delete(id); }
-    // 前面那隻擋到後面的：前面的變半透明
-    for (const u of s.units) { const g = pieces.get(u.id); if (!g) continue; const hides = u.id !== ui.sel && (s.units.some(v => !v.gone && v !== u && v.x === u.x && (v.y === u.y - 1 || (u.big && v.y === u.y - 2))) || s.things.some(t => !t.held && !t.gone && t.x === u.x && t.y === u.y - 1)); g.userData.pic.material.opacity = hides ? 0.66 : 1; }
+    // 前後站在壹起：左右各讓壹點，兩隻都看得到臉（變半透明會疊成壹團）；只有大的整個擋住後面，才淡壹點
+    for (const u of s.units) { const g = pieces.get(u.id); if (!g) continue; const near = (dy, big) => s.units.some(v => !v.gone && !v.down && v !== u && v.x === u.x && v.y === u.y + dy && !!v.big === big); if (u.down) continue; const off = u.big ? 0 : near(-1, false) ? 0.15 : near(1, false) ? -0.15 : 0; g.userData.body.position.x = off; g.userData.off = off; const hides = u.big && s.units.some(v => !v.gone && v.x === u.x && (v.y === u.y - 1 || v.y === u.y - 2)); g.userData.pic.material.opacity = hides ? 0.78 : 1; }
     syncThings(); tint(); light(); drawMarks(); st.kick();
   }
   function pose(g, u) { const { pic, body, k } = g.userData, face = art.face(u); if (g.userData.face !== face) { const t = art.tex(u); pic.material.map = t; pic.material.emissiveMap = t; g.userData.face = face; } body.rotation.set(0, 0, u.down ? 1.25 : 0); body.position.set(u.down ? 0.34 : 0, u.down ? 0.12 : 0, 0); body.scale.setScalar(1); pic.position.set(0, k * 0.46, 0.02); pic.material.color.set(u.wet ? "#9fc4e6" : "#ffffff"); }
   function light() { const y = s.units.find(u => u.kind === "you" && u.id === (ui.lead || "you")) || s.units.find(u => u.kind === "you"); if (!y) return; const p = pieces.has(y.id) ? pieces.get(y.id).position : spot(y.x, y.y), dim = Math.max(0.35, 1 + (s.dim || 0) * 0.3); you.position.set(p.x + 0.5, p.y + 3.6, p.z + 1.5); you.target.position.set(p.x, p.y, p.z - 0.4); you.intensity = 60 * dim; glow.position.set(p.x + 0.2, p.y + 0.9, p.z + 0.45); glow.intensity = 7 * dim; }
+  // 每壹塊壹樣高的地方只標壹個（最前面、最左邊那格），不然記號黏成壹片
+  const peaks = () => { const seen = new Set(), out = []; for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) { const n = bdHigh(s, x, y); if (!n || bdTile(s, x, y) === "#" || seen.has(x + "," + y)) continue; out.push([x, y, n]); const q = [[x, y]]; seen.add(x + "," + y); while (q.length) { const [a, b] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (a + dx) + "," + (b + dy); if (!seen.has(k) && bdHigh(s, a + dx, b + dy) === n && bdTile(s, a + dx, b + dy) !== "#") { seen.add(k); q.push([a + dx, b + dy]); } } } } return out; };
   const put = (x, y, id, draw, size, order) => marks.put(id, draw, wx(x), topOf(x, y), wz(y), size, order);
   function drawMarks() {
     marks.clear(); const u = s.units.find(v => v.id === ui.sel && !v.gone);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const n = bdHigh(s, x, y); if (n && bdTile(s, x, y) !== "#") put(x, y, "up" + n, up(n), 0.94, 1); }
+    peaks().forEach(([x, y, n]) => put(x, y, "up" + n, up(n), 0.94, 1));
     s.things.filter(t => !t.held && !t.gone && !t.low && !t.seen).forEach(t => put(t.x, t.y, "thing", ring("#eadfc4", 6, [16, 12]), 0.84, 1)); // 還沒看過的東西：虛線圈
     if (s.over) return;
     const pv = ui.preview;
     if (s.mode === "turn") {
-      const cells = new Map(); (pv && pv.danger ? pv.danger : bdDanger(s)).forEach(d => { const k = d.x + "," + d.y, o = cells.get(k) || { n: 0, san: 0, hide: false }; if (d.n == null) o.hide = true; else { o.n += d.n; o.san += d.san || 0; } cells.set(k, o); });
-      cells.forEach((o, k) => { const [x, y] = k.split(",").map(Number), red = o.n > 0 || o.hide, t = o.hide ? "？" : "−" + (o.n || o.san); put(x, y, "hit" + red + t, hatch(t, red), 0.97, 2);
-        [[0, -1, 0], [0, 1, 0], [-1, 0, 1], [1, 0, 1]].forEach(([dx, dy, up]) => { const v = cells.get((x + dx) + "," + (y + dy)); if (v && (v.n > 0 || v.hide) === red) return; marks.put("rim" + red, edge(red), wx(x) + dx * 0.485, topOf(x, y) + 0.01, wz(y) + dy * 0.485, 1.06, 3, up ? Math.PI / 2 : 0, 0.17); }); }); // 只描整塊的外框：看得出是同壹招打的範圍
-      if (u && !u.moved && !u.down && ui.reach) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); put(p.x, p.y, "dot" + dark, dot(dark), 0.94, 3); });
+      const cells = new Map(); (pv && pv.danger ? pv.danger : bdDanger(s)).forEach(d => { const k = d.x + "," + d.y, o = cells.get(k) || { n: 0, san: 0, hide: false, by: new Set() }; o.by.add(d.by); if (d.n == null) o.hide = true; else { o.n += d.n; o.san += d.san || 0; } cells.set(k, o); });
+      const tell = new Set([...cells.values()].flatMap(o => [...o.by])), only = tell.size > 1 && tell.has(ui.focus) ? ui.focus : null; // 兩隻以上要動手：點了誰就只亮誰的
+      cells.forEach((o, k) => { const [x, y] = k.split(",").map(Number), red = o.n > 0 || o.hide; let t = o.hide ? "？" : "−" + (o.n || o.san); const who = s.units.some(v => !v.gone && v.x === x && v.y === y), dim = only && !o.by.has(only); if (who) t = ""; put(x, y, (dim ? "soft" : "hit") + red + t, hatch(t, red), 0.98, 2);
+        [[0, -1, 0], [0, 1, 0], [-1, 0, 1], [1, 0, 1]].forEach(([dx, dy, up]) => { const v = cells.get((x + dx) + "," + (y + dy)); if (dim || (v && (v.n > 0 || v.hide) === red)) return; marks.put("rimdark", shade, wx(x) + dx * 0.53, topOf(x, y) + 0.005, wz(y) + dy * 0.53, 1.12, 2, up ? Math.PI / 2 : 0, 0.2); marks.put("rim" + red, edge(red), wx(x) + dx * 0.485, topOf(x, y) + 0.01, wz(y) + dy * 0.485, 1.06, 3, up ? Math.PI / 2 : 0, 0.17); }); }); // 只描整塊的外框：看得出是同壹招打的範圍
+      if (u && !u.moved && !u.down && ui.reach) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); const hot = cells.has(p.x + "," + p.y); put(p.x, p.y, hot ? "risky" : "dot" + dark, hot ? risky : dot(dark), 0.72, 3); }); marks.fade(id => id.startsWith("dot"), 0.78);
+      marks.fade(id => id.startsWith("soft"), 0.3);
     }
     if (u) put(u.x, u.y, "sel", ring("#ffd257", 9), 1.02, 3);
     const f = s.units.find(v => v.id === ui.focus && !v.gone && v.side === "foe"); if (f) put(f.x, f.y, "focus", ring("#ff9a86", 7, [22, 10]), 1.1, 3);
@@ -163,6 +169,8 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1 }) {
   });
   const view = { draw(ren) { ren.render(scene, cam); if (view.over) view.over(ren); }, over: null, scene, cam, props, pieces, spot, wx, wz, topOf, at, pick, sync, light, drawMarks, look,
     async warn() { await st.run(1.05, (e, t) => marks.fade(id => /^(hit|rim)/.test(id), 0.35 + 0.65 * Math.abs(Math.cos(t * Math.PI * 3))), linear); marks.fade(id => /^(hit|rim)/.test(id), 1); }, // 亮招：閃三下就停
+    // 牠真的出手的那壹刻：先讓那幾格亮壹下（數字不寫），回傳收掉的函式
+    async strike(list, red) { now.clear(); list.forEach(([x, y]) => { now.put("s" + red, hatch("", red), wx(x), topOf(x, y) + 0.01, wz(y), 0.98, 4); }); await st.run(0.24, (e, t) => now.fade(() => true, 0.45 + 0.55 * hop(t)), linear); return () => st.run(0.3, e => now.fade(() => true, 1 - e)).then(() => { now.clear(); now.fade(() => true, 1); }); },
     hush() { marks.clear(); st.kick(); }, add(u) { if (!pieces.has(u.id)) pieces.set(u.id, makePiece(u)); return pieces.get(u.id); },
     get s() { return s; }, set(next) { s = next; }, rebuild: build,
     fit(w, h) { st.size(w, h); fit(w, h); }, refit: () => fit(...sized),

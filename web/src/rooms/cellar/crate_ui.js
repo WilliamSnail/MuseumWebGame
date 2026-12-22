@@ -50,7 +50,7 @@ export async function mountCrate(root, o = {}) {
       busy = true; snd("whoosh"); tags.replaceChildren(); await view.enter(); if (dead) return; ro.disconnect(); view.free(); view = null; await play();
     }
     const freeAll = () => { ro.disconnect(); if (view) { view.free(); view = null; } }; open.free = freeAll;
-    fit(); drawCard(); if (from) await view.back(); busy = false; if (import.meta.env.DEV) window.__crate = { get view() { return view; }, st, pick, get busy() { return busy; }, get team() { return team; } };
+    fit(); drawCard(); if (from) await view.back(); busy = false; if (import.meta.env.DEV) window.__crate = { floors, get view() { return view; }, st, pick, get busy() { return busy; }, get team() { return team; } };
 
     // ---------- 選隊員 ----------
     function swap() {

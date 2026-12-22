@@ -34,6 +34,8 @@ export function stage() {
     if (jobs.size) ask(); else last = 0;
   };
   const ask = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  // 檢查用：畫面上壹塊的平均亮度（0～1），css 的座標。畫完馬上讀，不用留著畫面
+  st.lum = (x, y, w, h) => { if (st.view) { ren.clear(); st.view.draw(ren); } const k = ren.getPixelRatio(), gl = ren.getContext(), W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)), d = new Uint8Array(W * H * 4); gl.readPixels(Math.round(x * k), Math.round((st.h - y - h) * k), W, H, gl.RGBA, gl.UNSIGNED_BYTE, d); const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; let n = 0; for (let i = 0; i < d.length; i += 4) n += 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]); return n / (W * H); };
   st.kick = ask;
   st.run = (sec, fn, ease = easeOut) => new Promise(done => { let t = 0; jobs.add({ step(dt) { t = Math.min(1, t + dt / sec); fn(ease(t), t); return t < 1 ? true : false; }, done }); ask(); });
   let amb = null, until = 0, clock = 0, tm = 0; const pulse = () => { tm = 0; if (!amb || document.hidden) return; const left = (until - performance.now()) / 1000; if (left <= 0) return; clock += 1 / LIVE_FPS; amb(clock, Math.min(1, left / 1.5)); ask(); tm = setTimeout(pulse, 1000 / LIVE_FPS); };

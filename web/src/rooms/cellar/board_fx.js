@@ -37,11 +37,13 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
   const slide = async (id, to, sec, arc = 0.22) => { const g = piece(id); if (!g) return; const a = g.position.clone(), lead = g.userData.id.startsWith("you"); await st.run(sec, (e, t) => { g.position.lerpVectors(a, to, e); g.position.y = a.y + (to.y - a.y) * (to.y > a.y ? Math.min(1, t * 1.7) : t * t) + hop(t) * arc; if (lead) view.light(); }, easeOut); g.position.copy(to); };
   const lunge = (id, dx, dz, n = 0.34, sec = 0.2) => { const b = body(id); return b ? st.run(sec, (e, t) => { b.position.x = dx * n * hop(t); b.position.z = dz * n * hop(t); b.rotation.z = -dx * 0.18 * hop(t); }, linear) : null; };
   const flinch = (id, color = "#ff9d8c") => { const g = piece(id); if (!g) return null; const m = g.userData.pic.material, b = g.userData.body; m.emissive.set(color); return st.run(0.26, (e, t) => { b.position.x = Math.sin(t * 30) * 0.07 * (1 - t); m.emissiveIntensity = 0.36 + 0.7 * (1 - t); }, linear).then(() => { m.emissive.set("#ffffff"); m.emissiveIntensity = 0.36; }); };
+  // 被打到：閃白、往反方向退壹小步、壓扁壹下，再彈回來
+  const knock = (id, from) => { const g = piece(id); if (!g) return null; const m = g.userData.pic.material, b = g.userData.body, dx = g.position.x - from.x, dz = g.position.z - from.z, l = Math.hypot(dx, dz) || 1, x0 = b.position.x; m.emissive.set("#ffffff"); return st.run(0.42, (e, t) => { const k = t < 0.3 ? t / 0.3 : 1 - (t - 0.3) / 0.7; b.position.x = x0 + dx / l * 0.3 * k; b.position.z = dz / l * 0.3 * k; b.scale.set(1 + 0.16 * k, 1 - 0.24 * k, 1); m.emissiveIntensity = t < 0.35 ? 1.5 : 0.36 + (1 - t) * 0.5; }, linear).then(() => { b.position.x = x0; b.position.z = 0; b.scale.set(1, 1, 1); m.emissiveIntensity = 0.36; }); };
   const dir = (a, b) => { const p = posOf(a), q = posOf(b), x = q.x - p.x, z = q.z - p.z, l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
   const pop = (id, text, cls) => { const g = piece(id); if (g && on.pop) on.pop(text, view.at(0, 0, g.userData.k * 0.95, g.position), cls); };
 
   async function play(ev, s) {
-    view.set(s); const later = []; let n = 0; const nm = id => (s.units.find(u => u.id === id) || {}).name || "";
+    view.set(s); const later = []; let n = 0, from = null; // from：剛剛出手的是從哪裡來的，被打到的往反方向退 const nm = id => (s.units.find(u => u.id === id) || {}).name || "";
     for (const e of ev) {
       if (st.wake) st.wake(); if (n++ > 60) break; const g = e.id && piece(e.id);
       if (e.t === "move" && g) { on.snd && on.snd("step"); await slide(e.id, view.spot(e.x, e.y), Math.min(0.42, 0.16 + g.position.distanceTo(view.spot(e.x, e.y)) * 0.06)); if (bdTile(s, e.x, e.y) === "~") { on.snd && on.snd("wade"); later.push(burst(posOf(e.id), { n: 9, color: "#bfeaf7", up: 1.7, speed: 0.9, size: 0.09, sec: 0.45 })); ring(posOf(e.id), 0.55); } }
@@ -50,7 +52,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "slide" && g) await slide(e.id, view.spot(e.x, e.y), 0.24, 0.05);
       else if (e.t === "fall") { later.push(burst(posOf(e.id), { n: 20 }), view.shake(0.1, 0.3)); on.snd && on.snd("fall"); }
       else if (e.t === "wet" && g) { on.snd && on.snd("wet"); later.push(burst(posOf(e.id), { n: 26, color: "#bfeaf7", up: 3.4, speed: 1.6, size: 0.12, sec: 0.7 })); g.userData.pic.material.color.set("#9fc4e6"); ring(posOf(e.id), 1); await HOLD(140); }
-      else if (e.t === "hurt") { const us = (s.units.find(u => u.id === e.id) || {}).side === "us"; on.snd && on.snd(us ? "ouch" : "hit"); pop(e.id, "−" + e.n, us ? "us" : "foe"); later.push(flinch(e.id, us ? "#ff6a55" : "#ffe3a0")); if (us) view.shake(0.07, 0.24); await HOLD(210); }
+      else if (e.t === "hurt") { const us = (s.units.find(u => u.id === e.id) || {}).side === "us"; on.snd && on.snd(us ? "ouch" : "hit"); const k = us && from ? knock(e.id, from) : flinch(e.id, us ? "#ff6a55" : "#ffe3a0"); later.push(k); if (us) await HOLD(110); pop(e.id, "−" + e.n, us ? "us" : "foe"); if (us) view.shake(0.07, 0.24); await HOLD(210); }
       else if (e.t === "block") { on.snd && on.snd("block"); pop(e.id, "擋住了", "good"); later.push(sheet("guard", posOf(e.id))); await HOLD(180); }
       else if (e.t === "squat") { pop(e.id, "撐住了", "good"); await HOLD(180); }
       else if (e.t === "calm" && g) { view.face && view.face(e.id, 2); on.snd && on.snd("calm"); pop(e.id, "安靜了", "gold"); later.push(sheet("stamp", posOf(e.id))); await HOLD(420); if (!s.over) { const m = g.userData.pic.material; await st.run(0.45, x => { m.opacity = 1 - x; g.userData.base.scale.setScalar(1 - x * 0.98); }); } }
@@ -62,7 +64,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "cheer") { on.snd && on.snd("cheer"); later.push(lunge(e.id, 0, -1, 0.12, 0.3)); await sheet("brave", posOf(e.to)); pop(e.to, "再來壹次", "good"); }
       else if (e.t === "trick") { on.snd && on.snd(e.k === "cap" ? "block" : "cheer"); if (e.k === "rally") { on.banner && on.banner(`全隊鼓勁：這回合推多 ${e.n}`, "good"); await sheet("brave", posOf(e.id), 1.3); } else { pop(e.to || e.id, "擋著了", "good"); await sheet("guard", posOf(e.to || e.id)); } }
       else if (e.t === "san") { on.snd && on.snd("san"); on.san && on.san(e); const y = s.units.find(u => u.kind === "you" && u.owner === e.who); if (y) { later.push(sheet("san", posOf(y.id))); pop(y.id, "理智 −" + e.n, "san"); } later.push(st.run(0.5, (x, t) => view.dimTo(1 - 0.45 * hop(t)), linear).then(() => { view.dimTo(1); view.light(); })); await HOLD(260); }
-      else if (e.t === "hit") { on.snd && on.snd("swing"); const c = e.cells.filter(p => bdTile(s, p[0], p[1]) !== "#").map(p => view.spot(p[0], p[1])); await hits.play(e, c.length ? c : [posOf(e.id)]); await HOLD(40); }
+      else if (e.t === "hit") { on.snd && on.snd("swing"); const l = e.cells.filter(p => bdTile(s, p[0], p[1]) !== "#"), c = l.map(p => view.spot(p[0], p[1])); from = posOf(e.id); const off = view.strike ? await view.strike(l, e.k !== "stare") : null; await hits.play(e, c.length ? c : [from]); if (off) later.push(off()); await HOLD(40); }
       else if (e.t === "spawn") { const m = view.add(s.units.find(u => u.id === e.id)); m.position.copy(view.spot(e.x, e.y)); if (m) { on.snd && on.snd("spawn"); later.push(burst(m.position, { n: 14 })); await st.run(0.34, x => m.scale.setScalar(0.2 + 0.8 * x)); m.scale.setScalar(1); pop(e.id, "又多了壹個", "foe"); } }
       else if (e.t === "grow") { pop(e.id, "更不安了 ＋" + e.n, "foe"); await sheet("grow", posOf(e.id)); }
       else if (e.t === "steal") { on.banner && on.banner(`${nm(e.from)}的招被拿走壹次`, "bad"); await HOLD(320); }
