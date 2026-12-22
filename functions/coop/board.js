@@ -9,9 +9,11 @@
 import "../options.js"; // 地區、initializeApp：一定要最先（見 options.js）
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { CELLAR_DATA } from "../shared/cellar_day_data.js";
 import { bpOpen, bpStep } from "../shared/cellar/board_party.js";
 import { crewUnit } from "../shared/cellar/crew.js";
 import { CELLAR_ITEMS, cellarOpen, pocketAll } from "../shared/cellar/items.js";
+import { scTogether } from "../shared/cellar/scene.js";
 import { SCENE_DAY, SCENE_FLOORS, SCENE_TRY } from "../shared/cellar/scene_try.js";
 import { casHouseFix } from "../shared/casino/wallet.js";
 import { coopNpcKey, coopNpcP } from "../shared/coop/npc.js";
@@ -26,7 +28,8 @@ import { coopNpcEnd } from "./npc.js";
 import { bad, changeParty, leaveCurrent, ledParty, needMember, newId, now, partyHooks, rtdb } from "./party.js";
 
 const runRef = pid => rtdb().ref(`boardRun/${pid}`);
-const SCENES = Object.fromEntries([SCENE_DAY].concat(Object.values(SCENE_FLOORS)).map(x => [x.id, x])); // 現在只有試玩的：每層壹場、示範的今天；每天、每週的場景接上以後從那裡拿
+// 能壹起去的：今天的場景（每日檔的 cellarScene）、每層的常設場景（這週那樣東西擺在裡面）、試玩示範的今天。別天的開不了
+const sceneOf = id => scTogether(id, { data: CELLAR_DATA, today: taipeiDay(now()), more: [SCENE_DAY], bases: SCENE_FLOORS });
 const skillsOf = P => Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)]));
 
 // 壹步：在 /boardRun 的交易裡算
@@ -70,7 +73,7 @@ async function start(me, pid) {
       return { id: m.id, name: m.nick, san: Math.max(10, P.sanity || 50), skills: skillsOf(P), bag, crew };
     });
     const npcs = npcIds.length ? await holdNpcs(me, pid, npcIds, today, t) : [];
-    const id = `${pid}:${t}`, run = bpOpen(SCENES[party.scene] || SCENE_TRY, { id, members, npcs, seed: hashStr(id) | 0 || 1 });
+    const id = `${pid}:${t}`, run = bpOpen((party.scene && sceneOf(party.scene)) || SCENE_TRY, { id, members, npcs, seed: hashStr(id) | 0 || 1 });
     await runRef(pid).set({ r: 0, j: JSON.stringify(run) });
   } catch (e) { // 開始不了：回到準備的樣子，原因寫進隊伍，大家都看得到
     if (e && e.npcLost) await Promise.all(e.npcLost.map(n => rtdb().ref(`parties/${pid}/npcs/${n}`).remove())).catch(() => {});
@@ -110,7 +113,7 @@ export const boardStep = onCall(async req => {
   }
   if (typeof pid !== "string" || !/^[0-9A-Za-z]{8,40}$/.test(pid)) throw new HttpsError("invalid-argument", "少了隊伍的號碼");
   if (act === "bag") { await changeParty(pid, p => partyBag(p, me.uid, data && data.bag)); return { ok: true }; }
-  if (act === "place") { const id = data && data.scene; if (typeof id !== "string" || !Object.prototype.hasOwnProperty.call(SCENES, id)) throw bad("這個地方還不能壹起去"); await changeParty(pid, p => partyPlace(p, me.uid, id)); return { ok: true }; }
+  if (act === "place") { const id = data && data.scene; if (typeof id !== "string" || !sceneOf(id)) throw bad("這個地方還不能壹起去"); await changeParty(pid, p => partyPlace(p, me.uid, id)); return { ok: true }; }
   if (act === "start") return start(me, pid);
   if (act === "again") { await changeParty(pid, p => (p.kind === "board" ? partyBack(p, me.uid) : { ok: false, reason: "這不是地下的隊伍" })); await runRef(pid).remove().catch(() => {}); return { ok: true }; }
   if (["act", "end", "undo", "tick", "say"].includes(act)) return step(pid, me.uid, act, data);

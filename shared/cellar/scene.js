@@ -145,6 +145,12 @@ export function scWithThing(sc, t) {
   const ok = bdReach(s, s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && bdLit(Object.assign({}, s, { units: [] }), p.x, p.y) && !foes.some(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y) <= 2)).sort((a, c) => a.y - c.y || a.x - c.x)[0], at = t.at && !used.has(t.at.join()) ? t.at : ok ? [ok.x, ok.y] : null;
   return at ? Object.assign({}, sc, { put: (sc.put || []).concat({ id: "thing", look: t.look, text: t.text, at, art: t.art || "note" }) }) : sc;
 }
+// 壹起下去：隊長選的那個 id 是哪壹場。伺服器用這個找，跟網頁打開的要壹樣（不壹樣就會兩個人看到不同的地圖）。
+//   o：{ data 每天的資料（copy_shared.cjs 打包的 CELLAR_DATA）, today, more 示範的今天, bases 每層的常設場景 }。只找得到今天的；別天的、不認得的回 null
+export function scTogether(id, o) {
+  const D = (o.data && o.data.days && o.data.days[o.today]) || null, week = D && o.data.weeks[D.week], thing = week ? scWeekThing({ cellarWeek: week }, D.n) : null, own = [D && D.scene].concat(o.more || []).find(x => x && x.id === id); if (own) return own;
+  const base = Object.values(o.bases || {}).find(x => x.id === id); return base ? scWithThing(base, thing) : null;
+}
 // 同壹天只能有壹樣東西有新變化（這週那樣東西、書裡講過的東西都算）。第壹次出現不算變化。days：這週的 dN.json（第 1 天在最前面）
 export function scWeekClash(week, days = []) {
   const seen = {}, out = [];
