@@ -1,9 +1,11 @@
 // 把 content/map/館外.json 打包成 shared/world/map_data.js（圖書館「地圖」頁籤讀的點，11-16；規格 docs/規劃/劇情/主線拓展規劃稿.md 第伍節）。
 // 網頁不能直接讀 content/，所以轉成壹個進 repo 的 js 檔。內容由排程在「揭露當天」寫進 content/map/館外.json（只增不減；後面的不能先寫）。
 // 帳本大事表的館外事件（main.core.events 有 spot 和 line 的）寫到那天，這支會自己把那句加進去（sync；點還沒有就照 world.mapPlan 建），不用手寫 JSON。day:new 和 day:check --fix 也會跑。
+// 底圖也在這裡畫（map_draw.cjs → web/public/map/town-<步>.svg）：只留最近兩步（資料會早一天寫好，今天的還要在）。
 // 改了就跑 node tools/content/pack/map_pack.cjs；npm test 會檢查有沒有跟上（test/web/map.test.cjs）。copy_shared.cjs 也會順手跑。
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..", "..");
+const { drawTown, stampOf } = require("./map_draw.cjs");
 const KEEP = ["id", "name", "layer", "from", "x", "y", "icon", "line", "npc", "need", "more", "short", "place", "read"]; // source 是給審的人看的，不進遊戲
 function spots(file = path.join(ROOT, "content", "map", "館外.json")) {
   if (!fs.existsSync(file)) return [];
@@ -13,8 +15,16 @@ function spots(file = path.join(ROOT, "content", "map", "館外.json")) {
 }
 const HEAD = "// tools/content/pack/map_pack.cjs 產生的，不要改（改 content/map/館外.json，再跑 node tools/content/pack/map_pack.cjs）。\n// 館外地圖的點（揭露當天才寫進去）：規則在 shared/world/map.js，畫面在 web/src/rooms/ui_map.js。\n";
 const bends = (file = path.join(ROOT, "content", "map", "館外.json")) => { try { return JSON.parse(fs.readFileSync(file, "utf8")).bend || []; } catch (e) { return []; } };
-const source = (list, bend = bends()) => HEAD + "export const MAP_SPOTS = " + JSON.stringify(list).replace(/\},\{/g, "},\n{") + ";\nexport const MAP_BEND = " + JSON.stringify(bend) + ";\n";
-function write() { const f = path.join(ROOT, "shared", "world", "map_data.js"), s = source(spots()); if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== s) fs.writeFileSync(f, s); return f; }
+// 底圖：[{ to, file, stamp }]，最近兩步
+const towns = (list, bend = bends()) => [0].concat(bend.map(b => b.to)).slice(-2).map(to => ({ to, file: `town-${Math.round(to * 100)}.svg`, stamp: stampOf(list, to) }));
+const source = (list, bend = bends()) => HEAD + "export const MAP_SPOTS = " + JSON.stringify(list).replace(/\},\{/g, "},\n{") + ";\nexport const MAP_BEND = " + JSON.stringify(bend) + ";\nexport const MAP_TOWN = " + JSON.stringify(Object.fromEntries(towns(list, bend).map(t => [String(t.to), `/map/${t.file}?v=${t.stamp}`]))) + ";\n";
+function write() {
+  const f = path.join(ROOT, "shared", "world", "map_data.js"), list = spots(), s = source(list), dir = path.join(ROOT, "web", "public", "map"), T = towns(list);
+  T.forEach(t => { const p = path.join(dir, t.file); if (!fs.existsSync(p) || !fs.readFileSync(p, "utf8").includes(`<!-- ${t.stamp} -->`)) fs.writeFileSync(p, drawTown(list, t.to)); });
+  fs.readdirSync(dir).filter(x => /^town-\d+\.svg$/.test(x) && !T.some(t => t.file === x)).forEach(x => fs.unlinkSync(path.join(dir, x)));
+  if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== s) fs.writeFileSync(f, s);
+  return f;
+}
 // 帳本排好的館外句子 → 館外.json。isWritten(week, day)：那天的檔有了沒（後面的不能先寫）。回傳加了哪幾句
 // findRead(線索 id)：那條線索在哪本書、哪個房間、哪幅特展讀到的（地圖上「在哪裡讀到的」）
 function syncSpots(map, ledger, isWritten, findRead = () => null) {
@@ -53,5 +63,5 @@ function sync(root = ROOT) {
   if (added.length) fs.writeFileSync(f, JSON.stringify(map, null, 2) + "\n");
   return added;
 }
-module.exports = { spots, bends, source, write, syncSpots, readOf, sync };
+module.exports = { spots, bends, towns, source, write, syncSpots, readOf, sync };
 if (require.main === module) { sync().forEach(x => console.log("地圖換了：" + x)); console.log("寫好了", write()); }

@@ -6,7 +6,7 @@
 //   node tools/content/story/read_check.cjs --script 2026-W52 .claude/試讀/W52.json                     出每週劇本的兩份題本（全週、漏看四天）
 //   node tools/content/story/read_check.cjs --script-record .claude/試讀/W52.json 3 恐怖迷=9 … 漏看玩家=9   第幾輪、分數寫回草稿，順便產生帳本用的 apply 檔
 //   node tools/content/story/read_check.cjs --day 2026-W52/d3                                           寫完今天的檔、上線前：出兩份題本（這週到今天、只有今天）
-//   node tools/content/story/read_check.cjs --day-record 2026-W52/d3 冷讀書=8 一般玩家=8 漏看玩家=8 流水帳讀者=8 不懂=帽架、牆後數數 怪事=5 輪=2    記分數到 content/story/day_reads.json（12-20 起；以前只有後三位）
+//   node tools/content/story/read_check.cjs --day-record 2026-W52/d3 冷讀書=8 一般玩家=8 漏看玩家=8 流水帳讀者=8 不懂=帽架、牆後數數 怪事=5 輪=2    （讀者派不出來：--day-record 週/dN 沒讀者=原因）記分數到 content/story/day_reads.json（12-20 起；以前只有後三位）
 // 流程在 docs/規劃/劇情/README.md「寫禁書和看懂」
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const { fixedLines } = require("../day/day_lib.cjs");
@@ -79,6 +79,7 @@ const READER_BRIEF = {
     "流程規定要有的東西不評「該不該有」，只評寫法：看懂要給出答案（一般玩家和漏看玩家要答得出來），但用新的東西給：身體的感覺、接上前面留下的壹條小線，不重講前面用過的字，不用「A 就是 B」（W52 比過：不講答案的版本一般、漏看接不上；重講前面標籤的版本恐怖、文學嫌重述）；線索要放在公佈欄或書，不只房間",
     "要有佩佩克蘇魯的感受：古老、很深、在睡、大到講不出名字的秘密，館比佩佩晚到。不用每天出現佩佩，但要依附這個感受；不寫克蘇魯本人和名字",
     "克蘇魯範本（docs/規劃/劇情/克蘇魯範本.md）：只有那壹件怪不寫實、其他都寫實；很大的東西用小東西的變化帶出來，不正面描寫本體（佩佩的樣子不算本體）；關鍵碎片至少兩處、其中壹處是公佈欄或書；公文是被改變了（編號、日期比館早，多壹格空欄，簽名在不可能的地方），不是有人在遮；怪有沒有落到「你」身上；俗的東西還是用當真的口氣，好笑沒被削掉",
+    "深度（12-22）：說出這週翻掉哪一樣玩家以前就看過或親手做過的東西、讓你對佩佩多知道什麼、什麼事從此回不去；把佩佩換成別的怪物也說得通，或只是換句話講前幾週講過的事，打 6 分以下",
     "要連貫：前面出現過的人或東西不見了卻沒人提、前後矛盾、NPC 沒有新事實只是打卡、週中開的小線（不見又出現的、翻得開翻不開的、說壹半的）週末前沒下文，都要指出來",
     "每壹條意見寫：哪天、哪壹句、問題是什麼、建議怎麼改",
   ],
@@ -107,13 +108,15 @@ const scriptHash = script => crypto.createHash("sha1").update(JSON.stringify([DA
 // 標「天」的四題（2、3、4、7）要寫到哪天（d1～d7）。題目在 docs/規劃/劇情/克蘇魯範本.md 第四節
 const TEMPLATE_FROM = "2026-W53", TEMPLATE_DAY_Q = ["2", "3", "4", "7"];
 // 範本出來前已經在帳本的週：寫好 selfcheck 就刪那行（白名單要寫原因）
+// 深度三題（翊文 12-22：「我們要的「克蘇魯 佩佩」有沒有做到，我們有準則嗎」）：前七題只管寫法和氣氛，每週都過卻在重講同一件事。
+const DEPTH_FROM = "2027-W03", DEPTH_Q = ["8", "9", "10"];
 const SELFCHECK_PENDING = {}; // 還沒寫 selfcheck 先放行的週（W53 12-18 已寫，拿掉）
 function selfcheckErrors(script, week) {
   if (!(week >= TEMPLATE_FROM)) return [];
   if (SELFCHECK_PENDING[week] && !(script && script.selfcheck)) return [];
   const sc = (script && script.selfcheck) || {}, out = [];
-  const miss = ["1", "2", "3", "4", "5", "6", "7"].filter(q => !(typeof sc[q] === "string" && sc[q].trim().length >= 6));
-  if (miss.length) out.push(`script.selfcheck 要寫克蘇魯範本第四節七題的答案（每題至少壹句，寫哪天哪句），缺第 ${miss.join("、")} 題（docs/規劃/劇情/克蘇魯範本.md）`);
+  const miss = ["1", "2", "3", "4", "5", "6", "7", ...(week >= DEPTH_FROM ? DEPTH_Q : [])].filter(q => !(typeof sc[q] === "string" && sc[q].trim().length >= 6));
+  if (miss.length) out.push(`script.selfcheck 要寫克蘇魯範本第四節的答案（每題至少壹句，寫哪天哪句），缺第 ${miss.join("、")} 題（docs/規劃/劇情/克蘇魯範本.md）`);
   const noDay = TEMPLATE_DAY_Q.filter(q => !miss.includes(q) && !/d[1-7]/.test(sc[q]));
   if (noDay.length) out.push(`script.selfcheck 第 ${noDay.join("、")} 題是看天的：要寫是哪天（d1～d7）`);
   return out;
@@ -232,6 +235,9 @@ function dayReadErrors({ rows, reads, monday }) {
     const E = msg => errors.push(`${k}（${date}）上線前試讀：${msg}（流程在 content/schedule/steps.md 第三節「每天上線前試讀」）`);
     const r = (reads || {})[k];
     if (!r) { E(`還沒讀：--day ${k} 出題本，讀者讀完用 --day-record 記`); continue; }
+    const changed = () => { if (r.hash !== dayHash(dayRowsOf(rows, w, +d, date))) E("讀完以後這天的字改過了：再讀一次，用 --day-record 記"); };
+    // 讀者派不出來的那天照樣上線（翊文 12-22，決定 0210）：記原因，同一天開 Issue
+    if (r.unread) { changed(); continue; }
     const names = dayReadersFor(date);
     const miss = names.filter(n => !(typeof (r.readers || {})[n] === "number"));
     if (miss.length) { E("缺分數：" + miss.join("、")); continue; }
@@ -245,7 +251,7 @@ function dayReadErrors({ rows, reads, monday }) {
         if (r.odd > DAY_ODD_MAX + slack) E(`今天的怪事 ${r.odd} 條（同一個原因算一條），超過 ${DAY_ODD_MAX} 條：各自獨立的小異象刪掉，或讓它們看得出同一個原因，再讀一次`);
       }
     }
-    if (r.hash !== dayHash(dayRowsOf(rows, w, +d, date))) E("讀完以後這天的字改過了：再讀一次，用 --day-record 記");
+    changed();
   }
   return errors.concat(pepeErrors({ rows, monday }));
 }
@@ -384,6 +390,15 @@ function bookPacketText(week, day) {
 function dayRecord(key, pairs) {
   const { week, day } = dayKey(key), readers = {}, counts = {};
   const t = require("./player_text.cjs").load({}), date = dateOf(t.G.isoMonday, week, day), names = dayReadersFor(date);
+  const none = pairs.find(p => p.startsWith("沒讀者="));
+  if (none) {
+    const why = none.slice("沒讀者=".length).trim();
+    if (!why || pairs.length > 1) throw new Error("沒讀者=為什麼派不出來（只寫這一項；讀得到讀者就要照常記分數）");
+    const all = fs.existsSync(path.join(ROOT, DAY_READS)) ? rd(DAY_READS) : {};
+    all[`${week}/d${day}`] = { hash: dayHash(dayRowsOf(t.rows, week, day, date)), unread: why, at: t.today };
+    fs.writeFileSync(path.join(ROOT, DAY_READS), JSON.stringify(all, null, 1) + "\n");
+    return { unknown: [], game: [] };
+  }
   pairs.forEach(p => {
     const [n, v] = p.split("=");
     if (date >= DAY_V2 && n === "不懂") {
@@ -413,7 +428,7 @@ function scriptRecord(week, file, round, pairs) {
   return { errors: scriptReadErrors(s), apply: writeDraft(week, file, s) };
 }
 
-module.exports = { DAY_FLOOR_ROUND, DAY_FLOOR, DAY_FLOOR_SLACK, GAME_WORDS, gameWord, gameWordsAll, DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor, selfcheckErrors, TEMPLATE_FROM, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
+module.exports = { DAY_FLOOR_ROUND, DAY_FLOOR, DAY_FLOOR_SLACK, GAME_WORDS, gameWord, gameWordsAll, DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor, selfcheckErrors, TEMPLATE_FROM, DEPTH_FROM, DEPTH_Q, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
 if (require.main === module) {
   const argv = process.argv.slice(2), mode = argv[0];
   if (mode === "--packet") console.log("題本：" + packet(argv.slice(1)));

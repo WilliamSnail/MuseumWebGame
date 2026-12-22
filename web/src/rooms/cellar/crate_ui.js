@@ -47,7 +47,8 @@ export async function mountCrate(root, o = {}) {
     const flat = !webglOk(), st = flat ? flatStage() : stage(); box.prepend(st.canvas); view = await (flat ? makeFlatCrate : makeCrateView)({ st, floors, sel }); if (dead) { view.free(); return; } setCellarSnd(null, "room");
     const wide = () => matchMedia("(min-width: 900px)").matches, fit = () => { if (!view || !box.clientWidth) return; view.fit(box.clientWidth, box.clientHeight, wide()); drawTags(); }, ro = new ResizeObserver(fit); ro.observe(box);
     const pick = i => { if (busy || i === sel) return; sel = i; place = 0; snd("click"); view.select(i); drawTags(); drawCard(); };
-    function drawTags() { tags.replaceChildren(...floors.map((f, i) => { const b = view.box(i), fresh = places(f).filter(p => p.fresh && scCanGo(f.n, best, p.when)).length; return h("button", { type: "button", class: `crate-tag ${f.st}${i === sel ? " on" : ""}`, "aria-pressed": String(i === sel), "aria-label": `B${f.n} ${f.st === "lock" ? "還不能去" : f.name}${fresh ? `，${fresh} 個新的` : ""}`, style: { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }, onClick: () => pick(i) }, h("b", null, "B" + f.n), h("small", null, f.st === "done" ? "走過了" : f.st === "next" ? "下壹層" : "還沒到"), fresh ? h("i", null, `${fresh} 個新的`) : null); })); }
+    let still = !from; // 鏡頭還在拉遠的時候，樓層的位置量不準：停了再放上去
+    function drawTags() { if (!still) return; tags.replaceChildren(...floors.map((f, i) => { const b = view.box(i), fresh = places(f).filter(p => p.fresh && scCanGo(f.n, best, p.when)).length; return h("button", { type: "button", class: `crate-tag ${f.st}${i === sel ? " on" : ""}`, "aria-pressed": String(i === sel), "aria-label": `B${f.n} ${f.st === "lock" ? "還不能去" : f.name}${fresh ? `，${fresh} 個新的` : ""}`, style: { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }, onClick: () => pick(i) }, h("b", null, "B" + f.n), h("small", null, f.st === "done" ? "走過了" : f.st === "next" ? "下壹層" : "還沒到"), fresh ? h("i", null, `${fresh} 個新的`) : null); })); }
     function drawCard() {
       const f = floors[sel], ps = places(f).filter(p => scCanGo(f.n, best, p.when)), lock = f.st === "lock" && !ps.length, none = !lock && !ps.length, can = !lock && !none && team.length > 0; if (place >= ps.length) place = 0;
       const word = lock ? `要先走過 B${f.n - 1}` : none ? "這層還在整理" : !team.length ? "先挑隊員" : `提燈去「${ps[place].title}」`, L = can ? people.label(word) : null, slots = people.quota();
@@ -57,7 +58,7 @@ export async function mountCrate(root, o = {}) {
         people.row(host),
         h("div", { class: "crate-crew" }, h("div", { class: "crate-crew-l", "aria-label": "這次帶的佩佩" }, Array.from({ length: slots }, (_, i) => i).map(i => { const it = all().find(x => x.key === team[i]); return h("span", { class: "crate-crew-one" + (it ? "" : " empty"), html: it ? itemHTML(it, { noBg: true }) : "", title: it ? itemTitle(it) : "空位" }); }), bag.length ? h("span", { class: "crate-crew-bag", "aria-label": "帶的道具：" + bag.map(id => BD_TEXT.items[id][0]).join("、") }, bag.map(itemIcon)) : null), h("button", { type: "button", class: "crate-swap", onClick: () => { if (!busy) swap(); } }, team.length ? "換人" : "挑隊員")), go, L && L.sub ? h("p", { class: "crate-trial" }, L.sub) : people.party && people.party.fail ? h("p", { class: "crate-trial bad" }, people.party.fail.reason) : o.trial ? h("p", { class: "crate-trial" }, "試玩：只有 B1 這壹場，不會動到你的存檔。") : null);
     }
-    redraw = () => { if (view) { drawCard(); fit(); } }; launch = async () => { const pk = host.querySelector(".crate-pickv"); if (pk) pk.remove(); await go2(); };
+    redraw = () => { if (view) drawCard(); }; launch = async () => { const pk = host.querySelector(".crate-pickv"); if (pk) pk.remove(); await go2(); };
     // 走進去：鏡頭靠近，換成場景
     async function go2() { busy = true; redraw = launch = null; snd("whoosh"); tags.replaceChildren(); await view.enter(); if (dead) return; ro.disconnect(); view.free(); view = null; await play(); }
     async function enter(p) {
@@ -65,7 +66,7 @@ export async function mountCrate(root, o = {}) {
       await go2();
     }
     const freeAll = () => { ro.disconnect(); if (view) { view.free(); view = null; } }; open.free = freeAll;
-    fit(); drawCard(); if (from) await view.back(); busy = false; if (import.meta.env.DEV) window.__crate = { floors, get view() { return view; }, st, pick, get busy() { return busy; }, get team() { return team; }, people };
+    fit(); drawCard(); if (from) { await view.back(); if (dead) return; still = true; fit(); } busy = false; if (import.meta.env.DEV) window.__crate = { floors, get view() { return view; }, st, pick, get busy() { return busy; }, get team() { return team; }, people };
 
     // ---------- 選隊員 ----------
     function swap() {

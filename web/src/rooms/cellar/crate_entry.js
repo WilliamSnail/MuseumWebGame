@@ -25,7 +25,7 @@ SCREENS.crate = root => {
 // ---------- 壹起下去（翊文 12-22）：答應邀請、有人加入、重新整理回來，都進同壹頁 ----------
 // 收到邀請的人不用開關也進得來：邀他的人開了就好
 const joinCrate = pid => { if (live && UI.screen === "crate") { if (live.join) live.join(pid); else live.next = pid; return; } UI.cratePid = pid; go("crate", {}, { action: false }); };
-PARTY_HOOKS.board = { open: joinCrate, isOpen: pid => !!(live && live.pid && live.pid() === pid), say(m) { if (m.joined) note(`${m.joined} 加入了。`, "good"); if (m.left) note(m.why === "offline" ? `${m.left} 斷線了，離開了隊伍。` : `${m.left} 離開了隊伍。`); } };
+PARTY_HOOKS.board = { open: joinCrate, isOpen: pid => !!(live && live.pid && live.pid() === pid), say(m) { if (m.joined && document.querySelector(".crate-scene")) note(`${m.joined} 加入了。`, "good"); if (m.left) note(m.why === "offline" ? `${m.left} 斷線了，離開了隊伍。` : `${m.left} 離開了隊伍。`); } };
 const before = PANELS.coopResume;
 PANELS.coopResume = async () => {
   if (before && await before()) return true; if (!UI.net || !NET.me || !P || isFree(P)) return false;

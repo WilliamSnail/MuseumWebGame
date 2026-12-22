@@ -145,5 +145,13 @@ T("冷讀（12-19）：12-20 起四位讀者、記不懂和怪事、超過就擋
   const ok = all.every(n => READER_BRIEF[n]) && txt.includes("6 分以下") && txt.includes("不評「該不該有」") && txt.includes("佩佩克蘇魯") && txt.includes("克蘇魯範本") && fs.existsSync(path.join(__dirname, "../../docs/規劃/劇情/克蘇魯範本.md")) && SCRIPT_READERS.every(n => txt.includes("- " + n + "："));
   if (ok) pass++; else { fail++; console.log("✗ 讀者說明：每位讀者都有、共同規矩寫進去"); }
 }
+{
+  const W = "2027-W01", mon = () => "2027-01-04";
+  const rows = [{ week: W, day: 1, live: true, where: "公佈欄", text: "照常。" }];
+  const run = r => R.dayReadErrors({ rows, reads: { [W + "/d1"]: r }, monday: mon }).join("\n");
+  const h = R.dayHash(rows);
+  if (run({ hash: h, unread: "沒有子代理" }) === "" && run({ hash: "x", unread: "沒有子代理" }).includes("改過了")) pass++;
+  else { fail++; console.log("✗ 讀者派不出來那天：記了原因就能上線，改過字要重記"); }
+}
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
