@@ -1,8 +1,8 @@
 // 結果卡「這次拿到的」那套小銅章：底用 kit/icon-san.webp 的銅環，中間換成琺瑯和圖形。
-//   node tools/assets/got_medals.cjs 輸出.png      畫成一排（每格 288，透明底），再用 python 切成 web/public/cellar_board/got.webp（每格 96）
+//   node tools/assets/got_medals.cjs 輸出.png      畫成一排（每格 288，透明底），上面 288 高切下來、縮到三分之一，存成 web/public/cellar_board/got.webp（每格 96）
 // 要加一種：在 M 加一行（名字、琺瑯的顏色、100×100 的圖形），順序就是圖上的順序，crate_got.js 的 MEDAL 也要加
 const fs = require("fs"), path = require("path"), os = require("os");
-const { spawnSync } = require("../dev/child.cjs");
+const { spawnSync, killBrowserProfile } = require("../dev/child.cjs");
 const C = 'fill="#fbeecb"', G = 'fill="#ffcf5c"';
 const M = [
   ["insp", "#5a3f96", `<path ${G} d="M50 20 56 43 80 50 56 57 50 80 44 57 20 50 44 43Z"/><circle ${C} cx="71" cy="29" r="5"/><circle ${C} cx="29" cy="71" r="4"/>`],
@@ -21,4 +21,5 @@ const out = path.resolve(process.argv[2] || path.join(os.tmpdir(), "got.png")), 
 fs.writeFileSync(html, `<style>body{margin:0;background:transparent}</style><svg xmlns="http://www.w3.org/2000/svg" width="${M.length * 288}" height="288">${M.map(one).join("")}</svg>`);
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), "medal_"));
 spawnSync(exe, ["--headless=new", `--user-data-dir=${prof}`, "--mute-audio", "--hide-scrollbars", "--default-background-color=00000000", `--window-size=${M.length * 288},400`, `--screenshot=${out}`, "file:///" + html.replace(/\\/g, "/")], { stdio: "ignore", timeout: 60000 });
+killBrowserProfile(prof); // 收掉瀏覽器、刪暫存
 console.log(fs.existsSync(out) ? out : "沒照到", M.map(m => m[0]).join(" "));
