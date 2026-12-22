@@ -1,38 +1,77 @@
-/* 館外地圖（圖書館的「地圖」頁籤，11-16，ui_map.js）。前綴 map- */
-.map-page { display: contents; }
-.map-side { color: var(--ink, #2E2014); }
-.map-dr h3 { margin: 4px 0; font-size: var(--type-head, 1.05rem); color: var(--ink-accent, #8E2A24); }
-.map-dr h4 { margin: 10px 0 4px; font-size: var(--type-body, .875rem); }
-.map-dr-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.map-dr-h small { font-size: var(--type-small, .75rem); opacity: .75; }
-.map-dr-ic { width: 52px; height: 52px; object-fit: contain; flex: none; }
-.map-hint, .map-line { margin: 4px 0; line-height: 1.55; font-size: var(--type-body, .875rem); }
-.map-key { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: var(--type-small, .75rem); }
-.map-key li { display: flex; align-items: center; gap: 8px; }
-.map-key img { width: 22px; height: 28px; object-fit: contain; }
-.map-whos { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-.map-who { display: flex; align-items: center; gap: 8px; font-size: var(--type-body, .875rem); }
-.map-who img { width: 34px; height: 34px; flex: none; }
-.map-who-dim { opacity: .7; }
+/* 館外地圖（圖書館的「地圖」頁籤，12-22 重畫，ui_map.js）。前綴 map-
+   整塊不捲：地圖是正方形，邊長照剩下的地方算（cqw、cqh）。手機：地圖在上、壹條在下；電腦：地圖在左、抽屜在右 */
+.screen.origin-onescreen > .onescreen-main.origin-map { display: block; position: relative; container-type: size; overflow: hidden; }
+.map-page { --side: min(100cqh, 56cqw); --ic: 52px; --lab: var(--type-body, .875rem); position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 40%); gap: 14px; color: #2E2014; }
+.map-stage { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; }
+.map-paper { position: relative; width: var(--side); height: var(--side); transition: transform .28s ease; }
+.map-town { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 4px 5px rgba(20, 8, 0, .5)); user-select: none; }
 
-.map-main { padding: 6px; display: flex; justify-content: center; align-items: flex-start; }
-.map-canvas { position: relative; flex: none; width: min(100%, 520px); aspect-ratio: 720 / 1100; border: 2px solid #8A6A40; border-radius: 6px; overflow: hidden; background: #F0E2BC url(/map/paper.webp) 0 0 / 360px 360px repeat; box-shadow: inset 0 0 40px rgba(120, 80, 30, .35); }
-.map-ledger-sheet { position: absolute; inset: 0; background: url(/map/ledger.webp) 0 0 / 74px 86px repeat; opacity: .75; pointer-events: none; animation: map-in 1.2s ease both; }
-.map-fog { position: absolute; left: 0; right: 0; top: 0; height: 26%; background: url(/map/fog.webp) center bottom / 100% 100% no-repeat; transform: scaleY(-1); opacity: .9; pointer-events: none; animation: map-in 1.6s ease both; }
-.map-paths { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.map-hall { position: absolute; left: 50%; top: 94%; width: 52px; height: 52px; transform: translate(-50%, -50%); display: grid; place-items: center; border: 2px solid #7A3A34; border-radius: 50%; color: #7A3A34; font-weight: 800; font-size: 1.1rem; background: rgba(255, 246, 220, .85); }
-.map-spot { position: absolute; transform: translate(-50%, -62%); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 56px; min-height: 56px; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; font: inherit; color: #3A2616; -webkit-tap-highlight-color: transparent; animation: map-in .8s ease both; }
-.map-spot .map-stamp { position: absolute; left: 50%; top: 40%; width: 78px; transform: translate(-50%, -50%); opacity: .55; pointer-events: none; }
-.map-spot .map-ic { position: relative; width: 46px; height: 46px; object-fit: contain; }
-.map-spot .map-pin { position: relative; width: 22px; height: 30px; object-fit: contain; margin-top: -6px; }
-.map-spot.out .map-pin { width: 26px; height: 34px; margin-top: 0; }
-.map-spot .map-lab { position: relative; margin-top: 1px; padding: 1px 8px; min-height: 22px; display: inline-flex; align-items: center; border: 1px solid #8A6A40; border-radius: 99px; background: rgba(255, 246, 220, .92); font-size: .78rem; font-weight: 700; white-space: nowrap; }
-.map-spot.out .map-lab { opacity: .85; }
-.map-spot:hover .map-lab, .map-spot:focus-visible .map-lab, .map-spot.on .map-lab { background: #F0D995; border-color: #8A6A28; }
-.map-spot.on { z-index: 2; filter: drop-shadow(0 0 6px rgba(214, 160, 40, .9)); }
-@keyframes map-in { from { opacity: 0; } to { opacity: 1; } }
+/* 地點：圖示加名字，直接印在紙上；字的外圍留紙色，壓到街也讀得到 */
+.map-spot { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: var(--lab); font-weight: 700; line-height: 1.2; color: #2c1a0e; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.map-spot img { width: var(--ic); height: var(--ic); object-fit: contain; filter: drop-shadow(0 0 1.5px #f3e4bd) drop-shadow(0 0 1.5px #f3e4bd); }
+.map-spot span { position: relative; text-shadow: 0 0 3px #f6e8c4, 0 0 3px #f6e8c4, 0 0 3px #f6e8c4, 0 1px 2px #f6e8c4; }
+.map-spot.dim img { opacity: .62; filter: grayscale(1) drop-shadow(0 0 2px #f6e8c4); }
+.map-spot.clip img { width: calc(var(--ic) * 1.4); height: calc(var(--ic) * .62); }
+.map-spot.hall { width: 19%; height: 19%; border-radius: 50%; justify-content: flex-end; }
+.map-spot:hover span, .map-spot:focus-visible span, .map-spot.on span { color: #8E2A24; text-decoration: underline; text-underline-offset: 3px; }
+.map-spot:active { transform: translate(-50%, -50%) scale(.94); }
+.map-spot.on::before { content: ""; position: absolute; left: 50%; top: calc(var(--ic) * .5); width: calc(var(--ic) * 1.3); height: calc(var(--ic) * 1.25); transform: translate(-50%, -52%); border: 2.5px solid #9C2A22; border-radius: 47% 53% 50% 50% / 52% 48% 54% 46%; }
+.map-spot.hall.on::before { inset: 0; width: auto; height: auto; transform: none; }
+.map-spot.new::after, .map-row.new::after { content: ""; position: absolute; left: calc(50% + var(--ic) * .36); top: 0; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff0a8, #d9a020 60%, #8a5a10); border: 1.5px solid #fff3cc; box-shadow: 0 0 0 1px #6b4210; }
+.map-row.new::after { left: auto; right: -4px; top: -4px; }
+
+/* 抽屜 */
+.map-side { min-height: 0; overflow-y: auto; scrollbar-width: thin; border: 12px solid transparent; border-image: url(/ui_skin/ui2-side.webp) 60 fill / 12px stretch; padding: 6px 12px; }
+.map-side h3 { margin: 0; font-size: var(--type-head, 1.05rem); color: #8E2A24; }
+.map-side h4 { margin: 16px 0 6px; padding-bottom: 2px; font-size: var(--type-body, .875rem); color: #6b4a22; border-bottom: 1px solid #b89a62; }
+.map-side p { margin: 4px 0; }
+.map-h { display: flex; align-items: center; gap: 8px; }
+.map-h img { width: 46px; height: 46px; object-fit: contain; flex: none; }
+.map-h h3 { flex: 1; min-width: 0; }
+.map-x, .map-more { flex: none; min-height: 40px; min-width: 40px; border: 1px solid #8a6a40; border-radius: 7px; background: #f6e8c6; color: #8E2A24; font: inherit; font-size: var(--type-body, .875rem); font-weight: 700; box-shadow: 0 2px 0 #b08d55; cursor: pointer; }
+.map-x:active, .map-more:active, .map-row:active { transform: translateY(2px); box-shadow: none; }
+.map-more, .map-brief { display: none; }
+.map-line { font-size: var(--type-head, 1.05rem); font-weight: 600; line-height: 1.6; }
+.map-hint, .map-from { font-size: var(--type-body, .875rem); line-height: 1.55; }
+.map-from small { margin-left: 8px; font-size: var(--type-small, .75rem); color: #6b4a22; }
+.map-old { margin: 0; padding: 0; list-style: none; font-size: var(--type-body, .875rem); line-height: 1.55; }
+.map-old li { display: flex; gap: 10px; padding: 3px 0; }
+.map-old time { flex: none; width: 44px; color: #6b4a22; }
+.map-whos { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--type-body, .875rem); }
+.map-who { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.map-who img { width: 34px; height: 34px; flex: none; }
+.map-who-dim { color: #6b4a22; }
+.map-row { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 10px; border: 1px solid #8a6a40; border-radius: 7px; background: #f6e8c6; color: inherit; font: inherit; font-size: var(--type-body, .875rem); font-weight: 700; text-align: left; box-shadow: 0 2px 0 #b08d55; cursor: pointer; }
+.map-row:hover, .map-row.on { background: #fff3d2; border-color: #9C2A22; }
+.map-row.on { color: #8E2A24; }
+.map-row img { width: 30px; height: 30px; object-fit: contain; flex: none; }
+.map-row.dim img { filter: grayscale(1); opacity: .62; }
+.map-row i { margin-left: auto; font-style: normal; color: #8E2A24; }
+.map-recent { display: grid; gap: 10px; margin-top: 8px; }
+.map-recent small { display: block; font-size: var(--type-body, .875rem); font-weight: 400; line-height: 1.45; }
+.map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+.map-clip + .map-clip { margin-top: 14px; padding-top: 10px; border-top: 1px dashed #8a6a40; }
+
 @media (max-width: 760px) {
-  .hn-gb-side.map-side { max-height: 196px; }
-  .map-main { padding: 4px 0; }
-  .map-canvas { width: 100%; aspect-ratio: 720 / 1000; }
+  .map-page { --strip: 104px; --side: min(100cqw, max(240px, 100cqh - var(--strip) - 6px)); --ic: 30px; --lab: var(--type-small, .75rem); display: block; }
+  .map-stage { position: absolute; left: 0; right: 0; top: 0; height: calc(100% - var(--strip) - 4px); }
+  .map-spot.hall { min-width: 64px; min-height: 64px; }
+  .map-side { position: absolute; left: 0; right: 0; bottom: 0; height: var(--strip); padding: 0 4px; overflow: hidden; transition: height .28s ease; }
+  .map-t { line-height: 1.3; }
+  .map-recent { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
+  .map-recent .map-row { gap: 4px; padding: 2px 6px; white-space: nowrap; font-size: var(--type-small, .75rem); }
+  .map-recent .map-row img { width: 24px; height: 24px; }
+  .map-all, .map-full, .map-recent small { display: none; }
+  .map-more { display: block; padding: 0 12px; }
+  .map-h img { width: 34px; height: 34px; }
+  .map-brief { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 1px 0 0; font-size: var(--type-body, .875rem); font-weight: 600; line-height: 1.35; }
+  .map-page.open .map-side { height: calc(100% - 118px); overflow-y: auto; }
+  .map-page.open .map-full { display: block; }
+  .map-page.open .map-brief { display: none; }
+  .map-page.open .map-stage { place-items: start center; }
+  .map-page.open .map-paper { transform: translateY(clamp(118px - var(--side), 56px - var(--side) * var(--at) / 100, 0px)); }
 }
+
+/* 書讀完，最後面的「在地圖上看」（ui_story.js） */
+.origin-onescreen .reader .book > .book-map { flex: none; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: 8px; padding: 0 14px; border: 1px solid #8a6a40; border-radius: 7px; background: #f6e8c6; color: #8E2A24; font: inherit; font-size: var(--type-body, .875rem); font-weight: 700; box-shadow: 0 2px 0 #b08d55; cursor: pointer; }
+.origin-onescreen .reader .book > .book-map:active { transform: translateY(2px); box-shadow: none; }

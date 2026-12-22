@@ -74,6 +74,15 @@ eq(G.mapLayersOn(G.mapSpots("2026-11-30", {}, S)), ["L1", "L3", "L4"], "疊的�
     ok(after.length >= before && after.length === G.mapSpots(G.todayStr(), P).length, "scanFresh：每個看得到的點標壹次");
   }
 }
-eq(G.FRESH_KEY.map("m-a"), "map:m-a", "FRESH_KEY.map");
+eq([{ id: "m-a", from: "2027-01-04", changed: "2027-01-04" }, { id: "m-a", from: "2027-01-04", changed: "2027-01-13" }].map(G.FRESH_KEY.map), ["map:m-a", "map:m-a:2027-01-13"], "換了新句子，再標壹次新的");
+// 8. 底圖：檔案在、跟點的位置對得上；點不疊在一起
+{
+  const list = pack.spots(), T = pack.towns(list), dir = path.join(__dirname, "..", "..", "web", "public", "map");
+  T.forEach(t => ok(fs.existsSync(path.join(dir, t.file)) && fs.readFileSync(path.join(dir, t.file), "utf8").includes(t.stamp), `底圖 ${t.file} 沒跟上（跑 node tools/content/pack/map_pack.cjs）`));
+  eq(fs.readdirSync(dir).filter(x => /^town-/.test(x)).sort(), T.map(t => t.file).sort(), "只留最近兩步的底圖");
+  eq(pack.towns(list, [{ from: "a", to: 0.05 }, { from: "b", to: 0.1 }]).map(t => t.file), ["town-5.svg", "town-10.svg"], "最近兩步");
+  const L = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "story", "帳本.json"), "utf8")).world.mapPlan.list.filter(p => p.place !== "clip");
+  L.forEach((a, i) => L.slice(i + 1).forEach(b => ok(Math.abs(a.x - b.x) >= 14 || Math.abs(a.y - b.y) >= 13, `地圖的點疊到了：${a.id}、${b.id}（手機上按不到）`)));
+}
 if (fails) { console.log(`地圖：${fails} 項失敗`); process.exit(1); }
 console.log("館外地圖：打包、兩階亮度、補讀、透明片、新點都對");
