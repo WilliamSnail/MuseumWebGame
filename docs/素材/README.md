@@ -71,7 +71,7 @@
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
 | `cellar_board/crate-side.webp` | 256×256 | 木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來 | 木箱、櫃子、台子的側面；外框轉 90 度就是直的 | rooms/cellar/board_view.js | kit/wood-fill 加工（12-22） |
-| `cellar_board/frame-wood.webp` | 256×64 | 木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來 | 木箱、櫃子、台子的側面；外框轉 90 度就是直的 | css/rooms/crate.css、css/rooms/crate_home.css、rooms/cellar/board_view.js | kit/wood-fill 加工（12-22） |
+| `cellar_board/frame-wood.webp` | 256×64 | 木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來 | 木箱、櫃子、台子的側面；外框轉 90 度就是直的 | css/rooms/crate.css、css/rooms/crate_home.css、css/rooms/crate_walk.css | kit/wood-fill 加工（12-22） |
 | `cellar_board/litter-4.webp` | 512×512 | 地下 B4 地上泡過水的紙，去背，2×2 格四種：單張、兩張疊、撕角、摺過 | 散在 B4 棋盤的地上（board_view.js 的 litter） | rooms/cellar/board_view.js | tools/assets/cellar_papers.py 畫的（12-22） |
 | `cellar_fight/map-b1.webp` | 512×512 | 地下各層的材質：B1 舊木板 | 地板、木頭的面；地下選路的底 | css/rooms/route.css、rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
 | `cellar_fight/map-b2.webp` | 512×512 | 地下各層的材質：B2 碎石板 | 地板、石牆；地下選路的底 | css/rooms/crate.css、css/rooms/route.css、rooms/cellar/board_view.js | assets/cellar2 1-1、1-4（41f45c13） |
@@ -135,7 +135,7 @@
 |---|---|---|---|---|---|
 | `board/museum_floorplan.webp` | 1344×756 | 文化部寄來的館舍平面圖 | 公佈欄附圖（點了放大） | （還沒接） | 12-11 加（W51 公佈欄） |
 | `cellar/banner-iron.webp`、`cellar/notice.webp`、`cellar/panel-stone.webp`、`cellar/scroll.webp`、`cellar/step-disabled.webp`、`cellar/step-hover.webp`、`cellar/step-normal.webp`、`cellar/step-pressed.webp` | 621×91、466×272、459×329、278×233、560×123 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/cellar.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
-| `cellar/bg.webp` | 1024×572 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/cellar.css、css/rooms/crate.css、rooms/cellar/gl_kit.js | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
+| `cellar/bg.webp` | 1024×572 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/cellar.css、css/rooms/crate.css、css/rooms/crate_walk.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `cellar/card-common.webp`、`cellar/card-eldritch.webp`、`cellar/card-epic.webp`、`cellar/card-legend.webp`、`cellar/card-rare.webp` | 198×268、196×268、200×270、197×268 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/core/onescreen.css、css/rooms/cellar.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `cellar/door-current.webp`、`cellar/door-open.webp`、`cellar/door-sealed.webp`、`cellar/key.webp`、`cellar/medallion.webp` | 240×353、86×179、180×179 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | （還沒接） | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `cellar/door-locked.webp`、`cellar/ped-broken.webp` | 240×353、240×234 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | rooms/ui_rooms_play.js | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
