@@ -7,14 +7,16 @@
 
 export const PARTY = {
   inviteMs: 60000,                     // 邀請卡 60 秒（規劃第三節「直接邀請」）
-  maxMembers: { fusion: 2, cellar: 4, table: 4, holdem: 6 }, // table：賭場同桌（決定 0040），隊伍一直是 lobby，隨時有人進出
-  minMembers: { fusion: 2, cellar: 1, table: 1, holdem: 1 }, // 地下一個人也能下去（館方助手補位）；賭場一個人也能開桌
-  picks: { fusion: 1, cellar: 2, table: 0, holdem: 0 },      // 每人帶幾隻（一起融合 1 隻；地下 1–2 隻，決定 0020；賭場不帶）
+  maxMembers: { fusion: 2, cellar: 4, table: 4, holdem: 6, board: 4 }, // board：重造的地下（決定 0207），同壹張地圖各動各的
+   // table：賭場同桌（決定 0040），隊伍一直是 lobby，隨時有人進出
+  minMembers: { fusion: 2, cellar: 1, table: 1, holdem: 1, board: 1 }, // 地下一個人也能下去（館方助手補位）；賭場一個人也能開桌
+  picks: { fusion: 1, cellar: 2, table: 0, holdem: 0, board: 3 },      // 每人帶幾隻（一起融合 1 隻；地下 1–2 隻，決定 0020；賭場不帶）
   sayMax: 50,                           // 自由打字一句幾個字（決定 0020）
   offlineWaitMs: 10000,                 // 隊友斷線多久，畫面才請伺服器把他移出隊伍（11-09）
   offlineMinMs: 5000,                   // 伺服器自己確認：至少斷線這麼久才移（重新整理一下不會被踢）
 };
-export const PARTY_KINDS = ["fusion", "cellar", "table", "holdem"];
+export const PARTY_KINDS = ["fusion", "cellar", "table", "holdem", "board"];
+const withNpc = p => p.kind === "cellar" || p.kind === "board"; // 帶得了旅客的隊伍
 
 // 看不見的字：控制字元、零寬空白、方向控制、BOM（用字碼判斷，原始碼裡不寫那種跳脫）
 function hidden(ch) {
@@ -57,6 +59,7 @@ export function fixParty(p) {
   for (const m of Object.values(p.members)) {
     m.pick = Array.isArray(m.pick) ? m.pick.filter(k => typeof k === "string") : m.pick && typeof m.pick === "object" ? Object.values(m.pick).filter(k => typeof k === "string") : [];
     m.ready = !!m.ready;
+    m.bag = (Array.isArray(m.bag) ? m.bag : m.bag && typeof m.bag === "object" ? Object.values(m.bag) : []).filter(k => typeof k === "string"); // 重造的地下：帶的道具
     m.guard = !!m.guard; // 合作地下：留在監視器前（好玩的機制 5）
   }
   p.phase = p.phase || "lobby";
@@ -104,6 +107,11 @@ export function partyPick(p, uid, keys) {
   m.ready = false;
   delete p.fail; // 換了佩佩：上次「開始不了」的原因不算了（p.fail 是伺服器寫的，兩個人都看得到）
   return { ok: true };
+}
+// 重造的地下：帶哪幾樣道具（有沒有、能不能帶，開始時伺服器再看存檔）
+export function partyBag(p, uid, list) {
+  const m = p.members[uid]; if (!m) return { ok: false, reason: "你不在這個隊伍裡" }; if (p.phase !== "lobby") return { ok: false, reason: "已經開始了" };
+  m.bag = [...new Set((Array.isArray(list) ? list : []).filter(k => typeof k === "string" && k.length > 0 && k.length <= 24))].slice(0, 3); return { ok: true };
 }
 export function partyReady(p, uid, ready) {
   const m = p.members[uid];
@@ -182,7 +190,7 @@ export function canStartParty(p, uid) {
 // ---------- 找 NPC 一起下地下（決定 0149）：NPC 掛在隊伍的 npcs 上，開始時才變成隊員（shared/coop/npc.js） ----------
 // 每隊最多 max 位（NUM.coopNpc.maxNpc）、至少要有壹個真人、人加 NPC 不超過 4 個座位；試煉房間、留守的隊不能帶
 export function partyNpcAdd(p, uid, info, max, seats = 4) {
-  if (!p || p.kind !== "cellar" || p.phase !== "lobby") return { ok: false, reason: "現在不能邀" };
+  if (!p || !withNpc(p) || p.phase !== "lobby") return { ok: false, reason: "現在不能邀" };
   if (!p.members[uid]) return { ok: false, reason: "你不在這個隊伍裡" };
   if (p.trial) return { ok: false, reason: "試煉房間只有壹間，不能帶旅客" };
   if (Object.values(p.members).some(m => m.guard)) return { ok: false, reason: "有人留守的時候不能帶旅客" };

@@ -122,14 +122,16 @@ function bdHurt(s, u, n, why, ev) {
 // 推會讓牠少多少不安
 export function bdPushDmg(s, u, f, big = false) {
   const B = bdB(), d = BD_FOES[f.foe], tr = d.trait || {};
-  let n = u.pw + (u.gift === "heavy" ? B.fx.heavy : 0) + (MOOD_BEATS[u.mood] && MOOD_BEATS[u.mood] === f.mood ? B.moodBonus : 0) + (bdHigh(s, u.x, u.y) > bdHigh(s, f.x, f.y) ? B.highBonus : 0) + (f.wet ? 1 : 0) + (f.known ? B.knownBonus : 0) + (u.color === "warm" && bdByLamp(s, u) ? B.fx.warm : 0) + (s.rallyN || 0);
+  let n = u.pw + (u.gift === "heavy" ? B.fx.heavy : 0) + (MOOD_BEATS[u.mood] && MOOD_BEATS[u.mood] === f.mood ? B.moodBonus : 0) + (bdHigh(s, u.x, u.y) > bdHigh(s, f.x, f.y) ? B.highBonus : 0) + (f.wet ? 1 : 0) + (f.known ? B.knownBonus : 0) + (u.color === "warm" && bdByLamp(s, u) ? B.fx.warm : 0) + (s.rallyN || 0) + (bdFlank(s, u, f) ? B.party.flank : 0);
   const near = bdUp(s).filter(v => v !== u && bdDist(u, v) === 1); n += Math.min(B.thumbMax, near.filter(v => v.pose === "thumb").length * B.fx.thumb); if (u.pink) n += Math.max(0, ...bdUp(s).map(v => (v.hat && v.hat.pinkN) || 0));
   if (big) n *= 2;
   if (tr.kind === "shell" && !f.known && !f.wet) n = Math.ceil(n / 2);
   if (tr.kind === "thick" && !f.thinned && !f.wet) n -= tr.n;
   return Math.max(1, n);
 }
-const bdCanBump = (u, f) => u.kind !== "you" ? !f.big || u.gift === "heavy" || u.pw >= bdB().bumpBig || f.wet : !f.big;
+// 不同人的隊員也站在牠旁邊（壹起下去才有）：推得多壹點，大的也撞得動
+export const bdFlank = (s, u, f) => s.players.length > 1 && bdUp(s).some(v => v.owner !== u.owner && bdDist(v, f) === 1);
+const bdCanBump = (s, u, f) => u.kind !== "you" ? !f.big || u.gift === "heavy" || u.pw >= bdB().bumpBig || f.wet || bdFlank(s, u, f) : !f.big;
 // 往壹個方向滑壹格：撞到東西兩邊都疼，掉下去更疼，掉進水裡泡軟。回傳有沒有發生什麼
 function bdSlide(s, f, dx, dy, ev) {
   const B = bdB(), nx = f.x + dx, ny = f.y + dy, o = bdAt(s, nx, ny), dh = bdHigh(s, nx, ny) - bdHigh(s, f.x, f.y);
@@ -238,7 +240,7 @@ export function bdAct(s, who, id, a) {
     t.held = f.id; t.since = s.round; ev.push({ t: "give", id: u.id, to: f.id, thing: t.id }); return yes();
   }
   if (a.k === "shove") {
-    if (turn && u.bumped) return no(W.used); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (bdDist(u, f) !== 1) return no(W.near); if (Math.abs(bdHigh(s, f.x, f.y) - bdHigh(s, u.x, u.y)) > 1) return no(W.high); if (!bdCanBump(u, f)) return no(W.heavy);
+    if (turn && u.bumped) return no(W.used); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (bdDist(u, f) !== 1) return no(W.near); if (Math.abs(bdHigh(s, f.x, f.y) - bdHigh(s, u.x, u.y)) > 1) return no(W.high); if (!bdCanBump(s, u, f)) return no(W.heavy);
     bdAlarm(s, ev, true); u.bumped = true; ev.push({ t: "shove", id: u.id, to: f.id }); bdSlide(s, f, Math.sign(f.x - u.x), Math.sign(f.y - u.y), ev); return yes();
   }
   if (a.k === "rally") { if (!(u.left.rally > 0)) return no(W.trick); if (!turn) return no(W.later); u.left.rally--; s.rallyN = Math.min(B.rallyMax * B.rallyStack, (s.rallyN || 0) + u.hat.rallyN); ev.push({ t: "trick", k: "rally", id: u.id, n: u.hat.rallyN }); return yes(); }
@@ -249,7 +251,7 @@ export function bdAct(s, who, id, a) {
     const spend = more => { p.bag.splice(i, 1); p.used.push(a.item); main(); ev.push(Object.assign({ t: "item", item: a.item, id: u.id }, more)); };
     if (it.aim === "self") { if (p.crib) return no(W.guarded); spend({}); p.crib = I.crib; return yes(); }
     if (it.aim === "cell") { const c = { x: a.x, y: a.y }; if (!Number.isInteger(a.x) || !Number.isInteger(a.y)) return no(W.none); if (bdDist(u, c) > I.range) return no(W.far3); if (bdBlocked(s, a.x, a.y)) return no(W.none);
-      if (a.item === "nightlight") { if (s.lamps.some(l => l[0] === a.x && l[1] === a.y)) return no(W.none); spend(c); s.lamps.push([a.x, a.y]); return yes(); }
+      if (a.item === "nightlight") { if (s.lamps.some(l => l[0] === a.x && l[1] === a.y)) return no(W.none); spend(c); s.lamps.push([a.x, a.y, "night"]); return yes(); }
       if (bdTile(s, a.x, a.y) === "~") return no(W.none); spend(c); s.map[a.y] = s.map[a.y].slice(0, a.x) + "~" + s.map[a.y].slice(a.x + 1); const o = bdAt(s, a.x, a.y); if (o && o.side === "foe" && !o.quiet) { bdAlarm(s, ev, true); if (!o.big) bdSoak(s, o, ev); else if (!o.doused) { o.doused = true; ev.push({ t: "wet", id: o.id }); bdHurt(s, o, o.paper ? B.wetPaper : B.wet, "wet", ev); } } return yes(); } // 水桶潑大的只掉血、不算泡軟：泡軟（推多 1、撞得動）要靠自己撞下水
     const v = f; if (!v || v.side !== "us" || v.gone) return no(W.none); if (bdDist(u, v) > I.range) return no(W.far3);
     if (it.aim === "down") { if (!v.down) return no(W.fine); spend({ to: v.id }); v.down = false; v.hp = Math.min(v.hpMax, I.sewing); ev.push({ t: "up", id: v.id, by: u.id }); return yes(); }

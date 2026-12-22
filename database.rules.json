@@ -135,6 +135,12 @@
         ".write": false
       }
     },
+    "boardRun": {
+      "$pid": {
+        ".read": "auth != null && root.child('parties').child($pid).child('members').child(auth.uid).exists()",
+        ".write": false
+      }
+    },
     "coopView": {
       "$pid": {
         "$uid": {
