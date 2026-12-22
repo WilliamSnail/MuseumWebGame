@@ -39,6 +39,11 @@ export function crewUnit(it) {
   return { key: it.key, kind: "pepe", look: p, pw, hp, hpMax: hp, mv: B.walk + (CREW_MOOD[p.心情] === "sway" ? B.fx.sway : 0), mood: p.心情, gift: CREW_MOOD[p.心情] || null, pose: CREW_POSE[p.姿勢] || null, color, pink: p.顏色 === "粉",
     unseen: p.稀有度 === "失敗作", light: (color === "glow" ? 1 : 0) + hat.light, hat, left: { cap: hat.cap, rally: hat.rally, tentacle: hat.tentacle, reroll: hat.reroll, squat: hat.squat + (p.姿勢 === "斯拉夫蹲" ? 1 : 0) } };
 }
+// 參觀者自己的本事（力氣大、沒力氣、搬運手套）：加在帶的隊員裡力氣最大的那隻；最少 1、最多 powerMax（已經滿的就換下壹隻）
+export function crewBoost(crew, n) {
+  const max = NUM.cellarBoard.powerMax, can = crew.filter(u => (n > 0 ? u.pw < max : u.pw > 1)); if (!n || !can.length) return crew;
+  const top = can.reduce((a, u) => (u.pw > a.pw ? u : a)); top.pw = Math.max(1, Math.min(max, top.pw + n)); return crew;
+}
 // 角色：選隊員的時候先看這個（心情決定）。icon 是動作圖示的名字
 export const CREW_ROLE = { heavy: { name: "推手", icon: "push" }, calm: { name: "安撫", icon: "calm" }, cheer: { name: "鼓舞", icon: "cheer" }, sway: { name: "腳快", icon: "walk" }, steady: { name: "站穩", icon: "cap" }, none: { name: "幫手", icon: "push" } };
 // 叫牠什麼：選隊員和場上用同壹個叫法（「生氣的紅佩佩」→「紅」；自己取過名字的用名字）
