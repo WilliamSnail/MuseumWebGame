@@ -6,6 +6,7 @@ const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
 const INDEX = path.join(ROOT, "docs", "素材", "README.md"), NOTES = path.join(ROOT, "docs", "素材", "素材標註.json"), WORDS = path.join(ROOT, "docs", "素材", "素材關鍵字.json");
 const DIRS = ["web/public"], EXT = /\.(webp|png|jpe?g|svg)$/i;
+const MADE = /^web\/public\/map\/town-\d+\.svg$/; // 工具產生的（map_pack），換張就換檔名：不列，不然排程換圖那天索引會過期
 const START = "<!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->", END = "<!-- AUTO:END -->";
 
 const walk = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]) : [];
@@ -47,7 +48,7 @@ function keywords(j) {
 }
 const bare = rel => rel.replace(/^web\/public\//, "").replace(EXT, ""), readWords = () => (fs.existsSync(WORDS) ? keywords(JSON.parse(fs.readFileSync(WORDS, "utf8"))) : {});
 function list() {
-  const files = DIRS.flatMap(d => walk(path.join(ROOT, d))).filter(f => EXT.test(f)).map(f => path.relative(ROOT, f).split(path.sep).join("/")).sort();
+  const files = DIRS.flatMap(d => walk(path.join(ROOT, d))).filter(f => EXT.test(f)).map(f => path.relative(ROOT, f).split(path.sep).join("/")).filter(f => !MADE.test(f)).sort();
   const notes = fs.existsSync(NOTES) ? JSON.parse(fs.readFileSync(NOTES, "utf8")).rules : [];
   const rules = notes.map(r => Object.assign({}, r, { re: new RegExp(r.match) }));
   const kws = readWords();

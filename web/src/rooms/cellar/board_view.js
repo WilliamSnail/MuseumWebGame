@@ -43,7 +43,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   const scene = new Scene(); scene.background = new Color("#0f0b0e");
   const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60), world = new Group(), props = new Group(), pieces = new Map(), marks = makeDecals(W * H * 2), now = makeDecals(W * H); scene.add(world, props, marks.group, now.group);
   const wx = x => x - (W - 1) / 2, wz = y => y - (H - 1) / 2, topOf = (x, y) => bdHigh(s, x, y) * LV - (bdTile(s, x, y) === "~" ? DIP : 0), spot = (x, y, dy = 0) => new Vector3(wx(x), topOf(x, y) + dy, wz(y));
-  const [imFloor, imWall, imLamp] = await Promise.all([loadImg(`/cellar_fight/${look.floor}.webp`), loadImg(look.wall), loadImg("/cellar/lantern.webp")]), [imSide, imFrame] = await Promise.all([loadImg("/cellar_board/crate-side.webp"), loadImg("/cellar_board/frame-wood.webp")]);
+  const [imFloor, imWall, imLamp, imNight] = await Promise.all([loadImg(`/cellar_fight/${look.floor}.webp`), loadImg(look.wall), loadImg("/cellar/lantern.webp"), loadImg("/cellar_board/prop-nightlight.webp")]), [imSide, imFrame] = await Promise.all([loadImg("/cellar_board/crate-side.webp"), loadImg("/cellar_board/frame-wood.webp")]);
 
   // ---------- 燈 ----------
   const amb = new AmbientLight(look.sky, 2.1), sun = new DirectionalLight("#ffe9cf", 0.75), you = new SpotLight(look.lamp, 60, 9, 1.05, 1, 1.5), glow = new PointLight(look.lamp, 7, 3.2, 1.5);
@@ -98,7 +98,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   for (const [k, x, y] of s.decor || []) { const onWall = bdTile(s, x, y) === "#", d = art.thing({ art: k }), z = 0.86, m = standee(d, z, { glow: 0.22 }); m.rotation.x = -0.3; m.position.set(wx(x), (onWall ? WALL : topOf(x, y)) + z * 0.47, wz(y) - (onWall ? 0.05 : 0.4)); m.castShadow = false; decor.add(m); }
   const lampGroup = new Group(); props.add(lampGroup);
   let lampN = 0; // 小夜燈會多放：只加新的
-  function buildLamps() { for (const [x, y] of s.lamps.slice(lampN)) { lampN++; const p = new PointLight(look.lamp, 8, 4.2, 1.5), pic = standee(texOf(art.canvas(imLamp, { edge: 0 })), 0.46, { glow: 0.95 }); p.position.copy(spot(x, y, 0.85)); pic.rotation.x = -0.42; pic.position.copy(spot(x, y, 0.62)); pic.position.x += 0.3; pic.position.z -= 0.28; pic.castShadow = false; lampGroup.add(p, pic); } }
+  function buildLamps() { for (const [x, y, kind] of s.lamps.slice(lampN)) { lampN++; const p = new PointLight(look.lamp, 8, 4.2, 1.5), pic = standee(texOf(art.canvas(kind === "night" ? imNight : imLamp, { edge: 0 })), 0.46, { glow: 0.95 }); p.position.copy(spot(x, y, 0.85)); pic.rotation.x = -0.42; pic.position.copy(spot(x, y, 0.62)); pic.position.x += 0.3; pic.position.z -= 0.28; pic.castShadow = false; lampGroup.add(p, pic); } }
 
   // ---------- 照規則的狀態擺好 ----------
   let ui = { sel: null, focus: null, reach: true, preview: null, aim: null };
