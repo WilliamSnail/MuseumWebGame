@@ -106,7 +106,7 @@ function checkAll(root = ROOT) {
   const read = f => { const p = path.join(root, f); return fs.existsSync(p) && fs.statSync(p).isFile() ? fs.readFileSync(p, "utf8") : null; };
   const md = fs.readFileSync(path.join(root, path.relative(ROOT, DOC)), "utf8");
   const L = JSON.parse(fs.readFileSync(path.join(root, path.relative(ROOT, LEDGER)), "utf8"));
-  return { errors: checkFacts(md, read).concat(checkLedger(L)), facts: (parseFacts(md) || []).length };
+  return { errors: checkFacts(md, read).concat(checkLedger(L), require("../story/event_check.cjs").checkAll(root)), facts: (parseFacts(md) || []).length };
 }
 
 module.exports = { FROM, SEEN, LADDER, GROW, MAX_DOWN, RULES, RETIRED, squash, parseFacts, checkFacts, checkLedger, checkAll };
