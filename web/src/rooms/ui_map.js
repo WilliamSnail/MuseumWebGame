@@ -1,119 +1,100 @@
 // ================================================================
-//  館外地圖（圖書館的「地圖」頁籤，11-16；規格 docs/規劃/劇情/主線拓展規劃稿.md 第伍節，決定 0174）
+//  館外地圖（圖書館的「地圖」頁籤，11-16；12-22 整個重畫；決定 0174、0208）
 //  - 規則在 shared/world/map.js（哪些點看得到、亮到什麼程度），資料是 shared/world/map_data.js（content/map/館外.json 打包，揭露當天才寫進去）。
-//  - 兩階亮度：日期到了＝只亮圖釘輪廓（「這裡有東西」）；拿到對應線索（need）＝亮字、顯示圖示、壹句話和住的人。沒線索的玩家不會被後面的揭露劇透。
-//  - 畫法：壹張紙地圖（M-1 紙底鋪滿），四片透明片隨揭露疊上來：L1 城鎮（只有紙和路）、L3 已知世界（點後面蓋空心章）、L2 別的館（上緣起霧、缺角章）、L4 總帳（紙換成帳頁）。
-//    圖釘是大的、有字的按鈕（點了旁邊的抽屜寫地點、壹句話、住的人；住的人是剪影章，旅客名字點了開旅客卡）。
-//  - 素材在 web/public/map/（tools/assets/map_assets.py 處理翊文生的原圖）。沒有任何價格、數字、集團的錢，不寫別的館的名字和總數。
-//  - 開發時資料還是空的就用假資料排版（玩家看不到）。
+//  - 底圖是壹張畫好的城鎮圖（MAP_TOWN → web/public/map/town-*.svg，tools/content/pack/map_draw.cjs 畫的）；地點的圖示和名字在這裡疊上去，位置照資料的 x、y。
+//  - 兩階亮度：日期到了＝灰的圖示寫「看不清」；拿到對應線索（need）＝看得到名字、現在這句和住的人。
+//  - 不是地方的東西（place: "clip"，例如撿到的壹頁）收在左下角的「夾頁」。
+//  - 手機：上面整張地圖，下面壹條「最近變的」；點了地點換成那裡的壹句話，「看更多」把抽屜拉上來。電腦：左地圖、右抽屜。都不用捲。
+//  - 沒有任何價格、數字、集團的錢，不寫別的館的名字和總數。
 // ================================================================
 import { todayStr } from "../../../shared/core/logic.js";
-import { isFresh } from "../../../shared/core/fresh.js";
-import { MAP_LAYER_NAME, mapLayersOn, mapSpots } from "../../../shared/world/map.js";
+import { FRESH_KEY, isFresh } from "../../../shared/core/fresh.js";
+import { mapBend, mapSpots } from "../../../shared/world/map.js";
+import { MAP_TOWN } from "../../../shared/world/map_data.js";
 import { NPC_ROSTER } from "../../../shared/npc/roster.js";
-import { ADDONS, P, freshTag } from "../core/ui_core.js"; import { h, sndFile } from "../core/ui_dom.js";
+import { ADDONS, P } from "../core/ui_core.js"; import { UI, h, sndFile } from "../core/ui_dom.js";
 import { npcName } from "../panels/ui_npc_card.js";
 
 const IMG = n => `/map/${n}.webp`;
 const ICONS = new Set(["lamp", "umbrella", "shop", "market", "bridge", "gate", "mailbox", "cup", "stop", "school", "signboard", "island", "harbour", "pawn", "blank"]);
 const WHO = ["umbrella", "postman", "chisel", "lantern", "hat", "abacus", "scale", "scarf", "broom", "apron"];
+const CLIP_ART = { L3: "stamp-ring3", L2: "stamp-square", L4: "stamp-header" }; // 夾頁裡每壹張蓋的章
+const WATERY = new Set(["bridge", "harbour", "island"]); // 水邊的地點（點了有水波聲，Pixabay「Water Waves」）
 const hashOf = s => { let n = 0; for (const c of String(s)) n = (n * 31 + c.charCodeAt(0)) >>> 0; return n; };
-const whoImg = id => IMG("who-" + WHO[hashOf(id) % WHO.length]);
-const STAMP = { L3: i => "stamp-ring" + (1 + (i % 3)), L2: () => "stamp-square", L4: () => "stamp-header" }; // 每片透明片的點後面蓋哪種章
-
-// 開發時沒有資料用的假點（玩家看不到）
-const FAKE = [
-  { id: "m-mailbox", name: "信箱", layer: "L1", from: "2026-11-16", x: 50, y: 87, icon: "mailbox", line: "信封每天少一封，沒有人知道去哪了。", npc: ["fake-a"] },
-  { id: "m-alley", name: "巷口", layer: "L1", from: "2026-11-16", x: 30, y: 76, icon: "lamp", line: "路燈下有人在數街。", npc: ["fake-a", "fake-b", "c-x"], need: "c-fake" },
-  { id: "m-market", name: "夜市", layer: "L1", from: "2026-11-16", x: 68, y: 68, icon: "market", line: "燈串下的椅子，總是空著一張。", npc: [] },
-  { id: "m-bridge", name: "橋頭", layer: "L1", from: "2026-11-16", x: 42, y: 56, icon: "bridge", line: "橋頭的牌收到第壹塊，字欄空著。", npc: ["fake-b"], need: "c-fake" },
-  { id: "m-ring", name: "往來", layer: "L3", from: "2026-11-23", x: 52, y: 38, icon: "blank", line: "圈裡面沒有名字。", npc: [] },
-  { id: "m-port", name: "港", layer: "L3", from: "2026-11-23", x: 78, y: 30, icon: "harbour", line: "船只進不出。", npc: ["fake-a"], need: "c-fake" },
-  { id: "m-gate", name: "水閘", layer: "L2", from: "2026-11-30", x: 80, y: 48, icon: "gate", line: "水聲偏了半秒。", npc: [], need: "c-fake" },
-  { id: "m-page", name: "壹頁", layer: "L4", from: "2026-11-30", x: 50, y: 6, icon: "blank", line: "頁眉的分冊號空著。", npc: [] },
-];
-const usingFake = () => import.meta.env.DEV && !mapSpots(todayStr(), P).length;
-const spotsNow = () => (usingFake() ? FAKE.map(s => Object.assign({}, s, { lit: !s.need })) : mapSpots(todayStr(), P));
+const pic = (src, cls) => h("img", { class: cls || null, src, alt: "", "aria-hidden": "true", draggable: "false" });
+const iconOf = s => (s.id === "m-hall" ? "/lobby/nav-lobby.webp" : "") || IMG(s.place === "clip" ? CLIP_ART[s.layer] || "stamp-ring3" : "icon-" + (ICONS.has(s.icon) ? s.icon : "blank"));
+const isNew = s => isFresh(P, "origin", FRESH_KEY.map(s));
+const nameOf = s => (s.lit ? s.short || s.name : "看不清");
+const md = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+const nowSpots = () => mapSpots(todayStr(), P);
+const townOf = () => MAP_TOWN[String(mapBend(todayStr()))] || Object.values(MAP_TOWN).pop();
 
 // 頁籤上的數字（ui_story.js 的 storyCounts 用）：[幾個點, 0, 新的幾個]。「沒讀幾個」是書的說法，這裡不寫
 export function mapTabCounts() {
-  const v = spotsNow();
-  return [v.length, 0, v.filter(s => isFresh(P, "origin", "map:" + s.id)).length];
+  const v = nowSpots();
+  return [v.length, 0, v.filter(isNew).length];
 }
 ADDONS.mapCounts = mapTabCounts;
-
-// 路：從「館」一路連到最近的下一個點（只連 L1 城鎮的點），畫虛線
-function pathOf(spots) {
-  const pts = spots.filter(s => s.layer === "L1").map(s => [s.x, s.y]);
-  const out = [[50, 94]];
-  while (pts.length) {
-    const last = out[out.length - 1];
-    pts.sort((a, b) => Math.hypot(a[0] - last[0], a[1] - last[1]) - Math.hypot(b[0] - last[0], b[1] - last[1]));
-    out.push(pts.shift());
-  }
-  return out;
-}
-const svgEl = (tag, attrs) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
-
-const WATERY = new Set(["bridge", "harbour", "island"]); // 水邊的地點（點了有水波聲，Pixabay「Water Waves」）
-function spotBtn(s, i, sel, pick) {
-  const fresh = isFresh(P, "origin", "map:" + s.id), lit = s.lit;
-  const icon = ICONS.has(s.icon) ? s.icon : "blank";
-  const st = STAMP[s.layer];
-  const b = h("button", { type: "button", class: "map-spot " + (lit ? "lit" : "out") + (fresh ? " new" : "") + (sel === s.id ? " on" : "") + " l-" + s.layer, style: { left: s.x + "%", top: s.y + "%" }, dataset: { id: s.id }, "aria-pressed": String(sel === s.id), "aria-label": lit ? `${s.name}（${MAP_LAYER_NAME[s.layer] || ""}）` : "這裡有東西，還看不清", onClick: () => { if (lit && WATERY.has(icon)) sndFile("waves-short", 0.35); pick(s.id); } }, // 橋頭、碼頭、小島：水波聲（11-16 翊文）
-    st ? h("img", { class: "map-stamp", src: IMG(st(i)), alt: "", "aria-hidden": "true", draggable: "false" }) : null,
-    lit ? h("img", { class: "map-ic", src: IMG("icon-" + icon), alt: "", "aria-hidden": "true", draggable: "false" }) : null,
-    h("img", { class: "map-pin", src: IMG(lit ? (fresh ? "pin-new" : "pin-lit") : "pin-outline"), alt: "", "aria-hidden": "true", draggable: "false" }),
-    h("span", { class: "map-lab" }, lit ? s.name : "？"));
-  if (fresh) b.append(freshTag("corner"));
-  return b;
-}
+// 這本書寫到地圖上的哪裡（書的最後面放「在地圖上看」用）；看不清的不給
+ADDONS.mapOfBook = title => nowSpots().find(s => s.lit && [s].concat(s.old).some(l => (l.read || []).some(r => r.kind === "book" && r.title === title))) || null;
 
 function who(id) {
-  const n = NPC_ROSTER.find(x => x.id === id), fake = /^fake/.test(id);
-  const nm = n ? n.name : fake ? "夜班的畫商" : "";
-  return h("li", { class: "map-who" }, h("img", { src: whoImg(id), alt: "", "aria-hidden": "true", draggable: "false" }), nm ? npcName(id, nm) : h("span", { class: "map-who-dim" }, "（還看不清）"));
+  const n = NPC_ROSTER.find(x => x.id === id);
+  return h("li", { class: "map-who" }, pic(IMG("who-" + WHO[hashOf(id) % WHO.length])), n ? npcName(id, n.name) : h("span", { class: "map-who-dim" }, "（還看不清）"));
 }
-
-function drawer(spots, sel) {
-  const s = spots.find(x => x.id === sel);
-  if (!s) return h("div", { class: "map-dr" },
-    h("h3", null, "館外地圖"),
-    h("p", { class: "map-hint" }, spots.length ? "點地圖上的圖釘，看看那裡有什麼。" : "地圖上還沒有任何標記。有消息的時候，會一個一個浮出來。"),
-    spots.length ? h("ul", { class: "map-key" },
-      h("li", null, h("img", { src: IMG("pin-lit"), alt: "" }), "亮起來的：拿到線索，看得清楚"),
-      h("li", null, h("img", { src: IMG("pin-outline"), alt: "" }), "只有輪廓：這裡有東西，還沒有線索"),
-      h("li", null, h("img", { src: IMG("pin-new"), alt: "" }), "金色的：剛浮出來的")) : null);
-  const icon = ICONS.has(s.icon) ? s.icon : "blank";
-  if (!s.lit) return h("div", { class: "map-dr" },
-    h("div", { class: "map-dr-h" }, h("img", { class: "map-dr-ic", src: IMG("pin-outline"), alt: "" }), h("h3", null, "？")),
-    h("p", { class: "map-hint" }, "這裡有東西，但你還沒有拿到關於這裡的線索。讀讀書、逛逛各個房間，再回來看。"));
-  return h("div", { class: "map-dr" },
-    h("div", { class: "map-dr-h" }, h("img", { class: "map-dr-ic", src: IMG("icon-" + icon), alt: "" }), h("h3", null, s.name), h("small", null, MAP_LAYER_NAME[s.layer] || "")),
-    h("p", { class: "map-line" }, s.line),
-    ADDONS.giverStrip && s.id === "m-mailbox" ? ADDONS.giverStrip(["postman"], "巷口") : ADDONS.giverStrip && s.id === "m-market" ? ADDONS.giverStrip(["scale"], "夜市口") : null, // 郵差在信箱、阿秤在夜市（11-21）
-    Array.isArray(s.npc) && s.npc.length ? h("div", null, h("h4", null, "住在這裡的人"), h("ul", { class: "map-whos" }, s.npc.map(who))) : null);
+// 在哪裡讀到的：找得到那本書才做成可以按的
+function readRow(r) {
+  const open = r.kind === "book" && ADDONS.storyOpener ? ADDONS.storyOpener(r.title) : null, t = r.kind === "market" ? `市場新聞：${r.title}` : `《${r.title}》`;
+  return open ? h("button", { type: "button", class: "map-row", onClick: open }, h("span", null, t), h("i", null, "打開這本")) : h("p", { class: "map-from" }, t, r.date ? h("small", null, md(r.date)) : null);
+}
+const block = (title, ...kids) => h("section", null, h("h4", null, title), ...kids);
+// 壹個地方的全部：現在這句、以前的、住的人、在哪裡讀到
+function detail(s) {
+  if (!s.lit) return [h("p", { class: "map-hint" }, "這裡有東西，但你還沒有拿到關於這裡的線索。讀讀書、逛逛各個房間，再回來看。")];
+  const giver = ADDONS.giverStrip && s.id === "m-mailbox" ? ADDONS.giverStrip(["postman"], "巷口") : ADDONS.giverStrip && s.id === "m-nightmarket" ? ADDONS.giverStrip(["scale"], "夜市口") : null; // 郵差在信箱、阿秤在夜市（11-21）
+  return [h("p", { class: "map-line" }, s.line), giver,
+    s.old.length ? block("以前寫的", h("ul", { class: "map-old" }, s.old.map(o => h("li", null, h("time", null, md(o.from)), h("span", null, o.line))))) : null,
+    s.npc && s.npc.length ? block("住在這裡的人", h("ul", { class: "map-whos" }, s.npc.map(who))) : null,
+    s.read && s.read.length ? block("在哪裡讀到的", s.read.map(readRow)) : null];
 }
 
 export function worldMap() {
-  const spots = spotsNow(), layers = mapLayersOn(spots);
-  let sel = null;
-  const side = h("div", { class: "hn-gb-side map-side" }), canvas = h("div", { class: "map-canvas" + (layers.includes("L4") ? " ledger" : "") });
-  const draw = () => {
-    side.replaceChildren(drawer(spots, sel));
-    canvas.querySelectorAll(".map-spot").forEach(el => { const on = el.dataset.id === sel; el.classList.toggle("on", on); el.setAttribute("aria-pressed", String(on)); });
-  };
-  const pick = id => { sel = sel === id ? null : id; draw(); };
-  const pts = pathOf(spots);
-  const svg = svgEl("svg", { class: "map-paths", viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" });
-  if (pts.length > 1) svg.append(svgEl("polyline", { points: pts.map(p => p.join(",")).join(" "), fill: "none", stroke: "#7A5A3A", "stroke-width": "1.6", "stroke-dasharray": "5 4", "stroke-linecap": "round", "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke", opacity: ".55" }));
-  canvas.append(
-    layers.includes("L4") ? h("div", { class: "map-ledger-sheet", "aria-hidden": "true" }) : null,
-    layers.includes("L2") ? h("div", { class: "map-fog", "aria-hidden": "true" }) : null,
-    svg,
-    h("div", { class: "map-hall", "aria-hidden": "true" }, "館"),
-    ...spots.map((s, i) => spotBtn(s, i, sel, pick)));
+  const all = nowSpots(), spots = all.filter(s => s.place !== "clip"), clips = all.filter(s => s.place === "clip");
+  const recent = all.slice().sort((a, b) => Number(isNew(b)) - Number(isNew(a)) || (a.changed < b.changed ? 1 : a.changed > b.changed ? -1 : 0)).slice(0, 3); // 還沒看過的先，再照日期
+  const dots = new Set(all.filter(isNew).sort((a, b) => (a.changed < b.changed ? 1 : -1)).slice(0, 5).map(s => s.id)); // 金點最多五個：第壹次來的人全部都是新的，全標等於沒標
+  const keyOf = s => (s.place === "clip" ? "clip" : s.id), seen = new Set();
+  let sel = UI.mapAt && all.some(s => s.id === UI.mapAt) ? keyOf(all.find(s => s.id === UI.mapAt)) : null, open = false; UI.mapAt = null; // UI.mapAt：從書裡點過來的那個地方
+
+  const btn = (key, cls, style, label, ...kids) => h("button", { type: "button", class: "map-spot" + cls, style, dataset: { id: key }, "aria-label": label, "aria-pressed": "false", onClick: () => pick(key) }, ...kids);
+  const spotBtn = s => (s.id === "m-hall" ? btn(s.id, " hall" + (dots.has(s.id) ? " new" : ""), { left: s.x + "%", top: s.y + "%" }, "館", h("span", null, "館"))
+    : btn(s.id, (s.lit ? "" : " dim") + (dots.has(s.id) ? " new" : ""), { left: s.x + "%", top: s.y + "%" }, s.lit ? s.name : "這裡有東西，還看不清", pic(iconOf(s)), h("span", null, nameOf(s))));
+  const clipBtn = clips.length ? btn("clip", " clip" + (clips.some(s => dots.has(s.id)) ? " new" : ""), { left: "10.5%", top: "88%" }, `夾頁，${clips.length} 張`, pic(IMG("stamp-header")), h("span", null, `夾頁 ${clips.length}`)) : null;
+  const paper = h("div", { class: "map-paper" }, h("img", { class: "map-town", src: townOf(), alt: "館外的地圖", draggable: "false" }), ...spots.map(spotBtn), clipBtn);
+  const side = h("aside", { class: "map-side", "aria-live": "polite" }), page = h("div", { class: "map-page" }, h("div", { class: "map-stage" }, paper), side);
+
+  const chip = s => h("button", { type: "button", class: "map-row" + (dots.has(s.id) && !seen.has(keyOf(s)) ? " new" : ""), onClick: () => pick(keyOf(s), true) }, pic(iconOf(s)), h("span", null, nameOf(s), h("small", null, s.lit ? s.line : "還沒有線索")));
+  const list = () => h("section", { class: "map-all" }, h("h4", null, "全部的地方"), h("div", { class: "map-grid" }, spots.map(s => h("button", { type: "button", class: "map-row" + (s.lit ? "" : " dim") + (sel === s.id ? " on" : ""), onClick: () => pick(s.id, true) }, pic(iconOf(s)), h("span", null, nameOf(s))))));
+  function body() {
+    const s = spots.find(x => x.id === sel), clip = sel === "clip";
+    if (!s && !clip) return [h("h3", { class: "map-t" }, recent.some(isNew) ? "有變的地方" : "最近變的"), all.length ? h("div", { class: "map-recent" }, recent.map(chip)) : h("p", { class: "map-hint" }, "地圖上還沒有任何標記。有消息的時候，會一個一個浮出來。"), list()];
+    const close = h("button", { type: "button", class: "map-x", "aria-label": "收起來", onClick: () => pick(null) }, "✕"), more = h("button", { type: "button", class: "map-more", "aria-expanded": String(open), onClick: () => { open = !open; draw(); } }, open ? "收起來" : "看更多");
+    const head = h("div", { class: "map-h" }, pic(clip ? IMG("stamp-header") : iconOf(s)), h("h3", null, clip ? "夾頁" : s.lit ? s.name : "看不清"), more, close);
+    return [head, h("p", { class: "map-brief" }, clip ? `夾在地圖邊邊的 ${clips.length} 張紙。` : s.lit ? s.line : "這裡有東西，你還沒有線索。"),
+      h("div", { class: "map-full" }, clip ? clips.map(c => h("article", { class: "map-clip" }, h("div", { class: "map-h" }, pic(iconOf(c)), h("h3", null, c.lit ? c.name : "看不清")), ...(c.lit ? detail(c) : [h("p", { class: "map-hint" }, "紙是有的，上面的字還看不懂。")]))) : detail(s)), list()];
+  }
+  function draw() {
+    page.classList.toggle("sel", !!sel); page.classList.toggle("open", open);
+    side.replaceChildren(...body()); side.scrollTop = 0;
+    const s = spots.find(x => x.id === sel); paper.style.setProperty("--at", s ? s.y : sel === "clip" ? 88 : 0); // 抽屜拉上來時，地圖往上移，選到的那個還看得到
+    paper.querySelectorAll(".map-spot").forEach(el => { const on = el.dataset.id === sel; el.classList.toggle("on", on); el.setAttribute("aria-pressed", String(on)); if (seen.has(el.dataset.id)) el.classList.remove("new"); });
+  }
+  function pick(key, keep) {
+    sel = !key || (sel === key && !keep) ? null : key; open = false;
+    if (sel) { seen.add(sel); const s = spots.find(x => x.id === sel); if (s && s.lit && WATERY.has(s.icon)) sndFile("waves-short", 0.35); } // 橋頭、碼頭、小島：水波聲（11-16 翊文）
+    draw();
+  }
+  if (sel) seen.add(sel);
   draw();
-  return h("div", { class: "map-page" }, side, h("div", { class: "hn-gb-main map-main" }, canvas));
+  return page;
 }
 ADDONS.worldMap = worldMap;

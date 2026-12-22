@@ -643,10 +643,17 @@ export function openStoryBook(w, b, reader, el) {
     if (el) { el.classList.remove("has-fresh"); el.querySelectorAll(".fresh-tag").forEach(x => x.remove()); el.setAttribute("aria-label", `〈${b.title}〉`); }
     storyTick(); updateStatus(); persist();
     refreshTabFresh();
+    const spot = ADDONS.mapOfBook && ADDONS.mapOfBook(b.title), gains = spot && reader.querySelector(".book-gains"); // 讀完：這本寫到的地方，地圖上找得到（12-22）
+    if (gains) gains.after(h("button", { type: "button", class: "book-map", onClick: () => { UI.mapAt = spot.id; go("origin", { tab: "map" }, { action: false }); } }, icon("arrowRight"), `在地圖上看：${spot.short || spot.name}`));
   } });
   const book = reader.querySelector(".book");
   if (book) book.insertBefore(h("p", { class: "book-from" }, `${l ? `${LINE_KINDS[l.kind] || ""}〈${l.name}〉・` : ""}${w.label}・第 ${b.day} 天`), (book.querySelector(".book-title") || {}).nextSibling || null);
 }
+// 照書名找那本書：打得開才回傳「翻開它」的函式（館外地圖的「打開這本」，12-22）
+ADDONS.storyOpener = title => {
+  for (const w of allWeeks()) for (const b of shownBooks(w)) if (b.title === title && bookState(P, w, b) !== "locked") return () => { go("origin", { tab: tabOfBook(w, b) }, { action: false }); setTimeout(() => { const r = document.querySelector(".reader"); if (r) openStoryBook(w, b, r); }, 60); };
+  return null;
+};
 // 賭場集滿的小故事（決定 0042）：領過週章（P.story.cas）才放上書架，過了那週還是讀得到
 function casinoStory(w) {
   const def = weekCasino(w), S = storyState(P);
