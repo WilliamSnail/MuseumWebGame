@@ -187,6 +187,8 @@ async function pruneMember(me, pid, uid) {
   if (!p || !p.members[me.uid]) throw bad("你不在這個隊伍裡");
   const m = p.members[uid];
   if (!m) return { ok: true, pruned: false, reason: "他已經不在隊伍裡了" };
+  // 地下走完了：隊員先留著，他回來才拿得到那一場的獎勵（開下一場時清掉）。隊長照移，不然大家卡在等隊長
+  if (p.kind === "board" && p.phase === "done" && p.leader !== uid) return { ok: true, pruned: false, reason: "走完了，等他回來拿" };
   const them = await memberOf(uid);
   const problem = pruneProblem(await statusOf(uid), !!(them && them.invisible), now());
   if (problem) return { ok: true, pruned: false, reason: problem };
@@ -195,6 +197,18 @@ async function pruneMember(me, pid, uid) {
   await clearPartyOf(uid, pid);
   if (p.kind === "board") await inbox(uid, { t: "party", pid, dropped: true }); // 他回來的時候跳一句，不然只看到大廳
   return { ok: true, pruned: true };
+}
+
+// 地下開下一場之前：還離線的人請出去（走完那場的時候特地留著）
+export async function pruneGone(me, pid) {
+  const p = fixParty((await rtdb().ref(`parties/${pid}`).get()).val());
+  if (!p || p.leader !== me.uid) return;
+  for (const uid of Object.keys(p.members)) {
+    if (uid === me.uid) continue;
+    const them = await memberOf(uid);
+    if (pruneProblem(await statusOf(uid), !!(them && them.invisible), now())) continue;
+    await leaveParty(pid, uid, p.members[uid].nick, "offline"); await clearPartyOf(uid, pid);
+  }
 }
 
 async function startParty(me, pid) {
