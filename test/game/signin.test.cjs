@@ -16,6 +16,13 @@ const signDays = (G, save, P, dates) => dates.map(d => { G.ensureDay(P, d); retu
 const range = (G, from, n) => Array.from({ length: n }, (_, i) => G.addDays(from, i));
 const S = G => G.NUM.signin;
 
+T("讀檔不丟掉補簽的記號 mk（不然館友證的「補簽幾次」重開會變 0）", G => {
+  const s = G.fixSignin({ count: 2, days: { "2026-11-09": { n: 1, k: 1, mk: "2026-11-11" }, "2026-11-10": { n: 2, k: 2, mk: 7 } } });
+  assert.strictEqual(s.days["2026-11-09"].mk, "2026-11-11");
+  assert.ok(!("mk" in s.days["2026-11-10"]));
+  assert.strictEqual(G.signStreak({ signin: J(s) }, "2026-11-10").makeups, 1);
+});
+
 T("連續天數：今天簽了從今天算、今天還沒簽從昨天算（不算斷）、斷了重算、歷史最長、補簽補上的日子接得起來並算補簽次數", G => {
   const { save, P } = fresh(G);
   assert.deepStrictEqual(J(G.signStreak(save, "2026-11-09")), { cur: 0, best: 0, makeups: 0 });

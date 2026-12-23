@@ -136,7 +136,7 @@
 | `tools/content/scene/scene.cjs`（`npm run scene`） | 地下重造的場景（決定 0207）：`rooms` 列常設房、`new --day` 照那天的劇情產生骨架、`look` 畫成字圖、`check` 檢查加試走、`play` 試走細節。排程用 `day:new` 自動帶入帳本的場景，寫的人用 `new`／`check`／`look`（格式看 `content/cellar/README.md`） |
 | `tools/content/scene/scene_draft.cjs`（`npm run scene:draft`） | 一整週的地下場景草稿：`check` 同時檢查、`pack` 印讀者題本、`shots` 照手機和電腦、`save` 審過以後放進帳本。草稿有謎底，放 `.claude/交接/` |
 | `tools/content/scene/scene_play.cjs` | 上面那支用的自動試走：三種過法各走很多次，看太難、太簡單、只有一種過得了 |
-| `tools/content/scene/party_play.cjs` | 幾個人一起下去的模擬：一到四個人、加不加旅客，各走很多場，看人多會不會太簡單、帶旅客會不會變難；`--set party.hp=0.2` 可以試別的數字 |
+| `tools/content/scene/party_play.cjs` | 幾個人一起下去的模擬：一到四個人、加不加旅客，各走很多場，看人多會不會太簡單、帶旅客會不會變難；`--set party.hp=0.2` 可以試別的數字；`--hat 神山帽` 讓第一個人戴一頂帽子，跟 `--hat 沒有` 比；`--combo 2+0,2+1` 只跑這幾列 |
 | `tools/content/scene/scene_bench.cjs` | 多核心一起試走很多場：比改數字前後、帶道具和帽子差多少（設定寫法在檔頭） |
 | `tools/content/pack/cellar_pack.cjs` | `content/cellar/maps/` 打包成 `shared/cellar/scene_maps.js`（地下常設房） |
 | `tools/content/day/recent.cjs`（`npm run recent`） | 從維護日誌產生 `docs/維護日誌/最近上線.md`，每天排程上線前跑 |
@@ -146,6 +146,7 @@
 | 腳本或指令 | 做什麼 |
 |---|---|
 | `tools/assets/origin_art.cjs` | 畫圖書館六種書封面和「地圖」頁籤：顏色和紋章在 `web/src/rooms/origin/origin_art.js`，用無頭瀏覽器轉成 webp。裡面的 `svgToWebp(清單, 資料夾, 品質)` 可以給別的工具用。 |
+| `tools/assets/hat_sheet.cjs` | 帽子總覽圖：每頂 × 每種姿勢，加兩排館友證小圖大小的，照成一張 PNG；新帽子畫好先看這張。預設照做到一件事就送的那幾頂，也可以指定帽子名或 `--all`，`--out` 指定存哪。 |
 | `tools/assets/casino_mark.cjs` | 把 Hamachi Casino 的標誌存成透明底的 webp（橫、直各一張），放 `web/public/casino/`。畫法只有一份，在 `web/src/rooms/casino/casino_mark.js`，改了再跑這支。 |
 | `tools/assets/gen_index.cjs` | 素材索引的清單部分：掃 web/public 和 web/src/assets 的圖，照用途分類，寫進 docs/素材/README.md 的 AUTO 區。 |
 | `tools/check/doc_fresh.cjs` | 入口文件要寫「最後確認」日期（11-29，翊文：新人跟在做的人都能 navigate 嗎；研究：過期的文件比沒有更糟） |

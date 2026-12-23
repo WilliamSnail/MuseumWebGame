@@ -33,7 +33,7 @@ export function newSignin() { return { v: SIGNIN_VERSION, count: 0, days: {}, we
 export function fixSignin(s) {
   const out = newSignin();
   if (!isBox(s)) return out;
-  if (isBox(s.days)) Object.entries(s.days).forEach(([d, x]) => { if (isDate(d) && isBox(x)) out.days[d] = { n: Number.isInteger(x.n) && x.n > 0 ? x.n : 0, k: Number.isInteger(x.k) ? x.k : 0, hol: typeof x.hol === "string" ? x.hol : null }; });
+  if (isBox(s.days)) Object.entries(s.days).forEach(([d, x]) => { if (isDate(d) && isBox(x)) out.days[d] = { n: Number.isInteger(x.n) && x.n > 0 ? x.n : 0, k: Number.isInteger(x.k) ? x.k : 0, hol: typeof x.hol === "string" ? x.hol : null }; if (isDate(x.mk)) out.days[d].mk = x.mk; }); // mk：哪天補的（讀檔丟掉的話，館友證的「補簽幾次」重開會變 0）
   if (isBox(s.weeks)) Object.entries(s.weeks).forEach(([w, x]) => { if (/^-?\d+$/.test(w) && isBox(x) && typeof x.item === "string") out.weeks[w] = { item: x.item, got: isDate(x.got) ? x.got : null, dup: !!x.dup }; });
   const n = Object.keys(out.days).length;
   out.count = Number.isInteger(s.count) && s.count >= n ? s.count : n;

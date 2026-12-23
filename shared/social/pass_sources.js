@@ -35,7 +35,7 @@ export const PASS_SOURCES = [
   { id: "mats", name: "換週章的材料（舊畫布、金箔、金線）", from: null, save: [], pass: { src: "pass", key: "mats" }, use: "goto", pub: [] }, // 11-22：館友證背包頁；兌換所「材料」頁換週章
   { id: "bag", name: "背包的道具（技能書、急救箱、地下的道具）", from: null, save: [], pass: { src: "pass", key: "bag" }, use: "use", pub: [] }, // 12-12：館友證背包頁直接用
   // ---- 簽到、限定品 ----
-  { id: "limited", name: "限定品（簽到、兌換所、主題展）", from: { file: "shared/core/config.js", list: "LIMITED_ITEMS" }, save: ["P.limited", "SAVE.signin"], pass: [{ src: "pass", key: "deco.items" }, { src: "pass", key: "sign" }], use: "use", pub: ["deco", "frame"] },
+  { id: "limited", name: "限定品（簽到、兌換所、主題展）", from: { file: "shared/core/config.js", list: "LIMITED_ITEMS" }, save: ["P.limited", "SAVE.signin", "P.caps"], pass: [{ src: "pass", key: "deco.items" }, { src: "pass", key: "caps" }, { src: "pass", key: "sign" }], use: "use", pub: ["deco", "frame"] },
   // ---- 地下收藏庫 ----
   { id: "cellar", name: "地下收藏庫（最深樓層、通關、鑰匙、結局）", from: { file: "shared/core/config.js", list: "CELLAR_REWARDS" }, save: ["P.cellar", "P.keys", "P.endings", "P.injured"], pass: [{ src: "pass", key: "records" }, { src: "pass", key: "cellar" }], use: "none", pub: [] },
   { id: "foes", name: "怪物圖鑑", from: { file: "shared/core/config.js", list: "CELLAR_FOES" }, save: ["P.cellar"], pass: { src: "pass", key: "cellar.foes" }, use: "none", pub: [] },

@@ -36,7 +36,7 @@ export function openPick(host, o) {
       x ? h("button", { type: "button", class: "crate-stand-x", "aria-label": "換下來", onClick: () => { team[i] = null; slot = i; if (look === x.key) look = null; snd("click"); draw(); } }, "✕") : null);
   }
   // 會什麼：名字壹欄、效果壹欄，用幾次的在後面加小標
-  const traits = it => h("span", { class: "crate-tr" }, crewTraits(it).flatMap(t => [h("b", null, t.name), h("span", null, t.say, t.n ? h("i", null, t.n + " 次") : null)]));
+  const traits = it => h("span", { class: "crate-tr" }, crewTraits(it).flatMap(t => [h("b", null, t.name), h("span", { class: t.cost ? "cost" : null }, t.say, t.n ? h("i", null, t.n + " 次") : null)]));
   // 中間：點了誰就說誰；沒點就說三隻合起來
   function about() {
     const x = of(look); if (x) {

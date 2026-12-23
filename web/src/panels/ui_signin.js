@@ -20,7 +20,8 @@ import { stampHow } from "../../../shared/story/core.js";
 import { storyState } from "../../../shared/story/state.js";
 import { pocketName } from "../../../shared/cellar/items.js";
 import { casNum } from "../../../shared/casino/core.js";
-import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, realTodayStr } from "../../../shared/core/logic.js";
+import { capEarly, capHour, capOut } from "../../../shared/social/caps.js";
+import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, nowMs, realTodayStr } from "../../../shared/core/logic.js";
 import { ART } from "../core/art.js";
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, rerender, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, cicon, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
@@ -64,10 +65,10 @@ export function useNow(id, close) {
   document.querySelectorAll(".nb-layer").forEach(l => { if (l.nbClose) l.nbClose(); else l.remove(); }); // 照正常的方式關（只拿掉畫面的話，木框的鍵盤監聽會留著，之後的 Esc 都被它吃掉）
   document.body.classList.remove("nb-open");
   if (t.wear) { wearDeco(P, id); persist(); note(`換上了「${it.name}」。在展廳看得到；不想要可以在展廳拿下來。`, "good"); }
-  else if (it.kind === "part") note(`「${it.name}」選好了：按「做」就戴著它做壹隻。`, "good");
   else if (it.kind === "mat") note(`材料換成「${it.name}」了（剩 ${stockOf(P, it.opt)} 份）：挑壹隻要印的，按「做」。`, "good");
   snd("click");
   go(t.room, t.params);
+  if (it.kind === "part") { const out = capOut(P, it.opt); note(out || `「${it.name}」選好了：按「做」就戴著它做壹隻。`, out ? "bad" : "good"); } // go 會把擲到一半的那隻先做好，材料可能剛用掉：進去了再看
 }
 const useBtn = (id, close) => btn([SIGNIN_TEXT.useNow, " ", h("span", { "aria-hidden": "true" }, "→")], () => useNow(id, close), "primary small sg-use");
 
@@ -211,6 +212,7 @@ export function openSignin(o = {}) {
     if (r.ok && r.weekly) weekChips();
     if (!r.ok) { if (!r.already) { snd("error"); note(r.reason, "bad"); } draw(); return; }
     actDone("sign"); // 每日任務：簽到（決定 0146）
+    capEarly(P, today, capHour(nowMs())); // 快去睡覺帽：早上簽到記一天（決定 0223；補簽不算）
     result = r;
     snd("stamp");
     if (r.weekly || r.holiday) setTimeout(() => snd("bell"), 420);
@@ -218,6 +220,7 @@ export function openSignin(o = {}) {
     draw();
     if (r.events && r.events.length) setTimeout(() => showEvents(r.events), 600);
     refreshLobbySign();
+    if (ADDONS.capsTick) ADDONS.capsTick(); // 帽子做到了沒（ui_caps.js 掛的）
   };
   draw();
   snd("flip");
