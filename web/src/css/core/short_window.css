@@ -21,9 +21,9 @@
   #status .st-day .st-num { grid-column: 1; grid-row: 1; font-size: var(--type-body); }
   #status .st-day .st-left { grid-column: 1; grid-row: 2; font-size: var(--type-small); }
   /* 長短不壹定的：劇情追蹤、怪癖、發作。放不下先縮劇情追蹤（只剩圖示也按得到），再縮怪癖 */
-  #status .st-follow { flex: 0 100 auto; min-width: 44px; min-height: 40px; overflow: hidden; white-space: nowrap; }
+  #status .st-follow { flex: 0 100 auto; min-width: 44px; min-height: 40px; justify-content: flex-start; overflow: hidden; white-space: nowrap; }
   #status .st-extra { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; } #status .st-extra > .chip-myth, #status .st-bout { flex: none; }
-  #status .qk-chip { flex: 0 1 auto; min-width: 44px; min-height: 40px; overflow: hidden; white-space: nowrap; } #status .qk-chip .qk-chip-sub { font-size: var(--type-small); }
+  #status .qk-chip { grid-template-columns: auto minmax(0, 1fr); flex: 0 1 auto; min-width: 44px; min-height: 40px; overflow: hidden; white-space: nowrap; } #status .qk-chip :is(.qk-chip-n, .qk-chip-sub) { min-width: 0; overflow: hidden; text-overflow: ellipsis; } #status .qk-chip .qk-chip-sub { font-size: var(--type-small); }
 }
 @media (min-width: 761px) and (max-width: 1240px) { #status { padding: 0 16px; } #status .st-row { gap: 10px; } #status .st-bar .st-track { width: 84px; } #status .qk-chip-sub { display: none; } }
 @media (min-width: 761px) and (max-width: 1000px) {
@@ -84,5 +84,6 @@
   .bank-hm { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(262px, auto); }
   .screen.onescreen-room.bank-onescreen .bank-hnet { display: none; }
   .screen.onescreen-room.bank-onescreen > .room-head .btn { padding-inline: 9px; white-space: nowrap; } .bank-onescreen > .room-head .head-tools { flex-wrap: nowrap; gap: 6px; }
-  .bank-onescreen > .room-head .rn-avs { display: none; }
+  .bank-onescreen > .room-head .rn-avs, .bank-onescreen.bank-lead > .room-head .rn-t { display: none; } /* 基金帳戶多壹行摘要：人數只寫數字，切換鈕往左靠 */
+  .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-lead-bar.on { grid-column: 2 / 5; margin-left: 8px; } .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-lead-bar.on .bank-lead-side { padding: 0 8px; }
 }
