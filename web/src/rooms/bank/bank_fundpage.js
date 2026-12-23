@@ -32,8 +32,8 @@ function fundItems(R, m) {
   const mine = new Map(holdsOf(R).map(f => [f.uid, f])), seen = new Set();
   const user = (uid, x) => {
     if (seen.has(uid)) return; seen.add(uid);
-    const f = mine.get(uid) || null, lv = lvs.get(uid) || null, one = x || f || lv, ps = f ? pendOf(f) : [], end = !!f && (!!f.end || (!x && ps.some(p => p.auto && p.k === "red"))), wait = ps.length + (lv ? lv.pend.length : 0), pos = lv ? lv.pos[0] : null;
-    const sub = end ? "正在結束，等開盤賣完" : [wait ? `${wait} 筆等開盤` : "", pos ? `${sideName(pos.side)} ${pos.lev}×${lv.pos.length > 1 ? `等 ${lv.pos.length} 筆` : ""}` : "", !x ? "不開放申購了" : ""].filter(Boolean).join("・") || `${fmt(x.followers)} 人持有`;
+    const f = mine.get(uid) || null, lv = lvs.get(uid) || null, one = x || f || lv, ps = f ? pendOf(f) : [], end = !!f && (!!f.end || (!x && ps.some(p => p.auto && p.k === "red"))), data = ps.filter(p => casFundPendWhy(p) === "data").length, wait = ps.length - data + (lv ? lv.pend.length : 0), pos = lv ? lv.pos[0] : null;
+    const sub = end ? "正在結束，等開盤賣完" : [data ? `${data} 筆等資料` : "", wait ? `${wait} 筆等開盤` : "", pos ? `${sideName(pos.side)} ${pos.lev}×${lv.pos.length > 1 ? `等 ${lv.pos.length} 筆` : ""}` : "", !x ? "不開放申購了" : ""].filter(Boolean).join("・") || `${fmt(x.followers)} 人持有`;
     out.push({ key: uid, uid, cat: "user", group: f || lv ? 1 : 2, name: fundShort(one), tags: riskTag(x || f || {}), rowTags: riskTag(x || f || {}), sub, nav: x && navLast(x) != null ? navLast(x) : one.nav != null ? +one.nav : null, day: x ? dayChg(x) : null, line: x ? navLine(x) : [], value: f ? fundWorth(f) : 0, put: f ? f.put : 0, gain: f ? fundWorth(f) - f.put : 0, held: !!f, x, f, lv, end });
   };
   for (const x of R.leads) user(x.uid, x);
