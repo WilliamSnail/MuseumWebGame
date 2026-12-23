@@ -174,11 +174,11 @@ export async function mountCrate(root, o = {}) {
     const now = () => { const x = readRun(); if (x && x.id === k.id) { k = x; return true; } veil.remove(); note(T.gone); return false; }; // 開著兩個分頁：按下去才讀，不拿舊的樣子接
     const on = () => { if (!now()) return; veil.remove(); if (!launch) return; people.alone(); going = k.sc; inRoom = !rm ? null : k.room.trial ? trialRun(rm, k.room.keys) : storyRun(rm, k.room.keys); was = k; launch(); };
     const up = async () => {
-      if (!now()) return; if (rm && !k.room.trial) { dropRun(); veil.remove(); return; } const s = k.s; bdLeave(s, "me"); const got = settleOf(k.sc, k.id)(crateMine(s, "me")), l = got.lines;
+      if (!now()) return; if (rm && !k.room.trial) { dropRun(); veil.remove(); note(T.room); return; } const s = k.s; bdLeave(s, "me"); const got = settleOf(k.sc, k.id)(crateMine(s, "me")), l = got.lines;
       const ok = h("button", { type: "button", class: "crate-go", onClick: async () => { veil.remove(); await after(got, k.sc); if (!dead && redraw) redraw(); } }, T.ok); // 誰要休息、掉多少理智，看得到才走
-      veil.firstChild.replaceChildren(h("h2", null, T.done), l.length ? gotView(l, { head: T.bill }) : h("p", null, T.none), ok); ok.focus();
+      veil.className = "crate-veil crate-bill"; /* 這時候有人邀你，帳單也要留著：按了才扣理智 */ veil.firstChild.replaceChildren(h("h2", null, T.done), l.length ? gotView(l, { head: T.bill }) : h("p", null, T.none), ok); ok.focus();
     };
-    veil.append(h("div", { class: "crate-card", role: "dialog", "aria-modal": "true", "aria-label": T.head }, h("h2", null, k.s.over ? T.over : T.head), k.s.over ? h("p", null, k.sc.title) : t, h("button", { type: "button", class: "crate-go", onClick: on }, k.s.over ? T.see : T.go), k.s.over ? null : [h("button", { type: "button", class: "crate-go plain", onClick: up }, T.up), h("p", { class: "crate-card-s" }, T.upSay)]));
+    veil.append(h("div", { class: "crate-card", role: "dialog", "aria-modal": "true", "aria-label": T.head }, h("h2", null, k.s.over ? T.over : T.head), k.s.over ? h("p", null, k.sc.title) : t, h("button", { type: "button", class: "crate-go", onClick: on }, k.s.over ? T.see : T.go), k.s.over ? null : [h("button", { type: "button", class: "crate-go plain", onClick: up }, T.up), h("p", { class: "crate-card-s" }, rm && !k.room.trial ? T.room : T.upSay)]));
     host.append(veil); return true;
   }
   // 斷線、關掉網頁以後回來，那一場已經走完：該拿的補一次（同一場只算一次，P.cellar.paid 記著）
