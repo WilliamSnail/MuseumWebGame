@@ -2,6 +2,7 @@
 //  立體的骰子（three.js，12-23；翊文：「Three.js 的動畫可以多做」）
 //  只換長相：點數、物理、按法都還是 fx_dice.js 算的，這裡照它給的位置把骰子滾到那裡，最後把擲到的那壹面轉到上面。
 //  diceSkin({ floor, dice, kind, d100 }) → { move(d), rest(d), end() }；不能用 WebGL 就回 null，fx_dice.js 繼續畫平面的。
+//    diceWarm()：進館以後先把畫法編好、骰子的圖畫好（gl_warm.js 叫）
 //  只有 fx_dice.js 用 import() 載入（three.js 不能跟著首頁壹起下載）。
 // ================================================================
 import { AmbientLight, BufferAttribute, BufferGeometry, DirectionalLight, Matrix4, Mesh, MeshPhongMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, ShadowMaterial, Vector3 } from "three";
@@ -28,8 +29,13 @@ function d6() {
 }
 const SHAPES = { d10, d6 };
 
-// 做壹顆：回傳網格，和每壹面轉到上面要用的角度
+// 做壹顆：回傳網格，和每壹面轉到上面要用的角度。形狀和圖每種只做壹次，留著下次用
+const made = new Map();
 function solid(kind, faces, look, underline) {
+  const key = [kind, look.base, underline, ...faces].join(); if (!made.has(key)) made.set(key, shapeOf(kind, faces, look, underline)); const { geo, map, turn } = made.get(key);
+  const mesh = new Mesh(geo, new MeshPhongMaterial({ map, shininess: 30, specular: "#2a2116" })); mesh.castShadow = true; return { mesh, turn };
+}
+function shapeOf(kind, faces, look, underline) {
   const list = SHAPES[kind](), pos = [], uv = [], nor = [], turn = new Map(), rows = Math.ceil(list.length / COLS);
   const sheet = canvasOf(CELL * COLS, CELL * rows, () => {}), g = sheet.getContext("2d");
   list.forEach((f, i) => {
@@ -47,20 +53,30 @@ function solid(kind, faces, look, underline) {
     turn.set(v, new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, up, n)).invert());
   });
   const geo = new BufferGeometry(); geo.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); geo.setAttribute("normal", new BufferAttribute(new Float32Array(nor), 3)); geo.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
-  const mesh = new Mesh(geo, new MeshPhongMaterial({ map: texOf(sheet), shininess: 30, specular: "#2a2116" })); mesh.castShadow = true;
-  return { mesh, turn };
+  const map = texOf(sheet); geo.userData.keep = map.userData.keep = true; return { geo, map, turn };
 }
 
 const Z = new Vector3(0, 0, 1), LEAN = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -0.3); // 停下來時稍微往後仰，看得到側面，才像立體的
 const soft = t => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
+function rig() { // 燈、影子、鏡頭。先準備（diceWarm）也用這壹份：燈不壹樣，編好的畫法就用不到
+  const scene = new Scene(), cam = new PerspectiveCamera(30, 1, 10, 4000), sun = new DirectionalLight("#fff3d8", 1.75), felt = new Mesh(new PlaneGeometry(4000, 4000), new ShadowMaterial({ opacity: 0.42 }));
+  felt.receiveShadow = true; sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 4; scene.add(new AmbientLight("#fff0dc", 1.35), sun, sun.target, felt); return { scene, cam, sun, felt };
+}
+let kept = null; // 先準備好的那壹組，留著不收：收掉的話顯示卡裡編好的畫法也會跟著收
+export async function* diceWarm() {
+  if (kept) return; const st = glOverlay(), nums = (n, f) => Array.from({ length: n }, (_, i) => f(i)), { scene, cam, felt } = rig(); kept = scene; yield; if (st.view) return;
+  cam.position.set(0, 0, 100); await st.ren.compileAsync(felt, cam, scene); yield;
+  for (const [kind, faces, look, ul] of [["d10", nums(10, i => i + "0"), LOOK.tens, false], ["d10", nums(10, String), LOOK.unit, true], ["d6", nums(6, i => String(i + 1)), LOOK.unit, false]]) { // 跟 fx_dice.js 的 TENS、UNITS、六面骰同樣的字
+    const { mesh } = solid(kind, faces, look, ul); yield; if (st.view) return; await st.ren.compileAsync(mesh, cam, scene); yield; if (st.view) return; scene.add(mesh); st.ren.clear(); st.ren.render(scene, cam); yield;
+  }
+}
+
 let owner = null; // 畫布只有壹張：後開的骰盤先用，前壹個暫時變回平面的
 export function diceSkin({ floor, dice, kind, d100, onShow }) {
   if (!SHAPES[kind] || !webglOk()) return null;
   const before = owner; if (before) before.show(false); // 例：孤注壹擲變差，上面又開理智檢定的骰盤；它收掉以後畫布還回來
-  const st = glOverlay(), scene = new Scene(), cam = new PerspectiveCamera(30, 1, 10, 4000), sun = new DirectionalLight("#fff3d8", 1.75), felt = new Mesh(new PlaneGeometry(4000, 4000), new ShadowMaterial({ opacity: 0.42 }));
-  felt.receiveShadow = true; sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 4; scene.add(new AmbientLight("#fff0dc", 1.35), sun, sun.target, felt);
-  const bits = new Map(); let W = 0, H = 0, dead = false, up = false;
+  const st = glOverlay(), { scene, cam, sun } = rig(), bits = new Map(); let W = 0, H = 0, dead = false, up = false;
   dice.forEach((d, i) => { const s = solid(kind, d.faces, d100 && i === 0 ? LOOK.tens : LOOK.unit, d.ul); scene.add(s.mesh); bits.set(d, Object.assign(s, { roll: new Quaternion().random(), x: null, y: null })); });
   const fit = () => {
     const w = floor.clientWidth, h = floor.clientHeight; if (!w || !h || (w === W && h === H)) return; W = w; H = h; st.size(w, h);
