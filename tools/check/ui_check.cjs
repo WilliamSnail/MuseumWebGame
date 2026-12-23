@@ -302,6 +302,7 @@ async function inspect(B, base, scr, size, opts) {
 }
 
 async function main() {
+  { const bad = argIssue(process.argv.slice(2), SCREENS.map(s => s.id), Object.keys(SIZES)); if (bad) { console.log(bad); process.exit(1); } }
   { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("版面檢查"); }
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const want = val("--screens", "") ? val("--screens", "").split(",") : null, sizes = (val("--sizes", "phone,desktop")).split(",");
@@ -376,4 +377,12 @@ function print(report, skipped, problems, oldN = 0) {
   console.log(freshN ? `\n${freshN} 個新問題${oldN ? `（上面另有 ${oldN} 個舊問題，--all 才印）` : ""}` : `\n沒有發現新問題${oldN ? `（上面 ${oldN} 個是舊問題）` : ""}`);
 }
 if (require.main === module) main().catch(e => { console.error("✗", e.message); process.exit(1); });
-module.exports = { openBrowser, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };
+// 打錯的參數要停下來說，不要默默跳過（12-23：寫 bank 沒有這個畫面，正確是 bank:首頁；少量了一個畫面還以為量過）。回錯誤的字，沒有錯回 ""
+function argIssue(args, ids, sizes) {
+  const val = k => { const i = args.indexOf(k); return i >= 0 ? String(args[i + 1] || "").split(",").filter(Boolean) : []; };
+  if (args.includes("--help") || args.includes("-h")) return "用法寫在檔頭。畫面：" + ids.join("、") + "\n大小：" + sizes.join("、");
+  const noS = val("--screens").filter(x => !ids.includes(x)), noZ = val("--sizes").filter(x => !sizes.includes(x));
+  const like = x => { const l = ids.filter(i => i.startsWith(x.split(":")[0])); return l.length ? `（有：${l.join("、")}）` : ""; };
+  return [...noS.map(x => `沒有「${x}」這個畫面${like(x)}`), ...noZ.map(x => `沒有「${x}」這種大小（有：${sizes.join("、")}）`)].join("\n");
+}
+module.exports = { argIssue, openBrowser, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };
