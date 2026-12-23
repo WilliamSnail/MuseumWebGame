@@ -95,9 +95,16 @@ export async function openCrateBoard(host, o) {
   function threat(u) { if (s.mode !== "turn" || s.over || u.down) return {}; const d = bdDanger(s).filter(q => q.x === u.x && q.y === u.y), n = u.guard ? 0 : d.reduce((a, q) => a + (q.n || 0), 0), q = d.some(z => z.n == null), san = d.reduce((a, z) => a + (z.san || 0), 0); return { hit: n > 0 || (q && !u.guard), n, q, san, dark: u.color !== "dark" && !bdLit(s, u.x, u.y) }; }
   // ---------- 畫 ----------
   // 上面那條：逛的時候寫三種過法，開始以後寫牠的不安和下壹招
+  // 逛的時候上面那塊：牠安靜了、看過幾樣、還沒看的壹樣壹顆，按了就走過去看（翊文 12-23：「這個也不夠好吧」）
+  function roamBar() {
+    const all = s.things.filter(t => !t.gone || t.seen), l = left0(), seen = all.length - l.length;
+    $.foe.replaceChildren(h("div", { class: "crate-roam" }, h("b", { class: "crate-roam-h" }, X.ui.calmed), h("span", { class: "crate-roam-n" }, l.length ? fill(X.ui.roamSeen, { n: seen, m: all.length }) : X.ui.roamAll),
+      l.length ? h("div", { class: "crate-roam-l" }, ...l.map(t => h("button", { type: "button", class: "crate-roam-b" + (t.chest ? " box" : ""), "aria-label": fill(X.ui.roamTo, { t: t.name }), onClick: () => { if (!busy) goSee(t); } }, t.name))) : null));
+  }
   function foeBar() {
+    if (s.roam) { roamBar(); return; }
     const turn = s.mode === "turn", foe = bdGet(s, focus), f = foe && !foe.gone && foe.side === "foe" ? foe : bdMain(s).find(x => !x.gone) || bdFoes(s)[0];
-    if (!turn) $.foe.replaceChildren(h("div", { class: "crate-ways" }, o.room && (s.settled || !o.scene.ways.length) ? h("p", null, X.room.goto.split("{t}").join(o.scene.title)) : s.settled ? h("p", null, s.roam ? X.ui.roaming : X.ui.settled) : o.scene.ways.filter((w, i) => !w.hide || (bdThing(s, w.need) || {}).seen || s.ways[i].shut).map(w => { const i = o.scene.ways.indexOf(w); return h("span", { class: "crate-way k-" + w.kind + (s.ways[i].shut ? " shut" : "") }, crateIcon(w.kind === "find" ? "use" : w.kind), h("span", null, w.do)); })));
+    if (!turn) $.foe.replaceChildren(h("div", { class: "crate-ways" }, o.room && (s.settled || !o.scene.ways.length) ? h("p", null, X.room.goto.split("{t}").join(o.scene.title)) : s.settled ? h("p", null, X.ui.settled) : o.scene.ways.filter((w, i) => !w.hide || (bdThing(s, w.need) || {}).seen || s.ways[i].shut).map(w => { const i = o.scene.ways.indexOf(w); return h("span", { class: "crate-way k-" + w.kind + (s.ways[i].shut ? " shut" : "") }, crateIcon(w.kind === "find" ? "use" : w.kind), h("span", null, w.do)); })));
     else if (f) {
       const it = f.intent, p = preview && preview.foe === f.id ? preview.hp : null, next = f.quiet ? X.ui.quiet : !it ? X.hits.none : [it.cells ? X.hits[it.k] : "", it.spawn ? X.hits.spawn : ""].filter(Boolean).join("、"), hide = bdDanger(s).some(d => d.by === f.id && d.n == null);
       $.foe.replaceChildren(h("b", { class: "crate-foe-n" }, f.name || "牠"), h("div", { class: "crate-bar", role: "img", "aria-label": `${X.ui.hp} ${f.hp}／${f.hpMax}` }, h("i", { style: { width: 100 * f.hp / f.hpMax + "%" } }), p != null ? h("u", { style: { left: 100 * p / f.hpMax + "%", width: 100 * (f.hp - p) / f.hpMax + "%" } }) : null, h("span", null, `${X.ui.hp} ${f.hp}` + (p != null && p < f.hp ? ` → ${p}` : ""))),
