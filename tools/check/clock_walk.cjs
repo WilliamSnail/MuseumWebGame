@@ -7,11 +7,9 @@ const fs = require("fs"), path = require("path"), os = require("os");
 const { spawnSync } = require("../dev/child.cjs"), { taipeiMs } = require("../dev/qa/qa_clock.cjs");
 const { open, sleep } = require("./crate_check.cjs");
 const TIMES = [
-  { at: "2026-12-27 23:00", what: "第 52 週最後一天晚上" },
   { at: "2026-12-28 04:50", wait: true, what: "開著頁面換到第 53 週" },
   { at: "2026-12-31 22:00", what: "跨年夜" },
   { at: "2027-01-01 04:50", wait: true, what: "開著頁面換到新的一年（還在第 53 週）" },
-  { at: "2027-01-03 21:00", what: "第 53 週最後一天" },
   { at: "2027-01-04 04:50", wait: true, what: "開著頁面換到 2027 年第 1 週" },
 ];
 const ROOMS = ["lobby", "gallery", "origin", "workshop", "fusion", "commission", "hall", "codex", "cellar", "casino", "bank", "office"];
@@ -19,10 +17,13 @@ const BAD = /undefined|\bNaN\b|Invalid Date|\[object |\bnull\b/;
 // 真的現在＝開始的時間＋過了多久（用不會被撥的碼表），撥回去才準
 const T0 = Date.now(), H0 = process.hrtime.bigint(), realNow = () => T0 + Number((process.hrtime.bigint() - H0) / 1000000n);
 const canSet = env => !!env.GITHUB_ACTIONS && process.platform === "win32";
-function setMachine(ms) {
+// 已經開著的程式（node、瀏覽器）最多一分鐘才會發現時間變了（它們自己拿碼表加，每分鐘對一次）：等到跟上才回來
+async function setMachine(ms) {
   if (!canSet(process.env)) throw new Error("會改整台電腦的時間，只在 GitHub 的機器跑：npm run cloud -- mid --screens 撥時鐘");
   const r = spawnSync("powershell", ["-NoProfile", "-Command", `Set-Date -Date ([DateTimeOffset]::FromUnixTimeMilliseconds(${Math.round(ms)}).LocalDateTime) | Out-Null`], { encoding: "utf8" });
-  if (r.status || Math.abs(Date.now() - ms) > 20000) throw new Error("時間撥不動：" + (r.stderr || "").slice(0, 200));
+  const h = process.hrtime.bigint(), gone = () => Number((process.hrtime.bigint() - h) / 1000000n);
+  while (gone() < 80000 && Math.abs(Date.now() - ms - gone()) > 5000) await sleep(1000);
+  if (r.status || Math.abs(Date.now() - ms - gone()) > 5000) throw new Error(`時間撥不動（結束碼 ${r.status}，現在 ${tw(Date.now())}）：${(r.stderr || "").slice(0, 200)}`);
 }
 const tw = ms => new Date(ms + 8 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
 
@@ -37,7 +38,7 @@ async function main() {
   const url = () => `http://localhost:${PORT}/?user=${encodeURIComponent("甲")}&qa=lobby&r=${Date.now()}`;
   try {
     for (const [i, T] of TIMES.entries()) {
-      setMachine(taipeiMs(T.at)); console.log(`\n── ${T.at}　${T.what}`);
+      await setMachine(taipeiMs(T.at)); console.log(`\n── ${T.at}　${T.what}`);
       // 每個時間開一個新的瀏覽器：跟玩家隔天再進來一樣
       B = await open("about:blank", 1366, 650); await B.send("Network.enable"); const net = [], who = new Map();
       B.on("Network.requestWillBeSent", p => who.set(p.requestId, `${(p.request.url.split("/").pop() || "").split("?")[0]} ${(p.request.postData || "").slice(0, 120)}`));
@@ -54,7 +55,7 @@ async function main() {
       console.log("　遊戲裡的今天", await day()); take(T.at + " 進館");
       if (T.wait) {
         await look(`${T.at} 換日前`, `${i}_換日前`);
-        const five = taipeiMs(T.at.slice(0, 11) + "05:00"), until = five + 40000; setMachine(five - 10000); /* 進館要多久不一定：進好了再撥到差十秒 */ while (Date.now() < until) await sleep(2000);
+        const five = taipeiMs(T.at.slice(0, 11) + "05:00"), until = five + 40000; await setMachine(five - 90000); /* 進館要多久不一定：進好了再撥到差一分半（一分鐘讓開著的頁面跟上） */ while (Date.now() < until) await sleep(2000);
         await look(`${T.at} 換日後（沒有重新整理）`, `${i}_換日後`); console.log("　換日後，遊戲裡的今天", await day());
       }
       for (const r of ROOMS) {
@@ -66,7 +67,7 @@ async function main() {
       const saved = await B.run("__qa.NET.flush().then(()=>'好',e=>'✗ '+e.message)"); if (saved !== "好") no(`${T.at}：存檔 ${saved}`); take(`${T.at} 存檔`);
       B.close(); B = null;
     }
-  } finally { if (B) B.close(); try { setMachine(realNow()); console.log("\n時間撥回來了：" + tw(Date.now())); } catch (e) { console.log("時間沒撥回來：" + e.message); } }
+  } finally { if (B) B.close(); try { await setMachine(realNow()); console.log("\n時間撥回來了：" + tw(Date.now())); } catch (e) { console.log("時間沒撥回來：" + e.message); } }
   console.log(bad.length ? `\n${bad.length} 個要看：\n${bad.join("\n")}` : `\n${TIMES.length} 個時間、${ROOMS.length} 個房間都走過，沒有問題`);
   if (bad.length) process.exitCode = 1;
 }

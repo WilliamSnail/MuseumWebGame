@@ -82,7 +82,7 @@ function midPlan(want) {
 }
 function runMid(job) {
   const { spawnSync } = require("../dev/child.cjs"), t0 = Date.now(), sec = () => Math.round((Date.now() - t0) / 1000), out = [];
-  const node = (args, env) => { const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: 14 * 60000, env: Object.assign({}, process.env, env) }), text = (r.stdout || "") + (r.stderr || ""); console.log(text); out.push(text); return r.status; };
+  const node = (args, env, min = 14) => { const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: min * 60000, env: Object.assign({}, process.env, env) }), text = (r.stdout || "") + (r.stderr || ""); console.log(text); out.push(text); return r.status; };
   fs.mkdirSync(OUT, { recursive: true });
   // 開模擬器那支會留著背景程式：輸出直接接出去，不用管線（不然它們拿著管線，這裡會一直等）
   let status = spawnSync(process.execPath, ["tools/dev/emu/local_game.cjs", "--set", SET, "--port", PORT], { cwd: ROOT, stdio: "inherit", timeout: 8 * 60000 }).status;
@@ -92,7 +92,7 @@ function runMid(job) {
   if (status === 0) {
     const mine = job.mid.filter(g => g !== "走棋盤" && !WALKS[g] && !ALONE[g]);
     if (mine.length) status = node(["tools/check/ui_reach_mid.cjs", "--set", SET, "--port", PORT, "--only", mine.join(","), "--out", path.join(OUT, "mid")]);
-    for (const g of job.mid.filter(x => ALONE[x])) status = node(["tools/check/" + ALONE[g][0], "--set", SET, "--port", PORT, "--out", path.join(OUT, ALONE[g][1])]);
+    for (const g of job.mid.filter(x => ALONE[x])) status = node(["tools/check/" + ALONE[g][0], "--set", SET, "--port", PORT, "--out", path.join(OUT, ALONE[g][1])], {}, 21);
     if (job.mid.includes("走棋盤")) status = node(["tools/check/crate_party.cjs", "--set", SET, "--port", PORT, "--users", "甲", "--fake-npc", "2", "--case", "reach", "--limit", "700", "--out", path.join(OUT, "party")], { REACH_OUT: path.join(OUT, "party_reach") }) || status;
     for (const g of job.mid.filter(x => WALKS[x])) { const [name, dir, ...more] = WALKS[g]; status = node(["tools/check/crate_party.cjs", ...more /* 放前面：同一個選項以先寫的為準 */, "--set", SET, "--port", PORT, "--users", "甲,乙", "--case", name, "--sizes", "360x640,1366x650", "--out", path.join(OUT, dir)]) || status; }
   }
