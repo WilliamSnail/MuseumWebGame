@@ -7,7 +7,7 @@
 //  規矩（規劃第五節）：六格的位置固定；不能按的變虛線、直接寫原因；走路點壹下、可以復原；做事不能復原，所以先寫結果。
 // ================================================================
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
-import { bdAct, bdCanSwap, bdCopy, bdDanger, bdDist, bdEnd, bdFlank, bdFoes, bdFollow, bdGet, bdHigh, bdItems, bdLeave, bdLit, bdMain, bdOptions, bdRallyN, bdReach, bdRoam, bdTension, bdThing, bdTile, bdTouch, bdUs } from "../../../../shared/cellar/board.js";
+import { bdAct, bdCanHat, bdCanSwap, bdHatPals, bdHatStuck, bdCopy, bdDanger, bdDist, bdEnd, bdFlank, bdFoes, bdFollow, bdGet, bdHigh, bdItems, bdLeave, bdLit, bdMain, bdOptions, bdRallyN, bdReach, bdRoam, bdTension, bdThing, bdTile, bdTouch, bdUs } from "../../../../shared/cellar/board.js";
 import { crewCall, crewBoost, crewUnit } from "../../../../shared/cellar/crew.js";
 import { scMate, scOpen } from "../../../../shared/cellar/scene.js";
 import { NUM } from "../../../../shared/core/config.js";
@@ -22,6 +22,7 @@ import { flatStage, makeFlatView } from "./board_flat.js";
 import { stage, webglOk } from "./gl_kit.js";
 import { makeBoardView } from "./board_view.js";
 import { openBag } from "./board_bag.js";
+import { hatBox, hatFace, openHats } from "./board_hat.js";
 import { crateIcon, hitIcon, itemIcon } from "./board_icons.js";
 import { crateMine } from "../../../../shared/cellar/pay.js";
 import { gotView } from "./crate_got.js";
@@ -33,14 +34,15 @@ const SFX = { push: () => snd("crack"), shove: () => sndFile("bench-thud", 0.5),
 
 export async function openCrateBoard(host, o) {
   const net = o.net || null, ME = net ? net.me : "me", clone = x => JSON.parse(JSON.stringify(x)), items = {}, crew = net ? [] : o.crew.map((it, i) => { const id = "p" + (i + 1); items[id] = it; return Object.assign(crewUnit(it), { id, owner: ME, name: it.name || "" }, it.lent ? { lent: true } : {}); }); crewBoost(crew, o.power || 0);
-  let s = net ? clone(net.run.s) : o.resume ? clone(o.resume) : scOpen(o.scene, { players: [{ id: ME, name: "", san: o.san, skills: o.skills || {}, bag: o.bag || [], pocket: (o.items || []).filter(x => x.ready).map(x => x.id) }], crew, seed: o.seed, box: o.box }); if (net) s.units.filter(u => u.kind === "pepe").forEach(u => { items[u.id] = { kind: "pepe", key: u.key, pick: u.look, name: describePepe(u.look).title, label: u.nm || "" }; });
+  let s = net ? clone(net.run.s) : o.resume ? clone(o.resume) : scOpen(o.scene, { players: [{ id: ME, name: "", san: o.san, skills: o.skills || {}, bag: o.bag || [], pocket: (o.items || []).filter(x => x.ready).map(x => x.id), rack: (o.hats || []).filter(x => !x.used).map(x => x.hat) }], crew, seed: o.seed, box: o.box }); if (net) s.units.filter(u => u.kind === "pepe").forEach(u => { items[u.id] = { kind: "pepe", key: u.key, pick: u.look, name: describePepe(u.look).title, label: u.nm || "" }; });
+  if (!net) s.units.forEach(u => { if (u.own && items[u.id]) items[u.id] = Object.assign({}, items[u.id], { pick: u.look }); }); // 接著走的那場，戴著盒子的帽子：照場上的樣子畫
   const YOU = (s.units.find(u => u.kind === "you" && u.owner === ME) || {}).id || "you", pl = () => s.players.find(p => p.id === ME) || s.players[0], own = () => bdUs(s).filter(u => u.owner === ME), pal = ((o.crew || []).find(it => it.lent) || {}).lent || null, /* 借來的那隻（決定 0224）：不會受傷、不算自己的 */ palSay = k => fill(X.lend[k][fromKey(pal.key).心情] || "", { nick: pal.nick }), crowd = net ? net.people() : [], personOf = id => crowd.find(x => x.id === id) || {};
   let sel = YOU, focus = null, undo = [], busy = true, dead = false, preview = null, tense = 0, sure = 0, lastTip = "", teach = "", tray = false, aim = null; // tray：六格換成帶的道具；aim：選了道具、等你點要給誰或丟哪裡 { item, tos, cells }　teach：第壹次遇到的記號，寫在隊員下面那壹行，做下壹件事才換掉
   const $ = {}, el = (k, tag, cls, more = {}, ...kids) => ($[k] = h(tag, Object.assign({ class: cls }, more), ...kids)), seenTips = (() => { try { return new Set(JSON.parse(localStorage.getItem("pm4_crate_tips") || "[]")); } catch (e) { return new Set(); } })();
   host.replaceChildren(el("root", "div", "crate-scene", {},
     h("div", { class: "crate-top" }, el("back", "button", "crate-back", { type: "button", "aria-label": "離開，回到地面", onClick: () => leave() }, h("span", { "aria-hidden": "true" }, "↑"), X.ui.leave), h("div", { class: "crate-goal" }, el("title", "b", "crate-title", {}, o.scene.title), el("round", "span", "crate-round"), el("san", "span", "crate-san")), el("foe", "div", "crate-foe", { role: "status" })),
     el("stage", "div", "crate-stage", {}, el("labels", "div", "crate-labels", { "aria-hidden": "true" }), el("npcs", "div", "crate-npcs"), el("glow", "div", "crate-glow", { "aria-hidden": "true" }), el("pops", "div", "crate-pops", { "aria-hidden": "true" }), el("say", "div", "crate-say", { role: "status", "aria-live": "polite", hidden: true }), el("banner", "div", "crate-banner", { role: "status", hidden: true }), el("roll", "div", "crate-roll", { role: "status", hidden: true }), el("talk", "div", "crate-talk", { hidden: true })),
-    h("div", { class: "crate-panel" }, el("mates", "div", "crate-mates", { hidden: !net }), el("team", "div", "crate-team"), el("hint", "p", "crate-hint", { "aria-live": "polite" }), el("acts", "div", "crate-acts"), el("info", "div", "crate-info"), el("swap", "button", "crate-swapbag", { type: "button", hidden: true, onClick: () => swapBag() }),
+    h("div", { class: "crate-panel" }, el("mates", "div", "crate-mates", { hidden: !net }), el("team", "div", "crate-team"), el("hint", "p", "crate-hint", { "aria-live": "polite" }), el("acts", "div", "crate-acts"), el("info", "div", "crate-info"), h("div", { class: "crate-swaps" }, el("swap", "button", "crate-swapbag", { type: "button", hidden: true, onClick: () => swapBag() }), el("hat", "button", "crate-swapbag crate-hatb", { type: "button", hidden: true, onClick: () => swapHat() })),
       h("div", { class: "crate-row" }, el("undo", "button", "crate-undo", { type: "button", onClick: () => back() }, X.ui.undo), el("end", "button", "crate-end", { type: "button", onClick: () => endTurn() }, X.ui.end))),
     el("card", "div", "crate-veil", { hidden: true })));
   const flat = !webglOk(), st = flat ? flatStage() : stage(); $.stage.prepend(st.canvas); // 不能用 WebGL：平面的格子，規則和按鈕壹樣
@@ -133,13 +135,29 @@ export async function openCrateBoard(host, o) {
   // 換帶的道具：牠還沒動以前，最下面那排（那時候還沒有復原、結束回合）放壹顆大的，寫現在可以換、帶了什麼。牠壹動就收掉，並且說壹聲
   let sheet = null, couldSwap = false; const shutBag = () => { if (!sheet) return false; sheet.close(); sheet = null; return true; };
   function drawSwap() {
-    const can = bdCanSwap(s, ME), me = pl(), n = NUM.cellarBoard.item.carry - me.used.length; $.swap.hidden = !can; $.swap.disabled = busy; if (!can) { const open = shutBag(); if (couldSwap && s.mode === "turn") teach = open ? X.ui.swapLate : X.ui.swapGone; couldSwap = false; return; } couldSwap = true; const say2 = me.pocket.every(k => me.bag.includes(k) || me.used.includes(k)) ? X.ui.swapAll : X.ui.swapNow;
+    drawHat();
+    const can = bdCanSwap(s, ME), me = pl(), n = NUM.cellarBoard.item.carry - me.used.length; $.swap.hidden = !can; $.swap.disabled = busy; if (!can && bdCanHat(s, ME)) { couldSwap = true; return; } if (!can) { const open = shutBag(); if (couldSwap && s.mode === "turn") teach = open ? X.ui.swapLate : X.ui.swapGone; couldSwap = false; return; } couldSwap = true; const say2 = me.pocket.every(k => me.bag.includes(k) || me.used.includes(k)) ? X.ui.swapAll : X.ui.swapNow;
     $.swap.setAttribute("aria-label", `${X.ui.swap}。${say2}。帶的：${me.bag.map(k => X.items[k][0]).join("、") || "沒有"}`);
     $.swap.replaceChildren(h("span", null, h("b", null, X.ui.swap), h("small", null, say2)), h("span", { class: "crate-swapbag-l", "aria-hidden": "true" }, Array.from({ length: Math.max(0, n) }, (_, i) => (me.bag[i] ? itemIcon(me.bag[i]) : h("i", { class: "none" })))));
   }
   function swapBag() {
     if (busy || sheet || !bdCanSwap(s, ME)) return; const me = pl(); snd("flip"); tray = false; aim = null; draw();
     sheet = openBag($.root, { items: me.pocket.map(id => (o.items || []).find(x => x.id === id) || { id, n: 1, ready: true }).concat((o.items || []).filter(x => !x.ready && !me.pocket.includes(x.id))), bag: me.bag, used: me.used, carry: NUM.cellarBoard.item.carry, mates: s.players.filter(p => p.id !== ME && !p.npc && !p.away && p.bag.length).map(p => fill(X.ui.swapMate, { t: p.name, l: p.bag.map(k => X.items[k][0]).join("、") })), onDone: list => { sheet = null; if (list) { snd("submit"); act(YOU, { k: "bag", list }); } } });
+  }
+  // 樓梯口的帽盒（shared/cellar/hatbox.js）：跟換道具同壹排、同壹段時間
+  function drawHat() {
+    const can = bdCanHat(s, ME), T = X.hat, me = pl(), on = can && me.wear && own().find(u => u.own), n = can ? me.rack.length : 0; $.hat.hidden = !can; $.hat.disabled = busy; if (!can) return;
+    $.hat.replaceChildren(h("span", null, h("b", null, T.btn), h("small", null, on ? fill(T.on, { t: nameOf(on) }) : fill(T.now, { n }))), on ? hatFace(items[on.id], me.wear) : hatBox()); $.hat.setAttribute("aria-label", `${T.name}。${T.btn}。${on ? fill(T.did, { t: nameOf(on), h: me.wear }) : fill(T.now, { n })}`);
+  }
+  function swapHat() {
+    if (busy || sheet || !bdCanHat(s, ME)) return; const me = pl(), T = X.hat, on = own().find(u => u.own), ready = bdHatPals(s, ME); if (bdHatStuck(s, ME)) { snd("error"); lastTip = T.spent; draw(); lastTip = ""; return; } snd("flip"); tray = false; aim = null; draw(); const day = o.hats || [], list = me.rack.map(hat => ({ hat })).concat(day.filter(x => x.used && !me.rack.includes(x.hat)));
+    sheet = openHats($.root, { hats: list, wear: me.wear, on: on ? on.id : "", pals: own().filter(u => u.kind === "pepe" && !u.lent).map(u => ({ id: u.id, it: items[u.id], name: nameOf(u), hat: u.own ? u.own.hat : u.look.帽子, stuck: !ready.includes(u) })), onDone: async r => { sheet = null; if (!r) return; await act(r.id, { k: "hat", hat: r.hat }); if (dead) return; snd("submit"); const u = bdGet(s, r.id); banner(r.hat ? fill(T.did, { t: u ? nameOf(u) : "", h: r.hat }) : T.undid, "good"); } });
+  }
+  // 誰的帽子換了（自己的、隊友的）：圖重畫壹張。用到了：這頂今天算戴過，馬上存
+  const dressed = {}; let wore = false; s.units.filter(u => u.kind === "pepe").forEach(u => { dressed[u.id] = u.look.帽子; });
+  function dress() {
+    for (const u of s.units) if (u.kind === "pepe" && u.id in dressed && dressed[u.id] !== u.look.帽子) { dressed[u.id] = u.look.帽子; const it = items[u.id] = Object.assign({}, items[u.id], { pick: u.look }); art.redo(u.id, it).then(() => { if (!dead && items[u.id] === it) { view.sync(null); draw(); labels(); } }); }
+    if (!wore && pl().wear && pl().worn) { wore = true; if (o.wore) o.wore(pl().wear); }
   }
   // 復原、結束回合。壹起玩：按過了寫在等誰、還有幾秒，再按壹次可以取消
   const asking = () => Date.now() - sure < 2500;
@@ -195,7 +213,7 @@ export async function openCrateBoard(host, o) {
   }
   const aimCells = () => (aim ? aim.cells.concat(aim.tos.map(id => { const u = bdGet(s, id); return [u.x, u.y]; })) : null);
   const keep = () => { if (o.keep && !s.roam && !shown) o.keep(s); }; // 做了事才存（剛走進來什麼都沒做的不用問）。骰完馬上存，不等演完：重新整理也是同一個結果
-  function refresh() { view.set(s); view.sync({ lead: YOU, sel, focus, preview: null, aim: aimCells(), state: s.over ? {} : Object.fromEntries(own().map(x => [x.id, stateOf(x)])) }); draw(); labels(); }
+  function refresh() { dress(); view.set(s); view.sync({ lead: YOU, sel, focus, preview: null, aim: aimCells(), state: s.over ? {} : Object.fromEntries(own().map(x => [x.id, stateOf(x)])) }); draw(); labels(); }
 
   // ---------- 做事 ----------
   async function run(ev) { keep(); busy = true; labels(); draw(); view.hush(); await view.play(ev, s); // 先演完再擺成最後的樣子：先 sync 的話，還沒演就跳到結果了
