@@ -6,4 +6,8 @@ html[data-vt="zoom"] .focus-layer { view-transition-name: vt-room; }
 .focus-layer.flown, .focus-layer.flown .focus-art { transition: none; }
 ::view-transition-group(vt-art) { z-index: 2; animation-duration: .36s; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
 ::view-transition-old(vt-art), ::view-transition-new(vt-art) { width: 100%; height: 100%; animation-duration: .24s; }
-::view-transition-old(vt-room), ::view-transition-new(vt-room) { animation-duration: .24s; }
+/* 字不要跟牆上的疊在壹起：打開時牆先淡掉，說明牌和按鈕等畫快到位才出來；關掉時舊的字先快速淡掉 */
+::view-transition-new(vt-room) { animation-duration: .22s; }
+::view-transition-old(vt-room) { animation-duration: .12s; }
+.focus-layer.flown :is(.focus-info, .focus-actions) { animation: fadein .18s .24s both; }
+.focus-layer.flown .focus-info .placard { animation: none; }
