@@ -21,7 +21,7 @@
 .pillow-onescreen .pl-row { display: grid; grid-template-columns: 2.4em repeat(4, minmax(0, 1fr)); align-items: stretch; gap: 6px; } /* 四格壹樣寬：同壹級的鈕壹樣大 */
 .pillow-onescreen .pl-row-l { align-self: center; width: auto; color: var(--paper-gold, #F3DFA6); font-size: var(--type-body); }
 .pillow-onescreen .pl-row .seg { display: contents; }
-.pillow-onescreen .pl-row .seg-btn, .pillow-onescreen .pl-row .btn { min-width: 0; min-height: 46px; margin: 0; padding: 0 4px; letter-spacing: .02em; font-size: var(--type-body); white-space: nowrap; }
+.pillow-onescreen .pl-row .seg-btn, .pillow-onescreen .pl-row .btn { min-width: 0; min-height: 54px; margin: 0; padding: 0 4px; letter-spacing: .02em; font-size: var(--type-body); white-space: nowrap; }
 .pillow-onescreen .pl-act { display: flex; flex-direction: column; gap: 10px; }
 .pillow-onescreen .poss { gap: 0 8px; margin: 0; } .pillow-onescreen .poss > * { width: auto; } .pillow-onescreen .poss-n { font-size: var(--type-head); } /* 參考用的：壹條小字就好 */
 .pillow-onescreen .ws-make { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 0; text-align: center; } .pillow-onescreen .ws-make .insp-have { order: -1; } .pillow-onescreen .ws-make > * { margin: 0; } .pillow-onescreen .ws-make .btn { flex: none; min-height: 58px; white-space: nowrap; font-size: var(--type-head); }
@@ -30,7 +30,7 @@
 /* 矮的電腦視窗：先收可能性和留白，「做」壹定看得到 */
 @media (min-width: 761px) and (min-height: 501px) and (max-height: 800px) {
   .pillow-onescreen .pl-show { padding: 0 8px 4px; border-width: 14px; border-image-width: 16px; } .pillow-onescreen .pl-info { gap: 8px; }
-  .pillow-onescreen .pl-rows { gap: 6px; padding: 8px 12px; } .pillow-onescreen .pl-row .seg-btn, .pillow-onescreen .pl-row .btn { min-height: 38px; }
+  .pillow-onescreen .pl-rows { gap: 6px; padding: 8px 12px; } .pillow-onescreen .pl-row .seg-btn, .pillow-onescreen .pl-row .btn { min-height: 38px; } /* 高壹點的視窗，選項鈕跟著長高 */ @media (min-height: 720px) { .pillow-onescreen .pl-row .seg-btn, .pillow-onescreen .pl-row .btn { min-height: 54px; } }
   .pillow-onescreen .ws-make .btn { min-height: 48px; }
   .pillow-onescreen .pl-info .poss, .pillow-onescreen .hug-more, .pillow-onescreen .hug-hint:not(.ready, .done) { display: none; }
 }
