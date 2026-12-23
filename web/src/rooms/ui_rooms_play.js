@@ -587,7 +587,6 @@ SCREENS.cellar = root => { // 任務、導覽列都來這裡，新的地下打�
   }, "onescreen-big");
   const side = h("aside", { class: "onescreen-side" },
     ADDONS.crateTry ? ADDONS.crateTry() : null, // 地下重造的試玩（決定 0207，rooms/cellar/crate_entry.js；開關沒開就沒有）
-    ADDONS.cellarLock ? ADDONS.cellarLock() : null, // 今天的星盤鎖、銅門（rooms/cellar/lock_ui.js）
     ADDONS.cellarTop ? ADDONS.cellarTop() : null, // 壹起下去（ui_coop.js）：側欄最上面（翊文 11-11：「壹起下去其實是很重點的但太小了」）
     storyCellarBox(),
     ADDONS.cellar ? ADDONS.cellar() : null); // 試煉房間（決定 0032，ui_shop.js）

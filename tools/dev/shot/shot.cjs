@@ -6,7 +6,7 @@
 //   --measure "一段 JS"   每種大小量一次，印出回傳的東西。--full 照整頁（連捲不到的）。--wait 毫秒（預設 4000）。--chrome-arg 加瀏覽器的啟動參數
 // 寬 900 以下模擬觸控手機，以上照電腦。只准 localhost。要登入才看得到的用同資料夾的 shot_login.cjs（它也是叫這支）。
 const fs = require("fs"), path = require("path"), os = require("os");
-const U = require("../../check/ui_check.cjs"), { SIZES } = require("../../check/ui_reach.cjs");
+const U = require("../../check/ui_check.cjs"), { SIZES, turned } = require("../../check/ui_reach.cjs");
 const sleep = ms => new Promise(r => setTimeout(r, ms)), DEFAULT = "d1707,d1366,p375,p360";
 function parseSizes(s) {
   const list = String(s || DEFAULT).split(",").map(x => x.trim()).filter(Boolean);
@@ -34,7 +34,7 @@ async function main(args) {
   try {
     for (const s of sizes) {
       url.searchParams.set("sz", String(Date.now())); // 每次換網址，頁面才會整個重來
-      await B.send("Emulation.setDeviceMetricsOverride", { width: s.w, height: s.h, deviceScaleFactor: s.phone ? 2 : 1, mobile: s.phone }); await B.send("Emulation.setTouchEmulationEnabled", { enabled: s.phone, maxTouchPoints: s.phone ? 5 : 0 });
+      await B.send("Emulation.setDeviceMetricsOverride", { width: s.w, height: s.h, deviceScaleFactor: s.phone ? 2 : 1, mobile: s.phone, screenOrientation: turned(s.w, s.h) }); await B.send("Emulation.setTouchEmulationEnabled", { enabled: s.phone, maxTouchPoints: s.phone ? 5 : 0 });
       await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); await B.send("Page.navigate", { url: url.href }); await sleep(wait);
       await B.evaluate("document.body.classList.add('orient-skip')"); if (/^#(casino|bank|pass|crate)/.test(url.hash)) { await B.evaluate(U.DISMISS); await sleep(300); } // 第一次進來的說明卡先關掉
       for (const c of js) { await B.evaluate(c); await sleep(700); }

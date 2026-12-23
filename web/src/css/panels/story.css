@@ -32,7 +32,6 @@
 .st-follow-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ----- 畫廊：今日特展 ----- */
-.gallery-tabs { margin: 0 0 18px; }
 .frame.st-frame { position: relative; height: 330px; display: grid; place-items: center; padding: 12px; background: #EFE5CF; border: 16px solid transparent; border-image: var(--gilt) 1;
   box-shadow: inset 0 0 0 2px #6E5020, inset 0 0 0 5px #E9CF8E, inset 0 0 0 7px #6E5020, inset 0 0 18px rgba(0,0,0,.25), 0 20px 40px rgba(0,0,0,.5); }
 .frame.st-frame.art-frog { width: 300px; }
@@ -54,8 +53,6 @@
 .fx-torn { clip-path: polygon(0 0, 100% 0, 100% 74%, 86% 80%, 90% 88%, 78% 92%, 74% 100%, 0 100%); }
 .fx-dust::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(rgba(120,108,90,.55) 1px, rgba(0,0,0,0) 1.6px), radial-gradient(rgba(150,138,118,.4) 1.4px, rgba(0,0,0,0) 2px), linear-gradient(180deg, rgba(200,190,170,.28), rgba(160,150,130,.14)); background-size: 7px 7px, 13px 11px, 100% 100%; background-position: 0 0, 4px 6px, 0 0; }
 .fx-water::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 30%; pointer-events: none; background: linear-gradient(180deg, rgba(70,120,140,0), rgba(70,120,140,.35)); }
-.show-corridor.small .frame.st-frame { height: 200px; border-width: 10px; }
-.show-corridor.small .frame.st-frame.art-frog { width: 190px; }
 .show-review-h { margin: 34px 0 4px; font-family: var(--serif); letter-spacing: .12em; color: var(--gold-hi); font-size: 1.25rem; }
 .focus-art.st-frame { height: min(62vh, 520px); }
 .focus-art.st-frame.art-frog { width: auto; aspect-ratio: 1 / 1.05; }
