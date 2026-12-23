@@ -16,7 +16,7 @@ const ok = (cond, what) => `await until(() => ${cond}, ${J(what)});`;
 // ---------- 賭場 ----------
 const DEAL = [`await type("input[aria-label='下注的籌碼']", 1000);`, `await byText("button", /^發牌/);`];
 const MINE = ok(`has("button", /^停牌/)`, "輪到我（停牌鈕）");
-const WHEEL = [`await byText(".bj button", /^轉盤/);`, `await tap(".wh-colors .sb-opt", "顏色的押法");`, ok(`has(".sb-opt.on")`, "押下去了")];
+const WHEEL = [`await byText(".bj button", /^轉盤/);`, `await tap(".wh-board .wh-side", "顏色的押法");`, ok(`has(".sb-opt.on")`, "押下去了")];
 const PLAY = "mock&play=1";
 
 // ---------- 銀行 ----------
