@@ -1,5 +1,5 @@
 // 函式這包的指紋（tools/release/fn_hash.cjs，11-16）：同樣的內容同壹個指紋；公告資料、.env 不算；函式程式改了指紋就變
-const assert = require("assert"), fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
+const assert = require("assert"), fs = require("fs"), path = require("path"), { execFileSync } = require("../../tools/dev/child.cjs");
 const { fnHash, fnNeed, files } = require("../../tools/release/fn_hash.cjs");
 const { tmpDir, copyShared } = require("../tmp_dir.cjs");
 const REAL = path.join(__dirname, "..", "..", "functions");
