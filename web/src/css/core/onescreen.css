@@ -762,6 +762,10 @@ body.reduce-motion .screen.onescreen-room.cellar-onescreen .onescreen-side .stor
 .fusion-onescreen .altar::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: 6%; aspect-ratio: 900 / 500; background: url(/ui_skin/ui2-magic-circle.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 0 12px rgba(238, 190, 90, .45)); }
 .fusion-onescreen .altar::after { content: ""; position: absolute; left: 50%; top: 14%; width: 17%; aspect-ratio: 1; transform: translateX(-50%); background: url(/ui_skin/ui2-orb.webp) center / contain no-repeat; filter: drop-shadow(0 0 10px rgba(255, 210, 140, .6)); opacity: .75; animation: fusion-orb 3s ease-in-out infinite; }
 .fusion-onescreen .altar.ready::after { opacity: 1; filter: drop-shadow(0 0 22px rgba(255, 220, 150, .95)); }
+/* 立體的融合（fusion_3d.js）：佩佩、光球都由立體的畫，原本的先收起來；演完剩壹顆亮著的光球，石台空著 */
+.fusion-onescreen .altar.fusing3d .altar-frog, .fusion-onescreen .altar.fusing3d .altar-label, .fusion-onescreen .altar.fusing3d .ped-x { opacity: 0; }
+.fusion-onescreen .altar.fusing3d::after { animation: none; filter: brightness(1.2) drop-shadow(0 0 26px rgba(255, 226, 160, 1)); }
+.fusion-onescreen .altar.live3d::before, .fusion-onescreen .altar.live3d::after { opacity: 0; }
 @keyframes fusion-orb { 50% { transform: translateX(-50%) translateY(-6px); } }
 body.reduce-motion .fusion-onescreen .altar::after { animation: none; }
 /* 兩座石台：爸爸在左、媽媽在右；放了佩佩，台面就亮 */
