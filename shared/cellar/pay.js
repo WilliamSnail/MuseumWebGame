@@ -46,10 +46,10 @@ function payFloor(P, floor, day) {
   const keep = c.run; c.run = { floor, idx: f.rooms.length - 1, team: [], used: {}, log: [] }; const a = cellarAdvance(P); c.run = keep; return Object.assign(a, { first: true, clear: f.clear || "" });
 }
 
-// 寶箱裡的道具帶不帶得回去：""｜"again" 今天帶回過了｜"full" 這種存滿了｜"free" 自由模式不記
-export function crateTake(P, id, day) {
+// 寶箱裡的道具帶不帶得回去：""｜"again" 今天帶回過了｜"full" 這種存滿了｜"free" 自由模式不記。used：這場用掉、還沒從存的扣掉的（結算以後不用給）
+export function crateTake(P, id, day, used = []) {
   const c = P && P.cellar, p = c && c.pay, it = CELLAR_ITEMS[id]; if (!c || !it || !it.bag || isFree(P)) return "free";
-  return p && p.date === day && p.item ? "again" : (pocketAll(P, day).find(x => x.id === id) || { n: 0 }).n >= NUM.cellarBoard.item.keep ? "full" : "";
+  return p && p.date === day && p.item ? "again" : (pocketAll(P, day).find(x => x.id === id) || { n: 0 }).n - used.filter(x => x === id).length >= NUM.cellarBoard.item.keep ? "full" : "";
 }
 // 沒用掉的帶回去：壹天壹樣。存滿了就留在那裡，不換靈感（不多壹條賺靈感的路）
 function payFound(P, out, r, day) {

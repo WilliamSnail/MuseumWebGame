@@ -206,7 +206,7 @@ export async function openCrateBoard(host, o) {
   // 開到好的寶箱：說拿到什麼、現在能不能用、帶不帶得回去。隊友開的只說他拿到什麼
   function boxGot(ev, who) {
     const F = X.found, e = ev.find(x => x.t === "found"); if (!e) { banner(o.boxDone ? X.rest.took : s.roam ? X.rest.took2 : X.rest.take, "good"); return; } const t = X.items[e.item][0];
-    if (who) { banner(fill(F.mate, { w: who, t }), "good"); return; } const why = o.take ? o.take(e.item) : ""; banner(fill(s.roam ? F.roam : F.now, { t }), "good"); snd("sparkle"); teach = (s.roam ? F.end : F.tip)[why] || ""; // 自由模式不記，就不說帶回去
+    if (who) { banner(fill(F.mate, { w: who, t }), "good"); return; } const why = o.take ? o.take(e.item, s.roam ? [] : pl().used) : ""; banner(fill(s.roam ? F.roam : F.now, { t }), "good"); snd("sparkle"); teach = (s.roam ? F.end : F.tip)[why] || ""; // 自由模式不記，就不說帶回去
   }
   function read(ev, who = "") { const e = ev.find(x => x.t === "see") || ev.find(x => x.t === "got"); if (!e) return; const t = bdThing(s, e.thing), must = (o.scene.must || []).filter(m => m.on === t.id).map(m => m.text); snd("flip"); if (t.chest === "good" && e.t === "see") boxGot(ev, who); else if (t.chest === "odd" && ev.some(x => x.t === "known")) banner(X.rest.odd, "good"); if ((o.want || []).includes(t.id) && !found.has(t.id)) { found.add(t.id); banner(fill(X.ui.fetched, { t: t.name }), "good"); snd("sparkle"); } say([t.text].concat(must).filter(Boolean).join("　"), (who ? who + "看到　" : "") + t.name + (ev.some(x => x.t === "found") ? "：" + fill(X.found.roam, { t: X.items[ev.find(x => x.t === "found").item][0] }) : "")); }
   async function act(id, a) {
