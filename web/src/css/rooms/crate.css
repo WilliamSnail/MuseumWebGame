@@ -86,7 +86,7 @@
 .crate-act.no b { font-weight: 400; } .crate-act.no small { color: #bbaa8a; } .crate-act.no .crate-ico { filter: grayscale(1); opacity: .38; }
 .crate-act.trait { border: 0 !important; border-image: none !important; background: none; justify-content: center; } .crate-act.trait small { color: var(--dim); text-shadow: none; text-align: center; }
 .crate-ico { flex: none; width: 32px; height: 32px; border-radius: 6px; background-repeat: no-repeat; display: block; }
-.crate-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; margin-top: 6px; } .crate-scene:not([data-mode="turn"]) .crate-row { display: none; }
+.crate-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; margin-top: 6px; } .crate-scene:not([data-mode="turn"], [data-mode="roam"]) .crate-row { display: none; } .crate-scene[data-mode="roam"] .crate-end { grid-column: 1 / -1; } .crate-scene[data-mode="roam"] .crate-acts { min-height: 0; }
 .k-rally { gap: 3px; } .k-rally b, .k-rally small { letter-spacing: -.5px; white-space: nowrap; } @media (max-width: 899px) { .k-rally .crate-ico { width: 24px; height: 24px; background-size: contain; } }
 .crate-undo { min-height: 46px; font-size: var(--type-body) !important; }
 /* 結束回合：還有人能動＝暗銅牌；都做完＝整頁唯壹的亮金牌 */
