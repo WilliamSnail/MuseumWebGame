@@ -94,7 +94,11 @@
   .blackjack-rail { height: 122px; } .blackjack-rail:has(> .blackjack-chips) { flex-flow: row wrap; align-content: center; gap: 13px 18px; }
   .blackjack-rail .blackjack-go { flex: 1 1 310px; min-width: 0; max-width: 390px; width: auto; } .blackjack-rail .blackjack-tip { flex: 1 0 100%; }
 }
-@media (min-width: 1280px) and (max-height: 760px) { .blackjack { height: clamp(340px, calc(100svh - 254px), 500px); } .blackjack-rail { height: 84px; } .blackjack-rail .blackjack-acts .btn { min-height: 58px; } }
+@media (min-width: 1280px) and (max-height: 760px) {
+  .blackjack { height: clamp(340px, calc(100svh - 240px), 500px); } .blackjack-rail { height: 84px; } .blackjack-rail .blackjack-acts .btn { min-height: 58px; }
+  .blackjack-print { width: min(100%, calc((100svh - 240px) * .72)); }
+}
+@media (min-width: 1280px) and (max-height: 630px) { .blackjack-rail { height: 70px; padding-top: 6px; } .blackjack-felt { padding-top: 2px; } .blackjack.gl { --card-w: 52px; } .gl .blackjack-felt { padding-bottom: 26px; } }
 @media (min-width: 761px) and (min-height: 1000px) { .blackjack { --card-w: 92px; --card-h: 129px; --hand: 420px; --spot: 104px; } .blackjack.gl { --card-w: 108px; } .blackjack-pile { width: 56px; height: 56px; } }
 /* 手機直拿 */
 @media (max-width: 760px) {
