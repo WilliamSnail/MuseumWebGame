@@ -33,6 +33,8 @@ export function stripStatChip(it) {
   if (pw === "" && !rr) return null;
   return h("span", { class: "si-stat", title: [pw !== "" ? powerWord() + " " + pw : "", rr].filter(Boolean).join("・") }, pw !== "" ? h("b", null, powerWord()[0] + pw) : null, rr ? h("i", null, RAR_SHORT[rr] || rr) : null);
 }
+// o.last(item)：這些排到最後面（展廳：展出中的）。o.only：{ label, test(item), clear() }，只看合條件的，標題旁邊多壹顆可以拿掉的牌子（沒給 clear 就不能拿掉）；頁籤的數字也只算合的。
+// o.grid：排成好幾排（ui_pickgrid.js 的大格子用），滾輪照平常往下捲。
 export function collectionStrip(o) {
   const tabs = o.tabs || ["pepe", "failed", "pillow"];
   const names = { pepe: "佩佩", failed: "失敗作", pillow: "抱枕", repaired: "修復品" };
@@ -47,11 +49,13 @@ export function collectionStrip(o) {
   const saved = o.filterKey ? ((UI.stripFilt || (UI.stripFilt = {}))[o.filterKey] || (UI.stripFilt[o.filterKey] = {})) : null;
   const filt = Object.fromEntries(fdefs.map(([n]) => [n, (saved && saved[n]) || ""]));
   const anyFilt = () => Object.values(filt).some(Boolean);
-  const wrap = h("div", { class: "strip-wrap" });
+  const pool = k => { const a = collectionItems(k); return o.only ? a.filter(o.only.test) : a; };
+  const wrap = h("div", { class: "strip-wrap" + (o.grid ? " strip-grid" : "") });
   const head = h("div", { class: "strip-head" });
   const strip = h("div", { class: "strip", role: "list" });
   const fillStrip = () => {
-    const all = collectionItems(cur);
+    if (o.only && !pool(cur).length) cur = tabs.find(t => pool(t).length) || cur; // 這壹頁合的放完了，換到還有的那頁
+    const all = pool(cur);
     let items = all.filter(it => fdefs.every(([c, g]) => !filt[c] || String(g(it)) === filt[c]));
     // 顏色、姿勢的下拉選單：只列出這個頁籤裡有的
     const filterSel = ([c, g]) => {
@@ -61,20 +65,23 @@ export function collectionStrip(o) {
       let opts = known.filter(n => have.has(n)).concat([...have].filter(n => !known.includes(n)).sort((a, b) => (isNaN(a) || isNaN(b) ? 0 : b - a))); // 數字（強度）大的在前
       if (c === "稀有度") opts = RAR_ORDER.filter(n => have.has(n)); // 稀有度照普通到不可名狀排
       const sel = h("select", { class: "strip-filter" + (filt[c] ? " on" : ""), "aria-label": "篩選" + c },
-        h("option", { value: "" }, `${c}：全部`), ...opts.map(n => h("option", { value: n }, `${c}：${n}`)));
+        h("option", { value: "" }, o.grid ? c : `${c}：全部`), ...opts.map(n => h("option", { value: n }, o.grid && c !== powerWord() ? n : `${c}：${n}`)));
       sel.value = filt[c];
       sel.addEventListener("change", () => { filt[c] = sel.value; if (saved) saved[c] = sel.value; limit = 40; fillStrip(); });
       return sel;
     };
     const srt = o.sorts && o.sorts.find(s => s[0] === sortBy);
     if (srt && srt[2]) items = items.slice().sort(srt[2]);
+    if (o.last) items = items.filter(it => !o.last(it)).concat(items.filter(o.last));
     head.replaceChildren(
       h("span", { class: "strip-title" }, (o.titles && o.titles[cur]) || o.title || "你的收藏"), // o.titles：每個頁籤自己的標題（11-08，抱枕工作台）
-      tabs.length > 1 ? h("div", { class: "seg" }, tabs.map(t => h("button", { type: "button", class: "seg-btn" + (t === cur ? " on" : ""), onClick: () => { cur = t; limit = 40; fillStrip(); } }, `${names[t]} ${collectionItems(t).length}`))) : null,
+      o.only ? h(o.only.clear ? "button" : "span", { type: o.only.clear ? "button" : null, class: "strip-only", "aria-label": o.only.clear ? `只看${o.only.label}，按壹下看全部` : null, onClick: o.only.clear || null }, `只看${o.only.label}`, o.only.clear ? h("i", { "aria-hidden": "true" }, "✕") : null) : null,
+      tabs.length > 1 ? h("div", { class: "seg" }, tabs.map(t => h("button", { type: "button", class: "seg-btn" + (t === cur ? " on" : ""), onClick: () => { cur = t; limit = 40; fillStrip(); } }, `${names[t]} ${pool(t).length}`))) : null,
       o.sorts ? h("div", { class: "seg strip-sort" }, o.sorts.map(([id, label]) => h("button", { type: "button", class: "seg-btn" + (id === sortBy ? " on" : ""), onClick: () => { sortBy = id; fillStrip(); } }, label))) : null,
       h("div", { class: "strip-filters" }, ...fdefs.map(filterSel), anyFilt() ? h("span", { class: "strip-count" }, `符合 ${items.length} 件`) : null),
       (o.hints && o.hints[cur]) || o.hint ? h("span", { class: "strip-hint" }, (o.hints && o.hints[cur]) || o.hint) : null);
     if (!items.length && all.length) { strip.replaceChildren(h("p", { class: "empty" }, "沒有符合篩選的。把上面的篩選改回「全部」看看。")); return; }
+    if (!items.length && o.only) { strip.replaceChildren(h("p", { class: "empty" }, `收藏裡沒有別的合${o.only.label}的了。`)); return; }
     if (!items.length) {
       strip.replaceChildren(h("p", { class: "empty" }, cur === "pillow" ? "還沒有抱枕，去抱枕工作台做一個。" : cur === "failed" ? `還沒有失敗作（擲出 ${NUM.fumbleFrom}–100 才會有）。` : "還沒有佩佩，去手作坊做一隻。"));
       return;
@@ -96,7 +103,7 @@ export function collectionStrip(o) {
     if (items.length > limit) els.push(h("button", { type: "button", class: "strip-more", onClick: () => { limit += 60; fillStrip(); } }, `還有 ${items.length - limit} 件`));
     strip.replaceChildren(...els);
   };
-  strip.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { strip.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  if (!o.grid) strip.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { strip.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   fillStrip();
   wrap.append(head, strip);
   wrap.refresh = fillStrip;
