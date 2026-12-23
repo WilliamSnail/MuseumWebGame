@@ -321,5 +321,162 @@ T("籌碼很少、過夜費強平，兩個事件分兩次到", G => {
   }
 });
 
+// ---------- 第三輪審查（12-23） ----------
+T("紀錄滿 200 筆：後面同一天的其他單照樣記得住", G => {
+  const other = G.OUT_STOCKS.find(x => x.id !== ID && G.casLevMarket(x.id) === "tw").id;
+  for (const side of ["long", "short"]) same(G, ev("div", D1, 20), s => {
+    s.h.stk.px[other] = 1000;
+    const tiny = [];
+    for (let i = 0; i < 199; i++) { const r = G.casLevOpen(s.w, s.h, { id: other, side: "long", lev: 2, qty: 1, hold: true }, D0, later(D0), src(1000)); assert.ok(r.ok, r.reason); tiny.push(r.pos.no); }
+    for (const no of tiny) cl(G, s, no, 1000, D0 === D1 ? D0 : D1);
+    cl(G, s, op(G, s, side, 500000), 1000);
+    const q = G.casLevOpen(s.w, s.h, { id: "food", side: "long", lev: 2, qty: 100000 }, D1, later(D1), src(1000)); assert.ok(q.ok, q.reason);
+    cl(G, s, q.pos.no, 1150);
+  });
+});
+T("美金單重算淨賺上限：走美金，不動籌碼、不記借款", G => {
+  G.NUM.casino.fxa.on = true;
+  const US = "greeneye", US2 = "redclaw", e = { ev: [{ id: US, kind: "div", ex: D1, amt: 10, r: 0 }] };
+  const run = late => {
+    const s = start(G, 0), w = s.w;
+    let doc = null; for (let i = 0; i < 3; i++) doc = G.fxDocTick(doc, G.fxFromQuotes({ USDTWD: 32, USDJPY: 160, EURUSD: 1.08 }), Date.UTC(2026, 10, 15, 22, i)); G.casFxApply(s.h, doc);
+    G.fxaGet(w, s.h, "USD", 300000000, "swapIn", G.fxaChips(300000000, 32));
+    if (!late) G.casStockSetDiv(s.h, e);
+    const o = G.casLevOpen(w, s.h, { id: US, side: "long", lev: 2, qty: 30000, hold: true, pay: "usd" }, D0, later(D0), src(100)); assert.ok(o.ok, o.reason);
+    cl(G, s, o.pos.no, 100);
+    const q = G.casLevOpen(w, s.h, { id: US2, side: "long", lev: 2, qty: 20000, pay: "usd" }, D1, later(D1), src(100)); assert.ok(q.ok, q.reason);
+    cl(G, s, q.pos.no, 115);
+    if (late) G.casStockSetDiv(s.h, e);
+    G.casLevSweep(w, s.h, D1, at(D1, 15), src(100));
+    return { chips: w.chips, usd: G.casFxaFix(w).bal.USD, debt: ((w.loan && w.loan.list) || []).length };
+  };
+  const a = run(false), b = run(true);
+  assert.strictEqual(b.chips, a.chips); assert.strictEqual(b.debt, 0); assert.ok(Math.abs(b.usd - a.usd) <= 2, "美金 晚到 " + b.usd + " 準時 " + a.usd);
+});
+T("集團股被莊家砍過的單：晚到不會補超過莊家付得出的", G => {
+  G.NUM.casino.stockLev.profitCap = 100000; G.NUM.casino.world.expand = 0; G.NUM.casino.world.growYoy = false; G.NUM.casino.houseLoan.fix.on = false;
+  const at15 = k => Date.parse(D1 + "T05:00:00+08:00") + k * 900000 + 1000;
+  const run = late => {
+    const s = start(G), w = s.w, h = s.h, e = ev("div", D1, 1); h.budget = 0;
+    if (!late) G.casStockSetDiv(h, e);
+    const no = op(G, s, "short", 100);
+    h.stk.day = D1; G.gsAdvance(h, D1, at15(28));
+    assert.ok(G.casLevClose(w, h, no, D1, at15(28), src(1000)).ok);
+    const q = G.casLevOpen(w, h, { id: "g-daily", side: "long", lev: 5, qty: 30000 }, D1, at15(28)); assert.ok(q.ok, q.reason);
+    h.gs.u["g-daily"].P *= 1.1; h.gs.u["g-daily"].tp[28] = h.gs.u["g-daily"].P; h.bankroll = 1000;
+    assert.ok(G.casLevClose(w, h, q.pos.no, D1, at15(29)).ok);
+    if (late) G.casStockSetDiv(h, e);
+    G.casLevSweep(w, h, D1, at15(30), src(1000));
+    return { bankroll: h.bankroll, chips: w.chips };
+  };
+  const a = run(false), b = run(true);
+  assert.ok(b.bankroll >= 0, "莊家不能變負的：" + b.bankroll); assert.ok(b.chips <= a.chips + 2, "晚到 " + b.chips + " 準時 " + a.chips);
+});
+T("消息沒到就平掉記了跳空借款：補付時先抵掉本金和那部分手續費", G => {
+  const e = ev("split", D1, 2);
+  for (const chips of [1e8, 2100000]) /* 籌碼剛好夠開：虧超過保證金就要借 */ for (const auto of [false, true]) for (const partly of [false, true]) {
+    const run = late => {
+      const s = start(G, chips), w = s.w;
+      let gift = 0;
+      const src2 = { now: () => ({ px: 500, idx: 0, open: true, lag: null, stale: false }), path: (i, d, f) => (auto && d === D1 && f < 0 ? [500] : []), close: () => null };
+      const o = G.casLevOpen(w, s.h, { id: ID, side: "long", lev: 5, qty: 10000, hold: true }, D0, later(D0), src(1000)); assert.ok(o.ok, o.reason); const no = o.pos.no;
+      if (!late) G.casStockSetDiv(s.h, e);
+      if (auto) G.casLevSweep(w, s.h, D1, at(D1, 9), src2);
+      if (w.lev.pos.length) assert.ok(G.casLevClose(w, s.h, no, D1, later(D1), src2).ok);
+      const loan = () => (w.loan && w.loan.list) || [];
+      if (late && partly && loan().length) { w.chips += 100000; const rp = G.casRepayPart(w, loan()[0].id, 100000, D1, false, later(D1) + 36000000, s.h, { free: true }); assert.ok(rp.ok, rp.reason); gift = 100000; }
+      if (late) { G.casStockSetDiv(s.h, e); G.casLevSweep(w, s.h, D1, at(D1, 21), src2); }
+      return { net: w.chips - loan().reduce((a, x) => a + x.owe, 0) - gift };
+    };
+    const a = run(false), b = run(true);
+    if (!partly) assert.ok(Math.abs(a.net - b.net) <= 2, `籌碼 ${chips} ${auto ? "自動平" : "自己平"}：晚到 ${b.net} 準時 ${a.net}`);
+    else assert.ok(b.net <= a.net + 2 && b.net >= a.net - 100000 - 2, `還掉的那部分（利息先扣）不追；還過一部分：晚到 ${b.net} 準時 ${a.net}`);
+  }
+});
+
+// ---------- 第四輪審查（12-23） ----------
+T("跳空借款轉成分期後被補付抵掉：下次讀錢包不能長回來", G => {
+  const s = start(G, 1e8), w = s.w;
+  let P = 1000; const sr = { now: () => ({ px: P, idx: 0, open: true, lag: null, stale: false }), path: () => [], close: () => null };
+  const o = G.casLevOpen(w, s.h, { id: ID, side: "long", lev: 5, qty: 10000, hold: true }, D0, later(D0), sr); assert.ok(o.ok, o.reason);
+  P = 700; assert.ok(G.casLevClose(w, s.h, o.pos.no, D1, later(D1), sr).ok);
+  const x = w.loan.list[0]; assert.ok(x, "要有跳空借款");
+  const sp = G.casLoanSplit(w, x.id, 4, 7, D2, s.h); assert.ok(sp.ok, sp.reason);
+  const before = { amt: x.amt, owe: x.owe }, chips = w.chips;
+  arrive(G, s, ev("div", D1, 20), D2, 700);
+  const sum = () => (w.loan.list[0] ? { amt: w.loan.list[0].amt, owe: w.loan.list[0].owe } : { amt: 0, owe: 0 });
+  const after = sum(); assert.ok(after.amt < before.amt, "抵掉一部分");
+  assert.ok(Math.abs(after.owe - Math.round(before.owe * after.amt / before.amt)) <= 4, "分期手續費照剩下的本金：" + after.owe);
+  G.casWalletFix(w, D2);
+  assert.deepStrictEqual(JSON.stringify(sum()), JSON.stringify(after), "讀錢包以後一樣");
+});
+T("帶單帳戶的跳空借款已經搬到本人名下，補付還是抵得到；跟單小錢包也一樣", G => {
+  G.NUM.casino.fxa.on = false;
+  const mk = () => { const w = G.casWalletFix(G.casWalletNew(), D0); w.chips = 1e8; w.bond = Object.assign(w.bond || {}, { born: "2026-11-01" }); G.casLevFix(w, D0); w.lev.cr.pts = 100; return w; };
+  const s = start(G), lead = mk(), fol = mk();
+  let P = 1000; const sr = { now: () => ({ px: P, idx: 0, open: true, lag: null, stale: false }), path: () => [], close: () => null };
+  s.h.stk.px[ID] = 1000;
+  assert.ok(G.casCopyLeadPut(lead, 4000000, D0, s.h).ok); G.casCopyLeadSet(lead, true, s.h, D0);
+  const L = lead.cp.lead;
+  assert.ok(G.casCopyFollow(fol, "L1", G.casCopySnap(lead, s.h, "帶單者", D0), { amt: 4000000, stop: 0 }, D0).ok);
+  const o = G.casLevOpen(L, s.h, { id: ID, side: "long", lev: 5, qty: 10000, hold: true }, D0, later(D0), sr); assert.ok(o.ok, o.reason);
+  const F = fol.cp.f.L1; G.casCopySync(F, G.casCopySnap(lead, s.h, "帶單者", D0), s.h, D0, null, sr, fol); assert.strictEqual(F.lev.pos.length, 1);
+  P = 500; s.h.stk.px[ID] = 500;
+  assert.ok(G.casLevClose(L, s.h, o.pos.no, D1, later(D1), sr).ok);
+  G.casCopySync(F, G.casCopySnap(lead, s.h, "帶單者", D1), s.h, D1, null, sr, fol);
+  G.casCopyTouch(lead, s.h, D1, later(D1)); G.casCopyTouch(fol, s.h, D1, later(D1));
+  const owe = w => ((w.loan && w.loan.list) || []).reduce((a, x) => a + x.owe, 0);
+  assert.ok(owe(lead) > 0 && owe(fol) > 0, "兩邊都記了跳空借款 " + owe(lead) + " " + owe(fol));
+  G.casStockSetDiv(s.h, ev("split", D1, 2));
+  for (let i = 0; i < 2; i++) { G.casCopyTouch(lead, s.h, D1, later(D1)); G.casCopyTouch(fol, s.h, D1, later(D1)); }
+  assert.strictEqual(owe(lead), 0, "帶單者本人還欠 " + owe(lead)); assert.strictEqual(owe(fol), 0, "跟單者本人還欠 " + owe(fol));
+});
+
+// ---------- 第五輪審查（12-23） ----------
+// 帶單帳戶開 n 張一樣的留倉單，除權日跌一半全部平掉；pay(lead) 在資料到之前做；回傳經理人的錢和欠的本金
+function leadGap(G, late, n, pay, still) { // still：資料到的時候借款還在小錢包（中間沒人讀過錢包）
+  G.NUM.casino.fxa.on = false; G.NUM.casino.stockLev.coolMin = 0; G.NUM.casino.stockLev.levByCredit = [[0, 5]];
+  const s = start(G), lead = G.casWalletFix(G.casWalletNew(), D0);
+  lead.chips = 1e8; lead.bond = Object.assign(lead.bond || {}, { born: "2026-11-01" }); G.casLevFix(lead, D0); lead.lev.cr.pts = 100;
+  let P = 1000; const sr = { now: () => ({ px: P, idx: 0, open: true, lag: null, stale: false }), path: () => [], close: () => null };
+  s.h.stk.px[ID] = 1000;
+  assert.ok(G.casCopyLeadPut(lead, 4000000, D0, s.h).ok); G.casCopyLeadSet(lead, true, s.h, D0);
+  const L = lead.cp.lead, nos = [];
+  for (let i = 0; i < n; i++) { const o = G.casLevOpen(L, s.h, { id: ID, side: "long", lev: 5, qty: 10000 / n, hold: true }, D0, later(D0), sr); assert.ok(o.ok, o.reason); nos.push(o.pos.no); }
+  if (!late) G.casStockSetDiv(s.h, ev("split", D1, 2));
+  P = 500; s.h.stk.px[ID] = 500;
+  for (const no of nos) if (L.lev.pos.some(p => p.no === no)) G.casLevClose(L, s.h, no, D1, later(D1), sr);
+  if (!still) G.casCopyTouch(lead, s.h, D1, later(D1));
+  const interest = pay ? pay(lead, s.h) : 0;
+  if (late) G.casStockSetDiv(s.h, ev("split", D1, 2));
+  if (still) G.casLevSweep(L, s.h, D1, later(D1));
+  for (let i = 0; i < 2; i++) G.casCopyTouch(lead, s.h, D1, later(D1));
+  const debt = ((lead.loan && lead.loan.list) || []).reduce((a, x) => a + x.amt, 0);
+  return { fund: Math.floor(G.casCopyEquity(L, s.h)), own: lead.chips - debt, debt, interest };
+}
+const near = (a, b, msg) => assert.ok(Math.abs(a - b) <= 100, msg + " " + a + " / " + b);
+T("一次超過 20 筆跳空借款，全部抵得到", G => {
+  const a = leadGap(G, false, 25), b = leadGap(load(), true, 25);
+  assert.strictEqual(b.debt, 0, "還欠本金 " + b.debt); near(b.fund, a.fund, "基金"); near(b.own, a.own, "經理人");
+});
+const repay = how => (lead, h) => {
+  let interest = 0;
+  for (const x of lead.loan.list.slice()) {
+    const owe = x.owe, amt = x.amt;
+    if (how === "all") { const r = G0.casRepay(lead, x.id, D1, false, later(D1) + 3600000, h); assert.ok(r.ok, r.reason); interest += owe - amt; }
+    else { const r = G0.casRepayPart(lead, x.id, how, D1, false, later(D1) + 3600000, h); assert.ok(r.ok, r.reason); const y = lead.loan.list.find(z => z.id === x.id); interest += (owe - (y ? y.owe : 0)) - (amt - (y ? y.amt : 0)); }
+  }
+  return interest;
+};
+T("資料到的時候借款還在小錢包：抵掉就好，不能再退一次給經理人", G => {
+  const a = leadGap(G, false, 1), b = leadGap(load(), true, 1, null, true);
+  assert.strictEqual(b.debt, 0); near(b.fund, a.fund, "基金"); near(b.own, a.own, "經理人");
+});
+let G0 = null;
+for (const [name, how] of [["全還", "all"], ["還一小部分", 500000], ["還一大部分", 2800000]]) T("經理人在資料到之前先" + name + "跳空借款：本金退得回來，不被持有人分走", G => {
+  const a = leadGap(G, false, 1); G0 = load(); const b = leadGap(G0, true, 1, repay(how));
+  assert.strictEqual(b.debt, 0, "還欠本金 " + b.debt); near(b.fund, a.fund, "基金"); near(b.own, a.own - b.interest, "經理人（少的只有已經付掉的利息）");
+});
+
 console.log(`stock_lev_late：${pass} 通過、${fail} 失敗`);
 if (fail) process.exit(1);
