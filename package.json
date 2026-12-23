@@ -72,6 +72,7 @@
     "emu:doc": "node tools/dev/emu/emu_doc.cjs",
     "wt": "node tools/dev/new_worktree.cjs",
     "scene": "node tools/content/scene/scene.cjs",
+    "scene:draft": "node tools/content/scene/scene_draft.cjs",
     "svg": "node tools/assets/svg_preview.cjs",
     "asset": "node tools/assets/find_asset.cjs",
     "tool": "node tools/dev/find_tool.cjs",

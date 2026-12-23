@@ -35,4 +35,10 @@ T("帳本寫好的地下場景：格式對、任務找得到、day:new 原樣帶
   const cw = { rooms: { 1: "b1-pipes" } }, L2 = { extend: { weeks: { "2030-W10": { cellar: { week: cw } } } } }; assert.deepStrictEqual(JS(N.weekSkeleton(Object.assign({ monday: "2030-03-04" }, p), L2, null).cellarWeek), cw); assert.strictEqual(N.weekSkeleton(Object.assign({ monday: "2030-03-04" }, p), {}, null).cellarWeek, undefined); assert.ok(/cellarWeek 要跟帳本/.test(bad(d, {}, L2)));
   assert.deepStrictEqual(JS(d.cellarScene), JS(G.SCENE_DAY)); assert.strictEqual(d.daily.filter(t => t.kind === "fetch").length, 1); assert.strictEqual(skeleton(Object.assign({}, p, { weekday: 4 }), null, fake).cellarScene, undefined);
 });
+T("整週草稿：題本印得出那天的別處、任務和每週那樣東西；記號代碼不給讀者看；放進帳本的格式對", () => {
+  const D = require("../../tools/content/scene/scene_draft.cjs"), draft = { week: "2030-W10", intro: ["上週的事"], S: { 3: G.SCENE_DAY }, TASK: { 3: { giver: "hall", says: "去找", done: "就是這個" } }, WEEK: { thing: { floor: 1, look: "單子", days: { 1: "第壹句" } } } };
+  const t = D.pack(draft, { d3: { must: [{ where: "書", text: "別處的字" }] } }, 2, () => "〈標題〉　B1\n走進去　字\n有記號 coat=chair　看過的\n沒有記號　別人　→ 記 coat=box");
+  ["第 2 稿", "上週的事", "書：別處的字", "堂主", "第壹句", "〈標題〉"].forEach(x => assert.ok(t.includes(x), x)); assert.ok(!/coat=/.test(t), t);
+  const c = D.cellarOf(draft, "誰審過"); assert.deepStrictEqual(Object.keys(c), ["note", "week", "d3"]); assert.strictEqual(c.d3.task.giver, "hall"); assert.strictEqual(c.d3.scene, G.SCENE_DAY);
+});
 console.log(`地下的場景工具：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
