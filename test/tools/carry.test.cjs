@@ -99,4 +99,14 @@ T("定稿後補的句子（script.dN.add，決定 0206）：day:brief 會印、-
 T("指令列：同一個參數可以寫很多次", () => {
   assert.deepStrictEqual(C.parseArgs(["save", "--fact", "a", "--fact", "b", "--keep-open", "--next", "c"]), { cmd: "save", fact: ["a", "b"], keepOpen: true, next: "c" });
 });
+T("叫法提醒：第壹次出現沒帶交代、叫法裡有讀者看不懂的字（只提醒）", () => {
+  const down = { name: "下面那位", means: "館底下的那隻佩佩，用頭頂著整座館" };
+  const warn = (board, x = {}) => C.termWarnings({ day: { board }, names: [down], ...x });
+  assert.ok(warn("代收人：替下面那位收著抱枕的人。")[0].includes("沒帶交代"));
+  assert.deepStrictEqual(warn("館底下有壹隻佩佩，用頭頂著整座館。大家叫牠下面那位。"), []);
+  assert.deepStrictEqual(warn("下面那位動了。", { priorText: "昨天寫過下面那位" }), [], "以前出現過就不提");
+  const hat = { name: "衣帽架", means: "掛著守夜的帽子的那個帽架" };
+  assert.ok(C.termWarnings({ day: null, carryNames: [hat], unknownWords: ["守夜的帽子還掛著"] })[0].includes("衣帽架"));
+  assert.deepStrictEqual(C.termWarnings({ day: null, carryNames: [hat], unknownWords: ["冬天的帳"] }), []);
+});
 console.log(`明天看這裡（carry）：${passed} 項通過`);
