@@ -49,6 +49,7 @@ const SCREENS = [
   // 賭場、銀行要登入：用假伺服器（web/src/core/mock_net.js，網址 #畫面 就會裝，不用登入、不用模擬器），畫面是錄下來的伺服器回應
   { id: "casino", name: "賭場：牌桌（假伺服器）" },
   { id: "casino:轉盤", name: "賭場：轉盤（假伺服器）" },
+  { id: "casino:德州", q: "mock&holdem=play", name: "賭場：德州輪到自己（假伺服器）" }, // ui:reach 量的在 ui_states.cjs（四種狀態）
   { id: "casino:餐車", name: "賭場：餐車（假伺服器）" },
   { id: "casino:大禮包", name: "賭場：大禮包（假伺服器）" },
   { id: "casino:econ", name: "賭場：拚經濟小遊戲（假伺服器，12-18）" },
