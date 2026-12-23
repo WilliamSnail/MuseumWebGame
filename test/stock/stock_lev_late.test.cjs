@@ -432,5 +432,51 @@ T("帶單帳戶的跳空借款已經搬到本人名下，補付還是抵得到�
   assert.strictEqual(owe(lead), 0, "帶單者本人還欠 " + owe(lead)); assert.strictEqual(owe(fol), 0, "跟單者本人還欠 " + owe(fol));
 });
 
+// ---------- 第五輪審查（12-23） ----------
+// 帶單帳戶開 n 張一樣的留倉單，除權日跌一半全部平掉；pay(lead) 在資料到之前做；回傳經理人的錢和欠的本金
+function leadGap(G, late, n, pay, still) { // still：資料到的時候借款還在小錢包（中間沒人讀過錢包）
+  G.NUM.casino.fxa.on = false; G.NUM.casino.stockLev.coolMin = 0; G.NUM.casino.stockLev.levByCredit = [[0, 5]];
+  const s = start(G), lead = G.casWalletFix(G.casWalletNew(), D0);
+  lead.chips = 1e8; lead.bond = Object.assign(lead.bond || {}, { born: "2026-11-01" }); G.casLevFix(lead, D0); lead.lev.cr.pts = 100;
+  let P = 1000; const sr = { now: () => ({ px: P, idx: 0, open: true, lag: null, stale: false }), path: () => [], close: () => null };
+  s.h.stk.px[ID] = 1000;
+  assert.ok(G.casCopyLeadPut(lead, 4000000, D0, s.h).ok); G.casCopyLeadSet(lead, true, s.h, D0);
+  const L = lead.cp.lead, nos = [];
+  for (let i = 0; i < n; i++) { const o = G.casLevOpen(L, s.h, { id: ID, side: "long", lev: 5, qty: 10000 / n, hold: true }, D0, later(D0), sr); assert.ok(o.ok, o.reason); nos.push(o.pos.no); }
+  if (!late) G.casStockSetDiv(s.h, ev("split", D1, 2));
+  P = 500; s.h.stk.px[ID] = 500;
+  for (const no of nos) if (L.lev.pos.some(p => p.no === no)) G.casLevClose(L, s.h, no, D1, later(D1), sr);
+  if (!still) G.casCopyTouch(lead, s.h, D1, later(D1));
+  const interest = pay ? pay(lead, s.h) : 0;
+  if (late) G.casStockSetDiv(s.h, ev("split", D1, 2));
+  if (still) G.casLevSweep(L, s.h, D1, later(D1));
+  for (let i = 0; i < 2; i++) G.casCopyTouch(lead, s.h, D1, later(D1));
+  const debt = ((lead.loan && lead.loan.list) || []).reduce((a, x) => a + x.amt, 0);
+  return { fund: Math.floor(G.casCopyEquity(L, s.h)), own: lead.chips - debt, debt, interest };
+}
+const near = (a, b, msg) => assert.ok(Math.abs(a - b) <= 100, msg + " " + a + " / " + b);
+T("一次超過 20 筆跳空借款，全部抵得到", G => {
+  const a = leadGap(G, false, 25), b = leadGap(load(), true, 25);
+  assert.strictEqual(b.debt, 0, "還欠本金 " + b.debt); near(b.fund, a.fund, "基金"); near(b.own, a.own, "經理人");
+});
+const repay = how => (lead, h) => {
+  let interest = 0;
+  for (const x of lead.loan.list.slice()) {
+    const owe = x.owe, amt = x.amt;
+    if (how === "all") { const r = G0.casRepay(lead, x.id, D1, false, later(D1) + 3600000, h); assert.ok(r.ok, r.reason); interest += owe - amt; }
+    else { const r = G0.casRepayPart(lead, x.id, how, D1, false, later(D1) + 3600000, h); assert.ok(r.ok, r.reason); const y = lead.loan.list.find(z => z.id === x.id); interest += (owe - (y ? y.owe : 0)) - (amt - (y ? y.amt : 0)); }
+  }
+  return interest;
+};
+T("資料到的時候借款還在小錢包：抵掉就好，不能再退一次給經理人", G => {
+  const a = leadGap(G, false, 1), b = leadGap(load(), true, 1, null, true);
+  assert.strictEqual(b.debt, 0); near(b.fund, a.fund, "基金"); near(b.own, a.own, "經理人");
+});
+let G0 = null;
+for (const [name, how] of [["全還", "all"], ["還一小部分", 500000], ["還一大部分", 2800000]]) T("經理人在資料到之前先" + name + "跳空借款：本金退得回來，不被持有人分走", G => {
+  const a = leadGap(G, false, 1); G0 = load(); const b = leadGap(G0, true, 1, repay(how));
+  assert.strictEqual(b.debt, 0, "還欠本金 " + b.debt); near(b.fund, a.fund, "基金"); near(b.own, a.own - b.interest, "經理人（少的只有已經付掉的利息）");
+});
+
 console.log(`stock_lev_late：${pass} 通過、${fail} 失敗`);
 if (fail) process.exit(1);

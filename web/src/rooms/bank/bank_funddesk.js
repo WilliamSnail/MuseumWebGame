@@ -117,7 +117,7 @@ function userDesk(c, it) {
     return buyForm(c, amount, { min, why: full ? `館友基金最多同時持有 ${cfg.maxFollow} 檔，全部贖回壹檔才能再申購。` : "", ok: wait,
       buy: n => { if (firstSub(f)) { subForm(kit, v, cfg, one, f, n); return; } askFund(`申購 ${it.name}`, `你手上有 ${fmt(v.cash)} 籌碼。`, [["金額", fmt(n)], ["進出費至少", `${fee}%`], ["成交", "開盤後照淨值"]], "確認申購", () => send({ op: "sub", uid: it.uid, amt: n })); } });
   });
-  const pend = (f ? pendOf(f) : []).map(p => pendRow(p.k === "red" ? `贖回 ${unitText(p.units)} 單位` : `申購 ${fmt(p.amt)}`, casFundPendWhy(p) === "data" ? "等除權息資料（最久 65 分鐘）" : casFundPendWhy(p) === "open" ? `等${waitText(p.wait)}開盤` : "快成交了", p.auto ? null : () => send({ op: "cancel", uid: it.uid, no: p.no }), p.no));
+  const pend = (f ? pendOf(f) : []).map(p => pendRow(p.k === "red" ? (p.want ? `贖回 ${fmt(p.want)}` : `贖回 ${unitText(p.units)} 單位`) : `申購 ${fmt(p.amt)}`, casFundPendWhy(p) === "data" ? "等除權息資料（最久 65 分鐘）" : casFundPendWhy(p) === "open" ? `等${waitText(p.wait)}開盤` : "快成交了", p.auto ? null : () => send({ op: "cancel", uid: it.uid, no: p.no }), p.no));
   const more = tabbed(x ? [["mix", "持股比例"], ["tl", "最近買賣"], ["fee", "費用和說明書"]] : [["fee", "費用和說明書"]], "fundMore", "more", "看什麼", k => (k === "mix" ? mixBars(x) : k === "tl" ? tradeList(x) : [
     f ? stats(cell("申購總額", fmt(f.put)), cell("最高水位", fmt(f.hwm)), cell("付過績效費", fmt(f.paid))) : null,
     h("p", { class: "bank-fg-hint" }, `績效費只抽你賺到創新高的部分（${cfg.feePct}%），虧了不抽。壹次最多贖回基金的 ${(cfg.fund && cfg.fund.gatePct) || 25}%，超過的排到下壹個開盤。`), x ? profileBox(x, cfg) : null, warnBox(cfg)]));

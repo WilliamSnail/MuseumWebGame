@@ -88,6 +88,7 @@ export const CAS_FUND = {
   redDone: "{name} 贖回 {units} 單位，淨值 {nav}，進出費 {fee}，績效費 {perf}，拿到 {n} 籌碼。",
   redNone: "你沒有這檔基金的單位可以贖回。",
   redOver: "最多贖回 {n} 單位。",
+  redWait: "贖回單排好了：{name} 的 {n} 籌碼。股價剛大跳動，等除權息資料對過，照當時的淨值換成單位。",
   redSmall: "最少贖回 {n} 籌碼。",
   redAuto: "{name} 碰到停損，贖回單排好了。",
   redOff: "{name} 停止帶單，你的單位自動排贖回。",
