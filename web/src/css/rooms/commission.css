@@ -1,27 +1,34 @@
 /* 委託櫃台的委託單和側欄（12-24 自適應版面）。素材和電腦的基本樣子在 core/onescreen.css，這裡只管大小不同時怎麼排。
    手機、平板直拿：三張由上往下排，每張寬而矮，不用左右滑。電腦：板子高，紙就長高（最多 300）；板子矮，紙縮到剛好放得下字。 */
 .ad-l { display: flex; flex-wrap: wrap; justify-content: center; } .ad-l > span { white-space: nowrap; } /* 放不下時，「壹鍵交件」和「（2 張）」整塊換行 */
+.scr-commission .note-card:not(.done) .nc-client { color: #5a4030; }
 
 @media (min-width: 761px) and (min-height: 501px) {
   .scr-commission .cm-board { grid-auto-rows: minmax(min-content, 300px); }
+  .scr-commission .cm-board .note-card { padding-inline: 20px; } .scr-commission .cm-board .nc-tags { padding-right: 16px; } /* 紙邊是撕的、右上角捲起來，字往裡面壹點 */
   .scr-commission .onescreen-side .ad-bar .ad-btn { justify-content: center; padding: 6px 8px; }
 }
-@media (min-width: 1400px) and (min-height: 800px) { .scr-commission .cm-board .note-card { padding: 34px 22px 18px; } .scr-commission .cm-board .note-card .nc-text { font-size: var(--type-head); line-height: 1.6; } .scr-commission .cm-board .note-card :is(.nc-client, .nc-reward) { font-size: var(--type-body); } }
+@media (min-width: 1400px) and (min-height: 800px) { .scr-commission .cm-board .note-card { padding: 34px 28px 18px; } .scr-commission .cm-board .note-card .nc-text { font-size: var(--type-head); line-height: 1.6; } .scr-commission .cm-board .note-card :is(.nc-client, .nc-reward) { font-size: var(--type-body); } }
 /* 矮的電腦視窗：框和留白先收，紙才不會被切；壹鍵交件的說明讓開（不能交的原因照樣寫） */
-@media (min-width: 761px) and (min-height: 501px) and (max-height: 760px) {
+@media (min-width: 761px) and (min-height: 501px) and (max-height: 700px) {
   .scr-commission .cm-board { padding: 16px 10px 6px; border-width: 12px; border-image-width: 14px; }
-  .scr-commission .cm-board .note-card { padding: 16px 14px 8px; } .scr-commission .cm-board .note-card .nc-text { margin: 4px 0; line-height: 1.35; } .scr-commission .cm-board .note-card .nc-pick { min-height: 34px; margin-top: 4px; }
+  .scr-commission .cm-board .note-card { padding: 16px 20px 8px; } .scr-commission .cm-board .note-card .nc-text { margin: 4px 0; line-height: 1.35; } .scr-commission .cm-board .note-card .nc-pick { min-height: 34px; margin-top: 4px; }
   .scr-commission .onescreen-side { gap: 8px; } .scr-commission .onescreen-side .rg-card small, .scr-commission .onescreen-side .ad-bar:not(.off) .ad-why { display: none; }
+}
+
+@media (min-width: 761px) and (min-height: 501px) and (max-height: 640px) {
+  .scr-commission .note-card .nc-client { display: none; }
+  .scr-commission .onescreen-side .rg-strip { grid-template-columns: auto repeat(3, minmax(0, 1fr)); } .scr-commission .onescreen-side .rg-strip .rg-h { grid-column: auto; writing-mode: vertical-rl; }
 }
 
 @media (max-width: 760px) and (min-height: 501px) {
   .scr-commission .cm-board { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(min-content, 168px); align-content: center; gap: 12px; padding: 14px 6px 8px; border-width: 14px; overflow: hidden auto; }
-  .scr-commission .cm-board .note-card { display: grid; grid-template: "tags tags" auto "text pick" minmax(0, 1fr) "reward pick" auto / minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 2px 6px 0; border: 10px solid transparent; border-image: url(/ui_skin/ui2-note-1.webp) 62 fill / 26px stretch; background: none; }
-  .scr-commission .cm-board .note-card.done { border-image-source: url(/ui_skin/ui2-note-2.webp); padding-right: 76px; }
+  .scr-commission .cm-board .note-card { display: grid; grid-template: "tags pick" auto "text pick" minmax(0, 1fr) "reward reward" auto / minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 2px 6px 0; border: 10px solid transparent; border-image: url(/ui_skin/ui2-note-1.webp) 62 fill / 26px stretch; background: linear-gradient(var(--sheet), var(--sheet)) center / calc(100% - 18px) calc(100% - 14px) no-repeat border-box; --sheet: #dcc890; } /* 底下墊壹層同色的，圖切九塊的接縫才看不到 */
+  .scr-commission .cm-board .note-card.done { border-image-source: url(/ui_skin/ui2-note-2.webp); padding-right: 76px; --sheet: #bbb6aa; }
   .scr-commission .cm-board .note-card:not(.fly) { transform: none; }
   .scr-commission .note-card .pin { top: -20px; width: 26px; height: 31px; margin-left: -13px; }
   .scr-commission .note-card .nc-tags { grid-area: tags; padding-right: 24px; } .scr-commission .note-card :is(.nc-intro, .nc-client) { display: none; }
-  .scr-commission .note-card .nc-text { grid-area: text; align-self: center; margin: 4px 0; } .scr-commission .note-card .nc-reward { grid-area: reward; }
+  .scr-commission .note-card .nc-text { grid-area: text; align-self: center; margin: 3px 0; font-size: var(--type-body); line-height: 1.4; } .scr-commission .note-card .nc-reward { grid-area: reward; }
   .scr-commission .note-card .nc-pick { grid-area: pick; align-self: center; width: auto; min-width: 88px; margin: 0; }
   .scr-commission .note-card .nc-stamp { right: 2px; bottom: 2px; width: 70px; height: 70px; }
   .scr-commission .onescreen-side .ad-bar .ad-btn .ic { display: none; }
