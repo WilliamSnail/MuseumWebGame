@@ -3,7 +3,7 @@
 //  下面：左邊壹張清單放全部的基金（自己管的排最上面），右邊是選中那壹檔的明細（bank_funddesk.js）。手機點壹檔開整頁，← 回清單。
 // 這裡只整理資料和排版；拿資料、送動作在 bank_copy.js。kit（面板、數字欄）由 ui_bank.js 傳進來，不 import ui_bank.js（不准繞圈）。
 import { rerender } from "../../core/ui_core.js"; import { $, UI, btn, h } from "../../core/ui_dom.js";
-import { scrollBack, scrollMarks } from "../../core/quiet_render.js";
+import { scrollBack, scrollMarks } from "../../core/quiet_render.js"; import { shell } from "../../core/quiet_patch.js";
 import { copyBox, dayChg, load, loggedIn, navLast, navLine, ownFund, setHallView, stale, moneyTone } from "./bank_copy.js";
 import { chgTag, fundDesk, navSvg, stay } from "./bank_funddesk.js";
 import { lvOf, lvRoom, lvWait, sideName } from "./bank_fund_lv.js";
@@ -131,9 +131,9 @@ function row(x, on) {
 function list(items, sel, me) {
   const cat = UI.fundCat, C = CATS.find(c => c[0] === cat), show = items.filter(inCat);
   const blocks = GROUPS.map((g, i) => { const xs = show.filter(x => x.group === i), add = i === 0 && !me && !cat; return xs.length || add ? [h("h4", { class: "g" + i }, g), h("ul", null, add ? h("li", null, h("button", { type: "button", class: "bank-fg-row add" + (sel === "me" ? " on" : ""), onClick: () => open("me") }, h("span", { class: "who" }, h("b", null, "開壹檔自己的基金"), h("small", null, "館友可以申購，你來操作")), h("u", { "aria-hidden": "true" }, "›"))) : null, xs.map(x => row(x, x.key === sel)))] : null; });
-  return h("section", { class: "bank-fg-card bank-fg-list" },
+  return shell(h("section", { class: "bank-fg-card bank-fg-list" },
     h("header", { class: C ? "cut" : null }, h("h3", null, C ? C[1] : "全部的基金"), C ? h("button", { type: "button", class: "bank-fg-clear", onClick: () => only(cat) }, "看全部 ✕") : null, h("small", { class: "k1" }, "淨值・今天"), h("small", { class: "k2" }, cat === "lv" ? "部位市值・賺賠" : "我的市值・賺賠")),
-    h("div", { class: "bank-fg-rows" }, show.length || (!cat && !me) ? blocks : h("p", { class: "bank-fg-none" }, cat === "lv" ? "還沒有做高或放空。點壹檔館友的基金，選「做高・放空」。" : cat === "user" ? "現在還沒有館友開放申購。" : "這壹類現在沒有基金。")));
+    shell(h("div", { class: "bank-fg-rows" }, show.length || (!cat && !me) ? blocks : h("p", { class: "bank-fg-none" }, cat === "lv" ? "還沒有做高或放空。點壹檔館友的基金，選「做高・放空」。" : cat === "user" ? "現在還沒有館友開放申購。" : "這壹類現在沒有基金。")), "rows")), "list");
 }
 
 export function copyPane(v, kit) {
@@ -147,8 +147,8 @@ export function copyPane(v, kit) {
   const m = R.mf && R.mf.on ? R.mf : null, items = fundItems(R, m), me = items.find(x => x.key === "me"), wide = isWide();
   const c = { v, kit, R, cfg: R.copy.cfg, m, holds: holdsOf(R).length, back: wide ? null : back };
   const make = { key: "me", cat: "me", name: "開壹檔自己的基金" }, picked = UI.fundSel === "me" && !me && !UI.fundCat ? make : items.find(x => x.key === UI.fundSel && (!wide || inCat(x)));
-  if (!wide && picked) return h("div", { class: "bank-fg phone one" }, fundDesk(c, picked));
+  if (!wide && picked) return shell(h("div", { class: "bank-fg phone one" }, fundDesk(c, picked)), "fund");
   const sel = picked || items.filter(inCat).sort((a, b) => a.group - b.group)[0] || items[0] || make, sum = totals(items, R, m), notes = notices(items, R, m);
-  if (!wide) return h("div", { class: "bank-fg phone" }, hero(sum, v, me), notePhone(notes), list(items, null, me));
-  return h("div", { class: "bank-fg" }, h("div", { class: "bank-fg-top" }, hero(sum, v, me), noteCard(notes)), h("div", { class: "bank-fg-main" }, list(items, sel.key, me), fundDesk(c, sel)));
+  if (!wide) return shell(h("div", { class: "bank-fg phone" }, hero(sum, v, me), notePhone(notes), list(items, null, me)), "fund");
+  return shell(h("div", { class: "bank-fg" }, h("div", { class: "bank-fg-top" }, hero(sum, v, me), noteCard(notes)), shell(h("div", { class: "bank-fg-main" }, list(items, sel.key, me), fundDesk(c, sel)), "main")), "fund"); // 會捲的框都是外框：背景更新時留著，捲動不會斷
 }

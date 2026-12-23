@@ -7,7 +7,7 @@ import { UI, btn, h } from "../../core/ui_dom.js";
 import { CAS_FXA, CAS_FXA_CURS, CAS_FXA_UI } from "../../../../shared/stock/fxa_text.js";
 import { casLevSizeOf } from "../../../../shared/stock/lev.js";
 import { NUM } from "../../../../shared/core/config.js";
-import { UNIT_TABS, orderTicket, shareTicket, ticketBox, unitRow } from "./bank_ticket.js";
+import { orderTicket, shareTicket, ticketBox, unitRow, unitTabs } from "./bank_ticket.js";
 import { amountBox, setTradeMode } from "./bank_amount.js";
 import { stNm } from "./bank_emo.js";
 
@@ -141,7 +141,7 @@ export function usdSpot(v, S, cur, o) {
   return [
     seg([["buy", "買進"], ["sell", "賣出", !(free || cur.frac)]], side, k => { UI.bankSide = k; rerender(); }, "side"),
     buy ? payPick(seg, v, S) : backRow(seg, v, S),
-    unitRow(seg(UNIT_TABS, mode, k => { setTradeMode(k); rerender(); }, "unit")),
+    unitRow(seg(unitTabs(), mode, k => { setTradeMode(k); rerender(); }, "unit")),
     box,
     why ? h("p", { class: "bank-why" }, why) : null,
     h("p", { class: "bank-meta sm" }, buy ? `買 1 股要 ${W.m(unit)}${W.pay === "twd" ? " 籌碼（照現在匯率估）" : ""}。` : twdNote(cur) ? `壹股${twdNote(cur)}。` : "")];

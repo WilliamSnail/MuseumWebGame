@@ -437,6 +437,7 @@ body.holding .ped-slot .ped-block { border-style: dashed; border-color: var(--ac
   .menu-btn { display: inline-grid; }
   .nav-links { display: none; }
   .brand { letter-spacing: .22em; font-size: .8rem; }
+  .brand { display: inline-flex; align-items: center; min-height: 40px; }
   #room { padding: 22px 16px calc(var(--status-real, var(--status-h)) + 56px); }
   .room-head h1 { font-size: 1.6rem; }
   .head-tools { margin-left: 0; }
