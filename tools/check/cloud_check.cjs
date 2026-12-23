@@ -34,7 +34,7 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   return deal(want || all, max, heavy).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`] : [])] }));
 }
 // 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤＝crate_party 那支，其他是 ui_reach_mid 的組名。
-const MID = [["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信"], ["地下多人"], ["拍賣"], ["走棋盤"]], SET = "1", PORT = "5301";
+const MID = [["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣"], ["走棋盤"]], SET = "1", PORT = "5301";
 function midPlan(want) {
   const l = MID.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
   const unknown = (want || []).filter(x => !MID.flat().includes(x));
