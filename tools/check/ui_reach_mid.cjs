@@ -46,6 +46,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       await fresh("賭場");
       // 第一次進賭場的說明卡（「賭場換了擺法」「21 點」）照設計蓋住桌面，晚幾秒才跳：每次量之前按掉，不然量到的全是被卡蓋住（12-23）
       const mc = async name => { await B.run("[...document.querySelectorAll('.inv-card button')].filter(e=>e.getBoundingClientRect().width>0&&e.textContent.trim()==='知道了').forEach(e=>e.click())"); await sleep(800); await m(name); };
+      await B.until("!!document.querySelector('#casBet')", 30000); // 賭場有載入畫面，GitHub 上 2.5 秒不一定進得去
       await step("21 點下注", type("input[aria-label='下注的籌碼']", 1000), 500);
       if (await step("發牌", tap("發牌"), 3500)) await mc("21點·輪到我");
       await B.run(tap("停牌")); await sleep(4000); await mc("21點·結算");
