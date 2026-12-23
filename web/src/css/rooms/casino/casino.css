@@ -124,7 +124,14 @@ body.reduce-motion .cas-card, body.reduce-motion .cas-hand.shaky .cas-card { ani
 .cas-name b { color: #FFF8DC; overflow-wrap: anywhere; }
 .cas-name small { color: rgba(243,238,220,.7); line-height: 1.5; }
 .cas-price { flex: 0 0 auto; font-family: Georgia, var(--serif); color: #F8E3A0; }
-.cas-list li.lock { opacity: .6; }
+/* 成就（12-24）：拿到的在前面，再來是慢慢累積的（有進度條）、做到壹次就有的 */
+.cas-ach { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.cas-list.cas-ach li { flex-wrap: nowrap; }
+.cas-ach li.got { border-color: rgba(231,200,120,.6); background: rgba(231,200,120,.12); } .cas-ach li.on { box-shadow: inset 0 0 0 1px #E7C878; }
+.cas-ach li.todo b { font-weight: 500; color: #F3EEDC; } .cas-ach li.todo .cas-name { gap: 6px; } .cas-name .cas-meter { flex: none; } .cas-ach li.todo .cas-badge { width: 28px; height: 28px; color: rgba(243,238,220,.7); background: rgba(0,0,0,.25); }
+.cas-meter { display: block; flex: 1; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(0,0,0,.45); } .cas-meter i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #C8A25A, #F8E3A0); }
+.cas-step { flex: none; align-self: flex-end; color: #F8E3A0; font-size: var(--type-small); }
+.cas-achsum { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; } .cas-achsum b { color: #F8E3A0; font-family: Georgia, var(--serif); font-size: var(--type-head); }
 .cas-badge { flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(231,200,120,.22); color: #F8E3A0; }
 .cas-badge .ic, .cas-badge svg { width: 20px; height: 20px; }
 .cas-stars { color: #F8C94A; letter-spacing: 1px; white-space: nowrap; }
