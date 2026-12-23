@@ -26,7 +26,7 @@ function face(slots) {
     slots.forEach((s, i) => {
       const a = i * step - Math.PI / 2; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 512, a, a + step); g.closePath(); g.fillStyle = s.color; g.fill();
       const sh = g.createRadialGradient(0, 0, HUB * k, 0, 0, 512); sh.addColorStop(0, "#0008"); sh.addColorStop(0.35, "#0000"); sh.addColorStop(0.86, "#0000"); sh.addColorStop(1, "#0006"); g.fillStyle = sh; g.fill();
-      g.save(); g.rotate((i + 0.5) * step); g.fillStyle = "#fff3cf"; g.font = `700 ${12 * k}px serif`; g.fillText(s.mark || "", 0, -((RIM + HUB) / 2 - 14) * k); g.font = `800 ${12.5 * k}px Georgia, serif`; g.fillText(String(i + 1), 0, -(RIM - 12) * k); g.restore();
+      g.save(); g.rotate((i + 0.5) * step); g.fillStyle = "#fffaea"; g.strokeStyle = "#1a0d06cc"; g.lineWidth = 2.6 * k; g.lineJoin = "round"; const say = (t, y, font) => { g.font = font; g.strokeText(t, 0, y); g.fillText(t, 0, y); }; say(s.mark || "", -((RIM + HUB) / 2 - 14) * k, `700 ${14 * k}px serif`); say(String(i + 1), -(RIM - 13) * k, `800 ${15 * k}px Georgia, serif`); g.restore();
     });
   });
 }
@@ -42,7 +42,7 @@ function open(slots) {
   // 木頭的盆：外面壹圈圓邊，往裡斜下來是球跑的地方
   put(table, lathe([[150, -30], [166, -26], [173, -8], [174, 8], [171, 15], [166, 17], [161, 15], [157, 7], [RIM + 1, 1]]), wood(), 0, true); put(table, new TorusGeometry(174, 1.6, 8, 96), brass(), 2); put(table, new TorusGeometry(RIM + 1, 1.8, 8, 96), brass(), 2.2);
   for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4, stud = put(table, new SphereGeometry(3, 14, 10), brass(), 9.5); stud.scale.set(1, 1.9, 0.7); stud.rotation.z = -a; stud.position.x = Math.sin(a) * 159.5; stud.position.y = Math.cos(a) * 159.5; } // 盆壁上的菱形銅塊
-  put(rotor, new CircleGeometry(RIM, 96), mat("enamel", { color: "#ffffff", map: faceTex(slots), rough: 0.5, envMapIntensity: 0.35 }), 0);
+  put(rotor, new CircleGeometry(RIM, 96), mat("enamel", { color: "#ffffff", map: faceTex(slots), rough: 0.85, envMapIntensity: 0.12 }), 0);
   const bars = new InstancedMesh(new BoxGeometry(1.8, RIM - HUB, 6), brass(), slots.length), spot = new Object3D(); bars.castShadow = true; bars.frustumCulled = false;
   slots.forEach((_, i) => { const t = -i * step; spot.position.set(-Math.sin(t) * (RIM + HUB) / 2, Math.cos(t) * (RIM + HUB) / 2, 3); spot.rotation.z = t; spot.updateMatrix(); bars.setMatrixAt(i, spot.matrix); }); rotor.add(bars);
   // 中間：綠琺瑯的圓頂、銅的轉把
@@ -53,7 +53,7 @@ function open(slots) {
   me.ball = put(table, new SphereGeometry(7, 28, 18), mat("enamel", { color: "#fffdf4", map: null, rough: 0.18 }));
   me.dots = sparks(48); table.add(me.dots.mesh); me.win = null;
   me.view = { draw(ren) { const d = me.D / me.zoom; cam.position.set(0, -Math.sin(me.tilt) * d, Math.cos(me.tilt) * d); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); ren.render(scene, cam); } };
-  me.watch = new ResizeObserver(() => { if (T === me && me.stage && me.stage.isConnected && (me.stage.clientWidth !== me.W || me.stage.clientHeight !== me.H)) { lay(); paint(); } });
+  me.watch = new ResizeObserver(() => requestAnimationFrame(() => { if (T === me && me.stage && me.stage.isConnected && (me.stage.clientWidth !== me.W || me.stage.clientHeight !== me.H)) { lay(); paint(); } })); // 下壹格才量：在這裡面改樣式，瀏覽器會報錯
   return me;
 }
 function close() {
@@ -66,7 +66,7 @@ const paint = () => { if (T.st.view !== T.view) return; T.st.ren.clear(); T.view
 function lay() {
   const { stage, look: { svg }, st, cam, lamp } = T, W = T.W = stage.clientWidth, H = T.H = stage.clientHeight; svg.style.transform = "none";
   const a = stage.getBoundingClientRect(), b = svg.getBoundingClientRect(), k = a.width ? stage.offsetWidth / a.width : 1, w = b.width * k, x = (b.left - a.left) * k + w / 2 - stage.clientLeft, y = (b.top - a.top) * k + b.height * k / 2 - stage.clientTop; svg.style.transform = "";
-  const u = T.u = w / 320, D = T.D = w * 2.3, fw = 2 * Math.max(x, W - x), fh = 2 * Math.max(y, H - y); stage.style.setProperty("--wh-far", D.toFixed(1) + "px"); stage.style.setProperty("--wh-tilt", REST + "rad");
+  const u = T.u = w / 320, D = T.D = w * 3, fw = 2 * Math.max(x, W - x), fh = 2 * Math.max(y, H - y); stage.style.setProperty("--wh-far", D.toFixed(1) + "px"); stage.style.setProperty("--wh-tilt", REST + "rad");
   T.table.scale.setScalar(u); cam.fov = 2 * Math.atan(fh / 2 / D) * 180 / Math.PI; cam.aspect = fw / fh; cam.near = D * 0.2; cam.far = D * 4; cam.setViewOffset(fw, fh, fw / 2 - x, fh / 2 - y, W, H);
   lamp.position.set(-150 * u, 210 * u, 520 * u); lamp.target.position.set(0, 0, 0); lamp.angle = 0.5; lamp.shadow.camera.near = 200 * u; lamp.shadow.camera.far = 900 * u; if (st.w !== W || st.h !== H) st.size(W, H);
 }
