@@ -16,6 +16,7 @@
 //   econ-status   只讀：casinoHouse/main 和最新壹份日報 casinoReport/日期 裡「經濟用到的欄位」（白名單：錢、債、已知世界的池子、NPC 花費、館方投資、每個來源的累計），
 //                 印成 hex 的幾行（ECON_HEX H＝莊家、R＝日報；GitHub 會把祕密裡出現過的字遮成 ***，大括號、base64 結尾都被吃過，所以用只有 0-9a-f 的 hex，帶總長度和檢查碼），直接存成檔餵 node tools/check/econ_check.cjs --ledger。不印名字、uid、email、亂數祕密、錢包。
 //   coop-status   只讀：舊的合作地下（coopRuns）還有幾趟沒走完。只印數字，不印是誰
+//   cellar-status 只讀：新的地下大家走到哪、每一場過了幾次、用哪種過法（tools/fb/cellar_status.cjs）。只印人數，不印是誰
 //   house-size    只讀：莊家（casinoHouse/main）和幾份共用文件有多大、莊家裡哪幾塊最大（只印鍵名和位元組，不印內容）；錢包、存檔印最大、平均，和最大那份裡最大的幾塊（11-27）。
 //                 什麼時候用：每次賭場、銀行動作都要整份讀寫莊家，Firestore 壹份最多 1 MB；要知道離上限多遠、哪壹塊在長（11-15 翊文問伺服器負擔）。
 //   world-status  只讀：世界經濟（決定 0086）——world/main（備用池、最近一天）、最近 3 天的 worldDays 紀錄、莊家的 house.wh（各集團的健康值 h、狀態、預算倍率）、帳上各單位現在多少（house.wu）、最近一天 NPC 各集團出多少（house.npcs.byUnit）。
@@ -54,7 +55,7 @@
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
 
-const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status"];
+const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status"];
 
 // 只讀：函式的錯誤紀錄（見檔頭 fn-errors）。用同壹把金鑰拿 token 呼叫 Cloud Logging 的 entries:list
 async function fnErrors(cred, projectId, hours = 36) {
@@ -674,6 +675,7 @@ async function main() {
   if (task.action === "econ-status") { await econStatus(db); return; }
   if (task.action === "stock-tw-peg") { await stockTwPeg(db); return; }
   if (task.action === "coop-status") { await coopStatus(db); return; }
+  if (task.action === "cellar-status") { await require("./cellar_status.cjs").cellarStatus(db); return; }
   if (task.action === "house-size") { await houseSize(db); return; }
   if (task.action === "world-status") { await worldStatus(db); return; }
   if (task.action === "copy-status") { await copyStatus(db, task.name); return; }
