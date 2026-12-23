@@ -15,7 +15,7 @@ import { PARTY, canStartParty, fixParty, partyMembers } from "../../../shared/so
 import { NET } from "../core/net_firebase.js";
 import { visitorName } from "../../../shared/social/visitors.js";
 import { ADDONS, FRIEND_ACTIONS, P, PANELS, SAVE, collectionItems, go, itemHTML, titleOfId, titleTag, useProfile } from "../core/ui_core.js"; import { UI, btn, h, note, quietNotices, snd } from "../core/ui_dom.js";
-import { overlay } from "./ui_board.js";
+import { closeBoards, overlay } from "./ui_board.js";
 import { learnText } from "../../../shared/core/shop.js";
 
 const KIND_TEXT = { fusion: "壹起融合", cellar: "壹起下地下收藏庫", board: "壹起下地下收藏庫", table: "壹起玩 21 點" };
@@ -137,7 +137,7 @@ export function inviteCard(m) { // export：tools/check/ui_states.cjs 量邀請�
       if (accept) await NET.flush().catch(() => {});
       const r = await NET.call("inviteReply", { iid: m.iid, accept });
       if (back && PANELS.dailyRecovery) await PANELS.dailyRecovery(); // 今天第一次進館要擲的心情先擲完；公佈欄、簽到不跳，下次進館再說
-      if (accept && r.pid) { if (PARTY_HOOKS[m.kind]) PARTY_HOOKS[m.kind].open(r.pid); else openParty(r.pid); }
+      if (accept && r.pid) { closeBoards(); /* 公佈欄開著的話會蓋在上面，看不到已經進隊了（12-24） */ if (PARTY_HOOKS[m.kind]) PARTY_HOOKS[m.kind].open(r.pid); else openParty(r.pid); }
     } catch (e) { snd("error"); note(e.message || "回覆不了。", "bad"); }
   }
   incoming.push({ m, card, more });

@@ -127,7 +127,7 @@ const accept = b => b.run("(()=>{const x=[...document.querySelectorAll('.inv-in 
 async function invAway(c, H, note, prep) {
   const [A, B] = c.L; await prep(B); await sleep(2500); await c.shot(B, "i0在別處"); if (!(await invite(c, H))) return; await c.shot(B, "i1邀請卡");
   c.line(await accept(B), note + "：接受鈕按得到（沒被蓋住）"); await sleep(5000); await c.shot(B, "i2接受後"); await c.shot(A, "i3隊長");
-  const v = await H.see(B); c.line(v.home, note + "：接受後到木箱頁"); console.log("　　被邀的人看到", J(v)); c.line(await A.until("Object.keys((__crate.people.party||{members:{}}).members).length>=2", 15000), note + "：隊長看到他進隊");
+  const v = await H.see(B); c.line(v.home, note + "：接受後到木箱頁"); c.line(await B.run("!document.querySelector('.nb-layer')"), note + "：沒有公佈欄蓋在上面"); console.log("　　被邀的人看到", J(v)); c.line(await A.until("Object.keys((__crate.people.party||{members:{}}).members).length>=2", 15000), note + "：隊長看到他進隊");
 }
 CASES["inv-casino"] = (c, H) => invAway(c, H, "在賭場時", b => b.run("__qa.go('casino')"));
 CASES["inv-cellar"] = (c, H) => invAway(c, H, "在舊地下時", b => b.run("__qa.go('cellar')"));
