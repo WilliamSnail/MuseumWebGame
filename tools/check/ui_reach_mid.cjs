@@ -43,9 +43,9 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
     if (!(await B.until("window.__qaReady&&window.__crate&&!__crate.busy", 90000))) throw new Error("木箱頁沒打開"); await sleep(1500); await B.run(tap("知道了")); await sleep(600); };
   const leaveParty = async () => { const lib = require("../dev/emu/emu_lib.cjs"), me = await lib.login(SET, "甲"), pid = await fetch(`http://127.0.0.1:${lib.ports(SET).rtdb}/partyOf/${me.uid}.json?ns=demo-pepe4`, { headers: { Authorization: "Bearer owner" } }).then(r => r.json()); if (pid) await lib.callFn(SET, "partyAction", { pid: pid.pid || pid, act: "leave" }, me.token); }; // 上一輪還在隊伍裡的話，一進館會被帶回地下
   // 館方不是天天有稀有畫：沒有場次就在模擬器裡放三場假的
-  const seedLots = async () => {
+  const seedLots = async force => {
     const lib = require("../dev/emu/emu_lib.cjs"), u = await lib.asUser(SET, "乙"), open = async () => (((await u.call("art", { act: "auctions" })).result || {}).auctions || {}).open || [];
-    if ((await open()).length) return;
+    if (!force && (await open()).length) return;
     const now = Date.now(), day = new Date(now + 8 * 3600e3).toISOString().slice(0, 10), mk = (i, title, reserve) => ({ id: "h~qa" + i, kind: "house", work: "qa" + i, title, tier: 3, date: day, seller: null, reserve, ceil: 0, opens: day, closeAt: now + 2 * 86400e3, bids: {} });
     const doc = { v: 1, seq: 0, open: [mk(1, "測試：很長很長的畫名歪頭佩佩肖像", 400000), mk(2, "雨夜的窗", 1200000), mk(3, "無名", 350000)], done: [] };
     const r = await fetch(`http://127.0.0.1:${lib.ports(SET).fs}/v1/projects/demo-pepe4/databases/(default)/documents/casinoAuction/main`, { method: "PATCH", headers: { Authorization: "Bearer owner", "Content-Type": "application/json" }, body: J({ fields: { data: { stringValue: J(doc) } } }) });
@@ -130,8 +130,8 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       if (await step("申購鈕", "(()=>{const b=[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&!e.disabled&&/^申購 /.test(e.textContent.trim())).pop();if(!b)return false;b.click();return true})()", 2000)) { await m("銀行·申購小視窗"); await B.run(tap("取消")); await sleep(600); }
       if (await step("贖回分頁", tap("贖回"), 1200)) await m("銀行·贖回");
     },
-    拍賣: async () => { // 出價框、出價鈕、出過價以後、拿自己的畫去拍
-      await seedLots();
+    拍賣: async () => { // 先走完一場（只叫伺服器）；再量出價框、出價鈕、出過價以後、拿自己的畫去拍
+      await require("./auction_walk.cjs").auctionWalk(SET, check); await seedLots(true);
       await fresh(""); await B.run("__qa.go('gallery',{tab:'auction'},{action:false})"); await sleep(4000);
       if (!(await B.until("!!document.querySelector('.gal-auction .gal-lot')", 60000))) { missed.push("拍賣：沒有看到場次"); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "沒走到_拍賣.png")); return; }
       await B.run("[...document.querySelectorAll('.nb-x, .mini-x')].filter(e=>e.getBoundingClientRect().width).forEach(e=>e.click())"); await sleep(800); // 第一次進館的簽到卡
