@@ -17,12 +17,16 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   const rows = [], missed = [], B = await open(`http://localhost:${PORT}/?user=${encodeURIComponent("甲")}`, ...BACK);
   const m = (name, ready) => measure(B, name, rows, { out: OUT, back: BACK, ready });
   const ASK = "(()=>{if(!document.querySelector('.crate-asks'))document.querySelector('.crate-ask, .crate-who')?.click()})()";
-  const step = async (label, code, wait = 1200) => { const ok = await B.run(code); if (!ok) { missed.push(label); console.log("　沒走到：" + label); } await sleep(wait); return ok; };
-  const fresh = async room => { await B.send("Page.navigate", { url: `http://localhost:${PORT}/?user=${encodeURIComponent("甲")}&r=${Date.now()}` }); await sleep(1500); await B.until("window.__qa&&__qa.NET.loggedIn", 60000); await sleep(800); await B.run(`__qa.enter(${J(room || "")})`); await sleep(2500); await B.run("[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&e.textContent.trim()==='知道了').forEach(e=>e.click())"); await sleep(600); };
+  const step = async (label, code, wait = 1200) => { const ok = await B.run(code); if (!ok) { missed.push(label); console.log("　沒走到：" + label); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, `沒走到_${label}.png`)); } await sleep(wait); return ok; };
+  const fresh = async room => { await leaveParty(); await B.send("Page.navigate", { url: `http://localhost:${PORT}/?user=${encodeURIComponent("甲")}&r=${Date.now()}` }); await sleep(1500); await B.until("window.__qa&&__qa.NET.loggedIn", 60000); await sleep(800); await B.run(`__qa.enter(${J(room || "")})`); await sleep(2500); await B.run("[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&e.textContent.trim()==='知道了').forEach(e=>e.click())"); await sleep(600); };
   const vp = async k => { const [w, h, mob] = require("./ui_reach.cjs").SIZES[k]; await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!mob }); await sleep(3500); };
   const sheet = async name => { const S = require("./ui_reach.cjs").SIZES, all = Object.keys(S);
     for (const g of [all.filter(k => S[k][0] < 900), all.filter(k => S[k][0] >= 900)]) { await B.run(tap("好了")); await vp(g[0]); await B.run(ASK); await sleep(1500); await measure(B, name, rows, { out: OUT, back: S[g[0]], sizes: g }); }
     await B.run(tap("好了")); await vp("d1440"); };
+  const failed = [], check = (name, ok) => { console.log(`${ok ? "✓" : "✗"} ${name}`); if (!ok) failed.push(name); };
+  const crate = async () => { await B.send("Page.navigate", { url: `http://localhost:${PORT}/?user=${encodeURIComponent("甲")}&crate=1&qa=crate&r=${Date.now()}` }); await sleep(1500);
+    if (!(await B.until("window.__qaReady&&window.__crate&&!__crate.busy", 90000))) throw new Error("木箱頁沒打開"); await sleep(1500); await B.run(tap("知道了")); await sleep(600); };
+  const leaveParty = async () => { const lib = require("../dev/emu/emu_lib.cjs"), me = await lib.login(SET, "甲"), pid = await fetch(`http://127.0.0.1:${lib.ports(SET).rtdb}/partyOf/${me.uid}.json?ns=demo-pepe4`, { headers: { Authorization: "Bearer owner" } }).then(r => r.json()); if (pid) await lib.callFn(SET, "partyAction", { pid: pid.pid || pid, act: "leave" }, me.token); }; // 上一輪還在隊伍裡的話，一進館會被帶回地下
   const want = g => !ONLY || ONLY.split(",").includes(g);
   const FLOWS = {
     賭場: async () => {
@@ -30,9 +34,9 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       await step("21 點下注", type("input[aria-label='下注的籌碼']", 1000), 500);
       if (await step("發牌", tap("發牌"), 3500)) await m("21點·輪到我");
       await B.run(tap("停牌")); await sleep(4000); await m("21點·結算");
-      if (await step("餐車頁籤", tap("餐車"), 1500)) { await m("餐車"); if (await step("餐車買", tap("買"), 1500)) await m("餐車·按了買"); }
-      if (await step("大禮包頁籤", tap("大禮包"), 1500)) { await m("大禮包"); if (await step("開壹包", tap("開壹包"), 4000)) await m("大禮包·開完"); }
-      if (await step("我的頁籤", tap("我的"), 1500)) await m("賭場·我的");
+      if (await step("餐車頁籤", tap("餐車", ".nb-tabs"), 1500)) { await m("餐車"); if (await step("餐車買", tap("買"), 1500)) await m("餐車·按了買"); }
+      if (await step("大禮包頁籤", tap("大禮包", ".nb-tabs"), 1500)) { await m("大禮包"); if (await step("開壹包", tap("開壹包"), 4000)) await m("大禮包·開完"); }
+      if (await step("我的頁籤", tap("我的", ".nb-tabs"), 1500)) await m("賭場·我的");
     },
     德州: async () => { // 打牌中要好幾個人，用假伺服器的畫面（排版是同壹份）
       for (const [k, name] of [["play", "德州·輪到我"], ["other", "德州·別人"], ["over", "德州·攤牌"]]) {
@@ -44,44 +48,58 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       await fresh("銀行");
       if (await step("股票頁籤", tap("股票"), 2500)) {
         await m("銀行·股票");
-        await step("買幾股", type(".bk-in", 10), 600); if (await step("買進", tap("▲ 買進"), 1500)) { await m("銀行·買進確認"); await step("確認買", "(()=>{const b=[...document.querySelectorAll('[aria-modal=true] button, .nb-layer button, .mini-layer button')].filter(e=>e.offsetParent&&/確|買/.test(e.textContent)).pop();if(!b)return false;b.click();return true})()", 3000); }
-        await step("賣幾股", type(".bk-in", 5), 600); if (await step("賣出", tap("▼ 賣出"), 1500)) { await m("銀行·賣出確認"); await B.run(tap("取消")); await B.run(tap("先不要")); await sleep(800); }
+        await step("買幾股", type(".bank-sv-n", 10), 600); if (await step("買進", tap("▲ 買進"), 1500)) { await m("銀行·買進確認"); await step("確認買", "(()=>{const b=[...document.querySelectorAll('[aria-modal=true] button, .nb-layer button, .mini-layer button')].filter(e=>e.offsetParent&&/確|買/.test(e.textContent)).pop();if(!b)return false;b.click();return true})()", 3000); }
+        await step("賣幾股", type(".bank-sv-n", 5), 600); if (await step("賣出", tap("▼ 賣出"), 1500)) { await m("銀行·賣出確認"); await B.run(tap("取消")); await B.run(tap("先不要")); await sleep(800); }
         if (await step("掛單", tap("掛單"), 1500)) await m("銀行·掛單");
       }
-      await fresh("銀行");
-      if (await step("基金", tap("基金"), 2500)) {
-        await m("銀行·基金");
-        await B.run("[...document.querySelectorAll('.bank-fund, .fund-row, [data-fund]')].find(e=>e.offsetParent)?.click()"); await sleep(1200);
-        await step("申購金額", type(".bk-in", 1000000), 600); if (await step("申購", tap("申購"), 1500)) { await m("銀行·申購小視窗"); await B.run(tap("取消")); await B.run(tap("先不要")); await sleep(600); }
-        if (await step("贖回頁", tap("贖回"), 1000)) await m("銀行·贖回");
-      }
-      for (const t of ["存款", "借款", "館債", "外匯"]) { await fresh("銀行"); if (await step(t, tap(t), 2500)) await m("銀行·" + t); }
+      for (const t of ["存貸與館債", "外匯"]) { await fresh("銀行"); if (await step(t, tap(t), 2500)) await m("銀行·" + t); }
     },
-    地下多人: async () => { // 第二個人（乙）不開瀏覽器，直接叫伺服器加入：這樣才有「說」和隊友那壹排
-      await B.send("Page.navigate", { url: `http://localhost:${PORT}/?user=${encodeURIComponent("甲")}&crate=1&qa=crate&r=${Date.now()}` }); await sleep(1500);
-      if (!(await B.until("window.__qaReady&&window.__crate&&!__crate.busy", 90000))) { missed.push("地下：木箱頁沒打開"); return; }
-      // 給幾樣道具（道具匣要有東西才有按鈕），存上伺服器再重進
-      await step("給道具", "(async()=>{const at=k=>performance.getEntriesByType('resource').map(e=>e.name).find(x=>x.includes(k)),u=await import(at('src/core/ui_core.js')),it=await import(at('shared/cellar/items.js'));u.P.cellar.floorsDone[1]=u.P.cellar.floorsDone[1]||'2026-12-01';for(let i=0;i<3;i++){it.pocketGain(u.P,'cocoa');it.pocketGain(u.P,'crib')}await __qa.NET.flush();window.__crate=null;u.go('lobby',{},{action:false});await new Promise(r=>setTimeout(r,800));u.go('crate',{},{action:false});return true})()", 3000);
-      await B.until("window.__crate&&!__crate.busy&&document.querySelector('.crate-seats')", 30000); await B.run(tap("知道了")); await sleep(600);
-      const lib = require("../dev/emu/emu_lib.cjs"), u = await lib.asUser(SET, "乙"), db = p => fetch(`http://127.0.0.1:${lib.ports(SET).rtdb}/${p}.json?ns=demo-pepe4`, { headers: { Authorization: "Bearer owner" } }).then(r => r.json());
-      await fetch(`http://127.0.0.1:${lib.ports(SET).rtdb}/status/${u.uid}.json?ns=demo-pepe4`, { method: "PUT", headers: { Authorization: "Bearer owner" }, body: J({ state: "online", room: "cellar", nick: "乙", at: Date.now() }) }); // 乙沒開瀏覽器，直接寫在線狀態，名單才列得到
-      await sleep(1500);
-      await step("找人", "(()=>{const e=document.querySelector('.crate-ask');if(!e)return false;e.click();return true})()", 2500);
-      await sheet("地下·找人"); await B.run(ASK); await sleep(1500);
-      console.log("　名單", await B.run("JSON.stringify([...document.querySelectorAll('.crate-asks li')].map(x=>x.textContent.slice(0,30)+'|'+[...x.querySelectorAll('button')].map(b=>b.className+':'+b.textContent+(b.disabled?'(d)':''))))"));
-      await step("邀乙", "(()=>{const li=[...document.querySelectorAll('.crate-asks li')].find(x=>x.textContent.includes('乙'));const g=li&&li.querySelector('button.go');if(!g)return false;g.click();return true})()", 2500);
-      const iv = Object.values((await db("inbox/" + u.uid)) || {}).filter(x => x.t === "invited").pop();
-      if (!iv) { missed.push("地下：乙沒收到邀請"); return; }
-      const rep = await u.call("inviteReply", { iid: iv.iid, accept: true }); await sleep(1500);
-      const rd = await u.call("partyAction", { pid: rep.pid || iv.pid, act: "ready", ready: true }); console.log("　乙", J(rep).slice(0, 100), J(rd).slice(0, 100)); await sleep(2500);
-      await sheet("地下·找人·有隊友"); await B.run(tap("好了")); await sleep(800); await m("地下·隊伍裡有人");
-      await B.run("document.querySelector('.crate-place.k-base')?.click()"); await sleep(1000);
-      await B.run(tap("知道了")); await sleep(500);
-      await step("出發", tap("提燈去"), 3000);
-      if (!(await B.until("window.__board&&!__board.busy&&document.querySelector('.crate-scene')", 30000))) { missed.push("地下：沒進場"); return; }
+    地下小窗: async () => { // 找人、選佩佩、規矩開著時，視窗 1200 → 820 → 1200：單子要還在，關掉再按要打得開（12-23 的卡住）
+      await crate(); const wid = async w => { await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(4000); };
+      for (const [name, btn, box] of [["找人", ".crate-ask", ".crate-asks"], ["選佩佩", ".crate-crew", ".crate-pickv"], ["規矩", ".crate-rules", ".crate-rl"]]) {
+        const has = () => B.run(`!!document.querySelector('${box}')`), openIt = () => B.run(`(document.querySelector('${btn}')||{click(){}}).click()`);
+        await wid(1200); await openIt(); await sleep(1500); check(name + "：打得開", await has());
+        await wid(820); check(name + "：變窄以後單子還在", await has()); await wid(1200); check(name + "：變回寬的單子還在", await has());
+        await B.run(`(()=>{const v=document.querySelector('${box}');const x=v&&[...v.querySelectorAll('button')].find(b=>/✕|×|好了|收起來|關|就帶/.test(b.textContent+(b.getAttribute('aria-label')||'')));if(x)x.click();else if(v)v.click()})()`); await sleep(1000);
+        check(name + "：關得掉", !(await has())); await openIt(); await sleep(1500); check(name + "：關掉再按打得開", await has());
+        await B.send("Page.reload", {}); await sleep(1500); await B.until("window.__qaReady&&window.__crate&&!__crate.busy", 90000); await sleep(1000);
+      }
+      await wid(1440);
+    },
+    地下多人: async () => { // 瀏覽器是隊員（甲）；隊長（乙）不開瀏覽器，直接叫伺服器
+      await crate();
+      await step("給道具", "(async()=>{const at=k=>performance.getEntriesByType('resource').map(e=>e.name).find(x=>x.includes(k)),u=await import(at('src/core/ui_core.js')),it=await import(at('shared/cellar/items.js'));u.P.cellar.floorsDone[1]=u.P.cellar.floorsDone[1]||'2026-12-01';for(let i=0;i<3;i++){it.pocketGain(u.P,'cocoa');it.pocketGain(u.P,'crib')}await __qa.NET.flush();return true})()", 2000);
+      const lib = require("../dev/emu/emu_lib.cjs"), u = await lib.asUser(SET, "乙"), rt = (p, method = "GET", body) => fetch(`http://127.0.0.1:${lib.ports(SET).rtdb}/${p}.json?ns=demo-pepe4`, { method, headers: { Authorization: "Bearer owner" }, body: body === undefined ? undefined : J(body) }).then(r => r.json());
+      const online = () => rt("status/" + u.uid, "PUT", { state: "online", room: "cellar", nick: "乙", at: Date.now() });
+      const call = async (fn, d) => { const r = await u.call(fn, d); if (r.error) throw new Error(fn + " " + r.error.message); return r.result || r; };
+      await online(); const me = await B.run("__qa.me().id"), { pid } = await call("boardStep", { act: "open" });
+      await call("invite", { to: me, kind: "board" }); await sleep(3000); await m("地下·邀請卡");
+      await step("接受邀請", "(()=>{const b=[...document.querySelectorAll('.inv-card button')].find(x=>x.getBoundingClientRect().width>0&&/接受|好|去/.test(x.textContent));if(!b)return false;b.click();return true})()", 4000);
+      await B.until("window.__crate&&!__crate.busy&&__crate.people.party", 30000); await B.run(tap("知道了")); await sleep(600); await online(); await m("地下·隊員等出發");
+      await step("準備好", tap("我準備好了"), 2500);
+      await step("開找人", "(()=>{const e=document.querySelector('.crate-ask, .crate-who');if(!e)return false;e.click();return true})()", 2000);
+      await m("地下·隊員開著找人"); await B.run("(()=>{if(!document.querySelector('.crate-asks'))document.querySelector('.crate-ask, .crate-who')?.click()})()"); await sleep(1000);
+      check("隊長出發前，隊員的找人單子開著", await B.run("!!document.querySelector('.crate-asks')"));
+      await online(); await call("partyAction", { pid, act: "pick", keys: [await B.run("__crate.team[0]")] }); // 鑰匙借甲的第壹隻（兩個假帳號的收藏是同一套）
+      await call("partyAction", { pid, act: "ready", ready: true }); await sleep(1500); const go = await call("boardStep", { pid, act: "start" }); console.log("　隊長出發", J(go).slice(0, 100));
+      if (!(await B.until("window.__board&&!__board.busy&&document.querySelector('.crate-scene')", 30000))) { missed.push("地下：隊員沒進場"); return; }
       await sleep(1000); await m("地下多人·棋盤");
       if (await step("說", tap("說"), 800)) { await m("地下多人·短句"); await step("壹起推", tap("壹起推"), 800); await m("地下多人·說完"); }
       if (await step("道具匣", "(()=>{const e=document.querySelector('.crate-act.k-item');if(!e)return false;e.click();return true})()", 1000)) await m("地下多人·道具匣");
+      const run = JSON.parse((await rt("boardRun/" + pid)).j); run.s.over = "win"; run.s.how = "find"; run.n++; run.ev = [];
+      await rt("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await rt(`parties/${pid}/phase`, "PUT", "done"); await sleep(8000);
+      await m("地下多人·結果卡"); await step("回到地面", tap("回到地面"), 6000);
+      await step("走完再按找人", "(()=>{const e=document.querySelector('.crate-ask, .crate-who');if(!e)return false;e.click();return true})()", 2000);
+      check("走完回來，隊員再按「找人」打得開", await B.run("!!document.querySelector('.crate-asks')"));
+      await m("地下多人·走完再找人", "(()=>{if(!document.querySelector('.crate-asks'))document.querySelector('.crate-ask, .crate-who')?.click()})()");
+    },
+    基金: async () => { // 館方基金：點第壹檔 → 打金額 → 申購小視窗；買到以後才有贖回
+      await fresh("銀行"); if (!(await step("基金頁", tap("基金"), 2500))) return;
+      await m("銀行·基金"); if (!(await step("挑壹檔", tap("佩佩館藏成長基金", "body"), 2000))) return;
+      await m("銀行·基金·壹檔");
+      await step("申購金額", type(".bk-in, input[inputmode=numeric]", 1000000), 800);
+      if (await step("申購鈕", "(()=>{const b=[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&!e.disabled&&/^申購 /.test(e.textContent.trim())).pop();if(!b)return false;b.click();return true})()", 2000)) { await m("銀行·申購小視窗"); await B.run(tap("取消")); await sleep(600); }
+      if (await step("贖回分頁", tap("贖回"), 1200)) await m("銀行·贖回");
     },
     邀請和信: async () => {
       await fresh("");
@@ -96,7 +114,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   try {
     for (const [g, f] of Object.entries(FLOWS)) if (want(g)) { try { await f(); } catch (e) { console.log(g, "出錯", e.message); missed.push(g + "：" + e.message); } }
   } finally {
-    report(rows); console.log("\n沒走到：", missed.join("、") || "無"); fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, "rows.json"), J(rows));
-    B.close(); setTimeout(() => process.exit(0), 400);
+    report(rows); console.log("\n沒走到：", missed.join("、") || "無"); console.log("沒過：", failed.join("、") || "無"); if (failed.length) process.exitCode = 1; fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, "rows.json"), J(rows));
+    B.close(); setTimeout(() => process.exit(), 400);
   }
 })();
