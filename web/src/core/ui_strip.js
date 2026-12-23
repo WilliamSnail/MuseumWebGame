@@ -110,12 +110,13 @@ export function collectionStrip(o) {
 }
 
 // ---------- 視線（理智低、偏執時，展品轉頭看你） ----------
+// 熄燈時手電筒照在哪。只放在熄燈那壹層：放在整頁上，每動壹下滑鼠整頁的樣式都要重算（圖鑑量到壹格 25 毫秒，12-24）
+export function lightAt(x, y) { const el = document.getElementById("lights"); if (el) { el.style.setProperty("--mx", x + "px"); el.style.setProperty("--my", y + "px"); } }
 export function trackGaze(e) {
   const x = e.clientX, y = e.clientY;
-  const root = document.documentElement;
-  root.style.setProperty("--mx", x + "px");
-  root.style.setProperty("--my", y + "px");
+  lightAt(x, y);
   if (!document.body.classList.contains("watching")) return;
+  const root = document.documentElement;
   root.style.setProperty("--gx", ((x / innerWidth - 0.5) * 2).toFixed(2));
   root.style.setProperty("--gy", ((y / innerHeight - 0.5) * 2).toFixed(2));
 }

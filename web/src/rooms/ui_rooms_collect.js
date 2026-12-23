@@ -18,7 +18,7 @@ import { RETIRE_ENDINGS, retireCheck, traitHits, traitTag } from "../../../share
 import { isLimitedMat, stockOf } from "../../../shared/social/signin.js";
 import { APPLAUSE } from "../../../shared/social/applause.js";
 import { reportClientError } from "../core/error_report.js";
-import { ADDONS, FIT, IMG, P, PANELS, RCOLOR, SAVE, SCREENS, actionTick, closeOnOutside, applyBodyState, applySettings, ask, collectionItems, costText, diceWords, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, itemTitle, miniLayer, miniPill, noteCured, pepePlacard, persist, placard, placeTarget, pt, ptNode, quirkHereBox, quirkLayer, rdot, rerender, sanFlow, saveFit, saveImages, setP, setSave, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, $$, UI, btn, h, holdFor, icon, later, motionOff, sndFile, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip, trackGaze } from "../core/ui_strip.js";
+import { ADDONS, FIT, IMG, P, PANELS, RCOLOR, SAVE, SCREENS, actionTick, closeOnOutside, applyBodyState, applySettings, ask, collectionItems, costText, diceWords, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, itemTitle, miniLayer, miniPill, noteCured, pepePlacard, persist, placard, placeTarget, pt, ptNode, quirkHereBox, quirkLayer, rdot, rerender, sanFlow, saveFit, saveImages, setP, setSave, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, $$, UI, btn, h, holdFor, icon, later, motionOff, sndFile, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip, lightAt, trackGaze } from "../core/ui_strip.js";
 import { syncStatusHeight } from "../core/ui_status.js";
 import { roomHead, onescreenDrawer } from "../core/ui_room.js";
 import { pickGrid } from "../core/ui_pickgrid.js";
@@ -675,7 +675,7 @@ SCREENS.darkroom = root => {
     const k = (i + 1) / 13, px = sx + (x - sx) * k + (Math.random() - 0.5) * 3;
     return h("i", { class: "dk-shell", style: { left: px + "%", bottom: (4 + Math.random() * 7) + "%", transform: `rotate(${(Math.random() * 180) | 0}deg)` } });
   });
-  door.addEventListener("focus", () => { const r = door.getBoundingClientRect(); document.documentElement.style.setProperty("--mx", (r.left + r.width / 2) + "px"); document.documentElement.style.setProperty("--my", (r.top + r.height / 2) + "px"); });
+  door.addEventListener("focus", () => { const r = door.getBoundingClientRect(); lightAt(r.left + r.width / 2, r.top + r.height / 2); });
   door.addEventListener("click", async () => {
     door.disabled = true; snd("whoosh");
     door.innerHTML = ART.exhibit("russia8", { open: true });
