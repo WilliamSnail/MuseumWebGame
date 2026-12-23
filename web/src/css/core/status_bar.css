@@ -1,0 +1,108 @@
+/* 底部狀態列，電腦版（12-23 翊文：「我想要這個部分重造……我覺得他很不平衡」）。
+   中間是壹座儀表：天數牌在正中央，心情在左、理智在右，左右對稱；兩邊各壹排壹樣寬的格子（圖示＋小字在上＋數字在下）。
+   結構在 ui_core.js 的 buildStatus：.st-wing.l、.st-core、.st-wing.r。手機（760 以下）和手機橫拿不套，外層三個當作不存在，照原本的順序排。
+   零件：ui_skin/sb-plaque.svg（天數牌）、sb-cap.svg（儀表頭的齒輪圈）；管子是 CSS 畫的，可以拉長。 */
+.st-wing, .st-core { display: contents; }
+.st-sun { display: none; }
+#st-day { order: 1; } .st-mode { order: 2; } #st-mood { order: 2; } #st-san { order: 3; } #st-insp { order: 4; } #st-stamps { order: 5; } #st-own { order: 6; } #st-chips { order: 6; }
+#st-poss { order: 7; } #st-jobs { order: 8; } #st-follow { order: 9; } .st-extra { order: 10; } .st-bout { order: 11; }
+
+@media (min-width: 761px) and (min-height: 501px), (min-width: 761px) and (orientation: portrait) {
+  /* 字級：這條在每個廳外面，拿不到廳裡的 --type-*，自己定 */
+  #status { --type-tiny: .75rem; --type-small: .8125rem; --type-body: 1rem; --type-head: 1.25rem; --bar: 68px; --gw: 272px; --pw: 218px; --rise: 9px; --cap: 50px; --ico: 32px;
+    padding: 0 20px; min-height: var(--status-h); background: linear-gradient(180deg, #4A3120 0, #38241660 3px, transparent 12px), repeating-linear-gradient(90deg, rgba(0,0,0,.09) 0 1px, transparent 1px 7px, rgba(255,220,160,.02) 7px 8px, transparent 8px 19px), linear-gradient(180deg, #372317, #1A100A); }
+  #status .st-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0; height: var(--bar); max-width: 1800px; margin: 0 auto; padding: 0; }
+
+  #status :is(.st-item, .st-extra, .st-bout) { order: 0; }
+
+  /* ---------- 兩邊的格子 ---------- */
+  #status .st-wing { display: flex; align-items: center; min-width: 0; height: 100%; }
+  #status .st-wing.r { justify-content: flex-start; }
+  #status .st-extra, #status .st-bout { display: contents; }
+  #status .st-wing .st-item:not([hidden], .st-follow, .st-mode) { position: relative; flex: 1 1 0; min-width: max-content; height: 44px; min-height: 0; display: grid; grid-template-columns: var(--ico) auto; grid-template-rows: auto auto; justify-content: center; align-content: center; align-items: center; gap: 0 9px; padding: 0 10px; text-align: left; border-radius: 6px; }
+  #status .st-wing .st-item .st-label { display: contents; font-size: 0; }
+  #status .st-wing .st-item .st-label > .st-lt { grid-column: 2; grid-row: 1; font-size: var(--type-small); line-height: 1.2; letter-spacing: .1em; white-space: nowrap; }
+  #status .st-wing .st-item .st-label::before { grid-column: 1; grid-row: 1 / span 2; width: var(--ico); height: var(--ico); margin: 0; }
+  #status .st-wing .st-item .st-num { grid-column: 2; grid-row: 2; width: auto; height: auto; min-width: 0; display: block; border: 0; border-radius: 0; background: none; font: 700 var(--type-head)/1.15 Georgia, serif; white-space: nowrap; color: var(--on-wall); }
+  #status #st-jobs.has .st-num { color: #FFB08C; }
+  #status #st-jobs:not(.has) .st-num { color: var(--on-wall-sub); }
+  /* 格子中間的刻痕：左邊的畫在右側、右邊的畫在左側，兩邊對稱 */
+  #status .st-wing .st-item:not([hidden], .st-follow, .st-mode)::after { content: ""; position: absolute; top: 5px; bottom: 5px; width: 2px; background: linear-gradient(180deg, transparent, #C8A25A 50%, transparent) 0 0 / 1px 100% no-repeat, linear-gradient(180deg, transparent, #0B0503 50%, transparent) 1px 0 / 1px 100% no-repeat; opacity: .6; }
+  #status .st-wing.l .st-item::after { right: -1px; } #status .st-wing.r .st-item::after { left: -1px; }
+  #status .st-wing button.st-item:hover { background: rgba(238,215,156,.1); }
+  #status .st-wing button.st-item:hover .st-num { color: var(--gold-hi); }
+  #status .st-mode { flex: 1 1 0; justify-content: center; white-space: nowrap; font-size: var(--type-body); }
+
+  /* 長短不壹定的：劇情追蹤在最左邊，怪癖、發作在最右邊。先自己縮，連名字都放不下就整排只剩圖示（.icons，syncStatusHeight 加的；還是 44px，按得到） */
+  #status .st-follow:not([hidden]) { flex: 0 100 200px; min-width: 116px; min-height: 44px; margin-right: 6px; padding: 2px 10px; justify-content: flex-start; overflow: hidden; border-radius: 6px; font-size: var(--type-small); }
+  #status .st-follow-t { white-space: normal; line-height: 1.25; text-align: left; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  #status .qk-chip { flex: 0 100 150px; min-width: min-content; min-height: 44px; margin-left: 6px; padding: 2px 10px; border-radius: 6px; grid-template-columns: auto minmax(min-content, 1fr); overflow: hidden; white-space: nowrap; font-size: var(--type-small); }
+  #status .qk-chip-sub { width: 0; min-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: var(--type-tiny); }
+  #status .qk-chip::before { grid-row: 1 / span 2; align-self: center; }
+  #status .st-wing.icons :is(.st-follow:not([hidden]), .qk-chip) { flex: 0 0 44px; width: 44px; min-width: 44px; margin: 0 2px; padding: 2px; display: grid; grid-template-columns: auto; place-content: center; }
+  #status .st-wing.icons :is(.st-follow-t, .qk-chip-n, .qk-chip-sub) { display: none; }
+  #status .st-wing.icons :is(.st-follow, .qk-chip)::before { width: 26px; height: 26px; margin: 0; }
+  #status .bout-chip { flex: 0 0 auto; min-height: 44px; margin-left: 6px; padding: 2px 12px; border-radius: 6px; display: grid; justify-items: start; align-content: center; gap: 1px; text-align: left; white-space: nowrap; }
+  #status .bout-chip :is(.bout-dots, .bout-opt) { display: none; } #status .bout-chip .bout-name { margin: 0; font-size: var(--type-small); } #status .bout-chip .bout-left { font-size: var(--type-tiny); } /* 不敢碰什麼、點點：點下去的說明有寫 */
+  #status .st-wing.icons .bout-chip { padding: 2px 8px; margin-left: 2px; } #status .st-wing.icons .bout-name, #status .st-wing.less #st-poss { display: none !important; }
+
+  /* ---------- 中間的儀表 ---------- */
+  #status .st-core { display: grid; grid-template-columns: var(--gw) var(--pw) var(--gw); align-items: center; height: 100%; padding: 0 14px; }
+  #status .st-core:not(:has(.st-bar)) { grid-template-columns: var(--pw); }
+  #status .st-day { position: relative; z-index: 2; align-self: end; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; width: var(--pw); height: calc(var(--bar) + var(--rise)); padding: 0 0 11px; background: url(/ui_skin/sb-plaque.svg) center bottom / 100% 100% no-repeat; }
+  #status .st-day .st-label { display: none; }
+  #status .st-day .st-num { font-size: 1.3125rem; line-height: 1.15; letter-spacing: .1em; margin-right: -.1em; color: #FFF0C9; } /* 字級略過：天數牌的大字 */
+  #status .st-day .st-left { font-size: var(--type-small); line-height: 1.25; color: #E3C9A0; }
+  /* 牌子上緣的太陽：從左走到右就是壹天（05:00 到隔天 05:00），圓心在牌子下面，轉角度就好 */
+  #status .st-sun { display: block; position: absolute; left: 50%; top: 13.5%; width: 0; height: calc(var(--pw) * .608); transform: rotate(calc(-33deg + 66deg * var(--dayp, .5))); pointer-events: none; }
+  #status .st-sun::before { content: ""; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #FFF8DC, #FFC94D 60%, #C47A1C); box-shadow: 0 0 8px 2px rgba(255,205,95,.75); }
+
+  #status .st-bar { position: relative; display: grid; grid-template-columns: auto 1fr; align-content: center; gap: 4px 0; height: 100%; }
+  #status #st-mood { padding: 0 0 0 calc(var(--cap) + 4px); } #status #st-san { padding: 0 calc(var(--cap) + 4px) 0 0; }
+  #status .st-bar::before { content: ""; position: absolute; z-index: 1; top: 50%; width: var(--cap); height: var(--cap); margin-top: calc(var(--cap) / -2); background: url(/ui_skin/sb-cap.svg) center / contain no-repeat; }
+  #status .st-bar .st-label { font-size: var(--type-small); line-height: 1.2; white-space: nowrap; }
+  #status .st-bar .st-label::before { position: absolute; z-index: 2; top: 50%; width: calc(var(--cap) * .56); height: calc(var(--cap) * .56); margin: 0; transform: translateY(-50%); }
+  #status #st-mood::before { left: 0; } #status #st-mood .st-label::before { left: calc(var(--cap) * .22); }
+  #status #st-san::before { right: 0; } #status #st-san .st-label::before { right: calc(var(--cap) * .22); }
+  #status .st-bar .st-val { grid-row: 1; white-space: nowrap; }
+  #status .st-bar .st-num { min-width: 0; font-size: var(--type-head); line-height: 1; } #status .st-bar .st-max { font-size: var(--type-small); }
+  #status #st-mood .st-label { grid-column: 1; grid-row: 1; padding-left: 6px; } #status #st-mood .st-val { grid-column: 2; justify-self: end; margin-right: 16px; }
+  #status #st-san .st-label { grid-column: 2; grid-row: 1; justify-self: end; padding-right: 6px; } #status #st-san .st-val { grid-column: 1; justify-self: start; margin-left: 16px; }
+  /* 管子：外圈黃銅、裡面玻璃。塞進天數牌底下 12px，看起來是接在壹起的 */
+  #status .st-bar .st-track { grid-column: 1 / -1; grid-row: 2; display: block; width: auto; height: 20px; border-radius: 10px; background: linear-gradient(180deg, #F1D897, #A87B35 30%, #6C4B1C 62%, #C2954A); box-shadow: 0 2px 4px rgba(0,0,0,.55); }
+  #status #st-mood .st-track { margin: 0 -12px 0 -10px; } #status #st-san .st-track { margin: 0 -10px 0 -12px; }
+  #status .st-bar .st-track::before { left: 3px; right: 3px; top: 3px; height: 14px; border: 0; border-radius: 7px; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(238,215,156,.16) calc(10% - 1px) 10%), linear-gradient(180deg, #080302, #22130B); box-shadow: inset 0 2px 4px #000; }
+  #status .st-bar .st-fill { top: 4px; height: 12px; width: calc((100% - 20px) * var(--pn, .5)); min-width: 6px; border-radius: 6px; transition: width .6s var(--ease); }
+  #status #st-mood .st-fill { left: 4px; background: linear-gradient(180deg, rgba(255,255,255,.55) 0 18%, transparent 42%), linear-gradient(90deg, #A86C14, #F2BE4A 75%, #FFE9A6); box-shadow: 0 0 9px rgba(255,205,95,.5); }
+  #status #st-san .st-fill { left: auto; right: 4px; background: linear-gradient(180deg, rgba(255,255,255,.5) 0 18%, transparent 42%), linear-gradient(270deg, #19695F, #46B9A2 75%, #C4F6E4); box-shadow: 0 0 9px rgba(95,215,185,.45); }
+  /* 理智的上限：佩佩神話佔掉的那壹段封起來（斜線），不是只畫壹條紅線 */
+  #status #st-san .st-track::after { left: 4px; top: 4px; width: calc((100% - 20px) * (1 - var(--mx, 1)) + 12px); height: 12px; border-radius: 6px 0 0 6px; border-right: 2px solid #E8695A; background: repeating-linear-gradient(135deg, #6E2430 0 4px, #35101A 4px 8px); }
+  #status #st-san.full-max .st-track::after { display: none; }
+}
+
+/* ---------- 省位置：1650 寬以下，或壹排放不下（ui_core.js 的 syncStatusHeight 加 .st-tight） ---------- */
+@media (min-width: 761px) {
+  :root:has(#status.st-tight) { --status-h: 56px; }
+  #status.st-tight { --type-tiny: .75rem; --type-small: .75rem; --type-body: .875rem; --type-head: 1.0625rem; --bar: 54px; --gw: clamp(112px, 13.5vw, 210px); --pw: 172px; --rise: 8px; --cap: 42px; --ico: 26px; padding: 0 14px; }
+  #status.st-tight .st-day { padding-bottom: 8px; }
+  #status.st-tight .st-day .st-num { font-size: 1.0625rem; } /* 字級略過：天數牌的大字 */
+  #status.st-tight .st-wing .st-item:not([hidden], .st-follow, .st-mode) { gap: 0 6px; padding: 0 6px; }
+  #status.st-tight .st-bar { gap: 2px 0; }
+  #status.st-tight .st-bar .st-track { height: 16px; border-radius: 8px; } #status.st-tight .st-bar .st-track::before { height: 10px; } #status.st-tight .st-bar .st-fill, #status.st-tight #st-san .st-track::after { height: 8px; }
+}
+@media (min-width: 761px) and (max-width: 1240px) {
+  #status.st-tight { --gw: clamp(104px, 12.5vw, 156px); --pw: 146px; --cap: 34px; --ico: 20px; --type-head: 1rem; padding: 0 8px; }
+  #status.st-tight .st-core { padding: 0 6px; }
+  #status.st-tight .st-wing .st-item:not([hidden], .st-follow, .st-mode) { gap: 0 4px; padding: 0 4px; }
+  #status.st-tight .st-wing .st-item .st-label > .st-lt { letter-spacing: 0; }
+  #status.st-tight .st-day .st-num { font-size: .9375rem; } /* 字級略過：天數牌的大字 */
+  #status.st-tight #st-mood .st-val { margin-right: 6px; } #status.st-tight #st-san .st-val { margin-left: 6px; }
+  #status.st-tight .st-bar .st-max { display: none; }
+}
+@media (min-width: 761px) and (max-width: 1000px) { /* 很窄的電腦視窗：格子只留字和數字，儀表再收壹點 */
+  #status.st-tight { --gw: 88px; --pw: 130px; --cap: 30px; }
+  #status.st-tight .st-wing .st-item:not([hidden], .st-follow, .st-mode) { grid-template-columns: auto; }
+  #status.st-tight .st-wing .st-item .st-label::before { display: none; }
+  #status.st-tight .st-wing .st-item .st-label > .st-lt, #status.st-tight .st-wing .st-item .st-num { grid-column: 1; }
+  #status.st-tight .st-bar .st-label { font-size: 0; }
+}

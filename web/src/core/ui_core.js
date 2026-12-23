@@ -423,25 +423,28 @@ export function buildStatus() {
   const st = $("#status");
   if (!P) { st.replaceChildren(); return; }
   const free = isFree(P);
+  const lt = label => h("span", { class: "st-lt" }, label);
   const bar = (id, label) => h("div", { class: "st-item st-bar", id: "st-" + id },
-    h("span", { class: "st-label" }, label), h("span", { class: "st-track" }, h("i", { class: "st-fill" }), h("i", { class: "st-dot" })), h("span", { class: "st-val" }, h("b", { class: "st-num" }, "0"), h("small", { class: "st-max" }, "／99")));
+    h("span", { class: "st-label" }, lt(label)), h("span", { class: "st-track" }, h("i", { class: "st-fill" }), h("i", { class: "st-dot" })), h("span", { class: "st-val" }, h("b", { class: "st-num" }, "0"), h("small", { class: "st-max" }, "／99")));
   const numItem = (id, label, onClick) => h(onClick ? "button" : "div", { class: "st-item", id: "st-" + id, type: onClick ? "button" : null, onClick },
-    h("span", { class: "st-label" }, label), h("b", { class: "st-num" }, "0"));
+    h("span", { class: "st-label" }, lt(label)), h("b", { class: "st-num" }, "0"));
   // 週章（翊文 11-10）：彩色的獎章圖示，點了打開兌換所
   const stampsItem = () => h("button", { class: "st-item st-stamps", id: "st-stamps", type: "button", onClick: () => openPanel("shop") },
-    h("span", { class: "st-label" }, cicon("stamp"), "週章"), h("b", { class: "st-num" }, "0"));
+    h("span", { class: "st-label" }, cicon("stamp"), lt("週章")), h("b", { class: "st-num" }, "0"));
   const chipsItem = () => numItem("chips", "籌碼", () => { if (PANELS.casino) PANELS.casino(); }); // 賭場的籌碼（翊文 11-09），點了打開賭場
-  const day = h("div", { class: "st-item st-day", id: "st-day" }, h("span", { class: "st-label" }, "天數"), h("b", { class: "st-num" }, "第 001 天"), h("b", { class: "st-num-s" }, "001天"), h("small", { class: "st-left" }, ""), h("small", { class: "st-left-s" }, "")); // 翊文 11-08：天數＋還有多久換日（-s 是手機用的短版）
-  const items = free
-    ? [day, h("div", { class: "st-item st-mode" }, "自由模式"), numItem("poss", "可能性"), numItem("own", "收藏"), chipsItem(), numItem("jobs", "委託", () => navTo("commission"))]
-    : [day, bar("mood", "心情"), bar("san", "理智"), numItem("insp", "靈感"), stampsItem(), chipsItem(), numItem("poss", "可能性"), numItem("jobs", "委託", () => navTo("commission")),
-      h("button", { type: "button", class: "st-item st-follow", id: "st-follow", hidden: true })]; // 每週劇情追蹤的那條線的下壹步（ui_story.js 的 trackBar）
+  const day = h("div", { class: "st-item st-day", id: "st-day" }, h("span", { class: "st-label" }, "天數"), h("b", { class: "st-num" }, "第 001 天"), h("b", { class: "st-num-s" }, "001天"), h("small", { class: "st-left" }, ""), h("small", { class: "st-left-s" }, ""), h("i", { class: "st-sun", "aria-hidden": "true" })); // 翊文 11-08：天數＋還有多久換日（-s 是手機用的短版）
+  // 電腦版左右對稱（12-23，css/core/status_bar.css）：左邊壹排格子、中間心情－天數牌－理智、右邊壹排格子。手機當外層三個不存在，用 order 排回原本的順序
+  const follow = h("button", { type: "button", class: "st-item st-follow", id: "st-follow", hidden: true }); // 每週劇情追蹤的那條線的下壹步（ui_story.js 的 trackBar）
+  const left = free ? [h("div", { class: "st-item st-mode" }, "自由模式"), numItem("own", "收藏"), chipsItem()] : [follow, numItem("insp", "靈感"), stampsItem(), chipsItem()];
+  const core = free ? [day] : [bar("mood", "心情"), day, bar("san", "理智")];
+  const right = [numItem("poss", "可能性"), numItem("jobs", "委託", () => navTo("commission"))];
   const extra = h("div", { class: "st-extra", id: "st-extra" });
   const dots = h("div", { class: "st-bout", id: "st-bout", "aria-live": "polite" });
   // 展開鈕（翊文 11-12：「這個 i 太小了，玩家不壹定知道這是可以按的按鈕」）：有框、有字、箭頭朝上，展開後變「收起」
   const toggle = h("button", { class: "st-toggle", type: "button", "aria-expanded": "false", "aria-label": "展開狀態列，看全部的數字", onClick: () => openStatus(!st.classList.contains("open")) }, icon("chevUp"), h("span", { class: "stt-t" }, "更多"));
   // 手機的狀態列收成壹行（心情、理智、靈感、籌碼），點空白的地方展開全部（翊文 11-12 選 A）
-  const row = h("div", { class: "st-row", onClick: e => { if (!phoneTabs() || st.classList.contains("open") || e.target.closest("button")) return; openStatus(true); } }, items, extra, dots);
+  const row = h("div", { class: "st-row", onClick: e => { if (!phoneTabs() || st.classList.contains("open") || e.target.closest("button")) return; openStatus(true); } },
+    h("div", { class: "st-wing l" }, left), h("div", { class: "st-core" }, core), h("div", { class: "st-wing r" }, right, extra, dots));
   st.replaceChildren(row, toggle, tabBar());
   statusTips(st);
   updateStatus(true);
@@ -484,8 +487,11 @@ let statusRO = null;
 export function syncStatusHeight() {
   const st = $("#status");
   if (!st || st.hidden || st.classList.contains("open")) return;
-  const row = $(".st-row", st); st.classList.remove("st-tight"); // 壹排放不下 → 換省位置的排法（short_window.css）
-  if (innerWidth > 760 && (innerWidth <= 1650 || (row && row.scrollWidth > row.clientWidth + 1))) st.classList.add("st-tight");
+  // 電腦版（status_bar.css）：哪壹邊放不下，那壹邊的追蹤、怪癖只留圖示（icons）、再先收起「可能性」（less，發作加兩個怪癖才會遇到）；還是放不下 → 整條換省位置的排法
+  const wings = $$(".st-wing", st), over = w => w.scrollWidth > w.clientWidth + 1;
+  const fit = () => { wings.forEach(w => w.classList.remove("icons", "less")); ["icons", "less"].forEach(c => wings.filter(over).forEach(w => w.classList.add(c))); return !wings.some(over); };
+  st.classList.toggle("st-tight", innerWidth > 760 && innerWidth <= 1650);
+  if (innerWidth > 760 && !fit() && !st.classList.contains("st-tight")) { st.classList.add("st-tight"); fit(); }
   const hgt = Math.round(st.getBoundingClientRect().height);
   if (hgt > 0) document.documentElement.style.setProperty("--status-real", hgt + "px");
 }
@@ -494,7 +500,7 @@ export function watchStatusHeight() {
   if (!st || typeof ResizeObserver === "undefined") return;
   if (statusRO) statusRO.disconnect(); // 狀態列重做過，裡面是新的格子
   statusRO = new ResizeObserver(() => syncStatusHeight());
-  [st, ...st.querySelectorAll(".st-row > *")].forEach(e => statusRO.observe(e)); // 裡面的也看：多了怪癖、數字變長，外框不會變大
+  [st, ...st.querySelectorAll(".st-item, .st-extra, .st-bout")].forEach(e => statusRO.observe(e)); // 裡面的也看：多了怪癖、數字變長，外框不會變大
 }
 // 狀態列的「第 001 天」和「還有 N 小時換日」；每秒由 boot.js 的 tick() 呼叫，只在字變了才改。
 // 11-09 起一天＝台灣時間 05:00 到隔天 05:00（決定 0019）：第 N 天從第一次進館那天算，倒數算到下一個 05:00
@@ -506,6 +512,8 @@ export function updateDayClock() {
   const leftText = hrs >= 1 ? `還有 ${hrs} 小時換日` : `還有 ${mins} 分鐘換日`;
   const shortLeft = hrs >= 1 ? `${hrs}小時後` : `${mins}分後`;
   [[".st-num", `第 ${no} 天`], [".st-num-s", `${no}天`], [".st-left", leftText], [".st-left-s", shortLeft]].forEach(([q, t]) => { const e = $(q, dEl); if (e && e.textContent !== t) e.textContent = t; });
+  const dp = (1 - left / 86400).toFixed(3); // 天數牌上的太陽走到哪
+  if (dEl.dataset.p !== dp) { dEl.dataset.p = dp; dEl.style.setProperty("--dayp", dp); }
   const tip = `第 ${no} 天（你第壹次進館那天是第 1 天）。台灣時間每天 05:00 換壹天，週壹 05:00 換週，大家都壹樣。`;
   if (dEl.title !== tip) dEl.title = tip;
 }
@@ -620,7 +628,7 @@ export function updateStatus(instant) {
     const box = $("#st-" + id);
     if (!box) return;
     const pct = amnesia ? 50 : clampN(v / max * 100, 0, 100);
-    box.style.setProperty("--p", pct + "%");
+    box.style.setProperty("--p", pct + "%"); box.style.setProperty("--pn", pct / 100);
   };
   updateDayClock();
   drawChips();
@@ -632,7 +640,7 @@ export function updateStatus(instant) {
   } else {
     set("mood", P.mood); setBar("mood", P.mood, 99);
     set("san", P.sanity); setBar("san", P.sanity, 99);
-    $("#st-san").style.setProperty("--max", (maxSan(P) / 99 * 100) + "%");
+    const sb = $("#st-san"), mx = maxSan(P) / 99; sb.style.setProperty("--max", mx * 100 + "%"); sb.style.setProperty("--mx", mx); sb.classList.toggle("full-max", mx >= 1);
     const sm = $("#st-san .st-max"); if (sm) sm.textContent = amnesia ? "／??" : `／${maxSan(P)}`;
     set("insp", P.insp);
     set("stamps", storyState(P).stamps || 0); // 週章（翊文 11-10：「週章和兌換所太不明顯了」）
@@ -650,7 +658,7 @@ export function updateStatus(instant) {
   const extra = $("#st-extra");
   if (extra) {
     const chips = [];
-    if (P.myth > 0) chips.push(h("span", { class: "chip chip-myth", title: `理智上限＝99－佩佩神話＝${maxSan(P)}` }, `神話 ${P.myth}`));
+    if (P.myth > 0) chips.push(h("div", { class: "st-item st-myth", title: `理智上限＝99－佩佩神話＝${maxSan(P)}` }, h("span", { class: "st-label" }, h("span", { class: "st-lt" }, "神話")), h("b", { class: "st-num" }, String(P.myth))));
     // 怪癖：名字＋要做的那件事＋剩幾分鐘（決定 0027；剩幾分鐘由 quirkTick 每分鐘換字，不重畫）
     activeQuirks(P).forEach(q => chips.push(h("button", { type: "button", class: "chip warn qk-chip", title: `${quirkName(q)}：${quirkEffects(q).map(e => e[1]).join("；")}。${quirkCureText(q)}${quirkProgText(q)}${qf(QUIRK_PLAN_TEXT.leftNote, { d: quirkDaysLeft(q) })}（點壹下看詳細）`, onClick: () => showQuirks() },
       icon("eye"), h("span", { class: "qk-chip-n" }, quirkName(q)), h("small", { class: "qk-chip-sub" }, QUIRK_TASK_TEXT[q.task] ? QUIRK_TASK_TEXT[q.task].chip + "・" : "", quirkProgText(q, "s") ? quirkProgText(q, "s") + "・" : "", quirkLeftNode(q, "s")))));
