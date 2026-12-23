@@ -137,7 +137,7 @@ async function many(B, base, screen, sizes, wait, push) {
   for (const z of sizes) {
     let r = null, again = first; const was = [], t0 = Date.now();
     try { if (!first) { r = await resize(B, z).catch(() => null); again = !r || bad(r); } if (again) { r = await twice(() => one(B, base, screen, z, wait), () => was.push(...B.takeErrors())); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
-    if (z === SW.SIZE && !r.error) await SW.swipe(B.evaluate, B.send, SHOTS && (async () => { await sleep(300); const s = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 85 }), d = (s.result || s).data; if (d) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `到底_${keyOf(screen)}.jpg`.replace(/[\\s\\\\/:*?"<>|]/g, "-")), Buffer.from(d, "base64")); } })).then(x => { r.swipe = x; }, e => { r.swipe = { need: false, error: e.message }; console.log(`\n滑動量不了 ${keyOf(screen)}：${e.message}`); }); /* 手機滑不滑得動（ui_swipe.cjs） */
+    if (z === SW.SIZE && !r.error) await SW.swipe(B.evaluate, B.send, SHOTS && (async () => { await sleep(300); const s = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 85 }), d = (s.result || s).data; if (d) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `到底_${keyOf(screen)}.jpg`.replace(/[\s\\/:*?"<>|]/g, "-")), Buffer.from(d, "base64")); } })).then(x => { r.swipe = x; }, e => { r.swipe = { need: false, error: e.message }; console.log(`\n滑動量不了 ${keyOf(screen)}：${e.message}`); }); /* 手機滑不滑得動（ui_swipe.cjs） */
     if (WHOLE && !r.error) await whole(B, screen, z).catch(() => null);
     { const boom = was.concat(B.takeErrors()); if (boom.length) r.boom = boom; } first = !!r.error; r.ms = Date.now() - t0; push(z, r);
   }
