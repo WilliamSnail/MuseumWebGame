@@ -27,7 +27,7 @@
 `web/public/sfx/`，清單在 `shared/game/sfx_files.js`。
 
 <!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->
-共 432 個成品，432 個有標註說明（沒標註的在最下面「待標註」）。
+共 445 個成品，445 個有標註說明（沒標註的在最下面「待標註」）。
 
 ### 框和邊條
 
@@ -91,6 +91,7 @@
 | `cellar_fight/map-b5.webp` | 512×512 | 地下各層的材質：B5 空白的紙（淡格線） | 地板、牆；地下選路的底 | css/rooms/route.css、rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
 | `diner/board.webp` | 256×183 | 餐車的木檯面（有接縫，改用 kit/wood-fill 鋪）／黑板 | 木質底、黑板說明板 | css/rooms/casino/diner.css | 餐車 D-3（11-20） |
 | `diner/counter.webp` | 256×256 | 餐車的木檯面（有接縫，改用 kit/wood-fill 鋪）／黑板 | 木質底、黑板說明板 | （還沒接） | 餐車 D-3（11-20） |
+| `gl/brush.webp`、`gl/fiber-suits.webp`、`gl/fiber-tone.webp`、`gl/fiber.webp`、`gl/glaze.webp`、`gl/grain.webp`、`gl/hide-tone.webp`、`gl/hide.webp`、`gl/pile-tone.webp`、`gl/pile.webp`、`gl/room.png`、`gl/speck.webp`、`gl/weave.webp` | 256×256、512×512、768×248、128×128 | 立體畫面的材質（花紋、凹凸、顏色、反光） | three.js 的立體物件，從 gl_mats.js 叫名字用；平面的介面不要直接拿 | （還沒接） | 程式畫的：tools/dev/shot/mats_bake.cjs（12-23），要改改那支重跑 |
 | `kit/parch-torn-edge.webp` | 321×120 | 羊皮紙底／撕邊紙 | 紙質的卡、便箋、書頁 | （還沒接） | assets/panel-kit/parch-raw、parch-edge-raw（41f45c13） |
 | `kit/parch.webp` | 512×512 | 羊皮紙底／撕邊紙 | 紙質的卡、便箋、書頁 | css/core/pickgrid.css、css/panels/pass.css、css/rooms/crate.css | assets/panel-kit/parch-raw、parch-edge-raw（41f45c13） |
 | `kit/wine.webp` | 512×512 | 酒紅絨面牌 | 標題、緞帶底 | css/rooms/gallery_wall.css、css/rooms/hall.css、css/rooms/lobby.css | assets/panel-kit/wine-raw（41f45c13） |
@@ -201,7 +202,7 @@
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
 | `cellar_fight/map-mark.webp` | 492×128 | 地下地圖：各層、節點、標記 | 地下選路 | css/rooms/route.css、rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
-| `cellar_fight/map-node.webp` | 795×160 | 地下地圖：各層、節點、標記 | 地下選路 | css/rooms/crate.css、css/rooms/route.css、rooms/cellar/board_view.js | assets/cellar2 1-1、1-4（41f45c13） |
+| `cellar_fight/map-node.webp` | 795×160 | 地下地圖：各層、節點、標記 | 地下選路 | css/rooms/crate.css、css/rooms/crate_home.css、css/rooms/route.css | assets/cellar2 1-1、1-4（41f45c13） |
 | `map/fog.webp`、`map/ledger.webp`、`map/paper.webp`、`map/pin-lit.webp`、`map/pin-new.webp`、`map/pin-outline.webp`、`map/stamp-header.webp`、`map/stamp-initials.webp`、`map/stamp-ring1.webp`、`map/stamp-ring2.webp`、`map/stamp-ring3.webp`、`map/stamp-square.webp`、`map/who-abacus.webp`、`map/who-apron.webp`、`map/who-broom.webp`、`map/who-chisel.webp`、`map/who-hat.webp`、`map/who-lantern.webp`、`map/who-postman.webp`、`map/who-scale.webp`、`map/who-scarf.webp`、`map/who-umbrella.webp` | 800×242、74×86、512×512、176×266、177×266、170×262、357×138、199×199、263×263、261×261、227×232、200×187、200×199、199×187 | 館外地圖零件：紙底、帳頁行線、紙邊角、圖釘、章、人物剪影、腳印、霧 | 館外地圖 | rooms/ui_map.js | assets/map/M-1～M-9（11-16，41f45c13）；tools/assets/map_assets.py |
 | `map/icon-blank.webp`、`map/icon-bridge.webp`、`map/icon-cup.webp`、`map/icon-gate.webp`、`map/icon-harbour.webp`、`map/icon-island.webp`、`map/icon-lamp.webp`、`map/icon-mailbox.webp`、`map/icon-market.webp`、`map/icon-pawn.webp`、`map/icon-school.webp`、`map/icon-shop.webp`、`map/icon-signboard.webp`、`map/icon-stop.webp`、`map/icon-umbrella.webp` | 121×125、159×86、77×102、154×137、152×85、136×119、46×148、80×121、142×136、120×132、143×142、116×103、109×148、72×143、114×115 | 館外地圖的地點圖示 | 館外地圖 | rooms/ui_map.js | assets/map/M-5（41f45c13）；tools/assets/map_assets.py |
 

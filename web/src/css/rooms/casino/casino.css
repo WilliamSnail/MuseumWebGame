@@ -579,9 +579,10 @@ body.reduce-motion .cas-bub { animation: none; }
 @media (max-width: 760px) and (orientation: portrait) {
   .nb-casino .rm-neon, .nb-casino .rm-dealer, .nb-casino .rm-chips, .nb-casino .rm-roll { display: none; }
   .nb-casino .nb-top { gap: 4px; }
-  .nb-casino .nb-plaque { flex: 0 1 auto; min-width: 0; padding: 4px 12px 4px 14px; }
+  .nb-casino .nb-plaque { flex: 0 1 auto; min-width: 0; padding: 4px 13px; overflow: hidden; } .nb-casino .nb-plaque .ic { display: none; }
   .nb-casino .nb-plaque h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; letter-spacing: .04em; }
-  .nb-casino .nb-top-r { flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
+  /* 右邊這組不縮（縮了會疊到招牌，「籌碼」被蓋住），招牌只寫「賭場」，還不夠再讓招牌縮；交代人的小頭像不放，紅點還在 */
+  .nb-casino .nb-top-r { flex: none; margin-left: auto; } .nb-casino .nb-plaque .cas-hama, .nb-casino .rn-pill .rn-avs, .nb-casino .cas-chips .ic { display: none; } .nb-casino .rn-pill { padding: 0 8px; }
   .nb-casino .cas-chips { padding: 2px 8px; font-size: .8125rem; white-space: nowrap; }
   .nb-casino .nb-x { width: 38px; height: 38px; flex: 0 0 38px; }
   .nb-casino .cas-row { display: flex; flex-direction: column; min-height: 0; flex: 1; }

@@ -281,7 +281,6 @@ body.holding .note-card:not(.done) { border-style: dashed; border-color: var(--a
 .nc-text { font-size: 1.05rem; line-height: 1.8; margin: 14px 0 8px; flex: 1; }
 .nc-client { color: var(--sub); font-size: .8125rem; margin: 0; }
 .nc-reward { font-size: .8125rem; margin: 4px 0 0; color: var(--accent); }
-.nc-drop { font-size: .75rem; color: var(--sub); margin: 10px 0 0; border-top: 1px dashed var(--line); padding-top: 8px; text-align: center; }
 .nc-stamp { position: absolute; right: 14px; bottom: 14px; width: 96px; height: 96px; transform: rotate(-12deg); opacity: .9; pointer-events: none; }
 .nc-stamp.in { animation: stamp .45s cubic-bezier(.2,1.4,.4,1) both; }
 @keyframes stamp { from { transform: rotate(-12deg) scale(1.8); opacity: 0; } }
