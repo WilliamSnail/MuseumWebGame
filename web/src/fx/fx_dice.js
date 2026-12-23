@@ -2,6 +2,7 @@
 import { EASE, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDOM, markRM, now, pick, raf, rand, reduced, toneOf, trapTab, uid } from "./fx_core.js";
 import { sound } from "./fx_sound.js";
 import { countTo } from "./fx_misc.js";
+import { webglOk } from "./gl_ok.js"; import { HOLD_MS, solid3d } from "./gl_warm.js";
 
   /* ================================================================ DICE */
   const TENS = ['00', '10', '20', '30', '40', '50', '60', '70', '80', '90'];
@@ -97,6 +98,7 @@ import { countTo } from "./fx_misc.js";
       '<text class="fx-die-num" x="50" y="' + ty + '" font-size="' + fs + '" text-anchor="middle" dominant-baseline="central"></text></svg>';
   }
 
+  const dice3d = solid3d('骰子', () => import('./gl_dice.js'), (m) => m.diceWarm());
   export function createDiceTray(host, opts = {}) {
     const spec = parseSpec(opts.spec);
     if (!hasDOM() || !host) {
@@ -540,15 +542,18 @@ import { countTo } from "./fx_misc.js";
       ro.observe(floor);
     }
     placeHome();
-    if (!reduced() && (kind === 'd10' || kind === 'd6')) import('./gl_dice.js').then((m) => {
-      const put = () => {
+    if (!reduced() && (kind === 'd10' || kind === 'd6') && webglOk()) {
+      // 還沒載好：先只放空的骰盤（is-wait3d），不要先看到平面的再換（翊文 12-23）；等太久才給平面的
+      const flat = () => el.classList.remove('is-wait3d'), put = (m) => {
         if (destroyed) return;
-        if (state === 'rolling' || !measure()) { setTimeout(put, 300); return; }
-        skin = m.diceSkin({ floor, dice, kind, d100: spec.d100, onShow: (on) => el.classList.toggle('is-3d', on) });
+        if (!m) { flat(); return; }
+        if ((state === 'rolling' && !el.classList.contains('is-wait3d') && !fresh) || !measure()) { setTimeout(() => put(m), measure() ? 300 : 100); return; } // 平面的已經在滾了：滾完再換
+        skin = m.diceSkin({ floor, dice, kind, d100: spec.d100, onShow: (on) => el.classList.toggle('is-3d', on) }); flat();
         if (skin && state === 'waiting') skin.idle(true);
       };
-      put();
-    }).catch(() => { /* 載不到：照舊畫平面的 */ });
+      const ready = dice3d.now(), fresh = !!ready; el.classList.add('is-wait3d'); setTimeout(flat, HOLD_MS);
+      if (ready) put(ready); else dice3d.ready().then(put);
+    }
 
     return {
       el,

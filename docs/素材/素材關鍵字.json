@@ -347,5 +347,18 @@
   "cellar_board/prop-cocoa": "熱可可 可可 馬克杯 杯子 熱氣 棉花糖 飲料",
   "cellar_board/prop-crib": "小抄 紙條 摺紙 筆記 紙",
   "cellar_board/crate-side": "木板 木箱 側面 直木板 銅釘 底",
-  "cellar_board/frame-wood": "木頭 邊條 外框 木框 金邊"
+  "cellar_board/frame-wood": "木頭 邊條 外框 木框 金邊",
+  "gl/hide": "皮革 皮 顆粒 凹凸 材質",
+  "gl/hide-tone": "皮革 皮 深淺 材質",
+  "gl/fiber": "桌布 絨 纖維 凹凸 材質",
+  "gl/fiber-tone": "桌布 絨 深淺 材質",
+  "gl/fiber-suits": "桌布 暗紋 撲克花色 黑桃 愛心 材質",
+  "gl/grain": "木頭 木紋 木板 材質",
+  "gl/brush": "黃銅 金屬 髮絲紋 凹凸 材質",
+  "gl/speck": "陶土 籌碼 斑點 凹凸 材質",
+  "gl/weave": "布紋 牌紙 編織 凹凸 材質",
+  "gl/glaze": "琺瑯 釉 深淺 材質",
+  "gl/pile": "絨毯 地毯 絨毛 凹凸 材質",
+  "gl/pile-tone": "絨毯 地毯 深淺 材質",
+  "gl/room": "反光 房間 燈 窗 倒影 環境 材質"
 }

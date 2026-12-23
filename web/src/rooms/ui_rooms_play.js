@@ -10,7 +10,7 @@ import { ENDINGS, FORBIDDEN_BOOKS, NEXT_VISITOR } from "../../../shared/core/con
 import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
 import { CATS, ROLLED, activeQuirks, asList, clampN, decoOpen, exhibitById, fill, finishMake, fromKey, isFree, maxSan, nextVisitor, num, pad, partOf, quirkName, rarityRank } from "../../../shared/core/logic.js";
-import { buyUpgrade, canFuse, limitedFxShort, cellarAdvance, cellarApply, cellarFloors, cellarResolve, currentRoom, fusionBlood, fusionChances, fusionLeft, fusionLimit, fusionPrice, fusionRarityCost, healInjured, injureDaysOf, leaveCellar, matchMix, matchRecipe, memberPower, paletteView, repairFailed, skillGrowth, startCellar, startFusion, teamPower, upgradeState } from "../../../shared/core/systems.js";
+import { buyUpgrade, canFuse, limitedFxShort, cellarAdvance, cellarApply, cellarFloors, cellarResolve, currentRoom, fusionBlood, fusionChances, fusionLeft, fusionLimit, fusionPrice, fusionRarityCost, healInjured, injureDaysOf, leaveCellar, matchMix, matchRecipe, memberPower, pairIdOf, paletteView, repairFailed, skillGrowth, startCellar, startFusion, teamPower, upgradeState } from "../../../shared/core/systems.js";
 import { cellarFloor, hasUp, teamItems } from "../../../shared/core/logic_base.js";
 import { jobInfo, jobSkill, skillOf } from "../../../shared/core/legacy.js";
 import { FRESH_KEY, freshUnder, isFresh, markFresh } from "../../../shared/core/fresh.js";
@@ -18,6 +18,7 @@ import { RETIRE_ENDINGS, cellarDarkLoss, chooseJob, legacyOptions, retireCheck, 
 import { cleanName, renameVisitor } from "../../../shared/social/visitors.js";
 import { ADDONS, P, PANELS, SCREENS, setCellarSnd, actionTick, ask, collectionItems, costText, freshMark, freshTag, go, inspHave, itemHTML, itemTitle, limitPill, lossFlow, miniLayer, persist, persistNow, placard, placeTarget, ptNode, quirkCard, rerender, sanFlow, sanShort, sanWords, showEvents, updateStatus } from "../core/ui_core.js"; import { $, $$, UI, sndFile, btn, h, holdFor, icon, later, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip } from "../core/ui_strip.js";
 import { onescreenDrawer, roomHead } from "../core/ui_room.js";
+import { pickGrid } from "../core/ui_pickgrid.js";
 import { SOCIAL } from "../../../shared/social/gifts.js";
 import { crewPartFx } from "../../../shared/cellar/crew.js";
 
@@ -281,6 +282,16 @@ export function whereWords(src) {
 
 // ---------- 融合室（系統 J） ----------
 let fuse3d = null; // 載好的立體演出 { altar, play }（fusion/fusion_3d.js）
+const PARENT = ["爸爸", "媽媽"];
+// 挑爸媽（共用的大格子）：挑好壹隻，另壹座還空著就接著挑，兩座都有了就關掉
+function pickParent(first) {
+  let i = first;
+  const at = k => (UI.fusion[k] ? fusionItemUI(UI.fusion[k].key) : null), other = () => at(1 - i);
+  const why = it => { const o = other(); if (!o) return ""; if (o.key === it.key && (P.pepes[it.key].n || 1) < 2) return "已經放了"; return !isFree(P) && P.day.pairs[pairIdOf(o, it)] ? "今天融過了" : ""; };
+  pickGrid({ title: () => "挑" + PARENT[i], lead: () => (other() ? `${PARENT[1 - i]}是「${itemTitle(other())}」` : "挑好壹隻，會接著挑另壹隻"), done: "關掉",
+    used: it => !!why(it), usedWord: why, strip: { tabs: ["pepe"], selected: it => !!UI.fusion[i] && UI.fusion[i].key === it.key },
+    onPick: it => { if (why(it)) return false; UI.fusion[i] = { key: it.key }; snd("submit"); rerender(); if (other()) return "done"; i = 1 - i; return true; } });
+}
 SCREENS.fusion = root => {
   const slots = UI.fusion || (UI.fusion = [null, null]);
   slots.forEach((s, i) => { if (s && !P.pepes[s.key]) slots[i] = null; });
@@ -289,8 +300,10 @@ SCREENS.fusion = root => {
     const it = slots[i] ? { kind: "pepe", key: slots[i].key, pick: fromKey(slots[i].key), perfect: !!(P.pepes[slots[i].key] || {}).perfect } : null;
     const el = h("div", { class: `altar-slot s${i}` + (it ? " full" : ""), "aria-label": it ? `融合台 ${i + 1}：${itemTitle(it)}` : `融合台 ${i + 1}：空的` },
       h("div", { class: "altar-frog", html: it ? itemHTML(it) : "" }),
-      h("div", { class: "altar-label" }, it ? itemTitle(it) : i === 0 ? "爸爸" : "媽媽"),
+      it ? h("div", { class: "altar-label" }, itemTitle(it)) : btn("挑" + PARENT[i], null, "primary altar-pick"),
       it ? h("button", { type: "button", class: "icon-btn ped-x", "aria-label": "拿下來", onClick: e => { e.stopPropagation(); slots[i] = null; rerender(); } }, icon("close")) : null);
+    // 按石台（空的有「挑爸爸」的鈕，放好的按了可以換）：手上沒有拿著收藏，就打開大格子。要排在 placeTarget 前面：它放好會把手上的清掉
+    el.addEventListener("click", () => { if (!UI.held && !UI.busy) pickParent(i); });
     placeTarget(el, ["pepe"], item => {
       if (item.kind !== "pepe") { note("只有佩佩能放上融合台。", "bad"); return false; }
       slots[i] = { key: item.key }; snd("submit"); later(rerender, 200); return true;
@@ -323,7 +336,7 @@ SCREENS.fusion = root => {
       !isFree(P) ? h("p", { class: "sub" }, `血統 ${blood} 點（爸媽愈稀有愈多：稀有 ${NUM.blood}、超稀有 ${NUM.blood * 2}、傳說 ${NUM.blood * 3}${mixOn ? `；調色 +${NUM.mixBlood}` : ""}）　融合要 ${price} 靈感${extra ? `（爸媽稀有，多收 ${extra}）` : ""}${traitHits(P, "fusion").map(t => `（${traitTag(t)}）`).join("")}，還要擲理智（${sanWords(rec && rec.san ? rec.san : NUM.fusionSan)}）`) : null,
       h("div", { class: "fusion-foot" }, fusionPill(),
       h("div", { class: "rv-btns" }, btn([icon("fusion"), isFree(P) ? " 融合" : ` ${costText("融合", price)}`], () => doFusion(), "primary big", { disabled: !can.ok }), isFree(P) ? null : inspHave(price), can.ok ? null : h("p", { class: "warn-line" }, can.reason))));
-  } else info.append(placard([FUSION_TEXT.empty, "點下面的佩佩，或拖到融合台上。同一隻有兩隻以上，也可以自己跟自己融合。"]), fusionPill());
+  } else info.append(placard([FUSION_TEXT.empty, "按石台上的「挑爸爸」「挑媽媽」，或把下面的佩佩拖上去。同壹隻有兩隻以上，也可以自己跟自己融合。"]), fusionPill());
   // 調色盤收起來（壹個畫面看得完，docs/規劃/介面/介面整合規劃.md 第六步）：點開才有
   info.append(h("details", { class: "onescreen-card fusion-palette" }, h("summary", null, h("b", null, "調色盤"), h("span", { class: "fusion-pal-open" }, "點開看顏色怎麼調 ▾"), h("span", { class: "fusion-pal-close" }, "收起來 ▴")), palettePane()));
   const strip = collectionStrip({ tabs: ["pepe"], title: "你的收藏", hint: "點一隻放上融合台", drag: true, stats: true,

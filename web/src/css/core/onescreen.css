@@ -516,6 +516,7 @@ body.reduce-motion .fusion-onescreen .altar::after { animation: none; }
 .fusion-onescreen .altar-slot.full::before, .fusion-onescreen .altar-slot.fx-drop-hover::before, body.holding .fusion-onescreen .altar-slot::before { background-image: url(/ui_skin/ui2-pedestal-lit.webp); }
 .fusion-onescreen .altar-frog { width: 72%; margin: 0 auto 8%; }
 .fusion-onescreen .altar-slot:not(.full) .altar-frog { width: 50%; margin: 6% auto 12%; border-color: rgba(238, 215, 156, .35); }
+.fusion-onescreen .altar-pick { position: relative; z-index: 1; min-width: 112px; min-height: 44px; margin-top: 2px; padding: 0 12px; font-size: var(--type-body); letter-spacing: .08em; white-space: nowrap; } .fusion-onescreen .altar-slot { cursor: pointer; }
 .fusion-onescreen .altar-label { margin-top: 2px; padding: 2px 8px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(20, 12, 8, .72); color: var(--paper, #F3E6C4); font-size: var(--type-small, .75rem); }
 /* 右欄：說明、機率表、按鈕都在自己裡面捲 */
 .fusion-onescreen .fusion-side { display: block; overflow-y: auto; scrollbar-width: thin; padding-right: 2px; }

@@ -4,6 +4,7 @@
 //    每樣東西放哪裡都照網頁元件的位置換算到桌面上（at），所以版面、畫面大小改了，這裡不用跟著改。
 //    tableDrawn(桌子, 跳過)：桌子每次重畫完叫壹次，比對多了哪張牌、哪張掀開；桌子不在就給 null，整個收掉
 //    tableChip(從, 到, 第幾色, 晚幾秒)：壹枚籌碼飛過去；tableWin(從, 到, 大獎)：贏了，籌碼噴出來再收進下注圈
+//    tableWarm()：進館以後先把畫法編好、圖傳好（fx/gl_warm.js 叫），打開牌桌那壹下才不會等
 //  材質從材料庫拿（fx/gl_mats.js），籌碼從 casino_chip_3d.js。要動才畫，停著不耗電。只能用 import() 載入；由 ui_casino_felt.js 的 flyCards 叫。只管演，不算規則。
 // ================================================================
 import { AmbientLight, BackSide, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, FrontSide, Group, InstancedMesh, Mesh, MeshLambertMaterial, Object3D, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene, Shape, ShapeGeometry, SphereGeometry, SpotLight, TubeGeometry, Vector3 } from "three";
@@ -45,10 +46,21 @@ const boxOf = el => { const a = T.canvas.getBoundingClientRect(), k = a.width ? 
 const spotOf = (el, z = 0) => { const b = boxOf(el); return at(b.cx, b.cy, z); };
 
 // ---------- 開場、收場 ----------
+function rig() { // 燈和反光。先準備（tableWarm）也用這壹份：燈不壹樣，編好的畫法就用不到
+  const scene = new Scene(), cam = new PerspectiveCamera(30, 1, 10, 4000), lamp = new SpotLight("#fff0cf", 2.9, 0, 0.6, 0.9, 0);
+  lamp.castShadow = true; lamp.shadow.mapSize.setScalar(innerWidth < 760 ? 1024 : 2048); lamp.shadow.bias = -0.0012; lamp.shadow.normalBias = 0.6; scene.add(new AmbientLight("#ffe6c4", 0.8), lamp, lamp.target); scene.environment = roomLight(); scene.environmentIntensity = 0.55; return { scene, cam, lamp };
+}
+let kept = null; // 先準備好的那壹組，留著不收：收掉的話顯示卡裡編好的畫法、傳好的圖也會跟著收
+export async function* tableWarm() {
+  if (kept || T) return; const st = glTable(), { scene, cam, lamp } = rig(), flat = new PlaneGeometry(10, 10), paper = side => mat("linen", { map: backTex(), side, alphaTest: 0.5 }), many = m => { const x = new InstancedMesh(flat, m, 1); x.setMatrixAt(0, new Object3D().matrix); return x; }, one = m => new Mesh(flat, m), chip = chipSet(); kept = scene; yield;
+  cam.position.set(0, 0, 100); cam.lookAt(0, 0, 0); lamp.position.set(0, 0, 90);
+  // 桌上有的每壹種畫法各壹個；加了新的畫法要在這裡加（tools/dev/perf_gl.cjs 看打開時「編畫法」有沒有變多）
+  for (const make of [() => one(mat("suits")), () => one(mat("leather")), () => one(mat("wood")), () => one(mat("velvet")), () => one(mat("brass")), () => many(mat("brass")), () => many(mat("linen")), () => one(mat("enamel")), () => one(mat("dark")), () => new Mesh(chip.disc, chip.mats(0)), () => new InstancedMesh(chip.disc, chip.mats(0), 1), () => one(paper(FrontSide)), () => one(paper(BackSide)), () => one(new MeshLambertMaterial({ map: slotTex(), transparent: true, depthWrite: false })), () => glow(flat, null, "#ffd768"), () => sparks(1).mesh]) {
+    const m = make(); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; yield; if (T) return; await st.ren.compileAsync(m, cam, scene); yield; if (T) return; scene.children.forEach(x => { if (x.isMesh) x.visible = false; }); scene.add(m); st.ren.clear(); st.ren.render(scene, cam); yield;
+  }
+}
 function open() {
-  const st = glTable(), scene = new Scene(), cam = new PerspectiveCamera(30, 1, 10, 4000), lamp = new SpotLight("#fff0cf", 2.9, 0, 0.6, 0.9, 0);
-  lamp.castShadow = true; lamp.shadow.mapSize.setScalar(innerWidth < 760 ? 1024 : 2048); lamp.shadow.bias = -0.0012; lamp.shadow.normalBias = 0.6; scene.add(new AmbientLight("#ffe6c4", 0.8), lamp, lamp.target); scene.environment = roomLight(st.ren); scene.environmentIntensity = 0.55;
-  const me = { st, canvas: st.canvas, scene, cam, lamp, W: 0, H: 0, D: 1, key: "", root: null, cards: new Map(), names: null, pile: [], landing: 0, busy: new Set(), look: [0, 0], aim: [0, 0], gliding: false, chip: chipSet() };
+  const st = glTable(), { scene, cam, lamp } = rig(), me = { st, canvas: st.canvas, scene, cam, lamp, W: 0, H: 0, D: 1, key: "", root: null, cards: new Map(), names: null, pile: [], landing: 0, busy: new Set(), look: [0, 0], aim: [0, 0], gliding: false, chip: chipSet() };
   for (const k of ["fixed", "props", "deck", "chips"]) scene.add(me[k] = new Group()); // fixed：桌子本身；props：圈、籌碼堆、發牌盒（每次重畫重放）；deck：牌；chips：在飛的籌碼
   me.view = { draw(ren) { const [ax, ay] = me.look, t = TILT + ay, d = me.D; cam.position.set(Math.sin(ax) * d * Math.cos(t), -Math.sin(t) * d, Math.cos(t) * Math.cos(ax) * d); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); ren.render(scene, cam); } };
   me.watch = new ResizeObserver(() => { if (T === me && me.root && me.root.isConnected && (me.root.clientWidth !== me.W || me.root.clientHeight !== me.H)) { settle(); lay(); paint(); } });
@@ -56,7 +68,7 @@ function open() {
   return me;
 }
 function close() {
-  if (!T) return; const me = T; T = null; me.watch.disconnect(); me.pileWatch.disconnect(); me.st.stopJobs(); if (me.st.view === me.view) me.st.view = null; me.canvas.remove(); if (me.root) me.root.classList.remove("gl");
+  if (!T) return; const me = T; T = null; me.watch.disconnect(); me.pileWatch.disconnect(); me.st.stopJobs(); if (me.st.view === me.view) me.st.view = null; me.canvas.remove(); if (me.root) me.root.classList.remove("gl", "gl-wait");
   freeAll(me.scene); me.chip.free();
 }
 const paint = () => { T.st.ren.clear(); T.view.draw(T.st.ren); }; // 馬上畫（畫布換到新的桌子上，等下壹格才畫會閃壹下）
@@ -220,6 +232,6 @@ export function tableDrawn(root, skip) {
   if (!root || !root.isConnected) { close(); return; }
   if (root.clientWidth < 40) return; if (!T) T = open();
   const quick = skip || document.hidden; if (quick) settle();
-  if (T.root !== root) { T.root = root; root.classList.add("gl"); root.prepend(T.canvas); T.watch.disconnect(); T.watch.observe(root); T.pileWatch.disconnect(); const p = root.querySelector(".blackjack-pile"); if (p) T.pileWatch.observe(p, { childList: true }); listen(root); }
+  T.canvas.classList.toggle("fresh", !T.root); if (T.root !== root) { T.root = root; root.classList.add("gl"); root.classList.remove("gl-wait"); root.prepend(T.canvas); T.watch.disconnect(); T.watch.observe(root); T.pileWatch.disconnect(); const p = root.querySelector(".blackjack-pile"); if (p) T.pileWatch.observe(p, { childList: true }); listen(root); }
   T.st.view = T.view; T.st.onLost = close; lay(); putCards(quick); mark(); paint(); T.st.kick();
 }
