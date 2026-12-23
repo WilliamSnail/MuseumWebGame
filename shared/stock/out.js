@@ -313,7 +313,7 @@ export function casStockSetDiv(house, doc) {
   }
   const cut = H.day ? stAddDays(H.day, -NUM.casino.stock.div.keep) : "0000-00-00";
   H.div.ev = Object.values(old).filter(e => e.ex >= cut).sort((a, b) => (a.ex < b.ex ? -1 : a.ex > b.ex ? 1 : a.key < b.key ? -1 : 1));
-  if (doc && +doc.at > 0) H.div.at = Math.max(+H.div.at || 0, +doc.at); // 伺服器哪時候抓的（lev.js 的 casLevExWait 要知道平倉以後抓過沒有）
+  if (doc && +doc.at > 0 && +doc.at >= (+H.div.at || 0)) { H.div.at = +doc.at; H.div.failed = Array.isArray(doc.failed) ? doc.failed.slice() : []; } // 伺服器哪時候抓的（lev.js 的 casLevExWait 要知道平倉以後抓過沒有）
   return H.div.ev.length;
 }
 // 這支股票的真實股利換成遊戲價：台股 ×1（NUM.casino.stock.peg.tw）、美股照今天的匯率；小數兩位

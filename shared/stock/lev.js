@@ -55,14 +55,15 @@ const lqBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 const lqN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
 const lqDay = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const lqT = t => t != null && Number.isFinite(+t);
-const LQ_XL_MAX = 200, LQ_XL_DAYS = 40;
+const LQ_XL_MAX = 200, LQ_XL_DAYS = 40; // 平掉的單記幾筆、記幾天（除權息事件抓最近一個月，functions/stock/div.js）
 // 留倉單平掉時，股價比前一個交易日最後的價跌超過 LQ_JUMP %：可能是分割消息還沒到。台股一天最多跌 10%，1 拆 1.25 會掉 20%，平常的漲跌碰不到。
-//  帶單基金的帳戶這樣平過：申購、贖回、跟單轉基金等伺服器下次抓到除權息資料（每小時一次），最久 LQ_WAIT_MS（翊文 12-23「大跳動才等」）
+//  帶單基金的帳戶這樣平過：申購、贖回、跟單轉基金、經理人撥錢進去，等伺服器抓到那支股票的除權息資料（每小時一次），最久 LQ_WAIT_MS（翊文 12-23「大跳動才等」）
 const LQ_JUMP = 15, LQ_WAIT_MS = 65 * 60 * 1000;
 export function casLevExWait(S, house, t) {
-  const at = S && +S.exWait;
-  return at > 0 && lqT(t) && +t < at + LQ_WAIT_MS && !(+casStockHouseFix(house).div.at > at);
-} // 平掉的單記幾筆、記幾天（除權息事件抓最近一個月，functions/stock/div.js）
+  if (!S || !lqBox(S.exW) || !lqT(t)) return false;
+  const H = casStockHouseFix(house).div, failed = Array.isArray(H.failed) ? H.failed : [];
+  return Object.entries(S.exW).some(([id, at]) => +at > 0 && +t < +at + LQ_WAIT_MS && !(+H.at > +at && !failed.includes(id)));
+}
 const lqAdd = (s, n) => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 const lqC = () => NUM.casino.stockLev;
 // 費用照這支的市場（決定 0136）：手續費 casStockFeePct；利息、借券費、當沖稅看 stockLev.byMk，沒寫（館內股、集團股）用預設
@@ -423,7 +424,7 @@ export function lqGapLoan(w, house, S, pos, n, day, t) {
   if (!Array.isArray(w.loan.list)) w.loan.list = [];
   const LC = NUM.casino.loan, GB = gbSplitOn(house), x = { id: (w.loan.seq = lqN(w.loan.seq) + 1), amt: n, owe: Math.ceil(n * (100 + LC.interestPct) / 100), day, due: lqAdd(day, LC.days), at: lqT(t) ? +t : null, gap: 1 };
   if (GB) x.g = 1;
-  x.tag = day + "|" + pos.no + "|" + x.id; // 除權息晚到要找得回這筆（跟單小錢包結束會併到本人名下、換編號，所以不能只認 id）
+  x.tag = [w.tagK || "", day, pos.id, pos.no, x.id, lqT(t) ? +t : 0].join("|"); // 除權息晚到要找得回這筆（跟單小錢包結束會併到本人名下、換編號，所以不能只認 id）
   w.loan.list.push(x);
   w.chips += n;
   if (GB) gbLend(house, n); else { casHouseMove(house, "loan", -n); house.loansOut = lqN(house.loansOut) + n; }
@@ -432,13 +433,39 @@ export function lqGapLoan(w, house, S, pos, n, day, t) {
   S.notes.push(casFill(CAS_STOCK_LEV.gapLoan, { name: lqName(pos.id), n: casNum(n), due: x.due.slice(5).split("-").join("/"), owe: casNum(x.owe) }));
   return x.tag;
 }
-// 消息沒到就平掉、記了跳空借款的單，晚到的補付先抵那筆借款的本金，手續費照剩下的本金算。已經還掉的不追。回傳抵掉多少籌碼
-function lqLoanOff(w, house, tag, most) {
+// 把借款的本金減掉最多 most（手續費照剩下的本金算）。分期的借款讀錢包時照期表加總（casLoanFix），所以要一期一期扣。回傳減了多少本金
+function lqLoanCut(w, tag, most) {
   const x = tag && lqBox(w.loan) && Array.isArray(w.loan.list) ? w.loan.list.find(y => y.tag === tag) : null, off = x ? Math.min(x.amt, Math.max(0, Math.floor(most))) : 0;
   if (!off) return 0;
-  const left = x.amt - off;
-  x.owe = left ? Math.ceil(x.owe * left / x.amt) : 0; x.amt = left;
-  if (!left) w.loan.list = w.loan.list.filter(y => y !== x);
+  const cut = (s, p) => { const left = s.amt - p; s.owe = left ? left + Math.ceil(Math.max(0, s.owe - s.amt) * left / s.amt) : 0; s.amt = left; };
+  if (off >= x.amt) x.owe = x.amt = 0;
+  else if (Array.isArray(x.plan) && x.plan.length) {
+    const parts = x.plan.map(s => Math.floor(off * s.amt / x.amt)); // 每期照本金比例扣（只扣第一期的話，後面幾期的分期手續費還是照原本的本金算）
+    let rest = off - parts.reduce((a, p) => a + p, 0);
+    x.plan.forEach((s, i) => { const more = Math.min(rest, s.amt - parts[i]); parts[i] += more; rest -= more; if (parts[i] > 0) cut(s, parts[i]); });
+    x.plan = x.plan.filter(s => s.owe > 0);
+    x.owe = x.plan.reduce((a, s) => a + s.owe, 0); x.amt = x.plan.reduce((a, s) => a + s.amt, 0); if (x.plan.length) x.due = x.plan[0].due;
+  } else cut(x, off);
+  if (!x.owe) w.loan.list = w.loan.list.filter(y => y !== x);
+  return off;
+}
+// 小錢包的借款記完就搬到本人名下（copy.js 的 cyMoveLoans），補付的錢卻在小錢包：小錢包這邊找不到的先記在 S.off，搬借款的時候一起抵
+export function casLevLoanOffPend(owner, sub, house) {
+  const S = sub && sub.lev, list = S && Array.isArray(S.off) ? S.off : [];
+  for (const e of list) {
+    const x = e && lqBox(owner.loan) && Array.isArray(owner.loan.list) ? owner.loan.list.find(y => y.tag === e.tag) : null;
+    if (!x) continue;
+    const g = x.g, off = lqLoanCut(owner, e.tag, Math.min(e.n, Math.max(0, sub.chips)));
+    if (!off) continue;
+    sub.chips -= off;
+    if (g && gbSplitOn(house)) gbCollect(house, off, off); else { casHouseMove(house, "loanBack", off); house.loansOut = Math.max(0, lqN(house.loansOut) - off); }
+  }
+  if (S) delete S.off;
+}
+// 消息沒到就平掉、記了跳空借款的單，晚到的補付先抵那筆借款的本金，手續費照剩下的本金算。已經還掉的不追。回傳抵掉多少籌碼
+function lqLoanOff(w, house, tag, most) {
+  const x = tag && lqBox(w.loan) && Array.isArray(w.loan.list) ? w.loan.list.find(y => y.tag === tag) : null, off = lqLoanCut(w, tag, most); // x 可能整筆抵光、從清單拿掉，先拿著
+  if (!off) return 0;
   w.chips -= off;
   if (x.g && gbSplitOn(house)) gbCollect(house, off, off); else { casHouseMove(house, "loanBack", off); house.loansOut = Math.max(0, lqN(house.loansOut) - off); }
   return off;
@@ -661,7 +688,7 @@ function lqDivAdj(house, pos, roll) {
 //  before 這筆之前當天的淨賺（籌碼）、cap 當時的上限、g 從跟單小錢包併回來的（自己一串，跟本人的上限分開算）
 const lqMayEx = r => r.k !== "o" && !!r.h && (r.mk === "tw" || r.mk === "us") && r.end > r.day;
 const lqDayHit = (S, end) => Array.isArray(S.xl) && S.xl.some(x => !x.g && x.end === end && lqMayEx(x));
-const lqSize = r => (r.k === "o" ? Math.abs(r.raw) : r.entry * r.qty * (r.cur === "USD" ? r.fx : r.cv > 0 ? r.cv : 1)); // 照籌碼比大小
+const lqSize = r => (r.k === "o" ? Math.abs(r.raw) * (r.cur === "USD" ? r.fx / 100 : 1) : r.entry * r.qty * (r.cur === "USD" ? r.fx : r.cv > 0 ? r.cv : 1)); // 照籌碼比大小
 function lqTrim(list) { // 超過筆數：先丟套不到事件的，再丟金額最小的（丟最舊的話，開平一堆小單就能把大單擠掉）
   const key = r => (lqMayEx(r) ? 1e18 : 0) + lqSize(r);
   for (const o of [false, true]) // 部位的紀錄和同一天的其他單（k "o"）各算各的，不互相擠
@@ -677,7 +704,7 @@ export function casLevNote(S, end, o) {
   S.xl.push(Object.assign({ k: "o", end }, o)); lqTrim(S.xl);
 }
 function lqKeep(S, pos, o, t) {
-  if (pos.hold && (pos.mk === "tw" || pos.mk === "us") && o.end > pos.day && pos.pc > 0 && o.px <= pos.pc * (100 - LQ_JUMP) / 100 && lqT(t)) S.exWait = Math.max(+S.exWait || 0, +t);
+  if (pos.hold && (pos.mk === "tw" || pos.mk === "us") && o.end > pos.day && pos.pc > 0 && o.px <= pos.pc * (100 - LQ_JUMP) / 100 && lqT(t)) { if (!lqBox(S.exW)) S.exW = {}; S.exW[pos.id] = Math.max(+S.exW[pos.id] || 0, +t); }
   const r = Object.assign({ no: pos.no, id: pos.id, mk: pos.mk, side: pos.side, qty: pos.qty, entry: pos.entry, cv: pos.cv, cur: pos.cur, fx: pos.fx, day: pos.day, h: !!pos.hold, margin: pos.margin, xs: (pos.xs || []).slice() }, o);
   if (!lqMayEx(r)) return casLevNote(S, r.end, Object.assign({ id: r.id, side: r.side, before: r.before, cap: r.cap }, o.other));
   delete r.other;
@@ -732,9 +759,13 @@ function lqLate(w, house, S, day, t) {
     }
   }
 }
+function lqOffLater(w, S, r, n) {
+  if (!w.tagK || !r.loan || (lqBox(w.loan) && Array.isArray(w.loan.list) && w.loan.list.some(y => y.tag === r.loan))) return;
+  S.off = (Array.isArray(S.off) ? S.off : []).concat({ tag: r.loan, n }).slice(-20);
+}
 // delta：賺賠的差（正的給他）；more：手續費和稅的差（正的再收）。收不到的記借款
 function lqLateTwd(w, house, S, r, delta, more, day, t) {
-  if (delta > 0) { if (r.src) { casHouseMove(house, r.src, -delta); w.chips += delta; } else casWorldOut(w, house, "stockLevWin", delta, NUM.casino.world); lqLoanOff(w, house, r.loan, Math.min(delta, w.chips)); }
+  if (delta > 0) { if (r.src) { casHouseMove(house, r.src, -delta); w.chips += delta; } else casWorldOut(w, house, "stockLevWin", delta, NUM.casino.world); lqLoanOff(w, house, r.loan, Math.min(delta, w.chips)); lqOffLater(w, S, r, delta); }
   if (more < 0) { w.chips -= more; house.budget += more; }
   const lose = Math.max(0, -delta), fee = Math.max(0, more), a = Math.min(lose, Math.max(0, w.chips));
   if (a > 0) { if (r.src) { casHouseMove(house, r.src, a); w.chips -= a; } else casWorldIn(w, house, "stockLevLoss", a); }
@@ -750,6 +781,7 @@ function lqLateUsd(w, house, S, r, delta, more, day, t) {
     const x = r.loan && lqBox(w.loan) && Array.isArray(w.loan.list) ? w.loan.list.find(y => y.tag === r.loan) : null;
     let cents = delta;
     if (x) { const off = Math.min(x.amt, Math.floor(delta * rate / 100)); if (off > 0) { casWorldOut(w, house, "stockLevWin", off, NUM.casino.world); lqLoanOff(w, house, r.loan, off); cents -= Math.min(delta, Math.ceil(off * 100 / rate)); } }
+    else if (r.loan && w.tagK) { const off = Math.floor(delta * rate / 100); if (off > 0) { casWorldOut(w, house, "stockLevWin", off, NUM.casino.world); lqOffLater(w, S, r, off); cents -= Math.min(delta, Math.ceil(off * 100 / rate)); } }
     if (cents > 0) fxaGet(w, house, "USD", cents, "levWin", fxaChips(cents, rate));
   }
   if (more < 0) { const c = fxaChips(-more, rate); w.chips += c; house.budget -= c; }
