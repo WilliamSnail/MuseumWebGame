@@ -209,7 +209,7 @@ function draw() {
   const on = tabs.querySelector('.nb-tab.on'); if (on && window.innerWidth <= 760) { const l = on.offsetLeft - 8; if (tabs.scrollLeft > l || tabs.scrollLeft + tabs.clientWidth < on.offsetLeft + on.offsetWidth) tabs.scrollLeft = l; } // 手機頁籤壹排橫向滑：選中的捲到看得到（11-20）
   const sb = box.querySelector(".cas-say"); if (sb) sb.scrollTop = sb.scrollHeight; // 荷官最新的話在最下面
   if (S.anchor) { const a = S.anchor; S.anchor = null; jump(a, false); } // 從舊的 tab 參數進來：捲到那壹塊
-  flyCards(box.querySelector(".blackjack, .bj-table"), S.skip);
+  flyCards(box.querySelector(".blackjack, .seats, .bj-table"), S.skip);
 }
 const sec = (title, ...kids) => h("section", { class: "cas-sec" }, title ? h("h3", null, title) : null, ...kids);
 // 跟 Yuga Bot 借（決定 0064：平常就看得到，每筆有利息、幾天內要還）。規則在 shared/casino/wallet.js 的 casBorrow、casRepay，伺服器 act borrow、repay。
