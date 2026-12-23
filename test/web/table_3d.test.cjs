@@ -19,8 +19,8 @@ class El {
 }
 const page = new El("body", "", [0, 0, 900, 480]);
 // ---------- 假的顯示卡：時間自己往前推 ----------
-let jobs = [], scene = null;
-const stage = { canvas: new El("canvas", "gl-table", [0, 0, 900, 480]), ren: { clear() {}, render: s => { scene = s; } }, view: null, w: 0, h: 0, size(w, h) { stage.w = w; stage.h = h; }, kick() {}, wake() {}, live() {}, stopJobs() { jobs = []; }, run: (sec, fn) => ({ then(done) { jobs.push({ sec, fn, done, t: 0 }); return { then() {} }; } }) };
+let jobs = [], scene = null; // stage.seen：最後壹次畫的時候，還有幾枚籌碼在飛
+const stage = { canvas: new El("canvas", "gl-table", [0, 0, 900, 480]), ren: { clear() {}, render: s => { scene = s; } }, view: null, w: 0, h: 0, size(w, h) { stage.w = w; stage.h = h; }, kick() { stage.seen = scene ? flying() : 0; }, wake() {}, live() {}, stopJobs() { jobs = []; }, run: (sec, fn) => ({ then(done) { jobs.push({ sec, fn, done, t: 0 }); return { then() {} }; } }) };
 const pass = sec => { for (let left = sec; left > 0; left -= 0.05) for (const j of [...jobs]) { if (!jobs.includes(j)) continue; j.t = Math.min(1, j.t + 0.05 / j.sec); j.fn(j.t, j.t); if (j.t >= 1) { jobs = jobs.filter(x => x !== j); j.done(); } } };
 Object.assign(globalThis, { innerWidth: 1366, fakeStage: () => stage, getComputedStyle: () => ({ fontFamily: "serif", getPropertyValue: () => "70" }), document: { hidden: false, createElement: t => new El(t, "", [0, 0, 1, 1]), addEventListener() {} }, ResizeObserver: class { observe() {} disconnect() {} }, MutationObserver: class { constructor(fn) { globalThis.changed = fn; } observe() {} disconnect() {} } });
 registerHooks({ load(url, ctx, next) { const r = next(url, ctx); return url.endsWith("/fx/gl_stage.js") ? { ...r, source: String(r.source).replace('newStage("table")', "globalThis.fakeStage()") } : r; } });
@@ -40,7 +40,7 @@ const many = g => g.children.reduce((n, m) => n + m.count, 0), heapsNow = () => 
 test("有人離桌：他的牌和手邊的籌碼都收走，下的注進底池", async () => {
   await fresh(); V.tableDrawn(table([seat("me", { cards: ["♠A", "♦A"] }), seat("u1", { bet: [0, 0] }), seat("u2", { bet: [1] })], { pot: "0:3" })); assert.strictEqual(cards(), 6);
   V.tableDrawn(table([seat("me", { cards: ["♠A", "♦A"] }), seat("u2", { bet: [1] })], { pot: "0:5" })); assert.ok(flying() >= 7, "他的 5 枚加下的 2 枚要動起來"); pass(3);
-  assert.strictEqual(cards(), 4, "他的兩張牌要收掉"); assert.strictEqual(flying(), 0, "飛完要收乾淨"); assert.strictEqual(jobs.length, 0, "停著不能還在畫");
+  assert.strictEqual(cards(), 4, "他的兩張牌要收掉"); assert.strictEqual(flying(), 0, "飛完要收乾淨"); assert.strictEqual(stage.seen, 0, "收掉以後要再畫壹次，不然畫面停在還沒收的那壹格（12-23 離桌的籌碼壹直留在桌上）"); assert.strictEqual(jobs.length, 0, "停著不能還在畫");
 });
 test("重畫的時候桌子不重做：大小沒變就留著，外框換新的也壹樣", async () => {
   await fresh(); const all = () => [seat("me", { cards: ["♠A", "♦A"] }), seat("u1")]; V.tableDrawn(table(all())); const cloth = fixed().children[0]; assert.ok(cloth);
@@ -63,6 +63,7 @@ test("收底池：換輪才收，收到之前底池不先變多；贏家收走�
 });
 test("跳過、切到別的分頁：直接放好，不演", async () => {
   await fresh(); V.tableDrawn(table([seat("me", { bet: [0] }), seat("u1", { bet: [0] })], { round: "1.0", pot: "0:3" })); V.tableDrawn(table([seat("me"), seat("u1")], { round: "1.1", pot: "0:5" }), true); assert.strictEqual(flying(), 0); assert.ok(heapsNow().includes(5)); assert.strictEqual(jobs.length, 0);
+  V.tableDrawn(table([seat("me", { bet: [0] }), seat("u1", { bet: [0] })], { round: "1.1", pot: "0:5" })); assert.strictEqual(flying(), 2); assert.strictEqual(stage.canvas.dataset.fly, "2"); V.tableDrawn(table([seat("me", { bet: [0] }), seat("u1", { bet: [0] })], { round: "1.1", pot: "0:5" }), true); assert.strictEqual(flying(), 0, "演到壹半跳過：馬上放好"); assert.strictEqual(stage.canvas.dataset.fly, "0");
 });
 test("收底池的時候桌子大小剛好變了（手機網址列收起來）：直接放好，不會卡住", async () => {
   await fresh(); V.tableDrawn(table([seat("me", { bet: [0] }), seat("u1", { bet: [0] })], { round: "1.0", pot: "0:3" })); const t = table([seat("me"), seat("u1")], { round: "1.1", pot: "0:5" }); t.box = [0, 0, 900, 540]; V.tableDrawn(t); assert.strictEqual(flying(), 0); assert.ok(heapsNow().includes(5)); assert.strictEqual(cards(), 4);

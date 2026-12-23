@@ -72,7 +72,7 @@ const paint = () => { T.st.ren.clear(); T.view.draw(T.st.ren); }; // 馬上畫�
 const mark = () => { T.canvas.dataset.fly = String(T.busy.size); T.canvas.dataset.cards = String([...T.cards.values()].reduce((n, l) => n + l.length, 0)); }; // 檢查用：還有幾樣在動、桌上幾張牌
 // 演壹段：fn(t 0～1)；收掉、跳過的時候 stop。done：落地
 function play(sec, wait, fn, done) {
-  const me = T, j = { dead: false, finish() { if (j.dead) return; j.dead = true; me.busy.delete(j); if (T === me) { done(); mark(); } } }; me.busy.add(j); mark();
+  const me = T, j = { dead: false, finish() { if (j.dead) return; j.dead = true; me.busy.delete(j); if (T === me) { done(); mark(); me.st.kick(); } } }; me.busy.add(j); mark(); // kick：落地才收的東西，要再畫壹次才會真的不見
   me.st.run(sec + wait, (_, k) => { if (j.dead || T !== me) return; const s = k * (sec + wait) - wait; if (s >= 0) fn(Math.min(1, s / sec)); }, linear).then(() => j.finish()); return j;
 }
 const settle = () => [...T.busy].forEach(j => j.finish()); // 全部馬上演完
@@ -240,13 +240,15 @@ const TOSS = 0.42, COLLECT = 0.5;
 function toss(list, a, b, wait, { begin, end, gone } = {}) {
   const l = list.slice(0, 20), gap = Math.min(0.045, 0.36 / l.length), all = TOSS + gap * (l.length - 1), rnd = seeded(l.length + 3), ms = l.map((c, i) => { const m = stack(c, 1, a.r); m.visible = !wait; m.position.set(a.x, a.y, a.z + (i + 0.5) * a.r * THICK); T.chips.add(m); return { m, dx: (rnd() - 0.5) * b.r, dy: (rnd() - 0.5) * b.r, z: a.z + (i + 0.5) * a.r * THICK, late: (l.length - 1 - i) * gap }; });
   let on = false; const go = () => { if (!on) { on = true; if (begin) begin(); } };
-  play(all, wait, k => { go(); ms.forEach(({ m, dx, dy, z, late }) => { const t = Math.min(1, Math.max(0, (k * all - late) / TOSS)), e = smooth(t), r = (a.r + (b.r - a.r) * e) * (gone ? 1 - 0.7 * e : 1); m.visible = true; m.scale.set(r, r, r * THICK); m.position.set(a.x + (b.x + dx - a.x) * e, a.y + (b.y + dy - a.y) * e, z + (b.z + r * THICK - z) * e + hop(t) * 46); m.rotation.set(hop(t) * 0.7, hop(t) * 0.4, t * 2); }); }, () => { go(); ms.forEach(x => drop(x.m)); if (end) end(); });
+  play(all, wait, k => { go(); ms.forEach(({ m, dx, dy, z, late }) => { const t = Math.min(1, Math.max(0, (k * all - late) / TOSS)), e = smooth(t), r = (a.r + (b.r - a.r) * e) * (gone ? 1 - 0.7 * e : 1); m.visible = !(gone && t >= 1); m.scale.set(r, r, r * THICK); m.position.set(a.x + (b.x + dx - a.x) * e, a.y + (b.y + dy - a.y) * e, z + (b.z + r * THICK - z) * e + hop(t) * 46); m.rotation.set(hop(t) * 0.7, hop(t) * 0.4, t * 2); }); }, () => { go(); ms.forEach(x => drop(x.m)); if (end) end(); });
 }
 const flat = list => list.flatMap(([c, n]) => Array(n).fill(c));
 // 先把還沒到的藏好，桌子才不會先變多
 function holdChips(moves) {
   for (const x of moves) { if (x.kind === "pot") T.held.set("pot", x.before); else if (x.kind === "win") { if (!T.held.has("pot")) T.held.set("pot", x.chips); x.to.forEach(who => { const h = T.heaps.get(who); if (h) T.held.set(who, h.list); }); } else if (x.kind === "bet") T.heldBets.set(x.who, x.keep); }
 }
+// 離桌：從他的位子往外，飛出扶手
+const outOf = a => { const F = T.felt, cy = (F.top + F.front) / 2, x = a.x, y = a.y - cy, k = Math.min((F.a + 60) / Math.max(1, Math.abs(x)), ((F.top - F.front) / 2 + 60) / Math.max(1, Math.abs(y))); return { x: x * k, y: cy + y * k, z: 0, r: a.r }; };
 const letGo = key => { T.held.delete(key); freshHeap(key); };
 function moveChips(moves, old, wait) { // old：重畫前每樣東西在哪（人走了，新的桌子上就沒有他的位子）
   const spot = key => T.spots.get(key) || old.get(key), win = moves.some(x => x.kind === "win");
@@ -254,7 +256,7 @@ function moveChips(moves, old, wait) { // old：重畫前每樣東西在哪（�
     if (x.kind === "pot") { const to = spot("pot"), end = () => { if (win) { if (T.held.has("pot")) { T.held.set("pot", x.after); freshHeap("pot"); } } else letGo("pot"); }; let left = x.from.length; x.from.forEach(f => { const a = old.get("bet " + f.who), done = () => { if (--left === 0) end(); }; if (a && to) toss(f.chips, a, to, 0, { end: done }); else done(); }); }
     else if (x.kind === "win") { const a = spot("pot"), all = flat(x.chips), n = x.to.length; x.to.forEach((who, i) => { const b = spot(who), mine = all.filter((_, k) => k % n === i), begin = () => { T.held.set("pot", []); freshHeap("pot"); }, end = () => { letGo(who); if (i === n - 1) letGo("pot"); }; if (a && b && mine.length) toss(mine, a, b, wait, { begin, end }); else end(); }); }
     else if (x.kind === "bet") { const a = spot(x.who), b = spot("bet " + x.who), end = () => { T.heldBets.delete(x.who); putPile(); }; if (a && b) toss(x.chips, a, { ...b, z: x.keep * b.r * THICK }, 0, { end }); else end(); }
-    else { const a = old.get(x.key); if (a) toss(flat(x.chips), a, x.kind === "tidy" ? { ...T.from, r: a.r } : { x: a.x * 1.5, y: a.y + (a.y - (T.felt.top + T.felt.front) / 2) * 0.5, z: 0, r: a.r }, 0, { gone: true }); }
+    else { const a = old.get(x.key); if (a) toss(flat(x.chips), a, x.kind === "tidy" ? { ...T.from, r: a.r } : outOf(a), 0, { gone: true }); }
   }
 }
 const RAIN = 2.3, dummy = new Object3D();
