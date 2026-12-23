@@ -174,8 +174,8 @@ export const partyAction = onCall(async req => {
   if (act === "pick") await changeParty(pid, p => partyPick(p, me.uid, keys));
   else if (act === "ready") await changeParty(pid, p => partyReady(p, me.uid, !!ready));
   else if (act === "leave") {
+    await clearPartyOf(me.uid, pid); // 先清掉再收：離開要好幾步，這中間又開壹桌，才不會接到正在收的舊隊伍（12-24）
     await leaveParty(pid, me.uid, me.nick);
-    await clearPartyOf(me.uid, pid);
   } else throw new HttpsError("invalid-argument", "不認得的動作");
   return { ok: true };
 });

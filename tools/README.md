@@ -63,6 +63,8 @@
 | **交代人互動測試**：把熟識度改成指定級、算今天誰有臨時拜託（找剛好有拜託的帳號） | `npm run qa:giver -- --set 7 --nick 聊乙 --lv clerk=1,scale=2 --offers`；`npm run qa:giver -- --offers --uid <uid>` |
 | **瀏覽器 console 的 `window.__qa`**（只有開發版）：進房間、換帳號、叫伺服器、撥前端日期 | `await __qa.enter("銀行")`；`__qa.as("聊乙")`；`await __qa.casino({act:"giver",op:"info"})`；`__qa.date(1)`（`web/src/core/qa_hooks.js`） |
 | **德州／牌桌守恆快照**：錢包＋桌上（扣旅客）＋莊家＋已知世界＋預算＋館＋政府，每手對 `--base` 看差是不是 0 | `npm run qa:holdem -- --set 7 --pid <牌桌號碼> --base <第壹次的 total>` |
+| **兩個帳號在網頁上打完一輪德州**，每一步照一張圖（要真的顯示卡，在自己的電腦跑） | `npm run qa:holdem-web -- --set 8 --url http://localhost:5520 --size 1366x650 --out 資料夾` |
+| **德州離桌馬上再開**，桌子會不會是假的（網頁：上一列加 `--reopen`；只測伺服器用這支） | `node tools/dev/qa/qa_holdem_reopen.cjs --set 8` |
 | **跟單實測**（決定 0169）：假造今天的美股盤中價、叫一次每分鐘的跟單排程 `copyRun`、看帶單和跟單帳戶、查帳（`casBookGap`）。模擬器沒有行情也不跑排程 | `npm run qa:copy -- --set 6 market redclaw=1.2`；`run --full`；`show 帶單甲 跟單乙`；`book --save`／`book` |
 | **外匯實測**（決定 0171）：假造匯率歷史、推進下一分鐘的新價（或這分鐘抓不到）、真的去 CNBC 抓一次、看錢包裡的排隊單／掛單／部位。模擬器不跑抓價排程 | `npm run qa:fx -- --set 6 seed`；`tick USDTWD=32.6`（`--n 3`、`--gap`）；`real`；`show 甲 乙` |
 | **一整串模擬器實測寫成情境檔**：同一個行程裡叫賭場／跟單、備帳號、推匯率和美股行情、跑跟單排程、查帳（比每步一次 `npm run` 快很多）。有假時鐘 `q.clock("2026-12-07 10:00")`，換日、週末、跳空不用等；台股美股假行情 `q.market`、留倉掃描 `q.holdRun()` | `npm run qa:run -- --set 6 .claude/scratch/情境.cjs`（寫法看 `tools/dev/qa/qa_run.cjs` 開頭） |

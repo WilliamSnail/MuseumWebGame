@@ -1,5 +1,5 @@
 // ================================================================
-//  多人牌桌的座位（12-23，翊文：「跟別人開壹桌也要加進來」「德州也要改成立體的」）：同桌 21 點先用，德州接著用同壹套。
+//  多人牌桌的座位（12-23，翊文：「跟別人開壹桌也要加進來」「德州也要改成立體的」）：同桌 21 點、德州用同壹套。
 //    六個位子：top 上、lu 左上、ru 右上、ll 左下、rl 右下、me 下（永遠是自己）。21 點的 top 是莊家、ru 是發牌盒。
 //  只畫畫面，不算規則、不碰伺服器。樣式在 css/rooms/casino/seats.css（前綴 seats-）。
 //  立體的桌子照網頁元件的位置放東西，認這幾個：位子 .cas-seat（自己加 .me、莊家加 .dealer，data-uid 是誰）、牌 .cas-card、下注圈 .blackjack-ring、籌碼 .blackjack-disc、發牌盒 .blackjack-shoe。
@@ -8,10 +8,14 @@
 
 import { BASE_TOTAL, codexPick, fromKey } from "../../../../shared/core/logic.js";
 import { passPhoto } from "../../../../shared/social/pass.js";
-import { P, frogHTML } from "../../core/ui_core.js";
-import { btn, h, icon } from "../../core/ui_dom.js";
+import { NET } from "../../core/net_firebase.js";
+import { ADDONS, P, frogHTML, netRoom, setAmbOver } from "../../core/ui_core.js";
+import { UI, btn, h, icon } from "../../core/ui_dom.js";
+import { ambHeat, mountMood } from "../../fx/ui_mood.js";
+import { overlay } from "../../panels/ui_board.js";
 import { markEl } from "./casino_mark.js";
 import { keep, swapKids } from "./casino_keep.js";
+import { flyCards } from "./ui_casino_felt.js";
 
 export const hashOf = s => [...String(s)].reduce((n, c) => (n * 31 + c.codePointAt(0)) >>> 0, 7);
 // 頭像：自己是館友證那隻；別人的頭像伺服器沒有給，照他的 id 挑壹隻，同壹個人每次都壹樣
@@ -44,6 +48,20 @@ export function seatsRoom(onSkip) {
   const el = h("div", { class: "seats-room" }, table, side);
   const put = (box, list, data) => { const now = [...box.children]; swapKids(box, list.filter(Boolean).map((n, i) => keep(now[i], n, data))); };
   return { el, table, area, rail, side, put };
+}
+// 多人牌桌自己壹個框。開它會把單人賭場的框關掉（onClose 把賭場音樂拿掉），所以這裡要自己再接上賭場的音樂和房間效果（翊文 11-15：「賭桌上好像音樂沒有」）
+export function seatsFrame(title, label, onClose) {
+  const m = overlay("nb-casino nb-table", title, label, "dice", () => { NET.where(netRoom(UI.screen)); setAmbOver(null); flyCards(null); onClose(); });
+  mountMood(m.layer.querySelector(".nb-frame"), "casino", { fx: ["chips", "neon", "dealer"] });
+  setAmbOver("casino", ambHeat); NET.where("casino");
+  return m;
+}
+export const roomy = () => window.innerWidth >= 1180 && window.innerHeight >= 600; // 放得下右欄（跟 seats.css 同壹個條件）；放不下就收起來，按上面那顆才拉出來
+// 右欄的「銀行」：簡易銀行和我的帳戶（翊文 11-16：「賭場的賭桌也可以看到簡易銀行嗎，以及自己的帳戶」）。s 是那張桌子的狀態：節點留著重用，不要每次重畫都跟伺服器要壹次
+export function bankPane(s) {
+  const el = s.bankEl || (s.bankEl = h("div", { class: "seats-pane" }, ADDONS.casinoBankBox ? ADDONS.casinoBankBox() : null)), acct = ADDONS.bankAcctBox ? ADDONS.bankAcctBox(true) : null;
+  if (acct) { const now = keep(s.acct, acct); if (now !== s.acct) { if (s.acct) s.acct.replaceWith(now); else el.append(now); s.acct = now; } }
+  return el;
 }
 // 右欄（窄的畫面是從下面拉上來的壹頁）：上面兩個頁籤
 export const sideTabs = (list, cur, go, onClose) => h("div", { class: "seats-tabs", role: "tablist" }, list.map(([id, name, ic]) => h("button", { type: "button", role: "tab", class: "nb-tab" + (id === cur ? " on" : ""), "aria-selected": String(id === cur), onClick: () => go(id) }, icon(ic), " ", name)), btn("收起來", onClose, "small seats-fold"));

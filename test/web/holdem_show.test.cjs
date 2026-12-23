@@ -1,0 +1,32 @@
+// 德州攤牌的演出（web/src/rooms/casino/holdem_show.js）：牌還沒翻完，不可以看得出誰贏。
+const { test } = require("node:test"), assert = require("node:assert");
+const mod = import("../../web/src/rooms/casino/holdem_show.js");
+const seat = (uid, stack, o) => Object.assign({ uid, stack, put: 0, bet: 0, st: "idle", me: uid === "a", hole: [], say: null }, o);
+// 甲乙各放 10 萬、乙多放的已經退還；抽水 3,000。甲贏
+const over = () => ({ phase: "over", hand: 1, street: 3, board: [1, 2, 3, 4, 5], pot: 0, deadline: 9000, talk: [{ uid: "b", nick: "乙", text: "可惡" }],
+  seats: [seat("a", 281000), seat("b", 0, { say: "可惡" }), seat("c", 50000)],
+  res: { hand: 1, how: "showdown", winners: ["a"], pot: 200000, rake: 3000, net: { a: 97000, b: -100000, c: 0 }, cards: { a: [10, 11], b: [20, 21] }, names: { a: "順子", b: "高牌" }, pots: [{ amount: 200000, winners: ["a"], elig: ["a", "b"] }] } });
+test("從翻牌圈全下：還要翻第 4、5 張；翻牌前全下要翻三次", async () => { const { showSteps } = await mod; assert.deepEqual([showSteps(3), showSteps(0), showSteps(5)], [[4, 5], [3, 4, 5], []]); });
+test("只有同壹手打到攤牌才演：都蓋牌、換壹手、重新整理進來都不演", async () => {
+  const { isShowdown } = await mod, v = over(), was = { phase: "play", hand: 1 };
+  assert.equal(isShowdown(was, v), true); assert.equal(isShowdown(null, v), false); assert.equal(isShowdown({ phase: "play", hand: 0 }, v), false); assert.equal(isShowdown({ phase: "over", hand: 1 }, v), false);
+  v.res.how = "fold"; assert.equal(isShowdown(was, v), false);
+});
+test("演到壹半：籌碼是贏之前的、別人的牌蓋著、公共牌只到翻開的那張、旅客不先說話", async () => {
+  const { showView } = await mod, v = over(), x = showView(v, { board: 3, up: false, mine: [10, 11], talk: [] });
+  assert.deepEqual(x.seats.map(s => s.stack), [84000, 0, 50000]); assert.deepEqual(x.seats.map(s => s.hole), [[10, 11], [-1, -1], []]);
+  assert.deepEqual([x.board, x.street, x.pot, x.phase, x.deadline, x.talk, x.seats[1].say], [[1, 2, 3], 1, 200000, "play", null, [], null]);
+  assert.deepEqual(showView(v, { board: 4, up: true }).seats[1].hole, [20, 21]); assert.equal(v.seats[0].stack, 281000, "伺服器給的那份不能被改到");
+});
+test("主池、邊池分給不同的人：各自扣掉拿到的", async () => {
+  const { showView } = await mod, v = over(); v.res.pots = [{ amount: 150000, winners: ["b"] }, { amount: 50000, winners: ["a"] }]; v.res.rake = 4000; v.seats[0].stack = 49000; v.seats[1].stack = 147000;
+  assert.deepEqual(showView(v, { board: 5, up: true }).seats.map(s => s.stack), [0, 0, 50000]);
+});
+test("全部演完不超過結算時間的六成，看得完結果", async () => {
+  const { SHOW_MS: M } = await mod, { NUM } = await import("../../shared/core/config.js"), all = M.pot + M.cards + M.flop + M.street * 2 + M.result;
+  assert.ok(all <= NUM.casino.holdem.resultMs * .6, `${all} 毫秒`);
+});
+test("平分：每個池子都有份才算；只分到邊池、自己壹個人贏都不算", async () => {
+  const { isSplit } = await mod, r = (...w) => ({ pots: w.map(winners => ({ amount: 1, winners })) });
+  assert.equal(isSplit(r(["a", "b"]), "a"), true); assert.equal(isSplit(r(["a"]), "a"), false); assert.equal(isSplit(r(["a", "b"], ["b"]), "a"), false); assert.equal(isSplit(r(["b", "c"]), "a"), false);
+});

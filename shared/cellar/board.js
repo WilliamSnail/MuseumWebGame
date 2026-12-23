@@ -47,7 +47,7 @@ export function bdCopy(s) {
 // o：{ id, floor, map, high, lamps, things, foes: [{ id, foe, hard, x, y, name }], start, goalAt, ways, rounds, players: [{ id, name, san, skills }], crew: [{ owner, … crewUnit 的資料 }], seed }
 export function bdNew(o) {
   const B = bdB(), s = { v: 1, id: o.id || "", floor: o.floor || 1, map: o.map.slice(), high: (o.high || o.map.map(r => r.replace(/./g, "0"))).slice(), lamps: (o.lamps || []).slice(), decor: o.decor || [], round: 0, max: o.rounds || B.rounds, mode: "walk", over: null, how: null, way: null,
-    rng: (o.seed || 1) | 0, units: [], things: [], ways: o.ways || [], goalAt: o.goalAt || null, shut: {}, marks: [], players: o.players.map(p => ({ id: p.id, name: p.name || "", san: p.san, san0: p.san, skills: Object.assign({}, p.skills), done: false, bag: (p.bag || []).slice(0, B.item.carry), used: [], crib: 0 })) };
+    rng: (o.seed || 1) | 0, units: [], things: [], ways: o.ways || [], goalAt: o.goalAt || null, shut: {}, marks: [], players: o.players.map(p => ({ id: p.id, name: p.name || "", san: p.san, san0: p.san, skills: Object.assign({}, p.skills), done: false, bag: (p.bag || []).slice(0, B.item.carry), pocket: (p.pocket || []).filter(k => CELLAR_ITEMS[k]), used: [], crib: 0 })) };
   s.things = (o.things || []).map(t => Object.assign({ held: null, seen: false }, t));
   const spots = bdSpots(s, o.start, o.players.length + o.crew.length);
   o.players.forEach((p, i) => s.units.push({ id: "you" + (i ? i + 1 : ""), kind: "you", side: "us", owner: p.id, name: p.name || BD_TEXT.you, hp: B.youHp, hpMax: B.youHp, mv: B.walk, pw: 0, light: B.light, left: {}, hat: {}, x: spots[i][0], y: spots[i][1] }));
@@ -236,11 +236,17 @@ export function bdAlarm(s, ev, byUs = false) {
 // ---------- 玩家的動作 ----------
 // 鼓勁幾點：彩虹圍巾看隊裡有幾種顏色，歡笑花環看自己開不開心
 export function bdRallyN(s, u) { const h = u.hat, n = h.colors ? new Set(bdUp(s).filter(v => v.kind === "pepe").map(v => (v.look || {}).顏色)).size : h.rallyN + (u.gift === "cheer" ? h.glad || 0 : 0); return Math.min(bdB().rallyMax, n); }
+// 現在能不能換帶的道具：走進去看過場地、牠還沒動以前都可以（翊文 12-23）。pocket ＝ 出發的時候記下來、這個人今天能用的
+export const bdCanSwap = (s, who) => { const p = bdPlayer(s, who); return !!p && !p.away && s.mode === "walk" && !s.over && !s.settled && !s.roam && (p.pocket || []).length > 0 && bdFoes(s).length > 0; };
 export function bdWhy(s, who, id, a) { return bdAct(bdCopy(s), who, id, a).why || ""; }
 export function bdAct(s, who, id, a) {
   const ev = [], no = why => ({ ok: false, why, ev: [] }), W = BD_TEXT.why, u = bdGet(s, id), B = bdB(), f = a.to ? bdGet(s, a.to) : null, turn = s.mode === "turn";
   if (s.over) return no(W.over); if (!u || u.side !== "us" || u.gone) return no(W.none); if (u.owner !== who) return no(W.owner); if ((bdPlayer(s, who) || {}).away) return no(W.over); if (u.down) return no(W.down); if (s.roam && !["walk", "see", "give"].includes(a.k)) return no(W.over);
   const yes = () => { bdSettle(s, ev); return { ok: true, why: "", ev }; }, main = () => { if (turn) u.acted = true; };
+  if (a.k === "bag") { // 換帶的道具：整份換成 a.list。用掉的那幾樣還佔位置，也換不回來
+    const p = bdPlayer(s, who), list = [...new Set(Array.isArray(a.list) ? a.list : [])]; if (u.kind !== "you") return no(W.you); if (!bdCanSwap(s, who)) return no(W.locked);
+    if (list.some(k => !p.pocket.includes(k) || p.used.includes(k))) return no(W.empty); if (list.length > B.item.carry - p.used.length) return no(W.toomany); p.bag = list; ev.push({ t: "bag", id: u.id }); return yes();
+  }
   if (a.k === "walk") {
     if (turn && u.moved) return no(W.moved); if (!bdReach(s, u).some(p => p.x === a.x && p.y === a.y)) return no(W.far);
     u.x = a.x; u.y = a.y; if (turn) u.moved = true; ev.push({ t: "move", id: u.id, x: a.x, y: a.y });
@@ -349,7 +355,7 @@ export function bdOptions(s, who, id, focus = null) {
     return o;
   };
   const hold = () => { const use = one("use"); if (use.ok) return use; const give = one("give"); if (give.ok) return Object.assign(give, { tip: use.why }); const p = bdPlayer(s, who); // 手上沒有這場的東西：這壹格換成背包裡的道具
-    if (u.kind === "you" && p && p.bag.length && !s.things.some(t => t.held === u.id)) { const l = bdItems(s, who, id), hit = l.find(x => x.ok); return { k: "item", ok: !!hit, why: hit ? "" : l[0].why, n: l.length, to: null }; } return use; };
+    if (u.kind === "you" && p && p.bag.length && !s.things.some(t => t.held === u.id)) { const l = bdItems(s, who, id), hit = l.find(x => x.ok); return { k: "item", ok: !!hit, why: hit ? "" : s.mode === "turn" && u.acted ? BD_TEXT.why.used : BD_TEXT.why.later, n: l.length, to: null }; } return use; };
   return bdSlots(u).map(k => { if (k === "trait") return { k, ok: false, why: "", info: true }; if (k === "hold") return hold(); if (k === "aid") { const a = one("help"); return a.ok || !s.things.some(t => t.held === u.id) ? a : hold(); } return one(k); });
 }
 
