@@ -20,12 +20,11 @@ import { stampHow } from "../../../shared/story/core.js";
 import { storyState } from "../../../shared/story/state.js";
 import { cellarOpen, pocketName } from "../../../shared/cellar/items.js";
 import { casNum } from "../../../shared/casino/core.js";
-import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, realTodayStr, sanSpecFor } from "../../../shared/core/logic.js";
+import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, realTodayStr } from "../../../shared/core/logic.js";
 import { ART } from "../core/art.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, ptNode, rerender, sanShort, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { $$, planPortrait, UI, btn, cicon, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
+import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, rerender, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { $$, planPortrait, UI, btn, cicon, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
 import { overlay } from "./ui_board.js";
-import { exInspLine, focusExhibit } from "../rooms/ui_rooms_main.js";
 import { actDone } from "./ui_story.js";
 
 const WD = ["日", "壹", "二", "三", "四", "五", "六"];
@@ -174,7 +173,7 @@ function holidayArtRow(hol, today) {
       const seen = P && P.seen && P.seen[a.id];
       return h("figure", { class: "sg-art" + (seen ? "" : " covered") }, h("span", { class: `frame art-${a.art}`, html: seen ? ART.exhibit(a.art, { hol: a.look }) : "" }), h("figcaption", null, `《${a.title}》`));
     })),
-    on && P ? btn(["去畫廊看 ", h("span", { "aria-hidden": "true" }, "→")], () => { document.querySelectorAll(".nb-layer").forEach(l => { if (l.nbClose) l.nbClose(); else l.remove(); }); document.body.classList.remove("nb-open"); go("gallery"); }, "small sg-go-gallery") : null);
+    on && P ? btn(["去畫廊看 ", h("span", { "aria-hidden": "true" }, "→")], () => { document.querySelectorAll(".nb-layer").forEach(l => { if (l.nbClose) l.nbClose(); else l.remove(); }); document.body.classList.remove("nb-open"); go("gallery", { tab: "hol" }); }, "small sg-go-gallery") : null);
 }
 
 // ---------- 簽到卡 ----------
@@ -362,26 +361,11 @@ const holChip = hol => h("button", { type: "button", class: "ls-hol" + (hol.look
   hol.look ? h("i", { html: ART.holidayIcon(hol.look), "aria-hidden": "true" }) : null, `今天是${holName(hol)}`);
 
 // ---------- 畫廊：節日特展（只有節日那天） ----------
+// 牆和看板在 rooms/gallery/gallery_ui.js 畫，這裡只給今天是什麼節、有哪幾件
 function galleryHoliday() {
   if (!P || !P.day) return null;
-  const hol = holidayOf(P.day.date);
-  if (!hol || !hol.art.length) return null;
-  const list = hol.art.filter(ex => exhibitOpen(P, ex));
-  if (!list.length) return null;
-  return h("section", { class: "hol-gallery" + (hol.look ? " look-" + hol.look : ""), "aria-label": `節日特展：${hol.name}` },
-    h("div", { class: "hg-head" }, hol.look ? h("span", { class: "hg-ic", html: ART.holidayIcon(hol.look), "aria-hidden": "true" }) : null,
-      h("div", null, h("h2", null, `節日特展：${holName(hol)}`), h("p", null, hol.words, h("small", null, "　只有今天（台灣時間 05:00 換日）；看了壹樣有靈感，照畫廊每天的上限。")))),
-    h("div", { class: "corridor hg-row" }, list.map(ex => {
-      const spec = sanSpecFor(P, ex), unseen = !P.seen[ex.id];
-      const frame = h("div", { class: `frame art-${ex.art}` + (unseen ? " covered" : ""), html: ART.exhibit(ex.art, { hol: ex.look }) + (unseen ? '<div class="ex-cover" aria-hidden="true"><span>還沒看過</span></div>' : "") });
-      const cap = h("div", { class: "ex-cap" }, ptNode(ex.title, "ex-title"),
-        spec && !isFree(P) ? h("span", { class: "ex-san" }, `理智 ${sanShort(spec)}`) : null,
-        unseen ? h("span", { class: "ex-new" }, "沒看過") : null,
-        !isFree(P) ? exInspLine(ex) : null);
-      const item = h("button", { type: "button", class: "exhibit hol-ex", "aria-label": ex.label + (unseen ? "（還沒看過，蓋著布）" : "") }, frame, cap);
-      item.addEventListener("click", () => focusExhibit(ex));
-      return item;
-    })));
+  const hol = holidayOf(P.day.date), list = hol ? hol.art.filter(ex => exhibitOpen(P, ex)) : [];
+  return list.length ? { name: holName(hol), words: hol.words, icon: hol.look ? ART.holidayIcon(hol.look) : "", list } : null;
 }
 
 // ---------- 展廳：展台裝飾、館主名牌 ----------
@@ -408,7 +392,7 @@ function hallAddon(root, room) {
 // 大廳的總覽（ui_hub.js）要的：今天的節日牌子、趣味節日那壹小行（沒有就是 null）
 export function hubExtras() { const hol = holidayOf(realTodayStr()); return { hol: hol ? holChip(hol) : null, fun: funLine() }; }
 ADDONS.lobby = () => { const f = document.createDocumentFragment(); [lobbySignin(), funLine()].forEach(x => { if (x) f.append(x); }); return f; };
-ADDONS.gallery = galleryHoliday;
+ADDONS.galleryHoliday = galleryHoliday;
 ADDONS.hall = hallAddon;
 ADDONS.frameClass = () => { const f = P && wornDeco(P, "frame"); return f ? " lim-" + f : ""; };
 // 「今天」清單（ui_today.js）要的：今天簽了沒、壹句說明。自由模式回 null
