@@ -19,8 +19,9 @@ async function openBrowser(W, H) {
   const page = list.find(t => t.type === "page");
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise(r => ws.addEventListener("open", r, { once: true }));
-  let id = 0; const wait = new Map();
-  ws.addEventListener("message", m => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } });
+  let id = 0; const wait = new Map(), heard = [];
+  ws.addEventListener("message", m => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } else if (d.method) heard.forEach(fn => fn(d)); });
+  const on = fn => heard.push(fn); // 瀏覽器自己送來的事件（錄時間軸要用）
   const send = (method, params = {}) => new Promise(r => { id++; wait.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
   const run = async code => {
     const r = await send("Runtime.evaluate", { expression: code, awaitPromise: true, returnByValue: true });
@@ -35,7 +36,7 @@ async function openBrowser(W, H) {
   };
   const shot = async (format = "png") => Buffer.from((await send("Page.captureScreenshot", { format })).result.data, "base64");
   const close = () => { cdpClose(ws); kill(); };
-  return { send, run, shot, goto, close };
+  return { send, run, shot, goto, close, on };
 }
 
 module.exports = { openBrowser, sleep };
