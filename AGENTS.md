@@ -1,6 +1,6 @@
 # 佩佩博物館2（第 4 版）— 給 AI 的規則
 
-> 最後確認：2026-12-22（Claude：同一件事只寫一份、換掉的要標）
+> 最後確認：2026-12-23（Claude：整份開發文件對過）
 
 > 給一起開發的 AI（Claude Code、Google Antigravity）和人看。
 > **規則只寫在這一份。** `CLAUDE.md` 只是帶進這份。不要建 `GEMINI.md`、不要在 `.agent/rules/` 另外寫；要加就寫回這份。
@@ -25,7 +25,7 @@
 
 - **repo 是唯一的真相。** AI 的記憶、聊天紀錄都不算數，下一個人看不到。要留下來的事，寫進維護日誌、決定紀錄或 `docs/`。
 - 發 Discord、碰正式 Firebase 都是按 GitHub 上的流程，金鑰不經過 AI：`docs/操作/GitHub流程和金鑰.md`。
-- 誰負責什麼、怎麼傳訊息給別的 session：`docs/操作/session分工.md`。
+- 分工、傳訊息、電腦排隊：`docs/操作/session分工.md`。
 - 規劃的索引：`docs/規劃/README.md`（照系統分資料夾）。**寫劇情先讀 `docs/規劃/劇情/世界規則重塑.md`**。`docs/規劃/總規劃/5-安全分階段和要決定的.md` 第十節是還沒決定的事。
 
 ## 2. 指令
@@ -39,13 +39,14 @@ npm run dev            # http://localhost:5173（開發時自動連模擬器）
 npm test               # 全部檢查（不含模擬）
 npm run build          # 打包到 dist/，要成功
 npm run version:bump   # 換版本號（version.json）
-npm run ship|local|doc:new  # 省步驟的腳本（子代理也用）：tools/README.md。**開發原則（翊文 12-22）：能重複用的工具、模擬都留在 repo，之後接著改進**；同樣的邏輯合併成一份
+npm run tool -- 排隊    # 找現成的工具，**寫腳本前先找**；沒有才寫，留在 repo 接著改進，同樣的邏輯只留一份（沒找過會被擋）
 npm run asset -- 傘    # 找現成的圖，做圖前先找
+npm run ship|local|doc:new  # 省步驟的腳本：tools/README.md
 npm run code:check      # 程式的規矩（npm test 有包含）
 npm run ui:check、ui:reach  # 版面檢查；13 種大小真的去點（要瀏覽器）：改了畫面，上線前兩支都跑
 npm run log:index      # 在本機重產日誌索引（不進 git，不要手改）
 npm run notice -- --area 賭場 --title "標題" "第壹句"   # 加館方公告（寫成 content/notices/年-月/<id>.json，一則一檔，不要手改 shared/game/notices.js 的陣列）
-node test/sim/core/sim.cjs 1000 # 節奏的模擬；還有 core/sim_san.cjs、cellar/sim_cellar.cjs（test/sim/ 照系統分子資料夾）
+node test/sim/core/sim.cjs 1000 # 節奏模擬；其他（含地下）看 test/sim/README.md
 npm run econ:check     # 經濟自我檢查（套利條件、上限、利率順序）；改經濟數字（NUM.casino、NUM.auction）前後都要跑，紅字不准合併。帳面：node tools/check/econ_check.cjs --ledger 檔案.json（docs/操作/經濟自我檢查.md）
 npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入口：改好幾處、自動跑檢查和模擬、不過就還原（tools/dev/tune.cjs）
 ```
@@ -75,7 +76,7 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 
 **放哪裡**：
 
-- 數值 → `shared/core/config.js`（`NUM` 等）。
+- 數值 → `shared/core/config.js`（`NUM` 等；地下敵人在 `shared/cellar/board_foes.js`）。
 - 文字 → `shared/core/content.js`、`shared/core/systems_text.js`（地下收藏庫的在 `shared/cellar/board_text.js`；systems_text.js 超過 1,000 行就先拆再加）。
 - 判斷 → `shared/core/logic.js`、`shared/core/systems.js`。底層共用的在 `shared/core/logic_base.js`；shared/ 的 import 單向、不准繞圈（check_imports 擋）。
 - 演出 → `web/src/` 的畫面檔。
@@ -99,7 +100,7 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 
 - 新的頂層名字要 export（`export function`、`export const`，寫在宣告前面）。
 - 用到別的檔的名字，要在檔頭的 import 加上。打包只會擋「import 了對方沒 export 的名字」；**忘了 import** 由 `npm test` 裡的 `tools/check/check_imports.cjs` 擋（它也檢查 ui_core 有沒有 import 後面的檔）。
-- `shared/` 的 import 寫成一行；一個 export 只宣告一個名字；不要用 `export { }`、`export default`；五個檔的頂層名字不能重複（`test/load_shared.cjs` 靠這些）。
+- `shared/` 的 import 寫成一行；一個 export 只宣告一個名字；不要用 `export { }`、`export default`；所有檔的頂層名字不能重複（`test/load_shared.cjs` 靠這些）。
 - **`ui_core.js` 不准 import 比它後面的檔**（ui_rooms_main、ui_rooms_collect、ui_rooms_play、ui_curio、ui_odd、ui_board、boot、debug_boot）。需要的東西搬進 `ui_core.js`。
 - **共用狀態 `SAVE`、`P`、`IMG`、`FIT` 宣告在 `ui_core.js`，別的檔不能直接賦值**，要用 `setSave()`、`setP()`、`setImg()`、`setFit()`。改裡面的欄位（`P.insp += 2`）可以直接改。
 - 畫面檔的最外層（載入時就執行的程式）不要用別的畫面檔的東西。
@@ -137,7 +138,7 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 
 ## 5. 每次都要做的事
 
-1. **認領**：先跑 `npm run team`（誰在做什麼、會不會撞檔）；大的先說一聲。做法：`docs/操作/一起開發.md`。
+1. **認領**：先跑 `npm run team`（只看 PR；本機的看未來更新）；大的先說一聲。做法：`docs/操作/一起開發.md`。
 2. **開分支**：名字 `作者/主題`，例如 `yuga/新委託`。不要在 `main` 上改。
 3. **改**：一個 PR 只做一件事。
 4. **測試**：`npm test` 全過、`npm run build` 成功（`ship` 交給 GitHub 跑；本機不要跑整套，會卡住電腦）。改了畫面，在瀏覽器看過電腦和手機寬度；改了數值，跑模擬。新玩法、改數字要做**好不好玩審查**，結果寫進日誌（`docs/操作/好不好玩審查.md`；npm test 會擋）。

@@ -1,6 +1,6 @@
 # 找 NPC 一起下地下收藏庫：規劃和模擬（翊文 11-21，數值平衡草擬）
 
-> 只規劃，沒寫程式。模擬：`node test/sim/coop/sim_coop_npc.cjs`（NPC 專長）、`node test/sim/cellar/sim_npc_cellar.cjs`（NPC 理智和被邀請的負擔）；真人對照用 `node test/sim/coop/sim_coop.cjs`。
+> 已做（現在的畫面在 `crate_people.js`，決定 0211）；下面是當時的規劃。模擬：`node test/sim/coop/sim_coop_npc.cjs`（NPC 專長）、`node test/sim/cellar/sim_npc_cellar.cjs`（NPC 理智和被邀請的負擔）；真人對照用 `node test/sim/coop/sim_coop.cjs`。
 > 範本是決定 0080（賭場邀 NPC）：同樣的「誰邀得動、答不答應、不給額外獎勵」。
 > NPC 人選和台詞方向已經跟延伸劇情世界確認（11-21 回覆，整理在第 4 節）。
 
