@@ -8,7 +8,7 @@ const TB = (name, fn) => { const prev = later.slice(); later.push(Promise.all(pr
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL " + name + "\n    " + e.message); } };
 
 T("只有固定的動作，其他一律不做", () => {
-  assert.deepStrictEqual(ACTIONS, ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status"]);
+  assert.deepStrictEqual(ACTIONS, ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status"]);
   assert.deepStrictEqual(parseTask({ action: "stock-reroll" }), { action: "stock-reroll" }, "重算股價不用 email");
   // 工作流程的下拉選單要跟程式的清單壹樣，不然按得到的動作程式不認得（或反過來）
   const yml = require("fs").readFileSync(require("path").join(__dirname, "..", "..", ".github", "workflows", "firebase-task.yml"), "utf8");
@@ -17,6 +17,13 @@ T("只有固定的動作，其他一律不做", () => {
   for (const a of ["delete", "", "wipe", undefined]) {
     assert.throws(() => parseTask({ action: a, email: "a@b.com" }), /沒有這個動作/);
   }
+});
+T("cellar-status：只印人數和次數，不印是誰；舊的、空的存檔不算", () => {
+  const { cellarLines } = require("../../tools/fb/cellar_status.cjs"), sv = c => ({ nick: "阿福", profiles: { challenge: { vname: "小花", cellar: c } } });
+  assert.deepStrictEqual(parseTask({ action: "cellar-status" }), { action: "cellar-status" });
+  const t = cellarLines([sv({ walk: { best: 2 }, scenes: { "r-1a": { n: 3, how: "find" }, "r-2a": { n: 1, how: "push" } }, how: { lost: { find: "2026-12-22", push: "2026-12-23" } } }), sv({ walk: { best: 0 }, scenes: { "r-1a": { n: 1, how: "" } } }), sv({ best: 5 }), {}, null]).join("\n");
+  assert.ok(/走過新的地下：2 人（存檔 5 份）/.test(t) && /還沒過 B1 1 人、B2 1 人/.test(t) && /r-1a：2 人、4 次｜第一次怎麼過 還給牠 1、只是走過 1/.test(t) && /lost：推到安靜 1、還給牠 1/.test(t), t);
+  assert.ok(!/阿福|小花/.test(t), "印出名字了"); assert.deepStrictEqual(cellarLines([]), ["走過新的地下：0 人（存檔 0 份）"]);
 });
 T("email 轉小寫；格式不對就擋，錯誤訊息裡沒有 email", () => {
   assert.strictEqual(parseTask({ action: "invite", email: " Friend.A@Gmail.COM " }).email, "friend.a@gmail.com");
