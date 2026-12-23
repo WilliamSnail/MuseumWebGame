@@ -64,8 +64,8 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       await fresh("銀行");
       if (await step("股票頁籤", tap("股票"), 2500)) {
         await m("銀行·股票");
-        await step("買幾股", type(".bank-sv-n", 10), 600); if (await step("買進", tap("▲ 買進"), 1500)) { await m("銀行·買進確認"); await step("確認買", "(()=>{const b=[...document.querySelectorAll('[aria-modal=true] button, .nb-layer button, .mini-layer button')].filter(e=>e.offsetParent&&/確|買/.test(e.textContent)).pop();if(!b)return false;b.click();return true})()", 3000); }
-        await step("賣幾股", type(".bank-sv-n", 5), 600); if (await step("賣出", tap("▼ 賣出"), 1500)) { await m("銀行·賣出確認"); await B.run(tap("取消")); await B.run(tap("先不要")); await sleep(800); }
+        const shut = await B.run("[...document.querySelectorAll('.bank-stk, .bank-page, #room')].some(e=>/停盤中/.test(e.textContent))"); if (shut) console.log("　停盤中（23:30～05:00）：買進、賣出按不下去，這次不量"); if (!shut) await step("買幾股", type(".bank-sv-n", 10), 600); if (!shut && await step("買進", tap("▲ 買進"), 1500)) { await m("銀行·買進確認"); await step("確認買", "(()=>{const b=[...document.querySelectorAll('[aria-modal=true] button, .nb-layer button, .mini-layer button')].filter(e=>e.offsetParent&&/確|買/.test(e.textContent)).pop();if(!b)return false;b.click();return true})()", 3000); }
+        if (!shut) await step("賣幾股", type(".bank-sv-n", 5), 600); if (!shut && await step("賣出", tap("▼ 賣出"), 1500)) { await m("銀行·賣出確認"); await B.run(tap("取消")); await B.run(tap("先不要")); await sleep(800); }
         if (await step("掛單", tap("掛單"), 1500)) await m("銀行·掛單");
       }
       for (const t of ["存貸與館債", "外匯"]) { await fresh("銀行"); if (await step(t, tap(t), 2500)) await m("銀行·" + t); }

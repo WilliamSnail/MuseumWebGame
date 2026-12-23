@@ -35,7 +35,7 @@
 
 /* ---------- 選單裡面 ---------- */
 .nav-drawer { left: auto; right: 14px; top: calc(var(--nav-h) - 2px); width: min(340px, calc(100vw - 28px)); display: block; padding: 8px 10px 12px;
-  border: 1px solid var(--gold-lo); border-radius: 6px; max-height: calc(100vh - var(--nav-h) - 16px); overflow-y: auto;
+  border: 1px solid var(--gold-lo); border-radius: 6px; max-height: calc(100vh - var(--nav-h) - var(--status-real, var(--status-h)) - 6px); overflow-y: auto; /* 要扣掉底下的狀態列：以前只扣 16px，最下面的「設定」捲到底也在狀態列後面，按不到（12-24 回歸檢查） */
   box-shadow: 0 0 0 1px rgba(238,215,156,.16), 0 18px 40px rgba(0,0,0,.55); }
 .md-h { margin: 10px 8px 4px; font-size: .75rem; letter-spacing: .24em; color: var(--gold); font-family: var(--serif); }
 .md-group { display: flex; flex-direction: column; }
