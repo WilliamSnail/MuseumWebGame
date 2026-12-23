@@ -27,6 +27,7 @@ import "../css/rooms/mates.css"; // 大廳導覽圖上的館友名牌（11-09）
 import "../css/panels/events.css"; // 限時活動（決定 0041）
 import "../css/rooms/casino/casino.css"; // Hamachi 賭場（決定 0040）
 import "../css/rooms/casino/casino_bj.css"; // 賭場牌桌重新設計（11-21）：左邊直排遊戲欄、橢圓牌桌、圓籌碼（前綴 bj-）
+import "../css/rooms/casino/seats.css"; // 多人牌桌的座位（12-23，同桌 21 點；前綴 seats-）
 import "../css/rooms/casino/blackjack.css"; // 21 點的牌桌（12-23 整個重造，前綴 blackjack-）
 import "../css/panels/tasks.css"; // 每日任務的畫面零件（11-20）
 import "../css/rooms/casino/casino_side_phone.css"; // 手機的賭場：打開銀行、我的帳戶時蓋滿整個賭場（12-23）

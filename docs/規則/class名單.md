@@ -81,6 +81,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `pg-` | `core/pickgrid.css` | 挑收藏的大格子（pick grid，`ui_pickgrid.js`）：`pg-card` 整張、`pg-lead` 最上面那句、`pg-t` 每件底下的字、`pg-foot` |
 | `xh-` | `rooms/hall.css` | 展廳（exhibit hall，12-23 重排，`rooms/hall/`）：`xh-wall` 牆、`xh-p` 展台、`xh-shelf` 收藏櫃、`xh-card` 羊皮紙卡、`xh-sheet` 整頁的說明卡 |
 | `blackjack-` | `blackjack.css` | 單人 21 點的牌桌（12-23 重造，`ui_casino_blackjack.js`、`blackjack_table_3d.js`）：`blackjack`（整張桌子）、`blackjack-felt`／`blackjack-rail`（桌布、桌緣）、`blackjack-seat`（一個位子）、`blackjack-spot`／`blackjack-chip`（下注圈、籌碼）；`gl` 是立體的桌子載好了 |
+| `seats-` | `seats.css` | 多人牌桌的座位（12-23，`ui_casino_seats.js`；同桌 21 點，德州接著用）：`seats`（桌子，立體載好加 `gl`）、`seats-area`（桌面）、`seats-seat`＋`at-top／lu／ru／ll／rl／me`（六個位子）、`seats-plate`（木牌名牌，輪到的人換黃銅）、`seats-rail`（桌緣，高度固定）、`seats-side`（右欄：這桌、銀行，窄的時候從下面拉上來） |
 | `bj-` | `casino_bj.css` | 賭場牌桌頁籤（11-21 重新設計，`ui_casino_felt.js`）：`bj`（遊戲欄＋牌桌）、`bj-nav`／`bj-g`（切換遊戲；電腦左邊直排，手機上面一排）、`bj-table`／`bj-seat`（橢圓牌桌，德州）、`bj-chip`（圓籌碼）、`bj-amt`／`bj-acts`／`bj-how`／`bj-log` |
 | `hd-` | `casino_bj.css` | 德州撲克（11-21，`ui_casino_holdem.js`）：`hd-table`／`hd-seat`／`hd-board`／`hd-slot`／`hd-pot`（牌桌）、`hd-acts`／`hd-raise`／`hd-quick`（動作）、`hd-setup`（開桌）、`hd-clock`（倒數） |
 | `sb-`、`wh-`、`mc-` | `casino_bj.css` | 轉盤、差壹畫（11-21，`ui_casino_sb.js`、`ui_casino_wheel.js`、`ui_casino_miscount.js`）：`sb-opt`（押法按鈕）、`sb-bar`、`sb-res`（結果）；`wh-`（轉盤的盤、顏色）；`mc-`（差壹畫的紙和正字） |

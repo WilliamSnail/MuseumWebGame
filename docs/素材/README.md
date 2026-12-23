@@ -69,10 +69,11 @@
 | `ui_skin/ui2-rosette.webp` | 135×234 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css、rooms/gallery/gallery_ui.js | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-side.webp` | 341×388 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css、css/panels/pass.css、css/rooms/hallnow.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-slot-1.webp` | 230×236 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css、css/panels/pass.css、css/rooms/crate_home.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
-| `ui_skin/ui2-tabx-brass-1.webp`、`ui_skin/ui2-tabx-leather-1.webp`、`ui_skin/ui2-tabx-wood-1.webp` | 476×82、477×81、478×82 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css、css/rooms/hall.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
-| `ui_skin/ui2-tabx-brass-2.webp` | 478×82 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css、css/rooms/hall.css、css/rooms/lobby_phone.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
-| `ui_skin/ui2-tabx-leather-2.webp`、`ui_skin/ui2-tabx-slate-1.webp`、`ui_skin/ui2-tabx-slate-2.webp`、`ui_skin/ui2-tabx-velvet-1.webp`、`ui_skin/ui2-tabx-velvet-2.webp`、`ui_skin/ui2-tabx-wood-2.webp` | 477×81、478×82、476×82、476×81 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
+| `ui_skin/ui2-tabx-brass-1.webp`、`ui_skin/ui2-tabx-leather-1.webp` | 476×82、477×81 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css、css/rooms/hall.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
+| `ui_skin/ui2-tabx-brass-2.webp`、`ui_skin/ui2-tabx-wood-1.webp` | 478×82 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css、css/rooms/casino/seats.css、css/rooms/hall.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
+| `ui_skin/ui2-tabx-leather-2.webp`、`ui_skin/ui2-tabx-slate-1.webp`、`ui_skin/ui2-tabx-slate-2.webp`、`ui_skin/ui2-tabx-velvet-2.webp`、`ui_skin/ui2-tabx-wood-2.webp` | 477×81、478×82、476×82 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-tabx-parchment-1.webp`、`ui_skin/ui2-tabx-parchment-2.webp` | 476×90、483×90 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css、css/panels/pass.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
+| `ui_skin/ui2-tabx-velvet-1.webp` | 476×81 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css、css/rooms/casino/seats.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-task-card.webp` | 199×270 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/rooms/lobby.css、css/rooms/lobby_phone.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-title.webp` | 500×116 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css、css/panels/pass.css、css/rooms/gallery_wall.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-velvet.webp` | 244×121 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/rooms/gallery_wall.css、css/rooms/lobby_phone.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
@@ -132,7 +133,7 @@
 
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
-| `tasks/giver-yuga.webp` | 256×256 | 任務交代人頭像（Yuga Bot：玩家 Yuga 手繪，決定 0147；其他五位用程式畫的剪影 SVG，在 web/src/panels/ui_giver_bust.js，每位不同：堂主＝瓜皮帽加字條、郵差＝前簷帽加郵包和信、店員＝側簷帽加名牌和小帳、阿秤＝毛巾加秤、號碼機＝機器加叫號紙；由 ui_tasks.js 的 giverAv 接上，顏色在 GIVER_TONE） | 任務卡、任務板、小橫幅 | panels/ui_tasks.js、rooms/casino/ui_casino_blackjack.js | 翊文給的手機截圖（原圖不進 repo） |
+| `tasks/giver-yuga.webp` | 256×256 | 任務交代人頭像（Yuga Bot：玩家 Yuga 手繪，決定 0147；其他五位用程式畫的剪影 SVG，在 web/src/panels/ui_giver_bust.js，每位不同：堂主＝瓜皮帽加字條、郵差＝前簷帽加郵包和信、店員＝側簷帽加名牌和小帳、阿秤＝毛巾加秤、號碼機＝機器加叫號紙；由 ui_tasks.js 的 giverAv 接上，顏色在 GIVER_TONE） | 任務卡、任務板、小橫幅 | panels/ui_tasks.js、rooms/casino/ui_casino_blackjack.js、rooms/casino/ui_casino_table.js | 翊文給的手機截圖（原圖不進 repo） |
 
 ### 品項和道具插畫
 
