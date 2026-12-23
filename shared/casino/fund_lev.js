@@ -15,7 +15,7 @@ import { casCount, casWorldIn, casWorldOut } from "./book.js";
 import { casFill, casNum } from "./core.js";
 import { CAS_FUND } from "./copy_text.js";
 import { casStockFix } from "../stock/out.js";
-import { casLevFix, casLevLevel, casLevMaxLev, casLevPosLimit, casLevProfitCap, lqGapLoan, lqNetOf } from "../stock/lev.js";
+import { casLevFix, casLevLevel, casLevMaxLev, casLevNote, casLevPosLimit, casLevProfitCap, lqGapLoan, lqNetOf } from "../stock/lev.js";
 import { casCopyDebt, casCopyEquity, casCopyFix, casCopyLvPx, casCopyNav, casCopyTouch, cySpot, cyYoung } from "./copy.js";
 import { casFundRates, casFundShort, casFundWaitFor } from "./fund.js";
 import { casFundNavPath } from "./fund_nav.js";
@@ -136,8 +136,10 @@ function flSettle(w, house, h, p, nav, why, day, t) {
   h.pos = h.pos.filter(x => x !== p);
   h.q = h.q.filter(o => !(o.k === "close" && o.pid === p.no));
   let pnl = flPnl(p, nav), clipped = 0;
-  if (pnl > 0) { const room = Math.max(0, casLevProfitCap(casLevLevel(w)) - lqNetOf(S, day).n); clipped = Math.max(0, pnl - room); pnl -= clipped; }
+  let keep = null; // 除權息晚到時重算淨賺上限要的（casLevNote）
+  if (pnl > 0) { const cap = casLevProfitCap(casLevLevel(w)), before = lqNetOf(S, day).n, room = Math.max(0, cap - before); keep = { raw: pnl, cap, before }; clipped = Math.max(0, pnl - room); pnl -= clipped; }
   lqNetOf(S, day).n += pnl;
+  if (keep) casLevNote(S, day, { id: "fund", name, side: p.side, raw: keep.raw, paid: pnl, before: keep.before, cap: keep.cap, src: null });
   w.chips += p.margin;
   let paid = 0;
   if (pnl > 0) paid = casWorldOut(w, house, "stockLevWin", pnl, NUM.casino.world);
