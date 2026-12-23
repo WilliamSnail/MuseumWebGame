@@ -10,7 +10,7 @@
 - **要截圖或測動畫，先 `tabs_select`：** 分頁在背景時動畫停住，截到半透明的畫面，看起來像壞了，其實沒壞。提示（toast）也不會在背景跳。
 - **`?user=` 不會換帳號：** 這個瀏覽器已經登入過就還是那個人。要新帳號換個 port（登入是依網址來源記的），或用 `npm run emu:call -- --user 別人` 當第二個人。
 - **搬存檔的問題選「從頭開始」，絕不按「搬上去」。**
-- **手機尺寸：** `resize_window` 844×390（橫拿）；手機直拿會先跳「把手機轉橫」的提示。
+- **手機尺寸：** `resize_window` 375×740、360×640。只是要看畫面的話，用 `npm run shot`，不用開分頁。
 - **測完 `resize_window` 回 `desktop`。**
 
 ## 進遊戲（自由模式）
@@ -40,7 +40,7 @@ const inp = [...document.querySelectorAll('input')].find(i => i.type === 'text')
 Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(inp, '阿測');
 inp.dispatchEvent(new Event('input', { bubbles: true }));
 // 一直按流程的按鈕（下壹步、擲骰、選職業、知道了）直到進大廳
-const skip = /選單|公佈欄|信箱|簽到|每週劇情|兌換所|榜單|賭場|館友|換參觀者|我的帳號|館友證|音樂|先用直的|登出|算了|自由模式|大廳/;
+const skip = /選單|公佈欄|信箱|簽到|每週劇情|兌換所|榜單|賭場|館友|換參觀者|我的帳號|館友證|音樂|登出|算了|自由模式|大廳/;
 for (let i = 0; i < 45 && !document.querySelector('.lobby-side'); i++) {
   const list = [...document.querySelectorAll('button')].filter(b => vis(b) && !b.disabled && !skip.test(b.textContent) && !b.closest('nav,header'));
   if (list.length) list[list.length - 1].click();

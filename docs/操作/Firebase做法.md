@@ -108,7 +108,7 @@ Hosting：放 dist/，網址 專案名.web.app
 
 ## 四、畫面的 NET
 
-`web/src/net.js` 的介面不變（`info`、`login`、`restore`、`logout`、`updateMe`、`loadSave`、`save`、`saveSoon`、`flush`、`connect`、`where`、`send`、`on`、`me`、`state`、`roster`、`rev`、`loggedIn`），新的 `web/src/core/net_firebase.js` 照這個介面接 Firebase：
+網路的介面（`info`、`login`、`restore`、`logout`、`updateMe`、`loadSave`、`save`、`saveSoon`、`flush`、`connect`、`where`、`send`、`on`、`me`、`state`、`roster`、`rev`、`loggedIn`），`web/src/core/net_firebase.js` 照這個介面接 Firebase：
 
 | NET | Firebase |
 |---|---|

@@ -1,0 +1,89 @@
+/* 窄的、矮的電腦視窗（12-23，決定 0218；docs/規則/介面開發問題筆記.md 第五、六節）。筆電、瀏覽器放大都會碰到。放在所有房間的樣式後面。
+   1. 底部狀態列收成壹排。  2. 視窗矮（高 780 以下）先收裝飾和間距，把高度還給內容；銀行看資料的頁改成整頁捲。
+   1440 寬只有底部那條變成壹排（登入後多壹格籌碼，以前是兩排），其他地方和手機直拿不受影響。 */
+
+/* ---------- 1. 狀態列壹排：字縮小放在數字上面，心情、理智的條放在下面，不再壹路往右排 ---------- */
+@media (min-width: 761px) and (max-width: 1650px) {
+  :root { --status-h: 56px; }
+  #status .st-row { min-width: 0; flex-wrap: nowrap; justify-content: space-between; gap: 14px; }
+  #status .st-item:not([hidden], .st-follow, .st-mode) { position: relative; display: grid; flex: none; grid-template-columns: auto auto; justify-content: start; align-content: center; align-items: center; gap: 1px 6px; padding-left: 28px; text-align: left; }
+  #status .st-item .st-label { font-size: var(--type-small); line-height: 1.2; white-space: nowrap; }
+  #status .st-item .st-label::before { position: absolute; left: 0; top: 50%; margin: 0; transform: translateY(-50%); }
+  #status .st-item .st-num { grid-row: 2; font-size: var(--type-head); line-height: 1.2; min-width: 0; }
+  #status .st-bar .st-val { grid-column: 2; grid-row: 1; justify-self: end; }
+  #status .st-bar .st-track { grid-column: 1 / -1; grid-row: 2; width: 104px; height: 14px; }
+  #status .st-bar .st-track::before { height: 12px; top: 1px; }
+  #status .st-bar .st-fill { top: 3px; height: 8px; }
+  #status #st-san .st-track::after { height: 14px; }
+  #status #st-jobs .st-num { width: 24px; height: 24px; font-size: var(--type-small); }
+  /* 天數：第壹行是第幾天、第二行是還有多久換日，「天數」兩個字不用寫 */
+  #status .st-day .st-label { position: absolute; left: 0; top: 0; bottom: 0; width: 22px; overflow: hidden; color: transparent; }
+  #status .st-day .st-num { grid-column: 1; grid-row: 1; font-size: var(--type-body); }
+  #status .st-day .st-left { grid-column: 1; grid-row: 2; font-size: var(--type-small); }
+  /* 長短不壹定的：劇情追蹤、怪癖、發作。放不下先縮劇情追蹤（只剩圖示也按得到），再縮怪癖 */
+  #status .st-follow { flex: 0 100 auto; min-width: 44px; min-height: 40px; justify-content: flex-start; overflow: hidden; white-space: nowrap; }
+  #status .st-extra { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; } #status .st-extra > .chip-myth, #status .st-bout { flex: none; }
+  #status .qk-chip { grid-template-columns: auto minmax(0, 1fr); flex: 0 1 auto; min-width: 44px; min-height: 40px; overflow: hidden; white-space: nowrap; } #status .qk-chip :is(.qk-chip-n, .qk-chip-sub) { min-width: 0; overflow: hidden; text-overflow: ellipsis; } #status .qk-chip .qk-chip-sub { font-size: var(--type-small); }
+}
+@media (min-width: 761px) and (max-width: 1240px) { #status { padding: 0 16px; } #status .st-row { gap: 10px; } #status .st-bar .st-track { width: 84px; } #status .qk-chip-sub { display: none; } }
+@media (min-width: 761px) and (max-width: 1000px) {
+  #status .st-row { gap: 6px; }
+  #status .st-item:not([hidden], .st-follow, .st-mode) { padding-left: 24px; }
+  #status .st-bar .st-val { grid-column: 1; grid-row: 2; justify-self: start; } #status .st-bar .st-max, #status .st-day .st-left { display: none; }
+}
+
+/* ---------- 2. 矮的視窗（高 780 以下） ---------- */
+@media (min-width: 761px) and (min-height: 501px) and (max-height: 780px) {
+  /* 融合室、展廳：標題、木框、抽屜收緊，高度給舞台 */
+  :is(.fusion-onescreen, .hall-onescreen).onescreen-room > .room-head { margin-bottom: 4px; }
+  :is(.fusion-onescreen, .hall-onescreen).onescreen-room > .room-head h1 { margin: -8px 0; font-size: var(--type-head); }
+  :is(.fusion-onescreen, .hall-onescreen).onescreen-room > .onescreen-drawer { margin-top: 14px; padding: 8px 14px 0; border-width: 14px; border-image-width: 14px 22px; }
+  :is(.fusion-onescreen, .hall-onescreen).onescreen-room > .onescreen-drawer .strip-item { width: 64px; min-width: 64px; height: 70px; padding: 4px; }
+  :is(.fusion-onescreen, .hall-onescreen).onescreen-room > .onescreen-drawer .strip-item .si-art { width: 46px; height: 46px; }
+  /* 融合室：右下角那塊（次數、融合鈕）壓成兩行，上面的說明才看得到 */
+  .fusion-onescreen .fusion-stage { border-width: 14px; border-image-width: 14px; }
+  .fusion-onescreen .fusion-foot { gap: 4px; padding-top: 8px; }
+  .fusion-onescreen .fusion-foot .day-limit { padding: 4px 10px; font-size: var(--type-small, .75rem); line-height: 1.3; }
+  .fusion-onescreen .fusion-foot .day-limit small { display: none; }
+  .fusion-onescreen .fusion-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .fusion-onescreen .fusion-foot .rv-btns { display: contents; }
+  .fusion-onescreen .fusion-foot .rv-btns .btn { grid-column: 1; grid-row: 2; justify-self: start; min-height: 44px; padding: 4px 18px; white-space: nowrap; }
+  .fusion-onescreen .fusion-foot .rv-btns .insp-have { grid-column: 2; grid-row: 1; margin: 0; white-space: nowrap; }
+  .fusion-onescreen .fusion-foot .warn-line { grid-column: 1 / -1; margin: 0; }
+  /* 展廳：牆上兩段說明收掉（右邊「主題」點開就有），展台照高度縮 */
+  .hall-onescreen .hall-stage { gap: 2px; padding: 2px 10px; border-width: 14px; border-image-width: 14px; }
+  .hall-onescreen .hall-wall .theme-name p, .hall-onescreen .hall-wall .theme-hint { display: none; }
+  .hall-onescreen .hall-stage .ts-panel { max-height: 4em; overflow: hidden; padding: 2px 8px; font-size: var(--type-small); }
+  .hall-onescreen .ped-block { width: min(118px, 100%); }
+
+  /* 銀行除了股票、基金以外的頁：整頁捲，裡面的框不再自己捲；側欄黏著 */
+  .screen.onescreen-room.bank-onescreen:not(.bank-page-copy, :has(.bank-stk)) { height: auto; min-height: calc(var(--room-h, 100svh) - var(--nav-h) - var(--status-real, var(--status-h)) - 20px); }
+  .bank-onescreen:not(.bank-page-copy, :has(.bank-stk)) :is(.onescreen-main, .bank-stage, .bank-side, .bank-cf-cols > .bank-panel) { max-height: none; overflow: visible; }
+  .screen.onescreen-room.bank-onescreen:not(.bank-page-copy, :has(.bank-stk)) > .bank-tabs { position: sticky; top: calc(var(--nav-h) + 10px); max-height: calc(100svh - var(--nav-h) - var(--status-real, var(--status-h)) - 24px); }
+  /* 股票、基金：左右兩欄還是各捲各的，行情跑馬條收掉（左邊的清單就有），高度給兩欄 */
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-ticker.bank-ticker { display: none; }
+  /* 外匯：下單鈕黏在底部，不用捲就按得到；帳戶列、貨幣對收緊，1280 寬才不會折行、壓到字 */
+  :is(.bank-fx, .bank-fxa).wide .bk-ticket { display: contents; } /* 不然鈕只能黏在這壹小塊裡，還沒捲到就看不到 */
+  .bank-fx.wide .bk-ticket ~ .bank-fx-note { order: 2; }
+  :is(.bank-fx, .bank-fxa).wide .btn.bk-go { position: sticky; bottom: calc(var(--status-real, var(--status-h)) + 8px); z-index: 2; box-shadow: 0 0 0 6px #1A2743; }
+  .bank-onescreen :is(.bank-fx, .bank-fxa).wide .btn.bk-go:disabled { opacity: 1; filter: saturate(.45) brightness(.62); } /* 半透明會透出底下的字 */
+  .bank-fxm-line { gap: 6px 14px; }
+  .bank-fx.wide .bank-fx-pair { column-gap: 5px; padding-inline: 6px; } .bank-fx.wide .bank-fx-name { gap: 3px; letter-spacing: 0; }
+  /* 股票：走勢圖排到下單的下面，買進、賣出不用捲就看得到 */
+  .bank-stk .bank-sv > .bank-chartbox { order: 1; }
+  .bank-stk .bank-sv > :is(.bank-hint, .bank-stk-notes, .bank-who) { order: 2; }
+  .bank-stk-head { padding: 4px 10px; }
+  /* 基金：上面四格收成壹行，高度給清單和明細 */
+  .bank-fg-card { padding: 7px 12px; } .bank-fg-hero { gap: 5px; } .bank-fg-total > b { font-size: 1.5rem; } /* 字級略過：這壹頁的主角 */
+  .bank-fg-tiles button { grid-template-columns: auto minmax(0, 1fr); min-height: 40px; padding: 2px 8px; } .bank-fg-tiles small { grid-column: auto; } .bank-fg-tiles b { justify-self: end; } .bank-fg-tiles .bank-fg-chg { display: none; }
+  .screen.onescreen-room.bank-onescreen > .bank-tabs { gap: 2px; padding: 6px 10px; }
+  .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tab-g ~ .bank-tab-g { margin-top: 2px; padding-top: 4px; }
+}
+
+/* 又矮又窄（1152、1091）：銀行首頁六張卡改兩欄；標題列的淨值先收（首頁第壹張卡就有），右邊的鈕才不會折行 */
+@media (min-width: 1001px) and (max-width: 1240px) and (min-height: 501px) and (max-height: 780px) {
+  .bank-hm { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(262px, auto); }
+  .screen.onescreen-room.bank-onescreen .bank-hnet { display: none; }
+  .screen.onescreen-room.bank-onescreen > .room-head .btn { padding-inline: 9px; white-space: nowrap; } .bank-onescreen > .room-head .head-tools { flex-wrap: nowrap; gap: 6px; }
+  .bank-onescreen > .room-head .rn-avs, .bank-onescreen.bank-lead > .room-head .rn-t { display: none; } /* 基金帳戶多壹行摘要：人數只寫數字，切換鈕往左靠 */
+  .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-lead-bar.on { grid-column: 2 / 5; margin-left: 8px; } .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-lead-bar.on .bank-lead-side { padding: 0 8px; }
+}

@@ -78,7 +78,8 @@ export function makePeople(o) {
   const row = (host, key) => { myKey = key || ""; return h("div", { class: "crate-seats", role: "group", "aria-label": "壹起下去的人" }, seats(host)); };
 
   // ---------- 找誰壹起下去 ----------
-  function sheet(host) { if (box) return; snd("flip"); box = h("div", { class: "crate-asks", onClick: e => { if (e.target === box) close(); } }); host.append(box); document.addEventListener("keydown", key, true); drawSheet(); if (can()) loadWho(); }
+  function sheet(host) { if (box && !box.isConnected) close(); if (box) return; snd("flip"); // 畫面被整頁換掉的話，單子已經不在了，要當成關掉（12-23：以前「找人」會壹直按不動）
+    box = h("div", { class: "crate-asks", onClick: e => { if (e.target === box) close(); } }); host.append(box); document.addEventListener("keydown", key, true); drawSheet(); if (can()) loadWho(); }
   function close() { if (!box) return; box.remove(); box = null; said = null; document.removeEventListener("keydown", key, true); }
   function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
   async function loadWho() { if (!(NUM.casino.coopNpc && NUM.casino.coopNpc.on)) { who = []; return; } whoWhy = ""; if (party && party.phase === "done" && !lead()) { who = []; whoWhy = "等隊長回來，才能再邀旅客。"; drawSheet(); return; } try { await open(); const r = await call("coopNpc", { pid, act: "who" }); who = (r && r.list) || []; } catch (e) { who = []; whoWhy = (e && e.message) || ""; } if (box) drawSheet(); }
@@ -114,5 +115,5 @@ export function makePeople(o) {
   const go = id => { if (ready() && lead() && party.phase === "lobby" && party.scene !== id) { party.scene = id; line1 = line1.catch(() => {}).then(() => call("boardStep", { pid, act: "place", data: { scene: id } })).catch(say); } }; // 隊長選去哪裡，大家的木箱上都看得到
   // 沒等回覆就自己下去：邀請收掉（重新整理過的話 asked 是空的，所以連線著就叫一次）
   function alone() { asked.clear(); if (online()) call("boardStep", { act: "alone" }).catch(() => {}); }
-  return { alone, join, leave, go, lead, ready, row, sheet, quota, label, press, net, get pid() { return pid; }, get party() { return party; }, get busy() { return !!busy; }, mineIs: (t, b) => (party && party.phase === "lobby" ? mineIs(t, b).catch(() => {}) : null), close() { dead = true; close(); if (roster) roster(); if (closed) closed(); const id = pid; drop(); if (id) call("partyAction", { pid: id, act: "leave" }).catch(() => {}); } }; // 離開這壹頁＝離開隊伍
+  return { alone, join, leave, go, lead, ready, row, sheet, shut: close, quota, label, press, net, get pid() { return pid; }, get party() { return party; }, get busy() { return !!busy; }, mineIs: (t, b) => (party && party.phase === "lobby" ? mineIs(t, b).catch(() => {}) : null), close() { dead = true; close(); if (roster) roster(); if (closed) closed(); const id = pid; drop(); if (id) call("partyAction", { pid: id, act: "leave" }).catch(() => {}); } }; // 離開這壹頁＝離開隊伍
 }
