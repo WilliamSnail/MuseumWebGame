@@ -86,13 +86,17 @@ T("排程檢查：dN.json 在 main 上就過、在開著的 PR 裡也過、都�
   assert.ok(!H.scheduleCheck(Object.assign({}, base, { openPrFiles: ["content/weeks/2026-W48/d3.json"] })).ok, "別天的檔不算");
   assert.ok(H.scheduleCheck(Object.assign({}, base, { paused: true })).skip);
 });
+T("排程檢查：07:17 跑的時候要算今天（台灣日期），不是 UTC 的前一天", () => {
+  const { load } = require("../load_shared.cjs");
+  assert.strictEqual(load().taipeiDay(Date.parse("2026-11-23T23:17:00Z")), "2026-11-24");
+});
 T("排程檢查：週一還要看 week.json", () => {
   const mon = Object.assign({}, base, { date: "2026-11-23", weekday: 1, onMain: true, weekJsonOnMain: false });
   assert.ok(!H.scheduleCheck(mon).ok && H.scheduleCheck(mon).reason.includes("week.json"));
   assert.ok(H.scheduleCheck(Object.assign({}, mon, { openPrFiles: ["content/weeks/2026-W48/week.json"] })).ok);
 });
-T("workflow 檔在、cron 是台灣 09:30（UTC 01:30）", () => {
+T("workflow 檔在、cron 是台灣 07:17（UTC 前一天 23:17）", () => {
   const f = require("fs").readFileSync(require("path").join(__dirname, "..", "..", ".github", "workflows", "schedule-health.yml"), "utf8");
-  assert.ok(f.includes('cron: "30 1 * * *"') && f.includes("schedule_health.cjs --issue"));
+  assert.ok(f.includes('cron: "17 23 * * *"') && f.includes("schedule_health.cjs --issue"));
 });
 console.log(fail ? `排程檢視：${fail} 項沒過` : `排程檢視：${pass} 項都過`); process.exit(fail ? 1 : 0);
