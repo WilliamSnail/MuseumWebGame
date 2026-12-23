@@ -97,7 +97,8 @@ async function crop(B, run, r, ids, { dir, tag }) {
 const turned = (w, h) => (h > w ? { type: "portraitPrimary", angle: 0 } : { type: "landscapePrimary", angle: 90 });
 // 畫好了沒：開發版說進到畫面了（debug_boot.js 的 data-drawn）、東西的數量 0.6 秒沒變、會結束的動畫都結束了、地下走路的樓層名收起來了（最多等 15 秒）。機器慢的時候只等固定幾秒，會量到畫到一半的（12-23，GitHub 的機器）
 const SETTLED = `(async () => { for (let i = 0; i < 150 && !document.documentElement.dataset.drawn; i++) await new Promise(r => setTimeout(r, 200)); let n = -1, same = 0, walk = 0; for (let i = 0; i < 30 && same < 3; i++) { if (document.querySelector(".crate-walk") && walk++ < 75) { i--; same = 0; await new Promise(r => setTimeout(r, 200)); continue; } const m = document.querySelectorAll("#room *").length, busy = document.getAnimations().some(a => a.playState === "running" && a.effect && a.effect.getComputedTiming().endTime < 20000); same = m > 20 && m === n && !busy ? same + 1 : 0; n = m; await new Promise(r => setTimeout(r, 200)); } return same >= 3; })()`;
-let SHOTS = null; // --shots
+let SHOTS = null, WHOLE = false; // --shots；--whole 整張也存（指名要量的畫面，拿來看樣子）
+async function whole(B, scr, size) { await B.evaluate("scrollTo(0, 0)"); await sleep(200); const s = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 85 }), d = (s.result || s).data; if (d) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `整張_${keyOf(scr)}_${size}.jpg`.replace(/[\s\\/:*?"<>|]/g, "-")), Buffer.from(d, "base64")); } }
 const shotsOf = (s, size) => SHOTS && { dir: SHOTS, tag: keyOf(s) + "_" + size };
 async function one(B, base, scr, size, wait) {
   const { id, q, js } = scr;
@@ -130,6 +131,7 @@ async function many(B, base, screen, sizes, wait, push) {
   for (const z of sizes) {
     let r = null, again = first;
     try { if (!first) { r = await resize(B, z).catch(() => null); again = !r || bad(r); } if (again) { r = await one(B, base, screen, z, wait); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
+    if (WHOLE && !r.error) await whole(B, screen, z).catch(() => null);
     first = !!r.error; push(z, r);
   }
 }
@@ -141,7 +143,7 @@ async function main() {
   const want = val("--screens", "") && val("--screens", "").split(","), sizes = val("--sizes", Object.keys(SIZES).join(",")).split(",");
   const list = SCREENS.filter(s => !want || want.includes(s.id) || want.includes(keyOf(s))), fast = a.includes("--fast"), jobs = [];
   for (const s of list) if (fast) for (const m of [1, 0]) { const g = sizes.filter(z => !!SIZES[z][2] === !!m); if (g.length) jobs.push([s, g]); } else for (const z of sizes) jobs.push([s, [z]]);
-  SHOTS = val("--shots", null);
+  SHOTS = val("--shots", null); WHOLE = !!SHOTS && a.includes("--whole");
   const t0 = Date.now();
   let srv = null, base = val("--url", null); if (!base) { srv = await U.startServer(await U.freePort()); base = srv.url; }
   else if ((await U.serverIsHere(base)) !== true) throw new Error(`${base} 連不上，或不是這個資料夾開的（量到的會是別份程式）：不用給 --url，讓它自己開`); // 12-23：舊的本機網頁沒關掉，埠還佔著
