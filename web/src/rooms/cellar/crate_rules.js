@@ -39,7 +39,7 @@ export function openRules(host, o = {}) {
       h("div", { class: "l" }, h("section", { class: "b" }, head("動作", "點地上的圓點就走過去"), h("ul", { class: "crate-rl-acts" }, ACTS.map(([k, s]) => h("li", null, crateIcon(k), h("b", null, BD_TEXT.acts[k]), h("span", null, s))))),
       h("section", { class: "c" }, head("地上的記號"), h("ul", { class: "crate-rl-marks" }, MARKS.map(k => { const [t, s] = BD_TEXT.tip[k].split("："); return h("li", null, h("i", { class: "m-" + k, "aria-hidden": "true" }), h("span", null, h("b", null, t.replace("▲ ", () => "")), s)); })))),
       h("section", { class: "d" }, head("佩佩的長相有什麼用", team.length ? "打勾的這次有帶" : ""), parts(team)),
-      h("section", { class: "e" }, head("拿得到什麼", "都是靈感"), h("ul", null, [[W.first, N.first], [W.way, N.way], [W.today, N.today, "壹天壹次"], [W.again, N.again, `壹天 ${N.againDay} 次`], [W.mate, N.mate, "每多壹個"], [W.chest, NUM.cellarMap.chestInsp, "壹天壹次"]].map(([t, n, s]) => h("li", null, gotMedal("insp"), h("b", null, "+" + n), h("span", null, t, s ? h("small", null, s) : null)))))),
+      h("section", { class: "e" }, head("拿得到什麼", "都是靈感"), h("ul", null, [[W.first, N.first], [W.way, N.way], [W.today, N.today, "壹天壹次"], [W.again, N.again, `壹天 ${N.againDay} 次`], [W.mate, N.mate, "每多壹個"], [W.chest, NUM.cellarMap.chestInsp, "壹天壹次，另外有壹樣道具"]].map(([t, n, s]) => h("li", null, gotMedal("insp"), h("b", null, "+" + n), h("span", null, t, s ? h("small", null, s) : null)))))),
     h("button", { type: "button", class: "crate-rl-x", onClick: close }, "捲起來")));
   host.append(veil); return veil;
 }
