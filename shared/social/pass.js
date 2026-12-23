@@ -245,7 +245,7 @@ export function passView(P, o = {}) {
   if (o.streak && Number.isInteger(o.streak.cur)) records.push(["連續簽到", `${o.streak.cur} 天（最長 ${o.streak.best} 天）`]); // signStreak(SAVE, 今天) 的結果，畫面給
   records.push(["在館裡的時間", passPlayText(P.activeSec)]);
   const lim = limitedCount(P);
-  const caps = passCaps(P, o.capCtx || { day: today, meals: null, stocks: null });
+  const caps = passCaps(P, o.capCtx || { day: today, stocks: null, loss: null });
   return {
     free,
     card: { created: typeof P.created === "string" ? P.created : today, dayNo: gameDayNo(P, today), stamps: S ? S.stamps || 0 : null, title: casCleanTitle(P.casinoTitle), frame: isFree(P) ? null : wornDeco(P, "frame") || null, avatar: passAvatar(P) || null, photo: passPhoto(P) || null },
