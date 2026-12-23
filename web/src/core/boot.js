@@ -10,9 +10,9 @@ import { visitorEvery } from "../../../shared/core/systems.js";
 import { tabQuiet } from "../../../shared/game/quiet.js";
 import { nowMs } from "../../../shared/core/logic.js";
 import { NET } from "./net_firebase.js";
-import { FIT, P, PANELS, SAVE, applyHolidayLook, applySettings, buildNav, clearHeld, go, persist, noteRetasked, quirkTick, readJSON, refreshQuiet, rerender, setImg, setSave, toggleMenu, updateDayClock, updateStatus } from "./ui_core.js"; import { $, planPortrait, UI, h, motionOff, note, snd } from "./ui_dom.js"; import { trackGaze } from "./ui_strip.js";
+import { FIT, P, PANELS, SAVE, applyHolidayLook, applySettings, buildNav, clearHeld, go, persist, noteRetasked, quirkTick, readJSON, refreshQuiet, rerender, setImg, setSave, toggleMenu, updateDayClock, updateStatus } from "./ui_core.js"; import { $, $$, planPortrait, UI, h, motionOff, note, snd } from "./ui_dom.js"; import { trackGaze } from "./ui_strip.js";
 import { dailyRecovery } from "../rooms/ui_rooms_main.js";
-import { visitorCard } from "../rooms/ui_rooms_collect.js";
+import { visitorCard } from "../rooms/hall/hall_ui.js";
 import { netBoot } from "../panels/ui_login.js";
 import { ticketPing } from "../rooms/casino/ui_ticket.js";
 import { restLoop } from "./rest.js";
@@ -30,8 +30,7 @@ export function normalizeImages(o) {
 // 展廳來了壹位（或壹組）：畫面插壹張卡、聲音、狀態列、存檔
 function showVisitor(v, key) {
   if (UI.screen === "hall") {
-    const box = $("#visitors");
-    if (box) { $(".empty", box) && $(".empty", box).remove(); box.insertBefore(visitorCard(v), box.children[1] || null); }
+    $$(".xh-seen").forEach(box => { const none = box.querySelector(".empty"); if (none) none.replaceWith(visitorCard(v)); else box.insertBefore(visitorCard(v), box.children[1] || null); }); // 留言簿「參觀者」那頁（窄的畫面整頁打開時有兩份）
     snd("coin");
   } else P.news.hall = true;
   updateStatus(); persist();
