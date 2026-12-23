@@ -103,33 +103,37 @@ const SCROLL = at => `(() => { const pg = document.scrollingElement, y = e => { 
 async function ink({ run, send }, { deep = false } = {}) {
   const shot = async () => { const r = await send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true }), d = (r.result || r).data; return decodePng(Buffer.from(d, "base64")); };
   const best = new Map(), pile = new Map();
-  const look = async only => {
+  const better = (j, o) => (Math.abs(j.seen - o.seen) > 0.05 ? j.seen > o.seen : (j.con || 0) > (o.con || 0)), node = id => +id.split(".")[0], tried = new Set();
+  const bad = b => b.j.seen < 0.7 || (b.j.con !== null && b.j.con < 3 && b.j.con < need(b.t));
+  const look = async mid => {
     await run(STYLE(false)); const A = await shot(); const T = await run(TEXTS); await run(STYLE(true)); const B = await shot(); await run(STYLE(false)); const A2 = await shot(), k = A.w / T.vw;
     const clear = new Set();
     for (const t of T.list) {
-      if (only && t.id !== only) continue;
+      if (mid && t.y > T.vh * 0.3 && t.y + t.h < T.vh * 0.7) tried.add(node(t.id));
       const j = judge(t, A, B, A2, k), old = best.get(t.id);
       if (j.seen === null) continue;
       if (j.seen >= 0.5) clear.add(t);
-      if (!old || j.seen > old.j.seen) best.set(t.id, { t, j, who: j.seen < 0.7 && j.at ? await run(WHO(t.id, ...j.at)) : "" });
+      if (!old || better(j, old.j)) best.set(t.id, { t, j, who: j.seen < 0.7 && j.at ? await run(WHO(t.id, ...j.at)) : "" });
     }
-    if (!only) for (const [a, b] of clashes([...clear])) pile.set(a.id + "|" + b.id, `${a.el}「${a.s}」 和 ${b.el}「${b.s}」`);
+    for (const [a, b] of clashes([...clear])) pile.set(a.id, `${a.el}「${a.s}」 和 ${b.el}「${b.s}」`);
   };
   try {
     const room = await run(SCROLL(0)); await look();
     const n = room > 0.02 ? (deep ? Math.min(6, Math.ceil(room / 0.8)) : 1) : 0;
     for (let i = 1; i <= n; i++) { await run(SCROLL(i / n)); await look(); }
-    // 只是剛好捲到固定的列下面，不算：把它捲到中間再看一次
-    const doubt = [...best.values()].filter(b => b.j.seen < 0.7);
-    for (const b of doubt.slice(0, 8)) { await run(`(() => { const n = [...window.__inkIds].find(([, i]) => i === ${+b.t.id.split(".")[0]}); if (n) n[0].parentElement.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); })()`); await look(b.t.id); }
+    // 只是剛好捲到固定的列、淡出的邊下面，不算：把它捲到中間再看一次（同時在中間的一起看，最多 12 次）
+    for (let i = 0; i < 12; i++) { const b = [...best.values()].find(b => bad(b) && !tried.has(node(b.t.id))); if (!b) break; tried.add(node(b.t.id)); await run(`(() => { const n = [...window.__inkIds].find(([, i]) => i === ${node(b.t.id)}); if (n) n[0].parentElement.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); })()`); await look(true); }
     await run(SCROLL(0));
-  } finally { await run('(() => { const s = document.getElementById("__ink"); if (s) s.remove(); window.__inkIds = null; })()'); }
-  const all = [...best.values()], name = b => `${b.t.el}「${b.t.s}」`, uniq = l => [...new Set(l)];
+  } finally { await run('(() => { const s = document.getElementById("__ink"); if (s) s.remove(); })()'); }
+  const all = [...best.values()].filter(b => !bad(b) || tried.has(node(b.t.id))), left = best.size - all.length, name = b => `${b.t.el}「${b.t.s}」`, uniq = l => [...new Set(l)];
   const hid = all.filter(b => b.j.seen < 0.7 && !(b.j.con !== null && b.j.con < 1.15));
+  const line = b => name(b) + (b.who ? " ← " + b.who : ""), ids = {}; for (const b of all) ids[line(b)] = ids[name(b)] = b.t.id; for (const [id, s] of pile) ids[s] = id;
   return {
-    hid: uniq(hid.map(b => name(b) + (b.who ? " ← " + b.who : ""))),
+    ids, // 那一句 → 是哪段字（照圖用）
+    hid: uniq(hid.map(line)),
     clash: uniq([...pile.values()]),
     faint: all.filter(b => b.j.con !== null && b.j.con < need(b.t)).map(b => ({ el: name(b), con: Math.round(b.j.con * 10) / 10, need: need(b.t) })),
+    left, // 可疑、但來不及捲到中間確認的有幾段（不報，只說幾段）
     texts: all.length,
   };
 }
