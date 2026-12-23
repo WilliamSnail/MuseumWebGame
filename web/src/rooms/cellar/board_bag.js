@@ -12,6 +12,8 @@ export function bagCard(x, o) {
   return h("button", { type: "button", class: "crate-bagone" + (o.on ? " on" : o.full ? " full" : "") + (no ? " no" : ""), "aria-pressed": String(!!o.on), "aria-disabled": no ? "true" : null, onClick: () => { if (no) { snd("error"); return; } o.tap(); } },
     itemIcon(x.id), h("span", null, h("b", null, name + (x.n > 1 ? ` ×${x.n}` : "")), h("small", null, why), o.note && !no ? h("em", null, CELLAR_ITEMS[x.id].tool ? U.swapDaily : U.swapOnce) : null), h("i", { "aria-hidden": "true" }, o.on ? "✓" : ""));
 }
+// 右上角的「不換」：帽盒和換道具共用（12-24，原本只有按 Esc 才關得掉）
+export const bagClose = tap => h("button", { type: "button", class: "crate-bagx", onClick: tap }, `✕ ${BD_TEXT.hat.close}`);
 export function openBag(host, o) {
   const max = o.carry - o.used.length, veil = h("div", { class: "crate-veil crate-bagveil" }); let bag = o.bag.slice(), tip = "", back = document.activeElement;
   const close = () => { document.removeEventListener("keydown", key, true); veil.remove(); if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; };
@@ -19,7 +21,7 @@ export function openBag(host, o) {
   const same = () => bag.length === o.bag.length && bag.every(k => o.bag.includes(k));
   function draw() {
     veil.replaceChildren(h("div", { class: "crate-bagsheet", role: "dialog", "aria-modal": "true", "aria-label": U.swap },
-      h("div", { class: "crate-bagtop" }, h("h2", { class: "crate-plate" }, U.swap), h("b", null, fill(U.swapN, { n: bag.length, m: max }))), h("p", { class: tip ? "tip" : "", role: "status" }, tip || U.swapTip), (o.mates || []).map(t => h("p", { class: "crate-bagmate" }, t)),
+      h("div", { class: "crate-bagtop" }, h("h2", { class: "crate-plate" }, U.swap), h("b", null, fill(U.swapN, { n: bag.length, m: max })), bagClose(() => { snd("click"); close(); o.onDone(null); })), h("p", { class: tip ? "tip" : "", role: "status" }, tip || U.swapTip), (o.mates || []).map(t => h("p", { class: "crate-bagmate" }, t)),
       h("div", { class: "crate-bags" }, o.items.map(x => { const on = bag.includes(x.id), full = bag.length >= max; return bagCard(x, { on, full, note: true, used: o.used.includes(x.id), tap: () => { if (!on && full) { snd("error"); tip = U.full; draw(); tip = ""; return; } bag = on ? bag.filter(k => k !== x.id) : bag.concat(x.id); snd("click"); draw(); } }); })),
       h("button", { type: "button", class: "crate-go", onClick: () => { const list = same() ? null : bag; close(); o.onDone(list); } }, bag.length ? U.swapGo : U.swapNone)));
   }
