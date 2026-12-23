@@ -14,24 +14,16 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { COOP, coopFix, coopMember, coopPresent } from "../shared/coop/base.js";
 import { viewFor } from "../shared/coop/core.js";
-import { coopAct, coopBegin } from "../shared/coop/flow.js";
+import { coopAct } from "../shared/coop/flow.js";
 import { coopReportProblem, coopSayBuild, coopSayGap } from "../shared/coop/fun.js";
-import { canStartParty, fixParty, newParty, partyBack, partyFloor, partyGuard, partyLeave, partyMembers, partyTrial } from "../shared/social/party.js";
+import { fixParty, partyBack, partyFloor, partyGuard, partyLeave, partyTrial } from "../shared/social/party.js";
 import { trialById } from "../shared/core/shop.js";
 import { ensureDay, hashStr, mulberry32, setRng, taipeiDay } from "../shared/core/logic.js";
-import { NUM } from "../shared/core/config.js";
-import { cellarOpen } from "../shared/cellar/items.js";
 import { switchVisitor } from "../shared/social/visitors.js";
-import { eventLive, eventRunOf, eventsFromWeeks } from "../shared/story/events.js";
-import { EVENT_WEEKS } from "../shared/events_data.js"; // tools/release/copy_shared.cjs 從 content/weeks 打包進來的（限時活動，決定 0041）
-import { bad, changeParty, clearPartyOf, inbox, leaveCurrent, ledParty, memberOf, needMember, newId, now, partyHooks, rtdb, statusOf } from "./party.js";
+import { bad, changeParty, clearPartyOf, inbox, memberOf, needMember, now, partyHooks, rtdb, statusOf } from "./party.js";
 import { traceRunEnd } from "./trace.js";
 import { coopNpcEnd, coopNpcRelease } from "./npc.js";
-import { coopNpcP, coopNpcMember } from "../shared/coop/npc.js";
-import { NPC_LIST } from "../shared/npc_list_data.js";
-import { npcCoopHold, npcCoopInfo } from "../shared/npc/coop.js";
-import { casHouseFix } from "../shared/casino/wallet.js";
-import { nwSan } from "../shared/world/base.js";
+import { coopNpcP } from "../shared/coop/npc.js";
 
 const runRef = pid => getFirestore().doc(`coopRuns/${pid}`);
 const viewPath = (pid, uid) => `coopView/${pid}/${uid}`;
@@ -108,81 +100,6 @@ async function afterStep(pid, { r, run, saved }, uid, act) {
   }
 }
 
-// ---------- 開始 ----------
-async function startRun(me, pid) {
-  // 先佔住：同一個交易裡檢查、改成 running（兩個人同時按只會跑一次）
-  const { party } = await changeParty(pid, p => {
-    if (p.kind !== "cellar") return { ok: false, reason: "這不是合作地下的隊伍" };
-    const can = canStartParty(p, me.uid);
-    if (!can.ok) return p.phase === "running" || p.phase === "done" ? { ok: false, reason: "已經開始了" } : can;
-    p.phase = "running";
-    delete p.fail;
-    return { ok: true };
-  });
-  if (party.phase !== "running") throw bad("已經開始了");
-  const list = partyMembers(party), db = getFirestore(), t = now(), today = taipeiDay(t);
-  const id = `${pid}:${t}`;
-  let run, saved = {};
-  try {
-    const out = await db.runTransaction(async tx => {
-      const snaps = await Promise.all(list.map(m => tx.get(db.doc(`saves/${m.id}`))));
-      const npcIds = Object.keys(party.npcs || {}), hsnap = npcIds.length ? await tx.get(db.doc("casinoHouse/main")) : null; // 找 NPC 下地下（決定 0149）：要他們現在的理智
-      const Ss = {}, revs = {};
-      const members = list.map((m, i) => {
-        const s = snaps[i];
-        if (!s.exists) throw bad(`${m.nick} 還沒有存檔`);
-        Ss[m.id] = JSON.parse(s.data().data);
-        const P = Ss[m.id].profiles && Ss[m.id].profiles.challenge;
-        if (!P) throw bad(`${m.nick} 要先用挑戰模式的參觀者進館`);
-        ensureDay(P, today);
-        revs[m.id] = s.data().rev;
-        return { id: m.id, name: m.nick, P, keys: m.pick, guard: !!m.guard };
-      });
-      if (npcIds.length) {
-        if (party.trial) throw bad("試煉房間不能帶旅客");
-        const house = casHouseFix(hsnap && hsnap.exists ? JSON.parse(hsnap.data().data) : null, today).house;
-        const lost = npcIds.filter(nid => !npcCoopHold(house, today, nid, pid, me.uid, t)); // 他還留給這一隊嗎？（準備區等太久、別隊先請走了）
-        if (lost.length) { const er = bad("有位旅客已經被別隊請走了，他先離開隊伍；再邀壹位吧"); er.npcLost = lost; throw er; }
-        tx.set(db.doc("casinoHouse/main"), { data: JSON.stringify(house), updatedAt: FieldValue.serverTimestamp() });
-        npcIds.forEach(nid => {
-          const n = NPC_LIST.find(x => x && x.id === nid);
-          if (!n) throw bad("有位旅客找不到了");
-          members.push(coopNpcMember(npcCoopInfo(n), party.floor || 1, nwSan(house, nid), today));
-        });
-      }
-      setRng(mulberry32(hashStr(`${id}:start`)));
-      let r;
-      // 限時活動：用伺服器時間 t 判斷（玩家改電腦時間沒用）。按出發這一刻在活動內，這一趟就照活動算到走完，記在 run.event
-      // 合作試煉（隊長在準備區選了試煉房間）：吃試煉的活動，每個人的成長走完那一刻照自己的資格各算各的（shared/coop/core.js 的 coopTrialDone）
-      const trial = party.trial && trialById(party.trial) ? { id: party.trial, date: today } : null;
-      const event = eventRunOf(eventLive(eventsFromWeeks(EVENT_WEEKS), trial ? "trialBoost" : "coopBoost", t));
-      // 地下室改版（決定 0067）：房間探索完打守門。正式版照 NUM.ui.newCellar；開發時模擬器可以用 NEW_CELLAR=1 先打開
-      const gate = !!NUM.ui.newCellar || (process.env.FUNCTIONS_EMULATOR === "true" && process.env.NEW_CELLAR === "1");
-      try { r = coopBegin(members, party.floor || 1, today, t, { id, fun: true, event, trial, gate }); } finally { setRng(null); }
-      if (!r.ok) throw bad(r.reason);
-      if (npcIds.length) list.forEach(m => { const P = members.find(x => x.id === m.id).P; if (P && P.cellar) P.cellar.coopNpc = { date: today, n: ((P.cellar.coopNpc && P.cellar.coopNpc.date === today ? P.cellar.coopNpc.n : 0) || 0) + 1 }; }); // 每日任務「帶旅客下地下」的證據（決定 0149）
-      r.run.rev = 1;
-      tx.set(runRef(pid), { data: JSON.stringify(r.run), rev: 1, updatedAt: FieldValue.serverTimestamp() });
-      const revOut = {};
-      list.forEach(m => {
-        revOut[m.id] = revs[m.id] + 1;
-        tx.set(db.doc(`saves/${m.id}`), { data: JSON.stringify(Ss[m.id]), rev: revOut[m.id], updatedAt: FieldValue.serverTimestamp() });
-      });
-      return { run: r.run, revOut };
-    });
-    run = out.run; saved = out.revOut;
-  } catch (e) {
-    // 開始不了：回到準備的樣子，誰也沒扣東西。原因寫進隊伍，大家都看得到
-    if (e && e.npcLost) await Promise.all(e.npcLost.map(nid => rtdb().ref(`parties/${pid}/npcs/${nid}`).remove())).catch(() => {});
-    const err = e instanceof HttpsError ? e : new HttpsError("internal", "伺服器出錯了，誰都沒有扣東西，再試壹次");
-    if (!(e instanceof HttpsError)) console.error("合作地下開始不了", e);
-    await rtdb().ref(`parties/${pid}`).update({ phase: "lobby", fail: { reason: err.message, at: now() } });
-    throw err;
-  }
-  await publish(pid, run);
-  await Promise.all(Object.entries(saved).map(([uid, rev]) => inbox(uid, { t: "save_changed", rev, why: "coop" })));
-  return { ok: true };
-}
 
 // ---------- 離隊的掛鉤（functions/coop/party.js 的 leaveParty 叫） ----------
 partyHooks.beforeLeave.push(async (pid, uid) => {
@@ -274,18 +191,8 @@ export const coopStep = onCall(async req => {
   const me = await needMember(req);
   const { pid, act, data } = req.data || {};
   // 開一隊（一個人也能下去）：已經當隊長、還沒開始的那一隊就用那一隊
-  if ((act === "open" || act === "start") && cellarOpen()) throw bad("地下收藏庫改版了。重新整理，從「地下」進去就能壹起下去。"); // 決定 0207：舊的不再開新的壹趟，走到壹半的照走
-  if (act === "open") {
-    const led = await ledParty(me.uid, "cellar");
-    if (led) return { pid: led.pid };
-    await leaveCurrent(me.uid, me.nick);
-    const id = newId();
-    await rtdb().ref(`parties/${id}`).set(newParty({ pid: id, kind: "cellar", leader: me.uid, leaderNick: me.nick, now: now() }));
-    await rtdb().ref(`partyOf/${me.uid}`).set(id);
-    return { pid: id };
-  }
+  if (act === "open" || act === "start") throw bad("地下收藏庫改版了。重新整理，從「地下」進去就能壹起下去。"); // 決定 0207：舊的不再開新的壹趟，走到壹半的照走
   if (typeof pid !== "string" || !pid) throw new HttpsError("invalid-argument", "少了隊伍的號碼");
-  if (act === "start") return startRun(me, pid);
   if (act === "setFloor") { await changeParty(pid, p => partyFloor(p, me.uid, data && data.floor)); return { ok: true }; }
   if (act === "setTrial") {
     const room = data && data.id != null ? trialById(data.id) : null;

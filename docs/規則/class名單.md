@@ -40,7 +40,6 @@
 | `faint` | body | `ui_core.js` | 昏倒演出（約 1.3 秒） | 畫面變暗 |
 | `flee` | body | `ui_core.js` | 逃跑演出（約 0.65 秒） | 畫面震動 |
 | `nb-open` | body | `ui_board.js` | 佈告欄、登入畫面開著 | 擋住背後的捲動 |
-| `coop-on` | body | `ui_coop.js` | 在合作地下 | 合作畫面的樣子 |
 | `orient-skip` | body | `ui_orient.js` | 不顯示轉橫提示（11-15 起停用） | — |
 | `fx-dragging` | html | `fx.js` | 拖東西的時候 | 拖的時候不選字、不捲 |
 
@@ -58,7 +57,7 @@ css 規則用上面的全域 class 加後代當開頭，只有這裡寫的才准
 | `holiday-*`、`holiday-on` | `*` | 節日裝飾全域 |
 | `font-*` | `*` | 字體大小全域 |
 | `room-frame-on` | `*` | 有沒有導覽列影響全部畫面 |
-| `nb-open`、`coop-on`、`fx-dragging`、`orient-skip` | `*` | 各自的開關，只有那個狀態才有 |
+| `nb-open`、`fx-dragging`、`orient-skip` | `*` | 各自的開關，只有那個狀態才有 |
 | `new-lobby-on`、`lobby-wide-on`、`cellar-on` | `lobby.css`、`cellar.css`、`landscape.css`、`theme_skin.css`、`ui.css` | 新介面（決定 0066）的總開關；回滾時整批拿掉。檔案只限新大廳、地下室改版，其他檔不准用 |
 
 ## 三、CSS 前綴

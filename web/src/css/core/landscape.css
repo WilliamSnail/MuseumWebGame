@@ -229,9 +229,9 @@
   .cx-wrap { grid-template-columns: minmax(0, 1fr) minmax(200px, 260px); gap: 14px; }
   .cx-grid { grid-template-columns: repeat(auto-fill, minmax(24px, 1fr)); }
   .cx-detail, .fit-wrap { position: sticky; top: calc(var(--nav-h) + 8px); }
-  .ped-art { width: 100px; height: 100px; }
+
   .lib-wrap { grid-template-columns: minmax(0, 1fr) minmax(200px, 250px); gap: 14px; margin-top: 12px; }
-  .sheet, .fusion-wrap, .team-wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .sheet, .fusion-wrap{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .sheet-stats { grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .floors { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
   .job-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
@@ -278,13 +278,12 @@
   .cr-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
   .cr-left, .cr-right { display: grid; gap: 8px; min-width: 0; }
   .cr-right > .note-card { max-height: calc(100svh - var(--nav-h) - var(--status-real, var(--status-h)) - 24px); overflow-y: auto; padding: 14px 16px; margin: 0; }
-  .cellar-scene { margin: 0 auto 6px; }
-  .tb-member .si-art { width: 44px; height: 44px; }
+
   .room-card .room-title { margin: 6px 0 2px; font-size: 1.125rem; }
   .note-card { min-height: 0; }
   .nc-text { margin: 8px 0 6px; font-size: .9375rem; line-height: 1.65; flex: none; }
   .choices .btn { min-height: 44px; padding: 6px 14px; }
-  .cs-hint { display: none; }
+
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .nc-text p { margin: 0 0 6px; }
@@ -353,35 +352,7 @@
 /* 擲骰的時候展台是空的：橫拿高度不夠，先不放展台，骰盤放左上 */
 
 /* ----- 合作地下收藏庫：左邊舞台和房間（自己捲）、右邊隊員和聊天（自己捲），輸入列貼在右下 ----- */
-@media (max-height: 500px) and (orientation: landscape) {
-  .nb-frame.nb-coop { height: 100%; padding: 0 max(8px, env(safe-area-inset-left)) 4px; border-radius: 0; }
-  .nb-layer:has(.nb-coop) { padding: 0; }
-  .nb-coop .nb-surface { padding: 6px; }
-  .nb-coop .nb-plaque h2 { font-size: .9375rem; letter-spacing: .12em; }
-  .cx-run { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 38%); grid-template-rows: minmax(0, 1fr); gap: 10px; overflow: hidden; }
-  .cx-main { overflow-y: auto; flex: 1 1 auto; }
-  .cx-side { overflow-y: auto; flex: 1 1 auto; gap: 6px; }
-  .cx-stage { max-height: 76px; }
-  .cx-stage .cs-frog { left: calc((var(--i) + .5) * (100% / var(--n)) - min(6.5%, 50% / var(--n))); width: min(13%, 100% / var(--n)); }
-  .cx-stage .cs-tag { font-size: .6875rem; padding: 1px 6px; }
-  .cx-stage .cellar-scene { margin-top: -14%; }
-  .cx-head { gap: 8px; }
-  .cx-head h3 { font-size: 1rem; }
-  .cx-mates { flex-direction: column; flex-wrap: nowrap; }
-  .cx-mate { flex: none; }
-  .cx-choices .btn { flex-wrap: nowrap; min-height: 44px; }
-  .cx-choices .btn small { margin-left: 10px; flex: 0 0 auto; }
-  .cx-log { flex: 1 1 60px; min-height: 60px; max-height: 120px; }
-  .cx-chat { display: contents; }
-  .cx-typerow { position: sticky; bottom: 0; z-index: 2; padding: 2px 0; background: #3B2617; }
-  .nb-frame .cx-typerow .btn.small, .cx-type { min-height: 40px; }
-  .cx-ctrl { gap: 4px; }
-  .cx-members { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .cx-floor span { display: inline; }
-  .cx-floor { min-height: 40px; padding: 4px 10px; }
-  .cx-tr { grid-template-columns: minmax(56px, auto) 1fr auto; }
-  .cx-san { grid-column: auto; }
-}
+
 @media (max-height: 500px) and (orientation: landscape) {
   .brand { display: inline-flex; align-items: center; min-height: 40px; }
   .lf-chip { min-height: 40px; }
@@ -411,7 +382,7 @@
   .scr-cellar:not(:has(> .cellar-stage)) > * { order: 6; }
   .scr-cellar:not(:has(> .cellar-stage)) > .room-head { order: 0; }
   .scr-cellar:not(:has(> .cellar-stage)) > .floors { order: 1; }
-  .scr-cellar:not(:has(> .cellar-stage)) > .team-wrap { order: 2; }
+
   .scr-cellar:not(:has(> .cellar-stage)) > .strip-wrap { order: 3; }
   .floors { margin-bottom: 8px; }
 }
@@ -425,6 +396,4 @@
   .focus-art { height: min(220px, 56vh); flex: 0 0 auto; }
   .focus-info { min-width: 0; flex: 1 1 260px; max-width: 420px; gap: 6px; }
   .focus-info .btn { min-height: 40px; }
-}
-@media (max-height: 500px) and (orientation: landscape) {
 }

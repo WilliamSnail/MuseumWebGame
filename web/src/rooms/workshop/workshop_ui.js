@@ -14,7 +14,7 @@ import { roomHead } from "../../core/ui_room.js";
 import { FX } from "../../fx/fx.js";
 import { enliven } from "../ui_curio.js";
 import { colorGame } from "../ui_rooms_collect.js";
-import { CAT_ICON, afraidBar, afraidText, benchStage, cellarFxBox, nextCellar, quietGo, rarityRanges } from "./workshop_parts.js";
+import { CAT_ICON, afraidBar, afraidText, benchStage, cellarFxBox, quietGo, rarityRanges } from "./workshop_parts.js";
 
 const BIG_MAX = 9; // 幾個以下用大卡
 
@@ -115,7 +115,7 @@ SCREENS.workshop = (root, params) => {
     const st = unlockState(P, cat, name), o = optOf(cat, name), open = st.state === "open";
     const blocked = open && isBlocked(P, cat, name), rolledTab = isRolled(cat), on = pick[cat] === name && !rolledTab;
     const preview = Object.assign({}, pick, { [cat]: name });
-    const word = open && !rolledTab ? cellarFxShort(cat, name, nextCellar()) : "", fx = word ? cellarPartFx(cat, name, nextCellar()) : [];
+    const word = open && !rolledTab ? cellarFxShort(cat, name) : "", fx = word ? cellarPartFx(cat, name) : [];
     const lines = [h("b", null, name)];
     if (blocked) { const why = blockedWhy(P, cat, name); lines.push(h("small", { class: "wb-bad", title: afraidText(cat, name, why) }, why && why.kind === "bout" ? "不敢碰（發作）" : "不敢碰")); }
     else if (open && rolledTab) { const r = rarityRanges().find(x => x.name === name); lines.push(h("small", { class: "wb-say" }, r ? `擲到 ${pad(r.from, 2)}–${pad(Math.min(r.to, 99), 2)}` : "神話＋01")); }

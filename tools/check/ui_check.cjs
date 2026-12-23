@@ -34,13 +34,10 @@ const SCREENS = [
   { id: "codex", name: "圖鑑" },
   { id: "office", name: "館長室" },
   { id: "office:upgrades", name: "館長室：升級" },
-  { id: "cellarrun", name: "地下（B1）" },
-  { id: "crate", name: "地下重造：木箱（試玩，決定 0207）" }, { id: "crate:pick", name: "地下重造：選隊員" }, { id: "crate:board", name: "地下重造：B1 那場" }, // 只有網址加 ?crate 看得到
+  { id: "crate", name: "地下重造：木箱（決定 0207）" }, { id: "crate:pick", name: "地下重造：選隊員" }, { id: "crate:board", name: "地下重造：B1 那場" },
   { id: "cellarlock", name: "地下：入口牆上的星盤鎖和銅門" }, // 1/4 才給玩家看
   { id: "cellarlock:lock", name: "地下：星盤鎖" }, // 12-18 重做，1/4 才給玩家看（#cellarlock 是開發用的預覽）
   { id: "cellarlock:door3", name: "地下：銅門（三張紙片）" },
-  { id: "fight", name: "打怪物" },
-  { id: "route", name: "地下地圖選路" },
   { id: "shop", name: "兌換所" },
   { id: "signin", name: "簽到卡" },
   { id: "calendar", name: "簽到日曆" },

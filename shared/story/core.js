@@ -18,7 +18,7 @@ import { NUM, SKILLS } from "../core/config.js";
 import { CATS, DAY_MS, DAY_START_HOUR, TZ_HOURS, addDays, asList, canStartCellar, cellarFloor, clampN, cureByTask, daysBetween, exhibitById, fromKey, hashStr, isFree, optOf, parseDice, rollExpr, splitSan, weekIndex } from "../core/logic_base.js";
 import { cleanEvents, eventListLine } from "./events.js";
 import { STORY_ITEMS, isPlain, storyState } from "./state.js";
-import { cellarOpen, pocketGain, pocketPick } from "../cellar/items.js";
+import { pocketGain, pocketPick } from "../cellar/items.js";
 import { growSkill, limitedNames, rangeWords, shopOnSale } from "../core/shop.js";
 import { casArtMarkViewed, casArtViewCredit } from "../casino/art.js";
 import { choiceFlat } from "./choice.js";
@@ -663,7 +663,7 @@ export function claimMile(P, W, at, today) {
   if (!isPlain(rec.miles)) rec.miles = {};
   rec.miles[at] = today;
   give(P, S, v.reward, today, `${W.label}/pts${at}`);
-  const pocket = cellarOpen() ? pocketGain(P, pocketPick(weekIndex(W.start) + at / 100)) : null; // 每領壹格，多壹樣地下的道具（決定 0208）
+  const pocket = pocketGain(P, pocketPick(weekIndex(W.start) + at / 100)); // 每領壹格，多壹樣地下的道具（決定 0208）
   return { ok: true, reward: v.reward, chips: v.chips, box: v.box, pocket };
 }
 // 還沒領的：這週做完、還沒領的任務（每日任務錯過當天，只要還在這週就還能領）
@@ -751,7 +751,7 @@ export function roomOpen(P, r) { return !!r && (r.floor <= ((P.cellar && P.cella
 export const roomsLeft = (P, W) => (W ? W.rooms.filter(r => roomOpen(P, r) && !spotFound(P, storyState(P), r.id)) : []);
 export function sceneDone(P, sc, today) { const p = P && P.cellar && P.cellar.pay; return !!(sc && p && p.date === today && p.today === sc.id); }
 export function cellarNew(P, W, today) {
-  if (!P || !W || W.past || isFree(P) || !cellarOpen() || !Object.keys(P.pepes || {}).length) return 0; // 沒有佩佩下不去，就不叫他去
+  if (!P || !W || W.past || isFree(P) || !Object.keys(P.pepes || {}).length) return 0; // 沒有佩佩下不去，就不叫他去
   const d = todayOf(W), sc = d && d.cellarScene;
   return roomsLeft(P, W).length + (sc && !sceneDone(P, sc, today) ? 1 : 0);
 }
