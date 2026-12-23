@@ -6,14 +6,14 @@ const ROOT = path.join(__dirname, "..", "..");
 
 assert.ok(U.SCREENS.length >= 15, "主要畫面要列齊");
 assert.strictEqual(new Set(U.SCREENS.map(s => s.id)).size, U.SCREENS.length, "畫面 id 不能重複");
-for (const must of ["lobby", "today", "casino", "bank", "fusion2", "cellarrun", "origin"]) assert.ok(U.SCREENS.some(s => s.id === must || s.id.startsWith(must + ":")), "少了畫面 " + must);
+for (const must of ["lobby", "today", "casino", "bank", "fusion2", "crate", "origin"]) assert.ok(U.SCREENS.some(s => s.id === must || s.id.startsWith(must + ":")), "少了畫面 " + must);
 // 要登入的畫面標 needLogin，其他的都要是 debug_boot 認得的（網址 # 後面的畫面名稱）
 const NAV = fs.readFileSync(path.join(ROOT, "web/src/core/ui_core.js"), "utf8").match(/NAV_ROOMS = \[(.*?)\];/)[1];
-const known = new Set([...NAV.matchAll(/\["(\w+)"/g)].map(m => m[1]).concat(["today", "tasks", "fusion2", "cellarrun", "fight", "route", "shop", "signin", "calendar", "pass", "title", "office", "vote", "cellarlock", "crate"]));
+const known = new Set([...NAV.matchAll(/\["(\w+)"/g)].map(m => m[1]).concat(["today", "tasks", "fusion2", "shop", "signin", "calendar", "pass", "title", "office", "vote", "cellarlock", "crate"]));
 for (const s of U.SCREENS) assert.ok(known.has(s.id.split(":")[0]), `畫面 ${s.id} 不是 debug_boot 認得的名字`);
 // 每個房間、銀行和賭場的每個頁籤都要列進 SCREENS（12-20 投資首頁漏列，沒量到）
 const ids = U.SCREENS.map(s => s.id), hasScreen = p => ids.some(id => id === p || id.startsWith(p + ":"));
-const ROOM_AS = { fusion: "fusion2", cellar: "cellarrun" }; // 這兩個房間要先放東西才有畫面可量
+const ROOM_AS = { fusion: "fusion2", cellar: "crate" }; // 這兩個房間的畫面名字跟導覽列不一樣
 for (const m of NAV.matchAll(/\["(\w+)"/g)) assert.ok(hasScreen(ROOM_AS[m[1]] || m[1]), `房間 ${m[1]} 沒列進 ui:check 的 SCREENS`);
 const DBG = fs.readFileSync(path.join(ROOT, "web/src/core/debug_boot.js"), "utf8");
 const tabsOf = (file, alias, room, skip) => {
