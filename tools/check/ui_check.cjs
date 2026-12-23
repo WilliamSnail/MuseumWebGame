@@ -30,7 +30,7 @@ const SCREENS = [
   { id: "workshop", name: "手作坊" },
   { id: "fusion2", name: "融合台" },
   { id: "pillow", name: "抱枕" },
-  { id: "hall", name: "展廳" },
+  { id: "hall", name: "展廳" }, { id: "hall:theme", name: "展廳：掛起主題" }, { id: "hall:week", name: "展廳：本週特展" }, { id: "hall:friend", name: "展廳：館友的（假資料）" }, // 12-23 重排
   { id: "codex", name: "圖鑑" },
   { id: "office", name: "館長室" },
   { id: "office:upgrades", name: "館長室：升級" },
@@ -91,7 +91,7 @@ const SCREENS = [
   { id: "vote:write:lowsan", q: "mock&vote=open", name: "投票：理智低（假伺服器）" },
 ];
 // 手機上「最重要」的畫面（翊文 11-22）：能按的東西短邊至少這麼多 px（目標 44，量到 40 以下才報）
-const TAP_SCREENS = /^(today|tasks|pass|calendar|vote)/, TAP_MIN = 40, HEAD_MAX = 0.3, HEAD_SKIP = /^(hall|codex)$/, TABS_SKIP = /^codex$/; // TABS_SKIP 白名單（只在手機）：圖鑑的頁籤本來就排兩排（12-07 掃出來），要另外重排，排好就刪； // HEAD_SKIP 白名單：展廳、圖鑑的手機標題列本來就高（下緣 511、458px，12-07 掃出來；不是這次改的），要另外重排，排好就刪這行； // 標題列（含回大廳、按鈕）下緣不超過手機畫面高度的 30%（含最上面的狀態列約 60px）
+const TAP_SCREENS = /^(today|tasks|pass|calendar|vote)/, TAP_MIN = 40, HEAD_MAX = 0.3, HEAD_SKIP = /^codex$/, TABS_SKIP = /^codex$/; // TABS_SKIP 白名單（只在手機）：圖鑑的頁籤本來就排兩排（12-07 掃出來），要另外重排，排好就刪； // HEAD_SKIP 白名單：展廳、圖鑑的手機標題列本來就高（下緣 511、458px，12-07 掃出來；不是這次改的），要另外重排，排好就刪這行； // 標題列（含回大廳、按鈕）下緣不超過手機畫面高度的 30%（含最上面的狀態列約 60px）
 // 只有壹排字的按鈕、輸入框的高度上限（12-10 翊文：「過多的高度能夠自己避免嗎」）。主要大鈕 40，留 2px 誤差。TALL_SCREENS 裡的畫面才量，別的畫面整理過再加進來
 const TALL_SCREENS = /^bank/, TALL_MAX = 42;
 const SIZES = { phone: { w: 375, h: 740, mobile: true, dpr: 2 }, desktop: { w: 1440, h: 960, mobile: false, dpr: 1.5 }, small: { w: 360, h: 640, mobile: true, dpr: 2 }, laptop: { w: 1366, h: 650, mobile: false, dpr: 1.5 } }; // 後兩個是矮的（12-23）：自己電腦上不寫 --sizes 只量前兩個，GitHub 上四個都量
@@ -157,6 +157,7 @@ const MEASURE = `(() => {
     const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n, bad = null;
     while ((n = w.nextNode())) {
       const chars = [...n.nodeValue.replace(/\\s+/g, "")].length; if (chars < 3) continue;
+      let ear = 0; for (let p = n.parentElement; p && p !== e.parentElement; p = p.parentElement) if (p.offsetWidth <= 2 && getComputedStyle(p).overflow === "hidden") ear = 1; if (ear) continue; // 只給報讀軟體聽的字（縮成 1px），看不到
       const range = document.createRange(); range.selectNodeContents(n);
       const lines = new Set([...range.getClientRects()].filter(q => q.width > 0 && q.height > 0).map(q => Math.round(q.top / 4))).size;
       if (lines >= 3 && chars / lines <= 1.3) { bad = { chars, lines }; break; }
@@ -353,7 +354,7 @@ function readKnown(file = KNOWN_FILE) { try { return JSON.parse(fs.readFileSync(
 // fixed：這次量過（沒打不開）的畫面，舊問題卻沒再出現
 const LIKE = { small: "phone", laptop: "desktop" }; // 矮的那兩種，舊問題跟高的算同一條
 function splitKnown(all, list, report) {
-  const known = Object.assign({}, list); for (const [k, v] of Object.entries(list)) for (const [a, b] of Object.entries(LIKE)) if (k.includes(`@${b}｜`)) known[k.replace(`@${b}｜`, `@${a}｜`)] = v;
+  const known = Object.assign({}, list); for (const [k, v] of Object.entries(list)) for (const [a, b] of Object.entries(LIKE)) if (k.includes(`@${b}｜`)) known[k.split(`@${b}｜`).join(`@${a}｜`)] = v;
   const keys = new Set(all.map(problemKey)), ran = new Set(report.filter(r => !r.error).map(r => `${r.scr.id}@${r.size}`));
   return { fresh: all.filter(p => !known[problemKey(p)]), old: all.filter(p => known[problemKey(p)]), fixed: Object.keys(list).filter(k => !keys.has(k) && ran.has(k.split("｜")[0])) };
 }

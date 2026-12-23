@@ -43,7 +43,7 @@ const PROBE = `(() => {
   const pageY = page.scrollHeight > page.clientHeight + 4 && cs(document.body).overflowY !== "hidden" && cs(document.documentElement).overflowY !== "hidden";
   const boxes = [...document.body.querySelectorAll("*")].filter(e => canY(e) && shown(e));
   for (const b of boxes) { const up = []; let fixed = false; for (let p = b; p && p !== document.body; p = p.parentElement) { if (p !== b && canY(p)) up.push(p); if (cs(p).position === "fixed") fixed = true; } if (up.length) out.nest.push(name(up[0]).split("「")[0] + " › " + name(b).split("「")[0]); else if (pageY && !fixed) out.nest.push("整頁（多 " + (page.scrollHeight - vh) + "px） › " + name(b).split("「")[0]); }
-  const top = [...document.querySelectorAll("[aria-modal=true], dialog[open], .nb-layer, .mini-layer, .crate-veil, .crate-asks, .crate-rl")].filter(e => cs(e).display !== "none" && cs(e).visibility !== "hidden" && e.getBoundingClientRect().width > vw * .5).pop(); /* 有跳出的框：只看最上面那張裡的 */
+  const top = [...document.querySelectorAll("[aria-modal=true], dialog[open], .nb-layer, .mini-layer, .crate-veil, .crate-asks, .crate-rl, [data-only]")].filter(e => cs(e).display !== "none" && cs(e).visibility !== "hidden" && (e.dataset.only || e.getBoundingClientRect().width > vw * .5)).pop(); /* 有跳出的框：只看最上面那張裡的 */
   const els = [...document.querySelectorAll("button, [role=button], [role=tab], a[href], input:not([type=hidden]), select, summary, .btn")].filter(e => !e.disabled && e.getAttribute("aria-disabled") !== "true" && !e.closest("[inert], [aria-hidden=true], .l2-hl, [class*=marquee]") /* 跑馬燈本來就在動 */ && shown(e) && (!top || top.contains(e)));
   // 一打開就被浮著的小鈕、小牌壓到（往下捲就好也不行：第一眼就是壞的）。整條的列（寬過七成）不算，東西本來就會捲到它下面
   const fixed = h => { for (let p = h; p && p !== document.body; p = p.parentElement) if (cs(p).position === "fixed") return p; return null; };
@@ -61,6 +61,7 @@ const PROBE = `(() => {
     if (Math.min(r.width, r.height) < 24 && !(e.tagName === "A" && cs(e).display === "inline") && e.tagName !== "INPUT") out.tiny.push(name(e) + " " + Math.round(r.width) + "×" + Math.round(r.height));
     const at = (x, y) => { if (x < 0 || y < 0 || x >= vw || y >= vh) return null; return document.elementFromPoint(x, y); };
     const mine = h => !!h && (h === e || e.contains(h) || (h.closest && h.closest("label") && h.closest("label").contains(e)) || (e.id && h.closest && h.closest("label[for='" + CSS.escape(e.id) + "']")));
+    if (e instanceof SVGElement && e.tagName !== "svg") { let any = 0; for (let a = .1; a < 1 && !any; a += .1) for (let b = .1; b < 1; b += .1) if (mine(at(r.left + r.width * a, r.top + r.height * b))) { any = 1; break; } if (!any) note("hit", e, name(e) + " ← " + name(at(cx, cy) || e)); continue; } /* 扇形、曲線：外框裡有一點按得到就好 */
     const mid = at(cx, cy);
     if (!mid) { note("lost", e, name(e)); continue; }
     if (!mine(mid)) { note("hit", e, name(e) + " ← " + name(mid)); continue; }

@@ -104,34 +104,6 @@ export function artShelf() {
     rules: [CAS_ART.sub, CAS_ART.rule.replace("{perDay}", data ? data.perDay : 3).replace("{holdMax}", data ? data.holdMax : 12).replace("{sellPct}", data ? data.sellPct : 80), `看畫：壹幅壹天領壹次靈感，全部收藏壹天最多 ${NUM.art.viewInspDay} 點。可怕的畫每次都要擲理智。`, data && data.risk || CAS_ART.risk],
     aucRules: [CAS_AUC.sub, CAS_AUC.rule.replace("{days}", A.closeDays).replace("{hour}", A.closeHour).replace("{lo}", A.floorPct).replace("{hi}", A.ceilPct).replace("{fee}", A.feePct).replace("{age}", A.minAge), "你也可以拍自己的畫：到「我的收藏」點壹幅，按「拿去拍」。"] };
 }
-// ---------- 展廳的「收藏的畫」畫牆（翊文 11-14：「大家的展廳也可以看到買的畫」）----------
-// 自己的展廳：用上面報價的 mine（畫的 id、畫名、稀有度、拍賣中的 lock），點畫＝看畫（ART_HOOKS.view，照收藏的看畫規則）。
-// 別人的展廳：list 是伺服器 visitHall 給的 view.art：[{ id, title, tier, tierName, auction }]（auction ＝ 正在拍賣；只有畫名和畫，不給價錢），只能看、不能點。
-// 回傳壹個 <details>（預設收起來，標題寫幾幅）；沒有畫就回 null
-export function hallArtWall(list) {
-  const mine = !list;
-  const box = mk("hall-art-box");
-  const draw = () => {
-    if (mine && !ready() && !fake()) { box.replaceChildren(); box.hidden = true; return; }
-    const arr = mine ? (data ? data.mine : null) : list;
-    if (!Array.isArray(arr) || !arr.length) { box.replaceChildren(); box.hidden = true; return; }
-    box.hidden = false;
-    const open = box.firstChild && box.firstChild.open;
-    const frames = arr.map(x => {
-      const svg = ART_HOOKS.art ? ART_HOOKS.art(x.id) : null;
-      const el = h(mine ? "button" : "div", Object.assign({ class: "hall-art" + (x.lock || x.auction ? " lock" : "") }, mine ? { type: "button", "aria-label": `看畫：${x.title || x.id}`, onClick: () => ART_HOOKS.view && ART_HOOKS.view(x.id) } : {}),
-        h("span", { class: "hall-art-f", html: svg || "" }), h("b", null, x.title || x.id), h("small", null, x.lock || x.auction ? "拍賣中" : x.tierName || ""));
-      return el;
-    });
-    box.replaceChildren(h("details", { class: "onescreen-card hall-art-d", open: open ? "" : null },
-      h("summary", null, h("b", null, mine ? "我收藏的畫" : "他收藏的畫"), h("span", { class: "hall-art-n" }, `${arr.length} 幅`), h("span", { class: "hall-art-open" }, "點開 ▾"), h("span", { class: "hall-art-close" }, "收起來 ▴")),
-      h("div", { class: "hall-art-grid" }, frames)));
-  };
-  if (mine) { views.add(draw); quote(); }
-  draw();
-  return box;
-}
-
 // ---------- 拍賣（11-14，shared/casino/auction.js、functions/casino/art.js；翊文：封閉式出價、每幅稀有畫壹場、玩家也能拍自己的畫、只公開得標價） ----------
 // 資料：NET.call("art", { act: "auctions" }) → { ok, chips, auctions }。動作 bid { id, amt }、list { id: 畫的 id, reserve }、cancel { id: 拍賣的 id } → { ok, lines, chips, rev, view }
 // auctions.open[]：{ id, kind, sellerName, work, title, tierName, reserve, ceil, closeAt, bidders, mine, mineSeller, canCancel }；done[]：{ id, sellerName, title, tierName, price（流標是 null）, closedAt }
@@ -237,4 +209,3 @@ export function auctionPane() {
   views.add(draw); draw();
   return box;
 }
-ADDONS.hallArtWall = hallArtWall; // 館友的展廳（ui_visit.js）用
