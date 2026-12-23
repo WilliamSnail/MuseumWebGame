@@ -1,17 +1,9 @@
 {
  "說明": "ui:reach 的舊問題：照樣量、照樣印，不擋。known 的 key 是「畫面｜種類｜哪個東西」，數字換成 N；值寫怎麼了，不用修的開頭寫「不用修」。修好就刪那一行（全部大小都量過又量不到，檢查會提醒）。新改的畫面不要加進來。誰在修：一個地方一行，畫面名字開頭對得上就算；換人改這裡，別的地方不用寫（12-23）",
  "誰在修": {
-  "bank:基金": "美術重審",
-  "casino": "立體動畫",
-  "origin:case": "美術統籌"
+  "casino": "美術輔助2"
  },
  "known": {
-  "bank:基金:gone?copy=lvonly｜字疊字｜small「做高放空」 和 b「N 萬」": "平板橫拿時小字跟數字疊在一起",
-  "bank:基金:gone?copy=lvonly｜字疊字｜small「我管的」 和 b「開壹檔 ›」": "平板橫拿時小字跟數字疊在一起",
-  "bank:基金:new?copy=none｜字疊字｜small「我管的」 和 b「開壹檔 ›」": "平板橫拿時小字跟數字疊在一起",
-  "bank:基金｜字疊字｜small「做高放空」 和 b「N 萬」": "平板橫拿時小字跟數字疊在一起",
-  "bank:基金｜字疊字｜small「我管的」 和 b「N 萬」": "平板橫拿時小字跟數字疊在一起",
-  "bank:基金｜字疊字｜small「館方」 和 b「N 萬」": "平板橫拿時小字跟數字疊在一起",
   "calendar｜字太淡｜span.sg-dn「N」": "不用修：下個月的日期，故意淡",
   "casino:21點+結算｜字疊字｜hN「Hamachi 賭場」 和 span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
   "casino:21點+輪到我｜字疊字｜hN「Hamachi 賭場」 和 span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
@@ -51,11 +43,11 @@
   "fight｜字疊字｜b.fg-who「小明（你）」 和 span.fg-risk「可能理智 −N～N」": "舊的地下，翊文 12-23 說收起來；測試在收，畫面拿掉時一起刪這行",
   "fight｜字疊字｜i.fg-ok「在想…」 和 span.fg-risk「可能理智 −N～N」": "舊的地下，翊文 12-23 說收起來；測試在收，畫面拿掉時一起刪這行",
   "fusion2｜點不全｜button.onescreen-pull.op-hint「▲ 你的收藏」": "不用修：拉環的框比看得到的大，下緣在收藏條底下，按得到",
-  "origin:case｜突出去｜button.og-bk.og-c-coll「第參章 館 長」": "最矮的手機書少露一點，按得到",
-  "origin:case｜突出去｜button.og-bk.og-c-coll「？」": "最矮的手機書少露一點，按得到",
-  "origin:case｜突出去｜button.og-bk.og-c-cura「？」": "最矮的手機書少露一點，按得到",
-  "origin:case｜突出去｜button.og-bk.og-c-main「第參章 回 來 的 」": "最矮的手機書少露一點，按得到",
-  "origin:case｜突出去｜button.og-bk.og-c-week「樓 梯 口 的 紙 」": "最矮的手機書少露一點，按得到",
+  "origin:case｜突出去｜button.og-bk.og-c-coll「第參章 館 長」": "不用修：最矮的手機（360×640）書少露一點，書名看得到、整本按得到；再縮小字就看不清楚",
+  "origin:case｜突出去｜button.og-bk.og-c-coll「？」": "不用修：最矮的手機（360×640）書少露一點，書名看得到、整本按得到；再縮小字就看不清楚",
+  "origin:case｜突出去｜button.og-bk.og-c-cura「？」": "不用修：最矮的手機（360×640）書少露一點，書名看得到、整本按得到；再縮小字就看不清楚",
+  "origin:case｜突出去｜button.og-bk.og-c-main「第參章 回 來 的 」": "不用修：最矮的手機（360×640）書少露一點，書名看得到、整本按得到；再縮小字就看不清楚",
+  "origin:case｜突出去｜button.og-bk.og-c-week「樓 梯 口 的 紙 」": "不用修：最矮的手機（360×640）書少露一點，書名看得到、整本按得到；再縮小字就看不清楚",
   "pillow｜點不全｜button.onescreen-pull.op-hint「▲ 你的收藏」": "不用修：拉環的框比看得到的大，下緣在收藏條底下，按得到",
   "route｜字被蓋住｜small「樓梯口」": "舊的地下，翊文 12-23 說收起來；測試在收，畫面拿掉時一起刪這行",
   "workshop+擲骰｜突出去｜div.fx-die.fx-die-dN「擲骰」": "不用修：骰子看不見的框比盤子大，看得到的那顆整顆在盤子裡",
