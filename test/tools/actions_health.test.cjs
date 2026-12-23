@@ -5,14 +5,17 @@ const H = require("../../tools/check/actions_health.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
 
-T("失敗的流程：只算 24 小時內、main 上或排程、手動的", () => {
+T("失敗的流程：只算 24 小時內、main 上或排程的；分支上手動送去量畫面的不算", () => {
   const now = Date.parse("2026-12-05T12:00:00Z");
   const runs = [
     { conclusion: "failure", createdAt: "2026-12-05T10:00:00Z", headBranch: "main", event: "push", workflowName: "a", url: "u1" },
     { conclusion: "failure", createdAt: "2026-12-05T10:00:00Z", headBranch: "claude/x", event: "pull_request", workflowName: "b", url: "u2" },
     { conclusion: "failure", createdAt: "2026-12-03T10:00:00Z", headBranch: "main", event: "push", workflowName: "c", url: "u3" },
+    { conclusion: "failure", createdAt: "2026-12-05T11:00:00Z", headBranch: "claude/x", event: "workflow_dispatch", workflowName: "量畫面", url: "u4" },
+    { conclusion: "failure", createdAt: "2026-12-05T11:00:00Z", headBranch: "main", event: "workflow_dispatch", workflowName: "固定動作", url: "u5" },
+    { conclusion: "failure", createdAt: "2026-12-05T11:00:00Z", headBranch: "x", event: "schedule", workflowName: "排程", url: "u6" },
   ];
-  assert.deepStrictEqual(H.failures(runs, now).map(r => r.workflowName), ["a"]);
+  assert.deepStrictEqual(H.failures(runs, now).map(r => r.workflowName), ["a", "固定動作", "排程"]);
 });
 T("repo 設定：要的樣子沒問題；squash 打開、自動刪分支關掉都報；看不到的欄位不報", () => {
   assert.deepStrictEqual(H.settingsProblems({ ...H.REPO_WANT }), []);
@@ -34,6 +37,7 @@ T("舊分支：沒併、超過 7 天、沒開 PR、不是已合併 PR 的 head �
 });
 T("issue 內容：沒事回空字串；有事三段各自出現", () => {
   assert.strictEqual(H.body([], { settings: [], stale: [] }), "");
+  assert.ok(H.body([], { settings: [], stale: [], notes: ["看不到分支：x"] }).includes("沒檢查成"), "檢查不成也要說");
   const b = H.body([], { settings: ["repo 設定 `allow_squash_merge` 是 true，應該是 false"], stale: ["claude/old"] });
   assert.ok(b.includes("repo 設定被改掉了") && b.includes("`claude/old`") && !b.includes("失敗的自動流程"));
 });
