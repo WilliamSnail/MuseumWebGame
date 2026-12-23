@@ -1,4 +1,4 @@
-// 程式的規矩（11-20，翊文：「把約束寫進程式碼，不是文件」）。npm test 會跑，違規就失敗。
+// 用字、寫法的檢查：程式的規矩（11-20，翊文：「把約束寫進程式碼，不是文件」）。npm test 會跑，違規就失敗。
 // 以前這些規矩只寫在 AGENTS.md，AI 看過也會漏；現在寫成檢查，漏了 CI 就紅。
 //   1. shared/ 是純函式：不准 Math.random、new Date()（現在）、Date.now、document、window、localStorage、sessionStorage。
 //      亂數走 RNG()、今天走 todayStr()、現在走 nowMs()（shared/core/logic_base.js）。有參數的 new Date(ms)／new Date(Date.UTC(…)) 是日期算術，不擋。
@@ -463,6 +463,13 @@ function checkReach(added, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 19. 開無頭瀏覽器只用同一份 ----------
+// 自己寫一份的不會排隊、記憶體不夠也照開、關不乾淨（12-23 早上三組撞在一起，只剩 3.6 GB）。用 tools/check/ui_check.cjs 的 openBrowser(露出捲軸, [參數])。
+// 以前就有的四份列在這裡；要改它們的時候，順便換成 openBrowser，再從這裡刪掉。
+const OWN_BROWSER = { "tools/check/ui_check.cjs": "就是大家用的那一份", "tools/check/crate_check.cjs": "地下的檢查，要一次開兩個人", "tools/dev/perf_idle.cjs": "要錄時間軸", "tools/assets/trailer/cdp.cjs": "預告片，要顯示卡" };
+function checkBrowser(files, read = defaultRead, allow = OWN_BROWSER) {
+  return files.filter(f => /^(tools|test)\/.+\.(c|m)?js$/.test(f) && !allow[f] && !/^tools\/check\/code_rules\.cjs$|^test\/tools\/code_rules/.test(f) && /remote-debugging-port/.test(read(f))).map(f => `${f}：不要自己開無頭瀏覽器，用 tools/check/ui_check.cjs 的 openBrowser()（會排隊、會關乾淨）；要照圖用 npm run shot。真的不行才加進 tools/check/code_rules.cjs 的 OWN_BROWSER 並寫原因`);
+}
 // ---------- 15. 錢包的欄位不撞名 ----------
 // 看 shared/、functions/ 裡 `w.欄位 = { … }`、`= [ … ]`、`= w.欄位 || { … }`、`||= { … }`（補欄位都是這樣寫；w、ctx.w 是錢包）。同一個欄位在兩個以上的檔補＝可能是兩個功能撞名。
 // 真的是同一份資料：列出所有檔和原因；多一個檔出現還是會報。
@@ -524,6 +531,7 @@ const CHECKS = {
   15: { name: "錢包的欄位不撞名", run: (files, o) => checkWallet(files, o.read) },
   16: { name: "莊家不用 JSON 複製（藏起來的匯率會不見）", run: (files, o) => checkHouseCopy(files, o.read) },
   17: { name: "會捲的框不牽動外層、背景重畫不吃點擊", run: (files, o) => { const a = addedLines(o.base); return a ? checkReach(a, o.read) : []; } },
+  19: { name: "開無頭瀏覽器只用同一份", run: (files, o) => checkBrowser(files, o.read) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -542,4 +550,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };

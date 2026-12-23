@@ -1,488 +1,74 @@
 {
- "說明": "素材索引的標註規則（tools/assets/gen_index.cjs 讀）。每條：match＝檔路徑的正規表示式（第一條對到的算）；cat＝用途分類（框和邊條、底和材質、按鈕和標籤、圖示和印章、人物頭像、品項和道具插畫、房間和場景插畫、怪物和特效、地圖零件、其他）；what＝是什麼；use＝還可以用在哪；from＝從哪張原圖切的（原圖已移出 repo，git 版本 41f45c13 以前都找得到：git show 41f45c13:assets/…）。新增素材：照同樣的格式加一條，跑 node tools/assets/gen_index.cjs。",
- "rules": [
-  {
-   "match": "public/gallery/frame-(dark|wood|plain)\\.",
-   "cat": "框和邊條",
-   "what": "畫廊的畫框，三種顏色：dark 黑、wood 木頭、plain 銀白，九宮格，形狀跟 ui2-frame 一樣",
-   "use": "今日特展和收藏的畫（gallery_wall.css 的 .fr-dark、.fr-wood、.fr-plain）；金色那個還是 ui_skin/ui2-frame",
-   "from": "ui_skin/ui2-frame.webp 換顏色（12-23，程式調的）"
-  },
-  {
-   "match": "public/cellar_board/litter-4\\.",
-   "cat": "底和材質",
-   "what": "地下 B4 地上泡過水的紙，去背，2×2 格四種：單張、兩張疊、撕角、摺過",
-   "use": "散在 B4 棋盤的地上（board_view.js 的 litter）",
-   "from": "tools/assets/cellar_papers.py 畫的（12-22）"
-  },
-  {
-   "match": "public/cellar_board/place\\.",
-   "cat": "圖示和印章",
-   "what": "小銅章，一張 4 格，每格 96：1 太陽 今天 2 日曆 這週 3 箭靶 試煉 4 腳印 隨便走走",
-   "use": "地下入口「去哪裡」的卡；也可以當今天、這週的記號",
-   "from": "tools/assets/got_medals.cjs 畫的（12-22）"
-  },
-  {
-   "match": "public/cellar_board/got\\.",
-   "cat": "圖示和印章",
-   "what": "結果卡「這次拿到的」小銅章。一張 9 格，每格 96：1 靈感 2 走過一層 3 解鎖 4 鑰匙 5 書 6 怪物圖鑑 7 守門掉的 8 要休息 9 看懂的句子；跟 kit/icon-san、chip-coin 同一種銅環",
-   "use": "獎勵清單、解鎖提示、圖鑑",
-   "from": "tools/assets/got_medals.cjs 畫的（12-22）"
-  },
-  {
-   "match": "public/cellar_board/act\\.",
-   "cat": "圖示和印章",
-   "what": "地下格子盤的動作圖示。一張 15 格，每格 112：1 推 2 大力推 3 看懂 4 說話 5 安撫 6 鼓舞 7 撞開 8 全隊鼓勁 9 擋一下 10 看看 11 遞給 12 還給牠 13 扶起 14 走 15 結束回合；深藍底＝一個人做的，酒紅底＝全隊的",
-   "use": "任何同樣動作的按鈕；24px 看得出來",
-   "from": "3、9、14 是 cellar_fight/act 的原圖，6、8 是 act-team；1、5、11、12、13 是 SVG 重畫的（扶起用遊戲裡佩佩的造型）；其他用原圖的手、紙箱和 SVG 拼（12-22）"
-  },
-  {
-   "match": "public/cellar_board/layer-[2-4]-",
-   "cat": "背景和場景",
-   "what": "地下 B2～B4 場景地圖的貼圖，每層五張：floor 地板（可以無縫接）、back 最後面的牆（一長條）、block 矮牆正面、top 矮牆頂面、side 高處側面",
-   "use": "board_view.js 的 LOOK",
-   "from": "tools/assets/cellar_layers.py 做的（12-22）"
-  },
-  {
-   "match": "public/cellar_board/sheet-",
-   "cat": "背景和場景",
-   "what": "皺皺的白布：top 蓋在格子上、hang 前面垂下來那片（去背）",
-   "use": "B2 躲進去的格子",
-   "from": "tools/assets/cellar_layers.py 做的（12-22）"
-  },
-  {
-   "match": "public/cellar_board/prop-(frame-|cabinet|archive-box|binders|carton|carpet-roll)",
-   "cat": "品項和道具插畫",
-   "what": "B2～B4 的小擺設：捲起來的地毯、空畫框三種（橢圓、橫的、直的）、檔案櫃、檔案盒、資料夾、紙箱。去背",
-   "use": "地圖的 decor、put，見 shared/cellar/scene.js 的 SCENE_ART",
-   "from": "tools/assets/cellar_layers.py 做的（12-22）"
-  },
-  {
-   "match": "public/cellar_board/prop-",
-   "cat": "品項和道具插畫",
-   "what": "B1 的小擺設：椅子、舊傘、號碼機、水桶、針線包、招領箱、鞋、衣帽架、小夜燈、熱可可、小抄。去背，長邊 256，光從左上",
-   "use": "地下的場景擺設、道具圖",
-   "from": "SVG 畫的（12-22），沒有生成原圖"
-  },
-  {
-   "match": "public/cellar_board/(crate-side|frame-wood)\\.",
-   "cat": "底和材質",
-   "what": "木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來",
-   "use": "木箱、櫃子、台子的側面；外框轉 90 度就是直的",
-   "from": "kit/wood-fill 加工（12-22）"
-  },
-  {
-   "match": "public/kit/wood-gold-",
-   "cat": "框和邊條",
-   "what": "暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接）",
-   "use": "貴重的牌子、獎勵框、任何要金邊的木框",
-   "from": "餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo）"
-  },
-  {
-   "match": "public/kit/wood-(corner|edge|fill)",
-   "cat": "框和邊條",
-   "what": "普通木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸）",
-   "use": "兌換所、銀行、賭場的木牌、任何木框",
-   "from": "餐車 D-5 普通第 2 組（翊文 11-20 生，原圖不進 repo）"
-  },
-  {
-   "match": "public/kit/gold-thin-",
-   "cat": "框和邊條",
-   "what": "金色細框：橫條和四個角（四角有花飾）",
-   "use": "細金邊的卡、面板、頁籤框",
-   "from": "assets/panel-kit/card-active-raw（41f45c13）"
-  },
-  {
-   "match": "public/kit/gold-bar-h",
-   "cat": "框和邊條",
-   "what": "金色寬飾條（橫向重複接）",
-   "use": "標題下的分隔、面板上下緣",
-   "from": "assets/panel-kit/gold-bar-raw（41f45c13）"
-  },
-  {
-   "match": "public/kit/dark-bar-h",
-   "cat": "框和邊條",
-   "what": "深色木條（橫向重複接）",
-   "use": "深色面板的上下緣、分隔",
-   "from": "assets/panel-kit/card-bar-raw（41f45c13）"
-  },
-  {
-   "match": "public/kit/dark-frame-",
-   "cat": "框和邊條",
-   "what": "深色木框（四角有金花飾，中間空；四個候選）",
-   "use": "要深色雕花框的面板；做九宮格",
-   "from": "assets/panel-kit/card-corners-raw（41f45c13）"
-  },
-  {
-   "match": "public/kit/gold-orn-",
-   "cat": "框和邊條",
-   "what": "金色花飾四角",
-   "use": "金邊面板的角",
-   "from": "assets/panel-kit/gold-corners-raw（41f45c13）；tools/build_panel_kits.py"
-  },
-  {
-   "match": "public/kit/gold9",
-   "cat": "框和邊條",
-   "what": "金邊九宮格（可拉伸）",
-   "use": "橫幅、活動預告條、大按鈕底",
-   "from": "assets/panel-kit gold 系列（41f45c13）"
-  },
-  {
-   "match": "public/kit/(notice9|scroll9|scrollv9)",
-   "cat": "框和邊條",
-   "what": "公告牌／橫卷軸／直卷軸九宮格",
-   "use": "公告、卷軸說明框",
-   "from": "assets/panel-kit parch、scroll-ends（41f45c13）"
-  },
-  {
-   "match": "public/kit/(parch\\.|parch-torn)",
-   "cat": "底和材質",
-   "what": "羊皮紙底／撕邊紙",
-   "use": "紙質的卡、便箋、書頁",
-   "from": "assets/panel-kit/parch-raw、parch-edge-raw（41f45c13）"
-  },
-  {
-   "match": "public/kit/wine",
-   "cat": "底和材質",
-   "what": "酒紅絨面牌",
-   "use": "標題、緞帶底",
-   "from": "assets/panel-kit/wine-raw（41f45c13）"
-  },
-  {
-   "match": "public/kit/(chip-coin|ticket|icon-mood|icon-san)",
-   "cat": "圖示和印章",
-   "what": "銅籌碼／米色小券／心情（日出銅章）／理智（水滴銅章）",
-   "use": "價錢、獎勵、任務獎勵文字旁、狀態",
-   "from": "餐車 D-6（翊文 11-20 生，原圖不進 repo）"
-  },
-  {
-   "match": "public/diner/(counter|board)",
-   "cat": "底和材質",
-   "what": "餐車的木檯面（有接縫，改用 kit/wood-fill 鋪）／黑板",
-   "use": "木質底、黑板說明板",
-   "from": "餐車 D-3（11-20）"
-  },
-  {
-   "match": "public/diner/(awning|lights)",
-   "cat": "框和邊條",
-   "what": "條紋遮陽棚（橫向重複）／掛燈串（橫向重複）",
-   "use": "任何夜市、攤車的頂",
-   "from": "餐車 D-4（11-20）"
-  },
-  {
-   "match": "public/diner/food-",
-   "cat": "品項和道具插畫",
-   "what": "餐車品項插畫（烤雞、啤酒、壽司、分享餐、葡萄酒、白蘭地、1 抽券、11 抽券）",
-   "use": "品項卡、獎勵、任務",
-   "from": "餐車 D-7 八格＋D-7_beer（11-20）"
-  },
-  {
-   "match": "public/diner/prop-",
-   "cat": "品項和道具插畫",
-   "what": "餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框",
-   "use": "字條、托盤、說明板",
-   "from": "餐車 D-8（11-20）"
-  },
-  {
-   "match": "public/tasks/giver-",
-   "cat": "人物頭像",
-   "what": "任務交代人頭像（Yuga Bot：玩家 Yuga 手繪，決定 0147；其他五位用程式畫的剪影 SVG，在 web/src/panels/ui_giver_bust.js，每位不同：堂主＝瓜皮帽加字條、郵差＝前簷帽加郵包和信、店員＝側簷帽加名牌和小帳、阿秤＝毛巾加秤、號碼機＝機器加叫號紙；由 ui_tasks.js 的 giverAv 接上，顏色在 GIVER_TONE）",
-   "use": "任務卡、任務板、小橫幅",
-   "from": "翊文給的手機截圖（原圖不進 repo）"
-  },
-  {
-   "match": "public/cellar/kit/",
-   "cat": "框和邊條",
-   "what": "地下室石板鐵框零件：石板、鐵條、四角、鉚釘",
-   "use": "暗色石板面板",
-   "from": "assets/panel-kit 石板系列（41f45c13）；tools/build_panel_kits.py"
-  },
-  {
-   "match": "public/cellar/",
-   "cat": "房間和場景插畫",
-   "what": "地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕）",
-   "use": "地下收藏庫畫面",
-   "from": "assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張"
-  },
-  {
-   "match": "public/cellar_fight/foe-f1a\\.",
-   "cat": "怪物和特效",
-   "what": "B1 發抖的紙箱。一張三格：平常、出招、安靜了（掛著牌子）",
-   "use": "地下打怪；第三格可以當「已經安靜」的擺設",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/foe-f1b\\.",
-   "cat": "怪物和特效",
-   "what": "B1 沒人領的失物。一張三格：平常、出招、安靜了（掛著牌子）",
-   "use": "地下打怪；第三格可以當「已經安靜」的擺設",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/foe-f1g\\.",
-   "cat": "怪物和特效",
-   "what": "B1 守門：多出一箱的那疊。一張三格：平常、出招、安靜了（掛著牌子）",
-   "use": "地下打怪；第三格可以當「已經安靜」的擺設",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/foe-f2a\\.",
-   "cat": "怪物和特效",
-   "what": "B2 白布底下的。一張三格：平常、出招、安靜了（掛著牌子）",
-   "use": "地下打怪；第三格可以當「已經安靜」的擺設",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/foe-f2b\\.",
-   "cat": "怪物和特效",
-   "what": "B2 空白的名牌。一張三格：平常、出招、安靜了（掛著牌子）",
-   "use": "地下打怪；第三格可以當「已經安靜」的擺設",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/foe-f2g\\.",
-   "cat": "怪物和特效",
-   "what": "B2 守門：沒有名牌的那一尊。一張三格：平常、出招、安靜了（掛著牌子）",
-   "use": "地下打怪；第三格可以當「已經安靜」的擺設",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/foe-f3a\\.",
-   "cat": "怪物和特效",
-   "what": "B3 走下來的影子（黑畫框）。一張三格：平常、出招、安靜了（掛著牌子）",
-   "use": "地下打怪；第三格可以當「已經安靜」的擺設",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/foe-f3b\\.",
-   "cat": "怪物和特效",
-   "what": "B3 沒簽名的畫。一張三格：平常、出招、安靜了（掛著牌子）",
-   "use": "地下打怪；第三格可以當「已經安靜」的擺設",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/foe-f3g\\.",
-   "cat": "怪物和特效",
-   "what": "B3 守門：不肯回框的那一幅。一張三格：平常、出招、安靜了（掛著牌子）",
-   "use": "地下打怪；第三格可以當「已經安靜」的擺設",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/foe-f4a\\.",
-   "cat": "怪物和特效",
-   "what": "B4 泡爛的帳頁。一張三格：平常、出招、安靜了（掛著牌子）",
-   "use": "地下打怪；第三格可以當「已經安靜」的擺設",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/foe-f4b\\.",
-   "cat": "怪物和特效",
-   "what": "B4 浮上來的算盤珠。一張三格：平常、出招、安靜了（掛著牌子）",
-   "use": "地下打怪；第三格可以當「已經安靜」的擺設",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/foe-f4g\\.",
-   "cat": "怪物和特效",
-   "what": "B4 守門：還在寫的帳本。一張三格：平常、出招、安靜了（掛著牌子）",
-   "use": "地下打怪；第三格可以當「已經安靜」的擺設",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/foe-f5a\\.",
-   "cat": "怪物和特效",
-   "what": "B5 排隊的。一張三格：平常、出招、安靜了（掛著牌子）",
-   "use": "地下打怪；第三格可以當「已經安靜」的擺設",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/foe-f5b\\.",
-   "cat": "怪物和特效",
-   "what": "B5 差一點的。一張三格：平常、出招、安靜了（掛著牌子）",
-   "use": "地下打怪；第三格可以當「已經安靜」的擺設",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/foe-f5g\\.",
-   "cat": "怪物和特效",
-   "what": "B5 守門：門前的那一個。一張三格：平常、出招、安靜了（掛著牌子）",
-   "use": "地下打怪；第三格可以當「已經安靜」的擺設",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/(foe-|stage-)",
-   "cat": "怪物和特效",
-   "what": "打怪畫面的怪物（五層×三種）／各層舞台",
-   "use": "地下打怪",
-   "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/fx-",
-   "cat": "怪物和特效",
-   "what": "打怪的特效：壯膽、安撫、逃跑、成長、擋、第二階段、推、理智、看穿、蓋章",
-   "use": "地下打怪、其他戰鬥回饋",
-   "from": "assets/cellar2 2-3_*（11-12，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/map-b1\\.",
-   "cat": "底和材質",
-   "what": "地下各層的材質：B1 舊木板",
-   "use": "地板、木頭的面；地下選路的底",
-   "from": "assets/cellar2 1-1、1-4（41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/map-b2\\.",
-   "cat": "底和材質",
-   "what": "地下各層的材質：B2 碎石板",
-   "use": "地板、石牆；地下選路的底",
-   "from": "assets/cellar2 1-1、1-4（41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/map-b3\\.",
-   "cat": "底和材質",
-   "what": "地下各層的材質：B3 綠色花紋壁紙",
-   "use": "牆（是壁紙，不要當地板）；地下選路的底",
-   "from": "assets/cellar2 1-1、1-4（41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/map-b4\\.",
-   "cat": "底和材質",
-   "what": "地下各層的材質：B4 泡過水的紙",
-   "use": "地板；地下選路的底",
-   "from": "assets/cellar2 1-1、1-4（41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/map-b5\\.",
-   "cat": "底和材質",
-   "what": "地下各層的材質：B5 空白的紙（淡格線）",
-   "use": "地板、牆；地下選路的底",
-   "from": "assets/cellar2 1-1、1-4（41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/map-",
-   "cat": "地圖零件",
-   "what": "地下地圖：各層、節點、標記",
-   "use": "地下選路",
-   "from": "assets/cellar2 1-1、1-4（41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/(ui-btn|bar-|act|move|role|card|sign|ring)",
-   "cat": "按鈕和標籤",
-   "what": "打怪介面零件：按鈕、血條、行動牌、告示、環",
-   "use": "打怪畫面",
-   "from": "assets/cellar2 3-8～3-17（11-13，41f45c13）"
-  },
-  {
-   "match": "public/cellar_fight/",
-   "cat": "其他",
-   "what": "地下打怪的其他介面零件",
-   "use": "打怪畫面",
-   "from": "assets/cellar2（41f45c13）"
-  },
-  {
-   "match": "public/lobby/nav-",
-   "cat": "圖示和印章",
-   "what": "頂欄的房間圖示（96px）",
-   "use": "導覽列、手機下排",
-   "from": "assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png）"
-  },
-  {
-   "match": "public/lobby/st-",
-   "cat": "圖示和印章",
-   "what": "狀態列小圖示（64px）：天數、心情、理智、靈感、週章…",
-   "use": "狀態列、任何要小圖示的數字",
-   "from": "assets/status/_icons-11（11-11，41f45c13；assets/status/ 還留切好的 png）"
-  },
-  {
-   "match": "public/lobby/cellar-",
-   "cat": "房間和場景插畫",
-   "what": "大廳地圖的地下收藏庫那一格：石頭井、螺旋樓梯、底下的火光、提燈（橫式／手機直式）",
-   "use": "蓋在大廳底圖上（ui_lobby.js 的 cellarArt）",
-   "from": "tools/assets/lobby_cellar.cjs 畫的（12-22）"
-  },
-  {
-   "match": "public/lobby/(land|port)",
-   "cat": "房間和場景插畫",
-   "what": "大廳導覽圖底圖（橫式／手機直式）",
-   "use": "大廳",
-   "from": "assets/floorplan（41f45c13）"
-  },
-  {
-   "match": "public/lobby/seal-",
-   "cat": "圖示和印章",
-   "what": "大廳右欄的小圓章",
-   "use": "週章、委託、靈感、收藏的數字章",
-   "from": "assets/ui 印章（41f45c13）"
-  },
-  {
-   "match": "public/lobby/",
-   "cat": "其他",
-   "what": "大廳零件（卡、分隔線、頭像框…）",
-   "use": "大廳",
-   "from": "assets/ui（41f45c13）"
-  },
-  {
-   "match": "public/map/icon-",
-   "cat": "地圖零件",
-   "what": "館外地圖的地點圖示",
-   "use": "館外地圖",
-   "from": "assets/map/M-5（41f45c13）；tools/map_assets.py"
-  },
-  {
-   "match": "public/map/",
-   "cat": "地圖零件",
-   "what": "館外地圖零件：紙底、帳頁行線、紙邊角、圖釘、章、人物剪影、腳印、霧",
-   "use": "館外地圖",
-   "from": "assets/map/M-1～M-9（11-16，41f45c13）；tools/map_assets.py"
-  },
-  {
-   "match": "public/ui_skin/ui2-tab-",
-   "cat": "按鈕和標籤",
-   "what": "頁籤牌子（銅牌，選中／沒選）",
-   "use": "每個廳的頁籤",
-   "from": "assets/ui2/P-13_tab-plates（41f45c13）；docs/素材/頁籤牌子素材.md"
-  },
-  {
-   "match": "public/ui_skin/ui2-(btn|button)",
-   "cat": "按鈕和標籤",
-   "what": "介面重塑的按鈕零件",
-   "use": "各廳的按鈕",
-   "from": "assets/ui2/P-*（41f45c13）"
-  },
-  {
-   "match": "public/ui_skin/ui2-(bg|shelf|book|note|bank)",
-   "cat": "房間和場景插畫",
-   "what": "介面重塑的房間背景、書架、書、便箋、銀行零件",
-   "use": "圖書館、委託櫃台、銀行",
-   "from": "assets/ui2/B-*、P-*（41f45c13）"
-  },
-  {
-   "match": "public/ui_skin/",
-   "cat": "框和邊條",
-   "what": "介面重塑的共通零件（框、條、徽章、印章…）",
-   "use": "各廳",
-   "from": "assets/ui2/P-1～P-13（11-13，41f45c13）"
-  },
-  {
-   "match": "public/title/",
-   "cat": "其他",
-   "what": "標題畫面（背景、按鈕、卡、分隔線、緞帶）縮成 webp 的版本",
-   "use": "標題畫面",
-   "from": "assets/title、assets/ui（11-11，41f45c13；assets/title/ 還留切好的單張）"
-  },
-  {
-   "match": "public/badges/",
-   "cat": "圖示和印章",
-   "what": "館友證的九枚廳徽章（每個廳一枚）",
-   "use": "館友證、任何要代表一個廳的小章",
-   "from": "12-11 加（館友證放九枚廳徽章）"
-  },
-  {
-   "match": "public/board/museum_floorplan",
-   "cat": "房間和場景插畫",
-   "what": "文化部寄來的館舍平面圖",
-   "use": "公佈欄附圖（點了放大）",
-   "from": "12-11 加（W51 公佈欄）"
-  }
- ]
+  "說明": "素材索引的標註規則（tools/assets/gen_index.cjs 讀）。每條：match＝檔路徑的正規表示式（第一條對到的算）；cat＝用途分類（框和邊條、底和材質、按鈕和標籤、圖示和印章、人物頭像、品項和道具插畫、房間和場景插畫、怪物和特效、地圖零件、其他）；what＝是什麼；use＝還可以用在哪；from＝從哪張原圖切的（原圖已移出 repo，git 版本 41f45c13 以前都找得到：git show 41f45c13:assets/…）。新增素材：照同樣的格式加一條，跑 node tools/assets/gen_index.cjs。",
+  "rules": [
+    {"match":"public/gallery/frame-(dark|wood|plain)\\.","cat":"框和邊條","what":"畫廊的畫框，三種顏色：dark 黑、wood 木頭、plain 銀白，九宮格，形狀跟 ui2-frame 一樣","use":"今日特展和收藏的畫（gallery_wall.css 的 .fr-dark、.fr-wood、.fr-plain）；金色那個還是 ui_skin/ui2-frame","from":"ui_skin/ui2-frame.webp 換顏色（12-23，程式調的）"},
+    { "match": "public/cellar_board/litter-4\\.", "cat": "底和材質", "what": "地下 B4 地上泡過水的紙，去背，2×2 格四種：單張、兩張疊、撕角、摺過", "use": "散在 B4 棋盤的地上（board_view.js 的 litter）", "from": "tools/assets/cellar_papers.py 畫的（12-22）" },
+    { "match": "public/cellar_board/place\\.", "cat": "圖示和印章", "what": "小銅章，一張 4 格，每格 96：1 太陽 今天 2 日曆 這週 3 箭靶 試煉 4 腳印 隨便走走", "use": "地下入口「去哪裡」的卡；也可以當今天、這週的記號", "from": "tools/assets/got_medals.cjs 畫的（12-22）" },
+    { "match": "public/cellar_board/got\\.", "cat": "圖示和印章", "what": "結果卡「這次拿到的」小銅章。一張 9 格，每格 96：1 靈感 2 走過一層 3 解鎖 4 鑰匙 5 書 6 怪物圖鑑 7 守門掉的 8 要休息 9 看懂的句子；跟 kit/icon-san、chip-coin 同一種銅環", "use": "獎勵清單、解鎖提示、圖鑑", "from": "tools/assets/got_medals.cjs 畫的（12-22）" },
+    { "match": "public/cellar_board/act\\.", "cat": "圖示和印章", "what": "地下格子盤的動作圖示。一張 15 格，每格 112：1 推 2 大力推 3 看懂 4 說話 5 安撫 6 鼓舞 7 撞開 8 全隊鼓勁 9 擋一下 10 看看 11 遞給 12 還給牠 13 扶起 14 走 15 結束回合；深藍底＝一個人做的，酒紅底＝全隊的", "use": "任何同樣動作的按鈕；24px 看得出來", "from": "3、9、14 是 cellar_fight/act 的原圖，6、8 是 act-team；1、5、11、12、13 是 SVG 重畫的（扶起用遊戲裡佩佩的造型）；其他用原圖的手、紙箱和 SVG 拼（12-22）" },
+    { "match": "public/cellar_board/layer-[2-4]-", "cat": "背景和場景", "what": "地下 B2～B4 場景地圖的貼圖，每層五張：floor 地板（可以無縫接）、back 最後面的牆（一長條）、block 矮牆正面、top 矮牆頂面、side 高處側面", "use": "board_view.js 的 LOOK", "from": "tools/assets/cellar_layers.py 做的（12-22）" },
+    { "match": "public/cellar_board/sheet-", "cat": "背景和場景", "what": "皺皺的白布：top 蓋在格子上、hang 前面垂下來那片（去背）", "use": "B2 躲進去的格子", "from": "tools/assets/cellar_layers.py 做的（12-22）" },
+    { "match": "public/cellar_board/prop-(frame-|cabinet|archive-box|binders|carton|carpet-roll)", "cat": "品項和道具插畫", "what": "B2～B4 的小擺設：捲起來的地毯、空畫框三種（橢圓、橫的、直的）、檔案櫃、檔案盒、資料夾、紙箱。去背", "use": "地圖的 decor、put，見 shared/cellar/scene.js 的 SCENE_ART", "from": "tools/assets/cellar_layers.py 做的（12-22）" },
+    { "match": "public/cellar_board/prop-", "cat": "品項和道具插畫", "what": "B1 的小擺設：椅子、舊傘、號碼機、水桶、針線包、招領箱、鞋、衣帽架、小夜燈、熱可可、小抄。去背，長邊 256，光從左上", "use": "地下的場景擺設、道具圖", "from": "SVG 畫的（12-22），沒有生成原圖" },
+    { "match": "public/cellar_board/(crate-side|frame-wood)\\.", "cat": "底和材質", "what": "木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來", "use": "木箱、櫃子、台子的側面；外框轉 90 度就是直的", "from": "kit/wood-fill 加工（12-22）" },
+    { "match": "public/kit/wood-gold-", "cat": "框和邊條", "what": "暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接）", "use": "貴重的牌子、獎勵框、任何要金邊的木框", "from": "餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo）" },
+    { "match": "public/kit/wood-(corner|edge|fill)", "cat": "框和邊條", "what": "普通木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸）", "use": "兌換所、銀行、賭場的木牌、任何木框", "from": "餐車 D-5 普通第 2 組（翊文 11-20 生，原圖不進 repo）" },
+    { "match": "public/kit/gold-thin-", "cat": "框和邊條", "what": "金色細框：橫條和四個角（四角有花飾）", "use": "細金邊的卡、面板、頁籤框", "from": "assets/panel-kit/card-active-raw（41f45c13）" },
+    { "match": "public/kit/gold-bar-h", "cat": "框和邊條", "what": "金色寬飾條（橫向重複接）", "use": "標題下的分隔、面板上下緣", "from": "assets/panel-kit/gold-bar-raw（41f45c13）" },
+    { "match": "public/kit/dark-bar-h", "cat": "框和邊條", "what": "深色木條（橫向重複接）", "use": "深色面板的上下緣、分隔", "from": "assets/panel-kit/card-bar-raw（41f45c13）" },
+    { "match": "public/kit/dark-frame-", "cat": "框和邊條", "what": "深色木框（四角有金花飾，中間空；四個候選）", "use": "要深色雕花框的面板；做九宮格", "from": "assets/panel-kit/card-corners-raw（41f45c13）" },
+    { "match": "public/kit/gold-orn-", "cat": "框和邊條", "what": "金色花飾四角", "use": "金邊面板的角", "from": "assets/panel-kit/gold-corners-raw（41f45c13）；tools/assets/build_panel_kits.py" },
+    { "match": "public/kit/gold9", "cat": "框和邊條", "what": "金邊九宮格（可拉伸）", "use": "橫幅、活動預告條、大按鈕底", "from": "assets/panel-kit gold 系列（41f45c13）" },
+    { "match": "public/kit/(notice9|scroll9|scrollv9)", "cat": "框和邊條", "what": "公告牌／橫卷軸／直卷軸九宮格", "use": "公告、卷軸說明框", "from": "assets/panel-kit parch、scroll-ends（41f45c13）" },
+    { "match": "public/kit/(parch\\.|parch-torn)", "cat": "底和材質", "what": "羊皮紙底／撕邊紙", "use": "紙質的卡、便箋、書頁", "from": "assets/panel-kit/parch-raw、parch-edge-raw（41f45c13）" },
+    { "match": "public/kit/wine", "cat": "底和材質", "what": "酒紅絨面牌", "use": "標題、緞帶底", "from": "assets/panel-kit/wine-raw（41f45c13）" },
+    { "match": "public/kit/(chip-coin|ticket|icon-mood|icon-san)", "cat": "圖示和印章", "what": "銅籌碼／米色小券／心情（日出銅章）／理智（水滴銅章）", "use": "價錢、獎勵、任務獎勵文字旁、狀態", "from": "餐車 D-6（翊文 11-20 生，原圖不進 repo）" },
+    { "match": "public/diner/(counter|board)", "cat": "底和材質", "what": "餐車的木檯面（有接縫，改用 kit/wood-fill 鋪）／黑板", "use": "木質底、黑板說明板", "from": "餐車 D-3（11-20）" },
+    { "match": "public/diner/(awning|lights)", "cat": "框和邊條", "what": "條紋遮陽棚（橫向重複）／掛燈串（橫向重複）", "use": "任何夜市、攤車的頂", "from": "餐車 D-4（11-20）" },
+    { "match": "public/diner/food-", "cat": "品項和道具插畫", "what": "餐車品項插畫（烤雞、啤酒、壽司、分享餐、葡萄酒、白蘭地、1 抽券、11 抽券）", "use": "品項卡、獎勵、任務", "from": "餐車 D-7 八格＋D-7_beer（11-20）" },
+    { "match": "public/diner/prop-", "cat": "品項和道具插畫", "what": "餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框", "use": "字條、托盤、說明板", "from": "餐車 D-8（11-20）" },
+    { "match": "public/tasks/giver-", "cat": "人物頭像", "what": "任務交代人頭像（Yuga Bot：玩家 Yuga 手繪，決定 0147；其他五位用程式畫的剪影 SVG，在 web/src/panels/ui_giver_bust.js，每位不同：堂主＝瓜皮帽加字條、郵差＝前簷帽加郵包和信、店員＝側簷帽加名牌和小帳、阿秤＝毛巾加秤、號碼機＝機器加叫號紙；由 ui_tasks.js 的 giverAv 接上，顏色在 GIVER_TONE）", "use": "任務卡、任務板、小橫幅", "from": "翊文給的手機截圖（原圖不進 repo）" },
+    { "match": "public/cellar/kit/", "cat": "框和邊條", "what": "地下室石板鐵框零件：石板、鐵條、四角、鉚釘", "use": "暗色石板面板", "from": "assets/panel-kit 石板系列（41f45c13）；tools/assets/build_panel_kits.py" },
+    { "match": "public/cellar/", "cat": "房間和場景插畫", "what": "地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕）", "use": "地下收藏庫畫面", "from": "assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張" },
+    { "match": "public/cellar_fight/foe-f1a\\.", "cat": "怪物和特效", "what": "B1 發抖的紙箱。一張三格：平常、出招、安靜了（掛著牌子）", "use": "地下打怪；第三格可以當「已經安靜」的擺設", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/foe-f1b\\.", "cat": "怪物和特效", "what": "B1 沒人領的失物。一張三格：平常、出招、安靜了（掛著牌子）", "use": "地下打怪；第三格可以當「已經安靜」的擺設", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/foe-f1g\\.", "cat": "怪物和特效", "what": "B1 守門：多出一箱的那疊。一張三格：平常、出招、安靜了（掛著牌子）", "use": "地下打怪；第三格可以當「已經安靜」的擺設", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/foe-f2a\\.", "cat": "怪物和特效", "what": "B2 白布底下的。一張三格：平常、出招、安靜了（掛著牌子）", "use": "地下打怪；第三格可以當「已經安靜」的擺設", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/foe-f2b\\.", "cat": "怪物和特效", "what": "B2 空白的名牌。一張三格：平常、出招、安靜了（掛著牌子）", "use": "地下打怪；第三格可以當「已經安靜」的擺設", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/foe-f2g\\.", "cat": "怪物和特效", "what": "B2 守門：沒有名牌的那一尊。一張三格：平常、出招、安靜了（掛著牌子）", "use": "地下打怪；第三格可以當「已經安靜」的擺設", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/foe-f3a\\.", "cat": "怪物和特效", "what": "B3 走下來的影子（黑畫框）。一張三格：平常、出招、安靜了（掛著牌子）", "use": "地下打怪；第三格可以當「已經安靜」的擺設", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/foe-f3b\\.", "cat": "怪物和特效", "what": "B3 沒簽名的畫。一張三格：平常、出招、安靜了（掛著牌子）", "use": "地下打怪；第三格可以當「已經安靜」的擺設", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/foe-f3g\\.", "cat": "怪物和特效", "what": "B3 守門：不肯回框的那一幅。一張三格：平常、出招、安靜了（掛著牌子）", "use": "地下打怪；第三格可以當「已經安靜」的擺設", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/foe-f4a\\.", "cat": "怪物和特效", "what": "B4 泡爛的帳頁。一張三格：平常、出招、安靜了（掛著牌子）", "use": "地下打怪；第三格可以當「已經安靜」的擺設", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/foe-f4b\\.", "cat": "怪物和特效", "what": "B4 浮上來的算盤珠。一張三格：平常、出招、安靜了（掛著牌子）", "use": "地下打怪；第三格可以當「已經安靜」的擺設", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/foe-f4g\\.", "cat": "怪物和特效", "what": "B4 守門：還在寫的帳本。一張三格：平常、出招、安靜了（掛著牌子）", "use": "地下打怪；第三格可以當「已經安靜」的擺設", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/foe-f5a\\.", "cat": "怪物和特效", "what": "B5 排隊的。一張三格：平常、出招、安靜了（掛著牌子）", "use": "地下打怪；第三格可以當「已經安靜」的擺設", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/foe-f5b\\.", "cat": "怪物和特效", "what": "B5 差一點的。一張三格：平常、出招、安靜了（掛著牌子）", "use": "地下打怪；第三格可以當「已經安靜」的擺設", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/foe-f5g\\.", "cat": "怪物和特效", "what": "B5 守門：門前的那一個。一張三格：平常、出招、安靜了（掛著牌子）", "use": "地下打怪；第三格可以當「已經安靜」的擺設", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/(foe-|stage-)", "cat": "怪物和特效", "what": "打怪畫面的怪物（五層×三種）／各層舞台", "use": "地下打怪", "from": "assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13）" },
+    { "match": "public/cellar_fight/fx-", "cat": "怪物和特效", "what": "打怪的特效：壯膽、安撫、逃跑、成長、擋、第二階段、推、理智、看穿、蓋章", "use": "地下打怪、其他戰鬥回饋", "from": "assets/cellar2 2-3_*（11-12，41f45c13）" },
+    { "match": "public/cellar_fight/map-b1\\.", "cat": "底和材質", "what": "地下各層的材質：B1 舊木板", "use": "地板、木頭的面；地下選路的底", "from": "assets/cellar2 1-1、1-4（41f45c13）" },
+    { "match": "public/cellar_fight/map-b2\\.", "cat": "底和材質", "what": "地下各層的材質：B2 碎石板", "use": "地板、石牆；地下選路的底", "from": "assets/cellar2 1-1、1-4（41f45c13）" },
+    { "match": "public/cellar_fight/map-b3\\.", "cat": "底和材質", "what": "地下各層的材質：B3 綠色花紋壁紙", "use": "牆（是壁紙，不要當地板）；地下選路的底", "from": "assets/cellar2 1-1、1-4（41f45c13）" },
+    { "match": "public/cellar_fight/map-b4\\.", "cat": "底和材質", "what": "地下各層的材質：B4 泡過水的紙", "use": "地板；地下選路的底", "from": "assets/cellar2 1-1、1-4（41f45c13）" },
+    { "match": "public/cellar_fight/map-b5\\.", "cat": "底和材質", "what": "地下各層的材質：B5 空白的紙（淡格線）", "use": "地板、牆；地下選路的底", "from": "assets/cellar2 1-1、1-4（41f45c13）" },
+    { "match": "public/cellar_fight/map-", "cat": "地圖零件", "what": "地下地圖：各層、節點、標記", "use": "地下選路", "from": "assets/cellar2 1-1、1-4（41f45c13）" },
+    { "match": "public/cellar_fight/(ui-btn|bar-|act|move|role|card|sign|ring)", "cat": "按鈕和標籤", "what": "打怪介面零件：按鈕、血條、行動牌、告示、環", "use": "打怪畫面", "from": "assets/cellar2 3-8～3-17（11-13，41f45c13）" },
+    { "match": "public/cellar_fight/", "cat": "其他", "what": "地下打怪的其他介面零件", "use": "打怪畫面", "from": "assets/cellar2（41f45c13）" },
+    { "match": "public/lobby/nav-", "cat": "圖示和印章", "what": "頂欄的房間圖示（96px）", "use": "導覽列、手機下排", "from": "assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png）" },
+    { "match": "public/lobby/st-", "cat": "圖示和印章", "what": "狀態列小圖示（64px）：天數、心情、理智、靈感、週章…", "use": "狀態列、任何要小圖示的數字", "from": "assets/status/_icons-11（11-11，41f45c13；assets/status/ 還留切好的 png）" },
+    { "match": "public/lobby/cellar-", "cat": "房間和場景插畫", "what": "大廳地圖的地下收藏庫那一格：石頭井、螺旋樓梯、底下的火光、提燈（橫式／手機直式）", "use": "蓋在大廳底圖上（ui_lobby.js 的 cellarArt）", "from": "tools/assets/lobby_cellar.cjs 畫的（12-22）" },
+    { "match": "public/lobby/(land|port)", "cat": "房間和場景插畫", "what": "大廳導覽圖底圖（橫式／手機直式）", "use": "大廳", "from": "assets/floorplan（41f45c13）" },
+    { "match": "public/lobby/seal-", "cat": "圖示和印章", "what": "大廳右欄的小圓章", "use": "週章、委託、靈感、收藏的數字章", "from": "assets/ui 印章（41f45c13）" },
+    { "match": "public/lobby/", "cat": "其他", "what": "大廳零件（卡、分隔線、頭像框…）", "use": "大廳", "from": "assets/ui（41f45c13）" },
+    { "match": "public/map/icon-", "cat": "地圖零件", "what": "館外地圖的地點圖示", "use": "館外地圖", "from": "assets/map/M-5（41f45c13）；tools/assets/map_assets.py" },
+    { "match": "public/map/", "cat": "地圖零件", "what": "館外地圖零件：紙底、帳頁行線、紙邊角、圖釘、章、人物剪影、腳印、霧", "use": "館外地圖", "from": "assets/map/M-1～M-9（11-16，41f45c13）；tools/assets/map_assets.py" },
+    { "match": "public/ui_skin/ui2-tab-", "cat": "按鈕和標籤", "what": "頁籤牌子（銅牌，選中／沒選）", "use": "每個廳的頁籤", "from": "assets/ui2/P-13_tab-plates（41f45c13）；docs/素材/頁籤牌子素材.md" },
+    { "match": "public/ui_skin/ui2-(btn|button)", "cat": "按鈕和標籤", "what": "介面重塑的按鈕零件", "use": "各廳的按鈕", "from": "assets/ui2/P-*（41f45c13）" },
+    { "match": "public/ui_skin/ui2-(bg|shelf|book|note|bank)", "cat": "房間和場景插畫", "what": "介面重塑的房間背景、書架、書、便箋、銀行零件", "use": "圖書館、委託櫃台、銀行", "from": "assets/ui2/B-*、P-*（41f45c13）" },
+    { "match": "public/ui_skin/", "cat": "框和邊條", "what": "介面重塑的共通零件（框、條、徽章、印章…）", "use": "各廳", "from": "assets/ui2/P-1～P-13（11-13，41f45c13）" },
+    { "match": "public/title/", "cat": "其他", "what": "標題畫面（背景、按鈕、卡、分隔線、緞帶）縮成 webp 的版本", "use": "標題畫面", "from": "assets/title、assets/ui（11-11，41f45c13；assets/title/ 還留切好的單張）" },
+    { "match": "public/badges/", "cat": "圖示和印章", "what": "館友證的九枚廳徽章（每個廳一枚）", "use": "館友證、任何要代表一個廳的小章", "from": "12-11 加（館友證放九枚廳徽章）" },
+    { "match": "public/board/museum_floorplan", "cat": "房間和場景插畫", "what": "文化部寄來的館舍平面圖", "use": "公佈欄附圖（點了放大）", "from": "12-11 加（W51 公佈欄）" }
+  ]
 }

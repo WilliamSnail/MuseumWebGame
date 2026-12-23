@@ -74,6 +74,7 @@ async function one(B, base, { id, q, js }, size, wait) {
 }
 
 async function main() {
+  { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("點擊檢查"); }
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const want = val("--screens", "") && val("--screens", "").split(","), sizes = val("--sizes", Object.keys(SIZES).join(",")).split(",");
   const list = SCREENS.filter(s => !want || want.includes(s.id) || want.includes(keyOf(s))), jobs = []; for (const s of list) for (const z of sizes) jobs.push([s, z]);
