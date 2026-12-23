@@ -23,6 +23,7 @@ import { overlay } from "./ui_board.js";
 import { accountRows } from "./ui_login.js";
 import { relicItem, retireWords, whoOf } from "../rooms/ui_rooms_play.js";
 import { itemArt, originNode, useNow } from "./ui_signin.js";
+import { capsContext, capsTick } from "./ui_caps.js";
 import { bagRows, casePane } from "./ui_story.js";
 import { gearCard } from "./ui_shop.js";
 import { posterWall } from "./ui_themeshow.js";
@@ -35,6 +36,7 @@ const bar = (a, b) => h("div", { class: "ps-bar", role: "img", "aria-label": `${
 
 export function openPass(o = {}) {
   if (!P) return;
+  capsTick(); // 打開前先看有沒有帽子做到了
   const m = overlay("nb-story nb-pass", "館友證", "館友證和典藏冊", "user");
   let tab = PASS_TABS.some(t => t[0] === o.tab) ? o.tab : "card", seat = null, focusGear = false; // seat：參觀者頁看哪個位子（null＝現在在場的）
   const leave = fn => () => { m.close(); fn(); };
@@ -82,7 +84,7 @@ export function openPass(o = {}) {
   const loadCas = v => {
     if (cas || casBusy || v.free || !UI.net || !NET.loggedIn) return;
     casBusy = true;
-    NET.call("casino", { act: "pass" }).then(r => { cas = r && r.ok ? r : { failed: true }; }).catch(() => { cas = { failed: true }; }).then(() => { casBusy = false; if (m.layer.isConnected) draw(); });
+    NET.call("casino", { act: "pass" }).then(r => { cas = r && r.ok ? r : { failed: true }; }).catch(() => { cas = { failed: true }; }).then(() => { casBusy = false; if (cas && cas.ok && cas.meals) capsTick({ meals: cas.meals.kinds }); if (m.layer.isConnected) draw(); });
   };
   // 全館投票：自己寫在帳上的名字、投了什麼、館史（只有自己的館友證有；資料是 ui_vote.js 跟伺服器問的，開投前壹天起才有）
   const voteSec = v => {
@@ -119,7 +121,7 @@ export function openPass(o = {}) {
     return [
       voteSec(v), roomSec(v),
       h("div", { class: "ps-tiles" },
-        tile("deco", "背包", v.bag ? `道具 ${v.bag.total}・材料 ${v.mats.total}` : "自由模式", `限定的收藏 ${v.deco.have}／${v.deco.total}`, "deco"),
+        tile("deco", "背包", v.bag ? `道具 ${v.bag.total}・材料 ${v.mats.total}` : "自由模式", `限定的收藏 ${v.deco.have}／${v.deco.total}・鴨舌帽 ${v.caps.have}／${v.caps.total}`, "deco"),
         tile("pepe", "佩佩與書", v.free ? "自由模式" : `收藏 ${num(v.pepe.have)}／${num(v.pepe.total)}`, `圖書館的書 ${v.books.origin.text.replace(/^(✓ )?讀過 /, "")}・徽章 ${v.ach.have}／${v.ach.total}`, "pepe"),
         tile("casino", "賭場", casOff(v) ? (v.free ? "自由模式沒有" : "要登入") : cas && cas.ok ? `籌碼 ${casNum(cas.chips)}` : "…", casOff(v) ? (v.free ? "" : "賭場在伺服器上，登入才看得到") : casLine(), "casino"),
         tile("visitor", "參觀者", x ? `${x.name || `第 ${x.n} 位`}・${x.jobName}` : "還沒選職業", x ? [v.visitors ? `第 ${v.visitors.cur + 1} 位／共 ${v.visitors.count} 位在館` : "", x.gear.length ? x.gear.map(g => g.name).join("、") : "還沒穿裝備"].filter(Boolean).join("・") : "", "visitor")),
@@ -306,16 +308,25 @@ export function openPass(o = {}) {
   };
   // 背包的道具（12-12，原本在每週劇情最下面）：技能書、急救箱，直接用
   const bagSec = v => !v.bag ? null : sec(`道具　${v.bag.total} 個`, v.bag.list.length ? bagRows(v.bag.list, draw) : h("p", { class: "sp-note" }, "還沒有。任務的獎勵（技能書、急救箱）會放在這裡。"));
+  // 九頂鴨舌帽（決定 0223）：九頂都列，沒有的看得到名字和圖（調淡），寫怎麼拿、做到哪
+  const capsSec = v => sec(`鴨舌帽　${v.caps.have}／${v.caps.total}`,
+    h("div", { class: "ps-items" }, v.caps.list.map(c => h("div", { class: "sg-item cap-i" + (c.own ? "" : " cap-miss") },
+      h("span", { class: "sg-item-art", html: itemArt(c.id), "aria-hidden": "true" }),
+      h("div", { class: "sg-item-body" }, h("b", null, c.name),
+        c.own ? [h("small", { class: "sg-item-desc" }, c.desc), c.fx.length ? h("small", { class: "cap-fx" }, "在地下：" + c.fx.join("；")) : null, v.free ? null : btn("去手作坊戴上", () => useNow(c.id, m.close), "small")]
+          : [h("small", { class: "sg-item-desc" }, c.how), c.need > 1 && c.n !== null ? h("small", { class: "cap-n" }, `做到 ${c.n}／${c.need}`) : null, c.note ? h("small", { class: "cap-n" }, c.note) : null])))),
+    h("p", { class: "sp-note" }, "做到壹件事就送壹頂。只在地下收藏庫有用。"));
   const decoPane = v => {
     const d = v.deco;
+    loadCas(v); // 大肥魚帽的「吃過幾種」要問賭場
     return [
-      bagSec(v), matsSec(v),
+      bagSec(v), matsSec(v), capsSec(v),
       sec(`限定的收藏　${d.have}／${d.total}`,
         h("div", { class: "ps-items" }, d.items.map(it => h("div", { class: "sg-item k-" + it.kind + (it.own ? "" : " ps-miss") },
           h("span", { class: "sg-item-art", html: it.own ? itemArt(it.id) : "", "aria-hidden": "true" }, it.own ? null : icon("lock")),
           h("div", { class: "sg-item-body" }, h("b", null, it.own ? it.name : "？？？"), h("span", { class: "sg-item-kind" }, it.kindName + (it.worn ? "・用著" : "") + (it.own && it.n !== null && it.n !== Infinity ? `・剩 ${it.n} 份` : "")), it.own && it.desc ? h("small", { class: "sg-item-desc" }, it.desc) : null, it.own ? originNode(it.origin) : null,
             it.own && !v.free ? btn("拿去用", () => useNow(it.id, m.close), "small") : null)))),
-        h("p", { class: "sp-note" }, "這些只有每日簽到和兌換所拿得到。"),
+        h("p", { class: "sp-note" }, "這些從每日簽到、兌換所、主題展、每週特展和地下守門拿。"),
         h("div", { class: "sp-go" }, PANELS.calendar && !v.free ? goBtn("簽到日曆", () => PANELS.calendar(), "calendar") : null, PANELS.shop && !v.free ? goBtn("兌換所", () => PANELS.shop({ tab: "limited" }), "shop:c") : null)),
       signSec(v)];
   };
@@ -365,7 +376,7 @@ export function openPass(o = {}) {
   const PANES = { card: overviewPane, pepe: v => [...pepePane(v), badgesSec(v), ...booksPane(v)], hall: hallPane, casino: casinoPane, visitor: visitorPane, deco: decoPane };
   function draw() {
     const vote = ADDONS.votePass ? ADDONS.votePass(() => { if (m.layer.isConnected) draw(); }) : null; // 還沒問到就先不畫，問到了再重畫
-    const v = passView(P, { today: todayStr(), vote, casinoSt: cas && cas.ok ? cas.st || {} : undefined, signins: SAVE && !isFree(P) ? signinState(SAVE).count : undefined, streak: SAVE && !isFree(P) ? signStreak(SAVE, todayStr()) : undefined });
+    const v = passView(P, { today: todayStr(), vote, capCtx: capsContext(), casinoSt: cas && cas.ok ? cas.st || {} : undefined, signins: SAVE && !isFree(P) ? signinState(SAVE).count : undefined, streak: SAVE && !isFree(P) ? signStreak(SAVE, todayStr()) : undefined });
     const tabs = h("div", { class: "nb-tabs", role: "tablist", "aria-label": "典藏冊" }, PASS_TABS.map(([id, name]) => {
       const b = h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "nb-tab" + (id === tab ? " on" : "") }, name);
       tipOn(b, PASS_TIPS[id]); b.addEventListener("click", () => { tab = id; draw(); snd("flip"); }); // 先接說明牌、再接點擊（長按顯示說明那壹下不算點擊）

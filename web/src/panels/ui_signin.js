@@ -20,7 +20,8 @@ import { stampHow } from "../../../shared/story/core.js";
 import { storyState } from "../../../shared/story/state.js";
 import { pocketName } from "../../../shared/cellar/items.js";
 import { casNum } from "../../../shared/casino/core.js";
-import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, realTodayStr } from "../../../shared/core/logic.js";
+import { capEarly, capHour } from "../../../shared/social/caps.js";
+import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, nowMs, realTodayStr } from "../../../shared/core/logic.js";
 import { ART } from "../core/art.js";
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, rerender, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, cicon, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
@@ -211,6 +212,7 @@ export function openSignin(o = {}) {
     if (r.ok && r.weekly) weekChips();
     if (!r.ok) { if (!r.already) { snd("error"); note(r.reason, "bad"); } draw(); return; }
     actDone("sign"); // 每日任務：簽到（決定 0146）
+    capEarly(P, today, capHour(nowMs())); // 快去睡覺帽：早上簽到記一天（決定 0223；補簽不算）
     result = r;
     snd("stamp");
     if (r.weekly || r.holiday) setTimeout(() => snd("bell"), 420);
@@ -218,6 +220,7 @@ export function openSignin(o = {}) {
     draw();
     if (r.events && r.events.length) setTimeout(() => showEvents(r.events), 600);
     refreshLobbySign();
+    if (ADDONS.capsTick) ADDONS.capsTick(); // 帽子做到了沒（ui_caps.js 掛的）
   };
   draw();
   snd("flip");

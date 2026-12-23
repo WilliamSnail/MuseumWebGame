@@ -21,7 +21,7 @@
 3. 新增素材之後：在 `docs/素材/素材標註.json` 加一條規則（是什麼、可以用在哪、從哪張原圖切的），在 `docs/素材/素材關鍵字.json` 加一行（圖裡看得到什麼），再跑 `node tools/assets/gen_index.cjs`；忘了寫說明、關鍵字或忘了重產，npm test 會擋（12-22）。
 4. 原圖已移出 repo：要找原檔，`git show 41f45c13:assets/<資料夾>/<檔名>`（那個 commit 以前都有）；`assets/<資料夾>/README.md` 寫了每個資料夾移出了什麼。
 5. `assets/` 還留著的是「切過的單張 png」（切好、沒縮成 webp 的版本，有些還沒接進遊戲），翊文 11-20 決定留下：nav、status、icons、props、rooms、badges、title、ui、cellar、panel-kit 的單張。
-6. 不放 Pepe the Frog 的樣子（決定 0005；Yuga Bot 頭像是決定 0147 的唯一例外）；圖裡不放真人、品牌、政黨標誌；沒有字。授權照 `assets/授權.md`。
+6. 不放 Pepe the Frog 的樣子（決定 0005；Yuga Bot 頭像是決定 0147 的唯一例外）；圖裡不放真人、品牌、政黨標誌；沒有字（九頂鴨舌帽是例外，決定 0223）。授權照 `assets/授權.md`。
 
 ## 音效
 `web/public/sfx/`，清單在 `shared/game/sfx_files.js`。

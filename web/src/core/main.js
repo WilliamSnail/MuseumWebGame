@@ -116,6 +116,7 @@ import "../panels/ui_board_rank.js"; // 本週榜單（11-09，決定 0039）：
 import "../panels/ui_mates.js"; // 大廳導覽圖上的館友在哪間房（11-09）：規則在 shared/social/mates.js
 import "../panels/ui_pass.js"; // 館友證和典藏冊（11-10，決定 0058，整合的第 2 步）：規則在 shared/social/pass.js；要放在 ui_login、ui_signin、ui_story 後面
 import "../rooms/ui_hub.js"; // 大廳的總覽（11-10，決定 0061）：要放在 ui_signin、ui_story、ui_pass 後面；ui_today 它自己會 import
+import "../panels/ui_caps.js"; // 九頂鴨舌帽：什麼時候給、拿到的卡片（決定 0223）：規則在 shared/social/caps.js
 import "../panels/ui_today.js"; // 「今天」清單（11-10，整合的第 1 步）：簽到、劇情、任務、信箱、賭場剩幾次排在壹張，每項有「前往」
 import "../panels/ui_events.js"; // 限時活動（決定 0041）：大廳的一條、合作和試煉的標籤；規則在 shared/story/events.js
 import "../rooms/casino/ui_casino_slot.js"; // 大禮包的拉霸機（11-09）

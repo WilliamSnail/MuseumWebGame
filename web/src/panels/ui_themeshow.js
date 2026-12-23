@@ -207,7 +207,7 @@ function weeklyShow(W) {
 
 // ---------- 手作坊 ----------
 function hatNote() {
-  const items = LIMITED_ITEMS.filter(x => x.from), got = items.filter(x => ownsLimited(P, x.id)).length;
+  const items = LIMITED_ITEMS.filter(x => x.from === "show" || x.from === "week"), got = items.filter(x => ownsLimited(P, x.id)).length;
   return h("p", { class: "card-note" }, `主題展限定配件 ${got}／${items.length}：主題展、每週特展辦到金才拿得到。耳環、項鍊、圍巾這些也戴在這壹頁，壹次戴壹樣。`);
 }
 
