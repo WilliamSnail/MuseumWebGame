@@ -1,6 +1,6 @@
 // ================================================================
 //  地下重造（決定 0207）：木箱。五層疊起來的剖面，走過的亮著、下壹層只亮壹點、還沒到的是暗的（翊文 12-22：「用你three.js之類的方式畫」）
-//    makeCrateView({ floors, sel, part, wide })  floors：[{ n, st: "done"|"next"|"lock", foes: [怪物] }]；part：每層多高的比例（crate_ui.js 算）；wide：電腦的比例（手機的箱子比較寬、樓層比較扁）→ { select, enter, box, fit(寬, 高, wide, 左邊留幾 px 給牆上的東西), free }
+//    makeCrateView({ floors, sel, part, wide, tall })  floors：[{ n, st: "done"|"next"|"lock", foes: [怪物] }]；part：每層多高的比例（crate_ui.js 算）；wide：電腦的比例（手機的箱子比較寬、樓層比較扁）→ { select, enter, box, fit(寬, 高, wide, 四邊留幾 px 給牆上的東西 { t, r, b, l }), free }；tall：樓層拉高幾倍（電腦的視窗瘦的時候，箱子才撐得滿；crateTall 算）
 //  去得了的樓層高、還沒到的矮；整個木箱壹樣高，鏡頭不用動
 //  停著不畫。圖都是現成的：地板和牆 map-b1～b5、怪物 foe-*（安靜了用第三格，沒去過的塗黑）、提燈。
 // ================================================================
@@ -12,14 +12,16 @@ const FH = 1.62, D = 1.9;
 const LOOK = [
   { floor: "b1", wall: "b1", tint: "#8a7468", light: "#ffb45e", lift: 1 }, { floor: "b2", wall: "b2", tint: "#7d8596", light: "#cfe0ff", lift: 1.9 }, { floor: "b1", wall: "b3", tint: "#d4d4d4", light: "#b9d67a", lift: 4 }, { floor: "b4", wall: "b1", tint: "#7c6348", light: "#ffc25a", lift: 13.5 }, { floor: "b5", wall: "b5", tint: "#f0e6d2", light: "#ffffff", lift: 0.85 },
 ];
-export async function makeCrateView({ floors, sel: first = 0, part, wide: big = true }) {
-  const W = big ? 5.7 : 11.7, unit = floors.length * FH / part.reduce((a, b) => a + b, 0), hs = part.map(p => p * unit), yOf = i => FH / 2 - hs.slice(0, i).reduce((a, b) => a + b, 0) - hs[i] / 2;
+const WIDE = 5.7, NONE = { t: 0, r: 0, b: 0, l: 0 }, ROOM = [1.4, 0.95]; // ROOM：箱子外面的屋頂、底座要多留的寬和高
+export const crateTall = (w, h, i, n) => Math.min(1.4, Math.max(1, ((h - i.t - i.b) / (w - i.l - i.r) * (WIDE + ROOM[0]) - ROOM[1]) / (n * FH)));
+export async function makeCrateView({ floors, sel: first = 0, part, wide: big = true, tall = 1 }) {
+  const W = big ? WIDE : 11.7, unit = floors.length * FH * tall / part.reduce((a, b) => a + b, 0), hs = part.map(p => p * unit), yOf = i => FH / 2 - hs.slice(0, i).reduce((a, b) => a + b, 0) - hs[i] / 2;
   const st = stage(), sc = new Scene(), body = new Group(), cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60); sc.background = new Color("#0f0b0e"); sc.add(body); const back = await coverBack(sc, 2.4);
-  const urls = [...new Set(LOOK.flatMap(l => [l.floor, l.wall]))], foes = [...new Set(floors.flatMap(f => f.foes))], im = {}; let sel = first, dead = false, size = [1, 1, false, 0], zoom = 1;
+  const urls = [...new Set(LOOK.flatMap(l => [l.floor, l.wall]))], foes = [...new Set(floors.flatMap(f => f.foes))], im = {}; let sel = first, dead = false, size = [1, 1, false, NONE], zoom = 1;
   await Promise.all([...urls.map(async k => { im[k] = await loadImg(`/cellar_fight/map-${k}.webp`); }), ...foes.map(async k => { im["foe:" + k] = await loadImg(`/cellar_fight/foe-${k}.webp`); }), (async () => { im.lamp = await loadImg("/cellar/lantern.webp"); im.frame = await loadImg("/cellar_board/frame-wood.webp"); })(), (async () => { im.npc = await loadImg("/cellar_board/prop-number-machine.webp"); })()]);
   const dir = new DirectionalLight("#ffe6c4", 1.25); dir.position.set(-3, 5, 8); const lights = [new AmbientLight("#a79ab8", 1.7), dir]; sc.add(...lights);
   const wood = im.frame ? tileTex(im.frame) : planks(21, "#8a5f3b", "#53351f"), dark = planks(22, "#4a3020", "#2c1b12"), lam = m => new MeshLambertMaterial(m), box = (w, h, d, m, x, y, z) => { const b = new Mesh(new BoxGeometry(w, h, d), m); b.position.set(x, y, z); return b; };
-  const H = floors.length * FH, post = (() => { const t = wood.clone(); t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; t.repeat.set(3.4, 1); t.needsUpdate = true; return lam({ map: t }); })(), frame = lam({ map: wood }), top = lam({ map: wood, color: "#e0bd92" });
+  const H = floors.length * FH * tall, post = (() => { const t = wood.clone(); t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; t.repeat.set(3.4, 1); t.needsUpdate = true; return lam({ map: t }); })(), frame = lam({ map: wood }), top = lam({ map: wood, color: "#e0bd92" });
   body.add(box(0.26, H + 0.3, D + 0.25, post, -W / 2 - 0.13, -H / 2 + 0.85, 0), box(0.26, H + 0.3, D + 0.25, post, W / 2 + 0.13, -H / 2 + 0.85, 0), box(W + 0.9, 0.28, D + 0.4, frame, 0, -H + 0.72, 0), box(W + 1.3, 0.2, D + 0.5, top, 0, FH - 0.62, 0));
   const surf = (k, rx, ry) => { const t = tileTex(im[k]); t.repeat.set(rx, ry); return t; };
   const foeX = big ? [-1.05, 0.1, 1.35] : [-0.75, 0.45, 1.75]; // 三隻守門的站哪
@@ -36,9 +38,9 @@ export async function makeCrateView({ floors, sel: first = 0, part, wide: big = 
   const lamp = new Group(), lt = texOf(canvasOf(256, 256, g => { if (im.lamp) { const k = 240 / im.lamp.height; g.drawImage(im.lamp, 128 - im.lamp.width * k / 2, 8, im.lamp.width * k, 240); } })), pic = new Mesh(plane, new MeshBasicMaterial({ map: lt, transparent: true })), glow = new PointLight("#ffc06a", 9, 4.2, 1.5), halo = new Mesh(plane, new MeshBasicMaterial({ transparent: true, depthWrite: false, map: texOf(canvasOf(128, 128, g => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, "rgba(255,205,120,.55)"); r.addColorStop(1, "rgba(255,190,90,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); })) })), rope = new Mesh(new PlaneGeometry(0.03, 1), new MeshBasicMaterial({ color: "#c9a25a" }));
   pic.scale.setScalar(big ? 0.5 : 1.05); halo.scale.set(1.9, 1.9, 1); halo.position.z = -0.02; glow.position.z = 0.5; lamp.add(halo, pic, glow); sc.add(lamp, rope); let lampY = yOf(sel) + 0.22;
   const hang = () => { const t = FH - 0.6, x = big ? 0.52 : 1.02; lamp.position.set(x, lampY, 0.72); rope.scale.y = Math.max(0.1, t - lampY - 0.22); rope.position.set(x, (t + lampY + 0.22) / 2, 0.7); };
-  function cams() { const [w, h, wide, pad] = size, a = w / h, vh = Math.max(H + (wide ? 0.95 : 0.58), (W + 1.4) * h / (w - pad)), k = vh / 2 / zoom, sx = pad * k / h, cy = -H / 2 + 0.98, q = 1 - 1 / zoom, ty = cy + (yOf(sel) - cy) * q; cam.left = -k * a - sx; cam.right = k * a - sx; cam.top = k; cam.bottom = -k; cam.position.set(0, ty + 2.1, 12); cam.lookAt(0, ty, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+  function cams() { const [w, h, wide, i] = size, a = w / h, vh = Math.max((H + (wide ? ROOM[1] : 0.58)) * h / (h - i.t - i.b), (W + ROOM[0]) * h / (w - i.l - i.r)), k = vh / 2 / zoom, sx = (i.l - i.r) * k / h, sy = (i.t - i.b) * k / h, cy = -H / 2 + 0.98, q = 1 - 1 / zoom, ty = cy + (yOf(sel) - cy) * q; cam.left = -k * a - sx; cam.right = k * a - sx; cam.top = k + sy; cam.bottom = -k + sy; cam.position.set(0, ty + 2.1, 12); cam.lookAt(0, ty, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
   hang(); const view = { draw(ren) { ren.shadowMap.enabled = false; ren.render(sc, cam); ren.shadowMap.enabled = true; },
-    get sel() { return sel; }, fit(w, h, wide, pad = 0) { size = [w, h, wide, pad]; st.size(w, h); back.fit(w, h); cams(); },
+    get sel() { return sel; }, fit(w, h, wide, i = NONE) { size = [w, h, wide, i]; st.size(w, h); back.fit(w, h); cams(); },
     async select(i) { sel = i; const a = lampY, b = yOf(i) + 0.22; await st.run(Math.min(0.55, 0.2 + Math.abs(a - b) * 0.08), e => { if (sel !== i) return; lampY = a + (b - a) * e; hang(); }); },
     async enter() { // 燈先亮起來、晃兩下，鏡頭往那盞燈靠過去，別的地方暗下來
       const am = lights.map(l => l.intensity), g0 = glow.intensity; await st.run(0.78, (e, t) => { const k = t * t * (3 - 2 * t), z = t < 0.3 ? 0 : (t - 0.3) / 0.7; zoom = 1 + z * z * 3.2; lights.forEach((l, i) => { l.intensity = am[i] * (1 - k * 0.8); }); glow.intensity = g0 * (1 + Math.sin(Math.min(1, t * 1.6) * Math.PI / 2) * 2.4); halo.scale.setScalar(1.9 + k * 2.6); lamp.rotation.z = Math.sin(t * 13) * 0.2 * (1 - t * 0.5); cams(); }, linear);
