@@ -18,6 +18,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   const rows = [], missed = [], B = await open(`http://localhost:${PORT}/?user=${encodeURIComponent("甲")}`, ...BACK);
   const m = (name, ready) => measure(B, name, rows, { out: OUT, back: BACK, ready });
   const ASK = "(()=>{if(!document.querySelector('.crate-asks'))document.querySelector('.crate-ask, .crate-who')?.click()})()";
+  const CARD = "document.querySelector('.inv-card.inv-in')?.setAttribute('data-only','1')"; // 邀請卡本來就浮在上面，按掉就好：只量那張卡裡面（跟 ui_states.cjs 的一樣）
   const step = async (label, code, wait = 1200) => { const ok = await B.run(code); if (!ok) { missed.push(label); console.log("　沒走到：" + label); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, `沒走到_${label}.png`)); } await sleep(wait); return ok; };
   // 新帳號第壹次進館會跳「選職業」：不先選掉，它墊在別的畫面底下，量到的全是它（GitHub 上每次都是新帳號）
   const pickJob = async () => { for (let k = 0; k < 5; k++) { if (!(await B.run("(()=>{const m=[...document.querySelectorAll('.job-modal')].find(e=>e.getBoundingClientRect().width>0);if(!m)return false;const l=[...m.querySelectorAll('button')].filter(e=>e.getBoundingClientRect().width>0),o=l.find(x=>/知道了/.test(x.textContent))||l[Math.min(3,l.length-1)];if(!o)return false;o.click();return true})()"))) break; await sleep(900); } await B.run("__qa.NET.flush&&__qa.NET.flush()"); };
@@ -86,7 +87,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       const online = () => rt("status/" + u.uid, "PUT", { state: "online", room: "cellar", nick: "乙", at: Date.now() });
       const call = async (fn, d) => { const r = await u.call(fn, d); if (r.error) throw new Error(fn + " " + r.error.message); return r.result || r; };
       await online(); const me = await B.run("__qa.me().id"), { pid } = await call("boardStep", { act: "open" });
-      await call("invite", { to: me, kind: "board" }); await sleep(3000); await m("地下·邀請卡");
+      await call("invite", { to: me, kind: "board" }); await sleep(3000); await m("地下·邀請卡", CARD);
       await step("接受邀請", "(()=>{const b=[...document.querySelectorAll('.inv-card button')].find(x=>x.getBoundingClientRect().width>0&&/接受|好|去/.test(x.textContent));if(!b)return false;b.click();return true})()", 4000);
       await B.until("window.__crate&&!__crate.busy&&__crate.people.party", 30000); await B.run(tap("知道了")); await sleep(600); await online(); await m("地下·隊員等出發");
       await step("準備好", tap("我準備好了"), 2500);
@@ -123,11 +124,25 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       if (await step("出價", "(()=>{const b=[...document.querySelectorAll('.gal-bid button')].find(e=>e.offsetParent&&!e.disabled&&!e.closest('.mine-seller'));if(!b)return false;b.scrollIntoView({block:'center'});b.click();return true})()", 3000)) { check("出價有成功", await B.run("!!document.querySelector('.gal-sealed')")); await m("拍賣·出過價"); }
       if (await step("選自己的畫", "(()=>{const d=document.querySelector('.gal-sell');if(!d)return false;d.open=true;const s=d.querySelector('select');if(!s||s.options.length<2)return false;s.value=s.options[1].value;s.dispatchEvent(new Event('change',{bubbles:true}));return true})()", 1500)) await m("拍賣·拿畫去拍", "(()=>{const d=document.querySelector('.gal-sell');if(d){d.open=true;d.scrollIntoView({block:'center'})}})()");
     },
+    送佩佩: async () => { // 館長室 → 選館友 → 大格子選壹隻 → 真的送給乙：收藏要少壹隻，底下要寫寄出去了
+      const lib = require("../dev/emu/emu_lib.cjs"), you = await lib.asUser(SET, "乙"); // 乙沒開過瀏覽器，館友名單沒有他：在模擬器補一筆離線的狀態
+      await fetch(`http://127.0.0.1:${lib.ports(SET).rtdb}/status/${you.uid}.json?ns=demo-pepe4`, { method: "PUT", headers: { Authorization: "Bearer owner" }, body: J({ nick: "乙", state: "offline", at: Date.now() }) });
+      await fresh(""); await B.run("__qa.go('office')"); await sleep(1500);
+      if (!(await step("送館友", tap("送館友"), 1200)) || !(await step("選館友", tap("選館友，送佩佩"), 1500))) return;
+      if (!(await step("選乙", "(()=>{const b=[...document.querySelectorAll('.nf-pickcard')].find(e=>e.querySelector('.nf-nick').textContent==='乙');if(!b)return false;b.click();return true})()", 1500))) return;
+      check("選館友的框關掉了", !(await B.run("!!document.querySelector('.nb-layer')")));
+      const n = () => B.run("+(((document.querySelector('.pg-card .seg-btn')||{}).textContent||'').match(/\\d+/)||[0])[0]"), was = await n();
+      if (!(await step("選壹隻", "(()=>{const b=document.querySelector('.pg-card .strip-item:not(:has(.used))');if(!b)return false;b.click();return true})()", 800))) return;
+      await m("送佩佩·選好了"); const last = await B.run("/最後壹隻/.test((document.querySelector('.gf-sel')||{}).textContent||'')");
+      await step("送", tap("送給"), 6000);
+      check("寄出去了", await B.run("/寄出去了/.test((document.querySelector('.gf-hint')||{}).textContent||'')"));
+      const now = await n(); check(`收藏少了（${was} → ${now}，${last ? "最後壹隻" : "還有同樣的"}）`, last ? now === was - 1 : now === was);
+    },
     邀請和信: async () => {
       await fresh("");
       const u = await require("../dev/emu/emu_lib.cjs").asUser(SET, "乙"); // 第二個人不開瀏覽器，直接叫伺服器
       const me = await B.run("__qa.me().id"), r = await u.call("invite", { to: me, kind: "board" });
-      console.log("　乙邀請甲", J(r).slice(0, 160)); await sleep(4000); await m("大廳·邀請卡");
+      console.log("　乙邀請甲", J(r).slice(0, 160)); await sleep(4000); await m("大廳·邀請卡", CARD);
       await B.run(tap("婉拒", ".inv-card")); await sleep(1000);
       if (await step("選單", tap("選單"), 1200)) { await m("選單"); if (await step("信箱", tap("信箱"), 1500)) await m("信箱"); }
       await fresh("融合"); await m("融合");
