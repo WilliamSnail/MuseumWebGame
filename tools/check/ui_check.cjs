@@ -260,12 +260,12 @@ async function startServer(port) {
   }
   proc.kill(); throw new Error(`dev server 起不來（port ${port}）`);
 }
-// bars：露出捲軸（Windows 的捲軸佔 15px，會把版面擠歪；ui_reach.cjs 用）
-async function openBrowser(bars) {
+// 開無頭瀏覽器只有這一份，新工具都用它（自己寫的不會排隊、也收不乾淨）。bars：露出捲軸（Windows 的捲軸佔 15px，會把版面擠歪）；extra：多的啟動參數
+async function openBrowser(bars, extra = []) {
   const exe = findBrowser();
   if (!exe) throw new Error("找不到 Edge 或 Chrome");
   const port = 9600 + Math.floor(Math.random() * 300), prof = fs.mkdtempSync(path.join(os.tmpdir(), "uichk_"));
-  const br = spawn(exe, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, "--mute-audio", "--no-first-run", ...(bars ? [] : ["--hide-scrollbars"]), "about:blank"], { stdio: "ignore" });
+  const br = spawn(exe, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, "--mute-audio", "--no-first-run", ...(bars ? [] : ["--hide-scrollbars"]), ...extra, "about:blank"], { stdio: "ignore" });
   const kill = guardBrowser(prof, br); // 不管怎麼結束都關乾淨（11-27）
   let list = null;
   for (let i = 0; i < 60 && !list; i++) { await sleep(200); try { list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); } catch (e) { /* 還沒好 */ } }
@@ -301,6 +301,7 @@ async function inspect(B, base, scr, size, opts) {
 }
 
 async function main() {
+  { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("版面檢查"); }
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const want = val("--screens", "") ? val("--screens", "").split(",") : null, sizes = (val("--sizes", "phone,desktop")).split(",");
   const opts = { js: val("--js", null), wait: +val("--wait", 3500), shots: val("--shots", null) && path.resolve(val("--shots")), json: a.includes("--json") };

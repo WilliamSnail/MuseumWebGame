@@ -73,6 +73,7 @@
     "scene": "node tools/content/scene/scene.cjs",
     "svg": "node tools/assets/svg_preview.cjs",
     "asset": "node tools/assets/find_asset.cjs",
+    "tool": "node tools/dev/find_tool.cjs",
     "shot": "node tools/dev/shot/shot.cjs",
     "merge:main": "node tools/release/merge_main.cjs",
     "emu:call": "node tools/dev/emu/emu_call.cjs",

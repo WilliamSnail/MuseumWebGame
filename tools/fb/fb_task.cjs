@@ -1,4 +1,4 @@
-// Firebase 的固定動作（決定 0038，翊文 11-09：「好，加固定動作」）。
+// 正式站的資料、紀錄、錯誤（固定動作，GitHub 上跑）：Firebase 的固定動作（決定 0038，翊文 11-09：「好，加固定動作」）。
 // 由 .github/workflows/firebase-task.yml 跑；金鑰只在 GitHub Secrets，AI 拿不到。AI 只有翊文要求時才能按。
 // 只做得到這幾件事，其他一律不做：
 //   invite     把一個 Gmail 加進邀請名單（可以帶名字）；之前被停用的會恢復
