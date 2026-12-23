@@ -104,8 +104,8 @@ ADDONS.cellarZero = (room, choice) => {
   NET.flush().catch(() => {}).then(() => NET.call("coopTrace", { act: "shadow", room: room.id, choice })).catch(() => {});
 };
 // 走完一層：別人之後看得到你的佩佩走過去
-ADDONS.cellarFloorDone = (floor, keys) => {
+ADDONS.cellarFloorDone = (floor, keys, lent) => {
   if (!on()) return;
-  const key = (keys || []).find(Boolean);
-  if (key) NET.call("coopTrace", { act: "pass", floor, key }).catch(() => {});
+  const l = (keys || []).filter(Boolean), key = l[Math.floor(Math.random() * l.length)]; // 隨便一隻：每次都記隊伍第一隻的話，館友借得到的都長得差不多
+  if (key) NET.call("coopTrace", { act: "pass", floor, key, lent: lent || null }).catch(() => {});
 };
