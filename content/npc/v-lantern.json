@@ -104,7 +104,13 @@
     }
   },
   "cellar": {
-    "role": "lead"
+    "role": "lead",
+    "lines": {
+      "rest": [
+        "燈放中間，大家都照得到。",
+        "……坐壹下，很亮。"
+      ]
+    }
   },
   "bond": {
     "title": {
