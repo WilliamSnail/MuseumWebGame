@@ -186,7 +186,7 @@ SCREENS.workshop = (root, params) => {
   };
   const drawHat = () => {
     const on = tab === "帽子";
-    tray.classList.toggle("hats", on); hatSide.replaceChildren();
+    tray.classList.toggle("hats", on); hatSide.replaceChildren(); $$(".wb-hat", cards).forEach(x => x.remove()); // 視窗從手機寬拉成電腦寬時，插在格子裡的那張要收掉
     if (!on) return;
     const name = look || pick.帽子, card = hatCard(name, { pick, onUnlock: () => unlockHat(name) }), at = $$(".wb-c", cards).find(x => x.dataset.name === name);
     if (narrow.matches && at) at.after(card); else hatSide.append(card);

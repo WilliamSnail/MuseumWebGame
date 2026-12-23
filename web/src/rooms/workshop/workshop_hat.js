@@ -24,11 +24,22 @@ export function hatMat(name) {
 }
 export const hatMatShort = m => (m.left ? `剩 ${m.left} 份` : "用完了");
 
+// 本事的小圖示：照名字配（shared/cellar/crew.js 的名字）；沒寫到的用星星，壞處用減號
+const FX_ICON = {
+  shield: "擋壹下 護著大家", users: "全隊鼓勁 粉紅隊長", lamp: "放燈 頭燈", refresh: "再動壹次 關不掉 真的關不掉", hand: "丟瓜子 大力推", eye: "真的嗎", dice: "重擲 別太相信", food: "帶點心",
+  talk: "會說話 好聲好氣 先開口", magnifier: "看得遠", heart: "沉得住氣 肚子大", mute: "聽不見", moon: "歇口氣 大家歇 催你去睡 再睡壹下", drop: "防水", undo: "會反省", chevUp: "下次改進 有底", bag: "買越多",
+  calendar: "明年壹定", hammer: "還沒做好", hourglass: "講太快 懶得動", flag: "撐住", peak: "山不能倒",
+};
+const fxIcon = t => Object.keys(FX_ICON).find(k => FX_ICON[k].split(" ").includes(t.name)) || (t.cost ? "minus" : "sparkle");
+const fxRow = (ic, name, say, n, cost) => h("li", { class: cost ? "cost" : null }, h("i", { class: "wb-fxi" }, icon(ic)),
+  h("div", null, h("b", null, name), n ? h("em", null, `壹趟 ${n} 次`) : null, h("span", null, say)));
+
 function matRow(m) {
-  const more = m.note || (m.n !== null && m.need > 1 ? `現在 ${m.n}／${m.need}。` : "");
+  const pips = !m.note && m.n !== null && m.need > 1, more = m.note || "";
   return h("div", { class: "wb-hm" + (m.left ? "" : " out") }, icon("hat"), h("div", null,
     h("b", null, m.left ? `材料剩 ${m.left} 份，只夠做壹隻` : "材料用完了，現在不能做"),
-    h("small", null, m.left ? "做成佩佩就用掉，做壞了會拿回來。" : null, m.ready ? "下壹份也備好了，用掉就補上。" : [m.left ? "用掉以後要再拿到：" : "再拿到：", h("em", null, m.how + "。"), more])));
+    h("small", null, m.left ? "做成就用掉，做壞會拿回來。" : null, m.ready ? "下壹份也備好了，用掉就補上。" : ["再拿到：", h("em", null, m.how + "。"), more]),
+    pips ? h("span", { class: "wb-pips", role: "img", "aria-label": `現在 ${m.n}／${m.need}` }, m.need <= 10 ? Array.from({ length: m.need }, (_, i) => h("i", { class: i < m.n ? "on" : null })) : null, `${m.n}／${m.need}`) : null));
 }
 
 // o.pick：現在展台上那隻；o.onUnlock：按「解鎖」
@@ -39,10 +50,10 @@ export function hatCard(name, o) {
   return h("section", { class: "wb-hat" + (open ? "" : " lock"), "aria-live": "polite", "aria-label": bare ? "不戴帽子" : `${name}的說明` },
     h("div", { class: "wb-hp", "aria-hidden": "true", html: open ? frogHTML(look) : ART.frog(look, { silhouette: true }) }),
     h("div", { class: "wb-hh" }, h("b", null, bare ? "不戴帽子" : name),
-      h("span", null, !open ? [icon("lock"), "還沒解鎖"] : o.pick.帽子 === name ? "現在戴著" : "可以戴")),
+      h("span", null, icon(open ? "check" : "lock"), !open ? "還沒解鎖" : o.pick.帽子 === name ? "現在戴著" : "可以戴")),
     lore ? h("p", { class: "wb-hl" }, lore) : bare ? h("p", { class: "wb-hl" }, "點壹頂帽子，看它的來歷和本事。") : null,
-    fx.length || home.length ? h("div", { class: "wb-hx" }, h("i", null, "在地下"),
-      h("ul", null, fx.map(t => h("li", { class: t.cost ? "cost" : null }, h("b", null, t.name), h("span", null, t.say + (t.n ? `（壹趟 ${t.n} 次）` : "")))), home.map(f => h("li", null, h("b", null, "館內"), h("span", null, f.text))))) : bare ? null : h("p", { class: "wb-hz" }, "只是好看，在地下沒有特別的本事。"),
+    fx.length || home.length ? h("div", { class: "wb-hx" }, h("p", { class: "wb-ht" }, h("span", null, "在地下")),
+      h("ul", null, fx.map(t => fxRow(fxIcon(t), t.name, t.say, t.n, t.cost)), home.map(f => fxRow("lobby", "館內", f.text)))) : bare ? null : h("p", { class: "wb-hz" }, "只是好看，在地下沒有特別的本事。"),
     m ? matRow(m) : null,
     open ? null : st.state === "buy" ? btn(st.ok ? `花 ${st.cost} 靈感解鎖` : `解鎖要 ${st.cost} 靈感，你有 ${P.insp}`, o.onUnlock, "small primary wb-hu", { disabled: !st.ok }) : h("p", { class: "wb-hk" }, icon("lock"), st.text));
 }

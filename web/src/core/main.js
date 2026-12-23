@@ -52,6 +52,7 @@ import "../css/rooms/cellar.css"; // 地下室改版（11-11） // 新的大廳�
 import "../css/rooms/gallery.css";
 import "../css/rooms/libset.css"; // 圖庫、設定重做（11-14，ui_rooms_collect.js）
 import "../css/rooms/workshop.css"; // 手作坊（12-23 重排，rooms/workshop/）
+import "../css/rooms/workshop_hat.css"; // 手作坊（12-23 重排，rooms/workshop/）
 import "../css/rooms/pillow.css"; // 抱枕工作台重做（11-14，ui_rooms_collect.js）
 import "../css/rooms/origin.css"; // 圖書館（12-22 重排，rooms/origin/ui_origin.js）
 import "../css/rooms/office.css"; // 館長室重做（11-14，ui_rooms_play.js） // 畫廊重做（11-14，ui_story.js、ui_art.js）
