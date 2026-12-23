@@ -89,6 +89,12 @@
   .blackjack-rail { height: 116px; gap: 6px; padding-top: 8px; } .blackjack-chip { width: 48px; height: 48px; font-size: var(--type-tiny); } .blackjack-rail .blackjack-tip.limit { display: none; }
   .blackjack-score { min-width: 48px; min-height: 48px; } .blackjack-score b { font-size: 1.375rem; } .blackjack-pile { width: 32px; height: 32px; } /* 字級略過：點數 */
 }
+/* 筆電和放大過的螢幕（1366×650、1707×850）：桌子寬、不高。籌碼和下注排成壹排，省下的高度給桌面（12-24） */
+@media (min-width: 1280px) and (max-height: 900px) {
+  .blackjack-rail { height: 122px; } .blackjack-rail:has(> .blackjack-chips) { flex-flow: row wrap; align-content: center; gap: 13px 18px; }
+  .blackjack-rail .blackjack-go { flex: 1 1 310px; min-width: 0; max-width: 390px; width: auto; } .blackjack-rail .blackjack-tip { flex: 1 0 100%; }
+}
+@media (min-width: 1280px) and (max-height: 760px) { .blackjack { height: clamp(340px, calc(100svh - 254px), 500px); } .blackjack-rail { height: 84px; } .blackjack-rail .blackjack-acts .btn { min-height: 58px; } }
 @media (min-width: 761px) and (min-height: 1000px) { .blackjack { --card-w: 92px; --card-h: 129px; --hand: 420px; --spot: 104px; } .blackjack.gl { --card-w: 108px; } .blackjack-pile { width: 56px; height: 56px; } }
 /* 手機直拿 */
 @media (max-width: 760px) {
