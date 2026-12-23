@@ -27,7 +27,7 @@ function hintTop(r) { const t = document.getElementById("rtk"), b = t && !t.hidd
 function showPill(ax, el) {
   if (!pills[ax]) { const p = document.createElement("div"); p.className = "sy-pill sy-pill-" + ax; p.setAttribute("aria-hidden", "true"); p.textContent = ax === "y" ? "⌄ 往下滑還有" : "往右滑還有 ›"; document.body.append(p); pills[ax] = p; }
   const r = viewRect(el), p = pills[ax];
-  if (ax === "y") { p.style.left = `${r.left + r.width / 2}px`; p.style.top = `${Math.min(r.bottom, innerHeight, hintTop(r)) - 3}px`; }
+  if (ax === "y") { p.style.left = `${r.left + r.width / 2}px`; const foot = isPage(el) ? 0 : parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0; /* 框底下黏著按鈕的（css 有寫 scroll-padding-bottom），小牌放到按鈕上面 */ p.style.top = `${Math.min(r.bottom - foot, innerHeight, hintTop(r)) - 3}px`; }
   else { p.style.left = `${Math.min(r.right, innerWidth) - 8}px`; p.style.top = `${r.top + r.height / 2}px`; }
   p.classList.add("on"); pillFor[ax] = el; markTold(el);
   clearTimeout(pillTimer[ax]); pillTimer[ax] = setTimeout(() => hidePill(ax), SHOW_MS);
