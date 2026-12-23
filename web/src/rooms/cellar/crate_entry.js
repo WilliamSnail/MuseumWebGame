@@ -5,6 +5,7 @@ import { isFree } from "../../../../shared/core/logic.js";
 import { fixParty } from "../../../../shared/social/party.js";
 import { NET } from "../../core/net_firebase.js";
 import { isOldBuild, reloadApp } from "../../core/ui_update.js";
+import { closeBoards } from "../../panels/ui_board.js";
 import { PARTY_HOOKS } from "../../panels/ui_party.js";
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { readRun } from "./crate_keep.js";
@@ -30,7 +31,7 @@ PARTY_HOOKS.board = { open: joinCrate, isOpen: pid => !!(live && live.pid && liv
 // 一個人走到一半的（crate_keep.js）：回到館裡說一聲，不直接打開
 let hinted = false; const keptHint = () => {
   if (hinted || UI.screen === "crate" || !P || !readRun() || !ADDONS.noticeCard) return; hinted = true; const T = BD_TEXT.keep;
-  ADDONS.noticeCard({ wait: true, who: "地下收藏庫：", text: T.hint, actions: [{ label: T.hintGo, primary: true, run: () => go("crate", {}, { action: false }) }, { label: T.later }] });
+  ADDONS.noticeCard({ wait: true, who: "地下收藏庫：", text: T.hint, actions: [{ label: T.hintGo, primary: true, run: () => { closeBoards(); go("crate", {}, { action: false }); } }, { label: T.later }] });
 };
 // 走完、還沒按「回到地面」就關掉網頁的：理智現在扣（crateOwe）
 const oweNow = async () => { if (!P || !P.cellar || !P.cellar.owe) return false; const { crateOwe } = await import("../../../../shared/cellar/pay.js"), w = crateOwe(P); if (!w) return false; /* 用到才下載，第一頁不變大 */ note(BD_TEXT.owe); return (await lossFlow(w.n, w.src)).zero; };
