@@ -108,6 +108,14 @@ export function scCheck(sc) {
   Object.entries(sc.mate || {}).forEach(([id, m]) => { if (!m || !["push", "find", "talk"].includes(m.when) || !cnStr(m.text)) bad.push(`隊友 ${id} 要寫 when（反對哪壹種過法）和 text`); });
   return bad;
 }
+// 隊友反對的那句：場景的 mate ＝ { 旅客 id: { when: push｜find｜talk, text } }。他在場、有人照他反對的做法動手了，就回 { id, text }；沒有回 null
+//   ev：剛剛做的那件事（bdAct 給的）。旅客自己做的不算
+export function scMate(sc, s, ev) {
+  const l = (s.players || []).filter(p => p.npc && !p.away && ((sc && sc.mate) || {})[p.npc]); if (!l.length) return null;
+  const mine = id => { const u = s.units.find(x => x.id === id); return !!u && u.side === "us" && !l.some(p => p.id === u.owner); }, ways = sc.ways || [], need = (ways.find(w => w.kind === "find") || {}).need, skill = (ways.find(w => w.kind === "talk") || {}).skill;
+  const did = { push: ev.some(e => e.t === "push" && mine(e.id)), find: ev.some(e => e.t === "got" && e.thing === need && mine(e.id)), talk: ev.some(e => e.t === "roll" && e.skill === skill) }, p = l.find(x => did[sc.mate[x.npc].when]);
+  return p ? { id: p.id, text: sc.mate[p.npc].text } : null;
+}
 // 這個地方現在去得了嗎：今天的從樓梯口直接進得去，不看走到第幾層（不然新玩家看不到今天寫的）；其他的要先走過上壹層
 export const scCanGo = (floor, best, when) => when === "today" || floor <= (best || 0) + 1;
 // 爬得上去嗎（畫地圖頁用）：兩格差幾階

@@ -29,7 +29,7 @@ export function bpOpen(scene, o) {
   const npcs = o.npcs || [], q = bpQuota(o.members.length, npcs.length), players = [], crew = []; let n = 0;
   const add = (id, m, max) => { players.push({ id, name: m.name, san: m.san, skills: m.skills, bag: m.bag || [] }); (m.crew || []).slice(0, max).forEach(u => crew.push(Object.assign({}, u, { id: "p" + ++n, owner: id }))); };
   o.members.forEach(m => add(m.id, m, q)); npcs.forEach(m => add(bpNpcId(m.npc), m, 1));
-  const s = scOpen(scene, { players, crew, seed: o.seed }); s.players.forEach(p => { const m = npcs.find(x => bpNpcId(x.npc) === p.id); if (m) { p.npc = m.npc; p.role = m.role || null; } });
+  const s = scOpen(scene, { players, crew, seed: o.seed }); s.players.forEach(p => { const m = npcs.find(x => bpNpcId(x.npc) === p.id); if (m) { p.npc = m.npc; p.role = m.role || null; if ((((scene.mate || {})[m.npc]) || {}).when === "push") p.nopush = true; /* 他反對推，自己也不推 */ } });
   const more = 1 + NUM.cellarBoard.party.hp * (o.members.length - 1) + NUM.cellarBoard.party.npcHp * npcs.length; bdMain(s).forEach(f => { f.hp = f.hpMax = Math.round(f.hpMax * more); }); // 人多，牠比較難安靜
   s.max += Math.round(NUM.cellarBoard.party.rounds * (o.members.length + npcs.length - 1)); // 人多，多給一點時間
   return { v: 1, id: o.id, scene: scene.id, s, n: 0, log: [], due: null, undo: null, lines: Object.fromEntries(npcs.map(m => [bpNpcId(m.npc), m.lines || {}])) };
@@ -77,7 +77,7 @@ export function bpStep(run, who, act, data = {}, now = 0) {
 function bpRound(run, out) {
   const s = run.s; run.due = null;
   for (const x of bpNpcs(s)) {
-    const ev = []; for (let k = 0; k < 6 && !s.over && !s.settled; k++) { const seq = aiStep(s, { who: x.id, plan: BP_PLAN[x.role] || "push", helper: true }); if (!seq) break; let any = false; for (const [id, a] of seq) { const r = bdAct(s, x.id, id, a); if (r.ok) { any = true; ev.push(...r.ev); } } if (!any) break; }
+    const ev = []; for (let k = 0; k < 6 && !s.over && !s.settled; k++) { const seq = aiStep(s, { who: x.id, plan: BP_PLAN[x.role] || "push", helper: true, nopush: !!x.nopush }); if (!seq) break; let any = false; for (const [id, a] of seq) { const r = bdAct(s, x.id, id, a); if (r.ok) { any = true; ev.push(...r.ev); } } if (!any) break; }
     if (ev.length) out.npc.push({ id: x.id, ev }); x.done = true;
   }
   if (!s.over && s.mode === "turn") { const last = s.players.find(x => !x.away); out.ev = bdEnd(s, last.id).ev; }

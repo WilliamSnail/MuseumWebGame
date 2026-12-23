@@ -9,7 +9,7 @@
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { bdAct, bdCopy, bdDanger, bdDist, bdEnd, bdFlank, bdFoes, bdFollow, bdGet, bdHigh, bdItems, bdLeave, bdLit, bdMain, bdOptions, bdReach, bdTension, bdThing, bdTile, bdTouch, bdUs } from "../../../../shared/cellar/board.js";
 import { crewCall, crewBoost, crewUnit } from "../../../../shared/cellar/crew.js";
-import { scOpen } from "../../../../shared/cellar/scene.js";
+import { scMate, scOpen } from "../../../../shared/cellar/scene.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { describePepe, nowMs } from "../../../../shared/core/logic.js";
 import { bpLine } from "../../../../shared/cellar/board_party.js";
@@ -178,7 +178,9 @@ export async function openCrateBoard(host, o) {
   // ---------- 做事 ----------
   async function run(ev) { busy = true; labels(); draw(); view.hush(); await view.play(ev, s); // 先演完再擺成最後的樣子：先 sync 的話，還沒演就跳到結果了
     const t = ev.filter(e => e.t === "text").pop(); if (t && !s.over) say(o.scene.ways[t.way][t.k]); busy = false; if (dead) return; const u = cur(); if (!u || u.down) sel = (own().find(x => !x.down) || {}).id || sel; else if (s.mode === "turn" && !s.over && u.acted && (u.moved || !threat(u).hit)) { const l = own(), i = l.indexOf(u), n = l.slice(i + 1).concat(l.slice(0, i)).find(x => !x.down && !x.acted && !idle(x)); if (n) sel = n.id; }
-    if (ev.ended) { const f = waiting()[0]; if (f) sel = f.id; } if (bdGet(s, focus) && bdGet(s, focus).gone) focus = null; refresh(); if (s.over) finish(); else if (ev.some(e => e.t === "mode" || e.t === "hit") || (s.mode === "turn" && ev.ended)) view.warn(); }
+    object(ev); if (ev.ended) { const f = waiting()[0]; if (f) sel = f.id; } if (bdGet(s, focus) && bdGet(s, focus).gone) focus = null; refresh(); if (s.over) finish(); else if (ev.some(e => e.t === "mode" || e.t === "hit") || (s.mode === "turn" && ev.ended)) view.warn(); }
+  // 隊友反對的那句（場景的 mate）：壹場講壹次
+  let against = false; const object = ev => { if (against || dead || s.over) return; const m = scMate(o.scene, s, ev); if (!m) return; against = true; say(m.text, personOf(m.id).name || ""); };
   // 任務要找的：還沒看過就標金色；找到的那壹刻說壹聲
   const found = new Set(), want = t => (o.want || []).includes(t.id) && !t.seen && !t.held, res = r => Object.assign({ used: pl().used, seen: s.things.filter(t => t.seen || t.held || t.gone).map(t => t.id) }, r);
   // 看到、撿到的字。壹起玩的時候，別人看到的大家都看得到
@@ -209,7 +211,7 @@ export async function openCrateBoard(host, o) {
   async function pump() { if (pumping) return; pumping = true; while (q.length && !dead) await show(q.shift()); pumping = false; if (dead) return; adopt(); if (!busy) refresh(); if (s.over) finish(); else tips(); }
   async function show(b) {
     const mine = b.by === ME, p = b.nonce ? pend.find(x => x.nonce === b.nonce) : null, who = personOf(b.by).name || ""; pend = pend.filter(x => x !== p); if (b.k === "say") { if (!said.has(b.nonce)) { hear(b.by, b.i, b.x, b.y); snd("flip"); } return; } adopt(); const side = (b.side || []).map(ev => (p && p.ok ? ev.filter(e => (bdGet(s, e.id) || {}).owner !== ME) : ev)).filter(l => l.length), also = () => side.map(ev => view.play(ev, s));
-    if (b.k === "act") { if (p && p.ok) { await Promise.all(also()); return; } read(b.ev, mine ? "" : who); if (mine) { await Promise.all([run(b.ev)].concat(also())); return; } if (!busy) { labels(); draw(); } await Promise.all([view.play(b.ev, s)].concat(also())); return; } // 別人動的時候我還是可以動
+    if (b.k === "act") { if (p && p.ok) { await Promise.all(also()); return; } read(b.ev, mine ? "" : who); if (mine) { await Promise.all([run(b.ev)].concat(also())); return; } if (!busy) { labels(); draw(); } await Promise.all([view.play(b.ev, s)].concat(also())); object(b.ev); return; } // 別人動的時候我還是可以動
     if (mine) busy = false; for (const x of b.npc || []) { busy = true; banner(fill(X.ui.helps, { t: personOf(x.id).name || "" })); view.hush(); draw(); await view.play(x.ev, s); }
     if (b.ended) await run(Object.assign(b.ev, { ended: true })); else if (b.ev.length) await view.play(b.ev, s);
     if (b.k === "leave" && !mine) { lastTip = fill(X.ui.left1, { t: who }); draw(); lastTip = ""; } if (b.say) say(bpLine(top, b.say.id, b.say.k), personOf(b.say.id).name || "");

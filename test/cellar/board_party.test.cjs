@@ -33,5 +33,10 @@ T("走完告訴旅客那邊：牠安靜了才算壹起走完（好感度），�
   assert.deepStrictEqual(js(G.bpBack(run("win"))), { id: "r", over: "done", members: [{ npc: "x", san: 40 }, { id: "a" }] }); assert.strictEqual(G.bpBack(run("left", { settled: true })).over, "done");
   assert.deepStrictEqual(js(G.bpBack(run("lost"))), { id: "r", over: "board", members: [{ npc: "x", san: 40 }] }); assert.strictEqual(G.bpBack(run("win"), false).members[0].san, 55);
 });
+T("隊友反對的那句：有人推了才講；他不在、旅客自己動、照別的做法都不講；反對推的旅客自己也不推", () => {
+  const sc = Object.assign(JS(G.SCENE_TRY), { mate: { n: { when: "push", text: "別推。" } } }), start = ns => turn(G.bpOpen(sc, { id: "r", members: [human("a")], npcs: ns, seed: 5 })), r = start([npc("n")]), u = own(r, "a")[1], f = G.bdMain(r.s)[0]; Object.assign(u, { x: f.x, y: f.y + 1 });
+  const ev = G.bdAct(G.bdCopy(r.s), "a", u.id, { k: "push", to: f.id }).ev; assert.deepStrictEqual(JS(G.scMate(sc, r.s, ev)), { id: "npc:n", text: "別推。" }); assert.strictEqual(G.scMate(sc, start([]).s, ev), null); assert.strictEqual(G.scMate(G.SCENE_TRY, r.s, ev), null); assert.strictEqual(G.scMate(sc, r.s, [{ t: "push", id: own(r, "npc:n")[1].id, to: f.id }]), null); assert.strictEqual(G.scMate(sc, r.s, [{ t: "known", id: f.id }]), null);
+  for (let seed = 1; seed <= 6; seed++) { const q = turn(G.bpOpen(sc, { id: "r", members: [human("a")], npcs: [npc("n")], seed })), b = G.bdMain(q.s)[0], z = own(q, "npc:n")[1]; z.x = b.x; z.y = b.y + 1; for (let k = 0; k < 3 && !q.s.over; k++) { G.bpStep(q, "a", "end", {}, 1); q.log.forEach(l => (l.npc || []).forEach(x => assert.ok(!x.ev.some(e => e.t === "push"), "他說別推，自己卻推了"))); } }
+});
 console.log(`壹起下同壹場：${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
