@@ -45,6 +45,20 @@
 @media (min-width: 761px) and (min-height: 501px) {
   .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tab-g ~ .bank-tab-g { margin-top: 6px; padding-top: 10px; border-top: 1px solid rgba(214, 178, 94, .28); }
 }
+/* 平板橫拿、視窗開半邊（761～1180）：標題列七格加起來比畫面寬，右邊的「賣出」「回大廳」會被切掉（12-23）。淨值放到行名下面，字和鈕都還在 */
+@media (min-width: 761px) and (max-width: 1180px) and (min-height: 501px) {
+  .screen.onescreen-room.bank-onescreen { grid-template-columns: 172px minmax(0, auto) auto minmax(0, 1fr) auto auto auto; column-gap: 6px; }
+  .screen.onescreen-room.bank-onescreen > .room-head h1 { padding: 4px 8px 4px 50px; letter-spacing: 0; line-height: 1.2; }
+  .screen.onescreen-room.bank-onescreen .bank-hnet { display: block; margin: 0; padding: 0; border: 0; line-height: 1.2; }
+  .screen.onescreen-room.bank-onescreen > .room-head .btn { padding-left: 8px; padding-right: 8px; }
+  .screen.onescreen-room.bank-onescreen > .bank-tabs { padding: 8px; }
+  .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn { padding-left: 10px; padding-right: 6px; white-space: nowrap; }
+}
+/* 更窄（視窗開半邊 960 左右）：「我的錢包／基金帳戶」放到第二排，跟看基金的時候同一個位置 */
+@media (min-width: 761px) and (max-width: 1000px) and (min-height: 501px) {
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar { grid-column: 2 / -1; grid-row: 2; }
+  .screen.onescreen-room.bank-onescreen > .onescreen-main { grid-row: 3; }
+}
 /* 手機直拿（12-10 照參考圖）：第壹排 行徽＋行名／淨值＋人數、規則、理專；第二排 錢包／基金＋五個頁籤。回大廳在下面的導覽列 */
 @media (max-width: 760px) and (orientation: portrait) {
   .screen.onescreen-room.bank-onescreen { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 6px; row-gap: 6px; align-content: stretch; }

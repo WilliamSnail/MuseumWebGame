@@ -77,3 +77,12 @@
 @media (min-width: 761px) and (min-height: 501px) {
   .screen.onescreen-room.bank-onescreen .bank-stk .bank-chartbox .bank-spark { height: 150px; }
 }
+/* 平板橫拿、視窗開半邊（標題列那半在 bank_nav.css） */
+@media (min-width: 761px) and (max-width: 1180px) and (min-height: 501px) {
+  .bank-stk-body { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .bank-stk-list .bank-row.stock .bank-tab-num { white-space: nowrap; }
+  .bank-sv .bank-sv-cards:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.9fr); } /* 市值最長，數字不要斷成兩截 */
+  /* 「現股／槓桿／掛單」和股數同壹排放不下，分兩排 */
+  .bank-stk[data-trade="spot"] .bank-sv:has(> .bk-kinds + .bank-sv-ticket) > .bk-kinds, .bank-stk[data-trade="spot"] .bank-sv > .bk-kinds + .bank-sv-ticket > .bank-sv-row { grid-column: 1 / -1; }
+  .screen.onescreen-room.bank-onescreen .bank-segs.kind .bank-seg { padding: 0 10px; }
+}
