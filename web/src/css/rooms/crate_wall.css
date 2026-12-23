@@ -50,7 +50,7 @@
 /* 手機：木箱矮，牌子跟著收矮；樓梯口壓緊，把高度讓給木箱 */
 @container crate-box (max-width: 899px) and (max-height: 249px) {
   .crate-tag { padding: 1px 4px; } .crate-tag b { line-height: 16px; } .crate-tag em { padding: 0 6px; line-height: 16px; } .crate-tag > i { top: 1px; line-height: 18px; } .crate-tag .crate-prize { bottom: 1px; height: 21px; } .crate-tag .crate-prize small { display: none; } .crate-tag .crate-prize .medal { width: 19px; height: 19px; }
-  .crate-npc b { left: calc(50% + 15px); right: auto; bottom: 0; line-height: 15px; } .crate-tag.done em { bottom: 0; } .crate-tag.done > i { top: 0; line-height: 17px; }
+  .crate-npc b { left: calc(50% - 9px); right: auto; bottom: 0; line-height: 15px; } /* 牌子不要伸到這層的正中間：按 B1 中間會變成按到號碼機（12-23） */ .crate-tag.done em { bottom: 0; } .crate-tag.done > i { top: 0; line-height: 17px; }
 }
 @media (max-width: 899px) and (max-height: 735px) {
   .crate-side { padding-top: 11px; } .crate-side .crate-say-floor { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-bottom: 4px; } .crate-places { margin: 4px 3px 5px; } .crate-place small { height: 22px; } .crate-place b { margin: 1px 5px; }
