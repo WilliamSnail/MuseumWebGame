@@ -654,7 +654,7 @@ ART_HOOKS.view = id => {
 };
 const aucRule = () => CAS_AUC.rule.replace("{days}", NUM.auction.closeDays).replace("{hour}", NUM.auction.closeHour).replace("{lo}", NUM.auction.floorPct).replace("{hi}", NUM.auction.ceilPct).replace("{fee}", NUM.auction.feePct).replace("{age}", NUM.auction.minAge);
 // 拍賣的畫架上放這幅畫的縮圖（ui_art.js 沒有畫的內容，這裡登記壹個）
-ART_HOOKS.art = id => { let html = null; allWeeks().forEach(W => { const w = W.works && W.works.find(x => x.id === id); if (w && html == null) html = workArt(w); }); return html; };
+ART_HOOKS.art = id => { let html = null; if (import.meta.env.DEV && /^[dx]\d$/.test(id)) { const L = curWeek().works; return workArt(L[(id.charCodeAt(0) + Number(id[1]) * 2) % L.length]); } allWeeks().forEach(W => { const w = W.works && W.works.find(x => x.id === id); if (w && html == null) html = workArt(w); }); return html; };
 // 拍賣（封閉式出價，每幅稀有畫壹場 3 天，玩家也能拍自己的畫，只公開得標價）
 export function galleryAuction(root) {
   auctionOpen();
@@ -663,7 +663,7 @@ export function galleryAuction(root) {
     [galleryRules("拍賣規則", h("p", null, CAS_AUC.sub), h("p", null, aucRule()), h("p", null, "你也可以把收藏裡的畫拿來拍：在「我收藏的畫」按「拿去拍」。"))]);
 }
 let svgSeq = 0;
-function workArt(w) {
+export function workArt(w) {
   if (w.svg != null) { // 排程畫的新畫：畫面再淨化一次（不能只靠檢查程式）；每次畫都換 id 前綴，同一幅畫兩次也不會撞到
     const r = sanitizeSvg(w.svg, `ws${++svgSeq}-`);
     return r.ok ? r.svg : ART.exhibit("none");
@@ -672,7 +672,7 @@ function workArt(w) {
   if (w.art === "frog") return ART.frog(Object.assign({}, w.pick), { silhouette: shadow, noBg: shadow, failed: w.failed === true }); // failed：掛失敗作（決定 0156，W48 d5）
   return ART.exhibit(w.art, { variant: w.variant || 0 });
 }
-const frameCls = w => `frame st-frame fr-${w.frame || "gold"} art-${w.svg != null ? "svg" : w.art === "frog" ? "frog" : w.art}` + (w.fx || []).map(f => " fx-" + f).join("");
+export const frameCls = w => `frame st-frame fr-${w.frame || "gold"} art-${w.svg != null ? "svg" : w.art === "frog" ? "frog" : w.art}` + (w.fx || []).map(f => " fx-" + f).join("");
 // 畫廊的「今日特展」頁（SCREENS.gallery 的 params.show）。沒有今日特展就回傳 false（畫廊照常畫）
 export function storyShow(root) {
   if (!on()) return false;
@@ -704,7 +704,7 @@ function workItem(W, w) {
   item.addEventListener("click", () => focusWork(W, w));
   return item;
 }
-async function focusWork(W, w, tier) { // tier 有給 ＝ 從「我收藏的畫」看（viewCollectWork）；沒給 ＝ 今日特展
+export async function focusWork(W, w, tier) { // tier 有給 ＝ 從「我收藏的畫」看（viewCollectWork）；沒給 ＝ 今日特展
   if (UI.busy) return;
   UI.busy = true;
   const host = document.getElementById("room");
