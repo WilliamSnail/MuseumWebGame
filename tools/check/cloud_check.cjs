@@ -55,6 +55,8 @@ const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞�
   理智先記著: ["inv-owe", "owe", "--users", "甲"],
   斷線半分鐘: ["offline30", "off30"],
   離開太久: ["gone", "gone"],
+  只剩一個人: ["alone", "alone"],
+  畫面被收走: ["lostgl", "lostgl"],
   隊長補拿: ["latelead", "latelead"],
   隊友補拿: ["latepay", "latepay"],
   一起打完: ["", "plain", "--limit", "800"], // 不戴帽子的，給帽子那三組對照
@@ -64,19 +66,17 @@ const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞�
 };
 const MID = [
   ["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣"], ["走棋盤"],
-  ["換道具"],
-  ["換帽子"],
-  ["借佩佩", "旅客聽話"],
-  ["一個人接著走"],
-  ["理智先記著"],
+  ["換道具", "換帽子"],
+  ["借佩佩", "旅客聽話", "畫面被收走", "只剩一個人"],
+  ["一個人接著走", "理智先記著"],
   ["斷線半分鐘", "離開太久", "換日才出發"],
   ["隊長補拿", "隊友補拿", "自由模式接邀請"],
-  ["一起打完"], ["帽子甲"], ["帽子乙"], ["帽子丙"],
-], SET = "1", PORT = "5301";
+  ["一起打完"],
+], ASKED = [["帽子甲"], ["帽子乙"], ["帽子丙"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
 function midPlan(want) {
-  const l = MID.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
-  const unknown = (want || []).filter(x => !MID.flat().includes(x));
-  if (unknown.length || !l.length) throw new Error(`沒有這一組：${unknown.join("、")}（有：${MID.flat().join("、")}）`);
+  const all = want ? MID.concat(ASKED) : MID, l = all.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
+  const unknown = (want || []).filter(x => !all.flat().includes(x));
+  if (unknown.length || !l.length) throw new Error(`沒有這一組：${unknown.join("、")}（有：${all.flat().join("、")}）`);
   return l.map(g => ({ name: g.join("、"), mid: g }));
 }
 function runMid(job) {
