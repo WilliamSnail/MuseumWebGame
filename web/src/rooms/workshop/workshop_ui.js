@@ -4,9 +4,10 @@
 //  選項 9 個以下用大卡（寫出在地下會什麼），多的用小卡。按「做」換到 workshop_reveal.js，同壹個版面、燈暗下來。
 // ================================================================
 import { GEN_TEXT, NUM } from "../../../../shared/core/config.js";
-import { CATS, RARITY_ORDER, ROLLED, allOpts, blockedWhy, canMake, clampN, decoOpen, describePepe, doUnlock, finishMake, isBlocked, isFree, isUnlocked, knownTotal, makeCost, maniaQuirk, num, optOf, pad, partOf, pepeKey, pickOne, possibilities, quirkName, startMake, unlockState, usable } from "../../../../shared/core/logic.js";
+import { CATS, RARITY_ORDER, ROLLED, allOpts, blockedWhy, canMake, clampN, decoOpen, describePepe, doUnlock, finishMake, isBlocked, isCapMat, isFree, isUnlocked, knownTotal, makeCost, maniaQuirk, num, optOf, pad, partOf, pepeKey, pickOne, possibilities, quirkName, startMake, unlockState, usable } from "../../../../shared/core/logic.js";
 import { FRESH_KEY, freshUnder, isFresh } from "../../../../shared/core/fresh.js";
 import { cellarFxShort, cellarPartFx } from "../../../../shared/core/systems.js";
+import { stockOf } from "../../../../shared/social/signin.js";
 import { ART } from "../../core/art.js";
 import { ADDONS, P, RCOLOR, SCREENS, costText, freshMark, freshTag, frogHTML, inspHave, persist, placeTarget, quirkMakeBox, rdot, showEvents, updateStatus } from "../../core/ui_core.js";
 import { $, $$, UI, btn, every, h, icon, later, motionOff, note, snd, wait } from "../../core/ui_dom.js";
@@ -20,6 +21,7 @@ const BIG_MAX = 9; // 幾個以下用大卡
 
 SCREENS.workshop = (root, params) => {
   const free = isFree(P);
+  if (ADDONS.capsTick) ADDONS.capsTick(); // 剛用掉壹頂鴨舌帽：早就又做到的，現在給
   const pick = P.wsPick;
   if (params.preset) {
     const miss = [];
@@ -28,11 +30,12 @@ SCREENS.workshop = (root, params) => {
     params.preset = null;
   }
   CATS.forEach(c => { if (!usable(P, c).includes(pick[c])) pick[c] = usable(P, c)[0]; });
+  const rollable = c => usable(P, c).filter(n => free || !isCapMat(n)); // 隨機換的不挑九頂鴨舌帽：材料只有壹份，不要不小心用掉
   if (P.swapNext) {
     P.swapNext = false;
-    const cs = CATS.filter(c => c !== ROLLED && usable(P, c).length > 1);
+    const cs = CATS.filter(c => c !== ROLLED && rollable(c).length > 1);
     if (cs.length) {
-      const c = pickOne(cs); const others = usable(P, c).filter(n => n !== pick[c]); pick[c] = pickOne(others);
+      const c = pickOne(cs); const others = rollable(c).filter(n => n !== pick[c]); pick[c] = pickOne(others);
       later(() => note(`你的手不聽使喚：${c}被換成了「${pick[c]}」`, "bad"), 400);
     }
   }
@@ -74,11 +77,11 @@ SCREENS.workshop = (root, params) => {
     plate.replaceChildren(h("b", null, d.title), h("span", null, d.extra), free ? h("small", null, rdot(pick[ROLLED]), " ", pick[ROLLED], "　", d.no) : h("small", null, "稀有度：做出來才知道"));
   };
   const drawMake = () => {
-    const cost = makeCost(P, pick), can = canMake(P, pick);
+    const cost = makeCost(P, pick), can = canMake(P, pick), mat = !free && can.ok && isCapMat(pick.帽子);
     quirkRow.replaceChildren(...[quirkMakeBox(pick)].filter(Boolean)); // 11-08：怪癖讓這隻多花或少花幾靈感，要明顯
     makeBtn.classList.toggle("no", !can.ok);
     makeBtn.setAttribute("aria-label", free ? "做！" : costText("做", cost));
-    makeBtn.replaceChildren(...[h("b", null, free ? "做！" : "做"), free ? null : h("span", null, `花 ${cost} 靈感`), can.ok ? (free ? null : inspHave(cost)) : h("small", { class: "wb-why" }, can.reason)].filter(Boolean));
+    makeBtn.replaceChildren(...[h("b", null, free ? "做！" : "做"), free ? null : h("span", null, `花 ${cost} 靈感${mat ? "和帽子材料" : ""}`), can.ok ? (free ? null : inspHave(cost)) : h("small", { class: "wb-why" }, can.reason)].filter(Boolean));
   };
   const drawTools = () => {
     tools.replaceChildren(
@@ -97,7 +100,7 @@ SCREENS.workshop = (root, params) => {
     drawers.dataset.n = String(list.length);
     drawers.replaceChildren(...list.map(c => h("div", { class: "wb-dr" + (c === tab ? " on" : ""), role: "presentation" },
       h("button", { type: "button", class: "wb-db", role: "tab", "aria-selected": String(c === tab), "aria-label": `${c}：${isRolled(c) ? "做的時候擲骰決定" : pick[c]}`, onClick: () => { if (tab === c) return; tab = c; UI.params.tab = c; snd("click"); drawDrawers(); drawCards(); cards.classList.add("in"); } },
-        h("span", { class: "wb-dt" }, icon(CAT_ICON[c] || "sparkle"), h("span", null, c)), h("b", null, isRolled(c) ? ["擲骰", h("span", { class: "wb-wide" }, "決定")] : pick[c]), h("small", null, `${usable(P, c).length}／${total(c)}`),
+        h("span", { class: "wb-dt" }, icon(CAT_ICON[c] || "sparkle"), h("span", null, c)), h("b", { class: !isRolled(c) && String(pick[c]).length > 6 ? "long" : null }, isRolled(c) ? ["擲骰", h("span", { class: "wb-wide" }, "決定")] : pick[c]), h("small", null, `${usable(P, c).length}／${total(c)}`),
         freshUnder(P, "workshop", FRESH_KEY.opt(c, "")) || isFresh(P, "workshop", FRESH_KEY.cat(c)) ? freshTag("tab-fresh") : null), // 這壹格有新選項（11-08）
       isRolled(c) ? null : lockBtn(c))));
     lockRow.replaceChildren(...(isRolled(tab) ? [] : [lockBtn(tab, true)]));
@@ -116,15 +119,16 @@ SCREENS.workshop = (root, params) => {
     const blocked = open && isBlocked(P, cat, name), rolledTab = isRolled(cat), on = pick[cat] === name && !rolledTab;
     const preview = Object.assign({}, pick, { [cat]: name });
     const word = open && !rolledTab ? cellarFxShort(cat, name) : "", fx = word ? cellarPartFx(cat, name) : [];
+    const left = open && !free && cat === "帽子" && isCapMat(name) ? stockOf(P, name) : null; // 九頂鴨舌帽：材料剩幾份（決定 0223）
     const lines = [h("b", null, name)];
     if (blocked) { const why = blockedWhy(P, cat, name); lines.push(h("small", { class: "wb-bad", title: afraidText(cat, name, why) }, why && why.kind === "bout" ? "不敢碰（發作）" : "不敢碰")); }
     else if (open && rolledTab) { const r = rarityRanges().find(x => x.name === name); lines.push(h("small", { class: "wb-say" }, r ? `擲到 ${pad(r.from, 2)}–${pad(Math.min(r.to, 99), 2)}` : "神話＋01")); }
-    else if (open) { if (word) lines.push(h("em", { title: fx.map(f => f.where + "：" + f.text).join("；") }, word)); if (big && fx[0]) lines.push(h("small", { class: "wb-say" }, fx[0].text.replace(/^[^：]{2,4}：/, () => ""))); }
+    else if (open) { if (word) lines.push(h("em", { title: fx.map(f => f.where + "：" + f.text).join("；") }, left === 0 ? "用完了" : left === null ? word : `${word} ×${left}`)); if (big && fx[0]) lines.push(h("small", { class: "wb-say" }, fx[0].text.replace(/^[^：]{2,4}：/, () => ""))); }
     else lines.push(h("small", { class: "wb-need" }, icon("lock"), h("span", null, st.state === "buy" ? `花 ${st.cost} 靈感解鎖` : st.state === "forbidden" ? `禁忌：神話 ${o.myth}` : st.text)));
     const art = cat === ROLLED ? h("span", { class: "wb-a orb" }, h("i", { style: { "--c": open ? RCOLOR[name] : "#a89a80" } }))
       : h("span", { class: "wb-a", html: open ? frogHTML(preview) : ART.frog(preview, { silhouette: true }) });
-    const card = h("button", { type: "button", role: "option", "aria-selected": String(on), "aria-label": `${cat}：${name}${open ? "" : "（" + (st.text || "鎖住") + "）"}`,
-      class: "wb-c" + (on ? " on" : "") + (open ? "" : " lock") + (st.state === "buy" ? (st.ok ? " buy" : " buy short") : "") + (blocked ? " afraid" : "") + (o.forbidden ? " forbidden" : ""), dataset: { name } },
+    const card = h("button", { type: "button", role: "option", "aria-selected": String(on), "aria-label": `${cat}：${name}${open ? (left === null ? "" : left ? `（材料剩 ${left} 份）` : "（材料用完了）") : "（" + (st.text || "鎖住") + "）"}`,
+      class: "wb-c" + (on ? " on" : "") + (open ? "" : " lock") + (st.state === "buy" ? (st.ok ? " buy" : " buy short") : "") + (blocked ? " afraid" : "") + (left === 0 ? " out" : "") + (name.length > 6 ? " long" : "") + (o.forbidden ? " forbidden" : ""), dataset: { name } },
       art, h("span", { class: "wb-ct" }, lines));
     freshMark(card, isFresh(P, "workshop", FRESH_KEY.opt(cat, name))); // 新解開的選項、剛能解鎖的選項：卡片角上「新」（11-08）
     let armed = false;
@@ -197,10 +201,10 @@ SCREENS.workshop = (root, params) => {
     snd("dice");
     const cs = CATS.filter(c => !isRolled(c) && !hold[c]);
     const final = {};
-    cs.forEach(c => { final[c] = pickOne(usable(P, c)); });
+    cs.forEach(c => { final[c] = pickOne(rollable(c)); });
     const steps = motionOff() ? 1 : 9;
     for (let s = 0; s < steps; s++) {
-      cs.forEach(c => { pick[c] = pickOne(usable(P, c)); });
+      cs.forEach(c => { pick[c] = pickOne(rollable(c)); });
       frogBox.innerHTML = frogHTML(pick);
       $$(".wb-c", cards).forEach(x => x.classList.toggle("flash", x.dataset.name === pick[tab]));
       await wait(55 + s * 14);

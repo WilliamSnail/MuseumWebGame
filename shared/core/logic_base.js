@@ -340,6 +340,13 @@ export function capRarity(P, r) {
   while (i > 0 && !usable(P, ROLLED).includes(RARITY_ORDER[i])) i--;
   return RARITY_ORDER[i];
 }
+// 九頂鴨舌帽的材料（決定 0223）：做成一隻戴它的佩佩用掉一份。做成失敗作不用掉，帽子還在。拿材料的規則在 shared/social/caps.js
+export const isCapMat = opt => LIMITED_ITEMS.some(x => x.from === "deed" && x.opt === opt);
+function useCapMat(P, opt) {
+  const box = P.limited && P.limited.stock;
+  if (isFree(P) || !box || !isCapMat(opt) || !(box[opt] > 0)) return;
+  if (--box[opt] < 1) delete box[opt];
+}
 export function finishMake(P, pick, res) {
   // res: { natural, spent, pushed }（自由模式 res 可以不給，稀有度用 pick 裡的）
   const ev = [];
@@ -363,8 +370,10 @@ export function finishMake(P, pick, res) {
     key = pepeKey(final);
     isNew = !P.failed[key];
     P.failed[key] = (P.failed[key] || 0) + 1;
+    if (!isFree(P) && P.caps) P.caps.lost = P.caps.lost || todayStr(); // 搞砸一次：深刻反省帽（shared/social/caps.js）
   } else {
     key = pepeKey(final);
+    useCapMat(P, final.帽子);
     const e = P.pepes[key];
     isNew = !e;
     if (e) { e.n++; if (perfect) e.perfect = true; if (fu && fu.title && !e.title) e.title = fu.title; }

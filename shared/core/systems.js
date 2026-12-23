@@ -6,7 +6,7 @@ import { CELLAR_POWER, CELLAR_REWARDS, COLOR_POWER, EXHIBITS, LIMITED_FX, MOOD_B
 import { RECIPE_TEXT, UNDERSTAND_FALLBACK, UNDERSTAND_TEXT } from "./systems_text.js";
 import { CELLAR } from "../cellar/text.js";
 import { crewPartFx, crewRole, crewUnit } from "../cellar/crew.js";
-import { CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, KIND_CODE, PILLOW_CATS, PILLOW_TOTAL, RARITY_ORDER, RNG, ROLLED, addDays, addMyth, allChapters, allOpts, applySan, attrsOf, b64d, b64e, bookSequels, canStartCellar, cellarFloor, clampN, codexCount, dailyCommissions, decoOpen, ensureBoardSize, finishMake, fromKey, gainSan, grantOption, hallItem, hasUp, isFree, isUnlocked, knownTotal, limitedHome, needOk, normKey, normPillowKey, num, optOf, parseHallCode, parsePillowKey, partOf, pickOne, possibilities, progressEvents, rarityRank, rollD100, rollExpr, sanCheck, scoreItems, sequelOpen, sortUnlocked, specAllows, teamItems, todayStr, traitSum, understandCheck, usable, understandSanRoll } from "./logic_base.js";
+import { CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, KIND_CODE, PILLOW_CATS, PILLOW_TOTAL, RARITY_ORDER, RNG, ROLLED, addDays, addMyth, allChapters, allOpts, applySan, attrsOf, b64d, b64e, bookSequels, canStartCellar, cellarFloor, clampN, codexCount, dailyCommissions, decoOpen, ensureBoardSize, finishMake, fromKey, gainSan, grantOption, hallItem, hasUp, isCapMat, isFree, isUnlocked, knownTotal, limitedHome, needOk, normKey, normPillowKey, num, optOf, parseHallCode, parsePillowKey, partOf, pickOne, possibilities, progressEvents, rarityRank, rollD100, rollExpr, sanCheck, scoreItems, sequelOpen, sortUnlocked, specAllows, teamItems, todayStr, traitSum, understandCheck, usable, understandSanRoll } from "./logic_base.js";
 import { cellarDarkLoss, jobSkill, skillOf, traitHits, traitTag } from "./legacy.js";
 import { friendTalent, learnFromFriend, trialWin } from "./shop.js";
 import { weeklyState } from "../story/themeshow.js";
@@ -154,6 +154,8 @@ export function fusionChild(P, A, B) {
     const mt = typeof RECIPE_TEXT !== "undefined" && RECIPE_TEXT[mix.id];
     if (!title) title = mt ? mt.name : mix.id;
   }
+  // 九頂鴨舌帽不會遺傳（決定 0223）：爸媽不會不見，遺傳得到就等於多出一頂。換成另一隻的帽子；兩隻都戴著九頂之一，就沒有戴
+  if (!isFree(P) && isCapMat(child.帽子)) { const o = isCapMat(A.pick.帽子) ? (isCapMat(B.pick.帽子) ? null : B) : A; child.帽子 = o ? o.pick.帽子 : partOf("帽子").options[0].name; from.帽子 = o === B ? "b" : "a"; }
   child[ROLLED] = A.pick[ROLLED];
   const blood = fusionBlood(A, B);
   return { child, from, mutations, recipe, mix: mixed ? mix : null, title, fixed, minRarity, blood, san };

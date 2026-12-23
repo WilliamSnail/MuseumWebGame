@@ -40,6 +40,7 @@
 .cap-miss .sg-item-art { opacity: .4; filter: grayscale(.7); }
 .cap-miss .sg-item-desc { color: var(--parch-ink); }
 .cap-fx, .cap-n { display: block; line-height: 1.5; font-weight: 700; }
+.cap-out { font-weight: 400; } .cap-one { line-height: 1.5; }
 .cap-got { display: flex; flex-direction: column; gap: 10px; max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; }
 .cap-got-i { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; align-items: start; }
 .cap-got-i .sg-item-art { width: 56px; height: 56px; }

@@ -41,6 +41,10 @@ T("人多多一點：每多一個真人多 mate、有上限、一天一次；旅
 T("理智：回傳掉多少，不自己扣；不會加回來。受傷、道具照算；沒過也一樣", () => {
   const P = P0(), key = Object.keys(P.pepes)[0] || "k1"; if (!P.pepes[key]) P.pepes[key] = { n: 1 }; P.story = P.story || {}; const s0 = P.sanity, o = go(P, F[1], { over: "fail", settled: false, san0: 60, san: 52, hurt: [key, "沒有這隻"] }); assert.strictEqual(o.win, false); assert.strictEqual(o.sanLoss, 8); assert.strictEqual(P.sanity, s0); assert.deepStrictEqual(J(o.injured.map(x => x.key)), [key]); assert.ok(P.injured[key] > D); assert.strictEqual(sum(o), 0); assert.strictEqual(P.cellar.best, 0); assert.strictEqual(go(P, F[1], { san0: 40, san: 55 }).sanLoss, 0);
 });
+T("用說話過的守門記進 P.caps.talk（下一份不只是帽）：每種一次，推過、找到的不記，自由模式不記", () => {
+  const talk = (o, p) => { const P = P0(p); go(P, F[1], o); go(P, F[1], o, "base", "2027-01-05"); return (P.caps || {}).talk || []; };
+  assert.strictEqual(talk({ how: "talk" }).length, 1); assert.deepStrictEqual([...talk({ how: "push" })], []); assert.deepStrictEqual([...talk({ how: "talk" }, { free: true })], []);
+});
 T("深刻反省帽：只有真的沒過才記（P.caps.lost）；過了、自己先上去、走到試煉房間（room）、自由模式都不記", () => {
   const lost = (o, p) => { const P = P0(p); go(P, F[1], o); return (P.caps || {}).lost || null; }, no = { settled: false };
   assert.strictEqual(lost({ over: "fail", ...no }), D); for (const over of ["win", "left", "gone", "room"]) assert.strictEqual(lost({ over, ...no }), null, over); assert.strictEqual(lost({ over: "fail", ...no }, { free: true }), null);
