@@ -99,3 +99,7 @@ test("材質編好的程式：沒有人用了也留著，不會每次重畫都�
 test("three.js 還是用 usedTimes 決定要不要丟（升級後改了，上面那個就沒有用了）", () => {
   const src = fs.readFileSync(path.join(__dirname, "../../node_modules/three/src/renderers/webgl/WebGLPrograms.js"), "utf8"); assert.match(src, /if \( -- program\.usedTimes === 0 \)/); assert.match(src, /programs: programs/);
 });
+test("滑鼠在桌子上移動：桌子不跟著晃（翊文 12-24）", async () => {
+  await fresh(); const t = table([seat("me")]), heard = []; const was = t.addEventListener; t.addEventListener = (on, fn) => { heard.push(on); if (was) was.call(t, on, fn); }; V.tableDrawn(t);
+  assert.ok(heard.includes("input"), "拉桿還是要聽"); assert.ok(!heard.some(x => /^(pointer|mouse)move$/.test(x)), "桌子聽了滑鼠移動：" + heard.join("、"));
+});
