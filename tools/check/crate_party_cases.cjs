@@ -9,6 +9,7 @@
 //   ghost    同帳號另一個分頁關掉
 //   inv-casino／inv-cellar／inv-noflag  收到邀請時在賭場／舊地下／沒開開關
 //   talk     帶一位旅客（--fake-npc 1）：短句別人看得到、旅客回一句；旅客累了那排寫分級；理智低的人說的話，別人看到的不一樣
+//   lostgl   手機切出去，回來立體畫面被收走（WebGL 掉了）：按「再打開」直接回到同一場（12-24）
 //   inv-late 邀的人自己先下去了，被邀的才按接受
 //   inv-day  選好地方、兩個人都準備好，過了換日那個地方今天沒開：說清楚、留在準備的樣子，不會不出聲換成別的場景（12-24）
 //   inv-keep 一個人：打到一半重新整理 → 提示 → 接著走，場面一樣；骰完馬上重新整理，還是同一個結果；再重新整理 → 先上來，照中途離開結算（--users 甲；crate_keep.js，12-24）
@@ -237,6 +238,13 @@ async function offline(c, H, ms) {
   if (ms > 10000) return; // 離線太久（NUM.cellarBoard.party.goneMs）會被移出，下面比兩邊狀態就沒意義
   const s = await Promise.all([A, B].map(H.st)); c.line(!!s[0] && !!s[1] && J(s[0]) === J(s[1]), `斷網 ${ms / 1000} 秒接回來：兩邊狀態壹樣`); c.line(!(await H.see(B)).busy, "斷網的人沒有卡住");
 }
+
+CASES.lostgl = async (c, H) => {
+  const [A, B] = c.L; const was = await H.fight(c.L); await B.run("(()=>{const x=document.querySelector('.crate-scene canvas'),g=x.getContext('webgl2');g.getExtension('WEBGL_lose_context').loseContext()})()");
+  c.line(await B.until("/燈閃了/.test((document.querySelector('.crate-card h2')||{}).textContent||'')", 8000), "畫面被收走：說清楚，不是一片黑"); console.log("　　寫了", J(await B.run("(document.querySelector('.crate-card p')||{}).textContent"))); await c.shot(B, "x0燈閃了");
+  const s = await H.st(A); c.line(!!s && !s.over && s.round === was.round, "隊友那邊照走"); await B.run("[...document.querySelectorAll('.crate-card button')].find(b=>/再打開/.test(b.textContent)).click()");
+  const back = await B.until(IN, 30000); c.line(back, "按「再打開」直接回到那壹場，不用再按一次"); await sleep(1500); if (back) await H.same([A, B], "回來以後"); else console.log("　　看到", J(await H.see(B))); await c.shot(B, "x1回來");
+};
 
 // ---------- 結算：直接讀模擬器裡的存檔、錢包；改走到一半的那場讓它馬上走完 ----------
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : d; }; // --set 哪壹套模擬器、--trial 在走試煉
