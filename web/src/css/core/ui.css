@@ -331,30 +331,12 @@ body.holding .note-card:not(.done) { border-style: dashed; border-color: var(--a
 
 /* ----- 10 展廳 ----- */
 .share-box { border: 1px solid var(--line); background: #fff; padding: 16px 18px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.hall-wall { min-height: 90px; display: flex; align-items: center; justify-content: center; text-align: center; }
-.theme-name h2 { font-weight: 200; letter-spacing: .5em; font-size: 2.2rem; margin: 0 0 4px .5em; }
-.theme-name p { margin: 0; color: var(--sub); }
-.theme-hint { color: var(--sub); font-size: .875rem; }
-.hall-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 34px; align-items: start; }
-.hall-room { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px 26px; padding: 20px 0; }
-.ped-slot { position: relative; display: flex; flex-direction: column; align-items: center; outline: none; border-radius: 12px; transition: background var(--t); padding-top: 6px; }
 .ped-art { width: 160px; height: 160px; position: relative; z-index: 1; margin-bottom: -14px; }
-.ped-block { width: 150px; height: 82px; background: #fff; border: 1px solid var(--line); box-shadow: 0 14px 26px rgba(0,0,0,.06); }
 .ped-label { margin-top: 10px; display: flex; flex-direction: column; align-items: center; font-size: .8125rem; text-align: center; }
 .ped-label span { color: var(--sub); font-size: .75rem; }
 .ped-label.empty { color: var(--sub); }
-.ped-slot:not(.full) .ped-art { border: 1px dashed var(--line); border-radius: 50%; width: 110px; height: 110px; margin: 25px 0 11px; }
 .ped-x { position: absolute; top: 0; right: 10%; opacity: 0; transition: opacity var(--t); }
-.ped-slot:hover .ped-x, .ped-x:focus-visible { opacity: 1; }
-.ped-slot.fx-drop-ok { background: rgba(63,143,74,.04); }
-.ped-slot.fx-drop-hover .ped-block { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 14px 26px rgba(0,0,0,.06); }
-body.holding .ped-slot { cursor: pointer; }
-body.holding .ped-slot .ped-block { border-style: dashed; border-color: var(--accent); }
-.visitors { display: flex; flex-direction: column; gap: 10px; }
-.visitors h3 { font-weight: 400; font-size: .875rem; letter-spacing: .1em; margin: 0; }
-.visitor { background: #fff; border: 1px solid var(--line); padding: 12px 14px; font-size: .875rem; }
-.visitor p { margin: 0; }
-.visitor.enter { animation: slidein .5s var(--ease) both; }
+.ped-x:focus-visible { opacity: 1; }
 @keyframes slidein { from { opacity: 0; transform: translateX(24px); } }
 
 /* ----- 11 圖庫 ----- */
@@ -454,7 +436,7 @@ body.holding .ped-slot .ped-block { border-style: dashed; border-color: var(--ac
   #status.open .st-row { flex-wrap: wrap; overflow: visible; }
   #status.open .st-track, #status.open .st-extra, #status.open .st-bout { display: flex; }
   #status.open .st-track { display: inline-block; }
-  .lobby-wrap, .pl-top, .cx-wrap, .hall-wrap, .lib-wrap { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .lobby-wrap, .pl-top, .cx-wrap, .lib-wrap { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .lobby-side { display: none; }
   .corridor { gap: 36px; margin: 0 -16px; padding: 20px 24px 30px; }
   .frame { height: 260px; }
@@ -468,18 +450,16 @@ body.holding .ped-slot .ped-block { border-style: dashed; border-color: var(--ac
 
   .fx-roll-card .fx-tray { max-width: 100%; }
 
-  .hall-room { grid-template-columns: repeat(2, 1fr); gap: 24px 10px; }
   .ped-art { width: 130px; height: 130px; }
-  .ped-block { width: 120px; height: 64px; }
   .cx-grid { grid-template-columns: repeat(auto-fill, minmax(20px, 1fr)); }
   .cx-detail { position: static; }
   .fit-wrap { position: static; }
   .book { padding: 26px 22px 16px; }
   /* 委託、圖鑑、展廳從底部滑上來，像抽屜 */
-  .scr-commission.enter, .scr-codex.enter, .scr-hall.enter { animation: drawer .38s var(--ease) both; }
-  .scr-commission, .scr-codex, .scr-hall { background: #fff; border-radius: 18px 18px 0 0; margin: 0 -16px; padding: 22px 16px 0; box-shadow: 0 -8px 30px rgba(0,0,0,.05); min-height: 70vh; position: relative; }
-  .scr-commission::before, .scr-codex::before, .scr-hall::before { content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; border-radius: 2px; background: var(--line); transform: translateX(-50%); }
-  body.reduce-motion .scr-commission.enter, body.reduce-motion .scr-codex.enter, body.reduce-motion .scr-hall.enter { animation-name: fadein; }
+  .scr-commission.enter, .scr-codex.enter { animation: drawer .38s var(--ease) both; }
+  .scr-commission, .scr-codex { background: #fff; border-radius: 18px 18px 0 0; margin: 0 -16px; padding: 22px 16px 0; box-shadow: 0 -8px 30px rgba(0,0,0,.05); min-height: 70vh; position: relative; }
+  .scr-commission::before, .scr-codex::before { content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; border-radius: 2px; background: var(--line); transform: translateX(-50%); }
+  body.reduce-motion .scr-commission.enter, body.reduce-motion .scr-codex.enter { animation-name: fadein; }
   .t-actions .btn { min-width: 200px; }
   .end-stats { gap: 24px; }
 }

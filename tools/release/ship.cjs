@@ -56,6 +56,8 @@ const titleOk = t => [...String(t || "").trim()].length >= 4; // 擋掉 --title 
 const CI_OK = ["success", "skipped", "neutral"];
 const staleHead = (sha, want) => !!want && String(sha || "").trim() !== want; // GitHub 上的 commit 還不是這次推的
 const checksState = runs => !runs || !runs.length ? "none" : runs.some(r => r.status !== "completed") ? "wait" : runs.every(r => CI_OK.includes(r.conclusion)) ? "ok" : "fail";
+// 跟 main 衝突的 PR，GitHub 不會開始跑測試：馬上說，不要等滿 3 分鐘（12-23）。mergeable_state 剛推上去時是 unknown，要等它算完
+const noCiWhy = state => (state === "dirty" ? "跟 main 衝突，GitHub 不會跑測試：git merge origin/main，解掉衝突、commit，再跑一次 ship" : null);
 const noChecksYet = text => /no checks reported/i.test(String(text || ""));
 
 const { gh, waitRun } = require("./gh_lib.cjs"); // 11-15 合併成共用的
@@ -230,6 +232,7 @@ function main() {
       const st = checksState(runs);
       if (st === "ok") { console.log(`CI 過了（${runs.length} 項）`); return; }
       if (st === "fail") throw new Error(`PR ${n} 的 CI 沒過：${runs.filter(r => !CI_OK.includes(r.conclusion)).map(r => r.name + " " + r.conclusion).join("、")}（gh run list --branch ${branch}）`);
+      if (st === "none" && i >= 1 && i < 18) { const why = noCiWhy(api([`repos/${REPO}/pulls/${n}`, "--jq", ".mergeable_state"], { ok: true }).out); if (why) throw new Error(`PR ${n} ${why}`); }
       if (st === "none" && i === 18) throw new Error(`PR ${n} 等了 3 分鐘還是沒有 CI`);
       sleep(10000);
     }
@@ -336,4 +339,4 @@ if (require.main === module) {
     process.exit(1);
   }
 }
-module.exports = { statusReminder, failReport, briefLine, isContentFile, contentOnly, localPlan, quickTests, parseArgs, commitText, aiOfLogs, prBody, branchOk, noChecksYet, checksState, staleHead, titleOk, bodyFromLog, noticeWarning, rolloverWarning };
+module.exports = { statusReminder, failReport, briefLine, isContentFile, contentOnly, localPlan, quickTests, parseArgs, commitText, aiOfLogs, prBody, branchOk, noChecksYet, checksState, noCiWhy, staleHead, titleOk, bodyFromLog, noticeWarning, rolloverWarning };

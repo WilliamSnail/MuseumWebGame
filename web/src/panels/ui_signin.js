@@ -23,7 +23,7 @@ import { casNum } from "../../../shared/casino/core.js";
 import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, realTodayStr } from "../../../shared/core/logic.js";
 import { ART } from "../core/art.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, rerender, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { $$, planPortrait, UI, btn, cicon, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
+import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, rerender, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, cicon, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
 import { overlay } from "./ui_board.js";
 import { actDone } from "./ui_story.js";
 
@@ -370,30 +370,24 @@ function galleryHoliday() {
 
 // ---------- 展廳：展台裝飾、館主名牌 ----------
 const myName = () => { const n = (UI.net && NET.me && NET.me.nick) || ""; return n ? (ADDONS.plateNode ? ADDONS.plateNode(n) : n) : "這間博物館"; }; // 館主＝帳號（登入的暱稱）；幕裡名牌空了就是空的（12-18，只在自己畫面）
-function hallAddon(root, room) {
-  if (!P) return;
-  const stand = wornDeco(P, "stand"), frame = wornDeco(P, "frame");
-  if (stand) $$(".ped-slot", room).forEach(el => { const blk = el.querySelector(".ped-block"); el.classList.add("has-deco"); (blk || el).append(h("div", { class: "stand-deco", html: ART.standDeco(stand), "aria-hidden": "true" })); }); // 掛在展台的上緣
-  const owned = LIMITED_ITEMS.filter(x => x.kind === "deco" && ownsLimited(P, x.id));
-  if (!frame && !owned.length) return;
-  const plate = h("div", { class: "hall-plate" + (frame ? " lim-" + frame : "") },
-    frame ? h("span", { class: "lim-c tl", html: ART.nameCorner(frame), "aria-hidden": "true" }) : null,
-    frame ? h("span", { class: "lim-c br", html: ART.nameCorner(frame), "aria-hidden": "true" }) : null,
-    h("small", null, "館主"), h("b", null, myName()));
-  const toggles = owned.map(x => {
+// 展廳要的（rooms/hall/）：stand 展台裝飾、framed 有沒有名牌框、plate() 館主名牌、toggles 換裝飾的鈕（換完叫 after）
+export function hallDeco(after) {
+  if (!P) return null;
+  const frame = wornDeco(P, "frame"), owned = LIMITED_ITEMS.filter(x => x.kind === "deco" && ownsLimited(P, x.id));
+  return { stand: wornDeco(P, "stand"), framed: !!frame, plate: () => hallPlate(myName(), frame), toggles: owned.map(x => {
     const it = limitedInfo(x.id), on = wornDeco(P, x.slot) === x.id;
-    return btn(on ? `拿下${it.name}` : `換上${it.name}`, () => { wearDeco(P, on ? null : x.id, x.slot); persist(); snd("click"); rerender(); }, "small ghost");
-  });
-  const bar = h("div", { class: "hall-limited" }, plate, toggles.length ? h("div", { class: "hall-lim-t" }, h("small", null, "簽到拿的裝飾（只是好看，不影響評分）："), toggles) : null);
-  const head = root.querySelector(".room-head");
-  if (head && head.nextSibling) root.insertBefore(bar, head.nextSibling); else root.append(bar);
+    return btn(on ? `拿下${it.name}` : `換上${it.name}`, () => { wearDeco(P, on ? null : x.id, x.slot); persist(); snd("click"); rerender(); if (after) after(); }, "small ghost");
+  }) };
+}
+export function hallPlate(name, frame) {
+  const corner = at => h("span", { class: "lim-c " + at, html: ART.nameCorner(frame), "aria-hidden": "true" });
+  return h("span", { class: "hall-plate" + (frame ? " lim-" + frame : "") }, frame ? [corner("tl"), corner("br")] : null, h("small", null, "館主"), h("b", null, name));
 }
 
 // 大廳的總覽（ui_hub.js）要的：今天的節日牌子、趣味節日那壹小行（沒有就是 null）
 export function hubExtras() { const hol = holidayOf(realTodayStr()); return { hol: hol ? holChip(hol) : null, fun: funLine() }; }
 ADDONS.lobby = () => { const f = document.createDocumentFragment(); [lobbySignin(), funLine()].forEach(x => { if (x) f.append(x); }); return f; };
 ADDONS.galleryHoliday = galleryHoliday;
-ADDONS.hall = hallAddon;
 ADDONS.frameClass = () => { const f = P && wornDeco(P, "frame"); return f ? " lim-" + f : ""; };
 // 「今天」清單（ui_today.js）要的：今天簽了沒、壹句說明。自由模式回 null
 export function signinToday() {

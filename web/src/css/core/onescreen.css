@@ -189,89 +189,6 @@
 }
 @media (max-height: 500px) and (orientation: landscape) { .onescreen-room .cm-board .note-card { overflow-y: auto; scrollbar-width: none; } }
 
-/* ================================================================
-   我的展廳（11-13，第二個套骨架的廳；ui_rooms_collect.js 的 SCREENS.hall）
-   中間：牆（主題名）＋展台（翊文生的 P-5 展台，拖過去的時候換發光的那個）；右邊側欄；最下面抽屜
-   ================================================================ */
-/* 標題列的頁籤（常設展、本週特展）：銅牌頁籤 P-4 */
-.onescreen-room .seg.hall-tabs { display: flex; gap: 4px; padding: 0; background: none; border: 0; box-shadow: none; }
-.onescreen-room .seg.hall-tabs .seg-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 4px 14px 2px; border: 10px solid transparent; border-image: url(/ui_skin/ui2-tab-1.webp) 30 40 fill / 10px 16px stretch; background: none; color: #3A2410; font-weight: 700; box-shadow: none; border-radius: 0; }
-.onescreen-room .seg.hall-tabs .seg-btn.on { border-image-source: url(/ui_skin/ui2-tab-2.webp); color: #2A1608; }
-/* 中間：深色的展示牆，框用打怪那套木框 */
-.hall-onescreen .hall-stage { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: 8px 14px 6px; border: 22px solid transparent; border-image: url(/cellar_fight/ui-panel.webp) 64 fill / 22px stretch; }
-.hall-onescreen .hall-wall { min-height: 0; flex: none; padding: 2px 0; }
-.hall-onescreen .hall-wall .theme-name h2 { margin: 0; font-size: 1.15rem; }
-.hall-onescreen .hall-wall .theme-name p, .hall-onescreen .hall-wall .theme-hint { margin: 2px 0 0; font-size: .8125rem; }
-.hall-onescreen .hall-room { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(min(var(--n, 6), 4), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 4px 10px; padding: 0; align-items: end; }
-.hall-onescreen .ped-slot { padding-top: 0; justify-content: flex-end; min-height: 0; }
-.hall-onescreen .ped-art { width: min(110px, 12vh); height: min(110px, 12vh); margin-bottom: -18px; }
-.hall-onescreen .ped-slot:not(.full) .ped-art { width: 70px; height: 70px; margin: 0 0 -8px; border-color: rgba(214, 178, 94, .45); }
-.hall-onescreen .ped-block { width: min(150px, 100%); height: auto; aspect-ratio: 235 / 190; background: url(/ui_skin/ui2-ped-1.webp) center bottom / contain no-repeat; box-shadow: none; border-radius: 0; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .45)); }
-.hall-onescreen .ped-slot.fx-drop-hover .ped-block, .hall-onescreen .ped-slot:hover .ped-block { background-image: url(/ui_skin/ui2-ped-2.webp); box-shadow: none; }
-.hall-onescreen .ped-label { margin-top: 2px; font-size: .75rem; line-height: 1.25; color: #F3E6C4; max-width: 100%; }
-.hall-onescreen .ped-label b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hall-onescreen .ped-label span { color: #CDB98C; font-size: .6875rem; }
-/* 側欄：主題清單收起來、參觀者留言、館友來過、館主名牌 */
-.hall-onescreen .onescreen-side > * { margin: 0; }
-.hall-onescreen .onescreen-side .hall-themes summary { cursor: pointer; font-weight: 700; color: #8E2A24; }
-.hall-onescreen .onescreen-side .hall-themes[open] summary { margin-bottom: 6px; }
-.hall-onescreen .onescreen-side .hall-themes .theme-guide { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
-.hall-onescreen .onescreen-side .visitors, .hall-onescreen .onescreen-side .hall-guests, .hall-onescreen .onescreen-side .hall-limited, .hall-onescreen .onescreen-side .cx-hall, .hall-onescreen .onescreen-side .cas-shelf { position: static; display: grid; gap: 6px; padding: 8px 12px; border: 14px solid transparent; border-image: url(/ui_skin/ui2-side.webp) 60 fill / 14px stretch; background: none; color: #3A2A20; box-shadow: none; border-radius: 0; max-height: none; }
-.hall-onescreen .onescreen-side .visitors h3, .hall-onescreen .onescreen-side .hall-guests h3, .hall-onescreen .onescreen-side .cx-hall h3 { margin: 0; font-size: .875rem; color: #8E2A24; }
-.hall-onescreen .onescreen-side .visitor { margin: 0; padding: 4px 0; border: 0; border-top: 1px dashed rgba(122, 90, 42, .35); background: none; color: #3A2A20; font-size: .8125rem; }
-.hall-onescreen .onescreen-side .visitor .sub { color: #7A5A2A; font-size: .72rem; }
-.hall-onescreen .onescreen-side .visitors .visitor:nth-of-type(n+4) { display: none; } /* 只放最近三則 */
-
-@media (max-width: 760px) {
-  .hall-onescreen > .room-head .seg.hall-tabs .seg-btn { min-height: 34px; padding: 0 8px; font-size: .78rem; }
-  .hall-onescreen .hall-room { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .hall-onescreen .hall-stage { border-width: 14px; padding: 4px 6px; }
-  .hall-onescreen .ped-art { width: 64px; height: 64px; margin-bottom: -12px; }
-  .hall-onescreen .ped-slot:not(.full) .ped-art { width: 44px; height: 44px; }
-  .hall-onescreen .ped-label { font-size: .6875rem; }
-  .hall-onescreen .ped-label span { display: none; }
-  /* 手機：側欄只留主題那壹條，其他的收起來（點主題那條打開） */
-  .hall-onescreen .onescreen-side { grid-template-columns: minmax(0, 1fr); }
-  .hall-onescreen .onescreen-side > :not(.hall-themes) { display: none; }
-  .hall-onescreen .onescreen-side .hall-themes { border-width: 10px; padding: 2px 8px; }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  .hall-onescreen > .onescreen-main { grid-template-columns: minmax(0, 1fr) 200px; }
-  .hall-onescreen .hall-wall .theme-name p, .hall-onescreen .hall-wall .theme-hint { display: none; }
-  .hall-onescreen .hall-room { grid-template-columns: repeat(min(var(--n, 6), 6), minmax(0, 1fr)); }
-  .hall-onescreen .ped-art { width: 54px; height: 54px; }
-  .hall-onescreen .onescreen-side > :not(.hall-themes) { display: grid; }
-}
-/* 電腦：展台排壹排（寬度夠），高度給展台 */
-@media (min-width: 761px) {
-  .hall-onescreen .hall-room { grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); grid-auto-rows: auto; align-content: end; overflow: visible; }
-  .hall-onescreen .hall-stage { justify-content: space-between; overflow: hidden; }
-  .hall-onescreen .ped-art { width: min(100px, 13vh); height: min(100px, 13vh); }
-  .hall-onescreen .ts-panel { margin: 0; padding: 4px 10px; font-size: .8125rem; }
-}
-@media (max-width: 760px) {
-  /* 手機：牆上的說明和主題展只留壹行，展台要有高度 */
-  .hall-onescreen .hall-wall .theme-name p, .hall-onescreen .hall-wall .theme-hint { font-size: .72rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .hall-onescreen .ts-panel { flex: none; max-height: 2.6em; overflow: hidden; margin: 0; padding: 2px 8px; font-size: .72rem; }
-  .hall-onescreen .hall-room { grid-auto-rows: auto; align-content: space-evenly; }
-}
-@media (max-width: 760px) {
-  .hall-onescreen .hall-room { display: flex; align-items: flex-end; gap: 6px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; padding-bottom: 4px; }
-  .hall-onescreen .hall-room .ped-slot { flex: 0 0 31%; scroll-snap-align: start; }
-  .hall-onescreen .ped-art { width: 74px; height: 74px; }
-}
-@media (max-width: 760px) { .hall-onescreen .ped-art { width: 62px; height: 62px; margin-bottom: -10px; } .hall-onescreen .hall-room { padding-top: 10px; } }
-@media (max-height: 500px) and (orientation: landscape) {
-  .hall-onescreen .hall-wall, .hall-onescreen .ts-panel { display: none; }
-  .hall-onescreen .hall-stage { border-width: 12px; padding: 2px 6px; }
-  .hall-onescreen .hall-room { flex: 1 1 auto; padding-top: 4px; }
-  .hall-onescreen .hall-room .ped-slot { flex: 0 0 22%; }
-  .hall-onescreen .ped-art { width: 46px; height: 46px; margin-bottom: -8px; }
-  .hall-onescreen .ped-label { font-size: .625rem; }
-  .hall-onescreen > .room-head .seg.hall-tabs .seg-btn { min-height: 28px; padding: 0 6px; font-size: .6875rem; border-width: 6px; }
-  .hall-onescreen > .room-head .seg.hall-tabs .seg-btn .ic, .hall-onescreen > .room-head .seg.hall-tabs .seg-btn svg { display: none; }
-}
-@media (max-height: 500px) and (orientation: landscape) { .hall-onescreen .ped-block { width: 64px; } .hall-onescreen .ped-label b { font-size: .625rem; } }
 /* 壹鍵交件沒有符合的（翊文 11-13：「這個就算沒有符合的應該也要明顯一點，看不太到」）：按鈕還是看得清楚的銅牌，只是暗壹點、虛線框；說明用深紅粗體 */
 .onescreen-side .ad-bar.off { border-style: solid; }
 .onescreen-side .ad-bar.off .ad-btn:disabled { opacity: 1; filter: none; color: #4A3220; background: #D9C9A3; border: 2px dashed #8A6A3A; box-shadow: none; cursor: not-allowed; }
@@ -280,33 +197,10 @@
 
 /* 展廳側欄看得清楚（翊文 11-13：「右邊的主題展也不夠明顯，提示這是一個可以展開的告示也不夠」）：
    側欄是淺色羊皮紙，裡面原本照深色牆寫的字（--on-wall 這些）換成深色 */
-.hall-onescreen .onescreen-side { --on-wall: #2E2014; --on-wall-sub: #5A4030; --gold-hi: #8E2A24; --gold: #7A5A2A; color: #3A2A20; }
 /* 主題那條：整條是壹顆銅牌按鈕，右邊寫「點開看怎麼擺 ▾」 */
-.hall-onescreen .onescreen-side .hall-themes { padding: 6px 8px; }
-.hall-onescreen .onescreen-side .hall-themes summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 4px 12px; border: 10px solid transparent; border-image: url(/cellar_fight/ui-sbtn.webp) 30 fill / 10px stretch; color: #3A1E10; list-style: none; cursor: pointer; }
-.hall-onescreen .onescreen-side .hall-themes summary::-webkit-details-marker { display: none; }
-.hall-onescreen .onescreen-side .hall-themes summary b { font-size: 1rem; }
-.hall-onescreen .onescreen-side .hall-themes summary span { flex: none; font-size: .78rem; font-weight: 700; color: #8E2A24; }
-.hall-onescreen .onescreen-side .hall-themes:not([open]) summary { animation: themes-call 2.4s ease-in-out 3; }
 @keyframes themes-call { 50% { filter: brightness(1.15) drop-shadow(0 0 6px rgba(238, 190, 90, .8)); } }
-.hall-onescreen .onescreen-side .hall-themes .hall-themes-close, .hall-onescreen .onescreen-side .hall-themes[open] .hall-themes-open { display: none; }
-.hall-onescreen .onescreen-side .hall-themes[open] .hall-themes-close { display: inline; }
-body.reduce-motion .hall-onescreen .onescreen-side .hall-themes summary { animation: none; }
 /* 主題的小卡：淺底深字 */
-.hall-onescreen .onescreen-side .tg-title b { color: #8E2A24; }
-.hall-onescreen .onescreen-side .tg-title span:not(.ic) { color: #5A4030; font-size: .8125rem; }
-.hall-onescreen .onescreen-side .tg-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-.hall-onescreen .onescreen-side .tg-card { background: rgba(255, 250, 236, .7); border-color: rgba(122, 90, 42, .45); }
-.hall-onescreen .onescreen-side .tg-card.ok { background: #F1E2B8; border-color: #B38A3E; }
-.hall-onescreen .onescreen-side .tg-card.top { background: #EBD49A; border-color: #8E2A24; }
-.hall-onescreen .onescreen-side .tg-card.top .tg-name, .hall-onescreen .onescreen-side .tg-card.top .tg-have { color: #5A1A12; }
-.hall-onescreen .onescreen-side .tg-name { color: #2E2014; }
-.hall-onescreen .onescreen-side .tg-bonus { color: #2E6B3A; border-color: rgba(46, 107, 58, .6); }
-.hall-onescreen .onescreen-side .tg-bar { background: rgba(122, 90, 42, .2); }
-.hall-onescreen .onescreen-side .tg-have { color: #7A5A2A; }
 /* 館友來過：名字、日期深色 */
-.hall-onescreen .onescreen-side .hall-guests h3 small, .hall-onescreen .onescreen-side .hall-guests small, .hall-onescreen .onescreen-side .hall-guests time { color: #7A5A2A; opacity: 1; }
-.hall-onescreen .onescreen-side .hall-guests b, .hall-onescreen .onescreen-side .hall-guests a { color: #2E2014; }
 
 /* ================================================================
    地下收藏庫入口（11-13，第三個套骨架的廳；ui_rooms_play.js 的 SCREENS.cellar）
@@ -668,31 +562,7 @@ body.reduce-motion .hall-onescreen .onescreen-side .hall-themes summary { animat
   .onescreen-room:has(> .onescreen-drawer.open) .cm-board .note-card .nc-drop { margin-top: 2px; }
 }
 /* 展廳側欄：館友來過、參觀者留言收進「館友和留言」（手機才用；電腦照舊攤開） */
-.hall-onescreen .onescreen-side .hall-more { display: contents; }
-.hall-onescreen .onescreen-side .hall-more > summary { display: none; }
-.hall-onescreen .onescreen-side .hall-more-body { display: contents; }
-@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) {
-  .hall-onescreen .onescreen-side { position: relative; }
-  .hall-onescreen .onescreen-side > :not(.hall-themes):not(.hall-more) { display: none; }
-  .hall-onescreen .onescreen-side .hall-more { display: block; }
-  .hall-onescreen .onescreen-side .hall-more > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px; border: 10px solid transparent; border-image: url(/cellar_fight/ui-sbtn.webp) 30 fill / 10px stretch; color: var(--ink); list-style: none; cursor: pointer; }
-  .hall-onescreen .onescreen-side .hall-more > summary::-webkit-details-marker { display: none; }
-  .hall-onescreen .onescreen-side .hall-more > summary b { flex: 1 1 auto; font-size: var(--type-body); white-space: nowrap; }
-  .hall-onescreen .onescreen-side .hall-more > summary span { flex: none; color: var(--ink-accent); font-size: var(--type-small); font-weight: 700; white-space: nowrap; }
-  .hall-onescreen .onescreen-side .hall-more[open] .hall-more-open, .hall-onescreen .onescreen-side .hall-more:not([open]) .hall-more-close { display: none; }
-  .hall-onescreen .onescreen-side .hall-more[open] > .hall-more-body { position: absolute; left: 0; right: 0; top: 100%; z-index: 6; display: grid; gap: 6px; max-height: 55svh; overflow-y: auto; padding: 6px; border: 12px solid transparent; border-image: url(/ui_skin/ui2-side.webp) 60 fill / 12px stretch; box-shadow: 0 12px 30px rgba(0, 0, 0, .7); }
-  .hall-onescreen .onescreen-side .hall-more[open] > .hall-more-body > * { display: grid; }
-}
 /* 手機橫拿：側欄窄，「主題：還沒有」不要一個字一行 */
-@media (max-height: 500px) and (orientation: landscape) {
-  .hall-onescreen .onescreen-side .hall-themes summary, .hall-onescreen .onescreen-side .hall-more > summary { min-height: 34px; padding: 2px 8px; border-width: 8px; flex-wrap: nowrap; }
-  .hall-onescreen .onescreen-side .hall-themes summary b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--type-small); }
-  .hall-onescreen .onescreen-side .hall-themes summary span, .hall-onescreen .onescreen-side .hall-more > summary span { font-size: var(--type-tiny); }
-  .hall-onescreen .onescreen-side .hall-more[open] > .hall-more-body { left: auto; right: 0; width: min(420px, 78vw); max-height: 70svh; }
-}
-@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) { .hall-onescreen .onescreen-side .hall-more { position: relative; } }
-@media (max-height: 500px) and (orientation: landscape) { .hall-onescreen .onescreen-side .hall-more[open] > .hall-more-body { top: auto; bottom: 100%; max-height: 60svh; } }
-@media (max-height: 500px) and (orientation: landscape) { .hall-onescreen .onescreen-side .hall-more[open] > .hall-more-body { max-height: 44svh; } }
 /* 電腦：有老主顧的單（多壹段開場白）時，單比板子高，板子出現直的捲軸，第 4 張的收藏格被切（測試 session 11-13）：開場白、委託人最多兩行 */
 @media (min-width: 761px) {
   .onescreen-room .cm-board .note-card .nc-intro, .onescreen-room .cm-board .note-card .nc-client { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -741,13 +611,6 @@ body.reduce-motion .screen.onescreen-room.cellar-onescreen .onescreen-side .stor
 
 /* 展廳手機直拿（測試 session 11-13 複測）：舞台只有 206px，牆上的說明和「辦壹場主題展」占掉大半，展台上的佩佩被蓋住，看不到展品。
    直拿把這兩段收掉（主題怎麼擺在上面「主題」那條點開看），舞台留給展台 */
-@media (max-width: 760px) and (orientation: portrait) {
-  .hall-onescreen .hall-wall .theme-hint, .hall-onescreen .hall-wall .theme-name p, .hall-onescreen .ts-panel { display: none; }
-  .hall-onescreen .hall-wall { padding: 0; }
-  .hall-onescreen .hall-stage { gap: 2px; }
-  .hall-onescreen .hall-room { flex: 1 1 auto; align-content: center; min-height: 140px; }
-  .hall-onescreen .ped-art { width: 72px; height: 72px; margin-bottom: -12px; }
-}
 
 /* ================================================================
    融合室（11-13，翊文生的 U-5 魔法陣、P-6 零件；ui_rooms_play.js 的 SCREENS.fusion）
@@ -762,6 +625,10 @@ body.reduce-motion .screen.onescreen-room.cellar-onescreen .onescreen-side .stor
 .fusion-onescreen .altar::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: 6%; aspect-ratio: 900 / 500; background: url(/ui_skin/ui2-magic-circle.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 0 12px rgba(238, 190, 90, .45)); }
 .fusion-onescreen .altar::after { content: ""; position: absolute; left: 50%; top: 14%; width: 17%; aspect-ratio: 1; transform: translateX(-50%); background: url(/ui_skin/ui2-orb.webp) center / contain no-repeat; filter: drop-shadow(0 0 10px rgba(255, 210, 140, .6)); opacity: .75; animation: fusion-orb 3s ease-in-out infinite; }
 .fusion-onescreen .altar.ready::after { opacity: 1; filter: drop-shadow(0 0 22px rgba(255, 220, 150, .95)); }
+/* 立體的融合（fusion_3d.js）：佩佩、光球都由立體的畫，原本的先收起來；演完剩壹顆亮著的光球，石台空著 */
+.fusion-onescreen .altar.fusing3d .altar-frog, .fusion-onescreen .altar.fusing3d .altar-label, .fusion-onescreen .altar.fusing3d .ped-x { opacity: 0; }
+.fusion-onescreen .altar.fusing3d::after { animation: none; filter: brightness(1.2) drop-shadow(0 0 26px rgba(255, 226, 160, 1)); }
+.fusion-onescreen .altar.live3d::before, .fusion-onescreen .altar.live3d::after { opacity: 0; }
 @keyframes fusion-orb { 50% { transform: translateX(-50%) translateY(-6px); } }
 body.reduce-motion .fusion-onescreen .altar::after { animation: none; }
 /* 兩座石台：爸爸在左、媽媽在右；放了佩佩，台面就亮 */
@@ -845,8 +712,6 @@ body.reduce-motion .fusion-onescreen .altar::after { animation: none; }
 /* 右欄的「今天還能融合 N 次」：貼著融合按鈕壹起在下面，不用捲才看得到 */
 
 /* 館內 NPC（11-14）：展廳側欄的「館裡最近」小字、旅客說自己的故事（不加引號、斜體） */
-.hall-onescreen .onescreen-side .npc-news { margin: 2px 0 6px; color: #7A5A2A; font-size: .72rem; line-height: 1.5; }
-.visitor.story > p:first-child { font-style: italic; }
 
 /* 壹鍵交件在手機（11-15，翊文實測「又不見了」）：沒有符合的時候按鈕下面要看得到原因；有符合的時候按鈕字可以換行，不要被切掉 */
 .onescreen-room .onescreen-side .ad-bar .ad-short { display: none; margin: 0; font-size: .6875rem; line-height: 1.2; color: #8E2A24; font-weight: 700; }
@@ -867,4 +732,3 @@ body.reduce-motion .fusion-onescreen .altar::after { animation: none; }
 .onescreen-room .onescreen-pull .op-arrow { font-size: 1em; color: #9A2A0A; text-shadow: 0 0 4px rgba(255, 230, 160, .9); }
 .onescreen-room .onescreen-pull.op-hint::after { content: "← 點拉環拉開"; position: absolute; left: 100%; top: 50%; transform: translate(6px, -60%); padding: 3px 10px 4px; border-radius: 999px; background: rgba(28, 16, 8, .9); border: 1px solid #C9A55A; color: #F3E0B0; font-size: .75rem; font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
 /* 手機展廳：展台比展示框還高、上緣被切，取名的小圖示（在展台左上角）跟著被切掉（11-20，ui:check 抓到）。展台高度限制在框內，內容從下往上排 */
-@media (max-width: 760px) { .hall-onescreen .hall-room .ped-slot { align-self: stretch; height: 100%; } }
