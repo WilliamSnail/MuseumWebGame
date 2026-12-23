@@ -3,7 +3,7 @@
 @media (max-width: 760px) and (orientation: portrait) {
   #room:has(> .screen > .l2.lp) { padding: 10px 12px var(--status-real, 105px); }
   #room > .screen:has(> .l2.lp) { padding: 0; }
-  .l2.lp { box-sizing: border-box; height: calc(100svh - var(--nav-h, 58px) - var(--status-real, 105px) - 18px); min-height: 505px; gap: 6px; }
+  .l2.lp { box-sizing: border-box; height: calc(100svh - var(--nav-h, 58px) - var(--status-real, 105px) - 18px); min-height: 505px; gap: clamp(6px, calc((100svh - 640px) * .14), 16px); }
   .l2.lp > *, .lp .l2-strips, .lp .l2-mapbox { order: 0; flex: none; }
   /* 活動和要聞以前講同壹件事：平常只放要聞（裡面就有預告），活動開始了才換成活動 */
   .lp .l2-ev:not(.live) { display: none; } .lp .l2-ev.live ~ .l2-hl { display: none; }
@@ -49,4 +49,4 @@
   .lp-me small { box-sizing: border-box; min-width: 62px; height: 20px; margin-top: -5px; padding: 0 8px; display: grid; place-items: center; background: url(/ui_skin/ui2-tabx-brass-2.webp) center / 100% 100% no-repeat; font-weight: 700; color: #2A1608; }
 }
 /* 高的手機導覽圖被寬度封頂，多出來的高度多放壹件待辦 */
-@media (max-width: 760px) and (min-height: 800px) and (orientation: portrait) { .lp-now.next { display: flex; } }
+@media (max-width: 760px) and (min-height: 780px) and (orientation: portrait) { .lp-now.next { display: flex; } }

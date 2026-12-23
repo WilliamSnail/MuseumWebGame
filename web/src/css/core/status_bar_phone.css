@@ -1,11 +1,17 @@
-/* 底部狀態列，手機直拿（12-23 翊文：「手機板的這個還沒改好嗎」）。跟電腦版（status_bar.css）同壹座儀表：
-   收起：靈感｜心情 ─ 天數牌 ─ 理智｜籌碼（沒有籌碼時放週章）。左右壹樣寬，高 46px。
-   展開（#status.open）：上面還是那座儀表，下面多兩排格子，再來是劇情追蹤、發作、怪癖。
-   「更多」是天數牌上緣的金色小鈕，整塊牌子都能按。平板直拿的排版寬是 600，也用這份；寬 760 以下的橫拿也壹樣（不另外設計）。 */
-@media (max-width: 760px) {
+/* 手機的上下兩條（12-23 翊文：「手機板的這個還沒改好嗎」「這個兩排其實感覺不一定要」）。直拿、橫拿都壹樣：
+   最上面壹條＝儀表，跟電腦版（status_bar.css）同壹座：靈感｜心情 ─ 天數牌 ─ 理智｜籌碼（沒有籌碼時放週章）。高 46px。
+   最下面壹排＝五顆分頁鈕（ui_core.js 的 tabBar）。原本最上面的館名、房間圖示、喇叭在手機上不放：房間從地圖或「選單」去，喇叭在「選單」裡。
+   展開（#status.open）：儀表不動，往下拉出兩排格子，再來是劇情追蹤、發作、怪癖。「更多」掛在天數牌下緣，展開後「收起」在同壹個位子。
+   儀表的 HTML 還是在 #status 裡，用 position: fixed 釘到最上面，所以 #status 不能有 transform、filter、backdrop-filter。平板直拿的排版寬是 600，也用這份。 */
+.tabbar { display: none; }
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) {
+  :root { --nav-h: 58px; } :root:has(#rtk:not([hidden])) { --nav-h: 104px; }
   #status { --type-tiny: .75rem; --type-small: .8125rem; --type-body: .875rem; --type-head: 1rem; --bar: 46px; --rise: 10px; --pw: 98px; --cap: 26px;
-    flex-wrap: wrap; height: auto; min-height: 0; padding: 0 0 env(safe-area-inset-bottom); border-top: 0; background: linear-gradient(180deg, #8C6A2E 0 1px, #4A3120 1px, #38241600 13px), linear-gradient(180deg, #372317, #1A100A); }
-  #status .st-row { position: relative; flex: 1 0 100%; min-width: 0; display: grid; grid-template-columns: minmax(54px, 1fr) minmax(0, 1.4fr) var(--pw) minmax(0, 1.4fr) minmax(54px, 1fr); grid-template-rows: var(--bar); align-items: center; gap: 0; height: var(--bar); padding: 0 6px; cursor: pointer; }
+    display: block; height: auto; min-height: 0; padding: 0 0 env(safe-area-inset-bottom); border-top: 0; background: #160E09; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  :root:has(#status:not([hidden]) .st-row) #nav > :is(.brand, .nav-links, .nav-tools) { display: none !important; }
+  #nav { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  :root:has(#status:not([hidden]) .st-row):not(:has(#rtk:not([hidden]))) #nav { background: none; border: 0; box-shadow: none; pointer-events: none; }
+  #status .st-row { position: fixed; z-index: 1; top: 0; left: 0; right: 0; box-sizing: border-box; border-bottom: 1px solid #8C6A2E; background: linear-gradient(0deg, #4A3120, #38241600 13px), linear-gradient(180deg, #24160F, #372317); box-shadow: 0 4px 12px rgba(0,0,0,.4); display: grid; grid-template-columns: minmax(54px, 1fr) minmax(0, 1.4fr) var(--pw) minmax(0, 1.4fr) minmax(54px, 1fr); grid-template-rows: var(--bar); align-items: center; gap: 0; height: var(--bar); padding: 0 6px; cursor: pointer; }
   #status :is(.st-extra, .st-bout) { display: contents; } #status :is(.bout-opt, .bout-left) { font-size: var(--type-tiny); }
 
   /* ---------- 格子：小字在上、數字在下 ---------- */
@@ -17,7 +23,7 @@
   #status #st-jobs.has .st-num { color: #FFB08C; } #status #st-jobs:not(.has) .st-num { color: var(--on-wall-sub); }
 
   /* ---------- 儀表 ---------- */
-  #status .st-day { position: relative; z-index: 2; align-self: end; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; width: var(--pw); height: calc(var(--bar) + var(--rise)); padding: 0 0 3px; background: url(/ui_skin/sb-plaque-phone.svg) center bottom / 100% 100% no-repeat; }
+  #status .st-day { position: relative; z-index: 2; align-self: start; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; width: var(--pw); height: calc(var(--bar) + var(--rise)); padding: 5px 0 0; background: url(/ui_skin/sb-plaque-phone.svg) center bottom / 100% 100% no-repeat; }
   #status .st-day :is(.st-label, .st-left, .st-num-s) { display: none; }
   #status .st-day .st-num { font-size: var(--type-body); line-height: 1.2; letter-spacing: .04em; color: #FFF0C9; }
   #status .st-day .st-left-s { display: block; font-size: var(--type-tiny); line-height: 1.2; color: #E3C9A0; white-space: nowrap; }
@@ -31,7 +37,7 @@
   #status .st-bar .st-num { min-width: 0; font-size: var(--type-head); line-height: 1; } #status .st-bar .st-max { display: none; font-size: var(--type-tiny); }
   #status #st-mood .st-label { grid-column: 1; grid-row: 1; padding-left: 2px; } #status #st-mood .st-val { grid-column: 2; justify-self: start; margin-left: 2px; }
   #status #st-san .st-label { grid-column: 2; grid-row: 1; padding-right: 2px; } #status #st-san .st-val { grid-column: 1; justify-self: end; margin-right: 2px; }
-  #status .st-bar .st-track { grid-column: 1 / -1; grid-row: 2; display: block !important; width: auto; height: 12px; border-radius: 6px; background: linear-gradient(180deg, #F1D897, #A87B35 30%, #6C4B1C 62%, #C2954A); box-shadow: 0 1px 3px rgba(0,0,0,.55); }
+  #status .st-bar .st-track { grid-column: 1 / -1; grid-row: 2; display: block; width: auto; height: 12px; border-radius: 6px; background: linear-gradient(180deg, #F1D897, #A87B35 30%, #6C4B1C 62%, #C2954A); box-shadow: 0 1px 3px rgba(0,0,0,.55); }
   #status #st-mood .st-track { margin: 0 -10px 0 -6px; } #status #st-san .st-track { margin: 0 -6px 0 -10px; }
   #status .st-bar .st-track::before { left: 2px; right: 2px; top: 2px; height: 8px; border: 0; border-radius: 4px; background: linear-gradient(180deg, #080302, #22130B); box-shadow: inset 0 1px 3px #000; }
   #status .st-bar .st-fill { top: 3px; height: 6px; width: calc((100% - 16px) * var(--pn, .5)); min-width: 4px; border-radius: 3px; transition: width .6s var(--ease); }
@@ -40,14 +46,14 @@
   #status #st-san .st-track::after { left: 3px; top: 3px; width: calc((100% - 16px) * (1 - var(--mx, 1)) + 10px); height: 6px; border-radius: 3px 0 0 3px; border-right: 1px solid #E8695A; background: repeating-linear-gradient(135deg, #6E2430 0 3px, #35101A 3px 6px); }
   #status #st-san.full-max .st-track::after { display: none; }
 
-  /* ---------- 「更多」：天數牌上緣的金色小鈕，整塊牌子都能按 ---------- */
-  #status .st-toggle { position: absolute; z-index: 3; left: 50%; top: calc(var(--rise) * -1 - 4px); display: flex !important; /* landscape.css 的橫拿把它藏掉 */ align-items: flex-start; justify-content: center; width: var(--pw); height: calc(var(--bar) + var(--rise) + 4px); margin: 0 0 0 calc(var(--pw) / -2); padding: 0; border: 0; background: none; cursor: pointer;
+  /* ---------- 「更多」：掛在天數牌下緣的金色小鈕，整塊牌子都能按 ---------- */
+  #status .st-toggle { position: fixed; z-index: 3; left: 50%; top: 0; display: flex; align-items: flex-end; justify-content: center; width: var(--pw); height: calc(var(--bar) + var(--rise) + 4px); margin: 0 0 0 calc(var(--pw) / -2); padding: 0; border: 0; background: none; cursor: pointer;
     font: 700 var(--type-tiny)/1 var(--serif); color: #2B1B0C; }
-  #status .st-toggle::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; width: 60px; height: 20px; margin-left: -30px; box-sizing: border-box; border: 1px solid #5E4119; border-radius: 10px; background: linear-gradient(180deg, #FFEDB5, #E3B95A 55%, #B98A3E); box-shadow: 0 2px 4px rgba(0,0,0,.6), inset 0 1px 0 #FFF7DC; }
+  #status .st-toggle::before { content: ""; position: absolute; z-index: -1; left: 50%; bottom: 0; width: 60px; height: 20px; margin-left: -30px; box-sizing: border-box; border: 1px solid #5E4119; border-radius: 10px; background: linear-gradient(180deg, #FFEDB5, #E3B95A 55%, #B98A3E); box-shadow: 0 2px 4px rgba(0,0,0,.6), inset 0 1px 0 #FFF7DC; }
   #status .st-toggle:active::before { filter: brightness(.88); }
-  #status .st-toggle .ic { width: 14px; height: 20px; display: grid; place-items: center; transition: transform .2s; } #status .st-toggle .ic svg { width: 14px; height: 14px; stroke-width: 3; }
+  #status .st-toggle .ic { width: 14px; height: 20px; display: grid; place-items: center; transform: rotate(180deg); transition: transform .2s; } #status .st-toggle .ic svg { width: 14px; height: 14px; stroke-width: 3; }
   #status .st-toggle .stt-t { line-height: 20px; margin-left: 2px; }
-  #status.open .st-toggle .ic { transform: rotate(180deg); }
+  #status.open .st-toggle .ic { transform: none; }
 
   /* ---------- 收起 ---------- */
   #status:not(.open) .st-row :is(.st-item, .qk-chip) { display: none; }
@@ -55,16 +61,15 @@
   #status:not(.open) .st-row #st-insp { display: flex; grid-area: 1 / 1; } #status:not(.open) :is(.st-row:not(:has(.st-mode)) #st-chips:not([hidden]), .st-row:not(:has(.st-mode)):has(#st-chips[hidden]) #st-stamps) { display: flex; grid-area: 1 / 5; }
   #status:not(.open) :is(#st-insp, #st-chips) .st-num { display: none; } #status:not(.open) :is(#st-insp, #st-chips) .st-num-s { display: block; }
   #status:not(.open) .st-row:has(.st-mode) #st-own { display: flex; grid-area: 1 / 1 / 2 / 3; } #status:not(.open) .st-row:has(.st-mode) #st-poss { display: flex; grid-area: 1 / 4 / 2 / 6; } /* 自由模式：收藏｜天數｜可能性 */
-  /* 發作的牌子浮在狀態列上面，壹直看得到（翊文 11-12） */
-  #status:not(.open) .st-bout:not(:empty) { display: flex; position: absolute; left: 8px; bottom: calc(100% + 18px); z-index: 2; }
+  /* 發作的牌子浮在儀表下面，壹直看得到（翊文 11-12） */
+  #status:not(.open) .st-bout:not(:empty) { display: flex; position: absolute; left: 8px; top: calc(var(--nav-h) + 4px); z-index: 2; }
   #status:not(.open) .bout-chip { min-height: 40px; box-shadow: 0 4px 10px rgba(0,0,0,.5); background: rgba(70,14,10,.94); } #status:not(.open) :is(.bout-opt, .bout-dots) { display: none; }
 
   /* ---------- 展開 ---------- */
-  #status.open { --bar: 54px; --pw: 118px; --cap: 36px; }
-  #status.open .st-core { order: 1; flex: 1 0 100%; display: flex; justify-content: center; }
-  #status.open .st-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; height: auto; padding: 0 8px 10px; cursor: default; }
-  #status.open .st-bar { flex: 1 1 0; } #status.open #st-mood { order: 1; } #status.open #st-san { order: 3; } #status.open .st-day { order: 2; flex: 0 0 var(--pw); margin-top: calc(var(--rise) * -1); padding-bottom: 6px; }
-  #status.open .st-bar .st-max { display: inline; } #status.open .st-bar .st-num { font-size: 1.0625rem; } /* 字級略過：展開後的主要數字 */
+  #status.open .st-core { order: 1; flex: 1 0 100%; display: flex; justify-content: center; height: var(--bar); margin-bottom: 14px; }
+  #status.open .st-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; height: auto; max-height: calc(100svh - var(--status-real, 58px)); overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 10px; cursor: default; }
+  #status.open .st-bar { flex: 1 1 0; } #status.open #st-mood { order: 1; } #status.open #st-san { order: 3; } #status.open .st-day { order: 2; flex: 0 0 var(--pw); }
+  #status.open .st-bar .st-max { display: inline; }
   #status.open .st-wing .st-item:not([hidden], .st-follow, .st-mode) { order: 6; flex: 1 1 22%; display: flex; box-sizing: border-box; min-height: 48px; padding: 3px 4px; border: 1px solid rgba(200,162,90,.38); border-radius: 6px; background: rgba(0,0,0,.24); }
   #status.open .st-wing :is(#st-insp, #st-chips):not([hidden]) { order: 5; flex: 1 1 calc(50% - 3px); display: grid; grid-template-columns: 26px auto; justify-content: center; justify-items: start; align-content: center; gap: 0 6px; }
   #status.open .st-row:has(#st-chips[hidden]) #st-insp, #status.open .st-row:has(.st-mode) #st-chips { flex-basis: 100%; } /* 只有壹個大格子時自己壹排，不然下面會剩壹格 */
@@ -75,5 +80,33 @@
   #status.open .st-follow:not([hidden]) { order: 7; flex: 1 0 100%; box-sizing: border-box; max-width: none; min-height: 44px; margin: 0; padding: 4px 12px; border-radius: 6px; font-size: var(--type-small); } #status.open .st-follow-t { white-space: normal; line-height: 1.3; text-align: left; }
   #status.open .bout-chip { order: 8; flex: 1 0 100%; box-sizing: border-box; min-height: 44px; border-radius: 6px; }
   #status.open .qk-chip { order: 9; flex: 1 0 100%; display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-width: 0; max-width: none; min-height: 44px; margin: 0; padding: 4px 10px; border-radius: 6px; font-size: var(--type-small); } #status.open .qk-chip-sub { font-size: var(--type-tiny); margin-left: auto; }
+
+  /* ---------- 底部分頁列（翊文 11-12 選 A） ---------- */
+  #status .tabbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); flex: 0 0 100%; order: 9;
+    border-top: 1px solid rgba(200,162,90,.45); background: linear-gradient(180deg, #2A1B12, #160E09); }
+  .tb-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; border: 0; background: none;
+    color: #D8C59A; font: inherit; font-size: var(--type-tiny, .75rem); letter-spacing: .04em; cursor: pointer; }
+  .tb-btn[hidden] { display: none; }
+  .tb-btn > .ic { width: 28px; height: 28px; background: center/contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+  .tb-btn > .ic svg { display: none; }
+  .tb-btn[data-room="lobby"] > .ic { background-image: url(/lobby/nav-lobby.webp); }
+  .tb-btn[data-room="casino"] > .ic { background-image: url(/lobby/nav-casino.webp); }
+  .tb-today > .ic { background-image: url(/lobby/nav-today.webp); }
+  .tb-pass > .ic { background-image: url(/lobby/nav-pass.webp); }
+  .tb-menu > .ic { background-image: url(/lobby/nav-menu.webp); width: 24px; height: 24px; margin: 2px 0; }
+  .tb-btn.on { color: #F3DFA6; }
+  .tb-btn.on::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: #E3B95A; box-shadow: 0 0 8px rgba(227,185,90,.6); }
+  .tb-n { position: absolute; top: 4px; left: calc(50% + 8px); min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; font-size: var(--type-tiny, .75rem); line-height: 18px; font-weight: 700; text-align: center;
+    color: #2B1B0C; background: #E3B95A; display: none; }
+  .tb-btn.has-n .tb-n { display: block; }
+  .tb-menu.has-seal .tb-n { background: #B23A2E; color: #FFF3E6; }
+  /* 選單從底下拉上來（貼在分頁列上面） */
+  .new-lobby-on #nav { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .new-lobby-on .nav-drawer { position: fixed; top: auto; bottom: var(--status-real, 120px); left: 0; right: 0; width: auto; max-height: calc(100vh - var(--status-real, 120px) - var(--nav-h)); max-height: calc(100svh - var(--status-real, 120px) - var(--nav-h));
+    overflow-y: auto; border-radius: 12px 12px 0 0; border: 1px solid var(--gold-lo, #8C6A2E); border-bottom: 0; box-shadow: 0 -12px 30px rgba(0,0,0,.5); z-index: 40; }
 }
-@media (max-width: 374px) and (orientation: portrait) { #status:not(.open) { --pw: 92px; --cap: 25px; } #status:not(.open) .st-row { padding: 0 4px; } #status:not(.open) .st-bar .st-num { font-size: var(--type-body); } #status.open { --pw: 108px; --cap: 34px; } }
+@media (max-width: 374px) and (orientation: portrait) { #status:not(.open) { --pw: 92px; --cap: 25px; } #status:not(.open) .st-row { padding: 0 4px; } #status:not(.open) .st-bar .st-num { font-size: var(--type-body); } }
+@media (max-height: 500px) and (orientation: landscape) { /* 橫拿很矮：分頁鈕圖和字排成壹行，儀表的小鈕往上收壹點 */
+  :root { --nav-h: 52px; } :root:has(#rtk:not([hidden])) { --nav-h: 98px; } #status { --rise: 8px; } #status .st-day { padding-top: 2px; }
+  #status .tb-btn { flex-direction: row; gap: 6px; min-height: 44px; } #status .tb-btn > .ic { width: 24px; height: 24px; margin: 0; } #status .tb-n { left: calc(50% - 14px); top: 2px; }
+}

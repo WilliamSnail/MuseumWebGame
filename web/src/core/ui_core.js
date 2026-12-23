@@ -28,7 +28,7 @@ import { chooseUnderstood } from "../../../shared/story/clues.js";
 import { pickText } from "../../../shared/story/choice.js";
 import { pressWatch, quietQueue } from "./quiet_render.js"; import { quietDraw, seal } from "./quiet_patch.js";
 import { NET } from "./net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
-import { UI, h, $, $$, icon, cicon, btn, wait, holdFor, later, clearTimers, note, bankSay, snd, startChime, sndFile } from "./ui_dom.js"; // 12-05 拆到下層
+import { UI, h, $, $$, icon, cicon, btn, wait, holdFor, later, clearTimers, note, bankSay, snd, startChime, sndFile, PHONE_Q } from "./ui_dom.js"; // 12-05 拆到下層
 import { numBrief, watchStatusHeight } from "./ui_status.js"; // 12-23 拆到下層
 export let SAVE = null, P = null, IMG = {}, FIT = { hatY: 0, hatS: 1, handX: 0, handY: 0 };
 // 第 4 版：模組之間不能直接改別人的變數，別的檔要改這四個，一律用下面的 setter
@@ -191,6 +191,7 @@ export function openPanel(name) {
   if (!P) { go("title"); return; }
   if (PANELS[name]) PANELS[name]();
 }
+const toggleSound = () => { SAVE.settings.muted = !SAVE.settings.muted; applySettings(); persist(); };
 export function buildNav() {
   const nav = $("#nav");
   const roomLink = ([id, name]) => h("a", { href: "#", class: "nav-link", dataset: { room: id, name: ROOM_NAMES[id] || name }, onClick: e => { e.preventDefault(); navTo(id); } }, icon(NAV_ICON[id] || "sparkle"), h("span", { class: "nl-t" }, name), freshTag("nav-fresh"));
@@ -210,7 +211,7 @@ export function buildNav() {
   const tabs = NAV_ROOMS.map(roomLink);
   tabs.splice(1, 0, todayTab, passTab, shopTab, boardTab);
   const links = h("nav", { class: "nav-links", "aria-label": "房間" }, tabs);
-  const sound = h("button", { class: "icon-btn", id: "soundBtn", type: "button", "aria-label": "聲音", onClick: () => { SAVE.settings.muted = !SAVE.settings.muted; applySettings(); persist(); } });
+  const sound = h("button", { class: "icon-btn", id: "soundBtn", type: "button", "aria-label": "聲音", onClick: toggleSound });
   // 選單（翊文 11-08：「可以做漢堡菜單，把設定和公告相關的放進去」）。每個寬度都有，放在右上角。
   // 三條線旁邊寫「選單」兩個字（NN/g：只有圖示，不常上網的人認不出來）。
   // 裡面有東西沒看（沒讀的公告、沒領的信），按鈕上就有數字：藏起來的東西才不會被忘記。手機上房間也在這裡面
@@ -234,7 +235,7 @@ export function buildNav() {
     h("div", { class: "md-group md-net", hidden: true }, item("md-friends", "users", "館友", () => openPanel("friends")), item("md-switch", "refresh", "換參觀者", () => go("title", {}, { action: false }))),
     ADDONS.adminMenu ? ADDONS.adminMenu(item) : null, // 管理員：只有管理員看得到（ui_admin.js，決定 0033）
     h("p", { class: "md-h" }, "設定"),
-    h("div", { class: "md-group" }, roomItem(["settings", ROOM_NAMES.settings])));
+    h("div", { class: "md-group" }, item("md-sound", "sound", "關掉聲音", toggleSound), roomItem(["settings", ROOM_NAMES.settings]))); // 聲音：手機沒有右上角的喇叭，放在這裡（12-23）
   document.querySelectorAll("body > #navDrawer").forEach(e => e.remove()); // 手機上搬到外層的舊選單（toggleMenu）：重畫時拿掉，不然有兩個 #navDrawer
   nav.replaceChildren(brand, links, h("div", { class: "nav-tools" }, sound, menu), drawer); // 手機的館友證：11-21 放頂欄小圖示看不出來，11-22 改放底部分頁列（tabBar 的 tb-pass）
   if (!UI.menuWired) {
@@ -402,7 +403,8 @@ function tipShow(box, id) {
   tipBox.hidden = false;
   const r = box.getBoundingClientRect(), w = tipBox.offsetWidth;
   tipBox.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
-  tipBox.style.bottom = (innerHeight - $("#status").getBoundingClientRect().top + 8) + "px";
+  const top = r.top < innerHeight / 2; // 手機的儀表在最上面：說明往下放
+  tipBox.style.top = top ? r.bottom + 16 + "px" : ""; tipBox.style.bottom = top ? "auto" : (innerHeight - $("#status").getBoundingClientRect().top + 8) + "px";
 }
 function statusTips(st) {
   $$(".st-item[id]", st).forEach(box => {
@@ -460,8 +462,8 @@ export function openStatus(on) {
 }
 // 手機的底部分頁列（翊文 11-12：「整個手機的介面可能都要再想壹下」，選 A）：大廳、今天、館友證、賭場、選單五顆大按鈕（11-22 兌換所換成館友證）。
 // 放在狀態列裡面最下面壹排，狀態列的高度（--status-real）就把它算進去，各頁底下的留白、跳出的框不用另外改。
-// 只有 html.new-lobby-on 而且寬度 760 以下看得到（css/rooms/lobby.css）；回滾跟著 NUM.ui.newLobby
-export const phoneTabs = () => typeof matchMedia !== "undefined" && document.documentElement.classList.contains("new-lobby-on") && matchMedia("(max-width: 760px)").matches;
+// 只有 html.new-lobby-on 而且是手機大小（PHONE_Q）看得到（css/core/status_bar_phone.css）；回滾跟著 NUM.ui.newLobby
+export const phoneTabs = () => typeof matchMedia !== "undefined" && document.documentElement.classList.contains("new-lobby-on") && matchMedia(PHONE_Q).matches;
 function tabBar() {
   const tb = (cls, ic, label, fn, extra) => h("button", { type: "button", class: "tb-btn " + cls, onClick: e => { e.stopPropagation(); fn(); }, ...extra },
     ic === "shop" ? cicon(ic) : icon(ic), h("span", { class: "tb-t" }, label), h("span", { class: "tb-n", "aria-hidden": "true" }));
@@ -692,6 +694,7 @@ export function applySettings() {
   document.body.classList.add("font-" + (s.font || "m"));
   const sb = $("#soundBtn");
   if (sb) { sb.replaceChildren(icon(s.muted ? "mute" : "sound")); sb.setAttribute("aria-label", s.muted ? "打開聲音" : "靜音"); }
+  $$(".md-sound").forEach(b => { $(".md-t", b).textContent = s.muted ? "打開聲音" : "關掉聲音"; $(".ic", b).replaceWith(icon(s.muted ? "mute" : "sound")); });
   applyHolidayLook();
 }
 // 節日那天換一點外觀（翊文 11-09：「每日有特別的節日時，外觀主題要改一下下(當天而已)」，決定 0030）：
