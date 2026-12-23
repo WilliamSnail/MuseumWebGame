@@ -9,11 +9,7 @@ assert.strictEqual(new Set(U.SCREENS.map(s => s.id)).size, U.SCREENS.length, "�
 for (const must of ["lobby", "today", "casino", "bank", "fusion2", "crate", "origin"]) assert.ok(U.SCREENS.some(s => s.id === must || s.id.startsWith(must + ":")), "少了畫面 " + must);
 // 要登入的畫面標 needLogin，其他的都要是 debug_boot 認得的（網址 # 後面的畫面名稱）
 const NAV = fs.readFileSync(path.join(ROOT, "web/src/core/ui_core.js"), "utf8").match(/NAV_ROOMS = \[(.*?)\];/)[1];
-<<<<<<< HEAD
-const known = new Set([...NAV.matchAll(/\["(\w+)"/g)].map(m => m[1]).concat(["today", "tasks", "fusion2", "shop", "signin", "calendar", "pass", "title", "office", "vote", "cellarlock", "crate"]));
-=======
-const known = new Set([...NAV.matchAll(/\["(\w+)"/g)].map(m => m[1]).concat(["today", "tasks", "fusion2", "cellarrun", "fight", "route", "shop", "signin", "calendar", "pass", "title", "office", "vote", "cellarlock", "crate", "commission"]));
->>>>>>> origin/main
+const known = new Set([...NAV.matchAll(/\["(\w+)"/g)].map(m => m[1]).concat(["today", "tasks", "fusion2", "shop", "signin", "calendar", "pass", "title", "office", "vote", "cellarlock", "crate", "commission"]));
 for (const s of U.SCREENS) assert.ok(known.has(s.id.split(":")[0]), `畫面 ${s.id} 不是 debug_boot 認得的名字`);
 // 每個房間、銀行和賭場的每個頁籤都要列進 SCREENS（12-20 投資首頁漏列，沒量到）
 const ids = U.SCREENS.map(s => s.id), hasScreen = p => ids.some(id => id === p || id.startsWith(p + ":"));
