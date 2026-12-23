@@ -5,7 +5,7 @@
 //  只能用 import() 載入。
 // ================================================================
 import { BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshPhongMaterial, Object3D, RingGeometry, SphereGeometry, TorusGeometry } from "three";
-import { canvasOf, easeOut, hop, linear, seeded, texOf, webglOk } from "../../fx/gl_stage.js";
+import { canvasOf, easeOut, hop, linear, seeded, texOf, gpuOk } from "../../fx/gl_stage.js";
 import { glow, overlayScene, sparks } from "../../fx/gl_props.js";
 
 const SEC = 4.6, STOP = 0.8, DROP = 0.4, LOCK = 0.62, TILT = 0.92; // 整段幾秒；盤停、球開始往裡掉、球卡進格子在第幾成；斜多少
@@ -25,7 +25,7 @@ function face(slots) {
 }
 
 export function wheelSpin({ stage, svg, slots, slot, from, to, onHop }) {
-  if (!webglOk()) return null;
+  if (!gpuOk()) return null;
   const a = stage.getBoundingClientRect(), b = svg.getBoundingClientRect(), u = b.width / 320, S = overlayScene(stage, b.left + b.width / 2 - a.left, b.top + b.height / 2 - a.top, { ambient: 1.7, sun: 2.4 }); if (!S) return null;
   const { scene, st } = S, step = Math.PI * 2 / slots.length, rad = d => d * Math.PI / 180;
   const table = new Group(), rotor = new Group(); table.add(rotor); scene.add(table);
@@ -46,7 +46,7 @@ export function wheelSpin({ stage, svg, slots, slot, from, to, onHop }) {
   const win = glow(new RingGeometry(HUB, RIM, 12, 1, Math.PI / 2 - (slot + 1) * step, step), null, "#fff0b0"); win.position.z = 1.5; rotor.add(win);
   const dots = sparks(48), rnd = seeded(slot + 3), bits = Array.from({ length: 48 }, () => ({ a: rnd() * Math.PI * 2, v: 30 + rnd() * 70, up: 40 + rnd() * 90, s: 4 + rnd() * 5, w: rnd() * 0.25 })); table.add(dots.mesh);
 
-  const IN = (RIM + HUB) / 2 + 10, OUT = RIM - 5, home = (slot + 0.5) * step, HOPS = 4, grow = Math.min(0.1, Math.max(0, S.W / 2 / ((RIM + 24) * u) - 1)); let heard = 0; // grow：斜下去時放大壹點，手機放不下就不放
+  const IN = (RIM + HUB) / 2 + 10, OUT = RIM - 5, home = (slot + 0.5) * step, HOPS = 4, grow = Math.min(0.1, Math.max(0, stage.clientWidth / 2 / ((RIM + 24) * u) - 1)); let heard = 0; // grow：斜下去時放大壹點，手機放不下就不放
   const draw = k => {
     const turn = smooth(k / 0.13) * (1 - smooth((k - STOP - 0.02) / 0.15)), spin = 1 - (1 - Math.min(1, k / STOP)) ** 3, rot = rad(from + (to - from) * spin);
     table.rotation.x = -TILT * turn; table.scale.setScalar(u * (1 + grow * turn)); rotor.rotation.z = -rot;
