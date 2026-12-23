@@ -194,8 +194,8 @@ export async function openCrateBoard(host, o) {
     return b;
   }
   const aimCells = () => (aim ? aim.cells.concat(aim.tos.map(id => { const u = bdGet(s, id); return [u.x, u.y]; })) : null);
-  const keep = () => { if (o.keep && !s.roam && !shown) o.keep(s); }; // 骰完馬上存，不等演完：重新整理也是同一個結果
-  function refresh() { keep(); view.set(s); view.sync({ lead: YOU, sel, focus, preview: null, aim: aimCells(), state: s.over ? {} : Object.fromEntries(own().map(x => [x.id, stateOf(x)])) }); draw(); labels(); }
+  const keep = () => { if (o.keep && !s.roam && !shown) o.keep(s); }; // 做了事才存（剛走進來什麼都沒做的不用問）。骰完馬上存，不等演完：重新整理也是同一個結果
+  function refresh() { view.set(s); view.sync({ lead: YOU, sel, focus, preview: null, aim: aimCells(), state: s.over ? {} : Object.fromEntries(own().map(x => [x.id, stateOf(x)])) }); draw(); labels(); }
 
   // ---------- 做事 ----------
   async function run(ev) { keep(); busy = true; labels(); draw(); view.hush(); await view.play(ev, s); // 先演完再擺成最後的樣子：先 sync 的話，還沒演就跳到結果了
@@ -220,7 +220,7 @@ export async function openCrateBoard(host, o) {
     if (a.k === "walk" && id === YOU && s.mode === "walk") { const more = bdFollow(s, ME, YOU); busy = true; draw(); labels(); view.hush(); const all = [view.play(r.ev, s)]; for (const m of more) { const q = bdAct(s, ME, m.id, { k: "walk", x: m.x, y: m.y }); if (q.ok) all.push(view.play(q.ev, s)); if (s.mode !== "walk") break; } keep(); await Promise.all(all); busy = false; if (dead) return; refresh(); if (s.over) finish(); tips(); return; }
     await run(r.ev); tips();
   }
-  function back() { if (net) { if (!busy && top.undo && top.undo.by === ME) tell("undo"); return; } if (busy || !undo.length) return; s = JSON.parse(undo.pop()); snd("flip"); refresh(); }
+  function back() { if (net) { if (!busy && top.undo && top.undo.by === ME) tell("undo"); return; } if (busy || !undo.length) return; s = JSON.parse(undo.pop()); keep(); snd("flip"); refresh(); }
   async function endTurn() {
     if (s.roam && !busy) { leave(); return; } if (busy || s.over || s.mode !== "turn") return; if (net && pl().done) { pl().done = false; tell("end", { off: true }); return; } const rest = waiting().length;
     if (rest && !asking()) { sure = Date.now(); const f = waiting()[0]; if (f && !waiting().some(x => x.id === sel)) { sel = f.id; refresh(); } $.end.classList.add("sure"); $.end.replaceChildren(X.ui.sure); setTimeout(() => { if (!dead && !busy && !asking()) draw(); }, 2600); return; }
@@ -323,7 +323,7 @@ export async function openCrateBoard(host, o) {
 
   st.canvas.addEventListener("click", tap); document.addEventListener("keydown", key); st.onLost = () => { if (!dead) { close(); if (got) o.onEnd(res({ over: "win", got }), "crate"); else o.onEnd({ over: "lost" }, "lost"); } };
   if (net) { drawTalk(); offNet = net.on(take); clock = setInterval(beat, 500); }
-  view.sync({ lead: YOU, sel, focus }); fit(); draw(); if (o.walk) await o.walk.open(); if (!dead) await view.arrive(!!o.full && !(net && s.round > 0) && !o.resume); st.rush = false; if (o.walk) o.walk.end(); busy = false; if (dead) return { close }; if (!s.over && s.mode === "walk" && (pl().found || []).some(x => !x.home)) { teach = X.found.chef; draw(); } if (!o.trial) marksIn($.stage, o.scene).then(x => { if (dead || !x) return; sign = x; if (!busy) labels(); }); refresh(); if (net && top.log.slice(-3).some(b => (b.npc || []).some(x => x.off && x.id === ME))) banner(X.ui.offMe); if (o.resume) banner(X.keep.back); else say([o.scene.open, o.recall].filter(Boolean).join("　")); /* recall：以前做過的事留下的樣子（scSee） */ if (pal && !o.resume) setTimeout(() => { if (!dead && s.mode === "walk") say(palSay("enter"), fill(X.lend.owner, { nick: pal.nick }) + crewCall(describePepe(fromKey(pal.key)).title)); }, 4200); if (net) { const x = crowd.find(y => y.npc && bpLine(top, y.id, "enter")); if (x) setTimeout(() => { if (!dead && s.mode === "walk") say(bpLine(top, x.id, "enter"), x.name); }, 4200); if (q.length) pump(); else if (s.over) finish(); } else if (s.over) finish(); // 走完、還沒看到結果就關掉的
+  view.sync({ lead: YOU, sel, focus }); fit(); draw(); if (o.walk) await o.walk.open(); if (!dead) await view.arrive(!!o.full && !(net && s.round > 0) && !o.resume); st.rush = false; if (o.walk) o.walk.end(); busy = false; if (dead) return { close }; if (!s.over && s.mode === "walk" && (pl().found || []).some(x => !x.home)) { teach = X.found.chef; draw(); } if (!o.trial) marksIn($.stage, o.scene).then(x => { if (dead || !x) return; sign = x; if (!busy) labels(); }); refresh(); if (net && top.log.slice(-3).some(b => (b.npc || []).some(x => x.off && x.id === ME))) banner(X.ui.offMe); if (o.resume) { const f = waiting()[0]; if (f) { sel = f.id; refresh(); } banner(X.keep.back); } else say([o.scene.open, o.recall].filter(Boolean).join("　")); /* recall：以前做過的事留下的樣子（scSee） */ if (pal && !o.resume) setTimeout(() => { if (!dead && s.mode === "walk") say(palSay("enter"), fill(X.lend.owner, { nick: pal.nick }) + crewCall(describePepe(fromKey(pal.key)).title)); }, 4200); if (net) { const x = crowd.find(y => y.npc && bpLine(top, y.id, "enter")); if (x) setTimeout(() => { if (!dead && s.mode === "walk") say(bpLine(top, x.id, "enter"), x.name); }, 4200); if (q.length) pump(); else if (s.over) finish(); } else if (s.over) finish(); // 走完、還沒看到結果就關掉的
   if (import.meta.env.DEV) window.__board = { get s() { return s; }, set s(v) { s = v; refresh(); }, view, st, act, endTurn, tap: (x, y, dy = 0) => { const [cx, cy] = view.at(x, y, dy); st.canvas.dispatchEvent(new MouseEvent("click", { clientX: cx, clientY: cy, bubbles: true })); }, get busy() { return busy; }, refresh, finish, pick: id => { sel = id; refresh(); } };
   return { close };
 }
