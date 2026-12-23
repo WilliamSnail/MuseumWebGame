@@ -73,7 +73,7 @@ textarea.code { width: 100%; font-family: Consolas, monospace; font-size: .75rem
 .nav-drawer-link.on { color: var(--accent); }
 
 /* ----- 房間 ----- */
-#room { overflow-x: clip; min-height: calc(100vh - var(--nav-h)); padding: 36px 44px calc(var(--status-real, var(--status-h)) + 56px); max-width: 1320px; margin: 0 auto; }
+#room { overflow-x: clip; min-height: calc(100vh - var(--nav-h)); padding: 36px 44px calc(var(--status-real, var(--status-h)) + 56px); max-width: 1640px; margin: 0 auto; } /* 12-24 從 1320 放寬，跟畫廊、手作坊壹樣：1707 的視窗本來兩邊各空 235 */
 body:not(.room-frame-on) #room { padding: 0; max-width: none; min-height: 100vh; }
 .room-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 26px; }
 .room-head h1 { font-weight: 200; letter-spacing: .18em; font-size: 2rem; margin: 0; line-height: 1.2; }

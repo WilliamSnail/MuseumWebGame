@@ -29,4 +29,12 @@
   .t-wrap .vs-card .btn:hover { filter: brightness(1.15); }
   .t-wrap .vs-card .vs-rename { color: #6E5020; }
 }
+/* 筆電（矮）：標題和分隔線收小，「繼續參觀」和下面的自由模式不用捲就看得到（12-24） */
+@media (min-width: 900px) and (min-height: 620px) and (max-height: 780px) {
+  .t-wrap:has(.vs-wrap) { padding: 12px 20px; }
+  .t-wrap:has(.vs-wrap) .t-name { font-size: 3.5rem; } /* 字級略過：遊戲的名字 */
+  .t-wrap:has(.vs-wrap) .t-orn { height: 36px; margin-top: 0; }
+  .t-wrap:has(.vs-wrap) .t-en { margin-top: 4px; } .t-wrap:has(.vs-wrap) .t-est { display: none; }
+  .t-wrap:has(.vs-wrap) .t-tag { margin: 8px 0; }
+}
 body.reduce-motion .t-wrap .vs-card .btn:hover { filter: none; }

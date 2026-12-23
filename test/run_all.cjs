@@ -191,6 +191,7 @@ const STEPS = [
   ["分段配樂：換段對在拍子上、檔案夠長、停得掉（12-22）", ["test/web/fx_stages.test.cjs"]],
   ["地下常設房：打包跟上、每間走得通（決定 0207）", ["test/tools/cellar_pack.test.cjs"]],
    ["兩個人一起做：誰在做什麼、會不會改到同一個檔（翊文 12-22）", ["test/tools/team.test.cjs"]],
+  ["這塊是誰負責的：開工會擋、路線圖新加的行寫錯人會擋（翊文 12-24）", ["test/tools/owners.test.cjs"]],
   ["這台電腦上誰正在改哪裡：還沒開 PR 的也看得到（翊文 12-23）", ["test/tools/nearby.test.cjs"]],
    ["幾支檢查同時跑：壞一支就算沒過、其他照跑完", ["test/tools/par.test.cjs"]],
    ["換掉的舊程式跟活的有沒有漏接：功能只剩舊的在用、活的還在叫舊的、字還是舊說法、開關開了說明沒改（翊文 12-22）", ["test/tools/retired.test.cjs"]],
@@ -340,6 +341,15 @@ const STEPS = [
 // 結果還是照上面的順序印。TEST_JOBS=1 ＝ 照舊壹項壹項跑（懷疑同時跑出問題時用）。--slow：最後列出最慢的 10 項。
 const { spawn } = require("../tools/dev/child.cjs");
 const HEAVY = require("../tools/dev/heavy.cjs"); HEAVY.low(); HEAVY.waitTurn("整套測試");
+// --date 2026-12-28：當成那天早上六點來跑（只換 Node 裡的 Date，test/tools/fake_date.cjs）。數字也可以：--date 1 ＝ 明天。看哪些測試到了那天會自己變紅
+// 台灣清晨 0～5 點沒寫 --date，也當成當天早上六點：這時合併的東西，五點換日以後才給玩家看；照前一天查會放過「一換日就紅」的（12-24）
+const twNow = new Date(Date.now() + 288e5), dawn = twNow.getUTCHours() < 5;
+const di = process.argv.indexOf("--date"), dArg = di >= 0 ? process.argv[di + 1] : dawn ? twNow.toISOString().slice(0, 10) : "";
+const dayMs = /^\d{1,3}$/.test(dArg) ? Date.now() + dArg * 864e5 : Date.parse(dArg + "T06:00:00+08:00");
+if (di >= 0 && !(dayMs > 0)) { console.log("--date 要寫日期（2026-12-28）或幾天後（1）"); process.exit(2); }
+const env = dArg ? { ...process.env, TEST_DATE_OFFSET: String(dayMs - Date.now()), NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require ${JSON.stringify(path.join(__dirname, "tools", "fake_date.cjs").split("\\").join("/"))}`.trim() } : process.env;
+const REAL = new Set(["heavy", "nearby", "browser_sweep"].map(n => `test/tools/${n}.test.cjs`)); // 拿檔案的時間跟現在比的，要用真的時鐘
+if (dArg) console.log("當成 " + new Date(dayMs + 288e5).toISOString().slice(0, 16).split("T").join(" ") + "（台灣）來跑");
 const JOBS = Math.max(1, Number(process.env.TEST_JOBS) || HEAVY.jobs());
 const t0 = Date.now();
 const results = new Array(STEPS.length);
@@ -355,7 +365,7 @@ function flush() {
 function runOne(i) {
   const [name, args] = STEPS[i], t = Date.now();
   return new Promise(done => {
-    const p = spawn(process.execPath, args, { cwd: root });
+    const p = spawn(process.execPath, args, { cwd: root, env: REAL.has(args[0]) ? process.env : env });
     let buf = "";
     p.stdout.setEncoding("utf8"); p.stderr.setEncoding("utf8");
     p.stdout.on("data", d => { buf += d; }); p.stderr.on("data", d => { buf += d; });

@@ -225,3 +225,7 @@ jobs:
           if node tools/content/discord/announce.cjs --any-due; then
             gh workflow run discord-scheduled.yml --repo "$GITHUB_REPOSITORY" --ref main
           fi
+          # 時間還沒到（清晨部署完）：另外開一個在那裡等，GitHub 的定時常晚兩個多小時（12-24，discord-wait.yml）
+          if node tools/content/discord/announce.cjs --next; then
+            gh workflow run discord-wait.yml --repo "$GITHUB_REPOSITORY" --ref main
+          fi
