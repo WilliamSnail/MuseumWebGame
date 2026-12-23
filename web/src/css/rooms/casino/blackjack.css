@@ -78,8 +78,8 @@
 .blackjack.gl .blackjack-rail .btn { color: #FFF0C8; text-shadow: 0 2px 2px rgba(0, 0, 0, .65); border-color: transparent; background: none; box-shadow: none; transition: none; }
 .blackjack.gl .blackjack-rail .btn:active:not(:disabled) { transform: translateY(3px); } .blackjack.gl .blackjack-rail .btn:focus-visible { outline: 2px solid #FFF0C8; outline-offset: 2px; }
 .gl .blackjack-tray, .gl .blackjack-spot { text-shadow: 0 1px 2px #000, 0 0 5px rgba(0, 0, 0, .8); }
-/* 矮的電腦畫面（1366×650） */
-@media (min-width: 761px) and (max-height: 760px) {
+/* 矮的電腦畫面（1366×650～1152×768；到 830 高，再高才放得下大張的牌） */
+@media (min-width: 761px) and (max-height: 830px) {
   .blackjack.gl { --card-w: 58px; } .blackjack.gl .cas-result { padding: 3px 18px; margin-top: -14px; } .gl .blackjack-felt { padding-bottom: 22px; } .gl .blackjack-shoe { top: 62px; }
   .blackjack { --card-w: 48px; --card-h: 67px; --spot: 52px; height: clamp(384px, calc(100svh - 254px), 500px); }
   .blackjack-rack { width: 50px; } .blackjack-tray small { font-size: var(--type-small); } .blackjack-tray b { font-size: var(--type-head); }
