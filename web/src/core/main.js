@@ -67,6 +67,7 @@ import "../css/rooms/bank/bank_fundpage.css"; // 基金頁籤（12-22，rooms/ba
 import "../css/rooms/bank/bank_save.css";
 import "../css/rooms/bank/bank_cash.css";
 import "../css/rooms/bank/bank_stockdesk.css";
+import "../css/rooms/bank/bank_stockcard.css"; // 個股卡在寬的電腦怎麼排（12-24）
 import "../css/rooms/bank/bank_nav.css"; // 銀行電腦版的側欄排法（12-10）
 import "../css/rooms/bank/bank_home.css"; // 投資首頁（12-20，rooms/bank/bank_home.js）；要在 bank_nav、bank_lead 之後（手機的列數蓋掉它們）
 import "../css/rooms/bank/bank_home_phone.css"; // 投資首頁的手機版（12-22，rooms/bank/bank_home_phone.js）；要在 bank_home 之後
