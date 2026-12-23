@@ -132,7 +132,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `cx-` | `coop.css` | 舊的地下探險的畫面（單人與合作共用：英雄卡、成員、寵物；已退役） |
 | `cxh-` | `coop.css` | 舊的合作地下的大廳側欄（已退役） |
 | `cas-` | `casino.css` | 賭場 |
-| `st-` | `theme_skin.css`、`ui.css` | 狀態列（status） |
+| `st-` | `theme_skin.css`、`ui.css`、電腦版 `status_bar.css` | 狀態列（status） |
 | `sg-` | `signin.css` | 每日簽到（sign-in） |
 | `sl-` | `casino.css` | 賭場的拉霸（slot） |
 | `rt-` | `route.css` | 舊的地下的地圖選路（route；已退役） |

@@ -4,6 +4,7 @@
 //   npm run shot -- "…#lobby" --out 資料夾                               圖存成 資料夾/大小.png；只照一種時可以直接給 檔名.png。沒給就放暫存資料夾，會印出路徑
 //   --js "document.querySelector('.tb-menu').click()"   照之前先跑一段（可以給好幾次，照順序；檔名 .js 也行；可以 await）
 //   --measure "一段 JS"   每種大小量一次，印出回傳的東西。--full 照整頁（連捲不到的）。--wait 毫秒（預設 4000）。--chrome-arg 加瀏覽器的啟動參數
+//   --film "按下去的 JS" [--sec 3] [--clip ".altar"] [--frames 16]   動畫連拍：按下去以後連照幾秒，拼成一張格子圖（每格寫第幾秒）；頁面有錯會印出來。立體的（three.js）會自動開 WebGL
 // 寬 900 以下模擬觸控手機，以上照電腦。只准 localhost。要登入才看得到的用同資料夾的 shot_login.cjs（它也是叫這支）。
 const fs = require("fs"), path = require("path"), os = require("os");
 const U = require("../../check/ui_check.cjs"), { SIZES, turned } = require("../../check/ui_reach.cjs");
@@ -23,14 +24,26 @@ function localOnly(url) {
 }
 // 存到哪：給 .png 而且只照一種 → 就是那個檔；不然是資料夾
 function outPath(out, s, many) { if (out && /\.png$/i.test(out)) { if (many) throw new Error("照好幾種大小時，--out 要給資料夾"); return path.resolve(out); } return path.join(path.resolve(out || path.join(os.tmpdir(), "shot_out")), s.name + ".png"); }
+// 動畫連拍：能照多快就照多快，再平均挑幾張拼起來
+async function filmSheet(B, s, js, { sec, clip, frames, file }) {
+  await B.evaluate("window.__errs=[];addEventListener('error',e=>__errs.push(e.message));addEventListener('unhandledrejection',e=>__errs.push(String(e.reason)))");
+  const box = await B.evaluate(`(()=>{const e=${clip ? `document.querySelector(${JSON.stringify(clip)})` : "null"};if(!e)return null;const r=e.getBoundingClientRect();return{x:Math.max(0,r.left),y:Math.max(0,r.top),width:r.width,height:r.height}})()`), area = Object.assign(box || { x: 0, y: 0, width: s.w, height: s.h }, { scale: s.phone ? 2 : 1 }), W = area.width * area.scale;
+  await B.evaluate(js + ";0"); const t0 = Date.now(), got = [];
+  while (Date.now() - t0 < sec * 1000) { const at = Date.now() - t0, r = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 80, clip: area }); got.push([at, (r.result || r).data]); }
+  const errs = await B.evaluate("window.__errs.join('｜')"), pick = Array.from({ length: Math.min(frames, got.length) }, (_, i, a) => got[Math.round(i * (got.length - 1) / Math.max(1, Math.min(frames, got.length) - 1))]);
+  const cols = Math.ceil(Math.sqrt(pick.length * area.height / area.width * 1.6)), w = Math.min(W, Math.floor(1800 / cols)), h = Math.round(area.height * w / area.width), rows = Math.ceil(pick.length / cols);
+  await B.send("Emulation.setDeviceMetricsOverride", { width: cols * w, height: rows * h, deviceScaleFactor: 1, mobile: false }); await B.send("Page.navigate", { url: "about:blank" }); await sleep(150);
+  await B.evaluate(`document.body.style.cssText="margin:0;background:#000;display:grid;align-content:start;grid-template-columns:repeat(${cols},${w}px)";document.body.innerHTML=${JSON.stringify(pick.map(([at, d]) => `<div style="position:relative;height:${h}px"><img src="data:image/jpeg;base64,${d}" style="width:100%;height:100%"><b style="position:absolute;left:4px;top:2px;font:14px sans-serif;color:#fff;text-shadow:0 0 3px #000">${(at / 1000).toFixed(1)}</b></div>`).join(""))};Promise.all([...document.images].map(i=>i.decode())).then(()=>1)`);
+  const r = await B.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width: cols * w, height: rows * h, scale: 1 } }); fs.writeFileSync(file, Buffer.from((r.result || r).data, "base64")); return `照了 ${got.length} 張${errs ? `　頁面有錯：${errs}` : ""}`;
+}
 const code = s => (/\.js$/.test(s) && fs.existsSync(s) ? fs.readFileSync(s, "utf8") : s);
 
 async function main(args) {
-  const val = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; }, all = k => args.flatMap((a, i) => (a === k ? [args[i + 1]] : [])), used = new Set(args.flatMap((a, i) => (/^--(size|sizes|out|dir|js|measure|wait|chrome-arg)$/.test(a) ? [i, i + 1] : [])));
+  const val = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; }, all = k => args.flatMap((a, i) => (a === k ? [args[i + 1]] : [])), used = new Set(args.flatMap((a, i) => (/^--(size|sizes|out|dir|js|measure|wait|chrome-arg|film|sec|clip|frames)$/.test(a) ? [i, i + 1] : [])));
   const target = args.find((a, i) => !used.has(i) && !a.startsWith("--")); if (!target) throw new Error('用法：npm run shot -- "http://localhost:5287/#lobby" [--size p375,d1366] [--out 資料夾]');
-  const url = new URL(localOnly(target)), sizes = parseSizes(val("--size") || val("--sizes")), out = val("--out") || val("--dir"), wait = +(val("--wait") || 4000), js = all("--js").map(code), measure = val("--measure") && code(val("--measure"));
+  const url = new URL(localOnly(target)), sizes = parseSizes(val("--size") || val("--sizes")), out = val("--out") || val("--dir"), wait = +(val("--wait") || 4000), js = all("--js").map(code), measure = val("--measure") && code(val("--measure")), film = val("--film") && code(val("--film"));
   sizes.forEach(s => fs.mkdirSync(path.dirname(outPath(out, s, sizes.length > 1)), { recursive: true }));
-  const B = await U.openBrowser(true, all("--chrome-arg"));
+  const B = await U.openBrowser(true, all("--chrome-arg").concat(film ? ["--enable-unsafe-swiftshader"] : []));
   try {
     for (const s of sizes) {
       url.searchParams.set("sz", String(Date.now())); // 每次換網址，頁面才會整個重來
@@ -40,6 +53,7 @@ async function main(args) {
       await sleep(wait);
       await B.evaluate("document.body.classList.add('orient-skip')"); if (/^#(casino|bank|pass|crate)/.test(url.hash)) { await B.evaluate(U.DISMISS); await sleep(300); } // 第一次進來的說明卡先關掉
       for (const c of js) { await B.evaluate(c); await sleep(700); }
+      if (film) { const f = outPath(out, s, sizes.length > 1), n = await filmSheet(B, s, film, { sec: +(val("--sec") || 3), clip: val("--clip"), frames: +(val("--frames") || 16), file: f }); console.log(`${s.w}x${s.h}：${f}　${n}`); continue; }
       const got = measure ? await B.evaluate(measure) : undefined, r = await B.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: args.includes("--full") }), f = outPath(out, s, sizes.length > 1);
       fs.writeFileSync(f, Buffer.from((r.result || r).data, "base64")); console.log(`${s.w}x${s.h}：${f}${got === undefined ? "" : "　" + (typeof got === "string" ? got : JSON.stringify(got))}`);
     }
