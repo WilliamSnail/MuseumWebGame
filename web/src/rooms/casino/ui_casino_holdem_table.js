@@ -58,6 +58,7 @@ export function heapOf(n, piles = 3) {
   for (let i = CHIPS.length - 1; i >= 0 && out.length < piles; i--) for (let k = Math.floor(left / CHIPS[i][0]); k > 0 && out.length < piles; k -= 10) { out.push([i, Math.min(10, k)]); left -= Math.min(10, k) * CHIPS[i][0]; }
   const last = out[out.length - 1];
   if (last && last[0] > 0 && out.length < piles && out.reduce((a, x) => a + x[1], 0) < 5) { last[1]--; if (!last[1]) out.pop(); out.push([last[0] - 1, 10]); }
+  if (out.length === 1 && piles > 2 && out[0][1] > 5) { const [i, k] = out[0], third = Math.floor(k / 3); out.splice(0, 1, [i, k - 2 * third], [i, third], [i, third]); } // 只有壹種籌碼：分成三疊，不然立體的會放大成壹根柱子
   return out.map(([i, k]) => CHIPS[i][1] + ":" + k).join(" ");
 }
 // 要帶上桌的那三疊：k 是拉桿的 0～1，越多越高

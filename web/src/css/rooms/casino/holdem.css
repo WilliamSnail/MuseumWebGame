@@ -24,11 +24,11 @@
 .hd-felt .at-top .blackjack-spot { display: grid; }
 
 /* 還沒開桌：四疊籌碼選盲注 */
-.hd-ask { position: absolute; left: 0; right: 0; top: 24%; margin: 0; text-align: center; font-family: var(--serif); font-size: var(--type-head); font-weight: 800; color: #FFE9AE; text-shadow: 0 1px 3px #000; } .hd-ask small { font-size: var(--type-small); font-weight: 400; color: #E7DDBB; }
+.hd-ask { position: absolute; left: 0; right: 0; top: 22%; margin: 0; text-align: center; font-family: var(--serif); font-size: var(--type-head); font-weight: 800; color: #FFE9AE; text-shadow: 0 1px 3px #000; } .hd-ask small { font-size: var(--type-small); font-weight: 400; color: #E7DDBB; }
 .hd-ask.join { top: 67%; } /* 桌上有人：字放籌碼下面，不壓到上面那位 */
-.hd-lvs { position: absolute; left: 23%; right: 23%; top: 25%; height: 41%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .hd-lvs.one { grid-template-columns: 140px; justify-content: center; }
+.hd-lvs { position: absolute; left: 23%; right: 23%; top: 25%; height: 41%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .hd-lvs.one { grid-template-columns: 140px; justify-content: center; pointer-events: none; }
 .hd-lv { min-width: 0; margin: 0; padding: 0; display: grid; justify-items: center; align-content: end; gap: 3px; text-align: center; font: inherit; color: #FFF3CF; background: none; border: 0; border-radius: 12px; cursor: pointer; } div.hd-lv { cursor: default; }
-.hd-felt .hd-lv .seats-heap { width: 50px; height: 80px; }
+.hd-felt .hd-lv .seats-heap { width: 50px; height: 62px; }
 .hd-lv b { padding: 2px 10px; border-radius: 99px; font-size: var(--type-body); white-space: nowrap; color: #FFF3CF; background: rgba(8, 32, 20, .8); border: 1px solid rgba(216, 180, 90, .5); }
 .hd-lv.on b { color: #2A1A08; background: linear-gradient(#FFE9AE, #E0B04C); border-color: #FFF0B8; } .hd-lv:not(.on):not(:disabled):hover b, .hd-lv:focus-visible b { border-color: #FFE9AE; background: rgba(8, 32, 20, .95); }
 .hd-lv small { min-height: 1.4em; font-size: var(--type-tiny); color: #E7DDBB; text-shadow: 0 1px 2px #000; white-space: nowrap; } .hd-lv.no { cursor: default; } .hd-lv.no b { opacity: .62; }
@@ -57,6 +57,9 @@
   /* 上面那位：下注圈放名牌右下、最後的動作放左下，不跟牌擠 */
   .hd-felt .at-top .hd-row { width: auto; } .hd-felt .at-top { gap: 4px; } .hd-felt .at-top .blackjack-spot { position: absolute; left: calc(50% + 6px); top: calc(100% + 1px); grid-template-columns: auto auto; align-items: center; gap: 6px; } .hd-felt .at-top .seats-state { position: absolute; right: calc(50% + 8px); top: calc(100% + 2px); } .hd-felt .at-top > .seats-btn { left: calc(50% + 130px); top: calc(100% + 7px); }
   .hd-felt .at-ru .blackjack-spot, .hd-felt .at-lu .blackjack-spot { top: 58px; }
+  /* 自己的「小盲」「跟注」放名牌上面：排在同壹行會太寬，壓到左右兩邊的人 */
+  .hd-felt .at-me .seats-state { position: absolute; left: 100px; bottom: calc(100% + 1px); }
+  .hd-felt .seats-empty.at-top { --sw: clamp(104px, 19cqw, 176px); }
   .seats.hd-felt.gl .at-ru { top: 12%; right: 8.5%; }
 }
 @media (max-width: 760px) {
