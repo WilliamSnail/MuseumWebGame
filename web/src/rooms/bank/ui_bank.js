@@ -188,7 +188,7 @@ function savePane(v) {
   const termRows = s.terms.map(t => h("div", { class: "bank-row", role: "row" },
     h("span", null, pic("lock", "lock"), h("b", null, `${t.days} 天・${pctText(t.pct)}`), h("small", { class: t.left <= 1 ? "bad" : "" }, t.left <= 1 ? "明天到期" : `還有 ${t.left} 天`)),
     h("span", { class: "bank-tab-num" }, `${fmt(t.amt)} → ${fmt(t.amt + t.int)}`),
-    h("span", { class: "bank-r" }, btn("提早解約", () => bankDo("bank", { op: "break", id: t.id }), "small bank-btn", { title: "只拿回本金，利息沒有" }))));
+    h("span", { class: "bank-r" }, btn("提早解約", () => bankDo("bank", { op: "break", id: t.id }), "small bank-btn", { title: "只拿回本金，利息沒有", "data-id": "解約" + t.id }))));
   for (let i = 0; i < free; i++) termRows.push(h("div", { class: "bank-row empty", role: "row" }, h("span", null, pic("lock-open", "lock"), h("b", null, "空的"), h("small", null, "還可以開壹筆")), h("span", { class: "bank-r" }, btn("＋ 新增", () => pickAmt("開壹筆定存", `用手上的籌碼，壹筆 ${fmt(s.termMin)}～${fmt(s.termCap)}`, quickOf([s.termMin].concat(s.quick), Math.min(s.termCap, v.cash), s.termMin),
   amt => { const m = miniLayer(`定存 ${fmt(amt)}`, "存幾天？到期自動回到活存。"); m.card.append(h("div", { class: "bank-acts bank-pick" }, s.kinds.map(k => btn(`${k.days} 天 ${pctText(k.pct)}（+${fmt(Math.floor(amt * k.pct))}）`, () => { m.close(); bankDo("bank", { op: "term", amt, kind: k.i }); }, "big bank-btn gold"))), btn("取消", () => m.close(), "small")); closeOnOutside(m); }, { min: s.termMin, max: Math.min(s.termCap, v.cash), verb: "下壹步" }), "small bank-btn gold"))));
   return h("div", { class: "bank-cols" },
@@ -250,9 +250,9 @@ function loanPane(v) {
     // 借了 15 分鐘內不能還：寫幾點起可以還，不要只把按鈕淡掉（測試 11-13）；籌碼不夠也寫出來
     h("span", { class: "bank-r" }, x.at && Date.now() < x.at
       ? h("small", { class: "bank-soon" }, `${new Date(x.at).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Taipei" })} 起可還`)
-      : h("span", { class: "bank-acts" }, v.cash < x.owe ? h("small", { class: "bank-soon bad" }, "籌碼不夠還整筆") : btn("還錢", () => bankDo("repay", { id: x.id }), "small bank-btn gold"),
-        v.cash >= Math.min(x.partMin, x.owe) && x.parts < x.partMax ? btn("還一部分", () => partLoan(v, x), "small bank-btn") : null,
-        x.splitWhy ? null : btn("轉分期", () => splitLoan(l, x), "small bank-btn"))),
+      : h("span", { class: "bank-acts" }, v.cash < x.owe ? h("small", { class: "bank-soon bad" }, "籌碼不夠還整筆") : btn("還錢", () => bankDo("repay", { id: x.id }), "small bank-btn gold", { "data-id": "還錢" + x.id }),
+        v.cash >= Math.min(x.partMin, x.owe) && x.parts < x.partMax ? btn("還一部分", () => partLoan(v, x), "small bank-btn", { "data-id": "還部分" + x.id }) : null,
+        x.splitWhy ? null : btn("轉分期", () => splitLoan(l, x), "small bank-btn", { "data-id": "分期" + x.id }))),
     x.plan ? h("small", { class: "bank-hint bank-plan" }, `分期：${x.plan.map(p => `${p.due.slice(5)} 要還 ${fmt(p.owe)}`).join("、")}`) : null));
   if (!rows.length) rows.push(h("p", { class: "bank-empty" }, "沒有欠款。"));
   return h("div", { class: "bank-cols" },
@@ -553,8 +553,8 @@ function positionCard(S, p, list, act = bankDo) {
     p.hold ? holdInfo(p, P.m) : null, P.note,
     danger ? h("p", { class: "bank-why" }, `保證金快不夠了：剩 ${Math.round(force * 100)}% 就會被強制平倉。`) : null,
     h("div", { class: "bank-pos-f" }, h("small", { class: p.stop || p.take ? "has-oco" : "" }, `${p.stop || p.take ? `停損 ${p.stop ? P.p(p.stop) : "—"}・停利 ${p.take ? P.p(p.take) : "—"}` : p.hold ? "不會收盤自動平倉" : `${p.market === "tw" ? "台股 13:30" : "23:30"} 前沒平，系統會替你平`}`),
-      btn("停損停利", () => editOco(S, p, price, act, P.p), "small bank-btn", { disabled: stockHalt(S, st) ? true : null }),
-      btn("平倉", () => confirmTrade(...closeAsk(Object.assign({ name: st.name }, p), P, price), () => act("stock", { op: "close", pid: p.id, ...P.close })), "small bank-btn gold", { disabled: stockHalt(S, st) ? true : null })));
+      btn("停損停利", () => editOco(S, p, price, act, P.p), "small bank-btn", { disabled: stockHalt(S, st) ? true : null, "data-id": "停損" + p.id }),
+      btn("平倉", () => confirmTrade(...closeAsk(Object.assign({ name: st.name }, p), P, price), () => act("stock", { op: "close", pid: p.id, ...P.close })), "small bank-btn gold", { disabled: stockHalt(S, st) ? true : null, "data-id": "平倉" + p.id })));
 }
 // 改停損停利（op levset：pid、stop、take；沒給的不動，空值或 0 是清掉）。價格，不是百分比
 function editOco(S, p, price, act, px = fp) {
@@ -577,7 +577,7 @@ function ordersPanel(S) {
     os.length ? h("div", { class: "bank-orders" }, os.map(o => h("div", { class: "bank-order " + (o.state || "") },
       h("span", null, h("i", { class: "bank-kind " + o.kind }, o.kindName || KIND_TEXT[o.kind] || o.kind), h("b", null, o.name ? stNm(o) : o.id)),
       h("span", { class: "bank-order-d" }, `${o.kind === "sell" ? "≥" : "≤"} ${orderPx(o, o.px, fp)} × ${fmt(o.n)} 股`, h("small", null, `${orderLock(o, lockText(o))}・現價 ${orderPx(o, o.now, fp)}・到 ${expText(o.exp)}${o.market === "in" ? " 23:30" : o.market === "tw" ? " 13:30" : ""}`)),
-      btn("取消", () => bankDo("stock", { op: "cancel", no: o.no }), "small bank-btn", { disabled: S.halt ? true : null })))) : h("p", { class: "bank-empty-dark" }, "價格到了你設的數字才會成交，掛好就可以關掉遊戲。"));
+      btn("取消", () => bankDo("stock", { op: "cancel", no: o.no }), "small bank-btn", { disabled: S.halt ? true : null, "data-id": "取消" + o.no })))) : h("p", { class: "bank-empty-dark" }, "價格到了你設的數字才會成交，掛好就可以關掉遊戲。"));
 }
 // 進股票頁：把「價格有變動」的那幾支記下來（畫「新」用），再叫伺服器說我看過了（op seen）。壹分鐘內不重複叫
 function markSeen(v, list) {

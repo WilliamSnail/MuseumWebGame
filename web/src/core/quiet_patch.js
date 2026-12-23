@@ -23,23 +23,33 @@ export function seal(el, data) {
   return el;
 }
 
-// 換掉壹塊以前記下來、換好再還回去：捲到哪裡、鍵盤焦點在哪壹顆、哪些「點開」是開著的。
-// 焦點認「哪壹顆」（同壹種元素、同樣的字），不認第幾個：清單前面多壹項，照位置還會還到別顆，按 Enter 就開錯。找不到就不還。
-const who = n => n.tagName + "|" + ((n.getAttribute && (n.getAttribute("aria-label") || n.getAttribute("data-id"))) || String(n.textContent || "").replace(/[\d.,%▲▼－+−-]+/g, "").trim()); // 價錢會變，數字不算
+// 換掉以前記下來、換好再還回去：捲到哪裡、哪些「點開」是開著的（carry，壹塊壹塊配）、鍵盤焦點在哪壹顆（keepFocus）。
+// 焦點認「哪壹顆」，不認第幾個：清單前面多壹項，照位置還會還到別顆，按 Enter 就開錯。分不清楚就不還，寧可焦點掉了：
+//   有 data-id 的照 data-id（「取消」「平倉」這種對某壹筆做事的鈕都要給，寫單號）。沒有的照字；整頁有兩顆同樣字的、或旁邊的字變了，都算分不清楚。
+//   12-23 審查找到：兩筆排隊中的申購，停在 A 的「取消」時 A 成交，焦點跳到 B 的「取消」，再按 Enter 就取消錯單。
+const attr = (n, k) => (n.getAttribute && n.getAttribute(k)) || "";
+const who = n => n.tagName + "|" + (attr(n, "data-id") ? "#" + attr(n, "data-id") : attr(n, "aria-label") || String(n.textContent || "").replace(/[\d.,%▲▼－+−-]+/g, "").trim()); // 價錢會變，數字不算
+const near = n => (attr(n, "data-id") || !n.parentNode || n.parentNode.__shell ? "" : [...n.parentNode.childNodes].filter(k => k !== n).map(k => k.textContent || k.nodeValue || "").join("|")); // 旁邊的字，數字也算
+const twins = (root, tag, w) => [root, ...root.querySelectorAll("*")].filter(n => n.tagName === tag && who(n) === w);
+// 換之前記下焦點在哪壹顆；回壹個「換好以後還回去」的函式。整頁只做壹次，不看哪塊配哪塊
+function keepFocus(root) {
+  const act = typeof document === "undefined" ? null : document.activeElement; if (!act || act === root || !root.contains(act)) return () => {};
+  const w = who(act), by = near(act); if (twins(root, act.tagName, w).length !== 1) return () => {};
+  return () => { if (root.contains(act)) return; const same = twins(root, act.tagName, w); if (same.length === 1 && near(same[0]) === by) same[0].focus({ preventScroll: true }); };
+}
 function carry(old, neu) {
   if (old.nodeType !== 1 || neu.nodeType !== 1 || old.tagName !== neu.tagName) return () => {};
-  const marks = scrollMarks(old), own = [old.scrollTop, old.scrollLeft], folds = [...old.querySelectorAll("details")].map(d => d.open), act = typeof document === "undefined" ? null : document.activeElement, had = act && old.contains(act) ? who(act) : null;
+  const marks = scrollMarks(old), own = [old.scrollTop, old.scrollLeft], folds = [...old.querySelectorAll("details")].map(d => d.open);
   return () => {
     const now = [...neu.querySelectorAll("details")]; if (now.length === folds.length) now.forEach((d, i) => { if (d.open !== folds[i]) d.open = folds[i]; });
     if (own[0] || own[1]) { neu.scrollTop = own[0]; neu.scrollLeft = own[1]; }
     scrollBack(neu, marks);
-    if (had) { const same = [neu, ...neu.querySelectorAll("*")].filter(n => n.tagName === act.tagName && who(n) === had); if (same.length === 1) same[0].focus({ preventScroll: true }); } // 有兩顆壹樣的就分不出來，不還
   };
 }
 export function patch(old, neu) {
   if (!old.__shell || old.__shell !== neu.__shell || old.__sig == null || old.__sig !== neu.__sig) return null;
   // 分兩段：先把整棵樹看完（要換哪些、捲到哪裡），再壹次換掉。壹邊拆壹邊讀位置，瀏覽器每拆壹層就要重新排版（12-23 量到 90 毫秒，其中 56 花在這裡）
-  const same = old.__data === neu.__data, r = { same, kept: 0, swapped: 0 }, after = [], jobs = [];
+  const same = old.__data === neu.__data, r = { same, kept: 0, swapped: 0 }, focus = keepFocus(old), after = [], jobs = [];
   const look = (a, b) => {
     // 別的程式事後放進來的東西（沒有 __sig）不碰
     const A = [...a.childNodes].filter(n => n.__sig != null), B = [...b.childNodes], F = [], gone = new Set(A), hit = (x, y) => x.__shell === y.__shell && x.__sig === y.__sig;
@@ -64,6 +74,6 @@ export function patch(old, neu) {
   };
   look(old, neu);
   jobs.forEach(swap);
-  after.forEach(f => f());
+  after.forEach(f => f()); focus();
   return r;
 }

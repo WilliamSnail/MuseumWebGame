@@ -35,7 +35,7 @@ function ordersPanel(G, K) {
     os.length ? h("div", { class: "bank-orders" }, os.map(o => h("div", { class: "bank-order" },
       h("span", null, h("i", { class: "bank-kind " + o.kind }, o.kindName || K.KIND_TEXT[o.kind] || o.kind), h("b", null, o.name || o.id)),
       h("span", { class: "bank-order-d" }, (o.kind === "sell" ? "≥ " : "≤ ") + K.fp(o.px) + " × " + fmt(o.n) + " 股", h("small", null, "鎖 " + fmt(o.hold) + (o.kind === "buy" ? " 籌碼" : " 股") + "・" + String(o.day || "").slice(5).replace("-", () => "/") + " 收盤前有效")),
-      btn("取消", () => K.bankDo("stock", { op: "cancel", id: o.id, no: o.no }), "small bank-btn", { disabled: G.halt ? true : null })))) : h("p", { class: "bank-empty-dark" }, "價格到了你設的數字才會成交，當天有效。"));
+      btn("取消", () => K.bankDo("stock", { op: "cancel", id: o.id, no: o.no }), "small bank-btn", { disabled: G.halt ? true : null, "data-id": "集團取消" + o.id + o.no })))) : h("p", { class: "bank-empty-dark" }, "價格到了你設的數字才會成交，當天有效。"));
 }
 // 「持倉・部位・紀錄」分頁的持倉表
 function holdTable(list, K) {

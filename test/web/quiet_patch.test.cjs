@@ -32,7 +32,13 @@ const assert = require("assert");
     const mk = (rows, d) => seal(shell(el("div", {}, el("ul", {}, rows.map(x => el("li", {}, el("button", {}, x)))), el("button", {}, "頁籤")), "x"), d), btn = (o, s) => o.querySelectorAll("button").find(b => text(b).startsWith(s)), on = () => text(global.document.activeElement);
     const o = mk(["甲 5", "乙 6", "丙 7"], 1); focus(btn(o, "丙")); patch(o, mk(["新 1", "甲 5", "乙 6", "丙 9"], 2)); assert.strictEqual(on(), "丙 9", "前面多壹項、價錢變了，焦點還在丙"); assert(o.contains(global.document.activeElement));
     focus(btn(o, "丙")); const was = global.document.activeElement; patch(o, mk(["甲 5"], 3)); assert(global.document.activeElement === was, "丙不見了就不還，不要還到別顆");
-    focus(btn(o, "頁籤")); patch(o, mk(["甲 5"], 4)); assert(o.contains(global.document.activeElement) && on() === "頁籤", "直接放在外框底下的也還得回去"); global.document = doc; }
+    focus(btn(o, "頁籤")); patch(o, mk(["甲 5"], 4)); assert(o.contains(global.document.activeElement) && on() === "頁籤", "直接放在外框底下的也還得回去");
+    // 「取消」這種每壹筆都有的鈕：不能還到別筆（按 Enter 就取消錯單，12-23 審查找到）
+    const pend = (rows, d) => seal(shell(el("div", {}, rows.map(([t, id]) => el("p", {}, el("b", {}, t), el("button", id ? { "data-id": id } : {}, "取消")))), "x"), d), at = (o, k) => o.querySelectorAll("button")[k];
+    const lost = (a, b, k, why) => { const p = pend(a, 1), f = at(p, k); focus(f); patch(p, pend(b, 2)); assert(global.document.activeElement === f, why); };
+    lost([["申購 100"], ["申購 300"]], [["申購 300"]], 0, "兩筆剩壹筆"); lost([["申購 100"]], [["申購 300"]], 0, "唯壹的那筆換成別筆：只差數字也不還"); lost([["申購 100", "a"]], [["申購 100", "b"]], 0, "字都壹樣，單號不同"); lost([["申購 100"], ["申購 100"]], [["申購 100"]], 1, "兩筆長得壹模壹樣");
+    { const p = pend([["現價 5", "a"], ["現價 6", "b"]], 1); focus(at(p, 1)); patch(p, pend([["現價 7", "b"]], 2)); assert(at(p, 0) === global.document.activeElement, "有單號的：換了位置、價錢變了，還是認得"); }
+    global.document = doc; }
   // 外框自己的樣子變了：照名字配，捲動位置不會跑到別塊
   { const mk = (cls, x, d) => seal(shell(el("section", {}, x ? el("div", {}, "通知") : [], shell(el("div", { class: cls }, "清單"), "list"), el("div", { class: "card" }, "卡")), "p"), d), o = mk("a", true, 1); o.childNodes[1].scrollTop = 240; patch(o, mk("b", false, 2)); assert.deepStrictEqual(o.childNodes.map(n => n.scrollTop), [240, 0]); }
   // 先讀完捲動位置才動手換：壹邊拆壹邊讀，瀏覽器每拆壹層就重新排版，銀行壹次更新要 90 毫秒（12-23）

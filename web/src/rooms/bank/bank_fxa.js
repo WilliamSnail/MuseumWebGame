@@ -78,7 +78,7 @@ function queueList(kit, A) {
     return h("article", { class: "bank-fx-order bank-fxa-q" },
       h("header", null, flagsOf(o.from === "TWD" ? o.to : o.from), h("b", null, `${money(o.from, o.amt)} → ${nm(o.to)}`)),
       h("p", null, h("span", null, p ? `${nm(p.base)}／${nm(p.quote)} ${down ? "跌到" : "漲到"} ` : "掛單匯率 ", h("b", null, rate(o.rate)), `　到期 ${mmdd(o.exp)}`)),
-      o.cancelling ? h("p", { class: "bank-fx-pend wide" }, "取消中：下一分鐘生效") : btn("取消", () => cancel(o), "bank-btn bank-fxa-x"));
+      o.cancelling ? h("p", { class: "bank-fx-pend wide" }, "取消中：下一分鐘生效") : btn("取消", () => cancel(o), "bank-btn bank-fxa-x", { "data-id": "fxa取消" + o.no }));
   };
   const q = A.queue || [], os = A.orders || [], n = q.length + os.length;
   return kit.panel(`${CAS_FXA_UI.queue}和${CAS_FXA_UI.order}`, n ? `${n} 筆` : "沒有",

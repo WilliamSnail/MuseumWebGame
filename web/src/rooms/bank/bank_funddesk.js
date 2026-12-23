@@ -71,7 +71,7 @@ function amountBox(key, first) {
 }
 // 快填：不夠的那幾顆變灰，不消失（位置不會跳）
 const chips = (box, list, min, max) => h("div", { class: "bank-fg-chips" }, list.map(([t, n]) => h("button", { type: "button", disabled: n < Math.max(1, min) || n > max ? true : null, onClick: () => box.set(n) }, t)));
-const pendRow = (title, sub, cancel) => h("p", { class: "bank-fg-pend" }, h("span", null, h("b", null, title), h("small", null, sub)), cancel ? btn("取消", cancel, "bank-btn") : h("small", null, "自動"));
+const pendRow = (title, sub, cancel, no) => h("p", { class: "bank-fg-pend" }, h("span", null, h("b", null, title), h("small", null, sub)), cancel ? btn("取消", cancel, "bank-btn", { "data-id": "基金取消" + no }) : h("small", null, "自動"));
 const goBtn = on => h("button", { type: "button", class: "bank-fg-go", onClick: on });
 const hintLine = () => h("p", { class: "bank-fg-hint", role: "status" });
 
@@ -116,7 +116,7 @@ function userDesk(c, it) {
     return buyForm(c, amount, { min, why: full ? `館友基金最多同時持有 ${cfg.maxFollow} 檔，全部贖回壹檔才能再申購。` : "", ok: wait,
       buy: n => { if (firstSub(f)) { subForm(kit, v, cfg, one, f, n); return; } askFund(`申購 ${it.name}`, `你手上有 ${fmt(v.cash)} 籌碼。`, [["金額", fmt(n)], ["進出費至少", `${fee}%`], ["成交", "開盤後照淨值"]], "確認申購", () => send({ op: "sub", uid: it.uid, amt: n })); } });
   });
-  const pend = (f ? pendOf(f) : []).map(p => pendRow(p.k === "red" ? `贖回 ${unitText(p.units)} 單位` : `申購 ${fmt(p.amt)}`, p.wait && p.wait.length ? `等${waitText(p.wait)}開盤` : "快成交了", p.auto ? null : () => send({ op: "cancel", uid: it.uid, no: p.no })));
+  const pend = (f ? pendOf(f) : []).map(p => pendRow(p.k === "red" ? `贖回 ${unitText(p.units)} 單位` : `申購 ${fmt(p.amt)}`, p.wait && p.wait.length ? `等${waitText(p.wait)}開盤` : "快成交了", p.auto ? null : () => send({ op: "cancel", uid: it.uid, no: p.no }), p.no));
   const more = tabbed(x ? [["mix", "持股比例"], ["tl", "最近買賣"], ["fee", "費用和說明書"]] : [["fee", "費用和說明書"]], "fundMore", "more", "看什麼", k => (k === "mix" ? mixBars(x) : k === "tl" ? tradeList(x) : [
     f ? stats(cell("申購總額", fmt(f.put)), cell("最高水位", fmt(f.hwm)), cell("付過績效費", fmt(f.paid))) : null,
     h("p", { class: "bank-fg-hint" }, `績效費只抽你賺到創新高的部分（${cfg.feePct}%），虧了不抽。壹次最多贖回基金的 ${(cfg.fund && cfg.fund.gatePct) || 25}%，超過的排到下壹個開盤。`), x ? profileBox(x, cfg) : null, warnBox(cfg)]));
@@ -140,7 +140,7 @@ function houseDesk(c, it) {
   return [head(c, it, `${f.kind}・${f.mkName}・館方管理`), h("p", { class: "bank-fg-desc" }, f.desc, "。"),
     has ? stats(cell("我的市值", fit(it.value)), cell("賺賠", fitSigned(it.gain), moneyTone(it.gain)), cell("單位", unitText(f.hold.units)), cell("投入", fit(f.hold.put)))
       : stats(cell("現在淨值", f.nav.toFixed(2)), cell("昨收", f.prev.toFixed(2)), cell(f.mkName, f.open ? "開盤中" : "沒開盤"), cell("手續費", `${m.cfg.inPct}%`)),
-    op, qs.map(o => pendRow(o.k === "red" ? `贖回 ${unitText(o.u)} 單位` : `申購 ${fmt(o.amt)}`, `等${f.mkName}開盤`, () => send({ op: "mfCancel", no: o.no }))), more];
+    op, qs.map(o => pendRow(o.k === "red" ? `贖回 ${unitText(o.u)} 單位` : `申購 ${fmt(o.amt)}`, `等${f.mkName}開盤`, () => send({ op: "mfCancel", no: o.no }), "m" + o.no)), more];
 }
 
 // ---------- 我自己管的 ----------
