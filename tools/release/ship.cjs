@@ -73,7 +73,7 @@ function run(cmd, args, opts = {}) {
   if (r.status !== 0 && !opts.ok) throw new Error(`${path.basename(cmd)} ${args.slice(0, 3).join(" ")} 失敗：\n${failText(r.stdout + r.stderr)}`);
   return Object.assign(r, { out: (r.stdout || "").trim() });
 }
-const briefLine = t => /^\s*(✓|✗)/.test(t) || /失敗|FAIL|錯誤/.test(t); // --brief 要印的行（純函式，測試用）
+const briefLine = t => /^\s*(✓|✗|📌)/u.test(t) || /失敗|FAIL|錯誤/.test(t); // --brief 要印的行（純函式，測試用）
 const git = (args, opts) => run("git", ["-c", "core.quotepath=false", ...args], opts);
 const LAST = { step: null }; // 最後做到哪壹步（失敗報告用）
 const say = t => { LAST.step = t; console.log(`\n▶ ${t}`); };
@@ -264,6 +264,7 @@ function main() {
   if (dep.timedOut) throw new Error(`PR ${n} 已合併（${sha.slice(0, 7)}），但部署 20 分鐘還沒跑完（狀態 ${dep.status}）：${dep.url}`);
   if (!dep.ok) throw new Error(`PR ${n} 已合併（${sha.slice(0, 7)}），但部署沒成功（${dep.conclusion}）：${dep.url}`);
   console.log(`\n✓ PR ${n} 合併、部署成功（${sha.slice(0, 7)}）：https://github.com/${REPO}/pull/${n}`);
+  { const w = require("../dev/team.cjs").warnWaiting(); if (w) console.log(w); } // 有沒有 Issue 在等（翊文 12-23：「我們流程自己會查github issue嗎」）
   let after = true;
   if (sayText) {
     say("發 Discord");
