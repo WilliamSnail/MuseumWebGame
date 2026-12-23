@@ -33,7 +33,12 @@ export function capsTick(more = {}) {
   else if (JSON.stringify(P.caps) !== before) persist();
 }
 
-function card(got, ctx) {
+// 剛拿到的帽子幾秒內又「拿到」壹次：是伺服器剛改過存檔，網頁重讀到還沒拿到的那份、又給了壹次（材料還是壹份），卡不跳第二張（12-24 餐車買餐時看到）
+const carded = {};
+function card(all, ctx) {
+  const now = performance.now(), got = all.filter(g => !(now - carded[g.id] < 10000));
+  got.forEach(g => { carded[g.id] = now; });
+  if (!got.length) return;
   const list = passCaps(P, ctx).list.filter(x => got.some(g => g.id === x.id)), again = got.every(g => g.again);
   noticeCard({
     who: (again ? "又" : "") + (list.length === 1 ? "拿到壹頂帽子" : `拿到 ${list.length} 頂帽子`),
