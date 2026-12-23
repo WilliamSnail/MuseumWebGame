@@ -27,6 +27,14 @@ async function setMachine(ms) {
 }
 const tw = ms => new Date(ms + 8 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
 
+// 換日會跳「今天的心情」（要擲骰）、簽到、公佈欄：都關掉才照得到房間
+async function clear(B) {
+  for (let n = 0; n < 14; n++) {
+    const left = await B.run("(()=>{const o=document.querySelector('.fx-overlay');if(o){const b=[...o.querySelectorAll('button')].find(x=>!x.disabled&&x.getBoundingClientRect().width>0);(b||o.querySelector('.fx-card')||o).click();return 1}const x=[...document.querySelectorAll('.nb-x')].filter(e=>e.getBoundingClientRect().width>0);x.forEach(e=>e.click());return x.length})()");
+    if (!left) return; await sleep(900);
+  }
+}
+
 async function main() {
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const PORT = val("--port", "5393"), OUT = val("--out", path.join(os.tmpdir(), "clock_walk")), bad = [];
@@ -49,7 +57,7 @@ async function main() {
       const look = async (label, file) => {
         const text = String(await B.run("document.body.innerText") || ""), m = BAD.exec(text); take(label);
         if (m) no(`${label}：畫面上有「${text.slice(Math.max(0, m.index - 30), m.index + 30).replace(/\s+/g, " ")}」`);
-        fs.writeFileSync(path.join(OUT, file + ".txt"), text); await B.shot(path.join(OUT, file + ".png"));
+        fs.writeFileSync(path.join(OUT, file + ".text"), text); await B.shot(path.join(OUT, file + ".png"));
       };
       const day = () => B.run("__qa.P()&&__qa.P().day&&(__qa.P().day.date||__qa.P().day.d||JSON.stringify(__qa.P().day).slice(0,80))");
       console.log("　遊戲裡的今天", await day()); take(T.at + " 進館");
@@ -59,8 +67,8 @@ async function main() {
         await look(`${T.at} 換日後（沒有重新整理）`, `${i}_換日後`); console.log("　換日後，遊戲裡的今天", await day());
       }
       for (const r of ROOMS) {
-        await B.run("document.querySelectorAll('.nb-x').forEach(e=>e.getBoundingClientRect().width>0&&e.click())"); // 換日會跳簽到、公佈欄，先關掉才看得到房間
-        await B.run(`__qa.go(${JSON.stringify(r)})`); await sleep(r === "casino" || r === "bank" || r === "cellar" ? 7000 : 2500); await look(`${T.at} ${r}`, `${i}_${r}`);
+        await clear(B);
+        await B.run(`__qa.go(${JSON.stringify(r)})`); await sleep(r === "casino" || r === "bank" || r === "cellar" ? 7000 : 2500); await clear(B); await look(`${T.at} ${r}`, `${i}_${r}`);
       }
       // 手機寬度的大廳再看一次；存檔真的有送出去
       await B.send("Emulation.setDeviceMetricsOverride", { width: 375, height: 740, deviceScaleFactor: 2, mobile: true }); await B.run("__qa.go('lobby')"); await sleep(3000); await look(`${T.at} 手機大廳`, `${i}_手機大廳`);
@@ -68,7 +76,7 @@ async function main() {
       B.close(); B = null;
     }
   } finally { if (B) B.close(); try { await setMachine(realNow()); console.log("\n時間撥回來了：" + tw(Date.now())); } catch (e) { console.log("時間沒撥回來：" + e.message); } }
-  console.log(bad.length ? `\n${bad.length} 個要看：\n${bad.join("\n")}` : `\n${TIMES.length} 個時間、${ROOMS.length} 個房間都走過，沒有問題`);
+  console.log(bad.length ? `\n${bad.length} 個要看：\n${bad.join("\n")}` : `\n✓ 撥時鐘：${TIMES.length} 個時間、${ROOMS.length} 個房間都走過，沒有問題（${Math.round((realNow() - T0) / 1000)} 秒）`);
   if (bad.length) process.exitCode = 1;
 }
 module.exports = { TIMES, ROOMS, BAD, canSet };
