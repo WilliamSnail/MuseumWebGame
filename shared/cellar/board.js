@@ -168,6 +168,12 @@ export function bdTalkChance(s, who, f, skill = "說服") {
   const B = bdB(), p = bdPlayer(s, who), tr = (BD_FOES[f.foe] || {}).trait || {};
   return Math.max(5, Math.min(95, (p.skills[skill] || 0) + bdPlus(s, who) + (f.hp <= f.hpMax / 2 ? B.talkHalf : 0) + (f.calmed ? B.talkCalm : 0) + (p.sorry || 0) - (f.known ? 0 : bdBest(s, who, "blurt", true)) - (tr.kind === "stubborn" ? tr.mod : 0)));
 }
+// 看懂牠以後多了什麼：[哪壹種, 數字]。小卡、怪物那排都讀這份，數字不另外抄（翊文 12-24：「看懂後的效果也不太懂」）
+export function bdKnowGain(s, who, f) {
+  const tr = BD_FOES[f.foe].trait || {}, out = [["push", bdB().knownBonus]], i = bdMain(s).includes(f) ? bdWay(s, "talk", f.id) : -1;
+  if (tr.kind === "shell") out.push(["shell"]); if (tr.kind === "veil") out.push(["veil"]); if (tr.kind === "blur" && s.round <= tr.n) out.push(["blur"]);
+  if (i >= 0) out.push(["talk", bdTalkChance(s, who, Object.assign({}, f, { known: true }), s.ways[i].skill)]); return out;
+}
 export const bdLookChance = (s, who) => { const p = bdPlayer(s, who); return Math.max(5, Math.min(95, Math.max(p.skills.偵查 || 0, p.skills.神秘學 || 0) + bdB().lookMod + bdPlus(s, who))); };
 export const bdUseChance = (s, who, w) => { const p = bdPlayer(s, who); return w.skill ? Math.max(5, Math.min(95, (p.skills[w.skill] || 0) + (w.mod || 0) + bdPlus(s, who))) : 100; };
 function bdRoll(s, who, skill, chance, ev) {
@@ -329,7 +335,7 @@ export function bdAct(s, who, id, a) {
   if (u.kind !== "you" && (a.k === "look" || a.k === "talk")) return no(W.you);
   if (a.k === "look") { // 看懂：壹定看得懂；沒過的話牠也看到你了
     if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (f.known) return no(W.known); const far = ((BD_FOES[f.foe].trait || {}).kind === "slippery" ? 2 : B.lookRange) + bdBest(s, who, "look", true); if (bdDist(u, f) > far) return no(W.closer);
-    main(); const ok = bdRoll(s, who, "偵查", bdLookChance(s, who), ev); f.known = true; ev.push({ t: "known", id: f.id }); if (!ok) { f.angry = true; bdAlarm(s, ev); } return yes();
+    main(); const ok = bdRoll(s, who, "偵查", bdLookChance(s, who), ev); f.known = true; ev.push({ t: "known", id: f.id, by: u.id, mad: !ok }); if (!ok) { f.angry = true; bdAlarm(s, ev); } return yes();
   }
   if (a.k === "talk") {
     const i = bdWay(s, "talk", a.to); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (!bdMain(s).includes(f) || (i < 0 && s.ways.some(w => w.kind === "talk" && !w.shut))) return no(W.mute); if (i < 0) return no(W.deaf); if (!f.known && !bdBest(s, who, "blurt", true)) return no(W.look); if (bdDist(u, f) > B.talkRange) return no(W.far2);
