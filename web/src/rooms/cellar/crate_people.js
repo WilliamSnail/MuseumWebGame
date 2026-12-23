@@ -126,14 +126,18 @@ export function makePeople(o) {
   }
 
   // ---------- 走到壹半的那場 ----------
-  const net = () => ({ me: me(), run, on(f) { heard.add(f); return () => heard.delete(f); }, send: (act, data = {}) => call("boardStep", { pid, act, data }), people: () => people(), lead: lead(), leave });
+  const net = () => ({ me: me(), run, on(f) { heard.add(f); return () => heard.delete(f); }, send: (act, data = {}) => call("boardStep", { pid, act, data }), people: () => people(), off: () => [...gone].filter(([, g]) => nowMs() - g.at > NUM.cellarBoard.party.offMs).map(([id]) => id), gone: id => gone.has(id), lead: lead(), leave });
   // 隊友斷線太久：請伺服器把他移出去（伺服器自己再確認壹次），不然結束回合要壹直等他
-  const gone = new Map(), roster = NET.on("roster", () => {
-    if (box) drawSheet(); if (!party) return; for (const x of people()) { if (x.me || x.npc) continue; const f = NET.roster.find(r => r.id === x.id), off = NET.roster.length && (!f || f.status === "offline"); if (!off) { clearTimeout(gone.get(x.id)); gone.delete(x.id); } else if (!gone.has(x.id)) gone.set(x.id, setTimeout(() => { gone.delete(x.id); if (pid && !dead) call("partyAction", { pid, act: "prune", uid: x.id }).catch(() => {}); }, PARTY.offlineWaitMs)); }
+  //   走到一半的多等一下（goneMs）：手機切出去回個訊息，回來還在隊伍裡。伺服器說還不行就過一會再問，最多 6 次
+  const gone = new Map(), offline = id => !!NET.roster.length && (f => !f || f.status === "offline")(NET.roster.find(r => r.id === id)), forget = id => { const g = gone.get(id); if (g) clearTimeout(g.t); gone.delete(id); };
+  const prune = (id, g) => { if (dead || !pid || !party || !party.members[id] || !offline(id)) { forget(id); return; } g.t = setTimeout(() => prune(id, g), 5000); if (nowMs() - g.at < waitOf() || (party.phase === "done" && party.leader !== id)) return; /* 走完了：隊員留著等他回來拿；隊長照移，不然大家卡在等他 */ if (++g.n > 6) { clearTimeout(g.t); return; } call("partyAction", { pid, act: "prune", uid: id }).catch(() => {}); };
+  const waitOf = () => (party && party.phase !== "lobby" ? NUM.cellarBoard.party.goneMs : PARTY.offlineWaitMs); // 走完了也等一分鐘：隊長剛好那時候斷線，回來才拿得到
+  const roster = NET.on("roster", () => {
+    if (box) drawSheet(); if (!party) return; for (const x of people()) { if (x.me || x.npc) continue; if (!offline(x.id)) forget(x.id); else if (!gone.has(x.id)) { const g = { at: nowMs(), n: 0, t: 0 }; gone.set(x.id, g); g.t = setTimeout(() => prune(x.id, g), PARTY.offlineWaitMs); } }
   });
   const go = id => { if (ready() && lead() && party.phase === "lobby" && party.scene !== id) { party.scene = id; line1 = line1.catch(() => {}).then(() => call("boardStep", { pid, act: "place", data: { scene: id } })).catch(say); } }; // 隊長選去哪裡，大家的木箱上都看得到
   // 沒等回覆就自己下去：邀請收掉（重新整理過的話 asked 是空的，所以連線著就叫一次）
   function alone() { asked.clear(); if (online()) call("boardStep", { act: "alone" }).catch(() => {}); }
   if (import.meta.env.DEV && UI.crateLend) { pool = lendList(UI.crateLend, "me", nowMs()); mineOut = lentNews({ c: Object.assign({}, UI.crateLend[1].wisps.a, { floor: 2, how: "push" }) }, nowMs()); if (UI.crateLoan) loan = pool[0]; } // 開發用：#crate:lend、#crate:lent
-  return { lent, giveBack, get pool() { return pool; }, alone, join, leave, go, lead, ready, row, sheet, shut: close, quota, label, press, net, get pid() { return pid; }, get party() { return party; }, get busy() { return !!busy; }, mineIs: (t, b) => (party && party.phase === "lobby" ? mineIs(t, b).catch(() => {}) : null), close() { dead = true; close(); if (roster) roster(); if (closed) closed(); const id = pid; drop(); if (id) call("partyAction", { pid: id, act: "leave" }).catch(() => {}); } }; // 離開這壹頁＝離開隊伍
+  return { lent, giveBack, get pool() { return pool; }, alone, join, leave, go, lead, ready, row, sheet, shut: close, quota, label, press, net, get pid() { return pid; }, get party() { return party; }, get busy() { return !!busy; }, mineIs: (t, b) => (party && party.phase === "lobby" ? mineIs(t, b).catch(() => {}) : null), close() { dead = true; close(); [...gone.keys()].forEach(forget); if (roster) roster(); if (closed) closed(); const id = pid; drop(); if (id) call("partyAction", { pid: id, act: "leave" }).catch(() => {}); } }; // 離開這壹頁＝離開隊伍
 }
