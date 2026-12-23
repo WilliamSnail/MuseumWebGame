@@ -621,6 +621,9 @@ body.reduce-motion .cas-bub { animation: none; }
 #ui-tip { z-index: 9995; } /* 說明牌（ui_tip.js）要蓋在賭場的視窗上面 */
 /* 11-21 翊文：往下滑後按不到上面的頁籤 → 頁籤黏在上面（外框的 overflow 是 hidden，被程式捲走時也留得住） */
 .nb-casino .nb-tabs { position: sticky; top: 0; z-index: 6; background: #1F4B34; }
-/* 提示條放在招牌那排：放下面會蓋住「買」「我的帳戶」，要等 6 秒多才按得到（12-24）。沒有按鈕的提示不接點擊；坐下打牌的桌子另外放（seats.css） */
-@media (min-width: 761px) { body:has(.nb-casino):not(:has(.nb-table)) .fx-toasts { top: 32px; bottom: auto; } }
+/* 提示條放在頁籤右邊的空位：放下面會蓋住「買」「我的帳戶」，放正上方疊到三則會蓋住頁籤（12-24）。522px＝四個頁籤的右邊。沒有按鈕的提示不接點擊；坐下打牌的桌子另外放（seats.css） */
+@media (min-width: 761px) {
+  body:has(.nb-casino):not(:has(.nb-table)) .fx-toasts { left: max(50%, 522px); right: 24px; top: 96px; bottom: auto; width: auto; max-width: none; transform: none; align-items: flex-start; gap: 4px; }
+  body:has(.nb-casino):not(:has(.nb-table)) .fx-toast { min-height: 34px; padding: 4px 14px; font-size: 13px; line-height: 1.4; max-width: 100%; }
+}
 body:has(.nb-casino) .fx-toast:not(:has(.fx-toast-act)) { pointer-events: none; }
