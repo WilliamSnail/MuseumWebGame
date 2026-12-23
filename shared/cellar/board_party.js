@@ -82,7 +82,7 @@ function bpHear(run, p, i, at) {
   if (turn && (k !== "help" || down.length)) for (const q of l) if (!low(q) && ["push", "hold", "help", "go"].includes(k) && !(k === "push" && q.nopush)) (run.ask = run.ask || {})[q.id] = { k, r: s.round, x: at.x, y: at.y }; // 不放在 s 裡：復原會把 s 整份換回去，他就忘了
   const there = turn && k === "go" && bdUs(s).some(u => u.owner === x.id && !u.down && bdDist(u, at) <= 1), stuck = turn && ((k === "push" && !bpNear(s, x.id, bdMain(s).filter(f => !f.gone))) || (k === "help" && down.length && !bpNear(s, x.id, down)) || (k === "go" && !there && !bpGo(s, x.id, { x: at.x, y: at.y })));
   const re = !turn ? (k === "go" ? "see" : "walk") : k === "push" && x.nopush ? "nopush" : k === "help" && !down.length ? "up" : stuck ? "stuck" : there ? "here" : k; // 做不到的照實說；做得到、但你的話變了樣，他先愣一下
-  return { id: x.id, k: low(x) ? "lost" : p.san < NUM.cellarBoard.party.sayLow && re === k ? "odd" : re };
+  return { id: x.id, k: low(x) ? "lost" : p.san < NUM.cellarBoard.party.sayLow && (!turn || re === k) ? "odd" : re };
 }
 // 叫他過去看：他的人裡面離那壹格最近的，走到走得到的最近一格
 function bpGo(s, who, ask) {
