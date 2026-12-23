@@ -8,7 +8,7 @@
 //   ghost    同帳號另一個分頁關掉
 //   inv-casino／inv-cellar／inv-noflag  收到邀請時在賭場／舊地下／沒開開關
 //   talk     帶一位旅客（--fake-npc 1）：短句別人看得到、旅客回一句；旅客累了那排寫分級；理智低的人說的話，別人看到的不一樣
-//   alone    同伴走了、只剩隊長還在走：隊長重新整理，回到原本那場；再重新整理，走下樓梯的路上隊伍散了：回木箱頁，不會變成自己下去（12-24）
+//   alone    同伴走了、只剩隊長還在走：隊長重新整理，回到原本那場；再重新整理，走下樓梯的路上、場景還在載入的時候隊伍散了：都回木箱頁，不會變成自己下去（12-24）
 //   inv-late 邀的人自己先下去了，被邀的才按接受
 //   inv-day  選好地方、兩個人都準備好，過了換日那個地方今天沒開：說清楚、留在準備的樣子，不會不出聲換成別的場景（12-24）
 //   inv-keep 一個人：打到一半重新整理 → 提示 → 接著走，場面一樣；骰完馬上重新整理，還是同一個結果；再重新整理 → 先上來，照中途離開結算（--users 甲；crate_keep.js，12-24）
@@ -240,9 +240,14 @@ CASES.alone = async (c, H) => {
   const [A, B] = c.L; await H.fight(c.L); const pid = await A.run("__crate.people.pid"), left = () => db(`parties/${pid}/members`, "GET").then(m => Object.keys(m || {}).length); await B.run("__qa.go('lobby')");
   let n = 2; for (let k = 0; k < 40 && n !== 1; k++) { await sleep(500); n = await left(); } c.line(n === 1, `同伴走了，隊伍剩 ${n} 個人`); await sleep(1500); await c.shot(A, "l0剩一個人");
   const srv = async () => JSON.parse((await db("boardRun/" + pid, "GET")).j).s, was = await srv(); if (await H.comeBack(A, "只剩一個人時重新整理")) { await sleep(1500); const s = await H.st(A); c.line(!!s && J(s) === J(await srv()) && s.round === was.round, `是原本那場，不是新的（第 ${s && s.round} 回合，原本第 ${was.round} 回合）`); } await c.shot(A, "l1回來");
-  await A.send("Page.navigate", { url: `http://localhost:${c.port}/?user=${encodeURIComponent(A.u)}&crate=1` }); await sleep(1500); await A.until("window.__qa&&__qa.NET&&__qa.NET.loggedIn", 60000); await sleep(800); await A.run("__qa.enter()");
-  const walking = await A.until("!!document.querySelector('.crate-walk')", 25000), early = !(await A.run("!!document.querySelector('.crate-scene')")); await db("parties/" + pid, "DELETE"); await db("partyOf/" + c.ids[0], "DELETE"); c.line(walking && early, "走下樓梯的路上，隊伍散了");
-  c.line(await A.until("!document.querySelector('.crate-scene,.crate-walk')&&!!document.querySelector('.crate-seats')&&!!window.__crate&&!__crate.busy", 20000), "回到木箱頁，沒有變成自己下去"); await sleep(1500); console.log("　　看到", J(await H.see(A))); await c.shot(A, "l2回木箱頁");
+  // 隊伍散掉的時間點由頁面自己抓：看到那個畫面出現就刪（從外面問會慢半拍）。散了再把隊伍放回去，切下一個時間點
+  const paths = ["parties/" + pid, "partyOf/" + c.ids[0], "boardRun/" + pid], keep = await Promise.all(paths.map(p => db(p, "GET")));
+  for (const [i, [sel, when]] of [[".crate-walk", "走下樓梯的路上"], [".crate-scene", "場景還在載入的時候"]].entries()) {
+    await Promise.all(paths.map((p, k) => db(p, "PUT", keep[k]))); await A.send("Page.navigate", { url: `http://localhost:${c.port}/?user=${encodeURIComponent(A.u)}&crate=1` }); await sleep(1500); await A.until("window.__qa&&__qa.NET&&__qa.NET.loggedIn", 60000); await sleep(800);
+    await A.run(`(()=>{const o=new MutationObserver(()=>{if(!document.querySelector(${J(sel)}))return;o.disconnect();window.__cut=window.__board?"太晚":"趕上";${J(paths.slice(0, 2))}.forEach(p=>fetch("http://127.0.0.1:${emu().rtdb}/"+p+".json?ns=demo-pepe4",{method:"DELETE",headers:{Authorization:"Bearer owner"}}))});o.observe(document.body,{childList:true,subtree:true})})();__qa.enter()`);
+    await A.until("!!window.__cut", 25000); const cut = await A.run("window.__cut"); await sleep(600); c.line(cut === "趕上" && !(await db(paths[0], "GET")), `${when}，隊伍散了`);
+    c.line(await A.until("!document.querySelector('.crate-scene,.crate-walk')&&!!document.querySelector('.crate-seats')&&!!window.__crate&&!__crate.busy", 20000), when + "散了：回到木箱頁，沒有變成自己下去"); await sleep(4000); c.line(!(await A.run("!!document.querySelector('.crate-scene')")), "之後也沒有自己跑進去"); await c.shot(A, "l" + (2 + i) + "回木箱頁");
+  }
 };
 
 // ---------- 結算：直接讀模擬器裡的存檔、錢包；改走到一半的那場讓它馬上走完 ----------
