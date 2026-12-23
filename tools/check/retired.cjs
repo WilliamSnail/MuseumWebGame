@@ -20,7 +20,6 @@ const WORDS = [
   { re: /心情相剋|第壹次打贏|打贏了才|帶\s*[3三]\s*隻佩佩|姿勢是站位/, why: "舊的地下玩法（決定 0207）。新的說明只寫在 shared/cellar/board_text.js 的 CELLAR_HOW，佩佩會什麼讀 crew.js 的 crewPartFx" },
 ];
 const FLAGS = [
-  { name: "NUM.ui.crate", on: N => !!(N.ui && N.ui.crate), re: /(地下|木箱|重造|crate|壹起下|一起下).{0,60}(藏在開關後面|玩家還?看不到|還沒(有)?(打開|上線|接)|還是試玩)|(藏在開關後面|玩家還?看不到|還沒打開給玩家).{0,40}(地下|木箱|重造)/ },
 ];
 const SYNC = /(要|得|記得)(跟著|[壹一]起)改|抄[壹一]份|兩邊都要改|這裡也要改|那邊也要改/, GUARD = /test\/|tools\/check\/|npm test/;
 const DOC_SKIP = /維護日誌|docs\/素材\/README|docs\/決定\/|docs\/規劃\/舊的\/|未來更新\.md|content\/(weeks|notices|story)\/|tools\/check\/retired|test\//; // 歷史、待辦（還沒做的事本來就寫在那）

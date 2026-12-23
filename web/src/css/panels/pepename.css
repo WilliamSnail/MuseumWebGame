@@ -12,8 +12,6 @@
 /* 重新取名之後的小空心圓章 */
 .pnm-stamp { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid rgba(60, 38, 12, .8); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .0), 0 0 0 1px rgba(255, 255, 255, .25); vertical-align: -1px; margin-left: 5px; }
 .pnm-stamp::after { content: ""; display: block; width: 4px; height: 4px; border-radius: 50%; border: 1px solid rgba(60, 38, 12, .6); margin: 2.5px; box-sizing: border-box; }
-.ped-label .pnm-stamp { border-color: #E6C879; box-shadow: none; }
-.ped-label .pnm-stamp::after { border-color: rgba(230, 200, 121, .7); }
 
 /* 空白名牌：正面沒有字，翻過來背面打著號碼（滑過去、點一下） */
 .pnm-plate.blank { position: relative; padding: 0; width: 8.5em; height: 1.9em; background: none; border: 0; box-shadow: none; perspective: 360px; cursor: pointer; }
@@ -36,9 +34,6 @@
 /* 展台：名字取代稱號；取名的小圖示放左上角 */
 .pnm-edit { position: absolute; top: 0; left: 4px; z-index: 2; width: 26px; height: 26px; min-height: 0; padding: 0; opacity: .75; }
 .pnm-edit:hover, .pnm-edit:focus-visible { opacity: 1; }
-.ped-label.pnm-on b { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; }
-.ped-label.pnm-on b .pnm-plate { max-width: none; }
-.ped-label.pnm-on b:not(:has(.pnm-plate)) { color: #F6E3A8; }
 
 /* 取名的小視窗（.ask 的樣子） */
 .pnm-ask-t { font-weight: 700; margin: 0 0 4px; }

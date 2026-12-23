@@ -16,84 +16,8 @@ import { pickJob } from "../rooms/ui_rooms_play.js";
 import { overlay } from "../panels/ui_board.js";
 import "./lyrics_tap.js"; // 歌詞對時工具（?lyrics-tap 加 #lobby，只在開發載入）
 import { TASK_ICON, ptsPanel, taskCard } from "../panels/ui_tasks.js";
-import { fightCard, fightOnRedraw, fightReplaySync, fightStage } from "../rooms/ui_fight.js";
-import { routeCard, routeStage } from "../rooms/ui_route.js";
 import { coopRouteOptions } from "../../../shared/coop/route.js";
 import { cmapNode } from "../../../shared/cellar/map.js";
-
-// #fight：不連伺服器，直接打開合作地下的守門打怪（地下室改版的畫面，ui_fight.js）。跟你壹隊的「小華」會自己選推。
-//   #fight　壹開打；#fight:p2　推到第二階段；#fight:solo　壹個人（館方助手補位）；#fight:f3g　換成那隻怪物、那壹層的舞台（看圖用，數字不準）
-// 規則照樣跑 shared/ 的 coopBegin、coopAct，只是存檔不存、不送伺服器。看排版、按鈕、結算的字用。
-// #route：不連伺服器，直接打開今天的地圖選路（地下室改版，ui_route.js）。按「走這裡」之後那個點自動做完（房間選安全的、打怪都推、休息回理智、寶箱按繼續），再回到地圖
-//   #route　B1；#route:3　第 3 層的地圖。看地圖的樣子用
-function routePreview(arg) {
-  const today = todayStr();
-  let clock = nowMs();
-  const floor = Math.max(1, Math.min(5, Number(arg) || 1));
-  const mine = collectionItems("pepe").slice(0, 2).map(i => i.key);
-  const s = coopBegin([{ id: "me", name: "小明", P, keys: mine }], 1, today, clock, { gate: true });
-  if (!s.ok) { console.warn("#route 開不了：", s.reason); return; }
-  const run = s.run, Ps = { me: P };
-  if (floor > 1) { run.floor = floor; run.cmap = null; run.phase = "floorDone"; run.next = floor; run.floor = floor - 1; run.votes = {}; coopAct(run, Ps, "me", "floor", { go: "down" }, (clock = Math.max(clock + 1, nowMs()))); }
-  const m = overlay("nb-party nb-coop", "地下收藏庫", "地圖預覽", "stairs"); // 標題跟真的一樣（ui_coop.js）：以前寫「（開發用：地圖預覽）」太長，手機上把面板撐到 392px，ui:check 報超出視窗（12-18）
-  let sel = null;
-  const finish = () => { // 把現在這個點做完
-    for (let i = 0; i < 80 && run.phase !== "route" && run.phase !== "over" && run.phase !== "floorDone"; i++) {
-      if (run.phase === "vote") { const r = coopRoom(run), c = Math.max(0, r.choices.findIndex(x => x.check.type === "none")); coopAct(run, Ps, "me", "vote", { choice: c }, (clock = Math.max(clock + 1, nowMs()))); }
-      else if (run.phase === "fight") coopAct(run, Ps, "me", "fight", { act: "push" }, (clock = Math.max(clock + 1, nowMs())));
-      else if (run.phase === "rest") coopAct(run, Ps, "me", "rest", { pick: "san" }, (clock = Math.max(clock + 1, nowMs())));
-      else if (run.phase === "carry") coopAct(run, Ps, "me", "carry", { side: "skip" }, (clock = Math.max(clock + 1, nowMs())));
-      else coopAct(run, Ps, "me", "ack", {}, (clock = Math.max(clock + 1, nowMs())));
-    }
-  };
-  const draw = () => {
-    const v = viewFor(run, "me"), me = v.members.find(x => x.id === "me");
-    const body = run.phase === "route" ? [routeStage(v, sel, id => { sel = id; draw(); }), routeCard(v, me, { sel, mine: null, go: node => { coopAct(run, Ps, "me", "route", { node }, (clock = Math.max(clock + 1, nowMs()))); sel = null; finish(); draw(); } })]
-      : [h("p", { class: "nb-empty" }, `走完了（${run.phase}）`)];
-    m.surface.replaceChildren(h("div", { class: "cx-run" }, h("div", { class: "cx-main" }, ...body),
-      h("aside", { class: "cx-side" }, h("p", { class: "pt-hint" }, `（預覽：能走 ${coopRouteOptions(run).length} 個點；真的遊戲這壹欄是隊員、證據和聊天）`))));
-  };
-  draw();
-}
-function fightPreview(arg) {
-  const today = todayStr();
-  let clock = nowMs();
-  const mate = newProfile("challenge"); ensureDay(mate, today); mate.tutorialDone = true; mate.sanity = 66; assignJob(mate, "detective"); mate.day.quirkGiven = true;
-  const mk = o => finishMake(mate, Object.assign({ 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: "巫師帽", 姿勢: "站著" }, o), { natural: 40 }).key;
-  const mine = collectionItems("pepe").slice(0, 2).map(i => i.key);
-  const members = [{ id: "me", name: "小明", P, keys: mine }];
-  if (arg !== "solo") members.push({ id: "mate", name: "小華", P: mate, keys: [mk({}), mk({ 顏色: "黃", 帽子: "棒球帽" })] });
-  const Ps = { me: P, mate };
-  const ids = members.map(m => m.id);
-  const s = coopBegin(members, 1, today, clock, { gate: true });
-  if (!s.ok) { console.warn("#fight 開不了：", s.reason); return; }
-  const run = s.run;
-  for (let i = 0; i < 80 && run.phase !== "fight" && run.phase !== "floorDone" && run.phase !== "over"; i++) { // 房間都選安全的走完
-    if (run.phase === "route") { // 地圖選路：壹路走探索房、最後休息，再來是守門
-      const opts = coopRouteOptions(run), kind = id => cmapNode(run.cmap, id).kind;
-      const pick = opts.find(id => kind(id) === "explore") || opts.find(id => kind(id) === "rest") || opts.find(id => kind(id) === "gate") || opts[0];
-      ids.forEach(id => { if (run.phase === "route") coopAct(run, Ps, id, "route", { node: pick }, (clock = Math.max(clock + 1, nowMs()))); });
-    } else if (run.phase === "rest") ids.forEach(id => coopAct(run, Ps, id, "rest", { pick: "san" }, (clock = Math.max(clock + 1, nowMs()))));
-    else if (run.phase === "vote") { const r = coopRoom(run), c = Math.max(0, r.choices.findIndex(x => x.check.type === "none")); ids.forEach(id => coopAct(run, Ps, id, "vote", { choice: c }, (clock = Math.max(clock + 1, nowMs())))); }
-    else if (run.phase === "carry") ids.forEach(id => coopAct(run, Ps, id, "carry", { side: "skip" }, (clock = Math.max(clock + 1, nowMs()))));
-    else ids.forEach(id => coopAct(run, Ps, id, "ack", {}, (clock = Math.max(clock + 1, nowMs()))));
-  }
-  if (/^f[1-5][abg]$/.test(arg || "") && run.fight) { run.fight.foe = arg; run.floor = Number(arg[1]); }
-  if (arg === "p2") for (let i = 0; i < 12 && run.phase === "fight" && run.fight.phase === 1; i++) ids.forEach(id => coopAct(run, Ps, id, "fight", { act: "push" }, (clock = Math.max(clock + 1, nowMs()))));
-  const m = overlay("nb-party nb-coop", "地下收藏庫", "打怪預覽", "stairs");
-  let pick = null;
-  const draw = () => {
-    const v = viewFor(run, "me"), me = v.members.find(x => x.id === "me");
-    fightReplaySync(v);
-    const body = run.phase === "fight" && v.fight
-      ? [fightStage(v, pick), fightCard(v, me, { mine: pick, setMine: p => { pick = p; draw(); }, act: d => { coopAct(run, Ps, "me", "fight", d, (clock = Math.max(clock + 1, nowMs()))); setTimeout(() => { if (run.phase === "fight" && ids.includes("mate")) coopAct(run, Ps, "mate", "fight", { act: "push" }, (clock = Math.max(clock + 1, nowMs()))); pick = null; draw(); }, 1500); } })]
-      : [h("p", { class: "nb-empty" }, `打完了（${run.phase}）：${JSON.stringify(run.fightLast || run.last && run.last.fled || "")}`)];
-    m.surface.replaceChildren(h("div", { class: "cx-run" }, h("div", { class: "cx-main" }, ...body),
-      h("aside", { class: "cx-side" }, h("p", { class: "pt-hint" }, "（預覽：真的遊戲這壹欄是隊員、證據和聊天）"))));
-  };
-  fightOnRedraw(() => draw());
-  draw();
-}
 
 // 假伺服器的網址可以用中文頁籤名：#casino:餐車、#bank:財報
 const CAS_ALIAS = { 牌桌: "table", 餐車: "diner", 大禮包: "gift", 我的: "mine" };
@@ -161,8 +85,6 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
       if (arg !== "blank" && arg !== "duty") setTimeout(() => S.playScene(lib, Q.sceneById(lib, t, arg === "glass" ? "s-dev-two" : "s-dev-one")), 400);
       return;
     }
-    if (screen === "route") { go("lobby", {}, { action: false }); setTimeout(() => routePreview(arg), 300); return; }
-    if (screen === "fight") { go("lobby", {}, { action: false }); setTimeout(() => fightPreview(arg), 300); return; }
     // #cellarlock（地下收藏庫首頁的鎖和門卡）、:lock 開星盤、:door0／:door1／:door3 開銅門（0、1、3 張紙片）、:solved 解開後的星盤
     if (screen === "cellarlock") { UI.lockPreview = true; const R = await import("../../../shared/cellar/ring_lock.js"), U = await import("../rooms/cellar/lock_ui.js"), L = R.ensureLock(P), n = /^door(\d)$/.exec(arg || ""); if (n) L.papers = +n[1]; if (arg === "solved") { L.st = "solved"; L.papers = 1; } go("cellar", {}, { action: false }); if (arg === "lock" || arg === "solved") setTimeout(() => U.openStarLock(), 300); if (n) setTimeout(() => U.openCopperDoor(), 300); return; }
     // #lobbypaper（細光＋圖鈕）、:on 疊圖打開、:fall 掉紙；只在本機看，圖在 web/public/lobby/_draft00.png（git 不收）

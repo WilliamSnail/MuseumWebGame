@@ -215,10 +215,7 @@ body.holding .note-card:not(.done) { outline: 2px dashed var(--gold-hi); outline
 .item-card .si-art { filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
 
 /* ----- 10 展廳 ----- */
-.ped-art { filter: drop-shadow(0 10px 10px rgba(0,0,0,.45)); }
-.ped-label { background: linear-gradient(180deg, #E9CF8E, #B8903F); color: #2A1A0C; padding: 4px 12px; border-radius: 2px; box-shadow: 0 3px 8px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,245,215,.7); font-family: var(--serif); max-width: 180px; }
-.ped-label span { color: #4A3416; }
-.ped-label.empty { background: rgba(20,8,10,.35); color: var(--on-wall-sub); box-shadow: none; border: 1px dashed rgba(200,162,90,.4); }
+
 .ped-x { color: var(--on-wall); }
 
 /* ----- 11 圖庫、12 設定 ----- */

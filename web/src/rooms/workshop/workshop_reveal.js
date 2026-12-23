@@ -13,7 +13,7 @@ import { UI, btn, h, icon, later, note, snd, wait } from "../../core/ui_dom.js";
 import { roomHead } from "../../core/ui_room.js";
 import { FX } from "../../fx/fx.js";
 import { enliven } from "../ui_curio.js";
-import { benchStage, nextCellar, quietGo, rarityRanges } from "./workshop_parts.js";
+import { benchStage, quietGo, rarityRanges } from "./workshop_parts.js";
 
 const SHORT = { 傳說級稀有: "傳說" }; // 尺上的字：最窄的那壹段放不下五個字
 const big = (label, sub, onClick) => h("button", { type: "button", class: "wb-make", onClick }, h("b", null, label), sub ? h("span", null, sub) : null);
@@ -216,7 +216,7 @@ SCREENS.reveal = (root, params) => {
       const p = Object.assign({}, res.pick, { [ROLLED]: r }), got = !!P.pepes[pepeKey(p)], me = r === res.pick[ROLLED];
       return h("span", { class: (got ? "got" : "") + (me ? " me" : "") }, h("i", { html: frogHTML(p, got ? { fx: true } : {}), "aria-hidden": "true" }), h("b", null, rdot(r), " ", SHORT[r] || r), h("small", null, me ? "這次做的" : got ? "有了" : "還沒有"));
     })));
-    const fx = res.failed ? null : cellarPickFx(res.pick, { rarityKnown: true, perfect: res.perfect, next: nextCellar() }); // 11-14：做好的成品，地下的效果
+    const fx = res.failed ? null : cellarPickFx(res.pick, { rarityKnown: true, perfect: res.perfect }); // 11-14：做好的成品，地下的效果
     panel.replaceChildren(
       h("div", { class: "wb-new" + (res.isNew ? "" : " had") }, h("b", null, res.isNew ? "新收藏！" : "這種你已經有了"), h("span", null, total)),
       h("div", { class: "wb-saying" }, h("p", null, fill(GEN_TEXT.done, d.full), " ", GEN_TEXT.gift), flavor ? h("p", { class: "wb-aside" }, flavor) : null),
