@@ -126,15 +126,17 @@ async function resize(B, size) {
   await B.evaluate("scrollTo(0, 0)"); await sleep(150); await B.evaluate(SETTLED);
   return look(B, size);
 }
+// 機器慢的時候，立體的偶爾一片黑：整頁重開一次。還是沒有才算沒過；重開過的印出來（print），不藏起來
+async function twice(f, keep) { try { return await f(); } catch (e) { if (!/沒有畫出來/.test(e.message)) throw e; keep(); return Object.assign(await f(), { redo: 1 }); } }
 const bad = r => !r.n || r.hscroll > 1 || ["hit", "float", "cut", "part", "lost", "nest", "hid", "clash"].some(k => (r[k] || []).length);
 // 壹個畫面的好幾種大小：第壹種開網頁，後面的換大小；有問題的重開網頁再量
 async function many(B, base, screen, sizes, wait, push) {
   let first = true;
   for (const z of sizes) {
-    let r = null, again = first; const t0 = Date.now();
-    try { if (!first) { r = await resize(B, z).catch(() => null); again = !r || bad(r); } if (again) { r = await one(B, base, screen, z, wait); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
+    let r = null, again = first; const was = [], t0 = Date.now();
+    try { if (!first) { r = await resize(B, z).catch(() => null); again = !r || bad(r); } if (again) { r = await twice(() => one(B, base, screen, z, wait), () => was.push(...B.takeErrors())); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
     if (WHOLE && !r.error) await whole(B, screen, z).catch(() => null);
-    { const boom = B.takeErrors(); if (boom.length) r.boom = boom; } first = !!r.error; r.ms = Date.now() - t0; push(z, r);
+    { const boom = was.concat(B.takeErrors()); if (boom.length) r.boom = boom; } first = !!r.error; r.ms = Date.now() - t0; push(z, r);
   }
 }
 
@@ -182,6 +184,7 @@ function print(rows) {
   // 字太淡：同一件字只印一行，取最淡的那次。不到 3 的一件一件印，3 到標準之間的只說幾件
   const dim = new Map(); for (const r of rows) for (const f of r.faint || []) { const key = r.id + "｜" + f.el, o = dim.get(key) || { con: 99, z: [] }; o.con = Math.min(o.con, f.con); o.z.push(r.size); dim.set(key, o); }
   const low = [...dim].filter(([, o]) => o.con < 3).sort((x, y) => x[1].con - y[1].con); console.log(`\n字太淡（對比不到 3）：${low.length} 件，另外 ${dim.size - low.length} 件在 3 到 4.5 之間`); for (const [t, o] of low) console.log(`   ${t} 對比 ${o.con}（${[...new Set(o.z)].join("、")}）`);
+  const redo = rows.filter(r => r.redo && !r.error); if (redo.length) console.log(`\n重開一次才畫出來：${redo.map(r => r.id + " " + r.size).join("、")}（常常是同一個畫面就要查）`);
   const lf = rows.filter(r => r.left); if (lf.length) console.log(`   還有 ${lf.reduce((n, r) => n + r.left, 0)} 段可疑的字來不及確認：${lf.map(r => r.id + " " + r.size).join("、").slice(0, 300)}`);
   const h = rows.filter(r => r.hscroll > 1); console.log(`\n橫向跑掉：${h.length} 次`); for (const r of h) console.log(`   ${r.id} ${r.size} 多 ${r.hscroll}px`);
   for (const r of rows.filter(x => x.error)) console.log(`   出錯 ${r.id} ${r.size}：${r.error}`);
@@ -189,5 +192,5 @@ function print(rows) {
   if (j.gone.length) console.log(`✓ 這幾件量不到了，修好就從 ui_reach_known.json 刪掉：\n   ${j.gone.join("\n   ")}`);
   console.log(j.fresh.length ? `\n✗ 新的 ${j.fresh.length} 件，要處理：\n   ${j.fresh.map(x => `${x.key.split("｜").slice(0, 2).join("｜")}｜${x.eg}（${x.sizes.join("、")}）`).join("\n   ")}` : "\n沒有新的問題");
 }
-module.exports = { look, keyOf, slow, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, PROBE, group, print };
+module.exports = { look, keyOf, slow, twice, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, PROBE, group, print };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

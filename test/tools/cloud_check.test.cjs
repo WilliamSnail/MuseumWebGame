@@ -25,4 +25,10 @@ assert.throws(() => plan("別的"), /其中一個/);
 { const y = fs.readFileSync(path.join(__dirname, "../../.github/workflows/browser-check.yml"), "utf8"); assert.ok(!/secrets\./.test(y) && /contents: read/.test(y), "這條流程不用金鑰"); assert.ok(!/run:.*\$\{\{\s*(inputs|matrix)/.test(y), "輸入不直接放進指令，走環境變數"); }
 { const j = R.judgeRows([{ id: "crate", size: "p360", n: 3, boom: ["TypeError: x is undefined（crate_ui.js:118）"] }], {}); assert.ok(j.fresh.length === 1 && /程式出錯/.test(j.fresh[0].key), "頁面程式出錯要算沒過（12-24：整張卡片畫壞了，按鈕還按得到，檢查說沒問題）"); }
 { const s = R.slow([{ id: "casino", ms: 9000 }, { id: "casino", ms: 8000 }, { id: "lobby", ms: 2000 }]); assert.ok(/casino 17 秒、lobby 2 秒/.test(s), s); assert.strictEqual(R.slow([{ id: "a" }]), "", "舊的資料沒有時間：不印"); }
-console.log("cloud_check ok");
+(async () => { // 一片黑的重開一次：第二次好了要留記號，兩次都黑、別的錯都照樣算沒過
+  let n = 0, kept = 0; const keep = () => { kept++; }, dark = "一個能按的東西都沒有：畫面沒有畫出來";
+  assert.deepStrictEqual(await R.twice(async () => { if (!n++) throw new Error(dark); return { n: 3 }; }, keep), { n: 3, redo: 1 }); assert.deepStrictEqual([n, kept], [2, 1]);
+  n = 0; await assert.rejects(R.twice(async () => { n++; throw new Error(dark); }, keep), /沒有畫出來/); assert.strictEqual(n, 2, "只重開一次");
+  n = 0; await assert.rejects(R.twice(async () => { n++; throw new Error("連不上"); }, keep), /連不上/); assert.strictEqual(n, 1, "別的錯不重開");
+  console.log("cloud_check ok");
+})().catch(e => { console.error(e); process.exit(1); });
