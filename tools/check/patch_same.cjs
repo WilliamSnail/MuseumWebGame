@@ -53,8 +53,9 @@ async function main() {
   const B = await U.openBrowser(true), rows = [];
   try {
     await B.send("Emulation.setDeviceMetricsOverride", { width: size[0], height: size[1], deviceScaleFactor: 1, mobile: !!size[2] });
-    await B.send("Page.navigate", { url: `${base}/?same=1#bank:${encodeURIComponent("股票")}` /* 不用「首頁」：那份示範資料沒有外匯報價、掛單 */ }); await sleep(5000); await B.evaluate(U.DISMISS); await sleep(500);
-    const ok = await B.evaluate(SETUP); if (!/^好了/.test(ok)) throw new Error(ok); console.log(ok);
+    await B.send("Page.navigate", { url: `${base}/?same=1#bank:${encodeURIComponent("股票")}` /* 不用「首頁」：那份示範資料沒有外匯報價、掛單 */ }); await sleep(3000); await B.evaluate(U.DISMISS); await sleep(500);
+    let ok = ""; for (let i = 0; i < 40 && !/^好了/.test(ok); i++) { if (i) await sleep(1500); ok = await B.evaluate(SETUP).catch(err => String(err.message || err)); } // 機器慢的時候，銀行的資料五秒還沒來（12-23）
+    if (!/^好了/.test(ok)) throw new Error(ok); console.log(ok);
     for (const t of tabs) for (const [sn, ex] of (STATES[t] || [["", {}]]).filter(s => !only || only.includes(s[0] || "平常"))) for (const k of cases) { const r = await B.evaluate(`__same.run(${JSON.stringify(t)}, ${JSON.stringify(k)}, ${JSON.stringify(ex)}, ${a.includes("--every")})`); rows.push({ tab: t, state: sn, kase: k, ...r }); console.log(`${r.out.length ? "✗" : "✓"} ${t}${sn ? "（" + sn + "）" : ""}・${k}：按了 ${r.n} 顆${r.kept.full ? "，整頁換" : `，留 ${r.kept.kept} 塊、換 ${r.kept.swapped} 塊`}${r.out.length ? `，${r.out.length} 個不壹樣` : ""}`); for (const o of r.out.slice(0, 3)) console.log(`    ${o.what}${o.btn ? `「${o.btn}」` : ""}\n      整頁重做：${o.full}\n      只換有變：${o.patch}`); }
   } finally { B.close(); if (srv) srv.proc.kill(); }
   if (val("--json", null)) fs.writeFileSync(val("--json"), JSON.stringify(rows));
