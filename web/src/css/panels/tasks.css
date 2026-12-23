@@ -194,4 +194,5 @@ b.gv-tap, small.gv-tap { position: relative; padding: 13px 8px; margin: -13px -8
 b.gv-tap:hover, small.gv-tap:hover, b.gv-tap:focus-visible, small.gv-tap:focus-visible { text-decoration-style: solid; }
 .tkc-av.gv-tap:hover, .tkc-av.gv-tap:focus-visible { outline: 2px solid #E7C06A; outline-offset: 2px; }
 .mini-card.gv-open { width: min(420px, 94vw); }
+.rtk-g b.gv-tap { padding-inline: 0 16px; margin-inline: 0 -16px; } /* 任務條左邊會切掉，只往右邊撐 */
 .tkc-ghead b.gv-tap { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; margin: -8px 0; padding: 0; }
