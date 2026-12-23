@@ -71,7 +71,7 @@ export function crateSettle(P, sc, r, o) {
   // 做過的事：東西變成什麼樣子，隔天的場景看得到；八週後忘掉
   const marks = pyPart(c, "marks", {}); (r.marks || []).forEach(m => { const [k, v] = String(m).split("="); if (k && v) marks[k] = { v, d: day }; }); Object.keys(marks).forEach(k => { if (!pyBox(marks[k]) || daysBetween(marks[k].d, day) > PY_MARK_DAYS) delete marks[k]; });
   const pay = payDay(c, day); if (win) payChest(P, out, r, day); // 寶箱：好的一天算一次，牠安靜了才帶得走
-  if (!win) { if (!free && r.over && r.over !== "left" && r.over !== "gone") { const k = pyPart(P, "caps", {}); k.lost = k.lost || day; } return out; } // 第一次沒過：深刻反省帽（shared/social/caps.js）。自己先上去的不算
+  if (!win) { if (!free && r.over && !["left", "gone", "room"].includes(r.over)) { const k = pyPart(P, "caps", {}); k.lost = k.lost || day; } return out; } // 第一次沒過：深刻反省帽（shared/social/caps.js）。自己先上去的、走到試煉房間的（room）不算
   if (r.nap > 0) out.nap = Math.floor(+r.nap);
   const scenes = pyPart(c, "scenes", {}), rec = pyBox(scenes[sc.id]) ? scenes[sc.id] : (scenes[sc.id] = { n: 0, d: day, how: r.how || "" }); out.first = rec.n === 0; rec.n++;
   // 圖鑑：這場安靜下來的每一隻；守門第一次掉東西
