@@ -182,6 +182,10 @@ function T9() {
   const bad = R.checkFont(added, k => src[k]);
   assert.strictEqual(bad.length, 1, bad.join("｜")); assert.ok(bad[0].startsWith("web/src/css/a.css:1"));
 }
+{ // 19. 開無頭瀏覽器只用同一份（12-23）
+  const src = { "tools/dev/a.cjs": "spawn(exe, [`--remote-debugging-port=${p}`])", "tools/dev/b.cjs": "const { openBrowser } = require('../check/ui_check.cjs')", "tools/check/ui_check.cjs": "--remote-debugging-port", "web/src/a.js": "remote-debugging-port" };
+  assert.deepStrictEqual(R.checkBrowser(Object.keys(src), k => src[k]).map(b => b.split("：")[0]), ["tools/dev/a.cjs"]);
+}
 { // 17. 新加的捲動框要擋住外層、背景重畫不直接 rerender（12-23）
   const src = { "web/src/css/a.css": [".a { overflow-y: auto; }", ".b { overflow-y: auto; overscroll-behavior: contain; }", ".c { overflow: auto; } /* 捲動略過 */", ".d { overflow: hidden; }"].join("\n"),
     "web/src/x.js": ["load().then(() => { rerender(); });", "setInterval(() => rerender(), 1000);", "load().then(() => refreshQuiet());", "btn.onclick = () => rerender();", "send().then(() => rerender()); // 重畫略過：玩家自己按的"].join("\n") };
