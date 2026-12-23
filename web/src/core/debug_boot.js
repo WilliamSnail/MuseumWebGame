@@ -125,10 +125,10 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
       P.failed = {}; delete P.badges.failed;
       P.unlocked.帽子 = P.unlocked.帽子.filter(h => !capItems().some(c => c.opt === h)); // 上面那輪把全部帽子打開了：這裡要從沒拿到開始
       limitedBox(P).stock = {};
-      if (arg === "capsall") { capItems().forEach((c, i) => { grantLimited(P, c.id, day); if (i % 2 === 0) limitedBox(P).stock[c.opt] = 1; }); P.caps = { early: [ago(1)], talk: ["a", "b"], hold: { flashcar: ago(2), islandforge: ago(1) }, base: { "cap-really": 0, "cap-fish": 3 }, lost: null }; }
-      else { P.cellar.how = { a: { talk: day }, b: { talk: day } }; P.caps = { early: [ago(3), ago(1)], hold: { flashcar: ago(2), islandforge: ago(1) }, lost: null }; }
+      if (arg === "capsall") { capItems().forEach((c, i) => { grantLimited(P, c.id, day); if (i % 2 === 0) limitedBox(P).stock[c.opt] = 1; }); P.caps = { talk: ["a", "b"], rest: 1, sea: 2, loss: 1, odd: 0, bad: 0, sold: 0, hold: { flashcar: ago(2), islandforge: ago(1) }, base: {} }; }
+      else { P.cellar.how = { a: { talk: day }, b: { talk: day } }; P.caps = { talk: [], rest: 2, sea: 1, loss: 0, odd: screen === "capcard" ? 1 : 0, bad: 0, sold: 0, hold: { flashcar: ago(2), islandforge: ago(1) }, base: {} }; }
       go("lobby", {}, { action: false });
-      setTimeout(() => { if (screen === "capcard") ADDONS.capsTick({ meals: 5, stocks: { greeneye: 1 } }); else PANELS.pass({ tab: "deco" }); if (screen !== "capcard") setTimeout(() => { const e = document.querySelector(".cap-i"); if (e) e.closest(".sp-sec").scrollIntoView({ block: "start" }); }, 900); }, 300);
+      setTimeout(() => { if (screen === "capcard") ADDONS.capsTick({ stocks: { greeneye: 1 } }); else PANELS.pass({ tab: "deco" }); if (screen !== "capcard") setTimeout(() => { const e = document.querySelector(".cap-i"); if (e) e.closest(".sp-sec").scrollIntoView({ block: "start" }); }, 900); }, 300);
       return;
     }
     if (screen === "signin" || screen === "calendar" || screen === "shop" || screen === "casino" || screen === "pass" || screen === "today") { go("lobby", {}, { action: false }); setTimeout(() => PANELS[screen] && PANELS[screen](screen === "casino" && arg && arg !== "lowsan" ? { tab: CAS_ALIAS[arg] || arg } : undefined), 300); return; } // #casino:餐車 → 賭場開在那一頁（casTabOf 認得的名字：table、diner…）
