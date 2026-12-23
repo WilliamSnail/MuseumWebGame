@@ -16,6 +16,8 @@ export const CAS_STOCK_LEV = {
   lateAdj: "「{name}」除權息的消息晚到，{side}單的進場價和股數照除權息補調了。",
   lateBack: "「{name}」除權息的消息晚到，已經平掉的{side}單重算後補給你 {n}。",
   lateTake: "「{name}」除權息的消息晚到，已經平掉的{side}單重算後收回 {n}。",
+  capBack: "除權息的消息晚到，那天的淨賺上限重算，之後平掉的「{name}」補給你 {n}。",
+  capTake: "除權息的消息晚到，那天的淨賺上限重算，之後平掉的「{name}」收回 {n}。",
   gapLoan: "「{name}」跳空賠超過保證金 {n}，記成壹筆借款，{due} 前要還 {owe}。",
   opens: "今天的開倉次數用完了（壹天最多 {n} 筆），明天再開。",
   cool: "這壹檔剛平倉，要再等 {n} 分鐘才能再開。",

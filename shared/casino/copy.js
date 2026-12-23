@@ -514,7 +514,7 @@ export function casCopySettle(fw, uid, lw, house, day, nick) {
   const red = cyRedeemPay(fw, F, lw, house); // 部分贖回：這週的抽成先結完才付
   lines.push(...red.lines); if (red.fee > 0) got.push(casFill(CAS_COPY.redeemFeeGot, { nick: String(nick || "館友"), fee: casNum(red.fee) }));
   let back = 0;
-  if (F.end && cyEmpty(F) && F.owe <= 0) { back = F.chips; fw.chips += back; casLevKeptMove(F, fw, `c:${uid}:${day}`); delete C.f[uid]; lines.push(casFill(CAS_COPY.done, { nick: F.nick, n: casNum(back) })); }
+  if (F.end && cyEmpty(F) && F.owe <= 0) { back = F.chips; fw.chips += back; casLevKeptMove(F, fw, `c:${uid}:${day}`); cyMoveLoans(fw, F); delete C.f[uid]; lines.push(casFill(CAS_COPY.done, { nick: F.nick, n: casNum(back) })); }
   lines.forEach(t => cyTell(fw, t)); if (lw) got.forEach(t => cyTell(lw, t));
   return { ok: true, fee: paid + red.fee, owe: F.owe, back, redeemed: red.got, lines, got };
 }
