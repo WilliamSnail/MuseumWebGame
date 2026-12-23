@@ -66,13 +66,13 @@ SCREENS.pillow = (root, params = {}) => {
     act.replaceChildren(
       h("div", { class: "poss" }, h("span", { class: "poss-l" }, "抱枕的可能性"), h("b", { class: "poss-n" }, num(pillowPossibilities(P))),
         h("div", { class: "poss-f" }, `${PILLOW_TOTAL} 種抱枕 × 你收藏的 ${n} 隻`)),
-      h("div", { class: "ws-make" }, btn(isFree(P) ? "做！" : costText("做", NUM.costPillow), () => make(), "primary big"), isFree(P) ? null : inspHave(NUM.costPillow), !can.ok ? h("p", { class: "warn-line" }, can.reason) : null),
       hugHint(have, hugged, key),
       (() => { // 還有幾個抱枕今天還沒抱（不算展台上這個）
         const left = Object.keys(P.pillows).filter(k => k !== key && !huggedToday(k)).length;
         return left ? h("p", { class: "sub hug-more" }, `還有 ${left} 個抱枕今天還沒抱：在下面「抱枕」頁點壹個就能抱。`) : null;
       })(),
-      quirkHereBox("hug")); // 治法是「抱壹次抱枕」的怪癖（11-09，決定 0027；原本是連續 3 天抱抱枕）
+      quirkHereBox("hug"), // 治法是「抱壹次抱枕」的怪癖（11-09，決定 0027；原本是連續 3 天抱抱枕）
+      h("div", { class: "ws-make" }, btn(isFree(P) ? "做！" : costText("做", NUM.costPillow), () => make(), "primary big"), isFree(P) ? null : inspHave(NUM.costPillow), !can.ok ? h("p", { class: "warn-line" }, can.reason) : null)); // 「做」最大、放最後（美術準則 12-24：分大中小）
   };
   const drawRows = () => {
     rows.replaceChildren(...PILLOW_PARTS.map(part => h("div", { class: "pl-row" },

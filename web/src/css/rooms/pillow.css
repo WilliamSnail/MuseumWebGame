@@ -7,7 +7,7 @@
 .screen.pillow-onescreen > .onescreen-main.pl-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 35%); gap: 16px; align-items: stretch; }
 
 /* 展示框：木框、酒紅絨布、從上面打下來的燈 */
-.pillow-onescreen .pl-show { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 0; padding: 4px 10px 10px; border: 22px solid transparent; border-image: url(/cellar_fight/ui-panel.webp) 64 fill / 22px stretch; background: radial-gradient(56% 60% at 50% 40%, #ffe2a37a, #ffdc9a1f 58%, #0000 76%), linear-gradient(#0000 62%, #0008), url(/kit/wine.webp) center / 420px; background-clip: padding-box; box-shadow: 0 14px 30px #00000073; }
+.pillow-onescreen .pl-show { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 0; padding: 4px 10px 10px; border: 22px solid transparent; border-image: url(/cellar_fight/ui-panel.webp) 64 / 22px stretch; background: radial-gradient(56% 60% at 50% 40%, #ffe2a37a, #ffdc9a1f 58%, #0000 76%), linear-gradient(#0000 62%, #0008), url(/kit/wine.webp) center / 420px; background-clip: padding-box; box-shadow: 0 14px 30px #00000073; }
 .pillow-onescreen .pl-stage { flex: 1 1 0; width: 100%; min-height: 0; padding: 0; }
 .pillow-onescreen .pl-stage::before, .pillow-onescreen .pl-shadow { display: none; }
 .pillow-onescreen .pillow-art { width: 100%; height: 100%; max-width: none; filter: drop-shadow(0 12px 10px #0008); }
@@ -16,22 +16,22 @@
 .pillow-onescreen .pl-tag .placard > * { margin: 0; }
 
 /* 右邊：選項和做 */
-.pillow-onescreen .pl-info { display: flex; flex-direction: column; justify-content: center; gap: 12px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-.pillow-onescreen .pl-rows { flex: none; margin: 0; gap: 12px; padding: 14px 16px; border-radius: 8px; background: #140a0c8c; border: 1px solid #d6b25e59; }
-.pillow-onescreen .pl-row { gap: 6px 10px; flex-wrap: nowrap; }
-.pillow-onescreen .pl-row-l { flex: none; width: 2.4em; color: var(--paper-gold, #F3DFA6); font-size: var(--type-body); }
-.pillow-onescreen .pl-row .seg { flex-wrap: wrap; gap: 6px; }
-.pillow-onescreen .pl-row .seg-btn, .pillow-onescreen .pl-row .btn { min-height: 42px; padding: 0 13px; font-size: var(--type-body); white-space: nowrap; }
-.pillow-onescreen .pl-row { flex-wrap: wrap; }
+.pillow-onescreen .pl-info { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.pillow-onescreen .pl-rows { flex: 1 0 auto; justify-content: space-evenly; margin: 0; gap: 12px; padding: 14px 16px; border-radius: 8px; background: #140a0c8c; border: 1px solid #d6b25e59; }
+.pillow-onescreen .pl-row { display: grid; grid-template-columns: 2.4em repeat(4, minmax(0, 1fr)); align-items: stretch; gap: 6px; } /* 四格壹樣寬：同壹級的鈕壹樣大 */
+.pillow-onescreen .pl-row-l { align-self: center; width: auto; color: var(--paper-gold, #F3DFA6); font-size: var(--type-body); }
+.pillow-onescreen .pl-row .seg { display: contents; }
+.pillow-onescreen .pl-row .seg-btn, .pillow-onescreen .pl-row .btn { min-width: 0; min-height: 46px; margin: 0; padding: 0 4px; letter-spacing: .02em; font-size: var(--type-body); white-space: nowrap; }
 .pillow-onescreen .pl-act { display: flex; flex-direction: column; gap: 10px; }
-.pillow-onescreen .poss { margin: 0; }
-.pillow-onescreen .ws-make { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; } .pillow-onescreen .ws-make > * { margin: 0; } .pillow-onescreen .ws-make .btn { flex: 1 1 180px; }
+.pillow-onescreen .poss { gap: 0 8px; margin: 0; } .pillow-onescreen .poss > * { width: auto; } .pillow-onescreen .poss-n { font-size: var(--type-head); } /* 參考用的：壹條小字就好 */
+.pillow-onescreen .ws-make { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 0; text-align: center; } .pillow-onescreen .ws-make .insp-have { order: -1; } .pillow-onescreen .ws-make > * { margin: 0; } .pillow-onescreen .ws-make .btn { flex: none; min-height: 58px; white-space: nowrap; font-size: var(--type-head); }
 .pillow-onescreen .hug-hint, .pillow-onescreen .hug-more { margin: 0; font-size: var(--type-body); }
 
 /* 矮的電腦視窗：先收可能性和留白，「做」壹定看得到 */
-@media (min-width: 761px) and (min-height: 501px) and (max-height: 760px) {
+@media (min-width: 761px) and (min-height: 501px) and (max-height: 800px) {
   .pillow-onescreen .pl-show { padding: 0 8px 4px; border-width: 14px; border-image-width: 16px; } .pillow-onescreen .pl-info { gap: 8px; }
-  .pillow-onescreen .pl-rows { gap: 6px; padding: 8px 12px; } .pillow-onescreen .pl-row .seg-btn, .pillow-onescreen .pl-row .btn { min-height: 36px; padding: 0 10px; }
+  .pillow-onescreen .pl-rows { gap: 6px; padding: 8px 12px; } .pillow-onescreen .pl-row .seg-btn, .pillow-onescreen .pl-row .btn { min-height: 38px; }
+  .pillow-onescreen .ws-make .btn { min-height: 48px; }
   .pillow-onescreen .pl-info .poss, .pillow-onescreen .hug-more, .pillow-onescreen .hug-hint:not(.ready, .done) { display: none; }
 }
 
@@ -39,11 +39,15 @@
   .screen.pillow-onescreen > .onescreen-main.pl-main { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
   .pillow-onescreen .pl-show { flex: 1 1 0; min-height: 168px; padding: 0 4px 4px; border-width: 12px; border-image-width: 14px; }
   .pillow-onescreen .pl-info { flex: none; justify-content: flex-start; gap: 6px; overflow: visible; }
-  .pillow-onescreen .pl-rows { gap: 5px; padding: 6px 8px; }
-  .pillow-onescreen .pl-row { flex-wrap: nowrap; gap: 6px; } .pillow-onescreen .pl-row .seg { flex-wrap: nowrap; gap: 4px; min-width: 0; }
-  .pillow-onescreen .pl-row .seg-btn, .pillow-onescreen .pl-row .btn { flex: none; min-height: 40px; padding: 0 8px; font-size: var(--type-small); letter-spacing: 0; } .pillow-onescreen .pl-row .btn .ic { display: none; }
+  .pillow-onescreen .pl-rows { flex: none; gap: 5px; padding: 6px 8px; } .pillow-onescreen .ws-make .btn { min-height: 48px; }
+  .pillow-onescreen .pl-row { gap: 4px; }
+  .pillow-onescreen .pl-row .seg-btn, .pillow-onescreen .pl-row .btn { min-height: 40px; padding: 0 2px; font-size: var(--type-small); letter-spacing: 0; } .pillow-onescreen .pl-row .btn .ic { display: none; }
   .pillow-onescreen .pl-tag .placard { padding: 1px 10px 2px; font-size: var(--type-small); line-height: 1.45; } .pillow-onescreen .pl-tag .pl-title { font-size: var(--type-body); }
-  .pillow-onescreen .pl-info .poss, .pillow-onescreen .hug-more, .pillow-onescreen .hug-hint:not(.ready, .done) { display: none; }
+  .pillow-onescreen .pl-info .poss, .pillow-onescreen .hug-more, .pillow-onescreen .hug-hint:not(.ready, .done), .pillow-onescreen .ws-make .insp-have { display: none; } /* 靈感最上面那排就有 */
+}
+@media (max-width: 760px) and (min-height: 501px) and (max-height: 700px) {
+  .pillow-onescreen .pl-show { min-height: 140px; border-width: 9px; border-image-width: 11px; } .pillow-onescreen .pl-tag .placard > :nth-child(3) { display: none; }
+  .pillow-onescreen .pl-rows { gap: 4px; padding: 4px 8px; } .pillow-onescreen .pl-row .seg-btn, .pillow-onescreen .pl-row .btn { min-height: 36px; } .pillow-onescreen .ws-make .btn { min-height: 44px; }
 }
 
 /* 手機橫拿：左抱枕、右選項和做，說明都讓開 */
@@ -52,7 +56,7 @@
   .pillow-onescreen .pl-show { padding: 0 4px 2px; border-width: 10px; border-image-width: 12px; }
   .pillow-onescreen .pl-tag .placard { padding: 0 8px; font-size: var(--type-small); }
   .pillow-onescreen .pl-info { gap: 4px; } .pillow-onescreen .pl-info :is(.poss, .hug-more, .hug-hint) { display: none; }
-  .pillow-onescreen .pl-rows { gap: 2px; padding: 3px 8px; } .pillow-onescreen .pl-row { flex-wrap: nowrap; }
+  .pillow-onescreen .pl-rows { gap: 2px; padding: 3px 8px; }
   .pillow-onescreen .pl-row-l { font-size: var(--type-small); } .pillow-onescreen .pl-row .seg-btn, .pillow-onescreen .pl-row .btn { min-height: 28px; padding: 0 6px; font-size: var(--type-small); }
   .pillow-onescreen .ws-make .btn { min-height: 38px; }
   .screen.pillow-onescreen > .room-head { display: flex; flex-wrap: nowrap; align-items: center; margin: 0 0 4px; gap: 8px; }
