@@ -8,7 +8,7 @@ import { casCount } from "../casino/book.js";
 import { casFill, casNum } from "../casino/core.js";
 import { FX_IDS, fxPair } from "./fx.js";
 import { fxqAdd, fxqLegs, fxqNext, fxqNextAll, fxqTwd } from "./fx_queue.js";
-import { casLevFix, casLevLevel, casLevProfitCap, casLevSizeOf, lqCrGain, lqGapLoan, lqNetOf } from "./lev.js";
+import { casLevFix, casLevLevel, casLevNote, casLevProfitCap, casLevSizeOf, lqCrGain, lqGapLoan, lqNetOf } from "./lev.js";
 import { casTradeLog } from "./trade_log.js";
 import { fxaMajor } from "./fxa_wallet.js";
 import { CAS_FXM } from "./fxm_text.js";
@@ -64,12 +64,15 @@ export function fxmSettle(w, house, p, nx, why, day, t) {
   const F = casFxmFix(w), D = house && house._fx, P = fxPair(p.id), Q = P.quote, T = CAS_FXM, r = fxmAtMinute(D, nx.day, nx.idx, house).r;
   F.pos = F.pos.filter(x => x !== p);
   const S = casLevFix(w, day), raw = fxmPnl(p, nx.px), rate = r[Q] || 0;
-  let eff = raw, clipped = 0;
+  let eff = raw, clipped = 0, keep = null; // keep：除權息晚到時重算淨賺上限要的（casLevNote）
   if (raw > 0) { // 壹天淨賺上限（照台幣算，跟信用有關）：多的不給
-    const twd = fxmValue(Q, raw, r), room = Math.max(0, casLevProfitCap(casLevLevel(w)) - lqNetOf(S, nx.day).n);
+    const twd = fxmValue(Q, raw, r), cap = casLevProfitCap(casLevLevel(w)), before = lqNetOf(S, nx.day).n, room = Math.max(0, cap - before);
+    keep = { raw: Math.round(raw / fxmScale(Q) * rate), cap, before };
     if (twd > room) { eff = twd > 0 ? Math.floor(raw * room / twd) : 0; clipped = twd - room; }
   }
-  lqNetOf(S, nx.day).n += Math.round(eff / fxmScale(Q) * rate);
+  const added = Math.round(eff / fxmScale(Q) * rate);
+  lqNetOf(S, nx.day).n += added;
+  if (keep) casLevNote(S, nx.day, { id: p.id, side: p.side, raw: keep.raw, paid: added, before: keep.before, cap: keep.cap, src: null });
   if (eff > 0) fxmWin(w, house, Q, eff);
   else if (eff < 0) {
     const lost = fxmLose(w, house, Q, -eff, r);

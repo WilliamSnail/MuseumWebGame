@@ -150,5 +150,176 @@ T("亂數 300 組：晚到和準時最後一樣", G => {
   }
 });
 
+// ---------- 第二輪審查（12-23） ----------
+const D3 = "2026-11-19";
+const shut = px => ({ now: () => ({ px, idx: -1, open: false }), path: () => [], close: () => null });
+T("除權日換日就被過夜費強平的單，分割晚到：平倉價也要除", G => {
+  for (const side of ["long", "short"]) {
+    const run = late => {
+      const s = start(G, 1e9), e = ev("split", D1, 2);
+      const o = G.casLevOpen(s.w, s.h, { id: ID, side, lev: 5, qty: 100000, hold: true }, D0, later(D0), src(1000)); assert.ok(o.ok, o.reason);
+      const chips = s.w.chips; s.w.chips = 0; // 籌碼花光：過夜費從保證金扣
+      const liq = G.casLevLiqPx(o.pos), px = Math.round((side === "long" ? liq + 0.01 : liq - 0.01) * 100) / 100;
+      G.casLevSweep(s.w, s.h, D0, at(D0, 13), { now: () => ({ px, idx: 1, open: false }), path: (i, d, f) => (d === D0 && f < 1 ? [px] : []), close: () => null });
+      if (!late) G.casStockSetDiv(s.h, e);
+      G.casLevSweep(s.w, s.h, D1, at(D1, 7), shut(px));
+      if (late) { G.casStockSetDiv(s.h, e); G.casLevSweep(s.w, s.h, D1, at(D1, 12), shut(px / 2)); }
+      return money(s.w) - chips;
+    };
+    assert.ok(Math.abs(run(true) - run(false)) <= 2, `${side} 晚到 ${run(true)}，準時 ${run(false)}`);
+  }
+});
+T("除權日整天沒價、隔天分割才到：現價一起換", G => {
+  const run = late => {
+    const s = start(G), e = ev("split", D1, 2); op(G, s, "short", 100);
+    if (!late) G.casStockSetDiv(s.h, e);
+    G.casLevSweep(s.w, s.h, D2, at(D2, 7), shut(1000));
+    if (late) { G.casStockSetDiv(s.h, e); G.casLevSweep(s.w, s.h, D2, at(D2, 8), shut(1000)); }
+    const p = Object.assign({}, s.w.lev.pos[0]);
+    G.casLevSweep(s.w, s.h, D3, at(D3, 7), shut(1000));
+    return [p.entry, p.px, p.qty, money(s.w)];
+  };
+  assert.deepStrictEqual(run(true), run(false));
+});
+for (const [side, px] of [["long", 1000], ["short", 980]]) T(`同一天後面平掉的館內股也吃淨賺上限（${side}）`, G => same(G, ev("div", D1, 20), s => {
+  cl(G, s, op(G, s, side, 500000), px);
+  const q = G.casLevOpen(s.w, s.h, { id: "food", side: "long", lev: 2, qty: 100000 }, D1, later(D1), src(1000)); assert.ok(q.ok, q.reason);
+  cl(G, s, q.pos.no, 1150);
+}));
+T("滿了的時候，美金單照籌碼算大小，不會先被台股小單擠掉", G => {
+  const s = start(G), usd = { no: 1, id: "greeneye", mk: "us", cur: "USD", fx: 32, h: true, qty: 10000, entry: 100, day: D0, end: D1 };
+  const tw = i => ({ no: i + 2, id: ID, mk: "tw", h: true, qty: 1100, entry: 1000, day: D0, end: D1 });
+  G.casLevFix(s.w, D0); s.w.lev.xl = [usd].concat(Array.from({ length: 199 }, (_, i) => tw(i)));
+  const sub = { lev: { xl: [tw(500)] } }; G.casLevKeptMove(sub, s.w, "c");
+  assert.strictEqual(s.w.lev.xl.length, 200); assert.ok(s.w.lev.xl.some(r => r.cur === "USD"), "美金單（3,200 萬籌碼）不該被 110 萬的台股單擠掉");
+});
+const SP = ev("split", D1, 1.25).ev[0], DV = ev("div", D2, 29).ev[0];
+T("兩個消息倒著到（分割、之後的股利）：跟照順序一樣", G => {
+  for (const closeIt of [true, false]) for (const side of ["long", "short"]) {
+    const run = order => {
+      const s = start(G), all = []; const put = e => { all.push(e); G.casStockSetDiv(s.h, { ev: all.slice() }); };
+      if (!order) { put(SP); put(DV); }
+      const no = op(G, s, side, 500000);
+      G.casLevSweep(s.w, s.h, D1, at(D1, 10), src(800)); G.casLevSweep(s.w, s.h, D2, at(D2, 10), src(775));
+      if (closeIt) cl(G, s, no, 775, D2);
+      if (order) for (const e of order) { put(e); G.casLevSweep(s.w, s.h, D2, at(D2, 12), src(775)); }
+      const p = s.w.lev.pos[0];
+      return money(s.w) + (p ? G.casLevPnl(p, 775) : 0);
+    };
+    const want = run(null);
+    for (const [name, order] of [["股利先到", [DV, SP]], ["分割先到", [SP, DV]]]) assert.ok(Math.abs(run(order) - want) <= 2, `${closeIt ? "已平" : "未平"} ${side} ${name} 差 ${run(order) - want}`);
+  }
+});
+// 走完整的跟單：開始、跟著開、平掉、停止、結清
+T("停止跟單、小錢包結清以後消息才到，跟準時一樣", G => {
+  G.NUM.casino.copy.feePct = 0; // 停止跟單時抽成已經付了，晚到的重算不回頭改抽成（日誌的「還沒做」）
+  G.NUM.casino.fxa.on = false;
+  const run = late => {
+    const s = start(G), e = ev("div", D1, 20);
+    const mk = () => { const w = G.casWalletFix(G.casWalletNew(), D0); w.chips = 1e8; w.bond = Object.assign(w.bond || {}, { born: "2026-11-01" }); return w; };
+    const lead = mk(), fol = mk(), px = { [ID]: 1000 }, sr = { now: id => ({ px: px[id], idx: 0, open: true, lag: null, stale: false }), path: () => [], close: () => null };
+    s.h.stk.px[ID] = 1000;
+    if (!late) G.casStockSetDiv(s.h, e);
+    assert.ok(G.casCopyLeadPut(lead, 2000000, D0, s.h).ok); assert.ok(G.casCopyLeadSet(lead, true, s.h, D0).ok);
+    assert.ok(G.casCopyFollow(fol, "L1", G.casCopySnap(lead, s.h, "帶單者", D0), { amt: 1000000 }, D0).ok);
+    const o = G.casLevOpen(lead.cp.lead, s.h, { id: ID, side: "short", lev: 2, margin: 500000, hold: true }, D0, later(D0), sr); assert.ok(o.ok, o.reason);
+    const F = fol.cp.f.L1; G.casCopySync(F, G.casCopySnap(lead, s.h, "帶單者", D0), s.h, D0, null, sr, fol); assert.strictEqual(F.lev.pos.length, 1);
+    px[ID] = 980; s.h.stk.px[ID] = 980; s.h.stk.day = D1;
+    assert.ok(G.casCopyStop(fol, "L1").ok);
+    for (let i = 0; i < 3 && fol.cp.f.L1; i++) { G.casCopySync(fol.cp.f.L1, G.casCopySnap(lead, s.h, "帶單者", D1), s.h, D1, null, sr, fol); G.casCopySettle(fol, "L1", lead, s.h, D1, "跟單者"); }
+    assert.ok(!fol.cp.f.L1, "小錢包要結清");
+    if (late) G.casStockSetDiv(s.h, e);
+    G.casLevSweep(fol, s.h, D1, at(D1, 15), sr);
+    return money(fol);
+  };
+  assert.strictEqual(run(true), run(false));
+});
+
+// 混著來的亂數：台股留倉和當沖、館內股同一天平，上限很低，分割和股利分兩次、順序打亂地到
+T("亂數 300 組（混市場、兩個事件）：晚到和準時最後一樣", G => {
+  G.NUM.casino.stockLev.profitCap = 20000;
+  const sp = ev("split", D1, 1.25).ev[0];
+  for (let seed = 1; seed <= 300; seed++) {
+    let x = seed * 2654435761 % 4294967296; const rnd = n => { x = (x * 1664525 + 1013904223) % 4294967296; return Math.floor(x / 4294967296 * n); };
+    const events = [sp, ev("div", rnd(2) ? D2 : D1, 10 + rnd(30)).ev[0]];
+    const plan = [], open = []; let n = 0;
+    for (const day of [D0, D1, D2]) for (let i = 0; i < 3 + rnd(4); i++) {
+      if (open.length && rnd(2)) { const k = open.splice(rnd(open.length), 1)[0]; plan.push({ close: k.k, day, px: k.inn ? 1000 + (rnd(9) - 4) * 30 : (day === D0 ? 1000 : 800) + (rnd(9) - 4) * 10 }); continue; }
+      const inn = rnd(3) === 0, k = { k: n++, inn };
+      plan.push({ open: k.k, day, inn, px: inn || day === D0 ? 1000 : 800, side: rnd(2) ? "long" : "short", qty: 100 + rnd(20) * 100, hold: !inn && rnd(3) > 0 });
+      if (inn || !plan[plan.length - 1].hold) plan.push({ close: k.k, day, px: inn ? 1000 + (rnd(9) - 4) * 30 : (day === D0 ? 1000 : 800) + (rnd(9) - 4) * 10 }); else open.push(k);
+    }
+    const first = rnd(2), when = [rnd(plan.length + 1), rnd(plan.length + 1)].sort((a, b) => a - b), arr = [events[first], events[1 - first]];
+    // 開平一筆時順便掃到的其他部位，要拿到那一檔自己的價
+    const mk = (day, id, px) => ({ now: x => ({ px: x === id ? px : x === ID && day !== D0 ? 800 : 1000, idx: 0, open: true, lag: null, stale: false }), path: () => [], close: () => null });
+    const run = late => {
+      const s = start(G), no = {}, have = [], put = e => { have.push(e); G.casStockSetDiv(s.h, { ev: have.slice() }); };
+      if (!late) events.forEach(put);
+      plan.forEach((p, i) => {
+        if (late) when.forEach((w, j) => { if (w === i) put(arr[j]); });
+        if (p.open != null) { const r = G.casLevOpen(s.w, s.h, { id: p.inn ? "food" : ID, side: p.side, lev: 2, qty: p.qty, hold: p.hold }, p.day, later(p.day), mk(p.day, p.inn ? "food" : ID, p.px)); assert.ok(r.ok, r.reason); no[p.open] = r.pos.no; }
+        else { const q = s.w.lev.pos.find(v => v.no === no[p.close]), c = G.casLevClose(s.w, s.h, no[p.close], p.day, later(p.day), mk(p.day, q && q.id, p.px)); assert.ok(c.ok, c.reason); }
+      });
+      if (late) when.forEach((w, j) => { if (w === plan.length) put(arr[j]); });
+      G.casLevSweep(s.w, s.h, D2, at(D2, 14), src(800));
+      for (const q of s.w.lev.pos.slice()) cl(G, s, q.no, 800, D2);
+      return money(s.w);
+    };
+    const a = run(false), b = run(true);
+    assert.ok(Math.abs(a - b) <= 4, `種子 ${seed}：差 ${b - a}，事件 ${arr.map(e => e.kind + e.ex.slice(8))} 第 ${when} 步才到\n${JSON.stringify(plan)}`);
+  }
+});
+
+// ---------- 外匯保證金、基金做高和放空、集團股、美股也吃同一個淨賺上限 ----------
+const F0 = "2026-12-03", F1 = "2026-12-04"; // 週四、週五
+T("同一天後面平掉的外匯保證金單：淨賺上限照順序重算", G => {
+  G.NUM.casino.stockLev.profitCap = 20000;
+  const at6 = m => Date.UTC(2026, 11, 4, -2, m), Q = { USDTWD: 33, USDJPY: 160, EURUSD: 1.08 };
+  const run = late => {
+    const s = start(G), e = ev("div", F1, 20), w = s.w;
+    if (!late) G.casStockSetDiv(s.h, e);
+    const no = op(G, s, "long", 100000, F0);
+    let doc = null, last = -1;
+    const tick = (to, q) => { for (let i = last + 1; i <= to; i++) { doc = G.fxDocTick(doc, G.fxFromQuotes(q), at6(i)); last = i; } G.casFxApply(s.h, doc); };
+    cl(G, s, no, 1000, F1);
+    tick(2, Q); assert.ok(G.casFxmXfer(w, s.h, { dir: "in", cur: "TWD", amt: 5000000 }, F1, at6(2)).ok);
+    let r = G.casFxmOpen(w, s.h, { id: "fx_usdjpy", side: "long", lev: 10, margin: 1000000 }, F1, at6(2)); assert.ok(r.ok, r.reason);
+    tick(3, Q); G.casFxmSweep(w, s.h, F1, at6(3));
+    const up = Object.assign({}, Q, { USDJPY: 162 }); tick(8, up);
+    r = G.casFxmClose(w, s.h, w.fxm.pos[0].no, F1, at6(8)); assert.ok(r.ok, r.reason); tick(9, up); G.casFxmSweep(w, s.h, F1, at6(9));
+    assert.strictEqual(w.fxm.pos.length, 0);
+    if (late) { G.casStockSetDiv(s.h, e); G.casLevSweep(w, s.h, F1, at(F1, 15), src(1000)); }
+    return { net: G.lqNetOf(w.lev, F1).n, kept: (w.lev.xl || []).some(x => x.k === "o") };
+  };
+  const a = run(false), b = run(true);
+  assert.ok(b.kept, "外匯那筆要記下來"); assert.ok(Math.abs(a.net - b.net) <= 2, "當天淨賺 晚到 " + b.net + " 準時 " + a.net);
+});
+for (const id of ["cafe", "greeneye"]) T("同一天混著平：" + id + " 也吃淨賺上限", G => {
+  G.NUM.casino.stockLev.profitCap = 20000;
+  G.NUM.casino.fxa.on = false;
+  const other = id === "cafe" ? "food" : id;
+  same(G, ev("div", D1, 20), s => {
+    s.h.stk.px[other] = 1000;
+    cl(G, s, op(G, s, "short", 100000), 980);
+    const q = G.casLevOpen(s.w, s.h, { id: other, side: "long", lev: 2, qty: 1000 }, D1, later(D1), src(1000)); assert.ok(q.ok, q.reason);
+    cl(G, s, q.pos.no, 1150);
+  });
+});
+T("籌碼很少、過夜費強平，兩個事件分兩次到", G => {
+  const all = [ev("split", D1, 1.25).ev[0], ev("div", D2, 29).ev[0]];
+  for (const side of ["long", "short"]) for (const chips of [210000, 300000]) {
+    const run = late => {
+      const s = start(G, chips), have = [], put = e => { have.push(e); G.casStockSetDiv(s.h, { ev: have.slice() }); };
+      if (!late) all.forEach(put);
+      op(G, s, side, 400);
+      G.casLevSweep(s.w, s.h, D1, at(D1, 10), src(800)); G.casLevSweep(s.w, s.h, D2, at(D2, 10), src(775));
+      for (const q of s.w.lev.pos.slice()) cl(G, s, q.no, 775, D2);
+      if (late) for (const e of [all[1], all[0]]) { put(e); G.casLevSweep(s.w, s.h, D2, at(D2, 14), src(775)); }
+      return money(s.w);
+    };
+    assert.ok(Math.abs(run(true) - run(false)) <= 4, side + " " + chips + " 差 " + (run(true) - run(false)));
+  }
+});
+
 console.log(`stock_lev_late：${pass} 通過、${fail} 失敗`);
 if (fail) process.exit(1);
