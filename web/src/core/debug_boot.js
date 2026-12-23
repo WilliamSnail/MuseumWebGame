@@ -86,7 +86,7 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     // #lobbypaper（細光＋圖鈕）、:on 疊圖打開、:fall 掉紙；只在本機看，圖在 web/public/lobby/_draft00.png（git 不收）
     if (screen === "lobbypaper") { UI.paperPreview = arg === "fall" ? "fall" : true; UI.paperOpen = arg === "on"; go("lobby", {}, { action: false }); return; }
     // #crate（地下重造的木箱）、:board 直接進 B1 那壹場、:pick 選隊員
-    if (screen === "crate" && arg === "been") { CELLAR_FOES.forEach((f, i) => { P.cellar.how = Object.assign(P.cellar.how || {}, { [f.id]: i % 3 === 2 ? { push: todayStr(), find: todayStr(), talk: todayStr() } : i % 3 ? { talk: todayStr() } : { push: todayStr(), talk: todayStr() } }); }); go("crate", {}, { action: false }); return; } // 每種牠都過過幾種過法：入口那排印章
+    if (screen === "crate" && arg === "been") { CELLAR_FOES.forEach((f, i) => { P.cellar.how = Object.assign(P.cellar.how || {}, { [f.id]: i % 3 === 2 ? { push: todayStr(), find: todayStr(), talk: todayStr() } : i % 3 ? { talk: todayStr() } : { push: todayStr(), talk: todayStr() } }); }); go("crate", {}, { action: false }); for (let i = 0; i < 80 && !document.querySelector(".crate-been"); i++) { await new Promise(r => setTimeout(r, 200)); const l = [...document.querySelectorAll(".crate-place")].pop(); if (l) l.click(); } return; } // 每種牠都過過幾種過法：入口那排印章（選到「隨便走走」）
     if (screen === "crate") { UI.crateShow = arg || ""; go("crate", {}, { action: false }); return; }
     if (screen === "fusion" && arg === "pick") { UI.fusion = null; go("fusion", {}, { action: false }); setTimeout(() => $(".altar-pick").click(), 300); return; } // #fusion:pick：挑爸爸
     if (screen === "fusion2") { const it = collectionItems("pepe"); UI.fusion = [{ key: it[0].key }, { key: it[1].key }]; go("fusion", {}, { action: false }); return; }
