@@ -253,6 +253,7 @@ const STEPS = [
   ["劇情大事表的檢查（週表和劇本同一件事、下一週接得上上一週，12-22）", ["test/tools/event_check.test.cjs"]],
   ["世界擴展準則（定案事實清單和帳本，docs/規劃/劇情/世界擴展準則.md）", ["tools/content/world/canon_check.cjs"]],
   ["引用的文件路徑要存在、搬檔改引用（docs 重整，11-29）", ["test/tools/doc_paths.test.cjs"]],
+  ["規劃的狀態跟未來更新對得上、索引自動填、誰提到它（12-23）", ["test/tools/plan_index.test.cjs"]],
   ["入口文件要有「最後確認」日期、文件的「壹」自動改（11-29）", ["test/tools/doc_fresh.test.cjs"]],
   ["退役的設定用語（差壹隻、館與館借人補帳）不再當現行設定（決定 0168）", ["test/tools/term_check.test.cjs"]],
   ["決定紀錄的索引是最新的、編號不重複（11-29）", ["test/tools/decision_index.test.cjs"]],
