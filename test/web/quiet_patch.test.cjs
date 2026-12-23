@@ -36,7 +36,7 @@ const assert = require("assert");
     // 「取消」這種每壹筆都有的鈕：不能還到別筆（按 Enter 就取消錯單，12-23 審查找到）
     const pend = (rows, d) => seal(shell(el("div", {}, rows.map(([t, id]) => el("p", {}, el("b", {}, t), el("button", id ? { "data-id": id } : {}, "取消")))), "x"), d), at = (o, k) => o.querySelectorAll("button")[k];
     const lost = (a, b, k, why) => { const p = pend(a, 1), f = at(p, k); focus(f); patch(p, pend(b, 2)); assert(global.document.activeElement === f, why); };
-    lost([["申購 100"], ["申購 300"]], [["申購 300"]], 0, "兩筆剩壹筆"); lost([["申購 100"]], [["申購 300"]], 0, "唯壹的那筆換成別筆：只差數字也不還"); lost([["申購 100", "a"]], [["申購 100", "b"]], 0, "字都壹樣，單號不同"); lost([["申購 100"], ["申購 100"]], [["申購 100"]], 1, "兩筆長得壹模壹樣");
+    lost([["申購 100"], ["申購 300"]], [["申購 300"]], 0, "兩筆剩壹筆"); lost([["申購 100", "a"]], [["申購 300", "b"]], 0, "唯壹的那筆換成別筆：有單號就認得出來"); lost([["申購"]], [["贖回"]], 0, "沒單號的，旁邊的字變了"); lost([["申購 100", "a"]], [["申購 100", "b"]], 0, "字都壹樣，單號不同"); lost([["申購 100"], ["申購 100"]], [["申購 100"]], 1, "兩筆長得壹模壹樣");
     { const p = pend([["現價 5", "a"], ["現價 6", "b"]], 1); focus(at(p, 1)); patch(p, pend([["現價 7", "b"]], 2)); assert(at(p, 0) === global.document.activeElement, "有單號的：換了位置、價錢變了，還是認得"); }
     global.document = doc; }
   // 外框自己的樣子變了：照名字配，捲動位置不會跑到別塊

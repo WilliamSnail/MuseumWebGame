@@ -29,8 +29,9 @@ export function seal(el, data) {
 //   有 data-id 的照 data-id（「取消」「平倉」這種對某壹筆做事的鈕都要給，寫單號）。沒有的照字；整頁有兩顆同樣字的、或旁邊的字變了，都算分不清楚。
 //   12-23 審查找到：兩筆排隊中的申購，停在 A 的「取消」時 A 成交，焦點跳到 B 的「取消」，再按 Enter 就取消錯單。
 const attr = (n, k) => (n.getAttribute && n.getAttribute(k)) || "";
-const who = n => n.tagName + "|" + (attr(n, "data-id") ? "#" + attr(n, "data-id") : attr(n, "aria-label") || String(n.textContent || "").replace(/[\d.,%▲▼－+−-]+/g, "").trim()); // 價錢會變，數字不算
-const near = n => (attr(n, "data-id") || !n.parentNode || n.parentNode.__shell ? "" : [...n.parentNode.childNodes].filter(k => k !== n).map(k => k.textContent || k.nodeValue || "").join("|")); // 旁邊的字，數字也算
+const words = t => String(t || "").replace(/[\d.,%▲▼－+−-]+/g, "").trim(); // 價錢會變，數字不算
+const who = n => n.tagName + "|" + (attr(n, "data-id") ? "#" + attr(n, "data-id") : attr(n, "aria-label") || words(n.textContent));
+const near = n => (attr(n, "data-id") || !n.parentNode || n.parentNode.__shell ? "" : [...n.parentNode.childNodes].filter(k => k !== n).map(k => words(k.textContent || k.nodeValue)).join("|")); // 旁邊的字
 const twins = (root, tag, w) => [root, ...root.querySelectorAll("*")].filter(n => n.tagName === tag && who(n) === w);
 // 換之前記下焦點在哪壹顆；回壹個「換好以後還回去」的函式。整頁只做壹次，不看哪塊配哪塊
 function keepFocus(root) {
