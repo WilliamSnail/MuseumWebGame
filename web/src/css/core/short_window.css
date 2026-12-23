@@ -89,3 +89,8 @@
   .bank-onescreen > .room-head .rn-avs, .bank-onescreen.bank-lead > .room-head .rn-t { display: none; } /* 基金帳戶多壹行摘要：人數只寫數字，切換鈕往左靠 */
   .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-lead-bar.on { grid-column: 2 / 5; margin-left: 8px; } .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-lead-bar.on .bank-lead-side { padding: 0 8px; }
 }
+/* 平板橫拿：基金帳戶那條（現金、總值）跟「這裡現在」擠在同壹排會疊住，放回第二排（12-23） */
+@media (min-width: 761px) and (max-width: 1080px) and (min-height: 501px) and (max-height: 780px) {
+  .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-lead-bar.on { grid-column: 2 / -1; grid-row: 2; justify-self: start; margin-left: 0; border-radius: 999px; background: rgba(16, 24, 42, .92); }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .onescreen-main { grid-row: 3; }
+}
