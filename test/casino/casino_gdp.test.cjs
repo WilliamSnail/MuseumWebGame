@@ -34,6 +34,25 @@ T("GDP 四塊：消費、投資、政府支出、淨出口，用次數乘標準�
   assert.strictEqual(G.casGdpOf({ act: {}, bank: -5000000 }).I, 0, "存款減少不算負的投資");
   assert.strictEqual(G.casGdpOf(null).total, 0);
 });
+T("日報比旅客結帳早跑：還沒結的花費也算進那天的 GDP，而且不會算兩次", G => {
+  const npc = { list: G.NPC_ROSTER, counters: null }, roll = (h, day) => G.casInRoll(h, day, 0, "s", {}, npc), snap = h => G.casBookSnap([], h, 0, D);
+  const house = G.casHouseFix(G.casHouseNew(), D).house;
+  const report = () => { const cp = JSON.parse(JSON.stringify(house)); roll(cp, report.day); return { s: snap(house), pend: G.casGdpPend(house, cp) }; };
+  roll(house, D);
+  const out = [];
+  let prev = null;
+  // 每天早上先出日報、之後才有人玩（結前一天的帳）；第三天起沒有人玩
+  for (let i = 1; i <= 4; i++) {
+    report.day = plus(D, i);
+    const now = report();
+    if (prev) out.push({ raw: G.casGdpOf(G.casBookDiff(prev.s, now.s)).C, fixed: G.casGdpOf(G.casBookDiff(prev.s, now.s), now.pend, prev.pend).C });
+    prev = now;
+    if (i < 3) roll(house, report.day);
+  }
+  assert.strictEqual(out[2].raw, 0, "舊的算法：沒人玩的那天消費是 0");
+  assert.ok(out.every(x => x.fixed > 0), "補上以後每天都有：" + out.map(x => x.fixed).join("、"));
+  assert.ok(out[1].fixed < out[1].raw + out[2].fixed, "不會算兩次");
+});
 const series = (G, vals, end = D) => vals.map((v, i) => ({ from: i ? plus(end, -(vals.length - i)) : null, to: plus(end, -(vals.length - 1 - i)), total: v }));
 T("成長率：兩段各 7 天才算；不夠 14 天 g＝null、指數維持昨天的", G => {
   const r = G.casGdpIndex(series(G, Array(10).fill(100)), 0.4, 5);

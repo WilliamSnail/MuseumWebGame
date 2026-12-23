@@ -20,3 +20,10 @@ export function stockHistMock(list, mk, mode) {
   }
   return { ok: true, mk, days, bars };
 }
+// 集團股「近幾天收盤」：錄下來的資料是第壹天，沒有歷史，走勢圖不會出現；補十天，照圖才看得到正式站的樣子（12-24）
+export function fillGrpHist(o) {
+  if (!o || typeof o !== "object") return o;
+  if (typeof o.id === "string" && o.id.startsWith("g-") && Array.isArray(o.hist) && !o.hist.length && o.price) o.hist = Array.from({ length: 10 }, (_, i) => (i === 9 ? o.price : Math.round(o.price * (1 + wave(o.id.length, i)) * 100) / 100));
+  Object.values(o).forEach(v => fillGrpHist(v));
+  return o;
+}

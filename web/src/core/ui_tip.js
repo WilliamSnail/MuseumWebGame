@@ -6,6 +6,11 @@
 import { markText } from "./ui_core.js"; import { h } from "./ui_dom.js";
 
 let box = null, owner = null;
+// 滑鼠最後停在哪裡。畫面自己換了、東西跑到沒動的滑鼠底下，瀏覽器也會說「滑鼠進來了」：那不算，等滑鼠真的動了才顯示
+// （12-24：21 點按完「停牌」，下注的說明自己跳出來蓋住牌）
+let mouse = "";
+const spot = e => e.clientX + "," + e.clientY;
+for (const k of ["pointermove", "pointerdown"]) document.addEventListener(k, e => { if (e.pointerType !== "touch") mouse = spot(e); }, { passive: true });
 export function tipOff() { if (box) box.hidden = true; owner = null; }
 function show(el, t) {
   if (!box || !box.isConnected) { box = h("div", { class: "st-tip", id: "ui-tip", role: "tooltip", hidden: true }); document.body.append(box); }
@@ -20,8 +25,10 @@ function show(el, t) {
 export function tipOn(el, t) {
   if (!el || !t) return el;
   let timer = null, held = false;
-  el.addEventListener("pointerenter", e => { if (e.pointerType !== "touch") show(el, t); });
-  el.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") tipOff(); });
+  let still = ""; // 進來的時候滑鼠沒動：記住位置，動了再顯示
+  el.addEventListener("pointerenter", e => { if (e.pointerType === "touch") return; if (spot(e) === mouse) still = mouse; else show(el, t); });
+  el.addEventListener("pointermove", e => { if (still && e.pointerType !== "touch" && spot(e) !== still) { still = ""; show(el, t); } });
+  el.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") { still = ""; tipOff(); } });
   el.addEventListener("focus", () => show(el, t));
   el.addEventListener("blur", tipOff);
   el.addEventListener("pointerdown", e => { if (e.pointerType !== "touch") return; held = false; timer = setTimeout(() => { held = true; show(el, t); }, 450); });

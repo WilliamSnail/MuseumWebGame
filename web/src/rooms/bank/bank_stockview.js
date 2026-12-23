@@ -25,7 +25,9 @@ export function stockHead(name, line, priceEl, chgEl, ...extra) {
 }
 // cards：[[標題, 值, 小字]]；沒有的給 null
 export const statCards = cards => h("dl", { class: "bank-sv-cards" }, cards.filter(Boolean).map(([t, v, s]) => h("div", null, h("dt", null, t), h("dd", null, v, s ? h("small", null, s) : null))));
-// 現股按股數：－ 股數 ＋、快捷、買進／賣出。o = { state（{ v, all }）, one（壹股約要多少，字）, maxBuy, maxSell, whyBuy, whySell（不能做的原因，能做給空字串）, buy(n), sell(n, sendN) }
+// 兩排小卡包成壹塊：寬的電腦併成壹條細的（次要的數字不要跟下單搶眼，翊文 12-24），其他大小照舊兩排
+export const statStrip = (...rows) => h("div", { class: "bank-sv-stats" }, rows);
+// 現股按股數：－ 股數 ＋、快捷、買進／賣出。o = { state（{ v, all }）, one（壹股約要多少，字）, cost（壹股約要多少，數字；寬的電腦寫合計）, maxBuy, maxSell, whyBuy, whySell（不能做的原因，能做給空字串）, buy(n), sell(n, sendN) }
 export function quickTicket(o) {
   const st = o.state, top = Math.max(o.maxBuy, o.maxSell);
   if (st.v == null || st.v === "") st.v = top > 0 ? Math.min(10, top) : "";
@@ -33,13 +35,14 @@ export function quickTicket(o) {
   const inp = h("input", { type: "number", inputmode: "numeric", class: "bank-sv-n", min: "1", step: "1", "aria-label": "股數", value: String(st.v),
     onInput: e => { st.v = e.target.value === "" ? "" : Math.floor(Number(e.target.value)); st.all = false; paint(true); },
     onKeydown: e => { if (isKeyBeep(e)) keyBeep(); } });
-  const why = h("p", { class: "bank-why" });
+  const why = h("p", { class: "bank-why" }), sum = h("b");
   const buy = btn("▲ 買進", () => { if (n() && n() <= o.maxBuy) o.buy(n()); }, "bk-go side-buy bank-sv-go");
   const sell = btn("▼ 賣出", () => { if (n() && n() <= o.maxSell) o.sell(n(), st.all && n() === o.maxSell ? "max" : n()); }, "bk-go side-sell bank-sv-go");
   const paint = typing => {
     if (!typing) inp.value = String(st.v);
     const k = n();
     buy.disabled = !k || k > o.maxBuy; sell.disabled = !k || k > o.maxSell;
+    sum.textContent = k ? `約 ${fmt(Math.ceil(k * o.cost))}` : "—";
     why.textContent = o.maxBuy < 1 ? o.whyBuy : k > o.maxBuy ? `最多只能買 ${fmt(o.maxBuy)} 股。` : "";
     why.hidden = !why.textContent;
   };
@@ -49,6 +52,7 @@ export function quickTicket(o) {
   const box = h("div", { class: "bank-sv-ticket" },
     h("div", { class: "bank-sv-row" }, h("div", null, h("b", null, "交易股數"), h("small", null, o.one)), step(-1, "少壹股"), inp, step(1, "多壹股")),
     h("div", { class: "bank-sv-chips" }, chip("10", 10), chip("100", 100), chip("買滿", o.maxBuy), o.maxSell > 0 ? chip("全賣", o.maxSell, true) : null),
+    h("div", { class: "bank-sv-sum" }, h("p", null, "買進合計（含費）", sum), h("p", null, "每股（含費）", h("b", null, `約 ${fmt(Math.ceil(o.cost))}`)), h("p", null, "最多買", h("b", null, `${fmt(o.maxBuy)} 股`)), h("p", null, "手上能賣", h("b", null, `${fmt(o.maxSell)} 股`))),
     why);
   box.children[1].before(h("div", { class: "bank-sv-acts" }, buy, sell)); // 買賣緊接在股數下面，手機第壹屏看得到；快捷在更下面
   paint();
