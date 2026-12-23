@@ -20,6 +20,7 @@ function newStage(kind) {
   const canvas = document.createElement("canvas"); canvas.className = { room: "crate-canvas", over: "gl-over", table: "gl-table" }[kind]; canvas.setAttribute("aria-hidden", "true");
   const ren = new WebGLRenderer({ canvas, antialias: true, alpha: over, powerPreference: "low-power" });
   ren.shadowMap.enabled = true; ren.shadowMap.type = PCFShadowMap; ren.autoClear = false; ren.info.autoReset = false;
+  keepPrograms(ren);
   const st = { canvas, ren, frames: 0, calls: 0, lost: false, w: 1, h: 1, view: null, onLost: null, rush: false }, jobs = new Set(); let raf = 0, last = 0;
   const tick = t => {
     raf = 0; const dt = last ? Math.min(0.05, (t - last) / 1000) : 1 / 60; last = t;
@@ -40,6 +41,12 @@ function newStage(kind) {
   st.size = (w, h) => { st.w = Math.max(1, w); st.h = Math.max(1, h); ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); ren.setSize(st.w, st.h, false); ask(); };
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); st.lost = true; if (st.onLost) st.onLost(); });
   made[kind] = st; return st;
+}
+
+// 材質編好的程式留著不丟。three.js 看到壹種材質沒有人用了，就把編好的丟掉；牌桌每次重畫都把桌上的東西拆掉重做，等於每要壹張牌就重編壹次，卡 0.2～0.4 秒（12-24）。種類就那幾十種，留著不會越來越多
+export function keepPrograms(ren) {
+  const kept = new WeakSet(), render = ren.render.bind(ren);
+  ren.render = (...a) => { render(...a); for (const p of ren.info.programs || []) if (!kept.has(p)) { kept.add(p); p.usedTimes++; } }; // 多算壹個人在用，就不會歸零
 }
 
 // ---------- 圖 ----------
