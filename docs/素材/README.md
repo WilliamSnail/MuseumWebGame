@@ -46,7 +46,7 @@
 | `kit/notice9.webp` | 820×820 | 公告牌／直卷軸九宮格 | 公告、卷軸說明框 | css/rooms/cellar.css | assets/panel-kit parch、scroll-ends（41f45c13） |
 | `kit/scrollv9.webp` | 962×680 | 公告牌／直卷軸九宮格 | 公告、卷軸說明框 | css/rooms/cellar.css、css/rooms/crate_wall.css | assets/panel-kit parch、scroll-ends（41f45c13） |
 | `kit/wood-corner-bl.webp`、`kit/wood-corner-br.webp`、`kit/wood-corner-tl.webp`、`kit/wood-corner-tr.webp`、`kit/wood-edge-h.webp`、`kit/wood-edge-v.webp` | 40×39、69×20、20×52 | 普通木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸） | 兌換所、銀行、賭場的木牌、任何木框 | css/rooms/casino/diner.css | 餐車 D-5 普通第 2 組（翊文 11-20 生，原圖不進 repo） |
-| `kit/wood-fill.webp` | 160×160 | 普通木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸） | 兌換所、銀行、賭場的木牌、任何木框 | css/rooms/casino/diner.css、css/rooms/crate_pick.css、css/rooms/gallery_wall.css | 餐車 D-5 普通第 2 組（翊文 11-20 生，原圖不進 repo） |
+| `kit/wood-fill.webp` | 160×160 | 普通木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸） | 兌換所、銀行、賭場的木牌、任何木框 | css/rooms/casino/diner.css、css/rooms/crate.css、css/rooms/crate_pick.css | 餐車 D-5 普通第 2 組（翊文 11-20 生，原圖不進 repo） |
 | `kit/wood-gold-corner-bl.webp`、`kit/wood-gold-corner-br.webp`、`kit/wood-gold-corner-tl.webp`、`kit/wood-gold-corner-tr.webp` | 44×31、44×30、44×42、44×38 | 暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接） | 貴重的牌子、獎勵框、任何要金邊的木框 | css/panels/pass.css、css/rooms/casino/diner.css、css/rooms/lobby_phone.css | 餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo） |
 | `kit/wood-gold-edge-h.webp` | 67×22 | 暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接） | 貴重的牌子、獎勵框、任何要金邊的木框 | css/panels/pass.css、css/rooms/casino/diner.css、css/rooms/gallery_wall.css | 餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo） |
 | `kit/wood-gold-edge-v.webp` | 22×78 | 暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接） | 貴重的牌子、獎勵框、任何要金邊的木框 | css/panels/pass.css、css/rooms/casino/diner.css、css/rooms/crate.css | 餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo） |
