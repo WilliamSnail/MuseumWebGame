@@ -16,7 +16,7 @@ html[data-vt="room"] { view-transition-name: none; }
 html[data-vt="room"] #room { view-transition-name: vt-page; }
 html[data-vt="room"]::view-transition { clip-path: inset(var(--nav-h) 0 var(--status-real, var(--status-h)) 0); } /* 拍下來的排在最上面：上下兩條選單的地方切掉，不要蓋住 */
 ::view-transition-group(vt-page) { animation: none; }
-::view-transition-old(vt-page) { width: auto; height: auto; translate: var(--vt-x, 0) var(--vt-y, 0); animation: vt-out .09s linear both; }
-::view-transition-new(vt-page) { animation: vt-rise .17s .06s cubic-bezier(.2, .7, .2, 1) both; }
+::view-transition-old(vt-page) { width: auto; height: auto; translate: var(--vt-x, 0) var(--vt-y, 0); animation: vt-out .07s linear both; }
+::view-transition-new(vt-page) { animation: vt-rise .13s .04s cubic-bezier(.2, .7, .2, 1) both; }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-rise { from { opacity: 0; transform: translateY(12px); } }
