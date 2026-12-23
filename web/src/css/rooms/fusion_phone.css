@@ -6,9 +6,9 @@
   .fusion-onescreen > .onescreen-main, .fusion-onescreen .fusion-side, .fusion-onescreen .fusion-info { display: contents; }
   .fusion-onescreen .fusion-info > * { order: 6; }
 
-  .screen.fusion-onescreen > .room-head { order: 0; flex-wrap: nowrap; gap: 5px; margin: 0; } .screen.fusion-onescreen > .room-head h1 { margin: 0; padding: 1px 11px 3px; letter-spacing: .06em; white-space: nowrap; }
-  .screen.fusion-onescreen > .room-head .rh-row { order: 1; flex: none; flex-wrap: nowrap; gap: 5px; margin: 0; } .screen.fusion-onescreen > .room-head .head-tools { order: 2; flex: none; margin: 0 0 0 auto; }
-  .screen.fusion-onescreen > .room-head .btn { min-height: 40px; padding: 0 9px; font-size: var(--type-small); letter-spacing: 0; white-space: nowrap; } .screen.fusion-onescreen > .room-head :is(.rn-t, .head-tools .ic) { display: none; }
+  .screen.fusion-onescreen > .room-head { order: 0; flex-wrap: nowrap; gap: 5px; margin: 0; }
+  .screen.fusion-onescreen > .room-head .rh-row { margin: 0; } .screen.fusion-onescreen > .room-head .head-tools { order: 2; flex: none; margin: 0 0 0 auto; }
+  .screen.fusion-onescreen > .room-head .btn { min-height: 40px; padding: 0 9px; font-size: var(--type-small); letter-spacing: 0; white-space: nowrap; } .screen.fusion-onescreen > .room-head .head-tools .ic { display: none; } /* 廳名、回大廳、人數的樣子在 core/room_head_phone.css */
 
   .fusion-onescreen .fusion-stage { order: 1; flex: none; height: calc((100vw - 48px) * .66 + 20px); place-items: end center; align-content: end; border-width: 10px; border-image-width: 14px; } /* 魔法陣貼著下緣放，上面多的木板裁掉 */
   .fusion-onescreen .fusion-count { display: none; }
