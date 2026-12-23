@@ -13,7 +13,7 @@ async function measure(B, name, rows, { out, sizes = Object.keys(R.SIZES), back 
     if (ready) { await B.run(ready); await sleep(900); } // 有些頁跨過 900px 會整頁重畫、把開著的小窗收掉，要再開一次
     if (out && (size === "p360" || size === "d1366")) { fs.mkdirSync(out, { recursive: true }); await B.shot(path.join(out, `看_${name}_${size}.png`.replace(/[\\/:*?"<>|]/g, "-"))); }
     const r = await B.run(R.PROBE);
-    if (!r) { rows.push({ id: name, size, error: "量不到" }); continue; }
+    if (!r || !r.n) { rows.push({ id: name, size, error: "一個能按的東西都沒量到" }); process.exitCode = 1; continue; }
     rows.push(Object.assign({ id: name, size }, r));
     if (out && (r.hit.length || r.lost.length || r.part.length || r.hscroll > 1)) { fs.mkdirSync(out, { recursive: true }); await B.shot(path.join(out, `${name}_${size}.png`.replace(/[\\/:*?"<>|]/g, "-"))); }
   }
@@ -24,6 +24,7 @@ async function measure(B, name, rows, { out, sizes = Object.keys(R.SIZES), back 
 function report(rows) {
   const N = { hit: "點不到", lost: "捲不到", part: "點不全", tiny: "太小", nest: "兩層捲" };
   for (const [k, t] of Object.entries(N)) { const g = R.group(rows, k); console.log(`\n${t}：${g.length} 件`); for (const [x, z] of g) console.log(`   ${x}（${z.join("、")}）`); }
+  const e = rows.filter(r => r.error); if (e.length) console.log(`\n沒量到（算沒過）：${e.map(r => r.id + " " + r.size).join("、")}`);
   const h = rows.filter(r => r.hscroll > 1); console.log(`\n橫向跑掉：${h.length} 次`); for (const r of h) console.log(`   ${r.id} ${r.size} 多 ${r.hscroll}px`);
 }
 module.exports = { measure, report };
