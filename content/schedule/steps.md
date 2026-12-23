@@ -75,7 +75,7 @@
 3. `npm run day:new` 建骨架，寫 `dN.json`：先寫書，再寫房間和特展，最後寫任務和公佈欄。必寫句原樣放，`san` 照配。寫法照「放膽寫、自查、讀順」三步（一之十二）。
 4. 有新畫就跑 `npm run svg -- content/weeks/<週>/dN.json`，用 Read 打開 PNG 看過。
 5. 照 `day:brief` 最下面的五點自己對一遍，改完再送讀者（第三節的每天上線前試讀）。
-6. 留給明天：（`--fact`、`--open` 寫日期，不寫「今天、昨天」，會擋）`npm run day:carry -- save --one "因為…，今天…，回不去的是…" --fact "…" --next "…" --name "叫法=白話交代" --keep-open --open "新開的線" --close "收掉的線"`，再 `npm run ledger -- day --meme "…"`（會順便填 `written`；今天是揭露日也會標好）。
+6. 留給明天：（`--fact`、`--open` 寫日期，不寫「今天、昨天」，會擋）`npm run day:carry -- save --one "因為…，今天…，回不去的是…" --fact "…" --next "…" --name "叫法=白話交代" --keep-open --open "新開的線" --close "收掉的線"`，再 `npm run ledger -- day --meme "…"`（會順便填 `written`；今天是揭露日也會標好）。`save` 會提醒叫法（第一次出現沒交代、讀者看不懂）：改得了就改今天的字或 `--name` 再存，改完字要重新試讀。
 7. 第三節：檢查、PR、上線。
 
 **週日另外要有**：結局書、主線章節書、`week.json` 的 `answer`，還沒放的季節線的書、兩週一段的進展（寫法看一之十二）。
