@@ -36,7 +36,7 @@ const AFTER = `(() => { ${NAME} const s = window.__sw, moved = s.boxes.filter((e
 const DONE = `(() => { const s = window.__sw; if (!s) return; s.boxes.forEach((e, i) => { e.scrollTop = s.tops[i]; }); removeEventListener("click", window.__swEar, true); window.__sw = null; })()`;
 
 // 捲到最底：主要那一塊裡最後那幾樣，有沒有還被黏著的東西蓋住（怎麼捲都看不到）
-const BOTTOM = `(() => { ${NAME} const s = window.__sw, m = s.main; m.scrollTop = m.scrollHeight; const cs = e => getComputedStyle(e), stuck = e => { for (let p = e; p && p !== document.body; p = p.parentElement) if (/fixed|sticky/.test(cs(p).position)) return p; return null; }, out = []; for (const e of (m === document.scrollingElement ? document.body : m).querySelectorAll("button, a[href], input, select, p, li, h2, h3")) { if (stuck(e)) continue; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= innerHeight) continue; const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), S = h && !e.contains(h) && !h.contains(e) && stuck(h); if (S && !S.contains(e) && S.getBoundingClientRect().top > innerHeight / 2) out.push(name(e) + " ← " + name(S)); } m.scrollTop = 0; return [...new Set(out)]; })()`;
+const BOTTOM = `(() => { ${NAME} const s = window.__sw, m = s.main; m.scrollTop = m.scrollHeight; const cs = e => getComputedStyle(e), stuck = e => { for (let p = e; p && p !== document.body; p = p.parentElement) if (/fixed|sticky/.test(cs(p).position)) return p; return null; }, out = []; for (const e of (m === document.scrollingElement ? document.body : m).querySelectorAll("button, a[href], input, select, p, li, h2, h3")) { if (stuck(e)) continue; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= innerHeight) continue; const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), S = h && !e.contains(h) && !h.contains(e) && stuck(h); if (S && !S.contains(e) && S.getBoundingClientRect().top > innerHeight / 2) out.push(name(e) + " ← " + name(S)); } return [...new Set(out)]; })()`;
 
 // 手指按下去、分八次往上移、放開（跟 touch_scroll.cjs 同一種送法）。不用 Input.synthesizeScrollGesture：GitHub 的機器上什麼都不動（12-24，每個畫面都量成 36/36）
 async function push(send, x, y, dist) {
@@ -47,11 +47,12 @@ async function push(send, x, y, dist) {
 }
 
 // run：在頁面跑一段程式；send：瀏覽器指令。畫面不用捲的回 { need: false }
-async function swipe(run, send) {
+async function swipe(run, send, shot) { // shot：有蓋住的時候，停在最底照一張（--shots）
   const s = await run(SETUP);
   const out = { need: s.need, stuck: s.stuck, n: 0, blocked: [], outside: 0, small: [], tap: [], under: [] };
   if (s.need) {
     out.under = await run(BOTTOM);
+    if (shot && out.under.length) await shot();
     for (let r = 0; r < ROWS; r++) for (const fx of COLS) {
       const x = Math.round(s.w * fx), y = Math.round(s.h * (.14 + .8 * r / (ROWS - 1))), [at, own] = await run(BEFORE(x, y));
       await push(send, x, y, Math.min(160, y - 4));
