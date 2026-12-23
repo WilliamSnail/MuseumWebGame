@@ -17,6 +17,14 @@ T("大家從零開始：以前走到 B5 的人，新的從 B1 走起；靈感再
   assert.deepStrictEqual(J(G.crateWalk(P)), { best: 0, done: {} }); assert.strictEqual(go(P, F[2], {}).floor, null, "不能跳到 B2"); let sumInsp = 0; for (let f = 1; f <= 5; f++) { const o = go(P, F[f], {}); assert.ok(o.floor && o.floor.first); assert.strictEqual(o.floor.ending, null); sumInsp += o.floor.reward.insp; assert.strictEqual(G.crateWalk(P).best, f); assert.strictEqual(go(P, F[f], {}).floor.first, false); }
   assert.strictEqual(sumInsp, Object.values(G.CELLAR_REWARDS).reduce((n, r) => n + r.insp, 0)); assert.deepStrictEqual(J({ b: P.cellar.best, f: P.cellar.floorsDone, k: P.keys, e: P.endings }), was);
 });
+T("理智先記著：坐下來休息加回來的也記著；逛的時候才掉的，那場本來沒掉也要記（12-24 重看抓到的）", () => {
+  const P = P0(), o = go(P, F[1], { san: 50 }), n = P.cellar.owe.n; const c = G.restSit(P, o, "san", D); assert.ok(c && c.san > 0); assert.strictEqual(P.cellar.owe.back, c.san); const w = G.crateOwe(P); assert.strictEqual(w ? w.n : 0, Math.max(0, n - c.san));
+  const A = P0(), r = res({}), g = G.crateSettle(A, F[1], r, { day: D, when: "base" }); assert.ok(!A.cellar.owe); assert.ok(G.crateMore(A, g, Object.assign({}, r, { san: 57 }), { day: D })); assert.deepStrictEqual(J(G.crateOwe(A)), { n: 3, src: `cellar:1:${F[1].id}` });
+  const B = P0(), q = go(B, F[1], { san: 50 }); B.cellar.owe.v = 99; G.restSit(B, q, "san", D); assert.strictEqual(B.cellar.owe.back, undefined, "別位參觀者的不動");
+});
+T("算過的場次記得夠久：同一天再走 40 場，第一場也不會再算一次", () => {
+  const P = P0(), r = res({ san: 50 }); G.crateSettle(P, F[1], r, { day: D, when: "base" }); for (let i = 0; i < 40; i++) go(P, F[1], {}); assert.strictEqual(G.crateSettle(P, F[1], r, { day: D, when: "base" }).dup, true);
+});
 T("理智先記著：停在結果卡就關掉的，下次拿得到、只拿一次；自由模式和別位參觀者的不算；沒熄燈的不會補扣到熄燈", () => {
   const P = P0(), o = go(P, F[1], { san: 52 }); assert.strictEqual(P.cellar.owe.n, o.sanLoss); assert.ok(o.sanLoss >= 8); const Q = J(P); Q.visitor = 99; assert.strictEqual(G.crateOwe(Q), null); assert.ok(Q.cellar.owe, "別位參觀者的：留著");
   P.sanity = 5; assert.deepStrictEqual(J(G.crateOwe(P)), { n: 4, src: `cellar:1:${F[1].id}` }); assert.strictEqual(G.crateOwe(P), null); assert.strictEqual(P.sanity, 5, "這裡不扣，交給畫面");

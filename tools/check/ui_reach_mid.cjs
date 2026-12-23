@@ -27,6 +27,17 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   const sheet = async name => { const S = require("./ui_reach.cjs").SIZES, all = Object.keys(S);
     for (const g of [all.filter(k => S[k][0] < 900), all.filter(k => S[k][0] >= 900)]) { await B.run(tap("好了")); await vp(g[0]); await B.run(ASK); await sleep(1500); await measure(B, name, rows, { out: OUT, back: S[g[0]], sizes: g }); }
     await B.run(tap("好了")); await vp("d1440"); };
+  // 真的伺服器：接受邀請的人一進來先拿畫面、還沒說要帶多少，不能回「買入要壹個整數。」（假伺服器永遠說好，看不出來；12-24 重看抓到的）
+  const holdemJoin = async () => {
+    const lib = require("../dev/emu/emu_lib.cjs"), un = async p => { const r = await p; return r.result || { ok: false, reason: (r.error || {}).message || JSON.stringify(r).slice(0, 120) }; }, [A, Y] = [await lib.asUser(SET, "甲"), await lib.asUser(SET, "乙")];
+    const db = (at, method = "GET", body) => fetch(`http://127.0.0.1:${lib.ports(SET).rtdb}/${at}.json?ns=demo-pepe4`, { method, headers: { Authorization: "Bearer owner" }, body: body && JSON.stringify(body) }).then(r => r.json());
+    for (const u of [A, Y]) { const old = await db("partyOf/" + u.uid); if (old) await u.call("partyAction", { pid: old.pid || old, act: "leave" }); }
+    await db("status/" + Y.uid, "PUT", { nick: "乙", state: "online", room: "casino", at: Date.now() });
+    const open = await un(A.call("casinoHoldem", { act: "open", lv: 0, buy: 100000 })), inv = open.pid ? await un(A.call("invite", { to: Y.uid, kind: "holdem" })) : {}, yes = inv.iid ? await un(Y.call("inviteReply", { iid: inv.iid, accept: true })) : {}, look = yes.pid ? await un(Y.call("casinoHoldem", { act: "buyin", pid: yes.pid })) : { ok: false, reason: "沒走到：" + JSON.stringify([open.reason, inv, yes]).slice(0, 200) };
+    check("德州：剛接受邀請，看得到桌子、沒有紅字", look.ok === true && !!look.view); if (look.ok !== true) console.log("　　" + look.reason);
+    const sat = yes.pid ? await un(Y.call("casinoHoldem", { act: "buyin", pid: yes.pid, buy: 100000 })) : {}; check("德州：說好帶多少就坐得下", sat.ok === true); if (sat.ok !== true) console.log("　　" + sat.reason);
+    for (const u of [Y, A]) if (open.pid) await u.call("partyAction", { pid: open.pid, act: "leave" });
+  };
   const failed = [], check = (name, ok) => { console.log(`${ok ? "✓" : "✗"} ${name}`); if (!ok) failed.push(name); };
   const crate = async () => { await B.send("Page.navigate", { url: `http://localhost:${PORT}/?user=${encodeURIComponent("甲")}&crate=1&qa=crate&r=${Date.now()}` }); await sleep(1500);
     if (!(await B.until("window.__qaReady&&window.__crate&&!__crate.busy", 90000))) throw new Error("木箱頁沒打開"); await sleep(1500); await B.run(tap("知道了")); await sleep(600); };
@@ -55,6 +66,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       if (await step("我的頁籤", tap("我的", ".nb-tabs"), 1500)) await mc("賭場·我的");
     },
     德州: async () => { // 打牌中要好幾個人，用假伺服器的畫面（排版是同壹份）
+      await holdemJoin();
       for (const [k, name] of [["open", "德州·還沒開桌"], ["wait", "德州·等人"], ["join", "德州·被邀請"], ["full", "德州·輪到我"], ["other", "德州·別人"], ["over", "德州·攤牌"]]) {
         await B.send("Page.navigate", { url: `http://localhost:${PORT}/?mock&holdem=${k}&r=${Date.now()}#${encodeURIComponent("casino:德州")}` }); await sleep(5000); await B.run("document.body.classList.add('orient-skip')"); await m(name);
         if (k === "full" && (await step("德州加注", tap("加注"), 1200))) await m("德州·加注");
