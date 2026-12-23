@@ -281,6 +281,7 @@ function draw() {
   const s = T;
   if (!s || !s.m.layer.isConnected) return;
   const v = s.view, wide = roomy();
+  if (wide || s.sideOpen) s.unread = 0;
   const chips = s.chips != null ? h("span", { class: "cas-chips" }, icon("dice"), " 籌碼 ", h("b", null, casNum(s.chips))) : null;
   const talk = wide ? null : btn([icon("mail"), " 說話", s.unread ? h("i", { class: "seats-dot", "aria-label": "有新的話" }) : null], () => { s.sideOpen = !s.sideOpen; draw(); }, "small seats-talk");
   const was = s.topEls || [], top = [keep(was[0], chips), keep(was[1], talk), was[2] || btn("離桌", () => s.m.close(), "small seats-leave")];
@@ -294,7 +295,6 @@ function draw() {
   R.put(R.area, [dealerSeat(s, v), h("div", { class: "blackjack-shoe at-ru", "aria-hidden": "true" }, h("i")), mid, ...SPOTS.map((p, i) => (others[i] ? seatCard(others[i], v, p) : emptySeat(p, inv.n, inv.why, () => { const w = T && inviteInfo(T, T.view).why; if (w) note(w); else openNpcInvite(s.pid); }))), me ? seatCard(me, v, "me") : null], [v.round]);
   R.put(R.rail, railParts(s, v, me), [s.chips, v.phase, s.busy]);
   R.table.classList.toggle("staging", !!s.stage);
-  if (wide || s.sideOpen) s.unread = 0;
   R.side.hidden = !wide && !s.sideOpen;
   const tabs = sideTabs([["talk", "這桌", "mail"], ["bank", "銀行", "bank"]], s.side, id => { s.side = id; draw(); }, () => { s.sideOpen = false; draw(); });
   swapKids(R.side, [keep(R.side.firstElementChild, tabs), s.side === "bank" ? bankPane(s) : talkPane(s, v)]);

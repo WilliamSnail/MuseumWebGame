@@ -14,7 +14,7 @@ import { mat } from "../../fx/gl_mats.js";
 import { glow, sparks } from "../../fx/gl_props.js";
 import { compare, readTable, smooth } from "./casino_cards_3d.js";
 import { chipSet, THICK } from "./casino_chip_3d.js";
-import { MARK, drawMark } from "./casino_mark.js";
+import { MARK, TALL, drawMark } from "./casino_mark.js";
 import { rig } from "./casino_rig_3d.js";
 
 const TILT = 0.66, FLY = 0.5, TURN = 0.62, GAP = 0.08, LEDGE = -8, RATIO = 1.4; // 斜多少（弧度）；飛壹張、掀壹張幾秒；同時好幾張差多少；木頭桌面比桌布低多少；牌的高是寬的幾倍
@@ -35,7 +35,7 @@ const faceTex = (rank, suit, red, font) => texOf(canvasOf(240, 336, g => {
   g.beginPath(); g.roundRect(0, 0, 240, 336, 20); g.clip(); g.fillStyle = "#fbf7ea"; g.fillRect(0, 0, 240, 336); g.strokeStyle = "#c9bfa2"; g.lineWidth = 5; g.beginPath(); g.roundRect(0, 0, 240, 336, 20); g.stroke();
   g.fillStyle = red ? "#b3261e" : "#1b1b1b"; g.textBaseline = "middle"; g.textAlign = "center"; g.font = `800 ${rank.length > 1 ? 88 : 104}px Georgia, ${font}`; g.fillText(rank, 56, 60); g.font = `400 72px ${font}`; g.fillText(suit, 52, 142); g.font = `400 158px ${font}`; g.fillText(suit, 162, 246); // 左邊的小花色：牌疊起來也看得到
 }));
-const printTex = font => texOf(canvasOf(MARK[0], MARK[1], g => drawMark(g, font))); // 桌布上印的標誌
+const printTex = (font, tall) => { const [w, h] = tall ? TALL : MARK; return texOf(canvasOf(w, h, g => drawMark(g, font, tall))); }; // 桌布上印的標誌
 
 // ---------- 座標 ----------
 // 網頁上的壹點（桌子左上角算起）落在桌面的哪裡；z：離桌布多高。桌面座標：x 往右、y 往荷官那邊、z 往上，畫面正中間 1 單位＝1 像素
@@ -131,8 +131,8 @@ function putProps() {
   // 空的牌位
   const slots = [...root.querySelectorAll(".blackjack-slots")]; if (slots.length) { const t = slotTex(); slots.forEach(hand => { const all = [...hand.children]; all.forEach((_, i) => { const p = cardSpot(hand, i, all.length), m = add(new Mesh(new PlaneGeometry(T.cw * p.s, T.cw * p.s * RATIO), new MeshLambertMaterial({ map: t, transparent: true, depthWrite: false }))); m.position.set(p.x, p.y, 0.5); }); }); }
   // 桌布上的標誌
-  const mb = boxOf(q(".blackjack-mid, .seats-print")), c = at(mb.cx, mb.cy), wide = T.many ? Math.min(T.W * 0.68, T.H * 0.8) : Math.min(T.W * 0.86, T.H * 0.72), high = wide * MARK[1] / MARK[0] / COS * 0.92;
-  if (!T.print) { T.print = printTex(getComputedStyle(root).fontFamily); T.print.userData.keep = true; }
+  const print = [...root.querySelectorAll(T.many ? ".seats-print" : ".blackjack-print")].find(x => x.offsetWidth), tall = !!print && print.classList.contains("tall"), mb = boxOf(T.many && print || q(".blackjack-mid")), c = at(mb.cx, mb.cy), [mw, mh] = tall ? TALL : MARK, wide = T.many ? mb.w : Math.min(T.W * 0.86, T.H * 0.72), high = wide * mh / mw / COS * 0.92; // 直的、橫的看網頁現在露出哪壹個
+  if (!T.print || T.printTall !== tall) { if (T.print) T.print.dispose(); T.print = printTex(getComputedStyle(root).fontFamily, tall); T.printTall = tall; T.print.userData.keep = true; }
   const pm = add(new Mesh(new PlaneGeometry(wide * near(c), high * near(c)), new MeshLambertMaterial({ map: T.print, transparent: true, opacity: 0.85, depthWrite: false }))); pm.position.set(c.x, c.y + 5, 0.4);
   // 發牌盒：斜的盒子，前面露出下壹張
   const sh = q(".blackjack-shoe"); T.from = null; if (sh && sh.offsetWidth) {
