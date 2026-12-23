@@ -35,7 +35,7 @@ const run = (cmd, args, o = {}) => { const r = spawnSync(cmd, args, Object.assig
 const git = (a, o) => run("git", ["-c", "core.quotepath=off", ...a], o), api = (a, o) => run(gh(), ["api", ...a], o); // 全走 REST：雲端排程的環境擋 GraphQL
 const json = (a, o) => { const r = api(a, o); try { return JSON.parse(r.out || "null"); } catch (e) { return null; } };
 function openWork() {
-  const l = json([`repos/${REPO}/pulls?state=open&per_page=50`, "--jq", "[.[]|{n:.number,title,login:.user.login,branch:.head.ref,draft,at:.updated_at,body}]"], { ok: true }) || [];
+  const l = json([`repos/${REPO}/pulls?state=open&per_page=50`, "--jq", "[.[]|{n:.number,title,login:.user.login,branch:.head.ref,draft,at:.updated_at,body}]"], { ok: true }); if (!Array.isArray(l)) return Object.assign([], { off: true }); // 連不上：要說看不到，不能說成沒有
   return l.map(p => Object.assign(p, { who: signedBy(p.body) || nameOf(p.login), files: api([`repos/${REPO}/pulls/${p.n}/files?per_page=100`, "--paginate", "--jq", ".[].filename"], { ok: true }).out.split(/\r?\n/).filter(Boolean) }));
 }
 // ---------- 改到別人親手寫的句子（翊文 12-22 同意：「三樣都補」；規矩是「Yuga 改過的以 Yuga 的為準」，可是 AI 看不出哪句是他改的） ----------
@@ -71,7 +71,7 @@ function warnClash(files = myFiles()) {
 }
 // 誰正在改這裡：這台電腦的副本，加上別台電腦開著的 PR（分支在這台電腦上有的不重複列）
 async function whoIsAt(word) {
-  const N = require("./nearby.cjs"), me = branchNow(), all = await N.scan(), local = all.filter(x => x.branch !== me), mine = new Set(all.map(x => x.branch)); let prs = []; try { prs = openWork(); } catch (e) { console.log("（連不上 GitHub，只看這台電腦）"); }
+  const N = require("./nearby.cjs"), me = branchNow(), all = await N.scan(), local = all.filter(x => x.branch !== me), mine = new Set(all.map(x => x.branch)); const prs = openWork(); if (prs.off) console.log("（連不上 GitHub，只看得到這台電腦上的；別台電腦的先問一聲）");
   return N.findText(word, N.find(word, local.concat(prs.filter(p => !mine.has(p.branch)).map(p => ({ dir: ROOT, branch: `PR ${p.n}`, who: p.who, where: `${p.title} ${(/會動到：(.+)/.exec(p.body || "") || [])[1] || ""}`, files: p.files, at: Date.parse(p.at) })))));
 }
 // 開著的 Issue 裡，要他看的：指派給他的交接、自動流程開的失敗通報、用他的帳號開的（每日排程就是，有時候沒貼標籤）。外人開的不列（只當問題的描述）。連不上就當沒有，不擋別人做事
