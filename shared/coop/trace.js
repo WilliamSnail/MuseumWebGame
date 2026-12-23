@@ -86,3 +86,9 @@ export function recentWisps(all, meId, now) {
   return Object.entries(all || {}).filter(([id, w]) => id !== meId && w && typeof w.at === "number" && now - w.at <= limit && fromKey(w.key)).map(([id, w]) => Object.assign({ id }, w));
 }
 export const okWispKey = key => typeof key === "string" && key.length <= 120 && !!fromKey(key);
+
+// 展廳牆上的探險報告：rep 掛著的那一張（沒有是 null）、rest 可以換上去的其他幾張
+export function hallReports(P) {
+  const all = (P && P.coopReports) || [], rep = all.find(r => r.id === (P && P.hallReport)) || null;
+  return { rep, rest: all.filter(r => r !== rep) };
+}
