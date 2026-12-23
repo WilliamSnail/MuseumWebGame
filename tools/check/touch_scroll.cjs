@@ -4,7 +4,7 @@
 //   --hold ".pl-stage" --watch "一段 JS"   按住 0.8 秒再放開，印出按之前、按著、放開後那段 JS 的值
 //   --js "一段 JS"   量之前先跑（可以給好幾次）
 // 視窗要矮到有東西可以捲（預設 375×560），不然本來就不會動。沒給 --url 就自己開 dev server，做完關掉。
-const U = require("./ui_check.cjs"), { turned } = require("./ui_reach.cjs");
+const U = require("./ui_check.cjs"), { turned } = require("./ui_reach.cjs"), { push } = require("./ui_swipe.cjs");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // 記下每個捲得動的框現在捲到哪；回頭比就知道是誰動了
@@ -32,9 +32,7 @@ async function main(args) {
     for (const at of all("--at")) {
       const n = await B.evaluate(MARK), down = await B.evaluate(SHOW(at)), p = await B.evaluate(spot(at));
       if (!p) { console.log(`✗ 找不到 ${at}`); bad++; continue; }
-      await touch("touchStart", p[0], p[1]);
-      for (let d = 10; d <= 160; d += 10) { await touch("touchMove", p[0], p[1] + (down ? d : -d)); await sleep(16); }
-      await touch("touchEnd"); await sleep(600);
+      await push(B.send, p[0], p[1], down ? -160 : 160); await sleep(350);
       const moved = await B.evaluate(MOVED);
       console.log(`${moved ? "✓" : "✗"} 手指放在 ${at} 往${down ? "下拉" : "上推"}：${moved || `沒有動（這一頁捲得動的：${n}）`}`); if (!moved) bad++;
     }
