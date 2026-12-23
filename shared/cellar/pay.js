@@ -47,10 +47,11 @@ function payChest(P, out, r, day) {
   if (out.chest || !r.chest) return; out.chest = r.chest; if (r.chest !== "good" || isFree(P)) return; const pay = payDay(P.cellar, day); if (pay.chest) { out.chestAgain = true; return; }
   const n = NUM.cellarMap.chestInsp; pay.chest = true; P.insp += n; out.insp.push({ why: "chest", n });
 }
-// 走完又逛了一下（board.js 的 bdRoam）才翻到的，補進同一份結果：寶箱、多掉的理智。其他的走完那一刻都算過了。有新的才回 true
+// 走完又逛了一下（board.js 的 bdRoam）才翻到的，補進同一份結果：寶箱、多掉的理智。其他的走完那一刻都算過了。有新的才回 true。新的另外記在 g.extra（格式跟 g 一樣，crateGot 讀得懂）：第二張結果卡只列這些
 export function crateMore(P, g, r, o) {
   if (!g || !g.ok || g.dup || !g.win || !r) return false; const n0 = g.insp.length, had = !!g.chest, raw = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))), more = isFree(P) ? 0 : Math.max(0, raw - (g.raw || 0)); payChest(P, g, r, o.day); g.raw = Math.max(g.raw || 0, raw);
-  const loss = Math.max(g.sanLoss, Math.min(g.sanLoss + more, P.sanity - 1)), lost = loss > g.sanLoss; g.sanLoss = loss; return lost || g.insp.length > n0 || (!had && !!g.chestAgain);
+  const loss = Math.max(g.sanLoss, Math.min(g.sanLoss + more, P.sanity - 1)), lost = loss > g.sanLoss; const e = g.extra = g.extra || { ok: true, insp: [], items: [], injured: [], foes: [], drops: [], floor: null, sanLoss: 0 }; e.sanLoss += loss - g.sanLoss; e.insp.push(...g.insp.slice(n0)); if (!had && g.chestAgain) e.chestAgain = true;
+  g.sanLoss = loss; return lost || g.insp.length > n0 || (!had && !!g.chestAgain);
 }
 
 const PY_MATE_LINES = { 1: ["coop_dust"], 2: ["coop_statue"], 3: ["coop_frame"], 4: ["coop_water"], 5: ["coop_hat", "coop_none"] };

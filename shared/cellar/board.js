@@ -411,7 +411,7 @@ export function bdLeave(s, who) { const ev = []; if (s.over) return { ok: false,
 // 走完以後再逛一下（翊文 12-23：「打完之前沒收集到的也能收集到」）：複製一份變回「牠安靜了、可以走」，原本那場不動（已經算好了）
 //   只能走路、翻東西、傳東西：不能扶人（受傷的已經算了）、不能用道具。你蹲著也站起來，才走得動
 export function bdRoam(s) {
-  const c = bdCopy(s); c.over = null; c.mode = "walk"; c.settled = true; c.roam = true; c.players.forEach(p => { p.bag = []; }); c.units.forEach(u => { u.moved = u.acted = u.bumped = false; if (u.side === "foe") { u.quiet = true; u.intent = null; } if (u.kind === "you") u.down = false; }); return c;
+  const c = bdCopy(s); c.over = null; c.mode = "walk"; c.settled = true; c.roam = true; c.goalAt = null; c.players.forEach(p => { p.bag = []; }); c.units.forEach(u => { u.moved = u.acted = u.bumped = false; if (u.side === "foe") { u.quiet = true; u.intent = null; } if (u.kind === "you") u.down = false; }); return c;
 }
 // 沒扶起來、打完還蹲著的佩佩（這幾隻才算受傷）
 export const bdHurtKeys = s => s.units.filter(u => u.side === "us" && u.kind === "pepe" && u.down && !u.lent).map(u => ({ owner: u.owner, key: u.key }));

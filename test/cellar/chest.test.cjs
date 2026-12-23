@@ -31,7 +31,7 @@ T("走完再逛一下：只能走、翻、傳；原本那場不動；不能扶�
 });
 T("走完又翻到的補進同一份：寶箱只算一次、多掉的理智加上去、不會重複算", () => {
   const P = P0(), i = P.insp, g = settle(P, F[1], { san: 58 }), one = P.insp; assert.strictEqual(g.sanLoss, 2); assert.strictEqual(G.crateMore(P, g, { san0: 60, san: 58, chest: null }, { day: D }), false); assert.strictEqual(P.insp, one);
-  assert.strictEqual(G.crateMore(P, g, { san0: 60, san: 58, chest: "good" }, { day: D }), true); assert.strictEqual(P.insp, one + M.chestInsp); assert.strictEqual(G.crateMore(P, g, { san0: 60, san: 58, chest: "good" }, { day: D }), false); assert.strictEqual(P.insp, one + M.chestInsp);
+  assert.strictEqual(G.crateMore(P, g, { san0: 60, san: 58, chest: "good" }, { day: D }), true); assert.deepStrictEqual(J(G.crateGot(g.extra).map(x => x.k)), ["insp"]); assert.strictEqual(G.crateMore(P, g, { san0: 60, san: 58, chest: "good" }, { day: D }), false); assert.strictEqual(P.insp, one + M.chestInsp);
   const h = settle(P, F[1], { san: 60 }); assert.strictEqual(G.crateMore(P, h, { san0: 60, san: 57, chest: "bad" }, { day: D }), true); assert.strictEqual(h.sanLoss, 3); assert.strictEqual(G.crateMore(P, h, { san0: 60, san: 57, chest: "bad" }, { day: D }), false); assert.strictEqual(h.sanLoss, 3); const k = settle(P, F[1], { over: "lost", settled: false }); assert.strictEqual(G.crateMore(P, k, { san0: 60, san: 60, chest: "good" }, { day: D }), false); assert.ok(i < one);
 });
 console.log(`寶箱和休息：${pass} passed, ${fail} failed`);
