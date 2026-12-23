@@ -51,7 +51,7 @@ SCREENS.pillow = (root, params = {}) => {
     badge: item => item.kind === "pillow" ? h("span", { class: "si-hug" + (huggedToday(item.key) ? " done" : "") }, huggedToday(item.key) ? "今天抱過" : "可以抱") : null });
   // 壹個畫面看得完（onescreen 骨架）：標題壹行｜左：展示框（抱枕、名牌）｜右：三排選項、做｜最下面收藏的抽屜。12-24 重排：抱枕才是主角
   root.classList.add("onescreen-room", "pillow-onescreen");
-  root.append(roomHead(GEN_TEXT.pillow, "抱枕正面印的是你做過的佩佩。換材質，印刷效果當場變；換尺寸，印的範圍當場變。"),
+  root.append(roomHead(GEN_TEXT.pillow, "印上你做過的佩佩。換材質、尺寸，印出來都不壹樣。"),
     h("div", { class: "onescreen-main pl-main" }, h("div", { class: "pl-show" }, stage, tag), h("aside", { class: "pl-info" }, rows, act)), onescreenDrawer(strip));
   const drawArt = () => { art.innerHTML = itemHTML({ kind: "pillow", key: keyNow() }); const g = art.querySelector("svg"); if (g && pick.尺寸 !== "等身大") g.setAttribute("viewBox", "14 28 172 146"); }; // 圖四周的留白裁掉，抱枕才夠大；等身大本來就頂到上下
   const drawInfo = () => {
