@@ -101,6 +101,7 @@ T("隊伍：斷線的隊友要真的離線夠久、不是隱身，才移出去",
   assert.ok(G.pruneProblem({ state: "away", at: t - 60000 }, false, t), "離開一下不算");
   assert.ok(G.pruneProblem({ state: "offline", at: t - 1000 }, false, t), "剛剛才斷線（重新整理）");
   assert.ok(G.pruneProblem({ state: "offline", at: t - 60000 }, true, t), "隱身的看不出來");
+  { const C = G.NUM.cellarBoard.party; assert.ok(C.offMs < C.goneMs); assert.ok(G.pruneProblem({ state: "offline", at: t - C.goneMs + 1 }, false, t, C.goneMs), "地下走到一半：還不到就先留著"); assert.strictEqual(G.pruneProblem({ state: "offline", at: t - C.goneMs }, false, t, C.goneMs), null); }
   assert.ok(G.PARTY.offlineWaitMs >= G.PARTY.offlineMinMs, "畫面等的比伺服器要的久");
 });
 T("邀請：回覆過、過期的算用不到了", () => {

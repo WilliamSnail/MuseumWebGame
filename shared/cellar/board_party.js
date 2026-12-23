@@ -2,7 +2,7 @@
 //  地下重造（決定 0209 之後）：幾個人壹起下同壹場。純函式：伺服器（functions/coop/board.js）跑，畫面只拿來算名額；規則本身還是 board.js。
 //  翊文 12-22：「應該和邀請玩家和旅客合在一起做」「本身那個介面就整合邀請的功能，不必跟單人分開」
 //  ・大家同時動，誰先按誰先做。每個人只動自己的燈和佩佩。
-//  ・壹個人按了「結束回合」，其他人還有 NUM.cellarBoard.party.endMs；時間到，畫面叫 tick，伺服器幫他結束。
+//  ・壹個人按了「結束回合」，其他人還有 NUM.cellarBoard.party.endMs；時間到，畫面叫 tick，伺服器幫他結束。還沒按的人都斷線了就不用等（offMs）；斷線超過 goneMs 才移出隊伍。
 //  ・旅客等真人都做完才動（用 board_ai.js 的腦袋）：會推、會撞、會扶人、會看，但是不搶著收尾，也不碰牠缺的東西。逛的時候跟著帶頭的人走。
 //  ・旅客聽得懂短句（bpHear）：先別動、壹起推、快扶人、看這裡，這回合就照做，回你一句。他不安的時候聽不進去；你理智低，別人聽到的字會變（伺服器決定，畫面改不了）。
 //    bpQuota(真人幾個, 旅客幾位)   每個真人帶幾隻
@@ -66,7 +66,10 @@ export function bpStep(run, who, act, data = {}, now = 0) {
     p.done = true; if (bpHumans(s).some(x => !x.done)) { run.due = run.due || now + NUM.cellarBoard.party.endMs; return done(); }
     bpRound(run, out); return done();
   }
-  if (act === "tick") { if (!run.due || now < run.due || s.mode !== "turn") return { ok: true, why: "", noop: true }; bpHumans(s).forEach(x => { x.done = true; }); bpRound(run, out); return done(); } // 有人按了結束，其他人時間到
+  if (act === "tick") { // 有人按了結束，其他人時間到；還沒按的人全部斷線了，就不用等
+    const wait = bpHumans(s).filter(x => !x.done), off = Array.isArray(data.off) ? wait.filter(x => data.off.includes(x.id)) : []; if (!run.due || s.mode !== "turn" || (now < run.due && off.length < wait.length)) return { ok: true, why: "", noop: true };
+    wait.forEach(x => { x.done = true; }); bpRound(run, out, off); return done();
+  }
   if (act === "leave") {
     const was = s.round, r = bdLeave(s, who); out.ev = r.ev; const left = bpHumans(s); if (s.over || s.round !== was) { run.due = null; out.ended = !s.over; } // 只剩他沒按：bdLeave 已經讓牠們動了
     if (!s.over && !left.length) bpNpcs(s).forEach(x => { out.ev.push(...bdLeave(s, x.id).ev); }); // 真人都上去了，旅客也上去
@@ -93,13 +96,20 @@ function bpGo(s, who, ask) {
 const bpNear = (s, who, l) => bdUs(s).filter(u => u.owner === who && !u.down).some(u => l.some(t => t.id !== u.id && (bdDist(u, t) === 1 || bdReach(s, u).some(q => bdDist(q, t) === 1))));
 // 真的照做了嗎（橫幅寫「照你說的做」用）：叫他推就要有推到主要的那隻，叫他扶就要有人站起來
 const bpDid = (k, ev, main) => (k === "push" ? ev.some(e => e.t === "push" && main.includes(e.to)) : k === "help" && ev.some(e => e.t === "up"));
+// 這個人的佩佩自己動，動到沒有值得做的為止
+function bpAuto(s, o) {
+  const ev = []; for (let k = 0; k < 6 && !s.over && !s.settled; k++) { const seq = aiStep(s, o); if (!seq) break; let any = false; for (const [id, a] of seq) { const r = bdAct(s, o.who, id, a); if (r.ok) { any = true; ev.push(...r.ev); } } if (!any) break; }
+  return ev;
+}
 // 真人都做完了：旅客動，然後輪到牠們
-function bpRound(run, out) {
+//   off：斷線的真人。他的佩佩先照旅客的動法自己動（不搶收尾、不用他的道具），不然蹲在那裡挨打，回來一看全倒了
+function bpRound(run, out, off = []) {
   const s = run.s; run.due = null;
+  for (const x of off) { const ev = bpAuto(s, { who: x.id, plan: "push", helper: true, nobag: true }); if (ev.length) out.npc.push({ id: x.id, ev, off: true }); }
   for (const x of bpNpcs(s)) {
     const ev = [], main = bdMain(s).map(f => f.id), was = (run.ask || {})[x.id], ask = was && was.r === s.round ? was : {}, C = NUM.cellarBoard.party, like = ask.k === "push" ? { push: C.askPush, big: C.askPush } : ask.k === "help" ? { help: C.askHelp } : null;
     if (ask.k === "hold") { x.done = true; out.npc.push({ id: x.id, ev, ask: "hold" }); continue; } const go = ask.k === "go" && !s.over && !s.settled && bpGo(s, x.id, ask); if (go) { const r = bdAct(s, x.id, go.id, go.a); if (r.ok) ev.push(...r.ev); }
-    for (let k = 0; k < 6 && !s.over && !s.settled; k++) { const seq = aiStep(s, { who: x.id, plan: BP_PLAN[x.role] || "push", helper: true, nopush: !!x.nopush, like }); if (!seq) break; let any = false; for (const [id, a] of seq) { const r = bdAct(s, x.id, id, a); if (r.ok) { any = true; ev.push(...r.ev); } } if (!any) break; }
+    ev.push(...bpAuto(s, { who: x.id, plan: BP_PLAN[x.role] || "push", helper: true, nopush: !!x.nopush, like }));
     if (ev.length) out.npc.push(Object.assign({ id: x.id, ev }, (go || bpDid(ask.k, ev, main)) && { ask: ask.k })); x.done = true;
   }
   run.ask = null;

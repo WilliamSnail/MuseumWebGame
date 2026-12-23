@@ -198,7 +198,8 @@ export const NUM = {
   cellarBoard: { w: 7, h: 8, rounds: 8, walk: 4, hp: 2, youHp: 4, light: 3, lampLight: 3, near: 2, climb: 1, powerMax: 4, bumpBig: 3, highBonus: 1, moodBonus: 1, knownBonus: 1, thumbMax: 2, rallyMax: 3, rallyStack: 2, fall: 2, wet: 2, wetPaper: 4, useCalm: 0.6, talkTries: 2, talkBig: 2, talkSoft: 3, talkSan: 2, talkHalf: 20, talkCalm: 15, talkRange: 2, lookRange: 4, lookMod: 20, calmRange: 3, cheerRange: 3, giveRange: 3, darkSan: 1, darkMax: 2, minionMax: 2, minionHp: 3, lateRound: 6, stick: 2, toppleR: 2, pounceR: 2, restSan: 2, restMax: 5,
     // 長相的本事各加多少（規則 board.js 和說明 crew.js 都讀這裡，改數字說明會跟著變）：heavy 推手、warm 燈邊、thumb 旁邊每隻比讚 → 推多幾點；steady 站穩、sit 坐著 → 少痛幾點；sway 腳快多走幾格；climb 倒立爬幾階；sturdy 很壯、perfect 完美 → 體力多幾點
     // 幾個人壹起（board_party.js）：hp 多壹個真人，主要那隻的不安多幾成；rounds 每多壹個人（真人或旅客）多幾回合；npcHp 多壹位旅客多幾成、可以是負的（帶旅客不該變難，12-22 用 party_play.cjs 試走看到的）；flank 不同人的隊員都站在牠旁邊，推多幾點（也撞得動大的）；endMs 有人按了結束，其他人還有多久；sayMs 兩句短句之間隔多久；npcLeave 旅客的理智剩多少就先上去
-    party: { hp: 0.05, npcHp: -0.1, rounds: 1, flank: 1, endMs: 40000, sayMs: 900, npcLeave: 25, sayLow: 40, askPush: 9, askHelp: 40 },
+    //   offMs 斷線這麼久，別人就不用等他：他的佩佩先自己動；goneMs 還沒回來才移出隊伍（決定 0036：60 秒）
+    party: { hp: 0.05, npcHp: -0.1, rounds: 1, flank: 1, endMs: 40000, sayMs: 900, npcLeave: 25, offMs: 10000, goneMs: 60000, sayLow: 40, askPush: 9, askHelp: 40 },
     fx: { heavy: 1, warm: 1, thumb: 1, steady: 1, sit: 1, sway: 1, climb: 2, sturdy: 1, perfect: 1, thumbGuard: 1, climbPush: 2, rallyRounds: 2, knock: 1 },
     // 道具（決定 0208）：carry 壹趟帶幾樣、keep 每種最多存幾個；cocoa 回幾點、crib 成功率多多少、range 丟多遠、sewing 站起來有幾點體力
     item: { carry: 3, keep: 3, cocoa: 2, crib: 30, range: 3, sewing: 2 } },
