@@ -79,6 +79,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `hub-` | `hub.css` | 大廳的導覽圖 |
 | `sv-`、`tone-` | `stat.css` | 公用數值元件（`ui_stat.js`）：`sv-badge`（小牌）、`sv-bar`、`sv-bands`；`tone-good／neutral／warn／bad` 是顏色，只在 stat.css 定義 |
 | `hl-` | `lobby.css` | 大廳「今日要聞」跑馬燈（`ui_headline.js`）：`hl-view`、`hl-track`、`hl-i`、`hl-still`（減少動態時一則一則切換） |
+| `pg-` | `core/pickgrid.css` | 挑收藏的大格子（pick grid，`ui_pickgrid.js`）：`pg-card` 整張、`pg-lead` 最上面那句、`pg-t` 每件底下的字、`pg-foot` |
 | `xh-` | `rooms/hall.css` | 展廳（exhibit hall，12-23 重排，`rooms/hall/`）：`xh-wall` 牆、`xh-p` 展台、`xh-shelf` 收藏櫃、`xh-card` 羊皮紙卡、`xh-sheet` 整頁的說明卡 |
 | `blackjack-` | `blackjack.css` | 單人 21 點的牌桌（12-23 重造，`ui_casino_blackjack.js`、`blackjack_table_3d.js`）：`blackjack`（整張桌子）、`blackjack-felt`／`blackjack-rail`（桌布、桌緣）、`blackjack-seat`（一個位子）、`blackjack-spot`／`blackjack-chip`（下注圈、籌碼）；`gl` 是立體的桌子載好了 |
 | `bj-` | `casino_bj.css` | 賭場牌桌頁籤（11-21 重新設計，`ui_casino_felt.js`）：`bj`（遊戲欄＋牌桌）、`bj-nav`／`bj-g`（切換遊戲；電腦左邊直排，手機上面一排）、`bj-table`／`bj-seat`（橢圓牌桌，德州）、`bj-chip`（圓籌碼）、`bj-amt`／`bj-acts`／`bj-how`／`bj-log` |
@@ -132,7 +133,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `cx-` | `coop.css` | 舊的地下探險的畫面（單人與合作共用：英雄卡、成員、寵物；已退役） |
 | `cxh-` | `coop.css` | 舊的合作地下的大廳側欄（已退役） |
 | `cas-` | `casino.css` | 賭場 |
-| `st-` | `theme_skin.css`、`ui.css` | 狀態列（status） |
+| `st-` | `theme_skin.css`、`ui.css`、電腦版 `status_bar.css` | 狀態列（status） |
 | `sg-` | `signin.css` | 每日簽到（sign-in） |
 | `sl-` | `casino.css` | 賭場的拉霸（slot） |
 | `rt-` | `route.css` | 舊的地下的地圖選路（route；已退役） |
