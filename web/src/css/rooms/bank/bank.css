@@ -415,7 +415,7 @@ body[data-screen="bank"] #room { background: none; }
 .bank-fold > summary::-webkit-details-marker { display: none; }
 .bank-fold > summary span { margin-left: auto; font-size: var(--type-small, .75rem); font-weight: 700; }
 .bank-fold[open] > summary { margin-bottom: 6px; }
-.bank-wday.old > summary { cursor: pointer; list-style: none; }
+.bank-wday.old > summary { display: flex; align-items: center; min-height: 40px; margin: -8px 0; cursor: pointer; list-style: none; }
 .bank-wday.old > summary::-webkit-details-marker { display: none; }
 /* 股票列的代號、真實價排在名稱下面那壹行（12-22：原本接在名稱後面，欄位太窄，代號全部被切掉）；太長的從後面省略，代號在最前面不會被切。窄的時候省略真實漲跌（詳情裡有） */
 .bank-row.stock small.ln.real { display: block; margin-left: 1.75em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--type-small, .75rem); line-height: 1.3; } .bank-row.stock .bank-real b { font-weight: 400; } .bank-row.stock .bank-code { font-weight: 800; color: var(--bank-ink, #2B2417); }
