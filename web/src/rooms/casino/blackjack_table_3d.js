@@ -8,7 +8,7 @@
 //    tableWarm()：進館以後先把畫法編好、圖傳好（fx/gl_warm.js 叫），打開牌桌那壹下才不會等
 //  材質從材料庫拿（fx/gl_mats.js），籌碼從 casino_chip_3d.js。要動才畫，停著不耗電。只能用 import() 載入；由 ui_casino_felt.js 的 flyCards 叫。只管演，不算規則。
 // ================================================================
-import { BackSide, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, FrontSide, Group, InstancedMesh, Mesh, MeshLambertMaterial, Object3D, PlaneGeometry, RingGeometry, Shape, ShapeGeometry, SphereGeometry, TubeGeometry, Vector3 } from "three";
+import { BackSide, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, ExtrudeGeometry, FrontSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, RingGeometry, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
 import { canvasOf, easeOut, freeAll, glTable, hop, linear, seeded, texOf } from "../../fx/gl_stage.js";
 import { mat } from "../../fx/gl_mats.js";
 import { glow, sparks } from "../../fx/gl_props.js";
@@ -77,6 +77,7 @@ const settle = () => [...T.busy].forEach(j => j.finish()); // 全部馬上演完
 
 // ---------- 桌子本身 ----------
 const FELT = ".blackjack-felt, .seats-felt";
+const KEY_COLORS = [[/取消|先不要/, "#3a241a"], [/停|蓋牌/, "#a32430"], [/半池|底池/, "#7a5a2a"], [/加注/, "#a8701a"], [/全下/, "#5e3386"]]; // 其他的（要牌、跟注、過牌）是綠的
 const KEYS = ".blackjack-acts .btn, .blackjack-go .btn";
 const pill = (w, h, r) => { const s = new Shape(), x = w / 2, y = h / 2; r = Math.max(1, r); s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2, false); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false); return s; }; // 圓角的長方形
 function outline(a, top, side, front, r) { // 半圓的桌子：後面是直的、兩個圓角，前面是弧
@@ -112,17 +113,43 @@ function putPile() {
   for (const ring of ringsOf()) { const b = boxOf(ring), p = at(b.cx, b.cy), r = b.w * 0.31 * near(p), rnd = seeded(5), mine = ring === myRing();
   [...ring.querySelectorAll(".blackjack-disc")].forEach((el, i, all) => { const m = stand(stack(+(/\bc(\d)/.exec(el.className) || [0, 0])[1], 1, r), p.x + (rnd() - 0.5) * r * 0.16, p.y + (rnd() - 0.5) * r * 0.16, i * r * THICK); m.rotation.z = rnd() * 6; m.visible = !(mine && T.landing && i === all.length - 1); T.props.add(m); T.pile.push(m); }); }
 }
+// 選到的那疊：底下壹圈亮的（.seats-heap.on）
+const litTex = () => texOf(canvasOf(128, 128, g => { const r = g.createRadialGradient(64, 64, 26, 64, 64, 63); r.addColorStop(0, "#ffe9a0"); r.addColorStop(0.45, "#ffd66ab0"); r.addColorStop(1, "#ffd66a00"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }));
+function lit(b, add) {
+  const p = at(b.cx, b.y + b.h - b.w * 0.4), r = b.w / 2 * near(p), halo = add(new Mesh(new PlaneGeometry(r * 4.4, r * 4.4), new MeshBasicMaterial({ map: litTex(), transparent: true, depthWrite: false }))), ring = add(new Mesh(new TorusGeometry(r * 1.28, r * 0.07, 8, 56), mat("brass", { rough: 0.3 })));
+  halo.position.set(p.x, p.y, 0.5); ring.position.set(p.x, p.y, 1);
+}
+// 拉桿：木頭上挖壹條溝、黃銅邊，拉的是壹枚籌碼（.seats-slide，data-at 0～1）
+function slider(b, k, add) {
+  const p = at(b.cx, b.cy, LEDGE), u = near(p), w = b.w * u, r = b.h * 0.5 * u, bar = (ww, hh, m, z) => { const x = add(new Mesh(new ShapeGeometry(pill(ww, hh, hh / 2), 12), m)); x.position.set(p.x, p.y, LEDGE + z); return x; };
+  bar(w, r * 0.86, mat("brass", { rough: 0.34 }), 1.2); bar(w - r * 0.2, r * 0.62, mat("dark"), 1.5); const long = Math.max(r * 0.6, (w - r * 2) * k + r * 0.5), fill = bar(long, r * 0.4, mat("enamel", { color: "#c8962e", rough: 0.6 }), 1.8); fill.position.x = p.x - w / 2 + r * 0.12 + long / 2;
+  const knob = stand(stack(2, 2, r), p.x - w / 2 + r + (w - r * 2) * k, p.y, LEDGE + 2); T.props.add(knob);
+}
+function heap(b, list, off) {
+  const front = Math.ceil(list.length / 2), cols = list.length <= 3 ? list.length : front, r0 = b.w / cols / 2, rnd = seeded(list.length * 7 + list[0][1]);
+  list.forEach(([c, n], i) => { const back = cols < list.length && i >= front, row = back ? i - front : i, inRow = back ? list.length - front : cols, p = at(b.cx + (row - (inRow - 1) / 2) * r0 * 2, b.y + b.h - r0 * (back ? 2.1 : 0.8)), r = r0 * 0.94 * near(p); // 壹枚壹枚放，邊緣才不會壹樣齊
+    for (let k = 0; k < n; k++) { const m = stand(stack(c, 1, r, off), p.x + (rnd() - 0.5) * r * 0.1, p.y + (rnd() - 0.5) * r * 0.1, k * r * THICK); m.rotation.z = rnd() * 6; T.props.add(m); } });
+}
+const buttonTex = text => texOf(canvasOf(128, 128, g => { g.fillStyle = "#f6ecd2"; g.fillRect(0, 0, 128, 128); g.strokeStyle = "#7a1f28"; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.stroke(); g.fillStyle = "#7a1f28"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "800 66px Georgia, serif"; g.fillText(text, 64, 68); }));
+function dealerButton(b, text, add) {
+  const p = at(b.cx, b.cy), r = b.w / 2 * near(p), tall = r * 0.34, body = new CylinderGeometry(r, r, tall, 40), face = new CircleGeometry(r * 0.9, 40), m = add(new Mesh(body, mat("enamel", { color: "#f2e6c8", rough: 0.7 }))), top = add(new Mesh(face, new MeshLambertMaterial({ map: buttonTex(text) }))), rim = add(new Mesh(new TorusGeometry(r * 0.95, r * 0.07, 8, 40), mat("brass", { rough: 0.38 })));
+  body.rotateX(Math.PI / 2); m.position.set(p.x, p.y, tall / 2); m.castShadow = true; top.position.set(p.x, p.y, tall + 0.3); rim.position.set(p.x, p.y, tall);
+}
 function putProps() {
   T.pile = []; [...T.props.children].forEach(m => m.geometry === T.chip.disc ? drop(m) : freeAll(m)); const root = T.root, q = s => root.querySelector(s), gold = () => mat("brass", { rough: 0.38 });
   const add = m => { m.receiveShadow = true; T.props.add(m); return m; };
   ringsOf().forEach(el => { const rb = boxOf(el), rp = at(rb.cx, rb.cy), R = rb.w / 2 * near(rp); [[0.92, 1], [0.8, 0.83]].forEach(([i, o]) => { const m = add(new Mesh(new RingGeometry(R * i, R * o, 64), gold())); m.position.set(rp.x, rp.y, 0.6); }); }); putPile();
+  // 德州：手邊的籌碼、底池（.seats-heap，data-chips="顏色:幾枚 顏色:幾枚"，壹組壹疊；三疊以內排壹列，多的往後再排壹列），莊家鈕（.seats-btn）
+  root.querySelectorAll(".seats-heap").forEach(el => { const b = boxOf(el); if (b.w) { if (el.classList.contains("on")) lit(b, add); heap(b, el.dataset.chips.split(" ").map(x => x.split(":").map(Number)), el.classList.contains("off")); } });
+  root.querySelectorAll(".seats-slide").forEach(el => { const b = boxOf(el); if (b.w) slider(b, +el.dataset.at || 0, add); });
+  root.querySelectorAll(".seats-btn").forEach(el => { const b = boxOf(el); if (b.w) dealerButton(b, el.textContent, add); });
   // 莊家的三疊
   const rack = q(".blackjack-rack"), kb = rack && boxOf(rack), kr = kb ? kb.w * 0.2 : 0; if (kr) [[1, 6, -1.12, 0.1], [2, 5, 1.12, 0.1], [0, 8, 0, 0.6]].forEach(([c, n, dx, dy]) => { const p = at(kb.cx, kb.y + kb.h - kr * 0.9), s = near(p), r = kr * s; T.props.add(stand(stack(c, n, r), p.x + dx * r * 1.02, p.y + dy * r, 0)); });
   // 你的籌碼（桌緣的按鈕）：按鈕中心對到最上面那枚的正面
   T.tray = [...root.querySelectorAll(".blackjack-chip")].map(el => { const c = +(/\bc(\d)/.exec(el.className) || [0, 0])[1], b = boxOf(el); let r = b.w / 2, p; for (let i = 0; i < 2; i++) { p = at(b.cx, b.cy, LEDGE + r * THICK * 4); r = b.w / 2 * near(p); } const low = stand(stack(c, 3, r, el.disabled), p.x, p.y, LEDGE), cap = stand(stack(c, 1, r * 0.985, el.disabled, true), p.x, p.y, LEDGE + r * THICK * 3); cap.rotation.z = 0.3; T.props.add(low, cap); return { el, cap, z: cap.position.z, r }; });
   // 桌緣的按鍵：黃銅框、琺瑯面、裡面壹圈細銅線。字和圖示還是網頁的，疊在上面
   root.querySelectorAll(KEYS).forEach(el => {
-    const b = boxOf(el), hi = Math.min(9, b.h * 0.16), top = LEDGE + hi, p = at(b.cx, b.cy, top), w = b.w * near(p), h = b.h * near(p) / COS, key = new Group(), dim = el.disabled, kind = el.classList.contains("ghost") ? "#3a241a" : /停/.test(el.textContent) ? "#a32430" : "#1f8a52";
+    const b = boxOf(el), hi = Math.min(9, b.h * 0.16), top = LEDGE + hi, p = at(b.cx, b.cy, top), w = b.w * near(p), h = b.h * near(p) / COS, key = new Group(), dim = el.disabled, kind = el.classList.contains("ghost") ? "#3a241a" : (KEY_COLORS.find(([re]) => re.test(el.textContent)) || [0, "#1f8a52"])[1];
     const plate = (cut, deep, bev, m, z) => { const s = pill(w - cut * 2, h - cut * 2, Math.min(h / 2, 12) - cut * 0.6), x = new Mesh(new ExtrudeGeometry(s, { depth: deep, bevelSize: bev, bevelThickness: bev, bevelSegments: 4, curveSegments: 10 }), m); x.position.z = z; x.castShadow = x.receiveShadow = true; key.add(x); };
     plate(2, hi - 2, 2, mat("brass", { rough: 0.34, color: dim ? "#8a7448" : undefined, repeat: [1 / 60, 1 / 60] }), LEDGE); plate(6, 1, 1.6, mat("enamel", { rough: 0.62, color: dim ? "#4a4a44" : kind, repeat: [1 / 200, 1 / 200] }), top - 1.5);
     if (b.w > 110) { const line = pill(w - 20, h - 20, 7); line.holes.push(pill(w - 23, h - 23, 6)); const thin = new Mesh(new ShapeGeometry(line, 10), gold()); thin.position.z = top + 1.4; key.add(thin); } // 小顆的不畫，會壓到字
@@ -131,9 +158,9 @@ function putProps() {
   // 空的牌位
   const slots = [...root.querySelectorAll(".blackjack-slots")]; if (slots.length) { const t = slotTex(); slots.forEach(hand => { const all = [...hand.children]; all.forEach((_, i) => { const p = cardSpot(hand, i, all.length), m = add(new Mesh(new PlaneGeometry(T.cw * p.s, T.cw * p.s * RATIO), new MeshLambertMaterial({ map: t, transparent: true, depthWrite: false }))); m.position.set(p.x, p.y, 0.5); }); }); }
   // 桌布上的標誌
-  const print = [...root.querySelectorAll(T.many ? ".seats-print" : ".blackjack-print")].find(x => x.offsetWidth), tall = !!print && print.classList.contains("tall"), mb = boxOf(T.many && print || q(".blackjack-mid")), c = at(mb.cx, mb.cy), [mw, mh] = tall ? TALL : MARK, wide = T.many ? mb.w : Math.min(T.W * 0.86, T.H * 0.72), high = wide * mh / mw / COS * 0.92; // 直的、橫的看網頁現在露出哪壹個
+  const print = [...root.querySelectorAll(T.many ? ".seats-print" : ".blackjack-print")].find(x => x.offsetWidth), where = T.many ? print : q(".blackjack-mid"); if (where) { const tall = !!print && print.classList.contains("tall"), mb = boxOf(where), c = at(mb.cx, mb.cy), [mw, mh] = tall ? TALL : MARK, wide = T.many ? mb.w : Math.min(T.W * 0.86, T.H * 0.72), high = wide * mh / mw / COS * 0.92; // 直的、橫的看網頁現在露出哪壹個
   if (!T.print || T.printTall !== tall) { if (T.print) T.print.dispose(); T.print = printTex(getComputedStyle(root).fontFamily, tall); T.printTall = tall; T.print.userData.keep = true; }
-  const pm = add(new Mesh(new PlaneGeometry(wide * near(c), high * near(c)), new MeshLambertMaterial({ map: T.print, transparent: true, opacity: 0.85, depthWrite: false }))); pm.position.set(c.x, c.y + 5, 0.4);
+  const pm = add(new Mesh(new PlaneGeometry(wide * near(c), high * near(c)), new MeshLambertMaterial({ map: T.print, transparent: true, opacity: 0.85, depthWrite: false }))); pm.position.set(c.x, c.y + 5, 0.4); }
   // 發牌盒：斜的盒子，前面露出下壹張
   const sh = q(".blackjack-shoe"); T.from = null; if (sh && sh.offsetWidth) {
     const p = spotOf(sh), k = boxOf(sh).w / 78 * near(p), L = 84 * k, Hh = 34 * k, w = 58 * k, box = new Group(), side = new Shape(); side.moveTo(0, 0); side.lineTo(L, 0); side.lineTo(L, Hh); side.lineTo(L * 0.42, Hh * 0.94); side.lineTo(0, Hh * 0.3); side.closePath();
