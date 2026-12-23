@@ -34,7 +34,7 @@ import { CAS_STOCK } from "../casino/text.js";
 import { OUT_CATS, OUT_STOCKS } from "./text.js";
 import { casExact, casFill, casNum, casPx } from "../casino/core.js";
 import { outStockWeekend } from "./core.js";
-import { TW_IDS, US_IDS, mkLen, usEarlyClose, stockIsTw, stockIsUs, twIdx, usIdx, usOpenMs, usRestAt, usStartIdx, usT } from "./tw.js";
+import { TW_IDS, US_IDS, mkLen, usEarlyClose, usHoliday, usNextOpen, stockIsTw, stockIsUs, twIdx, usIdx, usOpenMs, usRestAt, usStartIdx, usT } from "./tw.js";
 import { casFxaFix, casFxaOn, casFxaRates, fxaGet, fxaQuietNow, fxaSpend } from "./fxa_wallet.js";
 import { CAS_FXA } from "./fxa_text.js";
 import { FXA_FILL, casFxaQueue } from "./fxa.js";
@@ -72,7 +72,9 @@ export function casStockIdHalt(house, id, day, t) {
   return !!(NUM.casino.stock.direct && T.stale && T.stale[id]); // 直接用真實價：超過 staleMin 分鐘沒有新價，這支暫停（價停在最後一個價）
 }
 // 盤中開著、但這支超過 staleMin 分鐘沒有新的真實價（直接用真實價）：說「暫停」，不要說「現在沒有開盤」（11-14 測試：10:07 開著，訊息卻說沒開盤）
-const stHaltWhy = (house, id, day) => { const mk = stMk(id), T = house && house.stk && house.stk[mk]; return mk === "us" && T && T.day === day && T.st === "open" && usRestAt(day, T.idx) ? CAS_STOCK.usRest : NUM.casino.stock.direct && T && T.day === day && T.st === "open" && T.stale && T.stale[id] ? CAS_STOCK.staleHalt : stockIsTw(id) ? CAS_STOCK.twHalt : CAS_STOCK.usHalt; };
+// 美股整天休市的日子說「放假」和幾號再開，不要說「新的價回來就恢復」（12-24：上線後第一次遇到，12-25）
+const stHolText = day => { const t = usNextOpen(day), s = new Date((t || 0) + 8 * 3600000).toISOString(); return CAS_STOCK.usHoliday.split("{at}").join(t ? `${+s.slice(5, 7)}/${+s.slice(8, 10)} ${s.slice(11, 16)}` : "下壹個交易日"); };
+const stHaltWhy = (house, id, day) => { const mk = stMk(id), T = house && house.stk && house.stk[mk]; if (mk === "us" && usHoliday(day)) return stHolText(day); return mk === "us" && T && T.day === day && T.st === "open" && usRestAt(day, T.idx) ? CAS_STOCK.usRest : NUM.casino.stock.direct && T && T.day === day && T.st === "open" && T.stale && T.stale[id] ? CAS_STOCK.staleHalt : stockIsTw(id) ? CAS_STOCK.twHalt : CAS_STOCK.usHalt; };
 
 // ---------- 補欄位 ----------
 export function casStockFix(w) {
@@ -567,7 +569,7 @@ export function casStockView(w, house, day, t, stale) {
     const costTotal = has ? (S.cost[d.id] != null ? S.cost[d.id] : stBuyCost(price, mine)) : 0, dayChg = prev > 0 ? Math.round((mine + frac) * (price - prev)) : 0, value = stUnitsValue(price, stUnits(S, d.id)); // 持股明細（跟館內股同樣的欄位，casInView）：costTotal 總成本（含買進手續費；還沒有記錄的舊持股用現價）、avgCost 單位成本、dayChg 今天的市值變動（籌碼）、dayPct 今天的漲跌幅（比例）、pnl 未實現損益、pnlPct 損益比例
     return { id: d.id, name: d.name, fee: casStockFeePct(d.id) / 100, taxPct: casStockTaxPct(d.id) / 100, cat: d.cat || null, line: d.intro, kind: "out", price, prevClose: prev, chg: prev > 0 ? (price - prev) / prev : 0, mine, frac, value,
       costTotal, avgCost: has ? Math.round(costTotal / (mine + frac) * 100) / 100 : 0, dayChg, dayPct: prev > 0 ? (price - prev) / prev : 0, pnl: value - costTotal, pnlPct: costTotal > 0 ? (value - costTotal) / costTotal : 0, tax: casStockTaxPct(d.id) / 100, locked: stLocked(S, d.id), free: Math.max(0, mine - stLocked(S, d.id)),
-      stale: old.includes(d.id) ? CAS_STOCK.stale : null,
+      stale: old.includes(d.id) ? (mk === "us" && usHoliday(day) ? stHolText(day) : CAS_STOCK.stale) : null,
       // 11-14（規劃 2.8d）：market "tw" 台股盤中會動；halted 這支現在不能買賣；twState 台股的狀態（pre 開盤前、pending 等開盤價、open、closed）；
       //   intraday 今天盤中每分鐘的價（從 intradayFrom 分鐘起，0 ＝ 09:00；其他股票是空陣列）；fresh 價格自從玩家上次按「看過了」之後變過
       //   11-14（規劃 2.8i）：美股也盤中了：usState 美股的狀態（pre、pending、open、closed；其他股是 null）；intraday／intradayFrom 美股 ＝ 從美東 09:30 起算的分鐘（0 ＝ 09:30）
