@@ -4,6 +4,7 @@
 //   node tools/check/actions_health.cjs --issue  有失敗就開 issue 或在開著的那則下面留言（.github/workflows/actions-health.yml 用）
 // 只看 main 上的（手動按的固定動作也在 main 上）和排程的。分支上的不算：PR 的 CI 沒過、手動送去量畫面（npm run cloud）量到問題，都是開發中的正常情況。
 //   12-24：以前手動的全算，一天報「瀏覽器檢查失敗 86 次」，全是送去量畫面、量到問題的，真的壞掉會被蓋過去。
+// 12-24 加一項：整套測試當成明天、七天後再跑一次（npm test -- --date 1），那天會自己變紅的先說。結果存成檔，用 --later 檔名 交給這支。
 // 12-05 加兩項：repo 設定（合併後自動刪分支、只准一般的 merge）被改掉；超過 7 天、沒開 PR、也沒併的遠端分支。
 const { spawnSync } = require("../dev/child.cjs");
 const TITLE = "自動流程失敗通報";
@@ -56,8 +57,15 @@ function collect() {
   } catch (e) { out.notes.push("看不到分支：" + e.message.slice(0, 120)); }
   return out;
 }
+// 「當成以後那天」的測試結果裡，紅的那幾行（前面加是哪一天）。純函式
+function laterRed(log) {
+  let day = ""; const out = [];
+  for (const l of String(log).split("\n")) { const m = /^當成 (\S+)/.exec(l); if (m) day = m[1]; else if (l.startsWith("✗ ")) out.push(`${day}：${l.slice(2, 160)}`); }
+  return out;
+}
 function body(bad, extra) {
   const parts = [];
+  if ((extra.later || []).length) parts.push(`到了那天會自己變紅的測試（現在是綠的；到時候所有人的 PR 都過不了，先修）：\n\n${extra.later.map(s => "- " + s).join("\n")}`);
   if (bad.length) parts.push(`過去 24 小時失敗的自動流程：\n\n${text(bad)}`);
   if (extra.settings.length) parts.push(`repo 設定被改掉了（docs/操作/GitHub流程和金鑰.md「repo 設定」）：\n\n${extra.settings.map(s => "- " + s).join("\n")}`);
   if (extra.stale.length) parts.push(`超過 7 天、沒有開著的 PR、也沒併的遠端分支（${extra.stale.length} 支；還要的就開 PR，不要的刪掉）：\n\n${extra.stale.map(s => "- `" + s + "`").join("\n")}`);
@@ -66,13 +74,14 @@ function body(bad, extra) {
 }
 if (require.main === module) {
   const runs = JSON.parse(gh(["run", "list", "--limit", "600", "--json", "workflowName,conclusion,createdAt,headBranch,event,url"]));
-  const bad = failures(runs), extra = collect();
+  const bad = failures(runs), extra = collect(), li = process.argv.indexOf("--later");
+  if (li >= 0) extra.later = laterRed(require("fs").readFileSync(process.argv[li + 1], "utf8"));
   extra.notes.forEach(n => console.log("（" + n + "）"));
   const b = body(bad, extra);
-  if (!b) { console.log("過去 24 小時沒有失敗的自動流程；repo 設定照舊；沒有堆著的舊分支"); process.exit(0); }
+  if (!b) { console.log("過去 24 小時沒有失敗的自動流程；repo 設定照舊；沒有堆著的舊分支" + (li >= 0 ? "；明天、七天後的測試是綠的" : "")); process.exit(0); }
   console.log(b);
   if (process.argv.includes("--issue")) {
     report(b);
   }
 }
-module.exports = { failures, text, report, settingsProblems, staleBranches, body, REPO_WANT };
+module.exports = { failures, text, report, settingsProblems, staleBranches, laterRed, body, REPO_WANT };
