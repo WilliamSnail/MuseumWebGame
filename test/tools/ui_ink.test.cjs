@@ -46,5 +46,9 @@ assert.strictEqual(clashes([Object.assign(T("1.0", 0, 0, 40, 16, 12), { bar: 9 }
   const j = R.judgeRows([{ id: "bank:股票", size: "p375", cut: ["button「買 10 股」 只露出 8 成"], faint: [{ el: "b「37」", con: 1.2 }, { el: "p「說明」", con: 2.8 }] }], old);
   assert.deepStrictEqual(j.old.map(x => x.key), Object.keys(old), "數字不同也認得是同一件"); assert.deepStrictEqual(j.fresh.map(x => x.key), ["bank:股票｜字太淡｜b「N」"], "對比 2 以上只印出來");
   assert.deepStrictEqual(R.judgeRows([{ id: "bank:股票", size: "p375" }], old).gone, [], "只量一種大小，不能說修好了"); assert.deepStrictEqual(R.judgeRows(z.map(s => ({ id: "bank:股票", size: s })), old).gone, Object.keys(old));
-  for (const [k, v] of Object.entries(JSON.parse(require("fs").existsSync(R.KNOWN) ? require("fs").readFileSync(R.KNOWN, "utf8") : "{}").known || {})) assert.ok(v && Object.values(R.STOP).includes(k.split("｜")[1]) && R.SCREENS.some(s => (s.as || s.id + (s.q ? "?" + s.q : "")) === k.split("｜")[0]), "舊問題清單這條不對：" + k); }
+  for (const [k, v] of Object.entries(JSON.parse(require("fs").existsSync(R.KNOWN) ? require("fs").readFileSync(R.KNOWN, "utf8") : "{}").known || {})) assert.ok(v && Object.values(R.STOP).includes(k.split("｜")[1]) && R.SCREENS.some(s => (s.as || s.id + (s.q ? "?" + s.q : "")) === k.split("｜")[0]), "舊問題清單這條不對：" + k);
+  // 誰在修：取最長的那一行；每一件不是有人在修，就要寫不用修的原因
+  assert.strictEqual(R.whoFix("bank:股票:sell｜突出去｜x", { bank: "甲", "bank:股票": "乙" }), "乙"); assert.strictEqual(R.whoFix("hall｜突出去｜x", { bank: "甲" }), "");
+  const J = JSON.parse(require("fs").readFileSync(R.KNOWN, "utf8")); for (const [k, v] of Object.entries(J.known)) assert.ok(/^不用修|^舊的地下/.test(v) || R.whoFix(k, J.誰在修), "沒寫誰在修：" + k);
+  for (const k of Object.keys(J.誰在修)) assert.ok(Object.keys(J.known).some(x => x.startsWith(k)), "這個地方修完了，把「誰在修」那一行刪掉：" + k); }
 console.log("ui_ink：讀圖、被蓋住、太淡、會動的跳過、字疊字 ✓");
