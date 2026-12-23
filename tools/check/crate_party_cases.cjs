@@ -163,7 +163,9 @@ CASES["inv-day"] = async (c, H) => {
   const r = await me.call("boardStep", { pid, act: "start" }).catch(e => ({ error: e.message })); console.log("　　伺服器回", J(r).slice(0, 160)); await sleep(1500);
   c.line(/日子換了/.test(J(r)), "說得出日子換了"); c.line((await db(`parties/${pid}/phase`, "GET")) === "lobby", "隊伍回到準備的樣子"); c.line(!(await A.run("!!document.querySelector('.crate-scene')")), "沒有被帶去別的場景"); await c.shot(A, "d0換日");
 };
-CASES["inv-keep"] = async c => {
+//   inv-owe  同上，但是看到帳單就關掉網頁：下次進館理智照扣，只扣一次（crateOwe）
+CASES["inv-owe"] = c => keepCase(c, true); CASES["inv-keep"] = c => keepCase(c);
+async function keepCase(c, owe) {
   const [A] = c.L, H = helpers(Object.assign(c, { ids: ["me"] })), SAVED = "JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('pm4_crate_run')))||'null')", press = t => A.run(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.offsetParent&&x.textContent.trim().startsWith(${J(t)}));if(!b)return false;const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(!e||!(b===e||b.contains(e)))return false;b.click();return true})()`); // 被別的東西蓋住就不算按到
   const wide = async n => { const set = (w, h, m) => A.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: m ? 2 : 1, mobile: m }), [w, h] = c.size(0); await set(1366, 650, false); await sleep(1800); await c.shot(A, n + "電腦"); await set(w, h, true); await sleep(1800); }; // 開著卡片換大小：卡片要還在
   // 照玩家的路重新進館：選完職業、關掉公佈欄，看右下角的提示，按下去回到地下
@@ -179,7 +181,11 @@ CASES["inv-keep"] = async c => {
   // 按結束，牠們一動就馬上重新整理：存的已經是動完的樣子
   await H.pressEnd(A); await sleep(300); const kept = await A.run(`JSON.stringify(${SAVED}?.s||null)`), k = JSON.parse(kept); c.line(!!k && (k.round > s1.round || !!k.over), "還沒演完就先存了"); if (!k) return;
   if (!(await again("演到壹半"))) return; if (k.over) { await press("看結果"); c.line(await A.until("!!document.querySelector('.crate-res')", 40000), "走完的：看得到結果"); await c.shot(A, "k4結果"); return; }
-  const id = await A.run(SAVED + ".id"), hurt = k.units.filter(u => u.kind === "pepe" && u.down).length; c.line(await press("先上來"), "按得到「先上來」"); await sleep(2500); await c.shot(A, "k5先上來"); await wide("k5先上來");
+  const id = await A.run(SAVED + ".id"), hurt = k.units.filter(u => u.kind === "pepe" && u.down).length; c.line(await press("先上來"), "按得到「先上來」"); await sleep(2500); await c.shot(A, "k5先上來"); if (owe) { // 停在帳單就關掉網頁
+    const bill = await A.run("+((/理智\\s*−(\\d+)/.exec(document.querySelector('.crate-bill').textContent)||[])[1]||0)"), was = await A.run("__qa.P().sanity"), into = async () => { await A.send("Page.navigate", { url: `http://localhost:${c.port}/?user=${encodeURIComponent(A.u)}&crate=1&notice=1` }); await sleep(1500); await A.until("window.__qa&&__qa.NET&&__qa.NET.loggedIn", 60000); await sleep(800); await A.run("__qa.enter()"); await sleep(6000); return A.run("__qa.P().sanity"); };
+    c.line(bill > 0, `帳單寫理智 −${bill}`); await sleep(5000); const a = await into(); await c.shot(A, "k6補扣"); c.line(a === was - bill, `下次進館補扣：${was} → ${a}`); await sleep(5000); const b = await into(); c.line(b === a, `只扣一次：${b}`); return;
+  }
+  await wide("k5先上來");
   c.line(await A.run("/你上來了/.test((document.querySelector('.crate-bill')||{}).textContent||'')"), "先上來：看得到掉了什麼"); c.line(await press("知道了"), "按得到「知道了」"); await sleep(4000); await A.run("__qa.go('lobby')"); await sleep(1500); await A.run("__qa.go('crate')"); await sleep(4000); c.line(await A.run("!document.querySelector('.crate-kept,.crate-bill')"), "先上來以後不再問"); c.line(await A.run(`__qa.P().cellar.paid.includes(${J(id)})`), `結算過了（蹲下 ${hurt} 隻）`); c.line((await A.run("Object.keys(__qa.P().injured||{}).length")) >= hurt, "蹲下的要休息");
 };
 CASES["talk"] = async (c, H) => {

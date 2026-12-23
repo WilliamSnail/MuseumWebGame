@@ -1,5 +1,5 @@
 // 地下收藏庫（決定 0207）的入口。畫面和 three.js 進去才下載。
-import { ADDONS, HIDE_CHROME, P, PANELS, SCREENS, go, setCellarSnd } from "../../core/ui_core.js";
+import { ADDONS, HIDE_CHROME, P, PANELS, SCREENS, go, lossFlow, setCellarSnd } from "../../core/ui_core.js";
 import { UI, btn, h, note } from "../../core/ui_dom.js";
 import { isFree } from "../../../../shared/core/logic.js";
 import { fixParty } from "../../../../shared/social/party.js";
@@ -32,7 +32,9 @@ let hinted = false; const keptHint = () => {
   if (hinted || UI.screen === "crate" || !P || !readRun() || !ADDONS.noticeCard) return; hinted = true; const T = BD_TEXT.keep;
   ADDONS.noticeCard({ wait: true, who: "地下收藏庫：", text: T.hint, actions: [{ label: T.hintGo, primary: true, run: () => go("crate", {}, { action: false }) }, { label: T.later }] });
 };
-PANELS.coopResume = async () => { if (await backToParty()) return true; keptHint(); return false; };
+// 走完、還沒按「回到地面」就關掉網頁的：理智現在扣（crateOwe）
+const oweNow = async () => { if (!P || !P.cellar || !P.cellar.owe) return false; const { crateOwe } = await import("../../../../shared/cellar/pay.js"), w = crateOwe(P); if (!w) return false; /* 用到才下載，第一頁不變大 */ note(BD_TEXT.owe); return (await lossFlow(w.n, w.src)).zero; };
+PANELS.coopResume = async () => { if (await oweNow()) return true; if (await backToParty()) return true; keptHint(); return false; };
 async function backToParty() {
   if (!UI.net || !NET.me || !P || isFree(P)) return false;
   const pid = await NET.read(`partyOf/${NET.me.id}`), p = typeof pid === "string" && pid ? fixParty(await NET.read(`parties/${pid}`)) : null; if (!p || p.kind !== "board" || !p.members[NET.me.id]) return false;
