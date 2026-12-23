@@ -201,7 +201,7 @@ const sec = (title, ...kids) => h("section", { class: "cas-sec" }, title ? h("h3
 // 賭場的銀行：整塊（平常收成壹條）。賭場和畫廊的拍賣頁籤用同壹份（bankBar）；賭場這邊的狀態是 S，動作是 act、say、draw
 const CAS_IO = { act: (...a) => act(...a), say: l => say(l), draw: () => draw(), leave: () => S.m.close() };
 function reliefBar() { return bankBar(S, CAS_IO); }
-// 右邊壹欄：銀行＋牌桌頁籤的「跟館友同桌」（翊文 11-14：「一覽就看到不用滑到底下」）。窄的畫面：銀行在上、同桌釘在下面（css）
+// 右邊壹欄：銀行＋牌桌頁籤的「跟館友同桌」（翊文 11-14：「一覽就看到不用滑到底下」）。手機：銀行、帳戶、開壹桌排成最下面壹排（css，12-23）
 function sideCol() {
   const mp = S.tab === "table" && ADDONS.casinoTable ? ADDONS.casinoTable() : null, lv = S.tab === "table" && wideSide() ? liveFold() : null;
   try { if (window.innerWidth <= 760 && localStorage.getItem("pm-acct-fold") == null) localStorage.setItem("pm-acct-fold", "1"); } catch (e) { /* 手機第一次進來：帳戶先收成壹行（11-20，點了再展開，之後記著） */ }
@@ -241,7 +241,7 @@ export function bankBar(C, io) {
   if (!w || !w.loan) return null;
   const L = w.loan, playing = !!(C.round && C.round.state === "playing");
   // 平常收成壹條（翊文 11-13：賭場要能快速切換遊戲和銀行，不要互相擋；「簡易銀行也可以按一個按鈕到完整銀行」）：
-  // 存款、未還兩個數字＋「展開」「去銀行」。展開才是下面整塊；完整的在銀行廳（ui_bank.js）
+  // 存款、未還兩個數字＋「展開」「去銀行」（手機只剩壹顆「銀行」）。展開才是下面整塊；完整的在銀行廳（ui_bank.js）
   if (!C.bankOpen) {
     const held = C.bank ? C.bank.save + C.bank.terms.reduce((s, x) => s + x.amt, 0) : 0, owed0 = L.list.reduce((s, x) => s + x.owe, 0);
     const goBank = ADDONS.bankHall && ADDONS.bankOpen ? () => { io.leave(); ADDONS.bankHall.open(); } : null;
@@ -249,7 +249,7 @@ export function bankBar(C, io) {
       h("span", { class: "bk-seal", "aria-hidden": "true" }, "Y"),
       h("span", { class: "bk-slim-t" }, h("b", null, CAS_TEXT.bankName),
         h("small", null, `存款 ${casNum(held)}・未還 ${casNum(owed0)}${L.left >= L.min && !L.why ? `・可借 ${casNum(L.left)}` : ""}`)),
-      btn("展開", () => { C.bankOpen = true; io.draw(); }, "small", { "aria-expanded": "false" }),
+      btn([h("span", { class: "bk-open-w" }, "展開"), h("span", { class: "bk-open-n" }, h("i", { "aria-hidden": "true" }, "▸"), "銀行")], () => { C.bankOpen = true; io.draw(); }, "small", { "aria-expanded": "false" }),
       goBank ? btn("去銀行", goBank, "small primary") : null);
   }
   const why = playing ? CAS_TEXT.loanPlaying : L.why;

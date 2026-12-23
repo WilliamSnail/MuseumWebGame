@@ -28,11 +28,19 @@ export function showInBody(sel, extra = 24) {
   }, 80);
 }
 
+// 選遊戲的圖示（28×28）：21 點＝疊著的牌、德州＝籌碼、轉盤＝輪盤和球、差壹畫＝少壹筆的「正」。沒列到的用原本的 icon
+const SIGNS = {
+  bj: '<rect x="3" y="6" width="13" height="18" rx="2" transform="rotate(-12 9 15)" opacity=".55"/><path fill-rule="evenodd" d="M14 4h9a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm4.500 4c-1.500 2-4 3.400-4 5.600 0 2 2.200 2.500 3.400 1.300L17 17.500h3l-.9-2.600c1.200 1.200 3.400.7 3.400-1.300 0-2.200-2.500-3.600-4-5.600z"/>',
+  holdem: '<path fill-rule="evenodd" d="M14 2a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm0 5.500a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM12.600 3.500h2.800v2.600h-2.800zM12.600 21.900h2.800v2.600h-2.800zM3.500 12.600h2.600v2.800H3.500zM21.900 12.600h2.600v2.800h-2.600z"/><path d="M14 9.500c-1.300 1.800-3.400 2.900-3.400 4.700 0 1.700 1.900 2.100 2.900 1.100l-.7 2.200h2.400l-.7-2.200c1 1 2.900.6 2.900-1.100 0-1.800-2.100-2.900-3.400-4.700z"/>',
+  wheel: '<g fill="none" stroke="currentColor"><circle cx="14" cy="14" r="11" stroke-width="2.400"/><circle cx="14" cy="14" r="6.500" stroke-width="1.600"/><path stroke-width="1.600" d="M14 3v4.500M14 20.500V25M3 14h4.500M20.500 14H25M6.200 6.200l3.200 3.200M18.600 18.600l3.200 3.200M6.200 21.800l3.200-3.200"/></g><circle cx="14" cy="14" r="2.400"/><circle cx="20.400" cy="7.600" r="2.300"/>',
+  miscount: '<path fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" d="M5 5.500h18M14 5.500V23M14 13.500h7M8 12v11"/><path fill="none" stroke="#FFD65A" stroke-width="2.800" stroke-linecap="round" stroke-dasharray=".1 4.500" d="M4 23.500h20"/>',
+};
+const gameSign = g => { if (!SIGNS[g.id]) return icon(g.ic); const s = h("span", { class: "bj-g-i", "aria-hidden": "true" }); s.innerHTML = `<svg viewBox="0 0 28 28" fill="currentColor">${SIGNS[g.id]}</svg>`; return s; };
 // 遊戲清單：games＝[{ id, name, ic }]；cur＝現在哪個；go(id)。只有壹個遊戲就不畫（回 null）
 export function gameNav(games, cur, go, busy) {
   if (!games || games.length < 2) return null;
   return h("nav", { class: "bj-nav", "aria-label": "選遊戲" }, games.map(g => {
-    const b = h("button", { type: "button", class: "bj-g" + (g.id === cur ? " on" : ""), "aria-pressed": String(g.id === cur), disabled: busy ? true : null }, icon(g.ic), h("span", { class: "bj-g-t" }, g.name));
+    const b = h("button", { type: "button", class: "bj-g" + (g.id === cur ? " on" : ""), "aria-pressed": String(g.id === cur), disabled: busy ? true : null }, gameSign(g), h("span", { class: "bj-g-t" }, g.name));
     tipOn(b, CAS_TIPS["g_" + g.id]); b.addEventListener("click", () => go(g.id)); // 先接說明牌、再接點擊（手機長按顯示說明那壹下不算點擊）
     return b;
   }));
