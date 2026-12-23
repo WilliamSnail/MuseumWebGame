@@ -8,7 +8,7 @@
 //    bpQuota(真人幾個, 旅客幾位)   每個真人帶幾隻
 //    bpOpen(場景, o)              開場；o：{ id, members: [{ id, name, san, skills, bag, crew }], npcs: [{ npc, name, role, san, skills, crew, lines }], seed }
 //    bpStep(run, 誰, 動作, 資料, 現在)  動作：act { id, a, nonce }、end { off }、undo、leave、tick、say { i 第幾句, x, y 指哪壹格 }。回傳 { ok, why, noop }，做了什麼放在 run.log
-//  run ＝ { v, id, scene, s 那壹場, n 第幾步, log 最近幾步 [{ n, by, k, ev, side, npc, ended, nonce, low 說的人理智低, re 旅客回的話 { id, k } }], due 還沒按結束的人剩到幾點, undo, lines }。整份存成壹段 JSON，每個隊員都看得到（裡面沒有祕密）
+//  run ＝ { v, id, scene, s 那壹場, n 第幾步, log 最近幾步 [{ n, by, k, ev, side, npc [{ id, ev, ask 照誰說的做 }], ended, nonce, low 說的人理智低, re 旅客回的話 { id, k } }], due 還沒按結束的人剩到幾點, undo, ask 旅客這回合聽到什麼, lines }。整份存成壹段 JSON，每個隊員都看得到（裡面沒有祕密）
 // ================================================================
 import { NUM } from "../core/config.js";
 import { aiStep } from "./board_ai.js";
@@ -76,27 +76,30 @@ export function bpStep(run, who, act, data = {}, now = 0) {
   return no(W.none);
 }
 // 旅客聽到短句：回一句（輪流回，不要大家一起說），回合制的時候這回合照做。不安的聽不進去
-const BP_HEAR = ["guard", "push", "hold", "pick", "help", "hold", "end", "go"];
+const BP_HEAR = ["guard", "push", "hold", "pick", "help", "wait", "end", "go"];
 function bpHear(run, p, i, at) {
-  const s = run.s, l = bpNpcs(s), low = x => x.san < NUM.cellarBoard.party.sayLow; if (!l.length) return null; const x = l[run.n % l.length], turn = s.mode === "turn", k = BP_HEAR[i], down = bdUs(s).some(u => u.down);
-  if (turn && (k !== "help" || down)) for (const q of l) if (!low(q) && ["push", "hold", "help", "go"].includes(k) && !(k === "push" && q.nopush)) q.ask = { k, r: s.round, x: at.x, y: at.y };
-  return { id: x.id, k: low(x) ? "lost" : p.san < NUM.cellarBoard.party.sayLow ? "odd" : !turn ? (k === "go" ? "see" : "walk") : k === "push" && x.nopush ? "nopush" : k === "help" && !down ? "up" : k };
+  const s = run.s, l = bpNpcs(s), low = x => x.san < NUM.cellarBoard.party.sayLow; if (!l.length) return null; const x = l[run.n % l.length], turn = s.mode === "turn", k = BP_HEAR[i], down = bdUs(s).filter(u => u.down);
+  if (turn && (k !== "help" || down.length)) for (const q of l) if (!low(q) && ["push", "hold", "help", "go"].includes(k) && !(k === "push" && q.nopush)) (run.ask = run.ask || {})[q.id] = { k, r: s.round, x: at.x, y: at.y }; // 不放在 s 裡：復原會把 s 整份換回去，他就忘了
+  const stuck = turn && ((k === "push" && !bpNear(s, x.id, bdMain(s).filter(f => !f.gone))) || (k === "help" && down.length && !bpNear(s, x.id, down)) || (k === "go" && !bpGo(s, x.id, { x: at.x, y: at.y })));
+  return { id: x.id, k: low(x) ? "lost" : p.san < NUM.cellarBoard.party.sayLow ? "odd" : !turn ? (k === "go" ? "see" : "walk") : k === "push" && x.nopush ? "nopush" : k === "help" && !down.length ? "up" : stuck ? "stuck" : k };
 }
 // 叫他過去看：他的人裡面離那壹格最近的，走到走得到的最近一格
-function bpGo(s, who, ask, ev) {
-  const far = u => bdDist(u, ask), u = bdUs(s).filter(v => v.owner === who && !v.down && !v.moved).sort((a, b) => far(a) - far(b))[0]; if (!u) return;
-  const p = bdReach(s, u).filter(q => !s.things.some(t => t.take && !t.held && !t.gone && t.x === q.x && t.y === q.y)).sort((a, b) => far(a) - far(b))[0]; if (!p || far(p) >= far(u)) return;
-  const r = bdAct(s, who, u.id, { k: "walk", x: p.x, y: p.y }); if (r.ok) ev.push(...r.ev);
+function bpGo(s, who, ask) {
+  const far = u => bdDist(u, ask), u = bdUs(s).filter(v => v.owner === who && !v.down && !v.moved).sort((a, b) => far(a) - far(b))[0]; if (!u) return null;
+  const p = bdReach(s, u).filter(q => !s.things.some(t => t.take && !t.held && !t.gone && t.x === q.x && t.y === q.y)).sort((a, b) => far(a) - far(b))[0]; return p && far(p) < far(u) ? { id: u.id, a: { k: "walk", x: p.x, y: p.y } } : null;
 }
+// 他的人這回合走得到誰旁邊嗎：做不到就老實說「我過不去」
+const bpNear = (s, who, l) => bdUs(s).filter(u => u.owner === who && !u.down).some(u => l.some(t => t.id !== u.id && (bdDist(u, t) === 1 || bdReach(s, u).some(q => bdDist(q, t) === 1))));
 // 真人都做完了：旅客動，然後輪到牠們
 function bpRound(run, out) {
   const s = run.s; run.due = null;
   for (const x of bpNpcs(s)) {
-    const ev = [], ask = x.ask && x.ask.r === s.round ? x.ask : {}, C = NUM.cellarBoard.party, like = ask.k === "push" ? { push: C.askPush, big: C.askPush } : ask.k === "help" ? { help: C.askHelp } : null; delete x.ask;
-    if (ask.k === "hold") { x.done = true; continue; } if (ask.k === "go" && !s.over && !s.settled) bpGo(s, x.id, ask, ev);
+    const ev = [], was = (run.ask || {})[x.id], ask = was && was.r === s.round ? was : {}, C = NUM.cellarBoard.party, like = ask.k === "push" ? { push: C.askPush, big: C.askPush } : ask.k === "help" ? { help: C.askHelp } : null;
+    if (ask.k === "hold") { x.done = true; out.npc.push({ id: x.id, ev, ask: "hold" }); continue; } const go = ask.k === "go" && !s.over && !s.settled && bpGo(s, x.id, ask); if (go) { const r = bdAct(s, x.id, go.id, go.a); if (r.ok) ev.push(...r.ev); }
     for (let k = 0; k < 6 && !s.over && !s.settled; k++) { const seq = aiStep(s, { who: x.id, plan: BP_PLAN[x.role] || "push", helper: true, nopush: !!x.nopush, like }); if (!seq) break; let any = false; for (const [id, a] of seq) { const r = bdAct(s, x.id, id, a); if (r.ok) { any = true; ev.push(...r.ev); } } if (!any) break; }
-    if (ev.length) out.npc.push({ id: x.id, ev }); x.done = true;
+    if (ev.length) out.npc.push(Object.assign({ id: x.id, ev }, ask.k && { ask: ask.k })); x.done = true;
   }
+  run.ask = null;
   if (!s.over && s.mode === "turn") { const last = s.players.find(x => !x.away); out.ev = bdEnd(s, last.id).ev; }
   out.ended = true; if (s.over) return;
   for (const x of bpNpcs(s)) if (x.san <= NUM.cellarBoard.party.npcLeave) { const you = bpYou(s, x.id); out.say = { id: x.id, unit: you ? you.id : null, k: "scared" }; out.ev.push(...bdLeave(s, x.id).ev); } // 理智太低，他先上去
