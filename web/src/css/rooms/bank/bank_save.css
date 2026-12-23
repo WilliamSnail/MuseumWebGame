@@ -23,6 +23,7 @@
 /* 高的視窗：兩張卡長到底，下面不要空壹大塊；格子和鈕跟著變大（12-24） */
 @media (min-width: 761px) and (min-height: 781px) {
   .screen.onescreen-room.bank-onescreen .bank-cols.bank-sw { flex: 1 1 auto; max-height: 560px; }
+  .bank-sw > .bank-stack > .bank-panel:last-child { flex: 1 1 auto; } /* 借款：右邊兩張卡也長到跟左邊壹樣高 */
   .bank-sw > .bank-stack > .bank-panel:only-child { gap: 14px; }
   .bank-sw > .bank-stack > .bank-panel:only-child > .bank-book { flex: 1 1 auto; grid-template-rows: auto; grid-auto-rows: 1fr; }
   .bank-sw > .bank-stack > .bank-panel:only-child > .bank-sw-acts { margin-top: auto; }
