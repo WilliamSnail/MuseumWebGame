@@ -50,6 +50,8 @@ const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞�
   旅客聽話: ["talk", "talk", "--fake-npc", "1"],
   自由模式接邀請: ["inv-free", "invfree"],
   換日才出發: ["inv-day", "day"],
+  一個人接著走: ["inv-keep", "keep", "--users", "甲"],
+  理智先記著: ["inv-owe", "owe", "--users", "甲"],
   斷線半分鐘: ["offline30", "off30"],
   離開太久: ["gone", "gone"],
   隊長補拿: ["latelead", "latelead"],
@@ -58,6 +60,8 @@ const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞�
 const MID = [
   ["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣"], ["走棋盤"],
   ["換道具", "借佩佩", "旅客聽話"],
+  ["一個人接著走"],
+  ["理智先記著"],
   ["斷線半分鐘", "離開太久", "換日才出發"],
   ["隊長補拿", "隊友補拿", "自由模式接邀請"],
 ], SET = "1", PORT = "5301";
@@ -80,7 +84,7 @@ function runMid(job) {
     const mine = job.mid.filter(g => g !== "走棋盤" && !WALKS[g]);
     if (mine.length) status = node(["tools/check/ui_reach_mid.cjs", "--set", SET, "--port", PORT, "--only", mine.join(","), "--out", path.join(OUT, "mid")]);
     if (job.mid.includes("走棋盤")) status = node(["tools/check/crate_party.cjs", "--set", SET, "--port", PORT, "--users", "甲", "--fake-npc", "2", "--case", "reach", "--limit", "700", "--out", path.join(OUT, "party")], { REACH_OUT: path.join(OUT, "party_reach") }) || status;
-    for (const g of job.mid.filter(x => WALKS[x])) { const [name, dir, ...more] = WALKS[g]; status = node(["tools/check/crate_party.cjs", "--set", SET, "--port", PORT, "--users", "甲,乙", "--case", name, "--sizes", "360x640,1366x650", "--out", path.join(OUT, dir), ...more]) || status; }
+    for (const g of job.mid.filter(x => WALKS[x])) { const [name, dir, ...more] = WALKS[g]; status = node(["tools/check/crate_party.cjs", ...more /* 放前面：同一個選項以先寫的為準 */, "--set", SET, "--port", PORT, "--users", "甲,乙", "--case", name, "--sizes", "360x640,1366x650", "--out", path.join(OUT, dir)]) || status; }
   }
   fs.writeFileSync(path.join(OUT, `${job.name.replace(/[^\p{L}\p{N}]+/gu, "_")}.txt`), `# ${job.name}｜結束碼 ${status}｜${sec()} 秒\n${out.join("\n")}`);
   spawnSync(process.execPath, ["tools/dev/emu/local_game.cjs", "--set", SET, "--stop"], { cwd: ROOT, stdio: "inherit" });
