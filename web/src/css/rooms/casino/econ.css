@@ -59,8 +59,9 @@
 .ec-desk { display: flex; flex-direction: column; gap: 6px; }
 .ec-sums { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; } .ec-sums p { margin: 0; color: rgba(243,238,220,.86); } .ec-sums b { font-family: var(--serif); font-size: calc(var(--type-head) * 1.25); color: #FFF1C8; } .ec-sums .ec-np b { font-size: var(--type-head); color: #F2D58B; }
 .ec-play .ec-perk { font-size: var(--type-small); }
-/* 寬的：左邊大舞台，右邊數字和按鈕 */
-@media (min-width: 900px) {
+/* 寬又矮的（筆電）：左邊舞台，右邊數字和按鈕。高的照上下排，街才用得到整個寬度 */
+@media (min-width: 900px) and (max-height: 620px) { .ec-play .ec-perk { display: none; } }
+@media (min-width: 900px) and (max-height: 760px) {
   .cas-body > .ec-play { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.75fr) minmax(230px, 1fr); gap: 8px 14px; }
   .ec-play > .ec-head { grid-column: 1 / -1; } .ec-play > .ec-scene { grid-row: 2 / 4; } .ec-desk { gap: 8px; min-height: 0; }
   .ec-play .ec-sums { flex-direction: column; gap: 4px; } .ec-play .ec-roll { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .ec-play .ec-rbar { grid-row: 2; grid-column: 1 / -1; margin-bottom: 4px; }
