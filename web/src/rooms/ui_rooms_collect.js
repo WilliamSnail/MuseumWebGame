@@ -35,7 +35,7 @@ SCREENS.pillow = (root, params = {}) => {
   if (!P.plPrint && owned.length) P.plPrint = (owned[0].kind === "failed" ? "f:" : "p:") + owned[0].key;
   const art = h("div", { class: "pillow-art" });
   const stage = h("div", { class: "pl-stage", tabindex: "0", role: "button", "aria-label": "抱枕：按住抱一下" }, art, h("div", { class: "pl-shadow" }));
-  const info = h("aside", { class: "pl-info" });
+  const tag = h("div", { class: "pl-tag" }), act = h("div", { class: "pl-act" }); // tag：展示框底下的名牌；act：可能性、做、抱抱的提示
   const rows = h("div", { class: "pl-rows" });
   const keyNow = () => pillowKeyOf(pick, P.plPrint);
   // 翊文 11-08：「抱枕好像只有剛做好的可以抱」→ 收藏列多「抱枕」頁籤：點壹個做過的抱枕，展台就換成它，按住就能抱
@@ -49,11 +49,11 @@ SCREENS.pillow = (root, params = {}) => {
     },
     selected: item => item.kind === "pillow" ? item.key === keyNow() : P.plPrint === (item.kind === "failed" ? "f:" : "p:") + item.key,
     badge: item => item.kind === "pillow" ? h("span", { class: "si-hug" + (huggedToday(item.key) ? " done" : "") }, huggedToday(item.key) ? "今天抱過" : "可以抱") : null });
-  // 壹個畫面看得完（11-14，onescreen 骨架）：標題壹行｜左：抱枕（大）＋三排選項｜右：名牌、可能性、做｜最下面收藏的抽屜
+  // 壹個畫面看得完（onescreen 骨架）：標題壹行｜左：展示框（抱枕、名牌）｜右：三排選項、做｜最下面收藏的抽屜。12-24 重排：抱枕才是主角
   root.classList.add("onescreen-room", "pillow-onescreen");
-  root.append(roomHead(GEN_TEXT.pillow, "抱枕正面印的是你做過的佩佩。換材質，印刷效果當場變；換尺寸，印的範圍當場變。"),
-    h("div", { class: "onescreen-main pl-main" }, h("div", { class: "pl-left" }, stage, rows), info), onescreenDrawer(strip));
-  const drawArt = () => { art.innerHTML = itemHTML({ kind: "pillow", key: keyNow() }); };
+  root.append(roomHead(GEN_TEXT.pillow, "印上你做過的佩佩。換材質、尺寸，印出來都不壹樣。"),
+    h("div", { class: "onescreen-main pl-main" }, h("div", { class: "pl-show" }, stage, tag), h("aside", { class: "pl-info" }, rows, act)), onescreenDrawer(strip));
+  const drawArt = () => { art.innerHTML = itemHTML({ kind: "pillow", key: keyNow() }); const g = art.querySelector("svg"); if (g && pick.尺寸 !== "等身大") g.setAttribute("viewBox", "14 28 172 146"); }; // 圖四周的留白裁掉，抱枕才夠大；等身大本來就頂到上下
   const drawInfo = () => {
     const key = keyNow();
     const d = describePillow(key);
@@ -62,17 +62,17 @@ SCREENS.pillow = (root, params = {}) => {
     const can = canMakePillow(P, pick, P.plPrint);
     const hugged = P.day.hugs[key];
     stage.classList.toggle("huggable", have && !hugged); // 可以抱的時候，抱枕輕輕發光
-    info.replaceChildren(
-      placard([d.title, d.extra, `印：${d.printed}`, h("div", { class: "pl-count" + (have ? "" : " new") }, have ? `已收藏（做過 ${P.pillows[key]} 個）` : "新的！")]),
+    tag.replaceChildren(placard([d.title, d.extra, `印：${d.printed}`, h("div", { class: "pl-count" + (have ? "" : " new") }, have ? `已收藏（做過 ${P.pillows[key]} 個）` : "新的！")]));
+    act.replaceChildren(
       h("div", { class: "poss" }, h("span", { class: "poss-l" }, "抱枕的可能性"), h("b", { class: "poss-n" }, num(pillowPossibilities(P))),
         h("div", { class: "poss-f" }, `${PILLOW_TOTAL} 種抱枕 × 你收藏的 ${n} 隻`)),
-      h("div", { class: "ws-make" }, btn(isFree(P) ? "做！" : costText("做", NUM.costPillow), () => make(), "primary big"), isFree(P) ? null : inspHave(NUM.costPillow), !can.ok ? h("p", { class: "warn-line" }, can.reason) : null),
       hugHint(have, hugged, key),
       (() => { // 還有幾個抱枕今天還沒抱（不算展台上這個）
         const left = Object.keys(P.pillows).filter(k => k !== key && !huggedToday(k)).length;
         return left ? h("p", { class: "sub hug-more" }, `還有 ${left} 個抱枕今天還沒抱：在下面「抱枕」頁點壹個就能抱。`) : null;
       })(),
-      quirkHereBox("hug")); // 治法是「抱壹次抱枕」的怪癖（11-09，決定 0027；原本是連續 3 天抱抱枕）
+      quirkHereBox("hug"), // 治法是「抱壹次抱枕」的怪癖（11-09，決定 0027；原本是連續 3 天抱抱枕）
+      h("div", { class: "ws-make" }, btn(isFree(P) ? "做！" : costText("做", NUM.costPillow), () => make(), "primary big"), isFree(P) ? null : inspHave(NUM.costPillow), !can.ok ? h("p", { class: "warn-line" }, can.reason) : null)); // 「做」最大、放最後（美術準則 12-24：分大中小）
   };
   const drawRows = () => {
     rows.replaceChildren(...PILLOW_PARTS.map(part => h("div", { class: "pl-row" },

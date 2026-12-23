@@ -8,7 +8,7 @@
   .screen.onescreen-room:where(:not(.bank-onescreen)) > .room-head .rh-row .btn { min-height: 40px; padding-right: 9px; font-size: var(--type-small); letter-spacing: 0; white-space: nowrap; }
   .screen.onescreen-room:where(:not(.bank-onescreen)) > .room-head .rn-pill { padding-left: 9px; }
   .screen.onescreen-room:where(:not(.bank-onescreen)) > .room-head .rn-t { display: none; }
-  .screen.onescreen-room.pillow-onescreen > .room-head { flex-wrap: nowrap; } .screen.pillow-onescreen.onescreen-room > .room-head h1 { padding: 1px 6px 3px; letter-spacing: 0; } /* 廳名七個字，最窄的手機要省著排 */
+  .screen.onescreen-room.pillow-onescreen > .room-head { flex-wrap: nowrap; } .screen.pillow-onescreen.onescreen-room > .room-head h1 { padding: 1px 14px 3px; letter-spacing: 0; font-size: var(--type-small); } /* 廳名七個字：字小壹級，才不會壓到牌子兩邊的花紋 */
 
   /* 圖鑑七個頁籤壹排：寬度照字數分，「禁忌・突變」只寫前兩個字 */
   .screen.onescreen-room.codex-onescreen > .seg.big-tabs { display: flex; flex-wrap: nowrap; gap: 2px; }
@@ -20,4 +20,4 @@
   .screen.scr-commission.onescreen-room { padding-top: 5px; } .screen.scr-commission.onescreen-room > .room-head { gap: 2px 5px; }
   .screen.scr-commission.onescreen-room > .room-head .rh-row .btn { min-height: 36px; } .screen.scr-commission.onescreen-room > .room-head h1 { margin: -3px 0; } .screen.scr-commission.onescreen-room > .room-head .head-tools > * { min-height: 34px; }
 }
-@media (max-width: 370px) and (orientation: portrait) { .screen.pillow-onescreen.onescreen-room > .room-head h1 { font-size: var(--type-small); } } /* 字才不會壓到牌子兩邊的花紋 */
+@media (min-width: 500px) and (max-width: 760px) and (orientation: portrait) { .screen.pillow-onescreen.onescreen-room > .room-head h1 { padding: 1px 24px 3px; font-size: var(--type-body); } } /* 平板直拿放得下，牌子加寬 */

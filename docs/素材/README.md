@@ -211,7 +211,7 @@
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
 | `cellar_fight/ui-frame.webp` | 140×136 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/crate.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
-| `cellar_fight/ui-panel.webp` | 640×262 | 地下打怪的其他介面零件 | 打怪畫面 | css/core/onescreen.css、css/rooms/crate_pick.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
+| `cellar_fight/ui-panel.webp` | 640×262 | 地下打怪的其他介面零件 | 打怪畫面 | css/core/onescreen.css、css/rooms/crate_pick.css、css/rooms/pillow.css | assets/cellar2（41f45c13） |
 | `cellar_fight/ui-plate.webp` | 240×78 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/crate.css、css/rooms/crate_pick.css、css/rooms/hall.css | assets/cellar2（41f45c13） |
 | `cellar_fight/ui-ribbon.webp` | 700×120 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/hall.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
 | `cellar_fight/ui-ring-1.webp` | 120×120 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/crate_home.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
