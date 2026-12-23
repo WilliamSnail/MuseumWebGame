@@ -4,7 +4,7 @@
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", ".."), U = require(ROOT + "/tools/check/ui_check.cjs");
 const sleep = ms => new Promise(r => setTimeout(r, ms)), arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, out = arg("--out", path.join(ROOT, ".claude/大標誌")); fs.mkdirSync(out, { recursive: true });
 let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + t); };
-const HOOK = `(()=>{const st=window.setTimeout;window.__freeze=false;window.setTimeout=(f,ms,...a)=>st(f,window.__freeze&&ms===900?1e7:ms,...a);window.__errs=[];addEventListener('error',e=>__errs.push(e.message));addEventListener('unhandledrejection',e=>__errs.push(String(e.reason)));
+const HOOK = `(()=>{const st=window.setTimeout;window.__freeze=location.search.includes('&hold=1');window.setTimeout=(f,ms,...a)=>st(f,window.__freeze&&ms===900?1e7:ms,...a);window.__errs=[];addEventListener('error',e=>__errs.push(e.message));addEventListener('unhandledrejection',e=>__errs.push(String(e.reason)));
 window.__log=[];const tick=()=>{const w=document.querySelector('.cas-wait'),o=document.querySelector('.cas-wait.out');if(w)__log.push([Math.round(performance.now()),o?'out':'in',+(+getComputedStyle(o||w).opacity).toFixed(2),document.querySelectorAll('.cas-wait').length]);if(o&&window.__freeze&&!o.__f){o.__f=1;const a=o.getAnimations()[0];a.pause();a.currentTime=230;}requestAnimationFrame(tick)};requestAnimationFrame(tick);
 window.until=async(f,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){const r=f();if(r)return r;await new Promise(r=>st(r,30))}return null};try{localStorage.setItem('pm-cas-tabs4','1')}catch(e){}})()`;
 (async () => {
@@ -12,7 +12,13 @@ window.until=async(f,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){const
   try {
     await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK });
     const size = (w, h, ph) => B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph }).then(() => B.send("Emulation.setTouchEmulationEnabled", { enabled: !!ph, maxTouchPoints: ph ? 5 : 0 }));
-    const go = async (q, id = "casino", freeze) => { await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); await B.send("Page.navigate", { url: `${srv.url}/?f=${Date.now()}&${q}#${encodeURIComponent(id)}` }); await B.evaluate(`until(()=>document.body&&(window.__freeze=${!!freeze},document.body.classList.add('orient-skip'),1))`); };
+    // 停格寫在網址裡：開新頁的時候，馬上跑的程式可能還在舊頁
+    const go = async (q, id = "casino", hold) => {
+      const at = "f=" + Date.now(); await B.send("Page.navigate", { url: "about:blank" }); await sleep(80);
+      await B.send("Page.navigate", { url: `${srv.url}/?${at}&${q}${hold ? "&hold=1" : ""}#${encodeURIComponent(id)}` });
+      for (let i = 0; i < 100; i++) { if (await B.evaluate(`location.search.includes("${at}") && !!document.body && !!window.until`).catch(() => false)) break; await sleep(50); }
+      await B.evaluate("document.body.classList.add('orient-skip')");
+    };
     const pic = async n => { const r = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 88 }); fs.writeFileSync(path.join(out, n + ".jpg"), Buffer.from((r.result || r).data, "base64")); };
     const E = c => B.evaluate(c), dismiss = async () => { await E(U.DISMISS); await sleep(250); };
     for (const [n, w, h, ph] of [["手機", 375, 740, 1], ["電腦", 1366, 650, 0]]) {
@@ -26,7 +32,7 @@ window.until=async(f,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){const
         const a = await E(`({now:(document.querySelector("input[aria-label='下注的籌碼']")||{}).value,ghosts:document.querySelectorAll('.cas-wait').length,same:!!(document.querySelector('.cas-wait.out')||{}).__f})`);
         say(p.hit && a.now !== p.was && a.ghosts === 1 && a.same, `${n}：淡出中按籌碼 ${JSON.stringify(p)} → ${JSON.stringify(a)}`);
       }
-      await E(`document.querySelector('.cas-wait.out').getAnimations()[0].play()`); await sleep(700); say(await E(`!document.querySelector('.cas-wait')`), n + "：淡完收乾淨"); await sleep(500); await pic(n + "_3淡完");
+      await E(`(()=>{const o=document.querySelector('.cas-wait.out');if(o)o.getAnimations()[0].play()})()`); await sleep(700); say(await E(`!document.querySelector('.cas-wait')`), n + "：淡完收乾淨"); await sleep(500); await pic(n + "_3淡完");
     }
     // 不停格，看真的長度和有沒有跳
     const log = async () => E(`(()=>{const o=__log.filter(x=>x[1]==='out');return{out:o.length,ms:o.length?o[o.length-1][0]-o[0][0]:0,max:Math.max(0,...__log.map(x=>x[3])),first:o[0]&&o[0][2],lastIn:(__log.filter(x=>x[1]==='in').pop()||[])[2],up:o.some((x,i)=>i&&x[2]>o[i-1][2]+.02),errs:__errs}})()`);
