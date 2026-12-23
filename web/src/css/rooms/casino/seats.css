@@ -9,7 +9,10 @@
 .seats.staging { cursor: pointer; }
 /* 平面的桌子：沒有立體的裝置才看得到（立體載好後加上 .gl） */
 .seats-felt { position: absolute; inset: 14px 5% calc(var(--rail) - 14px); border-radius: 999px; border: 14px solid #5A2620; background: radial-gradient(ellipse at 50% 34%, #37A066, #1B6B41 62%, #125032); box-shadow: 0 0 0 2px #D8A94D, 0 14px 22px #000A, inset 0 0 0 3px #D8B45A99, inset 0 10px 40px #0007; }
-.gl > .seats-felt { opacity: 0; }
+/* 立體的：桌子放大到整塊，名牌、數字、按鈕疊在上面；平面的藏起來，只留位置給它量 */
+.seats.gl { background: #140A08; border-color: #5A2E1C; } .seats.gl > .seats-felt { inset: 10px 10px calc(var(--rail) - 6px); opacity: 0; }
+.seats.gl-wait { background: linear-gradient(#5A3018, #3A1C10); } .seats.gl-wait > .seats-felt { opacity: 1; border: 2px solid #7A2C20; border-radius: 150px; background: radial-gradient(ellipse at 50% 30%, #1F7A4C, #0F4A2E 75%); box-shadow: none; }
+.seats.gl .seats-print, .seats.gl .cas-hand { opacity: 0; } .seats.gl .at-top { top: 9%; } .seats.gl .at-lu { top: 12%; left: 8.5%; } .seats.gl .at-ll { left: 3.5%; bottom: 5%; } .seats.gl .at-rl { right: 3.5%; bottom: 5%; } .seats.gl .at-me { bottom: 5%; } /* 往裡面壹點，牌才不會壓到扶手 */ .seats.gl .seats-rail .btn { color: #FFF0C8; text-shadow: 0 2px 2px rgba(0, 0, 0, .65); border-color: transparent; background: none; box-shadow: none; transition: none; } .seats.gl .seats-rail .btn:active:not(:disabled) { transform: translateY(3px); } .seats.gl .seats-rail .btn:focus-visible { outline: 2px solid #FFF0C8; outline-offset: 2px; }
 
 .seats-area { position: relative; flex: 1; min-height: 0; container-type: size; }
 .seats-seat { --w: clamp(30px, min(4.8cqw, 12cqh), 60px); --sw: clamp(104px, 19cqw, 176px); position: absolute; width: var(--sw); display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
@@ -41,9 +44,8 @@
 .seats-line { grid-column: 2; font-size: var(--type-tiny); color: #F0CD7A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seats-tag { position: absolute; right: -8px; top: -13px; min-width: 24px; height: 24px; padding: 0 4px; display: grid; place-content: center; border-radius: 99px; font: 700 var(--type-tiny)/1 var(--serif); color: #2A1A08; background: #FFF3CF; border: 2px solid #B98A3E; }
 .turn > .seats-plate { border-image-source: url(/ui_skin/ui2-tabx-brass-2.webp); color: #2A1A08; filter: drop-shadow(0 0 9px #FFD977) drop-shadow(0 0 2px #FFF0B8); } .turn .seats-line { color: #5A3408; }
-.seats-seat.dim > .seats-plate { filter: brightness(.72); } .seats-seat.dim .cas-hand { opacity: .75; }
+.seats-seat.dim > .seats-plate { filter: brightness(.72); } .seats:not(.gl) .dim .cas-hand { opacity: .75; }
 .seats-state { max-width: 100%; padding: 1px 9px; border-radius: 99px; font-size: var(--type-tiny); line-height: 1.5; white-space: nowrap; color: #FFF3CF; background: rgba(8, 32, 20, .88); border: 1px solid rgba(216, 180, 90, .5); }
-.at-me > .seats-state { position: absolute; left: 50%; bottom: 100%; margin: 0 0 3px -20px; }
 .seats-state[class*=" k-"] { font-weight: 700; background: rgba(20, 10, 6, .94); } .seats-state.k-win, .seats-state.k-blackjack, .seats-state.k-charlie { color: var(--money-up); } .seats-state.k-lose { color: var(--money-down); }
 
 /* 每個人面前的下注圈 */
@@ -55,7 +57,7 @@
 
 /* 中間：桌布上的字、結果 */
 .seats-mid { position: absolute; left: 27%; right: 27%; top: 30%; bottom: 34%; display: grid; place-items: center; text-align: center; }
-.seats-mid > * { grid-area: 1 / 1; } .seats-mid:has(.seats-result) .seats-print { visibility: hidden; } .seats-print { margin: 0; display: grid; gap: 2px; font-family: var(--serif); color: #E9C877; opacity: .9; } .seats-print b { font-size: 1.375rem; letter-spacing: .2em; } .seats-print span { font-size: var(--type-small); } /* 字級略過：印在桌上的大字 */
+.seats-mid > * { grid-area: 1 / 1; } .seats-print { position: absolute; left: 0; right: 0; top: calc((100% - var(--rail)) * .4); width: min(46%, 460px); height: auto; margin: 0 auto; opacity: .85; }
 .seats-result { z-index: 2; margin: 0; padding: 6px 24px; justify-content: center; text-align: center; border: 2px solid #E0B75A; border-radius: 10px; background: linear-gradient(#2A1A10F5, #170D07F5); box-shadow: 0 8px 22px rgba(0, 0, 0, .6); animation: blackjack-stamp .32s cubic-bezier(.2, 1.4, .4, 1); }
 .seats-mid .cas-warn { align-self: end; padding: 2px 10px; border-radius: 8px; background: rgba(0, 0, 0, .55); font-size: var(--type-small); }
 
@@ -98,7 +100,7 @@
   .seats-seat.at-top { --w: clamp(34px, 11cqw, 48px); --sw: calc(100cqw - 16px); top: 2%; } .seats-seat.at-lu, .seats .blackjack-shoe { top: 20%; } .seats-seat.at-ll, .seats-seat.at-rl { bottom: 23%; }
   .seats-seat.at-me { --w: clamp(44px, 15cqw, 66px); --sw: calc(100cqw - 16px); gap: 6px; } .at-me .seats-cards { --hand: calc(71cqw - 128px); } .seats-long { display: none; }
   .seats-plate { grid-template-columns: 28px minmax(0, 1fr); column-gap: 4px; padding: 0 2px 0 0; min-height: 40px; } .seats-face { width: 28px; height: 28px; } .at-me .seats-plate { width: 27cqw; } .at-top .seats-plate { width: 36cqw; }
-  .seats-mid { left: 4%; right: 4%; top: 39%; bottom: 50%; } .seats-print b { font-size: var(--type-head); } .seats-print span { display: none; }
+  .seats-mid { left: 4%; right: 4%; top: 41%; bottom: 48%; } .seats-print { width: 72%; top: calc((100% - var(--rail)) * .36); }
   .seats .blackjack-shoe { right: 8%; width: 56px; height: 42px; } .seats .blackjack-shoe i { width: 20px; height: 30px; } .seats .blackjack-score { min-width: 44px; min-height: 44px; }
-  .seats-rail .blackjack-chip { width: 50px; height: 50px; } .seats-rail .blackjack-chips { gap: 8px; } .seats-empty { grid-template-columns: 26px minmax(0, 1fr); padding: 3px 5px; } .seats-empty i { width: 25px; height: 25px; }
+  .seats-rail .blackjack-chip { width: 50px; height: 50px; } .seats-rail .blackjack-chips { gap: 8px; } .seats.gl .at-top { top: 5%; } .seats.gl .seats-seat:not(.at-top, .at-me) { --sw: 28cqw; } .seats .blackjack-spot { --spot: 38px; } .seats.gl .at-lu { left: 30px; top: 20%; } .seats.gl .at-ll { left: 15px; bottom: 24%; } .seats.gl .at-rl { right: 15px; bottom: 24%; } .seats.gl .at-me { bottom: 3%; } .seats-empty { grid-template-columns: 26px minmax(0, 1fr); padding: 3px 5px; } .seats-empty i { width: 25px; height: 25px; }
 }

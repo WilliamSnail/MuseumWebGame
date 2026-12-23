@@ -10,6 +10,7 @@ import { CAS_TEXT, CAS_TIPS } from "../../../../shared/casino/text.js";
 import { tipOn } from "../../core/ui_tip.js";
 import { btn, h } from "../../core/ui_dom.js";
 import { casSfx } from "../../fx/casino_sfx.js";
+import { markEl } from "./casino_mark.js";
 import { chipFly } from "./ui_casino_felt.js";
 
 export const CHIPS = [[10, 5], [100, 0], [1000, 1], [10000, 2], [100000, 3], [1000000, 4]]; // [面額, 第幾色]；顏色在 blackjack.css 的 .blackjack-chip.c0～c5
@@ -28,9 +29,7 @@ export function betSpot(n, note) {
 }
 // 點數的圓牌：n 是 null 就留著空位（發牌中，位子不會跳）
 export const scoreTag = (n, label, cls) => h("div", { class: "blackjack-score" + (n == null ? " none" : "") + (cls ? " " + cls : ""), "aria-hidden": n == null ? "true" : null }, h("b", null, n == null ? "" : String(n)), h("small", null, n == null ? "" : label));
-// 桌布上印的字：弧形的賠率。只是印在桌上的，規則全文在「怎麼玩」
-const PRINT = `<svg viewBox="0 0 600 78" aria-hidden="true"><defs><path id="blackjack-arc-a" d="M30 8 Q300 52 570 8"/><path id="blackjack-arc-b" d="M20 32 Q300 80 580 32"/></defs><path d="M20 46 Q300 98 580 46" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".55"/><text class="a"><textPath href="#blackjack-arc-a" startOffset="50%" text-anchor="middle">黑傑克賠 3：2</textPath></text><text class="b"><textPath href="#blackjack-arc-b" startOffset="50%" text-anchor="middle">莊家 16 點以下要牌　五張沒爆賠 2：1</textPath></text></svg>`;
-const print = () => { const p = h("div", { class: "blackjack-print" }); p.innerHTML = PRINT; return p; };
+const print = () => markEl("blackjack-print"); // 桌布中間的標誌（casino_mark.js）；賠率在「怎麼玩」
 // 莊家的籌碼：三疊從側面看的籌碼（[左右, 幾枚, 顏色]）
 const RACK = [[15, 5, "#2B5FA8"], [61, 4, "#2E7D4A"], [38, 7, "#B32D2D"]].map(([x, n, c]) => Array.from({ length: n }, (_, i) => { const y = 45 - i * 5; return `<path d="M${x - 14} ${y - 5}v5a14 5 0 0 0 28 0v-5z" fill="${c}" stroke="#0006" stroke-width=".8"/><path d="M${x - 3} ${y - .2}v5h6v-5zM${x - 12} ${y - 2.6}v4.6l3.500 1.700v-4.800zM${x + 12} ${y - 2.6}v4.6l-3.500 1.700v-4.800z" fill="#FFF7E3"/>` + (i === n - 1 ? `<ellipse cx="${x}" cy="${y - 5}" rx="14" ry="5" fill="${c}" stroke="#FFF7E3" stroke-width="1.600"/><ellipse cx="${x}" cy="${y - 5}" rx="7.500" ry="2.500" fill="#FFFFFF59"/>` : ""); }).join("")).join("");
 const rack = () => { const p = h("span", { class: "blackjack-rack", "aria-hidden": "true" }); p.innerHTML = `<svg viewBox="0 0 76 52">${RACK}</svg>`; return p; };

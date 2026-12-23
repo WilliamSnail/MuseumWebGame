@@ -46,9 +46,7 @@
 .blackjack-disc { position: absolute; inset: 0; transform: translateY(calc(var(--i) * -4px + var(--of) * 2px)); box-shadow: 0 2px 2px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(0, 0, 0, .35); }
 /* 中間：桌布上的金字，結果章蓋在上面（不佔位子） */
 .blackjack-mid { position: relative; flex: 1; min-height: 34px; display: grid; place-items: center; }
-.blackjack-print { width: min(100%, 520px); color: #E9C877; }
-.blackjack-print svg { display: block; width: 100%; height: auto; }
-.blackjack-print text { fill: currentColor; font-family: var(--serif); font-weight: 700; text-anchor: middle; } .blackjack-print .a { font-size: 25px; letter-spacing: 5px; } .blackjack-print .b { font-size: 17px; letter-spacing: 2px; opacity: .92; } /* 字級略過：SVG 裡的單位，會跟著桌子縮放 */
+.blackjack-print { display: block; width: min(100%, 420px); height: auto; opacity: .85; }
 .blackjack .cas-result { position: absolute; z-index: 2; justify-content: center; align-items: center; margin: 0; padding: 8px 26px; text-align: center; border: 2px solid #E0B75A; border-radius: 10px; background: linear-gradient(#2A1A10F5, #170D07F5); box-shadow: 0 0 0 3px rgba(0, 0, 0, .35), 0 8px 22px rgba(0, 0, 0, .6); animation: blackjack-stamp .32s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes blackjack-stamp { from { transform: scale(1.7); opacity: 0; } }
 .blackjack .cas-warn { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: var(--type-small); }
@@ -103,7 +101,6 @@
   .blackjack-score { justify-self: center; min-width: 50px; min-height: 50px; padding: 2px 5px; } .blackjack-score b { font-size: 1.375rem; } /* 字級略過：點數 */
   .blackjack-rack { width: 58px; } .blackjack-tray small { font-size: var(--type-small); } .blackjack-tray b { font-size: var(--type-head); } .blackjack-spot b { font-size: var(--type-tiny); } .blackjack-spot small { display: none; }
   .blackjack-pile { width: 32px; height: 32px; }
-  .blackjack-print .a { font-size: 32px; } .blackjack-print .b { font-size: 22px; letter-spacing: 0; } /* 字級略過：SVG 裡的單位 */
   .blackjack-shoe, .blackjack-rail .blackjack-tip.limit { display: none; }
   .blackjack-rail { height: 116px; gap: 8px; padding: 10px 2px 5px; } .blackjack-chips { gap: 7px; } .blackjack-chip { width: 50px; height: 50px; font-size: var(--type-tiny); }
   .blackjack-go .btn, .blackjack-go .bj-amt { min-height: 44px; } .blackjack-go .btn.ghost { padding: 0 10px; }

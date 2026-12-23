@@ -10,6 +10,7 @@ import { BASE_TOTAL, codexPick, fromKey } from "../../../../shared/core/logic.js
 import { passPhoto } from "../../../../shared/social/pass.js";
 import { P, frogHTML } from "../../core/ui_core.js";
 import { btn, h, icon } from "../../core/ui_dom.js";
+import { markEl } from "./casino_mark.js";
 import { keep, swapKids } from "./casino_keep.js";
 
 export const hashOf = s => [...String(s)].reduce((n, c) => (n * 31 + c.codePointAt(0)) >>> 0, 7);
@@ -38,7 +39,7 @@ export const emptySeat = (spot, n, why, go) => h("button", { type: "button", cla
 // 整張桌子。外框做壹次就留著，之後只換有變的位子（casino_keep.js）
 export function seatsRoom(onSkip) {
   const area = h("div", { class: "seats-area" }), rail = h("div", { class: "seats-rail" }), side = h("div", { class: "seats-side" });
-  const table = h("div", { class: "seats cas-felt" }, h("div", { class: "seats-felt", "aria-hidden": "true" }), area, rail);
+  const table = h("div", { class: "seats cas-felt" }, h("div", { class: "seats-felt", "aria-hidden": "true" }), markEl("seats-print"), area, rail);
   table.addEventListener("click", e => { if (!e.target.closest("button, input")) onSkip(); });
   const el = h("div", { class: "seats-room" }, table, side);
   const put = (box, list, data) => { const now = [...box.children]; swapKids(box, list.filter(Boolean).map((n, i) => keep(now[i], n, data))); };
