@@ -114,8 +114,8 @@ async function ink({ run, send }, { deep = false } = {}) {
     await run(STYLE(false)); const A = await shot(); const T = await run(TEXTS); await run(STYLE(true)); const B = await shot(); await run(STYLE(false)); const A2 = await shot(), k = A.w / T.vw;
     const clear = new Set();
     for (const t of T.list) {
-      if (mid && t.y > T.vh * 0.3 && t.y + t.h < T.vh * 0.7) tried.add(node(t.id));
       const j = judge(t, A, B, A2, k), old = best.get(t.id);
+      if (mid && j.seen >= 0.7 && t.y > T.vh * 0.3 && t.y + t.h < T.vh * 0.7) tried.add(node(t.id)); // 太淡的一次看一批；被蓋住的要自己捲到中間才算看過
       if (j.seen === null) continue;
       if (j.seen >= 0.5) clear.add(t);
       if (!old || better(j, old.j)) best.set(t.id, { t, j, who: j.seen < 0.7 && j.at ? await run(WHO(t.id, ...j.at)) : "" });
@@ -126,8 +126,8 @@ async function ink({ run, send }, { deep = false } = {}) {
     const room = await run(SCROLL(0)); await look();
     const n = room > 0.02 ? (deep ? Math.min(6, Math.ceil(room / 0.8)) : 1) : 0;
     for (let i = 1; i <= n; i++) { await run(SCROLL(i / n)); await look(); }
-    // 只是剛好捲到固定的列、淡出的邊下面，不算：把它捲到中間再看一次（同時在中間的一起看，最多 12 次）
-    for (let i = 0; i < 12; i++) { const b = [...best.values()].find(b => bad(b) && !tried.has(node(b.t.id))); if (!b) break; tried.add(node(b.t.id)); await run(`(() => { const n = [...window.__inkIds].find(([, i]) => i === ${node(b.t.id)}); if (n) n[0].parentElement.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); })()`); await look(true); }
+    // 只是剛好捲到固定的列、淡出的邊下面，不算：把它捲到中間再看一次（最多 20 次）
+    for (let i = 0; i < 20; i++) { const b = [...best.values()].find(b => bad(b) && !tried.has(node(b.t.id))); if (!b) break; tried.add(node(b.t.id)); await run(`(() => { const n = [...window.__inkIds].find(([, i]) => i === ${node(b.t.id)}); if (n) n[0].parentElement.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); })()`); await look(true); }
     await run(SCROLL(0));
   } finally { await run('(() => { const s = document.getElementById("__ink"); if (s) s.remove(); })()'); }
   const all = [...best.values()].filter(b => !bad(b) || tried.has(node(b.t.id))), left = best.size - all.length, name = b => `${b.t.el}「${b.t.s}」`, uniq = l => [...new Set(l)];
