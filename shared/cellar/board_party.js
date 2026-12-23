@@ -15,7 +15,7 @@ import { bdAct, bdEnd, bdFollow, bdGet, bdLeave, bdMain, bdTile } from "./board.
 import { BD_TEXT } from "./board_text.js";
 import { scOpen } from "./scene.js";
 
-const BP_LOG = 8, BP_ACTS = ["walk", "push", "big", "shove", "calm", "cheer", "rally", "cap", "lamp", "encore", "seeds", "look", "talk", "use", "give", "help", "see", "item"], BP_PLAN = { carry: "push", lead: "mix", calm: "push" };
+const BP_LOG = 8, BP_ACTS = ["walk", "push", "big", "shove", "calm", "cheer", "rally", "cap", "lamp", "encore", "seeds", "look", "talk", "use", "give", "help", "see", "item", "bag"], BP_PLAN = { carry: "push", lead: "mix", calm: "push" };
 // 走完以後要告訴旅客那邊的（functions/coop/npc.js 的 coopNpcEnd）：旅客剩幾點理智；真的走完（牠安靜了）才帶上真人的名字，好感度才會加
 //   keep：理智要不要真的扣。over 是 "done" 才算壹起走完（12-22 抓到：以前壹律寫 "board"，所以好感度壹次都沒加過）
 export function bpBack(run, keep = true) {
@@ -27,7 +27,7 @@ export const bpNpcId = npc => "npc:" + npc;
 
 export function bpOpen(scene, o) {
   const npcs = o.npcs || [], q = bpQuota(o.members.length, npcs.length), players = [], crew = []; let n = 0;
-  const add = (id, m, max) => { players.push({ id, name: m.name, san: m.san, skills: m.skills, bag: m.bag || [] }); (m.crew || []).slice(0, max).forEach(u => crew.push(Object.assign({}, u, { id: "p" + ++n, owner: id }))); };
+  const add = (id, m, max) => { players.push({ id, name: m.name, san: m.san, skills: m.skills, bag: m.bag || [], pocket: m.pocket || [] }); (m.crew || []).slice(0, max).forEach(u => crew.push(Object.assign({}, u, { id: "p" + ++n, owner: id }))); };
   o.members.forEach(m => add(m.id, m, q)); npcs.forEach(m => add(bpNpcId(m.npc), m, 1));
   const s = scOpen(scene, { players, crew, seed: o.seed }); s.players.forEach(p => { const m = npcs.find(x => bpNpcId(x.npc) === p.id); if (m) { p.npc = m.npc; p.role = m.role || null; if ((((scene.mate || {})[m.npc]) || {}).when === "push") p.nopush = true; /* 他反對推，自己也不推 */ } });
   const more = 1 + NUM.cellarBoard.party.hp * (o.members.length - 1) + NUM.cellarBoard.party.npcHp * npcs.length; bdMain(s).forEach(f => { f.hp = f.hpMax = Math.round(f.hpMax * more); }); // 人多，牠比較難安靜
@@ -87,7 +87,7 @@ function bpRound(run, out) {
 // 畫面送來的動作：只留認得的欄位
 function bpClean(a) {
   if (!a || typeof a !== "object" || !BP_ACTS.includes(a.k)) return null;
-  const o = { k: a.k }; if (typeof a.to === "string") o.to = a.to.slice(0, 24); ["x", "y", "way"].forEach(k => { if (Number.isInteger(a[k])) o[k] = a[k]; }); if (typeof a.item === "string") o.item = a.item.slice(0, 24);
+  const o = { k: a.k }; if (typeof a.to === "string") o.to = a.to.slice(0, 24); ["x", "y", "way"].forEach(k => { if (Number.isInteger(a[k])) o[k] = a[k]; }); if (typeof a.item === "string") o.item = a.item.slice(0, 24); if (a.k === "bag") o.list = (Array.isArray(a.list) ? a.list : []).filter(k => typeof k === "string").slice(0, 8).map(k => k.slice(0, 24));
   return a.k === "walk" && !(Number.isInteger(o.x) && Number.isInteger(o.y)) ? null : o;
 }
 // 這位旅客說什麼（沒有就空字串）；unit 是他站在地圖上的那盞燈
