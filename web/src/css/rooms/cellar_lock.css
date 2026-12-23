@@ -203,7 +203,7 @@
   .rd-tum .rl-rb { width: 40px; height: 44px; }
 }
 
-/* ---------- 地下入口的牆上（12-23；lock_ui.js 的 lockWall）：手機是壹排兩顆，電腦掛在左牆 ---------- */
+/* ---------- 地下入口的牆上（12-23；lock_ui.js 的 lockWall）：手機是壹排兩顆，電腦掛在右牆（位子在 crate_wall.css） ---------- */
 .crate-lock { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 3px 8px; }
 .crate .crate-lock-b { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 3px 8px; border: 1px solid #7d6134; border-radius: 6px; background: #1a1416d9; color: var(--cream); text-align: left; cursor: pointer; }
 .crate-lock-b .rl-mini, .crate-lock-b .rl-minidoor { flex: none; width: 40px; height: 40px; margin: 0; pointer-events: none; } .crate-lock-b .rl-minidoor { width: 32px; }
@@ -211,11 +211,11 @@
 .crate .crate-lock-b.can { border-color: var(--gold); } .crate-lock-b.can small { color: #ffe39a; } .crate-lock-b.dark .rl-minidoor { filter: brightness(.6) saturate(.6); }
 .crate-lock-b:hover, .crate-lock-b:focus-visible { filter: brightness(1.15); } .crate-lock-b:active { transform: translateY(1px); }
 @media (min-width: 900px) {
-  .crate-lock { width: 236px; margin: 22px 0 0; gap: 10px; }
+  .crate-lock { width: 206px; margin: 20px 0 0; gap: 10px; }
   .crate .crate-lock-b { flex-direction: column; gap: 4px; padding: 10px 6px 8px; text-align: center; background: #1a1416b3; } .crate-lock-b .rl-mini { width: 62px; height: 62px; } .crate-lock-b .rl-minidoor { width: 50px; height: 62px; } .crate-lock-b > span { justify-items: center; }
 }
-/* 電腦視窗矮：左牆放不下，縮成「回大廳」旁邊的兩顆小圖（字給報讀的聽） */
-@media (min-width: 900px) and (max-height: 800px) {
-  .crate-lock { position: absolute; left: 132px; top: 14px; width: auto; margin: 0; grid-template-columns: 44px 44px; gap: 8px; } .crate .crate-lock-b { min-height: 44px; padding: 2px; } .crate-lock-b .rl-mini { width: 38px; height: 38px; } .crate-lock-b .rl-minidoor { width: 30px; height: 38px; }
-  .crate-lock-b > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* 電腦視窗瘦：排在木箱下面那列，縮成兩顆小圖（字給報讀的聽） */
+@media (min-width: 900px) and (max-width: 1259px) {
+  .crate-lock { width: auto; margin: 0; grid-template-columns: 1fr 1fr; gap: 6px; align-self: stretch; justify-self: stretch; } .crate .crate-lock-b { min-height: 44px; padding: 2px; } .crate-lock-b .rl-mini { width: 38px; height: 38px; } .crate-lock-b .rl-minidoor { width: 30px; height: 38px; }
+  .crate-lock-b > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

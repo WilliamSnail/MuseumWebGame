@@ -2,7 +2,7 @@
 //  大禮包的拉霸機（翊文 11-09：「抽大禮包的過程不夠好，要有拉霸感的精緻動畫」）
 //  結果是伺服器決定的：這裡先轉，伺服器回來才知道停在哪裡。只有演出，不影響結果。
 //  五輪從左停到右，幾顆星就停幾個 ★。停法在 shared/casino/core.js 的 casSlotPlan。
-//  動畫減量：不轉，直接顯示結果（字要看得到）。
+//  停好以後有立體的禮盒掉下來打開（casino_gift_3d.js）。動畫減量：不轉，直接顯示結果（字要看得到）。
 // =====================================================================
 import { casNum, casSlotPlan } from "../../../../shared/casino/core.js";
 import { FX } from "../../fx/fx.js";
@@ -36,7 +36,7 @@ export function slotMachine(o = {}) {
     h("div", { class: "sl-stars", "aria-hidden": "true" }, stars),
     plate);
 
-  let hurry = false, spinning = false;
+  let hurry = false, spinning = false, gift3d = null, gift = null;
   windowEl.addEventListener("click", () => { if (spinning) hurry = true; });
 
   const cellH = () => (reels[0].strip.firstChild.offsetHeight || 60);
@@ -61,7 +61,8 @@ export function slotMachine(o = {}) {
   }
   // 拉桿、開始轉
   function spin() {
-    clearWin();
+    clearWin(); if (gift) gift.end();
+    if (!gift3d) import("./casino_gift_3d.js").then(m => { gift3d = m; }, () => { /* 載不到就不演禮盒 */ });
     hurry = false; spinning = true;
     el.classList.add("sl-spinning");
     lever.classList.remove("sl-pull"); void lever.offsetWidth; lever.classList.add("sl-pull");
@@ -122,6 +123,7 @@ export function slotMachine(o = {}) {
     el.classList.remove("sl-spinning");
     el.classList.add("sl-win" + pack.stars);
     plateSet(pack.name, pack.chips);
+    if (gift3d && !motionOff() && (!opt.fast || pack.stars >= 4)) gift = gift3d.giftOpen(el, pack.stars); // 立體的禮盒掉下來打開；全開的時候只演 4 星以上
     snd(pack.stars >= 4 ? "revLegend" : pack.stars === 3 ? "revSuper" : pack.stars === 2 ? "revRare" : "revCommon");
     if (pack.stars >= 4 && FX.goldDust) FX.goldDust(el, pack.stars === 5 ? 3200 : 1600);
     if (pack.stars >= 2) setTimeout(() => sndFile("you-have-money", 0.4), 300); // 11-15 翊文：「這個開到獎可以用」，選 2 星以上

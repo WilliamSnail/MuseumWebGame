@@ -51,7 +51,8 @@ export function overlay(kind, title, label, ic, onClose) {
     else if (!e.shiftKey && (at === last || !layer.contains(at))) { e.preventDefault(); first.focus(); }
   };
   const x = h("button", { type: "button", class: "nb-x", "aria-label": "關掉", title: "關掉（Esc）", onClick: () => close() }, icon("close"));
-  const setTop = extra => top.replaceChildren(h("div", { class: "nb-plaque" }, icon(ic || (kind.includes("nb-mail") ? "mail" : "scroll")), h("h2", null, title)), h("div", { class: "nb-top-r" }, extra, x));
+  const plaque = h("div", { class: "nb-plaque" }, icon(ic || (kind.includes("nb-mail") ? "mail" : "scroll")), h("h2", null, title));
+  const setTop = extra => { const r = h("div", { class: "nb-top-r" }, extra, x); if (plaque.isConnected) top.replaceChild(r, top.lastElementChild); else top.replaceChildren(plaque, r); }; // 名牌留著不動，才不會閃
   document.addEventListener("keydown", onKey, true);
   layer.nbClose = close;
   layer.addEventListener("click", e => { if (e.target === layer) close(); });

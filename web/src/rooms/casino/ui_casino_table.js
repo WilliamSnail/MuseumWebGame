@@ -21,7 +21,7 @@ import { overlay } from "../../panels/ui_board.js";
 import { ambHeat, mountMood } from "../../fx/ui_mood.js";
 import { PARTY_HOOKS, sendInvite } from "../../panels/ui_party.js";
 import { casinoState, handEl, wideSide } from "./ui_casino.js";
-import { BJ_PACE, bjPause, openSayLog } from "./ui_casino_felt.js";
+import { BJ_PACE, bjPause, flyCards, openSayLog } from "./ui_casino_felt.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { CAS_WK } from "./ui_casino_week.js";
@@ -289,6 +289,7 @@ function draw() {
   s.m.surface.replaceChildren(h("div", { class: "cas-row" }, h("div", { class: "cas-body", dataset: { tab: "table" } }, parts), side), h("p", { class: "cas-foot" }, CAS_TEXT.series));
   const b = s.m.surface.querySelector(".cas-body"); if (b) b.scrollTop = keep;
   const felt = s.m.surface.querySelector(".cas-felt"); if (felt) felt.addEventListener("click", () => { if (s.stage) s.skip = true; }); // 演出中點壹下跳過
+  flyCards(felt, s.skip);
   drawChat();
 }
 function dealerLine(o) {
