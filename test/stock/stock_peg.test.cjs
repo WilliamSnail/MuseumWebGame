@@ -116,6 +116,7 @@ T("真實價：只給已經算進遊戲價的（今天的錨點，或前壹收�
   const us = { day: D0, prevReal: { [ID]: 160 }, R: { [ID]: { px: 166.19, seg: 20 } }, days: {} };
   G.casStockSetReal(h, tw, us, D1, { [TWID]: "ABC", [ID]: "XYZ" });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(h.stk.real[TWID])), { sym: "ABC", name: "", px: 4150, chg: 4150 / 4100 - 1 }, "台股：今天的錨點");
+  { const long = "ProShares Ultra Bloomberg Natural Gas", s = G.stShortName(long); assert.strictEqual(s, "ProShares Ultra Blo…", "太長的名字補刪節號，不要像打錯字"); assert.strictEqual(G.stShortName(s), s, "再讀壹次不會越切越短"); assert.strictEqual(G.stShortName("Apple"), "Apple"); G.casStockSetReal(h, tw, us, D1, { [TWID]: "ABC", [ID]: "XYZ" }, { [TWID]: long }); assert.strictEqual(h.stk.sym[TWID].name, s); }
   assert.strictEqual(h.stk.real[ID].px, 166.19, "美股：還沒開盤，給前壹個交易日的收盤"); assert.ok(Math.abs(h.stk.real[ID].chg - (166.19 / 160 - 1)) < 1e-9);
   // 換日的收盤價
   h.stk.day = D0;

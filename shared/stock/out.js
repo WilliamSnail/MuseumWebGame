@@ -138,7 +138,7 @@ export function casStockHouseFix(house) {
   if (!stBox(H.real)) H.real = {};
   H.fx = stOkFx(H.fx) ? H.fx : null; // 美股今天用的美元對台幣匯率（11-16，翊文：「×32 可以照今日台幣匯率嗎」）；沒有就用 peg.us
   if (!stBox(H.sym)) H.sym = {}; // 每支的真實代號和名字（11-16：新上架、還沒抓到價的也要先顯示）；只是顯示用，不影響價格
-  for (const k of Object.keys(H.real)) { const r = H.real[k]; if (!STOCK_IDS.includes(k) || !stBox(r) || !(+r.px > 0)) delete H.real[k]; else H.real[k] = { sym: typeof r.sym === "string" ? r.sym.slice(0, 12) : "", name: typeof r.name === "string" ? r.name.slice(0, 20) : "", px: +r.px, chg: Number.isFinite(+r.chg) ? +r.chg : 0 }; }
+  for (const k of Object.keys(H.real)) { const r = H.real[k]; if (!STOCK_IDS.includes(k) || !stBox(r) || !(+r.px > 0)) delete H.real[k]; else H.real[k] = { sym: typeof r.sym === "string" ? r.sym.slice(0, 12) : "", name: typeof r.name === "string" ? stShortName(r.name) : "", px: +r.px, chg: Number.isFinite(+r.chg) ? +r.chg : 0 }; }
   // 配股息（決定 0112）：div.ev ＝ 伺服器抓到的除息、配股事件 [{ key, id, kind "div"｜"split", ex 除息日（台股台灣日期、美股美東日期）, amt 每股現金股利（真實幣別：台股台幣、美股美元）, r 配股後股數是原來的幾倍 }]
   if (!stBox(H.div)) H.div = { ev: [] };
   H.div.ev = (Array.isArray(H.div.ev) ? H.div.ev : []).filter(e => stBox(e) && typeof e.key === "string" && stDef(e.id) && stDay(e.ex) && (e.kind === "split" ? +e.r > 1 && +e.r <= 50 : +e.amt > 0)).map(e => ({ key: e.key.slice(0, 40), id: e.id, kind: e.kind === "split" ? "split" : "div", ex: e.ex, amt: e.kind === "split" ? 0 : +e.amt, r: e.kind === "split" ? +e.r : 0 })).slice(-300);
@@ -251,10 +251,12 @@ export function casStockReals(house, tw, us) {
   const H = casStockHouseFix(house);
   return Object.assign({}, stRealMap(tw, H.day), stRealMap(us, H.day));
 }
+// 外面公司的名字最多留 20 個字，太長的補「…」：以前直接切，「ProShares Ultra Bloomberg…」變成「ProShares Ultra Bloo」，像打錯字（12-23）
+export const stShortName = s => (s.length > 20 ? s.slice(0, 19).trimEnd() + "…" : s);
 // 畫面要的真實價：只給「已經算進遊戲價」的那個（上壹個錨點，或還沒開盤時前壹收盤），不給即時的（不然不用看盤軟體就能搶跑）。syms：{ id: 代號 }（只有伺服器知道，shared 不寫死）
 export function casStockSetReal(house, tw, us, day, syms, names) {
   const H = casStockHouseFix(house), sy = syms && typeof syms === "object" ? syms : {}, nm = names && typeof names === "object" ? names : {};
-  H.sym = {}; for (const id of STOCK_IDS) if (typeof sy[id] === "string" && sy[id]) H.sym[id] = { sym: sy[id].slice(0, 12), name: typeof nm[id] === "string" ? nm[id].slice(0, 20) : "" };
+  H.sym = {}; for (const id of STOCK_IDS) if (typeof sy[id] === "string" && sy[id]) H.sym[id] = { sym: sy[id].slice(0, 12), name: typeof nm[id] === "string" ? stShortName(nm[id]) : "" };
   for (const doc of [tw, us]) {
     if (!doc || typeof doc !== "object") continue;
     let src = null;
