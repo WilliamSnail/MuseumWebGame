@@ -100,9 +100,8 @@
     color: #2B1B0C; background: #E3B95A; display: none; }
   .tb-btn.has-n .tb-n { display: block; }
   .tb-menu.has-seal .tb-n { background: #B23A2E; color: #FFF3E6; }
-  /* 選單從底下拉上來（貼在分頁列上面） */
-  .new-lobby-on #nav { backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .new-lobby-on .nav-drawer { position: fixed; top: auto; bottom: var(--status-real, 120px); left: 0; right: 0; width: auto; max-height: calc(100vh - var(--status-real, 120px) - var(--nav-h)); max-height: calc(100svh - var(--status-real, 120px) - var(--nav-h));
+  /* 選單從底下拉上來（貼在分頁列上面）。打開時會搬到 body 底下（toggleMenu），所以前面不能寫 #nav */
+  .nav-drawer { position: fixed; top: auto; bottom: var(--status-real, 120px); left: 0; right: 0; width: auto; max-height: calc(100vh - var(--status-real, 120px) - var(--nav-h)); max-height: calc(100svh - var(--status-real, 120px) - var(--nav-h));
     overflow-y: auto; border-radius: 12px 12px 0 0; border: 1px solid var(--gold-lo, #8C6A2E); border-bottom: 0; box-shadow: 0 -12px 30px rgba(0,0,0,.5); z-index: 40; }
 }
 @media (max-width: 374px) and (orientation: portrait) { #status:not(.open) { --pw: 92px; --cap: 25px; } #status:not(.open) .st-row { padding: 0 4px; } #status:not(.open) .st-bar .st-num { font-size: var(--type-body); } }
