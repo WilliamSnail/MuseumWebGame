@@ -6,6 +6,7 @@
 //   patch(舊的根, 新的根)：回 { same, kept, swapped }；最外面就對不上（換了頁籤）回 null，呼叫的人整頁換。
 // 規則只有壹條：指紋不壹樣，外框裡的東西全部換新的；指紋壹樣，才留下長得壹樣的。
 //   不能只看長相：清單的鈕記的是「第幾支」，前面多壹支，長得壹樣的那列按下去就是別支。寧可多換，不可少換。
+//   quietDraw(房間, { pressing, again, build, mount })：背景重畫一次。先不畫（按著、打字中）回 null；畫了回 { patched }，patched 是 null 表示整頁換。
 // 不 import ui_core（它用這支）；測試在 test/web/quiet_patch.test.cjs，真的按每壹顆鈕比對用 npm run bank:same。
 import { scrollBack, scrollMarks } from "./quiet_render.js";
 
@@ -76,4 +77,12 @@ export function patch(old, neu) {
   jobs.forEach(swap);
   after.forEach(f => f()); focus();
   return r;
+}
+export function quietDraw(room, { pressing, again, build, mount }) {
+  const a = document.activeElement; if (!room) return null;
+  if (pressing()) { setTimeout(again, 100); return null; } // 按著的時候先不換，不然那壹下會不算（quiet_render.js 的 pressWatch）
+  if (a && room.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { a.addEventListener("blur", () => again(), { once: true }); return null; }
+  const old = room.firstElementChild, y = window.scrollY, neu = build(), patched = old && old.__shell ? patch(old, neu) : null; // 只換有變的；對不上（換了頁籤）是 null，照舊整頁換
+  if (!patched) { const marks = scrollMarks(room); mount(neu); window.scrollTo(0, y); scrollBack(room, marks); }
+  return { patched };
 }

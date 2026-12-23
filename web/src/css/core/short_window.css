@@ -3,33 +3,35 @@
    1440 寬只有底部那條變成壹排（登入後多壹格籌碼，以前是兩排），其他地方和手機直拿不受影響。 */
 
 /* ---------- 1. 狀態列壹排：字縮小放在數字上面，心情、理智的條放在下面，不再壹路往右排 ---------- */
-@media (min-width: 761px) and (max-width: 1650px) {
-  :root { --status-h: 56px; }
-  #status .st-row { min-width: 0; flex-wrap: nowrap; justify-content: space-between; gap: 14px; }
-  #status .st-item:not([hidden], .st-follow, .st-mode) { position: relative; display: grid; flex: none; grid-template-columns: auto auto; justify-content: start; align-content: center; align-items: center; gap: 1px 6px; padding-left: 28px; text-align: left; }
-  #status .st-item .st-label { font-size: var(--type-small); line-height: 1.2; white-space: nowrap; }
-  #status .st-item .st-label::before { position: absolute; left: 0; top: 50%; margin: 0; transform: translateY(-50%); }
-  #status .st-item .st-num { grid-row: 2; font-size: var(--type-head); line-height: 1.2; min-width: 0; }
-  #status .st-bar .st-val { grid-column: 2; grid-row: 1; justify-self: end; }
-  #status .st-bar .st-track { grid-column: 1 / -1; grid-row: 2; width: 104px; height: 14px; }
-  #status .st-bar .st-track::before { height: 12px; top: 1px; }
-  #status .st-bar .st-fill { top: 3px; height: 8px; }
-  #status #st-san .st-track::after { height: 14px; }
-  #status #st-jobs .st-num { width: 24px; height: 24px; font-size: var(--type-small); }
+/* .st-tight 是 ui_core.js 的 syncStatusHeight 加的：1650 寬以下壹定有；更寬的，壹排放不下才有（劇情追蹤和怪癖壹起出現時） */
+@media (min-width: 1651px) { #status:not(.st-tight) :is(.st-row, .st-extra) { flex-wrap: nowrap; } #status:not(.st-tight) .st-row > * { flex: none; } #status:not(.st-tight) .st-left { font-size: var(--type-small); } #status:not(.st-tight) .st-follow { min-height: 40px; } }
+@media (min-width: 761px) {
+  :root:has(#status.st-tight) { --status-h: 56px; }
+  #status.st-tight .st-row { min-width: 0; flex-wrap: nowrap; justify-content: space-between; gap: 14px; }
+  #status.st-tight .st-item:not([hidden], .st-follow, .st-mode) { position: relative; display: grid; flex: none; grid-template-columns: auto auto; justify-content: start; align-content: center; align-items: center; gap: 1px 6px; padding-left: 28px; text-align: left; }
+  #status.st-tight .st-item .st-label { font-size: var(--type-small); line-height: 1.2; white-space: nowrap; }
+  #status.st-tight .st-item .st-label::before { position: absolute; left: 0; top: 50%; margin: 0; transform: translateY(-50%); }
+  #status.st-tight .st-item .st-num { grid-row: 2; font-size: var(--type-head); line-height: 1.2; min-width: 0; }
+  #status.st-tight .st-bar .st-val { grid-column: 2; grid-row: 1; justify-self: end; }
+  #status.st-tight .st-bar .st-track { grid-column: 1 / -1; grid-row: 2; width: 104px; height: 14px; }
+  #status.st-tight .st-bar .st-track::before { height: 12px; top: 1px; }
+  #status.st-tight .st-bar .st-fill { top: 3px; height: 8px; }
+  #status.st-tight #st-san .st-track::after { height: 14px; }
+  #status.st-tight #st-jobs .st-num { width: 24px; height: 24px; font-size: var(--type-small); }
   /* 天數：第壹行是第幾天、第二行是還有多久換日，「天數」兩個字不用寫 */
-  #status .st-day .st-label { position: absolute; left: 0; top: 0; bottom: 0; width: 22px; overflow: hidden; color: transparent; }
-  #status .st-day .st-num { grid-column: 1; grid-row: 1; font-size: var(--type-body); }
-  #status .st-day .st-left { grid-column: 1; grid-row: 2; font-size: var(--type-small); }
+  #status.st-tight .st-day .st-label { position: absolute; left: 0; top: 0; bottom: 0; width: 22px; overflow: hidden; color: transparent; }
+  #status.st-tight .st-day .st-num { grid-column: 1; grid-row: 1; font-size: var(--type-body); }
+  #status.st-tight .st-day .st-left { grid-column: 1; grid-row: 2; font-size: var(--type-small); }
   /* 長短不壹定的：劇情追蹤、怪癖、發作。放不下先縮劇情追蹤（只剩圖示也按得到），再縮怪癖 */
-  #status .st-follow { flex: 0 100 auto; min-width: 44px; min-height: 40px; justify-content: flex-start; overflow: hidden; white-space: nowrap; }
-  #status .st-extra { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; } #status .st-extra > .chip-myth, #status .st-bout { flex: none; }
-  #status .qk-chip { grid-template-columns: auto minmax(0, 1fr); flex: 0 1 auto; min-width: 44px; min-height: 40px; overflow: hidden; white-space: nowrap; } #status .qk-chip :is(.qk-chip-n, .qk-chip-sub) { min-width: 0; overflow: hidden; text-overflow: ellipsis; } #status .qk-chip .qk-chip-sub { font-size: var(--type-small); }
+  #status.st-tight .st-follow { flex: 0 100 auto; min-width: 44px; min-height: 40px; justify-content: flex-start; overflow: hidden; white-space: nowrap; }
+  #status.st-tight .st-extra { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; } #status.st-tight .st-extra > .chip-myth, #status.st-tight .st-bout { flex: none; }
+  #status.st-tight .qk-chip { grid-template-columns: auto minmax(0, 1fr); flex: 0 1 auto; min-width: 44px; min-height: 40px; overflow: hidden; white-space: nowrap; } #status.st-tight .qk-chip :is(.qk-chip-n, .qk-chip-sub) { min-width: 0; overflow: hidden; text-overflow: ellipsis; } #status.st-tight .qk-chip .qk-chip-sub { font-size: var(--type-small); }
 }
-@media (min-width: 761px) and (max-width: 1240px) { #status { padding: 0 16px; } #status .st-row { gap: 10px; } #status .st-bar .st-track { width: 84px; } #status .qk-chip-sub { display: none; } }
+@media (min-width: 761px) and (max-width: 1240px) { #status.st-tight { padding: 0 16px; } #status.st-tight .st-row { gap: 10px; } #status.st-tight .st-bar .st-track { width: 84px; } #status.st-tight .qk-chip-sub { display: none; } }
 @media (min-width: 761px) and (max-width: 1000px) {
-  #status .st-row { gap: 6px; }
-  #status .st-item:not([hidden], .st-follow, .st-mode) { padding-left: 24px; }
-  #status .st-bar .st-val { grid-column: 1; grid-row: 2; justify-self: start; } #status .st-bar .st-max, #status .st-day .st-left { display: none; }
+  #status.st-tight .st-row { gap: 6px; }
+  #status.st-tight .st-item:not([hidden], .st-follow, .st-mode) { padding-left: 24px; }
+  #status.st-tight .st-bar .st-val { grid-column: 1; grid-row: 2; justify-self: start; } #status.st-tight .st-bar .st-max, #status.st-tight .st-day .st-left { display: none; }
 }
 
 /* ---------- 2. 矮的視窗（高 780 以下） ---------- */
@@ -86,4 +88,9 @@
   .screen.onescreen-room.bank-onescreen > .room-head .btn { padding-inline: 9px; white-space: nowrap; } .bank-onescreen > .room-head .head-tools { flex-wrap: nowrap; gap: 6px; }
   .bank-onescreen > .room-head .rn-avs, .bank-onescreen.bank-lead > .room-head .rn-t { display: none; } /* 基金帳戶多壹行摘要：人數只寫數字，切換鈕往左靠 */
   .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-lead-bar.on { grid-column: 2 / 5; margin-left: 8px; } .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-lead-bar.on .bank-lead-side { padding: 0 8px; }
+}
+/* 平板橫拿：基金帳戶那條（現金、總值）跟「這裡現在」擠在同壹排會疊住，放回第二排（12-23） */
+@media (min-width: 761px) and (max-width: 1080px) and (min-height: 501px) and (max-height: 780px) {
+  .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-lead-bar.on { grid-column: 2 / -1; grid-row: 2; justify-self: start; margin-left: 0; border-radius: 999px; background: rgba(16, 24, 42, .92); }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .onescreen-main { grid-row: 3; }
 }

@@ -81,15 +81,17 @@ async function one(B, base, { id, q, js }, size, wait) {
 }
 
 async function main() {
+  { const bad = U.argIssue(process.argv.slice(2), [...new Set(SCREENS.flatMap(s => [s.id, keyOf(s)]))], Object.keys(SIZES)); if (bad) { console.log(bad); process.exit(1); } }
   { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("點擊檢查"); }
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const want = val("--screens", "") && val("--screens", "").split(","), sizes = val("--sizes", Object.keys(SIZES).join(",")).split(",");
   const list = SCREENS.filter(s => !want || want.includes(s.id) || want.includes(keyOf(s))), jobs = []; for (const s of list) for (const z of sizes) jobs.push([s, z]);
   let srv = null, base = val("--url", null); if (!base) { srv = await U.startServer(await U.freePort()); base = srv.url; }
-  const rows = [], wait = +val("--wait", 600), out = val("--json", null);
+  let done = false; process.on("exit", () => { if (!done) { console.log("✗ 還沒量完就結束了"); process.exitCode = 1; } });
+  const total = jobs.length, rows = [], wait = +val("--wait", 600), out = val("--json", null);
   const run = async () => { const B = await U.openBrowser(true); try { for (let j; (j = jobs.shift());) { let r; try { r = await one(B, base, j[0], j[1], wait); } catch (e) { r = { error: e.message }; } rows.push(Object.assign({ id: keyOf(j[0]), size: j[1] }, r)); process.stdout.write("."); if (out) fs.writeFileSync(out, JSON.stringify(rows)); } } finally { B.close(); } };
   try { await Promise.all(Array.from({ length: Math.min(3, +val("--jobs", 2)) }, run)); } finally { if (srv) srv.proc.kill(); }
-  print(rows); process.exit(0);
+  done = true; print(rows); if (rows.length !== total) { console.log(`✗ 要量 ${total} 次，只量到 ${rows.length} 次`); process.exit(1); } process.exit(rows.some(r => r.error) ? 1 : 0);
 }
 // 同壹件事在好幾個尺寸都有，只印壹行
 function group(rows, k) { const m = new Map(); for (const r of rows) for (const t of r[k] || []) { const key = r.id + "｜" + t; if (!m.has(key)) m.set(key, []); m.get(key).push(r.size); } return [...m]; }

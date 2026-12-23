@@ -26,7 +26,7 @@ import { storyState } from "../../../shared/story/state.js";
 import { passBag } from "../../../shared/social/pass.js";
 import { chooseUnderstood } from "../../../shared/story/clues.js";
 import { pickText } from "../../../shared/story/choice.js";
-import { pressWatch, quietQueue, scrollBack, scrollMarks } from "./quiet_render.js"; import { patch, seal } from "./quiet_patch.js";
+import { pressWatch, quietQueue } from "./quiet_render.js"; import { quietDraw, seal } from "./quiet_patch.js";
 import { NET } from "./net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
 import { UI, h, $, $$, icon, cicon, btn, wait, holdFor, later, clearTimers, note, bankSay, snd, startChime, sndFile } from "./ui_dom.js"; // 12-05 拆到下層
 export let SAVE = null, P = null, IMG = {}, FIT = { hatY: 0, hatS: 1, handX: 0, handY: 0 };
@@ -484,14 +484,17 @@ let statusRO = null;
 export function syncStatusHeight() {
   const st = $("#status");
   if (!st || st.hidden || st.classList.contains("open")) return;
+  const row = $(".st-row", st); st.classList.remove("st-tight"); // 壹排放不下 → 換省位置的排法（short_window.css）
+  if (innerWidth > 760 && (innerWidth <= 1650 || (row && row.scrollWidth > row.clientWidth + 1))) st.classList.add("st-tight");
   const hgt = Math.round(st.getBoundingClientRect().height);
   if (hgt > 0) document.documentElement.style.setProperty("--status-real", hgt + "px");
 }
 export function watchStatusHeight() {
   const st = $("#status");
-  if (!st || statusRO || typeof ResizeObserver === "undefined") return;
+  if (!st || typeof ResizeObserver === "undefined") return;
+  if (statusRO) statusRO.disconnect(); // 狀態列重做過，裡面是新的格子
   statusRO = new ResizeObserver(() => syncStatusHeight());
-  statusRO.observe(st);
+  [st, ...st.querySelectorAll(".st-row > *")].forEach(e => statusRO.observe(e)); // 裡面的也看：多了怪癖、數字變長，外框不會變大
 }
 // 狀態列的「第 001 天」和「還有 N 小時換日」；每秒由 boot.js 的 tick() 呼叫，只在字變了才改。
 // 11-09 起一天＝台灣時間 05:00 到隔天 05:00（決定 0019）：第 N 天從第一次進館那天算，倒數算到下一個 05:00
@@ -784,17 +787,10 @@ export function rerender() { const y = window.scrollY; render(); window.scrollTo
 const pressing = typeof document === "undefined" ? () => false : pressWatch(document);
 export const refreshQuiet = quietQueue(() => refreshNow(), 150);
 export function refreshNow() {
-  const room = $("#room"), a = document.activeElement;
-  if (!room) return null;
-  if (pressing()) { setTimeout(refreshQuiet, 100); return null; } // 按著的時候先不換，不然那壹下會不算（quiet_render.js 的 pressWatch）
-  if (a && room.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { a.addEventListener("blur", () => refreshQuiet(), { once: true }); return null; }
-  const old = room.firstElementChild, y = window.scrollY; let neu, done = null;
-  UI.quietDraw = true;
-  try { neu = build(); } finally { UI.quietDraw = false; }
-  if (old && old.__shell) done = patch(old, neu); // 只換有變的；對不上（換了頁籤）回 null，照舊整頁換
-  if (!done) { const marks = scrollMarks(room); mount(neu); window.scrollTo(0, y); scrollBack(room, marks); }
-  updateStatus(true); applyBodyState(); if (done && ADDONS.moodRedraw) ADDONS.moodRedraw();
-  return done;
+  const r = quietDraw($("#room"), { pressing, again: refreshQuiet, mount, build: () => { UI.quietDraw = true; try { return build(); } finally { UI.quietDraw = false; } } });
+  if (!r) return null; // 先不畫：按著、打字中，等一下自己會再來
+  updateStatus(true); applyBodyState(); if (r.patched && ADDONS.moodRedraw) ADDONS.moodRedraw();
+  return r.patched;
 }
 // 每個動作：瘋狂發作倒數
 export function actionTick() {

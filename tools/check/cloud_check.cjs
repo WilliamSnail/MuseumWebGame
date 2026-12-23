@@ -1,5 +1,5 @@
 // 瀏覽器檢查搬到 GitHub 上，很多台同時跑（12-23 翊文：「整個流程的效率真的可以有考慮」）。
-// 為什麼：這台電腦同時只能開三個測試瀏覽器，每個 session 都在排隊；整點後 10 分鐘還要讓。GitHub 對公開的 repo 免費，用 Windows 的機器，字型跟大家的電腦一樣。
+// 為什麼：這台電腦同時只能開三個測試瀏覽器，每個 session 都在排隊。GitHub 對公開的 repo 免費，用 Windows 的機器，字型跟大家的電腦一樣。
 //   npm run cloud -- reach [--screens bank:股票,lobby] [--sizes p375,d1366]     點擊檢查（ui_reach.cjs），不寫就全部
 //   npm run cloud -- ui [--screens 畫面] [--sizes phone,desktop]                  版面檢查（ui_check.cjs）
 //   npm run cloud -- bank                                                          銀行每一顆鈕的比對（patch_same.cjs）＋一直更新的檢查（bank_live.cjs）

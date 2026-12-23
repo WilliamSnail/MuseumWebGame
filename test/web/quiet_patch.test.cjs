@@ -1,7 +1,7 @@
 // 背景資料回來只換有變的地方（web/src/core/quiet_patch.js）：資料壹變，按鈕全部換新；外框（會捲的）留著
 const assert = require("assert");
 (async () => {
-  const { shell, seal, patch, stamp } = await import("../../web/src/core/quiet_patch.js");
+  const { shell, seal, patch, stamp, quietDraw } = await import("../../web/src/core/quiet_patch.js");
   // 夠用的假元素
   class N { constructor(tag, at) { this.nodeType = tag ? 1 : 3; this.tagName = tag; this.attributes = Object.entries(at || {}).map(([name, value]) => ({ name, value: String(value) })); this.childNodes = []; this.parentNode = null; this.className = (at && at.class) || ""; this.scrollTop = 0; this.scrollLeft = 0; this.open = false; }
     get nextSibling() { const c = this.parentNode && this.parentNode.childNodes; return (c && c[c.indexOf(this) + 1]) || null; }
@@ -50,5 +50,11 @@ const assert = require("assert");
   { const o = page(base); assert.strictEqual(patch(o, page(base)).swapped, 0); o.__sig = null; assert.strictEqual(patch(o, page(base)), null, "沒記過樣子的就整頁換"); }
   assert.notStrictEqual(stamp({ a: new Set([1]) }), stamp({ a: new Set([1, 2]) }), "Set 的內容要算"); assert.notStrictEqual(stamp(new Map([["a", 1]])), stamp(new Map([["a", 2]])), "Map 也是");
   assert.notStrictEqual(stamp([NaN]), stamp([null])); assert.notStrictEqual(stamp([undefined]), stamp([null])); { const loop = {}; loop.me = loop; assert.notStrictEqual(stamp(loop), stamp(loop), "寫不出來就每次都當成有變"); }
+  // 背景重畫一次：按著、打字中都先不畫；畫得了才換，對不上就整頁換
+  { const doc = global.document, win = global.window; let built = 0, mounted = 0, blur = null, again = 0; global.window = { scrollY: 0, scrollTo() {} }; global.document = { activeElement: null };
+    const room = el("div", {}, page(base)), run = (o = {}) => quietDraw(room, Object.assign({ pressing: () => false, again: () => { again++; }, build: () => { built++; return page({ ...base, net: 9 }); }, mount: n => { mounted++; room.childNodes[0].remove(); room.insertBefore(n, null); } }, o)); Object.defineProperty(N.prototype, "firstElementChild", { configurable: true, get() { return this.childNodes.find(k => k.nodeType === 1) || null; } });
+    assert.strictEqual(quietDraw(null, { pressing: () => false }), null); assert.strictEqual(run({ pressing: () => true }), null, "手指按著：先不畫"); assert.strictEqual(built, 0);
+    const box = new N("INPUT"); room.childNodes[0].insertBefore(box, null); box.addEventListener = (n, f) => { blur = n === "blur" && f; }; global.document = { activeElement: box }; assert.strictEqual(run(), null, "打字中：先不畫"); assert.strictEqual(built, 0); blur(); assert.strictEqual(again, 1, "離開輸入框再畫"); global.document = { activeElement: null };
+    const r = run(); assert(r.patched && r.patched.swapped > 0 && mounted === 0 && /淨值 9/.test(text(room)), "只換有變的"); const full = run({ build: () => page({ ...base, tab: "loan" }) }); assert.strictEqual(full.patched, null); assert.strictEqual(mounted, 1, "換了頁籤：整頁換"); global.document = doc; global.window = win; }
   console.log("quiet_patch ok");
 })().catch(e => { console.error(e); process.exit(1); });

@@ -52,7 +52,7 @@ function staleProfiles(root, now = Date.now()) {
   });
 }
 function sweepStaleBrowsers(dir) { const l = staleProfiles(dir || require("os").tmpdir()); if (!l.length) return 0; const left = l.filter(p => !dropProfile(p)); if (left.length) { killByPath(left); left.filter(p => !dropProfile(p)).forEach(giveUp); } return l.length; }
-// 開之前先排隊：全部 session 的測試瀏覽器加起來最多 MAX_BR 個（自己已經有一個的不用再排，兩個人連線的測試才不會互相卡住）；開完還要剩 ROOM（一個瀏覽器先算 BR_GB），不然就等。整點後 10 分鐘讓給小花，也等。等 30 分鐘還是不行就丟錯，不硬開（12-22，同一台電腦還有別的服務）
+// 開之前先排隊：全部 session 的測試瀏覽器加起來最多 MAX_BR 個（自己已經有一個的不用再排，兩個人連線的測試才不會互相卡住）；開完還要剩 ROOM（一個瀏覽器先算 BR_GB），不然就等。等 30 分鐘還是不行就丟錯，不硬開（12-22，同一台電腦還有別的服務）
 // 照先來後到（12-23）：以前每個人每 2 秒各自看一次有沒有空位，剛好看到的就拿走，銀行比對等了十分鐘一次都沒輪到。現在先在 museum_browser_wait/ 登記，前面有人就等
 const MAX_BR = 3, GATE_MS = 30 * 60000, BR_GB = 2.5; // BR_GB：12-23 量到三組各 2.0、2.7、3.0 GB；以前只看開之前剩多少，三組一起開就剩 3.6 GB
 function liveProfiles(root) {
@@ -61,14 +61,13 @@ function liveProfiles(root) {
 }
 function browserGate(args, o = {}) {
   const list = Array.isArray(args) ? args.map(String) : [], a = list.find(x => x.startsWith("--user-data-dir=")); if (!a || !list.some(x => x.startsWith("--headless")) || (process.env.CI && !o.force)) return 0;
-  const prof = a.slice(16), root = nodePath.dirname(prof), H = require("./heavy.cjs"), free = o.free || H.freeGB, max = o.max || MAX_BR, quiet = o.quiet || H.quietHour, begin = Date.now(), line = o.line || nodePath.join(root, "museum_browser_wait"), mineTicket = nodePath.join(line, process.pid + ".json"); let told = 0, t0 = begin;
+  const prof = a.slice(16), root = nodePath.dirname(prof), H = require("./heavy.cjs"), free = o.free || H.freeGB, max = o.max || MAX_BR, begin = Date.now(), line = o.line || nodePath.join(root, "museum_browser_wait"), mineTicket = nodePath.join(line, process.pid + ".json"); let told = 0;
   const leave = () => { try { fs.unlinkSync(mineTicket); } catch (e) { /* 沒登記到，或已經刪了 */ } };
   try { fs.mkdirSync(line, { recursive: true }); fs.writeFileSync(mineTicket, JSON.stringify({ at: begin, where: nodePath.basename(process.cwd()) })); } catch (e) { /* 登記不了就照舊各自看 */ }
   for (;;) {
-    const l = liveProfiles(root).filter(x => x.dir !== prof), mine = l.some(x => x.own === process.pid), ahead = Math.max(0, H.running(line).findIndex(x => x.pid === process.pid)), full = l.length + ahead >= max, low = free() < H.ROOM_GB + BR_GB * (1 + ahead), hush = quiet(); if (mine || (!full && !low && !hush)) break;
-    if (hush) t0 = Date.now(); // 讓的時間不算等太久
-    if (Date.now() - t0 > (o.wait == null ? GATE_MS : o.wait)) { leave(); throw new Error(`等不到空位開測試瀏覽器（現在開著 ${l.length} 個，剩 ${free().toFixed(1)} GB）：先看 npm run who`); }
-    if (!told || Date.now() - told > 30000) { told = Date.now(); (o.say || (t => console.error(t)))(hush ? "整點後 10 分鐘讓給小花，等一下再開瀏覽器…" : full ? `測試瀏覽器已經開了 ${l.length} 個，前面還有 ${ahead} 個在排，等別人用完…` : `記憶體只剩 ${free().toFixed(1)} GB，等一下再開瀏覽器…`); } H.nap(o.every || 2000);
+    const l = liveProfiles(root).filter(x => x.dir !== prof), mine = l.some(x => x.own === process.pid), ahead = Math.max(0, H.running(line).findIndex(x => x.pid === process.pid)), full = l.length + ahead >= max, low = free() < H.ROOM_GB + BR_GB * (1 + ahead); if (mine || (!full && !low)) break;
+    if (Date.now() - begin > (o.wait == null ? GATE_MS : o.wait)) { leave(); throw new Error(`等不到空位開測試瀏覽器（現在開著 ${l.length} 個，剩 ${free().toFixed(1)} GB）：先看 npm run who`); }
+    if (!told || Date.now() - told > 30000) { told = Date.now(); (o.say || (t => console.error(t)))(full ? `測試瀏覽器已經開了 ${l.length} 個，前面還有 ${ahead} 個在排，等別人用完…` : `記憶體只剩 ${free().toFixed(1)} GB，等一下再開瀏覽器…`); } H.nap(o.every || 2000);
   }
   try { fs.writeFileSync(nodePath.join(prof, ".owner"), String(process.pid)); } catch (e) { /* 資料夾還沒建好就算了 */ } leave(); return Date.now() - begin;
 }
@@ -88,7 +87,11 @@ function guardBrowser(prof, br) {
 // CDP 先請瀏覽器自己關（Browser.close），比殺程序乾淨；送不出去也沒關係，後面 killBrowserProfile 會收
 function cdpClose(ws) { try { ws.send(JSON.stringify({ id: 999999, method: "Browser.close" })); } catch (e) { /* 已經斷了 */ } try { ws.close(); } catch (e) { /* 已經關了 */ } }
 
+// 測試瀏覽器的連線埠：開的時候連線埠給 0，瀏覽器自己挑沒人用的，挑好寫在這個檔。還沒寫好會丟錯，呼叫的人等一下再試。
+// 不要自己抽亂數：兩個抽到同壹個，會兩邊搶同壹個分頁，量錯大小、漏量，還算「過」（12-23，雲端 76 次少 1 次才發現；npm test 會擋）
+function cdpPort(prof) { return +fs.readFileSync(nodePath.join(prof, "DevToolsActivePort"), "utf8").split("\n")[0]; }
 module.exports = {
+  cdpPort,
   alive,
   browserGate,
   liveProfiles,
