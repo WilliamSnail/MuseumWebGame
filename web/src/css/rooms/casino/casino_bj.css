@@ -122,11 +122,11 @@
 }
 @media (min-width: 761px) and (max-width: 999px) and (max-height: 899px) { .wh-pane .wh-svg { width: 210px; } }
 /* 又寬又高的螢幕（1920×1080）：上面大輪盤、右邊籌碼和「轉！」，下面整排押注表。左右並排的話輪盤小小的，下半個畫面空著（12-24） */
-@media (min-width: 1000px) and (min-height: 900px) {
+@media (min-width: 1000px) and (min-height: 960px) {
   .wh-pane { display: flex; gap: 16px; align-items: stretch; }
   .wh-left { flex-direction: row; align-items: center; gap: 18px; position: static; }
   .wh-pane .wh-stage { flex: 3 1 0; min-width: 0; } .wh-pane .sb-bar { flex: 2 1 0; min-width: 0; }
-  .wh-pane .wh-svg { width: min(100%, calc(100svh - 560px)); } .wh-pane .wh-say { font-size: var(--type-body, .9375rem); }
+  .wh-pane .wh-svg { width: min(100%, calc(100svh - 644px)); } /* 644：輪盤以外的都加起來，押注表最後壹排才不用捲 */ .wh-pane .wh-say { font-size: var(--type-body, .9375rem); }
   .wh-pane .sb-units { gap: 10px; } .wh-pane .sb-units .bj-chip { width: 54px; height: 54px; border-width: 5px; font-size: var(--type-small, .8125rem); }
   .wh-board { max-width: none; } .wh-bet { min-height: 50px; }
 }
