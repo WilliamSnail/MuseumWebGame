@@ -1,6 +1,6 @@
 // 照圖、截圖：無頭瀏覽器把畫面照成 PNG，電腦、手機、好幾種大小一次照完（12-23 把 shot、shot_phone、shot_sizes 合成這一支）
 //   npm run shot -- "http://localhost:5287/#lobby"                       照規定要看的四種：電腦 1707×850、1366×650，手機 375×740、360×640
-//   npm run shot -- "…#lobby" --size p375,d1366,800x1000                 要哪幾種：名字跟 npm run ui:reach 同一份（p＝手機、t＝平板、d＝電腦），或寫 寬x高；all＝全部 13 種
+//   npm run shot -- "…#lobby" --size p375,d1366,800x1000                 要哪幾種：名字跟 npm run ui:reach 同一份（p＝手機、t＝平板、d＝電腦），或寫 寬x高；all＝全部 15 種
 //   npm run shot -- "…#lobby" --out 資料夾                               圖存成 資料夾/大小.png；只照一種時可以直接給 檔名.png。沒給就放暫存資料夾，會印出路徑
 //   --js "document.querySelector('.tb-menu').click()"   照之前先跑一段（可以給好幾次，照順序；檔名 .js 也行；可以 await）
 //   --measure "一段 JS"   每種大小量一次，印出回傳的東西。--full 照整頁（連捲不到的）。--wait 毫秒（預設 4000）。--chrome-arg 加瀏覽器的啟動參數

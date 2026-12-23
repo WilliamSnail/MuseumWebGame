@@ -3,6 +3,7 @@
 // 「看得到的人數」＝ 收盤（23:30）那刻為止到店的人（NPC 時刻表 ＋ 逛店的散客；房間即時人數加起來的樣子）；收盤以後（到隔天 05:00）才到的、常來逛的散客（walk）、活動和突發多來的旅客、館友的人數和營收看不到。
 // 策略：收盤前看得到的人數 v → 用前半段資料的線性迴歸猜明天的跳空 m̂ → |m̂| 超過來回成本才下單（多或空），賺 sign(m̂)×m − 成本。
 // 對照：完全知道明天的跳空（上限）。報酬是每家店每天的平均 %。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_peek_stock"); // 低優先、跟別的大量計算排隊
 const fs = require("fs"), path = require("path");
 const { load } = require("../../load_shared.cjs");
 const LIST = fs.readdirSync(path.join(__dirname, "..", "..", "..", "content", "npc")).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "content", "npc", f), "utf8")));

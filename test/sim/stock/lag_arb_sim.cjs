@@ -3,6 +3,7 @@
 // 套利者看得到真實價：訊號 ＝ ln(S_t / S_{t−L})（遊戲價還沒追上的那一段）。|訊號| 超過門檻就順著方向買（賣空）在遊戲價 S_{t−L}，等遊戲價追上（L 分鐘後 ＝ S_t）賣出。
 // 擋法：none 沒擋；hold5 買進後 5 分鐘內不能賣；next 成交價改用下單之後的真實價（買、賣兩邊都排隊 L＋1 分鐘，S_{t+1}）；cost 提高來回成本。
 // 輸出：來回成本 c 之下，每天能做幾筆、淨賺多少（占成交額 %），以及「壹天賣出上限」或「壹天最多開 3 筆」限制下每天賺多少錢。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 lag_arb_sim"); // 低優先、跟別的大量計算排隊
 const { NUM } = (() => { try { return require("../../load_shared.cjs").load({ __realMoney: true }); } catch (e) { return { NUM: null }; } })();
 const DAYS = +process.argv[2] || 200, fmt = n => Math.round(n).toLocaleString("en-US");
 let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;

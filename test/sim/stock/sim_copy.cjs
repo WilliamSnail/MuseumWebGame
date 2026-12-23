@@ -273,6 +273,7 @@ function altEv(N_ = 20000) {
 }
 
 if (require.main === module) {
+  const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_copy"); // 低優先、跟別的大量計算排隊
   const a = process.argv[2];
   if (a === "holes") { holes(); feeEv(); altEv(); }
   else { report(Math.max(1, +a || 3), Math.max(5, +process.argv[3] || 60)); holes(); feeEv(); altEv(); }

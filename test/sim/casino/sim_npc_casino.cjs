@@ -1,5 +1,6 @@
 // 邀請 NPC 去賭場的模擬（11-14，決定 0080；11-17 加「壹次帶好幾位」）：node test/sim/casino/sim_npc_casino.cjs [天數 30] [每天幾位館友 12] [每人壹次帶幾位，預設照 config 的 perHost]
 // 每天 P 位館友各開壹桌、在不同時間邀 NPC（壹次邀到 K 位）、打到 NPC 都走；看全館 NPC 壹天的淨輸贏有沒有超過 dayCap、壹位 NPC 的最大輸贏、莊家、守恆（莊家＋已知世界＋館友錢包，差要是 0）。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_npc_casino"); // 低優先、跟別的大量計算排隊
 const fs = require("fs"), path = require("path"), repo = path.join(__dirname, "..", "..", "..");
 const { load } = require("../../load_shared.cjs");
 const G = load();

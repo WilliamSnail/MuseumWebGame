@@ -1,6 +1,7 @@
 // 館內股：營收也影響跳空（決定 0087）的模擬：node test/sim/stock/sim_rev_stock.cjs
 // 館友每店每天 N 位（泊松）、各花一點錢；連續 DAYS 天用真的程式（casInRoll：NPC、散客、營收）算每天的跳空。
 // 看：跳空的平均、標準差、95 百分位、碰到上限的比例；以及「館友自己砸錢＋多去一次」能把明天的跳空推高多少（要小於來回成本 1.04%）。對照：營收權重 0（只看人數）。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_rev_stock"); // 低優先、跟別的大量計算排隊
 const fs = require("fs"), path = require("path");
 const { load } = require("../../load_shared.cjs");
 const LIST = fs.readdirSync(path.join(__dirname, "..", "..", "..", "content", "npc")).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "content", "npc", f), "utf8")));
