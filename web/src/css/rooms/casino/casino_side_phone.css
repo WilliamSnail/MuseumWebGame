@@ -7,6 +7,9 @@
     position: absolute; z-index: 6; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; max-height: none; min-height: 0; margin: 0; border-radius: 6px; overflow-y: auto; overscroll-behavior: contain; background: linear-gradient(170deg, #1B2947, #0E1626 60%); }
   .nb-casino:not(.nb-table) .cas-side > .cas-bank.debt:not(.slim) { background: linear-gradient(160deg, #3E1A1A, #2A1212); }
   .nb-casino:not(.nb-table) .cas-side > .cas-bank:not(.slim) > * { flex: none; }
+  /* 被蓋住的要真的藏起來：不然底部淡出的地方會透出來，鍵盤也還按得到。用 visibility，立體牌桌的大小不會變 */
+  .nb-casino:not(.nb-table) .nb-surface:has(.cas-side > .cas-bank:not(.slim), .cas-side > .cas-acct > .cas-acct-h[aria-expanded="true"]) :is(.nb-tabs, .cas-body, .cas-foot, .cas-side) { visibility: hidden; }
+  .nb-casino:not(.nb-table) .cas-side > .cas-bank:not(.slim), .nb-casino:not(.nb-table) .cas-side > .cas-acct:has(> .cas-acct-h[aria-expanded="true"]) { visibility: visible; }
   /* 最上面那排：左邊回去，右邊去銀行 */
   .nb-casino:not(.nb-table) .cas-bank:not(.slim) > .bk-fold { order: -1; position: sticky; z-index: 2; top: 0; justify-content: space-between; align-items: center; padding: 8px; border-top: 0; border-bottom: 1px solid #D6B25E; background: #14203A; }
   .nb-casino:not(.nb-table) .bk-fold .cs-wide { display: none; }
