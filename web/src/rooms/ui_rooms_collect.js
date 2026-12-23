@@ -164,7 +164,7 @@ function safeBlock(title, make) {
 }
 export function autoBar() {
   const info = autoBarInfo(P), n = info.n, left = info.left;
-  const b = btn([icon("commission"), n ? `壹鍵交件（${n} 張）` : "壹鍵交件"], () => autoDeliverFlow(b), n ? "primary ad-btn" : "ad-btn", n ? {} : { disabled: true });
+  const b = btn([icon("commission"), h("span", { class: "ad-l" }, h("span", null, "壹鍵交件"), n ? h("span", null, `（${n} 張）`) : null)], () => autoDeliverFlow(b), n ? "primary ad-btn" : "ad-btn", n ? {} : { disabled: true });
   const why = !left ? "今天的委託都完成了，明天再來。"
     : !n ? "沒有符合的收藏"
     : `每張挑收藏裡最普通的那件去交，完美作品留到最後；交了收藏不會少。${info.why}`;
