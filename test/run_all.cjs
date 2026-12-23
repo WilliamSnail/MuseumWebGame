@@ -202,6 +202,7 @@ const STEPS = [
   ["Hamachi 賭場的連勝連敗（連贏回心情、連輸扣理智、平手不算、歸零、每天上限、換日、舊錢包、理智最低留 1、自由模式、重複送同一局，決定 0049）", ["test/casino/casino_streak.test.cjs"]],
   ["手機轉橫的提示（先用直的記在裝置上、鎖橫向失敗不丟錯、landscape.css 只在手機橫拿和直拿才生效，決定 0043）", ["test/web/orient.test.cjs"]],
   ["動畫減量不會讓東西看不到", ["test/web/motion.test.cjs"]],
+  ["立體的材料庫：材質都有說明和樣本圖（12-23）", ["test/web/gl_mats.test.cjs"]],
   ["說明文字標重點", ["test/web/mark.test.cjs"]],
   ["公告發到 Discord", ["test/discord/discord.test.cjs"]],
   ["Discord 聯動第一步的規則（解析 interaction、綁定碼、打錯擋、加入連結、公開的字沒有 email、指令清單，決定 0051）", ["test/discord/discord_bot.test.cjs"]],
