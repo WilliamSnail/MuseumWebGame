@@ -17,7 +17,7 @@ function path(pct, cap, whale, seed) {
     const day = add("2027-01-04", i);
     const buy = Math.floor((rnd() < 0.5 ? rnd() * 40000000 : -rnd() * 14000000) + (whale ? whale(i) : 0));
     const diff = { act: { food: (BASE * (0.8 + 0.4 * rnd())) / K.foodAvg }, xflow: buy > 0 ? { stockBuy: buy } : { stockSell: buy } };
-    const g = G.casGdpOf(diff, diffs.slice(-6));
+    const g = G.casGdpOf(diff, null, null, diffs.slice(-6));
     diffs.push(diff); hist.push({ from: i ? add(day, -1) : null, to: day, total: g.total });
     const x = G.casGdpIndex(hist, bIn, 3, 0); bIn = x.bIn; out.push(K.fxPct * x.b);
   }

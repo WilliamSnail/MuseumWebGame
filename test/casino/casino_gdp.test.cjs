@@ -36,7 +36,7 @@ T("GDP 四塊：消費、投資、政府支出、淨出口，用次數乘標準�
 });
 T("股票淨買算進投資：近七天合計的一天平均、賣出抵銷、最多是其他 GDP 的 stockCapPct %", G => {
   const K = G.NUM.casino.gdp, food = { food: 100 }, rest = 100 * K.foodAvg, cap = Math.floor(rest * K.stockCapPct / 100);
-  const of = (d, prev) => G.casGdpOf(Object.assign({ act: food }, d), prev).I, part = n => Math.min(cap, Math.floor(n / 7 * K.stockPct / 100));
+  const of = (d, prev) => G.casGdpOf(Object.assign({ act: food }, d), null, null, prev).I, part = n => Math.min(cap, Math.floor(n / 7 * K.stockPct / 100));
   assert.strictEqual(of({ xflow: { stockBuy: 1000000, stockSell: -300000 } }), part(700000), "11-18 起股票記在海外帳");
   assert.strictEqual(of({ wflow: { stockBuy: 700000 } }), part(700000), "以前記在已知世界帳的");
   assert.strictEqual(of({ act: Object.assign({ usBuy: 900000, usSell: 200000 }, food) }), part(700000), "美金買的美股");
@@ -45,6 +45,25 @@ T("股票淨買算進投資：近七天合計的一天平均、賣出抵銷、�
   assert.strictEqual(of({}, [{ xflow: { stockBuy: 700000 } }]), part(700000), "前幾天淨買的還算");
   assert.strictEqual(G.casGdpOf({ xflow: { stockBuy: 1000000 } }).total, 0, "沒有別的活動就不算");
   assert.strictEqual(of({ xflow: { houseInvestBuy: 1000000 } }), Math.floor(1000000 * K.investPct / 100));
+});
+T("日報比旅客結帳早跑：還沒結的花費也算進那天的 GDP，而且不會算兩次", G => {
+  const npc = { list: G.NPC_ROSTER, counters: null }, roll = (h, day) => G.casInRoll(h, day, 0, "s", {}, npc), snap = h => G.casBookSnap([], h, 0, D);
+  const house = G.casHouseFix(G.casHouseNew(), D).house;
+  const report = () => { const cp = JSON.parse(JSON.stringify(house)); roll(cp, report.day); return { s: snap(house), pend: G.casGdpPend(house, cp) }; };
+  roll(house, D);
+  const out = [];
+  let prev = null;
+  // 每天早上先出日報、之後才有人玩（結前一天的帳）；第三天起沒有人玩
+  for (let i = 1; i <= 4; i++) {
+    report.day = plus(D, i);
+    const now = report();
+    if (prev) out.push({ raw: G.casGdpOf(G.casBookDiff(prev.s, now.s)).C, fixed: G.casGdpOf(G.casBookDiff(prev.s, now.s), now.pend, prev.pend).C });
+    prev = now;
+    if (i < 3) roll(house, report.day);
+  }
+  assert.strictEqual(out[2].raw, 0, "舊的算法：沒人玩的那天消費是 0");
+  assert.ok(out.every(x => x.fixed > 0), "補上以後每天都有：" + out.map(x => x.fixed).join("、"));
+  assert.ok(out[1].fixed < out[1].raw + out[2].fixed, "不會算兩次");
 });
 const series = (G, vals, end = D) => vals.map((v, i) => ({ from: i ? plus(end, -(vals.length - i)) : null, to: plus(end, -(vals.length - 1 - i)), total: v }));
 T("成長率：兩段各 7 天才算；不夠 14 天 g＝null、指數維持昨天的", G => {

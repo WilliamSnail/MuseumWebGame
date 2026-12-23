@@ -20,14 +20,27 @@ const gdClamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const gdAddDays = (s, n) => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 const gdDays = (a, b) => { const f = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((f(b) - f(a)) / 86400000); };
 
-// 這段時間的 GDP（diff：casBookDiff 的結果）。回傳 { C, I, G, NX, total }（總共；除以天數是每天）
+// 館外來的人花的錢（house.led.world 的來源，負的）
+const GD_NPC = ["npcFood", "npcBj", "npcJob", "npcCellar", "npcCraft", "bizTax", "npcTicketBudget", "npcTicketMuseum", "npcCrowdBudget", "npcCrowdMuseum", "entTax"];
+// 旅客的錢是換日後第一個玩的人才結帳，日報比它早跑，昨天最後那一段還不在帳上（12-24 翊文問 GDP 時查到：沒人玩的那天 GDP 是 0）。
+// before：現在的莊家；after：在複本上把帳結到今天的莊家。回傳還沒結的部分，日報存著給 casGdpOf 用（不動錢、不寫回莊家）
+export function casGdpPend(before, after) {
+  const a = (before && before.led && before.led.world) || {}, b = (after && after.led && after.led.world) || {}, out = {};
+  GD_NPC.forEach(k => { const n = gdNz(b[k]) - gdNz(a[k]); if (n) out[k] = n; });
+  return out;
+}
 // 這段時間館友股票淨買（負的＝淨賣）：海外帳、舊的已知世界帳、用美金買賣的美股
 export function casGdpStockNet(diff) {
   const d = diff || {}, a = d.act || {};
   return [d.wflow, d.xflow].reduce((s, f) => s + gdNz(f && f.stockBuy) + gdNz(f && f.stockSell), 0) + gdNz(a.usBuy) - gdNz(a.usSell);
 }
+// 這段時間的 GDP（diff：casBookDiff 的結果）。回傳 { C, I, G, NX, total }（總共；除以天數是每天）
+// pend、prevPend：今天和上一份日報的 casGdpPend。今天的先算進來；上一份算過的這次扣掉，才不會算兩次
 // prev：最近六天那幾份日報的 diff。股票看「近七天合計」的一天平均：今天買、明天賣會抵掉
-export function casGdpOf(diff, prev = []) {
+export function casGdpOf(diff0, pend, prevPend, prev = []) {
+  const wfAll = Object.assign({}, diff0 && diff0.wflow);
+  GD_NPC.forEach(k => { const n = gdNz(pend && pend[k]) - gdNz(prevPend && prevPend[k]); if (n) wfAll[k] = gdNz(wfAll[k]) + n; });
+  const diff = Object.assign({}, diff0, { wflow: wfAll });
   const K = NUM.casino.gdp, a = (diff && diff.act) || {}, mint = (diff && diff.mint) || {}, hm = (diff && diff.houseMint) || {};
   const wf0 = (diff && diff.wflow) || {}, npcShop = -["npcFood", "npcBj", "npcJob", "npcCellar", "npcCraft", "bizTax"].reduce((s, k) => s + gdNz(wf0[k]), 0), npcTk = -(gdNz(wf0.npcTicketBudget) + gdNz(wf0.npcTicketMuseum) + gdNz(wf0.npcCrowdBudget) + gdNz(wf0.npcCrowdMuseum) + gdNz(wf0.entTax)); // NPC 來館花的錢（已知世界付，wflow 是負的）：店裡 ＝ 消費、門票 ＝ 淨出口
   const C = gdNz(a.food) * K.foodAvg + gdNz(a.bjHands) * K.bjHand + Math.max(0, npcShop);

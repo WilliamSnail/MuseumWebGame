@@ -16,12 +16,13 @@ import FIX from "./mock/fixtures.json";
 import { copyMock } from "./mock/copy_mock.js";
 import { cashMock } from "./mock/cash_mock.js";
 import { fxmMock } from "./mock/fxm_mock.js";
-import { stockHistMock } from "./mock/stock_hist_mock.js";
+import { fillGrpHist, stockHistMock } from "./mock/stock_hist_mock.js";
 import { fxaMock, fxaStockMock, fxChartMock, fxMock, holdMock } from "./mock/fx_mock.js";
 import { PLAY_ACTS, playMock } from "./mock/play_mock.js";
 import { econMock, econMockLeft, econMockView } from "./mock/econ_mock.js";
 import { holdemAnswer } from "./mock/holdem_mock.js";
 import { tableMockChat, tableMockView } from "./mock/table_mock.js";
+fillGrpHist(FIX);
 
 export const MOCK_UID = "mock-me", MOCK_NICK = "測試館友";
 export const mockKey = (fn, d) => [fn, d && d.act, d && d.op].filter(Boolean).join(":");

@@ -525,6 +525,7 @@ async function budgetHistory(db, days, log = console.log, docs = null) {
     const v = r && casBooksView(r, true); if (!v) { log(`${(raw && raw.day) || "?"}　讀不出來`); continue; }
     (v.all.budget || []).forEach(x => { tot[x.k] = (tot[x.k] || 0) + x.n; });
     rows.push(v); log(`${v.day}　博物館資金 ${fmt(v.budget)}　這天 ${sg(v.d.budget)}　${(v.all.budget || []).map(x => x.k + " " + sg(x.n)).join("、") || "（沒有進出）"}`);
+    if (r.gdp) { const wf = (r.diff && r.diff.wflow) || {}, out = Math.max(0, (+wf.stockBuy || 0) + (+wf.stockSell || 0)); log(`　館內 GDP ${fmt(r.gdp.total)}＝消費 ${fmt(r.gdp.C)}＋投資 ${fmt(r.gdp.I)}＋政府支出 ${fmt(r.gdp.G)}＋淨出口 ${fmt(r.gdp.NX)}　（當天館友股票淨流出 ${fmt(out)}，只有一部分算進投資）`); } // 整館合計，沒有個人的錢
   }
   if (!rows.length) { log("沒有日報"); return { rows, tot }; }
   const a = rows[0], z = rows[rows.length - 1], span = Math.max(1, rows.length - 1); // 從第壹份日報的餘額算起（第壹份的「這天」可能是開帳，不算進平均）
