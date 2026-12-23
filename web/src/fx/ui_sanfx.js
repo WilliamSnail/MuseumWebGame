@@ -29,7 +29,7 @@ function eyes(n) {
 }
 // 展廳：壹隻佩佩把頭轉向你
 function turn(n) {
-  const slots = [...document.querySelectorAll(".ped-slot.full:not(.sf-turn)")];
+  const slots = [...document.querySelectorAll(".xh-p.full:not(.sf-turn)")];
   for (let i = 0; i < n && slots.length; i++) {
     const s = slots.splice(Math.floor(Math.random() * slots.length), 1)[0];
     s.classList.add("sf-turn"); setTimeout(() => s.classList.remove("sf-turn"), 3200);

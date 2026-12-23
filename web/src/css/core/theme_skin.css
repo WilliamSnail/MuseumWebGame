@@ -128,7 +128,6 @@ body.reduce-motion .altar.fusing .altar-frog { animation: fadeout .3s forwards; 
 .si-hurt { position: absolute; left: 6px; top: 4px; font-size: 11px; color: #fff; background: #A8382D; border-radius: 3px; padding: 0 4px; }
 .strip-item.hurt .si-art { filter: grayscale(.6) brightness(.8); }
 .nc-intro { font-size: .8125rem; color: var(--parch-sub); font-style: italic; margin: 6px 0 0; }
-.hall-tabs { margin: -6px 0 14px; }
 .badge.recipe.got .ic { color: #8A4FD8; }
 
 @media (max-width: 760px) {
@@ -383,9 +382,9 @@ body.reduce-motion .hug-hint.ready, body.reduce-motion .huggable svg { animation
 .room-head .head-tools { order: 3; flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-start; margin-top: 4px; }
 
 /* ----- 羊皮紙卡片裡的按鈕：深色字、金框（翊文 11-08：館長室「買（花 30 靈感）」看不到） ----- */
-.badge .btn, .note-card .btn, .visitor .btn, .rules .btn, .fit-wrap .btn, .book .btn { color: var(--parch-ink); background: rgba(255,255,255,.45); border-color: #B8903F; }
-.badge .btn:hover, .note-card .btn:hover, .visitor .btn:hover, .rules .btn:hover, .fit-wrap .btn:hover, .book .btn:hover { color: #1E1208; background: rgba(255,246,220,.8); border-color: #8C6A2E; }
-.badge .btn.primary, .note-card .btn.primary, .visitor .btn.primary, .rules .btn.primary, .fit-wrap .btn.primary, .book .btn.primary { background: linear-gradient(180deg, #F0D995, #C8A25A 48%, #A07C34); color: #1E1208; border-color: #8C6A2E; }
+.badge .btn, .note-card .btn, .rules .btn, .fit-wrap .btn, .book .btn { color: var(--parch-ink); background: rgba(255,255,255,.45); border-color: #B8903F; }
+.badge .btn:hover, .note-card .btn:hover, .rules .btn:hover, .fit-wrap .btn:hover, .book .btn:hover { color: #1E1208; background: rgba(255,246,220,.8); border-color: #8C6A2E; }
+.badge .btn.primary, .note-card .btn.primary, .rules .btn.primary, .fit-wrap .btn.primary, .book .btn.primary { background: linear-gradient(180deg, #F0D995, #C8A25A 48%, #A07C34); color: #1E1208; border-color: #8C6A2E; }
 .badge .btn.ghost, .note-card .btn.ghost { opacity: .85; }
 .badge .up-short { margin: 4px 0 0; font-size: .8125rem; color: var(--bad); }
 
@@ -598,30 +597,6 @@ body.reduce-motion .qm-row.good { animation: none; }
 /* ----- 地下收藏庫的隊伍規則：跟設定頁「怎麼玩」同壹套（翊文 11-08） ----- */
 .legend .rl-list { margin-top: 8px; gap: 8px; }
 .legend .rl-list p { font-size: .9375rem; line-height: 1.7; }
-
-/* ----- 我的展廳：主題展（翊文 11-08：要顯示清楚） ----- */
-.theme-hint.big { font-size: 1.125rem; color: var(--on-wall); letter-spacing: .06em; }
-.theme-hint.big b { color: var(--gold-hi); }
-.theme-hint.big b.good { color: #A6E0AE; }
-.theme-guide { margin: 4px 0 22px; padding: 14px 16px; border: 1px solid rgba(200,162,90,.45); border-radius: 10px; background: rgba(20,8,10,.32); }
-.tg-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 12px; }
-.tg-title b { font-family: var(--serif); font-size: 1.25rem; letter-spacing: .2em; color: var(--gold-hi); }
-.tg-title span:not(.ic) { color: var(--on-wall-sub); font-size: .9375rem; }
-.tg-title .ic, .tg-title .ic svg { width: 20px; height: 20px; color: var(--gold); }
-.tg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-.tg-card { padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(200,162,90,.35); background: rgba(255,240,210,.06); display: flex; flex-direction: column; gap: 6px; }
-.tg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.tg-name { font-family: var(--serif); font-size: 1.0625rem; letter-spacing: .1em; color: var(--on-wall); }
-.tg-bonus { font-weight: 700; font-size: .875rem; color: #A6E0AE; border: 1px solid rgba(111,169,120,.6); border-radius: 999px; padding: 0 8px; }
-.tg-rule { margin: 0; font-size: .875rem; line-height: 1.5; color: var(--on-wall-sub); }
-.tg-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
-.tg-bar i { display: block; height: 100%; background: linear-gradient(90deg, #8C6A2E, #E9CF8E); border-radius: 3px; transition: width .4s; }
-.tg-have { margin: 0; font-size: .8125rem; font-weight: 700; color: var(--gold); }
-.tg-card.ok { border-color: #C8A25A; background: rgba(200,162,90,.16); }
-.tg-card.top { border: 2px solid #EED79C; background: linear-gradient(180deg, rgba(238,215,156,.28), rgba(200,162,90,.12)); box-shadow: 0 0 18px rgba(238,215,156,.35); }
-.tg-card.top .tg-name, .tg-card.top .tg-have { color: #FFF1C8; }
-.tg-card.unknown { opacity: .6; border-style: dashed; }
-@media (max-width: 760px) { .tg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .tg-rule { font-size: .8125rem; } .theme-hint.big { font-size: 1rem; } }
 
 /* ----- 每天的上限（翊文 11-08） ----- */
 /* 11-08 翊文說融合室那句看不清楚：原本跟在羊皮紙卡片後面時字會變深棕色，但它其實在深色牆上 → 只有小視窗（羊皮紙）裡才用深色字 */

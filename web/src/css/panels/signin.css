@@ -203,10 +203,6 @@ body.holiday-on .lobby-sign { border-color: var(--hol-a); box-shadow: 0 0 0 1px 
 /* ---------- 畫廊：節日特展 ---------- */
 
 /* ---------- 展廳：展台裝飾、館主名牌 ---------- */
-.ped-slot.has-deco .ped-block { position: relative; }
-.ped-slot .stand-deco { position: absolute; left: 4%; right: 4%; top: -3px; pointer-events: none; z-index: 2; }
-.ped-slot .stand-deco svg { display: block; width: 100%; height: auto; }
-.hall-limited { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin: 0 0 12px; }
 .hall-plate { position: relative; display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 18px; border-radius: 3px;
   background: linear-gradient(180deg, #3B2719, #24160F); color: var(--gold-hi); box-shadow: inset 0 0 0 1px var(--gold-lo); }
 .hall-plate small { font-size: .75rem; opacity: .8; letter-spacing: .1em; }
@@ -214,8 +210,6 @@ body.holiday-on .lobby-sign { border-color: var(--hol-a); box-shadow: 0 0 0 1px 
 .hall-plate.lim-frame-vine { box-shadow: inset 0 0 0 2px #C99A2E, inset 0 0 0 4px rgba(0,0,0,.35), inset 0 0 0 5px rgba(226,181,62,.6), 0 2px 8px rgba(0,0,0,.35); padding: 8px 22px; }
 .hall-plate .lim-c { width: 22px; height: 22px; }
 .hall-plate .lim-c.tl { left: -6px; top: -6px; } .hall-plate .lim-c.br { right: -6px; bottom: -6px; }
-.hall-lim-t { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.hall-lim-t small { color: var(--on-wall-sub, #E8DCC6); font-size: .75rem; }
 /* 館友名單上自己的名牌框 */
 .nf-nick.lim-frame-vine { padding: 1px 8px; border-radius: 3px; box-shadow: inset 0 0 0 1px #C99A2E, 0 0 0 2px rgba(226,181,62,.35); background: linear-gradient(180deg, rgba(233,192,90,.18), rgba(0,0,0,0)); }
 
@@ -277,12 +271,3 @@ body.holiday-on .lobby-sign { border-color: var(--hol-a); box-shadow: 0 0 0 1px 
 .sg-origin { margin: 4px 0 0; font-size: .8125rem; line-height: 1.5; color: var(--parch-sub, #5A4630); }
 .sg-origin b { color: #6E5020; letter-spacing: .1em; }
 .sg-item-desc { display: block; margin-top: 2px; color: var(--parch-sub, #5A4630); line-height: 1.5; }
-
-/* 公開版館友證（11-22）：展廳牌子旁邊的小卡 */
-.fh-pass { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 4px 12px; border-radius: 6px; background: rgba(255,255,255,.12); }
-.fh-pass-gear { display: flex; align-items: center; gap: 6px; }
-.fh-pass-g { display: inline-flex; align-items: center; gap: 3px; }
-.fh-pass-g .gear-art { width: 28px; height: 28px; display: inline-block; }
-.fh-pass-g .gear-art svg { width: 100%; height: 100%; }
-.fh-pass-s { display: inline-flex; align-items: baseline; gap: 4px; }
-.fh-pass-s small, .fh-pass-gear small { font-size: .75rem; opacity: .8; }

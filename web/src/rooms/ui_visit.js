@@ -3,172 +3,32 @@
 //  翊文 11-09：「之後可以參觀館友的展廳、送佩佩……也要加入立即可以使用的功能」→ 館友名片上直接有按鈕、做好就上線、收到的東西馬上能用、不用等對方在線。
 //  規則在 shared/social/gifts.js、shared/social/mailbox.js、shared/social/visit.js；伺服器在 functions/social/visit.js。樣式在 css/panels/visit.css。
 //  - 館友小卡：「參觀展廳」「送佩佩」（登記在 ui_core.js 的 FRIEND_ACTIONS）。
-//  - 走進館友的展廳：go("hall", { friend: { id, nick } })，SCREENS.hall 看到 friend 就叫這裡（ADDONS.friendHall）。
+//  - 走進館友的展廳：go("hall", { friend: { id, nick } })，畫面在 rooms/hall/hall_visit.js。
 //    只畫內建的樣子（玩家自己的圖不上傳，規劃第一節第 5 點）；按讚、留言每天每間一次。
 //  - 送佩佩：蓋在畫面上的木框。先選一隻，再按「送給 ○○」（送出去就拿不回來）。
 //  - 信箱（ui_board.js）：ADDONS.serverMail 給它伺服器的信。領佩佩的那一封有「馬上使用」：擺上展廳、拿去融合。
-//  - 誰來過：大廳一條（ADDONS.lobbyGuests，有新的才出現）、自己的展廳一塊（ADDONS.hallGuests）。
+//  - 誰來過：大廳一條（ADDONS.lobbyGuests，有新的才出現）、自己的展廳留言簿一頁（hallGuestsBox）。
 //  - 選館友（11-09，翊文：「這些分享不需要用分享碼了，直接可以選擇館友才對」）：PANELS.pickFriend({ title, hint, onPick })。
 //    展廳的「看館友的展廳」「請館友來看」、本週特展的「跟館友比比看」、館長室的「送館友」都用它（取代分享碼、特展碼、交換碼）。
 //    請館友來看（hallCall）：沒有獎勵；線上的人馬上跳一則有「去看看」的通知，不在線的人下次進館在大廳那一條看到（socialNews 的 calls）。
 //  伺服器改了我的存檔（送佩佩、領信）：先 NET.flush()，回來 reloadSave()（docs/規劃/多人/多人實作.md 原則 3）。
 //  玩家打的字（暱稱、留言）只當資料：一律用 h() 的文字，不用 html。
 // ================================================================
-import { HALL_THEME_TEXT } from "../../../shared/core/content.js";
-import { canGive, cleanHallNote, giftCount, SOCIAL } from "../../../shared/social/gifts.js";
-import { WEEKLY_TEXT } from "../../../shared/core/systems_text.js";
+import { canGive, giftCount, SOCIAL } from "../../../shared/social/gifts.js";
 import { NUM } from "../../../shared/core/config.js";
-import { FAILED, ROLLED, describePepe, describePillow, fromKey, isFree, nowMs, parsePillowKey } from "../../../shared/core/logic.js";
-import { ART } from "../core/art.js";
+import { FAILED, ROLLED, describePepe, fromKey, isFree, nowMs } from "../../../shared/core/logic.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, FRIEND_ACTIONS, P, PANELS, collectionItems, gearArt, go, holdItem, itemHTML, rdot, rerender, roomLabel, showEvents, titleTag, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { $, UI, btn, h, icon, note, snd, wait, sndFile } from "../core/ui_dom.js";
+import { ADDONS, FRIEND_ACTIONS, P, PANELS, collectionItems, go, holdItem, itemHTML, rdot, roomLabel, showEvents, titleTag, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { $, $$, UI, btn, h, icon, note, snd, wait, sndFile } from "../core/ui_dom.js";
 import { overlay } from "../panels/ui_board.js";
 import { RANK, ago, reloadSave } from "../panels/ui_login.js";
-import { roomHead } from "../core/ui_room.js";
 import { cellarFxBox } from "./ui_rooms_main.js";
-import { gearInfo, learnText } from "../../../shared/core/shop.js";
-import { posterWall } from "../panels/ui_themeshow.js";
 import { actDone } from "../panels/ui_story.js";
 
 const md = d => (d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : ""); // "2026-11-09" → "11/9"
 const arrow = () => h("span", { "aria-hidden": "true" }, "→");
 const canGiftHere = () => !!P && !isFree(P);
 
-// ---------- 走進館友的展廳 ----------
-// 別人展台上的那一件：只畫內建的樣子，不套我圖庫裡的圖，也不看我的收藏
-function slotArt(s) {
-  if (s.kind === "pillow") {
-    const pp = parsePillowKey(s.key);
-    return ART.pillow(pp.pick, pp.print ? pp.print.pick : null, { failed: !!(pp.print && pp.print.kind === "failed"), perfect: !!s.printPerfect });
-  }
-  return ART.frog(fromKey(s.key), { failed: s.kind === "failed", perfect: !!s.perfect, fx: s.kind === "pepe" });
-}
-function slotLabel(s) {
-  if (s.kind === "pillow") { const d = describePillow(s.key); return h("div", { class: "ped-label" }, h("b", null, d.title), h("span", null, d.printed)); }
-  const pick = fromKey(s.key), d = describePepe(pick, { failed: s.kind === "failed" });
-  const rarity = s.kind === "failed" ? FAILED : s.kind === "repaired" ? "修復品" : pick[ROLLED];
-  return h("div", { class: "ped-label" }, h("b", null, (s.title ? `「${s.title}」` : "") + d.title), h("span", null, rdot(rarity), " ", rarity, s.perfect ? "・完美作品" : ""));
-}
-function friendPedestal(s, i, deco) {
-  const block = h("div", { class: "ped-block" }, deco ? h("div", { class: "stand-deco", html: ART.standDeco(deco), "aria-hidden": "true" }) : null);
-  return h("div", { class: "ped-slot" + (s ? " full" : "") + (deco ? " has-deco" : ""), "aria-label": s ? `展台 ${i + 1}` : `展台 ${i + 1}：空的` },
-    h("div", { class: "ped-art", html: s ? slotArt(s) : "" }), block, s ? slotLabel(s) : h("div", { class: "ped-label empty" }, "空展台"));
-}
-// 公開版館友證（翊文 11-22）：暱稱、名牌框、稱號在牌子和下面的紀念品架；這裡補裝備、收藏數、最深樓層、簽到天數、徽章數。沒有錢和籌碼
-function passCard(v) {
-  const p = v.pass;
-  if (!p) return null;
-  const gear = p.gear.map(id => gearInfo(id)).filter(Boolean);
-  const stat = (t, n) => h("span", { class: "fh-pass-s" }, h("b", null, n), h("small", null, t));
-  return h("div", { class: "fh-pass", "aria-label": "館友證" },
-    h("div", { class: "fh-pass-gear" }, h("small", null, "隨身物"), gear.length ? gear.map(g => h("span", { class: "fh-pass-g", title: `${g.name}：${g.desc}` }, gearArt(g.id), h("small", null, g.name))) : h("small", { class: "fh-pass-none" }, "沒帶東西")),
-    stat("收藏", `${p.have}／${p.total}`), stat("最深", p.best ? `B${p.best}` : "還沒下去"), stat("簽到", `${p.signins} 天`), stat("徽章", String(p.badges)));
-}
-const stillHere = params => UI.screen === "hall" && UI.params === params;
-
-// 參觀完成時叫一次（走進來、讀到展廳之後）。ctx：{ owner: { id, nick }, view, first（今天第一次來這間）, gain, learn }
-// 跟館友學的接口（claude/兌換所和技能，合併時接）：伺服器的 visitHall 學到了就回傳 learn（functions/social/visit.js 的 LEARN_ON_VISIT），
-// 跟館友學（決定 0032）：今天第一次走進這間展廳，伺服器叫 learnFromFriend；那一句話跟一起融合同一句（shared/core/shop.js 的 learnText）。要在參觀完成時多做什麼，加在 visitDone。
-function visitDone(ctx) { /* 現在沒有要多做的 */ }
-function visitLearnLine(learn, who) {
-  if (!learn) return null;
-  return h("p", { class: "fh-learn" + (learn.gained ? " got" : "") }, learnText(learn, who));
-}
-
-async function loadVisit(f, params) {
-  const st = f.st;
-  st.loading = true;
-  st.err = null;
-  try {
-    await NET.flush().catch(() => {}); // 跟館友學可能改到我的存檔：先把我的送上去
-    const r = await NET.call("visitHall", { owner: f.id });
-    st.data = r;
-    if (r.rev) await reloadSave(r.rev);
-    visitDone({ owner: r.owner, view: r.view, first: r.first, gain: r.gain, learn: r.learn });
-    if (r.open) actDone("visit"); // 每日任務：參觀壹位館友的展廳（決定 0146）
-    seenCallsFrom(f.id); // 他請我來看，我來了：那則通知不用再留
-  } catch (e) { st.err = e.message || "走不進去，等壹下再試。"; }
-  st.loading = false;
-  if (stillHere(params)) rerender();
-}
-async function hallAct(f, params, kind, text) {
-  const st = f.st;
-  if (st.busy) return;
-  st.busy = kind;
-  if (stillHere(params)) rerender(); // 按鈕先變成「……」，伺服器可能要等幾秒
-  try {
-    const r = await NET.call("hallAct", { owner: f.id, kind, text });
-    Object.assign(st.data, { likes: r.likes, notes: r.notes, mine: r.mine });
-    if (kind === "note") { st.draft = ""; st.noteErr = ""; }
-    snd(kind === "like" ? "coin" : "submit");
-    note(kind === "like" ? `你給 ${st.data.owner.nick} 的展廳按了讚。` : "留言留好了。", "good");
-  } catch (e) {
-    snd("error");
-    if (kind === "note") st.noteErr = e.message || "留不了。"; else note(e.message || "沒辦法。", "bad");
-  }
-  st.busy = false;
-  if (stillHere(params)) rerender();
-}
-function friendHall(root, params) {
-  const f = params.friend;
-  const st = f.st || (f.st = { loading: false, data: null, err: null, draft: "", noteErr: "", busy: false });
-  if (!st.data && !st.err && !st.loading) loadVisit(f, params);
-  const tools = [btn("回我的展廳", () => go("hall", {}, { action: false }), "ghost"), PANELS.friends ? btn([icon("users"), " 館友"], () => PANELS.friends(), "ghost") : null];
-  const d = st.data;
-  if (!d) {
-    root.append(roomHead(`${f.nick} 的展廳`, st.err ? "走不進去。" : "正在走進去……", ...tools),
-      st.err ? h("div", { class: "fh-closed" }, h("p", null, st.err), btn("再試壹次", () => { st.err = null; rerender(); }, "primary")) : null);
-    return;
-  }
-  const nick = d.owner.nick;
-  if (!d.open) {
-    root.append(roomHead(`${nick} 的展廳`, "還沒開館", ...tools), h("div", { class: "fh-closed" }, h("p", null, `${nick} 的展廳還沒開館：還沒有用挑戰模式進過館。`), h("p", { class: "sub" }, "等開館了再來看看。")));
-    return;
-  }
-  const v = d.view, theme = v.theme ? HALL_THEME_TEXT[v.theme] : null;
-  const hasAny = v.slots.some(Boolean);
-  const plate = h("div", { class: "hall-limited" }, h("div", { class: "hall-plate" + (v.frame ? " lim-" + v.frame : "") },
-    v.frame ? h("span", { class: "lim-c tl", html: ART.nameCorner(v.frame), "aria-hidden": "true" }) : null,
-    v.frame ? h("span", { class: "lim-c br", html: ART.nameCorner(v.frame), "aria-hidden": "true" }) : null,
-    h("small", null, "館主"), h("b", null, nick)), passCard(v));
-  const wall = h("div", { class: "hall-wall" + (theme ? " themed" : "") },
-    theme ? h("div", { class: "theme-name enter" }, h("h2", null, theme.name), h("p", null, theme.wall))
-      : h("p", { class: "theme-hint" }, hasAny ? "牆上還沒有主題。" : "展台上還沒有東西。"));
-  const room = h("div", { class: "hall-room visit" }, v.slots.map((s, i) => friendPedestal(s, i, s ? v.deco : null)));
-  // 按讚、留言（每天每間一次；寫在用得到的地方）
-  const like = d.mine.liked ? h("p", { class: "fh-done" }, icon("heart"), " 今天按過讚了，明天再來。")
-    : btn([icon("heart"), st.busy === "like" ? " 按讚中……" : " 按讚"], () => hallAct(f, params, "like"), "primary", { disabled: st.busy || undefined });
-  let noteBox;
-  if (d.mine.noted) noteBox = h("p", { class: "fh-done" }, `你今天留的話：「${d.mine.noted}」明天可以再留壹句。`);
-  else {
-    const count = h("small", { class: "fh-count" }, `${[...st.draft].length}／${SOCIAL.noteMax}`);
-    const err = h("p", { class: "fh-err", role: "alert" }, st.noteErr || "");
-    const input = h("input", { class: "t-input fh-input", maxlength: String(SOCIAL.noteMax * 2), "aria-label": `給 ${nick} 留壹句話`, placeholder: "留壹句話" });
-    input.value = st.draft;
-    input.addEventListener("input", () => { st.draft = input.value; count.textContent = `${[...st.draft].length}／${SOCIAL.noteMax}`; });
-    const form = h("form", { class: "fh-form" }, h("div", { class: "fh-form-row" }, input, h("button", { type: "submit", class: "btn small", disabled: st.busy || undefined }, st.busy === "note" ? "留言中……" : "留言")), h("div", { class: "fh-form-foot" }, err, count));
-    form.addEventListener("submit", e => {
-      e.preventDefault();
-      const c = cleanHallNote(st.draft);
-      if (!c.ok) { err.textContent = c.reason; st.noteErr = c.reason; snd("error"); return; }
-      hallAct(f, params, "note", c.text);
-    });
-    noteBox = form;
-  }
-  const notes = d.notes.length ? d.notes.map(n => h("div", { class: "visitor" }, h("p", null, `「${n.text}」`), h("p", { class: "sub" }, `— ${n.nick}　${md(n.day)}`)))
-    : [h("p", { class: "empty" }, "還沒有人留話。")];
-  const side = h("aside", { class: "visitors fh-side" },
-    h("div", { class: "fh-acts" }, h("p", { class: "fh-likes" }, icon("heart"), ` ${d.likes} 個讚`), like,
-      h("p", { class: "fh-rule" }, `每天每間可以按讚壹次、留壹句話（${SOCIAL.noteMax} 字以內）。`), noteBox,
-      d.first && d.gain ? h("p", { class: "fh-first" }, `你今天第壹次來：${nick} 的信箱多了壹封謝禮（靈感 +${d.gain}）。`) : null),
-    h("h3", null, "館友留言"), notes);
-  root.append(roomHead(`${nick} 的展廳`, `評分 ${v.score}／100`, ...tools), plate, wall, posterWall(v.posters || []), h("div", { class: "hall-wrap fh-wrap" }, room, side),
-    v.report && ADDONS.reportSheet ? h("div", { class: "cx-hall" }, h("h3", null, "掛在牆上的探險報告"), ADDONS.reportSheet(v.report)) : null,
-    ADDONS.casinoShelf ? ADDONS.casinoShelf(v) : null, // 館友掛的賭場紀念品和稱號（決定 0040，ui_casino.js）
-    Array.isArray(v.art) && v.art.length && ADDONS.hallArtWall ? ADDONS.hallArtWall(v.art) : null, // 館友收藏的畫（只有畫名和畫；伺服器給 view.art 才有，11-14）
-    visitLearnLine(d.learn, nick));
-}
-ADDONS.friendHall = friendHall;
+// 走進館友的展廳、跟館友比本週特展：rooms/hall/hall_visit.js（12-23 搬過去）
 FRIEND_ACTIONS.push({ id: "visit", label: "參觀展廳", show: () => !!P, run: p => go("hall", { friend: { id: p.id, nick: p.nick } }, { action: false }) });
 
 // ---------- 選館友的小窗（共用） ----------
@@ -228,24 +88,6 @@ async function callFriend(p) {
 }
 ADDONS.hallCall = { send: callFriend };
 const visitFriend = f => { seenCallsFrom(f.id); go("hall", { friend: { id: f.id, nick: f.nick } }, { action: false }); };
-
-// ---------- 跟館友比本週特展（唯讀；不算來訪、不寄信） ----------
-// 本週特展那一頁（ui_rooms_play.js）選了館友之後叫這裡：friend＝{ id, nick }，W＝我的這週（weeklyState），box＝放結果的地方
-ADDONS.weeklyVs = async (friend, W, box) => {
-  box.hidden = false;
-  box.replaceChildren(h("p", { class: "sub" }, `正在看 ${friend.nick} 這週的特展……`));
-  let r;
-  try { r = await NET.call("visitWeekly", { owner: friend.id }); }
-  catch (e) { snd("error"); if (box.isConnected) box.replaceChildren(h("p", { class: "sub" }, e.message || "看不到，等壹下再試。")); return; }
-  if (!box.isConnected) return;
-  const nick = r.owner.nick;
-  if (!r.open) { box.replaceChildren(h("p", { class: "sub" }, `${nick} 還沒用挑戰模式開館，沒有特展可以比。`)); return; }
-  if (!r.started) { box.replaceChildren(h("p", { class: "sub" }, `${nick} 這週的特展還沒開始：他還沒擺過作品。`)); return; }
-  const Tv = WEEKLY_TEXT[r.theme] || { name: r.theme };
-  box.replaceChildren(h("p", { class: "sub" }, `跟 ${nick} 比比看`),
-    h("p", null, `對方的特展「${Tv.name}」：最高 ${r.best} 分。你這週最高 ${W.best} 分。${r.best > W.best ? "對方贏了。" : r.best < W.best ? "你贏了。" : "平手。"}`),
-    h("div", { class: "hall-room visit" }, r.slots.map((s, i) => friendPedestal(s, i, null))));
-};
 
 // ---------- 送佩佩 ----------
 const NO_GIVE = { injured: "受傷了", in_cellar: "在地下", on_show: "在展台上" };
@@ -367,7 +209,7 @@ function refreshSoon() {
   if (soonTimer) return;
   soonTimer = setTimeout(() => {
     soonTimer = null;
-    const onMine = UI.screen === "hall" && !UI.params.friend && !UI.params.week;
+    const onMine = UI.screen === "hall" && !UI.params.friend && !UI.params.week && UI.hallBook === "mates";
     refreshSocial(onMine ? { seen: true } : {}).catch(() => {});
   }, 500);
 }
@@ -404,7 +246,7 @@ function seenCalls(list) {
   drawLobbyGuests();
   NET.call("socialNews", { seenCalls: ids }).catch(() => {});
 }
-function seenCallsFrom(fromId) { seenCalls(calls.filter(c => c.fromId === fromId)); }
+export function seenCallsFrom(fromId) { seenCalls(calls.filter(c => c.fromId === fromId)); }
 
 // 「小明、小華 來過你的展廳，留了 1 句話」
 function guestWords(list) {
@@ -488,31 +330,27 @@ ADDONS.lobbyGuests = () => {
   return box;
 };
 
-// 自己的展廳：誰來過、留了什麼話。看過了就不算新的
+// 自己的展廳：誰來過、留了什麼話（留言簿的「館友」那頁，rooms/hall/hall_ui.js）。翻到那壹頁才算看過
+let guestWatch = null;
+export const hallGuestsNew = () => (guests && guests.unseen) || 0;
+export function hallGuestsWatch(f) { guestWatch = f; if (!guests) askGuests({}); }
 function hallGuestsBody() {
-  if (!guests) return [h("h3", null, "館友來過"), h("p", { class: "hgu-none" }, "正在看訪客簿……")];
-  const rows = guests.list.map(x => h("li", { class: "hgu-row" + (x.fresh ? " fresh" : "") },
-    h("b", null, x.nick), h("small", null, md(x.day)), x.fresh ? h("span", { class: "hgu-new" }, "新") : null,
-    x.like ? h("span", { class: "hgu-like" }, icon("heart"), " 按了讚") : null,
-    x.note ? h("span", { class: "hgu-note" }, `「${x.note}」`) : (x.like ? null : h("span", { class: "hgu-just" }, "來看過"))));
-  return [h("h3", null, "館友來過", h("small", null, guests.likes ? `累計 ${guests.likes} 個讚` : "")),
-    rows.length ? h("ul", { class: "hgu-list" }, rows) : h("p", { class: "hgu-none" }, "還沒有館友來過。他們來參觀、按讚、留話，都會寫在這裡。")];
+  if (!guests) return [h("p", { class: "empty" }, "正在看訪客簿……")];
+  if (!guests.list.length) return [h("p", { class: "empty" }, "還沒有館友來過。他們來參觀、按讚、留話，都會寫在這裡。")];
+  return [guests.likes ? h("p", { class: "xh-pg-h" }, `累計 ${guests.likes} 個讚`) : null, ...guests.list.map(x => h("div", { class: "xh-say" + (x.fresh ? " fresh" : "") },
+    h("p", null, x.note ? `「${x.note}」` : x.like ? "按了讚" : "來看過"), h("small", null, h("span", null, `${x.nick}　${md(x.day)}`), h("em", null, x.fresh ? "新 " : "", x.like ? icon("heart") : null))))].filter(Boolean);
 }
 function drawHallGuests() {
-  const box = $("#hallGuests");
-  if (box) box.replaceChildren(...hallGuestsBody());
+  $$(".xh-mates").forEach(box => box.replaceChildren(...hallGuestsBody()));
+  if (guestWatch && guestWatch() === false) guestWatch = null;
 }
-ADDONS.hallGuests = root => {
-  if (!UI.net || !P || isFree(P)) return;
-  const box = h("section", { class: "hall-guests", id: "hallGuests", "aria-label": "館友來過" }, ...hallGuestsBody());
-  const head = root.querySelector(".hall-limited") || root.querySelector(".room-head");
-  if (head) head.after(box); else root.prepend(box);
-  // 重畫房間很頻繁（擺展台就重畫）：問伺服器最多壹分鐘壹次，或是有新的才問
-  if (!guests || guests.unseen || nowMs() - lastSeenCall > 60000) {
-    lastSeenCall = nowMs();
-    refreshSocial({ seen: true }).catch(() => {});
-  }
-};
+// 重畫房間很頻繁（擺展台就重畫）：問伺服器最多壹分鐘壹次，或是有新的才問
+function askGuests(o) {
+  if (!UI.net || (guests && !(o.seen && guests.unseen) && nowMs() - lastSeenCall <= 60000)) return;
+  lastSeenCall = nowMs();
+  refreshSocial(o).catch(() => {});
+}
+export function hallGuestsBox() { askGuests({ seen: true }); return h("div", { class: "xh-pg xh-mates" }, hallGuestsBody()); }
 
 // ---------- 伺服器送來的通知 ----------
 // 離線時累積的舊通知不一則一則跳（進館時 tellNews 一次說），只有剛剛發生的才跳

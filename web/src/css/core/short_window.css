@@ -35,11 +35,11 @@
 /* ---------- 2. 矮的視窗（高 780 以下） ---------- */
 @media (min-width: 761px) and (min-height: 501px) and (max-height: 780px) {
   /* 融合室、展廳：標題、木框、抽屜收緊，高度給舞台 */
-  :is(.fusion-onescreen, .hall-onescreen).onescreen-room > .room-head { margin-bottom: 4px; }
-  :is(.fusion-onescreen, .hall-onescreen).onescreen-room > .room-head h1 { margin: -8px 0; font-size: var(--type-head); }
-  :is(.fusion-onescreen, .hall-onescreen).onescreen-room > .onescreen-drawer { margin-top: 14px; padding: 8px 14px 0; border-width: 14px; border-image-width: 14px 22px; }
-  :is(.fusion-onescreen, .hall-onescreen).onescreen-room > .onescreen-drawer .strip-item { width: 64px; min-width: 64px; height: 70px; padding: 4px; }
-  :is(.fusion-onescreen, .hall-onescreen).onescreen-room > .onescreen-drawer .strip-item .si-art { width: 46px; height: 46px; }
+  .fusion-onescreen.onescreen-room > .room-head { margin-bottom: 4px; }
+  .fusion-onescreen.onescreen-room > .room-head h1 { margin: -8px 0; font-size: var(--type-head); }
+  .fusion-onescreen.onescreen-room > .onescreen-drawer { margin-top: 14px; padding: 8px 14px 0; border-width: 14px; border-image-width: 14px 22px; }
+  .fusion-onescreen.onescreen-room > .onescreen-drawer .strip-item { width: 64px; min-width: 64px; height: 70px; padding: 4px; }
+  .fusion-onescreen.onescreen-room > .onescreen-drawer .strip-item .si-art { width: 46px; height: 46px; }
   /* 融合室：右下角那塊（次數、融合鈕）壓成兩行，上面的說明才看得到 */
   .fusion-onescreen .fusion-stage { border-width: 14px; border-image-width: 14px; }
   .fusion-onescreen .fusion-foot { gap: 4px; padding-top: 8px; }
@@ -50,10 +50,6 @@
   .fusion-onescreen .fusion-foot .rv-btns .insp-have { grid-column: 2; grid-row: 1; margin: 0; white-space: nowrap; }
   .fusion-onescreen .fusion-foot .warn-line { grid-column: 1 / -1; margin: 0; }
   /* 展廳：牆上兩段說明收掉（右邊「主題」點開就有），展台照高度縮 */
-  .hall-onescreen .hall-stage { gap: 2px; padding: 2px 10px; border-width: 14px; border-image-width: 14px; }
-  .hall-onescreen .hall-wall .theme-name p, .hall-onescreen .hall-wall .theme-hint { display: none; }
-  .hall-onescreen .hall-stage .ts-panel { max-height: 4em; overflow: hidden; padding: 2px 8px; font-size: var(--type-small); }
-  .hall-onescreen .ped-block { width: min(118px, 100%); }
 
   /* 銀行除了股票、基金以外的頁：整頁捲，裡面的框不再自己捲；側欄黏著 */
   .screen.onescreen-room.bank-onescreen:not(.bank-page-copy, :has(.bank-stk)) { height: auto; min-height: calc(var(--room-h, 100svh) - var(--nav-h) - var(--status-real, var(--status-h)) - 20px); }

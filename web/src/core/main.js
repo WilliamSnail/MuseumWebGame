@@ -47,7 +47,6 @@ import "../css/rooms/crate_room.css"; // 劇情的房間、試煉的卡片
 import "../css/rooms/lobby_layer.css"; // 大廳細光、圖鈕、疊圖
 import "../css/rooms/cellar.css"; // 地下室改版（11-11） // 新的大廳（決定 0066）
 import "../css/rooms/gallery.css";
-import "../css/rooms/hallart.css"; // 展廳的收藏畫牆（11-14，ui_art.js）
 import "../css/rooms/libset.css"; // 圖庫、設定重做（11-14，ui_rooms_collect.js）
 import "../css/rooms/workshop.css"; // 手作坊重做（11-14，ui_rooms_main.js）
 import "../css/rooms/pillow.css"; // 抱枕工作台重做（11-14，ui_rooms_collect.js）
@@ -73,6 +72,7 @@ import "../css/rooms/bank/bank_fxa.css"; // 外資帳戶（rooms/bank/bank_fxa.j
 import "../css/rooms/bank/bank_fxm.css"; // 外匯保證金帳戶（rooms/bank/bank_fxm.js）
 import "../css/core/onescreen.css"; // 介面重塑：每個廳壹個畫面（11-13，docs/規劃/介面/介面整合規劃.md 第六步）。零件在 public/ui2
 import "../css/rooms/gallery_wall.css"; // 畫廊的看板和牆（12-23，rooms/gallery/）
+import "../css/rooms/hall.css"; // 展廳（12-23，rooms/hall/）
 import "../css/rooms/map.css"; // 館外地圖（11-16，ui_map.js）
 import "../css/panels/npccard.css"; // 旅客卡（11-16，ui_npc_card.js）
 import "../css/rooms/hallnow.css"; // 展廳現在、評價（11-14，ui_hallnow.js）
@@ -135,6 +135,7 @@ import "../panels/ui_npc_card.js";
 import "../rooms/ui_map.js"; // 圖書館的「地圖」頁籤（11-16）；放在旅客卡後面（用 npcName） // 旅客卡（11-16）：點旅客名字看狀況；放在用到的檔前面
 import "../rooms/ui_hallnow.js";
 import "../rooms/gallery/gallery_ui.js"; // 畫廊（12-23 重排）：要放在 ui_rooms_main、ui_story、ui_art 後面
+import "../rooms/hall/hall_ui.js"; // 展廳（12-23 重排）：常設展、本週特展、館友的展廳；要放在 ui_visit、ui_art、ui_themeshow 後面
 import "../rooms/origin/ui_origin.js"; // 圖書館（12-22 重排，決定 0212）：要放在 ui_story、ui_themeshow、ui_map 後面
 import "../rooms/ui_roomnow.js"; // 每個房間的「這裡現在 N 人」（11-16）；要在 ui_hallnow、ui_npc_card 後面 // 展廳現在幾人、NPC 的即時評價（11-14，伺服器 PR 418）
 import "../panels/ui_pepename.js"; // 替佩佩取名（決定 0133）
