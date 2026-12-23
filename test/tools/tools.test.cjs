@@ -165,10 +165,14 @@ T("emu:doc：連接埠跟模擬器一樣；巢狀欄位；值會轉型；寫錯�
   for (const v of [1, 1.5, true, "字", null]) assert.strictEqual(emuDoc.fromFs(emuDoc.toFs(v)), v);
 });
 T("wt：分支要 claude/ 開頭；缺東西就停", () => {
-  assert.deepStrictEqual(wt.parseArgs(["--dir", "d", "--branch", "claude/主題"]), { dir: "d", name: null, branch: "claude/主題", where: null, remove: false }); assert.strictEqual(wt.parseArgs(["--name", "x", "--branch", "claude/x", "--where", "賭場"]).where, "賭場");
+  assert.deepStrictEqual(wt.parseArgs(["--dir", "d", "--branch", "claude/主題", "--road", "做新的桌子"]), { dir: "d", name: null, branch: "claude/主題", where: null, road: "做新的桌子", remove: false }); assert.strictEqual(wt.parseArgs(["--name", "x", "--branch", "claude/x", "--where", "賭場", "--road", "不用：只改壹個錯字"]).where, "賭場");
   assert.strictEqual(wt.parseArgs(["--dir", "d", "--remove"]).remove, true);
   for (const b of ["main", "claude/", "claude/有 空白"]) assert.throws(() => wt.parseArgs(["--dir", "d", "--branch", b]), /claude/);
   assert.throws(() => wt.parseArgs(["--branch", "claude/x"]), /--dir/);
+  for (const r of [[], ["--road", "不用"], ["--road", "不用："]]) assert.throws(() => wt.parseArgs(["--name", "x", "--branch", "claude/x", ...r]), /先寫路線圖/, "沒說要做什麼不給開（12-24）");
+  const road = "# 未來\n\n## 一、正在做的\n\n- 🔶 **舊的**：還差｜誰 美術\n  - ⬜ 第二步\n\n## 二、排隊\n", a = wt.roadText(road, "新的桌子", "claude/桌子", "翊文・總 session");
+  assert.ok(a.text.includes("## 一、正在做的\n\n- 🔶 **新的桌子**（分支 `claude/桌子`）｜誰 翊文・總 session\n- 🔶 **舊的**"), a.text); assert.strictEqual(a.hit, "");
+  const b = wt.roadText(road, "第二步", "claude/桌子", "翊文"); assert.ok(b.text === road && b.hit.includes("第二步"), "已經有那一行就不重複寫");
   assert.throws(() => wt.parseArgs(["--dir", "d", "亂打"]), /看不懂/);
 });
 
