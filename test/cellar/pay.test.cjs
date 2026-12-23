@@ -51,6 +51,10 @@ T("圖鑑：安靜下來的都記；守門第一次掉東西；怎麼過的各�
   const P = P0(), a = go(P, F[1], { how: "push" }), b = go(P, F[1], { how: "talk" }), c = go(P, F[1], { how: "talk" }), id = F[1].put.find(p => p.foe && !p.extra).foe; assert.ok(a.foes.includes(id)); assert.ok(P.cellar.foes[id]); assert.deepStrictEqual(Object.keys(P.cellar.how[id]).sort(), ["push", "talk"]); assert.ok(b.insp.some(x => x.why === "way") && !c.insp.some(x => x.why === "way")); assert.strictEqual(b.foes.length, 0);
 });
 T("做過的事留下來：記號存起來給場景看；八週後忘掉", () => { const P = P0(); go(P, F[1], { marks: ["coat=chair", "壞的"] }); assert.deepStrictEqual(J(G.crateMarks(P)), ["coat=chair"]); go(P, F[1], { marks: ["coat=box"] }); assert.deepStrictEqual(J(G.crateMarks(P)), ["coat=box"]); go(P, F[1], {}, "base", "2027-03-30"); assert.deepStrictEqual(J(G.crateMarks(P)), []); });
+T("第壹次走完壹層的那句：只有第壹次說；舊的走過的人，講書和鑰匙的那三句不說", () => {
+  const P = P0(), say = o => (G.crateGot(o).find(x => x.k === "floor") || {}).s; for (let f = 1; f <= 5; f++) { const t = G.cellarFloor(f).clear; assert.ok(t); assert.strictEqual(say(go(P, F[f], {})), t); assert.strictEqual(say(go(P, F[f], {})), undefined); }
+  const Q = P0(); for (let f = 1; f <= 5; f++) Q.cellar.floorsDone[f] = "2026-11-20"; for (let f = 1; f <= 5; f++) { const w = G.CELLAR_REWARDS[f]; assert.strictEqual(say(go(Q, F[f], {})), w.key || w.book ? "" : G.cellarFloor(f).clear); }
+});
 T("再遇到守門：說的是上次的過法；沒過過、輸了、過了八週、不是守門，都不說", () => {
   const P = P0(), id = F[1].put.find(p => p.foe && !p.extra).foe, A = G.FOE_TEXT[id].again, say = (d = D) => G.crateAgain(P, F[1], d); assert.strictEqual(say(), ""); go(P, F[1], { over: "lose", settled: false, how: "push" }); assert.strictEqual(say(), "");
   go(P, F[1], { how: "push" }); assert.strictEqual(say(), A.push); go(P, F[1], { how: "talk" }); assert.strictEqual(say(), A.talk); go(P, F[1], { how: "push" }, "base", D2); assert.strictEqual(say(D2), A.push, "用過的過法再用壹次，也算最近壹次");
