@@ -6,6 +6,7 @@
 //    /traces/rooms/{房間}/signs/{id}     留言牌。館友讀得到，只有 Functions 寫
 //    /traces/rooms/{房間}/shadows/{id}   最後的影子
 //    /traces/floors/{層}/wisps/{uid}     幽影：誰最近走過這一層、帶哪一隻
+//    /traces/lent/{主人}/{借的人}        誰借了我的佩佩、帶牠走過哪一層（決定 0224；每人只留最後一次）
 //    /traces/mine/{uid}/{id}             這個人留的牌子（找最舊的換掉用）
 //    /traces/likes/{uid}                 還沒領的讚
 // ================================================================
@@ -13,7 +14,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { bad, inbox, needMember, newId, now, rtdb } from "./party.js";
-import { claimLikes, likeProblem, newShadow, newSign, okWispKey, shadowsToDrop, signProblem, signsToDrop, traceRoomById, traceSceneId } from "../shared/coop/trace.js";
+import { claimLikes, lendOk, likeProblem, newShadow, newSign, okWispKey, shadowsToDrop, signProblem, signsToDrop, traceRoomById, traceSceneId } from "../shared/coop/trace.js";
 import { coopMember } from "../shared/coop/base.js";
 import { taipeiDay } from "../shared/core/logic.js";
 import { sceneOf } from "./scenes.js";
@@ -124,11 +125,14 @@ async function shadow(me, room, choice) {
   await addShadow(room, newShadow({ nick: me.nick, room, choice, now: now(), place }));
   return { ok: true, added: true };
 }
-// 單人走完一層
-async function pass(me, floor, key) {
+// 單人走完一層。lent ＝ { id 主人, key }：這次借了誰的哪一隻，主人真的帶過牠才記
+async function pass(me, floor, key, lent) {
   if (!Number.isInteger(floor) || floor < 1 || floor > 9 || !okWispKey(key)) throw new HttpsError("invalid-argument", "不認得");
   await rtdb().ref(`traces/floors/${floor}/wisps/${me.uid}`).set({ nick: me.nick, key, at: now() });
-  return { ok: true };
+  if (!lent || typeof lent !== "object" || lent.id === me.uid || !okWispKey(lent.key)) return { ok: true };
+  if (!lendOk((await rtdb().ref("traces/floors").get()).val(), lent.id, lent.key, now())) return { ok: true, lent: false };
+  await rtdb().ref(`traces/lent/${lent.id}/${me.uid}`).set({ nick: me.nick, key: lent.key, floor, at: now() });
+  return { ok: true, lent: true };
 }
 // 合作走完一趟（functions/coop/core.js 叫）：在哪裡倒下的留影子，走過的層留幽影
 export async function traceRunEnd(run) {
@@ -149,13 +153,13 @@ export async function traceRunEnd(run) {
 
 export const coopTrace = onCall(async req => {
   const me = await needMember(req);
-  const { act, id, room, tpl, word, choice, floor, key } = req.data || {};
+  const { act, id, room, tpl, word, choice, floor, key, lent } = req.data || {};
   if (act === "hang") return hang(me, id);
   if (act === "post") return post(me, id);
   if (act === "sign") return sign(me, room, tpl, word);
   if (act === "like") return like(me, room, id);
   if (act === "claim") return claim(me);
   if (act === "shadow") return shadow(me, room, choice);
-  if (act === "pass") return pass(me, floor, key);
+  if (act === "pass") return pass(me, floor, key, lent);
   throw new HttpsError("invalid-argument", "不認得的動作");
 });

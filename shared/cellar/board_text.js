@@ -10,6 +10,12 @@ export const CELLAR_HOW = {
   foes: "推過、還過東西、或說過話，就會記下來。", // 怪物圖鑑
 };
 export const BD_TEXT = {
+  // 借一隻佩佩（決定 0224）
+  lend: {
+    head: "館友的佩佩", say: "他們這幾天帶下去走過的，借壹隻，自己帶兩隻。回來就還，不會受傷。", none: "這幾天還沒有館友帶佩佩走過。", row: "{nick}{when}帶牠走過 B{floor}", what: "{role}・力氣 {n}",
+    take: "借牠", back: "還他", all: "還有 {n} 隻", plate: "借{nick}的", tag: "借來的", party: "有人壹起下去，借來的先還了。",
+    home: "借來的「{t}」回{nick}那裡了。", news: "{nick}借了你的「{t}」，走過 B{floor}。牠回來了。", more: "還有 {n} 位也借過。", mine: "你的：{nick}{when}借了「{t}」，走過 B{floor}。",
+  },
   beenBy: { push: "推過牠", find: "還過東西", talk: "說過話", not: "還沒", more: "換壹種，多 {n} 靈感", all: "三種都走過了" }, // 入口頁：這場的牠你怎麼過的
   you: "你",
   acts: { walk: "走", push: "推", big: "大力推", shove: "撞開", look: "看懂", talk: "說話", calm: "安撫", cheer: "鼓舞", help: "扶起", give: "遞給", use: "還給牠", see: "看看", rally: "全隊鼓勁", cap: "擋壹下", lamp: "放燈", encore: "再動壹次", seeds: "丟瓜子", ask: "真的嗎", item: "道具" },

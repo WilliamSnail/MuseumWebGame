@@ -75,3 +75,6 @@
 @media (min-width: 900px) and (max-height: 730px) { .crate-side { padding-top: 16px; padding-bottom: 8px; } .crate-say-floor { margin: 4px 0 8px; font-size: var(--type-small); } .crate-place { min-height: 60px; } .crate-side .crate-seats { margin-bottom: 8px; } .crate-side .crate-seat { --fig: 62px; } .crate-side .crate-crew { margin: 28px 0 8px; } .crate-crew-one { width: 50px; height: 50px; } .crate-crew-one svg { width: 40px; height: 40px; } .crate-side .crate-go { min-height: 54px; } }
 /* 四格（多了守門）：壹格不到 90 寬，種類的字和圖示縮壹點 */
 .crate-places:has(> :nth-child(4)) { gap: 6px; } .crate-places:has(> :nth-child(4)) .crate-place small { padding: 0 2px 0 20px; letter-spacing: -.5px; } .crate-places:has(> :nth-child(4)) .crate-place small i { width: 24px; height: 24px; left: -5px; top: -1px; } .crate-places:has(> :nth-child(4)) .crate-place b { margin: 3px 2px; }
+/* 借來的佩佩（決定 0224）：站在位子上，牌子寫「借誰的」；單子裡每隻壹張卡 */
+.crate-lend .crate-asknone { margin-bottom: 5px; } .crate-lend-pic { flex: none; } .crate-lend-pic .crate-pet, .crate-lend-pic .crate-pet svg { width: 50px; height: 50px; } .crate-lend small span { display: block; } .crate-asks .crate-lend > button { width: 100%; margin-top: 6px; }
+@media (max-width: 899px) { .crate-seats:has(.crate-seat.lent) small { display: none; } }
