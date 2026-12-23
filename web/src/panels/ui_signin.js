@@ -25,7 +25,7 @@ import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, nowMs, realTodayStr } f
 import { ART } from "../core/art.js";
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, rerender, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, cicon, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
-import { overlay } from "./ui_board.js";
+import { closeBoards, overlay } from "./ui_board.js";
 import { actDone } from "./ui_story.js";
 
 const WD = ["日", "壹", "二", "三", "四", "五", "六"];
@@ -62,8 +62,7 @@ export function useNow(id, close) {
   if (!t || !P) return;
   if (it.kind === "part") t.params.preset = Object.assign({}, P.wsPick, t.params.preset); // 手作坊的 preset 要整套（其他類照現在選的）
   if (close) close();
-  document.querySelectorAll(".nb-layer").forEach(l => { if (l.nbClose) l.nbClose(); else l.remove(); }); // 照正常的方式關（只拿掉畫面的話，木框的鍵盤監聽會留著，之後的 Esc 都被它吃掉）
-  document.body.classList.remove("nb-open");
+  closeBoards();
   if (t.wear) { wearDeco(P, id); persist(); note(`換上了「${it.name}」。在展廳看得到；不想要可以在展廳拿下來。`, "good"); }
   else if (it.kind === "mat") note(`材料換成「${it.name}」了（剩 ${stockOf(P, it.opt)} 份）：挑壹隻要印的，按「做」。`, "good");
   snd("click");
@@ -174,7 +173,7 @@ function holidayArtRow(hol, today) {
       const seen = P && P.seen && P.seen[a.id];
       return h("figure", { class: "sg-art" + (seen ? "" : " covered") }, h("span", { class: `frame art-${a.art}`, html: seen ? ART.exhibit(a.art, { hol: a.look }) : "" }), h("figcaption", null, `《${a.title}》`));
     })),
-    on && P ? btn(["去畫廊看 ", h("span", { "aria-hidden": "true" }, "→")], () => { document.querySelectorAll(".nb-layer").forEach(l => { if (l.nbClose) l.nbClose(); else l.remove(); }); document.body.classList.remove("nb-open"); go("gallery", { tab: "hol" }); }, "small sg-go-gallery") : null);
+    on && P ? btn(["去畫廊看 ", h("span", { "aria-hidden": "true" }, "→")], () => { closeBoards(); go("gallery", { tab: "hol" }); }, "small sg-go-gallery") : null);
 }
 
 // ---------- 簽到卡 ----------
