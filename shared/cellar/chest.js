@@ -46,5 +46,5 @@ export function restOf(P, g, day) {
 export function restSit(P, g, pick, day) {
   const c = restOf(P, g, day); if (!c || !(pick === "both" ? c.both : pick === "heal" ? c.heal.length : pick === "san" && c.san)) return null;
   const out = {}; g.rested = true; P.cellar.pay.rest = +P.cellar.pay.rest + 1; /* 今天坐過幾次（舊存檔是 true／false） */ if (pick !== "san") { c.heal.forEach(k => { delete P.injured[k]; }); g.injured = g.injured.filter(x => !c.heal.includes(x.key)); out.heal = c.heal; if (pick === "heal") return out; }
-  g.restSan = out.san = c.san; return out; // 理智回到地面先扣完再加（看懂檢定照原本扣的算）
+  g.restSan = out.san = c.san; const w = P.cellar.owe; if (w && w.v === (P.visitor || 0)) w.back = c.san; /* 還沒按「回到地面」就關掉網頁：下次進館少扣這些，不然今天的休息用掉了、理智卻沒回來（12-24） */ return out; // 理智回到地面先扣完再加（看懂檢定照原本扣的算）
 }
