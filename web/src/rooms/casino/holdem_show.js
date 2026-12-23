@@ -1,0 +1,19 @@
+// ================================================================
+//  德州攤牌怎麼演（12-23，美術統籌看圖：牌還沒翻完，「你贏了」就先出來了）。
+//  伺服器壹口氣給結果（v.phase 是 over、v.res）；畫面照這裡壹步壹步來：籌碼收進底池 → 掀底牌 → 剩下的公共牌 → 才公布輸贏、牌型、新的籌碼。
+//    showSteps(翻開幾張)   接下來要翻到第幾張：全下在翻牌圈是 [4, 5]
+//    showView(v, show)     演到壹半的樣子：給畫桌子的程式用，形狀跟伺服器給的壹樣。show：{ board 翻開幾張, up 底牌掀了沒, mine 我的底牌, talk 旅客先前說的話 }
+//  純函式，不碰畫面。測試在 test/web/holdem_show.test.cjs。
+// ================================================================
+export const SHOW_MS = { pot: 700, cards: 900, flop: 1100, street: 850, result: 500 }; // 每壹步停多久（毫秒）。結算伺服器給 9 秒，全部加起來不能超過壹半多
+export const showSteps = n => [3, 4, 5].filter(k => k > n);
+export const isShowdown = (was, v) => !!(was && was.phase === "play" && v.phase === "over" && was.hand === v.hand && v.res && v.res.how === "showdown");
+// 這個人從底池拿回多少（抽水照每個池子的大小分；除不盡的零頭不管，只差壹兩個籌碼）
+const gainOf = (r, uid) => (r.pots || []).reduce((a, p) => a + (p.winners.includes(uid) ? Math.floor((p.amount - Math.floor((r.rake || 0) * p.amount / r.pot)) / p.winners.length) : 0), 0);
+export function showView(v, show) {
+  const r = v.res, cards = r.cards || {};
+  return Object.assign({}, v, {
+    phase: "play", showing: true, toAct: null, legal: null, deadline: null, pot: r.pot, board: v.board.slice(0, show.board), street: Math.max(0, show.board - 2), talk: show.talk || [],
+    seats: v.seats.map(s => Object.assign({}, s, { stack: Math.max(0, s.stack - gainOf(r, s.uid)), st: cards[s.uid] ? "allin" : s.st, say: null, hole: s.me ? cards[s.uid] || show.mine || [] : !cards[s.uid] ? [] : show.up ? cards[s.uid] : [-1, -1] })),
+  });
+}

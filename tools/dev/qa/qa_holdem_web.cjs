@@ -48,7 +48,9 @@ async function main() {
     await toMe(); await sleep(600); await save("輪到我"); await tap("/^加注/", "加注"); await slide("+i.min + i.step * 4"); await sleep(500); await save("按了加注");
     await tap("/^加注\\s*到/", "送出加注"); await sleep(500); await save("送出加注的瞬間"); let v = await view(); if (v.toAct === yi.uid) await yiDo("call"); await sleep(450); await save("收進底池的瞬間"); await sleep(1500); await save("翻牌");
     await toMe(); await tap("/^全下/", "全下"); await sleep(300); await save("全下確認"); await tap("/^確定全下/", "確定全下"); await sleep(700); await save("全下了");
-    v = await view(); if (v.toAct === yi.uid) await yiDo("call"); await until(`document.querySelector(".hd-result")`, "結果"); await sleep(350); await save("攤牌的瞬間"); await sleep(1500); await save("攤牌");
+    v = await view(); if (v.toAct === yi.uid) await yiDo("call");
+    // 攤牌是壹步壹步演的（holdem_show.js）：牌還沒翻完，不可以看得到輸贏
+    for (const k of [1, 2, 3]) { await sleep(700); if (await has(`document.querySelector(".hd-result")`)) break; await save("攤牌演到壹半" + k); } await until(`document.querySelector(".hd-result")`, "結果"); await sleep(250); await save("公布的瞬間"); await sleep(1500); await save("攤牌");
     v = await view(); if (v.res) log("贏家", v.res.winners.map(who).join("、"), "底池", v.res.pot, "抽水", v.res.rake, "輸贏", Object.entries(v.res.net).map(([k, x]) => who(k) + x).join("、"));
     // 下一手：誰輸光了就再帶錢；打到一半乙離桌
     for (let i = 0; i < 40 && v.phase === "over"; i++) { await sleep(500); v = await view(); } await sleep(1500); await save("下一手或輸光");

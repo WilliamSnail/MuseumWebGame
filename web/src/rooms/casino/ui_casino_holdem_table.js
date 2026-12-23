@@ -29,6 +29,7 @@ const sum = n => casNum(n).replace(/\d$/, "$& "); // 後面還要接字的金額
 export function holdemTurn(v, left) {
   const act = v.phase === "play" && v.toAct ? v.seats.find(s => s.uid === v.toAct) : null;
   if (act) return { text: `${act.me ? "輪到你" : `輪到 ${act.nick}`}・${left} 秒`, mine: !!act.me, low: !!act.me && left * 1000 <= C().warnMs };
+  if (v.showing) return { text: "攤牌", mine: false, low: false };
   if (v.phase === "over" && v.deadline) return { text: `下壹手 ${left} 秒後開始`, mine: false, low: false };
   return { text: v.seats.length < 2 ? "再壹個人就開始" : "等下壹手", mine: false, low: false };
 }
@@ -36,6 +37,8 @@ export function holdemTurn(v, left) {
 const actText = (a, n) => ({ fold: "蓋牌", check: "過牌", call: `跟注 ${casNum(n)}`, raise: `加注到 ${casNum(n)}`, allin: `全下 ${casNum(n)}`, sb: `小盲 ${casNum(n)}`, bb: `大盲 ${casNum(n)}` })[a] || "";
 const lastText = l => (l ? actText(l.a, l.amt) + (l.to ? "（超時）" : "") : "");
 const folded = s => s.st === "fold" || (s.st === "idle" && !!s.last && s.last.a === "fold");
+// 平分：每個池子都有他的份，抽水扣掉以後變少，不是打輸
+const isSplit = (r, uid) => (r.pots || []).length > 0 && r.pots.every(p => p.winners.length > 1 && p.winners.includes(uid));
 const netText = n => (n > 0 ? `贏 ${casNum(n)}` : n < 0 ? `輸 ${casNum(-n)}` : "平手");
 // 我現在的牌型：只用自己的底牌和已翻開的公共牌（翻牌前只有口袋對才寫）
 function nowHand(v, me) {
@@ -73,12 +76,12 @@ function seatOf(v, s, spot, o) {
   const small = narrow(), res = v.phase === "over" ? v.res : null, net = res && res.net && s.uid in res.net ? res.net[s.uid] : null, out = folded(s), hand = res && res.names && res.names[s.uid];
   const cards = s.sitOut || (out && !s.me) ? null : (res && res.cards && res.cards[s.uid]) || (s.hole && s.hole.length ? s.hole : null);
   const log = v.log || [], latest = v.phase === "play" && log.length ? log[log.length - 1].uid === s.uid : false;
-  const done = net != null ? [hand, netText(net)].filter(Boolean).join(" ") : "", last = s.sitOut ? "等下壹手" : lastText(s.last) || (s.st === "allin" ? "全下" : "");
+  const done = net != null ? [hand, isSplit(res, s.uid) ? "平分" : netText(net)].filter(Boolean).join(" ") : "", last = s.sitOut ? "等下壹手" : lastText(s.last) || (s.st === "allin" ? "全下" : "");
   const money = "桌上 " + casNum(s.stack), line = small ? (net != null ? (net > 0 ? "＋" : net < 0 ? "－" : "") + casNum(Math.abs(net)) : s.sitOut ? "等下壹手" : out ? "蓋牌" : casNum(s.stack)) : casNum(s.stack);
   const state = s.me ? "" : small ? (net != null ? hand : latest ? last : "") : done || last;
   const el = seatEl({ spot, uid: s.uid, you: s.me, name: s.npc ? npcName(String(s.uid).replace(/^npc:/, ""), s.nick) : s.me ? "你" : s.nick, tag: s.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line, label: `${s.me ? "你" : s.nick}的位子，${money}`,
     cards: h("div", { class: "hd-row" }, cards ? handEl(cards, { label: `${s.me ? "你" : s.nick}的牌` }) : s.me ? h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, h("span"), h("span")) : null, s.stack > 0 ? heapEl(heapOf(s.stack)) : null), n: 2,
-    state: state || null, tone: net > 0 ? "win" : net < 0 ? "lose" : "", bet: o.bet > 0 ? betSpot(o.bet).el : null, bub: o.bub, turn: v.phase === "play" && v.toAct === s.uid, dim: out || s.sitOut || s.leaving });
+    state: state || null, tone: net != null && isSplit(res, s.uid) ? "" : net > 0 ? "win" : net < 0 ? "lose" : "", bet: o.bet > 0 ? betSpot(o.bet).el : null, bub: o.bub, turn: v.phase === "play" && v.toAct === s.uid, dim: out || s.sitOut || s.leaving });
   if (s.btn) el.append(h("span", { class: "seats-btn", title: "莊家鈕：這手從他左邊開始下盲注" }, "D"));
   if (res && (res.winners || []).includes(s.uid)) el.classList.add("win"); // 底池的籌碼飛給有 .win 的人
   if (latest || net != null) { const x = el.querySelector(".seats-state"); if (x) x.classList.add("hd-last"); }
@@ -102,9 +105,9 @@ function potEl(v) {
 }
 function resultEl(v, me) {
   const r = v.phase === "over" ? v.res : null; if (!r) return null;
-  const n = me && r.net && me.uid in r.net ? r.net[me.uid] : null, hand = me && r.names && r.names[me.uid];
-  return h("div", { class: "cas-result seats-result hd-result k-" + (n > 0 ? "win" : n < 0 ? "lose" : "push"), role: "status" }, h("b", null, n == null ? "這手你沒參加" : n > 0 ? "你贏了" : n < 0 ? "你輸了" : "平分"),
-    h("span", null, n == null ? "" : [n ? casNum(Math.abs(n)) : "", hand || (r.how === "fold" && n > 0 ? "其他人都蓋牌了" : "")].filter(Boolean).join("・")));
+  const n = me && r.net && me.uid in r.net ? r.net[me.uid] : null, hand = me && r.names && r.names[me.uid], even = n != null && isSplit(r, me.uid);
+  return h("div", { class: "cas-result seats-result hd-result k-" + (even ? "push" : n > 0 ? "win" : n < 0 ? "lose" : "push"), role: "status" }, h("b", null, n == null ? "這手你沒參加" : even ? "平分" : n > 0 ? "你贏了" : n < 0 ? "你輸了" : "平分"),
+    h("span", null, n == null ? "" : [n ? (even ? (n > 0 ? "多 " : "抽水後少 ") : "") + casNum(Math.abs(n)) : "", hand || (r.how === "fold" && n > 0 ? "其他人都蓋牌了" : "")].filter(Boolean).join("・")));
 }
 // 主池、邊池各給了誰
 function potsText(v) {
@@ -146,13 +149,14 @@ const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 function playRail(st, v, me, o, act) {
   const L = v.legal, mode = L || st.mode === "leave" ? st.mode : "", clock = more => clockEl(v, o.left, more), back = () => act.mode("");
   if (mode === "leave") return [clock(""), tip(`這手還沒打完。離桌就是蓋牌：放進底池的 ${casNum(me.put)} 拿不回來，手邊的 ${casNum(me.stack)} 回錢包。`), keys("1fr 1.6fr", key("先不要", "", back, st.busy), key("蓋牌離桌", "", () => act.leave(true), st.busy))];
+  if (v.showing) return [clock(""), tip("點壹下桌子可以跳過")]; // 不寫「現在是什麼牌」：牌還在飛，字會先說出來
   if (v.phase !== "play" || !L) {
     const broke = me.stack <= 0 && !(v.phase === "play" && me.st === "allin"), log = (v.log || []).slice(-2).map(e => `${nameOf(v, e.uid) || e.nick} ${lastText(e)}`).join("　›　");
     const say = v.phase === "over" && v.res ? potsText(v) : waitWhy(v, me) || log || (v.phase === "play" ? "發好牌了。" : "");
     return [clock(nowHand(v, me) && "現在：" + nowHand(v, me)), resultEl(v, me), tip(say), broke ? keys("1fr", key("再帶籌碼上桌", "", act.rebuy, st.busy, "hd-one")) : null];
   }
   const all = L.maxTo - me.bet; // 全下實際放進去多少（同桌的人都比較少的時候，不會是全部）
-  if (mode === "allin") return [clock(all >= me.stack ? `${sum(all)}全部放下去？` : `放下去 ${casNum(all)}？`), all < me.stack ? tip("同桌的人最多跟得起這麼多，其他的留在手邊。") : null, keys("1fr 1.6fr", key("先不要", "", back, st.busy), key("確定全下", casNum(all), () => act.send("allin"), st.busy))];
+  if (mode === "allin") return [clock(all >= me.stack ? `${sum(all)}全部放下去？` : `放下去 ${casNum(all)}？`), all < me.stack ? tip("同桌的人最多跟到這裡，其他的留著。") : null, keys("1fr 1.6fr", key("先不要", "", back, st.busy), key("確定全下", casNum(all), () => act.send("allin"), st.busy))];
   if (mode === "raise") {
     const at = n => clamp(n, L.minTo, L.maxTo), half = at(v.curBet + Math.floor(v.pot / 2)), pot = at(v.curBet + v.pot);
     return [clock("加注到 " + casNum(st.raise)), slideEl(st, { id: "raise" + v.hand + v.street, min: L.minTo, max: L.maxTo, step: Math.max(1, Math.floor(v.level.bb / 2)), value: st.raise, label: "加注加到多少", on: act.raise }),
@@ -173,7 +177,7 @@ export function buyOf(st, chips) {
   return { join, lv, min, max, top, bb, ok: top >= min, buy: clamp(st.buy || bb * 100, min, Math.max(min, top)) };
 }
 function levelEl(l, i, on, no, go) {
-  const [mn, mx] = buyRange(i), small = narrow(), inside = [heapEl(LV_COLOR[i] + ":" + (3 + i * 3), on ? "on" : no ? "off" : "", "lv" + i), h("b", null, small ? [casNum(l[0]) + "／", h("br"), casNum(l[1])] : `${casNum(l[0])}／${casNum(l[1])}`), h("small", null, no ? "籌碼不夠" : small ? "" : `${casNum(mn)}～${casNum(mx)}`)];
+  const [mn, mx] = buyRange(i), small = narrow(), inside = [heapEl(LV_COLOR[i] + ":" + (3 + i * 3), on ? "on" : no ? "off" : "", "lv" + i), h("b", null, small ? [casNum(l[0]) + "／", h("br"), casNum(l[1])] : `${casNum(l[0])}／${casNum(l[1])}`), h("small", null, no ? "籌碼不夠" : small || !go ? "" : `${casNum(mn)}～${casNum(mx)}`)];
   if (!go) return h("div", { class: "hd-lv on" }, inside);
   return h("button", { type: "button", class: "hd-lv" + (on ? " on" : "") + (no ? " no" : ""), disabled: no ? true : null, "aria-pressed": String(on), "aria-label": `小盲 ${casNum(l[0])}，大盲 ${casNum(l[1])}，要帶 ${casNum(mn)} 到 ${casNum(mx)}${no ? "，籌碼不夠" : ""}`, onClick: go }, inside);
 }
@@ -198,7 +202,7 @@ function setupRail(st, b, chips, act) {
 // ---------- 整張桌子：回傳 [桌面, 桌緣] ----------
 export function holdemSetup(st, chips, act) { const b = buyOf(st, chips); return [setupArea(st, b, chips, act), setupRail(st, b, chips, act)]; }
 export function holdemTable(st, o, act) {
-  const v = st.view, me = v.seats.find(s => s.me), now = Date.now(), bub = s => { const x = st.bub[s.uid]; return x && x.until > now ? x.text : null; };
+  const v = o.view, me = v.seats.find(s => s.me), now = Date.now(), bub = s => { const x = st.bub[s.uid]; return x && x.until > now ? x.text : null; };
   const mine = v.legal && st.mode === "raise" ? st.raise : v.legal && st.mode === "allin" ? v.legal.maxTo : me.bet; // 加注的時候，自己面前先看到要放多少
   const seats = around(v, me, (s, p) => seatOf(v, s, p, { bet: s.bet, bub: bub(s) }), p => emptySeat(p, o.invite.n, o.invite.why, act.invite));
   return [[...seats, seatOf(v, me, "me", { bet: mine }), boardEl(v), potEl(v)], playRail(st, v, me, o, act)];
@@ -215,6 +219,6 @@ export function holdemNotes(v) {
   if (!v) return [h("p", { class: "seats-round" }, "還沒開桌"), howTo(rules(), true)];
   const at = v.phase === "wait" ? "等人" : v.phase === "over" ? "結算" : STREETS[v.street] || "";
   const log = (v.log || []).map(e => h("p", null, h("b", null, nameOf(v, e.uid) || e.nick), " ", lastText(e))), talk = (v.talk || []).map(x => h("p", null, h("b", null, x.nick), "：", x.text));
-  return [h("p", { class: "seats-round" }, v.hand ? `第 ${v.hand} 手・${at}` : at, h("small", null, `　盲注 ${casNum(v.level.sb)}／${casNum(v.level.bb)}・${v.seats.length}／${v.seatsMax} 人`)),
+  return [h("p", { class: "seats-round" }, h("span", null, v.hand ? `第 ${v.hand} 手・${at}` : at), h("small", null, `盲注 ${casNum(v.level.sb)}／${casNum(v.level.bb)}`), h("small", null, `${v.seats.length}／${v.seatsMax} 人`)),
     h("div", { class: "cas-say cas-chat hd-log", role: "log", "aria-label": "這手的紀錄" }, log.length ? log : h("p", null, "這手還沒有人動作。")), talk.length ? h("div", { class: "cas-say hd-talk", role: "log", "aria-label": "旅客說的話" }, talk) : null, howTo(rules())];
 }
