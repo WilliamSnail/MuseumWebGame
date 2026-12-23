@@ -40,8 +40,8 @@ const gameSign = g => { if (!SIGNS[g.id]) return icon(g.ic); const s = h("span",
 export function gameNav(games, cur, go, busy) {
   if (!games || games.length < 2) return null;
   return h("nav", { class: "bj-nav", "aria-label": "選遊戲" }, games.map(g => {
-    const b = h("button", { type: "button", class: "bj-g" + (g.id === cur ? " on" : ""), "aria-pressed": String(g.id === cur), disabled: busy ? true : null }, gameSign(g), h("span", { class: "bj-g-t" }, g.name));
-    tipOn(b, CAS_TIPS["g_" + g.id]); b.addEventListener("click", () => go(g.id)); // 先接說明牌、再接點擊（手機長按顯示說明那壹下不算點擊）
+    const b = h("button", { type: "button", class: "bj-g" + (g.id === cur ? " on" : ""), "aria-pressed": String(g.id === cur) }, gameSign(g), h("span", { class: "bj-g-t" }, g.name));
+    tipOn(b, CAS_TIPS["g_" + g.id]); b.addEventListener("click", () => { if (!busy()) go(g.id); }); // busy() 要問現在的：這排重畫時會留著（casino_keep.js）。先接說明牌、再接點擊（手機長按顯示說明那壹下不算點擊）
     return b;
   }));
 }
