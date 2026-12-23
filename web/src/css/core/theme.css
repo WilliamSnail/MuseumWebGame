@@ -105,6 +105,7 @@ textarea.code { background: #FBF6EA; color: var(--parch-ink); border-color: var(
 /* 自由模式的說明：平常藏起來（位置先留著，畫面不會跳），滑到按鈕上才淡入 */
 .t-free { animation: none; opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity .25s var(--ease), transform .25s var(--ease), visibility 0s .25s; }
 .t-free.show { opacity: 1; visibility: visible; transform: none; transition: opacity .25s var(--ease), transform .25s var(--ease), visibility 0s; }
+@media (hover: none) { .t-free { opacity: 1; visibility: visible; transform: none; } } /* 沒有滑鼠：說明直接寫出來 */
 body.reduce-motion .t-free { transform: none; }
 
 /* ----- 2 大廳：羊皮紙導覽圖 ----- */
@@ -219,7 +220,7 @@ body.holding .note-card:not(.done) { outline: 2px dashed var(--gold-hi); outline
 .ped-label { background: linear-gradient(180deg, #E9CF8E, #B8903F); color: #2A1A0C; padding: 4px 12px; border-radius: 2px; box-shadow: 0 3px 8px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,245,215,.7); font-family: var(--serif); max-width: 180px; }
 .ped-label span { color: #4A3416; }
 .ped-label.empty { background: rgba(20,8,10,.35); color: var(--on-wall-sub); box-shadow: none; border: 1px dashed rgba(200,162,90,.4); }
-.ped-x { color: var(--on-wall); }
+.ped-x { color: #f0dba6; background: #140b07e0; box-shadow: 0 0 0 1px var(--gold); } .ped-x:hover { background: #7a2230; }
 
 /* ----- 11 圖庫、12 設定 ----- */
 .dropzone { border-color: rgba(200,162,90,.6); background: rgba(10,4,6,.2); }
