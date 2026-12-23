@@ -214,7 +214,7 @@ body.reduce-motion .altar.fusing .altar-frog { animation: fadeout .3s forwards; 
 /* ----- 要花靈感的按鈕旁邊：現在有多少靈感（翊文 11-08） ----- */
 .insp-have { margin: 4px 0 0; font-size: .9375rem; color: var(--sub); }
 /* 跟旁邊的字同色：這行有時在紙上、有時在深色牆上，寫死 --ink 會在牆上看不見（12-23） */
-.insp-have b { color: inherit; font-family: Georgia, var(--serif); font-size: 1.15rem; margin: 0 3px; }
+.insp-have b { color: inherit; font-family: Georgia, var(--serif); font-size: 1.15rem; margin: 0 3px; } /* 字級略過：原本的大小 */
 .insp-have.short, .insp-have.short b { color: #F3B3AA; }
 .placard .insp-have.short, .placard .insp-have.short b { color: var(--bad); }
 .rv-btns .insp-have { flex-basis: 100%; }
