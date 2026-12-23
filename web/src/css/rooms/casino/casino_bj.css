@@ -95,6 +95,8 @@
   .wh-pane .sb-units .bj-chip { width: 44px; height: 44px; border-width: 4px; font-size: var(--type-small, .75rem); }
   .wh-pane .sb-sec { padding: 6px 10px 8px; }
 }
+@media (min-width: 761px) and (max-width: 999px) and (max-height: 899px) { .wh-pane .wh-svg { width: 210px; } }
+@media (min-width: 761px) and (max-height: 760px) { .wh-pane .wh-say { display: none; } .wh-pane .wh-stage { padding: 0; gap: 2px; } } /* 矮的視窗：荷官的話先收起來，「轉！」才在第壹屏 */
 .wh-cell { cursor: pointer; }
 .wh-cell:hover { filter: brightness(1.25); }
 .wh-mark { font-size: 11px; fill: #FFF3CF; pointer-events: none; }
