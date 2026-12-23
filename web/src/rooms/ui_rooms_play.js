@@ -18,7 +18,7 @@ import { weeklyState } from "../../../shared/story/themeshow.js";
 import { FRESH_KEY, freshUnder, isFresh, markFresh } from "../../../shared/core/fresh.js";
 import { RETIRE_ENDINGS, cellarDarkLoss, chooseJob, legacyOptions, retireCheck, traitDesc, traitHits, traitName, traitTag, visitorMade, visitorRecord } from "../../../shared/core/legacy.js";
 import { cleanName, renameVisitor } from "../../../shared/social/visitors.js";
-import { ADDONS, P, PANELS, SCREENS, setCellarSnd, actionTick, ask, collectionItems, costText, freshMark, freshTag, go, inspHave, itemHTML, itemTitle, limitPill, lossFlow, miniLayer, persist, persistNow, placard, placeTarget, ptNode, quirkCard, rerender, sanFlow, sanShort, sanWords, showEvents, updateStatus } from "../core/ui_core.js"; import { $, $$, UI, sndFile, btn, h, icon, later, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip } from "../core/ui_strip.js";
+import { ADDONS, P, PANELS, SCREENS, setCellarSnd, actionTick, ask, collectionItems, costText, freshMark, freshTag, go, inspHave, itemHTML, itemTitle, limitPill, lossFlow, miniLayer, persist, persistNow, placard, placeTarget, ptNode, quirkCard, rerender, sanFlow, sanShort, sanWords, showEvents, updateStatus } from "../core/ui_core.js"; import { $, $$, UI, sndFile, btn, h, holdFor, icon, later, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip } from "../core/ui_strip.js";
 import { onescreenDrawer, roomHead } from "../core/ui_room.js";
 import { SOCIAL } from "../../../shared/social/gifts.js";
 import { cellarOpen } from "../../../shared/cellar/items.js";
@@ -284,6 +284,7 @@ export function whereWords(src) {
 }
 
 // ---------- 融合室（系統 J） ----------
+let fuse3d = null; // 載好的立體演出 { altar, play }（fusion/fusion_3d.js）
 SCREENS.fusion = root => {
   const slots = UI.fusion || (UI.fusion = [null, null]);
   slots.forEach((s, i) => { if (s && !P.pepes[s.key]) slots[i] = null; });
@@ -304,6 +305,8 @@ SCREENS.fusion = root => {
   const n = Object.keys(P.pepes).length;
   const info = h("div", { class: "fusion-info" });
   const A = slots[0] && fusionItemUI(slots[0].key), B = slots[1] && fusionItemUI(slots[1].key);
+  fuse3d = null; // 兩隻都就位才載立體的演出（three.js 很大）；還沒載好就按融合，用原本的縮小動畫
+  if (A && B) import("./fusion/fusion_3d.js").then(m => m.fusePrep([itemHTML(A), itemHTML(B)])).then(play => { if (play && altar.isConnected) fuse3d = { altar, play }; }, () => {});
   if (A && B) {
     const ch = fusionChances();
     const rec = matchRecipe(A, B);
@@ -347,9 +350,11 @@ export async function doFusion() {
   UI.busy = true;
   try {
     const altar = $(".altar");
-    if (altar) altar.classList.add("fusing");
+    const show = altar && fuse3d && fuse3d.altar === altar ? fuse3d.play(altar) : null;
+    if (altar) altar.classList.add(show ? "fusing3d" : "fusing");
+    if (show) { UI.cleanup.push(show.end); altar.addEventListener("click", show.rush); } // 點壹下快轉
     snd("fuse"); sndFile("bubbles", 0.4); updateStatus(); persist(); // 融合時咕嘟咕嘟（11-16 翊文，Pixabay「Water Bubbles」）
-    await wait(1000);
+    await (show ? Promise.race([show.done, holdFor(show.ms + 700)]) : wait(1000)); // 分頁在背景時畫面不走，時間到就往下
     if (!isFree(P)) {
       await sanFlow(f.san, "fusion", "融合", { anchor: altar || undefined, noInvoluntary: true });
       if (P.dark) return;
