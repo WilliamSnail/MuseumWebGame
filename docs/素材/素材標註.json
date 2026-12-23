@@ -21,7 +21,7 @@
     { "match": "public/kit/dark-frame-", "cat": "框和邊條", "what": "深色木框（四角有金花飾，中間空；四個候選）", "use": "要深色雕花框的面板；做九宮格", "from": "assets/panel-kit/card-corners-raw（41f45c13）" },
     { "match": "public/kit/gold-orn-", "cat": "框和邊條", "what": "金色花飾四角", "use": "金邊面板的角", "from": "assets/panel-kit/gold-corners-raw（41f45c13）；tools/assets/build_panel_kits.py" },
     { "match": "public/kit/gold9", "cat": "框和邊條", "what": "金邊九宮格（可拉伸）", "use": "橫幅、活動預告條、大按鈕底", "from": "assets/panel-kit gold 系列（41f45c13）" },
-    { "match": "public/kit/(notice9|scroll9|scrollv9)", "cat": "框和邊條", "what": "公告牌／橫卷軸／直卷軸九宮格", "use": "公告、卷軸說明框", "from": "assets/panel-kit parch、scroll-ends（41f45c13）" },
+    { "match": "public/kit/(notice9|scrollv9)", "cat": "框和邊條", "what": "公告牌／直卷軸九宮格", "use": "公告、卷軸說明框", "from": "assets/panel-kit parch、scroll-ends（41f45c13）" },
     { "match": "public/kit/(parch\\.|parch-torn)", "cat": "底和材質", "what": "羊皮紙底／撕邊紙", "use": "紙質的卡、便箋、書頁", "from": "assets/panel-kit/parch-raw、parch-edge-raw（41f45c13）" },
     { "match": "public/kit/wine", "cat": "底和材質", "what": "酒紅絨面牌", "use": "標題、緞帶底", "from": "assets/panel-kit/wine-raw（41f45c13）" },
     { "match": "public/kit/(chip-coin|ticket|icon-mood|icon-san)", "cat": "圖示和印章", "what": "銅籌碼／米色小券／心情（日出銅章）／理智（水滴銅章）", "use": "價錢、獎勵、任務獎勵文字旁、狀態", "from": "餐車 D-6（翊文 11-20 生，原圖不進 repo）" },
