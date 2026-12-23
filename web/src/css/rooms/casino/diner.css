@@ -20,7 +20,7 @@
 .dn-note-t { padding: 0 12px 10px; font-family: "Kaiti TC", "BiauKai", "DFKai-SB", serif; font-size: 1rem; line-height: 1.6; }
 .dn-note-t { position: relative; }
 .dn-cup { position: absolute; right: 6px; bottom: 2px; width: 44px; height: auto; opacity: .95; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); }
-.dn-note-t small { padding-right: 48px; }
+.dn-note-t small { padding-right: 48px; } .dn-note-t small.gv-tap { padding-right: 56px; }
 .dn-note-t p { margin: 0 0 2px; } .dn-note-t small { display: block; text-align: right; opacity: .7; }
 /* 三區木牌 */
 .dn-group h3 { margin: 0 0 8px; font-size: .9375rem; letter-spacing: .2em; color: #F8E3A0; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
