@@ -112,6 +112,20 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
       g.position.copy(spot(t.x, t.y)); g.position.z -= 0.12;
     }
   }
+  // 拿在手上的：縮小、亮著，貼在拿的那隻旁邊跟著走（翊文 12-24：「目前誰握有這個東西不明顯」）
+  const handAt = new Map(), HAND = { x: 0.38, y: 0.4, z: 0.2, size: 0.54 }; let halo = null;
+  const handPic = t => { const m = standee(art.thing(t), HAND.size, { glow: 0.95 }); m.rotation.x = -0.42; m.castShadow = false; m.renderOrder = 3;
+    const g = new Mesh(plane, new MeshBasicMaterial({ map: (halo = halo || dotTex()), color: "#ffc24a", transparent: true, opacity: 0.85, depthWrite: false })); g.scale.set(1.75, 1.75, 1); g.position.z = -0.03; m.add(g); return m; }; // 後面一圈金光：暗的地方也看得到
+  function syncHands() {
+    const n = {};
+    for (const t of s.things) {
+      const g = t.held && !t.gone && pieces.get(t.held), old = handAt.get(t.id), host = g && g.userData.body; if (old && old.parent !== host) { freeAll(old); handAt.delete(t.id); } if (!host) continue;
+      if (!handAt.has(t.id)) { const m = handPic(t); host.add(m); handAt.set(t.id, m); } const i = n[t.held] = (n[t.held] || 0) + 1; handAt.get(t.id).position.set(HAND.x - (i - 1) * 0.72, HAND.y, HAND.z); // 拿兩樣：左右各壹樣
+    }
+  }
+  // 給動畫用：拿起來、遞、還的時候，先把原本那壹張收掉，飛到了再貼上
+  const hands = { sync: syncHands, pic: id => { const t = s.things.find(x => x.id === id); return t ? handPic(t) : null; }, at: id => { const g = pieces.get(id); return g ? g.position.clone().add(new Vector3(HAND.x, HAND.y, HAND.z)) : null; },
+    off(id) { const g = thingAt.get(id), m = handAt.get(id), p = g ? g.position.clone().add(new Vector3(0, 0.28, 0)) : null; if (g) { freeAll(g); thingAt.delete(id); } if (m) { freeAll(m); handAt.delete(id); } return p; } };
   // 常設房的擺設：靠後面的牆，或放在牆頭上。只是好看，不擋路、點不到（號碼機例外：board_ui.js 蓋壹顆鈕）
   const decor = new Group(); props.add(decor);
   for (const [k, x, y] of s.decor || []) { const onWall = bdTile(s, x, y) === "#", d = art.thing({ art: k }), z = 0.86, m = standee(d, z, { glow: 0.22 }); m.rotation.x = -0.3; m.position.set(wx(x), (onWall ? wallTop(y) : topOf(x, y)) + z * 0.47, wz(y) - (onWall ? 0.05 : 0.4)); m.castShadow = false; decor.add(m); }
@@ -130,7 +144,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     for (const [id, g] of pieces) if (!s.units.some(u => u.id === id)) { freeAll(g); pieces.delete(id); }
     // 前後站在壹起：左右各讓壹點，兩隻都看得到臉（變半透明會疊成壹團）；只有大的整個擋住後面，才淡壹點
     for (const u of s.units) { const g = pieces.get(u.id); if (!g) continue; const near = (dy, big) => s.units.some(v => !v.gone && !v.down && v !== u && v.x === u.x && v.y === u.y + dy && !!v.big === big); if (u.down) continue; const off = u.big ? 0 : near(-1, false) ? 0.15 : near(1, false) ? -0.15 : 0; g.userData.body.position.x = off; g.userData.off = off; const pickd = s.units.find(v => v.id === ui.sel), front = pickd && !pickd.gone && u !== pickd && u.x === pickd.x && u.y === pickd.y + 1; const hides = u.big && s.units.some(v => !v.gone && v.x === u.x && (v.y === u.y - 1 || v.y === u.y - 2)); g.userData.pic.material.opacity = front ? 0.5 : hides ? 0.78 : 1; }
-    syncThings(); if (wax) { const all = []; props.traverse(o => { if (o.isMesh && o.geometry === plane && o.material.emissiveMap) all.push(o); }); wax.reflect(all); } tint(); light(); drawMarks(); st.kick();
+    syncThings(); syncHands(); if (wax) { const all = []; props.traverse(o => { if (o.isMesh && o.geometry === plane && o.material.emissiveMap) all.push(o); }); wax.reflect(all); } tint(); light(); drawMarks(); st.kick();
   }
   // 隊員自己亮壹點、少吃燈的顏色（我們就是用顏色叫牠們的）
   function pose(g, u) { const { pic, body, k } = g.userData, face = art.face(u); if (g.userData.face !== face) { const t = art.tex(u); pic.material.map = t; pic.material.emissiveMap = t; g.userData.face = face; } body.rotation.set(0, 0, u.down ? 1.25 : 0); body.position.set(u.down ? 0.34 : 0, u.down ? 0.12 : 0, 0); body.scale.setScalar(1); pic.position.set(0, k * 0.46, 0.02); const st1 = (ui.state || {})[u.id], spent = u.side === "us" && s.mode === "turn" && !s.over && (st1 ? st1 === "none" || st1 === "fin" : u.acted); pic.material.color.set(u.wet ? "#9fc4e6" : spent ? "#6f6a72" : "#ffffff"); pic.material.emissiveIntensity = spent ? 0.1 : u.side === "us" ? 0.62 : 0.36; if (u.side === "us" && !spent && !u.wet) pic.material.color.set("#b9b2bd"); if (u.side === "us") g.userData.base.material.color.set(spent ? "#4d4750" : u.kind === "you" ? "#e0b04a" : "#b98a34"); } // 這回合做過事的變灰：壹眼看得出還有誰沒動
@@ -195,7 +209,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     async warn() { await st.run(1.05, (e, t) => marks.fade(id => /^(hit|rim)/.test(id), 0.35 + 0.65 * Math.abs(Math.cos(t * Math.PI * 3))), linear); marks.fade(id => /^(hit|rim)/.test(id), 1); }, // 亮招：閃三下就停
     // 牠真的出手的那壹刻：先讓那幾格亮壹下（數字不寫），回傳收掉的函式
     async strike(list, red) { now.clear(); list.forEach(([x, y]) => { now.put("s" + red, hatch("", red), wx(x), topOf(x, y) + 0.01, wz(y), 0.98, 4); }); await st.run(0.24, (e, t) => now.fade(() => true, 0.45 + 0.55 * hop(t)), linear); return () => st.run(0.3, e => now.fade(() => true, 1 - e)).then(() => { now.clear(); now.fade(() => true, 1); }); },
-    hush() { marks.clear(); st.kick(); }, add(u) { if (!pieces.has(u.id)) pieces.set(u.id, makePiece(u)); return pieces.get(u.id); },
+    hands, hush() { marks.clear(); st.kick(); }, add(u) { if (!pieces.has(u.id)) pieces.set(u.id, makePiece(u)); return pieces.get(u.id); },
     get s() { return s; }, set(next) { s = next; }, rebuild: build, moreLamps: buildLamps,
     fit(w, h) { st.size(w, h); back.fit(w, h); fit(w, h); }, refit: () => fit(...sized),
     async shake(n = 0.09, sec = 0.26) { await st.run(sec, (e, t) => { shake.set(Math.sin(t * 34) * n * (1 - t), Math.cos(t * 27) * n * 0.6 * (1 - t), 0); fit(...sized); }, linear); shake.set(0, 0, 0); fit(...sized); },

@@ -43,6 +43,12 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
   const dir = (a, b) => { const p = posOf(a), q = posOf(b), x = q.x - p.x, z = q.z - p.z, l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
   const pop = (id, text, cls) => { const g = piece(id); if (g && on.pop) on.pop(text, view.at(0, 0, g.userData.k * 0.95, g.position), cls); };
 
+  // 撿、遞、還：那樣東西真的從這裡飛到那裡（平面版沒有 hands，就只跳字）
+  const thingName = (s, id) => (s.things.find(t => t.id === id) || {}).name || "東西";
+  async function fly(id, a, b, sec = 0.36) { const H = view.hands, m = H && a && b ? H.pic(id) : null; if (!m) return; view.props.add(m); m.position.copy(a); await st.run(sec, (k, x) => { m.position.lerpVectors(a, b, x); m.position.y += hop(x) * 0.6; m.scale.setScalar(0.54 + 0.2 * hop(x)); }, linear); freeAll(m); }
+  // 接住：跳壹下、落地壓扁壹點，冒壹把金光（翊文 12-24：「遞給，交給他等等的也可以做相應的動畫吧」）
+  const catchIt = id => { const b = body(id); if (!b) return null; const y0 = b.position.y; burst(posOf(id), { n: 12, color: "#ffd36a", up: 2.6, speed: 0.9, size: 0.1, sec: 0.55 }); return st.run(0.36, (e, t) => { const k = t < 0.7 ? hop(t / 0.7) : 0, q = t < 0.7 ? 0 : hop((t - 0.7) / 0.3); b.position.y = y0 + 0.24 * k; b.scale.set(1 + 0.1 * q, 1 - 0.14 * q, 1); }, linear).then(() => { b.position.y = y0; b.scale.setScalar(1); }); };
+  const stoop = id => { const b = body(id); return b ? st.run(0.18, (e, t) => { b.scale.set(1 + 0.1 * hop(t), 1 - 0.2 * hop(t), 1); }, linear) : null; }; // 彎腰撿
   // 道具：水桶、小夜燈丟過去；熱可可、小抄、舊傘在那隻身上亮壹下
   async function useItem(e) {
     on.snd && on.snd("item");
@@ -71,7 +77,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "squat") { pop(e.id, "撐住了", "good"); await HOLD(180); }
       else if (e.t === "calm" && g) { view.face && view.face(e.id, 2); on.snd && on.snd("calm"); pop(e.id, "安靜了", "gold"); later.push(sheet("stamp", posOf(e.id))); await HOLD(420); if (!s.over) { const m = g.userData.pic.material; await st.run(0.45, x => { m.opacity = 1 - x; g.userData.base.scale.setScalar(1 - x * 0.98); }); } }
       else if (e.t === "down" && g) { on.snd && on.snd("down"); const b = g.userData.body; await st.run(0.32, x => { b.rotation.z = 1.25 * x; b.position.x = 0.34 * x; b.position.y = 0.12 * x; }, easeIn); pop(e.id, "蹲著不動了", "us"); }
-      else if (e.t === "up" && g) { on.snd && on.snd("up"); const b = g.userData.body; await st.run(0.3, x => { b.rotation.z = 1.25 * (1 - x); b.position.x = 0.34 * (1 - x); }); later.push(sheet("calm", posOf(e.id), 0.8)); }
+      else if (e.t === "up" && g) { on.snd && on.snd("up"); if (e.by && e.by !== e.id && body(e.by)) { const [dx, dz] = dir(e.by, e.id); later.push(lunge(e.by, dx, dz, 0.3, 0.3)); } const b = g.userData.body; await st.run(0.3, x => { b.rotation.z = 1.25 * (1 - x); b.position.x = 0.34 * (1 - x); }); later.push(catchIt(e.id), sheet("calm", posOf(e.id), 0.8)); }
       else if (e.t === "known") { on.snd && on.snd("see"); await sheet("see", posOf(e.id), 1.1); pop(e.id, "看懂了", "gold"); }
       else if (e.t === "hush") { on.snd && on.snd("hush"); await sheet("calm", posOf(e.to)); pop(e.to, "慢下來了", "good"); }
       else if (e.t === "heard") { on.snd && on.snd("hush"); pop(e.id, "牠在聽", "gold"); later.push(sheet("calm", posOf(e.id))); await HOLD(260); }
@@ -92,10 +98,13 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "steal") { on.banner && on.banner(`${nm(e.from)}的招被拿走壹次`, "bad"); await HOLD(320); }
       else if (e.t === "mark") { pop(e.to, "被記了壹筆", "san"); later.push(sheet("stamp", posOf(e.to), 0.8)); await HOLD(320); }
       else if (e.t === "ink") { on.snd && on.snd("stamp"); await sheet("stamp", posOf(e.to), 0.9); }
-      else if (e.t === "got") { on.snd && on.snd("got"); on.got && on.got(e); pop(e.id, "拿到了", "gold"); await HOLD(240); }
-      else if (e.t === "give") { on.snd && on.snd("give"); const [dx, dz] = dir(e.id, e.to); await lunge(e.id, dx, dz, 0.3, 0.26); pop(e.to, "接住了", "good"); }
+      else if (e.t === "got") { on.snd && on.snd("got"); on.got && on.got(e); const H = view.hands; if (H) { await stoop(e.id); const a = H.off(e.thing); await fly(e.thing, a, H.at(e.id), 0.3); H.sync(); later.push(catchIt(e.id)); } pop(e.id, `拿到「${thingName(s, e.thing)}」`, "gold"); await HOLD(240); }
+      else if (e.t === "give") { on.snd && on.snd("give"); const [dx, dz] = dir(e.id, e.to); later.push(lunge(e.id, dx, dz, 0.3, 0.26)); const H = view.hands; if (H) { H.off(e.thing); await fly(e.thing, H.at(e.id), H.at(e.to), 0.42); H.sync(); on.snd && on.snd("got"); later.push(catchIt(e.to)); } pop(e.to, `接住「${thingName(s, e.thing)}」`, "good"); await HOLD(200); }
       else if (e.t === "drop") { pop(e.id, "掉在地上", "us"); await HOLD(160); }
-      else if (e.t === "used") { const [dx, dz] = dir(e.id, e.to); on.snd && on.snd("stamp"); await lunge(e.id, dx, dz, 0.4, 0.3); view.face && view.face(e.to, 2); await sheet("stamp", posOf(e.to), 1.3); }
+      else if (e.t === "used") { const [dx, dz] = dir(e.id, e.to); const H = view.hands; if (H) { H.off(e.thing); later.push(lunge(e.id, dx, dz, 0.4, 0.3)); await fly(e.thing, H.at(e.id), H.at(e.to), 0.46); on.snd && on.snd("stamp"); later.push(catchIt(e.to)); } else { on.snd && on.snd("stamp"); await lunge(e.id, dx, dz, 0.4, 0.3); } view.face && view.face(e.to, 2); await sheet("stamp", posOf(e.to), 1.3); await HOLD(450); }
+      else if (e.t === "refuse") { // 還給牠，牠沒有收：飛到牠面前，又推回來
+        const [dx, dz] = dir(e.id, e.to), H = view.hands; on.snd && on.snd("give"); later.push(lunge(e.id, dx, dz, 0.3, 0.26)); if (H) { const a = H.at(e.id), b = a.clone().lerp(H.at(e.to), 0.7); H.off(e.thing); await fly(e.thing, a, b, 0.3); later.push(flinch(e.to)); on.snd && on.snd("no"); pop(e.to, "沒有收下", "us"); await fly(e.thing, b, a, 0.3); H.sync(); } else pop(e.to, "沒有收下", "us"); await HOLD(160);
+      }
       else if (e.t === "item") await useItem(e);
       else if (e.t === "dark") { on.banner && on.banner("燈暗了壹點", "bad"); await st.run(0.5, x => view.dimTo(1 - 0.35 * x)); view.light(); }
       else if (e.t === "roll") { if (on.roll) await on.roll(e); }
