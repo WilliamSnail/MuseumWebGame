@@ -48,6 +48,16 @@
   .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tab-g ~ .bank-tab-g { margin-top: 2px; padding-top: 4px; }
 }
 
+/* 矮但是夠寬（筆電 1366×650）：個股卡分左右，左邊走勢圖、右邊下單，兩個都不用捲就看得到（12-24；本來走勢圖排在下單下面，要捲）。
+   美股、槓桿、掛單的下單框比較長：右邊往下捲，左邊的圖黏著 */
+@media (min-width: 1241px) and (min-height: 501px) and (max-height: 780px) {
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk .bank-sv:has(> .bank-chartbox) { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); align-content: start; gap: 6px 10px; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk .bank-sv:has(> .bank-chartbox) > * { grid-column: 1 / -1; margin-block: 0; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk .bank-sv:has(> .bank-chartbox) > .bank-chartbox { order: 0; grid-column: 1; grid-row: span 4; align-self: start; position: sticky; top: 0; } .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk .bank-sv:has(> .bank-chartbox):has(> .bk-ticket) > .bank-chartbox { grid-row: span 9; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk .bank-sv:has(> .bank-chartbox) > .bank-chartbox ~ :not(.bank-hint, .bank-stk-notes, .bank-who, .bank-meta), .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk .bank-sv:has(> .bank-chartbox) > .bank-sv-ticket > :is(.bank-sv-row, .bank-sv-acts, .bank-sv-chips) { grid-column: 2; margin: 0; }
+  .screen.onescreen-room.bank-onescreen .bank-stk .bank-sv .bank-chart { height: 140px; }
+}
+
 /* 又矮又窄（1152、1091）：銀行首頁六張卡改兩欄；標題列的淨值先收（首頁第壹張卡就有），右邊的鈕才不會折行 */
 @media (min-width: 1001px) and (max-width: 1240px) and (min-height: 501px) and (max-height: 780px) {
   .bank-hm { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(262px, auto); }
@@ -63,4 +73,26 @@
 @media (min-width: 761px) and (max-width: 1080px) and (min-height: 501px) {
   .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-lead-bar.on { grid-column: 2 / -1; grid-row: 2; justify-self: start; margin-left: 0; border-radius: 999px; background: rgba(16, 24, 42, .92); }
   .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .onescreen-main { grid-row: 3; }
+}
+/* 視窗開半邊（761～1000）：左邊選單吃掉四分之壹的寬度，清單的名字只剩「…」（12-24）。選單改成上面橫的壹排，下面整個寬度給內容 */
+@media (min-width: 761px) and (max-width: 1000px) and (min-height: 501px) {
+  .screen.onescreen-room.bank-onescreen.bank-onescreen { grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs, .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-tabs { grid-column: 1 / -1; grid-row: 2; position: static; flex-direction: row; justify-content: space-between; gap: 2px; padding: 3px; overflow: visible; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs .bank-tab-g, .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs .bank-tabbtn svg { display: none; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs .bank-tabbtn { flex: 1 1 auto; justify-content: center; min-height: 36px; padding: 0 6px; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar { grid-column: 1 / -1; grid-row: 3; } .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-lead-bar.on { grid-column: 1 / -1; grid-row: 3; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .onescreen-main, .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .onescreen-main { grid-column: 1 / -1; grid-row: 4; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-ticker.bank-ticker { display: none; } /* 左邊清單就有，高度給買賣 */
+  .bank-stk-list .bank-bh span { white-space: nowrap; }
+  .bank-fg-tiles .bank-fg-chg { display: none; } /* 四格排成壹行，賺賠的百分比會壓到隔壁格；清單每壹檔都有寫 */
+  .bank-stk .bank-sv > .bank-chartbox { order: 1; } .bank-stk .bank-sv > :is(.bank-hint, .bank-stk-notes, .bank-who) { order: 2; } /* 買進、賣出不用捲就看得到，走勢圖接在下面 */
+  .bank-hm { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(262px, auto); }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .room-head .bank-hb-t { display: none; } .screen.onescreen-room.bank-onescreen.bank-onescreen > .room-head .head-tools { flex-wrap: nowrap; gap: 6px; }
+}
+@media (min-width: 900px) and (max-width: 1000px) and (min-height: 501px) { .screen.onescreen-room.bank-onescreen.bank-onescreen:not(.bank-lead) > .bank-lead-bar { grid-column: 3 / 5; grid-row: 1; } } /* 還放得下，跟行名同壹排，省壹排高度 */
+@media (min-width: 761px) and (max-width: 1000px) and (min-height: 781px) {
+  /* 外匯下單鈕黏在框的底部（矮視窗那段是整頁捲，這裡是框自己捲） */
+  :is(.bank-fx, .bank-fxa).wide .bk-ticket { display: contents; } .bank-fx.wide .bk-ticket ~ .bank-fx-note { order: 2; }
+  :is(.bank-fx, .bank-fxa).wide .btn.bk-go { position: sticky; bottom: 6px; z-index: 2; box-shadow: 0 0 0 6px #1A2743; }
+  .bank-onescreen :is(.bank-fx, .bank-fxa).wide .btn.bk-go:disabled { opacity: 1; filter: saturate(.45) brightness(.62); }
 }

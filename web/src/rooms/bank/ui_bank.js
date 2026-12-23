@@ -101,8 +101,9 @@ async function bankDo(act, data) {
 // 先看總價再確認（翊文 11-14：「按了股數後要再按個確認才能買」）：lines 是 [名稱, 數字, 樣式]，按「確認」才叫 onOk
 function confirmTrade(title, lines, okText, onOk) {
   const m = miniLayer(title, "請看一下總價，沒問題再按確認。");
+  m.card.classList.add("bank-cp-pop"); // 跟基金的確認窗同壹個樣子：確認是金色、比取消寬
   m.card.append(h("div", { class: "bank-confirm" }, lines.filter(Boolean).map(([k, val, cls]) => h("p", { class: cls || null }, h("span", null, k), h("b", null, val)))),
-    h("div", { class: "bank-acts bank-pick" }, btn(okText, () => { m.close(); onOk(); }, "big bank-btn gold"), btn("取消", () => m.close(), "big bank-btn")));
+    h("div", { class: "bank-cp-acts" }, btn(okText, () => { m.close(); onOk(); }, "big primary"), btn("取消", () => m.close(), "big")));
   closeOnOutside(m);
 }
 // 挑金額的小視窗：amts 是 [金額, 文字]，按了叫 then(金額)

@@ -1,6 +1,7 @@
 // 瀏覽器檢查在 GitHub 上分份跑（tools/check/cloud_check.cjs，12-23）：不能漏畫面、少一份要算沒過、輸入不能塞指令
 const assert = require("assert"), fs = require("fs"), path = require("path");
 const { plan, deal, sum, limit } = require("../../tools/check/cloud_check.cjs"), R = require("../../tools/check/ui_reach.cjs"), U = require("../../tools/check/ui_check.cjs");
+{ const before = Object.keys(R.SIZES).join(); require("../../tools/check/ui_reach_live.cjs"); assert.strictEqual(Object.keys(R.SIZES).join(), before, "玩到一半那支多的大小放自己的表：寫進共用的表，平常每個畫面都會多量一種（12-24）"); }
 const got = p => p.flatMap(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")).sort(), ids = l => [...new Set(l.map(s => s.id))].sort();
 const cas = l => l.filter(x => x.startsWith("casino")).length; // 賭場的樣子
 assert.deepStrictEqual(got(plan("reach")), R.SCREENS.map(R.keyOf).sort(), "點擊檢查的每種樣子都有分到，而且只分到一次");
@@ -14,7 +15,8 @@ assert.ok(plan("mid").length <= limit, `一起跑的走法超過 ${limit} 台：
 assert.ok(plan("reach").length <= limit, "不要把 GitHub 的位子佔滿，別人的檢查會排隊");
 assert.strictEqual(plan("reach", "lobby,signin", "p375").length, 2, "只看幾種樣子就只開幾台"); assert.deepStrictEqual(plan("bank", "一直更新").map(j => j.name), ["一直更新"], "銀行可以只重跑一份"); assert.throws(() => plan("bank", "沒有這份"), /沒有這一份/); assert.ok(plan("reach", "lobby", "p375")[0].cmd.join(" ").includes("--sizes p375"));
 assert.deepStrictEqual(deal([1, 2, 3, 4, 5], 2), [[1, 3, 5], [2, 4]]); assert.deepStrictEqual(deal([1], 9), [[1]]);
-for (const bad of ["lobby;rm -rf", "$(x)", "a b", "`x`", "a\nb"]) assert.throws(() => plan("reach", bad), /只能寫名字/, bad);
+for (const bad of ["lobby;rm -rf", "$(x)", "a b", "`x`", "a\nb", "a|b", "a>b"]) assert.throws(() => plan("reach", bad), /只能寫名字/, bad);
+assert.deepStrictEqual(got(plan("reach", "bank:外匯:pos?fxa=big")), ["bank:外匯:pos?fxa=big"], "名字裡有 ? 的畫面也要指名得到（12-24：補量時兩個畫面量不到）");
 assert.ok(plan("reach", "lobby")[0].cmd.includes("--whole") && !plan("reach").some(j => j.cmd.includes("--whole")), "指名畫面才存整張照片");
 assert.throws(() => plan("別的"), /其中一個/);
 { const d = require("../tmp_dir.cjs").tmpDir("cloudchk_"), w = (n, t) => fs.writeFileSync(path.join(d, n), t);

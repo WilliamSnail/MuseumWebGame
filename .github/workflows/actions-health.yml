@@ -15,13 +15,23 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      # 整套測試當成明天、七天後各跑一次（12-24）：今天綠、到了那天自己變紅的，先寫進通報
+      - name: 裝套件
+        run: |
+          npm ci
+          npm --prefix functions ci
+      - name: 明天、七天後的測試
+        run: |
+          npm test -- --date 1 > later.txt 2>&1 || true
+          npm test -- --date 7 >> later.txt 2>&1 || true
+          grep -E '^(當成|✗|全部通過|[0-9]+ 項沒過)' later.txt || { echo '測試沒有跑起來'; tail -30 later.txt; exit 1; }
       - name: 看過去 24 小時、repo 設定、舊分支
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node tools/check/actions_health.cjs --issue
+        run: node tools/check/actions_health.cjs --issue --later later.txt

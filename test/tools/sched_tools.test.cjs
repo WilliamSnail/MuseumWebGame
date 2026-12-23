@@ -450,8 +450,7 @@ T("排程 05:00 前跑，寫的是等一下要打開的那天；05:00 以後跟�
   assert.strictEqual(G.isoWeek(D.writeDay(at("2026-12-28T03:37:00"))), "2026-W53", "週一清晨要排新的一週");
   assert.strictEqual(G.taipeiDay(at("2026-12-28T03:37:00")), "2026-12-27", "遊戲還是前一天，玩家看不到還沒到的天");
   ["05:00:00", "12:00:00", "23:59:59"].forEach(h => assert.strictEqual(D.writeDay(at("2026-12-28T" + h)), G.taipeiDay(at("2026-12-28T" + h))));
-  const dir = path.join(__dirname, "..", "..", "tools", "content", "day");
-  fs.readdirSync(dir).filter(n => n.endsWith(".cjs")).forEach(n => assert.ok(!/taipeiDay\(Date\.now\(\)\)|todayStr\(\)/.test(fs.readFileSync(path.join(dir, n), "utf8")), n + "：寫內容的工具用 day_lib 的 writeDay()，不然清晨會寫成前一天"));
+  for (const dir of ["day", "story"].map(x => path.join(__dirname, "..", "..", "tools", "content", x))) fs.readdirSync(dir).filter(n => n.endsWith(".cjs")).forEach(n => assert.ok(!/taipeiDay\(Date\.now\(\)\)|todayStr\(\)/.test(fs.readFileSync(path.join(dir, n), "utf8")), n + "：寫內容的工具用 day_lib 的 writeDay()，不然清晨會寫成前一天"));
 });
 console.log(`${pass} passed, ${fail} failed（每日排程優化）`);
 process.exit(fail ? 1 : 0);

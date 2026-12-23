@@ -1,0 +1,23 @@
+/* 手機和平板直拿：每個廳的標題列壹排（廳名｜回大廳｜N 人），12-24。
+   以前「這裡現在 0 人」太長，回大廳和人數掉到第二排；手機只寫「0 人」。銀行有自己的標題列，不套。
+   有工具鈕的廳（委託）：工具在第二排。融合室的「配方圖鑑」放得進同壹排，寫在 rooms/fusion_phone.css。 */
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.onescreen-room:where(:not(.bank-onescreen)) > .room-head { flex-wrap: wrap; gap: 5px; }
+  .screen.onescreen-room:where(:not(.bank-onescreen)) > .room-head h1 { flex: 0 1 auto; margin: 0; padding: 1px 11px 3px; letter-spacing: .06em; white-space: nowrap; }
+  .screen.onescreen-room:where(:not(.bank-onescreen)) > .room-head .rh-row { order: 1; flex: none; flex-wrap: nowrap; gap: 5px; margin: 0 0 0 auto; }
+  .screen.onescreen-room:where(:not(.bank-onescreen)) > .room-head .rh-row .btn { min-height: 40px; padding-right: 9px; font-size: var(--type-small); letter-spacing: 0; white-space: nowrap; }
+  .screen.onescreen-room:where(:not(.bank-onescreen)) > .room-head .rn-pill { padding-left: 9px; }
+  .screen.onescreen-room:where(:not(.bank-onescreen)) > .room-head .rn-t { display: none; }
+  .screen.onescreen-room.pillow-onescreen > .room-head { flex-wrap: nowrap; } .screen.pillow-onescreen.onescreen-room > .room-head h1 { padding: 1px 6px 3px; letter-spacing: 0; } /* 廳名七個字，最窄的手機要省著排 */
+
+  /* 圖鑑七個頁籤壹排：寬度照字數分，「禁忌・突變」只寫前兩個字 */
+  .screen.onescreen-room.codex-onescreen > .seg.big-tabs { display: flex; flex-wrap: nowrap; gap: 2px; }
+  .screen.onescreen-room.codex-onescreen > .seg.big-tabs .seg-btn { flex: 1 1 auto; min-height: 40px; padding: 0; }
+  .codex-onescreen > .seg.big-tabs .tab-more { display: none; }
+}
+/* 矮的手機：委託多壹排工具，上面又有任務條，每排收緊壹點 */
+@media (max-width: 760px) and (max-height: 690px) and (orientation: portrait) {
+  .screen.scr-commission.onescreen-room { padding-top: 5px; } .screen.scr-commission.onescreen-room > .room-head { gap: 2px 5px; }
+  .screen.scr-commission.onescreen-room > .room-head .rh-row .btn { min-height: 36px; } .screen.scr-commission.onescreen-room > .room-head h1 { margin: -3px 0; } .screen.scr-commission.onescreen-room > .room-head .head-tools > * { min-height: 34px; }
+}
+@media (max-width: 370px) and (orientation: portrait) { .screen.pillow-onescreen.onescreen-room > .room-head h1 { font-size: var(--type-small); } } /* 字才不會壓到牌子兩邊的花紋 */
