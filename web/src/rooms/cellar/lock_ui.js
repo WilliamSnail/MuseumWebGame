@@ -1,6 +1,6 @@
 // ================================================================
 //  星盤鎖和銅門的畫面（規則在 shared/cellar/ring_lock.js、copper_door.js，規劃 docs/規劃/玩法/星盤鎖和銅門規劃.md）
-//  - 地下收藏庫首頁側欄一張小卡（今天的鎖、紙片、銅門），點了才開大的畫面（miniLayer）。
+//  - 地下收藏庫入口的牆上掛兩樣東西（星盤、銅門，lockWall），點了才開大的畫面（miniLayer）。
 //  - 12-18 重做（照翊文給的範例）：左邊是儀器（深色底座裡的星盤／銅門），動作長在它下面；右邊是線索和結果。圖在 lock_art.js。
 //  - 星盤：每環壹張小卡直接轉（↺ ↻），不用先選環。外圈轉中圈跟著轉：滑到卡上兩環先亮；轉的時候兩環壹起滑、被帶的閃金光、冒「跟著轉」。
 //  - 銅門：每張紙片跟它的轉盤同壹列；門上的數字窗跟著轉。打錯只說轉對幾個，不說是哪幾個。
@@ -32,14 +32,15 @@ const head = (title, chips, done) => h("div", { class: "rl-head" }, h("h2", null
   h("button", { type: "button", class: "icon-btn rl-x", "aria-label": "關起來", onClick: done }, icon("close")));
 
 // ---------- 星盤 ----------
-function openLock() {
+// after：關起來以後做什麼。從入口開的只重畫牆上那兩樣；開發用的沒有給，整頁重畫
+function openLock(after = rerender) {
   const v0 = lockView(P);
   // ang：三環累積的角度（不取餘數，3→0 才不會倒轉壹大圈）
   const st = { pos: v0.start.slice(), ang: v0.start.map(p => p * 90), msg: null, badAt: null, fx: null };
   const m = miniLayer("星盤鎖", "");
   m.card.classList.add("wide", "rl-modal", "rl-lockm");
   m.layer.addEventListener("click", e => { if (e.target === m.layer) done(); });
-  const done = () => { m.close(); rerender(); };
+  const done = () => { m.close(); after(); };
   const hot = (svg, r, on) => { [r, ...pulled(r)].forEach((x, k) => { const g = svg.querySelector(`.rl-g${x}`); if (g) g.classList.toggle(k ? "pull" : "hot", on); }); };
   const draw = () => {
     const v = lockView(P), over = v.st !== "open", won = v.st === "solved";
@@ -126,12 +127,12 @@ function openLock() {
 }
 
 // ---------- 銅門 ----------
-function openDoor() {
+function openDoor(after = rerender) {
   const st = { digits: [0, 0, 0], msg: null, got: null, fx: { kind: "pin" } };
   const m = miniLayer("銅門", "");
   m.card.classList.add("wide", "rl-modal", "rd-modal");
   m.layer.addEventListener("click", e => { if (e.target === m.layer) done(); });
-  const done = () => { m.close(); rerender(); };
+  const done = () => { m.close(); after(); };
   const draw = () => {
     const v = doorView(P), t = v.target, dark = v.have === 0 && !st.got;
     const state = st.got ? "open" : dark ? "dark" : "locked";
@@ -195,22 +196,24 @@ function openDoor() {
   draw();
 }
 
-// ---------- 地下收藏庫首頁側欄的小卡 ----------
+// ---------- 地下收藏庫入口：掛在牆上的星盤和銅門 ----------
+// 電腦掛在左牆「本週異狀」下面，手機是「去哪裡」下面的壹排兩顆（crate_ui.js 決定放哪）。點了開大的畫面，關起來只重畫這兩樣，不重進地下。
 // 1/4 才放給玩家（12-18 版面草稿先進去、不顯示）；開發時網址 #cellarlock 會設 UI.lockPreview
 export const LOCK_OPEN_DATE = "2027-01-04";
-export function lockBox() {
-  if (!UI.lockPreview && todayStr() < LOCK_OPEN_DATE) return null;
-  const v = lockView(P), d = doorView(P);
-  const lockState = v.st === "solved" ? "今天打開了" : v.st === "pried" ? "今天是硬撬開的" : `今天還剩 ${v.left} 次`;
-  const doorState = !d.target ? "每扇門都開過了" : d.have === 0 ? "暗的，轉不動" : d.ready ? "紙片夠了，可以轉" : `還差 ${d.need - d.have} 張紙片`;
-  return h("section", { class: "rl-box", "aria-label": "星盤鎖和銅門" },
-    h("div", { class: "rl-boxrow" }, svgBox(dialSvg(v.start.map(p => p * 90), { mini: true, solved: v.st === "solved" }), "rl-mini"),
-      h("div", { class: "rl-boxt" }, h("b", null, "今天的星盤鎖"), h("small", null, `${lockState}・這週紙片 ${v.papers}／${NUM.lockDoor.papers}`)),
-      btn(v.st === "open" ? "轉轉看" : "看壹下", openLock, v.st === "open" ? "primary small" : "small")),
-    h("div", { class: "rl-boxrow door" + (d.have === 0 ? " dark" : "") }, svgBox(doorSvg({ mini: true, state: d.have === 0 ? "dark" : "locked" }), "rl-minidoor"),
-      h("div", { class: "rl-boxt" }, h("b", null, "銅門"), h("small", null, doorState)),
-      d.have === 0 ? h("span", { class: "rl-why" }, "還沒有紙片") : btn(d.ready ? "轉開" : "走到門前", openDoor, d.ready ? "primary small" : "small")));
+export const lockShown = () => !!UI.lockPreview || todayStr() >= LOCK_OPEN_DATE;
+let drawWall = null; // 牆上現在這壹份怎麼重畫。大的畫面開著時視窗換大小，牆會整面重排，舊的那份已經不在畫面上了
+export function lockWall() {
+  if (!lockShown()) return null;
+  const box = h("div", { class: "crate-lock", role: "group", "aria-label": "星盤鎖和銅門" });
+  const one = (cls, art, name, say, on, open) => h("button", { type: "button", class: "crate-lock-b " + cls + (on ? " can" : ""), onClick: () => { snd("click"); open(() => drawWall && drawWall()); } }, art, h("span", null, h("b", null, name), h("small", null, say)));
+  const draw = () => {
+    const v = lockView(P), d = doorView(P);
+    box.replaceChildren(
+      one("dial", svgBox(dialSvg(v.start.map(p => p * 90), { mini: true, solved: v.st === "solved" }), "rl-mini"), "星盤鎖", v.st === "solved" ? "今天開了" : v.st === "pried" ? "今天撬開了" : `還能試 ${v.left} 次`, v.st === "open", openLock),
+      one("door" + (d.have === 0 ? " dark" : ""), svgBox(doorSvg({ mini: true, state: d.have === 0 ? "dark" : "locked" }), "rl-minidoor"), "銅門", !d.target ? "都開過了" : d.ready ? "可以轉了" : `紙片 ${d.have}／${d.need}`, !!d.ready, openDoor));
+  };
+  draw(); drawWall = draw;
+  return box;
 }
-ADDONS.cellarLock = lockBox;
-// @retired-ok cellarLock 新的入口 12-23 接（1/4 上線）；接好就刪這行
-export const openStarLock = openLock, openCopperDoor = openDoor; // 開發用（debug_boot 的 #cellarlock）
+ADDONS.cellarLock = lockWall;
+export const openStarLock = () => openLock(), openCopperDoor = () => openDoor(); // 開發用（debug_boot 的 #cellarlock）
