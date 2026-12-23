@@ -552,7 +552,8 @@ export async function casReport() {
     const prev = olds.length ? olds[olds.length - 1] : null;
     const ob = casBookOpeningNext(prev, snap, NUM.casino.world.start); // 對帳基準（已知世界有帳的那壹天起算；見 shared/casino/book.js）
     const doc = { day, at: t, snap, diff: casBookDiff(prev && prev.snap, snap), prevDay: prev ? prev.day : null, opening: ob.opening, wfix: true, openingFix: ob.fix }; // 已知世界有帳的第壹天：起始的池子算進開場總和（規劃 2.12）
-    doc.gdp = casGdpOf(doc.diff, snap.npcPend, prev && prev.snap && prev.snap.npcPend); // 館內 GDP（活動量，shared/casino/gdp.js）
+    const weekAgo = new Date(Date.parse(day + "T00:00:00Z") - 7 * 86400000).toISOString().slice(0, 10);
+    doc.gdp = casGdpOf(doc.diff, snap.npcPend, prev && prev.snap && prev.snap.npcPend, olds.filter(o => o.diff && o.day > weekAgo).map(o => o.diff)); // 館內 GDP（活動量，shared/casino/gdp.js）
     const hist = olds.filter(o => o.gdp && o.diff).map(o => ({ from: o.diff.from, to: o.day, total: o.gdp.total })).concat([{ from: doc.diff.from, to: day, total: doc.gdp.total }]);
     const ext = casGdpExt(ECONOMY, day); // 已知世界的景氣（content/world/economy.json，每日排劇情的排程更新）
     doc.index = casGdpIndex(hist, prev && prev.index ? prev.index.bIn : 0, snap.active7, ext.b);
