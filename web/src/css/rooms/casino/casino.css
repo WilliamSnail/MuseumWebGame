@@ -440,7 +440,7 @@ body.reduce-motion .live-dot { animation: none; }
   .nb-casino .nb-plaque h2 { font-size: .875rem; letter-spacing: .08em; }
   .nb-casino .nb-plaque .ic, .nb-casino .nb-plaque .ic svg { width: 16px; height: 16px; }
   .nb-casino .nb-top-r { flex-wrap: nowrap; gap: 4px; }
-  .nb-casino .nb-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; overflow: visible; flex-wrap: initial; }
+  .nb-casino .nb-tabs { display: grid; grid-template-columns: 1fr 1.35fr 1fr 1.2fr 1fr; gap: 2px; overflow: visible; flex-wrap: initial; }
   .nb-casino .nb-tab { min-height: 36px; min-width: 0; padding: 0 1px; border-width: 6px; border-image-width: 6px 10px; font-size: .75rem; letter-spacing: 0; white-space: nowrap; }
   .nb-casino .nb-tab svg, .nb-casino .nb-tab .ic { display: none; }
   .cas-bank.slim { padding: 4px 8px; gap: 6px; flex-wrap: nowrap; }
