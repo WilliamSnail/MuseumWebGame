@@ -2,7 +2,7 @@
 // 做法：拿真的備用週當底，複製成一個正式週（2026-W47），每一項改壞一個地方，看檢查有沒有擋下來。
 const assert = require("assert");
 const path = require("path");
-const { checkContent, readWeeks, readJSON, LEDGER, SETTINGS } = require("../../tools/content/day/week_check.cjs");
+const { checkContent, rarityErrors, shownRarityErrors, readWeeks, readJSON, LEDGER, SETTINGS } = require("../../tools/content/day/week_check.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -721,6 +721,37 @@ T("幕（12-18）：格式、id 不重複、最後壹個選項不能 again、書
   expectErr(c => { ok(c); c.files["2026-W47/d2.json"].scene.beats[0].show = "sky"; }, /show 只能是/);
   expectErr(c => { ok(c); c.files["2026-W47/d2.json"].scene.beats[0].text = "一句"; }, /用「壹」/);
   expectErr(c => { ok(c); c.files["2026-W47/d2.json"].scene.beats.push({ ask: [{ label: "好" }, { label: "不好" }], record: true }, { ask: [{ label: "好" }, { label: "不好" }], record: true }); }, /record 的問題壹幕最多壹個/);
+});
+
+// 稀有的特展畫（Issue 1722）
+const rareDay = (date, rarity, id = "x" + date, extra = {}) => ({ date, show: { works: [Object.assign({ id, art: "portrait", rarity }, extra)] } });
+const rareFiles = (...days) => Object.fromEntries(days.map((d, i) => [`2026-W${50 + i}/d1.json`, d]));
+const rare = (days, held = 60) => rarityErrors(rareFiles(...days), held).map(x => x.msg).join("；");
+T("珍藏 14 天內最多 1 幅、孤品 60 天內最多 1 幅", () => {
+  assert.strictEqual(rare([rareDay("2027-01-05", 2), rareDay("2027-01-19", 2)]), "", "剛好 14 天可以");
+  assert.match(rare([rareDay("2027-01-05", 2), rareDay("2027-01-18", 2)]), /14 天內珍藏最多 1 幅/);
+  assert.match(rare([rareDay("2027-01-05", 2, "a"), rareDay("2027-01-05", 2, "b")]), /14 天內/);
+  assert.strictEqual(rare([rareDay("2027-01-05", 3), rareDay("2027-03-06", 3)]), "", "剛好 60 天可以");
+  assert.match(rare([rareDay("2027-01-05", 3), rareDay("2027-03-05", 3)]), /60 天內孤品最多 1 幅/);
+  assert.strictEqual(rare([rareDay("2027-01-05", 2), rareDay("2027-01-06", 3)]), "", "兩級分開算");
+  assert.strictEqual(rare([rareDay("2027-01-05", 1), rareDay("2027-01-06", 1)]), "", "少見不限");
+});
+T("孤品要先調持有上限；分版的畫、備用不能放；rarity 寫錯擋下", () => {
+  assert.match(rare([rareDay("2027-01-05", 3)], 40), /heldPct 要先調到 60/);
+  assert.match(rare([rareDay("2027-01-05", 2, "a", { vote: "write" })]), /分版/);
+  assert.match(rarityErrors({ "備用/常青1/d1.json": rareDay(undefined, 2) }, 60)[0].msg, /備用/);
+  expectErr(c => { c.files["2026-W47/d1.json"].show.works[0].rarity = 4; }, /rarity 要是 0～3/);
+  expectErr(c => { const w = c.files["2026-W47/d1.json"].show.works; w[0].rarity = 2; w[1].rarity = 2; }, /14 天內珍藏最多 1 幅/);
+});
+T("展過的畫不能改稀有度（明天以後的可以）", () => {
+  const before = rareFiles(rareDay("2027-01-05", 2, "a"), rareDay("2027-02-05", 0, "b"));
+  const after = rareFiles(rareDay("2027-01-05", 0, "a"), rareDay("2027-02-05", 2, "b"));
+  const E = shownRarityErrors(before, after, "2027-01-05");
+  assert.strictEqual(E.length, 1); assert.match(E[0], /「a」.*從 珍藏 改成 尋常/);
+  assert.deepStrictEqual(shownRarityErrors(before, before, "2027-03-01"), []);
+  // 沒寫 rarity 的畫，改畫框也會變少見
+  const plain = rareFiles(rareDay("2027-01-05", undefined, "c")), gold = rareFiles(rareDay("2027-01-05", undefined, "c", { frame: "gold" }));
+  assert.match(shownRarityErrors(plain, gold, "2027-01-05")[0], /從 尋常 改成 少見/);
 });
 
 console.log(`${pass} passed, ${fail} failed`);
