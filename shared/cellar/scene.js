@@ -5,18 +5,19 @@
 //    scRoomScene(房間)         現在的三選壹房間（CELLAR、每週的 adds、異狀、試煉）包成壹個場景：地圖上壹個可以走過去看的地方，字原樣不動
 //    scWeekBase、scDayMix、scDaily  每週換哪壹間、每天換樓梯口和擺的位置（全館壹樣）；entry 是樓梯口，三間共用，帽架這類東西放那裡就不會跟著輪掉
 //    scWeekThing、scWeekCheck、scWeekLinks、scTop  這週那樣東西今天的樣子、週包的檢查、跟書對得上幾次、木箱最上面擺什麼
-//    scPlaces(o)              木箱上這壹層能去哪：最多三個（今天的、這週的、隨便走走；規劃第五節「功能變多也不能變難找」）
+//    scPlaces(o)              木箱上這壹層能去哪：最多三個（今天的、這週的、隨便走走；走過這層的多一格守門；規劃第五節「功能變多也不能變難找」）
 //  純函式，不碰 P、不碰畫面
 // ================================================================
-import { NUM } from "../core/config.js";
+import { CELLAR_FOES, NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { BD_FOES } from "./board_foes.js";
 import { SCENE_MAPS } from "./scene_maps.js";
+import { chestOf, chestPut } from "./chest.js";
 import { bdBlocked, bdHigh, bdLit, bdNew, bdReach, bdTile } from "./board.js";
 
 // 地圖上的東西用哪張圖（put 的 art；沒寫就是壹張紙）。路徑在 web/public/ 底下，都是現成的素材
 export const SCENE_ART = { note: "cellar/notice.webp", tag: "cellar/tag.webp", key: "cellar/key.webp", lantern: "cellar/lantern.webp", scroll: "cellar/scroll.webp", medal: "cellar/medallion.webp", door: "cellar/door-open.webp", shut: "cellar/door-locked.webp", stand: "cellar/ped-normal.webp", broken: "cellar/ped-broken.webp",
-  bucket: "cellar_board/prop-bucket.webp", chair: "cellar_board/prop-chair.webp", hatstand: "cellar_board/prop-hat-stand.webp", lostbox: "cellar_board/prop-lost-box.webp", machine: "cellar_board/prop-number-machine.webp", sewing: "cellar_board/prop-sewing-kit.webp", shoes: "cellar_board/prop-shoes.webp", umbrella: "cellar_board/prop-umbrella.webp",
+  bucket: "cellar_board/prop-bucket.webp", chair: "cellar_board/prop-chair.webp", hatstand: "cellar_board/prop-hat-stand.webp", chest: "cellar_board/prop-chest.webp", lostbox: "cellar_board/prop-lost-box.webp", machine: "cellar_board/prop-number-machine.webp", sewing: "cellar_board/prop-sewing-kit.webp", shoes: "cellar_board/prop-shoes.webp", umbrella: "cellar_board/prop-umbrella.webp",
   carpet: "cellar_board/prop-carpet-roll.webp", oval: "cellar_board/prop-frame-oval.webp", wide: "cellar_board/prop-frame-wide.webp", tall: "cellar_board/prop-frame-tall.webp", cabinet: "cellar_board/prop-cabinet.webp", archive: "cellar_board/prop-archive-box.webp", binders: "cellar_board/prop-binders.webp", carton: "cellar_board/prop-carton.webp", // B2 地毯、B3 空畫框、B4 檔案
   memo: "cellar_board/prop-crib.webp", plank: "cellar_board/crate-side.webp", cup: "diner/prop-cup.webp", pin: "map/pin-lit.webp", stamp: "map/stamp-header.webp", quill: "lobby/ic-quill.webp" }; // 道具的圖另外在 web/src/rooms/cellar/board_icons.js
 export const SCENE_THEN = ["stairs", "follow", "san", "dark", "shut"];
@@ -35,7 +36,7 @@ export function scOpen(sc, o = {}) {
   return bdNew({ id: sc.id, floor: b.floor, map: b.map, high: b.high || undefined, lamps: b.lamps, decor: b.decor, start: b.start, goalAt: sc.goalAt || null, rounds: sc.rounds,
     ways: (sc.ways || []).map(w => ({ kind: w.kind, to: w.to, need: w.need, skill: w.skill, mod: w.mod, then: w.then, hide: !!w.hide, ok: !!w.ok, no: !!w.no, okMark: w.okMark, noMark: w.noMark })),
     foes: foes.map(f => ({ id: f.id, foe: f.foe, hard: f.hard || 1, x: f.at[0], y: f.at[1], name: f.name, mood: f.mood, hot: f.hot, extra: f.extra })),
-    things: things.map(t => ({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", art: t.art || null, take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null })),
+    things: things.map(t => Object.assign({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", art: t.art || null, take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null }, t.chest ? chestOf(`${t.chest}:${sc.id}:${o.box || ((o.players || [])[0] || {}).id || ""}`) : {})),
     players: o.players || [], crew: o.crew || [], seed: o.seed || hashStr(`scene:${sc.id}`) });
 }
 // 這壹場要注意什麼（選隊員的時候寫在旁邊）：從怪物和地圖算出來，不用另外寫。[{ k, t }]，最多四個
@@ -117,7 +118,7 @@ export function scMate(sc, s, ev) {
   return p ? { id: p.id, text: sc.mate[p.npc].text } : null;
 }
 // 這個地方現在去得了嗎：今天的從樓梯口直接進得去，不看走到第幾層（不然新玩家看不到今天寫的）；其他的要先走過上壹層
-export const scCanGo = (floor, best, when) => when === "today" || floor <= (best || 0) + 1;
+export const scCanGo = (floor, best, when) => when === "today" || floor <= (best || 0) + (when === "gate" ? 0 : 1);
 // 爬得上去嗎（畫地圖頁用）：兩格差幾階
 export const scStep = (b, p, q) => Math.abs(bdHigh(b, p[0], p[1]) - bdHigh(b, q[0], q[1]));
 
@@ -161,7 +162,20 @@ export function scDaily(sc, day, base = sc.base) {
 //   pool：content/cellar/scenes 打包出來的（SCENE_POOL）；week：週包（cellarWeek.rooms 指定主場）。同壹張底圖有好幾場就照「第幾次輪到」換（12-23：以前照週數，三張底圖、三場的時候永遠是同壹場）。since：場景寫了哪個週壹，那週起才排進來（週中加新的，不會換掉這週正在開的）。網頁和伺服器都叫這個
 export function scBases(monday, week, pool, fallback, day = null) {
   const pick = (week && week.cellarWeek && week.cellarWeek.rooms) || null, n = Math.floor(Date.parse(monday + "T00:00:00Z") / 604800000), out = {}, turns = f => Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === f && !SCENE_MAPS[k].fixed).length || 1; // turns：這層幾週輪完壹圈
-  for (const f of Object.keys(fallback || {})) { const b = scWeekBase(+f, monday, pick), l = Object.values(pool || {}).concat(Object.values(fallback)).filter(x => x.floor === +f && x.base === b && !(x.since > monday)); const sc = l.length ? l[Math.floor(n / turns(+f)) % l.length] : fallback[f]; out[f] = day ? scDaily(sc, day, b || sc.base) : sc; } return out;
+  for (const f of Object.keys(fallback || {})) { const b = scWeekBase(+f, monday, pick), l = Object.values(pool || {}).concat(Object.values(fallback)).filter(x => x.floor === +f && x.base === b && !(x.since > monday)); const sc = l.length ? l[Math.floor(n / turns(+f)) % l.length] : fallback[f]; out[f] = day ? scWithChest(scDaily(sc, day, b || sc.base), day, week && week.cellarWeek && week.cellarWeek.thing) : sc; } return out;
+}
+// 守門每週都找得到（翊文 12-23）：這層這週的常設場景（bases）沒有守門，就另外開一場。走過這層的人才看得到（scCanGo 的 "gate"）
+//   從有守門的常設場景裡照週輪；一天一種擺法，跟常設的一樣。沒有寶箱，也不放這週那樣東西
+export const scGuard = sc => (sc.put || []).some(p => p.foe && !p.extra && (CELLAR_FOES.find(f => f.id === p.foe) || {}).boss);
+export function scGates(monday, bases, pool, fallback, day) {
+  const n = Math.floor(Date.parse(monday + "T00:00:00Z") / 604800000), out = {};
+  for (const f of Object.keys(bases || {})) { if (scGuard(bases[f])) continue; const l = Object.values(fallback || {}).concat(Object.values(pool || {})).filter(x => x.floor === +f && scGuard(x) && !(x.since > monday)); if (l.length) out[f] = scDaily(l[n % l.length], day); }
+  return out;
+}
+// 把今天的寶箱擺進常設場景（chest.js）：走得到、離怪物三格以上、不佔這週那樣東西（thing）的位置；擺不下就沒有
+export function scWithChest(sc, day, thing = null) {
+  if (!sc || (sc.put || []).some(p => p.id === "chest")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join(), ((thing && thing.at) || []).join()])), foes = (sc.put || []).filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), hid = new Set((b.decor || []).flatMap(d => [`${d[1]},${d[2]}`, `${d[1]},${d[2] - 1}`])), open = l => { const c = l.filter(p => !hid.has(p.x + "," + p.y)); return c.length ? c : l; }; // hid：前面有擺設會擋住
+  return Object.assign({}, chestPut(Object.assign({}, sc, { start: b.start }), day, open(bdReach(s, s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && !foes.some(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y) <= 2)))), sc.start ? {} : { start: undefined });
 }
 // 每層固定不輪的地方
 export const scFixed = floor => Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === floor && SCENE_MAPS[k].fixed);
@@ -214,6 +228,6 @@ export const scTop = (top, day) => (top || []).filter(x => x.from <= day && (!x.
 export function scPlaces(o) {
   const out = [], seen = new Set(), add = (x, when) => { if (x && !seen.has(x.id)) { seen.add(x.id); const w = x.when || when, p = { id: x.id, title: x.title, when: w, fresh: w !== "base" }; if (x.room) Object.assign(p, { room: x.room, say: x.say || "" }); out.push(p); } };
   add((o.today || [])[0], "today"); add((o.week || []).find(x => !seen.has(x.id)), "week");
-  (o.rooms || []).slice(0, Math.max(0, SCENE_LIMIT.places - out.length - (o.base ? 1 : 0))).forEach(x => add(x, "week")); add(o.base, "base"); // rooms：每週多出來的房間、異狀、試煉（{ id, title, when, room, say }），留壹格給常設場景
-  return out.slice(0, SCENE_LIMIT.places);
+  (o.rooms || []).slice(0, Math.max(0, SCENE_LIMIT.places - out.length - (o.base ? 1 : 0))).forEach(x => add(x, "week")); add(o.gate, "gate"); add(o.base, "base"); // rooms：每週多出來的房間、異狀、試煉（{ id, title, when, room, say }），留壹格給常設場景
+  return out.slice(0, SCENE_LIMIT.places + (o.gate ? 1 : 0)); // 守門是另外多的一格，不擠掉別的
 }

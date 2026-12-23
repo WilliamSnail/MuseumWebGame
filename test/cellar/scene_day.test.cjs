@@ -46,5 +46,11 @@ T("打包給伺服器的：每天的場景和這週那樣東西，不帶書和�
 });
 T("示範的「今天」：格式過、每種過法都有人過得了，要找的東西不用打贏就拿得到", G => { assert.deepStrictEqual(J(G.scCheck(G.SCENE_DAY)), []); assert.strictEqual(G.SCENE_DAY.put.filter(p => p.want).length, 1); const s = G.scOpen(G.SCENE_DAY, { players: [{ id: "me", san: 50, skills: {} }], crew: [], seed: 1 }), t = G.bdThing(s, "glove"); assert.ok(G.bdReach(s, G.bdGet(s, "you")).some(p => G.bdDist(p, t) <= 1)); assert.ok(G.bdFoes(s).every(f => G.bdDist(f, t) > 1)); });
 
+T("守門每週都找得到：常設場景沒有守門的那層另外開一場；全館同一天一樣；走過那層才看得到；四格時守門不擠掉別的", G => {
+  const boss = sc => sc.put.some(p => p.foe && !p.extra && G.CELLAR_FOES.find(f => f.id === p.foe).boss); let had = 0;
+  for (let w = 0; w < 16; w++) { const mon = G.addDays("2026-12-21", w * 7), day = G.addDays(mon, w % 7), b = G.scBases(mon, null, G.SCENE_POOL, G.SCENE_FLOORS, day), g = G.scGates(mon, b, G.SCENE_POOL, G.SCENE_FLOORS, day); assert.deepStrictEqual(J(g), J(G.scGates(mon, b, G.SCENE_POOL, G.SCENE_FLOORS, day)));
+    for (const f of [1, 2, 3, 4, 5]) { assert.ok(boss(b[f]) !== !!g[f], mon + " B" + f); if (g[f]) { had++; assert.ok(boss(g[f])); assert.strictEqual(g[f].floor, f); assert.notStrictEqual(g[f].id, b[f].id); assert.deepStrictEqual(J(G.scCheck(g[f])), []); } } } assert.ok(had > 20);
+  assert.ok(!G.scCanGo(2, 1, "gate")); assert.ok(G.scCanGo(2, 2, "gate")); assert.ok(G.scCanGo(2, 1, "base")); const r = id => ({ id, title: id }), p = G.scPlaces({ today: [r("a")], rooms: [r("c"), r("d")], gate: r("g"), base: r("z") }); assert.deepStrictEqual(J(p.map(x => x.id + x.when)), ["atoday", "cweek", "ggate", "zbase"]);
+});
 console.log(`地下跟著劇情：${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
