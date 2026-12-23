@@ -23,6 +23,10 @@ T("每週輪流：輪到哪張底圖就開寫在那張上的場景；沒有人�
   for (const m of mondays) { const r = at(m, null); assert.deepStrictEqual(Object.keys(r), ["1", "2", "3", "4", "5"]); assert.strictEqual(r[1].base, G.scWeekBase(1, m)); assert.strictEqual(r[3].id, F[3].id); for (const [n, sc] of Object.entries(at(m, null, {}))) assert.strictEqual(sc.id, F[n].id); }
   assert.strictEqual(new Set(mondays.map(m => at(m, null)[1].base)).size, 3); assert.deepStrictEqual([...new Set(mondays.map(m => at(m, { cellarWeek: { rooms: { 1: "b1-pipes" } } })[1].id))].sort(), ["b", "c"]);
 });
+T("常設場景：同壹張底圖有兩場、三場、四場，都輪得到，連著兩次不會壹樣", G => {
+  const F = G.SCENE_FLOORS, mk = (id, base) => Object.assign(J(F[1]), { id, base }), weeks = Array.from({ length: 60 }, (_, i) => G.addDays("2026-12-21", i * 7));
+  for (const n of [2, 3, 4]) { const pool = Object.fromEntries(Array.from({ length: n }, (_, i) => ["x" + i, mk("x" + i, "b1-aisle")])), ids = weeks.filter(m => G.scWeekBase(1, m) === "b1-aisle").map(m => G.scBases(m, null, pool, F)[1].id); assert.strictEqual(new Set(ids).size, n, `${n} 場只輪到 ${new Set(ids).size} 場`); ids.slice(1).forEach((x, i) => assert.notStrictEqual(x, ids[i])); }
+});
 T("每天的擺法：每場示範擺到那層每張底圖、連續兩個月都過檢查；同壹天大家壹樣；天天不太壹樣；字和過法不變", G => {
   const days = Array.from({ length: 60 }, (_, i) => G.addDays("2026-12-23", i)); let kept = 0, all = 0; for (const [f, sc] of Object.entries(G.SCENE_FLOORS)) for (const base of Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === +f)) {
     const seen = new Set(); for (const d of days) { const x = G.scDaily(sc, d, base); all++; if (x === sc) kept++; assert.deepStrictEqual(J(G.scCheck(x)), [], `${sc.id} ${base} ${d}`); seen.add(JSON.stringify([x.map, x.start, x.put.map(p => p.at)])); assert.deepStrictEqual(J(x.ways), J(sc.ways)); assert.deepStrictEqual(J(x.put.map(p => [p.id, p.foe, p.text])), J(sc.put.map(p => [p.id, p.foe, p.text]))); }
