@@ -61,5 +61,13 @@ T("幾個人壹起：各換各的，只能換伺服器記下來的那幾頂；�
   assert.ok(G.bpStep(run, "a", "act", { id: of("a").id, a: { k: "hat", hat: "巫師帽" } }).ok); assert.ok(!G.bpStep(run, "a", "act", { id: of("a").id, a: { k: "hat", hat: "毛帽" } }).ok); assert.ok(!G.bpStep(run, "a", "act", { id: of("b").id, a: { k: "hat", hat: "巫師帽" } }).ok); assert.ok(!G.bpStep(run, "b", "act", { id: of("b").id, a: { k: "hat", hat: { x: 1 } } }).ok || run.s.players[1].wear === null);
   assert.strictEqual(of("a").look.帽子, "巫師帽"); assert.strictEqual(of("b").look.帽子, "棒球帽"); G.bdAlarm(run.s, []); const P = P0(["巫師帽", "毛帽"]); run.s.over = "down"; G.crateSettle(P, sc, Object.assign({ id: "r" }, G.crateMine(run.s, "a")), { day: D, when: "base" }); assert.deepStrictEqual(JS(P.cellar.hats.used), ["巫師帽"]);
 });
+T("不開打、用說的或還東西就過關：也算戴過；靠它看懂以後不能再換第二頂", () => {
+  const s = mk([pepe("p1", "沒有")]); u(s, "you").x = 3; u(s, "you").y = 3; assert.ok(wear(s, "p1", "館員帽").ok); assert.ok(G.bdAct(s, "me", "you", { k: "look", to: "f" }).ok); assert.strictEqual(wear(s, "p1", "黑絨領結").why, W.hatused); assert.strictEqual(G.crateMine(s, "me").wore, "館員帽");
+  const t = mk([pepe("p1", "沒有")]); u(t, "you").x = 3; u(t, "you").y = 3; assert.ok(G.bdAct(t, "me", "you", { k: "look", to: "f" }).ok); assert.strictEqual(t.mode, "walk"); assert.ok(wear(t, "p1", "黑絨領結").ok); assert.strictEqual(G.crateMine(t, "me").wore, null); t.over = "win"; assert.strictEqual(G.crateMine(t, "me").wore, "黑絨領結"); // 先看懂牠、再挑帽子可以；過了就算戴過
+});
+T("寶箱的道具跟廚師帽的熱可可分開算", () => {
+  const s = mk([pepe("p1", "沒有")]); me(s).found.push({ id: "crib", home: true }); assert.ok(G.bdAct(s, "me", "you", { k: "item", item: "crib", got: true }).ok); assert.ok(wear(s, "p1", "廚師帽").ok); assert.strictEqual(me(s).found.length, 1); assert.ok(!G.bdHatStuck(s, "me")); u(s, "p1").hp--; assert.ok(G.bdAct(s, "me", "you", { k: "item", item: "cocoa", to: "p1", got: true }).ok); assert.ok(G.bdHatStuck(s, "me"));
+});
+T("盒子裡的每壹頂大家都戴著：不放鈕", () => { assert.ok(!G.bdCanHat(mk([pepe("p1", "棒球帽")], ["棒球帽"]), "me")); assert.ok(G.bdCanHat(mk([pepe("p1", "棒球帽"), pepe("p2", "沒有")], ["棒球帽"]), "me")); });
 T("字：按鈕上的原因 8 個字以內；帽盒的字不寫「借」", () => { ["hatused", "stuckhat", "samehat"].forEach(k => assert.ok(W[k].length <= 8, k)); Object.values(G.BD_TEXT.hat).forEach(t => assert.ok(!t.includes("借"), t)); });
 console.log("樓梯口的帽盒：" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

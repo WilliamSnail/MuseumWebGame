@@ -22,7 +22,7 @@ import { flatStage, makeFlatView } from "./board_flat.js";
 import { stage, webglOk } from "./gl_kit.js";
 import { makeBoardView } from "./board_view.js";
 import { openBag } from "./board_bag.js";
-import { hatFace, openHats } from "./board_hat.js";
+import { hatBox, hatFace, openHats } from "./board_hat.js";
 import { crateIcon, hitIcon, itemIcon } from "./board_icons.js";
 import { crateMine } from "../../../../shared/cellar/pay.js";
 import { gotView } from "./crate_got.js";
@@ -146,17 +146,17 @@ export async function openCrateBoard(host, o) {
   // 樓梯口的帽盒（shared/cellar/hatbox.js）：跟換道具同壹排、同壹段時間
   function drawHat() {
     const can = bdCanHat(s, ME), T = X.hat, me = pl(), on = can && me.wear && own().find(u => u.own), n = can ? me.rack.length : 0; $.hat.hidden = !can; $.hat.disabled = busy; if (!can) return;
-    $.hat.replaceChildren(h("span", null, h("b", null, T.btn), h("small", null, on ? fill(T.on, { t: nameOf(on) }) : fill(T.now, { n }))), hatFace(on ? items[on.id] : null, me.wear || me.rack[0])); $.hat.setAttribute("aria-label", `${T.name}。${T.btn}。${on ? fill(T.did, { t: nameOf(on), h: me.wear }) : fill(T.now, { n })}`);
+    $.hat.replaceChildren(h("span", null, h("b", null, T.btn), h("small", null, on ? fill(T.on, { t: nameOf(on) }) : fill(T.now, { n }))), on ? hatFace(items[on.id], me.wear) : hatBox()); $.hat.setAttribute("aria-label", `${T.name}。${T.btn}。${on ? fill(T.did, { t: nameOf(on), h: me.wear }) : fill(T.now, { n })}`);
   }
   function swapHat() {
     if (busy || sheet || !bdCanHat(s, ME)) return; const me = pl(), T = X.hat, on = own().find(u => u.own), ready = bdHatPals(s, ME); if (bdHatStuck(s, ME)) { snd("error"); lastTip = T.spent; draw(); lastTip = ""; return; } snd("flip"); tray = false; aim = null; draw(); const day = o.hats || [], list = me.rack.map(hat => ({ hat })).concat(day.filter(x => x.used && !me.rack.includes(x.hat)));
     sheet = openHats($.root, { hats: list, wear: me.wear, on: on ? on.id : "", pals: own().filter(u => u.kind === "pepe" && !u.lent).map(u => ({ id: u.id, it: items[u.id], name: nameOf(u), hat: u.own ? u.own.hat : u.look.帽子, stuck: !ready.includes(u) })), onDone: async r => { sheet = null; if (!r) return; await act(r.id, { k: "hat", hat: r.hat }); if (dead) return; snd("submit"); const u = bdGet(s, r.id); banner(r.hat ? fill(T.did, { t: u ? nameOf(u) : "", h: r.hat }) : T.undid, "good"); } });
   }
-  // 誰的帽子換了（自己的、隊友的）：圖重畫壹張。開打了：這頂今天算戴過，馬上存
+  // 誰的帽子換了（自己的、隊友的）：圖重畫壹張。用到了：這頂今天算戴過，馬上存
   const dressed = {}; let wore = false; s.units.filter(u => u.kind === "pepe").forEach(u => { dressed[u.id] = u.look.帽子; });
   function dress() {
     for (const u of s.units) if (u.kind === "pepe" && u.id in dressed && dressed[u.id] !== u.look.帽子) { dressed[u.id] = u.look.帽子; const it = items[u.id] = Object.assign({}, items[u.id], { pick: u.look }); art.redo(u.id, it).then(() => { if (!dead && items[u.id] === it) { view.sync(null); draw(); labels(); } }); }
-    if (!wore && s.mode === "turn" && pl().wear) { wore = true; if (o.wore) o.wore(pl().wear); }
+    if (!wore && pl().wear && pl().worn) { wore = true; if (o.wore) o.wore(pl().wear); }
   }
   // 復原、結束回合。壹起玩：按過了寫在等誰、還有幾秒，再按壹次可以取消
   const asking = () => Date.now() - sure < 2500;

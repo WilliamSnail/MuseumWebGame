@@ -233,6 +233,7 @@ export function bdAlarm(s, ev, byUs = false) {
   if (s.mode === "turn" || s.over || s.settled || !bdFoes(s).length) return;
   s.mode = "turn"; s.round = 1; s.units.forEach(u => { u.moved = u.acted = u.bumped = false; }); s.players.forEach(p => { p.done = false; });
   ev.push({ t: "mode", mode: "turn", byUs });
+  s.players.forEach(p => { if (p.wear) p.worn = true; });
   bdPay(s, p => bdBest(s, p.id, "burn"), "burn", ev); // 有代價的帽子（火氣頭帶）：壹個人壹場扣壹次
   if (!byUs) bdPlan(s, ev);
 }
@@ -248,16 +249,17 @@ export function bdRallyN(s, u) { const h = u.hat, n = h.colors ? new Set(bdUp(s)
 export const bdCanSwap = (s, who) => { const p = bdPlayer(s, who); return !!p && !p.away && s.mode === "walk" && !s.over && !s.settled && !s.roam && (p.pocket || []).length > 0 && bdFoes(s).length > 0; };
 // 帽盒（hatbox.js）：跟換道具同壹段時間。rack ＝ 出發的時候記下來、這個人今天能戴的。壹趟壹頂；關不掉帽拿不下來，借來的佩佩不能換
 export const bdHatPals = (s, who) => bdUs(s).filter(u => u.kind === "pepe" && u.owner === who && !u.lent && !(u.own ? crewHat(u.own.hat) : u.hat).auto);
-export const bdCanHat = (s, who) => { const p = bdPlayer(s, who); return !!p && !p.away && s.mode === "walk" && !s.over && !s.settled && !s.roam && (p.rack || []).length > 0 && bdFoes(s).length > 0 && bdHatPals(s, who).length > 0; };
-// 盒子拿的那頂已經用過招（燈籠帽逛的時候就能放燈、廚師帽的熱可可喝掉了）：不能再換，不然壹趟用得到好幾頂
-export const bdHatStuck = (s, who) => { const p = bdPlayer(s, who), u = p && p.wear && bdUs(s).find(v => v.owner === who && v.own), h = u && crewHat(p.wear); return !!u && (HAT_TRICKS.some(k => u.left[k] < h[k]) || (h.treat > 0 && !!p.ate)); };
+export const bdCanHat = (s, who) => { const p = bdPlayer(s, who); return !!p && !p.away && s.mode === "walk" && !s.over && !s.settled && !s.roam && (p.rack || []).length > 0 && bdFoes(s).length > 0 && bdHatPals(s, who).some(u => p.rack.some(k => k !== (u.own ? u.own.hat : u.look.帽子))); };
+// 盒子拿的那頂用到了（p.worn）：開打了，或逛的時候就靠它看懂、說話、還東西、放燈、喝它的熱可可。用到就算戴過，不能再換，不然不開打就過關的，壹趟用得到好幾頂、還不算戴過
+export const bdHatStuck = (s, who) => { const p = bdPlayer(s, who); return !!p && !!p.wear && !!p.worn; };
+const HAT_COUNTS = ["look", "talk", "use"].concat(HAT_TRICKS);
 // 廚師帽的熱可可跟著帽子走：戴上就有，拿下來就沒了；喝掉的不補
-function bdTreat(s, who) { const p = bdPlayer(s, who), i = p.found.findIndex(x => x.id === "cocoa" && !x.home), has = bdBest(s, who, "treat") > 0; if (has && i < 0 && !p.ate) p.found.push({ id: "cocoa", home: false }); else if (!has && i >= 0) p.found.splice(i, 1); }
+function bdTreat(s, who) { const p = bdPlayer(s, who), i = p.found.findIndex(x => x.id === "cocoa" && !x.home), has = bdBest(s, who, "treat") > 0; if (has && i < 0 && !p.sip) p.found.push({ id: "cocoa", home: false }); else if (!has && i >= 0) p.found.splice(i, 1); }
 export function bdWhy(s, who, id, a) { return bdAct(bdCopy(s), who, id, a).why || ""; }
 export function bdAct(s, who, id, a) {
   const ev = [], no = why => ({ ok: false, why, ev: [] }), W = BD_TEXT.why, u = bdGet(s, id), B = bdB(), f = a.to ? bdGet(s, a.to) : null, turn = s.mode === "turn";
   if (s.over) return no(W.over); if (!u || u.side !== "us" || u.gone) return no(W.none); if (u.owner !== who) return no(W.owner); if ((bdPlayer(s, who) || {}).away) return no(W.over); if (u.down) return no(W.down); if (s.roam && !["walk", "see", "give"].includes(a.k)) return no(W.over);
-  const yes = () => { bdSettle(s, ev); return { ok: true, why: "", ev }; }, main = () => { if (turn) u.acted = true; };
+  const yes = () => { const me = bdPlayer(s, who); if (me && me.wear && (HAT_COUNTS.includes(a.k) || me.sip)) me.worn = true; bdSettle(s, ev); return { ok: true, why: "", ev }; }, main = () => { if (turn) u.acted = true; };
   if (a.k === "bag") { // 換帶的道具：整份換成 a.list。用掉的那幾樣還佔位置，也換不回來
     const p = bdPlayer(s, who), list = [...new Set(Array.isArray(a.list) ? a.list : [])]; if (u.kind !== "you") return no(W.you); if (!bdCanSwap(s, who)) return no(W.locked);
     if (list.some(k => !p.pocket.includes(k) || p.used.includes(k))) return no(W.empty); if (list.length > B.item.carry - p.used.length) return no(W.toomany); p.bag = list; ev.push({ t: "bag", id: u.id }); return yes();
@@ -298,7 +300,7 @@ export function bdAct(s, who, id, a) {
   const bulk = a.k === "item" && bdBulk(s, who); if (turn && u.acted && !bulk) return no(W.used);
   if (a.k === "item") { // 道具（決定 0208）：只有你能用，算做壹件事；逛的時候也能先佈置
     const p = bdPlayer(s, who), it = CELLAR_ITEMS[a.item], I = B.item, F = p.found || [], own = p.bag.indexOf(a.item), got = a.got || own < 0 ? F.findIndex(x => x.id === a.item) : -1, i = a.got ? got : own; if (u.kind !== "you") return no(W.you); if (!it || i < 0 && got < 0) return no(W.empty);
-    const spend = more => { if (got >= 0) { F.splice(got, 1); p.ate = (p.ate || 0) + 1; } else { p.bag.splice(i, 1); p.used.push(a.item); } /* 這場才有的用掉，不扣自己存的 */ if (bulk) ev.push({ t: "trick", k: "bulk", id: u.id }); else main(); ev.push(Object.assign({ t: "item", item: a.item, id: u.id }, more)); };
+    const spend = more => { if (got >= 0) { if (!F[got].home) p.sip = true; F.splice(got, 1); p.ate = (p.ate || 0) + 1; } else { p.bag.splice(i, 1); p.used.push(a.item); } /* 這場才有的用掉，不扣自己存的 */ if (bulk) ev.push({ t: "trick", k: "bulk", id: u.id }); else main(); ev.push(Object.assign({ t: "item", item: a.item, id: u.id }, more)); };
     if (it.aim === "self") { if (p.crib) return no(W.guarded); spend({}); p.crib = I.crib; return yes(); }
     if (it.aim === "cell") { const c = { x: a.x, y: a.y }; if (!Number.isInteger(a.x) || !Number.isInteger(a.y)) return no(W.none); if (bdDist(u, c) > I.range) return no(W.far3); if (bdBlocked(s, a.x, a.y)) return no(W.none);
       if (a.item === "nightlight") { if (s.lamps.some(l => l[0] === a.x && l[1] === a.y)) return no(W.none); spend(c); s.lamps.push([a.x, a.y, "night"]); return yes(); }
