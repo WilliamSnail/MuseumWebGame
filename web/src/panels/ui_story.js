@@ -16,7 +16,7 @@ import { NOTICE_EXTRA } from "../../../shared/game/notices.js";
 import { casWkBase } from "../../../shared/casino/week.js";
 import { casWkDefFor } from "../../../shared/casino/wallet.js";
 import { isFresh, markFresh } from "../../../shared/core/fresh.js";
-import { LINE_KINDS, STORY_TASKS, claimMile, taskPts, dayPts, giverName, giverPick, milesText, milesView, ptsDay, storyAct, weekPts, stampHow, bookState, claimDayBonus, claimSpot, claimTask, claimWeekBonus, dayBonusState, isoWeek, itemName, itemUsable, lineById, markLinesSeen, readStoryBook, rewardText, roomOpen, sanitizeSvg, seasonName, seasonOf, setStoryHolidayOf, shelfTabOf, seasonLines, spotClaimed, startStoryRoom, storyLibrary, storyLines, storyNotice, storyPastWeeks, storyWeek, syncStory, taskCount, taskDone, taskGo, taskTarget, taskText, todayOf, trackLine, unclaimed, useStoryItem, viewCollectWork, viewShowWork, weekBonusState, weekLeftText } from "../../../shared/story/core.js";
+import { LINE_KINDS, STORY_TASKS, claimMile, taskPts, dayPts, giverName, giverPick, milesText, milesView, ptsDay, storyAct, weekPts, stampHow, bookState, cellarNew, claimDayBonus, claimSpot, claimTask, claimWeekBonus, dayBonusState, isoWeek, itemName, itemUsable, lineById, markLinesSeen, readStoryBook, rewardText, roomOpen, sanitizeSvg, seasonName, seasonOf, setStoryHolidayOf, shelfTabOf, seasonLines, spotClaimed, startStoryRoom, storyLibrary, storyLines, storyNotice, storyPastWeeks, storyWeek, syncStory, taskCount, taskDone, taskGo, taskTarget, taskText, todayOf, trackLine, unclaimed, useStoryItem, viewCollectWork, viewShowWork, weekBonusState, weekLeftText } from "../../../shared/story/core.js";
 import { itemDesc, storyState } from "../../../shared/story/state.js";
 import { pocketName } from "../../../shared/cellar/items.js";
 import { ART } from "../core/art.js";
@@ -539,10 +539,10 @@ export function storyFresh(w, b, st, cur) {
   if (st === "locked") return false;
   return isFresh(P, "origin", "story:" + b.id) || (st === "open" && !!cur && w.label === cur.label);
 }
-// 導覽列、大廳導覽圖的圖書館「新」：這週還沒讀的書有幾本（fresh.js 的 freshRooms 的 extra）
+// 導覽列、大廳導覽圖的「新」（fresh.js 的 freshRooms 的 extra）：圖書館＝這週還沒讀的書有幾本；地下收藏庫＝今天的場景、這週的房間還有幾個沒去（12-23）
 ADDONS.freshExtra = () => {
   const W = on() ? curWeek() : null;
-  return { origin: W ? W.books.filter(b => bookState(P, W, b) === "open").length : 0 };
+  return { origin: W ? W.books.filter(b => bookState(P, W, b) === "open").length : 0, cellar: cellarNew(P, W, todayStr()) };
 };
 // 等某壹幕演完才有的書（12-18，shared/story/scenes.js）：鎖著時整本不出現（書架、目錄、讀了幾本都不算）
 const hiddenBook = (w, b) => !!(b.unlock && b.unlock.type === "scene") && bookState(P, w, b) === "locked";
