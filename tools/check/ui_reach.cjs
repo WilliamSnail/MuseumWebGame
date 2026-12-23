@@ -17,6 +17,7 @@ const SIZES = {
 // 要先按壹下才看得到的（id 後面用 + 接名字；js 是先跑的那壹下）
 const tap = q => `document.querySelector(${JSON.stringify(q)}).click()`;
 const EXTRA = [
+  { id: "gallery:main" }, { id: "gallery:collect" }, { id: "gallery:auction" }, // 畫廊的另外三面牆：常設展、我的收藏、拍賣（網址直接進，不用先按）
   { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
   { id: "crate:board", as: "crate:board+換壹隻", js: "(b => b && b.click())([...document.querySelectorAll('.crate-team button, .crate-hand button, .crate-unit')][1])" },
 ];

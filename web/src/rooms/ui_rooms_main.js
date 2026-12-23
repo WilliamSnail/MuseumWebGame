@@ -3,29 +3,28 @@
 // ================================================================
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { CAS_TEXT } from "../../../shared/casino/text.js";
-import { EXHIBITS, GALLERY_INTRO, GEN_TEXT, LEGACY, NUM, ORIGIN, RARITY_TABLE, UPGRADES } from "../../../shared/core/config.js";
-import { FAILED_WORK_TEXT, FIND_DIFF_TEXT, FORBIDDEN_BOOKS, FREE_MODE_TEXT, MOOD_RECOVER_TEXT, PERFECT_WORK_TEXT, ROOM_HINTS, SAN_ASIDES, TITLE_TAGLINE, TUTORIAL_TEXT } from "../../../shared/core/content.js";
+import { EXHIBITS, GEN_TEXT, LEGACY, NUM, ORIGIN, RARITY_TABLE, UPGRADES } from "../../../shared/core/config.js";
+import { FAILED_WORK_TEXT, FIND_DIFF_TEXT, FREE_MODE_TEXT, MOOD_RECOVER_TEXT, PERFECT_WORK_TEXT, ROOM_HINTS, SAN_ASIDES, TITLE_TAGLINE, TUTORIAL_TEXT } from "../../../shared/core/content.js";
 import { LEGACY_TEXT, ROOM_HINTS3, UNDERSTAND_TEXT, VISITOR_TEXT } from "../../../shared/core/systems_text.js";
-import { BOOK4 } from "../../../shared/cellar/text.js";
 import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
-import { CATS, CORE_TOTAL, FAILED, RARITY_ORDER, RNG, ROLLED, activeQuirks, addMyth, understandTarget, allChapters, allOpts, asList, baseOpts, blockedWhy, bookMyth, canMake, chapterOpen, clampN, codexCount, d100Faces, dailyCommissions, decoOpen, describePepe, doUnlock, exhibitById, exhibitOpen, fill, finishChapter, finishMake, galleryInsp, isBlocked, isFree, isUnlocked, knownTotal, makeCost, maniaQuirk, maxSan, miniReward, moodRecovery, newProfile, num, optOf, pad, partOf, pepeKey, pickOne, possibilities, progressEvents, pushRoll, quirkName, rarityOfRoll, rarityRank, moodNoteOf, readOrigin, reviewsLeft, sanSpecFor, spendRange, startMake, unlockState, usable, viewExhibit, viewsToday } from "../../../shared/core/logic.js";
+import { CATS, CORE_TOTAL, FAILED, RARITY_ORDER, RNG, ROLLED, addMyth, understandTarget, allChapters, allOpts, asList, baseOpts, blockedWhy, bookMyth, canMake, chapterOpen, clampN, codexCount, d100Faces, dailyCommissions, decoOpen, describePepe, doUnlock, exhibitById, exhibitOpen, fill, finishChapter, finishMake, galleryInsp, isBlocked, isFree, isUnlocked, knownTotal, makeCost, maniaQuirk, maxSan, miniReward, moodRecovery, newProfile, num, optOf, pad, partOf, pepeKey, pickOne, possibilities, progressEvents, pushRoll, quirkName, rarityOfRoll, rarityRank, moodNoteOf, readOrigin, reviewsLeft, spendRange, startMake, unlockState, usable, viewExhibit } from "../../../shared/core/logic.js";
 import { bookSequels, hasUp, sequelAppendixOpen, sequelEvents, sequelOpen, unlockSequel } from "../../../shared/core/logic_base.js";
 import { CREW_POWER } from "../../../shared/cellar/crew.js";
 import { cellarOpen } from "../../../shared/cellar/items.js";
-import { cellarFloors, cellarFxShort, cellarPartFx, cellarPickFx, fusionLeft, hasTalent, understandList, rereadTry, rereadReady, rerollTens, rerollsLeft, roomProgress, sequelVisible, sequelsAfter, skillCheck, upgradeState } from "../../../shared/core/systems.js";
+import { cellarFloors, cellarFxShort, cellarPartFx, cellarPickFx, fusionLeft, hasTalent, understandList, rereadTry, rereadReady, rerollTens, rerollsLeft, roomProgress, skillCheck, upgradeState } from "../../../shared/core/systems.js";
 import { jobInfo } from "../../../shared/core/legacy.js";
 import { FRESH_KEY, freshRooms, freshUnder, isFresh } from "../../../shared/core/fresh.js";
 import { nextStep } from "../../../shared/core/guide.js";
 import { addVisitor, cleanName, freeSlots, renameVisitor, switchVisitor, visitorSlots } from "../../../shared/social/visitors.js";
 import { traitDesc, traitName } from "../../../shared/core/legacy.js";
-import { noteCraft, ADDONS, choiceBox, understandFlow, HIDE_CHROME, IMG, P, PANELS, RCOLOR, ROOM_NAMES, SAVE, SCREENS, actionTick, applySettings, ask, checkEnding, collectionItems, costText, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, limitPill, miniPill, navTo, noteCured, pepePlacard, persist, placard, placeTarget, ptNode, quirkCureText, quirkHereBox, quirkLeftNode, quirkLeftText, quirkMakeBox, quirkProgText, rdot, rerender, sanFlow, sanShort, sanWords, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, planPortrait, $$, UI, btn, every, h, icon, later, motionOff, note, snd, wait } from "../core/ui_dom.js";
-import { BOOK_ACTIONS, BOOK_LINK, bookGain, bookLine, bookRead, bookReader, onescreenDrawer, roomHead } from "../core/ui_room.js";
+import { noteCraft, ADDONS, choiceBox, understandFlow, IMG, P, PANELS, RCOLOR, ROOM_NAMES, SAVE, SCREENS, actionTick, applySettings, ask, checkEnding, collectionItems, costText, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, limitPill, miniPill, navTo, noteCured, pepePlacard, persist, placard, placeTarget, ptNode, quirkCureText, quirkLeftNode, quirkLeftText, quirkMakeBox, quirkProgText, rdot, rerender, sanFlow, sanWords, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, planPortrait, $$, UI, btn, every, h, icon, later, motionOff, note, snd, wait } from "../core/ui_dom.js";
+import { BOOK_ACTIONS, bookGain, bookRead, bookReader, roomHead } from "../core/ui_room.js";
 import { colorGame } from "./ui_rooms_collect.js";
 import { askVisitorName, growthFlow, legacyFill, pickJob, visitorLabel } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";
 import { lobbyFriends, loginArea, refreshLogin } from "../panels/ui_login.js";
-import { galleryAuction, galleryCollect, galleryRules, galleryShell, storyLobby, storyShow, weekUnderstood } from "../panels/ui_story.js"; // 每週劇情（11-09）
+import { storyLobby, weekUnderstood } from "../panels/ui_story.js"; // 每週劇情（11-09）
 
 
 
@@ -258,57 +257,7 @@ SCREENS.lobby = root => {
   root.append(roomHead("大廳", sub), hub || stepBar, hub || !ADDONS.lobbyToday ? null : ADDONS.lobbyToday(), ADDONS.lobbyEvent ? ADDONS.lobbyEvent() : null, ADDONS.lobbyLive ? ADDONS.lobbyLive() : null, ADDONS.lobbyLyrics ? ADDONS.lobbyLyrics() : null, hub || !ADDONS.lobby ? null : ADDONS.lobby(), hub ? null : storyLobby(), lobbyFriends(), ADDONS.lobbyGuests ? ADDONS.lobbyGuests() : null, h("div", { class: "lobby-wrap" }, plan, side), hint); // lobbyFriends：在線的館友（多人版 M1）；lobbyGuests：你不在時誰來過（多人版 M2，ui_visit.js）；storyLobby：本週地下收藏庫（每週劇情，11-09）
 };
 
-// ---------- 3 畫廊：橫向走廊 ----------
-SCREENS.gallery = (root, params) => {
-  if (params.tab === "collect") return galleryCollect(root, params); // 我收藏的畫（藝術市場）
-  if (params.tab === "auction") return galleryAuction(root, params); // 拍賣
-  if ((params.show || params.tab === "show") && storyShow(root, params)) return; // 今日特展（每週劇情，11-09，ui_story.js）
-  const sideBox = [];
-  if (!isFree(P)) {
-    const g0 = NUM.galleryInsp[0], gN = NUM.galleryInsp[NUM.galleryInsp.length - 1];
-    sideBox.push(galleryRules("怎麼看",
-      h("p", null, icon("sparkle"), h("span", null, h("b", { class: "em good" }, "越危險的畫，靈感越多"), `：不用理智檢定的畫，再看壹次 +${g0.review}；最危險的 +${gN.review}。第壹次看更多（+${g0.first}～+${gN.first}）。`)),
-      h("p", null, icon("hourglass"), h("span", null, "同壹件展品，", h("b", { class: "em" }, `壹天最多再拿 ${g0.perDay}～${gN.perDay} 次靈感`), "（每幅畫底下寫著今天還剩幾次）。")),
-      h("p", null, icon("eye"), h("span", null, "同壹天看同壹幅可怕的畫", h("b", { class: "em" }, `超過 ${NUM.habituate} 次`), "，就不怕了（理智只扣 0/1）；", h("b", { class: "em bad" }, "隔天又會怕"), "。"))));
-  }
-  const calmCure = !isFree(P) && activeQuirks(P).some(q => q.task === "calm"); // 有怪癖的治法是「看壹幅不可怕的畫」（11-09，決定 0027）
-  if (calmCure) sideBox.push(quirkHereBox("calm"));
-  const corridor = h("div", { class: "corridor gal-corridor", tabindex: "0", "aria-label": "走廊，可以左右滑動" });
-  EXHIBITS.forEach(e => {
-    const ex = exhibitById(e.id);
-    const open = exhibitOpen(P, ex);
-    const spec = open ? sanSpecFor(P, ex) : null;
-    const unseen = open && !P.seen[ex.id]; // 沒看過的先蓋著布，點進去看了才掀開
-    const frame = h("div", { class: `frame art-${ex.art}` + (unseen ? " covered" : ""), html: open ? ART.exhibit(ex.art) + (unseen ? '<div class="ex-cover" aria-hidden="true"><span>還沒看過</span></div>' : "") : "" });
-    const cap = h("div", { class: "ex-cap" },
-      open ? ptNode(ex.title, "ex-title") : h("span", { class: "ex-title" }, "？"),
-      open && spec && !isFree(P) ? h("span", { class: "ex-san", title: `看的時候擲 1～100，擲出 ≤ 你的理智就算成功：${sanWords(spec)}` }, `理智 ${sanShort(spec)}`) : null,
-      open && !P.seen[ex.id] ? h("span", { class: "ex-new" }, "沒看過") : null,
-      open && calmCure && !ex.san ? h("span", { class: "ex-cure" }, icon("check"), "看了治好怪癖") : null,
-      open && !isFree(P) ? exInspLine(ex) : null,
-      open && !isFree(P) && ex.san && viewsToday(P, ex) ? h("span", { class: "ex-hab" + (viewsToday(P, ex) > NUM.habituate ? " calm" : "") }, viewsToday(P, ex) > NUM.habituate ? `今天看了 ${viewsToday(P, ex)} 次：已經不怕了` : `今天看了 ${viewsToday(P, ex)} 次（超過 ${NUM.habituate} 次就不怕）`) : null,
-      !open ? h("span", { class: "ex-lock" }, icon("lock"), ex.lockedHint || "還沒開放") : null);
-    const item = h("button", { type: "button", class: "exhibit" + (open ? "" : " locked"), "aria-label": open ? (ex.label || ex.title) + (unseen ? "（還沒看過，蓋著布）" : "") : "還沒開放的展品" }, frame, cap);
-    freshMark(item, open && isFresh(P, "gallery", FRESH_KEY.ex(ex.id))); // 新開放的展品：畫框角上「新」（11-08）
-    item.addEventListener("click", () => open ? focusExhibit(ex) : note(ex.lockedHint || "還沒開放"));
-    corridor.append(item);
-  });
-  corridor.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { corridor.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-  corridor.addEventListener("keydown", e => {
-    if (e.key === "ArrowRight") { corridor.scrollBy({ left: 320, behavior: "smooth" }); e.preventDefault(); }
-    if (e.key === "ArrowLeft") { corridor.scrollBy({ left: -320, behavior: "smooth" }); e.preventDefault(); }
-  });
-  corridor.addEventListener("scroll", () => { UI.params.scroll = corridor.scrollLeft; });
-  if (ADDONS.gallery) sideBox.push(ADDONS.gallery()); // 節日特展：只有節日那天（11-09，ui_signin.js）
-  galleryShell(root, "main", GALLERY_INTRO, [corridor, h("p", { class: "hint gal-hint" }, "用滑鼠滾輪或手指左右滑，點展品靠近看。")], sideBox);
-  if (params.scroll) requestAnimationFrame(() => { corridor.scrollLeft = params.scroll; });
-};
-// 每幅畫底下的靈感那壹行
-export function exInspLine(ex) {
-  const gi = galleryInsp(ex), left = reviewsLeft(P, ex);
-  if (!P.seen[ex.id]) return h("span", { class: "ex-insp" }, `第壹次看 +${gi.first} 靈感`);
-  return h("span", { class: "ex-insp" + (left ? "" : " out") }, left ? `再看 +${gi.review} 靈感・今天還能 ${left} 次` : "今天的靈感拿完了，明天再來");
-}
+// ---------- 3 畫廊：靠近看壹件（牆和看板在 gallery/gallery_ui.js） ----------
 export async function focusExhibit(ex) {
   if (UI.busy) return;
   UI.busy = true;
