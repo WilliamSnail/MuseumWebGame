@@ -51,11 +51,12 @@ let kept = null; // 先準備好的那壹組，留著不收：收掉的話顯示
 export async function* tableWarm() {
   if (kept) return; const st = glTable(), { scene, cam, lamp } = rig(), flat = new PlaneGeometry(10, 10), paper = side => mat("linen", { map: backTex(), side, alphaTest: 0.5 }), many = m => { const x = new InstancedMesh(flat, m, 1); x.setMatrixAt(0, new Object3D().matrix); return x; }, one = m => new Mesh(flat, m), chip = chipSet(); kept = scene; yield;
   cam.position.set(0, 0, 100); cam.lookAt(0, 0, 0); lamp.position.set(0, 0, 90);
-  // 牌桌已經打開了（T）也要繼續編，只是不畫：以前壹打開就停，剩下的畫法等打到那裡才編，每種停 0.3～0.5 秒（12-24）
+  // 畫布上有人在用（st.view：21 點、德州、轉盤）也要繼續編，只是不畫。只看 T（21 點）的話，開轉盤時輪盤會被這裡擦掉（12-24）。
+  // 以前壹打開就停，剩下的畫法等打到那裡才編，每種停 0.3～0.5 秒（12-24）
   // 桌上有的每壹種畫法各壹個；加了新的畫法要在這裡加（tools/dev/perf_gl.cjs 看打開時「編畫法」有沒有變多）
   for (const make of [() => one(mat("suits")), () => one(mat("leather")), () => one(mat("wood")), () => one(mat("velvet")), () => one(mat("brass")), () => many(mat("brass")), () => many(mat("linen")), () => one(mat("enamel")), () => one(mat("dark")), () => new Mesh(chip.disc, chip.mats(0)), () => new InstancedMesh(chip.disc, chip.mats(0), 1), () => one(paper(FrontSide)), () => one(paper(BackSide)), () => one(new MeshLambertMaterial({ map: slotTex(), transparent: true, depthWrite: false })), () => glow(flat, null, "#ffd768"), () => sparks(1).mesh]) {
-    while (T && st.busy()) yield; // 發牌、按牌在演：先等它演完，不搶
-    const m = make(); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; yield; await st.ren.compileAsync(m, cam, scene); yield; if (T) { m.visible = false; scene.add(m); continue; } scene.children.forEach(x => { if (x.isMesh) x.visible = false; }); scene.add(m); st.ren.clear(); st.ren.render(scene, cam); yield;
+    while (st.view && st.busy()) yield; // 發牌、按牌在演：先等它演完，不搶
+    const m = make(); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; yield; await st.ren.compileAsync(m, cam, scene); yield; if (st.view) { m.visible = false; scene.add(m); continue; } scene.children.forEach(x => { if (x.isMesh) x.visible = false; }); scene.add(m); st.ren.clear(); st.ren.render(scene, cam); yield;
   }
 }
 function open() {

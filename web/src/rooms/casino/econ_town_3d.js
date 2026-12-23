@@ -40,7 +40,7 @@ let T = null;
 export const town = () => T || (T = make());
 function make() {
   const st = glTable(), scene = new Scene(), cam = new PerspectiveCamera(26, 1, 1, 60), sun = new DirectionalLight("#ffe2b0", 2.3);
-  scene.fog = new Fog("#1b3a46", 15, 46); scene.environment = roomLight(); scene.environmentIntensity = 0.55; scene.add(new HemisphereLight("#9fc3d8", "#3a2a20", 0.75), sun, sun.target);
+  scene.fog = new Fog("#24505e", 15, 44); scene.background = texOf(canvasOf(1024, 512, g => { const s = g.createLinearGradient(0, 0, 0, 512); [[0, "#0b1524"], [0.22, "#1b3a4a"], [0.36, "#24505e"], [1, "#24505e"]].forEach(a => s.addColorStop(...a)); g.fillStyle = s; g.fillRect(0, 0, 1024, 512); const r = seeded(5); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,244,214,${0.25 + r() * 0.5})`; g.fillRect(r() * 1024, r() * 110, 2, 2); } })); scene.environment = roomLight(); scene.environmentIntensity = 0.55; scene.add(new HemisphereLight("#9fc3d8", "#3a2a20", 0.75), sun, sun.target);
   sun.position.set(-5, 8, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -6.5, right: 6.5, top: 5, bottom: -4, near: 1, far: 22 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
   // 海：壹大片會起伏的面
   const seaGeo = new PlaneGeometry(110, 60, 110, 60), sea = new Mesh(seaGeo, new MeshStandardMaterial({ color: "#0f4450", roughness: 0.22, metalness: 0.15 })); seaGeo.rotateX(-Math.PI / 2); sea.position.set(0, SEA, -20); sea.receiveShadow = true; scene.add(sea);
@@ -77,7 +77,7 @@ function make() {
       await run(0.42, (_, t) => { const u = easeOut(t); pose(h, Math.min(1, from + (1 - from) * u), 0); h.g.scale.set(1 - hop(t) * 0.05, 1 + hop(t) * 0.1, 1 - hop(t) * 0.05); }); await run(0.3, v => { pose(h, 1, v); lights(i, v); }); mid = false; },
     drop(i) { const h = houses[i - 1]; if (!h) return null; turn++; const from = h.up; return run(0.55, (_, t) => { pose(h, from * (1 - t * t), 0); h.g.rotation.z = 0.35 * t * t; }).then(() => { h.g.rotation.z = 0; }); },
     async sink() { turn++; st.wake(); gone = true; burst(1.5, (_, r) => [(r() - 0.5) * 10, SEA, 1.3 + r()], { up: 2.6, side: 0.5, g: 5, size: 0.13, tone: ["#bfe6ee", "#ffffff"] }); await run(1.5, (_, t) => { low(t * t); waves(t * 9, 1 + hop(t) * 4); houses.forEach((h, i) => { if (h.up) h.lit.forEach(m => { m.emissiveIntensity = t < 0.55 ? (Math.sin(t * 90 + i * 2) > -0.2 ? 1.2 : 0.1) : 0; }); }); lights(n, t < 0.4 ? 1 : 0); }); land.visible = false; },
-    cheer() { turn++; st.wake(); return burst(1.4, (i, r) => { const k = 1 + (i % Math.max(1, n)); return [xOf(k) + (r() - 0.5) * 0.8, houses[k - 1].h * 0.85, 0.4]; }, { up: 3.2, side: 1.2, g: 4.4, size: 0.2 }); },
+    cheer() { turn++; st.wake(); return burst(1.4, (i, r) => { const k = 1 + (i % Math.max(1, n)); return [xOf(k) + (r() - 0.5) * 0.8, houses[k - 1].h * 0.85, 0.4]; }, { up: 3.2, side: 1.2, g: 4.4, size: 0.13, tone: ["#ffc93f", "#ffe08a"] }); },
   };
   me.set(0); return me;
 }

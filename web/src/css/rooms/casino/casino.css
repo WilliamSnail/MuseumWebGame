@@ -440,7 +440,7 @@ body.reduce-motion .live-dot { animation: none; }
   .nb-casino .nb-plaque h2 { font-size: .875rem; letter-spacing: .08em; }
   .nb-casino .nb-plaque .ic, .nb-casino .nb-plaque .ic svg { width: 16px; height: 16px; }
   .nb-casino .nb-top-r { flex-wrap: nowrap; gap: 4px; }
-  .nb-casino .nb-tabs { display: grid; grid-template-columns: 1fr 1.35fr 1fr 1.2fr 1fr; gap: 2px; overflow: visible; flex-wrap: initial; }
+  .nb-casino .nb-tabs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 2px; overflow: visible; flex-wrap: initial; }
   .nb-casino .nb-tab { min-height: 36px; min-width: 0; padding: 0 1px; border-width: 6px; border-image-width: 6px 10px; font-size: .75rem; letter-spacing: 0; white-space: nowrap; }
   .nb-casino .nb-tab svg, .nb-casino .nb-tab .ic { display: none; }
   .cas-bank.slim { padding: 4px 8px; gap: 6px; flex-wrap: nowrap; }
@@ -609,7 +609,7 @@ body.reduce-motion .cas-bub { animation: none; }
 .cas-live-fold > .cas-sec > h3 { display: none; }
 .cas-side > .cas-live-fold { order: 2; flex: none; }
 @media (max-width: 760px) { .cas-sub b { font-size: .8125rem; letter-spacing: 0; } .cas-sub { padding: 3px 4px; } }
-@media (max-width: 760px) and (orientation: portrait) { .nb-casino .nb-tab { flex: 1 1 0; } } /* 4 個頁籤平分壹排 */
+@media (max-width: 760px) and (orientation: portrait) { .nb-casino .nb-tab { flex: 1 1 0; min-width: 0; padding: 0 1px; } .nb-casino .nb-tab:has(.ec-badge) { flex-grow: 1.5; } } /* 5 個頁籤排壹排，360 寬也放得下；有數字的寬壹點 */
 /* 12-23：右欄從 1180 寬放寬到 1000。以前 1152、1091 寬（筆電放大 125%）走直排，「我的帳戶」整塊攤開，牌桌只剩 100px 高，德州、轉盤按不到。
    更窄或太矮、還是直排的：帳戶排成 4 欄，不佔牌桌的高度。標題列放不下時，招牌和荷官的話先收（會蓋住標題和籌碼） */
 @media (min-width: 761px) and (max-width: 999px), (min-width: 761px) and (min-height: 501px) and (max-height: 599px) {
