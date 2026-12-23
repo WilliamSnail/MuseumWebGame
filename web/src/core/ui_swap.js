@@ -2,6 +2,7 @@
 //  畫面交換的動畫（12-24，共用）：瀏覽器內建的 View Transitions。樣式 css/core/swap.css（字首 vt-）。
 //  swap(哪壹種, 要換的事)：先拍下現在的樣子，做「要換的事」，再從舊的變到新的。
 //  zoomIn、zoomOut：牆上的圖放大成整頁、關掉飛回牆上原位。牆上那壹件要寫 data-pic="代號"，裡面的 .frame 就是會飛的那個。
+//  walk：走去別的房間（ui_core.js 的 navTo）。
 //  不支援的瀏覽器、減少動態、分頁沒在前面、牆上找不到那壹件：照原本的樣子直接換。「要換的事」壹定會做，只做壹次。
 //  播的時候照樣能按（swap.css 的 pointer-events）；播到壹半又換，上壹段直接跳到底。
 // ================================================================
@@ -19,6 +20,13 @@ export function swap(kind, change) {
   const t = document.startViewTransition(change);
   t.ready.catch(() => {}); // 中途被下壹段換掉、視窗在背景：不算錯
   return { changed: t.updateCallbackDone, end: t.finished.catch(() => {}).then(() => { if (now !== me) return; now = null; tag(null); delete root.dataset.vt; }) };
+}
+
+// 走去別的房間：舊的留在底下稍微靠近，新的從上面淡進來，上下兩條選單不動。「進房間」原本的淡入這時候不播（swap.css），兩個只留壹個
+export function walk(change) {
+  if (!canSwap()) { change(); return; }
+  tag(null);
+  swap("room", change).end.then(() => { const s = $("#room > .screen"); if (s) s.classList.remove("enter"); }); // 收尾時還掛著的話，會接著再淡入壹次
 }
 
 // 牆上那壹件的框。捲到看不見的地方就不飛

@@ -11,3 +11,13 @@ html[data-vt="zoom"] .focus-layer { view-transition-name: vt-room; }
 ::view-transition-old(vt-room) { animation-duration: .12s; }
 .focus-layer.flown :is(.focus-info, .focus-actions) { animation: fadein .18s .24s both; }
 .focus-layer.flown .focus-info .placard { animation: none; }
+/* 換房間：舊的房間留在底下、稍微靠近，新的從上面淡進來（舊的不淡掉，中間才不會閃壹下底色）。上下兩條選單另外拍，不跟著動 */
+html[data-vt="room"] #nav { view-transition-name: vt-nav; }
+html[data-vt="room"] #status { view-transition-name: vt-status; }
+::view-transition-group(vt-nav), ::view-transition-group(vt-status), ::view-transition-new(vt-nav), ::view-transition-new(vt-status) { animation: none; }
+::view-transition-old(vt-nav), ::view-transition-old(vt-status) { display: none; }
+html[data-vt="room"]::view-transition-old(root) { animation: vt-near .24s ease-out both; mix-blend-mode: normal; }
+html[data-vt="room"]::view-transition-new(root) { animation: fadein .24s ease-out both; mix-blend-mode: normal; }
+html[data-vt="room"] .screen.enter { animation: vt-rise .22s cubic-bezier(.2, .7, .2, 1) backwards; }
+@keyframes vt-near { to { transform: scale(1.03); } }
+@keyframes vt-rise { from { transform: translateY(10px); } }
