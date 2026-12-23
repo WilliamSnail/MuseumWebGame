@@ -147,6 +147,8 @@ T("館友證：九頂另外一區，沒拿到寫怎麼拿、拿到寫說明", ()
   v = J(G.passCaps(P, ctx()));
   const m2 = v.list.find(x => x.id === "cap-more");
   assert.ok(v.have === 1 && m2.own && m2.desc && m2.left === 1);
+  assert.strictEqual(m2.ready, false); P.caps.talk = Object.keys(foes(C.talk));
+  assert.strictEqual(J(G.passCaps(P, ctx())).list.find(x => x.id === "cap-more").ready, true, "手上還有、下一份也做到了");
   make(P, "cap-more"); P.caps.talk = ["a"];
   const m3 = J(G.passCaps(P, ctx())).list.find(x => x.id === "cap-more");
   assert.deepStrictEqual([m3.own, m3.left, m3.n, m3.need], [true, 0, 1, C.talk]);
@@ -160,7 +162,7 @@ T("做成一隻用掉一份；用完就不能做，換別頂可以；失敗作�
   const P = fresh(); P.insp = 99; P.cellar.how = foes(C.talk); G.capCheck(P, ctx());
   assert.strictEqual(G.canMake(P, wear("cap-more")).ok, true);
   const bad = make(P, "cap-more", 99);
-  assert.ok(bad.failed); assert.strictEqual(left(P, "cap-more"), 1, "失敗作：帽子還在"); assert.ok(P.caps.lost, "搞砸算在深刻反省帽上");
+  assert.ok(bad.failed); assert.strictEqual(left(P, "cap-more"), 1, "失敗作：帽子還在"); assert.strictEqual(bad.pick.帽子, "沒有", "帽子拿回來了：修復台修好也不會多一頂"); assert.ok(!Object.keys(P.failed).some(k => k.includes(item("cap-more").opt))); assert.ok(P.caps.lost, "搞砸算在深刻反省帽上");
   const ok = make(P, "cap-more");
   assert.ok(!ok.failed && P.pepes[ok.key]); assert.strictEqual(left(P, "cap-more"), 0);
   const no = G.canMake(P, wear("cap-more"));
@@ -204,14 +206,14 @@ const at = n => G.addDays(DAY, n);
 redo("cap-more", P => { P.cellar.how = foes(C.talk + 2); return ctx(); }, P => { P.caps.talk = Object.keys(foes(C.talk)); return ctx(); });
 redo("cap-sleep", P => { for (let i = 0; i < C.early; i++) G.capEarly(P, at(i), C.earlyFrom); return ctx({ day: at(5) }); }, (P, n) => { for (let i = 0; i < C.early; i++) assert.ok(G.capEarly(P, at(n * 10 + i), C.earlyFrom)); assert.strictEqual(G.capEarly(P, at(n * 10 + 8), C.earlyFrom), false, "滿了不多記"); return ctx({ day: at(n * 10 + 8) }); });
 redo("cap-sorry", P => { P.failed = { x: 1 }; return ctx(); }, P => { P.caps.lost = DAY; return ctx(); });
-redo("cap-really", P => { P.seen = seen(C.art); return ctx(); }, (P, n) => { P.seen = seen(C.art * (n + 1)); return ctx(); });
+redo("cap-really", P => { P.seen = seen(C.art); return ctx(); }, (P, n) => { P.seen = seen(C.art + C.artAgain * n); return ctx(); });
 redo("cap-fish", () => ctx({ meals: C.meal, ate: 9 }), (P, n) => ctx({ meals: C.meal, ate: 9 + C.meal * n }));
 redo("cap-deal", () => ctx({ stocks: { [item("cap-deal").stock]: 1 } }), (P, n) => ctx({ stocks: { [item("cap-deal").stock]: 1 + n * 0.01 } }));
 T("差一點不給下一份：看畫少一幅、餐車少一份、簽到少一天、說話少一種", () => {
   const P = fresh(); P.seen = seen(C.art); P.cellar.how = foes(C.talk); for (let i = 0; i < C.early; i++) G.capEarly(P, at(i), C.earlyFrom);
   const c = ctx({ meals: C.meal, ate: 9 }); assert.strictEqual(got(P, c).length, 4);
   ["cap-more", "cap-sleep", "cap-really", "cap-fish"].forEach(id => make(P, id));
-  P.seen = seen(C.art * 2 - 1); P.caps.talk = Object.keys(foes(C.talk - 1)); for (let i = 0; i < C.early - 1; i++) G.capEarly(P, at(10 + i), C.earlyFrom);
+  P.seen = seen(C.art + C.artAgain - 1); P.caps.talk = Object.keys(foes(C.talk - 1)); for (let i = 0; i < C.early - 1; i++) G.capEarly(P, at(10 + i), C.earlyFrom);
   assert.deepStrictEqual(got(P, ctx({ meals: C.meal, ate: 9 + C.meal - 1 })), []);
 });
 T("大肥魚帽：給的時候不知道總共吃過幾份，從第一次知道的時候開始算", () => {

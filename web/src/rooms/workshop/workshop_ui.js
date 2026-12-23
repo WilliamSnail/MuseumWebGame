@@ -165,7 +165,8 @@ SCREENS.workshop = (root, params) => {
     cards.replaceChildren(...names.map(n => cardFor(tab, n, big)),
       ...(game ? [h("button", { type: "button", class: "wb-c game", title: "拖三個顏料混出目標顏色，越準靈感越多", onClick: () => colorGame(pick.顏色) }, h("span", { class: "wb-a" }, icon("palette")), h("span", { class: "wb-ct" }, h("b", null, "調色小遊戲"), big ? h("small", { class: "wb-say" }, "混出目標顏色，越準靈感越多") : null))] : []));
     afraidBox.replaceChildren(...[afraidBar(tab)].filter(Boolean));
-    more.replaceChildren(...[ADDONS.hatNote && tab === "帽子" && !free ? ADDONS.hatNote() : null, // 主題展的限定配件（決定 0035，ui_themeshow.js）
+    const own = !free && tab === "帽子" && isCapMat(pick.帽子) && stockOf(P, pick.帽子) > 0;
+    more.replaceChildren(...[own ? h("p", { class: "card-note" }, `「${pick.帽子}」的材料夠做壹隻。稀有度看骰子，擲完可以花心情壓低。做壞了，帽子會拿回來。`) : null, ADDONS.hatNote && tab === "帽子" && !free ? ADDONS.hatNote() : null, // 主題展的限定配件（決定 0035，ui_themeshow.js）
       isRolled(tab) ? h("p", { class: "card-note" }, `稀有度不能選：按「做」之後擲 d100，01 是完美作品、${NUM.fumbleFrom}–100 是失敗作。可以花心情把骰子壓低。`) : null].filter(Boolean));
   };
   cards.addEventListener("keydown", e => {

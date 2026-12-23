@@ -7,6 +7,7 @@
 //    - 第一次做到 → 這頂帽子打開、給一份材料（P.limited.stock[帽子名]，跟星光絨同一格）。
 //    - 用掉的地方是 core/logic_base.js 的 finishMake（做成失敗作不用掉）；沒有材料時 core/logic.js 的 canMake 會擋。融合不會遺傳這九頂（core/systems.js 的 fusionChild）。
 //    - 手上最多放一份。上次給完之後又做到一次，就再給一份：手上還有的話先等著，用掉了下次看的時候就給。
+//    - 股票那三頂看的是現在：手上那份用掉以前就把股票賣光，下一份要重新持有才算。股票分割讓股數變多會當成又買了（很少發生，最多多一份）。
 //    - 「關不掉帽」（deed 是 date）只給一次。以前的限定帽子不是材料，不受影響。
 //
 //  存檔 P.caps：都是「上次給完之後」的，給一份就從頭算。是博物館的（不在 VISITOR_KEYS 裡，換參觀者不會跟著換）
@@ -24,7 +25,7 @@
 //  capHow(id, again)         怎麼拿的一句話；again：再拿一份要做什麼（不加句號，接在別的字後面）
 //  capLeft(P, id)            手上有幾份材料（自由模式 Infinity）
 //  capOut(P, opt)            這頂帽子現在不能拿來做的原因；可以做、不是九頂的回空字串
-//  capProgress(P, id, ctx)   { have, left, n, need, how, note }。有了而且手上沒有材料時，n、need、how 是「再拿一份」的。n 是 null ＝ 還不知道；note 是閃電車行那頂等的時候那一句
+//  capProgress(P, id, ctx)   { have, left, n, need, ready, how, note }。有了以後 n、need、how 是下一份的；ready ＝手上還有，下一份也做到了。n 是 null ＝ 還不知道；note 是閃電車行那頂等的時候那一句
 //  capCheck(P, ctx)          記下看到的持股，做到的都給。回傳 [{ id, again（不是第一次）, events }]
 // ================================================================
 import { LIMITED_ITEMS, NUM } from "../core/config.js";
@@ -84,10 +85,10 @@ export function capHow(id, again) {
     case "talk": return `再用說話過 ${C.talk} 種不同的牠`;
     case "early": return `早上再來簽到 ${C.early} 天`;
     case "fail": return "再搞砸壹次";
-    case "art": return `再看 ${C.art} 幅沒看過的畫`;
+    case "art": return `再看 ${C.artAgain} 幅沒看過的畫`;
     case "meal": return `再到餐車吃 ${C.meal} 份`;
     case "stock": return `再多買壹點${capStockName(it.stock)}`;
-    case "late": return `繼續持有${capStockName(it.stock)}`;
+    case "late": return `持有${capStockName(it.stock)}`;
     case "hold": return `${capStockName(it.stock)}再放過 ${it.days} 個晚上`;
     default: return "";
   }
@@ -122,7 +123,7 @@ function capState(P, it, ctx) {
     case "talk": return count(again ? c.talk.length : Object.values((P.cellar && P.cellar.how) || {}).filter(h => h && h.talk).length, C.talk);
     case "early": return count(c.early.length, C.early);
     case "fail": return count(c.lost || (!again && (capKeys(P.failed).length || (P.badges && P.badges.failed))) ? 1 : 0, 1);
-    case "art": return count(capArt(P) - (again ? base || 0 : 0), C.art);
+    case "art": return again ? count(capArt(P) - (base || 0), C.artAgain) : count(capArt(P), C.art);
     case "meal": return again ? count(Number.isFinite(x.ate) && Number.isFinite(base) ? x.ate - base : null, C.meal) : count(Number.isFinite(x.meals) ? x.meals : null, C.meal);
     case "date": return { n: 0, need: 0, done: !again && capIsDate(x.day) && x.day >= C.date };
     case "stock": return count(capIsBox(x.stocks) ? (capShares(x, it) > (again ? base || 0 : 0) ? 1 : 0) : null, 1);
@@ -141,7 +142,7 @@ export function capProgress(P, id, ctx) {
   if (!it || !P) return null;
   const have = ownsLimited(P, id), left = capLeft(P, id), s = capState(P, it, ctx), idle = have && left > 0;
   const waiting = !idle && it.deed === "late" && !!(P.caps && P.caps.hold && P.caps.hold[it.stock]);
-  return { have, left, n: idle ? s.need : s.n, need: s.need, how: capHow(id, have), note: waiting ? "運送中：明天壹定到。" : "" };
+  return { have, left, n: s.n, need: s.need, ready: idle && s.done, how: capHow(id, have), note: waiting ? "運送中：明天壹定到。" : "" };
 }
 
 // 給一份，那件事從頭算
