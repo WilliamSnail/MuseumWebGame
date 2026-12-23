@@ -69,6 +69,7 @@ import "../css/rooms/bank/bank_hold.css"; // 槓桿留倉（rooms/bank/bank_hold
 import "../css/rooms/bank/bank_fxa.css"; // 外資帳戶（rooms/bank/bank_fxa.js）
 import "../css/rooms/bank/bank_fxm.css"; // 外匯保證金帳戶（rooms/bank/bank_fxm.js）
 import "../css/core/onescreen.css"; // 介面重塑：每個廳壹個畫面（11-13，docs/規劃/介面/介面整合規劃.md 第六步）。零件在 public/ui2
+import "../css/core/pickgrid.css"; // 挑收藏的大格子（12-23，core/ui_pickgrid.js）
 import "../css/rooms/gallery_wall.css"; // 畫廊的看板和牆（12-23，rooms/gallery/）
 import "../css/rooms/hall.css"; // 展廳（12-23，rooms/hall/）
 import "../css/rooms/map.css"; // 館外地圖（11-16，ui_map.js）
@@ -149,6 +150,7 @@ import "./ui_scrollhint.js"; // 「往下滑還有」的提示（11-16）
 import "../css/core/scrollhint.css";
 import "../css/fx/sanfx.css"; // 理智低時畫廊、展廳、大廳的怪事（11-22，ui_sanfx.js）
 import "../css/rooms/lobby_phone.css"; // 大廳手機直拿的版面（12-22）；要在 lobby、hallnow、vote 之後
+import "../css/core/status_bar.css"; // 底部狀態列電腦版：左右對稱的儀表（12-23）
 import "../css/core/short_window.css"; // 窄的、矮的電腦視窗（12-23）：狀態列壹排、矮的時候怎麼收。要放在最後
 import "./ui_update.js"; // 有新版本的提示（11-10）：還開著的舊網頁跳「館裡更新了」；判斷在 shared/game/notices.js
 

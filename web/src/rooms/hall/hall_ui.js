@@ -8,13 +8,14 @@
 import { NUM } from "../../../../shared/core/config.js";
 import { HALL_THEME_TEXT } from "../../../../shared/core/content.js";
 import { WEEKLY_TEXT } from "../../../../shared/core/systems_text.js";
-import { FAILED, ROLLED, describePillow, hallItem, hallScore, isFree, isUnlocked, num, placeInHall, scoreItems, themeProgress, todayStr } from "../../../../shared/core/logic.js";
+import { FAILED, ROLLED, describePillow, hallItem, hallScore, isFree, isUnlocked, num, placeInHall, scoreItems, themeFits, themeProgress, todayStr } from "../../../../shared/core/logic.js";
 import { placeWeekly, weeklyAllows } from "../../../../shared/core/systems.js";
 import { weeklyState } from "../../../../shared/story/themeshow.js";
 import { APPLAUSE, hallApplauseDue } from "../../../../shared/social/applause.js";
 import { npcNews, npcWebCounters } from "../../../../shared/npc/core.js";
 import { ADDONS, P, PANELS, SCREENS, go, itemHTML, itemTitle, persist, placeTarget, rdot, rerender, showEvents } from "../../core/ui_core.js";
-import { UI, btn, h, icon, later, note, snd, sndFile } from "../../core/ui_dom.js";
+import { pickGrid } from "../../core/ui_pickgrid.js";
+import { $, UI, btn, h, icon, later, note, snd, sndFile } from "../../core/ui_dom.js";
 import { pepeNm, pnmButton, pnmPlate, pnmStamp } from "../../panels/ui_pepename.js";
 import { hallDeco } from "../../panels/ui_signin.js";
 import { posterWall } from "../../panels/ui_themeshow.js";
@@ -34,9 +35,34 @@ const themeList = hs => themeProgress(hs.items).filter(t => t.id !== "russia8" |
   .sort((a, b) => (b.id === hs.theme) - (a.id === hs.theme) || b.ok - a.ok || b.have / b.need - a.have / a.need);
 const tName = t => (HALL_THEME_TEXT[t.id] || { name: t.id }).name;
 const themeBar = t => h("i", { "aria-hidden": "true" }, h("u", { style: { width: (t.ok ? 100 : Math.min(100, Math.round(t.have / t.need * 100))) + "%" } }));
+// 「挑這個」：收藏櫃和大格子只剩合這個主題的。換房間就忘掉
+let want = null, wantAt = null; // wantAt：這次進展廳的 params，換了就是重新走進來
+const wantT = () => (want ? themeList(hallScore(P)).find(x => x.id === want) : null);
+function wantOnly(clear) {
+  const t = wantT(); if (!t) return null;
+  let of = null, items = [];
+  const now = () => { if (of !== P.hall) { of = P.hall; items = hallScore(P).items; } return items; }; // 放上壹件，P.hall 就換壹份；同壹份不用每件都重算
+  return { label: `「${tName(t)}」`, test: it => !now().some(s => same(s, it)) && themeFits(t.id, hallItem(P, it), now()), clear: clear || (() => { want = null; rerender(); }) };
+}
+// 還差什麼，壹句話。整面牆都要合的主題，要先講換掉幾件，不然照「再幾件」放也不會成
+// 空展台不夠放的，也要先換掉
+const swaps = t => t.bad + Math.max(0, t.more - P.hall.filter(s => !s).length), adds = t => Math.min(t.more, P.hall.filter(s => !s).length);
+const todo = t => [swaps(t) ? `換掉 ${swaps(t)} 件` : "", adds(t) ? `再放 ${adds(t)} 件` : ""].filter(Boolean).join("、");
+let was = null; // 上壹句的分數：放了多幾分看得到
+function wantLead() {
+  const hs = hallScore(P), t = wantT() || themeList(hs).find(x => x.id === hs.theme) || themeList(hs).find(x => !x.ok), up = was === null || was === hs.score ? "" : `（${hs.score > was ? "+" : "−"}${Math.abs(hs.score - was)}）`;
+  was = hs.score;
+  return `評分 ${hs.score}${up}　` + (!t ? "" : t.ok ? `「${tName(t)}」擺好了` : todo(t) ? `${todo(t)}，就是「${tName(t)}」` : `「${tName(t)}」：${t.extra || t.rule}`);
+}
+function wantTheme(id) {
+  want = id; snd("click"); rerender();
+  const cab = $(".xh-shelf"); if (cab) cab.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+const wantBtn = (t, run) => h("button", { type: "button", class: "xh-want" + (want === t.id ? " on" : ""), "aria-label": `挑「${tName(t)}」的`, "aria-pressed": String(want === t.id), onClick: () => run(want === t.id ? null : t.id) }, "挑這個");
 function themeRow(t, hs, open) {
-  return h("button", { type: "button", class: "xh-tr" + (t.ok ? " ok" : ""), title: t.rule, onClick: open },
+  const row = h("button", { type: "button", class: "xh-tr" + (t.ok ? " ok" : ""), title: t.rule, onClick: open },
     h("b", null, tName(t)), h("em", null, `+${t.bonus}`), h("span", null, t.id === hs.theme ? "✓ 牆上" : t.ok ? "✓ 也成立" : `${t.have}／${t.need}`), themeBar(t));
+  return t.ok ? row : h("div", { class: "xh-tr-w" }, row, wantBtn(t, wantTheme));
 }
 // 整頁：每壹個主題怎麼擺、現在幾件、加幾分；主題展的展期和三級也在這裡
 function openThemes() {
@@ -45,18 +71,18 @@ function openThemes() {
     h("div", null, h("b", null, tName(t)), h("em", null, `+${t.bonus}`), h("span", null, t.ok ? "✓ 擺好了" : `現在 ${t.have}／${t.need}`)), themeBar(t),
     h("p", null, t.rule, t.id === "legend" && isUnlocked(P, ROLLED, "不可名狀") ? "（或不可名狀）" : "", t.extra ? `。${t.extra}` : ""),
     t.ok && t.id !== hs.theme ? h("p", { class: "xh-th-s" }, ADDONS.themeSide ? ADDONS.themeSide(t.id) : "✓ 也成立（只算加分最高的壹個）") : null,
-    ADDONS.themeCard ? ADDONS.themeCard(t.id) : null));
+    t.ok ? null : wantBtn(t, id => { m.close(); wantTheme(id); }), ADDONS.themeCard ? ADDONS.themeCard(t.id) : null));
   if (!knows8()) rows.push(h("div", { class: "xh-th" }, h("div", null, h("b", null, "？？？")), h("p", null, "還有壹個主題，等你發現。")));
-  sheet("主題怎麼擺", h("p", { class: "xh-lead" }, "擺對了，牆上會浮出主題名，評分會加；只算加分最高的壹個。"), show ? show.panel() : null, h("div", { class: "xh-ths" }, rows));
+  const m = sheet("主題怎麼擺", h("p", { class: "xh-lead" }, "擺對了，牆上會浮出主題名，評分會加；只算加分最高的壹個。按「挑這個」，收藏只剩合的。"), show ? show.panel() : null, h("div", { class: "xh-ths" }, rows));
 }
 function themeCard(hs) {
   return card("xh-theme", h("h3", null, icon("sparkle"), "主題", h("small", null, "擺對了，評分會加")),
     h("div", { class: "xh-trs" }, themeList(hs).slice(0, 3).map(t => themeRow(t, hs, openThemes))), h("button", { type: "button", class: "xh-more", onClick: openThemes }, "全部主題怎麼擺 →"));
 }
 function nextFlag(hs) {
-  const t = themeList(hs).find(x => !x.ok), left = t ? t.need - t.have : 0;
+  const t = themeList(hs).find(x => !x.ok);
   if (!t) return null;
-  return flag({ tag: "牆上還沒有主題", name: left > 0 ? `再 ${left} 件就是「${tName(t)}」` : `「${tName(t)}」快成了`, text: `${t.rule}${left > 0 ? "" : `（${t.extra || ""}）`}　評分 +${t.bonus}` });
+  return flag({ tag: "牆上還沒有主題", name: todo(t) ? `${swaps(t) ? todo(t) + "，" : `再 ${t.more} 件`}就是「${tName(t)}」` : `「${tName(t)}」快成了`, text: `${t.rule}${todo(t) ? "" : `（${t.extra || ""}）`}　評分 +${t.bonus}` });
 }
 
 // ---------- 留言簿：三頁 ----------
@@ -115,6 +141,7 @@ function myPlates() {
 }
 
 // ---------- 展台 ----------
+const narrow = () => matchMedia("(max-width: 1250px), (max-height: 700px)").matches; // 跟 hall.css 壹樣：這時候圓鈕收起來，點作品先出現「換壹件、取名、拿下來」
 let picked = null; // 點到的那壹座："main:2"
 function label(it) {
   const nm = it.kind === "pepe" ? pepeNm(it.key) : null, t = itemTitle(it);
@@ -129,24 +156,37 @@ function room(wing, slots, o) {
     const it = hallItem(P, s), L = it ? label(it) : null, id = `${wing}:${i}`;
     const off = e => { e.stopPropagation(); picked = null; o.off(i); persist(); snd("click"); rerender(); };
     const name = () => (it && it.kind === "pepe" && wing === "main" ? pnmButton(it.key, L.name, () => rerender(), { icon: true }) : null);
-    const el = hallPed(i, L, { deco: o.deco, acts: it ? [name(), h("button", { type: "button", class: "icon-btn xh-x", "aria-label": `把${L.name}拿下來`, title: "拿下來", onClick: off }, icon("close"))] : null });
+    const el = hallPed(i, L, { cls: it && o.bad && o.bad(it) ? "bad" : "", deco: o.deco, acts: it ? [name(), h("button", { type: "button", class: "icon-btn xh-x", "aria-label": `把${L.name}拿下來`, title: "拿下來", onClick: off }, icon("close"))] : null });
     const pick = () => {
       picked = it && picked !== id ? id : null;
       els.forEach((x, k) => x.classList.toggle("sel", picked === `${wing}:${k}`));
       const nb = picked ? name() : null; if (nb) { nb.className = "xh-pb"; nb.append("取名"); }
       bar.hidden = !picked;
-      bar.replaceChildren(...(picked ? [h("b", null, L.tip), nb, h("button", { type: "button", class: "xh-pb", onClick: off }, icon("close"), "拿下來")].filter(Boolean) : []));
+      bar.replaceChildren(...(picked ? [h("b", null, L.tip), h("button", { type: "button", class: "xh-pb", onClick: () => o.choose(i) }, "換壹件"), nb, h("button", { type: "button", class: "xh-pb", onClick: off }, icon("close"), "拿下來")].filter(Boolean) : []));
     };
     el.pick = pick;
     // 手上拿著收藏時，點展台＝放上去（placeTarget）；沒拿東西才是選這壹座
-    el.addEventListener("click", e => { if (UI.held || e.target.closest("button")) return; if (it) pick(); else note("先點下面收藏櫃的壹件，再點這座展台。"); });
-    el.addEventListener("keydown", e => { if (e.target === el && it && !UI.held && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(); } });
+    el.addEventListener("click", e => { if (UI.held || e.target.closest("button")) return; if (it && narrow()) pick(); else o.choose(i); });
+    el.addEventListener("keydown", e => { if (e.target === el && !UI.held && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); if (it && narrow()) pick(); else o.choose(i); } });
     placeTarget(el, ["pepe", "pillow"], item => o.drop(i, item));
     return el;
   });
   const [w, k] = String(picked || "").split(":");
   if (w === wing && slots[k]) { picked = null; els[k].pick(); } else picked = null;
   return { row: hallRow(els), bar };
+}
+
+// 打開大格子：點壹件就放上這座，再跳到下壹座空的，沒有空的就關。上面壹排是每座展台的縮圖，點了換壹座。
+// o：{ slots() 現在的展台, drop(i, item), lead(), only(clear) }
+const WORD = { rainbow: "顏色", hats: "帽子", flat: "姿勢", legend: ROLLED }; // 挑這幾個主題的時候，每件底下寫看得出合不合的那壹項
+function choose(i, o) {
+  let at = i; was = null;
+  const next = () => { const s = o.slots(), n = s.length; for (let k = 1; k <= n; k++) if (!s[(at + k) % n]) return (at + k) % n; return -1; };
+  const name = () => { const it = hallItem(P, o.slots()[at]); return it ? `換掉第 ${at + 1} 座的「${itemTitle(it)}」` : `放上第 ${at + 1} 座展台`; };
+  const top = tell => o.slots().map((s, k) => { const it = hallItem(P, s); return h("button", { type: "button", class: "pg-slot" + (k === at ? " on" : "") + (it && o.bad && o.bad(it) ? " bad" : ""), "aria-pressed": String(k === at), "aria-label": `第 ${k + 1} 座：${it ? itemTitle(it) : "空的"}`, html: it ? itemHTML(it) : "", onClick: () => { at = k; tell(); } }); });
+  pickGrid({ title: name, lead: o.lead, top, used: it => o.slots().some(s => same(s, it)), word: it => (o.word && it.pick && it.pick[o.word()]) || "",
+    strip: { tabs: ["pepe", "failed", "pillow", "repaired"], filterKey: "hall", only: o.only(() => { want = null; rerender(); choose(at, o); }) },
+    onPick: it => { const swap = !!o.slots()[at]; if (o.drop(at, it) === false) return false; if (swap) return true; at = next(); /* 換壹件的留在原地，看得到加幾分 */ return at < 0 ? "done" : true; } });
 }
 
 function mainHall(root) {
@@ -159,10 +199,11 @@ function mainHall(root) {
     later(() => { if (UI.screen === "hall") { rerender(); showEvents(r.events); } }, 280);
     return true;
   };
-  const R = room("main", P.hall, { deco: D && D.stand, drop: put, off: i => { P.hall[i] = null; } });
+  const bad = it => { const t = wantT(); return !!t && !!t.bad && !themeFits(t.id, it, []); }; // 挑主題的時候，不合、要換掉的那幾座
+  const R = room("main", P.hall, { deco: D && D.stand, drop: put, choose: i => choose(i, { slots: () => P.hall, drop: put, lead: wantLead, only: wantOnly, word: () => WORD[want], bad }), bad, off: i => { P.hall[i] = null; } });
   const wall = hallWall({ badge: scoreBadge(hs.score, "滿分 100"), plates: myPlates(), pics: wallPics(), room: R.row, bar: R.bar,
     mid: [T ? flag({ on: true, tag: "本廳主題", name: T.name, text: T.wall }) : nextFlag(hs), show ? show.plate : null] });
-  const cab = shelf({ hint: "拖上展台，或點壹件、再點展台", used: it => P.hall.some(s => same(s, it)) });
+  const cab = shelf({ hint: "拖上展台，或點壹件、再點展台", only: wantOnly(), used: it => P.hall.some(s => same(s, it)) });
   // 看館友的展廳、請館友來看（11-09，翊文：「這些分享不需要用分享碼了，直接可以選擇館友才對」）：登入了才有；單機沒有館友，不放按鈕
   const mates = UI.net && PANELS.pickFriend ? [h("i", { class: "xh-gap" }),
     hallTab({ t: "看館友的展廳", s: "看館友", ic: "users", run: () => PANELS.pickFriend({ title: "看館友的展廳", hint: "選壹位館友，走進他的展廳。他不在線也看得到。", onPick: p => go("hall", { friend: { id: p.id, nick: p.nick } }, { action: false }) }) }),
@@ -170,7 +211,7 @@ function mainHall(root) {
   // 窄的畫面：左邊兩張卡和牆上的畫收成三顆鈕
   const near = themeList(hs).find(t => !t.ok), fresh = hallGuestsNew(), art = myArt().length;
   const tile = (t, ic, sub, run) => h("button", { type: "button", onClick: run }, icon(ic), h("b", null, t), h("span", null, sub));
-  const tiles = h("div", { class: "xh-tiles" }, tile("主題", "sparkle", T ? T.name : near ? `還差 ${Math.max(1, near.need - near.have)} 件` : "怎麼擺", openThemes),
+  const tiles = h("div", { class: "xh-tiles" }, tile("主題", "sparkle", T ? T.name : near ? `挑「${tName(near)}」` : "怎麼擺", openThemes),
     tile("留言簿", "scroll", fresh ? `館友 ${fresh} 則新的` : `來過 ${num(P.hallVisitors)} 位`, () => sheet("留言簿", book())), tile("牆上的畫", "gallery", art ? `${art} 幅` : "看看", openWall));
   hallShell(root, "我的展廳", [...wingTabs("main"), ...mates], "me", h("aside", { class: "xh-side" }, themeCard(hs), book()), h("div", { class: "xh-main" }, wall, cab), tiles);
 }
@@ -184,7 +225,7 @@ function weekHall(root) {
     snd("submit"); if (r.isBest) note(`本週新紀錄：${r.best} 分`, "good");
     persist(); picked = null; later(() => { if (UI.screen === "hall") rerender(); }, 250); return true;
   };
-  const R = room("week", W.slots, { drop: put, off: i => { W.slots[i] = null; } });
+  const R = room("week", W.slots, { drop: put, choose: i => choose(i, { slots: () => W.slots, drop: put, lead: () => `現在 ${scoreItems(W.slots.map(s => hallItem(P, s))).score} 分　本週最高 ${W.best} 分`, only: () => ({ label: `「${T.name}」`, test: it => weeklyAllows(W.theme, hallItem(P, it)) }) }), off: i => { W.slots[i] = null; } });
   const rule = () => [h("p", { class: "xh-rule" }, T.rule), h("div", { class: "xh-nums" }, h("span", null, "現在", h("b", null, String(sc.score))), h("span", null, "本週最高", h("b", null, String(W.best)))), ADDONS.weeklyShow ? ADDONS.weeklyShow(W) : null];
   const wall = hallWall({ badge: scoreBadge(sc.score, `最高 ${W.best}`, "現在"), pics: [], room: R.row, bar: R.bar, mid: flag({ on: true, tag: "本週特展", name: T.name, text: T.rule }) });
   const cab = shelf({ hint: T.rule, used: it => W.slots.some(s => same(s, it)), no: it => !weeklyAllows(W.theme, hallItem(P, it)) });
@@ -196,6 +237,7 @@ function weekHall(root) {
 }
 
 SCREENS.hall = (root, params) => {
+  if (wantAt !== params) { wantAt = params; want = null; }
   if (params.place) { // 從別的地方「擺上展廳」進來：放到第壹座空的
     const it = params.place; params.place = null;
     const empty = P.hall.findIndex(s => !s), before = hallScore(P).score, r = placeInHall(P, empty >= 0 ? empty : 0, it);

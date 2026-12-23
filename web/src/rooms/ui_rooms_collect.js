@@ -18,7 +18,8 @@ import { RETIRE_ENDINGS, retireCheck, traitHits, traitTag } from "../../../share
 import { isLimitedMat, stockOf } from "../../../shared/social/signin.js";
 import { APPLAUSE } from "../../../shared/social/applause.js";
 import { reportClientError } from "../core/error_report.js";
-import { ADDONS, FIT, IMG, P, PANELS, RCOLOR, SAVE, SCREENS, actionTick, closeOnOutside, syncStatusHeight, applyBodyState, applySettings, ask, collectionItems, costText, diceWords, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, itemTitle, miniLayer, miniPill, noteCured, pepePlacard, persist, placard, placeTarget, ptNode, quirkHereBox, quirkLayer, rdot, rerender, sanFlow, saveFit, saveImages, setP, setSave, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, $$, UI, btn, h, holdFor, icon, later, motionOff, sndFile, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip, trackGaze } from "../core/ui_strip.js";
+import { ADDONS, FIT, IMG, P, PANELS, RCOLOR, SAVE, SCREENS, actionTick, closeOnOutside, applyBodyState, applySettings, ask, collectionItems, costText, diceWords, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, itemTitle, miniLayer, miniPill, noteCured, pepePlacard, persist, placard, placeTarget, ptNode, quirkHereBox, quirkLayer, rdot, rerender, sanFlow, saveFit, saveImages, setP, setSave, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, $$, UI, btn, h, holdFor, icon, later, motionOff, sndFile, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip, trackGaze } from "../core/ui_strip.js";
+import { syncStatusHeight } from "../core/ui_status.js";
 import { roomHead, onescreenDrawer } from "../core/ui_room.js";
 import { orientSkipped, setOrientSkip } from "../core/ui_orient.js";
 import { legacyFill, retireFlow, visitorLabel } from "./ui_rooms_play.js";

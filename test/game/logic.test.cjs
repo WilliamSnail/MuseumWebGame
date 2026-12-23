@@ -224,6 +224,28 @@ T("E 主題展的進度跟 hallThemes 壹致", () => {
   assert.strictEqual(tp.find(t => t.id === "rainbow").have, 3);
   tp.forEach(t => assert.strictEqual(t.ok, G.hallScore(P).themes.includes(t.id), t.id));
 });
+T("挑這個（themeFits）：照它說的壹件壹件放，每個主題都擺得成；不合的不會說合", () => {
+  const cols = G.baseOpts("顏色"), pool = [];
+  ["開心", "傷心", "生氣", "俄國8+9"].forEach(m => cols.forEach(c => ["沒有", "皇冠", "巫師帽", "漁夫帽"].forEach(hat => ["站著", "躺平"].forEach(z => ["普通", "傳說級稀有"].forEach(r => {
+    const pick = Object.assign({}, G.DEFAULT_PICK, { 稀有度: r, 心情: m, 顏色: c, 帽子: hat, 姿勢: z });
+    ["pepe", "failed"].forEach(kind => pool.push({ kind, key: kind + JSON.stringify(pick), pick }));
+  })))));
+  cols.forEach(c => pool.push({ kind: "pillow", key: "p" + c, pick: {}, print: null }));
+  G.themeProgress([]).forEach(t => {
+    const on = [];
+    for (let i = 0; i < 5 && !G.hallThemes(on).includes(t.id); i++) { const it = pool.find(x => !on.includes(x) && G.themeFits(t.id, x, on)); assert.ok(it, t.id + " 找不到下一件"); on.push(it); }
+    assert.ok(G.hallThemes(on).includes(t.id), t.id);
+  });
+  const red = pool.find(x => x.pick.顏色 === cols[0]);
+  assert.strictEqual(G.themeFits("rainbow", red, [red]), false, "已經有的顏色不算");
+  const by = (m, r) => pool.find(x => x.pick.心情 === m && !r.includes(x)), a1 = by("生氣", []), j1 = by("開心", []), ang = l => G.themeProgress(l).find(t => t.id === "angry");
+  assert.deepStrictEqual([ang([a1, j1]).bad, ang([a1, j1]).more], [1, 1], "1 生氣 1 開心：換掉 1 件、再放 1 件");
+  assert.deepStrictEqual([ang([a1]).bad, ang([a1]).more], [0, 2]);
+  const wiz = pool.filter(x => x.pick.帽子 === "巫師帽").slice(0, 5), hat = l => { const t = G.themeProgress(l).find(x => x.id === "hats"); return [t.bad, t.more]; };
+  assert.ok(wiz.length === 5 || wiz.length >= 3, "樣本要有巫師帽");
+  assert.deepStrictEqual(hat(wiz.slice(0, 3)), [0, 2], "3 件都是巫師帽：還差 2 種，要再放 2 件");
+  assert.strictEqual(G.themeFits("joy", pool.find(x => x.pick.心情 === "生氣"), []), false);
+});
 // ---------- 一天：台灣時間 05:00 換日、週一 05:00 換週（決定 0019，11-09 拿掉「壹天多長」） ----------
 // 時間一律傳進去（台灣時間的字串轉成毫秒），不碰真的時鐘。台灣＝UTC+8：台灣 05:00 ＝ UTC 前一天 21:00
 const TW = s => Date.parse(s + "+08:00"); // "2026-11-09T05:00:00" 當成台灣時間
