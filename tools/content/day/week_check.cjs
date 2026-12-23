@@ -874,7 +874,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
   return { errors, warnings, lib };
 }
 
-// 帳本的 revealBeats（docs/規劃/劇情/劇情揭露節奏.md）：每兩週壹次小揭露。只檢查格式和不破梗，不看遊戲裡有沒有放（那是排程的事）
+// 帳本的 revealBeats（docs/規劃/舊的/劇情揭露節奏.md）：每兩週壹次小揭露。只檢查格式和不破梗，不看遊戲裡有沒有放（那是排程的事）
 const BEAT_WHERE = ["書", "房間", "今日特展", "每週任務旁白", "公佈欄", "賭場收藏", "賭場台詞", "NPC 日報", "季節線", "拍賣預展", "限時活動"];
 const BEAT_CLUE_WHERE = ["書", "房間", "今日特展"]; // 遊戲只記這三種的 clue
 const BEAT_FACE = ["長相", "臉", "眼睛", "模樣", "樣子", "走進來", "現身", "露面"]; // 劇情角色不露臉
