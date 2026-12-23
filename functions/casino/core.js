@@ -40,7 +40,7 @@ import { casCellarDive, casCellarFind } from "../shared/casino/find.js";
 import { sceneOf } from "../coop/scenes.js";
 import { casBookDiff, casBookGap, casBookOpening, casBookOpeningNext, casBookSnap } from "../shared/casino/book.js";
 import { CAS_FLOW_UNIT, casBooksView, casFlowHub, casFlowLed0, casReportView } from "../shared/casino/report.js";
-import { casGdpHistAdd, casGdpExt, casGdpIndex, casGdpOf } from "../shared/casino/gdp.js";
+import { casGdpHistAdd, casGdpExt, casGdpIndex, casGdpOf, casGdpPend } from "../shared/casino/gdp.js";
 import { ECONOMY } from "../shared/economy_data.js";
 import { DAY_DATA } from "../shared/day_data.js";
 import { casTicketClaimKeys } from "../shared/casino/ticket.js";
@@ -489,6 +489,8 @@ async function reportSnap(day) {
     hds.docs.forEach(d => { inplay += casHInplay(JSON.parse(d.data().data)); }); // 德州撲克桌上的籌碼（沒投入的加投入的，決定 0150）
     const snap = casBookSnap(wallets, house, inplay, day);
     if (house.pool && house.pool.uid) { snap.poolNws = {}; for (const u of Object.keys(house.pool.who || { [house.pool.uid]: 1 })) { const pd = ws.docs.find(d => d.id === u); if (pd) snap.poolNws[u] = casNetWorth(casWalletFix(JSON.parse(pd.data().data), null), house); } } // 決定 0132：池子水位要的淨值（只有伺服器的日報看到）
+    // 館內 GDP 用：還沒結帳的旅客花費，在複本上結到今天算出來（casGdpPend）
+    try { const cp = copyKeepHidden(house); casInRoll(cp, day, cp.econ && cp.econ.b, await twSecret(), NPC_DAYS, { list: NPC_LIST, fest: FEST_DAYS, counters: npcCounters(cp.npcc) }); snap.npcPend = casGdpPend(house, cp); } catch (e) { console.warn("reportSnap pend", e && e.message); }
     // 昨天館外來客花了多少：house.npcs 是換日後第壹個玩的人（casInRoll）才結算的；日報是唯讀、不換日，05:00 後第壹個碰到的如果是日報，house.npcs 還是前天的 → 財報停在前天。
     // 這裡在複本上補算昨天的（只拿 npcs 欄位，不動錢、不寫回去）
     const yd = new Date(Date.parse(day + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
@@ -550,7 +552,8 @@ export async function casReport() {
     const prev = olds.length ? olds[olds.length - 1] : null;
     const ob = casBookOpeningNext(prev, snap, NUM.casino.world.start); // 對帳基準（已知世界有帳的那壹天起算；見 shared/casino/book.js）
     const doc = { day, at: t, snap, diff: casBookDiff(prev && prev.snap, snap), prevDay: prev ? prev.day : null, opening: ob.opening, wfix: true, openingFix: ob.fix }; // 已知世界有帳的第壹天：起始的池子算進開場總和（規劃 2.12）
-    doc.gdp = casGdpOf(doc.diff); // 館內 GDP（活動量，shared/casino/gdp.js）
+    const weekAgo = new Date(Date.parse(day + "T00:00:00Z") - 7 * 86400000).toISOString().slice(0, 10);
+    doc.gdp = casGdpOf(doc.diff, snap.npcPend, prev && prev.snap && prev.snap.npcPend, olds.filter(o => o.diff && o.day > weekAgo).map(o => o.diff)); // 館內 GDP（活動量，shared/casino/gdp.js）
     const hist = olds.filter(o => o.gdp && o.diff).map(o => ({ from: o.diff.from, to: o.day, total: o.gdp.total })).concat([{ from: doc.diff.from, to: day, total: doc.gdp.total }]);
     const ext = casGdpExt(ECONOMY, day); // 已知世界的景氣（content/world/economy.json，每日排劇情的排程更新）
     doc.index = casGdpIndex(hist, prev && prev.index ? prev.index.bIn : 0, snap.active7, ext.b);

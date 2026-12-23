@@ -20,17 +20,42 @@ const gdClamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const gdAddDays = (s, n) => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 const gdDays = (a, b) => { const f = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((f(b) - f(a)) / 86400000); };
 
+// 館外來的人花的錢（house.led.world 的來源，負的）
+const GD_NPC = ["npcFood", "npcBj", "npcJob", "npcCellar", "npcCraft", "bizTax", "npcTicketBudget", "npcTicketMuseum", "npcCrowdBudget", "npcCrowdMuseum", "entTax"];
+// 旅客的錢是換日後第一個玩的人才結帳，日報比它早跑，昨天最後那一段還不在帳上（12-24 翊文問 GDP 時查到：沒人玩的那天 GDP 是 0）。
+// before：現在的莊家；after：在複本上把帳結到今天的莊家。回傳還沒結的部分，日報存著給 casGdpOf 用（不動錢、不寫回莊家）
+export function casGdpPend(before, after) {
+  const a = (before && before.led && before.led.world) || {}, b = (after && after.led && after.led.world) || {}, out = {};
+  GD_NPC.forEach(k => { const n = gdNz(b[k]) - gdNz(a[k]); if (n) out[k] = n; });
+  return out;
+}
+// 這段時間館友股票淨買（負的＝淨賣）：海外帳、舊的已知世界帳、用美金買賣的美股
+export function casGdpStockNet(diff) {
+  const d = diff || {}, a = d.act || {};
+  return [d.wflow, d.xflow].reduce((s, f) => s + gdNz(f && f.stockBuy) + gdNz(f && f.stockSell), 0) + gdNz(a.usBuy) - gdNz(a.usSell);
+}
 // 這段時間的 GDP（diff：casBookDiff 的結果）。回傳 { C, I, G, NX, total }（總共；除以天數是每天）
-export function casGdpOf(diff) {
+// pend、prevPend：今天和上一份日報的 casGdpPend。今天的先算進來；上一份算過的這次扣掉，才不會算兩次
+// prev：最近六天那幾份日報的 diff。股票看「近七天合計」的一天平均：今天買、明天賣會抵掉
+export function casGdpOf(diff0, pend, prevPend, prev = []) {
+  const wfAll = Object.assign({}, diff0 && diff0.wflow);
+  GD_NPC.forEach(k => { const n = gdNz(pend && pend[k]) - gdNz(prevPend && prevPend[k]); if (n) wfAll[k] = gdNz(wfAll[k]) + n; });
+  const diff = Object.assign({}, diff0, { wflow: wfAll });
   const K = NUM.casino.gdp, a = (diff && diff.act) || {}, mint = (diff && diff.mint) || {}, hm = (diff && diff.houseMint) || {};
   const wf0 = (diff && diff.wflow) || {}, npcShop = -["npcFood", "npcBj", "npcJob", "npcCellar", "npcCraft", "bizTax"].reduce((s, k) => s + gdNz(wf0[k]), 0), npcTk = -(gdNz(wf0.npcTicketBudget) + gdNz(wf0.npcTicketMuseum) + gdNz(wf0.npcCrowdBudget) + gdNz(wf0.npcCrowdMuseum) + gdNz(wf0.entTax)); // NPC 來館花的錢（已知世界付，wflow 是負的）：店裡 ＝ 消費、門票 ＝ 淨出口
   const C = gdNz(a.food) * K.foodAvg + gdNz(a.bjHands) * K.bjHand + Math.max(0, npcShop);
   const wf = (diff && diff.wflow) || {}, net = (...ks) => ks.reduce((s, k) => s + gdNz(wf[k]), 0); // 已知世界的池子（規劃 2.12）：正＝錢進已知世界
-  // 投資 ＝ 銀行存款淨增加 ＋ 股票淨流向海外（玩家買 − 賣、館方投資買 − 賣；只算淨流入，當沖互相抵銷）
-  const I = Math.floor((Math.max(0, gdNz(diff && diff.bank)) + Math.max(0, net("stockBuy", "stockSell")) + Math.max(0, net("houseInvestBuy", "houseInvestSell", "budgetInvestBuy", "budgetInvestSell"))) * K.investPct / 100);
+  // 投資 ＝（銀行存款淨增加 ＋ 館方投資淨流出）× investPct ＋ 館友股票淨買 × stockPct（只算淨流入，當沖互相抵銷）
+  // 股票、館方投資的錢 11-18 起記在海外帳（xflow，決定 0126），以前只讀已知世界帳（wflow）就一直是 0；用美金買賣的美股記在 act.usBuy／usSell
+  const xf = (diff && diff.xflow) || {}, both = (...ks) => net(...ks) + ks.reduce((s, k) => s + gdNz(xf[k]), 0);
+  const otherI = Math.floor((Math.max(0, gdNz(diff && diff.bank)) + Math.max(0, both("houseInvestBuy", "houseInvestSell", "budgetInvestBuy", "budgetInvestSell"))) * K.investPct / 100);
   const G = gdNz(a.econWin) * K.econWin;
   const ticket = gdNz(mint.ticket) + gdNz(hm.ticketBudget) + gdNz(hm.ticketMuseum) - net("ticket", "ticketBudget", "ticketMuseum") + Math.max(0, npcTk); // 門票：以前是 mint，已知世界有帳後是從池子付（wflow 負的）
   const NX = ticket - gdNz(a.econFail) * K.econSink;
+  // 股票最多算到「這段時間其他 GDP」的 stockCapPct %：有錢的一兩個人大買，推不了多少
+  const stockNet = Math.max(0, [diff].concat(prev).reduce((t, d) => t + casGdpStockNet(d), 0)) / 7;
+  const S = Math.min(Math.floor(stockNet * K.stockPct / 100), Math.floor(Math.max(0, C + G + NX + otherI) * K.stockCapPct / 100));
+  const I = otherI + S;
   return { C, I, G, NX, total: C + I + G + NX };
 }
 // 景氣的字

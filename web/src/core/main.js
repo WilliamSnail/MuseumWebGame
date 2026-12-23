@@ -52,6 +52,7 @@ import "../css/rooms/cellar.css"; // 地下室改版（11-11） // 新的大廳�
 import "../css/rooms/gallery.css";
 import "../css/rooms/libset.css"; // 圖庫、設定重做（11-14，ui_rooms_collect.js）
 import "../css/rooms/workshop.css"; // 手作坊（12-23 重排，rooms/workshop/）
+import "../css/rooms/workshop_hat.css"; // 手作坊（12-23 重排，rooms/workshop/）
 import "../css/rooms/pillow.css"; // 抱枕工作台重做（11-14，ui_rooms_collect.js）
 import "../css/rooms/origin.css"; // 圖書館（12-22 重排，rooms/origin/ui_origin.js）
 import "../css/rooms/office.css"; // 館長室重做（11-14，ui_rooms_play.js） // 畫廊重做（11-14，ui_story.js、ui_art.js）
@@ -66,6 +67,7 @@ import "../css/rooms/bank/bank_fundpage.css"; // 基金頁籤（12-22，rooms/ba
 import "../css/rooms/bank/bank_save.css";
 import "../css/rooms/bank/bank_cash.css";
 import "../css/rooms/bank/bank_stockdesk.css";
+import "../css/rooms/bank/bank_stockcard.css"; // 個股卡在寬的電腦怎麼排（12-24）
 import "../css/rooms/bank/bank_nav.css"; // 銀行電腦版的側欄排法（12-10）
 import "../css/rooms/bank/bank_home.css"; // 投資首頁（12-20，rooms/bank/bank_home.js）；要在 bank_nav、bank_lead 之後（手機的列數蓋掉它們）
 import "../css/rooms/bank/bank_home_phone.css"; // 投資首頁的手機版（12-22，rooms/bank/bank_home_phone.js）；要在 bank_home 之後
@@ -161,6 +163,7 @@ import "../css/core/scrollhint.css";
 import "../css/fx/sanfx.css"; // 理智低時畫廊、展廳、大廳的怪事（11-22，ui_sanfx.js）
 import "../css/rooms/lobby_phone.css"; // 大廳手機直拿的版面（12-22）；要在 lobby、hallnow、vote 之後
 import "../css/core/room_head_phone.css"; // 手機每個廳的標題列壹排（12-24）；要在 fusion_phone 前面
+import "../css/core/onescreen_flow.css"; // 矮手機整頁捲、標題列捲走（12-24）；要在 onescreen、room_head_phone、codex 後面
 import "../css/rooms/fusion_phone.css"; // 融合室手機直拿（12-23）
 import "../css/core/status_bar.css"; // 底部狀態列電腦版：左右對稱的儀表（12-23）
 import "../css/core/status_bar_phone.css"; // 底部狀態列手機版（12-23）：同壹座儀表，展開後看全部

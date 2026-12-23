@@ -22,8 +22,8 @@ function deal(list, n, w = () => 1) {
 }
 // 點擊檢查照「幾種樣子」分，不照「幾個畫面」：賭場一個畫面有十七種樣子，算成一個的時候那台每次都超過 20 分鐘被取消，等於沒量（12-24）
 // 重量＝平常畫面的幾倍時間。數字是 12-24 全部跑一次量的（平常一種大小 12 秒，牌桌 37 秒）；看跑完那行「最花時間」再調。雲端沒有顯示卡，立體的畫得慢
-const PLAYS = { 大標誌: ["casino_wait_check.cjs", "mark"], 畫面交換: ["swap_check.cjs", "swap"] }; // 看動畫的：名字: [哪支, 照片資料夾]。跟著版面檢查跑，也可以只指名這份
-const HEAVY = [[/^casino:同桌/, 3.7], [/^(casino:(德州|21點|大禮包)|codex)/, 2.9], [/^casino/, 2.3], [/^crate:(board|capsgo|lentgo)/, 2.1], [/^(pass|calendar|workshop|origin:log|hall:(pick|report))/, 1.6]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
+const PLAYS = { 大標誌: ["casino_wait_check.cjs", "mark"], 畫面交換: ["swap_check.cjs", "swap"], 拚經濟電腦: ["econ_play_check.cjs", "econ", "--only", "電腦,大電腦"], 拚經濟手機: ["econ_play_check.cjs", "econ", "--only", "手機,小手機"] }; // 看動畫的：名字: [哪支, 照片資料夾, 其他參數]。跟著版面檢查跑，也可以只指名這份
+const HEAVY = [[/^casino:同桌/, 3.7], [/^(casino:(德州|21點|大禮包)|codex)/, 2.9], [/^casino/, 2.3], [/^crate:(board|hold|capsgo|lentgo)/, 2.1], [/^(pass|calendar|workshop|origin:log|hall:(pick|report))/, 1.6]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
 function plan(kind, screens = "", sizes = "", max = MAX) {
   if (!KINDS.includes(kind)) throw new Error(`要寫 ${KINDS.join("、")} 其中一個`);
   for (const s of [screens, sizes]) if (!SAFE.test(s)) throw new Error(`畫面和大小只能寫名字，用逗號隔開：${s}`);
@@ -38,7 +38,7 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   const R = kind === "reach" ? require("./ui_reach.cjs") : null, keys = R && uniq(R.SCREENS.filter(s => !want || want.includes(s.id) || want.includes(R.keyOf(s))).map(R.keyOf)); // 指名一個畫面＝它的每一種樣子
   if (R && want) { const no = want.filter(x => !R.SCREENS.some(s => s.id === x || R.keyOf(s) === x)); if (no.length) throw new Error(`沒有這個畫面：${no.join("、")}`); }
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
-  const mark = kind === "ui" ? Object.keys(PLAYS).filter(k => !want || want.includes(k)).map(k => ({ name: k, cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1]] })) : [], rest = R ? keys : (want || all).filter(x => !PLAYS[x]), most = R && want ? Math.ceil(rest.length / 2) : max; // 指名的：一台至少兩種樣子，不要一種開一台
+  const mark = kind === "ui" ? Object.keys(PLAYS).filter(k => !want || want.includes(k)).map(k => ({ name: k, cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], ...PLAYS[k].slice(2)] })) : [], rest = R ? keys : (want || all).filter(x => !PLAYS[x]), most = R && want ? Math.ceil(rest.length / 2) : max; // 指名的：一台至少兩種樣子，不要一種開一台
   return (rest.length ? deal(rest, Math.min(most, max - mark.length), heavy) : []).map((l, i) => ({ name: `${i + 1}（${l.length} ${R ? "種樣子" : "個畫面"}）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--exact", "--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] })).concat(mark);
 }
 // 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤和 WALKS 裡的＝crate_party 那支，其他是 ui_reach_mid 的組名。
@@ -63,6 +63,8 @@ const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞�
   帽子乙: ["", "caps2", "--hats", "大肥魚帽,關不掉帽/買越多省越多帽,明年壹定帽", "--limit", "800"],
   帽子丙: ["", "caps3", "--hats", "神山帽,深刻反省帽/關不掉帽,不只是帽", "--limit", "800"],
 };
+// 自己一支、不是走棋盤也不是量畫面的：{ 名字: [哪支, 照片資料夾] }。要單獨一台（撥時鐘會改整台機器的時間）
+const ALONE = { 撥時鐘年底: ["clock_walk.cjs", "clock1", "--times", "0,1"], 撥時鐘年初: ["clock_walk.cjs", "clock2", "--times", "2,3"] }; // 分兩台：一台走完四個時間要 12 分半
 const MID = [
   ["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣"], ["走棋盤"],
   ["換道具", "換帽子"],
@@ -71,7 +73,7 @@ const MID = [
   ["斷線半分鐘", "離開太久", "換日才出發"],
   ["隊長補拿", "隊友補拿", "自由模式接邀請"],
   ["一起打完"],
-], ASKED = [["帽子甲"], ["帽子乙"], ["帽子丙"], ["改大小館內"], ["改大小賭場"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
+], ASKED = [["帽子甲"], ["帽子乙"], ["帽子丙"], ["改大小館內"], ["改大小賭場"], ["撥時鐘年底"], ["撥時鐘年初"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
 function midPlan(want) {
   const all = want ? MID.concat(ASKED) : MID, l = all.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
   const unknown = (want || []).filter(x => !all.flat().includes(x));
@@ -80,7 +82,7 @@ function midPlan(want) {
 }
 function runMid(job) {
   const { spawnSync } = require("../dev/child.cjs"), t0 = Date.now(), sec = () => Math.round((Date.now() - t0) / 1000), out = [];
-  const node = (args, env) => { const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: 14 * 60000, env: Object.assign({}, process.env, env) }), text = (r.stdout || "") + (r.stderr || ""); console.log(text); out.push(text); return r.status; };
+  const node = (args, env, min = 14) => { const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: min * 60000, env: Object.assign({}, process.env, env) }), text = (r.stdout || "") + (r.stderr || ""); console.log(text); out.push(text); return r.status; };
   fs.mkdirSync(OUT, { recursive: true });
   // 開模擬器那支會留著背景程式：輸出直接接出去，不用管線（不然它們拿著管線，這裡會一直等）
   let status = spawnSync(process.execPath, ["tools/dev/emu/local_game.cjs", "--set", SET, "--port", PORT], { cwd: ROOT, stdio: "inherit", timeout: 8 * 60000 }).status;
@@ -88,8 +90,9 @@ function runMid(job) {
   if (status !== 0) out.push("✗ 模擬器開不起來");
   else status = node(["tools/dev/qa/qa_user.cjs", "--set", SET, "--nick", "甲,乙", "--pepes", "8", "--chips", "50000000", "--born", "2026-01-01", "--extras"]);
   if (status === 0) {
-    const mine = job.mid.filter(g => g !== "走棋盤" && !WALKS[g]);
+    const mine = job.mid.filter(g => g !== "走棋盤" && !WALKS[g] && !ALONE[g]);
     if (mine.length) status = node(["tools/check/ui_reach_mid.cjs", "--set", SET, "--port", PORT, "--only", mine.join(","), "--out", path.join(OUT, "mid")]);
+    for (const g of job.mid.filter(x => ALONE[x])) { const [file, dir, ...more] = ALONE[g]; status = node(["tools/check/" + file, ...more, "--set", SET, "--port", PORT, "--out", path.join(OUT, dir)], {}, 21); }
     if (job.mid.includes("走棋盤")) status = node(["tools/check/crate_party.cjs", "--set", SET, "--port", PORT, "--users", "甲", "--fake-npc", "2", "--case", "reach", "--limit", "700", "--out", path.join(OUT, "party")], { REACH_OUT: path.join(OUT, "party_reach") }) || status;
     for (const g of job.mid.filter(x => WALKS[x])) { const [name, dir, ...more] = WALKS[g]; status = node(["tools/check/crate_party.cjs", ...more /* 放前面：同一個選項以先寫的為準 */, "--set", SET, "--port", PORT, "--users", "甲,乙", "--case", name, "--sizes", "360x640,1366x650", "--out", path.join(OUT, dir)]) || status; }
   }
@@ -122,7 +125,7 @@ function sum(kind, dir, want) {
   const rows = kind === "reach" ? files.filter(f => f.endsWith(".json")).flatMap(f => JSON.parse(fs.readFileSync(f, "utf8"))) : [];
   const broken = rows.length ? rows.filter(r => r.error || r.hscroll > 1).concat(require("./ui_reach.cjs").judgeRows(rows).fresh) : []; // 舊問題（ui_reach_known.json）不算
   for (const t of kind === "reach" ? bad : txt) { const L = t.split("\n"); out.push(L[0], ...L.slice(1).filter(l => /^(✗|⚠|跳過|  +\S|\d+ |全部|都過|沒有發現|Error)/.test(l))); }
-  const noRows = txt.length > 0 && txt.every(t => t.split("｜")[0].replace(/^# /, "").split("、").every(g => WALKS[g])); if (noRows) txt.forEach(t => out.push(...t.split("\n").filter(l => /秒/.test(l) && l.startsWith("✓")))); // 走流程的不量按鈕
+  const noRows = txt.length > 0 && txt.every(t => t.split("｜")[0].replace(/^# /, "").split("、").every(g => WALKS[g] || ALONE[g])); if (noRows) txt.forEach(t => out.push(...t.split("\n").filter(l => /秒/.test(l) && l.startsWith("✓")))); // 走流程的不量按鈕
   if (kind === "reach" && !rows.length && !noRows) out.push("✗ 一次都沒有量到");
   const less = want - txt.length + txt.filter(t => t.includes("分鐘還沒量完")).length;
   return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows };

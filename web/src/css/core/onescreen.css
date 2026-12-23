@@ -10,6 +10,8 @@
 /* 主區、側欄用剩下的高度；太多的時候在自己裡面捲，整頁不捲 */
 .onescreen-room > .onescreen-main { flex: 1 1 auto; min-height: 0; }
 .onescreen-room > .onescreen-main > * { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* 手機、平板直拿（12-24）：寫 auto，每塊先捲自己，捲完或沒東西捲時換外面捲。寫 contain 的話，手指放在沒東西捲的那塊往上推，整頁不動 */
+@media (max-width: 899px) { .onescreen-room > .onescreen-main > * { overscroll-behavior: auto; } }
 .onescreen-room > .onescreen-drawer { flex: none; }
 
 /* ---------- 字色、字級（11-13，docs/規則/介面配色.md；翊文：「各種顏色、字體等等的有沒有平衡也要看看」） ----------

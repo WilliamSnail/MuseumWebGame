@@ -7,10 +7,10 @@ const cas = l => l.filter(x => x.startsWith("casino")).length; // 賭場的樣�
 assert.deepStrictEqual(got(plan("reach")), R.SCREENS.map(R.keyOf).sort(), "點擊檢查的每種樣子都有分到，而且只分到一次");
 { const p = plan("reach").map(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")); assert.ok(Math.max(...p.map(l => l.length)) <= 12 && Math.max(...p.map(cas)) <= 4, "賭場一個畫面有十七種樣子：要拆到好幾台，不然那台每次都超過時間（12-24）"); assert.ok(plan("reach").every(j => j.cmd.includes("--exact")), "只跑分到的那一種，不要連同一個畫面的其他樣子一起跑"); }
 assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id === "lobby").map(R.keyOf).sort(), "指名畫面＝它的每種樣子都量"); assert.throws(() => plan("reach", "沒有這個"), /沒有這個畫面/);
-const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => !["大標誌", "畫面交換"].includes(x.name)); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
+const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => !["大標誌", "畫面交換", "拚經濟電腦", "拚經濟手機"].includes(x.name)); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
 assert.deepStrictEqual(got(noMark(plan("ui"))), ids(U.SCREENS.filter(s => !s.needLogin)), "版面檢查也是");
 assert.deepStrictEqual(plan("ui", "畫面交換").map(x => x.cmd[0]), ["tools/check/swap_check.cjs"]); assert.ok(plan("ui").some(x => x.name === "畫面交換"));
-assert.deepStrictEqual([mark(plan("ui")), plan("ui").length <= 12, mark(plan("ui", "lobby")), plan("ui", "大標誌").length, mark(plan("ui", "大標誌")), mark(plan("reach"))], [1, true, 0, 1, 1, 0], "大標誌：全部跑的時候帶到，指名才單獨跑");
+assert.deepStrictEqual([mark(plan("ui")), plan("ui").length <= 14, mark(plan("ui", "lobby")), plan("ui", "大標誌").length, mark(plan("ui", "大標誌")), mark(plan("reach"))], [1, true, 0, 1, 1, 0], "大標誌：全部跑的時候帶到，指名才單獨跑");
 assert.ok(plan("mid").length <= limit, `一起跑的走法超過 ${limit} 台：併進別組，或放進 ASKED（指名才跑）`); assert.strictEqual(plan("mid", "帽子甲").length, 1, "指名的走法叫得到");
 assert.ok(plan("reach").length <= limit, "不要把 GitHub 的位子佔滿，別人的檢查會排隊");
 assert.strictEqual(plan("reach", "lobby,signin", "p375").length, 2, "只看幾種樣子就只開幾台"); assert.deepStrictEqual(plan("bank", "一直更新").map(j => j.name), ["一直更新"], "銀行可以只重跑一份"); assert.throws(() => plan("bank", "沒有這份"), /沒有這一份/); assert.ok(plan("reach", "lobby", "p375")[0].cmd.join(" ").includes("--sizes p375"));
@@ -26,6 +26,13 @@ assert.throws(() => plan("別的"), /其中一個/);
   w("0.json", JSON.stringify([{ id: "lobby", size: "p375", hit: ["甲 ← 乙"], lost: [], n: 3 }])); assert.strictEqual(sum("reach", d, 1).ok, false, "有點不到的要算沒過");
   w("0.json", "[]"); assert.strictEqual(sum("reach", d, 1).ok, false, "一次都沒量到不能算過");
   w("a.txt", "# 1｜結束碼 1｜9 秒\n✗ 壞了"); const r = sum("ui", d, 1); assert.ok(!r.ok && r.lines.join("\n").includes("✗ 壞了")); w("a.txt", "# 1｜結束碼 0｜9 秒\n⚠ 幾乎沒有字：a"); assert.ok(sum("ui", d, 1).lines.join("\n").includes("⚠ 幾乎沒有字"), "警告也要看得到"); fs.rmSync(d, { recursive: true, force: true }); }
+{ // 撥時鐘（12-24）：會改整台電腦的時間，只能在 GitHub 的機器跑；指名才跑；它不量按鈕，不能說成「沒有量到」
+  const W = require("../../tools/check/clock_walk.cjs"), at = W.TIMES.map(t => t.at);
+  assert.ok(W.canSet({ GITHUB_ACTIONS: "true" }) === (process.platform === "win32") && !W.canSet({}), "自己的電腦上要拒絕"); assert.ok(at.every(t => /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(t)) && String(at) === String([...at].sort()), "時間只能往後撥，不然登入會過期");
+  assert.ok(W.BAD.test("還有 undefined 天") && W.BAD.test("NaN 萬") && !W.BAD.test("今天的心情 Nano"));
+  assert.strictEqual(plan("mid", "撥時鐘年底,撥時鐘年初").length, 2, "分兩台機器"); assert.ok(!plan("mid").some(j => j.name.includes("撥時鐘")), "全部一起跑的時候不帶它");
+  const d = require("../tmp_dir.cjs").tmpDir("cloudclk_"); fs.writeFileSync(path.join(d, "撥時鐘年底.txt"), "# 撥時鐘年底｜結束碼 0｜900 秒\n✓ 撥時鐘：4 個時間、12 個房間都走過，沒有問題（850 秒）"); fs.writeFileSync(path.join(d, "0_lobby.text"), "大廳");
+  const r = sum("mid", d, 1); assert.ok(r.ok && r.lines.join("").includes("✓ 撥時鐘"), r.lines.join("\n")); fs.rmSync(d, { recursive: true, force: true }); }
 { const y = fs.readFileSync(path.join(__dirname, "../../.github/workflows/browser-check.yml"), "utf8"); assert.ok(!/secrets\./.test(y) && /contents: read/.test(y), "這條流程不用金鑰"); assert.ok(!/run:.*\$\{\{\s*(inputs|matrix)/.test(y), "輸入不直接放進指令，走環境變數"); }
 { const j = R.judgeRows([{ id: "crate", size: "p360", n: 3, boom: ["TypeError: x is undefined（crate_ui.js:118）"] }], {}); assert.ok(j.fresh.length === 1 && /程式出錯/.test(j.fresh[0].key), "頁面程式出錯要算沒過（12-24：整張卡片畫壞了，按鈕還按得到，檢查說沒問題）"); }
 { const s = R.slow([{ id: "casino", ms: 9000 }, { id: "casino", ms: 8000 }, { id: "lobby", ms: 2000 }]); assert.ok(/casino 17 秒、lobby 2 秒/.test(s), s); assert.strictEqual(R.slow([{ id: "a" }]), "", "舊的資料沒有時間：不印"); }
