@@ -1,4 +1,4 @@
-// 「玩到一半」的畫面清單（給 ui_reach 量按鈕）：要加新狀態，就在 STATES 加一行 { id（網址 # 後面）, q（網址參數）, as（名字）, js（畫好以後先跑的那一段） }。
+// 「玩到一半」的畫面清單（給 ui_reach 量按鈕）：要加新狀態，就在 STATES 加一行 { id（網址 # 後面）, q（網址參數）, as（名字）, js（畫好以後先跑的那一段）, show（照片要捲到哪一塊，可以不寫） }。
 // 不用登入、不用模擬器：靠假伺服器（web/src/core/mock_net.js；?mock&play=1 是 mock/play_mock.js 的 21 點、轉盤、差壹畫、大禮包、餐車，?mock&holdem=… 是德州）。
 // js 裡要按的東西一律用下面的 tap／byText／until：等不到就 throw，不可以默默量到別的畫面。最後用 until 寫一句「真的到了這個狀態」的條件。
 // 會浮在別的東西上面、按掉就好的卡片（邀請卡）：加上 data-only，只量那張卡片裡面。不要自己先捲頁面（連不能捲的框都會被捲走，量到假的）。
@@ -44,9 +44,9 @@ const STATES = [
   { id: "bank:股票", q: "mock", as: "bank:股票+掛單", js: run(TAB("/^掛單/"), ok(`has("button", /^限價買/)`, "掛單的表單")) },
   { id: "bank:基金", q: "mock", as: "bank:基金+申購小視窗", js: run(...FUND, `await byText("button", /^申購 /, "申購 金額");`, MODAL("/確認/", "申購小視窗")) },
   // 基金的單在等除權息資料（12-23，留倉補算）：三個地方都要寫清楚在等什麼
-  { id: "bank:基金", q: "mock&copy=ex", as: "bank:基金+等資料清單", js: run(ok(`has(".bank-fg-row", /2 筆等資料.*1 筆等開盤/) && has(".bank-fg-notes", /等資料/)`, "清單和要注意的寫等資料")) },
-  { id: "bank:基金", q: "mock&copy=ex", as: "bank:基金+等資料櫃台", js: run(`await byText(".bank-fg-row", /阿福/, "阿福的基金");`, ok(`has("*", /等除權息資料（最久 65 分鐘）/) && has("*", /贖回 300,000/)`, "櫃台寫等資料")) },
-  { id: "bank:股票", q: "mock&copy=ex", as: "bank:股票+基金等資料", js: run(`if (!has(".bank-cp-fund")) await byText(".bank-grp-btn", /基金/, "基金那壹組");`, `await byText(".bank-cp-fund", /阿福/, "阿福的基金");`, ok(`has("*", /等除權息資料對過才成交/)`, "持有那塊寫等資料")) },
+  { id: "bank:基金", q: "mock&copy=ex", as: "bank:基金+等資料清單", js: run(`await until(() => has(".bank-fg-notes"), "要注意的"); if (has(".bank-fg-noteflip")) await tap(".bank-fg-noteflip", "手機點開全部");`, ok(`has(".bank-fg-row", /2 筆等資料・2 筆等開盤/) && has(".bank-fg-notes", /等資料/)`, "清單和要注意的寫等資料")), show: ".bank-fg-notes.open, .bank-fg-row:has(.spark)" },
+  { id: "bank:基金", q: "mock&copy=ex", as: "bank:基金+等資料櫃台", js: run(`await byText(".bank-fg-row", /阿福/, "阿福的基金");`, ok(`has("*", /等除權息資料（最久 65 分鐘）/) && has("*", /贖回 300,000/)`, "櫃台寫等資料")), show: ".bank-fg-pend" },
+  { id: "bank:股票", q: "mock&copy=ex", as: "bank:股票+基金等資料", js: run(`if (!has(".bank-row.stock, .bank-grp-btn")) await byText("button", /^行情$/, "手機的行情");`, `if (!has(".bank-cp-fund")) await byText(".bank-grp-btn", /基金/, "基金那壹組");`, `await byText(".bank-cp-fund", /阿福/, "阿福的基金");`, ok(`has("*", /等除權息資料對過才成交/)`, "持有那塊寫等資料")), show: ".bank-fd-pend" },
   // ---------- 大廳：邀請卡 ----------
   { id: "lobby", q: "mock", as: "lobby+邀請卡", js: run(`const u = await import("/src/panels/ui_party.js"); u.inviteCard({ t: "invited", iid: "mock-inv", kind: "board", from: { id: "u-fu", nick: "阿福" }, expires: Date.now() + 90000 });`, ok(`has(".inv-card", /阿福/)`, "邀請卡"), `document.querySelector(".inv-card").setAttribute("data-only", "1");`) },
   // ---------- 地下 ----------
