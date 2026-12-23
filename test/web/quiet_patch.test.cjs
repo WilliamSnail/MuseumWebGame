@@ -38,6 +38,9 @@ const assert = require("assert");
     const lost = (a, b, k, why) => { const p = pend(a, 1), f = at(p, k); focus(f); patch(p, pend(b, 2)); assert(global.document.activeElement === f, why); };
     lost([["申購 100"], ["申購 300"]], [["申購 300"]], 0, "兩筆剩壹筆"); lost([["申購 100", "a"]], [["申購 300", "b"]], 0, "唯壹的那筆換成別筆：有單號就認得出來"); lost([["申購"]], [["贖回"]], 0, "沒單號的，旁邊的字變了"); lost([["申購 100", "a"]], [["申購 100", "b"]], 0, "字都壹樣，單號不同"); lost([["申購 100"], ["申購 100"]], [["申購 100"]], 1, "兩筆長得壹模壹樣");
     { const p = pend([["現價 5", "a"], ["現價 6", "b"]], 1); focus(at(p, 1)); patch(p, pend([["現價 7", "b"]], 2)); assert(at(p, 0) === global.document.activeElement, "有單號的：換了位置、價錢變了，還是認得"); }
+    // 好幾顆同樣字的頁籤：顆數和旁邊的字都沒變才照順序還；旁邊連數字都要壹樣
+    const two = (a, b, d) => seal(shell(el("div", {}, [a, b].filter(Boolean).map(t => el("p", {}, el("b", {}, t), el("button", {}, "經濟"), el("i", {}, String(d))))), "x"), d), pick = (a, b, k, side) => { const p = two(...a, 1), f = at(p, k); focus(f); const n = seal(shell(el("div", {}, b.map(t => el("p", {}, el("b", {}, t), el("button", { class: "新" }, "經濟"), el("i", {}, side)))), "x"), 2); patch(p, n); return global.document.activeElement === f ? "掉了" : at(p, k) === global.document.activeElement ? "還了" : "還錯顆"; };
+    assert.strictEqual(pick(["側欄", "頁內"], ["側欄", "頁內"], 1, "1"), "還了", "兩顆同字、旁邊沒變"); assert.strictEqual(pick(["側欄", "頁內"], ["頁內", "側欄"], 1, "1"), "掉了", "換了順序"); assert.strictEqual(pick(["側欄", "頁內"], ["側欄", "頁內"], 1, "2"), "掉了", "旁邊的數字變了"); assert.strictEqual(pick(["側欄", "側欄"], ["側欄", "側欄"], 1, "1"), "掉了", "旁邊也壹模壹樣");
     global.document = doc; }
   // 外框自己的樣子變了：照名字配，捲動位置不會跑到別塊
   { const mk = (cls, x, d) => seal(shell(el("section", {}, x ? el("div", {}, "通知") : [], shell(el("div", { class: cls }, "清單"), "list"), el("div", { class: "card" }, "卡")), "p"), d), o = mk("a", true, 1); o.childNodes[1].scrollTop = 240; patch(o, mk("b", false, 2)); assert.deepStrictEqual(o.childNodes.map(n => n.scrollTop), [240, 0]); }

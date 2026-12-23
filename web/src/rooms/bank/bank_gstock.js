@@ -43,7 +43,7 @@ function holdTable(list, K) {
   const money = n => h("span", { class: "bank-tab-num " + tone(n) }, (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n)));
   return K.panel("持倉", "", h("div", { class: "bank-book gs gs-mine", role: "table" },
     h("div", { class: "bank-bh", role: "row" }, ["名稱", "股數", "市值", "成本", "損益"].map(t => h("span", { role: "columnheader" }, t))),
-    hs.length ? hs.map(x => h("button", { type: "button", class: "bank-row gs", role: "row", onClick: () => { UI.bankDV = "trade"; UI.bankGs = list.indexOf(x); rerender(); } },
+    hs.length ? hs.map(x => h("button", { type: "button", class: "bank-row gs", role: "row", "data-id": `ghold-${x.id}`, onClick: () => { UI.bankDV = "trade"; UI.bankGs = list.indexOf(x); rerender(); } },
       h("span", null, h("b", null, x.name)), h("span", { class: "bank-tab-num" }, fmt(x.mine)), h("span", { class: "bank-tab-num" }, fmt(x.value)), h("span", { class: "bank-tab-num" }, fmt(x.cost)), money(gain(x))))
       : h("div", { class: "bank-row empty", role: "row" }, h("span", null, "你還沒有持股"), h("span", null, "—"))));
 }
@@ -54,7 +54,7 @@ export function gstockPane(v, K) {
   const wide = isWide(), list = G.list, cur = list[Math.min(UI.bankGs || 0, list.length - 1)];
   actDone("stockLook", "g:" + cur.id); // 每日任務：看股票的走勢（決定 0146；11-24 起壹般股頁 stockPane 也算，翊文）。換壹支看才再算壹次（補做用，12-11）
   const chgEl = x => K.upDown(x.chg / 100, true) || h("span", { class: "bank-tab-num" }, "0%");
-  const rows = list.map((x, i) => h("button", { type: "button", class: "bank-row gs" + (x === cur ? " on" : ""), role: "row", onClick: () => { UI.bankGs = i; rerender(); } },
+  const rows = list.map((x, i) => h("button", { type: "button", class: "bank-row gs" + (x === cur ? " on" : ""), role: "row", "data-id": `gs-${x.id}`, onClick: () => { UI.bankGs = i; rerender(); } },
     h("span", null, h("b", null, x.name), Math.abs(x.econ || 0) >= 0.5 ? h("small", { class: "bank-mk-tr" }, " 拚經濟 " + (x.econ > 0 ? "+" : "−") + Math.abs(x.econ) + "%") : null), h("span", { class: "bank-tab-num" }, fmt(x.price)), h("span", null, chgEl(x)), h("span", { class: "bank-tab-num" }, x.pb != null ? "×" + x.pb : "—"), h("span", { class: "bank-tab-num" + (x.mine ? " held" : "") }, x.mine ? fmt(x.mine) + " 股" : "—")));
   const S0 = v.stocks, S = S0 ? Object.assign({}, S0, { halt: !!G.halt, positions: (S0.positions || []).filter(p => p.market === "grp") }) : null, curL = Object.assign({}, cur, { market: "grp" }); // 槓桿用股票頁籤那套（市場 grp），停盤照集團股的
   const gtabs = [["spot", "現股"]].concat(S && S.lev ? [["lev", "槓桿・放空"]] : [], G.orders ? [["order", "掛單"]] : []), gtab = gtabs.some(t => t[0] === UI.bankGsTrade) ? UI.bankGsTrade : "spot";

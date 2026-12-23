@@ -401,7 +401,7 @@ function stockRows(list, cur, S, FD) { // FD：帶單的清單（bank_copy_stock
     const subs = (k === "us" || k === "tw") && S && Array.isArray(S.cats) && S.cats.length && mine.some(s => s.cat) ? S.cats.concat([{ id: "_", name: "其他" }]).map(c => ({ c, rows: mine.filter(s => (s.cat || "_") === c.id) })).filter(g => g.rows.length) : null;
     const rowFor = (s, i) => {
       const closed = s.session && s.session.state !== "open";
-      rows.push(h("button", { type: "button", class: "bank-row stock" + (s === cur ? " on" : ""), role: "row", "aria-pressed": String(s === cur), onClick: () => { UI.bankStock = i; UI.bankPV = "trade"; UI.bankFund = null; rerender(); } },
+      rows.push(h("button", { type: "button", class: "bank-row stock" + (s === cur ? " on" : ""), role: "row", "data-id": `stock-${s.id}`, "aria-pressed": String(s === cur), onClick: () => { UI.bankStock = i; UI.bankPV = "trade"; UI.bankFund = null; rerender(); } },
         h("span", null, h("b", null, stNm(s)), fresh.has(s.id) ? h("i", { class: "bank-new", title: "價格有變動" }, "新") : null, s.stale ? h("i", { class: "bank-stale-tag" }, "未更新") : null, closed ? h("i", { class: "bank-stale-tag" }, s.session.state === "closed" ? "收盤" : s.session.state === "pre" || s.session.state === "pending" ? "未開" : s.session.state === "halt" ? "停盤" : "休市") : null, s.real ? h("small", { class: "ln real" }, realBit(s)) : s.code ? h("small", { class: "ln real" }, codeBit(s)) : h("small", { class: "ln" }, s.line)),
         h("span", { class: "bank-tab-num" }, priceText(s, fp), twdNote(s) || usdText(s) ? h("small", { class: "bank-usd-sm" }, twdNote(s) || usdText(s)) : null), upDown(s.chg, true), h("span", { class: "bank-tab-num" + (hasShares(s) ? " held" : "") }, hasShares(s) ? sharesText(s) : "—")));
     };
@@ -597,7 +597,7 @@ function holdPanel(v, S, list) {
   const hs = list.filter(hasShares), H = UI.bankHold || (UI.bankHold = { a: "total", b: "unit", c: "value" });
   const tog = (k, a, b, la, lb) => h("button", { type: "button", class: "bank-hh", onClick: () => { H[k] = H[k] === a ? b : a; rerender(); }, "aria-label": `切換：${la}、${lb}` }, h("span", null, H[k] === a ? la : lb), h("i", { "aria-hidden": "true" }, "⇄"));
   const sum = key => hs.reduce((n, x) => n + inTwd(x, key, S), 0), tv = sum("value"), tc = sum("costTotal"), tp = sum("pnl"), td = sum("dayChg");
-  const rows = hs.map(s => h("button", { type: "button", class: "bank-row holdings", role: "row", onClick: () => { UI.bankDV = "trade"; UI.bankLeft = "market"; UI.bankPV = "trade"; UI.bankFund = null; UI.bankStock = list.indexOf(s); rerender(); } },
+  const rows = hs.map(s => h("button", { type: "button", class: "bank-row holdings", role: "row", "data-id": `hold-${s.id}`, onClick: () => { UI.bankDV = "trade"; UI.bankLeft = "market"; UI.bankPV = "trade"; UI.bankFund = null; UI.bankStock = list.indexOf(s); rerender(); } },
     h("span", null, h("b", null, stNm(s)), s.market ? h("i", { class: "bank-mk" }, s.market === "tw" ? "台股" : s.market === "us" ? "美股" : "館內") : null),
     h("span", { class: "bank-tab-num" }, H.c === "value" ? worthText(s) : sharesText(s)),
     h("span", { class: "bank-tab-num" }, H.b === "unit" ? (isUsd(s) ? usd(s.avgCost) : dec2(s.avgCost)) : (isUsd(s) ? usd : fmt)(s.costTotal)),

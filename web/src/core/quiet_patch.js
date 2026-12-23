@@ -26,18 +26,20 @@ export function seal(el, data) {
 
 // 換掉以前記下來、換好再還回去：捲到哪裡、哪些「點開」是開著的（carry，壹塊壹塊配）、鍵盤焦點在哪壹顆（keepFocus）。
 // 焦點認「哪壹顆」，不認第幾個：清單前面多壹項，照位置還會還到別顆，按 Enter 就開錯。分不清楚就不還，寧可焦點掉了：
-//   有 data-id 的照 data-id（「取消」「平倉」這種對某壹筆做事的鈕都要給，寫單號）。沒有的照字；整頁有兩顆同樣字的、或旁邊的字變了，都算分不清楚。
+//   有 data-id 的照 data-id（「取消」「平倉」這種對某壹筆做事的鈕都要給，寫單號）。沒有的照字。旁邊的字變了就算分不清楚。
+//   整頁有好幾顆同樣字的（側欄和頁內都有「經濟」）：顆數沒變、每壹顆旁邊的字連數字都沒變、彼此又不壹樣，才照順序還。
 //   12-23 審查找到：兩筆排隊中的申購，停在 A 的「取消」時 A 成交，焦點跳到 B 的「取消」，再按 Enter 就取消錯單。
 const attr = (n, k) => (n.getAttribute && n.getAttribute(k)) || "";
 const words = t => String(t || "").replace(/[\d.,%▲▼－+−-]+/g, "").trim(); // 價錢會變，數字不算
 const who = n => n.tagName + "|" + (attr(n, "data-id") ? "#" + attr(n, "data-id") : attr(n, "aria-label") || words(n.textContent));
-const near = n => (attr(n, "data-id") || !n.parentNode || n.parentNode.__shell ? "" : [...n.parentNode.childNodes].filter(k => k !== n).map(k => words(k.textContent || k.nodeValue)).join("|")); // 旁邊的字
+const near = (n, f = words) => (attr(n, "data-id") || !n.parentNode || n.parentNode.__shell ? "" : [...n.parentNode.childNodes].filter(k => k !== n).map(k => f(k.textContent || k.nodeValue || "")).join("|")); // 旁邊的字
 const twins = (root, tag, w) => [root, ...root.querySelectorAll("*")].filter(n => n.tagName === tag && who(n) === w);
 // 換之前記下焦點在哪壹顆；回壹個「換好以後還回去」的函式。整頁只做壹次，不看哪塊配哪塊
 function keepFocus(root) {
   const act = typeof document === "undefined" ? null : document.activeElement; if (!act || act === root || !root.contains(act)) return () => {};
-  const w = who(act), by = near(act); if (twins(root, act.tagName, w).length !== 1) return () => {};
-  return () => { if (root.contains(act)) return; const same = twins(root, act.tagName, w); if (same.length === 1 && near(same[0]) === by) same[0].focus({ preventScroll: true }); };
+  const w = who(act), all = () => twins(root, act.tagName, w), was = all(), at = was.indexOf(act), one = was.length === 1, side = l => l.map(n => (one ? near(n) : near(n, String))), by = side(was);
+  if (new Set(by).size !== by.length) return () => {}; // 旁邊的字也壹樣：分不出來
+  return () => { if (root.contains(act)) return; const now = all(); if (now.length === was.length && side(now).every((s, i) => s === by[i])) now[at].focus({ preventScroll: true }); };
 }
 function carry(old, neu) {
   if (old.nodeType !== 1 || neu.nodeType !== 1 || old.tagName !== neu.tagName) return () => {};
