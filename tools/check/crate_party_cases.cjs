@@ -10,6 +10,7 @@
 //   talk     帶一位旅客（--fake-npc 1）：短句別人看得到、旅客回一句；旅客累了那排寫分級；理智低的人說的話，別人看到的不一樣
 //   inv-late 邀的人自己先下去了，被邀的才按接受
 //   inv-day  選好地方、兩個人都準備好，過了換日那個地方今天沒開：說清楚、留在準備的樣子，不會不出聲換成別的場景（12-24）
+//   inv-keep 一個人：打到一半重新整理 → 提示 → 接著走，場面一樣；骰完馬上重新整理，還是同一個結果；再重新整理 → 先上來，照中途離開結算（--users 甲；crate_keep.js，12-24）
 //   inv-lend 甲帶佩佩走過一層 → 乙借得到、帶下去、走完就還、今天不能再借 → 甲看得到誰借了（決定 0224；記在伺服器）
 //   結算（要先在工作副本把 NUM.casino.sea.chance 改 1 才撈得到；不要提交；模擬器 --set 3）
 //   grab 兩人同時走上同壹樣東西／shove 兩人的佩佩同時推同壹隻（直接改模擬器裡的站位，一定走得到）
@@ -161,6 +162,25 @@ CASES["inv-day"] = async (c, H) => {
   for (const [b, u] of [[A, me], [B, you]]) { await db(`parties/${pid}/members/${u.uid}/pick`, "PUT", [await b.run("__crate.team[0]")]); await db(`parties/${pid}/members/${u.uid}/ready`, "PUT", true); } // 帶的佩佩、準備好了：這裡只看換日那句，直接寫
   const r = await me.call("boardStep", { pid, act: "start" }).catch(e => ({ error: e.message })); console.log("　　伺服器回", J(r).slice(0, 160)); await sleep(1500);
   c.line(/日子換了/.test(J(r)), "說得出日子換了"); c.line((await db(`parties/${pid}/phase`, "GET")) === "lobby", "隊伍回到準備的樣子"); c.line(!(await A.run("!!document.querySelector('.crate-scene')")), "沒有被帶去別的場景"); await c.shot(A, "d0換日");
+};
+CASES["inv-keep"] = async c => {
+  const [A] = c.L, H = helpers(Object.assign(c, { ids: ["me"] })), SAVED = "JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('pm4_crate_run')))||'null')", press = t => A.run(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.offsetParent&&x.textContent.trim().startsWith(${J(t)}));if(!b)return false;const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(!e||!(b===e||b.contains(e)))return false;b.click();return true})()`); // 被別的東西蓋住就不算按到
+  const wide = async n => { const set = (w, h, m) => A.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: m ? 2 : 1, mobile: m }), [w, h] = c.size(0); await set(1366, 650, false); await sleep(1800); await c.shot(A, n + "電腦"); await set(w, h, true); await sleep(1800); }; // 開著卡片換大小：卡片要還在
+  // 照玩家的路重新進館：選完職業、關掉公佈欄，看右下角的提示，按下去回到地下
+  const again = async note => {
+    await A.send("Page.navigate", { url: `http://localhost:${c.port}/?user=${encodeURIComponent(A.u)}&crate=1&notice=1` }); await sleep(1500); if (!(await A.until("window.__qa&&__qa.NET&&__qa.NET.loggedIn", 60000))) { c.line(false, note + "：登不進去"); return false; } await sleep(800); await A.run("__qa.enter()");
+    const hint = await A.until("(()=>{document.querySelectorAll('.nb-layer').forEach(l=>l.nbClose&&l.nbClose());return [...document.querySelectorAll('.inv-card')].some(e=>e.offsetParent&&/走到壹半/.test(e.textContent))})()", 40000); c.line(hint, note + "：回到館裡看得到提示"); await c.shot(A, "k1提示" + note);
+    if (!hint || !(await press("回去接著走"))) await A.run("__qa.go('crate')"); const ask = await A.until("!!document.querySelector('.crate-kept')", 40000); c.line(ask, note + "：先問要不要接著走"); await sleep(600); await c.shot(A, "k2問" + note); if (note === "第壹次") { await wide("k2問"); c.line(await A.run("document.querySelectorAll('.crate-kept').length===1"), "換過大小，那張卡還在"); } return ask;
+  };
+  await A.run("(b=>b&&b.click())(document.querySelector('.crate-place.k-base'))"); await sleep(500); // 建議的那場可能是試煉、沒有牠的：固定走常設場景
+  await A.run("document.querySelector('.crate-go').click()"); c.line(await A.until(IN, 40000), "一個人下去了"); await H.fight([A]); await H.pressEnd(A); await sleep(1500); await A.until("!__board.busy", 20000); await sleep(500);
+  const s0 = await H.st(A); await c.shot(A, "k0打到壹半"); c.line(!!(await A.run(SAVED + "?.s")), "存著這壹場"); if (!s0 || s0.over) { console.log("　　還沒重新整理就走完了", s0 && s0.over); return; }
+  if (!(await again("第壹次"))) return; c.line(await press("接著走"), "按得到「接著走」"); c.line(await A.until(IN, 40000), "接回來了"); const s1 = await H.st(A); c.line(J(s0) === J(s1), `場面一樣（第 ${s0.round} 回合）`); await c.shot(A, "k3接回來");
+  // 按結束，牠們一動就馬上重新整理：存的已經是動完的樣子
+  await H.pressEnd(A); await sleep(300); const kept = await A.run(`JSON.stringify(${SAVED}?.s||null)`), k = JSON.parse(kept); c.line(!!k && (k.round > s1.round || !!k.over), "還沒演完就先存了"); if (!k) return;
+  if (!(await again("演到壹半"))) return; if (k.over) { await press("看結果"); c.line(await A.until("!!document.querySelector('.crate-res')", 40000), "走完的：看得到結果"); await c.shot(A, "k4結果"); return; }
+  const id = await A.run(SAVED + ".id"), hurt = k.units.filter(u => u.kind === "pepe" && u.down).length; c.line(await press("先上來"), "按得到「先上來」"); await sleep(2500); await c.shot(A, "k5先上來"); await wide("k5先上來");
+  c.line(await A.run("/你上來了/.test((document.querySelector('.crate-bill')||{}).textContent||'')"), "先上來：看得到掉了什麼"); c.line(await press("知道了"), "按得到「知道了」"); await sleep(4000); await A.run("__qa.go('lobby')"); await sleep(1500); await A.run("__qa.go('crate')"); await sleep(4000); c.line(await A.run("!document.querySelector('.crate-kept,.crate-bill')"), "先上來以後不再問"); c.line(await A.run(`__qa.P().cellar.paid.includes(${J(id)})`), `結算過了（蹲下 ${hurt} 隻）`); c.line((await A.run("Object.keys(__qa.P().injured||{}).length")) >= hurt, "蹲下的要休息");
 };
 CASES["talk"] = async (c, H) => {
   const [A, B] = c.L, X = c.G.BD_TEXT, pid = await A.run("__crate.people.pid"), at = require("../dev/emu/emu_lib.cjs").ports(+(process.argv[process.argv.indexOf("--set") + 1] || 3)).rtdb;
