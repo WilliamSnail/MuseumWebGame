@@ -44,6 +44,7 @@
 @container crate-floor (max-height: 98px) { .crate-tag small { grid-area: 1 / 2; align-self: center; } }
 @container crate-floor (max-width: 420px) { .crate-tag.lock .crate-prize small, .crate-tag .crate-prize:has(> span:nth-of-type(3)) small { display: none; } .crate-tag .crate-prize { right: 72px; } }
 @container crate-floor (max-width: 350px) { .crate-tag .crate-prize small { display: none; } }
+@container crate-floor (max-width: 270px) { .crate-tag.lock > small { display: none; } } /* 最窄：獎勵會蓋到「還沒到」。虛線框就是還沒到，字收起來 */
 @container crate-floor (max-width: 310px) { .crate-tag .crate-prize span u { display: none; } .crate-tag .crate-prize { right: 42px; gap: 8px; padding: 0 9px; } }
 @container crate-floor (max-height: 56px) { .crate-tag.lock .crate-prize { top: 11px; bottom: auto; } .crate-tag.lock .crate-prize small, .crate-tag.lock .crate-prize span u { display: none; } } /* 走過的層越多，沒到的越矮：獎勵也排進同壹列，只剩圖示和數字 */
 @media (min-width: 900px) and (max-height: 690px) { .crate-rules-in { grid-template-columns: repeat(3, auto); justify-content: space-evenly; justify-items: center; gap: 7px 0; } .crate-rules-in > small, .crate-rules-in em { grid-column: 1 / 4; } .crate-rules-in > span { font-size: 0; } .crate-rules-in .crate-ico { width: 40px; height: 40px; } } /* 三種過法收成壹排圖示，名字打開就有。字級略過：字收起來 */
