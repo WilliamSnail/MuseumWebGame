@@ -12,22 +12,26 @@ export const CREW_COLOR = { 紅: "warm", 綠: "swim", 黃: "glow", 黑: "dark" }
 // 每頂帽子做壹件不壹樣的事。要按的招（數字＝壹場幾次）：cap 擋壹下、rally 鼓勁（rallyN 幾點；colors 隊裡幾種顏色就幾點；glad 自己開心再多幾點）、tentacle 大力推（tentacleSan 扣理智）、lamp 腳邊放燈、encore 隊友再做壹件事、seeds 丟瓜子
 //   壹直有的：reroll 檢定重擲幾次、skill 檢定 +、look 看懂多遠幾格、sanCut 理智少掉、stareCut 盯著看少扣、rest 過場後回理智、restAll 壹起下去的每個人都回、squat 撐住、minPower 力氣至少、light 發亮、swim 走水不慢、pinkN 粉紅的推多、soft 說話沒過不扣理智、knock 擋下以後牠彈退
 //   代價：burn 牠動起來的時候扣理智、slow 前兩回合（SLOW_ROUNDS）每回合少走幾格
+//   九頂鴨舌帽（決定 0223；壹隊幾隻戴同壹頂只算壹次）：blurt 沒看懂也能說話（成功率扣這麼多）、sorry 說話沒過牠不生氣，下次說話 +、ask 問牠「真的嗎」牠把下壹招重想（壹場幾次）、auto 回合結束自己推旁邊的牠、bulk 第二樣道具起不花動作
+//     nap 走完休息兩樣都做，沒人受傷多回幾點理智（chest.js）、hp 體力多幾點、early 第 LATE_ROUND 回合以前推少幾點（推得到 0）、later 之後推多幾點、peak 牠站著，壹起下去的每個人理智少掉幾點（跟 sanCut 取大的，不加起來）、quake 牠蹲下的時候每個人扣幾點（壹場壹次，不會熄燈）
 export const CREW_HAT = {
   棒球帽: { cap: 1 }, 皇冠: { reroll: 1 }, 觸手帽: { tentacle: 1, tentacleSan: true }, 巫師帽: { rally: 1, rallyN: 2 }, 毛帽: { rest: 2 }, 紳士帽: { skill: 10 },
   館員帽: { skill: 5, look: 2 }, 燈籠帽: { lamp: 1 }, 黃雨帽: { sanCut: 1, swim: 1 }, 毛耳罩: { rest: 1, stareCut: 1 }, 礦工帽: { light: 1 }, 花環: { pinkN: 1 }, 蝴蝶結: { encore: 1 }, 鐵鍋帽: { cap: 1, knock: 1 }, 摺紙帽: { minPower: 2 },
   傳說的金冠: { rally: 1, rallyN: 2, reroll: 2 }, 火氣頭帶: { tentacle: 2, burn: 2 }, 淚滴耳環: { restAll: 2 }, 瓜子項鍊: { seeds: 1, skill: 5 }, 彩虹圍巾: { rally: 1, colors: 1 }, 三層帽: { cap: 3 }, 枕頭睡帽: { rest: 3 }, 歡笑花環: { rally: 1, rallyN: 2, glad: 1 },
   躺平眼罩: { rest: 2, sanCut: 1, stareCut: 1, slow: 1 }, 縫過的領結: { skill: 8, squat: 1, minPower: 3 }, 黑絨領結: { skill: 12, soft: 1 }, 小枕頭髮夾: { rest: 2, squat: 1 }, 金瓜子項鍊: { rally: 1, rallyN: 3 },
+  不只是帽: { blurt: 10 }, 快去睡覺帽: { nap: 2 }, 深刻反省帽: { sorry: 25 }, 這是真的嗎帽: { ask: 1 }, 大肥魚帽: { hp: 2, slow: 1 }, 關不掉帽: { auto: 1 }, 買越多省越多帽: { bulk: 1 }, 明年壹定帽: { early: 1, later: 2 }, 神山帽: { peak: 1, quake: 2 },
 };
-const HAT_NONE = { cap: 0, knock: 0, rally: 0, rallyN: 0, colors: 0, glad: 0, tentacle: 0, tentacleSan: false, lamp: 0, encore: 0, seeds: 0, reroll: 0, skill: 0, look: 0, sanCut: 0, stareCut: 0, rest: 0, restAll: 0, squat: 0, minPower: 0, light: 0, swim: 0, pinkN: 0, soft: 0, burn: 0, slow: 0 };
+const HAT_NONE = { cap: 0, knock: 0, rally: 0, rallyN: 0, colors: 0, glad: 0, tentacle: 0, tentacleSan: false, lamp: 0, encore: 0, seeds: 0, reroll: 0, skill: 0, look: 0, sanCut: 0, stareCut: 0, rest: 0, restAll: 0, squat: 0, minPower: 0, light: 0, swim: 0, pinkN: 0, soft: 0, burn: 0, slow: 0, blurt: 0, nap: 0, sorry: 0, ask: 0, hp: 0, auto: 0, bulk: 0, early: 0, later: 0, peak: 0, quake: 0 };
 export const SLOW_ROUNDS = 2; // 躺平眼罩：整場都慢，過關率少 7 個百分點，沒人會戴（12-23 試走）
-export const HAT_TRICKS = ["rally", "cap", "tentacle", "lamp", "encore", "seeds", "reroll"]; // 壹場用幾次的；會偷招的怪偷得走
+export const LATE_ROUND = 4; // 明年壹定帽：第幾回合起才做好
+export const HAT_TRICKS = ["rally", "cap", "tentacle", "lamp", "encore", "seeds", "ask", "reroll"]; // 壹場用幾次的；會偷招的怪偷得走
 export const crewHat = hat => Object.assign({}, HAT_NONE, CREW_HAT[hat] || {});
 const crewColor = c => CREW_COLOR[c] || (COLOR_POWER[c] || c === "虹彩" || c === "夜市金" ? "sturdy" : null);
 // 壹隻佩佩 → 隊員的資料（還沒放上地圖）。it ＝ { key, pick, perfect }
 export function crewUnit(it) {
   const p = it.pick || {}, B = NUM.cellarBoard, hat = crewHat(p.帽子), color = crewColor(p.顏色);
   const pw = Math.min(B.powerMax, Math.max(hat.minPower, CREW_POWER[p.稀有度] || 1));
-  const hp = B.hp + (it.perfect ? B.fx.perfect : 0) + (color === "sturdy" ? B.fx.sturdy : 0);
+  const hp = B.hp + (it.perfect ? B.fx.perfect : 0) + (color === "sturdy" ? B.fx.sturdy : 0) + hat.hp;
   return { key: it.key, kind: "pepe", look: p, pw, hp, hpMax: hp, mv: B.walk + (CREW_MOOD[p.心情] === "sway" ? B.fx.sway : 0), mood: p.心情, gift: CREW_MOOD[p.心情] || null, pose: CREW_POSE[p.姿勢] || null, color, pink: p.顏色 === "粉",
     unseen: p.稀有度 === "失敗作", light: (color === "glow" ? 1 : 0) + hat.light, hat, left: Object.assign(Object.fromEntries(HAT_TRICKS.map(k => [k, hat[k]])), { squat: hat.squat + (p.姿勢 === "斯拉夫蹲" ? 1 : 0) }) };
 }
@@ -43,16 +47,17 @@ export const crewCall = (title, nm) => nm || String(title || "").split("佩佩")
 export const crewRole = u => CREW_ROLE[u.gift] || CREW_ROLE.none;
 // 每個選項在地下會什麼：說明只寫這壹份（翊文 12-22：「這些在手作彷也會更新嗎，本來就是自動連動的才對吧?」）。
 //   選隊員、手作坊（systems.js 的 cellarPartFx）、抽屜都讀這裡；數字讀 NUM.cellarBoard.fx 和 crewHat，跟規則算的同壹份，不要在畫面另外寫。
-//   回傳 [{ from 哪壹類, name 名字, say 會什麼（短，壹行放得下）, word 小圖下面寫的詞, n 壹趟幾次（0 ＝壹直有） }]
+//   回傳 [{ from 哪壹類, name 名字, say 會什麼（短，壹行放得下）, word 小圖下面寫的詞, n 壹趟幾次（0 ＝壹直有）, cost 這條是代價（畫面用紅字） }]
 export function crewPartFx(cat, name) {
-  const X = NUM.cellarBoard.fx, out = [], add = (nm, say, word, n = 0) => out.push({ from: cat, name: nm, say, word: word || nm, n });
+  const X = NUM.cellarBoard.fx, out = [], add = (nm, say, word, n = 0) => out.push({ from: cat, name: nm, say, word: word || nm, n }), cost = (nm, say) => out.push({ from: cat, name: nm, say, word: nm, n: 0, cost: true });
   if (cat === "心情") { const g = CREW_MOOD[name], say = { heavy: `推多 ${X.heavy}，撞得動大的`, calm: "牠下壹招變輕", cheer: "隊友再做壹件事", sway: `每回合多走 ${X.sway} 格`, steady: `第壹下少痛 ${X.steady}` }[g]; if (g) add(CREW_ROLE[g].name, say); }
   if (cat === "姿勢") { const l = { sit: [`沒走路少痛 ${X.sit}`, "坐著少痛"], rest: [`過場後理智回 ${NUM.cellarBoard.restSan}`, "回理智"], thumb: [`旁邊推多${X.thumb}少痛${X.thumbGuard}`, "幫旁邊推"], squat: ["撐住不倒", "撐得住", 1], climb: [`爬${X.climb}階，下推加倍`, "爬得高"] }[CREW_POSE[name]]; if (l) add(name, ...l); }
   if (cat === "顏色") { const c = crewColor(name), l = { warm: [`燈邊推多 ${X.warm}`, "燈邊推多"], swim: ["走水不會慢", "走水不慢"], glow: ["自己會發亮", "會發亮"], dark: ["暗處不掉理智", "不怕暗"] }[c]; if (l) add(name, ...l); if (c === "sturdy") add("很壯", `體力多 ${X.sturdy}`); }
   if (cat === "稀有度") { add("力氣", String(CREW_POWER[name] || 1), `力氣 ${CREW_POWER[name] || 1}`); if (name === "失敗作") add("失敗作", "不會先被盯上", "不被注意"); }
   if (cat === "帽子") {
-    const h = crewHat(name); if (h.cap) add("擋壹下", h.knock ? "擋壹次，牠退壹格" : "替隊友擋掉", "", h.cap); if (h.rally) add("全隊鼓勁", h.colors ? "幾種顏色就推多幾" : h.glad ? `推多 ${h.rallyN}，開心 ${h.rallyN + h.glad}` : `兩回合推多 ${h.rallyN}`, "", h.rally); if (h.lamp) add("放燈", "在腳邊放壹盞燈", "", h.lamp); if (h.encore) add("再動壹次", "不花動作，隊友再做", "", h.encore); if (h.seeds) add("丟瓜子", "小的不出手，大的不走", "", h.seeds); if (h.tentacle) add("大力推", h.tentacleSan ? "推兩倍撞退，扣理智" : "推兩倍，撞退", "", h.tentacle); if (h.reroll) add("重擲", "檢定沒過再擲", "", h.reroll);
-    if (h.skill) add("會說話", `檢定 +${h.skill}`); if (h.look) add("看得遠", `看懂再遠 ${h.look} 格`); if (h.sanCut) add("沉得住氣", `理智少掉 ${h.sanCut}`); if (h.stareCut) add("聽不見", `被盯著少扣 ${h.stareCut}`); if (h.rest) add("歇口氣", `過場後理智回 ${h.rest}`, "回理智"); if (h.restAll) add("大家歇", `過場後每人理智回 ${h.restAll}`, "回理智"); if (h.swim) add("防水", "走水不會慢", "走水不慢"); if (h.soft) add("好聲好氣", "沒說動不扣理智"); if (h.burn) add("有點燙", `開打時扣理智 ${h.burn}`); if (h.slow) add("懶得動", `前兩回合少走 ${h.slow} 格`); if (h.squat) add("撐住", "撐住不倒", "撐得住", h.squat); if (h.light) add("頭燈", "自己會發亮", "會發亮"); if (h.pinkN) add("粉紅隊長", `粉紅的推多 ${h.pinkN}`); if (h.minPower) add("有底", `力氣至少 ${h.minPower}`);
+    const h = crewHat(name); if (h.cap) add("擋壹下", h.knock ? "擋壹次，牠退壹格" : "替隊友擋掉", "", h.cap); if (h.rally) add("全隊鼓勁", h.colors ? "幾種顏色就推多幾" : h.glad ? `推多 ${h.rallyN}，開心 ${h.rallyN + h.glad}` : `兩回合推多 ${h.rallyN}`, "", h.rally); if (h.lamp) add("放燈", "在腳邊放壹盞燈", "", h.lamp); if (h.encore) add("再動壹次", "不花動作，隊友再做", "", h.encore); if (h.seeds) add("丟瓜子", "小的不出手，大的不走", "", h.seeds); if (h.tentacle) add("大力推", h.tentacleSan ? "推兩倍撞退，扣理智" : "推兩倍，撞退", "", h.tentacle); if (h.ask) add("真的嗎", "牠重想下壹招", "", h.ask); if (h.reroll) add("重擲", "檢定沒過再擲", "", h.reroll);
+    if (h.skill) add("會說話", `檢定 +${h.skill}`); if (h.look) add("看得遠", `看懂再遠 ${h.look} 格`); if (h.sanCut) add("沉得住氣", `理智少掉 ${h.sanCut}`); if (h.stareCut) add("聽不見", `被盯著少扣 ${h.stareCut}`); if (h.rest) add("歇口氣", `過場後理智回 ${h.rest}`, "回理智"); if (h.restAll) add("大家歇", `過場後每人理智回 ${h.restAll}`, "回理智"); if (h.swim) add("防水", "走水不會慢", "走水不慢"); if (h.soft) add("好聲好氣", "沒說動不扣理智"); if (h.blurt) { add("先開口", "沒看懂也能說話", "敢先開口"); cost("講太快", `沒看懂就說 −${h.blurt}`); } if (h.nap) { add("催你去睡", "休息兩樣都做", "催你去睡"); add("沒事早睡", `沒人受傷多回 ${h.nap}`); } if (h.sorry) add("會反省", `牠不氣，下次 +${h.sorry}`); if (h.hp) add("肚子大", `體力多 ${h.hp}`); if (h.auto) add("關不掉", `每回合自推 ${h.auto}`); if (h.bulk) add("買越多", "第二樣道具不花動作"); if (h.later) { add("明年壹定", `第${LATE_ROUND}回合起推多 ${h.later}`); cost("還沒做好", `前${LATE_ROUND - 1}回合推少 ${h.early}`); } if (h.peak) { add("護著大家", `大家理智少掉 ${h.peak}`); cost("山不能倒", `牠蹲下每人扣 ${h.quake}`); }
+    if (h.burn) cost("有點燙", `開打時扣理智 ${h.burn}`); if (h.slow) cost("懶得動", `前兩回合少走 ${h.slow} 格`); if (h.squat) add("撐住", "撐住不倒", "撐得住", h.squat); if (h.light) add("頭燈", "自己會發亮", "會發亮"); if (h.pinkN) add("粉紅隊長", `粉紅的推多 ${h.pinkN}`); if (h.minPower) add("有底", `力氣至少 ${h.minPower}`);
   }
   return out;
 }
@@ -79,7 +84,7 @@ export function crewFit(u, needs) { const has = k => needs.some(n => n.k === k);
 //   同壹組選好幾個＝其中壹個就算；不同組要都符合。x ＝ { u 隊員, fit 適合這場的原因, last 上次帶過 }
 export const CREW_TAGS = [
   { id: "fit", group: "這壹場", name: "★ 適合這場", on: x => !!x.fit }, { id: "last", group: "這壹場", name: "上次帶過", on: x => !!x.last },
-  { id: "rally", group: "帽子的招", name: "全隊鼓勁", on: x => x.u.left.rally > 0 }, { id: "cap", group: "帽子的招", name: "擋壹下", on: x => x.u.left.cap > 0 }, { id: "big", group: "帽子的招", name: "大力推", on: x => x.u.left.tentacle > 0 }, { id: "lamp", group: "帽子的招", name: "放燈", on: x => x.u.left.lamp > 0 }, { id: "encore", group: "帽子的招", name: "再動壹次", on: x => x.u.left.encore > 0 }, { id: "seeds", group: "帽子的招", name: "丟瓜子", on: x => x.u.left.seeds > 0 }, { id: "reroll", group: "帽子的招", name: "重擲", on: x => x.u.left.reroll > 0 }, { id: "skill", group: "帽子的招", name: "檢定加成", on: x => x.u.hat.skill > 0 },
+  { id: "rally", group: "帽子的招", name: "全隊鼓勁", on: x => x.u.left.rally > 0 }, { id: "cap", group: "帽子的招", name: "擋壹下", on: x => x.u.left.cap > 0 }, { id: "big", group: "帽子的招", name: "大力推", on: x => x.u.left.tentacle > 0 }, { id: "lamp", group: "帽子的招", name: "放燈", on: x => x.u.left.lamp > 0 }, { id: "encore", group: "帽子的招", name: "再動壹次", on: x => x.u.left.encore > 0 }, { id: "seeds", group: "帽子的招", name: "丟瓜子", on: x => x.u.left.seeds > 0 }, { id: "ask", group: "帽子的招", name: "真的嗎", on: x => x.u.left.ask > 0 }, { id: "reroll", group: "帽子的招", name: "重擲", on: x => x.u.left.reroll > 0 }, { id: "skill", group: "帽子的招", name: "檢定加成", on: x => x.u.hat.skill > 0 },
   { id: "dark", group: "本事", name: "不怕暗", on: x => x.u.color === "dark" || x.u.light > 0 }, { id: "swim", group: "本事", name: "走水不慢", on: x => crewSwim(x.u) }, { id: "climb", group: "本事", name: "爬得高", on: x => x.u.pose === "climb" }, { id: "squat", group: "本事", name: "撐得住", on: x => x.u.left.squat > 0 }, { id: "thumb", group: "本事", name: "幫旁邊推", on: x => x.u.pose === "thumb" },
   { id: "p4", group: "力氣", name: "力氣 4", on: x => x.u.pw === 4 }, { id: "p3", group: "力氣", name: "力氣 3", on: x => x.u.pw === 3 }, { id: "p2", group: "力氣", name: "力氣 2", on: x => x.u.pw === 2 }, { id: "p1", group: "力氣", name: "力氣 1", on: x => x.u.pw === 1 },
 ];

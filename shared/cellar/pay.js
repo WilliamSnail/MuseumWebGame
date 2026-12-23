@@ -1,7 +1,7 @@
 // ================================================================
 //  新的地下收藏庫走完一場怎麼算（第五步，翊文 12-22：「從1獎勵和存檔開始，一步步做」）。純函式：只改傳進來的 P
 //    crateSettle(P, sc, r, o)   結算一場。回傳 { ok, dup, win, first, today, insp: [{ why, n }], items, injured, foes, drops, floor, events, sanLoss }
-//      r：{ id 這一場的編號（同一個只算一次）, over, how, settled, san0, san, hurt: [佩佩 key], marks: ["coat=box"], used: [道具], chest 打開的寶箱是哪種, players 幾個真人, npc 有沒有帶旅客 }
+//      r：{ id 這一場的編號（同一個只算一次）, over, how, settled, san0, san, hurt: [佩佩 key], marks: ["coat=box"], used: [道具], chest 打開的寶箱是哪種, players 幾個真人, npc 有沒有帶旅客, nap 快去睡覺帽 }
 //      o：{ day 今天, when: "base"（那層的常設場景）｜"today"（今天的）｜"trial", boost 限時活動 coopBoost }
 //  原則（規劃第四節〈獎勵〉、第八節〈舊的怎麼辦〉）：
 //    第一次走過一層的獎勵、鑰匙、書、結局、守門掉的東西，跟舊的一樣（借 cellarAdvance 算，不另寫一份）
@@ -30,7 +30,7 @@ const pyPart = (c, k, d) => { if (Array.isArray(d) ? !Array.isArray(c[k]) : !pyB
 // 走完的那一場（board.js 的 s）裡，我的那一份：給 crateSettle 的 r。自己先上去的算「離開」。不在這場裡回 null
 export function crateMine(s, who) {
   const p = s && Array.isArray(s.players) ? s.players.find(x => x.id === who) : null; if (!p) return null;
-  return { over: p.away && s.over !== "win" ? "left" : p.away ? "gone" : s.over, how: s.how, way: s.way, settled: !!s.settled && !p.away, san0: p.san0, san: p.san, marks: p.away ? [] : (s.marks || []).slice(), used: (p.used || []).slice(), seen: s.things.filter(t => t.seen || t.held || t.gone).map(t => t.id), chest: (s.things.find(t => t.chest && t.opened) || {}).chest || null, hurt: bdHurtKeys(s).filter(x => x.owner === who).map(x => x.key), players: s.players.filter(x => !x.npc && !x.away).length, npc: s.players.some(x => x.npc) };
+  return { over: p.away && s.over !== "win" ? "left" : p.away ? "gone" : s.over, how: s.how, way: s.way, settled: !!s.settled && !p.away, san0: p.san0, san: p.san, marks: p.away ? [] : (s.marks || []).slice(), used: (p.used || []).slice(), seen: s.things.filter(t => t.seen || t.held || t.gone).map(t => t.id), chest: (s.things.find(t => t.chest && t.opened) || {}).chest || null, hurt: bdHurtKeys(s).filter(x => x.owner === who).map(x => x.key), nap: Math.max(0, ...s.units.filter(u => u.owner === who && !u.gone).map(u => (u.hat && u.hat.nap) || 0)), players: s.players.filter(x => !x.npc && !x.away).length, npc: s.players.some(x => x.npc) };
 }
 // 今天的次數（換日歸零）
 function payDay(c, day) { const p = pyPart(c, "pay", {}); if (p.date !== day) { p.date = day; p.again = 0; p.today = null; p.mate = false; p.chest = false; p.rest = false; } return p; }
@@ -71,7 +71,8 @@ export function crateSettle(P, sc, r, o) {
   // 做過的事：東西變成什麼樣子，隔天的場景看得到；八週後忘掉
   const marks = pyPart(c, "marks", {}); (r.marks || []).forEach(m => { const [k, v] = String(m).split("="); if (k && v) marks[k] = { v, d: day }; }); Object.keys(marks).forEach(k => { if (!pyBox(marks[k]) || daysBetween(marks[k].d, day) > PY_MARK_DAYS) delete marks[k]; });
   const pay = payDay(c, day); if (win) payChest(P, out, r, day); // 寶箱：好的一天算一次，牠安靜了才帶得走
-  if (!win) return out;
+  if (!win) { if (!free && r.over && r.over !== "left" && r.over !== "gone") { const k = pyPart(P, "caps", {}); k.lost = k.lost || day; } return out; } // 第一次沒過：深刻反省帽（shared/social/caps.js）。自己先上去的不算
+  if (r.nap > 0) out.nap = Math.floor(+r.nap);
   const scenes = pyPart(c, "scenes", {}), rec = pyBox(scenes[sc.id]) ? scenes[sc.id] : (scenes[sc.id] = { n: 0, d: day, how: r.how || "" }); out.first = rec.n === 0; rec.n++;
   // 圖鑑：這場安靜下來的每一隻；守門第一次掉東西
   const kinds = [...new Set((sc.put || []).filter(p => p.foe).map(p => p.foe))].filter(id => CELLAR_FOES.some(f => f.id === id)), how = pyPart(c, "how", {}); for (const id of kinds) if (foeLog(P, id, day)) { out.foes.push(id); const d = free ? null : foeDrop(P, id, day); if (d && d.dup && d.insp) out.insp.push({ why: "dup", n: d.insp }); if (d && !d.dup) { out.drops.push(d.id); out.events.push({ type: "foeDrop", id: d.id }, ...(d.events || [])); } }

@@ -1,8 +1,8 @@
 // ================================================================
 //  新的地下：寶箱、燈下休息（翊文 12-23：「兩個都加」）。純函式
 //    chestPut(sc, day, cells)     寶箱擺進常設場景：離樓梯口最遠、不在怪物旁邊。scene.js 的 scWithChest 叫，網頁和伺服器擺得一樣
-//    restOf(P, g, day)            走完那場能不能坐下來：{ san 回多少, heal: [能照顧哪幾隻] }；不能回 null。g ＝ crateSettle 的結果
-//    restSit(P, g, pick, day)     坐下來：pick ＝ "san"｜"heal"。一天一次
+//    restOf(P, g, day)            走完那場能不能坐下來：{ san 回多少, heal: [能照顧哪幾隻], both 兩樣都做 }；不能回 null。g ＝ crateSettle 的結果
+//    restSit(P, g, pick, day)     坐下來：pick ＝ "san"｜"heal"｜"both"。一天一次。both 要隊裡有「快去睡覺帽」（g.nap，沒人受傷的話多回這麼多理智）
 //  規則：
 //    寶箱每層的常設場景都有一個，位置照日期。裡面是什麼照「日期＋場景＋誰」骰（一起下去照隊長）：朋友講了沒用，關掉重進也不會變
 //    好的：牠安靜下來才帶得走，一天只算一次靈感（pay.js）。壞的：扣理智（不會扣到熄燈），還沒開打的話會驚動牠。怪的：先看懂牠（省一次「看懂」）（board.js）
@@ -38,11 +38,11 @@ export function chestPut(sc, day, cells) {
 }
 export function restOf(P, g, day) {
   const p = P && P.cellar && P.cellar.pay; if (!g || !g.ok || g.dup || !g.win || isFree(P) || (p && p.date === day && p.rest)) return null;
-  const san = Math.min(NUM.cellarMap.restSan, g.sanLoss || 0), hurt = g.injured.map(x => x.key).filter(k => P.injured && P.injured[k]);
-  return san || hurt.length ? { san, heal: hurt } : null;
+  const hurt = g.injured.map(x => x.key).filter(k => P.injured && P.injured[k]), san = Math.min(NUM.cellarMap.restSan + (hurt.length ? 0 : g.nap || 0), g.sanLoss || 0);
+  return san || hurt.length ? { san, heal: hurt, both: !!(g.nap && san && hurt.length) } : null;
 }
 export function restSit(P, g, pick, day) {
-  const c = restOf(P, g, day); if (!c || (pick === "heal" ? !c.heal.length : pick !== "san" || !c.san)) return null;
-  P.cellar.pay.rest = true; if (pick === "heal") { c.heal.forEach(k => { delete P.injured[k]; }); g.injured = g.injured.filter(x => !c.heal.includes(x.key)); return { heal: c.heal }; }
-  g.restSan = c.san; return { san: c.san }; // 理智回到地面先扣完再加（看懂檢定照原本扣的算）
+  const c = restOf(P, g, day); if (!c || !(pick === "both" ? c.both : pick === "heal" ? c.heal.length : pick === "san" && c.san)) return null;
+  const out = {}; P.cellar.pay.rest = true; if (pick !== "san") { c.heal.forEach(k => { delete P.injured[k]; }); g.injured = g.injured.filter(x => !c.heal.includes(x.key)); out.heal = c.heal; if (pick === "heal") return out; }
+  g.restSan = out.san = c.san; return out; // 理智回到地面先扣完再加（看懂檢定照原本扣的算）
 }

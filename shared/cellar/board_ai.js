@@ -3,7 +3,7 @@
 //  同壹份腦袋三個地方用：場景試走（tools/content/scene/scene_play.cjs）、多人模擬、旅客自己動（board_party.js）。改好壹次，三邊壹起變。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { bdAct, bdAt, bdCopy, bdDanger, bdDist, bdFoes, bdGet, bdLit, bdReach, bdSan, bdSlots, bdTalkChance, bdThing, bdTile, bdUs } from "./board.js";
+import { bdAct, bdAt, bdBulk, bdCopy, bdDanger, bdDist, bdFoes, bdGet, bdLit, bdReach, bdSan, bdSlots, bdTalkChance, bdThing, bdTile, bdUs } from "./board.js";
 
 // 現在這樣有多好：牠越不安穩越好、自己人不要站在會被打的地方；plan 另外加分
 export function aiScore(s, plan, who) {
@@ -37,13 +37,14 @@ export function aiStep(s, o) {
         for (const to of tos) {
           const a = { k, to };
           if (k === "talk") { const f = bdGet(c, to), w = c.ways.find(x => x.kind === "talk"), ch = w ? bdTalkChance(c, who, f, w.skill) / 100 : 0, t = bdCopy(c); if (!w || !bdAct(t, who, u.id, a).ok) continue; const bad = bdCopy(c); bdSan(bad, who, 2, [], ""); const good = (f.heard || 0) + 1 >= 2 ? 400 : 44; const v = ch * good + (1 - ch) * (-14 - (f.bad || 0) * 16) + aiScore(c, plan, who) + jitter(); if (!best || v > best.v) best = { v, seq: seq.concat([[u.id, a]]) }; continue; }
+          if (k === "ask") { let v = 0, n = 0; for (let i = 1; i <= 4; i++) { const d = bdCopy(c); d.rng = (d.rng + i * 7919) | 0; if (!bdAct(d, who, u.id, a).ok) break; v += aiScore(d, plan, who); n++; } if (n === 4 && (!best || v / 4 + jitter() > best.v)) best = { v: v / 4, seq: seq.concat([[u.id, a]]) }; continue; } // 不知道牠會改成什麼：換幾種骰子取平均，不偷看真的那壹種
           const d = bdCopy(c); if (!bdAct(d, who, u.id, a).ok) continue; keep(d, seq.concat([[u.id, a]]), k === "cheer" || k === "encore" ? 7 : k === "rally" ? 5 : k === "seeds" ? 2 : 0);
         }
       }
     }
   }
   const bag = pl ? pl.bag : []; // 道具（決定 0208）：只有你能用。水桶只丟在怪物腳下，小夜燈只放在暗處的隊友腳下
-  if (me && bag.length && !me.down && !(s.mode === "turn" && me.acted)) for (const p of [null].concat(s.mode === "turn" && me.moved ? [] : bdReach(s, me))) {
+  if (me && bag.length && !me.down && !(s.mode === "turn" && me.acted && !bdBulk(s, who))) for (const p of [null].concat(s.mode === "turn" && me.moved ? [] : bdReach(s, me))) {
     let c = s; const seq = []; if (p) { c = bdCopy(s); const a = { k: "walk", x: p.x, y: p.y }; if (!bdAct(c, who, me.id, a).ok) continue; seq.push([me.id, a]); } if (c.over) continue;
     for (const item of bag) {
       const at = item === "bucket" ? bdFoes(c).map(f => ({ x: f.x, y: f.y })) : item === "nightlight" ? bdUs(c).filter(v => !bdLit(c, v.x, v.y)).map(v => ({ x: v.x, y: v.y })) : item === "crib" ? [{}] : bdUs(c).map(v => ({ to: v.id }));

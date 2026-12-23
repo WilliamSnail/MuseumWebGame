@@ -23,7 +23,7 @@ function worker() {
   // 直接改 crewOf 存起來的那一份，play() 拿到的就是改過的
   const dress = (stage, i, mod) => {
     const c = P.crewOf(G, stage, i);
-    c.crew.forEach((u, k) => { const n = G.crewUnit({ key: u.key, pick: Object.assign({}, u.look, mod.look, { 姿勢: "站著", 帽子: mod.hat && k === mod.at ? mod.hat : "沒有" }) }); ["hat", "left", "mv", "pw", "light"].concat(mod.look ? ["color", "pink", "mood", "gift", "hp", "hpMax"] : []).forEach(x => { u[x] = n[x]; }); u.pose = mod.pose && [].concat(mod.at).includes(k) ? mod.pose : null; });
+    c.crew.forEach((u, k) => { const n = G.crewUnit({ key: u.key, pick: Object.assign({}, u.look, mod.look, { 姿勢: "站著", 帽子: mod.hat && k === mod.at ? mod.hat : "沒有" }) }); ["hat", "left", "mv", "pw", "light"].concat(mod.look ? ["color", "pink", "mood", "gift", "hp", "hpMax"] : []).forEach(x => { u[x] = n[x]; }); if (!mod.look && n.hat.hp) { u.hpMax += n.hat.hp; u.hp = u.hpMax; } u.pose = mod.pose && [].concat(mod.at).includes(k) ? mod.pose : null; });
   };
   parentPort.on("message", j => {
     Object.assign(G.NUM.cellarBoard, JSON.parse(N0), j.num || {});

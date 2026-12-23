@@ -78,6 +78,11 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "cheer") { on.snd && on.snd("cheer"); later.push(lunge(e.id, 0, -1, 0.12, 0.3)); await sheet("brave", posOf(e.to)); pop(e.to, "再來壹次", "good"); }
       else if (e.t === "trick" && e.k === "lamp") await useItem({ item: "nightlight", id: e.id, x: e.x, y: e.y });
       else if (e.t === "trick" && e.k === "seeds") { on.snd && on.snd("give"); const [dx, dz] = dir(e.id, e.to); await lunge(e.id, dx, dz, 0.3, 0.26); pop(e.to, "停下來吃瓜子", "good"); await sheet("calm", posOf(e.to)); }
+      else if (e.t === "trick" && e.k === "ask") { on.snd && on.snd("flip"); pop(e.id, "真的嗎？", "gold"); await HOLD(260); pop(e.to, "……", "foe"); await sheet("see", posOf(e.to), 0.9); }
+      else if (e.t === "trick" && e.k === "auto") { on.snd && on.snd("push"); const [dx, dz] = dir(e.id, e.to); pop(e.id, "自己動了", "gold"); later.push(lunge(e.id, dx, dz, 0.3, 0.24)); await HOLD(140); }
+      else if (e.t === "trick" && e.k === "sorry") { pop(e.id, "對不起，我會改進", "good"); await HOLD(420); }
+      else if (e.t === "trick" && e.k === "notyet") { pop(e.id, "明年壹定", "us"); await HOLD(300); }
+      else if (e.t === "trick" && e.k === "quake") { on.banner && on.banner("山蹲下來了", "bad"); view.shake(0.14, 0.5); await HOLD(420); }
       else if (e.t === "trick") { on.snd && on.snd(e.k === "cap" ? "block" : "cheer"); if (e.k === "rally") { on.banner && on.banner(`全隊鼓勁：這回合推多 ${e.n}`, "good"); await sheet("brave", posOf(e.id), 1.3); } else { pop(e.to || e.id, "擋著了", "good"); await sheet("guard", posOf(e.to || e.id)); } }
       else if (e.t === "san") { on.snd && on.snd("san"); on.san && on.san(e); const y = s.units.find(u => u.kind === "you" && u.owner === e.who); if (y) { later.push(sheet("san", posOf(y.id))); pop(y.id, (e.why === "burn" ? "頭帶好燙，" : "") + "理智 −" + e.n, "san"); } later.push(st.run(0.5, (x, t) => view.dimTo(1 - 0.45 * hop(t)), linear).then(() => { view.dimTo(1); view.light(); })); await HOLD(260); }
       else if (e.t === "hit") { on.snd && on.snd("swing"); const l = e.cells.filter(p => bdTile(s, p[0], p[1]) !== "#"), c = l.map(p => view.spot(p[0], p[1])); from = posOf(e.id); const off = view.strike ? await view.strike(l, e.k !== "stare") : null; await hits.play(e, c.length ? c : [from]); if (off) later.push(off()); await HOLD(40); }
