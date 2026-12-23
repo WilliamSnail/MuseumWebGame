@@ -45,6 +45,7 @@ const INFINITE_ALLOW = {
   "origin.css": { names: ["idleStir"], why: "續集快出現時蓋著的書會抖，等的時候才有（以前寫在 theme_skin.css）" },
   "theme_skin.css": { names: ["tipsy", "hueSpin", "wiggle", "twinkle", "dkBlink"], why: "收藏品和佩佩的小動作（醉、彩虹、搖、閃星、眼睛眨）" },
   "ui.css": { names: ["wobble", "breathe", "blink", "spin", "shakehand"], why: "低理智的晃動、佩佩呼吸眨眼、轉盤、手抖（bout）" },
+  "workshop.css": { names: ["shakehand"], why: "手作坊的選項卡：發作（bout）時手抖，好了就停" },
 };
 // 5. 改名對照：舊名 → 新名。新名要在 table（CAS_MENU 的品項名／TASK_GIVERS 的名字）裡找得到。改名時加壹行。
 const RENAMES = [

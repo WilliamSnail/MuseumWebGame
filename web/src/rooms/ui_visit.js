@@ -25,7 +25,7 @@ import { ADDONS, FRIEND_ACTIONS, P, PANELS, collectionItems, gearArt, go, holdIt
 import { overlay } from "../panels/ui_board.js";
 import { RANK, ago, reloadSave } from "../panels/ui_login.js";
 import { roomHead } from "../core/ui_room.js";
-import { cellarFxBox } from "./ui_rooms_main.js";
+import { cellarFxBox } from "./workshop/workshop_parts.js";
 import { gearInfo, learnText } from "../../../shared/core/shop.js";
 import { posterWall } from "../panels/ui_themeshow.js";
 import { actDone } from "../panels/ui_story.js";

@@ -756,7 +756,8 @@ export function go(name, params = {}, opts = {}) {
   render();
   window.scrollTo(0, 0);
   // 換房間：木地板上兩步（標題、結局、黑房間不算）
-  if (prev && prev !== name && P && !HIDE_CHROME.includes(name) && !HIDE_CHROME.includes(prev)) snd("steps");
+  const bench = n => n === "workshop" || n === "reveal"; // 按「做」、「再做一隻」是同壹個位置，沒有走路
+  if (prev && prev !== name && P && !HIDE_CHROME.includes(name) && !HIDE_CHROME.includes(prev) && !(bench(prev) && bench(name))) snd("steps");
   audioState();
   if (P && opts.action !== false && prev !== name && !HIDE_CHROME.includes(name) && name !== "settings") actionTick();
   if (P) persist();

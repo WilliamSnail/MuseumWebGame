@@ -16,7 +16,10 @@ const SIZES = {
 };
 // 要先按壹下才看得到的（id 後面用 + 接名字；js 是先跑的那壹下）
 const tap = q => `document.querySelector(${JSON.stringify(q)}).click()`;
+const DRAWER = t => `[...document.querySelectorAll('.wb-db')].find(b => b.textContent.includes('${t}')).click()`;
+const ROLLED = "(async () => { document.querySelector('.fx-tray-btn').click(); for (let i = 0; i < 50 && !document.querySelector('.wb-act .wb-make'); i++) await new Promise(r => setTimeout(r, 100)); })()";
 const EXTRA = [
+  { id: "workshop", as: "workshop+帽子", js: DRAWER("帽子") }, { id: "workshop", as: "workshop+地下說明", js: tap(".wb-foot summary") }, { id: "roll", as: "workshop+擲骰", js: ROLLED }, { id: "reveal", as: "workshop+揭曉" }, // 手作坊的抽屜、擲完骰、揭曉
   { id: "gallery:main" }, { id: "gallery:collect" }, { id: "gallery:auction" }, // 畫廊的另外三面牆：常設展、我的收藏、拍賣（網址直接進，不用先按）
   { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
   { id: "crate:board", as: "crate:board+換壹隻", js: "(b => b && b.click())([...document.querySelectorAll('.crate-team button, .crate-hand button, .crate-unit')][1])" },

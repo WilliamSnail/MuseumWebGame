@@ -16,6 +16,7 @@ const STEPS = [
   ["追梗（npm run story:threads）：線索有主、收線要有看懂、看懂拿得到、信仰線要登記；W52 起擋、舊帳只警告（12-11）", ["test/tools/story_threads.test.cjs"]],
   ["同一種手法一週最多一種：抓得到兩種、舊的週不管（12-22）", ["test/tools/story_device.test.cjs"]],
   ["流程說明跟著工具改：說明寫的指令和檔都存在、day:check 的每項檢查說明都有提到、PR 改了流程工具要一起改說明（12-11）、同一段規矩不寫兩份（12-18）", ["test/tools/flow_docs.test.cjs"]],
+  ["介面共用零件的目錄：寫的名字真的在那支檔裡（12-23）", ["test/tools/ui_parts_doc.test.cjs"]],
   ["找工具的指令：大家會問的事前三個找得到、工具檔頭都有寫用途（12-23）", ["test/tools/find_tool.test.cjs"]],
   ["改了樣式要跑過點擊檢查、加了新工具要先找過、修了東西要寫坑記在哪、介面開發問題筆記從 AGENTS.md 找得到（12-23）", ["test/tools/log_proof.test.cjs"]],
   ["流程說明跟工具對得上（tools/check/flow_docs.cjs）", ["tools/check/flow_docs.cjs"]],
