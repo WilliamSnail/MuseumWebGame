@@ -9,12 +9,13 @@ import { UI, btn, h, icon } from "../../core/ui_dom.js";
 import { roomHead } from "../../core/ui_room.js";
 import { collectionStrip, stripStatFilters, stripStatSorts } from "../../core/ui_strip.js";
 
-// ---------- 標題列：右邊壹排頁籤和按鈕。o：{ t 字, s 手機的短字, ic 圖示, on 選中, run } ----------
-export const hallTab = o => h("button", { type: "button", class: "xh-tab" + (o.on ? " on" : ""), "aria-pressed": o.tab ? String(!!o.on) : null, "aria-label": o.t, onClick: o.run },
-  icon(o.ic), h("span", { class: "xh-tw" }, o.t), h("span", { class: "xh-ts", "aria-hidden": "true" }, o.s || o.t));
+// ---------- 標題列：右邊壹排頁籤和按鈕。o：{ t 字, s 手機的短字, ic 圖示, img 畫的圖示, tab 是頁籤（換展覽）, on 選中, run } ----------
+// 頁籤是牌子：沒選的木牌、選好的亮銅牌加壹個往下指的角；別的按鈕是皮牌，不會跟頁籤搞混
+export const hallTab = o => h("button", { type: "button", class: "xh-tab" + (o.tab ? " pick" : "") + (o.on ? " on" : ""), "aria-pressed": o.tab ? String(!!o.on) : null, "aria-label": o.t, onClick: o.run },
+  o.img ? h("img", { src: o.img, alt: "", draggable: "false" }) : icon(o.ic), h("span", { class: "xh-tw" }, o.t), h("span", { class: "xh-ts", "aria-hidden": "true" }, o.s || o.t));
 export const wingTabs = cur => [
-  hallTab({ t: "常設展", ic: "hall", tab: true, on: cur === "main", run: () => go("hall", {}, { action: false }) }),
-  hallTab({ t: "本週特展", ic: "star", tab: true, on: cur === "week", run: () => go("hall", { week: true }, { action: false }) }),
+  hallTab({ t: "常設展", img: "/lobby/nav-hall.webp", tab: true, on: cur === "main", run: () => go("hall", {}, { action: false }) }),
+  hallTab({ t: "本週特展", img: "/lobby/nav-today.webp", tab: true, on: cur === "week", run: () => go("hall", { week: true }, { action: false }) }),
 ];
 export function hallShell(root, title, tabs, cls, ...body) {
   root.classList.add("gal", "xh", ...cls.split(" ").filter(Boolean));
@@ -42,17 +43,18 @@ export function hallPed(i, it, o = {}) {
     h("div", { class: "xh-lamp", "aria-hidden": "true" }),
     it ? h("div", { class: "xh-a", html: it.html }) : h("div", { class: "xh-a", "aria-hidden": "true" }, o.friend ? null : h("span", { class: "xh-plus" }, "＋")),
     h("div", { class: "xh-b" }, o.deco ? h("div", { class: "xh-deco", html: ART.standDeco(o.deco), "aria-hidden": "true" }) : null),
-    it ? h("div", { class: "xh-l", title: it.tip || it.name }, h("b", null, it.title), h("span", null, it.sub)) : h("div", { class: "xh-l" }, h("b", null, "空展台"), o.friend ? null : h("span", null, "拖壹件上來")),
+    it ? h("div", { class: "xh-l", title: it.tip || it.name }, h("b", null, it.title), h("span", null, it.sub)) : h("div", { class: "xh-l" }, h("b", null, "空展台"), o.friend ? null : h("span", null, "點這裡挑")),
     it && o.acts ? h("div", { class: "xh-t" }, o.acts) : null);
 }
 export const hallRow = els => h("div", { class: "xh-row", style: { "--n": String(els.length) } }, els);
 
 // ---------- 收藏櫃：就在展台下面。用公用的收藏列（core/ui_strip.js），頁籤、捲到哪、篩選開著沒，擺完重畫還在 ----------
-// o：{ used(item) 已經擺出來, no(item) 這裡不能放, hint }
-const KEEP = { tab: "pepe", x: 0, more: false };
+// o：{ used(item) 已經擺出來（排最後）, no(item) 這裡不能放, hint, only 只看合某個主題的（ui_strip.js） }
+const KEEP = { tab: "pepe", x: 0, more: false, only: "" };
 const TABS = ["pepe", "failed", "pillow", "repaired"];
 export function shelf(o) {
-  const strip = collectionStrip({ tabs: TABS, start: KEEP.tab, title: "你的收藏", hint: o.hint, drag: true, filters: stripStatFilters(), sorts: stripStatSorts(), filterKey: "hall",
+  if ((o.only ? o.only.label : "") !== KEEP.only) { KEEP.only = o.only ? o.only.label : ""; KEEP.x = 0; } // 換主題：從頭看起
+  const strip = collectionStrip({ tabs: TABS, start: KEEP.tab, title: "你的收藏", hint: o.hint, drag: true, last: it => o.used(it) || !!(o.no && o.no(it)), only: o.only, filters: stripStatFilters(), sorts: stripStatSorts(), filterKey: "hall",
     meta: it => { const used = o.used(it), no = !used && o.no && o.no(it); return h("span", { class: "xh-i-t" + (used ? " used" : no ? " no" : "") }, used ? "展出中" : no ? "不能放" : it.kind === "pillow" ? itemTitle(it) : it.pick.心情); } });
   const box = h("section", { class: "xh-shelf" + (KEEP.more ? " more" : ""), "aria-label": "你的收藏" }, strip,
     h("button", { type: "button", class: "xh-sift", "aria-expanded": String(KEEP.more), onClick: e => { KEEP.more = box.classList.toggle("more"); e.currentTarget.setAttribute("aria-expanded", String(KEEP.more)); } }, "篩選 ", h("i", { "aria-hidden": "true" }, "▾")));
