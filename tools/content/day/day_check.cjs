@@ -19,7 +19,7 @@ const { spawnSync } = require("../../dev/child.cjs");
 const { ticIssues } = require("./tic_check.cjs");
 const { CARRY_FROM, carryOf, carryErrors, prevDay } = require("./carry.cjs");
 const { storyErrors } = require("./brief.cjs");
-const { cellarWeekOf, cellarOf, dayLines, fixedLines, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER } = require("./day_lib.cjs");
+const { writeDay, cellarWeekOf, cellarOf, dayLines, fixedLines, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
 // 一項檢查的結果整理：結束碼、警告行、錯誤行（純函式，測試用）
@@ -233,7 +233,7 @@ function main() {
   results.push(run("趣味節日清單（今日冷知識）", ["test/story/funday.test.cjs"]));
   try { // 今天的檔缺什麼：只提醒
     const { planDay, gatherFor } = require("./day_plan.cjs"), { load } = require("../../../test/load_shared.cjs"), G = load();
-    const date = i >= 0 ? a[i + 1] : G.taipeiDay(Date.now()), p = planDay(gatherFor(date, G)), g = p.dayGaps, W = [];
+    const date = i >= 0 ? a[i + 1] : writeDay(), p = planDay(gatherFor(date, G)), g = p.dayGaps, W = [];
     if (!p.paused && g) {
       if (!g.clue) W.push(`${p.dayFile}：今天還沒有任何 clue（每天至少壹條，書、房間、今日特展）`);
       if (!g.market && !p.market.weekend) W.push(`${p.dayFile}：沒有 market（世界股市新聞 3 則；沒有合適的可以不寫，要在 PR 說明）`);
@@ -248,7 +248,7 @@ function main() {
   } catch (e) { results.push({ name: "今天的檔（提醒）", ok: true, warnings: [`讀不到今天的計畫：${e.message}`], errors: [], note: "" }); }
   try { // 原味（決定 0192）：今天有沒有佩佩的東西、週三館藏日、週日看整週。只提醒，警告會進 day:pr 的 PR 說明
     const { planDay, gatherFor } = require("./day_plan.cjs"), { load } = require("../../../test/load_shared.cjs"), { dayFlavor, flavorRow } = require("../story/flavor.cjs"), G = load();
-    const date = i >= 0 ? a[i + 1] : G.taipeiDay(Date.now()), ctx = gatherFor(date, G), p = planDay(ctx), pack = ctx.weeks[p.week] || {};
+    const date = i >= 0 ? a[i + 1] : writeDay(), ctx = gatherFor(date, G), p = planDay(ctx), pack = ctx.weeks[p.week] || {};
     const X = ctx.ledger && ctx.ledger.extend && ctx.ledger.extend.weeks && ctx.ledger.extend.weeks[p.week];
     const f = dayFlavor({ day: pack.days && pack.days[p.weekday] || null, weekDays: pack.days || {}, weekday: p.weekday, relic: (X && X.relic) || lineRelic(ctx.ledger, p.week) });
     results.push({ name: "原味（決定 0192，提醒）", ok: true, warnings: p.paused ? [] : f.warnings, errors: [], note: p.paused ? "暫停中" : flavorRow("今天", f.today) + "；" + flavorRow("這週到今天", f.week) });
@@ -257,7 +257,7 @@ function main() {
   if (strict) { // 今天「一定要」的項目：缺了就擋
     try {
       const { planDay, gatherFor } = require("./day_plan.cjs"), { load } = require("../../../test/load_shared.cjs"), G = load();
-      const date = i >= 0 ? a[i + 1] : G.taipeiDay(Date.now()), ctx = gatherFor(date, G), p = planDay(ctx), pack = ctx.weeks[p.week];
+      const date = i >= 0 ? a[i + 1] : writeDay(), ctx = gatherFor(date, G), p = planDay(ctx), pack = ctx.weeks[p.week];
       const E = strictIssues({ p, day: pack && pack.days && pack.days[p.weekday] || null, wk: pack && pack.week || null, ledger: ctx.ledger, opts: { allowNoMarket: a.includes("--allow-no-market"), allowNoMeme: a.includes("--allow-no-meme") }, src: readSrc(p.week) });
       results.push({ name: `今天（${date}）一定要有的（--strict）`, ok: !E.length, warnings: [], errors: E, note: p.paused ? "暫停中，不檢查" : E.length ? "" : "每天該有的都有" });
     } catch (e) { results.push({ name: "今天一定要有的（--strict）", ok: false, warnings: [], errors: [`讀不到今天的計畫：${e.message}`], note: "" }); }

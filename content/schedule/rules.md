@@ -438,7 +438,7 @@ npm run world:card -- clear --week 2026-W52 --day 3   # 寫不滿就整個拿掉
 | uneasy（20～39） | `variants.uneasy.action`：`hold`（停在這步，日報寫「最近少來」，一段最多一次）、`skip`（略過這步）、`alt`（換成另一句同層級的事） |
 | edge（≤ 19） | 走另一條結局：檔案加 `branch`（1～3 段，最後一段 `ending: true`）；先有一步預兆再有結局 |
 
-**怎麼判斷**：伺服器每段第 1 週的週一 05:00 結算，週一跑 `npm run san:levels` 看結果；欄位、讀不到時怎麼辦，看 `steps.md` 第五節第 9 點。
+**怎麼判斷**：伺服器每段第 1 週的週一 05:00 結算，週二跑 `npm run san:levels` 看結果（週一排程跑的時候還沒結算）；欄位、讀不到時怎麼辦，看 `steps.md` 第五節第 9 點。
 
 - 只有 `newEdge`（前一次已經不安、這次到崩潰邊緣）才觸發結局。不看單一天，不設人數門檻：單一位玩家也可以把旅客推到 edge。
 - 不看個別玩家，不在任何地方寫是誰造成的、也不寫玩家的名字。
@@ -446,7 +446,7 @@ npm run world:card -- clear --week 2026-W52 --day 3   # 寫不滿就整個拿掉
 **怎麼寫**：
 
 - **variants**：只補這位這週要推的那一步，而且他現在是 tired 以上才補。`text` 90 字內、`news` 36 字內。
-- **branch**（觸發那天，週一）：`"branch": { "id": "英文id", "since": "觸發的日期", "steps": [ { "step": 1, "from": "…", "text": "…", "news": "…", "ties": [] }, { "step": 2, "from": "…", "text": "…", "ending": true } ] }`。`from` 要比 `since` 晚。結局放在那段第 2 週的週日；大揭曉那段不放，延到下一段。
+- **branch**（觸發那天，週二）：`"branch": { "id": "英文id", "since": "觸發的日期", "steps": [ { "step": 1, "from": "…", "text": "…", "news": "…", "ties": [] }, { "step": 2, "from": "…", "text": "…", "ending": true } ] }`。`from` 要比 `since` 晚。結局放在那段第 2 週的週日；大揭曉那段不放，延到下一段。
 - 內容接他前面寫過的 `arc` 和 `story`，只寫痕跡：不來了、話變少、把東西留下。**不寫自傷、受傷、死亡**；不評好壞；不寫「因為玩家…」；不給任何獎勵或捷徑。
 - 恢復：回到 tired 以上連續兩次結算，`hold` 的步驟從原地接上；已經寫了 `branch` 的，結局那一步不能回頭，其他步驟可以。
 - **掛了主線揭露的步驟**（`arc[].beat`）只能換句子，不能 `hold`、`skip`、`branch`；要改就選同一個揭露 `channels` 裡的另一位 NPC。

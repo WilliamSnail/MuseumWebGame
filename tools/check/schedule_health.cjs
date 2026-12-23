@@ -1,4 +1,4 @@
-// 每日排程有沒有跑起來（11-22，Yuga 排程檢視第 5 項）：每天台灣 07:17（排程 05:07 開跑）看一次，今天的 dN.json 還沒在 main 上、也沒有開著的 PR 帶它，就寫進 GitHub issue「自動流程失敗通報」（跟 actions_health 同一則）。
+// 每日排程有沒有跑起來（11-22，Yuga 排程檢視第 5 項）：每天台灣 07:17（排程 03:37 開跑）看一次，今天的 dN.json 還沒在 main 上、也沒有開著的 PR 帶它，就寫進 GitHub issue「自動流程失敗通報」（跟 actions_health 同一則）。
 // 排程完全沒跑起來（雲端沒醒、PR 沒開）以前沒有人會知道。暫停中（content/schedule/settings.json 的 pause、pauseWeeks）不檢查。
 //   node tools/check/schedule_health.cjs            本機看用（要有 gh 才看得到開著的 PR；沒有 gh 就只看 main 上有沒有）
 //   node tools/check/schedule_health.cjs --issue    缺了就開 issue 或在開著的那則下面留言（.github/workflows/schedule-health.yml 用）
@@ -14,7 +14,7 @@ function scheduleCheck({ date, week, weekday, paused, onMain, openPrFiles = [], 
   if (weekday === 1 && !weekJsonOnMain && !openPrFiles.includes(`content/weeks/${week}/week.json`)) return { ok: false, reason: `${date} 是週一，${week} 的 week.json 還沒在 main 上、也沒有開著的 PR（排程沒寫成？）` };
   if (onMain) return { ok: true, reason: `${file} 已經在 main 上` };
   if (openPrFiles.includes(file)) return { ok: true, reason: `${file} 在開著的 PR 裡（還沒合併）` };
-  return { ok: false, reason: `今天（${date}）的 ${file} 還沒在 main 上，也沒有開著的 PR 帶它：每日排程可能沒跑起來（雲端 05:07 排程、claude.ai 的排程設定）` };
+  return { ok: false, reason: `今天（${date}）的 ${file} 還沒在 main 上，也沒有開著的 PR 帶它：每日排程可能沒跑起來（雲端 03:37 排程、claude.ai 的排程設定）` };
 }
 function gather(date, G) {
   const { spawnSync } = require("../dev/child.cjs");

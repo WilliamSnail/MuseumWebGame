@@ -7,7 +7,7 @@
 //   4. W49 起內容裡有 3 位數以上的數字，沒登記在任何設定的字裡（數字要追蹤）。
 // 警告（只印出來）：只出現壹天的設定、收線那週沒有出現、離收線不到兩週卻壹直沒再出現。--report 印整張表。
 const fs = require("fs"), path = require("path");
-const { fixedLines } = require("./day_lib.cjs");
+const { writeDay, fixedLines } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const REG = path.join(ROOT, "content", "story", "registry.json");
 const LEDGER = path.join(ROOT, "content", "story", "帳本.json");
@@ -104,7 +104,7 @@ function checkAll(o = {}) {
 }
 function todayWeek() {
   const { load } = require("../../../test/load_shared.cjs"), G = load();
-  return G.isoWeek(G.taipeiDay(Date.now()));
+  return G.isoWeek(writeDay());
 }
 
 module.exports = { KINDS, STATUS, readDays, checkRegistry, checkAll };
