@@ -7,11 +7,10 @@
 // ================================================================
 import { ROLLED, rarityRank } from "../../../shared/core/logic.js";
 import { drag } from "../fx/fx_drag.js";
-import { UI, btn, h, motionOff } from "./ui_dom.js";
+import { UI, btn, h, stillMotion } from "./ui_dom.js";
 
 export const isFoil = r => rarityRank(r) >= rarityRank("稀有");
 export const foilOf = r => (isFoil(r) ? " foil" : "");
-const still = () => motionOff() || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let lit = null, spot = null, due = 0; // lit：現在亮的那壹張；spot：手指或滑鼠在哪
 const clamp = v => Math.max(0, Math.min(1, v));
@@ -25,7 +24,7 @@ function paint() {
 function point(e) {
   const el = e.target instanceof Element ? e.target.closest(".foil") : null;
   if (el !== lit) dim();
-  if (!el || drag.active || still()) { dim(); return; } // 正在拖著交出去：先關掉
+  if (!el || drag.active || stillMotion()) { dim(); return; } // 正在拖著交出去：先關掉
   lit = el; spot = [e.clientX, e.clientY]; if (!due) due = requestAnimationFrame(paint);
 }
 if (typeof document !== "undefined") {
@@ -65,7 +64,7 @@ function tiltOn(el) {
 export function foilCard(art, pick, tilt) {
   const r = pick[ROLLED]; if (!isFoil(r)) return art;
   const card = h("div", { class: "foil foil-big", dataset: { r } }, h("div", { class: "foil-card" }, h("i", { class: "foil-back", "aria-hidden": "true" }), art, h("i", { class: "foil-light", "aria-hidden": "true" })));
-  if (!tilt || still() || !matchMedia("(pointer: coarse)").matches || typeof DeviceOrientationEvent === "undefined") return card;
+  if (!tilt || stillMotion() || !matchMedia("(pointer: coarse)").matches || typeof DeviceOrientationEvent === "undefined") return card;
   if (!needAsk()) { tiltOn(card); return card; }
   const yes = () => { askBtn.remove(); allowed = true; if (card.isConnected) tiltOn(card); };
   const askBtn = btn("傾斜手機看反光", () => DeviceOrientationEvent.requestPermission().then(a => { if (a === "granted") yes(); else askBtn.remove(); }, () => askBtn.remove()), "small foil-ask", { hidden: true });

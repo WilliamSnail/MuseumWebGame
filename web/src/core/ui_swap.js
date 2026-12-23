@@ -1,0 +1,45 @@
+// ================================================================
+//  畫面交換的動畫（12-24，共用）：瀏覽器內建的 View Transitions。樣式 css/core/swap.css（字首 vt-）。
+//  swap(哪壹種, 要換的事)：先拍下現在的樣子，做「要換的事」，再從舊的變到新的。
+//  zoomIn、zoomOut：牆上的圖放大成整頁、關掉飛回牆上原位。牆上那壹件要寫 data-pic="代號"，裡面的 .frame 就是會飛的那個。
+//  不支援的瀏覽器、減少動態、分頁沒在前面、牆上找不到那壹件：照原本的樣子直接換。「要換的事」壹定會做，只做壹次。
+//  播的時候照樣能按（swap.css 的 pointer-events）；播到壹半又換，上壹段直接跳到底。
+// ================================================================
+import { $, stillMotion } from "./ui_dom.js";
+
+export const canSwap = () => typeof document.startViewTransition === "function" && !document.hidden && !stillMotion();
+
+let now = null, tagged = null;
+const tag = el => { if (tagged) tagged.style.viewTransitionName = ""; tagged = el || null; if (el) el.style.viewTransitionName = "vt-art"; }; // 同名的只能有壹個，不然整段不播
+// 回傳 { changed：換好了, end：播完了 }
+export function swap(kind, change) {
+  if (!canSwap()) { change(); return { changed: Promise.resolve(), end: Promise.resolve() }; }
+  const root = document.documentElement, me = now = {};
+  root.dataset.vt = kind;
+  const t = document.startViewTransition(change);
+  t.ready.catch(() => {}); // 中途被下壹段換掉、視窗在背景：不算錯
+  return { changed: t.updateCallbackDone, end: t.finished.catch(() => {}).then(() => { if (now !== me) return; now = null; tag(null); delete root.dataset.vt; }) };
+}
+
+// 牆上那壹件的框。捲到看不見的地方就不飛
+function onWall(key) {
+  const el = [...document.querySelectorAll("[data-pic]")].find(x => x.dataset.pic === key), f = el && el.querySelector(".frame");
+  if (!f) return null;
+  el.dispatchEvent(new Event("fitnow", { bubbles: true })); // 剛重畫的牆還沒算好大小：請它現在就算（gallery_hang.js）
+  const r = f.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight ? f : null;
+}
+// layer：整頁的框（.focus-layer）；art：裡面的大圖；put：把 layer 放進頁面。等到放好才往下走，回傳的 end 是播完的時候
+export async function zoomIn(key, layer, art, put) {
+  const from = canSwap() ? onWall(key) : null;
+  if (!from) { put(); requestAnimationFrame(() => layer.classList.add("in")); return { end: Promise.resolve() }; }
+  tag(from);
+  const s = swap("zoom", () => { put(); layer.classList.add("in", "flown"); tag(art); });
+  await s.changed;
+  return { end: s.end };
+}
+// change：拿掉 layer、重畫後面的房間
+export function zoomOut(key, art, change) {
+  if (!canSwap() || !onWall(key)) { change(); return; }
+  tag(art);
+  swap("zoom", () => { change(); const s = $("#room > .screen"); if (s) s.classList.remove("enter"); tag(onWall(key)); }); // 畫飛回去，後面的房間就不再滑壹次
+}
