@@ -48,9 +48,10 @@ window.open1=()=>{const b=document.querySelector('.focus-actions .btn');return !
     for (const [n, w, h, ph] of [["電腦", 1366, 650, 0], ["手機", 375, 740, 1]]) {
       await size(w, h, ph); await go("main"); await nav("lobby"); await E(`until(()=>${at("lobby")}&&!document.documentElement.dataset.vt)`); await sleep(900);
       await pic(n + "_房0大廳"); await rate(0.01); if (ph) await nav("gallery"); else await click('.nav-link[data-room="gallery"]');
-      say(await E(`until(()=>${at("gallery")}&&vt().some(a=>/root/.test(a.effect.pseudoElement)))`), n + "：換房間有轉場"); await sleep(400);
-      const names = await E("document.getAnimations().filter(a=>a.effect&&a.effect.target&&a.effect.target.matches&&a.effect.target.matches('#room > .screen')).map(a=>a.animationName).join()"); say(names === "vt-rise", `${n}：「進房間」只留一個（${names}）`);
-      for (const [i, ms] of [[1, 50], [2, 110], [3, 180]]) { await E(`freeze(${ms})`); await sleep(250); await pic(`${n}_房${i}中途${ms}`); }
+      say(await E(`until(()=>${at("gallery")}&&vt().some(a=>/vt-page/.test(a.effect.pseudoElement)))`), n + "：換房間有轉場"); await sleep(400);
+      const names = await E("document.getAnimations().filter(a=>a.effect&&a.effect.target&&a.effect.target.matches&&a.effect.target.matches('#room > .screen')).map(a=>a.animationName).join()"); say(!names, `${n}：「進房間」不再播一次 ${names}`);
+      for (const [i, ms] of [[1, 40], [2, 90], [3, 140]]) { await E(`freeze(${ms})`); await sleep(250); await pic(`${n}_房${i}中途${ms}`); }
+      console.log(`  ${n}：播的時候房間中間按到的是 ` + await E("(()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight/2);return e?e.tagName+'.'+e.className:'沒有'})()"));
       await click(ph ? '.tb-room[data-room="lobby"]' : '.nav-link[data-room="hall"]'); const next = ph ? "lobby" : "hall"; say(await E(`until(()=>${at(next)},4000)`), n + "：還在播就按別間，馬上換過去");
       await rate(1); await E("thaw()"); say(await E("until(()=>!document.documentElement.dataset.vt&&!vt().length&&!document.querySelector('#room > .screen.enter'))"), n + "：換房間收乾淨"); await sleep(500); await pic(n + "_房4到了"); say(!(await errs()), n + "：換房間沒有出錯 " + await errs());
       for (const slow of ph ? [4] : [1]) { await B.send("Emulation.setCPUThrottlingRate", { rate: slow }); const t = await E(`(async()=>{const m=await import('/src/core/ui_core.js'),R=['gallery','origin','hall','lobby'],o={轉場:{},直接:{}},F=()=>new Promise(r=>requestAnimationFrame(r));

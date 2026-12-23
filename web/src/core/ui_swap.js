@@ -22,11 +22,15 @@ export function swap(kind, change) {
   return { changed: t.updateCallbackDone, end: t.finished.catch(() => {}).then(() => { if (now !== me) return; now = null; tag(null); delete root.dataset.vt; }) };
 }
 
-// 走去別的房間：舊的留在底下稍微靠近，新的從上面淡進來，上下兩條選單不動。「進房間」原本的淡入這時候不播（swap.css），兩個只留壹個
+// 走去別的房間：只拍 #room。舊的先快速淡掉，新的才上來；上下兩條選單沒有拍，照樣能按。「進房間」原本的淡入拿掉，兩個只留壹個
 export function walk(change) {
   if (!canSwap()) { change(); return; }
   tag(null);
-  swap("room", change).end.then(() => { const s = $("#room > .screen"); if (s) s.classList.remove("enter"); }); // 收尾時還掛著的話，會接著再淡入壹次
+  const room = $("#room"), at = room.getBoundingClientRect(), css = document.documentElement.style;
+  swap("room", () => {
+    change(); const s = $("#room > .screen"), to = room.getBoundingClientRect(); if (s) s.classList.remove("enter");
+    css.setProperty("--vt-x", at.left - to.left + "px"); css.setProperty("--vt-y", at.top - to.top + "px"); // 舊房間捲到壹半、寬度不壹樣：留在原本的位置淡掉
+  });
 }
 
 // 牆上那壹件的框。捲到看不見的地方就不飛

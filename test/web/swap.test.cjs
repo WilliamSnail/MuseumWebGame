@@ -7,7 +7,7 @@ const assert = require("assert");
   const pic = (key, f) => ({ dataset: { pic: key }, querySelector: () => f, asked: 0, dispatchEvent() { this.asked++; } });
   const screen = el();
   global.innerHeight = 700; global.matchMedia = () => ({ matches: reduce }); global.requestAnimationFrame = f => f();
-  global.document = { hidden: false, addEventListener() {}, body: { classList: cls() }, documentElement: { dataset: {} }, querySelectorAll: () => (wall ? [wall] : []), querySelector: () => screen };
+  global.document = { hidden: false, addEventListener() {}, body: { classList: cls() }, documentElement: { dataset: {}, style: { setProperty() {} } }, querySelectorAll: () => (wall ? [wall] : []), querySelector: () => screen };
   const start = change => { let done; const t = { ready: Promise.reject(new Error("跳過")), finished: new Promise(r => { done = r; }), done: () => done() }; t.updateCallbackDone = Promise.resolve().then(change); runs.push(t); return t; };
   const { swap, walk, zoomIn, zoomOut } = await import("../../web/src/core/ui_swap.js"), html = document.documentElement, tick = () => new Promise(r => setTimeout(r, 0));
   let n = 0; swap("x", () => n++); assert.equal(n, 1, "不支援：馬上換"); assert.equal(html.dataset.vt, undefined);
@@ -26,9 +26,9 @@ const assert = require("assert");
   assert.equal(shut, 1); assert.equal(html.dataset.vt, "zoom"); assert.deepEqual([f, art].map(x => x.style.viewTransitionName), ["vt-art", ""]); assert.ok(!screen.classList.contains("enter"), "後面的房間不再滑壹次");
   runs[1].done(); await tick(); assert.equal(html.dataset.vt, undefined); assert.equal(f.style.viewTransitionName, "", "播完收乾淨");
   wall = null; zoomOut("w:a", art, () => shut++); assert.equal(shut, 2); assert.equal(runs.length, 2);
-  // 換房間：換的事只做壹次、播完把「進房間」的淡入拿掉（不然會再淡入壹次）
-  screen.classList.add("enter"); let rooms = 0; walk(() => rooms++); assert.equal(html.dataset.vt, "room"); await tick(); assert.equal(rooms, 1); assert.ok(screen.classList.contains("enter"));
-  runs[2].done(); await tick(); await tick(); assert.equal(html.dataset.vt, undefined); assert.ok(!screen.classList.contains("enter"));
+  // 換房間：換的事只做壹次、換好就把「進房間」的淡入拿掉（只留壹個動畫）
+  screen.classList.add("enter"); let rooms = 0; walk(() => rooms++); assert.equal(html.dataset.vt, "room"); await tick(); assert.equal(rooms, 1); assert.ok(!screen.classList.contains("enter"));
+  runs[2].done(); await tick(); assert.equal(html.dataset.vt, undefined);
   reduce = true; walk(() => rooms++); assert.equal(rooms, 2, "減少動態：馬上換"); assert.equal(runs.length, 3);
   console.log("swap ok");
 })().catch(e => { console.error(e); process.exit(1); });
