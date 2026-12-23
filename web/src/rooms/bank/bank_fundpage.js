@@ -62,7 +62,7 @@ function notices(items, R, m) {
     for (const p of f.pos) if (!p.closing && lvRoom(p, f.nav) < 0.1) out.push({ bad: true, t: "危險", s: `${name(f.uid)} ${sideName(p.side)} ${p.lev}×，再${p.side === "short" ? "漲" : "跌"} ${(lvRoom(p, f.nav) * 100).toFixed(1)}% 就強制平倉`, key: f.uid, act: "lv" });
     for (const o of f.pend) out.push({ t: "等開盤", s: `${o.k === "open" ? `${sideName(o.side)} ${name(f.uid)} ${fmt(o.margin)}` : `平倉 ${name(f.uid)}`}，${lvWait(o)}`, key: f.uid, act: "lv" });
   }
-  for (const f of holdsOf(R)) for (const p of pendOf(f)) if (p.k !== "red" || !(items.find(x => x.uid === f.uid) || {}).end) out.push({ t: "等開盤", s: `${p.k === "red" ? "贖回" : "申購"} ${name(f.uid)}${p.k === "red" ? "" : ` ${fmt(p.amt)}`}，${p.wait && p.wait.length ? `等${waitText(p.wait)}開盤` : "快成交了"}`, key: f.uid });
+  for (const f of holdsOf(R)) for (const p of pendOf(f)) if (p.k !== "red" || !(items.find(x => x.uid === f.uid) || {}).end) out.push({ t: p.ex ? "等資料" : "等開盤", s: `${p.k === "red" ? "贖回" : "申購"} ${name(f.uid)}${p.k === "red" ? "" : ` ${fmt(p.amt)}`}，${p.ex ? "等除權息資料（最久 65 分鐘）" : p.wait && p.wait.length ? `等${waitText(p.wait)}開盤` : "快成交了"}`, key: f.uid });
   for (const o of m ? m.q : []) { const f = m.funds.find(x => x.id === o.f); if (f) out.push({ t: "等開盤", s: `${o.k === "red" ? "贖回" : "申購"} ${f.name}${o.k === "red" ? "" : ` ${fmt(o.amt)}`}，等${f.mkName}開盤`, key: "mf:" + f.id }); }
   const due = m ? m.due.reduce((a, d) => a + d.amt, 0) : 0;
   if (due) out.push({ t: "入帳", s: `贖回的 ${fmt(due)}，下壹次 05:00 進你的籌碼` });

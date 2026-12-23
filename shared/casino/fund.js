@@ -12,7 +12,7 @@ import { NUM } from "../core/config.js";
 import { CAS_ELDER_DAY, casDaysBetween, casFill, casNum } from "./core.js";
 import { CAS_FUND } from "./copy_text.js";
 import { STOCK_IDS, casStockBuyAmt, casStockFix, casStockIdHalt, stUnits, ST_FRAC } from "../stock/out.js";
-import { casLevKeptMove, casLevMarket } from "../stock/lev.js";
+import { casLevExWait, casLevKeptMove, casLevMarket } from "../stock/lev.js";
 import { casFxHeld } from "../stock/fx_trade.js";
 import { casCopyEquity, casCopyFix, casCopyNav, casCopyRisk, casCopyTouch, casCopyWeek, cyIncoming, cySell, cyStkVal, cySpot, cyYoung } from "./copy.js";
 
@@ -47,7 +47,7 @@ export function casFundFix(w) {
     u.nav = Number.isFinite(+u.nav) && +u.nav > 0 ? +u.nav : 0;
     u.q = (Array.isArray(u.q) ? u.q : []).filter(o => fdBox(o) && (o.k === "sub" || o.k === "red") && fdN(o.no) > 0).map(o => ({
       no: fdN(o.no), k: o.k, amt: o.k === "sub" ? fdN(o.amt) : 0, units: o.k === "red" && +o.units > 0 ? fdR6(+o.units) : 0, t: fdN(o.t),
-      seen: { tw: !!(o.seen && o.seen.tw), us: !!(o.seen && o.seen.us) }, wait: (Array.isArray(o.wait) ? o.wait : []).filter(m => FD_MKS.includes(m)), auto: !!o.auto,
+      seen: { tw: !!(o.seen && o.seen.tw), us: !!(o.seen && o.seen.us) }, wait: (Array.isArray(o.wait) ? o.wait : []).filter(m => FD_MKS.includes(m)), auto: !!o.auto, ...(o.ex ? { ex: true } : {}),
     })).filter(o => (o.k === "sub" ? o.amt > 0 : o.units > 0));
     if (!(u.units > 0) && !u.q.length) delete U[uid];
   }
@@ -186,7 +186,10 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
   }
   const gate = () => { if (!L.gate || L.gate.day !== day) L.gate = { day, cap: Math.floor(casCopyEquity(L, house) * F.gatePct / 100), used: 0 }; return L.gate; };
   const navIn = casCopyNav(L, house); // 申贖前後的淨值：差的部分不算進做高、放空的價（進出費留在基金裡，不然可以靠一直申贖幫做高的人抬價）
+  const exWait = casLevExWait(L.lev, house, t); // 帳戶剛在股價大跳動時平掉留倉單：淨值可能不對，單先不成交
+  for (const o of U.q) if (exWait) o.ex = true; else delete o.ex;
   for (const o of U.q.slice().sort((a, b) => a.t - b.t || a.no - b.no)) {
+    if (exWait) break;
     if (o.wait.length) continue; // 還在等開盤
     const nav = casCopyNav(L, house), eq = casCopyEquity(L, house), R = casFundRates(L, house);
     if (o.k === "sub") {
@@ -227,7 +230,7 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
   if (navIn > 0 && navOut > 0 && Math.abs(navOut / navIn - 1) > 1e-12) L.fa = (L.fa > 0 ? L.fa : 1) * (navOut / navIn);
   // 週結績效費（用單位付）
   const wk = casCopyWeek(day);
-  if (U.units > 0 && U.wk !== wk) {
+  if (U.units > 0 && U.wk !== wk && !exWait) {
     const nav = casCopyNav(L, house), value = Math.floor(U.units * nav), gain = Math.max(0, value - U.hwm), fee = Math.floor(gain * K.feePct / 100), uf = fdR6(fee / nav);
     if (fee > 0) { U.units = fdR6(U.units - uf); L.ext = fdR6(Math.max(0, L.ext - uf)); U.paid += fee; casCopyFix(lw).earn += fee; fdTell(hw, casFill(CAS_FUND.perfPaid, { name, fee: casNum(fee), pct: K.feePct })); fdTell(lw, casFill(CAS_FUND.perfGot, { nick: U.nick || "館友", fee: casNum(fee) })); }
     U.hwm = Math.max(0, value - fee); U.wk = wk;
@@ -250,7 +253,7 @@ export function casFundMigrate(fw, lw, lUid, house, day, t) {
   const F = casCopyFix(fw).f[lUid], L = casCopyFix(lw).lead;
   if (!F || !L || !L.on || !(L.units > 0)) return { ok: false };
   casCopyTouch(fw, house, day, t); casCopyTouch(lw, house, day, t);
-  if (!casFundMigrateReady(F)) { if (!F.mig && !F.end) F.mig = true; return { ok: false, wait: true }; }
+  if (!casFundMigrateReady(F) || casLevExWait(L.lev, house, t)) { if (!F.mig && !F.end) F.mig = true; return { ok: false, wait: true }; }
   const nav = casCopyNav(L, house), V = casCopyEquity(F, house) - F.owe, e0 = casCopyEquity(L, house);
   if (!(nav > 0) || !(V > 0)) return { ok: false };
   L.chips += F.chips; F.chips = 0;
@@ -288,7 +291,7 @@ export function casFundView(w, house, navOf) {
   for (const uid of Object.keys(U)) {
     const u = U[uid], nav = (navOf && navOf(uid)) || u.nav || 0, value = Math.floor(u.units * nav);
     holds.push({ uid, nick: u.nick, name: casFundName(u.nick), short: casFundShort(u.nick), units: u.units, nav: Math.round(nav * 1e6) / 1e4, value, put: u.put, hwm: u.hwm, stop: u.stop, since: u.since, paid: u.paid, ret: u.put > 0 ? Math.round((value / u.put - 1) * 1e4) / 1e4 : 0,
-      pend: u.q.map(o => ({ no: o.no, k: o.k, amt: o.amt, units: o.units, t: o.t, wait: o.wait.slice(), auto: o.auto })) });
+      pend: u.q.map(o => ({ no: o.no, k: o.k, amt: o.amt, units: o.units, t: o.t, wait: o.wait.slice(), auto: o.auto, ex: !!o.ex })) });
   }
   const L = fdBox(w.cp) && fdBox(w.cp.lead) ? w.cp.lead : null;
   let lead = null;

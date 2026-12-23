@@ -42,6 +42,6 @@ export function pendNote(f, cancel) {
   const ps = pendOf(f);
   if (!ps.length) return null;
   return h("div", { class: "bank-fd-pend", role: "status" }, ps.map(p => h("p", null,
-    h("span", null, h("b", null, p.k === "red" ? `贖回 ${fmt(p.units)} 單位` : `申購 ${fmt(p.amt)}`), h("small", null, p.wait && p.wait.length ? `等${waitText(p.wait)}開盤才成交` : "快成交了")),
+    h("span", null, h("b", null, p.k === "red" ? `贖回 ${fmt(p.units)} 單位` : `申購 ${fmt(p.amt)}`), h("small", null, p.ex ? "經理人剛在股價大跳動時平掉留倉單，等除權息資料對過才成交，最久約 65 分鐘；可以先取消" : p.wait && p.wait.length ? `等${waitText(p.wait)}開盤才成交` : "快成交了")),
     cancel ? btn("取消", () => cancel(p), "bank-btn", { "data-id": "申購取消" + p.no }) : null)));
 }
