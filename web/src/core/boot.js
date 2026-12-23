@@ -4,7 +4,7 @@
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { GEN_TEXT } from "../../../shared/core/config.js";
 import { ART } from "./art.js";
-import { FX } from "../fx/fx.js";
+import { FX } from "../fx/fx.js"; import { warmStart } from "../fx/gl_warm.js";
 import { FIT_KEY, GEN2_KEY, IMG_KEY, SAVE_KEY, SAVE_KEY_ADV, asList, ensureDay, gameDayNo, isFree, migrateGen2, migrateSave, pad, renameVal, todayStr, visitorArrive } from "../../../shared/core/logic.js";
 import { visitorEvery } from "../../../shared/core/systems.js";
 import { tabQuiet } from "../../../shared/game/quiet.js";
@@ -112,6 +112,7 @@ export function boot() {
   restLoop(); // 閒置省電：45 秒沒操作，無限循環的動畫先停（11-17 玩家反應手機、電腦會熱）
   netBoot(); // 多人版 M1：看伺服器、上次登入過沒（不等它，布幕先放）
   museumDoor(() => go("title", {}, { action: false }));
+  warmStart(); // 立體的牌桌、骰子先準備好，打開時才不會先看到平面的（12-23）
 }
 // ---------- 開館前的布幕（翊文 11-08：音樂壹開始要自動播放） ----------
 // 瀏覽器不准網頁在玩家點第壹下之前出聲。先試著自動播放：瀏覽器放行，布幕自己拉開、音樂直接響；

@@ -77,6 +77,9 @@
 .blackjack.gl { --card-w: 86px; } .gl .blackjack-felt { padding-bottom: 32px; } .gl .blackjack-shoe { right: 13%; top: 86px; transform: none; }
 .blackjack.gl .blackjack-rail .btn { color: #FFF0C8; text-shadow: 0 2px 2px rgba(0, 0, 0, .65); border-color: transparent; background: none; box-shadow: none; transition: none; }
 .blackjack.gl .blackjack-rail .btn:active:not(:disabled) { transform: translateY(3px); } .blackjack.gl .blackjack-rail .btn:focus-visible { outline: 2px solid #FFF0C8; outline-offset: 2px; }
+/* 立體的還沒好（gl-wait）：先放同色的木頭和桌布，好了淡入。不要先看到平面的桌子再換（翊文 12-23） */
+.blackjack.gl-wait { background: linear-gradient(#5A3018, #3A1C10); } .gl-wait .blackjack-felt { border: 2px solid #7A2C20; background: radial-gradient(ellipse at 50% 30%, #1F7A4C, #0F4A2E 75%); }
+.gl-table.fresh { animation: gl-in .28s ease-out; } @keyframes gl-in { from { opacity: 0; } }
 .gl .blackjack-tray, .gl .blackjack-spot { text-shadow: 0 1px 2px #000, 0 0 5px rgba(0, 0, 0, .8); }
 /* 矮的電腦畫面（1366×650～1152×768；到 830 高，再高才放得下大張的牌） */
 @media (min-width: 761px) and (max-height: 830px) {
