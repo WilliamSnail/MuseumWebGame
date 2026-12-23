@@ -96,6 +96,7 @@ function simFoe(foe, players, runs = 200, rank = 1) {
 module.exports = { G, simFoe };
 
 if (require.main === module) {
+  const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_fight"); // 低優先、跟別的大量計算排隊
   const RUNS = +process.argv[2] || 300;
   const RANK = +process.env.RANK || 1; // RANK=3：怪物的等級（1～3，守門不分）
   const SHOW = process.env.SHOW || "";

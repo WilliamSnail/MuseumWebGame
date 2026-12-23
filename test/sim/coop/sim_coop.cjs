@@ -190,6 +190,7 @@ const sum = (xs, f) => xs.reduce((n, x) => n + f(x), 0);
 
 module.exports = { single, coop, profile, pickKeys, CONFIGS };
 if (require.main === module) {
+  const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_coop"); // 低優先、跟別的大量計算排隊
   const t0 = Date.now();
   console.log(`合作地下收藏庫的模擬：每格 ${RUNS} 趟，開始理智 ${START}，大家都用 smart 的選法`);
   console.log(`門檻放大：門檻 ＋（門檻 − ${G.COOP.dice}）×（隻數 − ${G.COOP.baseTeam}）÷ ${G.COOP.baseTeam} × ${G.COOP.scale} ＋ ${G.COOP.perPlayer} ×（人數 − 1）；理智壓力 ${G.COOP.pressure.map(p => `平均 < ${p.below} → ${p.lv} 級（門檻 +${p.power}、技能 ${p.skill}、失敗多扣 ${p.failSan}）`).join("；")}`);

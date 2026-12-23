@@ -2,6 +2,7 @@
 // 規劃：docs/規劃/賭場/新牌桌遊戲規劃.md 第 1、3 節。不載入 shared/（還沒有程式），純數學＋蒙地卡羅。
 // 看什麼：①每種押法的莊家優勢（精確）②有沒有「全押必賺」的套利（精確證明＋隨機組合驗證）③壹個人壹天的輸贏分布和連輸加倍法
 //        ④全館壹天莊家淨賺賠的分布（會不會把莊家的錢壹天輸光）⑤特別格開佩佩的話壹天會開幾隻。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_pepe_wheel"); // 低優先、跟別的大量計算排隊
 const SEED = Number(process.argv[2]) || 20261121;
 let s = SEED >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 

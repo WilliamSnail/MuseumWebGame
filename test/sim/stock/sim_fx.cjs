@@ -5,6 +5,7 @@
 //   node test/sim/stock/sim_fx.cjs holes           只用真的規則重現漏洞（不用資料；改完規則重跑看「有洞」變「已擋」）
 // 只用價格的百分比變動，跟遊戲價放大幾倍無關。日圓/台幣 ＝ 美元/台幣 ÷ 美元/日圓（同一個時間點）。
 // 「下一次更新的價成交」：看到第 t 分鐘的價下單，用第 t+1 分鐘的價成交；平倉也一樣。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_fx"); // 低優先、跟別的大量計算排隊
 const fs = require("fs"), path = require("path");
 const args = process.argv.slice(2);
 const DIR = args.find(a => !a.startsWith("--") && a !== "holes") || path.join(__dirname, "..", "..", "..", ".claude", "scratch", "fxdata");

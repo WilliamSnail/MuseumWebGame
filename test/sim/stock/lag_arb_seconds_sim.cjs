@@ -4,6 +4,7 @@
 //   套利者看得到即時真實價：遊戲價落後的那壹段 ＝ 訊號，|訊號| ＞ 來回成本 c 就順著方向做，H 秒後平倉（平倉價也是遊戲價）；
 //   同壹檔不重疊（平倉前不再開）；不限筆數、不限冷卻。每筆 200 萬。
 // 輸出：每檔每個來回成本 c 下，每天筆數、每筆淨賺%、壹天賺幾萬；最後是「各成本下，全部 24 檔美股／台股加總壹天賺多少」和損益兩平的成本。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 lag_arb_seconds_sim"); // 低優先、跟別的大量計算排隊
 const { NUM } = require("../../load_shared.cjs").load({ __realMoney: true });
 const DAYS = +process.argv[2] || 60, U = +process.argv[3] || 15, SRC = 2, CACHE = 8, H = U + SRC + CACHE + 5, STEP = 3; // H：等遊戲價追上再平倉
 let seed = 777; const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
