@@ -76,7 +76,8 @@ async function main() {
       }
       for (const r of ROOMS) {
         await clear(B);
-        await B.run(`__qa.go(${JSON.stringify(r)})`); await sleep(r === "casino" || r === "bank" || r === "cellar" ? 7000 : 2500); await clear(B);
+        // 賭場不是畫面、是蓋上去的框：照玩家的路按導覽列（__qa.go 只會換代號，畫面還是大廳）
+        await B.run(r === "casino" ? "document.querySelector('.nav-link[data-room=casino]').click()" : `__qa.go(${JSON.stringify(r)})`); await sleep(r === "casino" || r === "bank" || r === "cellar" ? 7000 : 2500); await clear(B);
         const inside = await B.until(inRoom(r), r === "casino" ? 60000 : 15000); await clear(B);
         if (!inside || !(await B.run(inRoom(r)))) no(`${T.at} ${r}：沒有進去（現在在 ${await B.run("document.body.dataset.screen")}）`);
         await look(`${T.at} ${r}`, `${i}_${r}`);
