@@ -6,10 +6,13 @@
 import { stamp } from "../../core/quiet_patch.js";
 
 const looks = new WeakMap();
+// 有的地方直接把整個面板的按鈕關掉（開禮包的時候），沒有重畫：留著舊的，就要照新做的那份把按鈕開回來，不然壹直按不動（12-23）
+const btns = n => [...(n.matches("button") ? [n] : []), ...n.querySelectorAll("button")];
+function sameOff(old, neu) { const a = btns(old), b = btns(neu); if (a.length === b.length) a.forEach((x, i) => { if (x.disabled !== b[i].disabled) x.disabled = b[i].disabled; }); }
 export function keep(old, neu, data = "") {
   if (!neu) return null;
   const look = neu.outerHTML + stamp(data);
-  if (old && looks.get(old) === look) return old;
+  if (old && looks.get(old) === look) { sameOff(old, neu); return old; }
   looks.set(neu, look); return neu;
 }
 export function swapKids(box, list) {
