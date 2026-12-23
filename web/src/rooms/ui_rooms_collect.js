@@ -307,7 +307,7 @@ SCREENS.codex = (root, params) => {
   const tabN = { pepe: Object.keys(P.pepes).length, failed: Object.keys(P.failed).length, repaired: Object.keys(P.repaired || {}).length, recipes: Object.keys(P.recipes || {}).length, pillow: Object.keys(P.pillows).length, badges: Object.keys(P.badges).length };
   const tabFresh = { recipes: freshUnder(P, "codex", FRESH_KEY.recipe("")), badges: freshUnder(P, "codex", FRESH_KEY.badge("")) }; // 這頁有新東西（11-08）
   const tabs = h("div", { class: "seg big-tabs" }, [["pepe", "佩佩"], ["failed", "失敗作"], ["repaired", "修復品"], ["forbidden", "禁忌・突變"], ["recipes", "配方"], ["pillow", "抱枕"], ["badges", "徽章"]].map(([id, n]) =>
-    h("button", { type: "button", class: "seg-btn" + (id === tab ? " on" : ""), "aria-pressed": String(id === tab), onClick: () => go("codex", { tab: id }, { action: false }) }, icon(TAB_IC[id]), h("span", null, n), tabN[id] ? h("small", { class: "tab-c" }, String(tabN[id])) : null, tabFresh[id] ? freshTag("tab-fresh") : null)));
+    h("button", { type: "button", class: "seg-btn" + (id === tab ? " on" : ""), "aria-pressed": String(id === tab), onClick: () => go("codex", { tab: id }, { action: false }) }, icon(TAB_IC[id]), h("span", null, n.split("・")[0], n.includes("・") ? h("span", { class: "tab-more" }, "・" + n.split("・")[1]) : null), tabN[id] ? h("small", { class: "tab-c" }, String(tabN[id])) : null, tabFresh[id] ? freshTag("tab-fresh") : null)));
   // 壹個畫面看得完（docs/規劃/介面/介面整合規劃.md 第六步）：標題壹行｜頁籤壹排｜主區（圖鑑的格子，太多的時候在自己裡面捲）＋側欄（篩選收起來、點壹格的說明牌）
   root.classList.add("onescreen-room", "codex-onescreen");
   root.append(roomHead("圖鑑室", `收藏 ${num(count)}／${num(CORE_TOTAL)}（${pct}%）　徽章 ${Object.keys(P.badges).length}／${BADGES.length}`), tabs);
