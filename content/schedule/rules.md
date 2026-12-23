@@ -147,7 +147,7 @@
    - 理智代價、`keep`（劇情遺物）：帳本 `script` 或 `cost.understand` 寫了就原樣抄。
    - 收了就把謎的 `status` 改成 `closed`，更新 `foreshadow`。
 5. **玩家不一定拿齊**：錯過的週，書補讀得到，房間和畫補不到。所以 `need` 裡至少放一條書的線索。
-6. **答案不能提早寫出來**：`text` 只在收線那天出現，之前只留線索。`closeBy` 過了還沒 `closed`，`npm test` 會警告。
+6. **答案不能提早寫出來**：`text` 只在收線那天出現，之前只留線索。`closeBy` 過了還沒 `closed`，`npm test` 會警告；過了還沒有看懂，`day:check` 會擋。
 
 **揭露日**（帳本 `revealBeats` 有排到這週才有；放哪天照劇本和 `weeks.<週>.beat`）：
 

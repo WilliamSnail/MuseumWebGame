@@ -84,6 +84,7 @@
 | 館方拍賣從出價到收標走一遍：只收一次、付第二高的價、退錢、拿到畫、收到信、錢的總數不變（只叫模擬器的伺服器，不開瀏覽器） | `node tools/check/auction_walk.cjs --set 7`；雲端：`npm run cloud -- mid --screens 拍賣` |
 | 量某個畫面放著不動時瀏覽器有多忙（重畫幾次、幾毫秒；改前改後比效能） | `node tools/dev/perf_idle.cjs "http://localhost:5287/?x=1#lobby" --size 1920x1080 --secs 10`；加 `--top 15` 列出最吃 CPU 的函式，加 `--js "…"` 先在頁面跑一段（例如停掉動畫比較），加 `--after "…"` 量完印出頁面上的值 |
 | 量立體的牌桌、骰子打開時，平面的會不會先閃一下、時間花在哪 | `node tools/dev/perf_gl.cjs 21點`（或 `骰子`、`自動骰`；`--cold` 是一進館就打開） |
+| **單人 21 點連按「要牌」會不會卡**：最慢的幾格在忙什麼（哪個函式、顯示卡在做什麼）。用假牌局，每次發一樣的牌 | `npm run qa:bj-lag -- --url http://localhost:5520`（`--size 375x740 --slow 4` 像手機、`--cold` 一進遊戲就衝進賭場、`--gpu` 看顯示卡） |
 | 立體材料的花紋和反光存成圖（改花紋、升級 three.js 就重跑） | `node tools/dev/shot/mats_bake.cjs` |
 | **QA：給模擬器裡的玩家放佩佩、放招領單、算餐車期望值**（做回歸測試用，清單在 `docs/操作/測試清單.md`） | `node tools/dev/qa/qa_seed_save.cjs --set 3 --nick 小明 --pepes 14`；`node tools/dev/qa/qa_lost_card.cjs --set 3 --owner <uid> [--n 2]`；`node tools/dev/qa/qa_casino_ev.cjs 400000` |
 | 看某個時間 Discord 會發什麼（不會真的發） | `npm run announce:preview -- "2026-11-10 08:30"` |
@@ -186,7 +187,7 @@
 | `npm run story:arc` | `node tools/content/story/arc_view.cjs`（長線藍圖和漏看節錄，從帳本產生到 .claude/交接/） |
 | `npm run flow:check` | `node tools/check/flow_docs.cjs`（流程說明跟著工具改：content/schedule 三份和 docs/規劃/劇情/README.md 寫的指令、檔都存在；day:check 的每項檢查、每個 day:／story: 指令說明都有提到；CI 加 `--base`：PR 改了 tools/content/day、story 卻沒改說明就擋，真的不用改在日誌寫「流程說明不用改：原因」，12-11） |
 | `node tools/check/routine_guard.cjs --base origin/main` | 每日排程只能動今天：新增當天檔的 PR 改到舊的天、別週、定稿的劇本就擋（CI 和 `day:check -- --strict` 會跑，12-22） |
-| `npm run story:threads` | `node tools/content/story/thread_check.cjs`（追梗：線索有主、謎收線和 registry 的 paid 要有看懂、看懂要的線索玩家那天還拿得到、信仰線放過的要登記；W52 起是錯，以前的只警告，`--all` 列出舊帳，12-11） |
+| `npm run story:threads` | `node tools/content/story/thread_check.cjs`（追梗：線索有主、謎收線和 registry 的 paid 要有看懂、看懂要的線索玩家那天還拿得到、信仰線放過的要登記；W52 起是錯，以前的只警告，`--all` 列出舊帳，12-11；收線週過了還沒寫看懂，加 `--due` 才擋，`day:check` 有加） |
 | `npm run story:events` | `node tools/content/story/event_check.cjs`（劇情大事照日期印出來；週表和大事表不同週、需要的事還沒發生、原句提早寫出來、新的週沒靠上一週的事、館外那條線斷掉或沒接館裡，都會擋；`-- --outside` 只印館外，`-- --text` 印館外全文給讀者看。跟著 canon_check 跑，12-22） |
 | `node tools/content/story/device_check.cjs` | 帳本劇本一週用了兩種以上的老手法就擋（2027-W06 起；npm test 會跑） |
 | `npm run story:board` | `node tools/content/story/story_board.cjs`（線的總表：一條線一行，玩家最後看到哪一句、下一次、收線週；`--strict` 在收線週各處對不上時擋，npm test 用；寫週劇本前先跑，12-11） |
