@@ -29,6 +29,7 @@ async function setupUser(set, nick, extra) {
   if (!has("no-save")) {
     const a = ["--set", String(set), "--nick", nick];
     for (const k of ["pepes", "sanity", "insp", "hall", "seed"]) if (arg(k)) a.push(`--${k}`, arg(k));
+    if (has("extras")) a.push("--extras");
     const r = spawnSync(process.execPath, [path.join(__dirname, "qa_seed_save.cjs"), ...a], { encoding: "utf8" });
     process.stdout.write(r.stdout + r.stderr);
     if (r.status) throw new Error(`存檔放不進去（${nick}）`);
