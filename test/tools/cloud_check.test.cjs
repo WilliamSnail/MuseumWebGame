@@ -8,6 +8,7 @@ assert.ok(plan("reach").length <= limit, "不要把 GitHub 的位子佔滿，別
 assert.strictEqual(plan("reach", "lobby,bank:股票", "p375").length, 2, "只看兩個畫面就只開兩台"); assert.deepStrictEqual(plan("bank", "一直更新").map(j => j.name), ["一直更新"], "銀行可以只重跑一份"); assert.throws(() => plan("bank", "沒有這份"), /沒有這一份/); assert.ok(plan("reach", "lobby", "p375")[0].cmd.join(" ").includes("--sizes p375"));
 assert.deepStrictEqual(deal([1, 2, 3, 4, 5], 2), [[1, 3, 5], [2, 4]]); assert.deepStrictEqual(deal([1], 9), [[1]]);
 for (const bad of ["lobby;rm -rf", "$(x)", "a b", "`x`", "a\nb"]) assert.throws(() => plan("reach", bad), /只能寫名字/, bad);
+assert.ok(plan("reach", "lobby")[0].cmd.includes("--whole") && !plan("reach").some(j => j.cmd.includes("--whole")), "指名畫面才存整張照片");
 assert.throws(() => plan("別的"), /其中一個/);
 { const d = require("../tmp_dir.cjs").tmpDir("cloudchk_"), w = (n, t) => fs.writeFileSync(path.join(d, n), t);
   w("a.txt", "# 1｜結束碼 0｜9 秒\n都過了"); w("0.json", JSON.stringify([{ id: "lobby", size: "p375", hit: [], lost: [], n: 3 }]));
