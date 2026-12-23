@@ -112,7 +112,7 @@ for (const f of FILES) {
   const walk = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? (["node_modules", "shared"].includes(e.name) ? [] : walk(d + "/" + e.name)) : e.name.endsWith(".js") ? [d + "/" + e.name] : []);
   for (const f of walk("functions")) for (const st of acorn.parse(fs.readFileSync(path.join(ROOT, f), "utf8"), { ecmaVersion: "latest", sourceType: "module", locations: true }).body) {
     if (st.type !== "ImportDeclaration" || !st.source.value.startsWith(".")) continue;
-    const target = path.relative(ROOT, path.resolve(ROOT, path.dirname(f), st.source.value)).split(path.sep).join("/").replace("functions/shared/", "shared/");
+    const target = path.relative(ROOT, path.resolve(ROOT, path.dirname(f), st.source.value)).split(path.sep).join("/").split("functions/shared/").join("shared/");
     if (!info[target] || !info[target].exported) continue;
     const have = allExports(target);
     for (const x of st.specifiers) if (x.type === "ImportSpecifier" && !have.has(x.imported.name)) errs.push(`${f}:${st.loc.start.line}：import 了「${x.imported.name}」，可是 ${target} 沒有 export 它`);
