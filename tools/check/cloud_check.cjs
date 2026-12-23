@@ -54,6 +54,7 @@ const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞�
   理智先記著: ["inv-owe", "owe", "--users", "甲"],
   斷線半分鐘: ["offline30", "off30"],
   離開太久: ["gone", "gone"],
+  只剩一個人: ["alone", "alone"],
   隊長補拿: ["latelead", "latelead"],
   隊友補拿: ["latepay", "latepay"],
 };
@@ -64,6 +65,7 @@ const MID = [
   ["理智先記著"],
   ["斷線半分鐘", "離開太久", "換日才出發"],
   ["隊長補拿", "隊友補拿", "自由模式接邀請"],
+  ["只剩一個人"],
 ], SET = "1", PORT = "5301";
 function midPlan(want) {
   const l = MID.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
