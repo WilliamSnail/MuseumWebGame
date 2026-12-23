@@ -20,6 +20,16 @@
   .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-page-save .onescreen-main .bank-sw .bank-sw-chips .bk-chip { height: 30px; min-height: 30px; padding: 0 14px; }
   .screen.onescreen-room.bank-onescreen.bank-onescreen .bank-sw-acts .bank-btn { height: 40px; min-height: 40px; padding-top: 0; padding-bottom: 0; }
 }
+/* 高的視窗：兩張卡長到底，下面不要空壹大塊；格子和鈕跟著變大（12-24） */
+@media (min-width: 761px) and (min-height: 781px) {
+  .screen.onescreen-room.bank-onescreen .bank-cols.bank-sw { flex: 1 1 auto; max-height: 560px; }
+  .bank-sw > .bank-stack > .bank-panel:last-child { flex: 1 1 auto; } /* 借款：右邊兩張卡也長到跟左邊壹樣高 */
+  .bank-sw > .bank-stack > .bank-panel:only-child { gap: 14px; }
+  .bank-sw > .bank-stack > .bank-panel:only-child > .bank-book { flex: 1 1 auto; grid-template-rows: auto; grid-auto-rows: 1fr; }
+  .bank-sw > .bank-stack > .bank-panel:only-child > .bank-sw-acts { margin-top: auto; }
+  .bank-sw .bank-sw-stat { padding-block: 16px; } .bank-sw .bank-sw-stat b { font-size: 2rem; } /* 字級略過：這張卡的主角 */
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sw .bank-sw-acts .btn { height: 52px; min-height: 52px; }
+}
 /* 手機直拿 */
 @media (max-width: 760px) {
   .screen.onescreen-room.bank-onescreen .bank-cols.bank-sw { grid-template-columns: minmax(0, 1fr); gap: 8px; }

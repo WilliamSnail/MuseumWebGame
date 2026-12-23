@@ -8,27 +8,27 @@ import { HAT_LORE, LIMITED_TEXT, NEW_OPTION_TEXT } from "../../../../shared/core
 import { isCapMat, isFree, unlockState } from "../../../../shared/core/logic.js";
 import { cellarPartFx } from "../../../../shared/core/systems.js";
 import { crewPartFx } from "../../../../shared/cellar/crew.js";
-import { capHow } from "../../../../shared/social/caps.js";
-import { stockOf } from "../../../../shared/social/signin.js";
+import { capProgress } from "../../../../shared/social/caps.js";
 import { ART } from "../../core/art.js";
 import { P, frogHTML } from "../../core/ui_core.js";
 import { btn, h, icon } from "../../core/ui_dom.js";
+import { capsContext } from "../../panels/ui_caps.js";
 
 const itemOf = name => LIMITED_ITEMS.find(x => x.cat === "帽子" && x.opt === name);
 export const hatLore = name => { const it = itemOf(name); return (it && (LIMITED_TEXT[it.id] || {}).desc) || NEW_OPTION_TEXT[name] || HAT_LORE[name] || ""; };
 
-// 材料：null＝這頂不用材料。only＝只有壹頂，用掉就沒有了
+// 材料：null＝這頂不用材料。手上最多壹份，用掉要再拿到（決定 0226），規則在 shared/social/caps.js
 export function hatMat(name) {
   if (isFree(P) || !isCapMat(name) || unlockState(P, "帽子", name).state !== "open") return null;
-  const it = itemOf(name), how = capHow(it.id, true);
-  return { left: stockOf(P, name), how, only: it.deed === "date" };
+  return capProgress(P, itemOf(name).id, capsContext());
 }
-export const hatMatShort = m => (!m.left ? "用完了" : m.only ? "只有壹頂" : `剩 ${m.left} 份`);
+export const hatMatShort = m => (m.left ? `剩 ${m.left} 份` : "用完了");
 
 function matRow(m) {
-  const head = !m.left ? (m.only ? "已經戴走了" : "材料用完了") : m.only ? "只有這壹頂" : `材料剩 ${m.left} 份，只夠做${m.left === 1 ? "壹" : " " + m.left + " "}隻`;
-  const sub = m.only ? (m.left ? "做成佩佩就用掉，不會再有。做壞了會拿回來。" : "") : m.left ? `做成佩佩就用掉，做壞了會拿回來。用掉以後，${m.how}，就有下壹份。` : `${m.how}，就有下壹份。`;
-  return h("div", { class: "wb-hm" + (m.left ? "" : " out") }, icon("hat"), h("div", null, h("b", null, head), sub ? h("small", null, sub) : null));
+  const more = m.note || (m.n !== null && m.need > 1 ? `現在 ${m.n}／${m.need}。` : "");
+  return h("div", { class: "wb-hm" + (m.left ? "" : " out") }, icon("hat"), h("div", null,
+    h("b", null, m.left ? `材料剩 ${m.left} 份，只夠做壹隻` : "材料用完了，現在不能做"),
+    h("small", null, m.left ? "做成佩佩就用掉，做壞了會拿回來。" : null, m.ready ? "下壹份也備好了，用掉就補上。" : [m.left ? "用掉以後要再拿到：" : "再拿到：", h("em", null, m.how + "。"), more])));
 }
 
 // o.pick：現在展台上那隻；o.onUnlock：按「解鎖」

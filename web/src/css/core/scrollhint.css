@@ -3,6 +3,9 @@
 .sy-pill { position: fixed; z-index: 9000; transform: translate(-50%, -100%); padding: 1px 9px 2px; border-radius: 999px; background: rgba(28, 16, 8, .78); border: 1px solid #C9A55A; color: #F3E0B0; font-size: .6875rem; font-weight: 700; letter-spacing: .04em; pointer-events: none; opacity: 0; transition: opacity .3s; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); white-space: nowrap; }
 .sy-pill.on { opacity: 1; animation: sy-bob 1.2s ease-in-out 3; }
 @keyframes sy-bob { 0%, 100% { transform: translate(-50%, -100%); } 50% { transform: translate(-50%, calc(-100% + 2px)); } }
+/* 全館的捲軸都是金色細的（12-24）：顏色會往下繼承，寫壹次就好；沒加到 .sy 的框、左右捲的抽屜、整頁的捲軸本來是白色粗的。各處自己寫的照舊優先 */
+html { scrollbar-color: #a58450 #1d130d; }
+:where(*) { scrollbar-width: thin; }
 /* 細滑桿：可以捲的框右邊壹直看得到壹條金色細條（手機也盡量顯示） */
 .sy { scrollbar-width: thin; scrollbar-color: rgba(201, 165, 90, .75) rgba(0, 0, 0, .15); }
 .sy::-webkit-scrollbar { width: 5px; }
