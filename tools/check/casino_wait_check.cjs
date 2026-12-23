@@ -1,13 +1,14 @@
 // 賭場等待的大標誌，載好以後淡出：照圖（等、淡到一半、淡完）、淡到一半真的按籌碼、各種要直接收掉的情況（12-23）。
-// 用法：node tools/check/casino_wait_check.cjs 5495 照片資料夾（自己開 dev server 和壹個無頭瀏覽器，做完關掉）。改了 casino_mark.js 後半段就跑
+// 用法：npm run cloud -- ui --screens 大標誌 --photos 照片資料夾（在 GitHub 上跑，不佔這台）；本機：node tools/check/casino_wait_check.cjs [--url http://localhost:5173] [--out 照片資料夾]
+// 改了 casino_mark.js 後半段就跑
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", ".."), U = require(ROOT + "/tools/check/ui_check.cjs");
-const sleep = ms => new Promise(r => setTimeout(r, ms)), out = process.argv[3]; fs.mkdirSync(out, { recursive: true });
+const sleep = ms => new Promise(r => setTimeout(r, ms)), arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, out = arg("--out", path.join(ROOT, ".claude/大標誌")); fs.mkdirSync(out, { recursive: true });
 let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + t); };
 const HOOK = `(()=>{const st=window.setTimeout;window.__freeze=false;window.setTimeout=(f,ms,...a)=>st(f,window.__freeze&&ms===900?1e7:ms,...a);window.__errs=[];addEventListener('error',e=>__errs.push(e.message));addEventListener('unhandledrejection',e=>__errs.push(String(e.reason)));
 window.__log=[];const tick=()=>{const w=document.querySelector('.cas-wait'),o=document.querySelector('.cas-wait.out');if(w)__log.push([Math.round(performance.now()),o?'out':'in',+(+getComputedStyle(o||w).opacity).toFixed(2),document.querySelectorAll('.cas-wait').length]);if(o&&window.__freeze&&!o.__f){o.__f=1;const a=o.getAnimations()[0];a.pause();a.currentTime=230;}requestAnimationFrame(tick)};requestAnimationFrame(tick);
 window.until=async(f,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){const r=f();if(r)return r;await new Promise(r=>st(r,30))}return null};try{localStorage.setItem('pm-cas-tabs4','1')}catch(e){}})()`;
 (async () => {
-  const srv = await U.startServer(+process.argv[2]), B = await U.openBrowser(false, ["--enable-unsafe-swiftshader"]);
+  const srv = arg("--url") ? { url: arg("--url") } : await U.startServer(await U.freePort()), B = await U.openBrowser(false, ["--enable-unsafe-swiftshader"]);
   try {
     await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK });
     const size = (w, h, ph) => B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph }).then(() => B.send("Emulation.setTouchEmulationEnabled", { enabled: !!ph, maxTouchPoints: ph ? 5 : 0 }));
@@ -40,6 +41,6 @@ window.until=async(f,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){const
     await mid("淡到一半出現訊息", `(()=>{const p=document.createElement('p');p.className='nb-empty';p.textContent='連不上賭場。';document.querySelector('.nb-surface').replaceChildren(p)})()`, `!document.querySelector('.cas-wait')`);
     await go("mock&play=1&hang=open"); await E(`until(()=>{const w=document.querySelector('.cas-wait');return w&&getComputedStyle(w).opacity>.99})`); await E(`(()=>{const p=document.createElement('p');p.className='nb-empty';p.textContent='連不上賭場。';document.querySelector('.nb-surface').replaceChildren(p)})()`); await sleep(100); say(await E(`!document.querySelector('.cas-wait')`), "等的時候連不上：直接收掉");
     await B.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }); await go("mock&play=1&hang=open&hangms=1500"); await E(done); L = await log(); say(!L.out, "減少動態：不演 " + JSON.stringify(L));
-  } finally { B.close(); srv.proc && srv.proc.kill(); srv.kill && srv.kill(); srv.close && srv.close(); }
+  } finally { B.close(); if (srv.proc) srv.proc.kill(); }
   console.log(bad ? `有 ${bad} 件不對` : "都對"); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error("✗ " + e.stack); process.exit(1); });
