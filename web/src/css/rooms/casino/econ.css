@@ -26,7 +26,10 @@
 .ec-perk b { color: #F2D58B; }
 .ec-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--type-small); color: rgba(243,238,220,.8); margin-top: auto; }
 .ec-meta b { color: #FFF1C8; }
-.ec-odds { display: inline-flex; align-items: center; gap: 6px; }
+/* 字不折行；卡片窄的時候（1180 寬的平板），先縮後面那條，不拆「第壹關」「成功率」（12-24） */
+.ec-odds { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; white-space: nowrap; }
+.ec-odds .ec-bar { flex: 0 1 64px; min-width: 0; }
+.ec-cards { container-type: inline-size; } @container (max-width: 620px) { .ec-card .ec-bar { display: none; } } /* 條縮到太短看不懂，就只留百分比 */
 .ec-mk { color: rgba(243,238,220,.66); }
 .ec-meta { align-items: center; }
 .ec-pick { margin-left: auto; }
@@ -55,7 +58,7 @@
 .ec-scene.gl .ec-ladder { width: calc(var(--ec-town, 90%) * .8 + 34px); }
 .ec-scene.gl .ec-dot { width: 34px; height: 34px; background: #160e0ad9; } .ec-scene.gl .ec-dot small { display: none; } .ec-scene.gl .ec-dot.ok { background: #B8913A; }
 .ec-scene.sinking:not(.gl) .ec-ladder { animation: ec-down 1.2s ease-in 1 both; } @keyframes ec-down { to { transform: translateY(40px); opacity: .2; } }
-.ec-desk { display: flex; flex-direction: column; gap: 6px; min-height: 150px; }
+.ec-desk { display: flex; flex-direction: column; gap: 6px; min-height: 178px; } /* 最長的那種（第 3 關多壹行）也放得下，街的高度才不會跳 */
 .ec-sums { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; } .ec-sums p { margin: 0; color: rgba(243,238,220,.86); } .ec-sums b { font-family: var(--serif); font-size: calc(var(--type-head) * 1.25); color: #FFF1C8; } .ec-sums .ec-np b { font-size: var(--type-head); color: #F2D58B; }
 .ec-play .ec-perk { font-size: var(--type-small); }
 /* 寬又矮的（筆電）：左邊舞台，右邊數字和按鈕。高的照上下排，街才用得到整個寬度 */
@@ -176,7 +179,7 @@
   .ec-sums { flex-wrap: nowrap; gap: 6px; } .ec-sums p { flex: 1; font-size: var(--type-small); line-height: 1.35; } .ec-sums p > span:first-child { display: block; }
   .nb-casino .cas-body[data-tab="econ"]:has(> .ec-play) { padding-bottom: 8px; }
   .ec-play .ec-snext { font-size: var(--type-tiny); white-space: nowrap; }
-  .ec-play .ec-roll { grid-template-columns: auto minmax(0, 1fr) 2.6em; } .ec-play .ec-rlab { grid-column: auto; } .ec-play .ec-risk { font-size: var(--type-small); line-height: 1.4; } .ec-play > .ec-say { height: 54px; } .ec-play .ec-head .ec-left { display: none; } .ec-play > .ec-desk { height: 138px; } .ec-scene .ec-dot small { display: none; } .ec-play .ec-roll { padding: 3px 10px; } .ec-play .ec-end { min-height: 0; height: 100%; box-sizing: border-box; align-content: center; } .ec-play .ec-acts .btn { min-height: 46px; } .ec-acts .btn { letter-spacing: 0; padding-left: 8px; padding-right: 8px; }
+  .ec-play .ec-roll { grid-template-columns: auto minmax(0, 1fr) 2.6em; } .ec-play .ec-rlab { grid-column: auto; } .ec-play .ec-risk { font-size: var(--type-small); line-height: 1.4; } .ec-play > .ec-say { height: 54px; } .ec-play .ec-head .ec-left { display: none; } .ec-play > .ec-desk { height: 138px; min-height: 0; } .ec-scene .ec-dot small { display: none; } .ec-play .ec-roll { padding: 3px 10px; } .ec-play .ec-end { min-height: 0; height: 100%; box-sizing: border-box; align-content: center; } .ec-play .ec-acts .btn { min-height: 46px; } .ec-acts .btn { letter-spacing: 0; padding-left: 8px; padding-right: 8px; }
   .nb-casino .ec-badge { margin-left: 2px; min-width: 1.35em; padding: 0 3px; font-size: var(--type-tiny); }
   .ec-roll { grid-template-columns: minmax(0, 1fr) 3.2em; gap: 6px 8px; padding: 6px 10px; } .ec-rlab { grid-column: 1 / -1; }
 }

@@ -5,7 +5,7 @@ import { rerender } from "../../core/ui_core.js";
 import { actDone } from "../../panels/ui_story.js";
 import { orderTicket } from "./bank_ticket.js";
 import { tradesPanel } from "./bank_trades.js";
-import { quickTicket, statCards, stockHead } from "./bank_stockview.js";
+import { quickTicket, statCards, statStrip, stockHead } from "./bank_stockview.js";
 import { stockDesk } from "./bank_stockdesk.js";
 import { isWide } from "./bank_save.js";
 
@@ -62,14 +62,14 @@ export function gstockPane(v, K) {
   const cost = Math.max(1, cur.price * 1.01), maxBuy = G.halt ? 0 : Math.max(0, Math.min(Math.floor((v.cash || 0) / cost), cur.limit != null ? cur.limit - cur.mine : Infinity)), maxSell = G.halt ? 0 : cur.mine || 0;
   const go = (buy, n, sendN) => K.confirmTrade((buy ? "買進 " : "賣出 ") + cur.name, [["股數", fmt(n) + " 股"], ["股價（約）", fmt(cur.price)]], buy ? "確認買進" : "確認賣出", () => K.bankDo("stock", { op: buy ? "buy" : "sell", id: cur.id, n: sendN }));
   const q = (UI.bankGsQuick || (UI.bankGsQuick = {})), qs = q[cur.id] || (q[cur.id] = {});
-  const spot = () => [quickTicket({ state: qs, one: `1 股約 ${fmt(Math.ceil(cost))}（含費）`, maxBuy, maxSell, whyBuy: maxBuy < 1 ? (G.halt ? "停盤中，等開盤再買。" : cur.limit != null && cur.mine >= cur.limit ? "這支已經買到上限。" : "錢不夠買 1 股。") : "", whySell: "", buy: n => go(true, n, n), sell: (n, sendN) => go(false, n, sendN) })];
+  const spot = () => [quickTicket({ state: qs, one: `1 股約 ${fmt(Math.ceil(cost))}（含費）`, cost, maxBuy, maxSell, whyBuy: maxBuy < 1 ? (G.halt ? "停盤中，等開盤再買。" : cur.limit != null && cur.mine >= cur.limit ? "這支已經買到上限。" : "錢不夠買 1 股。") : "", whySell: "", buy: n => go(true, n, n), sell: (n, sendN) => go(false, n, sendN) })];
   const market = K.panel(wide ? "集團股" : "世界集團的股票", G.index && G.index.v ? `集團指數 ${G.index.v}` : "",
     h("div", { class: "bank-book gs", role: "table" }, h("div", { class: "bank-bh", role: "row" }, ["名稱", "股價", "今天", "淨值比", "持股"].map(t => h("span", { role: "columnheader" }, t))), ...rows),
     wide ? null : h("p", { class: "bank-meta sm" }, G.rule || ""));
   const notes = G.notes || [];
   const card = h("section", { class: "bank-panel bank-sv" },
     stockHead(cur.name, `${cur.unit}・${G.halt ? "休市" : "營業中"}${cur.econ ? "・拚經濟 " + (cur.econ > 0 ? "+" : "−") + Math.abs(cur.econ) + "%" : ""}`, h("b", { class: "bank-num big" }, fmt(cur.price)), chgEl(cur)),
-    statCards([["目前持有", cur.mine ? fmt(cur.mine) + " 股" : "沒有", cur.mine ? `值 ${fmt(cur.value)}・成本 ${fmt(cur.cost)}` : null], ["市值", fmt(cur.mcap), `股本 ${fmt(cur.shares)} 股`], ["每股淨值", fmt(cur.nav), cur.pb != null ? `股價淨值比 ×${cur.pb}` : null]]),
+    statStrip(statCards([["目前持有", cur.mine ? fmt(cur.mine) + " 股" : "沒有", cur.mine ? `值 ${fmt(cur.value)}・成本 ${fmt(cur.cost)}` : null], ["市值", fmt(cur.mcap), `股本 ${fmt(cur.shares)} 股`], ["每股淨值", fmt(cur.nav), cur.pb != null ? `股價淨值比 ×${cur.pb}` : null]])),
     cur.hist && cur.hist.length > 1 ? h("div", { class: "bank-chartbox" }, h("div", { class: "bank-chart-head" }, h("p", { class: "bank-sess" }, `近 ${cur.hist.length} 天收盤（最低 ${fmt(Math.min(...cur.hist))}・最高 ${fmt(Math.max(...cur.hist))}）`)), K.spark(cur.hist)) : null,
     gtabs.length > 1 ? K.seg(gtabs, gtab, k => { UI.bankGsTrade = k; rerender(); }, "kind bk-kinds") : null,
     ...(gtab === "lev" ? K.levTrade(v, S, curL) : gtab === "order" ? orderTrade(v, S0, G, cur, K) : spot()),

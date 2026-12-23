@@ -1,0 +1,55 @@
+/* ================================================================
+   手作坊的帽子說明卡（12-24 翊文：「這些介面應該再細緻一點」）
+   雙線細金框；本事壹條壹個小銅章，不用實心色塊；材料緊接在名字下面，壹眼看得到。
+   放在哪裡（電腦右邊、手機插在那壹排下面）寫在 workshop.css。
+   ================================================================ */
+.wb-hat {
+  --line: #b99a5e; --brown: #6a4a22;
+  position: relative; display: grid; grid-template-columns: 84px minmax(0, 1fr); align-content: start; gap: 9px 14px; padding: 14px;
+  border: 1px solid var(--line); border-radius: 6px; box-shadow: inset 0 0 0 3px #fff8e8, inset 0 0 0 4px #d3b77c, 0 3px 8px #6b442455;
+  background: linear-gradient(#fffaf0, #f5e9cd);
+}
+.wb-hat > :nth-child(n+3) { grid-column: 1 / -1; } .wb-hat p { margin: 0; }
+.wb-hat .ic, .wb-hat .ic svg { flex: none; width: 15px; height: 15px; }
+
+/* 樣子、名字 */
+.wb-hp { width: 84px; height: 84px; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #a33a48, #571621 78%); border: 2px solid #c79a45; box-shadow: 0 0 0 1px #7a5420, 0 0 0 4px #f6e7c2, 0 0 0 5px var(--line), inset 0 2px 8px #0006; box-sizing: border-box; }
+.wb-hp svg { width: 100%; height: 100%; transform: scale(1.22); transform-origin: 50% 12%; }
+.wb-hat.lock .wb-hp { background: radial-gradient(circle at 50% 38%, #cdbd99, #8d7b5a 80%); }
+.wb-hh { align-self: center; display: grid; justify-items: start; gap: 4px; min-width: 0; }
+.wb-hh b { font: 700 1.375rem/1.25 var(--serif2); color: var(--ink); } /* 字級略過：帽子名字 */
+.wb-hh span { display: inline-flex; align-items: center; gap: 4px; color: #3f6130; font-size: var(--type-small); font-weight: 700; } .wb-hh span .ic { padding: 0; } .lock .wb-hh span { color: #6b5a44; }
+.wb-hl { font: 500 var(--type-body)/1.7 var(--serif2); color: var(--ink); }
+
+/* 本事：標題兩邊拉細線，每條壹個銅章 */
+.wb-ht { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; color: var(--brown); font: 700 var(--type-small)/1.4 var(--serif2); letter-spacing: .12em; }
+.wb-ht::before, .wb-ht::after { content: ""; height: 5px; }
+.wb-ht::before { background: linear-gradient(90deg, #0000, var(--line)) 0 50% / calc(100% - 8px) 1px no-repeat, radial-gradient(circle, var(--line) 55%, #0000 65%) 100% 50% / 5px 5px no-repeat; }
+.wb-ht::after { background: linear-gradient(270deg, #0000, var(--line)) 100% 50% / calc(100% - 8px) 1px no-repeat, radial-gradient(circle, var(--line) 55%, #0000 65%) 0 50% / 5px 5px no-repeat; }
+.wb-hx ul { display: grid; margin: 4px 0 0; padding: 0; list-style: none; }
+.wb-hx li { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 11px; padding: 5px 0; } .wb-hx li + li { border-top: 1px dotted #c9ad75; }
+.wb-fxi { display: grid; place-items: center; width: 36px; height: 36px; box-sizing: border-box; border: 1px solid #7a5420; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #fff0c4, #e3bd6c 58%, #b98a38); box-shadow: inset 0 0 0 2px #f7e2ab, inset 0 0 0 3px #a67a30, 0 1px 2px #4a2e0a55; color: #4a2506; }
+.wb-hat .wb-fxi .ic, .wb-hat .wb-fxi .ic svg { width: 19px; height: 19px; }
+.wb-hx li > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; min-width: 0; }
+.wb-hx li b { font: 700 var(--type-body)/1.4 var(--serif2); color: #7a2230; } .wb-hx li span { flex: 1 0 100%; font-size: var(--type-small); line-height: 1.45; color: var(--ink); }
+.wb-hx li em { font-size: var(--type-tiny); font-style: normal; font-weight: 700; line-height: 1.4; color: var(--brown); }
+.wb-hx li.cost .wb-fxi { border-color: #6b6256; background: radial-gradient(circle at 38% 30%, #f1ece2, #c9c0b0 58%, #9a9080); box-shadow: inset 0 0 0 2px #e9e2d4, inset 0 0 0 3px #857b6a, 0 1px 2px #4a2e0a55; color: #40382c; } .wb-hx li.cost b { color: #5c5144; } .wb-hx li.cost b::after { content: "壞處"; margin-left: 7px; padding: 0 5px; border: 1px solid #a3281f88; border-radius: 3px; color: #a3281f; font: 700 var(--type-tiny)/1.4 "Noto Sans TC", sans-serif; }
+.wb-hz { font-size: var(--type-small); color: var(--ink-soft); }
+
+/* 材料：左邊壹條色、標題大、進度壹格壹格 */
+.wb-hm { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: start; gap: 10px; padding: 10px 12px; border: 1px solid #c98f2c; border-left-width: 4px; border-radius: 4px; background: linear-gradient(90deg, #ffe6a8, #fff3d3); }
+.wb-hat .wb-hm > .ic, .wb-hat .wb-hm > .ic svg { width: 28px; height: 28px; color: #8a5307; }
+.wb-hm b { display: block; font: 700 1.0625rem/1.4 var(--serif2); color: #6e3f00; } /* 字級略過：材料要壹眼看到 */
+.wb-hm small { display: block; font-size: var(--type-small); line-height: 1.5; color: #4a3418; } .wb-hm em { font-style: normal; font-weight: 700; color: #6e3f00; }
+.wb-pips { display: flex; align-items: center; gap: 5px; margin-top: 5px; font-size: var(--type-small); font-weight: 700; color: #6e3f00; } .wb-pips i { width: 16px; height: 7px; border: 1px solid #a9782a; border-radius: 2px; background: #fff9e8; } .wb-pips i.on { background: linear-gradient(#e9b651, #b8791b); }
+.wb-hm.out { border-color: #8d7b5a; background: linear-gradient(90deg, #ddcfae, #ece1c8); } .wb-hm.out b { color: #4a3a28; } .wb-hat .wb-hm.out > .ic, .wb-hat .wb-hm.out > .ic svg { color: #6b5a44; }
+.wb-hk { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px dashed #8d7b5a; border-radius: 4px; font-size: var(--type-body); font-weight: 700; } .wb .btn.wb-hu { justify-content: center; min-height: 44px; }
+
+/* 電腦：材料那條緊接在名字下面，不用捲也看得到（手機整張看得完，照順序） */
+@media (min-width: 900px) { .wb-hm { order: 1; } .wb-hl { order: 2; } .wb-hx { order: 3; } .wb-hz, .wb-hk, .wb-hu { order: 4; } }
+@media (min-width: 900px) and (max-height: 780px) { /* 矮視窗：再收緊 */
+  .wb-hat { grid-template-columns: 62px minmax(0, 1fr); gap: 6px 12px; padding: 11px 13px; } .wb-hp { width: 62px; height: 62px; } .wb-hh { gap: 1px; } .wb-hh b { font-size: 1.125rem; } /* 字級略過：帽子名字 */
+  .wb-hm { padding: 5px 9px; gap: 7px; grid-template-columns: 22px minmax(0, 1fr); } .wb-hat .wb-hm > .ic, .wb-hat .wb-hm > .ic svg { width: 22px; height: 22px; } .wb-hm b { font-size: var(--type-body); } .wb-hm small { line-height: 1.4; } .wb-pips { margin-top: 2px; }
+  .wb-hl { line-height: 1.5; font-size: var(--type-small); }
+  .wb-hx ul { margin-top: 1px; } .wb-hx li { grid-template-columns: 28px minmax(0, 1fr); gap: 8px; padding: 3px 0; } .wb-fxi { width: 28px; height: 28px; } .wb-hat .wb-fxi .ic, .wb-hat .wb-fxi .ic svg { width: 14px; height: 14px; } .wb-hx li b { font-size: var(--type-small); } .wb-hx li span { line-height: 1.3; }
+}
