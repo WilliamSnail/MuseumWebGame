@@ -7,12 +7,13 @@
 //    tableWarm()：進館以後先把畫法編好、圖傳好（fx/gl_warm.js 叫），打開牌桌那壹下才不會等
 //  材質從材料庫拿（fx/gl_mats.js），籌碼從 casino_chip_3d.js。要動才畫，停著不耗電。只能用 import() 載入；由 ui_casino_felt.js 的 flyCards 叫。只管演，不算規則。
 // ================================================================
-import { AmbientLight, BackSide, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, FrontSide, Group, InstancedMesh, Mesh, MeshLambertMaterial, Object3D, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene, Shape, ShapeGeometry, SphereGeometry, SpotLight, TubeGeometry, Vector3 } from "three";
+import { BackSide, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, FrontSide, Group, InstancedMesh, Mesh, MeshLambertMaterial, Object3D, PlaneGeometry, RingGeometry, Shape, ShapeGeometry, SphereGeometry, TubeGeometry, Vector3 } from "three";
 import { canvasOf, easeOut, freeAll, glTable, hop, linear, seeded, texOf } from "../../fx/gl_stage.js";
-import { mat, roomLight } from "../../fx/gl_mats.js";
+import { mat } from "../../fx/gl_mats.js";
 import { glow, sparks } from "../../fx/gl_props.js";
 import { compare, readTable, smooth } from "./casino_cards_3d.js";
 import { chipSet, THICK } from "./casino_chip_3d.js";
+import { rig } from "./casino_rig_3d.js";
 
 const TILT = 0.66, FLY = 0.5, TURN = 0.62, GAP = 0.08, LEDGE = -8, RATIO = 1.4; // 斜多少（弧度）；飛壹張、掀壹張幾秒；同時好幾張差多少；木頭桌面比桌布低多少；牌的高是寬的幾倍
 const SIN = Math.sin(TILT), COS = Math.cos(TILT), COLS = 10;
@@ -46,10 +47,6 @@ const boxOf = el => { const a = T.canvas.getBoundingClientRect(), k = a.width ? 
 const spotOf = (el, z = 0) => { const b = boxOf(el); return at(b.cx, b.cy, z); };
 
 // ---------- 開場、收場 ----------
-function rig() { // 燈和反光。先準備（tableWarm）也用這壹份：燈不壹樣，編好的畫法就用不到
-  const scene = new Scene(), cam = new PerspectiveCamera(30, 1, 10, 4000), lamp = new SpotLight("#fff0cf", 2.9, 0, 0.6, 0.9, 0);
-  lamp.castShadow = true; lamp.shadow.mapSize.setScalar(innerWidth < 760 ? 1024 : 2048); lamp.shadow.bias = -0.0012; lamp.shadow.normalBias = 0.6; scene.add(new AmbientLight("#ffe6c4", 0.8), lamp, lamp.target); scene.environment = roomLight(); scene.environmentIntensity = 0.55; return { scene, cam, lamp };
-}
 let kept = null; // 先準備好的那壹組，留著不收：收掉的話顯示卡裡編好的畫法、傳好的圖也會跟著收
 export async function* tableWarm() {
   if (kept || T) return; const st = glTable(), { scene, cam, lamp } = rig(), flat = new PlaneGeometry(10, 10), paper = side => mat("linen", { map: backTex(), side, alphaTest: 0.5 }), many = m => { const x = new InstancedMesh(flat, m, 1); x.setMatrixAt(0, new Object3D().matrix); return x; }, one = m => new Mesh(flat, m), chip = chipSet(); kept = scene; yield;
@@ -68,7 +65,7 @@ function open() {
   return me;
 }
 function close() {
-  if (!T) return; const me = T; T = null; me.watch.disconnect(); me.pileWatch.disconnect(); me.st.stopJobs(); if (me.st.view === me.view) me.st.view = null; me.canvas.remove(); if (me.root) me.root.classList.remove("gl", "gl-wait");
+  if (!T) return; const me = T; T = null; me.watch.disconnect(); me.pileWatch.disconnect(); if (me.st.view === me.view) { me.st.stopJobs(); me.st.view = null; me.canvas.remove(); } if (me.root) me.root.classList.remove("gl", "gl-wait");
   freeAll(me.scene); me.chip.free();
 }
 const paint = () => { T.st.ren.clear(); T.view.draw(T.st.ren); }; // 馬上畫（畫布換到新的桌子上，等下壹格才畫會閃壹下）

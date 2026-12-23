@@ -222,12 +222,9 @@ body.reduce-motion .cas-card, body.reduce-motion .cas-hand.shaky .cas-card { ani
 .cw-box > .btn { align-self: flex-start; }
 .sp-sec .cw-note { color: #5A4630; }
 .sp-sec .cw-reward { color: var(--parch-ink, #2B1B0C); }
-/* 狀態列的籌碼（翊文 11-09）：手機放不下，可能性收進 ⓘ 展開 */
+/* 狀態列的籌碼（翊文 11-09）；手機怎麼排在 css/core/status_bar_phone.css */
 #st-chips[hidden] { display: none; }
 #st-chips .st-num { white-space: nowrap; }
-@media (max-width: 760px) {
-  #status:not(.open) .st-row:has(#st-chips:not([hidden])) #st-poss { display: none; }
-}
 
 /* ----- 大禮包的拉霸機（翊文 11-09）：木頭機身、黃銅邊、會跑的燈、象牙色的輪子 ----- */
 .nb-casino .nb-tab svg { width: 18px; height: 18px; vertical-align: -4px; }
