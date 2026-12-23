@@ -1,0 +1,26 @@
+/* 手機直拿的賭場：打開銀行或我的帳戶，就蓋滿賭場裡面（12-23 翊文貼圖：打開銀行以後，牌桌只剩半截，三塊各自要捲；「開了銀行要怎麼收回去」）。
+   最上面壹排固定放「‹ 回賭場」，捲下去也看得到。收起時的樣子在 casino.css（最下面壹排三格）。
+   同桌（.nb-table）不用這份。電腦的銀行在右邊壹欄，不受影響。 */
+.cs-back { display: none; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .nb-casino:not(.nb-table) .cas-side > .cas-bank:not(.slim), .nb-casino:not(.nb-table) .cas-side > .cas-acct:has(> .cas-acct-h[aria-expanded="true"]) {
+    position: absolute; z-index: 6; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; max-height: none; min-height: 0; margin: 0; border-radius: 6px; overflow-y: auto; overscroll-behavior: contain; background: linear-gradient(170deg, #1B2947, #0E1626 60%); }
+  .nb-casino:not(.nb-table) .cas-side > .cas-bank.debt:not(.slim) { background: linear-gradient(160deg, #3E1A1A, #2A1212); }
+  .nb-casino:not(.nb-table) .cas-side > .cas-bank:not(.slim) > * { flex: none; }
+  /* 被蓋住的要真的藏起來：不然底部淡出的地方會透出來，鍵盤也還按得到。用 visibility，立體牌桌的大小不會變 */
+  .nb-casino:not(.nb-table) .nb-surface:has(.cas-side > .cas-bank:not(.slim), .cas-side > .cas-acct > .cas-acct-h[aria-expanded="true"]) :is(.nb-tabs, .cas-body, .cas-foot, .cas-side) { visibility: hidden; }
+  .nb-casino:not(.nb-table) .cas-side > .cas-bank:not(.slim), .nb-casino:not(.nb-table) .cas-side > .cas-acct:has(> .cas-acct-h[aria-expanded="true"]) { visibility: visible; }
+  /* 最上面那排：左邊回去，右邊去銀行 */
+  .nb-casino:not(.nb-table) .cas-bank:not(.slim) > .bk-fold { order: -1; position: sticky; z-index: 2; top: 0; justify-content: space-between; align-items: center; padding: 8px; border-top: 0; border-bottom: 1px solid #D6B25E; background: #14203A; }
+  .nb-casino:not(.nb-table) .bk-fold .cs-wide { display: none; }
+  .nb-casino:not(.nb-table) .bk-fold .cs-back { display: inline; }
+  .nb-casino:not(.nb-table) .cas-bank .bk-fold .cs-backb { min-height: 44px; padding: 0 16px; border: 1px solid #F3DFA6; border-radius: 6px; background: linear-gradient(#F5E2AE, #CBA353); color: #2A1A0C; font-size: var(--type-body); font-weight: 700; }
+  .nb-casino:not(.nb-table) .cas-bank .bk-fold .btn.primary { background: none; border: 1px solid #8F7A46; box-shadow: none; color: #F3DFA6; font-size: var(--type-small); }
+  /* 我的帳戶：標題那整條就是回去的鈕 */
+  .nb-casino:not(.nb-table) .cas-side .cas-acct-h[aria-expanded="true"] { position: sticky; z-index: 2; top: 0; flex: none; justify-content: center; min-height: 60px; padding: 8px; border-bottom: 1px solid #D6B25E; background: #14203A; }
+  .nb-casino:not(.nb-table) .cas-acct-h[aria-expanded="true"] > i { display: none; }
+  .nb-casino:not(.nb-table) .cas-acct-h[aria-expanded="true"] > .cs-back { position: absolute; left: 8px; display: grid; place-items: center; height: 44px; padding: 0 16px; border: 1px solid #F3DFA6; border-radius: 6px; background: linear-gradient(#F5E2AE, #CBA353); color: #2A1A0C; }
+  .nb-casino:not(.nb-table) .cas-acct .bank-acct { display: block; max-height: none; overflow: visible; padding: 8px 16px 16px; }
+  .nb-casino:not(.nb-table) .cas-acct .bank-acct p { align-items: center; min-height: 44px; margin: 0; border-bottom: 1px solid #D6B25E33; font-size: var(--type-body); }
+  .nb-casino:not(.nb-table) .cas-acct .bank-acct p.net { min-height: 56px; border: 0; font-size: var(--type-head); color: #F3DFA6; }
+}
