@@ -177,7 +177,7 @@ function setupArea(st, b, chips, act) {
   const v = st.view, me = v && v.seats.find(s => s.me), k = b.max > b.min ? (b.buy - b.min) / (b.max - b.min) : 0, L = C().levels;
   const own = seatEl({ spot: "me", uid: "me", you: true, name: "你", line: chips == null ? "……" : casNum(chips), label: "你的位子", cards: h("div", { class: "hd-mine" }, b.ok ? heapEl(growHeap(LV_COLOR[b.lv], k)) : null), n: 2, turn: true });
   const seats = b.join ? around(v, me, (s, p) => seatOf(v, Object.assign({}, s, { hole: [], last: null, bet: 0, btn: false }), p, {}), hollow) : ALL.map(hollow);
-  const ask = b.join ? h("p", { class: "hd-ask" }, st.rebuy ? "籌碼用完了，再帶壹些？" : "坐下來壹起打", h("small", null, `　可以帶 ${casNum(b.min)}～${casNum(b.max)}`)) : h("p", { class: "hd-ask" }, "選盲注", h("small", null, narrow() ? "　小盲／大盲" : "　下面是可以帶上桌的錢"));
+  const ask = b.join ? h("p", { class: "hd-ask join" }, st.rebuy ? "籌碼用完了，再帶壹些？" : "坐下來壹起打", h("small", null, `　可以帶 ${casNum(b.min)}～${casNum(b.max)}`)) : h("p", { class: "hd-ask" }, "選盲注", h("small", null, narrow() ? "　小盲／大盲" : "　下面是可以帶上桌的錢"));
   const lvs = b.join ? [levelEl([v.level.sb, v.level.bb], b.lv, true, false, null)] : L.map((l, i) => levelEl(l, i, i === b.lv && b.ok, chips != null && chips < buyRange(i)[0], () => act.level(i)));
   return [...seats, own, ask, h("div", { class: "hd-lvs" + (b.join ? " one" : ""), role: "group", "aria-label": "盲注" }, lvs)];
 }
