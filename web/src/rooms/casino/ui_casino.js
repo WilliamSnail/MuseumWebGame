@@ -25,7 +25,7 @@ import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { overlay } from "../../panels/ui_board.js";
 import { tipOn } from "../../core/ui_tip.js";
-import { BJ_PACE, bjPause, cardsFly, chipFly, chipWin, flyCards, gameIntro, gameNav, howTo, openSayLog, showInBody } from "./ui_casino_felt.js";
+import { BJ_PACE, bjPause, cardsFly, flyCards, gameIntro, gameNav, howTo, openSayLog, showInBody } from "./ui_casino_felt.js";
 import { noticeCard } from "../../panels/ui_party.js";
 import { CAS_WK, setWkView, weekCollection } from "./ui_casino_week.js";
 import { loadReport, reportNodes } from "./ui_casino_report.js";
@@ -34,8 +34,9 @@ import { eventTagNode, liveEvent } from "../../panels/ui_events.js";
 import { actDone, casinoDefOf, curWeek, giverTaskLine, weekCasino } from "../../panels/ui_story.js";
 import { giverTap } from "../../panels/ui_tasks.js";
 import { slotMachine } from "./ui_casino_slot.js";
-import { actKeys, betSpot, blackjackTable, chipTray, scoreTag } from "./ui_casino_blackjack.js";
+import { actKeys, betOf, betRail, betSpot, blackjackTable, chipsSettle, scoreTag } from "./ui_casino_blackjack.js";
 import { LIVE, liveClock, liveNow, liveThanks, onLive } from "./ui_casino_live.js";
+import { markWait, waitIn } from "./casino_mark.js";
 
 const fill = casFill;
 const pick = a => a[Math.floor(Math.random() * a.length)]; // 荷官亂說話用，不影響結果（結果在伺服器）
@@ -189,7 +190,7 @@ function draw() {
   const pill = S.w ? chipsPill() : null, ppl = ADDONS.roomPeople ? ADDONS.roomPeople("casino") : null, topR = m.frame.querySelector(".nb-top-r"), T0 = S.topEls || []; // 這裡現在 N 人（11-16 翊文：賭場也要）
   S.topEls = [keep(T0[0], pill), keep(T0[1], ppl)];
   if (T0.length && topR && S.topEls.every((e, i) => !e === !T0[i])) S.topEls.forEach((e, i) => { if (e !== T0[i]) T0[i].replaceWith(e); }); else m.setTop(S.topEls);
-  if (!S.w) { m.surface.replaceChildren(h("p", { class: "nb-empty" }, "正在入座……")); return; }
+  if (!S.w) { waitIn(m.surface, "正在入座……"); return; }
   const old = m.surface.querySelector(".cas-body"), keepY = old && old.dataset.tab === S.tab ? old.scrollTop : 0;
   const tabs = h("div", { class: "nb-tabs", role: "tablist", "aria-label": CAS_TEXT.title }, TABS.map(([id, name, ic]) => {
     const b = h("button", { type: "button", role: "tab", "aria-selected": String(id === S.tab), class: "nb-tab" + (id === S.tab ? " on" : "") }, icon(ic), " ", name);
@@ -200,9 +201,11 @@ function draw() {
   const sameTab = old && old.dataset.tab === S.tab && S.drawn === S.game + S.wide; S.drawn = S.game + S.wide;
   const box = sameTab && S.tab === "table" ? tableIn(old, body) : h("div", { class: "cas-body", dataset: { tab: S.tab } }, body);
   // 銀行放在右邊壹欄（翊文 11-11：「可以讓銀行一直顯示在右邊嗎，這樣才不會檔到其他賭場介面」）；窄的畫面照舊放在上面（css 的 order）
+  const bk0 = m.surface.querySelector(".cas-bank:not(.slim)"), bkY = bk0 ? bk0.scrollTop : 0; // 手機的銀行自己捲：按了金額重畫後留在原地（12-23）
   const side = sideCol(), was = old && m.surface.querySelector(".cas-side"), money = [S.w, S.bank, S.bond], tabs1 = keep(m.surface.querySelector(".nb-tabs"), tabs);
   if (was) { if (box !== old) old.replaceWith(box); keepKids(was, side, money); swapKids(m.surface, [tabs1, was.parentNode, m.surface.lastElementChild]); }
   else { keepKids(side, side, money); m.surface.replaceChildren(tabs1, h("div", { class: "cas-row" }, box, side), h("p", { class: "cas-foot" }, CAS_TEXT.series)); }
+  const bk1 = m.surface.querySelector(".cas-bank:not(.slim)"); if (bk1 && bk1 !== bk0) bk1.scrollTop = bkY;
   box.scrollTop = keepY; m.surface.scrollTop = 0; // 外框自己不該捲（11-21 翊文：往下滑後按不到上面的頁籤）；要捲的是 .cas-body
   const on = tabs.querySelector('.nb-tab.on'); if (on && window.innerWidth <= 760) { const l = on.offsetLeft - 8; if (tabs.scrollLeft > l || tabs.scrollLeft + tabs.clientWidth < on.offsetLeft + on.offsetWidth) tabs.scrollLeft = l; } // 手機頁籤壹排橫向滑：選中的捲到看得到（11-20）
   const sb = box.querySelector(".cas-say"); if (sb) sb.scrollTop = sb.scrollHeight; // 荷官最新的話在最下面
@@ -280,7 +283,7 @@ export function bankBar(C, io) {
     h("span", { class: "bk-seal", "aria-hidden": "true" }, "Y"),
     h("span", { class: "bk-name" }, h("b", null, CAS_TEXT.bankName), h("small", null, CAS_TEXT.bankBranch)),
     h("span", { class: "bk-state " + (debt ? "bad" : L.list.length ? "open" : "good") }, debt ? "欠款中" : L.list.length ? `借款中 ${L.list.length} 筆` : "信用良好"));
-  const fold = h("div", { class: "bk-fold" }, btn("收起來", () => { C.bankOpen = false; io.draw(); }, "small"), ADDONS.bankHall && ADDONS.bankOpen ? btn("去銀行（完整）", () => { io.leave(); ADDONS.bankHall.open(); }, "small primary") : null);
+  const fold = h("div", { class: "bk-fold" }, btn([h("span", { class: "cs-wide" }, "收起來"), h("span", { class: "cs-back" }, "‹ 回賭場")], () => { C.bankOpen = false; io.draw(); }, "small cs-backb"), ADDONS.bankHall && ADDONS.bankOpen ? btn("去銀行（完整）", () => { io.leave(); ADDONS.bankHall.open(); }, "small primary") : null);
   const tabsRow = C.bank ? h("div", { class: "bk-tabs", role: "tablist", "aria-label": CAS_TEXT.bankName }, btab("save", `${CAS_BANK.tabSave}${C.bank.save + C.bank.terms.reduce((s, x) => s + x.amt, 0) > 0 ? "・" + casNum(C.bank.save + C.bank.terms.reduce((s, x) => s + x.amt, 0)) : ""}`), btab("loan", CAS_BANK.tabLoan)) : null;
   if (bt === "save") return h("section", { class: "cas-bank", "aria-label": CAS_TEXT.bankName }, head, fold, tabsRow, savePane(C, io, fig, md, off));
   return h("section", { class: "cas-bank" + (debt ? " debt" : ""), "aria-label": CAS_TEXT.bankName },
@@ -428,21 +431,7 @@ function amtInput(C, key, o, onGo, off) {
   return h("span", { class: "bk-act-in" }, inp, btn(o.verb, go, "small primary", { disabled: off || o.max < o.min ? true : null }), hint);
 }
 // 下注：籌碼點壹下加注（也可以自己打數字），再按發牌。spot：桌上的下注圈，金額跟著變
-const betOf = t => Math.floor(Number(String(t == null ? "" : t).replace(/[,，\s]/g, ""))) || 0;
-function betBar(spot) {
-  const w = S.w, max = Math.min(w.chips, NUM.casino.maxBet);
-  const input = h("input", { class: "t-input bj-amt", id: "casBet", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: "24", "aria-label": "下注的籌碼", placeholder: "下注金額" });
-  input.value = S.lastBet;
-  const cur = () => betOf(input.value);
-  input.addEventListener("input", () => { S.lastBet = input.value; spot.set(cur()); });
-  const set = n => { input.value = n > 0 ? String(n) : ""; S.lastBet = input.value; spot.set(n); };
-  const go = () => { S.lastBet = input.value; deal(input.value); };
-  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
-  const list = [100, 1000, 10000, 100000].filter(n => n >= NUM.casino.minBet && n <= NUM.casino.maxBet);
-  return [chipTray(list, w.chips, S.busy, n => { set(Math.min(max, cur() + n)); casSfx("bet"); }, () => { set(max); casSfx("bet"); }),
-    tipOn(h("div", { class: "blackjack-go" }, input, btn("清掉", () => set(0), "small ghost"), btn("發牌", go, "primary big bj-deal", { disabled: S.busy ? true : null })), CAS_TIPS.bjbet),
-    h("p", { class: "blackjack-tip limit" }, `最少 ${casNum(NUM.casino.minBet)}，最多 ${casNum(NUM.casino.maxBet)}。荷官會挑剔你打的字。`)];
-}
+const betBar = spot => betRail({ chips: S.w.chips, busy: S.busy, text: S.lastBet, spot, verb: "發牌", onText: t => { S.lastBet = t; }, onGo: deal });
 ADDONS.casinoCelebrate = ach => celebrate(ach); // 拚經濟（ui_casino_econ.js）拿到成就、每週收藏時也照這套說
 function celebrate(ach) {
   for (const a of ach || []) { note(`成就「${a.name}」！在「我的」頁籤看、可以當稱號。`, "good"); snd("unlock"); }
@@ -504,12 +493,6 @@ async function move(kind) {
   });
   if (S === s) { S.hideLast = false; animEnd(); release(); draw(); showInBody(".blackjack", 0); }
 }
-// 結算：贏了籌碼從莊家的盤子噴出來、收進你的圈（黑傑克、五張過關噴最多），輸了飛過去（只是演，錢是伺服器算的）
-function chipsSettle(out) {
-  const spot = document.querySelector(".blackjack-ring"), tray = document.querySelector(".blackjack-rack"), won = ["win", "blackjack", "charlie"].includes(out.kind);
-  if (!spot || !tray || out.kind === "push") return;
-  if (won) chipWin(tray, spot, out.kind !== "win"); else for (let i = 0; i < 4; i++) chipFly(spot, i, tray, i * 0.07);
-}
 // 打完了：荷官照順序說話、翻牌（結果早就在伺服器算好，這裡只是演出來）
 async function finish(v, r, o) {
   const s = S, out = v.out, real = v.dealer.cards;
@@ -546,7 +529,7 @@ async function finish(v, r, o) {
   await pace(BJ_PACE.result); // 最後才出結果橫幅和籌碼
   if (S !== s) return;
   s.finishing = false; draw();
-  chipsSettle(out);
+  chipsSettle(document.querySelector(".blackjack-ring"), document.querySelector(".blackjack-rack"), out);
   casSfx(casOutSfx(out)); // 贏、黑傑克／五張、平手、輸、爆牌各壹種
   if (r.ticket) say([CAS_TEXT.packWon]);
   if (r.settle) { say(r.settle.lines || []); celebrate(r.settle.ach); streakNote(r.settle.streak); }
@@ -622,7 +605,7 @@ function packsPane() {
 // ---------- 拚經濟（決定 0052；12-18 改成小遊戲「追加預算」，決定 0200） ----------
 // 畫面在 ui_casino_econ.js（ADDONS.casinoEcon）；舊的「按壹下擲壹次」只剩 Discord 用（act econ）
 function econPane() {
-  return ADDONS.casinoEcon ? ADDONS.casinoEcon({ sec, houseLine, reportNodes }) : [sec(CAS_ECON.title, h("p", { class: "cas-note" }, "載入中……"))];
+  return ADDONS.casinoEcon ? ADDONS.casinoEcon({ sec, houseLine, reportNodes }) : [sec(CAS_ECON.title, markWait("載入中……"))];
 }
 
 // ---------- 實況和斗內（決定 0053） ----------

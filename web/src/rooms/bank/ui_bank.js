@@ -851,12 +851,12 @@ const ACCT_FOLD = "pm-acct-fold";
 export function bankAcctBox(wide = true) {
   const box = h("section", { class: "cas-acct" });
   const FOLD = ACCT_FOLD + (wide ? "" : "-narrow"); // 窄的跟牌桌上下排，攤開會把牌桌壓扁：預設收起，跟寬的分開記（12-23）
-  let shut = !wide; try { const v = localStorage.getItem(FOLD); if (v) shut = v === "1"; } catch (e) { /* ignore */ }
+  let shut = !wide; try { const v = wide && localStorage.getItem(FOLD); if (v) shut = v === "1"; } catch (e) { /* ignore */ } // 窄的打開會蓋住整個賭場（casino_side_phone.css），所以不記，每次進來都是收起的
   const draw = () => {
     const v0 = UI.bankHall && !UI.bankHall.demo ? UI.bankHall : null;
     const v = v0 && typeof UI.chips === "number" ? Object.assign({}, v0, { cash: UI.chips, net: v0.net + UI.chips - v0.cash }) : v0; // 現金照最新的籌碼（牌桌上每手都在變），其他照帳本
     const head = h("button", { type: "button", class: "cas-acct-h", "aria-expanded": String(!shut), onClick: () => { shut = !shut; try { localStorage.setItem(FOLD, shut ? "1" : "0"); } catch (e) { /* ignore */ } if (!shut) load(); draw(); } },
-      h("i", { "aria-hidden": "true" }, shut ? "▸" : "▾"), h("b", null, "我的帳戶"), v ? h("small", null, `淨值 ${fmt(v.net)}`) : null);
+      h("i", { "aria-hidden": "true" }, shut ? "▸" : "▾"), h("span", { class: "cs-back" }, "‹ 回賭場"), h("b", null, "我的帳戶"), v ? h("small", null, `淨值 ${fmt(v.net)}`) : null);
     box.replaceChildren(head, shut ? null : v ? acctBody(v) : h("p", { class: "cas-bank-wait" }, UI.bankErr ? "讀不到帳戶。" : "翻帳本中……"));
   };
   const load = () => { if (UI.bankLoading || (UI.bankHall && !UI.bankHall.demo && Date.now() - (UI.bankAt || 0) < 60000)) return; bankLoad().then(() => { if (box.isConnected) draw(); }); };

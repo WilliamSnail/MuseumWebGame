@@ -20,6 +20,7 @@ import { stockHistMock } from "./mock/stock_hist_mock.js";
 import { fxaMock, fxaStockMock, fxChartMock, fxMock, holdMock } from "./mock/fx_mock.js";
 import { PLAY_ACTS, playMock } from "./mock/play_mock.js";
 import { econMock, econMockLeft, econMockView } from "./mock/econ_mock.js";
+import { tableMockChat, tableMockView } from "./mock/table_mock.js";
 
 export const MOCK_UID = "mock-me", MOCK_NICK = "測試館友";
 export const mockKey = (fn, d) => [fn, d && d.act, d && d.op].filter(Boolean).join(":");
@@ -79,7 +80,8 @@ function holdemAnswer(mode, d) {
 }
 // 桌子（pid 不是真的）：德州、21 點同桌的後續動作一律回錄下來的那張桌子畫面
 function tableAnswer(name, d) {
-  const open = FIX.responses[`${name}:open`];
+  const open = FIX.responses[`${name}:open`], mode = voteParam("table");
+  if (name === "casinoTable" && mode && ["open", "join", "tick"].includes(d.act)) return { ok: true, pid: "mock-table", view: tableMockView(mode, MOCK_UID, MOCK_NICK) }; // 同桌的假牌局（?mock&table=play…）
   if (!open) return NOPE(mockKey(name, d));
   if (["buyin", "join", "tick", "npcWho"].includes(d.act)) return d.act === "npcWho" ? { ok: true, who: [] } : { ok: true, pid: open.pid, view: clone(open.view) };
   return NOPE(mockKey(name, d));
@@ -136,6 +138,7 @@ function voteAnswer(d) {
 export function mockCall(name, d = {}) {
   const key = mockKey(name, d);
   let r;
+  if (d.act && voteParam("hang") === d.act) return new Promise(() => {}); // 看「還在等」的畫面：?mock&hang=open（正在入座）、sbInfo（翻開轉盤、本子）、join（同桌入座）
   if (name === "storyVote") return wait(250).then(() => voteAnswer(d));
   if (name === "casino" && PLAY_ACTS.includes(d.act)) return wait(120).then(() => apply(playMock(clone(FIX.responses["casino:open"]), d, voteParam))); // 21 點、轉盤、大禮包、餐車：真規則、假錢包（?mock&slot=24、?mock&stars=5、?mock&play=1）
   if (name === "casino" && d.act === "econCard") return wait(80).then(() => apply(econMock(voteParam("econ"), d))); // 拚經濟小遊戲：真規則、假錢包
@@ -144,7 +147,7 @@ export function mockCall(name, d = {}) {
   if (name === "casinoCopy") return wait(60).then(() => apply(copyMock(FIX, voteParam("copy"), NOPE(mockKey(name, d)), d))); // 跟單（?mock&copy=none）
   if (name === "casino" && d.act === "giver" && !(key in FIX.responses) && giverAnswer(d)) return wait(30).then(() => giverAnswer(d));
   if (name === "casinoHoldem" && holdemMode()) r = holdemAnswer(holdemMode(), d);
-  else if ((name === "casinoTable" || name === "casinoHoldem") && d.act !== "open") r = tableAnswer(name, d);
+  else if ((name === "casinoTable" || name === "casinoHoldem") && (d.act !== "open" || (name === "casinoTable" && voteParam("table")))) r = tableAnswer(name, d);
   else if (key in FIX.responses) r = clone(FIX.responses[key]);
   else { r = NOPE(key); console.warn("[假伺服器] 沒有這個呼叫的假資料：", key, "→ 到 web/src/core/mock/calls.json 加，再 npm run mock:record"); }
   return wait(30).then(() => apply(r));
@@ -164,7 +167,7 @@ export function installMock(opts = {}) {
     flush: () => Promise.resolve(),
     saveSoon: () => {}, save: () => Promise.resolve({ conflict: false, rev: 1 }), dropPending: () => {},
     where: () => true, connect: () => {}, disconnect: () => {},
-    watch: () => () => {},
+    watch: (path, cb) => { if (path === "casinoChat/mock-table") setTimeout(() => cb(tableMockChat(Date.now())), 1500); return () => {}; },
     // 讀 RTDB：目前只有「我在哪一桌」有東西（德州桌）；其他都沒有
     read: async path => (path === `partyOf/${MOCK_UID}` ? null : path === `parties/${pid}` ? newParty({ pid, kind: "holdem", leader: MOCK_UID, leaderNick: MOCK_NICK, now: Date.now() }) : null),
   });

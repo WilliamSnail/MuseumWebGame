@@ -2,6 +2,7 @@
 //  由上到下：名字和淨值 → 經理人的話 → 淨值線 → 四個數字 → 申購／贖回／做高・放空（同壹個金額框、同壹顆金鈕）→ 排隊中的單 → 持股比例／最近買賣／費用。
 // 吃 bank_fundpage.js 整理好的 item（形狀寫在 fundItems）。動作、小視窗在 bank_copy.js；做高放空的表單在 bank_fund_lv.js。
 import { rerender } from "../../core/ui_core.js"; import { $, UI, btn, h } from "../../core/ui_dom.js";
+import { casFundPendWhy } from "../../../../shared/casino/fund.js";
 import { shell } from "../../core/quiet_patch.js"; import { keepScroll } from "../../core/quiet_render.js";
 import { OUT_STOCKS } from "../../../../shared/stock/text.js";
 import { amountPop, askFund, bars, firstSub, holdList, levList, mdText, minFee, minSub, mixBars, nameOf, navLine, ownFund, pct, send, setLead, stopPop, subForm, switchBtn, toggleLead, moneyTone, tradeList, unitText } from "./bank_copy.js";
@@ -116,7 +117,7 @@ function userDesk(c, it) {
     return buyForm(c, amount, { min, why: full ? `館友基金最多同時持有 ${cfg.maxFollow} 檔，全部贖回壹檔才能再申購。` : "", ok: wait,
       buy: n => { if (firstSub(f)) { subForm(kit, v, cfg, one, f, n); return; } askFund(`申購 ${it.name}`, `你手上有 ${fmt(v.cash)} 籌碼。`, [["金額", fmt(n)], ["進出費至少", `${fee}%`], ["成交", "開盤後照淨值"]], "確認申購", () => send({ op: "sub", uid: it.uid, amt: n })); } });
   });
-  const pend = (f ? pendOf(f) : []).map(p => pendRow(p.k === "red" ? `贖回 ${unitText(p.units)} 單位` : `申購 ${fmt(p.amt)}`, p.wait && p.wait.length ? `等${waitText(p.wait)}開盤` : "快成交了", p.auto ? null : () => send({ op: "cancel", uid: it.uid, no: p.no }), p.no));
+  const pend = (f ? pendOf(f) : []).map(p => pendRow(p.k === "red" ? (p.want ? `贖回 ${fmt(p.want)}` : `贖回 ${unitText(p.units)} 單位`) : `申購 ${fmt(p.amt)}`, casFundPendWhy(p) === "data" ? "等除權息資料（最久 65 分鐘）" : casFundPendWhy(p) === "open" ? `等${waitText(p.wait)}開盤` : "快成交了", p.auto ? null : () => send({ op: "cancel", uid: it.uid, no: p.no }), p.no));
   const more = tabbed(x ? [["mix", "持股比例"], ["tl", "最近買賣"], ["fee", "費用和說明書"]] : [["fee", "費用和說明書"]], "fundMore", "more", "看什麼", k => (k === "mix" ? mixBars(x) : k === "tl" ? tradeList(x) : [
     f ? stats(cell("申購總額", fmt(f.put)), cell("最高水位", fmt(f.hwm)), cell("付過績效費", fmt(f.paid))) : null,
     h("p", { class: "bank-fg-hint" }, `績效費只抽你賺到創新高的部分（${cfg.feePct}%），虧了不抽。壹次最多贖回基金的 ${(cfg.fund && cfg.fund.gatePct) || 25}%，超過的排到下壹個開盤。`), x ? profileBox(x, cfg) : null, warnBox(cfg)]));

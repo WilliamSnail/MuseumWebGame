@@ -10,6 +10,7 @@ import { ADDONS } from "../../core/ui_core.js"; import { h, snd, wait } from "..
 import { casinoAct, casinoGiver, casinoRefresh, casinoState } from "./ui_casino.js";
 import { gameIntro, howTo } from "./ui_casino_felt.js";
 import { sbBar, sbInfoLoad, sbList, sbNew, sbOpt, sbResult, sbShowResult } from "./ui_casino_sb.js";
+import { markWait } from "./casino_mark.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const svg = (tag, attrs, ...kids) => { const n = document.createElementNS(NS, tag); for (const k in attrs || {}) n.setAttribute(k, attrs[k]); kids.forEach(c => c && n.append(c)); return n; };
@@ -61,7 +62,7 @@ export function miscountPane() {
   const st = state(), S = casinoState(), w = S && S.w;
   gameIntro("miscount");
   const info = sbInfoLoad(S, casinoRefresh);
-  if (!info) return h("p", { class: "nb-empty" }, "翻開本子……");
+  if (!info) return markWait("翻開本子……");
   const mc = info.failed ? null : info.miscount;
   if (!mc || !mc.on) return h("p", { class: "nb-empty" }, mc && !mc.on ? "荷官今天沒帶本子。" : "現在讀不到差壹畫的資料。");
   st.info = mc;

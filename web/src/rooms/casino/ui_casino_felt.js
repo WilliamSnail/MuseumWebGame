@@ -47,15 +47,16 @@ export function gameNav(games, cur, go, busy) {
   }));
 }
 // 立體的發牌（three.js 很大，看到牌桌才載）：桌子每次重畫完叫壹次，多出來的牌會飛進來、暗牌會掀開。root 沒有就是離開牌桌了
-// 單人 21 點（.blackjack）整張桌子都是立體的（blackjack_table_3d.js）；德州、同桌只有牌會飛（casino_cards_3d.js）
+// 單人 21 點（.blackjack）整張桌子都是立體的（blackjack_table_3d.js）；德州只有牌會飛（casino_cards_3d.js）
 // 載好以前先放同色的底（.gl-wait，不是平面的桌子：平的換成立體那壹下很刺眼，翊文 12-23）；等太久才給平面的，讓人先玩
+const WHOLE = ".blackjack, .seats"; // 整張桌子都是立體的：單人和同桌 21 點
 const NONE = { cardsDrawn() {}, tableDrawn() {}, tableChip() {}, tableWin() {} };
 const solid = solid3d("牌桌", async () => { if (!gpuOk()) return NONE; const [a, b, m] = await Promise.all([import("./casino_cards_3d.js"), import("./blackjack_table_3d.js"), import("../../fx/gl_mats.js")]); await m.matsReady(); return { ...a, ...b }; }, x => (x.tableWarm ? x.tableWarm() : []));
 let table3d = null, since = 0, late = 0; // since：從什麼時候開始等；late：等太久時叫壹次的計時
 const hold = (root, on) => { root.classList.toggle("gl", on); root.classList.toggle("gl-wait", on); };
 export function flyCards(root, skip) { deal(root, skip); others.forEach(fn => fn()); }
 function deal(root, skip) {
-  const whole = root && root.classList.contains("blackjack") ? root : null; table3d = solid.now();
+  const whole = root && root.matches(WHOLE) ? root : null; table3d = solid.now();
   if (table3d) { clearTimeout(late); table3d.tableDrawn(whole, skip); table3d.cardsDrawn(whole ? null : root, skip); return; }
   if (!root) { since = 0; return; }
   if (whole && gpuOk()) { const left = (since = since || performance.now()) + HOLD_MS - performance.now(); if (left > 0) { hold(whole, true); clearTimeout(late); late = setTimeout(() => { const now = document.querySelector(".gl-wait"); if (now) hold(now, false); }, left); } }
@@ -68,7 +69,7 @@ export const cardsFly = () => !!table3d;
 export const chipWin = (from, to, big) => { if (table3d) table3d.tableWin(from, to, big); };
 // 壹枚籌碼從 from 飛到 to（沒給就是下注圈最上面）；c 第幾色，wait 晚幾秒。還沒載好就不演
 export function chipFly(from, c, to, wait) {
-  const root = from.closest(".blackjack"), ring = to || (root && root.querySelector(".blackjack-ring"));
+  const root = from.closest(WHOLE), ring = to || (root && (root.querySelector(".me .blackjack-ring") || root.querySelector(".blackjack-ring")));
   if (table3d && ring) table3d.tableChip(from, ring, c, wait || 0, !to);
 }
 // 說過的話：這桌最近 20 句左右（新的在上面），每句時間＋誰說的。entries：[{ at, who, text }]（單人的荷官、同桌的荷官和館友、旅客都放這裡）

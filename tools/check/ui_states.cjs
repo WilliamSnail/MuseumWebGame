@@ -1,4 +1,4 @@
-// 「玩到一半」的畫面清單（給 ui_reach 量按鈕）：要加新狀態，就在 STATES 加一行 { id（網址 # 後面）, q（網址參數）, as（名字）, js（畫好以後先跑的那一段） }。
+// 「玩到一半」的畫面清單（給 ui_reach 量按鈕）：要加新狀態，就在 STATES 加一行 { id（網址 # 後面）, q（網址參數）, as（名字）, js（畫好以後先跑的那一段）, show（照片要捲到哪一塊，可以不寫） }。
 // 不用登入、不用模擬器：靠假伺服器（web/src/core/mock_net.js；?mock&play=1 是 mock/play_mock.js 的 21 點、轉盤、差壹畫、大禮包、餐車，?mock&holdem=… 是德州）。
 // js 裡要按的東西一律用下面的 tap／byText／until：等不到就 throw，不可以默默量到別的畫面。最後用 until 寫一句「真的到了這個狀態」的條件。
 // 會浮在別的東西上面、按掉就好的卡片（邀請卡）：加上 data-only，只量那張卡片裡面。不要自己先捲頁面（連不能捲的框都會被捲走，量到假的）。
@@ -19,12 +19,17 @@ const MINE = ok(`has("button", /^停牌/)`, "輪到我（停牌鈕）");
 const WHEEL = [`await byText(".bj button", /^轉盤/);`, `await tap(".wh-board .wh-side", "顏色的押法");`, ok(`has(".sb-opt.on")`, "押下去了")];
 const PLAY = "mock&play=1";
 
+const TABLE = (mode, as, cond) => ({ id: "casino", q: "mock&table=" + mode, as: "casino:同桌+" + as, js: run(`await byText("button", /開壹桌/);`, ok(cond, as)) }); // 同桌的假牌局在 mock/table_mock.js
+
 // ---------- 銀行 ----------
 const TAB = t => `await byText("[role=tab], .bank-tabs button, button", ${t}, "分頁");`;
 const MODAL = (re, what) => ok(`has(".mini-layer, [aria-modal=true], .nb-layer", ${re})`, what);
 const FUND = [`await byText("button", /佩佩館藏成長基金/);`, `await type(".bk-in, input[inputmode=numeric]", 1000000);`];
 
 const STATES = [
+  TABLE("bet", "下注", `has(".seats button", /^下注/)`), TABLE("solo", "只有我", `has(".seats button", /邀人/)`), TABLE("play", "輪到我", `has(".seats button", /停牌/)`),
+  TABLE("other", "別人的回合", `has(".seats", /等其他人要牌/)`), TABLE("over", "結果", `has(".seats-result")`), TABLE("five", "每人五張", `has(".seats-result")`),
+  { id: "casino", q: "mock&table=play&hang=join", as: "casino:同桌+正在入座", js: run(`await byText("button", /開壹桌/);`, ok(`has(".nb-table .cas-wait-mark")`, "大標誌")) },
   { id: "casino:德州", q: "mock&holdem=play", as: "casino:德州+輪到我", js: run(ok(`has("button", /^蓋牌/) && has("button", /^加注/)`, "輪到我的下注鈕")) },
   { id: "casino:德州", q: "mock&holdem=play", as: "casino:德州+按了加注", js: run(`await byText("button", /^加注/);`, ok(`has("input[type=range]")`, "加注的拉桿")) },
   { id: "casino:德州", q: "mock&holdem=other", as: "casino:德州+別人的回合", js: run(ok(`has(".nb-casino", /老K/) && !has("button", /^蓋牌/)`, "別人的回合")) },
@@ -33,6 +38,10 @@ const STATES = [
   { id: "casino", q: PLAY, as: "casino:21點+結算", js: run(...DEAL, MINE, `await byText("button", /^停牌/);`, ok(`has(".cas-result")`, "21 點結果")) },
   { id: "casino", q: PLAY, as: "casino:轉盤+下注中", js: run(...WHEEL) },
   { id: "casino", q: PLAY, as: "casino:轉盤+轉完", js: run(...WHEEL, `await byText(".sb-go button", /^轉/, "轉的鈕");`, `await Z(9000);`, ok(`has(".sb-res")`, "轉盤結果"), ok(`has(".wh-board .sb-opt:enabled")`, "轉完還能再押")) },
+  { id: "casino", q: PLAY, as: "casino+銀行打開", js: run(`await byText(".cas-bank.slim button", /銀行$|^展開/, "展開銀行");`, ok(`has(".cas-bank:not(.slim) .bk-tab")`, "整塊銀行")) },
+  { id: "casino", q: PLAY, as: "casino+我的帳戶打開", js: run(`await until(() => has(".cas-acct-h"), "我的帳戶");`, `if (!has(".bank-acct")) await tap(".cas-acct-h", "我的帳戶");`, ok(`has(".bank-acct p.net")`, "帳戶的明細")) },
+  { id: "casino", q: "mock&hang=open", as: "casino+正在入座", js: run(ok(`has(".cas-wait-mark")`, "大標誌")) },
+  { id: "casino:差壹畫", q: PLAY + "&hang=sbInfo", as: "casino:差壹畫+翻開本子", js: run(ok(`has(".cas-wait-mark")`, "大標誌")) },
   { id: "casino:差壹畫", q: PLAY, as: "casino:差壹畫+數完", js: run(`await tap(".mc-main .sb-opt", "押法");`, ok(`has(".sb-opt.on")`, "押下去了"), `await byText(".sb-go button", /^數/, "數的鈕");`, ok(`has(".sb-res")`, "差壹畫結果"), ok(`has(".mc-main .sb-opt:enabled")`, "數完還能再押")) },
   { id: "casino:餐車", q: PLAY, as: "casino:餐車+按了買", js: run(`await byText("button", /^買/);`, ok(`has(".cas-chips", /999/)`, "扣了錢")) },
   { id: "casino:大禮包", q: PLAY, as: "casino:大禮包+開完", js: run(`await byText("button", /^開壹包/);`, ok(`has(".cas-packs li")`, "剛剛開到的")) },
@@ -41,6 +50,10 @@ const STATES = [
   { id: "bank:股票:sell", q: "mock", as: "bank:股票+賣出確認", js: run(`await byText("button", /^賣出 [0-9,.]+ 股$/);`, MODAL("/確認賣出/", "賣出確認窗")) },
   { id: "bank:股票", q: "mock", as: "bank:股票+掛單", js: run(TAB("/^掛單/"), ok(`has("button", /^限價買/)`, "掛單的表單")) },
   { id: "bank:基金", q: "mock", as: "bank:基金+申購小視窗", js: run(...FUND, `await byText("button", /^申購 /, "申購 金額");`, MODAL("/確認/", "申購小視窗")) },
+  // 基金的單在等除權息資料（12-23，留倉補算）：三個地方都要寫清楚在等什麼
+  { id: "bank:基金", q: "mock&copy=ex", as: "bank:基金+等資料清單", js: run(`await until(() => has(".bank-fg-notes"), "要注意的"); if (has(".bank-fg-noteflip")) await tap(".bank-fg-noteflip", "手機點開全部");`, ok(`has(".bank-fg-row", /2 筆等資料・2 筆等開盤/) && has(".bank-fg-notes", /等資料/)`, "清單和要注意的寫等資料")), show: ".bank-fg-notes.open, .bank-fg-row:has(.spark)" },
+  { id: "bank:基金", q: "mock&copy=ex", as: "bank:基金+等資料櫃台", js: run(`await byText(".bank-fg-row", /阿福/, "阿福的基金");`, ok(`has("*", /等除權息資料（最久 65 分鐘）/) && has("*", /贖回 300,000/)`, "櫃台寫等資料")), show: ".bank-fg-pend" },
+  { id: "bank:股票", q: "mock&copy=ex", as: "bank:股票+基金等資料", js: run(`if (!has(".bank-row.stock, .bank-grp-btn")) await byText("button", /^行情$/, "手機的行情");`, `if (!has(".bank-cp-fund")) await byText(".bank-grp-btn", /基金/, "基金那壹組");`, `await byText(".bank-cp-fund", /阿福/, "阿福的基金");`, ok(`has("*", /等除權息資料對過才成交/)`, "持有那塊寫等資料")), show: ".bank-fd-pend" },
   // ---------- 大廳：邀請卡 ----------
   { id: "lobby", q: "mock", as: "lobby+邀請卡", js: run(`const u = await import("/src/panels/ui_party.js"); u.inviteCard({ t: "invited", iid: "mock-inv", kind: "board", from: { id: "u-fu", nick: "阿福" }, expires: Date.now() + 90000 });`, ok(`has(".inv-card", /阿福/)`, "邀請卡"), `document.querySelector(".inv-card").setAttribute("data-only", "1");`) },
   // ---------- 地下 ----------

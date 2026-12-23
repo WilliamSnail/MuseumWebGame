@@ -19,7 +19,7 @@ import { ST_FRAC, STOCK_IDS, casStockBuy, casStockBuyAmt, casStockFix, casStockH
 import { casFxaQueue, casFxaSweep, casFxaTakeNotes } from "../stock/fxa.js";
 import { casFxaUsd, fxaChips } from "../stock/fxa_us.js";
 import { casFxaFix, casFxaRates, casFxaWorth, fxaDef } from "../stock/fxa_wallet.js";
-import { casLevClose, casLevClosePart, casLevEquity, casLevFix, casLevKeptMove, casLevNightPerMargin, casLevGapWhy, casLevLevel, casLevMarket, casLevMaxLev, casLevOpen, casLevPayOwed, casLevSweep, casLevTakeNotes } from "../stock/lev.js";
+import { casLevExWait, casLevLoanOffPend, casLevClose, casLevClosePart, casLevEquity, casLevFix, casLevKeptMove, casLevNightPerMargin, casLevGapWhy, casLevLevel, casLevMarket, casLevMaxLev, casLevOpen, casLevPayOwed, casLevSweep, casLevTakeNotes } from "../stock/lev.js";
 
 const cyC = () => NUM.casino.copy;
 const cyBox = x => !!x && typeof x === "object" && !Array.isArray(x);
@@ -46,6 +46,7 @@ export function casCopyFix(w) {
   const C = w.cp;
   if (cyBox(C.lead)) {
     const L = cySubFix(C.lead);
+    L.tagK = "lead"; // 跳空借款的記號用（lev.js）
     L.on = !!L.on; L.ver = cyN(L.ver); L.units = Number.isFinite(+L.units) && +L.units > 0 ? +L.units : 0;
     L.ext = Number.isFinite(+L.ext) && +L.ext > 0 ? Math.min(+L.ext, L.units) : 0; // 持有人（不是帶單者自己）手上的單位數，併帳基金（決定 0182）；帶單者自己的 ＝ units − ext
     if (!cyBox(L.cm)) delete L.cm; else for (const id of Object.keys(L.cm)) if (!(+L.cm[id] > 0)) delete L.cm[id];
@@ -55,6 +56,7 @@ export function casCopyFix(w) {
   for (const k of Object.keys(C.f)) {
     if (!cyBox(C.f[k])) { delete C.f[k]; continue; }
     const F = cySubFix(C.f[k]);
+    F.tagK = k;
     F.nick = String(F.nick || "").slice(0, 24);
     F.hwm = cyN(F.hwm); F.stop = Math.min(90, cyN(F.stop)); F.paid = cyN(F.paid);
     F.mig = !!F.mig;
@@ -86,7 +88,7 @@ export function casCopyTouch(w, house, day, t) {
     const fxa = cyFxaTouch(s, house, day, t, s === w.cp.lead); // 要在換股數、配息之後（跟錢包一樣）
     const who = s === w.cp.lead ? CAS_COPY.whoLead : casFill(CAS_COPY.whoFollow, { nick: s.nick });
     for (const text of casLevTakeNotes(s).concat(casFxTakeNotes(s), fxa)) cyTell(w, casFill(CAS_COPY.subNote, { who, text })); // 小錢包的提示沒有畫面會讀：轉給主人（12-04 測試實測：外匯沒成交、強平都沒人知道）
-    cyMoveLoans(w, s);
+    cyMoveLoans(w, s, house);
   }
 }
 
@@ -117,7 +119,7 @@ function cyLeadPeg(L, house) {
 }
 
 // 小錢包跳空記下的借款掛到主人名下（12-05 測試實測：留在小錢包沒有人看得到、不會到期扣款，停止跟單時整筆消失）
-function cyMoveLoans(w, s) {
+function cyMoveLoans(w, s, house) {
   const list = cyBox(s.loan) && Array.isArray(s.loan.list) ? s.loan.list : [];
   if (list.length) {
     if (!cyBox(w.loan)) w.loan = { list: [], seq: 0 };
@@ -125,6 +127,7 @@ function cyMoveLoans(w, s) {
     for (const x of list) w.loan.list.push(Object.assign(x, { id: (w.loan.seq = cyN(w.loan.seq) + 1) }));
   }
   delete s.loan;
+  casLevLoanOffPend(w, s, house);
 }
 
 // 要讓錢包主人知道的事（停損、抽成、結束）：放進銀行的提示 w.stk.notes，下次任何銀行、賭場回應帶出去（casStockTakeNotes）。
@@ -174,13 +177,14 @@ function cyLead(w, day) {
 export const casCopyNav = (L, house) => (L.units > 0 ? casCopyEquity(L, house) / L.units : 1);
 // 做高、放空用的價（fund_lev.js）：淨值扣掉申購贖回造成的跳動。L.fa ＝ 申贖讓淨值變了幾倍（沒有就是 1）
 export const casCopyLvPx = (L, house) => casCopyNav(L, house) / (L.fa > 0 ? L.fa : 1);
-export function casCopyLeadPut(w, amt, day, house) {
+export function casCopyLeadPut(w, amt, day, house, t) {
   if (!cyC().on) return { ok: false, reason: CAS_COPY.off };
   const y = cyYoung(w, day); if (y) return y;
   const n = cyN(amt);
   if (!(n > 0)) return { ok: false, reason: CAS_COPY.bad };
   if (n > w.chips) return { ok: false, reason: casFill(CAS_COPY.poor, { n: casNum(Math.max(0, w.chips)) }) };
   const L = cyLead(w, day);
+  if (L.ext > 0 && casLevExWait(L.lev, house, t)) return { ok: false, reason: CAS_COPY.exWait }; // 淨值可能不對：撥錢進去會占持有人便宜
   if (!(L.units > 0)) { L.hist = []; L.since = day; delete L.fa; } // 第一次撥、或全部拿光後再放：淨值從頭算，舊的淨值線清掉
   const nav = casCopyNav(L, house);
   w.chips -= n; L.chips += n; L.put += n; L.units += n / (nav > 0 ? nav : 1);
@@ -514,7 +518,7 @@ export function casCopySettle(fw, uid, lw, house, day, nick) {
   const red = cyRedeemPay(fw, F, lw, house); // 部分贖回：這週的抽成先結完才付
   lines.push(...red.lines); if (red.fee > 0) got.push(casFill(CAS_COPY.redeemFeeGot, { nick: String(nick || "館友"), fee: casNum(red.fee) }));
   let back = 0;
-  if (F.end && cyEmpty(F) && F.owe <= 0) { back = F.chips; fw.chips += back; casLevKeptMove(F, fw, `c:${uid}:${day}`); cyMoveLoans(fw, F); delete C.f[uid]; lines.push(casFill(CAS_COPY.done, { nick: F.nick, n: casNum(back) })); }
+  if (F.end && cyEmpty(F) && F.owe <= 0) { back = F.chips; fw.chips += back; casLevKeptMove(F, fw, `c:${uid}:${day}`); cyMoveLoans(fw, F, house); delete C.f[uid]; lines.push(casFill(CAS_COPY.done, { nick: F.nick, n: casNum(back) })); }
   lines.forEach(t => cyTell(fw, t)); if (lw) got.forEach(t => cyTell(lw, t));
   return { ok: true, fee: paid + red.fee, owe: F.owe, back, redeemed: red.got, lines, got };
 }
