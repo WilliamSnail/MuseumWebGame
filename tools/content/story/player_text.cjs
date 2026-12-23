@@ -61,7 +61,7 @@ function bookRows(G, today) {
 function load(o = {}) {
   const G = o.G || require("../../../test/load_shared.cjs").load();
   const ledger = o.ledger || JSON.parse(fs.readFileSync(path.join(ROOT, "content", "story", "帳本.json"), "utf8"));
-  const today = o.today || G.taipeiDay(Date.now());
+  const today = o.today || require("../day/day_lib.cjs").writeDay();
   const days = dayRows(o.weeks || path.join(ROOT, "content", "weeks"));
   const have = new Set(days.map(r => `${r.week}/${r.day}`));
   return { G, ledger, today, rows: days.concat(bookRows(G, today), scriptRows(ledger, have)) };
