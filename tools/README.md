@@ -87,6 +87,7 @@
 | **真的去點（改了畫面，上線前一定要跑）**：13 種視窗大小，每個能按的東西點五個點；報點不到（誰擋住）、捲不到、太小、兩層捲、整頁左右跑。名詞和做法在 `docs/規則/介面開發問題筆記.md`。全部約 11 分鐘，只看改到的不用一分鐘 | `npm run ui:reach -- --screens crate,crate:pick --sizes p360,d1366`（`tools/check/ui_reach.cjs`） |
 | 改了樣式，日誌要寫點擊檢查的結果（CI 和 ship 會擋；不用跑就寫「點擊檢查不用跑：原因」） | `node tools/check/ui_proof.cjs --base origin/main` |
 | **銀行有沒有按到舊資料**：同一筆新資料，用「只換有變的」和「整頁重做」各畫一次，每顆按鈕都按，比對送出去的東西、按完的畫面。改了銀行的畫面上線前跑（只跑改到的頁籤；全部要跑就一次兩三個頁籤） | `npm run bank:same -- --tabs stock,save`（`tools/check/patch_same.cjs`） |
+| **銀行資料一直在更新時還好不好用**：按著的時候剛好更新、連續更新 40 次看計時器、捲動、鍵盤焦點。改了 `quiet_patch.js`、`quiet_render.js`、銀行的外框，上線前跑（約一分鐘） | `npm run bank:live`（`tools/check/bank_live.cjs`） |
 | 換掉舊的玩法以後，舊程式還留著會漏接：標 `// @retired 名字 到期 年-月-日 原因` … `// @retired-end`，檢查擋四種（功能只剩舊的在用、活的還在叫舊的、玩家看得到的字還是舊說法 `WORDS`、開關打開了說明還寫玩家看不到 `FLAGS`）。換掉一套玩法時，標退役、加 `WORDS`、加 `FLAGS` 三件一起做 | `node tools/check/retired.cjs`（npm test 會跑） |
 | 地下重造的畫面檢查：真的走一遍，量停著重畫幾次、顯示卡叫幾次、進出十次記憶體、慢 4 倍時每秒幾格、按鈕大小、字的對比，順便照圖（先開 `npx vite --port 5488`） | `node tools/check/crate_check.cjs`（`--size 1440x960`、`--fast`） |
 | `tools/check/crate_film.cjs` | 把地下的一段動畫錄成影片或抽格，自己檢查用（要 ffmpeg）；翊文自己在遊戲裡看，不用傳給他。 |

@@ -15,6 +15,7 @@
     "ui:check": "node tools/check/ui_check.cjs",
     "ui:reach": "node tools/check/ui_reach.cjs",
     "bank:same": "node tools/check/patch_same.cjs",
+    "bank:live": "node tools/check/bank_live.cjs",
     "econ:check": "node tools/check/econ_check.cjs",
     "books:sign": "node tools/check/books_sign_check.cjs",
     "econ:prices": "node tools/check/econ_prices.cjs",
