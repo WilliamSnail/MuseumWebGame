@@ -80,7 +80,7 @@
   #status #st-san.full-max .st-track::after { display: none; }
 }
 
-/* ---------- 省位置：1650 寬以下，或壹排放不下（ui_core.js 的 syncStatusHeight 加 .st-tight） ---------- */
+/* ---------- 省位置：1650 寬以下，或壹排放不下（ui_status.js 的 syncStatusHeight 加 .st-tight） ---------- */
 @media (min-width: 761px) {
   :root:has(#status.st-tight) { --status-h: 56px; }
   #status.st-tight { --type-tiny: .75rem; --type-small: .75rem; --type-body: .875rem; --type-head: 1.0625rem; --bar: 54px; --gw: clamp(112px, 13.5vw, 210px); --pw: 172px; --rise: 8px; --cap: 42px; --ico: 26px; padding: 0 14px; }
