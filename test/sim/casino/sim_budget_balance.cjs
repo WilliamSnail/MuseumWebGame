@@ -6,6 +6,7 @@
 //   OTHER：博物館資金除了拚經濟、補回以外，每天淨進出（集團存款利息 −50 萬、任務 −30 萬、NPC 花費 ＋60 萬…）約 −40 萬。
 //   RUNS：每人每天拚幾次（上限 3）。玩法：照 sim_econ_card 的「混著玩」（穩卡收在第 2 關、中卡第 3 關、險卡第 2 關，輪流）。
 // 印：照舊（不補回、不打折）和新的（決定 0202）兩種，各種人數、莊家賺賠下，第 30／90／180 天的博物館資金、最低、第幾天跌破 5 億／0、撥款平均打幾折、hdep 多了多少。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_budget_balance"); // 低優先、跟別的大量計算排隊
 const { load } = require("../../load_shared.cjs");
 const days = Math.max(30, +process.argv[2] || 180), HOUSE = +(process.env.HOUSE ?? 870000), OTHER = +(process.env.OTHER ?? -400000), RUNS = Math.min(3, Math.max(1, +(process.env.RUNS ?? 3)));
 const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);

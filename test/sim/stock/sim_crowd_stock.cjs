@@ -1,6 +1,7 @@
 // 散客逛店對館內股的影響（11-14）：node test/sim/stock/sim_crowd_stock.cjs
 // 館友每店每天 N 位（泊松）；連續 DAYS 天，每天用真的程式（casInNpcFor：有名字的 NPC 行程＋逛店散客，合計 ≤ 40%）算「昨天不同的人」和隔天跳空（casInJump）。
 // 看：館友外的人數（每家店平均）、占比、跳空的平均／標準差／95 百分位／碰到上限的比例；不加散客逛店當對照。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_crowd_stock"); // 低優先、跟別的大量計算排隊
 const fs = require("fs"), path = require("path");
 const { load } = require("../../load_shared.cjs");
 const LIST = fs.readdirSync(path.join(__dirname, "..", "..", "..", "content", "npc")).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "content", "npc", f), "utf8")));

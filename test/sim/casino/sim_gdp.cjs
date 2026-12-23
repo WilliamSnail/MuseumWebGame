@@ -2,6 +2,7 @@
 // node test/sim/casino/sim_gdp.cjs [天數，預設 120]
 // 用 casinoReport 的每日快照（casBookSnap 相減）算每天的 GDP：消費＋投資＋政府支出＋淨出口，再算成長率和景氣指數，看雜訊多大。
 // 玩家行為：每人每天有 ACTIVE 機率上線；上線就做滿每日上限，賺到的 R 比例輸給莊家（同 sim_econ_world.cjs）。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_gdp"); // 低優先、跟別的大量計算排隊
 const { load } = require("../../load_shared.cjs");
 const G = load();
 const DAYS = +process.argv[2] || 120, E = process.env;
