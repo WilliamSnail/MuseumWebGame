@@ -1,6 +1,7 @@
 // 找 NPC 下地下（翊文 11-21 選「NPC 像真人隊友」）：NPC 會投票、算進人數加成，跟真人隊伍比。node test/sim/coop/sim_coop_npc_human.cjs [趟數 120] [層 2,4,5]
 // NPC 當一位隊員：理智 70、帶 1 隻（早期收藏最強的一隻）、投票跟真人一樣用 smart（簡化：好的 NPC 投票 AI 至少不會比真人會玩）。
 // 對照：真人（跟我同等級收藏、帶 1 或 2 隻）。NPC 若比真人好或差不多，要先提保險給翊文。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_coop_npc_human"); // 低優先、跟別的大量計算排隊
 const { G } = require("../cellar/sim_cellar.cjs");
 process.env.SIM_FUN = "1"; process.env.SIM_TALK = "1";
 const S = require("./sim_coop.cjs");

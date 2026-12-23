@@ -3,6 +3,7 @@
 //   node test/sim/stock/sim_hold.cjs            算股票（要先抓過）和外匯（用 sim_fx.cjs --fetch 抓的 .claude/scratch/fxdata）
 //   node test/sim/stock/sim_hold.cjs holes      只用真的規則重現漏洞（不用資料）
 // 只用價格的百分比變動。「跳空」＝這一場的開盤 ÷ 上一場的收盤（加回除息的股利）。美股用正常盤開盤代替盤前第一個價。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_hold"); // 低優先、跟別的大量計算排隊
 const fs = require("fs"), path = require("path");
 const { load } = require("../../load_shared.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");

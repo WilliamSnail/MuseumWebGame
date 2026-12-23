@@ -484,14 +484,17 @@ let statusRO = null;
 export function syncStatusHeight() {
   const st = $("#status");
   if (!st || st.hidden || st.classList.contains("open")) return;
+  const row = $(".st-row", st); st.classList.remove("st-tight"); // 壹排放不下 → 換省位置的排法（short_window.css）
+  if (innerWidth > 760 && (innerWidth <= 1650 || (row && row.scrollWidth > row.clientWidth + 1))) st.classList.add("st-tight");
   const hgt = Math.round(st.getBoundingClientRect().height);
   if (hgt > 0) document.documentElement.style.setProperty("--status-real", hgt + "px");
 }
 export function watchStatusHeight() {
   const st = $("#status");
-  if (!st || statusRO || typeof ResizeObserver === "undefined") return;
+  if (!st || typeof ResizeObserver === "undefined") return;
+  if (statusRO) statusRO.disconnect(); // 狀態列重做過，裡面是新的格子
   statusRO = new ResizeObserver(() => syncStatusHeight());
-  statusRO.observe(st);
+  [st, ...st.querySelectorAll(".st-row > *")].forEach(e => statusRO.observe(e)); // 裡面的也看：多了怪癖、數字變長，外框不會變大
 }
 // 狀態列的「第 001 天」和「還有 N 小時換日」；每秒由 boot.js 的 tick() 呼叫，只在字變了才改。
 // 11-09 起一天＝台灣時間 05:00 到隔天 05:00（決定 0019）：第 N 天從第一次進館那天算，倒數算到下一個 05:00
