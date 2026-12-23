@@ -4,11 +4,15 @@
 .bj-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .bj-main > * { flex: none; }
 /* 切換遊戲：電腦左邊直排（圖示＋字） */
-.bj-nav { flex: 0 0 96px; display: flex; flex-direction: column; gap: 8px; }
-.bj-g { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 76px; padding: 8px 4px; border-radius: 10px; cursor: pointer; font: inherit; font-weight: 800; color: #F3E3A8; background: rgba(0, 0, 0, .35); border: 1px solid rgba(214, 178, 94, .7); }
-.bj-g svg, .bj-g .ic { width: 28px; height: 28px; }
-.bj-g:hover:not(:disabled), .bj-g:focus-visible { background: rgba(224, 183, 90, .18); }
-.bj-g.on { color: #2A1A08; background: linear-gradient(#F4D58A, #C9962F); border-color: #FFF0B8; box-shadow: 0 0 0 2px #E0B75A, 0 4px 10px rgba(0, 0, 0, .45); }
+.bj-nav { flex: 0 0 96px; display: flex; flex-direction: column; gap: 12px; }
+/* 樣子跟桌邊的按鍵同壹套（12-23 翊文：「這個也都可以改掉」）：銅框、琺瑯面、裡面壹圈細銅線；選到的是綠的、按下去的樣子 */
+.bj-g { --key: #40261A; --side: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 82px; padding: 8px 4px; border: 3px solid transparent; border-radius: 12px; cursor: pointer; font: inherit; font-family: var(--serif); font-weight: 800; letter-spacing: .06em; color: #FFF0C8; text-shadow: 0 2px 2px rgba(0, 0, 0, .6);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--key), #fff 13%), var(--key) 50%, color-mix(in srgb, var(--key), #000 28%)) padding-box, linear-gradient(165deg, #FFEDB0, #D6A743 38%, #8A6220 66%, #EBC76A) border-box;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--key), #000 18%), inset 0 0 0 4px rgba(240, 204, 112, .7), 0 var(--side) 0 #5E4014, 0 calc(var(--side) + 3px) 7px rgba(0, 0, 0, .5); }
+.bj-g-i { display: block; flex: none; } .bj-g-i svg { display: block; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .5)); }
+.bj-g svg, .bj-g .ic { width: 32px; height: 32px; }
+.bj-g:hover:not(:disabled) { filter: brightness(1.18); } .bj-g:focus-visible { outline: 2px solid #FFF0C8; outline-offset: 2px; }
+.bj-g.on, .bj-g:active:not(:disabled) { --side: 1px; transform: translateY(3px); } .bj-g.on { --key: #1F8A52; color: #FFF8DC; }
 /* 橢圓牌桌 */
 .bj-table { position: relative; display: flex; flex-direction: column; justify-content: space-around; align-items: center; gap: 10px; min-height: 340px; padding: 16px 20px 18px; border-radius: 120px 120px 18px 18px / 70px 70px 18px 18px; border: 4px solid #7B5226; background: radial-gradient(ellipse at 50% 38%, #2F8A5C, #1D5A3B 78%); box-shadow: inset 0 0 50px rgba(0, 0, 0, .55), 0 6px 16px rgba(0, 0, 0, .4); }
 .bj-seat { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
@@ -17,14 +21,11 @@
 .bj-who small { display: block; font-size: .8125rem; color: #D6EFD9; }
 .bj-seat .cas-hand { justify-content: center; min-height: 76px; }
 .bj-empty { margin: 0; padding: 14px 0; color: rgba(255, 243, 207, .85); }
-.bj-bubble { position: absolute; top: 14px; right: 18px; z-index: 1; max-width: min(46%, 300px); margin: 0; padding: 8px 12px; border-radius: 12px 12px 4px 12px; font-size: .875rem; line-height: 1.5; color: #3A2412; background: #FFF3CF; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
 .bj-table .cas-result { position: static; margin: 0; width: min(100%, 460px); }
 /* 下注：數字＋圓籌碼 */
-.bj-betbar { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 0; }
 .bj-bet { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 .bj-amt { width: 170px; min-height: 48px; padding: 0 12px; border-radius: 8px; border: 2px solid #D6B25E; background: #0B2A1B; color: #FFF3CF; font-size: 1.375rem; font-weight: 800; text-align: center; font-family: inherit; }
 .bj-deal { min-width: 120px; }
-.bj-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .bj-chip { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; padding: 0; cursor: pointer; font: inherit; font-size: .8125rem; font-weight: 800; color: #fff; border: 5px dashed rgba(255, 255, 255, .85); box-shadow: 0 4px 8px rgba(0, 0, 0, .55), inset 0 0 0 3px rgba(0, 0, 0, .25); text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
 .bj-chip:hover:not(:disabled), .bj-chip:focus-visible { transform: translateY(-3px); }
 .bj-chip:disabled { filter: grayscale(.8); opacity: .5; cursor: not-allowed; }
@@ -38,16 +39,12 @@
 @media (max-width: 760px) {
   .bj { flex-direction: column; gap: 8px; }
   .bj-nav { flex: none; flex-direction: row; gap: 6px; }
-  .bj-g { flex: 1 1 0; min-width: 0; flex-direction: row; justify-content: center; gap: 6px; min-height: 48px; padding: 4px 6px; font-size: .9375rem; }
-  .bj-g svg, .bj-g .ic { width: 22px; height: 22px; flex: none; }
   .bj-g-t { white-space: nowrap; }
   .bj-table { min-height: 0; gap: 6px; padding: 10px 10px 12px; border-radius: 60px 60px 14px 14px / 36px 36px 14px 14px; }
   .bj-seat .cas-hand { min-height: 60px; gap: 5px; }
   .bj-seat .cas-card { width: 44px; height: 62px; }
-  .bj-bubble { position: static; max-width: 100%; align-self: stretch; font-size: .8125rem; padding: 5px 10px; }
   .bj-amt { width: 130px; min-height: 44px; font-size: 1.125rem; }
   .bj-chip { width: 52px; height: 52px; border-width: 4px; font-size: .6875rem; }
-  .bj-chips { gap: 6px; }
   .bj-acts .btn { min-width: 0; flex: 1 1 0; }
 }
 
@@ -128,7 +125,6 @@
 .bj-sticky, .bj-acts { position: sticky; bottom: 0; z-index: 2; padding: 8px 0 6px; background: linear-gradient(rgba(23, 67, 46, 0), rgba(23, 67, 46, .96) 28%); }
 .bj-sticky .cas-ask { display: none; }
 @media (max-width: 760px) {
-  .bj-betbar { position: sticky; bottom: 0; z-index: 2; padding-bottom: 8px; background: linear-gradient(rgba(23, 67, 46, 0), rgba(23, 67, 46, .96) 22%); }
   .bj-main > .cas-house { display: none; }
   .bj-seat .cas-card { width: 40px; height: 56px; }
   .bj-seat .cas-hand { min-height: 52px; }
@@ -183,9 +179,6 @@
 @media (max-width: 760px) { .bj { padding: 0 4px; } .hd-head { padding: 0 2px 0 4px; } .bj-nav { padding-right: 2px; } }
 
 /* 荷官說過的話可以點（11-21）：泡泡是按鈕、下面有「說過的話 ›」；小窗列最近 20 句（時間＋誰＋話） */
-.bj-bubble.can { cursor: pointer; border: 0; font: inherit; text-align: left; display: flex; flex-direction: column; gap: 2px; }
-.bj-bubble.can small { color: #8A5A1C; font-size: .75rem; }
-.bj-bubble.can:hover, .bj-bubble.can:focus-visible { box-shadow: 0 0 0 2px #E0B75A, 0 2px 8px rgba(0, 0, 0, .5); }
 .cas-dealer-line.can { cursor: pointer; font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 0; }
 .cas-dealer-line.can small { color: #F0CD7A; }
 .bj-saylog { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; }
@@ -216,12 +209,11 @@
 
 /* 手機：4 顆遊戲切換（21點／德州撲克／佩佩轉盤／差壹畫）壹排放得下，右緣不被切（11-21） */
 @media (max-width: 760px) {
-  .bj-g { gap: 3px; padding: 4px 2px; font-size: .8125rem; }
-  .bj-g svg, .bj-g .ic { width: 18px; height: 18px; }
-  .bj-nav { gap: 4px; overflow: hidden; }
+  .bj-nav { align-self: stretch; gap: 6px; padding-bottom: 5px; }
+  .bj-g { --side: 3px; flex: 1 1 0; min-width: 0; gap: 2px; min-height: 52px; padding: 3px 2px; line-height: 1.2; border-radius: 10px; font-size: var(--type-small); letter-spacing: 0; }
+  .bj-g svg, .bj-g .ic { width: 20px; height: 20px; flex: none; }
 }
 /* 11-21 翊文：「說的話位置也不對擋到很多東西」→ 荷官的泡泡不再浮在牌桌右上角蓋住牌，改成在桌面最上面壹條（置中） */
-.bj-bubble { position: static; align-self: center; max-width: min(94%, 560px); }
 /* 德州的旅客座位（11-22）：名字旁小標「旅客」、說的話壹句 */
 .hd-npc { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 6px; font-style: normal; font-size: .6875rem; font-weight: 800; color: #3A2412; background: #E0B75A; }
 .hd-say-npc { margin: 2px 0 0; padding: 3px 6px; border-radius: 8px; font-size: .75rem; line-height: 1.4; color: #3A2412; background: #FFF3CF; overflow-wrap: anywhere; }

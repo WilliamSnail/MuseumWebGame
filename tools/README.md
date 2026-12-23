@@ -22,7 +22,7 @@
 | `tools/check/` | 檢查和報表：check_imports、repo_rules、test_list（測試檔都要登記進 run_all）、real_check（用真資料跑伺服器：固定動作 real-check，資料只在 GitHub 那台機器上）、log_*、actions_health、econ_*、books_sign_check、fx_report、fx_source、snd_check、npc_check、world_check、world_health、doc_paths（引用的文件路徑要存在）、comment_swallow（行尾註解吃掉後面的程式） |
 | `tools/content/` | 每天排程和內容（12-05 起分子資料夾：`day/` 每天排程和內容檢查、`world/` 世界經濟、`discord/` 發文和公告排程、`notice/` 館方公告、`pack/` 打包成 shared 的資料、`stock/` 股價抓取；第一層留 new_doc、regen、file_index、decision_renumber（決定撞號，上線時自動換下一號）、decision_index）：day_*、week_check、choice_check、term_check、tic_check、scene_day、book_web、player_text、weekly_board、notice*、*_pack、new_doc、new_level、ledger、repeat_check（同一句一週最多三天）、world_check（世界擴展準則：定案事實原句、帳本的規則編號、階梯、方向）、registry_check（故事設定追蹤表 content/story/registry.json：登記了沒出現、到期沒收、沒登記的 3 位數字；`--report` 印每個設定出現在哪幾天）、world_* 內容工具、Discord 發文（say、announce、discord_*）、股價抓取發布 |
 | `tools/assets/` | 素材：black_to_alpha（黑底轉透明）、build_panel_kits（九宮格）、cellar_layers／cellar_papers（地下地板和紙）、cut_sheet／cut_frames（切圖）、make_tile（無縫磚）、map_assets（地圖）、trailer/audio_mix 和 cdp（預告片）、flat_prompts、svg_preview、sfx_add、lobby_cellar（大廳地圖地下那一格）、got_medals（結果卡的小銅章） |
-| `tools/dev/` | 開發和實測：12-05 起分三組子資料夾 `qa/`（qa_*）、`emu/`（emu_*、emulators、local_game）、`shot/`（shot*）；其他留第一層：who_runs（誰在用電腦）、team（誰在做什麼、會不會撞檔）、nearby（這台電腦上誰正在改哪裡，team、wt、cloud、ship 會叫）、sign（自動署名：人、session、模型）、heavy（低優先、排隊）、browser_watch（看著測試瀏覽器，開它的程式死了就收掉；child.cjs 會自己開）、perf_idle、wt_clean、handoff_tidy、clean_stale（搬家前的舊檔，ship 會跑）、new_worktree、now、edit_lib、apply_edits、tune、move_paths（搬檔改名，順便改所有引用）、rename_names（改檔名，連只寫檔名的引用一起改，歷史不改，寫進 docs/規則/改名對照.md）、split_doc（大文件照段落拆，原檔留當索引） |
+| `tools/dev/` | 開發和實測：12-05 起分三組子資料夾 `qa/`（qa_*）、`emu/`（emu_*、emulators、local_game）、`shot/`（shot*）；其他留第一層：who_runs（誰在用電腦、開著哪些本機網頁；`npm run who -- --close 5497` 關掉自己開的）、web_idle（本機網頁沒人用 30 分鐘自己關、說得出是哪個資料夾開的；vite.config.js 掛著）、team（誰在做什麼、會不會撞檔）、nearby（這台電腦上誰正在改哪裡，team、wt、cloud、ship 會叫）、sign（自動署名：人、session、模型）、heavy（低優先、排隊）、browser_watch（看著測試瀏覽器，開它的程式死了就收掉；child.cjs 會自己開）、perf_idle、wt_clean、handoff_tidy、clean_stale（搬家前的舊檔，ship 會跑）、new_worktree、now、edit_lib、apply_edits、tune、move_paths（搬檔改名，順便改所有引用）、rename_names（改檔名，連只寫檔名的引用一起改，歷史不改，寫進 docs/規則/改名對照.md）、split_doc（大文件照段落拆，原檔留當索引） |
 | `tools/check/fail_report.cjs` | `npm run fail:check`：每日排程看「自動流程失敗通報」、留言回報（12-06） |
 | `tools/fb/` | 正式 Firebase 的固定動作：fb_run、fb_task、fn_latency（fn-latency 量冷啟動的算法）、fxa_audit（外資帳戶對帳的算法，fb_task 的 fxa-audit、每天定時的 daily-audit 用）、fx_status（外匯每分鐘的匯率有幾分鐘沒新報價，stock-status 印的那一段）、fn_watch（伺服器錯誤巡查：部署完和每 15 分鐘看有沒有新的 ERROR，有就寫進 issue「自動流程失敗通報」；fn-watch.yml 叫） |
 
@@ -96,7 +96,7 @@
 | 換版本號（version.json） | `npm run version:bump` |
 | 在本機重產日誌索引（不進 git，不要手改） | `npm run log:index` |
 | 換掉舊的玩法以後，舊程式還留著會漏接：標 `// @retired 名字 到期 年-月-日 原因` … `// @retired-end`，檢查擋四種（功能只剩舊的在用、活的還在叫舊的、玩家看得到的字還是舊說法 `WORDS`、開關打開了說明還寫玩家看不到 `FLAGS`）。換掉一套玩法時，標退役、加 `WORDS`、加 `FLAGS` 三件一起做 | `node tools/check/retired.cjs`（npm test 會跑） |
-| 地下重造的畫面檢查：真的走一遍，量停著重畫幾次、顯示卡叫幾次、進出十次記憶體、慢 4 倍時每秒幾格、按鈕大小、字的對比，順便照圖（先開 `npx vite --port 5488`） | `node tools/check/crate_check.cjs`（`--size 1440x960`、`--fast`） |
+| 地下重造的畫面檢查：真的走一遍，量停著重畫幾次、顯示卡叫幾次、進出十次記憶體、慢 4 倍時每秒幾格、按鈕大小、字的對比，順便照圖（先開 `npm run dev -- --port 5488`） | `node tools/check/crate_check.cjs`（`--size 1440x960`、`--fast`） |
 | `tools/check/crate_film.cjs` | 把地下的一段動畫錄成影片或抽格，自己檢查用（要 ffmpeg）；翊文自己在遊戲裡看，不用傳給他。 |
 | 地下（單人）自動試玩、亂按切走實測（先開 dev server） | `node tools/check/crate_bot.cjs --port 5173`、`node tools/check/crate_abuse.cjs --port 5173` |
 | 在線狀態實測：另開分頁再關掉、在賭場、登出、最後一個分頁關掉，看隊友的名單對不對（先開模擬器和兩個帳號） | `node tools/check/presence_check.cjs --port 5393 --users 甲,乙` |

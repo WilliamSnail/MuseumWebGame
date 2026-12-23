@@ -167,7 +167,7 @@ export const CAS_TEXT = {
   loanLate: "Yuga Bot 來收錢了：{day} 借的那筆到期沒還，從籌碼扣了 {owe}。額度降到 {limit}",
   loanDue: "{due} 前還 {owe}",
   loanDueToday: "今天要還 {owe}",
-  reliefPoor: "可以借：上面的「Yuga Bot 銀行」",
+  reliefPoor: "可以借：找「Yuga Bot 銀行」（電腦在右邊，手機在最下面）",
   // 餐車
   dinerHello: "您好，餐車收銀是 {name}",
   dinerHint: "吃東西有機會抽中大禮包券，先開過今天的大禮包才抽得到",
