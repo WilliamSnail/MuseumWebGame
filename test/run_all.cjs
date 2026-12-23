@@ -312,6 +312,7 @@ const STEPS = [
   ["拍賣：封閉式第二價、同價先出的得標、只有壹人出價付底價、鎖籌碼和退回、守恆、重複收標不會付兩次（11-14；12-21 才登記）", ["test/casino/casino_auction.test.cjs"]],
   ["掌聲門檻、整點鐘聲的判斷（11-16；12-21 才登記）", ["test/web/applause.test.cjs"]],
   ["閒置省電：沒操作 REST_MS 之後只停無限循環的動畫（12-21 才登記）", ["test/web/rest.test.cjs"]],
+  ["有新版本多快會知道：打開就問、沒問到會再試、睡醒第一下就問", ["test/web/update_watch.test.cjs"]],
   ["到期清單、本週計畫、長線藍圖、W52 起沒劇本或沒試讀要擋（12-11；12-21 才登記）", ["test/tools/story_tools.test.cjs"]],
   ["測試檔都要登記進這份（tools/check/test_list.cjs）；一支測試 load() 超過上限算沒過（test/load_shared.cjs，12-21）", ["test/tools/test_list.test.cjs"]],
   ["測試檔都登記了（沒登記的 npm test 不會跑）", ["tools/check/test_list.cjs"]],
