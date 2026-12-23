@@ -87,11 +87,13 @@
 | **館友證的來源檢查**（登記表 `shared/social/pass_sources.js`、白名單 `tools/check/pass_gaps.json`；新增存檔欄位或玩家拿得到的東西要登記；`npm test` 會跑） | `npm run pass:check` |
 | **程式的規矩五條**（shared/ 純函式、無限動畫白名單、`.replace(字串, 字串)`、新加的畫面文字用一、改名對照；`npm test` 會跑；改規矩或白名單看 `tools/check/code_rules.cjs` 開頭） | `npm run code:check [-- --base origin/main --only 1,4]`（第 4 項只看跟 base 比新加的行；沒給 base 就用 origin/main 和 HEAD 的共同祖先） |
 | **畫面版面檢查（改了畫面，上線前一定要跑）**：自己起 dev server、無頭瀏覽器開主要畫面（`#畫面` 假資料，自動靜音），手機 375×740 和電腦 1440×960；報超出視窗、按鈕被切、字變直排等。要登入的畫面跳過。要瀏覽器，不在 `npm test`。舊問題列在 `tools/check/ui_check_known.json`，不擋 | `npm run ui:check [-- --screens lobby,today --sizes phone --shots 資料夾 --url http://localhost:5173]`（`tools/check/ui_check.cjs`；有新問題 exit 1；`--all` 連舊問題也印；畫面清單是檔案開頭的 SCREENS，新房間、新頁籤沒列 `npm test` 會擋） |
-| **真的去點（改了畫面，上線前一定要跑）**：15 種視窗大小，每個能按的東西點五個點；報點不到（誰擋住）、捲不到、太小、兩層捲、整頁左右跑。名詞和做法在 `docs/規則/介面開發問題筆記.md`。全部約 11 分鐘，只看改到的不用一分鐘 | `npm run ui:reach -- --screens crate,crate:pick --sizes p360,d1366`（`tools/check/ui_reach.cjs`） |
+| **真的去點（改了畫面，上線前一定要跑）**：15 種視窗大小，每個能按的東西點五個點；報點不到（誰擋住）、捲不到、太小、兩層捲、整頁左右跑。名詞和做法在 `docs/規則/介面開發問題筆記.md`。全部約 11 分鐘，只看改到的不用一分鐘；邊改邊量加 `--fast`（不重開網頁，直接換大小） | `npm run ui:reach -- --screens crate,crate:pick --sizes p360,d1366`（`tools/check/ui_reach.cjs`） |
 | **銀行有沒有按到舊資料**：同一筆新資料，用「只換有變的」和「整頁重做」各畫一次，每顆按鈕都按，比對送出去的東西、按完的畫面。改了銀行的畫面上線前跑（只跑改到的頁籤；全部要跑就一次兩三個頁籤） | `npm run bank:same -- --tabs stock,save`（`tools/check/patch_same.cjs`；測試資料在 `bank_cases.cjs`，查到新的壞法就加一種） |
 | **銀行資料一直在更新時還好不好用**：按著的時候剛好更新、連續更新 40 次看計時器、捲動、鍵盤焦點。改了 `quiet_patch.js`、`quiet_render.js`、銀行的外框，上線前跑（約一分鐘） | `npm run bank:live`（`tools/check/bank_live.cjs`） |
 | **點擊、版面、銀行的檢查，搬到 GitHub 上很多台同時跑**：不佔這台電腦、不用排隊。先 commit；要登入的、多人的不行（那裡沒有模擬器） | `npm run cloud -- reach`、`cloud -- ui`、`cloud -- bank`，只看幾個畫面加 `--screens crate,lobby`（`tools/check/cloud_check.cjs`） |
 | 日誌有沒有交代：改了樣式寫點擊檢查的結果、加了新工具寫找過什麼、修了東西寫坑記在哪份筆記（CI 和 ship 會擋） | `node tools/check/log_proof.cjs --base origin/main` |
+| 換版本號（version.json） | `npm run version:bump` |
+| 在本機重產日誌索引（不進 git，不要手改） | `npm run log:index` |
 | 換掉舊的玩法以後，舊程式還留著會漏接：標 `// @retired 名字 到期 年-月-日 原因` … `// @retired-end`，檢查擋四種（功能只剩舊的在用、活的還在叫舊的、玩家看得到的字還是舊說法 `WORDS`、開關打開了說明還寫玩家看不到 `FLAGS`）。換掉一套玩法時，標退役、加 `WORDS`、加 `FLAGS` 三件一起做 | `node tools/check/retired.cjs`（npm test 會跑） |
 | 地下重造的畫面檢查：真的走一遍，量停著重畫幾次、顯示卡叫幾次、進出十次記憶體、慢 4 倍時每秒幾格、按鈕大小、字的對比，順便照圖（先開 `npx vite --port 5488`） | `node tools/check/crate_check.cjs`（`--size 1440x960`、`--fast`） |
 | `tools/check/crate_film.cjs` | 把地下的一段動畫錄成影片或抽格，自己檢查用（要 ffmpeg）；翊文自己在遊戲裡看，不用傳給他。 |
@@ -106,6 +108,8 @@
 | 寫新腳本要叫 GitHub（觸發流程、等跑完、讀紀錄、找 gh） | 用 `tools/release/gh_lib.cjs` 的 `dispatch`、`runLog`、`ghRun`，**不要再自己寫一份**；雲端擋 GraphQL，只用 `gh workflow／run／api` |
 
 **腳本要寫就寫、重複的要合併**（翊文 11-15：「記得有什麼腳本要寫都要寫，如果腳本需要合併也記得」）：同樣的邏輯有兩份以上，就抽成共用的（例：`tools/release/gh_lib.cjs` 是 wf_run、fb_run、say、ship 合併出來的），舊的改成叫它；新腳本一定要加進上面這張表和測試。
+
+**規矩要寫成檢查**（翊文 11-20）：AI 被糾正一次，先問「這能不能寫成檢查？」。能的就加進 `tools/check/`、配測試放 `test/tools/`、加進 `test/run_all.cjs`。加檢查前先全掃現有程式，違規的修掉或列白名單（寫原因）。失敗訊息要寫清楚怎麼改；**寫好檢查，就把 `AGENTS.md` 裡那條刪掉**。
 
 **不要用腳本去改另一支腳本，也不要把大段文字塞進程式字串或 shell 指令**（翊文 11-09：「修補腳本因為跳脫字元失敗，有沒有辦法以後不要發生」）。文字放純文字檔：改現有檔用 `npm run edits`；`doc:new` 的 JSON 用 Write 工具直接寫檔，或用 `JSON.stringify` 產生。`ship` 的訊息長就用 `--body-file`。
 
@@ -123,6 +127,7 @@
 |---|---|
 | `tools/content/regen.cjs` | 重產會進 git 的索引：`docs/規則/檔案表.md`（`file_index`）、`docs/決定/README.md`（`decision_index`）。ship 跑測試前、併 main 後自己會叫，撞到也自己重產 |
 | `tools/content/scene/scene.cjs`（`npm run scene`） | 地下重造的場景（決定 0207）：`rooms` 列常設房、`new --day` 照那天的劇情產生骨架、`look` 畫成字圖、`check` 檢查加試走、`play` 試走細節。排程用 `day:new` 自動帶入帳本的場景，寫的人用 `new`／`check`／`look`（格式看 `content/cellar/README.md`） |
+| `tools/content/scene/scene_draft.cjs`（`npm run scene:draft`） | 一整週的地下場景草稿：`check` 同時檢查、`pack` 印讀者題本、`shots` 照手機和電腦、`save` 審過以後放進帳本。草稿有謎底，放 `.claude/交接/` |
 | `tools/content/scene/scene_play.cjs` | 上面那支用的自動試走：三種過法各走很多次，看太難、太簡單、只有一種過得了 |
 | `tools/content/scene/party_play.cjs` | 幾個人一起下去的模擬：一到四個人、加不加旅客，各走很多場，看人多會不會太簡單、帶旅客會不會變難；`--set party.hp=0.2` 可以試別的數字 |
 | `tools/content/scene/scene_bench.cjs` | 多核心一起試走很多場：比改數字前後、帶道具和帽子差多少（設定寫法在檔頭） |

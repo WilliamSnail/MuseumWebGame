@@ -3,8 +3,8 @@
 > 最後確認：2026-12-23（Claude：整份開發文件對過）
 
 > 給一起開發的 AI（Claude Code、Google Antigravity）和人看。
-> **規則只寫在這一份。** `CLAUDE.md` 只是帶進這份。不要建 `GEMINI.md`、不要在 `.agent/rules/` 另外寫；要加就寫回這份。
-> 這份保持在一萬字元以內，細節放 `docs/`。
+> **規則從這一份進去。** 這裡只寫動手前一定要知道的；做某類工作才要知道的，連到 `docs/`，**做那類工作之前要打開看**。`CLAUDE.md` 只是帶進這份。不要建 `GEMINI.md`、不要在 `.agent/rules/` 另外寫。
+> 這份保持在六千字元以內。要加一條，先問能不能寫成檢查；有檢查擋的就不寫在這裡。
 
 這是朋友之間的網頁遊戲「佩佩博物館2」（第 4 版＝多人版；名字見決定 0022）。做到哪、哪些已經上線，看 `docs/現況.md`。
 
@@ -14,140 +14,87 @@
 
 動手之前，照這個順序讀：
 
-1. `docs/現況.md`：〈現況〉幾行、「接手先看」（坑、翊文的習慣）；再來是做到哪、已知問題。
-   `docs/未來更新.md`：還沒做完的事（誰在做、排隊、等翊文決定、上線後要確認的）。做完就刪那一行。
+1. `docs/現況.md`：〈現況〉、「接手先看」（坑、翊文的習慣）、做到哪、已知問題。
+   `docs/未來更新.md`：還沒做完的事（誰在做、排隊、等翊文決定、上線後要確認的）。
 2. `docs/規則/界線.md`：不能做的事、「不要改回去」清單。
-3. `docs/決定/`：每一篇決定紀錄。至少看過標題，跟你要改的有關的讀完。
-4. `docs/規則/架構.md`：要改的那一部分；每支檔做什麼看 `檔案表.md`（自動產生）。
-   要改畫面：先讀 `docs/規則/` 的 `介面設計原則.md`、`介面開發問題筆記.md`（點不到、跑版、捲軸）。其他的坑：`踩過的坑.md`。
+3. `docs/決定/`：至少看過每一篇的標題，跟你要改的有關的讀完。
+4. `docs/規則/架構.md`：要改的那一部分；每支檔做什麼看 `檔案表.md`。
+   要改畫面：先讀 `docs/規則/` 的 `介面設計原則.md`、`介面開發問題筆記.md`（點不到、跑版、捲軸）、`介面共用零件.md`（現成的）。其他的坑：`踩過的坑.md`。
 5. 動到經濟（籌碼、賭場、銀行、股票、畫的買賣）：`docs/規則/經濟系統的坑.md`，整份讀過。
 6. 最近 10 篇維護日誌：`docs/維護日誌/年份/`，照檔名排最後 10 篇。
 
 - **repo 是唯一的真相。** AI 的記憶、聊天紀錄都不算數，下一個人看不到。要留下來的事，寫進維護日誌、決定紀錄或 `docs/`。
 - 發 Discord、碰正式 Firebase 都是按 GitHub 上的流程，金鑰不經過 AI：`docs/操作/GitHub流程和金鑰.md`。
 - 分工、傳訊息、電腦排隊：`docs/操作/session分工.md`。
-- 規劃的索引：`docs/規劃/README.md`（照系統分資料夾）。**寫劇情先讀 `docs/規劃/劇情/世界規則重塑.md`**。`docs/規劃/總規劃/5-安全分階段和要決定的.md` 第十節是還沒決定的事。
+- 規劃的索引：`docs/規劃/README.md`。**寫劇情先讀 `docs/規劃/劇情/世界規則重塑.md`**。還沒決定的事在 `docs/規劃/總規劃/5-安全分階段和要決定的.md` 第十節。改每日排程：從 `content/schedule/README.md` 進。
 
 ## 2. 指令
 
-需要 Node.js 22.13 以上（伺服器用 `node:sqlite`；只跑網頁 20.19 就可以）。都在專案資料夾裡執行。
+需要 Node.js 22.13 以上。都在專案資料夾裡執行。
 
 ```bash
 npm install            # 第一次
-npm run emulators      # Firebase 模擬器（要 Java 21）；管理畫面 http://127.0.0.1:4400
-npm run dev            # http://localhost:5173（開發時自動連模擬器）
+npm run emulators      # Firebase 模擬器（要 Java 21）
+npm run dev            # http://localhost:5173（自動連模擬器）
 npm test               # 全部檢查（不含模擬）
 npm run build          # 打包到 dist/，要成功
-npm run version:bump   # 換版本號（version.json）
-npm run tool -- 排隊    # 找現成的工具，**寫腳本前先找**；沒有才寫，留在 repo 接著改進，同樣的邏輯只留一份（沒找過會被擋）
-npm run asset -- 傘    # 找現成的圖，做圖前先找
-npm run ship|local|doc:new  # 省步驟的腳本：tools/README.md
-npm run code:check      # 程式的規矩（npm test 有包含）
-npm run cloud -- reach（或 ui）  # 點擊、版面檢查，在 GitHub 上跑：改了畫面，上線前兩支都跑
-npm run log:index      # 在本機重產日誌索引（不進 git，不要手改）
-npm run notice -- --area 賭場 --title "標題" "第壹句"   # 加館方公告（寫成 content/notices/年-月/<id>.json，一則一檔，不要手改 shared/game/notices.js 的陣列）
-node test/sim/core/sim.cjs 1000 # 節奏模擬；其他（含地下）看 test/sim/README.md
-npm run econ:check     # 經濟自我檢查（套利條件、上限、利率順序）；改經濟數字（NUM.casino、NUM.auction）前後都要跑，紅字不准合併。帳面：node tools/check/econ_check.cjs --ledger 檔案.json（docs/操作/經濟自我檢查.md）
-npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入口：改好幾處、自動跑檢查和模擬、不過就還原（tools/dev/tune.cjs）
+npm run tool -- 排隊    # **寫腳本前先找現成的工具**；沒有才寫，留在 repo 接著改進，同樣的邏輯只留一份
+npm run asset -- 傘    # 做圖前先找現成的圖
+npm run ship|local|doc:new|wt  # 上線、本機環境、寫日誌、開工作副本：tools/README.md
+npm run notice -- --area 賭場 --title "標題" "第壹句"   # 加館方公告（不要手改 shared/game/notices.js）
+npm run econ:check     # 改經濟數字（NUM.casino、NUM.auction）前後都要跑，紅字不准合併（docs/操作/經濟自我檢查.md）
+npm run tune -- NUM.路徑=值 --dry   # 調數值走這裡
 ```
 
-- **在瀏覽器看**：`npm run dev`，網址加 `#畫面` 直接進那個畫面、放好假收藏，例如 `#lobby`、`#crate`、`#fusion2`、`#office:upgrades`、`#gallery:lowsan`。**這會清掉這個瀏覽器在 localhost:5173 的存檔**。完整清單見 `docs/規則/架構.md` 第 3 節。**賭場、銀行不用登入也看得到**：`#casino`、`#casino:餐車`、`#bank:財報`…（假伺服器，只能看畫面、不動錢；說明在 `docs/操作/本機模擬器實測.md` 第 0 節）。
+- **在瀏覽器看**：`npm run dev`，網址加 `#畫面`（例如 `#lobby`，清單見 `docs/規則/架構.md` 第 3 節）。**這會清掉這個瀏覽器在 localhost:5173 的存檔**。
 - 版面要自己適應大小（決定 0218）。照圖至少：電腦 1707×850、1366×650，手機 375×740、360×640。
-- **聲音 AI 聽不到**，要用量的（`docs/規則/架構.md` 第 3、4.6 節），日誌寫「還沒人聽過」。開發版和自動化瀏覽器一律靜音（`shared/game/quiet.js`），要出聲加 `&sound`。
+- **聲音 AI 聽不到**，要用量的（`架構.md` 第 3、4.6 節），日誌寫「還沒人聽過」。開發版和自動化瀏覽器一律靜音，要出聲加 `&sound`。
 - **看畫面只開帶 `#畫面` 的網址或無頭截圖；測完自己關分頁、停 dev server 和模擬器**。交辦給別的 session 也照抄這句。
-- **登入後才看得到的畫面（賭場、銀行、拍賣…）**：用 Firebase 模擬器登入假帳號、給籌碼、無頭瀏覽器照圖，步驟在 `docs/操作/本機模擬器實測.md`（每個 session 用不同的 `--set` 和 `--port`）。
-- **多人測試**：照同一份開模擬器，再開幾個分頁 `?user=小明`、`?user=小華`，一個分頁一個人。
-- 改了數值，跑對應的模擬，把結果寫進日誌。
+- **要登入的畫面（賭場、銀行、拍賣…）、多人測試**：照 `docs/操作/本機模擬器實測.md`（每個 session 用不同的 `--set` 和 `--port`）。
+- 改了數值，跑對應的模擬（`test/sim/README.md`），把結果寫進日誌。
 
 ## 3. 界線
 
 全文在 `docs/規則/界線.md`。最重要的：
 
 - 不畫 Pepe the Frog 的樣子，也不收集、不下載 Pepe 的圖。
-- 第 1 代的文字不改。第 1 代的心情本來就是「俄國8+9」，第 2 代寫成「俄國8」，11-08 改回「俄國8+9」（見決定 0006）。
+- 第 1 代的文字不改（心情是「俄國8+9」，決定 0006）。
 - 不做真錢、不課金。排行榜只在館內。
 - 音樂、節奏都自己寫，不用現成的歌。
 - 「怎麼玩」的說明不破梗。
-- 介面文字照第 1 代用「壹」：已經是「壹」的不改成「一」；新的畫面文字用「壹」（npm test 會擋：只看這次新加的行，「一個、一天、一次…」會報；舊的不擋；公告不查）；**不要整批取代**。
+- 介面文字照第 1 代用「壹」：已經是「壹」的不改成「一」；新的畫面文字用「壹」；**不要整批取代**。
 
 覺得某個做法怪怪的，先查 `docs/規則/界線.md` 的「不要改回去」和 `docs/決定/`，不要「好心」改回去（例如把提示調短、把失敗作改回只有 100）。決定要改，新寫一篇決定紀錄，舊的標「被第 N 篇取代」，不要刪。
 
 ## 4. 寫程式的規矩
 
-**放哪裡**：
+很多規矩有檢查，違反了 `npm test` 或 CI 會說怎麼改；白名單要寫原因。下面是檢查抓不全、或動手前就要知道的。
 
-- 數值 → `shared/core/config.js`（`NUM` 等；地下敵人在 `shared/cellar/board_foes.js`）。
-- 文字 → `shared/core/content.js`、`shared/core/systems_text.js`（地下收藏庫的在 `shared/cellar/board_text.js`；systems_text.js 超過 1,000 行就先拆再加）。
-- 判斷 → `shared/core/logic.js`、`shared/core/systems.js`。底層共用的在 `shared/core/logic_base.js`；shared/ 的 import 單向、不准繞圈（check_imports 擋）。
-- 演出 → `web/src/` 的畫面檔。
-
-**規則是純函式**：
-
-- `shared/` 不碰 DOM、不碰 localStorage（npm test 會擋）。只改傳進來的 `P`，回傳事件陣列；畫面用 `showEvents()` 演出來。伺服器之後要跑同一份。
-- 亂數一律用 `RNG()`，不要直接 `Math.random()`（npm test 會擋）。
-- 「今天」一律用 `todayStr()`、「現在」用 `nowMs()`，不要自己 `new Date()`、`Date.now()`（npm test 會擋；`new Date(ms)` 這種有參數的日期算術可以）。
-
-**測試**：
-
-- 測試加在檔案最後的 `console.log(…passed…)` 和 `process.exit` **前面**；寫在後面永遠不會跑（npm test 會擋）。
-
-- 改了共用的東西（`shared/`、`ui_core.js`、存檔欄位），要改測試或加測試。
-- 測試裡跟數值有關的讀 `NUM`，不要寫死。
-- 會用到亂數的測試要固定骰子（`G.setRng(...)`）。
-- 測試要打包結果用 `test/tmp_dir.cjs` 的 `copyShared()`，不要寫到真的 `functions/shared/`（npm test 會擋）。
-
-**模組**（架構.md 4.1）：
-
-- 新的頂層名字要 export（`export function`、`export const`，寫在宣告前面）。
-- 用到別的檔的名字，要在檔頭的 import 加上。打包只會擋「import 了對方沒 export 的名字」；**忘了 import** 由 `npm test` 裡的 `tools/check/check_imports.cjs` 擋（它也檢查 ui_core 有沒有 import 後面的檔）。
-- `shared/` 的 import 寫成一行；一個 export 只宣告一個名字；不要用 `export { }`、`export default`；所有檔的頂層名字不能重複（`test/load_shared.cjs` 靠這些）。
-- **`ui_core.js` 不准 import 比它後面的檔**（ui_rooms_main、ui_rooms_collect、ui_rooms_play、ui_curio、ui_odd、ui_board、boot、debug_boot）。需要的東西搬進 `ui_core.js`。
-- **共用狀態 `SAVE`、`P`、`IMG`、`FIT` 宣告在 `ui_core.js`，別的檔不能直接賦值**，要用 `setSave()`、`setP()`、`setImg()`、`setFit()`。改裡面的欄位（`P.insp += 2`）可以直接改。
-- 畫面檔的最外層（載入時就執行的程式）不要用別的畫面檔的東西。
-- 新的畫面檔要加進 `web/src/core/main.js`，放在 `boot.js` 前面。
-- 開發用的程式（`debug_boot.js`）只在 `npm run dev` 載入，不能進 `dist/`。
-
-**架構**：
-
-- 動手前先想**放哪個資料夾、哪支檔**：同一個系統的新檔放在一起（賭場的放 `shared/casino/`）。
-- **不准互相 import**：A import B，B 就不能 import A（繞圈也不行）。兩邊都要用的東西搬到下層的新檔；畫面檔之間要叫對方，用 `PANELS`／`ADDONS` 登記（例：`ADDONS.actDone`、`PANELS.afterEnter`）。
-- **單檔不要超過 1,200 行**：快到了就照分段拆成幾支。
-- **命名和放哪**：照 `docs/規則/目標結構.md`（翊文 12-05）。重點：
-  - 程式讀的路徑一律英文 snake_case，名字不用數字結尾；同一個系統同一個字，資料夾名＝系統名，shared、functions、test 用同一套。
-  - 新檔放進對的系統資料夾，新系統開新資料夾；搬檔、改名用 `tools/dev/move_paths.cjs`（完整路徑、相對 import、`__dirname` 都會改，也會記改名對照）。
-  - functions 裡 import shared 一律寫 `../shared/…`（部署只上傳 functions/）。
-- `npm test` 的「資料夾的規矩」（`tools/check/repo_rules.cjs`）會擋：檔放錯資料夾、數字結尾的名字、有 README 又另開索引、functions 的 import 指到外面、超過 1,200 行、`web/src` 的 import 繞圈（細節看檔頭）。暫存檔、PR 說明放 `.claude/` 或系統的暫存資料夾。
-- **新增存檔欄位、或新增玩家拿得到的東西，要在 `shared/social/pass_sources.js` 登記**（館友證有沒有跟上；不顯示的寫進 `tools/check/pass_gaps.json` 並寫原因）；補完缺漏就刪白名單那條（`npm run pass:check`，npm test 會擋）。
-- **同一件事只寫一份**（翊文 12-22）：說明的數字讀 `NUM`、有什麼效果讀規則，不要抄。合不成一份的加進 `test/tools/links.test.cjs`；說明寫「在地下有效果」的在 `test/cellar/uses.test.cjs` 登記。餐車品項、交代人改名，到 `tools/check/code_rules.cjs` 的 `RENAMES` 加「舊名 → 新名」（npm test 會擋）。
-- **換掉一個畫面、一套玩法**：舊的前後標 `// @retired 名字 到期 日期 原因`、`// @retired-end`，舊說法加進 `tools/check/retired.cjs` 的 `WORDS`，開關打開加 `FLAGS`（漏接、字或說明沒改，npm test 會擋）。
-- **錢包欄位不撞名**：一個欄位只給一個功能用（npm test 會擋）。
-- **規矩要寫成檢查**（翊文 11-20）：AI 被糾正一次，先問「這能不能寫成檢查？」。能的就加進 `tools/check/`、配測試放 `test/tools/`、加進 `test/run_all.cjs`，規矩後面標「（npm test 會擋）」；不要只多寫一條規矩或存進記憶。加檢查前先全掃現有程式，違規的修掉或列白名單（寫原因）。
-- 工作副本用 `npm run wt -- --name 名字 --branch claude/主題` 開（放在 `.claude\worktrees\`；主資料夾叫 `main` 時放它旁邊的 `wt\`）。用完不用自己刪：上線成功後 `ship` 會在背景跑 `tools/dev/wt_clean.cjs` 收掉（只收已經併進 main、沒有改動的）；用 `--dir` 開在別處的不會自己收。
-- 自動流程失敗會寫進 GitHub issue「自動流程失敗通報」（`tools/check/actions_health.cjs`，每天 20:10）；看到就修，修好關掉。
-
-**其他**：
-
-- 改程式碼不要用 `String.prototype.replace(字串, 字串)`（`$$` 會變成 `$`；要換就用 `.replace("a", () => "b")` 或 split/join；npm test 會擋）。改檔時行尾註解只能放在一行最後，不要插在中間（後面的程式會變成註解；npm test 會擋）。
-- 手機寬度另外看。新動畫不用做「減少動態」的版本（設定已拿掉，翊文 11-15）。提醒用的閃爍（發光、脈動、叫你按這裡）閃 3 下就停，不要寫 infinite（npm test 會擋，白名單在 `tools/check/code_rules.cjs`）；無限動畫會讓瀏覽器每秒畫 60 格，手機會熱（11-17）。氣氛動畫可以 infinite，45 秒沒操作會自己停（`web/src/core/rest.js`），但要加進白名單並寫原因。新的 css 前綴、往 html／body 加的 class，先查 `docs/規則/class名單.md`（`npm test` 會檢查）。
-- 腳本要開外部程式（git、npm、gh…）一律用 `tools/dev/child.cjs`，不要直接用 child_process（不然背景跑時 Windows 會一直閃視窗，翊文 11-21；npm test 會擋）。
-- **加一顆鈕、一個入口也算改畫面**：照 `docs/規則/介面設計原則.md` 第六節第 5 點的流程（看整排、不自己加換行、手機電腦各照整個畫面；動到標題列、頁籤列、共用零件交美術統籌看）。
-- **改了畫面，上線前一定要跑 `npm run ui:check` 和 `ui:reach`，結果寫進日誌**（在 GitHub 上跑：`npm run cloud -- ui`、`-- reach`）（沒寫會被擋；要登入的畫面會跳過，另外用模擬器看）。你改到的畫面出現的就修掉；舊畫面本來就有的不用順手修，寫進日誌。
+- 放哪裡：數值 `shared/core/config.js`、文字 `content.js`／`systems_text.js`、判斷 `logic.js`／`systems.js`、演出 `web/src/`。同一系統的新檔放一起。開新檔、搬檔前讀 `docs/規則/目標結構.md`。
+- 改程式前讀 `docs/規則/架構.md` 第 4.1 節（模組、import／export）和第 6 節（坑）。新的畫面檔要加進 `web/src/core/main.js`，放在 `boot.js` 前面。
+- `shared/` 是純函式：只改傳進來的 `P`，回傳事件陣列。
+- **同一件事只寫一份**：說明的數字讀 `NUM`、效果讀規則，不要抄。
+- 改了共用的東西（`shared/`、`ui_core.js`、存檔欄位），要改測試或加測試。測試的寫法看 `test/README.md`。新增存檔欄位先看 `docs/操作/館友證加新東西.md`。
+- 換掉一個畫面或一套玩法、改名字：先讀 `架構.md` 第 6 節開頭。
+- **加一顆鈕、一個入口也算改畫面**：照 `docs/規則/介面設計原則.md` 第六節第 5 點。手機寬度另外看。
+- **改了畫面，上線前一定要跑 `npm run ui:check` 和 `ui:reach`，結果寫進日誌**。在 GitHub 上跑比較快：`npm run cloud -- ui`、`-- reach`。要登入的畫面會跳過，另外用模擬器看。出現的是你改到的畫面就修掉；舊的不用順手修，寫進日誌。
+- 玩家看得到的改動，上線要加館方公告（`npm run notice`）。
 - 新的文字是草稿，Yuga 可以改；Yuga 改過的以 Yuga 的為準。
-- 文件、日誌、註解用繁體中文、白話、短句，一句一件事；用一般的「一」，引用遊戲畫面上的字才照原樣寫「壹」（文件新加的行，npm test 會擋）。
-- 更多會踩的坑：`docs/規則/架構.md` 第 6 節。
+- 文件、日誌、註解用繁體中文、白話、短句，一句一件事。
+- **規矩要寫成檢查**：被糾正一次，先問能不能寫成檢查，不要只多寫一條或存進記憶（做法看 `tools/README.md`）。
 
 ## 5. 每次都要做的事
 
-1. **認領**：先跑 `npm run team`（只看 PR；本機的看未來更新）；大的先說一聲。做法：`docs/操作/一起開發.md`。
-2. **開分支**：名字 `作者/主題`，例如 `yuga/新委託`。不要在 `main` 上改。
+1. **認領**：先跑 `npm run team`；大的先說一聲。做法：`docs/操作/一起開發.md`。
+2. **開分支**：`作者/主題`，例如 `yuga/新委託`。不要在 `main` 上改。
 3. **改**：一個 PR 只做一件事。
-4. **測試**：`npm test` 全過、`npm run build` 成功（`ship` 交給 GitHub 跑；本機不要跑整套，會卡住電腦）。改了畫面，在瀏覽器看過電腦和手機寬度；改了數值，跑模擬。新玩法、改數字要做**好不好玩審查**，結果寫進日誌（`docs/操作/好不好玩審查.md`；npm test 會擋）。
-5. **寫維護日誌**：一律用 `npm run doc:new -- spec.json` 產生（Claude 用 Write 新建會被 hook 擋，11-22），檔案是 `docs/維護日誌/年份/月-日_作者_主題.md`，格式照 `docs/維護日誌/範本.md`，開頭的欄位要齊（CI 會檢查）；日期照真的台灣時間寫到秒（`npm run now`）。「類型」只能是新功能、修正、平衡、內容、文件、伺服器；「狀態」只能是待合併、已上線、本機完成、還沒驗證。測了什麼、沒測什麼都寫；沒驗證的，「狀態」寫「還沒驗證」，不要寫成做好了。**踩到的坑寫回筆記**，日誌寫「坑寫在：哪份」（`pit`；修正、伺服器、改樣式沒寫，CI 會擋）。PR 改了 `shared/`、`web/` 卻沒有新日誌，CI 會擋。
-6. **更新 `docs/現況.md`、`docs/未來更新.md`**：**開工先把每一步寫進未來更新（⬜🔶⏳），做完刪掉那行、寫進日誌**（ship 會提醒）；狀態只寫那裡，〈現況〉≤6 行（npm test 會擋）。改流程說明（`content/schedule/` 三份、劇情 README、克蘇魯範本）：同一條規矩只寫一處，其他用連結；要加先改寫或刪舊的，有字數上限（npm test 會擋）；卷的日期只寫在劇情 README「劇情現在在哪」。
+4. **測試**：`npm test` 全過、`npm run build` 成功（`ship` 交給 GitHub 跑；本機不要跑整套，會卡住電腦）。改了畫面，看過電腦和手機寬度。新玩法、改數字要做**好不好玩審查**（`docs/操作/好不好玩審查.md`）。
+5. **寫維護日誌**：用 `npm run doc:new -- spec.json`，不要手寫新檔；格式照 `docs/維護日誌/範本.md`。測了什麼、沒測什麼都寫；沒驗證的，「狀態」寫「還沒驗證」，不要寫成做好了。**踩到的坑寫回筆記**，日誌寫「坑寫在：哪份」。
+6. **開工先把每一步寫進 `docs/未來更新.md`（⬜🔶⏳）**，做完刪掉那行、寫進日誌；狀態只寫那裡。有改到大家要知道的事，更新 `docs/現況.md`。
 7. 新決定：`doc:new` 加 `decision`；改規則前先 `npm run links`。
 8. **commit**：最後一行寫 `AI: 模型（工具）`，例如 `AI: Claude Opus 5.5（Claude Code）`，跟日誌的「AI」欄一樣。
 9. **開 PR、合併**：照 PR 模板填，附上日誌。測試和打包都過，**AI 可以自己合併**（決定 0024），合併就會自動部署到 `pepe-museum.web.app`：合併前要跟最新的 `main` 一起測過，合併後打開正式版看一下。Antigravity 自己開瀏覽器測過，也一樣要走 PR。
-10. **查正式站的問題**：照 `docs/操作/伺服器除錯.md`（哪個固定動作看什麼、怎麼讀紀錄、發生過的事）。查到新的原因，補進那份的「發生過的」和 `docs/規則/踩過的坑.md`。
+10. **查正式站的問題**：照 `docs/操作/伺服器除錯.md`。查到新的原因，補進那份的「發生過的」和 `docs/規則/踩過的坑.md`。
 
 ## 6. 不准做的事
 

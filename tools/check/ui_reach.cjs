@@ -4,7 +4,8 @@
 //   點不到：正中間點下去碰到別的東西（報是誰擋住）。點不全：中間點得到，但五個點有兩個以上碰到別的東西。
 //   捲不到：在視窗外、外面又沒有能捲的框，怎樣都看不到。太小：短邊不到 24px（WCAG 2.5.8 的下限；我們自己的下限 40px 由 ui:check 看）。
 //   兩層捲：能上下捲的框裡面還有能上下捲的框（整頁也算壹層）。橫向跑掉：整頁可以左右捲。
-// 用法：npm run ui:reach [-- --screens bank:股票,lobby --sizes p360,d1366 --jobs 3 --json 檔案 --url http://localhost:5173]。不在 npm test（要瀏覽器、太慢）。
+// 邊改邊量用 --fast：壹個畫面只開手機、電腦各壹次網頁，其他大小直接換；換大小量到有問題的，重開網頁再量壹次才算（翊文 12-23：「有沒有公用工具能加速量大小的」）
+// 用法：npm run ui:reach [-- --fast --screens bank:股票,lobby --sizes p360,d1366 --jobs 3 --json 檔案 --url http://localhost:5173]。不在 npm test（要瀏覽器、太慢）。
 const fs = require("fs");
 const U = require("./ui_check.cjs");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -16,7 +17,10 @@ const SIZES = {
 };
 // 要先按壹下才看得到的（id 後面用 + 接名字；js 是先跑的那壹下）
 const tap = q => `(async () => { for (let i = 0; i < 40; i++) { const e = document.querySelector(${JSON.stringify(q)}); if (e) return e.click(); await new Promise(r => setTimeout(r, 250)); } throw new Error("等了 10 秒還沒有 " + ${JSON.stringify(q)}); })()`;
+const DRAWER = t => `(async () => { for (let i = 0; i < 40; i++) { const e = [...document.querySelectorAll('.wb-db')].find(b => b.textContent.includes('${t}')); if (e) return e.click(); await new Promise(r => setTimeout(r, 250)); } throw new Error("等了 10 秒還沒有抽屜"); })()`;
+const ROLLED = `(async () => { await ${tap(".fx-tray-btn")}; for (let i = 0; i < 50 && !document.querySelector('.wb-act .wb-make'); i++) await new Promise(r => setTimeout(r, 100)); })()`;
 const EXTRA = [
+  { id: "workshop", as: "workshop+帽子", js: DRAWER("帽子") }, { id: "workshop", as: "workshop+地下說明", js: tap(".wb-foot summary") }, { id: "roll", as: "workshop+擲骰", js: ROLLED }, { id: "reveal", as: "workshop+揭曉" }, // 手作坊的抽屜、擲完骰、揭曉
   { id: "gallery:main" }, { id: "gallery:collect" }, { id: "gallery:auction" }, // 畫廊的另外三面牆：常設展、我的收藏、拍賣（網址直接進，不用先按）
   { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
   { id: "crate:board", as: "crate:board+換壹隻", js: "(b => b && b.click())([...document.querySelectorAll('.crate-team button, .crate-hand button, .crate-unit')][1])" },
@@ -80,18 +84,38 @@ async function one(B, base, { id, q, js }, size, wait) {
   return r;
 }
 
+// 只換大小、不重開網頁。先放回最上面，等版面不再動（SETTLED）再量
+async function resize(B, size) {
+  const [w, h, m] = SIZES[size];
+  await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m, screenOrientation: turned(w, h) });
+  await B.evaluate("scrollTo(0, 0)"); await sleep(150); await B.evaluate(SETTLED);
+  return B.evaluate(PROBE);
+}
+const bad = r => !r.n || r.hscroll > 1 || ["hit", "part", "lost", "nest"].some(k => r[k].length);
+// 壹個畫面的好幾種大小：第壹種開網頁，後面的換大小；有問題的重開網頁再量
+async function many(B, base, screen, sizes, wait, push) {
+  let first = true;
+  for (const z of sizes) {
+    let r = null, again = first;
+    try { if (!first) { r = await resize(B, z).catch(() => null); again = !r || bad(r); } if (again) { r = await one(B, base, screen, z, wait); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
+    first = !!r.error; push(z, r);
+  }
+}
+
 async function main() {
   { const bad = U.argIssue(process.argv.slice(2), [...new Set(SCREENS.flatMap(s => [s.id, keyOf(s)]))], Object.keys(SIZES)); if (bad) { console.log(bad); process.exit(1); } }
   { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("點擊檢查"); }
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const want = val("--screens", "") && val("--screens", "").split(","), sizes = val("--sizes", Object.keys(SIZES).join(",")).split(",");
-  const list = SCREENS.filter(s => !want || want.includes(s.id) || want.includes(keyOf(s))), jobs = []; for (const s of list) for (const z of sizes) jobs.push([s, z]);
+  const list = SCREENS.filter(s => !want || want.includes(s.id) || want.includes(keyOf(s))), fast = a.includes("--fast"), jobs = [];
+  for (const s of list) if (fast) for (const m of [1, 0]) { const g = sizes.filter(z => !!SIZES[z][2] === !!m); if (g.length) jobs.push([s, g]); } else for (const z of sizes) jobs.push([s, [z]]);
+  const t0 = Date.now();
   let srv = null, base = val("--url", null); if (!base) { srv = await U.startServer(await U.freePort()); base = srv.url; }
   let done = false; process.on("exit", () => { if (!done) { console.log("✗ 還沒量完就結束了"); process.exitCode = 1; } });
-  const total = jobs.length, rows = [], wait = +val("--wait", 600), out = val("--json", null);
-  const run = async () => { const B = await U.openBrowser(true); try { for (let j; (j = jobs.shift());) { let r; try { r = await one(B, base, j[0], j[1], wait); } catch (e) { r = { error: e.message }; } rows.push(Object.assign({ id: keyOf(j[0]), size: j[1] }, r)); process.stdout.write("."); if (out) fs.writeFileSync(out, JSON.stringify(rows)); } } finally { B.close(); } };
+  const total = list.length * sizes.length, rows = [], wait = +val("--wait", 600), out = val("--json", null);
+  const run = async () => { const B = await U.openBrowser(true); try { for (let j; (j = jobs.shift());) await many(B, base, j[0], j[1], wait, (z, r) => { rows.push(Object.assign({ id: keyOf(j[0]), size: z }, r)); process.stdout.write("."); if (out) fs.writeFileSync(out, JSON.stringify(rows)); }); } finally { B.close(); } };
   try { await Promise.all(Array.from({ length: Math.min(3, +val("--jobs", 2)) }, run)); } finally { if (srv) srv.proc.kill(); }
-  done = true; print(rows); if (rows.length !== total) { console.log(`✗ 要量 ${total} 次，只量到 ${rows.length} 次`); process.exit(1); } process.exit(rows.some(r => r.error) ? 1 : 0);
+  done = true; print(rows); console.log(`花了 ${Math.round((Date.now() - t0) / 1000)} 秒${fast ? `（--fast：重開網頁確認 ${rows.filter(r => r.again).length} 格）` : ""}`); if (rows.length !== total) { console.log(`✗ 要量 ${total} 次，只量到 ${rows.length} 次`); process.exit(1); } process.exit(rows.some(r => r.error) ? 1 : 0);
 }
 // 同壹件事在好幾個尺寸都有，只印壹行
 function group(rows, k) { const m = new Map(); for (const r of rows) for (const t of r[k] || []) { const key = r.id + "｜" + t; if (!m.has(key)) m.set(key, []); m.get(key).push(r.size); } return [...m]; }

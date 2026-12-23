@@ -18,7 +18,7 @@ const leaveCrate = () => go(NUM.ui && NUM.ui.crate ? "lobby" : "cellar", {}, { a
 HIDE_CHROME.push("crate"); // 頁首和下面的大選單收起來，地圖的格子才夠大
 // 大廳的「邀旅客壹起下地下」：到入口，直接打開「找誰壹起下去」。舊的準備區（ui_coop.js）已經收掉，不能再從那裡開（12-22 抓到還開得到舊的）
 const oldNpc = ADDONS.coopWithNpc; ADDONS.coopWithNpc = () => { if (!open()) return oldNpc ? oldNpc() : null; UI.crateShow = "ask"; go("crate", {}, { action: false }); return null; };
-ADDONS.crateOpen = open; // 手作坊的說明先換成新的地下（ui_rooms_main.js 的 cellarFxBox）
+ADDONS.crateOpen = open; // 手作坊的說明先換成新的地下（workshop/workshop_parts.js 的 cellarFxBox）
 // @retired-ok crateTry 開關關掉的時候，舊的首頁要放試玩的入口
 ADDONS.crateTry = () => { if (straight && open()) { straight = false; setTimeout(() => { if (UI.screen === "cellar") go("crate", {}, { action: false }); }, 0); } return open() ? btn("新的地下收藏庫（試玩）", () => go("crate", {}, { action: false }), "primary big crate-try") : null; }; // 只帶壹次：從新的出來以後，看得到舊的
 let live = null; // 背景資料回來會整頁重畫（render）：玩到壹半的那個搬過去接著用，不能重開
