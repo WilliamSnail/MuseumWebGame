@@ -10,7 +10,7 @@ const { nextDecision, safeName, logText, decisionText } = require("../../tools/c
 const { editorOf } = require("../../tools/dev/edit_lib.cjs");
 const { parsePlan, planResult } = require("../../tools/dev/apply_edits.cjs");
 const { collectSvgs } = require("../../tools/assets/svg_preview.cjs");
-const { parseSizes, localOnly, shotName } = require("../../tools/dev/shot/shot.cjs");
+const { parseSizes, localOnly, outPath } = require("../../tools/dev/shot/shot.cjs");
 
 const lib = require("../../tools/dev/emu/emu_lib.cjs");
 const qaGiver = require("../../tools/dev/qa/qa_giver.cjs");
@@ -187,12 +187,14 @@ T("svg：找得到壹天、整週裡每幅 svg，標出在哪、叫什麼", () =
   fs.rmSync(dir, { recursive: true, force: true });
 });
 T("shot：大小看得懂、只准 localhost、檔名帶畫面和大小", () => {
-  assert.deepStrictEqual(parseSizes("812x375, 375x812"), [{ w: 812, h: 375 }, { w: 375, h: 812 }]);
-  assert.strictEqual(parseSizes().length, 2, "沒給就照電腦和手機橫拿");
+  assert.deepStrictEqual(parseSizes("1100x640, p375").map(s => [s.name, s.w, s.h, s.phone]), [["1100x640", 1100, 640, false], ["p375", 375, 740, true]]);
+  assert.deepStrictEqual(parseSizes().map(s => `${s.w}x${s.h}`), ["1707x850", "1366x650", "375x740", "360x640"], "沒給就照 AGENTS.md 第 2 節規定要看的四種");
+  assert.ok(require("fs").readFileSync(require("path").join(__dirname, "../../AGENTS.md"), "utf8").includes("電腦 1707×850、1366×650，手機 375×740、360×640"), "跟 AGENTS.md 寫的要一樣");
+  assert.strictEqual(parseSizes("all").length, 13);
   assert.throws(() => parseSizes("big"), /寬x高/);
   assert.throws(() => localOnly("https://pepe-museum.web.app/"), /localhost/);
   assert.ok(localOnly("http://localhost:5287/#lobby").includes("#lobby"));
-  assert.strictEqual(shotName("http://localhost:5287/#office:upgrades", { w: 812, h: 375 }), "shot_office_upgrades_812x375.png");
+  assert.ok(outPath("a.png", { name: "p375" }, false).endsWith("a.png")); assert.ok(/圖[\\/]p375\.png$/.test(outPath("圖", { name: "p375" }, true))); assert.throws(() => outPath("a.png", { name: "p375" }, true), /資料夾/);
 });
 // 11-14：ship 的 --say、--after-deploy、公告警告、日誌當說明；npm run say、npm run notice
 const SH = require("../../tools/release/ship.cjs"), SAY = require("../../tools/content/discord/say.cjs"), NO = require("../../tools/content/notice/notice.cjs");
