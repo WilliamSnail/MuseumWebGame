@@ -43,7 +43,7 @@ assert.strictEqual(clashes([T("1.0", 0, 0, 40, 16, 12), T("1.1", 10, 2, 40, 16, 
 assert.strictEqual(clashes([Object.assign(T("1.0", 0, 0, 40, 16, 12), { bar: 9 }), T("2.0", 20, 2, 40, 16, 12)]).length, 0, "內容捲到固定的列底下");
 // 舊問題清單（ui_reach_known.json）：舊的不擋、新的擋、全部大小都量過又沒再出現才說可以刪
 { const R = require("../../tools/check/ui_reach.cjs"), z = Object.keys(R.SIZES), old = { "bank:股票｜突出去｜button「買 N 股」": "誰在修" };
-  const j = R.judgeRows([{ id: "bank:股票", size: "p375", cut: ["button「買 10 股」"], faint: [{ el: "b「37」", con: 1.2 }, { el: "p「說明」", con: 2.8 }] }], old);
+  const j = R.judgeRows([{ id: "bank:股票", size: "p375", cut: ["button「買 10 股」 只露出 8 成"], faint: [{ el: "b「37」", con: 1.2 }, { el: "p「說明」", con: 2.8 }] }], old);
   assert.deepStrictEqual(j.old.map(x => x.key), Object.keys(old), "數字不同也認得是同一件"); assert.deepStrictEqual(j.fresh.map(x => x.key), ["bank:股票｜字太淡｜b「N」"], "對比 2 以上只印出來");
   assert.deepStrictEqual(R.judgeRows([{ id: "bank:股票", size: "p375" }], old).gone, [], "只量一種大小，不能說修好了"); assert.deepStrictEqual(R.judgeRows(z.map(s => ({ id: "bank:股票", size: s })), old).gone, Object.keys(old));
   for (const [k, v] of Object.entries(JSON.parse(require("fs").existsSync(R.KNOWN) ? require("fs").readFileSync(R.KNOWN, "utf8") : "{}").known || {})) assert.ok(v && Object.values(R.STOP).includes(k.split("｜")[1]) && R.SCREENS.some(s => (s.as || s.id + (s.q ? "?" + s.q : "")) === k.split("｜")[0]), "舊問題清單這條不對：" + k); }

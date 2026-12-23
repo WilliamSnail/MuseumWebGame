@@ -156,10 +156,10 @@ const KNOWN = path.join(__dirname, "ui_reach_known.json");
 const readKnown = (f = KNOWN) => { try { return JSON.parse(fs.readFileSync(f, "utf8")).known || {}; } catch (e) { return {}; } };
 // 回 { fresh 新的, old 舊的, gone 這次量不到、可以從清單刪的 }。數字換成 N：畫面上的數字會變
 function judgeRows(rows, known = readKnown()) {
-  const all = new Map(), n = s => String(s).replace(/\d[\d,.]*/g, "N");
-  for (const r of rows) for (const [k, t] of Object.entries(STOP)) for (const x of r[k] || []) { if (k === "faint" && x.con >= FAINT) continue; const key = `${r.id}｜${t}｜${n(k === "faint" ? x.el : x)}`; if (!all.has(key)) all.set(key, new Set()); all.get(key).add(r.size); }
+  const all = new Map(), n = s => String(s).split(/ ← | 只露出 /)[0].replace(/\d[\d,.]*/g, "N"); // 只認「哪個東西」：被誰蓋住、露出幾成會隨資料變
+  for (const r of rows) for (const [k, t] of Object.entries(STOP)) for (const x of r[k] || []) { if (k === "faint" && x.con >= FAINT) continue; const key = `${r.id}｜${t}｜${n(k === "faint" ? x.el : x)}`; if (!all.has(key)) all.set(key, Object.assign(new Set(), { eg: String(k === "faint" ? `${x.el} 對比 ${x.con}` : x) })); all.get(key).add(r.size); }
   const ran = new Set(rows.filter(r => !r.error).map(r => r.id)), whole = new Set([...ran].filter(id => Object.keys(SIZES).every(z => rows.some(r => r.id === id && r.size === z && !r.error))));
-  const list = [...all].map(([key, z]) => ({ key, sizes: [...z] }));
+  const list = [...all].map(([key, z]) => ({ key, eg: z.eg, sizes: [...z] }));
   return { fresh: list.filter(x => !known[x.key]), old: list.filter(x => known[x.key]), gone: Object.keys(known).filter(k => whole.has(k.split("｜")[0]) && !all.has(k)) };
 }
 // 同壹件事在好幾個尺寸都有，只印壹行
@@ -177,7 +177,7 @@ function print(rows) {
   for (const r of rows.filter(x => x.error)) console.log(`   出錯 ${r.id} ${r.size}：${r.error}`);
   const j = judgeRows(rows); if (j.old.length) console.log(`\n上面有 ${j.old.length} 件是舊的，有人在修（ui_reach_known.json），不擋`);
   if (j.gone.length) console.log(`✓ 這幾件量不到了，修好就從 ui_reach_known.json 刪掉：\n   ${j.gone.join("\n   ")}`);
-  console.log(j.fresh.length ? `\n✗ 新的 ${j.fresh.length} 件，要處理：\n   ${j.fresh.map(x => `${x.key}（${x.sizes.join("、")}）`).join("\n   ")}` : "\n沒有新的問題");
+  console.log(j.fresh.length ? `\n✗ 新的 ${j.fresh.length} 件，要處理：\n   ${j.fresh.map(x => `${x.key.split("｜").slice(0, 2).join("｜")}｜${x.eg}（${x.sizes.join("、")}）`).join("\n   ")}` : "\n沒有新的問題");
 }
 module.exports = { look, judgeRows, KNOWN, STOP, turned, SIZES, SCREENS, PROBE, group, print };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
