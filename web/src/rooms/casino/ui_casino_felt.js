@@ -2,12 +2,10 @@
 //  賭場牌桌頁籤的共用零件（11-21 牌桌重新設計，翊文選方向 C：左邊直排遊戲欄；docs/規劃/賭場/牌桌重新設計.md）
 //  只畫畫面，不算規則、不碰伺服器：資料和動作都由呼叫的人傳進來（21 點在 ui_casino.js，轉盤、差壹畫、德州各自壹支檔）。
 //  - gameNav：遊戲切換。電腦＝左邊直排（圖示＋字）；手機＝上面壹排大按鈕（圖示＋字、目前那個是金色實心，翊文：「手機版的切換遊戲明顯壹點」）
-//  - bjTable／bjSeat：橢圓的牌桌，荷官在上、你在下，荷官的話是桌上的泡泡
-//  - chipRow：圓的籌碼，點壹下加注
+//  - flyCards／chipFly：立體的牌和籌碼（casino_cards_3d.js）。21 點的桌子在 ui_casino_blackjack.js
 //  - gameIntro：每個遊戲第壹次坐下的玩法卡（只跳壹次，記在這個瀏覽器）
 //  樣式在 css/rooms/casino/casino_bj.css（前綴 bj-）。
 // ================================================================
-import { casNum } from "../../../../shared/casino/core.js";
 import { CAS_GAME_INTRO, CAS_TIPS } from "../../../../shared/casino/text.js";
 import { miniLayer } from "../../core/ui_core.js"; import { btn, h, icon } from "../../core/ui_dom.js";
 import { tipOn } from "../../core/ui_tip.js";
@@ -39,9 +37,18 @@ export function gameNav(games, cur, go, busy) {
     return b;
   }));
 }
-// 橢圓牌桌：bubble＝荷官最新壹句；dealer、you＝bjSeat 的結果；banner＝輸贏那壹條
-export const bjTable = ({ bubble, dealer, you, banner, onSaid }) => h("div", { class: "bj-table" },
-  bubble ? (onSaid ? h("button", { type: "button", class: "bj-bubble can", role: "status", title: "點壹下看說過的話", onClick: onSaid }, h("span", null, bubble), h("small", null, "說過的話 ›")) : h("p", { class: "bj-bubble", role: "status" }, bubble)) : null, dealer, you, banner || null);
+// 立體的發牌（casino_cards_3d.js，three.js 很大，看到牌桌才載）：桌子每次重畫完叫壹次，多出來的牌會飛進來、暗牌會掀開。root 沒有就是離開牌桌了
+let cards3d = null, chip3d = null, cardsAsked = false;
+export function flyCards(root, skip) {
+  if (cards3d) cards3d(root, skip);
+  else if (root && !cardsAsked) { cardsAsked = true; import("./casino_cards_3d.js").then(m => { cards3d = m.cardsDrawn; chip3d = m.chipThrow; if (root.isConnected) cards3d(root); }, () => { cardsAsked = false; }); }
+}
+export const cardsFly = () => !!cards3d;
+// 壹枚籌碼從 from 飛到 to（沒給就是下注圈）；c 第幾色，wait 晚幾秒。還沒載好就不演
+export function chipFly(from, c, to, wait) {
+  const root = from.closest(".blackjack"), ring = to || (root && root.querySelector(".blackjack-ring"));
+  if (chip3d && root && ring) chip3d(root, from, ring, c, wait || 0, to ? null : root.querySelector(".blackjack-disc:last-child"));
+}
 // 說過的話：這桌最近 20 句左右（新的在上面），每句時間＋誰說的。entries：[{ at, who, text }]（單人的荷官、同桌的荷官和館友、旅客都放這裡）
 export function openSayLog(title, entries) {
   const list = (entries || []).slice(-20).reverse(), m = miniLayer(title, list.length ? "最近說過的話，新的在上面。" : "還沒有人說話。");
@@ -51,18 +58,6 @@ export function openSayLog(title, entries) {
   m.card.append(h("div", { class: "hn-acts" }, btn("關掉", () => m.close(), "primary")));
   m.layer.addEventListener("click", e => { if (e.target === m.layer) m.close(); });
   return m;
-}
-export const bjSeat = (cls, label, note, hand) => h("div", { class: "bj-seat " + cls }, h("div", { class: "bj-who" }, h("b", null, label), note ? h("small", null, note) : null), hand);
-// 籌碼：list＝[100, 1000, …]；chips＝錢包有多少（不夠的灰掉）；onPick(n)；onAll()＝全下
-export function chipRow(list, chips, onPick, onAll, busy) {
-  const kids = list.map((n, i) => {
-    const b = h("button", { type: "button", class: "bj-chip bj-c" + (i % 4), disabled: busy || n > chips ? true : null, "aria-label": "加注 " + casNum(n) }, h("span", null, casNum(n)));
-    b.addEventListener("click", () => onPick(n));
-    return b;
-  });
-  const all = h("button", { type: "button", class: "bj-chip bj-c4", disabled: busy || chips <= 0 ? true : null, "aria-label": "全下" }, h("span", null, "全下"));
-  all.addEventListener("click", onAll);
-  return h("div", { class: "bj-chips" }, kids, all);
 }
 // 第壹次坐下的玩法卡：id 見 CAS_GAME_INTRO。「怎麼玩」之後在各遊戲自己的頁面
 export function gameIntro(id) {

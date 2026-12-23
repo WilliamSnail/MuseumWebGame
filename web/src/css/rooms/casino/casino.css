@@ -29,7 +29,7 @@
 .cas-house.broke { color: #FFB4A6; }
 
 /* 牌桌 */
-.cas-felt { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: 12px; border: 2px solid rgba(231,200,120,.5); background: rgba(0,0,0,.18); min-height: 210px; }
+.cas-felt { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: 12px; border: 2px solid rgba(231,200,120,.5); background: rgba(0,0,0,.18); min-height: 210px; }
 .cas-seat { display: flex; flex-direction: column; gap: 6px; }
 .cas-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .cas-who b { font-family: var(--serif); letter-spacing: .06em; color: #F8E3A0; }

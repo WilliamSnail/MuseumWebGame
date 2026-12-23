@@ -25,7 +25,7 @@ import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { overlay } from "../../panels/ui_board.js";
 import { tipOn } from "../../core/ui_tip.js";
-import { BJ_PACE, bjPause, bjSeat, bjTable, chipRow, gameIntro, gameNav, howTo, openSayLog, showInBody } from "./ui_casino_felt.js";
+import { BJ_PACE, bjPause, cardsFly, chipFly, flyCards, gameIntro, gameNav, howTo, openSayLog, showInBody } from "./ui_casino_felt.js";
 import { noticeCard } from "../../panels/ui_party.js";
 import { CAS_WK, setWkView, weekCollection } from "./ui_casino_week.js";
 import { loadReport, reportNodes } from "./ui_casino_report.js";
@@ -33,6 +33,7 @@ import { eventTagNode, liveEvent } from "../../panels/ui_events.js";
 import { actDone, casinoDefOf, curWeek, giverTaskLine, weekCasino } from "../../panels/ui_story.js";
 import { giverTap } from "../../panels/ui_tasks.js";
 import { slotMachine } from "./ui_casino_slot.js";
+import { betSpot, blackjackTable, chipTray, scoreTag } from "./ui_casino_blackjack.js";
 import { LIVE, liveClock, liveNow, liveThanks, onLive } from "./ui_casino_live.js";
 
 const fill = casFill;
@@ -192,6 +193,7 @@ function draw() {
   const on = tabs.querySelector('.nb-tab.on'); if (on && window.innerWidth <= 760) { const l = on.offsetLeft - 8; if (tabs.scrollLeft > l || tabs.scrollLeft + tabs.clientWidth < on.offsetLeft + on.offsetWidth) tabs.scrollLeft = l; } // 手機頁籤壹排橫向滑：選中的捲到看得到（11-20）
   const sb = box.querySelector(".cas-say"); if (sb) sb.scrollTop = sb.scrollHeight; // 荷官最新的話在最下面
   if (S.anchor) { const a = S.anchor; S.anchor = null; jump(a, false); } // 從舊的 tab 參數進來：捲到那壹塊
+  flyCards(box.querySelector(".blackjack, .bj-table"), S.skip);
 }
 const sec = (title, ...kids) => h("section", { class: "cas-sec" }, title ? h("h3", null, title) : null, ...kids);
 // 跟 Yuga Bot 借（決定 0064：平常就看得到，每筆有利息、幾天內要還）。規則在 shared/casino/wallet.js 的 casBorrow、casRepay，伺服器 act borrow、repay。
@@ -351,27 +353,24 @@ function bondBlock(C, io, fig, md, off) {
 }
 
 // ---------- 牌桌 ----------
-function houseLine() {
-  return h("p", { class: "cas-house" + (S.house && S.house[1] ? " broke" : "") }, icon("lobby"), " ", (S.house || []).join(" "));
-}
 function bjPane() {
   const r = S.round, w = S.w;
   const playing = r && r.state === "playing";
-  const ds = S.dealStep, hideLast = !!S.hideLast; // ds：發牌演到第幾張（0～4，沒在演是 null）；hideLast：你要的那張牌先不翻
+  const ds = S.dealStep, hideLast = !!S.hideLast; // ds：發牌演到第幾張（0～4，沒在演是 null）；hideLast：你要的那張牌還沒到（立體的正在飛，點數先不寫）
   const dealerCards = r ? (ds != null ? (ds >= 4 ? r.dealer.cards : ds >= 2 ? [r.dealer.cards[1]] : []) : S.shown == null ? r.dealer.cards : r.dealer.cards.slice(0, Math.max(S.shown, 2)).map((c, i) => (S.shown === 0 && i === 0 ? -1 : c))) : [];
-  const dealerTotal = r && r.state === "done" && S.shown == null ? r.dealer.total : null;
-  const dealer = bjSeat("dealer", CAS_TEXT.dealer, r ? (dealerTotal != null ? `點數 ${dealerTotal}` : playing || S.shown != null ? `明牌 ${r.dealer.up}` : "") : "", r ? handEl(dealerCards, { label: "莊家的牌" }) : h("p", { class: "bj-empty" }, "下注，荷官就發牌。"));
-  const pCards = r ? (ds != null ? r.player.cards.slice(0, (ds >= 1 ? 1 : 0) + (ds >= 3 ? 1 : 0)) : hideLast ? r.player.cards.slice(0, -1) : r.player.cards) : [];
-  const you = r && (pCards.length || ds == null) ? bjSeat("me", "你", ds != null || hideLast ? "" : `點數 ${r.player.total}${r.player.soft && r.player.total < 21 ? "（有 A）" : ""}・注 ${casNum(r.bet)}${r.bonusPct ? `・加成 +${r.bonusPct}%` : ""}`, handEl(pCards, { warped: r.warped, label: "你的牌", fresh: S.fresh })) : null;
-  const banner = r && r.state === "done" && r.out && S.shown == null && ds == null && !hideLast && !S.finishing ? resultCard(r) : null;
-  const gl = casinoGiver(); // 荷官 Yuga Bot 也是交代人：今天有交代，沒玩之前泡泡說那句（11-21）
-  const felt = bjTable({ bubble: !r && gl ? gl.text : S.say.length ? S.say[S.say.length - 1] : "", dealer, you, banner, onSaid: () => openSayLog("荷官說過的話", S.sayLog) });
-  felt.addEventListener("click", () => { if (S && S.animating) S.skip = true; }); // 演出中點壹下跳過
-  const parts = [houseLine(), felt]; // 荷官和號碼機在牌桌邊串門子（11-22）：現在收在房間頂上「這裡現在 N 人」的小框裡（ui_giver_note.js 的 ROOM_GIVERS）
-  if (playing && S.shown == null && ds == null && !hideLast) {
-    parts.push(h("div", { class: "bj-acts" }, btn("要牌", () => move("hit"), "primary big", { disabled: S.busy ? true : null }), btn("停牌", () => move("stand"), "big", { disabled: S.busy ? true : null })));
-    if (r.warped) parts.push(h("p", { class: "cas-warn", role: "note" }, "眼睛有點花……牌好像不太對勁。"));
-  } else if (!playing && S.shown == null && ds == null) parts.push(betBar());
+  const acting = S.shown != null || ds != null || hideLast || S.finishing, over = r && r.state === "done" && !acting; // acting：還在演
+  const pCards = r ? (ds != null ? r.player.cards.slice(0, (ds >= 1 ? 1 : 0) + (ds >= 3 ? 1 : 0)) : hideLast && !cardsFly() ? r.player.cards.slice(0, -1) : r.player.cards) : [];
+  const dealer = { hand: r && dealerCards.length ? handEl(dealerCards, { label: "莊家的牌" }) : null, n: dealerCards.length,
+    score: over || (r && S.finishing && S.shown == null) ? scoreTag(r.dealer.total, r.dealer.total > 21 ? "爆了" : "點", r.dealer.total > 21 ? "bust" : "") : r && ds == null && (playing || S.shown != null) ? (S.shown >= 2 ? scoreTag(casHand(r.dealer.cards.slice(0, S.shown)).total, "點") : scoreTag(r.dealer.up, "明牌")) : scoreTag(null) };
+  const you = { hand: pCards.length ? handEl(pCards, { warped: r.warped, label: "你的牌", fresh: cardsFly() ? null : S.fresh }) : null, n: pCards.length,
+    score: r && ds == null && !hideLast ? scoreTag(r.player.total, r.player.total > 21 ? "爆了" : r.player.soft && r.player.total < 21 ? "有 A" : "點", r.player.total > 21 ? "bust" : "") : scoreTag(null) };
+  const gl = casinoGiver(); // 荷官 Yuga Bot 也是交代人：今天有交代，沒玩之前那句先說（11-21）
+  const betting = !playing && !acting, spot = r && !betting ? betSpot(r.bet, r.bonusPct ? `加成 +${r.bonusPct}%` : "") : betSpot(betOf(S.lastBet));
+  const rail = betting ? betBar(spot) : playing && !acting ? h("div", { class: "blackjack-acts" }, btn("要牌", () => move("hit"), "primary big", { disabled: S.busy ? true : null }), btn("停牌", () => move("stand"), "big", { disabled: S.busy ? true : null })) : h("p", { class: "blackjack-tip" }, "點壹下桌子可以跳過");
+  const table = blackjackTable({ house: (S.house || []).join(" "), broke: !!(S.house && S.house[1]), say: !r && gl ? gl.text : S.say.length ? S.say[S.say.length - 1] : "", onSaid: () => openSayLog("荷官說過的話", S.sayLog),
+    dealer, you, spot: spot.el, banner: over && r.out ? resultCard(r) : null, rail, warn: r && r.warped && playing && !acting ? "眼睛有點花……牌好像不太對勁。" : "" });
+  table.addEventListener("click", () => { if (S && S.animating) S.skip = true; }); // 演出中點壹下跳過
+  const parts = [table]; // 荷官和號碼機在牌桌邊串門子（11-22）：現在收在房間頂上「這裡現在 N 人」的小框裡（ui_giver_note.js 的 ROOM_GIVERS）
   // 荷官說過的話：桌上只看得到最新壹句，其他收在這裡
   parts.push(howTo([`規則：贏 1:1・黑傑克（前兩張）3:2・五張牌沒爆 2:1・平手退注・21 點平手莊家贏・莊家 16 點以下要牌。`, `連贏 ${NUM.casino.streak.winN} 把心情 +${NUM.casino.streak.mood}，連輸 ${NUM.casino.streak.loseN} 把理智 −${NUM.casino.streak.san}（平手不算，每天心情最多 +${NUM.casino.streak.moodDay}、理智最多 −${NUM.casino.streak.sanDay}）。`]));
   return parts;
@@ -411,20 +410,21 @@ function amtInput(C, key, o, onGo, off) {
   upd();
   return h("span", { class: "bk-act-in" }, inp, btn(o.verb, go, "small primary", { disabled: off || o.max < o.min ? true : null }), hint);
 }
-// 下注：籌碼點壹下加注（也可以自己打數字），再按發牌
-function betBar() {
+// 下注：籌碼點壹下加注（也可以自己打數字），再按發牌。spot：桌上的下注圈，金額跟著變
+const betOf = t => Math.floor(Number(String(t == null ? "" : t).replace(/[,，\s]/g, ""))) || 0;
+function betBar(spot) {
   const w = S.w, max = Math.min(w.chips, NUM.casino.maxBet);
   const input = h("input", { class: "t-input bj-amt", id: "casBet", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: "24", "aria-label": "下注的籌碼", placeholder: "下注金額" });
   input.value = S.lastBet;
-  input.addEventListener("input", () => { S.lastBet = input.value; });
-  const cur = () => Math.floor(Number(String(input.value).replace(/[,，s]/g, ""))) || 0;
-  const set = n => { input.value = n > 0 ? String(n) : ""; S.lastBet = input.value; };
+  const cur = () => betOf(input.value);
+  input.addEventListener("input", () => { S.lastBet = input.value; spot.set(cur()); });
+  const set = n => { input.value = n > 0 ? String(n) : ""; S.lastBet = input.value; spot.set(n); };
   const go = () => { S.lastBet = input.value; deal(input.value); };
   input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
   const list = [100, 1000, 10000, 100000].filter(n => n >= NUM.casino.minBet && n <= NUM.casino.maxBet);
-  const amt = tipOn(h("div", { class: "bj-bet" }, input, btn("清掉", () => set(0), "small ghost"), btn("發牌", go, "primary big bj-deal", { disabled: S.busy ? true : null })), CAS_TIPS.bjbet);
-  return h("div", { class: "bj-betbar" }, amt, chipRow(list, w.chips, n => set(Math.min(max, cur() + n)), () => set(max), S.busy),
-    h("p", { class: "cas-hint" }, `最少 ${casNum(NUM.casino.minBet)}，最多 ${casNum(NUM.casino.maxBet)}。荷官會挑剔你打的字。`));
+  return [chipTray(list, w.chips, S.busy, n => { set(Math.min(max, cur() + n)); casSfx("bet"); }, () => { set(max); casSfx("bet"); }),
+    tipOn(h("div", { class: "blackjack-go" }, input, btn("清掉", () => set(0), "small ghost"), btn("發牌", go, "primary big bj-deal", { disabled: S.busy ? true : null })), CAS_TIPS.bjbet),
+    h("p", { class: "blackjack-tip limit" }, `最少 ${casNum(NUM.casino.minBet)}，最多 ${casNum(NUM.casino.maxBet)}。荷官會挑剔你打的字。`)];
 }
 ADDONS.casinoCelebrate = ach => celebrate(ach); // 拚經濟（ui_casino_econ.js）拿到成就、每週收藏時也照這套說
 function celebrate(ach) {
@@ -464,7 +464,7 @@ async function deal(text) {
     else if (r.settle) { celebrate(r.settle.ach); streakNote(r.settle.streak); }
     animEnd(); release();
   });
-  if (S === s) { S.dealStep = null; animEnd(); release(); draw(); showInBody(".bj-table .cas-result", 230); }
+  if (S === s) { S.dealStep = null; animEnd(); release(); draw(); showInBody(".blackjack", 0); }
 }
 async function move(kind) {
   const r0 = S.round;
@@ -485,7 +485,13 @@ async function move(kind) {
     if (v.state === "done") await finish(v, r, { stood: kind === "stand" });
     animEnd(); release();
   });
-  if (S === s) { S.hideLast = false; animEnd(); release(); draw(); showInBody(".bj-table .cas-result", 230); }
+  if (S === s) { S.hideLast = false; animEnd(); release(); draw(); showInBody(".blackjack", 0); }
+}
+// 結算：贏了籌碼從莊家的盤子飛過來，輸了飛過去（只是演，錢是伺服器算的）
+function chipsSettle(out) {
+  const spot = document.querySelector(".blackjack-ring"), tray = document.querySelector(".blackjack-rack"), won = ["win", "blackjack", "charlie"].includes(out.kind);
+  if (!spot || !tray || out.kind === "push") return;
+  for (let i = 0; i < (out.kind === "win" || !won ? 4 : 8); i++) chipFly(won ? tray : spot, i % 4, won ? spot : tray, i * 0.07);
 }
 // 打完了：荷官照順序說話、翻牌（結果早就在伺服器算好，這裡只是演出來）
 async function finish(v, r, o) {
@@ -523,6 +529,7 @@ async function finish(v, r, o) {
   await pace(BJ_PACE.result); // 最後才出結果橫幅和籌碼
   if (S !== s) return;
   s.finishing = false; draw();
+  chipsSettle(out);
   casSfx(casOutSfx(out)); // 贏、黑傑克／五張、平手、輸、爆牌各壹種
   if (r.ticket) say([CAS_TEXT.packWon]);
   if (r.settle) { say(r.settle.lines || []); celebrate(r.settle.ach); streakNote(r.settle.streak); }
