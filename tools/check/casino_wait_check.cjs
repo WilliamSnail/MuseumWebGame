@@ -11,6 +11,9 @@ window.until=async(f,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){const
   const srv = arg("--url") ? { url: arg("--url") } : await U.startServer(await U.freePort()), B = await U.openBrowser(false, ["--enable-unsafe-swiftshader"]);
   try {
     await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK });
+    // GitHub 的機器關掉了系統動畫，瀏覽器會當成「減少動態」：先明講要動畫
+    const motion = v => B.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: v }] });
+    console.log("這台機器原本是減少動態：" + await B.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")); await motion("no-preference");
     const size = (w, h, ph) => B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph }).then(() => B.send("Emulation.setTouchEmulationEnabled", { enabled: !!ph, maxTouchPoints: ph ? 5 : 0 }));
     // 停格寫在網址裡：開新頁的時候，馬上跑的程式可能還在舊頁
     const go = async (q, id = "casino", hold) => {
@@ -23,7 +26,7 @@ window.until=async(f,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){const
     const E = c => B.evaluate(c), dismiss = async () => { await E(U.DISMISS); await sleep(250); };
     for (const [n, w, h, ph] of [["手機", 375, 740, 1], ["電腦", 1366, 650, 0]]) {
       await size(w, h, ph); await go("mock&play=1&hang=open&hangms=2500", "casino", true);
-      await E(`until(()=>{const w=document.querySelector('.cas-wait');return w&&getComputedStyle(w).opacity>.99})`); await pic(n + "_1等");
+      await E(`until(()=>{const w=document.querySelector('.cas-wait');return w&&getComputedStyle(w).opacity>.99})`); say(await E(`(()=>{const s=document.querySelector('.nb-surface');return getComputedStyle(s).overflowY==='hidden'&&!document.querySelector('.sy-pill.on')})()`), n + "：等的時候沒有「往下滑」"); await pic(n + "_1等");
       const o = await E(`until(()=>{const o=document.querySelector('.cas-wait.out');return o&&o.__f&&{hid:o.getAttribute('aria-hidden'),role:o.getAttribute('role'),par:o.parentNode.className}})`); say(o && o.hid === "true" && !o.role, `${n}：淡出中 ${JSON.stringify(o)}`);
       await dismiss(); await sleep(1200); await pic(n + "_2淡到一半");
       const p = await E(`(()=>{const b=[...document.querySelectorAll('.blackjack-chip')].find(x=>!x.disabled);if(!b)return null;b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,e=document.elementFromPoint(x,y);const i=document.querySelector("input[aria-label='下注的籌碼']");return{x,y,hit:!!(e&&e.closest('.blackjack-chip')===b),was:i?i.value:null}})()`);
@@ -39,14 +42,14 @@ window.until=async(f,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){const
     const done = `until(()=>document.querySelector('.nb-surface .cas-row,.nb-surface .seats')&&!document.querySelector('.cas-wait'))`;
     await go("mock&play=1&hang=open&hangms=1500"); await E(done); let L = await log(); say(L.out && !L.up && L.max === 1 && !L.errs.length, "打開賭場 " + JSON.stringify(L));
     await go("mock&play=1&hang=open&hangms=30"); await E(done); await sleep(300); L = await log(); say(!L.out, "很快就好：不演 " + JSON.stringify(L));
-    for (const [id, t] of [["casino:差壹畫", "差壹畫"], ["casino:轉盤", "轉盤"]]) { await go("mock&play=1&hang=sbInfo&hangms=1500", id); await E(`until(()=>document.querySelector('.cas-wait'))`); await sleep(500); await E(`import('/src/rooms/casino/ui_casino.js').then(m=>{for(let i=0;i<3;i++)m.casinoRefresh()})`); await sleep(100); const mid = await E(`(()=>{const w=document.querySelector('.cas-wait');return w&&+getComputedStyle(w).opacity})()`); await E(`until(()=>!document.querySelector('.cas-wait'))`); L = await log(); say(L.out && !L.up && L.max === 1 && mid > .5, `${t}（等的時候重畫三次，深淺 ${mid}） ` + JSON.stringify(L)); }
+    for (const [id, t] of [["casino:差壹畫", "差壹畫"], ["casino:轉盤", "轉盤"]]) { await go("mock&play=1&hang=sbInfo&hangms=3000", id); await E(`until(()=>{const w=document.querySelector('.bj-main .cas-wait');return w&&getComputedStyle(w).opacity>.99})`); await E(`import('/src/rooms/casino/ui_casino.js').then(m=>{for(let i=0;i<3;i++)m.casinoRefresh()})`); await sleep(100); const mid = await E(`(()=>{const w=document.querySelector('.cas-wait');return w&&+getComputedStyle(w).opacity})()`); await E(`until(()=>!document.querySelector('.cas-wait'))`); L = await log(); say(L.out && !L.up && L.max === 1 && mid > .5, `${t}（等的時候重畫三次，深淺 ${mid}） ` + JSON.stringify(L)); }
     await go("mock&table=play&hang=join&hangms=1500"); await sleep(300); await E(`until(()=>[...document.querySelectorAll('button')].find(b=>/開壹桌/.test(b.textContent))).then(b=>b&&b.click())`); await E(`until(()=>document.querySelector('.nb-table .cas-wait'))`); await E(`until(()=>document.querySelector('.seats')&&!document.querySelector('.cas-wait'))`); L = await log(); say(L.out && L.max === 1, "同桌 21 點 " + JSON.stringify(L));
     const mid = async (t, js, ok) => { await go("mock&play=1&hang=open&hangms=1500", "casino", true); await E(`until(()=>(document.querySelector('.cas-wait.out')||{}).__f)`); await E(js); await sleep(150); say(await E(ok), t + "　" + (await E("__errs.join('｜')"))); };
     await mid("淡到一半換頁籤", `[...document.querySelectorAll('[role=tab]')].find(b=>/餐車/.test(b.textContent)).click()`, `!document.querySelector('.cas-wait')`);
     await mid("淡到一半關掉賭場", `document.querySelector('.nb-x').click()`, `!document.querySelector('.cas-wait')&&!document.querySelector('.nb-layer')`);
     await mid("淡到一半出現訊息", `(()=>{const p=document.createElement('p');p.className='nb-empty';p.textContent='連不上賭場。';document.querySelector('.nb-surface').replaceChildren(p)})()`, `!document.querySelector('.cas-wait')`);
     await go("mock&play=1&hang=open"); await E(`until(()=>{const w=document.querySelector('.cas-wait');return w&&getComputedStyle(w).opacity>.99})`); await E(`(()=>{const p=document.createElement('p');p.className='nb-empty';p.textContent='連不上賭場。';document.querySelector('.nb-surface').replaceChildren(p)})()`); await sleep(100); say(await E(`!document.querySelector('.cas-wait')`), "等的時候連不上：直接收掉");
-    await B.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }); await go("mock&play=1&hang=open&hangms=1500"); await E(done); L = await log(); say(!L.out, "減少動態：不演 " + JSON.stringify(L));
+    await motion("reduce"); await go("mock&play=1&hang=open&hangms=1500"); await E(done); L = await log(); say(!L.out, "減少動態：不演 " + JSON.stringify(L));
   } finally { B.close(); if (srv.proc) srv.proc.kill(); }
   console.log(bad ? `有 ${bad} 件不對` : "都對"); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error("✗ " + e.stack); process.exit(1); });
