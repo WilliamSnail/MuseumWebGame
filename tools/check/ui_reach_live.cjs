@@ -10,7 +10,7 @@ const INK = ["p360", "p375", "t1024", "d1366", "d1707"]; // 字看不看得見�
 async function measure(B, name, rows, { out, sizes = Object.keys(R.SIZES), back = [1440, 960], ready } = {}) {
   const set = async (w, h, m) => { await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m }); await B.send("Emulation.setTouchEmulationEnabled", { enabled: !!m, maxTouchPoints: m ? 5 : 0 }); };
   for (const size of sizes) {
-    await set(...R.SIZES[size]); await sleep(700);
+    await set(...(size === "t820" ? [600, 809, 1] : R.SIZES[size])); /* 平板直拿一打開就用 600 寬排；這裡是開著才換大小，要自己給 600（12-24） */ await sleep(700);
     await B.run("for(const e of document.querySelectorAll('body *'))if(e.scrollTop>0&&e.clientHeight>innerHeight*.4&&/auto|scroll/.test(getComputedStyle(e).overflowY))e.scrollTop=0"); // 上一種大小捲過的位置會留著，回到最上面才是「一打開」的樣子（12-24）
     if (ready) { await B.run(ready); await sleep(900); } // 有些頁跨過 900px 會整頁重畫、把開著的小窗收掉，要再開一次
     for (let i = 0; i < 16 && (await B.run("!!document.querySelector('.fx-toast')")); i++) await sleep(500); // 剛好跳出來的提示幾秒就走，等它走了再量。提示會不會擋住操作，ui_states.cjs 有專門量的（12-24）

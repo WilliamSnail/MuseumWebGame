@@ -28,7 +28,7 @@ const SEE = `({scene:!!document.querySelector('.crate-scene'),home:!!document.qu
 function helpers(c) {
   const { line, ids } = c, see = b => b.run(SEE), st = b => b.run("window.__board?JSON.stringify(__board.s):''").then(x => (x ? JSON.parse(x) : null));
   // 兩邊的壹場是不是壹樣
-  const same = async (L, label) => { const s = await Promise.all(L.map(st)); line(s.every(Boolean) && new Set(s.map(J)).size === 1, `${label}：兩邊狀態壹樣`); return s[0]; };
+  const same = async (L, label) => { let s; for (let k = 0; k < 20; k++) { s = await Promise.all(L.map(st)); if (s.every(Boolean) && new Set(s.map(J)).size === 1) break; await sleep(500); } /* 還在傳的那一瞬間本來就不一樣：等 10 秒還不一樣才算（12-24） */ line(s.every(Boolean) && new Set(s.map(J)).size === 1, `${label}：兩邊狀態壹樣`); return s[0]; };
   // 走到回合制
   const fight = async L => {
     const [A] = L;
@@ -57,7 +57,7 @@ function helpers(c) {
 
 const CASES = {
   async bag(c, H) {
-    const [A, B] = c.L, me = (s, i) => s.players.find(p => p.id === c.ids[i]), bar = b => b.run("(()=>{const e=document.querySelector('.crate-swapbag');return e&&!e.hidden?e.innerText:''})()"), click = (b, q) => b.run(`(()=>{const e=document.querySelector(${J(q)});if(!e)return false;e.click();return true})()`);
+    const [A, B] = c.L, me = (s, i) => s.players.find(p => p.id === c.ids[i]), bar = b => b.run("(()=>{const e=document.querySelector('.crate-swapbag');return e&&!e.hidden?e.textContent:''})()"), click = (b, q) => b.run(`(()=>{const e=document.querySelector(${J(q)});if(!e)return false;e.click();return true})()`);
     let s = await H.same(c.L, "進場"); c.line(me(s, 0).pocket.length > 3 && me(s, 1).pocket.length > 3, `記下能換的（${me(s, 0).pocket.length}、${me(s, 1).pocket.length} 樣）`); for (const b of c.L) c.line(/可以換/.test(await bar(b)), `${b.u} 看得到換道具`);
     for (const b of c.L) { await click(b, ".crate-swapbag"); await sleep(400); await click(b, ".crate-bagone.on"); await sleep(200); } await c.shot(A, "b0換道具");
     const want = []; for (const [i, b] of c.L.entries()) { if (!i) { await b.run("[...document.querySelectorAll('.crate-bagone:not(.on):not(.no)')].pop().click()"); await sleep(200); } /* 甲換壹樣，乙只放下壹樣 */ want.push(await b.run("[...document.querySelectorAll('.crate-bagone.on b')].map(e=>e.textContent.split(' ')[0]).sort().join()")); await click(b, ".crate-bagsheet .crate-go"); }
