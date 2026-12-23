@@ -24,7 +24,7 @@ import { capEarly, capHour, capOut } from "../../../shared/social/caps.js";
 import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, nowMs, realTodayStr } from "../../../shared/core/logic.js";
 import { ART } from "../core/art.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, rerender, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, cicon, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
+import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, rerender, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, cicon, covered, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
 import { closeBoards, overlay } from "./ui_board.js";
 import { actDone } from "./ui_story.js";
 
@@ -33,7 +33,6 @@ const WEEK_HEAD = ["壹", "二", "三", "四", "五", "六", "日"];
 const dow = d => { const [y, m, dd] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1, dd)).getUTCDay(); };
 const md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 const dayLabel = d => `${md(d)}（週${WD[dow(d)]}）`;
-const busy = () => UI.busy || document.querySelector(".mini-layer, .ask, .nb-layer, .fx-overlay, .fx-roll-card, .fx-spot-card, .m-door");
 const canSign = () => !!P && !isFree(P);
 const holName = hol => hol.dayName && hol.dayName !== hol.name ? `${hol.name}・${hol.dayName}` : hol.name;
 
@@ -304,7 +303,7 @@ export function autoSignin(tries = 0) {
   const today = realTodayStr();
   if (!tries) refreshLobbySign(); // 換日了：大廳的簽到條先換成今天的
   if (signedOn(SAVE, today) || autoSignDay === today) return;
-  if (!UI.boardAutoDone || busy()) { if (tries < 60) setTimeout(() => autoSignin(tries + 1), 1500); return; }
+  if (!UI.boardAutoDone || covered()) { if (tries < 60) setTimeout(() => autoSignin(tries + 1), 1500); return; }
   if (UI.screen !== "lobby") return; // 已經走去別的房間了：不蓋上來，大廳的簽到條、選單上照樣看得到
   const firstDay = UI.autoSignFirst == null;
   if (firstDay) UI.autoSignFirst = today;

@@ -15,7 +15,7 @@ import { NOTICE_CATS, autoOpenPlan, boardNotices, isUnread, markAllRead, markRea
 import { claimAllMail, claimMail, daysLeft, giftText, mailList, pruneMail, syncMail } from "../../../shared/social/mailbox.js";
 import { FX } from "../fx/fx.js";
 import { keepScroll } from "../core/quiet_render.js";
-import { ADDONS, P, PANELS, SAVE, go, markText, navTo, persist, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, h, icon, note, snd, sndFile } from "../core/ui_dom.js";
+import { ADDONS, P, PANELS, SAVE, go, markText, navTo, persist, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, covered, h, icon, note, snd, sndFile } from "../core/ui_dom.js";
 
 const md = s => s ? s.slice(5).replace("-", () => "/") : ""; // "2026-11-08" → "11/08"
 const narrow = () => planPortrait(); // 橫拿的手機寬度夠，左右分欄（決定 0043）
@@ -232,11 +232,10 @@ export function openMailbox() {
 
 // ---------- 進館後自己打開（一次進館最多一次） ----------
 let autoDone = false;
-const busy = () => UI.busy || document.querySelector(".mini-layer, .ask, .nb-layer, .fx-overlay, .fx-roll-card, .fx-spot-card, .m-door");
 export function autoBoard(tries = 0) {
   if (autoDone || !P || !SAVE) return;
   if (window.__PM_NODOOR__) return; // 開發用的 #畫面：不要自己跳出來擋住
-  if (busy()) { if (tries < 15) setTimeout(() => autoBoard(tries + 1), 2000); return; }
+  if (covered()) { if (tries < 15) setTimeout(() => autoBoard(tries + 1), 2000); return; }
   autoDone = true;
   UI.boardAutoDone = true; // 簽到卡（ui_signin.js）等公佈欄先決定好才跳（規劃第四節：維護 → 緊急 → 新公告 → 然後才是簽到）
   // 只有還在大廳才自己打開（11-08：玩家已經走去畫廊看畫了，公佈欄突然蓋上來很突兀）；沒打開的，選單上照樣有數字

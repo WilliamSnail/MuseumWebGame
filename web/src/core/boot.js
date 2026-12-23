@@ -10,7 +10,7 @@ import { visitorEvery } from "../../../shared/core/systems.js";
 import { tabQuiet } from "../../../shared/game/quiet.js";
 import { nowMs } from "../../../shared/core/logic.js";
 import { NET } from "./net_firebase.js";
-import { FIT, P, PANELS, SAVE, applyHolidayLook, applySettings, buildNav, clearHeld, go, persist, noteRetasked, quirkTick, readJSON, refreshQuiet, rerender, setImg, setSave, toggleMenu, updateDayClock, updateStatus } from "./ui_core.js"; import { $, $$, planPortrait, UI, h, motionOff, note, snd } from "./ui_dom.js"; import { trackGaze } from "./ui_strip.js";
+import { FIT, P, PANELS, SAVE, applyHolidayLook, applySettings, buildNav, clearHeld, go, persist, noteRetasked, quirkTick, readJSON, refreshQuiet, rerender, setImg, setSave, toggleMenu, updateDayClock, updateStatus } from "./ui_core.js"; import { $, $$, planPortrait, UI, covered, h, motionOff, note, snd } from "./ui_dom.js"; import { trackGaze } from "./ui_strip.js";
 import { dailyRecovery } from "../rooms/ui_rooms_main.js";
 import { visitorCard } from "../rooms/hall/hall_ui.js";
 import { netBoot } from "../panels/ui_login.js";
@@ -64,8 +64,10 @@ export function tick() {
   if (P.day && P.day.date !== t) {
     const nd = ensureDay(P, t); if (nd && nd.retasked) noteRetasked(nd.retasked); UI.pendingRecovery = !isFree(P); UI.pendingGrowth = UI.pendingRecovery; updateStatus();
     snd("bell"); note(`新的壹天：第 ${pad(gameDayNo(P, t), 3)} 天。委託換新了，每天的次數也重新算。`, "good");
-    if (UI.screen === "lobby") dailyRecovery().then(() => { if (PANELS.autoSignin) PANELS.autoSignin(); }); // 換日了：今天的簽到卡（11-09）
+    UI.dayTurned = true;
   }
+  // 換日了：今天的心情、簽到卡（11-09）。五點時坐在賭場、在別的房間的，等他回到大廳、上面沒開著東西才跳（12-24：以前在賭場會墊在牌桌底下，在別的房間這天就沒得擲）
+  if (UI.dayTurned && UI.screen === "lobby" && !covered()) { UI.dayTurned = false; dailyRecovery().then(() => { if (PANELS.autoSignin) PANELS.autoSignin(); }); }
   quirkTick(); // 怪癖時間到自己消失、剩幾天換字（決定 0027、0046）。照真的時鐘走，沒在玩也算，所以放在下面那行前面
   updateDayClock(); // 「還有 N 小時換日」每秒更新（沒在玩也照走，換日是照時鐘）
   if (Date.now() - UI.lastInput > 60000) return; // 沒在玩就不算時間（展廳的參觀者、這一位玩了幾秒）

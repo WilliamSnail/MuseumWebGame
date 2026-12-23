@@ -74,7 +74,7 @@ const chunks = s => [...s.matchAll(/[^\s]+(?:[ \t\r\n]+[^\s]+)*/g)].map(m => [m.
 const TEXTS = `(() => {
   const chunks = ${chunks};
   const vw = innerWidth, vh = innerHeight, cs = e => getComputedStyle(e), ids = window.__inkIds || (window.__inkIds = new Map([[document, 0]])), out = [];
-  const top = [...document.querySelectorAll("[aria-modal=true], dialog[open], .nb-layer, .mini-layer, .crate-veil, .crate-asks, .crate-rl, [data-only]")].filter(e => cs(e).display !== "none" && cs(e).visibility !== "hidden" && (e.dataset.only || e.getBoundingClientRect().width > vw * .5)).pop();
+  const top = [...document.querySelectorAll("[aria-modal=true], dialog[open], .nb-layer, .mini-layer, .crate-veil, .crate-asks, .crate-rl, .nav-drawer, [data-only]")].filter(e => cs(e).display !== "none" && cs(e).visibility !== "hidden" && +cs(e).opacity > .05 && [...e.querySelectorAll("button, a[href], input, select, summary, [role=button]")].some(x => x.getBoundingClientRect().width > 1) && (e.matches("[data-only], .nav-drawer") || e.getBoundingClientRect().width > vw * .5)).pop();
   const w = document.createTreeWalker(top || document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) {
     const s = n.nodeValue.replace(/\\s+/g, " ").trim(), e = n.parentElement; if (!s || !e || /^[\\p{P}\\p{S}\\s]+$/u.test(s) || /^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE|TEXTAREA)$/.test(e.tagName)) continue;
