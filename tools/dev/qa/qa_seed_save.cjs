@@ -9,7 +9,7 @@ const SET = Number(arg("set", 8)), NICK = arg("nick", "小明"), N = Number(arg(
 const G = load();
 G.setRng(G.mulberry32(Number(arg("seed", 11))));
 const P = G.newProfile("challenge");
-G.CATS.forEach(c => G.partOf(c).options.forEach(o => { if (!o.forbidden && !o.mix && o.limited !== "show" && o.limited !== "week" && !P.unlocked[c].includes(o.name) && o.name !== "皇冠" && o.name !== "斯拉夫蹲") P.unlocked[c].push(o.name); }));
+G.CATS.forEach(c => G.partOf(c).options.forEach(o => { if (!o.forbidden && !o.mix && o.limited !== "show" && o.limited !== "week" && o.limited !== "deed" && /* deed＝九頂鴨舌帽：先解鎖的話遊戲以為拿過了，第一次拿到的卡測不到 */!P.unlocked[c].includes(o.name) && o.name !== "皇冠" && o.name !== "斯拉夫蹲") P.unlocked[c].push(o.name); }));
 P.unlockCount = 8;
 // 先選好職業：沒選的話，進地下會停在「你是誰？」，兩人實走按不到準備（12-23）。要看那個視窗才加 --no-job
 if (!process.argv.includes("--no-job") && !G.chooseJob(P, "detective")) throw new Error("選職業沒成功");

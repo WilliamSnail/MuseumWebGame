@@ -156,9 +156,9 @@ export const casinoHoldem = onCall(async req => {
   }
   let r;
   switch (act) {
-    // 入座、補籌碼（被邀請接受之後、重新整理、斷線回來、輸光了再買都走這裡）。d.buy ＝買入；已經坐著而 d.buy 沒給＝只是重新拿畫面
+    // 入座、補籌碼（被邀請接受之後、重新整理、斷線回來、輸光了再買都走這裡）。d.buy ＝買入；d.buy 沒給＝只是拿畫面，不入座
     case "buyin": r = await tableTxn(pid, me.uid, { create: true }, ({ t, ctx, now: t0 }) => {
-      if (d.buy == null && t.seats[me.uid]) return { ok: true, write: false };
+      if (d.buy == null) return { ok: true, write: false }; // 沒說帶多少＝只是來看畫面。以前只有坐著的才這樣，剛接受邀請的人一進來就跳紅字「買入要壹個整數。」（12-24）
       const s = casHBuyin(t, me.uid, me.nick, d.buy, ctx.wallets[me.uid], ctx);
       if (s.ok && t.phase === "wait") casHStart(t, ctx, t0);
       return s;

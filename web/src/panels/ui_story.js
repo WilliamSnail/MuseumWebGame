@@ -33,6 +33,7 @@ import { noticeCard } from "./ui_party.js";
 import { eventListBox } from "./ui_events.js";
 import { CAS_WK, weekBox, wkGotCount, wkNextText } from "../rooms/casino/ui_casino_week.js";
 import { bookGain, bookReader } from "../core/ui_room.js";
+import { zoomIn, zoomOut } from "../core/ui_swap.js";
 import { keepScroll } from "../core/quiet_render.js";
 import { TASK_ICON, claimBurst, giverTap, ptsPanel, taskCard } from "./ui_tasks.js";
 import { holidayOf } from "../../../shared/story/holidays.js";
@@ -612,6 +613,9 @@ export function workArt(w) {
   return ART.exhibit(w.art, { variant: w.variant || 0 });
 }
 export const frameCls = w => `frame st-frame fr-${w.frame || "gold"} art-${w.svg != null ? "svg" : w.art === "frog" ? "frog" : w.art}` + (w.fx || []).map(f => " fx-" + f).join("");
+// 收藏的畫照稀有度配框：牆上（gallery_ui.js）和整頁看畫用同壹款。普通、稀有是示範資料的舊名字
+const TIER_FR = { 尋常: "wood", 普通: "wood", 少見: "plain", 稀有: "plain", 珍藏: "gold", 孤品: "dark" };
+export const tierFrame = name => TIER_FR[name] || "gold";
 export async function focusWork(W, w, tier) { // tier 有給 ＝ 從「我收藏的畫」看（viewCollectWork）；沒給 ＝ 今日特展
   if (UI.busy) return;
   UI.busy = true;
@@ -619,17 +623,19 @@ export async function focusWork(W, w, tier) { // tier 有給 ＝ 從「我收藏
   const info = h("div", { class: "focus-info" }), gains = h("div", { class: "focus-gains", "aria-live": "polite" });
   const gain = (t, tone) => gains.append(h("span", { class: "gain-chip " + (tone || "") }, t));
   const closeBtn = btn("回特展", () => close(), "ghost");
+  const fr = tier != null ? Object.assign({}, w, { frame: tierFrame((NUM.art.tiers[tier] || {}).name) }) : w;
+  const art = h("div", { class: frameCls(fr) + " focus-art", html: workArt(w) });
   const layer = h("div", { class: "focus-layer", role: "dialog", "aria-label": w.title },
-    h("div", { class: "focus-inner" }, h("div", { class: frameCls(w) + " focus-art", html: workArt(w) }), info), h("div", { class: "focus-actions" }, closeBtn));
+    h("div", { class: "focus-inner" }, art, info), h("div", { class: "focus-actions" }, closeBtn));
   let closed = false;
   const onKey = e => { if (e.key === "Escape" && !document.querySelector(".fx-overlay")) close(); };
-  const close = () => { if (closed) return; closed = true; layer.remove(); document.removeEventListener("keydown", onKey); UI.busy = false; if (UI.screen === "gallery") rerender(); };
+  const close = () => { if (closed) return; closed = true; document.removeEventListener("keydown", onKey); UI.busy = false; zoomOut("w:" + w.id, art, () => { layer.remove(); if (UI.screen === "gallery") rerender(); }); };
   document.addEventListener("keydown", onKey);
   UI.cleanup.push(() => { if (closed) return; closed = true; document.removeEventListener("keydown", onKey); UI.busy = false; });
-  host.append(layer);
-  requestAnimationFrame(() => layer.classList.add("in"));
   try {
     closeBtn.disabled = true;
+    const fly = await zoomIn("w:" + w.id, layer, art, () => { if (!closed) host.append(layer); });
+    if (closed) return;
     const v = tier != null ? viewCollectWork(P, W, w.id, tier, todayStr()) : viewShowWork(P, W, w.id, todayStr());
     snd("flip");
     info.replaceChildren(placard([w.title].concat(w.lines || []), { cls: "big" }), gains);
@@ -641,6 +647,7 @@ export async function focusWork(W, w, tier) { // tier 有給 ＝ 從「我收藏
     updateStatus(); persist();
     if (v.san) {
       snd("eerie");
+      await fly.end; // 畫飛到定位才擲骰，不然會蓋在骰子上
       const res = await sanFlow(v.san, "show:" + w.id, w.title, { anchor: gains });
       if (res && !closed) gain(res.loss ? `理智 −${res.loss}` : "理智沒有掉", res.loss ? "bad" : "good");
       if (res && res.ev && res.ev.zero) { close(); return; }

@@ -75,6 +75,8 @@ import "../css/rooms/bank/bank_fxa.css"; // 外資帳戶（rooms/bank/bank_fxa.j
 import "../css/rooms/bank/bank_fxm.css"; // 外匯保證金帳戶（rooms/bank/bank_fxm.js）
 import "../css/core/onescreen.css"; // 介面重塑：每個廳壹個畫面（11-13，docs/規劃/介面/介面整合規劃.md 第六步）。零件在 public/ui2
 import "../css/core/pickgrid.css"; // 挑收藏的大格子（12-23，core/ui_pickgrid.js）
+import "../css/core/swap.css"; // 畫面交換的動畫（12-24，core/ui_swap.js）
+import "../css/core/foil.css"; // 閃卡（12-24，core/ui_foil.js）；要在 onescreen 之後
 import "../css/rooms/gallery_wall.css"; // 畫廊的看板和牆（12-23，rooms/gallery/）
 import "../css/rooms/hall.css"; // 展廳（12-23，rooms/hall/）
 import "../css/rooms/map.css"; // 館外地圖（11-16，ui_map.js）

@@ -1,6 +1,6 @@
 // 地下重造：幾個人壹起下去，真的開幾個瀏覽器走壹遍（邀請 → 準備 → 進場 → 打完），比對每個人的畫面是不是同壹個狀態。
 //   先開模擬器和網頁：npm run local -- --set 7 --port 5507；備帳號：npm run qa:user -- --set 7 --nick 甲,乙 --pepes 8
-//   node tools/check/crate_party.cjs --port 5507 --users 甲,乙 [--trial 1 去試煉，每個人各做各的題目；2 第二個人自己不能練，只是陪著] [--npc 1] [--sizes 375x740,1440x960] [--out 資料夾] [--rounds 8] [--quit 2 第幾回合第二個人離開] [--idle 1 第二個人不按結束，等倒數] [--walk 1 照玩家的路從門口走進來，不跳過選職業和公佈欄] [--case 名字 進場以後走壹種狀況，名字見 crate_party_cases.cjs] [--limit 300 超過幾秒就收掉]
+//   node tools/check/crate_party.cjs --port 5507 --users 甲,乙 [--trial 1 去試煉，每個人各做各的題目；2 第二個人自己不能練，只是陪著] [--npc 1] [--sizes 375x740,1440x960] [--out 資料夾] [--rounds 8] [--quit 2 第幾回合第二個人離開] [--idle 1 第二個人不按結束，等倒數] [--walk 1 照玩家的路從門口走進來，不跳過選職業和公佈欄] [--case 名字 進場以後走壹種狀況，名字見 crate_party_cases.cjs] [--limit 300 超過幾秒就收掉] [--hats 甲帽一,甲帽二/乙帽一,乙帽二 開場前把每個人的佩佩換成戴這些帽子的，進場後兩邊都要看得到]
 // 每個人怎麼動用 shared/cellar/board_ai.js（跟場景試走、旅客同壹份），所以是真的在打，不是亂按。
 // 每按壹顆鈕之前，先看它有沒有被別的東西蓋住（蓋住就報錯，寫是誰蓋的）。
 // 量：進場花多久、壹個動作從按下去到別人看到多久、兩邊狀態壹不壹樣、有沒有出錯；圖放在 --out。
@@ -9,18 +9,34 @@ const { open, sleep } = require("./crate_check.cjs");
 const { load } = require("../../test/load_shared.cjs");
 const heavy = require("../dev/heavy.cjs"); heavy.low(); heavy.waitTurn("地下多人實測"); // 低優先、跟別的大量計算排隊
 const args = process.argv.slice(2), val = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const PORT = val("--port", "5507"), USERS = val("--users", "甲,乙").split(","), SIZES = val("--sizes", "375x740,1440x960").split(",").map(x => x.split("x").map(Number)), NPC = +val("--npc", 0), TRIAL = +val("--trial", 0), OUT = val("--out", path.join(os.tmpdir(), "crate_party")), ROUNDS = +val("--rounds", 8), QUIT = +val("--quit", 0), IDLE = +val("--idle", 0), WALK = +val("--walk", 0), CASE = val("--case", ""), LIMIT = +val("--limit", 300);
+const PORT = val("--port", "5507"), USERS = val("--users", "甲,乙").split(","), SIZES = val("--sizes", "375x740,1440x960").split(",").map(x => x.split("x").map(Number)), NPC = +val("--npc", 0), TRIAL = +val("--trial", 0), OUT = val("--out", path.join(os.tmpdir(), "crate_party")), ROUNDS = +val("--rounds", 8), QUIT = +val("--quit", 0), IDLE = +val("--idle", 0), WALK = +val("--walk", 0), CASE = val("--case", ""), LIMIT = +val("--limit", 300), HATS = val("--hats", "").split("/").filter(Boolean).map(x => x.split(","));
 const G = load(), J = JSON.stringify, bad = [], line = (ok, t) => { console.log((ok ? "✓ " : "✗ ") + t); if (!ok) bad.push(t); };
 // 找到字開頭是 t 的按鈕，沒被蓋住才按。蓋住的記在 window.__cover
 const click = t => `(()=>{const b=[...document.querySelectorAll("button")].filter(x=>x.getBoundingClientRect().width>0&&!x.disabled&&x.getAttribute("aria-disabled")!=="true").find(x=>x.textContent.trim().startsWith(${J(t)}));if(!b)return false;b.scrollIntoView({block:"nearest"});const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(!e||!(b===e||b.contains(e))){(window.__cover=window.__cover||[]).push(${J(t)}+" 被 "+(e?(e.closest("[class]")||e).className:"畫面外面")+" 蓋住");return false}b.click();return true})()`;
 
+// 身上只剩戴指定帽子的佩佩（模擬器的存檔直接改；要先有帳號）
+async function wearHats() {
+  const { toFs, fromFs, firestorePort } = require("../dev/emu/emu_doc.cjs"), base = `http://127.0.0.1:${firestorePort(+val("--set", 3))}/v1/projects/demo-pepe4/databases/(default)/documents`, H = { Authorization: "Bearer owner", "Content-Type": "application/json" };
+  const get = async p => (await fetch(`${base}/${p}`, { headers: H })).json(), members = (await get("members")).documents || [];
+  for (let i = 0; i < USERS.length && i < HATS.length; i++) {
+    const m = members.find(d => (d.fields.nick || {}).stringValue === USERS[i]); if (!m) throw new Error("沒有這位館友：" + USERS[i]);
+    const uid = m.name.split("/").pop(), d = await get("saves/" + uid), save = JSON.parse(fromFs(d.fields.data)), P = save.profiles.challenge;
+    P.pepes = {};
+    for (const h of HATS[i]) { if (!P.unlocked.帽子.includes(h)) P.unlocked.帽子.push(h); G.finishMake(P, { 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: h, 姿勢: "站著", 耳環: "沒有", 配件: "沒有" }, { natural: 50 }); }
+    const r = await fetch(`${base}/saves/${uid}?updateMask.fieldPaths=data&updateMask.fieldPaths=rev`, { method: "PATCH", headers: H, body: J({ fields: { data: toFs(J(save)), rev: toFs((fromFs(d.fields.rev) || 0) + 1) } }) });
+    line(r.ok, `${USERS[i]} 換上 ${HATS[i].join("、")}`);
+  }
+}
+
 (async () => {
+  if (HATS.length) await wearHats();
+  { const { rtdb } = require("../dev/emu/emu_lib.cjs").ports(+val("--set", 3)); for (const p of ["parties", "partyOf", "boardRun"]) await fetch(`http://127.0.0.1:${rtdb}/${p}.json?ns=demo-pepe4`, { method: "DELETE", headers: { Authorization: "Bearer owner" } }).catch(() => {}); } // 上壹種走法的隊伍還沒散的話，壹進來就被帶回舊的那場（12-24）
   fs.mkdirSync(OUT, { recursive: true }); const L = await Promise.all(USERS.map(async (u, i) => Object.assign(await open(`http://localhost:${PORT}/?user=${encodeURIComponent(u)}&crate=1${WALK ? "" : "&qa=crate"}`, ...(SIZES[i] || SIZES[0])), { u, i })));
   const all = f => Promise.all(L.map(f)), shot = (b, n) => b.shot(path.join(OUT, `${n}_${b.i + 1}.png`));
   setTimeout(() => { console.log(`✗ 超過 ${LIMIT} 秒還沒走完，把瀏覽器收掉（--limit 改上限）`); L.forEach(b => b.close()); setTimeout(() => process.exit(2), 1500); }, LIMIT * 1000); // 卡住的話瀏覽器會一直開著吃記憶體（12-22 卡過壹趟）
   try {
-    const inn = await all(async b => { if (WALK) { if (!(await b.until("window.__qa&&__qa.NET&&__qa.NET.loggedIn", 60000))) return false; await sleep(1200); await b.run("__qa.enter()"); for (let k = 0; k < 14; k++) { if (!(await b.run("(()=>{const v=e=>e.getBoundingClientRect().width>0,m=[...document.querySelectorAll('.job-modal')].find(v);if(m){const l=[...m.querySelectorAll('button')].filter(v),o=l.find(x=>/知道了/.test(x.textContent));(o||l[Math.min(3,l.length-1)]).click();return true}const x=[...document.querySelectorAll('.nb-x')].find(v);if(x){x.click();return true}return false})()")) && k > 3) break; await sleep(600); } // 第壹次進館會跳選職業、公佈欄：先關掉
-      await b.run("__qa.go('crate')"); } else if (!(await b.until("window.__qaReady", 90000))) return false; return b.until("window.__crate&&!__crate.busy&&document.querySelector('.crate-seats')", 40000); });
+    const inn = await all(async b => { if (WALK) { if (!(await b.until("window.__qa&&__qa.NET&&__qa.NET.loggedIn", 60000))) return false; await sleep(1200); await b.until("(async()=>{if(!__qa.P())await __qa.enter();return !!__qa.P()})()", 60000); /* 慢的機器：標題還沒出來就按，存檔是空的，木箱頁會打不開（12-24） */ for (let k = 0; k < 14; k++) { if (!(await b.run("(()=>{const v=e=>e.getBoundingClientRect().width>0,m=[...document.querySelectorAll('.job-modal')].find(v);if(m){const l=[...m.querySelectorAll('button')].filter(v),o=l.find(x=>/知道了/.test(x.textContent));(o||l[Math.min(3,l.length-1)]).click();return true}const x=[...document.querySelectorAll('.nb-x')].find(v);if(x){x.click();return true}return false})()")) && k > 3) break; await sleep(600); } // 第壹次進館會跳選職業、公佈欄：先關掉
+      await b.run("window.__PM_NODOOR__=true;[...document.querySelectorAll('.nb-x')].filter(e=>e.getBoundingClientRect().width>0).forEach(e=>e.click());__qa.go('crate')"); /* 簽到卡晚幾秒才自己跳：正好在換頁那一下跳，會蓋在木箱頁上（12-24） */ } else if (!(await b.until("window.__qaReady", 90000))) return false; return b.until("window.__crate&&!__crate.busy&&document.querySelector('.crate-seats')", 40000); });
     line(inn.every(Boolean), "每個人都進到木箱頁"); if (!inn.every(Boolean)) { for (const b of L) { console.log(b.u, [...new Set(b.errs)].slice(0, 4)); await shot(b, "0卡住"); } return; }
     if (TRIAL) { // 試煉要先走過 B1：直接改畫面上的存檔（伺服器不看這個），再重進壹次。重放過存檔的帳號還沒選職業、沒有技能，補一份
       const up = `(async()=>{const n=performance.getEntriesByType("resource").map(e=>e.name).find(x=>x.includes("src/core/ui_core.js")),u=await import(n);for(let i=0;i<10&&!(u.P&&u.P.skills);i++)await new Promise(r=>setTimeout(r,300));if(!u.P.skills)u.P.skills={偵查:20,鑑賞:20,神秘學:20,幸運:20,手工藝:20,說服:20};u.P.cellar.best=1;u.P.cellar.floorsDone[1]="2026-12-01";window.__P=()=>u.P;window.__crate=null;u.go("lobby",{}, {action:false});await new Promise(r=>setTimeout(r,800));u.go("crate",{}, {action:false})})()`;
@@ -43,6 +59,7 @@ const click = t => `(()=>{const b=[...document.querySelectorAll("button")].filte
     await all(b => b.run(click("知道了"))); await sleep(400); for (const b of rest) { await b.run(click("知道了")); await sleep(300); line(await b.until(click("我準備好了"), 8000), `${b.u} 按了「我準備好了」`); } await sleep(1200); await all(b => shot(b, "4準備好"));
     const t0 = Date.now(); line(await A.until(click("提燈去"), 8000), "隊長按出發"); const on = await all(b => b.until("window.__board&&!__board.busy&&document.querySelector('.crate-scene')", 30000)); line(on.every(Boolean), `大家都進場（${((Date.now() - t0) / 1000).toFixed(1)} 秒）`); if (!on.every(Boolean)) { for (const b of L) await shot(b, "5卡住"); return; }
     await sleep(600); await all(b => shot(b, "5進場"));
+    if (HATS.length) for (const b of L) { const seen = JSON.parse(await b.run("JSON.stringify(__board.s.units.filter(u=>u.look).map(u=>u.look.帽子))")), miss = HATS.flat().filter(h => !seen.includes(h)); line(!miss.length, `${b.u} 的場上看得到 ${seen.join("、")}` + (miss.length ? "（少了 " + miss.join("、") + "）" : "")); }
     for (const b of L) { const o = await b.run("(()=>{const W=innerWidth,sc=document.querySelector('.crate-scene');const wide=[...sc.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().width>W+1).map(e=>e.className+':'+Math.round(e.getBoundingClientRect().width));return JSON.stringify({W,scene:Math.round(sc.getBoundingClientRect().width),doc:document.documentElement.scrollWidth,wide:wide.slice(0,6)})})()"), v = JSON.parse(o); line(!v.wide.length && v.scene <= v.W + 1, `${b.u} 的場景沒有比畫面寬` + (v.wide.length || v.scene > v.W + 1 ? "：" + o : "")); }
     if (CASE && CASE !== "pay") { await require("./crate_party_cases.cjs").run(CASE, { L, G, line, shot, sleep, port: PORT, size: i => SIZES[i] || SIZES[0], PARTY_WAIT: 16000, ids: await all(b => b.run("__qa.me().id")) }); return; } // 各種狀況：見 crate_party_cases.cjs
     const state = b => b.run("JSON.stringify(__board.s)").then(x => (x ? JSON.parse(x) : null)), idle = b => b.until("!__board.busy||!!__board.s.over", 25000), ids = await all(b => b.run("__qa.me().id")), slow = [];
@@ -55,6 +72,7 @@ const click = t => `(()=>{const b=[...document.querySelectorAll("button")].filte
     let left = false; for (let r = 0; r < ROUNDS * 2; r++) {
       await online("第" + (r + 1) + "輪");
       let s = await state(A); if (!s || s.over) break;
+      console.log(`　第 ${r + 1} 輪：第 ${s.round} 回合（${Math.round(process.uptime())} 秒）`); // 超過時間時看得出是慢還是停住
       await all(async b => { // 大家同時動
         if (left && b.i === 1) return; for (let k = 0; k < (QUIT || IDLE ? 1 : 8); k++) { await idle(b); const c = await state(b); // 要測倒數、離開的時候打慢壹點，不然兩回合就贏了
           if (!c || c.over || c.settled) return; const seq = G.aiStep(c, { who: ids[b.i], plan: b.i ? "push" : "mix" }); if (!seq) { if (c.mode === "walk") { const you = c.units.find(u => u.kind === "you" && u.owner === ids[b.i]), f = G.bdMain(c)[0], p = you && G.bdReach(c, you).sort((x, y) => G.bdDist(x, f) - G.bdDist(y, f))[0]; if (p && b.i === 0) await b.run(`__board.act(${J(you.id)},{k:"walk",x:${p.x},y:${p.y}})`); } return; }
@@ -70,7 +88,7 @@ const click = t => `(()=>{const b=[...document.querySelectorAll("button")].filte
       const l = L.filter(b => !(left && b.i === 1)), ss = await Promise.all(l.map(state)); if (new Set(ss.map(x => J(x))).size !== 1) { line(false, `第 ${round} 回合之後兩邊狀態不壹樣`); for (const b of l) console.log("　　" + b.u, await b.run("(()=>{const r=__crate.people.net().run,e=document.querySelector('.crate-end');return JSON.stringify({server_n:r&&r.n,server_round:r&&r.s.round,screen_round:__board.s.round,busy:__board.busy,end:e&&e.textContent,log:r&&r.log.map(x=>x.n+':'+x.by.slice(0,4)+':'+x.k+(x.ended?'*':''))})})()")), await shot(b, "x不壹樣"); const [x, y] = ss; Object.keys(x || {}).filter(k => J(x[k]) !== J((y || {})[k])).forEach(k => console.log("　　" + k, String(J(x[k])).slice(0, 200), "｜", String(J((y || {})[k])).slice(0, 200))); break; }
     }
     await sleep(1500); const end = await state(A); line(!!(end && end.over), `打完了：${end && end.over}（第 ${end && end.round} 回合）`); await all(b => (left && b.i === 1 ? null : shot(b, "a結果")));
-    if (slow.length) { slow.sort((a, b) => a - b); line(slow[Math.floor(slow.length / 2)] < 1500, `壹個人走路，另壹個人看到：中間值 ${slow[Math.floor(slow.length / 2)]} 毫秒（${slow.length} 次，最慢 ${slow[slow.length - 1]}）`); }
+    if (slow.length) { slow.sort((a, b) => a - b); line(slow[Math.floor(slow.length / 2)] < (process.env.GITHUB_ACTIONS ? 15000 : 1500) /* GitHub 的機器沒有顯示卡，畫面用算的，量到 6～10 秒；快不快在自己的電腦量 */, `壹個人走路，另壹個人看到：中間值 ${slow[Math.floor(slow.length / 2)]} 毫秒（${slow.length} 次，最慢 ${slow[slow.length - 1]}）`); }
     if (TRIAL) { // 走到了：每個人各開各的卡片、各選各的
       line((await all(b => b.until(TRIAL === 2 && b.i === 1 ? "/陪朋友/.test((document.querySelector('.crate-room')||{innerText:''}).innerText)" : "!!document.querySelector('.crate-room .crate-choice')", 12000))).every(Boolean), TRIAL === 2 ? "隊長打開了題目，另壹個人看到是陪朋友來的" : "每個人都打開了題目"); await all(b => shot(b, "b題目")); console.log("　" + (await all(b => b.run("document.querySelector('.crate-room').innerText.split('\\n').filter(Boolean).slice(-6).join('／')"))).join("｜"));
       const sk = b => b.run("JSON.stringify(__P().skills)"), before = await all(sk); await all(b => b.run("(c=>c&&c.click())([...document.querySelectorAll('.crate-choice')].pop())")); for (let k = 0; k < 12; k++) { await sleep(1300); await all(b => b.run("(()=>{const g=document.querySelector('.crate-room .crate-go');if(g)return;const b=[...document.querySelectorAll('button')].filter(x=>/擲骰|知道了|繼續/.test(x.innerText)&&!x.closest('.crate-room')).pop();if(b)b.click()})()")); if ((await all(b => b.run("(g=>!!g&&!g.disabled)(document.querySelector('.crate-room .crate-go'))"))).every(Boolean)) break; }
@@ -87,5 +105,6 @@ const click = t => `(()=>{const b=[...document.querySelectorAll("button")].filte
     }
     for (const b of L) { const c = [...new Set((await b.run("window.__cover||[]")) || [])]; line(!c.length, `${b.u} 的按鈕沒有被蓋住` + (c.length ? "：" + c.join("、").slice(0, 300) : "")); }
     for (const b of L) { const e = [...new Set(b.errs)].filter(x => !/favicon|ERR_|net::/.test(x)); line(!e.length, `${b.u} 的畫面沒有出錯` + (e.length ? "：" + e.slice(0, 3).join("｜").slice(0, 400) : "")); }
+  } catch (e) { line(false, "走到壹半工具壞掉：" + e.message); console.log(e.stack); // 以前壞掉也寫「全部都過」（12-24）
   } finally { L.forEach(b => b.close()); console.log(bad.length ? `有 ${bad.length} 個問題` : "全部都過"); setTimeout(() => process.exit(bad.length ? 1 : 0), 400); }
 })();

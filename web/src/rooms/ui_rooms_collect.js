@@ -18,10 +18,11 @@ import { RETIRE_ENDINGS, retireCheck, traitHits, traitTag } from "../../../share
 import { isLimitedMat, stockOf } from "../../../shared/social/signin.js";
 import { APPLAUSE } from "../../../shared/social/applause.js";
 import { reportClientError } from "../core/error_report.js";
-import { ADDONS, FIT, IMG, P, PANELS, RCOLOR, SAVE, SCREENS, actionTick, closeOnOutside, applyBodyState, applySettings, ask, collectionItems, costText, diceWords, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, itemTitle, miniLayer, miniPill, noteCured, pepePlacard, persist, placard, placeTarget, pt, ptNode, quirkHereBox, quirkLayer, rdot, rerender, sanFlow, saveFit, saveImages, setP, setSave, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, $$, UI, btn, h, holdFor, icon, later, motionOff, sndFile, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip, trackGaze } from "../core/ui_strip.js";
+import { ADDONS, FIT, IMG, P, PANELS, RCOLOR, SAVE, SCREENS, actionTick, closeOnOutside, applyBodyState, applySettings, ask, collectionItems, costText, diceWords, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, itemTitle, miniLayer, miniPill, noteCured, pepePlacard, persist, placard, placeTarget, pt, ptNode, quirkHereBox, quirkLayer, rdot, rerender, sanFlow, saveFit, saveImages, setP, setSave, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, $$, UI, btn, h, holdFor, icon, later, motionOff, sndFile, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip, lightAt, trackGaze } from "../core/ui_strip.js";
 import { syncStatusHeight } from "../core/ui_status.js";
 import { roomHead, onescreenDrawer } from "../core/ui_room.js";
 import { pickGrid } from "../core/ui_pickgrid.js";
+import { foilCard, isFoil } from "../core/ui_foil.js";
 import { orientSkipped, setOrientSkip } from "../core/ui_orient.js";
 import { legacyFill, retireFlow, visitorLabel } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";
@@ -382,7 +383,7 @@ SCREENS.codex = (root, params) => {
     const forb = CATS.flatMap(c => partOf(c).options.filter(o => isSpecialOpt(o) && !(["show", "week", "deed"].includes(o.limited) && !isUnlocked(P, c, o.name))).map(o => ({ c, o }))); // 主題展、每週特展的配件（決定 0035）、做到壹件事就送的帽子（決定 0223）拿到才列
     const how = o => o.forbidden ? `神話 ${o.myth}` : o.mutant ? "融合突變" : o.mix ? "融合調色" : o.limited ? ({ shop: "兌換所限定", show: "主題展限定", week: "每週特展限定", foe: "地下守門限定", deed: "做到壹件事就送" }[o.limited] || "簽到限定") : "委託人送的";
     stageOnly(h("p", { class: "sub" }, `禁忌、突變、委託人送的選項不算在 ${num(CORE_TOTAL)} 格裡：` + forb.map(({ c, o }) => `${o.name}（${c}，${how(o)}）${isUnlocked(P, c, o.name) ? "已打開" : ""}`).join("、")),
-      list.length ? h("div", { class: "item-grid" }, list.map(it => h("div", { class: "item-card" }, h("div", { class: "si-art", html: itemHTML(it) }), pepePlacard(it.pick, { perfect: it.perfect }))))
+      list.length ? h("div", { class: "item-grid" }, list.map(it => h("div", { class: "item-card" }, foilCard(h("div", { class: "si-art", html: itemHTML(it) }), it.pick), pepePlacard(it.pick, { perfect: it.perfect }))))
         : h("p", { class: "empty" }, "還沒有禁忌作品。"));
   } else if (tab === "pillow") {
     const combos = [];
@@ -414,6 +415,12 @@ SCREENS.codex = (root, params) => {
     stageOnly(h("p", { class: "sub" }, `整類全收集（每類 +${NUM.fullRowSan} 理智）：${rows.length ? rows.map(r => r.split(":")[1]).join("、") : "還沒有"}`));
   }
 };
+// 看閃卡（12-24）：手機的說明牌放不下圖，按了才開壹張大的；傾斜手機也會反光
+function foilShow(pick, perfect) {
+  const d = describePepe(pick), m = miniLayer(d.title, "手指在卡上滑，或把手機斜著看。"), art = h("div", { class: "frog live big", html: frogHTML(pick, { perfect, fx: true }) });
+  m.card.classList.add("foil-layer"); m.card.append(foilCard(art, pick, true), h("p", { class: "foil-rar" }, rdot(d.rarity), " ", d.rarity), btn("好了", () => m.close(), "primary"));
+  closeOnOutside(m); UI.cleanup.push(() => m.close()); enliven(art, pick);
+}
 export function showCodexCell(detail, pick, failed) {
   // 這個核心組合，收藏裡第一件符合的（可能帶背景、手上拿的東西）
   const src = failed ? P.failed : P.pepes;
@@ -425,7 +432,8 @@ export function showCodexCell(detail, pick, failed) {
   const art = h("div", { class: "frog live big", html: e ? frogHTML(pick, { failed, perfect: e && e.perfect, fx: !failed }) : ART.frog(pick, { silhouette: true }) });
   const missing = CATS.filter(c => c !== ROLLED || isFree(P)).filter(c => !(failed && c === ROLLED) && !usable(P, c).includes(pick[c])).map(c => pick[c]);
   if (e && !failed) later(() => enliven(art, pick), 0);
-  detail.replaceChildren(art, pepePlacard(pick, { failed, perfect: e && e.perfect }),
+  detail.replaceChildren(e && !failed ? foilCard(art, pick) : art, pepePlacard(pick, { failed, perfect: e && e.perfect }),
+    e && !failed && isFoil(pick[ROLLED]) ? btn("看閃卡", () => foilShow(pick, e.perfect), "foil-open") : null,
     e && !failed ? pnmBlock(key, describePepe(pick).title, () => showCodexCell(detail, pick, failed)) : null,
     e ? h("p", { class: "sub" }, failed ? `失敗了 ${e} 次` : `做過 ${e.n} 次${e.perfect ? "・完美作品" : ""}${e.gen2 ? "・第 2 代帶來的" : ""}`) : null,
     !e && !failed ? btn("去做這隻", () => go("workshop", { preset: pick }), "primary") : null,
@@ -667,7 +675,7 @@ SCREENS.darkroom = root => {
     const k = (i + 1) / 13, px = sx + (x - sx) * k + (Math.random() - 0.5) * 3;
     return h("i", { class: "dk-shell", style: { left: px + "%", bottom: (4 + Math.random() * 7) + "%", transform: `rotate(${(Math.random() * 180) | 0}deg)` } });
   });
-  door.addEventListener("focus", () => { const r = door.getBoundingClientRect(); document.documentElement.style.setProperty("--mx", (r.left + r.width / 2) + "px"); document.documentElement.style.setProperty("--my", (r.top + r.height / 2) + "px"); });
+  door.addEventListener("focus", () => { const r = door.getBoundingClientRect(); lightAt(r.left + r.width / 2, r.top + r.height / 2); });
   door.addEventListener("click", async () => {
     door.disabled = true; snd("whoosh");
     door.innerHTML = ART.exhibit("russia8", { open: true });

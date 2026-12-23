@@ -21,6 +21,7 @@ T("讀檔不丟掉補簽的記號 mk（不然館友證的「補簽幾次」重�
   assert.strictEqual(s.days["2026-11-09"].mk, "2026-11-11");
   assert.ok(!("mk" in s.days["2026-11-10"]));
   assert.strictEqual(G.signStreak({ signin: J(s) }, "2026-11-10").makeups, 1);
+  assert.deepStrictEqual(Object.keys(G.fixSignin({ days: { "2026-12-20": null, 壞掉的: { mk: "2026-12-21" }, "2026-12-22": { n: 1, k: 1 } } }).days), ["2026-12-22"], "壞掉的那一天跳過，不會整份讀不出來");
 });
 
 T("連續天數：今天簽了從今天算、今天還沒簽從昨天算（不算斷）、斷了重算、歷史最長、補簽補上的日子接得起來並算補簽次數", G => {
