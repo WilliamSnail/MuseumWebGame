@@ -145,7 +145,7 @@ body:is([data-screen="workshop"], [data-screen="reveal"]) { background: radial-g
 }
 @media (max-width: 899px) {
   .wb { gap: 8px; } .wb > .room-head { gap: 6px; } .wb > .room-head h1 { padding: 2px 8px 4px; border-width: 9px 13px; border-image-width: 9px 20px; font-size: var(--type-tiny); letter-spacing: 0; white-space: nowrap; } /* 字級略過：招牌 */
-  .wb > .room-head .rh-row { flex-wrap: nowrap; gap: 4px; } .wb > .room-head .rh-row .btn, .wb > .room-head .rn-pill { min-height: 40px; padding: 0 3px; font-size: var(--type-small); letter-spacing: 0; white-space: nowrap; } .wb > .room-head .rh-row .ic, .wb > .room-head .rh-row img { display: none; }
+  .wb > .room-head .rh-row { flex-wrap: nowrap; gap: 4px; } .wb > .room-head .rh-row .btn, .wb > .room-head .rn-pill { min-height: 40px; padding: 0 8px 0 3px; font-size: var(--type-small); letter-spacing: 0; white-space: nowrap; } .wb > .room-head .rn-pill { padding: 0 10px; } .wb > .room-head .rh-row .ic, .wb > .room-head .rh-row img, .wb > .room-head .rn-t { display: none; }
   .wb-body { display: flex; flex-direction: column; gap: 9px; } .wb-body > * { flex: none; }
   .wb-st { grid-template-columns: 150px minmax(0, 1fr); grid-template-rows: auto; height: 142px; } .wb-st::after { grid-column: 1 / -1; height: 28px; } .wb-ped { width: 136px; height: 66px; margin-bottom: -14px; } .wb-frog { height: 104px; margin-bottom: 34px; } .wb-q { font-size: 4rem; } .wb-st .curio-hint { display: none; } /* 字級略過：大字 */
   .wb-flag { left: 158px; top: 7px; padding: 2px 9px; font-size: var(--type-small); } .wb-name { grid-area: 1 / 2; align-self: start; margin: 36px 8px 0 4px; padding: 4px 10px; grid-template-columns: 1fr; border-radius: 4px; } .wb-name b { font-size: 1.1875rem; } .wb-name span { font-size: var(--type-small); } .wb-name small { display: none; } /* 字級略過：大字 */
@@ -184,6 +184,7 @@ body.bout-1 .wb-c { animation: shakehand .35s infinite; } /* 手抖：發作時�
 @keyframes wb-flick { 50% { filter: brightness(.45); } }
 .wb-st .wb-name { position: relative; z-index: 4; } /* 揭曉的光環不壓在名牌的字上 */
 .wb-done > * { animation-name: wb-down; } @keyframes wb-down { from { transform: translateY(-10px); opacity: 0; } } /* 往下滑進來：往上滑會讓框多出捲軸 */
+@media (max-width: 370px) { .wb-t .ic { display: none; } } /* 窄手機：「上壹步」才不會被切掉 */
 @media (max-width: 899px) { .wb-done { min-height: 380px; } } /* 結果還沒出來時，紙先留好大小 */
 @media (max-width: 899px) and (max-height: 700px) { .wb:not(.done) .wb-st:has(+ .wb-roll) { display: none; } } /* 矮的手機：擲骰時先收起展台，花心情的卡才不會被下面的鈕蓋住 */
 @media (min-width: 900px) and (max-height: 680px) { /* 筆電開著書籤列那種矮視窗：招牌、骰盤、卡片都收壹點，整頁不用捲 */
