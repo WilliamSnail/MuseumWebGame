@@ -88,7 +88,7 @@ for (const f of FILES) {
   if (f === "web/src/core/ui_core.js") {
     for (const src of it.imports) {
       const base = path.basename(src);
-      if (LATER_THAN_CORE.includes(base)) errs.push(`web/src/core/ui_core.js：不准 import ${src}（ui_core 不能 import 比它後面的畫面檔）`);
+      if (LATER_THAN_CORE.includes(base)) errs.push(`web/src/core/ui_core.js：不准 import ${src}（ui_core 不能 import 比它後面的畫面檔；需要的東西搬進 ui_core.js 或更下層的檔，見 docs/規則/架構.md 4.1）`);
     }
   }
 }
