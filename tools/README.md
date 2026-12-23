@@ -77,6 +77,7 @@
 | **把畫面照成 PNG**（電腦、手機、好幾種大小一次照完；可以先按幾下再照、照整頁、每種大小量一個數字） | 先開 dev server，再 `npm run shot -- "http://localhost:5287/#lobby"`（預設照規定要看的四種；`--size p375,d1366` 或 `all`、`--out 資料夾`、`--js`、`--measure`、`--full`），用 Read 打開 PNG 看。程式 `tools/dev/shot/shot.cjs`；量底部狀態列放不放得下：`--measure tools/dev/shot/measure_status.js` |
 | **登入後的畫面照成 PNG**（賭場每一頁、銀行、展廳…；先用 `emu:call` 建帳號、`emu:doc` 給籌碼，最後才照；說明在 `docs/操作/本機模擬器實測.md`） | `node tools/dev/shot/shot_login.cjs --url http://localhost:5393 --user 賭場甲 --room 賭場 --tab 成就 --size 375x740 --out a.png`（`--mode 新參觀者`、`--size 1366x768`） |
 | **平板直拿有沒有換成手機的排法、換不換得回來**（直拿、放大、打字、平板橫著拿、分割畫面、手機、電腦各走一次） | `node tools/check/tablet_view.cjs --url http://localhost:5501`（先開網頁） |
+| **要登入、玩到一半才看得到的畫面，13 種大小真的點**（先開模擬器、備帳號；做法看 `docs/操作/本機模擬器實測.md` 5.5） | `node tools/check/ui_reach_mid.cjs --port 5393 --only 賭場,銀行`；共用的量法在 `ui_reach_live.cjs`；地下走到一半的 `crate_party.cjs --case reach` |
 | 量某個畫面放著不動時瀏覽器有多忙（重畫幾次、幾毫秒；改前改後比效能） | `node tools/dev/perf_idle.cjs "http://localhost:5287/?x=1#lobby" --size 1920x1080 --secs 10`；加 `--top 15` 列出最吃 CPU 的函式，加 `--js "…"` 先在頁面跑一段（例如停掉動畫比較），加 `--after "…"` 量完印出頁面上的值 |
 | **QA：給模擬器裡的玩家放佩佩、放招領單、算餐車期望值**（做回歸測試用，清單在 `docs/操作/測試清單.md`） | `node tools/dev/qa/qa_seed_save.cjs --set 3 --nick 小明 --pepes 14`；`node tools/dev/qa/qa_lost_card.cjs --set 3 --owner <uid> [--n 2]`；`node tools/dev/qa/qa_casino_ev.cjs 400000` |
 | 看某個時間 Discord 會發什麼（不會真的發） | `npm run announce:preview -- "2026-11-10 08:30"` |
@@ -99,6 +100,7 @@
 | 地下重造幾個人一起玩：真的開兩個瀏覽器，邀請、準備、進場、打完，比對兩邊狀態一不一樣，順便量別人多久看到、照圖（先開模擬器、備帳號，檔頭有寫） | `node tools/check/crate_party.cjs --port 5507 --users 甲,乙 [--npc 1] [--fake-npc 3] [--case reload（各種狀況，清單在 crate_party_cases.cjs）] [--quit 2] [--idle 1]` |
 | 誰在用電腦：照工作副本列開著幾支程式、記憶體、開多久；`--sweep` 把沒人控制的測試瀏覽器收掉 | `npm run who [-- --sweep]` |
 | 兩個人、好幾個 AI 一起做：要我接手的、誰在做什麼、跟我改到同一個檔的。`--start` 開工先說一聲、`--to Yuga` 交接、`--done` 做完、`--me` 登記署名（`docs/操作/一起開發.md`） | `npm run team [-- --start "主題"]` |
+| 幾支互不相干的檢查同時跑，壞的印出來（上線的快檢查用這支） | `node tools/dev/par.cjs 檔1 檔2 …` |
 | 大量計算、整套測試的共用零件：`low()` 低優先、`jobs()` 開幾支、`waitTurn(名字)` 全部 session 最多兩組、滿了排隊。什麼時候要用看 [session分工](../docs/操作/session分工.md) | `tools/dev/heavy.cjs` |
 | 看今天的館訊（館方公告標題）長怎樣 | `node tools/content/discord/discord_digest.cjs [--date 2026-11-15]`（只印；每天的館訊是 18:17 跟傍晚行情合成一則，伺服器 `functions/stock/evening_post.js` 發；以前 20:00 的 `discordDigestTick` 11-28 起不做事；GitHub 的 `discord-digest.yml` 只留手動補發） |
 | 寫新腳本要叫 GitHub（觸發流程、等跑完、讀紀錄、找 gh） | 用 `tools/release/gh_lib.cjs` 的 `dispatch`、`runLog`、`ghRun`，**不要再自己寫一份**；雲端擋 GraphQL，只用 `gh workflow／run／api` |
