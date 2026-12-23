@@ -13,10 +13,10 @@ export const CREW_COLOR = { 紅: "warm", 綠: "swim", 黃: "glow", 黑: "dark" }
 //   壹直有的：reroll 檢定重擲幾次、skill 檢定 +、look 看懂多遠幾格、sanCut 理智少掉、stareCut 盯著看少扣、rest 過場後回理智、restAll 壹起下去的每個人都回、squat 撐住、minPower 力氣至少、light 發亮、swim 走水不慢、pinkN 粉紅的推多、soft 說話沒過不扣理智、knock 擋下以後牠彈退
 //   代價：burn 牠動起來的時候扣理智、slow 每回合少走幾格
 export const CREW_HAT = {
-  棒球帽: { cap: 1 }, 皇冠: { reroll: 1 }, 觸手帽: { tentacle: 1, tentacleSan: true }, 巫師帽: { rally: 1, rallyN: 2 }, 毛帽: { rest: 1 }, 紳士帽: { skill: 10 },
+  棒球帽: { cap: 1 }, 皇冠: { reroll: 1 }, 觸手帽: { tentacle: 1, tentacleSan: true }, 巫師帽: { rally: 1, rallyN: 2 }, 毛帽: { rest: 2 }, 紳士帽: { skill: 10 },
   館員帽: { skill: 5, look: 2 }, 燈籠帽: { lamp: 1 }, 黃雨帽: { sanCut: 1, swim: 1 }, 毛耳罩: { rest: 1, stareCut: 1 }, 礦工帽: { light: 1 }, 花環: { pinkN: 1 }, 蝴蝶結: { encore: 1 }, 鐵鍋帽: { cap: 1, knock: 1 }, 摺紙帽: { minPower: 2 },
-  傳說的金冠: { rally: 1, rallyN: 2, reroll: 2 }, 火氣頭帶: { tentacle: 1, burn: 2 }, 淚滴耳環: { restAll: 2, reroll: 1 }, 瓜子項鍊: { seeds: 1, skill: 5 }, 彩虹圍巾: { rally: 1, colors: 1 }, 三層帽: { cap: 3 }, 枕頭睡帽: { rest: 3 }, 歡笑花環: { rally: 1, rallyN: 2, glad: 1 },
-  躺平眼罩: { rest: 4, slow: 1 }, 縫過的領結: { skill: 8, squat: 1, minPower: 3 }, 黑絨領結: { skill: 12, soft: 1 }, 小枕頭髮夾: { rest: 2, squat: 1 }, 金瓜子項鍊: { rally: 1, rallyN: 3 },
+  傳說的金冠: { rally: 1, rallyN: 2, reroll: 2 }, 火氣頭帶: { tentacle: 2, burn: 2 }, 淚滴耳環: { restAll: 3 }, 瓜子項鍊: { seeds: 1, skill: 5 }, 彩虹圍巾: { rally: 1, colors: 1 }, 三層帽: { cap: 3 }, 枕頭睡帽: { rest: 4 }, 歡笑花環: { rally: 1, rallyN: 2, glad: 1 },
+  躺平眼罩: { rest: 5, slow: 1 }, 縫過的領結: { skill: 8, squat: 1, minPower: 3 }, 黑絨領結: { skill: 12, soft: 1 }, 小枕頭髮夾: { rest: 2, squat: 1 }, 金瓜子項鍊: { rally: 1, rallyN: 3 },
 };
 const HAT_NONE = { cap: 0, knock: 0, rally: 0, rallyN: 0, colors: 0, glad: 0, tentacle: 0, tentacleSan: false, lamp: 0, encore: 0, seeds: 0, reroll: 0, skill: 0, look: 0, sanCut: 0, stareCut: 0, rest: 0, restAll: 0, squat: 0, minPower: 0, light: 0, swim: 0, pinkN: 0, soft: 0, burn: 0, slow: 0 };
 export const HAT_TRICKS = ["rally", "cap", "tentacle", "lamp", "encore", "seeds", "reroll"]; // 壹場用幾次的；會偷招的怪偷得走
@@ -50,8 +50,8 @@ export function crewPartFx(cat, name) {
   if (cat === "顏色") { const c = crewColor(name), l = { warm: [`燈邊推多 ${X.warm}`, "燈邊推多"], swim: ["走水不會慢", "走水不慢"], glow: ["自己會發亮", "會發亮"], dark: ["暗處不掉理智", "不怕暗"] }[c]; if (l) add(name, ...l); if (c === "sturdy") add("很壯", `體力多 ${X.sturdy}`); }
   if (cat === "稀有度") { add("力氣", String(CREW_POWER[name] || 1), `力氣 ${CREW_POWER[name] || 1}`); if (name === "失敗作") add("失敗作", "不會先被盯上", "不被注意"); }
   if (cat === "帽子") {
-    const h = crewHat(name); if (h.cap) add("擋壹下", h.knock ? "擋掉，牠退壹格" : "替隊友擋掉", "", h.cap); if (h.rally) add("全隊鼓勁", h.colors ? "幾種顏色多幾點" : h.glad ? `推多 ${h.rallyN}，開心 ${h.rallyN + h.glad}` : `兩回合推多 ${h.rallyN}`, "", h.rally); if (h.lamp) add("放燈", "在腳邊放壹盞燈", "", h.lamp); if (h.encore) add("再來壹次", "隊友再做壹件事", "", h.encore); if (h.seeds) add("丟瓜子", "牠停下來吃", "", h.seeds); if (h.tentacle) add("大力推", h.tentacleSan ? "推兩倍撞退，扣理智" : "推兩倍，撞退", "", h.tentacle); if (h.reroll) add("重擲", "檢定沒過再擲", "", h.reroll);
-    if (h.skill) add("會說話", `檢定 +${h.skill}`); if (h.look) add("看得遠", `看懂多遠 ${h.look} 格`); if (h.sanCut) add("沉得住氣", `理智少掉 ${h.sanCut}`); if (h.stareCut) add("聽不見", `被盯著少扣 ${h.stareCut}`); if (h.rest) add("歇口氣", `過場後理智回 ${h.rest}`, "回理智"); if (h.restAll) add("大家歇", `每個人理智回 ${h.restAll}`, "回理智"); if (h.swim) add("防水", "走水不會慢", "走水不慢"); if (h.soft) add("好聲好氣", "沒說動不扣理智"); if (h.burn) add("有點燙", `牠動就扣理智 ${h.burn}`); if (h.slow) add("懶得動", `每回合少走 ${h.slow} 格`); if (h.squat) add("撐住", "撐住不倒", "撐得住", h.squat); if (h.light) add("頭燈", "自己會發亮", "會發亮"); if (h.pinkN) add("粉紅隊長", `粉紅的推多 ${h.pinkN}`); if (h.minPower) add("有底", `力氣至少 ${h.minPower}`);
+    const h = crewHat(name); if (h.cap) add("擋壹下", h.knock ? "擋下受傷，牠退壹格" : "替隊友擋掉", "", h.cap); if (h.rally) add("全隊鼓勁", h.colors ? "幾種顏色多幾點" : h.glad ? `推多 ${h.rallyN}，開心 ${h.rallyN + h.glad}` : `兩回合推多 ${h.rallyN}`, "", h.rally); if (h.lamp) add("放燈", "在腳邊放壹盞燈", "", h.lamp); if (h.encore) add("再來壹次", "不花動作，隊友再做", "", h.encore); if (h.seeds) add("丟瓜子", "小的停手，大的不走", "", h.seeds); if (h.tentacle) add("大力推", h.tentacleSan ? "推兩倍撞退，扣理智" : "推兩倍，撞退", "", h.tentacle); if (h.reroll) add("重擲", "檢定沒過再擲", "", h.reroll);
+    if (h.skill) add("會說話", `檢定 +${h.skill}`); if (h.look) add("看得遠", `看懂多遠 ${h.look} 格`); if (h.sanCut) add("沉得住氣", `理智少掉 ${h.sanCut}`); if (h.stareCut) add("聽不見", `被盯著少扣 ${h.stareCut}`); if (h.rest) add("歇口氣", `過場後理智回 ${h.rest}`, "回理智"); if (h.restAll) add("大家歇", `每個人理智回 ${h.restAll}`, "回理智"); if (h.swim) add("防水", "走水不會慢", "走水不慢"); if (h.soft) add("好聲好氣", "沒說動不扣理智"); if (h.burn) add("有點燙", `開打時扣理智 ${h.burn}`); if (h.slow) add("懶得動", `每回合少走 ${h.slow} 格`); if (h.squat) add("撐住", "撐住不倒", "撐得住", h.squat); if (h.light) add("頭燈", "自己會發亮", "會發亮"); if (h.pinkN) add("粉紅隊長", `粉紅的推多 ${h.pinkN}`); if (h.minPower) add("有底", `力氣至少 ${h.minPower}`);
   }
   return out;
 }
