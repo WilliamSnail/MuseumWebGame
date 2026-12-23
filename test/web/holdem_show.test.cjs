@@ -26,3 +26,7 @@ test("全部演完不超過結算時間的六成，看得完結果", async () =>
   const { SHOW_MS: M } = await mod, { NUM } = await import("../../shared/core/config.js"), all = M.pot + M.cards + M.flop + M.street * 2 + M.result;
   assert.ok(all <= NUM.casino.holdem.resultMs * .6, `${all} 毫秒`);
 });
+test("平分：每個池子都有份才算；只分到邊池、自己壹個人贏都不算", async () => {
+  const { isSplit } = await mod, r = (...w) => ({ pots: w.map(winners => ({ amount: 1, winners })) });
+  assert.equal(isSplit(r(["a", "b"]), "a"), true); assert.equal(isSplit(r(["a"]), "a"), false); assert.equal(isSplit(r(["a", "b"], ["b"]), "a"), false); assert.equal(isSplit(r(["b", "c"]), "a"), false);
+});

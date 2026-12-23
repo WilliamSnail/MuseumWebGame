@@ -15,6 +15,7 @@ import { handEl } from "./ui_casino.js";
 import { CHIPS, betSpot } from "./ui_casino_blackjack.js";
 import { howTo } from "./ui_casino_felt.js";
 import { emptySeat, seatEl } from "./ui_casino_seats.js";
+import { isSplit } from "./holdem_show.js";
 
 const C = () => NUM.casino.holdem;
 export const narrow = () => window.innerWidth <= 760; // 手機：位子小，狀態寫進名牌那壹行
@@ -37,8 +38,6 @@ export function holdemTurn(v, left) {
 const actText = (a, n) => ({ fold: "蓋牌", check: "過牌", call: `跟注 ${casNum(n)}`, raise: `加注到 ${casNum(n)}`, allin: `全下 ${casNum(n)}`, sb: `小盲 ${casNum(n)}`, bb: `大盲 ${casNum(n)}` })[a] || "";
 const lastText = l => (l ? actText(l.a, l.amt) + (l.to ? "（超時）" : "") : "");
 const folded = s => s.st === "fold" || (s.st === "idle" && !!s.last && s.last.a === "fold");
-// 平分：每個池子都有他的份，抽水扣掉以後變少，不是打輸
-const isSplit = (r, uid) => (r.pots || []).length > 0 && r.pots.every(p => p.winners.length > 1 && p.winners.includes(uid));
 const netText = n => (n > 0 ? `贏 ${casNum(n)}` : n < 0 ? `輸 ${casNum(-n)}` : "平手");
 // 我現在的牌型：只用自己的底牌和已翻開的公共牌（翻牌前只有口袋對才寫）
 function nowHand(v, me) {

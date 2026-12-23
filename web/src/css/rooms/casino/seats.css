@@ -113,6 +113,10 @@
 body:has(.nb-table) .fx-toasts { left: calc(50% - 150px); top: 42%; bottom: auto; max-width: min(520px, 60vw); }
 body:has(.nb-table) .fx-toast { pointer-events: none; }
 body:has(.nb-table .seats-mid .seats-result) .fx-toasts { top: 47%; }
-body:has(.nb-table .hd-board) .fx-toasts { top: calc(34.4% + 12px); } @media (min-width: 761px) { body:has(.nb-table .hd-board .cas-card) .fx-toasts { top: auto; bottom: 61%; } body:has(.nb-table .hd-board .cas-card) .fx-toast { min-height: 30px; padding: 3px 14px; } } /* 德州中間是公共牌：翻牌以後底邊貼著牌的上緣，往上長，不蓋到牌；還沒翻牌就再低壹點，不碰到對面的「大盲」 */
+@media (min-width: 761px) { /* 結算的牌子和自己的牌中間只放得下壹行：矮壹點，好幾則排在同壹行 */
+  body:has(.nb-table .seats-mid .seats-result) .fx-toasts { flex-flow: row wrap; justify-content: center; max-width: min(620px, 60vw); }
+  body:has(.nb-table .seats-mid .seats-result) .fx-toast, body:has(.nb-table .hd-board .cas-card) .fx-toast { min-height: 30px; padding: 3px 14px; }
+}
+body:has(.nb-table .hd-board) .fx-toasts { top: calc(34.4% + 12px); } @media (min-width: 761px) { body:has(.nb-table .hd-board .cas-card) .fx-toasts { top: auto; bottom: 61%; } } /* 德州中間是公共牌：翻牌以後底邊貼著牌的上緣，往上長，不蓋到牌；還沒翻牌就再低壹點，不碰到對面的「大盲」 */
 @media (max-width: 1179px), (max-height: 599px) { body:has(.nb-table) .fx-toasts { left: 50%; } }
 @media (max-width: 760px) { body:has(.nb-table) .fx-toasts { left: 60%; top: 27%; max-width: 62vw; } body:has(.nb-table .seats-mid .seats-result) .fx-toasts { top: 44%; } body:has(.nb-table .hd-board) .fx-toasts { left: 50%; top: 52%; } }

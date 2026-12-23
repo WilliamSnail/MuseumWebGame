@@ -3,11 +3,14 @@
 //  伺服器壹口氣給結果（v.phase 是 over、v.res）；畫面照這裡壹步壹步來：籌碼收進底池 → 掀底牌 → 剩下的公共牌 → 才公布輸贏、牌型、新的籌碼。
 //    showSteps(翻開幾張)   接下來要翻到第幾張：全下在翻牌圈是 [4, 5]
 //    showView(v, show)     演到壹半的樣子：給畫桌子的程式用，形狀跟伺服器給的壹樣。show：{ board 翻開幾張, up 底牌掀了沒, mine 我的底牌, talk 旅客先前說的話 }
+//    isSplit(結果, 誰)     這手他是平分，不是輸贏
 //  純函式，不碰畫面。測試在 test/web/holdem_show.test.cjs。
 // ================================================================
 export const SHOW_MS = { pot: 700, cards: 900, flop: 1100, street: 850, result: 500 }; // 每壹步停多久（毫秒）。結算伺服器給 9 秒，全部加起來不能超過壹半多
 export const showSteps = n => [3, 4, 5].filter(k => k > n);
 export const isShowdown = (was, v) => !!(was && was.phase === "play" && v.phase === "over" && was.hand === v.hand && v.res && v.res.how === "showdown");
+// 平分：每個池子都有他的份，抽水扣掉以後變少，不是打輸
+export const isSplit = (r, uid) => (r.pots || []).length > 0 && r.pots.every(p => p.winners.length > 1 && p.winners.includes(uid));
 // 這個人從底池拿回多少（抽水照每個池子的大小分；除不盡的零頭不管，只差壹兩個籌碼）
 const gainOf = (r, uid) => (r.pots || []).reduce((a, p) => a + (p.winners.includes(uid) ? Math.floor((p.amount - Math.floor((r.rake || 0) * p.amount / r.pot)) / p.winners.length) : 0), 0);
 export function showView(v, show) {
