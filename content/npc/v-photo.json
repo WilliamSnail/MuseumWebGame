@@ -103,7 +103,14 @@
       ]
     }
   },
-  "cellar": {},
+  "cellar": {
+    "lines": {
+      "rest": [
+        "這個光剛好，先別動。",
+        "坐著吧，我不拍。"
+      ]
+    }
+  },
   "bond": {
     "title": {
       "id": "negative",

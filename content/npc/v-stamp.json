@@ -108,7 +108,13 @@
     }
   },
   "cellar": {
-    "role": "carry"
+    "role": "carry",
+    "lines": {
+      "rest": [
+        "別急，紙受潮了要慢慢攤平。",
+        "我鑷子先收起來。你也歇會。"
+      ]
+    }
   },
   "bond": {
     "title": {

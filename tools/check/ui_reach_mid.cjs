@@ -18,6 +18,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   const rows = [], missed = [], B = await open(`http://localhost:${PORT}/?user=${encodeURIComponent("甲")}`, ...BACK);
   const m = (name, ready) => measure(B, name, rows, { out: OUT, back: BACK, ready });
   const ASK = "(()=>{if(!document.querySelector('.crate-asks'))document.querySelector('.crate-ask, .crate-who')?.click()})()";
+  const CARD = "document.querySelector('.inv-card.inv-in')?.setAttribute('data-only','1')"; // 邀請卡本來就浮在上面，按掉就好：只量那張卡裡面（跟 ui_states.cjs 的一樣）
   const step = async (label, code, wait = 1200) => { const ok = await B.run(code); if (!ok) { missed.push(label); console.log("　沒走到：" + label); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, `沒走到_${label}.png`)); } await sleep(wait); return ok; };
   // 新帳號第壹次進館會跳「選職業」：不先選掉，它墊在別的畫面底下，量到的全是它（GitHub 上每次都是新帳號）
   const pickJob = async () => { for (let k = 0; k < 5; k++) { if (!(await B.run("(()=>{const m=[...document.querySelectorAll('.job-modal')].find(e=>e.getBoundingClientRect().width>0);if(!m)return false;const l=[...m.querySelectorAll('button')].filter(e=>e.getBoundingClientRect().width>0),o=l.find(x=>/知道了/.test(x.textContent))||l[Math.min(3,l.length-1)];if(!o)return false;o.click();return true})()"))) break; await sleep(900); } await B.run("__qa.NET.flush&&__qa.NET.flush()"); };
@@ -86,7 +87,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       const online = () => rt("status/" + u.uid, "PUT", { state: "online", room: "cellar", nick: "乙", at: Date.now() });
       const call = async (fn, d) => { const r = await u.call(fn, d); if (r.error) throw new Error(fn + " " + r.error.message); return r.result || r; };
       await online(); const me = await B.run("__qa.me().id"), { pid } = await call("boardStep", { act: "open" });
-      await call("invite", { to: me, kind: "board" }); await sleep(3000); await m("地下·邀請卡");
+      await call("invite", { to: me, kind: "board" }); await sleep(3000); await m("地下·邀請卡", CARD);
       await step("接受邀請", "(()=>{const b=[...document.querySelectorAll('.inv-card button')].find(x=>x.getBoundingClientRect().width>0&&/接受|好|去/.test(x.textContent));if(!b)return false;b.click();return true})()", 4000);
       await B.until("window.__crate&&!__crate.busy&&__crate.people.party", 30000); await B.run(tap("知道了")); await sleep(600); await online(); await m("地下·隊員等出發");
       await step("準備好", tap("我準備好了"), 2500);
@@ -141,7 +142,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       await fresh("");
       const u = await require("../dev/emu/emu_lib.cjs").asUser(SET, "乙"); // 第二個人不開瀏覽器，直接叫伺服器
       const me = await B.run("__qa.me().id"), r = await u.call("invite", { to: me, kind: "board" });
-      console.log("　乙邀請甲", J(r).slice(0, 160)); await sleep(4000); await m("大廳·邀請卡");
+      console.log("　乙邀請甲", J(r).slice(0, 160)); await sleep(4000); await m("大廳·邀請卡", CARD);
       await B.run(tap("婉拒", ".inv-card")); await sleep(1000);
       if (await step("選單", tap("選單"), 1200)) { await m("選單"); if (await step("信箱", tap("信箱"), 1500)) await m("信箱"); }
       await fresh("融合"); await m("融合");

@@ -180,6 +180,7 @@ const STEPS = [
   ["誰在用電腦（照工作副本算程式和記憶體，12-22）", ["test/tools/who_runs.test.cjs"]],
   ["本機網頁沒人用自己關、說得出是哪個資料夾開的（12-23）", ["test/tools/web_idle.test.cjs"]],
   ["地下跟著每天、每週的劇情；任務叫人去地下找東西（決定 0207 第三步）", ["test/cellar/scene_day.test.cjs"]],
+  ["新的地下：寶箱每天擺得下、一天算一次；燈下休息不能刷理智（12-23）", ["test/cellar/chest.test.cjs"]],
   ["新的地下一起下去：同時動、倒數、離開、旅客自己動（決定 0211）", ["test/cellar/board_party.test.cjs"]],
   ["地下的道具：六種真的有用、每日發放、背包不會爆（決定 0208）", ["test/cellar/items.test.cjs"]],
   ["分段配樂：換段對在拍子上、檔案夠長、停得掉（12-22）", ["test/web/fx_stages.test.cjs"]],
