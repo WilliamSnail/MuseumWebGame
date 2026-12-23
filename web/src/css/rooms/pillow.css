@@ -16,7 +16,7 @@
 .pillow-onescreen .pl-tag .placard > * { margin: 0; }
 
 /* 右邊：選項和做 */
-.pillow-onescreen .pl-info { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.pillow-onescreen .pl-info { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .pillow-onescreen .pl-rows { flex: 1 0 auto; justify-content: space-evenly; margin: 0; gap: 12px; padding: 14px 16px; border-radius: 8px; background: #140a0c8c; border: 1px solid #d6b25e59; }
 .pillow-onescreen .pl-row { display: grid; grid-template-columns: 2.4em repeat(4, minmax(0, 1fr)); align-items: stretch; gap: 6px; } /* 四格壹樣寬：同壹級的鈕壹樣大 */
 .pillow-onescreen .pl-row-l { align-self: center; width: auto; color: var(--paper-gold, #F3DFA6); font-size: var(--type-body); }
