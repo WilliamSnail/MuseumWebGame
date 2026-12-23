@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+<defs>
+<linearGradient id="b" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#F8E6AE"/><stop offset=".35" stop-color="#B98A3E"/><stop offset=".6" stop-color="#7C5823"/><stop offset="1" stop-color="#D0A557"/></linearGradient>
+<radialGradient id="i" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#5B3A28"/><stop offset="1" stop-color="#180D08"/></radialGradient>
+</defs>
+<circle cx="26" cy="27" r="24" fill="#120805" opacity=".6"/>
+<path d="M26 1.500l4 3.200 5-1.200 2.400 4.500 5 1 .6 5.100 4.300 2.800-1.200 5L49.500 26l-3.400 4.100 1.200 5-4.300 2.800-.6 5.100-5 1-2.400 4.500-5-1.200-4 3.200-4-3.200-5 1.200-2.400-4.500-5-1-.6-5.100-4.300-2.800 1.200-5L2.500 26l3.400-4.100-1.200-5L9 14.100l.6-5.100 5-1L17 3.500l5 1.200z" fill="url(#b)" stroke="#4A3212" stroke-width=".8"/>
+<circle cx="26" cy="26" r="18.500" fill="#3A260F"/><circle cx="26" cy="26" r="17.200" fill="url(#i)"/>
+<circle cx="26" cy="26" r="17.200" fill="none" stroke="#F4DFA0" stroke-opacity=".35" stroke-width=".8"/>
+</svg>

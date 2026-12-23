@@ -1,0 +1,30 @@
+// 牌桌的假伺服器（單人 21 點、轉盤、大禮包）：只有 mock_net.js 載入（開發版）。看演出用的，12-23 做立體輪盤時加。
+// 不是錄的：在瀏覽器裡放壹個假錢包、假莊家，直接叫 shared/casino/ 的真規則（只在這個分頁，重新整理就重來）。
+// 網址 ?mock&slot=24（轉盤壹定停第幾格，0 開始）、?mock&stars=5（大禮包壹定開到幾星，只改畫面看到的）
+import { casHouseFix, casHouseNew, casOpenPacks, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletNew, casWalletView } from "../../../../shared/casino/wallet.js";
+import { casRoundView } from "../../../../shared/casino/core.js";
+import { CAS_PACKS } from "../../../../shared/casino/text.js";
+import { WHEEL_SLOTS, casWheelSpin } from "../../../../shared/casino/wheel.js";
+import { todayStr } from "../../../../shared/core/logic.js";
+
+let M = null;
+function box(chips) {
+  if (M) return M;
+  const day = todayStr(), w = casWalletFix(casWalletNew(), day), house = casHouseFix(casHouseNew(), day).house;
+  w.chips = chips; w.tickets = 10; M = { w, house, day, round: null, P: null, id: 0 }; return M;
+}
+export const PLAY_ACTS = ["wheel", "pack", "deal", "hit", "stand"];
+// base：錄好的 casino:open（畫面其他地方要的東西）；param(k)：網址的參數
+export function playMock(base, d, param) {
+  const b = box((base.wallet || {}).chips || 0), slot = param("slot"), stars = Math.floor(+param("stars")); let extra, r;
+  if (d.act === "wheel") { r = casWheelSpin(b.w, b.house, b.day, d.bets, slot !== "" ? () => (+slot + 0.5) / WHEEL_SLOTS.length : undefined); extra = { spin: r }; }
+  else if (d.act === "pack") {
+    r = casOpenPacks(b.w, b.house, d.n, b.day); extra = { packs: r.packs, total: r.total, ach: r.ach };
+    const p = CAS_PACKS.find(x => x.stars === stars); if (r.ok && p) { r.packs.forEach(x => Object.assign(x, { stars: p.stars, name: p.name, chips: p.base })); extra.total = p.base * r.packs.length; }
+  } else {
+    b.id++; r = d.act === "deal" ? casStepDeal(b, d.text) : d.act === "hit" ? casStepHit(b, d.seq) : casStepStand(b, d.seq);
+    extra = { settle: r.settle ? { ach: r.settle.ach, lines: r.settle.lines, houseBroke: r.settle.houseBroke, streak: r.settle.streak || [] } : null, ticket: !!r.ticket };
+  }
+  if (!r.ok) return { ok: false, reason: r.reason || "沒辦法", gag: !!r.gag };
+  return Object.assign(base, { ok: true, wallet: Object.assign({}, base.wallet, casWalletView(b.w, b.day, b.house)), round: b.round ? casRoundView(b.round) : null }, extra);
+}

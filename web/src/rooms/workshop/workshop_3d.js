@@ -3,8 +3,9 @@
 //    普通：木屑和紙片｜稀有：藍寶石｜超稀有：紫寶石、兩圈光｜傳說：金幣從上面掉下來，在展台上彈｜不可名狀：黑珠子繞著往裡收｜失敗作：煙和木片
 //  revealShow(展台, 等級, { perfect })：演完自己收掉。不能用 WebGL 就什麼都不做（畫面本來的燈亮還在）。只能用 import() 載入。
 // ================================================================
-import { AdditiveBlending, AmbientLight, BoxGeometry, CylinderGeometry, DirectionalLight, DoubleSide, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshPhongMaterial, Object3D, OctahedronGeometry, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene, Color, SphereGeometry } from "three";
-import { canvasOf, easeOut, freeAll, linear, glOverlay, seeded, texOf, webglOk } from "../../fx/gl_stage.js";
+import { BoxGeometry, Color, CylinderGeometry, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, MeshPhongMaterial, Object3D, OctahedronGeometry, PlaneGeometry, RingGeometry, SphereGeometry } from "three";
+import { easeOut, linear, seeded, webglOk } from "../../fx/gl_stage.js";
+import { beamTex, glow, overlayScene, puffTex } from "../../fx/gl_props.js";
 
 const SHOW = {
   普通: { color: "#ffe2a4", rings: 1, sec: 2.2, bits: [["paper", 26, ["#f3e2bd", "#d9b26a", "#a8683f"]]] },
@@ -15,21 +16,17 @@ const SHOW = {
   失敗作: { color: "#8d8578", rings: 0, sec: 2.4, bits: [["smoke", 16, ["#8d8578", "#6e665c"]], ["paper", 14, ["#6b4a30", "#94683f"]]] },
 };
 const SHAPE = { paper: () => new BoxGeometry(11, 8, 0.8), gem: () => new OctahedronGeometry(7), star: () => new IcosahedronGeometry(4.4), coin: () => new CylinderGeometry(9.5, 9.5, 2.4, 20), orb: () => new SphereGeometry(6, 12, 8), smoke: () => new PlaneGeometry(90, 90) };
-const puff = () => texOf(canvasOf(128, 128, g => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, "#ffffffb0"); r.addColorStop(0.5, "#ffffff50"); r.addColorStop(1, "#fff0"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }));
-const beamTex = () => texOf(canvasOf(256, 256, g => { const v = g.createLinearGradient(0, 0, 0, 256); v.addColorStop(0, "#fff"); v.addColorStop(1, "#fff3"); g.fillStyle = v; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = "destination-in"; const s = g.createLinearGradient(0, 0, 256, 0); s.addColorStop(0, "#0000"); s.addColorStop(0.5, "#000"); s.addColorStop(1, "#0000"); g.fillStyle = s; g.fillRect(0, 0, 256, 256); }));
 
 // 座標：x 往右、y 往上，1 ＝ 1 像素，原點在展台面的中心；z 往外
 export function revealShow(host, rank, { perfect = false } = {}) {
   const conf = SHOW[rank], ped = host.querySelector(".wb-ped"); if (!conf || !ped || !webglOk()) return null;
-  const st = glOverlay(), box = host.getBoundingClientRect(), pr = ped.getBoundingClientRect(), W = box.width, H = box.height; if (W < 40 || H < 40) return null;
-  const ox = pr.left + pr.width / 2 - box.left, oy = pr.top + pr.height * 0.2 - box.top, R = pr.width * 0.42, K = Math.min(1, Math.max(0.55, H / 420)), DIST = 900;
-  const scene = new Scene(), cam = new PerspectiveCamera(2 * Math.atan(H / 2 / DIST) * 180 / Math.PI, W / H, 10, 3000); cam.position.set(W / 2 - ox, oy - H / 2, DIST); cam.updateProjectionMatrix();
-  const sun = new DirectionalLight("#fff6e0", 2.6); sun.position.set(-200, 400, 500); scene.add(new AmbientLight("#ffe9cf", 1.5), sun);
-  const glow = (geo, map, color) => new Mesh(geo, new MeshBasicMaterial({ map, color, transparent: true, opacity: 0, depthWrite: false, depthTest: false, side: DoubleSide, blending: AdditiveBlending }));
+  const box = host.getBoundingClientRect(), pr = ped.getBoundingClientRect(), W = box.width, H = box.height;
+  const ox = pr.left + pr.width / 2 - box.left, oy = pr.top + pr.height * 0.2 - box.top, R = pr.width * 0.42, K = Math.min(1, Math.max(0.55, H / 420)), S = overlayScene(host, ox, oy); if (!S) return null;
+  const { scene, st } = S;
   const beam = glow(new PlaneGeometry(1, 1), beamTex(), conf.color); beam.position.set(0, oy / 2, -60); scene.add(beam);
   const rings = Array.from({ length: conf.rings }, () => { const m = glow(new RingGeometry(0.86, 1, 64), null, conf.color); m.rotation.x = -1.28; scene.add(m); return m; });
   const rnd = seeded(Math.floor(performance.now())), sets = (perfect && rank !== "失敗作" ? conf.bits.concat([["star", 30, ["#fffbe0", "#ffe7a8"]]]) : conf.bits).map(([kind, n, colors]) => {
-    const flat = kind === "smoke", m = new InstancedMesh(SHAPE[kind](), flat ? new MeshBasicMaterial({ map: puff(), transparent: true, depthWrite: false, opacity: 0.5 }) : new MeshPhongMaterial({ shininess: 80, specular: kind === "coin" ? "#fff2c0" : "#8a8a9a", transparent: true, emissive: kind === "star" ? "#c89a3a" : "#000000" }), n);
+    const flat = kind === "smoke", m = new InstancedMesh(SHAPE[kind](), flat ? new MeshBasicMaterial({ map: puffTex(), transparent: true, depthWrite: false, opacity: 0.5 }) : new MeshPhongMaterial({ shininess: 80, specular: kind === "coin" ? "#fff2c0" : "#8a8a9a", transparent: true, emissive: kind === "star" ? "#c89a3a" : "#000000" }), n);
     m.frustumCulled = false; m.renderOrder = flat ? 1 : 2; scene.add(m);
     const list = Array.from({ length: n }, (_, i) => {
       m.setColorAt(i, new Color(colors[Math.floor(rnd() * colors.length)])); const a = rnd() * Math.PI * 2, s = rnd();
@@ -42,7 +39,7 @@ export function revealShow(host, rank, { perfect = false } = {}) {
     });
     return { m, list, flat };
   });
-  const dummy = new Object3D(), view = { draw(ren) { ren.render(scene, cam); } }; let was = 0, gone = false;
+  const dummy = new Object3D(), end = S.end; let was = 0;
   const place = (t, dt, k) => {
     const open = easeOut(Math.min(1, t / 0.45)), out = Math.min(1, (1 - k) / 0.35);
     beam.scale.set((R * 1.1 + R * 1.3 * open), oy + 40, 1); beam.material.opacity = (rank === "失敗作" ? 0.1 : rank === "傳說級稀有" ? 0.46 : 0.34) * open * out;
@@ -63,8 +60,7 @@ export function revealShow(host, rank, { perfect = false } = {}) {
       m.instanceMatrix.needsUpdate = true; m.material.opacity = (flat ? 0.5 : 1) * out;
     }
   };
-  const end = () => { if (gone) return; gone = true; if (st.view === view) { st.view = null; st.canvas.remove(); } freeAll(scene); };
-  st.live(null); st.size(W, H); st.view = view; st.onLost = end; host.append(st.canvas);
-  const done = st.run(conf.sec, (_, k) => { if (gone) return; if (!host.isConnected) { end(); return; } const t = k * conf.sec; place(t, Math.min(0.05, t - was), k); was = t; }, linear).then(end);
+  S.show();
+  const done = st.run(conf.sec, (_, k) => { if (S.gone()) return; if (!host.isConnected) { end(); return; } const t = k * conf.sec; place(t, Math.min(0.05, t - was), k); was = t; }, linear).then(end);
   return { done, end };
 }

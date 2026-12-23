@@ -15,6 +15,7 @@
 //   stock-status  只讀：台股、美股盤中的伺服器紀錄（有沒有抓到開盤價、錯誤訊息、落後幾分鐘、哪幾支沒新行情），和外匯每分鐘的匯率今天、昨天有幾分鐘沒新報價（12-07）。不讀亂數祕密。
 //   econ-status   只讀：casinoHouse/main 和最新壹份日報 casinoReport/日期 裡「經濟用到的欄位」（白名單：錢、債、已知世界的池子、NPC 花費、館方投資、每個來源的累計），
 //                 印成 hex 的幾行（ECON_HEX H＝莊家、R＝日報；GitHub 會把祕密裡出現過的字遮成 ***，大括號、base64 結尾都被吃過，所以用只有 0-9a-f 的 hex，帶總長度和檢查碼），直接存成檔餵 node tools/check/econ_check.cjs --ledger。不印名字、uid、email、亂數祕密、錢包。
+//   coop-status   只讀：舊的合作地下（coopRuns）還有幾趟沒走完。只印數字，不印是誰
 //   house-size    只讀：莊家（casinoHouse/main）和幾份共用文件有多大、莊家裡哪幾塊最大（只印鍵名和位元組，不印內容）；錢包、存檔印最大、平均，和最大那份裡最大的幾塊（11-27）。
 //                 什麼時候用：每次賭場、銀行動作都要整份讀寫莊家，Firestore 壹份最多 1 MB；要知道離上限多遠、哪壹塊在長（11-15 翊文問伺服器負擔）。
 //   world-status  只讀：世界經濟（決定 0086）——world/main（備用池、最近一天）、最近 3 天的 worldDays 紀錄、莊家的 house.wh（各集團的健康值 h、狀態、預算倍率）、帳上各單位現在多少（house.wu）、最近一天 NPC 各集團出多少（house.npcs.byUnit）。
@@ -53,7 +54,7 @@
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
 
-const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check"];
+const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status"];
 
 // 只讀：函式的錯誤紀錄（見檔頭 fn-errors）。用同壹把金鑰拿 token 呼叫 Cloud Logging 的 entries:list
 async function fnErrors(cred, projectId, hours = 36) {
@@ -102,6 +103,15 @@ async function houseSize(db) {
   bigOf((await db.collection("saves").get()).docs, "存檔");
   const rp = await db.collection("casinoReport").orderBy("day", "desc").limit(1).get();
   if (!rp.empty) console.log(`最新日報 casinoReport/${rp.docs[0].data().day}：${kb(B(rp.docs[0].data().data || rp.docs[0].data()))}`);
+}
+
+// 只讀：舊的合作地下還有幾趟沒走完（見檔頭 coop-status）。只印數字
+async function coopStatus(db) {
+  const docs = (await db.collection("coopRuns").get()).docs, open = [];
+  for (const d of docs) { let run = null; try { run = JSON.parse(d.data().data); } catch (e) { /* 讀不懂的也算沒走完 */ } if (!run || run.phase !== "over") { const t = d.data().updatedAt; open.push({ t: t && t.toDate ? t.toDate().toISOString().slice(0, 10) : "不知道" }); } }
+  console.log(`舊合作地下的紀錄 ${docs.length} 趟，沒走完 ${open.length} 趟`);
+  const by = {}; for (const o of open) by[o.t] = (by[o.t] || 0) + 1;
+  for (const [day, n] of Object.entries(by).sort().reverse()) console.log(`  最後動的日子 ${day}：${n} 趟`);
 }
 
 // 只讀：世界經濟現況（見檔頭 world-status）。不印名字、uid、email
@@ -663,6 +673,7 @@ async function main() {
   if (task.action === "stock-status") { await stockStatus(db); return; }
   if (task.action === "econ-status") { await econStatus(db); return; }
   if (task.action === "stock-tw-peg") { await stockTwPeg(db); return; }
+  if (task.action === "coop-status") { await coopStatus(db); return; }
   if (task.action === "house-size") { await houseSize(db); return; }
   if (task.action === "world-status") { await worldStatus(db); return; }
   if (task.action === "copy-status") { await copyStatus(db, task.name); return; }

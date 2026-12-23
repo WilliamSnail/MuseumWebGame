@@ -1,7 +1,7 @@
 // ================================================================
 //  主題展辦完的畫面（決定 0035，docs/規劃/劇情/每週劇情.md 第十節）。規則在 shared/story/themeshow.js，樣式在 css/panels/themeshow.css。
 //  這個檔放：
-//    展廳：牆下面的展期、三級和獎勵（ADDONS.hallShow）、牆上的海報、主題小卡上的獎牌（ADDONS.themeCard）
+//    展廳：大旗下面的展期小牌、三級和獎勵（ADDONS.hallShow）、牆上的海報、主題小卡上的獎牌（ADDONS.themeCard）
 //    本週特展：到金拿什麼（ADDONS.weeklyShow）
 //    手作坊：帽子那頁的一行字（ADDONS.hatNote）
 //    圖書館：書櫃的「策展」那壹類（ADDONS.curateBooks）
@@ -31,7 +31,7 @@ const busy = () => UI.busy || document.querySelector(".mini-layer, .ask, .nb-lay
 const rewardWord = r => (r.kind === "mood" ? `心情 +${r.n}` : r.kind === "insp" ? `靈感 +${r.n}` : r.id ? limitedInfo(r.id).name : "限定配件");
 
 // ---------- 每次 updateStatus：展期、換週 ----------
-let pumpTimer = null, panelEl = null, panelKey = "", pendNoted = false;
+let pumpTimer = null, panelEl = null, panelOpen = null, panelKey = "", pendNoted = false;
 const statusKey = today => { const st = showStatus(P, today); return [st.theme, st.day, st.score, st.doneTier, st.prev ? st.prev.theme : ""].join("|"); };
 function showTick() {
   if (!on() || !P.day || UI.screen === "title" || UI.screen === "ending") return;
@@ -47,7 +47,7 @@ function showTick() {
     if (st) { note(`${fullName(st.theme)}：再 1 天就辦完了（現在 ${st.score} 分${st.tier ? `，${SHOW_TIER_NAME[st.tier]}` : ""}）。`, "good", 8000); persist(); }
   }
   // 待在展廳過 05:00、分數變了（展廳不會自己重畫）：展期那一塊換新
-  if (UI.screen === "hall" && panelEl && panelEl.isConnected && panelKey !== statusKey(today)) { const fresh = showPanel(); panelEl.replaceWith(fresh); panelEl = fresh; }
+  if (UI.screen === "hall" && panelEl && panelEl.isConnected && panelKey !== statusKey(today)) { const fresh = showPlate(panelOpen); panelEl.replaceWith(fresh); panelEl = fresh; }
   pump();
 }
 // 辦完的卡片：等畫面有空（沒有別的框蓋著）、在大廳或展廳才蓋上來；一次登入最多自動跳 2 個視窗的規矩照舊，超過就等走進展廳
@@ -135,7 +135,6 @@ function tierTrack(st, theme) {
 }
 function showPanel() {
   const today = todayStr(), st = showStatus(P, today), days = NUM.show.days;
-  panelKey = statusKey(today);
   const box = h("section", { class: "ts-panel", "aria-label": "主題展的展期" });
   const prev = st.prev ? h("p", { class: "ts-prev" }, `今天換下了「${fullName(st.prev.theme)}」（本來是第 ${st.prev.day} 天）：今天換回來還能接著算，明天就重算。`) : null;
   if (!st.theme) {
@@ -170,11 +169,20 @@ export function posterWall(list) {
   if (!list.length) return null;
   return h("div", { class: "ts-wall" }, h("p", { class: "ts-wall-h" }, `辦過的展覽 ${list.length}／${SHOW_THEMES.length}`), h("div", { class: "ts-posters" }, list.map(poster)));
 }
-function hallShow(wall) {
-  if (!on()) return;
+// 大旗下面的小牌：展期第幾天、現在幾級；點了看三級的獎勵（open 由展廳傳進來）
+function showPlate(open) {
+  const today = todayStr(), st = showStatus(P, today), days = NUM.show.days;
+  panelKey = statusKey(today); panelOpen = open;
+  const now = st.tier ? `現在${SHOW_TIER_NAME[st.tier]}級` : "還不到銅級";
+  const text = !st.theme ? `同壹個主題掛滿 ${days} 天，就辦成壹場展` : st.maxed ? "這個主題辦到金了" : st.waiting ? `展期夠了，還差 ${st.need} 分` : `展期第 ${st.day}／${days} 天，${now}`;
+  return h("button", { type: "button", class: "xh-show", "aria-label": `${text}，看主題展的獎勵`, onClick: open },
+    st.theme && !st.maxed ? h("i", { class: "ts-pips", "aria-hidden": "true" }, Array.from({ length: days }, (_, i) => h("i", { class: i < st.day ? "on" : "" }))) : null, h("span", null, text), h("span", { "aria-hidden": "true" }, "→"));
+}
+// 展廳要的（rooms/hall/）：plate 小牌（給了 open 才有）、panel() 整塊的說明、posters 辦過的展覽
+function hallShow(open) {
+  if (!on()) return null;
   showTick();
-  panelEl = showPanel();
-  wall.after(...[panelEl, posterWall(showPosters(P))].filter(Boolean));
+  return { plate: open ? (panelEl = showPlate(open)) : null, panel: showPanel, posters: showPosters(P) };
 }
 function themeCard(id) {
   if (!on()) return null;

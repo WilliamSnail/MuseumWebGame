@@ -73,12 +73,13 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `wk-`、`l2-walkbtn` | `walk.css` | 黑白格小房間三步（`ui_walk.js`，12-18）：全畫面 `wk-layer`；入口鈕 `l2-walkbtn` 在大廳導覽圖左下 |
 | `lk-` | `lookup.css` | 抬頭（鏡 6，`ui_lookup.js`，12-18）：全畫面 `lk-layer`，名牌 `lk-tag`、落灰 `lk-dust` |
 | `scene-` | `scene.css` | 幕（12-18，`ui_scene.js`）：全畫面一句一句的演出 `scene-layer`、玻璃 `scene-glass`、圖書館的 `scene-feature` |
-| `hall-` | `onescreen.css`、`signin.css` | 我的展廳；`hall-onescreen`（展廳套骨架）以前叫 `hall-u2`。`signin.css` 的是展廳的簽到 |
+| `hall-` | `signin.css` | 館主名牌 `hall-plate`（展廳其他的樣式是 `xh-`） |
 | `lobby-` | `hub.css` | 大廳 |
 | `vote-` | `vote.css` | 全館投票（11-28，`ui_vote.js`）：`vote-entry`（大廳、任務板的卡，放在 `vote-slot` 裡）、`vote-ledger`／`vote-field`／`vote-pen`（帳頁、空欄、筆）、`vote-opt`（三個選項）、`vote-foot`（送出列）、`vote-confirm`（確認框）、`vote-bars`（比例）、`vote-line`（館史）。`l2 vote-on` 是大廳多了這條時加的 |
 | `hub-` | `hub.css` | 大廳的導覽圖 |
 | `sv-`、`tone-` | `stat.css` | 公用數值元件（`ui_stat.js`）：`sv-badge`（小牌）、`sv-bar`、`sv-bands`；`tone-good／neutral／warn／bad` 是顏色，只在 stat.css 定義 |
 | `hl-` | `lobby.css` | 大廳「今日要聞」跑馬燈（`ui_headline.js`）：`hl-view`、`hl-track`、`hl-i`、`hl-still`（減少動態時一則一則切換） |
+| `xh-` | `rooms/hall.css` | 展廳（exhibit hall，12-23 重排，`rooms/hall/`）：`xh-wall` 牆、`xh-p` 展台、`xh-shelf` 收藏櫃、`xh-card` 羊皮紙卡、`xh-sheet` 整頁的說明卡 |
 | `bj-` | `casino_bj.css` | 賭場牌桌頁籤（11-21 重新設計，`ui_casino_felt.js`）：`bj`（遊戲欄＋牌桌）、`bj-nav`／`bj-g`（切換遊戲；電腦左邊直排，手機上面壹排）、`bj-table`／`bj-seat`／`bj-bubble`（橢圓牌桌）、`bj-chip`（圓籌碼）、`bj-betbar`／`bj-amt`／`bj-acts`／`bj-how`／`bj-log` |
 | `hd-` | `casino_bj.css` | 德州撲克（11-21，`ui_casino_holdem.js`）：`hd-table`／`hd-seat`／`hd-board`／`hd-slot`／`hd-pot`（牌桌）、`hd-acts`／`hd-raise`／`hd-quick`（動作）、`hd-setup`（開桌）、`hd-clock`（倒數） |
 | `sb-`、`wh-`、`mc-` | `casino_bj.css` | 轉盤、差壹畫（11-21，`ui_casino_sb.js`、`ui_casino_wheel.js`、`ui_casino_miscount.js`）：`sb-opt`（押法按鈕）、`sb-bar`、`sb-res`（結果）；`wh-`（轉盤的盤、顏色）；`mc-`（差壹畫的紙和正字） |
@@ -111,7 +112,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `nav-` | `theme_skin.css`、`lobby.css` | 上面的導覽列 |
 | `note-` | `onescreen.css`、`ui.css` | 委託單（`note-card`） |
 | `strip-` | `ui.css`、`theme.css` | 收藏的縮圖列 |
-| `ped-` | `ui.css`、`onescreen.css` | 展台（pedestal） |
+| `ped-` | `ui.css`、`onescreen.css` | 展台（pedestal）：融合室的祭壇還在用；展廳的是 `xh-p` |
 | `trial-` | `cellar.css`、`shop.css` | 試煉房間 |
 | `team-` | `cellar.css`、`theme_skin.css` | 地下的隊伍位子 |
 | `floor-` | `cellar.css` | 地下每一層的門 |
@@ -130,7 +131,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `cx-` | `coop.css` | 舊的地下探險的畫面（單人與合作共用：英雄卡、成員、寵物；已退役） |
 | `cxh-` | `coop.css` | 舊的合作地下的大廳側欄（已退役） |
 | `cas-` | `casino.css` | 賭場 |
-| `st-` | `theme_skin.css`、`ui.css` | 狀態列（status） |
+| `st-` | `theme_skin.css`、`ui.css`、電腦版 `status_bar.css` | 狀態列（status） |
 | `sg-` | `signin.css` | 每日簽到（sign-in） |
 | `sl-` | `casino.css` | 賭場的拉霸（slot） |
 | `rt-` | `route.css` | 舊的地下的地圖選路（route；已退役） |
@@ -168,11 +169,8 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `ex-` | `theme_skin.css` | 兌換、換取（exchange） |
 | `uk-` | `theme_skin.css` | 《看懂的事》（understood knowledge） |
 | `cand-` | `theme_skin.css` | 候選人（選參觀者的職業） |
-| `fh-` | `visit.css` | 參觀別人的展廳（friend hall） |
 | `gf-` | `visit.css` | 送佩佩（gift） |
-| `hgu-` | `visit.css` | 展廳的留言簿（hall guest） |
 | `lf-` | `net.css` | 招領單（lost & found） |
-| `tg-` | `theme_skin.css` | 稱號（title group） |
 | `tr-` | `coop.css` | 合作地下的痕跡（trace） |
 | `inv-` | `party.css` | 邀請（invite） |
 | `tb-` | `lobby.css` | 手機的最上面一條（top bar） |
