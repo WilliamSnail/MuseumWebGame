@@ -13,42 +13,44 @@ import { noticeCard } from "./ui_party.js";
 import { itemArt, useNow } from "./ui_signin.js";
 
 // 這次開著看到的最新資料（不存檔）。換日、換帳號就丟掉
-let seen = { uid: null, day: "", meals: null, stocks: null };
+let seen = { uid: null, day: "", meals: null, ate: null, stocks: null };
 export function capsContext() {
   const day = todayStr(), uid = (NET.me && NET.me.id) || null;
-  if (seen.day !== day || seen.uid !== uid) seen = { uid, day, meals: null, stocks: null };
-  return { day, meals: seen.meals, stocks: seen.stocks };
+  if (seen.day !== day || seen.uid !== uid) seen = { uid, day, meals: null, ate: null, stocks: null };
+  return { day, meals: seen.meals, ate: seen.ate, stocks: seen.stocks };
 }
 
-// more：{ meals, stocks } 只給剛從伺服器拿到的（舊的不要再塞一次）
+// more：{ meals, ate, stocks } 只給剛從伺服器拿到的（舊的不要再塞一次）
 export function capsTick(more = {}) {
   hookWallet();
   if (!P || isFree(P)) return;
   capsContext();
-  if (Array.isArray(more.stocks)) seen.stocks = more.stocks;
+  if (more.stocks) seen.stocks = more.stocks;
   if (Number.isFinite(more.meals)) seen.meals = more.meals;
+  if (Number.isFinite(more.ate)) seen.ate = more.ate;
   const ctx = capsContext(), before = JSON.stringify(P.caps), got = capCheck(P, ctx);
-  if (got.length) { showEvents(got.flatMap(g => g.events)); card(got.map(g => g.id), ctx); } // showEvents：手作坊標「新」、存檔；"deed" 的解鎖它不另外跳提示
+  if (got.length) { persist(); showEvents(got.flatMap(g => g.events)); card(got, ctx); } // showEvents：手作坊標「新」、存檔；"deed" 的解鎖它不另外跳提示
   else if (JSON.stringify(P.caps) !== before) persist();
 }
 
-function card(ids, ctx) {
-  const list = passCaps(P, ctx).list.filter(x => ids.includes(x.id));
+function card(got, ctx) {
+  const list = passCaps(P, ctx).list.filter(x => got.some(g => g.id === x.id)), again = got.every(g => g.again);
   noticeCard({
-    who: list.length === 1 ? "拿到壹頂帽子" : `拿到 ${list.length} 頂帽子`,
+    who: (again ? "又" : "") + (list.length === 1 ? "拿到壹頂帽子" : `拿到 ${list.length} 頂帽子`),
     sub: h("span", { class: "cap-got" }, list.map(x => h("span", { class: "cap-got-i" },
       h("span", { class: "sg-item-art", html: itemArt(x.id), "aria-hidden": "true" }),
-      h("span", { class: "cap-got-t" }, h("b", null, x.name), h("span", null, x.desc), x.fx.length ? h("span", { class: "cap-fx" }, "在地下：" + x.fx.join("；")) : null)))),
+      h("span", { class: "cap-got-t" }, h("b", null, x.name), h("span", null, x.desc), x.fx.length ? h("span", { class: "cap-fx" }, "在地下：" + x.fx.join("；")) : null))),
+      h("span", { class: "cap-one" }, "每頂的材料只夠做壹隻。")),
     actions: [{ label: "去手作坊戴上", primary: true, run: () => useNow(list[0].id) }, { label: "知道了" }],
     ms: 120000, wait: true,
   });
 }
 
-// 賭場讀到錢包（買完餐點也會）：錢包的 st.meals 就是吃過幾種。包在 ADDONS.workPeek 外面；它比這支晚載入也沒關係，每次叫都看一下
+// 賭場讀到錢包（買完餐點也會）：錢包的 st.meals 是吃過幾種、st.ate 是總共幾份。包在 ADDONS.workPeek 外面；它比這支晚載入也沒關係，每次叫都看一下
 function hookWallet() {
   const prev = ADDONS.workPeek;
   if (!prev || prev.caps) return;
-  ADDONS.workPeek = w => { const n = w && w.st ? w.st.meals : null; if (Number.isFinite(n)) capsTick({ meals: n }); return prev(w); };
+  ADDONS.workPeek = w => { const st = (w && w.st) || {}; if (Number.isFinite(st.meals)) capsTick({ meals: st.meals, ate: st.ate }); return prev(w); };
   ADDONS.workPeek.caps = true;
 }
 

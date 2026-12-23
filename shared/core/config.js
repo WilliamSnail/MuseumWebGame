@@ -293,7 +293,7 @@ export const NUM = {
   cellarRest: "1D3",        // 隊伍裡有躺平、毛帽：每一層第一次走時各回這麼多理智
   cellarFx: { wizard: 2, tentacle: 5, gent: 10, handstand: 1, stack: { like: 2, wizard: 2, tentacle: 1 }, floorBump: { 4: 2, 5: 2 } }, // 地下探索：巫師帽全隊強度 +、觸手帽全隊強度 +（要付理智）、紳士帽的技能檢定 +、倒立自己強度 +。手作坊的「地下效果」顯示（systems.js cellarPartFx）也讀這裡。stack：比讚、巫師帽、觸手帽帶幾隻最多算幾份（決定 0109，翊文 11-16：比讚、巫師帽最多 2 份，觸手帽 1 份）；floorBump：疊加之後 B4、B5 強度檢定目標各 +2（已經寫進 systems_text.js 的目標，這裡只是記錄）
   // 九頂鴨舌帽怎麼拿（決定 0223，shared/social/caps.js）：talk 地下用說話過了幾種不同的牠；early 早上簽到幾天（earlyFrom 點到 earlyTo 點，不含）；art 看過幾幅不同的畫；meal 餐車吃過幾種；date 關不掉帽從哪天起自己出現。三支股票要放幾天寫在 LIMITED_ITEMS 的 days
-  caps: { talk: 3, early: 3, earlyFrom: 6, earlyTo: 12, art: 15, meal: 5, date: "2026-12-26" },
+  caps: { talk: 3, early: 3, earlyFrom: 6, earlyTo: 12, art: 15, artAgain: 9, meal: 5, date: "2026-12-26" },
   limitedFx: { teamCap: 6, homeSeen: "avatar" }, // 限定帽子的探索加成：全隊強度加起來最多 +teamCap（決定 0085）；館內效果看館友證頭像那隻佩佩戴的帽子
   linesFrom: 4,             // 解鎖幾個選項之後，老主顧（委託人關係線）才開始出現
   lineReward: 8,            // 老主顧的委託給多少靈感

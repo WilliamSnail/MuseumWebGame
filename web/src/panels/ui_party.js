@@ -9,7 +9,7 @@
 //  - 關掉這個框＝離開隊伍。隊友斷線超過 PARTY.offlineWaitMs，請伺服器把他移出去（伺服器自己再確認一次）。
 // ================================================================
 import { NUM } from "../../../shared/core/config.js";
-import { describePepe, fromKey, isFree, nowMs } from "../../../shared/core/logic.js";
+import { describePepe, fromKey, isCapMat, isFree, nowMs } from "../../../shared/core/logic.js";
 import { canFuseOne, fusionLeft, fusionPrice } from "../../../shared/core/systems.js";
 import { PARTY, canStartParty, fixParty, partyMembers } from "../../../shared/social/party.js";
 import { NET } from "../core/net_firebase.js";
@@ -243,7 +243,7 @@ export function openParty(pid) {
       : btn("準備好了", async () => { await NET.flush().catch(() => {}); act("ready", { ready: true }); }, "primary small", { disabled: !chosen || !!why });
     return h("div", { class: "pt-mine" },
       h("p", { class: "pt-cost" }, `融合壹次至少 ${price} 靈感（你有 ${P.insp}；兩隻愈稀有愈貴，對方那隻也算）・今天還能融合 ${left} 次`),
-      list, h("div", { class: "pt-mine-btns" }, why ? h("p", { class: "pt-hint pt-warn" }, why) : null, readyBtn));
+      list, chosen && isCapMat((fromKey(chosen) || {}).帽子) ? h("p", { class: "pt-hint" }, "這頂鴨舌帽不會遺傳給小孩。") : null, h("div", { class: "pt-mine-btns" }, why ? h("p", { class: "pt-hint pt-warn" }, why) : null, readyBtn));
   };
   const drawResult = (r, meId) => {
     const me = r.a.id === meId ? r.a : r.b, other = r.a.id === meId ? r.b : r.a;

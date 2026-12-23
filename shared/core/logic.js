@@ -9,7 +9,7 @@ import { BASE_TOTAL, CATS, CORE_CATS, DAY_CLOCK, DAY_MS, DAY_START_HOUR, DECO_CA
 import { fixLegacy, leaveLegacy, newVisit, visitorRecord } from "./legacy.js";
 import { fixLimited, fixSignin, isLimitedMat, newSignin, stockOf, useStock } from "../social/signin.js";
 import { fixShop } from "./shop.js";
-import { fixCaps, newCaps } from "../social/caps.js";
+import { capOut, fixCaps, newCaps } from "../social/caps.js";
 import { fixShow, newShow } from "../story/themeshow.js";
 import { hallSize, hasTalent, skillCheck } from "./systems.js";
 import { fixVisitors, freshDayVis, hasSlots, takeVisitorNo } from "../social/visitors.js";
@@ -207,6 +207,8 @@ export function canMake(P, pick) {
     if (!isUnlocked(P, c, pick[c])) return { ok: false, reason: `「${pick[c]}」還沒解鎖` };
     if (isBlocked(P, c, pick[c])) return { ok: false, reason: `你不敢碰「${pick[c]}」` };
   }
+  const noCap = capOut(P, pick.帽子);
+  if (noCap) return { ok: false, reason: noCap };
   if (P.bout && P.bout.i === 9 && sameComboOwned(P, pick)) return { ok: false, reason: "收藏狂發作：這種已經有了，不做！" };
   const cost = makeCost(P, pick);
   if (P.insp < cost) return { ok: false, reason: `靈感不夠（做一隻要 ${cost}），去畫廊逛逛吧` };

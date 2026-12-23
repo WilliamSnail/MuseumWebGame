@@ -8,7 +8,7 @@ import { hallSize } from "../../../shared/core/systems.js";
 import { storyState } from "../../../shared/story/state.js";
 import { PASS_BLANK_AFTER } from "../../../shared/social/pass.js";
 import { capItems } from "../../../shared/social/caps.js";
-import { grantLimited } from "../../../shared/social/signin.js";
+import { grantLimited, limitedBox } from "../../../shared/social/signin.js";
 import { ADDONS, P, PANELS, SAVE, applyBodyState, collectionItems, go, setP, setSave, useProfile } from "./ui_core.js"; import { $, UI, h, note } from "./ui_dom.js";
 import { focusExhibit, openBook } from "../rooms/ui_rooms_main.js";
 import { pickJob } from "../rooms/ui_rooms_play.js";
@@ -32,6 +32,7 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     setRng(mulberry32(42));
     CATS.forEach(c => partOf(c).options.forEach(o => { if (!o.forbidden && !o.mix && o.limited !== "show" && o.limited !== "week" && !P.unlocked[c].includes(o.name) && o.name !== "皇冠" && o.name !== "斯拉夫蹲") P.unlocked[c].push(o.name); }));
     P.unlockCount = 8;
+    capItems().forEach((c, i) => { if (i % 2 === 0) limitedBox(P).stock[c.opt] = 1; }); // 九頂鴨舌帽：壹半有材料，壹半用完了
     for (let i = 0; i < 150; i++) finishMake(P, codexPick(Math.floor(RNG() * BASE_TOTAL)), { natural: 1 + Math.floor(RNG() * 99) });
     const legend = { 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: "巫師帽", 姿勢: "站著" };
     finishMake(P, legend, { natural: 2 });
@@ -108,15 +109,16 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     // #casino:德州 → 直接進德州（假伺服器 ?mock&holdem=play／full／other／over／wait／join；沒帶 holdem 或 holdem=open 就是還沒開桌）
     const CAS_GAME = { 德州: "holdem", holdem: "holdem", 轉盤: "wheel", 差壹畫: "miscount" }[arg];
     if (screen === "casino" && CAS_GAME) { go("lobby", {}, { action: false }); setTimeout(async () => { const P0 = await import("../panels/ui_party.js"), C0 = await import("../rooms/casino/ui_casino.js"); if (/[?&]holdem=(?!open)/.test(location.search)) { P0.PARTY_HOOKS.holdem.open("mock-pid"); return; } if (PANELS.casino) PANELS.casino({ tab: "table" }); setTimeout(() => { const cs = C0.casinoState(); if (cs) { cs.game = CAS_GAME; C0.casinoRefresh(); } }, 500); }, 300); return; }
-    // #pass:caps → 背包頁的九頂帽子做到一半；#pass:capsall → 都拿到；#capcard → 大廳跳拿到帽子的卡（網址要加 ?notice；不用 #pass 開頭：照圖工具會替那些畫面按掉卡片）
+    // #pass:caps → 背包頁的九頂帽子做到一半；#pass:capsall → 都拿到，壹半的材料用掉了；#capcard → 大廳跳拿到帽子的卡（網址要加 ?notice；不用 #pass 開頭：照圖工具會替那些畫面按掉卡片）
     if ((screen === "pass" && /^caps/.test(arg || "")) || screen === "capcard") {
       const day = todayStr(), ago = n => addDays(day, -n);
       P.failed = {}; delete P.badges.failed;
       P.unlocked.帽子 = P.unlocked.帽子.filter(h => !capItems().some(c => c.opt === h)); // 上面那輪把全部帽子打開了：這裡要從沒拿到開始
-      if (arg === "capsall") capItems().forEach(c => grantLimited(P, c.id, day));
+      limitedBox(P).stock = {};
+      if (arg === "capsall") { capItems().forEach((c, i) => { grantLimited(P, c.id, day); if (i % 2 === 0) limitedBox(P).stock[c.opt] = 1; }); P.caps = { early: [ago(1)], talk: ["a", "b"], hold: { flashcar: ago(2), islandforge: ago(1) }, base: { "cap-really": 0, "cap-fish": 3 }, lost: null }; }
       else { P.cellar.how = { a: { talk: day }, b: { talk: day } }; P.caps = { early: [ago(3), ago(1)], hold: { flashcar: ago(2), islandforge: ago(1) }, lost: null }; }
       go("lobby", {}, { action: false });
-      setTimeout(() => { if (screen === "capcard") ADDONS.capsTick({ meals: 5, stocks: ["greeneye"] }); else PANELS.pass({ tab: "deco" }); if (screen !== "capcard") setTimeout(() => { const e = document.querySelector(".cap-i"); if (e) e.closest(".sp-sec").scrollIntoView({ block: "start" }); }, 900); }, 300);
+      setTimeout(() => { if (screen === "capcard") ADDONS.capsTick({ meals: 5, stocks: { greeneye: 1 } }); else PANELS.pass({ tab: "deco" }); if (screen !== "capcard") setTimeout(() => { const e = document.querySelector(".cap-i"); if (e) e.closest(".sp-sec").scrollIntoView({ block: "start" }); }, 900); }, 300);
       return;
     }
     if (screen === "signin" || screen === "calendar" || screen === "shop" || screen === "casino" || screen === "pass" || screen === "today") { go("lobby", {}, { action: false }); setTimeout(() => PANELS[screen] && PANELS[screen](screen === "casino" && arg && arg !== "lowsan" ? { tab: CAS_ALIAS[arg] || arg } : undefined), 300); return; } // #casino:餐車 → 賭場開在那一頁（casTabOf 認得的名字：table、diner…）

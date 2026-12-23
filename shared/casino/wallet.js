@@ -757,6 +757,6 @@ export function casWalletView(w, day, house) {
     ach: Object.keys(w.ach).map(id => Object.assign({ d: w.ach[id].d }, casAchInfo(w, id))).filter(a => a.name),
     props: Object.keys(w.props).map(id => Object.assign({ n: w.props[id].n, d: w.props[id].d, hung: w.hung.includes(id) }, casPropInfo(w, id))).filter(p => p.name),
     title: w.title, hungMax: C.hangMax, legacy: !!w.legacy, tablePid: w.tablePid || null,
-    st: Object.assign({}, w.st),
+    st: Object.assign({}, w.st, { ate: Object.values(w.meals || {}).reduce((s, n) => s + casNz(n), 0) }), // ate：餐車總共吃過幾份（大肥魚帽，shared/social/caps.js）
   };
 }
