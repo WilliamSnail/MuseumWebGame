@@ -1,5 +1,6 @@
 // 會不會撞檔、誰在做什麼：兩個人、好幾個 AI 一起做：誰在做什麼、會不會改到同一個檔、有沒有要我接手的（翊文 12-22：「現在Yuga加進來了，有幫我做多ai，多個session的協作方法嗎」）。
-// 只看 GitHub，所以哪台電腦、哪種 AI 都一樣。怎麼合作：docs/操作/一起開發.md
+// 別台電腦的看 GitHub 的 PR；同一台電腦上還沒開 PR 的看工作副本（nearby.cjs，12-23）。怎麼合作：docs/操作/一起開發.md
+//   npm run team -- --who 賭場                      派工作、開工之前先問：誰正在改這裡（這台電腦的和開著的 PR）
 //   npm run team                                  要我接手的、開著的工作（PR）、跟我這個分支改到同一個檔的
 //   開工作副本（npm run wt）、上線（npm run ship）也會自己提醒有幾張交接在等（翊文 12-23：「我們流程自己會查github issue嗎」）
 //   npm run team -- --start "主題" --where "會動到哪裡"   開工：把分支推上去、開一個標題寫「［還在做］」的 PR，別人馬上看得到。做完照常 npm run ship，會用同一個 PR、換掉標題
@@ -62,20 +63,30 @@ const yugaText = l => (l.length ? `⚠ 改到 Yuga 親手寫的 ${l.length} 行�
 function warnYuga() { try { return whoHere() === "Yuga" ? "" : yugaText(yugaLines()); } catch (e) { return ""; } }
 function myFiles() { const a = git(["diff", "--name-only", "origin/main...HEAD"], { ok: true }).out, b = git(["status", "--porcelain"], { ok: true }).out; return [...new Set(a.split(/\r?\n/).concat(b.split(/\r?\n/).map(l => l.slice(3).split(" -> ").pop().split("\"").join("").trim())).filter(Boolean))]; }
 const branchNow = () => git(["branch", "--show-current"]).out;
-// npm run ship 會叫：跟別人撞檔就印出來，不擋；連不上就算了
-function warnClash(files = myFiles()) { try { return clashText(clash(files, openWork(), branchNow())); } catch (e) { return ""; } }
+// npm run ship、npm run cloud 會叫：跟別人撞檔就印出來，不擋；連不上就算了。兩邊都看：開著的 PR、這台電腦上還沒開 PR 的
+function warnClash(files = myFiles()) {
+  const N = require("./nearby.cjs"), t = []; N.mark();
+  for (const f of [() => clashText(clash(files, openWork(), branchNow())), () => N.warn(files, ROOT)]) { try { t.push(f()); } catch (e) { /* 這一邊看不到就看另一邊 */ } }
+  return t.filter(Boolean).join("\n");
+}
+// 誰正在改這裡：這台電腦的副本，加上別台電腦開著的 PR（分支在這台電腦上有的不重複列）
+function whoIsAt(word) {
+  const N = require("./nearby.cjs"), me = branchNow(), all = N.scanNow(), local = all.filter(x => x.branch !== me), mine = new Set(all.map(x => x.branch)); let prs = []; try { prs = openWork(); } catch (e) { console.log("（連不上 GitHub，只看這台電腦）"); }
+  return N.findText(word, N.find(word, local.concat(prs.filter(p => !mine.has(p.branch)).map(p => ({ dir: ROOT, branch: `PR ${p.n}`, who: p.who, where: p.title, files: p.files, at: Date.parse(p.at) })))));
+}
 // 開著的 Issue 裡，要他看的：指派給他的交接、自動流程開的失敗通報、用他的帳號開的（每日排程就是，有時候沒貼標籤）。外人開的不列（只當問題的描述）。連不上就當沒有，不擋別人做事
 const toMe = (l, login) => l.filter(x => (x.labels.includes(LABEL) ? x.to.some(t => t.toLowerCase() === String(login).toLowerCase()) : [String(login).toLowerCase(), "github-actions[bot]"].includes(x.login.toLowerCase())));
 const waiting = login => toMe(json([`repos/${REPO}/issues?state=open&per_page=100`, "--jq", "[.[]|select(.pull_request|not)|{n:.number,title,login:.user.login,labels:[.labels[].name],to:[.assignees[].login]}]"], { ok: true }) || [], login), fromWho = x => (x.labels.includes(LABEL) ? `${nameOf(x.login)} 給的` : x.login === "github-actions[bot]" ? "自動通報" : "自己或每日排程開的");
 const waitingText = (l, who) => (l.length ? `📌 有 ${l.length} 張 GitHub Issue 在等${who}：\n` + l.slice(0, 5).map(x => `   Issue ${x.n}｜${x.title}｜${fromWho(x)}`).join("\n") + (l.length > 5 ? `\n   還有 ${l.length - 5} 張：npm run team` : "") + `\n   回報的時候跟${who}說一聲。交接先問過再做，不要自己接` : "");
 function warnWaiting() { try { const who = whoHere(); return waitingText(waiting(PEOPLE[who]), who); } catch (e) { return ""; } }
-module.exports = { toMe, waitingText, warnWaiting, PEOPLE, areas, clash, clashText, linesBy, mergeIsYuga, nameOf, oldLines, signedBy, warnClash, warnYuga, whoFrom, whoHere, workLine, WIP };
+module.exports = { toMe, waitingText, warnWaiting, whoIsAt, PEOPLE, areas, clash, clashText, linesBy, mergeIsYuga, nameOf, oldLines, signedBy, warnClash, warnYuga, whoFrom, whoHere, workLine, WIP };
 
 function main(argv) {
   if (!api(["user"], { ok: true }).ok) throw new Error("還沒登入 GitHub 的指令工具：先裝（winget install --id GitHub.cli -e），再跑 gh auth login");
   const val = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : ""; }, me = api(["user", "--jq", ".login"]).out;
   const sign = require("./sign.cjs");
   if (argv.includes("--me")) { const r = sign.register(val("--me"), val("--ai"), val("--id") || undefined); console.log(`登記好了：${sign.signLine({ who: whoHere(), session: r.session, ai: r.ai })}`); return; }
+  if (argv.includes("--who")) { const w = val("--who"); if (!w || w.startsWith("--")) throw new Error("要寫地方：npm run team -- --who 賭場"); console.log(whoIsAt(w)); return; }
   if (argv.includes("--start")) {
     const title = val("--start"), branch = branchNow(), where = val("--where"); if (!title || title.startsWith("--")) throw new Error("要寫主題：npm run team -- --start \"主題\" --where \"會動到哪裡\""); if (!branch || branch === "main") throw new Error("先開自己的分支（npm run wt -- --name 名字 --branch claude/主題）");
     const had = json([`repos/${REPO}/pulls?state=open&head=WilliamSnail:${encodeURIComponent(branch)}`, "--jq", ".[0].number // null"], { ok: true }); if (had) { console.log(`這個分支已經有 PR ${had}`); return; }
@@ -94,6 +105,6 @@ function main(argv) {
   const mine = waiting(me), work = openWork(), hit = clash(myFiles(), work, branchNow());
   { const s = sign.me(); if (!sure) console.log("⚠ 認不出你是誰，日誌會寫成翊文。不是翊文的話，寫日誌時在 spec 加 author，並跟翊文說一聲。"); console.log(`你是 ${[s.who, s.session, s.ai].filter(Boolean).join("・")}（${me}）${s.session && s.ai ? "" : "\n  還沒登記名字或模型：npm run team -- --me \"負責什麼\" --ai \"模型（工具）\""}`); } console.log(mine.length ? "要你接手的：\n" + mine.map(x => `  Issue ${x.n}｜${x.title}｜${fromWho(x)}`).join("\n") : "要你接手的：沒有");
   { const y = warnYuga(); if (y) console.log(y); }
-  console.log(work.length ? "正在做的：\n" + work.map(p => "  " + workLine(p, Date.now())).join("\n") : "正在做的：沒有開著的 PR"); console.log(hit.length ? clashText(hit) : "你這個分支沒有跟別人改到同一個檔。");
+  console.log(work.length ? "正在做的：\n" + work.map(p => "  " + workLine(p, Date.now())).join("\n") : "正在做的：沒有開著的 PR"); { const N = require("./nearby.cjs"); N.mark(); const l = N.scanNow(), w = N.warn(myFiles(), ROOT, l); console.log(N.listText(l)); console.log([hit.length ? clashText(hit) : "", w].filter(Boolean).join("\n") || "你這個分支沒有跟別人改到同一個檔。"); }
 }
 if (require.main === module) { try { main(process.argv.slice(2)); } catch (e) { console.log("✗ " + e.message); process.exit(1); } }
