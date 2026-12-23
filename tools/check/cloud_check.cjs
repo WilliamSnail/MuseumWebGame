@@ -18,7 +18,7 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   const want = screens ? screens.split(",") : null, z = sizes ? ["--sizes", sizes] : [];
   if (kind === "bank") {
     const C = require("./bank_cases.cjs"), rest = C.TABS.filter(t => t !== "stock");
-    return [...C.STATES.stock.map(([n]) => ({ name: `股票${n || "平常"}`, cmd: ["tools/check/patch_same.cjs", "--tabs", "stock", "--states", n] })), ...deal(rest, 4).map(t => ({ name: t.join("、"), cmd: ["tools/check/patch_same.cjs", "--tabs", t.join(",")] })), { name: "一直更新", cmd: ["tools/check/bank_live.cjs"] }];
+    return [...C.STATES.stock.map(([n]) => ({ name: `股票${n || "平常"}`, cmd: ["tools/check/patch_same.cjs", "--tabs", "stock", "--states", n || "平常"] })), ...deal(rest, 4).map(t => ({ name: t.join("、"), cmd: ["tools/check/patch_same.cjs", "--tabs", t.join(",")] })), { name: "一直更新", cmd: ["tools/check/bank_live.cjs"] }];
   }
   const all = uniq(kind === "reach" ? require("./ui_reach.cjs").SCREENS.map(s => s.id) : require("./ui_check.cjs").SCREENS.filter(s => !s.needLogin).map(s => s.id));
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
