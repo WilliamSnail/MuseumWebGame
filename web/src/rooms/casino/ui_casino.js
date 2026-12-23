@@ -202,7 +202,7 @@ function reliefBar() { return bankBar(S, CAS_IO); }
 // 右邊壹欄：銀行＋牌桌頁籤的「跟館友同桌」（翊文 11-14：「一覽就看到不用滑到底下」）。窄的畫面：銀行在上、同桌釘在下面（css）
 function sideCol() {
   const mp = S.tab === "table" && ADDONS.casinoTable ? ADDONS.casinoTable() : null, lv = S.tab === "table" && wideSide() ? liveFold() : null;
-  try { if (window.innerWidth <= 760 && localStorage.getItem("pm-acct-fold") == null) localStorage.setItem("pm-acct-fold", "1"); } catch (e) { /* 手機第一次進來：帳戶先收成壹行（11-20，點了再展開，之後記著） */ }
+  foldAcct();
   const acct = ADDONS.bankAcctBox ? ADDONS.bankAcctBox() : null; // 我的帳戶（11-16，可以收折；ui_bank.js）
   return h("div", { class: "cas-side" }, reliefBar(), acct, lv, mp);
 }
@@ -639,6 +639,8 @@ function minePane() {
     grp("ach", achPane()), grp("swap", swapPane()), grp("props", propsPane()),
   ];
 }
+// 我的帳戶第壹次看到要不要先收成壹行：放不下右欄的畫面（手機 11-20；平板橫拿、放大的電腦 12-23），攤開會把牌桌擠掉。點了再展開，之後記著
+export function foldAcct() { try { if (!wideSide() && localStorage.getItem("pm-acct-fold") == null) localStorage.setItem("pm-acct-fold", "1"); } catch (e) { /* 不能寫就照原本攤開 */ } }
 const wideSide = () => window.innerWidth >= 1180 && window.innerHeight >= 600; // 跟 casino.css 的右欄同壹個條件：寬的放右欄，窄的放牌桌下面
 // 牌桌旁邊的實況（原本的「實況」頁籤）：可以收起來；電腦預設展開、手機預設收起
 function liveFold() {

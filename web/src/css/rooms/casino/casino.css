@@ -578,6 +578,8 @@ body.reduce-motion .cas-bub { animation: none; }
 /* ===== 賭場手機直拿重新整理（11-20，測試 session 用 375×740 看到的：牌桌的下注／發牌鈕被關在 172px 的小窗、全 0 的帳戶佔 250px、關閉鈕被擠出螢幕、霓虹招牌疊在標題上）=====
    做法：①裝飾（霓虹招牌、荷官小牌、籌碼塔）手機直拿不放，它們疊在標題和內容上；②標題壹列壹定放得下：關閉鈕在最右、不被擠出去；
    ③「我的帳戶」預設收成壹行、放在牌桌下面（點了才展開）、跟館友同桌更下面；牌桌（下注、要牌、停牌）拿到全部剩下的高度；④餐車頁的說明收起來，品項在上 */
+/* 平板橫拿、放大的電腦（12-23）：標題列放不下霓虹招牌和荷官小牌，會疊住標題和籌碼，不放 */
+@media (min-width: 761px) and (max-width: 1179px) { .nb-casino .rm-neon, .nb-casino .rm-dealer { display: none; } }
 @media (max-width: 760px) and (orientation: portrait) {
   .nb-casino .rm-neon, .nb-casino .rm-dealer, .nb-casino .rm-chips, .nb-casino .rm-roll { display: none; }
   .nb-casino .nb-top { gap: 4px; }

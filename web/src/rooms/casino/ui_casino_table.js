@@ -20,7 +20,7 @@ import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 import { overlay } from "../../panels/ui_board.js";
 import { ambHeat, mountMood } from "../../fx/ui_mood.js";
 import { PARTY_HOOKS, sendInvite } from "../../panels/ui_party.js";
-import { casinoState, handEl } from "./ui_casino.js";
+import { casinoState, foldAcct, handEl } from "./ui_casino.js";
 import { BJ_PACE, bjPause, openSayLog } from "./ui_casino_felt.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
@@ -285,7 +285,7 @@ function draw() {
   parts.push(h("p", { class: "cas-rules" }, "同桌：壹副牌、壹個莊家，照入座的順序輪流；時間到、斷線都當停牌；有人離桌不影響別人。"));
   // 右欄：簡易銀行＋我的帳戶（11-16，翊文：「賭場的賭桌也可以看到簡易銀行嗎，以及自己的帳戶，依樣可以收折」）。簡易銀行的節點留著重用（不要每次重畫都跟伺服器要壹次）
   if (!s.bankBox && ADDONS.casinoBankBox) s.bankBox = ADDONS.casinoBankBox();
-  try { if (window.innerWidth <= 760 && localStorage.getItem("pm-acct-fold") == null) localStorage.setItem("pm-acct-fold", "1"); } catch (e) { /* 手機第壹次：帳戶先收成壹行（11-20，跟牌桌壹致，點了再展開） */ }
+  foldAcct();
   const side = h("div", { class: "cas-side" }, s.bankBox || null, ADDONS.bankAcctBox ? ADDONS.bankAcctBox() : null);
   s.m.surface.replaceChildren(h("div", { class: "cas-row" }, h("div", { class: "cas-body", dataset: { tab: "table" } }, parts), side), h("p", { class: "cas-foot" }, CAS_TEXT.series));
   const b = s.m.surface.querySelector(".cas-body"); if (b) b.scrollTop = keep;
