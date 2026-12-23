@@ -20,10 +20,11 @@ import { addDays, mdShift, todayStr } from "../../../../shared/core/logic.js"; i
 import { casNum, casPx } from "../../../../shared/casino/core.js";
 import { CAS_ADVISOR } from "../../../../shared/bank/advisor.js";
 import { homeHelp, homePane } from "./bank_home.js"; import { homePhone } from "./bank_home_phone.js"; import { flowPane } from "./bank_flow.js"; import { cashPane } from "./bank_cash.js"; import { stockDesk } from "./bank_stockdesk.js"; import { gstockPane } from "./bank_gstock.js";
-import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js"; import { UNIT_TABS, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
+import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js"; import { unitTabs, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
 import { stNm } from "./bank_emo.js"; import { copyHelp } from "./bank_copy.js"; import { copyPane } from "./bank_fundpage.js"; import { fundDetail, fundHold, fundList, fundPicked, fundRows } from "./bank_copy_stock.js"; // 跟單（決定 0169）、帶單排進股票清單
 import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadTitle, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
 import { closeAsk, inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, sellPer, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
+import { bankStamp, putHall } from "./bank_hall.js"; import { shell } from "../../core/quiet_patch.js";
 import { INT_HINT, allInt, isWide, lastInt, saveHead, savePhone, saveWide, loanWide, bondWide } from "./bank_save.js"; import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHead, fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
 import { actDone } from "../../panels/ui_story.js";
 import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { histChart, rangeBar, rangeOf, rangeOn } from "./bank_stock_hist.js"; import { plotHtml, yAxis } from "./bank_chart_y.js"; import { codeTag, quickTicket, quoteCards, realBit, statCards, stockHead, symBit } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
@@ -74,7 +75,7 @@ const view = () => UI.bankHall || fakeBankHall();
 async function bankLoad() {
   if (UI.bankLoading) return;
   UI.bankLoading = true; UI.bankAt = Date.now(); UI.bankErr = null;
-  try { const r = await NET.call("casino", { act: "bankHall" }); if (r && r.bankHall) { UI.bankHall = bankHallView(r.bankHall); if (r.wallet) setChips(r.wallet.chips); bankSay(r); } }
+  try { const r = await NET.call("casino", { act: "bankHall" }); if (r && r.bankHall) { putHall(bankHallView(r.bankHall)); if (r.wallet) setChips(r.wallet.chips); bankSay(r); } }
   catch (e) { UI.bankErr = (e && e.message) || "連不上銀行"; }
   finally { UI.bankLoading = false; if (UI.screen === "bank") refreshQuiet(); } // 背景拿的：不重播進場動畫、不跳回最上面（12-10）
 }
@@ -91,7 +92,7 @@ async function bankDo(act, data) {
     if (!r || !r.ok) { snd("error"); note((r && r.reason) || "沒辦法", "bad"); return; }
     bankSfx(act, data);
     if (act === "bank" && data && data.op === "put") actDone("bank"); // 每日任務：存壹筆（決定 0146）
-    if (r.bankHall) { UI.bankHall = bankHallView(r.bankHall); UI.bankAt = Date.now(); }
+    if (r.bankHall) putHall(bankHallView(r.bankHall));
     if (r.wallet) setChips(r.wallet.chips);
     (r.lines || []).concat(r.bankNotes || []).forEach(t => note(t, "good"));
   } catch (e) { note((e && e.message) || "連不上銀行", "bad"); }
@@ -187,7 +188,7 @@ function savePane(v) {
   const termRows = s.terms.map(t => h("div", { class: "bank-row", role: "row" },
     h("span", null, pic("lock", "lock"), h("b", null, `${t.days} 天・${pctText(t.pct)}`), h("small", { class: t.left <= 1 ? "bad" : "" }, t.left <= 1 ? "明天到期" : `還有 ${t.left} 天`)),
     h("span", { class: "bank-tab-num" }, `${fmt(t.amt)} → ${fmt(t.amt + t.int)}`),
-    h("span", { class: "bank-r" }, btn("提早解約", () => bankDo("bank", { op: "break", id: t.id }), "small bank-btn", { title: "只拿回本金，利息沒有" }))));
+    h("span", { class: "bank-r" }, btn("提早解約", () => bankDo("bank", { op: "break", id: t.id }), "small bank-btn", { title: "只拿回本金，利息沒有", "data-id": "解約" + t.id }))));
   for (let i = 0; i < free; i++) termRows.push(h("div", { class: "bank-row empty", role: "row" }, h("span", null, pic("lock-open", "lock"), h("b", null, "空的"), h("small", null, "還可以開壹筆")), h("span", { class: "bank-r" }, btn("＋ 新增", () => pickAmt("開壹筆定存", `用手上的籌碼，壹筆 ${fmt(s.termMin)}～${fmt(s.termCap)}`, quickOf([s.termMin].concat(s.quick), Math.min(s.termCap, v.cash), s.termMin),
   amt => { const m = miniLayer(`定存 ${fmt(amt)}`, "存幾天？到期自動回到活存。"); m.card.append(h("div", { class: "bank-acts bank-pick" }, s.kinds.map(k => btn(`${k.days} 天 ${pctText(k.pct)}（+${fmt(Math.floor(amt * k.pct))}）`, () => { m.close(); bankDo("bank", { op: "term", amt, kind: k.i }); }, "big bank-btn gold"))), btn("取消", () => m.close(), "small")); closeOnOutside(m); }, { min: s.termMin, max: Math.min(s.termCap, v.cash), verb: "下壹步" }), "small bank-btn gold"))));
   return h("div", { class: "bank-cols" },
@@ -249,9 +250,9 @@ function loanPane(v) {
     // 借了 15 分鐘內不能還：寫幾點起可以還，不要只把按鈕淡掉（測試 11-13）；籌碼不夠也寫出來
     h("span", { class: "bank-r" }, x.at && Date.now() < x.at
       ? h("small", { class: "bank-soon" }, `${new Date(x.at).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Taipei" })} 起可還`)
-      : h("span", { class: "bank-acts" }, v.cash < x.owe ? h("small", { class: "bank-soon bad" }, "籌碼不夠還整筆") : btn("還錢", () => bankDo("repay", { id: x.id }), "small bank-btn gold"),
-        v.cash >= Math.min(x.partMin, x.owe) && x.parts < x.partMax ? btn("還一部分", () => partLoan(v, x), "small bank-btn") : null,
-        x.splitWhy ? null : btn("轉分期", () => splitLoan(l, x), "small bank-btn"))),
+      : h("span", { class: "bank-acts" }, v.cash < x.owe ? h("small", { class: "bank-soon bad" }, "籌碼不夠還整筆") : btn("還錢", () => bankDo("repay", { id: x.id }), "small bank-btn gold", { "data-id": "還錢" + x.id }),
+        v.cash >= Math.min(x.partMin, x.owe) && x.parts < x.partMax ? btn("還一部分", () => partLoan(v, x), "small bank-btn", { "data-id": "還部分" + x.id }) : null,
+        x.splitWhy ? null : btn("轉分期", () => splitLoan(l, x), "small bank-btn", { "data-id": "分期" + x.id }))),
     x.plan ? h("small", { class: "bank-hint bank-plan" }, `分期：${x.plan.map(p => `${p.due.slice(5)} 要還 ${fmt(p.owe)}`).join("、")}`) : null));
   if (!rows.length) rows.push(h("p", { class: "bank-empty" }, "沒有欠款。"));
   return h("div", { class: "bank-cols" },
@@ -400,7 +401,7 @@ function stockRows(list, cur, S, FD) { // FD：帶單的清單（bank_copy_stock
     const subs = (k === "us" || k === "tw") && S && Array.isArray(S.cats) && S.cats.length && mine.some(s => s.cat) ? S.cats.concat([{ id: "_", name: "其他" }]).map(c => ({ c, rows: mine.filter(s => (s.cat || "_") === c.id) })).filter(g => g.rows.length) : null;
     const rowFor = (s, i) => {
       const closed = s.session && s.session.state !== "open";
-      rows.push(h("button", { type: "button", class: "bank-row stock" + (s === cur ? " on" : ""), role: "row", "aria-pressed": String(s === cur), onClick: () => { UI.bankStock = i; UI.bankPV = "trade"; UI.bankFund = null; rerender(); } },
+      rows.push(h("button", { type: "button", class: "bank-row stock" + (s === cur ? " on" : ""), role: "row", "data-id": `stock-${s.id}`, "aria-pressed": String(s === cur), onClick: () => { UI.bankStock = i; UI.bankPV = "trade"; UI.bankFund = null; rerender(); } },
         h("span", null, h("b", null, stNm(s)), fresh.has(s.id) ? h("i", { class: "bank-new", title: "價格有變動" }, "新") : null, s.stale ? h("i", { class: "bank-stale-tag" }, "未更新") : null, closed ? h("i", { class: "bank-stale-tag" }, s.session.state === "closed" ? "收盤" : s.session.state === "pre" || s.session.state === "pending" ? "未開" : s.session.state === "halt" ? "停盤" : "休市") : null, s.real ? h("small", { class: "ln real" }, realBit(s)) : s.code ? h("small", { class: "ln real" }, codeBit(s)) : h("small", { class: "ln" }, s.line)),
         h("span", { class: "bank-tab-num" }, priceText(s, fp), twdNote(s) || usdText(s) ? h("small", { class: "bank-usd-sm" }, twdNote(s) || usdText(s)) : null), upDown(s.chg, true), h("span", { class: "bank-tab-num" + (hasShares(s) ? " held" : "") }, hasShares(s) ? sharesText(s) : "—")));
     };
@@ -458,7 +459,7 @@ function spotTrade(v, S, cur, act = bankDo) { // act：送出的函式（帶單�
   const st = (UI.bankTicket || (UI.bankTicket = {})), key = `${cur.tk || ""}${cur.id}|${side}|${mode}`; // 同壹支股、同壹種下法沿用打過的數字
   const state = st[key] || (st[key] = {});
   const sellNote = ((inShop ? S.inSellLeft : S.sellLeft) != null ? `今天最多賣出約 ${S.sellCap != null ? fmt(S.sellCap) : "—"}，還能賣約 ${fmt(inShop ? S.inSellLeft : S.sellLeft)}。` : "") + (cur.tax > 0 ? `賣出賺到的部分要繳 ${pctText(cur.tax)} 資本利得稅（虧的不用繳）。` : "");
-  const unit = cur.kind === "out" ? unitRow(seg(UNIT_TABS, mode, k => { setTradeMode(k); rerender(); }, "unit")) : null;
+  const unit = cur.kind === "out" ? unitRow(seg(unitTabs(), mode, k => { setTradeMode(k); rerender(); }, "unit")) : null;
   if (mode !== "amt") { const q = (UI.bankQuick || (UI.bankQuick = {})), qs = q[cur.id] || (q[cur.id] = {}); // 壹支股壹個股數，買賣共用
     const go = (sd, n, sendN) => { const x = sumOf(n, sd), b = sd === "buy"; confirmTrade(`${b ? "買進" : "賣出"} ${stNm(cur)}`, [["股數", `${fmt(n)} 股`], ["股價", fp(cur.price)], ["手續費（約）", fmt(x.fee)], !b && cur.tax > 0 ? ["證交稅（約）", fmt(x.tax)] : null, [b ? "合計要付（約）" : "拿回（約）", fmt(x.total), "total"]], b ? "確認買進" : "確認賣出", () => act("stock", { op: sd, id: cur.id, n: sendN })); };
     return [unit, quickTicket({ state: qs, one: `1 股約 ${fmt(one)}（含費）`, maxBuy, maxSell, whyBuy: maxBuy < 1 ? whyNoBuy(v, S, cur) : "", whySell: "", buy: n => go("buy", n, n), sell: (n, sendN) => go("sell", n, sendN) }), sellNote && maxSell > 0 ? h("p", { class: "bank-meta sm" }, sellNote) : null]; }
@@ -552,8 +553,8 @@ function positionCard(S, p, list, act = bankDo) {
     p.hold ? holdInfo(p, P.m) : null, P.note,
     danger ? h("p", { class: "bank-why" }, `保證金快不夠了：剩 ${Math.round(force * 100)}% 就會被強制平倉。`) : null,
     h("div", { class: "bank-pos-f" }, h("small", { class: p.stop || p.take ? "has-oco" : "" }, `${p.stop || p.take ? `停損 ${p.stop ? P.p(p.stop) : "—"}・停利 ${p.take ? P.p(p.take) : "—"}` : p.hold ? "不會收盤自動平倉" : `${p.market === "tw" ? "台股 13:30" : "23:30"} 前沒平，系統會替你平`}`),
-      btn("停損停利", () => editOco(S, p, price, act, P.p), "small bank-btn", { disabled: stockHalt(S, st) ? true : null }),
-      btn("平倉", () => confirmTrade(...closeAsk(Object.assign({ name: st.name }, p), P, price), () => act("stock", { op: "close", pid: p.id, ...P.close })), "small bank-btn gold", { disabled: stockHalt(S, st) ? true : null })));
+      btn("停損停利", () => editOco(S, p, price, act, P.p), "small bank-btn", { disabled: stockHalt(S, st) ? true : null, "data-id": "停損" + p.id }),
+      btn("平倉", () => confirmTrade(...closeAsk(Object.assign({ name: st.name }, p), P, price), () => act("stock", { op: "close", pid: p.id, ...P.close })), "small bank-btn gold", { disabled: stockHalt(S, st) ? true : null, "data-id": "平倉" + p.id })));
 }
 // 改停損停利（op levset：pid、stop、take；沒給的不動，空值或 0 是清掉）。價格，不是百分比
 function editOco(S, p, price, act, px = fp) {
@@ -576,7 +577,7 @@ function ordersPanel(S) {
     os.length ? h("div", { class: "bank-orders" }, os.map(o => h("div", { class: "bank-order " + (o.state || "") },
       h("span", null, h("i", { class: "bank-kind " + o.kind }, o.kindName || KIND_TEXT[o.kind] || o.kind), h("b", null, o.name ? stNm(o) : o.id)),
       h("span", { class: "bank-order-d" }, `${o.kind === "sell" ? "≥" : "≤"} ${orderPx(o, o.px, fp)} × ${fmt(o.n)} 股`, h("small", null, `${orderLock(o, lockText(o))}・現價 ${orderPx(o, o.now, fp)}・到 ${expText(o.exp)}${o.market === "in" ? " 23:30" : o.market === "tw" ? " 13:30" : ""}`)),
-      btn("取消", () => bankDo("stock", { op: "cancel", no: o.no }), "small bank-btn", { disabled: S.halt ? true : null })))) : h("p", { class: "bank-empty-dark" }, "價格到了你設的數字才會成交，掛好就可以關掉遊戲。"));
+      btn("取消", () => bankDo("stock", { op: "cancel", no: o.no }), "small bank-btn", { disabled: S.halt ? true : null, "data-id": "取消" + o.no })))) : h("p", { class: "bank-empty-dark" }, "價格到了你設的數字才會成交，掛好就可以關掉遊戲。"));
 }
 // 進股票頁：把「價格有變動」的那幾支記下來（畫「新」用），再叫伺服器說我看過了（op seen）。壹分鐘內不重複叫
 function markSeen(v, list) {
@@ -586,7 +587,7 @@ function markSeen(v, list) {
   UI.bankSeenAt = now; UI.bankFreshSnap = new Set(list.filter(x => x.fresh).map(x => x.id));
   UI.bankFresh = 0; if (ADDONS.bankFresh) ADDONS.bankFresh(); // 看過了：導覽圖銀行的「新」清掉（回大廳時重畫）
   if (v.demo || !UI.bankFreshSnap.size) return;
-  NET.call("casino", { act: "stock", op: "seen" }).then(r => { bankSay(r); if (r && r.bankHall) UI.bankHall = bankHallView(r.bankHall); }).catch(() => {});
+  NET.call("casino", { act: "stock", op: "seen" }).then(r => { bankSay(r); if (r && r.bankHall) putHall(bankHallView(r.bankHall)); }).catch(() => {});
 }
 const dust = s => hasShares(s) && !(s.value >= (isUsd(s) ? 0.01 : 1)), worthText = s => (dust(s) ? (isUsd(s) ? `不到 ${usd(0.01)}` : "不到 1") : (isUsd(s) ? usd : fmt)(s.value)); // 零碎股的零頭：市值捨去後是 0，寫「不到 1」
 const dec2 = n => (n == null ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -596,7 +597,7 @@ function holdPanel(v, S, list) {
   const hs = list.filter(hasShares), H = UI.bankHold || (UI.bankHold = { a: "total", b: "unit", c: "value" });
   const tog = (k, a, b, la, lb) => h("button", { type: "button", class: "bank-hh", onClick: () => { H[k] = H[k] === a ? b : a; rerender(); }, "aria-label": `切換：${la}、${lb}` }, h("span", null, H[k] === a ? la : lb), h("i", { "aria-hidden": "true" }, "⇄"));
   const sum = key => hs.reduce((n, x) => n + inTwd(x, key, S), 0), tv = sum("value"), tc = sum("costTotal"), tp = sum("pnl"), td = sum("dayChg");
-  const rows = hs.map(s => h("button", { type: "button", class: "bank-row holdings", role: "row", onClick: () => { UI.bankDV = "trade"; UI.bankLeft = "market"; UI.bankPV = "trade"; UI.bankFund = null; UI.bankStock = list.indexOf(s); rerender(); } },
+  const rows = hs.map(s => h("button", { type: "button", class: "bank-row holdings", role: "row", "data-id": `hold-${s.id}`, onClick: () => { UI.bankDV = "trade"; UI.bankLeft = "market"; UI.bankPV = "trade"; UI.bankFund = null; UI.bankStock = list.indexOf(s); rerender(); } },
     h("span", null, h("b", null, stNm(s)), s.market ? h("i", { class: "bank-mk" }, s.market === "tw" ? "台股" : s.market === "us" ? "美股" : "館內") : null),
     h("span", { class: "bank-tab-num" }, H.c === "value" ? worthText(s) : sharesText(s)),
     h("span", { class: "bank-tab-num" }, H.b === "unit" ? (isUsd(s) ? usd(s.avgCost) : dec2(s.avgCost)) : (isUsd(s) ? usd : fmt)(s.costTotal)),
@@ -1118,6 +1119,7 @@ function openHelp(v) {
 }
 const helpBtn = v => btn([h("span", { class: "bank-help-q", "aria-hidden": "true" }, "？"), h("span", { class: "bank-hb-t" }, "規則", h("span", { class: "bank-hb-l" }, "與小提示"))], () => openHelp(v), "small bank-btn gold bank-helpbtn");
 // ---------- 整個畫面 ----------
+const framed = (el, name) => (el ? shell(el, name) : el); // 沒畫的（null）就不標
 SCREENS.bank = root => {
   if (!UI.localPlay && !UI.bankLoading && Date.now() - (UI.bankAt || 0) > 20000) bankLoad(); // 進來先跟伺服器拿；拿到前畫示範資料（上面寫著）
   root.classList.add("onescreen-room", "bank-onescreen"); root.classList.toggle("bank-tab-flow", UI.bankTab === "flow"); root.classList.toggle("bank-page-cash", UI.bankTab === "cash"); root.classList.toggle("bank-page-home", (UI.bankTab || "home") === "home");
@@ -1140,13 +1142,15 @@ SCREENS.bank = root => {
     h("span", { class: "bank-ti", html: TAB_ICON[id] }), tabLabel(id, name), fresh(id) ? h("i", { class: "bank-dot", "aria-label": "有股票的價格變了" }) : null)]));
   const title = ["Yuga Bot 銀行", !lead && UI.bankHall && UI.bankHall.net != null ? h("small", { class: "bank-hnet" }, `淨值 ${fmt(UI.bankHall.net)}`) : null, leadTitle()]; // 手機標題下面寫淨值（12-10）
   root.append(roomHead(title, v.econ ? `存錢有利息，借錢要還，買股票看行情。今天景氣：${v.econ.idx > 0.3 ? "好 ▲" : v.econ.idx < -0.3 ? "差 ▼" : "普通"}` : "存錢有利息，借錢要還。", helpBtn(v), plannerBtn(v.advisor && v.advisor.need)),
-    leadBar(), tabs, // 店員、阿秤在銀行：頭像在房間頂上「這裡現在 N 人」那顆鈕，點開才看（11-22，ui_roomnow.js；原本兩張大卡插在這裡，手機上把財報推到螢幕外）
+    leadBar(), shell(tabs, "tabs"), // 店員、阿秤在銀行：頭像在房間頂上「這裡現在 N 人」那顆鈕，點開才看（11-22，ui_roomnow.js；原本兩張大卡插在這裡，手機上把財報推到螢幕外）
     // 示範資料要壹眼看得出來（11-15 玩家：「進到銀行好像持倉變成官方還是別人的了」——其實是連不上時的示範資料，手機版又把那行藏起來了）：
     //   上面壹條紅色橫幅（手機也顯示）＋整頁斜的「示範資料」浮水印（.bank-stage.is-demo）
-    h("div", { class: "onescreen-main" }, h("div", { class: "bank-stage" + (v.demo && !UI.bankLoading ? " is-demo" : "") }, v.demo ? h("p", { class: "bank-demo" + (UI.bankLoading ? "" : " warn"), role: UI.bankLoading ? null : "alert" }, UI.bankLoading ? "正在跟銀行拿資料……" : UI.bankErr ? `示範資料，不是你的帳戶：連不上銀行（${UI.bankErr}）。你的錢和股票都還在，等壹下再進來。` : "示範資料，不是你的帳戶：登入之後才看得到自己的錢和股票。") : null, pageSwitch(tab, v, offOf, pick, homeTab(tab) === "fx" ? fxHead(lv || v) : homeTab(tab) === "save" ? saveHead(v) : null), body), tab === "home" ? null : lead ? leadSide(sv, { panel, creditPanel }) || side(v) : side(sv)),
-    v.stocks && tab !== "home" && tab !== "cash" && tab !== "copy" && tab !== "fx" && tab !== "fxa" && !lead ? ticker(v, tab === "stock") : null); // 股票還沒開：不畫今日行情（測試 11-13：空的行情條被切）；跟單、外匯頁不畫（手機高度留給名單、下單和部位）
-  mountMood(root, "bank"); // 房間效果：吊燈、景氣的冷暖、看板的光
+    shell(h("div", { class: "onescreen-main" }, shell(h("div", { class: "bank-stage" + (v.demo && !UI.bankLoading ? " is-demo" : "") }, v.demo ? h("p", { class: "bank-demo" + (UI.bankLoading ? "" : " warn"), role: UI.bankLoading ? null : "alert" }, UI.bankLoading ? "正在跟銀行拿資料……" : UI.bankErr ? `示範資料，不是你的帳戶：連不上銀行（${UI.bankErr}）。你的錢和股票都還在，等壹下再進來。` : "示範資料，不是你的帳戶：登入之後才看得到自己的錢和股票。") : null, pageSwitch(tab, v, offOf, pick, homeTab(tab) === "fx" ? fxHead(lv || v) : homeTab(tab) === "save" ? saveHead(v) : null), body), "stage"), tab === "home" ? null : lead ? framed(leadSide(sv, { panel, creditPanel }) || side(v), "side") : framed(side(sv), "side")), "main"),
+    v.stocks && tab !== "home" && tab !== "cash" && tab !== "copy" && tab !== "fx" && tab !== "fxa" && !lead ? framed(ticker(v, tab === "stock"), "ticker") : null); // 股票還沒開：不畫今日行情（測試 11-13：空的行情條被切）；跟單、外匯頁不畫（手機高度留給名單、下單和部位）
+  shell(root, "bank").__data = bankStamp(v); // 背景更新時只換有變的（quiet_patch.js）；資料有任何不同，按鈕全部換新
+  root.__mounted = () => { mountMood(root, "bank"); // 房間效果：吊燈、景氣的冷暖、看板的光
   requestAnimationFrame(() => { const on = tabs.querySelector(".on"); if (on) tabs.scrollLeft += on.getBoundingClientRect().left - tabs.getBoundingClientRect().left - (tabs.clientWidth - on.offsetWidth) / 2; }); // 頁籤多了（手機放不下）：選中的那顆捲到中間
+  };
 };
 // 導覽圖上的「銀行」熱區要不要放：伺服器的 bankHall 接上之後，Yuga 主 session 把這個改成 true（現在是示範資料，不給玩家點進來）
 ADDONS.bankOpen = true; // 11-13 接上伺服器了（存款、借款、館債）；股票、財報寫「即將開放」

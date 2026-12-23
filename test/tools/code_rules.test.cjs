@@ -182,6 +182,12 @@ function T9() {
   const bad = R.checkFont(added, k => src[k]);
   assert.strictEqual(bad.length, 1, bad.join("｜")); assert.ok(bad[0].startsWith("web/src/css/a.css:1"));
 }
+{ // 18. 檔案最外層不能放建好的元素（12-23，放到新的地方會從舊的地方消失）
+  const src = { "web/src/a.js": "const TABS = [[\"n\", h(\"b\", null, \"字\")]];\nexport const ok = () => h(\"b\");\nconst fine = { a: x => btn(\"好\") };\nexport const I = icon(\"x\");\nfunction f() { const y = h(\"i\"); return y; }\nconst M = LIST.map(t => [t, h(\"b\", null, t)]);", "tools/b.js": "const Z = h(\"b\");" };
+  const bad = R.checkShared(Object.keys(src), k => src[k]);
+  assert.deepStrictEqual(bad.map(b => b.split("：")[0]), ["web/src/a.js:1", "web/src/a.js:4", "web/src/a.js:6"], bad.join("｜"));
+  assert.strictEqual(R.checkShared(["web/src/a.js"], k => src[k], { "web/src/a.js#TABS": "x", "web/src/a.js#I": "x", "web/src/a.js#M": "x" }).length, 0);
+}
 { // 19. 開無頭瀏覽器只用同一份（12-23）
   const src = { "tools/dev/a.cjs": "spawn(exe, [`--remote-debugging-port=${p}`])", "tools/dev/b.cjs": "const { openBrowser } = require('../check/ui_check.cjs')", "tools/check/ui_check.cjs": "--remote-debugging-port", "web/src/a.js": "remote-debugging-port" };
   assert.deepStrictEqual(R.checkBrowser(Object.keys(src), k => src[k]).map(b => b.split("：")[0]), ["tools/dev/a.cjs"]);

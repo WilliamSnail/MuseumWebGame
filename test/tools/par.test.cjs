@@ -9,5 +9,6 @@ const assert = require("assert"), fs = require("fs"), path = require("path"), { 
   let now = 0, top = 0; for (const c of fs.readFileSync(path.join(d, "log"), "utf8")) { now += c === "+" ? 1 : -1; top = Math.max(top, now); } assert(top <= 2, "同時不超過上限");
   const cli = (...a) => spawnSync(process.execPath, [path.join(__dirname, "../../tools/dev/par.cjs"), ...a], { encoding: "utf8" }), a = cli(ok[0], bad), b = cli(ok[0]);
   assert.strictEqual(a.status, 1); assert(/bad\.cjs 沒過：\r?\n我壞了/.test(a.stdout)); assert.strictEqual(b.status, 0);
+  const c = spawnSync(process.execPath, [path.join(__dirname, "../../tools/dev/par.cjs"), "ok1.cjs"], { encoding: "utf8", cwd: d }); assert.strictEqual(c.status, 0, "相對路徑照現在的資料夾找");
   console.log("par ok");
 })().catch(e => { console.error(e); process.exit(1); });
