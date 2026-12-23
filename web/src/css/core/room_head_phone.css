@@ -20,3 +20,4 @@
   .screen.scr-commission.onescreen-room { padding-top: 5px; } .screen.scr-commission.onescreen-room > .room-head { gap: 2px 5px; }
   .screen.scr-commission.onescreen-room > .room-head .rh-row .btn { min-height: 36px; } .screen.scr-commission.onescreen-room > .room-head h1 { margin: -3px 0; } .screen.scr-commission.onescreen-room > .room-head .head-tools > * { min-height: 34px; }
 }
+@media (max-width: 370px) and (orientation: portrait) { .screen.pillow-onescreen.onescreen-room > .room-head h1 { font-size: var(--type-small); } } /* 字才不會壓到牌子兩邊的花紋 */
