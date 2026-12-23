@@ -3,6 +3,7 @@
 //   管五種：下幾週的劇本（extend.weeks.<週>.script）、地圖點（world.mapPlan）、伏筆（foreshadow）、設定回收（content/story/registry.json）、要交的檔（main.deliverables，找 repo 裡有沒有那個檔名）
 "use strict";
 const fs = require("fs"), path = require("path");
+const { writeDay } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const list = v => (Array.isArray(v) ? v : []);
 const SKIP = new Set([".git", ".claude", "node_modules", "dist", "docs", "content"]);
@@ -38,6 +39,6 @@ module.exports = { dueList, format, gather };
 
 if (require.main === module) {
   const { load } = require("../../../test/load_shared.cjs"), G = load(), a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
-  const date = arg("--date") || G.taipeiDay(Date.now());
+  const date = arg("--date") || writeDay();
   console.log(format(gather(date, G, Number(arg("--days") || 7))) || "沒有到期的項目");
 }

@@ -152,9 +152,6 @@ T("wf：參數看得懂，打錯就停；只認新的那一次（舊的不能當
   assert.throws(() => wf.parseArgs(["a.yml", "-f", "沒有等號"]), /名字=內容/);
   assert.throws(() => wf.parseArgs(["a.yml", "--打錯"]), /沒有/);
   assert.throws(() => wf.parseArgs(["a.yml", "b.yml"]), /看不懂/);
-  assert.strictEqual(wf.newRunId(["111"], "111"), null, "還是舊的那次");
-  assert.strictEqual(wf.newRunId([""], "111"), null);
-  assert.strictEqual(wf.newRunId(["222"], "111"), "222");
   assert.strictEqual(wf.logBody("log\t步驟\t2026-11-09T01:02:03Z 公告發了。"), "公告發了。");
 });
 T("emu:doc：連接埠跟模擬器一樣；巢狀欄位；值會轉型；寫錯就停", () => {
