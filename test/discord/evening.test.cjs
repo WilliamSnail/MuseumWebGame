@@ -54,6 +54,14 @@ T("只有壹邊：台股沒開就只寫美股、美股沒開就只寫台股；�
   assert.ok(twOnly.includes("台股收盤") && !twOnly.includes("美股盤前") && !twOnly.includes("⏰"), twOnly);
   assert.strictEqual(G.dcEveningText(base({ day: "2026-11-28", usDay: "2026-11-28" })), "");
 });
+T("美國放假那天（12-25、1-1）：前一晚有盤後，文件看起來像開著，也不寫美股；臨時休市（每一支都沒有新價）一樣（12-24）", () => {
+  const us = day => Object.assign({}, US, { day }), tw = day => Object.assign({}, TW, { day }), at = (day, o) => G.dcEveningText(base(Object.assign({ day, usDay: day, tw: tw(day), us: us(day) }, o)));
+  assert.strictEqual(at("2026-12-25", { tw: null }), "", "台股也休市：兩邊都沒有就不發");
+  const jan = at("2027-01-18"); assert.ok(jan.includes("台股收盤") && !jan.includes("美股盤前") && G.EVENING_TALK.twOnly.some(x => jan.includes(x)), jan);
+  assert.ok(at("2026-12-28").includes("美股盤前"), "平常日照寫");
+  const all = Object.fromEntries(G.US_IDS.map(id => [id, true])), odd = at("2026-12-28", { us: Object.assign(us("2026-12-28"), { stale: all }) }); assert.ok(!odd.includes("美股盤前"), odd);
+  assert.ok(at("2026-12-28", { us: Object.assign(us("2026-12-28"), { stale: Object.assign({}, all, { greeneye: false }) }) }).includes("美股盤前"), "只要有一支在動就寫");
+});
 T("評語照兩邊的心情挑；同壹天同壹句", () => {
   const T2 = G.EVENING_TALK, talk = o => (G.dcEveningText(base(o)).split("\n").find(l => l.startsWith("💬 ")) || "").slice(3);
   assert.ok(T2.twDownUsUp.includes(talk({ tw: mk("2026-11-27", [["islandforge", 95, 100], ["pillpot", 95, 100], ["customchip", 99, 100]]) })), "台股跌、美股盤前漲");
