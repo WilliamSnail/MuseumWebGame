@@ -155,6 +155,7 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     }
     // #toast：連發好幾則提示（任務完成合併成壹則、手機最多 2 則，11-20）
     if (screen === "toast") { go("lobby", {}, { action: false }); setTimeout(() => { for (let i = 1; i <= 5; i++) note(`任務完成：做 ${i} 隻佩佩。到「每週劇情」領獎勵。`, "good"); note("書架多了壹本：〈測試〉", "good"); note("領到了：靈感 +1", "good"); }, 600); return; }
+    if (screen === "codex" && arg === "forbidden") { ["稀有", "傳說級稀有", "不可名狀"].forEach(r => { P.pepes[pepeKey({ 稀有度: r, 心情: "開心", 顏色: r === "不可名狀" ? "綠" : "虹彩", 帽子: "巫師帽", 姿勢: "站著" })] = { n: 1 }; }); go("codex", { tab: "forbidden" }, { action: false }); return; } // #codex:forbidden：禁忌・突變
     if (screen === "codex" && arg === "foil") { const p = { 稀有度: extra || "傳說級稀有", 心情: "開心", 顏色: "綠", 帽子: "巫師帽", 姿勢: "站著" }; P.pepes[pepeKey(p)] = P.pepes[pepeKey(p)] || { n: 1 }; go("codex", {}, { action: false }); showCodexCell(document.querySelector(".cx-detail"), p); return; } // #codex:foil：閃卡；#codex:foil:不可名狀 換稀有度
     if (screen === "hall" && arg === "pick") { go("hall", {}, { action: false }); setTimeout(() => $(".xh-p.none").click(), 300); return; } // #hall:pick：點空展台打開的大格子
     if (screen === "hall" && arg === "gift") { P.injured = { ...P.injured, [Object.keys(P.pepes)[1]]: "2099-01-01" }; go("hall", {}, { action: false }); setTimeout(() => { PANELS.giftTo({ id: "t", nick: "測試館友" }); $(".pg-card .strip-item:not(:has(.used))").click(); }, 300); return; } // #hall:gift：送佩佩，已經選了壹隻；有壹隻受傷的排在最後

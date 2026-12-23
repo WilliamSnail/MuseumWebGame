@@ -15,6 +15,8 @@ const assert = require("assert");
   move(b, 9999, 0); run(); assert.ok(!on(a) && !Object.keys(a.v).length, "換壹張，上壹張要暗掉"); assert.deepEqual(b.v, { "--fx": "1.000", "--fy": "0.000" }, "超出去就停在邊上");
   ls.pointerup({ pointerType: "mouse" }); assert.ok(on(b), "滑鼠放開還在上面，照樣亮"); ls.pointerup({ pointerType: "touch" }); assert.ok(!on(b), "手指放開就暗");
   move(a, 150, 150); ls["html:pointerleave"](); run(); assert.ok(!on(a), "滑鼠離開網頁");
+  const { drag } = await import("../../web/src/fx/fx_drag.js"), real = Object.getOwnPropertyDescriptor(drag, "active");
+  move(a, 150, 150); run(); Object.defineProperty(drag, "active", { configurable: true, get: () => true }); move(a, 160, 150); assert.ok(!on(a), "拖著的時候關掉"); Object.defineProperty(drag, "active", real);
   reduce = true; move(a, 150, 150); run(); assert.ok(!on(a), "減少動態：不動");
 
   const s = {}; assert.deepEqual(tiltSpot(s, 45, 0), [0.5, 0.5], "剛打開的角度當中間"); assert.equal(tiltSpot(s, 45.1, 0.1), null, "手抖不重畫");

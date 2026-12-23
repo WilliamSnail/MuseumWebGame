@@ -2,9 +2,11 @@
 //  閃卡（12-24，共用）：稀有以上的佩佩，滑鼠滑過、手指按著、傾斜手機，卡面會反光。樣式 css/core/foil.css（字首 foil）。
 //  小卡：在本來的元素上加 foilOf(稀有度) 這個 class 就好，滑到的那壹張才亮，其他的都不動。
 //  大卡：foilCard(佩佩的圖, 稀有度) 包成壹張卡，會跟著斜；手機傾斜也會動（iPhone 要先按「傾斜手機看反光」，進館的時候不問）。
+//  反光只蓋在圖和卡面，不蓋字。手移開會慢慢回正，然後就停住。
 //  整頁只聽壹次滑鼠；壹格畫面最多算壹次；沒有自己開迴圈。裝置設成減少動態：卡面照樣有顏色，只是不會動。
 // ================================================================
 import { ROLLED, rarityRank } from "../../../shared/core/logic.js";
+import { drag } from "../fx/fx_drag.js";
 import { UI, btn, h, motionOff } from "./ui_dom.js";
 
 export const isFoil = r => rarityRank(r) >= rarityRank("稀有");
@@ -23,7 +25,7 @@ function paint() {
 function point(e) {
   const el = e.target instanceof Element ? e.target.closest(".foil") : null;
   if (el !== lit) dim();
-  if (!el || still()) return;
+  if (!el || drag.active || still()) { dim(); return; } // 正在拖著交出去：先關掉
   lit = el; spot = [e.clientX, e.clientY]; if (!due) due = requestAnimationFrame(paint);
 }
 if (typeof document !== "undefined") {
@@ -59,11 +61,11 @@ function tiltOn(el) {
   addEventListener("deviceorientation", turn); UI.cleanup.push(mine);
 }
 
-// 大卡。art：佩佩的圖（已經做好的元素）。不到稀有就原樣還回去
-export function foilCard(art, pick) {
+// 大卡。art：佩佩的圖（已經做好的元素）。不到稀有就原樣還回去。many：壹頁很多張的，只有滑到的那壹張動，不跟著手機斜
+export function foilCard(art, pick, many) {
   const r = pick[ROLLED]; if (!isFoil(r)) return art;
   const card = h("div", { class: "foil foil-big", dataset: { r } }, h("div", { class: "foil-card" }, h("i", { class: "foil-back", "aria-hidden": "true" }), art, h("i", { class: "foil-light", "aria-hidden": "true" })));
-  if (still() || !matchMedia("(pointer: coarse)").matches || typeof DeviceOrientationEvent === "undefined") return card;
+  if (many || still() || !matchMedia("(pointer: coarse)").matches || typeof DeviceOrientationEvent === "undefined") return card;
   if (!needAsk()) { tiltOn(card); return card; }
   const askBtn = btn("傾斜手機看反光", () => DeviceOrientationEvent.requestPermission().then(a => { askBtn.remove(); if (a === "granted") { allowed = true; tiltOn(card); } }, () => askBtn.remove()), "small foil-ask");
   return h("div", { class: "foil-wrap" }, card, askBtn);
