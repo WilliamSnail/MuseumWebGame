@@ -3,7 +3,9 @@
 //   推不動：畫面比手機高，但從這裡往上推，什麼都沒動（畫布、touch-action、程式吃掉了）。
 //   卡在小框：動的是一塊小框，不是主要那一塊。
 //   滑成按下去：往上推完，反而按到東西或跳出視窗。
+//   蓋住：捲到最底，最後的東西還被黏著的東西擋著。
 //   黏住：上下黏著不動的東西（標題列、底下的鈕、導覽列）佔螢幕幾成。
+// 單一個地方細查用 touch_scroll.cjs（美術重審寫的，指定手指放哪裡）；這支是整個畫面撒點掃。
 // 只印、由嚴重到輕排好，不擋（標準還沒定）。量不到的：按住再拖、左右滑、真手機的慣性。
 "use strict";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -31,11 +33,15 @@ const BEFORE = (x, y) => `(() => { ${NAME} const s = window.__sw; s.boxes.forEac
 const AFTER = `(() => { ${NAME} const s = window.__sw, moved = s.boxes.filter((e, i) => Math.abs(e.scrollTop - (e === s.main ? 0 : s.tops[i])) > 4); const opened = document.querySelectorAll(".nb-layer, .fx-overlay, .mini-layer, dialog[open]").length > s.layers || location.hash !== s.hash; return { main: moved.includes(s.main), other: moved.filter(e => e !== s.main).map(name)[0] || "", tapped: s.tapped ? name(s.tapped) : "", opened }; })()`;
 const DONE = `(() => { const s = window.__sw; if (!s) return; s.boxes.forEach((e, i) => { e.scrollTop = s.tops[i]; }); removeEventListener("click", window.__swEar, true); window.__sw = null; })()`;
 
+// 捲到最底：主要那一塊裡最後那幾樣，有沒有還被黏著的東西蓋住（怎麼捲都看不到）
+const BOTTOM = `(() => { ${NAME} const s = window.__sw, m = s.main; m.scrollTop = m.scrollHeight; const cs = e => getComputedStyle(e), stuck = e => { for (let p = e; p && p !== document.body; p = p.parentElement) if (/fixed|sticky/.test(cs(p).position)) return p; return null; }, out = []; for (const e of (m === document.scrollingElement ? document.body : m).querySelectorAll("button, a[href], input, select, p, li, h2, h3")) { if (stuck(e)) continue; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= innerHeight) continue; const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), S = h && !e.contains(h) && !h.contains(e) && stuck(h); if (S && !S.contains(e)) out.push(name(e) + " ← " + name(S)); } m.scrollTop = 0; return [...new Set(out)]; })()`;
+
 // run：在頁面跑一段程式；send：瀏覽器指令。畫面不用捲的回 { need: false }
 async function swipe(run, send) {
   const s = await run(SETUP);
-  const out = { need: s.need, stuck: s.stuck, n: 0, blocked: [], small: [], tap: [] };
+  const out = { need: s.need, stuck: s.stuck, n: 0, blocked: [], small: [], tap: [], under: [] };
   if (s.need) {
+    out.under = await run(BOTTOM);
     for (let r = 0; r < ROWS; r++) for (const fx of COLS) {
       const x = Math.round(s.w * fx), y = Math.round(s.h * (.14 + .8 * r / (ROWS - 1))), at = await run(BEFORE(x, y));
       await send("Input.synthesizeScrollGesture", { x, y, yDistance: -Math.min(160, y - 4), gestureSourceType: "touch", speed: 1600, preventFling: true });
@@ -50,15 +56,15 @@ async function swipe(run, send) {
   return out;
 }
 // 由嚴重到輕：滑成按下去最重，再來推不動和卡小框的比例，最後黏住多高
-const score = x => x.tap * 1000 + (x.bad + x.stuck / 100) * 10;
+const score = x => x.tap * 1000 + x.under.length * 20 + (x.bad + x.stuck / 100) * 10;
 function rank(rows) {
-  return rows.filter(r => r.swipe && r.swipe.need).map(r => { const w = r.swipe; return { id: r.id, size: r.size, n: w.n, tap: w.tap.length, bad: w.n ? (w.blocked.length + w.small.length) / w.n : 0, blocked: w.blocked, small: w.small, taps: w.tap, stuck: w.stuck }; }).sort((a, b) => score(b) - score(a));
+  return rows.filter(r => r.swipe && r.swipe.need).map(r => { const w = r.swipe; return { id: r.id, size: r.size, n: w.n, tap: w.tap.length, bad: w.n ? (w.blocked.length + w.small.length) / w.n : 0, blocked: w.blocked, small: w.small, taps: w.tap, stuck: w.stuck, under: w.under }; }).sort((a, b) => score(b) - score(a));
 }
 function lines(rows) {
   const list = rank(rows), all = rows.filter(r => r.swipe); if (!all.length) return [];
   const top = l => [...new Set(l)].slice(0, 4).join("、");
-  const hit = list.filter(x => x.tap || x.bad >= .15 || x.stuck >= 30);
-  return [`\n手機滑不滑得動（${SIZE}，只印不擋）：量了 ${all.length} 個畫面，其中 ${list.length} 個要上下捲；下面 ${hit.length} 個要看（滑成按下去、三成五以上的地方推不動或黏住三成以上排前面）`,
-    ...hit.map(x => `   ${x.id}｜推不動 ${x.blocked.length}/${x.n}、卡小框 ${x.small.length}/${x.n}、滑成按下去 ${x.tap}、黏住 ${x.stuck}%` + (x.taps.length ? `｜按到：${top(x.taps)}` : "") + (x.blocked.length ? `｜推不動：${top(x.blocked)}` : "") + (x.small.length ? `｜小框：${top(x.small)}` : ""))];
+  const hit = list.filter(x => x.tap || x.under.length || x.bad >= .15 || x.stuck > 30);
+  return [`\n手機滑不滑得動（${SIZE}，只印不擋）：量了 ${all.length} 個畫面，其中 ${list.length} 個要上下捲；下面 ${hit.length} 個要看（滑成按下去、三成五以上的地方推不動或捲到底還被蓋住、黏住超過三成的排前面）`,
+    ...hit.map(x => `   ${x.id}｜推不動 ${x.blocked.length}/${x.n}、卡小框 ${x.small.length}/${x.n}、滑成按下去 ${x.tap}、黏住 ${x.stuck}%、捲到底被蓋住 ${x.under.length}` + (x.under.length ? `｜蓋住：${top(x.under)}` : "") + (x.taps.length ? `｜按到：${top(x.taps)}` : "") + (x.blocked.length ? `｜推不動：${top(x.blocked)}` : "") + (x.small.length ? `｜小框：${top(x.small)}` : ""))];
 }
 module.exports = { swipe, rank, lines, SIZE };
