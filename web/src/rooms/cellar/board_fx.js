@@ -6,6 +6,7 @@
 // ================================================================
 import { AmbientLight, BufferAttribute, BufferGeometry, DirectionalLight, DoubleSide, EdgesGeometry, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, Points, PointsMaterial, Quaternion, Scene, Vector3 } from "three";
 import { bdTile } from "../../../../shared/cellar/board.js";
+import { CAP_ACT } from "./board_caps.js";
 import { makeHits } from "./board_hits.js";
 import { ITEM_ART } from "./board_icons.js";
 import { canvasOf, dotTex, easeOut, freeAll, linear, loadImg, paperCanvas, seeded, standee, texOf } from "./gl_kit.js";
@@ -35,11 +36,14 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
   const ring = (p, big = 0.5) => { if (view.water) { view.water.drop(p.x, p.z, big); st.run(1.1, (x, t) => view.water.age(t), linear); } }; // 水面的漣漪
   const hits = makeHits({ st, view, plane, burst });
   const piece = id => view.pieces.get(id), body = id => piece(id) && piece(id).userData.body, posOf = id => (piece(id) ? piece(id).position.clone() : new Vector3());
-  const slide = async (id, to, sec, arc = 0.22) => { const g = piece(id); if (!g) return; const a = g.position.clone(), lead = g.userData.id.startsWith("you"); await st.run(sec, (e, t) => { g.position.lerpVectors(a, to, e); g.position.y = a.y + (to.y - a.y) * (to.y > a.y ? Math.min(1, t * 1.7) : t * t) + hop(t) * arc; if (lead) view.light(); }, easeOut); g.position.copy(to); };
+  // 帽子的特效：跟別的算在壹起，同時最多三個
+  const act = async (k, e) => { const from = piece(e.id), to = piece(e.to); if (live >= 3 || !from || !to) return; live++; try { await CAP_ACT[k]({ st, props: view.props, from, to }); } finally { live--; } };
+  const capOf = g => (g && g.userData.cap ? g.userData.cap.userData.cap : null); // 立體的帽子（board_caps.js）
+  const slide = async (id, to, sec, arc = 0.22) => { const g = piece(id); if (!g) return; const a = g.position.clone(), lead = g.userData.id.startsWith("you"), cap = capOf(g), way = Math.sign(to.x - a.x); await st.run(sec, (e, t) => { g.position.lerpVectors(a, to, e); g.position.y = a.y + (to.y - a.y) * (to.y > a.y ? Math.min(1, t * 1.7) : t * t) + hop(t) * arc; if (cap) cap.walk(t, way); if (lead) view.light(); }, easeOut); g.position.copy(to); };
   const lunge = (id, dx, dz, n = 0.34, sec = 0.2) => { const b = body(id); return b ? st.run(sec, (e, t) => { b.position.x = dx * n * hop(t); b.position.z = dz * n * hop(t); b.rotation.z = -dx * 0.18 * hop(t); }, linear) : null; };
   const flinch = (id, color = "#ff9d8c") => { const g = piece(id); if (!g) return null; const m = g.userData.pic.material, b = g.userData.body; m.emissive.set(color); return st.run(0.26, (e, t) => { b.position.x = Math.sin(t * 30) * 0.07 * (1 - t); m.emissiveIntensity = 0.36 + 0.7 * (1 - t); }, linear).then(() => { m.emissive.set("#ffffff"); }); };
   // 被打到：閃白、往反方向退壹小步、壓扁壹下，再彈回來
-  const knock = (id, from) => { const g = piece(id); if (!g) return null; const m = g.userData.pic.material, b = g.userData.body, dx = g.position.x - from.x, dz = g.position.z - from.z, l = Math.hypot(dx, dz) || 1, x0 = b.position.x; m.emissive.set("#ffffff"); return st.run(0.42, (e, t) => { const k = t < 0.3 ? t / 0.3 : 1 - (t - 0.3) / 0.7; b.position.x = x0 + dx / l * 0.3 * k; b.position.z = dz / l * 0.3 * k; b.scale.set(1 + 0.16 * k, 1 - 0.24 * k, 1); m.emissiveIntensity = t < 0.35 ? 1.5 : 0.36 + (1 - t) * 0.5; }, linear).then(() => { b.position.x = x0; b.position.z = 0; b.scale.set(1, 1, 1); m.emissiveIntensity = 0.36; }); };
+  const knock = (id, from) => { const g = piece(id); if (!g) return null; const m = g.userData.pic.material, b = g.userData.body, cap = capOf(g), dx = g.position.x - from.x, dz = g.position.z - from.z, l = Math.hypot(dx, dz) || 1, x0 = b.position.x; m.emissive.set("#ffffff"); return st.run(0.42, (e, t) => { const k = t < 0.3 ? t / 0.3 : 1 - (t - 0.3) / 0.7; b.position.x = x0 + dx / l * 0.3 * k; b.position.z = dz / l * 0.3 * k; b.scale.set(1 + 0.16 * k, 1 - 0.24 * k, 1); if (cap) cap.jolt(t); m.emissiveIntensity = t < 0.35 ? 1.5 : 0.36 + (1 - t) * 0.5; }, linear).then(() => { b.position.x = x0; b.position.z = 0; b.scale.set(1, 1, 1); m.emissiveIntensity = 0.36; }); };
   const dir = (a, b) => { const p = posOf(a), q = posOf(b), x = q.x - p.x, z = q.z - p.z, l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
   const pop = (id, text, cls) => { const g = piece(id); if (g && on.pop) on.pop(text, view.at(0, 0, g.userData.k * 0.95, g.position), cls); };
 
@@ -78,7 +82,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "cheer") { on.snd && on.snd("cheer"); later.push(lunge(e.id, 0, -1, 0.12, 0.3)); await sheet("brave", posOf(e.to)); pop(e.to, "再來壹次", "good"); }
       else if (e.t === "trick" && e.k === "lamp") await useItem({ item: "nightlight", id: e.id, x: e.x, y: e.y });
       else if (e.t === "trick" && e.k === "seeds") { on.snd && on.snd("give"); const [dx, dz] = dir(e.id, e.to); await lunge(e.id, dx, dz, 0.3, 0.26); pop(e.to, "停下來吃瓜子", "good"); await sheet("calm", posOf(e.to)); }
-      else if (e.t === "trick" && e.k === "ask") { on.snd && on.snd("flip"); pop(e.id, "真的嗎？", "gold"); await HOLD(260); pop(e.to, "……", "foe"); await sheet("see", posOf(e.to), 0.9); }
+      else if (e.t === "trick" && e.k === "ask") { on.snd && on.snd("flip"); pop(e.id, "真的嗎？", "gold"); await act("ask", e); pop(e.to, "……", "foe"); }
       else if (e.t === "trick" && e.k === "auto") { on.snd && on.snd("push"); const [dx, dz] = dir(e.id, e.to); pop(e.id, "自己動了", "gold"); later.push(lunge(e.id, dx, dz, 0.3, 0.24)); await HOLD(140); }
       else if (e.t === "trick" && { blurt: 1, bulk: 1, peak: 1 }[e.k]) pop(e.id, { blurt: "先講再說", bulk: "省了壹次", peak: "山還在" }[e.k], "gold"); // 不用停下來等
       else if (e.t === "trick" && e.k === "sorry") { pop(e.id, "對不起，我會改進", "good"); await HOLD(420); }
