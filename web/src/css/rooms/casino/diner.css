@@ -26,7 +26,7 @@
 .dn-group h3 { margin: 0 0 8px; font-size: .9375rem; letter-spacing: .2em; color: #F8E3A0; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
 .dn-g-pricey h3 { color: #FFD97A; }
 .dn-cards { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.dn-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.dn-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; align-items: start; }
 .dn-card { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-areas: "pic name price" "pic fx buy" "odds odds odds"; gap: 3px 10px; align-items: center; padding: 20px 22px 18px; border-radius: 4px; box-shadow: 0 3px 6px rgba(0, 0, 0, .5);
   background: url(/kit/wood-corner-tl.webp) top left / 40px no-repeat, url(/kit/wood-corner-tr.webp) top right / 40px no-repeat, url(/kit/wood-corner-bl.webp) bottom left / 40px no-repeat, url(/kit/wood-corner-br.webp) bottom right / 40px no-repeat,
     url(/kit/wood-edge-h.webp) 40px top / auto 20px repeat-x, url(/kit/wood-edge-h.webp) 40px bottom / auto 20px repeat-x, url(/kit/wood-edge-v.webp) left 40px / 20px auto repeat-y, url(/kit/wood-edge-v.webp) right 40px / 20px auto repeat-y, url(/kit/wood-fill.webp) 0 0 / 160px; }
