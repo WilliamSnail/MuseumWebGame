@@ -489,7 +489,8 @@
       "clues": [
         "c-lobby-pillow",
         "c-pillow-dents",
-        "c-knee-dents"
+        "c-knee-dents",
+        "c-shallow-dents"
       ]
     },
     {
@@ -547,6 +548,16 @@
       ],
       "status": "planted",
       "payoff": "2027-W09 d7"
+    },
+    {
+      "id": "relic-tangping",
+      "name": "禁書《躺平經》（信仰線第壹件：痕跡）",
+      "kind": "物",
+      "words": [
+        "躺平經"
+      ],
+      "status": "live",
+      "payoff": "不收：信仰線往後壹件壹件疊，這本禁書讀懂另有固定的那條"
     }
   ]
 }
