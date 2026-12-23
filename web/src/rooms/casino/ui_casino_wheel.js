@@ -12,6 +12,7 @@ import { casinoAct, casinoGiver, casinoRefresh, casinoState } from "./ui_casino.
 import { gpuOk } from "../../fx/gl_ok.js"; import { HOLD_MS, solid3d } from "../../fx/gl_warm.js";
 import { gameIntro, howTo, onTable } from "./ui_casino_felt.js";
 import { sbAdd, sbBar, sbInfoLoad, sbList, sbNew, sbOpt, sbPct, sbResult, sbShowResult } from "./ui_casino_sb.js";
+import { markWait } from "./casino_mark.js";
 
 const COLOR = { 紅: "#B8322A", 綠: "#2E7D4A", 黃: "#D9B21C", 黑: "#26221F", 虹彩: "#8A5AB8" };
 const MARK = { 普通: "", 稀有: "◆", 超稀有: "◆◆", 傳說: "★", 特別: "✦" };
@@ -86,7 +87,7 @@ export function wheelPane() {
   const st = state(), S = casinoState(), w = S && S.w;
   gameIntro("wheel");
   const info = sbInfoLoad(S, redraw);
-  if (!info) return h("p", { class: "nb-empty" }, "翻開轉盤……");
+  if (!info) return markWait("翻開轉盤……");
   const wh = info.failed ? null : info.wheel;
   if (!wh || !wh.on) return h("p", { class: "nb-empty" }, wh && !wh.on ? "轉盤今天休息。" : "現在讀不到轉盤的資料。");
   st.info = wh;
