@@ -5,6 +5,8 @@
 // 二、加了新工具（tools/ 底下新的程式），日誌要寫「找過工具：搜了什麼、為什麼現成的不能用」（12-23 翊文：「我為什麼沒有先用工具」）。先跑 npm run tool -- 關鍵字
 // 三、修了東西（類型是修正、伺服器）或改了樣式，日誌要寫「坑寫在：哪份筆記」，而且這個 PR 真的改到那份（12-23 翊文：「會自動寫嗎以後的流程如果找到這些問題」；那三天四十幾篇修正只有 3 篇寫回筆記）
 //   寫成檢查或測試也算。真的沒有新的坑，寫「坑寫在：沒有新的，原因」。哪種坑寫哪份：docs/規則/踩過的坑.md 開頭的表
+// 四、改了程式，這個分支要動過 docs/未來更新.md（開工時寫、做完刪；同一個分支加了又刪也算），而且不能留著寫了這個分支名字的那一行（12-24 翊文：
+//   「看一下流程為什麼有缺漏讓你沒有寫」；12-22～12-24 改程式的 203 個 PR 只有 113 個動過，提醒寫在 ship 裡，還被 --brief 濾掉）。真的不用寫，日誌寫「路線圖不用寫：原因」
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", ".."), NOTE = "docs/規則/介面開發問題筆記.md", SKIP = "點擊檢查不用跑";
@@ -34,17 +36,28 @@ function pitIssues({ changed, logs }) {
   }
   return bad;
 }
+// changed：這個 PR 改到的檔；touched：分支每一個提交碰過的檔；roadmap：現在的未來更新；branch：分支名字；subjects：分支每一個提交的標題；isContent：內容和內容產生的檔（changed_files.cjs，每日排程不用管）
+const ROAD = "docs/未來更新.md", NOROAD = /路線圖不用寫[：:]\s*\S.{4,}/;
+function roadIssues({ changed, touched, logs, roadmap = "", branch = "", subjects = [], isContent = () => false }) {
+  if (subjects.some(s => /^Revert "/.test(s))) return []; // 退掉壞掉的改動要快（決定 0024），不擋
+  if (!changed.some(f => /^(shared|web\/src|functions|tools|test|\.github)\//.test(f) && !isContent(f))) return [];
+  const left = branch && roadmap.split("\n").find(l => l.includes("分支 `" + branch + "`"));
+  if (left) return [`${ROAD} 還留著這個分支的那一行：「${left.trim().slice(0, 60)}」。做完就整行刪掉；還有後面的步驟就改寫成剩下的，把分支名字拿掉`];
+  if (touched.includes(ROAD) || logs.some(x => NOROAD.test(x.text.replace(/<!--[\s\S]*?-->/g, "")))) return [];
+  return [`改了程式，這個分支從頭到尾沒動過 ${ROAD}。那裡有這件事的那一行就更新或刪掉；有還沒做的步驟就寫進去；真的都沒有，日誌寫「路線圖不用寫：原因」。下次開工用 npm run wt -- … --road "要做什麼"，會先幫你寫好`];
+}
 function main(argv) {
   const bi = argv.indexOf("--base");
   if (bi < 0) { console.log("點擊檢查：要給 --base 分支"); return 0; }
   const { execFileSync } = require("../dev/child.cjs");
-  const diff = filter => String(execFileSync("git", ["-c", "core.quotepath=false", "diff", "--name-only", "--diff-filter=" + filter, `${argv[bi + 1]}...HEAD`], { cwd: ROOT, encoding: "utf8" })).split("\n").filter(Boolean);
+  const git = a => String(execFileSync("git", ["-c", "core.quotepath=false", ...a], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 })).split("\n").filter(Boolean), diff = filter => git(["diff", "--name-only", "--diff-filter=" + filter, `${argv[bi + 1]}...HEAD`]);
   const files = diff("A").filter(f => /^docs\/維護日誌\/\d{4}\/.+\.md$/.test(f)).map(f => ({ file: f, text: fs.readFileSync(path.join(ROOT, f), "utf8") })), logs = files.map(x => x.text);
   const T = require("../dev/find_tool.cjs"); let list = null; const alike = f => { list = list || T.rows(); const me = list.find(r => r.file === f); return me ? T.like(list, me.head, f).map(r => r.file) : []; };
-  const bad = [...proofIssues({ changed: diff("ACMR"), newLogs: logs }), ...toolIssues({ added: diff("A"), newLogs: logs, alike }), ...pitIssues({ changed: diff("ACMR"), logs: files })];
+  const bad = [...proofIssues({ changed: diff("ACMR"), newLogs: logs }), ...toolIssues({ added: diff("A"), newLogs: logs, alike }), ...pitIssues({ changed: diff("ACMR"), logs: files }),
+    ...roadIssues({ changed: diff("ACMRD"), touched: git(["log", "--name-only", "--format=", `${argv[bi + 1]}..HEAD`]), subjects: git(["log", "--no-merges", "--format=%s", `${argv[bi + 1]}..HEAD`]), logs: files, roadmap: fs.readFileSync(path.join(ROOT, ROAD), "utf8"), branch: process.env.GITHUB_HEAD_REF || git(["rev-parse", "--abbrev-ref", "HEAD"])[0], isContent: require("../release/changed_files.cjs").isContentFile })];
   bad.forEach(b => console.log("✗ " + b));
   if (!bad.length) console.log("日誌要交代的：都有寫");
   return bad.length ? 1 : 0;
 }
-module.exports = { proofIssues, toolIssues, pitIssues, PIT_DOCS, SKIP, NOTE };
+module.exports = { proofIssues, toolIssues, pitIssues, roadIssues, PIT_DOCS, SKIP, NOTE };
 if (require.main === module) process.exit(main(process.argv.slice(2)));
