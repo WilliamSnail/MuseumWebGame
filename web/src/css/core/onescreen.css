@@ -81,8 +81,6 @@
   .onescreen-room .onescreen-side { order: -1; grid-auto-flow: row; }
   .onescreen-room .onescreen-side .onescreen-more, .onescreen-room .onescreen-side .ad-bar .ad-why { display: none; }
   .onescreen-room .onescreen-side .rg-strip, .onescreen-room .onescreen-side .ad-bar { padding: 6px 8px; border-width: 12px; }
-  .onescreen-room .cm-board { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding: 22px 12px 12px; border-width: 14px; }
-  .onescreen-room .cm-board .note-card { flex: 0 0 72%; scroll-snap-align: center; }
 }
 .onescreen-room > .onescreen-main { grid-template-rows: minmax(0, 1fr); align-items: stretch; }
 .onescreen-room > .onescreen-main > .onescreen-side { align-content: start; }
@@ -136,9 +134,6 @@
 }
 @media (max-width: 760px) {
   .onescreen-room .onescreen-side .ad-bar .ad-why { display: none; }
-  .onescreen-room .cm-board { padding: 16px 10px 8px; align-items: stretch; }
-  .onescreen-room .cm-board .note-card { padding: 18px 12px 8px; overflow: hidden; }
-  .onescreen-room .cm-board .note-card .nc-intro, .onescreen-room .cm-board .note-card .nc-client { display: none; }
 }
 @media (max-width: 760px) {
   /* 老主顧和壹鍵交件排同壹行 */

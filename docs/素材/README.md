@@ -174,8 +174,8 @@
 | `ui_skin/ui2-bg-3.webp`、`ui_skin/ui2-shelf-board.webp`、`ui_skin/ui2-shelf-frame.webp` | 1024×572、385×58、319×261 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/rooms/origin.css | assets/ui2/B-*、P-*（41f45c13） |
 | `ui_skin/ui2-bg-bank.webp` | 1024×572 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/rooms/bank/bank.css | assets/ui2/B-*、P-*（41f45c13） |
 | `ui_skin/ui2-books-flat-2.webp` | 250×156 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | rooms/origin/ui_origin.js | assets/ui2/B-*、P-*（41f45c13） |
-| `ui_skin/ui2-note-1.webp` | 271×330 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/core/onescreen.css、css/rooms/hall.css、css/rooms/origin.css | assets/ui2/B-*、P-*（41f45c13） |
-| `ui_skin/ui2-note-2.webp` | 271×329 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/core/onescreen.css | assets/ui2/B-*、P-*（41f45c13） |
+| `ui_skin/ui2-note-1.webp` | 271×330 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/core/onescreen.css、css/rooms/commission.css、css/rooms/hall.css | assets/ui2/B-*、P-*（41f45c13） |
+| `ui_skin/ui2-note-2.webp` | 271×329 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/core/onescreen.css、css/rooms/commission.css | assets/ui2/B-*、P-*（41f45c13） |
 
 ### 怪物和特效
 
