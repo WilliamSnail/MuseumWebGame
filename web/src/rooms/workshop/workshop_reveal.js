@@ -32,7 +32,7 @@ SCREENS.reveal = (root, params) => {
   const pick0 = params.res ? params.res.pick : params.pick;
   if (fusionRoom) { frogBox.append(h("span", { class: "wb-q" }, "？")); plate.append(h("b", null, "剛融合好的佩佩"), h("small", null, "擲完骰才揭開")); }
   else { const d = describePepe(pick0); frogBox.innerHTML = frogHTML(pick0); plate.append(h("b", null, d.title), h("span", null, d.extra), h("small", null, "稀有度：做出來才知道")); }
-  let tray = null, show3d = null; // 要放在 reveal() 前面：自由模式不擲骰，直接揭曉
+  let tray = null, show3d = null, drag = null; // 要放在 reveal() 前面：自由模式不擲骰，直接揭曉。drag ＝ { min, max, set } 滑軌能拖到哪裡；沒有就是不能花
   const ready3d = import("./workshop_3d.js").then(m => { show3d = m.revealShow; }, () => {}); // 立體的演出先載好，按「就這樣」才不用等
   if (params.res) { ready3d.then(() => reveal(params.res)); return; }
 
@@ -45,7 +45,6 @@ SCREENS.reveal = (root, params) => {
   panel.append(trayHost, rule, spend, act);
 
   // 1～100 的尺：每壹段是壹級；還沒解鎖的寫擲到會算哪壹級；牌子指著現在的點數。可以花心情時，尺下面多壹根滑軌，牌子變成把手，往左拉
-  let drag = null; // { min, max, set }：能拖到哪裡；沒有就是不能花
   const drawRule = eff => {
     rule.classList.toggle("can", !!drag);
     const words = rarityRanges().map(r => `${r.from} 到 ${r.to}：${r.name}`).join("、");

@@ -12,6 +12,7 @@
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", ".."), OUT = path.join(ROOT, "cloud_out"), WF = "browser-check.yml", MAX = 12; // 免費帳號全部的流程加起來同時 20 台：留 8 台給別人的 PR 檢查和部署
 const KINDS = ["reach", "ui", "bank", "mid"], SAFE = /^[\p{L}\p{N}:+_,.\-]*$/u;
+const STOP_MIN = 24; // GitHub 上一份最多 28 分鐘（browser-check.yml），超過會整份被取消、什麼都不留：自己先停
 const uniq = a => [...new Set(a)];
 // 分工：重的先放，每次給手上最輕的那台。不照順序切：慢的常常排在一起（銀行十個頁籤）
 function deal(list, n, w = () => 1) {
@@ -19,9 +20,10 @@ function deal(list, n, w = () => 1) {
   list.map((x, i) => ({ x, i, w: w(x) })).sort((a, b) => b.w - a.w || a.i - b.i).forEach(o => { const t = out.reduce((m, c) => (c.sum < m.sum ? c : m)); t.sum += o.w; t.l.push(o.x); });
   return out.map(o => o.l);
 }
-// 地下的入口是立體的，雲端的機器沒有顯示卡，畫得慢；crate 還多量三種按開的樣子
+// 點擊檢查照「幾種樣子」分，不照「幾個畫面」：賭場一個畫面有十七種樣子，算成一個的時候那台每次都超過 20 分鐘被取消，等於沒量（12-24）
+// 重量＝平常畫面的幾倍時間。數字是 12-24 全部跑一次量的（平常一種大小 12 秒，牌桌 37 秒）；看跑完那行「最花時間」再調。雲端沒有顯示卡，立體的畫得慢
 const MARK = "大標誌";
-const heavy = id => (id === "crate" ? 5 : /^crate:/.test(id) ? 2 : 1);
+const HEAVY = [[/^casino:同桌/, 3.7], [/^(casino:(德州|21點|大禮包)|codex)/, 2.9], [/^casino/, 2.3], [/^crate:(board|capsgo|lentgo)/, 2.1], [/^(pass|calendar|workshop|origin:log|hall:(pick|report))/, 1.6]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
 function plan(kind, screens = "", sizes = "", max = MAX) {
   if (!KINDS.includes(kind)) throw new Error(`要寫 ${KINDS.join("、")} 其中一個`);
   for (const s of [screens, sizes]) if (!SAFE.test(s)) throw new Error(`畫面和大小只能寫名字，用逗號隔開：${s}`);
@@ -32,14 +34,18 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
     if (!l.length) throw new Error("沒有這一份：寫「一直更新」「股票平常」這種份的名字"); return l;
   }
   if (kind === "mid") return midPlan(want);
-  const all = uniq(kind === "reach" ? require("./ui_reach.cjs").SCREENS.map(s => s.id) : require("./ui_check.cjs").SCREENS.filter(s => !s.needLogin).map(s => s.id));
+  const all = kind === "ui" ? uniq(require("./ui_check.cjs").SCREENS.filter(s => !s.needLogin).map(s => s.id)) : [];
+  const R = kind === "reach" ? require("./ui_reach.cjs") : null, keys = R && uniq(R.SCREENS.filter(s => !want || want.includes(s.id) || want.includes(R.keyOf(s))).map(R.keyOf)); // 指名一個畫面＝它的每一種樣子
+  if (R && want) { const no = want.filter(x => !R.SCREENS.some(s => s.id === x || R.keyOf(s) === x)); if (no.length) throw new Error(`沒有這個畫面：${no.join("、")}`); }
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
   // 賭場等待的大標誌（淡出、按得到、收乾淨）：跟著版面檢查跑，也可以指名「大標誌」只跑這份
-  const mark = kind === "ui" && (!want || want.includes(MARK)) ? [{ name: MARK, cmd: ["tools/check/casino_wait_check.cjs", "--out", "cloud_out/mark"] }] : [], rest = (want || all).filter(x => x !== MARK);
-  return (rest.length ? deal(rest, max - mark.length, heavy) : []).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] })).concat(mark);
+  const mark = kind === "ui" && (!want || want.includes(MARK)) ? [{ name: MARK, cmd: ["tools/check/casino_wait_check.cjs", "--out", "cloud_out/mark"] }] : [], rest = R ? keys : (want || all).filter(x => x !== MARK), most = R && want ? Math.ceil(rest.length / 2) : max; // 指名的：一台至少兩種樣子，不要一種開一台
+  return (rest.length ? deal(rest, Math.min(most, max - mark.length), heavy) : []).map((l, i) => ({ name: `${i + 1}（${l.length} ${R ? "種樣子" : "個畫面"}）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--exact", "--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] })).concat(mark);
 }
-// 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤、換道具＝crate_party 那支，其他是 ui_reach_mid 的組名。
-const MID = [["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣"], ["走棋盤"], ["換道具"]], SET = "1", PORT = "5301";
+// 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤和 WALKS 裡的＝crate_party 那支，其他是 ui_reach_mid 的組名。
+// WALKS：兩個帳號真的走一遍，不量按鈕。{ 名字: [crate_party 的 --case, 照片資料夾, 其他選項] }；要加新的走法，在這裡加一行，MID 再寫名字
+const WALKS = { 換道具: ["bag", "bag"], 借佩佩: ["inv-lend", "lend"], 旅客聽話: ["talk", "talk", "--fake-npc", "1"], 斷線半分鐘: ["offline30", "off30"], 離開太久: ["gone", "gone"], 隊長補拿: ["latelead", "latelead"], 隊友補拿: ["latepay", "latepay"] };
+const MID = [["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣"], ["走棋盤"], ["換道具", "借佩佩", "旅客聽話"], ["斷線半分鐘", "離開太久"], ["隊長補拿", "隊友補拿"]], SET = "1", PORT = "5301";
 function midPlan(want) {
   const l = MID.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
   const unknown = (want || []).filter(x => !MID.flat().includes(x));
@@ -56,10 +62,10 @@ function runMid(job) {
   if (status !== 0) out.push("✗ 模擬器開不起來");
   else status = node(["tools/dev/qa/qa_user.cjs", "--set", SET, "--nick", "甲,乙", "--pepes", "8", "--chips", "50000000", "--born", "2026-01-01", "--extras"]);
   if (status === 0) {
-    const mine = job.mid.filter(g => !["走棋盤", "換道具"].includes(g));
+    const mine = job.mid.filter(g => g !== "走棋盤" && !WALKS[g]);
     if (mine.length) status = node(["tools/check/ui_reach_mid.cjs", "--set", SET, "--port", PORT, "--only", mine.join(","), "--out", path.join(OUT, "mid")]);
     if (job.mid.includes("走棋盤")) status = node(["tools/check/crate_party.cjs", "--set", SET, "--port", PORT, "--users", "甲", "--fake-npc", "2", "--case", "reach", "--limit", "700", "--out", path.join(OUT, "party")], { REACH_OUT: path.join(OUT, "party_reach") }) || status;
-    if (job.mid.includes("換道具")) status = node(["tools/check/crate_party.cjs", "--set", SET, "--port", PORT, "--users", "甲,乙", "--case", "bag", "--sizes", "360x640,1366x650", "--out", path.join(OUT, "bag")]) || status;
+    for (const g of job.mid.filter(x => WALKS[x])) { const [name, dir, ...more] = WALKS[g]; status = node(["tools/check/crate_party.cjs", "--set", SET, "--port", PORT, "--users", "甲,乙", "--case", name, "--sizes", "360x640,1366x650", "--out", path.join(OUT, dir), ...more]) || status; }
   }
   fs.writeFileSync(path.join(OUT, `${job.name.replace(/[^\p{L}\p{N}]+/gu, "_")}.txt`), `# ${job.name}｜結束碼 ${status}｜${sec()} 秒\n${out.join("\n")}`);
   spawnSync(process.execPath, ["tools/dev/emu/local_game.cjs", "--set", SET, "--stop"], { cwd: ROOT, stdio: "inherit" });
@@ -76,7 +82,7 @@ async function run(job) {
     try { await B.send("Page.navigate", { url: `${srv.url}/?warm=1#lobby` }); for (let i = 0; i < 120 && !ok; i++) { await new Promise(r => setTimeout(r, 500)); ok = await B.evaluate("!!document.querySelector('#room .screen')").catch(() => false); } } finally { B.close(); }
     if (!ok) throw new Error("網頁一分鐘還開不起來");
     console.log(`網頁開熱了（${sec()} 秒）`);
-    const r = spawnSync(process.execPath, [...job.cmd, "--url", srv.url], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27 }), text = (r.stdout || "") + (r.stderr || "");
+    const r = spawnSync(process.execPath, [...job.cmd, "--url", srv.url], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: STOP_MIN * 60000 }), late = r.error && r.error.code === "ETIMEDOUT", text = (r.stdout || "") + (r.stderr || "") + (late ? `\n✗ ${STOP_MIN} 分鐘還沒量完，先停，留下量到的。這一份：${job.cmd[2]}。分得太重：改 cloud_check.cjs 的 heavy` : "");
     console.log(text); fs.writeFileSync(path.join(OUT, `${job.name.replace(/[^\p{L}\p{N}]+/gu, "_")}.txt`), `# ${job.name}｜結束碼 ${r.status}｜${sec()} 秒\n${text}`);
     return r.status;
   } finally { srv.proc.kill(); }
@@ -86,13 +92,14 @@ function sum(kind, dir, want) {
   if (kind === "mid") kind = "reach"; // 要登入、多人的：量出來的格式一樣，判法一樣
   const files = fs.readdirSync(dir, { recursive: true }).map(f => path.join(dir, String(f))), txt = files.filter(f => f.endsWith(".txt")).map(f => fs.readFileSync(f, "utf8")), out = [];
   const bad = txt.filter(t => !/｜結束碼 0｜/.test(t.split("\n")[0]));
-  if (txt.length !== want) out.push(`✗ 分成 ${want} 份，只回來 ${txt.length} 份（同壹個分支又送了同壹種檢查，前壹個會被取消；或是跑超過 20 分鐘）。這次的結果不完整，不能算數`);
+  if (txt.length !== want) out.push(`✗ 分成 ${want} 份，只回來 ${txt.length} 份（同壹個分支又送了同壹種檢查，前壹個會被取消；或是跑超過 28 分鐘）。這次的結果不完整，不能算數`);
   const rows = kind === "reach" ? files.filter(f => f.endsWith(".json")).flatMap(f => JSON.parse(fs.readFileSync(f, "utf8"))) : [];
   const broken = rows.length ? rows.filter(r => r.error || r.hscroll > 1).concat(require("./ui_reach.cjs").judgeRows(rows).fresh) : []; // 舊問題（ui_reach_known.json）不算
   for (const t of kind === "reach" ? bad : txt) { const L = t.split("\n"); out.push(L[0], ...L.slice(1).filter(l => /^(✗|⚠|跳過|  +\S|\d+ |全部|都過|沒有發現|Error)/.test(l))); }
-  const noRows = txt.length > 0 && txt.every(t => t.startsWith("# 換道具｜")); if (noRows) txt.forEach(t => out.push(...t.split("\n").filter(l => /秒/.test(l) && l.startsWith("✓")))); // 換道具是走流程，不量按鈕
+  const noRows = txt.length > 0 && txt.every(t => t.split("｜")[0].replace(/^# /, "").split("、").every(g => WALKS[g])); if (noRows) txt.forEach(t => out.push(...t.split("\n").filter(l => /秒/.test(l) && l.startsWith("✓")))); // 走流程的不量按鈕
   if (kind === "reach" && !rows.length && !noRows) out.push("✗ 一次都沒有量到");
-  return { ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows };
+  const less = want - txt.length + txt.filter(t => t.includes("分鐘還沒量完")).length;
+  return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows };
 }
 function local(argv) {
   const kind = argv[0], val = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] || "" : ""; }, { spawnSync } = require("../dev/child.cjs"), git = a => { const r = spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }); if (r.status) throw new Error((r.stderr || "").trim()); return r.stdout.trim(); };
@@ -119,7 +126,7 @@ async function main() {
   if (a === "run") return run(JSON.parse(E.JOB));
   if (a === "sum") {
     const r = sum(E.KIND, OUT, +E.N), log = console.log, L = [...r.lines]; console.log = (...x) => L.push(...x.join(" ").split("\n")); if (r.rows.length) require("./ui_reach.cjs").print(r.rows); console.log = log;
-    L.push(r.ok ? "✓ 都過了" : "✗ 有沒過的"); L.forEach(l => console.log("│" + l)); if (E.GITHUB_STEP_SUMMARY) fs.appendFileSync(E.GITHUB_STEP_SUMMARY, "```\n" + L.join("\n") + "\n```\n"); return r.ok ? 0 : 1;
+    L.push(r.ok ? "✓ 都過了" : r.less > 0 ? `✗ 這次不完整：有 ${r.less} 份沒量完，上面那些不能當成「都沒問題」` : "✗ 有沒過的"); L.forEach(l => console.log("│" + l)); if (E.GITHUB_STEP_SUMMARY) fs.appendFileSync(E.GITHUB_STEP_SUMMARY, "```\n" + L.join("\n") + "\n```\n"); return r.ok ? 0 : 1;
   }
   return local([a, ...rest]);
 }

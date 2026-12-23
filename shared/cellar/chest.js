@@ -6,11 +6,13 @@
 //  規則：
 //    寶箱每層的常設場景都有一個，位置照日期。裡面是什麼照「日期＋場景＋誰」骰（一起下去照隊長）：朋友講了沒用，關掉重進也不會變
 //    好的：牠安靜下來才帶得走，一天只算一次靈感（pay.js）。壞的：扣理智（不會扣到熄燈），還沒開打的話會驚動牠。怪的：先看懂牠（省一次「看懂」）（board.js）
+//      好的另外有壹樣道具：開的人拿，當場能用、不佔帶的位置；沒用掉的，牠安靜了帶得回去，壹天壹樣（board.js 的 players[].found、pay.js 的 payFound）
 //      所以要選：先開，可能站得很遠就被發現；先不開，牠安靜了這場就結束
 //    休息回的理智不超過那場扣掉的：不能靠下去刷理智（界線）
 // ================================================================
 import { NUM } from "../core/config.js";
 import { hashStr, isFree, mulberry32 } from "../core/logic_base.js";
+import { pocketPick } from "./items.js";
 
 export const CHEST_TEXT = {
   good: {
@@ -26,10 +28,10 @@ export const CHEST_TEXT = {
     low: ["箱子裡的東西先看見你們了。", "裡面是你們的名字，壹個壹個寫在帳上，最後壹欄是空的。"],
   },
 };
-// 這場的箱子裡是什麼：{ chest: good｜odd｜bad, text, dim 理智低的時候看到的, san 壞的扣多少 }。seed ＝ 日期＋場景＋誰（scene.js 的 scOpen）
+// 這場的箱子裡是什麼：{ chest: good｜odd｜bad, text, dim 理智低的時候看到的, san 壞的扣多少, item 好的裡面有哪壹樣道具 }。seed ＝ 日期＋場景＋誰（scene.js 的 scOpen）
 export function chestOf(seed) {
   const M = NUM.cellarMap, r = mulberry32(hashStr(`chest:${seed}`)), x = r(), kind = x < M.chestOdds[0] ? "good" : x < M.chestOdds[0] + M.chestOdds[1] ? "odd" : "bad", T = CHEST_TEXT[kind], one = l => l[Math.floor(r() * l.length)];
-  return { chest: kind, text: one(T.ok), dim: one(T.low), san: kind === "bad" ? 1 + Math.floor(r() * +M.chestSan.split("D")[1]) : 0 };
+  return { chest: kind, text: one(T.ok), dim: one(T.low), item: kind === "good" ? pocketPick(hashStr(`chestitem:${seed}`)) : null, san: kind === "bad" ? 1 + Math.floor(r() * +M.chestSan.split("D")[1]) : 0 };
 }
 // cells ＝ 走得到的空格 [{ x, y }]（scene.js 算好）
 export function chestPut(sc, day, cells) {

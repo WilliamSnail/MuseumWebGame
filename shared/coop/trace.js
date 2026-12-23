@@ -5,8 +5,9 @@
 //    別人走到這間看得到，可以按讚；被讚的人下次進地下收藏庫拿一點靈感（一天有上限）。
 //  - 最後的影子：館友在哪一間理智歸零，那裡留一個影子，點了看他最後選了什麼。
 //  - 幽影：最近有館友走過這一層，房間裡偶爾看到他的佩佩半透明地走過去。
+//  - 借一隻（決定 0224）：幽影就是「借得到的」。自己一個人下去，可以借館友最近帶下去走過的那隻；他看得到誰帶牠走過哪裡。
 // ================================================================
-import { fromKey, todayStr } from "../core/logic_base.js";
+import { fromKey, taipeiDay, todayStr } from "../core/logic_base.js";
 import { CELLAR } from "../cellar/text.js";
 
 export const TRACE = {
@@ -17,6 +18,9 @@ export const TRACE = {
   shadowKeep: 5,      // 一間房留幾個影子
   wispDays: 7,        // 幾天內走過的才看得到幽影
   wispChance: 0.35,   // 走進一間房，幾成機率看到幽影
+  lentDays: 30,       // 主人幾天內看得到「誰借過你的」
+  lendEach: 2,        // 借得到的：每位館友最多列幾隻（最近走過的）
+  lendMax: 12,        // 全部最多列幾隻
 };
 export const SIGN_TEMPLATES = [
   { id: "ahead", text: "前面有{x}", words: ["東西", "好東西", "很大的東西", "出口", "幻覺", "寶物", "牠"] },
@@ -81,10 +85,22 @@ export function shadowsToDrop(all) {
   return Object.entries(all || {}).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(TRACE.shadowKeep).map(([id]) => id);
 }
 // 幽影：這一層最近有誰走過（不算自己）。all ＝ { uid: { nick, key, at } }
-export function recentWisps(all, meId, now) {
-  const limit = TRACE.wispDays * 86400000;
+export function recentWisps(all, meId, now, days = TRACE.wispDays) {
+  const limit = days * 86400000;
   return Object.entries(all || {}).filter(([id, w]) => id !== meId && w && typeof w.at === "number" && now - w.at <= limit && fromKey(w.key)).map(([id, w]) => Object.assign({ id }, w));
 }
+// 借得到的那幾隻：館友這幾天帶下去走過的。floors ＝ traces/floors 整份 { 層: { wisps: { uid: { nick, key, at } } } }；同一位的同一隻只留最近那次。先列每位館友最新的一隻，再列第二隻：不然最常玩的那位會佔滿前面
+export function lendList(floors, meId, now) {
+  const by = {}, n = {};
+  Object.entries(floors || {}).forEach(([f, x]) => recentWisps(x && x.wisps, meId, now).forEach(w => { const k = w.id + " " + w.key; if (!by[k] || w.at > by[k].at) by[k] = { id: w.id, nick: w.nick, key: w.key, floor: +f, at: w.at }; }));
+  return Object.values(by).sort((a, b) => b.at - a.at).map(w => [n[w.id] = (n[w.id] || 0) + 1, w]).filter(([i]) => i <= TRACE.lendEach).sort((a, b) => a[0] - b[0] || b[1].at - a[1].at).map(([, w]) => w).slice(0, TRACE.lendMax);
+}
+export const lendWhen = (at, now) => { const d = Math.round((Date.parse(taipeiDay(now)) - Date.parse(taipeiDay(at))) / 86400000); return d < 1 ? "今天" : d === 1 ? "昨天" : `${d} 天前`; };
+// 他真的帶過這一隻（伺服器記「誰借了」以前先查；不看畫面列幾隻）。每人每層只留最後一隻：借走的那幾分鐘裡他剛好帶別隻走過同一層，就少記一次，不補
+export const lendOk = (floors, uid, key, now) => typeof uid === "string" && Object.values(floors || {}).some(x => recentWisps(x && x.wisps, "", now).some(w => w.id === uid && w.key === key));
+// 誰借過我的：all ＝ traces/lent/{我} { 借的人: { nick, key, floor, how, at } }，每人只留最後一次，新的在前面
+export const lentNews = (all, now) => recentWisps(all, "", now, TRACE.lentDays).sort((a, b) => b.at - a.at);
+export const LENT_HOW = ["push", "find", "talk"]; // 怎麼走過的：推的、還東西、說話
 export const okWispKey = key => typeof key === "string" && key.length <= 120 && !!fromKey(key);
 
 // 展廳牆上的探險報告：rep 掛著的那一張（沒有是 null）、rest 可以換上去的其他幾張

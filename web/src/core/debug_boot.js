@@ -2,7 +2,8 @@
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { homeDemo } from "../rooms/bank/bank_home_demo.js";
 import { STORY_CHAPTERS } from "../../../shared/core/content.js";
-import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, addDays, partOf, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
+import { CELLAR_FOES } from "../../../shared/core/config.js";
+import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, addDays, partOf, pepeKey, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
 import { assignJob } from "../../../shared/core/legacy.js";
 import { hallSize } from "../../../shared/core/systems.js";
 import { storyState } from "../../../shared/story/state.js";
@@ -88,9 +89,17 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     // #lobbypaper（細光＋圖鈕）、:on 疊圖打開、:fall 掉紙；只在本機看，圖在 web/public/lobby/_draft00.png（git 不收）
     if (screen === "lobbypaper") { UI.paperPreview = arg === "fall" ? "fall" : true; UI.paperOpen = arg === "on"; go("lobby", {}, { action: false }); return; }
     // #crate（地下重造的木箱）、:board 直接進 B1 那壹場、:pick 選隊員
+    if (screen === "crate" && arg === "been") { CELLAR_FOES.forEach((f, i) => { P.cellar.how = Object.assign(P.cellar.how || {}, { [f.id]: i % 3 === 2 ? { push: todayStr(), find: todayStr(), talk: todayStr() } : i % 3 ? { talk: todayStr() } : { push: todayStr(), talk: todayStr() } }); }); go("crate", {}, { action: false }); for (let i = 0; i < 80 && !document.querySelector(".crate-been"); i++) { await new Promise(r => setTimeout(r, 200)); const l = [...document.querySelectorAll(".crate-place")].pop(); if (l) l.click(); } return; } // 每種牠都過過幾種過法：入口那排印章（選到「隨便走走」）
     // #crate:caps 選隊員，隊裡戴九頂鴨舌帽的前三頂（:caps3、:caps6 從第幾頂開始）；:capsgo、:capsgo3 直接進場
     const capAt = screen === "crate" && /^caps(go)?(\d?)$/.exec(arg || "");
     if (capAt) { const team = capItems().slice(+capAt[2] || 0).slice(0, 3).map(c => finishMake(P, { 稀有度: "稀有", 心情: "開心", 顏色: "橘", 帽子: c.opt, 姿勢: "站著" }, { natural: 60 }).key); localStorage.setItem("pm4_crate_team", JSON.stringify(team)); }
+    // #crate:lend 找人那張單子有館友的佩佩可以借；:lent 已經借了壹隻站在位子上；:lentgo 帶著牠進場（決定 0224）
+    if (screen === "crate" && /^len(d|t|tgo)$/.test(arg || "")) {
+      const mk = o => pepeKey(Object.assign({ 稀有度: "稀有", 心情: "傷心", 顏色: "藍", 帽子: "皇冠", 姿勢: "站著" }, o)), at = nowMs(), w = (nick, key, d) => ({ nick, key, at: at - d * 86400000 });
+      const ks = [mk({ 帽子: "巫師帽" }), mk({ 稀有度: "傳說級稀有", 心情: "生氣", 顏色: "黑", 姿勢: "倒立" }), mk({ 心情: "開心", 帽子: "礦工帽", 姿勢: "比讚" }), mk({ 心情: "微醺", 顏色: "粉" })];
+      UI.crateLend = { 1: { wisps: { a: w("小花", ks[0], 0), b: w("八個字的館友名", ks[1], 1) } }, 2: { wisps: { a: w("小花", ks[2], 2), b: w("八個字的館友名", ks[3], 3) } } };
+      UI.crateLoan = arg !== "lend"; UI.crateShow = { lend: "ask", lentgo: "board" }[arg] || ""; go("crate", {}, { action: false }); return;
+    }
     if (screen === "crate") { UI.crateShow = capAt ? (capAt[1] ? "board" : "pick") : arg || ""; go("crate", {}, { action: false }); return; }
     if (screen === "fusion" && arg === "pick") { UI.fusion = null; go("fusion", {}, { action: false }); setTimeout(() => $(".altar-pick").click(), 300); return; } // #fusion:pick：挑爸爸
     if (screen === "fusion2") { const it = collectionItems("pepe"); UI.fusion = [{ key: it[0].key }, { key: it[1].key }]; go("fusion", {}, { action: false }); return; }
