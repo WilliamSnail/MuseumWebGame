@@ -191,16 +191,15 @@ body.reduce-motion .l2-todo.on::after, body.reduce-motion .l2-room.is-goal::befo
 .new-lobby-on #st-jobs .st-label::before { background-image: url(/lobby/st-jobs.webp); }
 .new-lobby-on #st-own .st-label::before { background-image: url(/lobby/st-poss.webp); }
 .new-lobby-on #st-stamps .st-label .ic { display: none; } /* 原本的小獎章換成上面那張 */
-.new-lobby-on #status .chip-myth::before, .new-lobby-on #status .qk-chip::before, .new-lobby-on #st-follow::before { content: ""; flex: none; display: inline-block; width: 20px; height: 20px; margin-right: 4px; vertical-align: -5px; background: center/contain no-repeat; }
-.new-lobby-on #status .chip-myth { display: inline-flex; align-items: center; }
-.new-lobby-on #status .chip-myth::before { background-image: url(/lobby/st-myth.webp); }
+.new-lobby-on #status .qk-chip::before, .new-lobby-on #st-follow::before { content: ""; flex: none; display: inline-block; width: 20px; height: 20px; margin-right: 4px; vertical-align: -5px; background: center/contain no-repeat; }
+.new-lobby-on #status .st-myth .st-label::before { background-image: url(/lobby/st-myth.webp); }
 .new-lobby-on #status .qk-chip::before { background-image: url(/lobby/st-quirk.webp); }
 .new-lobby-on #status .qk-chip > .ic { display: none; }
 .new-lobby-on #st-follow::before { background-image: url(/lobby/st-track.webp); }
 .new-lobby-on #st-follow > .ic { display: none; }
 @media (max-height: 500px) and (orientation: landscape) {
   .new-lobby-on #status .st-label::before { width: 16px; height: 16px; margin-right: 2px; vertical-align: -3px; }
-  .new-lobby-on #status .chip-myth::before, .new-lobby-on #status .qk-chip::before, .new-lobby-on #st-follow::before { width: 15px; height: 15px; }
+  .new-lobby-on #status .qk-chip::before, .new-lobby-on #st-follow::before { width: 15px; height: 15px; }
 }
 
 /* ---------- 手機直拿（翊文 11-11）：換成直式的底圖（port.webp，572×1024）；右欄、橫幅排成壹欄 ---------- */
@@ -251,7 +250,7 @@ body.reduce-motion .l2-todo.on::after, body.reduce-motion .l2-room.is-goal::befo
     overflow-y: auto; border-radius: 12px 12px 0 0; border: 1px solid var(--gold-lo, #8C6A2E); border-bottom: 0; box-shadow: 0 -12px 30px rgba(0,0,0,.5); z-index: 40; }
   /* 狀態列收起來：只留心情、理智、靈感、籌碼，平均排開；其他的點了展開才看得到 */
   .new-lobby-on #status:not(.open) :is(#st-day, #st-stamps, #st-jobs, #st-follow, .st-mode) { display: none; }
-  .new-lobby-on #status:not(.open) #st-mood ~ #st-poss { display: none; }
+  .new-lobby-on #status:not(.open) .st-row:has(#st-mood) #st-poss { display: none; }
   .new-lobby-on #status:not(.open) .st-item { flex: 1 1 0; min-width: 0; align-items: center; }
   .new-lobby-on #status:not(.open) .st-item .st-label { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   /* 大廳直拿：先活動預告、再今天要做的事、再導覽圖，館友證和手上有的放最後 */
