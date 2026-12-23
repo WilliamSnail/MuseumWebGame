@@ -19,7 +19,7 @@ import { ST_FRAC, STOCK_IDS, casStockBuy, casStockBuyAmt, casStockFix, casStockH
 import { casFxaQueue, casFxaSweep, casFxaTakeNotes } from "../stock/fxa.js";
 import { casFxaUsd, fxaChips } from "../stock/fxa_us.js";
 import { casFxaFix, casFxaRates, casFxaWorth, fxaDef } from "../stock/fxa_wallet.js";
-import { casLevClose, casLevClosePart, casLevEquity, casLevFix, casLevNightPerMargin, casLevGapWhy, casLevLevel, casLevMarket, casLevMaxLev, casLevOpen, casLevPayOwed, casLevSweep, casLevTakeNotes } from "../stock/lev.js";
+import { casLevClose, casLevClosePart, casLevEquity, casLevFix, casLevKeptMove, casLevNightPerMargin, casLevGapWhy, casLevLevel, casLevMarket, casLevMaxLev, casLevOpen, casLevPayOwed, casLevSweep, casLevTakeNotes } from "../stock/lev.js";
 
 const cyC = () => NUM.casino.copy;
 const cyBox = x => !!x && typeof x === "object" && !Array.isArray(x);
@@ -514,7 +514,7 @@ export function casCopySettle(fw, uid, lw, house, day, nick) {
   const red = cyRedeemPay(fw, F, lw, house); // 部分贖回：這週的抽成先結完才付
   lines.push(...red.lines); if (red.fee > 0) got.push(casFill(CAS_COPY.redeemFeeGot, { nick: String(nick || "館友"), fee: casNum(red.fee) }));
   let back = 0;
-  if (F.end && cyEmpty(F) && F.owe <= 0) { back = F.chips; fw.chips += back; delete C.f[uid]; lines.push(casFill(CAS_COPY.done, { nick: F.nick, n: casNum(back) })); }
+  if (F.end && cyEmpty(F) && F.owe <= 0) { back = F.chips; fw.chips += back; casLevKeptMove(F, fw, `c:${uid}:${day}`); delete C.f[uid]; lines.push(casFill(CAS_COPY.done, { nick: F.nick, n: casNum(back) })); }
   lines.forEach(t => cyTell(fw, t)); if (lw) got.forEach(t => cyTell(lw, t));
   return { ok: true, fee: paid + red.fee, owe: F.owe, back, redeemed: red.got, lines, got };
 }
