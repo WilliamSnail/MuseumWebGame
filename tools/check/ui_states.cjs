@@ -1,5 +1,5 @@
 // 「玩到一半」的畫面清單（給 ui_reach 量按鈕）：要加新狀態，就在 STATES 加一行 { id（網址 # 後面）, q（網址參數）, as（名字）, js（畫好以後先跑的那一段） }。
-// 不用登入、不用模擬器：靠假伺服器（web/src/core/mock_net.js；?mock&play=1 是 mock/play_mock.js 的 21 點、轉盤、大禮包、餐車，?mock&holdem=… 是德州）。
+// 不用登入、不用模擬器：靠假伺服器（web/src/core/mock_net.js；?mock&play=1 是 mock/play_mock.js 的 21 點、轉盤、差壹畫、大禮包、餐車，?mock&holdem=… 是德州）。
 // js 裡要按的東西一律用下面的 tap／byText／until：等不到就 throw，不可以默默量到別的畫面。最後用 until 寫一句「真的到了這個狀態」的條件。
 // 會浮在別的東西上面、按掉就好的卡片（邀請卡）：加上 data-only，只量那張卡片裡面。不要自己先捲頁面（連不能捲的框都會被捲走，量到假的）。
 const J = JSON.stringify;
@@ -32,7 +32,8 @@ const STATES = [
   { id: "casino", q: PLAY, as: "casino:21點+輪到我", js: run(...DEAL, MINE) },
   { id: "casino", q: PLAY, as: "casino:21點+結算", js: run(...DEAL, MINE, `await byText("button", /^停牌/);`, ok(`has(".cas-result")`, "21 點結果")) },
   { id: "casino", q: PLAY, as: "casino:轉盤+下注中", js: run(...WHEEL) },
-  { id: "casino", q: PLAY, as: "casino:轉盤+轉完", js: run(...WHEEL, `await byText(".sb-go button", /^轉/, "轉的鈕");`, `await Z(9000);`, ok(`has(".sb-res")`, "轉盤結果")) },
+  { id: "casino", q: PLAY, as: "casino:轉盤+轉完", js: run(...WHEEL, `await byText(".sb-go button", /^轉/, "轉的鈕");`, `await Z(9000);`, ok(`has(".sb-res")`, "轉盤結果"), ok(`has(".wh-colors .sb-opt:enabled")`, "轉完還能再押")) },
+  { id: "casino:差壹畫", q: PLAY, as: "casino:差壹畫+數完", js: run(`await tap(".mc-main .sb-opt", "押法");`, ok(`has(".sb-opt.on")`, "押下去了"), `await byText(".sb-go button", /^數/, "數的鈕");`, ok(`has(".sb-res")`, "差壹畫結果"), ok(`has(".mc-main .sb-opt:enabled")`, "數完還能再押")) },
   { id: "casino:餐車", q: PLAY, as: "casino:餐車+按了買", js: run(`await byText("button", /^買/);`, ok(`has(".cas-chips", /999/)`, "扣了錢")) },
   { id: "casino:大禮包", q: PLAY, as: "casino:大禮包+開完", js: run(`await byText("button", /^開壹包/);`, ok(`has(".cas-packs li")`, "剛剛開到的")) },
   // ---------- 銀行：確認窗、掛單、申購 ----------
