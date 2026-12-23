@@ -61,10 +61,11 @@ T("網頁收到 peek 的 npcc 之後，展廳的故事線照全館進度解鎖�
   G.npcWebSet({ comm: 99, hall: 99, cl: { "c-math": 99 } }); assert.strictEqual(G.npcArcIndex(n, day, G.npcWebCounters()), open);
   G.npcWebSet(null); assert.strictEqual(G.npcWebCounters(), null);
 });
-T("GDP：投資 I 加股票淨流入已知世界（玩家和館方）；門票從已知世界付也算淨出口", G => {
+T("GDP：投資 I 加股票淨流入（玩家和館方）；門票從已知世界付也算淨出口", G => {
   const K = G.NUM.casino.gdp, z = G.casGdpOf({ act: {}, wflow: {} });
   const g = G.casGdpOf({ act: {}, wflow: { stockBuy: 1000000, stockSell: -400000, houseInvestBuy: 200000 }, bank: 0 });
-  assert.strictEqual(g.I - z.I, Math.floor((600000 + 200000) * K.investPct / 100));
+  const other = Math.floor(200000 * K.investPct / 100); // 股票另外算（近七天淨買、有上限），細的在 test/casino/casino_gdp.test.cjs
+  assert.strictEqual(g.I - z.I, other + Math.min(Math.floor(600000 / 7 * K.stockPct / 100), Math.floor((z.total + other) * K.stockCapPct / 100)));
   assert.strictEqual(G.casGdpOf({ act: {}, wflow: { stockBuy: 100, stockSell: -900 } }).I, z.I, "淨流出不算");
   assert.strictEqual(G.casGdpOf({ act: {}, wflow: { ticket: -300, ticketBudget: -200, ticketMuseum: -500 } }).NX - z.NX, 1000);
 });
