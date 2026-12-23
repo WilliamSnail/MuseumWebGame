@@ -182,3 +182,6 @@ body[data-screen="crate"] { overflow: hidden; }
 /* 右下角有「說」的時候（多人），說明的紙往左讓，✕ 才按得到 */
 .crate-stage:has(> .crate-talk:not([hidden])) > .crate-say { right: 92px; }
 @media (max-width: 899px) { .crate-stage:has(> .crate-talk .crate-sayb) > .crate-say { visibility: hidden; } } /* 手機：挑短句的時候字條先收起來，不然最下面兩顆蓋在字和 ✕ 上；挑完就回來 */
+/* 走完在燈下休息：結果卡和按鈕中間壹條，不跟著卡片捲（12-23：放卡片裡，手機要捲到底才看得到） */
+.crate-rest { flex: none; margin-top: 8px; padding: 8px 12px; border-radius: 3px; background: linear-gradient(#ffd98a59, #ffd98a59), var(--parch); color: var(--dark-ink); text-align: center; box-shadow: 0 3px 10px #0008; } .crate-rest > p { margin: 0 0 4px; font: var(--type-body)/1.4 var(--crate-serif); } .crate-rest > p:last-child { margin: 0; } .crate-rest i { display: inline-block; width: 26px; height: 26px; margin-right: 6px; vertical-align: middle; background: url(/cellar_fight/map-node.webp) 75% 0 / 500% 100% no-repeat; }
+.crate-rest > div { display: flex; gap: 8px; } .crate-rest button { flex: 1; min-height: 46px; padding: 0 4px; border: solid transparent; border-width: 7px 9px; border-image: var(--stone); background: #ab9a80 padding-box; color: var(--dark-ink) !important; font-weight: 700 !important; line-height: 1.2; } .crate-rest .crate-rest-done { font-weight: 700; }

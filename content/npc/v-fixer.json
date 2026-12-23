@@ -107,7 +107,13 @@
     }
   },
   "cellar": {
-    "role": "carry"
+    "role": "carry",
+    "lines": {
+      "rest": [
+        "你聽，這裡的滴答停了。",
+        "坐著，等呼吸對上拍子。"
+      ]
+    }
   },
   "bond": {
     "title": {
