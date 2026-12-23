@@ -10,6 +10,7 @@
 //   inv-casino／inv-cellar／inv-noflag  收到邀請時在賭場／舊地下／沒開開關
 //   talk     帶一位旅客（--fake-npc 1）：短句別人看得到、旅客回一句；旅客累了那排寫分級；理智低的人說的話，別人看到的不一樣
 //   inv-late 邀的人自己先下去了，被邀的才按接受
+//   inv-day  選好地方、兩個人都準備好，過了換日那個地方今天沒開：說清楚、留在準備的樣子，不會不出聲換成別的場景（12-24）
 //   inv-lend 甲帶佩佩走過一層 → 乙借得到、帶下去、走完就還、今天不能再借 → 甲看得到誰借了（決定 0224；記在伺服器）
 //   結算（要先在工作副本把 NUM.casino.sea.chance 改 1 才撈得到；不要提交；模擬器 --set 3）
 //   grab 兩人同時走上同壹樣東西／shove 兩人的佩佩同時推同壹隻（直接改模擬器裡的站位，一定走得到）
@@ -153,6 +154,15 @@ CASES["inv-late"] = async (c, H) => {
   c.line(!(await H.see(A)).busy && !!(await A.run("!!document.querySelector('.crate-scene')")), "先下去的人那場沒有被拆掉");
 };
 
+CASES["inv-day"] = async (c, H) => {
+  const [A, B] = c.L; if (!(await invite(c, H))) return; await accept(B); c.line(await A.until("Object.keys((__crate.people.party||{members:{}}).members).length>=2", 20000), "乙進隊了"); await B.run("document.querySelector('.crate-go').click()"); await sleep(3000);
+  const pid = await A.run("__crate.people.pid"), set = String(arg("--set", 3));
+  await db(`parties/${pid}/scene`, "PUT", "day-gone"); // 換日以後，昨天那個地方伺服器認不得
+  const { asUser } = require("../dev/emu/emu_lib.cjs"), me = await asUser(set, A.u), you = await asUser(set, B.u);
+  for (const [b, u] of [[A, me], [B, you]]) { await db(`parties/${pid}/members/${u.uid}/pick`, "PUT", [await b.run("__crate.team[0]")]); await db(`parties/${pid}/members/${u.uid}/ready`, "PUT", true); } // 帶的佩佩、準備好了：這裡只看換日那句，直接寫
+  const r = await me.call("boardStep", { pid, act: "start" }).catch(e => ({ error: e.message })); console.log("　　伺服器回", J(r).slice(0, 160)); await sleep(1500);
+  c.line(/日子換了/.test(J(r)), "說得出日子換了"); c.line((await db(`parties/${pid}/phase`, "GET")) === "lobby", "隊伍回到準備的樣子"); c.line(!(await A.run("!!document.querySelector('.crate-scene')")), "沒有被帶去別的場景"); await c.shot(A, "d0換日");
+};
 CASES["talk"] = async (c, H) => {
   const [A, B] = c.L, X = c.G.BD_TEXT, pid = await A.run("__crate.people.pid"), at = require("../dev/emu/emu_lib.cjs").ports(+(process.argv[process.argv.indexOf("--set") + 1] || 3)).rtdb;
   const run = async f => { const u = `http://127.0.0.1:${at}/boardRun/${pid}.json?ns=demo-pepe4`, o = { headers: { Authorization: "Bearer owner" } }, v = await (await fetch(u, o)).json(), r = JSON.parse(v.j); if (f) { f(r); r.n++; await fetch(u, Object.assign({ method: "PUT", body: J({ r: r.n, j: J(r) }) }, o)); } return r; };
