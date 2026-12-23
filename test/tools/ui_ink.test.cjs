@@ -30,6 +30,7 @@ assert.strictEqual(run([0, 0, 0], [255, 255, 255], () => false).seen, 0, "整行
 { const r = run([120, 90, 40], [130, 100, 50]); assert.strictEqual(r.seen, 1, "太淡不是被蓋住"); assert.ok(r.con < 1.3, "對比很低要量得出來"); }
 { const bg = [255, 255, 255], B = pic(() => bg), A = pic((x, y) => (glyph(x, y) ? [0, 0, 0] : bg)), A2 = pic((x, y) => [(x * 40) % 255, (y * 40) % 255, 9]); assert.strictEqual(judge(line([0, 0, 0]), A, B, A2).seen, null, "一直在動的地方不下結論"); }
 { const B = pic(() => [255, 255, 255]), A = pic((x, y) => (glyph(x, y) ? [128, 128, 128] : [255, 255, 255])), r = judge(line([0, 0, 0], 0.5), A, B, A); assert.ok(r.con < 4.1 && r.con > 3.8, "半透明的黑字照混出來的灰算"); }
+{ const bg = [250, 240, 210], B = pic(() => bg), A = pic((x, y) => (glyph(x, y) ? [40, 20, 10] : bg)); assert.ok(judge(line([245, 235, 200]), A, B, A).con > 10, "樣式說很淡、圖上明明很清楚：信圖"); }
 assert.ok(Math.abs(ratio(lum(119, 119, 119), lum(255, 255, 255)) - 4.48) < 0.01, "WCAG 的公式");
 assert.strictEqual(need({ fs: 24 }), 3); assert.strictEqual(need({ fs: 19, bold: true }), 3); assert.strictEqual(need({ fs: 19 }), 4.5);
 

@@ -39,20 +39,21 @@ const DIFF = 6; // 顏色差這麼多才算不一樣（0～255）
 function judge(t, A, B, A2, k = 1) {
   const x0 = Math.max(0, Math.round(t.x * k)), x1 = Math.min(A.w, Math.round((t.x + t.w) * k)), y0 = Math.max(0, Math.round(t.y * k)), y1 = Math.min(A.h, Math.round((t.y + t.h) * k));
   if (x1 - x0 < 4 || y1 - y0 < 4) return { seen: null, con: null };
-  const cells = Math.max(1, Math.round((x1 - x0) / Math.max(6, t.fs * k))), cw = (x1 - x0) / cells, ink = new Array(cells).fill(0), shaky = new Array(cells).fill(0), cons = [];
+  const cells = Math.max(1, Math.round((x1 - x0) / Math.max(6, t.fs * k))), cw = (x1 - x0) / cells, ink = new Array(cells).fill(0), shaky = new Array(cells).fill(0), cons = [], real = [];
   const far = (P, Q, i) => { for (let j = 0; j < 3; j++) if (Math.abs(P.d[i + (P.n > 2 ? j : 0)] - Q.d[i + (Q.n > 2 ? j : 0)]) >= DIFF) return true; return false; };
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const i = (y * A.w + x) * A.n, c = Math.min(cells - 1, Math.floor((x - x0) / cw));
     if (far(A, A2, i)) { shaky[c]++; continue; }
     if (!far(A, B, i)) continue;
     ink[c]++;
-    const g = j => B.d[i + (B.n > 2 ? j : 0)], a = t.c[3];
+    const g = j => B.d[i + (B.n > 2 ? j : 0)], f = j => A.d[i + (A.n > 2 ? j : 0)], a = t.c[3];
+    real.push(ratio(lum(f(0), f(1), f(2)), lum(g(0), g(1), g(2)))); // 圖上真的看到的：筆畫邊緣會糊，只會比實際低
     cons.push(ratio(lum(...[0, 1, 2].map(j => t.c[j] * a + g(j) * (1 - a))), lum(g(0), g(1), g(2))));
   }
   const size = cw * (y1 - y0), ok = ink.map((n, i) => (shaky[i] > size * 0.2 ? null : n >= 3)), sure = ok.filter(v => v !== null);
-  cons.sort((a, b) => a - b);
+  cons.sort((a, b) => a - b); real.sort((a, b) => a - b);
   const gone = ok.findIndex(v => v === false);
-  return { seen: sure.length < cells * 0.5 ? null : sure.filter(Boolean).length / sure.length, con: cons.length >= 8 ? cons[cons.length >> 1] : null, at: gone < 0 ? null : [t.x + (gone + 0.5) * (t.w / cells), t.y + t.h / 2] };
+  return { seen: sure.length < cells * 0.5 ? null : sure.filter(Boolean).length / sure.length, con: cons.length >= 8 ? Math.max(cons[cons.length >> 1], real[Math.floor(real.length * 0.9)]) : null, at: gone < 0 ? null : [t.x + (gone + 0.5) * (t.w / cells), t.y + t.h / 2] };
 }
 // 兩行字疊在一起：只比字真的佔的高度（行高比字高，上下行的框本來就會碰到）
 function clashes(list) {
@@ -73,7 +74,7 @@ const chunks = s => [...s.matchAll(/[^\s]+(?:[ \t\r\n]+[^\s]+)*/g)].map(m => [m.
 const TEXTS = `(() => {
   const chunks = ${chunks};
   const vw = innerWidth, vh = innerHeight, cs = e => getComputedStyle(e), ids = window.__inkIds || (window.__inkIds = new Map([[document, 0]])), out = [];
-  const top = [...document.querySelectorAll("[aria-modal=true], dialog[open], .nb-layer, .mini-layer, .crate-veil, .crate-asks, .crate-rl")].filter(e => cs(e).display !== "none" && cs(e).visibility !== "hidden" && e.getBoundingClientRect().width > vw * .5).pop();
+  const top = [...document.querySelectorAll("[aria-modal=true], dialog[open], .nb-layer, .mini-layer, .crate-veil, .crate-asks, .crate-rl, [data-only]")].filter(e => cs(e).display !== "none" && cs(e).visibility !== "hidden" && (e.dataset.only || e.getBoundingClientRect().width > vw * .5)).pop();
   const w = document.createTreeWalker(top || document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) {
     const s = n.nodeValue.replace(/\\s+/g, " ").trim(), e = n.parentElement; if (!s || !e || /^[\\p{P}\\p{S}\\s]+$/u.test(s) || /^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE|TEXTAREA)$/.test(e.tagName)) continue;
