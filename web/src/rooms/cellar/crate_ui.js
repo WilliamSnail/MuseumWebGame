@@ -9,7 +9,7 @@
 import { CELLAR } from "../../../../shared/cellar/text.js";
 import { crewBoost, crewCover, crewUnit } from "../../../../shared/cellar/crew.js";
 import { traitSum } from "../../../../shared/core/logic_base.js";
-import { scBases, scCanGo, scGates, scPlaces, scRoomScene, scSee, SCENE_ART, scWeekThing, scWithThing } from "../../../../shared/cellar/scene.js";
+import { scBases, scCanGo, scGates, scGuard, scPlaces, scRoomScene, scSee, SCENE_ART, scWeekThing, scWithThing } from "../../../../shared/cellar/scene.js";
 import { SCENE_DAY, SCENE_FLOORS, SCENE_TRY } from "../../../../shared/cellar/scene_try.js";
 import { SCENE_MAPS } from "../../../../shared/cellar/scene_maps.js";
 import { SCENE_POOL } from "../../../../shared/cellar/scene_pool.js";
@@ -69,7 +69,9 @@ export async function mountCrate(root, o = {}) {
   const trialsOf = f => trialRooms().filter(r => r.floor === f.n).map(r => [r, trialState(P, r.id)]).filter(([r, st]) => st.state === "open" || (people.ready() && people.party.scene === "room:" + r.id)).map(([r, st]) => trialPlace(r, st)); // 隊長選了試煉：自己這週練過的也看得到要去哪
   const roomsOf = f => (o.trial ? [] : (W && !people.ready() ? roomsLeft(P, W).filter(r => r.floor === f.n).sort((a, b) => (b.day === W.dayNo) - (a.day === W.dayNo) || !!b.anomaly - !!a.anomaly || (a.day || 0) - (b.day || 0)).map(r => ({ id: "room:" + r.id, room: r.id, title: r.title, when: r.day === W.dayNo ? "today" : "week", say: r.anomaly && W.anomaly ? W.anomaly.text.join("") : r.hint || "" })) : []).concat(trialsOf(f)));
   const trialScene = id => { const r = trialRooms().find(x => "room:" + x.id === id); return r ? scRoomScene(r, "", true) : null; };
-  const places = f => scPlaces({ today: day && day.floor === f.n ? [day] : [], rooms: roomsOf(f), gate: scCanGo(f.n, best, "gate") ? gates[f.n] : null, base: bases[f.n] || null }), canGo = (f, p) => o.trial || !!p.room || scCanGo(f.n, best, p.when);
+  const led = sc => !!sc && people.ready() && people.party.scene === sc.id;
+  const places = f => scPlaces({ today: day && day.floor === f.n ? [day] : [], rooms: roomsOf(f), gate: scCanGo(f.n, best, "gate") || led(gates[f.n]) ? gates[f.n] : null, base: bases[f.n] || null }), canGo = (f, p) => o.trial || !!p.room || scCanGo(f.n, best, p.when === "gate" && people.ready() ? "base" : p.when), // 壹起下去：隊長選了守門，沒走過的也看得到；太深的照別的場景鎖住
+    kindOf = (f, p) => (p.when === "base" && scGuard(sceneOf(p.id)) && scCanGo(f.n, best, "gate") ? "gate" : p.when); // 這週隨便走走的就是守門：那格直接寫守門，走過的樓層每週都看得到壹格
   let going = base, inRoom = null; if (!o.trial && P.cellar && P.cellar.run && P.cellar.run.extra) leaveCellar(P); // inRoom：正在走的是劇情的房間或試煉。上次走到卡片就關掉的：還沒選，當沒來過
    if (o.at && o.at.floor >= 1) { sel = o.at.floor - 1; place = Math.max(0, places(floors[sel]).findIndex(p => p.id === o.at.scene)); } else if (day) sel = Math.max(0, floors.findIndex(x => x.n === day.floor)); // 燈停在任務說的那層；沒有就停在今天有新東西的那層
   let team = readTeam().filter(k => all().some(it => it.key === k)); if (!team.length) team = autoTeam(all());
@@ -105,7 +107,7 @@ export async function mountCrate(root, o = {}) {
       const word = lock ? `要先走過 B${f.n - 1}` : none ? "這層還在整理" : !team.length ? "先選佩佩" : `提燈去「${ps[place].title}」`, L = can ? people.label(word) : null, slots = people.quota();
       const go = h("button", { type: "button", class: "crate-go" + (!can || (L && L.off) ? " lock" : L && L.plain ? " plain" : ""), "aria-disabled": (L && L.off) || people.busy ? "true" : null, onClick: () => { if (!L) { enter(ps[place]); return; } people.go(ps[place].id); if (L.off || busy) { snd("error"); return; } people.press(team, bag); } }, L ? L.text : word);
       card.replaceChildren(h("h1", null, h("b", { class: "crate-plate" }, `B${f.n}`), lock ? "？？？" : f.name, h("span", { class: "crate-wits" }, h("i", { "aria-hidden": "true" }), "理智 ", h("b", null, String(P.sanity || 0)))), h("p", { class: "crate-say-floor" }, lock ? "燈還照不到這裡。" : (ps[place] && ps[place].say) || f.say),
-        ps.length > 1 ? h("div", { class: "crate-places", role: "radiogroup", "aria-label": "去哪裡" }, ps.map((p, i) => h("button", { type: "button", role: "radio", "aria-checked": String(i === place), class: `crate-place k-${p.when}` + (i === place ? " on" : ""), onClick: () => { if (people.ready() && !people.lead()) { snd("error"); return; } place = i; pickId = p.id; snd("click"); people.go(p.id); drawCard(); } }, h("small", null, h("i", { "aria-hidden": "true" }), WHEN[p.when], !p.room && wantIn(sceneOf(p.id)).length ? h("em", null, "任務") : null), h("b", null, p.title)))) : null,
+        ps.length > 1 ? h("div", { class: "crate-places", role: "radiogroup", "aria-label": "去哪裡" }, ps.map((p, i) => h("button", { type: "button", role: "radio", "aria-checked": String(i === place), class: `crate-place k-${kindOf(f, p)}` + (i === place ? " on" : ""), onClick: () => { if (people.ready() && !people.lead()) { snd("error"); return; } place = i; pickId = p.id; snd("click"); people.go(p.id); drawCard(); } }, h("small", null, h("i", { "aria-hidden": "true" }), WHEN[kindOf(f, p)], !p.room && wantIn(sceneOf(p.id)).length ? h("em", null, "任務") : null), h("b", null, p.title)))) : null,
         wide0 ? null : lockOn(), people.row(host, team[0]),
         // 隊員的抽屜（翊文 12-22：「我們原本不是有一個抽屜造型的嗎」）：整個抽屜都能按，拉開就是選隊員那頁；格子裡是這次帶的佩佩和道具，空格看得出還能放
         h("button", { type: "button", class: "crate-crew", "aria-label": "選佩佩、挑道具" + (bag.length ? "。帶的道具：" + bag.map(id => BD_TEXT.items[id][0]).join("、") : ""), onClick: () => { if (!busy) swap(); } }, h("span", { class: "crate-pull" }, h("i", { "aria-hidden": "true" }, "▲"), "選佩佩"),

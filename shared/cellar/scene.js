@@ -166,7 +166,7 @@ export function scBases(monday, week, pool, fallback, day = null) {
 }
 // 守門每週都找得到（翊文 12-23）：這層這週的常設場景（bases）沒有守門，就另外開一場。走過這層的人才看得到（scCanGo 的 "gate"）
 //   從有守門的常設場景裡照週輪；一天一種擺法，跟常設的一樣。沒有寶箱，也不放這週那樣東西
-const scGuard = sc => (sc.put || []).some(p => p.foe && !p.extra && (CELLAR_FOES.find(f => f.id === p.foe) || {}).boss);
+export const scGuard = sc => (sc.put || []).some(p => p.foe && !p.extra && (CELLAR_FOES.find(f => f.id === p.foe) || {}).boss);
 export function scGates(monday, bases, pool, fallback, day) {
   const n = Math.floor(Date.parse(monday + "T00:00:00Z") / 604800000), out = {};
   for (const f of Object.keys(bases || {})) { if (scGuard(bases[f])) continue; const l = Object.values(fallback || {}).concat(Object.values(pool || {})).filter(x => x.floor === +f && scGuard(x) && !(x.since > monday)); if (l.length) out[f] = scDaily(l[n % l.length], day); }
