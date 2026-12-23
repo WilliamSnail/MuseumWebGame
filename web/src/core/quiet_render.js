@@ -43,6 +43,7 @@ export function pressWatch(target, now = () => performance.now()) {
 }
 // 併成壹次：wait 毫秒內叫好幾次，只跑最後壹次（setT 給測試換）
 export function quietQueue(run, wait, setT = setTimeout) {
+  if (!(wait > 0)) throw new Error("quietQueue 要寫等幾毫秒"); // 漏寫會變成來壹份畫壹次，看不出來（12-23）
   let t = null;
   return () => { if (t) return; t = setT(() => { t = null; run(); }, wait); };
 }

@@ -782,7 +782,7 @@ export function render() { mount(build()); updateStatus(true); applyBodyState();
 export function rerender() { const y = window.scrollY; render(); window.scrollTo(0, y); }
 // 背景資料回來的重畫（不是玩家按的，12-10）：不放進場動畫、捲到哪裡留在哪裡、150 毫秒內只畫壹次、打字中等離開輸入框。說明在 quiet_render.js、quiet_patch.js
 const pressing = typeof document === "undefined" ? () => false : pressWatch(document);
-export const refreshQuiet = quietQueue(() => refreshNow());
+export const refreshQuiet = quietQueue(() => refreshNow(), 150);
 export function refreshNow() {
   const room = $("#room"), a = document.activeElement;
   if (!room) return null;

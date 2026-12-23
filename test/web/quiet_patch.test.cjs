@@ -35,6 +35,9 @@ const assert = require("assert");
     focus(btn(o, "頁籤")); patch(o, mk(["甲 5"], 4)); assert(o.contains(global.document.activeElement) && on() === "頁籤", "直接放在外框底下的也還得回去"); global.document = doc; }
   // 外框自己的樣子變了：照名字配，捲動位置不會跑到別塊
   { const mk = (cls, x, d) => seal(shell(el("section", {}, x ? el("div", {}, "通知") : [], shell(el("div", { class: cls }, "清單"), "list"), el("div", { class: "card" }, "卡")), "p"), d), o = mk("a", true, 1); o.childNodes[1].scrollTop = 240; patch(o, mk("b", false, 2)); assert.deepStrictEqual(o.childNodes.map(n => n.scrollTop), [240, 0]); }
+  // 先讀完捲動位置才動手換：壹邊拆壹邊讀，瀏覽器每拆壹層就重新排版，銀行壹次更新要 90 毫秒（12-23）
+  { const o = page(base); let wrote = false, late = 0, reads = 0; for (const n of [o, ...o.all()]) { let y = n.scrollTop; Object.defineProperty(n, "scrollTop", { configurable: true, get() { reads++; if (wrote) late++; return y; }, set(v) { y = v; } }); const rm = n.remove; n.remove = function () { wrote = true; return rm.call(this); }; }
+    patch(o, page({ ...base, hidden: { cash: 1 } })); assert(wrote && reads > 0, "有讀也有換"); assert.strictEqual(late, 0, "開始換了以後不能再讀舊畫面的位置"); }
   // 亂數做壹千組樹，連續換：內容要跟新的壹模壹樣
   { let s = 7; const R = n => (s = (s * 48271) % 2147483647) % n, tree = dep => shell(el("div", { class: "c" + R(2) }, Array.from({ length: R(5) }, () => (dep && R(3) === 0 ? tree(dep - 1) : R(4) === 0 ? "字" + R(3) : el("p", {}, "塊" + R(4))))), "n" + R(3)), show = n => (n.nodeType === 3 ? n.nodeValue : `<${n.attributes.map(a => a.value)}>` + n.childNodes.map(show).join("") + "</>");
     for (let k = 0; k < 1000; k++) { const top = () => seal(shell(el("main", {}, tree(2), tree(2), "尾"), "top"), R(3)); const o = top(); for (let j = 0; j < 4; j++) { const seed = s, want = show(top()); s = seed; patch(o, top()); assert.strictEqual(show(o), want, `第 ${k} 組第 ${j} 次`); } } }

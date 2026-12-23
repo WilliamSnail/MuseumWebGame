@@ -38,8 +38,9 @@ function carry(old, neu) {
 }
 export function patch(old, neu) {
   if (!old.__shell || old.__shell !== neu.__shell || old.__sig == null || old.__sig !== neu.__sig) return null;
-  const same = old.__data === neu.__data, r = { same, kept: 0, swapped: 0 }, after = [];
-  const go = (a, b) => {
+  // 分兩段：先把整棵樹看完（要換哪些、捲到哪裡），再壹次換掉。壹邊拆壹邊讀位置，瀏覽器每拆壹層就要重新排版（12-23 量到 90 毫秒，其中 56 花在這裡）
+  const same = old.__data === neu.__data, r = { same, kept: 0, swapped: 0 }, after = [], jobs = [];
+  const look = (a, b) => {
     // 別的程式事後放進來的東西（沒有 __sig）不碰
     const A = [...a.childNodes].filter(n => n.__sig != null), B = [...b.childNodes], F = [], gone = new Set(A), hit = (x, y) => x.__shell === y.__shell && x.__sig === y.__sig;
     let p = 0;
@@ -52,13 +53,17 @@ export function patch(old, neu) {
     // 換掉的和補上的配成對，捲動位置和焦點才還得回去：外框照名字配，其他的照順序配
     const left = [...gone], fresh = F.filter(f => !f[0]).map(f => f[1]), plain = left.filter(x => !x.__shell);
     fresh.forEach(y => { const x = y.__shell ? left.find(k => k.__shell === y.__shell) : plain.shift(); if (x) after.push(carry(x, y)); });
+    jobs.push([a, b, A, F, left]);
+    F.forEach(([x, y]) => { if (x && x.__shell) look(x, y); });
+  };
+  const swap = ([a, b, A, F, left]) => {
     let ref = A.length ? A[A.length - 1].nextSibling : null;
     left.forEach(x => { if (x === ref) ref = x.nextSibling; x.remove(); });
     for (let i = F.length - 1; i >= 0; i--) { const [x, y] = F[i]; if (x) { r.kept++; ref = x; } else { r.swapped++; a.insertBefore(y, ref); ref = y; } }
     a.__data = b.__data;
-    F.forEach(([x, y]) => { if (x && x.__shell) go(x, y); });
   };
-  go(old, neu);
+  look(old, neu);
+  jobs.forEach(swap);
   after.forEach(f => f());
   return r;
 }

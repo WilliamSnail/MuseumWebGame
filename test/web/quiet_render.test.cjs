@@ -38,6 +38,7 @@ const assert = require("assert");
   for (const f of ["ui_today.js", "ui_story.js", "ui_board.js"]) assert.ok(/keepScroll\(m\.surface/.test(fs.readFileSync(path.join(__dirname, "../../web/src/panels", f), "utf8")), f + " 重畫要留住捲動位置");
   // 併成壹次
   let runs = 0, pend = null;
+  assert.throws(() => quietQueue(() => {}), /等幾毫秒/, "漏寫時間要當場壞掉");
   const q = quietQueue(() => { runs++; }, 150, (f) => { pend = f; return 1; });
   q(); q(); q();
   assert.equal(runs, 0, "還沒到時間不跑");
