@@ -5,7 +5,7 @@
 //    forbidden ＝禁忌選項（不算在基本組合裡，佩佩神話夠了才會自己打開）；
 //    mutant ＝突變選項（只能靠融合室配種突變出來）；gift ＝委託人送的選項；
 //    key ＝要在地下收藏庫拿到鑰匙才會打開（deco ＝裝飾類別，拿到鑰匙組合才會變多）；
-//    limited ＝限定（"signin"：只有每週全簽到拿得到，決定 0030；"shop"：只有兌換所賣，決定 0032；"show"：主題展辦到金、"week"：每週特展到金，決定 0035；"foe"：地下守門第壹次打贏；"deed"：做到壹件事就送，決定 0223）。限定的不算進基本組合、圖鑑、「全部解鎖」，另外算。
+//    limited ＝限定（"signin"：只有每週全簽到拿得到，決定 0030；"shop"：只有兌換所賣，決定 0032；"show"：主題展辦到金、"week"：每週特展到金，決定 0035；"foe"：地下守門第壹次打贏；"deed"：買賣股票或在地下拿到的，決定 0223、0226）。限定的不算進基本組合、圖鑑、「全部解鎖」，另外算。
 //  ・新加的選項如果畫法裡沒有對應，圖上會用預設的樣子，文字照樣出現。
 //  ・下面的文字是 Claude 的草稿；標「第 1 代」的文字不要改。
 // ================================================================
@@ -82,7 +82,7 @@ export const PEPE_PARTS = [
     { name: "紙箱頂", limited: "foe" },
     { name: "白布頭罩", limited: "foe" },
     { name: "等門的小帽", limited: "foe" },
-    // 九頂鴨舌帽（12-23，Yuga 設計；名字、說明、樣子都是 Yuga 給的，決定 0223）：做到壹件事就送，怎麼拿寫在 shared/social/caps.js。畫法在 web/src/core/art_caps.js；只在地下有用（CREW_HAT），LIMITED_FX 不寫
+    // 九頂鴨舌帽（12-23，Yuga 設計；名字、說明、樣子都是 Yuga 給的，決定 0223）：買賣股票或在地下拿到的，怎麼拿寫在 shared/social/caps.js。畫法在 web/src/core/art_caps.js；只在地下有用（CREW_HAT），LIMITED_FX 不寫
     { name: "不只是帽", limited: "deed" },
     { name: "快去睡覺帽", limited: "deed" },
     { name: "深刻反省帽", limited: "deed" },
@@ -294,8 +294,8 @@ export const NUM = {
   idleBook: 15,             // 讀過《佩佩起源考》後，在圖書館什麼都不做幾秒，續集會出現（11-08 翊文說等了沒反應：20 → 15，並且等的時候書會越來越亮）
   cellarRest: "1D3",        // 隊伍裡有躺平、毛帽：每一層第一次走時各回這麼多理智
   cellarFx: { wizard: 2, tentacle: 5, gent: 10, handstand: 1, stack: { like: 2, wizard: 2, tentacle: 1 }, floorBump: { 4: 2, 5: 2 } }, // 地下探索：巫師帽全隊強度 +、觸手帽全隊強度 +（要付理智）、紳士帽的技能檢定 +、倒立自己強度 +。手作坊的「地下效果」顯示（systems.js cellarPartFx）也讀這裡。stack：比讚、巫師帽、觸手帽帶幾隻最多算幾份（決定 0109，翊文 11-16：比讚、巫師帽最多 2 份，觸手帽 1 份）；floorBump：疊加之後 B4、B5 強度檢定目標各 +2（已經寫進 systems_text.js 的目標，這裡只是記錄）
-  // 九頂鴨舌帽怎麼拿（決定 0223，shared/social/caps.js）：talk 地下用說話過了幾種不同的牠；early 早上簽到幾天（earlyFrom 點到 earlyTo 點，不含）；art 看過幾幅不同的畫；meal 餐車吃過幾種；date 關不掉帽從哪天起自己出現。三支股票要放幾天寫在 LIMITED_ITEMS 的 days
-  caps: { talk: 3, early: 3, earlyFrom: 6, earlyTo: 12, art: 15, artAgain: 9, meal: 5, date: "2026-12-26" },
+  // 九頂鴨舌帽怎麼拿（決定 0223、0226，shared/social/caps.js）：talk 地下用說話過了幾種不同的牠，talkAgain 再拿一份要幾種；rest 在燈下休息幾次；sea 從海底撈到籌碼幾次。三支股票要放幾天寫在 LIMITED_ITEMS 的 days
+  caps: { talk: 3, talkAgain: 2, rest: 3, sea: 3 },
   limitedFx: { teamCap: 6, homeSeen: "avatar" }, // 限定帽子的探索加成：全隊強度加起來最多 +teamCap（決定 0085）；館內效果看館友證頭像那隻佩佩戴的帽子
   linesFrom: 4,             // 解鎖幾個選項之後，老主顧（委託人關係線）才開始出現
   lineReward: 8,            // 老主顧的委託給多少靈感
@@ -868,13 +868,13 @@ export const LIMITED_ITEMS = [
   { id: "foe-f3g", kind: "deco", slot: "frame", from: "foe", foe: "f3g" },
   { id: "foe-f4g", kind: "deco", slot: "stand", from: "foe", foe: "f4g" },
   { id: "foe-f5g", kind: "part", cat: "帽子", opt: "等門的小帽", from: "foe", foe: "f5g" },
-  // 九頂鴨舌帽（決定 0223）：做到壹件事就送。deed 是 shared/social/caps.js 認的那件事；數字在 NUM.caps
+  // 九頂鴨舌帽（決定 0223、0226）：買賣股票或在地下拿到的，壹次壹份材料。deed 是 shared/social/caps.js 認的那件事；數字在 NUM.caps
   { id: "cap-more", kind: "part", cat: "帽子", opt: "不只是帽", from: "deed", deed: "talk" },
-  { id: "cap-sleep", kind: "part", cat: "帽子", opt: "快去睡覺帽", from: "deed", deed: "early" },
-  { id: "cap-sorry", kind: "part", cat: "帽子", opt: "深刻反省帽", from: "deed", deed: "fail" },
-  { id: "cap-really", kind: "part", cat: "帽子", opt: "這是真的嗎帽", from: "deed", deed: "art" },
-  { id: "cap-fish", kind: "part", cat: "帽子", opt: "大肥魚帽", from: "deed", deed: "meal" },
-  { id: "cap-off", kind: "part", cat: "帽子", opt: "關不掉帽", from: "deed", deed: "date" },
+  { id: "cap-sleep", kind: "part", cat: "帽子", opt: "快去睡覺帽", from: "deed", deed: "rest" },
+  { id: "cap-sorry", kind: "part", cat: "帽子", opt: "深刻反省帽", from: "deed", deed: "loss" },
+  { id: "cap-really", kind: "part", cat: "帽子", opt: "這是真的嗎帽", from: "deed", deed: "odd" },
+  { id: "cap-fish", kind: "part", cat: "帽子", opt: "大肥魚帽", from: "deed", deed: "sea" },
+  { id: "cap-off", kind: "part", cat: "帽子", opt: "關不掉帽", from: "deed", deed: "bad" },
   { id: "cap-deal", kind: "part", cat: "帽子", opt: "買越多省越多帽", from: "deed", deed: "stock", stock: "greeneye", days: 0 },
   { id: "cap-next", kind: "part", cat: "帽子", opt: "明年壹定帽", from: "deed", deed: "late", stock: "flashcar", days: 6 },
   { id: "cap-peak", kind: "part", cat: "帽子", opt: "神山帽", from: "deed", deed: "hold", stock: "islandforge", days: 3 },

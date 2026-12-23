@@ -84,7 +84,7 @@ export function openPass(o = {}) {
   const loadCas = v => {
     if (cas || casBusy || v.free || !UI.net || !NET.loggedIn) return;
     casBusy = true;
-    NET.call("casino", { act: "pass" }).then(r => { cas = r && r.ok ? r : { failed: true }; }).catch(() => { cas = { failed: true }; }).then(() => { casBusy = false; if (cas && cas.ok && cas.meals) capsTick({ meals: cas.meals.kinds, ate: cas.meals.total }); if (m.layer.isConnected) draw(); });
+    NET.call("casino", { act: "pass" }).then(r => { cas = r && r.ok ? r : { failed: true }; }).catch(() => { cas = { failed: true }; }).then(() => { casBusy = false; if (m.layer.isConnected) draw(); });
   };
   // 全館投票：自己寫在帳上的名字、投了什麼、館史（只有自己的館友證有；資料是 ui_vote.js 跟伺服器問的，開投前壹天起才有）
   const voteSec = v => {
@@ -308,20 +308,20 @@ export function openPass(o = {}) {
   };
   // 背包的道具（12-12，原本在每週劇情最下面）：技能書、急救箱，直接用
   const bagSec = v => !v.bag ? null : sec(`道具　${v.bag.total} 個`, v.bag.list.length ? bagRows(v.bag.list, draw) : h("p", { class: "sp-note" }, "還沒有。任務的獎勵（技能書、急救箱）會放在這裡。"));
-  // 九頂鴨舌帽（決定 0223）：九頂都列，沒有的看得到名字和圖（調淡），寫怎麼拿、做到哪。拿過的寫材料還有沒有；用完了寫怎麼再拿壹份
+  // 九頂鴨舌帽（決定 0223、0226）：九頂都列，沒有的看得到名字和圖（調淡），寫怎麼拿、做到哪。拿過的寫材料還有沒有；用完了寫怎麼再拿壹份
   const capSteps = c => [c.need > 1 && c.n !== null ? h("small", { class: "cap-n" }, `做到 ${c.n}／${c.need}`) : null, c.note ? h("small", { class: "cap-n" }, c.note) : null];
-  const capLeftRow = c => c.left > 0 ? [h("small", { class: "cap-n" }, c.how ? `材料 ${c.left} 份：夠做壹隻` : "只有這壹頂"), c.ready ? h("small", { class: "sg-item-desc" }, "下壹份也備好了，用掉就補上。") : c.how ? h("small", { class: "sg-item-desc" }, `下壹份：${c.how}${c.need > 1 && c.n !== null ? `（${c.n}／${c.need}）` : ""}`) : null, btn("去手作坊戴上", () => useNow(c.id, m.close), "small")]
-    : [h("small", { class: "cap-n cap-out" }, c.how ? `材料用完了。${c.how}，就有下壹份。` : "只有這壹頂，已經戴走了。"), capSteps(c)];
+  const capLeftRow = c => c.left > 0 ? [h("small", { class: "cap-n" }, `材料 ${c.left} 份：夠做壹隻`), c.ready ? h("small", { class: "sg-item-desc" }, c.soon ? "下壹份也備好了，用掉以後明天補上。" : "下壹份也備好了，用掉就補上。") : h("small", { class: "sg-item-desc" }, `下壹份：${c.how}${c.need > 1 && c.n !== null ? `（${c.n}／${c.need}）` : ""}`), btn("去手作坊戴上", () => useNow(c.id, m.close), "small")]
+    : c.soon ? h("small", { class: "cap-n cap-out" }, "材料用完了。下壹份做到了，明天給你。")
+    : [h("small", { class: "cap-n cap-out" }, `材料用完了。${c.how}，就有下壹份。`), capSteps(c)];
   const capsSec = v => sec(`鴨舌帽　${v.caps.have}／${v.caps.total}`,
     h("div", { class: "ps-items" }, v.caps.list.map(c => h("div", { class: "sg-item cap-i" + (c.own ? "" : " cap-miss") },
       h("span", { class: "sg-item-art", html: itemArt(c.id), "aria-hidden": "true" }),
       h("div", { class: "sg-item-body" }, h("b", null, c.name),
         c.own ? [h("small", { class: "sg-item-desc" }, c.desc), c.fx.length ? h("small", { class: "cap-fx" }, "在地下：" + c.fx.join("；")) : null, v.free ? null : capLeftRow(c)]
           : [h("small", { class: "sg-item-desc" }, c.how), capSteps(c)])))),
-    h("p", { class: "sp-note" }, "做到壹件事就送壹份材料，做壹隻戴著它的佩佩會用掉。手上最多放壹份。只在地下收藏庫有用。"));
+    h("p", { class: "sp-note" }, "材料靠買賣股票，或去地下收藏庫拿，每頂拿法不同。做壹隻戴著它的佩佩用掉壹份，用完要再拿到才能再做。每頂手上最多壹份，壹天也最多拿壹份。帽子的本事只在地下有用。"));
   const decoPane = v => {
     const d = v.deco;
-    loadCas(v); // 大肥魚帽的「吃過幾種」要問賭場
     return [
       bagSec(v), matsSec(v), capsSec(v),
       sec(`限定的收藏　${d.have}／${d.total}`,
