@@ -38,8 +38,8 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   const mark = kind === "ui" && (!want || want.includes(MARK)) ? [{ name: MARK, cmd: ["tools/check/casino_wait_check.cjs", "--out", "cloud_out/mark"] }] : [], rest = (want || all).filter(x => x !== MARK);
   return (rest.length ? deal(rest, max - mark.length, heavy) : []).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] })).concat(mark);
 }
-// 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤＝crate_party 那支，其他是 ui_reach_mid 的組名。
-const MID = [["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣"], ["走棋盤"]], SET = "1", PORT = "5301";
+// 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤、換道具＝crate_party 那支，其他是 ui_reach_mid 的組名。
+const MID = [["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣"], ["走棋盤"], ["換道具"]], SET = "1", PORT = "5301";
 function midPlan(want) {
   const l = MID.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
   const unknown = (want || []).filter(x => !MID.flat().includes(x));
@@ -56,9 +56,10 @@ function runMid(job) {
   if (status !== 0) out.push("✗ 模擬器開不起來");
   else status = node(["tools/dev/qa/qa_user.cjs", "--set", SET, "--nick", "甲,乙", "--pepes", "8", "--chips", "50000000", "--born", "2026-01-01", "--extras"]);
   if (status === 0) {
-    const mine = job.mid.filter(g => g !== "走棋盤");
+    const mine = job.mid.filter(g => !["走棋盤", "換道具"].includes(g));
     if (mine.length) status = node(["tools/check/ui_reach_mid.cjs", "--set", SET, "--port", PORT, "--only", mine.join(","), "--out", path.join(OUT, "mid")]);
     if (job.mid.includes("走棋盤")) status = node(["tools/check/crate_party.cjs", "--set", SET, "--port", PORT, "--users", "甲", "--fake-npc", "2", "--case", "reach", "--limit", "700", "--out", path.join(OUT, "party")], { REACH_OUT: path.join(OUT, "party_reach") }) || status;
+    if (job.mid.includes("換道具")) status = node(["tools/check/crate_party.cjs", "--set", SET, "--port", PORT, "--users", "甲,乙", "--case", "bag", "--sizes", "360x640,1366x650", "--out", path.join(OUT, "bag")]) || status;
   }
   fs.writeFileSync(path.join(OUT, `${job.name.replace(/[^\p{L}\p{N}]+/gu, "_")}.txt`), `# ${job.name}｜結束碼 ${status}｜${sec()} 秒\n${out.join("\n")}`);
   spawnSync(process.execPath, ["tools/dev/emu/local_game.cjs", "--set", SET, "--stop"], { cwd: ROOT, stdio: "inherit" });

@@ -16,9 +16,9 @@ if (!process.argv.includes("--no-job") && !G.chooseJob(P, "detective")) throw ne
 for (let i = 0; i < N; i++) G.finishMake(P, G.codexPick(Math.floor(G.RNG() * G.BASE_TOTAL)), { natural: 30 + Math.floor(G.RNG() * 60) });
 if (arg("hall", null) != null) Object.keys(P.pepes).slice(0, Number(arg("hall", 3)) || 3).forEach((k, i) => G.placeInHall(P, i, { kind: "pepe", key: k })); // --hall 3：把前 3 隻放上展台（測展廳參觀者）
 P.sanity = Number(arg("sanity", 64)); P.mood = 60; P.insp = Number(arg("insp", 50));
-// --extras：再給地下道具和壹幅自己的畫（量道具匣、拿畫去拍要有東西）
+// --extras：再給每種地下道具和壹幅自己的畫（量道具匣、拿畫去拍要有東西）
 if (process.argv.includes("--extras")) {
-  for (let i = 0; i < 3; i++) { G.pocketGain(P, "cocoa"); G.pocketGain(P, "crib"); }
+  for (let i = 0; i < 3; i++) { G.POCKET_KINDS.forEach(k => G.pocketGain(P, k)); }
   P.art = { v: 1, own: { qa_own: { tier: 3, date: "2026-12-01", d: "2026-12-01", paid: 1000000, title: "測試：自己的畫" } } };
 }
 G.setRng(null);
