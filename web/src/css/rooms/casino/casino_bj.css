@@ -92,7 +92,7 @@
 .wh-board .wh-bet:hover:not(:disabled), .wh-board .wh-bet:focus-visible { background: rgb(var(--c)); border-color: #FFF0B8; } .wh-board .wh-bet.on { background: rgb(var(--c)); } .wh-board .wh-bet.won { border-color: #FFE08A; box-shadow: 0 0 0 2px #FFE08A, 0 0 14px rgba(255, 224, 138, .55); }
 .wh-none { border-radius: 5px; background: rgba(0, 0, 0, .16); } .wh-corner { display: grid; place-content: center; text-align: center; font-size: var(--type-small, .75rem); line-height: 1.3; color: #CFE3D4; }
 .wh-more { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .wh-more .sb-optwrap, .wh-more .wh-bet { flex: none; width: auto; } .wh-more .wh-bet { flex-direction: row; gap: 6px; min-height: 44px; padding: 3px 12px; } .wh-more p { flex: 1 1 8em; margin: 0; font-size: var(--type-small, .8125rem); color: #CFE3D4; }
-.wh-board .sb-amt { top: -6px; right: -3px; z-index: 1; } .wh-board .sb-minus { right: -3px; bottom: -4px; z-index: 1; } .wh-board .sb-minus::after { content: ""; position: absolute; inset: -6px; }
+.wh-board .sb-amt { top: -6px; right: -3px; z-index: 1; } .wh-board .sb-minus { right: -3px; bottom: -4px; z-index: 1; width: 22px; height: 22px; } .wh-board .sb-minus::after { content: ""; position: absolute; inset: 0 -8px -8px 0; } /* 只往格子外面放大：往裡面會蓋到格子中間，想再押變成退掉 */
 /* 盤上會中的格子：押了的框起來，正指著的亮起來。轉的時候先收起來 */
 .wh-cell.lit { stroke: #FFF6D8; stroke-width: 3; } .gl .wh-cell.lit { fill: #FFF3CF; fill-opacity: .14; stroke-opacity: .95; } .wh-cell.peek { filter: brightness(1.3); } .gl .wh-cell.peek { filter: none; fill: #FFF3CF; fill-opacity: .34; }
 .wh-stage:has(> .gl-table[data-spin="1"]) .wh-rot { visibility: hidden; }

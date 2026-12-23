@@ -32,7 +32,7 @@ const STATES = [
   { id: "casino", q: PLAY, as: "casino:21點+輪到我", js: run(...DEAL, MINE) },
   { id: "casino", q: PLAY, as: "casino:21點+結算", js: run(...DEAL, MINE, `await byText("button", /^停牌/);`, ok(`has(".cas-result")`, "21 點結果")) },
   { id: "casino", q: PLAY, as: "casino:轉盤+下注中", js: run(...WHEEL) },
-  { id: "casino", q: PLAY, as: "casino:轉盤+轉完", js: run(...WHEEL, `await byText(".sb-go button", /^轉/, "轉的鈕");`, `await Z(9000);`, ok(`has(".sb-res")`, "轉盤結果"), ok(`has(".wh-colors .sb-opt:enabled")`, "轉完還能再押")) },
+  { id: "casino", q: PLAY, as: "casino:轉盤+轉完", js: run(...WHEEL, `await byText(".sb-go button", /^轉/, "轉的鈕");`, `await Z(9000);`, ok(`has(".sb-res")`, "轉盤結果"), ok(`has(".wh-board .sb-opt:enabled")`, "轉完還能再押")) },
   { id: "casino:差壹畫", q: PLAY, as: "casino:差壹畫+數完", js: run(`await tap(".mc-main .sb-opt", "押法");`, ok(`has(".sb-opt.on")`, "押下去了"), `await byText(".sb-go button", /^數/, "數的鈕");`, ok(`has(".sb-res")`, "差壹畫結果"), ok(`has(".mc-main .sb-opt:enabled")`, "數完還能再押")) },
   { id: "casino:餐車", q: PLAY, as: "casino:餐車+按了買", js: run(`await byText("button", /^買/);`, ok(`has(".cas-chips", /999/)`, "扣了錢")) },
   { id: "casino:大禮包", q: PLAY, as: "casino:大禮包+開完", js: run(`await byText("button", /^開壹包/);`, ok(`has(".cas-packs li")`, "剛剛開到的")) },
