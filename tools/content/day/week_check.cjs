@@ -1214,7 +1214,7 @@ function main() {
   const MAPF = path.join(ROOT, "content", "map", "館外.json");
   const r = checkContent({ files, bad, ledger: fs.existsSync(LEDGER) ? readJSON(LEDGER) : null, settings: fs.existsSync(SETTINGS) ? readJSON(SETTINGS) : null, map: fs.existsSync(MAPF) ? readJSON(MAPF) : null, due: process.argv.includes("--due") });
   r.errors.push(...checkBundle());
-  r.errors.push(...shownRarityErrors(weeksAtBase(), files, G.taipeiDay(Date.now())));
+  r.errors.push(...shownRarityErrors(weeksAtBase(), files, require("./day_lib.cjs").writeDay()));
   { const N = require("../../check/npc_check.cjs"), nr = N.readNpc(); const nc = N.checkNpc({ npcs: nr.npcs, bad: nr.bad, banned: BANNED, ledger: fs.existsSync(LEDGER) ? readJSON(LEDGER) : null }); r.errors.push(...nc.errors); r.warnings.push(...nc.warnings); } // 館內 NPC（content/npc/，11-14）
   r.warnings.forEach(w => console.log("警告 " + w));
   if (r.errors.length) { console.error(r.errors.join("\n")); console.error(`${r.errors.length} 個問題`); process.exit(1); }
