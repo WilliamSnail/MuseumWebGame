@@ -47,7 +47,7 @@ for (const [k, why] of Object.entries(KN.known)) {
   const [scrSize] = k.split("｜"), [id, size] = scrSize.split("@");
   assert.ok(ids.includes(id) && U.SIZES[size], `ui_check_known.json 的 ${k}：畫面或尺寸不在清單裡，刪掉這條`);
 }
-assert.deepStrictEqual(Object.keys(U.SIZES).sort(), ["desktop", "phone"]);
+assert.deepStrictEqual(Object.keys(U.SIZES).sort(), ["desktop", "laptop", "phone", "small"]);
 assert.deepStrictEqual([U.SIZES.phone.w, U.SIZES.phone.h, U.SIZES.desktop.w, U.SIZES.desktop.h], [375, 740, 1440, 960]);
 // 量測程式要是合法的 JS（在瀏覽器才會真的跑）
 assert.doesNotThrow(() => new Function("return " + U.MEASURE));

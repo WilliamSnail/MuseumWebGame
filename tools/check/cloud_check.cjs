@@ -21,7 +21,7 @@ const heavy = id => (id === "crate" ? 5 : /^crate:/.test(id) ? 2 : 1);
 function plan(kind, screens = "", sizes = "", max = MAX) {
   if (!KINDS.includes(kind)) throw new Error(`要寫 ${KINDS.join("、")} 其中一個`);
   for (const s of [screens, sizes]) if (!SAFE.test(s)) throw new Error(`畫面和大小只能寫名字，用逗號隔開：${s}`);
-  const want = screens ? screens.split(",") : null, z = sizes ? ["--sizes", sizes] : [];
+  const want = screens ? screens.split(",") : null, z = sizes ? ["--sizes", sizes] : kind === "ui" ? ["--sizes", Object.keys(require("./ui_check.cjs").SIZES).join(",")] : [];
   if (kind === "bank") {
     const C = require("./bank_cases.cjs"), rest = C.TABS.filter(t => t !== "stock");
     const l = [...C.STATES.stock.map(([n]) => ({ name: `股票${n || "平常"}`, cmd: ["tools/check/patch_same.cjs", "--tabs", "stock", "--states", n || "平常"] })), ...deal(rest, 4).map(t => ({ name: t.join("、"), cmd: ["tools/check/patch_same.cjs", "--tabs", t.join(",")] })), { name: "一直更新", cmd: ["tools/check/bank_live.cjs"] }].filter(j => !want || want.includes(j.name));
@@ -52,7 +52,7 @@ function sum(kind, dir, want) {
   const bad = txt.filter(t => !/｜結束碼 0｜/.test(t.split("\n")[0]));
   if (txt.length !== want) out.push(`✗ 分成 ${want} 份，只回來 ${txt.length} 份`);
   const rows = kind === "reach" ? files.filter(f => f.endsWith(".json")).flatMap(f => JSON.parse(fs.readFileSync(f, "utf8"))) : [];
-  const broken = rows.filter(r => r.error || (r.hit || []).length || (r.lost || []).length || r.hscroll > 1);
+  const broken = rows.filter(r => r.error || ["hit", "float", "cut", "hid", "clash", "lost"].some(k => (r[k] || []).length) || r.hscroll > 1);
   for (const t of kind === "reach" ? bad : txt) { const L = t.split("\n"); out.push(L[0], ...L.slice(1).filter(l => /^(✗|⚠|跳過|  +\S|\d+ |全部|都過|沒有發現|Error)/.test(l))); }
   if (kind === "reach" && !rows.length) out.push("✗ 一次都沒有量到");
   return { ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0), lines: out, rows };
