@@ -70,28 +70,10 @@ async function trade(op, id) {
     } else { snd("error"); msg = { text: (r && r.reason) || CAS_ART.bad, tone: "bad" }; }
   } catch (e) { snd("error"); msg = { text: (e && e.message) || CAS_ART.bad, tone: "bad" }; }
   busy = false;
+  if (msg && UI.params && UI.params.tab !== "collect") note(msg.text, msg.tone === "good" ? "good" : ""); // 在特展的牆上買賣：結果用提示說（收藏那面牆會寫在標題下面）
   redraw();
 }
 
-// 每幅畫下面的一小塊（id＝畫的 id，跟存檔的 P.story.works 一樣）。館方沒登記這幅（備用週的畫）、還沒問到報價就不畫
-export function artMarketRow(id) {
-  const box = mk("artmarket-row");
-  const draw = () => {
-    const it = (data && data.items.find(x => x.id === id)) || (fake() ? fakeItem(id) : null), mineIt = data && data.mine && data.mine.find(x => x.id === id), locked = !!(mineIt && mineIt.lock);
-    if ((!ready() && !fake()) || !it) { box.replaceChildren(); box.hidden = true; return; }
-    box.hidden = false;
-    const why = locked ? CAS_AUC.locked : it.owned ? "" : it.canBuy ? "" : data && data.left <= 0 ? CAS_ART.dayCap.replace("{n}", data.perDay) : data && data.chips < it.price ? CAS_ART.poor : "";
-    box.replaceChildren(
-      mk("artmarket-info", h("span", { class: "artmarket-tier t" + it.tier }, it.tierName), h("span", { class: "artmarket-price" }, `${CAS_ART.price} ${casNum(it.price)}`), it.owned ? h("span", { class: "artmarket-own" }, CAS_ART.owned) : null),
-      it.auction && !it.owned ? mk("artmarket-acts", h("p", { class: "artmarket-why" }, CAS_AUC.direct), btn("去看拍賣", () => go("gallery", { tab: "auction" }, { action: false }), "small primary")) : null,
-      it.auction && !it.owned ? null : mk("artmarket-acts",
-        btn(CAS_ART.buy, () => trade("buy", id), "small primary", { disabled: busy || !it.canBuy, "aria-label": `${CAS_ART.buy}，${casNum(it.price)} 籌碼` }),
-        btn(it.owned ? [CAS_ART.sell, h("small", null, ` ${casNum(it.sellPrice)}`)] : CAS_ART.sell, () => trade("sell", id), "small", { disabled: busy || !it.owned || locked, "aria-label": it.owned ? `${CAS_ART.sell}，拿回 ${casNum(it.sellPrice)} 籌碼` : CAS_ART.sell })),
-      why ? h("p", { class: "artmarket-why" }, why) : null);
-  };
-  views.add(draw); draw();
-  return box;
-}
 // 牆上的價錢牌：壹顆鈕就是價錢。還沒買＝買下，買了＝賣回；不能按的寫原因
 export function artPriceTag(id) {
   const box = mk("gw-price");
@@ -122,29 +104,6 @@ export function artShelf() {
     rules: [CAS_ART.sub, CAS_ART.rule.replace("{perDay}", data ? data.perDay : 3).replace("{holdMax}", data ? data.holdMax : 12).replace("{sellPct}", data ? data.sellPct : 80), `看畫：壹幅壹天領壹次靈感，全部收藏壹天最多 ${NUM.art.viewInspDay} 點。可怕的畫每次都要擲理智。`, data && data.risk || CAS_ART.risk],
     aucRules: [CAS_AUC.sub, CAS_AUC.rule.replace("{days}", A.closeDays).replace("{hour}", A.closeHour).replace("{lo}", A.floorPct).replace("{hi}", A.ceilPct).replace("{fee}", A.feePct).replace("{age}", A.minAge), "你也可以拍自己的畫：到「我的收藏」點壹幅，按「拿去拍」。"] };
 }
-// 我收藏的畫＋結果＋規則。沒登入就不畫
-export function artMarketShelf() {
-  const box = mk("artmarket-shelf");
-  const draw = () => {
-    if (!ready() && !fake()) { box.replaceChildren(); box.hidden = true; return; }
-    box.hidden = false;
-    const kids = [h("h2", { class: "artmarket-h" }, CAS_ART.title), h("p", { class: "hint" }, CAS_ART.sub)];
-    if (msg) kids.push(h("p", { class: "artmarket-msg " + msg.tone, role: "status" }, msg.text));
-    if (!data) kids.push(h("p", { class: "hint" }, failed ? "現在連不上館方的帳，晚點再來。" : "翻帳本中……"));
-    else {
-      kids.push(h("p", { class: "artmarket-held-h" }, `${CAS_ART.held}（${data.mine.length}／${data.holdMax}）`));
-      if (!data.mine.length) kids.push(h("p", { class: "hint" }, CAS_ART.empty));
-      else kids.push(h("ul", { class: "artmarket-list" }, data.mine.map(x => h("li", { class: "artmarket-item" },
-        mk("artmarket-name", h("b", null, x.title || x.id), h("small", null, `${x.tierName}　買進 ${casNum(x.paid)}　現價 ${casNum(x.price)}`), h("small", { class: "artmarket-be" }, x.breakEven == null ? "" : x.breakEven <= 0 ? CAS_ART.beDone : CAS_ART.be.replace("{n}", x.breakEven)), x.hint ? h("small", { class: "artmarket-be" }, x.hint) : null),
-        h("div", { class: "artmarket-btns" }, btn("看畫", () => ART_HOOKS.view && ART_HOOKS.view(x.id), "small primary", { "aria-label": `看${x.title}` }), x.lock ? h("span", { class: "artmarket-lock" }, "拍賣中") : btn(CAS_AUC.list, () => { aucForm.listId = x.id; aucForm.reserve = ""; go("gallery", { tab: "auction" }, { action: false }); }, "small", { "aria-label": `${CAS_AUC.list}：${x.title}` }), btn([CAS_ART.sell, h("small", null, ` ${casNum(x.sellPrice)}`)], () => trade("sell", x.id), "small", { disabled: busy || !!x.lock, "aria-label": `${CAS_ART.sell}${x.title}，拿回 ${casNum(x.sellPrice)} 籌碼` }))))));
-      kids.push(h("p", { class: "hint" }, CAS_ART.rule.replace("{perDay}", data.perDay).replace("{holdMax}", data.holdMax).replace("{sellPct}", data.sellPct) + (data.risk ? " " + data.risk : "")));
-    }
-    box.replaceChildren(...kids);
-  };
-  views.add(draw); draw();
-  return box;
-}
-
 // ---------- 展廳的「收藏的畫」畫牆（翊文 11-14：「大家的展廳也可以看到買的畫」）----------
 // 自己的展廳：用上面報價的 mine（畫的 id、畫名、稀有度、拍賣中的 lock），點畫＝看畫（ART_HOOKS.view，照收藏的看畫規則）。
 // 別人的展廳：list 是伺服器 visitHall 給的 view.art：[{ id, title, tier, tierName, auction }]（auction ＝ 正在拍賣；只有畫名和畫，不給價錢），只能看、不能點。
@@ -209,7 +168,7 @@ async function loadAuc() {
 }
 // 拍賣頁每次重畫都叫一次：清掉舊的區塊，背景問收藏的報價（拿去拍要用）和拍賣目錄
 export function auctionOpen() {
-  views.clear();
+  views.clear(); aucAt = Date.now();
   quote(); loadAuc();
 }
 async function aucDo(act, body) {

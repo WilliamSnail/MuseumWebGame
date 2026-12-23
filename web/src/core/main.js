@@ -46,7 +46,6 @@ import "../css/rooms/crate_walk.css"; // 走進房間的那壹段
 import "../css/rooms/crate_room.css"; // 劇情的房間、試煉的卡片
 import "../css/rooms/lobby_layer.css"; // 大廳細光、圖鈕、疊圖
 import "../css/rooms/cellar.css"; // 地下室改版（11-11） // 新的大廳（決定 0066）
-import "../css/rooms/artmarket.css"; // 藝術市場：今日特展的畫可以跟館方買賣（11-14，ui_art.js）
 import "../css/rooms/gallery.css";
 import "../css/rooms/hallart.css"; // 展廳的收藏畫牆（11-14，ui_art.js）
 import "../css/rooms/libset.css"; // 圖庫、設定重做（11-14，ui_rooms_collect.js）

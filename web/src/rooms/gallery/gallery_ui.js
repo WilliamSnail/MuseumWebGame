@@ -15,7 +15,7 @@ import { UI, h, icon, note } from "../../core/ui_dom.js";
 import { roomHead } from "../../core/ui_room.js";
 import { focusExhibit } from "../ui_rooms_main.js";
 import { curWeek, focusWork, frameCls, workArt } from "../../panels/ui_story.js";
-import { ART_HOOKS, artBrief, artShelf, auctionPane, galleryBank, artMarketOpen, artPriceTag, auctionOn, collectOn, onArt } from "../ui_art.js";
+import { ART_HOOKS, artBrief, artShelf, auctionOpen, auctionPane, galleryBank, artMarketOpen, artPriceTag, auctionOn, collectOn, onArt } from "../ui_art.js";
 import { hang } from "./gallery_hang.js";
 
 const DAY = ["一", "二", "三", "四", "五", "六", "日"]; // 星期的「一」照日曆寫（ui:weekday）
@@ -41,8 +41,8 @@ const storyPiece = (W, w, today) => {
     meta: [sanLine(w.san), seen ? h("span", { class: "ex-insp out" }, icon("check"), "看過了") : today ? h("span", { class: "ex-insp" }, `第壹次 +${NUM.story.showInsp[w.san ? 1 : 0]} 靈感`) : null],
     onClick: () => focusWork(W, w) });
 };
-function exPiece(e, calmCure) {
-  const ex = exhibitById(e.id) || e, open = exhibitOpen(P, ex), unseen = open && !P.seen[ex.id], spec = open ? sanSpecFor(P, ex) : null, n = open ? viewsToday(P, ex) : 0;
+function exPiece(e, calmCure, ex = exhibitById(e.id) || e) {
+  const open = exhibitOpen(P, ex), unseen = open && !P.seen[ex.id], spec = open ? sanSpecFor(P, ex) : null, n = open ? viewsToday(P, ex) : 0;
   const el = piece({ cls: `art-${ex.art}`, html: open ? ART.exhibit(ex.art, ex.look ? { hol: ex.look } : {}) : "", unseen, locked: !open,
     title: open ? ptNode(ex.title, "ex-title") : h("span", { class: "ex-title" }, "？"), label: open ? (ex.label || ex.title) + (unseen ? "（還沒看過，蓋著布）" : "") : "還沒開放的展品",
     meta: open ? [isFree(P) ? null : sanLine(spec), calmCure && !ex.san ? h("span", { class: "ex-cure" }, icon("check"), "看了治好怪癖") : null, isFree(P) ? null : inspLine(ex),
@@ -114,12 +114,14 @@ export function galleryRoom(root, params) {
   let tab = params.show ? "show" : params.tab || (show ? "show" : "main");
   if (tab === "show" && !show) tab = "main";
   const old = tab === "day" ? works(W, params.day) : null; if (tab === "day" && !old) tab = "main";
+  const hol = ADDONS.galleryHoliday ? ADDONS.galleryHoliday() : null; if (tab === "hol" && !hol) tab = show ? "show" : "main";
   const today = todayStr(), hrs = 24 - Math.floor(((nowMs() + 3 * 3600000) % 86400000) / 3600000); // 台灣 05:00 換日
   const calm = !isFree(P) && activeQuirks(P).some(q => q.task === "calm");
-  artMarketOpen(true);
+  if (tab === "auction") auctionOpen(); else artMarketOpen(true);
   let body;
   if (tab === "collect") body = live(collectWall);
   else if (tab === "auction") body = auctionWall();
+  else if (tab === "hol") body = wall({ kind: "hol", tag: "節日特展", title: hol.name, intro: hol.words, dots: [hol.list.filter(ex => P.seen[ex.id]).length, hol.list.length], box: calm ? quirkHereBox("calm") : null, facts: ["只有今天", `${hrs} 小時後收起來`], items: hol.list.map(ex => ({ el: exPiece(ex, calm, ex) })) });
   else if (tab === "show" || tab === "day") {
     const s = tab === "show" ? show : old, seen = s.works.length - leftWork(S, s);
     body = wall({ kind: tab, tag: tab === "show" ? "今日特展" : `這週${DAY[params.day - 1]}的展`, title: s.title, intro: s.intro, dots: [seen, s.works.length], box: calm ? quirkHereBox("calm") : null,

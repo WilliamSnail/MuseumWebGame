@@ -77,7 +77,6 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `lobby-` | `hub.css` | 大廳 |
 | `vote-` | `vote.css` | 全館投票（11-28，`ui_vote.js`）：`vote-entry`（大廳、任務板的卡，放在 `vote-slot` 裡）、`vote-ledger`／`vote-field`／`vote-pen`（帳頁、空欄、筆）、`vote-opt`（三個選項）、`vote-foot`（送出列）、`vote-confirm`（確認框）、`vote-bars`（比例）、`vote-line`（館史）。`l2 vote-on` 是大廳多了這條時加的 |
 | `hub-` | `hub.css` | 大廳的導覽圖 |
-| `artmarket-` | `artmarket.css` | 藝術市場（`ui_art.js`）：畫廊今日特展每幅畫下面的買賣（`artmarket-row`）和「我收藏的畫」（`artmarket-shelf`）。不要跟畫框的 `art-` 搞混 |
 | `sv-`、`tone-` | `stat.css` | 公用數值元件（`ui_stat.js`）：`sv-badge`（小牌）、`sv-bar`、`sv-bands`；`tone-good／neutral／warn／bad` 是顏色，只在 stat.css 定義 |
 | `hl-` | `lobby.css` | 大廳「今日要聞」跑馬燈（`ui_headline.js`）：`hl-view`、`hl-track`、`hl-i`、`hl-still`（減少動態時一則一則切換） |
 | `bj-` | `casino_bj.css` | 賭場牌桌頁籤（11-21 重新設計，`ui_casino_felt.js`）：`bj`（遊戲欄＋牌桌）、`bj-nav`／`bj-g`（切換遊戲；電腦左邊直排，手機上面壹排）、`bj-table`／`bj-seat`／`bj-bubble`（橢圓牌桌）、`bj-chip`（圓籌碼）、`bj-betbar`／`bj-amt`／`bj-acts`／`bj-how`／`bj-log` |
@@ -99,7 +98,9 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `bank-hold-` | `bank_hold.css` | 槓桿留倉（`bank_hold.js`）：當沖／留倉切換、過夜說明、「留倉」標、部位卡的過夜資訊 |
 | `bank-fxm-` | `bank_fxm.css` | 外匯保證金帳戶（`bank_fxm.js`，決定 0179）：`bank-fxm-sum`（帳戶剩的錢、維持率條）、`bank-fxm-cur`（四種餘額）、`bank-fxm-top`（槓桿頁最上面那塊）、`bank-fxm-warnline`（警語） |
 | `bank-fxa-` | `bank_fxa.css` | 外資帳戶（`bank_fxa.js`、`bank_usd.js`，決定 0177）：`bank-fxa-total`（總額和上限條）、`bank-fxa-cur`（幣卡）、`bank-fxa-side`（現貨的付出／換成）、`bank-fxa-pay`（美股付法）、`bank-fxa-hint`（外匯頁最上面指到外資帳戶的那一行，樣子用 `bank-fxm-mini`，12-08） |
-| `gal-` | `gallery.css` | 畫廊重做（11-14，`ui_story.js` 的 `galleryShell`、`ui_art.js` 的拍賣）：`gallery-onescreen`（套骨架）、`gal-wall`（畫牆）、`gal-corridor`（畫框走廊）、`gal-side`／`gal-rules`（側欄）、`gal-lot`／`gal-easel`（拍賣的畫架） |
+| `gal-` | `gallery.css` | 拍賣那一塊（`ui_art.js` 的 `auctionPane`）：`gal-lot`、`gal-easel`、`gal-sell`、`gal-last`。畫廊畫面的根是 `.gal`、`.gal-body`（`gallery_wall.css`） |
+| `gw-` | `gallery_wall.css` | 畫廊的牆（12-23，`rooms/gallery/gallery_ui.js`）：標題、掛畫 `gw-hang`、價錢牌 `gw-price`、收藏的操作列 `gw-bar`、拍賣 `gw-auc` |
+| `gb-` | `gallery_wall.css` | 畫廊的展覽看板（12-23）：海報 `gb-show`、這週的直幅 `gb-d`、三張卡 `gb-c` |
 | `hn-` | `hallnow.css` | 展廳現在幾人、NPC 的即時評價（11-14，`ui_hallnow.js`）：`hn-box`（小區塊）、`hn-lobby`／`hn-hall`（大廳深色、展廳羊皮紙）、`hn-list`、`hn-rv`（一則評價）、`hn-layer`（看全部） |
 | `origin-` | `origin.css` | 圖書館（`rooms/origin/ui_origin.js`）：`origin-onescreen`（套骨架）、`origin-main`（主要那塊；翻開書時多 `book-open`）、`origin-gb`（留言簿、交談紀錄的兩欄，樣式在 `hallnow.css`）、`origin-map` |
 | `og-` | `origin.css` | 圖書館的零件（12-22，決定 0212）：`og-bk`（一本書的封面）、`og-desk`（書桌）、`og-case`（書櫃）、`og-chip`（類別的皮書籤）、`og-tabs`、`og-logs`（紀錄的三顆鈕）；`og-c-類別` 只帶顏色和封面圖 |
