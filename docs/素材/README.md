@@ -27,7 +27,7 @@
 `web/public/sfx/`，清單在 `shared/game/sfx_files.js`。
 
 <!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->
-共 426 個成品，426 個有標註說明（沒標註的在最下面「待標註」）。
+共 424 個成品，424 個有標註說明（沒標註的在最下面「待標註」）。
 
 ### 框和邊條
 
@@ -43,9 +43,8 @@
 | `kit/gold-orn-bl.webp`、`kit/gold-orn-br.webp`、`kit/gold-orn-tl.webp`、`kit/gold-orn-tr.webp` | 437×436、437×437、436×436 | 金色花飾四角 | 金邊面板的角 | （還沒接） | assets/panel-kit/gold-corners-raw（41f45c13）；tools/assets/build_panel_kits.py |
 | `kit/gold-thin-bar-h.webp`、`kit/gold-thin-corner-bl.webp`、`kit/gold-thin-corner-br.webp`、`kit/gold-thin-corner-tl.webp`、`kit/gold-thin-corner-tr.webp` | 209×20、64×63、64×61 | 金色細框：橫條和四個角（四角有花飾） | 細金邊的卡、面板、頁籤框 | （還沒接） | assets/panel-kit/card-active-raw（41f45c13） |
 | `kit/gold9.webp` | 164×164 | 金邊九宮格（可拉伸） | 橫幅、活動預告條、大按鈕底 | css/rooms/lobby.css | assets/panel-kit gold 系列（41f45c13） |
-| `kit/notice9.webp` | 820×820 | 公告牌／橫卷軸／直卷軸九宮格 | 公告、卷軸說明框 | css/rooms/cellar.css | assets/panel-kit parch、scroll-ends（41f45c13） |
-| `kit/scroll9.webp` | 680×962 | 公告牌／橫卷軸／直卷軸九宮格 | 公告、卷軸說明框 | （還沒接） | assets/panel-kit parch、scroll-ends（41f45c13） |
-| `kit/scrollv9.webp` | 962×680 | 公告牌／橫卷軸／直卷軸九宮格 | 公告、卷軸說明框 | css/rooms/cellar.css、css/rooms/crate_wall.css | assets/panel-kit parch、scroll-ends（41f45c13） |
+| `kit/notice9.webp` | 820×820 | 公告牌／直卷軸九宮格 | 公告、卷軸說明框 | css/rooms/cellar.css | assets/panel-kit parch、scroll-ends（41f45c13） |
+| `kit/scrollv9.webp` | 962×680 | 公告牌／直卷軸九宮格 | 公告、卷軸說明框 | css/rooms/cellar.css、css/rooms/crate_wall.css | assets/panel-kit parch、scroll-ends（41f45c13） |
 | `kit/wood-corner-bl.webp`、`kit/wood-corner-br.webp`、`kit/wood-corner-tl.webp`、`kit/wood-corner-tr.webp`、`kit/wood-edge-h.webp`、`kit/wood-edge-v.webp` | 40×39、69×20、20×52 | 普通木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸） | 兌換所、銀行、賭場的木牌、任何木框 | css/rooms/casino/diner.css | 餐車 D-5 普通第 2 組（翊文 11-20 生，原圖不進 repo） |
 | `kit/wood-fill.webp` | 160×160 | 普通木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸） | 兌換所、銀行、賭場的木牌、任何木框 | css/rooms/casino/diner.css、css/rooms/crate_pick.css、css/rooms/gallery_wall.css | 餐車 D-5 普通第 2 組（翊文 11-20 生，原圖不進 repo） |
 | `kit/wood-gold-corner-bl.webp`、`kit/wood-gold-corner-br.webp`、`kit/wood-gold-corner-tl.webp`、`kit/wood-gold-corner-tr.webp` | 44×31、44×30、44×42、44×38 | 暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接） | 貴重的牌子、獎勵框、任何要金邊的木框 | css/panels/pass.css、css/rooms/casino/diner.css、css/rooms/lobby_phone.css | 餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo） |
@@ -159,7 +158,7 @@
 | `cellar/banner-iron.webp`、`cellar/notice.webp`、`cellar/scroll.webp` | 621×91、466×272、278×233 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/cellar.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `cellar/bg.webp` | 1024×572 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/cellar.css、css/rooms/crate.css、css/rooms/crate_walk.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `cellar/card-common.webp`、`cellar/card-eldritch.webp`、`cellar/card-epic.webp`、`cellar/card-legend.webp`、`cellar/card-rare.webp` | 198×268、196×268、200×270、197×268 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/core/onescreen.css、css/rooms/cellar.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
-| `cellar/door-current.webp`、`cellar/door-locked.webp`、`cellar/door-open.webp`、`cellar/door-sealed.webp`、`cellar/key.webp`、`cellar/medallion.webp`、`cellar/panel-stone.webp`、`cellar/ped-broken.webp`、`cellar/step-disabled.webp`、`cellar/step-hover.webp`、`cellar/step-normal.webp`、`cellar/step-pressed.webp` | 240×353、86×179、180×179、459×329、240×234、560×123 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | （還沒接） | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
+| `cellar/door-current.webp`、`cellar/door-locked.webp`、`cellar/door-open.webp`、`cellar/door-sealed.webp`、`cellar/key.webp`、`cellar/medallion.webp`、`cellar/ped-broken.webp`、`cellar/step-disabled.webp`、`cellar/step-hover.webp`、`cellar/step-normal.webp`、`cellar/step-pressed.webp` | 240×353、86×179、180×179、240×234、560×123 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | （還沒接） | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `cellar/lantern.webp` | 96×194 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/crate.css、rooms/cellar/board_art.js、rooms/cellar/board_flat.js | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `cellar/ped-glow.webp` | 240×253 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/crate.css、css/rooms/crate_home.css、css/rooms/crate_pick.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `cellar/ped-normal.webp` | 240×234 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/crate_home.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
