@@ -162,6 +162,7 @@ const q = (xs, f, k) => { const a = xs.map(f).sort((x, y) => x - y); return a.le
 
 module.exports = { G, CELLAR, buildProfile, pickTeam, descend, evalChoice };
 if (require.main === module) {
+  const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_cellar"); // 低優先、跟別的大量計算排隊
 const rows = [];
 for (const stage of ["early", "mid", "late"]) {
   for (const startSan of [70, 45]) {

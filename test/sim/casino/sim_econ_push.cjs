@@ -2,6 +2,7 @@
 // 用真的程式（casHouseFix 換日 → casEconDaily → wmTick 記 house.mk.e，gsAdvance 股價，gsBuy／gsSell）。民生集團（daily 市場）每天被推 push：
 //   全館：push.max（大家都拚得好）；壹個人：push.max ÷ push.full（壹個人往上只推得動這麼多）；沒推：0（對照）。
 // 搶先的人：每天收盤前（23:15）買進，隔天 07:00 賣出（SELL=40 改成 15:00）。印每趟平均賺賠（扣價差、手續費）和民生股的漲幅。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_econ_push"); // 低優先、跟別的大量計算排隊
 const { load } = require("../../load_shared.cjs");
 const days = Math.max(5, +process.argv[2] || 30), SELL = Math.max(1, Math.min(74, +process.env.SELL || 8)); // SELL：隔天第幾格賣（壹格 15 分鐘，8 ＝ 07:00、40 ＝ 15:00）
 const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);

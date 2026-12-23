@@ -7,6 +7,7 @@
 const fs = require("fs"), path = require("path"), os = require("os");
 const { open, sleep } = require("./crate_check.cjs");
 const { load } = require("../../test/load_shared.cjs");
+const heavy = require("../dev/heavy.cjs"); heavy.low(); heavy.waitTurn("地下多人實測"); // 低優先、跟別的大量計算排隊
 const args = process.argv.slice(2), val = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const PORT = val("--port", "5507"), USERS = val("--users", "甲,乙").split(","), SIZES = val("--sizes", "375x740,1440x960").split(",").map(x => x.split("x").map(Number)), NPC = +val("--npc", 0), TRIAL = +val("--trial", 0), OUT = val("--out", path.join(os.tmpdir(), "crate_party")), ROUNDS = +val("--rounds", 8), QUIT = +val("--quit", 0), IDLE = +val("--idle", 0), WALK = +val("--walk", 0), CASE = val("--case", ""), LIMIT = +val("--limit", 300);
 const G = load(), J = JSON.stringify, bad = [], line = (ok, t) => { console.log((ok ? "✓ " : "✗ ") + t); if (!ok) bad.push(t); };

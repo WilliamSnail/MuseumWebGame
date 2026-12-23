@@ -1,6 +1,7 @@
 // 預告活動的驗算（規劃 2.8k、11-14）：node test/sim/stock/sim_fest.cjs
 // 館友每家店每天 N 位（泊松）、NPC 平均 2 位；某天有預告活動（festP 的機率辦成，b 0.5～1.0）。看：
 //   (1) 活動那天的隔天跳空（預先進場買的期望報酬）、(2) 之後 7 天的平均跳空（扣不扣平均的差別，放空的人賺不賺得到）
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_fest"); // 低優先、跟別的大量計算排隊
 const { load } = require("../../load_shared.cjs");
 const G = load(), C = G.NUM.casino.stockIn, K = C.k !== undefined ? C.k : 0.03;
 const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
