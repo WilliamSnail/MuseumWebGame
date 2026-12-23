@@ -72,7 +72,7 @@ const PROBE = `(() => {
   }
   page.scrollTop = y0;
   /* 字擠成一直排：三個字以上、排成三行以上、一行只有一個字。故意直排的（writing-mode）不算（12-24，「換道具」旁邊的圖把字擠到剩 8px 寬，點得到，所以沒人說話） */
-  { const w = document.createTreeWalker(top || document.body, NodeFilter.SHOW_TEXT); for (let t = w.nextNode(); t; t = w.nextNode()) { const s = t.nodeValue.replace(/\\s+/g, ""), p = t.parentElement; if (s.length < 3 || !p || !/[\\u4e00-\\u9fff]/.test(s)) continue; const c = cs(p); if (p.getBoundingClientRect().width > parseFloat(c.fontSize) * 2.4 || !/^horizontal/.test(c.writingMode) || !shown(p)) continue; const g = document.createRange(); g.selectNodeContents(t); const rows = new Set([...g.getClientRects()].filter(q => q.width > 1).map(q => Math.round(q.top))).size; if (rows >= 3 && s.length / rows < 1.5) note("thin", p, name(p)); } }
+  { const w = document.createTreeWalker(top || document.body, NodeFilter.SHOW_TEXT); for (let t = w.nextNode(); t; t = w.nextNode()) { const s = t.nodeValue.replace(/\\s+/g, ""), p = t.parentElement; if (s.length < 3 || !p || !/[\\u4e00-\\u9fff]/.test(s)) continue; const c = cs(p); if (p.getBoundingClientRect().width > parseFloat(c.fontSize) * 2.4 || !/^horizontal/.test(c.writingMode) || !shown(p)) continue; let sr = false; for (let x = p; x && x !== document.body && !sr; x = x.parentElement) sr = x.getBoundingClientRect().width < 3; if (sr) continue; /* 只給讀螢幕的字（縮成 1px）：本來就看不到 */ const g = document.createRange(); g.selectNodeContents(t); const rows = new Set([...g.getClientRects()].filter(q => q.width > 1).map(q => Math.round(q.top))).size; if (rows >= 3 && s.length / rows < 1.5) note("thin", p, name(p)); } }
   for (const k of ["hit", "float", "cut", "part", "lost", "tiny", "nest", "thin"]) out[k] = [...new Set(out[k])];
   return out;
 })()`;

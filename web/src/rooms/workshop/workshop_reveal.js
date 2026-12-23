@@ -231,6 +231,7 @@ SCREENS.reveal = (root, params) => {
       to("hall", "放進展廳", () => go("hall", { place: item })),
       to("pillow", "印成抱枕", () => { P.plPrint = (res.kind === "failed" ? "f:" : "p:") + res.key; go("pillow"); }),
       to("scroll", "去委託櫃台", () => go("commission"))));
+    const list = panel.querySelector(".wb-fxs"); if (ranks && list.scrollHeight > list.clientHeight + 2) ranks.remove(); // 效果很多行：每壹級那排先讓位（12-24，以前標題疊在效果上面）。還是放不下就在那格裡捲
     next.focus({ preventScroll: true });
     await showEvents(res.events);
     updateStatus();
