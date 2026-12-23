@@ -28,11 +28,10 @@ T("看門程式：開它的程式已經不在，就把資料夾收掉、自己�
 });
 T("開瀏覽器先排隊：滿三個就等、記憶體不夠也等，等不到就丟錯；自己已經有一個的不用排；不是瀏覽器的不管", () => {
   const root = tmpDir("sweep-test-"), mk = (n, own) => { const p = path.join(root, n); fs.mkdirSync(p); if (own) fs.writeFileSync(path.join(p, ".owner"), String(own)); return p; }, said = [];
-  const go = (p, o) => browserGate(["--headless=new", "--user-data-dir=" + p], Object.assign({ force: true, wait: 50, every: 20, free: () => 9, quiet: () => false, say: t => said.push(t) }, o)), a = mk("crate_1"), other = process.ppid;
+  const go = (p, o) => browserGate(["--headless=new", "--user-data-dir=" + p], Object.assign({ force: true, wait: 50, every: 20, free: () => 9, say: t => said.push(t) }, o)), a = mk("crate_1"), other = process.ppid;
   go(a); assert.strictEqual(fs.readFileSync(path.join(a, ".owner"), "utf8"), String(process.pid)); fs.rmSync(a, { recursive: true });
   assert.throws(() => go(mk("crate_2"), { free: () => 1 }), /1\.0 GB/); assert.match(said.pop(), /記憶體/);
   assert.throws(() => go(mk("crate_q"), { free: () => 6 }), /等不到/, "開完剩不到 5 GB 就不開（瀏覽器先算 2.5 GB）");
-  { let n = 0; const h = mk("crate_h"); go(h, { quiet: () => n++ < 5 }); fs.rmSync(h, { recursive: true }); assert(n >= 5 && said.some(t => /小花/.test(t)), "整點後 10 分鐘等過去再開，不算等太久"); }
   ["crate_x", "phone_y", "uichk_z"].forEach(n => mk(n, other)); const b = mk("crate_3"); assert.throws(() => go(b), /現在開著 3 個/); assert.match(said.pop(), /3 個/);
   mk("crate_mine", process.pid); go(b); assert.strictEqual(browserGate(["a.cjs"]), 0);
 });

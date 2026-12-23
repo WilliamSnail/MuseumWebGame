@@ -1,7 +1,7 @@
 // ================================================================
 //  有新版本的提示（翊文 11-10：館友證的新頁籤「我怎麼沒看到」→「好，加提示」）
 //  合併就會自動部署，可是還開著的網頁跑的是舊程式，要重新整理才會換。
-//  這裡每隔壹段時間、切回這個分頁時，去拿壹次 index.html（firebase.json 設了 no-cache），
+//  網頁剛打開、切回這個分頁、電腦睡醒、每隔幾分鐘，去拿壹次 index.html（firebase.json 設了 no-cache；什麼時候問在 update_watch.js），
 //  看裡面的程式檔名（/assets/index-xxxx.js）跟現在跑的是不是同壹個。不壹樣就在畫面上方跳壹條「館裡更新了」。
 //  判斷在 shared/game/notices.js 的 buildScript、buildChanged；這裡只負責去拿和演出來。
 //  開發時（npm run dev）程式是 /src/main.js，沒有檔名可以比，不檢查。
@@ -9,24 +9,14 @@
 // ================================================================
 import { buildChanged, buildScript } from "../../../shared/game/notices.js";
 import { NET } from "./net_firebase.js";
-import { persist } from "./ui_core.js"; import { UI, h } from "./ui_dom.js";
+import { persist } from "./ui_core.js"; import { UI, h } from "./ui_dom.js"; import { TICK, updateWatch } from "./update_watch.js";
 
-const EVERY = 10 * 60 * 1000; // 多久檢查壹次
-const AGAIN = 60 * 1000; // 切回分頁時，離上次至少隔多久才再檢查
 const LATER = 30 * 60 * 1000; // 按「等壹下」之後多久再提醒
 
 const mine = buildScript([...document.scripts].map(s => s.getAttribute("src") || "").join("\n"));
-let last = 0, snoozeUntil = 0, bar = null;
+let snoozeUntil = 0, bar = null;
 
-async function check() {
-  if (!mine || bar || Date.now() < snoozeUntil) return;
-  last = Date.now();
-  try {
-    const r = await fetch("/index.html", { cache: "no-store" });
-    if (!r.ok) return;
-    if (buildChanged(await r.text(), mine)) show();
-  } catch (e) { /* 離線或伺服器沒回：下次再試 */ }
-}
+async function ask() { const r = await fetch("/index.html", { cache: "no-store" }); return r.ok ? buildChanged(await r.text(), mine) : null; } // null：沒問到，等壹下再試
 
 // 現在跑的是不是舊版。進到某個廳才下載的檔（地下收藏庫）抓不到時問這個：上線以後舊檔名就不在了，不是這台電腦的問題（翊文 12-22 遇到）
 export async function isOldBuild() { if (!mine) return false; try { const r = await fetch("/index.html", { cache: "no-store" }); return r.ok && buildChanged(await r.text(), mine); } catch (e) { return false; } }
@@ -40,7 +30,7 @@ export async function reloadApp(e) {
   location.reload();
 }
 function show() {
-  if (bar) return;
+  if (bar || Date.now() < snoozeUntil) return;
   const later = () => { snoozeUntil = Date.now() + LATER; bar.remove(); bar = null; };
   bar = h("div", { class: "upd-bar", role: "status" },
     h("span", null, h("b", null, "館裡更新了。"), "重新整理就能看到新的東西，存檔不會不見。"),
@@ -50,7 +40,9 @@ function show() {
 }
 
 if (mine) {
-  setInterval(check, EVERY);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - last > AGAIN) check(); });
-  window.addEventListener("focus", () => { if (Date.now() - last > AGAIN) check(); });
+  const w = updateWatch({ ask, found: show }), seen = f => () => { if (!bar && document.visibilityState === "visible") f(); }; // 沒在看的分頁不問，切回來那壹下就會問
+  w.start();
+  setInterval(seen(w.tick), TICK);
+  document.addEventListener("visibilitychange", seen(w.poke));
+  for (const ev of ["focus", "online", "pageshow"]) window.addEventListener(ev, seen(w.poke));
 }

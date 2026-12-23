@@ -12,7 +12,7 @@
 //   --url：已經有 dev server 就給網址（會印警告、而且比對它是不是這個資料夾起的，不是就停；不然自己找空的埠起一個，結束時關掉；--port 可指定埠）。--shots：每個畫面存壹張 PNG（看報告的位置用）。
 //   有新問題 exit 1；「跳過」和舊問題（tools/check/ui_check_known.json，規矩寫在那份的「說明」）不算。--all：舊問題也印。
 const fs = require("fs"), path = require("path"), os = require("os");
-const { spawn, cdpClose, guardBrowser } = require("../dev/child.cjs");
+const { spawn, cdpClose, cdpPort, guardBrowser } = require("../dev/child.cjs");
 const ROOT = path.join(__dirname, "..", "..");
 const KNOWN_FILE = path.join(__dirname, "ui_check_known.json");
 
@@ -265,18 +265,20 @@ async function startServer(port) {
 async function openBrowser(bars, extra = []) {
   const exe = findBrowser();
   if (!exe) throw new Error("找不到 Edge 或 Chrome");
-  const port = 9600 + Math.floor(Math.random() * 300), prof = fs.mkdtempSync(path.join(os.tmpdir(), "uichk_"));
-  const br = spawn(exe, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, "--mute-audio", "--no-first-run", ...(bars ? [] : ["--hide-scrollbars"]), ...extra, "about:blank"], { stdio: "ignore" });
+  const prof = fs.mkdtempSync(path.join(os.tmpdir(), "uichk_"));
+  const br = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, "--mute-audio", "--no-first-run", ...(bars ? [] : ["--hide-scrollbars"]), ...extra, "about:blank"], { stdio: "ignore" });
   const kill = guardBrowser(prof, br); // 不管怎麼結束都關乾淨（11-27）
   let list = null;
-  for (let i = 0; i < 60 && !list; i++) { await sleep(200); try { list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); } catch (e) { /* 還沒好 */ } }
+  for (let i = 0; i < 60 && !list; i++) { await sleep(200); try { const port = cdpPort(prof); list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); } catch (e) { /* 還沒好 */ } }
   if (!list) { kill(); throw new Error("瀏覽器開不起來"); }
   const ws = new WebSocket(list.find(t => t.type === "page").webSocketDebuggerUrl);
   await new Promise(r => ws.addEventListener("open", r, { once: true }));
-  let id = 0; const wait = new Map();
+  let id = 0, gone = false; const wait = new Map();
+  // 瀏覽器半路關掉：還在等的都要報錯。不然程式沒事可等，會靜靜結束、還算成功
+  ws.addEventListener("close", () => { gone = true; for (const r of wait.values()) r({ error: { message: "瀏覽器半路關掉了" } }); wait.clear(); });
   ws.addEventListener("message", m => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } });
-  const send = (method, params = {}) => new Promise(r => { id++; wait.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
-  const evaluate = async code => { const r = await send("Runtime.evaluate", { expression: code, awaitPromise: true, returnByValue: true }); if (r.result && r.result.exceptionDetails) throw new Error((r.result.exceptionDetails.exception || {}).description || "JS 出錯"); return r.result.result.value; };
+  const send = (method, params = {}) => gone ? Promise.reject(new Error("瀏覽器已經關掉了")) : new Promise(r => { id++; wait.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+  const evaluate = async code => { const r = await send("Runtime.evaluate", { expression: code, awaitPromise: true, returnByValue: true }); if (r.error) throw new Error(r.error.message); if (r.result && r.result.exceptionDetails) throw new Error((r.result.exceptionDetails.exception || {}).description || "JS 出錯"); return r.result.result.value; };
   const close = () => { cdpClose(ws); kill(); };
   await send("Page.enable");
   return { send, evaluate, close };
@@ -302,6 +304,7 @@ async function inspect(B, base, scr, size, opts) {
 }
 
 async function main() {
+  { const bad = argIssue(process.argv.slice(2), SCREENS.map(s => s.id), Object.keys(SIZES)); if (bad) { console.log(bad); process.exit(1); } }
   { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("版面檢查"); }
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const want = val("--screens", "") ? val("--screens", "").split(",") : null, sizes = (val("--sizes", "phone,desktop")).split(",");
@@ -376,4 +379,12 @@ function print(report, skipped, problems, oldN = 0) {
   console.log(freshN ? `\n${freshN} 個新問題${oldN ? `（上面另有 ${oldN} 個舊問題，--all 才印）` : ""}` : `\n沒有發現新問題${oldN ? `（上面 ${oldN} 個是舊問題）` : ""}`);
 }
 if (require.main === module) main().catch(e => { console.error("✗", e.message); process.exit(1); });
-module.exports = { openBrowser, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };
+// 打錯的參數要停下來說，不要默默跳過（12-23：寫 bank 沒有這個畫面，正確是 bank:首頁；少量了一個畫面還以為量過）。回錯誤的字，沒有錯回 ""
+function argIssue(args, ids, sizes) {
+  const val = k => { const i = args.indexOf(k); return i >= 0 ? String(args[i + 1] || "").split(",").filter(Boolean) : []; };
+  if (args.includes("--help") || args.includes("-h")) return "用法寫在檔頭。畫面：" + ids.join("、") + "\n大小：" + sizes.join("、");
+  const noS = val("--screens").filter(x => !ids.includes(x)), noZ = val("--sizes").filter(x => !sizes.includes(x));
+  const like = x => { const l = ids.filter(i => i.startsWith(x.split(":")[0])); return l.length ? `（有：${l.join("、")}）` : ""; };
+  return [...noS.map(x => `沒有「${x}」這個畫面${like(x)}`), ...noZ.map(x => `沒有「${x}」這種大小（有：${sizes.join("、")}）`)].join("\n");
+}
+module.exports = { argIssue, openBrowser, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };

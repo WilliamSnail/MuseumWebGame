@@ -185,6 +185,9 @@ function T9() {
 { // 19. 開無頭瀏覽器只用同一份（12-23）
   const src = { "tools/dev/a.cjs": "spawn(exe, [`--remote-debugging-port=${p}`])", "tools/dev/b.cjs": "const { openBrowser } = require('../check/ui_check.cjs')", "tools/check/ui_check.cjs": "--remote-debugging-port", "web/src/a.js": "remote-debugging-port" };
   assert.deepStrictEqual(R.checkBrowser(Object.keys(src), k => src[k]).map(b => b.split("：")[0]), ["tools/dev/a.cjs"]);
+  // 埠要給 0：白名單裡的也要（兩個瀏覽器抽到同一個埠，量錯還算過）
+  const port = { "tools/check/ui_check.cjs": "`--remote-debugging-port=${port}`", "tools/dev/ok.cjs": '"--remote-debugging-port=0", x', "tools/dev/fix.cjs": "--remote-debugging-port=9222", "web/src/a.js": "--remote-debugging-port=9222" };
+  assert.deepStrictEqual(R.checkPort(Object.keys(port), k => port[k]).map(b => b.split("：")[0]), ["tools/check/ui_check.cjs", "tools/dev/fix.cjs"]);
 }
 { // 17. 新加的捲動框要擋住外層、背景重畫不直接 rerender（12-23）
   const src = { "web/src/css/a.css": [".a { overflow-y: auto; }", ".b { overflow-y: auto; overscroll-behavior: contain; }", ".c { overflow: auto; } /* 捲動略過 */", ".d { overflow: hidden; }"].join("\n"),

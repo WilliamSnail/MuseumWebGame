@@ -103,7 +103,7 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
   if (!want) return;
   window.__PM_NODOOR__ = true; // 截圖直接進畫面，不放開館布幕
   const [screen, arg, extra] = want.split(":");
-  setTimeout(async () => {
+  const start = async () => {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 沒關係 */ }
     setSave(newSave()); SAVE.tutorialDone = true; SAVE.gen2Migrated = true;
     SAVE.profiles.challenge = newProfile("challenge");
@@ -220,5 +220,7 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     }
     if (screen === "book") { go("origin", {}, { action: false }); setTimeout(() => openBook(STORY_CHAPTERS[0], $(".reader")), 300); return; }
     go(screen, arg && !["lowsan", "bout", "quirk"].includes(arg) && !/^pool/.test(arg) && !/^pnm/.test(arg) && screen !== "tasks" ? { tab: arg } : {}, { action: false });
-  }, 150);
+  };
+  // 量畫面的工具看這個記號才開始量（ui_reach.cjs）：機器慢的時候等固定幾秒，會量到還沒進去的畫面（12-23）。多等 0.5 秒：有些畫面進去以後 0.3～0.4 秒才打開小視窗
+  setTimeout(() => start().finally(() => setTimeout(() => { document.documentElement.dataset.drawn = "1"; }, 500)), 150);
 })();

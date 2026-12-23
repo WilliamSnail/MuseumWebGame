@@ -64,6 +64,11 @@ assert.ok(U.TAP_SCREENS.test("pass") && U.TAP_SCREENS.test("tasks:full") && !U.T
 assert.deepStrictEqual(U.summarize([{ scr, size: "desktop", m: { over: [], clipped: [{ el: "span.bank-code", must: true, w: 33, h: 14, vw: 0, vh: 14 }], vertical: [], hscroll: false } }]).map(p => p.kind), ["重要的字被切"], "代號被切也要報");
 assert(U.MEASURE.includes(".bank-code"), "量測要看股票代號");
 assert.deepStrictEqual(U.summarize([{ scr, size: "phone", m: { over: [], clipped: [], vertical: [], hscroll: true, scrollW: 500 } }]).map(p => p.kind), ["超出視窗"], "只有橫向捲軸也要報");
+// 畫面、大小打錯要說，不能默默少量（12-23）
+assert.strictEqual(U.argIssue(["--screens", "lobby,bank:首頁", "--sizes", "p375"], ["lobby", "bank:首頁"], ["p375"]), "");
+assert.ok(/沒有「bank」這個畫面（有：bank:首頁）/.test(U.argIssue(["--screens", "lobby,bank"], ["lobby", "bank:首頁"], ["p375"])));
+assert.ok(/沒有「1024x698」這種大小/.test(U.argIssue(["--sizes", "1024x698"], ["lobby"], ["p375"])));
+assert.ok(U.argIssue(["--help"], ["lobby"], ["p375"]), "--help 只印說明，不能跑起整套");
 // 有寫進 package.json 和 AGENTS.md（改畫面的人要看得到）
 assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).scripts["ui:check"], "node tools/check/ui_check.cjs");
 assert.ok(/改了畫面，上線前一定要跑 `npm run ui:check` 和 `ui:reach`/.test(fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8")), "AGENTS.md 要寫上線前一定要跑 ui:check 和 ui:reach");
