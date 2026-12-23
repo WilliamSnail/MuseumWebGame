@@ -3,6 +3,7 @@
 //
 //   npm run wt -- --name econ --branch claude/拚經濟        放進工作副本資料夾（wtBase：主資料夾叫 main 時是它旁邊的 wt\，不然是主資料夾的 .claude\worktrees\）
 //   npm run wt -- --dir C:\某處\econ --branch claude/拚經濟  自己指定位置
+//   ……再加 --where 賭場     要改哪裡。會登記起來讓別的 session 查得到，也會馬上說現在有沒有人在改（12-23）
 //   npm run wt -- --name econ --remove                     收掉（只拿掉資料夾和 junction，依賴本體不會動；--dir 也可以）
 // 12-08 翊文：「好多wt」（E 槽第一層堆了 9 個 wt_*，而且 wt_clean 只掃 .claude\worktrees\，放在外面的不會自己收）→ 加 --name，平常都用它，wt_clean 掃同一個地方。
 const fs = require("fs"), path = require("path");
@@ -14,11 +15,11 @@ const nameOk = n => !!n && !/[\\/:*?"<>|\s]/.test(n) && n !== "." && n !== "..";
 // 工作副本放哪：主資料夾叫 main（上一層是整個開發用的根資料夾）→ 根資料夾的 wt\；不然 → 主資料夾的 .claude\worktrees\（Claude Desktop 開給 session 的也放這裡）
 const wtBase = root => (path.basename(root) === "main" ? path.join(path.dirname(root), "wt") : path.join(root, ".claude", "worktrees"));
 function parseArgs(argv) {
-  const o = { dir: null, name: null, branch: null, remove: false };
+  const o = { dir: null, name: null, branch: null, where: null, remove: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--remove") o.remove = true;
-    else if (a === "--dir" || a === "--name" || a === "--branch") { if (argv[i + 1] === undefined) throw new Error(`${a} 後面要有內容`); o[a.slice(2)] = argv[++i]; }
+    else if (a === "--dir" || a === "--name" || a === "--branch" || a === "--where") { if (argv[i + 1] === undefined) throw new Error(`${a} 後面要有內容`); o[a.slice(2)] = argv[++i]; }
     else throw new Error(`看不懂「${a}」`);
   }
   if (!o.dir && !o.name) throw new Error("要有 --name（放進工作副本資料夾）或 --dir（自己指定位置）");
@@ -55,6 +56,10 @@ function main() {
   }
   fs.mkdirSync(path.join(dir, ".claude"), { recursive: true }); // 放 spec.json、PR 說明用（不進 git），免得每次手動 mkdir（11-22）
   { const w = require("./team.cjs").warnWaiting(); if (w) console.log(w); } // 有沒有別人交接過來的（12-23）
+  try { // 開工就看有沒有人在改同一個地方（12-23：兩個 session 同時改賭場，做了好幾個小時才知道）
+    const N = require("./nearby.cjs"), l = N.scanNow().filter(x => path.resolve(x.dir) !== path.resolve(dir)); N.mark(dir, { where: o.where || o.name || "", head: git(["rev-parse", "HEAD"], dir), at: Date.now() });
+    console.log(o.where ? N.findText(o.where, N.find(o.where, l)) : N.listText(l, dir) + "\n下次加 --where 要改的地方（例如 --where 賭場），別人才查得到你");
+  } catch (e) { /* 看不到不擋 */ }
   console.log(`好了：${dir}（${o.branch}）`);
 }
 
