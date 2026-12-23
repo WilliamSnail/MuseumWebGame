@@ -271,3 +271,6 @@ body.holiday-on .lobby-sign { border-color: var(--hol-a); box-shadow: 0 0 0 1px 
 .sg-origin { margin: 4px 0 0; font-size: .8125rem; line-height: 1.5; color: var(--parch-sub, #5A4630); }
 .sg-origin b { color: #6E5020; letter-spacing: .1em; }
 .sg-item-desc { display: block; margin-top: 2px; color: var(--parch-sub, #5A4630); line-height: 1.5; }
+@media (max-width: 899px) { /* 窄的格子：小圖示放在節日名上面，名字才寫得完；那天還可以補簽時，只留名字（12-23） */
+  .sg-day .sg-dh { display: grid; justify-items: center; width: 100%; font-size: .6875rem; line-height: 1.15; } .sg-day .sg-dh > span { max-width: 100%; overflow: visible; } .sg-day:has(.sg-dmk) .sg-dh > i { display: none; } /* 字級略過：日曆的小格子 */
+}
