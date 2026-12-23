@@ -383,7 +383,7 @@ body.reduce-motion .live-dot { animation: none; }
 /* 銀行放右邊壹欄（翊文 11-11：「可以讓銀行一直顯示在右邊嗎，這樣才不會檔到其他賭場介面」）。窄的畫面放在上面 */
 .cas-row { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 .cas-row > .cas-bank { order: -1; flex: none; }
-@media (min-width: 1180px) and (min-height: 600px) {
+@media (min-width: 1000px) and (min-height: 600px) {
   .nb-frame.nb-casino { width: min(1280px, 100%); }
   .cas-row { flex-direction: row; align-items: stretch; gap: 14px; }
   .cas-row > .cas-body { flex: 1; min-width: 0; }
@@ -539,8 +539,8 @@ body.reduce-motion .cas-bub { animation: none; }
 .cas-side > .cas-mp .cas-note, .cas-side > .cas-mp .cas-hint { display: none; }
 .cas-side > .cas-mp { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
 .cas-side > .cas-mp .cas-acts { margin: 0; }
-@media (min-width: 1180px) and (min-height: 600px) {
-  .cas-side { display: flex; flex-direction: column; gap: 12px; flex: 0 0 320px; align-self: flex-start; max-height: 100%; overflow-y: auto; margin: 6px 0 0; min-height: 0; }
+@media (min-width: 1000px) and (min-height: 600px) {
+  .cas-side { display: flex; flex-direction: column; gap: 12px; flex: 0 0 clamp(260px, 26vw, 320px); align-self: flex-start; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; margin: 6px 0 0; min-height: 0; }
   .cas-side > .cas-bank { margin: 0; max-height: none; overflow: visible; }
   .cas-side > .cas-mp { display: block; padding: 14px 16px; }
   .cas-side > .cas-mp h3 { margin: 0 0 6px; }
@@ -658,6 +658,13 @@ body.reduce-motion .cas-bub { animation: none; }
 .cas-side > .cas-live-fold { order: 2; flex: none; }
 @media (max-width: 760px) { .cas-sub b { font-size: .8125rem; letter-spacing: 0; } .cas-sub { padding: 3px 4px; } }
 @media (max-width: 760px) and (orientation: portrait) { .nb-casino .nb-tab { flex: 1 1 0; } } /* 4 個頁籤平分壹排 */
+/* 12-23：右欄從 1180 寬放寬到 1000。以前 1152、1091 寬（筆電放大 125%）走直排，「我的帳戶」整塊攤開，牌桌只剩 100px 高，德州、轉盤按不到。
+   更窄或太矮、還是直排的：帳戶排成 4 欄，不佔牌桌的高度。標題列放不下時，招牌和荷官的話先收（會蓋住標題和籌碼） */
+@media (min-width: 761px) and (max-width: 999px), (min-width: 761px) and (min-height: 501px) and (max-height: 599px) {
+  .cas-acct .bank-acct { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 18px; }
+  .cas-acct .bank-acct p.net { grid-column: 1 / -1; }
+}
+@media (min-width: 761px) and (max-width: 1240px) { .nb-casino .rm-neon, .nb-casino .rm-dealer { display: none; } }
 #ui-tip { z-index: 9995; } /* 說明牌（ui_tip.js）要蓋在賭場的視窗上面 */
 /* 11-21 翊文：往下滑後按不到上面的頁籤 → 頁籤黏在上面（外框的 overflow 是 hidden，被程式捲走時也留得住） */
 .nb-casino .nb-tabs { position: sticky; top: 0; z-index: 6; background: #1F4B34; }

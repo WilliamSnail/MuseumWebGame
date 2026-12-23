@@ -16,8 +16,6 @@ on:
       sizes:
         description: 只看哪些大小（不寫就全部）
         default: ''
-  push:
-    branches: ['claude/銀行只換有變的']
 
 permissions:
   contents: read
@@ -27,7 +25,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  KIND: ${{ inputs.kind || 'bank' }}
+  KIND: ${{ inputs.kind || 'reach' }}
   SCREENS: ${{ inputs.screens }}
   SIZES: ${{ inputs.sizes }}
 
