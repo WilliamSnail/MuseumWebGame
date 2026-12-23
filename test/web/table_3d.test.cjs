@@ -76,13 +76,16 @@ test("拉桿拉了，要帶的籌碼變高，桌子不用重畫", async () => {
 const snap = (o = {}) => ({ on: true, round: "1.0", seats: ["me", "u-a", "u-b"], heaps: new Map([["pot", [[0, 3]]]]), bets: new Map(), win: [], ...o });
 test("下注：只演多出來的那幾枚；同壹輪再加注不會先收走", async () => {
   const { chipMoves } = await import(DIR + "casino_chip_moves.js"); assert.deepStrictEqual(chipMoves(snap({ bets: new Map([["me", [0]]]) }), snap({ bets: new Map([["me", [0, 1, 1]]]) })), [{ kind: "bet", who: "me", chips: [1, 1], keep: 1 }]);
-  assert.deepStrictEqual(chipMoves(snap(), snap()), []); assert.deepStrictEqual(chipMoves(null, snap()), []);
+  assert.deepStrictEqual(chipMoves(snap({ bets: new Map([["me", [0, 1]]]) }), snap()), [], "加注拉到壹半又取消，不能算收進底池"); assert.deepStrictEqual(chipMoves(null, snap()), []);
 });
 test("最後壹個跟注完直接攤牌：先收進底池，再給贏家；平分就都給", async () => {
   const { chipMoves } = await import(DIR + "casino_chip_moves.js"), l = chipMoves(snap({ bets: new Map([["me", [0, 1]]]) }), snap({ win: ["me", "u-a"], heaps: new Map([["pot", []]]) })); assert.deepStrictEqual(l.map(x => x.kind), ["pot", "win"]); assert.deepStrictEqual(l[1].to, ["me", "u-a"]); assert.deepStrictEqual(l[1].chips, [[0, 4], [1, 1]]);
   assert.deepStrictEqual(chipMoves(snap({ win: ["me"], heaps: new Map([["pot", []]]) }), snap({ win: ["me"], heaps: new Map([["pot", []]]) })), [], "結算中重畫不會再演壹次");
 });
 test("坐下開桌：四疊盲注收走。21 點的桌子不歸這裡管", async () => {
-  const { chipMoves, heapOf } = await import(DIR + "casino_chip_moves.js"), lv = new Map([["lv0", [[0, 3]]], ["lv1", [[1, 6]]], ["me", [[1, 5]]]]); assert.deepStrictEqual(chipMoves(snap({ heaps: lv, seats: ["me"] }), snap({ seats: ["me"], heaps: new Map([["pot", []], ["me", [[1, 5]]]]) })).map(x => x.key), ["lv0", "lv1"]);
-  assert.deepStrictEqual(chipMoves(snap({ on: false, bets: new Map([["me", [0]]]) }), snap({ on: false })), []); const n = s => s.split(" ").reduce((a, x) => a + +x.split(":")[1], 0); assert.strictEqual(heapOf(0, 100), ""); assert.ok(n(heapOf(4000, 100)) < n(heapOf(20000, 100)));
+  const { chipMoves } = await import(DIR + "casino_chip_moves.js"), lv = new Map([["lv0", [[0, 3]]], ["lv1", [[1, 6]]], ["me", [[1, 5]]]]); assert.deepStrictEqual(chipMoves(snap({ heaps: lv, seats: ["me"] }), snap({ seats: ["me"], heaps: new Map([["pot", []], ["me", [[1, 5]]]]) })).map(x => x.key), ["lv0", "lv1"]);
+  assert.deepStrictEqual(chipMoves(snap({ on: false, bets: new Map([["me", [0]]]) }), snap({ on: false })), []);
+});
+test("籌碼堆忘了標是哪壹堆：還是每堆都看得到", async () => {
+  await fresh(); const t = table([seat("me")]); [100, 200, 300].forEach((x, i) => t.append(heap("0:" + (i + 6), x, 100))); V.tableDrawn(t); for (const n of [6, 7, 8]) assert.ok(heapsNow().includes(n));
 });

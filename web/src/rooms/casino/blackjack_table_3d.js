@@ -139,7 +139,7 @@ function heap(g, b, list, off, more, least) { // least：至少照幾疊的寬�
 }
 // 重放壹堆：T.held 裡有的，先照那個樣子放（籌碼還在半路，等落地才變多）
 function showHeap(el, grow) {
-  const key = heapKey(el), b = boxOf(el), old = T.heaps.get(key); if (old) drop(old.g); T.heaps.delete(key); if (!el.isConnected || !b.w) return;
+  const key = heapKey(el) || el, b = boxOf(el), old = T.heaps.get(key); if (old) drop(old.g); T.heaps.delete(key); if (!el.isConnected || !b.w) return;
   const list = T.held.get(key) || (key === "pot" && T.snap && T.snap.win.length ? [] : parseChips(el.dataset.chips)), g = new Group(), p = at(b.cx, b.y + b.h - b.w * 0.3); g.userData.chips = true; T.props.add(g); T.heaps.set(key, { el, g, list });
   T.spots.set(key, { x: p.x, y: p.y, z: 0, r: Math.min(b.w / 4, 16) * near(p) }); if (list.length) heap(g, b, list, el.classList.contains("off"), grow && old ? old.list : null, /^lv/.test(key) ? 1 : 2);
 }
