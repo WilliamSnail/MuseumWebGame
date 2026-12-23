@@ -4,5 +4,8 @@
 .cas-wait-mark { width: min(88%, 960px); height: auto; filter: drop-shadow(0 2px 6px #0009); }
 .cas-wait.tall .cas-wait-mark { width: min(92%, 460px); }
 .cas-wait p { margin: 0; color: #FBEFD9; font-family: var(--serif); font-size: var(--type-head); letter-spacing: .12em; text-shadow: 0 1px 2px #000A; }
+/* 載好了：蓋在牌桌上面淡掉，不擋點擊 */
+.cas-wait.out { position: absolute; z-index: 6; margin: 0; min-height: 0; pointer-events: none; animation: cas-wait-out .4s ease-in both; }
+@keyframes cas-wait-out { from { opacity: var(--seen, 1); } to { opacity: 0; } }
 /* 立體的桌子還沒載好：桌布上先放標誌，位置跟立體印的那個壹樣 */
 .seats.gl-wait .seats-print, .blackjack.gl-wait .blackjack-print { opacity: .85; visibility: visible; }
