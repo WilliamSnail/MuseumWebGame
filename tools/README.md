@@ -21,7 +21,7 @@
 | `tools/release/` | 上線和部署：ship、merge_main、deploy_gate、bump_version、changed_files、gh_lib、wf_run、issue、copy_shared、fn_hash |
 | `tools/check/` | 檢查和報表：check_imports、repo_rules、test_list（測試檔都要登記進 run_all）、real_check（用真資料跑伺服器：固定動作 real-check，資料只在 GitHub 那台機器上）、log_*、actions_health、econ_*、books_sign_check、fx_report、fx_source、snd_check、npc_check、world_check、world_health、doc_paths（引用的文件路徑要存在）、comment_swallow（行尾註解吃掉後面的程式） |
 | `tools/content/` | 每天排程和內容（12-05 起分子資料夾：`day/` 每天排程和內容檢查、`world/` 世界經濟、`discord/` 發文和公告排程、`notice/` 館方公告、`pack/` 打包成 shared 的資料、`stock/` 股價抓取；第一層留 new_doc、regen、file_index、decision_renumber（決定撞號，上線時自動換下一號）、decision_index）：day_*、week_check、choice_check、term_check、tic_check、scene_day、book_web、player_text、weekly_board、notice*、*_pack、new_doc、new_level、ledger、repeat_check（同一句一週最多三天）、world_check（世界擴展準則：定案事實原句、帳本的規則編號、階梯、方向）、registry_check（故事設定追蹤表 content/story/registry.json：登記了沒出現、到期沒收、沒登記的 3 位數字；`--report` 印每個設定出現在哪幾天）、world_* 內容工具、Discord 發文（say、announce、discord_*）、股價抓取發布 |
-| `tools/assets/` | 素材：black_to_alpha（黑底轉透明）、build_panel_kits（九宮格）、cellar_layers／cellar_papers（地下地板和紙）、cut_sheet／cut_frames（切圖）、make_tile（無縫磚）、map_assets／map_tab_plate（地圖）、trailer/audio_mix 和 cdp（預告片）、flat_prompts、svg_preview、sfx_add、lobby_cellar（大廳地圖地下那一格）、got_medals（結果卡的小銅章） |
+| `tools/assets/` | 素材：black_to_alpha（黑底轉透明）、build_panel_kits（九宮格）、cellar_layers／cellar_papers（地下地板和紙）、cut_sheet／cut_frames（切圖）、make_tile（無縫磚）、map_assets（地圖）、trailer/audio_mix 和 cdp（預告片）、flat_prompts、svg_preview、sfx_add、lobby_cellar（大廳地圖地下那一格）、got_medals（結果卡的小銅章） |
 | `tools/dev/` | 開發和實測：12-05 起分三組子資料夾 `qa/`（qa_*）、`emu/`（emu_*、emulators、local_game）、`shot/`（shot*）；其他留第一層：who_runs（誰在用電腦）、team（誰在做什麼、會不會撞檔）、sign（自動署名：人、session、模型）、heavy（低優先、排隊）、browser_watch（看著測試瀏覽器，開它的程式死了就收掉；child.cjs 會自己開）、perf_idle、wt_clean、handoff_tidy、clean_stale（搬家前的舊檔，ship 會跑）、new_worktree、now、edit_lib、apply_edits、tune、move_paths（搬檔改名，順便改所有引用）、rename_names（改檔名，連只寫檔名的引用一起改，歷史不改，寫進 docs/規則/改名對照.md）、split_doc（大文件照段落拆，原檔留當索引） |
 | `tools/check/fail_report.cjs` | `npm run fail:check`：每日排程看「自動流程失敗通報」、留言回報（12-06） |
 | `tools/fb/` | 正式 Firebase 的固定動作：fb_run、fb_task、fn_latency（fn-latency 量冷啟動的算法）、fxa_audit（外資帳戶對帳的算法，fb_task 的 fxa-audit、每天定時的 daily-audit 用）、fx_status（外匯每分鐘的匯率有幾分鐘沒新報價，stock-status 印的那一段）、fn_watch（伺服器錯誤巡查：部署完和每 15 分鐘看有沒有新的 ERROR，有就寫進 issue「自動流程失敗通報」；fn-watch.yml 叫） |
@@ -40,7 +40,9 @@
 | **世界經濟八支**（決定 0086；加 `world:budget` 集團預算總表、`world:sim` 改數字前跑預覽（`--scan` 景氣 −1／0／+1 各跑 30、90 天；也印錢包、NPC 理智）、`world:health` 各集團的健康值和狀態（離緊縮、裁員還差幾週）、`world:news` 世界市場新聞寫進 market（`draft` 從集團換狀態產生草稿）、`world:card` 拚經濟的政策卡寫進 policy（`add／check／list／clear`，排程說明一之十之三）；正式站用固定動作 `world-status`）：`npm run world:check`（名單檢查：單位的樹、兩層加總、股票只掛一處、NPC 的隸屬）；`world:unit -- list --tree／add／set／move`（加、改、掛單位）；`world:npc -- assign／list／orphans`（NPC 的隸屬）；`world:gdp -- --quarter … --yoy … --published …`（台灣 GDP 數字寫進 content/world/economy.json，不倒退、自動推近四季）。都有 `--dry`，寫之前會檢查，只改 repo 的檔案 | 加單位、掛 NPC、更新 GDP 時用；排程更新 GDP 也用 `world:gdp`，不手改 JSON（`tools/content/world/world_*.cjs`、`tools/check/world_*.cjs`） |
 | 開本機測試環境：模擬器、規則、網頁 | `npm run local -- --set 8 --port 5288`（放背景跑；`--stop` 關掉；測試請換到還沒開的 `--set`，不然會測到別的分支） |
 | 測限時活動：把一場移到 90 秒後開始 | `npm run local -- --event-now double11`（測完 `git checkout` 還原，不要 commit） |
-| 寫日誌、決定：時間、版本、號碼、索引都自動 | `npm run doc:new -- spec.json`（格式看 `tools/content/new_doc.cjs` 開頭） |
+| **誰提到它**（反向連結現查，不要手寫在文件裡）：改規則、換決定、搬函式以前，看誰會受影響 | `npm run links -- 檔案｜決定編號｜名字`（`tools/dev/who_links.cjs`） |
+| **規劃做到哪**：狀態只寫在規劃開頭一行，索引自動填；寫「還沒做」的要在 `docs/未來更新.md` 找得到（npm test 會擋） | `node tools/content/plan_index.cjs` |
+| 寫日誌、決定：時間、版本、號碼、索引都自動；寫決定要交代 `outdated`（哪些說法不能再出現），操作、規則文件還寫著就擋 | `npm run doc:new -- spec.json`（格式看 `tools/content/new_doc.cjs` 開頭） |
 | 日誌標題寫錯：很接近的改成範本的寫法，「還沒做、要注意」「給下一個人」漏了補「- 沒有」；只動這個分支的日誌 | `npm run log:fix`（`ship` 跑測試前會先跑，格式還是不對就先停，11-22） |
 | 一次改很多檔：找不到或不只一處會丟錯 | `require("./tools/dev/edit_lib.cjs")` 的 `editor` |
 | **改很多處文字（首選）**：寫純文字計畫檔，反引號、`$`、引號都不用跳脫；有一處對不上就一個檔都不寫 | `npm run edits -- 計畫檔`（格式在 `tools/dev/apply_edits.cjs` 開頭，`--check` 只檢查） |
@@ -72,8 +74,9 @@
 | **用眼睛看今天新畫的 `svg`**：一天或整週的畫排成一張 PNG（太暗、跑版、看不出是什麼，這裡看得出來），再用 Read 打開看 | `npm run svg -- content/weeks/2026-W46/d2.json`（給資料夾就是整週；`--out x.png`；無頭 Chrome 截不到或找不到時改用 Playwright，`SVG_PW=1` 直接走 Playwright；都沒有才只印 HTML） |
 | **劇情帳本只看今天用得到的、一次改一個欄位**（帳本 13 萬字，不用整份讀、整份重寫） | `npm run ledger -- today`；`get／keys／set／push <路徑> [值]`（路徑用點，陣列可用 id，例 `foreshadow.f-page.closed`） |
 | **找現成的工具**（寫新的以前一定要先找；從每支的檔頭說明、指令名、這份清單找） | `npm run tool -- 排隊`；`--like 檔案` 看跟哪幾支最像；`--all` 全部列出來（`tools/dev/find_tool.cjs`） |
-| **把畫面照成 PNG**（電腦、手機、好幾種大小一次照完；可以先按幾下再照、照整頁、每種大小量一個數字） | 先開 dev server，再 `npm run shot -- "http://localhost:5287/#lobby"`（預設照規定要看的四種；`--size p375,d1366` 或 `all`、`--out 資料夾`、`--js`、`--measure`、`--full`），用 Read 打開 PNG 看。程式 `tools/dev/shot/shot.cjs` |
+| **把畫面照成 PNG**（電腦、手機、好幾種大小一次照完；可以先按幾下再照、照整頁、每種大小量一個數字） | 先開 dev server，再 `npm run shot -- "http://localhost:5287/#lobby"`（預設照規定要看的四種；`--size p375,d1366` 或 `all`、`--out 資料夾`、`--js`、`--measure`、`--full`），用 Read 打開 PNG 看。程式 `tools/dev/shot/shot.cjs`；量底部狀態列放不放得下：`--measure tools/dev/shot/measure_status.js` |
 | **登入後的畫面照成 PNG**（賭場每一頁、銀行、展廳…；先用 `emu:call` 建帳號、`emu:doc` 給籌碼，最後才照；說明在 `docs/操作/本機模擬器實測.md`） | `node tools/dev/shot/shot_login.cjs --url http://localhost:5393 --user 賭場甲 --room 賭場 --tab 成就 --size 375x740 --out a.png`（`--mode 新參觀者`、`--size 1366x768`） |
+| **平板直拿有沒有換成手機的排法、換不換得回來**（直拿、放大、打字、平板橫著拿、分割畫面、手機、電腦各走一次） | `node tools/check/tablet_view.cjs --url http://localhost:5501`（先開網頁） |
 | 量某個畫面放著不動時瀏覽器有多忙（重畫幾次、幾毫秒；改前改後比效能） | `node tools/dev/perf_idle.cjs "http://localhost:5287/?x=1#lobby" --size 1920x1080 --secs 10`；加 `--top 15` 列出最吃 CPU 的函式，加 `--js "…"` 先在頁面跑一段（例如停掉動畫比較），加 `--after "…"` 量完印出頁面上的值 |
 | **QA：給模擬器裡的玩家放佩佩、放招領單、算餐車期望值**（做回歸測試用，清單在 `docs/操作/測試清單.md`） | `node tools/dev/qa/qa_seed_save.cjs --set 3 --nick 小明 --pepes 14`；`node tools/dev/qa/qa_lost_card.cjs --set 3 --owner <uid> [--n 2]`；`node tools/dev/qa/qa_casino_ev.cjs 400000` |
 | 看某個時間 Discord 會發什麼（不會真的發） | `npm run announce:preview -- "2026-11-10 08:30"` |
@@ -86,7 +89,7 @@
 | **真的去點（改了畫面，上線前一定要跑）**：13 種視窗大小，每個能按的東西點五個點；報點不到（誰擋住）、捲不到、太小、兩層捲、整頁左右跑。名詞和做法在 `docs/規則/介面開發問題筆記.md`。全部約 11 分鐘，只看改到的不用一分鐘 | `npm run ui:reach -- --screens crate,crate:pick --sizes p360,d1366`（`tools/check/ui_reach.cjs`） |
 | **銀行有沒有按到舊資料**：同一筆新資料，用「只換有變的」和「整頁重做」各畫一次，每顆按鈕都按，比對送出去的東西、按完的畫面。改了銀行的畫面上線前跑（只跑改到的頁籤；全部要跑就一次兩三個頁籤） | `npm run bank:same -- --tabs stock,save`（`tools/check/patch_same.cjs`；測試資料在 `bank_cases.cjs`，查到新的壞法就加一種） |
 | **銀行資料一直在更新時還好不好用**：按著的時候剛好更新、連續更新 40 次看計時器、捲動、鍵盤焦點。改了 `quiet_patch.js`、`quiet_render.js`、銀行的外框，上線前跑（約一分鐘） | `npm run bank:live`（`tools/check/bank_live.cjs`） |
-| 改了樣式，日誌要寫點擊檢查的結果（CI 和 ship 會擋；不用跑就寫「點擊檢查不用跑：原因」） | `node tools/check/log_proof.cjs --base origin/main` |
+| 日誌有沒有交代：改了樣式寫點擊檢查的結果、加了新工具寫找過什麼、修了東西寫坑記在哪份筆記（CI 和 ship 會擋） | `node tools/check/log_proof.cjs --base origin/main` |
 | 換掉舊的玩法以後，舊程式還留著會漏接：標 `// @retired 名字 到期 年-月-日 原因` … `// @retired-end`，檢查擋四種（功能只剩舊的在用、活的還在叫舊的、玩家看得到的字還是舊說法 `WORDS`、開關打開了說明還寫玩家看不到 `FLAGS`）。換掉一套玩法時，標退役、加 `WORDS`、加 `FLAGS` 三件一起做 | `node tools/check/retired.cjs`（npm test 會跑） |
 | 地下重造的畫面檢查：真的走一遍，量停著重畫幾次、顯示卡叫幾次、進出十次記憶體、慢 4 倍時每秒幾格、按鈕大小、字的對比，順便照圖（先開 `npx vite --port 5488`） | `node tools/check/crate_check.cjs`（`--size 1440x960`、`--fast`） |
 | `tools/check/crate_film.cjs` | 把地下的一段動畫錄成影片或抽格，自己檢查用（要 ffmpeg）；翊文自己在遊戲裡看，不用傳給他。 |

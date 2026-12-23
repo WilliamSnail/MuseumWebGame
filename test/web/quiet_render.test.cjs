@@ -54,5 +54,10 @@ const assert = require("assert");
   on.pointerdown(); t += 5000; assert.equal(held(), false, "按太久就不等，免得畫面壹直不更新");
   on.pointercancel(); t += 100; assert.equal(held(), false, "改成滑動也算放開");
   assert.ok(/if \(pressing\(\)\)/.test(fs.readFileSync(path.join(__dirname, "../../web/src/core/ui_core.js"), "utf8")), "refreshQuiet 要看手指有沒有按著");
+  { // 視窗換大小：底下整層換掉，蓋在上面的小視窗要是同壹個、沒被拿下來過（12-23 找人的單子不見、之後按不動）
+    const { swapUnder } = await import("../../web/src/core/quiet_render.js"), off = [], host = { children: [], prepend(x) { this.children.unshift(x); } }, mk = n => ({ n, remove() { off.push(n); host.children = host.children.filter(c => c !== this); } }), a = mk("舊的"), s = mk("單子"), b = mk("新的");
+    host.children = [a, s]; swapUnder(host, b, [s]); assert.deepEqual(host.children, [b, s]); assert.deepEqual(off, ["舊的"]); swapUnder(host, a); assert.deepEqual(host.children, [a], "沒說要留就全部換掉");
+    const src = f => fs.readFileSync(path.join(__dirname, "../../web/src/rooms/cellar", f), "utf8"); assert.ok(/box && !box\.isConnected\) close\(\)/.test(src("crate_people.js")), "單子被整頁換掉以後，再按「找人」要打得開"); assert.ok(/people\.shut\(\)/.test(src("crate_ui.js")), "走下去以前把單子關掉");
+  }
   console.log("quiet_render ok");
 })().catch(e => { console.error(e); process.exit(1); });
