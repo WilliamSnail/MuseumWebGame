@@ -69,8 +69,8 @@ function dispatchOnce(wf, inputs = {}, opts = {}) {
   const url = `https://github.com/${REPO}/actions/runs/${id}`;
   if (opts.onId) opts.onId(id, url);
   const q = opts.queueMin === 0 ? 0 : (opts.queueMin || 10) * 60 * 1000;
-  const w = (opts.waitRun || waitRun)(id, { intervalMs: 10000, queueMaxMs: q });
-  return { id, url, ok: w.ok, stuck: !!w.stuck };
+  const w = (opts.waitRun || waitRun)(id, { intervalMs: 10000, queueMaxMs: q, maxMs: opts.maxMs });
+  return { id, url, ok: w.ok, stuck: !!w.stuck, late: !!w.timedOut }; // late：等到時間到了它還在跑
 }
 const runLog = id => ghRun(["run", "view", String(id), "--repo", REPO, "--log"], { ok: true }).stdout || "";
 

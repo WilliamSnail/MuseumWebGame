@@ -19,7 +19,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   const m = (name, ready) => measure(B, name, rows, { out: OUT, back: BACK, ready });
   const ASK = "(()=>{if(!document.querySelector('.crate-asks'))document.querySelector('.crate-ask, .crate-who')?.click()})()";
   const CARD = "document.querySelector('.inv-card.inv-in')?.setAttribute('data-only','1')"; // 邀請卡本來就浮在上面，按掉就好：只量那張卡裡面（跟 ui_states.cjs 的一樣）
-  const step = async (label, code, wait = 1200) => { const ok = await B.run(code); if (!ok) { missed.push(label); console.log("　沒走到：" + label); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, `沒走到_${label}.png`)); } await sleep(wait); return ok; };
+  const step = async (label, code, wait = 1200) => { let ok = await B.run(code); for (let i = 0; !ok && i < 16; i++) { await sleep(500); ok = await B.run(code); } /* 慢的機器：資料還在拿，鈕晚幾秒才出來，等 8 秒（12-24） */ if (!ok) { missed.push(label); console.log("　沒走到：" + label); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, `沒走到_${label}.png`)); } await sleep(wait); return ok; };
   // 新帳號第壹次進館會跳「選職業」：不先選掉，它墊在別的畫面底下，量到的全是它（GitHub 上每次都是新帳號）
   const pickJob = async () => { for (let k = 0; k < 5; k++) { if (!(await B.run("(()=>{const m=[...document.querySelectorAll('.job-modal')].find(e=>e.getBoundingClientRect().width>0);if(!m)return false;const l=[...m.querySelectorAll('button')].filter(e=>e.getBoundingClientRect().width>0),o=l.find(x=>/知道了/.test(x.textContent))||l[Math.min(3,l.length-1)];if(!o)return false;o.click();return true})()"))) break; await sleep(900); } await B.run("__qa.NET.flush&&__qa.NET.flush()"); };
   const fresh = async room => { await leaveParty(); await B.send("Page.navigate", { url: `http://localhost:${PORT}/?user=${encodeURIComponent("甲")}&r=${Date.now()}` }); await sleep(1500); await B.until("window.__qa&&__qa.NET.loggedIn", 60000); await sleep(800); await B.run("__qa.enter()"); await sleep(1500); await pickJob(); await B.run(`__qa.enter(${J(room || "")})`); await sleep(2500); await B.run("[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&e.textContent.trim()==='知道了').forEach(e=>e.click())"); await sleep(600); };
@@ -64,6 +64,9 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       if (await step("餐車頁籤", tap("餐車", ".nb-tabs"), 1500)) { await mc("餐車"); if (await step("餐車買", tap("買"), 1500)) await mc("餐車·按了買"); }
       if (await step("大禮包頁籤", tap("大禮包", ".nb-tabs"), 1500)) { await mc("大禮包"); if (await step("開壹包", tap("開壹包"), 4000)) await mc("大禮包·開完"); }
       if (await step("我的頁籤", tap("我的", ".nb-tabs"), 1500)) await mc("賭場·我的");
+      // 坐在賭場時換日：「今天的心情」不能墊在牌桌底下，離開賭場才跳（12-24）
+      const roll = "[...document.querySelectorAll('.fx-roll-title')].some(e=>/今天的心情/.test(e.textContent))"; await B.run("__qa.P().day.date='2026-01-01'"); await sleep(4000); check("換日：在賭場的時候心情先不跳", await B.run("__qa.P().day.date!=='2026-01-01'&&!!document.querySelector('.nb-casino')") && !(await B.run(roll)));
+      await B.run("[...document.querySelectorAll('.nb-x')].filter(e=>e.getBoundingClientRect().width>0).forEach(e=>e.click())"); check("換日：離開賭場、回到大廳就跳出來", await B.until(roll, 15000) && await B.run("(()=>{const e=document.querySelector('.fx-roll-title'),r=e.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!t&&!!t.closest('.fx-overlay')})()"));
     },
     德州: async () => { // 打牌中要好幾個人，用假伺服器的畫面（排版是同壹份）
       await holdemJoin();
@@ -76,8 +79,8 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       await fresh("銀行");
       if (await step("股票頁籤", tap("股票"), 2500)) {
         await m("銀行·股票");
-        await step("買幾股", type(".bank-sv-n", 10), 600); if (await step("買進", tap("▲ 買進"), 1500)) { await m("銀行·買進確認"); await step("確認買", "(()=>{const b=[...document.querySelectorAll('[aria-modal=true] button, .nb-layer button, .mini-layer button')].filter(e=>e.offsetParent&&/確|買/.test(e.textContent)).pop();if(!b)return false;b.click();return true})()", 3000); }
-        await step("賣幾股", type(".bank-sv-n", 5), 600); if (await step("賣出", tap("▼ 賣出"), 1500)) { await m("銀行·賣出確認"); await B.run(tap("取消")); await B.run(tap("先不要")); await sleep(800); }
+        const shut = await B.run("[...document.querySelectorAll('.bank-stk, .bank-page, #room')].some(e=>/停盤中/.test(e.textContent))"); if (shut) console.log("　停盤中（23:30～05:00）：買進、賣出按不下去，這次不量"); if (!shut) await step("買幾股", type(".bank-sv-n", 10), 600); if (!shut && await step("買進", tap("▲ 買進"), 1500)) { await m("銀行·買進確認"); await step("確認買", "(()=>{const b=[...document.querySelectorAll('[aria-modal=true] button, .nb-layer button, .mini-layer button')].filter(e=>e.offsetParent&&/確|買/.test(e.textContent)).pop();if(!b)return false;b.click();return true})()", 3000); }
+        if (!shut) await step("賣幾股", type(".bank-sv-n", 5), 600); if (!shut && await step("賣出", tap("▼ 賣出"), 1500)) { await m("銀行·賣出確認"); await B.run(tap("取消")); await B.run(tap("先不要")); await sleep(800); }
         if (await step("掛單", tap("掛單"), 1500)) await m("銀行·掛單");
       }
       for (const t of ["存貸與館債", "外匯"]) { await fresh("銀行"); if (await step(t, tap(t), 2500)) await m("銀行·" + t); }
@@ -113,7 +116,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       await call("partyAction", { pid, act: "ready", ready: true }); await sleep(1500); const go = await call("boardStep", { pid, act: "start" }); console.log("　隊長出發", J(go).slice(0, 100));
       if (!(await B.until("window.__board&&!__board.busy&&document.querySelector('.crate-scene')", 30000))) { missed.push("地下：隊員沒進場"); return; }
       await sleep(1000); await m("地下多人·棋盤");
-      if (await step("說", tap("說"), 800)) { await m("地下多人·短句"); await step("壹起推", tap("壹起推"), 800); await m("地下多人·說完"); }
+      if (await step("說", tap("說"), 800)) { const T = "document.querySelector('.crate-talk')"; await B.run(T + ".setAttribute('data-only','1')"); await m("地下多人·短句"); /* 說的單子打開會蓋住旁邊的人，選了就收：只量那張單子 */ await B.run(T + ".removeAttribute('data-only')"); await step("壹起推", tap("壹起推"), 800); await m("地下多人·說完"); }
       if (await step("道具匣", "(()=>{const e=document.querySelector('.crate-act.k-item');if(!e)return false;e.click();return true})()", 1000)) await m("地下多人·道具匣");
       const run = JSON.parse((await rt("boardRun/" + pid)).j); run.s.over = "win"; run.s.how = "find"; run.n++; run.ev = [];
       await rt("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await rt(`parties/${pid}/phase`, "PUT", "done"); await sleep(8000);

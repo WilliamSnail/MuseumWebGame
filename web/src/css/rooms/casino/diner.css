@@ -34,6 +34,9 @@
 .dn-pricey { background: url(/kit/wood-gold-corner-tl.webp) top left / 44px no-repeat, url(/kit/wood-gold-corner-tr.webp) top right / 44px no-repeat, url(/kit/wood-gold-corner-bl.webp) bottom left / 44px no-repeat, url(/kit/wood-gold-corner-br.webp) bottom right / 44px no-repeat,
     url(/kit/wood-gold-edge-h.webp) 44px top / auto 22px repeat-x, url(/kit/wood-gold-edge-h.webp) 44px bottom / auto 22px repeat-x, url(/kit/wood-gold-edge-v.webp) left 44px / 22px auto repeat-y, url(/kit/wood-gold-edge-v.webp) right 44px / 22px auto repeat-y, url(/kit/wood-gold-fill.webp) 0 0 / 160px;
   box-shadow: 0 0 14px rgba(255, 200, 90, .35), 0 3px 6px rgba(0, 0, 0, .5); padding: 22px 26px 20px; }
+/* 三區並排、每區很窄的時候（1180 寬）：價錢換到名字下面。以前名字被擠成一直排（12-24） */
+.dn-group { container-type: inline-size; }
+@container (max-width: 300px) { .dn-card { grid-template-areas: "pic name name" "pic price price" "fx fx buy" "odds odds odds"; } .dn-price { justify-self: start; } }
 .dn-off { opacity: .6; }
 .dn-pic { grid-area: pic; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 4px; overflow: hidden; background: radial-gradient(circle at 35% 30%, #F2E3BC, #CBB588); color: #5A3A1E; border: 2px solid #2A1A0C; box-shadow: 0 2px 4px rgba(0, 0, 0, .5); }
 .dn-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
