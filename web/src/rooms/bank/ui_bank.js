@@ -848,13 +848,14 @@ const acctBody = v => h("div", { class: "bank-acct" }, acctRows(v).map(([k, n]) 
 // 賭場、同桌賭桌右欄的「我的帳戶」（11-16，翊文：「賭場的賭桌也可以看到簡易銀行嗎，以及自己的帳戶，依樣可以收折」）：
 // 標題那條點了收起／打開（記在 localStorage pm-acct-fold）；資料跟銀行廳同壹份（act bankHall），打開時讀壹次、之後 60 秒內不重讀
 const ACCT_FOLD = "pm-acct-fold";
-export function bankAcctBox() {
+export function bankAcctBox(wide = true) {
   const box = h("section", { class: "cas-acct" });
-  let shut = false; try { shut = localStorage.getItem(ACCT_FOLD) === "1"; } catch (e) { /* ignore */ }
+  const FOLD = ACCT_FOLD + (wide ? "" : "-narrow"); // 窄的跟牌桌上下排，攤開會把牌桌壓扁：預設收起，跟寬的分開記（12-23）
+  let shut = !wide; try { const v = localStorage.getItem(FOLD); if (v) shut = v === "1"; } catch (e) { /* ignore */ }
   const draw = () => {
     const v0 = UI.bankHall && !UI.bankHall.demo ? UI.bankHall : null;
     const v = v0 && typeof UI.chips === "number" ? Object.assign({}, v0, { cash: UI.chips, net: v0.net + UI.chips - v0.cash }) : v0; // 現金照最新的籌碼（牌桌上每手都在變），其他照帳本
-    const head = h("button", { type: "button", class: "cas-acct-h", "aria-expanded": String(!shut), onClick: () => { shut = !shut; try { localStorage.setItem(ACCT_FOLD, shut ? "1" : "0"); } catch (e) { /* ignore */ } if (!shut) load(); draw(); } },
+    const head = h("button", { type: "button", class: "cas-acct-h", "aria-expanded": String(!shut), onClick: () => { shut = !shut; try { localStorage.setItem(FOLD, shut ? "1" : "0"); } catch (e) { /* ignore */ } if (!shut) load(); draw(); } },
       h("i", { "aria-hidden": "true" }, shut ? "▸" : "▾"), h("b", null, "我的帳戶"), v ? h("small", null, `淨值 ${fmt(v.net)}`) : null);
     box.replaceChildren(head, shut ? null : v ? acctBody(v) : h("p", { class: "cas-bank-wait" }, UI.bankErr ? "讀不到帳戶。" : "翻帳本中……"));
   };

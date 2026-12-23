@@ -83,13 +83,14 @@ export function wheelPane() {
     if (!r || !r.ok) redraw(); else sbShowResult();
   };
   const hit = st.result ? WHEEL_SLOTS[st.result.outcome.slot] : null;
-  return [
+  // 左：盤、結果、籌碼和「轉！」；右：押法。窄的和很高的視窗照舊上下排（casino_bj.css 的 .wh-pane）
+  return [h("div", { class: "wh-pane" }, h("div", { class: "wh-left" },
     h("div", { class: "wh-stage" }, wheelEl(st, wh),
-      h("p", { class: "wh-say", role: "status" }, hit ? `停在第 ${st.result.outcome.slot + 1} 格：${hit.color}・${hit.rar}` : (casinoGiver() || {}).text || "點下面的押法，或直接點盤上的壹格押單格。")),
+      h("p", { class: "wh-say", role: "status" }, hit ? `停在第 ${st.result.outcome.slot + 1} 格：${hit.color}・${hit.rar}` : (casinoGiver() || {}).text || "點壹種押法，或直接點盤上的壹格押單格。")),
     st.result ? sbResult(st.result, wh) : null,
-    sec("顏色", opts(colorIds), "wh-colors"), sec("稀有度", opts(rarIds)), sec("顏色×稀有度", opts(comboIds), "wh-combos"),
-    special ? sec("特別格", opts([special.id])) : null,
-    sbBar(st, wh, { chips: w ? w.chips : 0, busy, onChange: redraw, go, goText: "轉！" }),
+    sbBar(st, wh, { chips: w ? w.chips : 0, busy, onChange: redraw, go, goText: "轉！" })),
+    h("div", { class: "wh-right" }, sec("顏色", opts(colorIds), "wh-colors"), sec("稀有度", opts(rarIds)), sec("顏色×稀有度", opts(comboIds), "wh-combos"),
+    special ? sec("特別格", opts([special.id])) : null)),
     howTo([`25 格：4 色 × 6 格，外加 1 個特別格（虹彩，沒押它的全輸）。稀有度：◆＝稀有、◆◆＝超稀有、★＝傳說。`, `每種押法的「×」是贏了拿回幾倍（含本金），旁邊是中獎機率；平均每押 100 拿回 ${100 - Math.round(wh.edge * 100)}。`, `壹轉最多押 ${wh.maxBets} 種；總注最多 ${casNum(wh.top)}；任何結果最多贏 ${casNum(wh.maxWin)}。`]),
   ];
 }
