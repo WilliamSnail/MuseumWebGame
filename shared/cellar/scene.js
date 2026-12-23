@@ -150,10 +150,10 @@ export function scDaily(sc, day, base = sc.base) {
   } return sc;
 }
 // 這壹週每層的常設場景：{ 1: 場景, … }。輪到哪張底圖就用寫在那張底圖上的場景；那張還沒有人寫，就把那層原來的（fallback）擺到那張圖上。day：有給就換成今天的擺法（scDaily）
-//   pool：content/cellar/scenes 打包出來的（SCENE_POOL）；week：週包（cellarWeek.rooms 指定主場）。同壹張底圖有好幾場就照「第幾次輪到」換（12-23：以前照週數，三張底圖、三場的時候永遠是同壹場）。網頁和伺服器都叫這個
+//   pool：content/cellar/scenes 打包出來的（SCENE_POOL）；week：週包（cellarWeek.rooms 指定主場）。同壹張底圖有好幾場就照「第幾次輪到」換（12-23：以前照週數，三張底圖、三場的時候永遠是同壹場）。since：場景寫了哪個週壹，那週起才排進來（週中加新的，不會換掉這週正在開的）。網頁和伺服器都叫這個
 export function scBases(monday, week, pool, fallback, day = null) {
   const pick = (week && week.cellarWeek && week.cellarWeek.rooms) || null, n = Math.floor(Date.parse(monday + "T00:00:00Z") / 604800000), out = {}, turns = f => Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === f && !SCENE_MAPS[k].fixed).length || 1; // turns：這層幾週輪完壹圈
-  for (const f of Object.keys(fallback || {})) { const b = scWeekBase(+f, monday, pick), l = Object.values(pool || {}).concat(Object.values(fallback)).filter(x => x.floor === +f && x.base === b); const sc = l.length ? l[Math.floor(n / turns(+f)) % l.length] : fallback[f]; out[f] = day ? scDaily(sc, day, b || sc.base) : sc; } return out;
+  for (const f of Object.keys(fallback || {})) { const b = scWeekBase(+f, monday, pick), l = Object.values(pool || {}).concat(Object.values(fallback)).filter(x => x.floor === +f && x.base === b && !(x.since > monday)); const sc = l.length ? l[Math.floor(n / turns(+f)) % l.length] : fallback[f]; out[f] = day ? scDaily(sc, day, b || sc.base) : sc; } return out;
 }
 // 每層固定不輪的地方
 export const scFixed = floor => Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === floor && SCENE_MAPS[k].fixed);

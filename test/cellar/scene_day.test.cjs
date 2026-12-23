@@ -26,6 +26,7 @@ T("每週輪流：輪到哪張底圖就開寫在那張上的場景；沒有人�
 T("常設場景：同壹張底圖有兩場、三場、四場，都輪得到，連著兩次不會壹樣", G => {
   const F = G.SCENE_FLOORS, mk = (id, base) => Object.assign(J(F[1]), { id, base }), weeks = Array.from({ length: 60 }, (_, i) => G.addDays("2026-12-21", i * 7));
   for (const n of [2, 3, 4]) { const pool = Object.fromEntries(Array.from({ length: n }, (_, i) => ["x" + i, mk("x" + i, "b1-aisle")])), ids = weeks.filter(m => G.scWeekBase(1, m) === "b1-aisle").map(m => G.scBases(m, null, pool, F)[1].id); assert.strictEqual(new Set(ids).size, n, `${n} 場只輪到 ${new Set(ids).size} 場`); ids.slice(1).forEach((x, i) => assert.notStrictEqual(x, ids[i])); }
+  const late = { n: Object.assign(mk("n", "b1-aisle"), { since: "2026-12-28" }) }; assert.notStrictEqual(G.scBases("2026-12-21", null, late, F)[1].id, "n", "since 以前不排"); assert.ok(weeks.some(m => G.scBases(m, null, late, F)[1].id === "n"), "since 以後排得到");
 });
 T("每天的擺法：每場示範擺到那層每張底圖、連續兩個月都過檢查；同壹天大家壹樣；天天不太壹樣；字和過法不變", G => {
   const days = Array.from({ length: 60 }, (_, i) => G.addDays("2026-12-23", i)); let kept = 0, all = 0; for (const [f, sc] of Object.entries(G.SCENE_FLOORS)) for (const base of Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === +f)) {
