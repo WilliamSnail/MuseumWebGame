@@ -67,6 +67,10 @@ export function foilCard(art, pick, tilt) {
   const card = h("div", { class: "foil foil-big", dataset: { r } }, h("div", { class: "foil-card" }, h("i", { class: "foil-back", "aria-hidden": "true" }), art, h("i", { class: "foil-light", "aria-hidden": "true" })));
   if (!tilt || still() || !matchMedia("(pointer: coarse)").matches || typeof DeviceOrientationEvent === "undefined") return card;
   if (!needAsk()) { tiltOn(card); return card; }
-  const askBtn = btn("傾斜手機看反光", () => DeviceOrientationEvent.requestPermission().then(a => { askBtn.remove(); if (a === "granted") { allowed = true; tiltOn(card); } }, () => askBtn.remove()), "small foil-ask");
+  const yes = () => { askBtn.remove(); allowed = true; if (card.isConnected) tiltOn(card); };
+  const askBtn = btn("傾斜手機看反光", () => DeviceOrientationEvent.requestPermission().then(a => { if (a === "granted") yes(); else askBtn.remove(); }, () => askBtn.remove()), "small foil-ask", { hidden: true });
+  // 新版的 Chrome 也有「要先問」的功能，但它本來就允許：查得到已經允許就不用按。iPhone 查不到（會丟錯），才放那顆鈕
+  const show = () => { askBtn.hidden = false; };
+  try { navigator.permissions.query({ name: "gyroscope" }).then(p => (p.state === "granted" ? yes() : show()), show); } catch (e) { show(); }
   return h("div", { class: "foil-wrap" }, card, askBtn);
 }
