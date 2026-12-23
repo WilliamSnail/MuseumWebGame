@@ -53,6 +53,9 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       if (await step("餐車頁籤", tap("餐車", ".nb-tabs"), 1500)) { await mc("餐車"); if (await step("餐車買", tap("買"), 1500)) await mc("餐車·按了買"); }
       if (await step("大禮包頁籤", tap("大禮包", ".nb-tabs"), 1500)) { await mc("大禮包"); if (await step("開壹包", tap("開壹包"), 4000)) await mc("大禮包·開完"); }
       if (await step("我的頁籤", tap("我的", ".nb-tabs"), 1500)) await mc("賭場·我的");
+      // 坐在賭場時換日：「今天的心情」不能墊在牌桌底下，離開賭場才跳（12-24）
+      const roll = "[...document.querySelectorAll('.fx-roll-title')].some(e=>/今天的心情/.test(e.textContent))"; await B.run("__qa.P().day.date='2026-01-01'"); await sleep(4000); check("換日：在賭場的時候心情先不跳", await B.run("__qa.P().day.date!=='2026-01-01'&&!!document.querySelector('.nb-casino')") && !(await B.run(roll)));
+      await B.run("[...document.querySelectorAll('.nb-x')].filter(e=>e.getBoundingClientRect().width>0).forEach(e=>e.click())"); check("換日：離開賭場、回到大廳就跳出來", await B.until(roll, 15000) && await B.run("(()=>{const e=document.querySelector('.fx-roll-title'),r=e.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!t&&!!t.closest('.fx-overlay')})()"));
     },
     德州: async () => { // 打牌中要好幾個人，用假伺服器的畫面（排版是同壹份）
       for (const [k, name] of [["open", "德州·還沒開桌"], ["wait", "德州·等人"], ["join", "德州·被邀請"], ["full", "德州·輪到我"], ["other", "德州·別人"], ["over", "德州·攤牌"]]) {

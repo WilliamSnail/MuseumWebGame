@@ -19,7 +19,7 @@ import { limitedInfo, ownsLimited } from "../../../shared/social/signin.js";
 import { SHOW_NOTES, SHOW_POSTER_PICK, SHOW_THEMES, SHOW_TIER_NAME, hasShowPending, noteCounts, noteOpen, noteRead, readShowNote, showBox, showHintDue, showItemOf, showPosters, showRewards, showStatus, showTiers, showTitle, sideNoteStatus, syncShow, takeShowPending, weekGold, weekItemOf } from "../../../shared/story/themeshow.js";
 import { APPLAUSE } from "../../../shared/social/applause.js";
 import { ART } from "../core/art.js";
-import { ADDONS, HOOKS, P, freshMark, go, miniLayer, persist, rerender, updateStatus } from "../core/ui_core.js"; import { $$, UI, btn, h, icon, later, note, snd, sndFile } from "../core/ui_dom.js";
+import { ADDONS, HOOKS, P, freshMark, go, miniLayer, persist, rerender, updateStatus } from "../core/ui_core.js"; import { $$, UI, btn, covered, h, icon, later, note, snd, sndFile } from "../core/ui_dom.js";
 import { bookReader } from "../core/ui_room.js";
 import { itemArt, useNow } from "./ui_signin.js";
 
@@ -27,7 +27,6 @@ const on = () => !!(P && !isFree(P));
 const themeName = t => (HALL_THEME_TEXT[t] || { name: t }).name;
 const fullName = t => showTitle(themeName(t));
 const md = d => (d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "");
-const busy = () => UI.busy || document.querySelector(".mini-layer, .ask, .nb-layer, .fx-overlay, .fx-roll-card, .fx-spot-card, .m-door");
 const rewardWord = r => (r.kind === "mood" ? `心情 +${r.n}` : r.kind === "insp" ? `靈感 +${r.n}` : r.id ? limitedInfo(r.id).name : "限定配件");
 
 // ---------- 每次 updateStatus：展期、換週 ----------
@@ -57,8 +56,8 @@ function pump() {
   const ready = window.__PM_NODOOR__ || UI.boardAutoDone; // 公佈欄、簽到先
   const here = UI.screen === "hall" || (UI.screen === "lobby" && ready && (UI.autoPopups || 0) < 2);
   // 這裡不能蓋卡片（別的房間、今天自動跳的視窗夠多了）：提示壹次，走進展廳才蓋
-  if (!here && ready && !pendNoted && !busy()) { pendNoted = true; note("有壹場展覽辦完了：走進展廳看看。", "good", 8000); }
-  if (!here || busy()) { pumpTimer = setTimeout(() => { pumpTimer = null; if (on()) pump(); }, 1500); return; }
+  if (!here && ready && !pendNoted && !covered()) { pendNoted = true; note("有壹場展覽辦完了：走進展廳看看。", "good", 8000); }
+  if (!here || covered()) { pumpTimer = setTimeout(() => { pumpTimer = null; if (on()) pump(); }, 1500); return; }
   const e = takeShowPending(P);
   if (!e) return;
   persist();
