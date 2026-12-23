@@ -21,6 +21,8 @@ const PLAY = "mock&play=1";
 
 const TABLE = (mode, as, cond) => ({ id: "casino", q: "mock&table=" + mode, as: "casino:同桌+" + as, js: run(`await byText("button", /開壹桌/);`, ok(cond, as)) }); // 同桌的假牌局在 mock/table_mock.js
 
+const HOLDEM = (mode, as, js, cond) => ({ id: "casino:德州", q: "mock&holdem=" + mode, as: "casino:德州+" + as, js: run(ok(`has(".hd-felt .seats-rail button, .hd-felt .hd-clock")`, "德州的桌子"), ...js, ok(cond, as)) }); // 德州的假牌局在 mock/holdem_mock.js
+
 // ---------- 銀行 ----------
 const TAB = t => `await byText("[role=tab], .bank-tabs button, button", ${t}, "分頁");`;
 const MODAL = (re, what) => ok(`has(".mini-layer, [aria-modal=true], .nb-layer", ${re})`, what);
@@ -29,10 +31,10 @@ const FUND = [`await byText("button", /佩佩館藏成長基金/);`, `await type
 const STATES = [
   TABLE("bet", "下注", `has(".seats button", /^下注/)`), TABLE("solo", "只有我", `has(".seats button", /邀人/)`), TABLE("play", "輪到我", `has(".seats button", /停牌/)`),
   TABLE("other", "別人的回合", `has(".seats", /等其他人要牌/)`), TABLE("over", "結果", `has(".seats-result")`), TABLE("five", "每人五張", `has(".seats-result")`),
-  { id: "casino:德州", q: "mock&holdem=play", as: "casino:德州+輪到我", js: run(ok(`has("button", /^蓋牌/) && has("button", /^加注/)`, "輪到我的下注鈕")) },
-  { id: "casino:德州", q: "mock&holdem=play", as: "casino:德州+按了加注", js: run(`await byText("button", /^加注/);`, ok(`has("input[type=range]")`, "加注的拉桿")) },
-  { id: "casino:德州", q: "mock&holdem=other", as: "casino:德州+別人的回合", js: run(ok(`has(".nb-casino", /老K/) && !has("button", /^蓋牌/)`, "別人的回合")) },
-  { id: "casino:德州", q: "mock&holdem=over", as: "casino:德州+攤牌", js: run(ok(`has(".nb-casino", /三條/)`, "攤牌的牌型")) },
+  HOLDEM("open", "還沒開桌", [], `has(".hd-felt button", /^坐下開桌/) && has(".hd-lv.on")`), HOLDEM("open", "自己打數字", [`await tap(".hd-buy", "帶多少的牌子");`], `has(".hd-type")`),
+  HOLDEM("wait", "等人", [], `has(".hd-felt button", /邀人/) && has(".hd-clock", /再壹個人/)`), HOLDEM("wait", "邀人小視窗", [`await byText(".hd-felt button", /邀人/);`], `has(".cas-npcinv button", /邀他來打/)`), HOLDEM("join", "被邀請", [], `has(".hd-felt button", /^坐下$/)`),
+  HOLDEM("play", "輪到我", [], `has("button", /^蓋牌/) && has("button", /^加注/)`), HOLDEM("full", "坐滿", [], `has("button", /^全下/) && has(".hd-felt", /阿咪/)`), HOLDEM("other", "別人的回合", [], `has(".hd-clock", /老K/) && !has("button", /^蓋牌/)`), HOLDEM("over", "攤牌", [], `has(".hd-result", /三條/)`),
+  HOLDEM("full", "按了加注", [`await byText("button", /^加注/);`], `has(".hd-slide input[type=range]") && has("button", /^半池/)`), HOLDEM("full", "全下確認", [`await byText("button", /^全下/);`], `has("button", /^確定全下/)`), HOLDEM("play", "離桌確認", [`await byText("button", /^離桌/);`], `has("button", /^蓋牌離桌/)`),
   { id: "casino", q: PLAY, as: "casino:21點+輪到我", js: run(...DEAL, MINE) },
   { id: "casino", q: PLAY, as: "casino:21點+結算", js: run(...DEAL, MINE, `await byText("button", /^停牌/);`, ok(`has(".cas-result")`, "21 點結果")) },
   { id: "casino", q: PLAY, as: "casino:轉盤+下注中", js: run(...WHEEL) },

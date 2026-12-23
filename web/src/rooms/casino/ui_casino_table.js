@@ -14,22 +14,19 @@ import { CAS_QUICK } from "../../../../shared/casino/table.js";
 import { nowMs } from "../../../../shared/core/logic.js";
 import { PARTY, cleanSay, fixParty, partyMembers } from "../../../../shared/social/party.js";
 import { NET } from "../../core/net_firebase.js";
-import { ADDONS, FRIEND_ACTIONS, P, PANELS, ask, closeOnOutside, miniLayer, netRoom, setAmbOver, setChips, titleOfId, titleTag } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd, sndFile } from "../../core/ui_dom.js";
+import { ADDONS, FRIEND_ACTIONS, P, PANELS, ask, closeOnOutside, miniLayer, setChips, titleOfId, titleTag } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd, sndFile } from "../../core/ui_dom.js";
 import { npcName } from "../../panels/ui_npc_card.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
-import { overlay } from "../../panels/ui_board.js";
-import { ambHeat, mountMood } from "../../fx/ui_mood.js";
 import { PARTY_HOOKS, sendInvite } from "../../panels/ui_party.js";
 import { casinoState, handEl } from "./ui_casino.js";
 import { actKeys, betOf, betRail, betSpot, chipsSettle, scoreTag } from "./ui_casino_blackjack.js";
-import { emptySeat, hashOf, seatEl, seatsRoom, sideTabs } from "./ui_casino_seats.js";
+import { bankPane, emptySeat, hashOf, roomy, seatEl, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { CAS_WK } from "./ui_casino_week.js";
 
-const roomy = () => window.innerWidth >= 1180 && window.innerHeight >= 600; // 放得下右欄（跟 seats.css 同壹個條件）；放不下就收起來，按「說話」才拉出來
 const BUBBLE_MS = 6000; // 座位頭上的泡泡留幾毫秒
 let T = null; // { bub, pid, m, view, chips, party, chat, offs, timers, clock, busy, tickKey, said, bet, gone, lastRound }
 
@@ -80,13 +77,7 @@ async function freshTable(s) {
   note("那桌已經收了，幫你開了新的一桌。");
   await openNew();
 }
-function mount() {
-  T.m = overlay("nb-casino nb-table", "同桌 21 點", "Hamachi 賭場同桌", "dice", (...a) => { NET.where(netRoom(UI.screen)); setAmbOver(null); flyCards(null); return onFrameClose(...a); });
-  // 同桌是另壹個框：開它會把單人賭場的框關掉（onClose 把賭場音樂拿掉），所以這裡要自己再接上賭場的音樂和房間效果（翊文 11-15：「賭桌上好像音樂沒有」）
-  mountMood(T.m.layer.querySelector(".nb-frame"), "casino", { fx: ["chips", "neon", "dealer"] });
-  setAmbOver("casino", ambHeat);
-  NET.where("casino");
-}
+function mount() { T.m = seatsFrame("同桌 21 點", "Hamachi 賭場同桌", onFrameClose); }
 function onFrameClose() { if (T) endTable(true); }
 async function endTable(leave) {
   const s = T;
@@ -302,16 +293,11 @@ function draw() {
   flyCards(R.table, s.skip);
   drawChat();
 }
-// 右欄：這桌說過的話、說話的框；銀行和我的帳戶（翊文 11-16：「賭場的賭桌也可以看到簡易銀行嗎，以及自己的帳戶」）
+// 右欄：這桌說過的話、說話的框（銀行那頁在 ui_casino_seats.js）
 function talkPane(s, v) {
   const el = s.talkEl || (s.talkEl = h("div", { class: "seats-pane" }, h("p", { class: "seats-round" }), h("div", { class: "cas-say cas-chat", role: "log", "aria-live": "polite", "aria-label": "桌上說的話" }), chatForm(),
     howTo(["黑傑克（前兩張就 21 點）賠 3：2，五張沒爆賠 2：1，其他贏的賠 1：1。平手退注，21 點平手算莊家贏。莊家 16 點以下要牌。", "壹副牌、壹個莊家，照入座的順序輪流要牌。", "時間到、斷線都當停牌；有人離桌不影響別人。"])));
   el.firstElementChild.textContent = `第 ${v.round + 1} 局・${v.seats.length}／${NUM.casino.seats} 人`; return el;
-}
-function bankPane(s) {
-  const el = s.bankEl || (s.bankEl = h("div", { class: "seats-pane" }, ADDONS.casinoBankBox ? ADDONS.casinoBankBox() : null)), acct = ADDONS.bankAcctBox ? ADDONS.bankAcctBox(true) : null; // 節點留著重用，不要每次重畫都跟伺服器要壹次
-  if (acct) { const now = keep(s.acct, acct); if (now !== s.acct) { if (s.acct) s.acct.replaceWith(now); else el.append(now); s.acct = now; } }
-  return el;
 }
 function dealerLine(o) {
   if (o.why === "bust") return CAS_TEXT.bust;
