@@ -4,7 +4,7 @@
 //   offline5／offline30  第二個人斷網幾秒      endundo  按結束又取消      bothend  兩個人同壹瞬間按結束
 //   race     兩個人同時走同壹格、同時推同壹隻  leaveA   隊長中途離開      leaveall 全部離開，旅客回不回館裡
 //   spam     兩邊快速亂點
-//   bag      走進去以後各換各的道具；壹個人開著那頁的時候隊友先動手：那頁收掉、寫來不及；開打以後換不了（帳號要有道具：qa:user 加 --extras）
+//   bag      走進去以後各換各的道具；甲開寶箱拿到、當場用；壹個人開著那頁的時候隊友先動手：那頁收掉、寫來不及；開打以後換不了（帳號要有道具：qa:user 加 --extras）
 //   ghost    同帳號另一個分頁關掉
 //   inv-casino／inv-cellar／inv-noflag  收到邀請時在賭場／舊地下／沒開開關
 //   inv-late 邀的人自己先下去了，被邀的才按接受
@@ -58,6 +58,11 @@ const CASES = {
     s = (await timed("各換各的", want.map(w => w.split(",").length)))[1]; c.L.forEach((b, i) => { const got = me(s, i).bag.map(k => c.G.BD_TEXT.items[k][0]).sort().join(); c.line(got === want[i], `${b.u} 換成「${got}」`); });
     const keep = c.L.map((b, i) => me(s, i).bag.slice()), youOf = i => s.units.find(x => x.kind === "you" && x.owner === c.ids[i]).id, put = l => Promise.all(c.L.map((b, i) => b.run(`__board.act(${J(youOf(i))},{k:"bag",list:${J(l[i])}})`)));
     await put([[], []]); await timed("同時再換壹次", [0, 0]); await put(keep); s = (await timed("換回來", keep.map(l => l.length)))[1];
+    // 寶箱：甲站到旁邊、箱子改成好的（直接改模擬器）。甲開了拿到，乙看得到他拿到、自己沒有；甲用掉不算自己帶的
+    { const run = JSON.parse((await db("boardRun/" + pid, "GET")).j), x = run.s, box = x.things.find(q => q.chest), u = x.units.find(q => q.kind === "you" && q.owner === c.ids[0]), at = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([dx, dy]) => ({ x: box.x + dx, y: box.y + dy })).find(p => !["#", undefined].includes(c.G.bdTile(x, p.x, p.y)) && !c.G.bdBlocked(x, p.x, p.y) && !x.units.some(q => !q.gone && q.x === p.x && q.y === p.y)); Object.assign(box, { chest: "good", item: "crib", san: 0 }); u.x = at.x; u.y = at.y; run.n++; await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await sleep(3000);
+      const until = async (label, ok) => { let y = null; for (let k = 0; k < 60; k++) { y = await H.st(B); if (y && ok(y)) break; await sleep(250); } c.line(!!y && ok(y), label); }, F = (y, i) => (me(y, i).found || []).length;
+      await A.run(`__board.act(${J(u.id)},{k:"see",to:${J(box.id)}})`); await until("甲開寶箱拿到道具，乙沒有", y => F(y, 0) === 1 && F(y, 1) === 0); c.line(/帶回去/.test((await H.see(A)).hint), `甲看到「${(await H.see(A)).hint}」`); await c.shot(A, "b2寶箱"); await c.shot(B, "b2寶箱");
+      await A.run(`__board.act(${J(u.id)},{k:"item",item:"crib",got:true})`); await until("甲當場用掉，不算自己帶的", y => F(y, 0) === 0 && !me(y, 0).used.length); s = await H.same(c.L, "寶箱以後"); }
     await click(B, ".crate-swapbag"); await sleep(400); const u = s.units.find(x => x.kind === "pepe" && x.owner === c.ids[0]), foe = c.G.bdFoes(s)[0]; c.line(await place(c, H, [u.id], foe), "把甲的佩佩擺到牠旁邊"); await A.run(`__board.act(${J(u.id)},{k:"push",to:${J(foe.id)}})`); await sleep(5000);
     s = await H.st(B); c.line(!!s && s.mode === "turn", "甲先動手，開打了"); c.line(!(await B.run("!!document.querySelector('.crate-bagsheet')")) && !(await bar(B)), "乙開著的那頁收掉、鈕也不見了"); const hint = (await H.see(B)).hint; c.line(/來不及/.test(hint), `乙看到「${hint}」`); await c.shot(B, "b1來不及");
     const was = J(me(s, 1).bag), you = s.units.find(x => x.kind === "you" && x.owner === c.ids[1]); await B.run(`__board.act(${J(you.id)},{k:"bag",list:[]})`); await sleep(2500); s = await H.same(c.L, "開打以後"); c.line(J(me(s, 1).bag) === was, "開打以後換不了");
