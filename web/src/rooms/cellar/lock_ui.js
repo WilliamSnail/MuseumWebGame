@@ -201,17 +201,18 @@ function openDoor(after = rerender) {
 // 1/4 才放給玩家（12-18 版面草稿先進去、不顯示）；開發時網址 #cellarlock 會設 UI.lockPreview
 export const LOCK_OPEN_DATE = "2027-01-04";
 export const lockShown = () => !!UI.lockPreview || todayStr() >= LOCK_OPEN_DATE;
+let drawWall = null; // 牆上現在這壹份怎麼重畫。大的畫面開著時視窗換大小，牆會整面重排，舊的那份已經不在畫面上了
 export function lockWall() {
   if (!lockShown()) return null;
   const box = h("div", { class: "crate-lock", role: "group", "aria-label": "星盤鎖和銅門" });
-  const one = (cls, art, name, say, on, open) => h("button", { type: "button", class: "crate-lock-b " + cls + (on ? " can" : ""), onClick: () => { snd("click"); open(draw); } }, art, h("span", null, h("b", null, name), h("small", null, say)));
+  const one = (cls, art, name, say, on, open) => h("button", { type: "button", class: "crate-lock-b " + cls + (on ? " can" : ""), onClick: () => { snd("click"); open(() => drawWall && drawWall()); } }, art, h("span", null, h("b", null, name), h("small", null, say)));
   const draw = () => {
     const v = lockView(P), d = doorView(P);
     box.replaceChildren(
       one("dial", svgBox(dialSvg(v.start.map(p => p * 90), { mini: true, solved: v.st === "solved" }), "rl-mini"), "星盤鎖", v.st === "solved" ? "今天開了" : v.st === "pried" ? "今天撬開了" : `還能試 ${v.left} 次`, v.st === "open", openLock),
       one("door" + (d.have === 0 ? " dark" : ""), svgBox(doorSvg({ mini: true, state: d.have === 0 ? "dark" : "locked" }), "rl-minidoor"), "銅門", !d.target ? "都開過了" : d.ready ? "可以轉了" : `紙片 ${d.have}／${d.need}`, !!d.ready, openDoor));
   };
-  draw();
+  draw(); drawWall = draw;
   return box;
 }
 ADDONS.cellarLock = lockWall;
