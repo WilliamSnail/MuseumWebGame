@@ -31,7 +31,7 @@ assert.strictEqual(typeof plan, "function"); assert.ok(SESSION.test("wizardly-go
   assert.strictEqual(wtBase(path.join("X:", "MuseumWebGame")), path.join("X:", "MuseumWebGame", ".claude", "worktrees"));
   assert.ok(DIRS.length >= 1 && DIRS.some(d => d.endsWith(path.join(".claude", "worktrees"))), "Claude Desktop 開的那個資料夾一定要掃");
   assert.ok(/require\("\.\/new_worktree\.cjs"\)/.test(src), "放哪只寫一處：wt_clean 讀 new_worktree 的 wtBase");
-  assert.strictEqual(parseArgs(["--name", "econ", "--branch", "claude/拚經濟"]).name, "econ");
+  assert.strictEqual(parseArgs(["--name", "econ", "--branch", "claude/拚經濟", "--road", "拚經濟的卡"]).name, "econ");
   assert.strictEqual(parseArgs(["--name", "econ", "--remove"]).remove, true);
   assert.throws(() => parseArgs(["--branch", "claude/a"]), /--name/); assert.throws(() => parseArgs(["--name", "a", "--dir", "b", "--branch", "claude/a"]), /只能給一個/);
   for (const bad of ["a/b", "a\\b", "a b", "..", ""]) assert.ok(!nameOk(bad), bad); assert.ok(nameOk("uspost") && nameOk("美股盤後"));
