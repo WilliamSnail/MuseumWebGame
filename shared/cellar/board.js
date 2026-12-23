@@ -341,7 +341,7 @@ export function bdAct(s, who, id, a) {
   if (a.k === "use") {
     const c = bdUseWays(s, u).find(x => a.way == null || x.i === a.way); if (!c) return no(W.empty); const t = c.w.to ? bdGet(s, c.w.to) : bdMain(s).find(v => !v.gone && !v.quiet); if (!t || t.gone || t.quiet) return no(W.none); if (bdDist(u, t) !== 1) return no(W.near); if (turn && bdThing(s, c.w.need).since >= s.round) return no(W.wait); // 剛拿到、剛接過來的那回合還來不及還
     if (turn && (t.big || t.wild) && t.intent && !t.calmed && t.hp > t.hpMax * B.useCalm) return no(W.wild); // 大的、難度 3 的（wild）動得太兇，掛不上去：先安撫，或先讓牠不安少壹點
-    main(); const ok = !c.w.skill || bdRoll(s, who, c.w.skill, bdUseChance(s, who, c.w), ev), th = bdThing(s, c.w.need); if (ok) { th.held = null; th.gone = true; ev.push({ t: "used", id: u.id, to: t.id, thing: th.id }); bdWin(s, c.i, ev); } else { bdFail(s, c.i, who, ev); if (!s.over) { t.angry = true; bdAlarm(s, ev); } }
+    main(); const ok = !c.w.skill || bdRoll(s, who, c.w.skill, bdUseChance(s, who, c.w), ev), th = bdThing(s, c.w.need); if (ok) { th.held = null; th.gone = true; ev.push({ t: "used", id: u.id, to: t.id, thing: th.id }); bdWin(s, c.i, ev); } else { if (th.held === u.id) ev.push({ t: "refuse", id: u.id, to: t.id, thing: th.id }); bdFail(s, c.i, who, ev); if (!s.over) { t.angry = true; bdAlarm(s, ev); } }
     return yes();
   }
   return no(W.none);
