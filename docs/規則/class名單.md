@@ -41,7 +41,7 @@
 | `flee` | body | `ui_core.js` | 逃跑演出（約 0.65 秒） | 畫面震動 |
 | `nb-open` | body | `ui_board.js` | 佈告欄、登入畫面開著 | 擋住背後的捲動 |
 | `coop-on` | body | `ui_coop.js` | 在合作地下 | 合作畫面的樣子 |
-| `orient-skip` | body | `ui_orient.js` | 玩家選了「不用轉橫」 | 略過「請轉橫」 |
+| `orient-skip` | body | `ui_orient.js` | 不顯示轉橫提示（11-15 起停用） | — |
 | `fx-dragging` | html | `fx.js` | 拖東西的時候 | 拖的時候不選字、不捲 |
 
 另外 `<body>` 有屬性 `data-screen`（現在是哪個畫面，`ui_core.js`）、`data-holiday`（哪個節日）。屬性不是 class，沒有撞名的問題。
@@ -63,7 +63,7 @@ css 規則用上面的全域 class 加後代當開頭，只有這裡寫的才准
 
 ## 三、CSS 前綴
 
-class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很多前綴在 `landscape.css`（手機橫拿）、`theme_skin.css`、`ui.css` 也有補樣式。「縮寫」是這次沒改的。
+class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很多前綴在 `landscape.css`（停用了，留著不改）、`theme_skin.css`、`ui.css` 也有補樣式。「縮寫」是這次沒改的。
 
 ### 看得懂的（新東西照這樣寫）
 
@@ -160,7 +160,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `nf-` | `net.css` | 館友動態（net feed） |
 | `si-` | `theme_skin.css`、`cellar.css` | 隊伍條裡的一格（strip item） |
 | `npk-` | `npccard.css` | 旅客卡（11-16，`ui_npc_card.js`）：`npk-name`（看得出能按的旅客名字）、`npk-card`（卡）、`npk-row`（壹列）、`npk-trail`（今天去過） |
-| `cel-` | `fx.css` | 短慶祝（11-16，`ui_core.js` 的 `celebrate`／`celebrateEl`）：`cel`（粒子層）、`cel-gold`（拍賣成交）、`cel-calm`（地下打贏）、`cel-screen`（蓋整個畫面） |
+| `cel-` | `fx.css` | 短慶祝（11-16，`ui_dom.js` 的 `celebrate`／`celebrateEl`）：`cel`（粒子層）、`cel-gold`（拍賣成交）、`cel-calm`（地下打贏）、`cel-screen`（蓋整個畫面） |
 | `nc-` | `onescreen.css`、`ui.css` | 委託單內部（note card） |
 | `cm-` | `onescreen.css` | 委託櫃台（commission） |
 | `ex-` | `theme_skin.css` | 兌換、換取（exchange） |
@@ -191,7 +191,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `t-` | `title.css`、`net.css` | 標題畫面（title） |
 | `k-` | `fight.css`、`casino.css` | 賭場結算的牌型（kind） |
 | `f-` | `theme_skin.css` | 空白的臉部元件（face） |
-| `or-` | `landscape.css` | 轉橫提示（orient） |
+| `or-` | `landscape.css` | 轉橫提示（orient，停用） |
 | `has-` | 多個檔 | 狀態：有某個東西（`has-new`、`has-dot`），加在元件自己身上 |
 | `is-` | `fx.css`、`lobby.css` | 狀態：現在是某個狀態（`is-open`、`is-landed`、`is-closing`），加在元件自己身上 |
 | `nd-` | `discord.css` | 綁定 Discord 的步驟說明 |

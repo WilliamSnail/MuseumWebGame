@@ -26,6 +26,7 @@ import { leaveCellar } from "../../../../shared/core/systems.js";
 import { canStartCellar, nowMs, todayStr } from "../../../../shared/core/logic_base.js";
 import { ADDONS, P, collectionItems, go, itemHTML, itemTitle, lossFlow, persist, setCellarSnd, showEvents } from "../../core/ui_core.js";
 import { UI, h, note, snd } from "../../core/ui_dom.js";
+import { swapUnder } from "../../core/quiet_render.js";
 import { CELLAR_ITEMS, pocketAll, pocketAuto } from "../../../../shared/cellar/items.js";
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { openCrateBoard } from "./board_ui.js";
@@ -83,11 +84,12 @@ export async function mountCrate(root, o = {}) {
   const lockOn = () => (!o.trial && ADDONS.cellarLock ? ADDONS.cellarLock() : null);
   const oddNote = () => (odd ? h("button", { type: "button", class: "crate-odd", onClick: () => goOdd() }, h("b", null, "本週異狀"), h("span", null, W.anomaly.title), h("small", null, found(odd.id) ? "看過了" : `在 B${odd.floor}`)) : null);
 
-  async function open(from) {
+  // over：視窗換大小要重排的時候，開著的小視窗（找人、選佩佩、規矩）留著
+  async function open(from, over) {
     busy = true; const wide0 = matchMedia("(min-width: 900px)").matches, tags = h("div", { class: "crate-tags" }), box = h("div", { class: "crate-stage" }, tags), card = h("div", { class: "crate-side" });
-    host.replaceChildren(h("div", { class: "crate-home" }, h("header", { class: "crate-name" }, h("button", { type: "button", class: "crate-back crate-exit", "aria-label": "回大廳", onClick: () => { if (!busy) o.onExit(); } }, h("span", { "aria-hidden": "true" }, "←"), h("span", null, h("u", null, "回"), "大廳")), h("h1", { class: "crate-plate" }, "地下收藏庫"), h("div", { class: "crate-here" }, ADDONS.roomPeople ? ADDONS.roomPeople("cellar") : null), rulesHang(() => openRules(host, { team: crew() })), oddNote(), wide0 ? lockOn() : null), box, card));
+    swapUnder(host, h("div", { class: "crate-home" }, h("header", { class: "crate-name" }, h("button", { type: "button", class: "crate-back crate-exit", "aria-label": "回大廳", onClick: () => { if (!busy) o.onExit(); } }, h("span", { "aria-hidden": "true" }, "←"), h("span", null, h("u", null, "回"), "大廳")), h("h1", { class: "crate-plate" }, "地下收藏庫"), h("div", { class: "crate-here" }, ADDONS.roomPeople ? ADDONS.roomPeople("cellar") : null), rulesHang(() => openRules(host, { team: crew() })), oddNote(), wide0 ? lockOn() : null), box, card), over);
     const big = wide0, flat = !webglOk(), st = flat ? flatStage() : stage(); box.prepend(st.canvas); view = await (flat ? makeFlatCrate : makeCrateView)({ st, floors, sel, part: floorParts(floors, big), wide: big }); if (dead) { view.free(); return; } setCellarSnd(null, "room");
-    const wide = () => matchMedia("(min-width: 900px)").matches, fit = () => { if (!view || !box.clientWidth) return; if (wide() !== big && !busy) { open.free(); open(); return; } const nm = host.querySelector(".crate-name"); view.fit(box.clientWidth, box.clientHeight, big, big && nm ? nm.offsetWidth : 0); drawTags(); }, ro = new ResizeObserver(fit); ro.observe(box);
+    const wide = () => matchMedia("(min-width: 900px)").matches, fit = () => { if (!view || !box.clientWidth) return; if (wide() !== big && !busy) { open.free(); open(null, [...host.children].filter(x => x.matches(".crate-asks, .crate-veil"))); return; } const nm = host.querySelector(".crate-name"); view.fit(box.clientWidth, box.clientHeight, big, big && nm ? nm.offsetWidth : 0); drawTags(); }, ro = new ResizeObserver(fit); ro.observe(box);
     const pick = i => { if (busy || i === sel) return; sel = i; place = 0; pickId = ""; snd("click"); view.select(i); drawTags(); drawCard(); };
     const npc = crateNpc({ img: flat }); let still = !from; // 鏡頭還在拉遠的時候，樓層的位置量不準：停了再放上去
     function drawTags() { if (!still) return; tags.replaceChildren(...floors.map((f, i) => { const b = view.box(i), fresh = places(f).filter(p => p.fresh && p.when !== "trial" && canGo(f, p)).length; return h("button", { type: "button", class: `crate-tag ${f.st}${i === sel ? " on" : ""}`, "aria-pressed": String(i === sel), "aria-label": `B${f.n} ${f.st === "lock" ? "還不能去" : f.name}${fresh ? `，${fresh} 個新的` : ""}`, style: { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }, onClick: () => pick(i) }, h("b", null, "B" + f.n), h("small", null, f.st === "done" ? "走過了" : f.st === "next" ? (o.trial ? "可以試" : "下壹層") : "還沒到"), fresh ? h("i", null, `${fresh} 個新的`) : null, odd && odd.floor === f.n && !big ? h("em", null, "本週異狀") : null, f.st === "done" || o.trial ? null : prize(f.n)); }), npc.el); npc.put(view.npc()); }
@@ -111,7 +113,7 @@ export async function mountCrate(root, o = {}) {
     redraw = () => { if (view) { follow(); drawCard(); } }; launch = async () => { const pk = host.querySelector(".crate-pickv"); if (pk) pk.remove(); await go2(); };
     const net = () => (people.ready() && people.party.phase === "running" ? people.net().run : null);
     // 走進去：鏡頭靠近、提燈走下樓梯（crate_walk.js，也蓋住載入）、換成場景
-    async function go2() { busy = true; redraw = launch = null; snd("whoosh"); tags.replaceChildren(); const near = view.enter(); await new Promise(r => setTimeout(r, 380)); if (dead) return; walk = walkIn(net() ? trialScene(net().scene) || scenes.find(x => x.id === net().scene) || going : going); await Promise.all([near, walk.covered]); if (dead) return; ro.disconnect(); view.free(); view = null; await play(); }
+    async function go2() { busy = true; redraw = launch = null; people.shut(); snd("whoosh"); tags.replaceChildren(); const near = view.enter(); await new Promise(r => setTimeout(r, 380)); if (dead) return; walk = walkIn(net() ? trialScene(net().scene) || scenes.find(x => x.id === net().scene) || going : going); await Promise.all([near, walk.covered]); if (dead) return; ro.disconnect(); view.free(); view = null; await play(); }
     async function enter(p) {
       if (busy) return; if (!p || !team.length) { snd("error"); if (p && !team.length) swap(); return; }
       if (!people.ready()) people.alone(); // 不管去哪，自己下去就把邀請收掉
@@ -130,7 +132,7 @@ export async function mountCrate(root, o = {}) {
     // ---------- 選隊員 ----------
     function swap() {
       const f = floors[sel], p = places(f)[place], sc = p && !p.room ? sceneOf(p.id) : null;
-      openPick(host, { slots: people.quota(), all: all(), team, bag, items: have(), carry, scene: sc, resting: Object.keys(P.injured || {}).length, auto: () => autoTeam(all()), when: k => (P.pepes[k] || {}).s || 0, nick: k => (P.pepes[k] || {}).nm || "", onDone: (t, b) => { team = t.concat(team.slice(people.quota()).filter(k => !t.includes(k))).slice(0, 3); bag = b; keepTeam(team); people.mineIs(team, bag); drawCard(); } });
+      openPick(host, { slots: people.quota(), all: all(), team, bag, items: have(), carry, scene: sc, resting: Object.keys(P.injured || {}).length, auto: () => autoTeam(all()), when: k => (P.pepes[k] || {}).s || 0, nick: k => (P.pepes[k] || {}).nm || "", onDone: (t, b) => { team = t.concat(team.slice(people.quota()).filter(k => !t.includes(k))).slice(0, 3); bag = b; keepTeam(team); people.mineIs(team, bag); if (redraw) redraw(); } }); // 開著的時候可能重排過，畫現在這壹張卡，不是當時那張
     }
   }
   // 走試煉要的：帶哪三隻、走到以後怎麼開始。壹起下去的時候每個人各開各的

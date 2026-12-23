@@ -26,6 +26,8 @@ export function scrollBack(root, marks) {
   for (const [k, el] of named(root)) { const m = want.get(k); if (!m) continue; el.scrollTop = m[0]; el.scrollLeft = m[1]; n++; }
   return n;
 }
+// 換底下那壹層：蓋在上面的小視窗（over）原封不動留著，不拿下來再放回去（拿下來會跳回最上面、打到壹半的字會掉）。視窗換大小、手機平板轉向時用（12-23）
+export function swapUnder(host, base, over = []) { for (const c of [...host.children]) if (!over.includes(c)) c.remove(); host.prepend(base); }
 // 重畫壹個框：swap 把裡面的東西換掉，捲動的位置留著（按「領」之後不跳回最上面；任務板、每週劇情、信箱用，12-12 翊文）
 export function keepScroll(root, swap) {
   const marks = scrollMarks(root);
