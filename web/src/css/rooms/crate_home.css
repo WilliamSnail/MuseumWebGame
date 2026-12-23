@@ -17,7 +17,7 @@
 .crate-say-floor { margin: 2px 0 6px; font-size: var(--type-small); color: var(--dim); }
 /* 這裡的牠，你怎麼過的：用過的是亮的，沒用過的是虛線框 */
 /* 只佔一行：手機窄，小圖收起來；矮的手機上面那句話讓位給它 */
-.crate-been { display: flex; align-items: center; gap: 4px; margin: 0 0 8px; font-size: var(--type-tiny); line-height: 1.2; color: var(--dim); white-space: nowrap; } @media (max-width: 899px) { .crate-been { margin: 0 0 2px; } }
+.crate-been { display: flex; align-items: center; gap: 4px; margin: 0 0 8px; font-size: var(--type-tiny); line-height: 1.2; color: var(--dim); white-space: nowrap; } @media (max-width: 899px) { .crate-been { margin: 0; } }
 .crate-been span { display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px 1px 2px; border: 1px dashed #8b7a5e; border-radius: 6px; } .crate-been span.got { border: 1px solid #c79a45; background: #4a3416; color: #fff0c8; } .crate-been .crate-ico { width: 18px; height: 18px; } @media (max-width: 480px) { .crate-been .crate-ico { display: none; } .crate-been span { padding: 2px 6px; } } .crate-been span:not(.got) .crate-ico { filter: grayscale(1); opacity: .55; } .crate-been small { margin-left: auto; font-size: inherit; color: #ffe39a; }
 .crate-places { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin: 6px 3px 9px; }
 .crate-place { --k: #5d5348; --kd: #231d18; position: relative; min-height: 54px; display: grid; grid-template-rows: auto 1fr; border: 0; border-radius: 7px; padding: 0; background: var(--kd); box-shadow: 0 0 0 1px color-mix(in srgb, var(--k), #fff 22%), 0 2px 4px #0008; color: var(--cream); } /* --k：這種的顏色，--kd：同色的深底 */
