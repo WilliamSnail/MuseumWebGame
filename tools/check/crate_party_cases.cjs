@@ -149,6 +149,9 @@ CASES["talk"] = async (c, H) => {
   c.line(await say(B, "壹起推"), "乙（理智 30）按「壹起推」"); c.line(await heard(A, X.sayLow[1]), "甲聽到的變成「" + X.sayLow[1] + "」"); c.line(await heard(A, X.hear.odd), "旅客也聽出怪怪的"); await c.shot(A, "t2聽到的不一樣"); c.line(!(await B.run(`[...document.querySelectorAll('.crate-heard')].some(e=>e.textContent.includes(${J(X.sayLow[1])}))`)), "乙自己看到的還是原本的字");
   c.line(await A.until("[...document.querySelectorAll('.crate-matec')].some(e=>/有點累/.test(e.textContent))", 6000), "隊伍那排寫旅客「有點累」");
   await run(r => { r.s.players.find(p => p.npc).san = 32; }); await sleep(1200); await say(A, "快扶人"); c.line(await heard(A, X.hear.lost), "旅客不安：聽不進去，回的話不一樣"); c.line(await A.until("!!document.querySelector('.crate-matec.low')", 6000), "隊伍那排寫「不安」"); await c.shot(A, "t3不安"); await c.shot(B, "t3不安");
+  await run(r => { r.s.players.find(p => p.npc).san = 70; r.s.players.find(p => p.id === c.ids[1]).san = 70; }); await sleep(1200); // 說完按結束：這回合真的照做
+  if ((await H.st(A)).mode !== "turn") await H.fight(c.L);
+  const said = t => A.until(`(document.querySelector('.crate-banner:not([hidden])')||{textContent:''}).textContent.includes(${J(t)})`, 30000); await say(A, "先別動"); await sleep(500); await H.pressEnd(A); await H.pressEnd(B); c.line(await said(X.ui.holds.replace("{t}", "")), "旅客這回合聽你的，沒有動"); await c.shot(A, "t4沒有動");
 };
 CASES["inv-lend"] = async (c, H) => {
   const [A, B] = c.L, plates = b => b.run("[...document.querySelectorAll('.crate-seats:not(.small) .crate-plate')].map(x=>x.textContent)"), press = (b, sel, t) => b.run(`(()=>{const x=[...document.querySelectorAll(${J(sel)})].find(k=>k.textContent.trim().startsWith(${J(t)}));if(!x)return false;x.click();return true})()`), aid = await A.run("__qa.me().id"), bid = await B.run("__qa.me().id");
