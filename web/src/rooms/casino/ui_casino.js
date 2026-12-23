@@ -223,7 +223,8 @@ function reliefBar() { return bankBar(S, CAS_IO); }
 function sideCol() {
   const mp = S.tab === "table" && ADDONS.casinoTable ? ADDONS.casinoTable() : null, lv = S.tab === "table" && wideSide() ? liveFold() : null;
   const acct = ADDONS.bankAcctBox ? ADDONS.bankAcctBox(wideSide()) : null; // 我的帳戶（11-16，可以收折；ui_bank.js）
-  return h("div", { class: "cas-side" }, reliefBar(), acct, lv, mp);
+  const note = S.tab === "diner" && wideSide() ? dinerNote() : null; // 餐車：堂主的字條放右欄，左邊的高度留給菜（12-24）
+  return h("div", { class: "cas-side" }, reliefBar(), note, acct, lv, mp);
 }
 // ---------- 簡易銀行（11-14，翊文：「畫廊的拍賣那個頁籤裡面加入像賭場裡的那個簡易銀行」）----------
 // 畫廊拍賣頁籤放壹條：存款・未還・可借、展開（借款、存款）、去銀行。資料和動作跟賭場同壹條（casino act open、borrow、repay、bank）；
@@ -767,7 +768,7 @@ function dinerPane() {
         h("p", { class: "dn-say" }, fill(CAS_TEXT.dinerHello, { name: CAS_TEXT.dealer }), "。"),
         dinerMore(h("p", { class: "dn-stat" }, markText(`吃東西會加**心情**，啤酒和白蘭地還會加**理智**。今天還能加心情 ${w.foodMoodLeft} 點、理智 ${w.foodSanLeft} 點。`)),
           h("p", { class: w.opened > 0 ? "dn-open" : "dn-open dn-warn" }, w.opened > 0 ? "今天的大禮包開過了，吃東西有機會抽到券。" : "今天還沒開大禮包：先到「大禮包」開壹包，吃東西才抽得到券、才買得到券。"), w.opened > 0)),
-      dinerNote()),
+      wideSide() ? null : dinerNote()), // 寬的放右欄（sideCol）
     h("div", { class: "dn-groups" }, DN_GROUPS.map(([title, test]) => { const its = menu.filter(test); return its.length ? h("section", { class: "dn-group" + (title === "珍藏品" ? " dn-g-pricey" : "") }, h("h3", null, title), h("ul", { class: "dn-cards" }, its.map(it => dinerCard(it, w, buy)))) : null; })),
     h("div", { class: "dn-tray" + (S.dinerLines.length ? " dn-has" : ""), "aria-live": "polite" },
       last ? h("span", { class: "dn-pic dn-tray-pic dn-in", "aria-hidden": "true" }, h("img", { src: `/diner/food-${last.id}.webp`, alt: "" })) : h("span", { class: "dn-tray-empty" }, h("img", { src: "/diner/prop-tray.webp", alt: "" }), "托盤是空的"),
