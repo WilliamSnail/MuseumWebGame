@@ -7,7 +7,7 @@
 //  規矩（規劃第五節）：六格的位置固定；不能按的變虛線、直接寫原因；走路點壹下、可以復原；做事不能復原，所以先寫結果。
 // ================================================================
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
-import { bdAct, bdCopy, bdDanger, bdDist, bdEnd, bdFlank, bdFoes, bdFollow, bdGet, bdHigh, bdItems, bdLeave, bdLit, bdMain, bdOptions, bdReach, bdRoam, bdTension, bdThing, bdTile, bdTouch, bdUs } from "../../../../shared/cellar/board.js";
+import { bdAct, bdCopy, bdDanger, bdDist, bdEnd, bdFlank, bdFoes, bdFollow, bdGet, bdHigh, bdItems, bdLeave, bdLit, bdMain, bdOptions, bdRallyN, bdReach, bdRoam, bdTension, bdThing, bdTile, bdTouch, bdUs } from "../../../../shared/cellar/board.js";
 import { crewCall, crewBoost, crewUnit } from "../../../../shared/cellar/crew.js";
 import { scMate, scOpen } from "../../../../shared/cellar/scene.js";
 import { NUM } from "../../../../shared/core/config.js";
@@ -146,7 +146,7 @@ export async function openCrateBoard(host, o) {
     const N = X.note, t = x.to ? bdGet(s, x.to) : null; if (x.info) return { say: TRAIT(u) }; if (!x.ok) return { say: x.why };
     if (x.k === "push" || x.k === "big") return { say: x.done ? N.done : fill(N.push, { n: x.dmg }), good: x.done }; if (x.k === "shove") return { say: x.done ? N.done : x.wet ? fill(N.wet, { n: x.dmg }) : x.draped ? N.drape : x.dmg ? fill(N.bump, { n: x.dmg }) : N.slide, good: x.wet || x.draped };
     if (x.k === "talk" || x.k === "look") return { say: fill(N.chance, { n: x.chance }) }; if (x.k === "use") return { say: x.chance < 100 ? fill(N.chance, { n: x.chance }) : N.use, good: true }; if (x.k === "cheer") return { say: t && t.down ? N.up : N.cheer }; if (x.k === "help") return { say: N.up };
-    if (x.k === "rally") return { say: fill(N.rally, { n: u.hat.rallyN }) }; if (x.k === "give") return { say: t ? "給" + nameOf(t) : "" }; if (x.k === "item") return { say: fill(N.item, { n: x.n }) }; if (x.k === "see") { const th = bdThing(s, x.to); return { say: th ? th.name.slice(0, 7) : N.see }; } return { say: N[x.k] || "" };
+    if (x.k === "rally") return { say: fill(N.rally, { n: bdRallyN(s, u) }) }; if (x.k === "cap" && u.hat.knock) return { say: N.capKnock }; if (x.k === "seeds" && t && t.big) return { say: N.seedsBig }; if (x.k === "give") return { say: t ? "給" + nameOf(t) : "" }; if (x.k === "item") return { say: fill(N.item, { n: x.n }) }; if (x.k === "see") { const th = bdThing(s, x.to); return { say: th ? th.name.slice(0, 7) : N.see }; } return { say: N[x.k] || "" };
   };
   // 這回合還沒做事的
   // 走過了、附近什麼都做不了的（推不到、沒有招可以放）：不算「還沒做事」，不催他（翊文 12-22：「我什麼粉色還有動作，介面上看不出來」）
@@ -171,7 +171,7 @@ export async function openCrateBoard(host, o) {
   function actBtn(u, x, i) {
     const n = noteOf(u, x), t = x.to && !x.thing ? bdGet(s, x.to) : null, name = x.k === "trait" ? "" : X.acts[x.k] || "", who = x.ok && x.many && t && t !== u ? nameOf(t).slice(0, 5) : "";
     if (x.info) return h("div", { class: "crate-act trait" }, h("small", null, n.say));
-    const b = h("button", { type: "button", class: "crate-act k-" + x.k + (x.ok ? "" : " no") + (n.good ? " good" : ""), "aria-disabled": x.ok ? null : "true", "aria-label": `${name}${who ? "，對象 " + who : ""}，${x.ok ? "" : "不能用："}${n.say}`, onClick: () => { if (busy) return; if (!x.ok && x.k === "item") { tray = true; snd("flip"); draw(); return; } if (!x.ok) { snd("error"); lastTip = `${name}：${x.why}`; draw(); lastTip = ""; return; } if (x.k === "item") { tray = true; snd("flip"); draw(); return; } act(u.id, { k: x.k, to: x.to || undefined, way: x.way }); } }, x.k === "item" ? itemIcon(pl().bag[0]) : crateIcon(x.k), h("span", { class: "crate-act-t" }, h("b", null, name, who ? h("em", null, who) : null), h("small", null, n.say)), h("kbd", null, String(i + 1)));
+    const b = h("button", { type: "button", class: "crate-act k-" + x.k + (x.ok ? "" : " no") + (n.good ? " good" : ""), "aria-disabled": x.ok ? null : "true", "aria-label": `${name}${who ? "，對象 " + who : ""}，${x.ok ? "" : "不能用："}${n.say}`, onClick: () => { if (busy) return; if (!x.ok && x.k === "item") { tray = true; snd("flip"); draw(); return; } if (!x.ok) { snd("error"); lastTip = `${name}：${x.why}`; draw(); lastTip = ""; return; } if (x.k === "item") { tray = true; snd("flip"); draw(); return; } act(u.id, { k: x.k, to: x.to || undefined, way: x.way }); } }, x.k === "item" ? itemIcon(pl().bag[0]) : crateIcon(x.k), h("span", { class: "crate-act-t" }, h("b", null, name), h("small", null, n.say)), h("kbd", null, String(i + 1)));
     // 先演結果：滑鼠指著、手機長按
     const show = () => { if (busy || !x.ok || !["push", "big", "shove", "calm"].includes(x.k)) return; const c = bdCopy(s), a = bdGet(s, x.to); bdAct(c, ME, u.id, { k: x.k, to: x.to }); const z = bdGet(c, x.to), dx = Math.sign(a.x - u.x), dy = Math.sign(a.y - u.y); preview = { foe: a.id, hp: z.gone ? 0 : z.hp, danger: s.mode === "turn" ? bdDanger(c) : null, arrow: x.k === "shove" ? { x: a.x + dx, y: a.y + dy, dir: dx > 0 ? 0 : dy > 0 ? 1 : dx < 0 ? 2 : 3 } : null }; focus = a.id; view.sync({ sel, focus, preview }); foeBar(); }, hide = () => { if (!preview) return; preview = null; view.sync({ sel, focus, preview: null }); foeBar(); };
     b.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") show(); }); b.addEventListener("pointerleave", hide);

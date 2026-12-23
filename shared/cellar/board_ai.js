@@ -33,11 +33,11 @@ export function aiStep(s, o) {
       const cu = bdGet(c, u.id); if (!cu || c.over) continue; const touch = foes.some(f => bdDist(cu, f) === 1); // 走到牠旁邊才試近的動作，遠的動作只在原地和牠旁邊試（不然太慢）
       for (const k of bdSlots(cu).flatMap(x => (x === "hold" ? ["use", "give"] : x === "aid" ? ["help", "use", "give"] : x === "see" || x === "trait" ? [] : [x]))) {
         if (nopush && (k === "push" || k === "big" || k === "shove")) continue; if (p && !touch && !(k === "talk" && foes.some(f => bdDist(cu, f) === 2))) continue; if ((k === "talk" || k === "look") && (plan === "push" || plan === "find")) continue; if (helper && (k === "talk" || k === "use")) continue; if (k === "use" && (plan === "push" || plan === "talk")) continue; if (k === "give" && plan !== "find" && plan !== "mix") continue;
-        const tos = k === "use" || k === "rally" ? [undefined] : c.units.filter(v => !v.gone && (["give", "help", "cheer", "cap"].includes(k) ? v.side === "us" : v.side === "foe")).map(v => v.id);
+        const tos = k === "use" || k === "rally" || k === "lamp" ? [undefined] : c.units.filter(v => !v.gone && (["give", "help", "cheer", "encore", "cap"].includes(k) ? v.side === "us" : v.side === "foe")).map(v => v.id);
         for (const to of tos) {
           const a = { k, to };
           if (k === "talk") { const f = bdGet(c, to), w = c.ways.find(x => x.kind === "talk"), ch = w ? bdTalkChance(c, who, f, w.skill) / 100 : 0, t = bdCopy(c); if (!w || !bdAct(t, who, u.id, a).ok) continue; const bad = bdCopy(c); bdSan(bad, who, 2, [], ""); const good = (f.heard || 0) + 1 >= 2 ? 400 : 44; const v = ch * good + (1 - ch) * (-14 - (f.bad || 0) * 16) + aiScore(c, plan, who) + jitter(); if (!best || v > best.v) best = { v, seq: seq.concat([[u.id, a]]) }; continue; }
-          const d = bdCopy(c); if (!bdAct(d, who, u.id, a).ok) continue; keep(d, seq.concat([[u.id, a]]), k === "cheer" ? 7 : k === "rally" ? 5 : 0);
+          const d = bdCopy(c); if (!bdAct(d, who, u.id, a).ok) continue; keep(d, seq.concat([[u.id, a]]), k === "cheer" || k === "encore" ? 7 : k === "rally" ? 5 : k === "seeds" ? 2 : 0);
         }
       }
     }
