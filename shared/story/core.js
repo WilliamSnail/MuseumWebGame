@@ -745,6 +745,15 @@ export function weekReview(W) { return W ? W.works.filter(w => w.day < Math.min(
 // ---------- 地下收藏庫：本週異狀、這週多出來的房間 ----------
 // 用遊戲已經有的房間（systems_text.js 的 CELLAR 那種格式）組出來，借單人地下收藏庫的流程走一間（P.cellar.run.extra，systems.js 認得）
 export function roomOpen(P, r) { return !!r && (r.floor <= ((P.cellar && P.cellar.best) || 0) + 1); }
+// 還沒去的（翊文 12-23：「大廳的地下收藏庫有新事項時沒有寫“新”耶」）。大廳、導覽列的「新」和地下入口每層的牌子都讀這裡，不要各算各的
+//   roomsLeft ＝這週多出來、去得了、還沒找到的房間；sceneDone ＝今天的場景走完了沒（crateSettle 記在 P.cellar.pay）；cellarNew ＝加起來幾個
+export const roomsLeft = (P, W) => (W ? W.rooms.filter(r => roomOpen(P, r) && !spotFound(P, storyState(P), r.id)) : []);
+export function sceneDone(P, sc, today) { const p = P && P.cellar && P.cellar.pay; return !!(sc && p && p.date === today && p.today === sc.id); }
+export function cellarNew(P, W, today) {
+  if (!P || !W || W.past || isFree(P) || !cellarOpen() || !Object.keys(P.pepes || {}).length) return 0; // 沒有佩佩下不去，就不叫他去
+  const d = todayOf(W), sc = d && d.cellarScene;
+  return roomsLeft(P, W).length + (sc && !sceneDone(P, sc, today) ? 1 : 0);
+}
 export function startStoryRoom(P, W, id, keys) {
   if (!P || isFree(P)) return { ok: false, reason: "自由模式不下去" };
   const r = roomOf(W, id);

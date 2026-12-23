@@ -15,7 +15,11 @@ function run(o = {}) {
   const added = git(["diff", "--name-only", "--diff-filter=A", base + "...HEAD"]).split("\n").map(x => x.trim()).filter(Boolean), mine = added.filter(f => f.startsWith(DIR + "/")).map(f => path.posix.basename(f)).filter(n => fs.existsSync(path.join(dir, n))), moves = plan(fs.readdirSync(dir), mine);
   if (!moves.length) return []; const touched = git(["diff", "--name-only", "--diff-filter=AM", base + "...HEAD"]).split("\n").map(x => x.trim()).filter(f => /\.(md|js|cjs|json)$/.test(f));
   for (const m of moves) { for (const f of touched) { const p = path.join(root, f); if (!fs.existsSync(p)) continue; const own = added.includes(f), s = fs.readFileSync(p, "utf8"), t = own ? swap(s, m) : s.split(m.from).join(m.to); if (t !== s) fs.writeFileSync(p, t); } fs.renameSync(path.join(dir, m.from), path.join(dir, m.to)); }
+  { // 舊說法的清單也記著決定編號（12-23）：這個分支新加的那幾條跟著換
+    const p = path.join(root, "tools/check/old_words.json"); if (fs.existsSync(p)) { let was = []; try { was = JSON.parse(git(["show", base + ":tools/check/old_words.json"])); } catch (e) { /* main 還沒有這份 */ } fs.writeFileSync(p, JSON.stringify(renumberWords(JSON.parse(fs.readFileSync(p, "utf8")), was, moves), null, 2) + "\n"); }
+  }
   return moves;
 }
-module.exports = { plan, swap, run };
+function renumberWords(now, was, moves) { const old = new Set(was.map(w => w.word + w.decision)); return now.map(w => { const m = !old.has(w.word + w.decision) && moves.find(x => x.from.startsWith(w.decision + "-")); return m ? { ...w, decision: m.to.slice(0, 4) } : w; }); }
+module.exports = { plan, swap, run, renumberWords };
 if (require.main === module) { const m = run(); console.log(m.length ? "決定換號：" + m.map(x => x.from.slice(0, 4) + " → " + x.to).join("、") : "決定的號碼沒有撞"); }

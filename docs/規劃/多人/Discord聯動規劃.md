@@ -1,13 +1,15 @@
 # Discord 聯動規劃
 
+> 狀態：已上線（決定 0051，指令和在 Discord 玩都在線上）
+
 翊文 11-09：「理想是Yuga bot可以在我們discord channel 跟玩家互動，內容也是跟我們數據庫即時同步的」「Yuga Bot 接話：有人說「要不要」就回「不要」這個不用做」「可以的話，能夠連線玩家相應的Discord 帳號，讓玩家可以在discord 直接玩賭場或是斗內等等的」。
 
-**狀態：第一步已上線，在真的 Discord 跑通了（11-09，Bot 顯示名 Yuga v2.2，八個指令）。第二步（大事發頻道）、第三步（在 Discord 玩）、`/pepe-更新`、今日活動加現實消息，程式做好了，在分支上、模擬器測過，還沒部署、還沒在真的 Discord 試。** 決定 0051。數字和標「預設」的都可以改。
+**狀態：第一步已上線，在真的 Discord 跑通了（11-09，Bot 顯示名 Yuga v2.2，八個指令）。第二步（大事發頻道）、第三步（在 Discord 玩）、`/pepe-更新`、今日活動加現實消息，都部署了（下面的「還沒部署」是 11-09 當時的話）。** 決定 0051。數字和標「預設」的都可以改。
 
 第一步的做法、設定、要翊文操作的步驟在 `docs/操作/Firebase做法.md` 第十一節；做的時候新定的事補在決定 0051 第 12 條以後。簡單說：
 
 - 八個指令都做了：`/pepe-綁定 碼`、`/pepe-解除綁定`、`/pepe-加入`、`/pepe-籌碼`（本人看得到）；`/pepe-莊家`、`/pepe-排行榜`、`/pepe-今日活動`、`/pepe-誰在線`（全頻道）。
-- 入口 `discordBot`（`functions/discord/bot.js`）驗簽名後當場讀寫、回覆。**Application ID、Public Key、伺服器 ID 還是空的**（`functions/discord/config.js`），翊文給了才通；沒設定時回 503，遊戲裡也看不到「綁定 Discord」。
+- 入口 `discordBot`（`functions/discord/bot.js`）驗簽名後當場讀寫、回覆。**Application ID、Public Key、伺服器 ID 已經填好**（`functions/discord/config.js`）；沒設定時回 503，遊戲裡也看不到「綁定 Discord」。
 - 遊戲裡「選單 → 我的帳號」多了 Discord 那一列（拿碼、剩餘時間、綁好自動換畫面、解除）。
 - 自己加入：`/pepe-加入` → 連結 `https://pepe-museum.web.app/?join=碼`；`join` 認碼（沒帶碼完全照舊）。**第三點「頻道發一則○○加入了」要等第二步的 outbox**，第一步沒做。
 - 測試：`test/discord/discord_bot.test.cjs`（純規則）、`tools/content/discord/discord_fake.cjs`（用測試金鑰簽假的請求打模擬器，50 項）。

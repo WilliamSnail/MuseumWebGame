@@ -44,5 +44,14 @@ T("__dirname 後面的字串：搬到更深一層要多一個 ..；兄弟檔搬�
   assert.strictEqual(fixDirname('path.join(__dirname, "emu_b.cjs")', "lib/dev/other.cjs", "lib/dev/other.cjs", pairs), 'path.join(__dirname, "emu", "emu_b.cjs")');
   assert.strictEqual(fixDirname('path.join(__dirname, "..", "..")', "lib/dev/other.cjs", "lib/dev/other.cjs", pairs), 'path.join(__dirname, "..", "..")', "都沒搬的不動");
 });
+T("還在用的文件：檔案、指令、某檔的某函式、被取代的決定都要是真的；舉例和做完的規劃不查（12-23）", () => {
+  const src = { "web/src/core/ui_dom.js": "export function planA() {}" }, env = { files: ["web/src/core/ui_dom.js", "web/src/core/ui_core.js"], npm: new Set(["dev", "ui:check"]), read: f => src[f] || "", replaced: { "0067": "0207" } }, go = (t, f = "docs/規則/a.md") => D.facts({ [f]: t }, env);
+  assert.ok(/現在在 web\/src\/core\/ui_dom.js/.test(go("改 `web/src/ui_dom.js`")[0])); assert.strictEqual(go("改 `web/src/core/ui_dom.js`").length, 0);
+  assert.strictEqual(go("跑 npm run ui:check 和 npm run 沒有").length, 0); assert.strictEqual(go("跑 npm run ui:nope").length, 1);
+  assert.strictEqual(go("`ui_dom.js` 的 `planA()`").length, 0); assert.ok(/搬走了/.test(go("`ui_core.js` 的 `planA`")[0]));
+  assert.strictEqual(go("照決定 0067 做").length, 1); assert.strictEqual(go("照決定 0067（現在是 0207）做").length, 0);
+  assert.strictEqual(go("例如 `web/src/xxx.js`").length, 0); assert.strictEqual(go("> 狀態：已上線（決定 0001）\n\n改 `web/src/ui_dom.js`", "docs/規劃/a/甲.md").length, 0); assert.strictEqual(go("`web/src/ui_dom.js`", "docs/維護日誌/2026/a.md").length, 0);
+  assert.deepStrictEqual(D.replacedOf({ "docs/決定/0067-a.md": "- 狀態：被第 0207 篇取代（選路）", "docs/決定/0016-b.md": "- 狀態：部分被第 0028 篇取代" }), { "0067": "0207" }, "只取代一部分的不算");
+});
 console.log(`${pass} passed, ${fail} failed（文件路徑）`);
 process.exit(fail ? 1 : 0);
