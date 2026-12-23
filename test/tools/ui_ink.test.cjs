@@ -1,0 +1,42 @@
+// 字看不看得見（tools/check/ui_ink.cjs）的測試：自己做小張的圖，不開瀏覽器。
+const assert = require("assert"), zlib = require("zlib");
+const { decodePng, judge, clashes, need, ratio, lum } = require("../../tools/check/ui_ink.cjs");
+
+// 做一張 PNG（每一列用不同的壓法，五種都走到）
+function png(w, h, at) {
+  const rows = []; let prev = Buffer.alloc(w * 3);
+  for (let y = 0; y < h; y++) {
+    const line = Buffer.alloc(w * 3); for (let x = 0; x < w; x++) at(x, y).forEach((v, j) => { line[x * 3 + j] = v; });
+    const f = y % 5, out = Buffer.alloc(w * 3 + 1); out[0] = f;
+    for (let i = 0; i < line.length; i++) {
+      const a = i >= 3 ? line[i - 3] : 0, b = prev[i], c = i >= 3 ? prev[i - 3] : 0, q = a + b - c, pa = Math.abs(q - a), pb = Math.abs(q - b), pc = Math.abs(q - c);
+      out[i + 1] = line[i] - [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f];
+    }
+    rows.push(out); prev = line;
+  }
+  const part = (t, d) => { const n = Buffer.alloc(8); n.writeUInt32BE(d.length); n.write(t, 4, "latin1"); return Buffer.concat([n, d, Buffer.alloc(4)]); }, head = Buffer.alloc(13);
+  head.writeUInt32BE(w); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
+  return Buffer.concat([Buffer.alloc(8), part("IHDR", head), part("IDAT", zlib.deflateSync(Buffer.concat(rows))), part("IEND", Buffer.alloc(0))]);
+}
+{ const at = (x, y) => [x * 7 % 256, y * 13 % 256, (x * y) % 256], p = decodePng(png(9, 11, at)); assert.deepStrictEqual([p.w, p.h, p.n], [9, 11, 3]); for (let y = 0; y < 11; y++) for (let x = 0; x < 9; x++) assert.deepStrictEqual([...p.d.subarray((y * 9 + x) * 3, (y * 9 + x) * 3 + 3)], at(x, y), `讀錯 ${x},${y}`); }
+
+// 四個字、每個字 20px。ink：哪幾個字真的畫得出來；fg 字色、bg 底色
+const W = 80, H = 20, pic = f => decodePng(png(W, H, f)), glyph = (x, y) => x % 20 > 4 && x % 20 < 15 && y > 3 && y < 16 && (x + y) % 3 === 0;
+const line = (fg, a = 1) => ({ x: 0, y: 0, w: W, h: H, fs: 20, c: [...fg, a] });
+const run = (fg, bg, show = () => true) => { const B = pic(() => bg), A = pic((x, y) => (glyph(x, y) && show(Math.floor(x / 20)) ? fg : bg)); return judge(line(fg), A, B, A); };
+{ const r = run([0, 0, 0], [255, 255, 255]); assert.strictEqual(r.seen, 1); assert.ok(Math.abs(r.con - 21) < 0.1, "黑字白底是 21"); }
+{ const r = run([0, 0, 0], [255, 255, 255], i => i < 2); assert.strictEqual(r.seen, 0.5, "後面兩個字被蓋住"); assert.ok(r.at[0] > 40, "蓋住的地方在後半"); }
+assert.strictEqual(run([0, 0, 0], [255, 255, 255], () => false).seen, 0, "整行都被蓋住");
+{ const r = run([120, 90, 40], [130, 100, 50]); assert.strictEqual(r.seen, 1, "太淡不是被蓋住"); assert.ok(r.con < 1.3, "對比很低要量得出來"); }
+{ const bg = [255, 255, 255], B = pic(() => bg), A = pic((x, y) => (glyph(x, y) ? [0, 0, 0] : bg)), A2 = pic((x, y) => [(x * 40) % 255, (y * 40) % 255, 9]); assert.strictEqual(judge(line([0, 0, 0]), A, B, A2).seen, null, "一直在動的地方不下結論"); }
+{ const B = pic(() => [255, 255, 255]), A = pic((x, y) => (glyph(x, y) ? [128, 128, 128] : [255, 255, 255])), r = judge(line([0, 0, 0], 0.5), A, B, A); assert.ok(r.con < 4.1 && r.con > 3.8, "半透明的黑字照混出來的灰算"); }
+assert.ok(Math.abs(ratio(lum(119, 119, 119), lum(255, 255, 255)) - 4.48) < 0.01, "WCAG 的公式");
+assert.strictEqual(need({ fs: 24 }), 3); assert.strictEqual(need({ fs: 19, bold: true }), 3); assert.strictEqual(need({ fs: 19 }), 4.5);
+
+// 字疊字：上下兩行的行高碰到不算，同一段字的兩行不算
+const T = (id, x, y, w, h, fs) => ({ id, x, y, w, h, fs });
+assert.strictEqual(clashes([T("1.0", 0, 0, 40, 16, 12), T("2.0", 20, 2, 40, 16, 12)]).length, 1, "可補簽疊到冬至");
+assert.strictEqual(clashes([T("1.0", 0, 0, 40, 24, 12), T("2.0", 0, 18, 40, 24, 12)]).length, 0, "只是行高碰到");
+assert.strictEqual(clashes([T("1.0", 0, 0, 40, 16, 12), T("1.1", 10, 2, 40, 16, 12)]).length, 0, "同一段字");
+assert.strictEqual(clashes([Object.assign(T("1.0", 0, 0, 40, 16, 12), { bar: 9 }), T("2.0", 20, 2, 40, 16, 12)]).length, 0, "內容捲到固定的列底下");
+console.log("ui_ink：讀圖、被蓋住、太淡、會動的跳過、字疊字 ✓");
