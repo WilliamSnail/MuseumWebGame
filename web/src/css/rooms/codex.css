@@ -1,0 +1,32 @@
+/* ================================================================
+   圖鑑室照視窗大小換排法（12-24）。骨架在 core/onescreen.css，頁籤在 core/tabx.css。
+   大：說明牌的佩佩和名字（壹進來就先放壹隻）｜中：格子牆、看閃卡、去做這隻｜小：篩選、做過幾次。
+   前綴 cx-：cx-detail 說明牌、cx-info 說明牌的字和鈕。
+   ================================================================ */
+.codex-onescreen .cx-detail .cx-info { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+.codex-onescreen .cx-detail .cx-info > * { margin: 0; }
+.codex-onescreen .cx-detail .cx-info .placard { max-width: 100%; }
+
+/* 電腦、平板橫拿：佩佩吃掉說明牌剩下的高度（cq＝說明牌自己的大小） */
+@media (min-width: 761px) and (min-height: 501px) {
+  .screen.onescreen-room.codex-onescreen:not(.codex-no-side) > .onescreen-main { grid-template-columns: minmax(0, 1fr) minmax(300px, 30%); }
+  .codex-onescreen .codex-stage .cx-grid { grid-template-columns: repeat(auto-fill, minmax(clamp(34px, 2.7vw, 48px), 1fr)); gap: 3px; }
+  .codex-onescreen .onescreen-side .cx-detail { container-type: size; justify-content: space-evenly; }
+  .codex-onescreen .onescreen-side .cx-detail .frog.big { width: clamp(84px, min(66cqw, 100cqh - 200px), 340px); height: clamp(84px, min(66cqw, 100cqh - 200px), 340px); }
+}
+@media (min-width: 761px) and (max-width: 1240px) {
+  .screen.onescreen-room.codex-onescreen > .seg.big-tabs .seg-btn { flex: 1 1 auto; justify-content: center; gap: 5px; padding-inline: 4px; letter-spacing: 0; } /* 七個排得下，不用左右滑 */
+}
+
+/* 手機、平板直拿：說明牌在格子下面，左圖右字 */
+@media (max-width: 760px) and (min-height: 501px) {
+  .codex-onescreen .onescreen-side .cx-detail { --cx-art: clamp(92px, 16svh, 170px); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; height: calc(var(--cx-art) + 32px); min-height: 0; max-height: none; padding: 4px 10px; }
+  .codex-onescreen .onescreen-side .cx-detail > .empty { grid-column: 1 / -1; text-align: center; }
+  .codex-onescreen .onescreen-side .cx-detail .frog.big { width: var(--cx-art); height: var(--cx-art); }
+  .codex-onescreen .cx-detail .foil-card { padding: 2px 6px; }
+  .codex-onescreen .cx-detail .cx-info { flex-flow: row wrap; justify-content: center; gap: 4px 6px; }
+  .codex-onescreen .cx-detail .cx-info > :is(.placard, .sub, .warn-line) { flex: 1 1 100%; text-align: center; }
+  .codex-onescreen .cx-detail .cx-info .placard { padding: 3px 8px 4px; font-size: var(--type-small); line-height: 1.4; }
+  .codex-onescreen .cx-detail .cx-info .btn { min-height: 40px; padding: 0 12px; }
+}
+@media (max-width: 760px) and (min-height: 501px) and (max-height: 700px) { .codex-onescreen .cx-detail .cx-info > .sub { display: none; } }
