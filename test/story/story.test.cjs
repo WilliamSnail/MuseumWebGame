@@ -543,5 +543,24 @@ T("備用週的新畫都過得了淨化；同一天新舊可以混著", G => {
   assert.ok(works.some(w => w.svg != null) && works.some(w => w.art), "第 3 天新舊混著");
   assert.ok(works.find(w => w.svg != null).id.startsWith("2026-W46/"));
 });
+T("大廳地下收藏庫的「新」（翊文 12-23）：這週的房間、今天的場景還沒去就算；去過就少一個；沒有佩佩、自由模式不算", G => {
+  const day = "2026-11-16", files = clone(FILES), one = Object.keys(files).find(k => /常青1\/d1\.json$/.test(k));
+  files[one].cellarScene = { id: "t1", floor: 1 };
+  const lib = G.storyLibrary(files), P = fresh(G, day), W = G.storyWeek(lib, day), rooms = W.rooms.filter(r => G.roomOpen(P, r)), sc = G.todayOf(W).cellarScene;
+  assert.ok(rooms.length > 0 && sc, "測試用的這週要有房間和場景");
+  assert.strictEqual(G.cellarNew(P, W, day), 0, "沒有佩佩下不去");
+  P.pepes = { a: {} };
+  assert.strictEqual(G.cellarNew(P, W, day), rooms.length + 1);
+  P.cellar.pay = { date: day, today: sc.id };
+  assert.strictEqual(G.cellarNew(P, W, day), rooms.length, "今天的場景走完了");
+  assert.strictEqual(G.sceneDone(P, sc, "2026-11-17"), false, "昨天走完的不算今天的");
+  G.storyState(P).spots[rooms[0].id] = day;
+  assert.strictEqual(G.cellarNew(P, W, day), rooms.length - 1);
+  rooms.forEach(r => { G.storyState(P).spots[r.id] = day; });
+  assert.strictEqual(G.cellarNew(P, W, day), 0, "都去過了就不標");
+  assert.deepStrictEqual(clone(G.freshRooms(P, { origin: 0, cellar: 0 })), {});
+  const F = G.newProfile("free"); F.pepes = { a: {} }; assert.strictEqual(G.cellarNew(F, W, day), 0);
+  assert.strictEqual(G.cellarNew(P, null, day), 0);
+});
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
