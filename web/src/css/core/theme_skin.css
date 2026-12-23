@@ -176,16 +176,6 @@ body.reduce-motion .altar.fusing .altar-frog { animation: fadeout .3s forwards; 
 .st-extra .chip { font-size: .8125rem; padding: 2px 10px; }
 @media (max-width: 760px) {
   :root { --status-h: 62px; }
-  #status { padding: 0 6px 0 12px; }
-  .st-row { gap: 14px; padding: 9px 0; }
-  .st-label { font-size: .75rem; font-weight: 600; }
-  .st-num { font-size: 1.0625rem; }
-  .st-max { font-size: .6875rem; }
-  #st-jobs .st-num { width: 24px; height: 24px; font-size: .8125rem; }
-}
-@media (max-width: 380px) {
-  .st-row { gap: 10px; }
-  .st-num { font-size: 1rem; }
 }
 
 /* ----- 大廳導覽圖：每間房的進度（翊文 11-08） ----- */
@@ -640,13 +630,6 @@ body.reduce-motion .dk-eyes i { animation: none; }
 .st-day .st-num { font-family: var(--serif); letter-spacing: .06em; white-space: nowrap; }
 .st-day .st-left { font-size: .75rem; color: var(--on-wall-sub); white-space: nowrap; }
 .st-day .st-num-s, .st-day .st-left-s { display: none; }
-@media (max-width: 760px) {
-  .st-day .st-label, .st-day .st-num, .st-day .st-left { display: none; }
-  .st-day .st-num-s { display: block; font-family: var(--serif); font-size: .75rem; white-space: nowrap; }
-  .st-day .st-left-s { display: block; font-size: .625rem; color: var(--on-wall-sub); white-space: nowrap; }
-  #status .st-row { gap: 6px; }
-  #status .st-poss .st-num { font-size: .75rem; }
-}
 /* 設定頁的「換日」（11-09 拿掉 15／30／60 分鐘的選項，只剩說明） */
 .set-day > div { flex-direction: column; flex: 1 1 16em; min-width: 0; gap: 4px; }
 .set-day .sub { margin: 0; }
