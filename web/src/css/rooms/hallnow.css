@@ -165,3 +165,15 @@
 .rn-mate-h .nf-dot { flex: none; }
 .rn-mate .rn-acts { flex-direction: column; align-items: stretch; gap: 8px; }
 .rn-mate .rn-acts .btn { white-space: nowrap; min-height: 44px; justify-content: center; }
+
+/* 房間標題旁的兩塊牌子（翊文 12-23）：回大廳＝往左指的木頭路牌，這裡現在 N 人＝絨布銅邊的牌子。銀行有自己的藍色，不套 */
+:where(.screen:not(.bank-onescreen)) > .room-head .rh-row { gap: 10px; filter: drop-shadow(0 3px 4px #0009); }
+:where(.screen:not(.bank-onescreen)) > .room-head .rh-back, :where(.screen:not(.bank-onescreen)) > .room-head .btn.rn-pill { position: relative; isolation: isolate; border: 0; border-radius: 0; background: linear-gradient(#f3dc9f, #b98d42 46%, #6d4a1a); box-shadow: none; color: #fbe9bd; font-family: var(--serif2); font-weight: 700; text-shadow: 0 1px 2px #000b; }
+:where(.screen:not(.bank-onescreen)) > .room-head .rh-back::after, :where(.screen:not(.bank-onescreen)) > .room-head .btn.rn-pill::after { content: ""; position: absolute; z-index: -1; inset: 2px; opacity: 1; animation: none; pointer-events: none; }
+:where(.screen:not(.bank-onescreen)) > .room-head .rh-back { padding-left: 19px; clip-path: polygon(0 50%, 14px 0, 100% 0, 100% 100%, 14px 100%); }
+:where(.screen:not(.bank-onescreen)) > .room-head .rh-back::after { inset: 2px 2px 2px 3px; clip-path: polygon(0 50%, 13px 0, 100% 0, 100% 100%, 13px 100%); background: linear-gradient(#ffffff14, #0003), url(/kit/wood-gold-fill.webp) 0 0 / 150px; }
+:where(.screen:not(.bank-onescreen)) > .room-head .rh-back :is(.ic, svg) { display: none; } :where(.screen:not(.bank-onescreen)) > .room-head .rh-back::before { content: ""; position: static; flex: none; width: 28px; height: 28px; margin-right: 2px; background: url(/lobby/nav-lobby.webp) center / contain no-repeat; }
+:where(.screen:not(.bank-onescreen)) > .room-head .btn.rn-pill { --k: 7px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+:where(.screen:not(.bank-onescreen)) > .room-head .btn.rn-pill::after { clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); background: radial-gradient(circle at 50% 0, #ffffff1f, #0000 70%), linear-gradient(#7d2233, #4d101d); }
+:where(.screen:not(.bank-onescreen)) > .room-head .btn.rn-pill svg { color: #ffd98a; } .rn-n { font-size: 1.3em; line-height: 1; color: #ffe39a; } /* 字級略過：招牌、大標題、人數 */
+:where(.screen:not(.bank-onescreen)) > .room-head .rh-back:is(:hover, :focus-visible), :where(.screen:not(.bank-onescreen)) > .room-head .btn.rn-pill:is(:hover, :focus-visible) { filter: brightness(1.18); }

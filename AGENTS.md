@@ -19,9 +19,9 @@
 2. `docs/規則/界線.md`：不能做的事、「不要改回去」清單。
 3. `docs/決定/`：每一篇決定紀錄。至少看過標題，跟你要改的有關的讀完。
 4. `docs/規則/架構.md`：要改的那一部分；每支檔做什麼看 `檔案表.md`（自動產生）。
-   要改畫面：先讀 `docs/規則/` 的 `介面設計原則.md`、`介面開發問題筆記.md`（點不到、跑版、捲軸）。
+   要改畫面：先讀 `docs/規則/` 的 `介面設計原則.md`、`介面開發問題筆記.md`（點不到、跑版、捲軸）。其他的坑：`踩過的坑.md`。
 5. 動到經濟（籌碼、賭場、銀行、股票、畫的買賣）：`docs/規則/經濟系統的坑.md`，整份讀過。
-6. 最近 10 篇維護日誌：`docs/維護日誌/年份/`，照檔名排最後 10 篇（總表是 `npm run log:index` 在本機產生的 `docs/維護日誌/README.md`，不進 git）。
+6. 最近 10 篇維護日誌：`docs/維護日誌/年份/`，照檔名排最後 10 篇。
 
 - **repo 是唯一的真相。** AI 的記憶、聊天紀錄都不算數，下一個人看不到。要留下來的事，寫進維護日誌、決定紀錄或 `docs/`。
 - 發 Discord、碰正式 Firebase 都是按 GitHub 上的流程，金鑰不經過 AI：`docs/操作/GitHub流程和金鑰.md`。
@@ -43,7 +43,7 @@ npm run tool -- 排隊    # 找現成的工具，**寫腳本前先找**；沒有
 npm run asset -- 傘    # 找現成的圖，做圖前先找
 npm run ship|local|doc:new  # 省步驟的腳本：tools/README.md
 npm run code:check      # 程式的規矩（npm test 有包含）
-npm run ui:check、ui:reach  # 版面檢查；13 種大小真的去點（要瀏覽器）：改了畫面，上線前兩支都跑
+npm run ui:check、ui:reach  # 版面檢查；15 種大小真的去點（要瀏覽器）：改了畫面，上線前兩支都跑
 npm run log:index      # 在本機重產日誌索引（不進 git，不要手改）
 npm run notice -- --area 賭場 --title "標題" "第壹句"   # 加館方公告（寫成 content/notices/年-月/<id>.json，一則一檔，不要手改 shared/game/notices.js 的陣列）
 node test/sim/core/sim.cjs 1000 # 節奏模擬；其他（含地下）看 test/sim/README.md
@@ -142,7 +142,7 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 2. **開分支**：名字 `作者/主題`，例如 `yuga/新委託`。不要在 `main` 上改。
 3. **改**：一個 PR 只做一件事。
 4. **測試**：`npm test` 全過、`npm run build` 成功（`ship` 交給 GitHub 跑；本機不要跑整套，會卡住電腦）。改了畫面，在瀏覽器看過電腦和手機寬度；改了數值，跑模擬。新玩法、改數字要做**好不好玩審查**，結果寫進日誌（`docs/操作/好不好玩審查.md`；npm test 會擋）。
-5. **寫維護日誌**：一律用 `npm run doc:new -- spec.json` 產生（Claude 用 Write 新建會被 hook 擋，11-22），檔案是 `docs/維護日誌/年份/月-日_作者_主題.md`，格式照 `docs/維護日誌/範本.md`，開頭的欄位要齊（CI 會檢查）；日期照真的台灣時間寫到秒（`npm run now`）。「類型」只能是新功能、修正、平衡、內容、文件、伺服器；「狀態」只能是待合併、已上線、本機完成、還沒驗證。測了什麼、沒測什麼都寫；沒驗證的，「狀態」寫「還沒驗證」，不要寫成做好了。「給下一個人」寫會踩到的坑。PR 改了 `shared/`、`web/` 卻沒有新日誌，CI 會擋。寫完跑 `npm run log:index`。
+5. **寫維護日誌**：一律用 `npm run doc:new -- spec.json` 產生（Claude 用 Write 新建會被 hook 擋，11-22），檔案是 `docs/維護日誌/年份/月-日_作者_主題.md`，格式照 `docs/維護日誌/範本.md`，開頭的欄位要齊（CI 會檢查）；日期照真的台灣時間寫到秒（`npm run now`）。「類型」只能是新功能、修正、平衡、內容、文件、伺服器；「狀態」只能是待合併、已上線、本機完成、還沒驗證。測了什麼、沒測什麼都寫；沒驗證的，「狀態」寫「還沒驗證」，不要寫成做好了。**踩到的坑寫回筆記**，日誌寫「坑寫在：哪份」（`pit`；修正、伺服器、改樣式沒寫，CI 會擋）。PR 改了 `shared/`、`web/` 卻沒有新日誌，CI 會擋。
 6. **更新 `docs/現況.md`、`docs/未來更新.md`**：**開工先把每一步寫進未來更新（⬜🔶⏳），做完刪掉那行、寫進日誌**（ship 會提醒）；狀態只寫那裡，〈現況〉≤6 行（npm test 會擋）。改流程說明（`content/schedule/` 三份、劇情 README、克蘇魯範本）：同一條規矩只寫一處，其他用連結；要加先改寫或刪舊的，有字數上限（npm test 會擋）；卷的日期只寫在劇情 README「劇情現在在哪」。
 7. 新決定：`doc:new` 加 `decision`；改規則前先 `npm run links`。
 8. **commit**：最後一行寫 `AI: 模型（工具）`，例如 `AI: Claude Opus 5.5（Claude Code）`，跟日誌的「AI」欄一樣。

@@ -11,12 +11,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // 名字：p＝手機、t＝平板、d＝電腦（數字是寬）。電腦的高是扣掉瀏覽器上面那排以後的
 const SIZES = {
-  p375: [375, 740, 1], p360: [360, 640, 1], p390: [390, 664, 1], p430: [430, 860, 1], t820: [820, 1106, 1],
+  p375: [375, 740, 1], p360: [360, 640, 1], p390: [390, 664, 1], p430: [430, 860, 1], t820: [820, 1106, 1], t1024: [1024, 698, 1], t1180: [1180, 746, 1],
   d1440: [1440, 960], d1920: [1920, 950], d1707: [1707, 850], d1536: [1536, 730], d1366: [1366, 650], d1280: [1280, 610], d1152: [1152, 768], d1091: [1091, 761],
 };
 // 要先按壹下才看得到的（id 後面用 + 接名字；js 是先跑的那壹下）
 const tap = q => `document.querySelector(${JSON.stringify(q)}).click()`;
 const EXTRA = [
+  { id: "gallery:main" }, { id: "gallery:collect" }, { id: "gallery:auction" }, // 畫廊的另外三面牆：常設展、我的收藏、拍賣（網址直接進，不用先按）
   { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
   { id: "crate:board", as: "crate:board+換壹隻", js: "(b => b && b.click())([...document.querySelectorAll('.crate-team button, .crate-hand button, .crate-unit')][1])" },
 ];
@@ -25,7 +26,7 @@ const keyOf = s => s.as || s.id + (s.q ? "?" + s.q : "");
 
 // 在頁面裡跑：回 { hit, part, lost, tiny, nest, hscroll, n }
 const PROBE = `(() => {
-  const vw = innerWidth, vh = innerHeight, cs = e => getComputedStyle(e), out = { hit: [], part: [], lost: [], tiny: [], nest: [], hscroll: 0, n: 0 };
+  const vw = innerWidth, vh = innerHeight, cs = e => getComputedStyle(e), out = { hit: [], part: [], lost: [], tiny: [], nest: [], hscroll: 0, n: 0, w: vw };
   const name = e => { if (!e) return "視窗外"; const c = typeof e.className === "string" ? e.className.trim().split(/\\s+/).slice(0, 2).join(".") : ""; const t = (e.innerText || e.getAttribute("aria-label") || e.title || "").replace(/\\s+/g, " ").trim().slice(0, 10); return e.tagName.toLowerCase() + (c ? "." + c : "") + (t ? "「" + t + "」" : ""); };
   const shown = e => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; if (e.checkVisibility && !e.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })) return false; /* 收起來的 details 裡面也有大小，但看不到 */ for (let x = e; x && x !== document.documentElement; x = x.parentElement) { const s = cs(x); if (s.display === "none" || s.visibility === "hidden" || +s.opacity < 0.05) return false; } return true; };
   const canY = e => { const s = cs(e); return (s.overflowY === "auto" || s.overflowY === "scroll") && e.scrollHeight > e.clientHeight + 4 && e.clientHeight > 40; };
@@ -59,9 +60,11 @@ const PROBE = `(() => {
   return out;
 })()`;
 
+// 拿的方向要跟大小一起給：不給的話瀏覽器說自己是橫的，平板直拿就不會換成手機的排法（ui_orient.js），量到的是別的畫面
+const turned = (w, h) => (h > w ? { type: "portraitPrimary", angle: 0 } : { type: "landscapePrimary", angle: 90 });
 async function one(B, base, { id, q, js }, size, wait) {
   const [w, h, m] = SIZES[size];
-  await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m });
+  await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m, screenOrientation: turned(w, h) });
   await B.send("Emulation.setTouchEmulationEnabled", { enabled: !!m, maxTouchPoints: m ? 5 : 0 });
   await B.send("Page.navigate", { url: "about:blank" }); await sleep(80);
   await B.send("Page.navigate", { url: `${base}/?uichk=${Date.now()}${q ? "&" + q : ""}#${encodeURIComponent(id)}` });
@@ -88,9 +91,10 @@ function group(rows, k) { const m = new Map(); for (const r of rows) for (const 
 function print(rows) {
   const N = { hit: "點不到", lost: "捲不到", part: "點不全", tiny: "太小", nest: "兩層捲" };
   console.log(`\n量了 ${rows.length} 次、${rows.reduce((n, r) => n + (r.n || 0), 0)} 個能按的東西`);
+  const wide = new Map(); for (const r of rows) if (r.w && SIZES[r.size]) { if (!wide.has(r.size)) wide.set(r.size, new Set()); wide.get(r.size).add(r.w); } console.log("排版寬：" + [...wide].map(([z, w]) => `${z} ${[...w].join("、")}`).join("｜") + "（平板直拿 t820 要是 600，照手機的排法）");
   for (const k of Object.keys(N)) { const g = group(rows, k); console.log(`\n${N[k]}：${g.length} 件`); for (const [t, z] of g) console.log(`   ${t}（${z.join("、")}）`); }
   const h = rows.filter(r => r.hscroll > 1); console.log(`\n橫向跑掉：${h.length} 次`); for (const r of h) console.log(`   ${r.id} ${r.size} 多 ${r.hscroll}px`);
   for (const r of rows.filter(x => x.error)) console.log(`   出錯 ${r.id} ${r.size}：${r.error}`);
 }
-module.exports = { SIZES, SCREENS, PROBE, group };
+module.exports = { turned, SIZES, SCREENS, PROBE, group };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

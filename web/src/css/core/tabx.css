@@ -4,7 +4,6 @@
    圖：web/public/ui_skin/ui2-tabx-<材質>-1（平常）、-2（選好）。放在最後面載入，蓋過各廳舊的黃銅牌。
    ================================================================ */
 .origin-onescreen   { --tabx-1: url(/ui_skin/ui2-tabx-wood-1.webp);      --tabx-2: url(/ui_skin/ui2-tabx-wood-2.webp);      --tabx-ink: #F3E0B0; --tabx-ink-on: #2A1608; --tabx-sh: rgba(0, 0, 0, .65); --tabx-sh-on: rgba(255, 240, 200, .5); }
-.gallery-onescreen  { --tabx-1: url(/ui_skin/ui2-tabx-brass-1.webp);     --tabx-2: url(/ui_skin/ui2-tabx-brass-2.webp);     --tabx-ink: #1A0F06; --tabx-ink-on: #1A0F06; --tabx-sh: rgba(255, 240, 200, .7); --tabx-sh-on: rgba(255, 240, 200, .7); }
 .office-onescreen   { --tabx-1: url(/ui_skin/ui2-tabx-leather-1.webp);   --tabx-2: url(/ui_skin/ui2-tabx-leather-2.webp);   --tabx-ink: #F7E3B0; --tabx-ink-on: #FFF1C8; --tabx-sh: rgba(0, 0, 0, .65); --tabx-sh-on: rgba(60, 10, 0, .7); }
 .codex-onescreen    { --tabx-1: url(/ui_skin/ui2-tabx-parchment-1.webp); --tabx-2: url(/ui_skin/ui2-tabx-parchment-2.webp); --tabx-ink: #3A2410; --tabx-ink-on: #3A2410; --tabx-sh: rgba(255, 255, 255, .5); --tabx-sh-on: rgba(255, 255, 255, .5); }
 .bank-onescreen     { --tabx-1: url(/ui_skin/ui2-tabx-slate-1.webp);     --tabx-2: url(/ui_skin/ui2-tabx-slate-2.webp);     --tabx-ink: #E6EEF4; --tabx-ink-on: #F4FAFF; --tabx-sh: rgba(0, 0, 0, .65); --tabx-sh-on: rgba(0, 20, 50, .7); }
@@ -50,10 +49,6 @@
   .screen.onescreen-room[class*="-onescreen"] > .seg.big-tabs .seg-btn { min-width: 0; min-height: 36px; padding: 0 2px; border-width: 6px; border-image-width: 6px 10px; font-size: .8125rem; letter-spacing: 0; white-space: nowrap; }
 }
 /* 畫廊的頁籤名字長（「今日特展：…」）：手機直拿排成 2×2，字才不被切掉 */
-@media (max-width: 760px) and (orientation: portrait) {
-  .screen.onescreen-room.gallery-onescreen > .seg.big-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .screen.onescreen-room.gallery-onescreen > .seg.big-tabs .seg-btn { overflow: hidden; text-overflow: ellipsis; }
-}
 /* 設定的頁籤：黃銅（跟畫廊壹樣） */
 .settings-onescreen { --tabx-1: url(/ui_skin/ui2-tabx-brass-1.webp); --tabx-2: url(/ui_skin/ui2-tabx-brass-2.webp); --tabx-ink: #1A0F06; --tabx-ink-on: #1A0F06; --tabx-sh: rgba(255, 240, 200, .7); --tabx-sh-on: rgba(255, 240, 200, .7); }
 /* 賭場面板的頁籤：墨綠絲絨牌（賭桌的綠，金邊跟籌碼同壹國；docs/素材/頁籤牌子素材.md） */

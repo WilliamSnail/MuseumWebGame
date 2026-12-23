@@ -77,10 +77,11 @@ T("doc：決定的下一個號碼；檔名不會有不能用的字", () => {
   assert.strictEqual(safeName("活動 開跑/通知?"), "活動開跑通知");
 });
 T("doc：日誌的格式過得了 log_check 要的欄位；類型亂寫就停", () => {
-  const t = logText({ topic: "主題", type: "修正", scope: ["a.js"], why: ["原話"], related: [] }, "2026-11-09 16:00:00", "2026.11.08-1");
+  const t = logText({ topic: "主題", type: "修正", scope: ["a.js"], why: ["原話"], related: [], pit: "docs/規則/踩過的坑.md「測試」" }, "2026-11-09 16:00:00", "2026.11.08-1");
   for (const k of ["日期: 2026-11-09 16:00:00", "作者: 翊文", "AI: ", "類型: 修正", "範圍: [a.js]", "PR: 無", "版本: 2026.11.08-1", "測試: ", "狀態: 待合併", "相關: []", "## 為什麼要改", "> 「原話」", "## 改了什麼", "## 怎麼確認的", "## 還沒做、要注意", "## 給下一個人"]) assert.ok(t.includes(k), k);
   assert.throws(() => logText({ topic: "x", type: "亂寫" }, "", ""), /類型/);
   assert.throws(() => logText({ type: "修正" }, "", ""), /topic/);
+  assert.ok(t.includes("- 坑寫在：docs/規則/踩過的坑.md「測試」")); assert.throws(() => logText({ topic: "x", type: "修正" }, "", ""), /要有 pit/, "修正沒寫坑記在哪就停"); // 12-23
 });
 T("doc：決定的格式", () => {
   const t = decisionText({ title: "標題", why: ["原話"], body: "## 決定\n\n1. 這樣", outdated: [] }, "0045", "2026-11-09 16:00:00");
@@ -190,7 +191,7 @@ T("shot：大小看得懂、只准 localhost、檔名帶畫面和大小", () => 
   assert.deepStrictEqual(parseSizes("1100x640, p375").map(s => [s.name, s.w, s.h, s.phone]), [["1100x640", 1100, 640, false], ["p375", 375, 740, true]]);
   assert.deepStrictEqual(parseSizes().map(s => `${s.w}x${s.h}`), ["1707x850", "1366x650", "375x740", "360x640"], "沒給就照 AGENTS.md 第 2 節規定要看的四種");
   assert.ok(require("fs").readFileSync(require("path").join(__dirname, "../../AGENTS.md"), "utf8").includes("電腦 1707×850、1366×650，手機 375×740、360×640"), "跟 AGENTS.md 寫的要一樣");
-  assert.strictEqual(parseSizes("all").length, 13);
+  assert.strictEqual(parseSizes("all").length, Object.keys(require("../../tools/check/ui_reach.cjs").SIZES).length);
   assert.throws(() => parseSizes("big"), /寬x高/);
   assert.throws(() => localOnly("https://pepe-museum.web.app/"), /localhost/);
   assert.ok(localOnly("http://localhost:5287/#lobby").includes("#lobby"));
