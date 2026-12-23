@@ -1,0 +1,34 @@
+/* 閃卡（12-24，core/ui_foil.js）：--fx、--fy 是亮的地方（0～1），平常停在左上。只有 .foil-on 的那壹張會變 */
+.foil { --fx: .3; --fy: .2; --foil-ink: 79, 127, 224; }
+.foil[data-r="超稀有"] { --foil-ink: 154, 98, 230; }
+.foil[data-r="傳說級稀有"] { --foil-ink: 214, 164, 58; }
+.foil[data-r="不可名狀"] { --foil-ink: 92, 72, 140; }
+
+/* 小卡（收藏列、大格子）：滑到才蓋上去的壹層光 */
+.strip-item.foil { position: relative; overflow: hidden; }
+.strip-item.foil::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(circle at calc(var(--fx) * 100%) calc(var(--fy) * 100%), rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 45%),
+    linear-gradient(115deg, rgba(120, 220, 255, 0) 20%, rgba(120, 220, 255, .4) 36%, rgba(190, 140, 255, .4) 48%, rgba(255, 170, 200, .4) 58%, rgba(255, 225, 140, .4) 68%, rgba(255, 225, 140, 0) 84%) calc(var(--fx) * 100%) calc(var(--fy) * 100%) / 240% 240%; }
+.strip-item.foil.foil-on::before { opacity: 1; }
+
+/* 大卡 */
+.foil-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.foil-big { flex: none; perspective: 700px; touch-action: pan-y; cursor: default; }
+.foil-card { position: relative; display: grid; place-items: center; padding: 10px 22px; border-radius: 10px; overflow: hidden; isolation: isolate;
+  border: 3px solid rgb(var(--foil-ink)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .65), 0 4px 12px rgba(40, 24, 10, .35); transition: transform .5s ease-out; }
+.foil-on .foil-card { transform: rotateX(calc((.5 - var(--fy)) * 18deg)) rotateY(calc((var(--fx) - .5) * 22deg)); transition-duration: .12s; }
+.foil-card > .frog { position: relative; z-index: 1; }
+.foil-back, .foil-light { position: absolute; inset: 0; pointer-events: none; }
+/* 佩佩後面的亮面：稀有是銀藍的斜紋 */
+.foil-back { z-index: 0; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0) 0 7%, rgba(255, 255, 255, .75) 10%, rgba(120, 170, 255, .55) 14%, rgba(255, 255, 255, 0) 19%) calc(var(--fx) * 100%) calc(var(--fy) * 100%) / 220% 220%, linear-gradient(160deg, #e9f1ff, #a9c1ee 60%, #dfe9fb); }
+/* 超稀有：彩虹 */
+.foil[data-r="超稀有"] .foil-back { background: repeating-linear-gradient(115deg, #ffc4d6 0, #ffe7b0 8%, #c9f5c4 16%, #b4ecff 24%, #cbbcff 32%, #ffc4d6 40%) calc(var(--fx) * 100%) calc(var(--fy) * 100%) / 260% 260%; }
+/* 傳說：金色的光從背後散開 */
+.foil[data-r="傳說級稀有"] .foil-back { background: radial-gradient(circle at 50% 50%, rgba(255, 252, 230, .95), rgba(255, 246, 205, 0) 62%), repeating-conic-gradient(from calc(var(--fx) * 50deg + var(--fy) * 30deg) at 50% 50%, #f6d77c 0 7deg, #fff3c4 11deg, #e2ab3e 18deg, #f6d77c 24deg); }
+/* 不可名狀：黑的，像水面上的油 */
+.foil[data-r="不可名狀"] .foil-back { background: radial-gradient(ellipse at calc(var(--fx) * 100%) calc(var(--fy) * 100%), rgba(96, 255, 200, .55), rgba(150, 80, 255, .5) 28%, rgba(255, 90, 170, .28) 46%, rgba(20, 12, 34, 0) 68%), linear-gradient(160deg, #2b1f45, #120c1e 60%, #241a3a); }
+/* 佩佩前面的反光 */
+.foil-light { z-index: 2; background: radial-gradient(circle at calc(var(--fx) * 100%) calc(var(--fy) * 100%), rgba(255, 255, 255, .7), rgba(255, 255, 255, .12) 32%, rgba(255, 255, 255, 0) 55%); opacity: .45; transition: opacity .3s; }
+.foil-on .foil-light { opacity: .85; }
+.foil[data-r="不可名狀"] .foil-light { opacity: .2; }
+.foil[data-r="不可名狀"].foil-on .foil-light { opacity: .4; }

@@ -22,6 +22,7 @@ import { ADDONS, FIT, IMG, P, PANELS, RCOLOR, SAVE, SCREENS, actionTick, closeOn
 import { syncStatusHeight } from "../core/ui_status.js";
 import { roomHead, onescreenDrawer } from "../core/ui_room.js";
 import { pickGrid } from "../core/ui_pickgrid.js";
+import { foilCard } from "../core/ui_foil.js";
 import { orientSkipped, setOrientSkip } from "../core/ui_orient.js";
 import { legacyFill, retireFlow, visitorLabel } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";
@@ -425,7 +426,7 @@ export function showCodexCell(detail, pick, failed) {
   const art = h("div", { class: "frog live big", html: e ? frogHTML(pick, { failed, perfect: e && e.perfect, fx: !failed }) : ART.frog(pick, { silhouette: true }) });
   const missing = CATS.filter(c => c !== ROLLED || isFree(P)).filter(c => !(failed && c === ROLLED) && !usable(P, c).includes(pick[c])).map(c => pick[c]);
   if (e && !failed) later(() => enliven(art, pick), 0);
-  detail.replaceChildren(art, pepePlacard(pick, { failed, perfect: e && e.perfect }),
+  detail.replaceChildren(e && !failed ? foilCard(art, pick) : art, pepePlacard(pick, { failed, perfect: e && e.perfect }),
     e && !failed ? pnmBlock(key, describePepe(pick).title, () => showCodexCell(detail, pick, failed)) : null,
     e ? h("p", { class: "sub" }, failed ? `失敗了 ${e} 次` : `做過 ${e.n} 次${e.perfect ? "・完美作品" : ""}${e.gen2 ? "・第 2 代帶來的" : ""}`) : null,
     !e && !failed ? btn("去做這隻", () => go("workshop", { preset: pick }), "primary") : null,

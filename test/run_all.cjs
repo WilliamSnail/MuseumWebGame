@@ -208,6 +208,7 @@ const STEPS = [
   ["手機轉橫的提示（先用直的記在裝置上、鎖橫向失敗不丟錯、landscape.css 只在手機橫拿和直拿才生效，決定 0043）", ["test/web/orient.test.cjs"]],
   ["動畫減量不會讓東西看不到", ["test/web/motion.test.cjs"]],
   ["立體的材料庫：材質都有說明和樣本圖（12-23）", ["test/web/gl_mats.test.cjs"]],
+  ["閃卡：稀有以上才有、壹次亮壹張、手機傾斜（12-24）", ["test/web/foil.test.cjs"]],
   ["說明文字標重點", ["test/web/mark.test.cjs"]],
   ["公告發到 Discord", ["test/discord/discord.test.cjs"]],
   ["Discord 聯動第一步的規則（解析 interaction、綁定碼、打錯擋、加入連結、公開的字沒有 email、指令清單，決定 0051）", ["test/discord/discord_bot.test.cjs"]],
