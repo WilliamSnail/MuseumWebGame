@@ -174,6 +174,8 @@ export function bdKnowGain(s, who, f) {
   if (tr.kind === "shell") out.push(["shell"]); if (tr.kind === "veil") out.push(["veil"]); if (tr.kind === "blur" && s.round <= tr.n) out.push(["blur"]);
   if (i >= 0) out.push(["talk", bdTalkChance(s, who, Object.assign({}, f, { known: true }), s.ways[i].skill)]); return out;
 }
+// 這隻身上現在還有效的（牠腳邊、隊員小卡、鈕上的 ＋ 都讀這份；過了就自己不見）
+export const bdLasting = u => (u.quiet || u.gone || u.down ? [] : u.side === "foe" ? [u.known && "known", u.calmed && "calm", u.rooted && "rooted"] : [u.guard && "guard"]).filter(Boolean);
 export const bdLookChance = (s, who) => { const p = bdPlayer(s, who); return Math.max(5, Math.min(95, Math.max(p.skills.偵查 || 0, p.skills.神秘學 || 0) + bdB().lookMod + bdPlus(s, who))); };
 export const bdUseChance = (s, who, w) => { const p = bdPlayer(s, who); return w.skill ? Math.max(5, Math.min(95, (p.skills[w.skill] || 0) + (w.mod || 0) + bdPlus(s, who))) : 100; };
 function bdRoll(s, who, skill, chance, ev) {
