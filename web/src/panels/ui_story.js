@@ -613,6 +613,9 @@ export function workArt(w) {
   return ART.exhibit(w.art, { variant: w.variant || 0 });
 }
 export const frameCls = w => `frame st-frame fr-${w.frame || "gold"} art-${w.svg != null ? "svg" : w.art === "frog" ? "frog" : w.art}` + (w.fx || []).map(f => " fx-" + f).join("");
+// 收藏的畫照稀有度配框：牆上（gallery_ui.js）和整頁看畫用同壹款。普通、稀有是示範資料的舊名字
+const TIER_FR = { 尋常: "wood", 普通: "wood", 少見: "plain", 稀有: "plain", 珍藏: "gold", 孤品: "dark" };
+export const tierFrame = name => TIER_FR[name] || "gold";
 export async function focusWork(W, w, tier) { // tier 有給 ＝ 從「我收藏的畫」看（viewCollectWork）；沒給 ＝ 今日特展
   if (UI.busy) return;
   UI.busy = true;
@@ -620,7 +623,8 @@ export async function focusWork(W, w, tier) { // tier 有給 ＝ 從「我收藏
   const info = h("div", { class: "focus-info" }), gains = h("div", { class: "focus-gains", "aria-live": "polite" });
   const gain = (t, tone) => gains.append(h("span", { class: "gain-chip " + (tone || "") }, t));
   const closeBtn = btn("回特展", () => close(), "ghost");
-  const art = h("div", { class: frameCls(w) + " focus-art", html: workArt(w) });
+  const fr = tier != null ? Object.assign({}, w, { frame: tierFrame((NUM.art.tiers[tier] || {}).name) }) : w;
+  const art = h("div", { class: frameCls(fr) + " focus-art", html: workArt(w) });
   const layer = h("div", { class: "focus-layer", role: "dialog", "aria-label": w.title },
     h("div", { class: "focus-inner" }, art, info), h("div", { class: "focus-actions" }, closeBtn));
   let closed = false;
