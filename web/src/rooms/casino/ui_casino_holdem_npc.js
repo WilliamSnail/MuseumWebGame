@@ -12,7 +12,8 @@ import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 // 在線、還沒坐在這桌的館友
 export const holdemFriends = v => { const at = new Set(v ? v.seats.map(s => s.uid) : []); return (NET.roster || []).filter(p => p && !p.me && (p.status === "online" || p.status === "away") && !at.has(p.id)); };
 // now()：德州現在的狀態（要有 pid；離桌了是 null）；after(view)：邀成功後重畫（桌子的 view 會自己從 RTDB 進來）
-export function openHoldemInvite(now, after) {
+// gone(r)：伺服器說那桌已經收了，小視窗關掉，讓牌桌回到還沒開桌的畫面
+export function openHoldemInvite(now, after, gone) {
   const st = now(), m = miniLayer("邀人壹起打德州", "在線的館友會收到邀請；館裡的旅客，答不答應要看他自己，贏的輸的都算他自己的。"), sent = new Set();
   m.card.classList.add("cas-npcinv"); m.layer.classList.add("sp-top");
   closeOnOutside(m);
@@ -35,6 +36,7 @@ export function openHoldemInvite(now, after) {
   const load = async () => {
     try {
       const r = await NET.call("casinoHoldem", { act: "npcWho", pid: st.pid });
+      if (r && r.gone) { m.close(); gone(r); return; }
       who = r && r.ok && Array.isArray(r.who) ? r.who : [];
       if (!r || !r.ok) failed = (r && r.reason) || "現在問不到。";
     } catch (e) { who = []; failed = (e && e.message) || "現在問不到。"; }
@@ -45,6 +47,7 @@ export function openHoldemInvite(now, after) {
     busy = x.id; draw();
     try {
       const r = await NET.call("casinoHoldem", { act: "npcInvite", pid: st.pid, npc: x.id });
+      if (r && r.gone) { m.close(); gone(r); return; }
       if (r && r.ok && r.invite) {
         said = { name: r.invite.name || x.name, line: r.invite.line || "", ok: !!r.invite.accepted };
         travelerHeard(x.id, r.invite.line, "casino");
