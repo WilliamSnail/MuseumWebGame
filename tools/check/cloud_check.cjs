@@ -17,7 +17,7 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   const want = screens ? screens.split(",") : null, z = sizes ? ["--sizes", sizes] : [];
   const all = uniq(kind === "reach" ? require("./ui_reach.cjs").SCREENS.map(s => s.id) : require("./ui_check.cjs").SCREENS.filter(s => !s.needLogin).map(s => s.id));
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
-  return deal(want || all, max).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--wait", "1200", "--json", `cloud_out/${i}.json`] : [])] }));
+  return deal(want || all, max).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--json", `cloud_out/${i}.json`] : [])] }));
 }
 async function run(job) {
   const U = require("./ui_check.cjs"), { spawnSync } = require("../dev/child.cjs"), t0 = Date.now(), sec = () => Math.round((Date.now() - t0) / 1000);

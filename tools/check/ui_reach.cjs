@@ -62,8 +62,8 @@ const PROBE = `(() => {
 
 // 拿的方向要跟大小一起給：不給的話瀏覽器說自己是橫的，平板直拿就不會換成手機的排法（ui_orient.js），量到的是別的畫面
 const turned = (w, h) => (h > w ? { type: "portraitPrimary", angle: 0 } : { type: "landscapePrimary", angle: 90 });
-// 畫好了沒：東西的數量 0.6 秒沒變、會結束的動畫都結束了。機器慢的時候只等固定幾秒，會量到畫到一半的（12-23，GitHub 的機器）
-const SETTLED = `(async () => { let n = -1, same = 0; for (let i = 0; i < 30 && same < 3; i++) { const m = document.querySelectorAll("#room *").length, busy = document.getAnimations().some(a => a.playState === "running" && a.effect && a.effect.getComputedTiming().endTime < 20000); same = m > 20 && m === n && !busy ? same + 1 : 0; n = m; await new Promise(r => setTimeout(r, 200)); } return same >= 3; })()`;
+// 畫好了沒：開發版說進到畫面了（debug_boot.js 的 data-drawn）、東西的數量 0.6 秒沒變、會結束的動畫都結束了。機器慢的時候只等固定幾秒，會量到畫到一半的（12-23，GitHub 的機器）
+const SETTLED = `(async () => { for (let i = 0; i < 150 && !document.documentElement.dataset.drawn; i++) await new Promise(r => setTimeout(r, 200)); let n = -1, same = 0; for (let i = 0; i < 30 && same < 3; i++) { const m = document.querySelectorAll("#room *").length, busy = document.getAnimations().some(a => a.playState === "running" && a.effect && a.effect.getComputedTiming().endTime < 20000); same = m > 20 && m === n && !busy ? same + 1 : 0; n = m; await new Promise(r => setTimeout(r, 200)); } return same >= 3; })()`;
 async function one(B, base, { id, q, js }, size, wait) {
   const [w, h, m] = SIZES[size];
   await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m, screenOrientation: turned(w, h) });
@@ -74,7 +74,10 @@ async function one(B, base, { id, q, js }, size, wait) {
   await B.evaluate("document.body.classList.add('orient-skip')");
   if (/^(casino|bank|pass|crate)/.test(id)) { await B.evaluate(U.DISMISS); await sleep(400); await B.evaluate(U.DISMISS); await sleep(200); }
   if (js) { await B.evaluate(js); await sleep(900); await B.evaluate(SETTLED); }
-  return B.evaluate(PROBE);
+  let r = await B.evaluate(PROBE);
+  for (let i = 0; i < 3 && !r.n; i++) { await sleep(2000); r = await B.evaluate(PROBE); }
+  if (!r.n) throw new Error("一個能按的東西都沒有：畫面沒有畫出來");
+  return r;
 }
 
 async function main() {
@@ -83,7 +86,7 @@ async function main() {
   const want = val("--screens", "") && val("--screens", "").split(","), sizes = val("--sizes", Object.keys(SIZES).join(",")).split(",");
   const list = SCREENS.filter(s => !want || want.includes(s.id) || want.includes(keyOf(s))), jobs = []; for (const s of list) for (const z of sizes) jobs.push([s, z]);
   let srv = null, base = val("--url", null); if (!base) { srv = await U.startServer(await U.freePort()); base = srv.url; }
-  const rows = [], wait = +val("--wait", 3000), out = val("--json", null);
+  const rows = [], wait = +val("--wait", 600), out = val("--json", null);
   const run = async () => { const B = await U.openBrowser(true); try { for (let j; (j = jobs.shift());) { let r; try { r = await one(B, base, j[0], j[1], wait); } catch (e) { r = { error: e.message }; } rows.push(Object.assign({ id: keyOf(j[0]), size: j[1] }, r)); process.stdout.write("."); if (out) fs.writeFileSync(out, JSON.stringify(rows)); } } finally { B.close(); } };
   try { await Promise.all(Array.from({ length: Math.min(3, +val("--jobs", 2)) }, run)); } finally { if (srv) srv.proc.kill(); }
   print(rows); process.exit(0);
