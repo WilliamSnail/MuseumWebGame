@@ -72,7 +72,7 @@ function seatOf(v, s, spot, o) {
   const cards = s.sitOut || (out && !s.me) ? null : (res && res.cards && res.cards[s.uid]) || (s.hole && s.hole.length ? s.hole : null);
   const log = v.log || [], latest = v.phase === "play" && log.length ? log[log.length - 1].uid === s.uid : false;
   const done = net != null ? [hand, netText(net)].filter(Boolean).join(" ") : "", last = s.sitOut ? "等下壹手" : lastText(s.last) || (s.st === "allin" ? "全下" : "");
-  const money = "桌上 " + casNum(s.stack), line = small ? (net != null ? netText(net) : s.sitOut ? "等下壹手" : out ? "蓋牌" : casNum(s.stack)) : casNum(s.stack);
+  const money = "桌上 " + casNum(s.stack), line = small ? (net != null ? (net > 0 ? "＋" : net < 0 ? "－" : "") + casNum(Math.abs(net)) : s.sitOut ? "等下壹手" : out ? "蓋牌" : casNum(s.stack)) : casNum(s.stack);
   const state = s.me ? (net == null && !small ? last : "") : small ? (net != null ? hand : latest ? last : "") : done || last;
   const el = seatEl({ spot, uid: s.uid, you: s.me, name: s.npc ? npcName(String(s.uid).replace(/^npc:/, ""), s.nick) : s.me ? "你" : s.nick, tag: s.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line, label: `${s.me ? "你" : s.nick}的位子，${money}`,
     cards: h("div", { class: "hd-row" }, cards ? handEl(cards, { label: `${s.me ? "你" : s.nick}的牌` }) : null, s.stack > 0 ? heapEl(heapOf(s.stack)) : null), n: 2,
@@ -87,7 +87,7 @@ function around(v, me, make, blank) {
   return ALL.map(p => { const i = spots.indexOf(p); return i < 0 ? blank(p) : make(others[i], p); });
 }
 
-// ---------- 中間：公共牌、底池、結果 ----------
+// ---------- 中間：公共牌、底池；結果放在桌緣 ----------
 function boardEl(v) {
   const left = 5 - v.board.length;
   return h("div", { class: "hd-board", role: "group", "aria-label": "公共牌" }, v.board.length ? handEl(v.board, { label: "公共牌" }) : null, left > 0 ? h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, Array.from({ length: left }, () => h("span"))) : null);
@@ -145,7 +145,7 @@ function playRail(st, v, me, o, act) {
   if (v.phase !== "play" || !L) {
     const broke = me.stack <= 0 && !(v.phase === "play" && me.st === "allin"), log = (v.log || []).slice(-2).map(e => `${nameOf(v, e.uid) || e.nick} ${lastText(e)}`).join("　›　");
     const say = v.phase === "over" && v.res ? potsText(v) : waitWhy(v, me) || log || (v.phase === "play" ? "發好牌了。" : "");
-    return [clock(nowHand(v, me) && "現在：" + nowHand(v, me)), tip(say), broke ? keys("1fr", key("再帶籌碼上桌", "", act.rebuy, st.busy, "hd-one")) : null];
+    return [clock(nowHand(v, me) && "現在：" + nowHand(v, me)), resultEl(v, me), tip(say), broke ? keys("1fr", key("再帶籌碼上桌", "", act.rebuy, st.busy, "hd-one")) : null];
   }
   const all = L.maxTo - me.bet; // 全下實際放進去多少（同桌的人都比較少的時候，不會是全部）
   if (mode === "allin") return [clock(all >= me.stack ? `${sum(all)}全部放下去？` : `放下去 ${casNum(all)}？`), all < me.stack ? tip("同桌的人最多跟得起這麼多，其他的留在手邊。") : null, keys("1fr 1.6fr", key("先不要", "", back, st.busy), key("確定全下", casNum(all), () => act.send("allin"), st.busy))];
@@ -197,7 +197,7 @@ export function holdemTable(st, o, act) {
   const v = st.view, me = v.seats.find(s => s.me), now = Date.now(), bub = s => { const x = st.bub[s.uid]; return x && x.until > now ? x.text : null; };
   const mine = v.legal && st.mode === "raise" ? st.raise : v.legal && st.mode === "allin" ? v.legal.maxTo : me.bet; // 加注的時候，自己面前先看到要放多少
   const seats = around(v, me, (s, p) => seatOf(v, s, p, { bet: s.bet, bub: bub(s) }), p => emptySeat(p, o.invite.n, o.invite.why, act.invite));
-  return [[...seats, seatOf(v, me, "me", { bet: mine }), boardEl(v), resultEl(v, me), potEl(v)], playRail(st, v, me, o, act)];
+  return [[...seats, seatOf(v, me, "me", { bet: mine }), boardEl(v), potEl(v)], playRail(st, v, me, o, act)];
 }
 
 // ---------- 右欄「這桌」：還沒開桌是怎麼玩；開桌以後是這手的紀錄和旅客說的話 ----------
