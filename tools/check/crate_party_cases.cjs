@@ -297,7 +297,7 @@ async function missed(c, H, gone, who = 1) { // who：第幾個人離開（0 是
   const run = JSON.parse((await db("boardRun/" + pid, "GET")).j); run.s.over = "win"; run.s.how = "find"; run.n++;
   await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await db(`parties/${pid}/phase`, "PUT", "done"); await sleep(1500);
   console.log("　　重開前隊伍", J(Object.keys(((await db("parties/" + pid, "GET")) || { members: {} }).members)), "走完後隊長那邊", J(await H.see(A)));
-  const b = await reenter(c, who, B.u), veil = await b.until(VEIL, 8000); await c.shot(b, "m0回來"); await c.shot(A, "m1在場的"); const s = await paid(c.ids[who]);
+  const b = await reenter(c, who, B.u), veil = await b.until(VEIL, 30000); /* 慢的機器木箱頁還在「點燈中」：等 30 秒（12-24） */ await c.shot(b, "m0回來"); await c.shot(A, "m1在場的"); const s = await paid(c.ids[who]);
   console.log("　　回來的人", J({ 補發: veil, paid: s.paid, scenes: s.scenes, insp: s.insp }), "隊伍", J(Object.keys(((await db("parties/" + pid, "GET")) || { members: {} }).members))); console.log("　　回來的人看到", J(await b.run("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)")));
   const a = await paid(c.ids[1 - who]); c.line(a.paid.includes(run.id), "在場的那位有記到");
   return { b, run, veil, s };
