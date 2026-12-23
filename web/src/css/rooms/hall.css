@@ -126,3 +126,4 @@ body[data-screen="hall"] { background: radial-gradient(36% 44% at 26% 4%, #ffd98
 /* 平板直著拿（排版寬 600）、窄的電腦視窗：有地方，展台大壹點 */
 @media (min-width: 560px) and (max-width: 999px) { .xh-p { --bw: 104px; grid-template-rows: 100px auto auto; } .xh-a { width: 118px; height: 116px; margin-bottom: -16px; } .xh-l b { font-size: var(--type-small); } .xh.friend .xh-p { --bw: 130px; grid-template-rows: 130px auto auto; } .xh.friend .xh-a { width: 146px; height: 146px; } .xh-shelf .strip-item { width: 84px; min-width: 84px; height: 94px; } .xh-shelf .xh-i-t { max-width: 66px; } }
 @media (min-width: 1000px) and (max-height: 599px) { .xh-body { height: 520px; } }
+body[data-screen="hall"] .sy-pill-x { display: none; } @media (max-width: 999px) { body[data-screen="hall"] .sy-pill { display: none; } } /* 右邊有淡出、下面露壹半就看得出還有；小牌會蓋住卡片和狀態列 */

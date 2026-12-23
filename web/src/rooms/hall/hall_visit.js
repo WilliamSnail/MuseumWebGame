@@ -103,7 +103,7 @@ function likeCard(f, params, d) {
     if (!c.ok) { err.textContent = c.reason; st.noteErr = c.reason; snd("error"); return; }
     hallAct(f, params, "note", c.text);
   });
-  return card("xh-like", like, form, err, h("small", null, d.mine.liked ? "明天可以再按讚。今天還能留壹句話" : "每天每間可以按讚壹次、留壹句話", "　", count));
+  return card("xh-like", like, form, err, h("small", null, d.mine.liked ? "明天再按讚。今天還能留壹句話" : "每天每間可以按讚、留話各壹次", count));
 }
 
 export function friendHall(root, params) {
