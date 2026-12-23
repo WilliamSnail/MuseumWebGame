@@ -63,6 +63,8 @@ const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞�
   帽子乙: ["", "caps2", "--hats", "大肥魚帽,關不掉帽/買越多省越多帽,明年壹定帽", "--limit", "800"],
   帽子丙: ["", "caps3", "--hats", "神山帽,深刻反省帽/關不掉帽,不只是帽", "--limit", "800"],
 };
+// 自己一支、不是走棋盤也不是量畫面的：{ 名字: [哪支, 照片資料夾] }。要單獨一台（撥時鐘會改整台機器的時間）
+const ALONE = { 撥時鐘: ["clock_walk.cjs", "clock"] };
 const MID = [
   ["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣"], ["走棋盤"],
   ["換道具", "換帽子"],
@@ -71,7 +73,7 @@ const MID = [
   ["斷線半分鐘", "離開太久", "換日才出發"],
   ["隊長補拿", "隊友補拿", "自由模式接邀請"],
   ["一起打完"],
-], ASKED = [["帽子甲"], ["帽子乙"], ["帽子丙"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
+], ASKED = [["帽子甲"], ["帽子乙"], ["帽子丙"], ["撥時鐘"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
 function midPlan(want) {
   const all = want ? MID.concat(ASKED) : MID, l = all.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
   const unknown = (want || []).filter(x => !all.flat().includes(x));
@@ -88,8 +90,9 @@ function runMid(job) {
   if (status !== 0) out.push("✗ 模擬器開不起來");
   else status = node(["tools/dev/qa/qa_user.cjs", "--set", SET, "--nick", "甲,乙", "--pepes", "8", "--chips", "50000000", "--born", "2026-01-01", "--extras"]);
   if (status === 0) {
-    const mine = job.mid.filter(g => g !== "走棋盤" && !WALKS[g]);
+    const mine = job.mid.filter(g => g !== "走棋盤" && !WALKS[g] && !ALONE[g]);
     if (mine.length) status = node(["tools/check/ui_reach_mid.cjs", "--set", SET, "--port", PORT, "--only", mine.join(","), "--out", path.join(OUT, "mid")]);
+    for (const g of job.mid.filter(x => ALONE[x])) status = node(["tools/check/" + ALONE[g][0], "--set", SET, "--port", PORT, "--out", path.join(OUT, ALONE[g][1])]);
     if (job.mid.includes("走棋盤")) status = node(["tools/check/crate_party.cjs", "--set", SET, "--port", PORT, "--users", "甲", "--fake-npc", "2", "--case", "reach", "--limit", "700", "--out", path.join(OUT, "party")], { REACH_OUT: path.join(OUT, "party_reach") }) || status;
     for (const g of job.mid.filter(x => WALKS[x])) { const [name, dir, ...more] = WALKS[g]; status = node(["tools/check/crate_party.cjs", ...more /* 放前面：同一個選項以先寫的為準 */, "--set", SET, "--port", PORT, "--users", "甲,乙", "--case", name, "--sizes", "360x640,1366x650", "--out", path.join(OUT, dir)]) || status; }
   }

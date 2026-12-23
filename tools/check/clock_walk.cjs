@@ -1,0 +1,74 @@
+// 撥時鐘走一遍：把整台機器的時間撥到以後的日子（換週、跨年、第 53 週、節日），真的登入、每個房間走一次，看有沒有錯（12-24：下週一進 2026-W53，程式從來沒走過）。
+//   npm run cloud -- mid --screens 撥時鐘　　　只在 GitHub 的機器跑：會改整台電腦的時間，在自己的電腦上會拒絕。
+//   要走哪些時間：改下面的 TIMES（台北時間）。wait 是「開著頁面等到 05:00 換日」。
+// 為什麼不用假時鐘（qa_clock.cjs）：那支只動一個行程，瀏覽器、模擬器裡的函式、資料庫還是真的時間；這裡全部一起撥。
+// 每個時間、每個房間：頁面有沒有出錯、伺服器有沒有回 500、畫面上有沒有 undefined／NaN／Invalid Date，再存一張照片和畫面上的字（字拿來比日期、週次對不對）。
+const fs = require("fs"), path = require("path"), os = require("os");
+const { spawnSync } = require("../dev/child.cjs"), { taipeiMs } = require("../dev/qa/qa_clock.cjs");
+const { open, sleep } = require("./crate_check.cjs");
+const TIMES = [
+  { at: "2026-12-27 23:00", what: "第 52 週最後一天晚上" },
+  { at: "2026-12-28 04:58", wait: true, what: "開著頁面換到第 53 週" },
+  { at: "2026-12-31 22:00", what: "跨年夜" },
+  { at: "2027-01-01 04:58", wait: true, what: "開著頁面換到新的一年（還在第 53 週）" },
+  { at: "2027-01-03 21:00", what: "第 53 週最後一天" },
+  { at: "2027-01-04 04:58", wait: true, what: "開著頁面換到 2027 年第 1 週" },
+];
+const ROOMS = ["lobby", "gallery", "origin", "workshop", "fusion", "commission", "hall", "codex", "cellar", "casino", "bank", "office"];
+const BAD = /undefined|\bNaN\b|Invalid Date|\[object |\bnull\b/;
+// 真的現在＝開始的時間＋過了多久（用不會被撥的碼表），撥回去才準
+const T0 = Date.now(), H0 = process.hrtime.bigint(), realNow = () => T0 + Number((process.hrtime.bigint() - H0) / 1000000n);
+const canSet = env => !!env.GITHUB_ACTIONS && process.platform === "win32";
+function setMachine(ms) {
+  if (!canSet(process.env)) throw new Error("會改整台電腦的時間，只在 GitHub 的機器跑：npm run cloud -- mid --screens 撥時鐘");
+  const r = spawnSync("powershell", ["-NoProfile", "-Command", `Set-Date -Date ([DateTimeOffset]::FromUnixTimeMilliseconds(${Math.round(ms)}).LocalDateTime) | Out-Null`], { encoding: "utf8" });
+  if (r.status || Math.abs(Date.now() - ms) > 20000) throw new Error("時間撥不動：" + (r.stderr || "").slice(0, 200));
+}
+const tw = ms => new Date(ms + 8 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
+
+async function main() {
+  const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
+  const PORT = val("--port", "5393"), OUT = val("--out", path.join(os.tmpdir(), "clock_walk")), bad = [];
+  if (!canSet(process.env)) { console.error("會改整台電腦的時間，只在 GitHub 的機器跑：npm run cloud -- mid --screens 撥時鐘"); process.exitCode = 2; return; }
+  fs.mkdirSync(OUT, { recursive: true });
+  spawnSync("powershell", ["-NoProfile", "-Command", "Stop-Service w32time,vmictimesync -Force -ErrorAction SilentlyContinue"], { encoding: "utf8" }); // 不然機器會自己對時
+  let B = null;
+  const no = t => { bad.push(t); console.log("✗ " + t); };
+  const url = () => `http://localhost:${PORT}/?user=${encodeURIComponent("甲")}&qa=lobby&r=${Date.now()}`;
+  try {
+    for (const [i, T] of TIMES.entries()) {
+      setMachine(taipeiMs(T.at)); console.log(`\n── ${T.at}　${T.what}`);
+      // 每個時間開一個新的瀏覽器：跟玩家隔天再進來一樣
+      B = await open("about:blank", 1366, 650); await B.send("Network.enable"); const net = [], who = new Map();
+      B.on("Network.requestWillBeSent", p => who.set(p.requestId, `${(p.request.url.split("/").pop() || "").split("?")[0]} ${(p.request.postData || "").slice(0, 120)}`));
+      B.on("Network.responseReceived", p => { if (p.response.status >= 400 && !/favicon/.test(p.response.url)) net.push(`${p.response.status} ${who.get(p.requestId) || p.response.url}`); });
+      await B.send("Page.navigate", { url: url() });
+      if (!(await B.until("window.__qaReady===true", 90000))) { no(`${T.at}：90 秒還沒進大廳`); await B.shot(path.join(OUT, `${i}_沒進去.png`)); B.close(); continue; }
+      const take = label => { const e = [...new Set(B.errs.splice(0))], n = [...new Set(net.splice(0))]; for (const x of e) no(`${label}：${x.slice(0, 300)}`); for (const x of n) no(`${label}：伺服器 ${x}`); };
+      const look = async (label, file) => {
+        const text = String(await B.run("document.body.innerText") || ""), m = BAD.exec(text); take(label);
+        if (m) no(`${label}：畫面上有「${text.slice(Math.max(0, m.index - 30), m.index + 30).replace(/\s+/g, " ")}」`);
+        fs.writeFileSync(path.join(OUT, file + ".txt"), text); await B.shot(path.join(OUT, file + ".png"));
+      };
+      const day = () => B.run("__qa.P()&&__qa.P().day&&(__qa.P().day.date||__qa.P().day.d||JSON.stringify(__qa.P().day).slice(0,80))");
+      console.log("　遊戲裡的今天", await day()); take(T.at + " 進館");
+      if (T.wait) {
+        await look(`${T.at} 換日前`, `${i}_換日前`);
+        const until = taipeiMs(T.at.slice(0, 11) + "05:00") + 40000; while (Date.now() < until) await sleep(2000);
+        await look(`${T.at} 換日後（沒有重新整理）`, `${i}_換日後`); console.log("　換日後，遊戲裡的今天", await day());
+      }
+      for (const r of ROOMS) {
+        await B.run("document.querySelectorAll('.nb-x').forEach(e=>e.getBoundingClientRect().width>0&&e.click())"); // 換日會跳簽到、公佈欄，先關掉才看得到房間
+        await B.run(`__qa.go(${JSON.stringify(r)})`); await sleep(r === "casino" || r === "bank" || r === "cellar" ? 7000 : 2500); await look(`${T.at} ${r}`, `${i}_${r}`);
+      }
+      // 手機寬度的大廳再看一次；存檔真的有送出去
+      await B.send("Emulation.setDeviceMetricsOverride", { width: 375, height: 740, deviceScaleFactor: 2, mobile: true }); await B.run("__qa.go('lobby')"); await sleep(3000); await look(`${T.at} 手機大廳`, `${i}_手機大廳`);
+      const saved = await B.run("__qa.NET.flush().then(()=>'好',e=>'✗ '+e.message)"); if (saved !== "好") no(`${T.at}：存檔 ${saved}`); take(`${T.at} 存檔`);
+      B.close(); B = null;
+    }
+  } finally { if (B) B.close(); try { setMachine(realNow()); console.log("\n時間撥回來了：" + tw(Date.now())); } catch (e) { console.log("時間沒撥回來：" + e.message); } }
+  console.log(bad.length ? `\n${bad.length} 個要看：\n${bad.join("\n")}` : `\n${TIMES.length} 個時間、${ROOMS.length} 個房間都走過，沒有問題`);
+  if (bad.length) process.exitCode = 1;
+}
+module.exports = { TIMES, ROOMS, BAD, canSet };
+if (require.main === module) main().then(() => setTimeout(() => process.exit(), 400), e => { console.error("✗ " + e.stack); process.exit(1); });
