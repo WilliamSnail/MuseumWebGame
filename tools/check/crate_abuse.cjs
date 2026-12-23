@@ -2,6 +2,7 @@
 //   node tools/check/crate_abuse.cjs --port 5173 [--size 375x740] [--out 資料夾]
 const fs = require("fs"), path = require("path"), os = require("os");
 const { open, sleep } = require("./crate_check.cjs");
+const heavy = require("../dev/heavy.cjs"); heavy.low(); heavy.waitTurn("地下亂按實測"); // 低優先、跟別的大量計算排隊
 const val = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
 const PORT = val("--port", "5173"), [W, H] = val("--size", "375x740").split("x").map(Number), OUT = val("--out", path.join(os.tmpdir(), "crate_shots"));
 fs.mkdirSync(OUT, { recursive: true });

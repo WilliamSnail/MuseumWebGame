@@ -1,5 +1,6 @@
 // NPC 在場的模擬（11-14）：node test/sim/npc/sim_presence.cjs [旅客加到幾位，預設 30]
 // 看：展廳平均幾位、0 人的時間比例（全天、晚上 18:00～23:30）、館裡平均幾位；每家店每天平均幾位 NPC（館內股的 λ）；每天帶進館多少；評價幾則。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_presence"); // 低優先、跟別的大量計算排隊
 const fs = require("fs"), path = require("path");
 const { load } = require("../../load_shared.cjs");
 const G = load(); G.NUM.casino.grants = [];
