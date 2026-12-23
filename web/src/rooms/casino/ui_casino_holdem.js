@@ -57,11 +57,12 @@ async function peek(st) { try { const r = await NET.call("casino", { act: "peek"
 function answer(st, r) {
   if (r && r.gone) { note(r.reason || "那桌已經收了。"); reset(st); } else if (r && r.ok === false) { snd("error"); note(r.reason || "沒辦法。", "bad"); if (r.view) take(st, r.view); } else if (r) { if (r.pid && r.pid !== st.pid) { st.pid = r.pid; watch(st); } if (r.view) take(st, r.view); }
 }
+let leaving = null; // 離桌還在處理：要再開壹桌就先等它，不然會接到正在收的那桌（12-24）
 async function call(st, data) {
   if (st.busy) return null;
   st.busy = true; draw();
   let r = null;
-  try { await NET.flush().catch(() => {}); r = await NET.call("casinoHoldem", data); if (alive(st)) answer(st, r); } catch (e) { snd("error"); note((e && e.message) || "沒辦法。", "bad"); }
+  try { if (data.act === "open" && leaving) await leaving; await NET.flush().catch(() => {}); r = await NET.call("casinoHoldem", data); if (alive(st)) answer(st, r); } catch (e) { snd("error"); note((e && e.message) || "沒辦法。", "bad"); }
   st.busy = false; if (alive(st)) draw();
   return r;
 }
@@ -107,7 +108,7 @@ function watch(st) {
   stop(st);
   if (!st.pid || !NET.me) return;
   const pid = st.pid;
-  st.offs.push(NET.watch(`holdemView/${pid}/${NET.me.id}`, x => { if (alive(st) && st.pid === pid && x && x.j) { take(st, JSON.parse(x.j)); draw(); } }));
+  st.offs.push(NET.watch(`holdemView/${pid}/${NET.me.id}`, x => { if (!alive(st) || st.pid !== pid) return; if (x && x.j) { take(st, JSON.parse(x.j)); draw(); } else if (x === null && st.view) { reset(st); note("你已經離開那桌了，籌碼回錢包了。"); draw(); peek(st); } })); // 座位被伺服器拿掉（在別的分頁離桌、斷線太久）：回到還沒開桌的畫面，不留壹張假的桌子
   st.clock = setInterval(() => { // 倒數的字；時間到叫壹次 tick
     if (!alive(st) || !st.view || !st.room) return;
     const v = st.view, left = leftSec(st);
@@ -133,14 +134,15 @@ async function leave(sure) {
   if (!sure && me && st.view.phase === "play" && me.st === "in" && me.put > 0) { st.mode = st.mode === "leave" ? "" : "leave"; draw(); return; }
   const pid = st.pid;
   st.left = true; reset(st); draw(); // 先回到還沒開桌的樣子
-  try { await NET.call("partyAction", { pid, act: "leave" }); } catch (e) { /* 那桌已經收了 */ }
+  const w = leaving = NET.call("partyAction", { pid, act: "leave" }).catch(() => { /* 那桌已經收了 */ });
+  await w; if (leaving === w) leaving = null;
   peek(st);
 }
 
 // ---------- 邀人 ----------
 async function askWho(st) {
   clearTimeout(st.whoT); const pid = st.pid;
-  try { const r = await NET.call("casinoHoldem", { act: "npcWho", pid }); if (alive(st) && st.pid === pid && r && r.ok && Array.isArray(r.who)) { st.who = r.who.length; draw(); } } catch (e) { /* 當不知道 */ }
+  try { const r = await NET.call("casinoHoldem", { act: "npcWho", pid }); if (alive(st) && st.pid === pid && r && (r.gone || (r.ok && Array.isArray(r.who)))) { if (r.gone) answer(st, r); else st.who = r.who.length; draw(); } } catch (e) { /* 當不知道 */ }
   if (alive(st) && st.pid === pid) st.whoT = setTimeout(() => askWho(st), 60000);
 }
 function inviteInfo(st) {
@@ -150,7 +152,7 @@ function inviteInfo(st) {
 function invite() {
   const st = H; if (!st || !st.pid) return;
   const w = inviteInfo(st).why; if (w) { note(w); return; }
-  openHoldemInvite(() => (alive(st) ? st : null), v => { if (!alive(st)) return; if (v) take(st, v); draw(); askWho(st); });
+  openHoldemInvite(() => (alive(st) ? st : null), v => { if (!alive(st)) return; if (v) take(st, v); draw(); askWho(st); }, r => { if (alive(st)) { answer(st, r); draw(); } });
 }
 
 // ---------- 畫面 ----------

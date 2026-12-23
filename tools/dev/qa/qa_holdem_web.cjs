@@ -2,6 +2,7 @@
 //   npm run qa:holdem-web -- --set 8 --url http://localhost:5520 --size 1366x650 --out 資料夾
 // 走過：選盲注、拉桿、坐下、邀人、加注、跟注、翻牌、全下（再按一次）、攤牌、下一手、對方打到一半離桌、自己離桌。
 // 加 --tie：把公共牌換成 10 到 A 的順子，這手壹定平手（只改模擬器的牌堆）。
+// 加 --reopen：只測「離桌馬上再開」和「桌子在別的地方被收掉」，畫面不可以留著假的桌子（翊文 12-24）。
 // 甲是網頁上的人，乙直接叫伺服器。先開模擬器，再用 npm run qa:user 建「甲,乙」、各給 5000 萬。
 // 網頁要接同一套模擬器，例如打包好的：VITE_FIREBASE=emulator VITE_EMU_SET=8 npx vite build，再 npx vite preview --port 5520。
 // 立體的桌子要真的顯示卡才有，所以在自己的電腦跑。最後印網頁上的錯誤。只連本機。
@@ -26,6 +27,20 @@ function rigTie(pid) {
 }
 const t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1), ...a);
 
+// 坐下 → 離桌 → 馬上再坐下 → 邀人問得到旅客；再從別的地方離桌 → 畫面自己回到還沒開桌
+async function reopen({ jia, B, tap, until, btn, has, save }) {
+  const sit = async () => { await tap("/^坐下開桌/", "坐下開桌"); await until(`document.querySelector(".hd-board") && ${btn("/^離桌/")}`, "坐好"); };
+  await sit(); const p1 = await db("partyOf/" + jia.uid);
+  await tap("/^離桌/", "離桌"); await until(btn("/^坐下開桌/"), "回到還沒開桌"); await B.run(`${btn("/^坐下開桌/")}.click()`);
+  await until(`document.querySelector(".hd-board") && ${btn("/^離桌/")}`, "再坐好"); await sleep(6000);
+  const p2 = await db("partyOf/" + jia.uid), party = p2 && await db("parties/" + p2);
+  log(p2 && p2 !== p1 && party ? "✓ 再開的是新的一桌，隊伍還在" : "✗ 再開的桌子被收掉了", "舊", p1, "新", p2);
+  await tap("/邀人/", "邀人"); await until(`document.querySelector(".cas-npcinv")`, "邀人的小視窗"); await sleep(3000); await save("再開以後邀人");
+  log(await has(`/已經收了/.test(document.querySelector(".cas-npcinv").textContent)`) ? "✗ 還寫著那桌已經收了" : "✓ 邀人問得到旅客"); await tap("/^關起來/", "關起來");
+  await jia.call("partyAction", { pid: p2, act: "leave" }); await until(btn("/^坐下開桌/"), "桌子被收掉以後要回到還沒開桌", 15000); await sleep(500); await save("被收掉以後");
+  log("✓ 在別的地方離桌，畫面自己回到還沒開桌"); log("網頁上的錯誤", await B.run("JSON.stringify(window.__errs)"), "\n圖在", OUT);
+}
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const jia = await asUser("甲"), yi = await asUser("乙"), B = await openBrowser(W, H); let n = 0;
@@ -45,6 +60,7 @@ async function main() {
     for (let i = 0; i < 4; i++) { await B.run(`document.querySelector(".nb-x")?.click()`); await sleep(400); }
     await B.run(`[...document.querySelectorAll(".l2-room")].find(e => /^賭場/.test(e.getAttribute("aria-label") || "")).click()`); await until(`document.querySelector(".nb-casino")`, "賭場"); await known(6);
     await tap("/^德州/", "德州"); await save("正在搬椅子"); await until(btn("/^坐下開桌/"), "坐下開桌"); await known(4); await save("還沒開桌");
+    if (process.argv.includes("--reopen")) { await reopen({ jia, B, tap, until, btn, has, save }); return; }
     await slide("+i.min + Math.round((i.max - i.min) * .9 / i.step) * i.step"); await sleep(700); await save("拉桿拉高");
     await tap("/^坐下開桌/", "坐下開桌"); await sleep(450); await save("坐下的瞬間"); await until(`document.querySelector(".hd-board")`, "坐好"); await sleep(1500); await save("等人");
     // 乙接受邀請、坐下來
