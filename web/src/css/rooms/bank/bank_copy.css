@@ -100,6 +100,7 @@
 .bank-fd-risk { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; border: 1px solid currentColor; font-style: normal; font-size: var(--type-small, .75rem); font-weight: 800; letter-spacing: .04em; white-space: nowrap; vertical-align: middle; }
 .bank-fd-risk.r4 { color: #8FD6A8; }
 .bank-fd-risk.r5 { color: #FFB59E; }
+.bank-row .bank-fd-risk { padding: 0 6px; } .bank-row .bank-fd-risk.r4 { color: #1F6B3A; } .bank-row .bank-fd-risk.r5 { color: #8A2A18; } /* 股票清單是米白底 */
 .bank-cp-pop .bank-fd-risk.r4 { color: #1F6B3A; }
 .bank-cp-pop .bank-fd-risk.r5 { color: #8A2A18; }
 .bank-fd-prof { display: grid; gap: 0; margin: 0; padding: 6px 10px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 8px; background: rgba(0, 0, 0, .14); font-size: var(--type-body, .875rem); }

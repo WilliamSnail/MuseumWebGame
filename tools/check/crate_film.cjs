@@ -1,5 +1,5 @@
 // 把地下的一段動畫錄成影片，自己檢查用（一格一格的截圖看不出順不順；12-22 進房間的動畫）。翊文自己在遊戲裡看，不用傳
-//   先開網頁：npx vite --port 5498 --strictPort；電腦要有 ffmpeg
+//   先開網頁：npm run dev -- --port 5498 --strictPort；電腦要有 ffmpeg
 //   node tools/check/crate_film.cjs --out 影片.mp4 [--port 5498] [--size 1440x960] [--sec 6] [--do enter]
 //     --do enter  從入口走進常設場景（預設）；其他動作加在 DO
 // 用瀏覽器的 screencast：每次畫面有變就收一張，照真的時間接起來，所以快慢跟看到的一樣。沒有聲音。

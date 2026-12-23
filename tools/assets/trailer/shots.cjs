@@ -1,5 +1,5 @@
 // 預告片的畫面：用無頭瀏覽器開遊戲（`#畫面` 假收藏；賭場、銀行走假伺服器），照成 1920×1080 的 PNG。
-//   先開 dev server：npx vite --port 5391 --strictPort（放背景）
+//   先開 dev server：npm run dev -- --port 5391 --strictPort（放背景）
 //   node tools/assets/trailer/shots.cjs [--port 5391] [--only lobby,casino] [--out 資料夾]
 // 照片放系統暫存資料夾的 pepe_trailer/shots（不進 repo；render.cjs 從那裡讀）。要照哪些、怎麼點，寫在 shot_list.cjs。
 const fs = require("fs"), path = require("path"), os = require("os");
