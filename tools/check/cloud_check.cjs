@@ -3,6 +3,7 @@
 //   npm run cloud -- reach [--screens bank:股票,lobby] [--sizes p375,d1366]     點擊檢查（ui_reach.cjs），不寫就全部
 //        指名畫面時，整張照片也會存：加 --photos 資料夾，跑完抓回來（12-23，這台電腦開不了瀏覽器的時候用）
 //   npm run cloud -- ui [--screens 畫面] [--sizes phone,desktop]                  版面檢查（ui_check.cjs）
+//        指名「大標誌」：賭場等待的大標誌淡出（casino_wait_check.cjs），也可以加 --photos
 //   npm run cloud -- bank [--screens 一直更新,股票賣]                                    銀行每一顆鈕的比對（patch_same.cjs）＋一直更新的檢查（bank_live.cjs）
 //   npm run cloud -- mid [--screens 賭場,拍賣]                                          要登入、多人的（開模擬器：ui_reach_mid.cjs、crate_party.cjs --case reach）
 // 會先把這個分支推上去（要先 commit），按 .github/workflows/browser-check.yml，等它跑完，印合起來的結果。
@@ -19,6 +20,7 @@ function deal(list, n, w = () => 1) {
   return out.map(o => o.l);
 }
 // 地下的入口是立體的，雲端的機器沒有顯示卡，畫得慢；crate 還多量三種按開的樣子
+const MARK = "大標誌";
 const heavy = id => (id === "crate" ? 5 : /^crate:/.test(id) ? 2 : 1);
 function plan(kind, screens = "", sizes = "", max = MAX) {
   if (!KINDS.includes(kind)) throw new Error(`要寫 ${KINDS.join("、")} 其中一個`);
@@ -32,7 +34,9 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   if (kind === "mid") return midPlan(want);
   const all = uniq(kind === "reach" ? require("./ui_reach.cjs").SCREENS.map(s => s.id) : require("./ui_check.cjs").SCREENS.filter(s => !s.needLogin).map(s => s.id));
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
-  return deal(want || all, max, heavy).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] }));
+  // 賭場等待的大標誌（淡出、按得到、收乾淨）：跟著版面檢查跑，也可以指名「大標誌」只跑這份
+  const mark = kind === "ui" && (!want || want.includes(MARK)) ? [{ name: MARK, cmd: ["tools/check/casino_wait_check.cjs", "--out", "cloud_out/mark"] }] : [], rest = (want || all).filter(x => x !== MARK);
+  return (rest.length ? deal(rest, max - mark.length, heavy) : []).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] })).concat(mark);
 }
 // 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤＝crate_party 那支，其他是 ui_reach_mid 的組名。
 const MID = [["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣"], ["走棋盤"]], SET = "1", PORT = "5301";

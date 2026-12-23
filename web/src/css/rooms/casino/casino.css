@@ -617,6 +617,7 @@ body.reduce-motion .cas-bub { animation: none; }
   .cas-acct .bank-acct p.net { grid-column: 1 / -1; }
 }
 @media (min-width: 761px) and (max-width: 1240px) { .nb-casino .rm-neon, .nb-casino .rm-dealer { display: none; } }
+@media (min-width: 761px) and (max-width: 1330px) { .nb-casino .rm-dealer { display: none; } } /* 會壓到右邊的籌碼 */
 #ui-tip { z-index: 9995; } /* 說明牌（ui_tip.js）要蓋在賭場的視窗上面 */
 /* 11-21 翊文：往下滑後按不到上面的頁籤 → 頁籤黏在上面（外框的 overflow 是 hidden，被程式捲走時也留得住） */
 .nb-casino .nb-tabs { position: sticky; top: 0; z-index: 6; background: #1F4B34; }

@@ -146,6 +146,7 @@
 .cas-body > .bj { flex: none; min-height: 0; } /* 牌桌頁籤的內容比視窗高就捲動，不要把整塊壓扁（壓扁會跟後面的實況塊疊在壹起） */
 .bj-nav { align-self: flex-start; }
 @media (min-width: 761px) { .bj-nav { position: sticky; top: 0; } }
+@media (min-width: 761px) and (max-height: 660px) { .bj-nav { gap: 5px; } .bj-g { min-height: 78px; padding: 5px 4px; } } /* 矮視窗：四顆遊戲鈕要整排露出來 */
 
 /* PR 919 實測（11-21）：要牌停牌、下注列在手機也要壹直看得到（貼在內文的下緣）；同桌的要／不要也用大按鈕 */
 .bj-sticky, .bj-acts { position: sticky; bottom: 0; z-index: 2; padding: 8px 0 6px; background: linear-gradient(rgba(23, 67, 46, 0), rgba(23, 67, 46, .96) 28%); }
