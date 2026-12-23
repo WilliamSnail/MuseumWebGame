@@ -18,7 +18,7 @@
 .tkc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: .8125rem; }
 .tkc-bar { width: 64px; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, .15); overflow: hidden; } .tkc-bar i { display: block; height: 100%; background: #5B8F6A; }
 .tkc-n { font-variant-numeric: tabular-nums; opacity: .8; }
-.tkc-pt { padding: 0 7px; border-radius: 10px; background: #E0BD6C; color: #3A2410; font-weight: 700; font-size: .75rem; line-height: 1.6; }
+.tkc-pt { padding: 0 7px; border-radius: 10px; background: #E0BD6C; color: #3A2410; font-weight: 700; font-size: .75rem; line-height: 1.6; } /* 字級略過：原本的字級 */
 .tkc-r { color: var(--parch-sub, #6A5438); }
 .tkc-act { display: flex; align-items: center; justify-content: flex-end; }
 .tkc-stamp { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 2px solid #7A2E3A; border-radius: 6px; color: #7A2E3A; font-weight: 700; transform: rotate(-4deg); font-size: .8125rem; }
