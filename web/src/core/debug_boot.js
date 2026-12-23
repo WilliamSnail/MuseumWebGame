@@ -3,12 +3,14 @@
 import { homeDemo } from "../rooms/bank/bank_home_demo.js";
 import { STORY_CHAPTERS } from "../../../shared/core/content.js";
 import { CELLAR_FOES } from "../../../shared/core/config.js";
-import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, partOf, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
+import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, addDays, partOf, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
 import { assignJob } from "../../../shared/core/legacy.js";
 import { hallSize } from "../../../shared/core/systems.js";
 import { storyState } from "../../../shared/story/state.js";
 import { PASS_BLANK_AFTER } from "../../../shared/social/pass.js";
-import { P, PANELS, SAVE, applyBodyState, collectionItems, go, setP, setSave, useProfile } from "./ui_core.js"; import { $, UI, h, note } from "./ui_dom.js";
+import { capItems } from "../../../shared/social/caps.js";
+import { grantLimited, limitedBox } from "../../../shared/social/signin.js";
+import { ADDONS, P, PANELS, SAVE, applyBodyState, collectionItems, go, setP, setSave, useProfile } from "./ui_core.js"; import { $, UI, h, note } from "./ui_dom.js";
 import { focusExhibit, openBook } from "../rooms/ui_rooms_main.js";
 import { pickJob } from "../rooms/ui_rooms_play.js";
 import { overlay } from "../panels/ui_board.js";
@@ -31,6 +33,7 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     setRng(mulberry32(42));
     CATS.forEach(c => partOf(c).options.forEach(o => { if (!o.forbidden && !o.mix && o.limited !== "show" && o.limited !== "week" && !P.unlocked[c].includes(o.name) && o.name !== "皇冠" && o.name !== "斯拉夫蹲") P.unlocked[c].push(o.name); }));
     P.unlockCount = 8;
+    capItems().forEach((c, i) => { if (i % 2 === 0) limitedBox(P).stock[c.opt] = 1; }); // 九頂鴨舌帽：壹半有材料，壹半用完了
     for (let i = 0; i < 150; i++) finishMake(P, codexPick(Math.floor(RNG() * BASE_TOTAL)), { natural: 1 + Math.floor(RNG() * 99) });
     const legend = { 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: "巫師帽", 姿勢: "站著" };
     finishMake(P, legend, { natural: 2 });
@@ -87,7 +90,10 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     if (screen === "lobbypaper") { UI.paperPreview = arg === "fall" ? "fall" : true; UI.paperOpen = arg === "on"; go("lobby", {}, { action: false }); return; }
     // #crate（地下重造的木箱）、:board 直接進 B1 那壹場、:pick 選隊員
     if (screen === "crate" && arg === "been") { CELLAR_FOES.forEach((f, i) => { P.cellar.how = Object.assign(P.cellar.how || {}, { [f.id]: i % 3 === 2 ? { push: todayStr(), find: todayStr(), talk: todayStr() } : i % 3 ? { talk: todayStr() } : { push: todayStr(), talk: todayStr() } }); }); go("crate", {}, { action: false }); for (let i = 0; i < 80 && !document.querySelector(".crate-been"); i++) { await new Promise(r => setTimeout(r, 200)); const l = [...document.querySelectorAll(".crate-place")].pop(); if (l) l.click(); } return; } // 每種牠都過過幾種過法：入口那排印章（選到「隨便走走」）
-    if (screen === "crate") { UI.crateShow = arg || ""; go("crate", {}, { action: false }); return; }
+    // #crate:caps 選隊員，隊裡戴九頂鴨舌帽的前三頂（:caps3、:caps6 從第幾頂開始）；:capsgo、:capsgo3 直接進場
+    const capAt = screen === "crate" && /^caps(go)?(\d?)$/.exec(arg || "");
+    if (capAt) { const team = capItems().slice(+capAt[2] || 0).slice(0, 3).map(c => finishMake(P, { 稀有度: "稀有", 心情: "開心", 顏色: "橘", 帽子: c.opt, 姿勢: "站著" }, { natural: 60 }).key); localStorage.setItem("pm4_crate_team", JSON.stringify(team)); }
+    if (screen === "crate") { UI.crateShow = capAt ? (capAt[1] ? "board" : "pick") : arg || ""; go("crate", {}, { action: false }); return; }
     if (screen === "fusion" && arg === "pick") { UI.fusion = null; go("fusion", {}, { action: false }); setTimeout(() => $(".altar-pick").click(), 300); return; } // #fusion:pick：挑爸爸
     if (screen === "fusion2") { const it = collectionItems("pepe"); UI.fusion = [{ key: it[0].key }, { key: it[1].key }]; go("fusion", {}, { action: false }); return; }
     if (screen === "jobpick") { P.job = null; P.perk = null; P.flaw = null; go("lobby", {}, { action: false }); setTimeout(() => pickJob(), 200); return; }
@@ -105,6 +111,18 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     // #casino:德州 → 直接進德州（假伺服器 ?mock&holdem=play／full／other／over／wait／join；沒帶 holdem 或 holdem=open 就是還沒開桌）
     const CAS_GAME = { 德州: "holdem", holdem: "holdem", 轉盤: "wheel", 差壹畫: "miscount" }[arg];
     if (screen === "casino" && CAS_GAME) { go("lobby", {}, { action: false }); setTimeout(async () => { const P0 = await import("../panels/ui_party.js"), C0 = await import("../rooms/casino/ui_casino.js"); if (/[?&]holdem=(?!open)/.test(location.search)) { P0.PARTY_HOOKS.holdem.open("mock-pid"); return; } if (PANELS.casino) PANELS.casino({ tab: "table" }); setTimeout(() => { const cs = C0.casinoState(); if (cs) { cs.game = CAS_GAME; C0.casinoRefresh(); } }, 500); }, 300); return; }
+    // #pass:caps → 背包頁的九頂帽子做到一半；#pass:capsall → 都拿到，壹半的材料用掉了；#capcard → 大廳跳拿到帽子的卡（網址要加 ?notice；不用 #pass 開頭：照圖工具會替那些畫面按掉卡片）
+    if ((screen === "pass" && /^caps/.test(arg || "")) || screen === "capcard") {
+      const day = todayStr(), ago = n => addDays(day, -n);
+      P.failed = {}; delete P.badges.failed;
+      P.unlocked.帽子 = P.unlocked.帽子.filter(h => !capItems().some(c => c.opt === h)); // 上面那輪把全部帽子打開了：這裡要從沒拿到開始
+      limitedBox(P).stock = {};
+      if (arg === "capsall") { capItems().forEach((c, i) => { grantLimited(P, c.id, day); if (i % 2 === 0) limitedBox(P).stock[c.opt] = 1; }); P.caps = { early: [ago(1)], talk: ["a", "b"], hold: { flashcar: ago(2), islandforge: ago(1) }, base: { "cap-really": 0, "cap-fish": 3 }, lost: null }; }
+      else { P.cellar.how = { a: { talk: day }, b: { talk: day } }; P.caps = { early: [ago(3), ago(1)], hold: { flashcar: ago(2), islandforge: ago(1) }, lost: null }; }
+      go("lobby", {}, { action: false });
+      setTimeout(() => { if (screen === "capcard") ADDONS.capsTick({ meals: 5, stocks: { greeneye: 1 } }); else PANELS.pass({ tab: "deco" }); if (screen !== "capcard") setTimeout(() => { const e = document.querySelector(".cap-i"); if (e) e.closest(".sp-sec").scrollIntoView({ block: "start" }); }, 900); }, 300);
+      return;
+    }
     if (screen === "signin" || screen === "calendar" || screen === "shop" || screen === "casino" || screen === "pass" || screen === "today") { go("lobby", {}, { action: false }); setTimeout(() => PANELS[screen] && PANELS[screen](screen === "casino" && arg && arg !== "lowsan" ? { tab: CAS_ALIAS[arg] || arg } : undefined), 300); return; } // #casino:餐車 → 賭場開在那一頁（casTabOf 認得的名字：table、diner…）
     if (screen === "bank") { UI.bankTab = arg && arg !== "lowsan" ? BANK_ALIAS[arg] || arg : "home"; if (UI.bankTab === "home") { UI.bankHall = homeDemo(extra); UI.bankAt = Date.now(); } /* 首頁的假資料：#bank:首頁:新帳號／欠錢／保證金／無經濟／無歷史／壹筆／大數字／負淨值 */ if (UI.bankTab === "fx" && extra) { if (extra === "order") UI.fxForm = { side: "long", lev: 20, mode: "order", margin: 100000, stopOn: true, stop: 0.5, takeOn: false, take: 1, days: 3, at: "", atFor: "" }; else if (extra === "spot") UI.fxKind = "spot"; else UI.fxView = extra; } if (UI.bankTab === "stock" && extra === "us") { UI.bankStock = 999; UI.usPay = "twd"; } if (UI.bankTab === "stock" && extra === "sell") { UI.bankStock = 999; UI.bankSide = "sell"; } if (UI.bankTab === "copy" && extra) { UI.copyView = extra; } if (extra === "lead" && UI.bankTab !== "copy") { UI.bankLead = true; UI.fxView = undefined; } go("bank", {}, { action: false }); return; } // #bank:股票 → 銀行開在那一頁（report、flow、stock、save、loan、bond、copy；#bank:跟單:find、:mine、:lead；#bank:外匯:order、:chart、:pos、:orders、:spot（現貨換匯）；#bank:股票:us（最後那支美股、用籌碼付）；#bank:股票:lead、#bank:外匯:lead ＝ 切到帶單帳戶）
     // #tasks：每日任務的畫面零件（11-20，ui_tasks.js），假資料；#tasks:full 是領得到的樣子

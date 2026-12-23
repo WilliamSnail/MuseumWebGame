@@ -34,14 +34,14 @@ const SCREENS = [
   { id: "codex", name: "圖鑑" },
   { id: "office", name: "館長室" },
   { id: "office:upgrades", name: "館長室：升級" },
-  { id: "crate", name: "地下重造：木箱（決定 0207）" }, { id: "crate:pick", name: "地下重造：選隊員" }, { id: "crate:been", name: "地下重造：木箱，過過幾種過法" }, { id: "crate:board", name: "地下重造：B1 那場" },
+  { id: "crate", name: "地下重造：木箱（決定 0207）" }, { id: "crate:pick", name: "地下重造：選隊員" }, { id: "crate:caps", name: "地下重造：選隊員（九頂鴨舌帽）" }, { id: "crate:been", name: "地下重造：木箱，過過幾種過法" }, { id: "crate:board", name: "地下重造：B1 那場" },
   { id: "cellarlock", name: "地下：入口牆上的星盤鎖和銅門" }, // 1/4 才給玩家看
   { id: "cellarlock:lock", name: "地下：星盤鎖" }, // 12-18 重做，1/4 才給玩家看（#cellarlock 是開發用的預覽）
   { id: "cellarlock:door3", name: "地下：銅門（三張紙片）" },
   { id: "shop", name: "兌換所" },
   { id: "signin", name: "簽到卡" },
   { id: "calendar", name: "簽到日曆" },
-  { id: "pass", name: "館友證" },
+  { id: "pass", name: "館友證" }, { id: "pass:caps", name: "館友證：九頂鴨舌帽做到一半" }, { id: "pass:capsall", name: "館友證：九頂鴨舌帽都拿到" },
   { id: "title", name: "標題" },
   // 賭場、銀行要登入：用假伺服器（web/src/core/mock_net.js，網址 #畫面 就會裝，不用登入、不用模擬器），畫面是錄下來的伺服器回應
   { id: "casino", name: "賭場：牌桌（假伺服器）" },

@@ -1,6 +1,8 @@
 // ===== ART：所有 SVG 圖（原創的圓青蛙；不是 Pepe the Frog 的樣子）=====
 // 每個選項都是登記表裡獨立的一塊：加新選項只要加一筆，不必重畫整隻青蛙。
 // 不認得的選項名稱會用合理的預設樣子畫出來。
+import { CAPS } from "./art_caps.js";
+
 export const ART = (() => {
   let uid = 0;
   const nid = p => "pa" + p + (++uid).toString(36);
@@ -253,6 +255,8 @@ export const ART = (() => {
     等門的小帽: { h: 28, svg: h => `<path d="M68 ${h + 2}Q70 ${h - 22} 100 ${h - 24}Q130 ${h - 22} 132 ${h + 2}Q100 ${h + 9} 68 ${h + 2}Z" fill="#5C6B84" stroke="#2F3A50" stroke-width="${SW}" stroke-linejoin="round"/>` +
       C(100, h - 27, 4, "#D9A441", ' stroke="#8A6512" stroke-width="1.2"') + C(100, h - 9, 6.2, "#E9D9A8", ' stroke="#8A6512" stroke-width="1.2"') + `<circle cx="100" cy="${h - 10.5}" r="1.7" fill="#2F3A50"/><path d="M99.2 ${h - 10}L98.2 ${h - 5.5}H101.8L100.8 ${h - 10}Z" fill="#2F3A50"/>` },
   });
+  // 九頂鴨舌帽（決定 0223）：畫法在 art_caps.js。名字逐頂列出來，test/tools/links.test.cjs 看得到
+  Object.assign(HATS, { 不只是帽: CAPS.不只是帽, 快去睡覺帽: CAPS.快去睡覺帽, 深刻反省帽: CAPS.深刻反省帽, 這是真的嗎帽: CAPS.這是真的嗎帽, 大肥魚帽: CAPS.大肥魚帽, 關不掉帽: CAPS.關不掉帽, 買越多省越多帽: CAPS.買越多省越多帽, 明年壹定帽: CAPS.明年壹定帽, 神山帽: CAPS.神山帽 });
   // 首飾的位置：ny、nw 是脖子（嘴巴下面）的高度、身體在那裡的半寬；ax、ay 是耳環掛的地方（眼睛外側，不超出身體）
   const wearGeo = g => {
     const half = y => g.rx * Math.sqrt(Math.max(0, 1 - ((y - g.cy) / g.ry) ** 2));
@@ -402,7 +406,7 @@ export const ART = (() => {
     }
     let hat = { x: 100, y: headTop, s: 1 };
     if (H.h) {
-      const hs = H.svg(headTop), sc = f.hatS * (img ? 1 : g.hs || 1) * (g.inv ? .62 : 1), hx = g.inv ? 172 : 100;
+      const hs = H.svg(headTop), sc = f.hatS * (img ? 1 : g.hs || 1) * (g.inv ? .62 : 1), hx = g.inv ? H.ix || 172 : 100;
       fig += `<g${cls("f-hat")}><g transform="translate(${hx} ${n(headTop + f.hatY)}) scale(${n(sc * 100) / 100}) translate(-100 ${-headTop})">${sil ? flat(hs) : hs}</g></g>`;
       if (!g.inv) box.top = headTop - H.h * sc + f.hatY;
       hat = { x: hx, y: headTop + f.hatY, s: n(sc * 100) / 100 };

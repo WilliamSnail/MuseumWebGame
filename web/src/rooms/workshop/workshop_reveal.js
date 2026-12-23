@@ -6,7 +6,7 @@
 import { GEN_TEXT, NUM } from "../../../../shared/core/config.js";
 import { FAILED_WORK_TEXT, PERFECT_WORK_TEXT } from "../../../../shared/core/content.js";
 import { CORE_TOTAL, FAILED, RARITY_ORDER, RNG, ROLLED, codexCount, d100Faces, describePepe, fill, finishMake, isFree, isUnlocked, num, pad, pepeKey, pickOne, pushRoll, rarityOfRoll, rarityRank, spendRange, usable } from "../../../../shared/core/logic.js";
-import { hasUp } from "../../../../shared/core/logic_base.js";
+import { hasUp, isCapMat } from "../../../../shared/core/logic_base.js";
 import { cellarPickFx, hasTalent, rerollTens, rerollsLeft, skillCheck } from "../../../../shared/core/systems.js";
 import { P, RCOLOR, ROOM_NAMES, SCREENS, checkEnding, frogHTML, go, limitPill, noteCraft, persist, rdot, sanFlow, sanWords, showEvents, updateStatus } from "../../core/ui_core.js";
 import { UI, btn, h, icon, later, note, snd, wait } from "../../core/ui_dom.js";
@@ -219,7 +219,7 @@ SCREENS.reveal = (root, params) => {
     const fx = res.failed ? null : cellarPickFx(res.pick, { rarityKnown: true, perfect: res.perfect }); // 11-14：做好的成品，地下的效果
     panel.replaceChildren(
       h("div", { class: "wb-new" + (res.isNew ? "" : " had") }, h("b", null, res.isNew ? "新收藏！" : "這種你已經有了"), h("span", null, total)),
-      h("div", { class: "wb-saying" }, h("p", null, fill(GEN_TEXT.done, d.full), " ", GEN_TEXT.gift), flavor ? h("p", { class: "wb-aside" }, flavor) : null),
+      h("div", { class: "wb-saying" }, h("p", null, fill(GEN_TEXT.done, d.full), " ", GEN_TEXT.gift), flavor ? h("p", { class: "wb-aside" }, flavor) : null, !free && params.pick && isCapMat(params.pick.帽子) ? h("p", { class: "wb-aside" }, res.failed ? `「${params.pick.帽子}」拿回來了，材料還在。` : `「${params.pick.帽子}」的材料用掉了。`) : null),
       h("div", { class: "wb-fxs" }, fx ? [h("h3", null, "在地下會什麼", h("small", null, fx.next ? `${fx.role}・力氣 ${fx.power}` : `強度 ${fx.power}`)),
         fx.lines.filter(f => !fx.next || f.where !== "力氣" || /失敗作/.test(f.name)).map(f => h("div", null, h("b", null, f.name), h("span", null, f.text))), fx.lines.length ? null : h("p", null, "這壹隻的帽子和姿勢沒有地下的效果，只是好看。")] : null), ranks || "");
     await wait(500);
