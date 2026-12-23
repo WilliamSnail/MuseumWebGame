@@ -95,6 +95,7 @@ function local(argv) {
   git(["push", "-q", "origin", `HEAD:refs/heads/${br}`]);
   const { dispatch, runLog } = require("../release/gh_lib.cjs"), { logBody } = require("../release/wf_run.cjs");
   console.log(`分成 ${n} 份在 GitHub 上跑…`);
+  { const w = require("../dev/team.cjs").warnClash(); if (w) console.log(w); } // 做到一半就先知道跟誰撞，不要等到上線（12-23）
   const r = dispatch(WF, { kind, screens: val("--screens"), sizes: val("--sizes") }, { ref: br, onId: (id, url) => console.log(url) });
   console.log(runLog(r.id).split("\n").filter(l => l.startsWith("合起來\t")).map(logBody).filter(l => l.startsWith("│")).map(l => l.slice(1)).join("\n"));
   return r.ok ? 0 : 1;

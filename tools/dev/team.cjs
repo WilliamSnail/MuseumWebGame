@@ -70,8 +70,8 @@ function warnClash(files = myFiles()) {
   return t.filter(Boolean).join("\n");
 }
 // 誰正在改這裡：這台電腦的副本，加上別台電腦開著的 PR（分支在這台電腦上有的不重複列）
-function whoIsAt(word) {
-  const N = require("./nearby.cjs"), me = branchNow(), all = N.scanNow(), local = all.filter(x => x.branch !== me), mine = new Set(all.map(x => x.branch)); let prs = []; try { prs = openWork(); } catch (e) { console.log("（連不上 GitHub，只看這台電腦）"); }
+async function whoIsAt(word) {
+  const N = require("./nearby.cjs"), me = branchNow(), all = await N.scan(), local = all.filter(x => x.branch !== me), mine = new Set(all.map(x => x.branch)); let prs = []; try { prs = openWork(); } catch (e) { console.log("（連不上 GitHub，只看這台電腦）"); }
   return N.findText(word, N.find(word, local.concat(prs.filter(p => !mine.has(p.branch)).map(p => ({ dir: ROOT, branch: `PR ${p.n}`, who: p.who, where: p.title, files: p.files, at: Date.parse(p.at) })))));
 }
 // 開著的 Issue 裡，要他看的：指派給他的交接、自動流程開的失敗通報、用他的帳號開的（每日排程就是，有時候沒貼標籤）。外人開的不列（只當問題的描述）。連不上就當沒有，不擋別人做事
@@ -82,11 +82,11 @@ function warnWaiting() { try { const who = whoHere(); return waitingText(waiting
 module.exports = { toMe, waitingText, warnWaiting, whoIsAt, PEOPLE, areas, clash, clashText, linesBy, mergeIsYuga, nameOf, oldLines, signedBy, warnClash, warnYuga, whoFrom, whoHere, workLine, WIP };
 
 function main(argv) {
+  if (argv.includes("--who")) { const i = argv.indexOf("--who"), w = argv[i + 1]; if (!w || w.startsWith("--")) throw new Error("要寫地方：npm run team -- --who 賭場"); return whoIsAt(w).then(t => console.log(t)); }
   if (!api(["user"], { ok: true }).ok) throw new Error("還沒登入 GitHub 的指令工具：先裝（winget install --id GitHub.cli -e），再跑 gh auth login");
   const val = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : ""; }, me = api(["user", "--jq", ".login"]).out;
   const sign = require("./sign.cjs");
   if (argv.includes("--me")) { const r = sign.register(val("--me"), val("--ai"), val("--id") || undefined); console.log(`登記好了：${sign.signLine({ who: whoHere(), session: r.session, ai: r.ai })}`); return; }
-  if (argv.includes("--who")) { const w = val("--who"); if (!w || w.startsWith("--")) throw new Error("要寫地方：npm run team -- --who 賭場"); console.log(whoIsAt(w)); return; }
   if (argv.includes("--start")) {
     const title = val("--start"), branch = branchNow(), where = val("--where"); if (!title || title.startsWith("--")) throw new Error("要寫主題：npm run team -- --start \"主題\" --where \"會動到哪裡\""); if (!branch || branch === "main") throw new Error("先開自己的分支（npm run wt -- --name 名字 --branch claude/主題）");
     const had = json([`repos/${REPO}/pulls?state=open&head=WilliamSnail:${encodeURIComponent(branch)}`, "--jq", ".[0].number // null"], { ok: true }); if (had) { console.log(`這個分支已經有 PR ${had}`); return; }
