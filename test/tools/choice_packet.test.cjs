@@ -1,7 +1,7 @@
 // 每天的題本要看得到「照選過的換字」的每個版本（翊文 12-22；tools/content/story/player_text.cjs、read_check.cjs）
-const assert = require("assert"), fs = require("fs"), os = require("os"), path = require("path");
+const assert = require("assert"), fs = require("fs"), path = require("path");
 const P = require("../../tools/content/story/player_text.cjs"), R = require("../../tools/content/story/read_check.cjs"), { load } = require("../load_shared.cjs"), G = load();
-const root = fs.mkdtempSync(path.join(os.tmpdir(), "choice-"));
+const { tmpDir } = require("../tmp_dir.cjs"), root = tmpDir("choice-");
 const dir = path.join(root, "content", "weeks", "2027-W10");
 fs.mkdirSync(dir, { recursive: true });
 const line = (text, yes, no) => ({ text, byChoice: { from: "u-x", yes, no } });
@@ -14,5 +14,4 @@ assert.ok(rows.some(r => r.text === "搖頭那頁。" && r.where.includes("書")
 const book = R.bookPacketText("2027-W10", 3, G, root);
 ["預設那頁。", "點頭那頁。", "搖頭那頁。"].forEach(t => assert.ok(book.includes(t), t));
 assert.ok(!book.includes("[object"), "冷讀書的題本不能印出物件");
-fs.rmSync(root, { recursive: true, force: true });
 console.log("每天題本的選擇版本：通過");
