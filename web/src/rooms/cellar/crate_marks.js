@@ -27,12 +27,13 @@ export function marksAfter(sc, o = {}) {
 }
 // 主人這邊叫得出是哪壹隻：取過名字的用名字，沒有就寫全名
 export const lentName = key => ((P.pepes || {})[key] || {}).nm || describePepe(fromKey(key)).title;
+export const lentHow = x => BD_TEXT.lend.how[x.how] || "";
 const LENT_KEY = "pm4_lent_seen", fill = (t, o) => Object.entries(o).reduce((a, [k, v]) => a.split("{" + k + "}").join(String(v)), t);
 export async function marksLent() {
   if (!on()) return;
   try {
     const l = lentNews(await NET.read(`traces/lent/${NET.me.id}`), nowMs()).filter(x => x.at > (+localStorage.getItem(LENT_KEY) || 0)); if (!l.length) return;
-    localStorage.setItem(LENT_KEY, String(l[0].at)); const T = BD_TEXT.lend; note(fill(T.news, { nick: l[0].nick, t: lentName(l[0].key), floor: l[0].floor }) + (l.length > 1 ? fill(T.more, { n: l.length - 1 }) : ""), "good");
+    localStorage.setItem(LENT_KEY, String(l[0].at)); const T = BD_TEXT.lend; note(fill(T.news, { nick: l[0].nick, t: lentName(l[0].key), floor: l[0].floor, how: lentHow(l[0]) }) + (l.length > 1 ? fill(T.more, { n: l.length - 1 }) : ""), "good");
   } catch (e) { /* 下次再說 */ }
 }
 export function marksZero(sc) { if (on() && !sc.room && ADDONS.cellarZero) ADDONS.cellarZero({ id: sc.id }, null); }

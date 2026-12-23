@@ -14,7 +14,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { bad, inbox, needMember, newId, now, rtdb } from "./party.js";
-import { claimLikes, lendOk, likeProblem, newShadow, newSign, okWispKey, shadowsToDrop, signProblem, signsToDrop, traceRoomById, traceSceneId } from "../shared/coop/trace.js";
+import { LENT_HOW, claimLikes, lendOk, likeProblem, newShadow, newSign, okWispKey, shadowsToDrop, signProblem, signsToDrop, traceRoomById, traceSceneId } from "../shared/coop/trace.js";
 import { coopMember } from "../shared/coop/base.js";
 import { taipeiDay } from "../shared/core/logic.js";
 import { sceneOf } from "./scenes.js";
@@ -125,13 +125,13 @@ async function shadow(me, room, choice) {
   await addShadow(room, newShadow({ nick: me.nick, room, choice, now: now(), place }));
   return { ok: true, added: true };
 }
-// 單人走完一層。lent ＝ { id 主人, key }：這次借了誰的哪一隻，主人真的帶過牠才記
+// 單人走完一層。lent ＝ { id 主人, key, how 怎麼走過的 }：這次借了誰的哪一隻，主人真的帶過牠才記
 async function pass(me, floor, key, lent) {
   if (!Number.isInteger(floor) || floor < 1 || floor > 9 || !okWispKey(key)) throw new HttpsError("invalid-argument", "不認得");
   await rtdb().ref(`traces/floors/${floor}/wisps/${me.uid}`).set({ nick: me.nick, key, at: now() });
   if (!lent || typeof lent !== "object" || lent.id === me.uid || !okWispKey(lent.key)) return { ok: true };
   if (!lendOk((await rtdb().ref("traces/floors").get()).val(), lent.id, lent.key, now())) return { ok: true, lent: false };
-  await rtdb().ref(`traces/lent/${lent.id}/${me.uid}`).set({ nick: me.nick, key: lent.key, floor, at: now() });
+  await rtdb().ref(`traces/lent/${lent.id}/${me.uid}`).set({ nick: me.nick, key: lent.key, floor, how: LENT_HOW.includes(lent.how) ? lent.how : null, at: now() });
   return { ok: true, lent: true };
 }
 // 合作走完一趟（functions/coop/core.js 叫）：在哪裡倒下的留影子，走過的層留幽影

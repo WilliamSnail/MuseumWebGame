@@ -114,9 +114,10 @@ T("借一隻（決定 0224）：借得到的是館友七天內帶下去走過的
   const floors = [null, { wisps: { a: w(k("紅"), 3), me: w(k("綠"), 0), b: w(k("黑"), 8, "小明") } }, { wisps: { a: w(k("紅"), 1), c: { nick: "x", key: 5, at: NOW } } }, { wisps: { a: w(k("藍"), 2) } }, { wisps: { a: w(k("黃"), 0) } }]; // 即時資料庫的數字鍵會變成陣列，第 0 格是空的
   const l = J(G.lendList(floors, "me", NOW));
   assert.deepStrictEqual(l.map(x => [x.id, x.key, x.floor]), [["a", k("黃"), 4], ["a", k("紅"), 2]], "每位館友最多兩隻，新的在前面；同一隻留最近那層");
+  assert.deepStrictEqual(J(G.lendList({ 1: { wisps: { a: w(k("紅"), 0), b: w(k("黑"), 5, "小明") } }, 2: { wisps: { a: w(k("藍"), 1) } } }, "me", NOW)).map(x => x.id), ["a", "b", "a"], "先每人一隻，再第二隻：常玩的那位不會佔滿前面");
   assert.deepStrictEqual(J(G.lendList(null, "me", NOW)), []);
   assert.ok(G.lendOk(floors, "a", k("藍"), NOW), "沒列出來的也是真的帶過"); assert.ok(!G.lendOk(floors, "b", k("黑"), NOW), "太久了"); assert.ok(!G.lendOk(floors, "a", k("黑"), NOW)); assert.ok(!G.lendOk(floors, undefined, k("紅"), NOW)); assert.ok(!G.lendOk(null, "a", k("紅"), NOW));
-  assert.deepStrictEqual(J(G.lentNews({ b: w(k("紅"), 2), c: w(k("紅"), 0, "小明"), d: w(k("紅"), 9) }, NOW)).map(x => x.nick), ["小明", "小華"]);
+  assert.deepStrictEqual(J(G.lentNews({ b: w(k("紅"), 2), c: w(k("紅"), 0, "小明"), d: w(k("紅"), 9, "小美"), e: w(k("紅"), 31, "太久") }, NOW)).map(x => x.nick), ["小明", "小華", "小美"], "主人三十天內都看得到誰借過");
   const at = Date.parse("2026-12-24T12:00:00+08:00"); assert.strictEqual(G.lendWhen(at - 3600000, at), "今天"); assert.strictEqual(G.lendWhen(at - D, at), "昨天"); assert.strictEqual(G.lendWhen(at - 3 * D, at), "3 天前");
 });
 console.log(`${pass} passed, ${fail} failed（留下痕跡）`);
