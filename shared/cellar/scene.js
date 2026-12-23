@@ -5,10 +5,10 @@
 //    scRoomScene(房間)         現在的三選壹房間（CELLAR、每週的 adds、異狀、試煉）包成壹個場景：地圖上壹個可以走過去看的地方，字原樣不動
 //    scWeekBase、scDayMix、scDaily  每週換哪壹間、每天換樓梯口和擺的位置（全館壹樣）；entry 是樓梯口，三間共用，帽架這類東西放那裡就不會跟著輪掉
 //    scWeekThing、scWeekCheck、scWeekLinks、scTop  這週那樣東西今天的樣子、週包的檢查、跟書對得上幾次、木箱最上面擺什麼
-//    scPlaces(o)              木箱上這壹層能去哪：最多三個（今天的、這週的、隨便走走；規劃第五節「功能變多也不能變難找」）
+//    scPlaces(o)              木箱上這壹層能去哪：最多三個（今天的、這週的、隨便走走；走過這層的多一格守門；規劃第五節「功能變多也不能變難找」）
 //  純函式，不碰 P、不碰畫面
 // ================================================================
-import { NUM } from "../core/config.js";
+import { CELLAR_FOES, NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { BD_FOES } from "./board_foes.js";
 import { SCENE_MAPS } from "./scene_maps.js";
@@ -118,7 +118,7 @@ export function scMate(sc, s, ev) {
   return p ? { id: p.id, text: sc.mate[p.npc].text } : null;
 }
 // 這個地方現在去得了嗎：今天的從樓梯口直接進得去，不看走到第幾層（不然新玩家看不到今天寫的）；其他的要先走過上壹層
-export const scCanGo = (floor, best, when) => when === "today" || floor <= (best || 0) + 1;
+export const scCanGo = (floor, best, when) => when === "today" || floor <= (best || 0) + (when === "gate" ? 0 : 1);
 // 爬得上去嗎（畫地圖頁用）：兩格差幾階
 export const scStep = (b, p, q) => Math.abs(bdHigh(b, p[0], p[1]) - bdHigh(b, q[0], q[1]));
 
@@ -163,6 +163,14 @@ export function scDaily(sc, day, base = sc.base) {
 export function scBases(monday, week, pool, fallback, day = null) {
   const pick = (week && week.cellarWeek && week.cellarWeek.rooms) || null, n = Math.floor(Date.parse(monday + "T00:00:00Z") / 604800000), out = {}, turns = f => Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === f && !SCENE_MAPS[k].fixed).length || 1; // turns：這層幾週輪完壹圈
   for (const f of Object.keys(fallback || {})) { const b = scWeekBase(+f, monday, pick), l = Object.values(pool || {}).concat(Object.values(fallback)).filter(x => x.floor === +f && x.base === b && !(x.since > monday)); const sc = l.length ? l[Math.floor(n / turns(+f)) % l.length] : fallback[f]; out[f] = day ? scWithChest(scDaily(sc, day, b || sc.base), day, week && week.cellarWeek && week.cellarWeek.thing) : sc; } return out;
+}
+// 守門每週都找得到（翊文 12-23）：這層這週的常設場景（bases）沒有守門，就另外開一場。走過這層的人才看得到（scCanGo 的 "gate"）
+//   從有守門的常設場景裡照週輪；一天一種擺法，跟常設的一樣。沒有寶箱，也不放這週那樣東西
+const scGuard = sc => (sc.put || []).some(p => p.foe && !p.extra && (CELLAR_FOES.find(f => f.id === p.foe) || {}).boss);
+export function scGates(monday, bases, pool, fallback, day) {
+  const n = Math.floor(Date.parse(monday + "T00:00:00Z") / 604800000), out = {};
+  for (const f of Object.keys(bases || {})) { if (scGuard(bases[f])) continue; const l = Object.values(fallback || {}).concat(Object.values(pool || {})).filter(x => x.floor === +f && scGuard(x) && !(x.since > monday)); if (l.length) out[f] = scDaily(l[n % l.length], day); }
+  return out;
 }
 // 把今天的寶箱擺進常設場景（chest.js）：走得到、離怪物三格以上、不佔這週那樣東西（thing）的位置；擺不下就沒有
 export function scWithChest(sc, day, thing = null) {
@@ -220,6 +228,6 @@ export const scTop = (top, day) => (top || []).filter(x => x.from <= day && (!x.
 export function scPlaces(o) {
   const out = [], seen = new Set(), add = (x, when) => { if (x && !seen.has(x.id)) { seen.add(x.id); const w = x.when || when, p = { id: x.id, title: x.title, when: w, fresh: w !== "base" }; if (x.room) Object.assign(p, { room: x.room, say: x.say || "" }); out.push(p); } };
   add((o.today || [])[0], "today"); add((o.week || []).find(x => !seen.has(x.id)), "week");
-  (o.rooms || []).slice(0, Math.max(0, SCENE_LIMIT.places - out.length - (o.base ? 1 : 0))).forEach(x => add(x, "week")); add(o.base, "base"); // rooms：每週多出來的房間、異狀、試煉（{ id, title, when, room, say }），留壹格給常設場景
-  return out.slice(0, SCENE_LIMIT.places);
+  (o.rooms || []).slice(0, Math.max(0, SCENE_LIMIT.places - out.length - (o.base ? 1 : 0))).forEach(x => add(x, "week")); add(o.gate, "gate"); add(o.base, "base"); // rooms：每週多出來的房間、異狀、試煉（{ id, title, when, room, say }），留壹格給常設場景
+  return out.slice(0, SCENE_LIMIT.places + (o.gate ? 1 : 0)); // 守門是另外多的一格，不擠掉別的
 }
