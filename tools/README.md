@@ -52,7 +52,7 @@
 | 給翊文生素材：Prompt 做成網頁，每張有參考圖、「複製參考圖」「複製 Prompt」兩顆鈕 | `node tools/assets/flat_prompts.cjs` → `docs/素材/地下室素材Prompt.html`（從 `docs/素材/地下室素材清單.md` 產生，不要手改） |
 | **作廢（12-22）**：`npm run level:new -- 規格.json`（舊的「地下今天的怪物」，寫進 `dN.json` 的 `cellar`）。新的地下遇不到，`day:check` 會擋；現在用 `npm run scene` | `tools/content/day/new_level.cjs` |
 | 舊的合作地下打怪物的模擬（改 `NUM.fight`、`CELLAR_FOES` 之後跑） | `node test/sim/cellar/sim_fight.cjs 200`（`RANK=3` 看 3 級的） |
-| 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --name 名字 --branch claude/主題`（`--remove` 收掉）。放在工作副本資料夾：主資料夾叫 `main` 時是它旁邊的 `wt\`，不然是 `.claude\worktrees\`；上線後 `wt_clean` 會自己收。要放別的地方才用 `--dir 路徑`（那種不會自己收） |
+| 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --name 名字 --branch claude/主題 --road "要做什麼"`（`--remove` 收掉）。`--road` 會先寫進 `docs/未來更新.md`，沒寫不給開。放在工作副本資料夾：主資料夾叫 `main` 時是它旁邊的 `wt\`，不然是 `.claude\worktrees\`；上線後 `wt_clean` 會自己收。要放別的地方才用 `--dir 路徑`（那種不會自己收） |
 | 整理 session 交接信箱 `.claude/交接/`（不進 git；12-11 翊文：「很亂」） | `npm run handoff:tidy` 只列出來，`-- --do` 真的搬。超過 14 天沒動的搬進 `舊/年-月/`、圖搬進 `舊/截圖/`，記在 `舊/搬移紀錄.txt`；README、素材資料夾、repo 裡有檔案提到名字的不搬；也列出檔名沒照「月-日_主題」的 |
 | 按 GitHub 的手動流程，只認新的那一次、照結束碼回報 | `npm run wf -- discord-log.yml -f hours=2 --grep "^2026-"`（多行文字用 `--file 名字=檔案`） |
 | 看、改模擬器的資料（莊家破產、隱身、次數歸零） | `npm run emu:doc -- --set 8 data casinoHouse/main bankroll=-500000` |
@@ -187,7 +187,7 @@
 | `npm run story:arc` | `node tools/content/story/arc_view.cjs`（長線藍圖和漏看節錄，從帳本產生到 .claude/交接/） |
 | `npm run flow:check` | `node tools/check/flow_docs.cjs`（流程說明跟著工具改：content/schedule 三份和 docs/規劃/劇情/README.md 寫的指令、檔都存在；day:check 的每項檢查、每個 day:／story: 指令說明都有提到；CI 加 `--base`：PR 改了 tools/content/day、story 卻沒改說明就擋，真的不用改在日誌寫「流程說明不用改：原因」，12-11） |
 | `node tools/check/routine_guard.cjs --base origin/main` | 每日排程只能動今天：新增當天檔的 PR 改到舊的天、別週、定稿的劇本就擋（CI 和 `day:check -- --strict` 會跑，12-22） |
-| `npm run story:threads` | `node tools/content/story/thread_check.cjs`（追梗：線索有主、謎收線和 registry 的 paid 要有看懂、看懂要的線索玩家那天還拿得到、信仰線放過的要登記；W52 起是錯，以前的只警告，`--all` 列出舊帳，12-11） |
+| `npm run story:threads` | `node tools/content/story/thread_check.cjs`（追梗：線索有主、謎收線和 registry 的 paid 要有看懂、看懂要的線索玩家那天還拿得到、信仰線放過的要登記；W52 起是錯，以前的只警告，`--all` 列出舊帳，12-11；收線週過了還沒寫看懂，加 `--due` 才擋，`day:check` 有加） |
 | `npm run story:events` | `node tools/content/story/event_check.cjs`（劇情大事照日期印出來；週表和大事表不同週、需要的事還沒發生、原句提早寫出來、新的週沒靠上一週的事、館外那條線斷掉或沒接館裡，都會擋；`-- --outside` 只印館外，`-- --text` 印館外全文給讀者看。跟著 canon_check 跑，12-22） |
 | `node tools/content/story/device_check.cjs` | 帳本劇本一週用了兩種以上的老手法就擋（2027-W06 起；npm test 會跑） |
 | `npm run story:board` | `node tools/content/story/story_board.cjs`（線的總表：一條線一行，玩家最後看到哪一句、下一次、收線週；`--strict` 在收線週各處對不上時擋，npm test 用；寫週劇本前先跑，12-11） |

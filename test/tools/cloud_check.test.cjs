@@ -14,7 +14,8 @@ assert.ok(plan("mid").length <= limit, `一起跑的走法超過 ${limit} 台：
 assert.ok(plan("reach").length <= limit, "不要把 GitHub 的位子佔滿，別人的檢查會排隊");
 assert.strictEqual(plan("reach", "lobby,signin", "p375").length, 2, "只看幾種樣子就只開幾台"); assert.deepStrictEqual(plan("bank", "一直更新").map(j => j.name), ["一直更新"], "銀行可以只重跑一份"); assert.throws(() => plan("bank", "沒有這份"), /沒有這一份/); assert.ok(plan("reach", "lobby", "p375")[0].cmd.join(" ").includes("--sizes p375"));
 assert.deepStrictEqual(deal([1, 2, 3, 4, 5], 2), [[1, 3, 5], [2, 4]]); assert.deepStrictEqual(deal([1], 9), [[1]]);
-for (const bad of ["lobby;rm -rf", "$(x)", "a b", "`x`", "a\nb"]) assert.throws(() => plan("reach", bad), /只能寫名字/, bad);
+for (const bad of ["lobby;rm -rf", "$(x)", "a b", "`x`", "a\nb", "a|b", "a>b"]) assert.throws(() => plan("reach", bad), /只能寫名字/, bad);
+assert.deepStrictEqual(got(plan("reach", "bank:外匯:pos?fxa=big")), ["bank:外匯:pos?fxa=big"], "名字裡有 ? 的畫面也要指名得到（12-24：補量時兩個畫面量不到）");
 assert.ok(plan("reach", "lobby")[0].cmd.includes("--whole") && !plan("reach").some(j => j.cmd.includes("--whole")), "指名畫面才存整張照片");
 assert.throws(() => plan("別的"), /其中一個/);
 { const d = require("../tmp_dir.cjs").tmpDir("cloudchk_"), w = (n, t) => fs.writeFileSync(path.join(d, n), t);

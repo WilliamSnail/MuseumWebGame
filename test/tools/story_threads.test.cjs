@@ -44,6 +44,8 @@ T("謎收線沒有看懂：closed 或 closeBy 過了", () => {
   const reg = { list: [{ id: "a", clues: ["c-book-a", "c-room-a", "c-work-a"] }] };
   const r = run({ weeks: w, registry: reg });
   assert.ok(r.errors.some(x => x.includes("m-x") && x.includes("沒有看懂")), r.errors.join("\n"));
+  const late = run({ weeks: w, registry: reg, today: "2026-12-28", ledger: ledgerOf({ mysteries: { list: [{ id: "m-x", status: "open", closeBy: "2026-W52" }] } }) });
+  assert.ok(!late.errors.some(x => x.includes("m-x")) && late.late.some(x => x.includes("m-x")), "只是時間到了：另外列，不算這個 PR 的錯（12-24）");
   const open = run({ weeks: w, registry: reg, ledger: ledgerOf({ mysteries: { list: [{ id: "m-x", status: "open", closeBy: "2026-W53" }] } }) });
   assert.ok(!open.errors.some(x => x.includes("m-x")), "還沒到收線週不算");
   const viaReg = run({ weeks: w, registry: { list: [{ id: "a", mystery: "m-x", understood: "book1", clues: ["c-book-a", "c-room-a", "c-work-a"] }] } });
@@ -71,6 +73,8 @@ T("信仰線：放過的那件要有 registry 追；走到祂要有看懂；還�
   const L = ledgerOf({ main: { core: { relics: { line } } } });
   const none = run({ weeks: { "2026-W52": { days: {} } }, ledger: L, today: "2026-12-29" });
   assert.ok(!none.errors.some(x => x.includes("躺平經")) && none.warnings.some(x => x.includes("還沒看到")), "排了沒放只警告");
+  const early = run({ weeks: { "2026-W52": { days: {}, cellarWeek: "這週會放躺平經" } }, ledger: L, today: "2026-12-29" });
+  assert.ok(!early.errors.some(x => x.includes("躺平經")), "只有週檔寫到名字，還不算放了（12-24）");
   const put = base(); put["2026-W52"] = { days: { 3: day("2026-12-23", { books: [{ title: "躺平經" }] }) } };
   const r = run({ weeks: put, ledger: L, today: "2026-12-23" });
   assert.ok(r.errors.some(x => x.includes("躺平經") && x.includes("registry")));
@@ -87,6 +91,8 @@ T("真資料：跑得起來、W51 以前的都只是警告（npm test 不會紅�
   const { execFileSync } = require("../../tools/dev/child.cjs");
   const out = String(execFileSync(process.execPath, [require("path").join(__dirname, "../../tools/content/story/thread_check.cjs"), "--strict"], { encoding: "utf8" }));
   assert.ok(out.includes("追梗") && out.includes("✓ 沒有錯"), out.slice(0, 300));
+  const dc = require("fs").readFileSync(require("path").join(__dirname, "../../tools/content/day/day_check.cjs"), "utf8");
+  assert.ok(dc.includes('thread_check.cjs", "--strict", "--due"'), "寫內容的人自己的檢查要連過期的一起擋");
 });
 console.log(`story_threads.test：${pass} 過，${fail} 沒過`);
 if (fail) process.exit(1);
