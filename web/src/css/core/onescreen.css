@@ -595,18 +595,24 @@ body.reduce-motion .hall-onescreen .onescreen-side .hall-themes summary { animat
 .codex-onescreen .onescreen-side .cx-detail .empty, .codex-onescreen .onescreen-side .cx-detail .sub { color: var(--ink-soft); font-size: var(--type-small); }
 .codex-onescreen .onescreen-side .cx-detail h3 { color: var(--ink-accent); font-size: var(--type-head); }
 
+/* 用手指按的：格子 40 寬才按得準（12-23，以前手機是 24）。格子貼著格子，不能只撐開能按的範圍，會蓋到隔壁 */
+@media (max-width: 760px), (pointer: coarse) {
+  .codex-onescreen .codex-stage .cx-grid { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 0; padding: 3px; }
+  .codex-onescreen .cx-grid .cell::before { inset: 5px; }
+  .codex-onescreen .cx-grid .cell .cdot { right: 5px; bottom: 5px; }
+}
 /* 手機直拿：頁籤壹排左右滑、篩選和說明牌排在格子下面 */
 @media (max-width: 760px) {
   .screen.onescreen-room.codex-onescreen > .onescreen-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .codex-onescreen .onescreen-side { order: 0; grid-template-rows: none; grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .codex-onescreen .codex-stage { padding: 4px 6px; border-width: 14px; }
-  .codex-onescreen .codex-stage .cx-grid { grid-template-columns: repeat(auto-fill, minmax(22px, 1fr)); gap: 2px; }
   .codex-onescreen .codex-stage .pl-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
   .codex-onescreen > .seg.big-tabs .seg-btn { padding: 2px 10px; font-size: var(--type-small); }
   .codex-onescreen > .seg.big-tabs .seg-btn .ic, .codex-onescreen > .seg.big-tabs .seg-btn svg { display: none; }
   .codex-onescreen .onescreen-side .cx-detail { max-height: 20svh; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; }
   .codex-onescreen .onescreen-side .cx-detail .frog.big { width: 64px; height: 64px; }
   .codex-onescreen .onescreen-side .cx-detail .placard { flex: 1 1 140px; }
+  .codex-onescreen .onescreen-side .codex-filter:not([open]) { padding: 0; border: 0; background: none; box-shadow: none; } /* 收起來只留銅牌，外框的 34px 還給格子 */
   .codex-onescreen .onescreen-side .codex-filter[open] { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; max-height: 60svh; box-shadow: 0 -10px 30px rgba(0, 0, 0, .7); }
 }
 /* 手機橫拿：格子在左、側欄在右 */

@@ -38,6 +38,7 @@ const assert = require("assert");
   for (const f of ["ui_today.js", "ui_story.js", "ui_board.js"]) assert.ok(/keepScroll\(m\.surface/.test(fs.readFileSync(path.join(__dirname, "../../web/src/panels", f), "utf8")), f + " 重畫要留住捲動位置");
   // 併成壹次
   let runs = 0, pend = null;
+  assert.throws(() => quietQueue(() => {}), /等幾毫秒/, "漏寫時間要當場壞掉");
   const q = quietQueue(() => { runs++; }, 150, (f) => { pend = f; return 1; });
   q(); q(); q();
   assert.equal(runs, 0, "還沒到時間不跑");
@@ -52,7 +53,7 @@ const assert = require("assert");
   t += 100; assert.equal(held(), false, "放開壹陣子就可以畫");
   on.pointerdown(); t += 5000; assert.equal(held(), false, "按太久就不等，免得畫面壹直不更新");
   on.pointercancel(); t += 100; assert.equal(held(), false, "改成滑動也算放開");
-  assert.ok(/if \(pressing\(\)\)/.test(fs.readFileSync(path.join(__dirname, "../../web/src/core/ui_core.js"), "utf8")), "refreshQuiet 要看手指有沒有按著");
+  assert.ok(/quietDraw\([^\n]*pressing, again: refreshQuiet/.test(fs.readFileSync(path.join(__dirname, "../../web/src/core/ui_core.js"), "utf8")), "refreshQuiet 要看手指有沒有按著");
   { // 視窗換大小：底下整層換掉，蓋在上面的小視窗要是同壹個、沒被拿下來過（12-23 找人的單子不見、之後按不動）
     const { swapUnder } = await import("../../web/src/core/quiet_render.js"), off = [], host = { children: [], prepend(x) { this.children.unshift(x); } }, mk = n => ({ n, remove() { off.push(n); host.children = host.children.filter(c => c !== this); } }), a = mk("舊的"), s = mk("單子"), b = mk("新的");
     host.children = [a, s]; swapUnder(host, b, [s]); assert.deepEqual(host.children, [b, s]); assert.deepEqual(off, ["舊的"]); swapUnder(host, a); assert.deepEqual(host.children, [a], "沒說要留就全部換掉");
