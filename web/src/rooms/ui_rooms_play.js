@@ -1,24 +1,22 @@
 // ================================================================
 //  第 3 版的畫面：選職業、技能成長、融合室、館長室、地下收藏庫、每週特展
 // ================================================================
-
 // ---------- 選職業（系統 L） ----------
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { CELLAR_POWER, CELLAR_REWARDS, COLOR_POWER, LEGACY, LIMITED_FX, MOOD_BEATS, NUM, SKILLS, UPGRADES } from "../../../shared/core/config.js";
-import { BOOK_SEQUELS, FUSION_TEXT, JOBS, JOB_TEXT, LEGACY_TEXT, RECIPE_TEXT, ROOM_HINTS3, SKILL_TEXT, UPGRADE_TEXT, VISITOR_TEXT, WEEKLY_TEXT } from "../../../shared/core/systems_text.js";
+import { BOOK_SEQUELS, FUSION_TEXT, JOBS, JOB_TEXT, LEGACY_TEXT, RECIPE_TEXT, ROOM_HINTS3, SKILL_TEXT, UPGRADE_TEXT, VISITOR_TEXT } from "../../../shared/core/systems_text.js";
 import { BOOK4, ENDING_CELLAR } from "../../../shared/cellar/text.js";
 import { ENDINGS, FORBIDDEN_BOOKS, NEXT_VISITOR } from "../../../shared/core/content.js";
 import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
-import { CATS, ROLLED, activeQuirks, asList, clampN, decoOpen, exhibitById, fill, finishMake, fromKey, hallItem, isFree, maxSan, nextVisitor, num, pad, partOf, quirkName, rarityRank, scoreItems } from "../../../shared/core/logic.js";
-import { buyUpgrade, canFuse, limitedFxShort, cellarAdvance, cellarApply, cellarFloors, cellarResolve, currentRoom, fusionBlood, fusionChances, fusionLeft, fusionLimit, fusionPrice, fusionRarityCost, healInjured, injureDaysOf, leaveCellar, matchMix, matchRecipe, memberPower, paletteView, placeWeekly, repairFailed, skillGrowth, startCellar, startFusion, teamPower, upgradeState } from "../../../shared/core/systems.js";
+import { CATS, ROLLED, activeQuirks, asList, clampN, decoOpen, exhibitById, fill, finishMake, fromKey, isFree, maxSan, nextVisitor, num, pad, partOf, quirkName, rarityRank } from "../../../shared/core/logic.js";
+import { buyUpgrade, canFuse, limitedFxShort, cellarAdvance, cellarApply, cellarFloors, cellarResolve, currentRoom, fusionBlood, fusionChances, fusionLeft, fusionLimit, fusionPrice, fusionRarityCost, healInjured, injureDaysOf, leaveCellar, matchMix, matchRecipe, memberPower, paletteView, repairFailed, skillGrowth, startCellar, startFusion, teamPower, upgradeState } from "../../../shared/core/systems.js";
 import { cellarFloor, hasUp, teamItems } from "../../../shared/core/logic_base.js";
 import { jobInfo, jobSkill, skillOf } from "../../../shared/core/legacy.js";
-import { weeklyState } from "../../../shared/story/themeshow.js";
 import { FRESH_KEY, freshUnder, isFresh, markFresh } from "../../../shared/core/fresh.js";
 import { RETIRE_ENDINGS, cellarDarkLoss, chooseJob, legacyOptions, retireCheck, traitDesc, traitHits, traitName, traitTag, visitorMade, visitorRecord } from "../../../shared/core/legacy.js";
 import { cleanName, renameVisitor } from "../../../shared/social/visitors.js";
-import { ADDONS, P, PANELS, SCREENS, setCellarSnd, actionTick, ask, collectionItems, costText, freshMark, freshTag, go, inspHave, itemHTML, itemTitle, limitPill, lossFlow, miniLayer, persist, persistNow, placard, placeTarget, ptNode, quirkCard, rerender, sanFlow, sanShort, sanWords, showEvents, updateStatus } from "../core/ui_core.js"; import { $, $$, UI, sndFile, btn, h, icon, later, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip } from "../core/ui_strip.js";
+import { ADDONS, P, PANELS, SCREENS, setCellarSnd, actionTick, ask, collectionItems, costText, freshMark, freshTag, go, inspHave, itemHTML, itemTitle, limitPill, lossFlow, miniLayer, persist, persistNow, placard, placeTarget, ptNode, quirkCard, rerender, sanFlow, sanShort, sanWords, showEvents, updateStatus } from "../core/ui_core.js"; import { $, $$, UI, sndFile, btn, h, holdFor, icon, later, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip } from "../core/ui_strip.js";
 import { onescreenDrawer, roomHead } from "../core/ui_room.js";
 import { SOCIAL } from "../../../shared/social/gifts.js";
 import { cellarOpen } from "../../../shared/cellar/items.js";
@@ -284,6 +282,7 @@ export function whereWords(src) {
 }
 
 // ---------- 融合室（系統 J） ----------
+let fuse3d = null; // 載好的立體演出 { altar, play }（fusion/fusion_3d.js）
 SCREENS.fusion = root => {
   const slots = UI.fusion || (UI.fusion = [null, null]);
   slots.forEach((s, i) => { if (s && !P.pepes[s.key]) slots[i] = null; });
@@ -304,6 +303,8 @@ SCREENS.fusion = root => {
   const n = Object.keys(P.pepes).length;
   const info = h("div", { class: "fusion-info" });
   const A = slots[0] && fusionItemUI(slots[0].key), B = slots[1] && fusionItemUI(slots[1].key);
+  fuse3d = null; // 兩隻都就位才載立體的演出（three.js 很大）；還沒載好就按融合，用原本的縮小動畫
+  if (A && B) import("./fusion/fusion_3d.js").then(m => m.fusePrep([itemHTML(A), itemHTML(B)])).then(play => { if (play && altar.isConnected) fuse3d = { altar, play }; }, () => {});
   if (A && B) {
     const ch = fusionChances();
     const rec = matchRecipe(A, B);
@@ -347,9 +348,11 @@ export async function doFusion() {
   UI.busy = true;
   try {
     const altar = $(".altar");
-    if (altar) altar.classList.add("fusing");
+    const show = altar && fuse3d && fuse3d.altar === altar ? fuse3d.play(altar) : null;
+    if (altar) altar.classList.add(show ? "fusing3d" : "fusing");
+    if (show) { UI.cleanup.push(show.end); altar.addEventListener("click", show.rush); } // 點壹下快轉
     snd("fuse"); sndFile("bubbles", 0.4); updateStatus(); persist(); // 融合時咕嘟咕嘟（11-16 翊文，Pixabay「Water Bubbles」）
-    await wait(1000);
+    await (show ? Promise.race([show.done, holdFor(show.ms + 700)]) : wait(1000)); // 分頁在背景時畫面不走，時間到就往下
     if (!isFree(P)) {
       await sanFlow(f.san, "fusion", "融合", { anchor: altar || undefined, noInvoluntary: true });
       if (P.dark) return;
@@ -732,42 +735,6 @@ export async function advanceFlow(result) {
 }
 
 // @retired-end
-// ---------- 展廳的頁籤、每週特展 ----------
-export function hallTabs(active) {
-  return h("div", { class: "seg hall-tabs big-tabs" },
-    h("button", { type: "button", class: "seg-btn" + (active === "main" ? " on" : ""), onClick: () => go("hall", {}, { action: false }) }, icon("hall"), h("span", null, "常設展")),
-    h("button", { type: "button", class: "seg-btn" + (active === "week" ? " on" : ""), onClick: () => go("hall", { week: true }, { action: false }) }, icon("star"), h("span", null, "本週特展")));
-}
-export function weeklyHall(root, params) {
-  const W = weeklyState(P);
-  const T = (typeof WEEKLY_TEXT !== "undefined" && WEEKLY_TEXT[W.theme]) || { name: W.theme, rule: "" };
-  const items = W.slots.map(s => hallItem(P, s));
-  const sc = scoreItems(items);
-  // 跟館友比比看（11-09，翊文：「這些分享不需要用分享碼了，直接可以選擇館友才對」）：選館友，唯讀看他這週的特展分數和展台。登入了才有
-  const vsBox = h("div", { class: "share-box", hidden: true });
-  const tools = UI.net && PANELS.pickFriend && ADDONS.weeklyVs ? [btn([icon("users"), " 跟館友比比看"], () =>
-    PANELS.pickFriend({ title: "跟館友比比看", hint: "選一位館友，看他這週的特展分數和展台，跟你比。不會通知他。", onPick: p => ADDONS.weeklyVs(p, W, vsBox) }), "ghost")] : [];
-  const room = h("div", { class: "hall-room" }, W.slots.map((s, i) => {
-    const it = hallItem(P, s);
-    const el = h("div", { class: "ped-slot" + (it ? " full" : "") },
-      h("div", { class: "ped-art", html: it ? itemHTML(it) : "" }), h("div", { class: "ped-block" }),
-      h("div", { class: "ped-label" + (it ? "" : " empty") }, it ? itemTitle(it) : "空展台"),
-      it ? h("button", { type: "button", class: "icon-btn ped-x", "aria-label": "拿下來", onClick: e => { e.stopPropagation(); W.slots[i] = null; persist(); rerender(); } }, icon("close")) : null);
-    placeTarget(el, ["pepe", "pillow"], item => {
-      const r = placeWeekly(P, i, item);
-      if (!r.ok) { snd("error"); note(r.reason, "bad"); return false; }
-      snd("submit"); if (r.isBest) note(`本週新紀錄：${r.best} 分`, "good");
-      persist(); later(rerender, 250); return true;
-    });
-    return el;
-  }));
-  const strip = collectionStrip({ tabs: ["pepe", "failed", "pillow", "repaired"], title: "你的收藏", hint: `只能放：${T.rule}`, drag: true });
-  root.append(roomHead("本週特展", `${T.name}：${T.rule}`, ...tools), vsBox, hallTabs("week"),
-    h("div", { class: "hall-wall themed" }, h("div", { class: "theme-name" }, h("h2", null, T.name), h("p", null, `現在 ${sc.score} 分　本週最高 ${W.best} 分`))),
-    ...(ADDONS.weeklyShow ? [ADDONS.weeklyShow(W)] : []), // 到金拿這週的限定配件（決定 0035，ui_themeshow.js）
-    room, strip);
-}
-
 // @retired 舊的地下 到期 2027-01-31 地下重造（決定 0207）換掉的；NUM.ui.crate 改回 false 才走得到
 // ---------- 地下收藏庫的舞台（翊文 11-08：選項要有互動） ----------
 export const CS_ROW = { 坐著: 1, 躺平: 2 }; // 0 前排、1 中排、2 後排

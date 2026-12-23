@@ -7,6 +7,7 @@
 .lf-next { flex: 0 0 auto; white-space: nowrap; }
 .sg-df { position: absolute; right: 3px; bottom: 3px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: #6E7F3A; color: #FFF8E6;
   font-size: .625rem; line-height: 16px; text-align: center; font-weight: 700; pointer-events: none; }
+.sg-day:not(.on) .sg-df { top: 3px; bottom: auto; } /* 右上角是簽到章的位置：還沒簽的才放上去，下面留給「可補簽」和節日名（12-23） */
 .sg-legend .lg.fun { color: #4E5D26; }
 .sg-fun { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; border-radius: 4px; background: rgba(110,127,58,.12); box-shadow: inset 0 0 0 1px rgba(110,127,58,.4); }
 .sg-fun-i b { color: #4E5D26; font-size: .9375rem; }

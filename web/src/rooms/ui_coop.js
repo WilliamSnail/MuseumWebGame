@@ -931,11 +931,8 @@ function openReports() {
   snd("flip");
 }
 PANELS.lounge = openLounge;
-// 掛在展廳（ui_rooms_collect.js 的 ADDONS.hall2）
-ADDONS.hall2 = root => {
-  const rep = P && P.hallReport && (P.coopReports || []).find(r => r.id === P.hallReport);
-  if (rep) root.append(h("div", { class: "cx-hall" }, h("h3", null, "掛在牆上的探險報告"), reportSheet(rep)));
-};
+// 掛在展廳牆上的那壹份（rooms/hall/hall_ui.js）；沒有就是 null
+ADDONS.hallReport = () => (P && P.hallReport && (P.coopReports || []).find(r => r.id === P.hallReport)) || null;
 ADDONS.reportSheet = reportSheet; // 參觀館友的展廳也看得到（ui_visit.js）
 ADDONS.friendsFoot = close => (UI.net && !cellarOpen() ? btn("交誼廳：大家貼的探險報告", () => { close(); openLounge(); }, "small") : null);
 
