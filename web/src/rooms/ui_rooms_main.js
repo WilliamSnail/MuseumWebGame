@@ -3,24 +3,23 @@
 // ================================================================
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { CAS_TEXT } from "../../../shared/casino/text.js";
-import { EXHIBITS, GALLERY_INTRO, GEN_TEXT, LEGACY, NUM, ORIGIN, RARITY_TABLE, UPGRADES } from "../../../shared/core/config.js";
-import { FAILED_WORK_TEXT, FIND_DIFF_TEXT, FORBIDDEN_BOOKS, FREE_MODE_TEXT, MOOD_RECOVER_TEXT, PERFECT_WORK_TEXT, ROOM_HINTS, SAN_ASIDES, TITLE_TAGLINE, TUTORIAL_TEXT } from "../../../shared/core/content.js";
+import { EXHIBITS, GEN_TEXT, LEGACY, NUM, ORIGIN, RARITY_TABLE, UPGRADES } from "../../../shared/core/config.js";
+import { FAILED_WORK_TEXT, FIND_DIFF_TEXT, FREE_MODE_TEXT, MOOD_RECOVER_TEXT, PERFECT_WORK_TEXT, ROOM_HINTS, SAN_ASIDES, TITLE_TAGLINE, TUTORIAL_TEXT } from "../../../shared/core/content.js";
 import { LEGACY_TEXT, ROOM_HINTS3, UNDERSTAND_TEXT, VISITOR_TEXT } from "../../../shared/core/systems_text.js";
-import { BOOK4 } from "../../../shared/cellar/text.js";
 import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
-import { CATS, CORE_TOTAL, FAILED, RARITY_ORDER, RNG, ROLLED, activeQuirks, addMyth, understandTarget, allChapters, allOpts, asList, baseOpts, blockedWhy, bookMyth, canMake, chapterOpen, clampN, codexCount, d100Faces, dailyCommissions, decoOpen, describePepe, doUnlock, exhibitById, exhibitOpen, fill, finishChapter, finishMake, galleryInsp, isBlocked, isFree, isUnlocked, knownTotal, makeCost, maniaQuirk, maxSan, miniReward, moodRecovery, newProfile, num, optOf, pad, partOf, pepeKey, pickOne, possibilities, progressEvents, pushRoll, quirkName, rarityOfRoll, rarityRank, moodNoteOf, readOrigin, reviewsLeft, sanSpecFor, spendRange, startMake, unlockState, usable, viewExhibit, viewsToday } from "../../../shared/core/logic.js";
+import { CATS, CORE_TOTAL, FAILED, RARITY_ORDER, RNG, ROLLED, addMyth, understandTarget, allChapters, allOpts, asList, baseOpts, blockedWhy, bookMyth, canMake, chapterOpen, clampN, codexCount, d100Faces, dailyCommissions, decoOpen, describePepe, doUnlock, exhibitById, exhibitOpen, fill, finishChapter, finishMake, galleryInsp, isBlocked, isFree, isUnlocked, knownTotal, makeCost, maniaQuirk, maxSan, miniReward, moodRecovery, newProfile, num, optOf, pad, partOf, pepeKey, pickOne, possibilities, progressEvents, pushRoll, quirkName, rarityOfRoll, rarityRank, moodNoteOf, readOrigin, reviewsLeft, spendRange, startMake, unlockState, usable, viewExhibit } from "../../../shared/core/logic.js";
 import { bookSequels, hasUp, sequelAppendixOpen, sequelEvents, sequelOpen, unlockSequel } from "../../../shared/core/logic_base.js";
 import { CREW_POWER } from "../../../shared/cellar/crew.js";
 import { cellarOpen } from "../../../shared/cellar/items.js";
-import { cellarFloors, cellarFxShort, cellarPartFx, cellarPickFx, fusionLeft, hasTalent, understandList, rereadTry, rereadReady, rerollTens, rerollsLeft, roomProgress, sequelVisible, sequelsAfter, skillCheck, upgradeState } from "../../../shared/core/systems.js";
+import { cellarFloors, cellarFxShort, cellarPartFx, cellarPickFx, fusionLeft, hasTalent, understandList, rereadTry, rereadReady, rerollTens, rerollsLeft, roomProgress, skillCheck, upgradeState } from "../../../shared/core/systems.js";
 import { jobInfo } from "../../../shared/core/legacy.js";
 import { FRESH_KEY, freshRooms, freshUnder, isFresh } from "../../../shared/core/fresh.js";
 import { nextStep } from "../../../shared/core/guide.js";
 import { addVisitor, cleanName, freeSlots, renameVisitor, switchVisitor, visitorSlots } from "../../../shared/social/visitors.js";
 import { traitDesc, traitName } from "../../../shared/core/legacy.js";
-import { noteCraft, ADDONS, choiceBox, understandFlow, HIDE_CHROME, IMG, P, PANELS, RCOLOR, ROOM_NAMES, SAVE, SCREENS, actionTick, applySettings, ask, checkEnding, collectionItems, costText, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, limitPill, miniPill, navTo, noteCured, pepePlacard, persist, placard, placeTarget, ptNode, quirkCureText, quirkHereBox, quirkLeftNode, quirkLeftText, quirkMakeBox, quirkProgText, rdot, rerender, sanFlow, sanShort, sanWords, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, planPortrait, $$, UI, btn, every, h, icon, later, motionOff, note, snd, wait } from "../core/ui_dom.js";
-import { BOOK_ACTIONS, BOOK_LINK, bookGain, bookLine, bookRead, bookReader, onescreenDrawer, roomHead } from "../core/ui_room.js";
+import { noteCraft, ADDONS, choiceBox, understandFlow, IMG, P, PANELS, RCOLOR, ROOM_NAMES, SAVE, SCREENS, actionTick, applySettings, ask, checkEnding, collectionItems, costText, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, limitPill, miniPill, navTo, noteCured, pepePlacard, persist, placard, placeTarget, ptNode, quirkCureText, quirkLeftNode, quirkLeftText, quirkMakeBox, quirkProgText, rdot, rerender, sanFlow, sanWords, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, planPortrait, $$, UI, btn, every, h, icon, later, motionOff, note, snd, wait } from "../core/ui_dom.js";
+import { BOOK_ACTIONS, bookGain, bookRead, bookReader, roomHead } from "../core/ui_room.js";
 import { colorGame } from "./ui_rooms_collect.js";
 import { askVisitorName, growthFlow, legacyFill, pickJob, visitorLabel } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";

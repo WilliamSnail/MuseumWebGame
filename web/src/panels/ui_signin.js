@@ -20,10 +20,10 @@ import { stampHow } from "../../../shared/story/core.js";
 import { storyState } from "../../../shared/story/state.js";
 import { cellarOpen, pocketName } from "../../../shared/cellar/items.js";
 import { casNum } from "../../../shared/casino/core.js";
-import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, realTodayStr, sanSpecFor } from "../../../shared/core/logic.js";
+import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, realTodayStr } from "../../../shared/core/logic.js";
 import { ART } from "../core/art.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, ptNode, rerender, sanShort, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { $$, planPortrait, UI, btn, cicon, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
+import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, rerender, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { $$, planPortrait, UI, btn, cicon, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
 import { overlay } from "./ui_board.js";
 import { actDone } from "./ui_story.js";
 

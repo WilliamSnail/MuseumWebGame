@@ -11,19 +11,18 @@
 //  介面上的字照第 1 代用「壹」。
 // ================================================================
 import { NUM } from "../../../shared/core/config.js";
-import { activeQuirks, isFree, nowMs, todayStr } from "../../../shared/core/logic.js";
+import { isFree, nowMs, todayStr } from "../../../shared/core/logic.js";
 import { NOTICE_EXTRA } from "../../../shared/game/notices.js";
 import { casWkBase } from "../../../shared/casino/week.js";
 import { casWkDefFor } from "../../../shared/casino/wallet.js";
 import { isFresh, markFresh } from "../../../shared/core/fresh.js";
-import { LINE_KINDS, STORY_TASKS, claimMile, taskPts, dayPts, giverName, giverPick, milesText, milesView, ptsDay, storyAct, weekPts, stampHow, bookHint, bookState, claimDayBonus, claimSpot, claimTask, claimWeekBonus, dayBonusState, isoWeek, itemName, itemUsable, lineById, markLinesSeen, readStoryBook, rewardText, roomOpen, sanitizeSvg, seasonName, seasonOf, setStoryHolidayOf, shelfTabOf, seasonLines, spotClaimed, startStoryRoom, storyLibrary, storyLines, storyNotice, storyPastWeeks, storyWeek, syncStory, taskCount, taskDone, taskGo, taskTarget, taskText, todayOf, trackLine, unclaimed, useStoryItem, viewCollectWork, viewShowWork, weekBonusState, weekLeftText, weekReview } from "../../../shared/story/core.js";
+import { LINE_KINDS, STORY_TASKS, claimMile, taskPts, dayPts, giverName, giverPick, milesText, milesView, ptsDay, storyAct, weekPts, stampHow, bookState, claimDayBonus, claimSpot, claimTask, claimWeekBonus, dayBonusState, isoWeek, itemName, itemUsable, lineById, markLinesSeen, readStoryBook, rewardText, roomOpen, sanitizeSvg, seasonName, seasonOf, setStoryHolidayOf, shelfTabOf, seasonLines, spotClaimed, startStoryRoom, storyLibrary, storyLines, storyNotice, storyPastWeeks, storyWeek, syncStory, taskCount, taskDone, taskGo, taskTarget, taskText, todayOf, trackLine, unclaimed, useStoryItem, viewCollectWork, viewShowWork, weekBonusState, weekLeftText } from "../../../shared/story/core.js";
 import { itemDesc, storyState } from "../../../shared/story/state.js";
 import { pocketName } from "../../../shared/cellar/items.js";
 import { ART } from "../core/art.js";
 import { understoodCard, markText, ptMark, setChips } from "../core/ui_core.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, HOOKS, P, PANELS, SCREENS, freshMark, freshTag, go, markFreshNav, miniLayer, navTo, noteCured, persist, placard, ptNode, quirkHereBox, rerender, sanFlow, sanShort, sanWords, updateStatus } from "../core/ui_core.js"; import { $$, UI, btn, cicon, h, icon, later, note, snd, sndFile } from "../core/ui_dom.js";
-import { CAS_AUC } from "../../../shared/casino/auction.js";
+import { ADDONS, HOOKS, P, PANELS, SCREENS, go, markFreshNav, miniLayer, navTo, noteCured, persist, placard, ptNode, rerender, sanFlow, updateStatus } from "../core/ui_core.js"; import { $$, UI, btn, cicon, h, icon, later, note, snd, sndFile } from "../core/ui_dom.js";
 import { casebookView, clueNew, clueSync, understandView } from "../../../shared/story/clues.js";
 import { sceneCard, sceneTick } from "./ui_scene.js";
 import { voteTimes } from "../../../shared/story/vote.js";
@@ -33,7 +32,7 @@ import { overlay } from "./ui_board.js";
 import { noticeCard } from "./ui_party.js";
 import { eventListBox } from "./ui_events.js";
 import { CAS_WK, weekBox, wkGotCount, wkNextText } from "../rooms/casino/ui_casino_week.js";
-import { bookBack, bookGain, bookReader, roomHead } from "../core/ui_room.js";
+import { bookGain, bookReader } from "../core/ui_room.js";
 import { keepScroll } from "../core/quiet_render.js";
 import { TASK_ICON, claimBurst, giverTap, ptsPanel, taskCard } from "./ui_tasks.js";
 import { holidayOf } from "../../../shared/story/holidays.js";
