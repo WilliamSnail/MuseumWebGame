@@ -16,7 +16,8 @@ const SETUP = `(() => {
   const vw = innerWidth, vh = innerHeight, page = document.scrollingElement, cs = e => getComputedStyle(e);
   const canY = e => e === page ? page.scrollHeight > vh + 8 && cs(document.body).overflowY !== "hidden" && cs(document.documentElement).overflowY !== "hidden" : /auto|scroll/.test(cs(e).overflowY) && e.scrollHeight > e.clientHeight + 8 && e.clientHeight > 40;
   const seen = e => { const r = e.getBoundingClientRect(); return Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)); };
-  const boxes = [page, ...document.body.querySelectorAll("*")].filter(e => canY(e) && (e === page || (seen(e) > 40 && cs(e).visibility !== "hidden")));
+  const top = [...document.querySelectorAll("[aria-modal=true], dialog[open], .nb-layer, .mini-layer")].filter(e => cs(e).display !== "none" && cs(e).visibility !== "hidden" && e.getBoundingClientRect().width > vw * .5).pop(); /* 有跳出的框：只看框裡能捲的；框裡沒有要捲的就不量 */
+  const boxes = (top ? [top, ...top.querySelectorAll("*")] : [page, ...document.body.querySelectorAll("*")]).filter(e => canY(e) && (e === page || (seen(e) > 40 && cs(e).visibility !== "hidden")));
   const tall = e => e === page ? vh : seen(e);
   const main = boxes.filter(e => e === page || (tall(e) >= vh * .3 && e.getBoundingClientRect().width > vw * .6)).sort((a, b) => tall(b) - tall(a))[0] || null;
   const stuck = e => { for (let p = e; p && p !== document.body; p = p.parentElement) if (/fixed|sticky/.test(cs(p).position)) return p; return null; };
@@ -36,6 +37,14 @@ const DONE = `(() => { const s = window.__sw; if (!s) return; s.boxes.forEach((e
 // 捲到最底：主要那一塊裡最後那幾樣，有沒有還被黏著的東西蓋住（怎麼捲都看不到）
 const BOTTOM = `(() => { ${NAME} const s = window.__sw, m = s.main; m.scrollTop = m.scrollHeight; const cs = e => getComputedStyle(e), stuck = e => { for (let p = e; p && p !== document.body; p = p.parentElement) if (/fixed|sticky/.test(cs(p).position)) return p; return null; }, out = []; for (const e of (m === document.scrollingElement ? document.body : m).querySelectorAll("button, a[href], input, select, p, li, h2, h3")) { if (stuck(e)) continue; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= innerHeight) continue; const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), S = h && !e.contains(h) && !h.contains(e) && stuck(h); if (S && !S.contains(e)) out.push(name(e) + " ← " + name(S)); } m.scrollTop = 0; return [...new Set(out)]; })()`;
 
+// 手指按下去、分八次往上移、放開（跟 touch_scroll.cjs 同一種送法）。不用 Input.synthesizeScrollGesture：GitHub 的機器上什麼都不動（12-24，每個畫面都量成 36/36）
+async function push(send, x, y, dist) {
+  const touch = (type, at) => send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: at }] });
+  await touch("touchStart", y);
+  for (let i = 1; i <= 8; i++) { await touch("touchMove", y - dist * i / 8); await sleep(16); }
+  await touch("touchEnd"); await sleep(250);
+}
+
 // run：在頁面跑一段程式；send：瀏覽器指令。畫面不用捲的回 { need: false }
 async function swipe(run, send) {
   const s = await run(SETUP);
@@ -44,8 +53,7 @@ async function swipe(run, send) {
     out.under = await run(BOTTOM);
     for (let r = 0; r < ROWS; r++) for (const fx of COLS) {
       const x = Math.round(s.w * fx), y = Math.round(s.h * (.14 + .8 * r / (ROWS - 1))), at = await run(BEFORE(x, y));
-      await send("Input.synthesizeScrollGesture", { x, y, yDistance: -Math.min(160, y - 4), gestureSourceType: "touch", speed: 1600, preventFling: true });
-      await sleep(60);
+      await push(send, x, y, Math.min(160, y - 4));
       const a = await run(AFTER); out.n++;
       if (a.tapped || a.opened) out.tap.push(at + (a.tapped ? "" : "（跳出東西）"));
       else if (!a.main && a.other) out.small.push(at + " → " + a.other);
