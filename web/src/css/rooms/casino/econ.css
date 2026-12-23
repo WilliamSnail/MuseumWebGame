@@ -48,22 +48,22 @@
 .cas-body > .ec-play { flex: 1 1 0; min-height: 0; gap: 8px; padding: 10px 12px; border: 2px solid rgba(231,200,120,.5); border-radius: 10px; background: linear-gradient(180deg, #2a1c14, #160e0a); }
 .ec-play > * { flex: none; } .ec-play .ec-left { margin-left: auto; flex: none; font-size: var(--type-small); }
 .ec-play > .ec-scene { position: relative; flex: 1 1 0; min-height: 96px; overflow: hidden; border-radius: 8px; border: 1px solid rgba(231,200,120,.35); background: linear-gradient(#0b1524, #24505e 40%); }
-/* 現在這句話：跟荷官的話同壹種紙，排在街的上面，最新壹句最大 */
-.ec-say { position: absolute; z-index: 2; left: 10px; top: 10px; max-width: min(76%, 30em); padding: 7px 12px 8px; border-radius: 8px; background: #fbeecb; color: #2b1b10; box-shadow: 0 3px 10px #0009; }
+/* 現在這句話：跟荷官的話同壹種紙，最新壹句最大 */
+.ec-say { display: flex; flex-direction: column; justify-content: center; height: 62px; box-sizing: border-box; padding: 6px 12px; border-radius: 8px; background: #fbeecb; color: #2b1b10; box-shadow: 0 3px 10px #0009; } /* 自己壹條，不蓋到房子；高度固定，字變多畫面不會跳 */
 .ec-say p { margin: 0; font-size: var(--type-small); line-height: 1.45; color: #6b5138; overflow-wrap: anywhere; }
 .ec-say p.last { font-size: var(--type-head); font-weight: 700; color: #2b1b10; animation: ec-pop .28s ease-out 1; }
 .ec-scene .ec-ladder { position: absolute; z-index: 1; left: 0; right: 0; bottom: 6px; width: 86%; margin: 0 auto; }
 .ec-scene.gl .ec-ladder { width: calc(var(--ec-town, 90%) * .8 + 34px); }
 .ec-scene.gl .ec-dot { width: 34px; height: 34px; background: #160e0ad9; } .ec-scene.gl .ec-dot small { display: none; } .ec-scene.gl .ec-dot.ok { background: #B8913A; }
 .ec-scene.sinking:not(.gl) .ec-ladder { animation: ec-down 1.2s ease-in 1 both; } @keyframes ec-down { to { transform: translateY(40px); opacity: .2; } }
-.ec-desk { display: flex; flex-direction: column; gap: 6px; }
+.ec-desk { display: flex; flex-direction: column; gap: 6px; min-height: 150px; }
 .ec-sums { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; } .ec-sums p { margin: 0; color: rgba(243,238,220,.86); } .ec-sums b { font-family: var(--serif); font-size: calc(var(--type-head) * 1.25); color: #FFF1C8; } .ec-sums .ec-np b { font-size: var(--type-head); color: #F2D58B; }
 .ec-play .ec-perk { font-size: var(--type-small); }
 /* 寬又矮的（筆電）：左邊舞台，右邊數字和按鈕。高的照上下排，街才用得到整個寬度 */
 @media (min-width: 900px) and (max-height: 620px) { .ec-play .ec-perk { display: none; } }
 @media (min-width: 900px) and (max-height: 760px) {
   .cas-body > .ec-play { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.75fr) minmax(230px, 1fr); gap: 8px 14px; }
-  .ec-play > .ec-head { grid-column: 1 / -1; } .ec-play > .ec-scene { grid-row: 2 / 4; } .ec-desk { gap: 8px; min-height: 0; }
+  .ec-play > .ec-head { grid-column: 1 / -1; } .ec-play > .ec-scene { grid-row: 2 / 4; grid-column: 1; } .ec-play > .ec-say { grid-area: 2 / 1; z-index: 2; align-self: start; justify-self: start; height: auto; margin: 10px; max-width: min(76%, 30em); } .ec-play > .ec-desk { grid-area: 2 / 2; } .ec-play > .ec-acts { grid-area: 3 / 2; } .ec-desk { gap: 8px; min-height: 0; } /* 筆電：整格都是它的 */
   .ec-play .ec-sums { flex-direction: column; gap: 4px; } .ec-play .ec-roll { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .ec-play .ec-rbar { grid-row: 2; grid-column: 1 / -1; margin-bottom: 4px; }
   .ec-play .ec-acts { gap: 8px; } .ec-play .ec-acts .btn { flex: 1 1 0; min-width: 0; margin: 0; padding-left: 8px; padding-right: 8px; } .ec-play .ec-end { flex-direction: column; align-items: flex-start; }
 }
@@ -170,14 +170,14 @@
   .ec-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
   .ec-meta { gap: 2px 10px; }
   .ec-mk { display: none; }
-  .ec-dot { width: 34px; height: 34px; } .ec-dot.now { width: 42px; height: 42px; }
+  .ec-dot { width: 34px; height: 34px; } .ec-dot.now { width: 42px; height: 42px; } .ec-scene.gl .ec-dot { width: 28px; height: 28px; } .ec-scene.gl .ec-dot.now { width: 32px; height: 32px; }
   .cas-body > .ec-play { padding: 8px; gap: 6px; } .ec-play .ec-perk { display: none; } .ec-desk { gap: 4px; }
   /* 手機：高度留給街。那句話只留最新壹句，錢排壹行，成功率也壹行 */
   .ec-say p:not(.last) { display: none; } .ec-say p.last { font-size: var(--type-body); }
   .ec-sums { flex-wrap: nowrap; gap: 6px; } .ec-sums p { flex: 1; font-size: var(--type-small); line-height: 1.35; } .ec-sums p > span:first-child { display: block; }
   .nb-casino .cas-body[data-tab="econ"]:has(> .ec-play) { padding-bottom: 8px; }
   .ec-play .ec-snext { font-size: var(--type-tiny); white-space: nowrap; }
-  .ec-play .ec-roll { grid-template-columns: auto minmax(0, 1fr) 2.6em; } .ec-play .ec-rlab { grid-column: auto; } .ec-play .ec-risk { font-size: var(--type-small); line-height: 1.4; } .ec-say { left: 6px; right: 6px; top: 6px; max-width: none; } .ec-acts .btn { letter-spacing: 0; padding-left: 8px; padding-right: 8px; }
+  .ec-play .ec-roll { grid-template-columns: auto minmax(0, 1fr) 2.6em; } .ec-play .ec-rlab { grid-column: auto; } .ec-play .ec-risk { font-size: var(--type-small); line-height: 1.4; } .ec-play > .ec-say { height: 54px; } .ec-play .ec-head .ec-left { display: none; } .ec-play > .ec-desk { height: 138px; } .ec-scene .ec-dot small { display: none; } .ec-play .ec-roll { padding: 3px 10px; } .ec-play .ec-end { min-height: 0; height: 100%; box-sizing: border-box; align-content: center; } .ec-play .ec-acts .btn { min-height: 46px; } .ec-acts .btn { letter-spacing: 0; padding-left: 8px; padding-right: 8px; }
   .nb-casino .ec-badge { margin-left: 2px; min-width: 1.35em; padding: 0 3px; font-size: var(--type-tiny); }
   .ec-roll { grid-template-columns: minmax(0, 1fr) 3.2em; gap: 6px 8px; padding: 6px 10px; } .ec-rlab { grid-column: 1 / -1; }
 }

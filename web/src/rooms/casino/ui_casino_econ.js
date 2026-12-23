@@ -57,8 +57,8 @@ const act3 = (name, ...a) => { const t = townOf(); return t && !document.hidden 
 function playEl(v, e) {
   const r = v.run, w = r || e.was || {}, busy = e.playing, x = e.end, stage = r ? r.stage : x ? w.stage || 0 : 0, sunk = e.sinking || !!(x && x.kind === "bust");
   const top = !!r && r.stage >= v.stages, frozen = !!r && !top && !r.canMore, fx = top && e.topAt, t3 = townOf();
-  const say = h("div", { class: "ec-say", role: "log", "aria-live": "polite", "aria-label": "拚經濟的過程" }, e.lines.slice(-2).map((l, i, a) => h("p", { class: i === a.length - 1 ? "last" : "" }, l)));
-  const scene = h("div", { class: "ec-scene" + (t3 ? " gl" : "") + (e.sinking ? " sinking" : "") }, e.lines.length ? say : null, ladder(v.stages, stage, sunk));
+  const say = h("div", { class: "ec-say", role: "log", "aria-live": "polite", "aria-label": "拚經濟的過程" }, (e.lines.length ? e.lines.slice(-2) : [w.line || w.title || ""]).map((l, i, a) => h("p", { class: i === a.length - 1 ? "last" : "" }, l)));
+  const scene = h("div", { class: "ec-scene" + (t3 ? " gl" : "") + (e.sinking ? " sinking" : "") }, ladder(v.stages, stage, sunk));
   if (t3) { t3.host(scene); if (!busy) t3.set(stage, sunk); }
   const odds = e.roll ? null : r && !top ? r.nextOdds : null, no = [];
   if (x) no.push(endEl(e));
@@ -73,7 +73,7 @@ function playEl(v, e) {
     : [top || !r ? null : btn(U.more, more, "ec-more", { disabled: busy || frozen ? true : null }), busy && !e.fast ? btn(U.skip, () => skip(e), "primary ec-stop") : btn(busy ? U.busy : U.stop, stop, "primary ec-stop", { disabled: busy || !r ? true : null })];
   return h("section", { class: "cas-sec ec ec-play t-" + (w.tier || "normal") + (e.fast ? " ec-fast" : "") + (fx ? " topfx" : ""), style: fx ? since(e.topAt) : null },
     h("div", { class: "ec-head" }, w.tier ? stamp(w.tier, CAS_ECON.tiers[w.tier] || "") : null, h("b", { class: "ec-title" }, w.title || CAS_ECON.title), fx ? h("b", { class: "ec-topfx", style: since(e.topAt) }, U.topFx) : h("span", { class: "ec-left" }, v.left > 0 ? casFill(U.left, { n: v.left }) : U.done)),
-    scene, h("div", { class: "ec-desk" }, no), h("div", { class: "ec-acts" }, acts));
+    say, scene, h("div", { class: "ec-desk" }, no), h("div", { class: "ec-acts" }, acts));
 }
 function endEl(e) {
   const x = e.end;

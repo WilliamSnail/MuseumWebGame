@@ -6,7 +6,7 @@
 //    townWarm()  先準備好，畫面檔載入時叫
 //  結果是伺服器決定的，這裡只演。材料從 fx/gl_mats.js。只能用 import() 載入；沒有顯示卡的用平面的關數（ui_casino_econ.js）。
 // ================================================================
-import { BoxGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene, SphereGeometry } from "three";
+import { BoxGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene, SphereGeometry, Vector3 } from "three";
 import { canvasOf, easeOut, glTable, hop, linear, seeded, texOf } from "../../fx/gl_stage.js";
 import { mat, roomLight } from "../../fx/gl_mats.js";
 import { sparks } from "../../fx/gl_props.js";
@@ -54,7 +54,7 @@ function make() {
   const houses = HOUSES.map((f, k) => { const g = new Group(), x = f(g); g.position.x = xOf(k + 1); g.rotation.y = (2 - k) * 0.05; land.add(g); return { g, ...x, up: 0, on: 0 }; });
   const dots = sparks(90); scene.add(dots.mesh); const hide = () => { for (let i = 0; i < dots.n; i++) dots.put(i, 0, 0, 0, 0, "#fff", 0); dots.done(); };
   const view = { draw(ren) { ren.render(scene, cam); } };
-  let wide = ""; let n = -1, gone = false, mid = false, turn = 0, w = 0, hh = 0;
+  const edge = new Vector3(); let wide = ""; let n = -1, gone = false, mid = false, turn = 0, w = 0, hh = 0;
   const pose = (h, up, on) => { h.up = up; h.on = on; h.g.visible = up > 0.001; h.g.position.y = -h.h * (1 - up); h.lit.forEach(m => { m.emissiveIntensity = on * 1.25; }); };
   const lights = (k, dim = 1) => { lamps.forEach((l, i) => { l.emissiveIntensity = i < k ? 2 * dim : 0; }); plots.forEach((p, i) => { p.material.emissiveIntensity = i === k ? 0.9 * dim : 0; }); };
   const low = k => { land.position.y = -4.2 * k; land.rotation.set(0.1 * k, 0, 0.16 * Math.min(1, k * 1.8)); };
@@ -68,7 +68,8 @@ function make() {
       if (st.canvas.parentNode !== el) el.prepend(st.canvas);
       queueMicrotask(() => { // 框放進頁面以後才有大小
         const W = el.clientWidth, H = el.clientHeight; if (!W || !H || st.canvas.parentNode !== el) return; if (W === w && H === hh) { el.style.setProperty("--ec-town", wide); return; } w = W; hh = H;
-        const seeH = Math.max(3.7, (N * GAP + 0.7) / (W / H)), D = seeH / 2 / Math.tan(cam.fov * Math.PI / 360); cam.aspect = W / H; cam.position.set(0, seeH / 2 + 1.9, D); cam.lookAt(0, seeH / 2 - 1.15, 0); cam.updateProjectionMatrix();
+        const seeH = Math.max(3.7, (N * GAP + 0.7) / (W / H), 3.25 * H / Math.max(40, H - 48)), D = seeH / 2 / Math.tan(cam.fov * Math.PI / 360); cam.aspect = W / H; cam.position.set(0, seeH / 2 + 1.9, D); cam.lookAt(0, seeH / 2 - 1.15, 0); cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+        const low = (edge.set(0, 0, 0.95).project(cam).y + 1) / 2 * H, up = Math.max(0, 48 - low); if (up) cam.setViewOffset(W, H, 0, up, W, H); // 底下留 48 點給關數的圓牌：不壓到房子
         wide = (N * GAP) / (seeH * W / H) * 100 + "%"; el.style.setProperty("--ec-town", wide); st.size(W, H); // 關數的圓牌照這個寬度排，會落在每棟的正下方
       });
     },
