@@ -1,0 +1,42 @@
+// 畫面交換的動畫（web/src/core/ui_swap.js）：照中途的樣子、播的時候按不按得到、播完收乾淨、減少動態和不支援的瀏覽器照原本的樣子（12-24）。
+// 用法：npm run cloud -- ui --screens 畫面交換 --photos 照片資料夾（在 GitHub 上跑，不佔這台）；本機：node tools/check/swap_check.cjs [--url http://localhost:5173] [--out 照片資料夾]
+// 改了 ui_swap.js、swap.css、看畫那一頁就跑
+const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", ".."), U = require("./ui_check.cjs");
+const sleep = ms => new Promise(r => setTimeout(r, ms)), arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, out = arg("--out", path.join(ROOT, ".claude/畫面交換")); fs.mkdirSync(out, { recursive: true });
+let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + t); };
+const HOOK = `window.__errs=[];addEventListener('error',e=>{if(!/^ResizeObserver loop/.test(e.message))__errs.push(e.message)});addEventListener('unhandledrejection',e=>__errs.push('沒接住 '+(e.reason&&e.reason.message||e.reason)));
+window.until=async(f,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){const r=f();if(r)return r;await new Promise(r=>setTimeout(r,30))}return null};
+window.vt=()=>document.getAnimations().filter(a=>a.effect&&/^::view-transition/.test(a.effect.pseudoElement||''));
+window.freeze=ms=>{document.getAnimations().forEach(a=>{a.pause();a.currentTime=ms})};window.thaw=()=>document.getAnimations().forEach(a=>a.play());
+window.open1=()=>{const b=document.querySelector('.focus-actions .btn');return !!b&&!b.disabled&&!document.documentElement.dataset.vt};window.shut1=()=>!document.querySelector('.focus-layer')&&!document.documentElement.dataset.vt;`;
+(async () => {
+  const srv = arg("--url") ? { url: arg("--url") } : await U.startServer(await U.freePort()), B = await U.openBrowser(false), E = c => B.evaluate(c);
+  try {
+    await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK }); await B.send("Animation.enable");
+    const motion = v => B.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: v }] }), rate = v => B.send("Animation.setPlaybackRate", { playbackRate: v }); await motion("no-preference"); // GitHub 的機器關掉了系統動畫
+    const size = (w, h, ph) => B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph });
+    const pic = async n => { const r = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 88 }); fs.writeFileSync(path.join(out, n + ".jpg"), Buffer.from((r.result || r).data, "base64")); };
+    const go = async tab => {
+      const at = "f=" + Date.now(); await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); await B.send("Page.navigate", { url: `${srv.url}/?${at}#gallery` });
+      for (let i = 0; i < 200; i++) { if (await E(`location.search.includes("${at}")&&!!window.until&&!!document.querySelector('#room .gw-hang .frame')`).catch(() => false)) break; await sleep(100); }
+      await E(`(async()=>{document.body.classList.add('orient-skip');const m=await import('/src/core/ui_core.js');m.go('gallery',{tab:'${tab}'},{action:false});return 1})()`); await sleep(1500);
+    };
+    const click = async sel => { const p = await E(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}})()`); if (!p) return false; for (const type of ["mousePressed", "mouseReleased"]) await B.send("Input.dispatchMouseEvent", { type, x: p.x, y: p.y, button: "left", clickCount: 1 }); return true; };
+    const F = k => `[data-pic="${k}"] .frame`, BACK = ".focus-actions .btn", errs = () => E("__errs.join('｜')");
+    for (const [n, w, h, ph] of [["電腦", 1366, 650, 0], ["手機", 375, 740, 1]]) {
+      await size(w, h, ph); await go("main");
+      const L = await E("[...document.querySelectorAll('#room [data-pic]:not(.locked)')].filter(e=>!e.querySelector('.ex-san')).map(e=>e.dataset.pic)"); say(L.length > 1, `${n}：牆上不用擲理智的 ${L.length} 件`); const [key, other] = L;
+      await pic(n + "_0牆"); await rate(0.01); await click(F(key));
+      say(await E("until(()=>vt().some(a=>/vt-art/.test(a.effect.pseudoElement)))"), n + "：打開有飛"); await sleep(400);
+      for (const [i, ms] of [[1, 80], [2, 170], [3, 290]]) { await E(`freeze(${ms})`); await sleep(250); await pic(`${n}_${i}放大中${ms}`); }
+      await rate(1); await E("thaw()"); say(await E("until(open1)"), n + "：飛到定位、按鈕能按"); await sleep(400); await pic(n + "_4整頁");
+      say(await E("['.focus-info','.focus-actions','.focus-art'].every(s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return getComputedStyle(e).opacity==='1'&&r.width>20})&&!document.querySelector('[style*=view-transition]')&&!vt().length"), n + "：說明牌、按鈕、畫都看得到，沒有留下東西");
+      await rate(0.01); await click(BACK); say(await E("until(()=>vt().some(a=>/vt-art/.test(a.effect.pseudoElement)))"), n + "：關掉有飛回去"); await sleep(400); await E("freeze(110)"); await sleep(250); await pic(n + "_5飛回中");
+      const want = await E(`document.querySelector('[data-pic="${other}"]').getAttribute('aria-label')`); await click(F(other)); const got = await E("until(()=>{const l=document.querySelector('.focus-layer');return l&&l.getAttribute('aria-label')},4000)"); say(!!got && want.includes(got), `${n}：還在飛就點別幅「${want}」，開的是「${got}」`);
+      await rate(1); await E("thaw()"); await E("until(open1)"); await click(BACK); say(await E("until(shut1)"), n + "：關掉收乾淨"); say(!(await errs()), n + "：沒有出錯 " + await errs());
+    }
+    const plain = async t => { const key = await E("[...document.querySelectorAll('#room [data-pic]:not(.locked)')].find(e=>!e.querySelector('.ex-san')).dataset.pic"); await E("window.__n=0;(function k(){if(document.documentElement.dataset.vt)__n++;requestAnimationFrame(k)})()"); await click(F(key)); const a = await E("until(open1)"); await click(BACK); const b = await E("until(shut1)"); say(a && b && !(await E("__n")) && !(await errs()), `${t}：直接換，開得起來、關得掉 ${await errs()}`); };
+    await go("main"); await E("document.startViewTransition=undefined"); await plain("不支援的瀏覽器"); await motion("reduce"); await go("main"); await plain("減少動態");
+  } finally { B.close(); if (srv.proc) srv.proc.kill(); }
+  console.log(bad ? `有 ${bad} 件不對` : "都對"); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error("✗ " + e.stack); process.exit(1); });
