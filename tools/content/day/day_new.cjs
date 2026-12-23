@@ -10,7 +10,7 @@
 //   weekly 5 個空殼、weeklyBonus、ending；新一季頭一週的 summary 第壹行自動寫「📖 主線第 N 季〈季名〉開始：第壹章〈章名〉」。要填的寫「待寫」，day:check --strict 會擋。
 //   answer 週日才寫，骨架不放（印提醒）；events／casino／npc／fest／anomaly 是選填，骨架不放（day:plan 會建議）；帳本 unit／unitRole 印提醒。已經有 week.json 不覆蓋。
 const fs = require("fs"), path = require("path");
-const { cellarWeekOf, cellarOf, fixedLines, asList, isObj, isMainBook, CONTENT_PLACEHOLDER: TODO } = require("./day_lib.cjs");
+const { writeDay, cellarWeekOf, cellarOf, fixedLines, asList, isObj, isMainBook, CONTENT_PLACEHOLDER: TODO } = require("./day_lib.cjs");
 const { carryOf } = require("./carry.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
@@ -158,7 +158,7 @@ const INSPIRE_HEAD = (week) => `# ${week} 靈感來源\n\n> 只給審的人看�
 function main() {
   const { load } = require("../../../test/load_shared.cjs"), G = load(), a = process.argv.slice(2), i = a.indexOf("--date");
   const { planDay, gatherFor } = require("./day_plan.cjs"), { strictIssues, readSrc } = require("./day_check.cjs");
-  const date = i >= 0 ? a[i + 1] : G.taipeiDay(Date.now()), ctx = gatherFor(date, G), p = planDay(ctx), pack = ctx.weeks[p.week];
+  const date = i >= 0 ? a[i + 1] : writeDay(), ctx = gatherFor(date, G), p = planDay(ctx), pack = ctx.weeks[p.week];
   if (p.paused) { console.log(`${date}（${p.week}）暫停中：什麼都不寫（排程說明第五節）。`); return; }
   const wk = pack && pack.week || null, file = path.join(ROOT, p.dayFile), existing = pack && pack.days && pack.days[p.weekday] || null;
   console.log(`今天：${date}（${p.weekdayName}，${p.week} d${p.weekday}）`);

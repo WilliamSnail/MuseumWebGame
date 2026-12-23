@@ -52,4 +52,10 @@ t("超過總時間回 timedOut，不是失敗也不是成功", () => {
   const r = W([{ status: "in_progress" }], { maxMs: 30000 });
   assert.strictEqual(r.timedOut, true); assert.strictEqual(r.ok, false); assert.strictEqual(naps.length, 3);
 });
+t("按下去只認 GitHub 回的編號：別人同時按的不會拿錯；沒有編號就停，不去猜最新壹次（12-23）", () => {
+  const G = require("../../tools/release/gh_lib.cjs"), sent = [], asked = [];
+  const r = G.dispatch("a.yml", { kind: "ui", n: 3 }, { ref: "b", post: b => { sent.push(b); return JSON.stringify({ workflow_run_id: 777 }); }, waitRun: id => { asked.push(id); return { ok: true }; } });
+  assert.deepStrictEqual(sent, [{ ref: "b", inputs: { kind: "ui", n: "3" }, return_run_details: true }]); assert.deepStrictEqual([asked, r.id, r.ok], [["777"], "777", true]);
+  for (const bad of ["", "{}", "{\"workflow_run_id\":null}", "<html>"]) assert.throws(() => G.pressed(bad), /沒有回這壹次的編號/);
+});
 console.log(`${n} passed, 0 failed（等 run 跑完：輪詢、重試、逾時）`);

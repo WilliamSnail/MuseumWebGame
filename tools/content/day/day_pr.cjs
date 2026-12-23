@@ -8,7 +8,7 @@
 //   草稿不進 repo（放系統暫存資料夾），要補充的話改完再丟給 ship／doc:new。
 const fs = require("fs"), os = require("os"), path = require("path");
 const { spawnSync } = require("../../dev/child.cjs");
-const { fixedLines, asList, isObj } = require("./day_lib.cjs");
+const { writeDay, fixedLines, asList, isObj } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
 // 今天的檔摘要（純函式，測試用）
@@ -80,7 +80,7 @@ const warningLines = out => String(out || "").split("\n").map(x => x.trim()).fil
 function main() {
   const { load } = require("../../../test/load_shared.cjs"), G = load(), a = process.argv.slice(2), opt = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : undefined; };
   const { planDay, gatherFor } = require("./day_plan.cjs");
-  const date = opt("date") || G.taipeiDay(Date.now()), ctx = gatherFor(date, G), p = planDay(ctx), pack = ctx.weeks[p.week];
+  const date = opt("date") || writeDay(), ctx = gatherFor(date, G), p = planDay(ctx), pack = ctx.weeks[p.week];
   const day = pack && pack.days && pack.days[p.weekday] || null, rec = ctx.ledger && ctx.ledger.weeks && ctx.ledger.weeks[p.week] || null;
   const r = spawnSync(process.execPath, ["tools/content/day/day_check.cjs", "--strict", "--date", date], { cwd: ROOT, encoding: "utf8" }), out = (r.stdout || "") + (r.stderr || "");
   const info = { p, day, rec, ledger: ctx.ledger, files: changedFiles(), strictOut: out, warnings: warningLines(out), selfCheck: opt("self") || "" };

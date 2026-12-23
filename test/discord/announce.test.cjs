@@ -82,17 +82,17 @@ T("工作流程（12-06 起）：固定的時間加每 15 分鐘看一次；預�
 const tw = cron => { const [m, h] = cron.split(" ").map(Number); return `${String((h + 8) % 24).padStart(2, "0")}:${String(m).padStart(2, "0")}`; };
 T("固定的時間換回台灣時間是對的：今日館訊排在可發的鐘點之後；活動開始前幾分鐘跑、開始後補一次；週末那場只有週末", () => {
   const times = FIXED_CRONS.map(([c]) => tw(c));
-  assert.deepStrictEqual(times, ["07:53", "09:17", "19:53", "20:13", "13:53", "14:13"]);
+  assert.deepStrictEqual(times, ["08:33", "09:17", "19:53", "20:13", "13:53", "14:13"]);
   assert.deepStrictEqual(EVENT_SLOTS.map(s => s.from), ["20:00", "14:00"]);
   assert.ok(FIXED_CRONS.slice(4).every(([c]) => c.endsWith("* * 0,6")), "週六、週日（UTC 也是同一天）");
   const before = parseAt("2026-11-11 20:00") - EVENT_EARLY_MIN * MIN, run = parseAt("2026-11-11 19:53");
   assert.ok(run >= before, "19:53 跑的時候要已經可以發");
 });
 const addDays = (...x) => shared().addDays(...x);
-T("今日館訊：07:50 以前不發；當天都可以補；隔天 05:00 換日就不發，也不算漏發", () => {
+T("今日館訊：08:30 以前不發；當天都可以補；隔天 05:00 換日就不發，也不算漏發", () => {
   const e = [dayEntry("2026-W46", 2, "2026-11-10", addDays)];
   assert.strictEqual(duePosts(e, [], ms("2026-11-10 07:49")).due.length, 0);
-  assert.strictEqual(duePosts(e, [], ms("2026-11-10 07:50")).due.length, 1);
+  assert.strictEqual(duePosts(e, [], ms("2026-11-10 08:30")).due.length, 1);
   assert.strictEqual(duePosts(e, [], ms("2026-11-10 23:30")).due.length, 1, "當天很晚才合併的");
   assert.strictEqual(duePosts(e, [], ms("2026-11-11 05:00")).due.length, 1, "最後一刻");
   const after = duePosts(e, [], ms("2026-11-11 05:01"));
@@ -130,7 +130,7 @@ T("揭露週：那天的今日館訊後面多壹則「館裡有些不壹樣了�
   assert.ok(!autoEntries(dir).some(e => e.id.startsWith("beat-")), "週三的檔還沒有就不發");
   fs.writeFileSync(path.join(dir, "2026-W47", "d3.json"), "{}");
   const b = autoEntries(dir).find(e => e.id === "beat-b01");
-  assert.ok(b && b.at === "2026-11-18 07:50" && b.isDay, "週一排的揭露週：d3 那天發");
+  assert.ok(b && b.at === "2026-11-18 08:30" && b.isDay, "週一排的揭露週：d3 那天發");
   const m = b.make();
   assert.ok(m.includes("館裡有些不壹樣了") && m.includes("pepe-museum.web.app"));
   const detail = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "story", "帳本.json"), "utf8")).revealBeats.list[0].detail;
@@ -158,7 +158,7 @@ T("定時的備援要等部署完才發今日館訊（11-16）：還在跑、排
   assert.strictEqual(blockedState("completed/failure", "workflow_dispatch"), true, "手動：部署壞了照擋");
   assert.strictEqual(blockedState("completed/success", "schedule"), false);
 });
-T("排程 05:07 開始、約 05:45 部署完：清晨部署完還不發、備援晚於可發的鐘點；今天的檔還沒進 main 就沒有今天的訊息（不會先發舊的）", () => {
+T("排程 03:37 開始、05:00 前部署完：清晨部署完還不發、備援晚於可發的鐘點；今天的檔還沒進 main 就沒有今天的訊息（不會先發舊的）", () => {
   const tw2 = c => { const [m, h] = c.split(" ").map(Number); return h * 60 + m + 8 * 60; };
   const backups = FIXED_CRONS.slice(0, 2).map(([c]) => tw2(c) % 1440);
   assert.ok(DAY_POST_AT > "05:45", "清晨部署完叫的那次不發（不要五點多叫朋友）");
