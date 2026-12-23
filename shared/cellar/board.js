@@ -15,7 +15,7 @@
 import { MOOD_BEATS, NUM } from "../core/config.js";
 import { BD_FOES } from "./board_foes.js";
 import { BD_TEXT } from "./board_text.js";
-import { HAT_TRICKS } from "./crew.js";
+import { HAT_TRICKS, SLOW_ROUNDS } from "./crew.js";
 import { CELLAR_ITEMS } from "./items.js";
 
 export const BD_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -80,6 +80,8 @@ export function bdLit(s, x, y) {
 }
 const bdByLamp = (s, u) => s.lamps.some(l => bdDist({ x: l[0], y: l[1] }, u) <= 1) || bdUs(s).some(v => v.kind === "you" && v !== u && bdDist(u, v) <= 1);
 
+// 這回合走幾步：躺平眼罩前兩回合慢
+export const bdMv = (s, u) => Math.max(1, u.mv - (s.round <= SLOW_ROUNDS && u.hat && u.hat.slow || 0));
 // ---------- 走路 ----------
 // 走得到的格子：[{ x, y, c 走幾步 }]。上壹階多壹步、水多壹步、不能壹次爬兩階（倒立的可以）；可以穿過自己人
 export function bdReach(s, u) {
@@ -91,7 +93,7 @@ export function bdReach(s, u) {
       const dh = bdHigh(s, nx, ny) - bdHigh(s, x, y); if (dh > (u.pose === "climb" ? bdB().fx.climb : bdB().climb)) continue;
       const o = bdAt(s, nx, ny); if (o && o.side !== u.side && !o.quiet) continue; // 安靜了的可以從旁邊過，不然站在走廊上就卡死
       const nc = free ? 0 : c + 1 + (dh > 0 && u.pose !== "climb" ? 1 : 0) + (bdTile(s, nx, ny) === "~" && u.color !== "swim" && !u.hat.swim ? 1 : 0) + (x === u.x && y === u.y ? stick : 0); // 黏住：回合開始時站在牠旁邊，走開多花幾步
-      if (!free && nc > u.mv) continue; if (best.has(k) && best.get(k) <= nc) continue;
+      if (!free && nc > bdMv(s, u)) continue; if (best.has(k) && best.get(k) <= nc) continue;
       best.set(k, nc); q.push([nx, ny]);
     }
   }

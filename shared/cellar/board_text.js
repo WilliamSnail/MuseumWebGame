@@ -11,7 +11,7 @@ export const CELLAR_HOW = {
 };
 export const BD_TEXT = {
   you: "你",
-  acts: { walk: "走", push: "推", big: "大力推", shove: "撞開", look: "看懂", talk: "說話", calm: "安撫", cheer: "鼓舞", help: "扶起", give: "遞給", use: "還給牠", see: "看看", rally: "全隊鼓勁", cap: "擋壹下", lamp: "放燈", encore: "再來壹次", seeds: "丟瓜子", item: "道具" },
+  acts: { walk: "走", push: "推", big: "大力推", shove: "撞開", look: "看懂", talk: "說話", calm: "安撫", cheer: "鼓舞", help: "扶起", give: "遞給", use: "還給牠", see: "看看", rally: "全隊鼓勁", cap: "擋壹下", lamp: "放燈", encore: "再動壹次", seeds: "丟瓜子", item: "道具" },
   // 道具（決定 0208）：[名字, 按鈕上的壹句（10 個字以內）, 要點什麼]
   items: { cocoa: ["熱可可", "回 2 點體力", "點要給誰"], crib: ["小抄", "下次成功 +30%", ""], bucket: ["水桶", "那壹格變成水", "點要丟哪壹格"], umbrella: ["舊傘", "擋下壹次", "點要替誰擋"], sewing: ["針線包", "蹲著的站起來", "點要扶誰"], nightlight: ["小夜燈", "放壹盞燈", "點要放哪壹格"] },
   // 壹起下去的時候可以說的話（按順序，最後壹句要再點壹格）。只加在中間，不要改順序：伺服器和畫面都用第幾句
@@ -21,7 +21,7 @@ export const BD_TEXT = {
   hits: { pounce: "要撲過來", topple: "要垮下來", line: "要衝過來", ring: "要轉壹圈", stare: "盯著你看", spawn: "要多出壹個", none: "愣住了，這回合不動" },
   // 按下去會怎樣（按鈕的第二行，8 個字以內）
   // 按鈕上的小字最多四個字：360 寬的手機放五個就折行，凸出按鈕（12-23）
-  note: { push: "不安 −{n}", done: "牠就安靜", wet: "掉水裡 −{n}", drape: "蓋住牠", bump: "撞到 −{n}", slide: "退壹格", chance: "成功 {n}%", calm: "下招變輕", cheer: "再做壹次", up: "站起來", rally: "推多 {n}", cap: "擋下壹次", capKnock: "擋下推開", lamp: "照亮腳邊", encore: "隊友再動", seeds: "停下來吃", seedsBig: "牠不走了", use: "牠就安靜", see: "走近看看", item: "有 {n} 樣" },
+  note: { push: "不安 −{n}", done: "牠就安靜", wet: "掉水裡 −{n}", drape: "蓋住牠", bump: "撞到 −{n}", slide: "退壹格", chance: "成功 {n}%", calm: "下招變輕", cheer: "再做壹次", up: "站起來", rally: "推多 {n}", cap: "擋下壹次", capKnock: "擋下推開", lamp: "照亮腳邊", encore: "讓隊友做", seeds: "停下來吃", seedsBig: "牠走不動", use: "牠就安靜", see: "走近看看", item: "有 {n} 樣" },
   // 點到地上，告訴你那壹格是什麼（第壹次遇到的時候在旁邊教）
   tile: { touch: "走到這裡就推得到牠", water: "水：把牠推下去 −{n}，紙做的更多。自己走進去多花壹步。", wax: "打過蠟的地板：撞牠壹下，會壹路滑到底。", cloth: "白布：躲在裡面，離兩格以上的牠找不到你。把牠撞進來，牠這回合就不動。", high: "高處：站上去往下推，多推 1。壹次只能爬壹階。", dark: "暗處：回合結束還站在這裡，理智會掉。", hit: "紅線：這回合結束，站在上面的會被打到。牠們自己也會。", stare: "紫線：會掉理智，不會受傷。", wall: "牆。撞上去會痛。", far: "這壹步走不到。", lamp: "燈旁邊照得到。" },
   // 結果卡：這次拿到什麼（shared/cellar/pay.js 的 crateGot）
