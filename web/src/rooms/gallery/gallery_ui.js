@@ -68,21 +68,29 @@ const pics = ids => ids.slice(0, 4).map(id => ART_HOOKS.art(id)).filter(Boolean)
 // 收藏、拍賣的數字是問伺服器的：回來了只換這張卡
 function live(make) { let el = make(); onArt(() => { const x = make(); el.replaceWith(x); el = x; }); return el; }
 function board(cur, W, S, show) {
-  const card = (id, label, main, sub, onClick, thumbs) => h("button", { type: "button", class: `gb-c gb-${id}` + (cur === id ? " on" : ""), "aria-pressed": String(cur === id), onClick }, h("small", null, label), h("b", null, main), sub ? h("span", null, sub) : null, thumbs ? h("i", { class: "gb-th", "aria-hidden": "true" }, thumbs.map(t => h("i", { html: t }))) : null);
+  const to = (tab, day) => () => go("gallery", day ? { tab, day } : { tab }, { action: false });
+  // 壹張卡：圖示、名字、幾件、現在的狀況、裡面的畫
+  const card = (id, name, count, state, icon, thumbs) => h("button", { type: "button", class: `gb-c gb-${id}` + (cur === id ? " on" : ""), "aria-pressed": String(cur === id), onClick: to(id) },
+    h("img", { class: "gb-ic", src: icon, alt: "" }), h("b", null, name), h("small", null, count), state ? h("span", null, state) : null, thumbs && thumbs.length ? h("i", { class: "gb-th", "aria-hidden": "true" }, thumbs.map(t => h("i", { html: t }))) : null);
   const kids = [];
-  if (show) { const n = leftWork(S, show); kids.push(card("show", "今日特展", show.title, n ? `${n} 幅還沒看` : "看完了", () => go("gallery", { tab: "show" }, { action: false }))); }
+  if (show) {
+    const n = leftWork(S, show), all = show.works.length;
+    kids.push(h("button", { type: "button", class: "gb-show" + (cur === "show" ? " on" : ""), "aria-pressed": String(cur === "show"), onClick: to("show") },
+      h("small", null, "今日特展"), h("b", null, show.title), h("span", null, n ? `${n} 幅還沒看` : `${all} 幅都看完了`),
+      h("i", { class: "gb-min", "aria-hidden": "true" }, show.works.slice(0, 4).map(w => S.works[w.id] ? h("i", { html: ART_HOOKS.art(w.id) || "" }) : h("i", { class: "cov" })))));
+  }
   if (W) kids.push(h("div", { class: "gb-week" }, h("small", null, "這週的展"), h("div", { class: "gb-days" }, DAY.map((d, i) => {
     const n = i + 1, s = n <= W.dayNo ? works(W, n) : null, now = n === W.dayNo, left = s ? leftWork(S, s) : 0, on = now ? cur === "show" : cur === "day" + n;
-    return h("button", { type: "button", class: "gb-d" + (now ? " now" : "") + (on ? " on" : "") + (s && !left ? " done" : ""), disabled: s ? null : true, "aria-label": `週${d}：${s ? s.title : "還沒公布"}`, title: s ? s.title : "", onClick: () => go("gallery", now ? { tab: "show" } : { tab: "day", day: n }, { action: false }) },
-      h("i", null, now ? "今天" : d), h("b", null, s ? s.title : "—"), h("span", null, !s ? "" : left ? `${left} 幅` : "✓"));
+    return h("button", { type: "button", class: "gb-d" + (now ? " now" : "") + (on ? " on" : "") + (s && !left ? " done" : ""), disabled: s ? null : true, "aria-label": `週${d}：${s ? s.title + (left ? `，${left} 幅還沒看` : "，看完了") : "還沒公布"}`, title: s ? s.title : "還沒公布", onClick: now ? to("show") : to("day", n) },
+      h("i", null, now ? "今天" : d), s ? h("b", null, s.title) : null, s ? h("span", null, left ? `剩 ${left}` : "✓") : null);
   }))));
   const list = EXHIBITS.map(e => exhibitById(e.id)), open = list.filter(ex => exhibitOpen(P, ex)), more = isFree(P) ? 0 : open.reduce((a, ex) => a + (P.seen[ex.id] ? galleryInsp(ex).review * reviewsLeft(P, ex) : galleryInsp(ex).first), 0);
   const hol = ADDONS.galleryHoliday ? ADDONS.galleryHoliday() : null;
-  const rest = [hol ? card("hol", "節日特展", hol.name, "只有今天", () => go("gallery", { tab: "hol" }, { action: false })) : null,
-    card("main", "常設展", `${list.length} 件館藏`, more ? `今天還能拿 ${more} 靈感` : "今天的靈感拿完了", () => go("gallery", { tab: "main" }, { action: false }), open.slice(0, 4).map(ex => ART.exhibit(ex.art))),
-    collectOn() ? live(() => { const A = artBrief(); return card("collect", "我的收藏", A.mine, A.mineSub, () => go("gallery", { tab: "collect" }, { action: false }), pics(A.mineIds)); }) : null,
-    auctionOn() ? live(() => { const A = artBrief(); return card("auction", "拍賣", A.auc, A.aucSub, () => go("gallery", { tab: "auction" }, { action: false }), pics(A.aucIds)); }) : null,
-    auctionOn() ? h("button", { type: "button", class: "gb-c gb-bank", onClick: () => go("bank", {}, { action: false }) }, h("small", null, "買畫的錢"), h("b", null, "去銀行 →")) : null];
+  const rest = [hol ? card("hol", "節日特展", hol.name, "只有今天", "/lobby/nav-today.webp") : null,
+    card("main", "常設展", `${list.length} 件`, isFree(P) ? "" : more ? `還有 ${more} 靈感` : "靈感拿完了", "/lobby/room-gallery.webp", open.slice(0, 4).map(ex => ART.exhibit(ex.art))),
+    collectOn() ? live(() => { const A = artBrief(); return card("collect", "我的收藏", A.mine, A.mineNow, "/lobby/nav-gallery.webp", pics(A.mineIds)); }) : null,
+    auctionOn() ? live(() => { const A = artBrief(); return card("auction", "拍賣", A.auc, A.aucLeft, "/ui_skin/ui2-rosette.webp", pics(A.aucIds)); }) : null,
+    auctionOn() ? h("button", { type: "button", class: "gb-bank", onClick: () => go("bank", {}, { action: false }) }, h("img", { src: "/lobby/nav-bank.webp", alt: "" }), h("b", null, "去銀行"), h("small", null, "買畫的錢"), h("span", { "aria-hidden": "true" }, "→")) : null];
   return h("nav", { class: "gb", "aria-label": "展覽看板" }, ...kids, h("div", { class: "gb-more" }, rest));
 }
 

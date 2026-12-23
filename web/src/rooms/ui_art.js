@@ -108,7 +108,7 @@ export function artPriceTag(id) {
 // 看板上的兩張小卡：收藏幾幅、拍賣幾場（還沒問到就只寫名字）
 export function artBrief() {
   const m = data && data.mine, o = auc && auc.open, next = o && o.length ? Math.min(...o.map(l => l.closeAt)) : 0;
-  return { mine: m ? `${m.length}／${data.holdMax} 幅` : "我買的畫", mineSub: m && m.length ? `現價共 ${casNum(m.reduce((a, x) => a + (x.price || 0), 0))}` : "還沒買過", auc: o ? `${o.length} 幅在拍` : "稀有的畫", aucSub: next ? leftText(next) + "收標" : "三天壹場", mineIds: (m || []).map(x => x.id), aucIds: (o || []).map(l => l.work) };
+  return { mine: m ? `${m.length}／${data.holdMax} 幅` : "我買的畫", mineSub: m && m.length ? `現價共 ${casNum(m.reduce((a, x) => a + (x.price || 0), 0))}` : "還沒買過", auc: o ? `${o.length} 幅在拍` : "稀有的畫", aucSub: next ? leftText(next) + "收標" : "三天壹場", mineNow: m && m.length ? "值 " + casNum(m.reduce((a, x) => a + (x.price || 0), 0)) : "", aucLeft: next ? leftText(next) : "三天壹場", mineIds: (m || []).map(x => x.id), aucIds: (o || []).map(l => l.work) };
 }
 // 「我的收藏」那面牆要的東西（gallery_ui.js 畫）
 export const galleryBank = () => ADDONS.casinoBankBox ? ADDONS.casinoBankBox() : null; // 簡易銀行：出價前不用離開就能看錢、借、存、提
