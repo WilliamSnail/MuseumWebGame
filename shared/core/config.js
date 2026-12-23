@@ -202,6 +202,7 @@ export const NUM = {
     party: { hp: 0.05, npcHp: -0.1, rounds: 1, flank: 1, endMs: 40000, sayMs: 900, npcLeave: 25, offMs: 10000, goneMs: 60000, sayLow: 40, askPush: 9, askHelp: 40 },
     fx: { heavy: 1, warm: 1, thumb: 1, steady: 1, sit: 1, sway: 1, climb: 2, sturdy: 1, perfect: 1, thumbGuard: 1, climbPush: 2, rallyRounds: 2, knock: 1 },
     // 道具（決定 0208）：carry 壹趟帶幾樣、keep 每種最多存幾個；cocoa 回幾點、crib 成功率多多少、range 丟多遠、sewing 站起來有幾點體力
+    hatbox: 3, // 樓梯口的帽盒壹天放幾頂（shared/cellar/hatbox.js）
     item: { carry: 3, keep: 3, cocoa: 2, crib: 30, range: 3, sewing: 2 } },
   // 新的地下走完壹場的靈感（shared/cellar/pay.js；第壹次走過壹層的獎勵另外照 CELLAR_REWARDS）：first 第壹次過這壹場；way 同壹隻第壹次用這種過法；today 今天的場景（壹天壹次）；again 走過的再過，壹天最多 againDay 次；
   //   mate 每多壹個真人多幾點（最多算 mateMax 個、壹天壹次；旅客不算）
