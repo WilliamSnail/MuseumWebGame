@@ -101,6 +101,7 @@
 | **銀行資料一直在更新時還好不好用**：按著的時候剛好更新、連續更新 40 次看計時器、捲動、鍵盤焦點。改了 `quiet_patch.js`、`quiet_render.js`、銀行的外框，上線前跑（約一分鐘） | `npm run bank:live`（`tools/check/bank_live.cjs`） |
 | **點擊、版面、銀行的檢查，搬到 GitHub 上很多台同時跑**：不佔這台電腦、不用排隊。先 commit。要登入的用 `cloud -- mid`。同一個分支、同一種檢查一次只能跑一個，後送的會把前一個取消（報告寫「只回來 0 份」就是這樣），所以要看的畫面一次寫完 | `npm run cloud -- reach`、`cloud -- ui`、`cloud -- bank`，只看幾個畫面加 `--screens crate,lobby`（`tools/check/cloud_check.cjs`） |
 | 請 GitHub 照整張照片（這台電腦開不了瀏覽器的時候）：指名畫面，15 種大小各一張，跑完抓回來 | `npm run cloud -- reach --screens casino --photos 資料夾` |
+| **換日、換週、跨年、節日那天會不會壞**：把 GitHub 那台機器的時間整個撥到那天，登入、開著頁面等 05:00 換日、十二個房間走一遍；錯誤、伺服器失敗、畫面上的 undefined 都會列出來，每一格存照片和文字。要走哪幾天改檔案裡的 `TIMES`。只動一個行程的時間用 `qa_clock.cjs`；只跑測試用 `npm test -- --date` | `npm run cloud -- mid --screens 撥時鐘年底,撥時鐘年初 --photos 資料夾`（`tools/check/clock_walk.cjs`，約 15 分鐘，自己的電腦上會拒絕） |
 | 日誌有沒有交代：改了樣式寫點擊檢查的結果、加了新工具寫找過什麼、修了東西寫坑記在哪份筆記（CI 和 ship 會擋） | `node tools/check/log_proof.cjs --base origin/main` |
 | 換版本號（version.json） | `npm run version:bump` |
 | 在本機重產日誌索引（不進 git，不要手改） | `npm run log:index` |

@@ -69,10 +69,15 @@ T("用說話過的守門記進 P.caps.talk（下一份不只是帽）：每種�
   const talk = (o, p) => { const P = P0(p); go(P, F[1], o); go(P, F[1], o, "base", "2027-01-05"); return (P.caps || {}).talk || []; };
   assert.strictEqual(talk({ how: "talk" }).length, 1); assert.deepStrictEqual([...talk({ how: "push" })], []); assert.deepStrictEqual([...talk({ how: "talk" }, { free: true })], []);
 });
-T("深刻反省帽：只有真的沒過才記（P.caps.lost）；過了、自己先上去、走到試煉房間（room）、自由模式都不記", () => {
-  const lost = (o, p) => { const P = P0(p); go(P, F[1], o); return (P.caps || {}).lost || null; }, no = { settled: false };
-  assert.strictEqual(lost({ over: "fail", ...no }), D); for (const over of ["win", "left", "gone", "room"]) assert.strictEqual(lost({ over, ...no }), null, over); assert.strictEqual(lost({ over: "fail", ...no }, { free: true }), null);
-  const P = P0(); go(P, F[1], { over: "fail", ...no }); go(P, F[1], { over: "fail", ...no }, "base", "2027-01-05"); assert.strictEqual(P.caps.lost, D); // 記第一次那天
+T("深刻反省帽：只有真的沒過才記（P.caps.loss）；過了、自己先上去、走到試煉房間（room）、自由模式都不記", () => {
+  const lost = (o, p) => { const P = P0(p); go(P, F[1], o); return (P.caps || {}).loss || null; }, no = { settled: false };
+  assert.strictEqual(lost({ over: "fail", ...no }), 1); for (const over of ["win", "left", "gone", "room"]) assert.strictEqual(lost({ over, ...no }), null, over); assert.strictEqual(lost({ over: "fail", ...no }, { free: true }), null);
+  const P = P0(); go(P, F[1], { over: "fail", ...no }); go(P, F[1], { over: "fail", ...no }, "base", "2027-01-05"); assert.strictEqual(P.caps.loss, 1); // 兩次還是一份
+});
+T("怪的、壞的箱子送鴨舌帽的材料（P.caps.odd、bad）：沒過也算、走完又逛才翻到的也算；好的箱子、自由模式不記", () => {
+  const box = (o, p) => { const P = P0(p); go(P, F[1], o); return [P.caps.odd, P.caps.bad]; };
+  assert.deepStrictEqual(box({ chest: "odd" }), [1, 0]); assert.deepStrictEqual(box({ chest: "bad", over: "left", settled: false }), [0, 1]); assert.deepStrictEqual(box({ chest: "good" }), [0, 0]); assert.deepStrictEqual(box({}), [0, 0]); assert.deepStrictEqual(box({ chest: "odd" }, { free: true }), [0, 0]);
+  const P = P0(), r = { san0: 60, san: 60 }, g = go(P, F[1], r); assert.strictEqual(P.caps.odd, 0); G.crateMore(P, g, Object.assign({}, r, { chest: "odd" }), { day: D }); assert.strictEqual(P.caps.odd, 1);
 });
 T("一起下去：從那一場拿出每個人自己的那份；先上去的不算過；旅客不算人數", () => {
   const crew = o => [G.crewUnit({ key: o + "-a", pick: G.fromKey(Object.keys(P0().pepes)[0] || "普通|開心|紅|沒有|站著|沒有|沒有") })], run = G.bpOpen(F[1], { id: "r1", members: ["甲", "乙"].map(n => ({ id: n, name: n, san: 50, skills: {}, bag: ["cocoa"], crew: crew(n) })), npcs: [], seed: 5 }), s = run.s;

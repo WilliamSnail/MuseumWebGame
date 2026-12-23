@@ -63,6 +63,8 @@ const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞�
   帽子乙: ["", "caps2", "--hats", "大肥魚帽,關不掉帽/買越多省越多帽,明年壹定帽", "--limit", "800"],
   帽子丙: ["", "caps3", "--hats", "神山帽,深刻反省帽/關不掉帽,不只是帽", "--limit", "800"],
 };
+// 自己一支、不是走棋盤也不是量畫面的：{ 名字: [哪支, 照片資料夾] }。要單獨一台（撥時鐘會改整台機器的時間）
+const ALONE = { 撥時鐘年底: ["clock_walk.cjs", "clock1", "--times", "0,1"], 撥時鐘年初: ["clock_walk.cjs", "clock2", "--times", "2,3"] }; // 分兩台：一台走完四個時間要 12 分半
 const MID = [
   ["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣"], ["走棋盤"],
   ["換道具", "換帽子"],
@@ -71,7 +73,7 @@ const MID = [
   ["斷線半分鐘", "離開太久", "換日才出發"],
   ["隊長補拿", "隊友補拿", "自由模式接邀請"],
   ["一起打完"],
-], ASKED = [["帽子甲"], ["帽子乙"], ["帽子丙"], ["改大小館內"], ["改大小賭場"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
+], ASKED = [["帽子甲"], ["帽子乙"], ["帽子丙"], ["改大小館內"], ["改大小賭場"], ["撥時鐘年底"], ["撥時鐘年初"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
 function midPlan(want) {
   const all = want ? MID.concat(ASKED) : MID, l = all.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
   const unknown = (want || []).filter(x => !all.flat().includes(x));
@@ -80,7 +82,7 @@ function midPlan(want) {
 }
 function runMid(job) {
   const { spawnSync } = require("../dev/child.cjs"), t0 = Date.now(), sec = () => Math.round((Date.now() - t0) / 1000), out = [];
-  const node = (args, env) => { const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: 14 * 60000, env: Object.assign({}, process.env, env) }), text = (r.stdout || "") + (r.stderr || ""); console.log(text); out.push(text); return r.status; };
+  const node = (args, env, min = 14) => { const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: min * 60000, env: Object.assign({}, process.env, env) }), text = (r.stdout || "") + (r.stderr || ""); console.log(text); out.push(text); return r.status; };
   fs.mkdirSync(OUT, { recursive: true });
   // 開模擬器那支會留著背景程式：輸出直接接出去，不用管線（不然它們拿著管線，這裡會一直等）
   let status = spawnSync(process.execPath, ["tools/dev/emu/local_game.cjs", "--set", SET, "--port", PORT], { cwd: ROOT, stdio: "inherit", timeout: 8 * 60000 }).status;
@@ -88,8 +90,9 @@ function runMid(job) {
   if (status !== 0) out.push("✗ 模擬器開不起來");
   else status = node(["tools/dev/qa/qa_user.cjs", "--set", SET, "--nick", "甲,乙", "--pepes", "8", "--chips", "50000000", "--born", "2026-01-01", "--extras"]);
   if (status === 0) {
-    const mine = job.mid.filter(g => g !== "走棋盤" && !WALKS[g]);
+    const mine = job.mid.filter(g => g !== "走棋盤" && !WALKS[g] && !ALONE[g]);
     if (mine.length) status = node(["tools/check/ui_reach_mid.cjs", "--set", SET, "--port", PORT, "--only", mine.join(","), "--out", path.join(OUT, "mid")]);
+    for (const g of job.mid.filter(x => ALONE[x])) { const [file, dir, ...more] = ALONE[g]; status = node(["tools/check/" + file, ...more, "--set", SET, "--port", PORT, "--out", path.join(OUT, dir)], {}, 21); }
     if (job.mid.includes("走棋盤")) status = node(["tools/check/crate_party.cjs", "--set", SET, "--port", PORT, "--users", "甲", "--fake-npc", "2", "--case", "reach", "--limit", "700", "--out", path.join(OUT, "party")], { REACH_OUT: path.join(OUT, "party_reach") }) || status;
     for (const g of job.mid.filter(x => WALKS[x])) { const [name, dir, ...more] = WALKS[g]; status = node(["tools/check/crate_party.cjs", ...more /* 放前面：同一個選項以先寫的為準 */, "--set", SET, "--port", PORT, "--users", "甲,乙", "--case", name, "--sizes", "360x640,1366x650", "--out", path.join(OUT, dir)]) || status; }
   }
@@ -122,7 +125,7 @@ function sum(kind, dir, want) {
   const rows = kind === "reach" ? files.filter(f => f.endsWith(".json")).flatMap(f => JSON.parse(fs.readFileSync(f, "utf8"))) : [];
   const broken = rows.length ? rows.filter(r => r.error || r.hscroll > 1).concat(require("./ui_reach.cjs").judgeRows(rows).fresh) : []; // 舊問題（ui_reach_known.json）不算
   for (const t of kind === "reach" ? bad : txt) { const L = t.split("\n"); out.push(L[0], ...L.slice(1).filter(l => /^(✗|⚠|跳過|  +\S|\d+ |全部|都過|沒有發現|Error)/.test(l))); }
-  const noRows = txt.length > 0 && txt.every(t => t.split("｜")[0].replace(/^# /, "").split("、").every(g => WALKS[g])); if (noRows) txt.forEach(t => out.push(...t.split("\n").filter(l => /秒/.test(l) && l.startsWith("✓")))); // 走流程的不量按鈕
+  const noRows = txt.length > 0 && txt.every(t => t.split("｜")[0].replace(/^# /, "").split("、").every(g => WALKS[g] || ALONE[g])); if (noRows) txt.forEach(t => out.push(...t.split("\n").filter(l => /秒/.test(l) && l.startsWith("✓")))); // 走流程的不量按鈕
   if (kind === "reach" && !rows.length && !noRows) out.push("✗ 一次都沒有量到");
   const less = want - txt.length + txt.filter(t => t.includes("分鐘還沒量完")).length;
   return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows };
