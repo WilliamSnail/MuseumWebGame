@@ -49,14 +49,16 @@ const PROBE = `(() => {
     e.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
     for (const [p, t, l] of keep) { const s = cs(p); if (p !== page && s.overflowY !== "auto" && s.overflowY !== "scroll") p.scrollTop = t; if (p !== page && s.overflowX !== "auto" && s.overflowX !== "scroll") p.scrollLeft = l; }
     const r = e.getBoundingClientRect(); out.n++;
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    /* 扇形、斜的圖形（輪盤的格子）：外框的中心常常在隔壁格，改取圖形裡面離邊最遠的那點 */
+    const inside = () => { if (!e.isPointInFill || !e.getScreenCTM) return null; const m = e.getScreenCTM(); if (!m) return null; const inv = m.inverse(), N = 14, on = (i, j) => i >= 0 && j >= 0 && i < N && j < N && e.isPointInFill(new DOMPoint(r.left + r.width * (i + .5) / N, r.top + r.height * (j + .5) / N).matrixTransform(inv)); let best = null, far = 0; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { let d = 0; while (d < N && on(i, j) && [[-1, 0], [1, 0], [0, -1], [0, 1]].every(([x, y]) => on(i + x * d, j + y * d))) d++; if (d > far) { far = d; best = [r.left + r.width * (i + .5) / N, r.top + r.height * (j + .5) / N]; } } return best; };
+    const odd = inside(), [cx, cy] = odd || [r.left + r.width / 2, r.top + r.height / 2];
     if (Math.min(r.width, r.height) < 24 && !(e.tagName === "A" && cs(e).display === "inline") && e.tagName !== "INPUT") out.tiny.push(name(e) + " " + Math.round(r.width) + "×" + Math.round(r.height));
     const at = (x, y) => { if (x < 0 || y < 0 || x >= vw || y >= vh) return null; return document.elementFromPoint(x, y); };
     const mine = h => !!h && (h === e || e.contains(h) || (h.closest && h.closest("label") && h.closest("label").contains(e)) || (e.id && h.closest && h.closest("label[for='" + CSS.escape(e.id) + "']")));
     const mid = at(cx, cy);
     if (!mid) { out.lost.push(name(e)); continue; }
     if (!mine(mid)) { out.hit.push(name(e) + " ← " + name(mid)); continue; }
-    const pts = [[.2, .5], [.8, .5], [.5, .2], [.5, .8]].map(([a, b]) => at(r.left + r.width * a, r.top + r.height * b)), bad = pts.filter(h => !mine(h));
+    const pts = odd ? [mid] : [[.2, .5], [.8, .5], [.5, .2], [.5, .8]].map(([a, b]) => at(r.left + r.width * a, r.top + r.height * b)), bad = pts.filter(h => !mine(h));
     if (bad.length >= 2) out.part.push(name(e) + " ← " + name(bad[0]));
   }
   page.scrollTop = y0;
