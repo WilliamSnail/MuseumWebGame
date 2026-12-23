@@ -2,12 +2,9 @@
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { homeDemo } from "../rooms/bank/bank_home_demo.js";
 import { STORY_CHAPTERS } from "../../../shared/core/content.js";
-import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, ensureDay, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, partOf, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
-import { coopRoom } from "../../../shared/coop/base.js";
-import { viewFor } from "../../../shared/coop/core.js";
-import { coopAct, coopBegin } from "../../../shared/coop/flow.js";
+import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, partOf, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
 import { assignJob } from "../../../shared/core/legacy.js";
-import { hallSize, startCellar } from "../../../shared/core/systems.js";
+import { hallSize } from "../../../shared/core/systems.js";
 import { storyState } from "../../../shared/story/state.js";
 import { PASS_BLANK_AFTER } from "../../../shared/social/pass.js";
 import { P, PANELS, SAVE, applyBodyState, collectionItems, go, setP, setSave, useProfile } from "./ui_core.js"; import { $, UI, h, note } from "./ui_dom.js";
@@ -16,8 +13,6 @@ import { pickJob } from "../rooms/ui_rooms_play.js";
 import { overlay } from "../panels/ui_board.js";
 import "./lyrics_tap.js"; // 歌詞對時工具（?lyrics-tap 加 #lobby，只在開發載入）
 import { TASK_ICON, ptsPanel, taskCard } from "../panels/ui_tasks.js";
-import { coopRouteOptions } from "../../../shared/coop/route.js";
-import { cmapNode } from "../../../shared/cellar/map.js";
 
 // 假伺服器的網址可以用中文頁籤名：#casino:餐車、#bank:財報
 const CAS_ALIAS = { 牌桌: "table", 餐車: "diner", 大禮包: "gift", 我的: "mine" };
@@ -91,7 +86,6 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     if (screen === "lobbypaper") { UI.paperPreview = arg === "fall" ? "fall" : true; UI.paperOpen = arg === "on"; go("lobby", {}, { action: false }); return; }
     // #crate（地下重造的木箱）、:board 直接進 B1 那壹場、:pick 選隊員
     if (screen === "crate") { UI.crateShow = arg || ""; go("crate", {}, { action: false }); return; }
-    if (screen === "cellarrun") { const keys = collectionItems("pepe").slice(0, 3).map(i => i.key); startCellar(P, 1, keys); go("cellar", {}, { action: false }); return; }
     if (screen === "fusion2") { const it = collectionItems("pepe"); UI.fusion = [{ key: it[0].key }, { key: it[1].key }]; go("fusion", {}, { action: false }); return; }
     if (screen === "jobpick") { P.job = null; P.perk = null; P.flaw = null; go("lobby", {}, { action: false }); setTimeout(() => pickJob(), 200); return; }
     applyBodyState();
