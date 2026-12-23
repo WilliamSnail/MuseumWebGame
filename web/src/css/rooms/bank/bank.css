@@ -248,10 +248,10 @@ body[data-screen="bank"] #room { background: none; }
 .bank-cols.stocks .bank-stack .bank-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .bank-cols.stocks .bank-stack .bank-acts .bank-btn { min-width: 0; padding: 0 4px; white-space: nowrap; }
 .bank-cols.stocks .bank-stack .bank-acts .bank-btn.gold { grid-column: span 1; }
-/* 名字那壹格：標籤（新、未開、我管、排隊中、RR4）跟名字擠不下，就換到第二行，不要被「…」吃掉，名字也不用縮到認不出來。有股票代號的固定兩行：上面名字，下面標籤和代號（不夠寬縮代號後面的公司名） */
+/* 名字那壹格：標籤（新、未開、我管、排隊中、RR4）跟名字擠不下，就換到第二行，不要被「…」吃掉，名字也不用縮到認不出來。有股票代號的固定兩行：上面名字，下面標籤和代號；代號加公司名放不下，就自己再換一行 */
 .bank-row.stock > span:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 5px; min-width: 0; padding-block: 3px; white-space: nowrap; }
 .bank-row.stock > span:first-child > :is(b, small) { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; } .bank-row.stock > span:first-child > i { flex: none; margin-left: 0; }
-.bank-row.stock > span:first-child:has(> small.real) > b { flex: 0 0 100%; } .bank-row.stock > span:first-child > small.real { flex: 1 1 4.6em; margin-left: 0; }
+.bank-row.stock > span:first-child:has(> small.real) > b { flex: 0 0 100%; } .bank-row.stock > span:first-child > small.real { flex: 1 1 auto; margin-left: 0; }
 @media (min-width: 761px) and (max-width: 1100px) { .bank-row.stock .bank-usd-sm { white-space: normal; } } /* 清單窄的時候，「約 N 籌碼」換行，位置留給名字 */
 /* 股票頁籤：行情表和今日行情重複，電腦只留表；手機直拿把選中的那支放最上面（買賣在第壹屏），今日行情留著拿來換股 */
 .bank-ticker.dup { display: none; }
