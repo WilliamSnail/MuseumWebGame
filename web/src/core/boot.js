@@ -129,7 +129,7 @@ export function museumDoor(enter) {
       h("div", { class: "md-name" }, GEN_TEXT.museum),
       h("div", { class: "md-orn", "aria-hidden": "true" }),
       h("div", { class: "md-push" }, muted ? "館門開了" : "點壹下　推開館門"),
-      h("div", { class: "md-sub" }, muted ? "現在是靜音（右上角的喇叭可以打開）" : "♪ 開場有音樂，建議打開喇叭或戴耳機")));
+      h("div", { class: "md-sub" }, muted ? "現在是靜音（進館後從「選單」可以打開）" : "♪ 開場有音樂，建議打開喇叭或戴耳機")));
   const open = () => {
     if (opened) return;
     opened = true;
