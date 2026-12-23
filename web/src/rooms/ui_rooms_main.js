@@ -501,4 +501,4 @@ Object.assign(BOOK_ACTIONS, {
   codex: () => { snd("eerie", 0); go("codex", { tab: "pepe", beyond: true }); },
   cellar: () => go("cellar"),
 });
-PANELS.afterEnter = afterEnter; // ui_rooms_collect 用 PANELS.afterEnter()，不 import 這支（11-20 架構整理）
+PANELS.dailyRecovery = dailyRecovery; PANELS.afterEnter = afterEnter; // ui_rooms_collect 用 PANELS.afterEnter()，不 import 這支（11-20 架構整理）

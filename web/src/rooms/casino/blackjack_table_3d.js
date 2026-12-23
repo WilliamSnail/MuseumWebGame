@@ -59,9 +59,9 @@ export async function* tableWarm() {
   }
 }
 function open() {
-  const st = glTable(), { scene, cam, lamp } = rig(), me = { st, canvas: st.canvas, scene, cam, lamp, W: 0, H: 0, D: 1, key: "", root: null, cards: new Map(), names: null, pile: [], landing: 0, busy: new Set(), look: [0, 0], aim: [0, 0], gliding: false, chip: chipSet(), heaps: new Map(), slides: new Map(), spots: new Map(), held: new Map(), heldBets: new Map(), snap: null };
+  const st = glTable(), { scene, cam, lamp } = rig(), me = { st, canvas: st.canvas, scene, cam, lamp, W: 0, H: 0, D: 1, key: "", root: null, cards: new Map(), names: null, pile: [], landing: 0, busy: new Set(), chip: chipSet(), heaps: new Map(), slides: new Map(), spots: new Map(), held: new Map(), heldBets: new Map(), snap: null };
   for (const k of ["fixed", "props", "deck", "chips"]) scene.add(me[k] = new Group()); // fixed：桌子本身；props：圈、籌碼堆、發牌盒（每次重畫重放）；deck：牌；chips：在飛的籌碼
-  me.view = { draw(ren) { const [ax, ay] = me.look, t = TILT + ay, d = me.D; cam.position.set(Math.sin(ax) * d * Math.cos(t), -Math.sin(t) * d, Math.cos(t) * Math.cos(ax) * d); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); ren.render(scene, cam); } };
+  me.view = { draw(ren) { cam.position.set(0, -SIN * me.D, COS * me.D); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); ren.render(scene, cam); } };
   me.watch = new ResizeObserver(() => { if (T === me && me.root && me.root.isConnected && (me.root.clientWidth !== me.W || me.root.clientHeight !== me.H)) { settle(); if (lay() !== false) paint(); } });
   me.pileWatch = new MutationObserver(list => { if (T !== me || !me.root.isConnected) return; list.forEach(x => { if (x.type === "attributes") (x.attributeName === "data-at" ? pullTo : showHeap)(x.target, true); }); if (list.some(x => x.type !== "attributes")) putPile(); st.kick(); });
   return me;
@@ -286,15 +286,10 @@ export function tableWin(from, to, big) {
   }, () => { sets.forEach(m => { g.remove(m); m.dispose(); }); freeAll(g); });
 }
 
-// ---------- 滑鼠：鏡頭跟著偏壹點點、手邊的籌碼和按鍵抬起來、按下去會沉 ----------
-function glide() {
-  if (T.gliding) return; T.gliding = true; const me = T; me.st.run(0.5, () => { if (T !== me) return; me.look = me.look.map((v, i) => v + (me.aim[i] - v) * 0.16); }, linear).then(() => { me.gliding = false; if (T === me && me.look.some((v, i) => Math.abs(v - me.aim[i]) > 0.0015)) glide(); });
-}
+// ---------- 滑鼠：手邊的籌碼和按鍵抬起來、按下去會沉。桌子不動（翊文 12-24：「滑鼠移動時桌子不需要跟著晃」） ----------
 function lift(el, up) { const s = T && (T.tray || []).find(x => x.el === el); if (!s || el.disabled) return; const a = s.cap.position.z, b = s.z + (up === "press" ? -(s.sink || s.r * 0.1) : up ? s.r * 0.3 : 0); T.st.run(0.12, e => { s.cap.position.z = a + (b - a) * e; }); }
 function listen(root) {
-  root.addEventListener("pointermove", e => { if (!T || e.pointerType !== "mouse") return; const r = root.getBoundingClientRect(); T.aim = [((e.clientX - r.left) / r.width - 0.5) * 0.07, ((e.clientY - r.top) / r.height - 0.5) * 0.03]; glide(); });
   root.addEventListener("input", e => { if (T && T.slides.has(e.target)) { pullTo(e.target); T.st.kick(); } });
-  root.addEventListener("pointerleave", () => { if (T) { T.aim = [0, 0]; glide(); } });
 }
 const heard = new WeakSet(); // 按鍵會換新的、也會留著：每顆只接壹次
 const hear = () => T.tray.forEach(({ el }) => { if (heard.has(el)) return; heard.add(el); [["pointerenter", true], ["pointerleave", false], ["pointerdown", "press"], ["pointerup", false]].forEach(([on, up]) => el.addEventListener(on, () => lift(el, up))); });
