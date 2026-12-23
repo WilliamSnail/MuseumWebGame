@@ -10,7 +10,7 @@ const T = (name, fn) => tests.push([name, fn]);
 const MIN = 60000;
 const one = (id, at, lines = ["字"]) => ({ id, at, lines });
 const parse = list => parseSchedule({ "公告": list });
-const ms = at => parseAt(at);
+const ms = at => parseAt(at), one2 = (id, at) => ({ id, at, atMs: parseAt(at) });
 
 T("台灣時間換成 UTC 的 cron，跨日、跨年都對", () => {
   assert.strictEqual(cronOf(ms("2026-11-10 12:00")), "0 4 10 11 *");
@@ -22,6 +22,13 @@ T("不是真的日期、格式不對都擋", () => {
     assert.strictEqual(parseAt(bad), null, String(bad));
   }
   assert.ok(parseAt("2028-02-29 00:00"), "閏年的 2/29 是真的");
+});
+T("清晨部署完，等得到今天的館訊；發過了、已經到時間、還要太久的不等（12-24）", () => {
+  const A = require("../../tools/content/discord/announce.cjs"), G = shared(), d = A.dayEntry("2026-W52", 4, "2026-12-24", G.addDays), w = (now, posted = []) => A.nextWait([d, one2("late", "2026-12-24 20:00")], posted, ms(now));
+  assert.strictEqual(w("2026-12-24 03:57").id, "day-2026-W52-d4"); assert.strictEqual(w("2026-12-24 03:57", ["day-2026-W52-d4"]), null, "發過的不等");
+  assert.strictEqual(w("2026-12-24 08:30"), null, "到時間了直接發，不是用等的"); assert.strictEqual(w("2026-12-24 02:30"), null, "GitHub 一個工作最多 6 小時：太早的不等");
+  const y = f => fs.readFileSync(path.join(__dirname, "../../.github/workflows", f), "utf8"), t = +/timeout-minutes: (\d+)/.exec(y("discord-wait.yml"))[1];
+  assert.ok(t > A.WAIT_MAX_MIN && t < 360, "工作的時間上限要比最多等多久長，又不能超過 6 小時"); assert.ok(/announce\.cjs --next; then\s+gh workflow run discord-wait\.yml/.test(y("deploy.yml")), "部署完要叫它"); assert.ok(!/secrets\./.test(y("discord-wait.yml")), "等的那支不用金鑰");
 });
 T("排程檔寫錯，一讀就丟錯（不要等到時間才發現）", () => {
   assert.throws(() => parseSchedule({}), /陣列/);

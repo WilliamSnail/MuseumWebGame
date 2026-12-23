@@ -168,7 +168,7 @@ const readWho = (f = KNOWN) => { try { return JSON.parse(fs.readFileSync(f, "utf
 const whoFix = (key, who = readWho()) => who[Object.keys(who).filter(k => key.startsWith(k)).sort((a, b) => b.length - a.length)[0]] || "";
 // 回 { fresh 新的, old 舊的, gone 這次量不到、可以從清單刪的 }。數字換成 N：畫面上的數字會變
 function judgeRows(rows, known = readKnown()) {
-  const all = new Map(), n = s => String(s).split(/ ← | 只露出 /)[0].replace(/\d[\d,.]*/g, "N"); // 只認「哪個東西」：被誰蓋住、露出幾成會隨資料變
+  const all = new Map(), n = s => String(s).split(/ ← | 只露出 /)[0].replace(/\d[\d,.]*/g, "N").replace(/(button\.og-bk[\w.-]*)「[^」]*」/, "$1「書名」"); // 只認「哪個東西」：被誰蓋住、露出幾成會隨資料變；書名每週都換（12-24），書架上的書算同一件
   for (const r of rows) for (const [k, t] of Object.entries(STOP)) for (const x of r[k] || []) { if (k === "faint" && x.con >= FAINT) continue; const key = `${r.id}｜${t}｜${n(k === "faint" ? x.el : x)}`; if (!all.has(key)) all.set(key, Object.assign(new Set(), { eg: String(k === "faint" ? `${x.el} 對比 ${x.con}` : x) })); all.get(key).add(r.size); }
   const ran = new Set(rows.filter(r => !r.error).map(r => r.id)), whole = new Set([...ran].filter(id => Object.keys(SIZES).every(z => rows.some(r => r.id === id && r.size === z && !r.error))));
   const list = [...all].map(([key, z]) => ({ key, eg: z.eg, sizes: [...z] }));
@@ -181,7 +181,7 @@ function group(rows, k) { const m = new Map(); for (const r of rows) for (const 
 function print(rows) {
   const N = { boom: "程式出錯", hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", thin: "字擠成一直排", tiny: "太小", nest: "兩層捲" };
   console.log(`\n量了 ${rows.length} 次、${rows.reduce((n, r) => n + (r.n || 0), 0)} 個能按的東西`);
-  const wide = new Map(); for (const r of rows) if (r.w && SIZES[r.size]) { if (!wide.has(r.size)) wide.set(r.size, new Set()); wide.get(r.size).add(r.w); } console.log("排版寬：" + [...wide].map(([z, w]) => `${z} ${[...w].join("、")}`).join("｜") + "（平板直拿 t820 要是 600，照手機的排法）");
+  const wide = new Map(); for (const r of rows) if (r.w && r.size) { if (!wide.has(r.size)) wide.set(r.size, new Set()); wide.get(r.size).add(r.w); } console.log("排版寬：" + [...wide].map(([z, w]) => `${z} ${[...w].join("、")}`).join("｜") + "（平板直拿 t820 要是 600，照手機的排法）");
   for (const k of Object.keys(N)) { const g = group(rows, k); console.log(`\n${N[k]}：${g.length} 件`); for (const [t, z] of g) console.log(`   ${t}（${z.join("、")}）`); }
   // 字太淡：同一件字只印一行，取最淡的那次。不到 3 的一件一件印，3 到標準之間的只說幾件
   const dim = new Map(); for (const r of rows) for (const f of r.faint || []) { const key = r.id + "｜" + f.el, o = dim.get(key) || { con: 99, z: [] }; o.con = Math.min(o.con, f.con); o.z.push(r.size); dim.set(key, o); }

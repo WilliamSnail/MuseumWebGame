@@ -33,7 +33,7 @@
 | `discord-test.yml` | 發一則測試訊息，確認 token、頻道、權限對不對 | 懷疑 bot 壞了的時候 |
 | `discord-log.yml` | 看 Yuga Bot 每個指令花多久（只印時間、狀態碼、耗時） | 查 bot 慢、沒回應 |
 | `firebase-task.yml` | 正式 Firebase 的固定動作（決定 0038、0158） | 只讀的 AI 自己跑；**會寫東西的只有翊文要求時** |
-| `discord-scheduled.yml`、`weekly-board.yml`、`deploy.yml` | 定時館訊、每週榜單、合併後部署（部署完只補發到期的館訊）。預約公告 12-06 起每 15 分鐘檢查一次（台灣每小時 05、20、35、50 分），改 `announce.json` 不用再跑 `announce:sync` | 自動跑，不用按 |
+| `discord-scheduled.yml`、`weekly-board.yml`、`deploy.yml` | 定時館訊、每週榜單、合併後部署（部署完補發到期的館訊；還沒到時間，由 `discord-wait.yml` 等到 08:30）。預約公告 12-06 起每 15 分鐘檢查一次（台灣每小時 05、20、35、50 分），改 `announce.json` 不用再跑 `announce:sync` | 自動跑，不用按 |
 
 ## 四、發 Discord 公告的規矩
 
@@ -50,7 +50,7 @@
 - **每週劇情的 Claude 排程**：每天 03:37（台灣，翊文 12-23 改）在雲端跑，週一排這週、週二到週日寫今天，開 PR、合併、部署。
   - 做法全部寫在 `content/schedule/README.md`（排程網址、環境、失敗了怎麼辦都在那裡）。
   - 限時活動、預約公告也是它寫進 `content/weeks/<週>/week.json` 的 `events`、`content/schedule/announce.json`；到時間由 `discord-scheduled.yml` 發到 Discord（預約公告在下一次 15 分鐘檢查發，時間排在 05、20、35、50 分最準）。
-- **部署完**：`deploy.yml` 只補發到時間還沒發的今日館訊、預約公告。館方公告不在這裡發（第四節）。
+- **部署完**：`deploy.yml` 補發到時間還沒發的今日館訊、預約公告；時間還沒到（清晨部署完），就叫 `discord-wait.yml` 等到 08:30 再發。GitHub 的定時只當備援，常晚兩個多小時。館方公告不在這裡發（第四節）。
 - 所以：**每週內容、每天的館訊、活動開跑的通知都是自動的**。手動的 `discord-announce.yml` 只用在翊文另外交代的公告（例如改版說明）。
 - 臨時加活動（例如 11-12 的「掉進地下的找零」）：寫進這週的 `week.json` 的 `events`，跑 `node tools/content/day/week_check.cjs content/weeks/<週>`，走 PR 上線；開跑時 Discord 會自己發。
 
@@ -66,6 +66,6 @@ GitHub 的設定不在 repo 裡，下一個人看不到，所以寫在這裡。1
 | rebase 合併（`allow_rebase_merge`） | 關 | 同上 |
 
 - main 的保護設定不動（AGENTS.md 第 6 節）。
-- `tools/check/actions_health.cjs`（每天 20:10 的「自動流程健康檢查」）會查：上面的設定被改掉、超過 7 天沒併也沒開 PR 的遠端分支。有就寫進 issue「自動流程失敗通報」。
+- `tools/check/actions_health.cjs`（每天 20:10 的「自動流程健康檢查」）會查：上面的設定被改掉、整套測試當成明天和七天後會不會變紅、超過 7 天沒併也沒開 PR 的遠端分支。有就寫進 issue「自動流程失敗通報」。
 - 本機分支由 `tools/dev/wt_clean.cjs` 收（`ship` 上線後在背景跑）：工作副本收掉時一起刪它的分支；已併進 main、或剛好是已合併 PR 的 head（squash 合併的）、沒有工作副本在用、6 小時內沒 commit 的分支也刪。`node tools/dev/wt_clean.cjs` 只列出來，`--do` 才刪。
 - 要改回來：repo 的 Settings → General → Pull Requests；或 `gh api -X PATCH repos/WilliamSnail/MuseumWebGame -F allow_squash_merge=true`。改之前先改這張表和 actions_health 的 `REPO_WANT`。

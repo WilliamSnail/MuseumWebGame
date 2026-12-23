@@ -66,6 +66,7 @@ import "../css/rooms/bank/bank_fundpage.css"; // 基金頁籤（12-22，rooms/ba
 import "../css/rooms/bank/bank_save.css";
 import "../css/rooms/bank/bank_cash.css";
 import "../css/rooms/bank/bank_stockdesk.css";
+import "../css/rooms/bank/bank_stockcard.css"; // 個股卡在寬的電腦怎麼排（12-24）
 import "../css/rooms/bank/bank_nav.css"; // 銀行電腦版的側欄排法（12-10）
 import "../css/rooms/bank/bank_home.css"; // 投資首頁（12-20，rooms/bank/bank_home.js）；要在 bank_nav、bank_lead 之後（手機的列數蓋掉它們）
 import "../css/rooms/bank/bank_home_phone.css"; // 投資首頁的手機版（12-22，rooms/bank/bank_home_phone.js）；要在 bank_home 之後
@@ -74,6 +75,7 @@ import "../css/rooms/bank/bank_hold.css"; // 槓桿留倉（rooms/bank/bank_hold
 import "../css/rooms/bank/bank_fxa.css"; // 外資帳戶（rooms/bank/bank_fxa.js）
 import "../css/rooms/bank/bank_fxm.css"; // 外匯保證金帳戶（rooms/bank/bank_fxm.js）
 import "../css/core/onescreen.css"; // 介面重塑：每個廳壹個畫面（11-13，docs/規劃/介面/介面整合規劃.md 第六步）。零件在 public/ui2
+import "../css/rooms/commission.css"; // 委託單和側欄照大小換排法（12-24）；要在 onescreen 之後
 import "../css/core/pickgrid.css"; // 挑收藏的大格子（12-23，core/ui_pickgrid.js）
 import "../css/core/swap.css"; // 畫面交換的動畫（12-24，core/ui_swap.js）
 import "../css/core/foil.css"; // 閃卡（12-24，core/ui_foil.js）；要在 onescreen 之後
@@ -158,6 +160,7 @@ import "./ui_scrollhint.js"; // 「往下滑還有」的提示（11-16）
 import "../css/core/scrollhint.css";
 import "../css/fx/sanfx.css"; // 理智低時畫廊、展廳、大廳的怪事（11-22，ui_sanfx.js）
 import "../css/rooms/lobby_phone.css"; // 大廳手機直拿的版面（12-22）；要在 lobby、hallnow、vote 之後
+import "../css/core/room_head_phone.css"; // 手機每個廳的標題列壹排（12-24）；要在 fusion_phone 前面
 import "../css/rooms/fusion_phone.css"; // 融合室手機直拿（12-23）
 import "../css/core/status_bar.css"; // 底部狀態列電腦版：左右對稱的儀表（12-23）
 import "../css/core/status_bar_phone.css"; // 底部狀態列手機版（12-23）：同壹座儀表，展開後看全部

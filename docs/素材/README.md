@@ -46,7 +46,7 @@
 | `kit/notice9.webp` | 820×820 | 公告牌／直卷軸九宮格 | 公告、卷軸說明框 | css/rooms/cellar.css | assets/panel-kit parch、scroll-ends（41f45c13） |
 | `kit/scrollv9.webp` | 962×680 | 公告牌／直卷軸九宮格 | 公告、卷軸說明框 | css/rooms/cellar.css、css/rooms/crate_wall.css | assets/panel-kit parch、scroll-ends（41f45c13） |
 | `kit/wood-corner-bl.webp`、`kit/wood-corner-br.webp`、`kit/wood-corner-tl.webp`、`kit/wood-corner-tr.webp`、`kit/wood-edge-h.webp`、`kit/wood-edge-v.webp` | 40×39、69×20、20×52 | 普通木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸） | 兌換所、銀行、賭場的木牌、任何木框 | css/rooms/casino/diner.css | 餐車 D-5 普通第 2 組（翊文 11-20 生，原圖不進 repo） |
-| `kit/wood-fill.webp` | 160×160 | 普通木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸） | 兌換所、銀行、賭場的木牌、任何木框 | css/rooms/casino/diner.css、css/rooms/crate_pick.css、css/rooms/gallery_wall.css | 餐車 D-5 普通第 2 組（翊文 11-20 生，原圖不進 repo） |
+| `kit/wood-fill.webp` | 160×160 | 普通木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸） | 兌換所、銀行、賭場的木牌、任何木框 | css/rooms/casino/diner.css、css/rooms/crate.css、css/rooms/crate_pick.css | 餐車 D-5 普通第 2 組（翊文 11-20 生，原圖不進 repo） |
 | `kit/wood-gold-corner-bl.webp`、`kit/wood-gold-corner-br.webp`、`kit/wood-gold-corner-tl.webp`、`kit/wood-gold-corner-tr.webp` | 44×31、44×30、44×42、44×38 | 暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接） | 貴重的牌子、獎勵框、任何要金邊的木框 | css/panels/pass.css、css/rooms/casino/diner.css、css/rooms/lobby_phone.css | 餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo） |
 | `kit/wood-gold-edge-h.webp` | 67×22 | 暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接） | 貴重的牌子、獎勵框、任何要金邊的木框 | css/panels/pass.css、css/rooms/casino/diner.css、css/rooms/gallery_wall.css | 餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo） |
 | `kit/wood-gold-edge-v.webp` | 22×78 | 暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接） | 貴重的牌子、獎勵框、任何要金邊的木框 | css/panels/pass.css、css/rooms/casino/diner.css、css/rooms/crate.css | 餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo） |
@@ -174,8 +174,8 @@
 | `ui_skin/ui2-bg-3.webp`、`ui_skin/ui2-shelf-board.webp`、`ui_skin/ui2-shelf-frame.webp` | 1024×572、385×58、319×261 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/rooms/origin.css | assets/ui2/B-*、P-*（41f45c13） |
 | `ui_skin/ui2-bg-bank.webp` | 1024×572 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/rooms/bank/bank.css | assets/ui2/B-*、P-*（41f45c13） |
 | `ui_skin/ui2-books-flat-2.webp` | 250×156 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | rooms/origin/ui_origin.js | assets/ui2/B-*、P-*（41f45c13） |
-| `ui_skin/ui2-note-1.webp` | 271×330 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/core/onescreen.css、css/rooms/hall.css、css/rooms/origin.css | assets/ui2/B-*、P-*（41f45c13） |
-| `ui_skin/ui2-note-2.webp` | 271×329 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/core/onescreen.css | assets/ui2/B-*、P-*（41f45c13） |
+| `ui_skin/ui2-note-1.webp` | 271×330 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/core/onescreen.css、css/rooms/commission.css、css/rooms/hall.css | assets/ui2/B-*、P-*（41f45c13） |
+| `ui_skin/ui2-note-2.webp` | 271×329 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/core/onescreen.css、css/rooms/commission.css | assets/ui2/B-*、P-*（41f45c13） |
 
 ### 怪物和特效
 

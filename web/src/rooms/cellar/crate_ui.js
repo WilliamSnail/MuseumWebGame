@@ -19,6 +19,7 @@ import { startTrial, trialRooms, trialState } from "../../../../shared/core/shop
 import { fetchKey, fetchMark, fetchOf } from "../../../../shared/story/fetch.js";
 import { restOf, restSit } from "../../../../shared/cellar/chest.js";
 import { gainSan } from "../../../../shared/core/logic_base.js";
+import { capNote } from "../../../../shared/social/caps.js";
 import { crateAgain, crateGot, crateMarks, crateMine, crateMore, crateOwe, crateSettle, crateTake, crateWalk, crateWays } from "../../../../shared/cellar/pay.js";
 import { hatboxOf, hatboxUse } from "../../../../shared/cellar/hatbox.js";
 import { liveEvent } from "../../panels/ui_events.js";
@@ -156,16 +157,17 @@ export async function mountCrate(root, o = {}) {
   const storyRun = (room, keys) => ({ keys, title: room.title, begin: () => startStoryRoom(P, W, room.id, keys) });
   const cardOf = (rm, sc) => (card, got, onClose, mates = 0) => openRoomCard(card, { begin: rm.begin, art: SCENE_ART[sc.put[0].art] || SCENE_ART.note, got, title: rm.title, mates, onClose });
   // 走完一場（第五步）：正式的直接記進存檔；試玩在副本上算，只給你看會拿到什麼。籌碼從海底撈，伺服器算，晚一點才知道
+  const sea = ask => ask && ask.then(x => { if (x && x.found > 0) { capNote(P, "sea"); persist(); if (ADDONS.capsTick) ADDONS.capsTick(); /* 人還在地下，卡片會等回到地面才出來（ui_party.js 的 covered） */ } return x; }); // 大肥魚帽：撈到幾次（shared/social/caps.js）
   const settleOf = (sc, id) => r => {
     const Q = o.trial ? JSON.parse(JSON.stringify(P)) : P, g = crateSettle(Q, sc, Object.assign({ id }, r, sc.room ? { over: r.over === "win" || r.settled ? "room" : r.over, settled: false } : {}), /* 試煉：路上只算扣掉的，獎勵在卡片裡 */ { day: todayStr(), when: day && sc.id === day.id ? "today" : "base", boost: liveEvent("coopBoost") });
     const seenKeys = z => (z.seen || []).map(x => (x === "thing" ? fetchKey(W ? W.label : "", x) : fetchKey(sc.id, x))); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } // 任務「去地下找某樣東西」也在這裡記
-    return { g, lines: crateGot(g), chips: !o.trial && !sc.room && g.win && !g.dup && ADDONS.cellarDive ? ADDONS.cellarDive(sc.id) : null, rest: o.trial || sc.room ? null : restOf(P, g, todayStr()), more: r => { const x = crateMore(Q, g, r, { day: todayStr() }); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } return { fresh: x, lines: crateGot(g.extra), rest: o.trial || sc.room ? null : restOf(P, g, todayStr()) }; }, sit: pick => { const x = restSit(P, g, pick, todayStr()); if (x) persist(); return x && Object.assign(x, { lines: crateGot(g) }); } };
+    return { g, lines: crateGot(g), chips: !o.trial && !sc.room && g.win && !g.dup && ADDONS.cellarDive ? sea(ADDONS.cellarDive(sc.id)) : null, rest: o.trial || sc.room ? null : restOf(P, g, todayStr()), more: r => { const x = crateMore(Q, g, r, { day: todayStr() }); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } return { fresh: x, lines: crateGot(g.extra), rest: o.trial || sc.room ? null : restOf(P, g, todayStr()) }; }, sit: pick => { const x = restSit(P, g, pick, todayStr()); if (x) persist(); return x && Object.assign(x, { lines: crateGot(g) }); } };
   };
   // 回到地面以後才演：扣理智（看懂檢定、怪癖、熄燈都在 lossFlow）、解鎖、結局。演到一半離開地下的就不回來了
   async function after(got, sc) {
     if (o.trial || !got) return true; const g = got.g; bag = pocketAuto(P, todayStr()); team = team.filter(k => all().some(it => it.key === k)); best = crateWalk(P).best; floors.forEach(f => { f.st = stOf(f.n); });
     if (g.sanLoss) { crateOwe(P); const ev = await lossFlow(g.sanLoss, `cellar:${sc.floor || 1}:${sc.id}`); if (ev && ev.zero) { marksZero(sc); return false; } } if (g.restSan) { gainSan(P, g.restSan); persist(); } if (dead) return false; if (g.events.length) await showEvents(g.events); if (dead) return false;
-    if (g.floor && g.floor.ending) { go("ending", { id: g.floor.ending }, { action: false }); return false; } return true;
+    if (g.floor && g.floor.ending) { go("ending", { id: g.floor.ending }, { action: false }); return false; } if (ADDONS.capsTick) ADDONS.capsTick(); /* 在地下拿到鴨舌帽：回到地面才跳卡 */ return true;
   }
   // 一個人走到一半的那場（crate_keep.js）：先問要不要接著走。有就回 true
   function askKept() {

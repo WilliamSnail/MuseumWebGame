@@ -17,7 +17,7 @@
 //   --say-now "文字"                大更新要馬上發才用（tools/content/discord/say.cjs）：例如新廳開放、全館活動開跑、壞掉修好要通知大家
 //   --say-now-file 檔案             同上，文字放檔案。**多行壹定用這個**：Windows 上 npm run 經過 cmd.exe，參數裡的換行後面會被切掉（11-17 Discord 只發出標題）
 //   --after-deploy "指令"           部署成功後再跑壹條指令（每日排程用：--after-deploy "gh workflow run discord-scheduled.yml --ref main"）
-//   --brief           只印 ✓／✗ 那幾行（結果和失敗原因）：背景跑、只想看結論時用，不用再接 grep（11-22）
+//   --brief           只印結果、失敗原因、提醒那幾行：背景跑、只想看結論時用，不用再接 grep（11-22）
 //   --doc 檔.json     先用這個 spec 寫維護日誌（npm run doc:new）再上線；一個指令做完「寫日誌＋上線」（11-22）。檔案不存在就停，免得沒日誌被 CI 擋
 //   --no-notice       不是玩家看得到的改動，不用提醒公告（改了 web／shared／functions 卻沒加 content/notices/ 的公告檔會印警告，不擋）
 // 署名自動帶（tools/dev/sign.cjs）：模型看這次新加的日誌，沒有就看登記的；環境變數 SHIP_AI 最優先。可以跑很久，放背景跑。
@@ -66,15 +66,13 @@ function failText(out) {
   const lines = out.trim().split("\n"), i = lines.findIndex(l => l.startsWith("✗"));
   return (i >= 0 ? lines.slice(i, i + 25) : lines.slice(-25)).join("\n");
 }
-// 改了程式，卻沒動到未來更新：提醒把做完的那行刪掉、沒做完的寫進去（翊文 12-22：「一步一步有寫在roadmap然後跟著做，做完把它移到開發日誌嗎?」）。只提醒，不擋
-function roadmapWarning(files) { return files.some(f => /^(shared|web\/src|functions)\//.test(f)) && !files.includes("docs/未來更新.md") ? "提醒：這次改了程式，docs/未來更新.md 沒有動。做完的那行刪了嗎？還沒做的寫進去了嗎？" : ""; }
 function run(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { cwd: ROOT, encoding: "utf8", shell: opts.shell || false, input: opts.input, maxBuffer: 1 << 26 });
   if (r.error) throw r.error;
   if (r.status !== 0 && !opts.ok) throw new Error(`${path.basename(cmd)} ${args.slice(0, 3).join(" ")} 失敗：\n${failText(r.stdout + r.stderr)}`);
   return Object.assign(r, { out: (r.stdout || "").trim() });
 }
-const briefLine = t => /^\s*(✓|✗|📌)/u.test(t) || /失敗|FAIL|錯誤/.test(t); // --brief 要印的行（純函式，測試用）
+const briefLine = t => /^\s*(✓|✗|📌|⚠|提醒)/u.test(t) || /失敗|FAIL|錯誤/.test(t); // --brief 要印的行（純函式，測試用）。提醒也要印：12-24 才發現沒加公告、別人也在改、路線圖沒動的提醒全被濾掉
 const git = (args, opts) => run("git", ["-c", "core.quotepath=false", ...args], opts);
 const LAST = { step: null }; // 最後做到哪壹步（失敗報告用）
 const say = t => { LAST.step = t; console.log(`\n▶ ${t}`); };
@@ -198,7 +196,6 @@ function main() {
   if (rw) console.log(rw);
   const sr = statusReminder(files, +(git(["log", "-1", "--format=%ct", "origin/main", "--", "docs/現況.md"], { ok: true }).out.trim() || 0) * 1000, Date.now());
   if (sr) console.log(sr);
-  if (roadmapWarning(files)) console.log(roadmapWarning(files));
   { const w = require("../dev/team.cjs").warnClash(files); if (w) console.log(w + "\n  （先跟他說一句再合併；docs/操作/一起開發.md）"); const y = require("../dev/team.cjs").warnYuga(); if (y) console.log(y); } // 兩個人一起改：只提醒，不擋（12-22）
   say("推上去");
   git(["push", "-q", "-u", "origin", branch]);

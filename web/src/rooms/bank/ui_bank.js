@@ -27,7 +27,7 @@ import { closeAsk, inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMo
 import { bankStamp, putHall } from "./bank_hall.js"; import { shell } from "../../core/quiet_patch.js";
 import { INT_HINT, allInt, isWide, lastInt, saveHead, savePhone, saveWide, loanWide, bondWide } from "./bank_save.js"; import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHead, fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
 import { actDone } from "../../panels/ui_story.js";
-import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { histChart, rangeBar, rangeOf, rangeOn } from "./bank_stock_hist.js"; import { plotHtml, yAxis } from "./bank_chart_y.js"; import { codeTag, quickTicket, quoteCards, realBit, statCards, stockHead, symBit } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
+import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { histChart, rangeBar, rangeOf, rangeOn } from "./bank_stock_hist.js"; import { plotHtml, yAxis } from "./bank_chart_y.js"; import { codeTag, quickTicket, quoteCards, realBit, statCards, statStrip, stockHead, symBit } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
 
 const fp = casPx; // 股價（小數兩位；決定 0108）
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
@@ -101,8 +101,9 @@ async function bankDo(act, data) {
 // 先看總價再確認（翊文 11-14：「按了股數後要再按個確認才能買」）：lines 是 [名稱, 數字, 樣式]，按「確認」才叫 onOk
 function confirmTrade(title, lines, okText, onOk) {
   const m = miniLayer(title, "請看一下總價，沒問題再按確認。");
+  m.card.classList.add("bank-cp-pop"); // 跟基金的確認窗同壹個樣子：確認是金色、比取消寬
   m.card.append(h("div", { class: "bank-confirm" }, lines.filter(Boolean).map(([k, val, cls]) => h("p", { class: cls || null }, h("span", null, k), h("b", null, val)))),
-    h("div", { class: "bank-acts bank-pick" }, btn(okText, () => { m.close(); onOk(); }, "big bank-btn gold"), btn("取消", () => m.close(), "big bank-btn")));
+    h("div", { class: "bank-cp-acts" }, btn(okText, () => { m.close(); onOk(); }, "big primary"), btn("取消", () => m.close(), "big")));
   closeOnOutside(m);
 }
 // 挑金額的小視窗：amts 是 [金額, 文字]，按了叫 then(金額)
@@ -180,7 +181,7 @@ const pic = (name, cls) => h("img", { class: "bank-pic " + (cls || ""), src: `/u
 const panel = (title, aside, ...kids) => h("section", { class: "bank-panel" }, h("header", { class: "bank-ph" }, h("b", null, title), aside ? h("small", null, aside) : null), ...kids);
 const ledger = (cols, rows, cls) => h("div", { class: "bank-book " + (cls || ""), role: "table" },
   h("div", { class: "bank-bh", role: "row" }, cols.map(c => h("span", { role: "columnheader" }, c))), ...rows);
-const spark = hist => { const lo = Math.min(...hist), hi = Math.max(...hist), span = Math.max(1, hi - lo); return h("div", { class: "bank-spark", "aria-hidden": "true" }, hist.map((v, i) => h("i", { class: i === hist.length - 1 ? "last" : "", style: { height: 16 + (v - lo) / span * 36 + "px" } }))); };
+const spark = hist => { const lo = Math.min(...hist), hi = Math.max(...hist), span = Math.max(1, hi - lo); return h("div", { class: "bank-spark", "aria-hidden": "true" }, hist.map((v, i) => h("i", { class: i === hist.length - 1 ? "last" : "", style: { height: 22 + (v - lo) / span * 70 + "%" } }))); };
 
 // ---------- 頁籤的內容 ----------
 function savePane(v) {
@@ -462,7 +463,7 @@ function spotTrade(v, S, cur, act = bankDo) { // act：送出的函式（帶單�
   const unit = cur.kind === "out" ? unitRow(seg(unitTabs(), mode, k => { setTradeMode(k); rerender(); }, "unit")) : null;
   if (mode !== "amt") { const q = (UI.bankQuick || (UI.bankQuick = {})), qs = q[cur.id] || (q[cur.id] = {}); // 壹支股壹個股數，買賣共用
     const go = (sd, n, sendN) => { const x = sumOf(n, sd), b = sd === "buy"; confirmTrade(`${b ? "買進" : "賣出"} ${stNm(cur)}`, [["股數", `${fmt(n)} 股`], ["股價", fp(cur.price)], ["手續費（約）", fmt(x.fee)], !b && cur.tax > 0 ? ["證交稅（約）", fmt(x.tax)] : null, [b ? "合計要付（約）" : "拿回（約）", fmt(x.total), "total"]], b ? "確認買進" : "確認賣出", () => act("stock", { op: sd, id: cur.id, n: sendN })); };
-    return [unit, quickTicket({ state: qs, one: `1 股約 ${fmt(one)}（含費）`, maxBuy, maxSell, whyBuy: maxBuy < 1 ? whyNoBuy(v, S, cur) : "", whySell: "", buy: n => go("buy", n, n), sell: (n, sendN) => go("sell", n, sendN) }), sellNote && maxSell > 0 ? h("p", { class: "bank-meta sm" }, sellNote) : null]; }
+    return [unit, quickTicket({ state: qs, one: `1 股約 ${fmt(one)}（含費）`, cost: one, maxBuy, maxSell, whyBuy: maxBuy < 1 ? whyNoBuy(v, S, cur) : "", whySell: "", buy: n => go("buy", n, n), sell: (n, sendN) => go("sell", n, sendN) }), sellNote && maxSell > 0 ? h("p", { class: "bank-meta sm" }, sellNote) : null]; }
   return [
     seg([["buy", "買進"], ["sell", "賣出", !((cur.free != null ? cur.free : cur.mine) || cur.frac)]], side, k => { UI.bankSide = k; rerender(); }, "side"),
     unit,
@@ -625,8 +626,8 @@ function stockPane(v) {
       h("section", { class: "bank-panel bank-sv" },
         stockHead(stNm(cur), cur.line, num("big", priceText(cur, fp)), [codeTag(cur), upDown(cur.chg, true)],
           isUsd(cur) ? h("small", { class: "bank-cur" }, twdNote(cur)) : cur.market === "us" ? h("small", { class: "bank-cur" }, usTwd(cur) ? "台幣" : "籌碼") : null, usdText(cur) && !isUsd(cur) ? h("span", { class: "bank-usd", title: "外面那支美股現在的美金價格" }, usdText(cur)) : null),
-        cur.market === "in" && cur.cap ? statCards([["旅客合理價", fp(cur.fv), null], ["成交／淨買", `${fmt(cur.vol || 0)}／${(cur.net || 0) >= 0 ? "+" : "−"}${fmt(Math.abs(cur.net || 0))} 股`, null], ["目前持有", hasShares(cur) ? sharesText(cur) : "沒有", hasShares(cur) ? `值 ${worthText(cur)}${cur.locked ? `（${fmt(cur.locked)} 股鎖著）` : ""}` : null]])
-          : statCards([["目前持有", hasShares(cur) ? sharesText(cur) : "沒有", cur.locked ? `${fmt(cur.locked)} 股鎖在賣單裡` : null], hasShares(cur) ? ["現在值", worthText(cur), null] : null]), isWide() ? quoteCards(cur, isUsd(cur) ? usd : fp) : null,
+        statStrip(cur.market === "in" && cur.cap ? statCards([["旅客合理價", fp(cur.fv), null], ["成交／淨買", `${fmt(cur.vol || 0)}／${(cur.net || 0) >= 0 ? "+" : "−"}${fmt(Math.abs(cur.net || 0))} 股`, null], ["目前持有", hasShares(cur) ? sharesText(cur) : "沒有", hasShares(cur) ? `值 ${worthText(cur)}${cur.locked ? `（${fmt(cur.locked)} 股鎖著）` : ""}` : null]])
+          : statCards([["目前持有", hasShares(cur) ? sharesText(cur) : "沒有", cur.locked ? `${fmt(cur.locked)} 股鎖在賣單裡` : null], hasShares(cur) ? ["現在值", worthText(cur), null] : null]), isWide() ? quoteCards(cur, isUsd(cur) ? usd : fp) : null),
         cur.real && !isUsd(cur) ? h("p", { class: "bank-meta sm bank-realline" }, "真實：外面那支股票今天的漲跌。", realBit(cur, true), cur.mult ? h("small", null, `　遊戲價＝真實價 × ${mulText(cur)}，每分鐘跟著更新。`) : null) : null,
         cur.div ? h("p", { class: "bank-meta sm bank-divline" }, `${cur.div.future ? "下次除息" : "最近除息"} ${String(cur.div.ex).slice(5)}，每股配 ${isUsd(cur) ? usd(cur.div.each) : fp(cur.div.each)}（除息日開始時持有才領；股利所得稅 ${cur.market === "us" ? "30" : "30.11"}%）`) : null,
         chart(cur),

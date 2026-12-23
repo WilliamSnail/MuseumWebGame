@@ -19,6 +19,8 @@
 // node tools/content/discord/announce.cjs --sync   把固定的時間寫進工作流程（改 FIXED_CRONS、PERIODIC_CRON 才要跑）
 // node tools/content/discord/announce.cjs --check  工作流程跟排程檔對不對得上
 // node tools/content/discord/announce.cjs --any-due  現在有沒有該發還沒發的（有：結束碼 0。部署完用，只看不發）
+// node tools/content/discord/announce.cjs --next       今天還有沒有要等的（330 分鐘內的下一則；有：結束碼 0。清晨部署完用，deploy.yml）
+// node tools/content/discord/announce.cjs --wait       等到那一則的時間再結束（discord-wait.yml 用，等完去叫 discord-scheduled.yml）
 // node tools/content/discord/announce.cjs --preview "2026-11-10 08:30"  那個時間會發什麼，印出來不發（只看內容，當作都還沒發過）
 const fs = require("fs"), path = require("path");
 const { send, footer, MAX, dayPost, eventPost, beatPost, readJSON, shared } = require("./discord_post.cjs");
@@ -31,9 +33,11 @@ const RETRY_MIN = 20; // 晚這麼多分鐘再跑一次
 const WINDOW_MIN = 360; // 超過時間這麼久還沒發，就不發了（過時的公告不要半夜跳出來）
 // 今日館訊幾點起可以發。每天的排程 03:37（台灣）開始寫、05:00 前部署完，今天的 dN.json 要等排程合併進 main 才存在，所以不管這個鐘點多早，
 // 內容上線前不會有「今天」的訊息可發（autoEntries 只看 main 上有 dN.json 的天）。清晨部署完叫的那次（ship 的 --after-deploy、deploy.yml）時間還沒到，不發；
-// 08:33 那次才發；每 15 分鐘那條、09:17 是備援（GitHub 的定時常晚、會漏；發過就不重發）。
+// 改叫 discord-wait.yml 在那裡等到 08:30（12-24：排程提早到 04:00 就部署完，只剩 GitHub 的定時，14 天裡只有 1 天準時，平常晚兩個多小時、最慢 8 小時）；
+// 08:33 那次、每 15 分鐘那條、09:17 是備援（發過就不重發）。
 const DAY_POST_AT = "08:30";
 const DAY_POST_FROM = "2026-11-10"; // 從這天開始照這個方式發（再早的已經在部署時發過了，不要重發）
+const WAIT_MAX_MIN = 330; // discord-wait.yml 最多等這麼久（GitHub 一個工作最多 6 小時）
 const EVENT_EARLY_MIN = 10; // 活動開始前這麼久起可以發（工作流程開始前 7 分鐘跑，整點的定時最容易晚）
 const EVENT_SLOTS = [{ from: "20:00", weekendOnly: false }, { from: "14:00", weekendOnly: true }]; // 活動固定開在這些時間，開跑公告才發得到
 // 固定的時間（UTC，台灣減 8 小時；週末的 13:53 在 UTC 也是同一天）。改了要跑 npm run announce:sync
@@ -192,6 +196,12 @@ async function runDue(entries, posted, now, sender = send) {
   return { posted: out, sent: due.length - failed.length, failed };
 }
 
+// 還沒到時間、等得到的下一則（純函式）
+function nextWait(entries, posted, now) {
+  const done = new Set(posted);
+  return entries.filter(x => !done.has(x.id) && x.atMs > now && x.atMs - now <= WAIT_MAX_MIN * MIN).sort((a, b) => a.atMs - b.atMs)[0] || null;
+}
+
 const readSchedule = () => parseSchedule(JSON.parse(fs.readFileSync(SCHEDULE_FILE, "utf8")));
 // 全部照時間排；同一個時間的，今日館訊在前面
 const allEntries = () => [...autoEntries(), ...readSchedule()].sort((x, y) => x.atMs - y.atMs);
@@ -214,6 +224,13 @@ async function main() {
     const { due } = duePosts(allEntries(), readPosted(), Date.now());
     console.log(due.length ? `有該發的：${due.map(e => e.id).join("、")}` : "沒有該發的。");
     process.exitCode = due.length ? 0 : 1;
+    return;
+  }
+  if (process.argv.includes("--next") || process.argv.includes("--wait")) {
+    const x = nextWait(allEntries(), readPosted(), Date.now());
+    console.log(x ? `下一則「${x.id}」，${x.at}，還有 ${Math.ceil((x.atMs - Date.now()) / MIN)} 分鐘` : `${WAIT_MAX_MIN} 分鐘內沒有要等的`);
+    if (!x) { process.exitCode = 1; return; }
+    if (process.argv.includes("--wait")) while (Date.now() < x.atMs) await new Promise(r => setTimeout(r, Math.min(x.atMs - Date.now() + 1000, 10 * MIN)));
     return;
   }
   if (process.argv.includes("--sync") || process.argv.includes("--check")) {
@@ -239,4 +256,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-module.exports = { usCloseText, usCloseEntry, usCloseWithTalk, beatEntry, parseAt, parseSchedule, cronOf, scheduleBlock, syncWorkflow, duePosts, runDue, dayEntry, eventEntry, autoEntries, eventSlotOk, deployBroken, deployNotReady, blockedState, RETRY_MIN, WINDOW_MIN, DAY_POST_AT, DAY_POST_FROM, EVENT_EARLY_MIN, EVENT_SLOTS, FIXED_CRONS, PERIODIC_CRON };
+module.exports = { usCloseText, usCloseEntry, usCloseWithTalk, beatEntry, parseAt, parseSchedule, cronOf, scheduleBlock, syncWorkflow, duePosts, runDue, dayEntry, eventEntry, autoEntries, eventSlotOk, nextWait, WAIT_MAX_MIN, deployBroken, deployNotReady, blockedState, RETRY_MIN, WINDOW_MIN, DAY_POST_AT, DAY_POST_FROM, EVENT_EARLY_MIN, EVENT_SLOTS, FIXED_CRONS, PERIODIC_CRON };

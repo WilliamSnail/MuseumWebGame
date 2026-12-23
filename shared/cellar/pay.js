@@ -26,6 +26,7 @@ import { foeDrop, foeLog } from "./fight.js";
 import { hatboxUse } from "./hatbox.js";
 import { CELLAR_ITEMS, pocketAll, pocketGain, pocketPick, pocketSpend } from "./items.js";
 import { storyState } from "../story/state.js";
+import { capNote, capTalk } from "../social/caps.js";
 import { FOE_TEXT } from "./text.js";
 
 const pyBox = v => !!v && typeof v === "object" && !Array.isArray(v), pyKeep = 60, PY_MARK_DAYS = 56;
@@ -66,13 +67,15 @@ function payFound(P, out, r, day) {
   const l = r.found || []; if (out.foundId || !l.length) return; const id = l.find(x => !crateTake(P, x, day)); if (!id) { out.left = crateTake(P, l[0], day); out.leftId = l[0]; return; }
   const bag = storyState(P).bag, k = CELLAR_ITEMS[id].bag; bag[k] = (+bag[k] || 0) + 1; payDay(P.cellar, day).item = true; out.items.push(id); out.foundId = id; out.left = "";
 }
+// 怪的、壞的箱子送鴨舌帽的材料（shared/social/caps.js）：本來就沒有東西可以帶走，所以有沒有過都算
+const capChest = (P, r) => { if (r.chest === "odd" || r.chest === "bad") capNote(P, r.chest); };
 function payChest(P, out, r, day) {
   if (out.chest || !r.chest) return; out.chest = r.chest; if (r.chest !== "good" || isFree(P)) return; const pay = payDay(P.cellar, day); if (pay.chest) { out.chestAgain = true; return; }
   const n = NUM.cellarMap.chestInsp; pay.chest = true; P.insp += n; out.insp.push({ why: "chest", n });
 }
 // 走完又逛了一下（board.js 的 bdRoam）才翻到的，補進同一份結果：寶箱、多掉的理智。其他的走完那一刻都算過了。有新的才回 true。新的另外記在 g.extra（格式跟 g 一樣，crateGot 讀得懂）：第二張結果卡只列這些
 export function crateMore(P, g, r, o) {
-  if (!g || !g.ok || g.dup || !g.win || !r) return false; const n0 = g.insp.length, had = !!g.chest, raw = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))), more = isFree(P) ? 0 : Math.max(0, raw - (g.raw || 0)); const had2 = g.foundId || g.left; payChest(P, g, r, o.day); payFound(P, g, r, o.day); const now2 = g.foundId || g.left; g.raw = Math.max(g.raw || 0, raw);
+  if (!g || !g.ok || g.dup || !g.win || !r) return false; const n0 = g.insp.length, had = !!g.chest, raw = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))), more = isFree(P) ? 0 : Math.max(0, raw - (g.raw || 0)); const had2 = g.foundId || g.left; capChest(P, r); payChest(P, g, r, o.day); payFound(P, g, r, o.day); const now2 = g.foundId || g.left; g.raw = Math.max(g.raw || 0, raw);
   const loss = Math.max(g.sanLoss, Math.min(g.sanLoss + more, P.sanity - 1)), lost = loss > g.sanLoss; const e = g.extra = g.extra || { ok: true, insp: [], items: [], injured: [], foes: [], drops: [], floor: null, sanLoss: 0 }; e.sanLoss += loss - g.sanLoss; e.insp.push(...g.insp.slice(n0)); if (!had && g.chestAgain) e.chestAgain = true; if (now2 !== had2) { if (g.foundId) { e.items.push(g.foundId); e.foundId = g.foundId; } e.left = g.left; e.leftId = g.leftId; }
   g.sanLoss = loss; if (lost) { const v = P.visitor || 0, w = P.cellar.owe; P.cellar.owe = Object.assign({ src: g.src, v, dark: false }, pyBox(w) && w.v === v ? w : null, { n: loss }); } /* 那一場本來沒掉理智的，也要記（12-24） */ return lost || g.insp.length > n0 || (!had && !!g.chestAgain) || now2 !== had2;
 }
@@ -92,13 +95,13 @@ export function crateSettle(P, sc, r, o) {
   c.coopDeep = { date: day, floor: Math.max(pyBox(c.coopDeep) && c.coopDeep.date === day ? c.coopDeep.floor || 0 : 0, floor) }; if (r.npc) c.coopNpc = { date: day };
   // 做過的事：東西變成什麼樣子，隔天的場景看得到；八週後忘掉
   const marks = pyPart(c, "marks", {}); (r.marks || []).forEach(m => { const [k, v] = String(m).split("="); if (k && v) marks[k] = { v, d: day }; }); Object.keys(marks).forEach(k => { if (!pyBox(marks[k]) || daysBetween(marks[k].d, day) > PY_MARK_DAYS) delete marks[k]; });
-  const pay = payDay(c, day); if (win) { payChest(P, out, r, day); payFound(P, out, r, day); if (r.lent) pay.lent = true; } // 寶箱：好的一天算一次，牠安靜了才帶得走
-  if (!win) { if (!free && r.over && !["left", "gone", "room"].includes(r.over)) { const k = pyPart(P, "caps", {}); k.lost = k.lost || day; } return out; } // 第一次沒過：深刻反省帽（shared/social/caps.js）。自己先上去的、走到試煉房間的（room）不算
+  capChest(P, r); const pay = payDay(c, day); if (win) { payChest(P, out, r, day); payFound(P, out, r, day); if (r.lent) pay.lent = true; } // 寶箱：好的一天算一次，牠安靜了才帶得走
+  if (!win) { if (!free && r.over && !["left", "gone", "room"].includes(r.over)) { capNote(P, "loss"); } return out; } // 沒過：深刻反省帽（shared/social/caps.js）。自己先上去的、走到試煉房間的（room）不算
   if (r.nap > 0) out.nap = Math.floor(+r.nap);
   const scenes = pyPart(c, "scenes", {}), rec = pyBox(scenes[sc.id]) ? scenes[sc.id] : (scenes[sc.id] = { n: 0, d: day, how: r.how || "" }); out.first = rec.n === 0; rec.n++;
   // 圖鑑：這場安靜下來的每一隻；守門第一次掉東西
   const kinds = [...new Set((sc.put || []).filter(p => p.foe).map(p => p.foe))].filter(id => CELLAR_FOES.some(f => f.id === id)), how = pyPart(c, "how", {}); for (const id of kinds) if (foeLog(P, id, day)) { out.foes.push(id); const d = free ? null : foeDrop(P, id, day); if (d && d.dup && d.insp) out.insp.push({ why: "dup", n: d.insp }); if (d && !d.dup) { out.drops.push(d.id); out.events.push({ type: "foeDrop", id: d.id }, ...(d.events || [])); } }
-  const main = ((sc.put || []).find(p => p.foe && !p.extra) || {}).foe; if (main && ["push", "find", "talk"].includes(r.how)) { const h = pyPart(how, main, {}); if (!h[r.how]) { h[r.how] = day; gain("way", X.way); } if (r.how === "talk" && !free) { const t = pyPart(pyPart(P, "caps", {}), "talk", []); if (!t.includes(main)) t.push(main); } if ((FOE_TEXT[main] || {}).again) marks[main] = { v: r.how, d: day }; } // 怎麼過的：同一隻，推過、還過東西、說過話，各一格
+  const main = ((sc.put || []).find(p => p.foe && !p.extra) || {}).foe; if (main && ["push", "find", "talk"].includes(r.how)) { const h = pyPart(how, main, {}); if (!h[r.how]) { h[r.how] = day; gain("way", X.way); } if (r.how === "talk" && !free) capTalk(P, main); if ((FOE_TEXT[main] || {}).again) marks[main] = { v: r.how, d: day }; } // 怎麼過的：同一隻，推過、還過東西、說過話，各一格
   if (out.first) gain("first", X.first + (limitedHome(P).winInsp || 0)); // 礦工帽：第壹次過多壹點，跟舊的房間壹樣
   if (o.when === "today" && pay.today !== sc.id) { pay.today = sc.id; out.today = true; gain("today", X.today); if (!free) { const g = pocketGain(P, pocketPick(day.split("-").reduce((n, x) => n * 31 + +x, 7))); if (g.id) out.items.push(g.id); else out.insp.push({ why: "full", n: g.insp }); } }
   else if (!out.first && pay.again < X.againDay) { pay.again++; gain("again", X.again); }
