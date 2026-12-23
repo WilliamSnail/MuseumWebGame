@@ -251,6 +251,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
       r.errors.forEach(m => E(where + ".svg", m));
       r.texts.forEach(t => text(where + ".svg 裡的字", t, LIMITS.svgText));
     } else if (!G.SHOW_ART.includes(w.art)) E(where, `art 只能是 ${G.SHOW_ART.join("、")}，或用 svg 自己畫（不畫 Pepe 的樣子）`);
+    if (w.rarity !== undefined && !isInt(w.rarity, 0, G.NUM.art.tiers.length - 1)) E(where, "rarity 要是 0～3（0 尋常、1 少見、2 珍藏、3 孤品）");
     if (w.failed !== undefined && (w.failed !== true || w.art !== "frog")) E(where, "failed 只能寫 true，而且只能配 art: \"frog\"（掛壹隻失敗作）");
     if (w.art === "frog") {
       if (!isObj(w.pick)) E(where, "frog 要有 pick（手作坊的選項）");
@@ -721,6 +722,8 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
   });
   if (Object.keys(lib.spare).length < 2) E("content/weeks/備用/一天", "至少要有 2 個備用的一天");
 
+  rarityErrors(files).forEach(x => E(x.where, x.msg));
+
   // ---------- 線索和看懂（shared/story/clues.js；格式 content/README.md「線索和看懂」） ----------
   // clue 只能放在書、房間（adds）、今日特展的畫（show.works）；放在別的地方遊戲不會算，所以擋。need 的線索要在同一天或更早已經存在
   {
@@ -1144,6 +1147,56 @@ function mapOverdue(L, spots, day) {
   return day ? asList(L && L.world && L.world.mapPlan && L.world.mapPlan.list).filter(p => p && p.date && p.date <= day && !have.has(p.id)) : [];
 }
 
+// ---------- 稀有的特展畫（Issue 1722）：珍藏、孤品只能手寫 rarity，出太多就不稀奇，館方拍賣的價錢也跟著亂 ----------
+const RARE_GAP = { 2: 14, 3: 60 }; // 同一級的兩幅至少隔幾天
+const HELD_FOR_UNIQUE = 60;        // 孤品底價 1,500 萬：全館持有上限（NUM.art.heldPct）太低的話，出一幅就讓一般的畫暫停賣
+function showWorks(files) {
+  const out = [];
+  Object.keys(files).sort().forEach(rel => {
+    const d = files[rel];
+    if (!/\/(d[1-7]|[^/]+)\.json$/.test(rel) || rel.endsWith("/week.json") || !isObj(d)) return;
+    asList(d.show && d.show.works).forEach(w => { if (isObj(w)) out.push({ rel, week: rel.split("/")[0], date: d.date, w }); });
+  });
+  return out;
+}
+function rarityErrors(files, heldPct = G.NUM.art.heldPct) {
+  const E = [], seen = { 2: [], 3: [] }, name = t => G.NUM.art.tiers[t].name;
+  showWorks(files).forEach(x => {
+    const t = x.w.rarity;
+    if (t !== 2 && t !== 3) return;
+    const where = `content/weeks/${x.rel} 的畫「${x.w.id}」`;
+    if (x.week === "備用" || typeof x.date !== "string") { E.push({ where, msg: `備用的內容不能放${name(t)}（不上藝術市場）` }); return; }
+    if (x.w.vote !== undefined) E.push({ where, msg: `照投票分版的畫不上藝術市場，不能標${name(t)}` });
+    if (t === 3 && heldPct < HELD_FOR_UNIQUE) E.push({ where, msg: `出孤品以前，NUM.art.heldPct 要先調到 ${HELD_FOR_UNIQUE}（現在 ${heldPct}）` });
+    seen[t].push({ where, date: x.date });
+  });
+  [2, 3].forEach(t => {
+    const a = seen[t].sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : 0));
+    for (let i = 1; i < a.length; i++) if (G.addDays(a[i - 1].date, RARE_GAP[t]) > a[i].date) E.push({ where: a[i].where, msg: `${RARE_GAP[t]} 天內${name(t)}最多 1 幅（上一幅是 ${a[i - 1].date}）` });
+  });
+  return E;
+}
+// 展過的畫不能改稀有度（改了，沒收藏的人買價和拍賣底價會跳）。before、after 都是 readWeeks().files；today 以前（含）的天算展過
+function shownRarityErrors(before, after, today) {
+  const now = new Map(showWorks(after).map(x => [x.week + "/" + x.w.id, x]));
+  return showWorks(before).filter(x => x.week !== "備用" && typeof x.date === "string" && x.date <= today).flatMap(x => {
+    const y = now.get(x.week + "/" + x.w.id), a = G.casArtTier(x.w), b = y ? G.casArtTier(y.w) : a;
+    return a === b ? [] : [`content/weeks/${y.rel} 的畫「${x.w.id}」：${x.date} 已經展過，稀有度不能從 ${G.NUM.art.tiers[a].name} 改成 ${G.NUM.art.tiers[b].name}（看 rarity、frame、san、clue）`];
+  });
+}
+// 跟 origin/main 分岔的那一版比。沒有 git（下載壓縮檔）或沒有 origin/main 就回空的
+function weeksAtBase() {
+  const { execFileSync } = require("../../dev/child.cjs");
+  const git = (...a) => String(execFileSync("git", ["-c", "core.quotepath=false", ...a], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }));
+  try {
+    const from = git("merge-base", "origin/main", "HEAD").trim(), files = {};
+    git("diff", "--no-renames", "--name-only", from, "--", "content/weeks").split("\n").filter(p => p.endsWith(".json")).forEach(p => {
+      try { files[p.slice("content/weeks/".length)] = JSON.parse(git("show", `${from}:${p}`)); } catch (e) { /* 原本沒有這個檔 */ }
+    });
+    return files;
+  } catch (e) { return {}; }
+}
+
 // 畫面的程式不能 import 帳本（不打包進網頁，第六節）
 function checkBundle() {
   const errs = [], dir = path.join(ROOT, "web", "src");
@@ -1161,6 +1214,7 @@ function main() {
   const MAPF = path.join(ROOT, "content", "map", "館外.json");
   const r = checkContent({ files, bad, ledger: fs.existsSync(LEDGER) ? readJSON(LEDGER) : null, settings: fs.existsSync(SETTINGS) ? readJSON(SETTINGS) : null, map: fs.existsSync(MAPF) ? readJSON(MAPF) : null, due: process.argv.includes("--due") });
   r.errors.push(...checkBundle());
+  r.errors.push(...shownRarityErrors(weeksAtBase(), files, require("./day_lib.cjs").writeDay()));
   { const N = require("../../check/npc_check.cjs"), nr = N.readNpc(); const nc = N.checkNpc({ npcs: nr.npcs, bad: nr.bad, banned: BANNED, ledger: fs.existsSync(LEDGER) ? readJSON(LEDGER) : null }); r.errors.push(...nc.errors); r.warnings.push(...nc.warnings); } // 館內 NPC（content/npc/，11-14）
   r.warnings.forEach(w => console.log("警告 " + w));
   if (r.errors.length) { console.error(r.errors.join("\n")); console.error(`${r.errors.length} 個問題`); process.exit(1); }
@@ -1168,4 +1222,4 @@ function main() {
   console.log(`每週劇情：正式週 ${n} 週、備用週 ${f} 週、備用的一天 ${s} 天，都過了${r.warnings.length ? `（${r.warnings.length} 個警告）` : ""}`);
 }
 if (require.main === module) main();
-module.exports = { LIMITS, marketV2Errors, MARKET_V2, MARKET_PLACES, checkPolicyCard, POLICY_BANNED, scriptLengthIssues, SCRIPT_LIMITS, RECAP_FROM, MARKET_BANNED, checkUnits, checkMapFile, mapOverdue, checkRevealBeats, checkContent, checkBundle, readWeeks, readJSON, LIMITS, BANNED, LEDGER, SETTINGS, WEEKS };
+module.exports = { rarityErrors, shownRarityErrors, LIMITS, marketV2Errors, MARKET_V2, MARKET_PLACES, checkPolicyCard, POLICY_BANNED, scriptLengthIssues, SCRIPT_LIMITS, RECAP_FROM, MARKET_BANNED, checkUnits, checkMapFile, mapOverdue, checkRevealBeats, checkContent, checkBundle, readWeeks, readJSON, LIMITS, BANNED, LEDGER, SETTINGS, WEEKS };
