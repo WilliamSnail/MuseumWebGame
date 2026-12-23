@@ -1,5 +1,6 @@
 // ================================================================
 //  地下重造（決定 0207）：three.js 的共用零件。只有進到地下才會下載（crate_entry.js 用 import() 載入）。
+//  下面這幾個搬到 web/src/fx/gl_stage.js 了（12-23，別的廳也用），這裡照樣轉出去：
 //    stage()        整個遊戲共用壹張畫布、壹個 renderer（進出很多次也只有壹個，記憶體才不會壹直長）
 //      .kick()      畫壹次。停著不動就不畫，連 requestAnimationFrame 都不排（手機才不會熱）
 //      .live(fn)    氣氛（水在流、燈火在晃）：有人在玩的時候每秒畫 24 次，停手 LIVE_SEC 秒就慢慢停下來，回到不畫
@@ -8,56 +9,10 @@
 //    standee()      紙板立牌：四邊有奶油色的紙邊，暗處也認得出是誰
 //    freeAll(物件)   離開時釋放形狀、材質、貼圖（測試抓過：只 clear() 不釋放，記憶體會壹直長）
 // ================================================================
-import {
-  BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial,
-  PCFShadowMap, PlaneGeometry, RepeatWrapping, SRGBColorSpace, WebGLRenderer,
-} from "three";
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry } from "three";
+import { seeded, loadImg, canvasOf, texOf } from "../../fx/gl_stage.js";
+export * from "../../fx/gl_stage.js"; // 畫布、緩動、圖：共用的底
 
-export const easeOut = t => 1 - (1 - t) ** 3, easeIn = t => t * t, linear = t => t, hop = t => Math.sin(Math.PI * t);
-// 畫面上的小亂數：同樣的種子每次壹樣（特效的碎片位置、木紋）
-export const seeded = n => { let a = n | 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-
-// ---------- 畫布 ----------
-let one = null;
-export const LIVE_SEC = 8, LIVE_FPS = 24;
-export function webglOk() { try { if (/[?&]flat\b/.test(location.search)) return false; const c = document.createElement("canvas"); return !!(window.WebGL2RenderingContext && c.getContext("webgl2")); } catch (e) { return false; } }
-export function stage() {
-  if (one && !one.lost) return one;
-  const canvas = document.createElement("canvas"); canvas.className = "crate-canvas"; canvas.setAttribute("aria-hidden", "true");
-  const ren = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
-  ren.shadowMap.enabled = true; ren.shadowMap.type = PCFShadowMap; ren.autoClear = false; ren.info.autoReset = false;
-  const st = { canvas, ren, frames: 0, calls: 0, lost: false, w: 1, h: 1, view: null, onLost: null, rush: false }, jobs = new Set(); let raf = 0, last = 0;
-  const tick = t => {
-    raf = 0; const dt = last ? Math.min(0.05, (t - last) / 1000) : 1 / 60; last = t;
-    for (const j of [...jobs]) if (j.step(st.rush ? dt * 9 : dt) === false) { jobs.delete(j); j.done(); }
-    if (st.view && !st.lost) { ren.info.reset(); ren.clear(); st.view.draw(ren); st.frames++; st.calls = ren.info.render.calls; }
-    if (jobs.size) ask(); else last = 0;
-  };
-  const ask = () => { if (!raf) raf = requestAnimationFrame(tick); };
-  // 檢查用：畫面上壹塊的平均亮度（0～1），css 的座標。畫完馬上讀，不用留著畫面
-  st.lum = (x, y, w, h) => { if (st.view) { ren.clear(); st.view.draw(ren); } const k = ren.getPixelRatio(), gl = ren.getContext(), W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)), d = new Uint8Array(W * H * 4); gl.readPixels(Math.round(x * k), Math.round((st.h - y - h) * k), W, H, gl.RGBA, gl.UNSIGNED_BYTE, d); const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; let n = 0; for (let i = 0; i < d.length; i += 4) n += 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]); return n / (W * H); };
-  st.kick = ask;
-  st.run = (sec, fn, ease = easeOut) => new Promise(done => { let t = 0; jobs.add({ step(dt) { t = Math.min(1, t + dt / sec); fn(ease(t), t); return t < 1 ? true : false; }, done }); ask(); });
-  let amb = null, until = 0, clock = 0, tm = 0; const pulse = () => { tm = 0; if (!amb || document.hidden) return; const left = (until - performance.now()) / 1000; if (left <= 0) return; clock += 1 / LIVE_FPS; amb(clock, Math.min(1, left / 1.5)); ask(); tm = setTimeout(pulse, 1000 / LIVE_FPS); };
-  st.live = fn => { amb = fn; if (!fn) { clearTimeout(tm); tm = 0; } }; st.wake = () => { until = performance.now() + LIVE_SEC * 1000; if (amb && !tm) pulse(); }; // 第二個參數：快停的時候從 1 降到 0，動作才不會突然定住
-  ["pointerdown", "pointermove", "keydown"].forEach(k => document.addEventListener(k, () => { if (amb) st.wake(); }, { passive: true }));
-  st.busy = () => jobs.size > 0;
-  st.stopJobs = () => { st.live(null); for (const j of jobs) j.done(); jobs.clear(); };
-  st.size = (w, h) => { st.w = Math.max(1, w); st.h = Math.max(1, h); ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); ren.setSize(st.w, st.h, false); ask(); };
-  canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); st.lost = true; if (st.onLost) st.onLost(); });
-  one = st; return st;
-}
-
-// ---------- 圖 ----------
-const imgs = new Map();
-// src：網址，或整段 "<svg …>"。載不到回 null（畫面照樣能玩，只是那樣東西用方塊代替）
-export function loadImg(src) {
-  if (!imgs.has(src)) imgs.set(src, new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { imgs.delete(src); ok(null); }; i.src = src.startsWith("<svg") ? "data:image/svg+xml;utf8," + encodeURIComponent(src.replace("<svg ", () => '<svg width="256" height="256" ')) : src; }));
-  return imgs.get(src);
-}
-export const forgetImgs = () => imgs.clear();
-export const canvasOf = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); return c; };
-export function texOf(canvas, repeat = false) { const t = new CanvasTexture(canvas); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; if (repeat) t.wrapS = t.wrapT = RepeatWrapping; return t; }
 export const tileTex = img => texOf(canvasOf(512, 512, g => { if (img) g.drawImage(img, 0, 0, 512, 512); else { g.fillStyle = "#6b4a30"; g.fillRect(0, 0, 512, 512); } }), true);
 // 木板（箱子的側面、外框）：四片木條、幾條木紋
 export function planks(seed, base, alt) {
@@ -80,8 +35,6 @@ export function paperCanvas(img, { i = 0, n = 1, edge = 1.2, flat = null, size =
   });
 }
 
-// 圓的小點（碎片、水花、灰塵）：沒有這張圖的話，點是方的
-export const dotTex = () => texOf(canvasOf(32, 32, g => { const r = g.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, "#fff"); r.addColorStop(0.55, "#fff"); r.addColorStop(1, "#fff0"); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }));
 // ---------- 形狀 ----------
 const PLANE = new PlaneGeometry(1, 1); PLANE.userData.keep = true;
 export const plane = PLANE;
@@ -134,12 +87,4 @@ export async function coverBack(sc, lift = 1) {
     else { g.drawImage(im, 0, 0, half, im.height, 0, 0, half, im.height); g.drawImage(im, im.width - (W - half), 0, W - half, im.height, half, 0, W - half, im.height); } // 比圖窄：左半貼左、右半貼右，架子和木箱才不會被裁掉；接縫在中間，被櫃子擋住
     t.dispose(); t.needsUpdate = true; sc.background = t;
   }, free() { t.dispose(); } };
-}
-export function freeAll(obj) {
-  obj.traverse(o => {
-    if (o.isInstancedMesh) o.dispose(); if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose();
-    (Array.isArray(o.material) ? o.material : [o.material]).filter(Boolean).forEach(m => { ["map", "emissiveMap", "alphaMap"].forEach(k => { if (m[k] && !m[k].userData.keep) m[k].dispose(); }); m.dispose(); });
-    if (o.isLight && o.dispose) o.dispose();
-  });
-  if (obj.parent) obj.parent.remove(obj); obj.clear();
 }

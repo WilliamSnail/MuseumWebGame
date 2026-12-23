@@ -283,3 +283,7 @@ body.reduce-motion .fx-press.is-pressed { scale: none; opacity: .86; }
   .fx-toasts { gap: 4px; max-width: calc(100vw - 16px); bottom: calc(var(--status-real, 110px) + 8px); }
   .fx-toast { min-height: 32px; padding: 5px 12px; font-size: 13px; line-height: 1.4; max-width: calc(100vw - 16px); }
 }
+/* 立體的（three.js，gl_stage.js 的 glOverlay）：疊在上面、不擋手；骰子換成立體時，平面的那顆只留著給手按 */
+.gl-over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+.fx-tray.is-3d .fx-die-body, .fx-tray.is-3d .fx-die-shadow { visibility: hidden; }
+.fx-tray.is-3d.is-waiting .fx-die-bob { animation: none; }

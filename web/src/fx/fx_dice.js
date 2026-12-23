@@ -124,8 +124,9 @@ import { countTo } from "./fx_misc.js";
     el.append(labelEl, floor, foot);
     host.appendChild(el);
 
-    const size = spec.d100 ? 74 : n === 1 ? 70 : n === 2 ? 64 : n === 3 ? 58 : n <= 5 ? 52 : 46;
+    const size = opts.size ? opts.size : spec.d100 ? 74 : n === 1 ? 70 : n === 2 ? 64 : n === 3 ? 58 : n <= 5 ? 52 : 46;
     const kind = spec.d100 ? 'd10' : kindFor(spec.m);
+    let skin = null; // 立體的長相（gl_dice.js，three.js）；還沒載好或不能用 WebGL 就是平面的。要在 setFace 第壹次用到之前
     const dice = [];
     for (let i = 0; i < n; i++) {
       const tens = spec.d100 && i === 0;
@@ -169,6 +170,7 @@ import { countTo } from "./fx_misc.js";
       d.face = v;
       d.txt.textContent = v;
       d.txt.classList.toggle('fx-u', d.ul && (v === '6' || v === '9'));
+      if (skin && state === 'landed') skin.turn(d); // 花心情壓低：骰子翻到新的那壹面
     }
     const ROWS = n > 4 ? 2 : 1, COLS = ROWS > 1 ? Math.ceil(n / 2) : n;
     let fit = 1; // shrink the dice when the tray is too small for them
@@ -199,6 +201,7 @@ import { countTo } from "./fx_misc.js";
       d.shadow.style.transform = 'translate3d(' + (d.x + d.z * 0.3).toFixed(1) + 'px,' +
         (d.y + d.size * 0.36 * fit + d.z * 0.55).toFixed(1) + 'px,0) scale(' + ((1 + d.z / 110) * fit).toFixed(3) + ')';
       d.shadow.style.opacity = clamp(1 - d.z / 70, 0.35, 1).toFixed(2);
+      if (skin) skin.move(d);
     }
     function placeHome() {
       if (!measure()) return false;
@@ -271,13 +274,14 @@ import { countTo } from "./fx_misc.js";
         markRM(el);
         state = 'waiting';
         if (o.auto) toss(null);
-        else { el.classList.add('is-waiting'); dice.forEach((d) => { d.node.tabIndex = 0; }); goHome(); }
+        else { el.classList.add('is-waiting'); dice.forEach((d) => { d.node.tabIndex = 0; }); goHome(); if (skin) skin.idle(true); }
       });
     }
     function toss(vel, held) {
       if (state !== 'waiting' || !pending || destroyed) return;
       caf(homeRaf);
       if (grab) endGrab();
+      if (skin) skin.idle(false);
       state = 'rolling';
       const hadFocus = el.contains(document.activeElement);
       dice.forEach((d) => { d.node.tabIndex = -1; });
@@ -325,6 +329,7 @@ import { countTo } from "./fx_misc.js";
         const dt = Math.min(0.04, (tn - tl) / 1000);
         tl = tn;
         const u = clamp((tn - t0) / 1000 / T, 0, 1);
+        dice.forEach((d) => { d.u = u; });
         const sf = (1 - u) * (1 - u); // speed falls as the derivative of easeOut3
         for (const d of dice) {
           d.x += d.bvx * sf * dt;
@@ -382,7 +387,7 @@ import { countTo } from "./fx_misc.js";
       state = 'landed';
       dice.forEach((d) => {
         if (d.a0 != null) { d.a = d.a0 + d.da; d.a0 = null; }
-        d.z = 0; d.vz = 0; d.sx = 1;
+        d.z = 0; d.vz = 0; d.sx = 1; d.u = null;
         setFace(d, d.final);
         if (placed) apply(d);
       });
@@ -526,13 +531,24 @@ import { countTo } from "./fx_misc.js";
     let ro = null;
     if (typeof ResizeObserver === 'function') {
       ro = new ResizeObserver(() => {
+        const was = H;
         if (destroyed || !measure()) return;
         if (!placed || ((state === 'idle' || state === 'waiting') && !grab && !homeRaf)) { placeHome(); return; }
+        if (state === 'landed' && H < was * 0.8) { goHome(); return; } // 擲完下面長出東西、骰盤變矮：兩顆排回中間，才不會疊在壹起
         if (state === 'landed') dice.forEach((d) => { d.x = clamp(d.x, d.r, W - d.r); d.y = clamp(d.y, d.r, H - d.r); apply(d); });
       });
       ro.observe(floor);
     }
     placeHome();
+    if (!reduced() && (kind === 'd10' || kind === 'd6')) import('./gl_dice.js').then((m) => {
+      const put = () => {
+        if (destroyed) return;
+        if (state === 'rolling' || !measure()) { setTimeout(put, 300); return; }
+        skin = m.diceSkin({ floor, dice, kind, d100: spec.d100, onShow: (on) => el.classList.toggle('is-3d', on) });
+        if (skin && state === 'waiting') skin.idle(true);
+      };
+      put();
+    }).catch(() => { /* 載不到：照舊畫平面的 */ });
 
     return {
       el,
@@ -544,6 +560,7 @@ import { countTo } from "./fx_misc.js";
         if (destroyed) return;
         finishNow();
         destroyed = true;
+        if (skin) { skin.end(); skin = null; }
         if (ro) ro.disconnect();
         el.remove();
       },

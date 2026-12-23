@@ -33,10 +33,9 @@ T("減量時用 fadein 的元素，本來不能是 opacity 0（除非同一條�
   }
   assert.deepStrictEqual(bad, []);
 });
-T("揭曉的佩佩：本來藏著、靠 rise 出現；減量時要補 opacity: 1", () => {
-  assert.ok(hiddenClasses.has("rv-frog"), "這個測試假設 .rv-frog 本來是 opacity 0");
-  const r = rules.find(x => /body\.reduce-motion \.rv-frog\.rise/.test(x.sel));
-  assert.ok(r && /opacity:\s*1/.test(r.body), "body.reduce-motion .rv-frog.rise 要有 opacity: 1");
+T("手作坊展台上的佩佩：擲骰時只是變暗，不可以藏起來（動畫沒跑也看得到）", () => {
+  assert.ok(rules.some(x => /\.wb-frog\b/.test(x.sel)), "找不到 .wb-frog 的樣式，改名了這個測試要跟著改");
+  assert.ok(!hiddenClasses.has("wb-frog"), ".wb-frog 不能是 opacity 0");
 });
 
 T("預設關；舊存檔統一關一次，之後自己打開要留著（翊文：預設都要關閉，所有人）", () => {
