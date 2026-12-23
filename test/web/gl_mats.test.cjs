@@ -13,3 +13,9 @@ test("材料庫：畫面檔叫的名字都有", () => {
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith(".js") ? [path.join(d, e.name)] : []);
   for (const f of walk(path.join(ROOT, "web/src"))) { const t = fs.readFileSync(f, "utf8"); if (!/fx\/gl_mats\.js"/.test(t)) continue; for (const m of t.matchAll(/\bmat\("(\w+)"/g)) assert.ok(names.includes(m[1]), path.relative(ROOT, f) + "：沒有這種材料 " + m[1]); }
 });
+test("沒有顯示卡的電腦認得出來（賭場就用平面的）", () => {
+  const re = /const SOFT = (\/.+\/i);/.exec(read("web/src/fx/gl_stage.js")); assert.ok(re, "讀不到 SOFT，寫法改了就改這支測試");
+  const soft = new RegExp(re[1].slice(1, -2), "i");
+  for (const n of ["ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)", "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)", "llvmpipe (LLVM 15)"]) assert.ok(soft.test(n), n);
+  for (const n of ["ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11)", "ANGLE (Intel, Intel(R) UHD Graphics 620)", "Apple GPU", "Adreno (TM) 640", "Mali-G78"]) assert.ok(!soft.test(n), n);
+});

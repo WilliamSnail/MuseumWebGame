@@ -5,7 +5,7 @@
 //  只能用 import() 載入。
 // ================================================================
 import { BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshPhongMaterial, Object3D, RingGeometry, SphereGeometry, TorusGeometry } from "three";
-import { canvasOf, easeOut, hop, linear, seeded, texOf, webglOk } from "../../fx/gl_stage.js";
+import { canvasOf, easeOut, hop, linear, seeded, texOf, gpuOk } from "../../fx/gl_stage.js";
 import { glow, overlayScene, sparks } from "../../fx/gl_props.js";
 
 const SEC = 4.6, STOP = 0.8, DROP = 0.4, LOCK = 0.62, TILT = 0.92; // 整段幾秒；盤停、球開始往裡掉、球卡進格子在第幾成；斜多少
@@ -25,7 +25,7 @@ function face(slots) {
 }
 
 export function wheelSpin({ stage, svg, slots, slot, from, to, onHop }) {
-  if (!webglOk()) return null;
+  if (!gpuOk()) return null;
   const a = stage.getBoundingClientRect(), b = svg.getBoundingClientRect(), u = b.width / 320, S = overlayScene(stage, b.left + b.width / 2 - a.left, b.top + b.height / 2 - a.top, { ambient: 1.7, sun: 2.4 }); if (!S) return null;
   const { scene, st } = S, step = Math.PI * 2 / slots.length, rad = d => d * Math.PI / 180;
   const table = new Group(), rotor = new Group(); table.add(rotor); scene.add(table);

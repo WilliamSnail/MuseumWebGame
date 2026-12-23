@@ -52,7 +52,7 @@ export function flyCards(root, skip) {
   const whole = root && root.classList.contains("blackjack") ? root : null;
   if (table3d) { table3d.tableDrawn(whole, skip); cards3d(whole ? null : root, skip); return; }
   if (!root || asked) return; asked = true;
-  Promise.all([import("./casino_cards_3d.js"), import("./blackjack_table_3d.js"), import("../../fx/gl_stage.js")]).then(([a, b, c]) => { cards3d = a.cardsDrawn; table3d = c.webglOk() ? b : { tableDrawn() {}, tableChip() {}, tableWin() {} }; const now = document.querySelector(".blackjack, .bj-table, .cas-felt"); if (now) flyCards(now, true); }, () => { asked = false; }); // 載的時候桌子可能重畫過了：抓現在那張
+  Promise.all([import("./casino_cards_3d.js"), import("./blackjack_table_3d.js"), import("../../fx/gl_stage.js")]).then(([a, b, c]) => { cards3d = a.cardsDrawn; table3d = c.gpuOk() ? b : { tableDrawn() {}, tableChip() {}, tableWin() {} }; const now = document.querySelector(".blackjack, .bj-table, .cas-felt"); if (now) flyCards(now, true); }, () => { asked = false; }); // 載的時候桌子可能重畫過了：抓現在那張
 }
 export const cardsFly = () => !!table3d;
 // 贏了：籌碼從莊家那邊噴到桌上，再收進下注圈；big＝黑傑克、五張過關

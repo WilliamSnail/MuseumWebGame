@@ -5,7 +5,7 @@
 //  只能用 import() 載入；由 ui_casino_felt.js 的 flyCards 叫。
 // ================================================================
 import { BackSide, FrontSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from "three";
-import { canvasOf, freeAll, hop, linear, texOf, webglOk } from "../../fx/gl_stage.js";
+import { canvasOf, freeAll, hop, linear, texOf, gpuOk } from "../../fx/gl_stage.js";
 import { overlayScene, puffTex } from "../../fx/gl_props.js";
 
 const FLY = 0.46, TURN = 0.6, GAP = 0.08; // 飛壹張、掀壹張幾秒；同時好幾張時，壹張接壹張差多少
@@ -76,7 +76,7 @@ function launch(zone, i, card, kind, wait, deck) {
 export function cardsDrawn(root, skip) {
   if (!root || !root.isConnected) { last = null; stopAll(); return; }
   const now = readTable(root), was = last; last = new Map([...now].map(([z, list]) => [z, list.map(c => c.name)]));
-  if (glOk == null) glOk = webglOk();
+  if (glOk == null) glOk = gpuOk();
   if (!was || skip || document.hidden || !glOk) { stopAll(); return; }
   const jobs = [], keep = new Set();
   for (const [zone, list] of now) compare(was.get(zone) || [], list).forEach((r, i) => {
