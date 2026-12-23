@@ -19,7 +19,7 @@ import { startTrial, trialRooms, trialState } from "../../../../shared/core/shop
 import { fetchKey, fetchMark, fetchOf } from "../../../../shared/story/fetch.js";
 import { restOf, restSit } from "../../../../shared/cellar/chest.js";
 import { gainSan } from "../../../../shared/core/logic_base.js";
-import { crateAgain, crateGot, crateMarks, crateMine, crateMore, crateSettle, crateTake, crateWalk } from "../../../../shared/cellar/pay.js";
+import { crateAgain, crateGot, crateMarks, crateMine, crateMore, crateSettle, crateTake, crateWalk, crateWays } from "../../../../shared/cellar/pay.js";
 import { liveEvent } from "../../panels/ui_events.js";
 import { curWeek } from "../../panels/ui_story.js";
 import { CELLAR_FOES, CELLAR_REWARDS, NUM, SKILLS } from "../../../../shared/core/config.js";
@@ -106,7 +106,7 @@ export async function mountCrate(root, o = {}) {
       const f = floors[sel], ps = places(f).filter(p => canGo(f, p)), lock = f.st === "lock" && !ps.length, none = !lock && !ps.length, can = !lock && !none && team.length > 0; const keep = ps.findIndex(p => p.id === pickId); if (keep >= 0) place = keep; if (place >= ps.length) place = 0; if (people.ready() && people.party.scene && !people.lead()) place = Math.max(0, ps.findIndex(p => p.id === people.party.scene)); if (people.ready() && people.lead() && ps[place] && told2 !== people.pid + ps[place].id) { told2 = people.pid + ps[place].id; people.go(ps[place].id); } // 壹起下去：去哪裡由隊長選
       const word = lock ? `要先走過 B${f.n - 1}` : none ? "這層還在整理" : !team.length ? "先選佩佩" : `提燈去「${ps[place].title}」`, L = can ? people.label(word) : null, slots = people.quota();
       const go = h("button", { type: "button", class: "crate-go" + (!can || (L && L.off) ? " lock" : L && L.plain ? " plain" : ""), "aria-disabled": (L && L.off) || people.busy ? "true" : null, onClick: () => { if (!L) { enter(ps[place]); return; } people.go(ps[place].id); if (L.off || busy) { snd("error"); return; } people.press(team, bag); } }, L ? L.text : word);
-      card.replaceChildren(h("h1", null, h("b", { class: "crate-plate" }, `B${f.n}`), lock ? "？？？" : f.name, h("span", { class: "crate-wits" }, h("i", { "aria-hidden": "true" }), "理智 ", h("b", null, String(P.sanity || 0)))), h("p", { class: "crate-say-floor" }, lock ? "燈還照不到這裡。" : (ps[place] && ps[place].say) || f.say),
+      card.replaceChildren(h("h1", null, h("b", { class: "crate-plate" }, `B${f.n}`), lock ? "？？？" : f.name, h("span", { class: "crate-wits" }, h("i", { "aria-hidden": "true" }), "理智 ", h("b", null, String(P.sanity || 0)))), h("p", { class: "crate-say-floor" }, lock ? "燈還照不到這裡。" : (ps[place] && ps[place].say) || f.say), can || (!lock && !none) ? waysRow(ps[place]) : null,
         ps.length > 1 || (ps[0] && kindOf(f, ps[0]) === "gate") ? h("div", { class: "crate-places", role: "radiogroup", "aria-label": "去哪裡" }, ps.map((p, i) => h("button", { type: "button", role: "radio", "aria-checked": String(i === place), class: `crate-place k-${kindOf(f, p)}` + (i === place ? " on" : ""), onClick: () => { if (people.ready() && !people.lead()) { snd("error"); return; } place = i; pickId = p.id; snd("click"); people.go(p.id); drawCard(); } }, h("small", null, h("i", { "aria-hidden": "true" }), WHEN[kindOf(f, p)], !p.room && wantIn(sceneOf(p.id)).length ? h("em", null, "任務") : null), h("b", null, p.title)))) : null,
         wide0 ? null : lockOn(), people.row(host, team[0]),
         // 隊員的抽屜（翊文 12-22：「我們原本不是有一個抽屜造型的嗎」）：整個抽屜都能按，拉開就是選隊員那頁；格子裡是這次帶的佩佩和道具，空格看得出還能放
@@ -114,6 +114,8 @@ export async function mountCrate(root, o = {}) {
           Array.from({ length: slots }, (_, i) => i).map(i => { const it = all().find(x => x.key === team[i]); return h("span", { class: "crate-crew-one" + (it ? "" : " empty"), html: it ? itemHTML(it, { noBg: true }) : "", title: it ? itemTitle(it) : "空位" }); }),
           Array.from({ length: Math.max(bag.length, Math.min(carry, have().filter(x => x.ready).length)) }, (_, i) => i).map(i => h("span", { class: "crate-crew-one item" + (bag[i] ? "" : " empty") + (i ? "" : " first") }, bag[i] ? itemIcon(bag[i]) : null))), sumRow(slots), go, L && L.sub ? h("p", { class: "crate-trial" }, L.sub) : people.party && people.party.fail ? h("p", { class: "crate-trial bad" }, people.party.fail.reason) : o.trial ? h("p", { class: "crate-trial" }, "試玩：五層各壹場，不會動到你的存檔。") : null);
     }
+    // 這裡的牠，你用過哪幾種過法（crateWays）。第壹次來的不顯示；手機矮的時候，樓層那句話讓位給它（crate_home.css）
+    function waysRow(p) { const w = p && !p.room ? crateWays(P, sceneOf(p.id)) : null, T = BD_TEXT.beenBy; if (!w) return null; return h("p", { class: "crate-been" }, w.ways.map(x => h("span", { class: x.got ? "got" : "", title: x.got ? T[x.k] : T.not + T[x.k] }, crateIcon(x.k === "find" ? "use" : x.k), T[x.k])), h("small", null, w.left ? (w.more ? T.more.replace("{n}", w.more) : "") : T.all)); }
     goOdd = () => { if (busy || found(odd.id) || people.ready()) { snd("click"); return; } sel = odd.floor - 1; pickId = "room:" + odd.id; snd("click"); view.select(sel); drawTags(); drawCard(); };
     // 隊長換到別層：跟著過去，才看得到要去哪
     const follow = () => { if (busy || !people.ready() || people.lead() || !people.party.scene) return; const i = floors.findIndex(f => places(f).some(p => p.id === people.party.scene)); if (i >= 0 && i !== sel) { sel = i; view.select(i); drawTags(); } };

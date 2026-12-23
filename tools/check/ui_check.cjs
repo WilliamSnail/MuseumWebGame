@@ -34,7 +34,7 @@ const SCREENS = [
   { id: "codex", name: "圖鑑" },
   { id: "office", name: "館長室" },
   { id: "office:upgrades", name: "館長室：升級" },
-  { id: "crate", name: "地下重造：木箱（決定 0207）" }, { id: "crate:pick", name: "地下重造：選隊員" }, { id: "crate:caps", name: "地下重造：選隊員（九頂鴨舌帽）" }, { id: "crate:board", name: "地下重造：B1 那場" },
+  { id: "crate", name: "地下重造：木箱（決定 0207）" }, { id: "crate:pick", name: "地下重造：選隊員" }, { id: "crate:caps", name: "地下重造：選隊員（九頂鴨舌帽）" }, { id: "crate:been", name: "地下重造：木箱，過過幾種過法" }, { id: "crate:board", name: "地下重造：B1 那場" },
   { id: "cellarlock", name: "地下：入口牆上的星盤鎖和銅門" }, // 1/4 才給玩家看
   { id: "cellarlock:lock", name: "地下：星盤鎖" }, // 12-18 重做，1/4 才給玩家看（#cellarlock 是開發用的預覽）
   { id: "cellarlock:door3", name: "地下：銅門（三張紙片）" },

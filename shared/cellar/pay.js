@@ -105,6 +105,12 @@ export function crateAgain(P, sc, day) {
   const h = pyBox(c.how) && pyBox(c.how[id]) ? c.how[id] : {}, last = Object.keys(T).filter(k => h[k]).sort((a, b) => String(h[b]).localeCompare(String(h[a])))[0], v = pyBox(m) ? m.v : last, d = pyBox(m) ? m.d : h[last];
   return v && T[v] && daysBetween(d, day) <= PY_MARK_DAYS ? T[v] : "";
 }
+// 這場的牠，你用過哪幾種過法（入口頁的那一排印章）：{ ways: [{ k: push｜find｜talk, got }], left 還有幾種沒用過, more 換一種多給幾點靈感 }。沒有牠的場、一種都還沒用過，回 null
+export function crateWays(P, sc) {
+  const id = ((sc && sc.put || []).find(p => p.foe && !p.extra) || {}).foe, c = P && P.cellar, h = pyBox(c) && pyBox(c.how) && pyBox(c.how[id]) ? c.how[id] : null; if (!id || !h) return null;
+  const can = ["push", "find", "talk"].filter(k => (sc.ways || []).some(w => w.kind === k)), ways = can.map(k => ({ k, got: !!h[k] })), left = ways.filter(w => !w.got).length;
+  return ways.some(w => w.got) ? { ways, left, more: left && !isFree(P) ? NUM.cellarPay.way : 0 } : null;
+}
 export function crateGot(g) {
   if (!g || !g.ok || g.dup) return []; const T = BD_TEXT.got, out = [], pay = g.insp.filter(x => x.why !== "dup"), dup = g.insp.find(x => x.why === "dup"), n = pay.reduce((a, x) => a + x.n, 0), fl = g.floor && g.floor.first ? g.floor : null, r = (fl && fl.reward) || {};
   if (fl) out.push({ k: "floor", t: fillGot(T.floor, { n: fl.floor }), n: r.insp ? "+" + r.insp + " " + T.insp : "", s: fl.clear || "" }); if (r.unlock) out.push({ k: "unlock", t: fillGot(T.unlock, { t: r.unlock[1] }), n: "" }); if (r.key) out.push({ k: "key", t: T.key[r.key] || T.key.any, n: "" }); if (r.book) out.push({ k: "book", t: T.book, n: "" });
