@@ -19,7 +19,7 @@ import { startTrial, trialRooms, trialState } from "../../../../shared/core/shop
 import { fetchKey, fetchMark, fetchOf } from "../../../../shared/story/fetch.js";
 import { restOf, restSit } from "../../../../shared/cellar/chest.js";
 import { gainSan } from "../../../../shared/core/logic_base.js";
-import { crateGot, crateMarks, crateMine, crateSettle, crateWalk } from "../../../../shared/cellar/pay.js";
+import { crateGot, crateMarks, crateMine, crateMore, crateSettle, crateWalk } from "../../../../shared/cellar/pay.js";
 import { liveEvent } from "../../panels/ui_events.js";
 import { curWeek } from "../../panels/ui_story.js";
 import { CELLAR_FOES, CELLAR_REWARDS, NUM, SKILLS } from "../../../../shared/core/config.js";
@@ -146,8 +146,8 @@ export async function mountCrate(root, o = {}) {
   // 走完一場（第五步）：正式的直接記進存檔；試玩在副本上算，只給你看會拿到什麼。籌碼從海底撈，伺服器算，晚一點才知道
   const settleOf = (sc, id) => r => {
     const Q = o.trial ? JSON.parse(JSON.stringify(P)) : P, g = crateSettle(Q, sc, Object.assign({ id }, r, sc.room ? { over: "room", settled: false } : {}), /* 試煉：路上只算扣掉的，獎勵在卡片裡 */ { day: todayStr(), when: day && sc.id === day.id ? "today" : "base", boost: liveEvent("coopBoost") });
-    if (!o.trial) { fetchMark(P, (r.seen || []).map(x => (x === "thing" ? fetchKey(W ? W.label : "", x) : fetchKey(sc.id, x))), todayStr()); persist(); } // 任務「去地下找某樣東西」也在這裡記
-    return { g, lines: crateGot(g), chips: !o.trial && !sc.room && g.win && !g.dup && ADDONS.cellarDive ? ADDONS.cellarDive(sc.id) : null, rest: o.trial || sc.room ? null : restOf(P, g, todayStr()), sit: pick => { const x = restSit(P, g, pick, todayStr()); if (x) persist(); return x && Object.assign(x, { lines: crateGot(g) }); } };
+    const seenKeys = z => (z.seen || []).map(x => (x === "thing" ? fetchKey(W ? W.label : "", x) : fetchKey(sc.id, x))); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } // 任務「去地下找某樣東西」也在這裡記
+    return { g, lines: crateGot(g), chips: !o.trial && !sc.room && g.win && !g.dup && ADDONS.cellarDive ? ADDONS.cellarDive(sc.id) : null, rest: o.trial || sc.room ? null : restOf(P, g, todayStr()), more: r => { const x = crateMore(Q, g, r, { day: todayStr() }); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } return { fresh: x, lines: crateGot(g), rest: o.trial || sc.room ? null : restOf(P, g, todayStr()) }; }, sit: pick => { const x = restSit(P, g, pick, todayStr()); if (x) persist(); return x && Object.assign(x, { lines: crateGot(g) }); } };
   };
   // 回到地面以後才演：扣理智（看懂檢定、怪癖、熄燈都在 lossFlow）、解鎖、結局。演到一半離開地下的就不回來了
   async function after(got, sc) {
