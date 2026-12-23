@@ -652,7 +652,7 @@ window.addEventListener("resize", () => { if (S && S.w && S.wide != null && S.wi
 function liveFold() {
   const c = LIVE.ready ? liveNow() : null;
   if (S.liveOpen == null) S.liveOpen = window.innerWidth > 760;
-  const el = h("details", { class: "cas-live-fold", dataset: { sec: "live" }, onToggle: e => { S.liveOpen = e.target.open; } },
+  const el = h("details", { class: "cas-live-fold", dataset: { sec: "live" }, onToggle: e => { if (S) S.liveOpen = e.target.open; } },
     tipOn(h("summary", null, icon("lamp"), " 實況", c ? h("small", { class: "on" }, c.mine ? "你在播" : `${c.nick} 在播`) : h("small", null, "現在沒人播")), CAS_TIPS.live), livePane());
   el.open = !!S.liveOpen;
   return el;

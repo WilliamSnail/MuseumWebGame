@@ -113,6 +113,6 @@
 body:has(.nb-table) .fx-toasts { left: calc(50% - 150px); top: 42%; bottom: auto; max-width: min(440px, 60vw); }
 body:has(.nb-table) .fx-toast { pointer-events: none; }
 body:has(.nb-table .seats-mid .seats-result) .fx-toasts { top: 50%; }
-body:has(.nb-table .hd-board) .fx-toasts { top: 35%; } /* 德州中間是公共牌：放牌的上面 */
+body:has(.nb-table .hd-board) .fx-toasts { top: 34.4%; } /* 德州中間是公共牌：放牌的上面 */
 @media (max-width: 1179px), (max-height: 599px) { body:has(.nb-table) .fx-toasts { left: 50%; } }
 @media (max-width: 760px) { body:has(.nb-table) .fx-toasts { left: 60%; top: 27%; max-width: 62vw; } body:has(.nb-table .seats-mid .seats-result) .fx-toasts { top: 44%; } body:has(.nb-table .hd-board) .fx-toasts { left: 50%; top: 52%; } }

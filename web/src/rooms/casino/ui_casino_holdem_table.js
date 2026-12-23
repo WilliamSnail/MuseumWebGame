@@ -75,7 +75,7 @@ function seatOf(v, s, spot, o) {
   const log = v.log || [], latest = v.phase === "play" && log.length ? log[log.length - 1].uid === s.uid : false;
   const done = net != null ? [hand, netText(net)].filter(Boolean).join(" ") : "", last = s.sitOut ? "等下壹手" : lastText(s.last) || (s.st === "allin" ? "全下" : "");
   const money = "桌上 " + casNum(s.stack), line = small ? (net != null ? (net > 0 ? "＋" : net < 0 ? "－" : "") + casNum(Math.abs(net)) : s.sitOut ? "等下壹手" : out ? "蓋牌" : casNum(s.stack)) : casNum(s.stack);
-  const state = s.me ? (net == null && !small ? last : "") : small ? (net != null ? hand : latest ? last : "") : done || last;
+  const state = s.me ? "" : small ? (net != null ? hand : latest ? last : "") : done || last;
   const el = seatEl({ spot, uid: s.uid, you: s.me, name: s.npc ? npcName(String(s.uid).replace(/^npc:/, ""), s.nick) : s.me ? "你" : s.nick, tag: s.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line, label: `${s.me ? "你" : s.nick}的位子，${money}`,
     cards: h("div", { class: "hd-row" }, cards ? handEl(cards, { label: `${s.me ? "你" : s.nick}的牌` }) : s.me ? h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, h("span"), h("span")) : null, s.stack > 0 ? heapEl(heapOf(s.stack)) : null), n: 2,
     state: state || null, tone: net > 0 ? "win" : net < 0 ? "lose" : "", bet: o.bet > 0 ? betSpot(o.bet).el : null, bub: o.bub, turn: v.phase === "play" && v.toAct === s.uid, dim: out || s.sitOut || s.leaving });
@@ -179,7 +179,7 @@ function levelEl(l, i, on, no, go) {
 }
 function setupArea(st, b, chips, act) {
   const v = st.view, me = v && v.seats.find(s => s.me), k = b.max > b.min ? (b.buy - b.min) / (b.max - b.min) : 0, L = C().levels;
-  const own = seatEl({ spot: "me", uid: "me", you: true, name: "你", line: chips == null ? "……" : casNum(chips), label: "你的位子", cards: h("div", { class: "hd-mine" }, b.ok ? heapEl(growHeap(LV_COLOR[b.lv], k)) : null), n: 2, turn: true });
+  const own = seatEl({ spot: "me", uid: st.myId || "me", you: true, name: "你", line: chips == null ? "……" : casNum(chips), label: "你的位子", cards: h("div", { class: "hd-mine" }, b.ok ? heapEl(growHeap(LV_COLOR[b.lv], k)) : null), n: 2, turn: true });
   const seats = b.join ? around(v, me, (s, p) => seatOf(v, Object.assign({}, s, { hole: [], last: null, bet: 0, btn: false }), p, {}), hollow) : ALL.map(hollow);
   const ask = b.join ? h("p", { class: "hd-ask join" }, st.rebuy ? "籌碼用完了，再帶壹些？" : "坐下來壹起打", h("small", null, `　可以帶 ${casNum(b.min)}～${casNum(b.max)}`)) : h("p", { class: "hd-ask" }, "選盲注", h("small", null, narrow() ? "　小盲／大盲" : "　下面是可以帶上桌的錢"));
   const lvs = b.join ? [levelEl([v.level.sb, v.level.bb], b.lv, true, false, null)] : L.map((l, i) => levelEl(l, i, i === b.lv && b.ok, chips != null && chips < buyRange(i)[0], () => act.level(i)));

@@ -31,7 +31,7 @@ const leftSec = st => { const v = st.view; return v && v.deadline ? Math.max(0, 
 function openHoldem(pid) {
   if (H && alive(H)) { if (pid && H.pid !== pid) sitAt(H, pid); return; }
   if (!UI.net || !NET.loggedIn) { note("要登入才能打德州。", "bad"); return; }
-  const st = H = { m: null, room: null, pid: null, view: null, viewAt: 0, busy: false, loading: true, lv: 0, buy: 0, raise: 0, mode: "", rebuy: false, typing: false, type: null, slide: null, bub: {}, offs: [], clock: null, tickFor: null, who: null, side: "talk", sideOpen: false };
+  const st = H = { m: null, room: null, myId: NET.me ? NET.me.id : null, pid: null, view: null, viewAt: 0, busy: false, loading: true, lv: 0, buy: 0, raise: 0, mode: "", rebuy: false, typing: false, type: null, slide: null, bub: {}, offs: [], clock: null, tickFor: null, who: null, side: "talk", sideOpen: false };
   st.m = seatsFrame("德州", "Hamachi 賭場德州撲克", () => closed(st));
   const fit = () => draw(); window.addEventListener("resize", fit); st.unfit = () => window.removeEventListener("resize", fit);
   st.offRoster = NET.on("roster", () => { if (alive(st)) draw(); });
