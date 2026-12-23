@@ -51,7 +51,8 @@ function helpers(c) {
     await sleep(1500); const ok = await b.until("window.__qa&&__qa.NET&&__qa.NET.loggedIn", 60000); if (!ok) return line(false, note + "：重新進來登不進去"); await sleep(800); await b.run("__qa.enter()");
     const back = await b.until(IN, 25000); line(back, `${note}：回到走到壹半的那場`); if (!back) console.log("　　看到", J(await see(b))); return back;
   };
-  return { see, st, same, fight, pressEnd, comeBack };
+  const free = b => b.until("!!window.__board&&!window.__board.busy", 20000); // 演完、又能按了。慢的機器演得久，等 20 秒，不是看當下那一刻（12-24）
+  return { see, st, same, fight, pressEnd, comeBack, free };
 }
 
 const CASES = {
@@ -90,7 +91,7 @@ const CASES = {
     await B.send("Network.enable"); await net(true); await sleep(2000); await H.pressEnd(A); await sleep(1500); await c.shot(A, "f0等他");
     const saw = A.until(`(document.querySelector('.crate-banner:not([hidden])')||{textContent:''}).textContent.includes(${J(X.offs.replace(/\{t\}/g, ""))})`, 34000).then(async ok => { if (ok) await c.shot(A, "f1他的佩佩自己動"); return ok; });
     c.line(await A.until(`window.__board.s.round>${was.round}||!!window.__board.s.over`, 34000), `他斷線，隊長 ${Math.round((Date.now() - t0) / 1000)} 秒就輪到下一回合`); console.log("　　寫了「斷線了，他的佩佩先自己動」", await saw); await sleep(Math.max(0, 30000 - (Date.now() - t0)));
-    await net(false); await sleep(12000); const s = await Promise.all([A, B].map(H.st)), v = await H.see(B); await c.shot(B, "f2回來了"); console.log("　　回來的人看到", J(v)); c.line(!!v.scene && !!s[0] && J(s[0]) === J(s[1]), "半分鐘後回來：還在同一場，兩邊一樣"); c.line(!v.busy, "沒有卡住");
+    await net(false); await sleep(12000); const s = await Promise.all([A, B].map(H.st)), v = await H.see(B); await c.shot(B, "f2回來了"); console.log("　　回來的人看到", J(v)); c.line(!!v.scene && !!s[0] && J(s[0]) === J(s[1]), "半分鐘後回來：還在同一場，兩邊一樣"); c.line(await H.free(B), "沒有卡住");
   },
   async endundo(c, H) {
     const [A, B] = c.L; await H.fight(c.L); const round = (await H.st(A)).round; await H.pressEnd(B); await sleep(2500);
@@ -99,20 +100,20 @@ const CASES = {
     console.log("　　B 取消後 A 看到", J((await H.see(A)).end), "B 看到", J((await H.see(B)).end)); c.line(!/秒/.test((await H.see(A)).end), "取消以後倒數停掉"); await sleep(c.G.NUM.cellarBoard.party.endMs + 3000);
     c.line((await H.st(A)).round === round, "取消以後時間過了也不會自己往下走"); await H.same([A, B], "取消後");
   },
-  async bothend(c, H) { const [A, B] = c.L; await H.fight(c.L); const round = (await H.st(A)).round; await Promise.all([A, B].map(H.pressEnd)); await sleep(9000); const s = await H.same([A, B], "同時按結束"); c.line(!!s && (s.over || s.round === round + 1), `只過壹回合（${round} → ${s && s.round}）`); for (const b of [A, B]) c.line(!(await H.see(b)).busy, `${b.u} 沒有卡住`); },
+  async bothend(c, H) { const [A, B] = c.L; await H.fight(c.L); const round = (await H.st(A)).round; await Promise.all([A, B].map(H.pressEnd)); await sleep(9000); const s = await H.same([A, B], "同時按結束"); c.line(!!s && (s.over || s.round === round + 1), `只過壹回合（${round} → ${s && s.round}）`); for (const b of [A, B]) c.line(await H.free(b), `${b.u} 沒有卡住`); },
   async race(c, H) {
     const [A, B] = c.L, G = c.G; await H.fight(c.L);
     let s = await H.st(A); const yous = c.ids.map(id => s.units.find(u => u.kind === "you" && u.owner === id)), r = yous.map(u => G.bdReach(s, u)), both = r[0].find(p => r[1].some(q => q.x === p.x && q.y === p.y));
     if (both) {
       await Promise.all([A, B].map((b, i) => b.run(`__board.act(${J(yous[i].id)},{k:"walk",x:${both.x},y:${both.y}})`))); await sleep(5000);
       s = await H.same([A, B], "搶同壹格"); const there = s.units.filter(u => u.x === both.x && u.y === both.y && !u.gone); c.line(there.length === 1, `那格只站壹個（${there.length}）`);
-      for (const b of [A, B]) { const v = await H.see(b); c.line(!v.busy, `${b.u} 沒有卡住`); console.log(`　　${b.u} 提示「${v.hint}」`); }
+      for (const b of [A, B]) { const v = await H.see(b); c.line(await H.free(b), `${b.u} 沒有卡住`); console.log(`　　${b.u} 提示「${v.hint}」`); }
     } else console.log("　　這局沒有兩個人都走得到的格子");
     // 同時各拿自己的佩佩推同壹隻
     s = await H.st(A); const seqs = c.ids.map(id => { const u = s.units.find(x => x.kind === "pepe" && x.owner === id && !x.acted && !x.down), foe = G.bdFoes(s)[0]; if (!u || !foe) return null; const spot = G.bdReach(s, u).concat([{ x: u.x, y: u.y }]).find(p => G.bdDist(p, foe) === 1); return spot ? { u: u.id, spot, foe: foe.id } : null; });
     if (seqs.every(Boolean)) {
       await Promise.all([A, B].map((b, i) => b.run(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await __board.act(${J(seqs[i].u)},{k:"walk",x:${seqs[i].spot.x},y:${seqs[i].spot.y}});for(let i=0;i<60&&__board.busy;i++)await W(100);await __board.act(${J(seqs[i].u)},{k:"push",to:${J(seqs[i].foe)}})})()`)));
-      await sleep(6000); await H.same([A, B], "同時推同壹隻"); for (const b of [A, B]) c.line(!(await H.see(b)).busy, `${b.u} 沒有卡住`);
+      await sleep(6000); await H.same([A, B], "同時推同壹隻"); for (const b of [A, B]) c.line(await H.free(b), `${b.u} 沒有卡住`);
     } else console.log("　　這局沒有兩邊都推得到的站位");
   },
   async leaveA(c, H) {
@@ -130,7 +131,7 @@ const CASES = {
   async spam(c, H) {
     await H.fight(c.L);
     await Promise.all(c.L.map(b => b.run("(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<60;i++){const bs=[...document.querySelectorAll('.crate-scene .crate-mate,.crate-scene .crate-act,.crate-end,.crate-undo')].filter(x=>x.tagName==='BUTTON');bs.length&&bs[(i*7)%bs.length].click();__board&&__board.tap(i%7,(i*3)%8);await W(40)}})()")));
-    await sleep(c.G.NUM.cellarBoard.party.endMs + 8000); await H.same(c.L, "亂點以後"); for (const b of c.L) { const v = await H.see(b); c.line(!v.busy, `${b.u} 沒有卡住`); console.log(`　　${b.u}`, J(v.end), J(v.hint)); } await c.shot(c.L[0], "s0");
+    await sleep(c.G.NUM.cellarBoard.party.endMs + 8000); await H.same(c.L, "亂點以後"); for (const b of c.L) { const v = await H.see(b); c.line(await H.free(b), `${b.u} 沒有卡住`); console.log(`　　${b.u}`, J(v.end), J(v.hint)); } await c.shot(c.L[0], "s0");
   },
 };
 // 收邀請的各種情況。away：第二個人按接受之前在哪裡
@@ -237,7 +238,7 @@ async function offline(c, H, ms) {
   await H.pressEnd(B); await sleep(ms); console.log("　　斷網中 B 看到", J(await H.see(B))); console.log("　　斷網中 A 看到", J(await H.see(A))); await c.shot(B, "o0斷網"); await c.shot(A, "o1隊長");
   await net(false); await sleep(10000); console.log("　　接回後 B 看到", J(await H.see(B))); console.log("　　接回後 A 看到", J(await H.see(A))); await c.shot(B, "o2接回");
   if (ms > 10000) return; // 離線太久（NUM.cellarBoard.party.goneMs）會被移出，下面比兩邊狀態就沒意義
-  const s = await Promise.all([A, B].map(H.st)); c.line(!!s[0] && !!s[1] && J(s[0]) === J(s[1]), `斷網 ${ms / 1000} 秒接回來：兩邊狀態壹樣`); c.line(!(await H.see(B)).busy, "斷網的人沒有卡住");
+  const s = await Promise.all([A, B].map(H.st)); c.line(!!s[0] && !!s[1] && J(s[0]) === J(s[1]), `斷網 ${ms / 1000} 秒接回來：兩邊狀態壹樣`); c.line(await H.free(B), "斷網的人沒有卡住");
 }
 
 CASES.lostgl = async (c, H) => {
@@ -327,14 +328,14 @@ CASES.grab = async (c, H) => {
   const ids = c.ids.map(o => s.units.find(u => u.kind === "you" && u.owner === o).id); s = await place(c, H, ids, t); c.line(!!s, "兩個人擺到東西旁邊了"); if (!s) return;
   await both(c, ids.map(id => [id, { k: "walk", x: t.x, y: t.y }])); await sleep(6000); s = await H.same(c.L, "同時撿"); const got = s.things.find(x => x.id === t.id), there = s.units.filter(u => !u.gone && u.x === t.x && u.y === t.y);
   console.log("　　", t.id, "在誰手上", got.held, "那格站著", J(there.map(u => u.id))); c.line(there.length === 1 && got.held === there[0].id, "只有站上去的那一個拿到");
-  for (const b of c.L) { const v = await H.see(b); c.line(!v.busy, `${b.u} 沒有卡住`); console.log(`　　${b.u} 提示「${v.hint}」`); await c.shot(b, "t1撿完"); }
+  for (const b of c.L) { const v = await H.see(b); c.line(await H.free(b), `${b.u} 沒有卡住`); console.log(`　　${b.u} 提示「${v.hint}」`); await c.shot(b, "t1撿完"); }
 };
 CASES.shove = async (c, H) => {
   let s = await H.fight(c.L); const foe = c.G.bdFoes(s).find(x => !x.quiet); const ids = c.ids.map(o => (s.units.find(u => u.kind === "pepe" && u.owner === o && !u.down) || {}).id);
   s = await place(c, H, ids, foe); c.line(!!s, "兩隻佩佩擺到同壹隻旁邊了"); if (!s) return; const hp = s.units.find(u => u.id === foe.id).hp;
   await both(c, ids.map(id => [id, { k: "push", to: foe.id }])); await sleep(7000); s = await H.same(c.L, "同時推"); const after = s.units.find(u => u.id === foe.id), acted = ids.map(id => s.units.find(u => u.id === id).acted);
   console.log("　　血", hp, "→", after.gone ? "安靜了" : after.hp, "兩隻出手了嗎", J(acted), "結束", J(s.over)); c.line(after.gone || s.over || acted.every(Boolean), "兩個人的推都算到了");
-  for (const b of c.L) { const v = await H.see(b); c.line(!v.busy, `${b.u} 沒有卡住`); console.log(`　　${b.u} 提示「${v.hint}」`); await c.shot(b, "t2推完"); }
+  for (const b of c.L) { const v = await H.see(b); c.line(await H.free(b), `${b.u} 沒有卡住`); console.log(`　　${b.u} 提示「${v.hint}」`); await c.shot(b, "t2推完"); }
 };
 
 // ---------- 玩到一半的畫面：13 種大小真的點 ----------

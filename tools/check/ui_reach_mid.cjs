@@ -19,7 +19,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   const m = (name, ready) => measure(B, name, rows, { out: OUT, back: BACK, ready });
   const ASK = "(()=>{if(!document.querySelector('.crate-asks'))document.querySelector('.crate-ask, .crate-who')?.click()})()";
   const CARD = "document.querySelector('.inv-card.inv-in')?.setAttribute('data-only','1')"; // 邀請卡本來就浮在上面，按掉就好：只量那張卡裡面（跟 ui_states.cjs 的一樣）
-  const step = async (label, code, wait = 1200) => { const ok = await B.run(code); if (!ok) { missed.push(label); console.log("　沒走到：" + label); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, `沒走到_${label}.png`)); } await sleep(wait); return ok; };
+  const step = async (label, code, wait = 1200) => { let ok = await B.run(code); for (let i = 0; !ok && i < 16; i++) { await sleep(500); ok = await B.run(code); } /* 慢的機器：資料還在拿，鈕晚幾秒才出來，等 8 秒（12-24） */ if (!ok) { missed.push(label); console.log("　沒走到：" + label); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, `沒走到_${label}.png`)); } await sleep(wait); return ok; };
   // 新帳號第壹次進館會跳「選職業」：不先選掉，它墊在別的畫面底下，量到的全是它（GitHub 上每次都是新帳號）
   const pickJob = async () => { for (let k = 0; k < 5; k++) { if (!(await B.run("(()=>{const m=[...document.querySelectorAll('.job-modal')].find(e=>e.getBoundingClientRect().width>0);if(!m)return false;const l=[...m.querySelectorAll('button')].filter(e=>e.getBoundingClientRect().width>0),o=l.find(x=>/知道了/.test(x.textContent))||l[Math.min(3,l.length-1)];if(!o)return false;o.click();return true})()"))) break; await sleep(900); } await B.run("__qa.NET.flush&&__qa.NET.flush()"); };
   const fresh = async room => { await leaveParty(); await B.send("Page.navigate", { url: `http://localhost:${PORT}/?user=${encodeURIComponent("甲")}&r=${Date.now()}` }); await sleep(1500); await B.until("window.__qa&&__qa.NET.loggedIn", 60000); await sleep(800); await B.run("__qa.enter()"); await sleep(1500); await pickJob(); await B.run(`__qa.enter(${J(room || "")})`); await sleep(2500); await B.run("[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&e.textContent.trim()==='知道了').forEach(e=>e.click())"); await sleep(600); };
@@ -101,7 +101,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       await call("partyAction", { pid, act: "ready", ready: true }); await sleep(1500); const go = await call("boardStep", { pid, act: "start" }); console.log("　隊長出發", J(go).slice(0, 100));
       if (!(await B.until("window.__board&&!__board.busy&&document.querySelector('.crate-scene')", 30000))) { missed.push("地下：隊員沒進場"); return; }
       await sleep(1000); await m("地下多人·棋盤");
-      if (await step("說", tap("說"), 800)) { await m("地下多人·短句"); await step("壹起推", tap("壹起推"), 800); await m("地下多人·說完"); }
+      if (await step("說", tap("說"), 800)) { const T = "document.querySelector('.crate-talk')"; await B.run(T + ".setAttribute('data-only','1')"); await m("地下多人·短句"); /* 說的單子打開會蓋住旁邊的人，選了就收：只量那張單子 */ await B.run(T + ".removeAttribute('data-only')"); await step("壹起推", tap("壹起推"), 800); await m("地下多人·說完"); }
       if (await step("道具匣", "(()=>{const e=document.querySelector('.crate-act.k-item');if(!e)return false;e.click();return true})()", 1000)) await m("地下多人·道具匣");
       const run = JSON.parse((await rt("boardRun/" + pid)).j); run.s.over = "win"; run.s.how = "find"; run.n++; run.ev = [];
       await rt("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await rt(`parties/${pid}/phase`, "PUT", "done"); await sleep(8000);
