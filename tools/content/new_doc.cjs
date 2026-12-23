@@ -9,7 +9,9 @@
 //     "todo": ["還沒做的（可以不寫）"], "next": ["給下一個人（可以不寫）"], "related": ["docs/決定/0041-限時活動.md"],
 //     "ai": "Claude Opus 5.6（Claude Code）",                登記過就可以不寫（npm run team -- --me 名字 --ai 模型）；都沒有會擋，不猜
 //     "fun": "審查 6 分，改了…" 或 "不適用：只改工具",      新功能、平衡改到 shared／web 要寫（log_check 擋，docs/操作/好不好玩審查.md）
-//     "decision": { "title": "活動開跑通知", "who": "翊文", "why": ["原話"], "body": "## 決定\n\n1. …" }   可以不寫
+//     "decision": { "title": "活動開跑通知", "who": "翊文", "why": ["原話"], "body": "## 決定\n\n1. …", "outdated": ["橫拿"], "replaces": "0043" }   可以不寫
+//       outdated：這個決定以後，哪些說法不能再出現在文件裡（正規式也行；沒有就寫 []）。會記進 tools/check/old_words.json，操作、規則文件還寫著就擋。
+//       replaces：整篇取代哪一篇（可以不寫）。會把舊的那篇標成被取代，列出誰還在引用舊的
 //   }
 const fs = require("fs"), path = require("path");
 const { spawnSync } = require("../dev/child.cjs");
@@ -67,6 +69,7 @@ ${list(s.next, "無。")}
 }
 function decisionText(d, num, now) {
   if (!d.title || !d.body) throw new Error("decision 要有 title、body");
+  if (!Array.isArray(d.outdated)) throw new Error('decision 要有 outdated：這個決定以後，文件裡哪些說法不能再出現，例如 ["橫拿"]；真的沒有就寫 []');
   return `# ${num} ${d.title}
 
 - 日期：${now}
@@ -82,6 +85,14 @@ ${quote(d.why)}
 ${String(d.body).trim()}
 `;
 }
+// 有新的決定：舊說法記進 old_words.json、舊的那篇標成被取代，列出哪些文件還沒改（12-23：八成的過期是「決定改了，舊文件沒人回頭改」）
+function outdate(d, num, dir) {
+  const { oldWords, checkWords, GUIDE } = require("../check/retired.cjs"), md = spawnSync("git", ["ls-files", "-z", "*.md"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }).stdout.split("\0").filter(f => GUIDE.test(f) && fs.existsSync(path.join(ROOT, f)));
+  const docs = Object.fromEntries(md.map(f => [f, fs.readFileSync(path.join(ROOT, f), "utf8")])), add = d.outdated.map(word => ({ word, decision: num, why: d.title })), left = checkWords(docs, add);
+  if (add.length) fs.writeFileSync(path.join(ROOT, "tools", "check", "old_words.json"), JSON.stringify(oldWords().concat(add), null, 2) + "\n");
+  if (d.replaces) { const old = fs.readdirSync(dir).find(f => f.startsWith(d.replaces + "-")); if (!old) throw new Error(`沒有決定 ${d.replaces}`); const p = path.join(dir, old); fs.writeFileSync(p, fs.readFileSync(p, "utf8").replace(/^(-\s*狀態：).*$/m, (m, a) => `${a}被第 ${num} 篇取代`)); console.log(`決定 ${d.replaces} 標成被取代了。誰還在引用它：npm run links -- ${d.replaces}`); }
+  if (left.length) { console.log(`這些文件還寫著舊的說法，現在就改（不改上不了線）：`); left.forEach(x => console.log("  " + x)); }
+}
 const versionNow = () => JSON.parse(fs.readFileSync(path.join(ROOT, "version.json"), "utf8")).version;
 function main() {
   const file = process.argv[2];
@@ -93,6 +104,7 @@ function main() {
   if (s.decision) {
     const dir = path.join(ROOT, "docs", "決定"), num = nextDecision(fs.readdirSync(dir)), f = path.join(dir, `${num}-${safeName(s.decision.title)}.md`);
     fs.writeFileSync(f, require("../dev/doc_yi_fix.cjs").fixText(decisionText(s.decision, num, now)));
+    outdate(s.decision, num, dir);
     require("./decision_index.cjs").write(); // 決定的索引跟著更新（11-29）
     s.related = [...(s.related || []), `docs/決定/${path.basename(f)}`];
     console.log(path.relative(ROOT, f));

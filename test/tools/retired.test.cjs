@@ -11,4 +11,9 @@ T("到期只提醒", () => { const r = go({ "a.js": R }, "2027-02-01"); assert.s
 T("舊的說法：活的字串擋，註解和退役的不擋", () => { const w = { words: WORDS }; assert.strictEqual(go({ "a.js": "h(\"p\", null, \"帶 3 隻佩佩下去\")" }, "2026-12-22", w).bad.length, 1); assert.strictEqual(go({ "a.js": "// 帶 3 隻佩佩下去", "b.js": `${R}\n"心情相剋"` }, "2026-12-22", w).bad.length, 0); });
 T("開關打開了，說明還寫玩家看不到：擋；歷史、待辦不查", () => { const t = "新的地下藏在開關後面，玩家看不到", o = d => ({ words: [], flags: FLAGS, docs: d }); assert.strictEqual(go({}, "2026-12-22", o({ "docs/規則/a.md": t })).bad.length, 1); assert.strictEqual(go({}, "2026-12-22", o({ "docs/維護日誌/a.md": t, "docs/未來更新.md": t })).bad.length, 0); assert.strictEqual(FLAGS[0].on({ ui: {} }), false); });
 T("靠人記的同步：要寫哪支測試會擋", () => { assert.ok(/靠人記/.test(go({ "a.js": "// 帳本改了這裡要跟著改\nconst x = 1;" }).bad.join())); assert.deepStrictEqual(go({ "a.js": "// 要跟著改：test/tools/links.test.cjs 會擋", "b.js": "// 數字會跟著改變" }).bad, []); });
+T("文件裡的舊說法：照著做的文件擋；寫明不做、寫新決定、歷史文件不擋（12-23）", () => {
+  const { checkWords, oldWords } = require("../../tools/check/retired.cjs"), w = [{ word: "橫拿|轉橫", decision: "0218", why: "不做了" }], n = d => checkWords(d, w).length;
+  assert.strictEqual(n({ "docs/操作/a.md": "直拿和橫拿都要看" }), 1); assert.strictEqual(n({ "docs/操作/a.md": "手機橫拿不做了\n橫拿看決定 0218" }), 0); assert.strictEqual(n({ "docs/規劃/a.md": "橫拿", "docs/維護日誌/2026/a.md": "橫拿" }), 0);
+  oldWords().forEach(x => { new RegExp(x.word); assert.ok(/^\d{4}$/.test(x.decision) && x.why, JSON.stringify(x)); });
+});
 console.log(`退役的程式：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

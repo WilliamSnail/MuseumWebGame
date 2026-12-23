@@ -83,9 +83,9 @@ T("doc：日誌的格式過得了 log_check 要的欄位；類型亂寫就停", 
   assert.throws(() => logText({ type: "修正" }, "", ""), /topic/);
 });
 T("doc：決定的格式", () => {
-  const t = decisionText({ title: "標題", why: ["原話"], body: "## 決定\n\n1. 這樣" }, "0045", "2026-11-09 16:00:00");
+  const t = decisionText({ title: "標題", why: ["原話"], body: "## 決定\n\n1. 這樣", outdated: [] }, "0045", "2026-11-09 16:00:00");
   assert.ok(t.startsWith("# 0045 標題\n") && t.includes("- 日期：2026-11-09 16:00:00") && t.includes("> 「原話」") && t.includes("## 決定"));
-  assert.throws(() => decisionText({ title: "x" }, "0001", ""), /body/);
+  assert.throws(() => decisionText({ title: "x" }, "0001", ""), /body/); assert.throws(() => decisionText({ title: "x", body: "y" }, "0001", ""), /outdated/);
 });
 T("edit：找不到、不只一處都會丟錯；字裡的 $ 不會被吃掉", () => {
   const e = editorOf("甲 乙 甲");
