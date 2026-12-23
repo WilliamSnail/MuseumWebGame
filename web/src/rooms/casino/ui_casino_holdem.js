@@ -171,6 +171,7 @@ function draw() {
   R.put(notes, holdemNotes(seated ? st.view : null));
   swapKids(R.side, [keep(R.side.firstElementChild, tabs), st.side === "bank" ? bankPane(st) : notes]);
   const log = notes.querySelector(".hd-log"); if (log) log.scrollTop = log.scrollHeight;
+  R.table.dataset.round = st.view ? `${st.view.hand}.${st.view.street}` : "0.0"; // 換輪，下注圈裡的才收進底池（casino_chip_moves.js）
   flyCards(R.table);
 }
 

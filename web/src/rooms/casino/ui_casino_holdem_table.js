@@ -51,7 +51,8 @@ function waitWhy(v, me) {
 }
 
 // ---------- 籌碼堆 ----------
-const heapEl = (chips, cls = "") => h("span", { class: "seats-heap" + (cls ? " " + cls : ""), "data-chips": chips, "aria-hidden": "true" });
+// name：底池 pot、四疊盲注 lv0～lv3；手邊的不用給（casino_chip_moves.js 照坐在哪個位子認）
+const heapEl = (chips, cls = "", name = null) => h("span", { class: "seats-heap" + (cls ? " " + cls : ""), "data-chips": chips, "data-heap": name, "aria-hidden": "true" });
 // 這筆錢疊成幾疊（大的在前面；壹疊最多 10 枚）。只是好看，金額看旁邊的字。太少枚就把壹枚大的換成十枚小的，才像壹堆
 export function heapOf(n, piles = 3) {
   const out = []; let left = Math.max(0, Math.floor(n) || 0);
@@ -76,9 +77,10 @@ function seatOf(v, s, spot, o) {
   const money = "桌上 " + casNum(s.stack), line = small ? (net != null ? (net > 0 ? "＋" : net < 0 ? "－" : "") + casNum(Math.abs(net)) : s.sitOut ? "等下壹手" : out ? "蓋牌" : casNum(s.stack)) : casNum(s.stack);
   const state = s.me ? (net == null && !small ? last : "") : small ? (net != null ? hand : latest ? last : "") : done || last;
   const el = seatEl({ spot, uid: s.uid, you: s.me, name: s.npc ? npcName(String(s.uid).replace(/^npc:/, ""), s.nick) : s.me ? "你" : s.nick, tag: s.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line, label: `${s.me ? "你" : s.nick}的位子，${money}`,
-    cards: h("div", { class: "hd-row" }, cards ? handEl(cards, { label: `${s.me ? "你" : s.nick}的牌` }) : null, s.stack > 0 ? heapEl(heapOf(s.stack)) : null), n: 2,
+    cards: h("div", { class: "hd-row" }, cards ? handEl(cards, { label: `${s.me ? "你" : s.nick}的牌` }) : s.me ? h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, h("span"), h("span")) : null, s.stack > 0 ? heapEl(heapOf(s.stack)) : null), n: 2,
     state: state || null, tone: net > 0 ? "win" : net < 0 ? "lose" : "", bet: o.bet > 0 ? betSpot(o.bet).el : null, bub: o.bub, turn: v.phase === "play" && v.toAct === s.uid, dim: out || s.sitOut || s.leaving });
   if (s.btn) el.append(h("span", { class: "seats-btn", title: "莊家鈕：這手從他左邊開始下盲注" }, "D"));
+  if (res && (res.winners || []).includes(s.uid)) el.classList.add("win"); // 底池的籌碼飛給有 .win 的人
   if (latest || net != null) { const x = el.querySelector(".seats-state"); if (x) x.classList.add("hd-last"); }
   return el;
 }
@@ -95,7 +97,8 @@ function boardEl(v) {
 }
 function potEl(v) {
   const n = v.phase === "over" && v.res ? v.res.pot : v.pot; if (!(n > 0)) return null;
-  return tipOn(h("div", { class: "hd-pot" }, heapEl(heapOf(n, 5)), h("span", null, "底池 " + casNum(n))), { title: "底池", what: "這壹手大家放進去的籌碼，贏的人全拿（有人全下時會分主池、邊池）。", how: [`每手抽 ${v.rake.pct}%，最多 ${v.rake.capBB} 個大盲（${casNum(v.rake.cap)}），進莊家`, "只有底池超過 2 個大盲才抽"] });
+  const inPot = v.phase === "over" ? n : n - v.seats.reduce((a, s) => a + (s.bet || 0), 0); // v.pot 連這輪下注圈裡的都算；籌碼還在圈裡，底池就先不疊
+  return tipOn(h("div", { class: "hd-pot" }, heapEl(heapOf(inPot, 5), "", "pot"), h("span", null, "底池 " + casNum(n))), { title: "底池", what: "這壹手大家放進去的籌碼，贏的人全拿（有人全下時會分主池、邊池）。", how: [`每手抽 ${v.rake.pct}%，最多 ${v.rake.capBB} 個大盲（${casNum(v.rake.cap)}），進莊家`, "只有底池超過 2 個大盲才抽"] });
 }
 function resultEl(v, me) {
   const r = v.phase === "over" ? v.res : null; if (!r) return null;
@@ -170,7 +173,7 @@ export function buyOf(st, chips) {
   return { join, lv, min, max, top, bb, ok: top >= min, buy: clamp(st.buy || bb * 100, min, Math.max(min, top)) };
 }
 function levelEl(l, i, on, no, go) {
-  const [mn, mx] = buyRange(i), small = narrow(), inside = [heapEl(LV_COLOR[i] + ":" + (3 + i * 3), on ? "on" : no ? "off" : ""), h("b", null, small ? [casNum(l[0]) + "／", h("br"), casNum(l[1])] : `${casNum(l[0])}／${casNum(l[1])}`), h("small", null, no ? "籌碼不夠" : small ? "" : `${casNum(mn)}～${casNum(mx)}`)];
+  const [mn, mx] = buyRange(i), small = narrow(), inside = [heapEl(LV_COLOR[i] + ":" + (3 + i * 3), on ? "on" : no ? "off" : "", "lv" + i), h("b", null, small ? [casNum(l[0]) + "／", h("br"), casNum(l[1])] : `${casNum(l[0])}／${casNum(l[1])}`), h("small", null, no ? "籌碼不夠" : small ? "" : `${casNum(mn)}～${casNum(mx)}`)];
   if (!go) return h("div", { class: "hd-lv on" }, inside);
   return h("button", { type: "button", class: "hd-lv" + (on ? " on" : "") + (no ? " no" : ""), disabled: no ? true : null, "aria-pressed": String(on), "aria-label": `小盲 ${casNum(l[0])}，大盲 ${casNum(l[1])}，要帶 ${casNum(mn)} 到 ${casNum(mx)}${no ? "，籌碼不夠" : ""}`, onClick: go }, inside);
 }

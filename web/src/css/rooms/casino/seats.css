@@ -109,3 +109,10 @@
   .seats .blackjack-shoe { right: 8%; width: 56px; height: 42px; } .seats .blackjack-shoe i { width: 20px; height: 30px; } .seats .blackjack-score { min-width: 44px; min-height: 44px; }
   .seats-rail .blackjack-chip { width: 50px; height: 50px; } .seats-rail .blackjack-chips { gap: 8px; } .seats.gl .at-top { top: 5%; } .seats.gl .seats-seat:not(.at-top, .at-me) { --sw: 28cqw; } .seats .blackjack-spot { --spot: 38px; } .seats.gl .at-lu { left: 30px; top: 20%; } .seats.gl .at-ll { left: 15px; bottom: 24%; } .seats.gl .at-rl { right: 15px; bottom: 24%; } .seats.gl .at-me { bottom: 3%; } .seats-empty { grid-template-columns: 22px minmax(0, 1fr); gap: 0 3px; padding: 3px; } .seats-empty i { width: 22px; height: 22px; }
 }
+/* 通知在牌桌上改放桌布中間（12-23 美術統籌）：不蓋按鍵；有結算牌子就放牌子下面。點得穿過去，只有通知自己的按鈕按得到 */
+body:has(.nb-table) .fx-toasts { left: calc(50% - 150px); top: 42%; bottom: auto; max-width: min(440px, 60vw); }
+body:has(.nb-table) .fx-toast { pointer-events: none; }
+body:has(.nb-table .seats-mid .seats-result) .fx-toasts { top: 50%; }
+body:has(.nb-table .hd-board) .fx-toasts { top: 35%; } /* 德州中間是公共牌：放牌的上面 */
+@media (max-width: 1179px), (max-height: 599px) { body:has(.nb-table) .fx-toasts { left: 50%; } }
+@media (max-width: 760px) { body:has(.nb-table) .fx-toasts { left: 60%; top: 27%; max-width: 62vw; } body:has(.nb-table .seats-mid .seats-result) .fx-toasts { top: 44%; } body:has(.nb-table .hd-board) .fx-toasts { left: 50%; top: 52%; } }
