@@ -44,12 +44,14 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   const FLOWS = {
     賭場: async () => {
       await fresh("賭場");
+      // 第一次進賭場的說明卡（「賭場換了擺法」「21 點」）照設計蓋住桌面，晚幾秒才跳：每次量之前按掉，不然量到的全是被卡蓋住（12-23）
+      const mc = async name => { await B.run("[...document.querySelectorAll('.inv-card button')].filter(e=>e.getBoundingClientRect().width>0&&e.textContent.trim()==='知道了').forEach(e=>e.click())"); await sleep(800); await m(name); };
       await step("21 點下注", type("input[aria-label='下注的籌碼']", 1000), 500);
-      if (await step("發牌", tap("發牌"), 3500)) await m("21點·輪到我");
-      await B.run(tap("停牌")); await sleep(4000); await m("21點·結算");
-      if (await step("餐車頁籤", tap("餐車", ".nb-tabs"), 1500)) { await m("餐車"); if (await step("餐車買", tap("買"), 1500)) await m("餐車·按了買"); }
-      if (await step("大禮包頁籤", tap("大禮包", ".nb-tabs"), 1500)) { await m("大禮包"); if (await step("開壹包", tap("開壹包"), 4000)) await m("大禮包·開完"); }
-      if (await step("我的頁籤", tap("我的", ".nb-tabs"), 1500)) await m("賭場·我的");
+      if (await step("發牌", tap("發牌"), 3500)) await mc("21點·輪到我");
+      await B.run(tap("停牌")); await sleep(4000); await mc("21點·結算");
+      if (await step("餐車頁籤", tap("餐車", ".nb-tabs"), 1500)) { await mc("餐車"); if (await step("餐車買", tap("買"), 1500)) await mc("餐車·按了買"); }
+      if (await step("大禮包頁籤", tap("大禮包", ".nb-tabs"), 1500)) { await mc("大禮包"); if (await step("開壹包", tap("開壹包"), 4000)) await mc("大禮包·開完"); }
+      if (await step("我的頁籤", tap("我的", ".nb-tabs"), 1500)) await mc("賭場·我的");
     },
     德州: async () => { // 打牌中要好幾個人，用假伺服器的畫面（排版是同壹份）
       for (const [k, name] of [["play", "德州·輪到我"], ["other", "德州·別人"], ["over", "德州·攤牌"]]) {
