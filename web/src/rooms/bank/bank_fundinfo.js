@@ -43,5 +43,5 @@ export function pendNote(f, cancel) {
   if (!ps.length) return null;
   return h("div", { class: "bank-fd-pend", role: "status" }, ps.map(p => h("p", null,
     h("span", null, h("b", null, p.k === "red" ? `贖回 ${fmt(p.units)} 單位` : `申購 ${fmt(p.amt)}`), h("small", null, p.wait && p.wait.length ? `等${waitText(p.wait)}開盤才成交` : "快成交了")),
-    cancel ? btn("取消", () => cancel(p), "bank-btn") : null)));
+    cancel ? btn("取消", () => cancel(p), "bank-btn", { "data-id": "申購取消" + p.no }) : null)));
 }

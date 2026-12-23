@@ -8,7 +8,7 @@ const fmt = n => Number(n).toLocaleString("en-US");
 
 // 按股數／按金額（只有館外股：台股、美股）
 export const unitRow = el => h("div", { class: "bank-unit" }, el);
-export const UNIT_TABS = [["n", [h("b", null, "按股數"), h("small", null, "買幾股")]], ["amt", [h("b", null, "按金額"), h("small", null, "不到壹股也能買")]]];
+export const unitTabs = () => [["n", [h("b", null, "按股數"), h("small", null, "買幾股")]], ["amt", [h("b", null, "按金額"), h("small", null, "不到壹股也能買")]]];
 
 // 大數字欄：−／＋ 和單位。回 { el, show(v) }
 function bigField({ aria, unit, onType, onStep, disabled, decimal }) {

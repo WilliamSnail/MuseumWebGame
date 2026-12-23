@@ -305,6 +305,7 @@ async function inspect(B, base, scr, size, opts) {
 }
 
 async function main() {
+  if (process.argv.includes("--help")) { console.log(fs.readFileSync(__filename, "utf8").split(/\r?\n(?!\/\/)/)[0]); return 0; } // 只印說明：以前打 --help 會真的開瀏覽器整套跑（12-23）
   { const bad = argIssue(process.argv.slice(2), SCREENS.map(s => s.id), Object.keys(SIZES)); if (bad) { console.log(bad); process.exit(1); } }
   { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("版面檢查"); }
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };

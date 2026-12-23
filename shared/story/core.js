@@ -193,7 +193,8 @@ export function storyWeekAt(lib, label, today, fb) {
   const fbName = reg ? null : (fb && lib.fallback[fb] ? fb : pickFallback(lib, label));
   const src = reg || (fbName ? lib.fallback[fbName] : null);
   if (!src || !src.week) return null;
-  const wk = src.week, pre = `${label}/`;
+  // 備用週用自己的編號（Issue 1621）：跟正式週同一個編號的話，早上在備用週做過的任務、看過的畫，正式的上線後會被當成做過了。只留一個 /（pruneStory 靠它取週名）
+  const wk = src.week, pre = fbName ? `${label}/fb-` : `${label}/`;
   const past = today >= addDays(monday, 7);
   const W = {
     label, start: monday, end: addDays(monday, 6), fallback: fbName, past, dayNo: past ? 8 : daysBetween(monday, today) + 1,
