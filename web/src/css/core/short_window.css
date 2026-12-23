@@ -42,6 +42,8 @@
   /* 基金：上面四格收成壹行，高度給清單和明細 */
   .bank-fg-card { padding: 7px 12px; } .bank-fg-hero { gap: 5px; } .bank-fg-total > b { font-size: 1.5rem; } /* 字級略過：這壹頁的主角 */
   .bank-fg-tiles button { grid-template-columns: auto minmax(0, 1fr); min-height: 40px; padding: 2px 8px; } .bank-fg-tiles small { grid-column: auto; } .bank-fg-tiles b { justify-self: end; } .bank-fg-tiles .bank-fg-chg { display: none; }
+  .bank-fg-hero { container-type: inline-size; } /* 每格不到 165px 寬（平板橫拿）：壹行放不下名字和數字，改成上下兩行 */
+  @container (max-width: 684px) { .bank-fg-tiles button { grid-template-columns: minmax(0, 1fr); align-content: center; } .bank-fg-tiles small { line-height: 1.25; } .bank-fg-tiles b { justify-self: start; line-height: 1.1; } }
   .screen.onescreen-room.bank-onescreen > .bank-tabs { gap: 2px; padding: 6px 10px; }
   .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tab-g ~ .bank-tab-g { margin-top: 2px; padding-top: 4px; }
 }
