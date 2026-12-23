@@ -15,7 +15,7 @@
 import { MOOD_BEATS, NUM } from "../core/config.js";
 import { BD_FOES } from "./board_foes.js";
 import { BD_TEXT } from "./board_text.js";
-import { HAT_TRICKS, LATE_ROUND, SLOW_ROUNDS } from "./crew.js";
+import { HAT_TRICKS, SLOW_ROUNDS } from "./crew.js";
 import { CELLAR_ITEMS } from "./items.js";
 
 export const BD_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -107,7 +107,8 @@ function bdOver(s, over, how, ev, way = null) { if (s.over) return; s.over = ove
 const bdBest = (s, who, k, up = false) => Math.max(0, ...bdUs(s).filter(u => u.owner === who && !(up && u.down)).map(u => (u.hat && u.hat[k]) || 0));
 export function bdSan(s, who, n, ev, why) {
   const p = bdPlayer(s, who); if (!p || n <= 0 || s.over) return;
-  const best = k => bdBest(s, who, k), peak = Math.max(0, ...bdUp(s).map(v => (v.hat && v.hat.peak) || 0)), lose = Math.max(0, (n > 1 ? Math.max(1, n - Math.max(best("sanCut"), peak)) : n) - (why === "stare" ? best("stareCut") : 0)); if (!lose) return;
+  const best = k => bdBest(s, who, k), hill = bdUp(s).find(v => v.hat && v.hat.peak), peak = hill ? hill.hat.peak : 0, lose = Math.max(0, (n > 1 ? Math.max(1, n - Math.max(best("sanCut"), peak)) : n) - (why === "stare" ? best("stareCut") : 0)); if (!lose) return;
+  if (hill && n > 1 && peak > best("sanCut") && !s.hill) { s.hill = true; ev.push({ t: "trick", k: "peak", id: hill.id }); } // 神山帽擋到了，壹場說壹次
   p.san = Math.max(0, p.san - lose); ev.push({ t: "san", who, n: lose, why });
   if (p.san <= 0) bdOver(s, "zero", "zero", ev);
 }
@@ -134,11 +135,11 @@ export function bdPushDmg(s, u, f, big = false) {
   const B = bdB(), d = BD_FOES[f.foe], tr = d.trait || {};
   let n = u.pw + (u.gift === "heavy" ? B.fx.heavy : 0) + (MOOD_BEATS[u.mood] && MOOD_BEATS[u.mood] === f.mood ? B.moodBonus : 0) + (bdHigh(s, u.x, u.y) > bdHigh(s, f.x, f.y) ? B.highBonus * (u.pose === "climb" ? B.fx.climbPush : 1) : 0) + (f.wet ? 1 : 0) + (f.known ? B.knownBonus : 0) + (u.color === "warm" && bdByLamp(s, u) ? B.fx.warm : 0) + (s.rallyN || 0) + (bdFlank(s, u, f) ? B.party.flank : 0);
   const near = bdUp(s).filter(v => v !== u && bdDist(u, v) === 1); n += Math.min(B.thumbMax, near.filter(v => v.pose === "thumb").length * B.fx.thumb); if (u.pink) n += Math.max(0, ...bdUp(s).map(v => (v.hat && v.hat.pinkN) || 0));
-  const late = s.round >= LATE_ROUND; if (u.hat) n += late ? u.hat.later || 0 : -(u.hat.early || 0); // 明年壹定帽：前幾回合還沒做好，推得到 0
+  const soon = !!u.hat && s.round < (u.hat.ready || 0); if (u.hat) n += soon ? -u.hat.early : u.hat.later || 0; // 明年壹定帽：前幾回合還沒做好，推得到 0
   if (big) n *= 2;
   if (tr.kind === "shell" && !f.known && !f.wet) n = Math.ceil(n / 2);
   if (tr.kind === "thick" && !f.thinned && !f.wet) n -= tr.n;
-  return Math.max(!late && u.hat && u.hat.early ? 0 : 1, n);
+  return Math.max(soon ? 0 : 1, n);
 }
 // 不同人的隊員也站在牠旁邊（壹起下去才有）：推得多壹點，大的也撞得動
 export const bdFlank = (s, u, f) => s.players.length > 1 && bdUp(s).some(v => v.owner !== u.owner && bdDist(v, f) === 1);
@@ -275,11 +276,11 @@ export function bdAct(s, who, id, a) {
   if (a.k === "lamp") { if (!(u.left.lamp > 0)) return no(W.trick); if (s.lamps.some(l => l[0] === u.x && l[1] === u.y)) return no(W.lit); u.left.lamp--; s.lamps.push([u.x, u.y, "night"]); ev.push({ t: "trick", k: "lamp", id: u.id, x: u.x, y: u.y }); return yes(); } // 逛的時候也能先放
   if (a.k === "encore") { if (!(u.left.encore > 0)) return no(W.trick); if (!turn) return no(W.later); if (!f || f.side !== "us" || f === u || f.down) return no(W.none); if (bdDist(u, f) > B.cheerRange) return no(W.far3); if (!f.acted) return no(W.fresh); if (f.cheered) return no(W.cheered); u.left.encore--; f.cheered = true; f.acted = false; ev.push({ t: "cheer", id: u.id, to: f.id }); return yes(); } // 跟開心的鼓舞差在：不用花自己的動作，但是扶不起蹲著的
   if (a.k === "seeds") { if (!(u.left.seeds > 0)) return no(W.trick); if (!turn) return no(W.later); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (bdDist(u, f) > B.calmRange) return no(W.far3); if (f.fed) return no(W.fed); u.left.seeds--; f.fed = true; if (f.big) f.rooted = true; else if (f.intent || f.mark) { f.intent = null; f.mark = null; } else f.still = true; ev.push({ t: "trick", k: "seeds", id: u.id, to: f.id }); return yes(); } // 小的停下來吃；大的邊吃邊鬧，下回合不走路
-  if (a.k === "ask") { if (!(u.left.ask > 0)) return no(W.trick); if (!turn) return no(W.later); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (bdDist(u, f) > B.calmRange) return no(W.far3); if (!f.intent || !f.intent.cells) return no(W.still); u.left.ask--; ev.push({ t: "trick", k: "ask", id: u.id, to: f.id }); bdRethink(s, f, ev); return yes(); } // 這是真的嗎帽：可能變好，也可能更糟
+  if (a.k === "ask") { if (!(u.left.ask > 0)) return no(W.trick); if (!turn) return no(W.later); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (bdDist(u, f) > B.calmRange) return no(W.far3); if (!f.intent || !f.intent.cells) return no(W.still); bdUs(s).forEach(v => { if (v.owner === u.owner) v.left.ask = 0; }); ev.push({ t: "trick", k: "ask", id: u.id, to: f.id }); bdRethink(s, f, ev); return yes(); } // 這是真的嗎帽：可能變好，也可能更糟
   const bulk = a.k === "item" && bdBulk(s, who); if (turn && u.acted && !bulk) return no(W.used);
   if (a.k === "item") { // 道具（決定 0208）：只有你能用，算做壹件事；逛的時候也能先佈置
     const p = bdPlayer(s, who), it = CELLAR_ITEMS[a.item], I = B.item, i = p.bag.indexOf(a.item); if (u.kind !== "you") return no(W.you); if (!it || i < 0) return no(W.empty);
-    const spend = more => { p.bag.splice(i, 1); p.used.push(a.item); if (!bulk) main(); ev.push(Object.assign({ t: "item", item: a.item, id: u.id }, more)); };
+    const spend = more => { p.bag.splice(i, 1); p.used.push(a.item); if (bulk) ev.push({ t: "trick", k: "bulk", id: u.id }); else main(); ev.push(Object.assign({ t: "item", item: a.item, id: u.id }, more)); };
     if (it.aim === "self") { if (p.crib) return no(W.guarded); spend({}); p.crib = I.crib; return yes(); }
     if (it.aim === "cell") { const c = { x: a.x, y: a.y }; if (!Number.isInteger(a.x) || !Number.isInteger(a.y)) return no(W.none); if (bdDist(u, c) > I.range) return no(W.far3); if (bdBlocked(s, a.x, a.y)) return no(W.none);
       if (a.item === "nightlight") { if (s.lamps.some(l => l[0] === a.x && l[1] === a.y)) return no(W.none); spend(c); s.lamps.push([a.x, a.y, "night"]); return yes(); }
@@ -312,7 +313,7 @@ export function bdAct(s, who, id, a) {
   }
   if (a.k === "talk") {
     const i = bdWay(s, "talk", a.to); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (!bdMain(s).includes(f) || (i < 0 && s.ways.some(w => w.kind === "talk" && !w.shut))) return no(W.mute); if (i < 0) return no(W.deaf); if (!f.known && !bdBest(s, who, "blurt", true)) return no(W.look); if (bdDist(u, f) > B.talkRange) return no(W.far2);
-    main(); f.tries++; const p = bdPlayer(s, who), chance = bdTalkChance(s, who, f, s.ways[i].skill); p.sorry = 0; const ok = bdRoll(s, who, s.ways[i].skill || "說服", chance, ev), sorry = ok ? 0 : bdBest(s, who, "sorry", true);
+    main(); f.tries++; const p = bdPlayer(s, who), chance = bdTalkChance(s, who, f, s.ways[i].skill); p.sorry = 0; if (!f.known) ev.push({ t: "trick", k: "blurt", id: bdUp(s).find(v => v.owner === who && v.hat && v.hat.blurt).id }); const ok = bdRoll(s, who, s.ways[i].skill || "說服", chance, ev), sorry = ok ? 0 : bdBest(s, who, "sorry", true);
     if (ok) { f.heard = (f.heard || 0) + 1; if (f.heard >= (f.big ? B.talkBig : 1)) bdWin(s, i, ev); else { f.intent = null; ev.push({ t: "heard", id: f.id }); bdHurt(s, f, B.talkSoft, "talk", ev); } }
     else { if (sorry) { p.sorry = sorry; ev.push({ t: "trick", k: "sorry", id: bdUp(s).find(v => v.owner === who && v.hat && v.hat.sorry).id }); } else f.angry = true; f.bad = (f.bad || 0) + 1; if (!bdBest(s, who, "soft", true)) bdSan(s, who, B.talkSan, ev, "talk"); if (f.bad >= B.talkTries) bdFail(s, i, who, ev); bdAlarm(s, ev); }
     return yes();

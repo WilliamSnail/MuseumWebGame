@@ -80,6 +80,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "trick" && e.k === "seeds") { on.snd && on.snd("give"); const [dx, dz] = dir(e.id, e.to); await lunge(e.id, dx, dz, 0.3, 0.26); pop(e.to, "停下來吃瓜子", "good"); await sheet("calm", posOf(e.to)); }
       else if (e.t === "trick" && e.k === "ask") { on.snd && on.snd("flip"); pop(e.id, "真的嗎？", "gold"); await HOLD(260); pop(e.to, "……", "foe"); await sheet("see", posOf(e.to), 0.9); }
       else if (e.t === "trick" && e.k === "auto") { on.snd && on.snd("push"); const [dx, dz] = dir(e.id, e.to); pop(e.id, "自己動了", "gold"); later.push(lunge(e.id, dx, dz, 0.3, 0.24)); await HOLD(140); }
+      else if (e.t === "trick" && { blurt: 1, bulk: 1, peak: 1 }[e.k]) pop(e.id, { blurt: "先講再說", bulk: "省了壹次", peak: "山還在" }[e.k], "gold"); // 不用停下來等
       else if (e.t === "trick" && e.k === "sorry") { pop(e.id, "對不起，我會改進", "good"); await HOLD(420); }
       else if (e.t === "trick" && e.k === "notyet") { pop(e.id, "明年壹定", "us"); await HOLD(300); }
       else if (e.t === "trick" && e.k === "quake") { on.banner && on.banner("山蹲下來了", "bad"); view.shake(0.14, 0.5); await HOLD(420); }
