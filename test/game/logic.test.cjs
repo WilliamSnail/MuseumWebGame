@@ -241,6 +241,9 @@ T("挑這個（themeFits）：照它說的壹件壹件放，每個主題都擺�
   const by = (m, r) => pool.find(x => x.pick.心情 === m && !r.includes(x)), a1 = by("生氣", []), j1 = by("開心", []), ang = l => G.themeProgress(l).find(t => t.id === "angry");
   assert.deepStrictEqual([ang([a1, j1]).bad, ang([a1, j1]).more], [1, 1], "1 生氣 1 開心：換掉 1 件、再放 1 件");
   assert.deepStrictEqual([ang([a1]).bad, ang([a1]).more], [0, 2]);
+  const wiz = pool.filter(x => x.pick.帽子 === "巫師帽").slice(0, 5), hat = l => { const t = G.themeProgress(l).find(x => x.id === "hats"); return [t.bad, t.more]; };
+  assert.ok(wiz.length === 5 || wiz.length >= 3, "樣本要有巫師帽");
+  assert.deepStrictEqual(hat(wiz.slice(0, 3)), [0, 2], "3 件都是巫師帽：還差 2 種，要再放 2 件");
   assert.strictEqual(G.themeFits("joy", pool.find(x => x.pick.心情 === "生氣"), []), false);
 });
 // ---------- 一天：台灣時間 05:00 換日、週一 05:00 換週（決定 0019，11-09 拿掉「壹天多長」） ----------

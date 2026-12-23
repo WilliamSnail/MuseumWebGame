@@ -669,7 +669,8 @@ export function themeProgress(items) {
     { id: "failed", rule: "至少 3 件失敗作", have: cnt(a => a.failed), need: 3 },
   ].map(t => { // bad：整面牆都要合的主題，有幾件不合、要換掉；more：換好以後還要再放幾件（別的主題就是還差幾件）
     const min = t.id === "hats" ? 4 : ["angry", "tears", "joy", "russia8", "flat"].includes(t.id) ? 3 : 0;
-    return Object.assign(t, { bad: min ? n - t.have : 0, more: Math.max(0, min ? min - n : t.id === "rainbow" ? Math.max(t.need - t.have, 4 - n) : t.need - t.have) });
+    const bad = min ? n - t.have : 0, kinds = t.id === "hats" ? 3 - hatKinds - bad : 0; // 帽子還差幾種：換掉的那幾件可以順便補
+    return Object.assign(t, { bad, more: Math.max(0, kinds, min ? min - n : t.id === "rainbow" ? Math.max(t.need - t.have, 4 - n) : t.need - t.have) });
   }).map(t => Object.assign(t, { bonus: HALL_THEME_BONUS[t.id] || 0, ok: ok.has(t.id) }));
 }
 // 「挑這個」：這壹件放上去，對這個主題有沒有幫助。items＝現在展台上的。彩虹只要還缺的顏色；帽子還不到 3 種時，只要還沒有的帽子

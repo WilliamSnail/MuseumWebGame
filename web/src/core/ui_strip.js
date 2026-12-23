@@ -81,7 +81,7 @@ export function collectionStrip(o) {
       h("div", { class: "strip-filters" }, ...fdefs.map(filterSel), anyFilt() ? h("span", { class: "strip-count" }, `符合 ${items.length} 件`) : null),
       (o.hints && o.hints[cur]) || o.hint ? h("span", { class: "strip-hint" }, (o.hints && o.hints[cur]) || o.hint) : null);
     if (!items.length && all.length) { strip.replaceChildren(h("p", { class: "empty" }, "沒有符合篩選的。把上面的篩選改回「全部」看看。")); return; }
-    if (!items.length && o.only) { strip.replaceChildren(h("p", { class: "empty" }, `收藏裡還沒有合「${o.only.label}」的。`)); return; }
+    if (!items.length && o.only) { strip.replaceChildren(h("p", { class: "empty" }, `收藏裡沒有別的合${o.only.label}的了。`)); return; }
     if (!items.length) {
       strip.replaceChildren(h("p", { class: "empty" }, cur === "pillow" ? "還沒有抱枕，去抱枕工作台做一個。" : cur === "failed" ? `還沒有失敗作（擲出 ${NUM.fumbleFrom}–100 才會有）。` : "還沒有佩佩，去手作坊做一隻。"));
       return;

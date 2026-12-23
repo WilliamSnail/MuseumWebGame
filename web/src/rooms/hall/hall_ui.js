@@ -50,7 +50,7 @@ const swaps = t => t.bad + Math.max(0, t.more - P.hall.filter(s => !s).length), 
 const todo = t => [swaps(t) ? `換掉 ${swaps(t)} 件` : "", adds(t) ? `再放 ${adds(t)} 件` : ""].filter(Boolean).join("、");
 let was = null; // 上壹句的分數：放了多幾分看得到
 function wantLead() {
-  const hs = hallScore(P), t = wantT() || themeList(hs).find(x => !x.ok), up = was === null || was === hs.score ? "" : `（${hs.score > was ? "+" : "−"}${Math.abs(hs.score - was)}）`;
+  const hs = hallScore(P), t = wantT() || themeList(hs).find(x => x.id === hs.theme) || themeList(hs).find(x => !x.ok), up = was === null || was === hs.score ? "" : `（${hs.score > was ? "+" : "−"}${Math.abs(hs.score - was)}）`;
   was = hs.score;
   return `評分 ${hs.score}${up}　` + (!t ? "" : t.ok ? `「${tName(t)}」擺好了` : todo(t) ? `${todo(t)}，就是「${tName(t)}」` : `「${tName(t)}」：${t.extra || t.rule}`);
 }
@@ -183,10 +183,10 @@ function choose(i, o) {
   let at = i; was = null;
   const next = () => { const s = o.slots(), n = s.length; for (let k = 1; k <= n; k++) if (!s[(at + k) % n]) return (at + k) % n; return -1; };
   const name = () => { const it = hallItem(P, o.slots()[at]); return it ? `換掉第 ${at + 1} 座的「${itemTitle(it)}」` : `放上第 ${at + 1} 座展台`; };
-  const top = tell => o.slots().map((s, k) => { const it = hallItem(P, s); return h("button", { type: "button", class: "pg-slot" + (k === at ? " on" : ""), "aria-pressed": String(k === at), "aria-label": `第 ${k + 1} 座：${it ? itemTitle(it) : "空的"}`, html: it ? itemHTML(it) : "", onClick: () => { at = k; tell(); } }); });
+  const top = tell => o.slots().map((s, k) => { const it = hallItem(P, s); return h("button", { type: "button", class: "pg-slot" + (k === at ? " on" : "") + (it && o.bad && o.bad(it) ? " bad" : ""), "aria-pressed": String(k === at), "aria-label": `第 ${k + 1} 座：${it ? itemTitle(it) : "空的"}`, html: it ? itemHTML(it) : "", onClick: () => { at = k; tell(); } }); });
   pickGrid({ title: name, lead: o.lead, top, used: it => o.slots().some(s => same(s, it)), word: it => (o.word && it.pick && it.pick[o.word()]) || "",
     strip: { tabs: ["pepe", "failed", "pillow", "repaired"], filterKey: "hall", only: o.only(() => { want = null; rerender(); choose(at, o); }) },
-    onPick: it => { if (o.drop(at, it) === false) return false; at = next(); return at < 0 ? "done" : true; } });
+    onPick: it => { const swap = !!o.slots()[at]; if (o.drop(at, it) === false) return false; if (swap) return true; at = next(); /* 換壹件的留在原地，看得到加幾分 */ return at < 0 ? "done" : true; } });
 }
 
 function mainHall(root) {
@@ -199,7 +199,8 @@ function mainHall(root) {
     later(() => { if (UI.screen === "hall") { rerender(); showEvents(r.events); } }, 280);
     return true;
   };
-  const R = room("main", P.hall, { deco: D && D.stand, drop: put, choose: i => choose(i, { slots: () => P.hall, drop: put, lead: wantLead, only: wantOnly, word: () => WORD[want] }), bad: it => { const t = wantT(); return !!t && !!t.bad && !themeFits(t.id, it, []); }, off: i => { P.hall[i] = null; } });
+  const bad = it => { const t = wantT(); return !!t && !!t.bad && !themeFits(t.id, it, []); }; // 挑主題的時候，不合、要換掉的那幾座
+  const R = room("main", P.hall, { deco: D && D.stand, drop: put, choose: i => choose(i, { slots: () => P.hall, drop: put, lead: wantLead, only: wantOnly, word: () => WORD[want], bad }), bad, off: i => { P.hall[i] = null; } });
   const wall = hallWall({ badge: scoreBadge(hs.score, "滿分 100"), plates: myPlates(), pics: wallPics(), room: R.row, bar: R.bar,
     mid: [T ? flag({ on: true, tag: "本廳主題", name: T.name, text: T.wall }) : nextFlag(hs), show ? show.plate : null] });
   const cab = shelf({ hint: "拖上展台，或點壹件、再點展台", only: wantOnly(), used: it => P.hall.some(s => same(s, it)) });
