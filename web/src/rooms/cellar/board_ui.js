@@ -13,6 +13,7 @@ import { scMate, scOpen } from "../../../../shared/cellar/scene.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { describePepe, fromKey, nowMs } from "../../../../shared/core/logic.js";
 import { bpLine } from "../../../../shared/cellar/board_party.js";
+import { statView } from "../../../../shared/world/stat_view.js";
 import { setCellarSnd } from "../../core/ui_core.js";
 import { h, snd, sndFile } from "../../core/ui_dom.js";
 import { npcShort } from "./npc_bust.js";
@@ -151,9 +152,9 @@ export async function openCrateBoard(host, o) {
   const tight = x => (x.npc && crowd.length > 3 ? npcShort(x.name) : x.name || ""); // 滿四個人時旅客用短名，不然三張牌放不下
   // 別人現在怎樣：做完了、還有幾個沒動、上去了
   function mateChip(x) {
-    const p = s.players.find(q => q.id === x.id), l = bdUs(s).filter(u => u.owner === x.id), n = l.filter(u => !u.down && !u.acted).length, down = l.some(u => u.down);
-    const st = !p || p.away || !l.length ? X.ui.gone : s.mode !== "turn" ? (x.npc ? (crowd.length > 3 ? X.ui.along2 : X.ui.along) : X.ui.roam) : p.done ? X.ui.fin : x.npc ? (crowd.length > 3 ? X.ui.after2 : X.ui.after) : fill(crowd.length > 3 ? X.ui.rest2 : X.ui.rest, { n });
-    return h("span", { class: "crate-matec" + (p && p.done ? " fin" : "") + (down ? " hurt" : ""), style: { "--who": x.tint } }, h("b", null, tight(x)), h("small", null, down ? X.ui.squat : st));
+    const p = s.players.find(q => q.id === x.id), l = bdUs(s).filter(u => u.owner === x.id), n = l.filter(u => !u.down && !u.acted).length, down = l.some(u => u.down), sv = x.npc && p ? statView("npcSan", null, p.san) : null, low = sv && sv.band !== "steady" ? sv : null; // 旅客的理智只寫分級（決定 0096），穩定就不寫
+    const st = !p || p.away || !l.length ? X.ui.gone : low ? low.label : s.mode !== "turn" ? (x.npc ? (crowd.length > 3 ? X.ui.along2 : X.ui.along) : X.ui.roam) : p.done ? X.ui.fin : x.npc ? (crowd.length > 3 ? X.ui.after2 : X.ui.after) : fill(crowd.length > 3 ? X.ui.rest2 : X.ui.rest, { n });
+    return h("span", { class: "crate-matec" + (p && p.done ? " fin" : "") + (down ? " hurt" : low && p.san < NUM.cellarBoard.party.sayLow ? " low" : ""), style: { "--who": x.tint } }, h("b", null, tight(x)), h("small", null, down ? X.ui.squat : st));
   }
   const noteOf = (u, x) => {
     const N = X.note, t = x.to ? bdGet(s, x.to) : null; if (x.info) return { say: TRAIT(u) }; if (!x.ok) return { say: x.why };
@@ -235,9 +236,9 @@ export async function openCrateBoard(host, o) {
   function take(run) { if (dead || s.roam || !run || run.n <= top.n) return; const l = run.log.filter(b => b.n > top.n); if (l.length < run.n - top.n) q = []; top = run; q.push(...l); pump(); } // 漏太多步：直接擺成最新的
   async function pump() { if (pumping) return; pumping = true; while (q.length && !dead) await show(q.shift()); pumping = false; if (dead) return; adopt(); if (!busy) refresh(); if (s.over) finish(); else tips(); }
   async function show(b) {
-    const mine = b.by === ME, p = b.nonce ? pend.find(x => x.nonce === b.nonce) : null, who = personOf(b.by).name || ""; pend = pend.filter(x => x !== p); if (b.k === "say") { if (!said.has(b.nonce)) { hear(b.by, b.i, b.x, b.y); snd("flip"); } return; } adopt(); const side = (b.side || []).map(ev => (p && p.ok ? ev.filter(e => (bdGet(s, e.id) || {}).owner !== ME) : ev)).filter(l => l.length), also = () => side.map(ev => view.play(ev, s));
+    const mine = b.by === ME, p = b.nonce ? pend.find(x => x.nonce === b.nonce) : null, who = personOf(b.by).name || ""; pend = pend.filter(x => x !== p); if (b.k === "say") { if (!said.has(b.nonce)) { hear(b.by, (b.low && X.sayLow[b.i]) || X.say[b.i], b.x, b.y, b.low); snd("flip"); } if (b.re && X.hear[b.re.k]) setTimeout(() => { if (!dead && !s.over) hear(b.re.id, X.hear[b.re.k]); }, 700); return; } adopt(); const side = (b.side || []).map(ev => (p && p.ok ? ev.filter(e => (bdGet(s, e.id) || {}).owner !== ME) : ev)).filter(l => l.length), also = () => side.map(ev => view.play(ev, s));
     if (b.k === "act") { if (p && p.ok) { await Promise.all(also()); return; } read(b.ev, mine ? "" : who); if (mine) { await Promise.all([run(b.ev)].concat(also())); return; } if (!busy) { labels(); draw(); } await Promise.all([view.play(b.ev, s)].concat(also())); object(b.ev); return; } // 別人動的時候我還是可以動
-    if (mine) busy = false; for (const x of b.npc || []) { busy = true; banner(fill(X.ui.helps, { t: personOf(x.id).name || "" })); view.hush(); draw(); await view.play(x.ev, s); }
+    if (mine) busy = false; for (const x of b.npc || []) { busy = true; banner(fill(x.ask === "hold" ? X.ui.holds : x.ask ? X.ui.obeys : X.ui.helps, { t: personOf(x.id).name || "" })); view.hush(); draw(); await view.play(x.ev, s); if (!x.ev.length) await new Promise(r => setTimeout(r, 1100)); } // 聽你的不動：沒有東西要演，停一下，那句才讀得到
     if (b.ended) await run(Object.assign(b.ev, { ended: true })); else if (b.ev.length) await view.play(b.ev, s);
     if (b.k === "leave" && !mine) { lastTip = fill(X.ui.left1, { t: who }); draw(); lastTip = ""; } if (b.say) say(bpLine(top, b.say.id, b.say.k), personOf(b.say.id).name || "");
   }
@@ -246,17 +247,17 @@ export async function openCrateBoard(host, o) {
   // 逛的時候點遠處的東西：自己走到旁邊再看（要撿的走上去）
   async function goSee(t) { const u = cur() && !cur().down ? cur() : bdGet(s, YOU); if (t.take) { await act(u.id, { k: "walk", x: t.x, y: t.y }); return; } if (bdDist(u, t) > 1) { const p = bdReach(s, u).filter(q => bdDist(q, t) <= 1).sort((a, b) => bdDist(a, u) - bdDist(b, u))[0]; if (!p) { lastTip = X.tile.far; draw(); lastTip = ""; return; } await act(u.id, { k: "walk", x: p.x, y: p.y }); if (s.mode !== "walk" || s.over || dead) return; } await act(u.id, { k: "see", to: t.id }); }
   const tileTip = c => { const d = bdDanger(s).find(q => q.x === c.x && q.y === c.y); return d ? (d.n || d.n == null ? X.tile.hit : X.tile.stare) : bdTile(s, c.x, c.y) === "~" ? fill(X.tile.water, { n: NUM.cellarBoard.wet }) : bdTile(s, c.x, c.y) === "=" ? X.tile.wax : bdTile(s, c.x, c.y) === "%" ? X.tile.cloth : bdHigh(s, c.x, c.y) ? X.tile.high : !bdLit(s, c.x, c.y) ? X.tile.dark : X.tile.far; };
-  // ---------- 說短句、指壹格（還有別的館友才有） ----------
-  let talkOpen = false, point = false; const mates = crowd.some(x => !x.me && !x.npc);
+  // ---------- 說短句、指壹格（有別的館友或旅客才有；旅客聽得懂，會照做） ----------
+  let talkOpen = false, point = false; const mates = crowd.some(x => !x.me);
   function drawTalk() {
-    $.talk.hidden = !mates || !!s.over || !!s.roam; $.talk.replaceChildren(...(talkOpen ? X.say.map((t, i) => h("button", { type: "button", class: "crate-sayb", onClick: () => { talkOpen = false; if (i === X.say.length - 1) { point = true; lastTip = X.ui.point; draw(); lastTip = ""; } else speak(i); snd("click"); drawTalk(); } }, t)) : []), h("button", { type: "button", class: "crate-talkb" + (talkOpen || point ? " on" : ""), "aria-expanded": String(talkOpen), "aria-label": "跟隊友說", onClick: () => { if (point) point = false; else talkOpen = !talkOpen; snd("click"); drawTalk(); } }, point ? "✕" : crateIcon("talk"), h("span", null, point ? "不指了" : X.ui.talk)));
+    $.talk.hidden = !mates || !!s.over || !!s.roam; $.talk.replaceChildren(...(talkOpen ? X.say.map((t, i) => h("button", { type: "button", class: "crate-sayb", onClick: () => { talkOpen = false; if (i === X.say.length - 1) { point = true; lastTip = X.ui.point; draw(); lastTip = ""; } else speak(i); snd("click"); drawTalk(); } }, t)) : []), h("button", { type: "button", class: "crate-talkb" + (talkOpen || point ? " on" : ""), "aria-expanded": String(talkOpen), "aria-label": "跟隊友說", onClick: () => { if (point) point = false; else { talkOpen = !talkOpen; if (talkOpen && crowd.some(x => x.npc)) { lastTip = X.ui.hears; draw(); lastTip = ""; } } snd("click"); drawTalk(); } }, point ? "✕" : crateIcon("talk"), h("span", null, point ? "不指了" : X.ui.talk)));
   }
-  function speak(i, x, y) { const nonce = Math.random().toString(36).slice(2, 12); said.add(nonce); hear(ME, i, x, y); net.send("say", { i, x, y, nonce }).catch(e => { lastTip = (e && e.message) || X.ui.slow; draw(); lastTip = ""; }); }
+  function speak(i, x, y) { const nonce = Math.random().toString(36).slice(2, 12); said.add(nonce); hear(ME, X.say[i], x, y); net.send("say", { i, x, y, nonce }).catch(e => { lastTip = (e && e.message) || X.ui.slow; draw(); lastTip = ""; }); }
   const said = new Set();
   // 頭上的話、地上的圈：四秒後不見
-  function hear(who, i, x, y) {
+  function hear(who, text, x, y, odd) {
     const u = bdUs(s).find(v => v.kind === "you" && v.owner === who), r = $.stage.getBoundingClientRect(), color = personOf(who).tint, put = (cx, cy, up, cls, ...kids) => { const [px, py] = view.at(cx, cy, up), e = h("span", { class: "crate-heard " + cls, style: { "--who": color } }, ...kids); e.style.left = Math.max(48, Math.min(r.width - 48, px - r.left)) + "px"; e.style.top = Math.max(34, py - r.top) + "px"; $.pops.append(e); setTimeout(() => e.remove(), 4000); };
-    if (x != null) put(x, y, 0, "ring"); const [bx, by, up] = x != null ? [x, y, 0.55] : u ? [u.x, u.y, 1.25] : [3, 6, 0.5]; put(bx, by, up, "", h("b", null, who === ME ? X.you : personOf(who).name || ""), X.say[i]);
+    if (x != null) put(x, y, 0, "ring"); const [bx, by, up] = x != null ? [x, y, 0.55] : u ? [u.x, u.y, 1.25] : [3, 6, 0.5]; put(bx, by, up, odd ? "odd" : "", h("b", null, who === ME ? X.you : personOf(who).name || ""), text);
   }
   function tap(e) {
     if (point) { const p = view.pick(e.clientX, e.clientY); if (!p) return; point = false; drawTalk(); speak(X.say.length - 1, p.cell.x, p.cell.y); return; }
