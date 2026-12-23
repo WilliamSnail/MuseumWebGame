@@ -45,7 +45,8 @@
 .seats-tag { position: absolute; right: -8px; top: -13px; min-width: 24px; height: 24px; padding: 0 4px; display: grid; place-content: center; border-radius: 99px; font: 700 var(--type-tiny)/1 var(--serif); color: #2A1A08; background: #FFF3CF; border: 2px solid #B98A3E; }
 .turn > .seats-plate { border-image-source: url(/ui_skin/ui2-tabx-brass-2.webp); color: #2A1A08; filter: drop-shadow(0 0 9px #FFD977) drop-shadow(0 0 2px #FFF0B8); } .turn .seats-line { color: #5A3408; }
 .seats-seat.dim > .seats-plate { filter: brightness(.72); } .seats:not(.gl) .dim .cas-hand { opacity: .75; }
-.seats-state { max-width: 100%; padding: 1px 9px; border-radius: 99px; font-size: var(--type-tiny); line-height: 1.5; white-space: nowrap; color: #FFF3CF; background: rgba(8, 32, 20, .88); border: 1px solid rgba(216, 180, 90, .5); }
+/* 黑底跟著字變寬：「五張過關！ 贏 250 萬」比名牌長，照名牌的寬會超出去 */
+.seats-state { width: max-content; padding: 1px 9px; border-radius: 99px; font-size: var(--type-tiny); line-height: 1.5; white-space: nowrap; color: #FFF3CF; background: rgba(8, 32, 20, .88); border: 1px solid rgba(216, 180, 90, .5); }
 .seats-state[class*=" k-"] { font-weight: 700; background: rgba(20, 10, 6, .94); } .seats-state.k-win, .seats-state.k-blackjack, .seats-state.k-charlie { color: var(--money-up); } .seats-state.k-lose { color: var(--money-down); }
 
 /* 每個人面前的下注圈 */
