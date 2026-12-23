@@ -168,7 +168,7 @@ const readWho = (f = KNOWN) => { try { return JSON.parse(fs.readFileSync(f, "utf
 const whoFix = (key, who = readWho()) => who[Object.keys(who).filter(k => key.startsWith(k)).sort((a, b) => b.length - a.length)[0]] || "";
 // 回 { fresh 新的, old 舊的, gone 這次量不到、可以從清單刪的 }。數字換成 N：畫面上的數字會變
 function judgeRows(rows, known = readKnown()) {
-  const all = new Map(), n = s => String(s).split(/ ← | 只露出 /)[0].replace(/\d[\d,.]*/g, "N"); // 只認「哪個東西」：被誰蓋住、露出幾成會隨資料變
+  const all = new Map(), n = s => String(s).split(/ ← | 只露出 /)[0].replace(/\d[\d,.]*/g, "N").replace(/(button\.og-bk[\w.-]*)「[^」]*」/, "$1「書名」"); // 只認「哪個東西」：被誰蓋住、露出幾成會隨資料變；書名每週都換（12-24），書架上的書算同一件
   for (const r of rows) for (const [k, t] of Object.entries(STOP)) for (const x of r[k] || []) { if (k === "faint" && x.con >= FAINT) continue; const key = `${r.id}｜${t}｜${n(k === "faint" ? x.el : x)}`; if (!all.has(key)) all.set(key, Object.assign(new Set(), { eg: String(k === "faint" ? `${x.el} 對比 ${x.con}` : x) })); all.get(key).add(r.size); }
   const ran = new Set(rows.filter(r => !r.error).map(r => r.id)), whole = new Set([...ran].filter(id => Object.keys(SIZES).every(z => rows.some(r => r.id === id && r.size === z && !r.error))));
   const list = [...all].map(([key, z]) => ({ key, eg: z.eg, sizes: [...z] }));
