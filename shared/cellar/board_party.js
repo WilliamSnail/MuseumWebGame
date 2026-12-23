@@ -15,7 +15,7 @@ import { bdAct, bdEnd, bdFollow, bdGet, bdLeave, bdMain, bdTile } from "./board.
 import { BD_TEXT } from "./board_text.js";
 import { scOpen } from "./scene.js";
 
-const BP_LOG = 8, BP_ACTS = ["walk", "push", "big", "shove", "calm", "cheer", "rally", "cap", "look", "talk", "use", "give", "help", "see", "item"], BP_PLAN = { carry: "push", lead: "mix", calm: "push" };
+const BP_LOG = 8, BP_ACTS = ["walk", "push", "big", "shove", "calm", "cheer", "rally", "cap", "lamp", "encore", "seeds", "look", "talk", "use", "give", "help", "see", "item"], BP_PLAN = { carry: "push", lead: "mix", calm: "push" };
 // 走完以後要告訴旅客那邊的（functions/coop/npc.js 的 coopNpcEnd）：旅客剩幾點理智；真的走完（牠安靜了）才帶上真人的名字，好感度才會加
 //   keep：理智要不要真的扣。over 是 "done" 才算壹起走完（12-22 抓到：以前壹律寫 "board"，所以好感度壹次都沒加過）
 export function bpBack(run, keep = true) {
