@@ -3,6 +3,7 @@
 //    town()  整個遊戲只有壹份，畫在牌桌那張畫布上（glTable，跟 21 點輪流用）
 //      .host(框)  把畫布放進框裡；每次重畫都叫，大小壹樣就不重算    .set(幾棟, 沉了沒)  直接變成那個樣子（中途進來、跳過）
 //      .build(第幾棟)  擲的時候：蓋到壹半在抖    .finish  過關：蓋好、亮燈    .drop  沒過：垮掉    .sink  整條街沉下去    .cheer  收手、到頂：灑金粉
+//    townWarm()  先準備好，畫面檔載入時叫
 //  結果是伺服器決定的，這裡只演。材料從 fx/gl_mats.js。只能用 import() 載入；沒有顯示卡的用平面的關數（ui_casino_econ.js）。
 // ================================================================
 import { BoxGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene, SphereGeometry } from "three";
@@ -43,7 +44,7 @@ function make() {
   scene.fog = new Fog("#24505e", 15, 44); scene.background = texOf(canvasOf(1024, 512, g => { const s = g.createLinearGradient(0, 0, 0, 512); [[0, "#0b1524"], [0.22, "#1b3a4a"], [0.36, "#24505e"], [1, "#24505e"]].forEach(a => s.addColorStop(...a)); g.fillStyle = s; g.fillRect(0, 0, 1024, 512); const r = seeded(5); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,244,214,${0.25 + r() * 0.5})`; g.fillRect(r() * 1024, r() * 110, 2, 2); } })); scene.environment = roomLight(); scene.environmentIntensity = 0.55; scene.add(new HemisphereLight("#9fc3d8", "#3a2a20", 0.75), sun, sun.target);
   sun.position.set(-5, 8, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -6.5, right: 6.5, top: 5, bottom: -4, near: 1, far: 22 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
   // 海：壹大片會起伏的面
-  const seaGeo = new PlaneGeometry(110, 60, 110, 60), sea = new Mesh(seaGeo, new MeshStandardMaterial({ color: "#0f4450", roughness: 0.22, metalness: 0.15 })); seaGeo.rotateX(-Math.PI / 2); sea.position.set(0, SEA, -20); sea.receiveShadow = true; scene.add(sea);
+  const seaGeo = new PlaneGeometry(110, 60, 64, 34), sea = new Mesh(seaGeo, new MeshStandardMaterial({ color: "#0f4450", roughness: 0.22, metalness: 0.15 })); seaGeo.rotateX(-Math.PI / 2); sea.position.set(0, SEA, -20); sea.receiveShadow = true; scene.add(sea);
   const P = seaGeo.attributes.position, sx = Array.from({ length: P.count }, (_, i) => P.getX(i)), sz = Array.from({ length: P.count }, (_, i) => P.getZ(i));
   const waves = (t, rough = 1) => { for (let i = 0; i < P.count; i++) P.setY(i, (Math.sin(sx[i] * 1.1 + t * 1.3) * 0.035 + Math.sin(sz[i] * 1.7 - t * 1.1 + sx[i] * 0.4) * 0.03) * rough); P.needsUpdate = true; seaGeo.computeVertexNormals(); };
   // 碼頭：石頭檯面、銅邊、五塊空地、四盞路燈
@@ -71,13 +72,19 @@ function make() {
         wide = (N * GAP) / (seeH * W / H) * 100 + "%"; el.style.setProperty("--ec-town", wide); st.size(W, H); // 關數的圓牌照這個寬度排，會落在每棟的正下方
       });
     },
-    set(k, down = false) { if (!mid && k === n && down === gone) return; mid = false; turn++; n = k; gone = down; houses.forEach((h, i) => pose(h, i < k ? 1 : 0, i < k ? 1 : 0)); lights(k); low(down ? 1 : 0); land.visible = !down; hide(); waves(0); st.kick(); },
+    set(k, down = false) { if (!mid && k === n && down === gone) return; mid = false; turn++; n = k; gone = down; houses.forEach((h, i) => { h.g.rotation.z = 0; h.g.scale.set(1, 1, 1); pose(h, i < k ? 1 : 0, i < k ? 1 : 0); }); lights(k); low(down ? 1 : 0); land.visible = !down; hide(); waves(0); st.kick(); },
     build(i) { const h = houses[i - 1]; if (!h) return null; turn++; mid = true; st.wake(); return run(0.9, (_, t) => { pose(h, 0.42 * easeOut(Math.min(1, t * 1.25)) + (t > 0.3 ? Math.sin(t * 60) * 0.012 : 0), 0); h.g.rotation.z = Math.sin(t * 44) * 0.012; }); },
-    async finish(i) { const h = houses[i - 1]; if (!h) return; turn++; const from = h.up; n = i; gone = false; burst(0.9, (_, r) => [xOf(i) + (r() - 0.5) * 1.5, 0.1, 0.7], { up: 1.8, side: 1.3, tone: ["#ffe2a0", "#d8c7a4"] }); h.g.rotation.z = 0;
-      await run(0.42, (_, t) => { const u = easeOut(t); pose(h, Math.min(1, from + (1 - from) * u), 0); h.g.scale.set(1 - hop(t) * 0.05, 1 + hop(t) * 0.1, 1 - hop(t) * 0.05); }); await run(0.3, v => { pose(h, 1, v); lights(i, v); }); mid = false; },
-    drop(i) { const h = houses[i - 1]; if (!h) return null; turn++; const from = h.up; return run(0.55, (_, t) => { pose(h, from * (1 - t * t), 0); h.g.rotation.z = 0.35 * t * t; }).then(() => { h.g.rotation.z = 0; }); },
-    async sink() { turn++; st.wake(); gone = true; burst(1.5, (_, r) => [(r() - 0.5) * 10, SEA, 1.3 + r()], { up: 2.6, side: 0.5, g: 5, size: 0.13, tone: ["#bfe6ee", "#ffffff"] }); await run(1.5, (_, t) => { low(t * t); waves(t * 9, 1 + hop(t) * 4); houses.forEach((h, i) => { if (h.up) h.lit.forEach(m => { m.emissiveIntensity = t < 0.55 ? (Math.sin(t * 90 + i * 2) > -0.2 ? 1.2 : 0.1) : 0; }); }); lights(n, t < 0.4 ? 1 : 0); }); land.visible = false; },
+    async finish(i) { const h = houses[i - 1]; if (!h) return; const my = ++turn, from = h.up; n = i; gone = false; burst(0.9, (_, r) => [xOf(i) + (r() - 0.5) * 1.5, 0.1, 0.7], { up: 1.8, side: 1.3, tone: ["#ffe2a0", "#d8c7a4"] }); h.g.rotation.z = 0;
+      await run(0.42, (_, t) => { const u = easeOut(t); pose(h, Math.min(1, from + (1 - from) * u), 0); h.g.scale.set(1 - hop(t) * 0.05, 1 + hop(t) * 0.1, 1 - hop(t) * 0.05); }); await run(0.3, v => { pose(h, 1, v); lights(i, v); }); if (my === turn) mid = false; },
+    drop(i) { const h = houses[i - 1]; if (!h) return null; const my = ++turn, from = h.up; return run(0.55, (_, t) => { pose(h, from * (1 - t * t), 0); h.g.rotation.z = 0.35 * t * t; }).then(() => { if (my === turn) h.g.rotation.z = 0; }); },
+    async sink() { const my = ++turn; st.wake(); gone = true; burst(1.5, (_, r) => [(r() - 0.5) * 10, SEA, 1.3 + r()], { up: 2.6, side: 0.5, g: 5, size: 0.13, tone: ["#bfe6ee", "#ffffff"] }); await run(1.5, (_, t) => { low(t * t); waves(t * 9, 1 + hop(t) * 4); houses.forEach((h, i) => { if (h.up) h.lit.forEach(m => { m.emissiveIntensity = t < 0.55 ? (Math.sin(t * 90 + i * 2) > -0.2 ? 1.2 : 0.1) : 0; }); }); lights(n, t < 0.4 ? 1 : 0); }); if (my === turn) land.visible = false; }, // 已經換下壹輪：不要把新的街藏掉
     cheer() { turn++; st.wake(); return burst(1.4, (i, r) => { const k = 1 + (i % Math.max(1, n)); return [xOf(k) + (r() - 0.5) * 0.8, houses[k - 1].h * 0.85, 0.4]; }, { up: 3.2, side: 1.2, g: 4.4, size: 0.13, tone: ["#ffc93f", "#ffe08a"] }); },
+  };
+  me.warm = async () => { // 畫法先編好、圖先傳給顯示卡：蓋第壹棟才不會頓壹下。每張圖中間讓壹下路
+    const maps = new Set(); scene.traverse(o => { const m = o.material; if (m) ["map", "emissiveMap", "normalMap", "roughnessMap", "bumpMap"].forEach(k => m[k] && maps.add(m[k])); });
+    for (const x of maps) { st.ren.initTexture(x); await new Promise(ok => setTimeout(ok)); } if (st.ren.compileAsync) await st.ren.compileAsync(scene, cam);
   };
   me.set(0); return me;
 }
+// 畫面檔載入的時候叫：準備好才算載好
+export async function townWarm() { try { await Promise.race([town().warm(), new Promise(ok => setTimeout(ok, 1500))]); } catch (e) { /* 沒先準備好也能畫，只是第壹下會頓 */ } }

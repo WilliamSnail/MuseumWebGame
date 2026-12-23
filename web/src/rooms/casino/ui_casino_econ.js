@@ -49,7 +49,7 @@ function ladder(n, stage, sunk) {
   return h("div", { class: "ec-ladder", role: "img", "aria-label": casFill(U.stage, { n: stage }) }, out);
 }
 // 立體的街：進這個頁籤就先載，選卡的時候多半已經好了
-const solid = solid3d("拚經濟", async () => { if (!gpuOk()) return null; const [x, m] = await Promise.all([import("./econ_town_3d.js"), import("../../fx/gl_mats.js")]); await m.matsReady(); return x; });
+const solid = solid3d("拚經濟", async () => { if (!gpuOk()) return null; const [x, m] = await Promise.all([import("./econ_town_3d.js"), import("../../fx/gl_mats.js")]); await m.matsReady(); await x.townWarm(); return x; });
 const townOf = () => { const x = solid.now(); return x ? x.town() : null; };
 const act3 = (name, ...a) => { const t = townOf(); return t && !document.hidden ? Promise.race([Promise.resolve(t[name](...a)), new Promise(ok => setTimeout(ok, 1800))]) : null; }; // 分頁在背景時畫面不走：不等它
 
