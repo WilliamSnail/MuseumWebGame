@@ -3,7 +3,7 @@ name: 每日排程有沒有跑
 
 on:
   schedule:
-    - cron: "17 23 * * *" # 台灣每天 07:17（UTC 是前一天；排程 05:07 開跑）
+    - cron: "17 23 * * *" # 台灣每天 07:17（UTC 是前一天；排程 03:37 開跑）
   workflow_dispatch:
 
 permissions:

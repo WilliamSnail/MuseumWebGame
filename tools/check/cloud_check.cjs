@@ -53,7 +53,7 @@ function sum(kind, dir, want) {
   if (txt.length !== want) out.push(`✗ 分成 ${want} 份，只回來 ${txt.length} 份`);
   const rows = kind === "reach" ? files.filter(f => f.endsWith(".json")).flatMap(f => JSON.parse(fs.readFileSync(f, "utf8"))) : [];
   const broken = rows.filter(r => r.error || (r.hit || []).length || (r.lost || []).length || r.hscroll > 1);
-  for (const t of kind === "reach" ? bad : txt) { const L = t.split("\n"); out.push(L[0], ...L.slice(1).filter(l => /^(✗|  +\S|\d+ |全部|都過|沒有發現|Error)/.test(l))); }
+  for (const t of kind === "reach" ? bad : txt) { const L = t.split("\n"); out.push(L[0], ...L.slice(1).filter(l => /^(✗|⚠|跳過|  +\S|\d+ |全部|都過|沒有發現|Error)/.test(l))); }
   if (kind === "reach" && !rows.length) out.push("✗ 一次都沒有量到");
   return { ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0), lines: out, rows };
 }

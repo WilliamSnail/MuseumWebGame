@@ -8,7 +8,7 @@
 //   dN.because：今天為什麼會發生（接昨天的哪件事）
 const fs = require("fs"), path = require("path");
 const { outsideOf } = require("../story/event_check.cjs");
-const { cellarOf, dayLines } = require("./day_lib.cjs");
+const { writeDay, cellarOf, dayLines } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const { carryPart, SELF_CHECK, ticRowsFor } = require("./carry.cjs");
 const { TICS } = require("./tic_check.cjs");
@@ -137,7 +137,7 @@ function briefText({ ledger, G, date, p, ticRows = [], reads = {}, due = "" }) {
 
 function main() {
   const { load } = require("../../../test/load_shared.cjs"), G = load(), { gatherFor, planDay } = require("./day_plan.cjs"), a = process.argv.slice(2), i = a.indexOf("--date");
-  const date = i >= 0 ? a[i + 1] : G.taipeiDay(Date.now());
+  const date = i >= 0 ? a[i + 1] : writeDay();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) throw new Error("--date 要寫成 2026-12-22");
   const ctx = gatherFor(date, G), p = planDay(ctx);
   let reads = {}, due = "";
