@@ -15,7 +15,7 @@ const SIZES = {
   d1440: [1440, 960], d1920: [1920, 950], d1707: [1707, 850], d1536: [1536, 730], d1366: [1366, 650], d1280: [1280, 610], d1152: [1152, 768], d1091: [1091, 761],
 };
 // 要先按壹下才看得到的（id 後面用 + 接名字；js 是先跑的那壹下）
-const tap = q => `document.querySelector(${JSON.stringify(q)}).click()`;
+const tap = q => `(async () => { for (let i = 0; i < 40; i++) { const e = document.querySelector(${JSON.stringify(q)}); if (e) return e.click(); await new Promise(r => setTimeout(r, 250)); } throw new Error("等了 10 秒還沒有 " + ${JSON.stringify(q)}); })()`;
 const EXTRA = [
   { id: "gallery:main" }, { id: "gallery:collect" }, { id: "gallery:auction" }, // 畫廊的另外三面牆：常設展、我的收藏、拍賣（網址直接進，不用先按）
   { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
@@ -62,16 +62,18 @@ const PROBE = `(() => {
 
 // 拿的方向要跟大小一起給：不給的話瀏覽器說自己是橫的，平板直拿就不會換成手機的排法（ui_orient.js），量到的是別的畫面
 const turned = (w, h) => (h > w ? { type: "portraitPrimary", angle: 0 } : { type: "landscapePrimary", angle: 90 });
+// 畫好了沒：東西的數量 0.6 秒沒變、會結束的動畫都結束了。機器慢的時候只等固定幾秒，會量到畫到一半的（12-23，GitHub 的機器）
+const SETTLED = `(async () => { let n = -1, same = 0; for (let i = 0; i < 60 && same < 3; i++) { const m = document.querySelectorAll("#room *").length, busy = document.getAnimations().some(a => a.playState === "running" && a.effect && a.effect.getComputedTiming().endTime < 20000); same = m > 20 && m === n && !busy ? same + 1 : 0; n = m; await new Promise(r => setTimeout(r, 200)); } return same >= 3; })()`;
 async function one(B, base, { id, q, js }, size, wait) {
   const [w, h, m] = SIZES[size];
   await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m, screenOrientation: turned(w, h) });
   await B.send("Emulation.setTouchEmulationEnabled", { enabled: !!m, maxTouchPoints: m ? 5 : 0 });
   await B.send("Page.navigate", { url: "about:blank" }); await sleep(80);
   await B.send("Page.navigate", { url: `${base}/?uichk=${Date.now()}${q ? "&" + q : ""}#${encodeURIComponent(id)}` });
-  await sleep(wait);
+  await sleep(wait); await B.evaluate(SETTLED);
   await B.evaluate("document.body.classList.add('orient-skip')");
   if (/^(casino|bank|pass|crate)/.test(id)) { await B.evaluate(U.DISMISS); await sleep(400); await B.evaluate(U.DISMISS); await sleep(200); }
-  if (js) { await B.evaluate(js); await sleep(900); }
+  if (js) { await B.evaluate(js); await sleep(900); await B.evaluate(SETTLED); }
   return B.evaluate(PROBE);
 }
 
