@@ -245,8 +245,7 @@ export function openFriends() {
     m.surface.replaceChildren(
       off ? h("p", { class: "nb-hint nf-off" }, "連線中斷了：下面是斷線前的名單，連回來會自己更新。") : null,
       list.length ? h("div", { class: "nf-list" + (off ? " stale" : "") }, list.map(card)) : h("p", { class: "nb-empty" }, NET.state === "online" ? "館裡還沒有別人。" : "正在連線……"),
-      h("p", { class: "nb-hint nf-hint" }, "館友不在線也可以參觀他的展廳、送他佩佩。"),
-      ADDONS.friendsFoot ? ADDONS.friendsFoot(m.close) : null);
+      h("p", { class: "nb-hint nf-hint" }, "館友不在線也可以參觀他的展廳、送他佩佩。"));
   };
   friendsDraw = draw;
   draw();

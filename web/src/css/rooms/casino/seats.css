@@ -80,7 +80,7 @@
 .seats-rail .cas-count.mine { font-weight: 800; font-size: var(--type-body); color: #2A1A08; background: linear-gradient(#FFE9AE, #E0B04C); }
 .seats-tip { margin: 0 0 auto; text-align: center; font-size: var(--type-body); line-height: 1.5; } .seats-tip.warn { color: #FFD2A6; font-size: var(--type-small); }
 .seats-rail .blackjack-tip.limit { display: none; }
-.seats-rail .blackjack-acts { width: min(100%, 520px); } .nb-casino .seats-rail .blackjack-acts .btn { min-height: 72px; background: linear-gradient(#FFF3, #0000 45%), var(--key); border-color: #E0B75A; color: #FFF0C8; } .seats-rail .blackjack-acts .btn:active:not(:disabled) { transform: translateY(2px); }
+.seats-rail .blackjack-acts { width: min(100%, 520px); } .nb-casino .seats-rail .blackjack-acts .btn { min-height: 72px; color: #FFF0C8; } .seats:not(.gl) .seats-rail .blackjack-acts .btn { background: linear-gradient(#FFF3, #0000 45%), var(--key); border-color: #E0B75A; } .seats-rail .blackjack-acts .btn:active:not(:disabled) { transform: translateY(2px); }
 
 /* 右欄：這桌、銀行 */
 .seats-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; } .seats-side[hidden] { display: none; }

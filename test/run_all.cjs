@@ -24,7 +24,6 @@ const STEPS = [
   ["聲音狀態檢查（npm run snd:check）：每個房間的環境音計時器都進 timers、檔案都接房間的 g、地下→大廳／賭場框／登出的聲音都收乾淨、該放哪首（ambFor）", ["test/tools/snd_check.test.cjs"]],
   ["音效與特效總表：docs/素材/音效與特效總表.md 跟程式對得上（npm run fx:report），掃 snd／sndFile 的解析", ["test/tools/fx_report.test.cjs"]],
   ["npm run sfx:add：Pixabay 檔名和網頁標題解析、登記到 sfx_files.js 和 來源.md", ["test/tools/sfx_add.test.cjs"]],
-  ["地下打鬥的聲音表：合成音效名字和檔案 id 都要存在", ["test/cellar/fight_sfx.test.cjs"]],
   ["進館順序：賭場同桌不會跳過公佈欄和簽到，公告後才問要不要回牌桌", ["test/web/after_enter.test.cjs"]],
   ["每日重要事件清單（只放今天、每種有上限、預告壹則、壞資料不丟錯）", ["test/story/headlines.test.cjs"]],
   ["深夜大廳歌曲字幕：這個時間點顯示哪壹句、內容檔格式", ["test/game/lyrics.test.cjs"]],

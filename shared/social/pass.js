@@ -7,7 +7,7 @@
 import { BADGES, CELLAR_FOES, GEAR_ITEMS, LIMITED_ITEMS, NUM, RECIPES, SKILLS, UPGRADES } from "../core/config.js";
 import { BOOK_SEQUELS, RECIPE_TEXT, UNDERSTAND_TEXT, UPGRADE_TEXT } from "../core/systems_text.js";
 import { BOOK4, CELLAR, ENDING_CELLAR, FOE_TEXT } from "../cellar/text.js";
-import { cellarDeep, cellarOpen } from "../cellar/items.js";
+import { cellarDeep } from "../cellar/items.js";
 import { ENDINGS, FORBIDDEN_BOOKS } from "../core/content.js";
 import { CORE_TOTAL, FAILED, RARITY_ORDER, ROLLED, activeQuirks, codexCount, fromKey, hallItem, hallScore, isFree, maxSan, todayStr } from "../core/logic_base.js";
 import { hallArt } from "./gifts.js";
@@ -160,7 +160,7 @@ export function passHall(P) {
 // 沒打贏過的怪不寫名字（不破梗）；沒看過的結局也不寫名字
 export function passCellar(P) {
   if (!P || isFree(P)) return null;
-  const C = P.cellar || {}, how = C.how && typeof C.how === "object" && !Array.isArray(C.how) ? C.how : {}, W = C.walk && typeof C.walk === "object" && cellarOpen() ? C.walk : null, done = (cellarOpen() ? (W && W.done) || {} : C.floorsDone) || {}, // 新的地下打開以後，層數看新的（決定 0216）；舊的在 floorsDone，不刪
+  const C = P.cellar || {}, how = C.how && typeof C.how === "object" && !Array.isArray(C.how) ? C.how : {}, W = C.walk && typeof C.walk === "object" ? C.walk : null, done = (W && W.done) || {} || {}, // 新的地下打開以後，層數看新的（決定 0216）；舊的在 floorsDone，不刪
     foes = C.foes && typeof C.foes === "object" && !Array.isArray(C.foes) ? C.foes : {}, end = P.endings || {};
   const endName = id => (id === "cellar" ? ENDING_CELLAR.title : (ENDINGS[id] || {}).title) || id;
   const foeList = CELLAR_FOES.map(f => ({ id: f.id, floor: f.floor, boss: !!f.boss, d: typeof foes[f.id] === "string" ? foes[f.id] : null }));

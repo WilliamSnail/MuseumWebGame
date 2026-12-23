@@ -7,7 +7,6 @@ import { FX } from "../fx/fx.js";
 import { FAILED, ROLLED, allOpts, parsePillowKey } from "../../../shared/core/logic.js";
 import { memberPower } from "../../../shared/core/systems.js";
 import { crewUnit } from "../../../shared/cellar/crew.js";
-import { cellarOpen } from "../../../shared/cellar/items.js";
 import { P, itemHTML, itemTitle, rdot, holdItem, typeOf, collectionItems } from "./ui_core.js"; import { UI, h, $, btn } from "./ui_dom.js";
 
 // ---------- 收藏列的數值和篩選（公用，11-15，翊文：「收藏裡的佩佩能不能也寫數值，還有 FILTER，做一個公用的」）----------
@@ -18,15 +17,15 @@ const RAR_SHORT = { 普通: "普通", 稀有: "稀有", 超稀有: "超稀", 傳
 export function stripPick(it) { return it.kind === "pillow" ? ((parsePillowKey(it.key).print || {}).pick || null) : it.pick || null; }
 export function stripRarity(it) { const p = stripPick(it); return p && p[ROLLED] ? p[ROLLED] : ""; }
 // 強度：只有佩佩有（跟地下收藏庫算的同壹份）。新的地下打開以後叫力氣，1～4
-export function stripPower(it) { return it.kind === "pepe" && it.pick ? (cellarOpen() ? crewUnit(it).pw : memberPower(it, null)) : ""; }
-const powerWord = () => (cellarOpen() ? "力氣" : "強度");
+export function stripPower(it) { return it.kind === "pepe" && it.pick ? crewUnit(it).pw : ""; }
+const powerWord = () => "力氣";
 export function stripStatFilters() {
   const f = g => it => (stripPick(it) || {})[g];
   return [["稀有度", stripRarity], [powerWord(), stripPower], ["心情", f("心情")], ["顏色", f("顏色")], ["帽子", f("帽子")], ["姿勢", f("姿勢")]];
 }
 export function stripStatSorts() {
   const rk = it => RAR_ORDER.indexOf(stripRarity(it));
-  return [["new", "照收藏順序", null], ["power", powerWord() + (cellarOpen() ? "大的先" : "高的先"), (a, b) => (Number(stripPower(b)) || 0) - (Number(stripPower(a)) || 0)], ["rar", "稀有度高的先", (a, b) => rk(b) - rk(a)]];
+  return [["new", "照收藏順序", null], ["power", powerWord() + "大的先", (a, b) => (Number(stripPower(b)) || 0) - (Number(stripPower(a)) || 0)], ["rar", "稀有度高的先", (a, b) => rk(b) - rk(a)]];
 }
 export function stripStatChip(it) {
   const pw = stripPower(it), rr = stripRarity(it);

@@ -15,7 +15,6 @@ import { PARTY, canStartParty, fixParty, partyMembers } from "../../../shared/so
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, FRIEND_ACTIONS, P, collectionItems, itemHTML, titleOfId, titleTag } from "../core/ui_core.js"; import { UI, btn, h, note, quietNotices, snd } from "../core/ui_dom.js";
 import { overlay } from "./ui_board.js";
-import { cellarOpen } from "../../../shared/cellar/items.js";
 import { learnText } from "../../../shared/core/shop.js";
 
 const KIND_TEXT = { fusion: "壹起融合", cellar: "壹起下地下收藏庫", board: "壹起下地下收藏庫", table: "壹起玩 21 點" };
@@ -119,7 +118,7 @@ export function inviteCard(m) { // export：tools/check/ui_states.cjs 量邀請�
     h("p", { class: "inv-t" }, h("b", null, m.from.nick), ` 邀請你${KIND_TEXT[m.kind] || ""}`),
     m.kind === "fusion" ? h("p", { class: "inv-sub" }, "兩個人各放壹隻佩佩，做出來的那隻兩個人都拿到；各扣各的靈感和融合次數。") : null,
     m.kind === "cellar" ? h("p", { class: "inv-sub" }, "每個人帶 1–2 隻佩佩，壹起投票、看同壹顆骰子；理智各扣各的。") : null,
-    m.kind === "board" ? h("p", { class: "inv-sub" }, "同壹張地圖，各動各的燈和佩佩。" + (cellarOpen() ? "理智各扣各的。" : "試玩，不會動到存檔。")) : null,
+    m.kind === "board" ? h("p", { class: "inv-sub" }, "同壹張地圖，各動各的燈和佩佩。理智各扣各的。") : null,
     m.kind === "table" ? h("p", { class: "inv-sub" }, "Hamachi 賭場：同壹張桌、同壹副牌，各下各的注，輪流要牌。") : null,
     h("div", { class: "inv-btns" }, btn("接受", () => reply(true), "primary small"), btn("婉拒", () => reply(false), "small"),
       h("span", { class: "inv-left", dataset: { exp: String(m.expires) } }, `還有 ${secLeft(m.expires)} 秒`)),
