@@ -90,7 +90,7 @@ const SCREENS = [
   { id: "vote:write:lowsan", q: "mock&vote=open", name: "投票：理智低（假伺服器）" },
 ];
 // 手機上「最重要」的畫面（翊文 11-22）：能按的東西短邊至少這麼多 px（目標 44，量到 40 以下才報）
-const TAP_SCREENS = /^(today|tasks|pass|calendar|vote)/, TAP_MIN = 40, HEAD_MAX = 0.3, HEAD_SKIP = /^(hall|codex)$/, TABS_SKIP = /^(gallery|codex)$/; // TABS_SKIP 白名單（只在手機）：畫廊、圖鑑的頁籤本來就排兩排（12-07 掃出來），要另外重排，排好就刪； // HEAD_SKIP 白名單：展廳、圖鑑的手機標題列本來就高（下緣 511、458px，12-07 掃出來；不是這次改的），要另外重排，排好就刪這行； // 標題列（含回大廳、按鈕）下緣不超過手機畫面高度的 30%（含最上面的狀態列約 60px）
+const TAP_SCREENS = /^(today|tasks|pass|calendar|vote)/, TAP_MIN = 40, HEAD_MAX = 0.3, HEAD_SKIP = /^(hall|codex)$/, TABS_SKIP = /^codex$/; // TABS_SKIP 白名單（只在手機）：圖鑑的頁籤本來就排兩排（12-07 掃出來），要另外重排，排好就刪； // HEAD_SKIP 白名單：展廳、圖鑑的手機標題列本來就高（下緣 511、458px，12-07 掃出來；不是這次改的），要另外重排，排好就刪這行； // 標題列（含回大廳、按鈕）下緣不超過手機畫面高度的 30%（含最上面的狀態列約 60px）
 // 只有壹排字的按鈕、輸入框的高度上限（12-10 翊文：「過多的高度能夠自己避免嗎」）。主要大鈕 40，留 2px 誤差。TALL_SCREENS 裡的畫面才量，別的畫面整理過再加進來
 const TALL_SCREENS = /^bank/, TALL_MAX = 42;
 const SIZES = { phone: { w: 375, h: 740, mobile: true, dpr: 2 }, desktop: { w: 1440, h: 960, mobile: false, dpr: 1.5 } };
