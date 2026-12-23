@@ -1,4 +1,4 @@
-# 定時發到 Discord（tools/content/discord/announce.cjs）：今日館訊（每天排程 05:07 開始寫、約 05:15～05:45 部署完；07:50 以後由每 15 分鐘那條補發，定時 09:17／09:37 是備援）、限時活動開跑、content/schedule/announce.json 的預約公告。
+# 定時發到 Discord（tools/content/discord/announce.cjs）：今日館訊（每天排程 05:07 開始寫、約 05:15～05:45 部署完；07:53 發，每 15 分鐘那條和 09:17 是備援）、限時活動開跑、content/schedule/announce.json 的預約公告。
 # 預約公告每 15 分鐘看一次（12-06 起；repo 公開，Actions 不算分鐘。改回私有要改回來，理由見 tools/content/discord/announce.cjs）。
 # 發過的記在 Actions cache，到點和補的那次不會重發。
 name: Discord 預約公告
@@ -6,8 +6,8 @@ name: Discord 預約公告
 on:
   # >>> 定時（tools/content/discord/announce.cjs --sync 產生的，不要手改）
   schedule:
-    - cron: "17 1 * * *" # 今日館訊：台灣每天 09:17（備援：每 15 分鐘那條 07:50 以後就會補發）
-    - cron: "37 1 * * *" # 今日館訊：補一次
+    - cron: "53 23 * * *" # 今日館訊：台灣每天 07:53（清晨部署完還沒到可發的 07:50，這次才發；UTC 是前一天）
+    - cron: "17 1 * * *" # 今日館訊：台灣 09:17 補一次
     - cron: "53 11 * * *" # 限時活動 20:00：台灣每天 19:53
     - cron: "13 12 * * *" # 限時活動 20:00：補一次
     - cron: "53 5 * * 0,6" # 限時活動 14:00：台灣週末 13:53
