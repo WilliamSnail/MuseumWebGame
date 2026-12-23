@@ -653,35 +653,6 @@ export async function focusWork(W, w, tier) { // tier 有給 ＝ 從「我收藏
   }
 }
 
-// ---------- 地下收藏庫：本週異狀、這週多出來的地方 ----------
-export function storyCellarBox() {
-  if (!on()) return null;
-  const W = curWeek();
-  if (!W || (!W.anomaly && !W.rooms.length)) return null;
-  const S = storyState(P);
-  const team = (UI.cellarTeam || []).filter(Boolean);
-  const card = r => {
-    const found = !!S.spots[r.id], open = roomOpen(P, r);
-    const go_ = () => {
-      if (team.length < 3) { snd("error"); note("先在下面放滿 3 隻隊員，再進去。", "bad"); return; }
-      const res = startStoryRoom(P, W, r.id, UI.cellarTeam);
-      if (!res.ok) { snd("error"); note(res.reason, "bad"); return; }
-      snd("whoosh"); persist(); rerender(); window.scrollTo(0, 0);
-    };
-    return h("li", { class: "sc-room" + (found ? " found" : "") + (open ? "" : " locked") + (r.anomaly ? " anomaly" : "") },
-      h("span", { class: "sc-floor" }, `B${r.floor}`),
-      h("span", { class: "sc-body" }, h("b", null, found ? r.title : r.hint), h("small", null, found ? markText(`找到了${spotClaimed(P, W, r.id) && rewardText(r.reward) ? `（${rewardText(r.reward)}）` : ""}`) : !open ? `要先走到 B${r.floor}` : r.anomaly ? "本週異狀" : `第 ${r.day} 天多出來的地方`)),
-      open ? btn([icon("stairs"), found ? " 再去壹次" : " 帶隊伍進去"], go_, found ? "ghost small" : "primary small") : h("span", { class: "sc-lock" }, icon("lock")));
-  };
-  // 收得起來（地下收藏庫壹個畫面看得完，11-13）：預設收著，點了從上面展開（翊文 11-14：展開的本週異狀很長，把下面的試煉房間擠到看不到）。打開過就記著
-  const openN = W.rooms.filter(r => roomOpen(P, r) && !S.spots[r.id]).length;
-  return h("details", { class: "story-cellar", "aria-label": "本週異狀", open: UI.storyCellarOpen == null ? false : UI.storyCellarOpen, onToggle: e => { UI.storyCellarOpen = e.target.open; } },
-    h("summary", { class: "story-cellar-sum" }, icon("eye"), W.anomaly ? " 本週異狀" : " 這週多出來的地方", h("small", { class: openN ? "has-go" : "" }, openN ? [h("b", { class: "n" }, String(openN)), h("span", { class: "t" }, " 間可以去")] : "都找過了"), h("span", { class: "story-cellar-more", "aria-hidden": "true" }, "▾")),
-    W.anomaly ? h("div", { class: "sc-anomaly" }, h("b", null, W.anomaly.title), W.anomaly.text.map(t => h("p", null, ptMark(t)))) : null,
-    W.rooms.length ? h("ul", { class: "sc-rooms" }, W.rooms.map(card)) : null,
-    h("p", { class: "sc-hint" }, markText("用下面挑好的 **3 隻**進去，只走那壹間；**過了就算找到**。已經走過的樓層，也可能多出新的地方。")));
-}
-
 // ---------- 登記進 ui_core、公佈欄 ----------
 PANELS.story = openStory;
 HOOKS.status = storyTick;

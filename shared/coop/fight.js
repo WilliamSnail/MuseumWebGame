@@ -6,7 +6,7 @@
 //  打怪的規則在 shared/cellar/fight.js（不碰存檔）；這個檔負責把結果套到每個人的 P：
 //    理智（先扣膽量，剩下的走 coopSanHit：看懂檢定、發作、怪癖都照舊）、倒下的佩佩真的受傷、用到的技能記成長、打贏的靈感。
 //  膽量（壯膽）是一趟一份：記在 run.members[].brave，開打時傳進去、每回合存回來。
-//  run.gate ＝這一趟有沒有打守門（startCoop 的 opt.gate，伺服器照 NUM.ui.newCellar 開）；run.gateDone ＝ { 層數: true }
+//  run.gate ＝這一趟有沒有打守門（startCoop 的 opt.gate，伺服器已經不開新的趟）；run.gateDone ＝ { 層數: true }
 //  run.phase "fight"：run.fight ＝這一場；run.votes ＝ { 隊員 id: { act, for, tap } }
 // ================================================================
 import { NUM } from "../core/config.js";

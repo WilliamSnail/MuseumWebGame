@@ -200,9 +200,11 @@ function draw() {
   const sameTab = old && old.dataset.tab === S.tab && S.drawn === S.game + S.wide; S.drawn = S.game + S.wide;
   const box = sameTab && S.tab === "table" ? tableIn(old, body) : h("div", { class: "cas-body", dataset: { tab: S.tab } }, body);
   // 銀行放在右邊壹欄（翊文 11-11：「可以讓銀行一直顯示在右邊嗎，這樣才不會檔到其他賭場介面」）；窄的畫面照舊放在上面（css 的 order）
+  const bk0 = m.surface.querySelector(".cas-bank:not(.slim)"), bkY = bk0 ? bk0.scrollTop : 0; // 手機的銀行自己捲：按了金額重畫後留在原地（12-23）
   const side = sideCol(), was = old && m.surface.querySelector(".cas-side"), money = [S.w, S.bank, S.bond], tabs1 = keep(m.surface.querySelector(".nb-tabs"), tabs);
   if (was) { if (box !== old) old.replaceWith(box); keepKids(was, side, money); swapKids(m.surface, [tabs1, was.parentNode, m.surface.lastElementChild]); }
   else { keepKids(side, side, money); m.surface.replaceChildren(tabs1, h("div", { class: "cas-row" }, box, side), h("p", { class: "cas-foot" }, CAS_TEXT.series)); }
+  const bk1 = m.surface.querySelector(".cas-bank:not(.slim)"); if (bk1 && bk1 !== bk0) bk1.scrollTop = bkY;
   box.scrollTop = keepY; m.surface.scrollTop = 0; // 外框自己不該捲（11-21 翊文：往下滑後按不到上面的頁籤）；要捲的是 .cas-body
   const on = tabs.querySelector('.nb-tab.on'); if (on && window.innerWidth <= 760) { const l = on.offsetLeft - 8; if (tabs.scrollLeft > l || tabs.scrollLeft + tabs.clientWidth < on.offsetLeft + on.offsetWidth) tabs.scrollLeft = l; } // 手機頁籤壹排橫向滑：選中的捲到看得到（11-20）
   const sb = box.querySelector(".cas-say"); if (sb) sb.scrollTop = sb.scrollHeight; // 荷官最新的話在最下面
@@ -280,7 +282,7 @@ export function bankBar(C, io) {
     h("span", { class: "bk-seal", "aria-hidden": "true" }, "Y"),
     h("span", { class: "bk-name" }, h("b", null, CAS_TEXT.bankName), h("small", null, CAS_TEXT.bankBranch)),
     h("span", { class: "bk-state " + (debt ? "bad" : L.list.length ? "open" : "good") }, debt ? "欠款中" : L.list.length ? `借款中 ${L.list.length} 筆` : "信用良好"));
-  const fold = h("div", { class: "bk-fold" }, btn("收起來", () => { C.bankOpen = false; io.draw(); }, "small"), ADDONS.bankHall && ADDONS.bankOpen ? btn("去銀行（完整）", () => { io.leave(); ADDONS.bankHall.open(); }, "small primary") : null);
+  const fold = h("div", { class: "bk-fold" }, btn([h("span", { class: "cs-wide" }, "收起來"), h("span", { class: "cs-back" }, "‹ 回賭場")], () => { C.bankOpen = false; io.draw(); }, "small cs-backb"), ADDONS.bankHall && ADDONS.bankOpen ? btn("去銀行（完整）", () => { io.leave(); ADDONS.bankHall.open(); }, "small primary") : null);
   const tabsRow = C.bank ? h("div", { class: "bk-tabs", role: "tablist", "aria-label": CAS_TEXT.bankName }, btab("save", `${CAS_BANK.tabSave}${C.bank.save + C.bank.terms.reduce((s, x) => s + x.amt, 0) > 0 ? "・" + casNum(C.bank.save + C.bank.terms.reduce((s, x) => s + x.amt, 0)) : ""}`), btab("loan", CAS_BANK.tabLoan)) : null;
   if (bt === "save") return h("section", { class: "cas-bank", "aria-label": CAS_TEXT.bankName }, head, fold, tabsRow, savePane(C, io, fig, md, off));
   return h("section", { class: "cas-bank" + (debt ? " debt" : ""), "aria-label": CAS_TEXT.bankName },
@@ -889,21 +891,6 @@ async function askChips() {
 }
 // 走完地下的一個房間（單人：ui_rooms_play.js 的 resolveFlow；合作：ui_coop.js 的 playResult）：跟伺服器說「我走完這間了」（決定 0047）。
 // 有沒有、給多少、一天幾次都是伺服器的事，這裡只照回答跳通知、換狀態列的數字。不等它：離線、沒有 Functions、模擬器沒開，都安靜地算了，探險照走
-// @retired 舊的地下 到期 2027-01-31 地下重造（決定 0207）換掉的；NUM.ui.crate 改回 false 才走得到（新的用下面的 cellarDive）
-ADDONS.cellarFind = roomId => {
-  let ask;
-  try {
-    if (!roomId || !P || isFree(P) || !UI.net || !NET.loggedIn) return;
-    ask = NET.call("casino", { act: "cellarFind", room: String(roomId) });
-  } catch (e) { return; }
-  Promise.resolve(ask).then(r => {
-    if (!r || !r.ok || !(r.found > 0)) return;
-    if (typeof r.chips === "number") setChips(r.chips);
-    const lines = CAS_FIND_TEXT.lines;
-    note(`${lines[(r.t | 0) % lines.length]}（+${casNum(r.found)} 籌碼${r.bonus > 0 ? `，其中 ${casNum(r.bonus)} 是限時活動多的` : ""}）`, "good");
-  }).catch(() => {});
-};
-// @retired-end
 // 新的地下過了壹場：跟伺服器說，看海底撈到多少（12-22）。回傳 Promise：{ found, line } 或 null；結果卡自己補上去，這裡只換狀態列的數字
 ADDONS.cellarDive = scene => {
   try { if (!scene || !P || isFree(P) || !UI.net || !NET.loggedIn) return null; return Promise.resolve(NET.call("casino", { act: "cellarDive", scene: String(scene) })).then(r => { if (!r || !r.ok || !(r.found > 0)) return null; if (typeof r.chips === "number") setChips(r.chips); const l = CAS_FIND_TEXT.dive; return { found: r.found, line: l[(r.t | 0) % l.length] }; }).catch(() => null); }

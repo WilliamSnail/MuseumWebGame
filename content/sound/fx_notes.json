@@ -187,15 +187,5 @@
  "fxt-toast": {"heard":null,"note":null},
  "fxt-spotlight": {"heard":null,"note":null},
  "fxt-drag": {"heard":null,"note":null},
- "fxt-press": {"heard":null,"note":null},
- "fight-fx:push": {"heard":null,"note":null},
- "fight-fx:see": {"heard":null,"note":null},
- "fight-fx:san": {"heard":null,"note":null},
- "fight-fx:stamp": {"heard":null,"note":null},
- "fight-fx:calm": {"heard":null,"note":null},
- "fight-fx:grow": {"heard":null,"note":null},
- "fight-fx:phase": {"heard":null,"note":null},
- "fight-fx:guard": {"heard":null,"note":null},
- "fight-fx:brave": {"heard":null,"note":null},
- "fight-fx:flee": {"heard":null,"note":null}
+ "fxt-press": {"heard":null,"note":null}
 }

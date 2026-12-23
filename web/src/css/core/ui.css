@@ -99,7 +99,7 @@ body.lowsan .placard { animation: wobble 7s ease-in-out infinite; }
 @keyframes wobble { 0%, 92%, 100% { transform: none; } 94% { transform: translateX(1px) skewX(-1deg); } 96% { transform: translateX(-1px); } }
 
 /* ----- 青蛙：待機會眨眼、呼吸；被點會跳一下 ----- */
-.frog svg, .si-art svg, .thumb svg, .ped-art svg, .pillow-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.frog svg, .si-art svg, .thumb svg, .pillow-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .live .f-breathe { animation: breathe 4.2s ease-in-out infinite; transform-box: view-box; transform-origin: 100px 186px; }
 .live .f-eyes { animation: blink 5.6s infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes breathe { 50% { transform: scale(1.018, .985); } }
@@ -240,7 +240,7 @@ button.st-item { cursor: pointer; min-height: 44px; }
 
 /* ----- 6 抱枕 ----- */
 .pl-top { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; align-items: center; }
-.pl-stage { position: relative; display: flex; justify-content: center; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; outline: none; padding: 10px 0 30px; }
+.pl-stage { position: relative; display: flex; justify-content: center; cursor: grab; user-select: none; touch-action: none; outline: none; padding: 10px 0 30px; }
 .pillow-art { width: min(340px, 74vw); height: min(340px, 74vw); transition: transform .35s cubic-bezier(.3,1.6,.5,1); }
 .pl-stage.squash .pillow-art { transform: scale(1.1, .82); transition: transform .3s ease-out; }
 .pl-stage.bounce .pillow-art { animation: boing .5s cubic-bezier(.3,1.6,.5,1); }
@@ -330,10 +330,6 @@ body.holding .note-card:not(.done) { border-style: dashed; border-color: var(--a
 
 /* ----- 10 展廳 ----- */
 .share-box { border: 1px solid var(--line); background: #fff; padding: 16px 18px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.ped-art { width: 160px; height: 160px; position: relative; z-index: 1; margin-bottom: -14px; }
-.ped-label { margin-top: 10px; display: flex; flex-direction: column; align-items: center; font-size: .8125rem; text-align: center; }
-.ped-label span { color: var(--sub); font-size: .75rem; }
-.ped-label.empty { color: var(--sub); }
 .ped-x { position: absolute; top: 0; right: 10%; z-index: 2; } /* 壹直看得到：以前要滑鼠移上去才出現，手指沒有「移上去」 */
 @keyframes slidein { from { opacity: 0; transform: translateX(24px); } }
 
@@ -407,7 +403,7 @@ body.holding .note-card:not(.done) { border-style: dashed; border-color: var(--a
 .zone { position: absolute; top: 0; bottom: 0; border-right: 1px solid var(--line); display: grid; place-items: center; font-size: .75rem; color: var(--sub); z-index: 1; }
 .zone em { position: absolute; bottom: 0; width: 1px; height: 10px; background: var(--accent); }
 .stuff-pillow { width: 160px; height: 110px; margin: 10px auto; border-radius: 34px; background: #F3EDE2; border: 1px solid #DCD2C0; transform-origin: center bottom; transform: scale(.8, .7); }
-.hold-btn { touch-action: none; user-select: none; -webkit-user-select: none; }
+.hold-btn { touch-action: none; user-select: none; }
 .ask { position: fixed; left: 50%; bottom: calc(var(--status-real, var(--status-h)) + 20px); transform: translateX(-50%); z-index: 90; background: #fff; border: 1px solid var(--line); box-shadow: 0 18px 44px rgba(0,0,0,.14); padding: 18px 22px; width: min(460px, calc(100% - 28px)); }
 .ask p { margin: 0 0 12px; }
 .ask-btns { display: flex; gap: 10px; }
@@ -437,7 +433,6 @@ body.holding .note-card:not(.done) { border-style: dashed; border-color: var(--a
 
   .fx-roll-card .fx-tray { max-width: 100%; }
 
-  .ped-art { width: 130px; height: 130px; }
   .cx-grid { grid-template-columns: repeat(auto-fill, minmax(20px, 1fr)); }
   .cx-detail { position: static; }
   .fit-wrap { position: static; }
@@ -473,4 +468,3 @@ body.holding .note-card:not(.done) { border-style: dashed; border-color: var(--a
 #st-chips.m-flash-up .st-num { animation: mFlashUp 1.4s ease-out 1; } #st-chips.m-flash-down .st-num { animation: mFlashDown 1.4s ease-out 1; }
 @keyframes mFlashUp { 0% { color: var(--money-up); text-shadow: 0 0 8px var(--money-up); } 100% { text-shadow: none; } }
 @keyframes mFlashDown { 0% { color: var(--money-down); text-shadow: 0 0 8px var(--money-down); } 100% { text-shadow: none; } }
-

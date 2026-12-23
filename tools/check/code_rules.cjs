@@ -35,13 +35,10 @@ const PURE_ALLOW = {
 // 2. 無限動畫：「css 檔名」→ { names: 動畫名字, why }。全部都被 rest.js 在 45 秒沒操作時停掉。
 const INFINITE_ALLOW = {
   "casino.css": { names: ["cas-shake", "slTease", "slChase", "live-pulse"], why: "賭場的氣氛：緊張的牌在抖、拉霸機的燈和「直播中」的紅點" },
-  "coop.css": { names: ["cxThrob", "cxShake", "cxTremble"], why: "合作地下的壓力提示（壓力越高越抖），壹離開那個畫面就沒了" },
-  "fight.css": { names: ["fg-breathe", "fg-blink", "fg-beat", "fg-ants"], why: "打怪物：怪物呼吸、眨眼、倒數心跳、瞄準線的螞蟻線" },
   "fx.css": { names: ["fx-bob"], why: "等你擲骰時骰子輕輕上下浮動" },
   "landscape.css": { names: ["orTurn", "orFade"], why: "「請轉方向」的示意動畫（只在提示畫面）" },
   "mood.css": { names: ["rm-sway", "rm-stkbob", "rm-roll", "rm-neon", "rm-smoke", "rm-smoke-bg", "rm-glowpulse"], why: "房間氣氛效果（旗幟、霓虹、煙、光暈），這是整個氣氛系統的本體" },
   "onescreen.css": { names: ["fusion-orb"], why: "融合祭壇的光球" },
-  "route.css": { names: ["rt-march", "rt-bob"], why: "地下地圖：可走的路在流動、棋子輕輕浮動" },
   "origin.css": { names: ["idleStir"], why: "續集快出現時蓋著的書會抖，等的時候才有（以前寫在 theme_skin.css）" },
   "theme_skin.css": { names: ["tipsy", "hueSpin", "wiggle", "twinkle", "dkBlink"], why: "收藏品和佩佩的小動作（醉、彩虹、搖、閃星、眼睛眨）" },
   "ui.css": { names: ["wobble", "breathe", "blink", "spin", "shakehand"], why: "低理智的晃動、佩佩呼吸眨眼、轉盤、手抖（bout）" },
@@ -270,7 +267,6 @@ const NAME_SCOPE = f => /^(shared|web\/src|functions|tools|test)\/.*\.(js|cjs|mj
 const MONEY_ALLOW = {
   "theme_skin.css|.cand-sk.up i": "技能成長（融合候選），不是錢",
   "theme_skin.css|.cand-sk.down i": "技能成長（融合候選），不是錢",
-  "fight.css|.fg-pop.up": "打怪的紫色彈字（成長），不是錢",
   "lobby.css|.hl-i.up": "頭條「即將發生」的斜體，不是漲跌",
   "bank.css|.bank-book .bank-chg.tag.up": "漲跌標籤是貼圖，字是深咖啡色壓在圖上，不是紅綠字",
   "bank.css|.bank-book .bank-chg.tag.down": "同上",
@@ -538,6 +534,22 @@ function checkHouseCopy(files, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 20. 有兩種寫法的樣式，-webkit- 的要寫在前面 ----------
+// backdrop-filter: none; -webkit-backdrop-filter: none; 這個順序，打包時會只剩 -webkit- 那句，標準的那句不見：開發版好好的，正式版壞掉。
+// 12-23 手機的數字條因此掉到底下，蓋住五顆分頁鈕。只寫標準的那句就好，打包會自己補 -webkit-。
+const PREFIX_RE = /(?<![\w-])([a-z][a-z-]*)\s*:[^;{}]*;(?:[^{}]*;)?\s*-webkit-\1\s*:/;
+function checkPrefix(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files) {
+    if (!/^web\/src\/css\/.+\.css$/.test(f)) continue;
+    const css = read(f).replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "));
+    for (const m of css.matchAll(/\{([^{}]*)\}/g)) {
+      const hit = PREFIX_RE.exec(m[1]);
+      if (hit) bad.push(`${f}:${css.slice(0, m.index + 1 + hit.index).split("\n").length}：${hit[1]} 後面不要再寫 -webkit-${hit[1]}，打包會把標準的那句丟掉；只留標準的那句（介面開發問題筆記第三節）`);
+    }
+  }
+  return bad;
+}
 // ---------- 主程式 ----------
 const CHECKS = {
   1: { name: "shared/ 是純函式", run: (files, o) => checkPure(files, o.read) },
@@ -558,6 +570,7 @@ const CHECKS = {
   17: { name: "會捲的框不牽動外層、背景重畫不吃點擊", run: (files, o) => { const a = addedLines(o.base); return a ? checkReach(a, o.read) : []; } },
   18: { name: "畫面的元素不共用同一份", run: (files, o) => checkShared(files, o.read) },
   19: { name: "開無頭瀏覽器只用同一份", run: (files, o) => [...checkBrowser(files, o.read), ...checkPort(files, o.read)] },
+  20: { name: "-webkit- 的樣式不寫在標準的後面", run: (files, o) => checkPrefix(files, o.read) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -576,4 +589,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
