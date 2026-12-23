@@ -147,3 +147,4 @@ body[data-screen="gallery"] { background: radial-gradient(ellipse 26% 40% at 18%
 .gw-main .ex-cap { max-width: calc(100% - 2px); }
 @media (min-width: 900px) and (max-height: 799px) { .gal .gw-main .ex-cap { min-width: 0; width: calc(100% - 4px); padding-inline: 1px; } .gw-main .ex-title { letter-spacing: -.02em; } .gb-week > small { display: none; } }
 @media (min-width: 900px) and (max-width: 1200px) and (max-height: 799px) { .gw-main { --least: 144px; } }
+@media (min-width: 900px) and (min-height: 820px) and (max-height: 880px) { .gb:not(:has(.gb-hol)) .gb-min { display: flex; height: 40px; } }
