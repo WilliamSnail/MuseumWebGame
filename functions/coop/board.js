@@ -71,7 +71,8 @@ async function start(me, pid) {
       return { id: m.id, name: m.nick, san: Math.max(10, P.sanity || 50), skills: skillsOf(P), bag, pocket: [...have], crew }; // pocket：走進去以後能換的，只從存檔算，畫面報的不算
     });
     const npcs = npcIds.length ? await holdNpcs(me, pid, npcIds, today, t) : [];
-    const id = `${pid}:${t}`, run = bpOpen((party.scene && sceneNow(party.scene)) || SCENE_TRY, { id, members, npcs, seed: hashStr(id) | 0 || 1 });
+    const sc = party.scene ? sceneNow(party.scene) : SCENE_TRY; if (!sc) throw bad("日子換了，這個地方今天沒開。回大廳再下來壹次"); // 選好以後過了換日（05:00）才出發：說清楚，不要不出聲換成別的場景
+    const id = `${pid}:${t}`, run = bpOpen(sc, { id, members, npcs, seed: hashStr(id) | 0 || 1 });
     await runRef(pid).set({ r: 0, j: JSON.stringify(run) });
   } catch (e) { // 開始不了：回到準備的樣子，原因寫進隊伍，大家都看得到
     if (e && e.npcLost) await Promise.all(e.npcLost.map(n => rtdb().ref(`parties/${pid}/npcs/${n}`).remove())).catch(() => {});
