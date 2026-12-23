@@ -308,6 +308,6 @@ export function tableDrawn(root, skip) {
   const was = T.snap, now = readChips(root), size = T.key, old = new Map(T.spots), moves = quick ? [] : chipMoves(was, now); if (quick) { T.held.clear(); T.heldBets.clear(); }
   holdChips(moves); T.snap = now; if (lay() === false) { T.held.clear(); T.heldBets.clear(); T.snap = null; return; }
   const collect = moves.some(x => x.kind === "pot"), wait = putCards(quick, collect ? COLLECT * 0.7 : 0);
-  if (T.key === size) moveChips(moves, old, Math.max(wait, collect ? COLLECT * 1.6 : 0.1)); else if (moves.length) { T.held.clear(); T.heldBets.clear(); [...T.heaps.values()].forEach(h => showHeap(h.el)); /* 要先抄壹份：showHeap 會拿掉再放回去，直接走訪永遠走不完 */ putPile(); } // 桌子大小變了：直接放好，不演
+  if (T.key === size) moveChips(moves, old, Math.max(wait, collect ? COLLECT * 1.6 : 0.1)); else if (moves.length) { T.held.clear(); T.heldBets.clear(); [...T.heaps.values()].forEach(h => showHeap(h.el)); /* 先攤成陣列再走訪：showHeap 會拿掉再放回去，直接走訪永遠走不完 */ putPile(); } // 桌子大小變了：直接放好，不演
   mark(); paint(); T.st.kick();
 }
