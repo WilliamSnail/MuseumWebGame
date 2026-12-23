@@ -13,8 +13,9 @@ const ctx = o => Object.assign({ day: DAY, stocks: null, loss: null }, o);
 const got = (P, c) => J(G.capCheck(P, c || ctx()).map(x => x.id));
 const item = id => G.capItems().find(x => x.id === id);
 const foes = n => Object.fromEntries(Array.from({ length: n }, (_, i) => ["foe" + i, { talk: DAY }]));
-const EMPTY = { talk: [], rest: 0, sea: 0, day: {}, used: {}, gave: {}, hold: {}, base: {} };
-const times = (P, kind, n) => { for (let i = 0; i < n; i++) G.capNote(P, kind, DAY); };
+const EMPTY = { talk: [], rest: 0, sea: 0, loss: 0, odd: 0, bad: 0, sold: 0, hold: {}, base: {} };
+const times = (P, kind, n) => { for (let i = 0; i < n; i++) G.capNote(P, kind); };
+const ms = s => Date.parse(s + "T04:00:00Z"); // 那天中午（台灣）
 const left = (P, id) => G.capLeft(P, id);
 const wear = id => ({ 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: item(id).opt, 姿勢: "站著" });
 const make = (P, id, natural = 50) => G.finishMake(P, wear(id), { natural });
@@ -43,31 +44,32 @@ function each(id, short, enough, c = ctx()) {
 each("cap-more", P => { P.cellar.how = Object.assign(foes(C.talk - 1), { other: { push: DAY, find: DAY } }); }, P => { P.cellar.how = foes(C.talk); });
 each("cap-sleep", P => times(P, "rest", C.rest - 1), P => times(P, "rest", C.rest));
 each("cap-fish", P => times(P, "sea", C.sea - 1), P => times(P, "sea", C.sea));
-each("cap-sorry", () => {}, P => G.capNote(P, "loss", DAY));
-each("cap-really", P => G.capNote(P, "good", DAY), P => G.capNote(P, "odd", DAY));
-each("cap-off", P => G.capNote(P, "bad", "昨天"), P => G.capNote(P, "bad", DAY));
+each("cap-sorry", () => {}, P => G.capNote(P, "loss"));
+each("cap-really", P => G.capNote(P, "good"), P => G.capNote(P, "odd"));
+each("cap-off", P => G.capNote(P, "odd2"), P => G.capNote(P, "bad"));
 T("以前的拿法都不算了：早上簽到、失敗作、看畫、餐車", () => {
   const P = fresh(); P.failed = { x: 1 }; P.badges.failed = DAY; P.seen = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ["ex" + i, 1]));
   assert.deepStrictEqual(got(P, ctx({ meals: 9, ate: 99, day: "2027-03-01" })), []);
   P.insp = 99; assert.ok(make(P, "cap-sorry", 99).failed); assert.deepStrictEqual(got(P), []);
 });
-T("賣股票賠了錢：賣出、平倉都算，買進、賺的不算；沒有成交紀錄的資料回 null", () => {
-  const hall = trades => ({ stocks: { trades } }), s = (kind, profit, day) => ({ kind, profit, day });
+T("賣股票賠了錢：賣出、平倉都算，買進、賺的不算；同一筆只算一次；沒有成交紀錄的資料回 null", () => {
+  const hall = trades => ({ stocks: { trades } }), s = (kind, profit, day, t) => ({ kind, profit, day, t: t || null });
   assert.strictEqual(G.capLoss(null), null); assert.strictEqual(G.capLoss({ stocks: { list: [] } }), null);
-  assert.strictEqual(G.capLoss(hall([])), ""); assert.strictEqual(G.capLoss(hall([s("sell", 5, DAY), s("sell", 0, DAY), s("buy", null, DAY), s("open", null, DAY)])), "");
-  assert.strictEqual(G.capLoss(hall([s("sell", -1, "2026-11-20"), s("close", -9, "2026-11-28"), s("sell", 3, DAY)])), "2026-11-28");
-  // 真的成交紀錄：欄位對得上
-  const w = G.casWalletNew(); G.casTradeLog(w, { d: DAY, t: 1, id: "greeneye", m: "o", a: "s", n: 1, p: 10, f: 3, x: 1, g: -4 });
-  assert.strictEqual(G.capLoss({ stocks: { trades: G.casTradeView(w) } }), DAY);
-  const P = fresh(); assert.deepStrictEqual(got(P, ctx({ loss: "" })), []); assert.deepStrictEqual(got(P, ctx({ loss: DAY })), ["cap-sorry"]); assert.deepStrictEqual(got(P, ctx({ loss: DAY })), []);
-  assert.deepStrictEqual(got(fresh("free"), ctx({ loss: DAY })), []);
+  assert.strictEqual(G.capLoss(hall([])), 0); assert.strictEqual(G.capLoss(hall([s("sell", 5, DAY, 9), s("sell", 0, DAY, 9), s("buy", null, DAY, 9), s("open", null, DAY, 9)])), 0);
+  assert.strictEqual(G.capLoss(hall([s("sell", 3, DAY, 90), s("close", -9, DAY, 50), s("sell", -1, DAY, 40)])), 50);
+  assert.strictEqual(G.capLoss(hall([s("sell", -1, "2026-11-20")])), Date.parse("2026-11-20T00:00:00Z"), "沒有時間的用那一天");
+  const w = G.casWalletNew(); G.casTradeLog(w, { d: DAY, t: ms(DAY), id: "greeneye", m: "o", a: "s", n: 1, p: 10, f: 3, x: 1, g: -4 }); // 真的成交紀錄：欄位對得上
+  assert.strictEqual(G.capLoss({ stocks: { trades: G.casTradeView(w) } }), ms(DAY));
+  const P = fresh(); assert.deepStrictEqual(got(P, ctx({ loss: 0 })), []); assert.deepStrictEqual(got(P, ctx({ loss: 50 })), ["cap-sorry"]); make(P, "cap-sorry");
+  assert.deepStrictEqual(got(P, ctx({ loss: 50 })), []); assert.deepStrictEqual(got(P, ctx({ loss: 51 })), ["cap-sorry"]);
+  assert.deepStrictEqual(got(fresh("free"), ctx({ loss: 50 })), []);
 });
-T("一天算一次的：用掉以後，同一天再來、看到更早的都不算，隔天才算", () => {
+T("一天拿幾份沒有上限：同一天用掉、再做到就再給；手上還有的時候做好幾次，只留一份", () => {
   for (const [id, k] of [["cap-sorry", "loss"], ["cap-really", "odd"], ["cap-off", "bad"]]) {
-    const P = fresh(); G.capNote(P, k, DAY); assert.deepStrictEqual(got(P), [id]); make(P, id);
-    G.capNote(P, k, DAY); G.capNote(P, k, G.addDays(DAY, -3)); assert.deepStrictEqual(got(P), [], id);
-    assert.deepStrictEqual(got(P, ctx({ day: G.addDays(DAY, 1) })), [], id); G.capNote(P, k, G.addDays(DAY, 1)); assert.deepStrictEqual(got(P, ctx({ day: G.addDays(DAY, 1) })), [id]);
+    const P = fresh(); for (let i = 0; i < 3; i++) { G.capNote(P, k); assert.deepStrictEqual(got(P), [id]); make(P, id); assert.deepStrictEqual(got(P), [], id); }
+    G.capNote(P, k); got(P); times(P, k, 5); assert.deepStrictEqual(got(P), []); make(P, id); assert.deepStrictEqual(got(P), [id]); make(P, id); assert.deepStrictEqual(got(P), [], id);
   }
+  const P = fresh(), s = item("cap-deal").stock; for (let n = 1; n < 5; n++) { assert.deepStrictEqual(got(P, ctx({ stocks: { [s]: n } })), ["cap-deal"]); make(P, "cap-deal"); }
 });
 T("綠眼顯卡：看到持有馬上給；null、沒持有不給", () => {
   const P = fresh(), s = item("cap-deal").stock;
@@ -127,14 +129,14 @@ T("12-23 的舊格式：記過的沒過那天還在；拿到的帽子、材料�
   const old = J(fresh()); old.caps = { early: [DAY], talk: ["a"], hold: { flashcar: DAY }, base: { "cap-really": 3, "cap-fish": 9, "cap-deal": 2 }, lost: DAY };
   old.unlocked.帽子.push("快去睡覺帽", "買越多省越多帽"); old.limited = { got: { "cap-sleep": DAY, "cap-deal": DAY }, wear: { stand: null, frame: null }, stock: { 快去睡覺帽: 1 } };
   const P = G.fixProfile(old, "challenge");
-  assert.deepStrictEqual(J(P.caps), Object.assign({}, EMPTY, { talk: ["a"], day: { loss: DAY }, hold: { flashcar: DAY }, base: { "cap-deal": 2 } }));
+  assert.deepStrictEqual(J(P.caps), Object.assign({}, EMPTY, { talk: ["a"], loss: 1, hold: { flashcar: DAY }, base: { "cap-deal": 2 } }));
   assert.strictEqual(left(P, "cap-sleep"), 1); assert.ok(G.ownsLimited(P, "cap-deal"));
   assert.deepStrictEqual(got(P), ["cap-sorry"]);
-  const Q = fresh(); Q.caps = { early: [], talk: ["a"], hold: {}, base: {}, lost: DAY }; G.capTalk(Q, "b"); assert.deepStrictEqual([J(Q.caps.talk), Q.caps.day.loss], [["a", "b"], DAY], "沒有重新讀檔的也會換成新的");
+  const Q = fresh(); Q.caps = { early: [], talk: ["a"], hold: {}, base: {}, lost: DAY }; G.capTalk(Q, "b"); assert.deepStrictEqual([J(Q.caps.talk), Q.caps.loss], [["a", "b"], 1], "沒有重新讀檔的也會換成新的");
 });
 T("壞掉的 P.caps 丟掉壞的、留好的", () => {
   assert.deepStrictEqual(J(G.fixCaps("x")), EMPTY);
-  assert.deepStrictEqual(J(G.fixCaps({ talk: ["a", "a", 5], rest: -2, sea: 99, day: { odd: DAY, bad: "昨天", x: DAY }, used: [1], hold: { a: DAY, b: 5 }, base: { "cap-deal": 3, "cap-peak": 1, x: 2 } })), Object.assign({}, EMPTY, { talk: ["a"], sea: C.sea, day: { odd: DAY }, hold: { a: DAY }, base: { "cap-deal": 3 } }));
+  assert.deepStrictEqual(J(G.fixCaps({ talk: ["a", "a", 5], rest: -2, sea: 99, loss: "x", odd: 7, sold: -3, hold: { a: DAY, b: 5 }, base: { "cap-deal": 3, "cap-peak": 1, x: 2 } })), Object.assign({}, EMPTY, { talk: ["a"], sea: C.sea, odd: 1, hold: { a: DAY }, base: { "cap-deal": 3 } }));
   const P = fresh(); P.caps = [1]; assert.deepStrictEqual(got(P, ctx({ stocks: {} })), []); G.capNote(P, "rest"); assert.strictEqual(P.caps.rest, 1);
   P.caps = undefined; assert.ok(G.capProgress(P, "cap-sleep", ctx())); G.capNote(P, "sea"); assert.strictEqual(P.caps.sea, 1);
   const F = fresh("free"); G.capNote(F, "rest"); G.capTalk(F, "a"); assert.deepStrictEqual(J(F.caps), EMPTY);
@@ -192,10 +194,10 @@ function redo(id, first, again) {
     assert.deepStrictEqual(got(P, c0), [id]);
     make(P, id); assert.strictEqual(left(P, id), 0);
     assert.deepStrictEqual(got(P, c0), [], "沒有再做一次就沒有");
-    const c1 = Object.assign(again(P, 1), { day: at(1) }), r = G.capCheck(P, c1).filter(x => x.id === id);
+    const c1 = again(P, 1), r = G.capCheck(P, c1).filter(x => x.id === id);
     assert.deepStrictEqual(J(r), [{ id, again: true, events: [] }]);
     assert.strictEqual(left(P, id), 1);
-    const c2 = Object.assign(again(P, 2), { day: at(2) }), insp = P.insp;
+    const c2 = again(P, 2), insp = P.insp;
     assert.deepStrictEqual(got(P, c2).filter(x => x === id), [], "手上還有：先等著");
     assert.strictEqual(left(P, id), 1);
     make(P, id);
@@ -209,35 +211,28 @@ const at = n => G.addDays(DAY, n);
 redo("cap-more", P => { P.cellar.how = foes(C.talk + 2); return ctx(); }, P => { P.caps.talk = Object.keys(foes(C.talkAgain)); return ctx(); });
 redo("cap-sleep", P => { times(P, "rest", C.rest); return ctx(); }, P => { times(P, "rest", C.rest); return ctx(); });
 redo("cap-fish", P => { times(P, "sea", C.sea); return ctx(); }, P => { times(P, "sea", C.sea); return ctx(); });
-redo("cap-sorry", () => ctx({ loss: DAY }), (P, n) => ctx({ loss: at(n) }));
-redo("cap-really", P => { G.capNote(P, "odd", DAY); return ctx(); }, (P, n) => { G.capNote(P, "odd", at(n)); return ctx(); });
-redo("cap-off", P => { G.capNote(P, "bad", DAY); return ctx(); }, (P, n) => { G.capNote(P, "bad", at(n)); return ctx(); });
+redo("cap-sorry", () => ctx({ loss: 100 }), (P, n) => ctx({ loss: 100 + n }));
+redo("cap-really", P => { G.capNote(P, "odd"); return ctx(); }, P => { G.capNote(P, "odd"); return ctx(); });
+redo("cap-off", P => { G.capNote(P, "bad"); return ctx(); }, P => { G.capNote(P, "bad"); return ctx(); });
 redo("cap-deal", () => ctx({ stocks: { [item("cap-deal").stock]: 1 } }), (P, n) => ctx({ stocks: { [item("cap-deal").stock]: 1 + n * 0.01 } }));
 T("差一點不給下一份：休息、海底撈、說話都少一次；多做的不留到下一份", () => {
   const P = fresh(); P.cellar.how = foes(C.talk); times(P, "rest", C.rest + 2); times(P, "sea", C.sea + 5);
   assert.strictEqual(got(P).length, 3); ["cap-more", "cap-sleep", "cap-fish"].forEach(id => make(P, id));
   times(P, "rest", C.rest - 1); times(P, "sea", C.sea - 1); P.caps.talk = Object.keys(foes(C.talkAgain - 1));
-  assert.deepStrictEqual(got(P, ctx({ day: at(1) })), []);
+  assert.deepStrictEqual(got(P), []);
 });
 T("買越多省越多帽：賣掉再買回來也算又買了；賣掉一些不算", () => {
-  const P = fresh(), s = item("cap-deal").stock; let d = 0; const h = n => ctx({ day: at(++d), stocks: n ? { [s]: n } : {} });
+  const P = fresh(), s = item("cap-deal").stock; const h = n => ctx({ stocks: n ? { [s]: n } : {} });
   got(P, h(10)); make(P, "cap-deal");
   assert.deepStrictEqual(got(P, h(4)), []); assert.deepStrictEqual(got(P, h(4)), []);
   assert.deepStrictEqual(got(P, h(5)), ["cap-deal"]);
   make(P, "cap-deal"); assert.deepStrictEqual(got(P, h(0)), []); assert.deepStrictEqual(got(P, ctx()), []);
   assert.deepStrictEqual(got(P, h(1)), ["cap-deal"]);
 });
-T("每頂壹天最多拿壹份：今天用掉又買，明天才給；畫面寫明天給", () => {
-  const P = fresh(), s = item("cap-deal").stock, h = (n, d) => ctx({ day: at(d), stocks: { [s]: n } }), see = c => { const p = G.capProgress(P, "cap-deal", c); return [p.left, p.ready, p.soon]; };
-  assert.deepStrictEqual(got(P, h(1, 0)), ["cap-deal"]); assert.deepStrictEqual(see(h(1, 0)), [1, false, false]);
-  assert.deepStrictEqual(see(h(2, 0)), [1, true, true]); make(P, "cap-deal");
-  assert.deepStrictEqual(got(P, h(2, 0)), []); assert.deepStrictEqual(see(h(2, 0)), [0, false, true]);
-  assert.deepStrictEqual(got(P, h(2, 1)), ["cap-deal"]); assert.deepStrictEqual(see(h(2, 1)), [1, false, false]);
-});
-T("平倉算真正平掉的那天（紀錄的 day 是開倉那天）；帶單子帳戶賣的沒有記賺賠，不算", () => {
+T("平倉算真正平掉的時間（紀錄的 day 是開倉那天）；帶單子帳戶賣的沒有記賺賠，不算", () => {
   const w = G.casWalletNew(), t = Date.UTC(2026, 11, 5, 4); G.casTradeLog(w, { d: DAY, t, id: "greeneye", m: "o", a: "lc", n: 1, p: 10, g: -4, y: "l", v: 2 }); const hall = { stocks: { trades: G.casTradeView(w) } };
-  assert.strictEqual(hall.stocks.trades[0].day, DAY); assert.strictEqual(G.capLoss(hall), "2026-12-05");
-  const u = G.casWalletNew(); G.casTradeLog(u, { d: DAY, t, id: "greeneye", m: "o", a: "s", n: 1, p: 10, f: 3, g: 0, c: "USD" }); assert.strictEqual(G.capLoss({ stocks: { trades: G.casTradeView(u) } }), "");
+  assert.strictEqual(hall.stocks.trades[0].day, DAY); assert.strictEqual(G.capLoss(hall), t);
+  const u = G.casWalletNew(); G.casTradeLog(u, { d: DAY, t, id: "greeneye", m: "o", a: "s", n: 1, p: 10, f: 3, g: 0, c: "USD" }); assert.strictEqual(G.capLoss({ stocks: { trades: G.casTradeView(u) } }), 0);
 });
 T("閃電車行、鑄晶坊：給完從頭等", () => {
   ["cap-next", "cap-peak"].forEach(id => {

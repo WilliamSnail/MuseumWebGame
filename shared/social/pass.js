@@ -216,7 +216,7 @@ export function passCaps(P, ctx) {
   const list = capItems().map(it => {
     const x = limitedInfo(it.id), p = capProgress(P, it.id, ctx);
     const fx = p.have ? crewPartFx("帽子", it.opt).map(t => `${t.say}${t.n ? `（壹趟 ${t.n} 次）` : ""}`) : [];
-    return { id: it.id, name: x.name, own: p.have, left: isFree(P) ? null : p.left, desc: p.have ? x.desc : "", fx, how: p.how, n: p.n, need: p.need, ready: p.ready, soon: p.soon, note: p.note };
+    return { id: it.id, name: x.name, own: p.have, left: isFree(P) ? null : p.left, desc: p.have ? x.desc : "", fx, how: p.how, n: p.n, need: p.need, ready: p.ready, note: p.note };
   });
   return { have: list.filter(x => x.own).length, total: list.length, list };
 }

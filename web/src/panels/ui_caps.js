@@ -25,7 +25,7 @@ export function capsTick(more = {}) {
   if (!P || isFree(P)) return;
   capsContext();
   if (more.stocks) seen.stocks = more.stocks;
-  if (typeof more.loss === "string") seen.loss = more.loss;
+  if (Number.isFinite(more.loss)) seen.loss = more.loss;
   const ctx = capsContext(), before = JSON.stringify(P.caps), got = capCheck(P, ctx);
   if (got.length) { persist(); showEvents(got.flatMap(g => g.events)); card(got, ctx); } // showEvents：手作坊標「新」、存檔；"deed" 的解鎖它不另外跳提示
   else if (JSON.stringify(P.caps) !== before) persist();
