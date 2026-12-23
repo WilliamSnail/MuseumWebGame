@@ -127,7 +127,7 @@ async function ink({ run, send }, { deep = false } = {}) {
     const n = room > 0.02 ? (deep ? Math.min(6, Math.ceil(room / 0.8)) : 1) : 0;
     for (let i = 1; i <= n; i++) { await run(SCROLL(i / n)); await look(); }
     // 只是剛好捲到固定的列、淡出的邊下面，不算：把它捲到中間再看一次（最多 20 次）
-    for (let i = 0; i < 20; i++) { const b = [...best.values()].find(b => bad(b) && !tried.has(node(b.t.id))); if (!b) break; tried.add(node(b.t.id)); await run(`(() => { const n = [...window.__inkIds].find(([, i]) => i === ${node(b.t.id)}); if (n) n[0].parentElement.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); })()`); await look(true); }
+    for (let i = 0; i < 20; i++) { const b = [...best.values()].find(b => bad(b) && !tried.has(node(b.t.id))); if (!b) break; tried.add(node(b.t.id)); const here = await run(`(() => { const n = [...window.__inkIds].find(([, i]) => i === ${node(b.t.id)}), e = n && n[0].isConnected && n[0].parentElement; if (e) e.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); return !!e; })()`); if (!here) for (const k of [...best.keys()]) if (node(k) === node(b.t.id)) best.delete(k); /* 畫面重畫過（倒數到了）、這段字已經不在：不算，新的那段會自己量到 */ await look(true); }
     await run(SCROLL(0));
   } finally { await run('(() => { const s = document.getElementById("__ink"); if (s) s.remove(); })()'); }
   const all = [...best.values()].filter(b => !bad(b) || tried.has(node(b.t.id))), left = best.size - all.length, name = b => `${b.t.el}「${b.t.s}」`, uniq = l => [...new Set(l)];

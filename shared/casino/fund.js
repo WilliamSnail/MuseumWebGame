@@ -12,7 +12,7 @@ import { NUM } from "../core/config.js";
 import { CAS_ELDER_DAY, casDaysBetween, casFill, casNum } from "./core.js";
 import { CAS_FUND } from "./copy_text.js";
 import { STOCK_IDS, casStockBuyAmt, casStockFix, casStockIdHalt, stUnits, ST_FRAC } from "../stock/out.js";
-import { casLevMarket } from "../stock/lev.js";
+import { casLevKeptMove, casLevMarket } from "../stock/lev.js";
 import { casFxHeld } from "../stock/fx_trade.js";
 import { casCopyEquity, casCopyFix, casCopyNav, casCopyRisk, casCopyTouch, casCopyWeek, cyIncoming, cySell, cyStkVal, cySpot, cyYoung } from "./copy.js";
 
@@ -268,6 +268,7 @@ export function casFundMigrate(fw, lw, lUid, house, day, t) {
   L.units = fdR6(L.units + units); L.ext = fdR6(L.ext + units);
   const U = casFundFix(fw);
   U[lUid] = { units, put: F.put, hwm: F.hwm, stop: F.stop, since: F.since, wk: F.wk, paid: F.paid, nick: F.nick, nav, seq: 0, q: [] };
+  casLevKeptMove(F, fw, `m:${lUid}`); // 平掉的槓桿單記錄跟著人走
   delete fw.cp.f[lUid];
   casFundFix(fw);
   const e1 = casCopyEquity(L, house);

@@ -28,9 +28,9 @@ const SCREENS = [
   { id: "origin:weekly", name: "圖書館・書櫃的每週" }, // 11-29：第 8 本被擠到下壹層、手機名牌壓書背，都在這頁
   { id: "origin:map", name: "圖書館・館外地圖" }, // 12-22 重畫
   { id: "workshop", name: "手作坊" },
-  { id: "fusion2", name: "融合台" },
+  { id: "fusion2", name: "融合台" }, { id: "fusion", name: "融合台：空的" }, { id: "fusion:pick", name: "融合台：挑爸爸" },
   { id: "pillow", name: "抱枕" },
-  { id: "hall", name: "展廳" }, { id: "hall:theme", name: "展廳：掛起主題" }, { id: "hall:week", name: "展廳：本週特展" }, { id: "hall:pick", name: "展廳：挑收藏的大格子" }, { id: "hall:gift", name: "送佩佩" }, { id: "hall:friend", name: "展廳：館友的（假資料）" }, // 12-23 重排
+  { id: "hall", name: "展廳" }, { id: "hall:theme", name: "展廳：掛起主題" }, { id: "hall:week", name: "展廳：本週特展" }, { id: "hall:pick", name: "展廳：挑收藏的大格子" }, { id: "hall:gift", name: "送佩佩" }, { id: "commission", name: "委託櫃台" }, { id: "commission:pick", name: "委託：挑壹隻交" }, { id: "hall:friend", name: "展廳：館友的（假資料）" }, // 12-23 重排
   { id: "codex", name: "圖鑑" },
   { id: "office", name: "館長室" },
   { id: "office:upgrades", name: "館長室：升級" },
@@ -49,6 +49,7 @@ const SCREENS = [
   // 賭場、銀行要登入：用假伺服器（web/src/core/mock_net.js，網址 #畫面 就會裝，不用登入、不用模擬器），畫面是錄下來的伺服器回應
   { id: "casino", name: "賭場：牌桌（假伺服器）" },
   { id: "casino:轉盤", name: "賭場：轉盤（假伺服器）" },
+  { id: "casino:德州", q: "mock&holdem=play", name: "賭場：德州輪到自己（假伺服器）" }, // ui:reach 量的在 ui_states.cjs（四種狀態）
   { id: "casino:餐車", name: "賭場：餐車（假伺服器）" },
   { id: "casino:大禮包", name: "賭場：大禮包（假伺服器）" },
   { id: "casino:econ", name: "賭場：拚經濟小遊戲（假伺服器，12-18）" },
