@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: 哪一種（reach 點擊、ui 版面、bank 銀行比對）
+        description: 哪一種（reach 點擊、ui 版面）
         type: choice
-        options: [reach, ui, bank]
+        options: [reach, ui]
         default: reach
       screens:
         description: 只看哪些畫面（逗號隔開，不寫就全部）

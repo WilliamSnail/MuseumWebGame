@@ -14,6 +14,6 @@ assert.throws(() => plan("別的"), /其中一個/);
   assert.strictEqual(sum("reach", d, 1).ok, true); assert.strictEqual(sum("reach", d, 2).ok, false, "少一份就不能說沒問題");
   w("0.json", JSON.stringify([{ id: "lobby", size: "p375", hit: ["甲 ← 乙"], lost: [], n: 3 }])); assert.strictEqual(sum("reach", d, 1).ok, false, "有點不到的要算沒過");
   w("0.json", "[]"); assert.strictEqual(sum("reach", d, 1).ok, false, "一次都沒量到不能算過");
-  w("a.txt", "# 1｜結束碼 1｜9 秒\n✗ 壞了"); const r = sum("bank", d, 1); assert.ok(!r.ok && r.lines.join("\n").includes("✗ 壞了")); fs.rmSync(d, { recursive: true, force: true }); }
+  w("a.txt", "# 1｜結束碼 1｜9 秒\n✗ 壞了"); const r = sum("ui", d, 1); assert.ok(!r.ok && r.lines.join("\n").includes("✗ 壞了")); fs.rmSync(d, { recursive: true, force: true }); }
 { const y = fs.readFileSync(path.join(__dirname, "../../.github/workflows/browser-check.yml"), "utf8"); assert.ok(!/secrets\./.test(y) && /contents: read/.test(y), "這條流程不用金鑰"); assert.ok(!/run:.*\$\{\{\s*(inputs|matrix)/.test(y), "輸入不直接放進指令，走環境變數"); }
 console.log("cloud_check ok");

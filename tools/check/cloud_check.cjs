@@ -2,13 +2,12 @@
 // 為什麼：這台電腦同時只能開三個測試瀏覽器，每個 session 都在排隊；整點後 10 分鐘還要讓。GitHub 對公開的 repo 免費，用 Windows 的機器，字型跟大家的電腦一樣。
 //   npm run cloud -- reach [--screens bank:股票,lobby] [--sizes p375,d1366]     點擊檢查（ui_reach.cjs），不寫就全部
 //   npm run cloud -- ui [--screens 畫面] [--sizes phone,desktop]                  版面檢查（ui_check.cjs）
-//   npm run cloud -- bank                                                          銀行每一顆鈕的比對（patch_same.cjs）＋一直更新的檢查（bank_live.cjs）
 // 會先把這個分支推上去（要先 commit），按 .github/workflows/browser-check.yml，等它跑完，印合起來的結果。要登入的、多人的不能在這裡跑（沒有模擬器）。
 // 流程裡用的：plan 分工、run 跑一份（先把網頁開熱）、sum 合起來。
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", ".."), OUT = path.join(ROOT, "cloud_out"), WF = "browser-check.yml", MAX = 12; // 免費帳號全部的流程加起來同時 20 台：留 8 台給別人的 PR 檢查和部署
-const KINDS = ["reach", "ui", "bank"], SAFE = /^[\p{L}\p{N}:+_,.\-]*$/u;
+const KINDS = ["reach", "ui"], SAFE = /^[\p{L}\p{N}:+_,.\-]*$/u;
 const uniq = a => [...new Set(a)];
 // 輪流發牌：慢的畫面常常排在一起（銀行十個頁籤），照順序切會有一份特別久
 function deal(list, n) { const k = Math.max(1, Math.min(n, list.length)), out = Array.from({ length: k }, () => []); list.forEach((x, i) => out[i % k].push(x)); return out; }
@@ -16,13 +15,9 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   if (!KINDS.includes(kind)) throw new Error(`要寫 ${KINDS.join("、")} 其中一個`);
   for (const s of [screens, sizes]) if (!SAFE.test(s)) throw new Error(`畫面和大小只能寫名字，用逗號隔開：${s}`);
   const want = screens ? screens.split(",") : null, z = sizes ? ["--sizes", sizes] : [];
-  if (kind === "bank") {
-    const C = require("./bank_cases.cjs"), rest = C.TABS.filter(t => t !== "stock");
-    return [...C.STATES.stock.map(([n]) => ({ name: `股票${n || "平常"}`, cmd: ["tools/check/patch_same.cjs", "--tabs", "stock", "--states", n] })), ...deal(rest, 4).map(t => ({ name: t.join("、"), cmd: ["tools/check/patch_same.cjs", "--tabs", t.join(",")] })), { name: "一直更新", cmd: ["tools/check/bank_live.cjs"] }];
-  }
   const all = uniq(kind === "reach" ? require("./ui_reach.cjs").SCREENS.map(s => s.id) : require("./ui_check.cjs").SCREENS.filter(s => !s.needLogin).map(s => s.id));
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
-  return deal(want || all, max).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--json", `cloud_out/${i}.json`] : [])] }));
+  return deal(want || all, max).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--wait", "1200", "--json", `cloud_out/${i}.json`] : [])] }));
 }
 async function run(job) {
   const U = require("./ui_check.cjs"), { spawnSync } = require("../dev/child.cjs"), t0 = Date.now(), sec = () => Math.round((Date.now() - t0) / 1000);
