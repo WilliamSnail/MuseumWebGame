@@ -151,7 +151,7 @@ CASES["talk"] = async (c, H) => {
   await run(r => { r.s.players.find(p => p.npc).san = 32; }); await sleep(1200); await say(A, "快扶人"); c.line(await heard(A, X.hear.lost), "旅客不安：聽不進去，回的話不一樣"); c.line(await A.until("!!document.querySelector('.crate-matec.low')", 6000), "隊伍那排寫「不安」"); await c.shot(A, "t3不安"); await c.shot(B, "t3不安");
   await run(r => { r.s.players.find(p => p.npc).san = 70; r.s.players.find(p => p.id === c.ids[1]).san = 70; }); await sleep(1200); // 說完按結束：這回合真的照做
   if ((await H.st(A)).mode !== "turn") await H.fight(c.L);
-  const said = t => A.until(`(document.querySelector('.crate-banner:not([hidden])')||{textContent:''}).textContent.includes(${J(t)})`, 30000); await say(A, "先別動"); await sleep(500); await H.pressEnd(A); await H.pressEnd(B); c.line(await said(X.ui.holds.replace("{t}", "")), "旅客這回合聽你的，沒有動"); await c.shot(A, "t4沒有動");
+  const said = t => A.until(`(document.querySelector('.crate-banner:not([hidden])')||{textContent:''}).textContent.includes(${J(t)})`, 30000); await say(A, "先別動"); await sleep(500); await H.pressEnd(A); await H.pressEnd(B); c.line(await said(X.ui.holds.split("{t}").join("")), "旅客這回合聽你的，沒有動"); await c.shot(A, "t4沒有動");
 };
 CASES["inv-lend"] = async (c, H) => {
   const [A, B] = c.L, plates = b => b.run("[...document.querySelectorAll('.crate-seats:not(.small) .crate-plate')].map(x=>x.textContent)"), press = (b, sel, t) => b.run(`(()=>{const x=[...document.querySelectorAll(${J(sel)})].find(k=>k.textContent.trim().startsWith(${J(t)}));if(!x)return false;x.click();return true})()`), aid = await A.run("__qa.me().id"), bid = await B.run("__qa.me().id");
