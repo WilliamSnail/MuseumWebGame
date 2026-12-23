@@ -96,5 +96,5 @@ function print(rows) {
   const h = rows.filter(r => r.hscroll > 1); console.log(`\n橫向跑掉：${h.length} 次`); for (const r of h) console.log(`   ${r.id} ${r.size} 多 ${r.hscroll}px`);
   for (const r of rows.filter(x => x.error)) console.log(`   出錯 ${r.id} ${r.size}：${r.error}`);
 }
-module.exports = { turned, SIZES, SCREENS, PROBE, group };
+module.exports = { turned, SIZES, SCREENS, PROBE, group, print };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

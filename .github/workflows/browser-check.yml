@@ -1,0 +1,95 @@
+# 瀏覽器檢查：分成很多份，在很多台機器上同時跑（12-23 翊文：「整個流程的效率真的可以有考慮」）。用法和為什麼看 tools/check/cloud_check.cjs。
+# 不碰正式站、不用任何金鑰。Windows 的機器：字型跟大家的電腦一樣，量到的版面才準。
+name: 瀏覽器檢查
+
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 哪一種（reach 點擊、ui 版面、bank 銀行比對）
+        type: choice
+        options: [reach, ui, bank]
+        default: reach
+      screens:
+        description: 只看哪些畫面（逗號隔開，不寫就全部）
+        default: ''
+      sizes:
+        description: 只看哪些大小（不寫就全部）
+        default: ''
+  push:
+    branches: ['claude/雲端瀏覽器檢查']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-${{ github.ref }}-${{ inputs.kind }}
+  cancel-in-progress: true
+
+env:
+  KIND: ${{ inputs.kind || 'reach' }}
+  SCREENS: ${{ inputs.screens }}
+  SIZES: ${{ inputs.sizes }}
+
+jobs:
+  plan:
+    name: 分工
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.p.outputs.jobs }}
+      n: ${{ steps.p.outputs.n }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - id: p
+        run: node tools/check/cloud_check.cjs plan >> "$GITHUB_OUTPUT"
+  run:
+    name: ${{ matrix.job.name }}
+    needs: plan
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      - run: git config --global core.autocrlf false && git config --global core.longpaths true
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - id: nm
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: nm-browser-${{ runner.os }}-n22-${{ hashFiles('package-lock.json') }}
+      - if: steps.nm.outputs.cache-hit != 'true'
+        run: npm ci
+      - run: if (Test-Path C:\Windows\Fonts\msjh.ttc) { '有正黑體' } else { '✗ 沒有正黑體，量到的版面會不準' }
+      - env:
+          JOB: ${{ toJSON(matrix.job) }}
+        run: node tools/check/cloud_check.cjs run
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: out-${{ strategy.job-index }}
+          path: cloud_out
+          retention-days: 3
+  sum:
+    name: 合起來
+    needs: [plan, run]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v5
+        with:
+          path: cloud_out
+      - env:
+          N: ${{ needs.plan.outputs.n }}
+        run: node tools/check/cloud_check.cjs sum
