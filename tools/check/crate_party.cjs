@@ -71,6 +71,7 @@ async function wearHats() {
     let left = false; for (let r = 0; r < ROUNDS * 2; r++) {
       await online("第" + (r + 1) + "輪");
       let s = await state(A); if (!s || s.over) break;
+      console.log(`　第 ${r + 1} 輪：第 ${s.round} 回合（${Math.round(process.uptime())} 秒）`); // 超過時間時看得出是慢還是停住
       await all(async b => { // 大家同時動
         if (left && b.i === 1) return; for (let k = 0; k < (QUIT || IDLE ? 1 : 8); k++) { await idle(b); const c = await state(b); // 要測倒數、離開的時候打慢壹點，不然兩回合就贏了
           if (!c || c.over || c.settled) return; const seq = G.aiStep(c, { who: ids[b.i], plan: b.i ? "push" : "mix" }); if (!seq) { if (c.mode === "walk") { const you = c.units.find(u => u.kind === "you" && u.owner === ids[b.i]), f = G.bdMain(c)[0], p = you && G.bdReach(c, you).sort((x, y) => G.bdDist(x, f) - G.bdDist(y, f))[0]; if (p && b.i === 0) await b.run(`__board.act(${J(you.id)},{k:"walk",x:${p.x},y:${p.y}})`); } return; }
