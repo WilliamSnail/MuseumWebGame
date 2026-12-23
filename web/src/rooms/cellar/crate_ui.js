@@ -19,7 +19,7 @@ import { startTrial, trialRooms, trialState } from "../../../../shared/core/shop
 import { fetchKey, fetchMark, fetchOf } from "../../../../shared/story/fetch.js";
 import { restOf, restSit } from "../../../../shared/cellar/chest.js";
 import { gainSan } from "../../../../shared/core/logic_base.js";
-import { crateGot, crateMarks, crateMine, crateMore, crateSettle, crateWalk } from "../../../../shared/cellar/pay.js";
+import { crateAgain, crateGot, crateMarks, crateMine, crateMore, crateSettle, crateWalk } from "../../../../shared/cellar/pay.js";
 import { liveEvent } from "../../panels/ui_events.js";
 import { curWeek } from "../../panels/ui_story.js";
 import { CELLAR_FOES, CELLAR_REWARDS, NUM, SKILLS } from "../../../../shared/core/config.js";
@@ -170,7 +170,7 @@ export async function mountCrate(root, o = {}) {
     const net = people.ready() && people.party.phase === "running" ? people.net() : null; if (net && !net.run) { if (walk) walk.gone(); walk = null; return; } if (net) going = trialScene(net.run.scene) || [SCENE_DAY].concat(scenes).find(x => x.id === net.run.scene) || SCENE_TRY; const sc = going;
     const rm = !net ? inRoom : sc.room ? trialRun(trialRooms().find(r => r.id === sc.room), fill3(team.filter(k => all().some(it => it.key === k)))) : null, items = (rm ? rm.keys : team).map(k => all().find(it => it.key === k)).filter(Boolean).map(it => Object.assign({}, it, { name: itemTitle(it), label: (P.pepes[it.key] || {}).nm || "" }));
     const w = walk || walkIn(sc), full = !been.has(sc.id); walk = w; if (webglOk() && !w.skipped) stage().rush = false; await w.covered; if (dead) { w.gone(); return; } been.add(sc.id);
-    board = await openCrateBoard(host, { walk: w, full, scene: sc, want: wantIn(sc), net, crew: items, san: Math.max(10, P.sanity || 50), skills: Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)])), seed: (nowMs() + n++) % 2147483647 || 1, trial: o.trial, box: (NET.me && NET.me.id) || "", boxDone: !o.trial && ((P.cellar || {}).pay || {}).date === todayStr() && !!P.cellar.pay.chest, power: traitSum(P, "power"), bag, recall: scSee(sc, crateMarks(P)), settle: rm && !rm.trial ? null : settleOf(sc, net ? net.run.id : `${sc.id}:${nowMs()}`), room: rm ? cardOf(rm, sc) : null,
+    board = await openCrateBoard(host, { walk: w, full, scene: sc, want: wantIn(sc), net, crew: items, san: Math.max(10, P.sanity || 50), skills: Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)])), seed: (nowMs() + n++) % 2147483647 || 1, trial: o.trial, box: (NET.me && NET.me.id) || "", boxDone: !o.trial && ((P.cellar || {}).pay || {}).date === todayStr() && !!P.cellar.pay.chest, power: traitSum(P, "power"), bag, recall: scSee(sc, crateMarks(P)) || (o.trial ? "" : crateAgain(P, sc, todayStr())), settle: rm && !rm.trial ? null : settleOf(sc, net ? net.run.id : `${sc.id}:${nowMs()}`), room: rm ? cardOf(rm, sc) : null,
       onEnd: async (r, next) => { board = null; walk = null; if (dead) return; if (next === "lost") { lost(); return; } if (!(await after(r.got, sc)) || dead) return; if (next === "again") play(); else { inRoom = null; going = base; open(true); } } });
   }
   function lost() { host.replaceChildren(h("div", { class: "crate-veil" }, h("div", { class: "crate-card" }, h("h2", null, "燈閃了壹下"), h("p", null, "手機把畫面收走了。再打開就好，這場要重來。"), h("button", { type: "button", class: "crate-go", onClick: () => open() }, "再打開")))); }
