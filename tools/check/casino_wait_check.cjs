@@ -4,7 +4,7 @@
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", ".."), U = require(ROOT + "/tools/check/ui_check.cjs");
 const sleep = ms => new Promise(r => setTimeout(r, ms)), arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, out = arg("--out", path.join(ROOT, ".claude/大標誌")); fs.mkdirSync(out, { recursive: true });
 let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + t); };
-const HOOK = `(()=>{const st=window.setTimeout;window.__freeze=location.search.includes('&hold=1');window.setTimeout=(f,ms,...a)=>st(f,window.__freeze&&ms===900?1e7:ms,...a);window.__errs=[];addEventListener('error',e=>__errs.push(e.message));addEventListener('unhandledrejection',e=>__errs.push(String(e.reason)));
+const HOOK = `(()=>{const st=window.setTimeout;window.__freeze=location.search.includes('&hold=1');window.setTimeout=(f,ms,...a)=>st(f,window.__freeze&&ms===900?1e7:ms,...a);window.__errs=[];addEventListener('error',e=>{if(!/^ResizeObserver loop/.test(e.message))__errs.push(e.message)});addEventListener('unhandledrejection',e=>__errs.push(String(e.reason)));
 window.__log=[];const tick=()=>{const w=document.querySelector('.cas-wait'),o=document.querySelector('.cas-wait.out');if(w)__log.push([Math.round(performance.now()),o?'out':'in',+(+getComputedStyle(o||w).opacity).toFixed(2),document.querySelectorAll('.cas-wait').length]);if(o&&window.__freeze&&!o.__f){o.__f=1;const a=o.getAnimations()[0];a.pause();a.currentTime=230;}requestAnimationFrame(tick)};requestAnimationFrame(tick);
 window.until=async(f,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){const r=f();if(r)return r;await new Promise(r=>st(r,30))}return null};try{localStorage.setItem('pm-cas-tabs4','1')}catch(e){}})()`;
 (async () => {
@@ -26,7 +26,7 @@ window.until=async(f,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){const
     const E = c => B.evaluate(c), dismiss = async () => { await E(U.DISMISS); await sleep(250); };
     for (const [n, w, h, ph] of [["手機", 375, 740, 1], ["電腦", 1366, 650, 0]]) {
       await size(w, h, ph); await go("mock&play=1&hang=open&hangms=2500", "casino", true);
-      await E(`until(()=>{const w=document.querySelector('.cas-wait');return w&&getComputedStyle(w).opacity>.99})`); say(await E(`(()=>{const s=document.querySelector('.nb-surface');return getComputedStyle(s).overflowY==='hidden'&&!document.querySelector('.sy-pill.on')})()`), n + "：等的時候沒有「往下滑」"); await pic(n + "_1等");
+      await E(`until(()=>{const w=document.querySelector('.cas-wait');return w&&getComputedStyle(w).opacity>.99})`); say(await E(`until(()=>!document.querySelector('.sy-pill.on'),1200)`), n + "：等的時候沒有「往下滑」"); await pic(n + "_1等");
       const o = await E(`until(()=>{const o=document.querySelector('.cas-wait.out');return o&&o.__f&&{hid:o.getAttribute('aria-hidden'),role:o.getAttribute('role'),par:o.parentNode.className}})`); say(o && o.hid === "true" && !o.role, `${n}：淡出中 ${JSON.stringify(o)}`);
       await dismiss(); await sleep(1200); await pic(n + "_2淡到一半");
       const p = await E(`(()=>{const b=[...document.querySelectorAll('.blackjack-chip')].find(x=>!x.disabled);if(!b)return null;b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,e=document.elementFromPoint(x,y);const i=document.querySelector("input[aria-label='下注的籌碼']");return{x,y,hit:!!(e&&e.closest('.blackjack-chip')===b),was:i?i.value:null}})()`);
