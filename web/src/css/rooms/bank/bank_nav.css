@@ -400,3 +400,7 @@
 .bank-chartbox .bank-axis { padding-left: calc(10px + var(--ylab-w, 0rem)); }
 /* 手機「首頁｜財報｜經濟」那條：往下捲也固定在最上面（翊文 12-20：「手機版要一直看的到這三個選項」） */
 @media (max-width: 760px) and (orientation: portrait) { .bank-pagehead.phone-only { position: sticky; top: 0; z-index: 6; } .bank-pagehead.phone-only .bank-pageseg { box-shadow: 0 4px 10px rgba(0, 0, 0, .55); } }
+/* 平板橫拿：貨幣對壹格放不下「名字、價錢、漲跌」壹排，名字自己壹排（12-23，原本名字被價錢蓋住） */
+@media (min-width: 761px) and (max-width: 1180px) and (min-height: 501px) {
+  .bank-fx.wide .bank-fx-pair { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "rate chg"; gap: 0 6px; }
+}
