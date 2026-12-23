@@ -180,6 +180,7 @@ function putCards(quick) {
     }));
     old.filter(c => !used.has(c)).forEach((c, i) => { if (quick) freeAll(c.g); else sweep(c, i); });
   }
+  for (const [zone, old] of was) if (!now.has(zone)) old.forEach((c, i) => { if (quick) freeAll(c.g); else sweep(c, i); }); // 有人離桌：他的牌也要收
   T.cards = next; const shaky = !!T.root.querySelector(".cas-hand.shaky"); T.st.live(shaky ? (t, k) => (T.cards.get("me") || []).forEach((c, i) => { if (!c.job) { c.g.rotation.z = c.to.a + Math.sin(t * 9 + i * 2) * 0.05 * k; c.g.position.x = c.to.x + Math.sin(t * 13 + i) * 1.6 * k; } }) : null); if (shaky) T.st.wake(); // 理智低：你的牌會抖
 }
 
@@ -223,7 +224,7 @@ const hear = () => T.tray.forEach(({ el }) => { if (heard.has(el)) return; heard
 
 // 量大小、把東西放好。牌以外的每次重放（位置會跟著字的行數動）
 function lay() {
-  const { root } = T, W = root.clientWidth, H = root.clientHeight, f = boxOf(root.querySelector(FELT)), key = [W, H, f.y, f.h].map(Math.round).join();
+  const { root } = T, W = root.clientWidth, H = root.clientHeight, f = boxOf(root.querySelector(FELT)), key = [T.many, W, H, f.y, f.h].map(Math.round).join();
   T.W = W; T.H = H; T.D = Math.max(W * 0.78, H) * (W < 500 ? 2.4 : 1.5); T.cam.aspect = W / H; T.cam.fov = 2 * Math.atan(H / 2 / T.D) * 180 / Math.PI; T.cam.near = T.D * 0.2; T.cam.far = T.D * 4; T.cam.updateProjectionMatrix(); if (T.st.w !== W || T.st.h !== H) T.st.size(W, H);
   const me = root.querySelector(".blackjack-seat.me, .cas-seat.me"), big = T.many && me && me.querySelector(".cas-hand > *"), cw = big ? big.offsetWidth : parseFloat(getComputedStyle(root).getPropertyValue("--card-w")) || 70; if (!me) return false; T.unit = near(spotOf(me)); const was = T.cw; T.cw = cw * T.unit;
   if (key !== T.key) { T.key = key; build(); } putProps(); hear(); if (was && Math.abs(was - T.cw) > 0.5) { T.cards.forEach(l => l.forEach(c => { if (c.job) c.job.finish(); freeAll(c.g); })); T.cards = new Map(); T.names = null; } // 畫面大小變了：牌重做
@@ -232,6 +233,6 @@ export function tableDrawn(root, skip) {
   if (!root || !root.isConnected) { close(); return; }
   if (root.clientWidth < 40) return; if (!T) T = open();
   const quick = skip || document.hidden; if (quick) settle();
-  T.canvas.classList.toggle("fresh", !T.root); if (T.root !== root) { T.root = root; T.many = root.classList.contains("seats"); T.key = ""; root.classList.add("gl"); root.classList.remove("gl-wait"); root.prepend(T.canvas); T.watch.disconnect(); T.watch.observe(root); T.pileWatch.disconnect(); const p = root.querySelector(T.many ? ".seats-area" : ".blackjack-pile"); if (p) T.pileWatch.observe(p, { childList: true, subtree: T.many }); listen(root); }
-  T.st.view = T.view; T.st.onLost = close; lay(); putCards(quick); mark(); paint(); T.st.kick();
+  T.canvas.classList.toggle("fresh", !T.root); if (T.root !== root) { T.root = root; T.many = root.classList.contains("seats"); root.classList.add("gl"); root.classList.remove("gl-wait"); root.prepend(T.canvas); T.watch.disconnect(); T.watch.observe(root); T.pileWatch.disconnect(); const p = root.querySelector(T.many ? ".seats-area" : ".blackjack-pile"); if (p) T.pileWatch.observe(p, { childList: true, subtree: T.many }); listen(root); }
+  T.st.view = T.view; T.st.onLost = close; if (lay() === false) return; putCards(quick); mark(); paint(); T.st.kick();
 }
