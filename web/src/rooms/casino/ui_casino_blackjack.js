@@ -11,7 +11,7 @@ import { tipOn } from "../../core/ui_tip.js";
 import { btn, h } from "../../core/ui_dom.js";
 import { casSfx } from "../../fx/casino_sfx.js";
 import { markEl } from "./casino_mark.js";
-import { chipFly } from "./ui_casino_felt.js";
+import { chipFly, chipWin } from "./ui_casino_felt.js";
 
 export const CHIPS = [[10, 5], [100, 0], [1000, 1], [10000, 2], [100000, 3], [1000000, 4]]; // [面額, 第幾色]；顏色在 blackjack.css 的 .blackjack-chip.c0～c5
 const MAX_DISC = 7;
@@ -74,4 +74,9 @@ export function betRail(o) {
   return [chipTray(list, o.chips, o.busy, n => { set(Math.min(max, cur() + n)); casSfx("bet"); }, () => { set(max); casSfx("bet"); }),
     tipOn(h("div", { class: "blackjack-go" }, input, btn("清掉", () => set(0), "small ghost"), btn(o.verb, go, "primary big bj-deal", { disabled: o.busy ? true : null })), CAS_TIPS.bjbet),
     h("p", { class: "blackjack-tip limit" }, `最少 ${casNum(NUM.casino.minBet)}，最多 ${casNum(NUM.casino.maxBet)}。荷官會挑剔你打的字。`)];
+}
+// 結算（單人、同桌共用）：贏了籌碼從莊家那邊噴出來、收進你的圈（黑傑克、五張過關噴最多），輸了飛過去。只是演，錢是伺服器算的
+export function chipsSettle(spot, tray, out) {
+  if (!spot || !tray || out.kind === "push") return;
+  if (out.kind !== "lose") chipWin(tray, spot, out.kind !== "win"); else for (let i = 0; i < 4; i++) chipFly(spot, i, tray, i * 0.07);
 }

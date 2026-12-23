@@ -21,7 +21,7 @@ import { overlay } from "../../panels/ui_board.js";
 import { ambHeat, mountMood } from "../../fx/ui_mood.js";
 import { PARTY_HOOKS, sendInvite } from "../../panels/ui_party.js";
 import { casinoState, handEl } from "./ui_casino.js";
-import { actKeys, betOf, betRail, betSpot, scoreTag } from "./ui_casino_blackjack.js";
+import { actKeys, betOf, betRail, betSpot, chipsSettle, scoreTag } from "./ui_casino_blackjack.js";
 import { emptySeat, hashOf, seatEl, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
@@ -163,6 +163,7 @@ function resultNotes(v) {
   const me = v.seats.find(x => x.you);
   if (!me || !me.out) return;
   casSfx(casOutSfx(me.out));
+  setTimeout(() => { const r = T && T.room && T.room.el.isConnected ? T.room.area : null; if (r) chipsSettle(r.querySelector(".me .blackjack-ring"), r.querySelector(".dealer .seats-plate"), me.out); }, 60); // 等桌子重畫完，才找得到現在的圈
   if (me.out.kind === "blackjack") sndFile("applause-cheer", APPLAUSE.vol); // 同桌拿到 Blackjack
   for (const a of me.ach || []) { note(`成就「${a.name}」！在賭場的「我的」頁籤看、可以當稱號。`, "good"); snd("unlock"); }
   if (me.ticket) note(CAS_TEXT.packWon, "good");

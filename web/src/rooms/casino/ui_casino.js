@@ -25,7 +25,7 @@ import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { overlay } from "../../panels/ui_board.js";
 import { tipOn } from "../../core/ui_tip.js";
-import { BJ_PACE, bjPause, cardsFly, chipFly, chipWin, flyCards, gameIntro, gameNav, howTo, openSayLog, showInBody } from "./ui_casino_felt.js";
+import { BJ_PACE, bjPause, cardsFly, flyCards, gameIntro, gameNav, howTo, openSayLog, showInBody } from "./ui_casino_felt.js";
 import { noticeCard } from "../../panels/ui_party.js";
 import { CAS_WK, setWkView, weekCollection } from "./ui_casino_week.js";
 import { loadReport, reportNodes } from "./ui_casino_report.js";
@@ -34,7 +34,7 @@ import { eventTagNode, liveEvent } from "../../panels/ui_events.js";
 import { actDone, casinoDefOf, curWeek, giverTaskLine, weekCasino } from "../../panels/ui_story.js";
 import { giverTap } from "../../panels/ui_tasks.js";
 import { slotMachine } from "./ui_casino_slot.js";
-import { actKeys, betOf, betRail, betSpot, blackjackTable, scoreTag } from "./ui_casino_blackjack.js";
+import { actKeys, betOf, betRail, betSpot, blackjackTable, chipsSettle, scoreTag } from "./ui_casino_blackjack.js";
 import { LIVE, liveClock, liveNow, liveThanks, onLive } from "./ui_casino_live.js";
 
 const fill = casFill;
@@ -490,12 +490,6 @@ async function move(kind) {
   });
   if (S === s) { S.hideLast = false; animEnd(); release(); draw(); showInBody(".blackjack", 0); }
 }
-// 結算：贏了籌碼從莊家的盤子噴出來、收進你的圈（黑傑克、五張過關噴最多），輸了飛過去（只是演，錢是伺服器算的）
-function chipsSettle(out) {
-  const spot = document.querySelector(".blackjack-ring"), tray = document.querySelector(".blackjack-rack"), won = ["win", "blackjack", "charlie"].includes(out.kind);
-  if (!spot || !tray || out.kind === "push") return;
-  if (won) chipWin(tray, spot, out.kind !== "win"); else for (let i = 0; i < 4; i++) chipFly(spot, i, tray, i * 0.07);
-}
 // 打完了：荷官照順序說話、翻牌（結果早就在伺服器算好，這裡只是演出來）
 async function finish(v, r, o) {
   const s = S, out = v.out, real = v.dealer.cards;
@@ -532,7 +526,7 @@ async function finish(v, r, o) {
   await pace(BJ_PACE.result); // 最後才出結果橫幅和籌碼
   if (S !== s) return;
   s.finishing = false; draw();
-  chipsSettle(out);
+  chipsSettle(document.querySelector(".blackjack-ring"), document.querySelector(".blackjack-rack"), out);
   casSfx(casOutSfx(out)); // 贏、黑傑克／五張、平手、輸、爆牌各壹種
   if (r.ticket) say([CAS_TEXT.packWon]);
   if (r.settle) { say(r.settle.lines || []); celebrate(r.settle.ach); streakNote(r.settle.streak); }
