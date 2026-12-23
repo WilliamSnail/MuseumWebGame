@@ -262,6 +262,8 @@ async function startServer(port) {
   proc.kill(); throw new Error(`dev server 起不來（port ${port}）`);
 }
 // 開無頭瀏覽器只有這一份，新工具都用它（自己寫的不會排隊、也收不乾淨）。bars：露出捲軸（Windows 的捲軸佔 15px，會把版面擠歪）；extra：多的啟動參數
+// 出錯的那句話＋在哪支檔的哪一行（只留自己的檔名）
+const errText = x => { const t = String((x.exception || {}).description || x.text || "程式出錯").split("\n"), at = /\/([\w.-]+\.js)[^:]*:(\d+)/.exec(t.slice(1).join(" ")) || []; return t[0].slice(0, 140) + (at[1] ? `（${at[1]}:${at[2]}）` : ""); };
 async function openBrowser(bars, extra = []) {
   const exe = findBrowser();
   if (!exe) throw new Error("找不到 Edge 或 Chrome");
@@ -273,15 +275,15 @@ async function openBrowser(bars, extra = []) {
   if (!list) { kill(); throw new Error("瀏覽器開不起來"); }
   const ws = new WebSocket(list.find(t => t.type === "page").webSocketDebuggerUrl);
   await new Promise(r => ws.addEventListener("open", r, { once: true }));
-  let id = 0, gone = false; const wait = new Map();
+  let id = 0, gone = false; const wait = new Map(), errs = []; // errs：頁面自己的程式出錯（takeErrors 拿走就清空）
   // 瀏覽器半路關掉：還在等的都要報錯。不然程式沒事可等，會靜靜結束、還算成功
   ws.addEventListener("close", () => { gone = true; for (const r of wait.values()) r({ error: { message: "瀏覽器半路關掉了" } }); wait.clear(); });
-  ws.addEventListener("message", m => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } });
+  ws.addEventListener("message", m => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } if (d.method === "Runtime.exceptionThrown") errs.push(errText(d.params.exceptionDetails)); });
   const send = (method, params = {}) => gone ? Promise.reject(new Error("瀏覽器已經關掉了")) : new Promise(r => { id++; wait.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
   const evaluate = async code => { const r = await send("Runtime.evaluate", { expression: code, awaitPromise: true, returnByValue: true }); if (r.error) throw new Error(r.error.message); if (r.result && r.result.exceptionDetails) throw new Error((r.result.exceptionDetails.exception || {}).description || "JS 出錯"); return r.result.result.value; };
   const close = () => { cdpClose(ws); kill(); };
-  await send("Page.enable");
-  return { send, evaluate, close };
+  await send("Page.enable"); await send("Runtime.enable");
+  return { send, evaluate, close, takeErrors: () => [...new Set(errs.splice(0))] };
 }
 
 // 等畫面真的開了：debug_boot.js 開好才有這個記號（要是開發版、網址有 #畫面）。12-23 任務板照到開場布幕，還說沒問題；照圖工具也照到還沒換過去的大廳
