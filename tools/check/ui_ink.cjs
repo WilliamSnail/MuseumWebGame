@@ -66,8 +66,12 @@ function clashes(list) {
 }
 const need = t => (t.fs >= 24 || (t.fs >= 18.66 && t.bold) ? 3 : 4.5); // WCAG：大字 3、一般 4.5
 
+// 一段字切成幾塊：全形空白、不斷行空白的地方沒有墨，不能算進「看得到幾成」。回 [[從, 到]…]
+const chunks = s => [...s.matchAll(/[^\s]+(?:[ \t\r\n]+[^\s]+)*/g)].map(m => [m.index, m.index + m[0].length]);
+
 // 在頁面裡跑：現在畫面上看得到的每一行字
 const TEXTS = `(() => {
+  const chunks = ${chunks};
   const vw = innerWidth, vh = innerHeight, cs = e => getComputedStyle(e), ids = window.__inkIds || (window.__inkIds = new Map([[document, 0]])), out = [];
   const top = [...document.querySelectorAll("[aria-modal=true], dialog[open], .nb-layer, .mini-layer, .crate-veil, .crate-asks, .crate-rl")].filter(e => cs(e).display !== "none" && cs(e).visibility !== "hidden" && e.getBoundingClientRect().width > vw * .5).pop();
   const w = document.createTreeWalker(top || document.body, NodeFilter.SHOW_TEXT);
@@ -76,20 +80,20 @@ const TEXTS = `(() => {
     if (e.closest("svg, [aria-hidden=true], [inert], :disabled, [aria-disabled=true], .l2-hl, [class*=marquee], [class*=ticker]")) continue;
     if (e.checkVisibility && !e.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })) continue;
     const st = cs(e); if ((st.webkitBackgroundClip || st.backgroundClip) === "text") continue;
-    let op = 1, bar = 0, L = 0, R = vw, T = 0, B = vh, pos = "static";
+    let op = 1, bar = 0, ell = 0, L = 0, R = vw, T = 0, B = vh, pos = "static";
     for (let p = e; p && p !== document.documentElement; p = p.parentElement) {
-      const c = cs(p); op *= +c.opacity; if (!bar && (c.position === "fixed" || c.position === "sticky")) { if (!ids.has(p)) ids.set(p, ids.size); bar = ids.get(p); }
+      const c = cs(p); op *= +c.opacity; if (c.textOverflow === "ellipsis" && p.scrollWidth > p.clientWidth + 1) ell = 1; if (!bar && (c.position === "fixed" || c.position === "sticky")) { if (!ids.has(p)) ids.set(p, ids.size); bar = ids.get(p); }
       const cut = p !== document.body && !(pos === "absolute" && c.position === "static" && c.transform === "none") && pos !== "fixed";
       if (cut && (c.overflowX !== "visible" || c.overflowY !== "visible")) { const q = p.getBoundingClientRect(); if (c.overflowX !== "visible") { L = Math.max(L, q.left); R = Math.min(R, q.right); } if (c.overflowY !== "visible") { T = Math.max(T, q.top); B = Math.min(B, q.bottom); } }
       if (cut || p === e) pos = c.position;
     }
     if (op < .1) continue;
     const col = (st.webkitTextFillColor || st.color).match(/[\\d.]+/g).map(Number); if (/^color\\(/.test(st.color) || (col[3] !== undefined && col[3] < .05)) continue;
-    const r = document.createRange(); r.selectNodeContents(n); if (!ids.has(n)) ids.set(n, ids.size);
-    [...r.getClientRects()].forEach((q, i) => {
+    const r = document.createRange(); if (!ids.has(n)) ids.set(n, ids.size);
+    chunks(n.nodeValue).flatMap(([a, b]) => { r.setStart(n, a); r.setEnd(n, b); return [...r.getClientRects()]; }).forEach((q, i) => {
       const x = Math.max(q.left, L), y = Math.max(q.top, T), x2 = Math.min(q.right, R), y2 = Math.min(q.bottom, B);
       if (x2 - x < 6 || y2 - y < q.height * .8) return; /* 切掉的不算蓋住，另外有人管 */
-      out.push({ id: ids.get(n) + "." + i, bar, s: s.slice(0, 12), el: e.tagName.toLowerCase() + (typeof e.className === "string" && e.className.trim() ? "." + e.className.trim().split(/\\s+/)[0] : ""), x, y, w: x2 - x, h: y2 - y, fs: parseFloat(st.fontSize), bold: +st.fontWeight >= 700, c: [col[0], col[1], col[2], (col[3] === undefined ? 1 : col[3]) * op] });
+      out.push({ id: ids.get(n) + "." + i, bar, ell, s: s.slice(0, 12), el: e.tagName.toLowerCase() + (typeof e.className === "string" && e.className.trim() ? "." + e.className.trim().split(/\\s+/)[0] : ""), x, y, w: x2 - x, h: y2 - y, fs: parseFloat(st.fontSize), bold: +st.fontWeight >= 700, c: [col[0], col[1], col[2], (col[3] === undefined ? 1 : col[3]) * op] });
     });
   }
   return { vw, vh, list: out };
@@ -127,7 +131,7 @@ async function ink({ run, send }, { deep = false } = {}) {
   } finally { await run('(() => { const s = document.getElementById("__ink"); if (s) s.remove(); })()'); }
   const all = [...best.values()].filter(b => !bad(b) || tried.has(node(b.t.id))), left = best.size - all.length, name = b => `${b.t.el}「${b.t.s}」`, uniq = l => [...new Set(l)];
   const hid = all.filter(b => b.j.seen < 0.7 && !(b.j.con !== null && b.j.con < 1.15));
-  const line = b => name(b) + (b.who ? " ← " + b.who : ""), ids = {}; for (const b of all) ids[line(b)] = ids[name(b)] = b.t.id; for (const [id, s] of pile) ids[s] = id;
+  const line = b => name(b) + (b.who ? " ← " + b.who : b.t.ell ? " ← 前面的字太長，被「…」擠掉" : ""), ids = {}; for (const b of [...all].sort((x, y) => bad(x) - bad(y))) /* 同樣的字有好幾段：照有問題的那段 */ ids[line(b)] = ids[name(b)] = b.t.id; for (const [id, s] of pile) ids[s] = id;
   return {
     ids, // 那一句 → 是哪段字（照圖用）
     hid: uniq(hid.map(line)),
@@ -137,4 +141,4 @@ async function ink({ run, send }, { deep = false } = {}) {
     texts: all.length,
   };
 }
-module.exports = { decodePng, judge, clashes, need, ratio, lum, ink };
+module.exports = { decodePng, judge, clashes, chunks, need, ratio, lum, ink };

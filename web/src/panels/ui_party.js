@@ -112,7 +112,7 @@ ADDONS.noticeCard = noticeCard;
 ADDONS.mailCard = mailCard;
 
 // 被邀請：右下角一張卡
-function inviteCard(m) {
+export function inviteCard(m) { // export：tools/check/ui_states.cjs 量邀請卡用
   if (incoming.some(x => x.m.iid === m.iid)) return;
   const more = h("p", { class: "inv-more" });
   const card = h("div", { class: "inv-card inv-in", role: "alertdialog", "aria-label": `${m.from.nick} 邀請你${KIND_TEXT[m.kind] || ""}`, dataset: { iid: m.iid } },
