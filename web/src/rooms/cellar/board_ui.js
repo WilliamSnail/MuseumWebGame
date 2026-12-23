@@ -123,7 +123,7 @@ export async function openCrateBoard(host, o) {
       sign ? h("em", { class: "crate-sign" + (w.hit ? "" : " san") }, sign) : null, h("span", { class: "crate-mate-n" }, nameOf(x)), h("span", { class: "crate-hp" }, ...Array.from({ length: x.hpMax }, (_, i) => h("i", { class: i < x.hp ? "" : "off" }))),
       h("span", { class: "crate-can" }, x.down ? "蹲著" : state ? (state === "fin" ? "✓ " : "") + X.ui[state] : "")); }));
     const os = u && !s.over ? bdOptions(s, ME, u.id, focus) : []; if (!u || u.kind !== "you" || s.over) { tray = false; aim = null; }
-    if (s.roam) os.splice(0, os.length, ...os.filter(x => x.ok)); /* 逛的時候：做不了的不擺出來 */ $.acts.classList.toggle("tray", tray); $.acts.replaceChildren(...(tray ? trayBtns() : turn && u && !u.down && (u.acted || u.moved) && !os.some(x => x.ok && x.k !== "see") && waiting().length ? nextBtns(u) : os.map((x, i) => actBtn(u, x, i))));
+    if (s.roam) os.splice(0, os.length, ...os.filter(x => x.ok)); /* 逛的時候：做不了的不擺出來 */ $.acts.classList.toggle("tray", tray); $.acts.classList.toggle("aiming", tray && !!aim); $.acts.replaceChildren(...(tray ? trayBtns() : turn && u && !u.down && (u.acted || u.moved) && !os.some(x => x.ok && x.k !== "see") && waiting().length ? nextBtns(u) : os.map((x, i) => actBtn(u, x, i))));
     drawSwap(); const many = os.some(x => x.ok && x.many && x.k !== "see"); $.hint.classList.toggle("teach", (!!teach || !!aim) && !lastTip); $.hint.textContent = lastTip || (aim ? X.items[aim.item][2] : "") || teach || (tray ? (turn ? X.ui.locked : bdCanSwap(s, ME) ? X.ui.swapNow : "") : "") || (s.over ? "" : !turn ? (s.settled ? "" : X.ui.walk) : !u || u.down ? X.ui.down : !u.moved ? X.ui.pick + (many ? "；" + X.ui.foe : "") : u.acted && u.bumped ? X.ui.done : many ? X.ui.foe : "");
     drawEnd();
     const t = bdTension(s); tense = s.mode === "turn" ? Math.max(tense, t) : 1; setCellarSnd(dead ? null : { floor: o.scene.floor || 1, mode: "board", stage: tense }, "room");
@@ -168,15 +168,15 @@ export async function openCrateBoard(host, o) {
   const waiting = () => (s.mode === "turn" && !s.over ? own().filter(x => !x.down && !x.acted && !idle(x)) : []);
   // 選到的這隻做完了：不要給六顆灰的，直接給還沒做事的那幾隻
   function nextBtns(u) { return [h("p", { class: "crate-nextp" }, u.acted ? fill(X.ui.spare, { t: nameOf(u) }) + (u.moved ? "" : "，" + X.ui.go) : fill(X.ui.noact, { t: nameOf(u) }))].concat(waiting().map(x => h("button", { type: "button", class: "crate-act crate-nextb", onClick: () => { if (busy) return; sel = x.id; preview = null; snd("click"); refresh(); } }, x.kind === "you" ? h("img", { src: "/cellar/lantern.webp", alt: "" }) : h("span", { html: art.svg(x.id) }), h("span", { class: "crate-act-t" }, h("b", null, fill(X.ui.next, { t: nameOf(x) })), h("small", null, X.ui.why))))); }
-  // 帶的道具：壹樣壹顆大按鈕，寫會怎樣；不能用的寫原因
+  // 帶的道具：壹樣壹顆大按鈕，寫會怎樣；不能用的寫原因。選好要丟哪裡的時候只留那壹樣，場地才放得大
   function trayBtns() {
-    return bdItems(s, ME, YOU).map(x => { const [name, what] = X.items[x.item]; return h("button", { type: "button", class: "crate-act crate-item" + (x.got ? " got" : "") + (x.ok ? "" : " no") + (aim && aim.item === x.item && aim.got === !!x.got ? " on" : ""), "aria-disabled": x.ok ? null : "true", onClick: () => pickItem(x) }, itemIcon(x.item), h("b", null, name), h("small", null, x.ok ? what : x.why), x.got ? h("em", null, X.found[x.got]) : null); })
+    return bdItems(s, ME, YOU).filter(x => !aim || (x.item === aim.item && !!x.got === aim.got)).map(x => { const [name, what] = X.items[x.item]; return h("button", { type: "button", class: "crate-act crate-item" + (x.got ? " got" : "") + (x.ok ? "" : " no") + (aim && aim.item === x.item && aim.got === !!x.got ? " on" : ""), "aria-disabled": x.ok ? null : "true", onClick: () => pickItem(x) }, itemIcon(x.item), h("b", null, name), h("small", null, x.ok ? what : x.why), x.got ? h("em", null, X.found[x.got]) : null); })
       .concat(h("button", { type: "button", class: "crate-act crate-traybk", onClick: () => { tray = false; aim = null; snd("click"); refresh(); } }, X.ui.back));
   }
   function pickItem(x) {
     if (busy) return; if (!x.ok) { snd("error"); lastTip = `${X.items[x.item][0]}：${x.why}`; draw(); lastTip = ""; return; }
     if (!x.tos.length && !x.cells.length) { useItem(x.item, {}, !!x.got); return; } if (x.tos.length === 1 && !x.cells.length) { useItem(x.item, { to: x.tos[0] }, !!x.got); return; }
-    aim = { item: x.item, got: !!x.got, tos: x.tos, cells: x.cells }; snd("click"); refresh();
+    say(""); aim = { item: x.item, got: !!x.got, tos: x.tos, cells: x.cells }; snd("click"); refresh();
   }
   const useItem = (item, a, got = aim ? aim.got : false) => { tray = false; aim = null; act(YOU, Object.assign({ k: "item", item, got }, a)); };
   const TRAIT = u => ({ heavy: "生氣：推多 1", sway: "微醺：多走壹格", steady: "站得穩：少痛 1" })[u.gift] || "";

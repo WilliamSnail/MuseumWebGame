@@ -143,7 +143,7 @@
 
 /* ---------- 道具（決定 0208） ---------- */
 .crate-acts.tray { grid-auto-rows: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); } .crate-item { flex-direction: column; justify-content: center; text-align: center; gap: 1px; min-height: 58px; padding: 3px 4px; } .crate-item b { font-size: var(--type-small); } .crate-item small { font-size: var(--type-tiny); line-height: 1.15; } .crate-item .crate-item-i { width: 26px; height: 26px; } .crate-item em { font: 700 var(--type-tiny)/1.15 var(--crate-sans); color: #7a1f08; text-shadow: none; } .crate-item.no em { color: #e6b98a; } .crate-item.on { box-shadow: 0 0 0 3px var(--gold); }
-.crate-item-i { background-color: transparent; } .crate-traybk { grid-column: 1 / -1; justify-self: end; width: calc((100% - 12px) / 3); justify-content: center; min-height: 44px; font-size: var(--type-small) !important; }
+.crate-item-i { background-color: transparent; } .crate-acts.aiming .crate-traybk { grid-column: 3; width: 100%; } .crate-traybk { grid-column: 1 / -1; justify-self: end; width: calc((100% - 12px) / 3); justify-content: center; min-height: 44px; font-size: var(--type-small) !important; }
 .crate-cell.aim { outline: 3px dashed #8ff0b8; outline-offset: -4px; }
 
 /* ---------- 跟隊友說短句、指壹格 ---------- */
