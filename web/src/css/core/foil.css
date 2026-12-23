@@ -2,15 +2,15 @@
    登記成數字，手移開才會慢慢回去（沒登記的變數會直接跳）。越稀有顏色越多：稀有壹道、超稀有三色、傳說金色加彩色、不可名狀像油 */
 @property --fx { syntax: "<number>"; inherits: true; initial-value: .3; }
 @property --fy { syntax: "<number>"; inherits: true; initial-value: .2; }
-.foil { --foil-ink: 79, 127, 224;
-  --foil-band: linear-gradient(115deg, rgba(210, 228, 255, 0) 40%, rgba(210, 228, 255, .5) 50%, rgba(210, 228, 255, 0) 60%); }
+.foil { --foil-glow: .3; --foil-ink: 79, 127, 224;
+  --foil-band: linear-gradient(115deg, rgba(255, 255, 255, 0) 46%, rgba(120, 170, 255, .75) 47%, #fff 47.8% 50.4%, rgba(120, 170, 255, .75) 51.2%, rgba(255, 255, 255, 0) 52.2%); }
 .foil-big { transition: --fx .6s ease-out, --fy .6s ease-out; }
 .foil-big.foil-on { transition: --fx .1s linear, --fy .1s linear; }
-.foil[data-r="超稀有"] { --foil-ink: 154, 98, 230;
+.foil[data-r="超稀有"] { --foil-glow: .55; --foil-ink: 154, 98, 230;
   --foil-band: linear-gradient(115deg, rgba(150, 200, 255, 0) 28%, rgba(150, 200, 255, .6) 40%, rgba(200, 150, 255, .65) 50%, rgba(255, 160, 220, .6) 60%, rgba(255, 160, 220, 0) 72%); }
-.foil[data-r="傳說級稀有"] { --foil-ink: 214, 164, 58;
+.foil[data-r="傳說級稀有"] { --foil-glow: .75; --foil-ink: 214, 164, 58;
   --foil-band: linear-gradient(115deg, rgba(255, 235, 160, 0) 32%, rgba(255, 235, 160, .8) 38%, rgba(255, 160, 130, .7) 43%, rgba(255, 150, 220, .7) 48%, rgba(150, 190, 255, .7) 53%, rgba(150, 240, 200, .7) 58%, rgba(255, 240, 150, .8) 63%, rgba(255, 240, 150, 0) 70%); }
-.foil[data-r="不可名狀"] { --foil-ink: 108, 84, 164;
+.foil[data-r="不可名狀"] { --foil-glow: .45; --foil-ink: 108, 84, 164;
   --foil-band: linear-gradient(115deg, rgba(60, 255, 190, 0) 14%, rgba(60, 255, 190, .55) 28%, rgba(90, 120, 255, .5) 42%, rgba(190, 70, 255, .6) 56%, rgba(255, 70, 150, .45) 70%, rgba(255, 70, 150, 0) 86%); }
 
 /* 小卡（收藏列、大格子）：滑到才有的光，墊在圖和字的後面 */
@@ -42,10 +42,12 @@
 .foil[data-r="超稀有"] .foil-back { --foil-base: linear-gradient(160deg, #ece0fb, #c3a6ec); }
 .foil[data-r="傳說級稀有"] .foil-back { --foil-base: radial-gradient(circle at 50% 50%, #fff7d8, rgba(255, 246, 205, 0) 60%), repeating-conic-gradient(from calc(var(--fx) * 40deg) at 50% 50%, #f0cd70 0 7deg, #fbe7ae 11deg, #dfa73c 18deg, #f0cd70 24deg); }
 .foil[data-r="不可名狀"] .foil-back { --foil-base: linear-gradient(160deg, #35265a, #150e24 60%, #2a1e47); }
-/* 佩佩前面的反光：壹個亮點，越稀有越亮 */
-.foil-light { z-index: 2; opacity: 0; transition: opacity .6s; background: radial-gradient(circle at calc(var(--fx) * 100%) calc(var(--fy) * 100%), rgba(255, 255, 255, .8), rgba(255, 255, 255, .15) 28%, rgba(255, 255, 255, 0) 48%); }
-.foil-on .foil-light { opacity: .4; }
-.foil[data-r="超稀有"].foil-on .foil-light { opacity: .55; }
-.foil[data-r="傳說級稀有"].foil-on .foil-light { opacity: .75; }
-.foil[data-r="不可名狀"].foil-on .foil-light { opacity: .35; }
+/* 亮點：主要在佩佩後面；佩佩身上（::after）只留三成，太亮會像蓋了壹層霧 */
+.foil-light, .foil-card::after { opacity: 0; transition: opacity .6s; background: radial-gradient(circle at calc(var(--fx) * 100%) calc(var(--fy) * 100%), rgba(255, 255, 255, .8), rgba(255, 255, 255, .15) 28%, rgba(255, 255, 255, 0) 48%); }
+.foil-light { z-index: 0; }
+.foil-card::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.foil-on .foil-light { opacity: var(--foil-glow); }
+.foil-on .foil-card::after { opacity: calc(var(--foil-glow) * .3); }
+/* 禁忌・突變：框會切掉超出去的，左右留空位給卡片斜 */
+.codex-onescreen .codex-stage .item-grid:has(.foil-big) { padding: 8px 14px 14px; }
 .foil-ask[hidden] { display: none; }
