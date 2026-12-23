@@ -21,7 +21,7 @@
 3. 新增素材之後：在 `docs/素材/素材標註.json` 加一條規則（是什麼、可以用在哪、從哪張原圖切的），在 `docs/素材/素材關鍵字.json` 加一行（圖裡看得到什麼），再跑 `node tools/assets/gen_index.cjs`；忘了寫說明、關鍵字或忘了重產，npm test 會擋（12-22）。
 4. 原圖已移出 repo：要找原檔，`git show 41f45c13:assets/<資料夾>/<檔名>`（那個 commit 以前都有）；`assets/<資料夾>/README.md` 寫了每個資料夾移出了什麼。
 5. `assets/` 還留著的是「切過的單張 png」（切好、沒縮成 webp 的版本，有些還沒接進遊戲），翊文 11-20 決定留下：nav、status、icons、props、rooms、badges、title、ui、cellar、panel-kit 的單張。
-6. 不放 Pepe the Frog 的樣子（決定 0005；Yuga Bot 頭像是決定 0147 的唯一例外）；圖裡不放真人、品牌、政黨標誌；沒有字。授權照 `assets/授權.md`。
+6. 不放 Pepe the Frog 的樣子（決定 0005；Yuga Bot 頭像是決定 0147 的唯一例外）；圖裡不放真人、品牌、政黨標誌；沒有字（九頂鴨舌帽是例外，決定 0223）。授權照 `assets/授權.md`。
 
 ## 音效
 `web/public/sfx/`，清單在 `shared/game/sfx_files.js`。
@@ -112,7 +112,7 @@
 | `badges/badge_board.webp`、`badges/badge_casino.webp`、`badges/badge_cellar.webp`、`badges/badge_codex.webp`、`badges/badge_fusion.webp`、`badges/badge_gallery.webp`、`badges/badge_lobby.webp`、`badges/badge_office.webp` | 256×256 | 館友證的九枚廳徽章（每個廳一枚） | 館友證、任何要代表一個廳的小章 | panels/ui_pass.js | 12-11 加（館友證放九枚廳徽章） |
 | `badges/badge_hall.webp` | 256×256 | 館友證的九枚廳徽章（每個廳一枚） | 館友證、任何要代表一個廳的小章 | panels/ui_pass.js、rooms/hall/hall_visit.js | 12-11 加（館友證放九枚廳徽章） |
 | `casino/hamachi-mark-tall.webp`、`casino/hamachi-mark.webp` | 1120×860、2048×464 | Hamachi Casino 的金色標誌，透明底（橫的 2048×464；tall 是直的 1120×860） | 公告、宣傳圖、招牌；放深色底，淺色底會看不清楚。遊戲畫面直接用 casino_mark.js 的 markEl 畫，不要讀這張 | （還沒接） | 程式畫的：tools/assets/casino_mark.cjs（12-23），要改改 casino_mark.js |
-| `cellar_board/act-hat.webp` | 336×112 | 帽子給的三招的動作圖示。一張 3 格，每格 112：1「放燈」2「再動壹次」3「丟瓜子」；跟 act 同一套框，深藍底＝一個人做的 | 戴燈籠帽、蝴蝶結、瓜子項鍊時的按鈕；24px 看得出來 | rooms/cellar/board_icons.js | 美術統籌用 SVG 畫的（12-23） |
+| `cellar_board/act-hat.webp` | 448×112 | 帽子給的招的動作圖示。一張 4 格，每格 112：1「放燈」2「再動壹次」3「丟瓜子」4「真的嗎」；跟 act 同一套框，深藍底＝一個人做的 | 戴燈籠帽、蝴蝶結、瓜子項鍊、這是真的嗎帽時的按鈕；24px 看得出來 | rooms/cellar/board_icons.js | 美術統籌用 SVG 畫的（12-23） |
 | `cellar_board/act.webp` | 1680×112 | 地下格子盤的動作圖示。一張 15 格，每格 112：1 推 2 大力推 3 看懂 4 說話 5 安撫 6 鼓舞 7 撞開 8 全隊鼓勁 9 擋一下 10 看看 11 遞給 12 還給牠 13 扶起 14 走 15 結束回合；深藍底＝一個人做的，酒紅底＝全隊的 | 任何同樣動作的按鈕；24px 看得出來 | rooms/cellar/board_icons.js | 3、9、14 是 cellar_fight/act 的原圖，6、8 是 act-team；1、5、11、12、13 是 SVG 重畫的（扶起用遊戲裡佩佩的造型）；其他用原圖的手、紙箱和 SVG 拼（12-22） |
 | `cellar_board/got.webp` | 864×96 | 結果卡「這次拿到的」小銅章。一張 9 格，每格 96：1 靈感 2 走過一層 3 解鎖 4 鑰匙 5 書 6 怪物圖鑑 7 守門掉的 8 要休息 9 看懂的句子；跟 kit/icon-san、chip-coin 同一種銅環 | 獎勵清單、解鎖提示、圖鑑 | css/rooms/crate.css、css/rooms/crate_wall.css | tools/assets/got_medals.cjs 畫的（12-22） |
 | `cellar_board/place.webp` | 384×96 | 小銅章，一張 4 格，每格 96：1 太陽 今天 2 日曆 這週 3 箭靶 試煉 4 腳印 隨便走走 | 地下入口「去哪裡」的卡；也可以當今天、這週的記號 | css/rooms/crate_home.css | tools/assets/got_medals.cjs 畫的（12-22） |

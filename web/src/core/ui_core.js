@@ -853,7 +853,7 @@ export async function showEvents(events) {
       const opens = badgeOpens(P, e.id); // 例如「四種心情」→ 手作坊的「黑」可以花靈感解鎖了
       note(`徽章「${e.name}」${e.insp ? `　+${e.insp} 靈感` : ""}：${freshWhere("codex", "badges")}看${opens.length ? `。手作坊的「${opens.join("」「")}」可以解鎖了` : ""}`, "good");
     }
-    else if (e.type === "unlock") {
+    else if (e.type === "unlock" && e.how !== "deed") { // "deed"：九頂鴨舌帽，ui_caps.js 另外跳卡片，這裡不重複
       snd("unlock");
       if (e.how === "myth") later(() => snd("eerie"), 350);
       const why = { myth: "佩佩神話打開了禁忌選項", free: "完美作品的獎勵", mutant: "突變", gift: "委託人送你", cellar: "地下收藏庫的獎勵", recipe: "配方", show: "主題展的限定配件", week: "每週特展的限定配件" }[e.how] || "解鎖";

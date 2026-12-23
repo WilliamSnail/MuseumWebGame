@@ -11,7 +11,7 @@ import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
 import { CATS, ROLLED, activeQuirks, asList, clampN, decoOpen, exhibitById, fill, finishMake, fromKey, isFree, maxSan, nextVisitor, num, pad, partOf, quirkName, rarityRank } from "../../../shared/core/logic.js";
 import { buyUpgrade, canFuse, limitedFxShort, cellarAdvance, cellarApply, cellarFloors, cellarResolve, currentRoom, fusionBlood, fusionChances, fusionLeft, fusionLimit, fusionPrice, fusionRarityCost, healInjured, injureDaysOf, leaveCellar, matchMix, matchRecipe, memberPower, pairIdOf, paletteView, repairFailed, skillGrowth, startCellar, startFusion, teamPower, upgradeState } from "../../../shared/core/systems.js";
-import { cellarFloor, hasUp, teamItems } from "../../../shared/core/logic_base.js";
+import { cellarFloor, hasUp, isCapMat, teamItems } from "../../../shared/core/logic_base.js";
 import { jobInfo, jobSkill, skillOf } from "../../../shared/core/legacy.js";
 import { FRESH_KEY, freshUnder, isFresh, markFresh } from "../../../shared/core/fresh.js";
 import { RETIRE_ENDINGS, cellarDarkLoss, chooseJob, legacyOptions, retireCheck, traitDesc, traitHits, traitName, traitTag, visitorMade, visitorRecord } from "../../../shared/core/legacy.js";
@@ -323,7 +323,8 @@ SCREENS.fusion = root => {
     const rt = rec && typeof RECIPE_TEXT !== "undefined" ? RECIPE_TEXT[rec.id] : null;
     const rows = CATS.filter(c => c !== ROLLED && (!partOf(c).deco || decoOpen(P, c))).map(c => {
       const mut = partOf(c).options.filter(o => o.mutant).map(o => o.name);
-      return h("tr", null, h("td", null, c), h("td", null, A.pick[c]), h("td", null, B.pick[c]), h("td", { class: "sub" }, mut.length ? mut.join("、") : "隨機"));
+      const cell = x => (c === "帽子" && !isFree(P) && isCapMat(x.pick[c]) ? `${x.pick[c]}（不會遺傳）` : x.pick[c]); // 九頂鴨舌帽（決定 0223）
+      return h("tr", null, h("td", null, c), h("td", null, cell(A)), h("td", null, cell(B)), h("td", { class: "sub" }, mut.length ? mut.join("、") : "隨機"));
     });
     const blood = fusionBlood(A, B), price = fusionPrice(P, A, B), extra = fusionRarityCost(A, B);
     const mix = matchMix(A, B), mixOn = mix && !(rec && (rec.same || (rec.child && rec.child.顏色)));

@@ -35,6 +35,16 @@
 .ps-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .ps-items .sg-item-body .btn { align-self: flex-start; margin-top: 4px; }
 .ps-miss { opacity: .6; }
+/* 九頂鴨舌帽（決定 0223）：沒拿到的只有圖調淡，怎麼拿的字照樣清楚；圖靠上，字多行也不跑版。拿到的提示卡一次很多頂時自己捲 */
+.cap-i { align-items: start; }
+.cap-miss .sg-item-art { opacity: .4; filter: grayscale(.7); }
+.cap-miss .sg-item-desc { color: var(--parch-ink); }
+.cap-fx, .cap-n { display: block; line-height: 1.5; font-weight: 700; }
+.cap-out { font-weight: 400; } .cap-one { line-height: 1.5; }
+.cap-got { display: flex; flex-direction: column; gap: 10px; max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; }
+.cap-got-i { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; align-items: start; }
+.cap-got-i .sg-item-art { width: 56px; height: 56px; }
+.cap-got-t { display: flex; flex-direction: column; gap: 2px; line-height: 1.5; }
 .ps-miss .sg-item-art { color: #8A7650; }
 .ps-miss .sg-item-art .ic, .ps-miss .sg-item-art .ic svg { width: 26px; height: 26px; }
 .ps-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }

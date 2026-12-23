@@ -43,6 +43,7 @@ const STEPS = [
   ["館友之間（送佩佩、參觀展廳的規則）", ["test/game/gifts.test.cjs"]],
   ["參觀展廳、送佩佩、伺服器的信（Functions 每一步要做的事）", ["test/game/visit.test.cjs"]],
   ["每日簽到、每週全簽到、節日（11-09，決定 0030）", ["test/game/signin.test.cjs"]],
+  ["九頂鴨舌帽怎麼拿（差一點、剛好、不重複給、舊存檔補發，決定 0223）", ["test/game/caps.test.cjs"]],
   ["趣味節日（固定日期、第幾個星期幾、閏日、壹天好幾個、大節日不變、不發獎勵、文字乾淨、Discord 冷知識，決定 0044）", ["test/story/funday.test.cjs"]],
   ["主題展辦完（連續 3 天、三級、限定配件、策展手記、每週特展，決定 0035）", ["test/story/themeshow.test.cjs"]],
   ["全館投票（時間窗、一人一票、改票一次、名字、平手、比例、統計守恆、規則擋讀，決定 0166）", ["test/story/vote.test.cjs"]],
