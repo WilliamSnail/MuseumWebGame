@@ -27,7 +27,7 @@
 `web/public/sfx/`，清單在 `shared/game/sfx_files.js`。
 
 <!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->
-共 445 個成品，432 個有標註說明（沒標註的在最下面「待標註」）。
+共 445 個成品，445 個有標註說明（沒標註的在最下面「待標註」）。
 
 ### 框和邊條
 
@@ -89,6 +89,7 @@
 | `cellar_fight/map-b5.webp` | 512×512 | 地下各層的材質：B5 空白的紙（淡格線） | 地板、牆；地下選路的底 | css/rooms/route.css、rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
 | `diner/board.webp` | 256×183 | 餐車的木檯面（有接縫，改用 kit/wood-fill 鋪）／黑板 | 木質底、黑板說明板 | css/rooms/casino/diner.css | 餐車 D-3（11-20） |
 | `diner/counter.webp` | 256×256 | 餐車的木檯面（有接縫，改用 kit/wood-fill 鋪）／黑板 | 木質底、黑板說明板 | （還沒接） | 餐車 D-3（11-20） |
+| `gl/brush.webp`、`gl/fiber-suits.webp`、`gl/fiber-tone.webp`、`gl/fiber.webp`、`gl/glaze.webp`、`gl/grain.webp`、`gl/hide-tone.webp`、`gl/hide.webp`、`gl/pile-tone.webp`、`gl/pile.webp`、`gl/room.png`、`gl/speck.webp`、`gl/weave.webp` | 256×256、512×512、768×248、128×128 | 立體畫面的材質（花紋、凹凸、顏色、反光） | three.js 的立體物件，從 gl_mats.js 叫名字用；平面的介面不要直接拿 | （還沒接） | 程式畫的：tools/dev/shot/mats_bake.cjs（12-23），要改改那支重跑 |
 | `kit/parch-torn-edge.webp` | 321×120 | 羊皮紙底／撕邊紙 | 紙質的卡、便箋、書頁 | （還沒接） | assets/panel-kit/parch-raw、parch-edge-raw（41f45c13） |
 | `kit/parch.webp` | 512×512 | 羊皮紙底／撕邊紙 | 紙質的卡、便箋、書頁 | css/core/pickgrid.css、css/panels/pass.css、css/rooms/crate.css | assets/panel-kit/parch-raw、parch-edge-raw（41f45c13） |
 | `kit/wine.webp` | 512×512 | 酒紅絨面牌 | 標題、緞帶底 | css/rooms/gallery_wall.css、css/rooms/hall.css、css/rooms/lobby.css | assets/panel-kit/wine-raw（41f45c13） |
@@ -220,9 +221,5 @@
 | `lobby/ring-normal.webp` | 128×128 | 大廳零件（卡、分隔線、頭像框…） | 大廳 | css/rooms/lobby.css、css/rooms/lobby_phone.css | assets/ui（41f45c13） |
 | `lobby/room-gallery.webp` | 96×96 | 大廳零件（卡、分隔線、頭像框…） | 大廳 | rooms/gallery/gallery_ui.js | assets/ui（41f45c13） |
 | `title/bg.webp`、`title/btn-primary.webp`、`title/btn.webp`、`title/card-cur.webp`、`title/card-empty.webp`、`title/card.webp`、`title/divider.webp`、`title/ribbon-last.webp`、`title/stat.webp` | 1024×572、1024×254、364×432、350×390、360×428、461×78、320×80、230×90 | 標題畫面（背景、按鈕、卡、分隔線、緞帶）縮成 webp 的版本 | 標題畫面 | css/core/title.css | assets/title、assets/ui（11-11，41f45c13；assets/title/ 還留切好的單張） |
-
-### 待標註（還沒寫說明；寫在 docs/素材/素材標註.json 的規則裡）
-
-`gl/brush.webp`（猜是：其他）、`gl/fiber-suits.webp`（猜是：其他）、`gl/fiber-tone.webp`（猜是：其他）、`gl/fiber.webp`（猜是：其他）、`gl/glaze.webp`（猜是：其他）、`gl/grain.webp`（猜是：其他）、`gl/hide-tone.webp`（猜是：其他）、`gl/hide.webp`（猜是：其他）、`gl/pile-tone.webp`（猜是：其他）、`gl/pile.webp`（猜是：其他）、`gl/room.png`（猜是：房間和場景插畫）、`gl/speck.webp`（猜是：其他）、`gl/weave.webp`（猜是：其他）
 
 <!-- AUTO:END -->

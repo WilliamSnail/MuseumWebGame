@@ -71,6 +71,7 @@
     { "match": "public/ui_skin/", "cat": "框和邊條", "what": "介面重塑的共通零件（框、條、徽章、印章…）", "use": "各廳", "from": "assets/ui2/P-1～P-13（11-13，41f45c13）" },
     { "match": "public/title/", "cat": "其他", "what": "標題畫面（背景、按鈕、卡、分隔線、緞帶）縮成 webp 的版本", "use": "標題畫面", "from": "assets/title、assets/ui（11-11，41f45c13；assets/title/ 還留切好的單張）" },
     { "match": "public/badges/", "cat": "圖示和印章", "what": "館友證的九枚廳徽章（每個廳一枚）", "use": "館友證、任何要代表一個廳的小章", "from": "12-11 加（館友證放九枚廳徽章）" },
-    { "match": "public/board/museum_floorplan", "cat": "房間和場景插畫", "what": "文化部寄來的館舍平面圖", "use": "公佈欄附圖（點了放大）", "from": "12-11 加（W51 公佈欄）" }
+    { "match": "public/board/museum_floorplan", "cat": "房間和場景插畫", "what": "文化部寄來的館舍平面圖", "use": "公佈欄附圖（點了放大）", "from": "12-11 加（W51 公佈欄）" },
+    { "match": "public/gl/", "cat": "底和材質", "what": "立體畫面的材質（花紋、凹凸、顏色、反光）", "use": "three.js 的立體物件，從 gl_mats.js 叫名字用；平面的介面不要直接拿", "from": "程式畫的：tools/dev/shot/mats_bake.cjs（12-23），要改改那支重跑" }
   ]
 }
