@@ -310,7 +310,7 @@ export function openPass(o = {}) {
   const bagSec = v => !v.bag ? null : sec(`道具　${v.bag.total} 個`, v.bag.list.length ? bagRows(v.bag.list, draw) : h("p", { class: "sp-note" }, "還沒有。任務的獎勵（技能書、急救箱）會放在這裡。"));
   // 九頂鴨舌帽（決定 0223）：九頂都列，沒有的看得到名字和圖（調淡），寫怎麼拿、做到哪。拿過的寫材料還有沒有；用完了寫怎麼再拿壹份
   const capSteps = c => [c.need > 1 && c.n !== null ? h("small", { class: "cap-n" }, `做到 ${c.n}／${c.need}`) : null, c.note ? h("small", { class: "cap-n" }, c.note) : null];
-  const capLeftRow = c => c.left > 0 ? [h("small", { class: "cap-n" }, c.how ? `材料 ${c.left} 份：夠做壹隻` : "只有這壹頂"), c.ready ? h("small", { class: "sg-item-desc" }, "下壹份也備好了，用掉就補上。") : c.need > 1 && c.n ? h("small", { class: "sg-item-desc" }, `下壹份做到 ${c.n}／${c.need}`) : null, btn("去手作坊戴上", () => useNow(c.id, m.close), "small")]
+  const capLeftRow = c => c.left > 0 ? [h("small", { class: "cap-n" }, c.how ? `材料 ${c.left} 份：夠做壹隻` : "只有這壹頂"), c.ready ? h("small", { class: "sg-item-desc" }, "下壹份也備好了，用掉就補上。") : c.how ? h("small", { class: "sg-item-desc" }, `下壹份：${c.how}${c.need > 1 && c.n !== null ? `（${c.n}／${c.need}）` : ""}`) : null, btn("去手作坊戴上", () => useNow(c.id, m.close), "small")]
     : [h("small", { class: "cap-n cap-out" }, c.how ? `材料用完了。${c.how}，就有下壹份。` : "只有這壹頂，已經戴走了。"), capSteps(c)];
   const capsSec = v => sec(`鴨舌帽　${v.caps.have}／${v.caps.total}`,
     h("div", { class: "ps-items" }, v.caps.list.map(c => h("div", { class: "sg-item cap-i" + (c.own ? "" : " cap-miss") },

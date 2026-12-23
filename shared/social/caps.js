@@ -25,7 +25,7 @@
 //  capHow(id, again)         怎麼拿的一句話；again：再拿一份要做什麼（不加句號，接在別的字後面）
 //  capLeft(P, id)            手上有幾份材料（自由模式 Infinity）
 //  capOut(P, opt)            這頂帽子現在不能拿來做的原因；可以做、不是九頂的回空字串
-//  capProgress(P, id, ctx)   { have, left, n, need, ready, how, note }。有了以後 n、need、how 是下一份的；ready ＝手上還有，下一份也做到了。n 是 null ＝ 還不知道；note 是閃電車行那頂等的時候那一句
+//  capProgress(P, id, ctx)   { have, left, n, need, ready, how, note }。有了以後 n、need、how 是下一份的；ready ＝手上還有，下一份也做到了。n 是 null ＝ 還不知道，或不告訴玩家（閃電車行那頂不寫幾天）；note 是閃電車行那頂等的時候那一句
 //  capCheck(P, ctx)          記下看到的持股，做到的都給。回傳 [{ id, again（不是第一次）, events }]
 // ================================================================
 import { LIMITED_ITEMS, NUM } from "../core/config.js";
@@ -89,7 +89,7 @@ export function capHow(id, again) {
     case "meal": return `再到餐車吃 ${C.meal} 份`;
     case "stock": return `再多買壹點${capStockName(it.stock)}`;
     case "late": return `持有${capStockName(it.stock)}`;
-    case "hold": return `${capStockName(it.stock)}再放過 ${it.days} 個晚上`;
+    case "hold": return `${capStockName(it.stock)}再抱著過 ${it.days} 個晚上`;
     default: return "";
   }
   switch (it.deed) {
@@ -101,7 +101,7 @@ export function capHow(id, again) {
     case "date": return "沒有人知道。";
     case "stock": return `持有${capStockName(it.stock)}（買壹點點就算）。`;
     case "late": return `持有${capStockName(it.stock)}（買壹點點就算）。`;
-    case "hold": return `持有${capStockName(it.stock)}，放過 ${it.days} 個晚上。`;
+    case "hold": return `持有${capStockName(it.stock)}，抱著過 ${it.days} 個晚上。`;
     default: return "";
   }
 }
@@ -142,7 +142,7 @@ export function capProgress(P, id, ctx) {
   if (!it || !P) return null;
   const have = ownsLimited(P, id), left = capLeft(P, id), s = capState(P, it, ctx), idle = have && left > 0;
   const waiting = !idle && it.deed === "late" && !!(P.caps && P.caps.hold && P.caps.hold[it.stock]);
-  return { have, left, n: s.n, need: s.need, ready: idle && s.done, how: capHow(id, have), note: waiting ? "運送中：明天壹定到。" : "" };
+  return { have, left, n: it.deed === "late" ? null : s.n, need: s.need, ready: idle && s.done, how: capHow(id, have), note: waiting ? "運送中：明天壹定到。" : "" };
 }
 
 // 給一份，那件事從頭算
