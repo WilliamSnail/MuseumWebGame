@@ -11,6 +11,7 @@ async function measure(B, name, rows, { out, sizes = Object.keys(R.SIZES), back 
   const set = async (w, h, m) => { await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m }); await B.send("Emulation.setTouchEmulationEnabled", { enabled: !!m, maxTouchPoints: m ? 5 : 0 }); };
   for (const size of sizes) {
     await set(...R.SIZES[size]); await sleep(700);
+    await B.run("for(const e of document.querySelectorAll('body *'))if(e.scrollTop>0&&e.clientHeight>innerHeight*.4&&/auto|scroll/.test(getComputedStyle(e).overflowY))e.scrollTop=0"); // 上一種大小捲過的位置會留著，回到最上面才是「一打開」的樣子（12-24）
     if (ready) { await B.run(ready); await sleep(900); } // 有些頁跨過 900px 會整頁重畫、把開著的小窗收掉，要再開一次
     for (let i = 0; i < 16 && (await B.run("!!document.querySelector('.fx-toast')")); i++) await sleep(500); // 剛好跳出來的提示幾秒就走，等它走了再量。提示會不會擋住操作，ui_states.cjs 有專門量的（12-24）
     if (out && (size === "p360" || size === "d1366")) { fs.mkdirSync(out, { recursive: true }); await B.shot(path.join(out, `看_${name}_${size}.png`.replace(/[\\/:*?"<>|]/g, "-"))); }
