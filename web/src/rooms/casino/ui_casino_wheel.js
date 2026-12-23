@@ -8,7 +8,8 @@ import { casNum } from "../../../../shared/casino/core.js";
 import { WHEEL_COLORS, WHEEL_RARITIES, WHEEL_SLOTS, WHEEL_SPECIAL } from "../../../../shared/casino/wheel.js";
 import { ADDONS } from "../../core/ui_core.js"; import { UI, h, holdFor, snd, wait } from "../../core/ui_dom.js";
 import { casinoAct, casinoGiver, casinoRefresh, casinoState } from "./ui_casino.js";
-import { gameIntro, howTo } from "./ui_casino_felt.js";
+import { gpuOk } from "../../fx/gl_ok.js"; import { HOLD_MS, solid3d } from "../../fx/gl_warm.js";
+import { gameIntro, howTo, onTable } from "./ui_casino_felt.js";
 import { sbAdd, sbBar, sbInfoLoad, sbList, sbNew, sbOpt, sbResult, sbShowResult } from "./ui_casino_sb.js";
 
 const COLOR = { 紅: "#B8322A", 綠: "#2E7D4A", 黃: "#D9B21C", 黑: "#26221F", 虹彩: "#8A5AB8" };
@@ -48,14 +49,26 @@ function wheelEl(st, info) {
   return svg;
 }
 const redraw = () => casinoRefresh();
-let spin3d = null; // 立體的演出（casino_wheel_3d.js，three.js 很大，開了轉盤才載）
+// 立體的盤（casino_wheel_3d.js）：停著也是立體的。平面的盤留著、看不見，點格子靠它。還沒好先放同色的木盤（.gl-wait），等太久才給平面的
+const SLOTS3D = WHEEL_SLOTS.map(s => ({ color: COLOR[s.color], mark: MARK[s.rar] }));
+const solid = solid3d("轉盤", async () => { if (!gpuOk()) return null; const [x, m] = await Promise.all([import("./casino_wheel_3d.js"), import("../../fx/gl_mats.js")]); await m.matsReady(); return x; }, x => x.wheelWarm(SLOTS3D));
+let since = 0, late = 0;
+function drawn() {
+  const x = solid.now(), stage = document.querySelector(".wh-stage"), st = W;
+  if (x) { clearTimeout(late); x.wheelDrawn(stage, stage && st && { svg: st.svg, slots: SLOTS3D, rot: st.rot, slot: st.hitSlot }); return; }
+  if (!stage || !gpuOk()) { since = 0; return; }
+  const left = (since = since || performance.now()) + HOLD_MS - performance.now(), flat = () => document.querySelectorAll(".wh-stage.gl-wait").forEach(s => s.classList.remove("gl", "gl-wait"));
+  if (left > 0) { stage.classList.add("gl", "gl-wait"); clearTimeout(late); late = setTimeout(flat, left); }
+  solid.ready().then(y => { if (!y) flat(); else if (!st.busy) drawn(); }); // 平面的已經在轉了：轉完重畫再換
+}
+onTable(drawn);
 // 盤轉到那壹格：讓那壹格的中心停在最上面（指針的位置），多轉 4 圈
 async function spinTo(st, slot) {
   const from = st.rot;
   st.rot += 360 * 4 + ((360 - ((st.rot % 360) + 360) % 360) % 360) - slot * STEP - STEP / 2;
   const g = st.g, stage = st.svg && st.svg.closest(".wh-stage");
   if (!g) return;
-  const show = spin3d && stage ? spin3d({ stage, svg: st.svg, slots: WHEEL_SLOTS.map(s => ({ color: COLOR[s.color], mark: MARK[s.rar] })), slot, from, to: st.rot, onHop: () => snd("click") }) : null;
+  const x = solid.now(), show = x && stage ? x.wheelSpin({ slot, from, to: st.rot, onHop: () => snd("click") }) : null;
   g.style.transition = show ? "none" : "transform 3.2s cubic-bezier(.12,.6,.18,1)";
   g.style.transformOrigin = "160px 160px";
   g.style.transform = `rotate(${st.rot}deg)`;
@@ -68,7 +81,6 @@ async function spinTo(st, slot) {
 export function wheelPane() {
   const st = state(), S = casinoState(), w = S && S.w;
   gameIntro("wheel");
-  if (!spin3d) import("./casino_wheel_3d.js").then(m => { spin3d = m.wheelSpin; }, () => {});
   const info = sbInfoLoad(S, redraw);
   if (!info) return h("p", { class: "nb-empty" }, "翻開轉盤……");
   const wh = info.failed ? null : info.wheel;
@@ -85,7 +97,7 @@ export function wheelPane() {
     if (st.busy) return;
     const bets = sbList(st);
     st.busy = true; st.result = null;
-    const r = await casinoAct("wheel", { bets }, async r => { st.hitSlot = r.spin.outcome.slot; await spinTo(st, r.spin.outcome.slot); st.result = r.spin; st.bets = {}; snd(r.spin.net > 0 ? "coin" : "error"); st.busy = false; }); // 忙碌要在這裡先放掉：casinoAct 回來前會重畫壹次，還忙著的話押法會整排鎖住（12-23）
+    const r = await casinoAct("wheel", { bets }, async r => { await spinTo(st, r.spin.outcome.slot); st.hitSlot = r.spin.outcome.slot; st.result = r.spin; st.bets = {}; snd(r.spin.net > 0 ? "coin" : "error"); st.busy = false; }); // 忙碌要在這裡先放掉：casinoAct 回來前會重畫壹次，還忙著的話押法會整排鎖住（12-23）
     st.busy = false;
     if (!r || !r.ok) redraw(); else sbShowResult();
   };

@@ -1,12 +1,13 @@
 // 量立體的畫面第壹次出現時，平面的看得到多久、時間花在哪（翊文 12-23：「立體的21點也會先顯示平面一秒，然後才變成立體的，其他介面的骰子也是」）。
 // 從大廳開始：等它畫好（有先準備的話等準備好），再打開 21 點、擲骰，每壹格看現在是平的、同色的底（等）還是立體的。
-// 用法：npm run dev 開著，node tools/dev/perf_gl.cjs 21點|骰子|自動骰 [--port 5173] [--cpu 4] [--size 375x740] [--cold]
+// 用法：npm run dev 開著，node tools/dev/perf_gl.cjs 21點|轉盤|骰子|自動骰 [--port 5173] [--cpu 4] [--size 375x740] [--cold]
 //   --cold：不等先準備（玩家壹進館就打開）；--cpu 4：CPU 放慢 4 倍，比較像手機。數字會隨電腦忙不忙差很多，改前改後要接著量
 const { openBrowser } = require("../check/ui_check.cjs");
 const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, sleep = t => new Promise(r => setTimeout(r, t));
 const ROLL = auto => ({ root: ".fx-tray", solid: "is-3d", wait: "is-wait3d", go: `import("/src/fx/fx_dice.js").then(m => { window.__gl.start = performance.now(); m.rollOverlay({ title: "試擲", spec: "d100", result: 57, auto: ${auto}, hold: 4000 }); return 1; })` });
 const CASES = {
   "21點": { root: ".blackjack", solid: "gl", wait: "gl-wait", go: `import("/src/rooms/casino/ui_casino.js").then(m => { window.__gl.start = performance.now(); m.openCasino(); return 1; })` },
+  "轉盤": { root: ".wh-stage", solid: "gl", wait: "gl-wait", go: `import("/src/rooms/casino/ui_casino.js").then(m => { window.__gl.start = performance.now(); m.openCasino(); const t = setInterval(() => { const b = [...document.querySelectorAll(".bj-g")].find(x => x.textContent.includes("轉盤")); if (b) { b.click(); if (document.querySelector(".wh-stage")) clearInterval(t); } }, 20); return 1; })` },
   "骰子": ROLL(false), "自動骰": ROLL(true),
 };
 const name = a.find(x => CASES[x]), C = CASES[name]; if (!C) { console.error("用法：node tools/dev/perf_gl.cjs " + Object.keys(CASES).join("|") + " [--port 5173] [--cpu 4] [--size 375x740] [--cold]"); process.exit(1); }
@@ -18,7 +19,7 @@ const HOOK = `(() => { const T = window.__gl = { start: 0, ctx: 0, prog: 0, tex:
   for (const k of ["compileShader", "linkProgram", "getProgramParameter", "getProgramInfoLog", "getShaderInfoLog", "getActiveUniform", "getActiveAttrib", "getUniformLocation"]) wrap(P, k, d => { T.prog += d; });
   for (const k of ["texImage2D", "texSubImage2D", "texStorage2D", "generateMipmap"]) wrap(P, k, d => { T.tex += d; });
   new PerformanceObserver(l => l.getEntries().forEach(e => { const k = T.start && e.startTime + e.duration > T.start ? "long" : "warmLong"; if (e.startTime > (T.from || 1e9)) T[k] = Math.max(T[k], e.duration); })).observe({ type: "longtask" });
-  const see = () => { if (T.start) { const e = document.querySelector(${JSON.stringify(C.root)}), s = !e ? "還沒有" : e.classList.contains(${JSON.stringify(C.solid)}) ? "立體" : e.classList.contains(${JSON.stringify(C.wait)}) ? "底" : "平面", l = T.seen[T.seen.length - 1]; if (!l || l[0] !== s) T.seen.push([s, Math.round(now() - T.start)]); } requestAnimationFrame(see); }; requestAnimationFrame(see); })()`;
+  const see = () => { if (T.start) { const e = document.querySelector(${JSON.stringify(C.root)}), s = !e ? "還沒有" : e.classList.contains(${JSON.stringify(C.wait)}) ? "底" : e.classList.contains(${JSON.stringify(C.solid)}) ? "立體" : "平面", l = T.seen[T.seen.length - 1]; if (!l || l[0] !== s) T.seen.push([s, Math.round(now() - T.start)]); } requestAnimationFrame(see); }; requestAnimationFrame(see); })()`;
 (async () => {
   const B = await openBrowser(true), ask = "document.documentElement.dataset.warm3d || ''";
   try {
