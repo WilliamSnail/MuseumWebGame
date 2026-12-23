@@ -89,7 +89,7 @@ export async function openCrateBoard(host, o) {
     const seat = []; // 隊友的名牌疊到別張就往上讓
     for (const e of $.labels.children) {
       const w = e.offsetWidth / 2 + 4, x = Math.max(w, Math.min(r.width - w, +e.dataset.x)), hh = e.offsetHeight; let y = parseFloat(e.style.top); e.style.left = x + "px";
-      if (e.classList.contains("who")) { for (let i = 0, hit; i < 6 && (hit = seat.find(q => Math.abs(q.x - x) < q.w + w - 6 && y > q.y - q.h && y - hh < q.y)); i++) y = hit.y - hit.h - 1; e.style.top = Math.max(26, y) + "px"; }
+      if (e.classList.contains("who")) { y = climb(seat, x, y, w, hh); e.style.top = Math.max(26, y) + "px"; }
       seat.push({ x, y, w, h: hh });
     }
   }
@@ -254,10 +254,15 @@ export async function openCrateBoard(host, o) {
   }
   function speak(i, x, y) { const nonce = Math.random().toString(36).slice(2, 12); said.add(nonce); hear(ME, X.say[i], x, y); net.send("say", { i, x, y, nonce }).catch(e => { lastTip = (e && e.message) || X.ui.slow; draw(); lastTip = ""; }); }
   const said = new Set();
-  // 頭上的話、地上的圈：四秒後不見
+  // 疊到別張就往上讓（名牌、頭上的話都用）：x 是中間、y 是下緣、w 是半寬
+  function climb(seat, x, y, w, hh) { for (let i = 0, hit; i < 6 && (hit = seat.find(q => Math.abs(q.x - x) < q.w + w - 6 && y > q.y - q.h && y - hh < q.y)); i++) y = hit.y - hit.h - 1; return y; }
+  // 頭上的話、地上的圈：四秒後不見。同一個人只留最新的一句；站得近的不會疊在一起，也不會被下面那張話卡蓋住
+  let heardAt = [];
   function hear(who, text, x, y, odd) {
-    const u = bdUs(s).find(v => v.kind === "you" && v.owner === who), r = $.stage.getBoundingClientRect(), color = personOf(who).tint, put = (cx, cy, up, cls, ...kids) => { const [px, py] = view.at(cx, cy, up), e = h("span", { class: "crate-heard " + cls, style: { "--who": color } }, ...kids); e.style.left = Math.max(48, Math.min(r.width - 48, px - r.left)) + "px"; e.style.top = Math.max(34, py - r.top) + "px"; $.pops.append(e); setTimeout(() => e.remove(), 4000); };
-    if (x != null) put(x, y, 0, "ring"); const [bx, by, up] = x != null ? [x, y, 0.55] : u ? [u.x, u.y, 1.25] : [3, 6, 0.5]; put(bx, by, up, odd ? "odd" : "", h("b", null, who === ME ? X.you : personOf(who).name || ""), text);
+    const u = bdUs(s).find(v => v.kind === "you" && v.owner === who), r = $.stage.getBoundingClientRect(), color = personOf(who).tint, put = (cx, cy, up, cls, ...kids) => { const [px, py] = view.at(cx, cy, up), e = h("span", { class: "crate-heard " + cls, style: { "--who": color } }, ...kids); e.style.left = Math.max(48, Math.min(r.width - 48, px - r.left)) + "px"; e.style.top = Math.max(34, py - r.top) + "px"; $.pops.append(e); setTimeout(() => e.remove(), 4000); return e; };
+    if (x != null) put(x, y, 0, "ring"); const [bx, by, up] = x != null ? [x, y, 0.55] : u ? [u.x, u.y, 1.25] : [3, 6, 0.5]; const e = put(bx, by, up, odd ? "odd" : "", h("b", null, who === ME ? X.you : personOf(who).name || ""), text);
+    heardAt = heardAt.filter(q => { if (q.who === who) q.e.remove(); return q.e.isConnected; }); const w = e.offsetWidth / 2 + 4, hh = e.offsetHeight + 3, c = $.say.hidden ? null : $.say.getBoundingClientRect(), left = Math.max(w, Math.min(r.width - w, parseFloat(e.style.left)));
+    const top = Math.max(hh, climb(heardAt.concat(c && c.height ? [{ x: (c.left + c.right) / 2 - r.left, y: c.bottom - r.top, w: c.width / 2, h: c.height }] : []), left, parseFloat(e.style.top), w, hh)); e.style.left = left + "px"; e.style.top = top + "px"; heardAt.push({ who, e, x: left, y: top, w, h: hh });
   }
   function tap(e) {
     if (point) { const p = view.pick(e.clientX, e.clientY); if (!p) return; point = false; drawTalk(); speak(X.say.length - 1, p.cell.x, p.cell.y); return; }
