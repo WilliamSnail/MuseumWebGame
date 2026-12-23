@@ -2,7 +2,7 @@
 //  由上到下：名字和淨值 → 經理人的話 → 淨值線 → 四個數字 → 申購／贖回／做高・放空（同壹個金額框、同壹顆金鈕）→ 排隊中的單 → 持股比例／最近買賣／費用。
 // 吃 bank_fundpage.js 整理好的 item（形狀寫在 fundItems）。動作、小視窗在 bank_copy.js；做高放空的表單在 bank_fund_lv.js。
 import { rerender } from "../../core/ui_core.js"; import { $, UI, btn, h } from "../../core/ui_dom.js";
-import { keepScroll } from "../../core/quiet_render.js";
+import { shell } from "../../core/quiet_patch.js"; import { keepScroll } from "../../core/quiet_render.js";
 import { OUT_STOCKS } from "../../../../shared/stock/text.js";
 import { amountPop, askFund, bars, firstSub, holdList, levList, mdText, minFee, minSub, mixBars, nameOf, navLine, ownFund, pct, send, setLead, stopPop, subForm, switchBtn, toggleLead, moneyTone, tradeList, unitText } from "./bank_copy.js";
 import { yAxis } from "./bank_chart_y.js";
@@ -71,7 +71,7 @@ function amountBox(key, first) {
 }
 // 快填：不夠的那幾顆變灰，不消失（位置不會跳）
 const chips = (box, list, min, max) => h("div", { class: "bank-fg-chips" }, list.map(([t, n]) => h("button", { type: "button", disabled: n < Math.max(1, min) || n > max ? true : null, onClick: () => box.set(n) }, t)));
-const pendRow = (title, sub, cancel) => h("p", { class: "bank-fg-pend" }, h("span", null, h("b", null, title), h("small", null, sub)), cancel ? btn("取消", cancel, "bank-btn") : h("small", null, "自動"));
+const pendRow = (title, sub, cancel, no) => h("p", { class: "bank-fg-pend" }, h("span", null, h("b", null, title), h("small", null, sub)), cancel ? btn("取消", cancel, "bank-btn", { "data-id": "基金取消" + no }) : h("small", null, "自動"));
 const goBtn = on => h("button", { type: "button", class: "bank-fg-go", onClick: on });
 const hintLine = () => h("p", { class: "bank-fg-hint", role: "status" });
 
@@ -116,7 +116,7 @@ function userDesk(c, it) {
     return buyForm(c, amount, { min, why: full ? `館友基金最多同時持有 ${cfg.maxFollow} 檔，全部贖回壹檔才能再申購。` : "", ok: wait,
       buy: n => { if (firstSub(f)) { subForm(kit, v, cfg, one, f, n); return; } askFund(`申購 ${it.name}`, `你手上有 ${fmt(v.cash)} 籌碼。`, [["金額", fmt(n)], ["進出費至少", `${fee}%`], ["成交", "開盤後照淨值"]], "確認申購", () => send({ op: "sub", uid: it.uid, amt: n })); } });
   });
-  const pend = (f ? pendOf(f) : []).map(p => pendRow(p.k === "red" ? `贖回 ${unitText(p.units)} 單位` : `申購 ${fmt(p.amt)}`, p.wait && p.wait.length ? `等${waitText(p.wait)}開盤` : "快成交了", p.auto ? null : () => send({ op: "cancel", uid: it.uid, no: p.no })));
+  const pend = (f ? pendOf(f) : []).map(p => pendRow(p.k === "red" ? `贖回 ${unitText(p.units)} 單位` : `申購 ${fmt(p.amt)}`, p.wait && p.wait.length ? `等${waitText(p.wait)}開盤` : "快成交了", p.auto ? null : () => send({ op: "cancel", uid: it.uid, no: p.no }), p.no));
   const more = tabbed(x ? [["mix", "持股比例"], ["tl", "最近買賣"], ["fee", "費用和說明書"]] : [["fee", "費用和說明書"]], "fundMore", "more", "看什麼", k => (k === "mix" ? mixBars(x) : k === "tl" ? tradeList(x) : [
     f ? stats(cell("申購總額", fmt(f.put)), cell("最高水位", fmt(f.hwm)), cell("付過績效費", fmt(f.paid))) : null,
     h("p", { class: "bank-fg-hint" }, `績效費只抽你賺到創新高的部分（${cfg.feePct}%），虧了不抽。壹次最多贖回基金的 ${(cfg.fund && cfg.fund.gatePct) || 25}%，超過的排到下壹個開盤。`), x ? profileBox(x, cfg) : null, warnBox(cfg)]));
@@ -140,7 +140,7 @@ function houseDesk(c, it) {
   return [head(c, it, `${f.kind}・${f.mkName}・館方管理`), h("p", { class: "bank-fg-desc" }, f.desc, "。"),
     has ? stats(cell("我的市值", fit(it.value)), cell("賺賠", fitSigned(it.gain), moneyTone(it.gain)), cell("單位", unitText(f.hold.units)), cell("投入", fit(f.hold.put)))
       : stats(cell("現在淨值", f.nav.toFixed(2)), cell("昨收", f.prev.toFixed(2)), cell(f.mkName, f.open ? "開盤中" : "沒開盤"), cell("手續費", `${m.cfg.inPct}%`)),
-    op, qs.map(o => pendRow(o.k === "red" ? `贖回 ${unitText(o.u)} 單位` : `申購 ${fmt(o.amt)}`, `等${f.mkName}開盤`, () => send({ op: "mfCancel", no: o.no }))), more];
+    op, qs.map(o => pendRow(o.k === "red" ? `贖回 ${unitText(o.u)} 單位` : `申購 ${fmt(o.amt)}`, `等${f.mkName}開盤`, () => send({ op: "mfCancel", no: o.no }), "m" + o.no)), more];
 }
 
 // ---------- 我自己管的 ----------
@@ -165,5 +165,5 @@ function ownDesk(c, it) {
 
 // c：{ v, kit, R, cfg, m 館方基金, holds 持有幾檔館友基金, back 手機的返回 }
 export function fundDesk(c, it) {
-  return h("section", { class: "bank-fg-card bank-fg-desk" + (it.cat === "me" ? " own" : "") }, it.cat === "me" ? ownDesk(c, it) : it.cat === "mf" ? houseDesk(c, it) : userDesk(c, it));
+  return shell(h("section", { class: "bank-fg-card bank-fg-desk" + (it.cat === "me" ? " own" : "") }, it.cat === "me" ? ownDesk(c, it) : it.cat === "mf" ? houseDesk(c, it) : userDesk(c, it)), "desk:" + it.key);
 }
