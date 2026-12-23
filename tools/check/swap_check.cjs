@@ -23,6 +23,7 @@ window.open1=()=>{const b=document.querySelector('.focus-actions .btn');return !
     };
     const click = async sel => { const p = await E(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}})()`); if (!p) return false; for (const type of ["mousePressed", "mouseReleased"]) await B.send("Input.dispatchMouseEvent", { type, x: p.x, y: p.y, button: "left", clickCount: 1 }); return true; };
     const F = k => `[data-pic="${k}"] .frame`, BACK = ".focus-actions .btn", errs = () => E("__errs.join('｜')");
+    const fit = () => E("(()=>{const l=document.querySelector('.focus-layer'),b=document.querySelector('.focus-actions .btn').getBoundingClientRect(),r=l.getBoundingClientRect(),a=document.querySelector('.focus-art'),q=a.getBoundingClientRect(),v=(a.querySelector('svg')||a).getBoundingClientRect();return '框 '+Math.round(q.width)+'x'+Math.round(q.height)+'，畫 '+Math.round(v.width)+'x'+Math.round(v.height)+'，'+a.className+'，按鈕'+(b.bottom<=r.bottom+1?'第一眼看得到':'要往下捲 '+Math.round(b.bottom-r.bottom)+'px')})()");
     for (const [n, w, h, ph] of [["電腦", 1366, 650, 0], ["手機", 375, 740, 1]]) {
       await size(w, h, ph); await go("main");
       const L = await E("[...document.querySelectorAll('#room [data-pic]:not(.locked)')].filter(e=>!e.querySelector('.ex-san')).map(e=>e.dataset.pic)"); say(L.length > 1, `${n}：牆上不用擲理智的 ${L.length} 件`); const [key, other] = L;
@@ -30,10 +31,16 @@ window.open1=()=>{const b=document.querySelector('.focus-actions .btn');return !
       say(await E("until(()=>vt().some(a=>/vt-art/.test(a.effect.pseudoElement)))"), n + "：打開有飛"); await sleep(400);
       for (const [i, ms] of [[1, 80], [2, 170], [3, 290]]) { await E(`freeze(${ms})`); await sleep(250); await pic(`${n}_${i}放大中${ms}`); }
       await rate(1); await E("thaw()"); say(await E("until(open1)"), n + "：飛到定位、按鈕能按"); await sleep(400); await pic(n + "_4整頁");
+      console.log(`  ${n}：` + await fit());
       say(await E("['.focus-info','.focus-actions','.focus-art'].every(s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return getComputedStyle(e).opacity==='1'&&r.width>20})&&!document.querySelector('[style*=view-transition]')&&!vt().length"), n + "：說明牌、按鈕、畫都看得到，沒有留下東西");
       await rate(0.01); await click(BACK); say(await E("until(()=>vt().some(a=>/vt-art/.test(a.effect.pseudoElement)))"), n + "：關掉有飛回去"); await sleep(400); await E("freeze(110)"); await sleep(250); await pic(n + "_5飛回中");
       const want = await E(`document.querySelector('[data-pic="${other}"]').getAttribute('aria-label')`); await click(F(other)); const got = await E("until(()=>{const l=document.querySelector('.focus-layer');return l&&l.getAttribute('aria-label')},4000)"); say(!!got && want.includes(got), `${n}：還在飛就點別幅「${want}」，開的是「${got}」`);
       await rate(1); await E("thaw()"); await E("until(open1)"); await click(BACK); say(await E("until(shut1)"), n + "：關掉收乾淨"); say(!(await errs()), n + "：沒有出錯 " + await errs());
+    }
+    // 整頁的樣子：今日特展、收藏的畫（框照牆上那款）。要擲理智的會被骰子蓋住，不照
+    for (const [n, w, h, ph] of [["電腦", 1366, 650, 0], ["手機", 375, 740, 1], ["小手機", 360, 640, 1]]) for (const [tab, sel, name] of [["show", "#room [data-pic]:not(:has(.ex-san)) .frame", "特展"], ["collect", ".gw-bar .btn.primary", "收藏"]]) {
+      await size(w, h, ph); await go(tab); if (!(await click(sel))) { console.log(`  ${n}${name}：今天沒有可以照的`); continue; }
+      const ok = await E("until(open1)"); await sleep(500); await pic(`${n}_整頁_${name}`); console.log(`  ${n}${name}：${await fit()}`); say(ok && !(await errs()), `${n}${name}：開得起來 ${await errs()}`);
     }
     const plain = async t => { const key = await E("[...document.querySelectorAll('#room [data-pic]:not(.locked)')].find(e=>!e.querySelector('.ex-san')).dataset.pic"); await E("window.__n=0;(function k(){if(document.documentElement.dataset.vt)__n++;requestAnimationFrame(k)})()"); await click(F(key)); const a = await E("until(open1)"); await click(BACK); const b = await E("until(shut1)"); say(a && b && !(await E("__n")) && !(await errs()), `${t}：直接換，開得起來、關得掉 ${await errs()}`); };
     await go("main"); await E("document.startViewTransition=undefined"); await plain("不支援的瀏覽器"); await motion("reduce"); await go("main"); await plain("減少動態");

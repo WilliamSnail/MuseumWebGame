@@ -116,7 +116,7 @@ SW = 220  # 兩頭各留多寬（軸＋捲起來的紙＋壹點平的紙）
 Lw = L.crop((0, 0, SW, L.size[1])); Rw = R.crop((R.size[0] - SW, 0, R.size[0], R.size[1]))
 at = Image.new("RGBA", (SW * 2 + mid.size[0], L.size[1]))
 at.alpha_composite(Lw, (0, 0)); at.alpha_composite(mid, (SW, 0)); at.alpha_composite(Rw, (SW + mid.size[0], 0))
-save(at, "scroll9.webp")
+at.save(K + "scroll9.webp", quality=88, method=6)  # 橫的沒有畫面在用，留在 assets/，不放 web/public（12-24）；要用再改回 save()
 print("  scroll9：border-image-slice 上 130 左右", SW, "下 110 fill；repeat 寫 round stretch（直的方向拉長軸）")
 # 上下拉的捲軸（翊文 11-12：「隊伍規則的卷軸改成上下拉如何」）：同壹張轉 90 度，軸在上下兩頭。
 # 內容變長時是紙變長（直的 round），軸只往橫的方向拉（stretch）；手機很窄、內容很長也不會把軸拉得很長。
