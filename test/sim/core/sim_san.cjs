@@ -1,6 +1,7 @@
 // 模擬「好奇的玩家」：會一直回去看嚇人的展品、會讀禁書、偶爾孤注一擲。看理智多常歸零。
 // node test/sim/core/sim_san.cjs [次數]
 // 第 4 版：規則改讀 shared/ 的模組（load_shared.cjs）
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_san"); // 低優先、跟別的大量計算排隊
 const { load } = require("../../load_shared.cjs");
 const G = load();
 const RUNS = +process.argv[2] || 500;

@@ -1,5 +1,6 @@
 // 用程式模擬玩 1,000 次，看解鎖速度和傳說級出現率：node test/sim/core/sim.cjs [次數]
 // 第 4 版：規則改讀 shared/ 的模組（load_shared.cjs）
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim"); // 低優先、跟別的大量計算排隊
 const { load } = require("../../load_shared.cjs");
 const G = load();
 const RUNS = +process.argv[2] || 1000;

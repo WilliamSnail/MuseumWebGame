@@ -1,6 +1,7 @@
 // 找 NPC 下地下：帶很多位 NPC、多位玩家各帶 NPC、隊伍超過 4 人（翊文 11-21 補充）。node test/sim/coop/sim_coop_npc_many.cjs [趟數 80] [層 2,4,5]
 // 翊文 11-21：真人加 NPC 合計最多 4 位，每個人（真人或 NPC）帶 1～2 隻。NPC 照決定 0149 當真人隊員（理智 70、早期收藏 1 隻、會投票）。
 // 看：「我」每趟的靈感和扣理智；整隊每趟的靈感總和（NPC 的不算）；全帶 NPC 對比全真人。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_coop_npc_many"); // 低優先、跟別的大量計算排隊
 const { G } = require("../cellar/sim_cellar.cjs");
 process.env.SIM_FUN = "1"; process.env.SIM_TALK = "1";
 const S = require("./sim_coop.cjs");

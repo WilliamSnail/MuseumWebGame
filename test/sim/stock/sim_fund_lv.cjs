@@ -1,6 +1,7 @@
 // 基金做高和放空基金的亂打模擬（決定 0197）：隨機漲跌、隨機申贖、開平倉、經理人進出，每一步都對帳。
 //  node test/sim/stock/sim_fund_lv.cjs [場數] [每場步數]
 //  另外算兩個漏洞：①靠一直申贖抬淨值幫做高的人賺；②經理人把基金交易掉、同夥放空（兩個人合起來不能賺）。
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_fund_lv"); // 低優先、跟別的大量計算排隊
 const path = require("path");
 const { load } = require(path.join(__dirname, "../../load_shared.cjs"));
 const N = +process.argv[2] || 10, STEPS = +process.argv[3] || 120;
