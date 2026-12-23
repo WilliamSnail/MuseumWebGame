@@ -213,7 +213,8 @@ body.reduce-motion .altar.fusing .altar-frog { animation: fadeout .3s forwards; 
 
 /* ----- 要花靈感的按鈕旁邊：現在有多少靈感（翊文 11-08） ----- */
 .insp-have { margin: 4px 0 0; font-size: .9375rem; color: var(--sub); }
-.insp-have b { color: var(--ink); font-family: Georgia, var(--serif); font-size: 1.15rem; margin: 0 3px; }
+/* 跟旁邊的字同色：這行有時在紙上、有時在深色牆上，寫死 --ink 會在牆上看不見（12-23） */
+.insp-have b { color: inherit; font-family: Georgia, var(--serif); font-size: 1.15rem; margin: 0 3px; }
 .insp-have.short, .insp-have.short b { color: #F3B3AA; }
 .placard .insp-have.short, .placard .insp-have.short b { color: var(--bad); }
 .rv-btns .insp-have { flex-basis: 100%; }
@@ -487,6 +488,7 @@ body.reduce-motion .btn.odd-talking { animation: none; }
 /* 標題畫面：開啟音樂（翊文 11-08：標題音樂聽不太到） */
 .t-music { position: fixed; right: 18px; bottom: 18px; z-index: 40; font: 600 .9375rem var(--serif); letter-spacing: .12em; color: var(--gold-hi); background: rgba(20,8,10,.55); border: 1px solid var(--gold-lo); border-radius: 999px; padding: 8px 16px; cursor: pointer; animation: tMusic 2.4s ease-in-out 3; }
 .t-music.on { animation: none; opacity: .7; }
+@media (max-width: 760px) { .t-music { position: absolute; top: 10px; bottom: auto; right: 12px; font-size: .8125rem; padding: 6px 14px; min-height: 40px; } .t-wrap { padding-top: 66px; } } /* 手機放最上面、留壹條位子給它：浮在右下會蓋住「新參觀者」（12-23，字級略過） */
 @keyframes tMusic { 50% { box-shadow: 0 0 0 4px rgba(238,215,156,.15), 0 0 18px rgba(238,215,156,.4); } }
 
 /* ----- 設定頁：左邊設定、右邊怎麼玩（翊文 11-08） ----- */
