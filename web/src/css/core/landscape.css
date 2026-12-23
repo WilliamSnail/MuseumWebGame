@@ -326,13 +326,11 @@
   .cas-card { width: 40px; height: 58px; }
   .cas-card b, .cas-card i { font-size: 1.0625rem; }
   .cas-hand { min-height: 60px; gap: 6px; }
-  .cas-betbox, .cas-sec { padding: 8px 10px; gap: 6px; }
+  .cas-sec { padding: 8px 10px; gap: 6px; }
   .cas-bet { flex: 1 1 100px; min-height: 40px; }
-  .cas-acts .btn, .cas-betrow .btn, .cas-quick .btn { min-height: 40px; }
+  .cas-acts .btn, .cas-quick .btn { min-height: 40px; }
   .cas-menu li, .cas-list li, .cas-packs li { flex-wrap: nowrap; }
   .cas-menu, .cas-list, .cas-packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cas-tb-seats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
-  .nb-frame.nb-table { width: 100%; }
   .sl-machine { --sl-h: 38px; padding: 8px 8px 8px; margin: 4px auto 8px; }
   .sl-payline { top: calc(6px + var(--sl-h)); }
 }
@@ -425,6 +423,4 @@
   .focus-art { height: min(220px, 56vh); flex: 0 0 auto; }
   .focus-info { min-width: 0; flex: 1 1 260px; max-width: 420px; gap: 6px; }
   .focus-info .btn { min-height: 40px; }
-}
-@media (max-height: 500px) and (orientation: landscape) {
 }

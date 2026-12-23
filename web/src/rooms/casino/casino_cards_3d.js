@@ -29,9 +29,11 @@ function paint(w, h, look) {
 const lookOf = el => el.classList.contains("back") ? null : { red: el.classList.contains("red"), texts: [...el.querySelectorAll("b, i")].map(x => { const c = getComputedStyle(x); return { text: x.textContent, px: parseFloat(c.fontSize) || 20, bold: c.fontWeight, font: c.fontFamily, x: el.clientLeft + x.offsetLeft + x.offsetWidth / 2, y: el.clientTop + x.offsetTop + x.offsetHeight / 2 }; }) };
 
 // ---------- 桌上現在有哪些牌：每個位子壹排，從左到右（蓋著的是空字串） ----------
+// 位子的名字：有 data-uid 就照人（有人進來、離開，別人的牌才不會認錯）
+const zoneName = (zone, i) => zone.classList.contains("dealer") ? "dealer" : zone.classList.contains("me") ? "me" : zone.classList.contains("hd-board") ? "board" : zone.dataset.uid ? "u-" + zone.dataset.uid : "s" + i;
 export function readTable(root) {
   const out = new Map(), seats = [...root.querySelectorAll(".hd-board, .hd-seat, .cas-seat, .blackjack-seat")];
-  seats.forEach((zone, i) => out.set(zone.classList.contains("dealer") ? "dealer" : zone.classList.contains("me") ? "me" : zone.classList.contains("hd-board") ? "board" : "s" + i, [...zone.querySelectorAll(".cas-card")].map(el => ({ el, name: el.classList.contains("back") ? "" : el.getAttribute("aria-label") || el.textContent }))));
+  seats.forEach((zone, i) => { const list = [...zone.querySelectorAll(".cas-card")].map(el => ({ el, name: el.classList.contains("back") ? "" : el.getAttribute("aria-label") || el.textContent })); list.hand = zone.querySelector(".cas-hand"); out.set(zoneName(zone, i), list); });
   return out;
 }
 // 跟上壹次比：每張新的牌對到舊的第幾張（kind：same 沒變、turn 掀開、deal 新來的）。莊家的暗牌是插在明牌前面，所以不能只看第幾張
