@@ -400,4 +400,13 @@ body.reduce-motion .hl-track { animation: none; }
 .ly-tap-list li.now { opacity: 1; color: #FFE08A; font-weight: 700; }
 .ly-tap-t { display: inline-block; min-width: 46px; margin-right: 8px; color: #9fb6a8; font-variant-numeric: tabular-nums; }
 .ly-tap-out { width: 100%; box-sizing: border-box; font: 12px/1.3 monospace; }
-
+/* 又矮又寬的視窗（筆電 1366×650、1536×730）：右欄比畫面高 200px 要捲，導覽圖兩邊卻空著（12-24）。右欄改兩排放在空的地方，整個大廳壹屏看完。
+   四組寬高＝導覽圖（照高度縮）放完以後，右邊還剩 500px 以上 */
+@media (min-width: 1240px) and (min-height: 600px) and (max-height: 620px), (min-width: 1330px) and (min-height: 600px) and (max-height: 665px), (min-width: 1430px) and (min-height: 600px) and (max-height: 720px), (min-width: 1530px) and (min-height: 600px) and (max-height: 770px) {
+  .l2 { --mapw: calc((100vh - var(--nav-h) - var(--status-real, var(--status-h)) - 130px) * 1024 / 572); grid-template-columns: var(--mapw) minmax(0, 1fr); align-items: stretch; }
+  .l2-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto; align-content: center; gap: 10px 34px; padding: 34px 14px 30px;
+    background: url(/ui_skin/ui2-lobby-column.webp) 14% top / auto 100% no-repeat, url(/ui_skin/ui2-lobby-column.webp) 86% top / auto 100% no-repeat; background-origin: border-box; }
+  .l2-side > .l2-pass { grid-column: 1; grid-row: 1; } .l2-side > .l2-todobox { grid-column: 1; grid-row: 2 / span 2; }
+  .l2 .hn-lobby .hn-h .hn-sub { white-space: normal; overflow: visible; } /* 欄窄了：館友、旅客、散客、展廳那行放不下就換行 */
+  .l2-side > .l2-matesbox { grid-column: 2; grid-row: 1; } .l2-side > .l2-hnbox { grid-column: 2; grid-row: 2; } .l2-side > .l2-box:last-child:not(.l2-todobox, .l2-hnbox) { grid-column: 2; grid-row: 3; }
+}
