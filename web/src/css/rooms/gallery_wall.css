@@ -84,17 +84,11 @@
 @media (max-width: 899px) { .gw-bar { margin: 0 8px 14px; flex-wrap: wrap; padding: 8px 10px; } .gw-bar-t { flex: 1 1 100%; } .gw-bar-b { flex: 1 1 100%; } .gal .gw-bar-b .btn { flex: 1; padding: 0 6px; } .gw-collect { --cap: 61px; --low: 118px; } .gw > .gw-auc { flex: none; overflow: visible; padding: 4px 10px 14px; } .gw-auc .gal-auction { grid-template-columns: minmax(0, 1fr); } .gw-auc .gal-lots { grid-template-columns: minmax(0, 1fr); gap: 10px; } .gw-auc .gal-lot { grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: auto; align-items: stretch; } .gw-auc .gal-easel { width: 104px; height: 128px; align-self: center; z-index: 1; margin-right: -8px; } .gw-auc .gal-easel-art { border-width: 13px; } .gw-auc .gal-lot-info { margin: 0; padding: 8px 10px 9px 16px; } }
 .gw-auc .gal-hold, .gw-auc .gal-range, .gw-auc .gal-flow { color: var(--ink-soft); font-size: var(--type-small); } .gw-auc .gal-npc { color: #6b3a1c; border-color: #a5803f; } .gw-auc .gal-btn:disabled { opacity: 1; background: #d8c8a4; color: #6d5a40; border-color: #b39a68; box-shadow: none; }
 .gw-p { grid-template-columns: minmax(0, 1fr); } .gw-p > .gw-price { justify-self: center; } .gal .exhibit { min-width: 0; }
-@media (min-width: 900px) and (max-height: 880px) { } /* 字級略過：招牌和大標題 */
 @media (min-width: 900px) and (max-height: 720px) { .gw { --edge: 18px; } .gw-show { --cap: 132px; } .gw-h { padding: 9px 20px 0; } .gw-t { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 12px; } .gw-t h2 { margin: 0; font-size: 27px; } .gw-t p { grid-column: 1 / -1; margin: 1px 0 0; } .gw-hang { padding-top: 8px; } .gal .ex-cap { margin-top: 10px; } .gw-s { gap: 2px; } } /* 字級略過：招牌和大標題 */
 @media (min-width: 900px) and (max-height: 599px) { .gal-body { height: 520px; } }
-@media (max-width: 899px) {
-  .gw-auc .gal-lots { order: -1; }
-  
-  
-}
+@media (max-width: 899px) { .gw-auc .gal-lots { order: -1; } }
 @media (min-width: 600px) and (max-width: 899px) { .gw { --edge: 20px; --gap: 22px; } }
 
-@media (min-width: 900px) and (max-height: 720px) { } /* 字級略過：招牌和大標題 */
 @media (max-width: 599px) { .gal .ex-cap .ex-insp { letter-spacing: -.03em; } }
 .gal .ex-insp u { text-decoration: none; }
 @media (max-width: 899px) { .gw-auc .gal-sell, .gw-auc .gal-last { order: 2; } }
@@ -134,3 +128,12 @@
 body[data-screen="gallery"] { background: radial-gradient(ellipse 26% 40% at 18% 8%, #ffd99a5c, #0000 72%), radial-gradient(ellipse 30% 44% at 50% 6%, #ffd99a66, #0000 72%), radial-gradient(ellipse 26% 40% at 82% 8%, #ffd99a5c, #0000 72%), linear-gradient(#0000 55%, #0a0504a6), url(/kit/wine.webp) 0 0 / 260px, #33241b; background-blend-mode: normal, normal, normal, normal, luminosity, normal; background-attachment: fixed; }
 .gw-hol { --wall: #4a2a1c; }
 .gb:has(.gb-hol) :is(.gb-min, .gb-week > small) { display: none; } /* 節日多壹張卡，海報就不放縮圖，看板才不用捲 */
+.gw-auc .gal-sum span { color: #7a2230; }
+/* 收藏還沒有畫：牆上掛壹個空的框，旁邊兩條路 */
+.gw-none { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 12px; padding: 12px 20px calc(var(--floor) + 60px); }
+.gw-none-f { flex: 0 0 100%; height: min(46vh, 320px); background: url(/gallery/frame-wood.webp) center / contain no-repeat; opacity: .8; }
+.gw-auc .gal-btn:not(.primary) { background: #3a2414; color: var(--paper); }
+.gw-auc .gal-msg { order: -5; margin: 0; background: #140b07eb; font-size: var(--type-body); }
+@media (min-width: 900px) { .gw-auc .gal-auction { grid-template-rows: auto auto 1fr; } .gw-auc .gal-msg { grid-row: 1; } .gw-auc .gal-lots { grid-area: 2 / 1 / span 2; } .gw-auc .gal-sell { grid-area: 2 / 2; } .gw-auc .gal-last { grid-area: 3 / 2; align-self: start; } }
+@media (max-width: 899px) { .gw-auc details:not([open]) > .gal-sum .gal-open, .gw-auc details[open] > .gal-sum .gal-close { display: inline; } }
+@media (max-width: 899px) { .gw-none-f { height: min(30vh, 230px); } }
