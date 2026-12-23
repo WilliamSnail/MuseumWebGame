@@ -3,10 +3,10 @@
 //   gh()                         gh 的路徑（環境變數 GH_BIN 優先，Windows 找 Program Files）
 //   ghRun(args, { ok })          跑 gh；ok 為 true 時失敗不丟錯。回傳 spawnSync 的結果加 out（去頭尾空白的 stdout）
 //   sleep(ms)                    同步等
-//   latestRunId(workflow)        這個流程最新壹次的 id（沒有回 ""）
-//   newRunId(ids, oldId)         清單裡第壹個不是舊那次的（純函式，測試用）
-//   dispatch(workflow, inputs, { ref, waitMin, onId })
-//                                觸發、認出新的那壹次、等它跑完。回傳 { id, url, ok }；認不出新的就丟錯
+//   pressed(回應)                按下去以後 GitHub 直接回的那壹次的編號（純函式，測試用）。沒有就丟錯，不去猜「最新壹次」：
+//                                12-23 兩個 session 同時按，壹個拿到另壹個的報告，還印「都過了」
+//   dispatch(workflow, inputs, { ref, onId })
+//                                觸發、照 GitHub 回的編號等它跑完。回傳 { id, url, ok }
 //   runState(id)                 這壹次現在的 { status, conclusion }（REST：gh api repos/…/actions/runs/ID）；網路錯誤丟錯
 //   runVerdict(st)               { status, conclusion } → "wait" | "ok" | "fail"（純函式，測試用）
 //   waitRun(id, opts)            輪詢到跑完：回傳 { ok, status, conclusion, url, timedOut }。
@@ -26,8 +26,7 @@ function ghRun(args, opts = {}) {
   return Object.assign(r, { out: (r.stdout || "").trim() });
 }
 const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-const latestRunId = wf => ghRun(["run", "list", "--repo", REPO, "--workflow", wf, "--limit", "1", "--json", "databaseId", "--jq", ".[].databaseId"], { ok: true }).out;
-const newRunId = (ids, oldId) => { const id = ids.find(Boolean); return id && String(id) !== String(oldId) ? String(id) : null; };
+const pressed = text => { let id = null; try { id = JSON.parse(text).workflow_run_id; } catch (err) { /* 不是 JSON */ } if (!Number.isInteger(id)) throw new Error("按下去了，可是 GitHub 沒有回這壹次的編號（先去 Actions 頁看有沒有在跑，不要直接重按）：" + String(text).slice(0, 200)); return String(id); };
 
 // ---------- 等壹次 run 跑完（REST 輪詢） ----------
 const runState = id => {
@@ -65,13 +64,8 @@ function dispatch(wf, inputs = {}, opts = {}) {
   return dispatchOnce(wf, inputs, Object.assign({}, opts, { queueMin: 0 }));
 }
 function dispatchOnce(wf, inputs = {}, opts = {}) {
-  const old = latestRunId(wf), ref = opts.ref || "main";
-  const fields = Object.entries(inputs).flatMap(([k, v]) => ["-f", `${k}=${v}`]);
-  ghRun(["workflow", "run", wf, "--repo", REPO, "--ref", ref, ...fields]); // 參數錯（例如輸入名字不對）在這裡就停
-  let id = null;
-  const tries = Math.ceil((opts.waitMin || 3) * 60 / 5);
-  for (let i = 0; i < tries && !id; i++) { id = newRunId([latestRunId(wf)], old); if (!id) sleep(5000); }
-  if (!id) throw new Error(`等了 ${opts.waitMin || 3} 分鐘，還是沒有新的壹次（GitHub Actions 可能在塞車）`);
+  const body = { ref: opts.ref || "main", inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, String(v)])), return_run_details: true };
+  const id = pressed((opts.post || (b => ghRun(["api", "-X", "POST", `repos/${REPO}/actions/workflows/${wf}/dispatches`, "--input", "-"], { input: JSON.stringify(b) }).out))(body)); // 參數錯（例如輸入名字不對）在這裡就停
   const url = `https://github.com/${REPO}/actions/runs/${id}`;
   if (opts.onId) opts.onId(id, url);
   const q = opts.queueMin === 0 ? 0 : (opts.queueMin || 10) * 60 * 1000;
@@ -80,4 +74,4 @@ function dispatchOnce(wf, inputs = {}, opts = {}) {
 }
 const runLog = id => ghRun(["run", "view", String(id), "--repo", REPO, "--log"], { ok: true }).stdout || "";
 
-module.exports = { REPO, gh, ghRun, sleep, latestRunId, newRunId, runState, runVerdict, waitRun, dispatch, runLog };
+module.exports = { REPO, gh, ghRun, sleep, pressed, runState, runVerdict, waitRun, dispatch, runLog };

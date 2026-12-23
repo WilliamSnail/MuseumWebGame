@@ -11,7 +11,7 @@
 //
 // 會對外發東西或碰正式資料的流程（公告、Firebase 固定動作、註冊指令），照 AGENTS.md：翊文要求了才能按。
 const fs = require("fs");
-const { REPO, newRunId, dispatch, runLog } = require("./gh_lib.cjs"); // 11-15 合併成共用的
+const { REPO, dispatch, runLog } = require("./gh_lib.cjs"); // 11-15 合併成共用的
 
 // 拆參數。錯了就丟錯，不要默默照做
 function parseArgs(argv, read = f => fs.readFileSync(f, "utf8")) {
@@ -45,4 +45,4 @@ function main() {
 }
 
 if (require.main === module) { try { main(); } catch (e) { console.error(`✗ ${e.message}`); process.exit(1); } }
-module.exports = { parseArgs, newRunId, logBody };
+module.exports = { parseArgs, logBody };
