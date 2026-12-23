@@ -49,7 +49,7 @@ const SCREENS = [
   { id: "casino:德州", q: "mock&holdem=full", name: "賭場：德州坐滿、輪到自己（假伺服器）" }, // ui:reach 量的在 ui_states.cjs（每個樣子都有）
   { id: "casino:餐車", name: "賭場：餐車（假伺服器）" },
   { id: "casino:大禮包", name: "賭場：大禮包（假伺服器）" },
-  { id: "casino:econ", name: "賭場：拚經濟小遊戲（假伺服器，12-18）" },
+  { id: "casino:拚經濟", name: "賭場：拚經濟（假伺服器）" },
   { id: "casino:我的", name: "賭場：我的（假伺服器）" },
   { id: "bank:首頁", name: "銀行：投資首頁（假資料）" }, { id: "bank:財報", name: "銀行：財報（假伺服器）" },
   { id: "bank:金流", name: "銀行：金流帳本（假伺服器）" },
