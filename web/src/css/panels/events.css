@@ -24,10 +24,7 @@
   .ev-line { gap: 2px 8px; }
 }
 /* 試煉房間那一列：兩顆按鈕並排（單人進去、邀館友壹起） */
-.sc-btns { display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+
 /* 合作試煉：準備區的說明、走的時候每個人拿不拿成長 */
-.cx-trial-note { margin: 4px 0; }
-.cx-tw { display: inline-block; margin-right: 6px; }
-@media (max-width: 760px) { .sc-btns { width: 100%; justify-content: flex-start; } }
+
 /* 手機上樓層按鈕只留 B1、B2；試煉房間同一層有好幾間，一定要看得到名字 */
-@media (max-width: 760px) { .cx-floors .cx-trial span { display: block; max-width: 7.5em; font-size: .75rem; text-align: left; } }

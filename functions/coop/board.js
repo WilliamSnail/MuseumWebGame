@@ -12,7 +12,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { bpBack, bpOpen, bpStep } from "../shared/cellar/board_party.js";
 import { crewBoost, crewUnit } from "../shared/cellar/crew.js";
 import { traitSum } from "../shared/core/logic_base.js";
-import { CELLAR_ITEMS, cellarOpen, pocketAll } from "../shared/cellar/items.js";
+import { CELLAR_ITEMS, pocketAll } from "../shared/cellar/items.js";
 import { SCENE_TRY } from "../shared/cellar/scene_try.js";
 import { casHouseFix } from "../shared/casino/wallet.js";
 import { coopNpcKey, coopNpcP } from "../shared/coop/npc.js";
@@ -48,7 +48,7 @@ async function step(pid, uid, act, data) {
 // 結束：隊伍回到「走完了」，旅客回館裡；壹起走完的加好感度
 async function ended(pid, run) {
   await rtdb().ref(`parties/${pid}`).update({ phase: "done", npcs: null }).catch(() => {});
-  if (!run.s.players.some(p => p.npc)) return; const back = bpBack(run, cellarOpen());
+  if (!run.s.players.some(p => p.npc)) return; const back = bpBack(run, true);
   await coopNpcEnd(back).catch(() => coopNpcEnd(back)).catch(e => console.error("壹起下地下：旅客收尾寫不進去", run.id, e));
 }
 
@@ -67,7 +67,7 @@ async function start(me, pid) {
       const P = snaps[i].exists ? (JSON.parse(snaps[i].data().data).profiles || {}).challenge : null; if (!P) throw bad(`${m.nick} 要先用挑戰模式的參觀者進館`);
       ensureDay(P, today); // 只在這裡算（過期的傷清掉），不寫回去
       const crew = m.pick.filter(k => P.pepes && P.pepes[k] && !(P.injured || {})[k]).map(k => Object.assign(crewUnit({ key: k, pick: fromKey(k), perfect: !!P.pepes[k].perfect }), { nm: P.pepes[k].nm || "" })); if (!crew.length) throw bad(`${m.nick} 帶的佩佩不能下去，要換壹隻`); crewBoost(crew, traitSum(P, "power"));
-      const have = cellarOpen() ? new Set(pocketAll(P, today).filter(x => x.ready).map(x => x.id)) : null, bag = m.bag.filter(id => CELLAR_ITEMS[id] && (!have || have.has(id))).slice(0, NUM.cellarBoard.item.carry);
+      const have = new Set(pocketAll(P, today).filter(x => x.ready).map(x => x.id)), bag = m.bag.filter(id => CELLAR_ITEMS[id] && (have.has(id))).slice(0, NUM.cellarBoard.item.carry);
       return { id: m.id, name: m.nick, san: Math.max(10, P.sanity || 50), skills: skillsOf(P), bag, crew };
     });
     const npcs = npcIds.length ? await holdNpcs(me, pid, npcIds, today, t) : [];

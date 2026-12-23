@@ -44,15 +44,7 @@
 
 /* ---------- 看板 ---------- */
 
-
-
-
 /* 字級略過：招牌和大標題 */
-
-
-
-
-
 
 @media (min-width: 900px) and (min-height: 600px) { .gal { height: calc(var(--room-h, 100svh) - var(--nav-h) - var(--status-real, var(--status-h)) - 20px); } #room:has(> .screen.gal) { padding-top: 10px; padding-bottom: calc(var(--status-real, var(--status-h)) + 10px); } }
 @media (max-width: 899px) {
