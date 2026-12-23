@@ -2,12 +2,13 @@
 // ui:check 看兩個基準尺寸的版面；這支用很多種尺寸，每個能按的東西都真的「點」五個點（中間＋四邊往內 20%），看碰到的是不是它自己。
 // 瀏覽器縮放＝換 CSS 尺寸（1440 寬放大到 125% 就是 1152），所以量不同尺寸就等於量縮放。
 //   點不到：正中間點下去碰到別的東西（報是誰擋住）。點不全：中間點得到，但五個點有兩個以上碰到別的東西。
+//   突出去：捲到中間了還是有一截在外面（被框或視窗切掉）。字被蓋住、字太淡：看 ui_ink.cjs。
 //   捲不到：在視窗外、外面又沒有能捲的框，怎樣都看不到。太小：短邊不到 24px（WCAG 2.5.8 的下限；我們自己的下限 40px 由 ui:check 看）。
 //   兩層捲：能上下捲的框裡面還有能上下捲的框（整頁也算壹層）。橫向跑掉：整頁可以左右捲。
 // 邊改邊量用 --fast：壹個畫面只開手機、電腦各壹次網頁，其他大小直接換；換大小量到有問題的，重開網頁再量壹次才算（翊文 12-23：「有沒有公用工具能加速量大小的」）
-// 用法：npm run ui:reach [-- --fast --screens bank:股票,lobby --sizes p360,d1366 --jobs 3 --json 檔案 --url http://localhost:5173]。不在 npm test（要瀏覽器、太慢）。
-const fs = require("fs");
-const U = require("./ui_check.cjs");
+// 用法：npm run ui:reach [-- --fast --screens bank:股票,lobby --sizes p360,d1366 --jobs 3 --json 檔案 --shots 資料夾（有問題的一件照一張） --url http://localhost:5173]。不在 npm test（要瀏覽器、太慢）。
+const fs = require("fs"), path = require("path");
+const U = require("./ui_check.cjs"), { ink } = require("./ui_ink.cjs");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // 名字：p＝手機、t＝平板、d＝電腦（數字是寬）。電腦的高是扣掉瀏覽器上面那排以後的
@@ -25,12 +26,14 @@ const EXTRA = [
   { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
   { id: "crate:board", as: "crate:board+換壹隻", js: "(b => b && b.click())([...document.querySelectorAll('.crate-team button, .crate-hand button, .crate-unit')][1])" },
 ];
-const SCREENS = U.SCREENS.filter(s => !s.needLogin && !/^(vote:|pass:vote|today:vote|lobby:vote)/.test(s.id)).concat(EXTRA);
+const SCREENS = U.SCREENS.filter(s => !s.needLogin && !/^(vote:|pass:vote|today:vote|lobby:vote)/.test(s.id)).concat(EXTRA, require("./ui_states.cjs").STATES); // 玩到一半的畫面在 ui_states.cjs
 const keyOf = s => s.as || s.id + (s.q ? "?" + s.q : "");
 
 // 在頁面裡跑：回 { hit, part, lost, tiny, nest, hscroll, n }
 const PROBE = `(() => {
-  const vw = innerWidth, vh = innerHeight, cs = e => getComputedStyle(e), out = { hit: [], part: [], lost: [], tiny: [], nest: [], hscroll: 0, n: 0, w: vw };
+  const vw = innerWidth, vh = innerHeight, cs = e => getComputedStyle(e), out = { hit: [], float: [], cut: [], part: [], lost: [], tiny: [], nest: [], hscroll: 0, n: 0, w: vw };
+  window.__bad = {}; // 有問題的那一句 → 是哪個元素（照圖用）
+  const note = (k, e, s) => { out[k].push(s); window.__bad[s] = e; };
   const name = e => { if (!e) return "視窗外"; const c = typeof e.className === "string" ? e.className.trim().split(/\\s+/).slice(0, 2).join(".") : ""; const t = (e.innerText || e.getAttribute("aria-label") || e.title || "").replace(/\\s+/g, " ").trim().slice(0, 10); return e.tagName.toLowerCase() + (c ? "." + c : "") + (t ? "「" + t + "」" : ""); };
   const shown = e => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; if (e.checkVisibility && !e.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })) return false; /* 收起來的 details 裡面也有大小，但看不到 */ for (let x = e; x && x !== document.documentElement; x = x.parentElement) { const s = cs(x); if (s.display === "none" || s.visibility === "hidden" || +s.opacity < 0.05) return false; } return true; };
   const canY = e => { const s = cs(e); return (s.overflowY === "auto" || s.overflowY === "scroll") && e.scrollHeight > e.clientHeight + 4 && e.clientHeight > 40; };
@@ -40,9 +43,14 @@ const PROBE = `(() => {
   const pageY = page.scrollHeight > page.clientHeight + 4 && cs(document.body).overflowY !== "hidden" && cs(document.documentElement).overflowY !== "hidden";
   const boxes = [...document.body.querySelectorAll("*")].filter(e => canY(e) && shown(e));
   for (const b of boxes) { const up = []; let fixed = false; for (let p = b; p && p !== document.body; p = p.parentElement) { if (p !== b && canY(p)) up.push(p); if (cs(p).position === "fixed") fixed = true; } if (up.length) out.nest.push(name(up[0]).split("「")[0] + " › " + name(b).split("「")[0]); else if (pageY && !fixed) out.nest.push("整頁（多 " + (page.scrollHeight - vh) + "px） › " + name(b).split("「")[0]); }
-  const top = [...document.querySelectorAll("[aria-modal=true], dialog[open], .nb-layer, .mini-layer, .crate-veil, .crate-asks, .crate-rl")].filter(e => cs(e).display !== "none" && cs(e).visibility !== "hidden" && e.getBoundingClientRect().width > vw * .5).pop(); /* 有跳出的框：只看最上面那張裡的 */
+  const top = [...document.querySelectorAll("[aria-modal=true], dialog[open], .nb-layer, .mini-layer, .crate-veil, .crate-asks, .crate-rl, [data-only]")].filter(e => cs(e).display !== "none" && cs(e).visibility !== "hidden" && (e.dataset.only || e.getBoundingClientRect().width > vw * .5)).pop(); /* 有跳出的框：只看最上面那張裡的 */
   const els = [...document.querySelectorAll("button, [role=button], [role=tab], a[href], input:not([type=hidden]), select, summary, .btn")].filter(e => !e.disabled && e.getAttribute("aria-disabled") !== "true" && !e.closest("[inert], [aria-hidden=true], .l2-hl, [class*=marquee]") /* 跑馬燈本來就在動 */ && shown(e) && (!top || top.contains(e)));
+  // 一打開就被浮著的小鈕、小牌壓到（往下捲就好也不行：第一眼就是壞的）。整條的列（寬過七成）不算，東西本來就會捲到它下面
+  const fixed = h => { for (let p = h; p && p !== document.body; p = p.parentElement) if (cs(p).position === "fixed") return p; return null; };
+  for (const e of els) { const r = e.getBoundingClientRect(); if (r.top < 0 || r.bottom > vh + r.height * .5 || r.width > vw * .95) continue; const f = {}; let hitF = null, n = 0; for (const a of [.08, .25, .42, .58, .75, .92]) for (const b of [.2, .5, .8]) { const x = r.left + r.width * a, y = r.top + r.height * b; if (x < 0 || y < 0 || x >= vw || y >= vh) continue; const h = document.elementFromPoint(x, y), F = h && !e.contains(h) && !h.contains(e) && fixed(h); if (F && !F.contains(e) && F.getBoundingClientRect().width < vw * .7) { n++; hitF = F; } } if (n >= 3) note("float", e, name(e) + " ← " + name(hitF)); }
   const y0 = page.scrollTop;
+  // 看得到的那一塊：一路往外，被會切的框和視窗切過。框能捲、東西又比框大的那個方向不算
+  const left = (e, r) => { let L = r.left, R = r.right, T = r.top, B = r.bottom, pos = cs(e).position; for (let p = e.parentElement; p && p !== document.body && pos !== "fixed"; p = p.parentElement) { const s = cs(p); if (pos === "absolute" && s.position === "static" && s.transform === "none") continue; const q = p.getBoundingClientRect(), can = v => v === "auto" || v === "scroll"; if (s.overflowX !== "visible" && !(can(s.overflowX) && r.width > q.width)) { L = Math.max(L, q.left); R = Math.min(R, q.right); } if (s.overflowY !== "visible" && !(can(s.overflowY) && r.height > q.height)) { T = Math.max(T, q.top); B = Math.min(B, q.bottom); } pos = s.position; } if (r.width <= vw) { L = Math.max(L, 0); R = Math.min(R, vw); } if (r.height <= vh) { T = Math.max(T, 0); B = Math.min(B, vh); } return [Math.max(0, R - L), Math.max(0, B - T)]; };
   for (const e of els) {
     if (cs(e).pointerEvents === "none") continue;
     const keep = []; for (let p = e.parentElement; p; p = p.parentElement) keep.push([p, p.scrollTop, p.scrollLeft]);
@@ -53,22 +61,46 @@ const PROBE = `(() => {
     if (Math.min(r.width, r.height) < 24 && !(e.tagName === "A" && cs(e).display === "inline") && e.tagName !== "INPUT") out.tiny.push(name(e) + " " + Math.round(r.width) + "×" + Math.round(r.height));
     const at = (x, y) => { if (x < 0 || y < 0 || x >= vw || y >= vh) return null; return document.elementFromPoint(x, y); };
     const mine = h => !!h && (h === e || e.contains(h) || (h.closest && h.closest("label") && h.closest("label").contains(e)) || (e.id && h.closest && h.closest("label[for='" + CSS.escape(e.id) + "']")));
+    if (e instanceof SVGElement && e.tagName !== "svg") { let any = 0; for (let a = .1; a < 1 && !any; a += .1) for (let b = .1; b < 1; b += .1) if (mine(at(r.left + r.width * a, r.top + r.height * b))) { any = 1; break; } if (!any) note("hit", e, name(e) + " ← " + name(at(cx, cy) || e)); continue; } /* 扇形、曲線：外框裡有一點按得到就好 */
     const mid = at(cx, cy);
-    if (!mid) { out.lost.push(name(e)); continue; }
-    if (!mine(mid)) { out.hit.push(name(e) + " ← " + name(mid)); continue; }
+    if (!mid) { note("lost", e, name(e)); continue; }
+    if (!mine(mid)) { note("hit", e, name(e) + " ← " + name(mid)); continue; }
     const pts = [[.2, .5], [.8, .5], [.5, .2], [.5, .8]].map(([a, b]) => at(r.left + r.width * a, r.top + r.height * b)), bad = pts.filter(h => !mine(h));
-    if (bad.length >= 2) out.part.push(name(e) + " ← " + name(bad[0]));
+    const [sw, sh] = left(e, r); if ((sw < r.width * .92 && r.width - sw > 3) || (sh < r.height * .92 && r.height - sh > 3)) note("cut", e, name(e) + " 只露出 " + Math.round(Math.min(sw / r.width, sh / r.height) * 10) + " 成");
+    /* 蓋住一角：18 個點，碰到「不是外框」的別的東西才算（圓角會碰到外框） */ const inner = h => { const b = h.closest("button, a, [role=button], input, select"); if (!b || b === e) return false; const q = b.getBoundingClientRect(); return q.left >= r.left - 6 && q.right <= r.right + 6 && q.top >= r.top - 6 && q.bottom <= r.bottom + 6 && q.width * q.height < r.width * r.height * .35; }; /* 卡片上本來就放著的小鈕（鎖頭、✕） */ const px = (v, n) => Math.min(n / 2, (/%$/.test(v) ? n * parseFloat(v) / 100 : parseFloat(v)) || 0), R0 = cs(e).borderTopLeftRadius.split(" "), rx = px(R0[0], r.width), ry = px(R0[1] || R0[0], r.height), corner = (a, b) => { const x = rx - Math.min(a, 1 - a) * r.width, y = ry - Math.min(b, 1 - b) * r.height; return x > 0 && y > 0 && (x / rx) ** 2 + (y / ry) ** 2 > 1; }; /* 圓的鈕：四個角本來就按不到 */ const over = []; for (const a of [.08, .25, .42, .58, .75, .92]) for (const b of [.15, .5, .85]) { if (corner(a, b)) continue; const h = at(r.left + r.width * a, r.top + r.height * b); if (h && !mine(h) && !h.contains(e) && !inner(h)) over.push(h); }
+    if (over.length >= 4 || bad.length >= 2) note("part", e, name(e) + " ← " + name(over[0] || bad[0]));
   }
   page.scrollTop = y0;
-  for (const k of ["hit", "part", "lost", "tiny", "nest"]) out[k] = [...new Set(out[k])];
+  for (const k of ["hit", "float", "cut", "part", "lost", "tiny", "nest"]) out[k] = [...new Set(out[k])];
   return out;
 })()`;
 
+// 量一次：點擊＋字看不看得見。run 是「在頁面跑一段程式」（這裡叫 evaluate，crate_check 開的叫 run）。整頁的字只在兩種大小看，其他看最上面和最下面
+const DEEP = ["p375", "d1707"];
+async function look(B, size, shots) {
+  const run = c => (B.evaluate || B.run)(c), r = await run(PROBE);
+  if (r && r.n) { const k = await ink({ run, send: B.send }, { deep: DEEP.includes(size) }); r.left = k.left; r.hid = k.hid; r.clash = k.clash; r.faint = k.faint; if (shots) await crop(B, run, r, k.ids, shots); }
+  return r;
+}
+// 有問題的一件照一張：捲到中間、框起來，只留附近那一塊（--shots 資料夾）。一個畫面一種大小最多 12 張
+async function crop(B, run, r, ids, { dir, tag }) {
+  const list = []; for (const k of Object.keys(STOP)) for (const x of r[k] || []) if (k !== "faint" || x.con < FAINT) list.push([k, k === "faint" ? x.el : x]);
+  for (const [i, [k, s]] of list.slice(0, 12).entries()) {
+    const q = await run(`(async () => { const s = ${JSON.stringify(s)}, id = ${JSON.stringify(ids[s] || "")}, n = id && window.__inkIds && [...window.__inkIds].find(([, i]) => i === +id.split(".")[0]), e = n ? n[0].parentElement : window.__bad[s]; if (!e || !e.isConnected) return null; if (${k !== "float"}) e.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); else scrollTo(0, 0); e.style.outline = "2px solid #f0f"; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const b = e.getBoundingClientRect(); setTimeout(() => { e.style.outline = ""; }, 400); return [b.left, b.top, b.width, b.height, innerWidth, innerHeight, scrollX, scrollY]; })()`);
+    if (!q) continue;
+    const x = Math.max(0, q[0] - 110), y = Math.max(0, q[1] - 90), shot = await B.send("Page.captureScreenshot", { format: "png", clip: { x: x + q[6], y: y + q[7], width: Math.min(q[4] - x, q[2] + 220), height: Math.min(q[5] - y, q[3] + 180), scale: 1 } }), d = (shot.result || shot).data;
+    if (d) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, `${tag}_${STOP[k]}_${i + 1}_${s.replace(/^.*?「/, "").slice(0, 8)}.png`.replace(/[\s\\/:*?"<>|」]/g, "-")), Buffer.from(d, "base64")); }
+    await sleep(450);
+  }
+}
 // 拿的方向要跟大小一起給：不給的話瀏覽器說自己是橫的，平板直拿就不會換成手機的排法（ui_orient.js），量到的是別的畫面
 const turned = (w, h) => (h > w ? { type: "portraitPrimary", angle: 0 } : { type: "landscapePrimary", angle: 90 });
 // 畫好了沒：開發版說進到畫面了（debug_boot.js 的 data-drawn）、東西的數量 0.6 秒沒變、會結束的動畫都結束了、地下走路的樓層名收起來了（最多等 15 秒）。機器慢的時候只等固定幾秒，會量到畫到一半的（12-23，GitHub 的機器）
 const SETTLED = `(async () => { for (let i = 0; i < 150 && !document.documentElement.dataset.drawn; i++) await new Promise(r => setTimeout(r, 200)); let n = -1, same = 0, walk = 0; for (let i = 0; i < 30 && same < 3; i++) { if (document.querySelector(".crate-walk") && walk++ < 75) { i--; same = 0; await new Promise(r => setTimeout(r, 200)); continue; } const m = document.querySelectorAll("#room *").length, busy = document.getAnimations().some(a => a.playState === "running" && a.effect && a.effect.getComputedTiming().endTime < 20000); same = m > 20 && m === n && !busy ? same + 1 : 0; n = m; await new Promise(r => setTimeout(r, 200)); } return same >= 3; })()`;
-async function one(B, base, { id, q, js }, size, wait) {
+let SHOTS = null; // --shots
+const shotsOf = (s, size) => SHOTS && { dir: SHOTS, tag: keyOf(s) + "_" + size };
+async function one(B, base, scr, size, wait) {
+  const { id, q, js } = scr;
   const [w, h, m] = SIZES[size];
   await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m, screenOrientation: turned(w, h) });
   await B.send("Emulation.setTouchEmulationEnabled", { enabled: !!m, maxTouchPoints: m ? 5 : 0 });
@@ -78,8 +110,8 @@ async function one(B, base, { id, q, js }, size, wait) {
   await B.evaluate("document.body.classList.add('orient-skip')");
   if (/^(casino|bank|pass|crate)/.test(id)) { await B.evaluate(U.DISMISS); await sleep(400); await B.evaluate(U.DISMISS); await sleep(200); }
   if (js) { await B.evaluate(js); await sleep(900); await B.evaluate(SETTLED); }
-  let r = await B.evaluate(PROBE);
-  for (let i = 0; i < 3 && !r.n; i++) { await sleep(2000); r = await B.evaluate(PROBE); }
+  let r = await look(B, size, shotsOf(scr, size));
+  for (let i = 0; i < 3 && !r.n; i++) { await sleep(2000); r = await look(B, size, shotsOf(scr, size)); }
   if (!r.n) throw new Error("一個能按的東西都沒有：畫面沒有畫出來");
   return r;
 }
@@ -89,9 +121,9 @@ async function resize(B, size) {
   const [w, h, m] = SIZES[size];
   await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m, screenOrientation: turned(w, h) });
   await B.evaluate("scrollTo(0, 0)"); await sleep(150); await B.evaluate(SETTLED);
-  return B.evaluate(PROBE);
+  return look(B, size);
 }
-const bad = r => !r.n || r.hscroll > 1 || ["hit", "part", "lost", "nest"].some(k => r[k].length);
+const bad = r => !r.n || r.hscroll > 1 || ["hit", "float", "cut", "part", "lost", "nest", "hid", "clash"].some(k => (r[k] || []).length);
 // 壹個畫面的好幾種大小：第壹種開網頁，後面的換大小；有問題的重開網頁再量
 async function many(B, base, screen, sizes, wait, push) {
   let first = true;
@@ -109,6 +141,7 @@ async function main() {
   const want = val("--screens", "") && val("--screens", "").split(","), sizes = val("--sizes", Object.keys(SIZES).join(",")).split(",");
   const list = SCREENS.filter(s => !want || want.includes(s.id) || want.includes(keyOf(s))), fast = a.includes("--fast"), jobs = [];
   for (const s of list) if (fast) for (const m of [1, 0]) { const g = sizes.filter(z => !!SIZES[z][2] === !!m); if (g.length) jobs.push([s, g]); } else for (const z of sizes) jobs.push([s, [z]]);
+  SHOTS = val("--shots", null);
   const t0 = Date.now();
   let srv = null, base = val("--url", null); if (!base) { srv = await U.startServer(await U.freePort()); base = srv.url; }
   let done = false; process.on("exit", () => { if (!done) { console.log("✗ 還沒量完就結束了"); process.exitCode = 1; } });
@@ -117,15 +150,37 @@ async function main() {
   try { await Promise.all(Array.from({ length: Math.min(3, +val("--jobs", 2)) }, run)); } finally { if (srv) srv.proc.kill(); }
   done = true; print(rows); console.log(`花了 ${Math.round((Date.now() - t0) / 1000)} 秒${fast ? `（--fast：重開網頁確認 ${rows.filter(r => r.again).length} 格）` : ""}`); if (rows.length !== total) { console.log(`✗ 要量 ${total} 次，只量到 ${rows.length} 次`); process.exit(1); } process.exit(rows.some(r => r.error) ? 1 : 0);
 }
+// 有問題的算哪幾種（太小、兩層捲、字淡在 3 以上只印出來，不算沒過）。舊問題列在 ui_reach_known.json：照樣量、不擋；修好就刪。誰在修另外寫在同一支檔的「誰在修」，一個地方一行：換人只改一行（12-23：以前每一件都寫一次，賭場換人要改 33 行）
+const STOP = { hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", faint: "字太淡" }, FAINT = 2;
+const KNOWN = path.join(__dirname, "ui_reach_known.json");
+const readKnown = (f = KNOWN) => { try { return JSON.parse(fs.readFileSync(f, "utf8")).known || {}; } catch (e) { return {}; } };
+const readWho = (f = KNOWN) => { try { return JSON.parse(fs.readFileSync(f, "utf8")).誰在修 || {}; } catch (e) { return {}; } };
+// 這件誰在修：畫面名字開頭對得上的裡面，取最長的那一行
+const whoFix = (key, who = readWho()) => who[Object.keys(who).filter(k => key.startsWith(k)).sort((a, b) => b.length - a.length)[0]] || "";
+// 回 { fresh 新的, old 舊的, gone 這次量不到、可以從清單刪的 }。數字換成 N：畫面上的數字會變
+function judgeRows(rows, known = readKnown()) {
+  const all = new Map(), n = s => String(s).split(/ ← | 只露出 /)[0].replace(/\d[\d,.]*/g, "N"); // 只認「哪個東西」：被誰蓋住、露出幾成會隨資料變
+  for (const r of rows) for (const [k, t] of Object.entries(STOP)) for (const x of r[k] || []) { if (k === "faint" && x.con >= FAINT) continue; const key = `${r.id}｜${t}｜${n(k === "faint" ? x.el : x)}`; if (!all.has(key)) all.set(key, Object.assign(new Set(), { eg: String(k === "faint" ? `${x.el} 對比 ${x.con}` : x) })); all.get(key).add(r.size); }
+  const ran = new Set(rows.filter(r => !r.error).map(r => r.id)), whole = new Set([...ran].filter(id => Object.keys(SIZES).every(z => rows.some(r => r.id === id && r.size === z && !r.error))));
+  const list = [...all].map(([key, z]) => ({ key, eg: z.eg, sizes: [...z] }));
+  return { fresh: list.filter(x => !known[x.key]), old: list.filter(x => known[x.key]), gone: Object.keys(known).filter(k => whole.has(k.split("｜")[0]) && !all.has(k)) };
+}
 // 同壹件事在好幾個尺寸都有，只印壹行
 function group(rows, k) { const m = new Map(); for (const r of rows) for (const t of r[k] || []) { const key = r.id + "｜" + t; if (!m.has(key)) m.set(key, []); m.get(key).push(r.size); } return [...m]; }
 function print(rows) {
-  const N = { hit: "點不到", lost: "捲不到", part: "點不全", tiny: "太小", nest: "兩層捲" };
+  const N = { hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", tiny: "太小", nest: "兩層捲" };
   console.log(`\n量了 ${rows.length} 次、${rows.reduce((n, r) => n + (r.n || 0), 0)} 個能按的東西`);
   const wide = new Map(); for (const r of rows) if (r.w && SIZES[r.size]) { if (!wide.has(r.size)) wide.set(r.size, new Set()); wide.get(r.size).add(r.w); } console.log("排版寬：" + [...wide].map(([z, w]) => `${z} ${[...w].join("、")}`).join("｜") + "（平板直拿 t820 要是 600，照手機的排法）");
   for (const k of Object.keys(N)) { const g = group(rows, k); console.log(`\n${N[k]}：${g.length} 件`); for (const [t, z] of g) console.log(`   ${t}（${z.join("、")}）`); }
+  // 字太淡：同一件字只印一行，取最淡的那次。不到 3 的一件一件印，3 到標準之間的只說幾件
+  const dim = new Map(); for (const r of rows) for (const f of r.faint || []) { const key = r.id + "｜" + f.el, o = dim.get(key) || { con: 99, z: [] }; o.con = Math.min(o.con, f.con); o.z.push(r.size); dim.set(key, o); }
+  const low = [...dim].filter(([, o]) => o.con < 3).sort((x, y) => x[1].con - y[1].con); console.log(`\n字太淡（對比不到 3）：${low.length} 件，另外 ${dim.size - low.length} 件在 3 到 4.5 之間`); for (const [t, o] of low) console.log(`   ${t} 對比 ${o.con}（${[...new Set(o.z)].join("、")}）`);
+  const lf = rows.filter(r => r.left); if (lf.length) console.log(`   還有 ${lf.reduce((n, r) => n + r.left, 0)} 段可疑的字來不及確認：${lf.map(r => r.id + " " + r.size).join("、").slice(0, 300)}`);
   const h = rows.filter(r => r.hscroll > 1); console.log(`\n橫向跑掉：${h.length} 次`); for (const r of h) console.log(`   ${r.id} ${r.size} 多 ${r.hscroll}px`);
   for (const r of rows.filter(x => x.error)) console.log(`   出錯 ${r.id} ${r.size}：${r.error}`);
+  const j = judgeRows(rows); if (j.old.length) { const w = readWho(), c = {}; for (const x of j.old) { const k = whoFix(x.key, w) || "不用修"; c[k] = (c[k] || 0) + 1; } console.log(`\n上面有 ${j.old.length} 件是舊的，不擋（ui_reach_known.json）：${Object.entries(c).map(([k, n]) => `${k} ${n}`).join("、")}`); }
+  if (j.gone.length) console.log(`✓ 這幾件量不到了，修好就從 ui_reach_known.json 刪掉：\n   ${j.gone.join("\n   ")}`);
+  console.log(j.fresh.length ? `\n✗ 新的 ${j.fresh.length} 件，要處理：\n   ${j.fresh.map(x => `${x.key.split("｜").slice(0, 2).join("｜")}｜${x.eg}（${x.sizes.join("、")}）`).join("\n   ")}` : "\n沒有新的問題");
 }
-module.exports = { turned, SIZES, SCREENS, PROBE, group, print };
+module.exports = { look, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, PROBE, group, print };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
