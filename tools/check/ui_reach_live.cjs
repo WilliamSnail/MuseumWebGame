@@ -12,6 +12,7 @@ async function measure(B, name, rows, { out, sizes = Object.keys(R.SIZES), back 
   for (const size of sizes) {
     await set(...R.SIZES[size]); await sleep(700);
     if (ready) { await B.run(ready); await sleep(900); } // 有些頁跨過 900px 會整頁重畫、把開著的小窗收掉，要再開一次
+    for (let i = 0; i < 16 && (await B.run("!!document.querySelector('.fx-toast')")); i++) await sleep(500); // 剛好跳出來的提示幾秒就走，等它走了再量。提示會不會擋住操作，ui_states.cjs 有專門量的（12-24）
     if (out && (size === "p360" || size === "d1366")) { fs.mkdirSync(out, { recursive: true }); await B.shot(path.join(out, `看_${name}_${size}.png`.replace(/[\\/:*?"<>|]/g, "-"))); }
     const r = INK.includes(size) ? await R.look(B, size) : await B.run(R.PROBE);
     if (!r || !r.n) { rows.push({ id: name, size, error: "一個能按的東西都沒量到" }); process.exitCode = 1; continue; }

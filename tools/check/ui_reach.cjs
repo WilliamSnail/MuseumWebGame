@@ -31,7 +31,7 @@ const keyOf = s => s.as || s.id + (s.q ? "?" + s.q : "");
 
 // 在頁面裡跑：回 { hit, part, lost, tiny, nest, hscroll, n }
 const PROBE = `(() => {
-  const vw = innerWidth, vh = innerHeight, cs = e => getComputedStyle(e), out = { hit: [], float: [], cut: [], part: [], lost: [], tiny: [], nest: [], hscroll: 0, n: 0, w: vw };
+  const vw = innerWidth, vh = innerHeight, cs = e => getComputedStyle(e), out = { hit: [], float: [], cut: [], part: [], lost: [], tiny: [], nest: [], thin: [], hscroll: 0, n: 0, w: vw };
   window.__bad = {}; // 有問題的那一句 → 是哪個元素（照圖用）
   const note = (k, e, s) => { out[k].push(s); window.__bad[s] = e; };
   const name = e => { if (!e) return "視窗外"; const c = typeof e.className === "string" ? e.className.trim().split(/\\s+/).slice(0, 2).join(".") : ""; const t = (e.innerText || e.getAttribute("aria-label") || e.title || "").replace(/\\s+/g, " ").trim().slice(0, 10); return e.tagName.toLowerCase() + (c ? "." + c : "") + (t ? "「" + t + "」" : ""); };
@@ -71,7 +71,9 @@ const PROBE = `(() => {
     if (over.length >= 4 || bad.length >= 2) note("part", e, name(e) + " ← " + name(over[0] || bad[0]));
   }
   page.scrollTop = y0;
-  for (const k of ["hit", "float", "cut", "part", "lost", "tiny", "nest"]) out[k] = [...new Set(out[k])];
+  /* 字擠成一直排：三個字以上、排成三行以上、一行只有一個字。故意直排的（writing-mode）不算（12-24，「換道具」旁邊的圖把字擠到剩 8px 寬，點得到，所以沒人說話） */
+  { const w = document.createTreeWalker(top || document.body, NodeFilter.SHOW_TEXT); for (let t = w.nextNode(); t; t = w.nextNode()) { const s = t.nodeValue.replace(/\\s+/g, ""), p = t.parentElement; if (s.length < 3 || !p || !/[\\u4e00-\\u9fff]/.test(s)) continue; const c = cs(p); if (p.getBoundingClientRect().width > parseFloat(c.fontSize) * 2.4 || !/^horizontal/.test(c.writingMode) || !shown(p)) continue; const g = document.createRange(); g.selectNodeContents(t); const rows = new Set([...g.getClientRects()].filter(q => q.width > 1).map(q => Math.round(q.top))).size; if (rows >= 3 && s.length / rows < 1.5) note("thin", p, name(p)); } }
+  for (const k of ["hit", "float", "cut", "part", "lost", "tiny", "nest", "thin"]) out[k] = [...new Set(out[k])];
   return out;
 })()`;
 
@@ -158,7 +160,7 @@ async function main() {
   done = true; print(rows); { const s = slow(rows); if (s) console.log(s); } console.log(`花了 ${Math.round((Date.now() - t0) / 1000)} 秒${fast ? `（--fast：重開網頁確認 ${rows.filter(r => r.again).length} 格）` : ""}`); if (rows.length !== total) { console.log(`✗ 要量 ${total} 次，只量到 ${rows.length} 次`); process.exit(1); } process.exit(rows.some(r => r.error) ? 1 : 0);
 }
 // 有問題的算哪幾種（太小、兩層捲、字淡在 3 以上只印出來，不算沒過）。舊問題列在 ui_reach_known.json：照樣量、不擋；修好就刪。誰在修另外寫在同一支檔的「誰在修」，一個地方一行：換人只改一行（12-23：以前每一件都寫一次，賭場換人要改 33 行）
-const STOP = { boom: "程式出錯", hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", faint: "字太淡" }, FAINT = 2;
+const STOP = { boom: "程式出錯", hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", thin: "字擠成一直排", faint: "字太淡" }, FAINT = 2;
 const KNOWN = path.join(__dirname, "ui_reach_known.json");
 const readKnown = (f = KNOWN) => { try { return JSON.parse(fs.readFileSync(f, "utf8")).known || {}; } catch (e) { return {}; } };
 const readWho = (f = KNOWN) => { try { return JSON.parse(fs.readFileSync(f, "utf8")).誰在修 || {}; } catch (e) { return {}; } };
@@ -177,7 +179,7 @@ function slow(rows, n = 6) { const m = {}; for (const r of rows) if (r.ms) m[r.i
 // 同壹件事在好幾個尺寸都有，只印壹行
 function group(rows, k) { const m = new Map(); for (const r of rows) for (const t of r[k] || []) { const key = r.id + "｜" + t; if (!m.has(key)) m.set(key, []); m.get(key).push(r.size); } return [...m]; }
 function print(rows) {
-  const N = { boom: "程式出錯", hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", tiny: "太小", nest: "兩層捲" };
+  const N = { boom: "程式出錯", hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", thin: "字擠成一直排", tiny: "太小", nest: "兩層捲" };
   console.log(`\n量了 ${rows.length} 次、${rows.reduce((n, r) => n + (r.n || 0), 0)} 個能按的東西`);
   const wide = new Map(); for (const r of rows) if (r.w && SIZES[r.size]) { if (!wide.has(r.size)) wide.set(r.size, new Set()); wide.get(r.size).add(r.w); } console.log("排版寬：" + [...wide].map(([z, w]) => `${z} ${[...w].join("、")}`).join("｜") + "（平板直拿 t820 要是 600，照手機的排法）");
   for (const k of Object.keys(N)) { const g = group(rows, k); console.log(`\n${N[k]}：${g.length} 件`); for (const [t, z] of g) console.log(`   ${t}（${z.join("、")}）`); }
