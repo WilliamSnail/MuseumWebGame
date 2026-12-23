@@ -1,8 +1,8 @@
 /* 地下重造：木箱頁和「找誰壹起下去」（crate_ui.js、crate_people.js）。12-22 照翊文看過的樣圖重做；材質寫在 crate.css 最上面。前綴 crate-。 */
-.crate-home { height: 100dvh; display: grid; grid-template: auto minmax(140px, 1fr) minmax(0, max-content) / minmax(0, 1fr); } /* 木箱至少 140 高，樓梯口放不下就自己捲（12-23） */
+.crate-home { height: 100dvh; display: grid; grid-template: auto minmax(224px, 1fr) minmax(0, max-content) / minmax(0, 1fr); } /* 木箱至少 224 高：最矮的那層才有 40px 可以點；樓梯口放不下就自己捲（12-23） */
 .crate-name { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 10px 6px; background: var(--wall); } .crate-name::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: url(/cellar_board/frame-wood.webp) 0 0 / auto 100% repeat-x; }
 .crate-name h1 { margin: 0; font-size: var(--type-head); border-width: 4px 22px; border-image-width: 11px 16px; } .crate-exit { position: absolute; left: 8px; top: 0; flex-direction: row; gap: 6px; }
-.crate-tags { position: absolute; inset: 0; pointer-events: none; }
+.crate-tags { position: absolute; inset: 0; pointer-events: none; container: crate-box / size; } /* 每層的牌子看木箱、看自己那層有多大來換排法（crate_wall.css），不看視窗 */
 .crate-tag { position: absolute; pointer-events: auto; background: none; border: 2px solid transparent; border-radius: 5px; padding: 5px 6px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
 .crate-tag b { font-weight: 700; font-size: var(--type-head); line-height: 1.2; background: #1a1416e6; color: #ffe3a0; border: 1px solid var(--brass); border-radius: 4px; padding: 1px 8px; }
 .crate-tag small { font-size: var(--type-tiny); background: #1a1416d9; color: #e6d2a4; border-radius: 3px; padding: 0 6px; }
