@@ -2,7 +2,7 @@
 
 > 最後更新：2026-12-22（地下換新以後對過地下的部分；其他節沒有逐節確認）
 
-> 2026-11-09 寫（Claude）。給每天 08:23 的排程看，人也可以看。
+> 2026-11-09 寫（Claude）。給每天 05:07 的排程看，人也可以看。
 > 規劃在 `docs/規劃/劇情/每週劇情.md`；排程每一步怎麼做在 `content/schedule/README.md`。
 > 遊戲的規則在 `shared/story/core.js`，畫面在 `web/src/panels/ui_story.js`，檢查程式 `tools/content/day/week_check.cjs`（`npm test` 會跑）。
 > 格式改了，這份、檢查程式、`shared/story/core.js` 要一起改。
@@ -23,7 +23,7 @@ content/
 └─ weeks/               ← 網頁只讀這裡的 .json（web/src/panels/ui_story.js 的 import.meta.glob）
    ├─ 2026-W47/         ← 正式週：ISO 週的名字（週一開始）
    │  ├─ week.json      ← 週的設定（週一排程寫；npm run day:new 會先建骨架）
-   │  ├─ d1.json … d7.json ← 一天一個（d1＝週一。那天 08:23 寫）
+   │  ├─ d1.json … d7.json ← 一天一個（d1＝週一。那天 05:07 寫）
    │  └─ 靈感來源.md     ← 新聞的連結、取了什麼、為什麼安全（只給審的人看；.md 不進網頁）
    └─ 備用/
       ├─ 常青1/          ← 備用週：week.json＋d1–d7 都寫好（不寫 week、start、date）
@@ -373,7 +373,7 @@ content/
 
 ## 預約公告
 
-今日館訊（早上八點半左右）和限時活動開跑是自動發的，不用寫在這裡（決定 0045）。
+今日館訊（早上 07:50 以後）和限時活動開跑是自動發的，不用寫在這裡（決定 0045）。
 
 `公告排程.json`：指定幾點發到 Discord，時間是台灣時間。開 PR 合併之後才生效（12-06 起不用跑 `npm run announce:sync`）。AI 只有翊文要求時才排。工作流程每 15 分鐘看一次，會比寫的時間晚 0～15 分鐘發，GitHub 的定時尖峰時更晚；過了 6 小時就不發。
 

@@ -118,7 +118,7 @@ function newsIssues({ p, srcText }) {
   if (at < 0) return [`content/weeks/${p.week}/靈感來源.md 沒有「## d${p.weekday}」那段：寫今天用了哪些新聞（附網址）`];
   const rest = txt.slice(at + 3), next = rest.search(/^##\s/m), sec = next < 0 ? rest : rest.slice(0, next);
   const E = [];
-  if (!/https?:\/\//.test(sec) && !/(搜不到|沒用)：\S/.test(sec)) E.push(`content/weeks/${p.week}/靈感來源.md 的「## d${p.weekday}」要有新聞網址（昨天到今早的；真的搜不到寫「搜不到：搜了什麼」，沒用寫「沒用：原因」）`);
+  if (!/https?:\/\//.test(sec) && !/(搜不到|沒用)：\S/.test(sec)) E.push(`content/weeks/${p.week}/靈感來源.md 的「## d${p.weekday}」要有新聞網址（昨天到清晨為止的；真的搜不到寫「搜不到：搜了什麼」，沒用寫「沒用：原因」）`);
   return E;
 }
 
