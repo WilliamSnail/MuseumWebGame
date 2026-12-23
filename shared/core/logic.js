@@ -9,6 +9,7 @@ import { BASE_TOTAL, CATS, CORE_CATS, DAY_CLOCK, DAY_MS, DAY_START_HOUR, DECO_CA
 import { fixLegacy, leaveLegacy, newVisit, visitorRecord } from "./legacy.js";
 import { fixLimited, fixSignin, isLimitedMat, newSignin, stockOf, useStock } from "../social/signin.js";
 import { fixShop } from "./shop.js";
+import { capOut, fixCaps, newCaps } from "../social/caps.js";
 import { fixShow, newShow } from "../story/themeshow.js";
 import { hallSize, hasTalent, skillCheck } from "./systems.js";
 import { fixVisitors, freshDayVis, hasSlots, takeVisitorNo } from "../social/visitors.js";
@@ -90,6 +91,8 @@ export function newProfile(mode) {
     limited: { got: {}, wear: { stand: null, frame: null }, stock: {} },
     // 第 4 版（11-09，決定 0032）：兌換所（shared/core/shop.js）。shop 是博物館的（買到的裝備、試煉房間這週的次數）；gear 是現在這位穿著的（VISITOR_KEYS）
     shop: { gear: {}, trials: {} }, gear: [],
+    // 九頂鴨舌帽記到哪（決定 0223，shared/social/caps.js）。博物館的，換參觀者不會跟著換
+    caps: newCaps(),
     // 第 4 版（11-09，決定 0035）：主題展辦到哪裡、策展手記讀過沒（shared/story/themeshow.js）。博物館的，換參觀者不會跟著換
     themeShow: newShow(),
     // 第 4 版（11-08 翊文）：新解開的東西在哪個房間、看過了沒（shared/core/fresh.js）
@@ -204,6 +207,8 @@ export function canMake(P, pick) {
     if (!isUnlocked(P, c, pick[c])) return { ok: false, reason: `「${pick[c]}」還沒解鎖` };
     if (isBlocked(P, c, pick[c])) return { ok: false, reason: `你不敢碰「${pick[c]}」` };
   }
+  const noCap = capOut(P, pick.帽子);
+  if (noCap) return { ok: false, reason: noCap };
   if (P.bout && P.bout.i === 9 && sameComboOwned(P, pick)) return { ok: false, reason: "收藏狂發作：這種已經有了，不做！" };
   const cost = makeCost(P, pick);
   if (P.insp < cost) return { ok: false, reason: `靈感不夠（做一隻要 ${cost}），去畫廊逛逛吧` };
@@ -807,6 +812,7 @@ export function fixProfile(P, mode) {
   out.stats = Object.assign(base.stats, out.stats || {});
   out.wsPick = Object.assign({}, DEFAULT_PICK, out.wsPick || {});
   out.limited = fixLimited(out.limited); // 簽到限定的東西（11-09，決定 0030）
+  out.caps = fixCaps(out.caps); // 九頂鴨舌帽（決定 0223）：舊存檔沒有就是空的
   fixShop(out); // 兌換所（11-09，決定 0032）：舊存檔沒有裝備；放在 fixVisitors 後面（不在場的那幾位也要補）
   out.themeShow = fixShow(out.themeShow); // 主題展（11-09，決定 0035）：舊存檔沒有就是空的
   if (mode === "free") { partOf("帽子").options.filter(o => o.limited).forEach(o => { if (!out.unlocked.帽子.includes(o.name)) out.unlocked.帽子.push(o.name); }); sortUnlocked(out, "帽子"); } // 自由模式什麼都打開了：舊的自由模式存檔也有新的限定帽子

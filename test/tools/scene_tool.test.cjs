@@ -41,4 +41,9 @@ T("整週草稿：題本印得出那天的別處、任務和每週那樣東西�
   ["第 2 稿", "上週的事", "書：別處的字", "堂主", "第壹句", "〈標題〉"].forEach(x => assert.ok(t.includes(x), x)); assert.ok(!/coat=/.test(t), t);
   const c = D.cellarOf(draft, "誰審過"); assert.deepStrictEqual(Object.keys(c), ["note", "week", "d3"]); assert.strictEqual(c.d3.task.giver, "hall"); assert.strictEqual(c.d3.scene, G.SCENE_DAY);
 });
+T("一起下去的試走可以指定帽子：只有第一個人的第一隻戴，存起來的隊伍不會被改掉", () => {
+  const P = require("../../tools/content/scene/party_play.cjs"), { crewOf } = require("../../tools/content/scene/scene_play.cjs"), was = JSON.stringify(crewOf(G, "mid", 0).crew), seen = [], open = G.bpOpen;
+  const G2 = Object.assign({}, G, { bpOpen: (sc, o) => { seen.push(o.members.map(m => m.crew.map(u => (u.hat || {}).peak || 0))); return open(sc, o); } });
+  const r = P.play(G2, G.SCENE_FLOORS[2], 2, 0, { stage: "mid", plan: "talk", noise: 24, hat: "神山帽" }, 0); assert.ok(r.rounds > 0); assert.deepStrictEqual(seen, [[[1, 0, 0], [0, 0, 0]]]); assert.strictEqual(JSON.stringify(crewOf(G, "mid", 0).crew), was);
+});
 console.log(`地下的場景工具：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
