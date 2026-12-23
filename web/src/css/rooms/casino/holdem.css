@@ -69,6 +69,8 @@
   .hd-felt .seats-seat.at-top { --w: 36px; justify-content: flex-start; gap: 3px; } .seats.hd-felt.gl .at-top { left: 46px; top: 4.5%; } .hd-felt .at-top .hd-row { width: auto; } .hd-felt .at-top .seats-plate { width: 108px; } .hd-felt .at-top .blackjack-spot { position: static; margin-left: 4px; } .hd-felt .at-top > .seats-btn { left: 22px; top: calc(100% + 5px); }
   .seats.hd-felt .at-lu, .seats.hd-felt .at-ru { top: 21%; } .seats.hd-felt.gl .at-ru { right: 28px; } .seats.hd-felt .at-ll, .seats.hd-felt .at-rl { bottom: 18.5%; }
   .hd-felt .at-rl .blackjack-spot { width: 38px; }
+  /* 說的話放在名牌上緣外面（牌那一排；蓋牌的人那裡是空的）：手機沒有另外一行狀態，照原本的位置會蓋住名字和「蓋牌」（12-24）。上面那位放名牌下面 */
+  .hd-felt .seats-seat:not(.at-me) > .seats-bub { bottom: 54px; } .hd-felt .at-top > .seats-bub { bottom: auto; top: calc(100% + 3px); }
   /* 最後動作的那個人：金色小牌貼在他的名牌上緣（其他人的寫在名牌那壹行） */
   .hd-felt .seats-state:not(.hd-last) { display: none; } .hd-felt .seats-state.hd-last { position: absolute; z-index: 2; left: 0; top: 29px; padding: 1px 7px; font-weight: 700; color: #2A1A08; background: linear-gradient(#FFE9AE, #E0B04C); border-color: #FFF0B8; } .hd-felt .at-top .seats-state.hd-last { left: 52px; top: calc(100% - 2px); } .hd-felt .at-rl .hd-last.hd-last, .hd-felt .at-ru .hd-last.hd-last { left: auto; right: 0; }
   .hd-felt .at-me .seats-line { display: block; } .hd-felt .at-me .seats-name { grid-row: auto; } .hd-felt .at-me .seats-plate { width: 112px; } .hd-felt .at-me .hd-row .seats-heap { width: 36px; height: 30px; } .hd-felt .at-me > .seats-btn { left: auto; right: 8px; top: 4px; }

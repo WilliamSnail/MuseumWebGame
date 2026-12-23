@@ -8,6 +8,7 @@ import { ART } from "./art.js";
 import { FX } from "../fx/fx.js";
 
 export const UI = { screen: "title", params: {}, held: null, undo: [], timers: [], lastInput: Date.now(), busy: false, cleanup: [] };
+export const covered = () => UI.busy || !!document.querySelector(".mini-layer, .ask, .nb-layer, .fx-overlay, .fx-roll-card, .fx-spot-card, .m-door"); // 上面開著東西（賭場也是一層，底下的 UI.screen 還是大廳）：要自己跳出來的先等
 // ---------- 建 DOM 的小工具 ----------
 // 瀏覽器的 append / replaceChildren 會把 null 印成「null」字樣；這裡先把 null、false 濾掉
 if (typeof Element !== "undefined") {

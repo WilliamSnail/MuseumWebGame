@@ -127,6 +127,7 @@ function sum(kind, dir, want) {
   const less = want - txt.length + txt.filter(t => t.includes("分鐘還沒量完")).length;
   return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows };
 }
+const WAIT_MIN = 45;
 function local(argv) {
   const kind = argv[0], val = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] || "" : ""; }, { spawnSync } = require("../dev/child.cjs"), git = a => { const r = spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }); if (r.status) throw new Error((r.stderr || "").trim()); return r.stdout.trim(); };
   const n = plan(kind, val("--screens"), val("--sizes")).length, br = git(["branch", "--show-current"]);
@@ -136,8 +137,9 @@ function local(argv) {
   const { dispatch, runLog } = require("../release/gh_lib.cjs"), { logBody } = require("../release/wf_run.cjs");
   console.log(`分成 ${n} 份在 GitHub 上跑…`);
   { const w = require("../dev/team.cjs").warnClash(); if (w) console.log(w); } // 做到一半就先知道跟誰撞，不要等到上線（12-23）
-  const r = dispatch(WF, { kind, screens: val("--screens"), sizes: val("--sizes") }, { ref: br, onId: (id, url) => console.log(url) });
-  console.log(runLog(r.id).split("\n").filter(l => l.startsWith("合起來\t")).map(logBody).filter(l => l.startsWith("│")).map(l => l.slice(1)).join("\n"));
+  const r = dispatch(WF, { kind, screens: val("--screens"), sizes: val("--sizes") }, { ref: br, maxMs: WAIT_MIN * 60000, onId: (id, url) => console.log(url) });
+  const said = runLog(r.id).split("\n").filter(l => l.startsWith("合起來\t")).map(logBody).filter(l => l.startsWith("│")).map(l => l.slice(1)).join("\n");
+  console.log(said || (r.late ? `✗ 等了 ${WAIT_MIN} 分鐘還在跑，這裡不等了。跑完再看上面的網址，不要當成沒問題` : "✗ 沒有拿到結果（中途被取消或斷了），不要當成沒問題。看上面的網址")); // 12-24：全部畫面重量要 20 幾分鐘，以前等到 20 分鐘就安靜結束，看起來像沒事
   if (val("--photos")) { // 抓照片：每台一包，全部放進同一個資料夾
     const dir = path.resolve(val("--photos")), tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "cloud_photos_")), g = spawnSync("gh", ["run", "download", String(r.id), "-D", tmp], { cwd: ROOT, encoding: "utf8" });
     const l = g.status ? [] : fs.readdirSync(tmp, { recursive: true }).map(String).filter(f => /\.(jpg|png)$/.test(f)); fs.mkdirSync(dir, { recursive: true });
