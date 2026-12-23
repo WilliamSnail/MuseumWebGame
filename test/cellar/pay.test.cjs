@@ -50,6 +50,12 @@ T("一起下去：從那一場拿出每個人自己的那份；先上去的不�
 T("圖鑑：安靜下來的都記；守門第一次掉東西；怎麼過的各一格，每格第一次給一點", () => {
   const P = P0(), a = go(P, F[1], { how: "push" }), b = go(P, F[1], { how: "talk" }), c = go(P, F[1], { how: "talk" }), id = F[1].put.find(p => p.foe && !p.extra).foe; assert.ok(a.foes.includes(id)); assert.ok(P.cellar.foes[id]); assert.deepStrictEqual(Object.keys(P.cellar.how[id]).sort(), ["push", "talk"]); assert.ok(b.insp.some(x => x.why === "way") && !c.insp.some(x => x.why === "way")); assert.strictEqual(b.foes.length, 0);
 });
+T("入口頁的過法：還沒過的不顯示；過了哪種亮哪種；剩幾種、換一種多給幾點；三種都過了；自由模式不寫靈感；沒有牠的不顯示", () => {
+  const P = P0(), see = () => J(G.crateWays(P, F[1])); assert.strictEqual(G.crateWays(P, F[1]), null); go(P, F[1], { over: "lose", settled: false }); assert.strictEqual(G.crateWays(P, F[1]), null, "沒過不算");
+  go(P, F[1], { how: "talk" }); assert.deepStrictEqual(see(), { ways: [{ k: "push", got: false }, { k: "find", got: false }, { k: "talk", got: true }], left: 2, more: X.way }); const i0 = P.insp, o = go(P, F[1], { how: "push" }); assert.strictEqual(o.insp.find(x => x.why === "way").n, X.way, "寫的真的會給"); assert.ok(P.insp > i0);
+  go(P, F[1], { how: "find" }); assert.deepStrictEqual([see().left, see().more], [0, 0]); assert.strictEqual(G.crateWays(P, { put: [] }), null); assert.strictEqual(G.crateWays(P, null), null); assert.strictEqual(G.crateWays({}, F[1]), null);
+  const Q = P0({ free: true }); go(Q, F[1], { how: "push" }); assert.strictEqual(G.crateWays(Q, F[1]).more, 0); const one = J(F[1]); one.ways = one.ways.filter(w => w.kind === "push"); assert.strictEqual(G.crateWays(P, one).ways.length, 1, "這場只有一種過法就只列一種");
+});
 T("做過的事留下來：記號存起來給場景看；八週後忘掉", () => { const P = P0(); go(P, F[1], { marks: ["coat=chair", "壞的"] }); assert.deepStrictEqual(J(G.crateMarks(P)), ["coat=chair"]); go(P, F[1], { marks: ["coat=box"] }); assert.deepStrictEqual(J(G.crateMarks(P)), ["coat=box"]); go(P, F[1], {}, "base", "2027-03-30"); assert.deepStrictEqual(J(G.crateMarks(P)), []); });
 T("第壹次走完壹層的那句：只有第壹次說；舊的走過的人，講書和鑰匙的那三句不說", () => {
   const P = P0(), say = o => (G.crateGot(o).find(x => x.k === "floor") || {}).s; for (let f = 1; f <= 5; f++) { const t = G.cellarFloor(f).clear; assert.ok(t); assert.strictEqual(say(go(P, F[f], {})), t); assert.strictEqual(say(go(P, F[f], {})), undefined); }

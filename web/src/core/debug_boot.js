@@ -2,6 +2,7 @@
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { homeDemo } from "../rooms/bank/bank_home_demo.js";
 import { STORY_CHAPTERS } from "../../../shared/core/content.js";
+import { CELLAR_FOES } from "../../../shared/core/config.js";
 import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, partOf, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
 import { assignJob } from "../../../shared/core/legacy.js";
 import { hallSize } from "../../../shared/core/systems.js";
@@ -85,6 +86,7 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     // #lobbypaper（細光＋圖鈕）、:on 疊圖打開、:fall 掉紙；只在本機看，圖在 web/public/lobby/_draft00.png（git 不收）
     if (screen === "lobbypaper") { UI.paperPreview = arg === "fall" ? "fall" : true; UI.paperOpen = arg === "on"; go("lobby", {}, { action: false }); return; }
     // #crate（地下重造的木箱）、:board 直接進 B1 那壹場、:pick 選隊員
+    if (screen === "crate" && arg === "been") { CELLAR_FOES.forEach((f, i) => { P.cellar.how = Object.assign(P.cellar.how || {}, { [f.id]: i % 3 === 2 ? { push: todayStr(), find: todayStr(), talk: todayStr() } : i % 3 ? { talk: todayStr() } : { push: todayStr(), talk: todayStr() } }); }); go("crate", {}, { action: false }); return; } // 每種牠都過過幾種過法：入口那排印章
     if (screen === "crate") { UI.crateShow = arg || ""; go("crate", {}, { action: false }); return; }
     if (screen === "fusion" && arg === "pick") { UI.fusion = null; go("fusion", {}, { action: false }); setTimeout(() => $(".altar-pick").click(), 300); return; } // #fusion:pick：挑爸爸
     if (screen === "fusion2") { const it = collectionItems("pepe"); UI.fusion = [{ key: it[0].key }, { key: it[1].key }]; go("fusion", {}, { action: false }); return; }
