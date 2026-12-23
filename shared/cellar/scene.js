@@ -166,8 +166,8 @@ export function scBases(monday, week, pool, fallback, day = null) {
 }
 // 把今天的寶箱擺進常設場景（chest.js）：走得到、離怪物三格以上、不佔這週那樣東西（thing）的位置；擺不下就沒有
 export function scWithChest(sc, day, thing = null) {
-  if (!sc || (sc.put || []).some(p => p.id === "chest")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join(), ((thing && thing.at) || []).join()])), foes = (sc.put || []).filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 });
-  return Object.assign({}, chestPut(Object.assign({}, sc, { start: b.start }), day, bdReach(s, s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && !foes.some(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y) <= 2))), sc.start ? {} : { start: undefined });
+  if (!sc || (sc.put || []).some(p => p.id === "chest")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join(), ((thing && thing.at) || []).join()])), foes = (sc.put || []).filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), hid = new Set((b.decor || []).flatMap(d => [`${d[1]},${d[2]}`, `${d[1]},${d[2] - 1}`])), open = l => { const c = l.filter(p => !hid.has(p.x + "," + p.y)); return c.length ? c : l; }; // hid：前面有擺設會擋住
+  return Object.assign({}, chestPut(Object.assign({}, sc, { start: b.start }), day, open(bdReach(s, s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && !foes.some(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y) <= 2)))), sc.start ? {} : { start: undefined });
 }
 // 每層固定不輪的地方
 export const scFixed = floor => Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === floor && SCENE_MAPS[k].fixed);
