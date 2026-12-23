@@ -7,7 +7,7 @@
 // 流程裡用的：plan 分工、run 跑一份（先把網頁開熱）、sum 合起來。
 "use strict";
 const fs = require("fs"), path = require("path");
-const ROOT = path.join(__dirname, "..", ".."), OUT = path.join(ROOT, "cloud_out"), WF = "browser-check.yml", MAX = 14;
+const ROOT = path.join(__dirname, "..", ".."), OUT = path.join(ROOT, "cloud_out"), WF = "browser-check.yml", MAX = 12; // 免費帳號全部的流程加起來同時 20 台：留 8 台給別人的 PR 檢查和部署
 const KINDS = ["reach", "ui", "bank"], SAFE = /^[\p{L}\p{N}:+_,.\-]*$/u;
 const uniq = a => [...new Set(a)];
 // 輪流發牌：慢的畫面常常排在一起（銀行十個頁籤），照順序切會有一份特別久
@@ -47,7 +47,8 @@ function sum(kind, dir, want) {
   const rows = kind === "reach" ? files.filter(f => f.endsWith(".json")).flatMap(f => JSON.parse(fs.readFileSync(f, "utf8"))) : [];
   const broken = rows.filter(r => r.error || (r.hit || []).length || (r.lost || []).length || r.hscroll > 1);
   for (const t of kind === "reach" ? bad : txt) { const L = t.split("\n"); out.push(L[0], ...L.slice(1).filter(l => /^(✗|  +\S|\d+ |全部|都過|沒有發現|Error)/.test(l))); }
-  return { ok: txt.length === want && !bad.length && !broken.length, lines: out, rows };
+  if (kind === "reach" && !rows.length) out.push("✗ 一次都沒有量到");
+  return { ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0), lines: out, rows };
 }
 function local(argv) {
   const kind = argv[0], val = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] || "" : ""; }, { spawnSync } = require("../dev/child.cjs"), git = a => { const r = spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }); if (r.status) throw new Error((r.stderr || "").trim()); return r.stdout.trim(); };
@@ -71,5 +72,5 @@ async function main() {
   }
   return local([a, ...rest]);
 }
-module.exports = { plan, deal, sum, SAFE };
+module.exports = { plan, deal, sum, SAFE, limit: MAX };
 if (require.main === module) main().then(c => process.exit(c || 0), e => { console.error("✗ " + e.message); process.exit(1); });

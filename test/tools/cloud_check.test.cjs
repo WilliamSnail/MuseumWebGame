@@ -1,0 +1,19 @@
+// 瀏覽器檢查在 GitHub 上分份跑（tools/check/cloud_check.cjs，12-23）：不能漏畫面、少一份要算沒過、輸入不能塞指令
+const assert = require("assert"), fs = require("fs"), os = require("os"), path = require("path");
+const { plan, deal, sum, limit } = require("../../tools/check/cloud_check.cjs"), R = require("../../tools/check/ui_reach.cjs"), U = require("../../tools/check/ui_check.cjs");
+const got = p => p.flatMap(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")).sort(), ids = l => [...new Set(l.map(s => s.id))].sort();
+assert.deepStrictEqual(got(plan("reach")), ids(R.SCREENS), "點擊檢查的每個畫面都有分到，而且只分到一次");
+assert.deepStrictEqual(got(plan("ui")), ids(U.SCREENS.filter(s => !s.needLogin)), "版面檢查也是");
+assert.ok(plan("reach").length <= limit, "不要把 GitHub 的位子佔滿，別人的檢查會排隊");
+assert.strictEqual(plan("reach", "lobby,bank:股票", "p375").length, 2, "只看兩個畫面就只開兩台"); assert.ok(plan("reach", "lobby", "p375")[0].cmd.join(" ").includes("--sizes p375"));
+assert.deepStrictEqual(deal([1, 2, 3, 4, 5], 2), [[1, 3, 5], [2, 4]]); assert.deepStrictEqual(deal([1], 9), [[1]]);
+for (const bad of ["lobby;rm -rf", "$(x)", "a b", "`x`", "a\nb"]) assert.throws(() => plan("reach", bad), /只能寫名字/, bad);
+assert.throws(() => plan("別的"), /其中一個/);
+{ const d = fs.mkdtempSync(path.join(os.tmpdir(), "cloudchk_")), w = (n, t) => fs.writeFileSync(path.join(d, n), t);
+  w("a.txt", "# 1｜結束碼 0｜9 秒\n都過了"); w("0.json", JSON.stringify([{ id: "lobby", size: "p375", hit: [], lost: [], n: 3 }]));
+  assert.strictEqual(sum("reach", d, 1).ok, true); assert.strictEqual(sum("reach", d, 2).ok, false, "少一份就不能說沒問題");
+  w("0.json", JSON.stringify([{ id: "lobby", size: "p375", hit: ["甲 ← 乙"], lost: [], n: 3 }])); assert.strictEqual(sum("reach", d, 1).ok, false, "有點不到的要算沒過");
+  w("0.json", "[]"); assert.strictEqual(sum("reach", d, 1).ok, false, "一次都沒量到不能算過");
+  w("a.txt", "# 1｜結束碼 1｜9 秒\n✗ 壞了"); const r = sum("bank", d, 1); assert.ok(!r.ok && r.lines.join("\n").includes("✗ 壞了")); fs.rmSync(d, { recursive: true, force: true }); }
+{ const y = fs.readFileSync(path.join(__dirname, "../../.github/workflows/browser-check.yml"), "utf8"); assert.ok(!/secrets\./.test(y) && /contents: read/.test(y), "這條流程不用金鑰"); assert.ok(!/run:.*\$\{\{\s*(inputs|matrix)/.test(y), "輸入不直接放進指令，走環境變數"); }
+console.log("cloud_check ok");
