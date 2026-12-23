@@ -10,14 +10,14 @@ export const easeOut = t => 1 - (1 - t) ** 3, easeIn = t => t * t, linear = t =>
 export const seeded = n => { let a = n | 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
 // ---------- 畫布 ----------
-const made = { room: null, over: null };
+const made = { room: null, over: null, table: null };
 export const LIVE_SEC = 8, LIVE_FPS = 24;
 export function webglOk() { try { if (/[?&]flat\b/.test(location.search)) return false; const c = document.createElement("canvas"); return !!(window.WebGL2RenderingContext && c.getContext("webgl2")); } catch (e) { return false; } }
-// 整個遊戲最多兩張：room 是整個場景（地下），over 是透明的、疊在壹般畫面上（骰子、揭曉的光）
-export const stage = () => newStage("room"), glOverlay = () => newStage("over");
+// 整個遊戲最多三張：room 是整個場景（地下），over 是透明的、疊在壹般畫面上（骰子、揭曉的光），table 是壹直在的牌桌（21 點）
+export const stage = () => newStage("room"), glOverlay = () => newStage("over"), glTable = () => newStage("table");
 function newStage(kind) {
-  const over = kind === "over"; if (made[kind] && !made[kind].lost) return made[kind];
-  const canvas = document.createElement("canvas"); canvas.className = over ? "gl-over" : "crate-canvas"; canvas.setAttribute("aria-hidden", "true");
+  const over = kind !== "room"; if (made[kind] && !made[kind].lost) return made[kind];
+  const canvas = document.createElement("canvas"); canvas.className = { room: "crate-canvas", over: "gl-over", table: "gl-table" }[kind]; canvas.setAttribute("aria-hidden", "true");
   const ren = new WebGLRenderer({ canvas, antialias: true, alpha: over, powerPreference: "low-power" });
   ren.shadowMap.enabled = true; ren.shadowMap.type = PCFShadowMap; ren.autoClear = false; ren.info.autoReset = false;
   const st = { canvas, ren, frames: 0, calls: 0, lost: false, w: 1, h: 1, view: null, onLost: null, rush: false }, jobs = new Set(); let raf = 0, last = 0;
@@ -57,7 +57,7 @@ export const dotTex = () => texOf(canvasOf(32, 32, g => { const r = g.createRadi
 export function freeAll(obj) {
   obj.traverse(o => {
     if (o.isInstancedMesh) o.dispose(); if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose();
-    (Array.isArray(o.material) ? o.material : [o.material]).filter(Boolean).forEach(m => { ["map", "emissiveMap", "alphaMap"].forEach(k => { if (m[k] && !m[k].userData.keep) m[k].dispose(); }); m.dispose(); });
+    (Array.isArray(o.material) ? o.material : [o.material]).filter(Boolean).forEach(m => { ["map", "emissiveMap", "alphaMap", "bumpMap"].forEach(k => { if (m[k] && !m[k].userData.keep) m[k].dispose(); }); m.dispose(); });
     if (o.isLight && o.dispose) o.dispose();
   });
   if (obj.parent) obj.parent.remove(obj); obj.clear();

@@ -81,7 +81,7 @@ function holdemAnswer(mode, d) {
 function tableAnswer(name, d) {
   const open = FIX.responses[`${name}:open`];
   if (!open) return NOPE(mockKey(name, d));
-  if (["buyin", "tick", "npcWho"].includes(d.act)) return d.act === "npcWho" ? { ok: true, who: [] } : { ok: true, pid: open.pid, view: clone(open.view) };
+  if (["buyin", "join", "tick", "npcWho"].includes(d.act)) return d.act === "npcWho" ? { ok: true, who: [] } : { ok: true, pid: open.pid, view: clone(open.view) };
   return NOPE(mockKey(name, d));
 }
 // 交代人的聊聊、送佩佩、接拜託：只在畫面上走完（不記熟識度、不動錢），讓小框裡的按鈕按得下去、看得到回的話

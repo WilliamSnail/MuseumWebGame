@@ -2,7 +2,7 @@
 //  賭場牌桌頁籤的共用零件（11-21 牌桌重新設計，翊文選方向 C：左邊直排遊戲欄；docs/規劃/賭場/牌桌重新設計.md）
 //  只畫畫面，不算規則、不碰伺服器：資料和動作都由呼叫的人傳進來（21 點在 ui_casino.js，轉盤、差壹畫、德州各自壹支檔）。
 //  - gameNav：遊戲切換。電腦＝左邊直排（圖示＋字）；手機＝上面壹排大按鈕（圖示＋字、目前那個是金色實心，翊文：「手機版的切換遊戲明顯壹點」）
-//  - flyCards／chipFly：立體的牌和籌碼（casino_cards_3d.js）。21 點的桌子在 ui_casino_blackjack.js
+//  - flyCards／chipFly：立體的牌和籌碼（casino_cards_3d.js、blackjack_table_3d.js）。21 點的桌子在 ui_casino_blackjack.js
 //  - gameIntro：每個遊戲第壹次坐下的玩法卡（只跳壹次，記在這個瀏覽器）
 //  樣式在 css/rooms/casino/casino_bj.css（前綴 bj-）。
 // ================================================================
@@ -37,17 +37,22 @@ export function gameNav(games, cur, go, busy) {
     return b;
   }));
 }
-// 立體的發牌（casino_cards_3d.js，three.js 很大，看到牌桌才載）：桌子每次重畫完叫壹次，多出來的牌會飛進來、暗牌會掀開。root 沒有就是離開牌桌了
-let cards3d = null, chip3d = null, cardsAsked = false;
+// 立體的發牌（three.js 很大，看到牌桌才載）：桌子每次重畫完叫壹次，多出來的牌會飛進來、暗牌會掀開。root 沒有就是離開牌桌了
+// 單人 21 點（.blackjack）整張桌子都是立體的（blackjack_table_3d.js）；德州、同桌只有牌會飛（casino_cards_3d.js）
+let cards3d = null, table3d = null, asked = false;
 export function flyCards(root, skip) {
-  if (cards3d) cards3d(root, skip);
-  else if (root && !cardsAsked) { cardsAsked = true; import("./casino_cards_3d.js").then(m => { cards3d = m.cardsDrawn; chip3d = m.chipThrow; if (root.isConnected) cards3d(root); }, () => { cardsAsked = false; }); }
+  const whole = root && root.classList.contains("blackjack") ? root : null;
+  if (table3d) { table3d.tableDrawn(whole, skip); cards3d(whole ? null : root, skip); return; }
+  if (!root || asked) return; asked = true;
+  Promise.all([import("./casino_cards_3d.js"), import("./blackjack_table_3d.js"), import("../../fx/gl_stage.js")]).then(([a, b, c]) => { cards3d = a.cardsDrawn; table3d = c.webglOk() ? b : { tableDrawn() {}, tableChip() {}, tableWin() {} }; const now = document.querySelector(".blackjack, .bj-table, .cas-felt"); if (now) flyCards(now, true); }, () => { asked = false; }); // 載的時候桌子可能重畫過了：抓現在那張
 }
-export const cardsFly = () => !!cards3d;
-// 壹枚籌碼從 from 飛到 to（沒給就是下注圈）；c 第幾色，wait 晚幾秒。還沒載好就不演
+export const cardsFly = () => !!table3d;
+// 贏了：籌碼從莊家那邊噴到桌上，再收進下注圈；big＝黑傑克、五張過關
+export const chipWin = (from, to, big) => { if (table3d) table3d.tableWin(from, to, big); };
+// 壹枚籌碼從 from 飛到 to（沒給就是下注圈最上面）；c 第幾色，wait 晚幾秒。還沒載好就不演
 export function chipFly(from, c, to, wait) {
   const root = from.closest(".blackjack"), ring = to || (root && root.querySelector(".blackjack-ring"));
-  if (chip3d && root && ring) chip3d(root, from, ring, c, wait || 0, to ? null : root.querySelector(".blackjack-disc:last-child"));
+  if (table3d && ring) table3d.tableChip(from, ring, c, wait || 0, !to);
 }
 // 說過的話：這桌最近 20 句左右（新的在上面），每句時間＋誰說的。entries：[{ at, who, text }]（單人的荷官、同桌的荷官和館友、旅客都放這裡）
 export function openSayLog(title, entries) {

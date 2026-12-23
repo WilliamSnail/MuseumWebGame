@@ -25,7 +25,7 @@ import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { overlay } from "../../panels/ui_board.js";
 import { tipOn } from "../../core/ui_tip.js";
-import { BJ_PACE, bjPause, cardsFly, chipFly, flyCards, gameIntro, gameNav, howTo, openSayLog, showInBody } from "./ui_casino_felt.js";
+import { BJ_PACE, bjPause, cardsFly, chipFly, chipWin, flyCards, gameIntro, gameNav, howTo, openSayLog, showInBody } from "./ui_casino_felt.js";
 import { noticeCard } from "../../panels/ui_party.js";
 import { CAS_WK, setWkView, weekCollection } from "./ui_casino_week.js";
 import { loadReport, reportNodes } from "./ui_casino_report.js";
@@ -33,7 +33,7 @@ import { eventTagNode, liveEvent } from "../../panels/ui_events.js";
 import { actDone, casinoDefOf, curWeek, giverTaskLine, weekCasino } from "../../panels/ui_story.js";
 import { giverTap } from "../../panels/ui_tasks.js";
 import { slotMachine } from "./ui_casino_slot.js";
-import { betSpot, blackjackTable, chipTray, scoreTag } from "./ui_casino_blackjack.js";
+import { actKeys, betSpot, blackjackTable, chipTray, scoreTag } from "./ui_casino_blackjack.js";
 import { LIVE, liveClock, liveNow, liveThanks, onLive } from "./ui_casino_live.js";
 
 const fill = casFill;
@@ -133,7 +133,7 @@ export async function openCasino(o) {
   // 劇情面板的「去賭場」直接開到「本週收藏」
   const want = o && typeof o.tab === "string" ? casTabOf(o.tab) : null;
   if (S && S.m && S.m.layer.isConnected) { if (want) goTab(want[0], want[1]); return; }
-  const m = overlay("nb-casino", CAS_TEXT.title, CAS_TEXT.title, "dice", () => { S = null; NET.where(netRoom(UI.screen)); setAmbOver(null); });
+  const m = overlay("nb-casino", CAS_TEXT.title, CAS_TEXT.title, "dice", () => { S = null; flyCards(null); NET.where(netRoom(UI.screen)); setAmbOver(null); });
   mountMood(m.layer.querySelector(".nb-frame"), "casino", { fx: ["chips", "neon", "dealer"] } /* 煙霧在介面後面，不走 fx */); // 房間效果：吊燈（熱鬧的表現見 ui_mood.js 的 casinoFx）
   NET.where("casino"); // 大廳導覽圖、館友名單看得到有誰在賭場
   setAmbOver("casino", ambHeat); // 底下房間的環境樂換成賭場那首（關掉換回去）
@@ -353,6 +353,10 @@ function bondBlock(C, io, fig, md, off) {
 }
 
 // ---------- 牌桌 ----------
+// 莊家現在有多少：拚經濟那頁用（21 點印在桌上的籌碼盤下面）
+function houseLine() {
+  return h("p", { class: "cas-house" + (S.house && S.house[1] ? " broke" : "") }, icon("lobby"), " ", (S.house || []).join(" "));
+}
 function bjPane() {
   const r = S.round, w = S.w;
   const playing = r && r.state === "playing";
@@ -366,13 +370,13 @@ function bjPane() {
     score: r && ds == null && !hideLast ? scoreTag(r.player.total, r.player.total > 21 ? "爆了" : r.player.soft && r.player.total < 21 ? "有 A" : "點", r.player.total > 21 ? "bust" : "") : scoreTag(null) };
   const gl = casinoGiver(); // 荷官 Yuga Bot 也是交代人：今天有交代，沒玩之前那句先說（11-21）
   const betting = !playing && !acting, spot = r && !betting ? betSpot(r.bet, r.bonusPct ? `加成 +${r.bonusPct}%` : "") : betSpot(betOf(S.lastBet));
-  const rail = betting ? betBar(spot) : playing && !acting ? h("div", { class: "blackjack-acts" }, btn("要牌", () => move("hit"), "primary big", { disabled: S.busy ? true : null }), btn("停牌", () => move("stand"), "big", { disabled: S.busy ? true : null })) : h("p", { class: "blackjack-tip" }, "點壹下桌子可以跳過");
-  const table = blackjackTable({ house: (S.house || []).join(" "), broke: !!(S.house && S.house[1]), say: !r && gl ? gl.text : S.say.length ? S.say[S.say.length - 1] : "", onSaid: () => openSayLog("荷官說過的話", S.sayLog),
-    dealer, you, spot: spot.el, banner: over && r.out ? resultCard(r) : null, rail, warn: r && r.warped && playing && !acting ? "眼睛有點花……牌好像不太對勁。" : "" });
+  const rail = betting ? betBar(spot) : playing && !acting ? actKeys(S.busy, () => move("hit"), () => move("stand")) : h("p", { class: "blackjack-tip" }, "點壹下桌子可以跳過");
+  const table = blackjackTable({ house: String((S.house || [])[0] || "").split("：").pop(), broke: !!(S.house && S.house[1]), say: !r && gl ? gl.text : S.say.length ? S.say[S.say.length - 1] : "", onSaid: () => openSayLog("荷官說過的話", S.sayLog),
+    dealer, you, spot: spot.el, banner: over && r.out ? resultCard(r) : null, rail, warn: r && r.warped && playing && !acting ? "眼睛有點花……牌好像不太對勁。" : betting ? (S.house || [])[1] : "" });
   table.addEventListener("click", () => { if (S && S.animating) S.skip = true; }); // 演出中點壹下跳過
   const parts = [table]; // 荷官和號碼機在牌桌邊串門子（11-22）：現在收在房間頂上「這裡現在 N 人」的小框裡（ui_giver_note.js 的 ROOM_GIVERS）
   // 荷官說過的話：桌上只看得到最新壹句，其他收在這裡
-  parts.push(howTo([`規則：贏 1:1・黑傑克（前兩張）3:2・五張牌沒爆 2:1・平手退注・21 點平手莊家贏・莊家 16 點以下要牌。`, `連贏 ${NUM.casino.streak.winN} 把心情 +${NUM.casino.streak.mood}，連輸 ${NUM.casino.streak.loseN} 把理智 −${NUM.casino.streak.san}（平手不算，每天心情最多 +${NUM.casino.streak.moodDay}、理智最多 −${NUM.casino.streak.sanDay}）。`]));
+  parts.push(howTo([`最少下 ${casNum(NUM.casino.minBet)}，最多 ${casNum(NUM.casino.maxBet)}。也可以自己打數字，荷官會挑剔你打的字。`, `規則：贏 1:1・黑傑克（前兩張）3:2・五張牌沒爆 2:1・平手退注・21 點平手莊家贏・莊家 16 點以下要牌。`, `連贏 ${NUM.casino.streak.winN} 把心情 +${NUM.casino.streak.mood}，連輸 ${NUM.casino.streak.loseN} 把理智 −${NUM.casino.streak.san}（平手不算，每天心情最多 +${NUM.casino.streak.moodDay}、理智最多 −${NUM.casino.streak.sanDay}）。`]));
   return parts;
 }
 function resultCard(r) {
@@ -487,11 +491,11 @@ async function move(kind) {
   });
   if (S === s) { S.hideLast = false; animEnd(); release(); draw(); showInBody(".blackjack", 0); }
 }
-// 結算：贏了籌碼從莊家的盤子飛過來，輸了飛過去（只是演，錢是伺服器算的）
+// 結算：贏了籌碼從莊家的盤子噴出來、收進你的圈（黑傑克、五張過關噴最多），輸了飛過去（只是演，錢是伺服器算的）
 function chipsSettle(out) {
   const spot = document.querySelector(".blackjack-ring"), tray = document.querySelector(".blackjack-rack"), won = ["win", "blackjack", "charlie"].includes(out.kind);
   if (!spot || !tray || out.kind === "push") return;
-  for (let i = 0; i < (out.kind === "win" || !won ? 4 : 8); i++) chipFly(won ? tray : spot, i % 4, won ? spot : tray, i * 0.07);
+  if (won) chipWin(tray, spot, out.kind !== "win"); else for (let i = 0; i < 4; i++) chipFly(spot, i, tray, i * 0.07);
 }
 // 打完了：荷官照順序說話、翻牌（結果早就在伺服器算好，這裡只是演出來）
 async function finish(v, r, o) {
@@ -533,7 +537,7 @@ async function finish(v, r, o) {
   casSfx(casOutSfx(out)); // 贏、黑傑克／五張、平手、輸、爆牌各壹種
   if (r.ticket) say([CAS_TEXT.packWon]);
   if (r.settle) { say(r.settle.lines || []); celebrate(r.settle.ach); streakNote(r.settle.streak); }
-  say(s.house || []);
+  say((s.house || []).slice(1)); // 莊家現在有多少印在桌上，破產了才說
   if (v.slips && v.slips.length) say([`牌翻回來了：你剛剛有 ${v.slips.length} 張牌看錯了。`]);
 }
 

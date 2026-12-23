@@ -80,7 +80,8 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `sv-`、`tone-` | `stat.css` | 公用數值元件（`ui_stat.js`）：`sv-badge`（小牌）、`sv-bar`、`sv-bands`；`tone-good／neutral／warn／bad` 是顏色，只在 stat.css 定義 |
 | `hl-` | `lobby.css` | 大廳「今日要聞」跑馬燈（`ui_headline.js`）：`hl-view`、`hl-track`、`hl-i`、`hl-still`（減少動態時一則一則切換） |
 | `xh-` | `rooms/hall.css` | 展廳（exhibit hall，12-23 重排，`rooms/hall/`）：`xh-wall` 牆、`xh-p` 展台、`xh-shelf` 收藏櫃、`xh-card` 羊皮紙卡、`xh-sheet` 整頁的說明卡 |
-| `bj-` | `casino_bj.css` | 賭場牌桌頁籤（11-21 重新設計，`ui_casino_felt.js`）：`bj`（遊戲欄＋牌桌）、`bj-nav`／`bj-g`（切換遊戲；電腦左邊直排，手機上面壹排）、`bj-table`／`bj-seat`／`bj-bubble`（橢圓牌桌）、`bj-chip`（圓籌碼）、`bj-betbar`／`bj-amt`／`bj-acts`／`bj-how`／`bj-log` |
+| `blackjack-` | `blackjack.css` | 單人 21 點的牌桌（12-23 重造，`ui_casino_blackjack.js`、`blackjack_table_3d.js`）：`blackjack`（整張桌子）、`blackjack-felt`／`blackjack-rail`（桌布、桌緣）、`blackjack-seat`（一個位子）、`blackjack-spot`／`blackjack-chip`（下注圈、籌碼）；`gl` 是立體的桌子載好了 |
+| `bj-` | `casino_bj.css` | 賭場牌桌頁籤（11-21 重新設計，`ui_casino_felt.js`）：`bj`（遊戲欄＋牌桌）、`bj-nav`／`bj-g`（切換遊戲；電腦左邊直排，手機上面一排）、`bj-table`／`bj-seat`（橢圓牌桌，德州）、`bj-chip`（圓籌碼）、`bj-amt`／`bj-acts`／`bj-how`／`bj-log` |
 | `hd-` | `casino_bj.css` | 德州撲克（11-21，`ui_casino_holdem.js`）：`hd-table`／`hd-seat`／`hd-board`／`hd-slot`／`hd-pot`（牌桌）、`hd-acts`／`hd-raise`／`hd-quick`（動作）、`hd-setup`（開桌）、`hd-clock`（倒數） |
 | `sb-`、`wh-`、`mc-` | `casino_bj.css` | 轉盤、差壹畫（11-21，`ui_casino_sb.js`、`ui_casino_wheel.js`、`ui_casino_miscount.js`）：`sb-opt`（押法按鈕）、`sb-bar`、`sb-res`（結果）；`wh-`（轉盤的盤、顏色）；`mc-`（差壹畫的紙和正字） |
 | `ec-` | `econ.css` | 拚經濟小遊戲「追加預算」（12-18，`ui_casino_econ.js`）：`ec-card`（三張卡）、`ec-stamp`（風險印章 `t-steady`／`t-normal`／`t-bold`）、`ec-run`／`ec-ladder`／`ec-dot`（開拚後的梯子）、`ec-end`、`ec-week`／`ec-rule`（本週全館的尺） |
