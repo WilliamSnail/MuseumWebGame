@@ -54,6 +54,7 @@ export async function* tableWarm() {
   // 牌桌已經打開了（T）也要繼續編，只是不畫：以前壹打開就停，剩下的畫法等打到那裡才編，每種停 0.3～0.5 秒（12-24）
   // 桌上有的每壹種畫法各壹個；加了新的畫法要在這裡加（tools/dev/perf_gl.cjs 看打開時「編畫法」有沒有變多）
   for (const make of [() => one(mat("suits")), () => one(mat("leather")), () => one(mat("wood")), () => one(mat("velvet")), () => one(mat("brass")), () => many(mat("brass")), () => many(mat("linen")), () => one(mat("enamel")), () => one(mat("dark")), () => new Mesh(chip.disc, chip.mats(0)), () => new InstancedMesh(chip.disc, chip.mats(0), 1), () => one(paper(FrontSide)), () => one(paper(BackSide)), () => one(new MeshLambertMaterial({ map: slotTex(), transparent: true, depthWrite: false })), () => glow(flat, null, "#ffd768"), () => sparks(1).mesh]) {
+    while (T && st.busy()) yield; // 發牌、按牌在演：先等它演完，不搶
     const m = make(); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; yield; await st.ren.compileAsync(m, cam, scene); yield; if (T) { m.visible = false; scene.add(m); continue; } scene.children.forEach(x => { if (x.isMesh) x.visible = false; }); scene.add(m); st.ren.clear(); st.ren.render(scene, cam); yield;
   }
 }
