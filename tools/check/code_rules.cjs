@@ -60,7 +60,7 @@ function gitFiles() {
   const r = spawnSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 });
   return [...new Set(r.stdout.split("\0").filter(Boolean))];
 }
-const defaultRead = f => fs.readFileSync(path.join(ROOT, f), "utf8");
+const READ = new Map(), defaultRead = f => { if (!READ.has(f)) READ.set(f, fs.readFileSync(path.join(ROOT, f), "utf8")); return READ.get(f); }; // 壹個檔只讀壹次：每條規矩各讀各的時候讀了 9,798 次（12-23）
 function parse(src) {
   for (const sourceType of ["module", "script"]) {
     try { return acorn.parse(src, { ecmaVersion: "latest", sourceType, locations: true, allowHashBang: true, allowReturnOutsideFunction: true }); } catch (e) { /* 換另壹種試 */ }
