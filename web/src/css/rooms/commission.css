@@ -22,7 +22,7 @@
 }
 
 @media (max-width: 760px) and (min-height: 501px) {
-  .scr-commission .cm-board { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(min-content, 168px); align-content: safe center; gap: 12px; padding: 14px 6px 8px; border-width: 14px; overflow: hidden auto; }
+  .scr-commission .cm-board { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(min-content, 168px); align-content: safe center; gap: 9px; padding: 13px 6px 4px; border-width: 14px; overflow: hidden auto; }
   .scr-commission .cm-board .note-card { display: grid; grid-template: "tags pick" auto "text pick" minmax(0, 1fr) "reward reward" auto / minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 2px 6px 0; border: 10px solid transparent; border-image: url(/ui_skin/ui2-note-1.webp) 62 fill / 26px stretch; background: linear-gradient(var(--sheet), var(--sheet)) center / calc(100% - 18px) calc(100% - 64px) no-repeat border-box, linear-gradient(var(--sheet), var(--sheet)) center / calc(100% - 64px) calc(100% - 14px) no-repeat border-box; --sheet: #dcc890; } /* 底下墊壹層同色的，圖切九塊的接縫才看不到 */
   .scr-commission .cm-board .note-card.done { border-image-source: url(/ui_skin/ui2-note-2.webp); padding-right: 76px; --sheet: #bbb6aa; }
   .scr-commission .cm-board .note-card:not(.fly) { transform: none; }
