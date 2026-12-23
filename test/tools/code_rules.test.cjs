@@ -202,6 +202,11 @@ function T9() {
   const bad = R.checkReach(added, k => src[k]);
   assert.deepStrictEqual(bad.map(b => b.split("：")[0]), ["web/src/css/a.css:1", "web/src/x.js:1", "web/src/x.js:2"], bad.join("｜"));
 }
+{ // 20. -webkit- 的樣式不寫在標準的後面（12-23 手機的數字條掉到底下）
+  const src = { "web/src/css/a.css": [".a { backdrop-filter: none; -webkit-backdrop-filter: none; }", ".b { -webkit-backdrop-filter: none; backdrop-filter: none; }", ".c { backdrop-filter: none; }",
+    "/* backdrop-filter: none; -webkit-backdrop-filter: none; */", ".d { mask-image: none;", "  color: red; -webkit-mask-image: none; }", ".e { color: red; } .f { -webkit-color: red; }"].join("\n") };
+  assert.deepStrictEqual(R.checkPrefix(Object.keys(src), k => src[k]).map(b => b.split("：")[0]), ["web/src/css/a.css:1", "web/src/css/a.css:5"]);
+}
 { // 12. 測試不寫真的 functions/shared/（12-01）
   const src = {
     "test/a.test.cjs": 'execFileSync(process.execPath, [path.join(ROOT, "tools", "release", "copy_shared.cjs")]);',

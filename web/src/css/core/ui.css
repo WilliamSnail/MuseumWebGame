@@ -240,7 +240,7 @@ button.st-item { cursor: pointer; min-height: 44px; }
 
 /* ----- 6 抱枕 ----- */
 .pl-top { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; align-items: center; }
-.pl-stage { position: relative; display: flex; justify-content: center; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; outline: none; padding: 10px 0 30px; }
+.pl-stage { position: relative; display: flex; justify-content: center; cursor: grab; user-select: none; touch-action: none; outline: none; padding: 10px 0 30px; }
 .pillow-art { width: min(340px, 74vw); height: min(340px, 74vw); transition: transform .35s cubic-bezier(.3,1.6,.5,1); }
 .pl-stage.squash .pillow-art { transform: scale(1.1, .82); transition: transform .3s ease-out; }
 .pl-stage.bounce .pillow-art { animation: boing .5s cubic-bezier(.3,1.6,.5,1); }
@@ -403,7 +403,7 @@ body.holding .note-card:not(.done) { border-style: dashed; border-color: var(--a
 .zone { position: absolute; top: 0; bottom: 0; border-right: 1px solid var(--line); display: grid; place-items: center; font-size: .75rem; color: var(--sub); z-index: 1; }
 .zone em { position: absolute; bottom: 0; width: 1px; height: 10px; background: var(--accent); }
 .stuff-pillow { width: 160px; height: 110px; margin: 10px auto; border-radius: 34px; background: #F3EDE2; border: 1px solid #DCD2C0; transform-origin: center bottom; transform: scale(.8, .7); }
-.hold-btn { touch-action: none; user-select: none; -webkit-user-select: none; }
+.hold-btn { touch-action: none; user-select: none; }
 .ask { position: fixed; left: 50%; bottom: calc(var(--status-real, var(--status-h)) + 20px); transform: translateX(-50%); z-index: 90; background: #fff; border: 1px solid var(--line); box-shadow: 0 18px 44px rgba(0,0,0,.14); padding: 18px 22px; width: min(460px, calc(100% - 28px)); }
 .ask p { margin: 0 0 12px; }
 .ask-btns { display: flex; gap: 10px; }

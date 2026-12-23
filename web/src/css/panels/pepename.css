@@ -16,7 +16,7 @@
 /* 空白名牌：正面沒有字，翻過來背面打著號碼（滑過去、點一下） */
 .pnm-plate.blank { position: relative; padding: 0; width: 8.5em; height: 1.9em; background: none; border: 0; box-shadow: none; perspective: 360px; cursor: pointer; }
 .pnm-plate.blank.mini { width: 6.2em; height: 1.55em; }
-.pnm-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 4px; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .45s ease; }
+.pnm-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 4px; backface-visibility: hidden; transition: transform .45s ease; }
 .pnm-front { border: 1px solid #7A5A22; background: linear-gradient(180deg, #D9BE7E, #B48F48 52%, #8E6D2C); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 6px rgba(60, 38, 12, .35), 0 1px 2px rgba(0, 0, 0, .35); }
 .pnm-slot { display: block; width: 62%; height: 3px; border-radius: 2px; background: rgba(60, 38, 12, .22); box-shadow: 0 1px 0 rgba(255, 255, 255, .25); }
 .pnm-back { transform: rotateY(180deg); border: 1px solid #4B3716; background: linear-gradient(180deg, #8A6B30, #6B5121); color: #2E2210; box-shadow: inset 0 0 8px rgba(0, 0, 0, .45); }
