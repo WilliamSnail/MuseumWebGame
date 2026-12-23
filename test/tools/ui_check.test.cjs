@@ -72,4 +72,11 @@ assert.ok(U.argIssue(["--help"], ["lobby"], ["p375"]), "--help 只印說明，�
 // 有寫進 package.json 和 AGENTS.md（改畫面的人要看得到）
 assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).scripts["ui:check"], "node tools/check/ui_check.cjs");
 assert.ok(/改了畫面，上線前一定要跑 `npm run ui:check` 和 `ui:reach`/.test(fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8")), "AGENTS.md 要寫上線前一定要跑 ui:check 和 ui:reach");
-console.log("ui:check 的測試都過了");
+// 等畫面真的開了才量、才照（12-23：任務板照到開場、賭場照到大廳）
+(async () => {
+  let n = 0; const later = { evaluate: async () => ++n >= 3 }, never = { evaluate: async () => false };
+  assert.strictEqual(await U.waitDrawn(later, 5, 1), true); assert.strictEqual(n, 3, "開好就不再等");
+  assert.strictEqual(await U.waitDrawn(never, 3, 1), false, "等不到要說，不能當成開好");
+  assert.ok(/waitDrawn\(B\)/.test(fs.readFileSync(path.join(ROOT, "tools/dev/shot/shot.cjs"), "utf8")), "照圖也要等");
+  console.log("ui:check 的測試都過了");
+})().catch(err => { console.error(err); process.exit(1); });
