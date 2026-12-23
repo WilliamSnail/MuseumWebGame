@@ -40,12 +40,13 @@ function main() {
   const heavy = require("../../dev/heavy.cjs"); heavy.low();
   const [file, per] = process.argv.slice(2); if (!file) { console.error("用法：node tools/content/scene/scene_bench.cjs 設定.json [每格幾場]"); process.exit(1); }
   const cfg = JSON.parse(fs.readFileSync(file, "utf8")), runs = +per || 60, jobs = [];
+  cfg.forEach(c => { if (c.mod && c.jobs.some(j => j[4])) throw new Error(c.name + "：mod（帽子、姿勢）只有單人試走會戴上，jobs 不要寫真人幾個"); }); // 12-23：以前默默沒戴，每頂看起來都壹樣
   cfg.forEach((c, ci) => c.jobs.forEach(([foe, hard, stage, plan, humans, npcs], ji) => { for (let i = 0; i < runs; i++) jobs.push({ id: jobs.length, key: ci + "|" + ji, num: c.num, foes: c.foes, mod: c.mod, bag: c.bag, scene: c.scene, daily: c.daily, foe, hard, stage, plan, humans, npcs, i }); }));
   heavy.waitTurn("模擬"); const n = Math.min(4, heavy.jobs(), jobs.length), acc = {}, t0 = Date.now(); let next = 0, done = 0;
   const report = () => {
     cfg.forEach((c, ci) => {
       console.log("== " + c.name); const rows = {};
-      c.jobs.forEach(([foe, hard, stage, plan, humans, npcs], ji) => { const a = acc[ci + "|" + ji], k = `${foe}h${hard} ${stage}`; (rows[k] || (rows[k] = [])).push(`${humans ? `${humans}+${npcs || 0}` : plan} ${Math.round(100 * a.win / a.n)}% ${(a.rounds / a.n).toFixed(1)}回 理智-${(a.san / a.n).toFixed(0)} 倒${(a.down / a.n).toFixed(1)}` + (c.bag ? ` 道具${(a.items / a.n).toFixed(1)}` : "") + (humans ? ` 拖太久${Math.round(100 * a.away / a.n)}` : "")); });
+      c.jobs.forEach(([foe, hard, stage, plan, humans, npcs], ji) => { const a = acc[ci + "|" + ji], k = `${foe}h${hard} ${stage}`; (rows[k] || (rows[k] = [])).push(`${humans ? `${humans}+${npcs || 0}` : plan} ${Math.round(100 * a.win / a.n)}% ${(a.rounds / a.n).toFixed(1)}回 理智-${(a.san / a.n).toFixed(1)} 倒${(a.down / a.n).toFixed(1)}` + (c.bag ? ` 道具${(a.items / a.n).toFixed(1)}` : "") + (humans ? ` 拖太久${Math.round(100 * a.away / a.n)}` : "")); });
       for (const k in rows) console.log(k.padEnd(11), rows[k].join(" | "));
     });
     console.log(`（${jobs.length} 場 ${((Date.now() - t0) / 1000).toFixed(0)} 秒）`);
