@@ -14,7 +14,7 @@ const unexport = t => t.replace(/^export\s+/gm, ""); // 第 4 版：拿掉 expor
 const src3 = unexport(raw3);
 
 const NAMES = ["BOARD_TEXT", "ROOM_BADGE_TEXT", "JOBS", "SKILL_TEXT", "JOB_TEXT", "FUSION_TEXT", "RECIPE_TEXT", "UPGRADE_TEXT", "CELLAR", "CHAPTER4", "BOOK4",
-  "FOE_TEXT", "ENDING_CELLAR", "CLIENT_LINES", "WEEKLY_TEXT", "TRADE_TEXT", "NEW_OPTION_TEXT", "ROOM_HINTS3", "STATUS_TIPS", "BOOK_SEQUELS", "UNDERSTAND_TEXT", "UNDERSTAND_FALLBACK", "MORE_CHAPTERS", "TRAIT_TEXT", "LEGACY_TEXT", "VISITOR_TEXT", "QUIRK_TASK_TEXT", "QUIRK_PLAN_TEXT", "LIMITED_TEXT", "SIGNIN_TEXT", "HOLIDAY_TEXT", "FUN_TEXT", "GEAR_TEXT", "SHOP_TEXT", "TRIAL_ROOMS", "SANFX_TEXT", "NPC_BOND_TEXT", "VOTE_TEXT"]; // QUIRK_TASK_TEXT：怪癖的治法（11-09，決定 0027）；VISITOR_TEXT：多位參觀者的位子、取名字（11-08）；BOOK_SEQUELS：禁書的續集；UNDERSTAND_TEXT／FALLBACK：看懂檢定看懂了什麼；TRAIT_TEXT、LEGACY_TEXT：參觀者的小優缺點、換人的畫面（都是 11-08）
+  "FOE_TEXT", "ENDING_CELLAR", "CLIENT_LINES", "WEEKLY_TEXT", "TRADE_TEXT", "NEW_OPTION_TEXT", "HAT_LORE", "ROOM_HINTS3", "STATUS_TIPS", "BOOK_SEQUELS", "UNDERSTAND_TEXT", "UNDERSTAND_FALLBACK", "MORE_CHAPTERS", "TRAIT_TEXT", "LEGACY_TEXT", "VISITOR_TEXT", "QUIRK_TASK_TEXT", "QUIRK_PLAN_TEXT", "LIMITED_TEXT", "SIGNIN_TEXT", "HOLIDAY_TEXT", "FUN_TEXT", "GEAR_TEXT", "SHOP_TEXT", "TRIAL_ROOMS", "SANFX_TEXT", "NPC_BOND_TEXT", "VOTE_TEXT"]; // QUIRK_TASK_TEXT：怪癖的治法（11-09，決定 0027）；VISITOR_TEXT：多位參觀者的位子、取名字（11-08）；BOOK_SEQUELS：禁書的續集；UNDERSTAND_TEXT／FALLBACK：看懂檢定看懂了什麼；TRAIT_TEXT、LEGACY_TEXT：參觀者的小優缺點、換人的畫面（都是 11-08）
 
 const errors = [], warns = [];
 const err = (m) => errors.push(m);
@@ -330,6 +330,7 @@ function valueList(v) {
   for (const id of ids) keysExactly(C.WEEKLY_TEXT[id], ["name", "rule"], "WEEKLY_TEXT." + id);
   keysExactly(C.TRADE_TEXT, ["send", "receive", "already", "bad"], "TRADE_TEXT");
   keysExactly(C.NEW_OPTION_TEXT, NEW_OPTS, "NEW_OPTION_TEXT");
+  keysExactly(C.HAT_LORE, ["棒球帽", "巫師帽", "皇冠", "觸手帽"], "HAT_LORE");
   keysExactly(C.ROOM_HINTS3, ["fusion", "office", "cellar", "casino"], "ROOM_HINTS3");
 }
 
