@@ -10,7 +10,8 @@ const COUNT = "performance.setResourceTimingBufferSize(3000); window.__err = [];
 const core = `await ${CASE.MOD}("/src/core/ui_core.js")`, dom = `await ${CASE.MOD}("/src/core/ui_dom.js")`;
 // 叫壹次背景更新，等它真的畫完
 const refresh = `(async () => { const n = __ms.length; (${core}).refreshQuiet(); for (let i = 0; i < 100 && __ms.length === n; i++) await new Promise(r => setTimeout(r, 20)); return __ms.length > n; })()`;
-const PAGES = [["d1440", "股票", ".bank-stk-list"], ["p375", "財報", ".bank-stage"]];
+// 最後一格：這一頁上有沒有股價。財報是每天結一次的帳，不會跟著股價變，只看有沒有真的重畫
+const PAGES = [["d1440", "股票", ".bank-stk-list", true], ["p375", "股票", ".bank-stage", true], ["p375", "財報", ".bank-stage", false]];
 
 async function open(B, base, size, page, box) {
   const [w, h, m] = SIZES[size];
@@ -44,11 +45,11 @@ async function main() {
   const B = await U.openBrowser(true); let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log(`${ok ? "✓" : "✗"} ${t}`); };
   try {
     await B.send("Page.addScriptToEvaluateOnNewDocument", { source: COUNT });
-    for (const [size, page, box] of PAGES) {
+    for (const [size, page, box, priced] of PAGES) {
       await open(B, base, size, page, box);
-      if (page === "股票") { const g = await pressTest(B); say(g.length === 3 && g.every(Boolean), `按著的時候剛好更新：${g.length} 次中 ${g.filter(Boolean).length} 次${g.length === 3 ? "" : "（要試到三次才算有測）"}`); }
+      if (page === "股票" && size === "d1440") { const g = await pressTest(B); say(g.length === 3 && g.every(Boolean), `按著的時候剛好更新：${g.length} 次中 ${g.filter(Boolean).length} 次${g.length === 3 ? "" : "（要試到三次才算有測）"}`); }
       const r = await manyTest(B, box, times), n = `${page}（${size}）更新 ${times} 次`;
-      say(r.drew === times && r.shown > 0 && !r.err.length, `${n}：真的重畫 ${r.drew} 次、畫面跟著價錢變 ${r.shown} 次${r.err.length ? "；網頁報錯：" + r.err.join("｜") : ""}`);
+      say(r.drew === times && (r.shown > 0 || !priced) && !r.err.length, `${n}：真的重畫 ${r.drew} 次、畫面跟著價錢變 ${r.shown} 次${r.err.length ? "；網頁報錯：" + r.err.join("｜") : ""}`);
       say(r.iv1 <= r.iv0 + 1, `${n}：計時器 ${r.iv0} → ${r.iv1} 個`); say(!r.moved, `${n}：會捲的框被換掉 ${r.moved} 次`); say(Math.abs(r.y1 - r.y0) < 3, `${n}：捲到 ${r.y0} → ${r.y1}`); say(r.focus, `${n}：鍵盤焦點${r.focus ? "還在" : "掉了"}`); console.log(`  每次中間值 ${r.ms[r.ms.length >> 1]} 毫秒、最慢 ${r.ms[r.ms.length - 1]}`);
     }
   } finally { B.close(); if (srv) srv.proc.kill(); }
