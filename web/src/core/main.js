@@ -157,6 +157,7 @@ import "../css/fx/sanfx.css"; // 理智低時畫廊、展廳、大廳的怪事�
 import "../css/rooms/lobby_phone.css"; // 大廳手機直拿的版面（12-22）；要在 lobby、hallnow、vote 之後
 import "../css/rooms/fusion_phone.css"; // 融合室手機直拿（12-23）
 import "../css/core/status_bar.css"; // 底部狀態列電腦版：左右對稱的儀表（12-23）
+import "../css/core/status_bar_phone.css"; // 底部狀態列手機版（12-23）：同壹座儀表，展開後看全部
 import "../css/core/short_window.css"; // 窄的、矮的電腦視窗（12-23）：狀態列壹排、矮的時候怎麼收。要放在最後
 import "./ui_update.js"; // 有新版本的提示（11-10）：還開著的舊網頁跳「館裡更新了」；判斷在 shared/game/notices.js
 
