@@ -18,9 +18,10 @@ import { RETIRE_ENDINGS, retireCheck, traitHits, traitTag } from "../../../share
 import { isLimitedMat, stockOf } from "../../../shared/social/signin.js";
 import { APPLAUSE } from "../../../shared/social/applause.js";
 import { reportClientError } from "../core/error_report.js";
-import { ADDONS, FIT, IMG, P, PANELS, RCOLOR, SAVE, SCREENS, actionTick, closeOnOutside, applyBodyState, applySettings, ask, collectionItems, costText, diceWords, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, itemTitle, miniLayer, miniPill, noteCured, pepePlacard, persist, placard, placeTarget, ptNode, quirkHereBox, quirkLayer, rdot, rerender, sanFlow, saveFit, saveImages, setP, setSave, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, $$, UI, btn, h, holdFor, icon, later, motionOff, sndFile, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip, trackGaze } from "../core/ui_strip.js";
+import { ADDONS, FIT, IMG, P, PANELS, RCOLOR, SAVE, SCREENS, actionTick, closeOnOutside, applyBodyState, applySettings, ask, collectionItems, costText, diceWords, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, itemTitle, miniLayer, miniPill, noteCured, pepePlacard, persist, placard, placeTarget, pt, ptNode, quirkHereBox, quirkLayer, rdot, rerender, sanFlow, saveFit, saveImages, setP, setSave, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, $$, UI, btn, h, holdFor, icon, later, motionOff, sndFile, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip, trackGaze } from "../core/ui_strip.js";
 import { syncStatusHeight } from "../core/ui_status.js";
 import { roomHead, onescreenDrawer } from "../core/ui_room.js";
+import { pickGrid } from "../core/ui_pickgrid.js";
 import { orientSkipped, setOrientSkip } from "../core/ui_orient.js";
 import { legacyFill, retireFlow, visitorLabel } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";
@@ -128,7 +129,7 @@ SCREENS.commission = root => {
   const board = h("div", { class: "cm-board" });
   const commentsBox = h("div", { class: "cm-comments", hidden: true });
   list.forEach((c, i) => board.append(noteCard(c, i)));
-  const strip = collectionStrip({ tabs: ["pepe", "failed", "pillow", "repaired"], title: "你的收藏", hint: "拖到委託單上就是交件；也可以點一件、再點委託單", drag: true });
+  const strip = collectionStrip({ tabs: ["pepe", "failed", "pillow", "repaired"], title: "你的收藏", hint: "拖到委託單上就是交件；也可以按委託單上的「挑壹隻交」", drag: true });
   const cBtn = btn(`收到的評語 ${P.comments.length}`, () => {
     commentsBox.hidden = !commentsBox.hidden;
     commentsBox.replaceChildren(...(P.comments.length ? P.comments.slice(0, 60).map(c => h("div", { class: "comment" }, h("p", null, `「${c.text}」`), h("p", { class: "sub" }, `— ${c.who}・${c.d}`))) : [h("p", { class: "empty" }, "還沒有評語。交一張委託就會有。")]));
@@ -261,8 +262,10 @@ export function noteCard(c, i) {
     h("p", { class: "nc-client" }, `— ${c.client}`),
     h("p", { class: "nc-reward" }, isFree(P) ? "交件可以收到評語" : `+${c.reward} 靈感${traitHits(P, "deal").map(t => `（${traitTag(t)}）`).join("")}・理智 +${NUM.commissionSan}${ADDONS.chipsOn && ADDONS.chipsOn() ? "・壹點籌碼" : ""}`), // 嘴甜、不會講價（11-08）
     c.done ? h("div", { class: "nc-stamp", html: ART.stamp("完成") }) : null,
-    c.done ? null : h("p", { class: "nc-drop" }, c.kind === "pillow" ? "把抱枕拖到這裡" : "把佩佩拖到這裡"));
-  if (!c.done) placeTarget(card, c.kind === "pillow" ? ["pillow"] : ["pepe"], item => {
+    c.done ? null : btn(c.kind === "pillow" ? "挑壹個交" : "挑壹隻交", null, "primary nc-pick"));
+  // 按委託單（或上面那顆鈕）：手上沒有拿著收藏，就打開大格子挑（12-23）。要排在 placeTarget 前面：它交完會把手上的清掉
+  if (!c.done) card.addEventListener("click", () => { if (!UI.held) pickFor(c, give); });
+  const give = item => {
     const r = deliver(P, i, item);
     if (r.ok && r.skill) note(`說服 ${r.skill.roll.total} ≤ ${r.skill.target}？${r.skill.success ? "成功：賞金多三成" : "沒談成，照原價"}`, r.skill.success ? "good" : "neutral");
     if (r.ok && r.line) later(() => regularDone(r.line, r.comment), 1500); // 等委託單飛走、畫面重畫完才跳
@@ -279,8 +282,17 @@ export function noteCard(c, i) {
     applyBodyState(); updateStatus(); persist(); actionTick();
     showEvents(r.events);
     return true;
-  });
+  };
+  if (!c.done) placeTarget(card, c.kind === "pillow" ? ["pillow"] : ["pepe"], give);
   return card;
+}
+// 挑哪壹件交（共用的大格子）：不標哪件是對的（謎語要自己猜）；試過不對的變灰，留著再挑。交件不會用掉收藏，所以不用再確認
+function pickFor(c, give) {
+  const tried = new Set(), text = pt(c.text), id = it => it.kind + it.key;
+  pickGrid({ title: () => `${c.client}的委託`, lead: () => text, done: "關掉",
+    used: it => tried.has(id(it)), usedWord: () => "不是這個",
+    strip: { tabs: c.kind === "pillow" ? ["pillow"] : ["pepe", "failed", "repaired"], last: null }, // last：試過的留在原地，不排到後面
+    onPick: it => { if (give(it)) return "done"; tried.add(id(it)); return true; } });
 }
 
 // ---------- 9 圖鑑室 ----------

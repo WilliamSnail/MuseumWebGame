@@ -190,7 +190,6 @@ body.reduce-motion .t-free { transform: none; }
 .stars { color: #B8903F; letter-spacing: 2px; font-size: .8rem; margin-left: auto; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
 .nc-text { font-family: var(--serif); }
 .nc-reward { color: #7A5A1E; font-weight: 600; }
-.nc-drop { border-top-color: var(--parch-line); }
 body.holding .note-card:not(.done) { outline: 2px dashed var(--gold-hi); outline-offset: 4px; }
 .comment p { color: var(--parch-ink); }
 

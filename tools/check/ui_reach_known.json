@@ -40,6 +40,12 @@
   "casino:餐車｜字被蓋住｜span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
   "casino｜字疊字｜hN「Hamachi 賭場」 和 span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
   "casino｜字被蓋住｜span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
+<<<<<<< HEAD
+=======
+  "fight｜字疊字｜b.fg-who「小明（你）」 和 span.fg-risk「可能理智 −N～N」": "舊的地下，翊文 12-23 說收起來；測試在收，畫面拿掉時一起刪這行",
+  "fight｜字疊字｜i.fg-ok「在想…」 和 span.fg-risk「可能理智 −N～N」": "舊的地下，翊文 12-23 說收起來；測試在收，畫面拿掉時一起刪這行",
+  "commission｜點不全｜button.onescreen-pull.op-hint「▲ 你的收藏」": "不用修：拉環的框比看得到的大，下緣在收藏條底下，按得到",
+>>>>>>> origin/main
   "fusion2｜點不全｜button.onescreen-pull.op-hint「▲ 你的收藏」": "不用修：拉環的框比看得到的大，下緣在收藏條底下，按得到",
   "origin:case｜突出去｜button.og-bk.og-c-coll「第參章 館 長」": "不用修：最矮的手機（360×640）書少露一點，書名看得到、整本按得到；再縮小字就看不清楚",
   "origin:case｜突出去｜button.og-bk.og-c-coll「？」": "不用修：最矮的手機（360×640）書少露一點，書名看得到、整本按得到；再縮小字就看不清楚",
