@@ -19,7 +19,7 @@ import { FAILED, ROLLED, describePepe, fromKey, isFree, nowMs } from "../../../s
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, FRIEND_ACTIONS, P, PANELS, go, holdItem, itemHTML, rdot, roomLabel, showEvents, titleTag, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { $, $$, UI, btn, h, icon, note, snd, wait, sndFile } from "../core/ui_dom.js";
 import { pickGrid } from "../core/ui_pickgrid.js";
-import { overlay } from "../panels/ui_board.js";
+import { closeBoards, overlay } from "../panels/ui_board.js";
 import { RANK, ago, reloadSave } from "../panels/ui_login.js";
 import { cellarFxBox } from "./workshop/workshop_parts.js";
 import { actDone } from "../panels/ui_story.js";
@@ -94,7 +94,7 @@ const NO_GIVE = { injured: "受傷了", in_cellar: "在地下", on_show: "在展
 // 挑收藏用共用的大格子（core/ui_pickgrid.js，12-23）：點壹隻只是選起來，底下那壹排寫清楚了、按「送給○○」才送（送出去就拿不回來）
 export function openGift(friend) {
   if (!canGiftHere()) { note("要先用挑戰模式的參觀者進館，才能送佩佩。", "bad"); return; }
-  document.querySelectorAll(".nb-layer").forEach(l => { if (l.nbClose) l.nbClose(); else l.remove(); }); // 館友小卡、交代人的卡疊在大格子上面，先關掉
+  closeBoards(); // 館友小卡、交代人的卡疊在大格子上面，先關掉
   let sel = null, busy = false, sent = null;
   const same = it => !!sel && sel.key === it.key && sel.kind === it.kind;
   const titleOf = it => {

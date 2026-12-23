@@ -24,9 +24,14 @@ const TILT = [-1.2, .9, -.5, 1.1, -.8, .4]; // 紙釘上去不會剛好正正的
 // 蓋在整個畫面上的木框。按 Esc、點框外面、按右上角的 X 都會關；按 Tab 只在框裡面轉
 // ic：銅牌上的圖示（沒給就看 kind：信箱是信封，其他是卷軸）。館友、我的帳號（ui_login.js）、隊伍（ui_party.js）也用這個框
 // onClose：關掉的時候要做的事（不給就只是關掉）
+// 把開著的木框都關掉。照正常的方式關（會叫它的 onClose）：只拿掉畫面的話，鍵盤的監聽會留著，之後的 Esc 都被它吃掉
+export function closeBoards() {
+  document.querySelectorAll(".nb-layer").forEach(l => { try { if (l.nbClose) l.nbClose(); else l.remove(); } catch (e) { l.remove(); } });
+  document.body.classList.remove("nb-open");
+}
 export function overlay(kind, title, label, ic, onClose) {
   // 同時只開一個框：先把開著的照正常的方式關掉（會叫它的 onClose，例如隊伍的框＝離開隊伍；鍵盤的監聽也會拿掉）
-  document.querySelectorAll(".nb-layer").forEach(l => { if (l.nbClose) l.nbClose(); else l.remove(); });
+  closeBoards();
   const back = document.activeElement;
   const top = h("div", { class: "nb-top" }), surface = h("div", { class: "nb-surface" }), foot = h("div", { class: "nb-foot" });
   const frame = h("div", { class: "nb-frame " + kind, tabindex: "-1" }, top, surface, foot);

@@ -21,11 +21,11 @@ import { skillOf } from "../shared/core/legacy.js";
 import { ensureDay, fromKey, hashStr, taipeiDay } from "../shared/core/logic.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { npcCoopHold, npcCoopInfo, npcCoopLine } from "../shared/npc/coop.js";
-import { canStartParty, fixParty, newParty, partyBack, partyBag, partyMembers, partyPlace } from "../shared/social/party.js";
+import { canStartParty, fixParty, newParty, partyBack, partyBag, partyMembers, partyPlace, pruneProblem } from "../shared/social/party.js";
 import { nwSan } from "../shared/world/base.js";
 import { coopNpcEnd } from "./npc.js";
 import { sceneOf, trialScene } from "./scenes.js";
-import { bad, changeParty, leaveCurrent, ledParty, needMember, newId, now, partyHooks, pruneGone, rtdb, withdrawBoardInvites } from "./party.js";
+import { bad, changeParty, leaveCurrent, ledParty, memberOf, needMember, newId, now, partyHooks, pruneGone, rtdb, statusOf, withdrawBoardInvites } from "./party.js";
 
 const runRef = pid => rtdb().ref(`boardRun/${pid}`);
 const sceneNow = id => trialScene(id) || sceneOf(id, taipeiDay(now())); // 能壹起去的：scenes.js
@@ -71,7 +71,8 @@ async function start(me, pid) {
       return { id: m.id, name: m.nick, san: Math.max(10, P.sanity || 50), skills: skillsOf(P), bag, pocket: [...have], crew }; // pocket：走進去以後能換的，只從存檔算，畫面報的不算
     });
     const npcs = npcIds.length ? await holdNpcs(me, pid, npcIds, today, t) : [];
-    const id = `${pid}:${t}`, run = bpOpen((party.scene && sceneNow(party.scene)) || SCENE_TRY, { id, members, npcs, seed: hashStr(id) | 0 || 1 });
+    const sc = party.scene ? sceneNow(party.scene) : SCENE_TRY; if (!sc) throw bad("日子換了，這個地方今天沒開。回大廳再下來壹次"); // 選好以後過了換日（05:00）才出發：說清楚，不要不出聲換成別的場景
+    const id = `${pid}:${t}`, run = bpOpen(sc, { id, members, npcs, seed: hashStr(id) | 0 || 1 });
     await runRef(pid).set({ r: 0, j: JSON.stringify(run) });
   } catch (e) { // 開始不了：回到準備的樣子，原因寫進隊伍，大家都看得到
     if (e && e.npcLost) await Promise.all(e.npcLost.map(n => rtdb().ref(`parties/${pid}/npcs/${n}`).remove())).catch(() => {});
@@ -102,6 +103,13 @@ partyHooks.beforeLeave.push(async (pid, uid) => {
 });
 partyHooks.closed.push(async pid => { await runRef(pid).remove().catch(() => {}); }); // 還留給這隊的旅客，core.js 的那支會放走
 
+// 還沒按結束的人是不是斷線了：伺服器自己看，畫面說的不算。隱身的看不出來，照舊等
+async function offOf(pid, uid) {
+  const p = fixParty((await rtdb().ref(`parties/${pid}`).get()).val()); if (!p || !p.members[uid]) return [];
+  const l = await Promise.all(partyMembers(p).filter(m => m.id !== uid).map(async m => { const [st, them] = await Promise.all([statusOf(m.id), memberOf(m.id)]); return pruneProblem(st, !!(them && them.invisible), now(), NUM.cellarBoard.party.offMs) ? null : m.id; }));
+  return l.filter(Boolean);
+}
+
 export const boardStep = onCall(async req => {
   const me = await needMember(req), { pid, act, data } = req.data || {};
   if (act === "open") { // 開壹隊：已經當隊長、還沒開始的那壹隊就用那壹隊
@@ -115,6 +123,7 @@ export const boardStep = onCall(async req => {
   if (act === "place") { const id = data && data.scene; if (typeof id !== "string" || !sceneNow(id)) throw bad("這個地方還不能壹起去"); await changeParty(pid, p => partyPlace(p, me.uid, id)); return { ok: true }; }
   if (act === "start") return start(me, pid);
   if (act === "again") { await pruneGone(me, pid); await changeParty(pid, p => (p.kind === "board" ? partyBack(p, me.uid) : { ok: false, reason: "這不是地下的隊伍" })); await runRef(pid).remove().catch(() => {}); return { ok: true }; }
-  if (["act", "end", "undo", "tick", "say"].includes(act)) return step(pid, me.uid, act, data);
+  if (act === "tick") return step(pid, me.uid, act, { off: await offOf(pid, me.uid) });
+  if (["act", "end", "undo", "say"].includes(act)) return step(pid, me.uid, act, data);
   throw new HttpsError("invalid-argument", "不認得的動作");
 });
