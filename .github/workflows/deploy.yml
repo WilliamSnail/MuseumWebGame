@@ -100,6 +100,10 @@ jobs:
     env:
       HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
     steps:
+      # 手動部署選錯分支：正式站會變成那個分支的程式，而且它存的紀錄 main 讀不到，之後 main 會以為伺服器沒變（12-23）
+      - name: 只能從 main 部署
+        if: github.ref != 'refs/heads/main'
+        run: echo "::error::只能從 main 部署，這次是 $GITHUB_REF_NAME" && exit 1
       - name: 還沒放部署的金鑰
         if: env.HAS_KEY != 'true'
         run: echo "還沒在 GitHub Secrets 放 FIREBASE_SERVICE_ACCOUNT，這次不部署。"
@@ -134,7 +138,7 @@ jobs:
       # tools/release/fn_hash.cjs 算 functions/ 這包（含複製進去的 shared、content）的指紋，跟「上一次部署的」比：一樣就只部署網頁和規則。
       # 紀錄放 Actions cache（fn-last-…，每次一個新的名字，restore-keys 會拿最新建立的那一份）。存兩次：開始換之前記 busy，成功了才記指紋，
       #   這樣換到一半失敗、或被人停掉，下一次一定連函式一起。不要改回「這個指紋部署過嗎」：退回壞掉的改動時，伺服器會留在壞的（12-23）。
-      # 手動部署（workflow_dispatch）一律連函式一起，要從 main 按（別的分支存的紀錄，main 讀不到）。紀錄讀不到、7 天沒用被清掉，就照常部署一次，不會漏
+      # 手動部署（workflow_dispatch）一律連函式一起。紀錄讀不到、7 天沒用被清掉，就照常部署一次，不會漏
       - name: 讀上一次部署的函式指紋
         if: env.HAS_KEY == 'true' && github.event_name == 'push'
         continue-on-error: true

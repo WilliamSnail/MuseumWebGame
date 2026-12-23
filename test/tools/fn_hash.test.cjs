@@ -49,9 +49,9 @@ T("亂數 500 串：部署成功以後，線上的一定是這次的", () => {
   let s = 7; const rnd = n => (s = (s * 1103515245 + 12345) % 2147483648) % n;
   for (let k = 0; k < 500; k++) { const w = world(); for (let i = 0; i < 12; i++) { const h = "ABC"[rnd(3)], fail = rnd(4) === 0; const r = w.deploy(h, { fail, readFail: rnd(6) === 0, event: rnd(8) ? "push" : "workflow_dispatch" }); if (!r.need || !fail) assert.strictEqual(w.live, h); } }
 });
-T("deploy.yml 照這個順序：讀上一次 → 決定 → 先記正在換 → 部署 → 成功才記指紋", () => {
+T("deploy.yml 照這個順序：先擋掉別的分支 → 讀上一次 → 決定 → 先記正在換 → 部署 → 成功才記指紋", () => {
   const at = s => { const i = YML.indexOf(s); assert.ok(i > 0, "deploy.yml 找不到 " + s); return i; };
-  const order = [at("restore-keys: fn-last-"), at("fn_hash.cjs --need .fn-last/hash"), at("echo busy > .fn-last/hash"), at("key: fn-last-${{ github.run_id }}-${{ github.run_attempt }}-1"), at("firebase deploy --project prod --only hosting,firestore,database,functions"), at("echo \"${{ steps.fnh.outputs.hash }}\" > .fn-last/hash"), at("key: fn-last-${{ github.run_id }}-${{ github.run_attempt }}-2")];
+  const order = [at("if: github.ref != 'refs/heads/main'"), at("restore-keys: fn-last-"), at("fn_hash.cjs --need .fn-last/hash"), at("echo busy > .fn-last/hash"), at("key: fn-last-${{ github.run_id }}-${{ github.run_attempt }}-1"), at("firebase deploy --project prod --only hosting,firestore,database,functions"), at("echo \"${{ steps.fnh.outputs.hash }}\" > .fn-last/hash"), at("key: fn-last-${{ github.run_id }}-${{ github.run_attempt }}-2")];
   assert.deepStrictEqual(order, order.slice().sort((a, b) => a - b), "步驟的順序不對");
   assert.ok(!YML.includes("fn-deployed-"), "不要再用「部署過嗎」的記號"); assert.ok(!/fn-last-[\s\S]{0,200}lookup-only/.test(YML), "要真的讀出內容來比，不能只問有沒有");
 });
