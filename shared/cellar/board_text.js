@@ -12,9 +12,9 @@ export const CELLAR_HOW = {
 export const BD_TEXT = {
   // 借一隻佩佩（決定 0224）
   lend: {
-    head: "館友的佩佩", say: "他們這幾天帶下去走過的，借壹隻，自己帶兩隻。回來就還，不會受傷。", none: "這幾天還沒有館友帶佩佩走過。", row: "{nick}{when}帶牠走過 B{floor}", what: "{role}・力氣 {n}",
-    take: "借牠", back: "還他", all: "還有 {n} 隻", plate: "借{nick}的", tag: "借來的", party: "有人壹起下去，借來的先還了。",
-    home: "借來的「{t}」回{nick}那裡了。", news: "{nick}借了你的「{t}」，走過 B{floor}。牠回來了。", more: "還有 {n} 位也借過。", mine: "你的：{nick}{when}借了「{t}」，走過 B{floor}。",
+    head: "館友的佩佩", or: "找人或借", say: "館友最近帶下去的，壹天借壹次，自己帶兩隻。牠不會受傷，走完就還。", none: "館友走完壹場，他帶的佩佩就借得到。這幾天還沒有。", done: "今天借過了，明天再來。", row: "{nick}{when}帶牠走過 B{floor}", what: "{role}・力氣 {n}",
+    take: "借牠", back: "還他", all: "還有 {n} 隻", plate: "借{nick}的", tag: "借來的", party: "有人壹起下去，借來的先還了。", room: "這裡要看你自己的三隻，牠先回{nick}那裡了。再按壹次就下去。",
+    home: "借來的「{t}」回{nick}那裡了。", news: "{nick}借了你的「{t}」，走過 B{floor}。牠回來了。", more: "還有 {n} 位也借過。", mine: "有人借過你的：{nick}{when}帶「{t}」走過 B{floor}。",
   },
   beenBy: { push: "推過牠", find: "還過東西", talk: "說過話", not: "還沒", more: "換壹種，多 {n} 靈感", all: "三種都走過了" }, // 入口頁：這場的牠你怎麼過的
   you: "你",

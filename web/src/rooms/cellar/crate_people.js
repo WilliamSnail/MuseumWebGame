@@ -10,15 +10,17 @@
 import { bpQuota } from "../../../../shared/cellar/board_party.js";
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { crewCall, crewRole, crewUnit, crewWords } from "../../../../shared/cellar/crew.js";
+import { crateLent } from "../../../../shared/cellar/pay.js";
 import { lendList, lendWhen, lentNews } from "../../../../shared/coop/trace.js";
 import { NUM } from "../../../../shared/core/config.js";
-import { describePepe, fromKey, isFree, nowMs } from "../../../../shared/core/logic.js";
+import { describePepe, fromKey, isFree, nowMs, todayStr } from "../../../../shared/core/logic.js";
 import { PARTY, fixParty, partyMembers } from "../../../../shared/social/party.js";
 import { NET } from "../../core/net_firebase.js";
 import { P, itemHTML, setChips } from "../../core/ui_core.js";
 import { UI, h, note, snd } from "../../core/ui_dom.js";
 import { sendInvite } from "../../panels/ui_party.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
+import { lentName } from "./crate_marks.js";
 import { npcBust, npcShort } from "./npc_bust.js";
 
 export const SEATS = 4, TINT = ["#ffd257", "#7cc4ff", "#ff9ecb", "#b6e06a"]; // 每個人壹種顏色：木箱上的名字、場上腳下的圈、隊員列都壹樣。自己永遠是第壹個（金色），從每個人自己的角度看
@@ -29,7 +31,7 @@ export function makePeople(o) {
   const me = () => (NET.me && NET.me.id) || "me", online = () => !!(UI.net && NET.loggedIn && NET.me), can = () => online() && !isFree(P);
   const people = () => (party ? partyMembers(party).map(m => ({ id: m.id, name: m.nick, me: m.id === me(), lead: party.leader === m.id, ready: m.ready, pick: m.pick })).concat(Object.entries(party.npcs || {}).map(([id, n]) => ({ id: "npc:" + id, npc: id, name: n.name, role: n.role, ready: true, pick: [] }))) : [{ id: me(), name: "你", me: true, lead: true, ready: true, pick: [] }]).map((x, i, l) => Object.assign(x, { tint: x.me ? TINT[0] : TINT[1 + l.filter((y, j) => j < i && !y.me).length] }));
   const ready = () => people().length > 1, lead = () => !party || party.leader === me(), mine = () => party && party.members[me()], quota = () => (ready() ? bpQuota(partyMembers(party).length, Object.keys(party.npcs || {}).length) : lent() ? bpQuota(1, 1) : 3); // 借來的佔壹格：跟邀壹位旅客壹樣，自己帶兩隻
-  let loan = null, pool = null, mineOut = [], poolAll = false; const lent = () => (loan && !ready() ? loan : null);
+  let loan = null, pool = null, mineOut = [], poolAll = false; const lent = () => (loan && !ready() ? loan : null), used = () => crateLent(P, todayStr()), mayLend = () => !ready() && !loan && !used() && (can() || !!(import.meta.env.DEV && UI.crateLend)); // 壹天借壹次
   const say = e => { snd("error"); note((e && e.message) || "現在不行，再試壹次。", "bad"); }, call = (name, data) => NET.call(name, data);
   const change = () => { if (dead) return; if (loan && ready()) { loan = null; note(LT.party); } if (box) drawSheet(); o.onChange(); };
 
@@ -79,7 +81,7 @@ export function makePeople(o) {
   function seats(host) {
     const l = people(), own = lent() ? 1 : 0, ask = pending().slice(0, SEATS - l.length - own), tag = host ? "button" : "span", go = label => (host ? { type: "button", "aria-label": label, onClick: () => sheet(host) } : {});
     return l.map(x => { const st = stateOf(x), on = x.npc || x.ready || (x.me && !ready()) || x.lead; return seat(tag, "crate-who" + (on ? " ready" : " wait"), Object.assign(go(`${x.me ? "你" : x.name}，${st}`), { style: { "--who": x.tint } }), face(x), x.me ? "你" : x.npc ? npcShort(x.name) : x.name, st); })
-      .concat(own ? [seat(tag, "lent ready", go(fill(LT.plate, { nick: loan.nick }) + petCall(loan.key)), pet(loan.key), fill(LT.plate, { nick: loan.nick }), LT.tag)] : [], ask.map(x => seat(tag, "wait ask", go(`${x.name}，邀請中`), npcBust(null, x.name), x.name, "邀請中")), Array.from({ length: SEATS - l.length - own - ask.length }, () => seat(tag, "crate-ask empty", go("找人壹起下去"), h("img", { class: "crate-lamp", src: "/cellar/lantern.webp", alt: "" }), host ? "找人" : "空的", "")));
+      .concat(own ? [seat(tag, "lent ready", go(fill(LT.plate, { nick: loan.nick }) + petCall(loan.key)), pet(loan.key), fill(LT.plate, { nick: loan.nick }), LT.tag)] : [], ask.map(x => seat(tag, "wait ask", go(`${x.name}，邀請中`), npcBust(null, x.name), x.name, "邀請中")), Array.from({ length: SEATS - l.length - own - ask.length }, (_, i) => seat(tag, "crate-ask empty" + (i || !host || !mayLend() ? "" : " or"), go(i || !mayLend() ? "找人壹起下去" : "找人壹起下去，或借壹隻館友的佩佩"), h("img", { class: "crate-lamp", src: "/cellar/lantern.webp", alt: "" }), !host ? "空的" : i || !mayLend() ? "找人" : LT.or, "")));
   }
   const row = (host, key) => { myKey = key || ""; return h("div", { class: "crate-seats", role: "group", "aria-label": "壹起下去的人" }, seats(host)); };
 
@@ -92,10 +94,12 @@ export function makePeople(o) {
   // 借得到的：館友這幾天帶下去走過的（別人留下來的影子，本來就公開）。連不上就當作沒有
   async function loadLend() { const id = me(), [f, m] = await Promise.all([NET.read("traces/floors").catch(() => null), NET.read(`traces/lent/${id}`).catch(() => null)]); pool = lendList(f, id, nowMs()); mineOut = lentNews(m, nowMs()); if (box) drawSheet(); }
   const lend = x => { loan = x; snd(x ? "submit" : "flip"); change(); };
+  // 走完了、或要去看自己三隻的地方：先還。沒過的不還，帶著牠再試壹次
+  const giveBack = why => { if (!loan) return; const x = loan; loan = null; if (why) note(fill(why, { nick: x.nick })); change(); };
   function lendBox(card, b, none) {
-    if (ready() || !pool) return null; const on = x => loan && loan.id === x.id && loan.key === x.key, l = poolAll ? pool : pool.filter((x, i) => i < LEND_SHOW || on(x));
-    return h("section", { class: "crate-lend" }, h("b", null, LT.head), none(pool.length ? LT.say : LT.none), l.length ? h("ul", { class: "crate-asklist" }, l.map(x => { const it = { key: x.key, pick: fromKey(x.key) }, u = crewUnit(it); return card(h("span", { class: "crate-lend-pic" }, pet(x.key)), describePepe(fromKey(x.key)).title, [h("span", null, fill(LT.row, { nick: x.nick, when: lendWhen(x.at, nowMs()), floor: x.floor })), h("span", null, [fill(LT.what, { role: crewRole(u).name, n: u.pw })].concat(crewWords(it)).join("・"))], on(x) ? b(LT.back, () => lend(null)) : b(LT.take, () => lend(x), "go")); })) : null,
-      pool.length > l.length ? b(fill(LT.all, { n: pool.length - l.length }), () => { poolAll = true; drawSheet(); }) : null, mineOut.slice(0, 1).map(x => none(fill(LT.mine, { nick: x.nick, when: lendWhen(x.at, nowMs()), t: petCall(x.key), floor: x.floor }))));
+    if (ready() || !pool) return null; const on = x => loan && loan.id === x.id && loan.key === x.key, l = used() ? [] : poolAll ? pool : pool.filter((x, i) => i < LEND_SHOW || on(x));
+    return h("section", { class: "crate-lend" }, h("b", null, LT.head), none(used() ? LT.done : pool.length ? LT.say : LT.none), l.length ? h("ul", { class: "crate-asklist" }, l.map(x => { const it = { key: x.key, pick: fromKey(x.key) }, u = crewUnit(it); return card(h("span", { class: "crate-lend-pic" }, pet(x.key)), describePepe(fromKey(x.key)).title, [h("span", null, fill(LT.row, { nick: x.nick, when: lendWhen(x.at, nowMs()), floor: x.floor })), h("span", null, [fill(LT.what, { role: crewRole(u).name, n: u.pw })].concat(crewWords(it)).join("・"))], on(x) ? b(LT.back, () => lend(null)) : b(LT.take, () => lend(x), "go")); })) : null,
+      l.length && pool.length > l.length ? b(fill(LT.all, { n: pool.length - l.length }), () => { poolAll = true; drawSheet(); }) : null, mineOut.slice(0, 1).map(x => none(fill(LT.mine, { nick: x.nick, when: lendWhen(x.at, nowMs()), t: lentName(x.key), floor: x.floor }))));
   }
   async function askNpc(x, gift) {
     if (busy) return; busy = x.id; drawSheet();
@@ -130,5 +134,5 @@ export function makePeople(o) {
   // 沒等回覆就自己下去：邀請收掉（重新整理過的話 asked 是空的，所以連線著就叫一次）
   function alone() { asked.clear(); if (online()) call("boardStep", { act: "alone" }).catch(() => {}); }
   if (import.meta.env.DEV && UI.crateLend) { pool = lendList(UI.crateLend, "me", nowMs()); mineOut = lentNews({ c: Object.assign({}, UI.crateLend[1].wisps.a, { floor: 2 }) }, nowMs()); if (UI.crateLoan) loan = pool[0]; } // 開發用：#crate:lend、#crate:lent
-  return { lent, get pool() { return pool; }, alone, join, leave, go, lead, ready, row, sheet, shut: close, quota, label, press, net, get pid() { return pid; }, get party() { return party; }, get busy() { return !!busy; }, mineIs: (t, b) => (party && party.phase === "lobby" ? mineIs(t, b).catch(() => {}) : null), close() { dead = true; close(); if (roster) roster(); if (closed) closed(); const id = pid; drop(); if (id) call("partyAction", { pid: id, act: "leave" }).catch(() => {}); } }; // 離開這壹頁＝離開隊伍
+  return { lent, giveBack, get pool() { return pool; }, alone, join, leave, go, lead, ready, row, sheet, shut: close, quota, label, press, net, get pid() { return pid; }, get party() { return party; }, get busy() { return !!busy; }, mineIs: (t, b) => (party && party.phase === "lobby" ? mineIs(t, b).catch(() => {}) : null), close() { dead = true; close(); if (roster) roster(); if (closed) closed(); const id = pid; drop(); if (id) call("partyAction", { pid: id, act: "leave" }).catch(() => {}); } }; // 離開這壹頁＝離開隊伍
 }

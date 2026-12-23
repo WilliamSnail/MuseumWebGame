@@ -7,7 +7,6 @@
 //  規則和伺服器都是原本的：ui_trace.js（牌子、影子、幽影）、ui_work.js（打工的參觀者）、ui_lost.js（招領單）。沒登入、自由模式：什麼都沒有，照玩。
 // ================================================================
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
-import { crewCall } from "../../../../shared/cellar/crew.js";
 import { lentNews, signText } from "../../../../shared/coop/trace.js";
 import { NET } from "../../core/net_firebase.js";
 import { ADDONS, P } from "../../core/ui_core.js";
@@ -26,12 +25,14 @@ export function marksAfter(sc, o = {}) {
   const box = h("div", { class: "crate-marks" }, ADDONS.cellarLost ? ADDONS.cellarLost(room, floor) : null, ADDONS.cellarMeet ? ADDONS.cellarMeet(room, floor) : null, sc.room ? null : traceBox(sc.id, { canSign: !!o.win }));
   return box;
 }
+// 主人這邊叫得出是哪壹隻：取過名字的用名字，沒有就寫全名
+export const lentName = key => ((P.pepes || {})[key] || {}).nm || describePepe(fromKey(key)).title;
 const LENT_KEY = "pm4_lent_seen", fill = (t, o) => Object.entries(o).reduce((a, [k, v]) => a.split("{" + k + "}").join(String(v)), t);
 export async function marksLent() {
   if (!on()) return;
   try {
     const l = lentNews(await NET.read(`traces/lent/${NET.me.id}`), nowMs()).filter(x => x.at > (+localStorage.getItem(LENT_KEY) || 0)); if (!l.length) return;
-    localStorage.setItem(LENT_KEY, String(l[0].at)); const T = BD_TEXT.lend; note(fill(T.news, { nick: l[0].nick, t: crewCall(describePepe(fromKey(l[0].key)).title), floor: l[0].floor }) + (l.length > 1 ? fill(T.more, { n: l.length - 1 }) : ""), "good");
+    localStorage.setItem(LENT_KEY, String(l[0].at)); const T = BD_TEXT.lend; note(fill(T.news, { nick: l[0].nick, t: lentName(l[0].key), floor: l[0].floor }) + (l.length > 1 ? fill(T.more, { n: l.length - 1 }) : ""), "good");
   } catch (e) { /* 下次再說 */ }
 }
 export function marksZero(sc) { if (on() && !sc.room && ADDONS.cellarZero) ADDONS.cellarZero({ id: sc.id }, null); }

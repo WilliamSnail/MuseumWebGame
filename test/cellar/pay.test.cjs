@@ -22,6 +22,11 @@ T("借來的佩佩（決定 0224）：蹲下不算受傷，長相跟自己的壹
   const s = open(true); s.over = "win"; s.units.filter(u => u.kind === "pepe").forEach(u => { u.down = true; }); const r = G.crateMine(s, "me"); assert.deepStrictEqual(J(r.hurt), [mk("皇冠")]); assert.strictEqual(r.nap, 0); assert.strictEqual(G.crateMine(open(false), "me").nap, 1);
   s.units.find(u => u.id === "p1").key = key; assert.deepStrictEqual(J(G.crateMine(s, "me").hurt), [key], "自己那隻蹲了照樣記，只記壹次");
 });
+T("借佩佩一天一次（決定 0224）：走完才算，沒過的還能再試，換日再借；自己下去不算", () => {
+  const P = P0(), run = (over, lent, day) => go(P, F[1], { over, lent }, "base", day); assert.strictEqual(G.crateLent(P, D), false);
+  run("home", true); assert.strictEqual(G.crateLent(P, D), false, "沒過不算"); run("win", false); assert.strictEqual(G.crateLent(P, D), false, "沒借不算"); run("win", true); assert.strictEqual(G.crateLent(P, D), true); assert.strictEqual(G.crateLent(P, D2), false, "換日再借");
+  run("win", false, D2); assert.strictEqual(G.crateLent(P, D2), false, "昨天的記號要清掉");
+});
 T("新的還沒走，舊的走過 B3 才有的東西還在", () => { const P = P0(); P.cellar.best = 3; go(P, F[1], {}); assert.strictEqual(P.cellar.best, 3); assert.strictEqual(P.cellar.walk.best, 1); });
 T("還走不到的那層：今天的場景進得去、有獎勵，但是不算走過那層；常設的跳著走也不算", () => { const P = P0(), o = go(P, Object.assign(J(F[4]), { id: "t4" }), {}, "today"); assert.ok(o.today && sum(o) > 0); assert.strictEqual(P.cellar.best, 0); assert.strictEqual(o.floor, null); const q = go(P, F[3], {}); assert.strictEqual(q.floor, null); assert.strictEqual(P.cellar.best, 0); assert.strictEqual(G.crateWalk(P).best, 0); });
 T("每天拿得到的有上限：今天的場景一天一次；走過的再過最多 againDay 次；換日再來", () => {

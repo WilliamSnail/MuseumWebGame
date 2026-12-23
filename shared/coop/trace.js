@@ -95,7 +95,7 @@ export function lendList(floors, meId, now) {
   return Object.values(by).sort((a, b) => b.at - a.at).filter(w => (n[w.id] = (n[w.id] || 0) + 1) <= TRACE.lendEach).slice(0, TRACE.lendMax);
 }
 export const lendWhen = (at, now) => { const d = Math.round((Date.parse(taipeiDay(now)) - Date.parse(taipeiDay(at))) / 86400000); return d < 1 ? "今天" : d === 1 ? "昨天" : `${d} 天前`; };
-// 他真的帶過這一隻（伺服器記「誰借了」以前先查；不看畫面列幾隻）
+// 他真的帶過這一隻（伺服器記「誰借了」以前先查；不看畫面列幾隻）。每人每層只留最後一隻：借走的那幾分鐘裡他剛好帶別隻走過同一層，就少記一次，不補
 export const lendOk = (floors, uid, key, now) => typeof uid === "string" && Object.values(floors || {}).some(x => recentWisps(x && x.wisps, "", now).some(w => w.id === uid && w.key === key));
 // 誰借過我的：all ＝ traces/lent/{我} { 借的人: { nick, key, floor, at } }，每人只留最後一次，新的在前面
 export const lentNews = (all, now) => recentWisps(all, "", now).sort((a, b) => b.at - a.at);
