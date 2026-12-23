@@ -9,10 +9,12 @@ const { version } = JSON.parse(readFileSync(new URL("./version.json", import.met
 
 // shared/game/notices_data.js 不進 git：dev、build 開始前先由 content/notices/*.json 產生（沒變就不寫，很快）
 const buildNotices = () => createRequire(import.meta.url)("./tools/content/notice/notices_build.cjs").write();
+// 沒人用就自己關、說得出是哪個資料夾開的（tools/dev/web_idle.cjs）
+const { webIdlePlugin } = createRequire(import.meta.url)("./tools/dev/web_idle.cjs");
 const noticesPlugin = { name: "notices-data", buildStart() { buildNotices(); }, configureServer() { buildNotices(); } };
 
 export default defineConfig({
-  plugins: [noticesPlugin],
+  plugins: [noticesPlugin, webIdlePlugin(here)],
   root: "web",
   // 設定頁顯示的版本號（version.json，用 npm run version:bump 換）
   define: { __APP_VERSION__: JSON.stringify(version) },
