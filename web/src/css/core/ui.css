@@ -423,19 +423,7 @@ body.holding .note-card:not(.done) { border-style: dashed; border-color: var(--a
   #room { padding: 22px 16px calc(var(--status-real, var(--status-h)) + 56px); }
   .room-head h1 { font-size: 1.6rem; }
   .head-tools { margin-left: 0; }
-  #status { padding: 0 6px 0 12px; align-items: flex-start; }
-  .st-row { gap: 12px; flex-wrap: nowrap; overflow: hidden; padding: 10px 0; }
   .st-track { display: none; }
-  .st-item { gap: 0; font-size: .75rem; min-height: 36px; flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.25; }
-  .st-label { font-size: .625rem; white-space: nowrap; }
-  .st-num { white-space: nowrap; font-size: .8125rem; }
-  #st-jobs .st-num { width: 20px; height: 20px; }
-  #status.open .st-item { flex-direction: row; align-items: center; gap: 6px; }
-  .st-extra, .st-bout { display: none; }
-  .st-toggle { display: inline-grid; width: 44px; height: 44px; border: 0; background: none; place-items: center; margin-left: auto; flex: 0 0 auto; }
-  #status.open .st-row { flex-wrap: wrap; overflow: visible; }
-  #status.open .st-track, #status.open .st-extra, #status.open .st-bout { display: flex; }
-  #status.open .st-track { display: inline-block; }
   .lobby-wrap, .pl-top, .cx-wrap, .lib-wrap { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .lobby-side { display: none; }
   .corridor { gap: 36px; margin: 0 -16px; padding: 20px 24px 30px; }
@@ -472,23 +460,6 @@ body.holding .note-card:not(.done) { border-style: dashed; border-color: var(--a
 .bout-opt, .bout-left { font-size: .72rem; color: #F3D0C8; white-space: nowrap; }
 .bout-dots { display: inline-flex; gap: 3px; }
 
-/* 手機：狀態列收起來（ⓘ 沒展開）時，發作的牌子浮在狀態列上面，壹直看得到（翊文 11-12） */
-@media (max-width: 760px) {
-  #status:not(.open) .st-bout:not(:empty) { display: flex; position: absolute; left: 8px; bottom: calc(100% + 6px); z-index: 2; }
-  #status:not(.open) .bout-chip { box-shadow: 0 4px 10px rgba(0,0,0,.5); background: rgba(70,14,10,.92); }
-  #status:not(.open) .bout-opt, #status:not(.open) .bout-dots { display: none; }
-}
-
-/* 狀態列的「更多 ▲」（翊文 11-12：ⓘ 太小，看不出能按）：金色框、有字，展開後箭頭朝下、字變「收起」 */
-@media (max-width: 760px) {
-  .st-toggle { width: auto; min-width: 56px; height: 40px; padding: 0 8px; margin: 4px 6px 0 auto; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
-    border: 1px solid rgba(227,185,90,.75); border-radius: 8px; background: rgba(227,185,90,.14); color: #F3DFA6; font: inherit; font-size: .68rem; letter-spacing: .08em; line-height: 1.1; cursor: pointer; }
-  .st-toggle .ic, .st-toggle .ic svg { width: 18px; height: 18px; }
-  .st-toggle .ic { transition: transform .2s; }
-  #status.open .st-toggle .ic { transform: rotate(180deg); }
-  #status.open .st-toggle { background: rgba(227,185,90,.28); }
-  body.reduce-motion .st-toggle .ic { transition: none; }
-}
 
 /* 收藏列每隻下面的「強度・稀有度」小條（公用 collectionStrip 的 stats:true，11-15） */
 .strip-item { position: relative; }

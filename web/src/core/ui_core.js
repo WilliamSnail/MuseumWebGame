@@ -29,7 +29,7 @@ import { pickText } from "../../../shared/story/choice.js";
 import { pressWatch, quietQueue } from "./quiet_render.js"; import { quietDraw, seal } from "./quiet_patch.js";
 import { NET } from "./net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
 import { UI, h, $, $$, icon, cicon, btn, wait, holdFor, later, clearTimers, note, bankSay, snd, startChime, sndFile } from "./ui_dom.js"; // 12-05 拆到下層
-import { watchStatusHeight } from "./ui_status.js"; // 12-23 拆到下層
+import { numBrief, watchStatusHeight } from "./ui_status.js"; // 12-23 拆到下層
 export let SAVE = null, P = null, IMG = {}, FIT = { hatY: 0, hatS: 1, handX: 0, handY: 0 };
 // 第 4 版：模組之間不能直接改別人的變數，別的檔要改這四個，一律用下面的 setter
 export function setSave(v) { SAVE = v; return v; }
@@ -428,7 +428,7 @@ export function buildStatus() {
   const bar = (id, label) => h("div", { class: "st-item st-bar", id: "st-" + id },
     h("span", { class: "st-label" }, lt(label)), h("span", { class: "st-track" }, h("i", { class: "st-fill" }), h("i", { class: "st-dot" })), h("span", { class: "st-val" }, h("b", { class: "st-num" }, "0"), h("small", { class: "st-max" }, "／99")));
   const numItem = (id, label, onClick) => h(onClick ? "button" : "div", { class: "st-item", id: "st-" + id, type: onClick ? "button" : null, onClick },
-    h("span", { class: "st-label" }, lt(label)), h("b", { class: "st-num" }, "0"));
+    h("span", { class: "st-label" }, lt(label)), h("b", { class: "st-num" }, "0"), id === "insp" || id === "chips" ? [h("b", { class: "st-num-s" }, "0"), h("b", { class: "st-num-f" }, "0")] : null); // -s 手機那排的短數字、-f 展開後的完整數字
   // 週章（翊文 11-10）：彩色的獎章圖示，點了打開兌換所
   const stampsItem = () => h("button", { class: "st-item st-stamps", id: "st-stamps", type: "button", onClick: () => openPanel("shop") },
     h("span", { class: "st-label" }, cicon("stamp"), lt("週章")), h("b", { class: "st-num" }, "0"));
@@ -488,7 +488,7 @@ export function updateDayClock() {
   const no = pad(gameDayNo(P), 3), left = secToNextDay();
   const hrs = Math.floor(left / 3600), mins = Math.max(1, Math.ceil(left / 60));
   const leftText = hrs >= 1 ? `還有 ${hrs} 小時換日` : `還有 ${mins} 分鐘換日`;
-  const shortLeft = hrs >= 1 ? `${hrs}小時後` : `${mins}分後`;
+  const shortLeft = hrs >= 1 ? `還有 ${hrs} 小時` : `還有 ${mins} 分`;
   [[".st-num", `第 ${no} 天`], [".st-num-s", `${no}天`], [".st-left", leftText], [".st-left-s", shortLeft]].forEach(([q, t]) => { const e = $(q, dEl); if (e && e.textContent !== t) e.textContent = t; });
   const dp = (1 - left / 86400).toFixed(3); // 天數牌上的太陽走到哪
   if (dEl.dataset.p !== dp) { dEl.dataset.p = dp; dEl.style.setProperty("--dayp", dp); }
@@ -568,7 +568,7 @@ export function drawChips() {
   box.hidden = !UI.net || typeof UI.chips !== "number";
   if (box.hidden) return;
   const was = box.dataset.v === undefined ? null : +box.dataset.v; box.dataset.v = String(UI.chips); box.classList.remove("m-flash-up", "m-flash-down"); if (was != null && UI.chips !== was) { void box.offsetWidth; box.classList.add(UI.chips > was ? "m-flash-up" : "m-flash-down"); } // 錢的漲跌：變多紅、變少綠，閃壹下（11-21）
-  $(".st-num", box).textContent = casNum(UI.chips); box.dataset.exact = casExact(UI.chips);
+  $(".st-num", box).textContent = casNum(UI.chips); $(".st-num-s", box).textContent = numBrief(UI.chips); $(".st-num-f", box).textContent = num(UI.chips); box.dataset.exact = casExact(UI.chips);
 }
 // 導覽列「兌換所」旁邊的週章數字（自由模式沒有）
 export function drawShopTab() {
@@ -620,7 +620,7 @@ export function updateStatus(instant) {
     set("san", P.sanity); setBar("san", P.sanity, 99);
     const sb = $("#st-san"), mx = maxSan(P) / 99; sb.style.setProperty("--max", mx * 100 + "%"); sb.style.setProperty("--mx", mx); sb.classList.toggle("full-max", mx >= 1);
     const sm = $("#st-san .st-max"); if (sm) sm.textContent = amnesia ? "／??" : `／${maxSan(P)}`;
-    set("insp", P.insp);
+    set("insp", P.insp); $$("#st-insp :is(.st-num-s, .st-num-f)").forEach((e, i) => { e.textContent = amnesia ? "??" : i ? num(P.insp) : numBrief(P.insp); });
     set("stamps", storyState(P).stamps || 0); // 週章（翊文 11-10：「週章和兌換所太不明顯了」）
     $$(".insp-have").forEach(refreshInspHave);
     const poss = $("#st-poss .st-num");

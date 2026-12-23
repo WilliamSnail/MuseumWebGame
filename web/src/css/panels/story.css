@@ -155,8 +155,6 @@
   .sl-btns { grid-column: 1; grid-row: auto; flex-direction: row; }
   .sl-btns .btn { flex: 1; }
   .sl-track { grid-column: 1; }
-  .st-item.st-follow { display: none; } /* 手機的狀態列很擠：點 ⓘ 展開才看得到（大廳的小卡也有） */
-  #status.open .st-item.st-follow:not([hidden]) { display: inline-flex; max-width: 100%; flex-basis: 100%; justify-content: flex-start; }
   .frame.st-frame { height: 240px; border-width: 11px; }
   .frame.st-frame.art-frog { width: 220px; }
   .sp-task { grid-template-columns: 22px minmax(0, 1fr) auto; }

@@ -1,0 +1,79 @@
+/* 底部狀態列，手機直拿（12-23 翊文：「手機板的這個還沒改好嗎」）。跟電腦版（status_bar.css）同壹座儀表：
+   收起：靈感｜心情 ─ 天數牌 ─ 理智｜籌碼（沒有籌碼時放週章）。左右壹樣寬，高 46px。
+   展開（#status.open）：上面還是那座儀表，下面多兩排格子，再來是劇情追蹤、發作、怪癖。
+   「更多」是天數牌上緣的金色小鈕，整塊牌子都能按。平板直拿的排版寬是 600，也用這份；寬 760 以下的橫拿也壹樣（不另外設計）。 */
+@media (max-width: 760px) {
+  #status { --type-tiny: .75rem; --type-small: .8125rem; --type-body: .875rem; --type-head: 1rem; --bar: 46px; --rise: 10px; --pw: 98px; --cap: 26px;
+    flex-wrap: wrap; height: auto; min-height: 0; padding: 0 0 env(safe-area-inset-bottom); border-top: 0; background: linear-gradient(180deg, #8C6A2E 0 1px, #4A3120 1px, #38241600 13px), linear-gradient(180deg, #372317, #1A100A); }
+  #status .st-row { position: relative; flex: 1 0 100%; min-width: 0; display: grid; grid-template-columns: minmax(54px, 1fr) minmax(0, 1.4fr) var(--pw) minmax(0, 1.4fr) minmax(54px, 1fr); grid-template-rows: var(--bar); align-items: center; gap: 0; height: var(--bar); padding: 0 6px; cursor: pointer; }
+  #status :is(.st-extra, .st-bout) { display: contents; } #status :is(.bout-opt, .bout-left) { font-size: var(--type-tiny); }
+
+  /* ---------- 格子：小字在上、數字在下 ---------- */
+  #status .st-item:not([hidden]) { min-width: 0; }
+  #status .st-wing .st-item:not(.st-follow, .st-mode) { flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 44px; padding: 0; }
+  #status .st-label { display: flex; align-items: center; gap: 2px; font-size: var(--type-tiny); line-height: 1.2; letter-spacing: 0; white-space: nowrap; }
+  #status .st-wing .st-label::before { width: 15px; height: 15px; margin: 0; }
+  #status .st-wing .st-item > b { width: auto; height: auto; min-width: 0; border: 0; border-radius: 0; background: none; font: 700 var(--type-small)/1.2 Georgia, serif; white-space: nowrap; color: var(--on-wall); }
+  #status #st-jobs.has .st-num { color: #FFB08C; } #status #st-jobs:not(.has) .st-num { color: var(--on-wall-sub); }
+
+  /* ---------- 儀表 ---------- */
+  #status .st-day { position: relative; z-index: 2; align-self: end; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; width: var(--pw); height: calc(var(--bar) + var(--rise)); padding: 0 0 3px; background: url(/ui_skin/sb-plaque-phone.svg) center bottom / 100% 100% no-repeat; }
+  #status .st-day :is(.st-label, .st-left, .st-num-s) { display: none; }
+  #status .st-day .st-num { font-size: var(--type-body); line-height: 1.2; letter-spacing: .04em; color: #FFF0C9; }
+  #status .st-day .st-left-s { display: block; font-size: var(--type-tiny); line-height: 1.2; color: #E3C9A0; white-space: nowrap; }
+  #status .st-bar { position: relative; display: grid; grid-template-columns: auto 1fr; align-content: center; gap: 2px; height: var(--bar); min-height: 0; padding: 0; }
+  #status #st-mood { padding-left: calc(var(--cap) - 3px); } #status #st-san { padding-right: calc(var(--cap) - 3px); grid-template-columns: 1fr auto; }
+  #status .st-bar::before { content: ""; position: absolute; z-index: 1; top: 50%; width: var(--cap); height: var(--cap); margin-top: calc(var(--cap) / -2); background: url(/ui_skin/sb-cap.svg) center / contain no-repeat; }
+  #status .st-bar .st-label::before { position: absolute; z-index: 2; top: 50%; width: calc(var(--cap) * .58); height: calc(var(--cap) * .58); margin: 0; transform: translateY(-50%); }
+  #status #st-mood::before { left: 0; } #status #st-mood .st-label::before { left: calc(var(--cap) * .21); }
+  #status #st-san::before { right: 0; } #status #st-san .st-label::before { right: calc(var(--cap) * .21); }
+  #status .st-bar .st-val { grid-row: 1; white-space: nowrap; }
+  #status .st-bar .st-num { min-width: 0; font-size: var(--type-head); line-height: 1; } #status .st-bar .st-max { display: none; font-size: var(--type-tiny); }
+  #status #st-mood .st-label { grid-column: 1; grid-row: 1; padding-left: 2px; } #status #st-mood .st-val { grid-column: 2; justify-self: start; margin-left: 2px; }
+  #status #st-san .st-label { grid-column: 2; grid-row: 1; padding-right: 2px; } #status #st-san .st-val { grid-column: 1; justify-self: end; margin-right: 2px; }
+  #status .st-bar .st-track { grid-column: 1 / -1; grid-row: 2; display: block !important; width: auto; height: 12px; border-radius: 6px; background: linear-gradient(180deg, #F1D897, #A87B35 30%, #6C4B1C 62%, #C2954A); box-shadow: 0 1px 3px rgba(0,0,0,.55); }
+  #status #st-mood .st-track { margin: 0 -10px 0 -6px; } #status #st-san .st-track { margin: 0 -6px 0 -10px; }
+  #status .st-bar .st-track::before { left: 2px; right: 2px; top: 2px; height: 8px; border: 0; border-radius: 4px; background: linear-gradient(180deg, #080302, #22130B); box-shadow: inset 0 1px 3px #000; }
+  #status .st-bar .st-fill { top: 3px; height: 6px; width: calc((100% - 16px) * var(--pn, .5)); min-width: 4px; border-radius: 3px; transition: width .6s var(--ease); }
+  #status #st-mood .st-fill { left: 3px; background: linear-gradient(180deg, rgba(255,255,255,.5) 0 20%, transparent 45%), linear-gradient(90deg, #A86C14, #F2BE4A 75%, #FFE9A6); }
+  #status #st-san .st-fill { left: auto; right: 3px; background: linear-gradient(180deg, rgba(255,255,255,.45) 0 20%, transparent 45%), linear-gradient(270deg, #19695F, #46B9A2 75%, #C4F6E4); }
+  #status #st-san .st-track::after { left: 3px; top: 3px; width: calc((100% - 16px) * (1 - var(--mx, 1)) + 10px); height: 6px; border-radius: 3px 0 0 3px; border-right: 1px solid #E8695A; background: repeating-linear-gradient(135deg, #6E2430 0 3px, #35101A 3px 6px); }
+  #status #st-san.full-max .st-track::after { display: none; }
+
+  /* ---------- 「更多」：天數牌上緣的金色小鈕，整塊牌子都能按 ---------- */
+  #status .st-toggle { position: absolute; z-index: 3; left: 50%; top: calc(var(--rise) * -1 - 4px); display: flex !important; /* landscape.css 的橫拿把它藏掉 */ align-items: flex-start; justify-content: center; width: var(--pw); height: calc(var(--bar) + var(--rise) + 4px); margin: 0 0 0 calc(var(--pw) / -2); padding: 0; border: 0; background: none; cursor: pointer;
+    font: 700 var(--type-tiny)/1 var(--serif); color: #2B1B0C; }
+  #status .st-toggle::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; width: 60px; height: 20px; margin-left: -30px; box-sizing: border-box; border: 1px solid #5E4119; border-radius: 10px; background: linear-gradient(180deg, #FFEDB5, #E3B95A 55%, #B98A3E); box-shadow: 0 2px 4px rgba(0,0,0,.6), inset 0 1px 0 #FFF7DC; }
+  #status .st-toggle:active::before { filter: brightness(.88); }
+  #status .st-toggle .ic { width: 14px; height: 20px; display: grid; place-items: center; transition: transform .2s; } #status .st-toggle .ic svg { width: 14px; height: 14px; stroke-width: 3; }
+  #status .st-toggle .stt-t { line-height: 20px; margin-left: 2px; }
+  #status.open .st-toggle .ic { transform: rotate(180deg); }
+
+  /* ---------- 收起 ---------- */
+  #status:not(.open) .st-row :is(.st-item, .qk-chip) { display: none; }
+  #status:not(.open) .st-row .st-day { display: flex; grid-area: 1 / 3; } #status:not(.open) .st-row #st-mood { display: grid; grid-area: 1 / 2; } #status:not(.open) .st-row #st-san { display: grid; grid-area: 1 / 4; }
+  #status:not(.open) .st-row #st-insp { display: flex; grid-area: 1 / 1; } #status:not(.open) :is(.st-row:not(:has(.st-mode)) #st-chips:not([hidden]), .st-row:not(:has(.st-mode)):has(#st-chips[hidden]) #st-stamps) { display: flex; grid-area: 1 / 5; }
+  #status:not(.open) :is(#st-insp, #st-chips) .st-num { display: none; } #status:not(.open) :is(#st-insp, #st-chips) .st-num-s { display: block; }
+  #status:not(.open) .st-row:has(.st-mode) #st-own { display: flex; grid-area: 1 / 1 / 2 / 3; } #status:not(.open) .st-row:has(.st-mode) #st-poss { display: flex; grid-area: 1 / 4 / 2 / 6; } /* 自由模式：收藏｜天數｜可能性 */
+  /* 發作的牌子浮在狀態列上面，壹直看得到（翊文 11-12） */
+  #status:not(.open) .st-bout:not(:empty) { display: flex; position: absolute; left: 8px; bottom: calc(100% + 18px); z-index: 2; }
+  #status:not(.open) .bout-chip { min-height: 40px; box-shadow: 0 4px 10px rgba(0,0,0,.5); background: rgba(70,14,10,.94); } #status:not(.open) :is(.bout-opt, .bout-dots) { display: none; }
+
+  /* ---------- 展開 ---------- */
+  #status.open { --bar: 54px; --pw: 118px; --cap: 36px; }
+  #status.open .st-core { order: 1; flex: 1 0 100%; display: flex; justify-content: center; }
+  #status.open .st-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; height: auto; padding: 0 8px 10px; cursor: default; }
+  #status.open .st-bar { flex: 1 1 0; } #status.open #st-mood { order: 1; } #status.open #st-san { order: 3; } #status.open .st-day { order: 2; flex: 0 0 var(--pw); margin-top: calc(var(--rise) * -1); padding-bottom: 6px; }
+  #status.open .st-bar .st-max { display: inline; } #status.open .st-bar .st-num { font-size: 1.0625rem; } /* 字級略過：展開後的主要數字 */
+  #status.open .st-wing .st-item:not([hidden], .st-follow, .st-mode) { order: 6; flex: 1 1 22%; display: flex; box-sizing: border-box; min-height: 48px; padding: 3px 4px; border: 1px solid rgba(200,162,90,.38); border-radius: 6px; background: rgba(0,0,0,.24); }
+  #status.open .st-wing :is(#st-insp, #st-chips):not([hidden]) { order: 5; flex: 1 1 calc(50% - 3px); display: grid; grid-template-columns: 26px auto; justify-content: center; justify-items: start; align-content: center; gap: 0 6px; }
+  #status.open .st-row:has(#st-chips[hidden]) #st-insp, #status.open .st-row:has(.st-mode) #st-chips { flex-basis: 100%; } /* 只有壹個大格子時自己壹排，不然下面會剩壹格 */
+  #status.open :is(#st-insp, #st-chips) .st-label { display: contents; } #status.open :is(#st-insp, #st-chips) .st-label::before { grid-area: 1 / 1 / 3 / 2; width: 26px; height: 26px; } #status.open :is(#st-insp, #st-chips) .st-lt { grid-area: 1 / 2; }
+  #status.open :is(#st-insp, #st-chips) .st-num { display: none; } #status.open :is(#st-insp, #st-chips) .st-num-f { display: block; grid-area: 2 / 2; font-size: .9375rem; } /* 字級略過：籌碼十壹位數也要放得下 */
+  #status.open .st-wing button.st-item:not(.st-follow) { border-color: rgba(238,215,156,.8); background: linear-gradient(180deg, rgba(227,185,90,.26), rgba(227,185,90,.1)); } /* 能按的格子比較亮 */
+  #status.open .st-mode { order: 2; flex: 1 0 100%; min-height: 0; justify-content: center; font-size: var(--type-small); color: var(--gold-hi); }
+  #status.open .st-follow:not([hidden]) { order: 7; flex: 1 0 100%; box-sizing: border-box; max-width: none; min-height: 44px; margin: 0; padding: 4px 12px; border-radius: 6px; font-size: var(--type-small); } #status.open .st-follow-t { white-space: normal; line-height: 1.3; text-align: left; }
+  #status.open .bout-chip { order: 8; flex: 1 0 100%; box-sizing: border-box; min-height: 44px; border-radius: 6px; }
+  #status.open .qk-chip { order: 9; flex: 1 0 100%; display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-width: 0; max-width: none; min-height: 44px; margin: 0; padding: 4px 10px; border-radius: 6px; font-size: var(--type-small); } #status.open .qk-chip-sub { font-size: var(--type-tiny); margin-left: auto; }
+}
+@media (max-width: 374px) and (orientation: portrait) { #status:not(.open) { --pw: 92px; --cap: 25px; } #status:not(.open) .st-row { padding: 0 4px; } #status:not(.open) .st-bar .st-num { font-size: var(--type-body); } #status.open { --pw: 108px; --cap: 34px; } }

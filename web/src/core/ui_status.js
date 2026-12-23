@@ -1,5 +1,13 @@
 // 底部狀態列放不放得下、現在多高（12-23 從 ui_core.js 拆出來）。樣子在 css/core/status_bar.css，內容在 ui_core.js 的 buildStatus。
 import { $, $$ } from "./ui_dom.js";
+import { num } from "../../../shared/core/logic_base.js";
+
+// 手機那排用的短數字：十萬以上寫萬、億，最多壹位小數，壹律捨去（不會寫得比手上的多）；完整的在「更多」裡
+export function numBrief(v) {
+  if (!(v >= 1e5)) return num(v);
+  const [x, u] = v >= 1e8 ? [v / 1e8, "億"] : [v / 1e4, "萬"];
+  return (x >= 100 ? num(Math.floor(x)) : String(Math.floor(x * 10) / 10)) + " " + u;
+}
 
 // 狀態列真正的高度 → CSS 變數 --status-real（翊文 11-08 介面檢查第 3 項）：
 // 狀態列在某些寬度會排成兩排，原本各頁底下的留白、跳出的視窗都照固定的 --status-h 算，就被蓋住。
