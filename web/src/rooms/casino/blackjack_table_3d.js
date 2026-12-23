@@ -2,6 +2,7 @@
 //  21 點的立體牌桌（three.js，12-23，翊文：「整個牌桌都可以更有立體感，不一定要平面」）：坐在位子上斜斜看下去的壹張真的賭桌。
 //    桌布、皮革扶手、銅釘、木頭桌面、發牌盒、莊家和你的籌碼、牌，全部是立體的；字和按鈕還是網頁元件，疊在上面。
 //    每樣東西放哪裡都照網頁元件的位置換算到桌面上（at），所以版面、畫面大小改了，這裡不用跟著改。
+//    多人的桌子（.seats，同桌 21 點）也是這壹支：桌子換成橢圓的，每個位子（.cas-seat）自己的牌、下注圈照各自的位置和大小放。
 //    tableDrawn(桌子, 跳過)：桌子每次重畫完叫壹次，比對多了哪張牌、哪張掀開；桌子不在就給 null，整個收掉
 //    tableChip(從, 到, 第幾色, 晚幾秒)：壹枚籌碼飛過去；tableWin(從, 到, 大獎)：贏了，籌碼噴出來再收進下注圈
 //    tableWarm()：進館以後先把畫法編好、圖傳好（fx/gl_warm.js 叫），打開牌桌那壹下才不會等
@@ -13,6 +14,7 @@ import { mat } from "../../fx/gl_mats.js";
 import { glow, sparks } from "../../fx/gl_props.js";
 import { compare, readTable, smooth } from "./casino_cards_3d.js";
 import { chipSet, THICK } from "./casino_chip_3d.js";
+import { MARK, TALL, drawMark } from "./casino_mark.js";
 import { rig } from "./casino_rig_3d.js";
 
 const TILT = 0.66, FLY = 0.5, TURN = 0.62, GAP = 0.08, LEDGE = -8, RATIO = 1.4; // 斜多少（弧度）；飛壹張、掀壹張幾秒；同時好幾張差多少；木頭桌面比桌布低多少；牌的高是寬的幾倍
@@ -33,11 +35,7 @@ const faceTex = (rank, suit, red, font) => texOf(canvasOf(240, 336, g => {
   g.beginPath(); g.roundRect(0, 0, 240, 336, 20); g.clip(); g.fillStyle = "#fbf7ea"; g.fillRect(0, 0, 240, 336); g.strokeStyle = "#c9bfa2"; g.lineWidth = 5; g.beginPath(); g.roundRect(0, 0, 240, 336, 20); g.stroke();
   g.fillStyle = red ? "#b3261e" : "#1b1b1b"; g.textBaseline = "middle"; g.textAlign = "center"; g.font = `800 ${rank.length > 1 ? 88 : 104}px Georgia, ${font}`; g.fillText(rank, 56, 60); g.font = `400 72px ${font}`; g.fillText(suit, 52, 142); g.font = `400 158px ${font}`; g.fillText(suit, 162, 246); // 左邊的小花色：牌疊起來也看得到
 }));
-// 桌布上印的金字：沿著往下彎的弧排。big 是字高（佔圖寬的幾分之幾）
-const printTex = (font, lines) => texOf(canvasOf(1024, 232, g => {
-  g.fillStyle = "#ecca78"; g.textAlign = "center"; g.textBaseline = "middle"; const R = 2900;
-  for (const [text, y, px, gap] of lines) { g.font = `800 ${px}px ${font}`; const w = [...text].map(c => g.measureText(c).width + gap), sum = w.reduce((a, b) => a + b, 0); let x = -sum / 2; [...text].forEach((c, i) => { const a = (x + w[i] / 2) / R; g.save(); g.translate(512, y - R); g.rotate(-a); g.fillText(c, 0, R); g.restore(); x += w[i]; }); }
-}));
+const printTex = (font, tall) => { const [w, h] = tall ? TALL : MARK; return texOf(canvasOf(w, h, g => drawMark(g, font, tall))); }; // 桌布上印的標誌
 
 // ---------- 座標 ----------
 // 網頁上的壹點（桌子左上角算起）落在桌面的哪裡；z：離桌布多高。桌面座標：x 往右、y 往荷官那邊、z 往上，畫面正中間 1 單位＝1 像素
@@ -66,7 +64,7 @@ function open() {
 }
 function close() {
   if (!T) return; const me = T; T = null; me.watch.disconnect(); me.pileWatch.disconnect(); if (me.st.view === me.view) { me.st.stopJobs(); me.st.view = null; me.canvas.remove(); } if (me.root) me.root.classList.remove("gl", "gl-wait");
-  freeAll(me.scene); me.chip.free();
+  freeAll(me.scene); me.chip.free(); if (me.print) me.print.dispose();
 }
 const paint = () => { T.st.ren.clear(); T.view.draw(T.st.ren); }; // 馬上畫（畫布換到新的桌子上，等下壹格才畫會閃壹下）
 const mark = () => { T.canvas.dataset.fly = String(T.busy.size); T.canvas.dataset.cards = String([...T.cards.values()].reduce((n, l) => n + l.length, 0)); }; // 檢查用：還有幾樣在動、桌上幾張牌
@@ -78,17 +76,19 @@ function play(sec, wait, fn, done) {
 const settle = () => [...T.busy].forEach(j => j.finish()); // 全部馬上演完
 
 // ---------- 桌子本身 ----------
+const FELT = ".blackjack-felt, .seats-felt";
 const KEYS = ".blackjack-acts .btn, .blackjack-go .btn";
 const pill = (w, h, r) => { const s = new Shape(), x = w / 2, y = h / 2; r = Math.max(1, r); s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2, false); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false); return s; }; // 圓角的長方形
 function outline(a, top, side, front, r) { // 半圓的桌子：後面是直的、兩個圓角，前面是弧
   const s = new Shape(); s.moveTo(-a + r, top); s.absarc(-a + r, top - r, r, Math.PI / 2, Math.PI, false); s.lineTo(-a, side); s.absellipse(0, side, a, side - front, Math.PI, Math.PI * 2, false); s.lineTo(a, top - r); s.absarc(a - r, top - r, r, 0, Math.PI / 2, false); s.closePath(); return s;
 }
+const oval = (a, top, front, r) => { const s = pill(a * 2, top - front, Math.min((top - front) / 2, r)), out = new Shape(); out.setFromPoints(s.getPoints(40).map(p => p.clone().setY(p.y + (top + front) / 2))); return out; }; // 多人的桌子：四個角都圓的長桌
 function build() {
-  const { W, H, D } = T, felt = boxOf(T.root.querySelector(".blackjack-felt")), small = W < 500, r = small ? 8 : 14, g = T.fixed; while (g.children.length) freeAll(g.children[0]);
-  const top = at(W / 2, felt.y + 14).y, front = at(W / 2, felt.y + felt.h + (small ? 1 : -r)).y, low = at(small ? 14 : 42, felt.y + felt.h * (small ? 0.86 : 0.74)), a = -low.x, side = Math.min(low.y, front + a * 0.42); T.felt = { a, top, front, side, r };
+  const { W, H, D } = T, felt = boxOf(T.root.querySelector(FELT)), small = W < 500, r = small ? 8 : 14, g = T.fixed; while (g.children.length) freeAll(g.children[0]);
+  const top = at(W / 2, felt.y + 14).y, front = at(W / 2, felt.y + felt.h + (small ? 1 : -r)).y, low = T.many ? at(felt.x + r, felt.y + felt.h * 0.5) : at(small ? 14 : 42, felt.y + felt.h * (small ? 0.86 : 0.74)), a = -low.x, side = T.many ? front + (top - front) * 0.35 : Math.min(low.y, front + a * 0.42), edge = d => T.many ? oval(a + d, top + d, front - d, (small ? 60 : 130) + d) : outline(a + d, top + d, side, front - d, 26 + d); T.felt = { a, top, front, side, r };
   const shade = (m, cast) => { m.receiveShadow = true; m.castShadow = !!cast; g.add(m); return m; };
-  shade(new Mesh(new ShapeGeometry(outline(a, top, side, front, 26), 48), mat("suits", { repeat: [1 / 300, 1 / 300] })));
-  const ring = (d, z) => new CatmullRomCurve3(outline(a + d, top + d, side, front - d, 26 + d).getSpacedPoints(150).slice(0, -1).map(p => new Vector3(p.x, p.y, z)), true);
+  shade(new Mesh(new ShapeGeometry(edge(0), 48), mat("suits", { repeat: [1 / 300, 1 / 300] })));
+  const ring = (d, z) => new CatmullRomCurve3(edge(d).getSpacedPoints(150).slice(0, -1).map(p => new Vector3(p.x, p.y, z)), true);
   const line = shade(new Mesh(new TubeGeometry(ring(small ? -5 : -8, 0), 260, small ? 0.9 : 1.4, 5, true), mat("brass", { repeat: [60, 1] }))); line.scale.z = 0.4;
   const pad = ring(r - 2, r * 0.35), long = pad.getLength(); shade(new Mesh(new TubeGeometry(pad, 300, r, 22, true), mat("leather", { repeat: [Math.round(long / 80), Math.max(1, Math.round(r * 6.28 / 80))] })), true); // 皮革扶手
   const sew = ring(r - 2 - r * 0.6, r * 0.35 + r * 0.8), many = Math.round(sew.getLength() / (small ? 6 : 9)), thread = shade(new InstancedMesh(new CapsuleGeometry(small ? 0.45 : 0.75, small ? 2.4 : 4, 2, 5), mat("linen", { color: "#e8c99a" }), many)), pin = new Object3D(); // 縫線
@@ -105,17 +105,19 @@ const stack = (...a) => T.chip.stack(...a);
 const stand = (m, x, y, z) => { m.position.set(x, y, z + m.userData.lift); return m; };
 const drop = m => { if (m.parent) m.parent.remove(m); }; // 籌碼的形狀和顏色大家共用，拿掉就好，不要收掉
 
-// 下注圈裡的：照網頁那疊（.blackjack-disc）
+const ringsOf = () => [...T.root.querySelectorAll(".blackjack-ring")].filter(el => el.offsetWidth), myRing = () => T.root.querySelector(".me .blackjack-ring") || T.root.querySelector(".blackjack-ring");
+// 每個下注圈裡的：照網頁那疊（.blackjack-disc）
 function putPile() {
-  T.pile.forEach(drop); T.pile = []; const ring = T.root.querySelector(".blackjack-ring"); if (!ring) return; const b = boxOf(ring), p = at(b.cx, b.cy), r = b.w * 0.31 * near(p), rnd = seeded(5);
-  [...T.root.querySelectorAll(".blackjack-disc")].forEach((el, i, all) => { const m = stand(stack(+(/\bc(\d)/.exec(el.className) || [0, 0])[1], 1, r), p.x + (rnd() - 0.5) * r * 0.16, p.y + (rnd() - 0.5) * r * 0.16, i * r * THICK); m.rotation.z = rnd() * 6; m.visible = !(T.landing && i === all.length - 1); T.props.add(m); T.pile.push(m); });
+  T.pile.forEach(drop); T.pile = [];
+  for (const ring of ringsOf()) { const b = boxOf(ring), p = at(b.cx, b.cy), r = b.w * 0.31 * near(p), rnd = seeded(5), mine = ring === myRing();
+  [...ring.querySelectorAll(".blackjack-disc")].forEach((el, i, all) => { const m = stand(stack(+(/\bc(\d)/.exec(el.className) || [0, 0])[1], 1, r), p.x + (rnd() - 0.5) * r * 0.16, p.y + (rnd() - 0.5) * r * 0.16, i * r * THICK); m.rotation.z = rnd() * 6; m.visible = !(mine && T.landing && i === all.length - 1); T.props.add(m); T.pile.push(m); }); }
 }
 function putProps() {
   T.pile = []; [...T.props.children].forEach(m => m.geometry === T.chip.disc ? drop(m) : freeAll(m)); const root = T.root, q = s => root.querySelector(s), gold = () => mat("brass", { rough: 0.38 });
   const add = m => { m.receiveShadow = true; T.props.add(m); return m; };
-  const rb = boxOf(q(".blackjack-ring")), rp = at(rb.cx, rb.cy), R = rb.w / 2 * near(rp); [[0.92, 1], [0.8, 0.83]].forEach(([i, o]) => { const m = add(new Mesh(new RingGeometry(R * i, R * o, 64), gold())); m.position.set(rp.x, rp.y, 0.6); }); putPile();
+  ringsOf().forEach(el => { const rb = boxOf(el), rp = at(rb.cx, rb.cy), R = rb.w / 2 * near(rp); [[0.92, 1], [0.8, 0.83]].forEach(([i, o]) => { const m = add(new Mesh(new RingGeometry(R * i, R * o, 64), gold())); m.position.set(rp.x, rp.y, 0.6); }); }); putPile();
   // 莊家的三疊
-  const kb = boxOf(q(".blackjack-rack")), kr = kb.w * 0.2; [[1, 6, -1.12, 0.1], [2, 5, 1.12, 0.1], [0, 8, 0, 0.6]].forEach(([c, n, dx, dy]) => { const p = at(kb.cx, kb.y + kb.h - kr * 0.9), s = near(p), r = kr * s; T.props.add(stand(stack(c, n, r), p.x + dx * r * 1.02, p.y + dy * r, 0)); });
+  const rack = q(".blackjack-rack"), kb = rack && boxOf(rack), kr = kb ? kb.w * 0.2 : 0; if (kr) [[1, 6, -1.12, 0.1], [2, 5, 1.12, 0.1], [0, 8, 0, 0.6]].forEach(([c, n, dx, dy]) => { const p = at(kb.cx, kb.y + kb.h - kr * 0.9), s = near(p), r = kr * s; T.props.add(stand(stack(c, n, r), p.x + dx * r * 1.02, p.y + dy * r, 0)); });
   // 你的籌碼（桌緣的按鈕）：按鈕中心對到最上面那枚的正面
   T.tray = [...root.querySelectorAll(".blackjack-chip")].map(el => { const c = +(/\bc(\d)/.exec(el.className) || [0, 0])[1], b = boxOf(el); let r = b.w / 2, p; for (let i = 0; i < 2; i++) { p = at(b.cx, b.cy, LEDGE + r * THICK * 4); r = b.w / 2 * near(p); } const low = stand(stack(c, 3, r, el.disabled), p.x, p.y, LEDGE), cap = stand(stack(c, 1, r * 0.985, el.disabled, true), p.x, p.y, LEDGE + r * THICK * 3); cap.rotation.z = 0.3; T.props.add(low, cap); return { el, cap, z: cap.position.z, r }; });
   // 桌緣的按鍵：黃銅框、琺瑯面、裡面壹圈細銅線。字和圖示還是網頁的，疊在上面
@@ -127,11 +129,11 @@ function putProps() {
     key.position.set(p.x, p.y, 0); T.props.add(key); T.tray.push({ el, cap: key, z: 0, r: 12, sink: hi * 0.6 });
   });
   // 空的牌位
-  const slots = [...root.querySelectorAll(".blackjack-slots")]; if (slots.length) { const t = slotTex(); slots.forEach(hand => { const all = [...hand.children]; all.forEach((_, i) => { const p = cardSpot(hand, i, all.length), m = add(new Mesh(new PlaneGeometry(T.cw, T.cw * RATIO), new MeshLambertMaterial({ map: t, transparent: true, depthWrite: false }))); m.position.set(p.x, p.y, 0.5); }); }); }
-  // 桌布上的金字
-  const mid = q(".blackjack-mid"), mb = boxOf(mid), c = at(mb.cx, mb.cy), font = getComputedStyle(q(".blackjack-print text") || root).fontFamily, two = T.H >= 400, wide = Math.min(T.W * 0.86, T.H * 0.66), key = two + font + Math.round(wide);
-  if (T.printKey !== key) { if (T.print) T.print.dispose(); T.printKey = key; const big = T.W < 500; T.print = printTex(font, two ? [["黑傑克賠 3：2", 84, big ? 78 : 74, 10], ["莊家 16 點以下要牌　五張沒爆賠 2：1", 178, big ? 52 : 48, 0]] : [["黑傑克賠 3：2", 126, 96, 10]]); T.print.userData.keep = true; }
-  const pm = add(new Mesh(new PlaneGeometry(wide * near(c), wide * 232 / 1024 * near(c) / COS * 0.92), new MeshLambertMaterial({ map: T.print, transparent: true, depthWrite: false }))); pm.position.set(c.x, c.y + 5, 0.4);
+  const slots = [...root.querySelectorAll(".blackjack-slots")]; if (slots.length) { const t = slotTex(); slots.forEach(hand => { const all = [...hand.children]; all.forEach((_, i) => { const p = cardSpot(hand, i, all.length), m = add(new Mesh(new PlaneGeometry(T.cw * p.s, T.cw * p.s * RATIO), new MeshLambertMaterial({ map: t, transparent: true, depthWrite: false }))); m.position.set(p.x, p.y, 0.5); }); }); }
+  // 桌布上的標誌
+  const print = [...root.querySelectorAll(T.many ? ".seats-print" : ".blackjack-print")].find(x => x.offsetWidth), tall = !!print && print.classList.contains("tall"), mb = boxOf(T.many && print || q(".blackjack-mid")), c = at(mb.cx, mb.cy), [mw, mh] = tall ? TALL : MARK, wide = T.many ? mb.w : Math.min(T.W * 0.86, T.H * 0.72), high = wide * mh / mw / COS * 0.92; // 直的、橫的看網頁現在露出哪壹個
+  if (!T.print || T.printTall !== tall) { if (T.print) T.print.dispose(); T.print = printTex(getComputedStyle(root).fontFamily, tall); T.printTall = tall; T.print.userData.keep = true; }
+  const pm = add(new Mesh(new PlaneGeometry(wide * near(c), high * near(c)), new MeshLambertMaterial({ map: T.print, transparent: true, opacity: 0.85, depthWrite: false }))); pm.position.set(c.x, c.y + 5, 0.4);
   // 發牌盒：斜的盒子，前面露出下壹張
   const sh = q(".blackjack-shoe"); T.from = null; if (sh && sh.offsetWidth) {
     const p = spotOf(sh), k = boxOf(sh).w / 78 * near(p), L = 84 * k, Hh = 34 * k, w = 58 * k, box = new Group(), side = new Shape(); side.moveTo(0, 0); side.lineTo(L, 0); side.lineTo(L, Hh); side.lineTo(L * 0.42, Hh * 0.94); side.lineTo(0, Hh * 0.3); side.closePath();
@@ -139,13 +141,13 @@ function putProps() {
     const slope = Math.atan2(Hh * 0.64, L * 0.42), next = new Mesh(new PlaneGeometry(L * 0.5, w * 0.8), mat("linen", { map: backTex(), repeat: [2, 3] })); next.position.set(-L / 2 + L * 0.16, 0, Hh * 0.56 + 5 * k); next.rotation.y = -slope; const lip = new Mesh(new CylinderGeometry(2 * k, 2 * k, w * 0.96, 10), gold()); lip.position.set(-L * 0.08, 0, Hh * 0.96 + 2 * k);
     box.add(b, next, lip); box.position.set(p.x, p.y, 0); box.rotation.z = 0.5; T.props.add(box); T.from = { x: p.x - L * 0.45, y: p.y - L * 0.25, z: Hh * 0.4 };
   }
-  if (!T.from) { const p = at(T.W * 0.92, boxOf(q(".blackjack-felt")).y + 6); T.from = { x: p.x, y: p.y, z: 24 }; }
+  if (!T.from) { const p = at(T.W * 0.92, boxOf(q(FELT)).y + 6); T.from = { x: p.x, y: p.y, z: 24 }; }
 }
 
 // ---------- 牌 ----------
 // 壹排牌的第 i 張放哪：排的中心照網頁，間隔照網頁再換算（莊家的牌遠，看起來小壹點）
 function cardSpot(hand, i, n) {
-  const b = boxOf(hand), c = at(b.cx, b.cy), els = hand.children, gap = els.length > 1 ? (boxOf(els[1]).x - boxOf(els[0]).x) * T.unit : T.cw; return { x: c.x + (i - (n - 1) / 2) * gap, y: c.y, z: 1 + i * 0.9 };
+  const b = boxOf(hand), c = at(b.cx, b.cy), els = hand.children, unit = T.many ? near(c) : T.unit, gap = els.length > 1 ? (boxOf(els[1]).x - boxOf(els[0]).x) * unit : T.cw; return { x: c.x + (i - (n - 1) / 2) * gap, y: c.y, z: 1 + i * 0.9, s: T.many && els[0] ? boxOf(els[0]).w * unit / T.cw : 1 }; // s：這個位子的牌是大張（你的）的幾倍
 }
 const faceOf = el => { const t = s => (el.querySelector(s) || {}).textContent || ""; return faceTex(t("b"), t("i"), el.classList.contains("red"), getComputedStyle(el).fontFamily); };
 function newCard(zone, el, name) {
@@ -154,9 +156,9 @@ function newCard(zone, el, name) {
 }
 const lean = (zone, i) => Math.sin(i * 2.3 + (zone === "me" ? 1 : 3)) * 0.028; // 人放的牌不會完全正
 function bend(c, amt) { const pos = c.geo.attributes.position; for (let n = 0; n < pos.count; n++) { const x = pos.getX(n) / (T.cw / 2); pos.setZ(n, amt * T.cw * (x * x - 0.33)); } pos.needsUpdate = true; c.geo.computeVertexNormals(); }
-function rest(c) { c.job = null; c.g.visible = true; c.g.position.set(c.to.x, c.to.y, c.to.z); c.g.rotation.set(0, 0, c.to.a); bend(c, 0); }
+function rest(c) { c.job = null; c.g.visible = true; c.g.scale.setScalar(c.to.s); c.g.position.set(c.to.x, c.to.y, c.to.z); c.g.rotation.set(0, 0, c.to.a); bend(c, 0); }
 function dealIn(c, wait) {
-  const a = T.from, up = !!c.name; c.g.visible = false;
+  const a = T.from, up = !!c.name; c.g.visible = false; c.g.scale.setScalar(c.to.s);
   c.job = play(FLY, wait, t => { const e = 1 - (1 - t) ** 2.4, z = a.z + (c.to.z - a.z) * e + hop(e) * T.cw * 0.95; c.g.visible = true; c.g.position.set(a.x + (c.to.x - a.x) * e, a.y + (c.to.y - a.y) * e, z); c.g.rotation.set(-0.5 * hop(e), up ? Math.PI * (1 - smooth((t - 0.18) / 0.58)) : 0, c.to.a + (1 - e) * 2.4); bend(c, hop(Math.min(1, t / 0.92)) * 0.22); }, () => rest(c));
 }
 function turnUp(c, el, wait) {
@@ -164,12 +166,12 @@ function turnUp(c, el, wait) {
   c.g.rotation.y = Math.PI; c.job = play(TURN, wait, t => { c.g.position.set(c.to.x, c.to.y, c.to.z + hop(t) * T.cw * 0.95); c.g.rotation.set(0.3 * hop(t), Math.PI * (1 - smooth((t - 0.1) / 0.74)), c.to.a); bend(c, -hop(Math.min(1, t / 0.88)) * 0.3); }, () => rest(c));
 }
 function slide(c) { const x = c.g.position.x, y = c.g.position.y, a = c.g.rotation.z; c.job = play(0.2, 0, t => { const e = easeOut(t); c.g.position.set(x + (c.to.x - x) * e, y + (c.to.y - y) * e, c.to.z); c.g.rotation.set(0, 0, a + (c.to.a - a) * e); }, () => rest(c)); }
-function sweep(c, n) { if (c.job) c.job.finish(); const p = c.g.position.clone(), a = c.g.rotation.z, x = -T.felt.a * 0.86, y = T.felt.top * 0.72; play(0.36, n * 0.03, t => { const e = t * t; c.g.position.set(p.x + (x - p.x) * e, p.y + (y - p.y) * e, p.z + hop(t) * 26); c.g.rotation.z = a + e * 1.6; c.g.scale.setScalar(1 - 0.4 * e); }, () => freeAll(c.g)); } // 收牌：掃到荷官左手邊
+function sweep(c, n) { if (c.job) c.job.finish(); const p = c.g.position.clone(), a = c.g.rotation.z, x = T.many ? T.from.x : -T.felt.a * 0.86, y = T.many ? T.from.y : T.felt.top * 0.72; play(0.36, n * 0.03, t => { const e = t * t; c.g.position.set(p.x + (x - p.x) * e, p.y + (y - p.y) * e, p.z + hop(t) * 26); c.g.rotation.z = a + e * 1.6; c.g.scale.setScalar((1 - 0.4 * e) * c.to.s); }, () => freeAll(c.g)); } // 收牌：掃到荷官左手邊；多人的那裡有人坐，收回發牌盒
 
 function putCards(quick) {
   const now = readTable(T.root), was = T.cards, next = new Map(), first = !T.names; let n = 0; T.names = true;
   for (const [zone, list] of now) {
-    const old = was.get(zone) || [], used = new Set(), hand = T.root.querySelector(`.blackjack-seat.${zone} .cas-hand`);
+    const old = was.get(zone) || [], used = new Set(), hand = list.hand;
     next.set(zone, compare(old.map(c => c.name), list).map((r, i) => {
       const el = list[i].el, to = Object.assign(cardSpot(hand, i, list.length), { a: lean(zone, i) }); let c = r.from >= 0 ? old[r.from] : null, moved = false; if (c) { used.add(c); moved = Math.hypot(c.to.x - to.x, c.to.y - to.y) > 0.5; } else c = newCard(zone, el, list[i].name);
       c.to = to; c.name = list[i].name;
@@ -183,7 +185,7 @@ function putCards(quick) {
 
 // ---------- 籌碼飛 ----------
 export function tableChip(from, to, c, wait, onPile) {
-  if (!T || document.hidden || !T.root.contains(from)) return; const a = spotOf(from, 6), ring = spotOf(to), r1 = Math.min(26, boxOf(from).w / 2) * near(a), me = T, end = onPile && T.root.querySelectorAll(".blackjack-disc").length; const r2 = onPile ? boxOf(to).w * 0.31 * near(ring) : r1 * 0.9, z2 = onPile ? Math.max(0, end - 1) * r2 * THICK : 10;
+  if (!T || document.hidden || !T.root.contains(from)) return; const a = spotOf(from, 6), ring = spotOf(to), r1 = Math.min(26, boxOf(from).w / 2) * near(a), me = T, end = onPile && to.querySelectorAll(".blackjack-disc").length; const r2 = onPile ? boxOf(to).w * 0.31 * near(ring) : r1 * 0.9, z2 = onPile ? Math.max(0, end - 1) * r2 * THICK : 10;
   if (onPile) T.landing++; const m = stack(c, 1, r1), n = T.busy.size; m.visible = false; T.chips.add(m);
   play(0.44, wait, t => { const e = smooth(t), r = r1 + (r2 - r1) * e; m.visible = true; m.scale.set(r, r, r * THICK); m.position.set(a.x + (ring.x - a.x) * e, a.y + (ring.y - a.y) * e, a.z + (z2 + r * THICK / 2 - a.z) * e + hop(t) * 74); m.rotation.set(t * Math.PI * 2 * (n % 2 ? 1 : -1), hop(t) * 0.5, t * 2); }, () => { drop(m); if (onPile) { me.landing--; putPile(); } });
 }
@@ -215,20 +217,21 @@ function lift(el, up) { const s = T && (T.tray || []).find(x => x.el === el); if
 function listen(root) {
   root.addEventListener("pointermove", e => { if (!T || e.pointerType !== "mouse") return; const r = root.getBoundingClientRect(); T.aim = [((e.clientX - r.left) / r.width - 0.5) * 0.07, ((e.clientY - r.top) / r.height - 0.5) * 0.03]; glide(); });
   root.addEventListener("pointerleave", () => { if (T) { T.aim = [0, 0]; glide(); } });
-  root.querySelectorAll(".blackjack-chip, " + KEYS).forEach(el => [["pointerenter", true], ["pointerleave", false], ["pointerdown", "press"], ["pointerup", false]].forEach(([on, up]) => el.addEventListener(on, () => lift(el, up))));
 }
+const heard = new WeakSet(); // 按鍵會換新的、也會留著：每顆只接壹次
+const hear = () => T.tray.forEach(({ el }) => { if (heard.has(el)) return; heard.add(el); [["pointerenter", true], ["pointerleave", false], ["pointerdown", "press"], ["pointerup", false]].forEach(([on, up]) => el.addEventListener(on, () => lift(el, up))); });
 
 // 量大小、把東西放好。牌以外的每次重放（位置會跟著字的行數動）
 function lay() {
-  const { root } = T, W = root.clientWidth, H = root.clientHeight, f = boxOf(root.querySelector(".blackjack-felt")), key = [W, H, f.y, f.h].map(Math.round).join();
+  const { root } = T, W = root.clientWidth, H = root.clientHeight, f = boxOf(root.querySelector(FELT)), key = [W, H, f.y, f.h].map(Math.round).join();
   T.W = W; T.H = H; T.D = Math.max(W * 0.78, H) * (W < 500 ? 2.4 : 1.5); T.cam.aspect = W / H; T.cam.fov = 2 * Math.atan(H / 2 / T.D) * 180 / Math.PI; T.cam.near = T.D * 0.2; T.cam.far = T.D * 4; T.cam.updateProjectionMatrix(); if (T.st.w !== W || T.st.h !== H) T.st.size(W, H);
-  const cw = parseFloat(getComputedStyle(root).getPropertyValue("--card-w")) || 70, me = root.querySelector(".blackjack-seat.me"); T.unit = near(spotOf(me)); const was = T.cw; T.cw = cw * T.unit;
-  if (key !== T.key) { T.key = key; build(); } putProps(); if (was && Math.abs(was - T.cw) > 0.5) { T.cards.forEach(l => l.forEach(c => { if (c.job) c.job.finish(); freeAll(c.g); })); T.cards = new Map(); T.names = null; } // 畫面大小變了：牌重做
+  const me = root.querySelector(".blackjack-seat.me, .cas-seat.me"), big = T.many && me && me.querySelector(".cas-hand > *"), cw = big ? big.offsetWidth : parseFloat(getComputedStyle(root).getPropertyValue("--card-w")) || 70; if (!me) return false; T.unit = near(spotOf(me)); const was = T.cw; T.cw = cw * T.unit;
+  if (key !== T.key) { T.key = key; build(); } putProps(); hear(); if (was && Math.abs(was - T.cw) > 0.5) { T.cards.forEach(l => l.forEach(c => { if (c.job) c.job.finish(); freeAll(c.g); })); T.cards = new Map(); T.names = null; } // 畫面大小變了：牌重做
 }
 export function tableDrawn(root, skip) {
   if (!root || !root.isConnected) { close(); return; }
   if (root.clientWidth < 40) return; if (!T) T = open();
   const quick = skip || document.hidden; if (quick) settle();
-  T.canvas.classList.toggle("fresh", !T.root); if (T.root !== root) { T.root = root; root.classList.add("gl"); root.classList.remove("gl-wait"); root.prepend(T.canvas); T.watch.disconnect(); T.watch.observe(root); T.pileWatch.disconnect(); const p = root.querySelector(".blackjack-pile"); if (p) T.pileWatch.observe(p, { childList: true }); listen(root); }
+  T.canvas.classList.toggle("fresh", !T.root); if (T.root !== root) { T.root = root; T.many = root.classList.contains("seats"); T.key = ""; root.classList.add("gl"); root.classList.remove("gl-wait"); root.prepend(T.canvas); T.watch.disconnect(); T.watch.observe(root); T.pileWatch.disconnect(); const p = root.querySelector(T.many ? ".seats-area" : ".blackjack-pile"); if (p) T.pileWatch.observe(p, { childList: true, subtree: T.many }); listen(root); }
   T.st.view = T.view; T.st.onLost = close; lay(); putCards(quick); mark(); paint(); T.st.kick();
 }

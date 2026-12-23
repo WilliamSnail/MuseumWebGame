@@ -19,12 +19,16 @@ const MINE = ok(`has("button", /^停牌/)`, "輪到我（停牌鈕）");
 const WHEEL = [`await byText(".bj button", /^轉盤/);`, `await tap(".wh-board .wh-side", "顏色的押法");`, ok(`has(".sb-opt.on")`, "押下去了")];
 const PLAY = "mock&play=1";
 
+const TABLE = (mode, as, cond) => ({ id: "casino", q: "mock&table=" + mode, as: "casino:同桌+" + as, js: run(`await byText("button", /開壹桌/);`, ok(cond, as)) }); // 同桌的假牌局在 mock/table_mock.js
+
 // ---------- 銀行 ----------
 const TAB = t => `await byText("[role=tab], .bank-tabs button, button", ${t}, "分頁");`;
 const MODAL = (re, what) => ok(`has(".mini-layer, [aria-modal=true], .nb-layer", ${re})`, what);
 const FUND = [`await byText("button", /佩佩館藏成長基金/);`, `await type(".bk-in, input[inputmode=numeric]", 1000000);`];
 
 const STATES = [
+  TABLE("bet", "下注", `has(".seats button", /^下注/)`), TABLE("solo", "只有我", `has(".seats button", /邀人/)`), TABLE("play", "輪到我", `has(".seats button", /停牌/)`),
+  TABLE("other", "別人的回合", `has(".seats", /等其他人要牌/)`), TABLE("over", "結果", `has(".seats-result")`), TABLE("five", "每人五張", `has(".seats-result")`),
   { id: "casino:德州", q: "mock&holdem=play", as: "casino:德州+輪到我", js: run(ok(`has("button", /^蓋牌/) && has("button", /^加注/)`, "輪到我的下注鈕")) },
   { id: "casino:德州", q: "mock&holdem=play", as: "casino:德州+按了加注", js: run(`await byText("button", /^加注/);`, ok(`has("input[type=range]")`, "加注的拉桿")) },
   { id: "casino:德州", q: "mock&holdem=other", as: "casino:德州+別人的回合", js: run(ok(`has(".nb-casino", /老K/) && !has("button", /^蓋牌/)`, "別人的回合")) },
