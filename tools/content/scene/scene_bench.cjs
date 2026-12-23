@@ -23,7 +23,7 @@ function worker() {
   // 直接改 crewOf 存起來的那一份，play() 拿到的就是改過的
   const dress = (stage, i, mod) => {
     const c = P.crewOf(G, stage, i);
-    c.crew.forEach((u, k) => { u.hat = {}; u.pose = null; u.left = { cap: 0, rally: 0, tentacle: 0, reroll: 0, squat: 0 }; if (mod.hat && k === mod.at) { u.hat = G.crewHat(mod.hat); for (const x of ["cap", "rally", "tentacle", "reroll"]) u.left[x] = u.hat[x] || 0; } if (mod.pose && [].concat(mod.at).includes(k)) u.pose = mod.pose; });
+    c.crew.forEach((u, k) => { const n = G.crewUnit({ key: u.key, pick: Object.assign({}, u.look, { 姿勢: "站著", 帽子: mod.hat && k === mod.at ? mod.hat : "沒有" }) }); ["hat", "left", "mv", "pw", "light"].forEach(x => { u[x] = n[x]; }); u.pose = mod.pose && [].concat(mod.at).includes(k) ? mod.pose : null; });
   };
   parentPort.on("message", j => {
     Object.assign(G.NUM.cellarBoard, JSON.parse(N0), j.num || {});

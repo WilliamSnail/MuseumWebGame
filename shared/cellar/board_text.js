@@ -11,16 +11,16 @@ export const CELLAR_HOW = {
 };
 export const BD_TEXT = {
   you: "你",
-  acts: { walk: "走", push: "推", big: "大力推", shove: "撞開", look: "看懂", talk: "說話", calm: "安撫", cheer: "鼓舞", help: "扶起", give: "遞給", use: "還給牠", see: "看看", rally: "全隊鼓勁", cap: "擋壹下", item: "道具" },
+  acts: { walk: "走", push: "推", big: "大力推", shove: "撞開", look: "看懂", talk: "說話", calm: "安撫", cheer: "鼓舞", help: "扶起", give: "遞給", use: "還給牠", see: "看看", rally: "全隊鼓勁", cap: "擋壹下", lamp: "放燈", encore: "再來壹次", seeds: "丟瓜子", item: "道具" },
   // 道具（決定 0208）：[名字, 按鈕上的壹句（10 個字以內）, 要點什麼]
   items: { cocoa: ["熱可可", "回 2 點體力", "點要給誰"], crib: ["小抄", "下次成功 +30%", ""], bucket: ["水桶", "那壹格變成水", "點要丟哪壹格"], umbrella: ["舊傘", "擋下壹次", "點要替誰擋"], sewing: ["針線包", "蹲著的站起來", "點要扶誰"], nightlight: ["小夜燈", "放壹盞燈", "點要放哪壹格"] },
   // 壹起下去的時候可以說的話（按順序，最後壹句要再點壹格）。只加在中間，不要改順序：伺服器和畫面都用第幾句
   say: ["我來擋", "壹起推", "先別動", "我去撿", "快扶人", "等我壹下", "按結束吧", "看這裡"],
-  why: { soon: "說慢壹點", over: "這場結束了", none: "沒有對象", owner: "這是隊友的", down: "蹲著不動", moved: "走過了", used: "這回合用過", far: "走不到", near: "要站旁邊", high: "太高了", heavy: "太重撞不動", far2: "要隔兩格內", far3: "要隔三格內", closer: "再靠近壹點", trick: "這趟用完了", later: "還用不到", guarded: "已經擋著了", pepe: "佩佩才推得動", you: "你才會", calm: "傷心的才會", cheer: "開心的才會", still: "牠沒有要動", fresh: "牠還沒做事", cheered: "鼓舞過了", fine: "大家都好", known: "看懂了", look: "先看懂牠", deaf: "牠不聽了", empty: "手上沒有", busy: "牠還在鬧", wait: "下回合才行", wild: "先推或安撫牠", mute: "牠不會說話" },
+  why: { soon: "說慢壹點", over: "這場結束了", none: "沒有對象", owner: "這是隊友的", down: "蹲著不動", moved: "走過了", used: "這回合用過", far: "走不到", near: "要站旁邊", high: "太高了", heavy: "太重撞不動", far2: "要隔兩格內", far3: "要隔三格內", closer: "再靠近壹點", trick: "這趟用完了", lit: "這裡很亮了", fed: "牠吃飽了", later: "還用不到", guarded: "已經擋著了", pepe: "佩佩才推得動", you: "你才會", calm: "傷心的才會", cheer: "開心的才會", still: "牠沒有要動", fresh: "牠還沒做事", cheered: "鼓舞過了", fine: "大家都好", known: "看懂了", look: "先看懂牠", deaf: "牠不聽了", empty: "手上沒有", busy: "牠還在鬧", wait: "下回合才行", wild: "先推或安撫牠", mute: "牠不會說話" },
   // 牠下壹招（紅底那壹行）；{n} 打掉幾格體力、{s} 扣幾點理智
   hits: { pounce: "要撲過來", topple: "要垮下來", line: "要衝過來", ring: "要轉壹圈", stare: "盯著你看", spawn: "要多出壹個", none: "愣住了，這回合不動" },
   // 按下去會怎樣（按鈕的第二行，8 個字以內）
-  note: { push: "不安 −{n}", done: "牠就安靜了", wet: "掉水裡 −{n}", drape: "蓋住牠", bump: "撞到 −{n}", slide: "退壹格", chance: "成功 {n}%", calm: "下壹招變輕", cheer: "再做壹次", up: "站起來", rally: "兩回合推多 {n}", cap: "擋下壹次", use: "牠就安靜", see: "走近看看", item: "有 {n} 樣" },
+  note: { push: "不安 −{n}", done: "牠就安靜了", wet: "掉水裡 −{n}", drape: "蓋住牠", bump: "撞到 −{n}", slide: "退壹格", chance: "成功 {n}%", calm: "下壹招變輕", cheer: "再做壹次", up: "站起來", rally: "兩回合推多 {n}", cap: "擋下壹次", capKnock: "擋下，牠退開", lamp: "腳邊亮起來", encore: "隊友再做壹次", seeds: "停下來吃", seedsBig: "下回合不走路", use: "牠就安靜", see: "走近看看", item: "有 {n} 樣" },
   // 點到地上，告訴你那壹格是什麼（第壹次遇到的時候在旁邊教）
   tile: { touch: "走到這裡就推得到牠", water: "水：把牠推下去 −{n}，紙做的更多。自己走進去多花壹步。", wax: "打過蠟的地板：撞牠壹下，會壹路滑到底。", cloth: "白布：躲在裡面，離兩格以上的牠找不到你。把牠撞進來，牠這回合就不動。", high: "高處：站上去往下推，多推 1。壹次只能爬壹階。", dark: "暗處：回合結束還站在這裡，理智會掉。", hit: "紅線：這回合結束，站在上面的會被打到。牠們自己也會。", stare: "紫線：會掉理智，不會受傷。", wall: "牆。撞上去會痛。", far: "這壹步走不到。", lamp: "燈旁邊照得到。" },
   // 結果卡：這次拿到什麼（shared/cellar/pay.js 的 crateGot）
