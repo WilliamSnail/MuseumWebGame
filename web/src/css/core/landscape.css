@@ -55,25 +55,6 @@
   .md-casino-g { display: contents; }
   .st-tip { max-height: calc(100svh - 16px); overflow-y: auto; }
 
-  /* ----- 狀態列：一排、沒有進度條 ----- */
-  #status { min-height: 0; height: var(--status-h); padding: 0 max(10px, env(safe-area-inset-left)); align-items: center; border-top-width: 1px; }
-  .st-row { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 14px; padding: 0; scrollbar-width: none; align-items: center; height: 100%; }
-  .st-row::-webkit-scrollbar { display: none; }
-  .st-track, .st-toggle { display: none !important; }
-  #status.open .st-track { display: none; }
-  .st-item, #status.open .st-item { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 5px; min-height: 40px; font-size: .75rem; line-height: 1.2; }
-  .st-label { font-size: .75rem; }
-  .st-num { font-size: 1rem; min-width: 0; }
-  .st-max { font-size: .625rem; }
-  #st-jobs .st-num { width: 24px; height: 24px; font-size: .75rem; }
-  .st-day { display: flex; flex-direction: row; align-items: baseline; gap: 5px; }
-  .st-day .st-label { display: none; }
-  .st-day .st-num { display: block; font-size: .875rem; }
-  .st-day .st-num-s, .st-day .st-left-s { display: none; }
-  .st-day .st-left { display: block; font-size: .625rem; }
-  .st-extra, .st-bout, #status.open .st-extra, #status.open .st-bout { display: flex; flex: 0 0 auto; flex-wrap: nowrap; }
-  .st-extra .chip { font-size: .6875rem; padding: 0 8px; }
-
   /* ----- 房間 ----- */
   #room { padding: 10px max(14px, env(safe-area-inset-left)) calc(var(--status-real, var(--status-h)) + 18px); min-height: calc(100vh - var(--nav-h)); }
   .room-head { margin-bottom: 8px; gap: 2px 14px; }

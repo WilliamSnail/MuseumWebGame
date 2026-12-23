@@ -184,7 +184,7 @@ export async function dailyRecovery() {
   await growthFlow();
 }
 export async function tutorial() {
-  const steps = [() => $('.fp-room[data-room="gallery"]'), () => $("#status"), () => $('.fp-room[data-room="workshop"]')];
+  const steps = [() => $('.fp-room[data-room="gallery"]'), () => $("#status .st-row"), () => $('.fp-room[data-room="workshop"]')];
   for (let i = 0; i < steps.length; i++) {
     if (UI.screen !== "lobby") return; // 已經離開大廳（例如回到門口）：不在別的畫面上放教學，下次進館再從頭（11-08 修）
     const el = steps[i]();

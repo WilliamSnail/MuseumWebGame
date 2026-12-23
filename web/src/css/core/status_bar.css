@@ -1,9 +1,9 @@
 /* 底部狀態列，電腦版（12-23 翊文：「我想要這個部分重造……我覺得他很不平衡」）。
    中間是壹座儀表：天數牌在正中央，心情在左、理智在右，左右對稱；兩邊各壹排壹樣寬的格子（圖示＋小字在上＋數字在下）。
-   結構在 ui_core.js 的 buildStatus：.st-wing.l、.st-core、.st-wing.r。手機（760 以下）和手機橫拿不套，外層三個當作不存在，照原本的順序排。
+   結構在 ui_core.js 的 buildStatus：.st-wing.l、.st-core、.st-wing.r。手機直拿在 status_bar_phone.css；手機橫拿不套，外層三個當作不存在，照原本的順序排。
    零件：ui_skin/sb-plaque.svg（天數牌）、sb-cap.svg（儀表頭的齒輪圈）；管子是 CSS 畫的，可以拉長。 */
 .st-wing, .st-core { display: contents; }
-.st-sun { display: none; }
+.st-sun, .st-num-s, .st-num-f { display: none; }
 #st-day { order: 1; } .st-mode { order: 2; } #st-mood { order: 2; } #st-san { order: 3; } #st-insp { order: 4; } #st-stamps { order: 5; } #st-own { order: 6; } #st-chips { order: 6; }
 #st-poss { order: 7; } #st-jobs { order: 8; } #st-follow { order: 9; } .st-extra { order: 10; } .st-bout { order: 11; }
 
