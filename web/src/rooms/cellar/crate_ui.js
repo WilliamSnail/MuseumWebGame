@@ -40,7 +40,7 @@ import { marksZero } from "./crate_marks.js";
 import { openPick } from "./crate_pick.js";
 import { crateIcon, itemIcon } from "./board_icons.js";
 import { openRules, rulesHang } from "./crate_rules.js";
-import { makeCrateView } from "./crate_view.js";
+import { crateTall, makeCrateView } from "./crate_view.js";
 import { flatStage, makeFlatCrate } from "./board_flat.js";
 import { stage, webglOk } from "./gl_kit.js";
 
@@ -88,8 +88,11 @@ export async function mountCrate(root, o = {}) {
   async function open(from, over) {
     busy = true; const wide0 = matchMedia("(min-width: 900px)").matches, tags = h("div", { class: "crate-tags" }), box = h("div", { class: "crate-stage" }, tags), card = h("div", { class: "crate-side" });
     swapUnder(host, h("div", { class: "crate-home" }, h("header", { class: "crate-name" }, h("button", { type: "button", class: "crate-back crate-exit", "aria-label": "回大廳", onClick: () => { if (!busy) o.onExit(); } }, h("span", { "aria-hidden": "true" }, "←"), h("span", null, h("u", null, "回"), "大廳")), h("h1", { class: "crate-plate" }, "地下收藏庫"), h("div", { class: "crate-here" }, ADDONS.roomPeople ? ADDONS.roomPeople("cellar") : null), rulesHang(() => openRules(host, { team: crew() })), oddNote(), wide0 ? lockOn() : null), box, card), over);
-    const big = wide0, flat = !webglOk(), st = flat ? flatStage() : stage(); box.prepend(st.canvas); view = await (flat ? makeFlatCrate : makeCrateView)({ st, floors, sel, part: floorParts(floors, big), wide: big }); if (dead) { view.free(); return; } setCellarSnd(null, "room");
-    const wide = () => matchMedia("(min-width: 900px)").matches, fit = () => { if (!view || !box.clientWidth) return; if (wide() !== big && !busy) { open.free(); open(null, [...host.children].filter(x => x.matches(".crate-asks, .crate-veil"))); return; } const nm = host.querySelector(".crate-name"); view.fit(box.clientWidth, box.clientHeight, big, big && nm ? nm.offsetWidth : 0); drawTags(); }, ro = new ResizeObserver(fit); ro.observe(box);
+    // 木箱四邊讓多少給招牌和牆上的東西：寫在 crate_wall.css 的 --in（上 右 下 左）。箱子多寬再寫回 --cab，牆上的東西才對得到中間
+    const nm = host.querySelector(".crate-name"), inset = () => { const [t = 0, r = 0, b = 0, l = 0] = big ? getComputedStyle(nm).getPropertyValue("--in").trim().split(/\s+/).map(Number) : []; return { t, r, b, l }; }, tallNow = () => (big && box.clientHeight ? crateTall(box.clientWidth, box.clientHeight, inset(), floors.length) : 1);
+    const big = wide0, tall = tallNow(), flat = !webglOk(), st = flat ? flatStage() : stage(); box.prepend(st.canvas); view = await (flat ? makeFlatCrate : makeCrateView)({ st, floors, sel, part: floorParts(floors, big), wide: big, tall }); if (dead) { view.free(); return; } setCellarSnd(null, "room");
+    let later = 0; const again = () => { open.free(); open(null, [...host.children].filter(x => x.matches(".crate-asks, .crate-veil"))); }; // 換大小要重蓋箱子：開著的小視窗留著
+    const wide = () => matchMedia("(min-width: 900px)").matches, fit = () => { if (!view || !box.clientWidth) return; if (wide() !== big && !busy) { again(); return; } view.fit(box.clientWidth, box.clientHeight, big, inset()); if (big) nm.style.setProperty("--cab", Math.round(view.box(0).width * 1.23) + "px"); drawTags(); clearTimeout(later); if (big && !flat && Math.abs(tallNow() - tall) > 0.1) later = setTimeout(() => { if (!busy && view) again(); }, 350); }, ro = new ResizeObserver(fit); ro.observe(box);
     const pick = i => { if (busy || i === sel) return; sel = i; place = 0; pickId = ""; snd("click"); view.select(i); drawTags(); drawCard(); };
     const npc = crateNpc({ img: flat }); let still = !from; // 鏡頭還在拉遠的時候，樓層的位置量不準：停了再放上去
     function drawTags() { if (!still) return; tags.replaceChildren(...floors.map((f, i) => { const b = view.box(i), fresh = places(f).filter(p => p.fresh && p.when !== "trial" && canGo(f, p) && !(day && p.id === day.id && sceneDone(P, day, todayStr()))).length; return h("button", { type: "button", class: `crate-tag ${f.st}${i === sel ? " on" : ""}`, "aria-pressed": String(i === sel), "aria-label": `B${f.n} ${f.st === "lock" ? "還不能去" : f.name}${fresh ? `，${fresh} 個新的` : ""}`, style: { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }, onClick: () => pick(i) }, h("b", null, "B" + f.n), h("small", null, f.st === "done" ? "走過了" : f.st === "next" ? (o.trial ? "可以試" : "下壹層") : "還沒到"), fresh ? h("i", null, `${fresh} 個新的`) : null, odd && odd.floor === f.n && !big ? h("em", null, "本週異狀") : null, f.st === "done" || o.trial ? null : prize(f.n)); }), npc.el); npc.put(view.npc()); }
@@ -126,7 +129,7 @@ export async function mountCrate(root, o = {}) {
       const keys = team.concat(autoTeam(all()).filter(k => !team.includes(k))).slice(0, 3), trial = p.when === "trial", room = (trial ? trialRooms() : W.rooms).find(r => r.id === p.room), can = room ? canStartCellar(P, room.floor, keys) : { ok: false, reason: "這個地方已經不在了" };
       if (!can.ok) { snd("error"); note(can.reason, "bad"); return; } going = scRoomScene(room, "", trial); inRoom = trial ? trialRun(room, keys) : { keys, title: room.title, begin: () => startStoryRoom(P, W, room.id, keys) }; await go2();
     }
-    const freeAll = () => { ro.disconnect(); if (view) { view.free(); view = null; } }; open.free = freeAll;
+    const freeAll = () => { clearTimeout(later); ro.disconnect(); if (view) { view.free(); view = null; } }; open.free = freeAll;
     fit(); drawCard(); if (from) { await view.back(); if (dead) return; still = true; fit(); } busy = false; if (import.meta.env.DEV) window.__crate = { floors, get view() { return view; }, st, pick, get busy() { return busy; }, get team() { return team; }, people };
 
     // ---------- 選隊員 ----------
