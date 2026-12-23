@@ -4,22 +4,6 @@
    ================================================================ */
 
 /* ---------- 送佩佩的木框 ---------- */
-.nb-frame.nb-gift { width: min(860px, 100%); }
-.gf-wrap .nb-tabs { margin: 0; }
-.gf-pick { max-height: none; flex: 1; min-height: 120px; align-content: start; }
-.pt-opt.gf-opt { position: relative; }
-.pt-opt.gf-opt.no { opacity: .6; cursor: not-allowed; }
-.gf-n { font-size: .6875rem; color: #6E5020; font-weight: 700; }
-.gf-opt.no .gf-n { color: #9A231C; }
-.gf-r { display: inline-flex; align-items: center; gap: 4px; font-size: .75rem; color: #4A3418; font-weight: 700; } /* 稀有度（翊文 11-14） */
-.gf-more { grid-column: 1 / -1; }
-.gf-sel { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 3px; color: var(--parch-ink); background: linear-gradient(180deg, #FBF5E6, #EFE3C6); box-shadow: 0 3px 8px rgba(0,0,0,.4); }
-.gf-sel-art { width: 72px; height: 72px; }
-.gf-sel-art svg { width: 100%; height: 100%; }
-.gf-sel-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.gf-sel-body b { font-family: var(--serif); font-size: 1rem; }
-.gf-sel-body p { margin: 0; font-size: .8125rem; line-height: 1.5; color: var(--parch-sub); }
-.gf-hint { text-align: center; padding: 8px 0; }
 
 /* ---------- 信箱：馬上使用 ---------- */
 .nb-env.claimed:has(.fh-use) { opacity: 1; } /* 已領取的信本來會變淡：有「馬上使用」的不要淡 */
@@ -39,9 +23,6 @@ body.reduce-motion .lobby-guests { animation: none; }
 /* ---------- 自己的展廳：館友來過 ---------- */
 
 @media (max-width: 760px) {
-  .gf-sel { grid-template-columns: 56px minmax(0, 1fr); gap: 8px 10px; padding: 8px 10px; }
-  .gf-sel-art { width: 56px; height: 56px; }
-  .gf-sel .btn { grid-column: 1 / -1; }
   .fh-use { flex-wrap: wrap; justify-content: flex-start; }
 }
 
@@ -57,8 +38,10 @@ button.nf-card.nf-pickcard:disabled { cursor: default; filter: saturate(.55); }
 .lgu-call { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .lgu-call b { flex: 1 1 160px; }
 
-/* 送佩佩：選好的那隻下面，地下的數值（11-14，ui_rooms_main.js 的 cellarFxBox） */
-.gf-foot { display: grid; gap: 8px; }
-.gf-foot .ws-fx-list { max-height: 140px; overflow-y: auto; }
-/* 木框裡 --ink 是淺色（給深底用），效果卡自己是米色底，字要用深色 */
-.gf-foot .ws-fx { --ink: #2E2014; --ink-soft: #5A4030; --ink-accent: #8E2A24; }
+/* ---------- 送佩佩（12-23 換成共用的大格子 core/ui_pickgrid.js）：底下那壹排是選好的那隻、警告、確認鈕 ---------- */
+.gf-hint { flex: 1; margin: 0; color: #5A4030; font-weight: 700; }
+.gf-sel { flex: 1 1 260px; display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 10px; min-width: 0; }
+.gf-sel-art { width: 64px; height: 64px; } .gf-sel-art svg { width: 100%; height: 100%; }
+.gf-sel-body { display: grid; gap: 2px; min-width: 0; } .gf-sel-body p { margin: 0; font-size: var(--type-small); line-height: 1.4; color: #5A4030; } .gf-sel-body .gf-warn { color: #8E2A24; font-weight: 700; }
+.gf-r { display: inline-flex; align-items: center; gap: 4px; font-size: var(--type-small); color: #4A3418; font-weight: 700; } /* 稀有度（翊文 11-14） */
+.pg-foot .ws-fx { flex: 1 1 300px; min-width: 0; margin: 0; --ink: #2E2014; --ink-soft: #5A4030; --ink-accent: #8E2A24; } .pg-foot .ws-fx-list { max-height: 96px; overflow-y: auto; overscroll-behavior: contain; }

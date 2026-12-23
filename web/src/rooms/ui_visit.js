@@ -5,7 +5,7 @@
 //  - 館友小卡：「參觀展廳」「送佩佩」（登記在 ui_core.js 的 FRIEND_ACTIONS）。
 //  - 走進館友的展廳：go("hall", { friend: { id, nick } })，畫面在 rooms/hall/hall_visit.js。
 //    只畫內建的樣子（玩家自己的圖不上傳，規劃第一節第 5 點）；按讚、留言每天每間一次。
-//  - 送佩佩：蓋在畫面上的木框。先選一隻，再按「送給 ○○」（送出去就拿不回來）。
+//  - 送佩佩：蓋在畫面上的大格子（ui_pickgrid.js）。先選一隻，再按「送給 ○○」（送出去就拿不回來）。
 //  - 信箱（ui_board.js）：ADDONS.serverMail 給它伺服器的信。領佩佩的那一封有「馬上使用」：擺上展廳、拿去融合。
 //  - 誰來過：大廳一條（ADDONS.lobbyGuests，有新的才出現）、自己的展廳留言簿一頁（hallGuestsBox）。
 //  - 選館友（11-09，翊文：「這些分享不需要用分享碼了，直接可以選擇館友才對」）：PANELS.pickFriend({ title, hint, onPick })。
@@ -15,10 +15,10 @@
 //  玩家打的字（暱稱、留言）只當資料：一律用 h() 的文字，不用 html。
 // ================================================================
 import { canGive, giftCount, SOCIAL } from "../../../shared/social/gifts.js";
-import { NUM } from "../../../shared/core/config.js";
 import { FAILED, ROLLED, describePepe, fromKey, isFree, nowMs } from "../../../shared/core/logic.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, FRIEND_ACTIONS, P, PANELS, collectionItems, go, holdItem, itemHTML, rdot, roomLabel, showEvents, titleTag, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { $, $$, UI, btn, h, icon, note, snd, wait, sndFile } from "../core/ui_dom.js";
+import { ADDONS, FRIEND_ACTIONS, P, PANELS, go, holdItem, itemHTML, rdot, roomLabel, showEvents, titleTag, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { $, $$, UI, btn, h, icon, note, snd, wait, sndFile } from "../core/ui_dom.js";
+import { pickGrid } from "../core/ui_pickgrid.js";
 import { overlay } from "../panels/ui_board.js";
 import { RANK, ago, reloadSave } from "../panels/ui_login.js";
 import { cellarFxBox } from "./workshop/workshop_parts.js";
@@ -91,11 +91,12 @@ const visitFriend = f => { seenCallsFrom(f.id); go("hall", { friend: { id: f.id,
 
 // ---------- 送佩佩 ----------
 const NO_GIVE = { injured: "受傷了", in_cellar: "在地下", on_show: "在展台上" };
-const GIFT_TABS = [["pepe", "佩佩"], ["failed", "失敗作"], ["repaired", "修復品"]];
+// 挑收藏用共用的大格子（core/ui_pickgrid.js，12-23）：點壹隻只是選起來，底下那壹排寫清楚了、按「送給○○」才送（送出去就拿不回來）
 export function openGift(friend) {
   if (!canGiftHere()) { note("要先用挑戰模式的參觀者進館，才能送佩佩。", "bad"); return; }
-  const m = overlay("nb-gift", "送佩佩", `送佩佩給 ${friend.nick}`, "heart");
-  let tab = "pepe", sel = null, busy = false, limit = NUM.guest.giftListMax, sent = null;
+  document.querySelectorAll(".nb-layer").forEach(l => { if (l.nbClose) l.nbClose(); else l.remove(); }); // 館友小卡、交代人的卡疊在大格子上面，先關掉
+  let sel = null, busy = false, sent = null;
+  const same = it => !!sel && sel.key === it.key && sel.kind === it.kind;
   const titleOf = it => {
     const e = it.kind === "pepe" ? P.pepes[it.key] : null;
     const d = describePepe(it.pick, { failed: it.kind === "failed" });
@@ -104,7 +105,7 @@ export function openGift(friend) {
   const send = async () => {
     if (busy || !sel) return;
     busy = true;
-    draw();
+    m.refresh();
     try {
       await NET.flush().catch(() => {});
       const item = { kind: sel.kind, key: sel.key }, r = friend.via ? await friend.via(item) : await NET.call("sendGift", { to: friend.id, item }); // via：送交代人（ui_giver_talk.js）走自己的伺服器動作
@@ -113,52 +114,42 @@ export function openGift(friend) {
       if (!friend.noAct) actDone("gift"); // 每日任務：送館友壹隻佩佩（決定 0146）；送交代人不算
       sel = null;
       snd("coin");
-      if (friend.via) { sel = null; note(r.text, "good"); updateStatus(); m.close(); return; } // 送交代人：壹天壹隻，送完就關
-      note(friend.via ? r.text : `寄出去了：${r.text}。${friend.nick} 的信箱多了壹封。`, "good");
+      if (friend.via) { note(r.text, "good"); updateStatus(); m.close(); return; } // 送交代人：壹天壹隻，送完就關
+      note(`寄出去了：${r.text}。${friend.nick} 的信箱多了壹封。`, "good");
       updateStatus();
     } catch (e) { snd("error"); note(e.message || "送不出去。", "bad"); }
     busy = false;
-    if (m.layer.isConnected) draw();
+    if (m.layer.isConnected && canGiftHere()) m.refresh();
   };
   // 稀有度（翊文 11-14：「稀有度可以寫嗎」）：色點＋字；失敗作、修復品照它們自己的名字
-  const giftRarity = it => { const r = it.kind === "failed" ? FAILED : it.kind === "repaired" ? "修復品" : it.pick && it.pick[ROLLED]; return r ? h("span", { class: "gf-r" }, rdot(r), " ", r) : null; };
-  const draw = () => {
-    if (!m.layer.isConnected || !canGiftHere()) return;
-    m.setTop(h("span", { class: "nf-count" }, `給 ${friend.nick}`));
-    const items = collectionItems(tab).map(it => ({ it, can: canGive(P, it) }));
-    items.sort((a, b) => (b.can.ok ? 1 : 0) - (a.can.ok ? 1 : 0)); // 送得出去的排前面
-    if (sel && !items.some(x => x.it.key === sel.key && x.it.kind === sel.kind && x.can.ok)) sel = null;
-    const tabs = h("div", { class: "nb-tabs" }, GIFT_TABS.map(([k, name]) => h("button", { type: "button", class: "nb-tab" + (k === tab ? " on" : ""), onClick: () => { tab = k; sel = null; limit = NUM.guest.giftListMax; draw(); } }, `${name} ${collectionItems(k).length}`)));
-    const tile = ({ it, can }) => {
-      const on = !!sel && sel.key === it.key && sel.kind === it.kind;
-      const n = giftCount(P, it.kind, it.key);
-      return h("button", { type: "button", class: "pt-opt gf-opt" + (on ? " on" : "") + (can.ok ? "" : " no"), title: can.ok ? describePepe(it.pick, { failed: it.kind === "failed" }).full : can.reason, "aria-pressed": String(on),
-        onClick: () => { if (!can.ok) { snd("error"); note(can.reason, "bad"); return; } sel = on ? null : it; sent = null; draw(); } },
-        h("span", { class: "pt-opt-art", html: itemHTML(it) }), h("span", { class: "pt-opt-t" }, titleOf(it)),
-        giftRarity(it),
-        h("span", { class: "gf-n" }, can.ok ? (n > 1 ? `有 ${n} 隻` : "最後壹隻") : NO_GIVE[can.code] || "不能送"));
-    };
-    const list = items.length ? h("div", { class: "pt-pick gf-pick" }, items.slice(0, limit).map(tile), items.length > limit ? btn(`再多列（還有 ${items.length - limit} 隻）`, () => { limit += NUM.guest.giftListMax; draw(); }, "small gf-more") : null)
-      : h("p", { class: "nb-empty" }, tab === "pepe" ? "收藏裡還沒有佩佩：先去手作坊做壹隻。" : "這壹類還沒有東西。");
-    let foot;
-    if (sel) {
-      const can = canGive(P, sel);
-      const lines = [];
-      if (can.last) lines.push("這是你最後壹隻：送出去之後，你的收藏和圖鑑就沒有牠了。");
-      if (can.perfect) lines.push("牠是完美作品：完美會跟著送出去。");
-      else if (sel.kind === "pepe" && P.pepes[sel.key] && P.pepes[sel.key].perfect) lines.push("你有好幾隻：送出去的是普通的那隻，完美的留在你這裡。");
-      foot = h("div", { class: "gf-sel" }, h("span", { class: "gf-sel-art", html: itemHTML(sel) }),
-        h("div", { class: "gf-sel-body" }, h("b", null, titleOf(sel)), lines.map(t => h("p", null, t)), h("p", null, "送出去就拿不回來。")),
-        btn(busy ? "寄送中……" : `送給 ${friend.nick}`, send, "primary", { disabled: busy || undefined }));
-      // 11-14：送之前看得到這隻在地下的數值（強度、帽子姿勢的效果；失敗作不能下地下就不放）
-      if (sel.kind !== "failed") foot = h("div", { class: "gf-foot" }, foot, cellarFxBox(sel.pick, { rarityKnown: true, perfect: !!can.perfect }));
-    } else foot = h("p", { class: "pt-hint gf-hint" }, sent ? `寄出去了：${sent}。還要再送的話，再選壹隻。` : "先選壹隻。");
-    m.surface.replaceChildren(h("div", { class: "pt-wrap gf-wrap" },
-      h("p", { class: "nb-hint pt-intro" }, friend.intro || `寄到 ${friend.nick} 的信箱：他不在線也收得到，上線後自己領（${SOCIAL.mailDays} 天沒領就不見）。受傷的、在地下的不能送；擺在展台上的，只有壹隻要先拿下來。`),
-      tabs, list, foot));
+  const rarOf = it => it.kind === "failed" ? FAILED : it.kind === "repaired" ? "修復品" : (it.pick && it.pick[ROLLED]) || "";
+  const rarity = it => { const r = rarOf(it); return r ? h("span", { class: "gf-r" }, rdot(r), " ", r) : null; };
+  const foot = () => {
+    const can = sel && canGive(P, sel);
+    if (!can || !can.ok) { sel = null; return [h("p", { class: "gf-hint" }, sent ? `寄出去了：${sent}。還要再送的話，再選壹隻。` : "先選壹隻。")]; }
+    const lines = [];
+    if (can.last) lines.push("這是你最後壹隻：送出去之後，你的收藏和圖鑑就沒有牠了。");
+    if (can.perfect) lines.push("牠是完美作品：完美會跟著送出去。");
+    else if (sel.kind === "pepe" && P.pepes[sel.key] && P.pepes[sel.key].perfect) lines.push("你有好幾隻：送出去的是普通的那隻，完美的留在你這裡。");
+    // 11-14：送之前看得到這隻在地下的數值（強度、帽子姿勢的效果；失敗作不能下地下就不放）。矮的、窄的畫面先收著，格子才有地方
+    const fx = sel.kind === "failed" ? null : cellarFxBox(sel.pick, { rarityKnown: true, perfect: !!can.perfect });
+    if (fx && matchMedia("(max-width: 899px), (max-height: 800px)").matches) fx.open = false;
+    return [h("div", { class: "gf-sel" }, h("span", { class: "gf-sel-art", html: itemHTML(sel) }),
+      h("div", { class: "gf-sel-body" }, h("b", null, titleOf(sel), " ", rarity(sel)), lines.map(t => h("p", { class: "gf-warn" }, t)), h("p", null, "送出去就拿不回來。"))), fx,
+    btn(busy ? "寄送中……" : `送給 ${friend.nick}`, send, "primary gf-go", { disabled: busy || undefined })];
   };
-  draw();
-  snd("flip");
+  const m = pickGrid({ title: () => `送佩佩給 ${friend.nick}`, done: "關掉", foot,
+    lead: () => friend.intro || `寄到 ${friend.nick} 的信箱：他不在線也收得到，上線後自己領（${SOCIAL.mailDays} 天沒領就不見）。`,
+    word: it => { const n = giftCount(P, it.kind, it.key); return rarOf(it) + (n > 1 ? ` ×${n}` : ""); },
+    used: it => !canGive(P, it).ok, usedWord: it => NO_GIVE[canGive(P, it).code] || "不能送",
+    strip: { tabs: ["pepe", "failed", "repaired"], selected: same },
+    onPick: it => {
+      if (busy) return false;
+      const can = canGive(P, it);
+      if (!can.ok) { snd("error"); note(can.reason, "bad"); return false; }
+      sel = same(it) ? null : it; sent = null; snd("flip");
+      return true;
+    } });
 }
 FRIEND_ACTIONS.push({ id: "gift", label: "送佩佩", show: () => canGiftHere(), run: p => openGift(p) });
 PANELS.giftTo = openGift; // 館長室的「送館友」（ui_rooms_play.js）：選了館友就開送佩佩的框
