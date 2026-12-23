@@ -4,9 +4,11 @@
 //   offline5／offline30  第二個人斷網幾秒      endundo  按結束又取消      bothend  兩個人同壹瞬間按結束
 //   race     兩個人同時走同壹格、同時推同壹隻  leaveA   隊長中途離開      leaveall 全部離開，旅客回不回館裡
 //   spam     兩邊快速亂點
+//   bag      走進去以後各換各的道具；甲開寶箱拿到、當場用；壹個人開著那頁的時候隊友先動手：那頁收掉、寫來不及；開打以後換不了（帳號要有道具：qa:user 加 --extras）
 //   ghost    同帳號另一個分頁關掉
 //   inv-casino／inv-cellar／inv-noflag  收到邀請時在賭場／舊地下／沒開開關
 //   inv-late 邀的人自己先下去了，被邀的才按接受
+//   inv-lend 甲帶佩佩走過一層 → 乙借得到、帶下去、走完就還、今天不能再借 → 甲看得到誰借了（決定 0224；記在伺服器）
 //   結算（要先在工作副本把 NUM.casino.sea.chance 改 1 才撈得到；不要提交；模擬器 --set 3）
 //   grab 兩人同時走上同壹樣東西／shove 兩人的佩佩同時推同壹隻（直接改模擬器裡的站位，一定走得到）
 //   reach 一路停在玩到一半的各個畫面，13 種大小真的點（ui_reach_live.cjs；--users 甲 --fake-npc 2 --limit 900 只開一個瀏覽器）
@@ -47,6 +49,25 @@ function helpers(c) {
 }
 
 const CASES = {
+  async bag(c, H) {
+    const [A, B] = c.L, me = (s, i) => s.players.find(p => p.id === c.ids[i]), bar = b => b.run("(()=>{const e=document.querySelector('.crate-swapbag');return e&&!e.hidden?e.innerText:''})()"), click = (b, q) => b.run(`(()=>{const e=document.querySelector(${J(q)});if(!e)return false;e.click();return true})()`);
+    let s = await H.same(c.L, "進場"); c.line(me(s, 0).pocket.length > 3 && me(s, 1).pocket.length > 3, `記下能換的（${me(s, 0).pocket.length}、${me(s, 1).pocket.length} 樣）`); for (const b of c.L) c.line(/可以換/.test(await bar(b)), `${b.u} 看得到換道具`);
+    for (const b of c.L) { await click(b, ".crate-swapbag"); await sleep(400); await click(b, ".crate-bagone.on"); await sleep(200); } await c.shot(A, "b0換道具");
+    const want = []; for (const [i, b] of c.L.entries()) { if (!i) { await b.run("[...document.querySelectorAll('.crate-bagone:not(.on):not(.no)')].pop().click()"); await sleep(200); } /* 甲換壹樣，乙只放下壹樣 */ want.push(await b.run("[...document.querySelectorAll('.crate-bagone.on b')].map(e=>e.textContent.split(' ')[0]).sort().join()")); await click(b, ".crate-bagsheet .crate-go"); }
+    // 量：伺服器記好、甲看到、乙看到，各花幾秒。量兩次：模擬器第壹次叫函式要重新載入，兩個人同時送還會再叫醒壹個，所以時間只印出來看，不拿來判過不過
+    const pid = await A.run("__crate.people.pid"), timed = async (label, full) => { const t0 = Date.now(), at = {}; for (let k = 0; k < 60 && Object.keys(at).length < 3; k++) { const l = await Promise.all([db("boardRun/" + pid, "GET").then(r => JSON.parse(r.j).s), H.st(A), H.st(B)]); ["伺服器", "甲", "乙"].forEach((n, i) => { if (!(n in at) && l[i] && J(c.ids.map(id => l[i].players.find(p => p.id === id).bag.length)) === J(full)) at[n] = Math.round((Date.now() - t0) / 100) / 10; }); await sleep(200); } return [at, await H.same(c.L, `${label}（${Object.entries(at).map(([k, v]) => k + " " + v + " 秒").join("、")}）`)]; };
+    s = (await timed("各換各的", want.map(w => w.split(",").length)))[1]; c.L.forEach((b, i) => { const got = me(s, i).bag.map(k => c.G.BD_TEXT.items[k][0]).sort().join(); c.line(got === want[i], `${b.u} 換成「${got}」`); });
+    const keep = c.L.map((b, i) => me(s, i).bag.slice()), youOf = i => s.units.find(x => x.kind === "you" && x.owner === c.ids[i]).id, put = l => Promise.all(c.L.map((b, i) => b.run(`__board.act(${J(youOf(i))},{k:"bag",list:${J(l[i])}})`)));
+    await put([[], []]); await timed("同時再換壹次", [0, 0]); await put(keep); s = (await timed("換回來", keep.map(l => l.length)))[1];
+    // 寶箱：甲站到旁邊、箱子改成好的（直接改模擬器）。甲開了拿到，乙看得到他拿到、自己沒有；甲用掉不算自己帶的
+    { const run = JSON.parse((await db("boardRun/" + pid, "GET")).j), x = run.s, box = x.things.find(q => q.chest), u = x.units.find(q => q.kind === "you" && q.owner === c.ids[0]), at = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([dx, dy]) => ({ x: box.x + dx, y: box.y + dy })).find(p => !["#", undefined].includes(c.G.bdTile(x, p.x, p.y)) && !c.G.bdBlocked(x, p.x, p.y) && !x.units.some(q => !q.gone && q.x === p.x && q.y === p.y)); Object.assign(box, { chest: "good", item: "crib", san: 0 }); u.x = at.x; u.y = at.y; run.n++; await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await sleep(3000);
+      const until = async (label, ok) => { let y = null; for (let k = 0; k < 60; k++) { y = await H.st(B); if (y && ok(y)) break; await sleep(250); } c.line(!!y && ok(y), label); }, F = (y, i) => (me(y, i).found || []).length;
+      await A.run(`__board.act(${J(u.id)},{k:"see",to:${J(box.id)}})`); await until("甲開寶箱拿到道具，乙沒有", y => F(y, 0) === 1 && F(y, 1) === 0); c.line(/帶回去|用掉吧/.test((await H.see(A)).hint), `甲看到「${(await H.see(A)).hint}」`); await c.shot(A, "b2寶箱"); await c.shot(B, "b2寶箱");
+      await A.run(`__board.act(${J(u.id)},{k:"item",item:"crib",got:true})`); await until("甲當場用掉，不算自己帶的", y => F(y, 0) === 0 && !me(y, 0).used.length); s = await H.same(c.L, "寶箱以後"); }
+    await click(B, ".crate-swapbag"); await sleep(400); const u = s.units.find(x => x.kind === "pepe" && x.owner === c.ids[0]), foe = c.G.bdFoes(s)[0]; c.line(await place(c, H, [u.id], foe), "把甲的佩佩擺到牠旁邊"); await A.run(`__board.act(${J(u.id)},{k:"push",to:${J(foe.id)}})`); await sleep(5000);
+    s = await H.st(B); c.line(!!s && s.mode === "turn", "甲先動手，開打了"); c.line(!(await B.run("!!document.querySelector('.crate-bagsheet')")) && !(await bar(B)), "乙開著的那頁收掉、鈕也不見了"); const hint = (await H.see(B)).hint; c.line(/來不及/.test(hint), `乙看到「${hint}」`); await c.shot(B, "b1來不及");
+    const was = J(me(s, 1).bag), you = s.units.find(x => x.kind === "you" && x.owner === c.ids[1]); await B.run(`__board.act(${J(you.id)},{k:"bag",list:[]})`); await sleep(2500); s = await H.same(c.L, "開打以後"); c.line(J(me(s, 1).bag) === was, "開打以後換不了");
+  },
   async reload(c, H) { const [A, B] = c.L; await H.fight(c.L); const before = await H.st(A); await c.shot(B, "r0重整前"); if (await H.comeBack(B, "重新整理")) { await sleep(1500); const s = await H.same([A, B], "重新整理後"); c.line(!!s && s.round === before.round, "回合沒有跳掉"); } console.log("　　隊長看到", J(await H.see(A))); await c.shot(B, "r1重整後"); },
   async reloadA(c, H) { const [A, B] = c.L; await H.fight(c.L); await c.shot(B, "r0重整前"); if (await H.comeBack(A, "隊長重新整理")) { await sleep(1500); await H.same([A, B], "隊長重整後"); } console.log("　　另壹個人看到", J(await H.see(B))); },
   async reopen(c, H) { await away(c, H, 3000, "關掉 3 秒再開"); },
@@ -116,6 +137,19 @@ CASES["inv-late"] = async (c, H) => {
   await A.run("document.querySelector('.crate-go').click()"); const solo = await A.until(IN, 20000); c.line(solo, "邀請還沒回，隊長自己先下去");
   await c.shot(B, "j0卡還在"); await accept(B); c.line(await B.until("document.body.textContent.includes('先下去了')", 8000), "晚接受的人看到「他先下去了」"); await sleep(3000); console.log("　　按接受的人看到", J(await H.see(B))); console.log("　　先下去的人看到", J(await H.see(A))); await c.shot(B, "j1"); await c.shot(A, "j2");
   c.line(!(await H.see(A)).busy && !!(await A.run("!!document.querySelector('.crate-scene')")), "先下去的人那場沒有被拆掉");
+};
+
+CASES["inv-lend"] = async (c, H) => {
+  const [A, B] = c.L, plates = b => b.run("[...document.querySelectorAll('.crate-seats:not(.small) .crate-plate')].map(x=>x.textContent)"), press = (b, sel, t) => b.run(`(()=>{const x=[...document.querySelectorAll(${J(sel)})].find(k=>k.textContent.trim().startsWith(${J(t)}));if(!x)return false;x.click();return true})()`), aid = await A.run("__qa.me().id"), bid = await B.run("__qa.me().id");
+  const own = await A.run("__crate.team[0]"), pass = await A.run(`__qa.NET.call('coopTrace',{act:'pass',floor:1,key:${J(own)}}).then(r=>JSON.stringify(r),e=>'錯：'+e.message)`); c.line(/"ok":true/.test(pass), "甲帶一隻走過 B1，伺服器記得：" + pass);
+  await B.run("__qa.go('gallery')"); await sleep(1500); await B.run("__qa.go('crate')"); c.line(await B.until("!!document.querySelector('.crate-seat.or')", 30000), "有得借了，乙的第一個空位寫「找人或借」：" + J(await plates(B))); await B.run("document.querySelector('.crate-seat.or').click()"); c.line(await B.until("[...document.querySelectorAll('.crate-lend button')].some(x=>x.textContent==='借牠')", 10000), "乙看得到館友的佩佩"); await sleep(500); await c.shot(B, "k0借得到的");
+  c.line(await press(B, ".crate-lend button", "借牠"), "按得到「借牠」"); await press(B, ".crate-asks button", "好了"); await sleep(500); const p1 = await plates(B); c.line(p1[1] === `借${A.u}的`, "位子上寫著借誰的：" + J(p1)); await c.shot(B, "k1借了");
+  await B.run("(b=>b&&b.click())(document.querySelector('.crate-place.k-base'))"); await sleep(300); await B.run("[...document.querySelectorAll('.crate-side .crate-go')].pop().click()"); c.line(await B.until(IN, 40000), "帶著牠進場"); await sleep(1500);
+  const u = JSON.parse(await B.run("JSON.stringify(__board.s.units.filter(x=>x.kind==='pepe').map(x=>[!!x.lent,x.key]))")); c.line(u.filter(x => x[0]).length === 1 && u.filter(x => !x[0]).length === 2 && u.find(x => x[0])[1] === own, "場上：自己兩隻，加借來的那一隻"); await c.shot(B, "k2場上"); c.line(await B.until("[...document.querySelectorAll('.crate-label.who')].some(x=>x.textContent===" + J(A.u + "的") + ")", 8000), "牠頭上寫著誰的"); c.line(await B.until("(document.querySelector('.crate-say')||{textContent:''}).textContent.includes(" + J(A.u) + ")", 9000), "牠進場說一句，提到主人"); await c.shot(B, "k2b牠說話");
+  await B.run("(()=>{const s=__board.s;s.over='win';s.how='push';__board.finish()})()"); c.line(await B.until("/借來的/.test((document.querySelector('.crate-res')||{textContent:''}).textContent)", 12000), "結果卡寫牠回去了"); await sleep(1500); await c.shot(B, "k3結果");
+  let got = null; for (let i = 0; i < 20 && !got; i++) { got = JSON.parse(await A.run(`__qa.NET.read('traces/lent/${aid}').then(x=>JSON.stringify((x||{})[${J(bid)}]||null),()=>'null')`)); if (!got) await sleep(1000); } c.line(!!got && got.key === own && got.floor === 1 && got.how === "push", "伺服器記下誰借了、走過哪一層：" + J(got && { nick: got.nick, floor: got.floor }));
+  await press(B, ".crate-res button", "回到地面"); c.line(await B.until("window.__crate&&!__crate.busy&&!!document.querySelector('.crate-seats')", 40000), "乙回到木箱頁"); await sleep(800); const p2 = await plates(B); c.line(p2[1] === "找人", "走完就還，今天不能再借：" + J(p2)); await B.run("document.querySelectorAll('.crate-seats .crate-seat')[1].click()"); await sleep(1500); c.line(await B.run("document.querySelector('.crate-lend').textContent.includes('今天借過了')"), "單子上寫「今天借過了」"); await c.shot(B, "k4借過了");
+  await A.run("__qa.go('lobby')"); await sleep(1500); await A.run("__qa.go('crate')"); c.line(await A.until("document.body.textContent.includes('借了你的')", 20000), "甲走到木箱前，看到誰借了他的佩佩"); await sleep(400); await c.shot(A, "k5主人看到"); console.log("　　乙的錯誤", J([...new Set(B.errs)].slice(0, 3)), "甲的錯誤", J([...new Set(A.errs)].slice(0, 3)));
 };
 
 // 關掉分頁幾毫秒再開壹個同壹個人
@@ -218,7 +252,7 @@ CASES.reach = async (c, H) => {
   const m = (b, name, ready) => measure(b, name, rows, { out, back: c.size(b.i), ready }), click = (b, js) => b.run(js).then(() => sleep(900));
   const tapText = t => `(()=>{const x=[...document.querySelectorAll('button')].find(k=>k.offsetParent&&k.textContent.trim().startsWith(${J(t)}));x&&x.click();return !!x})()`;
   const must = async (label, js) => { const ok = await A.run(js); if (!ok) c.line(false, "沒走到：" + label); return ok; };
-  await m(A, "走棋盤·逛"); await A.run("document.querySelector('.crate-scene .crate-back').click()"); await sleep(400); if (await must("離開前確認", "!!document.querySelector('.crate-scene')")) await m(A, "離開前確認·逛");
+  await m(A, "走棋盤·逛"); await A.run("(document.querySelector('.crate-swapbag')||{click(){}}).click()"); await sleep(500); if (await must("換道具", "!!document.querySelector('.crate-bagsheet')")) { await m(A, "走棋盤·換道具"); await A.run("document.querySelector('.crate-bagsheet .crate-go').click()"); await sleep(500); } await A.run("document.querySelector('.crate-scene .crate-back').click()"); await sleep(400); if (await must("離開前確認", "!!document.querySelector('.crate-scene')")) await m(A, "離開前確認·逛");
   await sleep(3000); await H.fight(c.L); await m(A, "走棋盤·回合制");
   await click(A, "document.querySelector('.crate-scene .crate-back').click()"); await m(A, "離開前確認·回合制"); await sleep(3000);
   await must("說", tapText("說")); await sleep(600); await m(A, "短句展開"); await A.run("[...document.querySelectorAll('.crate-sayb')].length && " + tapText("說")); await sleep(600);

@@ -6,7 +6,7 @@
 //   scene 改示範場景再跑（比較用，不寫回檔案）：{ "floor2": { rounds: 10, put: { boss: { hard: 1 }, plate: { at: [2, 2] } } } }
 //   daily: true 每場用不同壹天的擺法（scDaily；玩家看到的就是這樣，12-22 起），不寫就用場景自己寫的位置
 //   num 蓋掉 NUM.cellarBoard 的值；foes 蓋掉 BD_FOES 的值；bag 帶的道具，例 ["cocoa","bucket"]
-//   mod 指定三隻隊員的帽子、姿勢（沒指定的拿掉，才比得出差別）：{ hat: "巫師帽", at: 0 }、{ pose: "thumb", at: [1, 2] }、{ at: -1 } 全部不戴；look 三隻都換成這樣，例 { 顏色: "粉" }（只幫某種佩佩的帽子要這樣才量得到）
+//   mod 指定三隻隊員的帽子、姿勢（沒指定的拿掉，才比得出差別）：{ hat: "巫師帽", at: 0 }、{ pose: "thumb", at: [1, 2] }、{ at: -1 } 全部不戴；look 三隻都換成這樣，例 { 顏色: "粉" }（只幫某種佩佩的帽子要這樣才量得到）；fx 蓋掉那頂帽子的數字，例 { hat: "明年壹定帽", at: 0, fx: { ready: 5 } }
 // 場景用 skeleton() 排在 B1 三間常設房上。程式玩的、不是真人：只拿來比較
 const fs = require("fs"), { Worker, isMainThread, parentPort } = require("worker_threads");
 const MAPS = ["b1-shelf", "b1-aisle", "b1-pipes"], KEYS = ["win", "rounds", "san", "down", "items", "away"];
@@ -23,7 +23,7 @@ function worker() {
   // 直接改 crewOf 存起來的那一份，play() 拿到的就是改過的
   const dress = (stage, i, mod) => {
     const c = P.crewOf(G, stage, i);
-    c.crew.forEach((u, k) => { const n = G.crewUnit({ key: u.key, pick: Object.assign({}, u.look, mod.look, { 姿勢: "站著", 帽子: mod.hat && k === mod.at ? mod.hat : "沒有" }) }); ["hat", "left", "mv", "pw", "light"].concat(mod.look ? ["color", "pink", "mood", "gift", "hp", "hpMax"] : []).forEach(x => { u[x] = n[x]; }); u.pose = mod.pose && [].concat(mod.at).includes(k) ? mod.pose : null; });
+    c.crew.forEach((u, k) => { const n = G.crewUnit({ key: u.key, pick: Object.assign({}, u.look, mod.look, { 姿勢: "站著", 帽子: mod.hat && k === mod.at ? mod.hat : "沒有" }) }); ["hat", "left", "mv", "pw", "light"].concat(mod.look ? ["color", "pink", "mood", "gift", "hp", "hpMax"] : []).forEach(x => { u[x] = n[x]; }); if (mod.fx && k === mod.at) u.hat = n.hat = Object.assign({}, n.hat, mod.fx); if (!mod.look && n.hat.hp) { u.hpMax += n.hat.hp; u.hp = u.hpMax; } u.pose = mod.pose && [].concat(mod.at).includes(k) ? mod.pose : null; });
   };
   parentPort.on("message", j => {
     Object.assign(G.NUM.cellarBoard, JSON.parse(N0), j.num || {});

@@ -26,7 +26,7 @@ function parts(team) {
   return h("div", { class: "crate-rl-parts" }, CELLAR_HOW.parts.map(([cat, what], i) => {
     const mine = n => team.some(it => it.pick && it.pick[cat] === n), seen = new Set();
     // 特別的款（限定、禁忌、要送才有的、融合出來的）：解開了或這次有帶才列，不然會破梗
-    const l = PEPE_PARTS.find(p => p.name === cat).options.filter(o => mine(o.name) || (cat !== "顏色" && isUnlocked(P, cat, o.name)) || !(o.limited || o.gift || o.mutant || o.forbidden)).map(o => { const fx = crewPartFx(cat, o.name); return { n: o.name, fx: fx[0], say: fx.map(x => x.say).join("，"), mine: mine(o.name) }; }).filter(x => x.fx).map(x => Object.assign(x, { t: x.fx.name === "很壯" && !x.mine ? "其他顏色" : x.n })).filter(x => !seen.has(x.t) && seen.add(x.t));
+    const l = PEPE_PARTS.find(p => p.name === cat).options.filter(o => mine(o.name) || (cat !== "顏色" && isUnlocked(P, cat, o.name)) || !(o.limited || o.gift || o.mutant || o.forbidden)).map(o => { const fx = crewPartFx(cat, o.name); return { n: o.name, fx: fx[0], say: fx.flatMap((x, i) => [i ? "，" : "", x.cost ? h("i", { class: "cost" }, x.say) : x.say]), mine: mine(o.name) }; }).filter(x => x.fx).map(x => Object.assign(x, { t: x.fx.name === "很壯" && !x.mine ? "其他顏色" : x.n })).filter(x => !seen.has(x.t) && seen.add(x.t));
     return h("section", { class: "p" + i }, h("h4", null, h("b", null, cat), what), h("ul", null, l.map(x => h("li", { class: x.mine ? "mine" : "" }, face(cat, x.n), h("b", null, x.t, cat === "心情" ? h("em", null, crateIcon(crewRole({ gift: CREW_MOOD[x.n] }).icon), x.fx.name) : null, x.fx.n ? h("em", null, x.fx.n + " 次") : null),
       cat === "稀有度" ? h("span", { class: "pips", "aria-label": "力氣 " + x.fx.say }, [1, 2, 3, 4].map(k => h("i", { class: k <= +x.fx.say ? "on" : "" }))) : h("span", null, x.say)))));
   }));
@@ -39,7 +39,7 @@ export function openRules(host, o = {}) {
       h("div", { class: "l" }, h("section", { class: "b" }, head("動作", "點地上的圓點就走過去"), h("ul", { class: "crate-rl-acts" }, ACTS.map(([k, s]) => h("li", null, crateIcon(k), h("b", null, BD_TEXT.acts[k]), h("span", null, s))))),
       h("section", { class: "c" }, head("地上的記號"), h("ul", { class: "crate-rl-marks" }, MARKS.map(k => { const [t, s] = BD_TEXT.tip[k].split("："); return h("li", null, h("i", { class: "m-" + k, "aria-hidden": "true" }), h("span", null, h("b", null, t.replace("▲ ", () => "")), s)); })))),
       h("section", { class: "d" }, head("佩佩的長相有什麼用", team.length ? "打勾的這次有帶" : ""), parts(team)),
-      h("section", { class: "e" }, head("拿得到什麼", "都是靈感"), h("ul", null, [[W.first, N.first], [W.way, N.way], [W.today, N.today, "壹天壹次"], [W.again, N.again, `壹天 ${N.againDay} 次`], [W.mate, N.mate, "每多壹個"], [W.chest, NUM.cellarMap.chestInsp, "壹天壹次"]].map(([t, n, s]) => h("li", null, gotMedal("insp"), h("b", null, "+" + n), h("span", null, t, s ? h("small", null, s) : null)))))),
+      h("section", { class: "e" }, head("拿得到什麼", "都是靈感"), h("ul", null, [[W.first, N.first], [W.way, N.way], [W.today, N.today, "壹天壹次"], [W.again, N.again, `壹天 ${N.againDay} 次`], [W.mate, N.mate, "每多壹個"], [W.chest, NUM.cellarMap.chestInsp, "壹天壹次，另外有壹樣道具"]].map(([t, n, s]) => h("li", null, gotMedal("insp"), h("b", null, "+" + n), h("span", null, t, s ? h("small", null, s) : null)))))),
     h("button", { type: "button", class: "crate-rl-x", onClick: close }, "捲起來")));
   host.append(veil); return veil;
 }

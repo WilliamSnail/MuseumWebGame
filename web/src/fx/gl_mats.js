@@ -8,7 +8,7 @@
 // ================================================================
 import { CubeTexture, DataTexture, DataUtils, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Texture } from "three";
 
-// ---------- 索引：名字 → 是什麼、適合做什麼、用哪張圖（bump 凹凸、map 顏色；檔名在 web/public/gl/） ----------
+// ---------- 索引：名字 → 是什麼、適合做什麼、用哪張圖（bump 凹凸、map 顏色；檔名在 web/public/gl/）。env 現在沒有作用：反光強弱只看 scene.environmentIntensity ----------
 export const MATS = {
   leather: { name: "皮革", use: "扶手、沙發、箱子的把手", color: "#7a2c20", rough: 0.46, bump: "hide", map: "hide-tone", depth: 1.6 },
   felt: { name: "桌布", use: "賭桌、撞球桌、珠寶盒的內襯", color: "#23915a", rough: 1, bump: "fiber", map: "fiber-tone", depth: 0.9, env: 0.15 },
@@ -16,7 +16,7 @@ export const MATS = {
   wood: { name: "木頭（亮光漆）", use: "桌面、櫃台、輪盤的盆", color: "#a8683c", rough: 0.42, bump: "grain", map: "grain", depth: 0.4, env: 0.7 },
   dark: { name: "黑檀木", use: "發牌盒、棋盒、相框", color: "#4a2a1e", rough: 0.2, bump: "grain", map: "grain", depth: 0.3 },
   brass: { name: "黃銅", use: "釘子、邊條、把手、輪盤的頂", color: "#e3b04b", rough: 0.24, metal: 1, bump: "brush", depth: 0.25 },
-  clay: { name: "籌碼的陶土", use: "籌碼、棋子、骰子", color: "#ffffff", rough: 0.55, bump: "speck", depth: 0.35 },
+  clay: { name: "籌碼的陶土", use: "籌碼、棋子", color: "#ffffff", rough: 0.55, bump: "speck", depth: 0.35 },
   linen: { name: "牌紙（布紋）", use: "撲克牌、邀請卡、票", color: "#ffffff", rough: 0.9, bump: "weave", depth: 0.12, env: 0.12 },
   enamel: { name: "琺瑯", use: "按鍵、徽章、招牌", color: "#1f7a4a", rough: 0.22, map: "glaze", depth: 0, env: 0.9 },
   velvet: { name: "絨毯", use: "地毯、布幕、禮物的緞帶", color: "#5a1c26", rough: 1, bump: "pile", map: "pile-tone", depth: 2.2, env: 0.1 },

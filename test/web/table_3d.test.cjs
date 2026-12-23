@@ -90,3 +90,12 @@ test("坐下開桌：四疊盲注收走。21 點的桌子不歸這裡管", async
 test("籌碼堆忘了標是哪壹堆：還是每堆都看得到", async () => {
   await fresh(); const t = table([seat("me")]); [100, 200, 300].forEach((x, i) => t.append(heap("0:" + (i + 6), x, 100))); V.tableDrawn(t); for (const n of [6, 7, 8]) assert.ok(heapsNow().includes(n));
 });
+test("材質編好的程式：沒有人用了也留著，不會每次重畫都重編", async () => {
+  const { keepPrograms } = await import("../../web/src/fx/gl_stage.js"); let drawn = 0; const a = { usedTimes: 1 }, b = { usedTimes: 2 }, ren = { info: { programs: null }, render() { drawn++; } };
+  keepPrograms(ren); ren.render("場景", "鏡頭"); ren.info.programs = [a]; ren.render(); ren.render(); ren.info.programs.push(b); ren.render();
+  assert.strictEqual(drawn, 4); assert.strictEqual(a.usedTimes, 2, "只多算壹次，不會越加越多"); assert.strictEqual(b.usedTimes, 3);
+  assert.ok(--a.usedTimes > 0, "桌上的東西拆掉重做，three.js 減到 0 才會丟掉編好的");
+});
+test("three.js 還是用 usedTimes 決定要不要丟（升級後改了，上面那個就沒有用了）", () => {
+  const src = fs.readFileSync(path.join(__dirname, "../../node_modules/three/src/renderers/webgl/WebGLPrograms.js"), "utf8"); assert.match(src, /if \( -- program\.usedTimes === 0 \)/); assert.match(src, /programs: programs/);
+});

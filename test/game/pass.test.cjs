@@ -16,7 +16,7 @@ T("新存檔：數字都是 0，頁籤和清單齊全，不改存檔的收藏", 
   assert.ok(v.pepe.byRarity.every(x => x.n === 0));
   assert.strictEqual(v.pepe.recipes[1], G.RECIPES.length);
   assert.strictEqual(v.books.understood[1], G.UNDERSTAND_TEXT.length);
-  assert.strictEqual(v.deco.items.length, G.LIMITED_ITEMS.length); assert.ok(v.deco.items.every(x => !x.own && x.name));
+  assert.strictEqual(v.deco.items.length + v.caps.total, G.LIMITED_ITEMS.length); assert.strictEqual(v.caps.total, 9); assert.ok(v.deco.items.every(x => !x.own && x.name)); assert.ok(v.caps.list.every(x => !x.own && x.name && x.how && !x.desc));
   assert.strictEqual(v.ach.total, G.BADGES.length); assert.strictEqual(v.ach.have, 0);
   assert.ok(v.records.some(r => r[0] === "簽到" && r[1] === "3 天"));
   assert.strictEqual(JSON.stringify(P.pepes), before);
