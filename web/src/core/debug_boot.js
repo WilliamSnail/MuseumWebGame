@@ -166,7 +166,7 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     // #cellarlock（地下收藏庫首頁的鎖和門卡）、:lock 開星盤、:door0／:door1／:door3 開銅門（0、1、3 張紙片）、:solved 解開後的星盤
     if (screen === "cellarlock") { UI.lockPreview = true; const R = await import("../../../shared/cellar/ring_lock.js"), U = await import("../rooms/cellar/lock_ui.js"), L = R.ensureLock(P), n = /^door(\d)$/.exec(arg || ""); if (n) L.papers = +n[1]; if (arg === "solved") { L.st = "solved"; L.papers = 1; } go("cellar", {}, { action: false }); if (arg === "lock" || arg === "solved") setTimeout(() => U.openStarLock(), 300); if (n) setTimeout(() => U.openCopperDoor(), 300); return; }
     // #lobbypaper（細光＋圖鈕）、:on 疊圖打開、:fall 掉紙；只在本機看，圖在 web/public/lobby/_draft00.png（git 不收）
-    if (screen === "lobbypaper") { UI.paperPreview = arg === "fall" ? "fall" : true; UI.paperOpen = arg === "on"; go("lobby", {}, { action: false }); return; }
+    if (screen === "lobbypaper") { UI.paperPreview = arg === "fall" || arg === "copy" ? arg : true; UI.paperOpen = arg === "on"; go("lobby", {}, { action: false }); return; }
     // #crate（地下重造的木箱）、:board 直接進 B1 那壹場、:pick 選隊員
     if (screen === "crate") { UI.crateShow = arg || ""; go("crate", {}, { action: false }); return; }
     if (screen === "cellarrun") { const keys = collectionItems("pepe").slice(0, 3).map(i => i.key); startCellar(P, 1, keys); go("cellar", {}, { action: false }); return; }

@@ -1,29 +1,29 @@
 /* 大廳導覽圖上的壹層：細光、掉紙、「圖」鈕、疊圖（第壹期灰塊版面） */
-.l2-shaft { position: absolute; left: 41.5%; top: 24%; width: 4%; height: 40%; pointer-events: none; z-index: 1; transform: rotate(5deg); transform-origin: top center; }
-.l2-shaft i { position: absolute; inset: 0; display: block; background: linear-gradient(180deg, rgba(255,236,185,.0), rgba(255,236,185,.85) 22%, rgba(255,230,170,.55) 70%, rgba(255,230,170,0)); clip-path: polygon(42% 0, 58% 0, 72% 100%, 28% 100%); filter: blur(1.2px) drop-shadow(0 0 6px rgba(255,220,140,.7)); }
-.l2-shaft.port { left: 49%; top: 36%; width: 3.5%; height: 10%; }
-.l2-fall { position: absolute; left: 32%; top: 72%; width: 0; height: 0; z-index: 4; pointer-events: none; }
-.l2-fall .sheet { position: absolute; left: 0; top: 0; width: 46px; height: 60px; margin: -30px 0 0 -23px; background: #f1e3bd; border: 1px solid #8a7550; border-radius: 2px; transform: translate(60px, 240px) scale(1.6) rotate(-14deg); opacity: 0; animation: l2-fall-sheet 2.4s ease-in .6s 1 forwards; } /* 字級略過 */
-.l2-fall .dust { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: rgba(210,190,150,.7); filter: blur(3px); transform: translate(50px, 220px) scale(1.8); opacity: 0; animation: l2-fall-dust .8s ease-in 1 forwards; }
-@keyframes l2-fall-sheet { 0% { opacity: 0; transform: translate(60px, 240px) scale(1.6) rotate(-14deg); } 15% { opacity: 1; } 100% { opacity: 1; transform: translate(0, 0) scale(.35) rotate(8deg); } }
-@keyframes l2-fall-dust { 0% { opacity: .9; transform: translate(50px, 220px) scale(1.8); } 100% { opacity: 0; transform: translate(10px, 40px) scale(.3); } }
+.l2-shaft { position: absolute; left: 45.2%; top: 33%; width: 5%; height: 35%; pointer-events: none; z-index: 1; transform: rotate(17deg); mix-blend-mode: screen; } /* 地上壹條細光：中間亮、兩頭收掉，旁邊壹圈淡淡的暈 */
+.l2-shaft::before { content: ""; position: absolute; inset: 0 -60%; background: radial-gradient(closest-side, rgba(255,214,130,.34), rgba(255,214,130,0)); }
+.l2-shaft i { position: absolute; inset: 0; display: block; background: linear-gradient(180deg, rgba(255,240,200,0), rgba(255,244,214,.95) 30%, rgba(255,240,200,.9) 66%, rgba(255,240,200,0)); clip-path: polygon(47% 0, 53% 0, 60% 46%, 55% 100%, 46% 100%, 41% 52%); filter: blur(2px); opacity: .85; }
+.l2-shaft.port { left: 45%; top: 31.5%; width: 9%; height: 14.5%; }
+.l2-sheet { position: absolute; left: 48.2%; top: 58%; z-index: 3; width: 5.6%; min-width: 44px; aspect-ratio: 1.2; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; transform: translate(-50%, -50%); } .l2-sheet.port { left: 50%; top: 42.2%; width: 15%; }
+.l2-sheet i { position: absolute; left: 0; right: 0; top: 50%; display: block; aspect-ratio: 1.79; margin-top: -28%; background: #EBDDB4 center / 100% 100% no-repeat; transform: rotate(-11deg); filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)) drop-shadow(0 0 7px rgba(255,220,140,.75)); transition: filter .15s; } .l2-sheet:hover i, .l2-sheet:focus-visible i { filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)) drop-shadow(0 0 11px rgba(255,232,170,1)); }
+.l2-sheet.fall i { animation: l2-fall-sheet 3.4s cubic-bezier(.35,.1,.5,1) .5s 1 both; }
+@keyframes l2-fall-sheet { 0% { opacity: 0; transform: translate(40%, -420%) rotate(24deg) scaleY(.5); } 10% { opacity: 1; } 26% { transform: translate(-70%, -310%) rotate(-26deg) scaleY(1); } 48% { transform: translate(62%, -195%) rotate(20deg) scaleY(.55); } 70% { transform: translate(-38%, -88%) rotate(-22deg) scaleY(1); } 88% { transform: translate(14%, -20%) rotate(2deg) scaleY(.75); } 100% { opacity: 1; transform: rotate(-11deg); } }
 .l2-papbtn { position: absolute; right: 3%; bottom: 1.2%; z-index: 6; min-width: 44px; min-height: 30px; padding: 2px 12px; border: 0; border-radius: 14px; background: linear-gradient(180deg, rgba(43,23,18,.92), rgba(28,15,11,.92)); box-shadow: inset 0 0 0 1px rgba(214,178,94,.85), 0 2px 6px rgba(0,0,0,.5); color: #F3DFA6; cursor: pointer; font-size: clamp(.68rem, 1vw, .9rem); letter-spacing: .06em; }
 .l2-map.port .l2-papbtn { right: auto; left: 3%; transform: none; bottom: auto; top: 1.2%; min-height: 36px; }
 .l2-papbtn b { font-weight: 700; letter-spacing: .08em; }
 .l2-papbtn[aria-pressed="true"] { color: #fff; box-shadow: inset 0 0 0 2px #EED79C, 0 2px 6px rgba(0,0,0,.5); }
-.l2-paper { position: absolute; inset: 0; pointer-events: none; }
-.l2-paper img { position: absolute; left: -0.68%; top: 1.05%; width: 100%; height: 97%; object-fit: fill; opacity: .6; display: block; } /* 校準：用邊緣相關對 land.webp 量的，縮 0.97、左移 7px、下移 6px（1024×572 底圖像素） */
+.l2-paper { position: absolute; inset: 0; pointer-events: none; animation: l2-paper-in .5s ease-out 1; } @keyframes l2-paper-in { from { opacity: 0; } }
+.l2-paper img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; opacity: .9; display: block; }
 .l2-paper .gray { position: absolute; inset: 8%; display: grid; place-items: center; background: rgba(243,230,196,.6); color: #2b2018; border: 2px dashed #6b5a46; }
 .l2-paper[hidden] { display: none; }
-.l2-paper:not([hidden]) ~ .l2-cellar { display: none; } /* 疊圖打開時要跟底圖對著看，地下那格的大圖（ui_lobby.js）先收起來 */
+.l2-paper:not([hidden]) ~ :is(.l2-cellar, .l2-shaft, .l2-sheet) { display: none; } /* 疊圖打開時要跟底圖對著看，地下那格的大圖（ui_lobby.js）先收起來 */
 
 .l2-papview { position: fixed; inset: 0; z-index: 900; display: grid; grid-template-rows: auto minmax(0, 1fr); background: rgba(20,12,8,.94); }
 .pv-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: #F3DFA6; }
 .pv-bar small { flex: 1; color: #CDB98C; } .pv-x { min-height: 44px; padding: 0 16px; border: 1px solid #D6B25E; border-radius: 8px; background: transparent; color: #F3DFA6; }
 .pv-scroll { overflow: auto; display: grid; align-content: center; }
-.pv-img { width: 190vw; } .pv-img img { width: 100%; display: block; }
+.pv-img { width: 290vw; } .pv-img img { width: 100%; display: block; }
 .pv-img { position: relative; } .pv-land { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; opacity: 0; transition: opacity .12s; }
 .pv-img { aspect-ratio: 1024 / 572; }
-.pv-img img:not(.pv-land) { position: absolute; left: -0.68%; top: 1.05%; width: 100%; height: 97%; object-fit: fill; transition: opacity .12s; } /* 跟電腦版疊圖同壹組校準 */
+.pv-img img:not(.pv-land) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; transition: opacity .12s; }
 .l2-papview.peek .pv-land { opacity: 1; } .l2-papview.peek .pv-img img:not(.pv-land) { opacity: .45; }
 .pv-hold { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); min-height: 48px; padding: 0 22px; border: 1px solid #D6B25E; border-radius: 24px; background: rgba(43,23,18,.95); color: #F3DFA6; touch-action: none; user-select: none; }
