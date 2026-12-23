@@ -14,7 +14,7 @@ window.open1=()=>{const b=document.querySelector('.focus-actions .btn');return !
   try {
     await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK }); await B.send("Animation.enable");
     const motion = v => B.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: v }] }), rate = v => B.send("Animation.setPlaybackRate", { playbackRate: v }); await motion("no-preference"); // GitHub 的機器關掉了系統動畫
-    const size = (w, h, ph) => B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph });
+    const size = async (w, h, ph) => { const up = h > w; await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph, screenOrientation: { type: up ? "portraitPrimary" : "landscapePrimary", angle: up ? 0 : 90 } }); await B.send("Emulation.setTouchEmulationEnabled", { enabled: !!ph, maxTouchPoints: ph ? 5 : 0 }); };
     const pic = async n => { const r = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 88 }); fs.writeFileSync(path.join(out, n + ".jpg"), Buffer.from((r.result || r).data, "base64")); };
     const go = async tab => {
       const at = "f=" + Date.now(); await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); await B.send("Page.navigate", { url: `${srv.url}/?${at}#gallery` });
@@ -22,6 +22,7 @@ window.open1=()=>{const b=document.querySelector('.focus-actions .btn');return !
       await E(`(async()=>{document.body.classList.add('orient-skip');const m=await import('/src/core/ui_core.js');m.go('gallery',{tab:'${tab}'},{action:false});return 1})()`); await sleep(1500);
     };
     const click = async sel => { const p = await E(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}})()`); if (!p) return false; for (const type of ["mousePressed", "mouseReleased"]) await B.send("Input.dispatchMouseEvent", { type, x: p.x, y: p.y, button: "left", clickCount: 1 }); return true; };
+    const tap = sel => E(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return false;e.click();return true})()`); // 平板直拿的畫面是放大過的，用座標會點歪
     const F = k => `[data-pic="${k}"] .frame`, BACK = ".focus-actions .btn", errs = () => E("__errs.join('｜')");
     const fit = () => E("(()=>{const l=document.querySelector('.focus-layer'),b=document.querySelector('.focus-actions .btn').getBoundingClientRect(),r=l.getBoundingClientRect(),a=document.querySelector('.focus-art'),q=a.getBoundingClientRect(),v=(a.querySelector('svg')||a).getBoundingClientRect();return '框 '+Math.round(q.width)+'x'+Math.round(q.height)+'，畫 '+Math.round(v.width)+'x'+Math.round(v.height)+'，'+a.className+'，按鈕'+(b.bottom<=r.bottom+1?'第一眼看得到':'要往下捲 '+Math.round(b.bottom-r.bottom)+'px')})()");
     for (const [n, w, h, ph] of [["電腦", 1366, 650, 0], ["手機", 375, 740, 1]]) {
@@ -38,12 +39,35 @@ window.open1=()=>{const b=document.querySelector('.focus-actions .btn');return !
       await rate(1); await E("thaw()"); await E("until(open1)"); await click(BACK); say(await E("until(shut1)"), n + "：關掉收乾淨"); say(!(await errs()), n + "：沒有出錯 " + await errs());
     }
     // 整頁的樣子：今日特展、收藏的畫（框照牆上那款）。要擲理智的會被骰子蓋住，不照
-    for (const [n, w, h, ph] of [["電腦", 1366, 650, 0], ["手機", 375, 740, 1], ["小手機", 360, 640, 1]]) for (const [tab, sel, name] of [["show", "#room [data-pic]:not(:has(.ex-san)) .frame", "特展"], ["collect", ".gw-bar .btn.primary", "收藏"]]) {
-      await size(w, h, ph); await go(tab); if (!(await click(sel))) { console.log(`  ${n}${name}：今天沒有可以照的`); continue; }
+    for (const [n, w, h, ph] of [["電腦", 1366, 650, 0], ["手機", 375, 740, 1], ["小手機", 360, 640, 1], ["平板直", 820, 1106, 1], ["平板橫", 1180, 746, 1]]) for (const [tab, sel, name] of [["show", "#room [data-pic]:not(:has(.ex-san)) .frame", "特展"], ["collect", ".gw-bar .btn.primary", "收藏"]]) {
+      await size(w, h, ph); await go(tab); if (!(await tap(sel))) { console.log(`  ${n}${name}：今天沒有可以照的`); continue; }
       const ok = await E("until(open1)"); await sleep(500); await pic(`${n}_整頁_${name}`); console.log(`  ${n}${name}：${await fit()}`); say(ok && !(await errs()), `${n}${name}：開得起來 ${await errs()}`);
     }
+    // 換房間：照中途、播的時候再按別間、只播一段、量要等多久
+    const at = r => `document.body.dataset.screen==='${r}'`, nav = r => E(`import('/src/core/ui_core.js').then(m=>{m.navTo('${r}');return 1})`);
+    for (const [n, w, h, ph] of [["電腦", 1366, 650, 0], ["手機", 375, 740, 1]]) {
+      await size(w, h, ph); await go("main"); await nav("lobby"); await E(`until(()=>${at("lobby")}&&!document.documentElement.dataset.vt)`); await sleep(900);
+      await pic(n + "_房0大廳"); await rate(0.01); if (ph) await nav("gallery"); else await click('.nav-link[data-room="gallery"]');
+      say(await E(`until(()=>${at("gallery")}&&vt().some(a=>/vt-page/.test(a.effect.pseudoElement)))`), n + "：換房間有轉場"); await sleep(400);
+      const names = await E("document.getAnimations().filter(a=>a.effect&&a.effect.target&&a.effect.target.matches&&a.effect.target.matches('#room > .screen')).map(a=>a.animationName).join()"); say(!names, `${n}：「進房間」不再播一次 ${names}`);
+      for (const [i, ms] of [[1, 30], [2, 70], [3, 110]]) { await E(`freeze(${ms})`); await sleep(250); await pic(`${n}_房${i}中途${ms}`); }
+      console.log(`  ${n}：播的時候房間中間按到的是 ` + await E("(()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight/2);return e?e.tagName+'.'+e.className:'沒有'})()"));
+      await click(ph ? '.tb-room[data-room="lobby"]' : '.nav-link[data-room="hall"]'); const next = ph ? "lobby" : "hall"; say(await E(`until(()=>${at(next)},4000)`), n + "：還在播就按別間，馬上換過去");
+      await rate(1); await E("thaw()"); say(await E("until(()=>!document.documentElement.dataset.vt&&!vt().length&&!document.querySelector('#room > .screen.enter'))"), n + "：換房間收乾淨"); await sleep(500); await pic(n + "_房4到了"); say(!(await errs()), n + "：換房間沒有出錯 " + await errs());
+      // 捲到一半才換：舊的要留在原位淡掉，不能跳回最上面
+      let y = 0, from = ""; for (from of ["office", "codex", "commission", "settings"]) { await nav(from); await E(`until(()=>${at(from)}&&!document.documentElement.dataset.vt)`); await sleep(700); await E("scrollTo(0,260)"); await sleep(300); y = await E("Math.round(scrollY)"); if (y > 60) break; } await pic(n + "_捲0之前"); await rate(0.01); await nav("lobby"); await E("until(()=>vt().some(a=>/vt-page/.test(a.effect.pseudoElement)))"); await E("freeze(5)"); await sleep(250); await pic(n + "_捲1剛換");
+      console.log(`  ${n}：${from} 捲了 ${y}px 才換房間，舊的挪 ` + await E("document.documentElement.style.getPropertyValue('--vt-y')")); await rate(1); await E("thaw()"); await E("until(()=>!document.documentElement.dataset.vt)");
+      for (const slow of ph ? [4] : [1]) { await B.send("Emulation.setCPUThrottlingRate", { rate: slow }); const t = await E(`(async()=>{const m=await import('/src/core/ui_core.js'),R=['gallery','origin','hall','lobby'],o={轉場:{},直接:{}},F=()=>new Promise(r=>requestAnimationFrame(r));
+        for(let k=0;k<4;k++)for(const way of ['直接','轉場']){if(way==='直接')document.startViewTransition=undefined;else delete document.startViewTransition;for(const r of R){await new Promise(r=>setTimeout(r,700));const t=performance.now();m.navTo(r);do await F();while(document.body.dataset.screen!==r||(way==='轉場'&&document.documentElement.dataset.vt&&!vt().length));await F();if(k)(o[way][r]=o[way][r]||[]).push(Math.round(performance.now()-t))}}
+        delete document.startViewTransition;return R.map(r=>r+' '+['直接','轉場'].map(w=>o[w][r].sort((a,b)=>a-b)[1]).join('→')).join('、')})()`); console.log(`  ${n}（慢 ${slow} 倍）從按到新房間出現，毫秒，直接→轉場：${t}`); await B.send("Emulation.setCPUThrottlingRate", { rate: 1 }); }
+    }
+    // 每個房間都走一遍（賭場、銀行這些要登入的會開框或顯示要登入，只看有沒有出錯）
+    await size(1366, 650, 0); await go("main"); const all = await E("[...new Set([...document.querySelectorAll('.nav-link[data-room]')].map(a=>a.dataset.room))]"), here = [];
+    for (const r of all) { await nav(r); await E(`until(()=>${at(r)}&&!document.documentElement.dataset.vt,3000)`); await sleep(500); if (await E(at(r))) here.push(r); }
+    say(here.length > 7 && !(await errs()), `用轉場走過 ${here.length} 個房間（${here.join("、")}），沒有出錯 ${await errs()}`);
     const plain = async t => { const key = await E("[...document.querySelectorAll('#room [data-pic]:not(.locked)')].find(e=>!e.querySelector('.ex-san')).dataset.pic"); await E("window.__n=0;(function k(){if(document.documentElement.dataset.vt)__n++;requestAnimationFrame(k)})()"); await click(F(key)); const a = await E("until(open1)"); await click(BACK); const b = await E("until(shut1)"); say(a && b && !(await E("__n")) && !(await errs()), `${t}：直接換，開得起來、關得掉 ${await errs()}`); };
     await go("main"); await E("document.startViewTransition=undefined"); await plain("不支援的瀏覽器"); await motion("reduce"); await go("main"); await plain("減少動態");
+    await nav("lobby"); say(await E(at("lobby")), "減少動態：換房間直接換");
   } finally { B.close(); if (srv.proc) srv.proc.kill(); }
   console.log(bad ? `有 ${bad} 件不對` : "都對"); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error("✗ " + e.stack); process.exit(1); });
