@@ -1,7 +1,7 @@
 // ================================================================
 //  地下重造：木箱頁上的「誰壹起下去」（翊文 12-22：「本身那個介面就整合邀請的功能，不必跟單人分開」）。
 //    makePeople(o)  o：{ onChange() 人或準備有變、onRun() 開始了 }。沒有邀人就是自己下去，邀到人就是壹起，畫面同壹個。
-//      ready()       現在有沒有別人；row() 四個位子（人站在展台上，空的放壹盞燈）；sheet(host) 找誰壹起下去；quota() 每人帶幾隻；label() 大按鈕要寫什麼；press(team, bag) 按下去
+//      ready()       現在有沒有別人（走到一半的那場只剩你一個也算，不然重新整理會被當成自己下去）；row() 四個位子（人站在展台上，空的放壹盞燈）；sheet(host) 找誰壹起下去；quota() 每人帶幾隻；label() 大按鈕要寫什麼；press(team, bag) 按下去
 //      lent()        借來的那壹隻（決定 0224；自己下去才有，有人壹起就先還）：佔壹格，自己帶兩隻加牠
 //      net()         走到壹半的那場給 board_ui.js 用：{ me, run, on, send, people, lead }
 //  隊伍、邀請跟壹起融合同壹套（shared/social/party.js、functions/coop/party.js），旅客跟舊的合作地下同壹套（coopNpc），這壹場在 functions/coop/board.js。
@@ -30,7 +30,7 @@ export function makePeople(o) {
   let whoWhy = "", pid = null, party = null, offs = [], runOff = null, run = null, heard = new Set(), dead = false, who = null, asked = new Map(), said = null, busy = "", box = null, wantRun = false;
   const me = () => (NET.me && NET.me.id) || "me", online = () => !!(UI.net && NET.loggedIn && NET.me), can = () => online() && !isFree(P);
   const people = () => (party ? partyMembers(party).map(m => ({ id: m.id, name: m.nick, me: m.id === me(), lead: party.leader === m.id, ready: m.ready, pick: m.pick })).concat(Object.entries(party.npcs || {}).map(([id, n]) => ({ id: "npc:" + id, npc: id, name: n.name, role: n.role, ready: true, pick: [] }))) : [{ id: me(), name: "你", me: true, lead: true, ready: true, pick: [] }]).map((x, i, l) => Object.assign(x, { tint: x.me ? TINT[0] : TINT[1 + l.filter((y, j) => j < i && !y.me).length] }));
-  const ready = () => people().length > 1, lead = () => !party || party.leader === me(), mine = () => party && party.members[me()], quota = () => (ready() ? bpQuota(partyMembers(party).length, Object.keys(party.npcs || {}).length) : lent() ? bpQuota(1, 1) : 3); // 借來的佔壹格：跟邀壹位旅客壹樣，自己帶兩隻
+  const ready = () => people().length > 1 || !!(party && party.phase === "running"), lead = () => !party || party.leader === me(), mine = () => party && party.members[me()], quota = () => (ready() ? bpQuota(partyMembers(party).length, Object.keys(party.npcs || {}).length) : lent() ? bpQuota(1, 1) : 3); // 借來的佔壹格：跟邀壹位旅客壹樣，自己帶兩隻
   let loan = null, pool = null, mineOut = [], poolAll = false; const lent = () => (loan && !ready() ? loan : null), used = () => crateLent(P, todayStr()), mayLend = () => !ready() && !loan && !!(pool && pool.length) && !used(); // 壹天借壹次；沒有東西可以借就不寫「或借」
   const say = e => { snd("error"); note((e && e.message) || "現在不行，再試壹次。", "bad"); }, call = (name, data) => NET.call(name, data);
   const change = () => { if (dead) return; if (loan && ready()) { loan = null; note(LT.party); } if (box) drawSheet(); o.onChange(); };
