@@ -21,7 +21,7 @@ const SETUP = `(async () => {
   // 假伺服器沒有借款、定存、館債的話，拿示範資料的補上，才有鈕可以按
   const { listOf, change, fill } = ${CASE.PAGE}; fill(base, (await import("/src/rooms/bank/bank_demo.js")).fakeBankHall());
   const copy = v => { try { return structuredClone(v); } catch (e) { return v; } };
-  const SKIP_UI = /^(timers|cleanup|lastInput|bankAt|bankHall|bankLoading|quietDraw|rafs?)$/;
+  const SKIP_UI = /^(timers|cleanup|lastInput|bankAt|bankHall|bankLoading|quietDraw|rafs?|hallNow|hallIn|reviews)$/; // 後面三個是大廳的資料，背景自己會到，剛好在兩次中間到就會說不壹樣（12-23）
   const snap = () => Object.fromEntries(Object.entries(UI).filter(([k]) => !SKIP_UI.test(k)).map(([k, v]) => [k, copy(v)]));
   const back = s => { for (const k of Object.keys(UI)) if (!SKIP_UI.test(k) && !(k in s)) delete UI[k]; for (const [k, v] of Object.entries(s)) UI[k] = copy(v); };
   const seen = v => JSON.stringify(v, (k, x) => (x instanceof Set ? [...x] : x instanceof Map ? [...x] : typeof x === "function" ? "f" : x instanceof Node ? "node" : x));
