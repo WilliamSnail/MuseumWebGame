@@ -271,5 +271,36 @@ T("1 拆 2 那種大跳動：申購排著、看得到原因、可以取消；抓
   }
 });
 
+T("等資料的時候不判斷停損", G => {
+  const x = jumpClose(G, 500), w = x.s.h1;
+  const u0 = () => x.s.u(w);
+  x.s.sub(w, 1000000); tryRun(G, x, w, x.t + 66 * 60000); assert.ok(u0().units > 0);
+  const y = jumpClose(G, 500), v = y.s.h1;
+  G.casFundSub(v, "L1", y.s.snap(), { amt: 1000000, ack: true, stop: 0 }, D, 1000); G.casFundRun(v, y.s.lead, "L1", y.s.house, y.D1, y.t + 66 * 60000);
+  assert.ok(y.s.u(v).units > 0); y.s.u(v).stop = 1; y.s.u(v).put = 100000000; // 淨值看起來跌破停損
+  tryRun(G, y, v, y.t + 60000);
+  assert.strictEqual(y.s.u(v).q.length, 0, "不排自動贖回");
+});
+T("等資料的時候，基金裡有別人的錢，經理人也不能撥錢進去；取出不擋", G => {
+  const x = jumpClose(G, 500), w = x.s.h1;
+  x.s.sub(w, 1000000); tryRun(G, x, w, x.t + 66 * 60000); assert.ok(x.s.L.ext > 0);
+  const r = G.casCopyLeadPut(x.s.lead, 1000000, x.D1, x.s.house, x.t + 60000);
+  assert.ok(!r.ok && /65 分鐘/.test(r.reason), JSON.stringify(r));
+  assert.ok(G.casCopyLeadPut(x.s.lead, 1000000, x.D1, x.s.house, x.t + 66 * 60000).ok);
+});
+T("那支股票這一輪剛好抓失敗：繼續等", G => {
+  const x = jumpClose(G, 500), w = x.s.h1;
+  x.s.sub(w, 1000000);
+  G.casStockSetDiv(x.s.house, { at: x.t + 120000, ev: [], failed: [B] });
+  assert.strictEqual(tryRun(G, x, w, x.t + 180000).q.length, 1);
+  G.casStockSetDiv(x.s.house, { at: x.t + 240000, ev: [], failed: [A] });
+  assert.strictEqual(tryRun(G, x, w, x.t + 300000).q.length, 0);
+});
+T("同時在等開盤的單，先說等開盤", G => {
+  assert.strictEqual(G.casFundPendWhy({ wait: ["tw"], ex: true }), "open");
+  assert.strictEqual(G.casFundPendWhy({ wait: [], ex: true }), "data");
+  assert.strictEqual(G.casFundPendWhy({ wait: [], ex: false }), "soon");
+});
+
 console.log(`casino_fund.test：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);

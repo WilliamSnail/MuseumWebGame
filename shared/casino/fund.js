@@ -111,6 +111,8 @@ function fdRaise(L, house, need, day, t) {
   }
 }
 
+// 排隊的單在等什麼（畫面用）：open 開盤、data 除權息資料、soon 快成交了。兩個都在等先說開盤
+export const casFundPendWhy = p => (p.wait && p.wait.length ? "open" : p.ex ? "data" : "soon");
 // ---------- 持有人的動作（只動持有人自己的錢包；成交在 casFundRun） ----------
 export function casFundSub(w, uid, snap, A, day, t) {
   const K = fdC(), U = casFundFix(w), amt = fdN(A.amt);
@@ -179,14 +181,14 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
     const free = fdR6(U.units - fdLocked(U));
     if (free > 0) { U.seq += 1; U.q.push({ no: U.seq, k: "red", amt: 0, units: free, t, seen: { tw: false, us: false }, wait: [], auto: true }); fdMark(U, L, house, day); fdTell(hw, casFill(CAS_FUND.redOff, { name })); }
   }
+  const exWait = casLevExWait(L.lev, house, t); // 帳戶剛在股價大跳動時平掉留倉單：淨值可能不對，停損不判斷、單先不成交
   const nav0 = casCopyNav(L, house);
-  if (U.units > 0 && U.stop > 0 && U.put > 0 && U.units * nav0 * 100 <= U.put * (100 - U.stop) && !U.q.some(o => o.k === "red")) { // 停損：排壹筆全部贖回
+  if (!exWait && U.units > 0 && U.stop > 0 && U.put > 0 && U.units * nav0 * 100 <= U.put * (100 - U.stop) && !U.q.some(o => o.k === "red")) { // 停損：排壹筆全部贖回
     const free = fdR6(U.units - fdLocked(U));
     if (free > 0) { U.seq += 1; U.q.push({ no: U.seq, k: "red", amt: 0, units: free, t, seen: { tw: false, us: false }, wait: [], auto: true }); fdMark(U, L, house, day); fdTell(hw, casFill(CAS_FUND.redAuto, { name })); }
   }
   const gate = () => { if (!L.gate || L.gate.day !== day) L.gate = { day, cap: Math.floor(casCopyEquity(L, house) * F.gatePct / 100), used: 0 }; return L.gate; };
   const navIn = casCopyNav(L, house); // 申贖前後的淨值：差的部分不算進做高、放空的價（進出費留在基金裡，不然可以靠一直申贖幫做高的人抬價）
-  const exWait = casLevExWait(L.lev, house, t); // 帳戶剛在股價大跳動時平掉留倉單：淨值可能不對，單先不成交
   for (const o of U.q) if (exWait) o.ex = true; else delete o.ex;
   for (const o of U.q.slice().sort((a, b) => a.t - b.t || a.no - b.no)) {
     if (exWait) break;

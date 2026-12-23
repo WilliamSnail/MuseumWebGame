@@ -99,7 +99,7 @@ export const casinoCopy = onCall(async req => {
   const play2 = (opts, fn) => playCore(me, null, opts, fn);
   if (op === "list") { const ls = await leadList(), mine = await play(ctx => view(ctx, null, Object.fromEntries(ls.list.map(x => [x.uid, x.nav / 100])))); return Object.assign({}, mine, { leads: ls.list.filter(x => x.uid !== me.uid), me: me.uid, myFollowers: ls.n[me.uid] || 0 }); }
   if (op === "leadPut" || op === "leadTake" || op === "leadSet") return play(ctx => {
-    const r = op === "leadPut" ? casCopyLeadPut(ctx.w, d.amt, ctx.day, ctx.house) : op === "leadTake" ? casCopyLeadTake(ctx.w, d.amt, ctx.day, ctx.house) : casCopyLeadSet(ctx.w, !!d.on, ctx.house, ctx.day);
+    const r = op === "leadPut" ? casCopyLeadPut(ctx.w, d.amt, ctx.day, ctx.house, ctx.t) : op === "leadTake" ? casCopyLeadTake(ctx.w, d.amt, ctx.day, ctx.house) : casCopyLeadSet(ctx.w, !!d.on, ctx.house, ctx.day);
     return r.ok ? view(ctx, { lines: r.lines }) : no(r);
   });
   if (op === "say") return play(ctx => { const r = casSaySet(ctx.w, d.text, ctx.t); return r.ok ? view(ctx, { lines: r.lines }) : no(r); }); // 經理人的話（12-07）：寫、改、清空自己的壹句話；快照由 playCore 順手寫

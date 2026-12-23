@@ -394,5 +394,43 @@ T("消息沒到就平掉記了跳空借款：補付時先抵掉本金和那部�
   }
 });
 
+// ---------- 第四輪審查（12-23） ----------
+T("跳空借款轉成分期後被補付抵掉：下次讀錢包不能長回來", G => {
+  const s = start(G, 1e8), w = s.w;
+  let P = 1000; const sr = { now: () => ({ px: P, idx: 0, open: true, lag: null, stale: false }), path: () => [], close: () => null };
+  const o = G.casLevOpen(w, s.h, { id: ID, side: "long", lev: 5, qty: 10000, hold: true }, D0, later(D0), sr); assert.ok(o.ok, o.reason);
+  P = 700; assert.ok(G.casLevClose(w, s.h, o.pos.no, D1, later(D1), sr).ok);
+  const x = w.loan.list[0]; assert.ok(x, "要有跳空借款");
+  const sp = G.casLoanSplit(w, x.id, 4, 7, D2, s.h); assert.ok(sp.ok, sp.reason);
+  const before = { amt: x.amt, owe: x.owe }, chips = w.chips;
+  arrive(G, s, ev("div", D1, 20), D2, 700);
+  const sum = () => (w.loan.list[0] ? { amt: w.loan.list[0].amt, owe: w.loan.list[0].owe } : { amt: 0, owe: 0 });
+  const after = sum(); assert.ok(after.amt < before.amt, "抵掉一部分");
+  assert.ok(Math.abs(after.owe - Math.round(before.owe * after.amt / before.amt)) <= 4, "分期手續費照剩下的本金：" + after.owe);
+  G.casWalletFix(w, D2);
+  assert.deepStrictEqual(JSON.stringify(sum()), JSON.stringify(after), "讀錢包以後一樣");
+});
+T("帶單帳戶的跳空借款已經搬到本人名下，補付還是抵得到；跟單小錢包也一樣", G => {
+  G.NUM.casino.fxa.on = false;
+  const mk = () => { const w = G.casWalletFix(G.casWalletNew(), D0); w.chips = 1e8; w.bond = Object.assign(w.bond || {}, { born: "2026-11-01" }); G.casLevFix(w, D0); w.lev.cr.pts = 100; return w; };
+  const s = start(G), lead = mk(), fol = mk();
+  let P = 1000; const sr = { now: () => ({ px: P, idx: 0, open: true, lag: null, stale: false }), path: () => [], close: () => null };
+  s.h.stk.px[ID] = 1000;
+  assert.ok(G.casCopyLeadPut(lead, 4000000, D0, s.h).ok); G.casCopyLeadSet(lead, true, s.h, D0);
+  const L = lead.cp.lead;
+  assert.ok(G.casCopyFollow(fol, "L1", G.casCopySnap(lead, s.h, "帶單者", D0), { amt: 4000000, stop: 0 }, D0).ok);
+  const o = G.casLevOpen(L, s.h, { id: ID, side: "long", lev: 5, qty: 10000, hold: true }, D0, later(D0), sr); assert.ok(o.ok, o.reason);
+  const F = fol.cp.f.L1; G.casCopySync(F, G.casCopySnap(lead, s.h, "帶單者", D0), s.h, D0, null, sr, fol); assert.strictEqual(F.lev.pos.length, 1);
+  P = 500; s.h.stk.px[ID] = 500;
+  assert.ok(G.casLevClose(L, s.h, o.pos.no, D1, later(D1), sr).ok);
+  G.casCopySync(F, G.casCopySnap(lead, s.h, "帶單者", D1), s.h, D1, null, sr, fol);
+  G.casCopyTouch(lead, s.h, D1, later(D1)); G.casCopyTouch(fol, s.h, D1, later(D1));
+  const owe = w => ((w.loan && w.loan.list) || []).reduce((a, x) => a + x.owe, 0);
+  assert.ok(owe(lead) > 0 && owe(fol) > 0, "兩邊都記了跳空借款 " + owe(lead) + " " + owe(fol));
+  G.casStockSetDiv(s.h, ev("split", D1, 2));
+  for (let i = 0; i < 2; i++) { G.casCopyTouch(lead, s.h, D1, later(D1)); G.casCopyTouch(fol, s.h, D1, later(D1)); }
+  assert.strictEqual(owe(lead), 0, "帶單者本人還欠 " + owe(lead)); assert.strictEqual(owe(fol), 0, "跟單者本人還欠 " + owe(fol));
+});
+
 console.log(`stock_lev_late：${pass} 通過、${fail} 失敗`);
 if (fail) process.exit(1);
