@@ -77,10 +77,11 @@ T("doc：決定的下一個號碼；檔名不會有不能用的字", () => {
   assert.strictEqual(safeName("活動 開跑/通知?"), "活動開跑通知");
 });
 T("doc：日誌的格式過得了 log_check 要的欄位；類型亂寫就停", () => {
-  const t = logText({ topic: "主題", type: "修正", scope: ["a.js"], why: ["原話"], related: [] }, "2026-11-09 16:00:00", "2026.11.08-1");
+  const t = logText({ topic: "主題", type: "修正", scope: ["a.js"], why: ["原話"], related: [], pit: "docs/規則/踩過的坑.md「測試」" }, "2026-11-09 16:00:00", "2026.11.08-1");
   for (const k of ["日期: 2026-11-09 16:00:00", "作者: 翊文", "AI: ", "類型: 修正", "範圍: [a.js]", "PR: 無", "版本: 2026.11.08-1", "測試: ", "狀態: 待合併", "相關: []", "## 為什麼要改", "> 「原話」", "## 改了什麼", "## 怎麼確認的", "## 還沒做、要注意", "## 給下一個人"]) assert.ok(t.includes(k), k);
   assert.throws(() => logText({ topic: "x", type: "亂寫" }, "", ""), /類型/);
   assert.throws(() => logText({ type: "修正" }, "", ""), /topic/);
+  assert.ok(t.includes("- 坑寫在：docs/規則/踩過的坑.md「測試」")); assert.throws(() => logText({ topic: "x", type: "修正" }, "", ""), /要有 pit/, "修正沒寫坑記在哪就停"); // 12-23
 });
 T("doc：決定的格式", () => {
   const t = decisionText({ title: "標題", why: ["原話"], body: "## 決定\n\n1. 這樣", outdated: [] }, "0045", "2026-11-09 16:00:00");

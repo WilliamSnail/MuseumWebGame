@@ -9,6 +9,7 @@
 //     "todo": ["還沒做的（可以不寫）"], "next": ["給下一個人（可以不寫）"], "related": ["docs/決定/0041-限時活動.md"],
 //     "ai": "Claude Opus 5.6（Claude Code）",                登記過就可以不寫（npm run team -- --me 名字 --ai 模型）；都沒有會擋，不猜
 //     "fun": "審查 6 分，改了…" 或 "不適用：只改工具",      新功能、平衡改到 shared／web 要寫（log_check 擋，docs/操作/好不好玩審查.md）
+//     "pit": "docs/規則/介面開發問題筆記.md 第三節" 或 "沒有新的，原因",   修正、伺服器、改了樣式要寫（log_proof 擋）。先把坑寫進那份筆記；哪種寫哪份看 docs/規則/踩過的坑.md 開頭
 //     "decision": { "title": "活動開跑通知", "who": "翊文", "why": ["原話"], "body": "## 決定\n\n1. …", "outdated": ["橫拿"], "replaces": "0043" }   可以不寫
 //       outdated：這個決定以後，哪些說法不能再出現在文件裡（正規式也行；沒有就寫 []）。會記進 tools/check/old_words.json，操作、規則文件還寫著就擋。
 //       replaces：整篇取代哪一篇（可以不寫）。會把舊的那篇標成被取代，列出誰還在引用舊的
@@ -33,6 +34,7 @@ const safeName = s => String(s).replace(/[\\/:*?"<>|\s]+/g, "");
 function logText(s, now, version) {
   if (!TYPES.includes(s.type)) throw new Error(`類型要是 ${TYPES.join("、")}`);
   if (!s.topic) throw new Error("要有 topic");
+  if (["修正", "伺服器"].includes(s.type) && !s.pit) throw new Error('要有 pit：這次踩到的坑寫進哪份筆記，例如 "docs/規則/介面開發問題筆記.md 第三節"；沒有新的就寫 "沒有新的，原因"。哪種坑寫哪份看 docs/規則/踩過的坑.md 開頭');
   return `---
 日期: ${now}
 作者: ${s.author || "翊文"}
@@ -64,7 +66,7 @@ ${list(s.todo, "無。")}
 
 ## 給下一個人
 
-${list(s.next, "無。")}
+${list([...arr(s.next), ...(s.pit ? [`坑寫在：${s.pit}`] : [])], "無。")}
 `;
 }
 function decisionText(d, num, now) {
