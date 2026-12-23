@@ -847,10 +847,10 @@ function shelfEl(title, items) {
     title ? h("p", { class: "cas-title" }, "稱號：", h("b", null, title.name)) : null,
     items.length ? h("ul", { class: "cas-shelf" }, items.map(x => h("li", null, h("b", null, x.name), x.desc ? h("small", null, x.desc) : null))) : null);
 }
-ADDONS.hall3 = root => {
-  if (!P || P.mode === "free") return;
-  const el = shelfEl(casCleanTitle(P.casinoTitle), casCleanSouvenirs(P.hallSouvenirs));
-  if (el) root.append(el);
+ADDONS.hallCasino = () => { // 自己的展廳（rooms/hall/hall_ui.js）：稱號、紀念品那壹塊；都沒有就是 null
+  if (!P || P.mode === "free") return null;
+  const t = casCleanTitle(P.casinoTitle), el = shelfEl(t, casCleanSouvenirs(P.hallSouvenirs));
+  return el ? { title: t ? t.name : "", el } : null;
 };
 ADDONS.casinoShelf = v => shelfEl(v.title || null, v.souvenirs || []);
 

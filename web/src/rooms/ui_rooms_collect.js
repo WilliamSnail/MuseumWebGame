@@ -1,33 +1,29 @@
 // ================================================================
 //  畫面 6、8–13：抱枕、委託、圖鑑、展廳、圖庫、設定、結局（還有小遊戲）
 // ================================================================
-
 // ---------- 6 抱枕工作台（系統 I：印你的佩佩） ----------
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { BADGES, GEN_TEXT, NUM, PILLOW_PARTS, RECIPES } from "../../../shared/core/config.js";
-import { ENDINGS, HALL_THEME_TEXT, HUG_TEXT } from "../../../shared/core/content.js";
+import { ENDINGS, HUG_TEXT } from "../../../shared/core/content.js";
 import { CLIENT_LINES, LEGACY_TEXT, RECIPE_TEXT } from "../../../shared/core/systems_text.js";
 import { ENDING_CELLAR } from "../../../shared/cellar/text.js";
 import { CELLAR_HOW } from "../../../shared/cellar/board_text.js";
 import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
-import { BASE_TOTAL, autoBarInfo, CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, FAILED, PILLOW_CATS, PILLOW_TOTAL, ROLLED, SAVE_KEY, asList, autoDeliverables, baseOpts, canMakePillow, codexCount, codexPick, coreKey, dailyCommissions, decoOpen, deliver, deliverAll, describePepe, describePillow, exportCode, fromKey, gainSan, gameDayNo, hallItem, hallScore, hug, importCode, isBasePick, isFree, isSpecialOpt, isUnlocked, makePillow, miniReward, newProfile, newSave, num, pad, parsePillowKey, partOf, pepeKey, pickOne, pillowKeyOf, pillowPossibilities, placeInHall, possibilities, quirkName, regularsView, themeProgress, todayStr, usable } from "../../../shared/core/logic.js";
-import { npcNews, npcWebCounters } from "../../../shared/npc/core.js";
+import { BASE_TOTAL, autoBarInfo, CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, FAILED, PILLOW_CATS, PILLOW_TOTAL, ROLLED, SAVE_KEY, asList, autoDeliverables, baseOpts, canMakePillow, codexCount, codexPick, coreKey, dailyCommissions, decoOpen, deliver, deliverAll, describePepe, describePillow, exportCode, fromKey, gainSan, gameDayNo, hallScore, hug, importCode, isBasePick, isFree, isSpecialOpt, isUnlocked, makePillow, miniReward, newProfile, newSave, num, pad, parsePillowKey, partOf, pepeKey, pickOne, pillowKeyOf, pillowPossibilities, possibilities, quirkName, regularsView, todayStr, usable } from "../../../shared/core/logic.js";
 import { bookSequels, hasUp, sequelOpen, unlockSequel } from "../../../shared/core/logic_base.js";
 import { hasTalent, skillCheck } from "../../../shared/core/systems.js";
 import { FRESH_KEY, freshUnder, isFresh } from "../../../shared/core/fresh.js";
 import { RETIRE_ENDINGS, retireCheck, traitHits, traitTag } from "../../../shared/core/legacy.js";
 import { isLimitedMat, stockOf } from "../../../shared/social/signin.js";
-import { APPLAUSE, hallApplauseDue } from "../../../shared/social/applause.js";
+import { APPLAUSE } from "../../../shared/social/applause.js";
 import { reportClientError } from "../core/error_report.js";
 import { ADDONS, FIT, IMG, P, PANELS, RCOLOR, SAVE, SCREENS, actionTick, closeOnOutside, syncStatusHeight, applyBodyState, applySettings, ask, collectionItems, costText, diceWords, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, itemTitle, miniLayer, miniPill, noteCured, pepePlacard, persist, placard, placeTarget, ptNode, quirkHereBox, quirkLayer, rdot, rerender, sanFlow, saveFit, saveImages, setP, setSave, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, $$, UI, btn, h, holdFor, icon, later, motionOff, sndFile, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip, trackGaze } from "../core/ui_strip.js";
 import { roomHead, onescreenDrawer } from "../core/ui_room.js";
 import { orientSkipped, setOrientSkip } from "../core/ui_orient.js";
-import { hallTabs, legacyFill, retireFlow, visitorLabel, weeklyHall } from "./ui_rooms_play.js";
+import { legacyFill, retireFlow, visitorLabel } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";
-import { crowdText } from "./ui_hallnow.js";
-import { pepeNm, pnmBlock, pnmButton, pnmPlate, pnmStamp } from "../panels/ui_pepename.js"; // 替佩佩取名（決定 0133）
-import { collectOn, hallArtWall } from "./ui_art.js"; // 展廳的收藏畫牆（11-14） // 散客的描述（label 已含人數就不補「N 位」）
+import { pnmBlock } from "../panels/ui_pepename.js"; // 替佩佩取名（決定 0133）
 
 SCREENS.pillow = (root, params = {}) => {
   const pick = P.plPick;
@@ -424,100 +420,7 @@ export function showCodexCell(detail, pick, failed) {
     !e && missing.length ? h("p", { class: "warn-line" }, `還沒解鎖：${missing.join("、")}`) : null);
 }
 
-// ---------- 10 我的展廳 ----------
-SCREENS.hall = (root, params) => {
-  if (params.place) {
-    const it = params.place; params.place = null;
-    const empty = P.hall.findIndex(s => !s), before0 = hallScore(P).score;
-    const r = placeInHall(P, empty >= 0 ? empty : 0, it);
-    if (r.ok && hallApplauseDue(before0, hallScore(P).score)) sndFile("applause", APPLAUSE.vol);
-    if (r.ok) later(() => showEvents(r.events), 300);
-  }
-  if (params.friend && ADDONS.friendHall) { ADDONS.friendHall(root, params); return; } // 走進館友的展廳（多人版 M2，ui_visit.js）
-  if (params.week) { weeklyHall(root, params); return; }
-  const hs = hallScore(P);
-  const theme = hs.theme ? HALL_THEME_TEXT[hs.theme] : null;
-  // 看館友的展廳、請館友來看（11-09，翊文：「這些分享不需要用分享碼了，直接可以選擇館友才對」）：登入了才有；單機沒有館友，不放按鈕
-  const tools = UI.net && PANELS.pickFriend ? [
-    btn([icon("users"), " 看館友的展廳"], () => PANELS.pickFriend({ title: "看館友的展廳", hint: "選一位館友，走進他的展廳。他不在線也看得到。",
-      onPick: p => go("hall", { friend: { id: p.id, nick: p.nick } }, { action: false }) }), "ghost"),
-    ADDONS.hallCall ? btn([icon("share"), " 請館友來看"], () => PANELS.pickFriend({ title: "請館友來看", hint: "選一位館友，請他來看你的展廳。沒有獎勵；他在線上會馬上看到，不在線的下次進館看到。",
-      keep: true, onPick: p => ADDONS.hallCall.send(p) }), "ghost") : null,
-  ].filter(Boolean) : [];
-  // 壹個畫面看得完（翊文 11-13，docs/規劃/介面/介面整合規劃.md 第六步，跟委託櫃台同壹個骨架）：
-  //   標題壹行（評分、常設展／本週特展的頁籤、看館友的展廳）｜中間牆和展台｜右邊側欄（主題怎麼擺、參觀者留言、館友來過、館主名牌、探險報告、賭場的稱號）｜最下面收藏的抽屜
-  root.classList.add("onescreen-room", "hall-onescreen");
-  root.append(roomHead("我的展廳", `評分 ${hs.score}／100　參觀者 ${num(P.hallVisitors)} 位`, hallTabs("main"), ...tools));
-  const wall = h("div", { class: "hall-wall" + (theme ? " themed" : "") },
-    theme ? h("div", { class: "theme-name enter" }, h("h2", null, theme.name), h("p", null, theme.wall))
-      : h("p", { class: "theme-hint big" }, "牆上還沒有主題。", h("b", null, "擺對主題"), "，牆上會浮出主題名，", h("b", { class: "good" }, "評分 +10～+20"), "。點「主題」看哪壹個最接近。"));
-  const room = h("div", { class: "hall-room", style: { "--n": String(P.hall.length) } }, P.hall.map((s, i) => pedestal(s, i)));
-  const news = npcNews(todayStr(), npcWebCounters()); // 館內近況（11-14，shared/npc/core.js）：旅客和委託人現在的故事，壹兩句小字
-  const visitors = h("section", { class: "visitors", id: "visitors" }, h("h3", null, "參觀者留言"),
-    news.length ? h("p", { class: "sub npc-news" }, "館裡最近：" + news.map(x => x.news).join(" ")) : null,
-    P.visitorLog.length ? P.visitorLog.slice(0, 6).map(v => visitorCard(v)) : h("p", { class: "empty" }, hs.items.length ? "參觀者快來了。" : "擺上作品，參觀者就會來。"));
-  const strip = collectionStrip({ tabs: ["pepe", "failed", "pillow", "repaired"], title: "你的收藏", hint: "拖上展台；也可以點壹件、再點展台", drag: true, stats: true });
-  // 主題怎麼擺：收起來，標題寫現在最接近的那壹個（點開才是整張清單）
-  const guide = themeGuide(hs);
-  const themes = h("details", { class: "onescreen-card hall-themes" }, h("summary", null, h("b", null, theme ? `主題：${theme.name}` : "主題：還沒有"), h("span", { class: "hall-themes-open" }, "點開看怎麼擺 ▾"), h("span", { class: "hall-themes-close" }, "收起來 ▴")), guide);
-  const artWall = !isFree(P) && collectOn() ? hallArtWall() : null; // 11-14：展廳也看得到自己買的畫（ui_art.js；登入了才有）
-  const side = h("aside", { class: "onescreen-side" }, themes, artWall, visitors);
-  root.append(h("div", { class: "onescreen-main" }, h("div", { class: "hall-stage" }, wall, room), side), onescreenDrawer(strip));
-  if (ADDONS.hall) ADDONS.hall(side, room); // 簽到拿的展台裝飾、館主名牌（11-09，ui_signin.js）：名牌放側欄
-  if (ADDONS.hall2) ADDONS.hall2(side); // 掛在牆上的探險報告（ui_coop.js）
-  if ((UI.net || import.meta.env.DEV) && ADDONS.hallReviews) ADDONS.hallReviews(side); // 展廳現在幾人、NPC 的即時評價（ui_hallnow.js）
-  if (ADDONS.hall3) ADDONS.hall3(side); // 賭場的稱號和紀念品（決定 0040，ui_casino.js）
-  if (ADDONS.hallGuests) ADDONS.hallGuests(side); // 館友來過、留了什麼話（多人版 M2，ui_visit.js）
-  if (ADDONS.hallShow) ADDONS.hallShow(wall); // 主題展的展期、三級、海報（11-09，決定 0035，ui_themeshow.js）
-  // 手機：側欄只留主題那壹條，其他（館友來過、參觀者留言、探險報告…）收在「館友和留言」按鈕後面，點了從下面蓋上來（測試 session 11-13：手機看不到館友來過）
-  const others = [...side.children].filter(c => c !== themes);
-  if (others.length) {
-    const more = h("details", { class: "hall-more" }, h("summary", null, h("b", null, "館友和留言"), h("span", { class: "hall-more-open" }, "點開 ▾"), h("span", { class: "hall-more-close" }, "收起來 ▴")), h("div", { class: "hall-more-body" }, others));
-    side.append(more);
-  }
-  side.prepend(themes); // 主題放側欄最上面（館友來過那塊會自己插到最前面，這裡再搬回來；翊文 11-13：「右邊的主題展也不夠明顯」）
-};
-// 主題展的小卡（翊文 11-08：「擺對主題，牆上會浮出主題名……這個要顯示清楚一點」）
-// 還沒見過「俄國8+9」的人不列那個主題，只留壹張「？？？」；沒解鎖「不可名狀」就不提它
-export function themeGuide(hs) {
-  const known = isUnlocked(P, "心情", "俄國8+9"), eld = isUnlocked(P, ROLLED, "不可名狀");
-  const list = themeProgress(hs.items).filter(t => t.id !== "russia8" || known);
-  const cards = list.map(t => {
-    const tx = HALL_THEME_TEXT[t.id] || { name: t.id }, top = hs.theme === t.id;
-    const pct = Math.min(100, Math.round(t.have / t.need * 100));
-    return h("div", { class: "tg-card" + (t.ok ? " ok" : "") + (top ? " top" : "") },
-      h("div", { class: "tg-head" }, h("b", { class: "tg-name" }, tx.name), h("span", { class: "tg-bonus" }, `+${t.bonus}`)),
-      h("p", { class: "tg-rule" }, t.rule, t.id === "legend" && eld ? "（或不可名狀）" : ""),
-      h("div", { class: "tg-bar" }, h("i", { style: { width: (t.ok ? 100 : pct) + "%" } })),
-      h("p", { class: "tg-have" }, top ? "✓ 牆上的主題" : t.ok ? (ADDONS.themeSide ? ADDONS.themeSide(t.id) : "✓ 也成立（只算加分最高的壹個）") : `現在 ${t.have}／${t.need}${t.extra ? "・" + t.extra : ""}`),
-      ADDONS.themeCard ? ADDONS.themeCard(t.id) : null); // 這個主題展辦到哪壹級（決定 0035，ui_themeshow.js）
-  });
-  if (!known) cards.push(h("div", { class: "tg-card unknown" }, h("div", { class: "tg-head" }, h("b", { class: "tg-name" }, "？？？")), h("p", { class: "tg-rule" }, "還有壹個主題，等你發現。")));
-  return h("section", { class: "theme-guide", "aria-label": "主題展" },
-    h("div", { class: "tg-title" }, icon("sparkle"), h("b", null, "主題展"), h("span", null, "擺對了，牆上會浮出主題名；評分加分，只算加分最高的壹個。")),
-    h("div", { class: "tg-grid" }, cards));
-}
-export function pedestal(slot, i) {
-  const it = hallItem(P, slot), nm = it && it.kind === "pepe" ? pepeNm(it.key) : null;
-  const el = h("div", { class: "ped-slot" + (it ? " full" : ""), "aria-label": it ? `展台 ${i + 1}：${itemTitle(it)}` : `展台 ${i + 1}：空的` },
-    h("div", { class: "ped-art", html: it ? itemHTML(it, it.kind === "pepe" ? { fx: true } : {}) : "" }),
-    h("div", { class: "ped-block" }),
-    it ? h("div", { class: "ped-label" + (nm && (nm.name || nm.blank) ? " pnm-on" : "") }, h("b", { title: nm && nm.name ? `${nm.name}（${itemTitle(it)}）` : null }, nm && nm.name ? nm.name : nm && nm.blank ? (pnmPlate(it.key, { mini: true }) || itemTitle(it)) : itemTitle(it), nm && nm.stamp ? pnmStamp() : null), it.kind !== "pillow" ? h("span", null, rdot(it.kind === "failed" ? FAILED : it.pick[ROLLED]), " ", it.kind === "failed" ? "失敗作" : it.pick[ROLLED]) : h("span", null, describePillow(it.key).printed))
-      : h("div", { class: "ped-label empty" }, "空展台"),
-    nm ? pnmButton(it.key, itemTitle(it), () => rerender(), { icon: true }) : null,
-    it ? h("button", { type: "button", class: "icon-btn ped-x", "aria-label": "從展台拿下來", onClick: e => { e.stopPropagation(); P.hall[i] = null; persist(); rerender(); } }, icon("close")) : null);
-  placeTarget(el, ["pepe", "pillow"], item => {
-    const before = hallScore(P).score;
-    const r = placeInHall(P, i, item);
-    if (!r.ok) { note(r.reason || "放不上去", "bad"); return false; }
-    snd("submit"); persist();
-    if (hallApplauseDue(before, hallScore(P).score)) sndFile("applause", APPLAUSE.vol); // 展廳評分跨過高分門檻
-    later(() => { if (UI.screen === "hall") { rerender(); showEvents(r.events); } }, 280);
-    return true;
-  });
-  return el;
-}
-export function visitorCard(v) { return h("div", { class: "visitor enter" + (v.story ? " story" : "") + (v.crowd ? " crowd" : "") }, h("p", null, v.story ? v.text : `「${v.text}」`), h("p", { class: "sub" }, v.crowd ? [h("span", { class: "vis-crowd" }, "散客"), ` ${crowdText({ label: v.who, n: v.crowd })}${v.gain ? `　+${v.gain} 靈感` : ""}${v.full ? `　（今天參觀者給的靈感滿 ${NUM.visitorInspDay} 了，明天再來）` : ""}`] : `— ${v.who}${v.gain ? `　+${v.gain} 靈感` : ""}${v.full ? `　（今天參觀者給的靈感滿 ${NUM.visitorInspDay} 了，明天再來）` : ""}`)); }
+// ---------- 10 我的展廳：搬到 rooms/hall/（12-23） ----------
 export function copyText(text, ta) {
   const ok = () => note("複製好了。", "good");
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, () => { ta.select(); document.execCommand("copy"); ok(); });

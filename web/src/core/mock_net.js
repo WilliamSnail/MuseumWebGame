@@ -7,9 +7,6 @@
 //  調狀態：網址加 ?mock&chips=5000（籌碼多少），或在 console 叫 __mock.set({ chips: 5000 })；理智用 #casino:lowsan 之類（debug_boot 本來就有）。
 // ================================================================
 import { NUM } from "../../../shared/core/config.js";
-import { todayStr } from "../../../shared/core/logic_base.js";
-import { casWheelInfo } from "../../../shared/casino/wheel.js";
-import { casMiscountInfo } from "../../../shared/casino/miscount.js";
 import { newParty } from "../../../shared/social/party.js";
 import { voteCast, voteHistory, votePhase, voteSettle, voteTimes, voteView } from "../../../shared/story/vote.js";
 import { NetError } from "./net_error.js";
@@ -21,6 +18,7 @@ import { cashMock } from "./mock/cash_mock.js";
 import { fxmMock } from "./mock/fxm_mock.js";
 import { stockHistMock } from "./mock/stock_hist_mock.js";
 import { fxaMock, fxaStockMock, fxChartMock, fxMock, holdMock } from "./mock/fx_mock.js";
+import { PLAY_ACTS, playMock } from "./mock/play_mock.js";
 import { econMock, econMockLeft, econMockView } from "./mock/econ_mock.js";
 
 export const MOCK_UID = "mock-me", MOCK_NICK = "測試館友";
@@ -139,7 +137,7 @@ export function mockCall(name, d = {}) {
   const key = mockKey(name, d);
   let r;
   if (name === "storyVote") return wait(250).then(() => voteAnswer(d));
-  if (name === "casino" && d.act === "sbInfo") return wait(60).then(() => ({ ok: true, info: { wheel: casWheelInfo({ pool: 1.48e8 }, todayStr()), miscount: casMiscountInfo({ pool: 1.48e8 }, todayStr()) } })); // 轉盤、差壹畫：真規則算的
+  if (name === "casino" && PLAY_ACTS.includes(d.act)) return wait(120).then(() => apply(playMock(clone(FIX.responses["casino:open"]), d, voteParam))); // 21 點、轉盤、大禮包：真規則、假錢包（?mock&slot=24、?mock&stars=5）
   if (name === "casino" && d.act === "econCard") return wait(80).then(() => apply(econMock(voteParam("econ"), d))); // 拚經濟小遊戲：真規則、假錢包
   if (name === "casino" && d.act === "fx" && d.op === "chart") return wait(60).then(() => fxChartMock(d.id, d.tf)); // 外匯走勢圖（手寫的假資料）
   if (name === "casino" && d.act === "stockHist") return wait(80).then(() => stockHistMock((((FIX.responses["casino:open"] || {}).bankHall || {}).stocks || {}).list, d.mk, voteParam("hist"))); // 股票 7日／30日（?mock&hist=few|none）

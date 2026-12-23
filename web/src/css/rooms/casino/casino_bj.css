@@ -78,6 +78,8 @@
 .sb-res li small { color: #CFE3D4; }
 .sb-net { margin: 0; font-family: var(--serif); font-size: 1.0625rem; color: #FFF3CF; }
 .wh-stage, .mc-stage { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0; }
+/* 立體的轉盤（casino_wheel_3d.js）疊在 .wh-stage 上 */
+.wh-stage { position: relative; }
 .wh-svg { width: min(100%, 340px); height: auto; display: block; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
 /* 轉盤的排法：平常上下排（左右兩包不佔位置，籌碼和「轉！」排到押法後面）；電腦、平板橫拿不夠高時左右並排，不用捲就押得到（12-23） */
 .wh-pane { display: flex; flex-direction: column; gap: 10px; }
