@@ -22,7 +22,7 @@ const heavy = id => (id === "crate" ? 5 : /^crate:/.test(id) ? 2 : 1);
 function plan(kind, screens = "", sizes = "", max = MAX) {
   if (!KINDS.includes(kind)) throw new Error(`要寫 ${KINDS.join("、")} 其中一個`);
   for (const s of [screens, sizes]) if (!SAFE.test(s)) throw new Error(`畫面和大小只能寫名字，用逗號隔開：${s}`);
-  const want = screens ? screens.split(",") : null, z = sizes ? ["--sizes", sizes] : [];
+  const want = screens ? screens.split(",") : null, z = sizes ? ["--sizes", sizes] : kind === "ui" ? ["--sizes", Object.keys(require("./ui_check.cjs").SIZES).join(",")] : [];
   if (kind === "bank") {
     const C = require("./bank_cases.cjs"), rest = C.TABS.filter(t => t !== "stock");
     const l = [...C.STATES.stock.map(([n]) => ({ name: `股票${n || "平常"}`, cmd: ["tools/check/patch_same.cjs", "--tabs", "stock", "--states", n || "平常"] })), ...deal(rest, 4).map(t => ({ name: t.join("、"), cmd: ["tools/check/patch_same.cjs", "--tabs", t.join(",")] })), { name: "一直更新", cmd: ["tools/check/bank_live.cjs"] }].filter(j => !want || want.includes(j.name));
@@ -31,7 +31,7 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   if (kind === "mid") return midPlan(want);
   const all = uniq(kind === "reach" ? require("./ui_reach.cjs").SCREENS.map(s => s.id) : require("./ui_check.cjs").SCREENS.filter(s => !s.needLogin).map(s => s.id));
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
-  return deal(want || all, max, heavy).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--json", `cloud_out/${i}.json`] : [])] }));
+  return deal(want || all, max, heavy).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`] : [])] }));
 }
 // 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤＝crate_party 那支，其他是 ui_reach_mid 的組名。
 const MID = [["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信"], ["地下多人"], ["拍賣"], ["走棋盤"]], SET = "1", PORT = "5301";
@@ -82,7 +82,7 @@ function sum(kind, dir, want) {
   const bad = txt.filter(t => !/｜結束碼 0｜/.test(t.split("\n")[0]));
   if (txt.length !== want) out.push(`✗ 分成 ${want} 份，只回來 ${txt.length} 份`);
   const rows = kind === "reach" ? files.filter(f => f.endsWith(".json")).flatMap(f => JSON.parse(fs.readFileSync(f, "utf8"))) : [];
-  const broken = rows.filter(r => r.error || (r.hit || []).length || (r.lost || []).length || r.hscroll > 1);
+  const broken = rows.length ? rows.filter(r => r.error || r.hscroll > 1).concat(require("./ui_reach.cjs").judgeRows(rows).fresh) : []; // 舊問題（ui_reach_known.json）不算
   for (const t of kind === "reach" ? bad : txt) { const L = t.split("\n"); out.push(L[0], ...L.slice(1).filter(l => /^(✗|⚠|跳過|  +\S|\d+ |全部|都過|沒有發現|Error)/.test(l))); }
   if (kind === "reach" && !rows.length) out.push("✗ 一次都沒有量到");
   return { ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0), lines: out, rows };
