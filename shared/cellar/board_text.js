@@ -10,7 +10,7 @@ export const CELLAR_HOW = {
   foes: "推過、還過東西、或說過話，就會記下來。", // 怪物圖鑑
 };
 export const BD_TEXT = {
-  beenBy: { here: "這裡的牠", push: "推過", find: "還過東西", talk: "說過話", not: "還沒", more: "換壹種，多 {n} 靈感", all: "三種都走過了" }, // 入口頁：這場的牠你怎麼過的
+  beenBy: { push: "推過牠", find: "還過東西", talk: "說過話", not: "還沒", more: "換壹種，多 {n} 靈感", all: "三種都走過了" }, // 入口頁：這場的牠你怎麼過的
   you: "你",
   acts: { walk: "走", push: "推", big: "大力推", shove: "撞開", look: "看懂", talk: "說話", calm: "安撫", cheer: "鼓舞", help: "扶起", give: "遞給", use: "還給牠", see: "看看", rally: "全隊鼓勁", cap: "擋壹下", lamp: "放燈", encore: "再動壹次", seeds: "丟瓜子", item: "道具" },
   // 道具（決定 0208）：[名字, 按鈕上的壹句（10 個字以內）, 要點什麼]
