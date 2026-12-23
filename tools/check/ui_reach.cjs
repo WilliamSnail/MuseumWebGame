@@ -131,10 +131,10 @@ const bad = r => !r.n || r.hscroll > 1 || ["hit", "float", "cut", "part", "lost"
 async function many(B, base, screen, sizes, wait, push) {
   let first = true;
   for (const z of sizes) {
-    let r = null, again = first;
+    let r = null, again = first; const t0 = Date.now();
     try { if (!first) { r = await resize(B, z).catch(() => null); again = !r || bad(r); } if (again) { r = await one(B, base, screen, z, wait); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
     if (WHOLE && !r.error) await whole(B, screen, z).catch(() => null);
-    first = !!r.error; push(z, r);
+    first = !!r.error; r.ms = Date.now() - t0; push(z, r);
   }
 }
 
@@ -153,7 +153,7 @@ async function main() {
   const total = list.length * sizes.length, rows = [], wait = +val("--wait", 600), out = val("--json", null);
   const run = async () => { const B = await U.openBrowser(true); try { for (let j; (j = jobs.shift());) await many(B, base, j[0], j[1], wait, (z, r) => { rows.push(Object.assign({ id: keyOf(j[0]), size: z }, r)); process.stdout.write("."); if (out) fs.writeFileSync(out, JSON.stringify(rows)); }); } finally { B.close(); } };
   try { await Promise.all(Array.from({ length: Math.min(3, +val("--jobs", 2)) }, run)); } finally { if (srv) srv.proc.kill(); }
-  done = true; print(rows); console.log(`花了 ${Math.round((Date.now() - t0) / 1000)} 秒${fast ? `（--fast：重開網頁確認 ${rows.filter(r => r.again).length} 格）` : ""}`); if (rows.length !== total) { console.log(`✗ 要量 ${total} 次，只量到 ${rows.length} 次`); process.exit(1); } process.exit(rows.some(r => r.error) ? 1 : 0);
+  done = true; print(rows); { const s = slow(rows); if (s) console.log(s); } console.log(`花了 ${Math.round((Date.now() - t0) / 1000)} 秒${fast ? `（--fast：重開網頁確認 ${rows.filter(r => r.again).length} 格）` : ""}`); if (rows.length !== total) { console.log(`✗ 要量 ${total} 次，只量到 ${rows.length} 次`); process.exit(1); } process.exit(rows.some(r => r.error) ? 1 : 0);
 }
 // 有問題的算哪幾種（太小、兩層捲、字淡在 3 以上只印出來，不算沒過）。舊問題列在 ui_reach_known.json：照樣量、不擋；修好就刪。誰在修另外寫在同一支檔的「誰在修」，一個地方一行：換人只改一行（12-23：以前每一件都寫一次，賭場換人要改 33 行）
 const STOP = { hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", faint: "字太淡" }, FAINT = 2;
@@ -170,6 +170,8 @@ function judgeRows(rows, known = readKnown()) {
   const list = [...all].map(([key, z]) => ({ key, eg: z.eg, sizes: [...z] }));
   return { fresh: list.filter(x => !known[x.key]), old: list.filter(x => known[x.key]), gone: Object.keys(known).filter(k => whole.has(k.split("｜")[0]) && !all.has(k)) };
 }
+// 哪幾個畫面最花時間（加總全部大小）：雲端分份的重量照這個填（cloud_check.cjs 的 heavy）
+function slow(rows, n = 6) { const m = {}; for (const r of rows) if (r.ms) m[r.id] = (m[r.id] || 0) + r.ms; const l = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n); return l.length ? "最花時間：" + l.map(([id, t]) => `${id} ${Math.round(t / 1000)} 秒`).join("、") : ""; }
 // 同壹件事在好幾個尺寸都有，只印壹行
 function group(rows, k) { const m = new Map(); for (const r of rows) for (const t of r[k] || []) { const key = r.id + "｜" + t; if (!m.has(key)) m.set(key, []); m.get(key).push(r.size); } return [...m]; }
 function print(rows) {
@@ -187,5 +189,5 @@ function print(rows) {
   if (j.gone.length) console.log(`✓ 這幾件量不到了，修好就從 ui_reach_known.json 刪掉：\n   ${j.gone.join("\n   ")}`);
   console.log(j.fresh.length ? `\n✗ 新的 ${j.fresh.length} 件，要處理：\n   ${j.fresh.map(x => `${x.key.split("｜").slice(0, 2).join("｜")}｜${x.eg}（${x.sizes.join("、")}）`).join("\n   ")}` : "\n沒有新的問題");
 }
-module.exports = { look, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, PROBE, group, print };
+module.exports = { look, slow, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, PROBE, group, print };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

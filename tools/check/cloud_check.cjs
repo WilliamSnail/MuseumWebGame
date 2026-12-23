@@ -12,6 +12,7 @@
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", ".."), OUT = path.join(ROOT, "cloud_out"), WF = "browser-check.yml", MAX = 12; // 免費帳號全部的流程加起來同時 20 台：留 8 台給別人的 PR 檢查和部署
 const KINDS = ["reach", "ui", "bank", "mid"], SAFE = /^[\p{L}\p{N}:+_,.\-]*$/u;
+const STOP_MIN = 17; // GitHub 上一份最多 20 分鐘（browser-check.yml），超過會整份被取消、什麼都不留：自己先停
 const uniq = a => [...new Set(a)];
 // 分工：重的先放，每次給手上最輕的那台。不照順序切：慢的常常排在一起（銀行十個頁籤）
 function deal(list, n, w = () => 1) {
@@ -76,7 +77,7 @@ async function run(job) {
     try { await B.send("Page.navigate", { url: `${srv.url}/?warm=1#lobby` }); for (let i = 0; i < 120 && !ok; i++) { await new Promise(r => setTimeout(r, 500)); ok = await B.evaluate("!!document.querySelector('#room .screen')").catch(() => false); } } finally { B.close(); }
     if (!ok) throw new Error("網頁一分鐘還開不起來");
     console.log(`網頁開熱了（${sec()} 秒）`);
-    const r = spawnSync(process.execPath, [...job.cmd, "--url", srv.url], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27 }), text = (r.stdout || "") + (r.stderr || "");
+    const r = spawnSync(process.execPath, [...job.cmd, "--url", srv.url], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: STOP_MIN * 60000 }), late = r.error && r.error.code === "ETIMEDOUT", text = (r.stdout || "") + (r.stderr || "") + (late ? `\n✗ ${STOP_MIN} 分鐘還沒量完，先停，留下量到的。這一份：${job.cmd[2]}。分得太重：改 cloud_check.cjs 的 heavy` : "");
     console.log(text); fs.writeFileSync(path.join(OUT, `${job.name.replace(/[^\p{L}\p{N}]+/gu, "_")}.txt`), `# ${job.name}｜結束碼 ${r.status}｜${sec()} 秒\n${text}`);
     return r.status;
   } finally { srv.proc.kill(); }
@@ -92,7 +93,8 @@ function sum(kind, dir, want) {
   for (const t of kind === "reach" ? bad : txt) { const L = t.split("\n"); out.push(L[0], ...L.slice(1).filter(l => /^(✗|⚠|跳過|  +\S|\d+ |全部|都過|沒有發現|Error)/.test(l))); }
   const noRows = txt.length > 0 && txt.every(t => t.startsWith("# 換道具｜")); if (noRows) txt.forEach(t => out.push(...t.split("\n").filter(l => /秒/.test(l) && l.startsWith("✓")))); // 換道具是走流程，不量按鈕
   if (kind === "reach" && !rows.length && !noRows) out.push("✗ 一次都沒有量到");
-  return { ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows };
+  const less = want - txt.length + txt.filter(t => t.includes("分鐘還沒量完")).length;
+  return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows };
 }
 function local(argv) {
   const kind = argv[0], val = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] || "" : ""; }, { spawnSync } = require("../dev/child.cjs"), git = a => { const r = spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }); if (r.status) throw new Error((r.stderr || "").trim()); return r.stdout.trim(); };
@@ -119,7 +121,7 @@ async function main() {
   if (a === "run") return run(JSON.parse(E.JOB));
   if (a === "sum") {
     const r = sum(E.KIND, OUT, +E.N), log = console.log, L = [...r.lines]; console.log = (...x) => L.push(...x.join(" ").split("\n")); if (r.rows.length) require("./ui_reach.cjs").print(r.rows); console.log = log;
-    L.push(r.ok ? "✓ 都過了" : "✗ 有沒過的"); L.forEach(l => console.log("│" + l)); if (E.GITHUB_STEP_SUMMARY) fs.appendFileSync(E.GITHUB_STEP_SUMMARY, "```\n" + L.join("\n") + "\n```\n"); return r.ok ? 0 : 1;
+    L.push(r.ok ? "✓ 都過了" : r.less > 0 ? `✗ 這次不完整：有 ${r.less} 份沒量完，上面那些不能當成「都沒問題」` : "✗ 有沒過的"); L.forEach(l => console.log("│" + l)); if (E.GITHUB_STEP_SUMMARY) fs.appendFileSync(E.GITHUB_STEP_SUMMARY, "```\n" + L.join("\n") + "\n```\n"); return r.ok ? 0 : 1;
   }
   return local([a, ...rest]);
 }
