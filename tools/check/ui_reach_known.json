@@ -85,6 +85,7 @@
   "origin:case｜突出去｜button.og-bk.og-c-week「樓 梯 口 的 紙 」": "最矮的手機書少露一點，按得到｜誰 美術統籌看要不要修",
   "pillow｜點不全｜button.onescreen-pull.op-hint「▲ 你的收藏」": "不用修：拉環的框比看得到的大，下緣在收藏條底下，按得到",
   "route｜字被蓋住｜small「樓梯口」": "舊的地下，翊文 12-23 說收起來；測試在收，畫面拿掉時一起刪這行",
+  "workshop+擲骰｜突出去｜div.fx-die.fx-die-dN「擲骰」": "不用修：骰子看不見的框比盤子大，看得到的那顆整顆在盤子裡",
   "workshop+擲骰｜點不全｜div.fx-die.fx-die-dN「擲骰」": "不用修：量到的是隔壁那顆看不見的框，點哪一顆都是一起擲"
  }
 }
