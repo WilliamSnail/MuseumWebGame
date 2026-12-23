@@ -62,8 +62,8 @@ const PROBE = `(() => {
 
 // 拿的方向要跟大小一起給：不給的話瀏覽器說自己是橫的，平板直拿就不會換成手機的排法（ui_orient.js），量到的是別的畫面
 const turned = (w, h) => (h > w ? { type: "portraitPrimary", angle: 0 } : { type: "landscapePrimary", angle: 90 });
-// 畫好了沒：開發版說進到畫面了（debug_boot.js 的 data-drawn）、東西的數量 0.6 秒沒變、會結束的動畫都結束了。機器慢的時候只等固定幾秒，會量到畫到一半的（12-23，GitHub 的機器）
-const SETTLED = `(async () => { for (let i = 0; i < 150 && !document.documentElement.dataset.drawn; i++) await new Promise(r => setTimeout(r, 200)); let n = -1, same = 0; for (let i = 0; i < 30 && same < 3; i++) { const m = document.querySelectorAll("#room *").length, busy = document.getAnimations().some(a => a.playState === "running" && a.effect && a.effect.getComputedTiming().endTime < 20000); same = m > 20 && m === n && !busy ? same + 1 : 0; n = m; await new Promise(r => setTimeout(r, 200)); } return same >= 3; })()`;
+// 畫好了沒：開發版說進到畫面了（debug_boot.js 的 data-drawn）、東西的數量 0.6 秒沒變、會結束的動畫都結束了、地下走路的樓層名收起來了（最多等 15 秒）。機器慢的時候只等固定幾秒，會量到畫到一半的（12-23，GitHub 的機器）
+const SETTLED = `(async () => { for (let i = 0; i < 150 && !document.documentElement.dataset.drawn; i++) await new Promise(r => setTimeout(r, 200)); let n = -1, same = 0, walk = 0; for (let i = 0; i < 30 && same < 3; i++) { if (document.querySelector(".crate-walk") && walk++ < 75) { i--; same = 0; await new Promise(r => setTimeout(r, 200)); continue; } const m = document.querySelectorAll("#room *").length, busy = document.getAnimations().some(a => a.playState === "running" && a.effect && a.effect.getComputedTiming().endTime < 20000); same = m > 20 && m === n && !busy ? same + 1 : 0; n = m; await new Promise(r => setTimeout(r, 200)); } return same >= 3; })()`;
 async function one(B, base, { id, q, js }, size, wait) {
   const [w, h, m] = SIZES[size];
   await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m, screenOrientation: turned(w, h) });
