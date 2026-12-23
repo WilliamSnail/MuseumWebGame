@@ -1,0 +1,95 @@
+// 按鈕點不點得到、換大小會不會跑版、有沒有兩層捲軸（npm run ui:reach，12-23 翊文：「按鈕的 hitbox 有些問題」「稍微調縮放就會跑版」「上層的卷軸跟底層的卷軸」）。
+// ui:check 看兩個基準尺寸的版面；這支用很多種尺寸，每個能按的東西都真的「點」五個點（中間＋四邊往內 20%），看碰到的是不是它自己。
+// 瀏覽器縮放＝換 CSS 尺寸（1440 寬放大到 125% 就是 1152），所以量不同尺寸就等於量縮放。
+//   點不到：正中間點下去碰到別的東西（報是誰擋住）。點不全：中間點得到，但五個點有兩個以上碰到別的東西。
+//   捲不到：在視窗外、外面又沒有能捲的框，怎樣都看不到。太小：短邊不到 24px（WCAG 2.5.8 的下限；我們自己的下限 40px 由 ui:check 看）。
+//   兩層捲：能上下捲的框裡面還有能上下捲的框（整頁也算壹層）。橫向跑掉：整頁可以左右捲。
+// 用法：npm run ui:reach [-- --screens bank:股票,lobby --sizes p360,d1366 --jobs 3 --json 檔案 --url http://localhost:5173]。不在 npm test（要瀏覽器、太慢）。
+const fs = require("fs");
+const U = require("./ui_check.cjs");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// 名字：p＝手機、t＝平板、d＝電腦（數字是寬）。電腦的高是扣掉瀏覽器上面那排以後的
+const SIZES = {
+  p375: [375, 740, 1], p360: [360, 640, 1], p390: [390, 664, 1], p430: [430, 860, 1], t820: [820, 1106, 1],
+  d1440: [1440, 960], d1920: [1920, 950], d1707: [1707, 850], d1536: [1536, 730], d1366: [1366, 650], d1280: [1280, 610], d1152: [1152, 768], d1091: [1091, 761],
+};
+// 要先按壹下才看得到的（id 後面用 + 接名字；js 是先跑的那壹下）
+const tap = q => `document.querySelector(${JSON.stringify(q)}).click()`;
+const EXTRA = [
+  { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
+  { id: "crate:board", as: "crate:board+換壹隻", js: "(b => b && b.click())([...document.querySelectorAll('.crate-team button, .crate-hand button, .crate-unit')][1])" },
+];
+const SCREENS = U.SCREENS.filter(s => !s.needLogin && !/^(vote:|pass:vote|today:vote|lobby:vote)/.test(s.id)).concat(EXTRA);
+const keyOf = s => s.as || s.id + (s.q ? "?" + s.q : "");
+
+// 在頁面裡跑：回 { hit, part, lost, tiny, nest, hscroll, n }
+const PROBE = `(() => {
+  const vw = innerWidth, vh = innerHeight, cs = e => getComputedStyle(e), out = { hit: [], part: [], lost: [], tiny: [], nest: [], hscroll: 0, n: 0 };
+  const name = e => { if (!e) return "視窗外"; const c = typeof e.className === "string" ? e.className.trim().split(/\\s+/).slice(0, 2).join(".") : ""; const t = (e.innerText || e.getAttribute("aria-label") || e.title || "").replace(/\\s+/g, " ").trim().slice(0, 10); return e.tagName.toLowerCase() + (c ? "." + c : "") + (t ? "「" + t + "」" : ""); };
+  const shown = e => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; if (e.checkVisibility && !e.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })) return false; /* 收起來的 details 裡面也有大小，但看不到 */ for (let x = e; x && x !== document.documentElement; x = x.parentElement) { const s = cs(x); if (s.display === "none" || s.visibility === "hidden" || +s.opacity < 0.05) return false; } return true; };
+  const canY = e => { const s = cs(e); return (s.overflowY === "auto" || s.overflowY === "scroll") && e.scrollHeight > e.clientHeight + 4 && e.clientHeight > 40; };
+  const page = document.scrollingElement;
+  out.hscroll = Math.max(0, page.scrollWidth - page.clientWidth); /* clientWidth：扣掉捲軸 */
+  out.vscroll = Math.max(0, page.scrollHeight - page.clientHeight);
+  const pageY = page.scrollHeight > page.clientHeight + 4 && cs(document.body).overflowY !== "hidden" && cs(document.documentElement).overflowY !== "hidden";
+  const boxes = [...document.body.querySelectorAll("*")].filter(e => canY(e) && shown(e));
+  for (const b of boxes) { const up = []; let fixed = false; for (let p = b; p && p !== document.body; p = p.parentElement) { if (p !== b && canY(p)) up.push(p); if (cs(p).position === "fixed") fixed = true; } if (up.length) out.nest.push(name(up[0]).split("「")[0] + " › " + name(b).split("「")[0]); else if (pageY && !fixed) out.nest.push("整頁（多 " + (page.scrollHeight - vh) + "px） › " + name(b).split("「")[0]); }
+  const top = [...document.querySelectorAll("[aria-modal=true], dialog[open], .nb-layer, .mini-layer, .crate-veil, .crate-asks, .crate-rl")].filter(e => cs(e).display !== "none" && cs(e).visibility !== "hidden" && e.getBoundingClientRect().width > vw * .5).pop(); /* 有跳出的框：只看最上面那張裡的 */
+  const els = [...document.querySelectorAll("button, [role=button], [role=tab], a[href], input:not([type=hidden]), select, summary, .btn")].filter(e => !e.disabled && e.getAttribute("aria-disabled") !== "true" && !e.closest("[inert], [aria-hidden=true], .l2-hl, [class*=marquee]") /* 跑馬燈本來就在動 */ && shown(e) && (!top || top.contains(e)));
+  const y0 = page.scrollTop;
+  for (const e of els) {
+    if (cs(e).pointerEvents === "none") continue;
+    const keep = []; for (let p = e.parentElement; p; p = p.parentElement) keep.push([p, p.scrollTop, p.scrollLeft]);
+    e.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+    for (const [p, t, l] of keep) { const s = cs(p); if (p !== page && s.overflowY !== "auto" && s.overflowY !== "scroll") p.scrollTop = t; if (p !== page && s.overflowX !== "auto" && s.overflowX !== "scroll") p.scrollLeft = l; }
+    const r = e.getBoundingClientRect(); out.n++;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    if (Math.min(r.width, r.height) < 24 && !(e.tagName === "A" && cs(e).display === "inline") && e.tagName !== "INPUT") out.tiny.push(name(e) + " " + Math.round(r.width) + "×" + Math.round(r.height));
+    const at = (x, y) => { if (x < 0 || y < 0 || x >= vw || y >= vh) return null; return document.elementFromPoint(x, y); };
+    const mine = h => !!h && (h === e || e.contains(h) || (h.closest && h.closest("label") && h.closest("label").contains(e)) || (e.id && h.closest && h.closest("label[for='" + CSS.escape(e.id) + "']")));
+    const mid = at(cx, cy);
+    if (!mid) { out.lost.push(name(e)); continue; }
+    if (!mine(mid)) { out.hit.push(name(e) + " ← " + name(mid)); continue; }
+    const pts = [[.2, .5], [.8, .5], [.5, .2], [.5, .8]].map(([a, b]) => at(r.left + r.width * a, r.top + r.height * b)), bad = pts.filter(h => !mine(h));
+    if (bad.length >= 2) out.part.push(name(e) + " ← " + name(bad[0]));
+  }
+  page.scrollTop = y0;
+  for (const k of ["hit", "part", "lost", "tiny", "nest"]) out[k] = [...new Set(out[k])];
+  return out;
+})()`;
+
+async function one(B, base, { id, q, js }, size, wait) {
+  const [w, h, m] = SIZES[size];
+  await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m });
+  await B.send("Emulation.setTouchEmulationEnabled", { enabled: !!m, maxTouchPoints: m ? 5 : 0 });
+  await B.send("Page.navigate", { url: "about:blank" }); await sleep(80);
+  await B.send("Page.navigate", { url: `${base}/?uichk=${Date.now()}${q ? "&" + q : ""}#${encodeURIComponent(id)}` });
+  await sleep(wait);
+  await B.evaluate("document.body.classList.add('orient-skip')");
+  if (/^(casino|bank|pass|crate)/.test(id)) { await B.evaluate(U.DISMISS); await sleep(400); await B.evaluate(U.DISMISS); await sleep(200); }
+  if (js) { await B.evaluate(js); await sleep(900); }
+  return B.evaluate(PROBE);
+}
+
+async function main() {
+  const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
+  const want = val("--screens", "") && val("--screens", "").split(","), sizes = val("--sizes", Object.keys(SIZES).join(",")).split(",");
+  const list = SCREENS.filter(s => !want || want.includes(s.id) || want.includes(keyOf(s))), jobs = []; for (const s of list) for (const z of sizes) jobs.push([s, z]);
+  let srv = null, base = val("--url", null); if (!base) { srv = await U.startServer(await U.freePort()); base = srv.url; }
+  const rows = [], wait = +val("--wait", 3000), out = val("--json", null);
+  const run = async () => { const B = await U.openBrowser(true); try { for (let j; (j = jobs.shift());) { let r; try { r = await one(B, base, j[0], j[1], wait); } catch (e) { r = { error: e.message }; } rows.push(Object.assign({ id: keyOf(j[0]), size: j[1] }, r)); process.stdout.write("."); if (out) fs.writeFileSync(out, JSON.stringify(rows)); } } finally { B.close(); } };
+  try { await Promise.all(Array.from({ length: Math.min(3, +val("--jobs", 2)) }, run)); } finally { if (srv) srv.proc.kill(); }
+  print(rows); process.exit(0);
+}
+// 同壹件事在好幾個尺寸都有，只印壹行
+function group(rows, k) { const m = new Map(); for (const r of rows) for (const t of r[k] || []) { const key = r.id + "｜" + t; if (!m.has(key)) m.set(key, []); m.get(key).push(r.size); } return [...m]; }
+function print(rows) {
+  const N = { hit: "點不到", lost: "捲不到", part: "點不全", tiny: "太小", nest: "兩層捲" };
+  console.log(`\n量了 ${rows.length} 次、${rows.reduce((n, r) => n + (r.n || 0), 0)} 個能按的東西`);
+  for (const k of Object.keys(N)) { const g = group(rows, k); console.log(`\n${N[k]}：${g.length} 件`); for (const [t, z] of g) console.log(`   ${t}（${z.join("、")}）`); }
+  const h = rows.filter(r => r.hscroll > 1); console.log(`\n橫向跑掉：${h.length} 次`); for (const r of h) console.log(`   ${r.id} ${r.size} 多 ${r.hscroll}px`);
+  for (const r of rows.filter(x => x.error)) console.log(`   出錯 ${r.id} ${r.size}：${r.error}`);
+}
+module.exports = { SIZES, SCREENS, PROBE, group };
+if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

@@ -9,7 +9,7 @@
 #room:has(> .screen.onescreen-room) { padding-top: 10px; padding-bottom: calc(var(--status-real, var(--status-h)) + 10px); }
 /* 主區、側欄用剩下的高度；太多的時候在自己裡面捲，整頁不捲 */
 .onescreen-room > .onescreen-main { flex: 1 1 auto; min-height: 0; }
-.onescreen-room > .onescreen-main > * { max-height: 100%; overflow-y: auto; scrollbar-width: thin; }
+.onescreen-room > .onescreen-main > * { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .onescreen-room > .onescreen-drawer { flex: none; }
 
 /* ---------- 字色、字級（11-13，docs/規則/介面配色.md；翊文：「各種顏色、字體等等的有沒有平衡也要看看」） ----------

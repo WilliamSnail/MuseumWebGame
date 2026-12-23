@@ -213,6 +213,8 @@ body.reduce-motion .btn.sl-nudge { animation: none; }
 /* 房間裡的『這裡有任務』小橫幅（11-20，ui_story.js roomTaskBar）：固定在導覽列下面，不推開畫面；做完變綠；可以關 */
 .rtk { position: fixed; z-index: 15; top: calc(var(--nav-h, 56px) + 6px); right: 10px; max-width: min(460px, calc(100vw - 20px)); display: flex; align-items: stretch; border-radius: 6px; border: 1px solid #C9A24E; background: linear-gradient(180deg, #3B2A1D, #2A1D14); color: #F3E6C8; box-shadow: 0 4px 10px rgba(0, 0, 0, .45); font-size: .8125rem; }
 .rtk[hidden] { display: none; }
+/* 電腦：這條是導覽列的第二排，自己佔壹排位置，不蓋在房間的按鈕上（12-23：原本浮在右上角，蓋住畫廊的「回大廳」、圖書館的「地圖」「紀錄」）。各頁的高度都用 --nav-h 算，所以只要把它加高，全部壹起讓位 */
+@media (min-width: 761px) { :root:has(#rtk:not([hidden])) { --nav-h: 100px; } :root:has(#rtk:not([hidden])) #nav { padding-bottom: 44px; } .rtk { z-index: 21; top: calc(var(--nav-h) - 41px); right: 28px; } }
 .rtk.done { border-color: #8FD3A5; background: linear-gradient(180deg, #24402F, #1A2E22); }
 .rtk-main { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 36px; padding: 4px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .rtk-main .ic, .rtk-main svg { width: 16px; height: 16px; flex: none; color: #E6C879; }

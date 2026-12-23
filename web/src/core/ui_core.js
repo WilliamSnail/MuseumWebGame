@@ -26,7 +26,7 @@ import { storyState } from "../../../shared/story/state.js";
 import { passBag } from "../../../shared/social/pass.js";
 import { chooseUnderstood } from "../../../shared/story/clues.js";
 import { pickText } from "../../../shared/story/choice.js";
-import { quietQueue, scrollBack, scrollMarks } from "./quiet_render.js";
+import { pressWatch, quietQueue, scrollBack, scrollMarks } from "./quiet_render.js";
 import { NET } from "./net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
 import { UI, h, $, $$, icon, cicon, btn, wait, holdFor, later, clearTimers, note, bankSay, snd, startChime, sndFile } from "./ui_dom.js"; // 12-05 拆到下層
 export let SAVE = null, P = null, IMG = {}, FIT = { hatY: 0, hatS: 1, handX: 0, handY: 0 };
@@ -781,9 +781,11 @@ export function render() {
 export function rerender() { const y = window.scrollY; render(); window.scrollTo(0, y); }
 // 背景資料回來的重畫（不是玩家按的，12-10）：不放進場動畫、框捲到哪裡留在哪裡、150 毫秒內叫好幾次只畫壹次。
 // 打字中先不畫（游標、打到壹半的字會不見），離開輸入框再畫。說明在 quiet_render.js
+const pressing = typeof document === "undefined" ? () => false : pressWatch(document);
 export const refreshQuiet = quietQueue(() => {
   const room = $("#room"), a = document.activeElement;
   if (!room) return;
+  if (pressing()) { setTimeout(refreshQuiet, 100); return; } // 按著的時候先不換，不然那壹下會不算（quiet_render.js 的 pressWatch）
   if (a && room.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { a.addEventListener("blur", () => refreshQuiet(), { once: true }); return; }
   const marks = scrollMarks(room);
   UI.quietDraw = true;

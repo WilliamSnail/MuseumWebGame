@@ -1,5 +1,5 @@
 /* 地下重造：木箱頁和「找誰壹起下去」（crate_ui.js、crate_people.js）。12-22 照翊文看過的樣圖重做；材質寫在 crate.css 最上面。前綴 crate-。 */
-.crate-home { height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+.crate-home { height: 100dvh; display: grid; grid-template: auto minmax(140px, 1fr) minmax(0, max-content) / minmax(0, 1fr); } /* 木箱至少 140 高，樓梯口放不下就自己捲（12-23） */
 .crate-name { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 10px 6px; background: var(--wall); } .crate-name::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: url(/cellar_board/frame-wood.webp) 0 0 / auto 100% repeat-x; }
 .crate-name h1 { margin: 0; font-size: var(--type-head); border-width: 4px 22px; border-image-width: 11px 16px; } .crate-exit { position: absolute; left: 8px; top: 0; flex-direction: row; gap: 6px; }
 .crate-tags { position: absolute; inset: 0; pointer-events: none; }
@@ -11,7 +11,7 @@
 .crate-tag.on { border-color: var(--gold); } .crate-tag.on b { background: var(--gold); color: #2a1705; border-style: solid; }
 
 /* ---------- 樓梯口：石牆，上緣壹條木檻 ---------- */
-.crate-side { position: relative; padding: 20px 12px calc(10px + env(safe-area-inset-bottom)); background: radial-gradient(75% 60% at 50% 45%, #5a35144d, #5a351400), var(--wall); }
+.crate-side { position: relative; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 20px 12px calc(10px + env(safe-area-inset-bottom)); background: radial-gradient(75% 60% at 50% 45%, #5a35144d, #5a351400), var(--wall); }
 .crate-side::before { content: ""; position: absolute; left: 0; right: 0; top: -3px; height: 15px; background: url(/cellar_board/frame-wood.webp) 0 0 / auto 100% repeat-x; box-shadow: 0 5px 9px #0009; }
 .crate-side h1 { margin: 0; display: flex; align-items: center; gap: 9px; font-size: var(--type-head); line-height: 1.3; color: var(--cream); } .crate-side h1 .crate-plate { flex: none; border-width: 3px 13px; border-image-width: 8px 12px; font-size: var(--type-body); }
 .crate-say-floor { margin: 2px 0 6px; font-size: var(--type-small); color: var(--dim); }
@@ -27,6 +27,9 @@
 .crate-crew:hover, .crate-crew:focus-visible { filter: brightness(1.12); } .crate-crew:active { transform: translateY(2px); }
 .crate-crew-one { flex: none; width: 58px; height: 58px; display: grid; place-items: center; background: radial-gradient(#a87a45cc, #5a381a00 72%) center / 74% 74% no-repeat, url(/ui_skin/ui2-slot-2.webp) center / 100% 100% no-repeat; } .crate-crew-one svg { width: 46px; height: 46px; display: block; } .crate-crew-one.empty { background: url(/ui_skin/ui2-slot-1.webp) center / 100% 100% no-repeat; opacity: .7; } .crate-crew-one.item { width: 44px; height: 44px; } .crate-crew-one.item.first { margin-left: 8px; } .crate-crew-one .crate-ico { width: 24px; height: 27px; }
 .crate-trial { margin: 5px 0 0; font-size: var(--type-tiny); line-height: 1.35; color: var(--dim); } .crate-trial.bad { color: #ffb3a4; }
+
+/* 「提燈去」不管視窗多矮都要看得到：黏在這壹欄最下面 */
+.crate-side > .crate-go { position: sticky; bottom: 0; z-index: 4; flex: none; }
 
 /* ---------- 四個位子：展台＋銅牌 ---------- */
 .crate-seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; align-items: start; margin: 0 0 6px; }
@@ -52,7 +55,7 @@
 .crate-asksay { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; } .crate-asksay .crate-ring { width: 62px; height: 62px; } .crate-asksay p { position: relative; flex: 1; margin: 0; padding: 7px 14px 8px; border-radius: 10px; background: #fbf1d6; color: var(--dark-ink); font: 400 var(--type-body)/1.45 var(--crate-serif); box-shadow: 0 2px 6px #00000080; } .crate-asksay p::before { content: ""; position: absolute; left: -9px; top: 50%; margin-top: -8px; border: 8px solid transparent; border-left: 0; border-right: 10px solid #fbf1d6; }
 .crate-asksay p b { display: flex; justify-content: space-between; font-size: var(--type-small); line-height: 1.3; } .crate-asksay em { font: 700 var(--type-tiny)/1.5 var(--crate-sans); color: #8a3b22; } .crate-asksay.ok em { color: #1f6b3a; }
 
-@media (max-height: 690px) and (max-width: 899px) { .crate-seat { --fig: 50px; } .crate-crew-one { width: 50px; height: 50px; } .crate-crew-one svg { width: 40px; height: 40px; } .crate-crew-one.item { width: 38px; height: 38px; } }
+@media (max-height: 690px) and (max-width: 899px) { .crate-side .crate-say-floor { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; } .crate-place { min-height: 48px; } .crate-side .crate-go { min-height: 48px; } .crate-seat { --fig: 46px; } .crate-crew-one { width: 50px; height: 50px; } .crate-crew-one svg { width: 40px; height: 40px; } .crate-crew-one.item { width: 38px; height: 38px; } }
 @media (min-width: 900px) {
   .crate-home { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 440px; } .crate-name { position: absolute; min-height: 0; flex-direction: column; } .crate-name::after { content: none; } .crate-exit { position: static; }
   .crate-side { padding: 54px 30px 24px 42px; display: flex; flex-direction: column; justify-content: flex-start; } .crate-side::before { right: auto; top: 0; bottom: 0; width: 18px; height: auto; background: url(/kit/wood-gold-edge-v.webp) 0 0 / 100% auto repeat-y; }
@@ -61,4 +64,7 @@
   .crate-side .crate-crew { margin: 34px 0 18px; padding: 12px 0 4px; gap: 5px; } .crate-pull { top: -36px; width: 164px; height: 52px; margin-left: -82px; padding-bottom: 16px; } .crate-crew-one { width: 62px; height: 62px; } .crate-crew-one svg { width: 50px; height: 50px; } .crate-crew-one.item { width: 40px; height: 40px; } .crate-crew-one .crate-ico { width: 24px; height: 27px; } .crate-side .crate-go { min-height: 68px; }
   .crate-asks { align-items: center; } .crate-board { padding: 12px 16px 14px; gap: 10px; } .crate-board .crate-seat { --fig: 80px; } .crate-asks section button { min-width: 74px; }
 }
-@media (min-width: 900px) and (max-height: 860px) { .crate-side { padding-top: 30px; } .crate-side .crate-seat { --fig: 88px; } }
+/* 電腦：視窗越矮越收。瀏覽器放大 150% 時大約是 1707×850（翊文平常這樣看）。最後壹招是這壹欄自己捲 */
+@media (min-width: 900px) and (max-height: 1000px) { .crate-side { padding-top: 42px; padding-bottom: 14px; } .crate-side .crate-seat { --fig: 98px; } }
+@media (min-width: 900px) and (max-height: 930px) { .crate-side { padding-top: 30px; } .crate-side .crate-seats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .crate-side .crate-seat { --fig: 72px; } .crate-side .crate-seat .crate-plate { border-width: 4px 6px; border-image-width: 9px 13px; font-size: var(--type-small); line-height: 20px; } }
+@media (min-width: 900px) and (max-height: 730px) { .crate-side { padding-top: 16px; padding-bottom: 8px; } .crate-say-floor { margin: 4px 0 8px; font-size: var(--type-small); } .crate-place { min-height: 60px; } .crate-side .crate-seats { margin-bottom: 8px; } .crate-side .crate-seat { --fig: 62px; } .crate-side .crate-crew { margin: 28px 0 8px; } .crate-crew-one { width: 50px; height: 50px; } .crate-crew-one svg { width: 40px; height: 40px; } .crate-side .crate-go { min-height: 54px; } .crate .crate-odd { margin-top: 12px; padding: 8px 14px; } }

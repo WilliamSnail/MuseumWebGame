@@ -10,7 +10,7 @@
   .screen.onescreen-room.bank-onescreen .bank-stk-head .bank-seg { padding-left: 16px; padding-right: 16px; }
   .bank-stk-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); grid-template-rows: minmax(0, 1fr); gap: 10px; }
   .bank-stk-body.pos { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-  .bank-stk-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .bank-stk-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .bank-stk-col > * { flex: none; }
   .bank-stk-body:not(.pos) > .bank-stk-col > :only-child { flex: 1 0 auto; }
 
