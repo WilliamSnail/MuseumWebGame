@@ -11,8 +11,8 @@ const ROOT = path.join(__dirname, "..", ".."), NOTE = "docs/規則/介面開發�
 // changed：這個 PR 改到的檔；newLogs：這次新增的日誌內容
 function proofIssues({ changed, newLogs }) {
   const css = changed.filter(f => /^web\/src\/css\/.+\.css$/.test(f));
-  if (!css.length || newLogs.some(s => s.includes("ui:reach") || s.includes(SKIP))) return [];
-  return [`改了樣式（${css.slice(0, 4).join("、")}${css.length > 4 ? ` 等 ${css.length} 支` : ""}），這次的日誌沒有寫點擊檢查的結果。先讀 ${NOTE}，再跑 npm run ui:reach -- --screens 改到的畫面，把量了什麼、結果寫進日誌；真的不用跑就寫「${SKIP}：原因」`];
+  if (!css.length || newLogs.some(s => /ui:reach|cloud -- reach/.test(s) || s.includes(SKIP))) return [];
+  return [`改了樣式（${css.slice(0, 4).join("、")}${css.length > 4 ? ` 等 ${css.length} 支` : ""}），這次的日誌沒有寫點擊檢查的結果。先讀 ${NOTE}，再跑 npm run cloud -- reach --screens 改到的畫面（在 GitHub 上跑），把量了什麼、結果寫進日誌；真的不用跑就寫「${SKIP}：原因」`];
 }
 const LOOKED = /找過(的)?工具/;
 function toolIssues({ added, newLogs, alike = () => [] }) {
