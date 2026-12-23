@@ -639,7 +639,7 @@ function minePane() {
     grp("ach", achPane()), grp("swap", swapPane()), grp("props", propsPane()),
   ];
 }
-const wideSide = () => window.innerWidth >= 1180 && window.innerHeight >= 600; // 跟 casino.css 的右欄同壹個條件：寬的放右欄，窄的放牌桌下面
+const wideSide = () => window.innerWidth >= 1000 && window.innerHeight >= 600; // 跟 casino.css 的右欄同壹個條件：寬的放右欄，窄的放牌桌下面
 // 牌桌旁邊的實況（原本的「實況」頁籤）：可以收起來；電腦預設展開、手機預設收起
 function liveFold() {
   const c = LIVE.ready ? liveNow() : null;

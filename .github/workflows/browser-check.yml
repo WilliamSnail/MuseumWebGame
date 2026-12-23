@@ -16,8 +16,6 @@ on:
       sizes:
         description: 只看哪些大小（不寫就全部）
         default: ''
-  push:
-    branches: ['claude/雲端瀏覽器檢查']
 
 permissions:
   contents: read

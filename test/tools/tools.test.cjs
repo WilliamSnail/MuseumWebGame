@@ -191,7 +191,7 @@ T("shot：大小看得懂、只准 localhost、檔名帶畫面和大小", () => 
   assert.deepStrictEqual(parseSizes("1100x640, p375").map(s => [s.name, s.w, s.h, s.phone]), [["1100x640", 1100, 640, false], ["p375", 375, 740, true]]);
   assert.deepStrictEqual(parseSizes().map(s => `${s.w}x${s.h}`), ["1707x850", "1366x650", "375x740", "360x640"], "沒給就照 AGENTS.md 第 2 節規定要看的四種");
   assert.ok(require("fs").readFileSync(require("path").join(__dirname, "../../AGENTS.md"), "utf8").includes("電腦 1707×850、1366×650，手機 375×740、360×640"), "跟 AGENTS.md 寫的要一樣");
-  assert.strictEqual(parseSizes("all").length, 13);
+  assert.strictEqual(parseSizes("all").length, Object.keys(require("../../tools/check/ui_reach.cjs").SIZES).length);
   assert.throws(() => parseSizes("big"), /寬x高/);
   assert.throws(() => localOnly("https://pepe-museum.web.app/"), /localhost/);
   assert.ok(localOnly("http://localhost:5287/#lobby").includes("#lobby"));

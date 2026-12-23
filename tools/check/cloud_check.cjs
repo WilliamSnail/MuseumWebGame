@@ -9,15 +9,21 @@ const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", ".."), OUT = path.join(ROOT, "cloud_out"), WF = "browser-check.yml", MAX = 12; // 免費帳號全部的流程加起來同時 20 台：留 8 台給別人的 PR 檢查和部署
 const KINDS = ["reach", "ui"], SAFE = /^[\p{L}\p{N}:+_,.\-]*$/u;
 const uniq = a => [...new Set(a)];
-// 輪流發牌：慢的畫面常常排在一起（銀行十個頁籤），照順序切會有一份特別久
-function deal(list, n) { const k = Math.max(1, Math.min(n, list.length)), out = Array.from({ length: k }, () => []); list.forEach((x, i) => out[i % k].push(x)); return out; }
+// 分工：重的先放，每次給手上最輕的那台。不照順序切：慢的常常排在一起（銀行十個頁籤）
+function deal(list, n, w = () => 1) {
+  const k = Math.max(1, Math.min(n, list.length)), out = Array.from({ length: k }, () => ({ sum: 0, l: [] }));
+  list.map((x, i) => ({ x, i, w: w(x) })).sort((a, b) => b.w - a.w || a.i - b.i).forEach(o => { const t = out.reduce((m, c) => (c.sum < m.sum ? c : m)); t.sum += o.w; t.l.push(o.x); });
+  return out.map(o => o.l);
+}
+// 地下的入口是立體的，雲端的機器沒有顯示卡，畫得慢；crate 還多量三種按開的樣子
+const heavy = id => (id === "crate" ? 5 : /^crate:/.test(id) ? 2 : 1);
 function plan(kind, screens = "", sizes = "", max = MAX) {
   if (!KINDS.includes(kind)) throw new Error(`要寫 ${KINDS.join("、")} 其中一個`);
   for (const s of [screens, sizes]) if (!SAFE.test(s)) throw new Error(`畫面和大小只能寫名字，用逗號隔開：${s}`);
   const want = screens ? screens.split(",") : null, z = sizes ? ["--sizes", sizes] : [];
   const all = uniq(kind === "reach" ? require("./ui_reach.cjs").SCREENS.map(s => s.id) : require("./ui_check.cjs").SCREENS.filter(s => !s.needLogin).map(s => s.id));
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
-  return deal(want || all, max).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--json", `cloud_out/${i}.json`] : [])] }));
+  return deal(want || all, max, heavy).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--json", `cloud_out/${i}.json`] : [])] }));
 }
 async function run(job) {
   const U = require("./ui_check.cjs"), { spawnSync } = require("../dev/child.cjs"), t0 = Date.now(), sec = () => Math.round((Date.now() - t0) / 1000);
