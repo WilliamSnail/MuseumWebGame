@@ -40,8 +40,9 @@
 .onescreen-room .note-card .nc-text { font-size: .9375rem; line-height: 1.45; margin: 6px 0; }
 .onescreen-room .note-card .nc-intro { font-size: .8125rem; margin: 4px 0; }
 .onescreen-room .note-card .nc-client, .onescreen-room .note-card .nc-reward { font-size: .78rem; margin: 2px 0; }
-.onescreen-room .note-card .nc-drop { margin-top: auto; padding: 10px 6px; border: 8px solid transparent; border-image: url(/ui_skin/ui2-slot-1.webp) 30 fill / 8px stretch; color: #E9DCC0; font-size: .75rem; text-align: center; }
-.onescreen-room .note-card.over .nc-drop, .onescreen-room .note-card.target .nc-drop { border-image-source: url(/ui_skin/ui2-slot-2.webp); }
+.onescreen-room .note-card .nc-pick { align-self: center; width: min(100%, 168px); margin-top: auto; min-height: 44px; padding: 0 8px; font-size: var(--type-body); letter-spacing: .06em; } .onescreen-room .note-card:is(.over, .target) .nc-pick { box-shadow: 0 0 0 3px #7a2230; } /* 按了開大格子；拖過來也可以 */
+@media (max-width: 760px) and (orientation: portrait) { body[data-screen="commission"] .onescreen-room > .onescreen-drawer { display: none; } } /* 手機用「挑壹隻交」就好，收藏那排的高度讓給委託單 */
+@media (min-width: 761px) and (max-height: 700px) { .onescreen-room .note-card .nc-pick { min-height: 34px; padding: 0 8px; } .onescreen-room .note-card { padding-top: 22px; padding-bottom: 10px; } .onescreen-room .note-card .nc-client { flex: none; } } /* 矮的視窗：委託人那行才放得下 */
 /* 側欄：每壹塊是壹張羊皮紙側欄面板（四角銅片） */
 .onescreen-room .onescreen-side { display: grid; gap: var(--onescreen-gap); }
 .onescreen-room .onescreen-side > * { margin: 0; }
@@ -165,7 +166,6 @@
   .onescreen-room .onescreen-side .ad-bar .ad-btn { min-height: 32px; }
   .onescreen-room .cm-board { display: flex; overflow-x: auto; overflow-y: hidden; gap: 10px; padding: 12px 10px 6px; border-width: 12px; }
   .onescreen-room .cm-board .note-card { flex: 0 0 46%; padding: 14px 10px 6px; }
-  .onescreen-room .cm-board .note-card .nc-drop { padding: 4px; }
   .onescreen-room > .onescreen-drawer { padding: 6px 10px 0; border-width: 8px 12px; }
   .onescreen-room .onescreen-pull { top: -14px; width: 110px; height: 30px; font-size: .625rem; }
   .onescreen-room .onescreen-drawer .strip-item { width: 48px; min-width: 48px; height: 52px; padding: 2px; }
@@ -185,7 +185,6 @@
   .onescreen-room .cm-board .note-card .nc-text { font-size: .78rem; line-height: 1.35; margin: 2px 0; }
   .onescreen-room .cm-board .note-card .nc-tags { font-size: .6875rem; }
   .onescreen-room .cm-board .note-card .nc-reward { font-size: .6875rem; }
-  .onescreen-room .cm-board .note-card .nc-drop { font-size: .6875rem; border-width: 6px; }
 }
 @media (max-height: 500px) and (orientation: landscape) { .onescreen-room .cm-board .note-card { overflow-y: auto; scrollbar-width: none; } }
 
@@ -559,7 +558,6 @@
   .onescreen-room:has(> .onescreen-drawer.open) .cm-board { padding-top: 10px; padding-bottom: 4px; overflow-y: hidden; align-items: stretch; }
   .onescreen-room:has(> .onescreen-drawer.open) .cm-board .note-card { padding-top: 12px; padding-bottom: 4px; }
   .onescreen-room:has(> .onescreen-drawer.open) .cm-board .note-card :is(.nc-text, .nc-tags, .nc-reward, .nc-intro, .nc-client) { display: none; }
-  .onescreen-room:has(> .onescreen-drawer.open) .cm-board .note-card .nc-drop { margin-top: 2px; }
 }
 /* 展廳側欄：館友來過、參觀者留言收進「館友和留言」（手機才用；電腦照舊攤開） */
 /* 手機橫拿：側欄窄，「主題：還沒有」不要一個字一行 */

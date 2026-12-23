@@ -30,7 +30,7 @@ const SCREENS = [
   { id: "workshop", name: "手作坊" },
   { id: "fusion2", name: "融合台" },
   { id: "pillow", name: "抱枕" },
-  { id: "hall", name: "展廳" }, { id: "hall:theme", name: "展廳：掛起主題" }, { id: "hall:week", name: "展廳：本週特展" }, { id: "hall:pick", name: "展廳：挑收藏的大格子" }, { id: "hall:gift", name: "送佩佩" }, { id: "hall:friend", name: "展廳：館友的（假資料）" }, // 12-23 重排
+  { id: "hall", name: "展廳" }, { id: "hall:theme", name: "展廳：掛起主題" }, { id: "hall:week", name: "展廳：本週特展" }, { id: "hall:pick", name: "展廳：挑收藏的大格子" }, { id: "hall:gift", name: "送佩佩" }, { id: "commission:pick", name: "委託：挑壹隻交" }, { id: "hall:friend", name: "展廳：館友的（假資料）" }, // 12-23 重排
   { id: "codex", name: "圖鑑" },
   { id: "office", name: "館長室" },
   { id: "office:upgrades", name: "館長室：升級" },
