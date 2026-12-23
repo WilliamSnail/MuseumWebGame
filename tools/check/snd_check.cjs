@@ -124,10 +124,13 @@ function checkUi() {
   if (!/prev === "cellar" && name !== "cellar" && UI\.cellarSndFrom === "room"/.test(core)) bad.push("ui_core.js go()：離開地下收藏庫沒有收 room 設的地下聲音");
   if (!/clearInterval\(UI\.ambTimer\)/.test(core)) bad.push("ui_core.js setAmbOver：沒有 clearInterval(UI.ambTimer)");
   const lg = rd("web/src/panels/ui_login.js"), lo = lg.slice(lg.indexOf('NET.on("logout"'), lg.indexOf("// ---------- 伺服器改了我的存檔"));
-  if (!/nbClose/.test(lo)) bad.push("ui_login.js 登出：蓋在上面的框沒有走 nbClose");
+  if (!/closeBoards\(\)/.test(lo)) bad.push("ui_login.js 登出：蓋在上面的框沒有關（closeBoards，照 nbClose 關）");
   if (!/setAmbOver\(null\)/.test(lo) || !/setCellarSnd\(null\)/.test(lo)) bad.push("ui_login.js 登出：沒有收 setAmbOver／setCellarSnd");
-  for (const f of files) for (const m of rd("web/src/" + f).matchAll(/querySelectorAll\("\.nb-layer"\)\.forEach\(([^\n]*)/g))
+  // 把開著的框都關掉只有一份：ui_board.js 的 closeBoards（12-24 從六份合起來的），它自己要走 nbClose
+  for (const f of files) for (const m of rd("web/src/" + f).matchAll(/querySelectorAll\("\.nb-layer"\)\.forEach\(([^\n]*)/g)) {
     if (!/nbClose/.test(m[1])) bad.push(`${f}：把 .nb-layer 直接拿掉（沒走 nbClose）：${m[1].slice(0, 50)}`);
+    else if (f !== "panels/ui_board.js") bad.push(`${f}：把開著的框都關掉，叫 ui_board.js 的 closeBoards()，不要再寫一份`);
+  }
   info.push("心跳（理智 30 以下）、不安低鳴（理智 40 以下）、耳鳴（發作中）：跟著理智和發作走（刻意）",
     "鐘聲（clock-strike）：換畫面不打斷（刻意，ui_core.js startChime）");
   return { bad, info };

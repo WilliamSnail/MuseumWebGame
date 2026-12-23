@@ -13,14 +13,17 @@ import { describePepe, fromKey, isCapMat, isFree, nowMs } from "../../../shared/
 import { canFuseOne, fusionLeft, fusionPrice } from "../../../shared/core/systems.js";
 import { PARTY, canStartParty, fixParty, partyMembers } from "../../../shared/social/party.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, FRIEND_ACTIONS, P, collectionItems, itemHTML, titleOfId, titleTag } from "../core/ui_core.js"; import { UI, btn, h, note, quietNotices, snd } from "../core/ui_dom.js";
-import { overlay } from "./ui_board.js";
+import { visitorName } from "../../../shared/social/visitors.js";
+import { ADDONS, FRIEND_ACTIONS, P, PANELS, SAVE, collectionItems, go, itemHTML, titleOfId, titleTag, useProfile } from "../core/ui_core.js"; import { UI, btn, h, note, quietNotices, snd } from "../core/ui_dom.js";
+import { closeBoards, overlay } from "./ui_board.js";
 import { learnText } from "../../../shared/core/shop.js";
 
 const KIND_TEXT = { fusion: "壹起融合", cellar: "壹起下地下收藏庫", board: "壹起下地下收藏庫", table: "壹起玩 21 點" };
 // 別種隊伍的框（合作地下在 ui_coop.js 登記）：{ cellar: { open(pid), isOpen(pid), say(m) } }。這個檔不 import 它，不然會繞圈
 export const PARTY_HOOKS = {};
 const canFuseHere = () => !!P && !isFree(P);
+// 在門口、在自由模式收到邀請：接受就換回上次玩的那位參觀者。燈熄了、還沒選職業的要自己進館處理，不幫他換
+const comeBack = () => { const C = SAVE && SAVE.profiles && SAVE.profiles.challenge; return !canFuseHere() && C && C.job && !C.dark ? C : null; };
 // 邀請的期限是伺服器的時間：跟網路的時間（nowMs）比，不跟這台電腦的時鐘比
 const secLeft = exp => Math.max(0, Math.ceil((exp - nowMs()) / 1000));
 
@@ -120,17 +123,21 @@ export function inviteCard(m) { // export：tools/check/ui_states.cjs 量邀請�
     m.kind === "cellar" ? h("p", { class: "inv-sub" }, "每個人帶 1–2 隻佩佩，壹起投票、看同壹顆骰子；理智各扣各的。") : null,
     m.kind === "board" ? h("p", { class: "inv-sub" }, "同壹張地圖，各動各的燈和佩佩。理智各扣各的。") : null,
     m.kind === "table" ? h("p", { class: "inv-sub" }, "Hamachi 賭場：同壹張桌、同壹副牌，各下各的注，輪流要牌。") : null,
+    m.kind !== "table" && comeBack() ? h("p", { class: "inv-sub" }, `接受就換回「${visitorName(comeBack())}」。`) : null,
     h("div", { class: "inv-btns" }, btn("接受", () => reply(true), "primary small"), btn("婉拒", () => reply(false), "small"),
       h("span", { class: "inv-left", dataset: { exp: String(m.expires) } }, `還有 ${secLeft(m.expires)} 秒`)),
     more);
   async function reply(accept) {
     dropIncoming(m.iid);
     drawInvites();
+    let back = false;
+    if (accept && m.kind !== "table" && comeBack()) { back = true; if (P) go("lobby", {}, { action: false }); useProfile("challenge"); go("lobby", {}, { action: false }); } // 先用原本的模式離開：手作坊擲完骰還沒按確認的，離開時會做好，要做進自由模式那一份
     if (accept && m.kind !== "table" && !canFuseHere()) { note(`要先用挑戰模式的參觀者進館，才能${KIND_TEXT[m.kind] || "壹起玩"}（這次先婉拒了）。`, "bad"); accept = false; }
     try {
       if (accept) await NET.flush().catch(() => {});
       const r = await NET.call("inviteReply", { iid: m.iid, accept });
-      if (accept && r.pid) { if (PARTY_HOOKS[m.kind]) PARTY_HOOKS[m.kind].open(r.pid); else openParty(r.pid); }
+      if (back && PANELS.dailyRecovery) await PANELS.dailyRecovery(); // 今天第一次進館要擲的心情先擲完；公佈欄、簽到不跳，下次進館再說
+      if (accept && r.pid) { closeBoards(); /* 公佈欄開著的話會蓋在上面，看不到已經進隊了（12-24） */ if (PARTY_HOOKS[m.kind]) PARTY_HOOKS[m.kind].open(r.pid); else openParty(r.pid); }
     } catch (e) { snd("error"); note(e.message || "回覆不了。", "bad"); }
   }
   incoming.push({ m, card, more });

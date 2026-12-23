@@ -64,6 +64,7 @@ const STATES = [
   // ---------- 大廳：邀請卡 ----------
   { id: "lobby", q: "mock", as: "lobby+邀請卡", js: run(`const u = await import("/src/panels/ui_party.js"); u.inviteCard({ t: "invited", iid: "mock-inv", kind: "board", from: { id: "u-fu", nick: "阿福" }, expires: Date.now() + 90000 });`, ok(`has(".inv-card", /阿福/)`, "邀請卡"), `document.querySelector(".inv-card").setAttribute("data-only", "1");`) },
   // ---------- 地下 ----------
+  { id: "crate:board", as: "crate:board+帽盒", js: run(`await until(() => window.__board && !window.__board.busy, "棋盤");`, `document.querySelector(".crate-hatb").click();`, `await Z(500);`, `document.querySelector(".crate-hats .crate-bagone").click();`, ok(`has(".crate-hats .on")`, "帽盒")) },
   { id: "crate:board", as: "crate:board+結果卡", js: run(`const B = await until(() => window.__board && !window.__board.busy && window.__board, "棋盤");`, `await Z(2500);`, `const s = JSON.parse(JSON.stringify(B.s)); s.over = "win"; s.how = "find"; B.s = s; B.finish();`, ok(`has(".crate-res")`, "結果卡")) },
 ];
 

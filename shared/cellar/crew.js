@@ -35,6 +35,14 @@ export function crewUnit(it) {
   return { key: it.key, kind: "pepe", look: p, pw, hp, hpMax: hp, mv: B.walk + (CREW_MOOD[p.心情] === "sway" ? B.fx.sway : 0), mood: p.心情, gift: CREW_MOOD[p.心情] || null, pose: CREW_POSE[p.姿勢] || null, color, pink: p.顏色 === "粉",
     unseen: p.稀有度 === "失敗作", light: (color === "glow" ? 1 : 0) + hat.light, hat, left: Object.assign(Object.fromEntries(HAT_TRICKS.map(k => [k, hat[k]])), { squat: hat.squat + (p.姿勢 === "斯拉夫蹲" ? 1 : 0) }) };
 }
+// 帽盒：這隻先戴別頂，原本那頂整個不算（好處、代價壹起停）；力氣、體力、招的次數重算。hat 給空的＝換回原本那頂。直接改 u；原本的樣子記在 u.own，換幾次都從那裡算
+//   參觀者加的力氣（crewBoost）、完美的體力留著。長相只改 look 的帽子，key 不動：受傷、圖鑑認的還是牠本來的樣子
+export function crewWear(u, hat) {
+  const o = u.own || { hat: u.look.帽子, pw: u.pw, hpMax: u.hpMax, light: u.light, left: Object.assign({}, u.left) }, hurt = u.hpMax - u.hp, put = (h, x) => { u.look = Object.assign({}, u.look, { 帽子: h }); u.hat = crewHat(h); u.pw = x.pw; u.hpMax = x.hpMax; u.hp = Math.max(1, x.hpMax - hurt); u.light = x.light; u.left = Object.assign({}, x.left); };
+  if (!hat) { if (u.own) { put(o.hat, o); delete u.own; } return u; }
+  const as = h => crewUnit({ key: u.key, pick: Object.assign({}, u.look, { 帽子: h }) }), a = as(o.hat), b = as(hat); u.own = o;
+  put(hat, { pw: Math.max(1, Math.min(NUM.cellarBoard.powerMax, b.pw + o.pw - a.pw)), hpMax: o.hpMax - a.hpMax + b.hpMax, light: b.light, left: b.left }); return u;
+}
 // 參觀者自己的本事（力氣大、沒力氣、搬運手套）：加在帶的隊員裡力氣最大的那隻；最少 1、最多 powerMax（已經滿的就換下壹隻）
 export function crewBoost(crew, n) {
   const max = NUM.cellarBoard.powerMax, can = crew.filter(u => (n > 0 ? u.pw < max : u.pw > 1)); if (!n || !can.length) return crew;

@@ -19,7 +19,8 @@ import { startTrial, trialRooms, trialState } from "../../../../shared/core/shop
 import { fetchKey, fetchMark, fetchOf } from "../../../../shared/story/fetch.js";
 import { restOf, restSit } from "../../../../shared/cellar/chest.js";
 import { gainSan } from "../../../../shared/core/logic_base.js";
-import { crateAgain, crateGot, crateMarks, crateMine, crateMore, crateSettle, crateTake, crateWalk, crateWays } from "../../../../shared/cellar/pay.js";
+import { crateAgain, crateGot, crateMarks, crateMine, crateMore, crateOwe, crateSettle, crateTake, crateWalk, crateWays } from "../../../../shared/cellar/pay.js";
+import { hatboxOf, hatboxUse } from "../../../../shared/cellar/hatbox.js";
 import { liveEvent } from "../../panels/ui_events.js";
 import { curWeek } from "../../panels/ui_story.js";
 import { CELLAR_FOES, CELLAR_REWARDS, NUM, SKILLS } from "../../../../shared/core/config.js";
@@ -37,6 +38,8 @@ import { openRoomCard } from "./crate_room.js";
 import { walkDown } from "./crate_walk.js";
 import { NET } from "../../core/net_firebase.js";
 import { makePeople } from "./crate_people.js";
+import { dropRun, keepRun, readRun } from "./crate_keep.js";
+import { bdLeave } from "../../../../shared/cellar/board.js";
 import { crateNpc } from "./crate_npc.js";
 import { marksLent, marksZero } from "./crate_marks.js";
 import { openPick } from "./crate_pick.js";
@@ -72,14 +75,14 @@ export async function mountCrate(root, o = {}) {
   const led = sc => !!sc && people.ready() && people.party.scene === sc.id;
   const places = f => scPlaces({ today: day && day.floor === f.n ? [day] : [], rooms: roomsOf(f), gate: scCanGo(f.n, best, "gate") || led(gates[f.n]) ? gates[f.n] : null, base: bases[f.n] || null }), canGo = (f, p) => o.trial || !!p.room || scCanGo(f.n, best, p.when === "gate" && people.ready() ? "base" : p.when), // 壹起下去：隊長選了守門，沒走過的也看得到；太深的照別的場景鎖住
     kindOf = (f, p) => (p.when === "base" && scGuard(sceneOf(p.id)) && scCanGo(f.n, best, "gate") ? "gate" : p.when); // 這週隨便走走的就是守門：那格直接寫守門，走過的樓層每週都看得到壹格
-  let going = base, inRoom = null; if (!o.trial && P.cellar && P.cellar.run && P.cellar.run.extra) leaveCellar(P); // inRoom：正在走的是劇情的房間或試煉。上次走到卡片就關掉的：還沒選，當沒來過
+  let going = base, inRoom = null, was = null; /* was：要接著走的那場（crate_keep.js） */ if (!o.trial && P.cellar && P.cellar.run && P.cellar.run.extra) leaveCellar(P); // inRoom：正在走的是劇情的房間或試煉。上次走到卡片就關掉的：還沒選，當沒來過
    if (o.at && o.at.floor >= 1) { sel = o.at.floor - 1; place = Math.max(0, places(floors[sel]).findIndex(p => p.id === o.at.scene)); } else if (day) sel = Math.max(0, floors.findIndex(x => x.n === day.floor)); // 燈停在任務說的那層；沒有就停在今天有新東西的那層
   let team = readTeam().filter(k => all().some(it => it.key === k)); if (!team.length) team = autoTeam(all());
   // 帶的道具：試玩六種都能帶；正式的看背包。壹趟最多三樣，預設幫你挑好
   const have = () => (o.trial ? Object.keys(CELLAR_ITEMS).map(id => ({ id, n: 1, tool: !!CELLAR_ITEMS[id].tool, ready: true })) : pocketAll(P, todayStr())), carry = NUM.cellarBoard.item.carry; let bag = o.trial ? ["bucket", "cocoa", "umbrella"] : pocketAuto(P, todayStr());
   const host = h("div", { class: "crate" }); root.append(host); let redraw = null, launch = null, told = "", told2 = "", pickId = ""; // told2：隊長選的地方告訴過伺服器沒；pickId：選的是哪壹個
   // 有人進出、準備好：重畫那壹塊；剛進隊伍的時候，把我帶的先告訴大家
-  const people = makePeople({ onChange() { const p = people.party; if (p && p.phase === "lobby" && people.ready() && told !== people.pid + people.quota()) { told = people.pid + people.quota(); people.mineIs(team, bag); } if (!people.ready()) told = ""; if (redraw) redraw(); }, onRun() { if (dead || board) return; if (launch) launch(); else play(); }, onLate: late, onOut() { if (!board) return; board.close(); board = null; open(true); } });
+  const people = makePeople({ onChange() { const p = people.party; if (p && p.phase === "lobby" && people.ready() && told !== people.pid + people.quota()) { told = people.pid + people.quota(); people.mineIs(team, bag); } if (!people.ready()) told = ""; else host.querySelectorAll(".crate-kept").forEach(x => x.remove()); if (redraw) redraw(); }, onRun() { if (dead || board) return; if (launch) launch(); else play(); }, onLate: late, onOut() { if (!board) return; board.close(); board = null; open(true); } });
 
   const crew = (n = 3) => team.slice(0, n).map(k => all().find(it => it.key === k)).filter(Boolean).concat(lentPal());
   // 借來的那隻（決定 0224）：另外接在自己的後面，不放進 team（長相壹樣的話 key 也壹樣，會認成自己的）
@@ -127,6 +130,7 @@ export async function mountCrate(root, o = {}) {
     async function go2() { busy = true; redraw = launch = null; people.shut(); snd("whoosh"); tags.replaceChildren(); const near = view.enter(); await new Promise(r => setTimeout(r, 380)); if (dead) return; walk = walkIn(net() ? trialScene(net().scene) || scenes.find(x => x.id === net().scene) || going : going); await Promise.all([near, walk.covered]); if (dead) return; ro.disconnect(); view.free(); view = null; await play(); }
     async function enter(p) {
       if (busy) return; if (!p || !team.length) { snd("error"); if (p && !team.length) swap(); return; }
+      if (!people.ready() && askKept()) return;
       if (p.room && people.lent()) { snd("flip"); people.giveBack(BD_TEXT.lend.room); return; } // 那裡的卡片算自己三隻（力氣、受傷），借來的幫不上：先還，講清楚再下去
       if (!people.ready()) people.alone(); // 不管去哪，自己下去就把邀請收掉
       if (p.room) { goRoom(p); return; }
@@ -136,7 +140,7 @@ export async function mountCrate(root, o = {}) {
     // 劇情多出來的房間、試煉：走到那裡才打開卡片（crate_room.js）。要三隻，不夠就幫你補滿
     async function goRoom(p) {
       const keys = team.concat(autoTeam(all()).filter(k => !team.includes(k))).slice(0, 3), trial = p.when === "trial", room = (trial ? trialRooms() : W.rooms).find(r => r.id === p.room), can = room ? canStartCellar(P, room.floor, keys) : { ok: false, reason: "這個地方已經不在了" };
-      if (!can.ok) { snd("error"); note(can.reason, "bad"); return; } going = scRoomScene(room, "", trial); inRoom = trial ? trialRun(room, keys) : { keys, title: room.title, begin: () => startStoryRoom(P, W, room.id, keys) }; await go2();
+      if (!can.ok) { snd("error"); note(can.reason, "bad"); return; } going = scRoomScene(room, "", trial); inRoom = trial ? trialRun(room, keys) : storyRun(room, keys); await go2();
     }
     const freeAll = () => { clearTimeout(later); ro.disconnect(); if (view) { view.free(); view = null; } }; open.free = freeAll;
     fit(); drawCard(); if (from) { await view.back(); if (dead) return; still = true; fit(); } busy = false; if (import.meta.env.DEV) window.__crate = { floors, get view() { return view; }, st, pick, get busy() { return busy; }, get team() { return team; }, people };
@@ -149,6 +153,7 @@ export async function mountCrate(root, o = {}) {
   }
   // 走試煉要的：帶哪三隻、走到以後怎麼開始。壹起下去的時候每個人各開各的
   const fill3 = l => l.concat(autoTeam(all()).filter(k => !l.includes(k))).slice(0, 3), trialRun = (room, keys) => ({ trial: true, keys, title: room.title, begin: () => startTrial(P, room.id, keys, undefined, liveEvent("trialBoost")) });
+  const storyRun = (room, keys) => ({ keys, title: room.title, begin: () => startStoryRoom(P, W, room.id, keys) });
   const cardOf = (rm, sc) => (card, got, onClose, mates = 0) => openRoomCard(card, { begin: rm.begin, art: SCENE_ART[sc.put[0].art] || SCENE_ART.note, got, title: rm.title, mates, onClose });
   // 走完一場（第五步）：正式的直接記進存檔；試玩在副本上算，只給你看會拿到什麼。籌碼從海底撈，伺服器算，晚一點才知道
   const settleOf = (sc, id) => r => {
@@ -159,8 +164,23 @@ export async function mountCrate(root, o = {}) {
   // 回到地面以後才演：扣理智（看懂檢定、怪癖、熄燈都在 lossFlow）、解鎖、結局。演到一半離開地下的就不回來了
   async function after(got, sc) {
     if (o.trial || !got) return true; const g = got.g; bag = pocketAuto(P, todayStr()); team = team.filter(k => all().some(it => it.key === k)); best = crateWalk(P).best; floors.forEach(f => { f.st = stOf(f.n); });
-    if (g.sanLoss) { const ev = await lossFlow(g.sanLoss, `cellar:${sc.floor || 1}:${sc.id}`); if (ev && ev.zero) { marksZero(sc); return false; } } if (g.restSan) { gainSan(P, g.restSan); persist(); } if (dead) return false; if (g.events.length) await showEvents(g.events); if (dead) return false;
+    if (g.sanLoss) { crateOwe(P); const ev = await lossFlow(g.sanLoss, `cellar:${sc.floor || 1}:${sc.id}`); if (ev && ev.zero) { marksZero(sc); return false; } } if (g.restSan) { gainSan(P, g.restSan); persist(); } if (dead) return false; if (g.events.length) await showEvents(g.events); if (dead) return false;
     if (g.floor && g.floor.ending) { go("ending", { id: g.floor.ending }, { action: false }); return false; } return true;
+  }
+  // 一個人走到一半的那場（crate_keep.js）：先問要不要接著走。有就回 true
+  function askKept() {
+    const T = BD_TEXT.keep; let k = o.trial || people.ready() ? null : readRun(); if (!k || !launch) return false; if (host.querySelector(".crate-kept")) return true;
+    const rm = k.room ? (k.room.trial ? trialRooms() : W ? W.rooms : []).find(r => r.id === k.sc.room) : null; if (k.room && !rm) { dropRun(); return false; } // 那個房間已經不在了
+    const veil = h("div", { class: "crate-veil crate-kept" }), t = h("p", null, (k.s.mode === "turn" ? T.turn : T.walk).split("{t}").join(k.sc.title).split("{n}").join(String(k.s.round)));
+    const now = () => { const x = readRun(); if (x && x.id === k.id) { k = x; return true; } veil.remove(); note(T.gone); return false; }; // 開著兩個分頁：按下去才讀，不拿舊的樣子接
+    const on = () => { if (!now()) return; veil.remove(); if (!launch) return; people.alone(); going = k.sc; inRoom = !rm ? null : k.room.trial ? trialRun(rm, k.room.keys) : storyRun(rm, k.room.keys); was = k; launch(); };
+    const up = async () => {
+      if (!now()) return; if (rm && !k.room.trial) { dropRun(); veil.remove(); note(T.room); return; } const s = k.s; bdLeave(s, "me"); const got = settleOf(k.sc, k.id)(crateMine(s, "me")), l = got.lines;
+      const ok = h("button", { type: "button", class: "crate-go", onClick: async () => { veil.remove(); await after(got, k.sc); if (!dead && redraw) redraw(); } }, T.ok); // 誰要休息、掉多少理智，看得到才走
+      veil.className = "crate-veil crate-bill"; /* 這時候有人邀你，帳單也要留著：按了才扣理智 */ veil.firstChild.replaceChildren(h("h2", null, T.done), l.length ? gotView(l, { head: T.bill }) : h("p", null, T.none), ok); ok.focus();
+    };
+    veil.append(h("div", { class: "crate-card", role: "dialog", "aria-modal": "true", "aria-label": T.head }, h("h2", null, k.s.over ? T.over : T.head), k.s.over ? h("p", null, k.sc.title) : t, h("button", { type: "button", class: "crate-go", onClick: on }, k.s.over ? T.see : T.go), k.s.over ? null : [h("button", { type: "button", class: "crate-go plain", onClick: up }, T.up), h("p", { class: "crate-card-s" }, rm && !k.room.trial ? T.room : T.upSay)]));
+    host.append(veil); return true;
   }
   // 斷線、關掉網頁以後回來，那一場已經走完：該拿的補一次（同一場只算一次，P.cellar.paid 記著）
   async function late(run) {
@@ -172,17 +192,18 @@ export async function mountCrate(root, o = {}) {
   // 走進房間的那壹段：這次開館第壹次進這間放完整的，之後放短的
   let walk = null; const walkIn = sc => walkDown(root, { floor: sc.floor || 1, name: (floors.find(f => f.n === (sc.floor || 1)) || floors[0]).name, title: sc.title, full: !been.has(sc.id), onSkip: () => { if (webglOk()) stage().rush = true; } });
   async function play() {
-    const net = people.ready() && people.party.phase === "running" ? people.net() : null; if (net && !net.run) { if (walk) walk.gone(); walk = null; return; } if (net) going = trialScene(net.run.scene) || [SCENE_DAY].concat(scenes).find(x => x.id === net.run.scene) || SCENE_TRY; const sc = going;
-    const rm = !net ? inRoom : sc.room ? trialRun(trialRooms().find(r => r.id === sc.room), fill3(team.filter(k => all().some(it => it.key === k)))) : null, items = (rm ? rm.keys : team).slice(0, people.quota()).map(k => all().find(it => it.key === k)).filter(Boolean).map(it => Object.assign({}, it, { name: itemTitle(it), label: (P.pepes[it.key] || {}).nm || "" })).concat(net ? [] : lentPal());
+    const net = people.ready() && people.party.phase === "running" ? people.net() : null; if (net && !net.run) { if (walk) walk.gone(); walk = null; return; } if (net) going = trialScene(net.run.scene) || [SCENE_DAY].concat(scenes).find(x => x.id === net.run.scene) || SCENE_TRY; const sc = going, kept = net ? null : was, id = net ? net.run.id : kept ? kept.id : `${sc.id}:${nowMs()}`; was = null;
+    const rm = !net ? inRoom : sc.room ? trialRun(trialRooms().find(r => r.id === sc.room), fill3(team.filter(k => all().some(it => it.key === k)))) : null, items = kept ? kept.crew : (rm ? rm.keys : team).slice(0, people.quota()).map(k => all().find(it => it.key === k)).filter(Boolean).map(it => Object.assign({}, it, { name: itemTitle(it), label: (P.pepes[it.key] || {}).nm || "" })).concat(net ? [] : lentPal());
     const w = walk || walkIn(sc), full = !been.has(sc.id); walk = w; if (webglOk() && !w.skipped) stage().rush = false; await w.covered; if (dead) { w.gone(); return; } been.add(sc.id);
-    board = await openCrateBoard(host, { walk: w, full, scene: sc, want: wantIn(sc), net, crew: items, san: Math.max(10, P.sanity || 50), skills: Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)])), seed: (nowMs() + n++) % 2147483647 || 1, trial: o.trial, box: (NET.me && NET.me.id) || "", boxDone: !o.trial && ((P.cellar || {}).pay || {}).date === todayStr() && !!P.cellar.pay.chest, power: traitSum(P, "power"), bag, items: have(), take: (id, used) => (o.trial ? "" : crateTake(P, id, todayStr(), used)), recall: scSee(sc, crateMarks(P)) || (o.trial ? "" : crateAgain(P, sc, todayStr())), settle: rm && !rm.trial ? null : settleOf(sc, net ? net.run.id : `${sc.id}:${nowMs()}`), room: rm ? cardOf(rm, sc) : null,
+    try { board = await openCrateBoard(host, { walk: w, full, scene: sc, want: wantIn(sc), net, crew: items, san: Math.max(10, P.sanity || 50), skills: Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)])), seed: (nowMs() + n++) % 2147483647 || 1, trial: o.trial, box: (NET.me && NET.me.id) || "", boxDone: !o.trial && ((P.cellar || {}).pay || {}).date === todayStr() && !!P.cellar.pay.chest, power: traitSum(P, "power"), bag, items: have(), hats: o.trial ? ["燈籠帽", "鐵鍋帽", "火氣頭帶"].map(hat => ({ hat, used: false })) : hatboxOf(P, todayStr()), wore: hat => { if (!o.trial && hatboxUse(P, todayStr(), hat)) persist(); }, take: (id, used) => (o.trial ? "" : crateTake(P, id, todayStr(), used)), recall: scSee(sc, crateMarks(P)) || (o.trial ? "" : crateAgain(P, sc, todayStr())), settle: rm && !rm.trial ? null : settleOf(sc, id), resume: kept && kept.s, keep: net || o.trial ? null : s => (s ? keepRun({ id, sc, crew: items, s, room: rm ? { keys: rm.keys, trial: !!rm.trial } : null }) : rm && !rm.trial ? dropRun() : 0 /* 算過的靠 paid 認，見 crate_keep.js */), room: rm ? cardOf(rm, sc) : null,
       onEnd: async (r, next) => { board = null; walk = null; if (dead) return; if (next === "lost") { lost(); return; } if (r.got && r.got.g.win) people.giveBack(); if (!(await after(r.got, sc)) || dead) return; if (next === "again") play(); else { inRoom = null; going = base; open(true); } } });
+    } catch (e) { if (!kept) throw e; console.error("地下：存著的那場接不回來", e); dropRun(); note(BD_TEXT.keep.bad); w.gone(); walk = board = null; if (dead) return; inRoom = null; going = base; host.replaceChildren(); open(true); } // 換了新版本，舊的樣子讀不懂：不要卡在門口
   }
-  function lost() { host.replaceChildren(h("div", { class: "crate-veil" }, h("div", { class: "crate-card" }, h("h2", null, "燈閃了壹下"), h("p", null, "手機把畫面收走了。再打開就好，這場要重來。"), h("button", { type: "button", class: "crate-go", onClick: () => open() }, "再打開")))); }
+  function lost() { host.replaceChildren(h("div", { class: "crate-veil" }, h("div", { class: "crate-card" }, h("h2", null, "燈閃了壹下"), h("p", null, people.ready() || (!o.trial && readRun()) ? BD_TEXT.keep.lost : "手機把畫面收走了。再打開就好，這場要重來。"), h("button", { type: "button", class: "crate-go", onClick: async () => { await open(); if (!dead) askKept(); } }, "再打開")))); }
   const show = UI.crateShow; UI.crateShow = ""; // 開發用：#crate:board、#crate:pick
   if (o.pid) people.join(o.pid); if (!o.trial) marksLent();
   if (import.meta.env.DEV && SCENE_MAPS[show]) { going = Object.assign({}, SCENE_FLOORS[SCENE_MAPS[show].floor], { base: show }); play(); } // 開發用：#crate:b3-long 直接看那張底圖
-  else if (show === "board") play(); else { await open(); const at = { pick: ".crate-crew", ask: ".crate-ask" }[show], b = at && host.querySelector(at); if (b) b.click(); }
+  else if (show === "board") play(); else { await open(); if (!o.pid && !dead) askKept(); const at = { pick: ".crate-crew", ask: ".crate-ask" }[show], b = at && host.querySelector(at); if (b) b.click(); }
   const close = () => { dead = true; if (walk) walk.gone(); people.close(); setCellarSnd(null, "room"); if (board && board.close) board.close(); if (open.free) open.free(); host.remove(); };
   return { close, join: people.join, pid: () => people.pid };
 }
