@@ -1,5 +1,6 @@
 // 牌桌的假伺服器（單人 21 點、轉盤、大禮包、餐車）：只有 mock_net.js 載入（開發版）。看演出用的，12-23 做立體輪盤時加。
 // 不是錄的：在瀏覽器裡放壹個假錢包、假莊家，直接叫 shared/casino/ 的真規則（只在這個分頁，重新整理就重來）。
+// 網址 ?mock&hand=0,4,12,21（21 點照順序發這幾張：你、莊家、你、莊家……；0～51，除以 13 的餘數 0 是 A）
 // 網址 ?mock&slot=24（轉盤壹定停第幾格，0 開始）、?mock&stars=5（大禮包壹定開到幾星，只改畫面看到的）、
 //   ?mock&play=1（21 點的牌固定：你 10、6，莊家明牌 9，要牌拿 2；量版面用，tools/check/ui_states.cjs）
 import { casBuy, casHouseFix, casHouseNew, casOpenPacks, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletNew, casWalletView } from "../../../../shared/casino/wallet.js";
@@ -29,7 +30,8 @@ export function playMock(base, d, param) {
   } else if (d.act === "buy") { // 餐車：心情、理智加在複本上
     r = casBuy(b.w, b.house, d.item, b.day, undefined, P ? JSON.parse(JSON.stringify(P)) : null); extra = { lines: r.lines, item: r.item, tickets: r.tickets, ach: r.ach, mood: r.mood, san: r.san };
   } else {
-    b.id++; b.deck = param("play") ? DECK : undefined; r = d.act === "deal" ? casStepDeal(b, d.text) : d.act === "hit" ? casStepHit(b, d.seq) : casStepStand(b, d.seq);
+    const hand = String(param("hand") || "").split(",").filter(Boolean).map(Number); b.deck = param("play") ? DECK : hand.length ? Array.from({ length: 52 }, (_, i) => i).filter(c => !hand.includes(c)).concat(hand.reverse()) : undefined;
+    b.id++; r = d.act === "deal" ? casStepDeal(b, d.text) : d.act === "hit" ? casStepHit(b, d.seq) : casStepStand(b, d.seq);
     extra = { settle: r.settle ? { ach: r.settle.ach, lines: r.settle.lines, houseBroke: r.settle.houseBroke, streak: r.settle.streak || [] } : null, ticket: !!r.ticket };
   }
   if (!r.ok) return { ok: false, reason: r.reason || "沒辦法", gag: !!r.gag };
