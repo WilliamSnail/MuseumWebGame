@@ -6,7 +6,7 @@
 // ================================================================
 import { casNum } from "../../../../shared/casino/core.js";
 import { WHEEL_COLORS, WHEEL_RARITIES, WHEEL_SLOTS, WHEEL_SPECIAL } from "../../../../shared/casino/wheel.js";
-import { ADDONS } from "../../core/ui_core.js"; import { h, snd, wait } from "../../core/ui_dom.js";
+import { ADDONS } from "../../core/ui_core.js"; import { UI, h, holdFor, snd, wait } from "../../core/ui_dom.js";
 import { casinoAct, casinoGiver, casinoRefresh, casinoState } from "./ui_casino.js";
 import { gameIntro, howTo } from "./ui_casino_felt.js";
 import { sbAdd, sbBar, sbInfoLoad, sbList, sbNew, sbOpt, sbResult, sbShowResult } from "./ui_casino_sb.js";
@@ -48,20 +48,27 @@ function wheelEl(st, info) {
   return svg;
 }
 const redraw = () => casinoRefresh();
+let spin3d = null; // 立體的演出（casino_wheel_3d.js，three.js 很大，開了轉盤才載）
 // 盤轉到那壹格：讓那壹格的中心停在最上面（指針的位置），多轉 4 圈
 async function spinTo(st, slot) {
+  const from = st.rot;
   st.rot += 360 * 4 + ((360 - ((st.rot % 360) + 360) % 360) % 360) - slot * STEP - STEP / 2;
-  const g = st.g;
+  const g = st.g, stage = st.svg && st.svg.closest(".wh-stage");
   if (!g) return;
-  g.style.transition = "transform 3.2s cubic-bezier(.12,.6,.18,1)";
+  const show = spin3d && stage ? spin3d({ stage, svg: st.svg, slots: WHEEL_SLOTS.map(s => ({ color: COLOR[s.color], mark: MARK[s.rar] })), slot, from, to: st.rot, onHop: () => snd("click") }) : null;
+  g.style.transition = show ? "none" : "transform 3.2s cubic-bezier(.12,.6,.18,1)";
   g.style.transformOrigin = "160px 160px";
   g.style.transform = `rotate(${st.rot}deg)`;
   snd("flip");
-  await wait(3300);
+  if (!show) { await wait(3300); return; }
+  UI.cleanup.push(show.end); stage.addEventListener("click", show.rush); // 點壹下快轉
+  await Promise.race([show.done, holdFor(show.ms + 700)]); // 分頁在背景時畫面不走，時間到就往下
+  show.end();
 }
 export function wheelPane() {
   const st = state(), S = casinoState(), w = S && S.w;
   gameIntro("wheel");
+  if (!spin3d) import("./casino_wheel_3d.js").then(m => { spin3d = m.wheelSpin; }, () => {});
   const info = sbInfoLoad(S, redraw);
   if (!info) return h("p", { class: "nb-empty" }, "翻開轉盤……");
   const wh = info.failed ? null : info.wheel;
@@ -78,7 +85,7 @@ export function wheelPane() {
     if (st.busy) return;
     const bets = sbList(st);
     st.busy = true; st.result = null;
-    const r = await casinoAct("wheel", { bets }, async r => { st.hitSlot = r.spin.outcome.slot; await spinTo(st, r.spin.outcome.slot); st.result = r.spin; st.bets = {}; snd(r.spin.net > 0 ? "coin" : "error"); });
+    const r = await casinoAct("wheel", { bets }, async r => { st.hitSlot = r.spin.outcome.slot; await spinTo(st, r.spin.outcome.slot); st.result = r.spin; st.bets = {}; snd(r.spin.net > 0 ? "coin" : "error"); st.busy = false; }); // 忙碌要在這裡先放掉：casinoAct 回來前會重畫壹次，還忙著的話押法會整排鎖住（12-23）
     st.busy = false;
     if (!r || !r.ok) redraw(); else sbShowResult();
   };
