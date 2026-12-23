@@ -23,7 +23,9 @@ T("cellar-status：只印人數和次數，不印是誰；舊的、空的存檔�
   assert.deepStrictEqual(parseTask({ action: "cellar-status" }), { action: "cellar-status" });
   const t = cellarLines([sv({ walk: { best: 2 }, scenes: { "r-1a": { n: 3, how: "find" }, "r-2a": { n: 1, how: "push" } }, how: { lost: { find: "2026-12-22", push: "2026-12-23" } } }), sv({ walk: { best: 0 }, scenes: { "r-1a": { n: 1, how: "" } } }), sv({ best: 5 }), {}, null]).join("\n");
   assert.ok(/走過新的地下：2 人（存檔 5 份）/.test(t) && /還沒過 B1 1 人、B2 1 人/.test(t) && /r-1a：2 人、4 次｜第一次怎麼過 還給牠 1、只是走過 1/.test(t) && /lost：推到安靜 1、還給牠 1/.test(t), t);
-  assert.ok(!/阿福|小花/.test(t), "印出名字了"); assert.deepStrictEqual(cellarLines([]), ["走過新的地下：0 人（存檔 0 份）"]);
+  assert.ok(!/阿福|小花/.test(t), "印出名字了"); assert.deepStrictEqual(cellarLines([]), ["走過新的地下：0 人（存檔 0 份）", "星盤鎖：解開過 0 人、共 0 次（其中用提示 0 次）、硬撬 0 次", "銅門：開過 0 人、共 0 扇"]);
+  const lk = cellarLines([sv({ lock: { n: { solve: 3, hint: 1 }, doors: { "2027-W01": { left: 0 } } } }), sv({ lock: { n: { pry: 2 } } }), sv({})]).join("\n");
+  assert.ok(lk.includes("解開過 1 人、共 3 次（其中用提示 1 次）、硬撬 2 次") && lk.includes("開過 1 人、共 1 扇"), lk);
 });
 T("email 轉小寫；格式不對就擋，錯誤訊息裡沒有 email", () => {
   assert.strictEqual(parseTask({ action: "invite", email: " Friend.A@Gmail.COM " }).email, "friend.a@gmail.com");

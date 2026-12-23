@@ -757,6 +757,7 @@ function stUsUnits(px, A, id) {
 function stUsTake(w, house, S, H, id, u, cost, fee, rate) {
   stSeed(S, H, w, house);
   fxaSpend(w, house, "USD", cost, "stockBuy");
+  casCount(house, "usBuy", fxaChips(cost, rate)); // 館內 GDP 的股票淨買（shared/casino/gdp.js）
   fxaFeeToPool(w, house, fee, "fxaFee", "budget", rate);
   casCount(house, "stockFee", fxaChips(fee, rate));
   stSetUnits(S, H, id, stUnits(S, id) + u);
@@ -880,6 +881,7 @@ function stUsSell(w, house, id, req, day, t, opts) {
   if (!free && stSoldToday(S, day) + value > casSellCap(w)) return stUsNo(casFill(CAS_STOCK.sellDay, { cap: casSellMoney(casSellCap(w)), n: casNum(Math.max(0, casSellCap(w) - stSoldToday(S, day))), up: casSellTip(w) })); // 賣出上限照即時匯率換成籌碼算
   const costOut = u >= all ? stN(S.cost[id]) : Math.floor(stN(S.cost[id]) * u / all), profit = acct ? fxaChips(gross - fee, rate) - costOut : gross - fee - costOut;
   fxaGet(w, house, "USD", gross, "stockSell", value);
+  casCount(house, "usSell", value);
   fxaFeeToPool(w, house, fee, "fxaFee", "budget", rate);
   fxaFeeToPool(w, house, tax, "fxaTax", "gov", rate);
   casCount(house, "stockFee", fxaChips(fee, rate)); if (tax > 0) casCount(house, "stockTax", fxaChips(tax, rate));
