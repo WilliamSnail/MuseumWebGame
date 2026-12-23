@@ -193,6 +193,7 @@ function draw() {
   if (T0.length && topR && S.topEls.every((e, i) => !e === !T0[i])) S.topEls.forEach((e, i) => { if (e !== T0[i]) T0[i].replaceWith(e); }); else m.setTop(S.topEls);
   if (!S.w) { waitIn(m.surface, "正在入座……"); return; }
   const old = m.surface.querySelector(".cas-body"), keepY = old && old.dataset.tab === S.tab ? old.scrollTop : 0;
+  const bk0 = m.surface.querySelector(".cas-bank:not(.slim)"), bkY = bk0 ? bk0.scrollTop : 0; // 手機的銀行自己捲：按了金額重畫後留在原地（12-23）。要在換桌子之前讀：換完才讀，瀏覽器會為了它多排壹次版面，手機上每次重畫多等壹下（12-24）
   const tabs = h("div", { class: "nb-tabs", role: "tablist", "aria-label": CAS_TEXT.title }, TABS.map(([id, name, ic]) => {
     const b = h("button", { type: "button", role: "tab", "aria-selected": String(id === S.tab), class: "nb-tab" + (id === S.tab ? " on" : "") }, icon(ic), " ", name);
     tipOn(b, CAS_TIPS[id]); b.addEventListener("click", () => { if (S && !S.busy) goTab(id); }); // 發牌時先不換頁（不變暗，不然每張牌閃一下）。先接說明牌、再接點擊（長按顯示說明那壹下不算點擊）
@@ -202,16 +203,15 @@ function draw() {
   const sameTab = old && old.dataset.tab === S.tab && S.drawn === S.game + S.wide; S.drawn = S.game + S.wide;
   const box = sameTab && S.tab === "table" ? tableIn(old, body) : h("div", { class: "cas-body", dataset: { tab: S.tab } }, body);
   // 銀行放在右邊壹欄（翊文 11-11：「可以讓銀行一直顯示在右邊嗎，這樣才不會檔到其他賭場介面」）；窄的畫面照舊放在上面（css 的 order）
-  const bk0 = m.surface.querySelector(".cas-bank:not(.slim)"), bkY = bk0 ? bk0.scrollTop : 0; // 手機的銀行自己捲：按了金額重畫後留在原地（12-23）
   const side = sideCol(), was = old && m.surface.querySelector(".cas-side"), money = [S.w, S.bank, S.bond], tabs1 = keep(m.surface.querySelector(".nb-tabs"), tabs);
   if (was) { if (box !== old) old.replaceWith(box); keepKids(was, side, money); swapKids(m.surface, [tabs1, was.parentNode, m.surface.lastElementChild]); }
   else { keepKids(side, side, money); m.surface.replaceChildren(tabs1, h("div", { class: "cas-row" }, box, side), h("p", { class: "cas-foot" }, CAS_TEXT.series)); }
   const bk1 = m.surface.querySelector(".cas-bank:not(.slim)"); if (bk1 && bk1 !== bk0) bk1.scrollTop = bkY;
-  box.scrollTop = keepY; m.surface.scrollTop = 0; // 外框自己不該捲（11-21 翊文：往下滑後按不到上面的頁籤）；要捲的是 .cas-body
+  flyCards(box.querySelector(".blackjack, .seats, .bj-table"), S.skip); // 要在下面設捲動位置之前：它先把立體的畫布掛好再量大小，整次重畫只排壹次版面（手機大小、CPU 放慢四倍，排壹次約 0.12 秒，12-24）
+  if (keepY) box.scrollTop = keepY; m.surface.scrollTop = 0; // 外框自己不該捲（11-21 翊文：往下滑後按不到上面的頁籤）；要捲的是 .cas-body
   const on = tabs.querySelector('.nb-tab.on'); if (on && window.innerWidth <= 760) { const l = on.offsetLeft - 8; if (tabs.scrollLeft > l || tabs.scrollLeft + tabs.clientWidth < on.offsetLeft + on.offsetWidth) tabs.scrollLeft = l; } // 手機頁籤壹排橫向滑：選中的捲到看得到（11-20）
   const sb = box.querySelector(".cas-say"); if (sb) sb.scrollTop = sb.scrollHeight; // 荷官最新的話在最下面
   if (S.anchor) { const a = S.anchor; S.anchor = null; jump(a, false); } // 從舊的 tab 參數進來：捲到那壹塊
-  flyCards(box.querySelector(".blackjack, .seats, .bj-table"), S.skip);
 }
 const sec = (title, ...kids) => h("section", { class: "cas-sec" }, title ? h("h3", null, title) : null, ...kids);
 // 跟 Yuga Bot 借（決定 0064：平常就看得到，每筆有利息、幾天內要還）。規則在 shared/casino/wallet.js 的 casBorrow、casRepay，伺服器 act borrow、repay。

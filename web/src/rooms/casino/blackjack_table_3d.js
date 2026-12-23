@@ -307,9 +307,10 @@ function lay() {
 }
 export function tableDrawn(root, skip) {
   if (!root || !root.isConnected) { close(); return; }
-  if (root.clientWidth < 40) return; if (!T) T = open();
+  if (!T) { if (root.clientWidth < 40) return; T = open(); }
   const quick = skip || document.hidden; if (quick) settle();
   T.canvas.classList.toggle("fresh", !T.root); if (T.root !== root) { T.root = root; T.many = root.classList.contains("seats"); root.classList.add("gl"); root.classList.remove("gl-wait"); root.prepend(T.canvas); T.watch.disconnect(); T.watch.observe(root); T.pileWatch.disconnect(); const p = root.querySelector(T.many ? ".seats-area" : ".blackjack-pile"); if (p) T.pileWatch.observe(p, { childList: true, subtree: T.many }); if (T.many) T.pileWatch.observe(root, { attributes: true, attributeFilter: ["data-chips", "data-at"], subtree: true }); listen(root); }
+  if (root.clientWidth < 40) return; // 畫布掛好了才量：先量再掛，版面要排兩次
   T.st.view = T.view; T.st.onLost = close;
   const was = T.snap, now = readChips(root), size = T.key, old = new Map(T.spots), moves = quick ? [] : chipMoves(was, now); if (quick) { T.held.clear(); T.heldBets.clear(); }
   holdChips(moves); T.snap = now; if (lay() === false) { T.held.clear(); T.heldBets.clear(); T.snap = null; return; }

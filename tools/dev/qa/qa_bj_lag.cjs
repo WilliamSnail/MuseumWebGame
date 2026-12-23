@@ -43,6 +43,9 @@ function busy(cpu, from, to) {
   return { self: list(self).slice(0, 14), all: list(all).filter(x => !/^\((root|program)\)/.test(x[1])).slice(0, 30) };
 }
 
+// 整段裡最花時間的幾行（排版被哪壹行逼出來，看函式看不出來，要看行）
+const hotLines = cpu => cpu.nodes.flatMap(n => (n.positionTicks || []).map(p => [p.ticks, `${n.callFrame.functionName || "（沒名字）"} ${(n.callFrame.url || "").split("/").pop()}:${p.line}`])).filter(x => !/^\(/.test(x[1])).reduce((m, [t, k]) => m.set(k, (m.get(k) || 0) + t), new Map());
+
 (async () => {
   const B = await openBrowser(W, H), born = Date.now();
   try {
@@ -64,7 +67,8 @@ function busy(cpu, from, to) {
     const markId = new Set(cpu.nodes.filter(n => n.callFrame.functionName === "__lagMark").map(n => n.id));
     let t = cpu.startTime, zero = null; cpu.samples.forEach((id, i) => { t += cpu.timeDeltas[i]; if (zero == null && markId.has(id)) zero = t - r.mark * 1000; });
     const slow = [...r.f].sort((a, b) => b[1] - a[1]), n = ms => r.f.filter(x => x[1] > ms).length;
-    console.log(JSON.stringify({ 大小: `${W}x${H}`, 放慢: SLOW, 先準備: warm, 立體: r.gl, 局: r.done, 要牌: r.hits, 最慢: slow.slice(0, 5).map(x => Math.round(x[1])), 超過100: n(100), 超過50: n(50), 格: r.f.length, 剩GB: +(os.freemem() / 2 ** 30).toFixed(1) }));
+    const link = new Set(cpu.nodes.filter(n => /^(getProgramInfoLog|getShaderInfoLog|getProgramParameter|onFirstUse)$/.test(n.callFrame.functionName)).map(n => n.id)), waits = Math.round(cpu.samples.reduce((a, id, i) => a + (link.has(id) ? (cpu.timeDeltas[i + 1] || 0) : 0), 0) / 1000); // 玩到壹半才編畫法，總共等了多久
+    console.log(JSON.stringify({ 大小: `${W}x${H}`, 放慢: SLOW, 先準備: warm, 立體: r.gl, 局: r.done, 要牌: r.hits, 最慢: slow.slice(0, 5).map(x => Math.round(x[1])), 超過100: n(100), 超過50: n(50), 等編畫法: waits, 格: r.f.length, 剩GB: +(os.freemem() / 2 ** 30).toFixed(1) }));
     const top = slow.slice(0, TOP).map(([at, ms]) => {
       const last = r.said.filter(s => s[0] <= at + ms).pop(), l = r.loaf.filter(x => x.at < at + ms && x.at + x.ms > at);
       return { ms: Math.round(ms), 在: last ? `按「${last[1]}」後 ${Math.round(at - last[0])} 毫秒` : "", 長格: l, 顯示卡: zero == null ? [] : trace.filter(e => e.ts < zero + (at + ms) * 1000 && e.ts + e.dur > zero + at * 1000).sort((a, b) => b.dur - a.dur).slice(0, 16).map(e => `${Math.round(e.dur / 1000)} ${e.name}@${e.pid} ${JSON.stringify(e.args || {}).slice(0, 130)}`), ...(zero == null ? {} : busy(cpu, zero + at * 1000, zero + (at + ms) * 1000)) };
@@ -75,6 +79,7 @@ function busy(cpu, from, to) {
       if (x.顯示卡.length) console.log("  顯示卡：\n    " + x.顯示卡.join("\n    "));
       console.log("  自己：" + (x.self || []).map(s => `${s[0]} ${s[1]}`).join("｜")); console.log("  連同叫的：" + (x.all || []).map(s => `${s[0]} ${s[1]}`).join("｜"));
     }
+    console.log("\n整段最花時間的行：" + [...hotLines(cpu)].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, t]) => `${Math.round(t / 2)} ${k}`).join("｜")); // 每 0.5 毫秒取壹次
     if (JSONF) fs.writeFileSync(JSONF, JSON.stringify({ r, top }));
   } finally { B.close(); await sleep(800); }
   process.exit(0);
