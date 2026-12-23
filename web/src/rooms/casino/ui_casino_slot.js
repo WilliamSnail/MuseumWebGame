@@ -62,7 +62,7 @@ export function slotMachine(o = {}) {
   // 拉桿、開始轉
   function spin() {
     clearWin(); if (gift) gift.end();
-    if (!gift3d) import("./casino_gift_3d.js").then(m => { gift3d = m; }, () => { /* 載不到就不演禮盒 */ });
+    if (!gift3d) Promise.all([import("./casino_gift_3d.js"), import("../../fx/gl_mats.js").then(m => m.matsReady())]).then(([m]) => { gift3d = m; }, () => { /* 載不到就不演禮盒 */ });
     hurry = false; spinning = true;
     el.classList.add("sl-spinning");
     lever.classList.remove("sl-pull"); void lever.offsetWidth; lever.classList.add("sl-pull");

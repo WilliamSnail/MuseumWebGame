@@ -10,6 +10,7 @@ import { CAS_GAME_INTRO, CAS_TIPS } from "../../../../shared/casino/text.js";
 import { miniLayer } from "../../core/ui_core.js"; import { btn, h, icon } from "../../core/ui_dom.js";
 import { tipOn } from "../../core/ui_tip.js";
 import { noticeCard } from "../../panels/ui_party.js";
+import { gpuOk } from "../../fx/gl_ok.js"; import { HOLD_MS, solid3d } from "../../fx/gl_warm.js";
 
 // 21 點的演出步調（毫秒；翊文 11-21：「每壹個步驟太快了，不好反應」）。要調快慢只改這裡。單人（ui_casino.js）和同桌（ui_casino_table.js）共用
 export const BJ_PACE = { deal: 350, hit: 350, hole: 800, dealerCard: 700, line: 520, result: 350 };
@@ -47,13 +48,21 @@ export function gameNav(games, cur, go, busy) {
 }
 // 立體的發牌（three.js 很大，看到牌桌才載）：桌子每次重畫完叫壹次，多出來的牌會飛進來、暗牌會掀開。root 沒有就是離開牌桌了
 // 單人 21 點（.blackjack）整張桌子都是立體的（blackjack_table_3d.js）；德州、同桌只有牌會飛（casino_cards_3d.js）
-let cards3d = null, table3d = null, asked = false;
-export function flyCards(root, skip) {
-  const whole = root && root.classList.contains("blackjack") ? root : null;
-  if (table3d) { table3d.tableDrawn(whole, skip); cards3d(whole ? null : root, skip); return; }
-  if (!root || asked) return; asked = true;
-  Promise.all([import("./casino_cards_3d.js"), import("./blackjack_table_3d.js"), import("../../fx/gl_stage.js")]).then(([a, b, c]) => { cards3d = a.cardsDrawn; table3d = c.gpuOk() ? b : { tableDrawn() {}, tableChip() {}, tableWin() {} }; const now = document.querySelector(".blackjack, .bj-table, .cas-felt"); if (now) flyCards(now, true); }, () => { asked = false; }); // 載的時候桌子可能重畫過了：抓現在那張
+// 載好以前先放同色的底（.gl-wait，不是平面的桌子：平的換成立體那壹下很刺眼，翊文 12-23）；等太久才給平面的，讓人先玩
+const NONE = { cardsDrawn() {}, tableDrawn() {}, tableChip() {}, tableWin() {} };
+const solid = solid3d("牌桌", async () => { if (!gpuOk()) return NONE; const [a, b, m] = await Promise.all([import("./casino_cards_3d.js"), import("./blackjack_table_3d.js"), import("../../fx/gl_mats.js")]); await m.matsReady(); return { ...a, ...b }; }, x => (x.tableWarm ? x.tableWarm() : []));
+let table3d = null, since = 0, late = 0; // since：從什麼時候開始等；late：等太久時叫壹次的計時
+const hold = (root, on) => { root.classList.toggle("gl", on); root.classList.toggle("gl-wait", on); };
+export function flyCards(root, skip) { deal(root, skip); others.forEach(fn => fn()); }
+function deal(root, skip) {
+  const whole = root && root.classList.contains("blackjack") ? root : null; table3d = solid.now();
+  if (table3d) { clearTimeout(late); table3d.tableDrawn(whole, skip); table3d.cardsDrawn(whole ? null : root, skip); return; }
+  if (!root) { since = 0; return; }
+  if (whole && gpuOk()) { const left = (since = since || performance.now()) + HOLD_MS - performance.now(); if (left > 0) { hold(whole, true); clearTimeout(late); late = setTimeout(() => { const now = document.querySelector(".gl-wait"); if (now) hold(now, false); }, left); } }
+  solid.ready().then(x => { const now = document.querySelector(".blackjack, .bj-table, .cas-felt"); if (!now) return; if (x) { if (!table3d) deal(now, true); } else if (now.classList.contains("gl-wait")) hold(now, false); }); // 載的時候桌子可能重畫過了：抓現在那張
 }
+// 別的立體桌子（轉盤）登記壹個：每次重畫完、離開賭場都叫壹次，自己看要不要收
+const others = []; export const onTable = fn => others.push(fn);
 export const cardsFly = () => !!table3d;
 // 贏了：籌碼從莊家那邊噴到桌上，再收進下注圈；big＝黑傑克、五張過關
 export const chipWin = (from, to, big) => { if (table3d) table3d.tableWin(from, to, big); };
