@@ -9,7 +9,7 @@
 .foil[data-r="超稀有"] { --foil-ink: 154, 98, 230;
   --foil-band: linear-gradient(115deg, rgba(150, 200, 255, 0) 28%, rgba(150, 200, 255, .6) 40%, rgba(200, 150, 255, .65) 50%, rgba(255, 160, 220, .6) 60%, rgba(255, 160, 220, 0) 72%); }
 .foil[data-r="傳說級稀有"] { --foil-ink: 214, 164, 58;
-  --foil-band: linear-gradient(115deg, rgba(255, 214, 110, 0) 18%, rgba(255, 214, 110, .85) 30%, rgba(255, 160, 130, .7) 39%, rgba(255, 150, 220, .7) 47%, rgba(150, 190, 255, .7) 55%, rgba(150, 240, 200, .7) 63%, rgba(255, 240, 150, .85) 72%, rgba(255, 240, 150, 0) 84%); }
+  --foil-band: linear-gradient(115deg, rgba(255, 235, 160, 0) 32%, rgba(255, 235, 160, .8) 38%, rgba(255, 160, 130, .7) 43%, rgba(255, 150, 220, .7) 48%, rgba(150, 190, 255, .7) 53%, rgba(150, 240, 200, .7) 58%, rgba(255, 240, 150, .8) 63%, rgba(255, 240, 150, 0) 70%); }
 .foil[data-r="不可名狀"] { --foil-ink: 108, 84, 164;
   --foil-band: linear-gradient(115deg, rgba(60, 255, 190, 0) 14%, rgba(60, 255, 190, .55) 28%, rgba(90, 120, 255, .5) 42%, rgba(190, 70, 255, .6) 56%, rgba(255, 70, 150, .45) 70%, rgba(255, 70, 150, 0) 86%); }
 
@@ -29,6 +29,14 @@
 .foil-on .foil-card { transform: rotateX(calc((.5 - var(--fy)) * 16deg)) rotateY(calc((var(--fx) - .5) * 16deg)); transition-duration: .12s; }
 .foil-card > :not(i) { position: relative; z-index: 1; }
 .foil-back, .foil-light { position: absolute; inset: 0; pointer-events: none; }
+/* 看閃卡：用手指的、窄的畫面才有這顆鈕。手機的說明牌只剩壹小條，本來就不放圖，卡片也壹起收掉 */
+.foil-open { display: none; }
+@media (max-width: 760px), (pointer: coarse) { .foil-open { display: inline-flex; } }
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) { .cx-detail .foil-big { display: none; } }
+.foil-layer { align-items: center; text-align: center; width: min(360px, 100%); }
+.foil-layer .foil-big { touch-action: none; } /* 小視窗裡上下滑也要反光，不要變成捲動 */
+.foil-layer .sub, .foil-rar { margin: 0; }
+.foil-layer .frog.big { width: min(230px, 56vw, 38svh); height: min(230px, 56vw, 38svh); }
 /* 佩佩後面的亮面：上面壹層是會移動的光，下面是底色 */
 .foil-back { z-index: 0; background: var(--foil-band) calc(100% - var(--fx) * 100%) calc(100% - var(--fy) * 100%) / 240% 240%, var(--foil-base, linear-gradient(160deg, #dfe8f8, #b9cbee)); }
 .foil[data-r="超稀有"] .foil-back { --foil-base: linear-gradient(160deg, #ece0fb, #c3a6ec); }

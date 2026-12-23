@@ -79,7 +79,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `sv-`、`tone-` | `stat.css` | 公用數值元件（`ui_stat.js`）：`sv-badge`（小牌）、`sv-bar`、`sv-bands`；`tone-good／neutral／warn／bad` 是顏色，只在 stat.css 定義 |
 | `hl-` | `lobby.css` | 大廳「今日要聞」跑馬燈（`ui_headline.js`）：`hl-view`、`hl-track`、`hl-i`、`hl-still`（減少動態時一則一則切換） |
 | `pg-` | `core/pickgrid.css` | 挑收藏的大格子（pick grid，`ui_pickgrid.js`）：`pg-card` 整張、`pg-lead` 最上面那句、`pg-t` 每件底下的字、`pg-foot` |
-| `foil` | `core/foil.css` | 閃卡（`ui_foil.js`）：`foil` 會反光的卡、`foil-on` 現在亮的那一張、`foil-big` 大卡、`foil-card` 會斜的那一層、`foil-back`／`foil-light` 佩佩後面和前面的光、`foil-ask` 問手機傾斜的鈕 |
+| `foil` | `core/foil.css` | 閃卡（`ui_foil.js`）：`foil` 會反光的卡、`foil-on` 現在亮的那一張、`foil-big` 大卡、`foil-card` 會斜的那一層、`foil-back`／`foil-light` 佩佩後面和前面的光、`foil-open` 手機的「看閃卡」、`foil-layer` 打開的大卡、`foil-ask` 問手機傾斜的鈕 |
 | `xh-` | `rooms/hall.css` | 展廳（exhibit hall，12-23 重排，`rooms/hall/`）：`xh-wall` 牆、`xh-p` 展台、`xh-shelf` 收藏櫃、`xh-card` 羊皮紙卡、`xh-sheet` 整頁的說明卡 |
 | `blackjack-` | `blackjack.css` | 單人 21 點的牌桌（12-23 重造，`ui_casino_blackjack.js`、`blackjack_table_3d.js`）：`blackjack`（整張桌子）、`blackjack-felt`／`blackjack-rail`（桌布、桌緣）、`blackjack-seat`（一個位子）、`blackjack-spot`／`blackjack-chip`（下注圈、籌碼）；`gl` 是立體的桌子載好了 |
 | `seats-` | `seats.css` | 多人牌桌的座位（12-23，`ui_casino_seats.js`；同桌 21 點，德州接著用）：`seats`（桌子，立體載好加 `gl`）、`seats-area`（桌面）、`seats-seat`＋`at-top／lu／ru／ll／rl／me`（六個位子）、`seats-plate`（木牌名牌，輪到的人換黃銅）、`seats-rail`（桌緣，高度固定）、`seats-side`（右欄：這桌、銀行，窄的時候從下面拉上來） |
