@@ -107,6 +107,17 @@ for (const f of FILES) {
   };
   shared.forEach(f => { if (!state[f]) dfs(f); });
 }
+// 伺服器（functions/）引用 shared/ 的名字也要對得上（12-23：拿掉 cellarOpen 漏改 functions/casino，打包和這支都沒擋到，模擬器整個載不起來）
+{
+  const walk = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? (["node_modules", "shared"].includes(e.name) ? [] : walk(d + "/" + e.name)) : e.name.endsWith(".js") ? [d + "/" + e.name] : []);
+  for (const f of walk("functions")) for (const st of acorn.parse(fs.readFileSync(path.join(ROOT, f), "utf8"), { ecmaVersion: "latest", sourceType: "module", locations: true }).body) {
+    if (st.type !== "ImportDeclaration" || !st.source.value.startsWith(".")) continue;
+    const target = path.relative(ROOT, path.resolve(ROOT, path.dirname(f), st.source.value)).split(path.sep).join("/").replace("functions/shared/", "shared/");
+    if (!info[target] || !info[target].exported) continue;
+    const have = allExports(target);
+    for (const x of st.specifiers) if (x.type === "ImportSpecifier" && !have.has(x.imported.name)) errs.push(`${f}:${st.loc.start.line}：import 了「${x.imported.name}」，可是 ${target} 沒有 export 它`);
+  }
+}
 // 例外：fx_core.js 的小工具 h（做 DOM 元素）和畫面的 h（12-05 起在 ui_dom.js，以前在 ui_core.js）是兩個不同的東西，兩邊不互相 import
 const SAME_NAME_OK = { h: ["web/src/fx/fx_core.js", "web/src/core/ui_dom.js"] };
 for (const [n, fs2] of Object.entries(owner)) if (fs2.length > 1 && !(SAME_NAME_OK[n] && fs2.every(f => SAME_NAME_OK[n].includes(f)))) errs.push(`同一個名字「${n}」在 ${fs2.join("、")} 都有 export`);
