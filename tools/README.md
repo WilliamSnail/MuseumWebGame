@@ -85,6 +85,7 @@
 | **畫面版面檢查（改了畫面，上線前一定要跑）**：自己起 dev server、無頭瀏覽器開主要畫面（`#畫面` 假資料，自動靜音），手機 375×740 和電腦 1440×960；報超出視窗、按鈕被切、字變直排等。要登入的畫面跳過。要瀏覽器，不在 `npm test`。舊問題列在 `tools/check/ui_check_known.json`，不擋 | `npm run ui:check [-- --screens lobby,today --sizes phone --shots 資料夾 --url http://localhost:5173]`（`tools/check/ui_check.cjs`；有新問題 exit 1；`--all` 連舊問題也印；畫面清單是檔案開頭的 SCREENS，新房間、新頁籤沒列 `npm test` 會擋） |
 | **真的去點（改了畫面，上線前一定要跑）**：13 種視窗大小，每個能按的東西點五個點；報點不到（誰擋住）、捲不到、太小、兩層捲、整頁左右跑。名詞和做法在 `docs/規則/介面開發問題筆記.md`。全部約 11 分鐘，只看改到的不用一分鐘 | `npm run ui:reach -- --screens crate,crate:pick --sizes p360,d1366`（`tools/check/ui_reach.cjs`） |
 | 改了樣式，日誌要寫點擊檢查的結果（CI 和 ship 會擋；不用跑就寫「點擊檢查不用跑：原因」） | `node tools/check/ui_proof.cjs --base origin/main` |
+| **銀行有沒有按到舊資料**：同一筆新資料，用「只換有變的」和「整頁重做」各畫一次，每顆按鈕都按，比對送出去的東西、按完的畫面。改了銀行的畫面上線前跑（只跑改到的頁籤；全部要跑就一次兩三個頁籤） | `npm run bank:same -- --tabs stock,save`（`tools/check/patch_same.cjs`） |
 | 換掉舊的玩法以後，舊程式還留著會漏接：標 `// @retired 名字 到期 年-月-日 原因` … `// @retired-end`，檢查擋四種（功能只剩舊的在用、活的還在叫舊的、玩家看得到的字還是舊說法 `WORDS`、開關打開了說明還寫玩家看不到 `FLAGS`）。換掉一套玩法時，標退役、加 `WORDS`、加 `FLAGS` 三件一起做 | `node tools/check/retired.cjs`（npm test 會跑） |
 | 地下重造的畫面檢查：真的走一遍，量停著重畫幾次、顯示卡叫幾次、進出十次記憶體、慢 4 倍時每秒幾格、按鈕大小、字的對比，順便照圖（先開 `npx vite --port 5488`） | `node tools/check/crate_check.cjs`（`--size 1440x960`、`--fast`） |
 | `tools/check/crate_film.cjs` | 把地下的一段動畫錄成影片或抽格，自己檢查用（要 ffmpeg）；翊文自己在遊戲裡看，不用傳給他。 |

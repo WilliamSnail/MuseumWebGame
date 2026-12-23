@@ -463,6 +463,28 @@ function checkReach(added, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 18. 畫面的元素不能只建一次、大家共用 ----------
+// 檔案最外層寫 const X = [h("b", …)]：同一個元素放到新的地方，就會從舊的地方消失（瀏覽器規定一個元素只能在一個位置）。
+// 12-23 銀行「按股數」的字因此不見。要用就包成函式，每次新做：const x = () => [h("b", …)]。真的只放一個地方的列進 ONE_PLACE 並寫原因。
+// 沒擋到的寫法（看到要自己改）：let cache; cache || (cache = h(…))、const X = document.createElement(…)、const X = 別的函式(…)。
+const MAKERS = new Set(["h", "btn", "icon", "cicon"]), ONE_PLACE = {};
+function checkShared(files, read = defaultRead, allow = ONE_PLACE) {
+  const bad = [];
+  for (const f of files) {
+    if (!/^web\/src\/.+\.js$/.test(f)) continue;
+    const src = read(f); if (!/\b(h|btn|icon|cicon)\(/.test(src)) continue;
+    const look = (n, name) => {
+      if (!n || typeof n !== "object") return;
+      if (Array.isArray(n)) { n.forEach(k => look(k, name)); return; }
+      if (/^(Arrow)?Function(Expression|Declaration)?$|^ArrowFunctionExpression$|^Class/.test(n.type || "")) return; // 函式裡面的是叫的時候才做
+      if (n.type === "CallExpression" && n.callee.type === "MemberExpression" && /^(map|flatMap|forEach|reduce)$/.test(n.callee.property.name || "")) n.arguments.forEach(a => look(a.body, name)); // LIST.map(x => h(…)) 載入時就做了，一樣只有一份
+      if (n.type === "CallExpression" && n.callee.type === "Identifier" && MAKERS.has(n.callee.name) && !allow[f + "#" + name]) { bad.push(`${f}:${n.loc.start.line}：${name} 裡的元素只建一次，放到新的地方就會從舊的地方消失；包成函式 ${name} = () => …（只放一個地方的加進 tools/check/code_rules.cjs 的 ONE_PLACE 並寫原因）`); return; }
+      for (const k of Object.keys(n)) if (k !== "loc") look(n[k], name);
+    };
+    for (const s of parse(src).body) { const d = s.type === "ExportNamedDeclaration" ? s.declaration : s; if (d && d.type === "VariableDeclaration") d.declarations.forEach(v => look(v.init, v.id.name || "這裡")); }
+  }
+  return [...new Set(bad)];
+}
 // ---------- 15. 錢包的欄位不撞名 ----------
 // 看 shared/、functions/ 裡 `w.欄位 = { … }`、`= [ … ]`、`= w.欄位 || { … }`、`||= { … }`（補欄位都是這樣寫；w、ctx.w 是錢包）。同一個欄位在兩個以上的檔補＝可能是兩個功能撞名。
 // 真的是同一份資料：列出所有檔和原因；多一個檔出現還是會報。
@@ -524,6 +546,7 @@ const CHECKS = {
   15: { name: "錢包的欄位不撞名", run: (files, o) => checkWallet(files, o.read) },
   16: { name: "莊家不用 JSON 複製（藏起來的匯率會不見）", run: (files, o) => checkHouseCopy(files, o.read) },
   17: { name: "會捲的框不牽動外層、背景重畫不吃點擊", run: (files, o) => { const a = addedLines(o.base); return a ? checkReach(a, o.read) : []; } },
+  18: { name: "畫面的元素不共用同一份", run: (files, o) => checkShared(files, o.read) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -542,4 +565,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };

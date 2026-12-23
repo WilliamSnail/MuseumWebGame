@@ -2,7 +2,7 @@
 //  由上到下：名字和淨值 → 經理人的話 → 淨值線 → 四個數字 → 申購／贖回／做高・放空（同壹個金額框、同壹顆金鈕）→ 排隊中的單 → 持股比例／最近買賣／費用。
 // 吃 bank_fundpage.js 整理好的 item（形狀寫在 fundItems）。動作、小視窗在 bank_copy.js；做高放空的表單在 bank_fund_lv.js。
 import { rerender } from "../../core/ui_core.js"; import { $, UI, btn, h } from "../../core/ui_dom.js";
-import { keepScroll } from "../../core/quiet_render.js";
+import { shell } from "../../core/quiet_patch.js"; import { keepScroll } from "../../core/quiet_render.js";
 import { OUT_STOCKS } from "../../../../shared/stock/text.js";
 import { amountPop, askFund, bars, firstSub, holdList, levList, mdText, minFee, minSub, mixBars, nameOf, navLine, ownFund, pct, send, setLead, stopPop, subForm, switchBtn, toggleLead, moneyTone, tradeList, unitText } from "./bank_copy.js";
 import { yAxis } from "./bank_chart_y.js";
@@ -165,5 +165,5 @@ function ownDesk(c, it) {
 
 // c：{ v, kit, R, cfg, m 館方基金, holds 持有幾檔館友基金, back 手機的返回 }
 export function fundDesk(c, it) {
-  return h("section", { class: "bank-fg-card bank-fg-desk" + (it.cat === "me" ? " own" : "") }, it.cat === "me" ? ownDesk(c, it) : it.cat === "mf" ? houseDesk(c, it) : userDesk(c, it));
+  return shell(h("section", { class: "bank-fg-card bank-fg-desk" + (it.cat === "me" ? " own" : "") }, it.cat === "me" ? ownDesk(c, it) : it.cat === "mf" ? houseDesk(c, it) : userDesk(c, it)), "desk:" + it.key);
 }

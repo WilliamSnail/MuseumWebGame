@@ -182,6 +182,12 @@ function T9() {
   const bad = R.checkFont(added, k => src[k]);
   assert.strictEqual(bad.length, 1, bad.join("｜")); assert.ok(bad[0].startsWith("web/src/css/a.css:1"));
 }
+{ // 18. 檔案最外層不能放建好的元素（12-23，放到新的地方會從舊的地方消失）
+  const src = { "web/src/a.js": "const TABS = [[\"n\", h(\"b\", null, \"字\")]];\nexport const ok = () => h(\"b\");\nconst fine = { a: x => btn(\"好\") };\nexport const I = icon(\"x\");\nfunction f() { const y = h(\"i\"); return y; }\nconst M = LIST.map(t => [t, h(\"b\", null, t)]);", "tools/b.js": "const Z = h(\"b\");" };
+  const bad = R.checkShared(Object.keys(src), k => src[k]);
+  assert.deepStrictEqual(bad.map(b => b.split("：")[0]), ["web/src/a.js:1", "web/src/a.js:4", "web/src/a.js:6"], bad.join("｜"));
+  assert.strictEqual(R.checkShared(["web/src/a.js"], k => src[k], { "web/src/a.js#TABS": "x", "web/src/a.js#I": "x", "web/src/a.js#M": "x" }).length, 0);
+}
 { // 17. 新加的捲動框要擋住外層、背景重畫不直接 rerender（12-23）
   const src = { "web/src/css/a.css": [".a { overflow-y: auto; }", ".b { overflow-y: auto; overscroll-behavior: contain; }", ".c { overflow: auto; } /* 捲動略過 */", ".d { overflow: hidden; }"].join("\n"),
     "web/src/x.js": ["load().then(() => { rerender(); });", "setInterval(() => rerender(), 1000);", "load().then(() => refreshQuiet());", "btn.onclick = () => rerender();", "send().then(() => rerender()); // 重畫略過：玩家自己按的"].join("\n") };
