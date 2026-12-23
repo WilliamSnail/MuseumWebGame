@@ -10,12 +10,13 @@ import { visitorEvery } from "../../../shared/core/systems.js";
 import { tabQuiet } from "../../../shared/game/quiet.js";
 import { nowMs } from "../../../shared/core/logic.js";
 import { NET } from "./net_firebase.js";
-import { FIT, P, PANELS, SAVE, applyHolidayLook, applySettings, buildNav, clearHeld, go, persist, noteRetasked, quirkTick, readJSON, rerender, setImg, setSave, toggleMenu, updateDayClock, updateStatus } from "./ui_core.js"; import { $, planPortrait, UI, h, motionOff, note, snd } from "./ui_dom.js"; import { trackGaze } from "./ui_strip.js";
+import { FIT, P, PANELS, SAVE, applyHolidayLook, applySettings, buildNav, clearHeld, go, persist, noteRetasked, quirkTick, readJSON, refreshQuiet, rerender, setImg, setSave, toggleMenu, updateDayClock, updateStatus } from "./ui_core.js"; import { $, planPortrait, UI, h, motionOff, note, snd } from "./ui_dom.js"; import { trackGaze } from "./ui_strip.js";
 import { dailyRecovery } from "../rooms/ui_rooms_main.js";
 import { visitorCard } from "../rooms/ui_rooms_collect.js";
 import { netBoot } from "../panels/ui_login.js";
 import { ticketPing } from "../rooms/casino/ui_ticket.js";
 import { restLoop } from "./rest.js";
+import { isWide as wideNow } from "../rooms/bank/bank_save.js";
 
 export function normalizeImages(o) {
   const out = {};
@@ -103,10 +104,10 @@ export function boot() {
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") { if (UI.held) { clearHeld(); note("放下了。"); } toggleMenu(false); }
   });
-  let rt = null, wasPortrait = planPortrait();
+  let rt = null, wasPortrait = planPortrait(), wasWide = wideNow();
   window.addEventListener("resize", () => {
     clearTimeout(rt);
-    rt = setTimeout(() => { const p = planPortrait(); if (p !== wasPortrait) { wasPortrait = p; if (UI.screen === "lobby") rerender(); } }, 250);
+    rt = setTimeout(() => { const p = planPortrait(); if (p !== wasPortrait) { wasPortrait = p; if (UI.screen === "lobby") refreshQuiet(); } const w = wideNow(); if (w !== wasWide) { wasWide = w; if (UI.screen === "bank") refreshQuiet(); } }, 250); // 銀行的內容照 isWide() 排，縮放跨過分界就要重畫（12-23）
   });
   setInterval(tick, 1000);
   restLoop(); // 閒置省電：45 秒沒操作，無限循環的動畫先停（11-17 玩家反應手機、電腦會熱）

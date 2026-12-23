@@ -182,6 +182,13 @@ function T9() {
   const bad = R.checkFont(added, k => src[k]);
   assert.strictEqual(bad.length, 1, bad.join("｜")); assert.ok(bad[0].startsWith("web/src/css/a.css:1"));
 }
+{ // 17. 新加的捲動框要擋住外層、背景重畫不直接 rerender（12-23）
+  const src = { "web/src/css/a.css": [".a { overflow-y: auto; }", ".b { overflow-y: auto; overscroll-behavior: contain; }", ".c { overflow: auto; } /* 捲動略過 */", ".d { overflow: hidden; }"].join("\n"),
+    "web/src/x.js": ["load().then(() => { rerender(); });", "setInterval(() => rerender(), 1000);", "load().then(() => refreshQuiet());", "btn.onclick = () => rerender();", "send().then(() => rerender()); // 重畫略過：玩家自己按的"].join("\n") };
+  const added = new Map([["web/src/css/a.css", new Set([1, 2, 3, 4])], ["web/src/x.js", new Set([1, 2, 3, 4, 5])]]);
+  const bad = R.checkReach(added, k => src[k]);
+  assert.deepStrictEqual(bad.map(b => b.split("：")[0]), ["web/src/css/a.css:1", "web/src/x.js:1", "web/src/x.js:2"], bad.join("｜"));
+}
 { // 12. 測試不寫真的 functions/shared/（12-01）
   const src = {
     "test/a.test.cjs": 'execFileSync(process.execPath, [path.join(ROOT, "tools", "release", "copy_shared.cjs")]);',

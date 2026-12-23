@@ -445,6 +445,24 @@ function checkFont(added, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 17. 點得到、不捲歪（只看新加的行，12-23；docs/規則/介面開發問題筆記.md） ----------
+// 樣式：會上下捲的框要帶 overscroll-behavior，捲到底才不會連外面那層一起捲。程式：背景時間到、資料回來的重畫用 refreshQuiet()，
+// 直接 rerender() 會在玩家按著的時候把按鈕換掉，那一下就不算。真的要的，在那一行加「捲動略過」「重畫略過」。
+const SCROLL_RE = /overflow(-y)?\s*:\s*(auto|scroll)/, REDRAW_RE = /\.(then|finally|catch)\(.*\brerender\(\)|\bset(Timeout|Interval)\(.*\brerender\(\)/;
+function checkReach(added, read = defaultRead) {
+  const bad = [];
+  for (const [f, lines] of added) {
+    const css = /^web\/src\/css\/.+\.css$/.test(f), js = /^web\/src\/.+\.js$/.test(f);
+    if (!css && !js) continue;
+    let arr; try { arr = read(f).split("\n"); } catch (e) { continue; }
+    for (const ln of [...lines].sort((a, b) => a - b)) {
+      const raw = arr[ln - 1] || "";
+      if (css && SCROLL_RE.test(raw) && !/overscroll-behavior/.test(raw) && !raw.includes("捲動略過")) bad.push(`${f}:${ln}：會捲的框要加 overscroll-behavior: contain，不然捲到底會換外面那層捲（介面開發問題筆記第三節；不用的在那一行加「捲動略過」）`);
+      if (js && REDRAW_RE.test(raw) && !raw.includes("重畫略過")) bad.push(`${f}:${ln}：背景的重畫用 refreshQuiet()，直接 rerender() 會吃掉玩家正在按的那一下（介面開發問題筆記第一節；玩家自己按出來的，在那一行加「重畫略過」）`);
+    }
+  }
+  return bad;
+}
 // ---------- 15. 錢包的欄位不撞名 ----------
 // 看 shared/、functions/ 裡 `w.欄位 = { … }`、`= [ … ]`、`= w.欄位 || { … }`、`||= { … }`（補欄位都是這樣寫；w、ctx.w 是錢包）。同一個欄位在兩個以上的檔補＝可能是兩個功能撞名。
 // 真的是同一份資料：列出所有檔和原因；多一個檔出現還是會報。
@@ -505,6 +523,7 @@ const CHECKS = {
   14: { name: "新加的樣式不寫死字級（用 --type-*）", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 14 項跳過；CI 會跑）"); return []; } return checkFont(a, o.read); } },
   15: { name: "錢包的欄位不撞名", run: (files, o) => checkWallet(files, o.read) },
   16: { name: "莊家不用 JSON 複製（藏起來的匯率會不見）", run: (files, o) => checkHouseCopy(files, o.read) },
+  17: { name: "會捲的框不牽動外層、背景重畫不吃點擊", run: (files, o) => { const a = addedLines(o.base); return a ? checkReach(a, o.read) : []; } },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -523,4 +542,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };

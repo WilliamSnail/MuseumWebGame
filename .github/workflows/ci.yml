@@ -54,6 +54,9 @@ jobs:
       - name: PR 改了流程工具就要一起改流程說明
         if: github.event_name == 'pull_request'
         run: node tools/check/flow_docs.cjs --base origin/${{ github.base_ref }}
+      - name: PR 改了樣式就要跑過點擊檢查
+        if: github.event_name == 'pull_request'
+        run: node tools/check/ui_proof.cjs --base origin/${{ github.base_ref }}
       - name: 每日排程只能動今天（舊的天、定稿的劇本改到就擋）
         if: github.event_name == 'pull_request'
         run: node tools/check/routine_guard.cjs --base origin/${{ github.base_ref }}

@@ -1,7 +1,7 @@
 // 背景資料回來的重畫（web/src/core/quiet_render.js）：框捲到哪裡要留住、好幾次併成壹次
 const assert = require("assert");
 (async () => {
-  const { scrollMarks, scrollBack, keepScroll, quietQueue } = await import("../../web/src/core/quiet_render.js");
+  const { scrollMarks, scrollBack, keepScroll, quietQueue, pressWatch } = await import("../../web/src/core/quiet_render.js");
   const el = (tag, cls, y = 0, x = 0) => ({ tagName: tag.toUpperCase(), className: cls, scrollTop: y, scrollLeft: x });
   const root = list => ({ querySelectorAll: () => list });
   // 重畫前：外框捲到 300、頁籤列往右捲 40；有兩個同名的框，第二個捲過
@@ -43,5 +43,15 @@ const assert = require("assert");
   assert.equal(runs, 0, "還沒到時間不跑");
   pend(); assert.equal(runs, 1, "叫了三次只跑壹次");
   q(); pend(); assert.equal(runs, 2, "跑完之後再叫會再跑");
+  // 手指按著的時候不重畫（12-23，玩家回報「點不太到」：按下和放開之間按鈕被換掉，那壹下不算）
+  const on = {}; let t = 1000;
+  const held = pressWatch({ addEventListener: (ev, f) => { on[ev] = f; } }, () => t);
+  assert.equal(held(), false, "沒按");
+  on.pointerdown(); t += 200; assert.equal(held(), true, "按著");
+  on.pointerup(); t += 20; assert.equal(held(), true, "剛放開，click 還沒走完");
+  t += 100; assert.equal(held(), false, "放開壹陣子就可以畫");
+  on.pointerdown(); t += 5000; assert.equal(held(), false, "按太久就不等，免得畫面壹直不更新");
+  on.pointercancel(); t += 100; assert.equal(held(), false, "改成滑動也算放開");
+  assert.ok(/if \(pressing\(\)\)/.test(fs.readFileSync(path.join(__dirname, "../../web/src/core/ui_core.js"), "utf8")), "refreshQuiet 要看手指有沒有按著");
   console.log("quiet_render ok");
 })().catch(e => { console.error(e); process.exit(1); });

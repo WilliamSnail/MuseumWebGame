@@ -32,6 +32,15 @@ export function keepScroll(root, swap) {
   swap();
   return scrollBack(root, marks);
 }
+// 手指（滑鼠）還按著：這時把按鈕換成新的，放開的那壹下就不算（瀏覽器規定按下和放開要在同壹個東西上）。背景重畫要等放開（12-23，玩家回報「點不太到」）。
+// 放開後再等 80 毫秒，click 才走完；按超過 3 秒就不等了（怕漏收到放開）。now 給測試換
+export function pressWatch(target, now = () => performance.now()) {
+  let at = -1, up = -1e9;
+  const off = () => { if (at >= 0) up = now(); at = -1; };
+  target.addEventListener("pointerdown", () => { at = now(); }, { capture: true, passive: true });
+  ["pointerup", "pointercancel"].forEach(ev => target.addEventListener(ev, off, { capture: true, passive: true }));
+  return () => (at >= 0 && now() - at < 3000) || now() - up < 80;
+}
 // 併成壹次：wait 毫秒內叫好幾次，只跑最後壹次（setT 給測試換）
 export function quietQueue(run, wait, setT = setTimeout) {
   let t = null;

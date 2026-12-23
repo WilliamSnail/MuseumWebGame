@@ -19,7 +19,7 @@
 2. `docs/規則/界線.md`：不能做的事、「不要改回去」清單。
 3. `docs/決定/`：每一篇決定紀錄。至少看過標題，跟你要改的有關的讀完。
 4. `docs/規則/架構.md`：要改的那一部分；每支檔做什麼看 `檔案表.md`（自動產生）。
-   要改畫面：先讀 `docs/規則/介面設計原則.md`（含改完的自我審查）。
+   要改畫面：先讀 `docs/規則/` 的 `介面設計原則.md`、`介面開發問題筆記.md`（點不到、跑版、捲軸）。
 5. 動到經濟（籌碼、賭場、銀行、股票、畫的買賣）：`docs/規則/經濟系統的坑.md`，整份讀過。
 6. 最近 10 篇維護日誌：`docs/維護日誌/年份/`，照檔名排最後 10 篇（總表是 `npm run log:index` 在本機產生的 `docs/維護日誌/README.md`，不進 git）。
 
@@ -42,7 +42,7 @@ npm run version:bump   # 換版本號（version.json）
 npm run ship|local|doc:new  # 省步驟的腳本（子代理也用）：tools/README.md。**開發原則（翊文 12-22）：能重複用的工具、模擬都留在 repo，之後接著改進**；同樣的邏輯合併成一份
 npm run asset -- 傘    # 找現成的圖，做圖前先找
 npm run code:check      # 程式的規矩（npm test 有包含）
-npm run ui:check        # 畫面版面檢查（要瀏覽器，不在 npm test）：改了畫面，上線前一定要跑；手機 375×740 和電腦 1440×960
+npm run ui:check、ui:reach  # 版面檢查；13 種大小真的去點（要瀏覽器）：改了畫面，上線前兩支都跑
 npm run log:index      # 在本機重產日誌索引（不進 git，不要手改）
 npm run notice -- --area 賭場 --title "標題" "第壹句"   # 加館方公告（寫成 content/notices/年-月/<id>.json，一則一檔，不要手改 shared/game/notices.js 的陣列）
 node test/sim/core/sim.cjs 1000 # 節奏的模擬；還有 core/sim_san.cjs、cellar/sim_cellar.cjs（test/sim/ 照系統分子資料夾）
@@ -51,7 +51,7 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 ```
 
 - **在瀏覽器看**：`npm run dev`，網址加 `#畫面` 直接進那個畫面、放好假收藏，例如 `#lobby`、`#crate`、`#fusion2`、`#office:upgrades`、`#gallery:lowsan`。**這會清掉這個瀏覽器在 localhost:5173 的存檔**。完整清單見 `docs/規則/架構.md` 第 3 節。**賭場、銀行不用登入也看得到**：`#casino`、`#casino:餐車`、`#bank:財報`…（假伺服器，只能看畫面、不動錢；說明在 `docs/操作/本機模擬器實測.md` 第 0 節）。
-- 要看的尺寸：電腦 1440×960、手機直拿 375×740。無頭截圖用這兩個。
+- 版面要自己適應大小（決定 0218）。照圖至少：電腦 1707×850、1366×650，手機 375×740、360×640。
 - **聲音 AI 聽不到**，要用量的（`docs/規則/架構.md` 第 3、4.6 節），日誌寫「還沒人聽過」。開發版和自動化瀏覽器一律靜音（`shared/game/quiet.js`），要出聲加 `&sound`。
 - **看畫面只開帶 `#畫面` 的網址或無頭截圖；測完自己關分頁、停 dev server 和模擬器**。交辦給別的 session 也照抄這句。
 - **登入後才看得到的畫面（賭場、銀行、拍賣…）**：用 Firebase 模擬器登入假帳號、給籌碼、無頭瀏覽器照圖，步驟在 `docs/操作/本機模擬器實測.md`（每個 session 用不同的 `--set` 和 `--port`）。
@@ -130,7 +130,7 @@ npm run tune -- NUM.路徑=值 unit:id.欄位=值 --dry   # 調數值的總入�
 - 手機寬度另外看。新動畫不用做「減少動態」的版本（設定已拿掉，翊文 11-15）。提醒用的閃爍（發光、脈動、叫你按這裡）閃 3 下就停，不要寫 infinite（npm test 會擋，白名單在 `tools/check/code_rules.cjs`）；無限動畫會讓瀏覽器每秒畫 60 格，手機會熱（11-17）。氣氛動畫可以 infinite，45 秒沒操作會自己停（`web/src/core/rest.js`），但要加進白名單並寫原因。新的 css 前綴、往 html／body 加的 class，先查 `docs/規則/class名單.md`（`npm test` 會檢查）。
 - 腳本要開外部程式（git、npm、gh…）一律用 `tools/dev/child.cjs`，不要直接用 child_process（不然背景跑時 Windows 會一直閃視窗，翊文 11-21；npm test 會擋）。
 - **加一顆鈕、一個入口也算改畫面**：照 `docs/規則/介面設計原則.md` 第六節第 5 點的流程（看整排、不自己加換行、手機電腦各照整個畫面；動到標題列、頁籤列、共用零件交美術統籌看）。
-- **改了畫面，上線前一定要跑 `npm run ui:check`**（報超出視窗、被切掉的按鈕、擠成直排的字；要登入的畫面會跳過，另外用模擬器看）。出現的是你改到的畫面就修掉；舊畫面本來就有的不用順手修，寫進日誌。（`tools/check/ui_check.cjs`；太慢、要瀏覽器，不在 npm test 和 CI）
+- **改了畫面，上線前一定要跑 `npm run ui:check` 和 `ui:reach`，結果寫進日誌**（沒寫會被擋；要登入的畫面會跳過，另外用模擬器看）。出現的是你改到的畫面就修掉；舊畫面本來就有的不用順手修，寫進日誌。（太慢，不在 npm test 和 CI）
 - 新的文字是草稿，Yuga 可以改；Yuga 改過的以 Yuga 的為準。
 - 文件、日誌、註解用繁體中文、白話、短句，一句一件事；用一般的「一」，引用遊戲畫面上的字才照原樣寫「壹」（文件新加的行，npm test 會擋）。
 - 更多會踩的坑：`docs/規則/架構.md` 第 6 節。

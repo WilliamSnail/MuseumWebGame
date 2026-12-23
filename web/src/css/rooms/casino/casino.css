@@ -319,7 +319,7 @@ body.reduce-motion .sl-bulb, body.reduce-motion .sl-cell.sl-hit, body.reduce-mot
 @media (max-width: 760px) { .md-casino-h, .md-casino-g { display: none; } }
 
 /* 導覽列多了賭場：字放圖示下面的寬度要提早；窄的時候再收緊，不要擠出畫面 */
-@media (max-width: 1350px) and (min-width: 761px) {
+@media (max-width: 1420px) and (min-width: 761px) {
   .nav-link { flex-direction: column; gap: 2px; padding: 3px 0; font-size: .75rem; letter-spacing: .08em; line-height: 1.2; }
   .nav-link .ic, .nav-link .ic svg { width: 18px; height: 18px; }
   .nav-links { gap: 12px; }
@@ -334,10 +334,12 @@ body.reduce-motion .sl-bulb, body.reduce-motion .sl-cell.sl-hit, body.reduce-mot
 @keyframes cas-econ-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 body.reduce-motion .cas-econ-stage p { animation: none; }
 
-@media (max-width: 880px) and (min-width: 761px) {
-  .nav-links { gap: 5px; }
+/* 再窄：先收掉左邊的館名（只是裝飾，大廳有自己的鈕），再收間距 */
+@media (max-width: 1260px) and (min-width: 761px) { #nav { gap: 12px; padding: 0 12px; } #nav > .brand { display: none; } }
+@media (max-width: 1060px) and (min-width: 761px) { .nav-links { gap: 5px; } }
+@media (max-width: 960px) and (min-width: 761px) {
+  .nav-links { gap: 3px; }
   .nav-link { font-size: .6875rem; letter-spacing: .02em; }
-  .brand { letter-spacing: .12em; font-size: .75rem; }
 }
 
 /* 實況和斗內（決定 0053）：賭場的「實況」頁籤、大廳的一小行 */

@@ -66,5 +66,5 @@ assert(U.MEASURE.includes(".bank-code"), "量測要看股票代號");
 assert.deepStrictEqual(U.summarize([{ scr, size: "phone", m: { over: [], clipped: [], vertical: [], hscroll: true, scrollW: 500 } }]).map(p => p.kind), ["超出視窗"], "只有橫向捲軸也要報");
 // 有寫進 package.json 和 AGENTS.md（改畫面的人要看得到）
 assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).scripts["ui:check"], "node tools/check/ui_check.cjs");
-assert.ok(/改了畫面，上線前一定要跑 `npm run ui:check`/.test(fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8")), "AGENTS.md 要寫上線前一定要跑 ui:check");
+assert.ok(/改了畫面，上線前一定要跑 `npm run ui:check` 和 `ui:reach`/.test(fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8")), "AGENTS.md 要寫上線前一定要跑 ui:check 和 ui:reach");
 console.log("ui:check 的測試都過了");

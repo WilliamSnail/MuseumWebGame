@@ -76,7 +76,7 @@ body.lights-out, body.faint, body.flee, body.bout { --rm-on: 0; } /* 館友自�
 
 /* 主區：兩欄（左右各一張面板），格子太多時在裡面捲 */
 .bank-onescreen .onescreen-main { grid-template-columns: minmax(0, 1fr) 300px; }
-.bank-stage { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.bank-stage { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .bank-demo { margin: 0; padding: 4px 10px; border-radius: 6px; background: rgba(214, 178, 94, .18); color: var(--bank-gold-hi); font-size: var(--type-small, .75rem); }
 .bank-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .bank-cols.stocks { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
@@ -118,7 +118,7 @@ body.lights-out, body.faint, body.flee, body.bout { --rm-on: 0; } /* 館友自�
 .bank-who b { margin-right: 8px; color: var(--bank-gold-hi); }
 
 /* 右欄 */
-.bank-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.bank-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .bank-acct { display: grid; gap: 0; }
 .bank-acct p { display: flex; justify-content: space-between; margin: 0; font-size: var(--type-body, .875rem); line-height: 1.8; }
 .bank-acct p span { color: var(--bank-mute); }
