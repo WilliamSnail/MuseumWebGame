@@ -20,9 +20,9 @@ export function aiScore(s, plan, who) {
   return v + me.san * 0.8;
 }
 // 最值得做的壹件事：[[隊員 id, 動作]…]（走過去＋做事）；沒有值得做的回 null。
-//   o：{ who 誰的隊員, plan push｜find｜talk｜mix, noise 亂數多少（像普通玩家）, rnd, helper 旅客：不搶著收尾、不碰牠缺的東西, nopush 這場他反對推：推、撞都不做 }
+//   o：{ who 誰的隊員, plan push｜find｜talk｜mix, noise 亂數多少（像普通玩家）, rnd, helper 旅客：不搶著收尾、不碰牠缺的東西, nopush 這場他反對推：推、撞都不做, like 有人叫他做的事 { 動作: 多給幾分 } }
 export function aiStep(s, o) {
-  const { who, plan, noise = 0, rnd = () => 0.5, helper = false, nopush = false } = o, mine = u => u.owner === who, me = s.units.find(u => u.kind === "you" && mine(u)), pl = s.players.find(p => p.id === who);
+  const { who, plan, noise = 0, rnd = () => 0.5, helper = false, nopush = false, like = null } = o, mine = u => u.owner === who, me = s.units.find(u => u.kind === "you" && mine(u)), pl = s.players.find(p => p.id === who);
   const b0 = aiScore(s, plan, who), jitter = () => (noise ? (rnd() - 0.5) * noise : 0); let best = null;
   const keep = (c, seq, bonus = 0) => { if (helper && (c.over || c.settled)) return; const v = aiScore(c, plan, who) + bonus + jitter(); if (!best || v > best.v) best = { v, seq }; };
   for (const u of bdUs(s).filter(mine)) {
@@ -30,15 +30,15 @@ export function aiStep(s, o) {
     for (const p of pos) {
       if (helper && p && s.things.some(t => t.take && !t.held && !t.gone && t.x === p.x && t.y === p.y)) continue; // 牠缺的東西留給玩家撿
       let c = s; const seq = []; if (p) { c = bdCopy(s); const a = { k: "walk", x: p.x, y: p.y }; if (!bdAct(c, who, u.id, a).ok) continue; seq.push([u.id, a]); keep(c, seq); }
-      const cu = bdGet(c, u.id); if (!cu || c.over) continue; const touch = foes.some(f => bdDist(cu, f) === 1); // 走到牠旁邊才試近的動作，遠的動作只在原地和牠旁邊試（不然太慢）
+      const cu = bdGet(c, u.id); if (!cu || c.over) continue; const touch = foes.some(f => bdDist(cu, f) === 1), aid = !!(like && like.help) && c.units.some(v => v.side === "us" && v.down && !v.gone && bdDist(cu, v) === 1); // 走到牠旁邊才試近的動作，遠的動作只在原地和牠旁邊試（不然太慢）；有人叫他扶，才會走去蹲著的那隻旁邊試
       for (const k of bdSlots(cu).flatMap(x => (x === "hold" ? ["use", "give"] : x === "aid" ? ["help", "use", "give"] : x === "see" || x === "trait" ? [] : [x]))) {
-        if (nopush && (k === "push" || k === "big" || k === "shove")) continue; if (p && !touch && !(k === "talk" && foes.some(f => bdDist(cu, f) === 2))) continue; if ((k === "talk" || k === "look") && (plan === "push" || plan === "find")) continue; if (helper && (k === "talk" || k === "use")) continue; if (k === "use" && (plan === "push" || plan === "talk")) continue; if (k === "give" && plan !== "find" && plan !== "mix") continue;
+        if (nopush && (k === "push" || k === "big" || k === "shove")) continue; if (p && !touch && !(k === "talk" && foes.some(f => bdDist(cu, f) === 2)) && !(k === "help" && aid)) continue; if ((k === "talk" || k === "look") && (plan === "push" || plan === "find")) continue; if (helper && (k === "talk" || k === "use")) continue; if (k === "use" && (plan === "push" || plan === "talk")) continue; if (k === "give" && plan !== "find" && plan !== "mix") continue;
         const tos = k === "use" || k === "rally" || k === "lamp" ? [undefined] : c.units.filter(v => !v.gone && (["give", "help", "cheer", "encore", "cap"].includes(k) ? v.side === "us" : v.side === "foe")).map(v => v.id);
         for (const to of tos) {
           const a = { k, to };
           if (k === "talk") { const f = bdGet(c, to), w = c.ways.find(x => x.kind === "talk"), ch = w ? bdTalkChance(c, who, f, w.skill) / 100 : 0, t = bdCopy(c); if (!w || !bdAct(t, who, u.id, a).ok) continue; const bad = bdCopy(c); bdSan(bad, who, 2, [], ""); const good = (f.heard || 0) + 1 >= 2 ? 400 : 44; const v = ch * good + (1 - ch) * (-14 - (f.bad || 0) * 16) + aiScore(c, plan, who) + jitter(); if (!best || v > best.v) best = { v, seq: seq.concat([[u.id, a]]) }; continue; }
           if (k === "ask") { let v = 0, n = 0; for (let i = 1; i <= 4; i++) { const d = bdCopy(c); d.rng = (d.rng + i * 7919) | 0; if (!bdAct(d, who, u.id, a).ok) break; v += aiScore(d, plan, who); n++; } if (n === 4 && (!best || v / 4 + jitter() > best.v)) best = { v: v / 4, seq: seq.concat([[u.id, a]]) }; continue; } // 不知道牠會改成什麼：換幾種骰子取平均，不偷看真的那壹種
-          const d = bdCopy(c); if (!bdAct(d, who, u.id, a).ok) continue; keep(d, seq.concat([[u.id, a]]), k === "cheer" || k === "encore" ? 7 : k === "rally" ? 5 : k === "seeds" ? 2 : 0);
+          const d = bdCopy(c); if (!bdAct(d, who, u.id, a).ok) continue; keep(d, seq.concat([[u.id, a]]), (like && like[k] || 0) + (k === "cheer" || k === "encore" ? 7 : k === "rally" ? 5 : k === "seeds" ? 2 : 0));
         }
       }
     }
