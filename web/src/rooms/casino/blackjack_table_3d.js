@@ -166,7 +166,7 @@ function turnUp(c, el, wait) {
   c.g.rotation.y = Math.PI; c.job = play(TURN, wait, t => { c.g.position.set(c.to.x, c.to.y, c.to.z + hop(t) * T.cw * 0.95); c.g.rotation.set(0.3 * hop(t), Math.PI * (1 - smooth((t - 0.1) / 0.74)), c.to.a); bend(c, -hop(Math.min(1, t / 0.88)) * 0.3); }, () => rest(c));
 }
 function slide(c) { const x = c.g.position.x, y = c.g.position.y, a = c.g.rotation.z; c.job = play(0.2, 0, t => { const e = easeOut(t); c.g.position.set(x + (c.to.x - x) * e, y + (c.to.y - y) * e, c.to.z); c.g.rotation.set(0, 0, a + (c.to.a - a) * e); }, () => rest(c)); }
-function sweep(c, n) { if (c.job) c.job.finish(); const p = c.g.position.clone(), a = c.g.rotation.z, x = -T.felt.a * 0.86, y = T.felt.top * 0.72; play(0.36, n * 0.03, t => { const e = t * t; c.g.position.set(p.x + (x - p.x) * e, p.y + (y - p.y) * e, p.z + hop(t) * 26); c.g.rotation.z = a + e * 1.6; c.g.scale.setScalar((1 - 0.4 * e) * c.to.s); }, () => freeAll(c.g)); } // 收牌：掃到荷官左手邊
+function sweep(c, n) { if (c.job) c.job.finish(); const p = c.g.position.clone(), a = c.g.rotation.z, x = T.many ? T.from.x : -T.felt.a * 0.86, y = T.many ? T.from.y : T.felt.top * 0.72; play(0.36, n * 0.03, t => { const e = t * t; c.g.position.set(p.x + (x - p.x) * e, p.y + (y - p.y) * e, p.z + hop(t) * 26); c.g.rotation.z = a + e * 1.6; c.g.scale.setScalar((1 - 0.4 * e) * c.to.s); }, () => freeAll(c.g)); } // 收牌：掃到荷官左手邊；多人的那裡有人坐，收回發牌盒
 
 function putCards(quick) {
   const now = readTable(T.root), was = T.cards, next = new Map(), first = !T.names; let n = 0; T.names = true;
