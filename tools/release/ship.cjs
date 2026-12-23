@@ -23,7 +23,6 @@
 // 署名自動帶（tools/dev/sign.cjs）：模型看這次新加的日誌，沒有就看登記的；環境變數 SHIP_AI 最優先。可以跑很久，放背景跑。
 const fs = require("fs"), path = require("path");
 const { spawnSync } = require("../dev/child.cjs");
-require("../dev/heavy.cjs").low(); // 測試、打包會用掉整台電腦：低優先，有人要用就先讓
 const { mergeMain: mergeFromMain } = require("./merge_main.cjs");
 
 const ROOT = path.join(__dirname, "..", "..");
@@ -73,7 +72,7 @@ function run(cmd, args, opts = {}) {
   if (r.status !== 0 && !opts.ok) throw new Error(`${path.basename(cmd)} ${args.slice(0, 3).join(" ")} 失敗：\n${failText(r.stdout + r.stderr)}`);
   return Object.assign(r, { out: (r.stdout || "").trim() });
 }
-const briefLine = t => /^\s*(✓|✗)/.test(t) || /失敗|FAIL|錯誤/.test(t); // --brief 要印的行（純函式，測試用）
+const briefLine = t => /^\s*(✓|✗|📌)/u.test(t) || /失敗|FAIL|錯誤/.test(t); // --brief 要印的行（純函式，測試用）
 const git = (args, opts) => run("git", ["-c", "core.quotepath=false", ...args], opts);
 const LAST = { step: null }; // 最後做到哪壹步（失敗報告用）
 const say = t => { LAST.step = t; console.log(`\n▶ ${t}`); };
@@ -160,12 +159,12 @@ function main() {
   if (lp.line) console.log(lp.line);
   if (lp.mode === "full") {
     say("本機測試");
+    require("../dev/heavy.cjs").low(); // 整套測試、打包會用掉整台電腦：低優先，有人要用就先讓。快檢查不設：別人的瀏覽器一忙就被擠掉，12-23 量到壹支卡兩分多鐘
     run("npm", ["test"], { shell: true });
     run("npx", ["vite", "build"], { shell: true });
   } else if (lp.mode === "quick") {
     say("本機快檢查");
-    QUICK.forEach(q => run(process.execPath, [path.join(ROOT, "tools", q + ".cjs")]));
-    quickTests(pendingFiles()).forEach(f => run(process.execPath, [path.join(ROOT, f)]));
+    run(process.execPath, [path.join(ROOT, "tools", "dev", "par.cjs"), ...QUICK.map(q => `tools/${q}.cjs`), ...quickTests(pendingFiles())]); // 互不相干，同時跑
   } else if (lp.mode === "content") {
     say("內容檢查（npm run day:check）");
     run("npm", ["run", "day:check"], { shell: true });
@@ -264,6 +263,7 @@ function main() {
   if (dep.timedOut) throw new Error(`PR ${n} 已合併（${sha.slice(0, 7)}），但部署 20 分鐘還沒跑完（狀態 ${dep.status}）：${dep.url}`);
   if (!dep.ok) throw new Error(`PR ${n} 已合併（${sha.slice(0, 7)}），但部署沒成功（${dep.conclusion}）：${dep.url}`);
   console.log(`\n✓ PR ${n} 合併、部署成功（${sha.slice(0, 7)}）：https://github.com/${REPO}/pull/${n}`);
+  { const w = require("../dev/team.cjs").warnWaiting(); if (w) console.log(w); } // 有沒有 Issue 在等（翊文 12-23：「我們流程自己會查github issue嗎」）
   let after = true;
   if (sayText) {
     say("發 Discord");
