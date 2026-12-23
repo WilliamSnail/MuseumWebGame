@@ -7,7 +7,6 @@ import { GEN_TEXT, NUM } from "../../../../shared/core/config.js";
 import { CATS, RARITY_ORDER, ROLLED, allOpts, blockedWhy, canMake, clampN, decoOpen, describePepe, doUnlock, finishMake, isBlocked, isCapMat, isFree, isUnlocked, knownTotal, makeCost, maniaQuirk, num, optOf, pad, partOf, pepeKey, pickOne, possibilities, quirkName, startMake, unlockState, usable } from "../../../../shared/core/logic.js";
 import { FRESH_KEY, freshUnder, isFresh } from "../../../../shared/core/fresh.js";
 import { cellarFxShort, cellarPartFx } from "../../../../shared/core/systems.js";
-import { stockOf } from "../../../../shared/social/signin.js";
 import { ART } from "../../core/art.js";
 import { ADDONS, P, RCOLOR, SCREENS, costText, freshMark, freshTag, frogHTML, inspHave, persist, placeTarget, quirkMakeBox, rdot, showEvents, updateStatus } from "../../core/ui_core.js";
 import { $, $$, UI, btn, every, h, icon, later, motionOff, note, snd, wait } from "../../core/ui_dom.js";

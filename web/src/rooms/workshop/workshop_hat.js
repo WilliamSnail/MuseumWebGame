@@ -1,10 +1,10 @@
 // ================================================================
 //  手作坊的帽子說明（12-24 翊文）：點哪壹頂就寫哪壹頂——樣子、來歷、在地下會什麼、材料剩幾份、用掉以後怎麼再拿到。
 //  鎖著的也看得到。電腦在抽屜右邊壹直開著；手機插在點的那壹排下面（css 的 dense 會把後面的往前補滿）。
-//  帽子的字在 shared/core/systems_text.js 的 LIMITED_TEXT、NEW_OPTION_TEXT；地下的本事讀 shared/cellar/crew.js 的 crewPartFx。
+//  帽子的字在 shared/core/systems_text.js 的 LIMITED_TEXT、NEW_OPTION_TEXT、HAT_LORE；地下的本事讀 shared/cellar/crew.js 的 crewPartFx。
 // ================================================================
 import { LIMITED_ITEMS } from "../../../../shared/core/config.js";
-import { LIMITED_TEXT, NEW_OPTION_TEXT } from "../../../../shared/core/systems_text.js";
+import { HAT_LORE, LIMITED_TEXT, NEW_OPTION_TEXT } from "../../../../shared/core/systems_text.js";
 import { isCapMat, isFree, unlockState } from "../../../../shared/core/logic.js";
 import { cellarPartFx } from "../../../../shared/core/systems.js";
 import { crewPartFx } from "../../../../shared/cellar/crew.js";
@@ -15,7 +15,7 @@ import { P, frogHTML } from "../../core/ui_core.js";
 import { btn, h, icon } from "../../core/ui_dom.js";
 
 const itemOf = name => LIMITED_ITEMS.find(x => x.cat === "帽子" && x.opt === name);
-export const hatLore = name => { const it = itemOf(name); return (it && (LIMITED_TEXT[it.id] || {}).desc) || NEW_OPTION_TEXT[name] || ""; };
+export const hatLore = name => { const it = itemOf(name); return (it && (LIMITED_TEXT[it.id] || {}).desc) || NEW_OPTION_TEXT[name] || HAT_LORE[name] || ""; };
 
 // 材料：null＝這頂不用材料。only＝只有壹頂，用掉就沒有了
 export function hatMat(name) {
