@@ -202,7 +202,7 @@ export async function mountCrate(root, o = {}) {
     } catch (e) { if (!kept) throw e; console.error("地下：存著的那場接不回來", e); dropRun(); note(BD_TEXT.keep.bad); w.gone(); walk = board = null; if (dead) return; inRoom = null; going = base; host.replaceChildren(); open(true); return; } // 換了新版本，舊的樣子讀不懂：不要卡在門口
     if (net && !people.pid && !dead) await noMates(); // 場景還在載入的時候隊伍散了（那時候 onOut 沒有東西可以收）
   }
-  function lost() { host.replaceChildren(h("div", { class: "crate-veil" }, h("div", { class: "crate-card" }, h("h2", null, "燈閃了壹下"), h("p", null, people.ready() || (!o.trial && readRun()) ? BD_TEXT.keep.lost : "手機把畫面收走了。再打開就好，這場要重來。"), h("button", { type: "button", class: "crate-go", onClick: async () => { await open(); if (!dead) askKept(); } }, "再打開")))); }
+  function lost() { host.replaceChildren(h("div", { class: "crate-veil" }, h("div", { class: "crate-card" }, h("h2", null, "燈閃了壹下"), h("p", null, people.ready() || (!o.trial && readRun()) ? BD_TEXT.keep.lost : "手機把畫面收走了。再打開就好，這場要重來。"), h("button", { type: "button", class: "crate-go", onClick: async () => { await open(); if (dead) return; const p = people.party; if (p && p.phase === "running" && launch) launch(); /* 壹起走的那場還在走：直接回去，隊友在等 */ else if (p && p.phase === "done") late(people.net().run); /* 燈閃著的時候隊友走完了：該拿的補給你 */ else askKept(); } }, "再打開")))); }
   const show = UI.crateShow; UI.crateShow = ""; // 開發用：#crate:board、#crate:pick
   if (o.pid) people.join(o.pid); if (!o.trial) marksLent();
   if (import.meta.env.DEV && SCENE_MAPS[show]) { going = Object.assign({}, SCENE_FLOORS[SCENE_MAPS[show].floor], { base: show }); play(); } // 開發用：#crate:b3-long 直接看那張底圖

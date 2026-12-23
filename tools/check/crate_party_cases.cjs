@@ -9,6 +9,7 @@
 //   ghost    同帳號另一個分頁關掉
 //   inv-casino／inv-cellar／inv-noflag  收到邀請時在賭場／舊地下／沒開開關
 //   talk     帶一位旅客（--fake-npc 1）：短句別人看得到、旅客回一句；旅客累了那排寫分級；理智低的人說的話，別人看到的不一樣
+//   lostgl   手機切出去，回來立體畫面被收走（WebGL 掉了）：按「再打開」直接回到同一場（12-24）
 //   alone    同伴走了、只剩隊長還在走：隊長重新整理，回到原本那場；再重新整理，走下樓梯的路上、場景還在載入的時候隊伍散了：都回木箱頁，不會變成自己下去（12-24）
 //   inv-late 邀的人自己先下去了，被邀的才按接受
 //   inv-day  選好地方、兩個人都準備好，過了換日那個地方今天沒開：說清楚、留在準備的樣子，不會不出聲換成別的場景（12-24）
@@ -239,6 +240,12 @@ async function offline(c, H, ms) {
   const s = await Promise.all([A, B].map(H.st)); c.line(!!s[0] && !!s[1] && J(s[0]) === J(s[1]), `斷網 ${ms / 1000} 秒接回來：兩邊狀態壹樣`); c.line(!(await H.see(B)).busy, "斷網的人沒有卡住");
 }
 
+CASES.lostgl = async (c, H) => {
+  const [A, B] = c.L; const was = await H.fight(c.L); await B.run("(()=>{const x=document.querySelector('.crate-scene canvas'),g=x.getContext('webgl2');g.getExtension('WEBGL_lose_context').loseContext()})()");
+  c.line(await B.until("/燈閃了/.test((document.querySelector('.crate-card h2')||{}).textContent||'')", 8000), "畫面被收走：說清楚，不是一片黑"); console.log("　　寫了", J(await B.run("(document.querySelector('.crate-card p')||{}).textContent"))); await c.shot(B, "x0燈閃了");
+  const s = await H.st(A); c.line(!!s && !s.over && s.round === was.round, "隊友那邊照走"); await B.run("[...document.querySelectorAll('.crate-card button')].find(b=>/再打開/.test(b.textContent)).click()");
+  const back = await B.until(IN, 30000); c.line(back, "按「再打開」直接回到那壹場，不用再按一次"); await sleep(1500); if (back) await H.same([A, B], "回來以後"); else console.log("　　看到", J(await H.see(B))); await c.shot(B, "x1回來");
+};
 CASES.alone = async (c, H) => {
   const [A, B] = c.L; await H.fight(c.L); const pid = await A.run("__crate.people.pid"), left = () => db(`parties/${pid}/members`, "GET").then(m => Object.keys(m || {}).length); await B.run("__qa.go('lobby')");
   let n = 2; for (let k = 0; k < 40 && n !== 1; k++) { await sleep(500); n = await left(); } c.line(n === 1, `同伴走了，隊伍剩 ${n} 個人`); await sleep(1500); await c.shot(A, "l0剩一個人");
