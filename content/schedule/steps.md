@@ -16,7 +16,7 @@
    - **帳本 `extend.weeks.<這週>`**：這週的故事、劇本、要收的線（`day:plan` 會印；規矩在 `extend.規則`）。要找舊展品、舊台詞的原句，翻 `docs/規劃/劇情/舊內容原文索引/`。
    - `content/story/帳本.json`（很大，不要整份讀）：`npm run ledger -- today` 看這週的、`range 起 迄` 看幾週、`about <id>` 看一條謎題、支線或角色的全部。要改用 `set／push`。
    - 這週已經寫好的 `content/weeks/<這週>/`（每天的排程：week.json 和前幾天的檔）。
-3. **日期**：用台灣的日曆日期。排程每天 08:23 才跑，遊戲 05:00 就換日了，所以排程跑的時候遊戲的 `todayStr()` 一定已經是今天（日期還是一律用 `npm run now`／`day:plan` 印的，不要自己猜），「今天」就是 `npm run now` 印出來的那個日期，也就是遊戲的今天。週的名字用 ISO 週（週一開始），例如 2026-11-16 是 `2026-W47`。
+3. **日期**：「今天」是台灣的日曆日期，照 `npm run now`／`day:brief`／`day:plan` 印的，不要自己猜。排程 03:37 跑，遊戲 05:00 才換日，所以這時遊戲的 `todayStr()` 還是前一天，這是正常的；工具會自己寫對天，不用加 `--date`。週的名字用 ISO 週（週一開始），例如 2026-11-16 是 `2026-W47`。
 
 ## 一、週一：排這一週
 
@@ -71,7 +71,7 @@
 
 **步驟**
 1. `npm run day:brief`：今天只讀這張（這週的故事、昨天留的、今天的事、一定要有的）。看完先用一句話說出「因為什麼，今天發生什麼」；說不出來，先去讀昨天的 `dN.json`，還是不行就照第五節開 Issue，不要硬寫。
-2. 查昨天到今早的新聞，寫進 `market`，順便挑一個梗。時事進不進劇情、`靈感來源.md` 怎麼寫，看一之十二「時事」。
+2. 查昨天到清晨為止的新聞，寫進 `market`，順便挑一個梗。時事進不進劇情、`靈感來源.md` 怎麼寫，看一之十二「時事」。
 3. `npm run day:new` 建骨架，寫 `dN.json`：先寫書，再寫房間和特展，最後寫任務和公佈欄。必寫句原樣放，`san` 照配。寫法照「放膽寫、自查、讀順」三步（一之十二）。
 4. 有新畫就跑 `npm run svg -- content/weeks/<週>/dN.json`，用 Read 打開 PNG 看過。
 5. 照 `day:brief` 最下面的五點自己對一遍，改完再送讀者（第三節的每天上線前試讀）。
@@ -115,7 +115,7 @@
    - **週日**：結局書、主線章節書（`main-sN`）、`week.json` 的 `answer`；回聲週的週日還要 `main.units[].written` 填了（`ledger -- written`）；
    - **館外地圖**：`content/map/館外.json` 改了卻沒打包進 `shared/world/map_data.js`（`node tools/content/pack/map_pack.cjs`；`day:check` 加 `--fix` 會直接幫你打包，名單 `npc_roster.js` 也是）。這項不加 `--strict` 也會擋。
    - 檢查程式的**警告**（到期還沒收的伏筆、重複的新聞元素、季節線的章到週日還沒放書、沒寫 `ties`）不擋，照貼進 PR（`day:pr` 會自動貼）。
-   - 檢查沒過：照錯誤改到過再往下，**不要為了趕時間硬合併**。要不要有鐘點死線：排程 08:23 才開始跑（見最上面），**不設 08:30 之類的死線**——W46 d4～d7、W47 週一的 PR 本來就在 08:29～08:33 才合併，用 08:30 當死線會擋掉自己。來不及的照第五節。
+   - 檢查沒過：照錯誤改到過再往下，**不要為了趕時間硬合併**。**不設鐘點死線**：合併常要開跑後十分鐘上下，也可能半小時，定死線會擋掉自己。來不及的照第五節。
 2. 今天的 PR 說明和日誌草稿：`npm run day:pr`（照 git diff 和今天的檔產生，只寫看得到的名字和「揭露節奏：第 N 次」，不寫謎底；印出 `pr_body.md` 和 `log.json` 的路徑）；然後 `npm run doc:new -- <log.json>`（欄位看 `tools/content/new_doc.cjs` 開頭；類型「內容」，作者翊文，AI 寫 `Claude …（Claude Code 排程）`；會自己算時間、版本、跑 `log:index`）。要補充就先改檔。照 `docs/維護日誌/範本.md` 手寫也可以。
 3. `npm run ship -- --title "…" --body-file <pr_body.md> --no-notice --after-deploy "gh workflow run discord-scheduled.yml --ref main"`：commit（最後一行 `AI: …`）、併最新 `main`、推分支、開 PR、等 CI、合併、等部署都在裡面（失敗會停在那壹步，再跑壹次會接著走）。開 PR、等 CI、合併都用 REST（`gh api`），雲端環境擋 GraphQL 也能跑（11-15 起；以前 `gh pr create` 會失敗）。PR 寫：
    - 這次加了什麼（週包、這天的書、任務、特展、新的房間）。
@@ -124,7 +124,7 @@
    - **本機測試怎麼跑（11-16 起）**：這個分支改到的檔案**全部是內容**（`content/`、`docs/維護日誌/`（公告在 `content/notices/`，已包含在 `content/` 裡）、`.claude/`，加上從 content 打包出來的 `shared/npc/roster.js`、`shared/world/map_data.js`）時，ship 會印壹行「這次只改內容……跳過本機的 npm test 和 build」，改跑 `npm run day:check`（要過才繼續）。CI 和合併後的部署照樣跑全套，安全網還在。**只要有任何程式檔（`web/`、`shared/` 其他檔、`functions/`、`tools/`、`test/`、`package.json`）就照舊本機全跑**；想強制全跑加 `--full`。排程平常只動內容，所以通常會跳過；真的要改程式的 PR（例如改 `shared/story/holidays.js` 的節日）會自動全跑。
 4. **測試過就自己合併**（決定 0024、0031；`npm run ship` 會做），合併就會自動部署（幾分鐘）。合併前跟最新的 `main` 壹起測過（內容 PR 由 CI 測）。
 5. 合併後打開正式版看壹下（`pepe-museum.web.app`）：這週的公告、今天的書。看不到就照第四節。
-6. **Discord** 由第 3 點指令的 `--after-deploy` 發（翊文 2026-11-11，部署成功才跑）。印了 `部署後：…`、沒有 `✗ 部署後的指令失敗了` 就是發過了，不要再手動發。印了 `✗` 才在確認部署成功後手動 `gh workflow run discord-scheduled.yml --ref main`；部署失敗就不要發，在最後的回報寫清楚。
+6. **Discord** 由第 3 點指令的 `--after-deploy` 發（翊文 2026-11-11，部署成功才跑）。今日館訊 08:30 以後才發：清晨叫的這次不會發，定時那條會補。印了 `部署後：…`、沒有 `✗ 部署後的指令失敗了` 就好，不要再手動發。印了 `✗` 才在確認部署成功後手動 `gh workflow run discord-scheduled.yml --ref main`；部署失敗就不要發，在最後的回報寫清楚。
 
 ## 四、上線之後有問題
 
@@ -163,7 +163,7 @@
 5. **只做完壹部分**（例如書寫好了、帳本沒更新；或帳本更新了、PR 還沒開）：**先看分支和檔案有什麼**（`git status`、`git log origin/main..HEAD`、`npm run day:new` 會印還差什麼、`npm run day:check -- --strict` 會列缺的），補完再 ship；**不要重開分支**、不要把做壹半的東西丟掉重寫。ship 再跑壹次會從還沒做的步驟接著走（commit、PR 做過就不重做）。真的補不完：只要有 `dN.json` 但內容不完整，就**不要**合併（遊戲看到壹天的檔就不會用備用的壹天），開 Issue 寫缺什麼。
 6. **揭露沒放成**：今天來不及、明天補，不要壹天放兩個揭露；`revealBeats` 還是 `planned`，帳本 `weeks.<週>.beat.day` 改成補放的那天（沒改的話，下壹週 `week_check` 會警告「已經過了還是 planned」）。整個揭露週都沒放：改 `skipped`，細節併進同壹條線的下壹個揭露。
 7. **ship 失敗後的狀態**：本機的 commit 可能還在、沒推；PR 可能已經開了。再跑壹次 `npm run ship`（同樣的 `--title`）就好；它會找「這個分支已經有的 PR」，不會開第二個。
-8. **旅客理智分岔的分級讀 `npm run san:levels`**（決定 0103）：伺服器每段第 1 週的週壹 05:00 結算後，把每位旅客的分級（`st` 這次、`prev` 前壹次、`now` 最近 7 天均線、`newEdge` ＝ 前壹次 uneasy 以上這次 edge）放在公開的 `/data/npc_san.json`，不寫玩家名字、不寫誰造成的。排程讀這份，**不用固定動作 `world-status`**。**讀不到、`asOf` 是 null（還沒有任何壹次結算）時，當成沒有人到 edge**，只寫 `tired`／`uneasy` 的換句子；`newEdge` 裡的旅客才算「走到 edge」，結局放在那壹段第 2 週週日。已經有結局的旅客 `end: true`，不要再寫。
+8. **旅客理智分岔的分級讀 `npm run san:levels`**（決定 0103）：伺服器每段第 1 週的週壹 05:00 結算後（排程週壹跑的時候還沒結算，所以週二看），把每位旅客的分級（`st` 這次、`prev` 前壹次、`now` 最近 7 天均線、`newEdge` ＝ 前壹次 uneasy 以上這次 edge）放在公開的 `/data/npc_san.json`，不寫玩家名字、不寫誰造成的。排程讀這份，**不用固定動作 `world-status`**。**讀不到、`asOf` 是 null（還沒有任何壹次結算）時，當成沒有人到 edge**，只寫 `tired`／`uneasy` 的換句子；`newEdge` 裡的旅客才算「走到 edge」，結局放在那壹段第 2 週週日。已經有結局的旅客 `end: true`，不要再寫。
 
 ## 六、可以加的、不能做的（`docs/規劃/劇情/每週劇情.md` 第五節、決定 0031）
 

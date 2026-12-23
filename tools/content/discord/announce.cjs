@@ -1,5 +1,5 @@
 // 什麼時候發到 Discord。三種，都由 .github/workflows/discord-scheduled.yml 叫這支：
-//   今日館訊（翊文 11-09：「排程是五點更新對吧。但更新內容能夠早上八點半推播嗎」）：遊戲照舊 05:00 更新，公告早上八點半左右發
+//   今日館訊（翊文 11-09：「排程是五點更新對吧。但更新內容能夠早上八點半推播嗎」）：遊戲照舊 05:00 更新，公告 08:30 以後發
 //   限時活動開跑（翊文 11-09：「現時活動開跑的時候有辦法能推播嗎」「先做 Discord 和遊戲內通知」，決定 0045）：week.json 的 events 自己會發
 //   預約公告（翊文 11-09：「這些有辦法能排程發布嗎? 幾點發布之類的」「好，加上去」）：下面這段
 //
@@ -29,17 +29,17 @@ const WORKFLOW_FILE = path.join(ROOT, ".github", "workflows", "discord-scheduled
 const STATE_FILE = path.join(ROOT, ".announce-state", "posted.json");
 const RETRY_MIN = 20; // 晚這麼多分鐘再跑一次
 const WINDOW_MIN = 360; // 超過時間這麼久還沒發，就不發了（過時的公告不要半夜跳出來）
-// 今日館訊幾點起可以發。每天的排程 08:23（台灣）才開始寫，今天的 dN.json 要等排程合併進 main 才存在，所以不管這個鐘點多早，
-// 內容上線前不會有「今天」的訊息可發（autoEntries 只看 main 上有 dN.json 的天）。真正的發送時機：ship 部署成功後馬上叫（--after-deploy）、
-// deploy.yml 部署完補叫壹次；GitHub 的定時只是備援（發過就不重發）。
-const DAY_POST_AT = "07:50";
+// 今日館訊幾點起可以發。每天的排程 03:37（台灣）開始寫、05:00 前部署完，今天的 dN.json 要等排程合併進 main 才存在，所以不管這個鐘點多早，
+// 內容上線前不會有「今天」的訊息可發（autoEntries 只看 main 上有 dN.json 的天）。清晨部署完叫的那次（ship 的 --after-deploy、deploy.yml）時間還沒到，不發；
+// 08:33 那次才發；每 15 分鐘那條、09:17 是備援（GitHub 的定時常晚、會漏；發過就不重發）。
+const DAY_POST_AT = "08:30";
 const DAY_POST_FROM = "2026-11-10"; // 從這天開始照這個方式發（再早的已經在部署時發過了，不要重發）
 const EVENT_EARLY_MIN = 10; // 活動開始前這麼久起可以發（工作流程開始前 7 分鐘跑，整點的定時最容易晚）
 const EVENT_SLOTS = [{ from: "20:00", weekendOnly: false }, { from: "14:00", weekendOnly: true }]; // 活動固定開在這些時間，開跑公告才發得到
 // 固定的時間（UTC，台灣減 8 小時；週末的 13:53 在 UTC 也是同一天）。改了要跑 npm run announce:sync
 const FIXED_CRONS = [
-  ["17 1 * * *", "今日館訊：台灣每天 09:17（備援：排程 08:23 開始、約 08:55 部署完，備援排在部署之後）"],
-  ["37 1 * * *", "今日館訊：補一次"],
+  ["33 0 * * *", "今日館訊：台灣每天 08:33（清晨部署完還沒到可發的 08:30，這次才發）"],
+  ["17 1 * * *", "今日館訊：台灣 09:17 補一次"],
   ["53 11 * * *", "限時活動 20:00：台灣每天 19:53"],
   ["13 12 * * *", "限時活動 20:00：補一次"],
   ["53 5 * * 0,6", "限時活動 14:00：台灣週末 13:53"],
@@ -159,7 +159,7 @@ function eventSlotOk(date, from) {
 }
 // 最新一次部署是不是壞的（"completed/failure" 這種）。還在跑不算壞；讀不到也不算（不要因為讀不到就不發）
 const deployBroken = s => /^completed\//.test(String(s || "")) && s !== "completed/success";
-// 定時（schedule）那幾次用的更嚴的版本：還沒部署完也先不發今日館訊（11-16：排程 08:23 開始、約 08:55 才部署完，
+// 定時（schedule）那幾次用的更嚴的版本：還沒部署完也先不發今日館訊（11-16：排程部署要一段時間，
 // 合併之後、部署完之前跑到定時備援，會在內容還沒上線時就說「今天有新東西」）。
 // 狀態是 discord-scheduled.yml 讀的「status/conclusion」；最新壹次部署不是現在 main 的那個 commit（還沒開始跑）寫 stale/；讀不到（空的）不擋。
 // 手動叫的（workflow_dispatch：ship 部署成功後、deploy.yml 部署完的最後壹步）不用這個：deploy.yml 那壹步還在跑的時候擋了，就永遠發不出去。

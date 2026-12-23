@@ -1,9 +1,9 @@
-# 每天台灣 09:30 看每日排程有沒有跑起來（11-22）：今天的 dN.json 還沒在 main 上、也沒有開著的 PR 帶它，就寫進 GitHub issue「自動流程失敗通報」。規則在 tools/check/schedule_health.cjs。
+# 每天台灣 07:17 看每日排程有沒有跑起來（11-22）：今天的 dN.json 還沒在 main 上、也沒有開著的 PR 帶它，就寫進 GitHub issue「自動流程失敗通報」。規則在 tools/check/schedule_health.cjs。
 name: 每日排程有沒有跑
 
 on:
   schedule:
-    - cron: "30 1 * * *" # 台灣每天 09:30（排程 08:23 開跑）
+    - cron: "17 23 * * *" # 台灣每天 07:17（UTC 是前一天；排程 03:37 開跑）
   workflow_dispatch:
 
 permissions:

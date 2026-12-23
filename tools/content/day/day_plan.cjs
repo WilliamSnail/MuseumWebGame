@@ -1,4 +1,4 @@
-// 每天 08:23 的排程先跑這支：npm run day:plan（翊文 2026-11-14：「稍微檢查一下每日排程要做的是，能不能優化，讓他方便做完事情，需要腳本也可以」）
+// 每天 03:37 的排程先跑這支：npm run day:plan（翊文 2026-11-14：「稍微檢查一下每日排程要做的是，能不能優化，讓他方便做完事情，需要腳本也可以」）
 // 印出「今天要做什麼」：今天是週幾、這週是不是揭露週／回聲週／大揭曉週、週包缺什麼（npc、fest）、哪些 NPC 該補故事段、
 // 今天要不要寫世界股市新聞、要建立哪些檔、最後要跑哪些指令。只讀檔、不寫任何東西。
 //
@@ -9,7 +9,7 @@
 //
 // 規矩的詳細在 content/schedule/README.md（最上面的清單會指到每一節）。這支只做「查表」：判斷用的函式都是純函式，test/story/day_plan.test.cjs 用假資料測。
 const fs = require("fs"), path = require("path");
-const { fixedLines } = require("./day_lib.cjs");
+const { writeDay, fixedLines } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
 const STORES = ["food", "bj", "job", "cellar", "craft"]; // week.json 的 npc、fest 能用的店（content/schedule/README.md 一之九之二）
@@ -318,7 +318,7 @@ function gather(date, G) {
 
 function main() {
   const { load } = require("../../../test/load_shared.cjs"), G = load(), a = process.argv.slice(2);
-  const i = a.indexOf("--date"), date = i >= 0 ? a[i + 1] : G.taipeiDay(Date.now());
+  const i = a.indexOf("--date"), date = i >= 0 ? a[i + 1] : writeDay();
   if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date || "")) throw new Error("--date 要寫成 2026-11-17");
   if (a.includes("--week")) { const d0 = a.includes("--next") ? G.addDays(date, 7) : date; console.log(formatWeek(weekOverview(d0, G, gather(d0, G).ledger))); return; } // --next：看下壹週（週日先排下週、週一用）
   const ctx = gather(date, G), p = planDay(ctx);

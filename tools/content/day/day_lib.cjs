@@ -52,4 +52,7 @@ const choiceNote = sc => {
 const cellarOf = (ledger, week, n) => { const x = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week], c = x && x.cellar && x.cellar["d" + n]; return isObj(c) && isObj(c.scene) ? c : null; };
 // 這週地下的主場、慢慢變的那樣東西：帳本 cellar.week，週一原樣放進 week.json 的 cellarWeek
 const cellarWeekOf = (ledger, week) => { const x = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week], w = x && x.cellar && x.cellar.week; return isObj(w) ? w : null; };
-module.exports = { cellarWeekOf, cellarOf, dayLines, fixedLines, choiceNote, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };
+// 排程要寫哪一天：看台灣的日曆日期，不看遊戲的 05:00 換日（翊文 12-23：「能讓排程在5點前做好」）。
+// 03:37 跑，寫的是 05:00 就要打開的那一天；05:00 以後跟遊戲的今天一樣。只給寫內容的工具用，遊戲和伺服器照舊用 taipeiDay
+const writeDay = (now = Date.now()) => new Date(now + 8 * 3600000).toISOString().slice(0, 10);
+module.exports = { writeDay, cellarWeekOf, cellarOf, dayLines, fixedLines, choiceNote, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };
