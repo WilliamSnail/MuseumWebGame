@@ -48,8 +48,8 @@ T("這週沒有內容：自動用備用週；id 都加上週的名字", G => {
   assert.strictEqual(W.fallback, "常青1");
   assert.strictEqual(W.dayNo, 1);
   assert.strictEqual(W.days.length, 1, "只打開到今天");
-  assert.ok(W.books.every(b => b.id.startsWith("2026-W46/")));
-  assert.ok(W.rooms.every(r => r.id.startsWith("s:2026-W46/")));
+  assert.ok(W.books.every(b => b.id.startsWith("2026-W46/fb-")));
+  assert.ok(W.rooms.every(r => r.id.startsWith("s:2026-W46/fb-")));
   const W2 = G.storyWeek(LIB(G), "2026-11-23");
   assert.strictEqual(W2.label, "2026-W48");
   assert.ok(W2.books.every(b => b.id.startsWith("2026-W48/")), "備用週重複用，id 不會撞");
@@ -123,19 +123,19 @@ T("書：當天就能讀的會出現；讀完給靈感（只給一次）", G => 
   assert.ok(ev.some(e => e.type === "storyBook" && e.book.local === "1a"));
   assert.ok(!ev.some(e => e.type === "storyBook" && e.book.local === "1b"), "要找到招領箱才解開");
   const insp = P.insp;
-  const r = G.readStoryBook(P, W, "2026-W46/1a", "2026-11-09");
+  const r = G.readStoryBook(P, W, "2026-W46/fb-1a", "2026-11-09");
   assert.ok(r.first);
   assert.strictEqual(P.insp - insp, G.NUM.story.bookInsp);
-  assert.strictEqual(G.readStoryBook(P, W, "2026-W46/1a", "2026-11-09").insp, 0);
-  assert.strictEqual(G.readStoryBook(P, W, "2026-W46/1b", "2026-11-09").ok, false, "鎖著的讀不了");
+  assert.strictEqual(G.readStoryBook(P, W, "2026-W46/fb-1a", "2026-11-09").insp, 0);
+  assert.strictEqual(G.readStoryBook(P, W, "2026-W46/fb-1b", "2026-11-09").ok, false, "鎖著的讀不了");
 });
 T("地下的房間：借地下收藏庫走一間；過了就找到、解開書頁", G => {
   const P = fresh(G), W = G.storyWeek(LIB(G), "2026-11-09");
   for (let i = 0; i < 3; i++) G.finishMake(P, { 稀有度: "普通", 心情: "開心", 顏色: ["紅", "綠", "黃"][i], 帽子: "沒有", 姿勢: "站著" }, { natural: 50 });
   const keys = Object.keys(P.pepes);
-  const r = G.startStoryRoom(P, W, "s:2026-W46/box", keys);
+  const r = G.startStoryRoom(P, W, "s:2026-W46/fb-box", keys);
   assert.ok(r.ok, r.reason);
-  assert.strictEqual(G.currentRoom(P).id, "s:2026-W46/box");
+  assert.strictEqual(G.currentRoom(P).id, "s:2026-W46/fb-box");
   const res = G.cellarResolve(P, 2); // 先登記壹下就好（type none，一定過）
   G.cellarApply(P, res, true);
   const a = G.cellarAdvance(P);
@@ -146,7 +146,7 @@ T("地下的房間：借地下收藏庫走一間；過了就找到、解開書�
   assert.ok(ev.some(e => e.type === "storyBook" && e.book.local === "1b"), "書頁解開了");
   // 還沒走到的樓層進不去
   const W2 = G.storyWeek(LIB(G), "2026-11-10");
-  assert.strictEqual(G.startStoryRoom(P, W2, "s:2026-W46/hatrack", keys).ok, false);
+  assert.strictEqual(G.startStoryRoom(P, W2, "s:2026-W46/fb-hatrack", keys).ok, false);
 });
 T("每日任務：從第一次看到那刻算起（base）、做完記下、明天換新", G => {
   const P = fresh(G), W = G.storyWeek(LIB(G), "2026-11-09");
@@ -222,7 +222,7 @@ T("領獎勵：靈感、心情、東西進背包；領過不能再領；每週�
   assert.strictEqual(P.insp - insp, view.reward.insp);
   assert.strictEqual(G.claimTask(P, W, view.id, "2026-11-09").reason, "領過了");
   // 每週任務：找到招領箱 → 週章
-  P.cellar.won["s:2026-W46/box"] = true;
+  P.cellar.won["s:2026-W46/fb-box"] = true;
   G.syncStory(P, W, "2026-11-09");
   const w1 = W.weekly.find(t => t.kind === "spot");
   const rw = G.claimTask(P, W, w1.id, "2026-11-09");
@@ -329,7 +329,7 @@ T("劇情線：進度、下一步（只說去哪裡）、追蹤、小紅點", G 
   assert.ok(lost.fresh, "新的線亮小紅點");
   G.markLinesSeen(P, L);
   assert.ok(!G.storyLines(P, W).find(l => l.id === lost.id).fresh, "看過就不亮");
-  G.readStoryBook(P, W, "2026-W46/1a", "2026-11-09");
+  G.readStoryBook(P, W, "2026-W46/fb-1a", "2026-11-09");
   L = G.storyLines(P, W);
   const lost2 = L.find(l => l.id === lost.id);
   assert.strictEqual(lost2.next.text, "去 B1 看看那個招領箱");
@@ -561,6 +561,34 @@ T("大廳地下收藏庫的「新」（翊文 12-23）：這週的房間、今�
   assert.deepStrictEqual(clone(G.freshRooms(P, { origin: 0, cellar: 0 })), {});
   const F = G.newProfile("free"); F.pepes = { a: {} }; assert.strictEqual(G.cellarNew(F, W, day), 0);
   assert.strictEqual(G.cellarNew(P, null, day), 0);
+});
+T("備用週用自己的編號（Issue 1621）：備用週做完任務、看完畫，換成同一週的正式週，正式的都還沒做、沒看；領過的還在", G => {
+  const day = "2026-11-16", P = fresh(G, day), fb = G.storyWeek(LIB(G), day, P);
+  assert.ok(fb.fallback, "這裡要是備用週");
+  G.syncStory(P, fb, day);
+  const S = G.storyState(P), fbTasks = fb.daily.concat(fb.weekly), fbWorks = G.todayOf(fb).show.works;
+  fbWorks.forEach(w => G.viewShowWork(P, fb, w.id, day));
+  G.readStoryBook(P, fb, fb.books[0].id, day);
+  fbTasks.forEach(t => { S.tasks[t.id].done = day; });
+  const weekly = fb.weekly[0], daily = G.todayOf(fb).daily[0];
+  assert.ok(G.claimTask(P, fb, weekly.id, day).ok && G.claimTask(P, fb, daily.id, day).ok && G.claimDayBonus(P, fb, 1, day).ok);
+  assert.ok(S.stamps >= G.NUM.story.stampPerTask, "每週任務領到週章");
+  const stamps = S.stamps, insp = P.insp, log = S.log.length;
+
+  const W = G.storyWeek(withW47(G, []), day, P); // 同一週的正式週上線了（內容跟備用週一樣，最容易撞）
+  assert.strictEqual(W.label, fb.label);
+  assert.strictEqual(W.fallback, null);
+  G.syncStory(P, W, day);
+  W.daily.concat(W.weekly).forEach(t => assert.ok(!S.tasks[t.id].done && !S.tasks[t.id].claimed, "正式任務被當成做過了：" + t.id));
+  G.todayOf(W).show.works.forEach(w => assert.ok(!S.works[w.id], "正式的畫被當成看過了：" + w.id));
+  W.books.forEach(b => assert.ok(!(S.books[b.id] && S.books[b.id].read), "正式的書被當成讀過了：" + b.id));
+  assert.ok(S.tasks[weekly.id].claimed && S.tasks[daily.id].claimed, "備用週領過的紀錄還在");
+  fbWorks.forEach(w => assert.ok(S.works[w.id]));
+  assert.ok(S.books[fb.books[0].id].read);
+  assert.strictEqual(S.stamps, stamps);
+  assert.strictEqual(P.insp, insp);
+  assert.ok(S.log.length >= log);
+  assert.strictEqual(G.dayBonusState(P, W, 1), "claimed", "每天多的那份照週和天記，不會領兩次");
 });
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
