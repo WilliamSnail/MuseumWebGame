@@ -147,3 +147,5 @@ body[data-screen="gallery"]:has(.gw-hol) .focus-layer { --wall: #4a2a1c; }
 .focus-layer .focus-inner > .focus-art:not(.art-statue, .art-hidden, .art-russia8) { --edge: 34px; box-sizing: border-box; padding: 0; border: var(--edge) solid transparent; border-image: var(--fr, url(/ui_skin/ui2-frame.webp)) 34 stretch; background: #EFE5CF; background-clip: padding-box; box-shadow: none; outline: 0; filter: drop-shadow(0 16px 16px #000a); }
 .focus-layer.sy-more { -webkit-mask-image: none; mask-image: none; } /* 「往下還有」的淡出會連底壹起淡掉，露出後面的房間：這裡只留小牌 */
 @media (max-width: 760px) { .focus-layer { padding: 12px 16px; } .focus-layer .focus-actions { margin-top: 12px; } .focus-layer .focus-inner > .focus-art:not(.art-statue, .art-hidden, .art-russia8) { --edge: 22px; } }
+@media (max-width: 760px) and (max-height: 680px) { .focus-layer .focus-inner { gap: 10px; } .focus-layer .focus-inner > .focus-art.frame { height: 31vh; } }
+.focus-layer .focus-actions .btn { background: #140d0cd9; border-color: var(--gold, #C8A25A); color: #f3e6c4; }
