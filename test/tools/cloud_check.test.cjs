@@ -2,12 +2,15 @@
 const assert = require("assert"), fs = require("fs"), path = require("path");
 const { plan, deal, sum, limit } = require("../../tools/check/cloud_check.cjs"), R = require("../../tools/check/ui_reach.cjs"), U = require("../../tools/check/ui_check.cjs");
 const got = p => p.flatMap(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")).sort(), ids = l => [...new Set(l.map(s => s.id))].sort();
-assert.deepStrictEqual(got(plan("reach")), ids(R.SCREENS), "點擊檢查的每個畫面都有分到，而且只分到一次");
+const cas = l => l.filter(x => x.startsWith("casino")).length; // 賭場的樣子
+assert.deepStrictEqual(got(plan("reach")), R.SCREENS.map(R.keyOf).sort(), "點擊檢查的每種樣子都有分到，而且只分到一次");
+{ const p = plan("reach").map(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")); assert.ok(Math.max(...p.map(l => l.length)) <= 12 && Math.max(...p.map(cas)) <= 4, "賭場一個畫面有十七種樣子：要拆到好幾台，不然那台每次都超過時間（12-24）"); assert.ok(plan("reach").every(j => j.cmd.includes("--exact")), "只跑分到的那一種，不要連同一個畫面的其他樣子一起跑"); }
+assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id === "lobby").map(R.keyOf).sort(), "指名畫面＝它的每種樣子都量"); assert.throws(() => plan("reach", "沒有這個"), /沒有這個畫面/);
 const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => x.name !== "大標誌"); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
 assert.deepStrictEqual(got(noMark(plan("ui"))), ids(U.SCREENS.filter(s => !s.needLogin)), "版面檢查也是");
 assert.deepStrictEqual([mark(plan("ui")), plan("ui").length <= 12, mark(plan("ui", "lobby")), plan("ui", "大標誌").length, mark(plan("ui", "大標誌")), mark(plan("reach"))], [1, true, 0, 1, 1, 0], "大標誌：全部跑的時候帶到，指名才單獨跑");
 assert.ok(plan("reach").length <= limit, "不要把 GitHub 的位子佔滿，別人的檢查會排隊");
-assert.strictEqual(plan("reach", "lobby,bank:股票", "p375").length, 2, "只看兩個畫面就只開兩台"); assert.deepStrictEqual(plan("bank", "一直更新").map(j => j.name), ["一直更新"], "銀行可以只重跑一份"); assert.throws(() => plan("bank", "沒有這份"), /沒有這一份/); assert.ok(plan("reach", "lobby", "p375")[0].cmd.join(" ").includes("--sizes p375"));
+assert.strictEqual(plan("reach", "lobby,signin", "p375").length, 2, "只看幾種樣子就只開幾台"); assert.deepStrictEqual(plan("bank", "一直更新").map(j => j.name), ["一直更新"], "銀行可以只重跑一份"); assert.throws(() => plan("bank", "沒有這份"), /沒有這一份/); assert.ok(plan("reach", "lobby", "p375")[0].cmd.join(" ").includes("--sizes p375"));
 assert.deepStrictEqual(deal([1, 2, 3, 4, 5], 2), [[1, 3, 5], [2, 4]]); assert.deepStrictEqual(deal([1], 9), [[1]]);
 for (const bad of ["lobby;rm -rf", "$(x)", "a b", "`x`", "a\nb"]) assert.throws(() => plan("reach", bad), /只能寫名字/, bad);
 assert.ok(plan("reach", "lobby")[0].cmd.includes("--whole") && !plan("reach").some(j => j.cmd.includes("--whole")), "指名畫面才存整張照片");
@@ -15,8 +18,17 @@ assert.throws(() => plan("別的"), /其中一個/);
 { const d = require("../tmp_dir.cjs").tmpDir("cloudchk_"), w = (n, t) => fs.writeFileSync(path.join(d, n), t);
   w("a.txt", "# 1｜結束碼 0｜9 秒\n都過了"); w("0.json", JSON.stringify([{ id: "lobby", size: "p375", hit: [], lost: [], n: 3 }]));
   assert.strictEqual(sum("reach", d, 1).ok, true); assert.strictEqual(sum("reach", d, 2).ok, false, "少一份就不能說沒問題");
+  assert.deepStrictEqual([sum("reach", d, 1).less, sum("reach", d, 3).less], [0, 2], "少幾份說得出來"); w("a.txt", "# 1｜結束碼 null｜1020 秒\n.....\n✗ 17 分鐘還沒量完，先停，留下量到的。這一份：casino"); { const r = sum("reach", d, 1); assert.deepStrictEqual([r.ok, r.less, r.rows.length], [false, 1, 1], "量到一半的：算不完整，量到的留著"); assert.ok(r.lines.join("\n").includes("這一份：casino")); } w("a.txt", "# 1｜結束碼 0｜9 秒\n都過了");
   w("0.json", JSON.stringify([{ id: "lobby", size: "p375", hit: ["甲 ← 乙"], lost: [], n: 3 }])); assert.strictEqual(sum("reach", d, 1).ok, false, "有點不到的要算沒過");
   w("0.json", "[]"); assert.strictEqual(sum("reach", d, 1).ok, false, "一次都沒量到不能算過");
   w("a.txt", "# 1｜結束碼 1｜9 秒\n✗ 壞了"); const r = sum("ui", d, 1); assert.ok(!r.ok && r.lines.join("\n").includes("✗ 壞了")); w("a.txt", "# 1｜結束碼 0｜9 秒\n⚠ 幾乎沒有字：a"); assert.ok(sum("ui", d, 1).lines.join("\n").includes("⚠ 幾乎沒有字"), "警告也要看得到"); fs.rmSync(d, { recursive: true, force: true }); }
 { const y = fs.readFileSync(path.join(__dirname, "../../.github/workflows/browser-check.yml"), "utf8"); assert.ok(!/secrets\./.test(y) && /contents: read/.test(y), "這條流程不用金鑰"); assert.ok(!/run:.*\$\{\{\s*(inputs|matrix)/.test(y), "輸入不直接放進指令，走環境變數"); }
-console.log("cloud_check ok");
+{ const j = R.judgeRows([{ id: "crate", size: "p360", n: 3, boom: ["TypeError: x is undefined（crate_ui.js:118）"] }], {}); assert.ok(j.fresh.length === 1 && /程式出錯/.test(j.fresh[0].key), "頁面程式出錯要算沒過（12-24：整張卡片畫壞了，按鈕還按得到，檢查說沒問題）"); }
+{ const s = R.slow([{ id: "casino", ms: 9000 }, { id: "casino", ms: 8000 }, { id: "lobby", ms: 2000 }]); assert.ok(/casino 17 秒、lobby 2 秒/.test(s), s); assert.strictEqual(R.slow([{ id: "a" }]), "", "舊的資料沒有時間：不印"); }
+(async () => { // 一片黑的重開一次：第二次好了要留記號，兩次都黑、別的錯都照樣算沒過
+  let n = 0, kept = 0; const keep = () => { kept++; }, dark = "一個能按的東西都沒有：畫面沒有畫出來";
+  assert.deepStrictEqual(await R.twice(async () => { if (!n++) throw new Error(dark); return { n: 3 }; }, keep), { n: 3, redo: 1 }); assert.deepStrictEqual([n, kept], [2, 1]);
+  n = 0; await assert.rejects(R.twice(async () => { n++; throw new Error(dark); }, keep), /沒有畫出來/); assert.strictEqual(n, 2, "只重開一次");
+  n = 0; await assert.rejects(R.twice(async () => { n++; throw new Error("連不上"); }, keep), /連不上/); assert.strictEqual(n, 1, "別的錯不重開");
+  console.log("cloud_check ok");
+})().catch(e => { console.error(e); process.exit(1); });
