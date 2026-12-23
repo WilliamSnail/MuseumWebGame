@@ -123,6 +123,20 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       if (await step("出價", "(()=>{const b=[...document.querySelectorAll('.gal-bid button')].find(e=>e.offsetParent&&!e.disabled&&!e.closest('.mine-seller'));if(!b)return false;b.scrollIntoView({block:'center'});b.click();return true})()", 3000)) { check("出價有成功", await B.run("!!document.querySelector('.gal-sealed')")); await m("拍賣·出過價"); }
       if (await step("選自己的畫", "(()=>{const d=document.querySelector('.gal-sell');if(!d)return false;d.open=true;const s=d.querySelector('select');if(!s||s.options.length<2)return false;s.value=s.options[1].value;s.dispatchEvent(new Event('change',{bubbles:true}));return true})()", 1500)) await m("拍賣·拿畫去拍", "(()=>{const d=document.querySelector('.gal-sell');if(d){d.open=true;d.scrollIntoView({block:'center'})}})()");
     },
+    送佩佩: async () => { // 館長室 → 選館友 → 大格子選壹隻 → 真的送給乙：收藏要少壹隻，底下要寫寄出去了
+      const lib = require("../dev/emu/emu_lib.cjs"), you = await lib.asUser(SET, "乙"); // 乙沒開過瀏覽器，館友名單沒有他：在模擬器補一筆離線的狀態
+      await fetch(`http://127.0.0.1:${lib.ports(SET).rtdb}/status/${you.uid}.json?ns=demo-pepe4`, { method: "PUT", headers: { Authorization: "Bearer owner" }, body: J({ nick: "乙", state: "offline", at: Date.now() }) });
+      await fresh(""); await B.run("__qa.go('office')"); await sleep(1500);
+      if (!(await step("送館友", tap("送館友"), 1200)) || !(await step("選館友", tap("選館友，送佩佩"), 1500))) return;
+      if (!(await step("選乙", "(()=>{const b=[...document.querySelectorAll('.nf-pickcard')].find(e=>e.querySelector('.nf-nick').textContent==='乙');if(!b)return false;b.click();return true})()", 1500))) return;
+      check("選館友的框關掉了", !(await B.run("!!document.querySelector('.nb-layer')")));
+      const n = () => B.run("+(((document.querySelector('.pg-card .seg-btn')||{}).textContent||'').match(/\\d+/)||[0])[0]"), was = await n();
+      if (!(await step("選壹隻", "(()=>{const b=document.querySelector('.pg-card .strip-item:not(:has(.used))');if(!b)return false;b.click();return true})()", 800))) return;
+      await m("送佩佩·選好了"); const last = await B.run("/最後壹隻/.test((document.querySelector('.gf-sel')||{}).textContent||'')");
+      await step("送", tap("送給"), 6000);
+      check("寄出去了", await B.run("/寄出去了/.test((document.querySelector('.gf-hint')||{}).textContent||'')"));
+      const now = await n(); check(`收藏少了（${was} → ${now}，${last ? "最後壹隻" : "還有同樣的"}）`, last ? now === was - 1 : now === was);
+    },
     邀請和信: async () => {
       await fresh("");
       const u = await require("../dev/emu/emu_lib.cjs").asUser(SET, "乙"); // 第二個人不開瀏覽器，直接叫伺服器
