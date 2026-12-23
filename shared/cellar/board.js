@@ -15,7 +15,7 @@
 import { MOOD_BEATS, NUM } from "../core/config.js";
 import { BD_FOES } from "./board_foes.js";
 import { BD_TEXT } from "./board_text.js";
-import { HAT_TRICKS, SLOW_ROUNDS } from "./crew.js";
+import { CREW_HAT, HAT_TRICKS, SLOW_ROUNDS, crewHat, crewWear } from "./crew.js";
 import { CELLAR_ITEMS } from "./items.js";
 
 export const BD_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -47,7 +47,7 @@ export function bdCopy(s) {
 // o：{ id, floor, map, high, lamps, things, foes: [{ id, foe, hard, x, y, name }], start, goalAt, ways, rounds, players: [{ id, name, san, skills }], crew: [{ owner, … crewUnit 的資料 }], seed }
 export function bdNew(o) {
   const B = bdB(), s = { v: 1, id: o.id || "", floor: o.floor || 1, map: o.map.slice(), high: (o.high || o.map.map(r => r.replace(/./g, "0"))).slice(), lamps: (o.lamps || []).slice(), decor: o.decor || [], round: 0, max: o.rounds || B.rounds, mode: "walk", over: null, how: null, way: null,
-    rng: (o.seed || 1) | 0, units: [], things: [], ways: o.ways || [], goalAt: o.goalAt || null, shut: {}, marks: [], players: o.players.map(p => ({ id: p.id, name: p.name || "", san: p.san, san0: p.san, skills: Object.assign({}, p.skills), done: false, bag: (p.bag || []).slice(0, B.item.carry), pocket: (p.pocket || []).filter(k => CELLAR_ITEMS[k]), used: [], /* 這場才有的：{ id, home 帶不帶得回去 }。寶箱開到的帶得走，廚師帽帶的不行 */ found: o.crew.some(c => c.owner === p.id && c.hat && c.hat.treat) ? [{ id: "cocoa", home: false }] : [], crib: 0 })) };
+    rng: (o.seed || 1) | 0, units: [], things: [], ways: o.ways || [], goalAt: o.goalAt || null, shut: {}, marks: [], players: o.players.map(p => ({ id: p.id, name: p.name || "", san: p.san, san0: p.san, skills: Object.assign({}, p.skills), done: false, bag: (p.bag || []).slice(0, B.item.carry), pocket: (p.pocket || []).filter(k => CELLAR_ITEMS[k]), rack: (p.rack || []).filter(k => CREW_HAT[k]), wear: null, /* 帽盒：今天能戴的、現在戴的（bdCanHat） */ used: [], /* 這場才有的：{ id, home 帶不帶得回去 }。寶箱開到的帶得走，廚師帽帶的不行 */ found: o.crew.some(c => c.owner === p.id && c.hat && c.hat.treat) ? [{ id: "cocoa", home: false }] : [], crib: 0 })) };
   s.things = (o.things || []).map(t => Object.assign({ held: null, seen: false }, t));
   const spots = bdSpots(s, o.start, o.players.length + o.crew.length);
   o.players.forEach((p, i) => s.units.push({ id: "you" + (i ? i + 1 : ""), kind: "you", side: "us", owner: p.id, name: p.name || BD_TEXT.you, hp: B.youHp, hpMax: B.youHp, mv: B.walk, pw: 0, light: B.light, left: {}, hat: {}, x: spots[i][0], y: spots[i][1] }));
@@ -246,6 +246,13 @@ const bdHush = f => { const it = f.intent; if (!it) return; if (it.cells && it.n
 export function bdRallyN(s, u) { const h = u.hat, n = h.colors ? new Set(bdUp(s).filter(v => v.kind === "pepe").map(v => (v.look || {}).顏色)).size : h.rallyN + (u.gift === "cheer" ? h.glad || 0 : 0); return Math.min(bdB().rallyMax, n); }
 // 現在能不能換帶的道具：走進去看過場地、牠還沒動以前都可以（翊文 12-23）。pocket ＝ 出發的時候記下來、這個人今天能用的
 export const bdCanSwap = (s, who) => { const p = bdPlayer(s, who); return !!p && !p.away && s.mode === "walk" && !s.over && !s.settled && !s.roam && (p.pocket || []).length > 0 && bdFoes(s).length > 0; };
+// 帽盒（hatbox.js）：跟換道具同壹段時間。rack ＝ 出發的時候記下來、這個人今天能戴的。壹趟壹頂；關不掉帽拿不下來，借來的佩佩不能換
+export const bdHatPals = (s, who) => bdUs(s).filter(u => u.kind === "pepe" && u.owner === who && !u.lent && !(u.own ? crewHat(u.own.hat) : u.hat).auto);
+export const bdCanHat = (s, who) => { const p = bdPlayer(s, who); return !!p && !p.away && s.mode === "walk" && !s.over && !s.settled && !s.roam && (p.rack || []).length > 0 && bdFoes(s).length > 0 && bdHatPals(s, who).length > 0; };
+// 盒子拿的那頂已經用過招（燈籠帽逛的時候就能放燈、廚師帽的熱可可喝掉了）：不能再換，不然壹趟用得到好幾頂
+export const bdHatStuck = (s, who) => { const p = bdPlayer(s, who), u = p && p.wear && bdUs(s).find(v => v.owner === who && v.own), h = u && crewHat(p.wear); return !!u && (HAT_TRICKS.some(k => u.left[k] < h[k]) || (h.treat > 0 && !!p.ate)); };
+// 廚師帽的熱可可跟著帽子走：戴上就有，拿下來就沒了；喝掉的不補
+function bdTreat(s, who) { const p = bdPlayer(s, who), i = p.found.findIndex(x => x.id === "cocoa" && !x.home), has = bdBest(s, who, "treat") > 0; if (has && i < 0 && !p.ate) p.found.push({ id: "cocoa", home: false }); else if (!has && i >= 0) p.found.splice(i, 1); }
 export function bdWhy(s, who, id, a) { return bdAct(bdCopy(s), who, id, a).why || ""; }
 export function bdAct(s, who, id, a) {
   const ev = [], no = why => ({ ok: false, why, ev: [] }), W = BD_TEXT.why, u = bdGet(s, id), B = bdB(), f = a.to ? bdGet(s, a.to) : null, turn = s.mode === "turn";
@@ -254,6 +261,11 @@ export function bdAct(s, who, id, a) {
   if (a.k === "bag") { // 換帶的道具：整份換成 a.list。用掉的那幾樣還佔位置，也換不回來
     const p = bdPlayer(s, who), list = [...new Set(Array.isArray(a.list) ? a.list : [])]; if (u.kind !== "you") return no(W.you); if (!bdCanSwap(s, who)) return no(W.locked);
     if (list.some(k => !p.pocket.includes(k) || p.used.includes(k))) return no(W.empty); if (list.length > B.item.carry - p.used.length) return no(W.toomany); p.bag = list; ev.push({ t: "bag", id: u.id }); return yes();
+  }
+  if (a.k === "hat") { // 帽盒：id ＝ 給誰戴，a.hat ＝ 哪壹頂（空的＝大家都戴回自己的）
+    const p = bdPlayer(s, who), hat = a.hat || ""; if (!bdCanHat(s, who)) return no(W.locked); if (bdHatStuck(s, who)) return no(W.hatused);
+    if (hat && !p.rack.includes(hat)) return no(W.empty); if (hat && !bdHatPals(s, who).includes(u)) return no(u.kind === "pepe" && !u.lent ? W.stuckhat : W.none); if (hat && (u.own ? u.own.hat : u.look.帽子) === hat) return no(W.samehat);
+    bdUs(s).filter(v => v.owner === who && v.own).forEach(v => crewWear(v, "")); if (hat) crewWear(u, hat); p.wear = hat || null; bdTreat(s, who); ev.push({ t: "hat", id: u.id, hat }); return yes();
   }
   if (a.k === "walk") {
     if (turn && u.moved) return no(W.moved); if (!bdReach(s, u).some(p => p.x === a.x && p.y === a.y)) return no(W.far);

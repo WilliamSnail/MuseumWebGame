@@ -1,7 +1,7 @@
 // ================================================================
 //  新的地下收藏庫走完一場怎麼算（第五步，翊文 12-22：「從1獎勵和存檔開始，一步步做」）。純函式：只改傳進來的 P
 //    crateSettle(P, sc, r, o)   結算一場。回傳 { ok, dup, win, first, today, insp: [{ why, n }], items, injured, foes, drops, floor, events, sanLoss }
-//      r：{ id 這一場的編號（同一個只算一次）, over, how, settled, san0, san, hurt: [佩佩 key], marks: ["coat=box"], used: [道具], found: [開寶箱拿到、還沒用掉的], chest 打開的寶箱是哪種, players 幾個真人, npc 有沒有帶旅客, nap 快去睡覺帽 }
+//      r：{ id 這一場的編號（同一個只算一次）, over, how, settled, san0, san, hurt: [佩佩 key], marks: ["coat=box"], used: [道具], wore: 帽盒拿的帽子（開打了才有）, found: [開寶箱拿到、還沒用掉的], chest 打開的寶箱是哪種, players 幾個真人, npc 有沒有帶旅客, nap 快去睡覺帽 }
 //      o：{ day 今天, when: "base"（那層的常設場景）｜"today"（今天的）｜"trial", boost 限時活動 coopBoost }
 //  原則（規劃第四節〈獎勵〉、第八節〈舊的怎麼辦〉）：
 //    第一次走過一層的獎勵、鑰匙、書、結局、守門掉的東西，跟舊的一樣（借 cellarAdvance 算，不另寫一份）
@@ -22,6 +22,7 @@ import { eventScale } from "../story/events.js";
 import { bdHurtKeys } from "./board.js";
 import { BD_TEXT } from "./board_text.js";
 import { foeDrop, foeLog } from "./fight.js";
+import { hatboxUse } from "./hatbox.js";
 import { CELLAR_ITEMS, pocketAll, pocketGain, pocketPick, pocketSpend } from "./items.js";
 import { storyState } from "../story/state.js";
 import { FOE_TEXT } from "./text.js";
@@ -31,7 +32,7 @@ const pyPart = (c, k, d) => { if (Array.isArray(d) ? !Array.isArray(c[k]) : !pyB
 // 走完的那一場（board.js 的 s）裡，我的那一份：給 crateSettle 的 r。自己先上去的算「離開」。不在這場裡回 null
 export function crateMine(s, who) {
   const p = s && Array.isArray(s.players) ? s.players.find(x => x.id === who) : null; if (!p) return null;
-  return { over: p.away && s.over !== "win" ? "left" : p.away ? "gone" : s.over, how: s.how, way: s.way, settled: !!s.settled && !p.away, san0: p.san0, san: p.san, marks: p.away ? [] : (s.marks || []).slice(), used: (p.used || []).slice(), found: p.away ? [] : (p.found || []).filter(x => x.home).map(x => x.id), seen: s.things.filter(t => t.seen || t.held || t.gone).map(t => t.id), chest: (s.things.find(t => t.chest && t.opened) || {}).chest || null, hurt: bdHurtKeys(s).filter(x => x.owner === who).map(x => x.key), nap: Math.max(0, ...s.units.filter(u => u.owner === who && !u.gone && !u.lent).map(u => (u.hat && u.hat.nap) || 0)), lent: s.units.some(u => u.owner === who && u.lent), players: s.players.filter(x => !x.npc && !x.away).length, npc: s.players.some(x => x.npc) };
+  return { over: p.away && s.over !== "win" ? "left" : p.away ? "gone" : s.over, how: s.how, way: s.way, settled: !!s.settled && !p.away, san0: p.san0, san: p.san, marks: p.away ? [] : (s.marks || []).slice(), used: (p.used || []).slice(), wore: (s.round > 0 && p.wear) || null, found: p.away ? [] : (p.found || []).filter(x => x.home).map(x => x.id), seen: s.things.filter(t => t.seen || t.held || t.gone).map(t => t.id), chest: (s.things.find(t => t.chest && t.opened) || {}).chest || null, hurt: bdHurtKeys(s).filter(x => x.owner === who).map(x => x.key), nap: Math.max(0, ...s.units.filter(u => u.owner === who && !u.gone && !u.lent).map(u => (u.hat && u.hat.nap) || 0)), lent: s.units.some(u => u.owner === who && u.lent), players: s.players.filter(x => !x.npc && !x.away).length, npc: s.players.some(x => x.npc) };
 }
 // 今天的次數（換日歸零）
 function payDay(c, day) { const p = pyPart(c, "pay", {}); if (p.date !== day) { p.date = day; p.again = 0; p.today = null; p.mate = false; p.chest = false; p.rest = false; p.item = false; p.lent = false; } return p; }
@@ -75,7 +76,7 @@ export function crateSettle(P, sc, r, o) {
   if (!P || !pyBox(P.cellar) || !sc || !r || !o || !o.day) return Object.assign(out, { ok: false }); const c = P.cellar, X = NUM.cellarPay, free = isFree(P), day = o.day, floor = sc.floor || 1;
   const paid = pyPart(c, "paid", []); if (r.id && paid.includes(r.id)) return Object.assign(out, { dup: true }); if (r.id) { paid.push(r.id); if (paid.length > pyKeep) paid.splice(0, paid.length - pyKeep); }
   const win = out.win = r.over === "win" || (!!r.settled && r.over === "left"), gain = (why, n) => { if (n > 0 && !free) { P.insp += n; out.insp.push({ why, n }); } };
-  out.raw = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))); pocketSpend(P, r.used, day);
+  out.raw = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))); pocketSpend(P, r.used, day); if (r.wore) hatboxUse(P, day, r.wore); // 開打那壹刻畫面就記過了；斷線回來補算的在這裡補
   if (!free) { out.sanLoss = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))); out.sanLoss += cellarDarkLoss(P, out.sanLoss); // 怕黑多扣、探險燈少扣，跟卡片房間壹樣
     if (+r.san > 0) out.sanLoss = Math.max(0, Math.min(out.sanLoss, P.sanity - 1)); // 場上還有理智就不會熄燈（理智 10 以下的人，下去時當 10 算）
     for (const key of r.hurt || []) if (P.pepes && P.pepes[key]) { const d = injureDaysOf(P); P.injured[key] = addDays(day, d); out.injured.push({ key, days: d }); } }
