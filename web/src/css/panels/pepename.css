@@ -34,7 +34,6 @@
 }
 
 /* 展台：名字取代稱號；取名的小圖示放左上角 */
-.ped-slot { position: relative; }
 .pnm-edit { position: absolute; top: 0; left: 4px; z-index: 2; width: 26px; height: 26px; min-height: 0; padding: 0; opacity: .75; }
 .pnm-edit:hover, .pnm-edit:focus-visible { opacity: 1; }
 .ped-label.pnm-on b { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; }

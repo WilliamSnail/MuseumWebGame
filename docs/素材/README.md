@@ -51,22 +51,24 @@
 | `kit/wood-gold-corner-bl.webp`、`kit/wood-gold-corner-br.webp`、`kit/wood-gold-corner-tl.webp`、`kit/wood-gold-corner-tr.webp` | 44×31、44×30、44×42、44×38 | 暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接） | 貴重的牌子、獎勵框、任何要金邊的木框 | css/panels/pass.css、css/rooms/casino/diner.css、css/rooms/lobby_phone.css | 餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo） |
 | `kit/wood-gold-edge-h.webp` | 67×22 | 暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接） | 貴重的牌子、獎勵框、任何要金邊的木框 | css/panels/pass.css、css/rooms/casino/diner.css、css/rooms/gallery_wall.css | 餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo） |
 | `kit/wood-gold-edge-v.webp` | 22×78 | 暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接） | 貴重的牌子、獎勵框、任何要金邊的木框 | css/panels/pass.css、css/rooms/casino/diner.css、css/rooms/crate.css | 餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo） |
-| `kit/wood-gold-fill.webp` | 160×160 | 暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接） | 貴重的牌子、獎勵框、任何要金邊的木框 | css/rooms/casino/diner.css、css/rooms/gallery_wall.css、css/rooms/hallnow.css | 餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo） |
+| `kit/wood-gold-fill.webp` | 160×160 | 暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接） | 貴重的牌子、獎勵框、任何要金邊的木框 | css/rooms/casino/diner.css、css/rooms/gallery_wall.css、css/rooms/hall.css | 餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo） |
 | `ui_skin/og-cover-coll.webp`、`ui_skin/og-cover-cura.webp`、`ui_skin/og-cover-forb.webp`、`ui_skin/og-cover-main.webp`、`ui_skin/og-cover-seas.webp`、`ui_skin/og-cover-week.webp`、`ui_skin/og-tab-map-l1.webp`、`ui_skin/og-tab-map-l2.webp`、`ui_skin/og-tab-map-s1.webp`、`ui_skin/og-tab-map-s2.webp` | 296×480、468×156、276×150 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/rooms/origin.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
-| `ui_skin/ui2-badge.webp`、`ui_skin/ui2-bar-fill.webp`、`ui_skin/ui2-bar-frame.webp`、`ui_skin/ui2-card-a.webp`、`ui_skin/ui2-card-b.webp`、`ui_skin/ui2-counter.webp`、`ui_skin/ui2-hourglass.webp`、`ui_skin/ui2-lantern-dim.webp`、`ui_skin/ui2-lantern-lit.webp`、`ui_skin/ui2-light-thread.webp`、`ui_skin/ui2-lobby-badge-dot.webp`、`ui_skin/ui2-lobby-badge-plate.webp`、`ui_skin/ui2-lobby-badge.webp`、`ui_skin/ui2-lobby-banner.webp`、`ui_skin/ui2-lobby-card.webp`、`ui_skin/ui2-lobby-frame.webp`、`ui_skin/ui2-more-tab.webp`、`ui_skin/ui2-new.webp`、`ui_skin/ui2-opt-1.webp`、`ui_skin/ui2-opt-2.webp`、`ui_skin/ui2-opt-3.webp`、`ui_skin/ui2-tabx-map-1.webp`、`ui_skin/ui2-tabx-map-2.webp` | 180×116、365×85、472×115、199×191、198×191、353×175、90×143、119×209、219×126、187×179、213×95、177×178、536×51、260×137、411×382、252×57、90×92、230×148、244×159、242×152、480×84 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | （還沒接） | assets/ui2/P-1～P-13（11-13，41f45c13） |
-| `ui_skin/ui2-card-1.webp`、`ui_skin/ui2-card-2.webp`、`ui_skin/ui2-card-3.webp`、`ui_skin/ui2-ped-1.webp`、`ui_skin/ui2-pedestal-dim.webp`、`ui_skin/ui2-seal.webp`、`ui_skin/ui2-strip.webp` | 193×210、211×228、225×201、274×211、138×168、459×113 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
+| `ui_skin/ui2-badge.webp`、`ui_skin/ui2-bar-fill.webp`、`ui_skin/ui2-bar-frame.webp`、`ui_skin/ui2-card-a.webp`、`ui_skin/ui2-card-b.webp`、`ui_skin/ui2-counter.webp`、`ui_skin/ui2-hourglass.webp`、`ui_skin/ui2-lantern-dim.webp`、`ui_skin/ui2-lantern-lit.webp`、`ui_skin/ui2-light-thread.webp`、`ui_skin/ui2-lobby-badge-dot.webp`、`ui_skin/ui2-lobby-badge-plate.webp`、`ui_skin/ui2-lobby-banner.webp`、`ui_skin/ui2-lobby-card.webp`、`ui_skin/ui2-lobby-frame.webp`、`ui_skin/ui2-more-tab.webp`、`ui_skin/ui2-new.webp`、`ui_skin/ui2-opt-1.webp`、`ui_skin/ui2-opt-2.webp`、`ui_skin/ui2-opt-3.webp`、`ui_skin/ui2-tabx-map-1.webp`、`ui_skin/ui2-tabx-map-2.webp` | 180×116、365×85、472×115、199×191、198×191、353×175、90×143、119×209、219×126、187×179、213×95、536×51、260×137、411×382、252×57、90×92、230×148、244×159、242×152、480×84 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | （還沒接） | assets/ui2/P-1～P-13（11-13，41f45c13） |
+| `ui_skin/ui2-card-1.webp`、`ui_skin/ui2-card-2.webp`、`ui_skin/ui2-card-3.webp`、`ui_skin/ui2-pedestal-dim.webp`、`ui_skin/ui2-seal.webp`、`ui_skin/ui2-strip.webp` | 193×210、211×228、274×211、138×168、459×113 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-cork.webp` | 256×256 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css、css/rooms/crate_home.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-drawer.webp`、`ui_skin/ui2-handle.webp`、`ui_skin/ui2-slot-2.webp` | 777×219、483×152、230×236 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css、css/rooms/crate_home.css、css/rooms/crate_pick.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-easel.webp` | 149×257 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/rooms/gallery.css、css/rooms/gallery_wall.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
-| `ui_skin/ui2-frame.webp` | 220×253 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/rooms/gallery_wall.css、css/rooms/hallart.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
+| `ui_skin/ui2-frame.webp` | 220×253 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/rooms/gallery_wall.css、css/rooms/hall.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
+| `ui_skin/ui2-lobby-badge.webp`、`ui_skin/ui2-ped-1.webp` | 177×178、225×201 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/rooms/hall.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-lobby-column.webp`、`ui_skin/ui2-lobby-ribbon.webp`、`ui_skin/ui2-task-card-done.webp`、`ui_skin/ui2-task-card-on.webp` | 108×396、339×95、198×269、202×272 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/rooms/lobby.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-magic-circle.webp`、`ui_skin/ui2-orb.webp`、`ui_skin/ui2-pedestal-lit.webp` | 423×348、217×158、283×211 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css、rooms/fusion/fusion_3d.js | assets/ui2/P-1～P-13（11-13，41f45c13） |
-| `ui_skin/ui2-ped-2.webp` | 226×204 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css、css/rooms/workshop.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
+| `ui_skin/ui2-ped-2.webp` | 226×204 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/rooms/hall.css、css/rooms/workshop.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-rosette.webp` | 135×234 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css、rooms/gallery/gallery_ui.js | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-side.webp` | 341×388 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css、css/panels/pass.css、css/rooms/hallnow.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-slot-1.webp` | 230×236 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css、css/panels/pass.css、css/rooms/crate_home.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
-| `ui_skin/ui2-tabx-brass-1.webp`、`ui_skin/ui2-tabx-leather-1.webp`、`ui_skin/ui2-tabx-leather-2.webp`、`ui_skin/ui2-tabx-slate-1.webp`、`ui_skin/ui2-tabx-slate-2.webp`、`ui_skin/ui2-tabx-velvet-1.webp`、`ui_skin/ui2-tabx-velvet-2.webp`、`ui_skin/ui2-tabx-wood-1.webp`、`ui_skin/ui2-tabx-wood-2.webp` | 476×82、477×81、478×82、476×81 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
+| `ui_skin/ui2-tabx-brass-1.webp`、`ui_skin/ui2-tabx-leather-1.webp` | 476×82、477×81 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css、css/rooms/hall.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-tabx-brass-2.webp` | 478×82 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css、css/rooms/lobby_phone.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
+| `ui_skin/ui2-tabx-leather-2.webp`、`ui_skin/ui2-tabx-slate-1.webp`、`ui_skin/ui2-tabx-slate-2.webp`、`ui_skin/ui2-tabx-velvet-1.webp`、`ui_skin/ui2-tabx-velvet-2.webp`、`ui_skin/ui2-tabx-wood-1.webp`、`ui_skin/ui2-tabx-wood-2.webp` | 477×81、478×82、476×82、476×81 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-tabx-parchment-1.webp`、`ui_skin/ui2-tabx-parchment-2.webp` | 476×90、483×90 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css、css/panels/pass.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-task-card.webp` | 199×270 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/rooms/lobby.css、css/rooms/lobby_phone.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-title.webp` | 500×116 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css、css/panels/pass.css、css/rooms/gallery_wall.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
@@ -88,7 +90,7 @@
 | `diner/counter.webp` | 256×256 | 餐車的木檯面（有接縫，改用 kit/wood-fill 鋪）／黑板 | 木質底、黑板說明板 | （還沒接） | 餐車 D-3（11-20） |
 | `kit/parch-torn-edge.webp` | 321×120 | 羊皮紙底／撕邊紙 | 紙質的卡、便箋、書頁 | （還沒接） | assets/panel-kit/parch-raw、parch-edge-raw（41f45c13） |
 | `kit/parch.webp` | 512×512 | 羊皮紙底／撕邊紙 | 紙質的卡、便箋、書頁 | css/panels/pass.css、css/rooms/crate.css、css/rooms/gallery_wall.css | assets/panel-kit/parch-raw、parch-edge-raw（41f45c13） |
-| `kit/wine.webp` | 512×512 | 酒紅絨面牌 | 標題、緞帶底 | css/rooms/gallery_wall.css、css/rooms/lobby.css、css/rooms/workshop.css | assets/panel-kit/wine-raw（41f45c13） |
+| `kit/wine.webp` | 512×512 | 酒紅絨面牌 | 標題、緞帶底 | css/rooms/gallery_wall.css、css/rooms/hall.css、css/rooms/lobby.css | assets/panel-kit/wine-raw（41f45c13） |
 
 ### 按鈕和標籤
 
@@ -103,7 +105,8 @@
 
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
-| `badges/badge_board.webp`、`badges/badge_casino.webp`、`badges/badge_cellar.webp`、`badges/badge_codex.webp`、`badges/badge_fusion.webp`、`badges/badge_gallery.webp`、`badges/badge_hall.webp`、`badges/badge_lobby.webp`、`badges/badge_office.webp` | 256×256 | 館友證的九枚廳徽章（每個廳一枚） | 館友證、任何要代表一個廳的小章 | panels/ui_pass.js | 12-11 加（館友證放九枚廳徽章） |
+| `badges/badge_board.webp`、`badges/badge_casino.webp`、`badges/badge_cellar.webp`、`badges/badge_codex.webp`、`badges/badge_fusion.webp`、`badges/badge_gallery.webp`、`badges/badge_lobby.webp`、`badges/badge_office.webp` | 256×256 | 館友證的九枚廳徽章（每個廳一枚） | 館友證、任何要代表一個廳的小章 | panels/ui_pass.js | 12-11 加（館友證放九枚廳徽章） |
+| `badges/badge_hall.webp` | 256×256 | 館友證的九枚廳徽章（每個廳一枚） | 館友證、任何要代表一個廳的小章 | panels/ui_pass.js、rooms/hall/hall_visit.js | 12-11 加（館友證放九枚廳徽章） |
 | `cellar_board/act.webp` | 1680×112 | 地下格子盤的動作圖示。一張 15 格，每格 112：1 推 2 大力推 3 看懂 4 說話 5 安撫 6 鼓舞 7 撞開 8 全隊鼓勁 9 擋一下 10 看看 11 遞給 12 還給牠 13 扶起 14 走 15 結束回合；深藍底＝一個人做的，酒紅底＝全隊的 | 任何同樣動作的按鈕；24px 看得出來 | rooms/cellar/board_icons.js | 3、9、14 是 cellar_fight/act 的原圖，6、8 是 act-team；1、5、11、12、13 是 SVG 重畫的（扶起用遊戲裡佩佩的造型）；其他用原圖的手、紙箱和 SVG 拼（12-22） |
 | `cellar_board/got.webp` | 864×96 | 結果卡「這次拿到的」小銅章。一張 9 格，每格 96：1 靈感 2 走過一層 3 解鎖 4 鑰匙 5 書 6 怪物圖鑑 7 守門掉的 8 要休息 9 看懂的句子；跟 kit/icon-san、chip-coin 同一種銅環 | 獎勵清單、解鎖提示、圖鑑 | css/rooms/crate.css、css/rooms/crate_wall.css | tools/assets/got_medals.cjs 畫的（12-22） |
 | `cellar_board/place.webp` | 384×96 | 小銅章，一張 4 格，每格 96：1 太陽 今天 2 日曆 這週 3 箭靶 試煉 4 腳印 隨便走走 | 地下入口「去哪裡」的卡；也可以當今天、這週的記號 | css/rooms/crate_home.css | tools/assets/got_medals.cjs 畫的（12-22） |
@@ -111,8 +114,9 @@
 | `kit/icon-mood.webp`、`kit/ticket.webp` | 96×95、128×80 | 銅籌碼／米色小券／心情（日出銅章）／理智（水滴銅章） | 價錢、獎勵、任務獎勵文字旁、狀態 | css/rooms/casino/diner.css | 餐車 D-6（翊文 11-20 生，原圖不進 repo） |
 | `kit/icon-san.webp` | 96×96 | 銅籌碼／米色小券／心情（日出銅章）／理智（水滴銅章） | 價錢、獎勵、任務獎勵文字旁、狀態 | css/rooms/casino/diner.css、css/rooms/crate.css、css/rooms/crate_wall.css | 餐車 D-6（翊文 11-20 生，原圖不進 repo） |
 | `lobby/nav-bank.webp`、`lobby/nav-gallery.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、rooms/gallery/gallery_ui.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
-| `lobby/nav-board.webp`、`lobby/nav-casino.webp`、`lobby/nav-cellar.webp`、`lobby/nav-fusion.webp`、`lobby/nav-hall.webp`、`lobby/nav-menu.webp`、`lobby/nav-office.webp`、`lobby/nav-origin.webp`、`lobby/nav-pillow.webp`、`lobby/nav-shop.webp`、`lobby/nav-workshop.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
-| `lobby/nav-codex.webp`、`lobby/nav-pass.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、css/rooms/lobby_phone.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
+| `lobby/nav-board.webp`、`lobby/nav-casino.webp`、`lobby/nav-fusion.webp`、`lobby/nav-hall.webp`、`lobby/nav-menu.webp`、`lobby/nav-office.webp`、`lobby/nav-origin.webp`、`lobby/nav-pillow.webp`、`lobby/nav-shop.webp`、`lobby/nav-workshop.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
+| `lobby/nav-cellar.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、rooms/hall/hall_visit.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
+| `lobby/nav-codex.webp`、`lobby/nav-pass.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、css/rooms/lobby_phone.css、rooms/hall/hall_visit.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
 | `lobby/nav-lobby.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/hallnow.css、css/rooms/lobby.css、css/rooms/lobby_phone.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
 | `lobby/nav-today.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、css/rooms/lobby_phone.css、rooms/gallery/gallery_ui.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
 | `lobby/seal-dark.webp`、`lobby/seal-gold.webp`、`lobby/seal-green.webp`、`lobby/seal-wine.webp` | 128×128 | 大廳右欄的小圓章 | 週章、委託、靈感、收藏的數字章 | （還沒接） | assets/ui 印章（41f45c13） |
@@ -163,7 +167,7 @@
 | `ui_skin/ui2-bg-3.webp`、`ui_skin/ui2-shelf-board.webp`、`ui_skin/ui2-shelf-frame.webp` | 1024×572、385×58、319×261 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/rooms/origin.css | assets/ui2/B-*、P-*（41f45c13） |
 | `ui_skin/ui2-bg-bank.webp` | 1024×572 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/rooms/bank/bank.css | assets/ui2/B-*、P-*（41f45c13） |
 | `ui_skin/ui2-books-flat-2.webp` | 250×156 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | rooms/origin/ui_origin.js | assets/ui2/B-*、P-*（41f45c13） |
-| `ui_skin/ui2-note-1.webp` | 271×330 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/core/onescreen.css、css/rooms/origin.css | assets/ui2/B-*、P-*（41f45c13） |
+| `ui_skin/ui2-note-1.webp` | 271×330 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/core/onescreen.css、css/rooms/hall.css、css/rooms/origin.css | assets/ui2/B-*、P-*（41f45c13） |
 | `ui_skin/ui2-note-2.webp` | 271×329 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/core/onescreen.css | assets/ui2/B-*、P-*（41f45c13） |
 
 ### 怪物和特效
@@ -203,8 +207,9 @@
 | `cellar_fight/ui-frame.webp` | 140×136 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/crate.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
 | `cellar_fight/ui-panel.webp` | 640×262 | 地下打怪的其他介面零件 | 打怪畫面 | css/core/onescreen.css、css/rooms/crate_pick.css、css/rooms/fight.css | assets/cellar2（41f45c13） |
 | `cellar_fight/ui-plaque-1.webp`、`cellar_fight/ui-rail.webp` | 200×97、1024×45 | 地下打怪的其他介面零件 | 打怪畫面 | rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
-| `cellar_fight/ui-plaque-2.webp`、`cellar_fight/ui-ribbon.webp`、`cellar_fight/ui-ring-2.webp`、`cellar_fight/ui-rug-1.webp`、`cellar_fight/ui-rug-2.webp`、`cellar_fight/ui-status.webp`、`cellar_fight/ui-timer.webp`、`cellar_fight/ui-trait.webp` | 200×97、700×120、120×120、220×125、408×72、160×160、864×88 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/fight.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
+| `cellar_fight/ui-plaque-2.webp`、`cellar_fight/ui-ring-2.webp`、`cellar_fight/ui-rug-1.webp`、`cellar_fight/ui-rug-2.webp`、`cellar_fight/ui-status.webp`、`cellar_fight/ui-timer.webp`、`cellar_fight/ui-trait.webp` | 200×97、120×120、220×125、408×72、160×160、864×88 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/fight.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
 | `cellar_fight/ui-plate.webp` | 240×78 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/crate.css、css/rooms/crate_pick.css、css/rooms/fight.css | assets/cellar2（41f45c13） |
+| `cellar_fight/ui-ribbon.webp` | 700×120 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/fight.css、css/rooms/hall.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
 | `cellar_fight/ui-ring-1.webp` | 120×120 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/crate_home.css、css/rooms/fight.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
 | `cellar_fight/ui-sbtn.webp` | 220×91 | 地下打怪的其他介面零件 | 打怪畫面 | css/core/onescreen.css、css/rooms/crate.css、css/rooms/fight.css | assets/cellar2（41f45c13） |
 | `lobby/banner-thin.webp`、`lobby/card-active.webp`、`lobby/card-done.webp`、`lobby/card-normal.webp`、`lobby/divider.webp`、`lobby/dot-green.webp`、`lobby/panel-parch.webp` | 1116×92、900×229、899×210、899×208、600×62、48×48、548×389 | 大廳零件（卡、分隔線、頭像框…） | 大廳 | css/rooms/lobby.css | assets/ui（41f45c13） |
