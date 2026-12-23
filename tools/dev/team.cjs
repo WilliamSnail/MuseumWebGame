@@ -61,7 +61,7 @@ function yugaLines(max = 80) {
 const yugaText = l => (l.length ? `⚠ 改到 Yuga 親手寫的 ${l.length} 行（Yuga 改過的以 Yuga 的為準，先問他）：\n` + l.slice(0, 6).map(x => `  ${x.file}:${x.line}　${x.text.slice(0, 50)}`).join("\n") : "");
 // ship 和 npm run team 會叫；Yuga 自己的電腦不用提醒
 function warnYuga() { try { return whoHere() === "Yuga" ? "" : yugaText(yugaLines()); } catch (e) { return ""; } }
-function myFiles() { const a = git(["diff", "--name-only", "origin/main...HEAD"], { ok: true }).out, b = git(["status", "--porcelain"], { ok: true }).out; return [...new Set(a.split(/\r?\n/).concat(b.split(/\r?\n/).map(l => l.slice(3).split(" -> ").pop().split("\"").join("").trim())).filter(Boolean))]; }
+const myFiles = () => require("./nearby.cjs").filesOf(ROOT);
 const branchNow = () => git(["branch", "--show-current"]).out;
 // npm run ship、npm run cloud 會叫：跟別人撞檔就印出來，不擋；連不上就算了。兩邊都看：開著的 PR、這台電腦上還沒開 PR 的
 function warnClash(files = myFiles()) {
@@ -72,7 +72,7 @@ function warnClash(files = myFiles()) {
 // 誰正在改這裡：這台電腦的副本，加上別台電腦開著的 PR（分支在這台電腦上有的不重複列）
 async function whoIsAt(word) {
   const N = require("./nearby.cjs"), me = branchNow(), all = await N.scan(), local = all.filter(x => x.branch !== me), mine = new Set(all.map(x => x.branch)); let prs = []; try { prs = openWork(); } catch (e) { console.log("（連不上 GitHub，只看這台電腦）"); }
-  return N.findText(word, N.find(word, local.concat(prs.filter(p => !mine.has(p.branch)).map(p => ({ dir: ROOT, branch: `PR ${p.n}`, who: p.who, where: p.title, files: p.files, at: Date.parse(p.at) })))));
+  return N.findText(word, N.find(word, local.concat(prs.filter(p => !mine.has(p.branch)).map(p => ({ dir: ROOT, branch: `PR ${p.n}`, who: p.who, where: `${p.title} ${(/會動到：(.+)/.exec(p.body || "") || [])[1] || ""}`, files: p.files, at: Date.parse(p.at) })))));
 }
 // 開著的 Issue 裡，要他看的：指派給他的交接、自動流程開的失敗通報、用他的帳號開的（每日排程就是，有時候沒貼標籤）。外人開的不列（只當問題的描述）。連不上就當沒有，不擋別人做事
 const toMe = (l, login) => l.filter(x => (x.labels.includes(LABEL) ? x.to.some(t => t.toLowerCase() === String(login).toLowerCase()) : [String(login).toLowerCase(), "github-actions[bot]"].includes(x.login.toLowerCase())));
