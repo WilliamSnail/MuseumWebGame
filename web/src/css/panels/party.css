@@ -68,6 +68,7 @@ body.nb-open .inv-card.inv-wait { display: none; } /* 不急的提示（noticeCa
 
 @media (max-width: 760px) {
   .inv-stack { right: 12px; left: 12px; width: auto; }
+  body:not(.nb-open, [data-screen="crate"]):has(.inv-stack .inv-card:not([hidden])) .fx-toasts { bottom: auto; top: 104px; } /* 卡片開著：提示條改到上面，不蓋住卡片的按鈕 */
   .pt-members { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
   .pt-pet { width: 84px; height: 84px; }
   .pt-pick { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }

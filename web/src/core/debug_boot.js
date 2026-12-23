@@ -114,7 +114,8 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
       const day = todayStr(), ago = n => addDays(day, -n);
       P.failed = {}; delete P.badges.failed;
       P.unlocked.帽子 = P.unlocked.帽子.filter(h => !capItems().some(c => c.opt === h)); // 上面那輪把全部帽子打開了：這裡要從沒拿到開始
-      if (arg === "capsall") { capItems().forEach((c, i) => { grantLimited(P, c.id, day); if (i % 2) delete limitedBox(P).stock[c.opt]; }); P.caps = { early: [ago(1)], talk: ["a", "b"], hold: { flashcar: ago(2), islandforge: ago(1) }, base: { "cap-really": 0, "cap-fish": 3 }, lost: null }; }
+      limitedBox(P).stock = {};
+      if (arg === "capsall") { capItems().forEach((c, i) => { grantLimited(P, c.id, day); if (i % 2 === 0) limitedBox(P).stock[c.opt] = 1; }); P.caps = { early: [ago(1)], talk: ["a", "b"], hold: { flashcar: ago(2), islandforge: ago(1) }, base: { "cap-really": 0, "cap-fish": 3 }, lost: null }; }
       else { P.cellar.how = { a: { talk: day }, b: { talk: day } }; P.caps = { early: [ago(3), ago(1)], hold: { flashcar: ago(2), islandforge: ago(1) }, lost: null }; }
       go("lobby", {}, { action: false });
       setTimeout(() => { if (screen === "capcard") ADDONS.capsTick({ meals: 5, stocks: { greeneye: 1 } }); else PANELS.pass({ tab: "deco" }); if (screen !== "capcard") setTimeout(() => { const e = document.querySelector(".cap-i"); if (e) e.closest(".sp-sec").scrollIntoView({ block: "start" }); }, 900); }, 300);

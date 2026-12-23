@@ -169,5 +169,5 @@ export function capCheck(P, ctx) {
     else if (n > 0) { if (!c.hold[it.stock]) c.hold[it.stock] = x.day; }
     else if (it.deed === "hold") delete c.hold[it.stock]; // 中間看到沒有持有：重算
   });
-  return capItems().filter(it => !(capLeft(P, it.id) > 0) && capState(P, it, x).done).map(it => capGive(P, it, x));
+  return capItems().filter(it => !(ownsLimited(P, it.id) && capLeft(P, it.id) > 0) && capState(P, it, x).done).map(it => capGive(P, it, x));
 }
