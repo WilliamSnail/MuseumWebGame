@@ -474,6 +474,7 @@ body.reduce-motion .btn.odd-talking { animation: none; }
 /* 標題畫面：開啟音樂（翊文 11-08：標題音樂聽不太到） */
 .t-music { position: fixed; right: 18px; bottom: 18px; z-index: 40; font: 600 .9375rem var(--serif); letter-spacing: .12em; color: var(--gold-hi); background: rgba(20,8,10,.55); border: 1px solid var(--gold-lo); border-radius: 999px; padding: 8px 16px; cursor: pointer; animation: tMusic 2.4s ease-in-out 3; }
 .t-music.on { animation: none; opacity: .7; }
+@media (min-width: 761px) and (max-width: 1280px) and (min-height: 501px) { .t-music { position: absolute; top: 14px; bottom: auto; } } /* 不夠寬的視窗，右下角就是「新參觀者」的牌子 */
 @media (max-width: 760px) { .t-music { position: absolute; top: 10px; bottom: auto; right: 12px; font-size: .8125rem; padding: 6px 14px; min-height: 40px; } .t-wrap { padding-top: 66px; } } /* 手機放最上面、留壹條位子給它：浮在右下會蓋住「新參觀者」（12-23，字級略過） */
 @keyframes tMusic { 50% { box-shadow: 0 0 0 4px rgba(238,215,156,.15), 0 0 18px rgba(238,215,156,.4); } }
 
