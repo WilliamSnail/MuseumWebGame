@@ -20,9 +20,9 @@ export function aiScore(s, plan, who) {
   return v + me.san * 0.8;
 }
 // 最值得做的壹件事：[[隊員 id, 動作]…]（走過去＋做事）；沒有值得做的回 null。
-//   o：{ who 誰的隊員, plan push｜find｜talk｜mix, noise 亂數多少（像普通玩家）, rnd, helper 旅客：不搶著收尾、不碰牠缺的東西 }
+//   o：{ who 誰的隊員, plan push｜find｜talk｜mix, noise 亂數多少（像普通玩家）, rnd, helper 旅客：不搶著收尾、不碰牠缺的東西, nopush 這場他反對推：推、撞都不做 }
 export function aiStep(s, o) {
-  const { who, plan, noise = 0, rnd = () => 0.5, helper = false } = o, mine = u => u.owner === who, me = s.units.find(u => u.kind === "you" && mine(u)), pl = s.players.find(p => p.id === who);
+  const { who, plan, noise = 0, rnd = () => 0.5, helper = false, nopush = false } = o, mine = u => u.owner === who, me = s.units.find(u => u.kind === "you" && mine(u)), pl = s.players.find(p => p.id === who);
   const b0 = aiScore(s, plan, who), jitter = () => (noise ? (rnd() - 0.5) * noise : 0); let best = null;
   const keep = (c, seq, bonus = 0) => { if (helper && (c.over || c.settled)) return; const v = aiScore(c, plan, who) + bonus + jitter(); if (!best || v > best.v) best = { v, seq }; };
   for (const u of bdUs(s).filter(mine)) {
@@ -32,7 +32,7 @@ export function aiStep(s, o) {
       let c = s; const seq = []; if (p) { c = bdCopy(s); const a = { k: "walk", x: p.x, y: p.y }; if (!bdAct(c, who, u.id, a).ok) continue; seq.push([u.id, a]); keep(c, seq); }
       const cu = bdGet(c, u.id); if (!cu || c.over) continue; const touch = foes.some(f => bdDist(cu, f) === 1); // 走到牠旁邊才試近的動作，遠的動作只在原地和牠旁邊試（不然太慢）
       for (const k of bdSlots(cu).flatMap(x => (x === "hold" ? ["use", "give"] : x === "aid" ? ["help", "use", "give"] : x === "see" || x === "trait" ? [] : [x]))) {
-        if (p && !touch && !(k === "talk" && foes.some(f => bdDist(cu, f) === 2))) continue; if ((k === "talk" || k === "look") && (plan === "push" || plan === "find")) continue; if (helper && (k === "talk" || k === "use")) continue; if (k === "use" && (plan === "push" || plan === "talk")) continue; if (k === "give" && plan !== "find" && plan !== "mix") continue;
+        if (nopush && (k === "push" || k === "big" || k === "shove")) continue; if (p && !touch && !(k === "talk" && foes.some(f => bdDist(cu, f) === 2))) continue; if ((k === "talk" || k === "look") && (plan === "push" || plan === "find")) continue; if (helper && (k === "talk" || k === "use")) continue; if (k === "use" && (plan === "push" || plan === "talk")) continue; if (k === "give" && plan !== "find" && plan !== "mix") continue;
         const tos = k === "use" || k === "rally" ? [undefined] : c.units.filter(v => !v.gone && (["give", "help", "cheer", "cap"].includes(k) ? v.side === "us" : v.side === "foe")).map(v => v.id);
         for (const to of tos) {
           const a = { k, to };
