@@ -157,6 +157,7 @@ const MEASURE = `(() => {
     const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n, bad = null;
     while ((n = w.nextNode())) {
       const chars = [...n.nodeValue.replace(/\\s+/g, "")].length; if (chars < 3) continue;
+      let ear = 0; for (let p = n.parentElement; p && p !== e.parentElement; p = p.parentElement) if (p.offsetWidth <= 2 && getComputedStyle(p).overflow === "hidden") ear = 1; if (ear) continue; // 只給報讀軟體聽的字（縮成 1px），看不到
       const range = document.createRange(); range.selectNodeContents(n);
       const lines = new Set([...range.getClientRects()].filter(q => q.width > 0 && q.height > 0).map(q => Math.round(q.top / 4))).size;
       if (lines >= 3 && chars / lines <= 1.3) { bad = { chars, lines }; break; }
@@ -353,7 +354,7 @@ function readKnown(file = KNOWN_FILE) { try { return JSON.parse(fs.readFileSync(
 // fixed：這次量過（沒打不開）的畫面，舊問題卻沒再出現
 const LIKE = { small: "phone", laptop: "desktop" }; // 矮的那兩種，舊問題跟高的算同一條
 function splitKnown(all, list, report) {
-  const known = Object.assign({}, list); for (const [k, v] of Object.entries(list)) for (const [a, b] of Object.entries(LIKE)) if (k.includes(`@${b}｜`)) known[k.replace(`@${b}｜`, `@${a}｜`)] = v;
+  const known = Object.assign({}, list); for (const [k, v] of Object.entries(list)) for (const [a, b] of Object.entries(LIKE)) if (k.includes(`@${b}｜`)) known[k.split(`@${b}｜`).join(`@${a}｜`)] = v;
   const keys = new Set(all.map(problemKey)), ran = new Set(report.filter(r => !r.error).map(r => `${r.scr.id}@${r.size}`));
   return { fresh: all.filter(p => !known[problemKey(p)]), old: all.filter(p => known[problemKey(p)]), fixed: Object.keys(list).filter(k => !keys.has(k) && ran.has(k.split("｜")[0])) };
 }

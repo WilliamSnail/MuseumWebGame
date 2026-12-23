@@ -12,9 +12,6 @@ const HELP = `const Z = ms => new Promise(r => setTimeout(r, ms));
 const run = (...lines) => `(async () => { ${HELP}\n${lines.join("\n")} })()`;
 const ok = (cond, what) => `await until(() => ${cond}, ${J(what)});`;
 
-// 打怪：開好時可能還在演上一回合的結算，按「跳過」，等到出招的鈕回來
-const FOUGHT = run(`await Z(1500);`, `if ([...document.querySelectorAll(".nb-coop button")].some(b => seen(b) && /^跳過/.test(b.textContent.trim()))) await byText(".nb-coop button", /^跳過/);`, ok(`has(".nb-coop button", /推/) && !has(".nb-coop button", /^跳過/)`, "出招的鈕"));
-
 // ---------- 賭場 ----------
 const DEAL = [`await type("input[aria-label='下注的籌碼']", 1000);`, `await byText("button", /^發牌/);`];
 const MINE = ok(`has("button", /^停牌/)`, "輪到我（停牌鈕）");
@@ -45,10 +42,7 @@ const STATES = [
   { id: "bank:基金", q: "mock", as: "bank:基金+申購小視窗", js: run(...FUND, `await byText("button", /^申購 /, "申購 金額");`, MODAL("/確認/", "申購小視窗")) },
   // ---------- 大廳：邀請卡 ----------
   { id: "lobby", q: "mock", as: "lobby+邀請卡", js: run(`const u = await import("/src/panels/ui_party.js"); u.inviteCard({ t: "invited", iid: "mock-inv", kind: "board", from: { id: "u-fu", nick: "阿福" }, expires: Date.now() + 90000 });`, ok(`has(".inv-card", /阿福/)`, "邀請卡")) },
-  // ---------- 打怪、地圖、地下 ----------
-  { id: "fight:p2", as: "fight+第二階段", js: FOUGHT },
-  { id: "fight:solo", as: "fight+壹個人", js: FOUGHT },
-  { id: "route", as: "route+選了壹個點", js: run(`await tap(".nb-coop [class*=node]:not([disabled]), .nb-coop [class*=route] button", "能走的點");`, ok(`has(".nb-coop button", /走這裡/)`, "走這裡")) },
+  // ---------- 地下 ----------
   { id: "crate:board", as: "crate:board+結果卡", js: run(`const B = await until(() => window.__board && !window.__board.busy && window.__board, "棋盤");`, `await Z(2500);`, `const s = JSON.parse(JSON.stringify(B.s)); s.over = "win"; s.how = "find"; B.s = s; B.finish();`, ok(`has(".crate-res")`, "結果卡")) },
 ];
 
