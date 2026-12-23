@@ -47,7 +47,7 @@ export function casFundFix(w) {
     u.nav = Number.isFinite(+u.nav) && +u.nav > 0 ? +u.nav : 0;
     u.q = (Array.isArray(u.q) ? u.q : []).filter(o => fdBox(o) && (o.k === "sub" || o.k === "red") && fdN(o.no) > 0).map(o => ({
       no: fdN(o.no), k: o.k, amt: o.k === "sub" ? fdN(o.amt) : 0, units: o.k === "red" && +o.units > 0 ? fdR6(+o.units) : 0, t: fdN(o.t),
-      seen: { tw: !!(o.seen && o.seen.tw), us: !!(o.seen && o.seen.us) }, wait: (Array.isArray(o.wait) ? o.wait : []).filter(m => FD_MKS.includes(m)), auto: !!o.auto, ...(o.ex ? { ex: true } : {}),
+      seen: { tw: !!(o.seen && o.seen.tw), us: !!(o.seen && o.seen.us) }, wait: (Array.isArray(o.wait) ? o.wait : []).filter(m => FD_MKS.includes(m)), auto: !!o.auto, ...(o.ex ? { ex: true } : {}), ...(o.k === "red" && fdN(o.want) > 0 ? { want: fdN(o.want) } : {}),
     })).filter(o => (o.k === "sub" ? o.amt > 0 : o.units > 0));
     if (!(u.units > 0) && !u.q.length) delete U[uid];
   }
@@ -133,16 +133,19 @@ export function casFundSub(w, uid, snap, A, day, t) {
   return { ok: true, no: v.seq, lines: [casFill(CAS_FUND.subOk, { n: casNum(amt), name: casFundShort(snap.nick) })] };
 }
 // 贖回 amt 籌碼（照上次知道的淨值換成單位）或全部。單位先鎖住，成交前可以取消
-export function casFundRed(w, uid, A, nav, t) {
+//  帶單帳戶在等除權息資料的時候（lw、house 給了才看得出來）淨值可能不對：留著金額（want），成交那一刻才換成單位
+export function casFundRed(w, uid, A, nav, t, lw, house) {
   const K = fdC(), u = casFundFix(w)[uid];
   if (!u || !(u.units > 0)) return { ok: false, reason: CAS_FUND.redNone };
   const free = fdR6(u.units - fdLocked(u)), nv = nav > 0 ? nav : u.nav > 0 ? u.nav : 1;
   if (!(free > 0)) return { ok: false, reason: CAS_FUND.redNone };
-  const units = A.all ? free : fdR6(fdN(A.amt) / nv);
+  const L = lw && lw.cp && lw.cp.lead, want = !A.all && L && casLevExWait(L.lev, house, t) ? fdN(A.amt) : 0;
+  const units = A.all ? free : want ? Math.min(free, fdR6(want / nv)) : fdR6(fdN(A.amt) / nv);
   if (!A.all && fdN(A.amt) < K.minTrade) return { ok: false, reason: casFill(CAS_FUND.redSmall, { n: casNum(K.minTrade) }) };
   if (units > free + 1e-6) return { ok: false, reason: casFill(CAS_FUND.redOver, { n: String(free) }) };
   u.seq += 1;
-  u.q.push({ no: u.seq, k: "red", amt: 0, units: Math.min(units, free), t, seen: { tw: false, us: false }, wait: [], auto: false });
+  u.q.push({ no: u.seq, k: "red", amt: 0, units: Math.min(units, free), t, seen: { tw: false, us: false }, wait: [], auto: false, ...(want ? { want } : {}) });
+  if (want) return { ok: true, no: u.seq, lines: [casFill(CAS_FUND.redWait, { name: casFundShort(u.nick), n: casNum(want) })] };
   return { ok: true, no: u.seq, lines: [casFill(CAS_FUND.redOk, { name: casFundShort(u.nick), units: String(Math.min(units, free)) })] };
 }
 export function casFundCancel(w, uid, no) {
@@ -206,6 +209,7 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
       continue;
     }
     // 贖回
+    if (o.want) { if (!(nav > 0)) continue; o.units = fdR6(Math.max(0, Math.min(o.want / nav, U.units - fdLocked(U) + o.units))); delete o.want; }
     const G = gate(), have = Math.min(o.units, U.units), cash = Math.max(0, L.chips - casFxHeld(L));
     if (!(have > 0)) { U.q.splice(U.q.indexOf(o), 1); continue; }
     const calc = X => { // 這次贖回 X 單位：績效費（單位）、燒掉的單位、付出的現金
@@ -293,7 +297,7 @@ export function casFundView(w, house, navOf) {
   for (const uid of Object.keys(U)) {
     const u = U[uid], nav = (navOf && navOf(uid)) || u.nav || 0, value = Math.floor(u.units * nav);
     holds.push({ uid, nick: u.nick, name: casFundName(u.nick), short: casFundShort(u.nick), units: u.units, nav: Math.round(nav * 1e6) / 1e4, value, put: u.put, hwm: u.hwm, stop: u.stop, since: u.since, paid: u.paid, ret: u.put > 0 ? Math.round((value / u.put - 1) * 1e4) / 1e4 : 0,
-      pend: u.q.map(o => ({ no: o.no, k: o.k, amt: o.amt, units: o.units, t: o.t, wait: o.wait.slice(), auto: o.auto, ex: !!o.ex })) });
+      pend: u.q.map(o => ({ no: o.no, k: o.k, amt: o.amt, units: o.units, t: o.t, wait: o.wait.slice(), auto: o.auto, ex: !!o.ex, ...(o.want ? { want: o.want } : {}) })) });
   }
   const L = fdBox(w.cp) && fdBox(w.cp.lead) ? w.cp.lead : null;
   let lead = null;

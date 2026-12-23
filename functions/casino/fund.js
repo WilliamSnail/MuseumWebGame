@@ -51,7 +51,7 @@ export function fundAct(play, me, d, snap, linkOld, view) {
   return play({ also }, ctx => {
     const day = ctx.day, t = ctx.t, nav = snap && snap.nv > 0 ? snap.nv / 100 : 0;
     const r = op === "sub" ? casFundSub(ctx.w, uid, snap, { amt: d.amt, stop: d.stop, ack: d.ack === true, self: uid === me.uid }, day, t)
-      : op === "red" ? casFundRed(ctx.w, uid, { amt: d.amt, all: !!d.all }, nav, t)
+      : op === "red" ? casFundRed(ctx.w, uid, { amt: d.amt, all: !!d.all }, nav, t, ctx.others[uid], ctx.house)
       : op === "setStop" ? casFundSetStop(ctx.w, uid, d.stop)
       : op === "lvOpen" ? casFundLvOpen(ctx.w, uid, snap, { uid: me.uid, side: d.side, lev: d.lev, margin: d.margin, self: uid === me.uid }, ctx.house, ctx.others[uid] ? casCopyFix(ctx.others[uid]).lead : null, day, t)
       : op === "lvClose" ? casFundLvClose(ctx.w, uid, d.no, t)

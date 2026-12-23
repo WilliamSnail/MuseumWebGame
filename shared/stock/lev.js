@@ -424,7 +424,7 @@ export function lqGapLoan(w, house, S, pos, n, day, t) {
   if (!Array.isArray(w.loan.list)) w.loan.list = [];
   const LC = NUM.casino.loan, GB = gbSplitOn(house), x = { id: (w.loan.seq = lqN(w.loan.seq) + 1), amt: n, owe: Math.ceil(n * (100 + LC.interestPct) / 100), day, due: lqAdd(day, LC.days), at: lqT(t) ? +t : null, gap: 1 };
   if (GB) x.g = 1;
-  x.tag = [w.tagK || "", day, pos.id, pos.no, x.id, lqT(t) ? +t : 0].join("|"); // 除權息晚到要找得回這筆（跟單小錢包結束會併到本人名下、換編號，所以不能只認 id）
+  x.tag = [w.tagK || "", day, pos.id, pos.no, x.id, lqT(t) ? +t : 0, n].join("|"); // 除權息晚到要找得回這筆（跟單小錢包結束會併到本人名下、換編號，所以不能只認 id）
   w.loan.list.push(x);
   w.chips += n;
   if (GB) gbLend(house, n); else { casHouseMove(house, "loan", -n); house.loansOut = lqN(house.loansOut) + n; }
@@ -453,12 +453,16 @@ function lqLoanCut(w, tag, most) {
 export function casLevLoanOffPend(owner, sub, house) {
   const S = sub && sub.lev, list = S && Array.isArray(S.off) ? S.off : [];
   for (const e of list) {
-    const x = e && lqBox(owner.loan) && Array.isArray(owner.loan.list) ? owner.loan.list.find(y => y.tag === e.tag) : null;
-    if (!x) continue;
-    const g = x.g, off = lqLoanCut(owner, e.tag, Math.min(e.n, Math.max(0, sub.chips)));
-    if (!off) continue;
-    sub.chips -= off;
-    if (g && gbSplitOn(house)) gbCollect(house, off, off); else { casHouseMove(house, "loanBack", off); house.loansOut = Math.max(0, lqN(house.loansOut) - off); }
+    if (!e) continue;
+    const x = lqBox(owner.loan) && Array.isArray(owner.loan.list) ? owner.loan.list.find(y => y.tag === e.tag) : null;
+    const left = x ? x.amt : 0, g = x && x.g, off = lqLoanCut(owner, e.tag, Math.min(e.n, Math.max(0, sub.chips)));
+    if (off) {
+      sub.chips -= off;
+      if (g && gbSplitOn(house)) gbCollect(house, off, off); else { casHouseMove(house, "loanBack", off); house.loansOut = Math.max(0, lqN(house.loansOut) - off); }
+    }
+    // 本人在資料到之前自己還掉的那一段：錢還給本人（不然留在基金裡被持有人分走）。已經付掉的利息不退
+    const back = Math.max(0, Math.min(e.n - off, lqN(e.max) - left, sub.chips));
+    sub.chips -= back; owner.chips += back;
   }
   if (S) delete S.off;
 }
@@ -759,13 +763,17 @@ function lqLate(w, house, S, day, t) {
     }
   }
 }
+const lqHasLoan = (w, tag) => !!(tag && lqBox(w.loan) && Array.isArray(w.loan.list) && w.loan.list.some(y => y.tag === tag));
 function lqOffLater(w, S, r, n) {
-  if (!w.tagK || !r.loan || (lqBox(w.loan) && Array.isArray(w.loan.list) && w.loan.list.some(y => y.tag === r.loan))) return;
-  S.off = (Array.isArray(S.off) ? S.off : []).concat({ tag: r.loan, n }).slice(-20);
+  if (!w.tagK || !r.loan) return; // 呼叫的人先確定借款不在這個錢包裡（剛被整筆抵光的不能算「已經還掉」）
+  const max = lqN(r.loan.split("|")[6]) - lqN(r.lo), m = Math.min(n, max); // max：原本借的，減掉之前的消息已經處理過的
+  if (!(m > 0)) return;
+  r.lo = lqN(r.lo) + m;
+  S.off = (Array.isArray(S.off) ? S.off : []).concat({ tag: r.loan, n: m, max });
 }
 // delta：賺賠的差（正的給他）；more：手續費和稅的差（正的再收）。收不到的記借款
 function lqLateTwd(w, house, S, r, delta, more, day, t) {
-  if (delta > 0) { if (r.src) { casHouseMove(house, r.src, -delta); w.chips += delta; } else casWorldOut(w, house, "stockLevWin", delta, NUM.casino.world); lqLoanOff(w, house, r.loan, Math.min(delta, w.chips)); lqOffLater(w, S, r, delta); }
+  if (delta > 0) { if (r.src) { casHouseMove(house, r.src, -delta); w.chips += delta; } else casWorldOut(w, house, "stockLevWin", delta, NUM.casino.world); if (lqHasLoan(w, r.loan)) lqLoanOff(w, house, r.loan, Math.min(delta, w.chips)); else lqOffLater(w, S, r, delta); }
   if (more < 0) { w.chips -= more; house.budget += more; }
   const lose = Math.max(0, -delta), fee = Math.max(0, more), a = Math.min(lose, Math.max(0, w.chips));
   if (a > 0) { if (r.src) { casHouseMove(house, r.src, a); w.chips -= a; } else casWorldIn(w, house, "stockLevLoss", a); }

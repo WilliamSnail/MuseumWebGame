@@ -302,5 +302,35 @@ T("同時在等開盤的單，先說等開盤", G => {
   assert.strictEqual(G.casFundPendWhy({ wait: [], ex: false }), "soon");
 });
 
+T("等資料的時候按金額贖回：留著金額，成交那一刻才換單位", G => {
+  const y = jumpClose(G, 500), v = y.s.h1;
+  G.casFundSub(v, "L1", y.s.snap(), { amt: 1000000, ack: true, stop: 0 }, D, 1000); G.casFundRun(v, y.s.lead, "L1", y.s.house, y.D1, y.t + 66 * 60000);
+  const u = () => y.s.u(v), had = u().units, nav = y.s.nav();
+  const r = G.casFundRed(v, "L1", { amt: 300000 }, nav / 2, y.t + 60000, y.s.lead, y.s.house);
+  assert.ok(r.ok, r.reason); assert.ok(/30 萬/.test(r.lines[0]), r.lines[0]);
+  assert.strictEqual(G.casFundView(v, y.s.house).holds[0].pend[0].want, 300000);
+  tryRun(G, y, v, y.t + 66 * 60000);
+  assert.ok(Math.abs((had - u().units) * nav - 300000) < 2000, "燒掉的單位照真的淨值：" + (had - u().units) * nav);
+  assert.strictEqual(u().q.length, 0);
+});
+T("等資料的時候要贖回的金額比假淨值算的多：收單，最多到持有的單位", G => {
+  const y = jumpClose(G, 500), v = y.s.h1;
+  G.casFundSub(v, "L1", y.s.snap(), { amt: 1000000, ack: true, stop: 0 }, D, 1000); G.casFundRun(v, y.s.lead, "L1", y.s.house, y.D1, y.t + 66 * 60000);
+  const had = y.s.u(v).units, nav = y.s.nav();
+  const r = G.casFundRed(v, "L1", { amt: Math.floor(had * nav * 0.75) }, nav / 2, y.t + 60000, y.s.lead, y.s.house);
+  assert.ok(r.ok, r.reason); assert.ok(y.s.u(v).q[0].units <= had + 1e-6);
+  tryRun(G, y, v, y.t + 66 * 60000);
+  assert.ok(Math.abs(y.s.u(v).units - had * 0.25) < had * 0.01, "剩約四分之一：" + y.s.u(v).units / had);
+});
+T("沒在等資料的按金額贖回：跟原本一樣，下單就換好單位", G => {
+  const y = jumpClose(G, 500), v = y.s.h1;
+  G.casFundSub(v, "L1", y.s.snap(), { amt: 1000000, ack: true, stop: 0 }, D, 1000); G.casFundRun(v, y.s.lead, "L1", y.s.house, y.D1, y.t + 66 * 60000);
+  const nav = y.s.nav(), had = y.s.u(v).units;
+  const r = G.casFundRed(v, "L1", { amt: 300000 }, nav, y.t + 70 * 60000, y.s.lead, y.s.house);
+  assert.ok(r.ok, r.reason);
+  const o = y.s.u(v).q[0]; assert.ok(o.units === Math.round(300000 / nav * 1e6) / 1e6 && o.want === undefined, JSON.stringify(o));
+  assert.ok(!G.casFundRed(v, "L1", { amt: Math.floor(had * nav) * 2 }, nav, y.t + 70 * 60000, y.s.lead, y.s.house).ok);
+});
+
 console.log(`casino_fund.test：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
