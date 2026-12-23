@@ -33,9 +33,51 @@ export function markEl(cls, tall, k = 1) {
 // 晚壹點點才淡入，很快就好的時候不會閃壹下（casino_wait.css）
 export function markWait(text) {
   const tall = matchMedia("(max-width: 760px) and (orientation: portrait)").matches, box = document.createElement("div"), p = document.createElement("p");
-  box.className = "cas-wait" + (tall ? " tall" : ""); box.setAttribute("role", "status"); p.textContent = text; box.append(markEl("cas-wait-mark", tall, 2), p); return box;
+  box.className = "cas-wait" + (tall ? " tall" : ""); box.setAttribute("role", "status"); p.textContent = text; box.append(markEl("cas-wait-mark", tall, 2), p);
+  return waiting(box);
 }
 // 放進整個框裡。還在等的時候會重畫好幾次：字壹樣就留著原本的，不要壹直重新淡入
 export function waitIn(surface, text) {
   const now = surface.firstElementChild; if (now && now.classList.contains("cas-wait") && now.textContent === text) return; surface.replaceChildren(markWait(text));
+}
+
+// ---------- 載好了：牌桌馬上畫好、馬上能按，標誌留在最上面淡掉（12-23 翊文：「大標誌結束的時候可以淡出嗎」） ----------
+// 用的人什麼都不用做：放 markWait／waitIn，資料到了照常把畫面換掉就好。
+// 標誌掛在木框上，不在會重畫的那塊裡：重畫不會閃，關掉賭場就跟著木框壹起不見。
+// 還沒淡入就載好了、出來的是「連不上」這種字、換頁籤、裝置設成減少動態：直接收掉，不演。
+const SEEN = 0.25, LEAVE = "[role=tab], .bj-nav button", FAILED = ".nb-surface > .nb-empty, .bj-main > .nb-empty";
+let W = null, gone = null; // W：正在等的那壹個；gone()：把正在淡的那個收掉
+const nowWait = frame => frame.querySelector(".cas-wait:not(.out)");
+function waiting(box) {
+  if (W && W.frame && W.frame.isConnected && nowWait(W.frame)) box.style.animationDelay = 200 - (performance.now() - W.since) + "ms"; // 等的時候重畫：接著原本的，不要重新淡入
+  else { if (W && W.eye) W.eye.disconnect(); W = { box, since: performance.now() }; requestAnimationFrame(measure); }
+  return box;
+}
+// 拿掉之後就量不到位置了，所以等的時候每壹格記著
+function measure() {
+  const w = W; if (!w) return;
+  if (!w.frame) {
+    w.frame = w.box.closest(".nb-frame"); if (!w.frame) { W = null; return; } // 還沒畫出來就載好了
+    w.eye = new MutationObserver(() => check(w)); w.eye.observe(w.frame, { childList: true, subtree: true });
+    w.frame.addEventListener("click", e => { if (e.target.closest(LEAVE)) { w.left = true; setTimeout(() => { w.left = false; }); } }, true);
+  }
+  if (!w.frame.isConnected) { w.eye.disconnect(); W = null; return; }
+  const a = w.box.getBoundingClientRect(), b = w.frame.getBoundingClientRect();
+  if (a.width) w.at = { left: a.left - b.left - w.frame.clientLeft, top: a.top - b.top - w.frame.clientTop, width: a.width, height: a.height, seen: +getComputedStyle(w.box).opacity };
+  requestAnimationFrame(measure);
+}
+function check(w) {
+  const now = nowWait(w.frame); if (now) { w.box = now; return; }
+  w.eye.disconnect(); if (W === w) W = null;
+  if (w.left || !w.at || w.at.seen < SEEN || !w.frame.isConnected || w.frame.querySelector(FAILED) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  fadeOut(w);
+}
+function fadeOut({ frame, box, at }) {
+  if (gone) gone();
+  const eye = new MutationObserver(() => { if (nowWait(frame) || frame.querySelector(FAILED)) end(); }), leave = e => { if (e.target.closest(LEAVE)) end(); };
+  const end = () => { eye.disconnect(); frame.removeEventListener("click", leave, true); clearTimeout(late); box.remove(); if (gone === end) gone = null; };
+  const late = setTimeout(end, 900); gone = end; // 動畫沒跑完（分頁在背景）也要收掉
+  box.removeAttribute("role"); box.setAttribute("aria-hidden", "true"); box.classList.add("out");
+  Object.assign(box.style, { animationDelay: "", left: at.left + "px", top: at.top + "px", width: at.width + "px", height: at.height + "px" }); box.style.setProperty("--seen", at.seen);
+  box.addEventListener("animationend", end); frame.addEventListener("click", leave, true); frame.append(box); eye.observe(frame, { childList: true, subtree: true });
 }
