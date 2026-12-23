@@ -121,7 +121,7 @@ function book() {
 // ---------- 牆上的東西：自己買的畫、探險報告、辦過的展覽、館主名牌和裝飾、賭場的稱號 ----------
 const myArt = () => (!isFree(P) && collectOn() ? artShelf().mine : []);
 const artPic = x => picture({ title: x.title || x.id, html: ART_HOOKS.art ? ART_HOOKS.art(x.id) : "", foot: x.lock ? "拍賣中" : null, run: () => ART_HOOKS.view && ART_HOOKS.view(x.id) });
-// 探險報告掛上、換壹張、拿下來（翊文 12-23：舊報告要拿得下來）。存檔由伺服器改，改完它通知這邊重新讀、重畫
+// 探險報告掛上、換壹張、拿下來。存檔由伺服器改，改完它通知這邊重新讀、重畫
 async function hangReport(id) {
   try {
     await NET.flush().catch(() => {});
@@ -130,7 +130,7 @@ async function hangReport(id) {
   } catch (e) { snd("error"); note(e.message || "沒辦法。", "bad"); }
 }
 const canHang = () => online() || !!UI.reportPreview; // reportPreview：#hall:report 不用登入也看得到鈕
-const myReports = () => (canHang() ? hallReports(P) : { rest: [] }).rest; // 可以掛上去的 // 連上線才有得掛：掛哪一張是伺服器在改
+const myReports = () => (canHang() ? hallReports(P) : { rest: [] }).rest; // 可以掛上去的；掛哪一張是伺服器在改，所以連上線才有
 function reportPart(rep, shut) {
   const rest = myReports();
   if (!rep && !rest.length) return null;
