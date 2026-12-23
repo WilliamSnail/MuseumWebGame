@@ -15,6 +15,8 @@
   .fusion-onescreen .altar { width: 100cqw; } .fusion-onescreen .altar::before { left: 9%; right: 9%; bottom: 1%; } .fusion-onescreen .altar::after { top: 17%; width: 19%; }
   .fusion-onescreen .altar-slot { width: 38%; bottom: 13%; } .fusion-onescreen .altar-slot.s0 { left: 0; } .fusion-onescreen .altar-slot.s1 { right: 0; }
   .fusion-onescreen .altar-frog { width: 84%; margin-bottom: 5%; }
+  .fusion-onescreen .altar-slot .ped-x { top: auto; bottom: calc(100cqh - 44px - 9.34cqw); background: none; box-shadow: none; } /* 對齊祭台框的上緣：框高扣掉按鈕，再扣掉佩佩離底的 13%（祭台寬 100cqw、比例 320／230） */
+  .fusion-onescreen .altar-slot .ped-x::before { content: ""; position: absolute; inset: 6px; z-index: -1; border-radius: 50%; background: #140b07e0; box-shadow: 0 0 0 1px var(--gold); } /* 看得到的圓 32，能按的 44 */
 
   .fusion-onescreen .fusion-info > .placard:first-child { order: 2; width: 100%; max-width: none; padding: 0 6px; border: 0; background: none; box-shadow: none; text-align: center; color: var(--paper); }
   .fusion-onescreen .fusion-info > .placard:first-child::before, .fusion-onescreen .fusion-info > .placard:first-child::after { display: none; }
