@@ -20,9 +20,9 @@ export function aiScore(s, plan, who) {
   return v + me.san * 0.8;
 }
 // 最值得做的壹件事：[[隊員 id, 動作]…]（走過去＋做事）；沒有值得做的回 null。
-//   o：{ who 誰的隊員, plan push｜find｜talk｜mix, noise 亂數多少（像普通玩家）, rnd, helper 旅客：不搶著收尾、不碰牠缺的東西, nopush 這場他反對推：推、撞都不做, like 有人叫他做的事 { 動作: 多給幾分 } }
+//   o：{ who 誰的隊員, plan push｜find｜talk｜mix, noise 亂數多少（像普通玩家）, rnd, helper 旅客：不搶著收尾、不碰牠缺的東西, nopush 這場他反對推：推、撞都不做, nobag 不用他包包裡的道具, like 有人叫他做的事 { 動作: 多給幾分 } }
 export function aiStep(s, o) {
-  const { who, plan, noise = 0, rnd = () => 0.5, helper = false, nopush = false, like = null } = o, mine = u => u.owner === who, me = s.units.find(u => u.kind === "you" && mine(u)), pl = s.players.find(p => p.id === who);
+  const { who, plan, noise = 0, rnd = () => 0.5, helper = false, nopush = false, nobag = false, like = null } = o, mine = u => u.owner === who, me = s.units.find(u => u.kind === "you" && mine(u)), pl = s.players.find(p => p.id === who);
   const b0 = aiScore(s, plan, who), jitter = () => (noise ? (rnd() - 0.5) * noise : 0); let best = null;
   const keep = (c, seq, bonus = 0) => { if (helper && (c.over || c.settled)) return; const v = aiScore(c, plan, who) + bonus + jitter(); if (!best || v > best.v) best = { v, seq }; };
   for (const u of bdUs(s).filter(mine)) {
@@ -43,7 +43,7 @@ export function aiStep(s, o) {
       }
     }
   }
-  const bag = pl ? pl.bag : []; // 道具（決定 0208）：只有你能用。水桶只丟在怪物腳下，小夜燈只放在暗處的隊友腳下
+  const bag = pl && !nobag ? pl.bag : []; // 道具（決定 0208）：只有你能用。水桶只丟在怪物腳下，小夜燈只放在暗處的隊友腳下
   if (me && bag.length && !me.down && !(s.mode === "turn" && me.acted && !bdBulk(s, who))) for (const p of [null].concat(s.mode === "turn" && me.moved ? [] : bdReach(s, me))) {
     let c = s; const seq = []; if (p) { c = bdCopy(s); const a = { k: "walk", x: p.x, y: p.y }; if (!bdAct(c, who, me.id, a).ok) continue; seq.push([me.id, a]); } if (c.over) continue;
     for (const item of bag) {
