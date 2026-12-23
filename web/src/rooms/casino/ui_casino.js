@@ -647,7 +647,7 @@ function minePane() {
     grp("ach", achPane()), grp("swap", swapPane()), grp("props", propsPane()),
   ];
 }
-export const wideSide = () => window.innerWidth >= 1000 && window.innerHeight >= 600; // 跟 casino.css 的右欄同壹個條件：寬的放右欄，窄的放牌桌下面
+export const wideSide = () => matchMedia("(min-width: 1000px) and (min-height: 600px)").matches; // 不讀 innerWidth：它會逼瀏覽器當場重排版面，每次重畫都多等壹次（12-24）。跟 casino.css 的右欄同壹個條件：寬的放右欄，窄的放牌桌下面
 window.addEventListener("resize", () => { if (S && S.w && S.wide != null && S.wide !== wideSide()) draw(); }); // 轉平板、拉視窗跨過界線：右欄和直排重排（以前停在舊的排法，牌桌被壓扁）
 // 牌桌旁邊的實況（原本的「實況」頁籤）：可以收起來；電腦預設展開、手機預設收起
 function liveFold() {

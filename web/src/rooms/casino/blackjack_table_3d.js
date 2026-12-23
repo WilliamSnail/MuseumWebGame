@@ -49,11 +49,12 @@ const spotOf = (el, z = 0) => { const b = boxOf(el); return at(b.cx, b.cy, z); }
 // ---------- 開場、收場 ----------
 let kept = null; // 先準備好的那壹組，留著不收：收掉的話顯示卡裡編好的畫法、傳好的圖也會跟著收
 export async function* tableWarm() {
-  if (kept || T) return; const st = glTable(), { scene, cam, lamp } = rig(), flat = new PlaneGeometry(10, 10), paper = side => mat("linen", { map: backTex(), side, alphaTest: 0.5 }), many = m => { const x = new InstancedMesh(flat, m, 1); x.setMatrixAt(0, new Object3D().matrix); return x; }, one = m => new Mesh(flat, m), chip = chipSet(); kept = scene; yield;
+  if (kept) return; const st = glTable(), { scene, cam, lamp } = rig(), flat = new PlaneGeometry(10, 10), paper = side => mat("linen", { map: backTex(), side, alphaTest: 0.5 }), many = m => { const x = new InstancedMesh(flat, m, 1); x.setMatrixAt(0, new Object3D().matrix); return x; }, one = m => new Mesh(flat, m), chip = chipSet(); kept = scene; yield;
   cam.position.set(0, 0, 100); cam.lookAt(0, 0, 0); lamp.position.set(0, 0, 90);
+  // 牌桌已經打開了（T）也要繼續編，只是不畫：以前壹打開就停，剩下的畫法等打到那裡才編，每種停 0.3～0.5 秒（12-24）
   // 桌上有的每壹種畫法各壹個；加了新的畫法要在這裡加（tools/dev/perf_gl.cjs 看打開時「編畫法」有沒有變多）
   for (const make of [() => one(mat("suits")), () => one(mat("leather")), () => one(mat("wood")), () => one(mat("velvet")), () => one(mat("brass")), () => many(mat("brass")), () => many(mat("linen")), () => one(mat("enamel")), () => one(mat("dark")), () => new Mesh(chip.disc, chip.mats(0)), () => new InstancedMesh(chip.disc, chip.mats(0), 1), () => one(paper(FrontSide)), () => one(paper(BackSide)), () => one(new MeshLambertMaterial({ map: slotTex(), transparent: true, depthWrite: false })), () => glow(flat, null, "#ffd768"), () => sparks(1).mesh]) {
-    const m = make(); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; yield; if (T) return; await st.ren.compileAsync(m, cam, scene); yield; if (T) return; scene.children.forEach(x => { if (x.isMesh) x.visible = false; }); scene.add(m); st.ren.clear(); st.ren.render(scene, cam); yield;
+    const m = make(); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; yield; await st.ren.compileAsync(m, cam, scene); yield; if (T) { m.visible = false; scene.add(m); continue; } scene.children.forEach(x => { if (x.isMesh) x.visible = false; }); scene.add(m); st.ren.clear(); st.ren.render(scene, cam); yield;
   }
 }
 function open() {
@@ -66,7 +67,7 @@ function open() {
 }
 function close() {
   if (!T) return; const me = T; T = null; me.watch.disconnect(); me.pileWatch.disconnect(); if (me.st.view === me.view) { me.st.stopJobs(); me.st.view = null; me.canvas.remove(); } if (me.root) me.root.classList.remove("gl", "gl-wait");
-  freeAll(me.scene); me.chip.free(); if (me.print) me.print.dispose(); if (me.back) me.back.dispose();
+  freeAll(me.scene); freeKeys(); me.chip.free(); if (me.print) me.print.dispose(); if (me.back) me.back.dispose();
 }
 const paint = () => { T.st.ren.clear(); T.view.draw(T.st.ren); }; // 馬上畫（畫布換到新的桌子上，等下壹格才畫會閃壹下）
 const mark = () => { T.canvas.dataset.fly = String(T.busy.size); T.canvas.dataset.cards = String([...T.cards.values()].reduce((n, l) => n + l.length, 0)); }; // 檢查用：還有幾樣在動、桌上幾張牌
@@ -87,7 +88,7 @@ function outline(a, top, side, front, r) { // 半圓的桌子：後面是直的�
 }
 const oval = (a, top, front, r) => { const s = pill(a * 2, top - front, Math.min((top - front) / 2, r)), out = new Shape(); out.setFromPoints(s.getPoints(40).map(p => p.clone().setY(p.y + (top + front) / 2))); return out; }; // 多人的桌子：四個角都圓的長桌
 function build() {
-  const { W, H, D } = T, felt = boxOf(T.root.querySelector(FELT)), small = W < 500, r = small ? 8 : 14, g = T.fixed; while (g.children.length) freeAll(g.children[0]);
+  const { W, H, D } = T, felt = boxOf(T.root.querySelector(FELT)), small = W < 500, r = small ? 8 : 14, g = T.fixed; while (g.children.length) freeAll(g.children[0]); freeKeys();
   const top = at(W / 2, felt.y + 14).y, front = at(W / 2, felt.y + felt.h + (small ? 1 : -r)).y, low = T.many ? at(felt.x + r, felt.y + felt.h * 0.5) : at(small ? 14 : 42, felt.y + felt.h * (small ? 0.86 : 0.74)), a = -low.x, side = T.many ? front + (top - front) * 0.35 : Math.min(low.y, front + a * 0.42), edge = d => T.many ? oval(a + d, top + d, front - d, (small ? 60 : 130) + d) : outline(a + d, top + d, side, front - d, 26 + d); T.felt = { a, top, front, side, r };
   const shade = (m, cast) => { m.receiveShadow = true; m.castShadow = !!cast; g.add(m); return m; };
   shade(new Mesh(new ShapeGeometry(edge(0), 48), mat("suits", { repeat: [1 / 300, 1 / 300] })));
@@ -149,6 +150,11 @@ function dealerButton(b, text, add) {
   const p = at(b.cx, b.cy), r = b.w / 2 * near(p), tall = r * 0.34, body = new CylinderGeometry(r, r, tall, 40), face = new CircleGeometry(r * 0.9, 40), m = add(new Mesh(body, mat("enamel", { color: "#f2e6c8", rough: 0.7 }))), top = add(new Mesh(face, new MeshLambertMaterial({ map: buttonTex(text) }))), rim = add(new Mesh(new TorusGeometry(r * 0.95, r * 0.07, 8, 40), mat("brass", { rough: 0.38 })));
   body.rotateX(Math.PI / 2); m.position.set(p.x, p.y, tall / 2); m.castShadow = true; top.position.set(p.x, p.y, tall + 0.3); rim.position.set(p.x, p.y, tall);
 }
+// 按鍵的形狀：桌子每次重畫都會重放，同樣大小的就用做過的（手機上重做壹次要幾十毫秒，12-24）；桌子大小變了、離開牌桌才收
+const keyShapes = new Map(), freeKeys = () => { keyShapes.forEach(x => x.dispose()); keyShapes.clear(); };
+function keyShape(w, h, r, deep, bev) {
+  const id = [w, h, r, deep, bev].map(x => x.toFixed(1)).join(); if (!keyShapes.has(id)) { const x = new ExtrudeGeometry(pill(w, h, r), { depth: deep, bevelSize: bev, bevelThickness: bev, bevelSegments: 4, curveSegments: 10 }); x.userData.keep = true; keyShapes.set(id, x); } return keyShapes.get(id);
+}
 function putProps() {
   T.pile = []; [...T.props.children].forEach(m => m.geometry === T.chip.disc || m.userData.chips ? drop(m) : freeAll(m)); T.heaps.clear(); T.slides.clear(); T.spots.clear(); const root = T.root, q = s => root.querySelector(s), gold = () => mat("brass", { rough: 0.38 });
   const add = m => { m.receiveShadow = true; T.props.add(m); return m; };
@@ -165,7 +171,7 @@ function putProps() {
   // 桌緣的按鍵：黃銅框、琺瑯面、裡面壹圈細銅線。字和圖示還是網頁的，疊在上面
   root.querySelectorAll(KEYS).forEach(el => {
     const b = boxOf(el), hi = Math.min(9, b.h * 0.16), top = LEDGE + hi, p = at(b.cx, b.cy, top), w = b.w * near(p), h = b.h * near(p) / COS, key = new Group(), dim = el.disabled, kind = el.classList.contains("ghost") ? "#3a241a" : (KEY_COLORS.find(([re]) => re.test(el.textContent)) || [0, "#1f8a52"])[1];
-    const plate = (cut, deep, bev, m, z) => { const s = pill(w - cut * 2, h - cut * 2, Math.min(h / 2, 12) - cut * 0.6), x = new Mesh(new ExtrudeGeometry(s, { depth: deep, bevelSize: bev, bevelThickness: bev, bevelSegments: 4, curveSegments: 10 }), m); x.position.z = z; x.castShadow = x.receiveShadow = true; key.add(x); };
+    const plate = (cut, deep, bev, m, z) => { const x = new Mesh(keyShape(w - cut * 2, h - cut * 2, Math.min(h / 2, 12) - cut * 0.6, deep, bev), m); x.position.z = z; x.castShadow = x.receiveShadow = true; key.add(x); };
     plate(2, hi - 2, 2, mat("brass", { rough: 0.34, color: dim ? "#8a7448" : undefined, repeat: [1 / 60, 1 / 60] }), LEDGE); plate(6, 1, 1.6, mat("enamel", { rough: 0.62, color: dim ? "#4a4a44" : kind, repeat: [1 / 200, 1 / 200] }), top - 1.5);
     if (b.w > 110) { const line = pill(w - 20, h - 20, 7); line.holes.push(pill(w - 23, h - 23, 6)); const thin = new Mesh(new ShapeGeometry(line, 10), gold()); thin.position.z = top + 1.4; key.add(thin); } // 小顆的不畫，會壓到字
     key.position.set(p.x, p.y, 0); T.props.add(key); T.tray.push({ el, cap: key, z: 0, r: 12, sink: hi * 0.6 });
