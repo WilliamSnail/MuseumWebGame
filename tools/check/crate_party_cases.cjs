@@ -9,10 +9,11 @@
 //   inv-late 邀的人自己先下去了，被邀的才按接受
 //   結算（要先在工作副本把 NUM.ui.crate 暫時改 true，NUM.casino.sea.chance 改 1 才撈得到；不要提交；模擬器 --set 3）
 //   grab 兩人同時走上同壹樣東西／shove 兩人的佩佩同時推同壹隻（直接改模擬器裡的站位，一定走得到）
+//   reach 一路停在玩到一半的各個畫面，13 種大小真的點（ui_reach_live.cjs；--users 甲 --fake-npc 2 --limit 900 只開一個瀏覽器）
 //     pay 打完兩人都記到、重進不重複、撈籌碼進錢包／latepay 關掉馬上走完、回來補拿／lategone 離太久才回來
 const { open, sleep } = require("./crate_check.cjs");
 
-const J = JSON.stringify;
+const J = JSON.stringify, fs2 = require("fs");
 const IN = "window.__board&&!__board.busy&&!!document.querySelector('.crate-scene')";
 const SEE = `({scene:!!document.querySelector('.crate-scene'),home:!!document.querySelector('.crate-seats,.crate-people'),busy:!!(window.__board&&__board.busy),card:(document.querySelector('.crate-veil:not([hidden]) h2')||{}).textContent||'',mates:[...document.querySelectorAll('.crate-matec')].map(e=>e.textContent),hint:(document.querySelector('.crate-hint')||{}).textContent||'',end:(document.querySelector('.crate-end')||{}).textContent||'',notes:[...document.querySelectorAll('.note,.toast,.inv-note,[class*=note]')].map(e=>e.textContent).filter(Boolean).slice(-3)})`;
 
@@ -209,6 +210,26 @@ CASES.shove = async (c, H) => {
   await both(c, ids.map(id => [id, { k: "push", to: foe.id }])); await sleep(7000); s = await H.same(c.L, "同時推"); const after = s.units.find(u => u.id === foe.id), acted = ids.map(id => s.units.find(u => u.id === id).acted);
   console.log("　　血", hp, "→", after.gone ? "安靜了" : after.hp, "兩隻出手了嗎", J(acted), "結束", J(s.over)); c.line(after.gone || s.over || acted.every(Boolean), "兩個人的推都算到了");
   for (const b of c.L) { const v = await H.see(b); c.line(!v.busy, `${b.u} 沒有卡住`); console.log(`　　${b.u} 提示「${v.hint}」`); await c.shot(b, "t2推完"); }
+};
+
+// ---------- 玩到一半的畫面：13 種大小真的點 ----------
+CASES.reach = async (c, H) => {
+  const { measure, report } = require("./ui_reach_live.cjs"), [A, B] = c.L, rows = [], out = process.env.REACH_OUT || require("path").join(require("os").tmpdir(), "crate_reach");
+  const m = (b, name, ready) => measure(b, name, rows, { out, back: c.size(b.i), ready }), click = (b, js) => b.run(js).then(() => sleep(900));
+  const tapText = t => `(()=>{const x=[...document.querySelectorAll('button')].find(k=>k.offsetParent&&k.textContent.trim().startsWith(${J(t)}));x&&x.click();return !!x})()`;
+  await m(A, "走棋盤·逛"); await A.run("document.querySelector('.crate-scene .crate-back').click()"); await sleep(400); if (await A.run("!!document.querySelector('.crate-scene')")) await m(A, "離開前確認·逛");
+  await sleep(3000); await H.fight(c.L); await m(A, "走棋盤·回合制");
+  await click(A, "document.querySelector('.crate-scene .crate-back').click()"); await m(A, "離開前確認·回合制"); await sleep(3000);
+  await A.run(tapText("說")); await sleep(600); await m(A, "短句展開"); await A.run("[...document.querySelectorAll('.crate-sayb')].length && " + tapText("說")); await sleep(600);
+  await A.run(tapText("道具")); await sleep(600); await m(A, "道具匣"); await A.run("document.querySelector('.crate-traybk')?.click()"); await sleep(600);
+  await A.run("document.querySelectorAll('.crate-mate')[1]?.click()"); await sleep(900); await m(A, "選了佩佩·動作列");
+  if (B) { await H.pressEnd(B); await sleep(2500); await m(A, "隊友按了結束·倒數"); await sleep(9000); }
+  const pid = await A.run("__crate.people.pid"), run = JSON.parse((await db("boardRun/" + pid, "GET")).j); run.s.over = "win"; run.s.how = "find"; run.n++; run.ev = [];
+  await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await db(`parties/${pid}/phase`, "PUT", "done"); await sleep(8000); await m(A, "結果卡");
+  for (const b of c.L) { await b.run(tapText("回到地面")); } await sleep(6000);
+  await m(A, "走完回地面·隊長"); if (B) await m(B, "走完回地面·隊員");
+  await click(A, "(document.querySelector('.crate-who')||document.querySelector('.crate-ask'))?.click()"); await sleep(1500); await m(A, "找誰壹起下去·有隊伍", "(()=>{if(!document.querySelector('.crate-asks'))document.querySelector('.crate-ask, .crate-who')?.click()})()");
+  report(rows); fs2.writeFileSync(require("path").join(out, "rows.json"), J(rows));
 };
 
 exports.names = Object.keys(CASES);
