@@ -268,7 +268,7 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:12180 node tools/content/discord/weekly_board.
 - **資料**（都只有 Functions 碰得到，`firestore.rules` 沒動）：`discordOutbox/{事件id}`（`kind`、`text`、`status`：pending → sending → sent／merged／skipped／failed）、`discordOutboxState/{kind}`（`{ at }` 上次發出的時間，冷卻用；21 點是 `bj-{uid}` 存併單的狀態）。模擬器才有的：`discordTest/out`（控制「有沒有 token」「發送會不會失敗」）、`discordTestSent/{id}`（模擬器「會發的訊息」）。
 - **寫入**：遊戲交易成功**之後**呼叫 `outHouse`、`outJoin`、`outLiveOn`、`outDonate`、`outBj`；內部包了 try／catch 和 2 秒逾時，寫不進去只記錄，永遠不丟錯。
 - **發送**：`discordOutboxSend`（`onDocumentCreated("discordOutbox/{id}")`，地區跟著全域設定 asia-east1，跟 Firestore 同一區）。一個交易裡檢查：還是 pending、不太舊、有 token、冷卻過了，才改成 sending 並記下冷卻時間；然後打 Discord 的 API。失敗記 `failed` 和原因，不重試。
-- **Token**：`.github/workflows/deploy.yml` 部署前用 `printf` 把 `DISCORD_BOT_TOKEN`、`DISCORD_CHANNEL_ID`（GitHub Secrets，就是發公告用的那組）寫進 `functions/.env`（`.gitignore` 擋住），部署完不管成不成功都用 `trap` 刪掉。Function 讀 `process.env`；沒有就不發、不報錯。不用 `defineSecret`（secret 不存在會讓整個部署失敗）。`test/discord/discord_out.test.cjs` 檢查這些寫法。
+- **Token**：`.github/workflows/deploy.yml` 部署前用 `printf` 把 `DISCORD_BOT_TOKEN`、`DISCORD_CHANNEL_ID`（GitHub Secrets，就是發公告用的那組）寫進 `functions/.env`（`.gitignore` 擋住），部署完不管成不成功都用 `trap` 刪掉。Function 讀 `process.env`；沒有就不發、不報錯。不用 `defineSecret`（secret 不存在會讓整個部署失敗）。`test/discord/discord_out.test.cjs` 檢查這些寫法。換了 token 或頻道，要從 `main` 手動跑一次 Deploy 才會生效（只換金鑰，函式的內容沒變，自動部署不會重新部署函式）。
 - **模擬器絕不連真的 Discord**：`FUNCTIONS_EMULATOR === "true"` 時完全不看環境變數裡的 token，也不呼叫 `fetch`。
 - **可能卡住的地方**：這是專案第一個 Firestore 觸發的 Function。第一次部署時，Google Cloud 可能要先開 Eventarc API，或給部署用的服務帳號權限；失敗的話看 Actions 的錯誤訊息，其他 Function 不受影響。
 
