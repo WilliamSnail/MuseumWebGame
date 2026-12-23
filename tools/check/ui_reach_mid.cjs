@@ -148,7 +148,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       console.log("　乙邀請甲", J(r).slice(0, 160)); await sleep(4000); await m("大廳·邀請卡", CARD);
       await B.run(tap("婉拒", ".inv-card")); await sleep(1000);
       if (await step("選單", tap("選單"), 1200)) { await m("選單"); if (await step("信箱", tap("信箱"), 1500)) await m("信箱"); }
-      await fresh("融合"); await m("融合");
+      await fresh("融合"); await m("fusion"); /* 跟不用登入那組同一個畫面名字，舊問題清單才對得上 */
     },
   };
   try {
