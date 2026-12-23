@@ -87,5 +87,6 @@ const click = t => `(()=>{const b=[...document.querySelectorAll("button")].filte
     }
     for (const b of L) { const c = [...new Set((await b.run("window.__cover||[]")) || [])]; line(!c.length, `${b.u} 的按鈕沒有被蓋住` + (c.length ? "：" + c.join("、").slice(0, 300) : "")); }
     for (const b of L) { const e = [...new Set(b.errs)].filter(x => !/favicon|ERR_|net::/.test(x)); line(!e.length, `${b.u} 的畫面沒有出錯` + (e.length ? "：" + e.slice(0, 3).join("｜").slice(0, 400) : "")); }
+  } catch (e) { line(false, "走到壹半工具壞掉：" + e.message); console.log(e.stack); // 以前壞掉也寫「全部都過」（12-24）
   } finally { L.forEach(b => b.close()); console.log(bad.length ? `有 ${bad.length} 個問題` : "全部都過"); setTimeout(() => process.exit(bad.length ? 1 : 0), 400); }
 })();
