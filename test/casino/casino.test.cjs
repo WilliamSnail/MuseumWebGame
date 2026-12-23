@@ -572,7 +572,7 @@ T("成就：打滿條件才拿，只拿一次；統計對得上", G => {
   assert.ok(ctx.w.ach.first && ctx.w.ach.win1 && !ctx.w.ach.bj);
   assert.strictEqual(G.casAchCheck(ctx.w, DAY).length, 0, "不會重複拿");
   const hands50 = G.CAS_ACH.find(x => x.id === "hands50"); // 畫面的進度條：不超過要的數字、沒有統計算 0
-  assert.deepStrictEqual([G.casAchProgress({ hands: 12 }, hands50), G.casAchProgress({ hands: 80 }, hands50), G.casAchProgress({}, hands50)], [{ now: 12, need: 50 }, { now: 50, need: 50 }, { now: 0, need: 50 }]);
+  assert.strictEqual([{ hands: 12 }, { hands: 80 }, {}].map(st => G.casAchProgress(st, hands50)).map(p => `${p.now}/${p.need}`).join(" "), "12/50 50/50 0/50");
   assert.ok(G.CAS_ACH.every(x => Object.keys(x.rule).length === 1), "壹個成就只看壹個數字");
   assert.strictEqual(ctx.w.st.wins, 1);
   ctx.w.st.bestLose = 5; assert.ok(G.casAchCheck(ctx.w, DAY).some(a => a.id === "lose5"));
