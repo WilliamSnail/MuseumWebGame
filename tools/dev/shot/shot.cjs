@@ -1,19 +1,19 @@
-// 不開瀏覽器分頁，把某個畫面照成 PNG（翊文 11-10：「目前有什麼要很多步驟做的可以寫腳本」）
-// 原本每次改畫面都要：開分頁、導過去、改視窗大小、截圖、改回來。這支壹次照好幾個寬度。
-//   npm run shot -- "http://localhost:5287/#lobby"                       預設照電腦（1366x768）和手機橫拿（812x375）
-//   npm run shot -- "http://localhost:5287/#lobby" --size 800x1000,375x812
-//   npm run shot -- … --out 某個資料夾                                   預設寫到系統暫存資料夾
-// 先把網頁開著（npm run local 或 npm run dev）。印出每張 PNG 的路徑，再用 Read 打開看。
-// 只照「打開就看得到」的樣子：要按按鈕、要登入才有的畫面，還是要用瀏覽器走。只准照 localhost。
+// 照圖、截圖：無頭瀏覽器把畫面照成 PNG，電腦、手機、好幾種大小一次照完（12-23 把 shot、shot_phone、shot_sizes 合成這一支）
+//   npm run shot -- "http://localhost:5287/#lobby"                       照規定要看的四種：電腦 1707×850、1366×650，手機 375×740、360×640
+//   npm run shot -- "…#lobby" --size p375,d1366,800x1000                 要哪幾種：名字跟 npm run ui:reach 同一份（p＝手機、t＝平板、d＝電腦），或寫 寬x高；all＝全部 13 種
+//   npm run shot -- "…#lobby" --out 資料夾                               圖存成 資料夾/大小.png；只照一種時可以直接給 檔名.png。沒給就放暫存資料夾，會印出路徑
+//   --js "document.querySelector('.tb-menu').click()"   照之前先跑一段（可以給好幾次，照順序；檔名 .js 也行；可以 await）
+//   --measure "一段 JS"   每種大小量一次，印出回傳的東西。--full 照整頁（連捲不到的）。--wait 毫秒（預設 4000）。--chrome-arg 加瀏覽器的啟動參數
+// 寬 900 以下模擬觸控手機，以上照電腦。只准 localhost。要登入才看得到的用同資料夾的 shot_login.cjs（它也是叫這支）。
 const fs = require("fs"), path = require("path"), os = require("os");
-const { spawnSync, killBrowserProfile } = require("../child.cjs");
-
-const DEFAULT_SIZES = "1366x768,812x375";
+const U = require("../../check/ui_check.cjs"), { SIZES, turned } = require("../../check/ui_reach.cjs");
+const sleep = ms => new Promise(r => setTimeout(r, ms)), DEFAULT = "d1707,d1366,p375,p360";
 function parseSizes(s) {
-  return String(s || DEFAULT_SIZES).split(",").map(x => x.trim()).filter(Boolean).map(x => {
-    const m = /^(\d{3,4})x(\d{3,4})$/.exec(x);
-    if (!m) throw new Error(`大小要寫成 寬x高，例如 812x375（收到「${x}」）`);
-    return { w: +m[1], h: +m[2] };
+  const list = String(s || DEFAULT).split(",").map(x => x.trim()).filter(Boolean);
+  return (list[0] === "all" ? Object.keys(SIZES) : list).map(x => {
+    const m = /^(\d{3,4})x(\d{3,4})$/.exec(x), z = SIZES[x] || (m && [+m[1], +m[2], +m[1] < 900 ? 1 : 0]);
+    if (!z) throw new Error(`大小要寫成 寬x高（例如 812x375）或名字（${Object.keys(SIZES).join("、")}），收到「${x}」`);
+    return { name: x, w: z[0], h: z[1], phone: !!z[2] };
   });
 }
 function localOnly(url) {
@@ -21,37 +21,27 @@ function localOnly(url) {
   if (!["localhost", "127.0.0.1"].includes(u.hostname)) throw new Error("只照 localhost 的畫面（正式站不碰）");
   return u.href;
 }
-function shotName(url, s) {
-  const u = new URL(url), tag = (u.hash || u.pathname).replace(/[^\w一-鿿]+/g, "_").replace(/^_+|_+$/g, "") || "page";
-  return `shot_${tag}_${s.w}x${s.h}.png`;
+// 存到哪：給 .png 而且只照一種 → 就是那個檔；不然是資料夾
+function outPath(out, s, many) { if (out && /\.png$/i.test(out)) { if (many) throw new Error("照好幾種大小時，--out 要給資料夾"); return path.resolve(out); } return path.join(path.resolve(out || path.join(os.tmpdir(), "shot_out")), s.name + ".png"); }
+const code = s => (/\.js$/.test(s) && fs.existsSync(s) ? fs.readFileSync(s, "utf8") : s);
+
+async function main(args) {
+  const val = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; }, all = k => args.flatMap((a, i) => (a === k ? [args[i + 1]] : [])), used = new Set(args.flatMap((a, i) => (/^--(size|sizes|out|dir|js|measure|wait|chrome-arg)$/.test(a) ? [i, i + 1] : [])));
+  const target = args.find((a, i) => !used.has(i) && !a.startsWith("--")); if (!target) throw new Error('用法：npm run shot -- "http://localhost:5287/#lobby" [--size p375,d1366] [--out 資料夾]');
+  const url = new URL(localOnly(target)), sizes = parseSizes(val("--size") || val("--sizes")), out = val("--out") || val("--dir"), wait = +(val("--wait") || 4000), js = all("--js").map(code), measure = val("--measure") && code(val("--measure"));
+  sizes.forEach(s => fs.mkdirSync(path.dirname(outPath(out, s, sizes.length > 1)), { recursive: true }));
+  const B = await U.openBrowser(true, all("--chrome-arg"));
+  try {
+    for (const s of sizes) {
+      url.searchParams.set("sz", String(Date.now())); // 每次換網址，頁面才會整個重來
+      await B.send("Emulation.setDeviceMetricsOverride", { width: s.w, height: s.h, deviceScaleFactor: s.phone ? 2 : 1, mobile: s.phone, screenOrientation: turned(s.w, s.h) }); await B.send("Emulation.setTouchEmulationEnabled", { enabled: s.phone, maxTouchPoints: s.phone ? 5 : 0 });
+      await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); await B.send("Page.navigate", { url: url.href }); await sleep(wait);
+      await B.evaluate("document.body.classList.add('orient-skip')"); if (/^#(casino|bank|pass|crate)/.test(url.hash)) { await B.evaluate(U.DISMISS); await sleep(300); } // 第一次進來的說明卡先關掉
+      for (const c of js) { await B.evaluate(c); await sleep(700); }
+      const got = measure ? await B.evaluate(measure) : undefined, r = await B.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: args.includes("--full") }), f = outPath(out, s, sizes.length > 1);
+      fs.writeFileSync(f, Buffer.from((r.result || r).data, "base64")); console.log(`${s.w}x${s.h}：${f}${got === undefined ? "" : "　" + (typeof got === "string" ? got : JSON.stringify(got))}`);
+    }
+  } finally { B.close(); }
 }
-module.exports = { parseSizes, localOnly, shotName };
-if (require.main === module) { try { main(); } catch (e) { console.error(`✗ ${e.message}`); process.exit(1); } }
-
-function main() {
-  const args = process.argv.slice(2), val = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
-  const skip = new Set(["--size", "--out", "--wait"].flatMap(k => { const i = args.indexOf(k); return i >= 0 ? [i, i + 1] : []; }));
-  const target = args.find((a, i) => !skip.has(i) && !a.startsWith("--"));
-  if (!target) throw new Error('用法：npm run shot -- "http://localhost:5287/#lobby" [--size 1366x768,812x375] [--out 資料夾]');
-  const url = localOnly(target), sizes = parseSizes(val("--size")), wait = +(val("--wait") || 6000);
-  const outDir = path.resolve(val("--out") || path.join(os.tmpdir(), `shot_${Date.now()}`));
-  fs.mkdirSync(outDir, { recursive: true });
-
-  const cands = process.platform === "win32"
-    ? ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"]
-    : ["/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"];
-  const browser = cands.find(c => fs.existsSync(c));
-  if (!browser) throw new Error("找不到 Edge／Chrome，這台照不了");
-
-  for (const s of sizes) {
-    const png = path.join(outDir, shotName(url, s)), prof = fs.mkdtempSync(path.join(os.tmpdir(), "shot-"));
-    const r = spawnSync(browser, ["--headless=new", "--mute-audio", "--disable-gpu", "--no-sandbox", "--hide-scrollbars", `--user-data-dir=${prof}`, `--window-size=${s.w},${s.h}`,
-      `--virtual-time-budget=${wait}`, `--screenshot=${png}`, url], { encoding: "utf8", timeout: 90000 });
-    // Windows 的 Edge 會先回來、在背景寫檔：等檔案出現、大小不再變（跟 svg_preview.cjs 壹樣）
-    const until = Date.now() + 30000; let last = -1;
-    while (Date.now() < until) { const n = fs.existsSync(png) ? fs.statSync(png).size : -1; if (n > 0 && n === last) break; last = n; spawnSync(process.execPath, ["-e", "setTimeout(()=>{},500)"]); }
-    killBrowserProfile(prof); // 收殘留的程序再刪資料夾（11-27）
-    if (!fs.existsSync(png)) throw new Error(`${s.w}x${s.h} 沒照到：` + (r.stderr || r.error || "").toString().slice(0, 300));
-    console.log(`${s.w}x${s.h}：${png}`);
-  }
-}
+module.exports = { parseSizes, localOnly, outPath };
+if (require.main === module) main(process.argv.slice(2)).then(() => process.exit(0), e => { console.error(`✗ ${e.message}`); process.exit(1); });
