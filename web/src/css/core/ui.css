@@ -331,9 +331,7 @@ body.holding .note-card:not(.done) { border-style: dashed; border-color: var(--a
 
 /* ----- 10 展廳 ----- */
 .share-box { border: 1px solid var(--line); background: #fff; padding: 16px 18px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-
-.ped-x { position: absolute; top: 0; right: 10%; opacity: 0; transition: opacity var(--t); }
-.ped-x:focus-visible { opacity: 1; }
+.ped-x { position: absolute; top: 0; right: 10%; z-index: 2; } /* 壹直看得到：以前要滑鼠移上去才出現，手指沒有「移上去」 */
 @keyframes slidein { from { opacity: 0; transform: translateX(24px); } }
 
 /* ----- 11 圖庫 ----- */
@@ -354,6 +352,7 @@ body.holding .note-card:not(.done) { border-style: dashed; border-color: var(--a
 .img-cell img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
 .img-x { position: absolute; top: -10px; right: -10px; width: 32px; height: 32px; background: #fff; border: 1px solid var(--line); opacity: 0; transition: opacity var(--t); }
 .img-cell:hover .img-x, .img-x:focus-visible { opacity: 1; }
+@media (hover: none) { .img-x { opacity: 1; width: 40px; height: 40px; } }
 .fit-wrap { position: sticky; top: calc(var(--nav-h) + 20px); display: flex; flex-direction: column; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); padding: 18px; }
 .fit-frog { width: 180px; height: 180px; }
 .fit { width: 100%; }

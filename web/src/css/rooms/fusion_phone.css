@@ -1,0 +1,38 @@
+/* 融合室，手機直拿（12-23，翊文：「這個未免太小了吧」）。電腦版在 core/onescreen.css。
+   由上到下：標題壹排｜祭台（主角，照寬度給高度）｜機率壹行｜融合鈕｜你的收藏｜爸媽對照、血統、調色盤（往下捲）。
+   整頁自己捲，不在小框裡捲；main、side、info 都拆成 contents，用 order 排在同壹欄。 */
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.fusion-onescreen.onescreen-room { height: auto; min-height: calc(var(--room-h, 100svh) - var(--nav-h) - var(--status-real, var(--status-h)) - 20px); gap: 8px; }
+  .fusion-onescreen > .onescreen-main, .fusion-onescreen .fusion-side, .fusion-onescreen .fusion-info { display: contents; }
+  .fusion-onescreen .fusion-info > * { order: 6; }
+
+  .screen.fusion-onescreen > .room-head { order: 0; flex-wrap: nowrap; gap: 5px; margin: 0; } .screen.fusion-onescreen > .room-head h1 { margin: 0; padding: 1px 11px 3px; letter-spacing: .06em; white-space: nowrap; }
+  .screen.fusion-onescreen > .room-head .rh-row { order: 1; flex: none; flex-wrap: nowrap; gap: 5px; margin: 0; } .screen.fusion-onescreen > .room-head .head-tools { order: 2; flex: none; margin: 0 0 0 auto; }
+  .screen.fusion-onescreen > .room-head .btn { min-height: 40px; padding: 0 9px; font-size: var(--type-small); letter-spacing: 0; white-space: nowrap; } .screen.fusion-onescreen > .room-head :is(.rn-t, .head-tools .ic) { display: none; }
+
+  .fusion-onescreen .fusion-stage { order: 1; flex: none; height: calc((100vw - 48px) * .66 + 20px); place-items: end center; align-content: end; border-width: 10px; border-image-width: 14px; } /* 魔法陣貼著下緣放，上面多的木板裁掉 */
+  .fusion-onescreen .fusion-count { display: none; }
+  .fusion-onescreen .altar { width: 100cqw; } .fusion-onescreen .altar::before { left: 9%; right: 9%; bottom: 1%; } .fusion-onescreen .altar::after { top: 17%; width: 19%; }
+  .fusion-onescreen .altar-slot { width: 38%; bottom: 13%; } .fusion-onescreen .altar-slot.s0 { left: 0; } .fusion-onescreen .altar-slot.s1 { right: 0; }
+  .fusion-onescreen .altar-frog { width: 84%; margin-bottom: 5%; }
+  .fusion-onescreen .altar-slot .ped-x { top: auto; bottom: calc(100cqh - 44px - 9.34cqw); background: none; box-shadow: none; } /* 對齊祭台框的上緣：框高扣掉按鈕，再扣掉佩佩離底的 13%（祭台寬 100cqw、比例 320／230） */
+  .fusion-onescreen .altar-slot .ped-x::before { content: ""; position: absolute; inset: 6px; z-index: -1; border-radius: 50%; background: #140b07e0; box-shadow: 0 0 0 1px var(--gold); } /* 看得到的圓 32，能按的 44 */
+
+  .fusion-onescreen .fusion-info > .placard:first-child { order: 2; width: 100%; max-width: none; padding: 0 6px; border: 0; background: none; box-shadow: none; text-align: center; color: var(--paper); }
+  .fusion-onescreen .fusion-info > .placard:first-child::before, .fusion-onescreen .fusion-info > .placard:first-child::after { display: none; }
+  .fusion-onescreen .fusion-info > .placard:first-child :is(.pl-title, .pl-line) { margin: 0; color: var(--paper); font-size: var(--type-body); line-height: 1.5; } .fusion-onescreen .fusion-info.ready > .placard:first-child .pl-title { display: none; }
+
+  .fusion-onescreen .fusion-info > :is(.fusion-foot, .day-limit) { order: 3; } .fusion-onescreen .fusion-info > .day-limit { justify-self: center; align-self: center; padding: 4px 16px; } .fusion-onescreen .fusion-info > .day-limit small { display: none; }
+  .fusion-onescreen .fusion-foot { position: static; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: center; padding: 0; background: none; } .fusion-onescreen .fusion-foot .rv-btns { display: contents; }
+  .fusion-onescreen .fusion-foot .rv-btns > .btn { grid-area: 1 / 1 / 3 / 2; min-height: 50px; font-size: var(--type-head); } .fusion-onescreen .fusion-foot .rv-btns .insp-have { grid-area: 2 / 2; }
+  .fusion-onescreen .fusion-foot .day-limit { grid-area: 1 / 2; padding: 0; border: 0; background: none; box-shadow: none; color: var(--paper); font-size: var(--type-small); line-height: 1.5; } .fusion-onescreen .fusion-foot .day-limit :is(small, .ic) { display: none; }
+  .fusion-onescreen .fusion-foot .warn-line { grid-column: 1 / -1; margin: 4px 0 0; }
+
+  .screen.fusion-onescreen > .onescreen-drawer { order: 4; margin-top: 14px; }
+  .screen.fusion-onescreen > .onescreen-drawer.open .strip-head { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 4px; } .screen.fusion-onescreen > .onescreen-drawer.open .strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; overflow: visible; } .screen.fusion-onescreen > .onescreen-drawer.open .strip-item { width: auto; min-width: 0; } /* 拉開：好幾排、可以篩，跟著整頁捲 */
+  .fusion-onescreen .fusion-info > .onescreen-card:not([open]) { padding: 0; border: 0; background: none; box-shadow: none; }
+}
+@media (max-width: 760px) and (max-height: 700px) and (orientation: portrait) { /* 最矮的手機：陣再裁低壹點，收藏那排才露得完整 */
+  .screen.fusion-onescreen.onescreen-room { gap: 5px; } .fusion-onescreen .fusion-stage { height: calc((100vw - 48px) * .57 + 20px); } .fusion-onescreen .altar::after { top: 24%; width: 17%; }
+  .fusion-onescreen .fusion-foot .rv-btns > .btn { min-height: 46px; }
+}

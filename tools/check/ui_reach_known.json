@@ -3,14 +3,8 @@
  "誰在修": {
   "bank:基金": "美術重審",
   "bank:股票": "美術重審",
-  "bank:財報": "美術統籌",
-  "calendar": "美術統籌",
   "casino": "立體動畫",
-  "cellar": "美術輔助2",
-  "crate": "美術輔助2",
-  "fusion2": "美術統籌",
-  "origin:case": "美術統籌",
-  "workshop": "美術統籌"
+  "origin:case": "美術統籌"
  },
  "known": {
   "bank:基金:gone?copy=lvonly｜字疊字｜small「做高放空」 和 b「N 萬」": "平板橫拿時小字跟數字疊在一起",
@@ -40,8 +34,6 @@
   "bank:股票｜字被蓋住｜i.bank-new「新」": "名字太長時標籤被「…」吃掉；RR4 淺綠配米白太淡",
   "bank:股票｜字被蓋住｜i.bank-stale-tag「我管」": "名字太長時標籤被「…」吃掉；RR4 淺綠配米白太淡",
   "bank:股票｜字被蓋住｜i.bank-stale-tag「排隊中」": "名字太長時標籤被「…」吃掉；RR4 淺綠配米白太淡",
-  "bank:財報｜字疊字｜span.bank-ext-n「N」 和 b「已知世界」": "平板橫拿時最右一欄的數字被擠出框、藏到隔壁底下",
-  "bank:財報｜字被蓋住｜span.bank-ext-n「N」": "平板橫拿時最右一欄的數字被擠出框、藏到隔壁底下",
   "calendar｜字太淡｜span.sg-dn「N」": "不用修：下個月的日期，故意淡",
   "casino:21點+結算｜字疊字｜hN「Hamachi 賭場」 和 span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
   "casino:21點+輪到我｜字疊字｜hN「Hamachi 賭場」 和 span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
@@ -68,6 +60,8 @@
   "casino:德州+輪到我｜字被蓋住｜span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
   "casino:我的｜字疊字｜hN「Hamachi 賭場」 和 span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
   "casino:我的｜字被蓋住｜span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
+  "casino:轉盤｜字疊字｜hN「Hamachi 賭場」 和 span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
+  "casino:轉盤｜字被蓋住｜span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
   "casino:轉盤+下注中｜字疊字｜hN「Hamachi 賭場」 和 span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
   "casino:轉盤+下注中｜字被蓋住｜span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
   "casino:轉盤+轉完｜字疊字｜hN「Hamachi 賭場」 和 span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
@@ -76,21 +70,6 @@
   "casino:餐車｜字被蓋住｜span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
   "casino｜字疊字｜hN「Hamachi 賭場」 和 span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
   "casino｜字被蓋住｜span.cas-chips「籌碼」": "手機上「籌碼」被招牌蓋住",
-  "cellarlock｜字被蓋住｜small「還沒到」": "B4、B5 的「還沒到」被徽章蓋住",
-  "cellarrun｜字被蓋住｜small「還沒到」": "B4、B5 的「還沒到」被徽章蓋住",
-  "crate:board+換壹隻｜字被蓋住｜b「地上的記號」": "「地上的記號」說明被動作鈕蓋住",
-  "crate:board+換壹隻｜字被蓋住｜i.crate-key「−N」": "「地上的記號」說明被動作鈕蓋住",
-  "crate:board+換壹隻｜字被蓋住｜p「走到就推得到」": "「地上的記號」說明被動作鈕蓋住",
-  "crate:board+換壹隻｜字被蓋住｜p「走得到」": "「地上的記號」說明被動作鈕蓋住",
-  "crate:board+換壹隻｜字被蓋住｜p「高處，推多 N」": "「地上的記號」說明被動作鈕蓋住",
-  "crate:board｜字被蓋住｜b「地上的記號」": "「地上的記號」說明被動作鈕蓋住",
-  "crate:board｜字被蓋住｜i.crate-key「−N」": "「地上的記號」說明被動作鈕蓋住",
-  "crate:board｜字被蓋住｜p「走到就推得到」": "「地上的記號」說明被動作鈕蓋住",
-  "crate:board｜字被蓋住｜p「走得到」": "「地上的記號」說明被動作鈕蓋住",
-  "crate:board｜字被蓋住｜p「高處，推多 N」": "「地上的記號」說明被動作鈕蓋住",
-  "crate｜字被蓋住｜small「還沒到」": "B4、B5 的「還沒到」被徽章蓋住",
-  "fusion2｜字被蓋住｜p.sub「血統 N 點（爸媽愈稀」": "最矮的手機 360×640 字被融合鈕那一條壓住",
-  "fusion2｜突出去｜summary「爸媽對照 點開看每一」": "最矮的手機「點開看每一類」被融合鈕壓住",
   "fusion2｜點不全｜button.onescreen-pull.op-hint「▲ 你的收藏」": "不用修：拉環的框比看得到的大，下緣在收藏條底下，按得到",
   "origin:case｜突出去｜button.og-bk.og-c-coll「第參章 館 長」": "最矮的手機書少露一點，按得到",
   "origin:case｜突出去｜button.og-bk.og-c-coll「？」": "最矮的手機書少露一點，按得到",
@@ -98,6 +77,7 @@
   "origin:case｜突出去｜button.og-bk.og-c-main「第參章 回 來 的 」": "最矮的手機書少露一點，按得到",
   "origin:case｜突出去｜button.og-bk.og-c-week「樓 梯 口 的 紙 」": "最矮的手機書少露一點，按得到",
   "pillow｜點不全｜button.onescreen-pull.op-hint「▲ 你的收藏」": "不用修：拉環的框比看得到的大，下緣在收藏條底下，按得到",
+  "workshop+擲骰｜突出去｜div.fx-die.fx-die-dN「擲骰」": "不用修：骰子看不見的框比盤子大，看得到的那顆整顆在盤子裡",
   "workshop+擲骰｜點不全｜div.fx-die.fx-die-dN「擲骰」": "不用修：量到的是隔壁那顆看不見的框，點哪一顆都是一起擲"
  }
 }

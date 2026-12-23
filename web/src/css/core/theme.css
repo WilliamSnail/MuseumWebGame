@@ -105,6 +105,7 @@ textarea.code { background: #FBF6EA; color: var(--parch-ink); border-color: var(
 /* 自由模式的說明：平常藏起來（位置先留著，畫面不會跳），滑到按鈕上才淡入 */
 .t-free { animation: none; opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity .25s var(--ease), transform .25s var(--ease), visibility 0s .25s; }
 .t-free.show { opacity: 1; visibility: visible; transform: none; transition: opacity .25s var(--ease), transform .25s var(--ease), visibility 0s; }
+@media (hover: none) { .t-free { opacity: 1; visibility: visible; transform: none; } } /* 沒有滑鼠：說明直接寫出來 */
 body.reduce-motion .t-free { transform: none; }
 
 /* ----- 2 大廳：羊皮紙導覽圖 ----- */
@@ -215,8 +216,7 @@ body.holding .note-card:not(.done) { outline: 2px dashed var(--gold-hi); outline
 .item-card .si-art { filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
 
 /* ----- 10 展廳 ----- */
-
-.ped-x { color: var(--on-wall); }
+.ped-x { color: #f0dba6; background: #140b07e0; box-shadow: 0 0 0 1px var(--gold); } .ped-x:hover { background: #7a2230; }
 
 /* ----- 11 圖庫、12 設定 ----- */
 .dropzone { border-color: rgba(200,162,90,.6); background: rgba(10,4,6,.2); }

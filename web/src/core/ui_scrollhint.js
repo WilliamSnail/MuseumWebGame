@@ -9,7 +9,7 @@
 const MORE = 12, SHOW_MS = 3500, MIN_Y = 120, MIN_X = 160;
 const told = new WeakSet(), toldPage = new Set();
 const pills = { y: null, x: null }, pillFor = { y: null, x: null }, pillTimer = { y: 0, x: 0 };
-let scanTimer = 0;
+let scanTimer = 0, follow = 0;
 
 const isPage = el => el === document.scrollingElement;
 const pageKey = () => "page:" + (document.body.dataset.screen || "");
@@ -21,15 +21,28 @@ const cssNum = k => parseFloat(getComputedStyle(document.documentElement).getPro
 const viewRect = el => (isPage(el) ? { left: 0, top: 0, width: innerWidth, height: innerHeight, right: innerWidth, bottom: innerHeight - cssNum("--status-real") - cssNum("--nav-h") } : el.getBoundingClientRect());
 const topDialog = () => { const d = [...document.querySelectorAll("[role=dialog]")].filter(x => x.getClientRects().length); return d[d.length - 1] || null; };
 
-function hidePill(ax) { const had = !!pillFor[ax]; if (pills[ax]) pills[ax].classList.remove("on"); pillFor[ax] = null; clearTimeout(pillTimer[ax]); if (had) later(); } // 收起後再找壹次：上下的收了才輪到左右的
+function hidePill(ax) { const had = !!pillFor[ax]; clearInterval(follow); if (pills[ax]) pills[ax].classList.remove("on"); pillFor[ax] = null; clearTimeout(pillTimer[ax]); if (had) later(); } // 收起後再找壹次：上下的收了才輪到左右的
 // 手機：「這裡有任務」那條（#rtk，ui_story.js）浮在框的下緣時，小牌放到它上面，不要蓋住它的字（翊文 12-12 的截圖）
 function hintTop(r) { const t = document.getElementById("rtk"), b = t && !t.hidden ? t.getBoundingClientRect() : null; return b && b.height && b.top > r.top + r.height / 2 && b.top < r.bottom ? b.top : Infinity; }
+// 這個位置下面有沒有能按的東西、要看的結果（小牌自己是 pointer-events: none，不會量到自己）
+const PRESS = "button, a, input, select, summary, [role=button], [role=tab], [role=status]";
+const onPress = (x, y, w, h) => [-1, 0, 1].some(k => [2, h - 2].some(d => { const t = document.elementFromPoint(x + k * (w / 2 - 2), y - d); return t && t.closest(PRESS); }));
+// 放小牌：先放中間；壓到能按的就換左邊、右邊、框的下緣外面，都不行才放中間（12-23：壓在籌碼、下注金額上）
+function place(ax) {
+  const el = pillFor[ax], p = pills[ax]; if (!el || !el.isConnected) return;
+  const r = viewRect(el);
+  if (ax === "x") { p.style.left = `${Math.min(r.right, innerWidth) - 8}px`; p.style.top = `${r.top + r.height / 2}px`; return; }
+  const foot = isPage(el) ? 0 : parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0; /* 框底下黏著按鈕的（css 有寫 scroll-padding-bottom），小牌放到按鈕上面 */
+  const y = Math.min(r.bottom - foot, innerHeight, hintTop(r)) - 3, w = p.offsetWidth, h = p.offsetHeight, mid = r.left + r.width / 2;
+  const spots = [[mid, y], [r.left + w / 2 + 12, y], [r.right - w / 2 - 16, y]];
+  if (!isPage(el) && !foot && r.bottom + h + 4 < innerHeight) spots.push([mid, r.bottom + h + 2]);
+  const [x0, y0] = spots.find(([x, t]) => !onPress(x, t, w, h)) || spots[0];
+  p.style.left = `${x0}px`; p.style.top = `${y0}px`;
+}
 function showPill(ax, el) {
   if (!pills[ax]) { const p = document.createElement("div"); p.className = "sy-pill sy-pill-" + ax; p.setAttribute("aria-hidden", "true"); p.textContent = ax === "y" ? "⌄ 往下滑還有" : "往右滑還有 ›"; document.body.append(p); pills[ax] = p; }
-  const r = viewRect(el), p = pills[ax];
-  if (ax === "y") { p.style.left = `${r.left + r.width / 2}px`; const foot = isPage(el) ? 0 : parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0; /* 框底下黏著按鈕的（css 有寫 scroll-padding-bottom），小牌放到按鈕上面 */ p.style.top = `${Math.min(r.bottom - foot, innerHeight, hintTop(r)) - 3}px`; }
-  else { p.style.left = `${Math.min(r.right, innerWidth) - 8}px`; p.style.top = `${r.top + r.height / 2}px`; }
-  p.classList.add("on"); pillFor[ax] = el; markTold(el);
+  pillFor[ax] = el; place(ax); pills[ax].classList.add("on"); markTold(el);
+  clearInterval(follow); follow = setInterval(() => place(ax), 250); // 視窗還在彈出來的時候框會動，只放壹次會停在錯的地方
   clearTimeout(pillTimer[ax]); pillTimer[ax] = setTimeout(() => hidePill(ax), SHOW_MS);
 }
 function mark(el) {
