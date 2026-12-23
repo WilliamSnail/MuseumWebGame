@@ -175,7 +175,7 @@ function chipsPill() {
 }
 function draw() {
   if (!S || !S.m.layer.isConnected) return;
-  const m = S.m;
+  const m = S.m; S.wide = wideSide();
   m.setTop(S.w ? [chipsPill(), ADDONS.roomPeople ? ADDONS.roomPeople("casino") : null] : ADDONS.roomPeople ? ADDONS.roomPeople("casino") : null); // 這裡現在 N 人（11-16 翊文：賭場也要）
   if (!S.w) { m.surface.replaceChildren(h("p", { class: "nb-empty" }, "正在入座……")); return; }
   const old = m.surface.querySelector(".cas-body"), keepY = old && old.dataset.tab === S.tab ? old.scrollTop : 0;
@@ -202,8 +202,7 @@ function reliefBar() { return bankBar(S, CAS_IO); }
 // 右邊壹欄：銀行＋牌桌頁籤的「跟館友同桌」（翊文 11-14：「一覽就看到不用滑到底下」）。窄的畫面：銀行在上、同桌釘在下面（css）
 function sideCol() {
   const mp = S.tab === "table" && ADDONS.casinoTable ? ADDONS.casinoTable() : null, lv = S.tab === "table" && wideSide() ? liveFold() : null;
-  try { if (window.innerWidth <= 760 && localStorage.getItem("pm-acct-fold") == null) localStorage.setItem("pm-acct-fold", "1"); } catch (e) { /* 手機第一次進來：帳戶先收成壹行（11-20，點了再展開，之後記著） */ }
-  const acct = ADDONS.bankAcctBox ? ADDONS.bankAcctBox() : null; // 我的帳戶（11-16，可以收折；ui_bank.js）
+  const acct = ADDONS.bankAcctBox ? ADDONS.bankAcctBox(wideSide()) : null; // 我的帳戶（11-16，可以收折；ui_bank.js）
   return h("div", { class: "cas-side" }, reliefBar(), acct, lv, mp);
 }
 // ---------- 簡易銀行（11-14，翊文：「畫廊的拍賣那個頁籤裡面加入像賭場裡的那個簡易銀行」）----------
@@ -639,7 +638,8 @@ function minePane() {
     grp("ach", achPane()), grp("swap", swapPane()), grp("props", propsPane()),
   ];
 }
-const wideSide = () => window.innerWidth >= 1000 && window.innerHeight >= 600; // 跟 casino.css 的右欄同壹個條件：寬的放右欄，窄的放牌桌下面
+export const wideSide = () => window.innerWidth >= 1000 && window.innerHeight >= 600; // 跟 casino.css 的右欄同壹個條件：寬的放右欄，窄的放牌桌下面
+window.addEventListener("resize", () => { if (S && S.w && S.wide != null && S.wide !== wideSide()) draw(); }); // 轉平板、拉視窗跨過界線：右欄和直排重排（以前停在舊的排法，牌桌被壓扁）
 // 牌桌旁邊的實況（原本的「實況」頁籤）：可以收起來；電腦預設展開、手機預設收起
 function liveFold() {
   const c = LIVE.ready ? liveNow() : null;

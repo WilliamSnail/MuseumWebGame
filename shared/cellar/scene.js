@@ -108,6 +108,14 @@ export function scCheck(sc) {
   Object.entries(sc.mate || {}).forEach(([id, m]) => { if (!m || !["push", "find", "talk"].includes(m.when) || !cnStr(m.text)) bad.push(`隊友 ${id} 要寫 when（反對哪壹種過法）和 text`); });
   return bad;
 }
+// 隊友反對的那句：場景的 mate ＝ { 旅客 id: { when: push｜find｜talk, text } }。他在場、有人照他反對的做法動手了，就回 { id, text }；沒有回 null
+//   ev：剛剛做的那件事（bdAct 給的）。旅客自己做的不算
+export function scMate(sc, s, ev) {
+  const l = (s.players || []).filter(p => p.npc && !p.away && ((sc && sc.mate) || {})[p.npc]); if (!l.length) return null;
+  const mine = id => { const u = s.units.find(x => x.id === id); return !!u && u.side === "us" && !l.some(p => p.id === u.owner); }, ways = sc.ways || [], need = (ways.find(w => w.kind === "find") || {}).need, skill = (ways.find(w => w.kind === "talk") || {}).skill;
+  const did = { push: ev.some(e => e.t === "push" && mine(e.id)), find: ev.some(e => e.t === "got" && e.thing === need && mine(e.id)), talk: ev.some(e => e.t === "roll" && e.skill === skill) }, p = l.find(x => did[sc.mate[x.npc].when]);
+  return p ? { id: p.id, text: sc.mate[p.npc].text } : null;
+}
 // 這個地方現在去得了嗎：今天的從樓梯口直接進得去，不看走到第幾層（不然新玩家看不到今天寫的）；其他的要先走過上壹層
 export const scCanGo = (floor, best, when) => when === "today" || floor <= (best || 0) + 1;
 // 爬得上去嗎（畫地圖頁用）：兩格差幾階
@@ -150,10 +158,10 @@ export function scDaily(sc, day, base = sc.base) {
   } return sc;
 }
 // 這壹週每層的常設場景：{ 1: 場景, … }。輪到哪張底圖就用寫在那張底圖上的場景；那張還沒有人寫，就把那層原來的（fallback）擺到那張圖上。day：有給就換成今天的擺法（scDaily）
-//   pool：content/cellar/scenes 打包出來的（SCENE_POOL）；week：週包（cellarWeek.rooms 指定主場）。同壹張底圖有好幾場就照週數輪。網頁和伺服器都叫這個
+//   pool：content/cellar/scenes 打包出來的（SCENE_POOL）；week：週包（cellarWeek.rooms 指定主場）。同壹張底圖有好幾場就照「第幾次輪到」換（12-23：以前照週數，三張底圖、三場的時候永遠是同壹場）。since：場景寫了哪個週壹，那週起才排進來（週中加新的，不會換掉這週正在開的）。網頁和伺服器都叫這個
 export function scBases(monday, week, pool, fallback, day = null) {
-  const pick = (week && week.cellarWeek && week.cellarWeek.rooms) || null, n = Math.floor(Date.parse(monday + "T00:00:00Z") / 604800000), out = {};
-  for (const f of Object.keys(fallback || {})) { const b = scWeekBase(+f, monday, pick), l = Object.values(pool || {}).concat(Object.values(fallback)).filter(x => x.floor === +f && x.base === b); const sc = l.length ? l[n % l.length] : fallback[f]; out[f] = day ? scDaily(sc, day, b || sc.base) : sc; } return out;
+  const pick = (week && week.cellarWeek && week.cellarWeek.rooms) || null, n = Math.floor(Date.parse(monday + "T00:00:00Z") / 604800000), out = {}, turns = f => Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === f && !SCENE_MAPS[k].fixed).length || 1; // turns：這層幾週輪完壹圈
+  for (const f of Object.keys(fallback || {})) { const b = scWeekBase(+f, monday, pick), l = Object.values(pool || {}).concat(Object.values(fallback)).filter(x => x.floor === +f && x.base === b && !(x.since > monday)); const sc = l.length ? l[Math.floor(n / turns(+f)) % l.length] : fallback[f]; out[f] = day ? scDaily(sc, day, b || sc.base) : sc; } return out;
 }
 // 每層固定不輪的地方
 export const scFixed = floor => Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === floor && SCENE_MAPS[k].fixed);
