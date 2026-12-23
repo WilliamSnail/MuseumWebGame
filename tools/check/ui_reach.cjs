@@ -181,7 +181,7 @@ function group(rows, k) { const m = new Map(); for (const r of rows) for (const 
 function print(rows) {
   const N = { boom: "程式出錯", hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", thin: "字擠成一直排", tiny: "太小", nest: "兩層捲" };
   console.log(`\n量了 ${rows.length} 次、${rows.reduce((n, r) => n + (r.n || 0), 0)} 個能按的東西`);
-  const wide = new Map(); for (const r of rows) if (r.w && SIZES[r.size]) { if (!wide.has(r.size)) wide.set(r.size, new Set()); wide.get(r.size).add(r.w); } console.log("排版寬：" + [...wide].map(([z, w]) => `${z} ${[...w].join("、")}`).join("｜") + "（平板直拿 t820 要是 600，照手機的排法）");
+  const wide = new Map(); for (const r of rows) if (r.w && r.size) { if (!wide.has(r.size)) wide.set(r.size, new Set()); wide.get(r.size).add(r.w); } console.log("排版寬：" + [...wide].map(([z, w]) => `${z} ${[...w].join("、")}`).join("｜") + "（平板直拿 t820 要是 600，照手機的排法）");
   for (const k of Object.keys(N)) { const g = group(rows, k); console.log(`\n${N[k]}：${g.length} 件`); for (const [t, z] of g) console.log(`   ${t}（${z.join("、")}）`); }
   // 字太淡：同一件字只印一行，取最淡的那次。不到 3 的一件一件印，3 到標準之間的只說幾件
   const dim = new Map(); for (const r of rows) for (const f of r.faint || []) { const key = r.id + "｜" + f.el, o = dim.get(key) || { con: 99, z: [] }; o.con = Math.min(o.con, f.con); o.z.push(r.size); dim.set(key, o); }
