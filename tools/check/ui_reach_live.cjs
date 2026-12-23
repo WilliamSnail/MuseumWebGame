@@ -29,10 +29,12 @@ function report(rows) {
   R.print(rows); const e = rows.filter(r => r.error); if (e.length) console.log(`\n沒量到（算沒過）：${e.map(r => r.id + " " + r.size).join("、")}`);
 }
 // 開著改大小（12-24）：同一頁、不重新打開，一路改過去，每一種看「還在不在」再量。前四個是電腦拉視窗（1707→1091→820），
-// 接著平板直的轉橫的再轉回來，最後手機寬。box：要一直開著的那個東西（CSS 選擇器）；end：最後停在哪個大小（[寬, 高, 手機?]）
+// 接著平板直的轉橫的再轉回來，最後手機寬。box：要一直開著的那個東西（CSS 選擇器）；end：最後停在哪個大小（[寬, 高, 手機?]）；
+// only：只量這一塊裡面（整頁蓋住的框：不寫的話，底下被它蓋住的鈕全算成點不到）
 const CHAIN = [["d1707", 1707, 850, 0], ["d1366", 1366, 650, 0], ["d1091", 1091, 761, 0], ["w820", 820, 850, 0], ["t820", 600, 809, 1], ["t1180", 1180, 746, 1], ["t820", 600, 809, 1], ["p375", 375, 740, 1], ["d1707", 1707, 850, 0]];
 R.SIZES.w820 = [820, 850, 0];
-async function resizeOpen(B, name, box, { rows = [], out, check, end }) {
+async function resizeOpen(B, name, box, { rows = [], out, check, end, only }) {
+  const ready = only && `document.querySelector(${JSON.stringify(only)})?.setAttribute('data-only','1')`;
   const set = async (w, h, m) => { await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m }); await B.send("Emulation.setTouchEmulationEnabled", { enabled: !!m, maxTouchPoints: m ? 5 : 0 }); };
   const there = () => B.run(`[...document.querySelectorAll(${JSON.stringify(box)})].some(e=>e.getBoundingClientRect().width>0)`), mine = [];
   let i = 0, ok = true;
@@ -40,7 +42,8 @@ async function resizeOpen(B, name, box, { rows = [], out, check, end }) {
     await set(w, h, m); await sleep(1800); i++;
     if (out) { fs.mkdirSync(out, { recursive: true }); await B.shot(path.join(out, `改_${name}_${i}_${k}.png`.replace(/[\\/:*?"<>|]/g, "-"))); } // 剛改完、還沒捲回最上面的樣子
     if (!(await there())) { check(`${name}：改到第 ${i} 步 ${k} 還開著`, false); ok = false; break; }
-    if (i < CHAIN.length) await measure(B, name, mine, { sizes: [k], back: [w, h, m] });
+    if (i < CHAIN.length) await measure(B, name, mine, { sizes: [k], back: [w, h, m], ready });
+    if (only) await B.run("document.querySelector('[data-only]')?.removeAttribute('data-only')");
   }
   if (ok) check(`${name}：開著改了 ${CHAIN.length} 次大小，都還開著`, true);
   const bad = new Set(); for (const r of mine) for (const k of Object.keys(R.STOP)) if (k !== "faint") for (const x of r[k] || []) bad.add(`${R.STOP[k]}｜${x}（${r.size}）`);
