@@ -37,7 +37,7 @@ const PROBE = `(() => {
   const name = e => { if (!e) return "視窗外"; const c = typeof e.className === "string" ? e.className.trim().split(/\\s+/).slice(0, 2).join(".") : ""; const t = (e.innerText || e.getAttribute("aria-label") || e.title || "").replace(/\\s+/g, " ").trim().slice(0, 10); return e.tagName.toLowerCase() + (c ? "." + c : "") + (t ? "「" + t + "」" : ""); };
   const shown = e => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; if (e.checkVisibility && !e.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })) return false; /* 收起來的 details 裡面也有大小，但看不到 */ for (let x = e; x && x !== document.documentElement; x = x.parentElement) { const s = cs(x); if (s.display === "none" || s.visibility === "hidden" || +s.opacity < 0.05) return false; } return true; };
   const canY = e => { const s = cs(e); return (s.overflowY === "auto" || s.overflowY === "scroll") && e.scrollHeight > e.clientHeight + 4 && e.clientHeight > 40; };
-  const page = document.scrollingElement;
+  const page = document.scrollingElement; page.scrollTop = 0; /* 從最上面量：前一步按頁籤捲過的位置會留著，「一打開就被壓到」就量錯了（12-24） */
   out.hscroll = Math.max(0, page.scrollWidth - page.clientWidth); /* clientWidth：扣掉捲軸 */
   out.vscroll = Math.max(0, page.scrollHeight - page.clientHeight);
   const pageY = page.scrollHeight > page.clientHeight + 4 && cs(document.body).overflowY !== "hidden" && cs(document.documentElement).overflowY !== "hidden";
