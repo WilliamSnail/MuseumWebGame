@@ -1,9 +1,9 @@
 /* 窄的、矮的電腦視窗（12-23，決定 0218；docs/規則/介面開發問題筆記.md 第五、六節）。筆電、瀏覽器放大都會碰到。放在所有房間的樣式後面。
    1. 底部狀態列收成壹排。  2. 視窗矮（高 780 以下）先收裝飾和間距，把高度還給內容；銀行看資料的頁改成整頁捲。
-   1440×960、手機直拿不受影響。 */
+   1440 寬只有底部那條變成壹排（登入後多壹格籌碼，以前是兩排），其他地方和手機直拿不受影響。 */
 
 /* ---------- 1. 狀態列壹排：字縮小放在數字上面，心情、理智的條放在下面，不再壹路往右排 ---------- */
-@media (min-width: 761px) and (max-width: 1439px) {
+@media (min-width: 761px) and (max-width: 1650px) {
   :root { --status-h: 56px; }
   #status .st-row { min-width: 0; flex-wrap: nowrap; justify-content: space-between; gap: 14px; }
   #status .st-item:not([hidden], .st-follow, .st-mode) { position: relative; display: grid; flex: none; grid-template-columns: auto auto; justify-content: start; align-content: center; align-items: center; gap: 1px 6px; padding-left: 28px; text-align: left; }
@@ -19,11 +19,11 @@
   /* 天數：第壹行是第幾天、第二行是還有多久換日，「天數」兩個字不用寫 */
   #status .st-day .st-label { position: absolute; left: 0; top: 0; bottom: 0; width: 22px; overflow: hidden; color: transparent; }
   #status .st-day .st-num { grid-column: 1; grid-row: 1; font-size: var(--type-body); }
-  #status .st-day .st-left { grid-column: 1; grid-row: 2; }
-  /* 長短不壹定的：劇情追蹤、怪癖、發作。放不下就先縮劇情追蹤（只剩圖示也按得到） */
-  #status .st-follow { flex: 0 1 auto; min-width: 44px; overflow: hidden; white-space: nowrap; }
-  #status .st-extra { flex: none; flex-wrap: nowrap; }
-  #status .qk-chip { min-width: 34px; overflow: hidden; }
+  #status .st-day .st-left { grid-column: 1; grid-row: 2; font-size: var(--type-small); }
+  /* 長短不壹定的：劇情追蹤、怪癖、發作。放不下先縮劇情追蹤（只剩圖示也按得到），再縮怪癖 */
+  #status .st-follow { flex: 0 100 auto; min-width: 44px; min-height: 40px; overflow: hidden; white-space: nowrap; }
+  #status .st-extra { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; } #status .st-extra > .chip-myth, #status .st-bout { flex: none; }
+  #status .qk-chip { flex: 0 1 auto; min-width: 44px; min-height: 40px; overflow: hidden; white-space: nowrap; } #status .qk-chip .qk-chip-sub { font-size: var(--type-small); }
 }
 @media (min-width: 761px) and (max-width: 1240px) { #status { padding: 0 16px; } #status .st-row { gap: 10px; } #status .st-bar .st-track { width: 84px; } #status .qk-chip-sub { display: none; } }
 @media (min-width: 761px) and (max-width: 1000px) {
