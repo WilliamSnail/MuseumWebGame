@@ -20,7 +20,7 @@ import { LIMITED_ITEMS, NUM } from "../core/config.js";
 import { LIMITED_TEXT } from "../core/systems_text.js";
 import { addDays, clampN, grantOption, isFree, isUnlocked, limitedHome } from "../core/logic_base.js";
 import { weekIndex } from "../core/logic_base.js";
-import { cellarOpen, pocketGain, pocketPick } from "../cellar/items.js";
+import { pocketGain, pocketPick } from "../cellar/items.js";
 import { holidayOf, holidaysOn } from "../story/holidays.js";
 
 export const SIGNIN_VERSION = 1;
@@ -199,7 +199,7 @@ export function signIn(save, P, today) {
   const addInsp = (v, why) => { if (!v) return; P.insp = (P.insp || 0) + v; gains.push({ kind: "insp", n: v, why }); };
   const addMood = (v, why) => { if (!v) return; const b = P.mood || 0; P.mood = clampN(b + v, 0, 99); gains.push({ kind: "mood", n: P.mood - b, why }); };
   addInsp(reward.insp, "day"); addMood(reward.mood, "day");
-  if (cellarOpen()) { const g = pocketGain(P, pocketPick(n)); if (g.id) gains.push({ kind: "pocket", id: g.id, n: 1, why: "day" }); else gains.push({ kind: "insp", n: g.insp, why: "day" }); } // 地下的道具，壹天壹樣（決定 0208）
+  { const g = pocketGain(P, pocketPick(n)); if (g.id) gains.push({ kind: "pocket", id: g.id, n: 1, why: "day" }); else gains.push({ kind: "insp", n: g.insp, why: "day" }); } // 地下的道具，壹天壹樣（決定 0208）
   let holidayGot = null;
   if (holiday && holiday.reward) {
     const R = holiday.reward;
@@ -252,7 +252,7 @@ export function signMakeup(save, P, date, today, story) {
   const n = S.count, k = cycleDay(n), reward = cycleReward(k), gains = [], events = [];
   if (reward.insp) { P.insp = (P.insp || 0) + reward.insp; gains.push({ kind: "insp", n: reward.insp, why: "day" }); }
   if (reward.mood) { const b = P.mood || 0; P.mood = clampN(b + reward.mood, 0, 99); gains.push({ kind: "mood", n: P.mood - b, why: "day" }); }
-  if (cellarOpen()) { const g = pocketGain(P, pocketPick(n)); if (g.id) gains.push({ kind: "pocket", id: g.id, n: 1, why: "day" }); else gains.push({ kind: "insp", n: g.insp, why: "day" }); }
+  { const g = pocketGain(P, pocketPick(n)); if (g.id) gains.push({ kind: "pocket", id: g.id, n: 1, why: "day" }); else gains.push({ kind: "insp", n: g.insp, why: "day" }); }
   const hol = holidayOf(date);
   S.days[date] = { n, k, hol: hol ? hol.key : null, mk: today }; // mk：哪天補的
   const week = weekProgress(save, today);

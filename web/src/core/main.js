@@ -15,8 +15,6 @@ import "../css/panels/visitors.css"; // 三個參觀者的位子、取名字（�
 import "../css/core/title.css"; // 標題畫面的新外觀（11-11，拆開的素材組起來）
 import "../css/panels/party.css"; // 邀請、隊伍、一起融合（多人版 M3，11-08）
 import "../css/rooms/coop.css"; // 合作地下收藏庫（多人版 M4，11-09）
-import "../css/rooms/route.css"; // 地圖選路（地下室改版）
-import "../css/rooms/fight.css"; // 打怪物（地下室改版，決定 0067、0068）
 import "../css/panels/visit.css"; // 參觀館友的展廳、送佩佩（多人版 M2，11-09）
 import "../css/rooms/funday.css"; // 趣味節日（決定 0044）
 import "../css/panels/signin.css"; // 每日簽到、簽到日曆、節日的外觀（11-09，決定 0030）
@@ -32,6 +30,7 @@ import "../css/rooms/casino/casino_bj.css"; // 賭場牌桌重新設計（11-21�
 import "../css/rooms/casino/seats.css"; // 多人牌桌的座位（12-23，同桌 21 點；前綴 seats-）
 import "../css/rooms/casino/blackjack.css"; // 21 點的牌桌（12-23 整個重造，前綴 blackjack-）
 import "../css/panels/tasks.css"; // 每日任務的畫面零件（11-20）
+import "../css/rooms/casino/casino_side_phone.css"; // 手機的賭場：打開銀行、我的帳戶時蓋滿整個賭場（12-23）
 import "../css/rooms/casino/econ.css"; // 拚經濟小遊戲（12-18，前綴 ec-）
 import "../css/rooms/casino/diner.css"; // 餐車重新設計（11-20）
 import "../css/panels/discord.css"; // 我的帳號裡的「綁定 Discord」（決定 0051）
@@ -100,8 +99,6 @@ import "../panels/ui_login.js"; // 登入、存檔放伺服器、館友（多人
 import "../rooms/ui_visit.js"; // 參觀館友的展廳、送佩佩、伺服器的信（多人版 M2，11-09）。放在 ui_party 前面：館友小卡上的按鈕照載入的順序
 import "../panels/ui_party.js"; // 邀請、隊伍、一起融合（多人版 M3，11-08）
 import "../rooms/ui_trace.js"; // 留下痕跡（留言牌、影子、幽影，11-09）
-import "../rooms/ui_route.js"; // 地圖選路（地下室改版）；ui_coop.js 在 route、rest、chest 階段叫它
-import "../rooms/ui_fight.js"; // 打怪物的畫面（地下室改版，決定 0067、0068）；ui_coop.js 在 fight 階段叫它
 import "../rooms/ui_coop.js"; // 合作地下收藏庫（多人版 M4，11-09）：規則在 shared/coop/core.js，伺服器在 functions/coop/core.js
 import "../panels/ui_signin.js"; // 每日簽到、簽到日曆、節日特展（11-09，決定 0030）
 import "../panels/ui_scene.js"; // 幕（12-18）：規則在 shared/story/scenes.js；ui_story 叫它

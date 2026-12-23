@@ -60,7 +60,6 @@
 .sb-opt.on { background: rgba(224, 183, 90, .3); border-color: #FFF0B8; box-shadow: 0 0 0 2px #E0B75A; }
 .sb-amt { position: absolute; top: -8px; right: -6px; padding: 1px 8px; border-radius: 999px; font-style: normal; font-size: .75rem; font-weight: 800; color: #2A1A08; background: #F0CD7A; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
 .sb-minus { position: absolute; bottom: -8px; right: -6px; width: 24px; height: 24px; padding: 0; border-radius: 50%; cursor: pointer; font-weight: 800; line-height: 1; color: #F3E3A8; background: #0B2A1B; border: 1px solid #D6B25E; }
-.sb-opt.wh-紅 { border-left: 6px solid #B8322A; } .sb-opt.wh-綠 { border-left: 6px solid #2E7D4A; } .sb-opt.wh-黃 { border-left: 6px solid #D9B21C; } .sb-opt.wh-黑 { border-left: 6px solid #26221F; }
 .sb-bar { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0; }
 .sb-sum { margin: 0; color: #FFF3CF; } .sb-sum small { color: #CFE3D4; }
 .sb-units { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
@@ -82,11 +81,34 @@
 .gl > .wh-svg > :not(.wh-rot), .gl .wh-mark, .gl .wh-num { opacity: 0; } .gl .wh-cell { fill-opacity: 0; stroke-opacity: 0; }
 .gl .wh-cell:hover, .gl .wh-cell:focus-visible { filter: none; fill: #FFF3CF; fill-opacity: .28; stroke-opacity: 1; outline: none; } .gl-wait > .wh-svg { border-radius: 50%; background: radial-gradient(circle, #17432E 33%, #3A2412 34% 92%, #7A4526 93%); }
 .wh-svg { width: min(100%, 340px); height: auto; display: block; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
-/* 轉盤的排法：平常上下排（左右兩包不佔位置，籌碼和「轉！」排到押法後面）；電腦、平板橫拿不夠高時左右並排，不用捲就押得到（12-23） */
+/* 下注表（12-23，翊文：「這些介面好像有點太複雜」）：左邊顏色、上面稀有度，交叉的格子是兩個都中 */
+.wh-board { display: grid; grid-template-columns: minmax(48px, .8fr) repeat(4, minmax(0, 1fr)); gap: 4px; width: 100%; max-width: 620px; margin: 0 auto; padding: 8px; box-sizing: border-box; border: 2px solid #D6B25E; border-radius: 10px; background: rgba(0, 0, 0, .24); }
+.wh-board .sb-optwrap { display: flex; min-width: 0; }
+.wh-bet { --c: 20, 56, 38; flex: 1 1 auto; align-items: center; justify-content: center; gap: 0; width: 100%; min-width: 0; min-height: 48px; padding: 3px 2px; border-radius: 5px; border: 1px solid rgba(231, 200, 120, .42); background: rgba(var(--c), .55); text-align: center; line-height: 1.2; }
+.wh-bet b { font-family: var(--serif); font-size: var(--type-body, .9375rem); white-space: nowrap; } .wh-bet strong { font-size: var(--type-head, 1.0625rem); color: #FFF3CF; white-space: nowrap; } .wh-bet i { margin-right: 4px; font-style: normal; font-size: var(--type-tiny, .6875rem); letter-spacing: -.08em; vertical-align: 1px; } .wh-bet small { font-size: var(--type-small, .75rem); color: #DCE9DF; }
+.wh-紅 { --c: 158, 42, 34; } .wh-綠 { --c: 38, 112, 66; } .wh-黃 { --c: 150, 112, 10; } .wh-黑 { --c: 30, 26, 23; } .wh-虹彩 { --c: 112, 68, 156; }
+.wh-side.wh-bet, .wh-more .wh-bet { background: rgb(var(--c)); } .wh-top.wh-bet { background: #3A2214; }
+.wh-top strong, .wh-side strong, .wh-more strong { font-size: var(--type-small, .8125rem); } .wh-top small, .wh-side small { display: none; } /* 表頭只寫倍數，機率在說明牌 */
+.wh-board .wh-bet:hover:not(:disabled), .wh-board .wh-bet:focus-visible { background: rgb(var(--c)); border-color: #FFF0B8; } .wh-board .wh-bet.on { background: rgb(var(--c)); } .wh-board .wh-bet.won { border-color: #FFE08A; box-shadow: 0 0 0 2px #FFE08A, 0 0 14px rgba(255, 224, 138, .55); }
+.wh-none { border-radius: 5px; background: rgba(0, 0, 0, .16); } .wh-corner { display: grid; place-content: center; text-align: center; font-size: var(--type-small, .75rem); line-height: 1.3; color: #CFE3D4; }
+.wh-more { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .wh-more .sb-optwrap, .wh-more .wh-bet { flex: none; width: auto; } .wh-more .wh-bet { flex-direction: row; gap: 6px; min-height: 44px; padding: 3px 12px; } .wh-more p { flex: 1 1 8em; margin: 0; font-size: var(--type-small, .8125rem); color: #CFE3D4; }
+.wh-board .sb-amt { top: -6px; right: -3px; z-index: 1; } .wh-board .sb-minus { right: -3px; bottom: -4px; z-index: 1; width: 22px; height: 22px; } .wh-board .sb-minus::after { content: ""; position: absolute; inset: 0 -8px -8px 0; } /* 只往格子外面放大：往裡面會蓋到格子中間，想再押變成退掉 */
+/* 盤上會中的格子：押了的框起來，正指著的亮起來。轉的時候先收起來 */
+.wh-cell.lit { stroke: #FFF6D8; stroke-width: 3; } .gl .wh-cell.lit { fill: #FFF3CF; fill-opacity: .14; stroke-opacity: .95; } .wh-cell.peek { filter: brightness(1.3); } .gl .wh-cell.peek { filter: none; fill: #FFF3CF; fill-opacity: .34; }
+.wh-stage:has(> .gl-table[data-spin="1"]) .wh-rot { visibility: hidden; }
+/* 轉盤的排法：平常上下排（左右兩包不佔位置，結果在表上面、籌碼和「轉！」排到最後）；電腦、平板橫拿不夠高時左右並排，不用捲就押得到（12-23） */
 .wh-pane { display: flex; flex-direction: column; gap: 10px; }
 .wh-left, .wh-right { display: contents; }
-.wh-pane .sb-bar { order: 1; }
-@media (min-width: 761px) and (max-height: 899px) {
+.wh-pane .wh-board { order: 2; } .wh-pane .sb-res { order: 1; } .wh-pane .sb-bar { order: 3; }
+@media (max-width: 760px), (max-width: 999px) and (min-height: 900px) { /* 手機、直拿的平板：盤在左、籌碼和「轉！」在右，下面整張表，壹頁放完 */
+  .wh-pane { display: grid; grid-template-columns: minmax(0, 1fr) 136px; gap: 6px; align-items: center; } .wh-pane > .wh-board, .wh-pane .wh-board, .wh-pane .sb-res { grid-column: 1 / -1; }
+  .wh-pane .wh-stage { order: 0; padding: 0 0 6px; align-self: center; } .wh-pane .wh-stage .wh-svg, .wh-pane .wh-stage.gl > .wh-svg { width: 100%; max-width: min(84%, 380px); margin: 0; } .wh-pane .wh-say { display: none; } .wh-pane .wh-say.hit { display: block; font-size: var(--type-small, .8125rem); }
+  .wh-pane .sb-bar { order: 0; gap: 6px; padding: 0; } .wh-pane .sb-sum { font-size: var(--type-small, .8125rem); text-align: center; } .wh-pane .sb-units { display: grid; grid-template-columns: auto auto; gap: 4px 8px; } .wh-pane .sb-units .bj-chip { width: 46px; height: 46px; border-width: 4px; font-size: var(--type-tiny, .6875rem); }
+  .wh-pane .sb-go { flex-direction: row-reverse; gap: 4px; width: 100%; } .wh-pane .sb-go .btn { min-width: 0; min-height: 44px; padding-inline: 8px; } .wh-pane .sb-go .btn.big { flex: 1; min-width: 0; }
+  .wh-board { padding: 6px; gap: 3px; } .wh-bet { min-height: 44px; } .wh-bet b { font-size: var(--type-body, .875rem); } .wh-in strong { font-size: var(--type-head, 1rem); }
+  .wh-pane .sb-sum small { display: none; } /* 押了以後字變多，不要換行，下面才不會跟著跳 */
+}
+@media (min-width: 761px) and (max-height: 899px), (min-width: 1000px) {
   .wh-pane { display: grid; grid-template-columns: minmax(210px, 2fr) 3fr; gap: 14px; align-items: start; }
   .wh-left { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; }
   .wh-right { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -96,7 +118,7 @@
   .wh-pane .sb-bar { padding: 0; }
   .wh-pane .sb-units { gap: 6px; }
   .wh-pane .sb-units .bj-chip { width: 44px; height: 44px; border-width: 4px; font-size: var(--type-small, .75rem); }
-  .wh-pane .sb-sec { padding: 6px 10px 8px; }
+  .wh-right .wh-board { order: 0; } .wh-right .sb-res { order: 1; } .wh-bet { min-height: 44px; }
 }
 @media (min-width: 761px) and (max-width: 999px) and (max-height: 899px) { .wh-pane .wh-svg { width: 210px; } }
 @media (min-width: 761px) and (max-height: 760px) { .wh-pane .wh-say { display: none; } .wh-pane .wh-stage { padding: 0; gap: 2px; } } /* 矮的視窗：荷官的話先收起來，「轉！」才在第壹屏 */

@@ -1,6 +1,7 @@
 // 瀏覽器檢查搬到 GitHub 上，很多台同時跑（12-23 翊文：「整個流程的效率真的可以有考慮」）。
 // 為什麼：這台電腦同時只能開三個測試瀏覽器，每個 session 都在排隊。GitHub 對公開的 repo 免費，用 Windows 的機器，字型跟大家的電腦一樣。
 //   npm run cloud -- reach [--screens bank:股票,lobby] [--sizes p375,d1366]     點擊檢查（ui_reach.cjs），不寫就全部
+//        指名畫面時，整張照片也會存：加 --photos 資料夾，跑完抓回來（12-23，這台電腦開不了瀏覽器的時候用）
 //   npm run cloud -- ui [--screens 畫面] [--sizes phone,desktop]                  版面檢查（ui_check.cjs）
 //   npm run cloud -- bank [--screens 一直更新,股票賣]                                    銀行每一顆鈕的比對（patch_same.cjs）＋一直更新的檢查（bank_live.cjs）
 //   npm run cloud -- mid [--screens 賭場,拍賣]                                          要登入、多人的（開模擬器：ui_reach_mid.cjs、crate_party.cjs --case reach）
@@ -31,7 +32,7 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   if (kind === "mid") return midPlan(want);
   const all = uniq(kind === "reach" ? require("./ui_reach.cjs").SCREENS.map(s => s.id) : require("./ui_check.cjs").SCREENS.filter(s => !s.needLogin).map(s => s.id));
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
-  return deal(want || all, max, heavy).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`] : [])] }));
+  return deal(want || all, max, heavy).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] }));
 }
 // 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤＝crate_party 那支，其他是 ui_reach_mid 的組名。
 const MID = [["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣"], ["走棋盤"]], SET = "1", PORT = "5301";
@@ -98,6 +99,12 @@ function local(argv) {
   { const w = require("../dev/team.cjs").warnClash(); if (w) console.log(w); } // 做到一半就先知道跟誰撞，不要等到上線（12-23）
   const r = dispatch(WF, { kind, screens: val("--screens"), sizes: val("--sizes") }, { ref: br, onId: (id, url) => console.log(url) });
   console.log(runLog(r.id).split("\n").filter(l => l.startsWith("合起來\t")).map(logBody).filter(l => l.startsWith("│")).map(l => l.slice(1)).join("\n"));
+  if (val("--photos")) { // 抓照片：每台一包，全部放進同一個資料夾
+    const dir = path.resolve(val("--photos")), tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "cloud_photos_")), g = spawnSync("gh", ["run", "download", String(r.id), "-D", tmp], { cwd: ROOT, encoding: "utf8" });
+    const l = g.status ? [] : fs.readdirSync(tmp, { recursive: true }).map(String).filter(f => /\.(jpg|png)$/.test(f)); fs.mkdirSync(dir, { recursive: true });
+    l.forEach(f => fs.copyFileSync(path.join(tmp, f), path.join(dir, path.basename(f)))); fs.rmSync(tmp, { recursive: true, force: true });
+    console.log(g.status ? "✗ 照片抓不下來：" + (g.stderr || "").trim() : `照片 ${l.length} 張：${dir}`);
+  }
   return r.ok ? 0 : 1;
 }
 async function main() {

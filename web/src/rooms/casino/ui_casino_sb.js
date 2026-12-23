@@ -13,15 +13,15 @@ import { tipOn } from "../../core/ui_tip.js";
 
 export const SB_UNITS = [100, 1000, 10000, 100000];
 // 結果出來：把結果卡捲進賭場內文看得到的範圍（只捲 .cas-body，不連外層壹起捲）
-export function sbShowResult() {
+export function sbShowResult(room = 110) { // room：下面要留多少（貼在底下的列會蓋住）
   setTimeout(() => {
     const el = document.querySelector(".sb-res"), body = el && el.closest(".cas-body");
     if (!body) return;
-    const over = el.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + 110;
+    const over = el.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + room;
     if (over > 0) body.scrollTo({ top: body.scrollTop + over, behavior: "smooth" });
   }, 80);
 }
-const pct = p => `${Math.round(p * 1000) / 10}%`;
+export const sbPct = p => `${Math.round(p * 1000) / 10}%`;
 const back = t => Math.round(t.p * t.mult * 100); // 平均每押 100 拿回幾
 // 同壹次進賭場（casinoState 的 S）共用的 sbInfo：{ S, info, busy }
 let CACHE = { S: null, info: null, busy: false };
@@ -50,12 +50,12 @@ export function sbSub(st, info, t) {
   const cur = st.bets[t.id] || 0, next = cur - Math.max(st.unit, info.minBet);
   if (next < info.minBet) delete st.bets[t.id]; else st.bets[t.id] = next;
 }
-// 壹顆押法按鈕。cls：額外的 class（轉盤的顏色）；label：預設是伺服器給的名字
+// 壹顆押法按鈕。cls：額外的 class（轉盤的顏色）；label：預設是伺服器給的名字；face：鈕上只放這些（下注表的格子），名字就只給報讀和說明牌
 export function sbOpt(st, info, t, o) {
   const amt = st.bets[t.id] || 0, label = (o && o.label) || t.label;
-  const b = h("button", { type: "button", class: "sb-opt" + (amt ? " on" : "") + (o && o.cls ? " " + o.cls : ""), disabled: o && o.busy ? true : null, "aria-pressed": String(!!amt) },
-    h("b", null, label), h("small", null, `×${t.mult}・${pct(t.p)}`), amt ? h("i", { class: "sb-amt" }, casNum(amt)) : null);
-  tipOn(b, { title: label, what: `中獎機率 ${pct(t.p)}，贏了拿 ${t.mult} 倍（含本金）。`, how: [`平均每押 100 拿回 ${back(t)}`, `這種押法單筆最多押 ${casNum(t.max)}`, "點壹下加壹個單位，再點再加；右邊的「−」退壹個"] });
+  const b = h("button", { type: "button", class: "sb-opt" + (amt ? " on" : "") + (o && o.cls ? " " + o.cls : ""), disabled: o && o.busy ? true : null, "aria-pressed": String(!!amt), "aria-label": o && o.face ? `${label} ×${t.mult} 機率 ${sbPct(t.p)}${amt ? ` 押了 ${casNum(amt)}` : ""}` : null },
+    o && o.face ? o.face : [h("b", null, label), h("small", null, `×${t.mult}・${sbPct(t.p)}`)], amt ? h("i", { class: "sb-amt" }, casNum(amt)) : null);
+  tipOn(b, { title: label, what: `中獎機率 ${sbPct(t.p)}，贏了拿 ${t.mult} 倍（含本金）。`, how: [`平均每押 100 拿回 ${back(t)}`, `這種押法單筆最多押 ${casNum(t.max)}`, "點壹下加壹個單位，再點再加；右邊的「−」退壹個"] });
   b.addEventListener("click", () => { sbAdd(st, info, t); o.onChange(); });
   if (!amt) return b;
   const minus = h("button", { type: "button", class: "sb-minus", "aria-label": `${label} 少押壹個單位`, disabled: o && o.busy ? true : null }, "−");

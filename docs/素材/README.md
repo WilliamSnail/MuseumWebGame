@@ -27,14 +27,14 @@
 `web/public/sfx/`，清單在 `shared/game/sfx_files.js`。
 
 <!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->
-共 446 個成品，446 個有標註說明（沒標註的在最下面「待標註」）。
+共 422 個成品，422 個有標註說明（沒標註的在最下面「待標註」）。
 
 ### 框和邊條
 
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
-| `cellar/kit/bar-h.webp`、`cellar/kit/bar-v.webp`、`cellar/kit/corner-bl.webp`、`cellar/kit/corner-br.webp`、`cellar/kit/corner-tl.webp`、`cellar/kit/corner-tr.webp`、`cellar/kit/rivet-h.webp`、`cellar/kit/rivet-v.webp` | 460×44、44×460、200×202、200×201、200×196、220×44、44×220 | 地下室石板鐵框零件：石板、鐵條、四角、鉚釘 | 暗色石板面板 | css/rooms/cellar.css | assets/panel-kit 石板系列（41f45c13）；tools/assets/build_panel_kits.py |
-| `cellar/kit/stone.webp` | 512×512 | 地下室石板鐵框零件：石板、鐵條、四角、鉚釘 | 暗色石板面板 | css/rooms/cellar.css、rooms/cellar/board_view.js | assets/panel-kit 石板系列（41f45c13）；tools/assets/build_panel_kits.py |
+| `cellar/kit/bar-h.webp`、`cellar/kit/bar-v.webp`、`cellar/kit/corner-bl.webp`、`cellar/kit/corner-br.webp`、`cellar/kit/corner-tl.webp`、`cellar/kit/corner-tr.webp`、`cellar/kit/rivet-h.webp`、`cellar/kit/rivet-v.webp` | 460×44、44×460、200×202、200×201、200×196、220×44、44×220 | 地下室石板鐵框零件：石板、鐵條、四角、鉚釘 | 暗色石板面板 | （還沒接） | assets/panel-kit 石板系列（41f45c13）；tools/assets/build_panel_kits.py |
+| `cellar/kit/stone.webp` | 512×512 | 地下室石板鐵框零件：石板、鐵條、四角、鉚釘 | 暗色石板面板 | rooms/cellar/board_view.js | assets/panel-kit 石板系列（41f45c13）；tools/assets/build_panel_kits.py |
 | `diner/awning.webp`、`diner/lights.webp` | 276×56、455×48 | 條紋遮陽棚（橫向重複）／掛燈串（橫向重複） | 任何夜市、攤車的頂 | css/rooms/casino/diner.css | 餐車 D-4（11-20） |
 | `gallery/frame-dark.webp`、`gallery/frame-plain.webp`、`gallery/frame-wood.webp` | 220×253 | 畫廊的畫框，三種顏色：dark 黑、wood 木頭、plain 銀白，九宮格，形狀跟 ui2-frame 一樣 | 今日特展和收藏的畫（gallery_wall.css 的 .fr-dark、.fr-wood、.fr-plain）；金色那個還是 ui_skin/ui2-frame | css/rooms/gallery_wall.css | ui_skin/ui2-frame.webp 換顏色（12-23，程式調的） |
 | `kit/dark-bar-h.webp` | 201×24 | 深色木條（橫向重複接） | 深色面板的上下緣、分隔 | （還沒接） | assets/panel-kit/card-bar-raw（41f45c13） |
@@ -84,11 +84,11 @@
 | `cellar_board/crate-side.webp` | 256×256 | 木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來 | 木箱、櫃子、台子的側面；外框轉 90 度就是直的 | rooms/cellar/board_view.js | kit/wood-fill 加工（12-22） |
 | `cellar_board/frame-wood.webp` | 256×64 | 木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來 | 木箱、櫃子、台子的側面；外框轉 90 度就是直的 | css/rooms/crate.css、css/rooms/crate_home.css、css/rooms/crate_walk.css | kit/wood-fill 加工（12-22） |
 | `cellar_board/litter-4.webp` | 512×512 | 地下 B4 地上泡過水的紙，去背，2×2 格四種：單張、兩張疊、撕角、摺過 | 散在 B4 棋盤的地上（board_view.js 的 litter） | rooms/cellar/board_view.js | tools/assets/cellar_papers.py 畫的（12-22） |
-| `cellar_fight/map-b1.webp` | 512×512 | 地下各層的材質：B1 舊木板 | 地板、木頭的面；地下選路的底 | css/rooms/route.css、rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
-| `cellar_fight/map-b2.webp` | 512×512 | 地下各層的材質：B2 碎石板 | 地板、石牆；地下選路的底 | css/rooms/crate.css、css/rooms/route.css、rooms/cellar/board_view.js | assets/cellar2 1-1、1-4（41f45c13） |
-| `cellar_fight/map-b3.webp` | 512×512 | 地下各層的材質：B3 綠色花紋壁紙 | 牆（是壁紙，不要當地板）；地下選路的底 | css/rooms/route.css、rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
-| `cellar_fight/map-b4.webp` | 512×512 | 地下各層的材質：B4 泡過水的紙 | 地板；地下選路的底 | css/rooms/route.css、rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
-| `cellar_fight/map-b5.webp` | 512×512 | 地下各層的材質：B5 空白的紙（淡格線） | 地板、牆；地下選路的底 | css/rooms/route.css、rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
+| `cellar_fight/map-b1.webp` | 512×512 | 地下各層的材質：B1 舊木板 | 地板、木頭的面；地下選路的底 | rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
+| `cellar_fight/map-b2.webp` | 512×512 | 地下各層的材質：B2 碎石板 | 地板、石牆；地下選路的底 | css/rooms/crate.css、rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
+| `cellar_fight/map-b3.webp` | 512×512 | 地下各層的材質：B3 綠色花紋壁紙 | 牆（是壁紙，不要當地板）；地下選路的底 | rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
+| `cellar_fight/map-b4.webp` | 512×512 | 地下各層的材質：B4 泡過水的紙 | 地板；地下選路的底 | rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
+| `cellar_fight/map-b5.webp` | 512×512 | 地下各層的材質：B5 空白的紙（淡格線） | 地板、牆；地下選路的底 | rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
 | `diner/board.webp` | 256×183 | 餐車的木檯面（有接縫，改用 kit/wood-fill 鋪）／黑板 | 木質底、黑板說明板 | css/rooms/casino/diner.css | 餐車 D-3（11-20） |
 | `diner/counter.webp` | 256×256 | 餐車的木檯面（有接縫，改用 kit/wood-fill 鋪）／黑板 | 木質底、黑板說明板 | （還沒接） | 餐車 D-3（11-20） |
 | `gl/brush.webp`、`gl/fiber-suits.webp`、`gl/fiber-tone.webp`、`gl/fiber.webp`、`gl/glaze.webp`、`gl/grain.webp`、`gl/hide-tone.webp`、`gl/hide.webp`、`gl/pile-tone.webp`、`gl/pile.webp`、`gl/room.png`、`gl/speck.webp`、`gl/weave.webp` | 256×256、512×512、768×248、128×128 | 立體畫面的材質（花紋、凹凸、顏色、反光） | three.js 的立體物件，從 gl_mats.js 叫名字用；平面的介面不要直接拿 | （還沒接） | 程式畫的：tools/dev/shot/mats_bake.cjs（12-23），要改改那支重跑 |
@@ -100,9 +100,8 @@
 
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
-| `cellar_fight/act-team.webp`、`cellar_fight/act.webp`、`cellar_fight/bar-cap.webp`、`cellar_fight/bar-teal.webp`、`cellar_fight/move.webp`、`cellar_fight/ring.webp`、`cellar_fight/role.webp`、`cellar_fight/sign-chain.webp`、`cellar_fight/sign.webp`、`cellar_fight/ui-btn-1.webp`、`cellar_fight/ui-btn-2.webp`、`cellar_fight/ui-btn-3.webp` | 560×112、666×112、160×59、269×36、1536×96、300×299、360×70、66×140、600×449、200×199 | 打怪介面零件：按鈕、血條、行動牌、告示、環 | 打怪畫面 | css/rooms/fight.css、rooms/cellar/board_view.js | assets/cellar2 3-8～3-17（11-13，41f45c13） |
-| `cellar_fight/bar-channel.webp`、`cellar_fight/bar-red.webp` | 269×36 | 打怪介面零件：按鈕、血條、行動牌、告示、環 | 打怪畫面 | css/rooms/crate.css、css/rooms/fight.css、rooms/cellar/board_view.js | assets/cellar2 3-8～3-17（11-13，41f45c13） |
-| `cellar_fight/card-1.webp`、`cellar_fight/card-2.webp`、`cellar_fight/card.webp` | 293×420、586×420 | 打怪介面零件：按鈕、血條、行動牌、告示、環 | 打怪畫面 | rooms/cellar/board_view.js | assets/cellar2 3-8～3-17（11-13，41f45c13） |
+| `cellar_fight/act.webp`、`cellar_fight/card-1.webp`、`cellar_fight/card-2.webp`、`cellar_fight/card.webp` | 666×112、293×420、586×420 | 打怪介面零件：按鈕、血條、行動牌、告示、環 | 打怪畫面 | rooms/cellar/board_view.js | assets/cellar2 3-8～3-17（11-13，41f45c13） |
+| `cellar_fight/bar-channel.webp`、`cellar_fight/bar-red.webp` | 269×36 | 打怪介面零件：按鈕、血條、行動牌、告示、環 | 打怪畫面 | css/rooms/crate.css、rooms/cellar/board_view.js | assets/cellar2 3-8～3-17（11-13，41f45c13） |
 | `ui_skin/ui2-tab-1.webp`、`ui_skin/ui2-tab-2.webp` | 270×133、274×137 | 頁籤牌子（銅牌，選中／沒選） | 每個廳的頁籤 | css/core/onescreen.css、css/rooms/office.css | assets/ui2/P-13_tab-plates（41f45c13）；docs/素材/頁籤牌子素材.md |
 
 ### 圖示和印章
@@ -153,14 +152,13 @@
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
 | `board/museum_floorplan.webp` | 1344×756 | 文化部寄來的館舍平面圖 | 公佈欄附圖（點了放大） | （還沒接） | 12-11 加（W51 公佈欄） |
-| `cellar/banner-iron.webp`、`cellar/notice.webp`、`cellar/panel-stone.webp`、`cellar/scroll.webp`、`cellar/step-disabled.webp`、`cellar/step-hover.webp`、`cellar/step-normal.webp`、`cellar/step-pressed.webp` | 621×91、466×272、459×329、278×233、560×123 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/cellar.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
+| `cellar/banner-iron.webp`、`cellar/notice.webp`、`cellar/scroll.webp` | 621×91、466×272、278×233 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/cellar.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `cellar/bg.webp` | 1024×572 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/cellar.css、css/rooms/crate.css、css/rooms/crate_walk.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `cellar/card-common.webp`、`cellar/card-eldritch.webp`、`cellar/card-epic.webp`、`cellar/card-legend.webp`、`cellar/card-rare.webp` | 198×268、196×268、200×270、197×268 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/core/onescreen.css、css/rooms/cellar.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
-| `cellar/door-current.webp`、`cellar/door-open.webp`、`cellar/door-sealed.webp`、`cellar/key.webp`、`cellar/medallion.webp` | 240×353、86×179、180×179 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | （還沒接） | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
-| `cellar/door-locked.webp`、`cellar/ped-broken.webp` | 240×353、240×234 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | rooms/ui_rooms_play.js | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
+| `cellar/door-current.webp`、`cellar/door-locked.webp`、`cellar/door-open.webp`、`cellar/door-sealed.webp`、`cellar/key.webp`、`cellar/medallion.webp`、`cellar/panel-stone.webp`、`cellar/ped-broken.webp`、`cellar/step-disabled.webp`、`cellar/step-hover.webp`、`cellar/step-normal.webp`、`cellar/step-pressed.webp` | 240×353、86×179、180×179、459×329、240×234、560×123 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | （還沒接） | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `cellar/lantern.webp` | 96×194 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/crate.css、rooms/cellar/board_art.js、rooms/cellar/board_flat.js | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `cellar/ped-glow.webp` | 240×253 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/crate.css、css/rooms/crate_home.css、css/rooms/crate_pick.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
-| `cellar/ped-normal.webp` | 240×234 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/crate_home.css、rooms/ui_rooms_play.js | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
+| `cellar/ped-normal.webp` | 240×234 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/crate_home.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `cellar/tag.webp` | 220×202 | 地下室素材（石牆背景、鐵框石面板、告示、鐵橫條、捲軸、門、展台、稀有度卡、按鈕） | 地下收藏庫畫面 | css/rooms/crate.css | assets/cellar/_c1～_c5 總表（翊文 11-11 生，41f45c13）；assets/cellar/ 還留著切好的單張 |
 | `lobby/cellar-land.webp`、`lobby/cellar-port.webp` | 636×354、570×471 | 大廳地圖的地下收藏庫那一格：石頭井、螺旋樓梯、底下的火光、提燈（橫式／手機直式） | 蓋在大廳底圖上（ui_lobby.js 的 cellarArt） | （還沒接） | tools/assets/lobby_cellar.cjs 畫的（12-22） |
 | `lobby/land.webp` | 1024×572 | 大廳導覽圖底圖（橫式／手機直式） | 大廳 | rooms/lobby/lobby_layer.js、rooms/ui_lobby.js | assets/floorplan（41f45c13） |
@@ -195,15 +193,13 @@
 | `cellar_fight/foe-f5a.webp` | 756×300 | B5 排隊的。一張三格：平常、出招、安靜了（掛著牌子） | 地下打怪；第三格可以當「已經安靜」的擺設 | rooms/cellar/board_art.js、rooms/cellar/board_flat.js、rooms/cellar/board_view.js | assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13） |
 | `cellar_fight/foe-f5b.webp` | 756×300 | B5 差一點的。一張三格：平常、出招、安靜了（掛著牌子） | 地下打怪；第三格可以當「已經安靜」的擺設 | rooms/cellar/board_art.js、rooms/cellar/board_flat.js、rooms/cellar/board_view.js | assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13） |
 | `cellar_fight/foe-f5g.webp` | 756×300 | B5 守門：門前的那一個。一張三格：平常、出招、安靜了（掛著牌子） | 地下打怪；第三格可以當「已經安靜」的擺設 | rooms/cellar/board_art.js、rooms/cellar/board_flat.js、rooms/cellar/board_view.js | assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13） |
-| `cellar_fight/fx-brave.webp`、`cellar_fight/fx-calm.webp`、`cellar_fight/fx-flee.webp`、`cellar_fight/fx-grow.webp`、`cellar_fight/fx-guard.webp`、`cellar_fight/fx-phase.webp`、`cellar_fight/fx-push.webp`、`cellar_fight/fx-san.webp`、`cellar_fight/fx-see.webp`、`cellar_fight/fx-stamp.webp` | 1188×160、918×200、1320×130、894×148、720×180、1760×190、1400×186、738×200、936×158、630×220 | 打怪的特效：壯膽、安撫、逃跑、成長、擋、第二階段、推、理智、看穿、蓋章 | 地下打怪、其他戰鬥回饋 | css/rooms/fight.css、rooms/cellar/board_fx.js、rooms/cellar/board_view.js | assets/cellar2 2-3_*（11-12，41f45c13） |
-| `cellar_fight/stage-b1.webp`、`cellar_fight/stage-b2.webp`、`cellar_fight/stage-b3.webp`、`cellar_fight/stage-b4.webp`、`cellar_fight/stage-b5.webp` | 1376×768、1024×572、1376×774 | 打怪畫面的怪物（五層×三種）／各層舞台 | 地下打怪 | css/rooms/fight.css、css/rooms/route.css、rooms/cellar/board_view.js | assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13） |
+| `cellar_fight/fx-brave.webp`、`cellar_fight/fx-calm.webp`、`cellar_fight/fx-grow.webp`、`cellar_fight/fx-guard.webp`、`cellar_fight/fx-push.webp`、`cellar_fight/fx-san.webp`、`cellar_fight/fx-see.webp`、`cellar_fight/fx-stamp.webp` | 1188×160、918×200、894×148、720×180、1400×186、738×200、936×158、630×220 | 打怪的特效：壯膽、安撫、逃跑、成長、擋、第二階段、推、理智、看穿、蓋章 | 地下打怪、其他戰鬥回饋 | rooms/cellar/board_fx.js、rooms/cellar/board_view.js | assets/cellar2 2-3_*（11-12，41f45c13） |
+| `cellar_fight/stage-b1.webp`、`cellar_fight/stage-b2.webp`、`cellar_fight/stage-b3.webp`、`cellar_fight/stage-b4.webp`、`cellar_fight/stage-b5.webp` | 1376×768、1024×572、1376×774 | 打怪畫面的怪物（五層×三種）／各層舞台 | 地下打怪 | rooms/cellar/board_view.js | assets/cellar2 2-1、2-2（翊文 11-12 生，41f45c13） |
 
 ### 地圖零件
 
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
-| `cellar_fight/map-mark.webp` | 492×128 | 地下地圖：各層、節點、標記 | 地下選路 | css/rooms/route.css、rooms/cellar/board_view.js、rooms/cellar/crate_view.js | assets/cellar2 1-1、1-4（41f45c13） |
-| `cellar_fight/map-node.webp` | 795×160 | 地下地圖：各層、節點、標記 | 地下選路 | css/rooms/crate.css、css/rooms/crate_home.css、css/rooms/route.css | assets/cellar2 1-1、1-4（41f45c13） |
 | `map/fog.webp`、`map/ledger.webp`、`map/paper.webp`、`map/pin-lit.webp`、`map/pin-new.webp`、`map/pin-outline.webp`、`map/stamp-header.webp`、`map/stamp-initials.webp`、`map/stamp-ring1.webp`、`map/stamp-ring2.webp`、`map/stamp-ring3.webp`、`map/stamp-square.webp`、`map/who-abacus.webp`、`map/who-apron.webp`、`map/who-broom.webp`、`map/who-chisel.webp`、`map/who-hat.webp`、`map/who-lantern.webp`、`map/who-postman.webp`、`map/who-scale.webp`、`map/who-scarf.webp`、`map/who-umbrella.webp` | 800×242、74×86、512×512、176×266、177×266、170×262、357×138、199×199、263×263、261×261、227×232、200×187、200×199、199×187 | 館外地圖零件：紙底、帳頁行線、紙邊角、圖釘、章、人物剪影、腳印、霧 | 館外地圖 | rooms/ui_map.js | assets/map/M-1～M-9（11-16，41f45c13）；tools/assets/map_assets.py |
 | `map/icon-blank.webp`、`map/icon-bridge.webp`、`map/icon-cup.webp`、`map/icon-gate.webp`、`map/icon-harbour.webp`、`map/icon-island.webp`、`map/icon-lamp.webp`、`map/icon-mailbox.webp`、`map/icon-market.webp`、`map/icon-pawn.webp`、`map/icon-school.webp`、`map/icon-shop.webp`、`map/icon-signboard.webp`、`map/icon-stop.webp`、`map/icon-umbrella.webp` | 121×125、159×86、77×102、154×137、152×85、136×119、46×148、80×121、142×136、120×132、143×142、116×103、109×148、72×143、114×115 | 館外地圖的地點圖示 | 館外地圖 | rooms/ui_map.js | assets/map/M-5（41f45c13）；tools/assets/map_assets.py |
 
@@ -212,13 +208,11 @@
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
 | `cellar_fight/ui-frame.webp` | 140×136 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/crate.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
-| `cellar_fight/ui-panel.webp` | 640×262 | 地下打怪的其他介面零件 | 打怪畫面 | css/core/onescreen.css、css/rooms/crate_pick.css、css/rooms/fight.css | assets/cellar2（41f45c13） |
-| `cellar_fight/ui-plaque-1.webp`、`cellar_fight/ui-rail.webp` | 200×97、1024×45 | 地下打怪的其他介面零件 | 打怪畫面 | rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
-| `cellar_fight/ui-plaque-2.webp`、`cellar_fight/ui-ring-2.webp`、`cellar_fight/ui-rug-1.webp`、`cellar_fight/ui-rug-2.webp`、`cellar_fight/ui-status.webp`、`cellar_fight/ui-timer.webp`、`cellar_fight/ui-trait.webp` | 200×97、120×120、220×125、408×72、160×160、864×88 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/fight.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
-| `cellar_fight/ui-plate.webp` | 240×78 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/crate.css、css/rooms/crate_pick.css、css/rooms/fight.css | assets/cellar2（41f45c13） |
-| `cellar_fight/ui-ribbon.webp` | 700×120 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/fight.css、css/rooms/hall.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
-| `cellar_fight/ui-ring-1.webp` | 120×120 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/crate_home.css、css/rooms/fight.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
-| `cellar_fight/ui-sbtn.webp` | 220×91 | 地下打怪的其他介面零件 | 打怪畫面 | css/core/onescreen.css、css/rooms/crate.css、css/rooms/fight.css | assets/cellar2（41f45c13） |
+| `cellar_fight/ui-panel.webp` | 640×262 | 地下打怪的其他介面零件 | 打怪畫面 | css/core/onescreen.css、css/rooms/crate_pick.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
+| `cellar_fight/ui-plate.webp` | 240×78 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/crate.css、css/rooms/crate_pick.css、css/rooms/hall.css | assets/cellar2（41f45c13） |
+| `cellar_fight/ui-ribbon.webp` | 700×120 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/hall.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
+| `cellar_fight/ui-ring-1.webp` | 120×120 | 地下打怪的其他介面零件 | 打怪畫面 | css/rooms/crate_home.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
+| `cellar_fight/ui-sbtn.webp` | 220×91 | 地下打怪的其他介面零件 | 打怪畫面 | css/core/onescreen.css、css/rooms/crate.css、rooms/cellar/board_view.js | assets/cellar2（41f45c13） |
 | `lobby/banner-thin.webp`、`lobby/card-active.webp`、`lobby/card-done.webp`、`lobby/card-normal.webp`、`lobby/divider.webp`、`lobby/dot-green.webp`、`lobby/panel-parch.webp` | 1116×92、900×229、899×210、899×208、600×62、48×48、548×389 | 大廳零件（卡、分隔線、頭像框…） | 大廳 | css/rooms/lobby.css | assets/ui（41f45c13） |
 | `lobby/dot-red.webp`、`lobby/ic-nameplate.webp`、`lobby/ic-postcard.webp`、`lobby/ic-quill.webp`、`lobby/ic-rosette.webp`、`lobby/ic-scroll.webp`、`lobby/ic-watch.webp`、`lobby/ring-hover.webp`、`lobby/ring-pressed.webp`、`lobby/room-bank.webp`、`lobby/room-board.webp`、`lobby/room-casino.webp`、`lobby/room-cellar.webp`、`lobby/room-fusion.webp`、`lobby/room-library.webp`、`lobby/room-office.webp`、`lobby/room-workshop.webp` | 48×49、72×72、128×128、96×96 | 大廳零件（卡、分隔線、頭像框…） | 大廳 | （還沒接） | assets/ui（41f45c13） |
 | `lobby/ring-normal.webp` | 128×128 | 大廳零件（卡、分隔線、頭像框…） | 大廳 | css/rooms/lobby.css、css/rooms/lobby_phone.css | assets/ui（41f45c13） |

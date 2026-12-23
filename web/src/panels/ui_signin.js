@@ -18,7 +18,7 @@ import { HOLIDAY_YEARS, funDaysOf, holidayOf, holidaysOn, nextHoliday } from "..
 import { cycleReward, weekRewardText, limitedInfo, limitedCount, makeupCheck, makeupDays, ownsLimited, signIn, signMakeup, signPreview, signedOn, signinMonth, signinState, stockOf, useTarget, wearDeco, weekProgress, wornDeco } from "../../../shared/social/signin.js";
 import { stampHow } from "../../../shared/story/core.js";
 import { storyState } from "../../../shared/story/state.js";
-import { cellarOpen, pocketName } from "../../../shared/cellar/items.js";
+import { pocketName } from "../../../shared/cellar/items.js";
 import { casNum } from "../../../shared/casino/core.js";
 import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, realTodayStr } from "../../../shared/core/logic.js";
 import { ART } from "../core/art.js";
@@ -148,7 +148,7 @@ function cycleTrack(k, done) {
   return h("ol", { class: "sg-cycle", "aria-label": `七天壹輪：今天是第 ${k} 天` }, [1, 2, 3, 4, 5, 6, 7].map(i => {
     const r = cycleReward(i);
     return h("li", { class: "sg-cy" + (i < k || (i === k && done) ? " done" : "") + (i === k ? " today" : "") + (i === 7 ? " big" : "") },
-      h("small", null, `第 ${i} 天`), r.insp ? h("span", null, `靈感 +${r.insp}`) : null, r.mood ? h("span", null, `心情 +${r.mood}`) : null, cellarOpen() ? h("span", null, "地下道具") : null,
+      h("small", null, `第 ${i} 天`), r.insp ? h("span", null, `靈感 +${r.insp}`) : null, r.mood ? h("span", null, `心情 +${r.mood}`) : null, h("span", null, "地下道具"),
       i < k || (i === k && done) ? h("i", { class: "sg-cy-ok", html: ART.icon("check"), "aria-hidden": "true" }) : null);
   }));
 }
