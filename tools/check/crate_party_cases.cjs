@@ -217,11 +217,12 @@ CASES.reach = async (c, H) => {
   const { measure, report } = require("./ui_reach_live.cjs"), [A, B] = c.L, rows = [], out = process.env.REACH_OUT || require("path").join(require("os").tmpdir(), "crate_reach");
   const m = (b, name, ready) => measure(b, name, rows, { out, back: c.size(b.i), ready }), click = (b, js) => b.run(js).then(() => sleep(900));
   const tapText = t => `(()=>{const x=[...document.querySelectorAll('button')].find(k=>k.offsetParent&&k.textContent.trim().startsWith(${J(t)}));x&&x.click();return !!x})()`;
-  await m(A, "走棋盤·逛"); await A.run("document.querySelector('.crate-scene .crate-back').click()"); await sleep(400); if (await A.run("!!document.querySelector('.crate-scene')")) await m(A, "離開前確認·逛");
+  const must = async (label, js) => { const ok = await A.run(js); if (!ok) c.line(false, "沒走到：" + label); return ok; };
+  await m(A, "走棋盤·逛"); await A.run("document.querySelector('.crate-scene .crate-back').click()"); await sleep(400); if (await must("離開前確認", "!!document.querySelector('.crate-scene')")) await m(A, "離開前確認·逛");
   await sleep(3000); await H.fight(c.L); await m(A, "走棋盤·回合制");
   await click(A, "document.querySelector('.crate-scene .crate-back').click()"); await m(A, "離開前確認·回合制"); await sleep(3000);
-  await A.run(tapText("說")); await sleep(600); await m(A, "短句展開"); await A.run("[...document.querySelectorAll('.crate-sayb')].length && " + tapText("說")); await sleep(600);
-  await A.run(tapText("道具")); await sleep(600); await m(A, "道具匣"); await A.run("document.querySelector('.crate-traybk')?.click()"); await sleep(600);
+  await must("說", tapText("說")); await sleep(600); await m(A, "短句展開"); await A.run("[...document.querySelectorAll('.crate-sayb')].length && " + tapText("說")); await sleep(600);
+  await must("道具", tapText("道具")); await sleep(600); await m(A, "道具匣"); await A.run("document.querySelector('.crate-traybk')?.click()"); await sleep(600);
   await A.run("document.querySelectorAll('.crate-mate')[1]?.click()"); await sleep(900); await m(A, "選了佩佩·動作列");
   if (B) { await H.pressEnd(B); await sleep(2500); await m(A, "隊友按了結束·倒數"); await sleep(9000); }
   const pid = await A.run("__crate.people.pid"), run = JSON.parse((await db("boardRun/" + pid, "GET")).j); run.s.over = "win"; run.s.how = "find"; run.n++; run.ev = [];
