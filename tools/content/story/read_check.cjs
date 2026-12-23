@@ -377,18 +377,20 @@ function dayPacket(key) {
     if (!books.length) throw new Error(key + " 今天沒有書：冷讀書沒東西讀");
     const recall = before.map(b => b.split("\n").filter((x, i) => i === 0 || /^(前情|公佈欄)：/.test(x)).join("\n"));
     out.push(path.join(dir, base + "_書.txt"), path.join(dir, base + "_記不住.txt"));
-    fs.writeFileSync(out[3], `# 今天 ${date} 館裡新上架的書\n（括號裡的字是遊戲的旁白，寫你讀到這裡時的動作）\n\n${bookPacketText(week, day) || books.map(r => r.text).join("\n\n")}\n`);
+    fs.writeFileSync(out[3], `# 今天 ${date} 館裡新上架的書\n（括號裡的字是遊戲的旁白，寫你讀到這裡時的動作）\n\n${bookPacketText(week, day, t.G) || books.map(r => r.text).join("\n\n")}\n`);
     fs.writeFileSync(out[4], `# 前幾天你只記得這些\n${recall.join("\n\n")}\n\n# 今天 ${date}（要審的）\n${today.map(line).join("\n")}\n`);
   }
   return out;
 }
 // 冷讀書的題本：一本一本分開，標上玩家在書架上看得到的種類（12-20：三本接在一起印，讀者以為是同一本）
-function bookPacketText(week, day) {
-  const f = path.join(ROOT, "content/weeks", week, `d${day}.json`);
+function bookPacketText(week, day, G, root = ROOT) {
+  const f = path.join(root, "content/weeks", week, `d${day}.json`);
   if (!fs.existsSync(f)) return "";
   const books = JSON.parse(fs.readFileSync(f, "utf8")).books || [];
   const kind = b => b.ending ? "這週的結局書（收這壹週發生的事）" : /^main/.test(b.line || "") ? "館史（主線，壹週壹章；前面幾章在前幾週上架過）" : "今天的書";
-  return books.map((b, i) => `## 第 ${i + 1} 本：《${b.title}》｜${kind(b)}\n${(b.pages || []).map(p => String(p).replace(/\[\[([^|\]]+)\|[^\]]+\]\]/g, (m, x) => x)).join("\n\n")}`).join("\n\n");
+  const plain = p => String(p).replace(/\[\[([^|\]]+)\|[^\]]+\]\]/g, (m, x) => x);
+  const page = p => G.isChoiceText(p) ? [plain(p.text), ...Object.entries(p.byChoice).filter(([k]) => k !== "from").map(([k, v]) => `（以前選「${k}」的人，上面那一段換成：）${plain(v)}`)].join("\n") : plain(p);
+  return books.map((b, i) => `## 第 ${i + 1} 本：《${b.title}》｜${kind(b)}\n${(b.pages || []).map(page).join("\n\n")}`).join("\n\n");
 }
 function dayRecord(key, pairs) {
   const { week, day } = dayKey(key), readers = {}, counts = {};
@@ -433,7 +435,7 @@ function scriptRecord(week, file, round, pairs) {
   return { errors: scriptReadErrors(s), apply: writeDraft(week, file, s) };
 }
 
-module.exports = { DAY_FLOOR_ROUND, DAY_FLOOR, DAY_FLOOR_SLACK, GAME_WORDS, gameWord, gameWordsAll, DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor, selfcheckErrors, TEMPLATE_FROM, DEPTH_FROM, DEPTH_Q, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
+module.exports = { DAY_FLOOR_ROUND, DAY_FLOOR, DAY_FLOOR_SLACK, GAME_WORDS, gameWord, gameWordsAll, DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor, selfcheckErrors, TEMPLATE_FROM, DEPTH_FROM, DEPTH_Q, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, bookPacketText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
 if (require.main === module) {
   const argv = process.argv.slice(2), mode = argv[0];
   if (mode === "--packet") console.log("題本：" + packet(argv.slice(1)));
