@@ -79,12 +79,12 @@ SCREENS.workshop = (root, params) => {
     plate.replaceChildren(h("b", null, d.title), h("span", null, d.extra), free ? h("small", null, rdot(pick[ROLLED]), " ", pick[ROLLED], "　", d.no) : h("small", null, "稀有度：做出來才知道"));
   };
   const drawMake = () => {
-    const cost = makeCost(P, pick), can = canMake(P, pick), mat = !free && can.ok && isCapMat(pick.帽子);
+    const cost = makeCost(P, pick), can = canMake(P, pick), mat = !free && can.ok && isCapMat(pick.帽子), hm = hatMat(pick.帽子), out = !!hm && !hm.left; // out：帽子的材料用完了，鈕上只寫短的，怎麼再拿到寫在帽子說明裡
     quirkRow.replaceChildren(...[quirkMakeBox(pick)].filter(Boolean)); // 11-08：怪癖讓這隻多花或少花幾靈感，要明顯
     makeBtn.classList.toggle("no", !can.ok);
     makeBtn.setAttribute("aria-label", free ? "做！" : costText("做", cost));
     const matNote = mat ? h("small", { class: "wb-mat" }, icon("hat"), `會用掉「${pick.帽子}」${hatMat(pick.帽子).left === 1 ? "最後" : ""}壹份材料`) : null;
-    makeBtn.replaceChildren(...[h("b", null, free ? "做！" : "做"), free ? null : h("span", null, `花 ${cost} 靈感`), can.ok ? (free ? null : inspHave(cost)) : h("small", { class: "wb-why" }, can.reason), matNote].filter(Boolean));
+    makeBtn.replaceChildren(...[h("b", null, free ? "做！" : "做"), free ? null : h("span", null, `花 ${cost} 靈感`), can.ok ? (free ? null : inspHave(cost)) : h("small", { class: "wb-why" }, out ? "這頂帽子的材料用完了" : can.reason), matNote].filter(Boolean));
   };
   const drawTools = () => {
     tools.replaceChildren(
@@ -167,7 +167,15 @@ SCREENS.workshop = (root, params) => {
     return card;
   };
   // 帽子說明換壹頂：點的那壹張留在原來的高度（手機的說明插在中間，不留住會跳走）
-  const showHat = name => { const at = () => { const c = $$(".wb-c", cards).find(x => x.dataset.name === name); return c ? c.getBoundingClientRect().top : 0; }, y = at(); look = name; drawCards(); const d = at() - y; if (narrow.matches && d) window.scrollBy(0, d); };
+  const showHat = name => { const at = () => { const c = $$(".wb-c", cards).find(x => x.dataset.name === name); return c ? c.getBoundingClientRect().top : 0; }, y = at(); look = name; drawCards(); const d = at() - y; if (narrow.matches && d) window.scrollBy(0, d); seeHat(name); };
+  // 手機：說明插在那排下面，常被黏在底下的「做」擋住。往下捲到看得完，但點的那頂不捲出去
+  const seeHat = name => {
+    if (!narrow.matches) return;
+    const c = $$(".wb-c", cards).find(x => x.dataset.name === name), card = $(".wb-hat", cards);
+    if (!c || !card) return;
+    const d = Math.min(card.getBoundingClientRect().bottom - makeBtn.getBoundingClientRect().top + 8, c.getBoundingClientRect().top - 72);
+    if (d > 4) window.scrollBy({ top: d, behavior: "smooth" });
+  };
   const unlockHat = name => {
     const r = doUnlock(P, "帽子", name);
     if (!r.ok) { snd("error"); note(r.reason, "bad"); return; }
@@ -212,7 +220,7 @@ SCREENS.workshop = (root, params) => {
     look = null;
     drawAll("jump");
     const c1 = cat === "帽子" && narrow.matches && c0 ? $$(".wb-c", cards).find(x => x.dataset.name === name) : null;
-    if (c1) window.scrollBy(0, c1.getBoundingClientRect().top - y);
+    if (c1) { window.scrollBy(0, c1.getBoundingClientRect().top - y); seeHat(name); }
     persist();
   };
   const drawFoot = () => {
