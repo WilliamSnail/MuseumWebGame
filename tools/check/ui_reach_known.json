@@ -3,14 +3,10 @@
  "誰在修": {
   "bank:基金": "美術重審",
   "bank:股票": "美術重審",
-  "bank:財報": "美術統籌",
-  "calendar": "美術統籌",
   "casino": "立體動畫",
   "cellar": "美術輔助2",
   "crate": "美術輔助2",
-  "fusion2": "美術統籌",
-  "origin:case": "美術統籌",
-  "workshop": "美術統籌"
+  "origin:case": "美術統籌"
  },
  "known": {
   "bank:基金:gone?copy=lvonly｜字疊字｜small「做高放空」 和 b「N 萬」": "平板橫拿時小字跟數字疊在一起",
