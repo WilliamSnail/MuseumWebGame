@@ -143,7 +143,7 @@ async function main() {
   { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("點擊檢查"); }
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const want = val("--screens", "") && val("--screens", "").split(","), sizes = val("--sizes", Object.keys(SIZES).join(",")).split(",");
-  const list = SCREENS.filter(s => !want || want.includes(s.id) || want.includes(keyOf(s))), fast = a.includes("--fast"), jobs = [];
+  const only = a.includes("--exact"), list = SCREENS.filter(s => !want || (!only && want.includes(s.id)) || want.includes(keyOf(s))), fast = a.includes("--fast"), jobs = [];
   for (const s of list) if (fast) for (const m of [1, 0]) { const g = sizes.filter(z => !!SIZES[z][2] === !!m); if (g.length) jobs.push([s, g]); } else for (const z of sizes) jobs.push([s, [z]]);
   SHOTS = val("--shots", null); WHOLE = !!SHOTS && a.includes("--whole");
   const t0 = Date.now();
@@ -189,5 +189,5 @@ function print(rows) {
   if (j.gone.length) console.log(`✓ 這幾件量不到了，修好就從 ui_reach_known.json 刪掉：\n   ${j.gone.join("\n   ")}`);
   console.log(j.fresh.length ? `\n✗ 新的 ${j.fresh.length} 件，要處理：\n   ${j.fresh.map(x => `${x.key.split("｜").slice(0, 2).join("｜")}｜${x.eg}（${x.sizes.join("、")}）`).join("\n   ")}` : "\n沒有新的問題");
 }
-module.exports = { look, slow, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, PROBE, group, print };
+module.exports = { look, keyOf, slow, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, PROBE, group, print };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

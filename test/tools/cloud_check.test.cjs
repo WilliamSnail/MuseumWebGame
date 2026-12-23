@@ -2,12 +2,15 @@
 const assert = require("assert"), fs = require("fs"), path = require("path");
 const { plan, deal, sum, limit } = require("../../tools/check/cloud_check.cjs"), R = require("../../tools/check/ui_reach.cjs"), U = require("../../tools/check/ui_check.cjs");
 const got = p => p.flatMap(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")).sort(), ids = l => [...new Set(l.map(s => s.id))].sort();
-assert.deepStrictEqual(got(plan("reach")), ids(R.SCREENS), "點擊檢查的每個畫面都有分到，而且只分到一次");
+const cas = l => l.filter(x => x.startsWith("casino")).length; // 賭場的樣子
+assert.deepStrictEqual(got(plan("reach")), R.SCREENS.map(R.keyOf).sort(), "點擊檢查的每種樣子都有分到，而且只分到一次");
+{ const p = plan("reach").map(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")); assert.ok(Math.max(...p.map(l => l.length)) <= 12 && Math.max(...p.map(cas)) <= 4, "賭場一個畫面有十七種樣子：要拆到好幾台，不然那台每次都超過時間（12-24）"); assert.ok(plan("reach").every(j => j.cmd.includes("--exact")), "只跑分到的那一種，不要連同一個畫面的其他樣子一起跑"); }
+assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id === "lobby").map(R.keyOf).sort(), "指名畫面＝它的每種樣子都量"); assert.throws(() => plan("reach", "沒有這個"), /沒有這個畫面/);
 const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => x.name !== "大標誌"); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
 assert.deepStrictEqual(got(noMark(plan("ui"))), ids(U.SCREENS.filter(s => !s.needLogin)), "版面檢查也是");
 assert.deepStrictEqual([mark(plan("ui")), plan("ui").length <= 12, mark(plan("ui", "lobby")), plan("ui", "大標誌").length, mark(plan("ui", "大標誌")), mark(plan("reach"))], [1, true, 0, 1, 1, 0], "大標誌：全部跑的時候帶到，指名才單獨跑");
 assert.ok(plan("reach").length <= limit, "不要把 GitHub 的位子佔滿，別人的檢查會排隊");
-assert.strictEqual(plan("reach", "lobby,bank:股票", "p375").length, 2, "只看兩個畫面就只開兩台"); assert.deepStrictEqual(plan("bank", "一直更新").map(j => j.name), ["一直更新"], "銀行可以只重跑一份"); assert.throws(() => plan("bank", "沒有這份"), /沒有這一份/); assert.ok(plan("reach", "lobby", "p375")[0].cmd.join(" ").includes("--sizes p375"));
+assert.strictEqual(plan("reach", "lobby,signin", "p375").length, 2, "只看幾種樣子就只開幾台"); assert.deepStrictEqual(plan("bank", "一直更新").map(j => j.name), ["一直更新"], "銀行可以只重跑一份"); assert.throws(() => plan("bank", "沒有這份"), /沒有這一份/); assert.ok(plan("reach", "lobby", "p375")[0].cmd.join(" ").includes("--sizes p375"));
 assert.deepStrictEqual(deal([1, 2, 3, 4, 5], 2), [[1, 3, 5], [2, 4]]); assert.deepStrictEqual(deal([1], 9), [[1]]);
 for (const bad of ["lobby;rm -rf", "$(x)", "a b", "`x`", "a\nb"]) assert.throws(() => plan("reach", bad), /只能寫名字/, bad);
 assert.ok(plan("reach", "lobby")[0].cmd.includes("--whole") && !plan("reach").some(j => j.cmd.includes("--whole")), "指名畫面才存整張照片");
