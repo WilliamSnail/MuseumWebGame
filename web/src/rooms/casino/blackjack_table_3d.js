@@ -8,7 +8,7 @@
 //    tableWarm()：進館以後先把畫法編好、圖傳好（fx/gl_warm.js 叫），打開牌桌那壹下才不會等
 //  材質從材料庫拿（fx/gl_mats.js），籌碼從 casino_chip_3d.js。要動才畫，停著不耗電。只能用 import() 載入；由 ui_casino_felt.js 的 flyCards 叫。只管演，不算規則。
 // ================================================================
-import { BackSide, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, ExtrudeGeometry, FrontSide, Group, InstancedMesh, Mesh, MeshLambertMaterial, Object3D, PlaneGeometry, RingGeometry, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
+import { BackSide, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, ExtrudeGeometry, FrontSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, RingGeometry, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
 import { canvasOf, easeOut, freeAll, glTable, hop, linear, seeded, texOf } from "../../fx/gl_stage.js";
 import { mat } from "../../fx/gl_mats.js";
 import { glow, sparks } from "../../fx/gl_props.js";
@@ -77,7 +77,7 @@ const settle = () => [...T.busy].forEach(j => j.finish()); // 全部馬上演完
 
 // ---------- 桌子本身 ----------
 const FELT = ".blackjack-felt, .seats-felt";
-const KEY_COLORS = [[/停|蓋牌/, "#a32430"], [/加注/, "#a8701a"], [/全下/, "#5e3386"]]; // 其他的（要牌、跟注、過牌）是綠的
+const KEY_COLORS = [[/取消|先不要/, "#3a241a"], [/停|蓋牌/, "#a32430"], [/半池|底池/, "#7a5a2a"], [/加注/, "#a8701a"], [/全下/, "#5e3386"]]; // 其他的（要牌、跟注、過牌）是綠的
 const KEYS = ".blackjack-acts .btn, .blackjack-go .btn";
 const pill = (w, h, r) => { const s = new Shape(), x = w / 2, y = h / 2; r = Math.max(1, r); s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2, false); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false); return s; }; // 圓角的長方形
 function outline(a, top, side, front, r) { // 半圓的桌子：後面是直的、兩個圓角，前面是弧
@@ -113,10 +113,22 @@ function putPile() {
   for (const ring of ringsOf()) { const b = boxOf(ring), p = at(b.cx, b.cy), r = b.w * 0.31 * near(p), rnd = seeded(5), mine = ring === myRing();
   [...ring.querySelectorAll(".blackjack-disc")].forEach((el, i, all) => { const m = stand(stack(+(/\bc(\d)/.exec(el.className) || [0, 0])[1], 1, r), p.x + (rnd() - 0.5) * r * 0.16, p.y + (rnd() - 0.5) * r * 0.16, i * r * THICK); m.rotation.z = rnd() * 6; m.visible = !(mine && T.landing && i === all.length - 1); T.props.add(m); T.pile.push(m); }); }
 }
-function heap(b, list) {
+// 選到的那疊：底下壹圈亮的（.seats-heap.on）
+const litTex = () => texOf(canvasOf(128, 128, g => { const r = g.createRadialGradient(64, 64, 26, 64, 64, 63); r.addColorStop(0, "#ffe9a0"); r.addColorStop(0.45, "#ffd66ab0"); r.addColorStop(1, "#ffd66a00"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }));
+function lit(b, add) {
+  const p = at(b.cx, b.y + b.h - b.w * 0.4), r = b.w / 2 * near(p), halo = add(new Mesh(new PlaneGeometry(r * 4.4, r * 4.4), new MeshBasicMaterial({ map: litTex(), transparent: true, depthWrite: false }))), ring = add(new Mesh(new TorusGeometry(r * 1.28, r * 0.07, 8, 56), mat("brass", { rough: 0.3 })));
+  halo.position.set(p.x, p.y, 0.5); ring.position.set(p.x, p.y, 1);
+}
+// 拉桿：木頭上挖壹條溝、黃銅邊，拉的是壹枚籌碼（.seats-slide，data-at 0～1）
+function slider(b, k, add) {
+  const p = at(b.cx, b.cy, LEDGE), u = near(p), w = b.w * u, r = b.h * 0.5 * u, bar = (ww, hh, m, z) => { const x = add(new Mesh(new ShapeGeometry(pill(ww, hh, hh / 2), 12), m)); x.position.set(p.x, p.y, LEDGE + z); return x; };
+  bar(w, r * 0.86, mat("brass", { rough: 0.34 }), 1.2); bar(w - r * 0.2, r * 0.62, mat("dark"), 1.5); const long = Math.max(r * 0.6, (w - r * 2) * k + r * 0.5), fill = bar(long, r * 0.4, mat("enamel", { color: "#c8962e", rough: 0.6 }), 1.8); fill.position.x = p.x - w / 2 + r * 0.12 + long / 2;
+  const knob = stand(stack(2, 2, r), p.x - w / 2 + r + (w - r * 2) * k, p.y, LEDGE + 2); T.props.add(knob);
+}
+function heap(b, list, off) {
   const front = Math.ceil(list.length / 2), cols = list.length <= 3 ? list.length : front, r0 = b.w / cols / 2, rnd = seeded(list.length * 7 + list[0][1]);
   list.forEach(([c, n], i) => { const back = cols < list.length && i >= front, row = back ? i - front : i, inRow = back ? list.length - front : cols, p = at(b.cx + (row - (inRow - 1) / 2) * r0 * 2, b.y + b.h - r0 * (back ? 2.1 : 0.8)), r = r0 * 0.94 * near(p); // 壹枚壹枚放，邊緣才不會壹樣齊
-    for (let k = 0; k < n; k++) { const m = stand(stack(c, 1, r), p.x + (rnd() - 0.5) * r * 0.1, p.y + (rnd() - 0.5) * r * 0.1, k * r * THICK); m.rotation.z = rnd() * 6; T.props.add(m); } });
+    for (let k = 0; k < n; k++) { const m = stand(stack(c, 1, r, off), p.x + (rnd() - 0.5) * r * 0.1, p.y + (rnd() - 0.5) * r * 0.1, k * r * THICK); m.rotation.z = rnd() * 6; T.props.add(m); } });
 }
 const buttonTex = text => texOf(canvasOf(128, 128, g => { g.fillStyle = "#f6ecd2"; g.fillRect(0, 0, 128, 128); g.strokeStyle = "#7a1f28"; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.stroke(); g.fillStyle = "#7a1f28"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "800 66px Georgia, serif"; g.fillText(text, 64, 68); }));
 function dealerButton(b, text, add) {
@@ -128,7 +140,8 @@ function putProps() {
   const add = m => { m.receiveShadow = true; T.props.add(m); return m; };
   ringsOf().forEach(el => { const rb = boxOf(el), rp = at(rb.cx, rb.cy), R = rb.w / 2 * near(rp); [[0.92, 1], [0.8, 0.83]].forEach(([i, o]) => { const m = add(new Mesh(new RingGeometry(R * i, R * o, 64), gold())); m.position.set(rp.x, rp.y, 0.6); }); }); putPile();
   // 德州：手邊的籌碼、底池（.seats-heap，data-chips="顏色:幾枚 顏色:幾枚"，壹組壹疊；三疊以內排壹列，多的往後再排壹列），莊家鈕（.seats-btn）
-  root.querySelectorAll(".seats-heap").forEach(el => { const b = boxOf(el); if (b.w) heap(b, el.dataset.chips.split(" ").map(x => x.split(":").map(Number))); });
+  root.querySelectorAll(".seats-heap").forEach(el => { const b = boxOf(el); if (b.w) { if (el.classList.contains("on")) lit(b, add); heap(b, el.dataset.chips.split(" ").map(x => x.split(":").map(Number)), el.classList.contains("off")); } });
+  root.querySelectorAll(".seats-slide").forEach(el => { const b = boxOf(el); if (b.w) slider(b, +el.dataset.at || 0, add); });
   root.querySelectorAll(".seats-btn").forEach(el => { const b = boxOf(el); if (b.w) dealerButton(b, el.textContent, add); });
   // 莊家的三疊
   const rack = q(".blackjack-rack"), kb = rack && boxOf(rack), kr = kb ? kb.w * 0.2 : 0; if (kr) [[1, 6, -1.12, 0.1], [2, 5, 1.12, 0.1], [0, 8, 0, 0.6]].forEach(([c, n, dx, dy]) => { const p = at(kb.cx, kb.y + kb.h - kr * 0.9), s = near(p), r = kr * s; T.props.add(stand(stack(c, n, r), p.x + dx * r * 1.02, p.y + dy * r, 0)); });
