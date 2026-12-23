@@ -13,7 +13,7 @@ import { SAVE_KEY, migrateSave, nowMs } from "../../../shared/core/logic.js";
 import { titleName } from "../../../shared/core/titles.js";
 import { NET } from "../core/net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
 import { ADDONS, FRIEND_ACTIONS, P, PANELS, SAVE, applySettings, ask, go, persist, readJSON, refreshQuiet, rerender, roomLabel, setAmbOver, setCellarSnd, setP, setSave, titleTag, updateNetMenu, useProfile } from "../core/ui_core.js"; import { $, UI, btn, h, icon, note, snd } from "../core/ui_dom.js";
-import { overlay } from "./ui_board.js";
+import { closeBoards, overlay } from "./ui_board.js";
 
 const MOVED_KEY = "pepe4.movedTo";  // 這台電腦的舊存檔搬給哪個帳號了（只搬一次，不然兩個帳號會有同一份）
 const ARRIVE_GAP = 30 * 60 * 1000;   // 同一個館友 30 分鐘內只提示一次上線（規劃第三節）
@@ -138,9 +138,8 @@ NET.on("logout", e => {
   setSave(migrateSave(readJSON(SAVE_KEY))); // 回到這台電腦的設定（聲音這些）
   applySettings();
   updateNetMenu();
-  document.querySelectorAll(".nb-layer").forEach(l => { try { if (l.nbClose) l.nbClose(); else l.remove(); } catch (x) { l.remove(); } }); // 照正常的方式關：賭場、合作的框關掉時會收自己的聲音和計時器（直接拿掉的話賭場那首會留著）
+  closeBoards(); // 照正常的方式關：賭場、合作的框關掉時會收自己的聲音和計時器（直接拿掉的話賭場那首會留著）
   setAmbOver(null); setCellarSnd(null); // 保險：框沒收乾淨也不留聲音狀態
-  document.body.classList.remove("nb-open");
   if (UI.screen !== "title") go("title", {}, { action: false }); else refreshLogin();
   if (was && e && e.code !== "logout") note("登入過期了，請再登入壹次。", "bad");
 });

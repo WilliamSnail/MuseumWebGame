@@ -134,11 +134,16 @@ const accept = b => b.run("(()=>{const x=[...document.querySelectorAll('.inv-in 
 async function invAway(c, H, note, prep) {
   const [A, B] = c.L; await prep(B); await sleep(2500); await c.shot(B, "i0在別處"); if (!(await invite(c, H))) return; await c.shot(B, "i1邀請卡");
   c.line(await accept(B), note + "：接受鈕按得到（沒被蓋住）"); await sleep(5000); await c.shot(B, "i2接受後"); await c.shot(A, "i3隊長");
-  const v = await H.see(B); c.line(v.home, note + "：接受後到木箱頁"); console.log("　　被邀的人看到", J(v)); c.line(await A.until("Object.keys((__crate.people.party||{members:{}}).members).length>=2", 15000), note + "：隊長看到他進隊");
+  const v = await H.see(B); c.line(v.home, note + "：接受後到木箱頁"); c.line(await B.run("!document.querySelector('.nb-layer')"), note + "：沒有公佈欄蓋在上面"); console.log("　　被邀的人看到", J(v)); c.line(await A.until("Object.keys((__crate.people.party||{members:{}}).members).length>=2", 15000), note + "：隊長看到他進隊");
 }
 CASES["inv-casino"] = (c, H) => invAway(c, H, "在賭場時", b => b.run("__qa.go('casino')"));
 CASES["inv-cellar"] = (c, H) => invAway(c, H, "在舊地下時", b => b.run("__qa.go('cellar')"));
 CASES["inv-noflag"] = (c, H) => invAway(c, H, "沒開開關", async b => { await b.run("localStorage.removeItem('pm4_crate');__qa.go('lobby')"); });
+// 在自由模式收到邀請（12-24）：卡片寫會換回誰，按接受就換回挑戰模式的那位、進隊伍
+CASES["inv-free"] = async (c, H) => {
+  const B = c.L[1]; await invAway(c, H, "在自由模式時", async b => { await b.run("__qa.go('title')"); await sleep(1500); c.line(await b.run("(()=>{const x=[...document.querySelectorAll('button')].find(k=>k.textContent.trim()==='自由模式');if(!x)return false;x.click();return true})()"), "進得去自由模式"); await sleep(2500); });
+  c.line(await B.run("!/自由模式/.test((document.querySelector('.crate-home')||{textContent:'自由模式'}).textContent)&&!!__crate.people.pid"), "換回挑戰模式的參觀者"); await B.run("__qa.go('lobby')"); await sleep(2500); await c.shot(B, "i4回大廳"); console.log("　　回大廳看到", J(await B.run("document.body.innerText.replace(/\\s+/g,' ').slice(0,160)")));
+};
 CASES["inv-late"] = async (c, H) => {
   const [A, B] = c.L; if (!(await invite(c, H))) return; await A.run("(()=>{const s=[...document.querySelectorAll('.crate-asks button')].find(x=>x.textContent.trim()==='好了');s&&s.click()})()"); await sleep(500);
   console.log("　　隊長的大按鈕", J(await A.run("(document.querySelector('.crate-go')||{}).textContent")));
