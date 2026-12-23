@@ -74,7 +74,8 @@ export function diceSkin({ floor, dice, kind, d100, onShow }) {
     move(d) {
       if (dead) return; const b = bits.get(d), r = d.size * 0.5 * (d.r / (d.size * 0.46)), y = -d.y;
       if (b.x != null) { const vx = d.x - b.x, vy = y - b.y, len = Math.hypot(vx, vy); if (len > 0.01) b.roll.premultiply(step.setFromAxisAngle(axis.set(-vy / len, vx / len, 0), len / r * 1.15)); }
-      b.x = d.x; b.y = y; b.mesh.scale.setScalar(r); b.mesh.position.set(d.x, y, r * 0.8 + d.z * 1.5);
+      b.x = d.x; b.y = y; b.mesh.scale.setScalar(r); const m = r * 1.16, keep = (v, n) => n > m * 2 ? Math.min(n - m, Math.max(m, v)) : n / 2; // 骰子整顆留在盤子裡：尖角比圓的碰撞大，小盤子會切到角
+      b.mesh.position.set(keep(d.x, W), -keep(d.y, H), r * 0.8 + d.z * 1.5);
       const k = d.u == null ? 1 : soft((d.u - 0.5) / 0.4); b.mesh.quaternion.copy(b.roll).slerp(face(d), k); if (k === 1) b.roll.copy(b.mesh.quaternion);
       if (up) st.kick();
     },

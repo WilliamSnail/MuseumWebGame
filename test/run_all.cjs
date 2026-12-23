@@ -184,6 +184,7 @@ const STEPS = [
   ["分段配樂：換段對在拍子上、檔案夠長、停得掉（12-22）", ["test/web/fx_stages.test.cjs"]],
   ["地下常設房：打包跟上、每間走得通（決定 0207）", ["test/tools/cellar_pack.test.cjs"]],
    ["兩個人一起做：誰在做什麼、會不會改到同一個檔（翊文 12-22）", ["test/tools/team.test.cjs"]],
+  ["這台電腦上誰正在改哪裡：還沒開 PR 的也看得到（翊文 12-23）", ["test/tools/nearby.test.cjs"]],
    ["幾支檢查同時跑：壞一支就算沒過、其他照跑完", ["test/tools/par.test.cjs"]],
    ["換掉的舊程式跟活的有沒有漏接：功能只剩舊的在用、活的還在叫舊的、字還是舊說法、開關開了說明沒改（翊文 12-22）", ["test/tools/retired.test.cjs"]],
    ["退役的程式都對得上（tools/check/retired.cjs）", ["tools/check/retired.cjs"]],
