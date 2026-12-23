@@ -48,3 +48,4 @@
 .foil[data-r="超稀有"].foil-on .foil-light { opacity: .55; }
 .foil[data-r="傳說級稀有"].foil-on .foil-light { opacity: .75; }
 .foil[data-r="不可名狀"].foil-on .foil-light { opacity: .35; }
+.foil-ask[hidden] { display: none; }
