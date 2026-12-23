@@ -27,7 +27,7 @@
 `web/public/sfx/`，清單在 `shared/game/sfx_files.js`。
 
 <!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->
-共 445 個成品，445 個有標註說明（沒標註的在最下面「待標註」）。
+共 446 個成品，446 個有標註說明（沒標註的在最下面「待標註」）。
 
 ### 框和邊條
 
@@ -118,12 +118,13 @@
 | `kit/icon-mood.webp`、`kit/ticket.webp` | 96×95、128×80 | 銅籌碼／米色小券／心情（日出銅章）／理智（水滴銅章） | 價錢、獎勵、任務獎勵文字旁、狀態 | css/rooms/casino/diner.css | 餐車 D-6（翊文 11-20 生，原圖不進 repo） |
 | `kit/icon-san.webp` | 96×96 | 銅籌碼／米色小券／心情（日出銅章）／理智（水滴銅章） | 價錢、獎勵、任務獎勵文字旁、狀態 | css/rooms/casino/diner.css、css/rooms/crate.css、css/rooms/crate_wall.css | 餐車 D-6（翊文 11-20 生，原圖不進 repo） |
 | `lobby/nav-bank.webp`、`lobby/nav-gallery.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、rooms/gallery/gallery_ui.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
-| `lobby/nav-board.webp`、`lobby/nav-casino.webp`、`lobby/nav-fusion.webp`、`lobby/nav-menu.webp`、`lobby/nav-office.webp`、`lobby/nav-origin.webp`、`lobby/nav-pillow.webp`、`lobby/nav-shop.webp`、`lobby/nav-workshop.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
+| `lobby/nav-board.webp`、`lobby/nav-fusion.webp`、`lobby/nav-office.webp`、`lobby/nav-origin.webp`、`lobby/nav-pillow.webp`、`lobby/nav-shop.webp`、`lobby/nav-workshop.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
+| `lobby/nav-casino.webp`、`lobby/nav-menu.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/core/status_bar_phone.css、css/rooms/lobby.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
 | `lobby/nav-cellar.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、rooms/hall/hall_visit.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
-| `lobby/nav-codex.webp`、`lobby/nav-pass.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、css/rooms/lobby_phone.css、rooms/hall/hall_visit.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
+| `lobby/nav-codex.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、css/rooms/lobby_phone.css、rooms/hall/hall_visit.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
 | `lobby/nav-hall.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、rooms/hall/hall_parts.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
-| `lobby/nav-lobby.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/hallnow.css、css/rooms/lobby.css、css/rooms/lobby_phone.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
-| `lobby/nav-today.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、css/rooms/lobby_phone.css、rooms/gallery/gallery_ui.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
+| `lobby/nav-lobby.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/core/status_bar_phone.css、css/rooms/hallnow.css、css/rooms/lobby.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
+| `lobby/nav-pass.webp`、`lobby/nav-today.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/core/status_bar_phone.css、css/rooms/lobby.css、css/rooms/lobby_phone.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
 | `lobby/seal-dark.webp`、`lobby/seal-gold.webp`、`lobby/seal-green.webp`、`lobby/seal-wine.webp` | 128×128 | 大廳右欄的小圓章 | 週章、委託、靈感、收藏的數字章 | （還沒接） | assets/ui 印章（41f45c13） |
 | `lobby/st-chips.webp`、`lobby/st-day.webp`、`lobby/st-insp.webp`、`lobby/st-mood.webp`、`lobby/st-myth.webp`、`lobby/st-poss.webp`、`lobby/st-quirk.webp`、`lobby/st-san.webp`、`lobby/st-track.webp` | 64×64 | 狀態列小圖示（64px）：天數、心情、理智、靈感、週章… | 狀態列、任何要小圖示的數字 | css/rooms/lobby.css | assets/status/_icons-11（11-11，41f45c13；assets/status/ 還留切好的 png） |
 | `lobby/st-jobs.webp`、`lobby/st-stamps.webp` | 64×64 | 狀態列小圖示（64px）：天數、心情、理智、靈感、週章… | 狀態列、任何要小圖示的數字 | css/rooms/lobby.css、css/rooms/lobby_phone.css | assets/status/_icons-11（11-11，41f45c13；assets/status/ 還留切好的 png） |
