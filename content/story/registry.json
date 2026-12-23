@@ -444,7 +444,8 @@
       "status": "planted",
       "payoff": "2027-W07",
       "clues": [
-        "c-proxy-card"
+        "c-proxy-card",
+        "c-hat-stitches"
       ]
     },
     {
@@ -516,7 +517,8 @@
         "c-sweat-back",
         "c-sweat-try",
         "c-name-tag",
-        "c-old-card"
+        "c-old-card",
+        "c-small-steps"
       ]
     },
     {
