@@ -150,6 +150,7 @@
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none;
 }
 .fx-draggable.fx-pan-x { touch-action: pan-x; }
+.fx-draggable.fx-pan-y { touch-action: pan-y; }
 .fx-draggable img { -webkit-user-drag: none; }
 .fx-dragging-src { opacity: .35 !important; }
 .fx-ghost, .fx-ghost * { pointer-events: none !important; }

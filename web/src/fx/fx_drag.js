@@ -49,11 +49,13 @@ import { sound } from "./fx_sound.js";
     return c;
   }
 
+  // panX：東西排在橫的捲軸裡，橫推給捲軸、直的才拖。panY：東西排在直的頁面裡，直推給頁面、橫的才拖（12-24 翊文：手機上下滑不能被按鈕卡到）。兩種按住 0.3 秒都可以拖。
   export function makeDraggable(el, opts = {}) {
     if (!el || !hasDOM()) return () => {};
     const o = opts;
     el.classList.add('fx-draggable');
     if (o.panX) el.classList.add('fx-pan-x');
+    if (o.panY) el.classList.add('fx-pan-y');
     el.setAttribute('draggable', 'false');
     const addedTab = !!o.onTap && !el.hasAttribute('tabindex') && !el.matches('button, a[href], input, select, textarea');
     if (addedTab) el.tabIndex = 0;
@@ -67,7 +69,7 @@ import { sound } from "./fx_sound.js";
       const it = e.target && e.target.closest ? e.target.closest(NO_DRAG) : null;
       if (it && it !== el && el.contains(it)) return;
       pend = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, pt: e.pointerType || 'mouse', timer: 0 };
-      if (pend.pt !== 'mouse' && o.panX) pend.timer = setTimeout(() => { if (pend) begin(); }, 300);
+      if (pend.pt !== 'mouse' && (o.panX || o.panY)) pend.timer = setTimeout(() => { if (pend) begin(); }, 300);
       window.addEventListener('pointermove', onPMove, true);
       window.addEventListener('pointerup', onPUp, true);
       window.addEventListener('pointercancel', onPCancel, true);
@@ -86,6 +88,7 @@ import { sound } from "./fx_sound.js";
       const dx = pend.x - pend.x0, dy = pend.y - pend.y0;
       if (Math.hypot(dx, dy) <= 5) return;
       if (pend.pt !== 'mouse' && o.panX && Math.abs(dy) <= Math.abs(dx) * 1.2) { clearPend(); return; } // let the strip scroll
+      if (pend.pt !== 'mouse' && o.panY && Math.abs(dy) >= Math.abs(dx)) { clearPend(); return; } // 直的：讓頁面捲
       begin();
     }
     function onPUp(e) {
@@ -126,7 +129,7 @@ import { sound } from "./fx_sound.js";
       el.removeEventListener('contextmenu', onCtx);
       el.removeEventListener('dragstart', onNative);
       el.removeEventListener('keydown', onKey);
-      el.classList.remove('fx-draggable', 'fx-pan-x', 'fx-dragging-src');
+      el.classList.remove('fx-draggable', 'fx-pan-x', 'fx-pan-y', 'fx-dragging-src');
       if (addedTab) el.removeAttribute('tabindex');
     };
   }
