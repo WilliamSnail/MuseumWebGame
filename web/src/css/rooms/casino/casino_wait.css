@@ -1,0 +1,8 @@
+/* 賭場整頁在等的畫面：大大的 Hamachi Casino 標誌，字在下面（12-23 翊文）。畫法在 casino_mark.js 的 markWait */
+.cas-wait { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; box-sizing: border-box; width: 100%; min-height: min(420px, 56svh); padding: 12px; animation: cas-wait-in .35s ease-out .2s both; }
+@keyframes cas-wait-in { from { opacity: 0; } }
+.cas-wait-mark { width: min(88%, 960px); height: auto; filter: drop-shadow(0 2px 6px #0009); }
+.cas-wait.tall .cas-wait-mark { width: min(92%, 460px); }
+.cas-wait p { margin: 0; color: #FBEFD9; font-family: var(--serif); font-size: var(--type-head); letter-spacing: .12em; text-shadow: 0 1px 2px #000A; }
+/* 立體的桌子還沒載好：桌布上先放標誌，位置跟立體印的那個壹樣 */
+.seats.gl-wait .seats-print, .blackjack.gl-wait .blackjack-print { opacity: .85; visibility: visible; }

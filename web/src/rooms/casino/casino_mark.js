@@ -24,7 +24,18 @@ export function drawMark(g, font, tall, ink = "#ecca78") {
   });
   g.restore();
 }
-export function markEl(cls, tall) {
-  const c = document.createElement("canvas"); c.className = cls; c.setAttribute("aria-hidden", "true"); [c.width, c.height] = tall ? TALL : MARK;
-  drawMark(c.getContext("2d"), "serif", tall); return c;
+// k：畫大幾倍（放得很大的時候才不會糊）
+export function markEl(cls, tall, k = 1) {
+  const c = document.createElement("canvas"), g = c.getContext("2d"); c.className = cls; c.setAttribute("aria-hidden", "true"); [c.width, c.height] = (tall ? TALL : MARK).map(n => n * k);
+  g.scale(k, k); drawMark(g, "serif", tall); return c;
+}
+// 整頁在等的畫面（正在入座、翻開轉盤…）：大大的標誌，字在下面（12-23 翊文）。賭場裡只用這壹個。
+// 晚壹點點才淡入，很快就好的時候不會閃壹下（casino_wait.css）
+export function markWait(text) {
+  const tall = matchMedia("(max-width: 760px) and (orientation: portrait)").matches, box = document.createElement("div"), p = document.createElement("p");
+  box.className = "cas-wait" + (tall ? " tall" : ""); box.setAttribute("role", "status"); p.textContent = text; box.append(markEl("cas-wait-mark", tall, 2), p); return box;
+}
+// 放進整個框裡。還在等的時候會重畫好幾次：字壹樣就留著原本的，不要壹直重新淡入
+export function waitIn(surface, text) {
+  const now = surface.firstElementChild; if (now && now.classList.contains("cas-wait") && now.textContent === text) return; surface.replaceChildren(markWait(text));
 }
