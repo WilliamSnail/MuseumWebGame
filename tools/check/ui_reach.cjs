@@ -144,6 +144,7 @@ async function main() {
   SHOTS = val("--shots", null);
   const t0 = Date.now();
   let srv = null, base = val("--url", null); if (!base) { srv = await U.startServer(await U.freePort()); base = srv.url; }
+  else if ((await U.serverIsHere(base)) !== true) throw new Error(`${base} 連不上，或不是這個資料夾開的（量到的會是別份程式）：不用給 --url，讓它自己開`); // 12-23：舊的本機網頁沒關掉，埠還佔著
   let done = false; process.on("exit", () => { if (!done) { console.log("✗ 還沒量完就結束了"); process.exitCode = 1; } });
   const total = list.length * sizes.length, rows = [], wait = +val("--wait", 600), out = val("--json", null);
   const run = async () => { const B = await U.openBrowser(true); try { for (let j; (j = jobs.shift());) await many(B, base, j[0], j[1], wait, (z, r) => { rows.push(Object.assign({ id: keyOf(j[0]), size: z }, r)); process.stdout.write("."); if (out) fs.writeFileSync(out, JSON.stringify(rows)); }); } finally { B.close(); } };
