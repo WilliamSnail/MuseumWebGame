@@ -49,6 +49,7 @@
   .pillow-onescreen .pl-show { min-height: 140px; border-width: 9px; border-image-width: 11px; } .pillow-onescreen .pl-tag .placard > :nth-child(3) { display: none; }
   .pillow-onescreen .pl-rows { gap: 4px; padding: 4px 8px; } .pillow-onescreen .pl-row .seg-btn, .pillow-onescreen .pl-row .btn { min-height: 36px; } .pillow-onescreen .ws-make .btn { min-height: 44px; }
 }
+@media (max-width: 1240px) { .pillow-onescreen .pl-row .btn .ic { display: none; } } /* 窄的時候圖示會被擠成壹個點 */
 
 /* 手機橫拿：左抱枕、右選項和做，說明都讓開 */
 @media (max-height: 500px) and (orientation: landscape) {
