@@ -16,7 +16,7 @@ export const CREW_HAT = {
   棒球帽: { cap: 1 }, 皇冠: { reroll: 1 }, 觸手帽: { tentacle: 1, tentacleSan: true }, 巫師帽: { rally: 1, rallyN: 2 }, 毛帽: { rest: 2 }, 紳士帽: { skill: 10 },
   館員帽: { skill: 5, look: 2 }, 燈籠帽: { lamp: 1 }, 黃雨帽: { sanCut: 1, swim: 1 }, 毛耳罩: { rest: 1, stareCut: 1 }, 礦工帽: { light: 1 }, 花環: { pinkN: 1 }, 蝴蝶結: { encore: 1 }, 鐵鍋帽: { cap: 1, knock: 1 }, 摺紙帽: { minPower: 2 },
   傳說的金冠: { rally: 1, rallyN: 2, reroll: 2 }, 火氣頭帶: { tentacle: 2, burn: 2 }, 淚滴耳環: { restAll: 2 }, 瓜子項鍊: { seeds: 1, skill: 5 }, 彩虹圍巾: { rally: 1, colors: 1 }, 三層帽: { cap: 3 }, 枕頭睡帽: { rest: 3 }, 歡笑花環: { rally: 1, rallyN: 2, glad: 1 },
-  躺平眼罩: { rest: 3, sanCut: 1, stareCut: 1, slow: 1 }, 縫過的領結: { skill: 8, squat: 1, minPower: 3 }, 黑絨領結: { skill: 12, soft: 1 }, 小枕頭髮夾: { rest: 2, squat: 1 }, 金瓜子項鍊: { rally: 1, rallyN: 3 },
+  躺平眼罩: { rest: 2, sanCut: 1, stareCut: 1, slow: 1 }, 縫過的領結: { skill: 8, squat: 1, minPower: 3 }, 黑絨領結: { skill: 12, soft: 1 }, 小枕頭髮夾: { rest: 2, squat: 1 }, 金瓜子項鍊: { rally: 1, rallyN: 3 },
 };
 const HAT_NONE = { cap: 0, knock: 0, rally: 0, rallyN: 0, colors: 0, glad: 0, tentacle: 0, tentacleSan: false, lamp: 0, encore: 0, seeds: 0, reroll: 0, skill: 0, look: 0, sanCut: 0, stareCut: 0, rest: 0, restAll: 0, squat: 0, minPower: 0, light: 0, swim: 0, pinkN: 0, soft: 0, burn: 0, slow: 0 };
 export const SLOW_ROUNDS = 2; // 躺平眼罩：整場都慢，過關率少 7 個百分點，沒人會戴（12-23 試走）
