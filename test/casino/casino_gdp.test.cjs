@@ -34,6 +34,18 @@ T("GDP 四塊：消費、投資、政府支出、淨出口，用次數乘標準�
   assert.strictEqual(G.casGdpOf({ act: {}, bank: -5000000 }).I, 0, "存款減少不算負的投資");
   assert.strictEqual(G.casGdpOf(null).total, 0);
 });
+T("股票淨買算進投資：近七天合計的一天平均、賣出抵銷、最多是其他 GDP 的 stockCapPct %", G => {
+  const K = G.NUM.casino.gdp, food = { food: 100 }, rest = 100 * K.foodAvg, cap = Math.floor(rest * K.stockCapPct / 100);
+  const of = (d, prev) => G.casGdpOf(Object.assign({ act: food }, d), null, null, prev).I, part = n => Math.min(cap, Math.floor(n / 7 * K.stockPct / 100));
+  assert.strictEqual(of({ xflow: { stockBuy: 1000000, stockSell: -300000 } }), part(700000), "11-18 起股票記在海外帳");
+  assert.strictEqual(of({ wflow: { stockBuy: 700000 } }), part(700000), "以前記在已知世界帳的");
+  assert.strictEqual(of({ act: Object.assign({ usBuy: 900000, usSell: 200000 }, food) }), part(700000), "美金買的美股");
+  assert.strictEqual(of({ xflow: { stockBuy: 100000000000 } }), cap, "一個大戶大買也只到上限");
+  assert.strictEqual(of({ xflow: { stockSell: -7000000 } }, [{ xflow: { stockBuy: 7000000 } }]), 0, "前幾天買、今天賣掉：抵銷");
+  assert.strictEqual(of({}, [{ xflow: { stockBuy: 700000 } }]), part(700000), "前幾天淨買的還算");
+  assert.strictEqual(G.casGdpOf({ xflow: { stockBuy: 1000000 } }).total, 0, "沒有別的活動就不算");
+  assert.strictEqual(of({ xflow: { houseInvestBuy: 1000000 } }), Math.floor(1000000 * K.investPct / 100));
+});
 T("日報比旅客結帳早跑：還沒結的花費也算進那天的 GDP，而且不會算兩次", G => {
   const npc = { list: G.NPC_ROSTER, counters: null }, roll = (h, day) => G.casInRoll(h, day, 0, "s", {}, npc), snap = h => G.casBookSnap([], h, 0, D);
   const house = G.casHouseFix(G.casHouseNew(), D).house;

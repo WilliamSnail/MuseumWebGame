@@ -6,7 +6,7 @@
 //   滑成按下去：往上推完，反而按到東西或跳出視窗。
 //   蓋住：捲到最底，最後的東西還被黏著的東西擋著。
 //   黏住：上下黏著不動的東西（標題列、底下的鈕、導覽列）佔螢幕幾成。
-// 單一個地方細查用 touch_scroll.cjs（美術重審寫的，指定手指放哪裡）；這支是整個畫面撒點掃。
+// 單一個地方細查用 touch_scroll.cjs（指定手指放哪裡）；這支是整個畫面撒點掃。
 // 只印、由嚴重到輕排好，不擋（標準還沒定）。量不到的：按住再拖、左右滑、真手機的慣性。
 "use strict";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -38,7 +38,7 @@ const DONE = `(() => { const s = window.__sw; if (!s) return; s.boxes.forEach((e
 // 捲到最底：主要那一塊裡最後那幾樣，有沒有還被黏著的東西蓋住（怎麼捲都看不到）
 const BOTTOM = `(() => { ${NAME} const s = window.__sw, m = s.main; m.scrollTop = m.scrollHeight; const cs = e => getComputedStyle(e), stuck = e => { for (let p = e; p && p !== document.body; p = p.parentElement) if (/fixed|sticky/.test(cs(p).position)) return p; return null; }, out = []; for (const e of (m === document.scrollingElement ? document.body : m).querySelectorAll("button, a[href], input, select, p, li, h2, h3")) { if (stuck(e) || !e.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true, opacityProperty: true })) continue; /* 收起來的 details 裡面也有位置，但本來就看不到（12-24 照片對過：財報、手作坊、融合室都是誤報） */ const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= innerHeight) continue; const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), S = h && !e.contains(h) && !h.contains(e) && stuck(h); if (S && !S.contains(e) && S.getBoundingClientRect().top > innerHeight / 2) out.push(name(e) + " ← " + name(S)); } return [...new Set(out)]; })()`;
 
-// 手指按下去、分八次往上移、放開（跟 touch_scroll.cjs 同一種送法）。不用 Input.synthesizeScrollGesture：GitHub 的機器上什麼都不動（12-24，每個畫面都量成 36/36）
+// 手指按下去、分八次往上移（dist 是負的就往下）、放開。touch_scroll.cjs 也用這個。不用 Input.synthesizeScrollGesture：GitHub 的機器上什麼都不動（12-24，每個畫面都量成 36/36）
 async function push(send, x, y, dist) {
   const touch = (type, at) => send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: at }] });
   await touch("touchStart", y);
@@ -77,4 +77,4 @@ function lines(rows) {
   return [`\n手機滑不滑得動（${SIZE}，只印不擋）：量了 ${all.length} 個畫面，其中 ${list.length} 個要上下捲；下面 ${hit.length} 個要看（滑成按下去、三成五以上的地方推不動或捲到底還被蓋住、黏住超過三成的排前面）`,
     ...hit.map(x => `   ${x.id}｜內容裡推不動 ${x.blocked.length}/${x.n}（外框上 ${x.outside}）、卡小框 ${x.small.length}/${x.n}、滑成按下去 ${x.tap}、黏住 ${x.stuck}%、捲到底被蓋住 ${x.under.length}` + (x.under.length ? `｜蓋住：${top(x.under)}` : "") + (x.taps.length ? `｜按到：${top(x.taps)}` : "") + (x.blocked.length ? `｜推不動：${top(x.blocked)}` : "") + (x.small.length ? `｜小框：${top(x.small)}` : ""))];
 }
-module.exports = { swipe, rank, lines, SIZE };
+module.exports = { swipe, push, rank, lines, SIZE };
