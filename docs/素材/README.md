@@ -27,7 +27,7 @@
 `web/public/sfx/`，清單在 `shared/game/sfx_files.js`。
 
 <!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->
-共 429 個成品，428 個有標註說明（沒標註的在最下面「待標註」）。
+共 429 個成品，429 個有標註說明（沒標註的在最下面「待標註」）。
 
 ### 框和邊條
 
@@ -154,6 +154,7 @@
 | `lobby/cellar-land.webp`、`lobby/cellar-port.webp` | 636×354、570×471 | 大廳地圖的地下收藏庫那一格：石頭井、螺旋樓梯、底下的火光、提燈（橫式／手機直式） | 蓋在大廳底圖上（ui_lobby.js 的 cellarArt） | （還沒接） | tools/assets/lobby_cellar.cjs 畫的（12-22） |
 | `lobby/land.webp` | 1024×572 | 大廳導覽圖底圖（橫式／手機直式） | 大廳 | rooms/lobby/lobby_layer.js、rooms/ui_lobby.js | assets/floorplan（41f45c13） |
 | `lobby/port.webp` | 572×1024 | 大廳導覽圖底圖（橫式／手機直式） | 大廳 | （還沒接） | assets/floorplan（41f45c13） |
+| `lookup/clean.webp` | 672×1456 | 全畫面的底圖 | 指定的那個畫面專用，別的地方不要拿來用 | core/debug_boot.js、panels/ui_lookup.js | 12-18 做的 |
 | `ui_skin/ui2-bank-chart.webp`、`ui_skin/ui2-bank-tag-down.webp`、`ui_skin/ui2-bank-tag-up.webp` | 240×163、211×121 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/rooms/bank/bank.css、rooms/bank/ui_bank.js | assets/ui2/B-*、P-*（41f45c13） |
 | `ui_skin/ui2-bank-jar.webp`、`ui_skin/ui2-bank-safe.webp`、`ui_skin/ui2-bank-slot.webp` | 145×134、194×150、301×116 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | rooms/bank/ui_bank.js | assets/ui2/B-*、P-*（41f45c13） |
 | `ui_skin/ui2-bank-lock-open.webp`、`ui_skin/ui2-bank-lock.webp` | 105×152、103×138 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/rooms/workshop.css、rooms/bank/ui_bank.js | assets/ui2/B-*、P-*（41f45c13） |
@@ -210,9 +211,5 @@
 | `lobby/ring-normal.webp` | 128×128 | 大廳零件（卡、分隔線、頭像框…） | 大廳 | css/rooms/lobby.css、css/rooms/lobby_phone.css | assets/ui（41f45c13） |
 | `lobby/room-gallery.webp` | 96×96 | 大廳零件（卡、分隔線、頭像框…） | 大廳 | rooms/gallery/gallery_ui.js | assets/ui（41f45c13） |
 | `title/bg.webp`、`title/btn-primary.webp`、`title/btn.webp`、`title/card-cur.webp`、`title/card-empty.webp`、`title/card.webp`、`title/divider.webp`、`title/ribbon-last.webp`、`title/stat.webp` | 1024×572、1024×254、364×432、350×390、360×428、461×78、320×80、230×90 | 標題畫面（背景、按鈕、卡、分隔線、緞帶）縮成 webp 的版本 | 標題畫面 | css/core/title.css | assets/title、assets/ui（11-11，41f45c13；assets/title/ 還留切好的單張） |
-
-### 待標註（還沒寫說明；寫在 docs/素材/素材標註.json 的規則裡）
-
-`lookup/clean.webp`（猜是：其他）
 
 <!-- AUTO:END -->
