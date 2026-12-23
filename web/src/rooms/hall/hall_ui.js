@@ -111,7 +111,7 @@ function wallPics() {
 function myPlates() {
   const D = hallDeco(), cas = ADDONS.hallCasino && ADDONS.hallCasino();
   if (!online() && !(D && (D.framed || D.toggles.length)) && !cas) return [];
-  return [h("button", { type: "button", class: "xh-own-b", "aria-label": "館主名牌：換裝飾、看牆上的東西", onClick: openWall }, D ? D.plate() : null, cas && cas.title ? h("span", { class: "xh-star" }, `★ ${cas.title}`) : null)];
+  return [h("button", { type: "button", class: "xh-own-b", "aria-label": "館主名牌：換裝飾、看牆上的東西", onClick: openWall }, D ? D.plate() : null, cas && cas.title ? h("span", { class: "xh-star" }, cas.title) : null)];
 }
 
 // ---------- 展台 ----------

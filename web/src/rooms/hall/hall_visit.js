@@ -78,9 +78,14 @@ function passFacts(p) {
   return h("div", { class: "xh-pass" }, h("div", { class: "xh-pass-n" }, stat("收藏", `${p.have}／${p.total}`), stat("最深", p.best ? `B${p.best}` : "還沒下去"), stat("簽到", `${p.signins} 天`), stat("徽章", String(p.badges))),
     h("div", { class: "xh-pass-g" }, h("small", null, "隨身物"), gear.length ? gear.map(g => h("span", { title: `${g.name}：${g.desc}` }, gearArt(g.id), g.name)) : "沒帶東西"));
 }
+// 館主名牌：圓框裡是他展出的第壹件，名字刻在銅牌上，稱號是紅緞帶，下面三格是館友證上的數字
 function ownerCard(v, nick, openAll) {
-  return card("xh-own", hallPlate(nick, v.frame), h("div", { class: "xh-own-t" }, v.title ? h("span", null, `★ ${v.title.name}`) : null, v.report ? h("span", null, `探險報告：${v.report.floors && v.report.floors.length ? `B${Math.max(...v.report.floors)}` : "有壹份"}`) : null),
-    h("button", { type: "button", class: "xh-more", onClick: openAll }, "看館友證", h("span", { class: "xh-tw" }, "和收藏"), " →"));
+  const star = friendItem(v.slots.find(Boolean)), p = v.pass, deep = v.report && v.report.floors && v.report.floors.length ? Math.max(...v.report.floors) : 0, best = Math.max(deep, (p && p.best) || 0);
+  const fact = (img, t, n) => h("div", null, h("img", { src: img, alt: "", width: "38", height: "38" }), h("b", null, n), h("small", null, t));
+  return card("xh-own", h("div", { class: "xh-own-h" }, h("div", { class: "xh-face", "aria-hidden": "true", html: star ? star.html : "" }),
+    h("div", { class: "xh-own-n" }, hallPlate(nick, v.frame), v.title ? h("span", { class: "xh-star" }, v.title.name) : null)),
+    p ? h("div", { class: "xh-facts" }, fact("/lobby/nav-codex.webp", "收藏", `${p.have}／${p.total}`), fact("/lobby/nav-cellar.webp", "最深", best ? `B${best}` : "還沒下去"), fact("/badges/badge_hall.webp", "徽章", `${p.badges} 枚`)) : null,
+    h("button", { type: "button", class: "xh-passb", onClick: openAll }, h("img", { src: "/lobby/nav-pass.webp", alt: "", width: "36", height: "36" }), h("span", null, "看館友證", h("span", { class: "xh-tw" }, "和收藏"))));
 }
 function likeCard(f, params, d) {
   const st = f.st, nick = d.owner.nick;
