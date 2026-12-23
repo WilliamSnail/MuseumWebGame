@@ -8,9 +8,15 @@
   .screen.onescreen-room:where(:not(.bank-onescreen)) > .room-head .rh-row .btn { min-height: 40px; padding-right: 9px; font-size: var(--type-small); letter-spacing: 0; white-space: nowrap; }
   .screen.onescreen-room:where(:not(.bank-onescreen)) > .room-head .rn-pill { padding-left: 9px; }
   .screen.onescreen-room:where(:not(.bank-onescreen)) > .room-head .rn-t { display: none; }
+  .screen.onescreen-room.pillow-onescreen > .room-head { flex-wrap: nowrap; } .screen.pillow-onescreen.onescreen-room > .room-head h1 { padding: 1px 6px 3px; letter-spacing: 0; } /* 廳名七個字，最窄的手機要省著排 */
 
   /* 圖鑑七個頁籤壹排：寬度照字數分，「禁忌・突變」只寫前兩個字 */
   .screen.onescreen-room.codex-onescreen > .seg.big-tabs { display: flex; flex-wrap: nowrap; gap: 2px; }
   .screen.onescreen-room.codex-onescreen > .seg.big-tabs .seg-btn { flex: 1 1 auto; min-height: 40px; padding: 0; }
   .codex-onescreen > .seg.big-tabs .tab-more { display: none; }
+}
+/* 矮的手機：委託多壹排工具，上面又有任務條，每排收緊壹點 */
+@media (max-width: 760px) and (max-height: 690px) and (orientation: portrait) {
+  .screen.scr-commission.onescreen-room { padding-top: 5px; } .screen.scr-commission.onescreen-room > .room-head { gap: 2px 5px; }
+  .screen.scr-commission.onescreen-room > .room-head .rh-row .btn { min-height: 36px; } .screen.scr-commission.onescreen-room > .room-head h1 { margin: -3px 0; } .screen.scr-commission.onescreen-room > .room-head .head-tools > * { min-height: 34px; }
 }
