@@ -1,10 +1,12 @@
 // QA：兩個帳號在網頁上打完一輪德州，每一步照一張圖（12-23 德州換成立體的桌子時寫的）。
 //   npm run qa:holdem-web -- --set 8 --url http://localhost:5520 --size 1366x650 --out 資料夾
 // 走過：選盲注、拉桿、坐下、邀人、加注、跟注、翻牌、全下（再按一次）、攤牌、下一手、對方打到一半離桌、自己離桌。
+// 加 --tie：把公共牌換成 10 到 A 的順子，這手壹定平手（只改模擬器的牌堆）。
 // 甲是網頁上的人，乙直接叫伺服器。先開模擬器，再用 npm run qa:user 建「甲,乙」、各給 5000 萬。
 // 網頁要接同一套模擬器，例如打包好的：VITE_FIREBASE=emulator VITE_EMU_SET=8 npx vite build，再 npx vite preview --port 5520。
 // 立體的桌子要真的顯示卡才有，所以在自己的電腦跑。最後印網頁上的錯誤。只連本機。
 const fs = require("fs"), path = require("path"), os = require("os");
+const { spawnSync } = require("../child.cjs");
 const { openBrowser, sleep } = require("../../assets/trailer/cdp.cjs"), { asUser: login, ports } = require("../emu/emu_lib.cjs");
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i >= 0 ? process.argv[i + 1] : d; };
 const SET = Number(arg("set", 8)), BASE = arg("url", "http://localhost:5520"), [W, H] = arg("size", "1366x650").split("x").map(Number), OUT = path.resolve(arg("out", path.join(os.tmpdir(), "qa_holdem_web")));
@@ -13,6 +15,14 @@ const db = (at, method = "GET", body) => fetch(`http://127.0.0.1:${ports(SET).rt
 async function asUser(name) {
   const u = await login(SET, name);
   return { uid: u.uid, call: async (fn, data) => { const r = await u.call(fn, data); return r && r.result ? r.result : { ok: false, err: r && r.error && r.error.message }; } };
+}
+// 這手壹定平手：公共牌是花色不同的 10、J、Q、K、A，誰的底牌都比不過它
+function rigTie(pid) {
+  const doc = (...a) => { const r = spawnSync(process.execPath, [path.join(__dirname, "..", "emu", "emu_doc.cjs"), "--set", String(SET), ...a], { encoding: "utf8" }); if (r.status) throw new Error("改不到牌堆：" + r.stderr); return r.stdout; };
+  const raw = doc("get", "casinoHoldem/" + pid), held = [...raw.matchAll(/"hole":\s*\[([^\]]*)\]/g)].flatMap(m => m[1].split(",").map(Number));
+  if (held.length < 4) throw new Error("讀不到底牌，沒辦法排平手");
+  const board = [9, 10, 11, 12, 0].map((rank, i) => [0, 1, 2, 3].map(k => rank + 13 * ((i + k) % 4)).find(c => !held.includes(c)));
+  doc("data", "casinoHoldem/" + pid, "deck=" + JSON.stringify(board.reverse()));
 }
 const t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1), ...a);
 
@@ -34,7 +44,7 @@ async function main() {
     await B.goto(`${BASE}/?user=${encodeURIComponent("甲")}`); await tap("/^自由模式/", "自由模式"); await until(`document.querySelector(".l2-room")`, "大廳"); await sleep(1500);
     for (let i = 0; i < 4; i++) { await B.run(`document.querySelector(".nb-x")?.click()`); await sleep(400); }
     await B.run(`[...document.querySelectorAll(".l2-room")].find(e => /^賭場/.test(e.getAttribute("aria-label") || "")).click()`); await until(`document.querySelector(".nb-casino")`, "賭場"); await known(6);
-    await tap("/^德州/", "德州"); await until(btn("/^坐下開桌/"), "坐下開桌"); await known(4); await save("還沒開桌");
+    await tap("/^德州/", "德州"); await save("正在搬椅子"); await until(btn("/^坐下開桌/"), "坐下開桌"); await known(4); await save("還沒開桌");
     await slide("+i.min + Math.round((i.max - i.min) * .9 / i.step) * i.step"); await sleep(700); await save("拉桿拉高");
     await tap("/^坐下開桌/", "坐下開桌"); await sleep(450); await save("坐下的瞬間"); await until(`document.querySelector(".hd-board")`, "坐好"); await sleep(1500); await save("等人");
     // 乙接受邀請、坐下來
@@ -45,6 +55,7 @@ async function main() {
     const yiDo = async a => { const r = await yi.call("casinoHoldem", { act: "act", pid, a }); log("乙", a, r.ok, r.reason || r.err || ""); };
     const toMe = async () => { for (let i = 0; i < 60; i++) { const v = await view(); if (v.phase === "over" || await has(btn("/^(跟注|過牌)/"))) return; if (v.toAct === yi.uid) await yiDo(v.legal && v.legal.check ? "check" : "call"); await sleep(400); } };
     // 第一手：加注、跟注、翻牌、全下、攤牌
+    if (process.argv.includes("--tie")) rigTie(pid);
     await toMe(); await sleep(600); await save("輪到我"); await tap("/^加注/", "加注"); await slide("+i.min + i.step * 4"); await sleep(500); await save("按了加注");
     await tap("/^加注\\s*到/", "送出加注"); await sleep(500); await save("送出加注的瞬間"); let v = await view(); if (v.toAct === yi.uid) await yiDo("call"); await sleep(450); await save("收進底池的瞬間"); await sleep(1500); await save("翻牌");
     await toMe(); await tap("/^全下/", "全下"); await sleep(300); await save("全下確認"); await tap("/^確定全下/", "確定全下"); await sleep(700); await save("全下了");

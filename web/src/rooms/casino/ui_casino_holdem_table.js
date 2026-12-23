@@ -72,10 +72,10 @@ const growHeap = (c, k) => [[c, 3 + Math.round(k * 9)], [c === 2 ? 1 : 2, 4 + Ma
 const SPOTS = [[], ["top"], ["lu", "ru"], ["lu", "top", "ru"], ["ll", "lu", "ru", "rl"], ["ll", "lu", "top", "ru", "rl"]];
 const ALL = ["ll", "lu", "top", "ru", "rl"];
 function seatOf(v, s, spot, o) {
-  const small = narrow(), res = v.phase === "over" ? v.res : null, net = res && res.net && s.uid in res.net ? res.net[s.uid] : null, out = folded(s), hand = res && res.names && res.names[s.uid];
+  const small = narrow(), res = v.phase === "over" ? v.res : null, net = res && res.net && s.uid in res.net ? res.net[s.uid] : null, rest = v.phase === "wait", out = !rest && folded(s), hand = res && res.names && res.names[s.uid];
   const cards = s.sitOut || (out && !s.me) ? null : (res && res.cards && res.cards[s.uid]) || (s.hole && s.hole.length ? s.hole : null);
   const log = v.log || [], latest = v.phase === "play" && log.length ? log[log.length - 1].uid === s.uid : false;
-  const done = net != null ? [hand, isSplit(res, s.uid) ? "平分" : netText(net)].filter(Boolean).join(" ") : "", last = s.sitOut ? "等下壹手" : lastText(s.last) || (s.st === "allin" ? "全下" : "");
+  const done = net != null ? [hand, isSplit(res, s.uid) ? "平分" : netText(net)].filter(Boolean).join(" ") : "", last = s.sitOut ? "等下壹手" : rest ? "" : lastText(s.last) || (s.st === "allin" ? "全下" : "");
   const money = "桌上 " + casNum(s.stack), line = small ? (net != null ? (net > 0 ? "＋" : net < 0 ? "－" : "") + casNum(Math.abs(net)) : s.sitOut ? "等下壹手" : out ? "蓋牌" : casNum(s.stack)) : casNum(s.stack);
   const state = s.me ? "" : small ? (net != null ? hand : latest ? last : "") : done || last;
   const el = seatEl({ spot, uid: s.uid, you: s.me, name: s.npc ? npcName(String(s.uid).replace(/^npc:/, ""), s.nick) : s.me ? "你" : s.nick, tag: s.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line, label: `${s.me ? "你" : s.nick}的位子，${money}`,
