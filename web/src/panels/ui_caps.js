@@ -42,7 +42,7 @@ function card(got, ctx) {
       h("span", { class: "cap-got-t" }, h("b", null, x.name), h("span", null, x.desc), x.fx.length ? h("span", { class: "cap-fx" }, "在地下：" + x.fx.join("；")) : null))),
       h("span", { class: "cap-one" }, "每頂的材料只夠做壹隻。")),
     actions: [{ label: "去手作坊戴上", primary: true, run: () => useNow(list[0].id) }, { label: "知道了" }],
-    ms: 120000, wait: true,
+    ms: 120000, wait: !document.querySelector(".nb-casino"), // 賭場整間是壹個框：在餐車拿到的要當場蓋在上面，不然離開賭場才看得到（12-24）
   });
 }
 
