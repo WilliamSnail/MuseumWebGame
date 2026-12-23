@@ -4,9 +4,12 @@
 //  只畫畫面，不算規則、不碰伺服器：資料和動作由 ui_casino.js 的 bjPane 傳進來。牌和籌碼的立體演出在 casino_cards_3d.js。
 //  樣式在 css/rooms/casino/blackjack.css（前綴 blackjack-）。
 // ================================================================
+import { NUM } from "../../../../shared/core/config.js";
 import { casNum } from "../../../../shared/casino/core.js";
-import { CAS_TEXT } from "../../../../shared/casino/text.js";
+import { CAS_TEXT, CAS_TIPS } from "../../../../shared/casino/text.js";
+import { tipOn } from "../../core/ui_tip.js";
 import { btn, h } from "../../core/ui_dom.js";
+import { casSfx } from "../../fx/casino_sfx.js";
 import { chipFly } from "./ui_casino_felt.js";
 
 export const CHIPS = [[10, 5], [100, 0], [1000, 1], [10000, 2], [100000, 3], [1000000, 4]]; // [面額, 第幾色]；顏色在 blackjack.css 的 .blackjack-chip.c0～c5
@@ -59,4 +62,17 @@ export function actKeys(busy, onHit, onStand) {
 export function chipTray(list, chips, busy, onPick, onAll) {
   const one = (label, cls, off, aria, go) => { const b = h("button", { type: "button", class: "blackjack-chip " + cls, disabled: busy || off ? true : null, "aria-label": aria }, h("span", null, label)); b.addEventListener("click", () => { go(); chipFly(b, +cls.slice(1)); }); return b; };
   return h("div", { class: "blackjack-chips" }, list.map(n => one(casNum(n), "c" + CHIPS.find(x => x[0] === n)[1], n > chips, "加注 " + casNum(n), () => onPick(n))), one("全下", "c4", chips <= 0, "全下", onAll));
+}
+// 整條下注列（單人、同桌共用）：籌碼點壹下加注，也可以自己打數字。o：{ chips 手上有多少, busy, text 上次打的字, spot 桌上的下注圈, verb 按鈕的字, onText, onGo }
+export const betOf = t => Math.floor(Number(String(t == null ? "" : t).replace(/[,，\s]/g, ""))) || 0;
+export function betRail(o) {
+  const max = Math.min(o.chips, NUM.casino.maxBet), input = h("input", { class: "t-input bj-amt", id: "casBet", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: "24", "aria-label": "下注的籌碼", placeholder: "下注金額" });
+  input.value = o.text; const cur = () => betOf(input.value);
+  input.addEventListener("input", () => { o.onText(input.value); o.spot.set(cur()); });
+  const set = n => { input.value = n > 0 ? String(n) : ""; o.onText(input.value); o.spot.set(n); }, go = () => { o.onText(input.value); o.onGo(input.value); };
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+  const list = [100, 1000, 10000, 100000].filter(n => n >= NUM.casino.minBet && n <= NUM.casino.maxBet);
+  return [chipTray(list, o.chips, o.busy, n => { set(Math.min(max, cur() + n)); casSfx("bet"); }, () => { set(max); casSfx("bet"); }),
+    tipOn(h("div", { class: "blackjack-go" }, input, btn("清掉", () => set(0), "small ghost"), btn(o.verb, go, "primary big bj-deal", { disabled: o.busy ? true : null })), CAS_TIPS.bjbet),
+    h("p", { class: "blackjack-tip limit" }, `最少 ${casNum(NUM.casino.minBet)}，最多 ${casNum(NUM.casino.maxBet)}。荷官會挑剔你打的字。`)];
 }

@@ -34,7 +34,7 @@ import { eventTagNode, liveEvent } from "../../panels/ui_events.js";
 import { actDone, casinoDefOf, curWeek, giverTaskLine, weekCasino } from "../../panels/ui_story.js";
 import { giverTap } from "../../panels/ui_tasks.js";
 import { slotMachine } from "./ui_casino_slot.js";
-import { actKeys, betSpot, blackjackTable, chipTray, scoreTag } from "./ui_casino_blackjack.js";
+import { actKeys, betOf, betRail, betSpot, blackjackTable, scoreTag } from "./ui_casino_blackjack.js";
 import { LIVE, liveClock, liveNow, liveThanks, onLive } from "./ui_casino_live.js";
 
 const fill = casFill;
@@ -428,21 +428,7 @@ function amtInput(C, key, o, onGo, off) {
   return h("span", { class: "bk-act-in" }, inp, btn(o.verb, go, "small primary", { disabled: off || o.max < o.min ? true : null }), hint);
 }
 // 下注：籌碼點壹下加注（也可以自己打數字），再按發牌。spot：桌上的下注圈，金額跟著變
-const betOf = t => Math.floor(Number(String(t == null ? "" : t).replace(/[,，\s]/g, ""))) || 0;
-function betBar(spot) {
-  const w = S.w, max = Math.min(w.chips, NUM.casino.maxBet);
-  const input = h("input", { class: "t-input bj-amt", id: "casBet", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: "24", "aria-label": "下注的籌碼", placeholder: "下注金額" });
-  input.value = S.lastBet;
-  const cur = () => betOf(input.value);
-  input.addEventListener("input", () => { S.lastBet = input.value; spot.set(cur()); });
-  const set = n => { input.value = n > 0 ? String(n) : ""; S.lastBet = input.value; spot.set(n); };
-  const go = () => { S.lastBet = input.value; deal(input.value); };
-  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
-  const list = [100, 1000, 10000, 100000].filter(n => n >= NUM.casino.minBet && n <= NUM.casino.maxBet);
-  return [chipTray(list, w.chips, S.busy, n => { set(Math.min(max, cur() + n)); casSfx("bet"); }, () => { set(max); casSfx("bet"); }),
-    tipOn(h("div", { class: "blackjack-go" }, input, btn("清掉", () => set(0), "small ghost"), btn("發牌", go, "primary big bj-deal", { disabled: S.busy ? true : null })), CAS_TIPS.bjbet),
-    h("p", { class: "blackjack-tip limit" }, `最少 ${casNum(NUM.casino.minBet)}，最多 ${casNum(NUM.casino.maxBet)}。荷官會挑剔你打的字。`)];
-}
+const betBar = spot => betRail({ chips: S.w.chips, busy: S.busy, text: S.lastBet, spot, verb: "發牌", onText: t => { S.lastBet = t; }, onGo: deal });
 ADDONS.casinoCelebrate = ach => celebrate(ach); // 拚經濟（ui_casino_econ.js）拿到成就、每週收藏時也照這套說
 function celebrate(ach) {
   for (const a of ach || []) { note(`成就「${a.name}」！在「我的」頁籤看、可以當稱號。`, "good"); snd("unlock"); }
