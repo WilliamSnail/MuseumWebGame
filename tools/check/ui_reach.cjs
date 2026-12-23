@@ -150,10 +150,13 @@ async function main() {
   try { await Promise.all(Array.from({ length: Math.min(3, +val("--jobs", 2)) }, run)); } finally { if (srv) srv.proc.kill(); }
   done = true; print(rows); console.log(`花了 ${Math.round((Date.now() - t0) / 1000)} 秒${fast ? `（--fast：重開網頁確認 ${rows.filter(r => r.again).length} 格）` : ""}`); if (rows.length !== total) { console.log(`✗ 要量 ${total} 次，只量到 ${rows.length} 次`); process.exit(1); } process.exit(rows.some(r => r.error) ? 1 : 0);
 }
-// 有問題的算哪幾種（太小、兩層捲、字淡在 3 以上只印出來，不算沒過）。舊問題列在 ui_reach_known.json：照樣量、不擋，寫誰在修；修好就刪
+// 有問題的算哪幾種（太小、兩層捲、字淡在 3 以上只印出來，不算沒過）。舊問題列在 ui_reach_known.json：照樣量、不擋；修好就刪。誰在修另外寫在同一支檔的「誰在修」，一個地方一行：換人只改一行（12-23：以前每一件都寫一次，賭場換人要改 33 行）
 const STOP = { hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", faint: "字太淡" }, FAINT = 2;
 const KNOWN = path.join(__dirname, "ui_reach_known.json");
 const readKnown = (f = KNOWN) => { try { return JSON.parse(fs.readFileSync(f, "utf8")).known || {}; } catch (e) { return {}; } };
+const readWho = (f = KNOWN) => { try { return JSON.parse(fs.readFileSync(f, "utf8")).誰在修 || {}; } catch (e) { return {}; } };
+// 這件誰在修：畫面名字開頭對得上的裡面，取最長的那一行
+const whoFix = (key, who = readWho()) => who[Object.keys(who).filter(k => key.startsWith(k)).sort((a, b) => b.length - a.length)[0]] || "";
 // 回 { fresh 新的, old 舊的, gone 這次量不到、可以從清單刪的 }。數字換成 N：畫面上的數字會變
 function judgeRows(rows, known = readKnown()) {
   const all = new Map(), n = s => String(s).split(/ ← | 只露出 /)[0].replace(/\d[\d,.]*/g, "N"); // 只認「哪個東西」：被誰蓋住、露出幾成會隨資料變
@@ -175,9 +178,9 @@ function print(rows) {
   const lf = rows.filter(r => r.left); if (lf.length) console.log(`   還有 ${lf.reduce((n, r) => n + r.left, 0)} 段可疑的字來不及確認：${lf.map(r => r.id + " " + r.size).join("、").slice(0, 300)}`);
   const h = rows.filter(r => r.hscroll > 1); console.log(`\n橫向跑掉：${h.length} 次`); for (const r of h) console.log(`   ${r.id} ${r.size} 多 ${r.hscroll}px`);
   for (const r of rows.filter(x => x.error)) console.log(`   出錯 ${r.id} ${r.size}：${r.error}`);
-  const j = judgeRows(rows); if (j.old.length) console.log(`\n上面有 ${j.old.length} 件是舊的，有人在修（ui_reach_known.json），不擋`);
+  const j = judgeRows(rows); if (j.old.length) { const w = readWho(), c = {}; for (const x of j.old) { const k = whoFix(x.key, w) || "不用修"; c[k] = (c[k] || 0) + 1; } console.log(`\n上面有 ${j.old.length} 件是舊的，不擋（ui_reach_known.json）：${Object.entries(c).map(([k, n]) => `${k} ${n}`).join("、")}`); }
   if (j.gone.length) console.log(`✓ 這幾件量不到了，修好就從 ui_reach_known.json 刪掉：\n   ${j.gone.join("\n   ")}`);
   console.log(j.fresh.length ? `\n✗ 新的 ${j.fresh.length} 件，要處理：\n   ${j.fresh.map(x => `${x.key.split("｜").slice(0, 2).join("｜")}｜${x.eg}（${x.sizes.join("、")}）`).join("\n   ")}` : "\n沒有新的問題");
 }
-module.exports = { look, judgeRows, KNOWN, STOP, turned, SIZES, SCREENS, PROBE, group, print };
+module.exports = { look, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, PROBE, group, print };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
