@@ -105,7 +105,13 @@
     }
   },
   "cellar": {
-    "role": "carry"
+    "role": "carry",
+    "lines": {
+      "rest": [
+        "歇會。書也要闔起來放。",
+        "慢慢來，沒有人催還書。"
+      ]
+    }
   },
   "bond": {
     "title": {

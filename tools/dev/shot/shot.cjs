@@ -8,7 +8,7 @@
 //   --join 800   照完再把每種大小並排成壹張（拼圖、對照，高 800），存成 資料夾/並排.png。已經有的圖：npm run shot -- --join 800 舊.png 新.png --out 前後.png
 // 寬 900 以下模擬觸控手機，以上照電腦。只准 localhost。要登入才看得到的用同資料夾的 shot_login.cjs（它也是叫這支）。
 const fs = require("fs"), path = require("path"), os = require("os");
-const U = require("../../check/ui_check.cjs"), { SIZES, turned } = require("../../check/ui_reach.cjs");
+const U = require("../../check/ui_check.cjs"), { SIZES, turned } = require("../../check/ui_reach.cjs"), { askWeb } = require("../web_idle.cjs");
 const sleep = ms => new Promise(r => setTimeout(r, ms)), DEFAULT = "d1707,d1366,p375,p360";
 function parseSizes(s) {
   const list = String(s || DEFAULT).split(",").map(x => x.trim()).filter(Boolean);
@@ -55,6 +55,7 @@ async function main(args) {
   if (!target) throw new Error('用法：npm run shot -- "http://localhost:5287/#lobby" [--size p375,d1366] [--out 資料夾]');
   const url = new URL(localOnly(target)), sizes = parseSizes(val("--size") || val("--sizes")), out = val("--out") || val("--dir"), wait = +(val("--wait") || 4000), js = all("--js").map(code), measure = val("--measure") && code(val("--measure")), film = val("--film") && code(val("--film"));
   sizes.forEach(s => fs.mkdirSync(path.dirname(outPath(out, s, sizes.length > 1)), { recursive: true }));
+  const web = await askWeb(url.href); if (web && path.relative(web.root, path.join(__dirname, "..", "..", ".."))) console.log(`⚠ 照的是 ${web.root} 開的網頁，不是這個資料夾`); // 12-23：舊的沒關掉，埠還佔著
   const B = await U.openBrowser(true, all("--chrome-arg").concat(film ? ["--enable-unsafe-swiftshader"] : []));
   try {
     for (const s of sizes) {
