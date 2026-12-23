@@ -85,13 +85,13 @@
 .wh-board { display: grid; grid-template-columns: minmax(48px, .8fr) repeat(4, minmax(0, 1fr)); gap: 4px; width: 100%; max-width: 620px; margin: 0 auto; padding: 8px; box-sizing: border-box; border: 2px solid #D6B25E; border-radius: 10px; background: rgba(0, 0, 0, .24); }
 .wh-board .sb-optwrap { display: flex; min-width: 0; }
 .wh-bet { --c: 20, 56, 38; flex: 1 1 auto; align-items: center; justify-content: center; gap: 0; width: 100%; min-width: 0; min-height: 48px; padding: 3px 2px; border-radius: 5px; border: 1px solid rgba(231, 200, 120, .42); background: rgba(var(--c), .55); text-align: center; line-height: 1.2; }
-.wh-bet b { font-family: var(--serif); font-size: .9375rem; white-space: nowrap; } .wh-bet strong { font-size: 1.0625rem; color: #FFF3CF; white-space: nowrap; } .wh-bet i { margin-right: 4px; font-style: normal; font-size: .6875rem; letter-spacing: -.08em; vertical-align: 1px; } .wh-bet small { font-size: .75rem; color: #DCE9DF; }
+.wh-bet b { font-family: var(--serif); font-size: var(--type-body, .9375rem); white-space: nowrap; } .wh-bet strong { font-size: var(--type-head, 1.0625rem); color: #FFF3CF; white-space: nowrap; } .wh-bet i { margin-right: 4px; font-style: normal; font-size: var(--type-tiny, .6875rem); letter-spacing: -.08em; vertical-align: 1px; } .wh-bet small { font-size: var(--type-small, .75rem); color: #DCE9DF; }
 .wh-紅 { --c: 158, 42, 34; } .wh-綠 { --c: 38, 112, 66; } .wh-黃 { --c: 150, 112, 10; } .wh-黑 { --c: 30, 26, 23; } .wh-虹彩 { --c: 112, 68, 156; }
 .wh-side.wh-bet, .wh-more .wh-bet { background: rgb(var(--c)); } .wh-top.wh-bet { background: #3A2214; }
-.wh-top strong, .wh-side strong, .wh-more strong { font-size: .8125rem; } .wh-top small, .wh-side small { display: none; } /* 表頭只寫倍數，機率在說明牌 */
+.wh-top strong, .wh-side strong, .wh-more strong { font-size: var(--type-small, .8125rem); } .wh-top small, .wh-side small { display: none; } /* 表頭只寫倍數，機率在說明牌 */
 .wh-board .wh-bet:hover:not(:disabled), .wh-board .wh-bet:focus-visible { background: rgb(var(--c)); border-color: #FFF0B8; } .wh-board .wh-bet.on { background: rgb(var(--c)); } .wh-board .wh-bet.won { border-color: #FFE08A; box-shadow: 0 0 0 2px #FFE08A, 0 0 14px rgba(255, 224, 138, .55); }
-.wh-none { border-radius: 5px; background: rgba(0, 0, 0, .16); } .wh-corner { display: grid; place-content: center; text-align: center; font-size: .75rem; line-height: 1.3; color: #CFE3D4; }
-.wh-more { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .wh-more .sb-optwrap, .wh-more .wh-bet { flex: none; width: auto; } .wh-more .wh-bet { flex-direction: row; gap: 6px; min-height: 44px; padding: 3px 12px; } .wh-more p { flex: 1 1 8em; margin: 0; font-size: .8125rem; color: #CFE3D4; }
+.wh-none { border-radius: 5px; background: rgba(0, 0, 0, .16); } .wh-corner { display: grid; place-content: center; text-align: center; font-size: var(--type-small, .75rem); line-height: 1.3; color: #CFE3D4; }
+.wh-more { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .wh-more .sb-optwrap, .wh-more .wh-bet { flex: none; width: auto; } .wh-more .wh-bet { flex-direction: row; gap: 6px; min-height: 44px; padding: 3px 12px; } .wh-more p { flex: 1 1 8em; margin: 0; font-size: var(--type-small, .8125rem); color: #CFE3D4; }
 .wh-board .sb-amt { top: -6px; right: -3px; z-index: 1; } .wh-board .sb-minus { right: -3px; bottom: -4px; z-index: 1; } .wh-board .sb-minus::after { content: ""; position: absolute; inset: -6px; }
 /* 盤上會中的格子：押了的框起來，正指著的亮起來。轉的時候先收起來 */
 .wh-cell.lit { stroke: #FFF6D8; stroke-width: 3; } .gl .wh-cell.lit { fill: #FFF3CF; fill-opacity: .14; stroke-opacity: .95; } .wh-cell.peek { filter: brightness(1.3); } .gl .wh-cell.peek { filter: none; fill: #FFF3CF; fill-opacity: .34; }
@@ -102,10 +102,10 @@
 .wh-pane .wh-board { order: 2; } .wh-pane .sb-res { order: 1; } .wh-pane .sb-bar { order: 3; }
 @media (max-width: 760px), (max-width: 999px) and (min-height: 900px) { /* 手機、直拿的平板：盤在左、籌碼和「轉！」在右，下面整張表，壹頁放完 */
   .wh-pane { display: grid; grid-template-columns: minmax(0, 1fr) 136px; gap: 6px; align-items: center; } .wh-pane > .wh-board, .wh-pane .wh-board, .wh-pane .sb-res { grid-column: 1 / -1; }
-  .wh-pane .wh-stage { order: 0; padding: 0 0 6px; align-self: center; } .wh-pane .wh-stage .wh-svg, .wh-pane .wh-stage.gl > .wh-svg { width: 100%; max-width: min(84%, 380px); margin: 0; } .wh-pane .wh-say { display: none; } .wh-pane .wh-say.hit { display: block; font-size: .8125rem; }
-  .wh-pane .sb-bar { order: 0; gap: 6px; padding: 0; } .wh-pane .sb-sum { font-size: .8125rem; text-align: center; } .wh-pane .sb-units { display: grid; grid-template-columns: auto auto; gap: 4px 8px; } .wh-pane .sb-units .bj-chip { width: 46px; height: 46px; border-width: 4px; font-size: .6875rem; }
+  .wh-pane .wh-stage { order: 0; padding: 0 0 6px; align-self: center; } .wh-pane .wh-stage .wh-svg, .wh-pane .wh-stage.gl > .wh-svg { width: 100%; max-width: min(84%, 380px); margin: 0; } .wh-pane .wh-say { display: none; } .wh-pane .wh-say.hit { display: block; font-size: var(--type-small, .8125rem); }
+  .wh-pane .sb-bar { order: 0; gap: 6px; padding: 0; } .wh-pane .sb-sum { font-size: var(--type-small, .8125rem); text-align: center; } .wh-pane .sb-units { display: grid; grid-template-columns: auto auto; gap: 4px 8px; } .wh-pane .sb-units .bj-chip { width: 46px; height: 46px; border-width: 4px; font-size: var(--type-tiny, .6875rem); }
   .wh-pane .sb-go { flex-direction: row-reverse; gap: 4px; width: 100%; } .wh-pane .sb-go .btn { min-width: 0; min-height: 44px; padding-inline: 8px; } .wh-pane .sb-go .btn.big { flex: 1; min-width: 0; }
-  .wh-board { padding: 6px; gap: 3px; } .wh-bet { min-height: 44px; } .wh-bet b { font-size: .875rem; } .wh-in strong { font-size: 1rem; }
+  .wh-board { padding: 6px; gap: 3px; } .wh-bet { min-height: 44px; } .wh-bet b { font-size: var(--type-body, .875rem); } .wh-in strong { font-size: var(--type-head, 1rem); }
   .wh-pane .sb-sum small { display: none; } /* 押了以後字變多，不要換行，下面才不會跟著跳 */
 }
 @media (min-width: 761px) and (max-height: 899px), (min-width: 1000px) {
