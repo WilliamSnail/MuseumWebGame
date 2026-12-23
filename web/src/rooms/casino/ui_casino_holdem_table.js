@@ -161,7 +161,7 @@ function playRail(st, v, me, o, act) {
   const hand = nowHand(v, me), list = [key("蓋牌", "", () => act.send("fold"), st.busy), L.check ? key("過牌", "", () => act.send("check"), st.busy) : key("跟注", casNum(L.call), () => act.send("call"), st.busy)];
   if (L.canRaise && L.minTo < L.maxTo) list.push(key("加注", casNum(L.minTo) + " 起", () => act.mode("raise"), st.busy));
   if (L.canRaise) list.push(key("全下", casNum(all), () => act.mode("allin"), st.busy));
-  return [clock(hand && "現在：" + hand), me.timeouts > 0 ? tip(`你已超時 ${me.timeouts} 次，再超時 ${Math.max(1, C().maxTimeouts - me.timeouts)} 次會被請離座。`, true) : null, keys(`repeat(${list.length},1fr)`, ...list)];
+  return [clock(hand && "現在：" + hand), me.timeouts > 0 ? tip(`你已超時 ${me.timeouts} 次，再超時 ${Math.max(1, C().maxTimeouts - me.timeouts)} 次會被請離座。`, true) : null, keys(narrow() && list.length === 4 ? ".85fr 1fr 1.25fr 1.05fr" : `repeat(${list.length},1fr)`, ...list)];
 }
 
 // ---------- 還沒開桌、被邀請來坐（st.view 是那桌的樣子） ----------
@@ -179,7 +179,7 @@ function levelEl(l, i, on, no, go) {
 }
 function setupArea(st, b, chips, act) {
   const v = st.view, me = v && v.seats.find(s => s.me), k = b.max > b.min ? (b.buy - b.min) / (b.max - b.min) : 0, L = C().levels;
-  const own = seatEl({ spot: "me", uid: st.myId || "me", you: true, name: "你", line: chips == null ? "……" : casNum(chips), label: "你的位子", cards: h("div", { class: "hd-mine" }, b.ok ? heapEl(growHeap(LV_COLOR[b.lv], k)) : null), n: 2, turn: true });
+  const own = seatEl({ spot: "me", uid: st.myId || "me", you: true, name: "你", line: chips == null ? "……" : casNum(narrow() && chips >= 1e6 ? Math.floor(chips / 1e4) * 1e4 : chips), label: "你的位子", cards: h("div", { class: "hd-mine" }, b.ok ? heapEl(growHeap(LV_COLOR[b.lv], k)) : null), n: 2, turn: true });
   const seats = b.join ? around(v, me, (s, p) => seatOf(v, Object.assign({}, s, { hole: [], last: null, bet: 0, btn: false }), p, {}), hollow) : ALL.map(hollow);
   const ask = b.join ? h("p", { class: "hd-ask join" }, st.rebuy ? "籌碼用完了，再帶壹些？" : "坐下來壹起打", h("small", null, `　可以帶 ${casNum(b.min)}～${casNum(b.max)}`)) : h("p", { class: "hd-ask" }, "選盲注", h("small", null, narrow() ? "　小盲／大盲" : "　下面是可以帶上桌的錢"));
   const lvs = b.join ? [levelEl([v.level.sb, v.level.bb], b.lv, true, false, null)] : L.map((l, i) => levelEl(l, i, i === b.lv && b.ok, chips != null && chips < buyRange(i)[0], () => act.level(i)));
