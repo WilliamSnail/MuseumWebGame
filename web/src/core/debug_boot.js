@@ -209,6 +209,15 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     }
     // #toast：連發好幾則提示（任務完成合併成壹則、手機最多 2 則，11-20）
     if (screen === "toast") { go("lobby", {}, { action: false }); setTimeout(() => { for (let i = 1; i <= 5; i++) note(`任務完成：做 ${i} 隻佩佩。到「每週劇情」領獎勵。`, "good"); note("書架多了壹本：〈測試〉", "good"); note("領到了：靈感 +1", "good"); }, 600); return; }
+    // #hall:theme（掛起主題、每座都有作品）、:week（本週特展）、:friend（館友的展廳，假資料，不連伺服器）
+    if (screen === "hall" && /^(theme|week|friend)$/.test(arg || "")) {
+      const hats = ["漁夫帽", "皇冠", "巫師帽", "毛帽", "高禮帽"].filter(n => partOf("帽子").options.some(o => o.name === n)), moods = ["開心", "傷心", "生氣"], cols = ["綠", "紅", "黃", "黑"];
+      if (arg === "theme") for (let i = 0; i < P.hall.length; i++) { const r = finishMake(P, { 稀有度: i % 3 ? "稀有" : "超稀有", 心情: moods[i % 3], 顏色: cols[i % 4], 帽子: hats[i % hats.length], 姿勢: "站著" }, { natural: 50 }); placeInHall(P, i, { kind: "pepe", key: r.key }); }
+      const slots = P.hall.filter(Boolean).slice(0, 5).map(s => ({ kind: s.kind, key: s.key })).concat([null]);
+      const view = { slots, art: ["d1", "d2"].map((id, i) => ({ id, title: ["歪頭的佩佩", "窗邊的黃昏"][i], tier: 2, tierName: "珍藏" })), score: 58, theme: "hats", deco: null, frame: null, posters: [], report: null, souvenirs: [], title: { name: "牌桌常客" }, pass: { gear: [], have: 57, total: 640, best: 3, signins: 12, badges: 9 } };
+      const data = { open: true, owner: { id: "dev-a", nick: "小明" }, view, likes: 12, mine: { liked: false, noted: "" }, first: true, gain: 2, notes: [{ text: "帽子展好整齊，偷學壹下。", nick: "小華", day: "2026-12-22" }, { text: "第三隻是怎麼做出來的？", nick: "阿文", day: "2026-12-21" }, { text: "路過，按讚。", nick: "小美", day: "2026-12-20" }] };
+      go("hall", arg === "week" ? { week: true } : arg === "friend" ? { friend: { id: "dev-a", nick: "小明", st: { loading: false, data, err: null, draft: "", noteErr: "", busy: false } } } : {}, { action: false }); return;
+    }
     if (screen === "book") { go("origin", {}, { action: false }); setTimeout(() => openBook(STORY_CHAPTERS[0], $(".reader")), 300); return; }
     go(screen, arg && !["lowsan", "bout", "quirk"].includes(arg) && !/^pool/.test(arg) && !/^pnm/.test(arg) && screen !== "tasks" ? { tab: arg } : {}, { action: false });
   };

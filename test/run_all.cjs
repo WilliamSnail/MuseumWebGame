@@ -311,6 +311,7 @@ const STEPS = [
   ["程式的規矩檢查本體（對現在的 repo 跑壹遍）", ["tools/check/code_rules.cjs"]],
   ["畫面版面檢查 npm run ui:check（不開瀏覽器：畫面清單、量測程式、報告整理、AGENTS.md 有寫；真的開瀏覽器太慢，改畫面的人自己跑，11-20）", ["test/tools/ui_check.test.cjs"]],
   ["搬家前的舊檔清理（只刪清單上、不在 git 裡的；ship 上線前會跑，11-20）", ["test/tools/clean_stale.test.cjs"]],
+  ["拿掉舊樣式的工具：只動提到舊 class 的規則（tools/dev/css_drop.cjs，12-23）", ["test/tools/css_drop.test.cjs"]],
   ["拍賣：封閉式第二價、同價先出的得標、只有壹人出價付底價、鎖籌碼和退回、守恆、重複收標不會付兩次（11-14；12-21 才登記）", ["test/casino/casino_auction.test.cjs"]],
   ["掌聲門檻、整點鐘聲的判斷（11-16；12-21 才登記）", ["test/web/applause.test.cjs"]],
   ["閒置省電：沒操作 REST_MS 之後只停無限循環的動畫（12-21 才登記）", ["test/web/rest.test.cjs"]],
