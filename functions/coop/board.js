@@ -13,6 +13,7 @@ import { bpBack, bpOpen, bpStep } from "../shared/cellar/board_party.js";
 import { crewBoost, crewUnit } from "../shared/cellar/crew.js";
 import { traitSum } from "../shared/core/logic_base.js";
 import { CELLAR_ITEMS, pocketAll } from "../shared/cellar/items.js";
+import { hatboxReady } from "../shared/cellar/hatbox.js";
 import { SCENE_TRY } from "../shared/cellar/scene_try.js";
 import { casHouseFix } from "../shared/casino/wallet.js";
 import { coopNpcKey, coopNpcP } from "../shared/coop/npc.js";
@@ -68,7 +69,7 @@ async function start(me, pid) {
       ensureDay(P, today); // 只在這裡算（過期的傷清掉），不寫回去
       const crew = m.pick.filter(k => P.pepes && P.pepes[k] && !(P.injured || {})[k]).map(k => Object.assign(crewUnit({ key: k, pick: fromKey(k), perfect: !!P.pepes[k].perfect }), { nm: P.pepes[k].nm || "" })); if (!crew.length) throw bad(`${m.nick} 帶的佩佩不能下去，要換壹隻`); crewBoost(crew, traitSum(P, "power"));
       const have = new Set(pocketAll(P, today).filter(x => x.ready).map(x => x.id)), bag = m.bag.filter(id => CELLAR_ITEMS[id] && (have.has(id))).slice(0, NUM.cellarBoard.item.carry);
-      return { id: m.id, name: m.nick, san: Math.max(10, P.sanity || 50), skills: skillsOf(P), bag, pocket: [...have], crew }; // pocket：走進去以後能換的，只從存檔算，畫面報的不算
+      return { id: m.id, name: m.nick, san: Math.max(10, P.sanity || 50), skills: skillsOf(P), bag, pocket: [...have], rack: hatboxReady(P, today), crew }; // pocket：走進去以後能換的，只從存檔算，畫面報的不算
     });
     const npcs = npcIds.length ? await holdNpcs(me, pid, npcIds, today, t) : [];
     const sc = party.scene ? sceneNow(party.scene) : SCENE_TRY; if (!sc) throw bad("日子換了，這個地方今天沒開。回大廳再下來壹次"); // 選好以後過了換日（05:00）才出發：說清楚，不要不出聲換成別的場景
