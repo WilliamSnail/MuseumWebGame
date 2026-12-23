@@ -35,6 +35,8 @@ const STATES = [
   { id: "casino:德州", q: "mock&holdem=other", as: "casino:德州+別人的回合", js: run(ok(`has(".nb-casino", /老K/) && !has("button", /^蓋牌/)`, "別人的回合")) },
   { id: "casino:德州", q: "mock&holdem=over", as: "casino:德州+攤牌", js: run(ok(`has(".nb-casino", /三條/)`, "攤牌的牌型")) },
   { id: "casino", q: PLAY, as: "casino:21點+輪到我", js: run(...DEAL, MINE) },
+  { id: "casino", q: PLAY + "&last=1", as: "casino:21點+上次打完再進來", js: run(ok(`has("button", /^發牌/) && !has(".cas-result")`, "乾淨的桌子"), `await byText("[role=tab]", /餐車/);`, `await byText("button", /^買/);`, ok(`has(".cas-chips", /\\d/)`, "買好了"), `await Z(800);`, `await byText("[role=tab]", /牌桌/);`, ok(`has("button", /^發牌/) && !has(".cas-result")`, "買完東西回來還是乾淨的")) },
+  { id: "casino", q: PLAY + "&last=half", as: "casino:21點+上次打到壹半", js: run(ok(`has("button", /^停牌/)`, "接著打")) },
   { id: "casino", q: PLAY, as: "casino:21點+結算", js: run(...DEAL, MINE, `await byText("button", /^停牌/);`, ok(`has(".cas-result")`, "21 點結果")) },
   { id: "casino", q: PLAY, as: "casino:轉盤+下注中", js: run(...WHEEL) },
   { id: "casino", q: PLAY, as: "casino:轉盤+轉完", js: run(...WHEEL, `await byText(".sb-go button", /^轉/, "轉的鈕");`, `await Z(9000);`, ok(`has(".sb-res")`, "轉盤結果"), ok(`has(".wh-board .sb-opt:enabled")`, "轉完還能再押")) },
