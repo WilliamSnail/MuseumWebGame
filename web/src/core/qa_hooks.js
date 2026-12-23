@@ -10,12 +10,12 @@
 //    網址加 &qa=crate（要放在 # 前面，跟 ?user= 壹起用）：登入後自己跳過選職業、公佈欄、提示卡，直接到那個畫面；到了 window.__qaReady 會是 true（翊文 12-22：「測試用的介面沒有什麼工具可以跳過壹些可以跳過的，直接測試要測試的部分嗎」）
 //      要連擋路的東西壹起測，就不要加 qa=，照玩家的路走
 //    __qa.go("crate")                         直接換畫面（畫面的代號，例如 crate、gallery）
-//    __qa.NET、__qa.me()                     網路層、目前登入的人
+//    __qa.NET、__qa.me()、__qa.P()            網路層、目前登入的人、現在這位參觀者的存檔
 // ================================================================
 import { NOW_CLOCK } from "../../../shared/core/logic_base.js";
 import { setNowClock } from "../../../shared/core/logic.js";
 import { NET } from "./net_firebase.js";
-import { go } from "./ui_core.js";
+import { P, go } from "./ui_core.js";
 
 const W = ms => new Promise(r => setTimeout(r, ms));
 const vis = el => el.getBoundingClientRect().width > 0;
@@ -43,7 +43,7 @@ function date(days) {
   setNowClock(days ? () => real() + off : real);
 }
 
-window.__qa = { go, NET, enter, as, casino, date, me: () => NET.me };
+window.__qa = { go, NET, enter, as, casino, date, me: () => NET.me, P: () => P };
 
 // 直達：&qa=畫面
 const straight = new URLSearchParams(location.search).get("qa");
