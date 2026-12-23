@@ -53,13 +53,16 @@ const NONE = { cardsDrawn() {}, tableDrawn() {}, tableChip() {}, tableWin() {} }
 const solid = solid3d("牌桌", async () => { if (!gpuOk()) return NONE; const [a, b, m] = await Promise.all([import("./casino_cards_3d.js"), import("./blackjack_table_3d.js"), import("../../fx/gl_mats.js")]); await m.matsReady(); return { ...a, ...b }; }, x => (x.tableWarm ? x.tableWarm() : []));
 let table3d = null, since = 0, late = 0; // since：從什麼時候開始等；late：等太久時叫壹次的計時
 const hold = (root, on) => { root.classList.toggle("gl", on); root.classList.toggle("gl-wait", on); };
-export function flyCards(root, skip) {
+export function flyCards(root, skip) { deal(root, skip); others.forEach(fn => fn()); }
+function deal(root, skip) {
   const whole = root && root.classList.contains("blackjack") ? root : null; table3d = solid.now();
   if (table3d) { clearTimeout(late); table3d.tableDrawn(whole, skip); table3d.cardsDrawn(whole ? null : root, skip); return; }
   if (!root) { since = 0; return; }
   if (whole && gpuOk()) { const left = (since = since || performance.now()) + HOLD_MS - performance.now(); if (left > 0) { hold(whole, true); clearTimeout(late); late = setTimeout(() => { const now = document.querySelector(".gl-wait"); if (now) hold(now, false); }, left); } }
-  solid.ready().then(x => { const now = document.querySelector(".blackjack, .bj-table, .cas-felt"); if (!now) return; if (x) { if (!table3d) flyCards(now, true); } else if (now.classList.contains("gl-wait")) hold(now, false); }); // 載的時候桌子可能重畫過了：抓現在那張
+  solid.ready().then(x => { const now = document.querySelector(".blackjack, .bj-table, .cas-felt"); if (!now) return; if (x) { if (!table3d) deal(now, true); } else if (now.classList.contains("gl-wait")) hold(now, false); }); // 載的時候桌子可能重畫過了：抓現在那張
 }
+// 別的立體桌子（轉盤）登記壹個：每次重畫完、離開賭場都叫壹次，自己看要不要收
+const others = []; export const onTable = fn => others.push(fn);
 export const cardsFly = () => !!table3d;
 // 贏了：籌碼從莊家那邊噴到桌上，再收進下注圈；big＝黑傑克、五張過關
 export const chipWin = (from, to, big) => { if (table3d) table3d.tableWin(from, to, big); };

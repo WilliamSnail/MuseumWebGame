@@ -75,8 +75,12 @@
 .sb-res li small { color: #CFE3D4; }
 .sb-net { margin: 0; font-family: var(--serif); font-size: 1.0625rem; color: #FFF3CF; }
 .wh-stage, .mc-stage { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0; }
-/* 立體的轉盤（casino_wheel_3d.js）疊在 .wh-stage 上 */
-.wh-stage { position: relative; }
+/* 立體的轉盤（casino_wheel_3d.js）墊在 .wh-stage 底下。平面的盤看不見，斜成壹樣的角度（--wh-tilt、--wh-far 由程式給），點格子還是靠它 */
+.wh-stage { position: relative; } .wh-stage > * { position: relative; } .wh-stage > .gl-table { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.gl > .wh-svg { margin-top: -5%; filter: none; overflow: visible; transform: perspective(var(--wh-far, 900px)) rotateX(var(--wh-tilt, .62rad)); } .wh-pane .wh-stage.gl > .wh-svg { max-width: 86%; }
+@media (min-width: 761px) { .wh-pane .wh-stage.gl > .wh-svg { margin: 0; } } /* 指針在最上面，不能往上縮；高壹點點，1280×610 轉完籌碼就會被推到下面 */
+.gl > .wh-svg > :not(.wh-rot), .gl .wh-mark, .gl .wh-num { opacity: 0; } .gl .wh-cell { fill-opacity: 0; stroke-opacity: 0; }
+.gl .wh-cell:hover, .gl .wh-cell:focus-visible { filter: none; fill: #FFF3CF; fill-opacity: .28; stroke-opacity: 1; outline: none; } .gl-wait > .wh-svg { border-radius: 50%; background: radial-gradient(circle, #17432E 33%, #3A2412 34% 92%, #7A4526 93%); }
 .wh-svg { width: min(100%, 340px); height: auto; display: block; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
 /* 轉盤的排法：平常上下排（左右兩包不佔位置，籌碼和「轉！」排到押法後面）；電腦、平板橫拿不夠高時左右並排，不用捲就押得到（12-23） */
 .wh-pane { display: flex; flex-direction: column; gap: 10px; }

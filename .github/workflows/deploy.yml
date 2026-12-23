@@ -100,6 +100,10 @@ jobs:
     env:
       HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
     steps:
+      # 手動部署選錯分支：正式站會變成那個分支的程式，而且它存的紀錄 main 讀不到，之後 main 會以為伺服器沒變（12-23）
+      - name: 只能從 main 部署
+        if: github.ref != 'refs/heads/main'
+        run: echo "::error::只能從 main 部署，這次是 $GITHUB_REF_NAME" && exit 1
       - name: 還沒放部署的金鑰
         if: env.HAS_KEY != 'true'
         run: echo "還沒在 GitHub Secrets 放 FIREBASE_SERVICE_ACCOUNT，這次不部署。"
@@ -131,20 +135,42 @@ jobs:
         if: env.HAS_KEY == 'true'
         run: test -s dist/index.html
       # 函式沒變就不部署函式（11-16，翊文：Cloud Functions 壹個月 81 美元，幾乎都是每次部署整批重建 40 多個函式）：
-      # tools/release/fn_hash.cjs 算 functions/ 這包（含複製進去的 shared、content）的指紋；上次部署過同壹個指紋（Actions cache 有 fn-deployed-<指紋>）就只部署網頁和規則。
-      # 手動部署（workflow_dispatch）壹律連函式壹起。cache 7 天沒用會被清掉，清掉就照常部署壹次，不會漏
-      - name: 算函式這包的指紋
-        id: fnh
-        if: env.HAS_KEY == 'true'
-        run: echo "hash=$(node tools/release/fn_hash.cjs | tail -1)" >> "$GITHUB_OUTPUT"
-      - name: 這個指紋部署過了嗎
-        id: fnseen
+      # tools/release/fn_hash.cjs 算 functions/ 這包（含複製進去的 shared、content）的指紋，跟「上一次部署的」比：一樣就只部署網頁和規則。
+      # 紀錄放 Actions cache（fn-last-…，每次一個新的名字，restore-keys 會拿最新建立的那一份）。存兩次：開始換之前記 busy，成功了才記指紋，
+      #   這樣換到一半失敗、或被人停掉，下一次一定連函式一起。不要改回「這個指紋部署過嗎」：退回壞掉的改動時，伺服器會留在壞的（12-23）。
+      # 手動部署（workflow_dispatch）一律連函式一起。紀錄讀不到、7 天沒用被清掉，就照常部署一次，不會漏
+      - name: 讀上一次部署的函式指紋
         if: env.HAS_KEY == 'true' && github.event_name == 'push'
+        continue-on-error: true
         uses: actions/cache/restore@v4
         with:
-          path: .fn-deployed
-          key: fn-deployed-${{ steps.fnh.outputs.hash }}
+          path: .fn-last
+          key: fn-last-${{ github.run_id }}-${{ github.run_attempt }}-read
+          restore-keys: fn-last-
+      - name: 這次要不要部署函式
+        id: fnh
+        if: env.HAS_KEY == 'true'
+        run: node tools/release/fn_hash.cjs --need .fn-last/hash --event "${{ github.event_name }}" --github-output
+      - name: 先記下正在換函式
+        if: env.HAS_KEY == 'true' && steps.fnh.outputs.need != 'false'
+        run: mkdir -p .fn-last && echo busy > .fn-last/hash
+      - name: 存起來（換到一半失敗的話，下一次看得到）
+        if: env.HAS_KEY == 'true' && steps.fnh.outputs.need != 'false'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .fn-last
+          key: fn-last-${{ github.run_id }}-${{ github.run_attempt }}-1
+      # 存快取失敗只會警告、步驟照樣是綠的，所以再問一次。沒存到就停在這裡（正式站還沒動）：重跑這次就好；急的話從 main 手動部署，手動的不會被這步擋
+      - name: 確認真的存到了（沒存到就先不部署）
+        if: env.HAS_KEY == 'true' && steps.fnh.outputs.need != 'false'
+        continue-on-error: ${{ github.event_name != 'push' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: .fn-last
+          key: fn-last-${{ github.run_id }}-${{ github.run_attempt }}-1
           lookup-only: true
+          fail-on-cache-miss: true
       - name: 部署（網頁、Firestore 和 Realtime Database 的規則、Functions）
         if: env.HAS_KEY == 'true'
         env:
@@ -162,25 +188,25 @@ jobs:
           if [ -n "$tok" ] && [ -n "$chan" ]; then
             printf 'DISCORD_BOT_TOKEN=%s\nDISCORD_CHANNEL_ID=%s\n' "$tok" "$chan" > functions/.env
           fi
-          if [ "${{ steps.fnseen.outputs.cache-hit }}" = "true" ]; then
-            echo "函式這包沒變（指紋 ${{ steps.fnh.outputs.hash }}），這次只部署網頁和規則" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.fnh.outputs.need }}" = "false" ]; then
+            echo "函式這包${{ steps.fnh.outputs.why }}（指紋 ${{ steps.fnh.outputs.hash }}），這次只部署網頁和規則" | tee -a "$GITHUB_STEP_SUMMARY"
             npx firebase deploy --project prod --only hosting,firestore,database --non-interactive --force
           else
-            echo "函式這包有變（指紋 ${{ steps.fnh.outputs.hash }}），連函式壹起部署" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "連函式一起部署：${{ steps.fnh.outputs.why }}（指紋 ${{ steps.fnh.outputs.hash }}）" | tee -a "$GITHUB_STEP_SUMMARY"
             npx firebase deploy --project prod --only hosting,firestore,database,functions --non-interactive --force
             # 舊的函式打包檔（Artifact Registry 的容器映像）只留 1 天，不然每次部署都多存壹份、越存越貴（firebase functions:artifacts:setpolicy，設過再設不會怎樣；失敗不影響部署）
             npx firebase functions:artifacts:setpolicy --project prod --location asia-east1 --days 1 --force --non-interactive || echo "設定舊打包檔清除規則沒成功（不影響這次部署）"
           fi
-      - name: 記下這個指紋部署過了
-        if: env.HAS_KEY == 'true' && steps.fnseen.outputs.cache-hit != 'true'
-        run: mkdir -p .fn-deployed && echo "${{ steps.fnh.outputs.hash }}" > .fn-deployed/hash
-      - name: 存起來（下次同壹個指紋就不部署函式）
-        if: env.HAS_KEY == 'true' && steps.fnseen.outputs.cache-hit != 'true'
+      - name: 部署成功，記下線上的指紋
+        if: env.HAS_KEY == 'true' && steps.fnh.outputs.need != 'false'
+        run: mkdir -p .fn-last && echo "${{ steps.fnh.outputs.hash }}" > .fn-last/hash
+      - name: 存起來（下次一樣就不部署函式）
+        if: env.HAS_KEY == 'true' && steps.fnh.outputs.need != 'false'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
-          path: .fn-deployed
-          key: fn-deployed-${{ steps.fnh.outputs.hash }}
+          path: .fn-last
+          key: fn-last-${{ github.run_id }}-${{ github.run_attempt }}-2
       # 今日館訊 08:30 以後才發：定時 08:33，每 15 分鐘那條和 09:17 是備援（tools/content/discord/announce.cjs；定時的會等部署完才發）。這裡補的是：08:30 以後才部署好的（沒用 ship 合併的、早上部署壞掉現在修好的）
       - name: 讀哪些公告發過了
         if: env.HAS_KEY == 'true'

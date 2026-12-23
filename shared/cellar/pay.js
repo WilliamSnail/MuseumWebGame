@@ -23,6 +23,7 @@ import { bdHurtKeys } from "./board.js";
 import { BD_TEXT } from "./board_text.js";
 import { foeDrop, foeLog } from "./fight.js";
 import { pocketGain, pocketPick, pocketSpend } from "./items.js";
+import { FOE_TEXT } from "./text.js";
 
 const pyBox = v => !!v && typeof v === "object" && !Array.isArray(v), pyKeep = 12, PY_MARK_DAYS = 56;
 const pyPart = (c, k, d) => { if (Array.isArray(d) ? !Array.isArray(c[k]) : !pyBox(c[k])) c[k] = d; return c[k]; };
@@ -39,8 +40,9 @@ export const crateWalk = P => { const w = P && P.cellar && P.cellar.walk; return
 // 第一次走過這層。以前沒走過的：靈感、鑰匙、書、結局都跟舊的同一段程式（跟 coop/base.js 的 coopFloorReward 同一招）；以前走過的：靈感再給一次，解開的東西本來就有了，結局不重播
 function payFloor(P, floor, day) {
   const c = P.cellar, f = cellarFloor(floor), W = pyPart(c, "walk", { best: 0, done: {} }), done = pyPart(W, "done", {}); if (!f) return null; const first = !done[floor], had = !!(pyBox(c.floorsDone) && c.floorsDone[floor]); done[floor] = done[floor] || day; W.best = Math.max(+W.best || 0, floor); if (!first) return { floorDone: true, floor, first: false, reward: null, events: [], ending: null };
-  if (had) { const n = (CELLAR_REWARDS[floor] || {}).insp || 0; if (n && !isFree(P)) P.insp += n; return { floorDone: true, floor, first: true, reward: { insp: n }, events: [], ending: null }; }
-  const keep = c.run; c.run = { floor, idx: f.rooms.length - 1, team: [], used: {}, log: [] }; const a = cellarAdvance(P); c.run = keep; return Object.assign(a, { first: true });
+  // clear：第壹次走完這層的那句（text.js 每層的 clear）。以前舊的走過的人，書和鑰匙早就有了，不再說「你多了壹把鑰匙」
+  if (had) { const w = CELLAR_REWARDS[floor] || {}, n = w.insp || 0; if (n && !isFree(P)) P.insp += n; return { floorDone: true, floor, first: true, reward: { insp: n }, events: [], ending: null, clear: w.key || w.book ? "" : f.clear || "" }; }
+  const keep = c.run; c.run = { floor, idx: f.rooms.length - 1, team: [], used: {}, log: [] }; const a = cellarAdvance(P); c.run = keep; return Object.assign(a, { first: true, clear: f.clear || "" });
 }
 
 function payChest(P, out, r, day) {
@@ -73,7 +75,7 @@ export function crateSettle(P, sc, r, o) {
   const scenes = pyPart(c, "scenes", {}), rec = pyBox(scenes[sc.id]) ? scenes[sc.id] : (scenes[sc.id] = { n: 0, d: day, how: r.how || "" }); out.first = rec.n === 0; rec.n++;
   // 圖鑑：這場安靜下來的每一隻；守門第一次掉東西
   const kinds = [...new Set((sc.put || []).filter(p => p.foe).map(p => p.foe))].filter(id => CELLAR_FOES.some(f => f.id === id)), how = pyPart(c, "how", {}); for (const id of kinds) if (foeLog(P, id, day)) { out.foes.push(id); const d = free ? null : foeDrop(P, id, day); if (d && d.dup && d.insp) out.insp.push({ why: "dup", n: d.insp }); if (d && !d.dup) { out.drops.push(d.id); out.events.push({ type: "foeDrop", id: d.id }, ...(d.events || [])); } }
-  const main = ((sc.put || []).find(p => p.foe && !p.extra) || {}).foe; if (main && ["push", "find", "talk"].includes(r.how)) { const h = pyPart(how, main, {}); if (!h[r.how]) { h[r.how] = day; gain("way", X.way); } } // 怎麼過的：同一隻，推過、還過東西、說過話，各一格
+  const main = ((sc.put || []).find(p => p.foe && !p.extra) || {}).foe; if (main && ["push", "find", "talk"].includes(r.how)) { const h = pyPart(how, main, {}); if (!h[r.how]) { h[r.how] = day; gain("way", X.way); } if ((FOE_TEXT[main] || {}).again) marks[main] = { v: r.how, d: day }; } // 怎麼過的：同一隻，推過、還過東西、說過話，各一格
   if (out.first) gain("first", X.first + (limitedHome(P).winInsp || 0)); // 礦工帽：第壹次過多壹點，跟舊的房間壹樣
   if (o.when === "today" && pay.today !== sc.id) { pay.today = sc.id; out.today = true; gain("today", X.today); if (!free) { const g = pocketGain(P, pocketPick(day.split("-").reduce((n, x) => n * 31 + +x, 7))); if (g.id) out.items.push(g.id); else out.insp.push({ why: "full", n: g.insp }); } }
   else if (!out.first && pay.again < X.againDay) { pay.again++; gain("again", X.again); }
@@ -83,11 +85,17 @@ export function crateSettle(P, sc, r, o) {
   if (o.when === "base" && cellarFloor(floor) && floor <= crateWalk(P).best + 1) { if (P.visit) P.visit.deepest = Math.max(P.visit.deepest || 0, floor); out.floor = payFloor(P, floor, day); if (out.floor) out.events.push(...out.floor.events); }
   return out;
 }
-// 以前留下的記號，給 scSee 用：["coat=box", …]
-export const crateMarks = P => { const m = P && P.cellar && P.cellar.marks; return pyBox(m) ? Object.keys(m).filter(k => pyBox(m[k])).map(k => `${k}=${m[k].v}`) : []; };
+// 以前留下的記號，給 scSee 用：["coat=box", …]（守門的記號不在這裡，看 crateAgain）
+export const crateMarks = P => { const m = P && P.cellar && P.cellar.marks; return pyBox(m) ? Object.keys(m).filter(k => pyBox(m[k]) && !FOE_TEXT[k]).map(k => `${k}=${m[k].v}`) : []; };
+// 再遇到同壹種守門：看上次是怎麼過的（記號 f1g=push），回傳壹句；沒過過、或過了八週忘掉了，是空的。記號是 12-23 才開始記的，更早過的看 how 裡最晚的那天
+export function crateAgain(P, sc, day) {
+  const id = ((sc && sc.put || []).find(p => p.foe && !p.extra) || {}).foe, T = (FOE_TEXT[id] || {}).again, c = P && P.cellar; if (!T || !pyBox(c)) return ""; const m = pyBox(c.marks) && c.marks[id];
+  const h = pyBox(c.how) && pyBox(c.how[id]) ? c.how[id] : {}, last = Object.keys(T).filter(k => h[k]).sort((a, b) => String(h[b]).localeCompare(String(h[a])))[0], v = pyBox(m) ? m.v : last, d = pyBox(m) ? m.d : h[last];
+  return v && T[v] && daysBetween(d, day) <= PY_MARK_DAYS ? T[v] : "";
+}
 export function crateGot(g) {
   if (!g || !g.ok || g.dup) return []; const T = BD_TEXT.got, out = [], pay = g.insp.filter(x => x.why !== "dup"), dup = g.insp.find(x => x.why === "dup"), n = pay.reduce((a, x) => a + x.n, 0), fl = g.floor && g.floor.first ? g.floor : null, r = (fl && fl.reward) || {};
-  if (fl) out.push({ k: "floor", t: fillGot(T.floor, { n: fl.floor }), n: r.insp ? "+" + r.insp + " " + T.insp : "" }); if (r.unlock) out.push({ k: "unlock", t: fillGot(T.unlock, { t: r.unlock[1] }), n: "" }); if (r.key) out.push({ k: "key", t: T.key[r.key] || T.key.any, n: "" }); if (r.book) out.push({ k: "book", t: T.book, n: "" });
+  if (fl) out.push({ k: "floor", t: fillGot(T.floor, { n: fl.floor }), n: r.insp ? "+" + r.insp + " " + T.insp : "", s: fl.clear || "" }); if (r.unlock) out.push({ k: "unlock", t: fillGot(T.unlock, { t: r.unlock[1] }), n: "" }); if (r.key) out.push({ k: "key", t: T.key[r.key] || T.key.any, n: "" }); if (r.book) out.push({ k: "book", t: T.book, n: "" });
   if (n) out.push({ k: "insp", t: T.insp, n: "+" + n, s: ["first", "way", "today", "again", "mate", "chest", "full"].filter(k => pay.some(x => x.why === k)).map(k => T.why[k]).join("、") });
   if (g.chestAgain) out.push({ k: "insp", t: T.chestAgain, n: "" });
   g.items.forEach(id => out.push({ k: "item", id, t: BD_TEXT.items[id][0], n: "+1" })); if (g.foes.length) out.push({ k: "foe", t: T.foe, n: "+" + g.foes.length }); g.drops.forEach(id => out.push({ k: "drop", id, t: T.drop, n: "" }));
