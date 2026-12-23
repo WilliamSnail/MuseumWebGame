@@ -86,8 +86,3 @@
   .bank-stk[data-trade="spot"] .bank-sv:has(> .bk-kinds + .bank-sv-ticket) > .bk-kinds, .bank-stk[data-trade="spot"] .bank-sv > .bk-kinds + .bank-sv-ticket > .bank-sv-row { grid-column: 1 / -1; }
   .screen.onescreen-room.bank-onescreen .bank-segs.kind .bank-seg { padding: 0 10px; }
 }
-/* 視窗開半邊（820 寬左右）：側邊選單佔掉 240，清單只剩 230，名字都變「…」、欄名斷成直排（12-24 開著改大小時量到）。清單和個股卡對半分 */
-@media (min-width: 761px) and (max-width: 899px) and (min-height: 501px) {
-  .bank-stk-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .bank-stk-list .bank-bh span { white-space: nowrap; }
-}
