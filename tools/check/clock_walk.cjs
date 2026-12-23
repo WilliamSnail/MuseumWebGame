@@ -8,11 +8,11 @@ const { spawnSync } = require("../dev/child.cjs"), { taipeiMs } = require("../de
 const { open, sleep } = require("./crate_check.cjs");
 const TIMES = [
   { at: "2026-12-27 23:00", what: "第 52 週最後一天晚上" },
-  { at: "2026-12-28 04:58", wait: true, what: "開著頁面換到第 53 週" },
+  { at: "2026-12-28 04:50", wait: true, what: "開著頁面換到第 53 週" },
   { at: "2026-12-31 22:00", what: "跨年夜" },
-  { at: "2027-01-01 04:58", wait: true, what: "開著頁面換到新的一年（還在第 53 週）" },
+  { at: "2027-01-01 04:50", wait: true, what: "開著頁面換到新的一年（還在第 53 週）" },
   { at: "2027-01-03 21:00", what: "第 53 週最後一天" },
-  { at: "2027-01-04 04:58", wait: true, what: "開著頁面換到 2027 年第 1 週" },
+  { at: "2027-01-04 04:50", wait: true, what: "開著頁面換到 2027 年第 1 週" },
 ];
 const ROOMS = ["lobby", "gallery", "origin", "workshop", "fusion", "commission", "hall", "codex", "cellar", "casino", "bank", "office"];
 const BAD = /undefined|\bNaN\b|Invalid Date|\[object |\bnull\b/;
@@ -54,7 +54,7 @@ async function main() {
       console.log("　遊戲裡的今天", await day()); take(T.at + " 進館");
       if (T.wait) {
         await look(`${T.at} 換日前`, `${i}_換日前`);
-        const until = taipeiMs(T.at.slice(0, 11) + "05:00") + 40000; while (Date.now() < until) await sleep(2000);
+        const five = taipeiMs(T.at.slice(0, 11) + "05:00"), until = five + 40000; setMachine(five - 10000); /* 進館要多久不一定：進好了再撥到差十秒 */ while (Date.now() < until) await sleep(2000);
         await look(`${T.at} 換日後（沒有重新整理）`, `${i}_換日後`); console.log("　換日後，遊戲裡的今天", await day());
       }
       for (const r of ROOMS) {
