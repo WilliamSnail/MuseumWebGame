@@ -101,5 +101,13 @@ T("新的地下的場景也有牌子和影子：認不認得由伺服器給 plac
   assert.ok(G.signProblem("r-1a", "ahead", "東西"), "伺服器不認得就不行"); assert.strictEqual(G.signProblem("r-1a", "ahead", "東西", { title: "舊海報牆", floor: 1 }), null); assert.ok(G.signProblem("r-1a", "ahead", "亂寫", { title: "舊海報牆", floor: 1 }));
   assert.deepStrictEqual(J(G.newShadow({ nick: "小明", room: "r-1a", choice: 1, now: NOW, place: { title: "舊海報牆", floor: 1 } })), { nick: "小明", room: "r-1a", floor: 1, title: "舊海報牆", choice: null, at: NOW });
 });
+T("展廳牆上的探險報告：掛上、換壹張、拿下來，拿下來以後還掛得回去（翊文 12-23）", () => {
+  const P = { coopReports: [{ id: "a" }, { id: "b" }], hallReport: "a" }, ids = () => { const r = G.hallReports(P); return [r.rep && r.rep.id, J(r.rest.map(x => x.id))]; };
+  assert.deepStrictEqual(ids(), ["a", ["b"]]);
+  P.hallReport = "b"; assert.deepStrictEqual(ids(), ["b", ["a"]]);
+  P.hallReport = null; assert.deepStrictEqual(ids(), [null, ["a", "b"]]);
+  P.hallReport = "沒有這張"; assert.deepStrictEqual(ids(), [null, ["a", "b"]]);
+  assert.deepStrictEqual(J(G.hallReports({}).rest), []);
+});
 console.log(`${pass} passed, ${fail} failed（留下痕跡）`);
 process.exit(fail ? 1 : 0);
