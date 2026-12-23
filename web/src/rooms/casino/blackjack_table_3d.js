@@ -58,7 +58,7 @@ function open() {
   const st = glTable(), { scene, cam, lamp } = rig(), me = { st, canvas: st.canvas, scene, cam, lamp, W: 0, H: 0, D: 1, key: "", root: null, cards: new Map(), names: null, pile: [], landing: 0, busy: new Set(), look: [0, 0], aim: [0, 0], gliding: false, chip: chipSet() };
   for (const k of ["fixed", "props", "deck", "chips"]) scene.add(me[k] = new Group()); // fixed：桌子本身；props：圈、籌碼堆、發牌盒（每次重畫重放）；deck：牌；chips：在飛的籌碼
   me.view = { draw(ren) { const [ax, ay] = me.look, t = TILT + ay, d = me.D; cam.position.set(Math.sin(ax) * d * Math.cos(t), -Math.sin(t) * d, Math.cos(t) * Math.cos(ax) * d); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); ren.render(scene, cam); } };
-  me.watch = new ResizeObserver(() => { if (T === me && me.root && me.root.isConnected && (me.root.clientWidth !== me.W || me.root.clientHeight !== me.H)) { settle(); lay(); paint(); } });
+  me.watch = new ResizeObserver(() => { if (T === me && me.root && me.root.isConnected && (me.root.clientWidth !== me.W || me.root.clientHeight !== me.H)) { settle(); if (lay() !== false) paint(); } });
   me.pileWatch = new MutationObserver(() => { if (T === me && me.root.isConnected) { putPile(); st.kick(); } });
   return me;
 }
