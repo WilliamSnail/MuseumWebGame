@@ -108,7 +108,13 @@
     }
   },
   "cellar": {
-    "role": "lead"
+    "role": "lead",
+    "lines": {
+      "rest": [
+        "我坐外面這側，你們放心。",
+        "巡完了，這裡可以坐。"
+      ]
+    }
   },
   "bond": {
     "title": {

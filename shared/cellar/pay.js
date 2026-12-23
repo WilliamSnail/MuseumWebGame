@@ -1,7 +1,7 @@
 // ================================================================
 //  新的地下收藏庫走完一場怎麼算（第五步，翊文 12-22：「從1獎勵和存檔開始，一步步做」）。純函式：只改傳進來的 P
 //    crateSettle(P, sc, r, o)   結算一場。回傳 { ok, dup, win, first, today, insp: [{ why, n }], items, injured, foes, drops, floor, events, sanLoss }
-//      r：{ id 這一場的編號（同一個只算一次）, over, how, settled, san0, san, hurt: [佩佩 key], marks: ["coat=box"], used: [道具], players 幾個真人, npc 有沒有帶旅客 }
+//      r：{ id 這一場的編號（同一個只算一次）, over, how, settled, san0, san, hurt: [佩佩 key], marks: ["coat=box"], used: [道具], chest 打開的寶箱是哪種, players 幾個真人, npc 有沒有帶旅客 }
 //      o：{ day 今天, when: "base"（那層的常設場景）｜"today"（今天的）｜"trial", boost 限時活動 coopBoost }
 //  原則（規劃第四節〈獎勵〉、第八節〈舊的怎麼辦〉）：
 //    第一次走過一層的獎勵、鑰匙、書、結局、守門掉的東西，跟舊的一樣（借 cellarAdvance 算，不另寫一份）
@@ -11,7 +11,7 @@
 //    crateMine(s, 誰)           從那一場拿出我的那一份 r（畫面、斷線回來補算都用）
 //    crateGot(g)                結算的結果 → 結果卡上一行一樣 [{ k, t, n, s, id, bad }]（字在 board_text.js 的 got）
 //  籌碼（海底撈到的）在伺服器算：shared/casino/find.js 的 casCellarDive
-//  存檔（只加不刪）：P.cellar.walk { best, done }（新的地下走到第幾層）、P.cellar.scenes { 場景: { n 過幾次, d 第一次, how } }、how { 怪物: { push｜find｜talk: 日期 } }、marks { 東西: { v, d } }、pay { date, again, today, mate }、paid [最近幾場的編號]
+//  存檔（只加不刪）：P.cellar.walk { best, done }（新的地下走到第幾層）、P.cellar.scenes { 場景: { n 過幾次, d 第一次, how } }、how { 怪物: { push｜find｜talk: 日期 } }、marks { 東西: { v, d } }、pay { date, again, today, mate, chest, rest }（後面兩個：今天的寶箱、休息用過了）、paid [最近幾場的編號]
 // ================================================================
 import { CELLAR_FOES, CELLAR_REWARDS, NUM } from "../core/config.js";
 import { addDays, cellarFloor, daysBetween, isFree, limitedHome } from "../core/logic_base.js";
@@ -29,10 +29,10 @@ const pyPart = (c, k, d) => { if (Array.isArray(d) ? !Array.isArray(c[k]) : !pyB
 // 走完的那一場（board.js 的 s）裡，我的那一份：給 crateSettle 的 r。自己先上去的算「離開」。不在這場裡回 null
 export function crateMine(s, who) {
   const p = s && Array.isArray(s.players) ? s.players.find(x => x.id === who) : null; if (!p) return null;
-  return { over: p.away && s.over !== "win" ? "left" : p.away ? "gone" : s.over, how: s.how, way: s.way, settled: !!s.settled && !p.away, san0: p.san0, san: p.san, marks: p.away ? [] : (s.marks || []).slice(), used: (p.used || []).slice(), seen: s.things.filter(t => t.seen || t.held || t.gone).map(t => t.id), hurt: bdHurtKeys(s).filter(x => x.owner === who).map(x => x.key), players: s.players.filter(x => !x.npc && !x.away).length, npc: s.players.some(x => x.npc) };
+  return { over: p.away && s.over !== "win" ? "left" : p.away ? "gone" : s.over, how: s.how, way: s.way, settled: !!s.settled && !p.away, san0: p.san0, san: p.san, marks: p.away ? [] : (s.marks || []).slice(), used: (p.used || []).slice(), seen: s.things.filter(t => t.seen || t.held || t.gone).map(t => t.id), chest: (s.things.find(t => t.chest && t.opened) || {}).chest || null, hurt: bdHurtKeys(s).filter(x => x.owner === who).map(x => x.key), players: s.players.filter(x => !x.npc && !x.away).length, npc: s.players.some(x => x.npc) };
 }
 // 今天的次數（換日歸零）
-function payDay(c, day) { const p = pyPart(c, "pay", {}); if (p.date !== day) { p.date = day; p.again = 0; p.today = null; p.mate = false; } return p; }
+function payDay(c, day) { const p = pyPart(c, "pay", {}); if (p.date !== day) { p.date = day; p.again = 0; p.today = null; p.mate = false; p.chest = false; p.rest = false; } return p; }
 // 新的地下走到第幾層，大家從零開始（翊文 12-22：「我們完全重製了，玩家原本的層數可以歸零大家一起來玩，其他解開的不用歸零」，決定 0216）
 //   記在 P.cellar.walk ＝ { best, done: { 層: 日期 } }。舊的 best、floorsDone 不動：章節、徽章、兌換所這些「走過 B幾才有」的還是看舊的，才不會又鎖起來
 export const crateWalk = P => { const w = P && P.cellar && P.cellar.walk; return pyBox(w) ? { best: Math.max(0, Math.floor(+w.best || 0)), done: pyBox(w.done) ? w.done : {} } : { best: 0, done: {} }; };
@@ -43,13 +43,24 @@ function payFloor(P, floor, day) {
   const keep = c.run; c.run = { floor, idx: f.rooms.length - 1, team: [], used: {}, log: [] }; const a = cellarAdvance(P); c.run = keep; return Object.assign(a, { first: true });
 }
 
+function payChest(P, out, r, day) {
+  if (out.chest || !r.chest) return; out.chest = r.chest; if (r.chest !== "good" || isFree(P)) return; const pay = payDay(P.cellar, day); if (pay.chest) { out.chestAgain = true; return; }
+  const n = NUM.cellarMap.chestInsp; pay.chest = true; P.insp += n; out.insp.push({ why: "chest", n });
+}
+// 走完又逛了一下（board.js 的 bdRoam）才翻到的，補進同一份結果：寶箱、多掉的理智。其他的走完那一刻都算過了。有新的才回 true。新的另外記在 g.extra（格式跟 g 一樣，crateGot 讀得懂）：第二張結果卡只列這些
+export function crateMore(P, g, r, o) {
+  if (!g || !g.ok || g.dup || !g.win || !r) return false; const n0 = g.insp.length, had = !!g.chest, raw = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))), more = isFree(P) ? 0 : Math.max(0, raw - (g.raw || 0)); payChest(P, g, r, o.day); g.raw = Math.max(g.raw || 0, raw);
+  const loss = Math.max(g.sanLoss, Math.min(g.sanLoss + more, P.sanity - 1)), lost = loss > g.sanLoss; const e = g.extra = g.extra || { ok: true, insp: [], items: [], injured: [], foes: [], drops: [], floor: null, sanLoss: 0 }; e.sanLoss += loss - g.sanLoss; e.insp.push(...g.insp.slice(n0)); if (!had && g.chestAgain) e.chestAgain = true;
+  g.sanLoss = loss; return lost || g.insp.length > n0 || (!had && !!g.chestAgain);
+}
+
 const PY_MATE_LINES = { 1: ["coop_dust"], 2: ["coop_statue"], 3: ["coop_frame"], 4: ["coop_water"], 5: ["coop_hat", "coop_none"] };
 export function crateSettle(P, sc, r, o) {
   const out = { ok: true, dup: false, win: false, first: false, today: false, insp: [], items: [], injured: [], foes: [], drops: [], floor: null, events: [], sanLoss: 0 };
   if (!P || !pyBox(P.cellar) || !sc || !r || !o || !o.day) return Object.assign(out, { ok: false }); const c = P.cellar, X = NUM.cellarPay, free = isFree(P), day = o.day, floor = sc.floor || 1;
   const paid = pyPart(c, "paid", []); if (r.id && paid.includes(r.id)) return Object.assign(out, { dup: true }); if (r.id) { paid.push(r.id); if (paid.length > pyKeep) paid.splice(0, paid.length - pyKeep); }
   const win = out.win = r.over === "win" || (!!r.settled && r.over === "left"), gain = (why, n) => { if (n > 0 && !free) { P.insp += n; out.insp.push({ why, n }); } };
-  pocketSpend(P, r.used, day);
+  out.raw = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))); pocketSpend(P, r.used, day);
   if (!free) { out.sanLoss = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))); out.sanLoss += cellarDarkLoss(P, out.sanLoss); // 怕黑多扣、探險燈少扣，跟卡片房間壹樣
     if (+r.san > 0) out.sanLoss = Math.max(0, Math.min(out.sanLoss, P.sanity - 1)); // 場上還有理智就不會熄燈（理智 10 以下的人，下去時當 10 算）
     for (const key of r.hurt || []) if (P.pepes && P.pepes[key]) { const d = injureDaysOf(P); P.injured[key] = addDays(day, d); out.injured.push({ key, days: d }); } }
@@ -57,8 +68,9 @@ export function crateSettle(P, sc, r, o) {
   c.coopDeep = { date: day, floor: Math.max(pyBox(c.coopDeep) && c.coopDeep.date === day ? c.coopDeep.floor || 0 : 0, floor) }; if (r.npc) c.coopNpc = { date: day };
   // 做過的事：東西變成什麼樣子，隔天的場景看得到；八週後忘掉
   const marks = pyPart(c, "marks", {}); (r.marks || []).forEach(m => { const [k, v] = String(m).split("="); if (k && v) marks[k] = { v, d: day }; }); Object.keys(marks).forEach(k => { if (!pyBox(marks[k]) || daysBetween(marks[k].d, day) > PY_MARK_DAYS) delete marks[k]; });
+  const pay = payDay(c, day); if (win) payChest(P, out, r, day); // 寶箱：好的一天算一次，牠安靜了才帶得走
   if (!win) return out;
-  const scenes = pyPart(c, "scenes", {}), rec = pyBox(scenes[sc.id]) ? scenes[sc.id] : (scenes[sc.id] = { n: 0, d: day, how: r.how || "" }), pay = payDay(c, day); out.first = rec.n === 0; rec.n++;
+  const scenes = pyPart(c, "scenes", {}), rec = pyBox(scenes[sc.id]) ? scenes[sc.id] : (scenes[sc.id] = { n: 0, d: day, how: r.how || "" }); out.first = rec.n === 0; rec.n++;
   // 圖鑑：這場安靜下來的每一隻；守門第一次掉東西
   const kinds = [...new Set((sc.put || []).filter(p => p.foe).map(p => p.foe))].filter(id => CELLAR_FOES.some(f => f.id === id)), how = pyPart(c, "how", {}); for (const id of kinds) if (foeLog(P, id, day)) { out.foes.push(id); const d = free ? null : foeDrop(P, id, day); if (d && d.dup && d.insp) out.insp.push({ why: "dup", n: d.insp }); if (d && !d.dup) { out.drops.push(d.id); out.events.push({ type: "foeDrop", id: d.id }, ...(d.events || [])); } }
   const main = ((sc.put || []).find(p => p.foe && !p.extra) || {}).foe; if (main && ["push", "find", "talk"].includes(r.how)) { const h = pyPart(how, main, {}); if (!h[r.how]) { h[r.how] = day; gain("way", X.way); } } // 怎麼過的：同一隻，推過、還過東西、說過話，各一格
@@ -76,7 +88,8 @@ export const crateMarks = P => { const m = P && P.cellar && P.cellar.marks; retu
 export function crateGot(g) {
   if (!g || !g.ok || g.dup) return []; const T = BD_TEXT.got, out = [], pay = g.insp.filter(x => x.why !== "dup"), dup = g.insp.find(x => x.why === "dup"), n = pay.reduce((a, x) => a + x.n, 0), fl = g.floor && g.floor.first ? g.floor : null, r = (fl && fl.reward) || {};
   if (fl) out.push({ k: "floor", t: fillGot(T.floor, { n: fl.floor }), n: r.insp ? "+" + r.insp + " " + T.insp : "" }); if (r.unlock) out.push({ k: "unlock", t: fillGot(T.unlock, { t: r.unlock[1] }), n: "" }); if (r.key) out.push({ k: "key", t: T.key[r.key] || T.key.any, n: "" }); if (r.book) out.push({ k: "book", t: T.book, n: "" });
-  if (n) out.push({ k: "insp", t: T.insp, n: "+" + n, s: ["first", "way", "today", "again", "mate", "full"].filter(k => pay.some(x => x.why === k)).map(k => T.why[k]).join("、") });
+  if (n) out.push({ k: "insp", t: T.insp, n: "+" + n, s: ["first", "way", "today", "again", "mate", "chest", "full"].filter(k => pay.some(x => x.why === k)).map(k => T.why[k]).join("、") });
+  if (g.chestAgain) out.push({ k: "insp", t: T.chestAgain, n: "" });
   g.items.forEach(id => out.push({ k: "item", id, t: BD_TEXT.items[id][0], n: "+1" })); if (g.foes.length) out.push({ k: "foe", t: T.foe, n: "+" + g.foes.length }); g.drops.forEach(id => out.push({ k: "drop", id, t: T.drop, n: "" }));
   const line = g.line && UNDERSTAND_TEXT.find(x => x.id === g.line); if (line) out.push({ k: "line", t: T.line, n: "", s: line.text });
   if (dup) out.push({ k: "drop", t: T.why.dup, n: "+" + dup.n + " " + T.insp });

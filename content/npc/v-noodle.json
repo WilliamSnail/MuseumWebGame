@@ -105,7 +105,13 @@
     }
   },
   "cellar": {
-    "role": "calm"
+    "role": "calm",
+    "lines": {
+      "rest": [
+        "先喝口熱的，再想下壹步。",
+        "腳伸過來，燈這邊暖。"
+      ]
+    }
   },
   "bond": {
     "title": {

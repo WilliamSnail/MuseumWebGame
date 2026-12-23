@@ -86,7 +86,7 @@
 .crate-act.no b { font-weight: 400; } .crate-act.no small { color: #bbaa8a; } .crate-act.no .crate-ico { filter: grayscale(1); opacity: .38; }
 .crate-act.trait { border: 0 !important; border-image: none !important; background: none; justify-content: center; } .crate-act.trait small { color: var(--dim); text-shadow: none; text-align: center; }
 .crate-ico { flex: none; width: 32px; height: 32px; border-radius: 6px; background-repeat: no-repeat; display: block; }
-.crate-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; margin-top: 6px; } .crate-scene:not([data-mode="turn"]) .crate-row { display: none; }
+.crate-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; margin-top: 6px; } .crate-scene:not([data-mode="turn"], [data-mode="roam"]) .crate-row { display: none; } .crate-scene[data-mode="roam"] .crate-end { grid-column: 1 / -1; } .crate-scene[data-mode="roam"] .crate-acts { min-height: 0; }
 .k-rally { gap: 3px; } .k-rally b, .k-rally small { letter-spacing: -.5px; white-space: nowrap; } @media (max-width: 899px) { .k-rally .crate-ico { width: 24px; height: 24px; background-size: contain; } }
 .crate-undo { min-height: 46px; font-size: var(--type-body) !important; }
 /* 結束回合：還有人能動＝暗銅牌；都做完＝整頁唯壹的亮金牌 */
@@ -172,8 +172,8 @@ body[data-screen="crate"] { overflow: hidden; }
 .r-cold .crate-got-r { background: #eef1f2b3; border-color: #aab4bd; color: #232a33; } .r-cold .crate-got h3, .r-cold .crate-got-t small, .r-cold .crate-card .crate-got-0 { color: #46525f; } .r-cold .crate-got-r.bad { background: #ecd9d6cc; border-color: #b98e88; } img.crate-got-i { object-fit: contain; }
 .crate-got-r strong { flex: none; font-size: var(--type-body); color: #7a4400; font-variant-numeric: tabular-nums; } .crate-got-r.bad { background: #f6dcd3b3; border-color: #cf9a89; } .crate-got-r.bad strong { color: #8c2620; } .crate-got-r.k-chips { background: #dceff3b3; border-color: #8fb9c4; } .crate-card .crate-got-0 { margin: 4px 0; font-size: var(--type-small); color: #6b4a26; text-align: center; }
 /* 矮的電腦視窗（1366×650、1280×610）：右欄的隊員和按鈕收矮，最後一排「道具」「扶起」才在畫面裡；真的還是放不下，右欄自己捲（12-23） */
-@media (min-width: 900px) { .crate-panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-  .crate-info { grid-auto-rows: max-content; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; } } /* 剩下的高度不夠放說明：在裡面捲，不要切掉半個字 */
+@media (min-width: 900px) { .crate-panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; } .crate-acts { flex: none; } /* 有隊友的時候多一排：不能把按鈕那格壓矮，最後一排會凸出去蓋住說明 */
+  .crate-info { grid-auto-rows: max-content; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #a58450 #0000; } } /* 剩下的高度不夠放說明：在裡面捲，不要切掉半個字 */
 @media (min-width: 900px) and (max-height: 760px) {
   .crate-panel { padding-top: 2px; padding-bottom: 8px; } .crate-scene .crate-top { padding-top: 8px; padding-bottom: 6px; }
   .crate-team { gap: 5px 8px; } .crate-mate { min-height: 58px; grid-template-columns: 44px minmax(0, 1fr); gap: 2px 8px; padding: 3px 8px 3px 5px; } .crate-face { width: 44px; height: 50px; border-width: 5px; border-image-width: 6px; } .crate-face svg, .crate-face img { width: 36px; height: 40px; }
@@ -182,3 +182,16 @@ body[data-screen="crate"] { overflow: hidden; }
 @media (min-width: 900px) and (max-height: 630px) { .crate-info { display: none; } } /* 只剩壹條縫，不放 */
 /* 右下角有「說」的時候（多人），說明的紙往左讓，✕ 才按得到 */
 .crate-stage:has(> .crate-talk:not([hidden])) > .crate-say { right: 92px; }
+@media (max-width: 899px) { .crate-stage:has(> .crate-talk .crate-sayb) > .crate-say { visibility: hidden; } } /* 手機：挑短句的時候字條先收起來，不然最下面兩顆蓋在字和 ✕ 上；挑完就回來 */
+/* 走完在燈下休息：結果卡和按鈕中間壹條，不跟著卡片捲（12-23：放卡片裡，手機要捲到底才看得到） */
+.crate-rest { flex: none; margin-top: 8px; padding: 8px 12px; border-radius: 3px; background: linear-gradient(#ffd98a59, #ffd98a59), var(--parch); color: var(--dark-ink); text-align: center; box-shadow: 0 3px 10px #0008; } .crate-rest > p { margin: 0 0 4px; font: var(--type-body)/1.4 var(--crate-serif); } .crate-rest > p:last-child { margin: 0; } .crate-rest i { display: inline-block; width: 26px; height: 26px; margin-right: 6px; vertical-align: middle; background: url(/cellar_fight/map-node.webp) 75% 0 / 500% 100% no-repeat; }
+.crate-rest > div { display: flex; gap: 8px; } .crate-rest button { flex: 1; min-height: 46px; padding: 0 4px; border: solid transparent; border-width: 7px 9px; border-image: var(--stone); background: #ab9a80 padding-box; color: var(--dark-ink) !important; font-weight: 700 !important; line-height: 1.2; } .crate-rest .crate-rest-done { font-weight: 700; }
+/* 走完：「再逛壹下」有圖示、寫還有什麼沒翻到（翊文 12-23：「再逛一下明顯一點」）。還有沒翻到的：它是金的、「回到地面」是暗的；都翻完了反過來 */
+.crate-res-btns.roam > .crate-res-roam { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 6px 22px; } .crate-res-btns.roam > .crate-go:last-child:nth-child(2) { grid-column: 1 / -1; }
+.crate-res-roam > span { display: grid; text-align: left; line-height: 1.2; } .crate-res-roam small { font: 700 var(--type-small)/1.3 var(--crate-sans); color: #2a1705; } .crate-res-roam.plain small { color: #f1ddb0; }
+@media (min-width: 900px) { .crate-res-btns.roam { grid-template-columns: minmax(0, 1.8fr) 114px minmax(0, 1fr); gap: 8px; } .crate-res-btns.roam > .crate-res-again { padding: 0; white-space: nowrap; } .crate-res-btns.roam:not(:has(> :nth-child(3))) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } .crate-res-btns.roam > .crate-res-roam, .crate-res-btns.roam > .crate-go:last-child:nth-child(2) { grid-column: auto; } .crate-res-btns.roam > .crate-go { padding-left: 14px; padding-right: 14px; } }
+/* 逛的時候上面那塊：左上的「上去」收掉（下面有大顆的），換成還沒看的東西 */
+.crate-scene[data-mode="roam"] .crate-back { display: none; } .crate-scene[data-mode="roam"] .crate-top { grid-template-columns: minmax(0, 1fr); } .crate-scene[data-mode="roam"] .crate-foe { display: block; min-height: 0; }
+.crate-roam { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; } .crate-roam-h { color: var(--cream); font: 700 var(--type-head)/1.3 var(--crate-serif); } .crate-roam-n { color: var(--gold); font: 700 var(--type-body)/1.3 var(--crate-sans); }
+.crate-roam-l { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; } .crate-roam-b { min-height: 44px; padding: 0 8px; border: solid transparent; border-width: 5px 7px; border-image: var(--stone); background: #ab9a80 padding-box; color: var(--dark-ink) !important; font: 700 var(--type-small)/1.2 var(--crate-sans); } .crate-roam-b.box { background-color: #d9b45c; }
+.crate-roam-t { color: var(--soft); font: var(--type-small)/1.3 var(--crate-sans); }
