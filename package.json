@@ -83,6 +83,7 @@
     "qa:user": "node tools/dev/qa/qa_user.cjs",
     "qa:giver": "node tools/dev/qa/qa_giver.cjs",
     "qa:holdem": "node tools/dev/qa/qa_holdem.cjs",
+    "qa:holdem-web": "node tools/dev/qa/qa_holdem_web.cjs",
     "mock:record": "node tools/dev/mock_record.cjs",
     "qa:copy": "node tools/dev/qa/qa_copy.cjs",
     "qa:fx": "node tools/dev/qa/qa_fx.cjs",

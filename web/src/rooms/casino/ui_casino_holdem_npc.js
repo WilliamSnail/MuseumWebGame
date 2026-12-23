@@ -1,23 +1,31 @@
 // ================================================================
-//  德州邀旅客（11-22，數值平衡 PR 956；樣子跟 21 點的「邀旅客」壹套）：小視窗列出現在邀得動的旅客，按「邀他來打」；
-//  答應了他就坐進桌子（view.seats[].npc），拒絕就說他的拒絕台詞（30 分鐘內不能再邀）。伺服器 casinoHoldem 的 npcWho、npcInvite。
-//  旅客說的話（答應、婉拒、桌上的話）記進交談紀錄的旅客那本（ui_traveler_talk.js）。
+//  德州邀人（11-22 邀旅客，數值平衡 PR 956；12-23 館友和旅客合成壹個小視窗，樣子跟同桌 21 點壹套）：
+//    館友：送邀請過去（ui_party.js）；旅客：列出現在邀得動的，按「邀他來打」，答應了就坐進桌子（view.seats[].npc），拒絕就說他的拒絕台詞（30 分鐘內不能再邀）。
+//  伺服器 casinoHoldem 的 npcWho、npcInvite。旅客說的話（答應、婉拒、桌上的話）記進交談紀錄的旅客那本（ui_traveler_talk.js）。
 // ================================================================
 import { NET } from "../../core/net_firebase.js";
-import { miniLayer } from "../../core/ui_core.js"; import { btn, h, snd } from "../../core/ui_dom.js";
+import { closeOnOutside, miniLayer } from "../../core/ui_core.js"; import { btn, h, icon, snd } from "../../core/ui_dom.js";
 import { npcName } from "../../panels/ui_npc_card.js";
+import { sendInvite } from "../../panels/ui_party.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 
-// st：德州的狀態（要有 pid）；after()：邀成功後重畫（桌子的 view 會自己從 RTDB 進來）
-export function openHoldemNpc(st, after) {
-  const m = miniLayer("邀旅客壹起打德州", "館裡的旅客，答不答應要看他自己；答應了就坐下來打，贏的輸的都算他自己的。");
-  m.layer.classList.add("sp-top");
-  m.layer.addEventListener("click", e => { if (e.target === m.layer) m.close(); });
+// 在線、還沒坐在這桌的館友
+export const holdemFriends = v => { const at = new Set(v ? v.seats.map(s => s.uid) : []); return (NET.roster || []).filter(p => p && !p.me && (p.status === "online" || p.status === "away") && !at.has(p.id)); };
+// now()：德州現在的狀態（要有 pid；離桌了是 null）；after(view)：邀成功後重畫（桌子的 view 會自己從 RTDB 進來）
+export function openHoldemInvite(now, after) {
+  const st = now(), m = miniLayer("邀人壹起打德州", "在線的館友會收到邀請；館裡的旅客，答不答應要看他自己，贏的輸的都算他自己的。"), sent = new Set();
+  m.card.classList.add("cas-npcinv"); m.layer.classList.add("sp-top");
+  closeOnOutside(m);
   let who = null, said = null, busy = null, failed = "";
   const draw = () => {
     if (!m.layer.isConnected) return;
     m.card.querySelectorAll(".cas-ni").forEach(e => e.remove());
+    const fr = holdemFriends((now() || st).view);
     m.card.append(
+      h("h4", { class: "cas-ni cas-ni-h" }, icon("users"), " 館友"),
+      fr.length ? h("ul", { class: "cas-ni cas-ni-list" }, fr.map(x => h("li", null, h("span", null, x.nick), btn(sent.has(x.id) ? "邀請送出了" : "邀請同桌", () => { sent.add(x.id); draw(); sendInvite(x, "holdem"); }, "small primary", { disabled: sent.has(x.id) ? true : null }))))
+        : h("p", { class: "cas-ni cas-ni-empty" }, "現在沒有別的館友在線。"),
+      h("h4", { class: "cas-ni cas-ni-h" }, h("span", { "aria-hidden": "true" }, "♠"), " 館裡的旅客"),
       said ? h("div", { class: "cas-ni cas-ni-say" + (said.ok ? " ok" : "") }, h("b", null, said.reason ? "沒邀成" : said.name + (said.ok ? "答應了" : "拒絕了")), h("p", { class: "cas-bub npc" }, said.reason ? said.line : `${said.name}：${said.line}`)) : null,
       who === null ? h("p", { class: "cas-ni cas-ni-empty" }, "問問看誰在館裡……")
         : who.length ? h("ul", { class: "cas-ni cas-ni-list" }, who.map(x => h("li", null, h("span", null, npcName(x.id, x.name)), btn(busy === x.id ? "邀請中……" : "邀他來打", () => invite(x), "small primary", { disabled: busy ? true : null }))))
