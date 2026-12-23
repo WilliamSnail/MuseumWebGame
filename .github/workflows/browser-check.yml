@@ -73,6 +73,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - if: env.KIND == 'mid'
+        run: npm ci --prefix functions --no-audit --no-fund
+      - if: env.KIND == 'mid'
         uses: actions/cache@v4
         with:
           path: ~/.cache/firebase/emulators
