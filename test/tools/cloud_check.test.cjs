@@ -1,6 +1,7 @@
 // 瀏覽器檢查在 GitHub 上分份跑（tools/check/cloud_check.cjs，12-23）：不能漏畫面、少一份要算沒過、輸入不能塞指令
 const assert = require("assert"), fs = require("fs"), path = require("path");
 const { plan, deal, sum, limit } = require("../../tools/check/cloud_check.cjs"), R = require("../../tools/check/ui_reach.cjs"), U = require("../../tools/check/ui_check.cjs");
+{ const before = Object.keys(R.SIZES).join(); require("../../tools/check/ui_reach_live.cjs"); assert.strictEqual(Object.keys(R.SIZES).join(), before, "玩到一半那支多的大小放自己的表：寫進共用的表，平常每個畫面都會多量一種（12-24）"); }
 const got = p => p.flatMap(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")).sort(), ids = l => [...new Set(l.map(s => s.id))].sort();
 const cas = l => l.filter(x => x.startsWith("casino")).length; // 賭場的樣子
 assert.deepStrictEqual(got(plan("reach")), R.SCREENS.map(R.keyOf).sort(), "點擊檢查的每種樣子都有分到，而且只分到一次");

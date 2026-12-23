@@ -73,7 +73,7 @@ const MID = [
   ["斷線半分鐘", "離開太久", "換日才出發"],
   ["隊長補拿", "隊友補拿", "自由模式接邀請"],
   ["一起打完"],
-], ASKED = [["帽子甲"], ["帽子乙"], ["帽子丙"], ["撥時鐘年底"], ["撥時鐘年初"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
+], ASKED = [["帽子甲"], ["帽子乙"], ["帽子丙"], ["改大小館內"], ["改大小賭場"], ["撥時鐘年底"], ["撥時鐘年初"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
 function midPlan(want) {
   const all = want ? MID.concat(ASKED) : MID, l = all.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
   const unknown = (want || []).filter(x => !all.flat().includes(x));

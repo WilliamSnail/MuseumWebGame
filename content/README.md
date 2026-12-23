@@ -248,6 +248,7 @@ content/
 - `art`：`frog`（遊戲自己的青蛙，`pick` 寫手作坊的選項：稀有度、心情、顏色、帽子、姿勢、背景、手上拿的東西）、`portrait`、`strange`、`rare`、`statue`、`hidden`（畫廊已經有的畫，`variant` 0–3）。**不畫 Pepe the Frog 的樣子**。
 - `fx`（最多 2 個）：`sepia`、`faded`、`dust`、`dark`、`flip`、`water`、`torn`、`shadow`（只剩影子）、`glow`。
 - `frame`：`gold`、`dark`、`wood`、`plain`、`ornate`。
+- `rarity`：稀有度 0～3（尋常、少見、珍藏、孤品），決定藝術市場的價錢。平常不寫：有金框、`san`、`clue` 其中一個就是「少見」，都沒有是「尋常」。珍藏（`2`）、孤品（`3`）只能手寫，只在館方拍賣買得到（展出那天起第 3 天晚上收標）。什麼時候寫看 `content/schedule/rules.md` 一之十二。展過的畫不能改稀有度。
 - `san`：可怕的才寫，成功一定不扣（`0/1D4`），失敗最多 `NUM.story.showSanMax`（6）點。不寫的就是不可怕的（看了也治好「看壹幅不可怕的畫」的怪癖）。
 - 第一次看一幅給 `showInsp` 靈感，一天最多 `showInspDay`。這週前幾天的畫自動收在下面（只能看；週日叫「本週回顧展」）。
 

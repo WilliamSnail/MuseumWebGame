@@ -34,7 +34,9 @@
 .ps-list .ic, .ps-list .ic svg { width: 20px; height: 20px; color: #6E4A12; }
 .ps-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .ps-items .sg-item-body .btn { align-self: flex-start; margin-top: 4px; }
-.ps-miss { opacity: .6; }
+/* 還沒有的：只有圖示調淡，字換成副色、不加透明（12-24：整列 .6 的時候「沒有」對比只有 2.2） */
+.pv-gear .ps-miss > .ic, .ps-miss .sg-item-art { opacity: .5; }
+.ps-miss b, .ps-miss .sg-item-desc { color: var(--parch-sub); }
 /* 九頂鴨舌帽（決定 0223）：沒拿到的只有圖調淡，怎麼拿的字照樣清楚；圖靠上，字多行也不跑版。拿到的提示卡一次很多頂時自己捲 */
 .cap-i { align-items: start; }
 .cap-miss .sg-item-art { opacity: .4; filter: grayscale(.7); }
