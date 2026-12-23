@@ -30,7 +30,10 @@
 .ec-perk b { color: #F2D58B; }
 .ec-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--type-small); color: rgba(243,238,220,.8); margin-top: auto; }
 .ec-meta b { color: #FFF1C8; }
-.ec-odds { display: inline-flex; align-items: center; gap: 6px; }
+/* 字不折行；卡片窄的時候（1180 寬的平板），先縮後面那條，不拆「第壹關」「成功率」（12-24） */
+.ec-odds { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; white-space: nowrap; }
+.ec-odds .ec-bar { flex: 0 1 64px; min-width: 0; }
+.ec-cards { container-type: inline-size; } @container (max-width: 620px) { .ec-card .ec-bar { display: none; } } /* 條縮到太短看不懂，就只留百分比 */
 .ec-mk { color: rgba(243,238,220,.66); }
 .ec-meta { align-items: center; }
 .ec-pick { margin-left: auto; }
