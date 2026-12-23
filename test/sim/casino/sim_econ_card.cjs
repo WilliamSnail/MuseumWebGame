@@ -8,6 +8,7 @@
 //   3. 本週全館指標（每拚壹次平均撥回多少）在幾個人、幾種玩法下落在哪壹段，門檻定得合不合理。
 //   6. 推外面的世界經濟（市場景氣）多大、多久。
 "use strict";
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_econ_card"); // 低優先、跟別的大量計算排隊
 const { load } = require("../../load_shared.cjs");
 const G = load();
 const C = G.NUM.casino.econCard, E = G.NUM.casino.econ;

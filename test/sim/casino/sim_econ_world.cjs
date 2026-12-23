@@ -6,6 +6,7 @@
 // BANK=1：每個玩家每天把錢包裡超過 KEEP（預設 2,000,000）的籌碼存進銀行（先開滿 3 筆 7 天定存，各 termCap，其餘放活存），看利息把莊家吸走多少（銀行 shared/bank/core.js，11-13）
 // 環境變數：BANK、KEEP、R（預設 0.8）、VISITORS（每人每天來幾位參觀者，預設 20）、SCORE（展廳評分，預設 60）、TICKET（每分的票價，預設 1000）、SHARE（門票進博物館資金的比例，預設 0.5）、
 //          TAX_FROM（莊家稅門檻，預設 200000000）、TAX（稅率，預設 0.1）、FREEZE（凍結時撥款剩幾成，預設 0.2）
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_econ_world"); // 低優先、跟別的大量計算排隊
 const { load } = require("../../load_shared.cjs");
 const G = load();
 const DAYS = +process.argv[2] || 90;
