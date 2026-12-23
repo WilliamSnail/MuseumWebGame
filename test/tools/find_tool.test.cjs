@@ -9,7 +9,7 @@ const miss = ASK.filter(([q, f]) => !top(q).includes(f)).map(([q, f]) => `「${q
 assert.deepStrictEqual(miss, [], miss.join("\n"));
 assert.deepStrictEqual(search(list, ["絕對不會有的字"]), []);
 // 新工具跟現有的像不像：12-23 真的重做過的三支，拿當時的說明去比，都要指得出原本那支
-const AGAIN = [["等別組量測跑完、記憶體夠、不是小花的時段，才跑（排隊用電腦）", "tools/dev/heavy.cjs"], ["改很多檔，逐字比對，剛好對到一處才換，找不到就丟錯", "tools/dev/edit_lib.cjs"], ["同一個畫面開好幾種視窗大小，各照一張圖存成 png", "tools/dev/shot/shot.cjs"]];
+const AGAIN = [["等別組量測跑完、記憶體夠，才跑（排隊用電腦）", "tools/dev/heavy.cjs"], ["改很多檔，逐字比對，剛好對到一處才換，找不到就丟錯", "tools/dev/edit_lib.cjs"], ["同一個畫面開好幾種視窗大小，各照一張圖存成 png", "tools/dev/shot/shot.cjs"]];
 const lost = AGAIN.filter(([h, f]) => !like(list, [h]).some(r => r.file === f)).map(([h, f]) => `${f} 沒被指出來：${h} → ${like(list, [h]).map(r => r.file).join("、")}`); assert.deepStrictEqual(lost, [], lost.join("\n"));
 assert.deepStrictEqual(headLines("#!/usr/bin/env node\n\"use strict\";\n// 第一句\n// 用法：x\nconst a = 1; // 不算\n"), ["第一句", "用法：x"]);
 { const r = rows({ files: ["tools/a.cjs"], read: () => "// 做甲\n", scripts: { "a:go": "node tools/a.cjs --x" }, readme: "| `tools/a.cjs` | 說明乙 |" })[0]; assert.deepStrictEqual(r.cmds, ["a:go"]); assert.strictEqual(search([r], ["乙"]).length, 1, "README 那一列也找得到"); assert.strictEqual(search([r], ["a:go"]).length, 1); }

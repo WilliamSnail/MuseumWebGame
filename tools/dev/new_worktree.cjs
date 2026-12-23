@@ -54,6 +54,7 @@ function main() {
     fs.symlinkSync(target, path.join(dir, l), "junction");
   }
   fs.mkdirSync(path.join(dir, ".claude"), { recursive: true }); // 放 spec.json、PR 說明用（不進 git），免得每次手動 mkdir（11-22）
+  { const w = require("./team.cjs").warnWaiting(); if (w) console.log(w); } // 有沒有別人交接過來的（12-23）
   console.log(`好了：${dir}（${o.branch}）`);
 }
 
