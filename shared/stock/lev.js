@@ -101,7 +101,7 @@ export function casLevFix(w, day) {
   // 就地補（不換物件：呼叫的人手上拿著的 pos 還是同壹個）
   S.pos = (Array.isArray(S.pos) ? S.pos : []).filter(lqBox).map(p => Object.assign(p, {
     no: lqN(p.no), mk: casLevMarket(p.id), side: p.side === "short" ? "short" : "long", lev: Math.max(1, lqN(p.lev)), qty: lqN(p.qty), entry: lqP(p.entry), notional: lqN(p.notional),
-    margin: lqN(p.margin), fee: lqN(p.fee), day: lqDay(p.day) ? p.day : null, at: p.at == null ? null : lqN(p.at), chk: lqN(p.chk), peg: lqN(p.peg), px: lqP(p.px) || lqP(p.entry), stop: lqP(p.stop) || null, take: lqP(p.take) || null }))
+    margin: lqN(p.margin), fee: lqN(p.fee), day: lqDay(p.day) ? p.day : null, at: p.at == null ? null : lqN(p.at), chk: p.chk === -1 ? -1 : lqN(p.chk) /* -1＝這天還沒看過任何價（留倉換日）；整理成 0 會漏掉開盤第一個價 */, peg: lqN(p.peg), px: lqP(p.px) || lqP(p.entry), stop: lqP(p.stop) || null, take: lqP(p.take) || null }))
     .filter(p => p.mk && p.qty > 0 && p.entry > 0 && p.margin > 0 && p.day);
   for (const p of S.pos) { if (p.hold) { p.hold = true; p.cd = lqDay(p.cd) ? p.cd : p.day; p.pend = p.pend === "liq" || p.pend === "stop" || p.pend === "take" ? p.pend : null; } else { delete p.hold; delete p.cd; delete p.pend; } } // 留倉的欄位只有留倉單有
   S.seq = lqN(S.seq);

@@ -122,5 +122,17 @@ T("壹天淨賺上限：停利落在兩個日子、交錯結算，每天各算�
   const D3 = addDay(D0, 3); G.casLevSweep(s.w, s.h, D3, at(D3, 9), src(P));
   assert.strictEqual(s.w.lev.netOld, undefined, "舊日子的帳用不到了就丟掉");
 });
+T("換日後、開盤前存過檔：那天第一個價（開盤跳空）照樣檢查強平和停損", G => {
+  for (const [stop, gap] of [[null, 500], [900, 880]]) { // 跳到強平線下；跳到停損下
+    const s = fresh(G), P = { days: { [D0]: [1000] }, today: D0, idx: 0 };
+    assert.ok(G.casLevOpen(s.w, s.h, { id: TW, side: "long", lev: 3, qty: 300, hold: true, stop }, D0, at(D0, 9), src(P)).ok);
+    const D1 = addDay(D0, 1); P.days[D1] = []; P.today = D1; P.open = false;
+    G.casLevSweep(s.w, s.h, D1, at(D1, 7), src(P)); // 換日，還沒開盤
+    G.casLevFix(s.w, D1); // 存檔再讀回來
+    P.days[D1] = [gap, 1000]; P.open = true; P.idx = 1;
+    const out = G.casLevSweep(s.w, s.h, D1, at(D1, 10), src(P));
+    assert.strictEqual(s.w.lev.pos.length, 0, "開盤第一個價就該平掉"); assert.strictEqual(out[0].px, gap);
+  }
+});
 console.log(`casino_stock_hold.test：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
