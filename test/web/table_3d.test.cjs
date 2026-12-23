@@ -35,7 +35,7 @@ const board = (names = []) => new El("div", "hd-board", [300, 190, 260, 70], [ha
 const table = (seats, { round = "1.0", pot = "", more = [] } = {}) => { page.children = []; const el = new El("div", "seats cas-felt", [0, 0, 900, 480], [new El("div", "seats-felt", [20, 20, 860, 400]), new El("div", "seats-area", [0, 0, 900, 420], [...seats, board(more), heap(pot, 200, 190, 90, { heap: "pot" })])], { round }); page.append(el); return el; };
 let V; const fresh = async () => { V = V || await import(DIR + "blackjack_table_3d.js"); V.tableDrawn(null); jobs = []; scene = null; };
 const part = i => scene.children.filter(x => x.isGroup)[i], fixed = () => part(0), cards = () => part(2).children.length, flying = () => part(3).children.length; // 桌子本身、（圈和籌碼堆）、牌、在飛的籌碼
-const heapsNow = () => part(1).children.filter(x => x.userData.chips).map(g => g.children.length);
+const many = g => g.children.reduce((n, m) => n + m.count, 0), heapsNow = () => part(1).children.filter(x => x.userData.chips).map(many); // 每堆幾枚
 
 test("有人離桌：他的牌和手邊的籌碼都收走，下的注進底池", async () => {
   await fresh(); V.tableDrawn(table([seat("me", { cards: ["♠A", "♦A"] }), seat("u1", { bet: [0, 0] }), seat("u2", { bet: [1] })], { pot: "0:3" })); assert.strictEqual(cards(), 6);
@@ -56,7 +56,7 @@ test("立體按鍵上面沒有平面的底色：給按鈕上底色的樣式，�
   }
 });
 test("收底池：換輪才收，收到之前底池不先變多；贏家收走以後底池是空的", async () => {
-  await fresh(); const me = o => seat("me", { cards: ["♠A", "♦A"], ...o }), pot = () => { const g = part(1).children.filter(x => x.userData.chips); return g[g.length - 1].children.length; };
+  await fresh(); const me = o => seat("me", { cards: ["♠A", "♦A"], ...o }), pot = () => { const g = part(1).children.filter(x => x.userData.chips); return many(g[g.length - 1]); };
   V.tableDrawn(table([me({ bet: [0, 0] }), seat("u1", { bet: [0, 0] })], { round: "1.0", pot: "0:3" })); assert.strictEqual(pot(), 3);
   V.tableDrawn(table([me(), seat("u1")], { round: "1.1", pot: "0:7", more: ["♣8", "♥A", "♠3"] })); assert.strictEqual(flying(), 4); assert.strictEqual(pot(), 3, "還沒到，不先變多"); pass(0.1); V.tableDrawn(table([me(), seat("u1")], { round: "1.1", pot: "0:7", more: ["♣8", "♥A", "♠3"] })); assert.strictEqual(pot(), 3, "半路重畫也壹樣"); pass(3); assert.strictEqual(pot(), 7);
   V.tableDrawn(table([me({ chips: "0:9", cls: "win" }), seat("u1")], { round: "1.1", pot: "0:7", more: ["♣8", "♥A", "♠3"] })); assert.strictEqual(flying(), 7); assert.ok(heapsNow().includes(5), "贏家手邊的先不變多"); pass(3); assert.strictEqual(pot(), 0); assert.ok(heapsNow().includes(9)); assert.strictEqual(flying(), 0);

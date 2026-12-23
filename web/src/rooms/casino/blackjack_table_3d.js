@@ -66,7 +66,7 @@ function open() {
 }
 function close() {
   if (!T) return; const me = T; T = null; me.watch.disconnect(); me.pileWatch.disconnect(); if (me.st.view === me.view) { me.st.stopJobs(); me.st.view = null; me.canvas.remove(); } if (me.root) me.root.classList.remove("gl", "gl-wait");
-  freeAll(me.scene); me.chip.free(); if (me.print) me.print.dispose();
+  freeAll(me.scene); me.chip.free(); if (me.print) me.print.dispose(); if (me.back) me.back.dispose();
 }
 const paint = () => { T.st.ren.clear(); T.view.draw(T.st.ren); }; // 馬上畫（畫布換到新的桌子上，等下壹格才畫會閃壹下）
 const mark = () => { T.canvas.dataset.fly = String(T.busy.size); T.canvas.dataset.cards = String([...T.cards.values()].reduce((n, l) => n + l.length, 0)); }; // 檢查用：還有幾樣在動、桌上幾張牌
@@ -106,7 +106,7 @@ function build() {
 // ---------- 籌碼 ----------
 const stack = (...a) => T.chip.stack(...a);
 const stand = (m, x, y, z) => { m.position.set(x, y, z + m.userData.lift); return m; };
-const drop = m => { if (m.parent) m.parent.remove(m); }; // 籌碼的形狀和顏色大家共用，拿掉就好，不要收掉
+const drop = m => { if (m.parent) m.parent.remove(m); if (m.userData.chips) m.children.forEach(x => x.dispose()); }; // 籌碼的形狀和顏色大家共用，拿掉就好，不要收掉
 
 const ringsOf = () => [...T.root.querySelectorAll(".blackjack-ring")].filter(el => el.offsetWidth), myRing = () => T.root.querySelector(".me .blackjack-ring") || T.root.querySelector(".blackjack-ring");
 // 每個下注圈裡的：照網頁那疊（.blackjack-disc）
@@ -130,17 +130,18 @@ function slider(el, b, add) {
 }
 function pullTo(el) { const go = T.slides.get(el); if (go) go(atOf(el)); } // 拉的時候只動那壹枚，桌子不用重畫
 // 壹堆籌碼：三疊以內排壹列，多的往後再排壹列。more：比剛剛多出來的從上面掉下來
-function heap(g, b, list, off, more) {
-  const front = Math.ceil(list.length / 2), cols = list.length <= 3 ? list.length : front, r0 = b.w / Math.max(2, cols) / 2, rnd = seeded(list.length * 7 + list[0][0]), fall = [];
+function heap(g, b, list, off, more, least) { // least：至少照幾疊的寬度算大小，只剩壹疊的時候才不會變超大
+  const front = Math.ceil(list.length / 2), cols = list.length <= 3 ? list.length : front, r0 = b.w / Math.max(least, cols) / 2, rnd = seeded(list.length * 7 + list[0][0]), fall = [], pin = new Object3D();
   list.forEach(([c, n], i) => { const back = cols < list.length && i >= front, row = back ? i - front : i, inRow = back ? list.length - front : cols, p = at(b.cx + (row - (inRow - 1) / 2) * r0 * 2, b.y + b.h - r0 * (back ? 2.1 : 0.8)), r = r0 * 0.94 * near(p), had = more && more[i] && more[i][0] === c ? more[i][1] : more ? 0 : n; // 壹枚壹枚放，邊緣才不會壹樣齊
-    for (let k = 0; k < n; k++) { const m = stand(stack(c, 1, r, off), p.x + (rnd() - 0.5) * r * 0.1, p.y + (rnd() - 0.5) * r * 0.1, k * r * THICK); m.rotation.z = rnd() * 6; g.add(m); if (k >= had) fall.push([m, m.position.z]); } });
-  if (fall.length) play(0.18, 0, t => fall.forEach(([m, z]) => { m.position.z = z + (1 - t * t) * 26; }), () => fall.forEach(([m, z]) => { m.position.z = z; }));
+    const m = new InstancedMesh(T.chip.disc, T.chip.mats(c, 1, off), n), put = (k, x, y, z, a) => { pin.position.set(x, y, z); pin.rotation.z = a; pin.scale.set(r, r, r * THICK); pin.updateMatrix(); m.setMatrixAt(k, pin.matrix); }; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(m); // 壹疊壹次畫完：壹枚壹枚畫，壹格要畫六百多次（12-23）
+    for (let k = 0; k < n; k++) { const spot = [p.x + (rnd() - 0.5) * r * 0.1, p.y + (rnd() - 0.5) * r * 0.1, (k + 0.5) * r * THICK, rnd() * 6]; put(k, ...spot); if (k >= had) fall.push(up => { const [x, y, z, a] = spot; put(k, x, y, z + up, a); m.instanceMatrix.needsUpdate = true; }); } });
+  if (fall.length) play(0.18, 0, t => fall.forEach(fn => fn((1 - t * t) * 26)), () => fall.forEach(fn => fn(0)));
 }
 // 重放壹堆：T.held 裡有的，先照那個樣子放（籌碼還在半路，等落地才變多）
 function showHeap(el, grow) {
   const key = heapKey(el), b = boxOf(el), old = T.heaps.get(key); if (old) drop(old.g); T.heaps.delete(key); if (!el.isConnected || !b.w) return;
   const list = T.held.get(key) || (key === "pot" && T.snap && T.snap.win.length ? [] : parseChips(el.dataset.chips)), g = new Group(), p = at(b.cx, b.y + b.h - b.w * 0.3); g.userData.chips = true; T.props.add(g); T.heaps.set(key, { el, g, list });
-  T.spots.set(key, { x: p.x, y: p.y, z: 0, r: Math.min(b.w / 4, 16) * near(p) }); if (list.length) heap(g, b, list, el.classList.contains("off"), grow && old ? old.list : null);
+  T.spots.set(key, { x: p.x, y: p.y, z: 0, r: Math.min(b.w / 4, 16) * near(p) }); if (list.length) heap(g, b, list, el.classList.contains("off"), grow && old ? old.list : null, /^lv/.test(key) ? 1 : 2);
 }
 const freshHeap = key => { const h = T.heaps.get(key); if (h) showHeap(h.el); };
 const buttonTex = text => texOf(canvasOf(128, 128, g => { g.fillStyle = "#f6ecd2"; g.fillRect(0, 0, 128, 128); g.strokeStyle = "#7a1f28"; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.stroke(); g.fillStyle = "#7a1f28"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "800 66px Georgia, serif"; g.fillText(text, 64, 68); }));
@@ -191,8 +192,9 @@ function cardSpot(hand, i, n) {
   const b = boxOf(hand), c = at(b.cx, b.cy), els = hand.children, unit = T.many ? near(c) : T.unit, gap = els.length > 1 ? (boxOf(els[1]).x - boxOf(els[0]).x) * unit : T.cw; return { x: c.x + (i - (n - 1) / 2) * gap, y: c.y, z: 1 + i * 0.9, s: T.many && els[0] ? boxOf(els[0]).w * unit / T.cw : 1 }; // s：這個位子的牌是大張（你的）的幾倍
 }
 const faceOf = el => { const t = s => (el.querySelector(s) || {}).textContent || ""; return faceTex(t("b"), t("i"), el.classList.contains("red"), getComputedStyle(el).fontFamily); };
+const backOf = () => { if (!T.back) { T.back = backTex(); T.back.userData.keep = true; } return T.back; }, freeMap = t => { if (!t.userData.keep) t.dispose(); }; // 牌背大家共用壹張圖：每張牌各傳壹次，發十張會卡半秒（12-23）
 function newCard(zone, el, name) {
-  const g = new Group(), geo = new PlaneGeometry(T.cw, T.cw * RATIO, COLS, 1), paper = (map, side) => mat("linen", { map, side, alphaTest: 0.5, repeat: [2, 3] }), front = new Mesh(geo, paper(name ? faceOf(el) : backTex(), FrontSide)), back = new Mesh(geo, paper(backTex(), BackSide)); [front, back].forEach(m => { m.castShadow = m.receiveShadow = true; g.add(m); });
+  const g = new Group(), geo = new PlaneGeometry(T.cw, T.cw * RATIO, COLS, 1), paper = (map, side) => mat("linen", { map, side, alphaTest: 0.5, repeat: [2, 3] }), front = new Mesh(geo, paper(name ? faceOf(el) : backOf(), FrontSide)), back = new Mesh(geo, paper(backOf(), BackSide)); [front, back].forEach(m => { m.castShadow = m.receiveShadow = true; g.add(m); });
   T.deck.add(g); return { g, geo, front, zone, name, to: null, job: null };
 }
 const lean = (zone, i) => Math.sin(i * 2.3 + (zone === "me" ? 1 : 3)) * 0.028; // 人放的牌不會完全正
@@ -203,7 +205,7 @@ function dealIn(c, wait) {
   c.job = play(FLY, wait, t => { const e = 1 - (1 - t) ** 2.4, z = a.z + (c.to.z - a.z) * e + hop(e) * T.cw * 0.95; c.g.visible = true; c.g.position.set(a.x + (c.to.x - a.x) * e, a.y + (c.to.y - a.y) * e, z); c.g.rotation.set(-0.5 * hop(e), up ? Math.PI * (1 - smooth((t - 0.18) / 0.58)) : 0, c.to.a + (1 - e) * 2.4); bend(c, hop(Math.min(1, t / 0.92)) * 0.22); }, () => rest(c));
 }
 function turnUp(c, el, wait) {
-  const old = c.front.material.map; c.front.material.map = faceOf(el); old.dispose();
+  const old = c.front.material.map; c.front.material.map = faceOf(el); freeMap(old);
   c.g.rotation.y = Math.PI; c.job = play(TURN, wait, t => { c.g.position.set(c.to.x, c.to.y, c.to.z + hop(t) * T.cw * 0.95); c.g.rotation.set(0.3 * hop(t), Math.PI * (1 - smooth((t - 0.1) / 0.74)), c.to.a); bend(c, -hop(Math.min(1, t / 0.88)) * 0.3); }, () => rest(c));
 }
 function slide(c) { const x = c.g.position.x, y = c.g.position.y, a = c.g.rotation.z; c.job = play(0.2, 0, t => { const e = easeOut(t); c.g.position.set(x + (c.to.x - x) * e, y + (c.to.y - y) * e, c.to.z); c.g.rotation.set(0, 0, a + (c.to.a - a) * e); }, () => rest(c)); }
@@ -216,7 +218,7 @@ function putCards(quick, late = 0) { // late：晚幾秒才開始發（先把籌
     next.set(zone, compare(old.map(c => c.name), list).map((r, i) => {
       const el = list[i].el, to = Object.assign(cardSpot(hand, i, list.length), { a: lean(zone, i) }); let c = r.from >= 0 ? old[r.from] : null, moved = false; if (c) { used.add(c); moved = Math.hypot(c.to.x - to.x, c.to.y - to.y) > 0.5; } else c = newCard(zone, el, list[i].name);
       c.to = to; c.name = list[i].name;
-      if (r.kind === "deal") { if (quick || first) rest(c); else dealIn(c, late + n++ * GAP); } else if (r.kind === "turn") { if (c.job) c.job.finish(); if (quick) { c.front.material.map.dispose(); c.front.material.map = faceOf(el); rest(c); } else turnUp(c, el, late + n++ * GAP); } else if (quick || !c.job) { if (moved && !quick) slide(c); else if (!c.job) rest(c); } // 還在飛的不用管：它自己會落到新的位子
+      if (r.kind === "deal") { if (quick || first) rest(c); else dealIn(c, late + n++ * GAP); } else if (r.kind === "turn") { if (c.job) c.job.finish(); if (quick) { freeMap(c.front.material.map); c.front.material.map = faceOf(el); rest(c); } else turnUp(c, el, late + n++ * GAP); } else if (quick || !c.job) { if (moved && !quick) slide(c); else if (!c.job) rest(c); } // 還在飛的不用管：它自己會落到新的位子
       return c;
     }));
     old.filter(c => !used.has(c)).forEach((c, i) => { if (quick) freeAll(c.g); else sweep(c, i); });
