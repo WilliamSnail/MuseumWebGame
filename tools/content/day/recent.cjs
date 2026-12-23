@@ -40,7 +40,7 @@ function render(logs, today, days) {
 module.exports = { readLogs, render };
 if (require.main === module) {
   const i = process.argv.indexOf("--days"), days = i > 0 ? +process.argv[i + 1] : 7;
-  const { todayStr } = require(path.join(ROOT, "test", "load_shared.cjs")).load();
-  fs.writeFileSync(OUT, render(readLogs(), todayStr(), days));
+  const { writeDay } = require("./day_lib.cjs");
+  fs.writeFileSync(OUT, render(readLogs(), writeDay(), days));
   console.log("寫好 docs/維護日誌/最近上線.md");
 }

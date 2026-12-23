@@ -9,8 +9,8 @@
 - 失敗、來不及、暫停：steps.md 第五節。上線後出問題：第四節。不能做的事：第六節。
 - **故事只看一份**：`npm run story:week -- --week 2026-W52` 印的本週計畫。收線、去處、理智檢定照 extend；`docs/規劃/劇情/卷二深層規劃.md` 只是寫法參考。
 
-> **時間**（翊文 12-23 改）：排程**每天 05:07（台灣時間）跑**，claude.ai 的 cron 是 `7 21 * * *`（UTC）。一次約 8～30 分鐘：部署完約 05:15～05:45。**遊戲 05:00 換日，排程開始時「今天」剛換日**；部署完以前今天的書還沒上是正常的，不要寫「05:00 前要好」。
-> 今日館訊（`tools/content/discord/announce.cjs`）07:50 以後才發。今天的 `dN.json` 合併進 `main` 才有今天的館訊，不會先發舊的。發的規矩看 `steps.md` 第三節第 6 點。
+> **時間**（翊文 12-23 改）：排程**每天 03:37（台灣時間）跑**，claude.ai 的 cron 是 `37 19 * * *`（UTC，前一天）。一次約 8～30 分鐘，要在 **05:00 遊戲換日前**上線，玩家一換日就看到正式的。寫的是「等一下 05:00 要打開的那一天」，也就是日曆上的今天。趕不上也照樣寫完上線，不要硬合併。
+> 今日館訊（`tools/content/discord/announce.cjs`）08:30 以後才發。今天的 `dN.json` 合併進 `main` 才有今天的館訊，不會先發舊的。發的規矩看 `steps.md` 第三節第 6 點。
 > 排程在 https://claude.ai/code/routines/trig_012nRLA2opvSjuzd6zJ7J6bV （「每日排程」，11-27 在這個帳號重建，舊的 trig_015j94DEvD1BZRJxQigtD2Xi 在另壹台電腦暫停；環境 Yi-Wen Cloud Session，模型 Opus 5.5，不接連接器，工具多開 WebSearch、WebFetch 搜新聞；實際用的模型和 `SHIP_AI` 環境變數有沒有設，也要看過設定確認——ship 預設署名 Claude Opus 5.5）。
 
 > **【2026-W48～W53 以帳本 `extend` 為準（翊文 11-22）】**
