@@ -76,9 +76,9 @@ export function roomPeopleBtn(room) {
   if (!ROOM_PEOPLE.includes(room)) return null;
   const gv = ADDONS.roomGivers ? ADDONS.roomGivers(room) : null; // 有交代人的房間：人數後面接他們的小頭像，有新話就加小點
   const b = h("button", { type: "button", class: "btn ghost small rn-pill", onClick: () => { openRoom(room); draw(); } });
-  let shown = false;
+  let shown = false; const born = performance.now();
   const draw = () => {
-    if (shown && !b.isConnected) return false;
+    if (!b.isConnected && (shown || performance.now() - born > 5000)) return false; // 畫好卻沒放上去的（背景更新比對用）也要退出名單
     if (b.isConnected) shown = true;
     const n = room === "hall" ? hallPeople().total : roomPeople(room).n, known = room === "hall" ? hallPeople().known : roomPeople(room).known;
     b.replaceChildren(icon("users"), h("span", null, h("span", { class: "rn-t" }, " 這裡現在"), known ? [" ", h("b", { class: "rn-n" }, String(n)), " 人"] : "？"),

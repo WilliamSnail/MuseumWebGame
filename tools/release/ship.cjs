@@ -23,7 +23,6 @@
 // 署名自動帶（tools/dev/sign.cjs）：模型看這次新加的日誌，沒有就看登記的；環境變數 SHIP_AI 最優先。可以跑很久，放背景跑。
 const fs = require("fs"), path = require("path");
 const { spawnSync } = require("../dev/child.cjs");
-require("../dev/heavy.cjs").low(); // 測試、打包會用掉整台電腦：低優先，有人要用就先讓
 const { mergeMain: mergeFromMain } = require("./merge_main.cjs");
 
 const ROOT = path.join(__dirname, "..", "..");
@@ -160,12 +159,12 @@ function main() {
   if (lp.line) console.log(lp.line);
   if (lp.mode === "full") {
     say("本機測試");
+    require("../dev/heavy.cjs").low(); // 整套測試、打包會用掉整台電腦：低優先，有人要用就先讓。快檢查不設：別人的瀏覽器一忙就被擠掉，12-23 量到壹支卡兩分多鐘
     run("npm", ["test"], { shell: true });
     run("npx", ["vite", "build"], { shell: true });
   } else if (lp.mode === "quick") {
     say("本機快檢查");
-    QUICK.forEach(q => run(process.execPath, [path.join(ROOT, "tools", q + ".cjs")]));
-    quickTests(pendingFiles()).forEach(f => run(process.execPath, [path.join(ROOT, f)]));
+    run(process.execPath, [path.join(ROOT, "tools", "dev", "par.cjs"), ...QUICK.map(q => `tools/${q}.cjs`), ...quickTests(pendingFiles())]); // 互不相干，同時跑
   } else if (lp.mode === "content") {
     say("內容檢查（npm run day:check）");
     run("npm", ["run", "day:check"], { shell: true });

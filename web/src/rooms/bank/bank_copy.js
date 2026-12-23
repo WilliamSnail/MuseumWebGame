@@ -13,6 +13,7 @@ import { casTradeView } from "../../../../shared/stock/lev.js";
 import { OUT_STOCKS } from "../../../../shared/stock/text.js";
 import { fxPair } from "../../../../shared/stock/fx.js";
 import { stNm } from "./bank_emo.js";
+import { putHall } from "./bank_hall.js";
 import { sayLine } from "./bank_fund_say.js";
 import { fundShort, holdsOf, pendNote, pendOf, profileBox, warnBox, fundWorth } from "./bank_fundinfo.js";
 import { todayStr } from "../../../../shared/core/logic_base.js";
@@ -46,7 +47,7 @@ function paint() { if (UI.screen === "bank" && (UI.bankTab === "copy" || UI.bank
 function take(r) {
   const C = box();
   C.r = Object.assign({}, C.r, r);
-  if (r.bankHall && bankHallView) { UI.bankHall = bankHallView(r.bankHall); UI.bankAt = Date.now(); }
+  if (r.bankHall && bankHallView) { putHall(bankHallView(r.bankHall)); }
   if (r.wallet) setChips(r.wallet.chips);
   bankSay(r);
 }
