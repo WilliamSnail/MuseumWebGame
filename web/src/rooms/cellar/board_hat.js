@@ -3,6 +3,7 @@
 //    hatBox()           帽盒的圖（美術統籌 12-24）
 //    openHats(host, o)  o：{ hats: [{ hat, used }], wear 現在戴的, on 誰戴著, pals: [{ id, it, name, hat 原本那頂, stuck 拿不下來 }], onDone({ id, hat }；hat 空的＝戴回原本的；沒換就是 null) }；回傳 { close }
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
+import { bagClose } from "./board_bag.js";
 import { crewPartFx } from "../../../../shared/cellar/crew.js";
 import { itemHTML } from "../../core/ui_core.js";
 import { h, snd } from "../../core/ui_dom.js";
@@ -21,7 +22,7 @@ export function openHats(host, o) {
   function draw() {
     const p = pal(), had = p.hat && crewPartFx("帽子", p.hat).length ? p.hat : ""; const at = [...veil.querySelectorAll("button")].indexOf(document.activeElement);
     veil.replaceChildren(h("div", { class: "crate-bagsheet", role: "dialog", "aria-modal": "true", "aria-label": T.name },
-      h("div", { class: "crate-bagtop" }, h("h2", { class: "crate-plate" }, T.name), hatBox()), h("p", { class: tip ? "tip" : "", role: "status" }, tip || T.tip),
+      h("div", { class: "crate-bagtop" }, h("h2", { class: "crate-plate" }, T.name), hatBox(), bagClose(() => { snd("click"); close(); o.onDone(null); })), h("p", { class: tip ? "tip" : "", role: "status" }, tip || T.tip),
       h("div", { class: "crate-hats" }, o.hats.map(x => card("", hat === x.hat, x.used ? T.used : "", () => { hat = hat === x.hat ? "" : x.hat; }, hatFace(p.it, x.hat), h("span", null, h("b", null, x.hat), h("small", null, x.used ? T.used : says(x.hat))), h("i", { "aria-hidden": "true" }, hat === x.hat ? "✓" : "")))),
       h("h3", null, T.who), h("div", { class: "crate-hatw" }, o.pals.map(q => card("", who === q.id, q.stuck ? T.stuck : "", () => { who = q.id; }, hatFace(q.it, who === q.id && hat ? hat : q.hat), h("span", null, h("b", null, q.name), h("small", null, q.stuck ? T.stuck : q.hat && q.hat !== "沒有" ? fill(T.own, { t: q.hat }) : T.bare))))),
       h("p", { class: "crate-hatn" }, [hat && had && had !== hat ? fill(T.stop, { t: had }) : "", o.on && who !== o.on && hat ? fill(T.move, { t: o.pals.find(q => q.id === o.on).name }) : "", T.keep].join("")),

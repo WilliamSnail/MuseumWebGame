@@ -11,6 +11,7 @@
 //   npm run day:carry -- save [--date D] --one "因為…，今天…，回不去的是…" --fact "…" [--fact …] --next "…"
 //                             [--name "叫法=白話交代"]… [--keep-open] [--open "線"]… [--close "線"]…
 //        寫今天的 carry（重跑會整張換掉）；順便寫帳本 ones、hooks 今天那行（舊的工具還在讀）。
+//        存完會提醒（不擋）：公佈欄、前情第一次出現的叫法沒帶交代；叫法裡有今天讀者看不懂的字。
 //        --keep-open 先抄昨天的 open，再加 --open、刪 --close（--close 寫線的開頭幾個字就好）
 const fs = require("fs"), path = require("path");
 const { writeDay, fixedLines } = require("./day_lib.cjs");
@@ -121,6 +122,50 @@ function saveCarry(ledger, G, date, o) {
   return { carry: c, done, errors: carryErrors(c) };
 }
 
+// ── 看不懂的叫法（只提醒，不擋；排程 03:37 會用到）────────────────
+// 1. 公佈欄、前情第一次出現的叫法，那壹句或前後壹句要帶半句交代（跟登記的 means 有共同的字）
+// 2. 今天讀者看不懂的字，不要寫進明天照用的叫法（12-21 的「守夜的帽子」差點流到隔天）
+const PLAIN = /那[壹一]?[隻個位邊]|壹[個隻位本張]|地下|館裡|這[壹一]?[週天]|就是|自己|[的了是在著和跟，、。：；「」《》（）\s]/g;
+const grams = (s, n) => { const out = new Set(); String(s).split(PLAIN).forEach(p => { for (let i = 0; p && i + n <= p.length; i++) out.add(p.slice(i, i + n)); }); return out; };
+const shared = (a, b, n) => { const B = grams(b, n); return [...grams(a, n)].filter(x => B.has(x)).length; };
+const overlap = (a, b, n) => { for (let i = 0; i + n <= a.length; i++) if (b.includes(a.slice(i, i + n))) return true; return false; };
+function explained(text, name, means) {
+  const ss = String(text).split(/(?<=[。！？\n])/), near = ss.map((s, i) => s.includes(name) ? (ss[i - 1] || "") + s + (ss[i + 1] || "") : "").join("").split(name).join("　"), m = String(means).split(name).join("　");
+  return shared(near, m, 3) >= 1 || shared(near, m, 2) >= 2;
+}
+// day：今天的 dN.json；priorText：以前每壹天的字；names：carry 的叫法＋劇本的「誰是誰」；unknownWords：今天試讀看不懂的字
+function termWarnings({ day, priorText = "", names = [], carryNames = [], unknownWords = [] }) {
+  const out = [], seen = new Set();
+  names.filter(x => x && str(x.name) && str(x.means)).forEach(x => {
+    if (seen.has(x.name)) return;
+    seen.add(x.name);
+    [["公佈欄", day && day.board], ["前情", day && day.recap]].forEach(([where, text]) => {
+      if (str(text) && text.includes(x.name) && !priorText.includes(x.name) && !explained(text, x.name, x.means)) out.push(`${where}第壹次出現「${x.name}」沒帶交代：補半句（意思：${x.means}）`);
+    });
+  });
+  carryNames.filter(x => x && str(x.name)).forEach(x => {
+    const w = asList(unknownWords).find(u => String(u).includes(x.name) || overlap(String(u), `${x.name}　${x.means || ""}`, 5));
+    if (w) out.push(`叫法「${x.name}」跟今天讀者看不懂的「${w}」重疊：換成讀者看得懂的說法再存（明天會照抄）`);
+  });
+  return out;
+}
+// 以前每壹天畫面上的字（照 date 早於今天的 dN.json）
+function priorDayText(date, dir = path.join(ROOT, "content", "weeks")) {
+  const out = [];
+  for (const w of fs.readdirSync(dir).filter(n => /^\d{4}-W\d\d$/.test(n))) for (const f of fs.readdirSync(path.join(dir, w)).filter(n => /^d\d\.json$/.test(n))) {
+    const text = fs.readFileSync(path.join(dir, w, f), "utf8");
+    if (((JSON.parse(text).date) || "9999") < date) out.push(text);
+  }
+  return out.join("\n");
+}
+function warningsFor(ledger, G, date, carry) {
+  const week = G.isoWeek(date), f = path.join(ROOT, "content", "weeks", week, `d${G.weekDayNo(date)}.json`);
+  const readsFile = path.join(ROOT, "content", "story", "day_reads.json"), reads = fs.existsSync(readsFile) ? JSON.parse(fs.readFileSync(readsFile, "utf8")) : {};
+  const who = asList(((((ledger.extend || {}).weeks || {})[week] || {}).script || {}).story && ledger.extend.weeks[week].script.story.who);
+  const day = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null, carryNames = asList(carry && carry.names);
+  return termWarnings({ day, priorText: priorDayText(date), names: carryNames.concat(who), carryNames, unknownWords: (reads[`${week}/d${G.weekDayNo(date)}`] || {}).unknownWords });
+}
+
 // 指令列：--name a --name b 收成陣列
 function parseArgs(argv) {
   const o = { cmd: argv[0] }, many = ["fact", "name", "open", "close"];
@@ -151,6 +196,9 @@ function main() {
     fs.writeFileSync(FILE, JSON.stringify(ledger, null, 2)); // 帳本原本就是縮排 2、結尾沒有換行
     r.done.forEach(x => console.log(x));
     console.log(JSON.stringify(r.carry, null, 2));
+    let warns = [];
+    try { warns = warningsFor(ledger, G, date, r.carry); } catch (e) { console.log("（叫法提醒跑不起來：" + e.message + "）"); } // 只提醒，不能害 carry 存不了
+    if (warns.length) { console.log("看看這幾個叫法（提醒，不擋）："); warns.forEach(w => console.log("  ⚠ " + w)); }
     if (r.errors.length) { console.log("還不合格（day:check --strict 會擋）："); r.errors.forEach(e => console.log("  " + e)); process.exitCode = 1; }
     return;
   }
@@ -158,4 +206,4 @@ function main() {
   process.exitCode = 1;
 }
 if (require.main === module) main();
-module.exports = { CARRY_FROM, OPEN_MAX, ONE_LINE, prevDay, carryOf, carryErrors, weekSoFar, carryPart, SELF_CHECK, ticRowsFor, saveCarry, parseArgs };
+module.exports = { CARRY_FROM, OPEN_MAX, ONE_LINE, prevDay, carryOf, carryErrors, weekSoFar, carryPart, SELF_CHECK, ticRowsFor, saveCarry, parseArgs, explained, termWarnings, warningsFor };

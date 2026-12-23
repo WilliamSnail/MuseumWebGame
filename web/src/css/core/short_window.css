@@ -48,16 +48,6 @@
   .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tab-g ~ .bank-tab-g { margin-top: 2px; padding-top: 4px; }
 }
 
-/* 矮但是夠寬（筆電 1366×650）：個股卡分左右，左邊走勢圖、右邊下單，兩個都不用捲就看得到（12-24；本來走勢圖排在下單下面，要捲）。
-   美股、槓桿、掛單的下單框比較長：右邊往下捲，左邊的圖黏著 */
-@media (min-width: 1241px) and (min-height: 501px) and (max-height: 780px) {
-  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk .bank-sv:has(> .bank-chartbox) { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); align-content: start; gap: 6px 10px; }
-  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk .bank-sv:has(> .bank-chartbox) > * { grid-column: 1 / -1; margin-block: 0; }
-  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk .bank-sv:has(> .bank-chartbox) > .bank-chartbox { order: 0; grid-column: 1; grid-row: span 4; align-self: start; position: sticky; top: 0; } .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk .bank-sv:has(> .bank-chartbox):has(> .bk-ticket) > .bank-chartbox { grid-row: span 9; }
-  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk .bank-sv:has(> .bank-chartbox) > .bank-chartbox ~ :not(.bank-hint, .bank-stk-notes, .bank-who, .bank-meta), .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk .bank-sv:has(> .bank-chartbox) > .bank-sv-ticket > :is(.bank-sv-row, .bank-sv-acts, .bank-sv-chips) { grid-column: 2; margin: 0; }
-  .screen.onescreen-room.bank-onescreen .bank-stk .bank-sv .bank-chart { height: 140px; }
-}
-
 /* 又矮又窄（1152、1091）：銀行首頁六張卡改兩欄；標題列的淨值先收（首頁第壹張卡就有），右邊的鈕才不會折行 */
 @media (min-width: 1001px) and (max-width: 1240px) and (min-height: 501px) and (max-height: 780px) {
   .bank-hm { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(262px, auto); }
