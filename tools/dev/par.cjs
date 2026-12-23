@@ -1,8 +1,7 @@
 // 幾支互不相干的檢查同時跑：node tools/dev/par.cjs tools/check/code_rules.cjs tools/check/repo_rules.cjs …（12-23，翊文：「整個流程的效率真的可以有考慮」）
 // 全部都會跑完；有沒過的，把那幾支印的東西照順序印出來，結束碼 1。同時最多 heavy.cjs 的 jobs() 支。上線（ship.cjs）的快檢查用這支。
 const path = require("path"), { spawn } = require("./child.cjs"), { jobs } = require("./heavy.cjs");
-const ROOT = path.join(__dirname, "..", "..");
-async function par(files, { max = jobs(), cwd = ROOT } = {}) {
+async function par(files, { max = jobs(), cwd = process.cwd() } = {}) { // 照「現在在哪個資料夾」找檔，不照這支放在哪：從別的副本叫，會去檢查錯的那份還印「✓」（12-23）
   const out = new Array(files.length); let next = 0;
   const one = i => new Promise(done => {
     const t = Date.now(); let text = "";

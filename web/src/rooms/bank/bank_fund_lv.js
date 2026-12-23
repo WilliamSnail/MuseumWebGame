@@ -45,6 +45,6 @@ export function lvRows(f, send) {
   const row = (who, sub, val, act) => h("p", { class: "bank-fg-pend" }, h("span", null, who, h("small", null, sub)), val, act);
   const sideTag = p => h("i", { class: "bank-dir " + p.side }, `${sideName(p.side)} ${p.lev}×`);
   return f.pos.map(p => row(h("b", null, sideTag(p), ` ${fmt(p.value)} `, h("i", { class: "bank-fg-chg " + (p.pnl > 0 ? "up" : p.pnl < 0 ? "down" : "") }, `${p.pnl >= 0 ? "+" : "−"}${fmt(Math.abs(p.pnl))}`)), `進場 ${p.entry.toFixed(2)}・現在 ${f.nav.toFixed(2)}・到 ${p.liqNav.toFixed(2)} 強制平倉`, null,
-    btn(p.closing ? "等成交" : "平倉", () => send({ op: "lvClose", uid: f.uid, no: p.no }), "bank-btn", { disabled: p.closing ? true : null })))
-    .concat(f.pend.map(o => row(h("b", null, o.k === "open" ? [sideTag(o), ` ${fmt(o.margin)}`] : "平倉"), lvWait(o), null, o.auto ? h("small", null, "自動") : btn("取消", () => send({ op: "lvCancel", uid: f.uid, no: o.no }), "bank-btn"))));
+    btn(p.closing ? "等成交" : "平倉", () => send({ op: "lvClose", uid: f.uid, no: p.no }), "bank-btn", { disabled: p.closing ? true : null, "data-id": "lv平倉" + p.no })))
+    .concat(f.pend.map(o => row(h("b", null, o.k === "open" ? [sideTag(o), ` ${fmt(o.margin)}`] : "平倉"), lvWait(o), null, o.auto ? h("small", null, "自動") : btn("取消", () => send({ op: "lvCancel", uid: f.uid, no: o.no }), "bank-btn", { "data-id": "lv取消" + o.no }))));
 }

@@ -52,21 +52,24 @@ function staleProfiles(root, now = Date.now()) {
   });
 }
 function sweepStaleBrowsers(dir) { const l = staleProfiles(dir || require("os").tmpdir()); if (!l.length) return 0; const left = l.filter(p => !dropProfile(p)); if (left.length) { killByPath(left); left.filter(p => !dropProfile(p)).forEach(giveUp); } return l.length; }
-// 開之前先排隊：全部 session 的測試瀏覽器加起來最多 MAX_BR 個（自己已經有一個的不用再排，兩個人連線的測試才不會互相卡住）；開完還要剩 ROOM（一個瀏覽器先算 BR_GB），不然就等。等 10 分鐘還是不行就丟錯，不硬開（12-22，同一台電腦還有別的服務）
-const MAX_BR = 3, GATE_MS = 10 * 60000, BR_GB = 2.5; // BR_GB：12-23 量到三組各 2.0、2.7、3.0 GB；以前只看開之前剩多少，三組一起開就剩 3.6 GB
+// 開之前先排隊：全部 session 的測試瀏覽器加起來最多 MAX_BR 個（自己已經有一個的不用再排，兩個人連線的測試才不會互相卡住）；開完還要剩 ROOM（一個瀏覽器先算 BR_GB），不然就等。等 30 分鐘還是不行就丟錯，不硬開（12-22，同一台電腦還有別的服務）
+// 照先來後到（12-23）：以前每個人每 2 秒各自看一次有沒有空位，剛好看到的就拿走，銀行比對等了十分鐘一次都沒輪到。現在先在 museum_browser_wait/ 登記，前面有人就等
+const MAX_BR = 3, GATE_MS = 30 * 60000, BR_GB = 2.5; // BR_GB：12-23 量到三組各 2.0、2.7、3.0 GB；以前只看開之前剩多少，三組一起開就剩 3.6 GB
 function liveProfiles(root) {
   let names = []; try { names = fs.readdirSync(root); } catch (e) { return []; }
   return names.filter(n => PREFIX.test(n)).map(n => { try { return { dir: nodePath.join(root, n), own: +fs.readFileSync(nodePath.join(root, n, ".owner"), "utf8") }; } catch (e) { return null; } }).filter(x => x && x.own > 0 && alive(x.own));
 }
 function browserGate(args, o = {}) {
   const list = Array.isArray(args) ? args.map(String) : [], a = list.find(x => x.startsWith("--user-data-dir=")); if (!a || !list.some(x => x.startsWith("--headless")) || (process.env.CI && !o.force)) return 0;
-  const prof = a.slice(16), root = nodePath.dirname(prof), H = require("./heavy.cjs"), free = o.free || H.freeGB, max = o.max || MAX_BR, begin = Date.now(); let told = 0;
+  const prof = a.slice(16), root = nodePath.dirname(prof), H = require("./heavy.cjs"), free = o.free || H.freeGB, max = o.max || MAX_BR, begin = Date.now(), line = o.line || nodePath.join(root, "museum_browser_wait"), mineTicket = nodePath.join(line, process.pid + ".json"); let told = 0;
+  const leave = () => { try { fs.unlinkSync(mineTicket); } catch (e) { /* 沒登記到，或已經刪了 */ } };
+  try { fs.mkdirSync(line, { recursive: true }); fs.writeFileSync(mineTicket, JSON.stringify({ at: begin, where: nodePath.basename(process.cwd()) })); } catch (e) { /* 登記不了就照舊各自看 */ }
   for (;;) {
-    const l = liveProfiles(root).filter(x => x.dir !== prof), mine = l.some(x => x.own === process.pid), full = l.length >= max, low = free() < H.ROOM_GB + BR_GB; if (mine || (!full && !low)) break;
-    if (Date.now() - begin > (o.wait == null ? GATE_MS : o.wait)) throw new Error(`等不到空位開測試瀏覽器（現在開著 ${l.length} 個，剩 ${free().toFixed(1)} GB）：先看 npm run who`);
-    if (!told || Date.now() - told > 30000) { told = Date.now(); (o.say || (t => console.error(t)))(full ? `測試瀏覽器已經開了 ${l.length} 個，等別人用完…` : `記憶體只剩 ${free().toFixed(1)} GB，等一下再開瀏覽器…`); } H.nap(o.every || 2000);
+    const l = liveProfiles(root).filter(x => x.dir !== prof), mine = l.some(x => x.own === process.pid), ahead = Math.max(0, H.running(line).findIndex(x => x.pid === process.pid)), full = l.length + ahead >= max, low = free() < H.ROOM_GB + BR_GB * (1 + ahead); if (mine || (!full && !low)) break;
+    if (Date.now() - begin > (o.wait == null ? GATE_MS : o.wait)) { leave(); throw new Error(`等不到空位開測試瀏覽器（現在開著 ${l.length} 個，剩 ${free().toFixed(1)} GB）：先看 npm run who`); }
+    if (!told || Date.now() - told > 30000) { told = Date.now(); (o.say || (t => console.error(t)))(full ? `測試瀏覽器已經開了 ${l.length} 個，前面還有 ${ahead} 個在排，等別人用完…` : `記憶體只剩 ${free().toFixed(1)} GB，等一下再開瀏覽器…`); } H.nap(o.every || 2000);
   }
-  try { fs.writeFileSync(nodePath.join(prof, ".owner"), String(process.pid)); } catch (e) { /* 資料夾還沒建好就算了 */ } return Date.now() - begin;
+  try { fs.writeFileSync(nodePath.join(prof, ".owner"), String(process.pid)); } catch (e) { /* 資料夾還沒建好就算了 */ } leave(); return Date.now() - begin;
 }
 // 瀏覽器會把背景分頁的優先度調到最低。CPU 滿載時，那些程序連「結束」都排不到 CPU，已經關了還佔著記憶體（12-22 量到 147 個卡在最後一步）。加這兩個就不會自己降
 const KEEP_PRI = ["--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"];
