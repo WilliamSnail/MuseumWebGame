@@ -221,10 +221,11 @@ export function partyNpcRemove(p, npcId) {
 export function presenceLost(own, { connected, leaving, invisible }) { return !!own && own.state === "offline" && !!connected && !leaving && !invisible; }
 // 隊友斷線了，能不能把他移出隊伍（伺服器在 partyAction 的 prune 用）。可以就回 null，不行回傳原因
 // st：Realtime Database 的 /status/{uid}；invisible：他是不是隱身（隱身的人看起來就是離線，看不出來，不移）
-export function pruneProblem(st, invisible, now) {
+// min：至少斷線多久（地下走到一半的給久一點：NUM.cellarBoard.party.goneMs）
+export function pruneProblem(st, invisible, now, min = PARTY.offlineMinMs) {
   if (invisible) return "隱身的館友看不出在不在線";
   if (!st) return null;
   if (st.state !== "offline") return "還在線上";
-  if (typeof st.at === "number" && now - st.at < PARTY.offlineMinMs) return "剛剛才斷線，再等壹下";
+  if (typeof st.at === "number" && now - st.at < min) return "剛剛才斷線，再等壹下";
   return null;
 }

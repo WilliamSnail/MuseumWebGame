@@ -13,6 +13,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getDatabase } from "firebase-admin/database";
 import { randomUUID } from "node:crypto";
+import { NUM } from "../shared/core/config.js";
 import { PARTY, PARTY_KINDS, canStartParty, fixParty, inviteOver, inviteProblem, newInvite, newParty, partyJoin, partyLeave, partyMembers, partyPick, partyReady, pruneProblem } from "../shared/social/party.js";
 import { hashStr, mulberry32, setDayClock, setRng } from "../shared/core/logic.js";
 import { fuseTogether } from "../shared/core/systems.js";
@@ -190,7 +191,7 @@ async function pruneMember(me, pid, uid) {
   // 地下走完了：隊員先留著，他回來才拿得到那一場的獎勵（開下一場時清掉）。隊長照移，不然大家卡在等隊長
   if (p.kind === "board" && p.phase === "done" && p.leader !== uid) return { ok: true, pruned: false, reason: "走完了，等他回來拿" };
   const them = await memberOf(uid);
-  const problem = pruneProblem(await statusOf(uid), !!(them && them.invisible), now());
+  const problem = pruneProblem(await statusOf(uid), !!(them && them.invisible), now(), p.kind === "board" && p.phase !== "lobby" ? NUM.cellarBoard.party.goneMs : undefined); // 走到一半的：手機切出去回個訊息還回得來；走完了的隊長也一樣，不然他那一場拿不到
   if (problem) return { ok: true, pruned: false, reason: problem };
   try { await leaveParty(pid, uid, m.nick, "offline"); }
   catch (e) { return { ok: true, pruned: false, reason: e.message }; } // 同時有別人移過了

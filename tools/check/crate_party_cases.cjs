@@ -1,7 +1,7 @@
 // 壹起下地下的各種狀況（crate_party.cjs --case 名字 叫進來，進場以後接手）。新狀況加在 CASES。
 //   reload   第二個人重新整理（走到壹半）      reloadA  隊長重新整理
 //   reopen   第二個人關掉分頁、3 秒後再開      gone     關掉 25 秒不回來，再開
-//   offline5／offline30  第二個人斷網幾秒      endundo  按結束又取消      bothend  兩個人同壹瞬間按結束
+//   offline5／offline30／offline80  第二個人斷網幾秒（80 會被移出隊伍）      endundo  按結束又取消      bothend  兩個人同壹瞬間按結束
 //   race     兩個人同時走同壹格、同時推同壹隻  leaveA   隊長中途離開      leaveall 全部離開，旅客回不回館裡
 //   spam     兩邊快速亂點
 //   bag      走進去以後各換各的道具；甲開寶箱拿到、當場用；壹個人開著那頁的時候隊友先動手：那頁收掉、寫來不及；開打以後換不了（帳號要有道具：qa:user 加 --extras）
@@ -13,7 +13,7 @@
 //   結算（要先在工作副本把 NUM.casino.sea.chance 改 1 才撈得到；不要提交；模擬器 --set 3）
 //   grab 兩人同時走上同壹樣東西／shove 兩人的佩佩同時推同壹隻（直接改模擬器裡的站位，一定走得到）
 //   reach 一路停在玩到一半的各個畫面，13 種大小真的點（ui_reach_live.cjs；--users 甲 --fake-npc 2 --limit 900 只開一個瀏覽器）
-//     pay 打完兩人都記到、重進不重複、撈籌碼進錢包／latepay 關掉馬上走完、回來補拿／lategone 離太久才回來
+//     pay 打完兩人都記到、重進不重複、撈籌碼進錢包／latepay 關掉馬上走完、回來補拿／latelead 隊長走完時不在，半分鐘後回來／lategone 離太久才回來
 const { open, sleep } = require("./crate_check.cjs");
 
 const J = JSON.stringify, fs2 = require("fs");
@@ -72,14 +72,21 @@ const CASES = {
   async reload(c, H) { const [A, B] = c.L; await H.fight(c.L); const before = await H.st(A); await c.shot(B, "r0重整前"); if (await H.comeBack(B, "重新整理")) { await sleep(1500); const s = await H.same([A, B], "重新整理後"); c.line(!!s && s.round === before.round, "回合沒有跳掉"); } console.log("　　隊長看到", J(await H.see(A))); await c.shot(B, "r1重整後"); },
   async reloadA(c, H) { const [A, B] = c.L; await H.fight(c.L); await c.shot(B, "r0重整前"); if (await H.comeBack(A, "隊長重新整理")) { await sleep(1500); await H.same([A, B], "隊長重整後"); } console.log("　　另壹個人看到", J(await H.see(B))); },
   async reopen(c, H) { await away(c, H, 3000, "關掉 3 秒再開"); },
-  async gone(c, H) { await away(c, H, 25000, "關掉 25 秒再開"); },
+  async gone(c, H) { await away(c, H, 80000, "關掉 80 秒再開"); },
   // 同一個帳號另開一個分頁再關掉：舊連線斷掉不能讓還在玩的人變成離線（在線狀態一個帳號只有一格）
   async ghost(c, H) {
     const [A, B] = c.L; await H.fight(c.L); const g = await open(`http://localhost:${c.port}/?user=${encodeURIComponent(B.u)}`, ...c.size(1)); await g.until("window.__qa&&__qa.NET.loggedIn", 60000); await sleep(3000); await g.send("Page.navigate", { url: "about:blank" }); await sleep(c.PARTY_WAIT); g.close();
     const seen = await A.run(`(__qa.NET.roster.find(r=>r.id===${J(c.ids[1])})||{}).status`), n = await A.run("Object.keys((__crate.people.party||{members:{}}).members).length"); c.line(seen === "online", `關掉另一個分頁以後，隊友看到他還在線（${seen}）`); c.line(n === 2, `隊伍還是兩個人（${n}）`); await c.shot(A, "h0");
   },
   async offline5(c, H) { await offline(c, H, 5000); },
-  async offline30(c, H) { await offline(c, H, 30000); const v = await H.see(c.L[1]); c.line(!v.scene && v.home, "離線太久被移出的人回到木箱頁（不是停在舊畫面）"); },
+  async offline80(c, H) { await offline(c, H, 80000); const v = await H.see(c.L[1]); c.line(!v.scene && v.home, "離線太久被移出的人回到木箱頁（不是停在舊畫面）"); },
+  async offline30(c, H) { // 手機切出去半分鐘：隊長按結束不用等 40 秒，他的佩佩先自己動；回來還在同一場
+    const [A, B] = c.L, X = c.G.BD_TEXT.ui; await H.fight(c.L); const net = off => B.send("Network.emulateNetworkConditions", { offline: off, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }), was = await H.st(A), t0 = Date.now();
+    await B.send("Network.enable"); await net(true); await sleep(2000); await H.pressEnd(A); await sleep(1500); await c.shot(A, "f0等他");
+    const saw = A.until(`(document.querySelector('.crate-banner:not([hidden])')||{textContent:''}).textContent.includes(${J(X.offs.replace(/\{t\}/g, ""))})`, 34000).then(async ok => { if (ok) await c.shot(A, "f1他的佩佩自己動"); return ok; });
+    c.line(await A.until(`window.__board.s.round>${was.round}||!!window.__board.s.over`, 34000), `他斷線，隊長 ${Math.round((Date.now() - t0) / 1000)} 秒就輪到下一回合`); console.log("　　寫了「斷線了，他的佩佩先自己動」", await saw); await sleep(Math.max(0, 30000 - (Date.now() - t0)));
+    await net(false); await sleep(12000); const s = await Promise.all([A, B].map(H.st)), v = await H.see(B); await c.shot(B, "f2回來了"); console.log("　　回來的人看到", J(v)); c.line(!!v.scene && !!s[0] && J(s[0]) === J(s[1]), "半分鐘後回來：還在同一場，兩邊一樣"); c.line(!v.busy, "沒有卡住");
+  },
   async endundo(c, H) {
     const [A, B] = c.L; await H.fight(c.L); const round = (await H.st(A)).round; await H.pressEnd(B); await sleep(2500);
     console.log("　　B 按結束後 A 看到", J((await H.see(A)).end), "B 看到", J((await H.see(B)).end)); await c.shot(A, "u0倒數");
@@ -182,7 +189,7 @@ async function offline(c, H, ms) {
   await B.send("Network.enable"); await net(true); await sleep(1000);
   await H.pressEnd(B); await sleep(ms); console.log("　　斷網中 B 看到", J(await H.see(B))); console.log("　　斷網中 A 看到", J(await H.see(A))); await c.shot(B, "o0斷網"); await c.shot(A, "o1隊長");
   await net(false); await sleep(10000); console.log("　　接回後 B 看到", J(await H.see(B))); console.log("　　接回後 A 看到", J(await H.see(A))); await c.shot(B, "o2接回");
-  if (ms > 10000) return; // 離線超過 10 秒會被移出，下面比兩邊狀態就沒意義
+  if (ms > 10000) return; // 離線太久（NUM.cellarBoard.party.goneMs）會被移出，下面比兩邊狀態就沒意義
   const s = await Promise.all([A, B].map(H.st)); c.line(!!s[0] && !!s[1] && J(s[0]) === J(s[1]), `斷網 ${ms / 1000} 秒接回來：兩邊狀態壹樣`); c.line(!(await H.see(B)).busy, "斷網的人沒有卡住");
 }
 
@@ -217,14 +224,14 @@ CASES.pay = async c => {
   }
   const d = ((await doc("casinoWallets/" + c.ids[0])) || {}).cellarDive; console.log("　　今天撈的紀錄", J(d)); c.line(!!d && d.n <= 3, `一天最多三次（${d && d.n}）`);
 };
-async function missed(c, H, gone) {
-  const [A, B] = c.L; await H.fight(c.L); const pid = await A.run("__crate.people.pid"); B.close(); await sleep(gone);
+async function missed(c, H, gone, who = 1) { // who：第幾個人離開（0 是隊長）
+  const A = c.L[1 - who], B = c.L[who]; await H.fight(c.L); const pid = await A.run("__crate.people.pid"); B.close(); await sleep(gone);
   const run = JSON.parse((await db("boardRun/" + pid, "GET")).j); run.s.over = "win"; run.s.how = "find"; run.n++;
   await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await db(`parties/${pid}/phase`, "PUT", "done"); await sleep(1500);
   console.log("　　重開前隊伍", J(Object.keys(((await db("parties/" + pid, "GET")) || { members: {} }).members)), "走完後隊長那邊", J(await H.see(A)));
-  const b = await reenter(c, 1, B.u), veil = await b.until(VEIL, 8000); await c.shot(b, "m0回來"); await c.shot(A, "m1隊長"); const s = await paid(c.ids[1]);
+  const b = await reenter(c, who, B.u), veil = await b.until(VEIL, 8000); await c.shot(b, "m0回來"); await c.shot(A, "m1在場的"); const s = await paid(c.ids[who]);
   console.log("　　回來的人", J({ 補發: veil, paid: s.paid, scenes: s.scenes, insp: s.insp }), "隊伍", J(Object.keys(((await db("parties/" + pid, "GET")) || { members: {} }).members))); console.log("　　回來的人看到", J(await b.run("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)")));
-  const a = await paid(c.ids[0]); c.line(a.paid.includes(run.id), "在場的隊長有記到");
+  const a = await paid(c.ids[1 - who]); c.line(a.paid.includes(run.id), "在場的那位有記到");
   return { b, run, veil, s };
 }
 CASES.latepay = async (c, H) => {
@@ -233,7 +240,9 @@ CASES.latepay = async (c, H) => {
   const s = await paid(c.ids[1]); c.line(s.paid.includes(run.id), "補發有記進存檔");
   b.close(); const n = await reenter(c, 1, b.u); await n.run("__qa.go('crate')"); await sleep(5000); const t = await paid(c.ids[1]); c.line(!(await n.run(VEIL)) && J(t) === J(s), "再進來一次不會拿兩次");
 };
-CASES.lategone = async (c, H) => { const { veil, s, run } = await missed(c, H, 25000); console.log("　　離開 25 秒才回來：" + (veil || s.paid.includes(run.id) ? "有補發" : "沒有補發")); };
+// 隊長在走完的時候剛好不在，半分鐘後回來：還在隊伍裡，拿得到那一場（以前 10 秒就被移走）
+CASES.latelead = async (c, H) => { const { veil } = await missed(c, H, 28000, 0); c.line(veil, "隊長走完時不在，半分鐘後回來看到補發"); };
+CASES.lategone = async (c, H) => { const { veil, s, run } = await missed(c, H, 80000); console.log("　　離開 80 秒才回來：" + (veil || s.paid.includes(run.id) ? "有補發" : "沒有補發")); };
 
 // ---------- 同時撿、同時推：把兩個人擺到目標旁邊，再一起出手 ----------
 async function place(c, H, ids, target) {
