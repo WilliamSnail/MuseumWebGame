@@ -161,50 +161,8 @@
 @media (min-height: 900px) and (min-width: 761px) { .nb-frame.nb-casino { height: min(1300px, calc(100vh - 36px)); height: min(1300px, calc(100svh - 36px)); } }
 @media (max-width: 760px) { .nb-casino .cas-body { padding-bottom: 40px; } }
 
-/* ===== 德州撲克（11-21）：開桌、牌桌（對手在上、公共牌在中間、我在下）、加注滑桿 ===== */
-.hd-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; color: #FFF3CF; font-size: .9375rem; }
-.hd-clock { font-weight: 800; color: #F0CD7A; min-width: 4em; text-align: center; }
-.hd-table { min-height: 420px; justify-content: space-between; }
-.hd-seat { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 10px; }
-.hd-seat.turn { box-shadow: 0 0 0 3px #F0CD7A; background: rgba(0, 0, 0, .18); }
-.hd-seat.fold { opacity: .55; }
-.hd-seat .cas-card { width: 52px; height: 74px; }
-.hd-btn { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; border-radius: 50%; font-style: normal; font-size: .75rem; font-weight: 800; color: #2A1A08; background: #F0CD7A; }
-.hd-bet { margin: 0; color: #FFF3CF; font-size: .875rem; }
-.hd-mid { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.hd-board { display: flex; gap: 8px; justify-content: center; }
-.hd-board .cas-card { width: 54px; height: 76px; }
-.hd-slot { width: 54px; height: 76px; border-radius: 6px; border: 2px dashed rgba(255, 243, 207, .35); }
-.hd-pot { margin: 0; padding: 3px 14px; border-radius: 999px; color: #FFF3CF; background: rgba(0, 0, 0, .4); }
-.hd-say { margin: 0; text-align: center; color: #FFF3CF; }
-.hd-setup { display: flex; flex-direction: column; gap: 10px; }
-.hd-acts { display: flex; flex-direction: column; gap: 8px; }
-.hd-raise { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
-.hd-raise input[type="range"] { flex: 1 1 200px; min-width: 160px; max-width: 360px; accent-color: #E0B75A; }
-.hd-raise-n { min-width: 6em; text-align: center; color: #FFF3CF; font-size: 1.125rem; }
-.hd-quick { display: flex; gap: 6px; }
-.hd-wait { text-align: center; }
-.hd-head .btn { flex: none; }
-@media (max-width: 760px) {
-  .hd-table { min-height: 0; gap: 6px; }
-  .hd-seat .cas-card { width: 42px; height: 60px; }
-  .hd-board .cas-card, .hd-slot { width: 42px; height: 60px; }
-  .hd-head { font-size: .8125rem; }
-}
-.hd-buy { flex: 0 0 auto; width: 150px; }
-.hd-acts .bj-acts .btn { flex: 0 1 140px; min-width: 0; padding: 0 8px; white-space: nowrap; } /* 四顆 140 要 596px，牌桌欄窄的時候（1091 寬是 550）要能縮，不然突出去 */
-.hd-acts.bj-sticky { background: linear-gradient(rgba(23, 67, 46, 0), rgba(23, 67, 46, .98) 14%); }
-@media (max-width: 760px) {
-  .hd-acts .bj-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .hd-acts .bj-acts .btn { min-width: 0; min-height: 46px; padding: 0 6px; font-size: 1rem; white-space: nowrap; }
-  .hd-raise { gap: 6px; }
-  .hd-raise input[type="range"] { flex: 1 1 140px; min-width: 120px; }
-  .hd-raise-n { min-width: 4em; font-size: 1rem; }
-  .hd-quick .btn { min-height: 32px; }
-}
-
 /* PR 925／926 實測：手機遊戲切換欄、德州上面那排貼右邊 → 留邊距 */
-@media (max-width: 760px) { .bj { padding: 0 4px; } .hd-head { padding: 0 2px 0 4px; } .bj-nav { padding-right: 2px; } }
+@media (max-width: 760px) { .bj { padding: 0 4px; } .bj-nav { padding-right: 2px; } }
 
 /* 荷官說過的話可以點（11-21）：泡泡是按鈕、下面有「說過的話 ›」；小窗列最近 20 句（時間＋誰＋話） */
 .cas-dealer-line.can { cursor: pointer; font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 0; }
@@ -214,27 +172,6 @@
 .bj-saylog time { color: #7C6B52; font-variant-numeric: tabular-nums; }
 .bj-saylog b { white-space: nowrap; }
 
-/* 德州 2～6 人桌（11-21 晚）：對手排在上面壹圈（最多 5 位），公共牌在中間，我在下面；SB／BB 小標、等下壹手 */
-.hd-opps { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; width: 100%; align-items: start; }
-.hd-opps.n1 { max-width: 220px; margin: 0 auto; }
-.hd-opps.n2 { max-width: 420px; margin: 0 auto; }
-.hd-seat.compact { padding: 4px 6px; min-width: 0; }
-.hd-seat.compact .bj-who b { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hd-seat.compact .cas-card { width: 38px; height: 54px; }
-.hd-seat.empty { opacity: .45; border: 1px dashed rgba(255, 243, 207, .35); }
-.hd-blind { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 6px; font-style: normal; font-size: .6875rem; font-weight: 800; color: #FFF3CF; background: rgba(0, 0, 0, .5); box-shadow: inset 0 0 0 1px rgba(240, 205, 122, .7); }
-@media (max-width: 760px) {
-  .hd-opps { gap: 4px; }
-  .hd-seat.compact .cas-card { width: 30px; height: 43px; }
-  .hd-seat.compact .bj-who small { font-size: .6875rem; }
-  .hd-seat.compact .hd-bet { font-size: .6875rem; }
-}
-/* 德州多人桌（座位多、手機桌面更擠）：動作列壓成壹排 4 顆 */
-@media (max-width: 760px) {
-  .hd-acts .bj-acts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-  .hd-acts .bj-acts .btn { min-height: 44px; padding: 0 2px; font-size: .8125rem; overflow: hidden; text-overflow: ellipsis; }
-}
-
 /* 手機：4 顆遊戲切換（21點／德州撲克／佩佩轉盤／差壹畫）壹排放得下，右緣不被切（11-21） */
 @media (max-width: 760px) {
   .bj-nav { align-self: stretch; gap: 6px; padding-bottom: 5px; }
@@ -242,114 +179,5 @@
   .bj-g svg, .bj-g .ic { width: 20px; height: 20px; flex: none; }
 }
 /* 11-21 翊文：「說的話位置也不對擋到很多東西」→ 荷官的泡泡不再浮在牌桌右上角蓋住牌，改成在桌面最上面壹條（置中） */
-/* 德州的旅客座位（11-22）：名字旁小標「旅客」、說的話壹句 */
-.hd-npc { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 6px; font-style: normal; font-size: .6875rem; font-weight: 800; color: #3A2412; background: #E0B75A; }
-.hd-say-npc { margin: 2px 0 0; padding: 3px 6px; border-radius: 8px; font-size: .75rem; line-height: 1.4; color: #3A2412; background: #FFF3CF; overflow-wrap: anywhere; }
-/* 11-22 qa：旅客的泡泡不要讓座位變高（手機六人桌動作列蓋公共牌）→ 壹行、超過就刪節號；手機更小 */
-.hd-say-npc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-@media (max-width: 760px) { .hd-say-npc { font-size: .6875rem; padding: 1px 4px; } .hd-npc { font-size: .625rem; padding: 0 3px; } }
-/* 11-22 qa：小章、旅客的話都不佔座位高度——小章疊右上角，話掛在座位上面（12-23：本來在下緣，會蓋住「蓋牌」）；座位高度跟別人壹樣 */
-.hd-seat { position: relative; }
-.hd-tags { position: absolute; top: -6px; right: 2px; z-index: 2; display: inline-flex; gap: 2px; }
-.hd-tags .hd-npc, .hd-tags .hd-btn, .hd-tags .hd-blind { margin: 0; }
-.hd-seat .hd-say-npc { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; bottom: calc(100% - 5px); z-index: 2; margin: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
-
-/* 11-22 qa 第四輪（從根本收）：手機德州整桌不捲就放得下
-   ① 打牌時隱藏遊戲切換和右邊的銀行／同桌欄（離桌回來就有）；② 對手縮成壹排小卡：名字（最多 4 字＋‥）、籌碼、狀態，不畫對手的底牌背；
-   ③ 小章（客／D／SB／BB）在名字前面；④ 旅客的話只在輪到他時出現（不佔高度）。 */
-.hd-tags { display: none; }
-.hd-nm { display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; max-width: 100%; }
-.hd-nm b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hd-nm i { flex: none; margin: 0; }
-.hd-seat .n-short { display: none; }
-@media (max-width: 760px) {
-  .nb-casino .cas-row:has(.hd-table) > .cas-side { display: none; }
-  .bj:has(.hd-table) > .bj-nav { display: none; }
-  .hd-seat .n-full { display: none; }
-  .hd-seat .n-short { display: inline; }
-  .hd-seat.compact .cas-hand { display: none; }
-  .hd-seat.compact { padding: 3px 2px; gap: 1px; text-align: center; }
-  .hd-seat.compact .hd-nm b { font-size: .75rem; }
-  .hd-seat.compact .bj-who small { font-size: .6875rem; line-height: 1.25; }
-  .hd-seat.compact .hd-bet { margin: 0; font-size: .6875rem; line-height: 1.2; }
-  .hd-nm i { font-size: .5625rem; padding: 0 3px; line-height: 1.3; }
-  .hd-seat.compact .hd-say-npc { display: none; }
-  .hd-seat.compact.turn .hd-say-npc { display: block; bottom: calc(100% - 3px); z-index: 3; }
-  .hd-table { gap: 4px; }
-}
-.hd-tg { display: flex; justify-content: center; gap: 2px; flex-wrap: wrap; margin-top: 1px; }
-.hd-tg i { margin: 0; }
-@media (max-width: 760px) {
-  .bj-table.hd-table { padding-left: 4px; padding-right: 4px; }
-  .hd-opps { gap: 2px; }
-  .hd-seat.compact .hd-nm b { font-size: .6875rem; }
-  .hd-seat.compact .bj-who small { font-size: .625rem; }
-}
-/* 11-22 qa：蓋牌看得出來（灰＋「蓋」）、還在打的有小牌背；手機再省 32px（牌略小、行距縮） */
-.hd-fold { display: inline-block; padding: 0 5px; border-radius: 6px; font-style: normal; font-size: .6875rem; font-weight: 800; color: #F3EEDC; background: rgba(0, 0, 0, .55); }
-.hd-mini { display: inline-flex; gap: 2px; }
-.hd-mini i { display: block; width: 11px; height: 15px; border-radius: 2px; background: repeating-linear-gradient(45deg, #7B2D2D 0 3px, #A33F3F 3px 6px); box-shadow: 0 0 0 1px #FFF3CF; }
-.hd-seat.fold .hd-nm b, .hd-seat.fold .bj-who small { text-decoration: none; }
-@media (max-width: 760px) {
-  .cas-body:has(.hd-table) > .cas-live-fold, .cas-body:has(.hd-table) .bj-how { display: none; } /* 打牌時：實況和怎麼玩先收起來（整桌要壹屏放得下；離桌就回來） */
-  .hd-head { min-height: 0; line-height: 1.2; margin: 0; }
-  .hd-mid { gap: 2px; }
-  .hd-pot { margin: 0; padding: 2px 10px; font-size: .875rem; }
-  .hd-seat.me { padding-top: 2px; padding-bottom: 2px; gap: 2px; }
-  .hd-acts.bj-sticky { padding-top: 4px; padding-bottom: 2px; }
-  .hd-acts .bj-acts .btn { min-height: 40px; }
-}
-/* 倒數、最後動作、動作紀錄、現在牌型、超時警告、攤牌的牌（11-22 德州各階段秒數和資訊）。閃只閃 3 下就停（不用 infinite） */
-.hd-turn { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 10px; padding: 4px 12px; border-radius: 10px; color: #FFF3CF; background: rgba(0, 0, 0, .35); font-size: .9375rem; }
-.hd-turn .hd-clock { min-width: 0; font-weight: 800; color: #F0CD7A; text-align: center; }
-.hd-turn { position: sticky; top: 0; z-index: 4; background: #173B2A; box-shadow: 0 0 0 1px rgba(240, 205, 122, .35), 0 3px 6px rgba(0, 0, 0, .35); } /* 捲動時倒數壹直在最上面 */
-.hd-turn.over { position: static; box-shadow: none; }
-.hd-bar { flex: 1 0 100%; height: 5px; border-radius: 3px; background: rgba(0, 0, 0, .4); overflow: hidden; }
-.hd-bar b { display: block; height: 100%; width: 100%; background: #F0CD7A; transition: width .5s linear; }
-.hd-turn.me { padding: 7px 14px; background: #F0CD7A; box-shadow: 0 0 0 2px #FFF3CF; }
-.hd-turn.me .hd-clock { color: #2A1A08; font-size: 1.25rem; }
-.hd-turn.me .hd-bar { background: rgba(42, 26, 8, .3); }
-.hd-turn.me .hd-bar b { background: #2A1A08; }
-.hd-turn.low { background: #B8402A; box-shadow: 0 0 0 2px #FFD2C4; animation: hd-low .5s ease-in-out 3; }
-.hd-turn.low .hd-clock { color: #FFF3CF; }
-.hd-turn.low .hd-bar b { background: #FFF3CF; }
-@keyframes hd-low { 50% { transform: scale(1.04); } }
-.hd-turn.over { background: rgba(0, 0, 0, .28); flex-basis: 100%; }
-.hd-turn.over .hd-bar b { background: rgba(255, 243, 207, .8); }
-.hd-turn.wait .hd-clock { color: rgba(255, 243, 207, .8); font-weight: 600; }
-.hd-warn { flex: 1 0 100%; text-align: center; font-size: .8125rem; color: #FFD2C4; }
-.hd-turn.me .hd-warn { color: #7A2A14; font-weight: 700; }
-.hd-turn.low .hd-warn { color: #FFE3D8; }
-.hd-last { margin: 0; padding: 0 7px; border-radius: 8px; font-size: .75rem; line-height: 1.5; color: #FFF3CF; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1px rgba(240, 205, 122, .5); white-space: nowrap; }
-.hd-last.k-raise, .hd-last.k-allin { color: #2A1A08; background: #F0CD7A; box-shadow: none; }
-.hd-last.k-fold { opacity: .8; }
-.hd-now { margin: 0; font-size: .875rem; color: #FFF3CF; }
-.hd-now b { color: #F0CD7A; }
-.hd-log { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; margin: 0; padding: 0; list-style: none; font-size: .75rem; color: rgba(255, 243, 207, .8); }
-.hd-log li.new { color: #FFF3CF; font-weight: 700; }
-.hd-log li + li::before { content: "›"; margin-right: 8px; opacity: .55; }
-.hd-shows { display: flex; flex-wrap: wrap; gap: 6px 14px; flex-basis: 100%; margin-top: 2px; }
-.hd-show { display: flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 8px; background: rgba(0, 0, 0, .25); }
-.hd-show.win { box-shadow: 0 0 0 2px #F0CD7A; }
-.hd-shows .hd-show > b { font-size: var(--type-small); font-family: inherit; letter-spacing: 0; color: #FFF3CF; } .hd-shows .cas-card b { color: inherit; letter-spacing: 0; } /* 贏的結算把裡面的 b 都染成粉紅，牌上的數字不要跟著染 */
-.hd-show em { font-style: normal; font-weight: 700; color: #F0CD7A; font-size: .875rem; }
-.hd-show .cas-hand { gap: 2px; min-height: 0; }
-.hd-show .cas-card { width: 30px; height: 43px; }
-@media (max-width: 760px) {
-  .hd-street { min-width: 0; font-size: .75rem; line-height: 1.25; }
-  .hd-turn { padding: 2px 10px; font-size: .8125rem; gap: 1px 8px; }
-  .hd-turn.me { padding: 4px 10px; }
-  .hd-turn.me .hd-clock { font-size: 1rem; }
-  .hd-bar { height: 4px; }
-  .hd-warn { font-size: .6875rem; line-height: 1.2; }
-  .hd-last { padding: 0 4px; font-size: .625rem; line-height: 1.35; }
-  .hd-now { font-size: .75rem; }
-  .hd-log { gap: 0 6px; font-size: .6875rem; }
-  .hd-log li:first-child:nth-last-child(4) { display: none; }
-  .hd-show { padding: 1px 4px; gap: 3px; }
-  .hd-show .cas-card { width: 22px; height: 32px; }
-  .hd-show b, .hd-show em { font-size: .6875rem; }
-  .hd-shows { gap: 3px 6px; }
-}
 /* 21 點：矮的視窗桌子跟著縮，下注和籌碼不用捲就看得到（12-23，平板橫拿 1024×698） */
 @media (min-width: 761px) and (max-height: 820px) { .bj-table { min-height: clamp(230px, 100svh - 430px, 340px); } }

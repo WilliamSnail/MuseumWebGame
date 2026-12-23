@@ -105,9 +105,9 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     if (screen === "shop") storyState(P).stamps = 40;
     // #pass:blank → 館友證「佩佩與書」那頁，已經讀懂 u-m-count（看多出來的那壹格空白，W48 d7）
     if (screen === "pass" && arg === "blank") { P.understood = Object.assign({}, P.understood, { [PASS_BLANK_AFTER]: todayStr() }); go("lobby", {}, { action: false }); setTimeout(() => PANELS.pass({ tab: "pepe" }), 300); return; }
-    // #casino:德州 → 直接進德州（假伺服器 ?mock&holdem=play／other／over 看打牌中、結算；沒帶 holdem 就是開桌畫面）
+    // #casino:德州 → 直接進德州（假伺服器 ?mock&holdem=play／full／other／over／wait／join；沒帶 holdem 或 holdem=open 就是還沒開桌）
     const CAS_GAME = { 德州: "holdem", holdem: "holdem", 轉盤: "wheel", 差壹畫: "miscount" }[arg];
-    if (screen === "casino" && CAS_GAME) { go("lobby", {}, { action: false }); setTimeout(async () => { const P0 = await import("../panels/ui_party.js"), C0 = await import("../rooms/casino/ui_casino.js"); if (/[?&]holdem=/.test(location.search)) { P0.PARTY_HOOKS.holdem.open("mock-pid"); return; } if (PANELS.casino) PANELS.casino({ tab: "table" }); setTimeout(() => { const cs = C0.casinoState(); if (cs) { cs.game = CAS_GAME; C0.casinoRefresh(); } }, 500); }, 300); return; }
+    if (screen === "casino" && CAS_GAME) { go("lobby", {}, { action: false }); setTimeout(async () => { const P0 = await import("../panels/ui_party.js"), C0 = await import("../rooms/casino/ui_casino.js"); if (/[?&]holdem=(?!open)/.test(location.search)) { P0.PARTY_HOOKS.holdem.open("mock-pid"); return; } if (PANELS.casino) PANELS.casino({ tab: "table" }); setTimeout(() => { const cs = C0.casinoState(); if (cs) { cs.game = CAS_GAME; C0.casinoRefresh(); } }, 500); }, 300); return; }
     // #pass:caps → 背包頁的九頂帽子做到一半；#pass:capsall → 都拿到；#capcard → 大廳跳拿到帽子的卡（網址要加 ?notice；不用 #pass 開頭：照圖工具會替那些畫面按掉卡片）
     if ((screen === "pass" && /^caps/.test(arg || "")) || screen === "capcard") {
       const day = todayStr(), ago = n => addDays(day, -n);

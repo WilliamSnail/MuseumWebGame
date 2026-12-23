@@ -55,9 +55,9 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       if (await step("我的頁籤", tap("我的", ".nb-tabs"), 1500)) await mc("賭場·我的");
     },
     德州: async () => { // 打牌中要好幾個人，用假伺服器的畫面（排版是同壹份）
-      for (const [k, name] of [["play", "德州·輪到我"], ["other", "德州·別人"], ["over", "德州·攤牌"]]) {
+      for (const [k, name] of [["open", "德州·還沒開桌"], ["wait", "德州·等人"], ["join", "德州·被邀請"], ["full", "德州·輪到我"], ["other", "德州·別人"], ["over", "德州·攤牌"]]) {
         await B.send("Page.navigate", { url: `http://localhost:${PORT}/?mock&holdem=${k}&r=${Date.now()}#${encodeURIComponent("casino:德州")}` }); await sleep(5000); await B.run("document.body.classList.add('orient-skip')"); await m(name);
-        if (k === "play" && (await step("德州加注", tap("加注"), 1200))) await m("德州·加注");
+        if (k === "full" && (await step("德州加注", tap("加注"), 1200))) await m("德州·加注");
       }
     },
     銀行: async () => {
