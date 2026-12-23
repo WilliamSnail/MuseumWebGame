@@ -184,8 +184,6 @@ body.reduce-motion .btn.cx-tremble { animation: none; outline: 2px dashed #6D7BB
 .cx-rep-by { margin: 4px 0 0; font-size: .75rem; color: var(--parch-sub); text-align: right; }
 .cx-rep-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 .cx-rep-btns .btn { color: var(--parch-ink); background: rgba(255,255,255,.35); border-color: var(--gold-lo); }
-.cx-hall { max-width: 720px; margin: 18px auto; }
-.cx-hall h3 { margin: 0 0 4px; text-align: center; font-family: var(--serif); letter-spacing: .12em; color: var(--on-wall, #FBEFD9); }
 .nb-frame.nb-lounge { width: min(760px, 100%); }
 .nb-lounge .nb-surface { background-color: #2A1F18; }
 
