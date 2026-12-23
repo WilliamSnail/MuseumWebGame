@@ -157,7 +157,7 @@ CASES["inv-day"] = async (c, H) => {
   const [A, B] = c.L; if (!(await invite(c, H))) return; await accept(B); c.line(await A.until("Object.keys((__crate.people.party||{members:{}}).members).length>=2", 20000), "乙進隊了"); await B.run("document.querySelector('.crate-go').click()"); await sleep(3000);
   const pid = await A.run("__crate.people.pid"), set = String(arg("--set", 3));
   await db(`parties/${pid}/scene`, "PUT", "day-gone"); // 換日以後，昨天那個地方伺服器認不得
-  const me = await require("../dev/emu/emu_lib.cjs").asUser(set, A.u), r = await me.call("boardStep", { pid, act: "start" }).catch(e => ({ error: e.message })); console.log("　　伺服器回", J(r).slice(0, 160)); await sleep(1500);
+  const me = await require("../dev/emu/emu_lib.cjs").asUser(set, A.u); await db(`parties/${pid}/members/${me.uid}/pick`, "PUT", [await A.run("__crate.team[0]")]); /* 隊長帶的佩佩平常是按出發才送 */ const r = await me.call("boardStep", { pid, act: "start" }).catch(e => ({ error: e.message })); console.log("　　伺服器回", J(r).slice(0, 160)); await sleep(1500);
   c.line(/日子換了/.test(J(r)), "說得出日子換了"); c.line((await db(`parties/${pid}/phase`, "GET")) === "lobby", "隊伍回到準備的樣子"); c.line(!(await A.run("!!document.querySelector('.crate-scene')")), "沒有被帶去別的場景"); await c.shot(A, "d0換日");
 };
 CASES["talk"] = async (c, H) => {
