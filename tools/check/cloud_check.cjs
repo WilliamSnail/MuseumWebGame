@@ -136,8 +136,11 @@ function sum(kind, dir, want) {
   const less = want - txt.length + txt.filter(t => t.includes("分鐘還沒量完")).length;
   return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows };
 }
-const WAIT_MIN = 45;
+const WAIT_MIN = 45, FLAGS = ["--screens", "--sizes", "--photos"];
+// 不認得的選項就停：以前寫錯會照樣送出去跑，還會把同一個分支正在跑的那次取消（12-24）
+const odd = argv => argv.slice(1).filter(x => x.startsWith("--") && !FLAGS.includes(x));
 function local(argv) {
+  if (odd(argv).length) throw new Error(`不認得 ${odd(argv).join("、")}：只有 ${FLAGS.join("、")}`);
   const kind = argv[0], val = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] || "" : ""; }, { spawnSync } = require("../dev/child.cjs"), git = a => { const r = spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }); if (r.status) throw new Error((r.stderr || "").trim()); return r.stdout.trim(); };
   const n = plan(kind, val("--screens"), val("--sizes")).length, br = git(["branch", "--show-current"]);
   if (!br || br === "main") throw new Error("要在自己的分支上跑");
@@ -167,5 +170,5 @@ async function main() {
   }
   return local([a, ...rest]);
 }
-module.exports = { plan, deal, sum, SAFE, limit: MAX };
+module.exports = { plan, deal, sum, odd, SAFE, limit: MAX };
 if (require.main === module) main().then(c => process.exit(c || 0), e => { console.error("✗ " + e.message); process.exit(1); });
