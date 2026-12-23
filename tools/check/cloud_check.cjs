@@ -12,7 +12,7 @@
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", ".."), OUT = path.join(ROOT, "cloud_out"), WF = "browser-check.yml", MAX = 12; // 免費帳號全部的流程加起來同時 20 台：留 8 台給別人的 PR 檢查和部署
 const KINDS = ["reach", "ui", "bank", "mid"], SAFE = /^[\p{L}\p{N}:+_,.\-]*$/u;
-const STOP_MIN = 17; // GitHub 上一份最多 20 分鐘（browser-check.yml），超過會整份被取消、什麼都不留：自己先停
+const STOP_MIN = 24; // GitHub 上一份最多 28 分鐘（browser-check.yml），超過會整份被取消、什麼都不留：自己先停
 const uniq = a => [...new Set(a)];
 // 分工：重的先放，每次給手上最輕的那台。不照順序切：慢的常常排在一起（銀行十個頁籤）
 function deal(list, n, w = () => 1) {
@@ -21,9 +21,9 @@ function deal(list, n, w = () => 1) {
   return out.map(o => o.l);
 }
 // 點擊檢查照「幾種樣子」分，不照「幾個畫面」：賭場一個畫面有十七種樣子，算成一個的時候那台每次都超過 20 分鐘被取消，等於沒量（12-24）
-// 重量＝平常畫面的幾倍時間（看跑完那行「最花時間」調）：賭場的牌桌、地下的畫面，雲端沒有顯示卡，畫得慢
+// 重量＝平常畫面的幾倍時間。數字是 12-24 全部跑一次量的（平常一種大小 12 秒，牌桌 37 秒）；看跑完那行「最花時間」再調。雲端沒有顯示卡，立體的畫得慢
 const MARK = "大標誌";
-const heavy = id => (/^(casino|crate)/.test(id) ? 1.6 : 1);
+const HEAVY = [[/^casino:同桌/, 3.7], [/^(casino:(德州|21點|大禮包)|codex)/, 2.9], [/^casino/, 2.3], [/^crate:(board|capsgo|lentgo)/, 2.1], [/^(pass|calendar|workshop|origin:log|hall:(pick|report))/, 1.6]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
 function plan(kind, screens = "", sizes = "", max = MAX) {
   if (!KINDS.includes(kind)) throw new Error(`要寫 ${KINDS.join("、")} 其中一個`);
   for (const s of [screens, sizes]) if (!SAFE.test(s)) throw new Error(`畫面和大小只能寫名字，用逗號隔開：${s}`);
@@ -90,7 +90,7 @@ function sum(kind, dir, want) {
   if (kind === "mid") kind = "reach"; // 要登入、多人的：量出來的格式一樣，判法一樣
   const files = fs.readdirSync(dir, { recursive: true }).map(f => path.join(dir, String(f))), txt = files.filter(f => f.endsWith(".txt")).map(f => fs.readFileSync(f, "utf8")), out = [];
   const bad = txt.filter(t => !/｜結束碼 0｜/.test(t.split("\n")[0]));
-  if (txt.length !== want) out.push(`✗ 分成 ${want} 份，只回來 ${txt.length} 份（同壹個分支又送了同壹種檢查，前壹個會被取消；或是跑超過 20 分鐘）。這次的結果不完整，不能算數`);
+  if (txt.length !== want) out.push(`✗ 分成 ${want} 份，只回來 ${txt.length} 份（同壹個分支又送了同壹種檢查，前壹個會被取消；或是跑超過 28 分鐘）。這次的結果不完整，不能算數`);
   const rows = kind === "reach" ? files.filter(f => f.endsWith(".json")).flatMap(f => JSON.parse(fs.readFileSync(f, "utf8"))) : [];
   const broken = rows.length ? rows.filter(r => r.error || r.hscroll > 1).concat(require("./ui_reach.cjs").judgeRows(rows).fresh) : []; // 舊問題（ui_reach_known.json）不算
   for (const t of kind === "reach" ? bad : txt) { const L = t.split("\n"); out.push(L[0], ...L.slice(1).filter(l => /^(✗|⚠|跳過|  +\S|\d+ |全部|都過|沒有發現|Error)/.test(l))); }
