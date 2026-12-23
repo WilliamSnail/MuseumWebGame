@@ -29,6 +29,10 @@ const assert = require("assert");
   // 換房間：換的事只做壹次、換好就把「進房間」的淡入拿掉（只留壹個動畫）
   screen.classList.add("enter"); let rooms = 0; walk(() => rooms++); assert.equal(html.dataset.vt, "room"); await tick(); assert.equal(rooms, 1); assert.ok(!screen.classList.contains("enter"));
   runs[2].done(); await tick(); assert.equal(html.dataset.vt, undefined);
+  // 很慢的手機：拍照多等太久兩次，之後直接換；換房間自己花的時間不算
+  let clock = 0; const real = performance.now; performance.now = () => clock; const slowStart = (own, wait) => { document.startViewTransition = change => { const t = { finished: Promise.resolve(), updateCallbackDone: Promise.resolve().then(change) }; t.ready = t.updateCallbackDone.then(() => { clock += wait; }); runs.push(t); return t; }; return () => { clock += own; rooms++; }; };
+  const go1 = async (own, wait) => { walk(slowStart(own, wait)); await tick(); await tick(); }; rooms = 0;
+  await go1(900, 50); await go1(900, 50); await go1(10, 260); assert.equal(runs.length, 6, "還會播"); await go1(10, 260); await go1(10, 260); assert.equal(runs.length, 7, "慢兩次就不播了"); assert.equal(rooms, 5, "房間照樣有換"); performance.now = real; rooms = 1; runs.length = 3;
   reduce = true; walk(() => rooms++); assert.equal(rooms, 2, "減少動態：馬上換"); assert.equal(runs.length, 3);
   console.log("swap ok");
 })().catch(e => { console.error(e); process.exit(1); });
