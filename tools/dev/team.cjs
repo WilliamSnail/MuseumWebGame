@@ -64,9 +64,9 @@ function myFiles() { const a = git(["diff", "--name-only", "origin/main...HEAD"]
 const branchNow = () => git(["branch", "--show-current"]).out;
 // npm run ship 會叫：跟別人撞檔就印出來，不擋；連不上就算了
 function warnClash(files = myFiles()) { try { return clashText(clash(files, openWork(), branchNow())); } catch (e) { return ""; } }
-// 開著的 Issue 裡，要他看的：指派給他的交接、自動流程和每日排程自己開的失敗通報。外人開的不列（只當問題的描述）。連不上就當沒有，不擋別人做事
-const toMe = (l, login) => l.filter(x => (x.labels.includes(LABEL) ? x.to.some(t => t.toLowerCase() === String(login).toLowerCase()) : x.labels.includes("排程") || x.login === "github-actions[bot]"));
-const waiting = login => toMe(json([`repos/${REPO}/issues?state=open&per_page=100`, "--jq", "[.[]|select(.pull_request|not)|{n:.number,title,login:.user.login,labels:[.labels[].name],to:[.assignees[].login]}]"], { ok: true }) || [], login), fromWho = x => (x.labels.includes(LABEL) ? `${nameOf(x.login)} 給的` : "自動通報");
+// 開著的 Issue 裡，要他看的：指派給他的交接、自動流程開的失敗通報、用他的帳號開的（每日排程就是，有時候沒貼標籤）。外人開的不列（只當問題的描述）。連不上就當沒有，不擋別人做事
+const toMe = (l, login) => l.filter(x => (x.labels.includes(LABEL) ? x.to.some(t => t.toLowerCase() === String(login).toLowerCase()) : [String(login).toLowerCase(), "github-actions[bot]"].includes(x.login.toLowerCase())));
+const waiting = login => toMe(json([`repos/${REPO}/issues?state=open&per_page=100`, "--jq", "[.[]|select(.pull_request|not)|{n:.number,title,login:.user.login,labels:[.labels[].name],to:[.assignees[].login]}]"], { ok: true }) || [], login), fromWho = x => (x.labels.includes(LABEL) ? `${nameOf(x.login)} 給的` : x.login === "github-actions[bot]" ? "自動通報" : "自己或每日排程開的");
 const waitingText = (l, who) => (l.length ? `📌 有 ${l.length} 張 GitHub Issue 在等${who}：\n` + l.slice(0, 5).map(x => `   Issue ${x.n}｜${x.title}｜${fromWho(x)}`).join("\n") + (l.length > 5 ? `\n   還有 ${l.length - 5} 張：npm run team` : "") + `\n   回報的時候跟${who}說一聲。交接先問過再做，不要自己接` : "");
 function warnWaiting() { try { const who = whoHere(); return waitingText(waiting(PEOPLE[who]), who); } catch (e) { return ""; } }
 module.exports = { toMe, waitingText, warnWaiting, PEOPLE, areas, clash, clashText, linesBy, mergeIsYuga, nameOf, oldLines, signedBy, warnClash, warnYuga, whoFrom, whoHere, workLine, WIP };
