@@ -121,7 +121,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   try {
     for (const [g, f] of Object.entries(FLOWS)) if (want(g)) { try { await f(); } catch (e) { console.log(g, "出錯", e.message); missed.push(g + "：" + e.message); } }
   } finally {
-    report(rows); console.log("\n沒走到：", missed.join("、") || "無"); console.log("沒過：", failed.join("、") || "無"); if (failed.length) process.exitCode = 1; fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, "rows.json"), J(rows));
+    report(rows); console.log("\n沒走到：", missed.join("、") || "無"); console.log("沒過：", failed.join("、") || "無"); if (failed.length || missed.length) process.exitCode = 1; for (const x of missed) console.log("✗ 沒走到：" + x); for (const x of failed) console.log("✗ 沒過：" + x); fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, "rows.json"), J(rows));
     B.close(); setTimeout(() => process.exit(), 400);
   }
 })();

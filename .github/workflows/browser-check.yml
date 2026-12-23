@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: 哪一種（reach 點擊、ui 版面、bank 銀行比對）
+        description: 哪一種（reach 點擊、ui 版面、bank 銀行比對、mid 要登入和多人的）
         type: choice
-        options: [reach, ui, bank]
+        options: [reach, ui, bank, mid]
         default: reach
       screens:
         description: 只看哪些畫面（逗號隔開，不寫就全部）
@@ -66,6 +66,17 @@ jobs:
       - if: steps.nm.outputs.cache-hit != 'true'
         run: npm ci
       - run: if (Test-Path C:\Windows\Fonts\msjh.ttc) { '有正黑體' } else { '✗ 沒有正黑體，量到的版面會不準' }
+      # 要登入、多人的：開 Firebase 模擬器（demo 專案，不用任何金鑰）
+      - if: env.KIND == 'mid'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: env.KIND == 'mid'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: emulators-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - env:
           JOB: ${{ toJSON(matrix.job) }}
         run: node tools/check/cloud_check.cjs run
