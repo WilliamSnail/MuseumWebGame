@@ -1,5 +1,6 @@
 // 賭場、銀行、邀請、信箱這些要登入、按幾下才看得到的畫面：停在那裡，13 種大小真的點（只開一個瀏覽器）。
 //   先：npm run local -- --set 3 --port 5393 和 npm run qa:user -- --set 3 --nick 甲,乙 --chips 50000000 --born 2026-01-01
+//   （qa:user 要加 --extras：道具、自己的畫）
 //   node tools/check/ui_reach_mid.cjs [--port 5393] [--set 3] [--only 賭場,銀行] [--out 資料夾]
 // 地下走到一半的在 crate_party.cjs --users 甲 --fake-npc 2 --case reach。走不到的步驟會寫「沒走到」，不算過。
 const fs = require("fs"), path = require("path"), os = require("os");
@@ -29,6 +30,15 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   const crate = async () => { await B.send("Page.navigate", { url: `http://localhost:${PORT}/?user=${encodeURIComponent("甲")}&crate=1&qa=crate&r=${Date.now()}` }); await sleep(1500);
     if (!(await B.until("window.__qaReady&&window.__crate&&!__crate.busy", 90000))) throw new Error("木箱頁沒打開"); await sleep(1500); await B.run(tap("知道了")); await sleep(600); };
   const leaveParty = async () => { const lib = require("../dev/emu/emu_lib.cjs"), me = await lib.login(SET, "甲"), pid = await fetch(`http://127.0.0.1:${lib.ports(SET).rtdb}/partyOf/${me.uid}.json?ns=demo-pepe4`, { headers: { Authorization: "Bearer owner" } }).then(r => r.json()); if (pid) await lib.callFn(SET, "partyAction", { pid: pid.pid || pid, act: "leave" }, me.token); }; // 上一輪還在隊伍裡的話，一進館會被帶回地下
+  // 館方不是天天有稀有畫：沒有場次就在模擬器裡放三場假的
+  const seedLots = async () => {
+    const lib = require("../dev/emu/emu_lib.cjs"), u = await lib.asUser(SET, "乙"), open = async () => (((await u.call("art", { act: "auctions" })).result || {}).auctions || {}).open || [];
+    if ((await open()).length) return;
+    const now = Date.now(), day = new Date(now + 8 * 3600e3).toISOString().slice(0, 10), mk = (i, title, reserve) => ({ id: "h~qa" + i, kind: "house", work: "qa" + i, title, tier: 3, date: day, seller: null, reserve, ceil: 0, opens: day, closeAt: now + 2 * 86400e3, bids: {} });
+    const doc = { v: 1, seq: 0, open: [mk(1, "測試：很長很長的畫名歪頭佩佩肖像", 400000), mk(2, "雨夜的窗", 1200000), mk(3, "無名", 350000)], done: [] };
+    const r = await fetch(`http://127.0.0.1:${lib.ports(SET).fs}/v1/projects/demo-pepe4/databases/(default)/documents/casinoAuction/main`, { method: "PATCH", headers: { Authorization: "Bearer owner", "Content-Type": "application/json" }, body: J({ fields: { data: { stringValue: J(doc) } } }) });
+    console.log(`　放了三場假的拍賣（${r.status}）`);
+  };
   const want = g => !ONLY || ONLY.split(",").includes(g);
   const FLOWS = {
     賭場: async () => {
@@ -62,7 +72,8 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
         const has = () => B.run(`!!document.querySelector('${box}')`), openIt = () => B.run(`(document.querySelector('${btn}')||{click(){}}).click()`);
         await wid(1200); await openIt(); await sleep(1500); check(name + "：打得開", await has());
         await wid(820); check(name + "：變窄以後單子還在", await has()); await wid(1200); check(name + "：變回寬的單子還在", await has());
-        await B.run(`(()=>{const v=document.querySelector('${box}');const x=v&&[...v.querySelectorAll('button')].find(b=>/✕|×|好了|收起來|關|就帶/.test(b.textContent+(b.getAttribute('aria-label')||'')));if(x)x.click();else if(v)v.click()})()`); await sleep(1000);
+        if (name === "選佩佩") await B.run("(()=>{if(document.querySelector('.crate-pick-go.lock'))document.querySelector('.crate-pick-top .crate-swap')?.click()})()"), await sleep(600);
+        await B.run(`(()=>{const v=document.querySelector('${box}');const x=v&&v.querySelector('.crate-pick-go')||v&&[...v.querySelectorAll('button')].find(b=>/✕|×|好了|收起來|關|就帶/.test(b.textContent+(b.getAttribute('aria-label')||'')));if(x)x.click();else if(v)v.click()})()`); await sleep(1000);
         check(name + "：關得掉", !(await has())); await openIt(); await sleep(1500); check(name + "：關掉再按打得開", await has());
         await B.send("Page.reload", {}); await sleep(1500); await B.until("window.__qaReady&&window.__crate&&!__crate.busy", 90000); await sleep(1000);
       }
@@ -70,7 +81,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
     },
     地下多人: async () => { // 瀏覽器是隊員（甲）；隊長（乙）不開瀏覽器，直接叫伺服器
       await crate();
-      await step("給道具", "(async()=>{const at=k=>performance.getEntriesByType('resource').map(e=>e.name).find(x=>x.includes(k)),u=await import(at('src/core/ui_core.js')),it=await import(at('shared/cellar/items.js'));u.P.cellar.floorsDone[1]=u.P.cellar.floorsDone[1]||'2026-12-01';for(let i=0;i<3;i++){it.pocketGain(u.P,'cocoa');it.pocketGain(u.P,'crib')}await __qa.NET.flush();return true})()", 2000);
+      await step("給道具", "(async()=>{const at=k=>performance.getEntriesByType('resource').map(e=>e.name).find(x=>x.includes(k)),u=await import(at('src/core/ui_core.js')),it=await import(at('shared/cellar/items.js'));u.P.cellar.floorsDone[1]=u.P.cellar.floorsDone[1]||'2026-12-01';for(let i=0;i<3;i++){it.pocketGain(u.P,'cocoa');it.pocketGain(u.P,'crib')}u.persistNow();await __qa.NET.flush();return true})()", 2000);
       const lib = require("../dev/emu/emu_lib.cjs"), u = await lib.asUser(SET, "乙"), rt = (p, method = "GET", body) => fetch(`http://127.0.0.1:${lib.ports(SET).rtdb}/${p}.json?ns=demo-pepe4`, { method, headers: { Authorization: "Bearer owner" }, body: body === undefined ? undefined : J(body) }).then(r => r.json());
       const online = () => rt("status/" + u.uid, "PUT", { state: "online", room: "cellar", nick: "乙", at: Date.now() });
       const call = async (fn, d) => { const r = await u.call(fn, d); if (r.error) throw new Error(fn + " " + r.error.message); return r.result || r; };
@@ -103,12 +114,14 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       if (await step("申購鈕", "(()=>{const b=[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&!e.disabled&&/^申購 /.test(e.textContent.trim())).pop();if(!b)return false;b.click();return true})()", 2000)) { await m("銀行·申購小視窗"); await B.run(tap("取消")); await sleep(600); }
       if (await step("贖回分頁", tap("贖回"), 1200)) await m("銀行·贖回");
     },
-    拍賣: async () => { // 館方的拍賣場伺服器自己會開；出價框、出價鈕、出過價以後
+    拍賣: async () => { // 出價框、出價鈕、出過價以後、拿自己的畫去拍
+      await seedLots();
       await fresh(""); await B.run("__qa.go('gallery',{tab:'auction'},{action:false})"); await sleep(4000);
       if (!(await B.until("!!document.querySelector('.gal-auction .gal-lot')", 60000))) { missed.push("拍賣：沒有看到場次"); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "沒走到_拍賣.png")); return; }
       await B.run("[...document.querySelectorAll('.nb-x, .mini-x')].filter(e=>e.getBoundingClientRect().width).forEach(e=>e.click())"); await sleep(800); // 第一次進館的簽到卡
       await m("拍賣·場次");
       if (await step("出價", "(()=>{const b=[...document.querySelectorAll('.gal-bid button')].find(e=>e.offsetParent&&!e.disabled&&!e.closest('.mine-seller'));if(!b)return false;b.scrollIntoView({block:'center'});b.click();return true})()", 3000)) { check("出價有成功", await B.run("!!document.querySelector('.gal-sealed')")); await m("拍賣·出過價"); }
+      if (await step("選自己的畫", "(()=>{const d=document.querySelector('.gal-sell');if(!d)return false;d.open=true;const s=d.querySelector('select');if(!s||s.options.length<2)return false;s.value=s.options[1].value;s.dispatchEvent(new Event('change',{bubbles:true}));return true})()", 1500)) await m("拍賣·拿畫去拍", "(()=>{const d=document.querySelector('.gal-sell');if(d){d.open=true;d.scrollIntoView({block:'center'})}})()");
     },
     邀請和信: async () => {
       await fresh("");

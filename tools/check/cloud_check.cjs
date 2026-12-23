@@ -49,7 +49,7 @@ function runMid(job) {
   let status = spawnSync(process.execPath, ["tools/dev/emu/local_game.cjs", "--set", SET, "--port", PORT], { cwd: ROOT, stdio: "inherit", timeout: 8 * 60000 }).status;
   console.log(`模擬器開好了沒：${status === 0 ? "好了" : "沒有"}（${sec()} 秒）`);
   if (status !== 0) out.push("✗ 模擬器開不起來");
-  else status = node(["tools/dev/qa/qa_user.cjs", "--set", SET, "--nick", "甲,乙", "--pepes", "8", "--chips", "50000000", "--born", "2026-01-01"]);
+  else status = node(["tools/dev/qa/qa_user.cjs", "--set", SET, "--nick", "甲,乙", "--pepes", "8", "--chips", "50000000", "--born", "2026-01-01", "--extras"]);
   if (status === 0) {
     const mine = job.mid.filter(g => g !== "走棋盤");
     if (mine.length) status = node(["tools/check/ui_reach_mid.cjs", "--set", SET, "--port", PORT, "--only", mine.join(","), "--out", path.join(OUT, "mid")]);
