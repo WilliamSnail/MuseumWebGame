@@ -51,7 +51,7 @@ export function usOpenMs(day) {
   return (usOpenCache[key] = Date.UTC(y, mo, d, 0, T.open, 0) - off * 60000); // open 是負的 ＝ 前壹天晚上（夜盤 21:00 ＝ −180）；日光節約在週日凌晨換，週日 21:00 已經換好，偏移跟週壹壹樣
 }
 // 美股提早收盤日（NYSE：13:00 美東收）：感恩節（11 月第 4 個星期四）的隔天、12/24（星期一～四；星期五那年 12/25 是星期六，12/24 整天休市）、7/3（星期一～四；星期五那年 7/4 是星期六，7/3 整天休市）。
-// day 是 YYYY-MM-DD（美東的日期）。休市的整天（國定假日）資料裡本來就沒有，不用在這裡處理
+// day 是 YYYY-MM-DD（美東的日期）。整天休市的國定假日看下面的 usHoliday
 export function usEarlyClose(day) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day));
   if (!m) return false;
@@ -63,6 +63,32 @@ export function usEarlyClose(day) {
     return d === thanks + 1;
   }
   return false;
+}
+// 美股整天休市的日子（紐約證交所的規則，12-24）。只拿來說清楚「今天放假」，不管買賣：
+//   決定 0187，假日的前一晚照樣開盤後，之後整天沒有成交、每一支自己標未更新停住。
+//   固定日期的（元旦、6/19、7/4、12/25）碰到星期日順延到星期一、碰到星期六提前到星期五；元旦碰到星期六不補（那個星期五照常開）
+export function usHoliday(day) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day));
+  if (!m) return false;
+  const y = +m[1], mo = +m[2], d = +m[3], wdOf = (a, b) => new Date(Date.UTC(y, a - 1, b)).getUTCDay(), wd = wdOf(mo, d);
+  const fixed = (a, b, sat) => { const w = wdOf(a, b), t = new Date(Date.UTC(y, a - 1, b + (w === 0 ? 1 : w === 6 && sat ? -1 : 0))); return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d && !(w === 6 && !sat); };
+  const nth = (a, w, n) => mo === a && wd === w && Math.ceil(d / 7) === n; // 那個月第 n 個星期 w
+  if (fixed(1, 1, false) || fixed(6, 19, true) || fixed(7, 4, true) || fixed(12, 25, true)) return true;
+  if (nth(1, 1, 3) || nth(2, 1, 3) || nth(9, 1, 1) || nth(11, 4, 4) || (mo === 5 && wd === 1 && d + 7 > 31)) return true; // 金恩日、總統日、勞動節、感恩節、陣亡將士紀念日（5 月最後一個星期一）
+  // 耶穌受難日＝復活節前兩天（復活節：西曆的算法，Anonymous Gregorian）
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, k = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * k + 114;
+  return Date.UTC(y, mo - 1, d) === Date.UTC(y, Math.floor(n / 31) - 1, (n % 31) + 1) - 2 * 86400000;
+}
+// 這天之後，下一個美股開盤的交易日什麼時候開始（毫秒）
+export function usNextOpen(day) {
+  let d = String(day);
+  for (let i = 0; i < 10; i++) {
+    d = new Date(Date.parse(d + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
+    const wd = new Date(d + "T00:00:00Z").getUTCDay();
+    if (wd >= 1 && wd <= 5 && !usHoliday(d)) return usOpenMs(d) + usStartIdx(d) * 60000;
+  }
+  return null;
 }
 // 這個市場那天盤中有幾分鐘（台股 len；美股平常 len、提早收盤日 earlyLen）
 export function mkLen(mk, day) {

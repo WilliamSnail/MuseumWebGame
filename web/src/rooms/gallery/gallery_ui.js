@@ -14,7 +14,7 @@ import { ADDONS, P, SCREENS, freshMark, go, ptMark, ptNode, quirkHereBox, sanWor
 import { UI, btn, h, icon, note } from "../../core/ui_dom.js";
 import { roomHead } from "../../core/ui_room.js";
 import { focusExhibit } from "../ui_rooms_main.js";
-import { curWeek, focusWork, frameCls, workArt } from "../../panels/ui_story.js";
+import { curWeek, focusWork, frameCls, tierFrame, workArt } from "../../panels/ui_story.js";
 import { ART_HOOKS, artBrief, artShelf, auctionOpen, auctionPane, galleryBank, artMarketOpen, artPriceTag, auctionOn, collectOn, onArt } from "../ui_art.js";
 import { hang } from "./gallery_hang.js";
 
@@ -95,12 +95,11 @@ function board(cur, W, S, show) {
 }
 
 // ---------- 我的收藏：買的畫掛在自己的牆上，點壹幅，下面出現看畫、拿去拍、賣回 ----------
-const TIER_FR = { 普通: "wood", 少見: "plain", 稀有: "plain", 珍藏: "gold", 孤品: "dark" };
 function collectWall() {
   const D = artShelf(), mine = D.mine, pick = mine.find(x => x.id === UI.params.pick) || mine[0];
   const wallEl = wall({ kind: "collect", tag: "我的收藏", title: mine.length ? `${mine.length} 幅畫` : "還沒有畫", intro: D.say || (mine.length ? "" : D.wait || "在今日特展或拍賣買下的畫，會掛在這面牆上。"),
     facts: [`還可以掛 ${Math.max(0, D.max - mine.length)} 幅`, mine.length ? `現價共 ${D.sum}` : null].filter(Boolean), how: { title: "怎麼運作", lines: D.rules.map(t => h("p", null, t)) },
-    items: mine.map(x => { const el = piece({ pic: "w:" + x.id, cls: "st-frame fr-" + (TIER_FR[x.tierName] || "gold"), html: ART_HOOKS.art(x.id) || "", title: h("span", { class: "ex-title" }, x.title || x.id), label: x.title, meta: [h("span", { class: "ex-insp out" }, x.lock ? "拍賣中" : `現價 ${x.now}`)], onClick: () => { UI.params.pick = x.id; D.redraw(); } }); el.classList.toggle("on", x === pick); return { el }; }),
+    items: mine.map(x => { const el = piece({ pic: "w:" + x.id, cls: "st-frame fr-" + tierFrame(x.tierName), html: ART_HOOKS.art(x.id) || "", title: h("span", { class: "ex-title" }, x.title || x.id), label: x.title, meta: [h("span", { class: "ex-insp out" }, x.lock ? "拍賣中" : `現價 ${x.now}`)], onClick: () => { UI.params.pick = x.id; D.redraw(); } }); el.classList.toggle("on", x === pick); return { el }; }),
     bar: pick ? h("div", { class: "gw-bar" }, h("div", { class: "gw-bar-t" }, h("b", null, pick.title || pick.id), h("span", null, `${pick.tierName}，買進 ${pick.was}，現價 ${pick.now}`), h("small", null, pick.hint || pick.be)), D.acts(pick)) : null,
     pane: mine.length || D.wait ? null : h("div", { class: "gw-none" }, h("i", { class: "gw-none-f", "aria-hidden": "true" }), btn("去看今日特展", () => go("gallery", { tab: "show" }, { action: false }), "primary"), btn("去看拍賣", () => go("gallery", { tab: "auction" }, { action: false }))) });
   return wallEl;
