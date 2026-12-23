@@ -207,4 +207,4 @@ body.bout-1 .wb-c { animation: shakehand .35s infinite; } /* 手抖：發作時�
   .hats > .wb-hside { display: grid; grid-area: 1 / 2 / 4 / 3; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; } .wb-hside > .wb-hat { min-height: 100%; box-sizing: border-box; }
 }
 @media (max-width: 899px) { .wb-cg { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; grid-auto-rows: minmax(92px, auto); } .wb-cg > .wb-hat { grid-column: 1 / -1; border: 2px solid var(--red); } .wb-left { padding: 0 5px; } }
-@media (min-width: 560px) and (max-width: 899px) { .wb-cg { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(116px, auto); } }
+@media (min-width: 560px) and (max-width: 899px) { .wb-cg { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(116px, auto); } .wb-cg .wb-ct { flex-direction: column; flex-wrap: nowrap; } }
