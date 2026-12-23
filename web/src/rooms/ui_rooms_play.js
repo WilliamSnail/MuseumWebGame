@@ -306,6 +306,7 @@ SCREENS.fusion = root => {
   fuse3d = null; // 兩隻都就位才載立體的演出（three.js 很大）；還沒載好就按融合，用原本的縮小動畫
   if (A && B) import("./fusion/fusion_3d.js").then(m => m.fusePrep([itemHTML(A), itemHTML(B)])).then(play => { if (play && altar.isConnected) fuse3d = { altar, play }; }, () => {});
   if (A && B) {
+    info.classList.add("ready");
     const ch = fusionChances();
     const rec = matchRecipe(A, B);
     const rt = rec && typeof RECIPE_TEXT !== "undefined" ? RECIPE_TEXT[rec.id] : null;

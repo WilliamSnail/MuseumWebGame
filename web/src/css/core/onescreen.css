@@ -689,13 +689,6 @@ body.reduce-motion .fusion-onescreen .altar::after { animation: none; }
 .fusion-onescreen .fusion-cmp summary b { flex: 1 1 auto; font-size: var(--type-body, .875rem); }
 .fusion-onescreen .fusion-cmp summary span { flex: none; color: var(--ink-accent, #8E2A24); font-size: var(--type-small, .75rem); font-weight: 700; }
 .fusion-onescreen .fusion-cmp[open] .fusion-pal-open, .fusion-onescreen .fusion-cmp:not([open]) .fusion-pal-close { display: none; }
-/* 手機直拿（12-23）：「配方圖鑑」跟房名同一排，省下的一排給說明區；捲到定位時避開底下的融合鈕，「爸媽對照」才不會停在它後面 */
-@media (max-width: 760px) and (orientation: portrait) {
-  .screen.fusion-onescreen > .room-head .head-tools { flex: 0 1 auto; order: 0; margin-left: auto; }
-  .screen.fusion-onescreen > .room-head .head-tools .btn { padding: 0 16px; }
-  .screen.fusion-onescreen > .room-head .rh-row { order: 1; flex: 1 1 100%; }
-  .fusion-onescreen .onescreen-main { grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); }
-}
 /* 右欄底下黏著融合鈕：捲到定位、「往下滑還有」的小牌都停在它上面；融合鈕也不要跟著淡出 */
 .fusion-onescreen .fusion-side { scroll-padding-bottom: 180px; }
 .fusion-onescreen .fusion-side.sy-more { -webkit-mask-image: none; mask-image: none; }
