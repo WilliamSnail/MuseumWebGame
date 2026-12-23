@@ -17,7 +17,7 @@ T("未來更新：段落裡每項要有狀態；縮排的子項、引言、段�
   const bad = D.checkTodo("## 一\n\n- **沒狀態**\n- ⬜ 有\n");
   assert.strictEqual(bad.length, 1); assert.ok(/:3：/.test(bad[0]), bad[0]);
 });
-T("AGENTS.md：一萬字元內過，多一個字擋（中文一個字算一個）", () => {
+T("AGENTS.md：上限以內過，多一個字擋（中文一個字算一個）", () => {
   assert.deepStrictEqual(D.checkAgents("壹".repeat(D.AGENTS_MAX)), []);
   assert.strictEqual(D.checkAgents("壹".repeat(D.AGENTS_MAX + 1)).length, 1);
 });

@@ -48,7 +48,9 @@ async function main(args) {
     for (const s of sizes) {
       url.searchParams.set("sz", String(Date.now())); // 每次換網址，頁面才會整個重來
       await B.send("Emulation.setDeviceMetricsOverride", { width: s.w, height: s.h, deviceScaleFactor: s.phone ? 2 : 1, mobile: s.phone, screenOrientation: turned(s.w, s.h) }); await B.send("Emulation.setTouchEmulationEnabled", { enabled: s.phone, maxTouchPoints: s.phone ? 5 : 0 });
-      await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); await B.send("Page.navigate", { url: url.href }); await sleep(wait);
+      await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); await B.send("Page.navigate", { url: url.href });
+      if (url.hash.length > 1 && !await U.waitDrawn(B)) console.log(`⚠ ${s.w}x${s.h}：等了 20 秒，畫面沒有說開好了，圖可能照到還沒進去的樣子（不是開發版的話不用管）`);
+      await sleep(wait);
       await B.evaluate("document.body.classList.add('orient-skip')"); if (/^#(casino|bank|pass|crate)/.test(url.hash)) { await B.evaluate(U.DISMISS); await sleep(300); } // 第一次進來的說明卡先關掉
       for (const c of js) { await B.evaluate(c); await sleep(700); }
       if (film) { const f = outPath(out, s, sizes.length > 1), n = await filmSheet(B, s, film, { sec: +(val("--sec") || 3), clip: val("--clip"), frames: +(val("--frames") || 16), file: f }); console.log(`${s.w}x${s.h}：${f}　${n}`); continue; }

@@ -1,11 +1,11 @@
 // 兩份狀態頁的寫法（11-27，翊文同意參考 hub 寫法；npm test 會擋）：
 //   docs/現況.md：要有「## 現況」，底下的條列 3～6 行（一頁看完，不寫成流水帳；照日期的紀錄寫進維護日誌）。
 //   docs/未來更新.md：「## 」段落裡最外層的每一項（行首「- 」）都要用狀態開頭：⬜ 還沒開始、🔶 做到一半、⏳ 等人或等時間、✅ 做完（做完應該刪掉）。
-//   AGENTS.md：一萬字元以內（12-18 翊文；細節放 docs/，這份只留規矩和指路）。
+//   AGENTS.md：六千字元以內（12-18 翊文定一萬，12-23 精簡後改小；細節放 docs/，這份只留規矩和指路）。
 // 用法：node tools/check/doc_shape.cjs（有問題 exit 1）
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
-const MARKS = ["⬜", "🔶", "⏳", "✅"], AGENTS_MAX = 10000;
+const MARKS = ["⬜", "🔶", "⏳", "✅"], AGENTS_MAX = 6000;
 
 // 回傳問題清單（字串）
 function checkStatus(text) {
@@ -34,5 +34,5 @@ module.exports = { checkStatus, checkTodo, checkAgents, AGENTS_MAX };
 if (require.main === module) {
   const bad = checkStatus(fs.readFileSync(path.join(ROOT, "docs", "現況.md"), "utf8")).concat(checkTodo(fs.readFileSync(path.join(ROOT, "docs", "未來更新.md"), "utf8")), checkAgents(fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8")));
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); process.exit(1); }
-  console.log("狀態頁的寫法：現況 3～6 行、未來更新每項有狀態、AGENTS.md 一萬字元內");
+  console.log("狀態頁的寫法：現況 3～6 行、未來更新每項有狀態、AGENTS.md 六千字元內");
 }

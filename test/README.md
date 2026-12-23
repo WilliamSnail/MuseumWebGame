@@ -11,4 +11,4 @@
 | `web/` | 畫面程式的測試 |
 | `sim/` | 數值模擬（說明在 `sim/README.md`） |
 
-測試加在檔案最後的 `console.log(…passed…)` 和 `process.exit` 前面；數字讀 `NUM`，不寫死；用到亂數要固定骰子（`AGENTS.md` 第 4 節）。
+測試加在檔案最後的 `console.log(…passed…)` 和 `process.exit` 前面；數字讀 `NUM`，不寫死；用到亂數要固定骰子（`G.setRng(...)`）。要打包結果用 `test/tmp_dir.cjs` 的 `copyShared()`，不要寫到真的 `functions/shared/`。
