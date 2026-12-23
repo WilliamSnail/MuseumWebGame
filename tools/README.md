@@ -93,6 +93,8 @@
 | **銀行資料一直在更新時還好不好用**：按著的時候剛好更新、連續更新 40 次看計時器、捲動、鍵盤焦點。改了 `quiet_patch.js`、`quiet_render.js`、銀行的外框，上線前跑（約一分鐘） | `npm run bank:live`（`tools/check/bank_live.cjs`） |
 | **點擊、版面、銀行的檢查，搬到 GitHub 上很多台同時跑**：不佔這台電腦、不用排隊。先 commit；要登入的、多人的不行（那裡沒有模擬器） | `npm run cloud -- reach`、`cloud -- ui`、`cloud -- bank`，只看幾個畫面加 `--screens crate,lobby`（`tools/check/cloud_check.cjs`） |
 | 日誌有沒有交代：改了樣式寫點擊檢查的結果、加了新工具寫找過什麼、修了東西寫坑記在哪份筆記（CI 和 ship 會擋） | `node tools/check/log_proof.cjs --base origin/main` |
+| 換版本號（version.json） | `npm run version:bump` |
+| 在本機重產日誌索引（不進 git，不要手改） | `npm run log:index` |
 | 換掉舊的玩法以後，舊程式還留著會漏接：標 `// @retired 名字 到期 年-月-日 原因` … `// @retired-end`，檢查擋四種（功能只剩舊的在用、活的還在叫舊的、玩家看得到的字還是舊說法 `WORDS`、開關打開了說明還寫玩家看不到 `FLAGS`）。換掉一套玩法時，標退役、加 `WORDS`、加 `FLAGS` 三件一起做 | `node tools/check/retired.cjs`（npm test 會跑） |
 | 地下重造的畫面檢查：真的走一遍，量停著重畫幾次、顯示卡叫幾次、進出十次記憶體、慢 4 倍時每秒幾格、按鈕大小、字的對比，順便照圖（先開 `npx vite --port 5488`） | `node tools/check/crate_check.cjs`（`--size 1440x960`、`--fast`） |
 | `tools/check/crate_film.cjs` | 把地下的一段動畫錄成影片或抽格，自己檢查用（要 ffmpeg）；翊文自己在遊戲裡看，不用傳給他。 |
@@ -107,6 +109,8 @@
 | 寫新腳本要叫 GitHub（觸發流程、等跑完、讀紀錄、找 gh） | 用 `tools/release/gh_lib.cjs` 的 `dispatch`、`runLog`、`ghRun`，**不要再自己寫一份**；雲端擋 GraphQL，只用 `gh workflow／run／api` |
 
 **腳本要寫就寫、重複的要合併**（翊文 11-15：「記得有什麼腳本要寫都要寫，如果腳本需要合併也記得」）：同樣的邏輯有兩份以上，就抽成共用的（例：`tools/release/gh_lib.cjs` 是 wf_run、fb_run、say、ship 合併出來的），舊的改成叫它；新腳本一定要加進上面這張表和測試。
+
+**規矩要寫成檢查**（翊文 11-20）：AI 被糾正一次，先問「這能不能寫成檢查？」。能的就加進 `tools/check/`、配測試放 `test/tools/`、加進 `test/run_all.cjs`。加檢查前先全掃現有程式，違規的修掉或列白名單（寫原因）。失敗訊息要寫清楚怎麼改；**寫好檢查，就把 `AGENTS.md` 裡那條刪掉**。
 
 **不要用腳本去改另一支腳本，也不要把大段文字塞進程式字串或 shell 指令**（翊文 11-09：「修補腳本因為跳脫字元失敗，有沒有辦法以後不要發生」）。文字放純文字檔：改現有檔用 `npm run edits`；`doc:new` 的 JSON 用 Write 工具直接寫檔，或用 `JSON.stringify` 產生。`ship` 的訊息長就用 `--body-file`。
 
