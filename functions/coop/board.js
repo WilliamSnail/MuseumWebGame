@@ -90,7 +90,7 @@ async function holdNpcs(me, pid, ids, today, t) {
     return ids.map(nid => {
       const n = NPC_LIST.find(x => x && x.id === nid); if (!n) throw bad("有位旅客找不到了");
       const info = npcCoopInfo(n), san = nwSan(house, nid), key = coopNpcKey(nid);
-      return { npc: nid, name: info.name, role: info.role, san, skills: skillsOf(coopNpcP(info, 1, san, today, [])), crew: [crewUnit({ key, pick: fromKey(key) })], lines: Object.fromEntries(["enter", "win", "lose", "scared", "leave"].map(k => [k, npcCoopLine(n, k, `${pid}|${t}|${nid}|${k}`)])) };
+      return { npc: nid, name: info.name, role: info.role, san, skills: skillsOf(coopNpcP(info, 1, san, today, [])), crew: [crewUnit({ key, pick: fromKey(key) })], lines: Object.fromEntries(["enter", "win", "lose", "scared", "leave", "rest"].map(k => [k, npcCoopLine(n, k, `${pid}|${t}|${nid}|${k}`)])) };
     });
   });
 }

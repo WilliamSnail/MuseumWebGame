@@ -29,6 +29,7 @@ import { BJ_PACE, bjPause, cardsFly, chipFly, chipWin, flyCards, gameIntro, game
 import { noticeCard } from "../../panels/ui_party.js";
 import { CAS_WK, setWkView, weekCollection } from "./ui_casino_week.js";
 import { loadReport, reportNodes } from "./ui_casino_report.js";
+import { keep, keepKids, swapKids } from "./casino_keep.js";
 import { eventTagNode, liveEvent } from "../../panels/ui_events.js";
 import { actDone, casinoDefOf, curWeek, giverTaskLine, weekCasino } from "../../panels/ui_story.js";
 import { giverTap } from "../../panels/ui_tasks.js";
@@ -65,7 +66,7 @@ export function casinoGiver() {
 const GAMES = [{ id: "bj", name: "21 點", ic: "cards", pane: () => bjPane() }];
 ADDONS.casinoGame = def => { if (def && def.id && !GAMES.some(g => g.id === def.id)) GAMES.push(def); };
 function gamesFrame() {
-  const g = GAMES.find(x => x.id === S.game) || GAMES[0], nav = gameNav(GAMES, g.id, id => { S.game = id; gameIntro(id); draw(); }, S.busy);
+  const g = GAMES.find(x => x.id === S.game) || GAMES[0], nav = gameNav(GAMES, g.id, id => { S.game = id; gameIntro(id); draw(); }, () => S && S.busy);
   const pane = g.pane();
   return nav ? [h("div", { class: "bj" + (nav ? " has-nav" : "") }, nav, h("div", { class: "bj-main" }, pane))] : pane;
 }
@@ -174,21 +175,33 @@ function tabsIntro() {
 function chipsPill() {
   return h("span", { class: "cas-chips", title: CAS_TEXT.chipsNote }, icon("dice"), " 籌碼 ", h("b", null, casNum(S.hold ? S.hold.chips : S.w ? S.w.chips : 0)));
 }
+// 牌桌頁重畫：外框和「選遊戲」留著，只換牌桌那塊
+function tableIn(old, body) {
+  const a = old.querySelector(":scope > .bj.has-nav"), neu = [].concat(body), b = neu[0]; if (!a || !b || !b.classList.contains("has-nav")) { old.replaceChildren(...neu.flat().filter(Boolean)); return old; }
+  const main = a.lastElementChild, how = main.querySelector(":scope > .bj-how"); swapKids(a, [keep(a.firstElementChild, b.firstElementChild), main]);
+  swapKids(main, [...b.lastElementChild.children].map(n => (n.classList.contains("bj-how") ? keep(how, n) : n)));
+  const now = [...old.children]; swapKids(old, [a, ...neu.slice(1).filter(Boolean).map((n, i) => keep(now[i + 1], n, [S.w, S.busy]))]); return old;
+}
 function draw() {
   if (!S || !S.m.layer.isConnected) return;
   const m = S.m; S.wide = wideSide();
-  m.setTop(S.w ? [chipsPill(), ADDONS.roomPeople ? ADDONS.roomPeople("casino") : null] : ADDONS.roomPeople ? ADDONS.roomPeople("casino") : null); // 這裡現在 N 人（11-16 翊文：賭場也要）
+  const pill = S.w ? chipsPill() : null, ppl = ADDONS.roomPeople ? ADDONS.roomPeople("casino") : null, topR = m.frame.querySelector(".nb-top-r"), T0 = S.topEls || []; // 這裡現在 N 人（11-16 翊文：賭場也要）
+  S.topEls = [keep(T0[0], pill), keep(T0[1], ppl)];
+  if (T0.length && topR && S.topEls.every((e, i) => !e === !T0[i])) S.topEls.forEach((e, i) => { if (e !== T0[i]) T0[i].replaceWith(e); }); else m.setTop(S.topEls);
   if (!S.w) { m.surface.replaceChildren(h("p", { class: "nb-empty" }, "正在入座……")); return; }
   const old = m.surface.querySelector(".cas-body"), keepY = old && old.dataset.tab === S.tab ? old.scrollTop : 0;
   const tabs = h("div", { class: "nb-tabs", role: "tablist", "aria-label": CAS_TEXT.title }, TABS.map(([id, name, ic]) => {
-    const b = h("button", { type: "button", role: "tab", "aria-selected": String(id === S.tab), class: "nb-tab" + (id === S.tab ? " on" : ""), disabled: S.busy ? true : null }, icon(ic), " ", name);
-    tipOn(b, CAS_TIPS[id]); b.addEventListener("click", () => goTab(id)); // 先接說明牌、再接點擊（長按顯示說明那壹下不算點擊）
+    const b = h("button", { type: "button", role: "tab", "aria-selected": String(id === S.tab), class: "nb-tab" + (id === S.tab ? " on" : "") }, icon(ic), " ", name);
+    tipOn(b, CAS_TIPS[id]); b.addEventListener("click", () => { if (S && !S.busy) goTab(id); }); // 發牌時先不換頁（不變暗，不然每張牌閃一下）。先接說明牌、再接點擊（長按顯示說明那壹下不算點擊）
     return b;
   }));
   const body = S.tab === "table" ? (wideSide() ? gamesFrame() : [...gamesFrame(), liveFold()]) : S.tab === "diner" ? dinerPane() : S.tab === "gift" ? giftPane() : minePane();
-  const box = h("div", { class: "cas-body", dataset: { tab: S.tab } }, body);
+  const sameTab = old && old.dataset.tab === S.tab && S.drawn === S.game + S.wide; S.drawn = S.game + S.wide;
+  const box = sameTab && S.tab === "table" ? tableIn(old, body) : h("div", { class: "cas-body", dataset: { tab: S.tab } }, body);
   // 銀行放在右邊壹欄（翊文 11-11：「可以讓銀行一直顯示在右邊嗎，這樣才不會檔到其他賭場介面」）；窄的畫面照舊放在上面（css 的 order）
-  m.surface.replaceChildren(...[tabs, h("div", { class: "cas-row" }, box, sideCol()), h("p", { class: "cas-foot" }, CAS_TEXT.series)].filter(Boolean));
+  const side = sideCol(), was = old && m.surface.querySelector(".cas-side"), money = [S.w, S.bank, S.bond], tabs1 = keep(m.surface.querySelector(".nb-tabs"), tabs);
+  if (was) { if (box !== old) old.replaceWith(box); keepKids(was, side, money); swapKids(m.surface, [tabs1, was.parentNode, m.surface.lastElementChild]); }
+  else { keepKids(side, side, money); m.surface.replaceChildren(tabs1, h("div", { class: "cas-row" }, box, side), h("p", { class: "cas-foot" }, CAS_TEXT.series)); }
   box.scrollTop = keepY; m.surface.scrollTop = 0; // 外框自己不該捲（11-21 翊文：往下滑後按不到上面的頁籤）；要捲的是 .cas-body
   const on = tabs.querySelector('.nb-tab.on'); if (on && window.innerWidth <= 760) { const l = on.offsetLeft - 8; if (tabs.scrollLeft > l || tabs.scrollLeft + tabs.clientWidth < on.offsetLeft + on.offsetWidth) tabs.scrollLeft = l; } // 手機頁籤壹排橫向滑：選中的捲到看得到（11-20）
   const sb = box.querySelector(".cas-say"); if (sb) sb.scrollTop = sb.scrollHeight; // 荷官最新的話在最下面
