@@ -26,7 +26,7 @@ const EXTRA = [
   { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
   { id: "crate:board", as: "crate:board+換壹隻", js: "(b => b && b.click())([...document.querySelectorAll('.crate-team button, .crate-hand button, .crate-unit')][1])" },
 ];
-const SCREENS = U.SCREENS.filter(s => !s.needLogin && !/^(vote:|pass:vote|today:vote|lobby:vote)/.test(s.id)).concat(EXTRA);
+const SCREENS = U.SCREENS.filter(s => !s.needLogin && !/^(vote:|pass:vote|today:vote|lobby:vote)/.test(s.id)).concat(EXTRA, require("./ui_states.cjs").STATES); // 玩到一半的畫面在 ui_states.cjs
 const keyOf = s => s.as || s.id + (s.q ? "?" + s.q : "");
 
 // 在頁面裡跑：回 { hit, part, lost, tiny, nest, hscroll, n }
@@ -66,7 +66,7 @@ const PROBE = `(() => {
     if (!mine(mid)) { note("hit", e, name(e) + " ← " + name(mid)); continue; }
     const pts = [[.2, .5], [.8, .5], [.5, .2], [.5, .8]].map(([a, b]) => at(r.left + r.width * a, r.top + r.height * b)), bad = pts.filter(h => !mine(h));
     const [sw, sh] = left(e, r); if ((sw < r.width * .92 && r.width - sw > 3) || (sh < r.height * .92 && r.height - sh > 3)) note("cut", e, name(e) + " 只露出 " + Math.round(Math.min(sw / r.width, sh / r.height) * 10) + " 成");
-    /* 蓋住一角：18 個點，碰到「不是外框」的別的東西才算（圓角會碰到外框） */ const inner = h => { const b = h.closest("button, a, [role=button], input, select"); if (!b || b === e) return false; const q = b.getBoundingClientRect(); return q.left >= r.left - 6 && q.right <= r.right + 6 && q.top >= r.top - 6 && q.bottom <= r.bottom + 6 && q.width * q.height < r.width * r.height * .35; }; /* 卡片上本來就放著的小鈕（鎖頭、✕） */ const over = []; for (const a of [.08, .25, .42, .58, .75, .92]) for (const b of [.15, .5, .85]) { const h = at(r.left + r.width * a, r.top + r.height * b); if (h && !mine(h) && !h.contains(e) && !inner(h)) over.push(h); }
+    /* 蓋住一角：18 個點，碰到「不是外框」的別的東西才算（圓角會碰到外框） */ const inner = h => { const b = h.closest("button, a, [role=button], input, select"); if (!b || b === e) return false; const q = b.getBoundingClientRect(); return q.left >= r.left - 6 && q.right <= r.right + 6 && q.top >= r.top - 6 && q.bottom <= r.bottom + 6 && q.width * q.height < r.width * r.height * .35; }; /* 卡片上本來就放著的小鈕（鎖頭、✕） */ const px = (v, n) => Math.min(n / 2, (/%$/.test(v) ? n * parseFloat(v) / 100 : parseFloat(v)) || 0), R0 = cs(e).borderTopLeftRadius.split(" "), rx = px(R0[0], r.width), ry = px(R0[1] || R0[0], r.height), corner = (a, b) => { const x = rx - Math.min(a, 1 - a) * r.width, y = ry - Math.min(b, 1 - b) * r.height; return x > 0 && y > 0 && (x / rx) ** 2 + (y / ry) ** 2 > 1; }; /* 圓的鈕：四個角本來就按不到 */ const over = []; for (const a of [.08, .25, .42, .58, .75, .92]) for (const b of [.15, .5, .85]) { if (corner(a, b)) continue; const h = at(r.left + r.width * a, r.top + r.height * b); if (h && !mine(h) && !h.contains(e) && !inner(h)) over.push(h); }
     if (over.length >= 4 || bad.length >= 2) note("part", e, name(e) + " ← " + name(over[0] || bad[0]));
   }
   page.scrollTop = y0;

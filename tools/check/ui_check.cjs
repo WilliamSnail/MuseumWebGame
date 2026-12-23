@@ -351,9 +351,11 @@ async function main() {
 const problemKey = p => `${p.r.scr.id}@${p.r.size}｜${p.kind}｜${/^(錯誤|標題列太高)$/.test(p.kind) ? "" : String(p.text).split(/：|（| 被 /)[0].replace(/\d[\d,.]*/g, "N")}`;
 function readKnown(file = KNOWN_FILE) { try { return JSON.parse(fs.readFileSync(file, "utf8")).known || {}; } catch (e) { return {}; } }
 // fixed：這次量過（沒打不開）的畫面，舊問題卻沒再出現
-function splitKnown(all, known, report) {
+const LIKE = { small: "phone", laptop: "desktop" }; // 矮的那兩種，舊問題跟高的算同一條
+function splitKnown(all, list, report) {
+  const known = Object.assign({}, list); for (const [k, v] of Object.entries(list)) for (const [a, b] of Object.entries(LIKE)) if (k.includes(`@${b}｜`)) known[k.replace(`@${b}｜`, `@${a}｜`)] = v;
   const keys = new Set(all.map(problemKey)), ran = new Set(report.filter(r => !r.error).map(r => `${r.scr.id}@${r.size}`));
-  return { fresh: all.filter(p => !known[problemKey(p)]), old: all.filter(p => known[problemKey(p)]), fixed: Object.keys(known).filter(k => !keys.has(k) && ran.has(k.split("｜")[0])) };
+  return { fresh: all.filter(p => !known[problemKey(p)]), old: all.filter(p => known[problemKey(p)]), fixed: Object.keys(list).filter(k => !keys.has(k) && ran.has(k.split("｜")[0])) };
 }
 function summarize(report) {
   const out = [];

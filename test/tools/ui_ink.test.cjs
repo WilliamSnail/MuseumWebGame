@@ -1,6 +1,6 @@
 // 字看不看得見（tools/check/ui_ink.cjs）的測試：自己做小張的圖，不開瀏覽器。
 const assert = require("assert"), zlib = require("zlib");
-const { decodePng, judge, clashes, need, ratio, lum } = require("../../tools/check/ui_ink.cjs");
+const { decodePng, judge, clashes, chunks, need, ratio, lum } = require("../../tools/check/ui_ink.cjs");
 
 // 做一張 PNG（每一列用不同的壓法，五種都走到）
 function png(w, h, at) {
@@ -33,6 +33,7 @@ assert.strictEqual(run([0, 0, 0], [255, 255, 255], () => false).seen, 0, "整行
 assert.ok(Math.abs(ratio(lum(119, 119, 119), lum(255, 255, 255)) - 4.48) < 0.01, "WCAG 的公式");
 assert.strictEqual(need({ fs: 24 }), 3); assert.strictEqual(need({ fs: 19, bold: true }), 3); assert.strictEqual(need({ fs: 19 }), 4.5);
 
+assert.deepStrictEqual(chunks("　莊家"), [[1, 3]], "前面的全形空白不算字"); assert.deepStrictEqual(chunks("起始籌碼）　"), [[0, 5]]); assert.deepStrictEqual(chunks("a b\n  c"), [[0, 7]], "一般的空白不切");
 // 字疊字：上下兩行的行高碰到不算，同一段字的兩行不算
 const T = (id, x, y, w, h, fs) => ({ id, x, y, w, h, fs });
 assert.strictEqual(clashes([T("1.0", 0, 0, 40, 16, 12), T("2.0", 20, 2, 40, 16, 12)]).length, 1, "可補簽疊到冬至");
