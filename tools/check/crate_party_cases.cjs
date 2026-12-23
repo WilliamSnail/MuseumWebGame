@@ -215,7 +215,7 @@ CASES.shove = async (c, H) => {
 // ---------- 玩到一半的畫面：13 種大小真的點 ----------
 CASES.reach = async (c, H) => {
   const { measure, report } = require("./ui_reach_live.cjs"), [A, B] = c.L, rows = [], out = process.env.REACH_OUT || require("path").join(require("os").tmpdir(), "crate_reach");
-  const m = (b, name) => measure(b, name, rows, { out, back: c.size(b.i) }), click = (b, js) => b.run(js).then(() => sleep(900));
+  const m = (b, name, ready) => measure(b, name, rows, { out, back: c.size(b.i), ready }), click = (b, js) => b.run(js).then(() => sleep(900));
   const tapText = t => `(()=>{const x=[...document.querySelectorAll('button')].find(k=>k.offsetParent&&k.textContent.trim().startsWith(${J(t)}));x&&x.click();return !!x})()`;
   await m(A, "走棋盤·逛"); await A.run("document.querySelector('.crate-scene .crate-back').click()"); await sleep(400); if (await A.run("!!document.querySelector('.crate-scene')")) await m(A, "離開前確認·逛");
   await sleep(3000); await H.fight(c.L); await m(A, "走棋盤·回合制");
@@ -228,7 +228,7 @@ CASES.reach = async (c, H) => {
   await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await db(`parties/${pid}/phase`, "PUT", "done"); await sleep(8000); await m(A, "結果卡");
   for (const b of c.L) { await b.run(tapText("回到地面")); } await sleep(6000);
   await m(A, "走完回地面·隊長"); if (B) await m(B, "走完回地面·隊員");
-  await click(A, "(document.querySelector('.crate-who')||document.querySelector('.crate-ask'))?.click()"); await sleep(1500); await m(A, "找誰壹起下去·有隊伍");
+  await click(A, "(document.querySelector('.crate-who')||document.querySelector('.crate-ask'))?.click()"); await sleep(1500); await m(A, "找誰壹起下去·有隊伍", "(()=>{if(!document.querySelector('.crate-asks'))document.querySelector('.crate-ask, .crate-who')?.click()})()");
   report(rows); fs2.writeFileSync(require("path").join(out, "rows.json"), J(rows));
 };
 

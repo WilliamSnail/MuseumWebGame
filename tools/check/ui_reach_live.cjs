@@ -6,13 +6,15 @@ const R = require("./ui_reach.cjs");
 const { open, sleep } = require("./crate_check.cjs");
 
 // 目前的分頁換每一種大小量一次；有點不到、捲不到、點不全、橫向跑掉就照一張
-async function measure(B, name, rows, { out, sizes = Object.keys(R.SIZES), back = [1440, 960] } = {}) {
+async function measure(B, name, rows, { out, sizes = Object.keys(R.SIZES), back = [1440, 960], ready } = {}) {
   const set = async (w, h, m) => { await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m }); await B.send("Emulation.setTouchEmulationEnabled", { enabled: !!m, maxTouchPoints: m ? 5 : 0 }); };
   for (const size of sizes) {
     await set(...R.SIZES[size]); await sleep(700);
+    if (ready) { await B.run(ready); await sleep(900); } // 有些頁跨過 900px 會整頁重畫、把開著的小窗收掉，要再開一次
     const r = await B.run(R.PROBE);
     if (!r) { rows.push({ id: name, size, error: "量不到" }); continue; }
     rows.push(Object.assign({ id: name, size }, r));
+    if (out && (size === "p360" || size === "d1366")) { fs.mkdirSync(out, { recursive: true }); await B.shot(path.join(out, `看_${name}_${size}.png`.replace(/[\\/:*?"<>|]/g, "-"))); }
     if (out && (r.hit.length || r.lost.length || r.part.length || r.hscroll > 1)) { fs.mkdirSync(out, { recursive: true }); await B.shot(path.join(out, `${name}_${size}.png`.replace(/[\\/:*?"<>|]/g, "-"))); }
   }
   await set(back[0], back[1], back[0] < 900); await sleep(500);
