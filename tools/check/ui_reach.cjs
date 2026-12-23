@@ -107,7 +107,7 @@ async function one(B, base, scr, size, wait) {
   const [w, h, m] = SIZES[size];
   await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m, screenOrientation: turned(w, h) });
   await B.send("Emulation.setTouchEmulationEnabled", { enabled: !!m, maxTouchPoints: m ? 5 : 0 });
-  await B.send("Page.navigate", { url: "about:blank" }); await sleep(80);
+  await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); B.takeErrors();
   await B.send("Page.navigate", { url: `${base}/?uichk=${Date.now()}${q ? "&" + q : ""}#${encodeURIComponent(id)}` });
   await sleep(wait); await B.evaluate(SETTLED);
   await B.evaluate("document.body.classList.add('orient-skip')");
@@ -134,7 +134,7 @@ async function many(B, base, screen, sizes, wait, push) {
     let r = null, again = first; const t0 = Date.now();
     try { if (!first) { r = await resize(B, z).catch(() => null); again = !r || bad(r); } if (again) { r = await one(B, base, screen, z, wait); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
     if (WHOLE && !r.error) await whole(B, screen, z).catch(() => null);
-    first = !!r.error; r.ms = Date.now() - t0; push(z, r);
+    { const boom = B.takeErrors(); if (boom.length) r.boom = boom; } first = !!r.error; r.ms = Date.now() - t0; push(z, r);
   }
 }
 
@@ -156,7 +156,7 @@ async function main() {
   done = true; print(rows); { const s = slow(rows); if (s) console.log(s); } console.log(`花了 ${Math.round((Date.now() - t0) / 1000)} 秒${fast ? `（--fast：重開網頁確認 ${rows.filter(r => r.again).length} 格）` : ""}`); if (rows.length !== total) { console.log(`✗ 要量 ${total} 次，只量到 ${rows.length} 次`); process.exit(1); } process.exit(rows.some(r => r.error) ? 1 : 0);
 }
 // 有問題的算哪幾種（太小、兩層捲、字淡在 3 以上只印出來，不算沒過）。舊問題列在 ui_reach_known.json：照樣量、不擋；修好就刪。誰在修另外寫在同一支檔的「誰在修」，一個地方一行：換人只改一行（12-23：以前每一件都寫一次，賭場換人要改 33 行）
-const STOP = { hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", faint: "字太淡" }, FAINT = 2;
+const STOP = { boom: "程式出錯", hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", faint: "字太淡" }, FAINT = 2;
 const KNOWN = path.join(__dirname, "ui_reach_known.json");
 const readKnown = (f = KNOWN) => { try { return JSON.parse(fs.readFileSync(f, "utf8")).known || {}; } catch (e) { return {}; } };
 const readWho = (f = KNOWN) => { try { return JSON.parse(fs.readFileSync(f, "utf8")).誰在修 || {}; } catch (e) { return {}; } };
@@ -175,7 +175,7 @@ function slow(rows, n = 6) { const m = {}; for (const r of rows) if (r.ms) m[r.i
 // 同壹件事在好幾個尺寸都有，只印壹行
 function group(rows, k) { const m = new Map(); for (const r of rows) for (const t of r[k] || []) { const key = r.id + "｜" + t; if (!m.has(key)) m.set(key, []); m.get(key).push(r.size); } return [...m]; }
 function print(rows) {
-  const N = { hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", tiny: "太小", nest: "兩層捲" };
+  const N = { boom: "程式出錯", hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", tiny: "太小", nest: "兩層捲" };
   console.log(`\n量了 ${rows.length} 次、${rows.reduce((n, r) => n + (r.n || 0), 0)} 個能按的東西`);
   const wide = new Map(); for (const r of rows) if (r.w && SIZES[r.size]) { if (!wide.has(r.size)) wide.set(r.size, new Set()); wide.get(r.size).add(r.w); } console.log("排版寬：" + [...wide].map(([z, w]) => `${z} ${[...w].join("、")}`).join("｜") + "（平板直拿 t820 要是 600，照手機的排法）");
   for (const k of Object.keys(N)) { const g = group(rows, k); console.log(`\n${N[k]}：${g.length} 件`); for (const [t, z] of g) console.log(`   ${t}（${z.join("、")}）`); }

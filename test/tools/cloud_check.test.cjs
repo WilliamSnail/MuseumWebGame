@@ -20,5 +20,6 @@ assert.throws(() => plan("別的"), /其中一個/);
   w("0.json", "[]"); assert.strictEqual(sum("reach", d, 1).ok, false, "一次都沒量到不能算過");
   w("a.txt", "# 1｜結束碼 1｜9 秒\n✗ 壞了"); const r = sum("ui", d, 1); assert.ok(!r.ok && r.lines.join("\n").includes("✗ 壞了")); w("a.txt", "# 1｜結束碼 0｜9 秒\n⚠ 幾乎沒有字：a"); assert.ok(sum("ui", d, 1).lines.join("\n").includes("⚠ 幾乎沒有字"), "警告也要看得到"); fs.rmSync(d, { recursive: true, force: true }); }
 { const y = fs.readFileSync(path.join(__dirname, "../../.github/workflows/browser-check.yml"), "utf8"); assert.ok(!/secrets\./.test(y) && /contents: read/.test(y), "這條流程不用金鑰"); assert.ok(!/run:.*\$\{\{\s*(inputs|matrix)/.test(y), "輸入不直接放進指令，走環境變數"); }
+{ const j = R.judgeRows([{ id: "crate", size: "p360", n: 3, boom: ["TypeError: x is undefined（crate_ui.js:118）"] }], {}); assert.ok(j.fresh.length === 1 && /程式出錯/.test(j.fresh[0].key), "頁面程式出錯要算沒過（12-24：整張卡片畫壞了，按鈕還按得到，檢查說沒問題）"); }
 { const s = R.slow([{ id: "casino", ms: 9000 }, { id: "casino", ms: 8000 }, { id: "lobby", ms: 2000 }]); assert.ok(/casino 17 秒、lobby 2 秒/.test(s), s); assert.strictEqual(R.slow([{ id: "a" }]), "", "舊的資料沒有時間：不印"); }
 console.log("cloud_check ok");

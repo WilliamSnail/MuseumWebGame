@@ -68,7 +68,7 @@ async function main(args) {
       for (const c of js) { await B.evaluate(c); await sleep(700); }
       if (film) { const f = outPath(out, s, sizes.length > 1), n = await filmSheet(B, s, film, { sec: +(val("--sec") || 3), clip: val("--clip"), frames: +(val("--frames") || 16), file: f }); console.log(`${s.w}x${s.h}：${f}　${n}`); continue; }
       const got = measure ? await B.evaluate(measure) : undefined, r = await B.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: args.includes("--full") }), f = outPath(out, s, sizes.length > 1);
-      fs.writeFileSync(f, Buffer.from((r.result || r).data, "base64")); console.log(`${s.w}x${s.h}：${f}${got === undefined ? "" : "　" + (typeof got === "string" ? got : JSON.stringify(got))}`);
+      fs.writeFileSync(f, Buffer.from((r.result || r).data, "base64")); console.log(`${s.w}x${s.h}：${f}${got === undefined ? "" : "　" + (typeof got === "string" ? got : JSON.stringify(got))}`); for (const x of B.takeErrors().slice(0, 5)) console.log(`  ⚠ 頁面程式出錯：${x}`);
     }
     if (high && sizes.length > 1 && !film) await joinSheet(B, sizes.map(s => outPath(out, s, true)), high, path.join(path.dirname(outPath(out, sizes[0], true)), "並排.png"));
   } finally { B.close(); }
