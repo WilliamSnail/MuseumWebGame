@@ -43,7 +43,7 @@ npm run tool -- 排隊    # 找現成的工具，**寫腳本前先找**；沒有
 npm run asset -- 傘    # 找現成的圖，做圖前先找
 npm run ship|local|doc:new  # 省步驟的腳本：tools/README.md
 npm run code:check      # 程式的規矩（npm test 有包含）
-npm run ui:check、ui:reach  # 版面檢查；13 種大小真的去點（要瀏覽器）：改了畫面，上線前兩支都跑
+npm run ui:check、ui:reach  # 版面檢查；15 種大小真的去點（要瀏覽器）：改了畫面，上線前兩支都跑
 npm run log:index      # 在本機重產日誌索引（不進 git，不要手改）
 npm run notice -- --area 賭場 --title "標題" "第壹句"   # 加館方公告（寫成 content/notices/年-月/<id>.json，一則一檔，不要手改 shared/game/notices.js 的陣列）
 node test/sim/core/sim.cjs 1000 # 節奏模擬；其他（含地下）看 test/sim/README.md
