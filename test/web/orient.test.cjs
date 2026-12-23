@@ -110,5 +110,20 @@ T("設定頁有「手機直拿提醒」，公告有說手機建議橫著玩", G 
   assert.ok(n.publish === "2026-11-09");
 });
 
-console.log(`${pass} passed, ${fail} failed（手機轉橫）`);
+// ---- 平板直拿用手機的排法（決定 0218）：判斷是純函式，從 ui_orient.js 拿出來跑（那支會碰畫面，不能整支載入） ----
+const uiSrc = fs.readFileSync(path.join(__dirname, "..", "..", "web", "src", "core", "ui_orient.js"), "utf8");
+const picked = [/^export const VIEW_NORMAL = .*$/m, /^export function viewportFor\(.*$/m].map(r => (r.exec(uiSrc) || [""])[0].slice("export ".length));
+const V = new Function(picked.join("\n") + "\nreturn { VIEW_NORMAL, VIEW_TABLET, viewportFor };")();
+const view = (w, o = {}) => V.viewportFor(Object.assign({ w, upright: true, coarse: true, mouse: false }, o));
+T("平板直拿：照 600 寬排", () => { for (const w of [768, 820, 834, 999]) assert.strictEqual(view(w), V.VIEW_TABLET); });
+T("平板橫拿：照原本的寬", () => { assert.strictEqual(view(1106, { upright: false }), V.VIEW_NORMAL); assert.strictEqual(view(960, { upright: false }), V.VIEW_NORMAL); });
+T("手機、大平板、分割畫面變窄：照原本的寬", () => { for (const w of [360, 430, 744, 760, 1000, 1024]) assert.strictEqual(view(w), V.VIEW_NORMAL); });
+T("電腦把視窗拉窄、平板接上滑鼠：照原本的寬", () => { assert.strictEqual(view(820, { coarse: false, mouse: true }), V.VIEW_NORMAL); assert.strictEqual(view(820, { mouse: true }), V.VIEW_NORMAL); });
+T("不擋兩指放大；沒換的時候跟 index.html 那行壹樣", () => {
+  for (const s of [V.VIEW_NORMAL, V.VIEW_TABLET]) assert.ok(!/maximum-scale|minimum-scale|user-scalable/.test(s));
+  const html = fs.readFileSync(path.join(__dirname, "..", "..", "web", "index.html"), "utf8");
+  assert.ok(html.includes(`<meta name="viewport" content="${V.VIEW_NORMAL}">`));
+});
+
+console.log(`${pass} passed, ${fail} failed（手機轉橫、平板直拿）`);
 process.exit(fail ? 1 : 0);

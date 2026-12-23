@@ -6,6 +6,24 @@
 import { askLandscapeLock, readOrientSkip, writeOrientSkip } from "../../../shared/core/orient.js";
 import { h } from "./ui_dom.js";
 
+// 平板直拿用手機的排法（決定 0218）：把網頁開頭那行 viewport 改成 600 寬，瀏覽器就照 600 寬排、再放大填滿。css 和 innerWidth 看到的都是 600，現有的手機版整套照用。
+//   只給：手指操作、沒有接滑鼠、直拿、視窗真的寬 761～999。轉橫、接上滑鼠、分割畫面變窄都會換回來。不寫 maximum-scale、user-scalable：玩家照樣可以兩指放大。
+//   w：視窗原本的寬（不受這行影響）；upright：直拿；coarse：主要用手指；mouse：有接滑鼠。測試在 test/web/orient.test.cjs
+export const VIEW_NORMAL = "width=device-width, initial-scale=1, viewport-fit=cover", VIEW_TABLET = "width=600, viewport-fit=cover";
+export function viewportFor({ w, upright, coarse, mouse }) { return coarse && !mouse && upright && w >= 761 && w <= 999 ? VIEW_TABLET : VIEW_NORMAL; }
+function watchTablet() {
+  const meta = document.querySelector("meta[name=viewport]"), so = typeof screen !== "undefined" ? screen.orientation : null; if (!meta) return;
+  const touch = matchMedia("(pointer: coarse)"), mouse = matchMedia("(any-pointer: fine) and (any-hover: hover)"), tall = matchMedia("(orientation: portrait)");
+  // 直拿看螢幕的方向，不看視窗的形狀：打字時鍵盤會把視窗變矮，看起來像橫的
+  const upright = () => (so && so.type ? so.type.startsWith("portrait") : typeof window.orientation === "number" ? window.orientation % 180 === 0 : tall.matches);
+  // 寬乘上放大倍率才是視窗原本的寬：換成 600、玩家兩指放大，這個數字都不變
+  const realW = () => { const v = window.visualViewport; return Math.round(v ? v.width * v.scale : window.innerWidth); };
+  const set = () => { const want = viewportFor({ w: realW(), upright: upright(), coarse: touch.matches, mouse: mouse.matches }); if (meta.content !== want) meta.content = want; };
+  for (const m of [touch, mouse, tall]) if (m.addEventListener) m.addEventListener("change", set);
+  if (so && so.addEventListener) so.addEventListener("change", set);
+  window.addEventListener("resize", set); set();
+}
+
 let skipMem = false; // 不能寫 localStorage 的環境（無痕、被擋）：只記在這次
 // 有些瀏覽器光是「拿」localStorage 就會丟錯（被擋的時候）：包起來，讓 shared/core/orient.js 的 try 接得住
 const store = () => {
@@ -83,6 +101,6 @@ function watchViewHeight() {
   set();
 }
 if (typeof document !== "undefined") {
-  const start = () => { build(); watchKeyboard(); watchViewHeight(); };
+  const start = () => { watchTablet(); build(); watchKeyboard(); watchViewHeight(); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 }
