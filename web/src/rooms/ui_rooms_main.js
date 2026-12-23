@@ -18,6 +18,7 @@ import { addVisitor, cleanName, freeSlots, renameVisitor, switchVisitor, visitor
 import { traitDesc, traitName } from "../../../shared/core/legacy.js";
 import { ADDONS, choiceBox, understandFlow, IMG, P, PANELS, ROOM_NAMES, SAVE, SCREENS, actionTick, applySettings, ask, checkEnding, collectionItems, frogHTML, go, itemHTML, miniPill, navTo, noteCured, pepePlacard, persist, placard, ptNode, rerender, sanFlow, sanWords, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, planPortrait, $$, UI, btn, h, icon, later, note, snd, wait } from "../core/ui_dom.js";
 import { BOOK_ACTIONS, bookGain, bookRead, bookReader, roomHead } from "../core/ui_room.js";
+import { zoomIn, zoomOut } from "../core/ui_swap.js";
 import { askVisitorName, growthFlow, legacyFill, pickJob, visitorLabel } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";
 import { lobbyFriends, loginArea, refreshLogin } from "../panels/ui_login.js";
@@ -264,15 +265,15 @@ export async function focusExhibit(ex) {
   const layer = h("div", { class: "focus-layer", role: "dialog", "aria-label": ex.title },
     h("div", { class: "focus-inner" }, artBox, info), h("div", { class: "focus-actions" }, closeBtn));
   let closed = false;
-  const close = () => { if (closed) return; closed = true; layer.remove(); document.removeEventListener("keydown", onKey); UI.busy = false; if (UI.screen === "gallery") rerender(); };
+  const close = () => { if (closed) return; closed = true; document.removeEventListener("keydown", onKey); UI.busy = false; zoomOut("ex:" + ex.id, artBox, () => { layer.remove(); if (UI.screen === "gallery") rerender(); }); };
   const onKey = e => { if (e.key === "Escape" && !$(".fx-overlay")) close(); };
   document.addEventListener("keydown", onKey);
   // 被換畫面拿掉時（發作把人拉走）：一樣收乾淨（go() 會跑 UI.cleanup）
   UI.cleanup.push(() => { if (closed) return; closed = true; document.removeEventListener("keydown", onKey); UI.busy = false; });
-  host.append(layer);
-  requestAnimationFrame(() => layer.classList.add("in"));
   try {
     closeBtn.disabled = true;
+    await zoomIn("ex:" + ex.id, layer, artBox, () => { if (!closed) host.append(layer); });
+    if (closed) return;
     const before = P.seen[ex.id] || 0;
     if (!isFree(P) && P.sanity < 50 && before > 0 && !ex.holiday && !P.day.diff[ex.id] && ART.exhibitDiffs && ART.exhibitDiffs[ex.art] && Math.random() < 0.6) {
       P.day.diff[ex.id] = true;

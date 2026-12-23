@@ -48,6 +48,7 @@ export const cicon = (name, cls) => h("span", { class: "ic cic " + (cls || ""), 
 export const btn = (label, onClick, cls = "", extra = {}) => h("button", Object.assign({ class: "btn " + cls, type: "button", onClick }, extra), label);
 export const wait = ms => new Promise(r => setTimeout(r, motionOff() ? Math.min(ms, 120) : ms));
 export const motionOff = () => document.body.classList.contains("reduce-motion");
+export const stillMotion = () => motionOff() || matchMedia("(prefers-reduced-motion: reduce)").matches; // 遊戲裡或裝置設成減少動態
 export const holdFor = ms => new Promise(r => setTimeout(r, ms)); // 要讓人看字的等待：動畫減量也不縮短
 export function later(fn, ms) { const t = setTimeout(fn, ms); UI.timers.push(t); return t; }
 export function every(fn, ms) { const t = setInterval(fn, ms); UI.timers.push(t); return t; }

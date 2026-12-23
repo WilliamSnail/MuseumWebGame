@@ -1,0 +1,9 @@
+/* 畫面交換的動畫（12-24，core/ui_swap.js）。html[data-vt] 是現在播的那壹種，沒在播就沒有 */
+::view-transition { pointer-events: none; } /* 播的時候照樣能按，不用等 */
+/* 畫放大：只拍畫和整頁的框，其他不拍（比較省，上下兩條選單也不會閃） */
+html[data-vt="zoom"] { view-transition-name: none; }
+html[data-vt="zoom"] .focus-layer { view-transition-name: vt-room; }
+.focus-layer.flown, .focus-layer.flown .focus-art { transition: none; }
+::view-transition-group(vt-art) { z-index: 2; animation-duration: .36s; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+::view-transition-old(vt-art), ::view-transition-new(vt-art) { width: 100%; height: 100%; animation-duration: .24s; }
+::view-transition-old(vt-room), ::view-transition-new(vt-room) { animation-duration: .24s; }
