@@ -89,7 +89,13 @@
     }
   },
   "cellar": {
-    "role": "lead"
+    "role": "lead",
+    "lines": {
+      "rest": [
+        "坐下，這壹筆等等再畫。",
+        "不用趕，橋晚點再過。"
+      ]
+    }
   },
   "bond": {
     "title": {

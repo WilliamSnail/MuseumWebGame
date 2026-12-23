@@ -16,7 +16,7 @@ import { nwSan } from "../world/base.js";
 
 const cpN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
 const cpBox = o => !!o && typeof o === "object" && !Array.isArray(o);
-export const NPC_COOP_KINDS = ["accept", "refuse", "enter", "win", "lose", "scared", "leave", "thanks"];
+export const NPC_COOP_KINDS = ["accept", "refuse", "enter", "win", "lose", "scared", "leave", "thanks", "rest"];
 // 沒寫 cellar.lines 的用這些（每句 30 字內；草稿，延伸劇情世界會替 11 位各寫自己的，W51 以後才開新台詞）
 export const NPC_COOP_LINES = {
   accept: ["好，我陪你下去。", "走吧，我跟著。", "嗯，帶路吧。"],
@@ -27,6 +27,7 @@ export const NPC_COOP_LINES = {
   scared: ["我有點不舒服…", "這裡待久了頭暈。", "我快撐不住了。"],
   leave: ["我先上去了，你們小心。", "我就送到這裡。", "謝謝你帶我下來，我回去了。"],
   thanks: ["謝謝你的心意。", "那我就收下了。"],
+  rest: ["坐壹下吧，不急。", "這裡的燈還算亮。"], // 走完在燈下休息
 };
 export const NPC_COOP_ROLE_TEXT = { carry: "搬運", lead: "帶路", calm: "壯膽" };
 

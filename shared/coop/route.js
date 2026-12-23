@@ -13,6 +13,7 @@
 //  run.cmap ＝今天這一層的地圖（不叫 map：coop/fun.js 給留守看的是 v.map）；run.node ＝現在站的點（還沒出發是 null）；run.path ＝走過的點；run.chest ＝剛開的寶箱
 //  純函式；亂數用 RNG()。
 // ================================================================
+import { CHEST_TEXT } from "../cellar/chest.js";
 import { NUM } from "../core/config.js";
 import { RNG, cellarFloor, pickOne, rollExpr } from "../core/logic_base.js";
 import { coopActive, coopArr, coopFinish, coopMember, coopNewEvents, coopNextLeader, coopSanGain, coopSanHit, coopSync, coopVoters } from "./base.js";
@@ -21,20 +22,7 @@ import { coopFightStart, coopRouteBack } from "./fight.js";
 import { cmapNext, cmapNode, cmapNodes, cmapOfDay, cmapPeek } from "../cellar/map.js";
 
 // 寶箱、怪事開出來的東西（草稿，Yuga 可以改）。low ＝全隊平均理智低（壓力 2 級以上）的時候看到的
-export const COOP_CHEST_TEXT = {
-  good: {
-    ok: ["箱子裡是壹疊沒拆的參觀券，背面有人畫了壹隻佩佩。", "壹個舊餅乾盒，裡面整整齊齊放著別人留下的速寫。", "箱底壓著壹張館長的便條：「辛苦了，這個給你們。」"],
-    low: ["箱子打開的時候，裡面的東西好像已經等很久了。是好東西，但你不太敢多看。", "裡面是壹疊速寫。最後壹張畫的是你們現在的樣子。"],
-  },
-  odd: {
-    ok: ["箱子是空的。蓋子內側寫著日期，是明天。", "裡面只有壹隻手套，跟招領箱裡那隻剛好是壹對。", "打開的時候，樓上傳來壹聲很輕的敲門聲。"],
-    low: ["箱子是空的。可是你們都聽見裡面有東西在呼吸。", "裡面是壹面小鏡子。鏡子裡少了壹個人。"],
-  },
-  bad: {
-    ok: ["蓋子彈開，壹陣灰撲了大家壹臉。", "箱子裡塞滿了寫著「不要打開」的紙條。每壹張的字跡都不壹樣。"],
-    low: ["箱子裡的東西先看見你們了。", "裡面是你們的名字，壹個壹個寫在帳上，最後壹欄是空的。"],
-  },
-};
+export const COOP_CHEST_TEXT = CHEST_TEXT; // 字在 shared/cellar/chest.js，新的地下也用
 
 export const coopRouteOn = run => !!(run && run.gate && !run.trial);
 
