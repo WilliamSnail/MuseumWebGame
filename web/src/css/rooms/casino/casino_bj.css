@@ -304,7 +304,7 @@
 .hd-shows { display: flex; flex-wrap: wrap; gap: 6px 14px; flex-basis: 100%; margin-top: 2px; }
 .hd-show { display: flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 8px; background: rgba(0, 0, 0, .25); }
 .hd-show.win { box-shadow: 0 0 0 2px #F0CD7A; }
-.hd-shows .hd-show > b { font-size: .875rem; font-family: inherit; letter-spacing: 0; color: #FFF3CF; } .hd-shows .cas-card b { color: inherit; letter-spacing: 0; } /* 贏的結算把裡面的 b 都染成粉紅，牌上的數字不要跟著染 */
+.hd-shows .hd-show > b { font-size: var(--type-small); font-family: inherit; letter-spacing: 0; color: #FFF3CF; } .hd-shows .cas-card b { color: inherit; letter-spacing: 0; } /* 贏的結算把裡面的 b 都染成粉紅，牌上的數字不要跟著染 */
 .hd-show em { font-style: normal; font-weight: 700; color: #F0CD7A; font-size: .875rem; }
 .hd-show .cas-hand { gap: 2px; min-height: 0; }
 .hd-show .cas-card { width: 30px; height: 43px; }
