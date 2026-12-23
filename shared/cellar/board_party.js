@@ -42,7 +42,7 @@ export function bpStep(run, who, act, data = {}, now = 0) {
   const done = () => { run.n++; run.log.push(Object.assign({ n: run.n }, out)); run.log = run.log.slice(-BP_LOG); return { ok: true, why: "", noop: false }; };
   if (!p) return no(W.none); if (s.over) return no(W.over);
   if (act === "act") {
-    const a = bpClean(data.a), id = String(data.id || ""); if (!a) return no(W.none); if (a.k === "item" && !p.bag.includes(a.item)) return no(W.none);
+    const a = bpClean(data.a), id = String(data.id || ""); if (!a) return no(W.none); if (a.k === "item" && !p.bag.concat((p.found || []).map(x => x.id)).includes(a.item)) return no(W.none);
     const was = a.k === "walk" && s.mode === "turn" ? JSON.stringify(s) : null, r = bdAct(s, who, id, a); if (!r.ok) return no(r.why);
     out.id = id; out.a = a; out.ev = r.ev; if (data.nonce) out.nonce = String(data.nonce).slice(0, 24);
     run.undo = was && !r.ev.some(e => e.t !== "move") ? { by: who, s: was } : null; if (p.done) { p.done = false; if (!s.players.some(x => !x.npc && x.done)) run.due = null; } // 按了結束又想動：算還沒結束
@@ -87,7 +87,7 @@ function bpRound(run, out) {
 // 畫面送來的動作：只留認得的欄位
 function bpClean(a) {
   if (!a || typeof a !== "object" || !BP_ACTS.includes(a.k)) return null;
-  const o = { k: a.k }; if (typeof a.to === "string") o.to = a.to.slice(0, 24); ["x", "y", "way"].forEach(k => { if (Number.isInteger(a[k])) o[k] = a[k]; }); if (typeof a.item === "string") o.item = a.item.slice(0, 24); if (a.k === "bag") o.list = (Array.isArray(a.list) ? a.list : []).filter(k => typeof k === "string").slice(0, 8).map(k => k.slice(0, 24));
+  const o = { k: a.k }; if (typeof a.to === "string") o.to = a.to.slice(0, 24); ["x", "y", "way"].forEach(k => { if (Number.isInteger(a[k])) o[k] = a[k]; }); if (typeof a.item === "string") o.item = a.item.slice(0, 24); if (a.k === "item" && a.got === true) o.got = true; if (a.k === "bag") o.list = (Array.isArray(a.list) ? a.list : []).filter(k => typeof k === "string").slice(0, 8).map(k => k.slice(0, 24));
   return a.k === "walk" && !(Number.isInteger(o.x) && Number.isInteger(o.y)) ? null : o;
 }
 // 這位旅客說什麼（沒有就空字串）；unit 是他站在地圖上的那盞燈
