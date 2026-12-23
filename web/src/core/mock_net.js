@@ -113,6 +113,7 @@ export function mockCall(name, d = {}) {
   let r;
   if (d.act && !OV.hung && voteParam("hang") === d.act) { const ms = +voteParam("hangms"); if (!ms) return new Promise(() => {}); return wait(ms).then(() => { OV.hung = true; return mockCall(name, d); }); } // 看「還在等」的畫面：?mock&hang=open（正在入座）、sbInfo（翻開轉盤、本子）、join（同桌入座）。加 &hangms=1500：等 1.5 秒就載好（看標誌淡出）
   if (name === "storyVote") return wait(250).then(() => voteAnswer(d));
+  if (name === "casino" && d.act === "open" && voteParam("last")) { const go = x => playMock(clone(FIX.responses["casino:open"]), x, voteParam), v = go({ act: "deal", text: "42000" }); return wait(30).then(() => apply(voteParam("last") === "half" ? v : go({ act: "stand", seq: v.round.seq }))); } // 進門前打過壹手：?mock&play=1&last=1 打完了、last=half 打到壹半
   if (name === "casino" && PLAY_ACTS.includes(d.act)) return wait(120).then(() => apply(playMock(clone(FIX.responses["casino:open"]), d, voteParam))); // 21 點、轉盤、大禮包、餐車：真規則、假錢包（?mock&slot=24、?mock&stars=5、?mock&play=1）
   if (name === "casino" && d.act === "econCard") return wait(80).then(() => apply(econMock(voteParam("econ"), d))); // 拚經濟小遊戲：真規則、假錢包
   if (name === "casino" && d.act === "fx" && d.op === "chart") return wait(60).then(() => fxChartMock(d.id, d.tf)); // 外匯走勢圖（手寫的假資料）

@@ -37,6 +37,8 @@ const STATES = [
   HOLDEM("full", "按了加注", [`await byText("button", /^加注/);`], `has(".hd-slide input[type=range]") && has("button", /^半池/)`), HOLDEM("full", "全下確認", [`await byText("button", /^全下/);`], `has("button", /^確定全下/)`), HOLDEM("play", "離桌確認", [`await byText("button", /^離桌/);`], `has("button", /^蓋牌離桌/)`),
   { id: "casino", q: "mock&table=play&hang=join", as: "casino:同桌+正在入座", js: run(`await byText("button", /開壹桌/);`, ok(`has(".nb-table .cas-wait-mark")`, "大標誌")) },
   { id: "casino", q: PLAY, as: "casino:21點+輪到我", js: run(...DEAL, MINE) },
+  { id: "casino", q: PLAY + "&last=1", as: "casino:21點+上次打完再進來", js: run(ok(`has("button", /^發牌/) && !has(".cas-result")`, "乾淨的桌子"), `await byText("[role=tab]", /餐車/);`, `await byText("button", /^買/);`, ok(`has(".cas-chips", /\\d/)`, "買好了"), `await Z(800);`, `await byText("[role=tab]", /牌桌/);`, ok(`has("button", /^發牌/) && !has(".cas-result")`, "買完東西回來還是乾淨的")) },
+  { id: "casino", q: PLAY + "&last=half", as: "casino:21點+上次打到壹半", js: run(ok(`has("button", /^停牌/)`, "接著打")) },
   { id: "casino", q: PLAY, as: "casino:21點+結算", js: run(...DEAL, MINE, `await byText("button", /^停牌/);`, ok(`has(".cas-result")`, "21 點結果")) },
   { id: "casino", q: PLAY, as: "casino:轉盤+下注中", js: run(...WHEEL) },
   { id: "casino", q: PLAY, as: "casino:轉盤+轉完", js: run(...WHEEL, `await byText(".sb-go button", /^轉/, "轉的鈕");`, `await Z(9000);`, ok(`has(".sb-res")`, "轉盤結果"), ok(`has(".wh-board .sb-opt:enabled")`, "轉完還能再押")) },

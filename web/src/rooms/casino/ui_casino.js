@@ -84,7 +84,7 @@ async function call(act, data) {
 function sync(r) {
   if (!S || !r) return;
   if (r.wallet) { S.w = r.wallet; if (ADDONS.workPeek) ADDONS.workPeek(r.wallet); } // 欠款要送人下去、還清了回來（決定 0064，ui_work.js）
-  if ("round" in r) S.round = r.round;
+  if ("round" in r) S.round = r.round && r.round.state === "done" && r.round.id === S.oldHand ? null : r.round; // 伺服器每次都會帶著最後那壹手；進門前就打完的不擺上桌
   if (r.house) S.house = r.house;
   if (r.econ && Number.isFinite(r.econ.left)) S.ec = { left: r.econ.left, perDay: r.econ.perDay }; // 拚經濟今天還剩幾次（伺服器算的）
   if (r.econCard && !r.econRes) S.ecc = r.econCard; // 拚經濟小遊戲的檢視（決定 0200）；動作的結果（開拚、追加、收手）都由 ui_casino_econ.js 演完才換
@@ -148,6 +148,7 @@ export async function openCasino(o) {
     await NET.flush().catch(() => {});
     const r = await call("open");
     if (S !== s) return;
+    s.oldHand = r.round && r.round.state === "done" ? r.round.id : null; // 進門是新的開始：上次的輸贏不留著（12-23 翊文）。還沒打完的照舊接著打
     sync(r);
     say([pick(CAS_TEXT.hello), Math.random() < 0.5 ? pick(CAS_ECON.chat) : pick(CAS_TEXT.idle)]); // 荷官的身世壹點壹點露出來（拚經濟）
     if (r.round && r.round.state === "playing") say(["上次那壹手還沒打完，繼續吧。"]);
