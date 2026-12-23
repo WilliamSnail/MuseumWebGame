@@ -122,7 +122,7 @@ export const boardStep = onCall(async req => {
   if (act === "place") { const id = data && data.scene; if (typeof id !== "string" || !sceneNow(id)) throw bad("這個地方還不能壹起去"); await changeParty(pid, p => partyPlace(p, me.uid, id)); return { ok: true }; }
   if (act === "start") return start(me, pid);
   if (act === "again") { await pruneGone(me, pid); await changeParty(pid, p => (p.kind === "board" ? partyBack(p, me.uid) : { ok: false, reason: "這不是地下的隊伍" })); await runRef(pid).remove().catch(() => {}); return { ok: true }; }
-  if (act === "tick") return step(pid, me.uid, act, { off: data && data.away ? await offOf(pid, me.uid) : [] });
+  if (act === "tick") return step(pid, me.uid, act, { off: await offOf(pid, me.uid) });
   if (["act", "end", "undo", "say"].includes(act)) return step(pid, me.uid, act, data);
   throw new HttpsError("invalid-argument", "不認得的動作");
 });
