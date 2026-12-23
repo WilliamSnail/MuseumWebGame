@@ -4,7 +4,7 @@
 //   node tools/check/ui_reach_mid.cjs [--port 5393] [--set 3] [--only 賭場,銀行] [--out 資料夾]
 // 地下走到一半的在 crate_party.cjs --users 甲 --fake-npc 2 --case reach。走不到的步驟會寫「沒走到」，不算過。
 const fs = require("fs"), path = require("path"), os = require("os");
-const { measure, report } = require("./ui_reach_live.cjs");
+const { measure, report, resizeOpen } = require("./ui_reach_live.cjs");
 const { open, sleep } = require("./crate_check.cjs");
 const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
 const PORT = val("--port", "5393"), SET = +val("--set", 3), OUT = val("--out", path.join(os.tmpdir(), "ui_reach_mid")), ONLY = val("--only", ""), J = JSON.stringify, BACK = [1440, 960];
@@ -51,6 +51,12 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
     const r = await fetch(`http://127.0.0.1:${lib.ports(SET).fs}/v1/projects/demo-pepe4/databases/(default)/documents/casinoAuction/main`, { method: "PATCH", headers: { Authorization: "Bearer owner", "Content-Type": "application/json" }, body: J({ fields: { data: { stringValue: J(doc) } } }) });
     console.log(`　放了三場假的拍賣（${r.status}）`);
   };
+  // 開著改大小（翊文 12-24「adaptive design 到底成功了嗎」）：以前都是換一種大小量一次靜的畫面，這裡看開著的東西改完還在不在、關不關得掉
+  const has = sel => B.run(`[...document.querySelectorAll(${J(sel)})].some(e=>e.getBoundingClientRect().width>0)`);
+  const press = sel => `(()=>{const e=[...document.querySelectorAll(${J(sel)})].find(x=>x.getBoundingClientRect().width>0&&!x.disabled);if(!e)return false;e.scrollIntoView({block:'center'});e.click();return true})()`;
+  const desk = async () => { await B.send("Emulation.setDeviceMetricsOverride", { width: 1707, height: 850, deviceScaleFactor: 1, mobile: false }); await B.send("Emulation.setTouchEmulationEnabled", { enabled: false }); };
+  const grow = (name, box) => resizeOpen(B, name, box, { rows, out: OUT, check, end: [1707, 850, 0] });
+  const known = () => B.run("[...document.querySelectorAll('button')].filter(e=>e.getBoundingClientRect().width>0&&e.textContent.trim()==='知道了').forEach(e=>e.click())");
   const want = g => !ONLY || ONLY.split(",").includes(g);
   const FLOWS = {
     賭場: async () => {
@@ -164,6 +170,32 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       await B.run(tap("婉拒", ".inv-card")); await sleep(1000);
       if (await step("選單", tap("選單"), 1200)) { await m("選單"); if (await step("信箱", tap("信箱"), 1500)) await m("信箱"); }
       await fresh("融合"); await m("fusion"); /* 跟不用登入那組同一個畫面名字，舊問題清單才對得上 */
+    },
+    改大小館內: async () => {
+      // 畫廊：牆上的畫放大，開著改大小，再關掉
+      await desk(); await fresh(""); await B.run("__qa.go('gallery',{tab:'main'},{action:false})"); await sleep(3000); await known(); await sleep(500);
+      if (await step("畫放大", press("#room [data-pic]:not(.locked):not(:has(.ex-san)) .frame"), 2500)) { await grow("畫放大", ".focus-layer"); await sleep(600); if (await step("畫放大·關", press(".focus-actions .btn"), 2500)) check("畫放大：改完大小關得掉", !(await has(".focus-layer"))); }
+      // 圖鑑室：放一隻傳說級的進收藏，看閃卡（手機寬度是另外開一張大的；電腦直接看右邊那張）
+      await desk(); await fresh(""); const seeded = await B.run("(async()=>{const at=k=>performance.getEntriesByType('resource').map(e=>e.name).find(x=>x.includes(k)),u=await import(at('src/core/ui_core.js')),L=await import(at('shared/core/logic.js')),R=await import(at('src/rooms/ui_rooms_collect.js'));const p={稀有度:'傳說級稀有',心情:'開心',顏色:'綠',帽子:'巫師帽',姿勢:'站著'},k=L.pepeKey(p);u.P.pepes[k]=u.P.pepes[k]||{n:1};u.go('codex',{},{action:false});await new Promise(r=>setTimeout(r,1500));R.showCodexCell(document.querySelector('.cx-detail'),p);return true})()"); check("閃卡：圖鑑裡放得進去", !!seeded); await sleep(1500); await known();
+      await B.send("Emulation.setDeviceMetricsOverride", { width: 375, height: 740, deviceScaleFactor: 1, mobile: true }); await sleep(2500);
+      if (!(await has(".foil-open"))) { await B.run("(async()=>{const at=k=>performance.getEntriesByType('resource').map(e=>e.name).find(x=>x.includes(k)),L=await import(at('shared/core/logic.js')),R=await import(at('src/rooms/ui_rooms_collect.js'));R.showCodexCell(document.querySelector('.cx-detail'),{稀有度:'傳說級稀有',心情:'開心',顏色:'綠',帽子:'巫師帽',姿勢:'站著'})})()"); await sleep(1000); }
+      if (await step("看閃卡", press(".foil-open"), 2000)) { await grow("閃卡", ".foil-layer"); await sleep(600); if (await step("閃卡·好了", tap("好了", ".foil-layer"), 1200)) check("閃卡：改完大小關得掉", !(await has(".foil-layer"))); }
+      // 銀行：打好股數、開著確認框改大小，再真的買
+      await desk(); await fresh("銀行"); await known(); if (await step("股票頁籤", tap("股票"), 2500)) {
+        const shut = await B.run("[...document.querySelectorAll('.bank-stk, .bank-page, #room')].some(e=>/停盤中/.test(e.textContent))"), CONFIRM = "[aria-modal=true], .nb-layer .mini-card, .mini-layer";
+        if (shut) console.log("　停盤中（23:30～05:00）：買進按不下去，只改大小看股票頁");
+        else if ((await step("買幾股", type(".bank-sv-n", 10), 600)) && (await step("買進", tap("▲ 買進"), 1500))) { await grow("買股票確認框", CONFIRM); const yes = "(()=>{const b=[...document.querySelectorAll('[aria-modal=true] button, .nb-layer button, .mini-layer button')].filter(e=>e.offsetParent&&/確|買/.test(e.textContent)).pop();if(!b)return false;b.click();return true})()"; if (await step("確認買", yes, 3500)) check("買股票：改完大小按得到確認、框收掉", !(await has(".mini-layer"))); }
+        await grow("股票頁", ".bank-sv-n, .bank-stk, .bank-page");
+      }
+    },
+    改大小賭場: async () => {
+      // 每一桌：坐下（或下一注）→ 開著改大小 → 做完、離開
+      const enter = async game => { await desk(); await fresh("賭場"); await B.until("!!document.querySelector('#casBet, .bj-nav')", 30000); await sleep(1500); await known(); if (game) { await step(game + "·選桌", tap(game, ".bj-nav"), 2000); await known(); await sleep(800); await known(); } };
+      const leave = async name => { await B.run(press(".nb-x")); await sleep(2000); check(name + "：改完大小離得開賭場", !(await has(".nb-casino"))); };
+      await enter(); if ((await step("21 點下注", type("input[aria-label='下注的籌碼']", 1000), 500)) && (await step("發牌", tap("發牌"), 3500))) { await known(); await grow("21點打到一半", ".nb-casino .blackjack"); await B.run(tap("停牌")); await sleep(4000); check("21點：改完大小，停牌按得到、這一手走完", await has("#casBet, input[aria-label='下注的籌碼']")); await leave("21點"); }
+      await enter("轉盤"); await grow("轉盤", ".nb-casino .cas-body"); await leave("轉盤");
+      await enter("差壹畫"); await grow("差壹畫", ".nb-casino .cas-body"); await leave("差壹畫");
+      await enter("德州"); if (await step("德州·坐下", tap("坐下", ".nb-casino"), 4000)) { await known(); await grow("德州坐著等人", ".nb-casino .seats-leave"); if (await step("德州·離桌", press(".seats-leave"), 3000)) { await B.run(tap("離桌")); await sleep(1500); check("德州：改完大小離得了桌", !(await B.run("[...document.querySelectorAll('.seats-leave')].some(e=>e.textContent.trim()==='離桌')"))); } } await leave("德州");
     },
   };
   try {
