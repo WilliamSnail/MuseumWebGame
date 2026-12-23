@@ -131,7 +131,7 @@ export function makePeople(o) {
   //   走到一半的多等一下（goneMs）：手機切出去回個訊息，回來還在隊伍裡。伺服器說還不行就過一會再問，最多 6 次
   const gone = new Map(), offline = id => !!NET.roster.length && (f => !f || f.status === "offline")(NET.roster.find(r => r.id === id)), forget = id => { const g = gone.get(id); if (g) clearTimeout(g.t); gone.delete(id); };
   const prune = (id, g) => { if (dead || !pid || !party || !party.members[id] || !offline(id)) { forget(id); return; } g.t = setTimeout(() => prune(id, g), 5000); if (nowMs() - g.at < waitOf() || (party.phase === "done" && party.leader !== id)) return; /* 走完了：隊員留著等他回來拿；隊長照移，不然大家卡在等他 */ if (++g.n > 6) { clearTimeout(g.t); return; } call("partyAction", { pid, act: "prune", uid: id }).catch(() => {}); };
-  const waitOf = () => (party && party.phase === "running" ? NUM.cellarBoard.party.goneMs : PARTY.offlineWaitMs);
+  const waitOf = () => (party && party.phase !== "lobby" ? NUM.cellarBoard.party.goneMs : PARTY.offlineWaitMs); // 走完了也等一分鐘：隊長剛好那時候斷線，回來才拿得到
   const roster = NET.on("roster", () => {
     if (box) drawSheet(); if (!party) return; for (const x of people()) { if (x.me || x.npc) continue; if (!offline(x.id)) forget(x.id); else if (!gone.has(x.id)) { const g = { at: nowMs(), n: 0, t: 0 }; gone.set(x.id, g); g.t = setTimeout(() => prune(x.id, g), PARTY.offlineWaitMs); } }
   });

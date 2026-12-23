@@ -46,7 +46,7 @@ export function bpStep(run, who, act, data = {}, now = 0) {
     const a = bpClean(data.a), id = String(data.id || ""); if (!a) return no(W.none); if (a.k === "item" && !p.bag.concat((p.found || []).map(x => x.id)).includes(a.item)) return no(W.none);
     const was = a.k === "walk" && s.mode === "turn" ? JSON.stringify(s) : null, r = bdAct(s, who, id, a); if (!r.ok) return no(r.why);
     out.id = id; out.a = a; out.ev = r.ev; if (data.nonce) out.nonce = String(data.nonce).slice(0, 24);
-    run.undo = was && !r.ev.some(e => e.t !== "move") ? { by: who, s: was } : null; if (p.done) { p.done = false; if (!s.players.some(x => !x.npc && x.done)) run.due = null; } // 按了結束又想動：算還沒結束
+    run.undo = was && !r.ev.some(e => e.t !== "move") ? { by: who, s: was } : null; if (p.done) { p.done = false; bpIdle(run); } // 按了結束又想動：算還沒結束
     if (a.k === "walk" && s.mode === "walk" && id === (bpYou(s, who) || {}).id) { // 逛的時候：自己的佩佩跟上；帶頭的人走，旅客也跟上
       const lead = bpHumans(s)[0], follow = [who].concat(lead && lead.id === who ? bpNpcs(s).map(x => x.id) : []);
       for (const w of follow) for (const m of bdFollow(s, w, id)) { if (s.mode !== "walk") break; const q = bdAct(s, w, m.id, { k: "walk", x: m.x, y: m.y }); if (q.ok) out.side.push(q.ev); }
@@ -58,11 +58,11 @@ export function bpStep(run, who, act, data = {}, now = 0) {
     p.said = now; out.i = i; if (at) { out.x = data.x; out.y = data.y; } if (data.nonce) out.nonce = String(data.nonce).slice(0, 24);
     if (p.san < NUM.cellarBoard.party.sayLow) out.low = true; const re = bpHear(run, p, i, out); if (re) out.re = re; return done();
   }
-  if (act === "undo") { if (!run.undo || run.undo.by !== who) return no(W.later); run.s = JSON.parse(run.undo.s); run.undo = null; return done(); }
+  if (act === "undo") { if (!run.undo || run.undo.by !== who) return no(W.later); run.s = JSON.parse(run.undo.s); run.undo = null; run.s.players.forEach(x => { if (x.id === who) x.done = false; }); return done(); } // 復原是想重走：不算按過結束，不然變成「按了，但沒有倒數」
   run.undo = null;
   if (act === "end") {
     if (s.mode !== "turn") return no(W.later);
-    if (data.off) { p.done = false; if (!s.players.some(x => !x.npc && x.done)) run.due = null; return done(); }
+    if (data.off) { p.done = false; bpIdle(run); return done(); }
     p.done = true; if (bpHumans(s).some(x => !x.done)) { run.due = run.due || now + NUM.cellarBoard.party.endMs; return done(); }
     bpRound(run, out); return done();
   }
@@ -74,10 +74,12 @@ export function bpStep(run, who, act, data = {}, now = 0) {
     const was = s.round, r = bdLeave(s, who); out.ev = r.ev; const left = bpHumans(s); if (s.over || s.round !== was) { run.due = null; out.ended = !s.over; } // 只剩他沒按：bdLeave 已經讓牠們動了
     if (!s.over && !left.length) bpNpcs(s).forEach(x => { out.ev.push(...bdLeave(s, x.id).ev); }); // 真人都上去了，旅客也上去
     else if (!s.over && s.mode === "turn" && left.every(x => x.done)) bpRound(run, out); // 還有旅客沒動：真人都按了，照順序來
-    return done();
+    if (!s.over) bpIdle(run); return done(); // 按了結束的人走了：還在的人沒有一個按著，就不要繼續倒數
   }
   return no(W.none);
 }
+// 還在場的人沒有一個按著「結束回合」：倒數停掉（走掉的人按過的不算）
+function bpIdle(run) { if (!bpHumans(run.s).some(x => x.done)) run.due = null; }
 // 旅客聽到短句：回一句（輪流回，不要大家一起說），回合制的時候這回合照做。不安的聽不進去
 const BP_HEAR = ["guard", "push", "hold", "pick", "help", "wait", "end", "go"];
 function bpHear(run, p, i, at) {

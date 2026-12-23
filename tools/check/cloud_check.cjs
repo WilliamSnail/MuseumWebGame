@@ -44,8 +44,8 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
 }
 // 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤和 WALKS 裡的＝crate_party 那支，其他是 ui_reach_mid 的組名。
 // WALKS：兩個帳號真的走一遍，不量按鈕。{ 名字: [crate_party 的 --case, 照片資料夾, 其他選項] }；要加新的走法，在這裡加一行，MID 再寫名字
-const WALKS = { 換道具: ["bag", "bag"], 借佩佩: ["inv-lend", "lend"], 旅客聽話: ["talk", "talk", "--fake-npc", "1"], 斷線半分鐘: ["offline30", "off30"], 離開太久: ["gone", "gone"] };
-const MID = [["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣"], ["走棋盤"], ["換道具", "借佩佩", "旅客聽話"], ["斷線半分鐘", "離開太久"]], SET = "1", PORT = "5301";
+const WALKS = { 換道具: ["bag", "bag"], 借佩佩: ["inv-lend", "lend"], 旅客聽話: ["talk", "talk", "--fake-npc", "1"], 斷線半分鐘: ["offline30", "off30"], 離開太久: ["gone", "gone"], 隊長補拿: ["latelead", "latelead"], 隊友補拿: ["latepay", "latepay"] };
+const MID = [["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣"], ["走棋盤"], ["換道具", "借佩佩", "旅客聽話"], ["斷線半分鐘", "離開太久"], ["隊長補拿", "隊友補拿"]], SET = "1", PORT = "5301";
 function midPlan(want) {
   const l = MID.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
   const unknown = (want || []).filter(x => !MID.flat().includes(x));

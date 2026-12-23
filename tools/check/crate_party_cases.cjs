@@ -13,7 +13,7 @@
 //   結算（要先在工作副本把 NUM.casino.sea.chance 改 1 才撈得到；不要提交；模擬器 --set 3）
 //   grab 兩人同時走上同壹樣東西／shove 兩人的佩佩同時推同壹隻（直接改模擬器裡的站位，一定走得到）
 //   reach 一路停在玩到一半的各個畫面，13 種大小真的點（ui_reach_live.cjs；--users 甲 --fake-npc 2 --limit 900 只開一個瀏覽器）
-//     pay 打完兩人都記到、重進不重複、撈籌碼進錢包／latepay 關掉馬上走完、回來補拿／lategone 離太久才回來
+//     pay 打完兩人都記到、重進不重複、撈籌碼進錢包／latepay 關掉馬上走完、回來補拿／latelead 隊長走完時不在，半分鐘後回來／lategone 離太久才回來
 const { open, sleep } = require("./crate_check.cjs");
 
 const J = JSON.stringify, fs2 = require("fs");
@@ -224,14 +224,14 @@ CASES.pay = async c => {
   }
   const d = ((await doc("casinoWallets/" + c.ids[0])) || {}).cellarDive; console.log("　　今天撈的紀錄", J(d)); c.line(!!d && d.n <= 3, `一天最多三次（${d && d.n}）`);
 };
-async function missed(c, H, gone) {
-  const [A, B] = c.L; await H.fight(c.L); const pid = await A.run("__crate.people.pid"); B.close(); await sleep(gone);
+async function missed(c, H, gone, who = 1) { // who：第幾個人離開（0 是隊長）
+  const A = c.L[1 - who], B = c.L[who]; await H.fight(c.L); const pid = await A.run("__crate.people.pid"); B.close(); await sleep(gone);
   const run = JSON.parse((await db("boardRun/" + pid, "GET")).j); run.s.over = "win"; run.s.how = "find"; run.n++;
   await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await db(`parties/${pid}/phase`, "PUT", "done"); await sleep(1500);
   console.log("　　重開前隊伍", J(Object.keys(((await db("parties/" + pid, "GET")) || { members: {} }).members)), "走完後隊長那邊", J(await H.see(A)));
-  const b = await reenter(c, 1, B.u), veil = await b.until(VEIL, 8000); await c.shot(b, "m0回來"); await c.shot(A, "m1隊長"); const s = await paid(c.ids[1]);
+  const b = await reenter(c, who, B.u), veil = await b.until(VEIL, 8000); await c.shot(b, "m0回來"); await c.shot(A, "m1在場的"); const s = await paid(c.ids[who]);
   console.log("　　回來的人", J({ 補發: veil, paid: s.paid, scenes: s.scenes, insp: s.insp }), "隊伍", J(Object.keys(((await db("parties/" + pid, "GET")) || { members: {} }).members))); console.log("　　回來的人看到", J(await b.run("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)")));
-  const a = await paid(c.ids[0]); c.line(a.paid.includes(run.id), "在場的隊長有記到");
+  const a = await paid(c.ids[1 - who]); c.line(a.paid.includes(run.id), "在場的那位有記到");
   return { b, run, veil, s };
 }
 CASES.latepay = async (c, H) => {
@@ -240,7 +240,9 @@ CASES.latepay = async (c, H) => {
   const s = await paid(c.ids[1]); c.line(s.paid.includes(run.id), "補發有記進存檔");
   b.close(); const n = await reenter(c, 1, b.u); await n.run("__qa.go('crate')"); await sleep(5000); const t = await paid(c.ids[1]); c.line(!(await n.run(VEIL)) && J(t) === J(s), "再進來一次不會拿兩次");
 };
-CASES.lategone = async (c, H) => { const { veil, s, run } = await missed(c, H, 25000); console.log("　　離開 25 秒才回來：" + (veil || s.paid.includes(run.id) ? "有補發" : "沒有補發")); };
+// 隊長在走完的時候剛好不在，半分鐘後回來：還在隊伍裡，拿得到那一場（以前 10 秒就被移走）
+CASES.latelead = async (c, H) => { const { veil } = await missed(c, H, 28000, 0); c.line(veil, "隊長走完時不在，半分鐘後回來看到補發"); };
+CASES.lategone = async (c, H) => { const { veil, s, run } = await missed(c, H, 80000); console.log("　　離開 80 秒才回來：" + (veil || s.paid.includes(run.id) ? "有補發" : "沒有補發")); };
 
 // ---------- 同時撿、同時推：把兩個人擺到目標旁邊，再一起出手 ----------
 async function place(c, H, ids, target) {
