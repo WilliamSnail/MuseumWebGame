@@ -22,6 +22,7 @@ import { casinoState, handEl } from "./ui_casino.js";
 import { actKeys, betOf, betRail, betSpot, chipsSettle, scoreTag } from "./ui_casino_blackjack.js";
 import { bankPane, emptySeat, hashOf, roomy, seatEl, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
+import { waitIn } from "./casino_mark.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
@@ -278,7 +279,7 @@ function draw() {
   const talk = wide ? null : btn([icon("mail"), " 說話", s.unread ? h("i", { class: "seats-dot", "aria-label": "有新的話" }) : null], () => { s.sideOpen = !s.sideOpen; draw(); }, "small seats-talk");
   const was = s.topEls || [], top = [keep(was[0], chips), keep(was[1], talk), was[2] || btn("離桌", () => s.m.close(), "small seats-leave")];
   if (!was.length || top.some((e, i) => e !== was[i])) s.m.setTop(s.topEls = top);
-  if (!v) { s.m.surface.replaceChildren(h("p", { class: "nb-empty" }, s.gone ? "這桌收了。" : "正在入座……")); return; }
+  if (!v) { if (s.gone) s.m.surface.replaceChildren(h("p", { class: "nb-empty" }, "這桌收了。")); else waitIn(s.m.surface, "正在入座……"); return; }
   const R = s.room || (s.room = seatsRoom(() => { if (T === s && s.stage) s.skip = true; }));
   if (!R.el.isConnected) s.m.surface.replaceChildren(R.el);
   const me = v.seats.find(x => x.you), at = v.seats.indexOf(me), others = v.seats.slice(at + 1).concat(v.seats.slice(0, Math.max(0, at))), inv = inviteInfo(s, v);

@@ -13,6 +13,7 @@ import { ADDONS, PANELS, setChips } from "../../core/ui_core.js"; import { UI, b
 import { PARTY_HOOKS } from "../../panels/ui_party.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 import { casSfx } from "../../fx/casino_sfx.js";
+import { markWait, waitIn } from "./casino_mark.js";
 import { flyCards, gameIntro } from "./ui_casino_felt.js";
 import { bankPane, roomy, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
@@ -158,13 +159,12 @@ function draw() {
   const was = st.topEls || [], top = [keep(was[0], chips == null ? null : h("span", { class: "cas-chips" }, icon("dice"), " 籌碼 ", h("b", null, casNum(chips)))), keep(was[1], wide ? null : btn([icon("scroll"), seated ? " 這桌" : " 怎麼玩"], () => { H.sideOpen = !H.sideOpen; draw(); }, "small seats-talk")),
     keep(was[2], st.pid ? btn("離桌", () => leave(), "small seats-leave") : btn("回賭場", backToCasino, "small seats-leave"))];
   if (!was.length || top.some((e, i) => e !== was[i])) st.m.setTop(st.topEls = top);
+  if (st.loading && !st.view) { waitIn(st.m.surface, "正在搬椅子……"); return; }
   const R = st.room || (st.room = seatsRoom(() => {}));
   R.table.classList.add("hd-felt");
   if (!R.el.isConnected) st.m.surface.replaceChildren(R.el);
-  if (st.loading && !st.view) { R.put(R.area, []); R.put(R.rail, [h("p", { class: "cas-count" }, "正在搬椅子……")]); } else {
-    const [area, rail] = seated ? holdemTable(st, { left: leftSec(st), invite: inviteInfo(st) }, DO) : holdemSetup(st, chips, DO);
-    R.put(R.area, area); R.put(R.rail, rail, [st.busy]);
-  }
+  const [area, rail] = seated ? holdemTable(st, { left: leftSec(st), invite: inviteInfo(st) }, DO) : holdemSetup(st, chips, DO);
+  R.put(R.area, area); R.put(R.rail, rail, [st.busy]);
   R.side.hidden = !wide && !st.sideOpen;
   const tabs = sideTabs([["talk", seated ? "這桌" : "怎麼玩", "scroll"], ["bank", "銀行", "bank"]], st.side, id => { H.side = id; draw(); }, () => { H.sideOpen = false; draw(); });
   const notes = st.notesEl || (st.notesEl = h("div", { class: "seats-pane" }));
@@ -179,7 +179,7 @@ function draw() {
 ADDONS.casinoGame({ id: "holdem", name: "德州", ic: "users", pane: () => {
   if (!NUM.casino.holdem || !NUM.casino.holdem.on) return h("p", { class: "nb-empty" }, "德州撲克現在不開。");
   setTimeout(() => openHoldem(), 0); // 德州自己壹個框：等賭場這次畫完再開（開了會把賭場的框關掉）
-  return h("p", { class: "nb-empty" }, "正在搬椅子……");
+  return markWait("正在搬椅子……");
 } });
 PARTY_HOOKS.holdem = {
   open: pid => openHoldem(pid),
