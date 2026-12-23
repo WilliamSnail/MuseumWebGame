@@ -35,6 +35,13 @@ T("舊分支：沒併、超過 7 天、沒開 PR、不是已合併 PR 的 head �
   ];
   assert.deepStrictEqual(H.staleBranches(bs, { openHeads: new Set(["claude/has-pr"]), mergedHeads: new Set(["s"]), now }), ["claude/old"]);
 });
+T("當成以後那天跑的測試：紅的寫出是哪天、哪一條；都綠就不寫（12-24）", () => {
+  const { laterRed, body } = require("../../tools/check/actions_health.cjs");
+  const l = laterRed("當成 2026-12-25 06:00（台灣）來跑\n✓ 甲：好\n當成 2026-12-31 06:00（台灣）來跑\n✗ 乙：1 failed\n    ✗ 裡面的細節\n1 項沒過");
+  assert.deepStrictEqual(l, ["2026-12-31：乙：1 failed"]);
+  assert.ok(body([], { settings: [], stale: [], later: l }).includes("2026-12-31：乙"));
+  assert.strictEqual(body([], { settings: [], stale: [], later: [] }), "");
+});
 T("issue 內容：沒事回空字串；有事三段各自出現", () => {
   assert.strictEqual(H.body([], { settings: [], stale: [] }), "");
   assert.ok(H.body([], { settings: [], stale: [], notes: ["看不到分支：x"] }).includes("沒檢查成"), "檢查不成也要說");

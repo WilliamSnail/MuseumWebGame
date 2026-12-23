@@ -11,7 +11,7 @@
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", ".."), OUT = path.join(ROOT, "cloud_out"), WF = "browser-check.yml", MAX = 12; // 免費帳號全部的流程加起來同時 20 台：留 8 台給別人的 PR 檢查和部署
-const KINDS = ["reach", "ui", "bank", "mid"], SAFE = /^[\p{L}\p{N}:+_,.\-]*$/u;
+const KINDS = ["reach", "ui", "bank", "mid"], SAFE = /^[\p{L}\p{N}:+_,.?=&\-]*$/u; // ?=& 是「bank:外匯:pos?fxa=big」這種畫面的名字；名字走環境變數和參數陣列，不經過指令列
 const STOP_MIN = 24; // GitHub 上一份最多 28 分鐘（browser-check.yml），超過會整份被取消、什麼都不留：自己先停
 const uniq = a => [...new Set(a)];
 // 分工：重的先放，每次給手上最輕的那台。不照順序切：慢的常常排在一起（銀行十個頁籤）
