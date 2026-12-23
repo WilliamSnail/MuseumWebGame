@@ -12,14 +12,7 @@ export const seeded = n => { let a = n | 0; return () => { a = (a + 0x6d2b79f5) 
 // ---------- 畫布 ----------
 const made = { room: null, over: null, table: null };
 export const LIVE_SEC = 8, LIVE_FPS = 24;
-export function webglOk() { try { if (/[?&]flat\b/.test(location.search)) return false; const c = document.createElement("canvas"); return !!(window.WebGL2RenderingContext && c.getContext("webgl2")); } catch (e) { return false; } }
-// 有沒有真的顯示卡。沒有的話瀏覽器用 CPU 硬算，21 點發牌時壹秒只有 3 格（12-23 量的），所以賭場的立體畫面看這個，不看 webglOk
-const SOFT = /swiftshader|llvmpipe|softpipe|basic render|\bwarp\b|software/i; let gpu = null;
-export const isSoft = name => SOFT.test(String(name || ""));
-export function gpuOk() {
-  if (gpu != null) return gpu; if (!webglOk()) return (gpu = false);
-  try { const g = document.createElement("canvas").getContext("webgl2"), x = g.getExtension("WEBGL_debug_renderer_info"), n = g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER), l = g.getExtension("WEBGL_lose_context"); if (l) l.loseContext(); return (gpu = !isSoft(n)); } catch (e) { return (gpu = false); }
-}
+export { gpuOk, isSoft, webglOk } from "./gl_ok.js";
 // 整個遊戲最多三張：room 是整個場景（地下），over 是透明的、疊在壹般畫面上（骰子、揭曉的光），table 是壹直在的牌桌（21 點）
 export const stage = () => newStage("room"), glOverlay = () => newStage("over"), glTable = () => newStage("table");
 function newStage(kind) {

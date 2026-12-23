@@ -16,7 +16,7 @@ const LAND = 0.34, OPEN = 0.62, G = 900; // 盒子落地、蓋子彈開在第幾
 export function giftOpen(host, stars) {
   const L = LOOK[stars], win = host.querySelector(".sl-window"); if (!L || !win || document.hidden || !gpuOk()) return null;
   const hb = host.getBoundingClientRect(), wb = win.getBoundingClientRect(), k = host.offsetWidth / hb.width, W = hb.width * k, ox = (wb.left + wb.width / 2 - hb.left) * k, oy = (wb.bottom - hb.top) * k - 12, S = overlayScene(host, ox, oy, { ambient: 0.9, sun: 2.5 }); if (!S) return null;
-  const { scene, st } = S, B = Math.min(104, wb.height * k * 0.52), rnd = seeded(Math.floor(performance.now())), chips = chipSet(), gold = () => mat("brass", { rough: 0.3 }), tie = () => L.tie ? mat("velvet", { color: L.tie }) : gold(); scene.environment = roomLight(st.ren); scene.environmentIntensity = 0.7;
+  const { scene, st } = S, B = Math.min(104, wb.height * k * 0.52), rnd = seeded(Math.floor(performance.now())), chips = chipSet(), gold = () => mat("brass", { rough: 0.3 }), tie = () => L.tie ? mat("velvet", { color: L.tie }) : gold(); scene.environment = roomLight(); scene.environmentIntensity = 0.7;
   // 盒子：身體、蓋子、十字緞帶、蝴蝶結。整個往前傾壹點，看得到蓋子的上面
   const box = new Group(), lid = new Group(), cloth = () => mat("velvet", { color: L.box, repeat: [1, 1] }), put = (to, geo, m, x, y, z) => { const o = new Mesh(geo, m); o.position.set(x, y, z); to.add(o); return o; };
   put(box, new BoxGeometry(B, B * 0.72, B), cloth(), 0, B * 0.36, 0); put(box, new BoxGeometry(B * 0.17, B * 0.73, B * 1.02), tie(), 0, B * 0.36, 0); put(box, new BoxGeometry(B * 1.02, B * 0.73, B * 0.17), tie(), 0, B * 0.36, 0);
