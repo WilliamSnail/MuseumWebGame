@@ -90,8 +90,9 @@ function sum(kind, dir, want) {
   const rows = kind === "reach" ? files.filter(f => f.endsWith(".json")).flatMap(f => JSON.parse(fs.readFileSync(f, "utf8"))) : [];
   const broken = rows.length ? rows.filter(r => r.error || r.hscroll > 1).concat(require("./ui_reach.cjs").judgeRows(rows).fresh) : []; // 舊問題（ui_reach_known.json）不算
   for (const t of kind === "reach" ? bad : txt) { const L = t.split("\n"); out.push(L[0], ...L.slice(1).filter(l => /^(✗|⚠|跳過|  +\S|\d+ |全部|都過|沒有發現|Error)/.test(l))); }
-  if (kind === "reach" && !rows.length) out.push("✗ 一次都沒有量到");
-  return { ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0), lines: out, rows };
+  const noRows = txt.length > 0 && txt.every(t => t.startsWith("# 換道具｜")); if (noRows) txt.forEach(t => out.push(...t.split("\n").filter(l => /秒/.test(l) && l.startsWith("✓")))); // 換道具是走流程，不量按鈕
+  if (kind === "reach" && !rows.length && !noRows) out.push("✗ 一次都沒有量到");
+  return { ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows };
 }
 function local(argv) {
   const kind = argv[0], val = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] || "" : ""; }, { spawnSync } = require("../dev/child.cjs"), git = a => { const r = spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }); if (r.status) throw new Error((r.stderr || "").trim()); return r.stdout.trim(); };
