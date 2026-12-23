@@ -161,6 +161,16 @@ jobs:
         with:
           path: .fn-last
           key: fn-last-${{ github.run_id }}-${{ github.run_attempt }}-1
+      # 存快取失敗只會警告、步驟照樣是綠的，所以再問一次。沒存到就停在這裡（正式站還沒動）：重跑這次就好；急的話從 main 手動部署，手動的不會被這步擋
+      - name: 確認真的存到了（沒存到就先不部署）
+        if: env.HAS_KEY == 'true' && steps.fnh.outputs.need != 'false'
+        continue-on-error: ${{ github.event_name != 'push' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: .fn-last
+          key: fn-last-${{ github.run_id }}-${{ github.run_attempt }}-1
+          lookup-only: true
+          fail-on-cache-miss: true
       - name: 部署（網頁、Firestore 和 Realtime Database 的規則、Functions）
         if: env.HAS_KEY == 'true'
         env:

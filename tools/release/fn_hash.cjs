@@ -9,6 +9,7 @@
 //   node tools/release/fn_hash.cjs --list   列出算進去的檔案（除錯用）
 //   node tools/release/fn_hash.cjs --need .fn-last/hash --event push --github-output
 //     決定這次要不要部署函式，把 hash、need、why 寫進 $GITHUB_OUTPUT。.fn-last/hash 是上一次的紀錄：指紋，或 busy（正在換，還沒成功）
+//   --dir 資料夾   測試用：算別的資料夾，不碰真的 functions/
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const ROOT = path.join(__dirname, "..", ".."), FN = path.join(ROOT, "functions");
 const SKIP_DIR = new Set(["node_modules", ".git"]);
@@ -23,10 +24,12 @@ function files(dir, rel = "") {
   }
   return out;
 }
-// dir（測試用）：算別的資料夾，裡面的 shared/ 要自己先放好，不會去動真的 functions/
-function fnHash(dir) {
+// firebase.json 裡函式的設定（ignore、predeploy…）也算：只改設定、或把設定退回去，函式也要重新部署（12-23）
+const cfg = () => JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, "firebase.json"), "utf8")).functions);
+// dir、conf（測試用）：算別的資料夾，裡面的 shared/ 要自己先放好，不會去動真的 functions/
+function fnHash(dir, conf = cfg()) {
   if (!dir) require("./copy_shared.cjs");
-  const base = dir || FN, list = files(base).sort(), h = crypto.createHash("sha256");
+  const base = dir || FN, list = files(base).sort(), h = crypto.createHash("sha256").update(conf + "\0");
   for (const r of list) { h.update(r + "\0"); h.update(fs.readFileSync(path.join(base, r))); h.update("\0"); }
   return { hash: h.digest("hex").slice(0, 32), list };
 }
@@ -41,7 +44,7 @@ function fnNeed(last, hash, event) {
 }
 module.exports = { fnHash, fnNeed, files };
 if (require.main === module) {
-  const { hash, list } = fnHash(), a = process.argv, arg = k => (a.includes(k) ? a[a.indexOf(k) + 1] || "" : "");
+  const a = process.argv, arg = k => (a.includes(k) ? a[a.indexOf(k) + 1] || "" : ""), { hash, list } = fnHash(arg("--dir"));
   if (a.includes("--need")) {
     const f = arg("--need"), r = fnNeed(fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "", hash, arg("--event"));
     if (a.includes("--github-output") && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `hash=${hash}\nneed=${r.need}\nwhy=${r.why}\n`);
