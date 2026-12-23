@@ -230,7 +230,7 @@ export function bdAlarm(s, ev, byUs = false) {
 export function bdWhy(s, who, id, a) { return bdAct(bdCopy(s), who, id, a).why || ""; }
 export function bdAct(s, who, id, a) {
   const ev = [], no = why => ({ ok: false, why, ev: [] }), W = BD_TEXT.why, u = bdGet(s, id), B = bdB(), f = a.to ? bdGet(s, a.to) : null, turn = s.mode === "turn";
-  if (s.over) return no(W.over); if (!u || u.side !== "us" || u.gone) return no(W.none); if (u.owner !== who) return no(W.owner); if ((bdPlayer(s, who) || {}).away) return no(W.over); if (u.down) return no(W.down);
+  if (s.over) return no(W.over); if (!u || u.side !== "us" || u.gone) return no(W.none); if (u.owner !== who) return no(W.owner); if ((bdPlayer(s, who) || {}).away) return no(W.over); if (u.down) return no(W.down); if (s.roam && !["walk", "see", "give"].includes(a.k)) return no(W.over);
   const yes = () => { bdSettle(s, ev); return { ok: true, why: "", ev }; }, main = () => { if (turn) u.acted = true; };
   if (a.k === "walk") {
     if (turn && u.moved) return no(W.moved); if (!bdReach(s, u).some(p => p.x === a.x && p.y === a.y)) return no(W.far);
@@ -407,6 +407,11 @@ export function bdLeave(s, who) { const ev = []; if (s.over) return { ok: false,
   s.units.filter(u => u.owner === who).forEach(u => { u.gone = true; s.things.filter(t => t.held === u.id).forEach(t => { t.held = null; t.x = u.x; t.y = u.y; ev.push({ t: "drop", id: u.id, thing: t.id }); }); ev.push({ t: "leave", id: u.id }); }); // 牠的佩佩壹起上樓，手上那樣留在地上
   if (s.mode === "turn" && s.players.every(x => x.away || x.done)) bdFoeTurn(s, ev); // 其他人早就按了結束：不用再等
   return { ok: true, why: "", ev };
+}
+// 走完以後再逛一下（翊文 12-23：「打完之前沒收集到的也能收集到」）：複製一份變回「牠安靜了、可以走」，原本那場不動（已經算好了）
+//   只能走路、翻東西、傳東西：不能扶人（受傷的已經算了）、不能用道具。你蹲著也站起來，才走得動
+export function bdRoam(s) {
+  const c = bdCopy(s); c.over = null; c.mode = "walk"; c.settled = true; c.roam = true; c.goalAt = null; c.players.forEach(p => { p.bag = []; }); c.units.forEach(u => { u.moved = u.acted = u.bumped = false; if (u.side === "foe") { u.quiet = true; u.intent = null; } if (u.kind === "you") u.down = false; }); return c;
 }
 // 沒扶起來、打完還蹲著的佩佩（這幾隻才算受傷）
 export const bdHurtKeys = s => s.units.filter(u => u.side === "us" && u.kind === "pepe" && u.down && !u.lent).map(u => ({ owner: u.owner, key: u.key }));
