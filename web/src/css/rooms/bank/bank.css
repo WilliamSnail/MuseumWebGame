@@ -555,6 +555,8 @@ body[data-screen="bank"] #room { background: none; }
 @media (max-width: 1100px) and (min-width: 761px) { .bank-ext-cols { grid-template-columns: minmax(0, 1fr); } }
 .bank-ext-row { grid-template-columns: 6.5em minmax(24px, 1fr) 9.5em; }
 @media (max-width: 760px) { .bank-ext-row { grid-template-columns: 6em minmax(16px, 1fr) 9em; } }
+.bank-ext-cols { container-type: inline-size; }
+@container (max-width: 330px) { .bank-ext-row.bank-ext-row { grid-template-columns: minmax(0, 1fr) auto; } .bank-ext-bar { display: none; } } /* 平板橫著看這壹欄很窄：先收掉長條，數字才放得下（12-23） */
 /* 兩欄在 1366 寬太窄（數字和說明重疊），全部改成壹欄；每列壓矮壹點 */
 .bank-ext-cols, .bank-ext-cols { grid-template-columns: minmax(0, 1fr) !important; }
 .bank-ext-row { grid-template-columns: 6.5em minmax(24px, 1fr) 11em; min-height: 22px; }
