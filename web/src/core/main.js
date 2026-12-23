@@ -49,7 +49,7 @@ import "../css/rooms/cellar.css"; // 地下室改版（11-11） // 新的大廳�
 import "../css/rooms/gallery.css";
 import "../css/rooms/hallart.css"; // 展廳的收藏畫牆（11-14，ui_art.js）
 import "../css/rooms/libset.css"; // 圖庫、設定重做（11-14，ui_rooms_collect.js）
-import "../css/rooms/workshop.css"; // 手作坊重做（11-14，ui_rooms_main.js）
+import "../css/rooms/workshop.css"; // 手作坊（12-23 重排，rooms/workshop/）
 import "../css/rooms/pillow.css"; // 抱枕工作台重做（11-14，ui_rooms_collect.js）
 import "../css/rooms/origin.css"; // 圖書館（12-22 重排，rooms/origin/ui_origin.js）
 import "../css/rooms/office.css"; // 館長室重做（11-14，ui_rooms_play.js） // 畫廊重做（11-14，ui_story.js、ui_art.js）
@@ -134,6 +134,8 @@ import "../panels/ui_discord.js"; // 我的帳號裡的「綁定 Discord」（�
 import "../panels/ui_npc_card.js";
 import "../rooms/ui_map.js"; // 圖書館的「地圖」頁籤（11-16）；放在旅客卡後面（用 npcName） // 旅客卡（11-16）：點旅客名字看狀況；放在用到的檔前面
 import "../rooms/ui_hallnow.js";
+import "../rooms/workshop/workshop_ui.js"; // 手作坊（12-23 重排）：選零件
+import "../rooms/workshop/workshop_reveal.js"; // 擲骰和揭曉（手作坊、融合室都用）
 import "../rooms/gallery/gallery_ui.js"; // 畫廊（12-23 重排）：要放在 ui_rooms_main、ui_story、ui_art 後面
 import "../rooms/origin/ui_origin.js"; // 圖書館（12-22 重排，決定 0212）：要放在 ui_story、ui_themeshow、ui_map 後面
 import "../rooms/ui_roomnow.js"; // 每個房間的「這裡現在 N 人」（11-16）；要在 ui_hallnow、ui_npc_card 後面 // 展廳現在幾人、NPC 的即時評價（11-14，伺服器 PR 418）
