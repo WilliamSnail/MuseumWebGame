@@ -70,6 +70,13 @@ T("錯了說第一條對不上的線索；次數用完才能硬撬，硬撬沒�
   assert.strictEqual(G.lockView(P, DAY).papers, 0);
   assert.strictEqual(G.lockView(P, plus(G, 1)).left, G.NUM.lockDoor.tries);
 });
+T("累計次數（看有沒有人玩）：解開、用提示、硬撬，換日不清", G => {
+  const P = P0(G), d2 = plus(G, 1), d3 = plus(G, 2);
+  solve(G, P, DAY); G.hintLock(P, d2); solve(G, P, d2);
+  const bad = wrongOf(G, P, d3); for (let i = 0; i < G.NUM.lockDoor.tries; i++) G.tryLock(P, bad, d3);
+  G.pryLock(P, d3);
+  assert.deepStrictEqual(Object.assign({}, P.cellar.lock.n), { solve: 2, hint: 1, pry: 1 });
+});
 T("每天開始的樣子是昨天停的、外圈被動過一格；不會一開始就是答案", G => {
   const P = P0(G);
   for (let d = 0; d < 80; d++) {
