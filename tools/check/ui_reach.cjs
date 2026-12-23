@@ -81,6 +81,7 @@ async function one(B, base, { id, q, js }, size, wait) {
 }
 
 async function main() {
+  { const bad = U.argIssue(process.argv.slice(2), [...new Set(SCREENS.flatMap(s => [s.id, keyOf(s)]))], Object.keys(SIZES)); if (bad) { console.log(bad); process.exit(1); } }
   { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("點擊檢查"); }
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const want = val("--screens", "") && val("--screens", "").split(","), sizes = val("--sizes", Object.keys(SIZES).join(",")).split(",");
