@@ -291,6 +291,7 @@ async function inspect(B, base, scr, size, opts) {
   await B.send("Page.navigate", { url: "about:blank" }); await sleep(150);
   await B.send("Page.navigate", { url: `${base}/?uichk=${Date.now()}${scr.q ? "&" + scr.q : ""}#${encodeURIComponent(scr.id)}` });
   await sleep(opts.wait);
+  { let ok = false; for (let i = 0; i < 40 && !ok; i++) { ok = await B.evaluate("document.documentElement.dataset.drawn === '1'"); if (!ok) await sleep(500); } if (!ok) throw new Error("畫面沒有開，還停在開場"); } // debug_boot.js 開好才有這個記號：12-23 任務板照到開場布幕，還說沒問題
   await B.evaluate("document.body.classList.add('orient-skip')");
   if (/^(casino|bank|pass)/.test(scr.id)) { await B.evaluate(DISMISS); await sleep(600); await B.evaluate(DISMISS); await sleep(300); } // 假伺服器的賭場、銀行：第壹次進來的說明卡（「知道了」）先關掉，不然蓋住畫面量不到
   await sleep(400);
@@ -304,6 +305,7 @@ async function inspect(B, base, scr, size, opts) {
 }
 
 async function main() {
+  if (process.argv.includes("--help")) { console.log(fs.readFileSync(__filename, "utf8").split(/\r?\n(?!\/\/)/)[0]); return 0; } // 只印說明：以前打 --help 會真的開瀏覽器整套跑（12-23）
   { const bad = argIssue(process.argv.slice(2), SCREENS.map(s => s.id), Object.keys(SIZES)); if (bad) { console.log(bad); process.exit(1); } }
   { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("版面檢查"); }
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
@@ -372,7 +374,7 @@ function print(report, skipped, problems, oldN = 0) {
   console.log(`畫面版面檢查：${report.length} 次（${new Set(report.map(r => r.scr.id)).size} 個畫面）`);
   for (const [k, ps] of Object.entries(by)) { console.log(`\n✗ ${k}`); for (const p of ps) console.log(`   ${p.kind}：${p.text}`); }
   if (empty.length) console.log(`\n⚠ 幾乎沒有字（可能沒打開）：${empty.map(r => r.scr.id + "@" + r.size).join("、")}`);
-  const login = report.filter(r => !r.error && r.state.login).map(r => r.scr.id + "@" + r.size);
+  const login = report.filter(r => !r.error && r.state.login && r.scr.id !== "title") /* 開場本來就有登入 */.map(r => r.scr.id + "@" + r.size);
   if (login.length) console.log(`\n⚠ 畫面上有「登入」字樣（可能被登入擋住，結果不準）：${[...new Set(login)].join("、")}`);
   if (skipped.length) console.log(`\n跳過（要登入）：${skipped.map(s => `${s.id}（${s.name}）`).join("、")}。用 docs/操作/本機模擬器實測.md 的方法另外看。`);
   const freshN = problems.length - oldN;

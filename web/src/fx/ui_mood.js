@@ -159,9 +159,9 @@ export function mountMood(host, kind, opts) {
       rooms.append(el); roomEls[r.id] = { el, n: -1 };
     });
   }
-  let last = "", bk = "", shown = false, fxKey = ""; // 第壹次畫的時候還沒掛上畫面，不能拿 isConnected 判斷
+  let last = "", bk = "", shown = false, fxKey = "", timer = null; // 第壹次畫的時候還沒掛上畫面，不能拿 isConnected 判斷
   const draw = () => {
-    if (root.isConnected) shown = true; else if (shown) { LAYERS.delete(draw); return; }
+    if (root.isConnected) shown = true; else if (shown) { LAYERS.delete(draw); clearInterval(timer); return; } // 計時器也要停：以前只退出名單，銀行每重畫壹次就多壹個每 2 秒跑的（12-23）
     const d = moodData();
     if (kind === "bank") { const e = d.idx; d.warm = e === null ? null : e > 0.3 ? 0.55 : e < -0.3 ? -0.55 : 0; }
     const m = roomMood(d);
@@ -217,7 +217,7 @@ export function mountMood(host, kind, opts) {
   LAYERS.add(draw);
   host.append(root);
   draw();
-  every(draw, 2000); // 自己的理智效果（熄燈、昏倒、黑影）也會變，每 2 秒看壹次；換畫面時 ui_core 會清掉這個計時器
+  timer = every(draw, 2000); // 自己的理智效果（熄燈、昏倒、黑影）也會變，每 2 秒看壹次；換畫面時 ui_core 會清掉這個計時器
   return root;
 }
 // 資料變了（peek、財報讀到）叫這個

@@ -171,7 +171,7 @@ function posCard(kit, F, x, M) {
       .filter(Boolean).map(([k, val]) => h("div", { class: k === "強平" || k === "帳戶強平的匯率" ? "warn" : null }, h("dt", null, k), h("dd", null, val)))),
     twice && pend !== "open" ? h("p", { class: "bank-fx-pend wide bank-fxm-twice" }, `帳戶裡的${COIN[twice.toLowerCase()] || twice}也是擔保品：${COIN[twice.toLowerCase()] || twice}跌的時候，兩邊壹起賠。`) : null,
     x.hold && pend !== "open" ? holdInfo(x) : null,
-    pend === "open" ? (x.closing ? h("p", { class: "bank-fx-pend wide" }, "成交後會馬上平倉") : h("div", { class: "bank-fx-acts" }, btn("成交後馬上平倉", drop, "bank-btn", { disabled: F.open ? null : true }))) : pend ? null : h("div", { class: "bank-fx-acts" }, btn("改停損停利", () => editOco(kit, F, p, x, act), "bank-btn", { disabled: off }), btn("平倉（下一分鐘成交）", close, "bank-btn gold", { disabled: off })));
+    pend === "open" ? (x.closing ? h("p", { class: "bank-fx-pend wide" }, "成交後會馬上平倉") : h("div", { class: "bank-fx-acts" }, btn("成交後馬上平倉", drop, "bank-btn", { disabled: F.open ? null : true, "data-id": act + "成交後平" + x.no }))) : pend ? null : h("div", { class: "bank-fx-acts" }, btn("改停損停利", () => editOco(kit, F, p, x, act), "bank-btn", { disabled: off, "data-id": act + "停損" + x.no }), btn("平倉（下一分鐘成交）", close, "bank-btn gold", { disabled: off, "data-id": act + "平倉" + x.no })));
 }
 function positions(kit, F, M, title) {
   const list = M ? M.positions : F.positions, total = M ? M.unreal : list.reduce((a, x) => a + (x.pnl || 0), 0);
@@ -186,7 +186,7 @@ function orders(kit, F, M) {
       return h("article", { class: "bank-fx-order" },
         h("header", null, fxFlags(p.id), h("b", null, p.name), h("i", { class: "bank-dir " + o.side }, `${long ? "做多" : "放空"} ${o.lev}×`), o.hold ? holdTag() : null),
         h("p", null, h("span", null, `${long ? "跌到" : "漲到"} `, h("b", null, rate(p, o.px)), p.px ? `（現在 ${rate(p, p.px)}）` : ""), h("span", null, `保證金 ${fmt(o.margin)}`), h("span", null, `到期 ${String(o.exp).slice(5).split("-").join("/")}`)),
-        o.cancelling ? h("p", { class: "bank-fx-pend wide" }, "取消中：下一分鐘生效") : btn("取消掛單", () => kit.confirmTrade("取消掛單", [["貨幣對", p.name], ["什麼時候生效", "下一分鐘"], ["這之前碰到價", "照樣成交", "warn"], ["費用", "不收"]], "確認", () => kit.bankDo(act, { op: "cancel", no: o.no })), "bank-btn"));
+        o.cancelling ? h("p", { class: "bank-fx-pend wide" }, "取消中：下一分鐘生效") : btn("取消掛單", () => kit.confirmTrade("取消掛單", [["貨幣對", p.name], ["什麼時候生效", "下一分鐘"], ["這之前碰到價", "照樣成交", "warn"], ["費用", "不收"]], "確認", () => kit.bankDo(act, { op: "cancel", no: o.no })), "bank-btn", { "data-id": act + "取消" + o.no }));
     })) : h("p", { class: "bank-empty-dark" }, "掛單：匯率碰到你填的價才成交，掛好就可以關掉遊戲。"));
 }
 

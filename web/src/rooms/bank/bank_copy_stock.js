@@ -56,7 +56,7 @@ export function fundHold(v) {
   if (!fs || !fs.length) return null;
   return h("div", { class: "bank-book holdings bank-cp-fundhold", role: "table" },
     h("div", { class: "bank-bh", role: "row" }, ["基金", "市值", "申購總額", "損益"].map(t => h("span", { role: "columnheader" }, t))),
-    fs.map(f => h("button", { type: "button", class: "bank-row holdings", role: "row", onClick: () => openFund(f.uid) },
+    fs.map(f => h("button", { type: "button", class: "bank-row holdings", role: "row", "data-id": `fund-${f.uid}`, onClick: () => openFund(f.uid) },
       h("span", null, h("b", null, fundShort(f)), pendOf(f).length ? h("small", null, "排隊中") : f.end ? h("small", null, "正在結束") : null),
       h("span", { class: "bank-tab-num" }, fmt(fundWorth(f))), h("span", { class: "bank-tab-num" }, fmt(f.put)), plCell(f))));
 }

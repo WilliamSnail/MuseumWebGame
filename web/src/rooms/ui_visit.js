@@ -21,7 +21,7 @@ import { NET } from "../core/net_firebase.js";
 import { ADDONS, FRIEND_ACTIONS, P, PANELS, collectionItems, go, holdItem, itemHTML, rdot, roomLabel, showEvents, titleTag, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { $, $$, UI, btn, h, icon, note, snd, wait, sndFile } from "../core/ui_dom.js";
 import { overlay } from "../panels/ui_board.js";
 import { RANK, ago, reloadSave } from "../panels/ui_login.js";
-import { cellarFxBox } from "./ui_rooms_main.js";
+import { cellarFxBox } from "./workshop/workshop_parts.js";
 import { actDone } from "../panels/ui_story.js";
 
 const md = d => (d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : ""); // "2026-11-09" → "11/9"

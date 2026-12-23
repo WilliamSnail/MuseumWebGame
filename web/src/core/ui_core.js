@@ -26,7 +26,7 @@ import { storyState } from "../../../shared/story/state.js";
 import { passBag } from "../../../shared/social/pass.js";
 import { chooseUnderstood } from "../../../shared/story/clues.js";
 import { pickText } from "../../../shared/story/choice.js";
-import { pressWatch, quietQueue, scrollBack, scrollMarks } from "./quiet_render.js";
+import { pressWatch, quietQueue } from "./quiet_render.js"; import { quietDraw, seal } from "./quiet_patch.js";
 import { NET } from "./net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
 import { UI, h, $, $$, icon, cicon, btn, wait, holdFor, later, clearTimers, note, bankSay, snd, startChime, sndFile } from "./ui_dom.js"; // 12-05 拆到下層
 export let SAVE = null, P = null, IMG = {}, FIT = { hatY: 0, hatS: 1, handX: 0, handY: 0 };
@@ -759,13 +759,14 @@ export function go(name, params = {}, opts = {}) {
   render();
   window.scrollTo(0, 0);
   // 換房間：木地板上兩步（標題、結局、黑房間不算）
-  if (prev && prev !== name && P && !HIDE_CHROME.includes(name) && !HIDE_CHROME.includes(prev)) snd("steps");
+  const bench = n => n === "workshop" || n === "reveal"; // 按「做」、「再做一隻」是同壹個位置，沒有走路
+  if (prev && prev !== name && P && !HIDE_CHROME.includes(name) && !HIDE_CHROME.includes(prev) && !(bench(prev) && bench(name))) snd("steps");
   audioState();
   if (P && opts.action !== false && prev !== name && !HIDE_CHROME.includes(name) && name !== "settings") actionTick();
   if (P) persist();
 }
-export function render() {
-  const room = $("#room");
+// 把現在這個畫面畫成壹棵樹，還沒放進頁面。畫面把自己標成外框（shell）的，記下樣子，背景更新時才能只換有變的
+function build() {
   const chrome = !HIDE_CHROME.includes(UI.screen);
   $("#nav").hidden = !chrome; $("#status").hidden = !chrome || !P;
   document.body.classList.toggle("room-frame-on", chrome);
@@ -777,24 +778,21 @@ export function render() {
   // 動畫結束就拿掉 transform，不然裡面 position: fixed 的東西會被框在這一區
   screen.addEventListener("animationend", e => { if (e.target === screen) screen.classList.remove("enter"); });
   (SCREENS[UI.screen] || SCREENS.lobby)(screen, UI.params);
-  room.replaceChildren(screen);
-  updateStatus(true);
-  applyBodyState();
+  if (screen.__shell) seal(screen, screen.__data);
+  return screen;
 }
+function mount(screen) { $("#room").replaceChildren(screen); if (screen.__mounted) screen.__mounted(); } // __mounted：放進頁面以後才做的事（房間效果、把選中的頁籤捲進來）。只換有變的時候不會叫
+export function render() { mount(build()); updateStatus(true); applyBodyState(); }
 export function rerender() { const y = window.scrollY; render(); window.scrollTo(0, y); }
-// 背景資料回來的重畫（不是玩家按的，12-10）：不放進場動畫、框捲到哪裡留在哪裡、150 毫秒內叫好幾次只畫壹次。
-// 打字中先不畫（游標、打到壹半的字會不見），離開輸入框再畫。說明在 quiet_render.js
+// 背景資料回來的重畫（不是玩家按的，12-10）：不放進場動畫、捲到哪裡留在哪裡、150 毫秒內只畫壹次、打字中等離開輸入框。說明在 quiet_render.js、quiet_patch.js
 const pressing = typeof document === "undefined" ? () => false : pressWatch(document);
-export const refreshQuiet = quietQueue(() => {
-  const room = $("#room"), a = document.activeElement;
-  if (!room) return;
-  if (pressing()) { setTimeout(refreshQuiet, 100); return; } // 按著的時候先不換，不然那壹下會不算（quiet_render.js 的 pressWatch）
-  if (a && room.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { a.addEventListener("blur", () => refreshQuiet(), { once: true }); return; }
-  const marks = scrollMarks(room);
-  UI.quietDraw = true;
-  try { rerender(); } finally { UI.quietDraw = false; }
-  scrollBack(room, marks);
-}, 150);
+export const refreshQuiet = quietQueue(() => refreshNow(), 150);
+export function refreshNow() {
+  const r = quietDraw($("#room"), { pressing, again: refreshQuiet, mount, build: () => { UI.quietDraw = true; try { return build(); } finally { UI.quietDraw = false; } } });
+  if (!r) return null; // 先不畫：按著、打字中，等一下自己會再來
+  updateStatus(true); applyBodyState(); if (r.patched && ADDONS.moodRedraw) ADDONS.moodRedraw();
+  return r.patched;
+}
 // 每個動作：瘋狂發作倒數
 export function actionTick() {
   const r = tickAction(P);

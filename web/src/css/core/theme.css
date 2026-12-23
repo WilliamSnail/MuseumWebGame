@@ -26,7 +26,7 @@ body { background-color: var(--wallNow); background-image: radial-gradient(ellip
 :focus-visible { outline-color: var(--gold-hi); }
 
 /* ----- 紙：說明牌、卡片、面板（裡面的字改成深色墨水） ----- */
-.placard, .card, .note-card, .book, .cx-detail, .fit-wrap, .mini-card, .ask, .share-box, .badge, .set-list, .rules, .cm-comments, .pl-cell, .plan, .fx-card, .fx-roll-card, .fx-toast, .fx-spot-card, .end-wrap, .lobby-feature.empty .placard, .item-card .placard {
+.placard, .note-card, .book, .cx-detail, .fit-wrap, .mini-card, .ask, .share-box, .badge, .set-list, .rules, .cm-comments, .pl-cell, .plan, .fx-card, .fx-roll-card, .fx-toast, .fx-spot-card, .end-wrap, .lobby-feature.empty .placard, .item-card .placard {
   --ink: var(--parch-ink); --sub: var(--parch-sub); --line: var(--parch-line); --accent: #9C7428;
   color: var(--parch-ink);
 }
@@ -38,7 +38,7 @@ body { background-color: var(--wallNow); background-image: radial-gradient(ellip
 .placard .pl-title { font-family: var(--serif); font-size: 1.05rem; letter-spacing: .08em; }
 .placard .pl-foot { border-top: 1px solid var(--parch-line); }
 .placard.gold { border-color: var(--gold); box-shadow: inset 0 0 0 3px #F7EFDD, inset 0 0 0 5px var(--gold), 0 0 26px rgba(238,215,156,.45), 0 10px 26px rgba(0,0,0,.35); }
-.sub, .empty, .hint, .c-sub, .chip, .tab-n, .strip-hint, .page-n, .poss-f, .ex-san { font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif; }
+.sub, .empty, .hint, .chip, .strip-hint, .page-n, .poss-f, .ex-san { font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif; }
 
 /* ----- 按鈕：黃銅 ----- */
 .btn { font-family: var(--serif); border: 1px solid var(--gold); color: var(--on-wall); background: rgba(20,8,10,.25); border-radius: 3px; letter-spacing: .12em; box-shadow: inset 0 1px 0 rgba(255,230,180,.12); }
@@ -143,39 +143,20 @@ body.reduce-motion .t-free { transform: none; }
 .reader .empty { color: var(--on-wall-sub); }
 
 /* ----- 5 手作坊：展台上的燈、道具卡 ----- */
-.ws-stage::before { content: ""; position: absolute; left: 50%; top: -20px; width: min(420px, 100%); height: 420px; transform: translateX(-50%); background: radial-gradient(circle, rgba(255,228,170,.22), rgba(255,228,170,0) 62%); pointer-events: none; }
+
 .pedestal { position: relative; background: var(--marble); border: 0; border-radius: 2px; box-shadow: inset 0 5px 0 #FFFCF4, inset 0 -8px 14px rgba(0,0,0,.14), 0 22px 34px rgba(0,0,0,.5); }
 .pedestal::after { content: ""; position: absolute; left: 50%; top: 52%; width: 34%; max-width: 96px; height: 14px; transform: translate(-50%, -50%); background: linear-gradient(180deg, #F0D995, #B8903F); border: 1px solid var(--gold-deep); border-radius: 1px; box-shadow: inset 0 1px 0 rgba(255,250,225,.7); }
-.ws-flag { color: var(--on-wall-sub); } .ws-flag .new { color: var(--gold-hi); }
 .poss-l { color: var(--on-wall-sub); }
 .poss-n { color: var(--gold-hi); font-family: Georgia, serif; font-weight: 400; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
 .poss-of { color: var(--on-wall-sub); font-family: Georgia, serif; }
 .warn-line { color: #F3B3AA; }
 .placard .warn-line, .cx-detail .warn-line { color: var(--bad); }
-.ws-tabs { border-bottom-color: rgba(200,162,90,.4); }
-.tab { color: var(--on-wall-sub); font-family: var(--serif); }
-.tab-wrap.on { border-bottom-color: var(--gold-hi); }
-.tab-wrap.on .tab { color: var(--gold-hi); }
-.hold { color: rgba(201,176,142,.6); } .hold:hover { color: var(--gold-hi); } .hold.on { color: var(--gold-hi); }
-.card { background: linear-gradient(180deg, #F8F0DE, #EADCBE); border: 1px solid var(--gold-lo); border-radius: 6px; box-shadow: inset 0 0 0 2px #F8F0DE, inset 0 0 0 3px rgba(200,162,90,.5), 0 6px 14px rgba(0,0,0,.35); }
-.card:hover { box-shadow: inset 0 0 0 2px #F8F0DE, inset 0 0 0 3px rgba(200,162,90,.7), 0 10px 22px rgba(0,0,0,.45), 0 0 14px rgba(238,215,156,.25); }
-.card.on { border-color: var(--gold-hi); box-shadow: inset 0 0 0 2px #F8F0DE, inset 0 0 0 4px var(--gold), 0 0 0 1px var(--gold-hi), 0 0 22px rgba(238,215,156,.6); }
-.card.locked { background: linear-gradient(180deg, #CDBE9F, #B9A783); }
-.card.locked .thumb { color: rgba(80,58,30,.45); }
-.card.armed { background: linear-gradient(180deg, #FFF3CF, #F0DCA6); }
-.card.forbidden { border-color: #7E68B5; box-shadow: inset 0 0 0 2px #F8F0DE, inset 0 0 0 3px rgba(126,104,181,.6), 0 6px 14px rgba(0,0,0,.35); }
-.card .c-name { font-family: var(--serif); }
-.c-sub.can { color: #2F5F35; }
+
 .card-note { color: var(--on-wall-sub); }
-.ws-stage.fx-drop-ok, .ws-stage.fx-drop-hover { background: rgba(238,215,156,.08); }
 
 /* ----- 7 揭曉 ----- */
-.scr-reveal::before { background: radial-gradient(ellipse at 50% 30%, #1E1416, #0C0809 70%); }
-.lights-down .pedestal { background: var(--marble); }
-.rv-num { font-family: Georgia, serif; color: var(--gold-hi); }
+
 .rtable td { border-bottom-color: rgba(200,162,90,.3); }
-.rtable tr.on td { background: rgba(238,215,156,.16); }
-.mood-range { accent-color: var(--gold); }
 
 /* ----- 6 抱枕 ----- */
 .pl-stage::before { content: ""; position: absolute; left: 50%; top: 0; width: min(420px, 100%); height: 380px; transform: translateX(-50%); background: radial-gradient(circle, rgba(255,228,170,.2), rgba(255,228,170,0) 62%); pointer-events: none; }

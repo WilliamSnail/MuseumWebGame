@@ -143,7 +143,8 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `fp-` | `ui.css`、`theme_skin.css` | 融合室的佩佩（fusion pepe） |
 | `cs-` | `theme_skin.css` | 選佩佩、隊伍（choose） |
 | `ad-` | `theme_skin.css`、`onescreen.css` | 一鍵交件、自動接件（auto deliver）的列和視窗 |
-| `rv-` | `ui.css` | 揭曉（reveal）的舞台 |
+| `rv-` | `ui.css` | 只剩 `rv-btns`：對話框和融合室底下那排按鈕（揭曉的舞台 12-23 改成 `wb-`） |
+| `wb-` | `workshop.css` | 手作坊（12-23 重排，`rooms/workshop/`）：展台 `wb-st`、抽屜 `wb-dr`、選項卡 `wb-c`、「做」`wb-make`、骰盤 `wb-roll`、1～100 的尺 `wb-rule`、揭曉 `wb-done` |
 | `pt-` | `party.css` | 邀請、隊伍、一起融合（party） |
 | `rg-` | `theme_skin.css`、`onescreen.css` | 老主顧（regulars） |
 | `bk-` | `casino.css` | 賭場的書（book） |
@@ -155,7 +156,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `sc-` | `story.css`、`shop.css`、`cellar.css` | 劇情卡裡的房間列（story card）、兌換所 |
 | `md-` | `theme_skin.css`、`board.css` | 彈窗裡的管理區（modal） |
 | `rk-` | `rank.css` | 排行榜（rank） |
-| `ws-` | `ui.css`、`workshop.css` | 手作坊；重做（11-14，`ui_rooms_main.js` 的 `SCREENS.workshop`）：`workshop-onescreen`（套骨架）、`ws-main`（上：佩佩和名牌）、`ws-tray`（下：類別頁籤、卡片、工具） |
+| `ws-` | `workshop.css` | 只剩 `ws-fx`：「在地下會什麼」的框（手作坊、旅客的卡片 `ui_visit.js` 都用） |
 | `lib-`／`set-` | `libset.css`（舊的在 `ui.css`） | 圖庫、設定重做（11-14，`ui_rooms_collect.js`）：`library-onescreen`、`lib-main`（左上傳和每個心情一列、右預覽和對準）、`settings-onescreen`、`set-tabs`（一般／聲音／存檔／怎麼玩）、`set-main` |
 | `pl-` | `ui.css`、`pillow.css` | 展示牌（placard）；抱枕工作台重做（11-14）：`pillow-onescreen`（套骨架）、`pl-main`（左抱枕和選項、右名牌）、`pl-left` |
 | `shp-` | `shop.css` | 兌換所（shop） |

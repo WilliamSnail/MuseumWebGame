@@ -261,7 +261,7 @@ body.reduce-motion .altar.fusing .altar-frog { animation: fadeout .3s forwards; 
 .curio-hint b { color: var(--gold-hi); font-weight: 600; letter-spacing: .08em; }
 .curio-hint[hidden] { display: none; }
 @keyframes curioHint { 50% { box-shadow: 0 0 0 4px rgba(238,215,156,.18), 0 0 18px rgba(238,215,156,.25); } }
-.ws-stage .curio-hint { position: relative; z-index: 2; margin-top: 14px; }
+
 /* 不可名狀：多出來的眼睛 */
 .curio-eye { transform-box: fill-box; transform-origin: center; animation: eyeOpen .45s var(--ease) both; }
 @keyframes eyeOpen { 0% { transform: scaleY(0); opacity: 0; } 70% { transform: scaleY(1.15); opacity: 1; } 100% { transform: scaleY(1); } }
@@ -329,18 +329,8 @@ body.reduce-motion .curio-box > svg, body.reduce-motion .curio-box .f-hat, body.
 .tab-c { min-width: 1.6em; padding: 0 6px; border-radius: 999px; background: rgba(0,0,0,.35); font-size: .75rem; line-height: 1.6; text-align: center; }
 .seg-btn.on .tab-c { background: rgba(42,30,22,.25); }
 /* 手作坊的類別頁籤 */
-.ws-tabs { gap: 8px; border-bottom: 0; }
-.tab-wrap { border: 1px solid var(--gold-lo); border-radius: 12px; background: rgba(20,8,10,.38); padding: 2px 4px 2px 2px; margin-bottom: 0; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
-.tab-wrap.on { background: linear-gradient(180deg, #F2DA9A, #C8A25A 60%, #9C7428); border-color: #F2DA9A; box-shadow: 0 0 14px rgba(238,215,156,.45); }
-.tab-wrap .tab { font-size: 1rem; gap: 7px; padding: 0 8px 0 12px; color: var(--on-wall); }
-.tab-wrap .tab .ic, .tab-wrap .tab .ic svg { width: 20px; height: 20px; }
-.tab-wrap.on .tab, .tab-wrap.on .tab-n { color: #2A1E16; }
-.tab-wrap .hold { border: 1px solid var(--gold-lo); background: rgba(0,0,0,.25); width: 30px; height: 30px; }
-.tab-wrap.on .hold { color: #2A1E16; border-color: rgba(42,30,22,.45); background: rgba(255,255,255,.2); }
-.tab-wrap .hold.on { background: #2F5F35; color: #E9F6EA; border-color: #8FC79A; }
-.hold-hint { display: inline-flex; align-items: center; gap: 6px; width: 100%; margin: 0 0 6px; font-size: .8125rem; color: var(--on-wall-sub); }
-.hold-hint .ic, .hold-hint .ic svg { width: 15px; height: 15px; }
-@media (max-width: 760px) { .tab-wrap .tab { font-size: .875rem; padding: 0 4px 0 8px; } .seg.big-tabs .seg-btn { padding: 5px 10px; font-size: .875rem; } }
+
+@media (max-width: 760px) { .seg.big-tabs .seg-btn { padding: 5px 10px; font-size: .875rem; } } /* 字級略過：原本就有的 */
 
 /* ----- 抱枕：怎麼抱的提示 ----- */
 .hug-hint { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; padding: 10px 14px; border: 1px solid var(--gold-lo); border-radius: 12px; background: rgba(20,8,10,.45); color: var(--on-wall); font-size: .9375rem; }
@@ -389,25 +379,6 @@ body.reduce-motion .hug-hint.ready, body.reduce-motion .huggable svg { animation
 .badge .up-short { margin: 4px 0 0; font-size: .8125rem; color: var(--bad); }
 
 /* ----- 揭曉：花心情壓骰子，要壹眼看得出來（翊文 11-08） ----- */
-.spend-box { gap: 10px; padding: 14px 16px 12px; border: 1px solid var(--gold-lo); border-radius: 12px; background: rgba(20,8,10,.45); box-shadow: 0 4px 14px rgba(0,0,0,.25); }
-.spend-box.untouched { border-color: #F3A7B8; animation: spendHint 2.2s ease-in-out 3; }
-@keyframes spendHint { 50% { box-shadow: 0 0 0 4px rgba(243,167,184,.18), 0 0 20px rgba(243,167,184,.4); } }
-.spend-head { display: flex; align-items: center; gap: 10px; font-size: 1.0625rem; color: var(--gold-hi); }
-.spend-head .ic, .spend-head .ic svg { width: 22px; height: 22px; color: #F3A7B8; }
-.spend-arrow { margin-left: auto; font-size: .9375rem; color: #F3C9D2; animation: spendArrow 1.4s ease-in-out 3; }
-.spend-box:not(.untouched) .spend-arrow { animation: none; opacity: .55; }
-@keyframes spendArrow { 50% { transform: translateX(-10px); } }
-.spend-box .spend-l { font-size: .9375rem; color: var(--on-wall); }
-.spend-box .mood-range { -webkit-appearance: none; appearance: none; height: 34px; background: transparent; cursor: grab; }
-.spend-box .mood-range:active { cursor: grabbing; }
-.spend-box .mood-range::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: linear-gradient(90deg, #F3A7B8, #8C6A2E); border: 1px solid #F2DA9A; }
-.spend-box .mood-range::-moz-range-track { height: 12px; border-radius: 6px; background: linear-gradient(90deg, #F3A7B8, #8C6A2E); border: 1px solid #F2DA9A; }
-.spend-box .mood-range::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -10px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #FFF3CF, #C8A25A 70%); border: 2px solid #6E5020; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
-.spend-box .mood-range::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #FFF3CF, #C8A25A 70%); border: 2px solid #6E5020; }
-.spend-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.spend-q-l { font-size: .8125rem; color: var(--on-wall-sub); }
-.spend-quick .btn { min-height: 34px; padding: 3px 12px; font-size: .875rem; }
-body.reduce-motion .spend-box.untouched, body.reduce-motion .spend-arrow { animation: none; }
 
 /* ----- 地下收藏庫的舞台：隊伍站在場景裡，跟著選項動（翊文 11-08） ----- */
 .cellar-stage { position: relative; max-width: 760px; margin: 0 auto 18px; }
@@ -675,8 +646,6 @@ body.lights-out #lights { background: radial-gradient(circle at var(--mx) var(--
 body.lights-out .dark-door { top: auto; bottom: 10%; transform: translateX(-50%); z-index: 1; }
 body.reduce-motion .dk-eyes i { animation: none; }
 
-.rtable tr.fumble td { color: #A8382D; }
-
 /* ----- 狀態列：第 001 天（翊文 11-08）。11-09 改成真實的一天之後沒有「暫停」了，拿掉 .paused ----- */
 .st-day .st-num { font-family: var(--serif); letter-spacing: .06em; white-space: nowrap; }
 .st-day .st-left { font-size: .75rem; color: var(--on-wall-sub); white-space: nowrap; }
@@ -738,7 +707,7 @@ body.reduce-motion .dk-eyes i { animation: none; }
 /* 房間裡那件東西：右上角壹塊小牌子（放在裡面，手機上會左右滑的列不會切掉） */
 .has-fresh { position: relative; }
 .fresh-tag.corner { position: absolute; top: 5px; right: 5px; z-index: 3; pointer-events: none; font-size: .75rem; }
-.card.has-fresh { border-color: var(--gold); }
+
 .exhibit > .fresh-tag.corner { top: 8px; right: 8px; font-size: .9375rem; }
 .badge.has-fresh, .floor.has-fresh { border-color: var(--gold-hi); box-shadow: 0 0 0 1px rgba(238,215,156,.7), 0 0 16px rgba(238,215,156,.3); }
 .badge.has-fresh > .fresh-tag.corner, .floor.has-fresh > .fresh-tag.corner { top: 8px; right: 8px; }
@@ -787,18 +756,10 @@ body.reduce-motion .fresh-tag::after { content: none; }
 
 /* ----- 擲骰畫面：要按的東西捲進畫面（翊文 11-08「先改前三個」，介面檢查第 1 項） ----- */
 /* 擲骰時展台還是空的：縮小，骰盤和「就這樣」才不會被擠到畫面外；揭曉時（拿掉 .rolling）再長回來 */
-.scr-reveal.rolling .rv-stage { min-height: 150px; }
-.scr-reveal.rolling .rv-frog { height: 0; margin-bottom: 0; }
+
 /* 自動捲動時，上面留導覽列、下面留狀態列的空間 */
-.scr-reveal .rv-stage, .scr-reveal .rv-tray, .rv-panel .spend-box, .rv-panel .rv-sum, .rv-panel .rv-btns {
-  scroll-margin-top: calc(var(--nav-h) + 12px); scroll-margin-bottom: calc(var(--status-real, var(--status-h)) + 16px); }
-@media (max-width: 760px) { .scr-reveal.rolling .rv-stage { min-height: 110px; } }
+
 /* 揭曉後骰盤用完了：收起來（原本只是變透明、還佔著約 350px，把名牌和按鈕推到畫面外）；手機的展台縮小，佩佩、名牌、按鈕盡量擠在壹個畫面 */
-.scr-reveal.lights-down .rv-tray { display: none; }
-@media (max-width: 760px) {
-  .scr-reveal.lights-down .rv-stage { min-height: 290px; }
-  .scr-reveal.lights-down .rv-frog { width: min(250px, 64vw); height: min(250px, 64vw); }
-}
 
 /* ----- 一鍵交件（翊文 11-08：「可以設計一鍵提交委託嗎，就是把符合的都自動符合的都委託都交上去」） -----
    委託櫃台：委託單上方的「壹鍵交件」按鈕（.ad-bar）、先問一次的清單（.ask.ad-ask）、交完的總結（.mini-card.ad-modal）。
@@ -990,12 +951,6 @@ body.reduce-motion .draw-card { animation: none; }
 body.reduce-motion .lg-opt, body.reduce-motion .vw-card { transition: none; transform: none; }
 
 /* ----- 手作坊：不敢碰的說明（翊文 11-08：看了壹幅畫之後選項點不了，其實是恐懼症）。放在卡片列外面、羊皮紙底深色字（暗紅牆上要看得清楚） ----- */
-.ws-afraid:empty { display: none; }
-.afraid-bar { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 10px; padding: 10px 14px; border-radius: 4px;
-  background: linear-gradient(180deg, #FBF3E4, #F1E2CB); border: 1px solid #A8382D; box-shadow: 0 2px 6px rgba(0,0,0,.3); color: #2A1E16; font-size: .875rem; line-height: 1.6; }
-.afraid-bar .ic, .afraid-bar .ic svg { width: 18px; height: 18px; flex: 0 0 auto; color: #9A231C; margin-top: 2px; }
-.afraid-lines { display: flex; flex-direction: column; gap: 4px; }
-.afraid-bar b { color: #9A231C; }
 
 /* ----- 怪癖：在 2 個不同的遊戲日各做壹次，不然壹週後自己消失（決定 0046；0027 是做完壹件事、20 分鐘） -----
    狀態列小牌子多壹行小字（要做的事・進度・剩幾天）；卡片多進度、「不做的話：還有 N 天自己好」、提示換參觀者；

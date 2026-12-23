@@ -35,5 +35,12 @@ T("開瀏覽器先排隊：滿三個就等、記憶體不夠也等，等不到�
   ["crate_x", "phone_y", "uichk_z"].forEach(n => mk(n, other)); const b = mk("crate_3"); assert.throws(() => go(b), /現在開著 3 個/); assert.match(said.pop(), /3 個/);
   mk("crate_mine", process.pid); go(b); assert.strictEqual(browserGate(["a.cjs"]), 0);
 });
+T("照先來後到：前面有人在排就等，後來的不擋；排到或放棄都把自己的號碼收掉；人不在的號碼不算（12-23）", () => {
+  const root = tmpDir("sweep-test-"), line = path.join(root, "museum_browser_wait"), mk = n => { const p = path.join(root, n); fs.mkdirSync(p); return p; }, put = (pid, at) => { fs.mkdirSync(line, { recursive: true }); fs.writeFileSync(path.join(line, pid + ".json"), JSON.stringify({ at })); }, left = () => fs.readdirSync(line).filter(f => f === process.pid + ".json").length;
+  const go = (p, o) => browserGate(["--headless=new", "--user-data-dir=" + p], Object.assign({ force: true, wait: 50, every: 20, free: () => 20, quiet: () => false, max: 1, say: () => {} }, o));
+  put(process.ppid, Date.now() - 60000); assert.throws(() => go(mk("crate_1")), /等不到空位/, "前面有人，只有一個空位"); assert.strictEqual(left(), 0);
+  assert.throws(() => go(mk("crate_2"), { max: 3, free: () => 9 }), /等不到空位/, "前面那個也要用 2.5 GB，不夠兩個人開"); const a = mk("crate_3"); go(a, { max: 2 }); fs.rmSync(a, { recursive: true }); assert.strictEqual(left(), 0);
+  put(process.ppid, Date.now() + 60000); const b = mk("crate_4"); go(b); fs.rmSync(b, { recursive: true }); put(999999, 1); fs.unlinkSync(path.join(line, process.ppid + ".json")); go(mk("crate_5"));
+});
 console.log(`${pass} passed, ${fail} failed（無頭瀏覽器收乾淨）`);
 process.exit(fail ? 1 : 0);

@@ -4,7 +4,7 @@
 // 有錯（errors）就失敗；警告（warnings，例如到期還沒收的伏筆）只印出來，排程要寫進 PR。
 // 別的檔可以 require 這支，用 checkContent({ files, ledger, settings, today }) 檢查記憶體裡的內容（test/story/week_check.test.cjs）。
 const fs = require("fs"), path = require("path");
-const { fixedLines } = require("./day_lib.cjs");
+const { writeDay, fixedLines } = require("./day_lib.cjs");
 const { load } = require("../../../test/load_shared.cjs");
 const { eventSlotOk } = require("../discord/announce.cjs");
 const { checkExtend } = require("./extend_check.cjs");
@@ -130,7 +130,7 @@ function checkContent(args = {}) {
 function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today = null, map = null, ctx = {}, due = false } = {}, vote) {
   const errors = bad.slice(), warnings = [];
   const E = (where, msg) => errors.push(`${where}：${msg}`), W = (where, msg) => warnings.push(`${where}：${msg}`);
-  today = today || process.env.WEEK_CHECK_TODAY || G.taipeiDay(Date.now());
+  today = today || process.env.WEEK_CHECK_TODAY || writeDay();
   const N = G.NUM.story;
 
   // ---------- 畫面上的字 ----------

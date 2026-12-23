@@ -97,7 +97,7 @@ function today(L, week, prevWeek, opts = {}) {
   return out;
 }
 // ---------- 每天回填（純函式，測試用；都直接改傳進來的帳本 L，回傳做了什麼的清單） ----------
-const { asList, isObj, collectClues, isMainBook } = require("./day_lib.cjs");
+const { writeDay, asList, isObj, collectClues, isMainBook } = require("./day_lib.cjs");
 const dayTag = n => `d${n}`;
 const hasTag = (x, n) => typeof x === "string" && new RegExp(`^d${n}\\s*[：:]`).test(x.trim());
 const withTag = (text, n) => hasTag(text, n) ? String(text).trim() : `${dayTag(n)}：${String(text).trim()}`;
@@ -220,7 +220,7 @@ if (require.main === module) {
   try {
     if (cmd === "today") {
       const { load: loadShared } = require("../../../test/load_shared.cjs"), G = loadShared();
-      const i = a.indexOf("--date"), date = i >= 0 ? a[i + 1] : G.taipeiDay(Date.now());
+      const i = a.indexOf("--date"), date = i >= 0 ? a[i + 1] : writeDay();
       const week = G.isoWeek(date), prev = G.isoWeek(G.addDays(G.isoMonday(week), -7));
       console.log(`帳本：今天 ${date}，${week}。只印跟這週有關的；要看別的用 npm run ledger -- get <路徑>\n`);
       const plan = require("../story/week_plan.cjs").weekPlan(load(), week);
@@ -258,7 +258,7 @@ if (require.main === module) {
         out.push(...applyOps(L, JSON.parse(fs.readFileSync(a[1], "utf8").replace(/^\uFEFF/, "")))); // PowerShell 的 Out-File 會加 BOM（11-29 踩到）
       } else {
         const { load: loadShared } = require("../../../test/load_shared.cjs"), G = loadShared();
-        const date = opt("date") || G.taipeiDay(Date.now()), week = G.isoWeek(date), n = G.weekDayNo(date);
+        const date = opt("date") || writeDay(), week = G.isoWeek(date), n = G.weekDayNo(date);
         const readJ = f => { const p = path.join(__dirname, "..", "..", "..", f); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : null; };
         const day = readJ(`content/weeks/${week}/d${n}.json`), wk = readJ(`content/weeks/${week}/week.json`);
         if (!day) throw new Error(`content/weeks/${week}/d${n}.json 還沒寫（--date 可以指定日期）`);
