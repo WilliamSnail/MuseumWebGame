@@ -10,13 +10,20 @@ import { NUM } from "../../../shared/core/config.js";
 import { describePepe, fromKey, isFree } from "../../../shared/core/logic_base.js";
 import { swapHat, swapList } from "../../../shared/social/hatswap.js";
 import { P, frogHTML, persist } from "../core/ui_core.js";
-import { btn, note, snd } from "../core/ui_dom.js";
+import { btn, note, snd, stillMotion } from "../core/ui_dom.js";
+import { flyShow } from "../core/ui_got.js";
 import { openHatSwap } from "../core/ui_hat.js";
+import { gpuOk } from "../fx/gl_ok.js";
 import { keysBelow, teamFollow } from "../rooms/cellar/crate_keep.js";
+
+// 換好以後演壹段（hatswap_3d.js）。打開視窗就先載，按下去才不用等；等太久（人已經去做別的）就不演
+const load = () => import("./hatswap_3d.js"), LATE_MS = 1500;
+function show(key, to) { const t = performance.now(), pick = fromKey(key); if (pick.帽子 !== to) flyShow(load, (x, host) => (performance.now() - t > LATE_MS ? null : x.hatPlay(host, pick, to))); }
 
 export function askHatSwap(key, after) {
   const l = swapList(P, key, { busy: keysBelow() }), e = P.pepes[key];
   if (!l.ok) { snd("error"); note(l.reason, "bad"); return null; }
+  if (gpuOk() && !stillMotion()) load().catch(() => {});
   const pick = fromKey(key), more = [], hats = l.hats.filter((x, i, a) => a.findIndex(y => y.hat === x.hat && y.d === x.d && y.last === x.last) === i); // 壹樣的疊成壹格
   if (l.stack) more.push(`這種你有 ${e.n} 隻，換的是${e.nm || e.title ? "沒有名字的" : "其中"}壹隻。`);
   if (!isFree(P) && !l.hats.some(x => !x.free)) more.push("手上沒有別的帽子，去手作坊造。");
@@ -27,7 +34,7 @@ export function askHatSwap(key, after) {
       if (!r.ok) { snd("error"); note(r.reason, "bad"); return; }
       if (r.whole) teamFollow(key, r.key);
       persist(); note(`${x.hat === "沒有" ? "帽子拿下來了" : `換上${x.hat}了`}${r.joined ? "，跟長得壹樣的那隻放在壹起" : ""}。`, "good");
-      if (after) after(r.key);
+      if (after) after(r.key); show(key, x.hat);
     } });
 }
 const BARE = "沒有";
@@ -37,6 +44,6 @@ export function takeOff(key, id, after) {
   if (r.names) { askHatSwap(key, after); return; }
   if (!r.ok) { snd("error"); note(r.reason, "bad"); return; }
   if (r.whole) teamFollow(key, r.key);
-  snd("submit"); persist(); note("拿下來了，回到手上。", "good"); if (after) after(r.key);
+  snd("submit"); persist(); note("拿下來了，回到手上。", "good"); if (after) after(r.key); show(key, BARE);
 }
 export const hatSwapButton = (key, after) => (NUM.hats.open && P.pepes[key] ? btn("換帽子", () => askHatSwap(key, after), "small pnm-btn hatswap-open") : null);
