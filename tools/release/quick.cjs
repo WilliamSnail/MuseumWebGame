@@ -7,19 +7,19 @@
 // 這個分支改到的測試檔也一起跑（最多 12 支）；25 秒還沒跑完的就停掉，說一聲，交給 GitHub。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs"), { par } = require("../dev/par.cjs");
 const ROOT = path.join(__dirname, "..", ".."), TEST_MAX = 12, TEST_MS = 25000;
-const PARSE = "1,3,15,18"; // 程式的規矩裡要把每支檔讀懂的那幾條，拆成一份同時跑；新加的規矩會自己落在另一份
+const PARSE = "1,3,15,18", DIFF = "4,11,14,17,22,23,24"; // 程式的規矩拆成三份同時跑：要把每支檔讀懂的、要問 git 的、剩下的；新加的規矩會自己落在「剩下的」
 // 改到什麼才跑：沒寫 on 的每次都跑。只改文件、日誌的分支不用等遊戲那幾支
 const GAME = /^(web|shared|functions|content)\//, CODE = /^(web|shared|functions|content|tools|test)\/|^package\.json$/;
 const CHECKS = [ // 慢的排前面，才不會最後只剩一支在跑
-  { run: ["tools/check/code_rules.cjs", "--not", PARSE] }, { run: ["tools/check/code_rules.cjs", "--only", PARSE], on: CODE },
+  { run: ["tools/check/code_rules.cjs", "--not", `${PARSE},${DIFF}`] }, { run: ["tools/check/code_rules.cjs", "--only", DIFF] }, { run: ["tools/check/code_rules.cjs", "--only", PARSE], on: CODE },
   { run: ["tools/check/check_imports.cjs"], on: GAME },
   { run: ["test/tools/cloud_check.test.cjs"], on: CODE }, // 新畫面有沒有分到份
   { run: ["tools/check/retired.cjs"], on: GAME }, { run: ["tools/check/books_sign_check.cjs"], on: GAME },
-  { run: ["tools/assets/gen_index.cjs", "--check"], on: /^web\/|^docs\/素材\// }, // 素材索引、每張圖都有關鍵字
+  { run: ["tools/assets/gen_index.cjs", "--check"], on: /^web\/|^docs\/素材\// }, { run: ["test/tools/find_asset.test.cjs"], on: /^web\/|^docs\/素材\// }, // 素材索引、每張圖都有關鍵字
   { run: ["test/stock/holders_follow.test.cjs"], on: GAME }, // 存股數的新檔要登記
   { run: ["test/casino/flow_hub.test.cjs"], on: GAME }, // 錢的新來源要歸到一條線
   { run: ["tools/check/pass_sources.cjs"], on: GAME }, { run: ["tools/check/comment_swallow.cjs"], on: CODE }, { run: ["test/content/check_systems.cjs"], on: GAME },
-  { run: ["test/tools/find_tool.test.cjs"], on: /^tools\/|^package\.json$/ }, { run: ["test/tools/econ_scripts.test.cjs"], on: /^(shared|functions|tools)\// },
+  { run: ["test/tools/find_tool.test.cjs"], on: /^tools\/|^package\.json$/ },
   { run: ["test/tools/ui_check.test.cjs"], on: CODE }, // 畫面清單有沒有登記
   { run: ["test/tools/tmp_dir.test.cjs"], on: /^test\// },
   { run: ["tools/check/repo_rules.cjs"] }, { run: ["test/tools/indexes.test.cjs"] }, // 檔案表、決定索引
@@ -46,7 +46,7 @@ const notes = ({ dirty = 0, behind = 0, dropped = 0 }) => [
 async function main(argv) {
   const has = k => argv.includes(k), t = Date.now(); if (!has("--no-fetch")) git(["fetch", "-q", "origin", "main"]);
   const files = pendingFiles(), all = has("--vs-main") ? [] : quickTests(files), tests = all.slice(0, TEST_MAX);
-  const list = has("--vs-main") ? [] : pick(has("--all") ? [] : files); list.splice(2, 0, ...tests); // 改到的測試最該看，插在前面，才不會排到最後被停掉
+  const list = has("--vs-main") ? [] : pick(has("--all") ? [] : files); list.splice(3, 0, ...tests); // 改到的測試最該看，插在前面，才不會排到最後被停掉
   const r = await par([...list, ...VS_MAIN], { cwd: ROOT, soft: new Set(tests), softMs: TEST_MS });
   const bad = r.filter(x => x.code !== 0), late = r.filter(x => x.late).map(x => x.file), sec = Math.round((Date.now() - t) / 1000);
   for (const x of bad) console.log(`✗ ${x.file} 沒過：\n${x.text.trim().split("\n").filter(l => !/^✓/.test(l)).join("\n")}\n`); // 過的那幾行不印
@@ -56,5 +56,5 @@ async function main(argv) {
   console.log(bad.length ? `✗ 快檢查 ${r.length} 項，${bad.length} 項沒過（${sec} 秒）：改好再推` : `✓ 快檢查 ${r.length} 項都過${tests.length ? `，裡面 ${tests.length} 支是這個分支改到的測試` : ""}（${sec} 秒）`);
   return bad.length ? 1 : 0;
 }
-module.exports = { CHECKS, VS_MAIN, PARSE, TEST_MAX, pendingFiles, pick, quickTests, notes };
+module.exports = { CHECKS, VS_MAIN, TEST_MAX, pendingFiles, pick, quickTests, notes };
 if (require.main === module) main(process.argv.slice(2)).then(c => { process.exitCode = c; });

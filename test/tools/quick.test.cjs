@@ -7,8 +7,8 @@ for (const { run: [f] } of Q.CHECKS) assert.ok(fs.existsSync(path.join(ROOT, f))
 // 快檢查不能比 GitHub 嚴：清單裡的，整套測試也要跑到（檢查本體，或測試檔裡有對現在的 repo 跑）
 const runAll = read("test/run_all.cjs"), tests = fs.readdirSync(__dirname).filter(f => f.endsWith(".cjs") && f !== "quick.test.cjs").map(f => read("test/tools/" + f)).join("\n") + read("test/casino/books_sign.test.cjs");
 for (const { run: [f] } of Q.CHECKS) assert.ok(runAll.includes(`"${f}"`) || tests.includes(path.basename(f)), f + "：GitHub 沒有跑這支，快檢查也不該擋");
-// 程式的規矩拆成兩份，合起來要一條不少
-const only = Q.CHECKS.filter(c => /code_rules/.test(c.run[0])).map(c => c.run.slice(1).join(" ")); assert.deepStrictEqual(only, ["--not " + Q.PARSE, "--only " + Q.PARSE]);
+// 程式的規矩拆成幾份，合起來要一條不少，也不重複
+const part = k => Q.CHECKS.filter(c => /code_rules/.test(c.run[0]) && c.run[1] === k).flatMap(c => c.run[2].split(",")).sort(); assert.deepStrictEqual(part("--not"), part("--only")); assert.strictEqual(new Set(part("--only")).size, part("--only").length);
 const names = files => Q.pick(files).map(r => path.basename(r[0], ".cjs"));
 const docs = names(["docs/維護日誌/2026/a.md"]), web = names(["web/src/rooms/a.js"]), all = names([]);
 assert.ok(docs.includes("indexes.test") && docs.includes("plan_index.test") && docs.includes("test_list") && !docs.includes("check_imports"), "只改文件的，不用等遊戲那幾支");
