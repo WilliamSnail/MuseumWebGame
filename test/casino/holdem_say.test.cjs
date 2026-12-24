@@ -9,7 +9,7 @@ const lcg = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return s
 // 壹位館友 H ＋ 幾位旅客（每種打法壹位），額度開很大，壹直打得下去
 function table(G, n, seed, edit) {
   Object.assign(G.NUM.casino.npcCas, { dayCap: 1e12 });
-  const list = J(G.NPC_ROSTER.filter(x => x.kind !== "trace")).map(x => Object.assign(x, { budget: { perDay: 9e11 } })), wallet = G.casWalletFix(G.casWalletNew(), DAY), house = G.casHouseFix(G.casHouseNew(), DAY).house;
+  const list = J(G.NPC_ROSTER.filter(x => x.kind !== "trace" && G.npcCasTable(x))).map(x => Object.assign(x, { budget: { perDay: 9e11 } })), wallet = G.casWalletFix(G.casWalletNew(), DAY), house = G.casHouseFix(G.casHouseNew(), DAY).house;
   wallet.chips = 1e10; house.world = 1e12; house.bankroll = 1e12;
   const ids = ["wild", "basic", "careful"].slice(0, n).map(s => list.find(x => G.npcCasStyle(x) === s).id); if (edit) edit(list, ids);
   const ctx = { wallets: { H: wallet }, house, day: DAY, hlog: [], secret: "s" + seed, npcList: list, counters: null }, t = G.casHNew({ pid: "p" + seed, lv: 0, now: 1 });
@@ -32,7 +32,7 @@ T("通用台詞：四種打法、每種時候至少 4 句、放得進泡泡、�
   const all = [];
   for (const s of G.NPC_CAS_STYLES) for (const k of G.HD_SAY_KINDS) {
     const a = G.HD_LINES[s][k]; assert.ok(a.length >= 4, s + k); all.push(...a);
-    a.forEach(x => { assert.ok([...x.replace("{牌}", "同花順")].length <= G.HD_SAY_LEN && !x.includes("一") && !/元|台幣|美金|現金|大家|你們|[A-Za-z]/.test(x), x); if (k !== "show") assert.ok(!/\{牌\}|對子|兩對|三條|順子|同花|葫蘆|四條|好牌|爛牌|大牌/.test(x), "講到牌了：" + x); if (k === "sit") assert.ok(!/剛剛|坐久|又/.test(x), "別人才剛坐下：" + x); });
+    a.forEach(x => { assert.ok([...x.replace("{牌}", "同花順")].length <= G.HD_SAY_LEN && !x.includes("一") && !/元|台幣|美金|現金|大家|你們|[A-Za-z]/.test(x), x); if (k !== "show") assert.ok(!/\{牌\}|對子|兩對|三條|順子|同花|葫蘆|四條|好牌|爛牌|大牌/.test(x), "講到牌了：" + x); if (k === "greet") assert.ok(!/剛剛|坐久|又/.test(x), "別人才剛坐下：" + x); });
   }
   assert.strictEqual(new Set(all).size, all.length, "有重複的句子");
 });
@@ -40,7 +40,7 @@ T("說話的規則碰不到底牌和牌堆：讀了就丟錯的桌子，每種�
   const g = table(G, 3, 5), { t, ctx } = g, no = (o, k) => Object.defineProperty(o, k, { get() { throw new Error("讀了 " + k); } }), P = G.NUM.casino.holdem.say.p; Object.keys(P).forEach(k => { P[k] = 100; });
   no(t, "deck"); t.order.forEach(u => { no(t.seats[u], "hole"); t.seats[u].st = "in"; }); const [a, b, c] = g.ids.map(id => t.seats["npc:" + id]), n = () => t.sayN | 0;
   const says = fn => { const was = n(); t.order.forEach(u => { if (t.seats[u].npc) t.seats[u].npc.said = 0; }); t.said = 0; fn(); return n() - was; };
-  assert.strictEqual(says(() => G.hdSayStart(t, ctx)), 1, "閒聊：壹個人"); assert.strictEqual(says(() => G.hdSaySit(t, ctx, "H")), 1);
+  assert.strictEqual(says(() => G.hdSayStart(t, ctx)), 1, "閒聊：壹個人"); assert.strictEqual(says(() => G.hdSaySit(t, ctx, "H")), 1); assert.ok(G.NPC_CAS_STYLES.some(x => G.HD_LINES[x].greet.includes(t.talk[t.talk.length - 1].text)), "別人坐下：打招呼，不是說「這桌我坐」（旅客檔的 sit）");
   c.st = b.st = "idle"; for (const k of ["fold", "check", "call", "raise"]) assert.strictEqual(says(() => G.hdSayAct(t, ctx, a, k, [])), 1, k);
   assert.strictEqual(says(() => G.hdSayBoard(t, ctx)), 1, "翻牌：壹個人"); b.st = "in"; a.st = "allin"; assert.strictEqual(says(() => G.hdSayAct(t, ctx, a, "allin", [b.uid])), 2, "全下，壹個人有反應");
   assert.strictEqual(says(() => G.hdSayEnd(t, ctx, { how: "showdown", net: { [a.uid]: 90000, [b.uid]: -50000, [c.uid]: -40000 }, names: { [a.uid]: "兩對", [b.uid]: "高牌", [c.uid]: "高牌" }, bb: 1000 })), 3, "贏的、輸的");
@@ -66,7 +66,7 @@ T("換掉旅客的底牌、大家的動作壹樣，結算以前說的話壹模�
 T("句數：壹位壹手最多 2 句、全桌最多 4 句（要走的招呼不算）；全下壹定說；同壹句不連著出現；三位旅客壹手平均 1.5～3.5 句", G => {
   const C = G.NUM.casino.holdem.say, bye = new Set(); let hands = 0, all = 0, shove = 0, last = "";
   for (let seed = 1; seed <= 12; seed++) {
-    const g = table(G, 3, seed); g.ctx.npcList.forEach(n => n.casino.lines.leave.forEach(x => bye.add(x)));
+    const g = table(G, 3, seed); g.ctx.npcList.filter(G.npcCasTable).forEach(n => n.casino.lines.leave.forEach(x => bye.add(x)));
     play(G, g, 30, seed, (talk, t) => {
       const mine = talk.filter(x => x.hand === t.hand && !bye.has(x.text)), by = {}; mine.forEach(x => { by[x.uid] = (by[x.uid] || 0) + 1; }); hands++; all += mine.length;
       assert.ok(mine.length <= C.perHand, "全桌 " + mine.length); Object.values(by).forEach(n => assert.ok(n <= C.perNpc, "壹位 " + n));

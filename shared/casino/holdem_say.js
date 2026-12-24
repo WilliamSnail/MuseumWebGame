@@ -12,7 +12,7 @@ import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { CAS_NPC_LINES, npcCasStyle } from "./npc.js";
 import { HD_LINES } from "./holdem_lines.js";
 
-export const HD_SAY_KINDS = ["allin", "raise", "fold", "call", "react", "board", "show", "steal", "lose", "idle", "sit"];
+export const HD_SAY_KINDS = ["allin", "raise", "fold", "call", "react", "board", "show", "steal", "lose", "idle", "greet"];
 export const HD_SAY_LEN = 14; // 壹句最多幾個字（「{牌}」算三個）：泡泡最多兩行，再長會蓋到名牌和公共牌。npc_check、測試都看這個
 export const HD_SAY_WHEN = ["allin", "raise", "fold", "call", "show", "steal", "lose"]; // about 的 when 可以寫這些
 const HD_KEEP = 8, HD_RECENT = 6; // 桌上留幾句、每位旅客記得自己最近說過幾句
@@ -78,7 +78,7 @@ export function hdSayStart(t, ctx) {
   hdOne(t, ctx, hdNpcs(t), "idle", hdS().p.idle);
 }
 // 有人坐下（館友或別的旅客）：桌上壹位旅客打招呼
-export function hdSaySit(t, ctx, uid) { hdOne(t, ctx, hdNpcs(t).filter(s => s.uid !== uid), "sit", hdS().p.sit); }
+export function hdSaySit(t, ctx, uid) { hdOne(t, ctx, hdNpcs(t).filter(s => s.uid !== uid), "greet", hdS().p.greet); }
 // 有人（館友或旅客）做完壹個動作。a：fold／check／call／raise／allin；next：還沒輪到、等壹下要說話的人
 export function hdSayAct(t, ctx, s, a, next) {
   const P = hdS().p, kind = a === "check" ? "call" : a;
