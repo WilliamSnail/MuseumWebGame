@@ -91,7 +91,7 @@
   @container (max-width: 860px) and (min-height: 440.1px) {
     .seats.hd-felt .seats-seat.at-ll, .seats.hd-felt .seats-seat.at-rl { bottom: 17%; }
     .hd-felt .hd-board { left: 0; right: 0; top: 47%; } .hd-felt .hd-pot { left: calc(50% - 46px); top: calc(47% - 76px); }
-    .hd-felt .seats-seat:is(.at-ll, .at-rl) > .seats-bub { max-width: 100%; } .hd-felt .seats-seat.at-top > .seats-bub { max-width: 190px; white-space: normal; }
+    .hd-felt .seats-seat:is(.at-ll, .at-rl) > .seats-bub { max-width: 100%; } .hd-felt .seats-seat.at-top > .seats-bub { right: 50%; max-width: 150px; white-space: normal; }
   }
 }
 @media (min-width: 761px) and (max-width: 960px) { .hd-felt .seats-print { width: min(210px, 62vh - 227px); } }
@@ -126,4 +126,4 @@
   .hd-slide { gap: 6px; } .hd-felt .seats-rail .blackjack-acts { gap: 6px; } .nb-casino .hd-felt .seats-rail .blackjack-acts .btn { min-height: 56px; font-size: 1rem; } /* 字級略過：四顆壹排，360 寬也放得下 */
 }
 /* 矮的手機（360×640）：公共牌、底池往上壹點，左右兩邊的下注圈才不會被牌蓋住 */
-@media (max-width: 760px) and (max-height: 690px) { .hd-felt .seats-seat > .seats-bub { padding: 3px 8px; line-height: 1.2; } .hd-felt.hd-felt .seats-print { left: 0; width: 26%; top: calc((100% - var(--rail)) * .857 - 54px); } .hd-felt.hd-felt:has(.hd-ask.join) .seats-print { left: 5%; width: 38%; top: calc((100% - var(--rail)) * .163); } /* 矮的手機上面沒有空的，改放下面兩位的牌子中間；被邀請、還沒坐下的時候那裡有字，上面是空的 */ .hd-ask:not(.join) { top: 30%; } .hd-lvs { top: 34%; } .hd-board { top: 45%; } .hd-pot { top: 30.5%; } .hd-felt:not(.gl) .hd-pot { padding-top: 14px; } .hd-felt .hd-pot .seats-heap { height: 32px; } .hd-felt .at-lu .blackjack-spot, .hd-felt .at-ru .blackjack-spot { top: -10px; } .hd-felt .at-ll .blackjack-spot, .hd-felt .at-rl .blackjack-spot { top: 16px; } }
+@media (max-width: 760px) and (max-height: 690px) { .hd-felt .seats-seat > .seats-bub { padding: 1px 8px; line-height: 1.15; } .hd-felt .seats-seat:not(.at-top, .at-me) > .seats-bub { bottom: 51px; } .hd-felt.hd-felt .seats-print { left: 0; width: 26%; top: calc((100% - var(--rail)) * .857 - 54px); } .hd-felt.hd-felt:has(.hd-ask.join) .seats-print { left: 5%; width: 38%; top: calc((100% - var(--rail)) * .163); } /* 矮的手機上面沒有空的，改放下面兩位的牌子中間；被邀請、還沒坐下的時候那裡有字，上面是空的 */ .hd-ask:not(.join) { top: 30%; } .hd-lvs { top: 34%; } .hd-board { top: 45%; } .hd-pot { top: 30.5%; } .hd-felt:not(.gl) .hd-pot { padding-top: 14px; } .hd-felt .hd-pot .seats-heap { height: 32px; } .hd-felt .at-lu .blackjack-spot, .hd-felt .at-ru .blackjack-spot { top: -10px; } .hd-felt .at-ll .blackjack-spot, .hd-felt .at-rl .blackjack-spot { top: 16px; } }
