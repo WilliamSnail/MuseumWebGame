@@ -1,12 +1,12 @@
 // 瀏覽器檢查在 GitHub 上分份跑（tools/check/cloud_check.cjs，12-23）：不能漏畫面、少一份要算沒過、輸入不能塞指令
 const assert = require("assert"), fs = require("fs"), path = require("path");
-const { plan, deal, sum, limit } = require("../../tools/check/cloud_check.cjs"), R = require("../../tools/check/ui_reach.cjs"), U = require("../../tools/check/ui_check.cjs");
+const { plan, deal, sum, limit, listOf, minutes, LONG, TOP } = require("../../tools/check/cloud_check.cjs"), R = require("../../tools/check/ui_reach.cjs"), U = require("../../tools/check/ui_check.cjs");
 { const before = Object.keys(R.SIZES).join(); require("../../tools/check/ui_reach_live.cjs"); assert.strictEqual(Object.keys(R.SIZES).join(), before, "玩到一半那支多的大小放自己的表：寫進共用的表，平常每個畫面都會多量一種（12-24）"); }
 const got = p => p.flatMap(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")).sort(), ids = l => [...new Set(l.map(s => s.id))].sort();
 const cas = l => l.filter(x => x.startsWith("casino")).length; // 賭場的樣子
 assert.deepStrictEqual(got(plan("reach")), R.SCREENS.filter(s => !s.named).map(R.keyOf).sort(), "點擊檢查的每種樣子都有分到，而且只分到一次");
 { const N = R.SCREENS.filter(s => s.named).map(R.keyOf); if (N.length) assert.deepStrictEqual(got(plan("reach", N.join(","))), N.slice().sort(), "點名才量的（還沒打開的畫面），點名就量得到"); }
-{ const p = plan("reach").map(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")); assert.ok(Math.max(...p.map(l => l.length)) <= 12 && Math.max(...p.map(cas)) <= 4, "賭場一個畫面有十七種樣子：要拆到好幾台，不然那台每次都超過時間（12-24）"); assert.ok(plan("reach").every(j => j.cmd.includes("--exact")), "只跑分到的那一種，不要連同一個畫面的其他樣子一起跑"); }
+{ const p = plan("reach").map(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")); assert.ok(Math.max(...p.map(minutes)) <= LONG && Math.max(...p.map(cas)) <= 4, "賭場一個畫面有十七種樣子：要拆到好幾台，不然那台每次都超過時間（12-24）"); assert.ok(plan("reach").every(j => j.cmd.includes("--exact")), "只跑分到的那一種，不要連同一個畫面的其他樣子一起跑"); }
 assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id === "lobby").map(R.keyOf).sort(), "指名畫面＝它的每種樣子都量"); assert.throws(() => plan("reach", "沒有這個"), /沒有這個畫面/);
 const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => !["大標誌", "畫面交換", "拚經濟電腦", "拚經濟手機", "立體動畫"].includes(x.name)); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
 assert.deepStrictEqual(got(noMark(plan("ui"))), ids(U.SCREENS.filter(s => !s.needLogin)), "版面檢查也是");
@@ -14,7 +14,7 @@ assert.deepStrictEqual(plan("ui", "畫面交換").map(x => x.cmd[0]), ["tools/ch
 assert.deepStrictEqual(plan("ui", "立體動畫:展廳亮燈").map(x => x.cmd.join(" ")), ["tools/check/fx_shot.cjs --out cloud_out/fx --only 展廳亮燈"], "指名壹種，只跑那種"); assert.strictEqual(plan("ui").filter(x => /^立體動畫/.test(x.name)).length, 1, "全部跑的時候只佔壹台");
 assert.deepStrictEqual([mark(plan("ui")), plan("ui").length <= 14, mark(plan("ui", "lobby")), plan("ui", "大標誌").length, mark(plan("ui", "大標誌")), mark(plan("reach"))], [1, true, 0, 1, 1, 0], "大標誌：全部跑的時候帶到，指名才單獨跑");
 assert.ok(plan("mid").length <= limit, `一起跑的走法超過 ${limit} 台：併進別組，或放進 ASKED（指名才跑）`); assert.strictEqual(plan("mid", "帽子甲").length, 1, "指名的走法叫得到");
-assert.ok(plan("reach").length <= limit, "不要把 GitHub 的位子佔滿，別人的檢查會排隊");
+assert.ok(plan("reach").length <= TOP, "不要把 GitHub 的位子佔滿，別人的檢查會排隊");
 assert.strictEqual(plan("reach", "lobby,signin", "p375").length, 2, "只看幾種樣子就只開幾台"); assert.deepStrictEqual(plan("bank", "一直更新").map(j => j.name), ["一直更新"], "銀行可以只重跑一份"); assert.throws(() => plan("bank", "沒有這份"), /沒有這一份/); assert.ok(plan("reach", "lobby", "p375")[0].cmd.join(" ").includes("--sizes p375"));
 assert.deepStrictEqual(deal([1, 2, 3, 4, 5], 2), [[1, 3, 5], [2, 4]]); assert.deepStrictEqual(deal([1], 9), [[1]]);
 for (const bad of ["lobby;rm -rf", "$(x)", "a b", "`x`", "a\nb", "a|b", "a>b"]) assert.throws(() => plan("reach", bad), /只能寫名字/, bad);
