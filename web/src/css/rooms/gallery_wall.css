@@ -83,7 +83,7 @@
 
 @media (max-width: 599px) { .gal .ex-cap .ex-insp { letter-spacing: -.03em; } }
 /* 手機的常設展、節日展：名字排得下兩行（不切成「…」），牌子寬一點，「第壹次 +7 靈感」才不會跑出去 */
-@media (max-width: 599px) { :is(.gw-main, .gw-hol) { --cap: 81px; --least: 98px; --gap: 8px; } .gal :is(.gw-main, .gw-hol) .ex-cap { height: 72px !important; padding-inline: 1px; } .gal :is(.gw-main, .gw-hol) .ex-cap .ex-title { white-space: normal; text-wrap: balance; overflow: visible; } }
+@media (max-width: 599px) { :is(.gw-main, .gw-hol) { --cap: 81px; --least: 98px; --gap: 8px; } .gal :is(.gw-main, .gw-hol) .ex-cap { height: 72px !important; padding-inline: 1px; } .gal :is(.gw-main, .gw-hol) .ex-cap .ex-title { white-space: normal; text-wrap: balance; overflow: visible; letter-spacing: -.02em; } }
 .gal .ex-insp u { text-decoration: none; }
 @media (max-width: 899px) { .gw-auc .gal-sell, .gw-auc .gal-last { order: 2; } }
 @media (max-width: 599px) { .gal .ex-insp u { font-size: 0; } .gal .ex-insp u::before { content: ""; } }
