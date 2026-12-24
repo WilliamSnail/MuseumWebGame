@@ -189,6 +189,10 @@ T("svg：找得到壹天、整週裡每幅 svg，標出在哪、叫什麼", () =
   assert.strictEqual(collectSvgs([path.join(dir, "d2.json")]).length, 1);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+T("shot:words：同樣的字出現兩次、只剩一次，也算少了", () => {
+  const d = require("../../tools/dev/shot/shot_words.cjs").diff(["開壹包", "45%", "45%"], ["45%", "開壹包", "新的"]);
+  assert.deepStrictEqual(d, { miss: ["45%"], more: ["新的"] });
+});
 T("shot：大小看得懂、只准 localhost、檔名帶畫面和大小", () => {
   assert.deepStrictEqual(parseSizes("1100x640, p375").map(s => [s.name, s.w, s.h, s.phone]), [["1100x640", 1100, 640, false], ["p375", 375, 740, true]]);
   assert.deepStrictEqual(parseSizes().map(s => `${s.w}x${s.h}`), ["1707x850", "1366x650", "375x740", "360x640"], "沒給就照 AGENTS.md 第 2 節規定要看的四種");
