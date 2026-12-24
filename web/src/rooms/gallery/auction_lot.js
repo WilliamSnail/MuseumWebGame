@@ -35,7 +35,7 @@ export function pubLot(l, o) {
   const now = l.top != null
     ? h("p", { class: "gc-now" + (l.mineTop ? " me" : "") }, h("small", null, "現在最高"), h("b", null, casNum(l.top)), h("span", null, l.mineTop ? "是你" : who))
     : h("p", { class: "gc-now none" }, h("small", null, CAS_AUC.noTop), h("b", null, casNum(l.reserve)), h("span", null, "起"));
-  const meta = h("p", { class: "gc-meta" }, left, l.late ? h("span", { class: "gc-late" }, `有人搶，延到 ${clock(l.closeAt)}`, h("i", null, `，最晚 ${clock(l.lastAt)}`)) : h("span", null, `${date(l.closeAt)} ${clock(l.closeAt)} 收標`), l.ceil > 0 ? h("span", null, `最多喊到 ${casNum(l.ceil)}`) : null); // 底價：沒人喊的時候就是上面那個數字，有人喊了寫在「誰喊過」最下面
+  const meta = h("p", { class: "gc-meta" }, left, l.late ? h("span", { class: "gc-late" }, `有人搶，延到 ${clock(l.closeAt)}`, h("i", null, `最晚 ${clock(l.lastAt)}`)) : h("span", null, `${date(l.closeAt)} ${clock(l.closeAt)} 收標`), l.ceil > 0 ? h("span", null, `最多喊到 ${casNum(l.ceil)}`) : null); // 底價：沒人喊的時候就是上面那個數字，有人喊了寫在「誰喊過」最下面
   let act;
   if (l.mineSeller) act = h("div", { class: "gc-act" }, l.canCancel ? btn(CAS_AUC.cancel, () => o.cancel(l.id), "small gal-btn", { disabled: dis }) : h("p", { class: "gc-say" }, "你的畫，有人喊了，等收標"));
   else if (l.mineTop) act = h("div", { class: "gc-act" }, h("p", { class: "gc-say me" }, CAS_AUC.youTop, h("small", null, l.full ? "喊到上限了，沒有人能再超過你" : `鎖住 ${casNum(l.top)}，被超過會馬上退`)));
@@ -47,7 +47,7 @@ export function pubLot(l, o) {
   }
   const inp = h("input", { type: "number", inputmode: "numeric", class: "gal-in", "data-lot": l.id, min: String(l.next), step: String(NUM.auction.unit || 1000), value: o.form.bid[l.id] != null ? String(o.form.bid[l.id]) : String(l.next), "aria-label": `自己打要喊多少，最少 ${casNum(l.next)}`, onInput: e => { o.form.bid[l.id] = e.target.value === "" ? "" : Number(e.target.value); } });
   const folds = h("div", { class: "gc-folds" },
-    l.cries && l.cries.length ? fold("c", `之前誰喊過（${l.cries.length}）`, h("ol", { class: "gc-cries" }, l.cries.map(c => h("li", { class: c.mine ? "me" : null }, h("span", null, c.mine ? "你" : c.name), h("b", null, casNum(c.amt)), h("small", null, `${date(c.at)} ${clock(c.at)}`))), h("li", null, h("span", null, "底價"), h("b", null, casNum(l.reserve)), h("small", null, "開拍")), l.late ? h("li", null, h("span", null, "有人搶會往後延，最晚"), h("b", null, clock(l.lastAt)), h("small", null, "收標")) : null)) : null,
+    l.cries && l.cries.length ? fold("c", `之前誰喊過（${l.cries.length}）`, h("ol", { class: "gc-cries" }, l.cries.map(c => h("li", { class: c.mine ? "me" : null }, h("span", null, c.mine ? "你" : c.name), h("b", null, casNum(c.amt)), h("small", null, `${date(c.at)} ${clock(c.at)}`))), h("li", null, h("span", null, "底價"), h("b", null, casNum(l.reserve)), h("small", null, "開拍")))) : null,
     !l.mineSeller && !l.mineTop && !l.full ? fold("n", "自己打金額", h("div", { class: "gal-bid gc-own" }, inp, btn("喊這個價", () => { if (Date.now() >= (hold[l.id] || 0)) o.bid(l.id, Number(inp.value)); }, "small gal-btn", { disabled: dis }))) : null);
   return h("article", { class: "gal-lot gc-lot" + (l.mineTop ? " has-bid" : "") + (l.mineSeller ? " mine-seller" : "") },
     h("div", { class: "gal-easel", "aria-hidden": "true" }, h("div", { class: "gal-easel-art", html: o.art || "" })),
