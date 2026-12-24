@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "說明": "地圖上平常在哪裡找得到旅客。at＝館外.json 的地方；line＝點他看到的那句（30 字內）；next＝之後換的句子：step 是他自己故事的第幾段，from 是日期（日期的由帳本 world.mapPlan.people 放進來，不要先寫）。night＝晚上幾點（from）以後改在另一個地方（at）、換哪句（line），到清晨五點換日為止。skip＝沒有固定地方的人；hide＝在館裡的名單也不列。寫完跑 node tools/content/pack/map_pack.cjs",
+  "說明": "地圖上平常在哪裡找得到旅客。at＝館外.json 的地方；line＝點他看到的那句（30 字內）；next＝之後換的句子：step 是他自己故事的第幾段，from 是日期（日期的由帳本 world.mapPlan.people 放進來，不要先寫）。night＝晚上幾點（from）以後改在另壹個地方（at）、換哪句（line），到清晨五點換日為止。skip＝沒有固定地方的人；hide＝在館裡的名單也不列。寫完跑 node tools/content/pack/map_pack.cjs",
   "people": [
     {
       "id": "v-auctioneer",
