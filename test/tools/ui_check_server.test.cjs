@@ -11,20 +11,24 @@ const MAIN = fs.readFileSync(path.join(ROOT, "web", "src", "core", "main.js"), "
 
 (async () => {
   await T("freePort：給的埠沒人在聽，兩次不一樣也沒關係", async () => {
-    const p = await U.freePort();
-    assert.ok(p > 1024);
-    await new Promise((res, rej) => { const s = net.createServer(); s.on("error", rej); s.listen(p, "127.0.0.1", () => s.close(res)); }); // 真的聽得起來＝沒人占
+    const canListen = p => new Promise(res => { const s = net.createServer(); s.on("error", () => res(false)); s.listen(p, "127.0.0.1", () => s.close(() => res(true))); });
+    let ok = false;
+    for (let i = 0; i < 5 && !ok; i++) { const p = await U.freePort(); assert.ok(p > 1024); ok = await canListen(p); } // 真的聽得起來＝沒人占；剛放掉就被同時跑的別支測試拿走的話，換一個再試
+    assert.ok(ok, "連續 5 個埠都有人占");
   });
   await T("serverIsHere：main.js 一樣 true、不一樣 false、連不上 null", async () => {
     const mine = await serve((q, r) => { r.end("export default " + JSON.stringify(MAIN)); });
     const other = await serve((q, r) => { r.end("export default " + JSON.stringify(MAIN + "\n// 別的分支")); });
     const missing = await serve((q, r) => { r.statusCode = 404; r.end("no"); });
+    // 「連不上」不能拿 freePort 給的埠來試：埠放掉後別支測試會拿走，連過去就有人回，變成 false（12-24 CI 沒過一次）。
+    // 自己佔著、一連進來就斷線，誰都搶不走。網址寫 127.0.0.1：localhost 還有 ::1，那邊同一個號碼可能是別人的
+    const dead = net.createServer(c => c.destroy()); await new Promise((res, rej) => { dead.on("error", rej); dead.listen(0, "127.0.0.1", res); });
     try {
       assert.strictEqual(await U.serverIsHere("http://localhost:" + mine.address().port), true);
       assert.strictEqual(await U.serverIsHere("http://localhost:" + other.address().port), false);
       assert.strictEqual(await U.serverIsHere("http://localhost:" + missing.address().port), false);
-      assert.strictEqual(await U.serverIsHere("http://localhost:" + await U.freePort()), null);
-    } finally { mine.close(); other.close(); missing.close(); }
+      assert.strictEqual(await U.serverIsHere("http://127.0.0.1:" + dead.address().port), null);
+    } finally { mine.close(); other.close(); missing.close(); dead.close(); }
   });
   await T("埠被別人占著：startServer 不連過去，直接報錯", async () => {
     const squatter = await serve((q, r) => { r.end("別人的畫面"); });

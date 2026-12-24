@@ -20,6 +20,7 @@
 //  16. 莊家不用 JSON 複製（12-15：基金護欄用 JSON 複製莊家試算，藏起來的即時匯率 _fx 被丟掉，經理人買賣美股壹律「匯率沒有更新」）：
 //      shared/、functions/ 裡 `JSON.parse(JSON.stringify(house…))`、`(h…)` 就報，改用 copyKeepHidden（shared/core/logic_base.js）。
 //  22. 合併留下的衝突記號（12-24）：進 git 的文字檔全部查。
+//  23. 新加的樣式不多一種差一點點的顏色（12-24）：只看新加的行。全館都沒用過、又跟現成的顏色變數只差一點點就報，會說換成哪個；要保留寫「色碼略過：原因」。
 // 用法：node tools/check/code_rules.cjs [--base origin/main] [--only 1,2,3,4,5]
 //   --base：第 4 項拿哪個版本當基準（CI 用 origin/main）；沒給就自動用 origin/main 和 HEAD 的共同祖先，找不到就跳過第 4 項。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs");
@@ -582,6 +583,54 @@ function checkConflict(files, read = defaultRead) {
   const re = new RegExp(CONFLICT);
   return files.flatMap(f => read(f).split("\n").flatMap((l, i) => re.test(l) ? [`${f}:${i + 1}：合併留下的衝突記號「${l.trim().slice(0, 30)}」，兩邊選好再刪掉`] : []));
 }
+// ---------- 23. 新加的樣式不多一種差一點點的顏色（只看新加的行，12-24） ----------
+// 樣式裡寫死的六碼色碼有九百多種，很多跟現成的變數只差一點。這條只擋「全館樣式都沒用過，而且旁邊就有很接近的變數」的，訊息會說換成哪個。
+// 漸層、陰影、SVG 圖、var() 的備用色、自己定義變數、帶透明度的八碼不查。真的要用自己的顏色，在那一行加「色碼略過：原因」。
+// 12-24 拿三天內合併的 PR 倒著試過（數字在那天的日誌）。沒有接近變數的顏色也擋的話，大家只能一直寫略過。
+const HEX_SKIP = "色碼略過", HEX_NEAR = 4, HEX_RE = /#[0-9a-fA-F]{6}(?![\w-])/g; // HEX_NEAR：CIE76 色差，4 以內要並排才看得出差別。放到 8 會擋掉四分之一改樣式的 PR，而且有些看得出不同
+const HEX_VARS = ["web/src/css/core/ui.css", "web/src/css/core/theme.css", "web/src/css/core/onescreen.css"], HEX_NOT = /^--(money|r)-|^--(good|bad|wallNow)$/; // 錢、稀有度、好壞有自己的意思，牆的顏色會跟著理智變，不拿來建議
+const ROOM_VAR = "web/src/css/core/onescreen.css"; // 這支的變數只有套了骨架的廳（.onescreen-room）拿得到
+function lab(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)), t = v => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+  const x = t((r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047), y = t(r * 0.2126 + g * 0.7152 + b * 0.0722), z = t((r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+const blank = m => m.replace(/[^\n]/g, " "); // 挖掉但留著換行，行號才對
+function hexUses(css) { // 要查的色碼：{ line, hex }
+  const t = css.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/url\((?:"[^"]*"|'[^']*'|[^)]*)\)/g, blank).replace(/var\([^()]*\)/g, blank), out = [];
+  for (const m of t.matchAll(/([\w-]+)\s*:([^;{}]*)(?=[;}])/g)) {
+    if (/^--|shadow|filter/.test(m[1]) || /gradient\(/.test(m[2])) continue;
+    for (const x of m[2].matchAll(HEX_RE)) out.push({ line: t.slice(0, m.index + m[0].length - m[2].length + x.index).split("\n").length, hex: x[0].toLowerCase() });
+  }
+  return out;
+}
+function colorVars(read) { // 變數名 → { hex, room }；後面的檔蓋掉前面的
+  const out = new Map();
+  for (const f of HEX_VARS) for (const b of read(f).replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(?:^|[}\s])(?::root|\.onescreen-room)\s*\{([^{}]*)\}/g))
+    for (const m of b[1].matchAll(/(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})(?![\w-])/g)) if (!HEX_NOT.test(m[1])) out.set(m[1], { hex: m[2].toLowerCase(), room: f === ROOM_VAR, both: f === ROOM_VAR && out.has(m[1]) }); // both：骨架外也有同名的，但是別的顏色
+  return out;
+}
+function usedHex(base) { // 改之前全館的樣式用過哪些色碼
+  const b = resolveBase(base); if (!b) return new Set();
+  return new Set((git(["grep", "-hoiE", "#[0-9a-f]{6}", b, "--", "web/src/css"]).stdout || "").split("\n").filter(Boolean).map(x => x.toLowerCase()));
+}
+function checkHex(added, used, read = defaultRead, near = HEX_NEAR) {
+  const bad = [], css = [...added].filter(([f]) => /^web\/src\/css\/.+\.css$/.test(f)); if (!css.length) return bad;
+  const vars = [...colorVars(read)].map(([name, v]) => ({ name, ...v, lab: lab(v.hex) }));
+  for (const [f, lines] of css) {
+    let src; try { src = read(f); } catch (e) { continue; }
+    const arr = src.split("\n"), seen = new Set();
+    for (const u of hexUses(src)) {
+      if (!lines.has(u.line) || used.has(u.hex) || seen.has(u.line + u.hex)) continue;
+      seen.add(u.line + u.hex);
+      const c = lab(u.hex), best = vars.map(v => ({ v, d: Math.hypot(...v.lab.map((n, i) => n - c[i])) })).sort((p, q) => p.d - q.d)[0];
+      if (!best || best.d > near) continue;
+      const raw = arr[u.line - 1] || "", why = new RegExp(HEX_SKIP + "[：:]\\s*[^\\s*]{2,}").test(raw); if (why) continue;
+      bad.push(`${f}:${u.line}：新的顏色 ${u.hex} 跟 ${best.v.name}（${best.v.hex}）只差一點點，改用 var(${best.v.name})${best.v.both ? "（只有 .onescreen-room 裡是這個顏色）" : best.v.room ? `（只有 .onescreen-room 裡有；別的地方寫 var(${best.v.name}, ${best.v.hex})）` : ""}。真的要自己的顏色，在那一行加 /* ${HEX_SKIP}：原因 */${raw.includes(HEX_SKIP) ? "（現在沒有寫原因）" : ""}`);
+    }
+  }
+  return bad;
+}
 // ---------- 主程式 ----------
 const CHECKS = {
   1: { name: "shared/ 是純函式", run: (files, o) => checkPure(files, o.read) },
@@ -605,6 +654,7 @@ const CHECKS = {
   20: { name: "-webkit- 的樣式不寫在標準的後面", run: (files, o) => checkPrefix(files, o.read) },
   21: { name: "狀態的樣式名字不跟別處撞", run: (files, o) => checkClash(files, o.read) },
   22: { name: "沒有合併留下的衝突記號", run: (files, o) => checkConflict(o.read === defaultRead ? conflictFiles() : files, o.read) },
+  23: { name: "新加的樣式不多一種差一點點的顏色（用變數）", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 23 項跳過；CI 會跑）"); return []; } return checkHex(a, usedHex(o.base), o.read); } },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -623,4 +673,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
