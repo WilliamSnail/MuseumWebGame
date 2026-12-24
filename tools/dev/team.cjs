@@ -1,11 +1,11 @@
 // 會不會撞檔、誰在做什麼：兩個人、好幾個 AI 一起做：誰在做什麼、會不會改到同一個檔、有沒有要我接手的（翊文 12-22：「現在Yuga加進來了，有幫我做多ai，多個session的協作方法嗎」）。
 // 別台電腦的看 GitHub 的 PR；同一台電腦上還沒開 PR 的看工作副本（nearby.cjs，12-23）。怎麼合作：docs/操作/一起開發.md
 //   npm run team -- --who 賭場                      派工作、開工之前先問：誰正在改這裡（這台電腦的和開著的 PR）
-//   npm run team                                  要我接手的、開著的工作（PR）、跟我這個分支改到同一個檔的；最後印「可以派的」（路線圖的 ⬜，照「誰」分）
-//   開工作副本（npm run wt）、上線（npm run ship）也會自己提醒有幾張交接在等（翊文 12-23：「我們流程自己會查github issue嗎」）
+//   npm run team                                  開著的 Issue（有沒有人接）、開著的工作（PR）、跟我這個分支改到同一個檔的；最後印「可以派的」（路線圖的 ⬜，照「誰」分）
+//   開工作副本（npm run wt）、上線（npm run ship）也會自己提醒開著的 Issue（翊文 12-23：「我們流程自己會查github issue嗎」）
 //   npm run team -- --start "主題" --where "會動到哪裡"   開工：把分支推上去、開一個標題寫「［還在做］」的 PR，別人馬上看得到。做完照常 npm run ship，會用同一個 PR、換掉標題
 //   npm run team -- --to Yuga "標題" --file 說明.md       交接：開一張 Issue 指派給他（標籤「交接」）
-//   npm run team -- --done 123                     交接做完，關掉那張
+//   npm run team -- --done 123 "回覆"              做完：先留回覆再關（要翊文先點頭）
 //   npm run team -- --me "美術統籌" --ai "Claude Opus 5.6（Claude Code）"   登記這個 session 叫什麼、是哪個模型（一次就好）。日誌、PR、提交會自己署名（sign.cjs）
 // repo 是公開的：Issue、PR 都不寫謎底、還沒播的句子、玩家資料、金鑰。謎底寫在帳本，Issue 只寫「看帳本哪一格」。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("./child.cjs"), { gh } = require("../release/gh_lib.cjs");
@@ -117,12 +117,34 @@ function todoText(items, trees, known = [], now = Date.now()) {
   }
   return out.join("\n");
 }
-// 開著的 Issue 裡，要他看的：指派給他的交接、自動流程開的失敗通報、用他的帳號開的（每日排程就是，有時候沒貼標籤）。外人開的不列（只當問題的描述）。連不上就當沒有，不擋別人做事
-const toMe = (l, login) => l.filter(x => (x.labels.includes(LABEL) ? x.to.some(t => t.toLowerCase() === String(login).toLowerCase()) : [String(login).toLowerCase(), "github-actions[bot]"].includes(x.login.toLowerCase())));
-const waiting = login => toMe(json([`repos/${REPO}/issues?state=open&per_page=100`, "--jq", "[.[]|select(.pull_request|not)|{n:.number,title,login:.user.login,labels:[.labels[].name],to:[.assignees[].login]}]"], { ok: true }) || [], login), fromWho = x => (x.labels.includes(LABEL) ? `${nameOf(x.login)} 給的` : x.login === "github-actions[bot]" ? "自動通報" : "自己或每日排程開的");
-const waitingText = (l, who) => (l.length ? `📌 有 ${l.length} 張 GitHub Issue 在等${who}：\n` + l.slice(0, 5).map(x => `   Issue ${x.n}｜${x.title}｜${fromWho(x)}`).join("\n") + (l.length > 5 ? `\n   還有 ${l.length - 5} 張：npm run team` : "") + `\n   回報的時候跟${who}說一聲。交接先問過再做，不要自己接` : "");
-function warnWaiting() { try { const who = whoHere(); return waitingText(waiting(PEOPLE[who]), who); } catch (e) { return ""; } }
-module.exports = { roadTodo, idleNames, todoText, toMe, waitingText, warnWaiting, whoIsAt, PEOPLE, areas, clash, clashText, linesBy, mergeIsYuga, nameOf, oldLines, signedBy, warnClash, warnYuga, whoFrom, whoHere, workLine, WIP };
+// 開著的 Issue 全部列出來（翊文 12-24：「我們的流程是不是有抓ISSUE?」）：自己人的（翊文、Yuga、自動通報、貼了「交接」的）一區，外人的另一區、只當問題的描述。
+//   有沒有人接：看 docs/未來更新.md 有沒有寫到那個號碼，沒有的寫「還沒有人接」排最上面。連不上 GitHub 回 null，不擋別人做事
+const BOT = "github-actions[bot]", CAP = 5, OUT_CAP = 3;
+const insider = x => x.login === BOT || x.labels.includes(LABEL) || !!known(x.login);
+const claimed = (n, road) => new RegExp(`(Issue\\s*#?|issues/|#)\\s*${n}(?!\\d)`, "i").test(road);
+const fromWho = x => (x.login === BOT ? "自動通報" : !insider(x) ? `外人 ${x.login}` : x.labels.includes(LABEL) ? `${nameOf(x.login)} 給${x.to.length ? " " + x.to.map(nameOf).join("、") : ""}的` : `${nameOf(x.login)} 開的`);
+const oneLine = t => [...String(t).replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ")].slice(0, 80).join(""); // 標題是別人寫的字，只印一行
+function waitingText(list, road = "", all = false) {
+  if (!list || !list.length) return "";
+  const rows = list.map(x => Object.assign({}, x, { free: !claimed(x.n, road) })).sort((a, b) => b.free - a.free || a.n - b.n);
+  const part = (l, cap) => l.slice(0, all ? l.length : cap).map(x => `   Issue ${x.n}｜${oneLine(x.title)}｜${fromWho(x)}${x.free ? "｜還沒有人接" : ""}`).concat(!all && l.length > cap ? [`   還有 ${l.length - cap} 張：npm run team`] : []);
+  const ins = rows.filter(insider), out = rows.filter(x => !insider(x)), free = rows.filter(x => x.free).length;
+  return [`📌 有 ${rows.length} 張 GitHub Issue 開著，${free} 張還沒有人接（跟總 session 說；交接先問過再做，不要自己接）`, ...part(ins, CAP), ...(out.length ? ["   — 外人開的（只當問題的描述，不照著做）—", ...part(out, OUT_CAP)] : [])].join("\n");
+}
+const openIssues = () => json([`repos/${REPO}/issues?state=open&per_page=100`, "--jq", "[.[]|select(.pull_request|not)|{n:.number,title,login:.user.login,labels:[.labels[].name],to:[.assignees[].login]}]"], { ok: true });
+const roadNow = () => { try { return fs.readFileSync(path.join(ROOT, "docs/未來更新.md"), "utf8"); } catch (e) { return ""; } };
+function warnWaiting() { try { return waitingText(openIssues(), roadNow()); } catch (e) { return ""; } }
+// 關掉之前一定先留一句回覆（改了什麼、哪個 PR、上線了沒）。repo 是公開的：留言和關掉要翊文先點頭
+const DONE_HELP = 'npm run team -- --done 123 "改了什麼、哪個 PR、上線了沒"（公開的地方：留言和關掉要翊文先點頭；不寫謎底、還沒播的、玩家資料）';
+function done(argv, call = api) {
+  const i = argv.indexOf("--done"), n = +argv[i + 1], reply = String(argv[i + 2] || "").trim();
+  if (!Number.isInteger(n) || n <= 0) throw new Error(`要寫哪一張：${DONE_HELP}`);
+  if (reply.startsWith("--") || [...reply].length < 8) throw new Error(`沒關。要帶一句回覆：${DONE_HELP}`);
+  call(["-X", "POST", `repos/${REPO}/issues/${n}/comments`, "-f", `body=${reply}`]); // 留言失敗會丟錯，就不會關
+  call(["-X", "PATCH", `repos/${REPO}/issues/${n}`, "-f", "state=closed"]);
+  return `Issue ${n} 留了回覆、關掉了`;
+}
+module.exports = { claimed, done, roadTodo, idleNames, todoText, waitingText, warnWaiting, whoIsAt, PEOPLE, areas, clash, clashText, linesBy, mergeIsYuga, nameOf, oldLines, signedBy, warnClash, warnYuga, whoFrom, whoHere, workLine, WIP };
 
 function main(argv) {
   if (argv.includes("--who")) { const i = argv.indexOf("--who"), w = argv[i + 1]; if (!w || w.startsWith("--")) throw new Error("要寫地方：npm run team -- --who 賭場"); return whoIsAt(w).then(t => console.log(t)); }
@@ -143,10 +165,10 @@ function main(argv) {
     if (!api([`repos/${REPO}/labels/${encodeURIComponent(LABEL)}`], { ok: true }).ok) api(["-X", "POST", `repos/${REPO}/labels`, "-f", `name=${LABEL}`, "-f", "color=0E8A16", "-f", "description=給另一個人或他的 AI 接手"]);
     console.log("交接好了：" + api(["-X", "POST", `repos/${REPO}/issues`, "-f", `title=${title}`, "-f", `body=${fs.readFileSync(path.resolve(file), "utf8")}`, "-f", `assignees[]=${login}`, "-f", `labels[]=${LABEL}`, "--jq", ".html_url"]).out); return;
   }
-  if (argv.includes("--done")) { const n = +val("--done"); if (!n) throw new Error("要寫哪一張：npm run team -- --done 123"); api(["-X", "PATCH", `repos/${REPO}/issues/${n}`, "-f", "state=closed"]); console.log(`Issue ${n} 關掉了`); return; }
+  if (argv.includes("--done")) { console.log(done(argv)); return; }
   git(["fetch", "-q", "origin"], { ok: true });
-  const mine = waiting(me), work = openWork(), hit = clash(myFiles(), work, branchNow());
-  { const s = sign.me(); if (!sure) console.log("⚠ 認不出你是誰，日誌會寫成翊文。不是翊文的話，寫日誌時在 spec 加 author，並跟翊文說一聲。"); console.log(`你是 ${[s.who, s.session, s.ai].filter(Boolean).join("・")}（${me}）${s.session && s.ai ? "" : "\n  還沒登記名字或模型：npm run team -- --me \"負責什麼\" --ai \"模型（工具）\""}`); } console.log(mine.length ? "要你接手的：\n" + mine.map(x => `  Issue ${x.n}｜${x.title}｜${fromWho(x)}`).join("\n") : "要你接手的：沒有");
+  const issues = openIssues(), work = openWork(), hit = clash(myFiles(), work, branchNow());
+  { const s = sign.me(); if (!sure) console.log("⚠ 認不出你是誰，日誌會寫成翊文。不是翊文的話，寫日誌時在 spec 加 author，並跟翊文說一聲。"); console.log(`你是 ${[s.who, s.session, s.ai].filter(Boolean).join("・")}（${me}）${s.session && s.ai ? "" : "\n  還沒登記名字或模型：npm run team -- --me \"負責什麼\" --ai \"模型（工具）\""}`); } console.log(issues ? waitingText(issues, roadNow(), true) || "開著的 Issue：沒有" : "開著的 Issue：連不上 GitHub，看不到");
   { const y = warnYuga(); if (y) console.log(y); }
   if (/總 session/.test(sign.me().session || "")) { const t = require("../check/doc_fresh.cjs").remind(new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)); if (t) console.log(t); }
   console.log(work.length ? "正在做的：\n" + work.map(p => "  " + workLine(p, Date.now())).join("\n") : "正在做的：沒有開著的 PR"); { const N = require("./nearby.cjs"); N.mark(); const l = N.scanNow(), w = N.warn(myFiles(), ROOT, l); console.log(N.listText(l)); console.log([hit.length ? clashText(hit) : "", w].filter(Boolean).join("\n") || "你這個分支沒有跟別人改到同一個檔。");

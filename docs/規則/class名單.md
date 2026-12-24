@@ -71,6 +71,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `onescreen-` | `onescreen.css`、`onescreen_flow.css` | `onescreen-flow`（矮手機整頁捲，只黏頁籤）；介面重塑的骨架：`onescreen-room`（整個廳）、`-main`、`-side`、`-drawer`、`-pull`、`-card`、`-big`、`-learn`、`-more`、`-lesson-layer`。以前叫 `u2r`、`u2-xxx` |
 | `wk-`、`l2-walkbtn` | `walk.css` | 黑白格小房間三步（`ui_walk.js`，12-18）：全畫面 `wk-layer`；入口鈕 `l2-walkbtn` 在大廳導覽圖左下 |
 | `lk-` | `lookup.css` | 抬頭（鏡 6，`ui_lookup.js`，12-18）：全畫面 `lk-layer`，名牌 `lk-tag`、落灰 `lk-dust` |
+| `hattag`、`hat-`（變數） | `hat.css` | 帽子的共用零件（12-24，`web/src/core/ui_hat.js`）：吊牌 `hattag`（`ok`／`low`／`out`）、`hatfix`、`hatoff`、`hatrow`、`hatworn`、`hatmats`、`hatpic`、換帽子的視窗 `hatswap` |
 | `scene-` | `scene.css` | 幕（12-18，`ui_scene.js`）：全畫面一句一句的演出 `scene-layer`、玻璃 `scene-glass`、圖書館的 `scene-feature` |
 | `hall-` | `signin.css` | 館主名牌 `hall-plate`（展廳其他的樣式是 `xh-`） |
 | `lobby-` | `hub.css` | 大廳 |

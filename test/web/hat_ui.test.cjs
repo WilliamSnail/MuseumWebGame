@@ -1,0 +1,46 @@
+// 帽子的共用零件（web/src/core/ui_hat.js）：吊牌三種樣子都有字、每一頂一列、不夠帽布按不下去並寫去哪裡拿、不能修的不給修
+const assert = require("assert"), fs = require("fs"), path = require("path"), read = f => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8");
+class El {
+  constructor(tag) { Object.assign(this, { tag, nodeType: 1, kids: [], at: {}, on: {}, className: "", style: {} }); }
+  setAttribute(k, v) { this.at[k] = String(v); } getAttribute(k) { return this.at[k]; } addEventListener(k, f) { this.on[k] = f; } append(...k) { this.kids.push(...k); } replaceChildren(...k) { this.kids = k; } focus() {} querySelectorAll() { return [new El("i"), new El("i")]; } remove() {}
+  get firstElementChild() { return Object.assign(new El("svg"), { getBBox: () => ({ x: 0, y: 0, width: 50, height: 30 }), outerHTML: "<svg/>" }); }
+  get text() { return this.kids.map(k => k.text).join(""); }
+  all(cls) { return this.kids.flatMap(k => (k.kids ? [...(k.className.split(" ").includes(cls) ? [k] : []), ...k.all(cls)] : [])); }
+}
+const doc = { createElement: t => new El(t), createTextNode: s => ({ nodeType: 3, text: s }), body: new El("body") };
+let n = 0; const T = (name, f) => { f(); n++; console.log("  ✓ " + name); };
+import("../../web/src/core/ui_hat.js").then(H => {
+  global.document = doc; // 載完再給假的 document，不然別的檔會以為在瀏覽器裡
+  T("吊牌：平常、30% 以下、0%，都有數字或字（不只靠顏色）", () => {
+    assert.deepStrictEqual([100, 31, 30, 1, 0].map(H.hatState), ["ok", "ok", "low", "low", "out"]);
+    assert.strictEqual(H.hatTag(45).text, "45%"); assert.strictEqual(H.hatTag(30).text, "30%快壞了"); assert.strictEqual(H.hatTag(0).text, "壞了");
+    assert.strictEqual(H.hatTag(20, { short: true }).at["aria-label"], "耐久度 20%，快壞了", "只寫數字的時候，念出來還是要有快壞了");
+  });
+  const rows = [{ name: "皇冠", pct: 100 }, { name: "皇冠", pct: 45, who: "開心的綠佩佩", onOff() {} }, { name: "皇冠", pct: 0 }];
+  T("同一種有三頂就是三列，滿的不出現修好", () => {
+    const r = H.hatRows(rows, { cloth: 5 }).all("hatrow"); assert.strictEqual(r.length, 3);
+    assert.deepStrictEqual(r.map(x => x.all("hatfix").length), [0, 1, 1]); assert.ok(r[1].text.includes("開心的綠佩佩戴著") && r[1].all("hatoff").length === 1 && r[2].text.includes("沒有本事"));
+  });
+  T("帽布不夠：按不下去，寫去哪裡拿；鴨舌帽不能修", () => {
+    const box = H.hatRows(rows, { cloth: 0 }); assert.ok(box.all("hatfix").every(b => "disabled" in b.at)); assert.ok(box.all("hatnote")[0].text.includes(H.HAT_FROM));
+    const cap = H.hatRows([{ name: "神山帽", pct: 20, noFix: "再做到那件事就補滿" }], { cloth: 0 }); assert.ok(!cap.all("hatfix").length && !cap.all("hatnote").length && cap.text.includes("不能修"));
+  });
+  T("壞了兩頂：一顆鈕一起修，帽布算兩頂的", () => {
+    const b = H.hatFix({ n: 2, cloth: 5 }); assert.ok(b.text.includes("修好 2 頂") && b.text.includes("帽布 2，你有 5") && !("disabled" in b.at)); assert.ok("disabled" in H.hatFix({ n: 2, cloth: 1 }).at);
+  });
+  T("修理用帽布還是帽扣：平常是帽布；帽布不夠才寫用帽扣修好；列表要自己選，選了才換", () => {
+    let paid = []; const on = p => paid.push(p), a = H.hatFix({ cloth: 3, button: 3, onClick: on }), b = H.hatFix({ cloth: 0, button: 2, onClick: on }); a.on.click(); b.on.click();
+    assert.deepStrictEqual(paid, ["cloth", "button"]); assert.ok(a.text.includes("帽布 1，你有 3") && b.text.includes("用帽扣修好") && b.text.includes("帽扣 1，你有 2"));
+    const r = H.hatRows([{ name: "皇冠", pct: 40, onFix: on }], { cloth: 0, button: 2, make: 50 }); assert.ok("disabled" in r.all("hatfix")[0].at && r.text.includes("可以改選帽扣") && r.text.includes("不到 50%，不能拿來做新的"));
+    r.all("hatpay")[0].kids.filter(k => k.tag === "button")[1].on.click(); const f = r.all("hatfix")[0]; assert.ok(!("disabled" in f.at)); f.on.click(); assert.strictEqual(paid[2], "button");
+    assert.strictEqual(H.hatRows([{ name: "皇冠", pct: 40 }], { cloth: 3, button: 0 }).all("hatpay").length, 0, "沒有帽扣就不放開關");
+  });
+  T("結算：沒磨到就不畫；磨到的寫前後", () => { assert.strictEqual(H.hatWorn([]), null); assert.ok(H.hatWorn([{ name: "皇冠", from: 95, to: 85 }]).text.includes("95%→85%")); });
+  T("字級用房間的，房間沒定就用自己的（視窗接在 body 上，沒有房間的字級）", () => {
+    const css = read("web/src/css/core/hat.css"); for (const k of ["tiny", "small", "body", "head"]) assert.ok(css.includes(`--hat-${k}: var(--type-${k}, `)); assert.ok(!/(font|font-size):[^;]*var\(--(type|serif2)/.test(css));
+  });
+  T("兩隻都有名字：沒挑留哪個就不能換，換一頂要重挑", () => {
+    const ui = read("web/src/core/ui_hat.js"); for (const t of ["if (!pick || (pick.names && keep == null)) return;", "pick = x; keep = null;", "go.disabled = !pick || wait"]) assert.ok(ui.includes(t), t);
+  });
+  console.log(`hat_ui.test：${n} 過，0 沒過`);
+}).catch(e => { console.error(e); process.exit(1); });
