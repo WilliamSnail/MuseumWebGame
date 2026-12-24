@@ -51,7 +51,7 @@ export function playHang({ st, view, g, snd = () => {} }) {
       if (down) return; m.live = false; let fell = false, gone = false; const jobs = [], x0 = frame.position.x, z0 = frame.position.z; snd("box-lock");
       await st.run(DROP_SEC, (e, t) => {
         const s = t * DROP_SEC, p = pose(s), k = Math.max(0, 1 - s / DROP.shake); if (k) { frame.position.x = x0 * k; frame.position.z = z0 * k; ropes.position.x = x0 * k; ropes.position.z = z0 * k; } /* 從晃到壹半的地方接下去，不會跳壹下 */ if (p.rope && !gone) { gone = true; snd("swing"); }
-        if (p.down && !fell) { fell = true; snd("fall"); hit(); jobs.push(view.shake(0.13, 0.32)); for (const [x, y] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) jobs.push(view.burst(g.localToWorld(new Vector3(x * 0.95, 0, y * 0.95)), { n: 7, color: "#cdb893", up: 1.1, speed: 1.1, size: 0.15, sec: 0.55 })); }
+        if (p.down && !fell) { fell = true; snd("fall"); hit(); jobs.push(view.shake(0.13, 0.32)); for (const [x, y] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) jobs.push(view.burst(g.localToWorld(new Vector3(x * 0.95, 0, y * 0.95)), { n: 9, color: "#e0cfae", up: 1.2, speed: 1.3, size: 0.24, sec: 0.6 })); }
       }, linear);
       rest(true); await Promise.all(jobs);
     },
@@ -74,7 +74,7 @@ export function playShelf({ st, view, g, snd = () => {} }) {
       if (down) return; down = true; snd("box-lock"); const out = kick(), [x, z] = dir; books.forEach(b => { b.visible = false; });
       await st.run(SHELF.sec, (e, t) => { const fly = m.wedge.visible; m.set(leanAt(t), dir); m.wedge.visible = fly; }, linear);
       m.set(1, dir); snd("fall"); hit(); const near = g.position.clone().add(new Vector3(x, 0, z)), jobs = [out, view.shake(0.1, 0.28)];
-      for (const q of [-1, 0, 1]) jobs.push(view.burst(g.parent.localToWorld(new Vector3(near.x + x * 0.4 + z * q * 0.4, 0.1, near.z + z * 0.4 + x * q * 0.4)), { n: 9, color: q ? "#cdb893" : "#a5713f", up: 1.5, speed: 1.2, size: 0.13, sec: 0.55 }));
+      for (const q of [-1, 0, 1]) jobs.push(view.burst(g.parent.localToWorld(new Vector3(near.x + x * 0.4 + z * q * 0.4, 0.1, near.z + z * 0.4 + x * q * 0.4)), { n: 9, color: q ? "#cdb893" : "#a5713f", up: 1.5, speed: 1.3, size: 0.2, sec: 0.6 }));
       books.forEach((b, i) => { const to = b.position.clone(), from = i ? books[i - 1].position.clone() : near; b.visible = true; b.scale.setScalar(0.01); jobs.push(st.run(SHELF.spill + i * 0.12, (e, t) => { const k = clamp((t * (SHELF.spill + i * 0.12) - i * 0.12) / SHELF.spill), s = 0.55 + 0.45 * k; b.visible = k > 0; b.position.lerpVectors(from, to, k); b.position.y = to.y + 0.3 * Math.sin(Math.PI * k); b.scale.set(s, Math.max(0.05, k), s); }, linear).then(() => { b.position.copy(to); b.scale.setScalar(1); b.visible = true; })); });
       await Promise.all(jobs);
     },
