@@ -1,0 +1,15 @@
+/* 館友證「背包」裡的帽子（panels/ui_pass_hats.js，決定 0231）。吊牌、壹列壹頂、修好的鈕在 css/core/hat.css，這裡只管排版 */
+.ph-mats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0 10px; }
+.ph-mat { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-content: start; align-items: center; gap: 1px 9px; padding: 7px 9px; border: 1px solid #c9ad75; border-radius: 6px; background: #fff6df; color: #3a2510; }
+.ph-mat-i { grid-row: 1; } .ph-mat-i .ic, .ph-mat-i .ic svg { display: block; width: 40px; height: 40px; }
+.ph-mat > b { font-size: var(--type-body, .9375rem); } .ph-mat > b strong { margin-left: 4px; font-size: var(--type-head, 1.25rem); font-variant-numeric: tabular-nums; color: #7a2230; }
+.ph-mat > small { grid-column: 1 / -1; font-size: var(--type-small, .8125rem); line-height: 1.45; color: #4a3418; } .ph-mat.none .ph-mat-i { filter: grayscale(1); opacity: .6; }
+.ph-sec .hatrows { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); } .ph-sec :is(.hatpay, .hatnote) { grid-column: 1 / -1; }
+.ph-how { display: none; }
+@media (max-width: 760px) {
+  .ph-mats { gap: 6px; margin-bottom: 6px; } .ph-mat { padding: 5px 8px; } .ph-mat > small { display: none; }
+  .ph-how { display: grid; gap: 4px; margin-bottom: 8px; color: #3a2510; } .ph-how p { margin: 0; font-size: var(--type-small, .8125rem); line-height: 1.45; }
+  .ph-how button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 1px solid #c9ad75; border-radius: 6px; background: #f3dfae; color: inherit; font: inherit; font-size: var(--type-small, .8125rem); font-weight: 700; cursor: pointer; } .ph-how button:focus-visible { outline: 3px solid #1f4f7a; outline-offset: 2px; } .ph-how button .ic { width: 16px; height: 16px; } .ph-how button[aria-expanded="false"] .ic { transform: rotate(180deg); }
+}
+.sp-note.ph-none { color: #4a3418; }
+.ph-more { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid #8a6a3a; border-radius: 6px; background: #f3dfae; color: #3a2510; font: inherit; font-weight: 700; cursor: pointer; } .ph-more:focus-visible { outline: 3px solid #1f4f7a; outline-offset: 2px; }
