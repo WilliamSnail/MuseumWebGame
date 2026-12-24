@@ -6,7 +6,7 @@
 //   --measure "一段 JS"   每種大小量一次，印出回傳的東西。--full 照整頁（連捲不到的）。--wait 毫秒（預設 4000）。--chrome-arg 加瀏覽器的啟動參數
 //   --film "按下去的 JS" [--sec 3] [--clip ".altar"] [--frames 16]   動畫連拍：按下去以後連照幾秒，拼成一張格子圖（每格寫第幾秒）；頁面有錯會印出來。立體的（three.js）會自動開 WebGL
 //   --join 800   照完再把每種大小並排成壹張（拼圖、對照，高 800），存成 資料夾/並排.png。已經有的圖：npm run shot -- --join 800 舊.png 新.png --out 前後.png
-// 排隊（tools/dev/heavy.cjs，全部 session 同時最多兩組）：一次三種大小以上、或 --film 連拍才排；只照一兩張的馬上照。
+// 一次三種大小以上、或 --film 會排隊（heavy.cjs）
 // 寬 900 以下模擬觸控手機，以上照電腦。只准 localhost。要登入才看得到的用同資料夾的 shot_login.cjs（它也是叫這支）。
 const fs = require("fs"), path = require("path"), os = require("os");
 const U = require("../../check/ui_check.cjs"), { SIZES, turned } = require("../../check/ui_reach.cjs"), { askWeb } = require("../web_idle.cjs");

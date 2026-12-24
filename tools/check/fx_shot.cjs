@@ -2,7 +2,7 @@
 // 用法：npm run cloud -- ui --screens 立體動畫 --photos 照片資料夾（在 GitHub 上跑，不佔這台）；只跑幾種：--screens 立體動畫:展廳亮燈
 //       本機：node tools/check/fx_shot.cjs [--only 展廳亮燈] [--url http://localhost:5173] [--out 照片資料夾]
 // 沒有顯示卡的機器遊戲會自動不演：這裡假裝有，再讓時間一格一格走，慢的機器照到的時間點也一樣。所以速度不能用這支量，要在有顯示卡的電腦上量
-// 排隊（tools/dev/heavy.cjs）：全部照才排；--only 指定幾種的不排
+// 全部照會排隊（heavy.cjs）
 // 加一種：CASES 加一行
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", "..");
 const PC = ["電腦", 1366, 650, 0], BIG = ["大電腦", 1707, 850, 0], PH = ["手機", 375, 740, 1], SMALL = ["小手機", 360, 640, 1];
