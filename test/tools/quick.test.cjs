@@ -24,6 +24,8 @@ assert.ok(/require\("\.\/quick\.cjs"\)/.test(read("tools/release/ship.cjs")) && 
 // 改到劇情帳本：會讀它的測試也要跑；整支沒放進清單的，quick_reads.cjs --who 列得出來（12-25：改了帳本，推上去 scene_tool 才紅）
 const BOOK = "content/story/帳本.json", book = names([BOOK]); assert.ok(book.includes("scene_tool.test") && names(["tools/content/scene/a.cjs"]).includes("scene_tool.test") && !docs.includes("scene_tool.test"));
 assert.deepStrictEqual(skipped(["a.cjs", "b.cjs", "c.cjs"], "docs/b.md", [one, { run: ["b.cjs"] }]), ["a.cjs", "c.cjs"], "條件對不上的、沒放進來的都算");
+assert.ok(names(["tools/check/ui_reach_known.json"]).includes("ui_ink.test"), "舊問題清單漏寫誰在修，推之前就要知道"); { const rel = names(["tools/release/quick.cjs"]); assert.ok(rel.includes("sched_tools.test") && rel.includes("quick.test")); }
+assert.strictEqual(new Set(Q.pick([]).map(r => r.join(" "))).size, Q.CHECKS.length, "同一支不要放兩次");
 for (const [f, why] of Object.entries(Q.SLOW)) { assert.ok(fs.existsSync(path.join(ROOT, f)) && why, f); assert.ok(!Q.CHECKS.some(c => c.run[0] === f), f + " 又在清單、又說不放"); }
 const all2 = steps(runAll); assert.strictEqual(all2.length, (runAll.match(/^ {2}\["/gm) || []).length, "run_all 每一項都看得懂"); assert.ok(all2.some(a => a[1] === "--check"), "參數要一起帶");
 assert.ok(mentions(path.join(ROOT, "test/tools/scene_tool.test.cjs"), "帳本.json")); assert.ok(!mentions(path.join(ROOT, "test/game/quiet.test.cjs"), "帳本.json"));
