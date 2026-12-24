@@ -6,6 +6,7 @@
 //  ・旅客等真人都做完才動（用 board_ai.js 的腦袋）：會推、會撞、會扶人、會看，但是不搶著收尾，也不碰牠缺的東西。逛的時候跟著帶頭的人走。
 //  ・旅客聽得懂短句（bpHear）：先別動、壹起推、快扶人、看這裡，這回合就照做，回你一句。他不安的時候聽不進去；你理智低，別人聽到的字會變（伺服器決定，畫面改不了）。
 //    bpQuota(真人幾個, 旅客幾位)   每個真人帶幾隻
+//    bpRunId(隊伍, 毫秒)、bpRunAt(編號)   這場的編號；從編號看幾點出發的
 //    bpOpen(場景, o)              開場；o：{ id, members: [{ id, name, san, skills, bag, crew }], npcs: [{ npc, name, role, san, skills, crew, lines }], seed }
 //    bpStep(run, 誰, 動作, 資料, 現在)  動作：act { id, a, nonce }、end { off }、undo、leave、tick、say { i 第幾句, x, y 指哪壹格 }。回傳 { ok, why, noop }，做了什麼放在 run.log
 //  run ＝ { v, id, scene, s 那壹場, n 第幾步, log 最近幾步 [{ n, by, k, ev, side, npc [{ id, ev, ask 照誰說的做 }], ended, nonce, low 說的人理智低, re 旅客回的話 { id, k } }], due 還沒按結束的人剩到幾點, undo, ask 旅客這回合聽到什麼, lines }。整份存成壹段 JSON，每個隊員都看得到（裡面沒有祕密）
@@ -25,6 +26,9 @@ export function bpBack(run, keep = true) {
 }
 export const bpQuota = (humans, npcs = 0) => (humans + npcs <= 1 ? 3 : Math.max(1, Math.min(2, Math.floor((4 - npcs) / Math.max(1, humans)))));
 export const bpNpcId = npc => "npc:" + npc;
+// 這場的編號：隊伍:伺服器的時間（毫秒）。編號裡就有幾點出發，斷線回來補算也查得到（限時活動看出發，決定 0041）。拿不到回 null，當作沒有活動
+export const bpRunId = (pid, t) => `${pid}:${t}`;
+export const bpRunAt = id => { const m = typeof id === "string" ? /:(\d{13})$/.exec(id) : null; return m ? +m[1] : null; };
 
 export function bpOpen(scene, o) {
   const npcs = o.npcs || [], q = bpQuota(o.members.length, npcs.length), players = [], crew = []; let n = 0;
