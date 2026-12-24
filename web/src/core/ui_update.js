@@ -45,7 +45,7 @@ function show() {
 // ---------- 舊網頁壹定要重新整理 ----------
 const memo = reloadMemo(() => sessionStorage, NUM.need);
 let cover = null, passUntil = 0, coming = false, inside = []; // inside：等這張卡的人（正在讀存檔的那幾處），按「先進去」才往下走
-const left = () => (!UI.net || UI.needHold ? "none" : NET.unsaved ? "yes" : "no");
+const left = () => (!UI.net ? "none" : UI.needHold ? "other" : NET.unsaved ? "yes" : "no");
 async function saveNow(ms) { persist(); if (UI.net && NET.flush) await Promise.race([NET.flush().catch(() => {}), new Promise(r => setTimeout(r, ms))]); }
 async function must() {
   if (cover || coming || Date.now() < passUntil) return;
@@ -57,7 +57,7 @@ function openCover() {
   const again = memo.again(), off = [...document.body.children].filter(x => !x.inert), title = h("b", { id: "need-t" }), why = h("p"), save = h("p", { class: "need-save", role: "status" });
   const go = h("button", { type: "button", class: "btn primary", onClick: async () => {
     const warned = left() === "yes"; go.disabled = true;
-    if (left() !== "none") { await saveNow(3000); draw(); if (left() === "yes" && !warned) { go.disabled = false; return; } } // 按下去才發現沒存到：先說，再按壹次才走
+    if (/yes|no$/.test(left())) { await saveNow(3000); draw(); if (left() === "yes" && !warned) { go.disabled = false; return; } } // 按下去才發現沒存到：先說，再按壹次才走
     memo.mark();
     if (!again) { location.reload(); return; }
     const u = new URL(location.href); u.searchParams.set("fresh", Date.now().toString(36)); location.replace(u); // 還是舊的：換個網址，不拿中間留著的那壹份

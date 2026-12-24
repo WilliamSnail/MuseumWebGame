@@ -27,7 +27,7 @@ const CORE = `const U=await import(performance.getEntriesByType("resource").map(
     await net(false); say(await b.until(TEXT + ".includes('進度都存好了')", 45000), "連回來：自己存好，卡上的字跟著換"); say((await mark())[0] === 2, "真的在伺服器上了");
     // 別的裝置用新網頁存過：這邊不能蓋過去
     await site(0); await go(); await site(1); await editSave(id, s => { s.need = 1; s.profiles.challenge.qaOld = 9; }); await put(3); await b.run(`(async()=>{${CORE};U.persistNow();return true})()`);
-    say(await b.until(UP, 15000), "別的裝置已經換新的了：這邊一存就蓋住"); await b.run(`(async()=>{${CORE};U.persistNow();return true})()`); await sleep(6000); m = await mark(); say(m[0] === 9 && m[1] === 1, `新網頁存的那份沒有被蓋掉（${m}）`); console.log("  卡上：" + (await b.run(TEXT)));
+    say(await b.until(UP, 15000), "別的裝置已經換新的了：這邊一存就蓋住"); await b.run(`(async()=>{${CORE};U.persistNow();return true})()`); await sleep(6000); m = await mark(); say(m[0] === 9 && m[1] === 1, `新網頁存的那份沒有被蓋掉（${m}）`); t = await b.run(TEXT); say(/進度照館裡最新的那壹份/.test(t), "卡上說照館裡那份，不說都存好了（" + t + "）");
     // 重新整理還是舊的：進得去，存回去記號還在
     await press(0); await sleep(1500); say(await b.until(TEXT + ".includes('館裡還在換新的')", 40000), "重新整理，拿到的還是舊的：說館裡還在換"); await b.shot(path.join(OUT, "還是舊的.png")); await press(1); say(await b.until("window.__qaReady===true", 90000), "按「先進去」：登入接著走，進得了大廳"); say(!(await b.run(UP)), "進去以後不會馬上又蓋住");
     await put(4); await b.run(`(async()=>{${CORE};U.persistNow();return true})()`); await sleep(2500); m = await mark(); say(m[0] === 4 && m[1] === 1, `先進去以後照樣存得了，記號還在（${m}）`);

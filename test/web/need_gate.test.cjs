@@ -34,6 +34,7 @@ const J = x => JSON.parse(JSON.stringify(x)), ROOT = path.join(__dirname, "..", 
   await t("卡上的字：第壹次沒有「先進去」；第二次說館裡還在換、等壹下再按，也進得去；沒存上去要說", () => {
     const a = needCard({ left: "no" }), b = needCard({ again: true, left: "no" }), c = needCard({ left: "yes" });
     assert(!a.skip && a.go === "重新整理" && !a.bad); assert(b.title === "館裡還在換新的" && b.why.includes("等壹下再按") && b.skip); assert(c.bad && c.save.includes("還沒存上去") && needCard({ again: true, left: "yes" }).bad);
+    assert(/照館裡最新/.test(needCard({ left: "other" }).save) && !needCard({ left: "other" }).bad, "別處先存了新的：不能說這邊的都存好了");
     assert(!needCard({}).save.includes("存好了"), "還沒登入，沒有存過，不能說存好了");
   });
   await t("讀伺服器存檔的每壹處，換上去之前都先問過（漏壹處，舊網頁就會蓋掉新存檔）", () => {
