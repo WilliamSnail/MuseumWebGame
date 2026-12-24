@@ -9,7 +9,7 @@ class El {
 }
 const doc = { createElement: t => new El(t), createTextNode: s => ({ nodeType: 3, text: s }), body: new El("body") };
 let n = 0; const T = (name, f) => { f(); n++; console.log("  ✓ " + name); };
-Promise.all([import("../../web/src/core/ui_hat.js"), import("../../web/src/panels/ui_pass_hats.js")]).then(([H, B]) => {
+Promise.all([import("../../web/src/core/ui_hat.js"), import("../../web/src/panels/ui_pass_hats.js"), import("../../web/src/rooms/cellar/crate_got.js")]).then(([H, B, C]) => {
   global.document = doc; // 載完再給假的 document，不然別的檔會以為在瀏覽器裡
   T("吊牌：平常、30% 以下、0%，都有數字或字（不只靠顏色）", () => {
     assert.deepStrictEqual([100, 31, 30, 1, 0].map(H.hatState), ["ok", "ok", "low", "low", "out"]);
@@ -43,7 +43,17 @@ Promise.all([import("../../web/src/core/ui_hat.js"), import("../../web/src/panel
     const a = H.hatOnce({ pct: 45, cost: 1, cloth: 1 }), b = H.hatOnce({ pct: 45, cost: 1, cloth: 0 }); assert.ok(a.text.includes("要帽布 1") && a.text.includes("只能再用壹次") && a.text.includes("45%→剩最後壹次") && !a.text.includes(H.HAT_FROM)); assert.ok(b.text.includes(H.HAT_FROM));
   });
   T("剛好 50% 的鴨舌帽也要花帽布（翊文 12-24）：能不能再做照規則給的，畫面不自己比", () => { assert.ok(H.hatRows([{ name: "神山帽", pct: 50, again: 1, noFix: "再拿" }], { cloth: 3, make: 50 }).text.includes("花帽布 1，還能做最後壹隻")); assert.ok(!H.hatRows([{ name: "神山帽", pct: 0, noFix: "再拿" }], { cloth: 3, make: 50 }).text.includes("最後壹隻")); });
+  T("帽布不夠那句排在清單前面；背包用的不寫「在手上」、不重複去哪裡拿", () => {
+    const bad = [{ name: "皇冠", pct: 40 }, { name: "皇冠", pct: 100 }], a = H.hatRows(bad, { cloth: 0, button: 2, make: 50 }), b = H.hatRows(bad, { cloth: 0, button: 0, make: 50, bag: true });
+    assert.deepStrictEqual(a.kids.map(k => k.className.split(" ")[0]), ["hatpay", "hatnote", "hatrow", "hatrow"]); assert.ok(a.text.includes("在手上。不到 50%"));
+    assert.ok(!b.text.includes("在手上") && !b.text.includes(H.HAT_FROM) && b.text.includes("帽布不夠") && b.text.includes("不到 50%"));
+  });
   T("結算：沒磨到就不畫；磨到的寫前後", () => { assert.strictEqual(H.hatWorn([]), null); assert.ok(H.hatWorn([{ name: "皇冠", from: 95, to: 85 }]).text.includes("95%→85%")); });
+  T("結算最上面那行：壞壹頂寫名字，兩頂以上寫幾頂；鴨舌帽不寫修好", () => {
+    const x = (name, to, noFix) => ({ name, from: 20, to, noFix }), say = l => { const e = C.brokeSay(l); return e && e.text; };
+    assert.strictEqual(say(undefined), null); assert.strictEqual(say([x("皇冠", 10)]), null); assert.strictEqual(say([x("巫師帽", 0), x("皇冠", 5)]), "巫師帽壞了，修好才有本事。");
+    assert.strictEqual(say([x("巫師帽", 0), x("皇冠", 0)]), "壞了 2 頂帽子，修好才有本事。"); assert.strictEqual(say([x("神山帽", 0, true)]), "神山帽壞了。"); assert.strictEqual(say([x("神山帽", 0, true), x("皇冠", 0)]), "壞了 2 頂帽子，能修的修好才有本事。");
+  });
   T("字級用房間的，房間沒定就用自己的（視窗接在 body 上，沒有房間的字級）", () => {
     const css = read("web/src/css/core/hat.css"); for (const k of ["tiny", "small", "body", "head"]) assert.ok(css.includes(`--hat-${k}: var(--type-${k}, `)); assert.ok(!/(font|font-size):[^;]*var\(--(type|serif2)/.test(css));
   });

@@ -1,4 +1,7 @@
 // 開發用：#hats 把帽子的共用零件（ui_hat.js）排成壹頁看，字和數字都是假的。#hats:swap 直接開換帽子的視窗，#hats:names 是要挑留哪個名字
+import { NUM } from "../../../../shared/core/config.js";
+import { HAT_MATS, hatAdd, hatHave, hatList, newHats } from "../../../../shared/social/hatcraft.js";
+import { storyState } from "../../../../shared/story/state.js";
 import { frogHTML } from "../ui_core.js";
 import { h } from "../ui_dom.js";
 import { hatCost, hatFix, hatFromTo, hatMats, hatOnce, hatPic, hatRows, hatTag, hatWorn, openHatSwap } from "../ui_hat.js";
@@ -7,11 +10,14 @@ const pick = 帽子 => ({ 稀有度: "普通", 心情: "開心", 顏色: "紅", 
 const swap = clash => openHatSwap({ who: "開心的紅佩佩", now: "皇冠", draw: n => frogHTML(pick(n)), onSwap: () => {}, hats: [["沒有"], ["棒球帽"], ["巫師帽", 100], ["巫師帽", 60], ["毛帽", 30], ["紳士帽", 100], ["神山帽", 0, true], ["皇冠", 0]].map(([name, pct, last], id) => ({ id, name, pct, last, free: pct == null, names: clash && name === "紳士帽" ? ["躺平代表", "很長很長的十二個字的名字"] : null })) });
 
 // #pass:hats（三頂，壹頂壞了）、:hats0 沒有帽子、:hatsmany 很多頂、:hatsclasp 沒有帽布只剩帽扣：館友證背包的假資料，修好會真的變
-export function hatsFake(kind) {
-  const R = { hats: [["皇冠", 100], ["巫師帽", 45], ["毛帽", 0]], hats0: [], hatsclasp: [["皇冠", 85], ["毛帽", 20], ["紳士帽", 0]], hatsmany: [["皇冠", 100], ["皇冠", 85], ["皇冠", 0], ["巫師帽", 60], ["毛帽", 30], ["毛帽", 100], ["紳士帽", 45], ["漁夫帽", 20], ["高禮帽", 100], ["神山帽", 0, true], ["買越多省越多帽", 0, true, "last"], ["神山帽", 45, true, "again"]] }[kind];
-  const H = { cloth: { hats: 5, hats0: 0, hatsmany: 12, hatsclasp: 0 }[kind], clasp: { hats: 1, hats0: 0, hatsmany: 3, hatsclasp: 2 }[kind], make: 50, mend: 1, worn: kind === "hats0" ? 0 : 4, wornOut: kind === "hatsmany" ? 1 : 0, rows: R.map(([hat, d, never, cap], i) => ({ id: i + 1, hat, d, on: null, never: !!never, last: cap === "last", again: cap === "again" ? { cloth: 1, ok: true } : null })) };
-  H.mend1 = (r, pay) => { const k = pay === "button" ? "clasp" : "cloth"; if (H[k] < H.mend) return null; H[k] -= H.mend; H.rows.find(x => x.id === r.id).d = 100; return true; };
-  return H;
+export function hatsFake(P, kind) {
+  const R = { hats: [["皇冠", 100], ["巫師帽", 45], ["毛帽", 0]], hats0: [], hatsclasp: [["皇冠", 85], ["毛帽", 20], ["紳士帽", 0]], hatsmany: [["皇冠", 100], ["皇冠", 85], ["皇冠", 0], ["巫師帽", 60], ["毛帽", 30], ["毛帽", 100], ["紳士帽", 45], ["黃雨帽", 20], ["廚師帽", 100], ["神山帽", 0, true], ["買越多省越多帽", 0, true, "last"], ["神山帽", 45, true, "again"]] }[kind];
+  NUM.hats.open = true; P.hats = newHats(); P.limited.stock = {}; // 只有這個測試頁打開；帽子和素材真的放進存檔，修的時候走真的規則（mendHat）
+  const cap = {}, bag = storyState(P).bag, have = { hats: [5, 1], hats0: [0, 0], hatsmany: [12, 3], hatsclasp: [0, 2] }[kind];
+  bag[HAT_MATS.cloth] = have[0]; bag[HAT_MATS.clasp] = have[1];
+  R.forEach(([hat, d, , c]) => { cap[hatAdd(P, hat, d).id] = c; });
+  const rows = () => [...new Set(R.map(r => r[0]))].flatMap(n => hatList(P, n).filter(x => x.on === null)).map(x => Object.assign(x, { last: cap[x.id] === "last", again: cap[x.id] === "again" ? { cloth: 1, ok: true } : null })); // last、again 等規則二
+  return () => Object.assign(hatHave(P), { make: NUM.hats.make, mend: NUM.hats.mend, worn: kind === "hats0" ? 0 : 4, wornOut: kind === "hatsmany" ? 1 : 0, rows: rows() });
 }
 export const WORN_FAKE = { worn: [["皇冠", 95, 85], ["巫師帽", 40, 30], ["毛帽", 60, 50]], wornout: [["皇冠", 95, 85], ["巫師帽", 20, 0]], worn0: [], wornlast: [["皇冠", 95, 85], ["買越多省越多帽", null, 0, true, true], ["神山帽", 10, 0, false, true]] };
 

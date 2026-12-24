@@ -27,7 +27,7 @@ import { capsContext, capsTick } from "./ui_caps.js";
 import { bagRows, casePane } from "./ui_story.js";
 import { gearCard } from "./ui_shop.js";
 import { posterWall } from "./ui_themeshow.js";
-import { hatsPane } from "./ui_pass_hats.js";
+import { hatsPane } from "./ui_pass_hats.js"; import { mendHat } from "../../../shared/social/hatcraft.js";
 
 const sec = (title, ...kids) => h("section", { class: "sp-sec" }, title ? h("h3", null, title) : null, ...kids);
 const secT = (title, tip, ...kids) => { const el = sec(title, ...kids); const t = el.querySelector("h3"); if (t && PASS_TIPS[tip]) tipOn(t, PASS_TIPS[tip]); return el; }; // 帶說明牌的區塊（滑鼠移到標題、手機長按）
@@ -321,8 +321,8 @@ export function openPass(o = {}) {
           : [h("small", { class: "sg-item-desc" }, c.how), capSteps(c)])))),
     h("p", { class: "sp-note" }, "材料靠買賣股票，或去地下收藏庫拿，每頂拿法不同。做壹隻戴著它的佩佩用掉壹份，用完要再拿到才能再做。每頂手上最多壹份。帽子的本事只在地下有用。"));
   // 帽布、帽扣、手上的帽子（決定 0231）：還沒打開時 v.hats 是空的，什麼都不畫
-  const hatsSec = v => hatsPane(v.hats, { redraw: draw, onMend: (r, pay) => mendOne(v.hats, r, pay), toCraft: leave(() => navTo("workshop")), toWorn: leave(() => go("codex")) });
-  const mendOne = (H, r, pay) => { const x = H.mend1 ? H.mend1(r, pay) : null; if (!x) return; snd("unlock"); note(`${r.hat}修好了`, "good"); draw(); };
+  const hatsSec = v => hatsPane(v.hats, { redraw: draw, onMend: mendOne, toCraft: leave(() => navTo("workshop")), toWorn: leave(() => go("codex")) });
+  const mendOne = (r, pay) => { const x = mendHat(P, r.id, r.on, pay === "button" ? "clasp" : "cloth"); if (!x.ok) { note(x.reason, "bad"); return; } snd("unlock"); note(`${r.hat}修好了`, "good"); persist(); draw(); };
   const decoPane = v => {
     const d = v.deco;
     return [
@@ -385,7 +385,7 @@ export function openPass(o = {}) {
     const turned = drawn !== null && drawn !== tab; drawn = tab;
     const vote = ADDONS.votePass ? ADDONS.votePass(() => { if (m.layer.isConnected) draw(); }) : null; // 還沒問到就先不畫，問到了再重畫
     const v = passView(P, { today: todayStr(), vote, capCtx: capsContext(), casinoSt: cas && cas.ok ? cas.st || {} : undefined, signins: SAVE && !isFree(P) ? signinState(SAVE).count : undefined, streak: SAVE && !isFree(P) ? signStreak(SAVE, todayStr()) : undefined });
-    if (import.meta.env.DEV && o.hats) v.hats = o.hats; // #pass:hats 的假資料
+    if (import.meta.env.DEV && o.hats) v.hats = o.hats(); // #pass:hats：假的收藏，規則是真的。passView 的 hats 等規則二的清單
     const tabs = h("div", { class: "nb-tabs", role: "tablist", "aria-label": "典藏冊" }, PASS_TABS.map(([id, name]) => {
       const b = h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "nb-tab" + (id === tab ? " on" : "") }, name);
       tipOn(b, PASS_TIPS[id]); b.addEventListener("click", () => { tab = id; draw(); snd("flip"); }); // 先接說明牌、再接點擊（長按顯示說明那壹下不算點擊）
