@@ -172,6 +172,19 @@ body[data-screen="origin"] { background: #14100E url(/ui_skin/ui2-bg-3.webp) cen
 .og-uk .uk-book { --parch-sub: #5F4125; } .og-uk .uk-list li.unknown .uk-line { opacity: 1; }
 
 /* ================= 手機直拿 ================= */
+/* 視窗開半邊（761～999，12-25）：書櫃本來固定 560，書桌只剩一條，頁籤也蓋住「這裡現在」。書櫃一排四本，書桌留 320；書打開時書櫃收起來，整個寬度給紙 */
+@media (min-width: 761px) and (max-width: 999px) and (min-height: 501px) {
+  .screen.onescreen-room.origin-onescreen { column-gap: 8px; } .origin-onescreen > .room-head .rn-t { display: none; }
+  .screen.onescreen-room.origin-onescreen > .og-tabs.big-tabs .seg-btn { min-width: 84px; }
+  .onescreen-room.origin-onescreen > .onescreen-main.og-main { grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; }
+  .onescreen-room.origin-onescreen > .onescreen-main.og-main.book-open { grid-template-columns: minmax(0, 1fr); } .onescreen-room.origin-onescreen > .og-main.book-open > .og-case { display: none; }
+  .og-chips { gap: 4px; padding: 0 4px; } .og-chip { min-width: 0; padding-inline: 0; letter-spacing: 0; }
+  .og-bar { padding: 0 8px; } .og-books { grid-template-columns: repeat(4, 70px); justify-content: space-between; gap: 38px 6px; } .og-books > .og-bk { width: 70px; height: 116px; --og-k: .95; }
+  .og-books > .og-bk:nth-child(n)::before { content: none; } .og-books > .og-bk:nth-child(4n+1)::before { content: ""; } .og-books > .og-bk::before { left: -8px; width: calc(100cqw + 16px); }
+  .origin-onescreen { --og-day: .75rem; } .og-hero { gap: 12px; } .og-hero > .og-bk { width: 78px; height: 127px; --og-k: 1.04; }
+  .og-days { gap: 4px; } .og-days > button > small { font-size: var(--og-day); letter-spacing: -.02em; }
+  .og-kinds > button > span { grid-template-columns: 1fr; } .og-kinds em { display: none; }
+}
 @media (max-width: 760px) {
   .origin-onescreen { --og-title: 1.25rem; --og-book: 1.375rem; --og-page: 1.125rem; --og-day: .75rem; }
   .onescreen-room.origin-onescreen > .room-head { flex-wrap: nowrap; gap: 8px; height: 42px; margin: 0 0 6px; }
