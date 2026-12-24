@@ -308,6 +308,16 @@ T("公開喊價：旅客當場回喊、只到自己的上限，被他超過的�
   G.casAucList(Y.doc, Y.wallets.u1, Y.saves.u1, "u1", Y.house, WORK, cur(Y).cur, DAY, T0);
   for (let i = 0; i < 40; i++) for (const p of G.casAucNpcPlan(Y.doc.open[0], Y.house, { npcList: NPCS, secret: "s" + i })) assert.ok(p.limit <= Y.doc.open[0].ref);
 });
+T("公開喊價：旅客對旅客要隔一陣子；架子滿了的領先者不收畫、退錢", G => {
+  G.NUM.auction.npcDay = 1e12; G.NUM.auction.npcJoinPct = 100; G.NUM.auction.npcSecondPct = 100; G.NUM.auction.npcLikePct = -20;
+  const two = NPCS.concat([{ ...NPCS[0], id: "v-b", name: "黑先生" }]), W = world(G), a = openPub(W), ctx = { npcList: two, secret: "g" }, late = a.base - 3600000 * 10;
+  assert.ok(G.casAucNpcCry(W.doc, a, W.house, { ...ctx, nowMs: late }, null));
+  assert.strictEqual(G.casAucNpcCry(W.doc, a, W.house, { ...ctx, nowMs: late + 60000 }, null), null);
+  assert.ok(G.casAucNpcCry(W.doc, a, W.house, { ...ctx, nowMs: late + 61 * 60000 }, null));
+  const Y = world(G), b = openPub(Y); cry(Y, "u1", b.reserve);
+  Y.saves.u1.art = { own: {} }; for (let i = 0; i < G.NUM.art.holdMax; i++) Y.saves.u1.art.own["x" + i] = { tier: 0, date: DAY, paid: 1 };
+  const s0 = sum(Y), x = settle(Y); assert.strictEqual(x.sold, false); assert.strictEqual(Y.wallets.u1.chips, 50000000); assert.strictEqual(sum(Y), s0);
+});
 T("公開喊價：沒有館友喊，旅客到了自己喊底價，收標莊家收到錢、畫離開館方", G => {
   let done = 0;
   const day = G.NUM.auction.npcDay; { const W = world(G), a = openPub(W); G.NUM.auction.npcDay = a.reserve - 1; const p = G.casAucNpcPlan(a, W.house, { npcList: NPCS, secret: "s" })[0]; if (p) assert.strictEqual(G.casAucNpcCry(W.doc, a, W.house, { npcList: NPCS, secret: "s", nowMs: p.from }, null), null, "超過旅客一天總額不喊"); }

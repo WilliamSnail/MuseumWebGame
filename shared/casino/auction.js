@@ -60,7 +60,7 @@ export const casAucCloseAt = (date, days = NUM.auction.closeDays) => {
   const [y, m, d] = date.split("-").map(Number);
   return Date.UTC(y, m - 1, d + days, NUM.auction.closeHour - 8, 0, 0);
 };
-const auWhen = ms => { const t = new Date(ms + 8 * 3600000); return `${t.getUTCMonth() + 1}/${t.getUTCDate()} ${String(t.getUTCHours()).padStart(2, "0")}:00`; };
+const auWhen = ms => { const t = new Date(ms + 8 * 3600000); return `${t.getUTCMonth() + 1}/${t.getUTCDate()} ${String(t.getUTCHours()).padStart(2, "0")}:${String(t.getUTCMinutes()).padStart(2, "0")}`; };
 
 // ---------- 存的東西 ----------
 // 拍賣文件補欄位、丟壞的
@@ -214,6 +214,7 @@ export function casAucNpcCry(doc, a, house, ctx, myWallet) {
   if (!a.pub || ctx.nowMs >= a.closeAt || !house) return null;
   if (a.top && a.top.u && !myWallet) return null;
   if (a.ceil > 0 && a.top && a.top.amt >= a.ceil) return null;
+  if (a.top && a.top.npc && ctx.nowMs - a.top.at < C.npcGapMin * 60000) return null; // 旅客對旅客至少隔壹陣子：不然每開壹次頁面就漲壹口
   const next = casAucNext(a);
   const fp = ctx.econ && ctx.econ.foreign ? ctx.econ.foreign.pct : 0;
   const dayCap = Math.floor(C.npcDay * (1 + fp / 100) * Math.max(0, 1 + C.npcExtPct / 100 * (+(house.econ && house.econ.b) || 0)));
@@ -264,7 +265,7 @@ function auSettlePub(doc, a, ctx) {
       const cur = casArtPrice(sellerA.own[a.work], a.work, day, house), room = Math.max(0, C.premiumDay - auPremToday(sellerA, day));
       price = Math.min(price, cur + room); prem = Math.max(0, price - cur);
     }
-    if (price >= a.reserve && !auHas(WA.own, a.work) && tw.chips >= price) {
+    if (price >= a.reserve && !auHas(WA.own, a.work) && Object.keys(WA.own).length < NUM.art.holdMax && tw.chips >= price) { // 同時領先好幾場：架子滿了的這場流標
       tw.chips -= price;
       if (a.kind === "player") {
         fee = Math.floor(price * C.feePct / 100);

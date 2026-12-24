@@ -121,8 +121,8 @@ const FAKE_AUC = {
   done: [{ id: "d1", kind: "house", sellerName: "館方", work: "y1", title: "紅色的晚餐", tierName: "珍藏", price: 610000, buyerName: "小華", closedAt: Date.now() - 86400000 }, { id: "d3", kind: "house", sellerName: "館方", work: "y3", title: "夜班的燈", tierName: "珍藏", price: 480000, buyerName: "館外藏家", npcBuyer: true, closedAt: Date.now() - 86400000 }, { id: "d2", kind: "player", sellerName: "館友", work: "y2", title: "靜物與佩佩", tierName: "孤品", price: null, closedAt: Date.now() - 2 * 86400000 }],
   notes: [], hold: 520000, listLeft: 1, minAge: 3, feePct: 5, floorPct: 80, ceilPct: 150,
 };
-const fmtWhen = ms => { const t = new Date(ms + 8 * 3600000); return `${t.getUTCMonth() + 1}/${t.getUTCDate()} ${String(t.getUTCHours()).padStart(2, "0")}:00`; };
-const leftText = ms => { const l = ms - Date.now(); if (l <= 0) return "收標中"; const d = Math.floor(l / 86400000), hh = Math.floor((l % 86400000) / 3600000); return d ? `還有 ${d} 天 ${hh} 小時` : `還有 ${Math.max(1, hh)} 小時`; };
+const fmtWhen = ms => { const t = new Date(ms + 8 * 3600000); return `${t.getUTCMonth() + 1}/${t.getUTCDate()} ${String(t.getUTCHours()).padStart(2, "0")}:${String(t.getUTCMinutes()).padStart(2, "0")}`; };
+const leftText = ms => { const l = ms - Date.now(); if (l <= 0) return "收標中"; const d = Math.floor(l / 86400000), hh = Math.floor((l % 86400000) / 3600000); return d ? `還有 ${d} 天 ${hh} 小時` : hh ? `還有 ${hh} 小時` : `還有 ${Math.max(1, Math.ceil(l / 60000))} 分鐘`; };
 const aucFill = (str, o) => str.replace(/\{(\w+)\}/g, (m, k) => (o[k] != null ? o[k] : m));
 async function loadAuc() {
   if (fake()) { auc = FAKE_AUC; redraw(); return; }
@@ -183,7 +183,7 @@ export function auctionPane() {
           h("p", { class: "gal-lot-t" }, h("b", null, l.title), h("i", { class: "gal-tier" }, l.tierName), h("i", { class: "gal-self" }, own ? "你的畫" : l.sellerName)),
           h("p", { class: "gal-lot-m" }, `底價 ${casNum(l.reserve)}${l.ceil > 0 ? `・最高 ${casNum(l.ceil)}` : ""}・${CAS_AUC.ends} ${fmtWhen(l.closeAt)}（${leftText(l.closeAt)}）`),
           h("p", { class: "gal-lot-m" }, l.pub ? (l.top != null ? aucFill(CAS_AUC.topNow, { who: l.mineTop ? "你" : l.topName, n: casNum(l.top) }) : CAS_AUC.noTop) : l.bidders ? aucFill(CAS_AUC.bidders, { n: l.bidders }) : CAS_AUC.none),
-          own ? h("div", { class: "gal-bid" }, l.canCancel ? btn(CAS_AUC.cancel, () => aucDo("cancel", { id: l.id }), "small gal-btn", { disabled: aucBusy ? true : null }) : h("small", { class: "gal-lot-m" }, l.bidders ? CAS_AUC.hasBids : "收標前沒有人出價才能取消。"))
+          own ? h("div", { class: "gal-bid" }, l.canCancel ? btn(CAS_AUC.cancel, () => aucDo("cancel", { id: l.id }), "small gal-btn", { disabled: aucBusy ? true : null }) : h("small", { class: "gal-lot-m" }, l.bidders || l.top != null ? CAS_AUC.hasBids : "收標前沒有人出價才能取消。"))
             : l.pub && (l.mineTop || l.full) ? h("div", { class: "gal-bid" }, h("small", { class: "gal-sealed" }, l.mineTop ? CAS_AUC.youTop : aucFill(CAS_AUC.ceilFull, { n: casNum(l.ceil) })))
             : h("div", { class: "gal-bid" }, inp, btn(!l.pub && l.mine != null ? CAS_AUC.raise : CAS_AUC.bid, () => aucDo("bid", { id: l.id, amt: Number(inp.value) }), "small primary gal-btn", { disabled: aucBusy ? true : null }),
               !l.pub && l.mine != null ? h("small", { class: "gal-sealed" }, `${CAS_AUC.mine} ${casNum(l.mine)}（只有你看得到）`) : null)));
