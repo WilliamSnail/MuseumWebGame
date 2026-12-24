@@ -8,11 +8,12 @@
 //  純函式，不碰畫面。測試在 test/web/holdem_show.test.cjs。
 // ================================================================
 export const SHOW_MS = { pot: 700, cards: 900, flop: 1100, street: 850, result: 500 }; // 每壹步停多久（毫秒）。結算伺服器給 9 秒，全部加起來不能超過壹半多
-export const SAY_MS = { act: 600, gap: 900, same: 2600, most: 4500 }; // act 壹個動作算多久、gap 兩句之間至少多久、same 同壹個人的兩句至少多久、most 最晚拖多久
+export const SAY_MS = { act: 600, gap: 900, same: 2600, most: 4500, cards: 2500 }; // act 壹個動作算多久、gap 兩句之間至少多久、same 同壹個人的兩句至少多久、most 最晚拖多久、cards 底牌翻開多久以後才說話（手機的泡泡放在牌那排，太早會蓋到剛翻開的牌）
 export function sayTimes(list, now, last, who = [], by = {}) {
   let at = last; const was = Object.assign({}, by);
   return list.map((k, i) => { at = Math.max(now + Math.min(SAY_MS.most, Math.max(0, k - 1) * SAY_MS.act), at + SAY_MS.gap, (was[who[i]] ?? -Infinity) + SAY_MS.same); if (who[i]) was[who[i]] = at; return at; });
 }
+export const sayAfter = (last, up) => Math.max(last, up + SAY_MS.cards - SAY_MS.gap); // 攤牌：下壹句最早從什麼時候算
 export const showSteps = n => [3, 4, 5].filter(k => k > n);
 export const isShowdown = (was, v) => !!(was && was.phase === "play" && v.phase === "over" && was.hand === v.hand && v.res && v.res.how === "showdown");
 // 平分：每個池子都有他的份，抽水扣掉以後變少，不是打輸

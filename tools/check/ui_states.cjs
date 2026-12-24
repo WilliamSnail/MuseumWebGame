@@ -34,6 +34,15 @@ const OPEN = p => `(await import("/src/core/ui_core.js")).PANELS.${p}();`; // �
 const MODAL = (re, what) => ok(`has(".mini-layer, [aria-modal=true], .nb-layer", ${re})`, what);
 const FUND = [`await byText("button", /佩佩館藏成長基金/);`, `await type(".bk-in, input[inputmode=numeric]", 1000000);`];
 
+// 銀行最上面那排：錢包切換、摘要、人數、規則、理專、回大廳要一樣高、同一條中線；切到基金帳戶也一樣，整排不能往下跳（翊文 12-25：「高度稍微沒有對齊的很好」）
+const LEVEL = `{ const box = q => [...document.querySelectorAll(".bank-onescreen " + q)].map(x => [q, x.getBoundingClientRect()]).filter(x => x[1].width > 4), mid = r => (r.top + r.bottom) / 2;
+  const level = who => { const pill = box(".rn-pill")[0][1], all = [".bank-lead-bar", ".bank-lead-sw", ".bank-lead-sum", ".rn-pill", ".head-tools > *", ".rh-back"].flatMap(box);
+    const bad = all.filter(([q, r]) => r.height > pill.height + 1 || (q !== ".bank-lead-sw" && r.height < pill.height - 1) || all.some(([, o]) => Math.abs(mid(o) - mid(r)) > 1 && Math.abs(mid(o) - mid(r)) < 17)).map(([q, r]) => q + " 高 " + r.height.toFixed(1) + "、中線 " + mid(r).toFixed(1));
+    if (bad.length) throw new Error(who + "：最上排沒有對齊（要 " + pill.height + " 高）：" + bad.join("；")); return pill.top; };
+  await until(() => box(".bank-lead-bar").length && box(".rn-pill").length, "錢包切換和人數"); const was = level("我的錢包");
+  await byText(".bank-lead-side", /基金/, "基金帳戶"); await until(() => box(".bank-lead-bar.on").length, "切到基金帳戶"); await Z(400); const now = level("基金帳戶");
+  if (innerWidth > 1080 && Math.abs(now - was) > 1) throw new Error("切到基金帳戶，最上排跳了 " + (now - was).toFixed(1)); await byText(".bank-lead-side", /錢包/, "我的錢包"); await until(() => !box(".bank-lead-bar.on").length, "切回我的錢包"); }`;
+
 // 展廳：點壹座以後多壹列、打開篩選多兩排，都不能蓋到名牌、擠小佩佩（12-24）
 const hallGrow = (id, named) => [
   { id, as: id + "+點壹座", fresh: true, ...(named ? { named } : {}), js: run(`await tap(".xh-p.full", "有東西的展台");`, ok(`has(".xh-pick:not([hidden])") || has(".mini-layer")`, "換壹件、拿下來的列")) },
@@ -50,7 +59,7 @@ const STATES = [
   HOLDEM("open", "還沒開桌", [], `has(".hd-felt button", /^坐下開桌/) && has(".hd-lv.on")`), HOLDEM("open", "自己打數字", [`await tap(".hd-buy", "帶多少的牌子");`], `has(".hd-type")`),
   HOLDEM("wait", "等人", [], `has(".hd-felt button", /邀人/) && has(".hd-clock", /再壹個人/)`), HOLDEM("wait", "邀人小視窗", [`await byText(".hd-felt button", /邀人/);`], `has(".cas-npcinv button", /邀他來打/)`), HOLDEM("join", "被邀請", [], `has(".hd-felt button", /^坐下$/)`),
   HOLDEM("play", "輪到我", [], `has("button", /^蓋牌/) && has("button", /^加注/)`), HOLDEM("full", "坐滿", [], `has("button", /^全下/) && has(".hd-felt", /阿咪/)`), HOLDEM("other", "別人的回合", [], `has(".hd-clock", /老K/) && !has("button", /^蓋牌/)`), HOLDEM("over", "攤牌", [], `has(".hd-result", /三條/)`),
-  HOLDEM("talk", "旅客都在說話", [`await until(() => document.querySelectorAll(".seats-bub").length >= 5, "五個泡泡");`, TALK], `has(".seats-bub")`),
+  HOLDEM("talk", "旅客都在說話", [`await until(() => document.querySelectorAll(".seats-bub").length >= 5, "五個泡泡");`, TALK], `has(".seats-bub")`), HOLDEM("talk1", "壹位旅客說話", [`await until(() => document.querySelectorAll(".seats-bub").length === 1, "壹個泡泡");`, TALK], `has(".seats-bub")`), HOLDEM("overtalk", "攤牌後說話", [`await until(() => has(".seats-bub"), "贏的人說話");`], `has(".hd-result") && has(".seats-bub")`),
   HOLDEM("bb", "大盲可以過牌", [], `has(".hd-hint", /你是大盲/) && has(".hd-stage", /翻牌前・剩 3 人/)`), HOLDEM("check", "沒人下注", [], `has(".hd-hint", /過牌不用放籌碼/)`), HOLDEM("check", "能過牌還要蓋牌", [`await byText("button", /^蓋牌/);`], `has("button", /^確定蓋牌/) && has("button", /^過牌/)`), HOLDEM("callall", "跟注要用光", [], `has("button", /^全下跟注/)`),
   HOLDEM("folded", "我蓋牌了", [], `has(".hd-hint", /不用再做什麼/)`), HOLDEM("allin", "我全下了", [], `has(".hd-hint", /打完就知道/)`), HOLDEM("short", "籌碼不夠下壹手", [], `has(".hd-hint", /籌碼不到/) && has("button", /再帶籌碼/)`), HOLDEM("short", "補籌碼", [`await byText("button", /再帶籌碼/);`], `has(".hd-ask", /手邊只剩/)`),
   HOLDEM("lose", "輸了", [], `has(".hd-pots", /你沒份/)`), HOLDEM("win", "大家都蓋牌", [], `has(".hd-pots", /退你/)`),
@@ -76,7 +85,7 @@ const STATES = [
   // ---------- 銀行：確認窗、掛單、申購 ----------
   { id: "bank:股票", q: "mock", as: "bank:股票+買進確認", js: run(`await type(".bank-sv-n", 10);`, `await byText("button", /^▲ 買進/);`, MODAL("/確認買進/", "買進確認窗")) },
   { id: "bank:股票:sell", q: "mock", as: "bank:股票+賣出確認", js: run(`await byText("button", /^賣出 [0-9,.]+ 股$/);`, MODAL("/確認賣出/", "賣出確認窗")) },
-  { id: "bank:股票", q: "mock", as: "bank:股票+掛單", js: run(TAB("/^掛單/"), ok(`has("button", /^限價買/)`, "掛單的表單")) },
+  { id: "bank:股票", q: "mock", as: "bank:股票+掛單", js: run(LEVEL, TAB("/^掛單/"), ok(`has("button", /^限價買/)`, "掛單的表單")) },
   { id: "bank:股票", q: "mock", as: "bank:股票+槓桿", js: run(TAB("/^槓桿/"), ok(`has(".bank-segs.side .bank-seg")`, "做多、放空")), show: ".bk-ticket > .bk-go" },
   // 1920 寬時右邊前三塊被撐到跟圖壹樣高，送出鈕掉到畫面外（12-24）：切換鈕那排不能超過 60px
   { id: "bank:股票:us", q: "mock", as: "bank:股票+美股下單", js: run(ok(`has(".bk-ticket > .bk-go", /^買進/)`, "美股的下單框"), `const s = document.querySelector(".bank-segs.kind.bk-kinds"), t = s ? s.getBoundingClientRect().height : 0; if (t > 60) throw new Error("現股、槓桿、掛單那排被撐開：" + Math.round(t) + "px");`), show: ".bk-ticket > .bk-go" },
