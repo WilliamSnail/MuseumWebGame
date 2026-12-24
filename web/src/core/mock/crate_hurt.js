@@ -11,7 +11,7 @@ function team() {
   return { me: "me", run: Object.assign({ n: 0, log: [] }, run), on: () => () => {}, send: async () => null, people: () => who, off: () => [], gone: () => false, lead: false, leave: () => {} };
 }
 export async function openHurt(how, go) {
-  UI.crateNet = how === "team" ? team() : null; go(); let b = null; for (let i = 0; i < 100; i++) { b = window.__board; if (b && !b.busy) break; await new Promise(q => setTimeout(q, 200)); } UI.crateNet = null; if (!b) return;
+  UI.crateNet = how === "team" ? team() : null; go(); let b = null; for (let i = 0; i < 400; i++) { b = window.__board; if (b && !b.busy) break; await new Promise(q => setTimeout(q, 200)); } UI.crateNet = null; if (!b) return;
   const s = structuredClone(b.s), us = s.units.filter(u => u.side === "us"), f = s.units.find(u => u.side === "foe" && !u.minion), free = (x, y) => s.map[y] && s.map[y][x] && s.map[y][x] !== "#" && !us.some(u => u.x === x && u.y === y);
   const near = [[0, 1], [1, 0], [-1, 0], [0, 2], [1, 1], [-1, 1], [2, 0], [-2, 0], [1, 2], [-1, 2]].map(([x, y]) => [f.x + x, f.y + y]); us.slice(1).forEach(u => { const c = near.find(q => free(...q)); if (c) [u.x, u.y] = c; });
   Object.assign(s, { mode: "turn", round: 3 }); f.intent = { k: "line", cells: [[0, 1]], n: 1, san: 0 }; f.hp = Math.ceil(f.hpMax * 0.6);
