@@ -668,6 +668,18 @@ export const nwDayCap = n => nwVisitSpend(n) * NUM.casino.worldDoc.wallet.visits
 // 這週的零用還剩多少（很有錢的不設限）、門票是不是家裡付
 export const nwPocket = (house, n) => (nwPlan(n).rich ? Infinity : wdN(house && house.npcw && house.npcw.wk && house.npcw.wk[n.id] && house.npcw.wk[n.id].p));
 export const nwFamilyTicket = (house, id) => !!(house && house.npcw && house.npcw.wk && house.npcw.wk[id] && house.npcw.wk[id].low);
+// 拿過存款了沒。還沒拿到的（上線那天舊版已經跑過、公共不夠發）照舊的做法：花所屬集團的
+export const nwSeeded = (house, id) => !!(house && house.npcw && house.npcw.seed && house.npcw.seed[id]);
+// 這一站在店裡最多花多少：照週薪和存款算的、手上的 visitPct%、這週剩的零用，取最小（逛店和旅客卡用同一支）
+export function nwVisitAmt(house, n) {
+  return Math.max(0, Math.min(Math.floor(nwVisitSpend(n) * nwSpendMul(house, n)), Math.floor(nwBal(house, n.id) * NUM.casino.worldDoc.wallet.visitPct / 100), nwPocket(house, n)));
+}
+// 今天還花得到多少（旅客卡用）。spent ＝ 今天已經花的（0 ＝ 門票還沒付）、ticket ＝ 今天的門票
+export function nwTodayLeft(house, n, spent, ticket) {
+  const fam = nwFamilyTicket(house, n.id), bal = nwBal(house, n.id), tk = spent > 0 ? 0 : fam ? ticket : Math.min(ticket, bal), mine = fam ? 0 : tk;
+  const shop = Math.max(0, Math.min(nwVisitAmt(house, n) * NUM.casino.worldDoc.wallet.visitsMax, nwPocket(house, n) - mine, bal - mine));
+  return Math.max(0, Math.min(nwDayCap(n) - spent, tk + shop));
+}
 export function nwUsePocket(house, id, n) { const k = house && house.npcw && house.npcw.wk && house.npcw.wk[id]; if (k) k.p = Math.max(0, wdN(k.p) - wdN(n)); }
 // 買畫能從存款拿多少：一個月最多存款的 artMonthPct%（其餘集團出）
 export function nwArtMoney(house, n, day) {
@@ -702,6 +714,7 @@ export function nwPayday(house, day, list) {
   for (const n of people) {
     const u = nwUnitOf(house, n);
     if (!w.seed[n.id]) { // 第一次：舊錢包裡的先還集團，再從公共搬存款（只有壹次）；這週沒有薪水，零用照算
+      if (nwPlan(n).save > Math.max(0, wuAmounts(house)[WU_PUB])) continue; // 公共不夠發整筆：這次不發、不記，下次再來
       nwMove(house, u, n.id, -nwBal(house, n.id), "wageBack");
       const save = nwPlan(n).save; if (save > 0) nwMove(house, WU_PUB, n.id, save, "npcSeed");
       w.seed[n.id] = day; nwWeek(house, n, nwWage(house, n, u));

@@ -8,9 +8,9 @@
 import { NUM } from "../core/config.js";
 import { HALL_THEME_TEXT } from "../core/content.js";
 import { npcArcIndex, npcArcNow, npcLikesNow } from "./core.js";
-import { NPC_ROOM, npcDayStartMs, npcVisitsToday } from "./spend.js";
+import { NPC_ROOM, npcDayStartMs, npcTicket, npcVisitsToday } from "./spend.js";
 import { npcCasAway } from "../casino/npc.js";
-import { nwBal, nwBudgetMult, nwDayCap, nwUnitOf } from "../world/core.js";
+import { nwBal, nwBudgetMult, nwSeeded, nwTodayLeft, nwUnitOf } from "../world/core.js";
 import { nwSan } from "../world/base.js";
 import { statView } from "../world/stat_view.js";
 
@@ -40,7 +40,8 @@ export function npcCardView(id, live) {
   // 錢：壹天最多花（預算 × 集團景氣倍率 × dayPct）、今天已經花了多少（npcLive.byNpc）、錢包的分級（餘額 ÷ 補滿的目標）
   let money = null;
   if (n.budget && n.budget.perDay > 0) {
-    const uid = nwUnitOf(house, n), wal = !!(house.npcw && house.npcw.day), cap = wal ? nwDayCap(n) : Math.floor(Math.floor(n.budget.perDay * nwBudgetMult(house, n, uid)) * C.dayPct / 100), live2 = ncdBox(house.npcLive) && house.npcLive.day === L.day ? house.npcLive : null, spent = live2 && ncdBox(live2.byNpc) ? ncdN(live2.byNpc[id]) : 0;
+    const uid = nwUnitOf(house, n), wal = nwSeeded(house, id), old = Math.floor(Math.floor(n.budget.perDay * nwBudgetMult(house, n, uid)) * C.dayPct / 100), live2 = ncdBox(house.npcLive) && house.npcLive.day === L.day ? house.npcLive : null, spent = live2 && ncdBox(live2.byNpc) ? ncdN(live2.byNpc[id]) : 0;
+    const cap = wal ? spent + nwTodayLeft(house, n, spent, npcTicket(house, L.day)) : old; // 有存款的：真的花得到的（零用、一次最多手上的幾 % 都算進去）
     let wallet = null;
     let pay = "";
     if (wal) {

@@ -16,7 +16,7 @@
   },
   "stay": {
     "daily": true,
-    "mul": 1.5
+    "mul": 1.4, "from": [19, 21], "early": { "oneIn": 7, "from": [13, 18] }
   },
   "budget": {
     "tier": "modest",

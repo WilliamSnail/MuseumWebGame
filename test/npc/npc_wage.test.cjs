@@ -68,6 +68,15 @@ T("換日：存款跟著已知世界同一個成長率長，不另外生錢；�
   const b1 = bal(G, h); G.casHouseFix(h, "2026-11-12"); assert.deepStrictEqual(bal(G, h), b1, "同一天不再長");
   G.NUM.casino.world.lowPct = 100000; G.casHouseFix(h, "2026-11-13"); assert.deepStrictEqual(bal(G, h), b1, "吃緊不撥");
 });
+T("公共不夠發整筆：不發、不記，下次再來", G => {
+  const h = mk(G), n = who("c-bus"); h.wu.adj["u-household"] = (h.wu.adj["u-household"] || 0) + G.wuAmounts(h).pub - 1000; // 公共只剩 1,000
+  G.nwPayday(h, SEED, [n]); assert.ok(!h.npcw.seed[n.id]); assert.strictEqual(G.nwBal(h, n.id), 0); check(G, h, "不夠");
+  h.wu.adj["u-household"] -= n.budget.save; G.nwPayday(h, "2026-11-12", [n]); assert.strictEqual(G.nwBal(h, n.id), n.budget.save); check(G, h, "夠了");
+});
+T("舊版今天已經跑過（npcw.day 是今天、沒拿過存款）：店裡照舊從所屬集團出，不是一毛不花", G => {
+  const h = mk(G); G.nwFix(h); h.npcw.day = SEED; G.casNpcSpend(h, SEED, "s", all, null);
+  assert.ok(h.npcs.total > 0); assert.strictEqual(G.nwTotal(h), 0); assert.ok(Object.keys(h.npcs.byUnit).some(k => k !== "u-household"));
+});
 T("名單沒寫 week、save（舊的）：照預設，不壞", G => {
   const h = mk(G), old = [{ id: "x", kind: "visitor", budget: { tier: "modest", perDay: 200000, max: 100000 } }];
   G.nwPayday(h, SEED, old); assert.strictEqual(G.nwBal(h, "x"), G.NUM.casino.worldDoc.wallet.defSave); G.nwPayday(h, MON, old); assert.ok(G.nwVisitSpend(old[0]) > 0); check(G, h, "預設");
