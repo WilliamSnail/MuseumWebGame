@@ -11,11 +11,12 @@
   .nb-casino:not(.nb-table) .nb-surface:has(.cas-side > .cas-bank:not(.slim), .cas-side > .cas-acct > .cas-acct-h[aria-expanded="true"]) :is(.nb-tabs, .cas-body, .cas-foot, .cas-side) { visibility: hidden; }
   .nb-casino:not(.nb-table) .cas-side > .cas-bank:not(.slim), .nb-casino:not(.nb-table) .cas-side > .cas-acct:has(> .cas-acct-h[aria-expanded="true"]) { visibility: visible; }
   /* 最上面那排：左邊回去，右邊去銀行 */
-  .nb-casino:not(.nb-table) .cas-bank:not(.slim) > .bk-fold { order: -1; position: sticky; z-index: 2; top: 0; justify-content: space-between; align-items: center; padding: 8px; border-top: 0; border-bottom: 1px solid #D6B25E; background: #14203A; }
+  .nb-casino:not(.nb-table) .cas-bank:not(.slim) > .bk-head { display: contents; } .nb-casino:not(.nb-table) .bk-head > .bk-id { flex: none; padding: 10px 14px 0; } /* 標題拆開，回去那排才能自己黏在最上面 */
+  .nb-casino:not(.nb-table) .cas-bank:not(.slim) .bk-fold { order: -1; flex: none; position: sticky; z-index: 2; top: 0; justify-content: space-between; align-items: center; padding: 8px; border-top: 0; border-bottom: 1px solid #D6B25E; background: #14203A; }
   .nb-casino:not(.nb-table) .bk-fold .cs-wide { display: none; }
   .nb-casino:not(.nb-table) .bk-fold .cs-back { display: inline; }
-  .nb-casino:not(.nb-table) .cas-bank .bk-fold .cs-backb { min-height: 44px; padding: 0 16px; border: 1px solid #F3DFA6; border-radius: 6px; background: linear-gradient(#F5E2AE, #CBA353); color: #2A1A0C; font-size: var(--type-body); font-weight: 700; }
-  .nb-casino:not(.nb-table) .cas-bank .bk-fold .btn.primary { background: none; border: 1px solid #8F7A46; box-shadow: none; color: #F3DFA6; font-size: var(--type-small); }
+  .nb-casino:not(.nb-table) .cas-bank .bk-fold .cs-backb { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid #F3DFA6; border-radius: 6px; background: linear-gradient(#F5E2AE, #CBA353); color: #2A1A0C; font-size: var(--type-body); font-weight: 700; }
+  .nb-casino:not(.nb-table) .cas-bank .bk-fold .btn.primary { flex: none; background: none; border: 1px solid #8F7A46; box-shadow: none; color: #F3DFA6; font-size: var(--type-small); }
   /* 我的帳戶：標題那整條就是回去的鈕 */
   .nb-casino:not(.nb-table) .cas-side .cas-acct-h[aria-expanded="true"] { position: sticky; z-index: 2; top: 0; flex: none; justify-content: center; min-height: 60px; padding: 8px; border-bottom: 1px solid #D6B25E; background: #14203A; }
   .nb-casino:not(.nb-table) .cas-acct-h[aria-expanded="true"] > i { display: none; }
