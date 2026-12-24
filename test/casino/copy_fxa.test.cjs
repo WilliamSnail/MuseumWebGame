@@ -311,5 +311,24 @@ T("部分贖回美股：賣掉的美金換回來才付；帳不變、小錢包�
   s.books();
 });
 
+T("基金申購、贖回的系統買賣：美股排隊換匯的那筆成交紀錄也標「系統」；經理人收到通知、不寫是誰", G => {
+  const s = world(G), L = s.openLead(20000000);
+  s.leadHas(ID, 19800000);
+  assert.ok(!L.tl.some(x => x.by), "自己買的不標");
+  assert.ok(G.casFundSub(s.fol, "L1", s.snap(), { amt: 5000000, ack: true, stop: 0 }, D, s.t()).ok);
+  const run = () => G.casFundRun(s.fol, s.lead, "L1", s.house, D, s.t());
+  run();
+  assert.strictEqual(L.fxa.q.filter(q => q.by === "sub").length, 1, "排著的單帶著標記");
+  let notes = s.lead.stk.notes.filter(x => x.startsWith("有人申購"));
+  assert.strictEqual(notes.length, 1); assert.ok(notes[0].includes("500 萬") || notes[0].includes("5,000,000"), notes[0]);
+  s.go(s.k + 3); s.touch(s.lead);
+  assert.strictEqual(L.tl[L.tl.length - 1].by, "sub", "換匯後才成交的那筆也有標");
+  assert.strictEqual(G.casTradeView({ tl: L.tl })[0].by, "sub");
+  const n = L.tl.length, u = s.fol.cp.u.L1.units;
+  assert.ok(G.casFundRed(s.fol, "L1", { all: true }, G.casCopyNav(L, s.house), s.t(), s.lead, s.house).ok);
+  run(); run();
+  assert.ok(u > 0 && L.tl.length > n && L.tl[L.tl.length - 1].by === "red", "贖回賣股有標");
+  assert.strictEqual(s.lead.stk.notes.filter(x => x.startsWith("有人贖回")).length, 1, "同壹分鐘只有壹則");
+});
 console.log(`${pass} passed, ${fail} failed（跟單的小錢包和美股改用美金）`);
 process.exit(fail ? 1 : 0);

@@ -70,6 +70,7 @@ body:is([data-screen="workshop"], [data-screen="reveal"]) { background: radial-g
 .many .wb-c { flex-direction: column; justify-content: center; gap: 1px; padding: 4px; } .many .wb-a { flex: 1 1 0; height: auto; } .many .wb-ct { justify-items: center; gap: 1px; text-align: center; } .many .wb-ct b { font-size: var(--type-body); } .many .wb-ct em { padding: 0 6px; font-size: var(--type-tiny); }
 .wb-c.lock { border-style: dashed; background: linear-gradient(#d9ccb0, #c3b28e); box-shadow: none; } .wb-c.lock .wb-a { opacity: .5; } .wb-c.lock b { color: #4a3a28; }
 .wb-need { display: flex; align-items: center; gap: 5px; font-size: var(--type-small); font-weight: 700; line-height: 1.3; color: #3d2d1c; } .wb-need .ic, .wb-need .ic svg { flex: none; width: 15px; height: 15px; } .many .wb-need { gap: 3px; font-size: var(--type-tiny); }
+.wb-armc { font-style: normal; } @media (max-width: 760px) { .wb-armc { display: none; } } /* 手機的卡窄：等第二下只寫「再按一次」，花多少剛才那顆鈕寫過了 */
 .wb-c.buy { border: 2px solid #a0752c; background: linear-gradient(#efe0ba, #dcc48c); } .wb-c.buy .wb-need { padding: 4px 10px 5px 8px; border-radius: 4px; background: var(--red); color: #fff3d6; } .wb-c.buy.short .wb-need { background: #6b5a44; } .many .wb-c.buy .wb-need { padding: 1px 6px; } .wb-c.armed { background: #ffe9a8; outline: 3px solid #d39a2a; }
 .wb-c.afraid .wb-a { opacity: .45; } .wb-bad { font-size: var(--type-small); font-weight: 700; color: #a3281f; } .wb-c.forbidden { border-color: #7e68b5; box-shadow: inset 0 0 0 2px #7e68b566; }
 .wb-c.out .wb-a { opacity: .5; } .wb-c.out .wb-ct em { background: none; border-color: #a5987f; color: #5c5144; } /* 九頂鴨舌帽：材料用完了（決定 0223） */ .many .wb-c.long .wb-ct b { font-size: var(--type-small); white-space: nowrap; } .wb-make > span { white-space: nowrap; } .wb-db b.long { font-size: var(--type-body); }
@@ -204,7 +205,7 @@ body.bout-1 .wb-c { animation: shakehand .35s infinite; } /* 手抖：發作時�
 @media (min-width: 900px) {
   .wb-tray.hats { display: grid; grid-template-columns: minmax(0, 1fr) clamp(264px, 36%, 400px); grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px 14px; overflow: hidden; }
   .hats > .wb-afraid-host, .hats > .wb-more { grid-column: 1; } .hats > .wb-cards { grid-area: 2 / 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 2px; margin: -2px; } .wb-cg { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); grid-auto-rows: 104px; }
-  .hats > .wb-hside { display: grid; grid-area: 1 / 2 / 4 / 3; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; } .wb-hside > .wb-hat { min-height: 100%; box-sizing: border-box; }
+  .hats > .wb-hside { display: block; /* 不用 grid：內容比抽屜高的時候，字會跑出白卡 */ grid-area: 1 / 2 / 4 / 3; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; } .wb-hside > .wb-hat { min-height: 100%; box-sizing: border-box; }
 }
 @media (max-width: 899px) { .wb-cg { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; grid-auto-rows: minmax(92px, auto); } .wb-cg > .wb-hat { grid-column: 1 / -1; border: 2px solid var(--red); } .wb-left { padding: 0 5px; } }
 @media (min-width: 560px) and (max-width: 899px) { .wb-cg { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(116px, auto); } .wb-cg .wb-ct { flex-direction: column; flex-wrap: nowrap; } }

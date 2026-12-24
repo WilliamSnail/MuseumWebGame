@@ -33,7 +33,7 @@ function show() {
   if (bar || Date.now() < snoozeUntil) return;
   const later = () => { snoozeUntil = Date.now() + LATER; bar.remove(); bar = null; };
   bar = h("div", { class: "upd-bar", role: "status" },
-    h("span", null, h("b", null, "館裡更新了。"), "重新整理就能看到新的東西，存檔不會不見。"),
+    h("span", null, h("b", null, "館裡更新了。"), "重新整理就能看到新的東西，", h("span", { class: "upd-keep" }, "存檔不會不見。")),
     h("button", { type: "button", class: "btn primary small", onClick: reloadApp }, "重新整理"),
     h("button", { type: "button", class: "btn ghost small", onClick: later }, "等壹下"));
   document.body.append(bar);

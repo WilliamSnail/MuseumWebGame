@@ -1076,7 +1076,7 @@ export function casTradeView(w) {
     const usd = r.c === "USD", div = usd ? 100 : 1; // 改用美金以後的美股紀錄：費用、損益是美分
     return Object.assign({ day: r.d || null, t: lqN(r.t) || null, id: r.id, name: lqName(r.id), market: MK[r.m] || "out", lev, kind: lev ? (r.a === "lo" ? "open" : "close") : r.a === "b" ? "buy" : "sell",
       side: lev ? (r.y === "s" ? "short" : "long") : null, mult: lev ? lqN(r.v) || null : null, why: lev && r.a === "lc" ? r.w || "close" : null,
-      n: Math.max(0, Math.round((Number(r.n) || 0) * 10000) / 10000), price: Number(r.p) || 0, fee: lqN(r.f) / div, tax: lqN(r.x) / div, profit: r.a === "b" || r.a === "lo" ? null : Math.round((Number(r.g) || 0) - (r.a === "s" && r.m !== "g" ? lqN(r.x) : 0)) / div, order: !!r.q, debt: !!r.r }, usd ? { cur: "USD" } : null);
+      n: Math.max(0, Math.round((Number(r.n) || 0) * 10000) / 10000), price: Number(r.p) || 0, fee: lqN(r.f) / div, tax: lqN(r.x) / div, profit: r.a === "b" || r.a === "lo" ? null : Math.round((Number(r.g) || 0) - (r.a === "s" && r.m !== "g" ? lqN(r.x) : 0)) / div, order: !!r.q, debt: !!r.r }, r.by ? { by: r.by } : null, usd ? { cur: "USD" } : null);
   });
 }
 export function casLevTakeNotes(w) { const S = casLevFix(w), n = S.notes; S.notes = []; return n; }
