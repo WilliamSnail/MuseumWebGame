@@ -20,6 +20,7 @@ export function mapErrors(m) {
   if (!rows(m.high, /^[0-2]+$/)) no(`high 要 ${H} 排、每排 ${W} 個 0～2`);
   for (const [k, name] of Object.entries(POINTS)) if (!Array.isArray(m[k]) || m[k].some(p => !pair(p) || !inside(...p))) no(`${k}（${name}）要是 [[欄, 排], …]，而且在地圖裡`);
   for (const k of ["start", "goal"]) if (!pair(m[k]) || !inside(...m[k])) no(`${k} 要是 [欄, 排]，而且在地圖裡`);
+  if (m.cut && (!Array.isArray(m.cut) || m.cut.some(p => !pair(p) || !inside(...p)))) no("cut（挖掉的格子）要是 [[欄, 排], …]，而且在地圖裡");
   if (bad.length) return bad; // 形狀不對，後面的量不了
   if (!m.starts.length) no("starts（樓梯口）至少一格");
   if (m.foes.length < 3 || m.puts.length < 3) no("foes、puts 至少各三個");
@@ -33,8 +34,9 @@ export function mapErrors(m) {
     for (const p of m.foes) if (Math.abs(p[0] - start[0]) + Math.abs(p[1] - start[1]) < AWAY) no(`怪物 ${p} 離樓梯口 ${start} 太近，至少 ${AWAY} 格`, p);
   }
   for (const [p, from] of lost) no(`走不到 ${p}（從樓梯口 ${[...from].join("、")}）`, p.split(",").map(Number));
+  const cut = new Set((m.cut || []).map(p => p.join())); for (const p of m.cut || []) if (m.map[p[1]][p[0]] !== "#") no(`挖掉的格子 ${p} 在 map 裡要寫 #`, p);
   for (const d of m.decor || []) {
-    const [k, x, y] = d; if (!SCENE_ART[k]) no(`擺設沒有「${k}」這張圖`); if (!inside(x, y)) no(`擺設「${k}」在地圖外面`); else if (m.map[y][x] !== "#" && y !== 0) no(`擺設「${k}」擺在走道中間：只能放在柱子上或最裡面那排`, [x, y]);
+    const [k, x, y] = d; if (cut.has(x + "," + y)) no(`擺設「${k}」放在挖掉的格子上`, [x, y]); if (!SCENE_ART[k]) no(`擺設沒有「${k}」這張圖`); if (!inside(x, y)) no(`擺設「${k}」在地圖外面`); else if (m.map[y][x] !== "#" && y !== 0) no(`擺設「${k}」擺在走道中間：只能放在柱子上或最裡面那排`, [x, y]);
   }
   return bad;
 }
@@ -68,10 +70,10 @@ export function tapCheck(m, angles = ANGLES) {
 
 // 用這張底圖的場景（自己畫了地圖的不算）：位置寫死在場景裡，底圖改了就可能走不到
 export function sceneErrors(m, scenes) {
-  return scenes.filter(sc => sc.base === m.id && !sc.map).flatMap(sc => scCheck(Object.assign({ high: m.high, lamps: m.lamps, decor: m.decor || [], start: m.start }, sc, { map: m.map, base: undefined })).map(t => ({ t: `場景 ${sc.id}〈${sc.title}〉：${t}` })));
+  return scenes.filter(sc => sc.base === m.id && !sc.map).flatMap(sc => scCheck(Object.assign({ cut: m.cut, high: m.high, lamps: m.lamps, decor: m.decor || [], start: m.start }, sc, { map: m.map, base: undefined })).map(t => ({ t: `場景 ${sc.id}〈${sc.title}〉：${t}` })));
 }
 
-const LINES = [["id", "floor", "name", "say", "what"], ["map"], ["high"], ["lamps", "decor", "start", "starts"], ["foes", "puts", "entry", "goal", "fixed"]], MUST = ["id", "floor", "name", "map", "high", "lamps", "start", "starts", "foes", "puts", "entry", "goal"];
+const LINES = [["id", "floor", "name", "say", "what"], ["map"], ["cut"], ["high"], ["lamps", "decor", "start", "starts"], ["foes", "puts", "entry", "goal", "fixed"]], MUST = ["id", "floor", "name", "map", "high", "lamps", "start", "starts", "foes", "puts", "entry", "goal"];
 export function mapText(m) {
   const odd = Object.keys(m).filter(k => !LINES.flat().includes(k)), gone = MUST.filter(k => m[k] === undefined); if (odd.length || gone.length) throw new Error(odd.length ? `不認得的欄位：${odd.join("、")}` : `少了 ${gone.join("、")}`);
   const one = k => `"${k}": ${Array.isArray(m[k]) && typeof m[k][0] === "string" ? `[\n${m[k].map(r => "    " + JSON.stringify(r)).join(",\n")}\n  ]` : JSON.stringify(m[k])}`;
