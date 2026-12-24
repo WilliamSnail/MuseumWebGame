@@ -146,7 +146,7 @@ T("限定的東西不算進全部解鎖、圖鑑：基本選項、格數、抱�
   G.finishMake(P, pick, { natural: 50 });
   assert.strictEqual(G.codexCount(P), 0, "戴限定帽子的不算圖鑑的格子");
   assert.ok(G.describePepe(Object.assign({}, pick, { 稀有度: "普通" })).no.startsWith("限"));
-  assert.deepStrictEqual(J(G.limitedCount(P)), { have: 1, total: G.LIMITED_ITEMS.length });
+  assert.deepStrictEqual(J(G.limitedCount(P)), { have: 1, total: G.LIMITED_ITEMS.filter(x => !x.soon).length });
   // 大成功的免費解鎖不會抽到限定的
   for (let i = 0; i < 30; i++) { const Q = fresh(G).P; G.setRng(() => i / 30); G.freeUnlock(Q); assert.ok(!G.isUnlocked(Q, "帽子", "館員帽") && !G.isUnlocked(Q, "帽子", "燈籠帽")); }
 });
@@ -176,6 +176,21 @@ T("馬上使用：帽子帶到手作坊選好、裝飾換上、材料帶到抱�
   assert.strictEqual(G.hallView({ profiles: { challenge: P } }).deco, "stand-velvet", "館友來參觀看得到");
   G.wearDeco(P, null, "stand");
   assert.strictEqual(G.wornDeco(P, "stand"), null);
+});
+T("寶箱的展台、畫的框：還沒開放的不列、不算進總數、自由模式也沒有；拿到手就能換、館友看得到", G => {
+  const { P } = fresh(G), soon = G.LIMITED_ITEMS.filter(x => x.soon), all = G.LIMITED_ITEMS.length;
+  assert.strictEqual(soon.length, 6); assert.ok(soon.every(x => x.from && x.kind === "deco" && G.DECO_SLOTS.includes(x.slot)), "有寫 from，每週全簽到才不會抽到");
+  assert.ok(soon.every(x => { const t = G.limitedInfo(x.id); return t.name !== x.id && t.kindName && t.desc && t.use; }), "名字、說明都有");
+  assert.strictEqual(G.limitedCount(P).total, all - soon.length); assert.ok(!G.limitedOpen(P).some(x => x.soon));
+  const free = G.newProfile("free"); assert.strictEqual(G.ownsLimited(free, "chest-gold"), false); assert.strictEqual(G.ownsLimited(free, "stand-velvet"), true);
+  assert.strictEqual(G.wearDeco(P, "orn-gold"), false, "還沒有不能換");
+  G.grantLimited(P, "orn-gold", "2026-12-24"); G.grantLimited(P, "chest-silver", "2026-12-24");
+  assert.deepStrictEqual(J(G.limitedCount(P)), { have: 2, total: all - soon.length + 2 }, "拿到手的照列");
+  assert.ok(G.wearDeco(P, "orn-gold") && G.wearDeco(P, "chest-silver")); assert.strictEqual(G.wornDeco(P, "frame"), null, "畫的框和名牌框是兩個位置");
+  const v = J(G.cleanHallView(G.hallView({ profiles: { challenge: P } }))); assert.deepStrictEqual([v.deco, v.artFrame, v.frame], ["chest-silver", "orn-gold", null]);
+  const back = G.migrateSave(J({ v: 3, current: "challenge", profiles: { challenge: P } })).profiles.challenge; assert.strictEqual(G.wornDeco(back, "art"), "orn-gold", "存檔讀回來還在");
+  G.wearDeco(P, null, "art"); assert.strictEqual(G.wornDeco(P, "art"), null); assert.strictEqual(G.wornDeco(P, "stand"), "chest-silver", "只拿下壹個");
+  const old = G.fixLimited({ got: { "stand-velvet": null }, wear: { stand: "stand-velvet", frame: null } }); assert.deepStrictEqual(J(old.wear), { stand: "stand-velvet", art: null, frame: null }, "舊存檔補上新的位置");
 });
 T("帳號一份：換參觀者不會多簽一次，簽到紀錄在存檔上", G => {
   G.setRng(G.mulberry32(7));
@@ -305,7 +320,7 @@ T("舊存檔：沒有簽到、限定欄位的讀得進來；壞掉的欄位補�
   delete old.signin;
   const s = G.migrateSave(JSON.parse(JSON.stringify(old)));
   assert.deepStrictEqual(J(s.signin), J(G.newSignin()));
-  assert.deepStrictEqual(J(s.profiles.challenge.limited), { got: {}, wear: { stand: null, frame: null }, stock: {} });
+  assert.deepStrictEqual(J(s.profiles.challenge.limited), { got: {}, wear: { stand: null, art: null, frame: null }, stock: {} });
   assert.strictEqual(s.settings.holidayLook, true);
   assert.strictEqual(s.settings.font, "l");
   // 壞掉的：日期不對的拿掉、count 至少等於簽過的天數；不認得的東西拿掉
