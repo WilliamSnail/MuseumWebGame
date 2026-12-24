@@ -65,15 +65,12 @@ Hosting：放 dist/，網址 專案名.web.app
 | `/invites/{iid}`、`/parties/{pid}` | 邀請、隊伍、一起玩的狀態（M3、M4） | 只有 Functions；成員可以讀 |
 | `/sent/{uid}/{iid}`、`/partyOf/{uid}` | 這個人送出去還沒回覆的邀請（找舊邀請用，不用在 `/invites` 建索引）、現在在哪一隊 | 只有 Functions；`/partyOf/{uid}` 他自己讀得到（接回去用），別的誰都不能讀 |
 | `/boardRun/{pid}` | 新的地下一起下去走到一半的那一場（`{ r 第幾步, j JSON 字串 }`，決定 0211）；隊伍解散就刪 | 只有 Functions（`functions/coop/board.js`）；隊員讀得到 |
-| `/coopView/{pid}/{uid}` | 舊的合作地下給這個人看的樣子（`viewFor`） | 只有 Functions；**只有他自己讀得到** |
-| `/coopChat/{pid}` | 合作地下的對話（已經變形的，短句、叫聲、打的字），隊伍解散就清 | 只有 Functions；隊員讀得到 |
 | `/casinoView/{pid}/{uid}` | 賭場同桌給這個人看的樣子（`casTView`，加他自己的籌碼） | 只有 Functions；**只有他自己讀得到** |
 | `/holdemView/{pid}/{uid}` | 德州撲克給這個人看的樣子（`casHView`，加他自己的籌碼；對方的底牌是 -1） | 只有 Functions；**只有他自己讀得到** |
 | `/casinoChat/{pid}`、`/casinoChatAt/{pid}` | 同桌說的話（最近 30 句，隊伍解散就清）、送太快的擋 | 只有 Functions；聊天隊員讀得到，`ChatAt` 誰都不能讀 |
-| `/coopChatLog/{pid}`、`/coopChatAt/{pid}` | 短句變形前的原文（報告用）、送太快的擋 | 只有 Functions，誰都不能讀 |
 | `/coopTalkLog/{這一趟}/{id}`、`/coopReports/{id}` | 打的字的紀錄（誰、原文、變形後，不記 email；不清）、檢舉 | 只有 Functions；之後的管理員讀，玩家讀不到 |
 | `/traces/...` | 留言牌、影子、幽影、誰借了誰的佩佩、還沒領的讚 | 只有 Functions；館友讀得到 |
-| `/lounge/{id}` | 交誼廳：館友貼的探險報告 | 只有 Functions；館友讀得到 |
+| `/coopView`、`/coopChat`、`/coopChatLog`、`/lounge` | 舊的合作地下、交誼廳留下的資料。12-24 收掉入口，不再寫、瀏覽器也讀不到；舊資料留著不刪 | 誰都不能讀寫 |
 
 - 在線名單：每個人聽 `/status`（10 人，一次全讀沒問題）。隱身的人寫 offline。
 - 「在哪裡」：換房間寫自己的 `room`。
@@ -90,7 +87,6 @@ Hosting：放 dist/，網址 專案名.web.app
 | `discordBot` | **不是 callable，是 HTTPS（`onRequest`）**：Discord 的 Interactions Endpoint。驗 ed25519 簽名（`req.rawBody`、`X-Signature-*`），過不了 401；沒設定 503；PING 回 PONG；只收設定的伺服器。八個 `/pepe-…` 指令當場讀寫、回覆（`functions/discord/bot.js`、規則 `shared/discord/core.js`） | 決定 0051 |
 | `discordLinkCode`、`discordLinkState`、`discordUnlink` | 遊戲裡的「綁定 Discord」：拿 6 位數碼、看狀態（`configured` 是 false 就是還沒開通，畫面不顯示）、解除（`functions/discord/link.js`） | 決定 0051 |
 | `invite`、`inviteReply`、`partyAction` | 邀請、隊伍（準備、挑佩佩、開始、離開）。兩個人一起融合就是 `partyAction` 的 `start`：讀兩份存檔 → `shared/core/systems.js` 的 `fuseTogether` → 兩份都寫回 → 通知 | M3 |
-| `coopStep` | 舊的合作地下（open、start 12-22 起擋了，開不了新的一趟）：開隊、選層數、留守、開始、投票、看完了、搬、猜、敲一下、說話和打字、檢舉、時間到、接回去、移出斷線的人（`shared/coop/core.js`、`coop/flow.js`、`coop/fun.js`） | M4 |
 | `boardStep` | 新的地下一起下去（決定 0211）：開隊、帶的道具、出發、動一步、復原、結束回合、時間到。走到一半的那場放 Realtime Database `/boardRun/{隊伍}`；開始時只讀存檔（`shared/cellar/board_party.js`、`functions/coop/board.js`） | 12-22 上線 |
 | `coopTrace` | 報告掛展廳、貼交誼廳；留言牌、按讚、領讚的靈感、影子、幽影（`shared/coop/trace.js`） | M2、M6 |
 | `visitHall`、`hallAct` | 走進館友的展廳（給展廳那一部分、記來訪、寄謝禮）、按讚、留言 | M2 |
