@@ -51,7 +51,7 @@
 | **改很多處文字（首選）**：寫純文字計畫檔，反引號、`$`、引號都不用跳脫；有一處對不上就一個檔都不寫 | `npm run edits -- 計畫檔`（格式在 `tools/dev/apply_edits.cjs` 開頭，`--check` 只檢查） |
 | 一張好幾格的綠底素材切成一條（怪物姿勢、特效、圖示） | `~/anaconda3/python.exe tools/assets/cut_frames.py 原圖 輸出.webp --rows 6 [--cell 200]`（`--rows 4,3` 每排幾格；用法在檔案開頭） |
 | **預告片**（翊文 11-22）：照遊戲畫面 → 逐格畫 → 兩種配樂（原創合成、web/public/sfx 素材）合成 mp4，放 `docs/素材/預告片/` | 先開 dev server（port 5391），`node tools/assets/trailer/shots.cjs`；關掉 dev server 再 `node tools/assets/trailer/render.cjs`（`--stills 2,13,54` 只畫幾格看、`--skip-frames` 只重做配樂、`--serve` 自己用瀏覽器看）。分鏡和秒數在 `docs/素材/預告片/分鏡.md` |
-| 給翊文生素材：Prompt 做成網頁，每張有參考圖、「複製參考圖」「複製 Prompt」兩顆鈕 | `node tools/assets/flat_prompts.cjs` → `docs/素材/地下室素材Prompt.html`（從 `docs/素材/地下室素材清單.md` 產生，不要手改） |
+| 給翊文生素材：Prompt 做成網頁，每張有參考圖、「複製參考圖」「複製 Prompt」兩顆鈕 | `node tools/assets/flat_prompts.cjs --src 清單.md --out 網頁.html`（清單可以寫自己的參考圖；沒播的劇情放 `.claude/`）。不寫就是 `docs/素材/地下室素材Prompt.html`（從 `docs/素材/地下室素材清單.md` 產生，不要手改） |
 | **作廢（12-22）**：`npm run level:new -- 規格.json`（舊的「地下今天的怪物」，寫進 `dN.json` 的 `cellar`）。新的地下遇不到，`day:check` 會擋；現在用 `npm run scene` | `tools/content/day/new_level.cjs` |
 | 舊的合作地下打怪物的模擬（改 `NUM.fight`、`CELLAR_FOES` 之後跑） | `node test/sim/cellar/sim_fight.cjs 200`（`RANK=3` 看 3 級的） |
 | 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --name 名字 --branch claude/主題 --road "要做什麼"`（`--remove` 收掉）。`--road` 會先寫進 `docs/未來更新.md`，沒寫不給開。放在工作副本資料夾：主資料夾叫 `main` 時是它旁邊的 `wt\`，不然是 `.claude\worktrees\`；上線後 `wt_clean` 會自己收。要放別的地方才用 `--dir 路徑`（那種不會自己收）。只是要看別組的分支（照圖、開本機網頁）：`npm run wt -- --look 分支`，固定開在 `review`，看完 `--name review --remove` |
@@ -100,6 +100,7 @@
 | **真的去點（改了畫面，上線前一定要跑）**：15 種視窗大小，每個能按的東西點五個點（p360 另外量手指滑不滑得動：`ui_swipe.cjs`；館友證在兩種手機大小量換頁有沒有從開頭看起：`ui_turn.cjs`）；報點不到（誰擋住）、突出去、一打開就被浮鈕壓到、字被蓋住、字疊字、字太淡（`ui_ink.cjs`，用截圖算）、捲不到、太小、兩層捲、整頁左右跑。玩到一半的狀態（輪到我、確認窗、邀請卡）也會量，要加新的寫在 `ui_states.cjs`。名詞和做法在 `docs/規則/介面開發問題筆記.md`。全部約 11 分鐘，只看改到的不用一分鐘；邊改邊量加 `--fast`（不重開網頁，直接換大小）；加 `--shots 資料夾` 有問題的一件照一張。舊問題和誰在修列在 `tools/check/ui_reach_known.json`，不擋，修好就刪 | `npm run ui:reach -- --screens crate,crate:pick --sizes p360,d1366`（`tools/check/ui_reach.cjs`） |
 | **手機手指往上推，捲不捲得動**、按住有沒有反應（模擬手指，印出哪個框捲了多少） | `node tools/check/touch_scroll.cjs --screen pillow --at ".pl-stage"` |
 | **立體動畫（three.js）拍照**：每一種照幾個時間點，看有沒有演、演完收乾淨、減少動態不演。改了 `web/src/fx/*_3d.js` 就跑。速度不能用這支量（GitHub 沒有顯示卡） | `npm run cloud -- ui --screens 立體動畫:展廳亮燈 --photos 資料夾`，全部就寫 `立體動畫`（`tools/check/fx_shot.cjs`；加一種在 `CASES` 加一行） |
+| **籌碼怎麼掉，先算好存成數字**：用物理套件算六種掉法，寫進 `web/src/rooms/casino/casino_chip_fall.js`，遊戲只照著播。想換重力、高度才跑；套件要另外裝，不進 package.json | `node tools/dev/chip_fall_bake.cjs`（怎麼裝看檔頭） |
 | 畫面交換的動畫（畫廊的畫放大）有沒有演對：照中途的樣子，飛到一半點別幅，播完收乾淨，不支援和減少動態直接換 | `npm run cloud -- ui --screens 畫面交換 --photos 資料夾`（`tools/check/swap_check.cjs`，在 GitHub 上跑；`cloud -- ui` 全部跑的時候也會帶到） |
 | 賭場等待的大標誌淡出有沒有演對：照三張（等、淡到一半、淡完），淡到一半真的按籌碼，換頁籤、關掉、出錯都要收乾淨 | `npm run cloud -- ui --screens 大標誌 --photos 資料夾`（`tools/check/casino_wait_check.cjs`，在 GitHub 上跑；`cloud -- ui` 全部跑的時候也會帶到） |
 | **銀行有沒有按到舊資料**：同一筆新資料，用「只換有變的」和「整頁重做」各畫一次，每顆按鈕都按，比對送出去的東西、按完的畫面。改了銀行的畫面上線前跑（只跑改到的頁籤；全部要跑就一次兩三個頁籤） | `npm run bank:same -- --tabs stock,save`（`tools/check/patch_same.cjs`；測試資料在 `bank_cases.cjs`，查到新的壞法就加一種） |

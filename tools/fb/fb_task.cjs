@@ -327,7 +327,7 @@ async function artCounts(db, h) {
   for (const ref of await (async c => (c.listDocuments ? c.listDocuments() : []))(db.collection("saves"))) {
     const snap = await ref.get(); let P = null;
     try { P = JSON.parse(snap.data().data); } catch (e) { continue; }
-    for (const [d, n] of Object.entries((P && P.art && P.art.buys) || {})) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && nz(n)) { const x = days[d] || (days[d] = { n: 0, people: 0 }); x.n += nz(n); x.people++; }
+    for (const [d, n] of Object.entries(((P && P.profiles && P.profiles.challenge && P.profiles.challenge.art) || {}).buys || {})) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && nz(n)) { const x = days[d] || (days[d] = { n: 0, people: 0 }); x.n += nz(n); x.people++; }
   }
   console.log("每天跟館方買幾幅（最近 14 天；幾位買）：" + (Object.keys(days).sort().slice(-14).map(d => `${d} ${days[d].n} 幅／${days[d].people} 位`).join("、") || "沒有紀錄"));
 }
