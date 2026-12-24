@@ -223,7 +223,8 @@ async function playerWalk(set, port, out, check, log = console.log, who = ["甲"
   const reserve = Math.ceil((paid ? +paid[1] : 100000) / NUM.auction.unit) * NUM.auction.unit, listed = await art(A, { act: "list", id: work, reserve });
   check(`甲上架（底價 ${reserve}）`, listed.ok === true); if (!listed.ok) { log("　　" + listed.reason); return; }
   const lot = (await data("casinoAuction/main")).open.find(q => q.work === work && q.seller === A.uid), a0 = await chips(A), b0 = await chips(B), c0 = await chips(C);
-  const x = await art(C, { act: "bid", id: lot.id, amt: reserve, pub: true }), y = await art(B, { act: "bid", id: lot.id, amt: Math.min(lot.ceil, Math.ceil(reserve * (1 + NUM.auction.stepPct / 100) / NUM.auction.unit) * NUM.auction.unit), pub: true }); // 公開喊價：至少多一口 check("丙、乙出價", x.ok === true && y.ok === true); if (!x.ok || !y.ok) return log("　　" + J([x.reason, y.reason]));
+  const x = await art(C, { act: "bid", id: lot.id, amt: reserve, pub: true }), y = await art(B, { act: "bid", id: lot.id, amt: Math.min(lot.ceil, Math.ceil(reserve * (1 + NUM.auction.stepPct / 100) / NUM.auction.unit) * NUM.auction.unit), pub: true }); // 公開喊價：至少多一口
+  check("丙、乙出價", x.ok === true && y.ok === true); if (!x.ok || !y.ok) return log("　　" + J([x.reason, y.reason]));
   const doc = await data("casinoAuction/main"); doc.open.find(q => q.id === lot.id).closeAt = Date.now() - 1000;
   check("收標時間往前調", (await fetch(`${base}/casinoAuction/main?updateMask.fieldPaths=data`, { method: "PATCH", headers: H, body: J({ fields: { data: { stringValue: J(doc) } } }) })).ok);
   fs.mkdirSync(out, { recursive: true });

@@ -13,7 +13,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { bad, inbox, needMember, newId, now, rtdb } from "./party.js";
-import { LENT_HOW, claimLikes, lendOk, likeProblem, newShadow, newSign, okWispKey, shadowsToDrop, signProblem, signsToDrop, traceRoomById, traceSceneId } from "../shared/coop/trace.js";
+import { LENT_HOW, claimLikes, lendOk, likeProblem, newShadow, newSign, okWispKey, shadowsToDrop, signProblem, signsToDrop, traceRoomById, traceRoomKey, traceSceneId, traceWalked } from "../shared/coop/trace.js";
 import { taipeiDay } from "../shared/core/logic.js";
 import { sceneOf } from "./scenes.js";
 
@@ -53,8 +53,7 @@ async function sign(me, room, tpl, word) {
   if (problem) throw bad(problem);
   const s = await getFirestore().doc(`saves/${me.uid}`).get();
   const P = s.exists ? (JSON.parse(s.data().data).profiles || {}).challenge : null;
-  const c = (P && P.cellar) || {};
-  if (!(c.cleared && c.cleared[room]) && !(c.scenes && c.scenes[room] && c.scenes[room].n > 0)) throw bad("要先走過這壹間");
+  if (!traceWalked(P && P.cellar, room)) throw bad("要先走過這壹間");
   const mine = (await rtdb().ref(`traces/mine/${me.uid}`).get()).val() || {};
   const upd = {};
   signsToDrop(mine).forEach(x => { upd[`traces/rooms/${x.room}/signs/${x.id}`] = null; upd[`traces/mine/${me.uid}/${x.id}`] = null; });
@@ -118,7 +117,7 @@ async function pass(me, floor, key, lent) {
 }
 export const coopTrace = onCall(async req => {
   const me = await needMember(req);
-  const { act, id, room, tpl, word, choice, floor, key, lent } = req.data || {};
+  const { act, id, tpl, word, choice, floor, key, lent } = req.data || {}, room = traceRoomKey((req.data || {}).room); // 每天換的那場：週名拿掉
   if (act === "hang") return hang(me, id);
   if (act === "sign") return sign(me, room, tpl, word);
   if (act === "like") return like(me, room, id);
