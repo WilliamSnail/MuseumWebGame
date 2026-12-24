@@ -11,6 +11,17 @@ const PARSE = "1,3,15,18", DIFF = "4,11,14,17,22,23,24"; // 程式的規矩拆�
 // 改到什麼才跑：沒寫 on 的每次都跑。只改文件、日誌的分支不用等遊戲那幾支。
 //   on 要包住那支檢查會讀的檔，不要用猜的：加一支、改 on 以後跑 node tools/release/quick_reads.cjs，它會真的跑一次、列出漏的（12-25：猜的，漏了 5 支）
 const GAME = /^(web|shared|functions|content)\//, CODE = /^(web|shared|functions|content|tools|test)\/|^package\.json$/, also = (a, b) => new RegExp(a.source + "|" + b.source);
+// 改到劇情帳本、場景工具：會讀帳本的都跑（12-25：改了帳本，推上去 scene_tool 才紅）。名單用 node tools/release/quick_reads.cjs --who content/story/帳本.json 量，不要用猜的
+//   它們也讀別的檔，改到別的時候交給 GitHub（part）
+const STORY = /^content\/story\/|^tools\/content\/(scene|story)\//;
+const BOOK = ["test/tools/scene_tool.test.cjs", "test/tools/story_threads.test.cjs", "test/npc/npc_check.test.cjs", "test/tools/sched_tools.test.cjs", "tools/content/day/week_check.cjs", "test/story/vote.test.cjs", "test/web/map.test.cjs", "test/tools/extend_check.test.cjs", "tools/check/npc_check.cjs", "test/tools/givers_check.test.cjs", "test/discord/announce.test.cjs",
+  "test/tools/registry_check.test.cjs", "tools/content/day/registry_check.cjs", "tools/content/story/read_check.cjs", "tools/check/givers_check.cjs", "test/tools/story_flavor.test.cjs", "tools/content/world/canon_check.cjs", "test/tools/world_check.test.cjs", "test/tools/event_check.test.cjs", "test/tools/term_check.test.cjs", "test/web/walk_date.test.cjs", "tools/content/story/device_check.cjs"];
+const BOOKS = [...BOOK.map(f => [f]), ["tools/content/story/story_board.cjs", "--strict"]].map(run => ({ run, on: STORY, part: true }));
+// 也讀帳本，可是太慢，不放：寫幾秒、為什麼不要緊
+const SLOW = {
+  "test/story/week_check.test.cjs": "10 秒，試的是檢查擋不擋得住壞的例子；真的內容由 week_check.cjs 看",
+  "test/tools/code_rules.test.cjs": "13 秒，同上，真的內容由 code_rules.cjs 看",
+};
 const CHECKS = [ // 慢的排前面，才不會最後只剩一支在跑
   { run: ["tools/check/code_rules.cjs", "--not", `${PARSE},${DIFF}`] }, { run: ["tools/check/code_rules.cjs", "--only", DIFF] }, { run: ["tools/check/code_rules.cjs", "--only", PARSE], on: CODE },
   { run: ["tools/check/check_imports.cjs"], on: GAME },
@@ -27,6 +38,7 @@ const CHECKS = [ // 慢的排前面，才不會最後只剩一支在跑
   { run: ["test/tools/plan_index.test.cjs"] }, // 規劃的狀態對得上路線圖
   { run: ["tools/check/doc_shape.cjs"] }, { run: ["tools/check/index_cover.cjs"] }, { run: ["tools/check/test_list.cjs"] },
 ];
+CHECKS.unshift(BOOKS[0]); CHECKS.push(...BOOKS.slice(1)); // scene_tool 最慢，第一個跑
 // 跟 main 比的：ci.yml 裡帶 --base 的那幾支，一支都不能少（test/tools/quick.test.cjs 會對）
 const VS_MAIN = ["doc_paths", "log_check", "routine_guard", "flow_docs", "log_proof"].map(n => [`tools/check/${n}.cjs`, "--base", "origin/main"]);
 
@@ -57,5 +69,5 @@ async function main(argv) {
   console.log(bad.length ? `✗ 快檢查 ${r.length} 項，${bad.length} 項沒過（${sec} 秒）：改好再推` : `✓ 快檢查 ${r.length} 項都過${tests.length ? `，裡面 ${tests.length} 支是這個分支改到的測試` : ""}（${sec} 秒）`);
   return bad.length ? 1 : 0;
 }
-module.exports = { CHECKS, VS_MAIN, TEST_MAX, pendingFiles, pick, quickTests, notes };
+module.exports = { CHECKS, SLOW, VS_MAIN, TEST_MAX, pendingFiles, pick, quickTests, notes };
 if (require.main === module) main(process.argv.slice(2)).then(c => { process.exitCode = c; });

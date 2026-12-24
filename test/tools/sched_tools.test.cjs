@@ -42,7 +42,7 @@ T("ship：全部是內容才跳過；有任何程式檔、沒有檔案、--full 
   const a = SHIP.localPlan(c, none); assert.strictEqual(a.mode, "content"); assert.ok(a.line.includes("跳過") && a.line.includes("day:check") && a.line.includes("--full"), "要印壹行說明為什麼跳過");
   assert.strictEqual(SHIP.localPlan([...c, "web/src/a.js"], none).mode, "quick"); assert.strictEqual(SHIP.localPlan(["web/src/a.js"], new Set(["full"])).mode, "full");
   assert.strictEqual(SHIP.localPlan(c, new Set(["full"])).mode, "full");
-  assert.strictEqual(SHIP.localPlan([], none).mode, "quick"); assert.deepStrictEqual(SHIP.quickTests(["test/tools/sched_tools.test.cjs", "test/run_all.cjs", "web/a.js", "test/沒有這支.test.cjs"]), ["test/tools/sched_tools.test.cjs"]);
+  assert.strictEqual(SHIP.localPlan([], none).mode, "quick"); assert.deepStrictEqual(SHIP.quickTests(["test/tools/par.test.cjs", "test/run_all.cjs", "web/a.js", "test/沒有這支.test.cjs"]), ["test/tools/par.test.cjs"]);
   assert.strictEqual(SHIP.localPlan(c, new Set(["skip-local"])).mode, "skip");
   assert.strictEqual(SHIP.localPlan(["web/a.js"], new Set(["skip-local"])).mode, "skip");
 });
