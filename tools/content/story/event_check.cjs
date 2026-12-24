@@ -86,11 +86,12 @@ function eventErrors(L, days) {
     else if (p.date > dateOf(e)) E(w, `發生在「${p.name}」，可是地圖 ${p.date} 才有這個點`);
     if (e.where === "市場" && (!/^島上：/.test(e.title || "") || [...e.title].length > 14 || [...(e.see || "")].length > 120 || Number((e.day || "d1").slice(1)) > 5)) E(w, "放市場的：title 用「島上：」開頭、14 字內，see 120 字內，而且排在週一到週五（週末沒有市場）");
     if (e.line && [...e.line].length > 36) E(w, `line ${[...e.line].length} 字，地圖一句最多 36 字`);
-    if (e.task !== undefined) mapTaskErrors(e.task, p).forEach(m => E(w, `task ${m}`));
+    if (e.task !== undefined) mapTaskErrors(e.task, p).concat(e.line ? [] : ["那天地圖沒有換句子（要有 line），找不到東西"]).forEach(m => E(w, `task ${m}`));
     if (e.week < OUT_FROM) return;
     if (!needs.some(n => !n.spot)) E(w, `館外「${e.what}」沒有接到館裡的任何一件（needs 加館裡的大事）`);
     if (i && !needs.some(n => n.spot)) E(w, `館外「${e.what}」沒有接到館外的上一件（needs 加館外的大事）`);
   });
+  { const by = {}; outside.filter(e => e.task).forEach(e => { by[e.week] = (by[e.week] || 0) + 1; }); Object.entries(by).filter(([, n]) => n > 2).forEach(([wk, n]) => E(wk, `去地圖上找哪裡變了的任務有 ${n} 個：同一種任務一週最多 2 個`)); }
   const outWeeks = new Set(outside.map(e => e.week));
   if (outside.length) [...new Set(good.map(e => e.week))].filter(w => w >= OUT_FROM && !outWeeks.has(w)).sort().forEach(w => E(w, "這週館外沒有事（大事表加一件有 spot 的）"));
 
