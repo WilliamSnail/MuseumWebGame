@@ -285,6 +285,8 @@ body.reduce-motion .fx-press.is-pressed { scale: none; opacity: .86; }
   .fx-toast { min-height: 32px; padding: 5px 12px; font-size: 13px; line-height: 1.4; max-width: calc(100vw - 16px); }
 }
 /* 立體的（three.js，gl_stage.js 的 glOverlay）：疊在上面、不擋手；骰子換成立體時，平面的那顆只留著給手按 */
+/* 拿到東西的演出：蓋在整頁上面，按得到底下（core/ui_got.js） */
+.got-fly { position: fixed; inset: 0; z-index: 8950; pointer-events: none; overflow: hidden; }
 .gl-over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 .fx-tray:is(.is-3d, .is-wait3d) .fx-die-body, .fx-tray:is(.is-3d, .is-wait3d) .fx-die-shadow { visibility: hidden; } /* is-wait3d：立體的還在載，先不要露出平面的 */
 .fx-tray.is-3d.is-waiting .fx-die-bob { animation: none; }
