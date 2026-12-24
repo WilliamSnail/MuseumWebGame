@@ -78,7 +78,7 @@ export function stockBox(name, o) {
   const craft = () => { const r = readyHat({ way: "craft" }, name); if (!r.ok) { snd("error"); note(r.reason, "bad"); return; } snd("unlock"); note(`造好了：手上多壹頂「${name}」`, "good"); persist(); o.redraw(); };
   const bad = !s.use && mendable(s), first = bad && payBy(); // 沒有可以用的、手上有磨壞的：修的那排放最上面（修比造便宜）
   const make = c && [h("button", { type: "button", class: "wb-craft" + (s.use ? " more" : ""), disabled: !c.ok, onClick: craft }, h("b", null, s.rows.length ? "再造壹頂" : "造壹頂"), hatCost(c.cloth, c.clasp)),
-    c.swap ? h("p", { class: "hatnote" }, `帽扣不夠，用帽布 ${NUM.hats.claspCloth * c.swap} 抵。`) : null, c.ok || s.use ? null : bad ? h("p", { class: "hatnote" }, `造壹頂還差帽布 ${c.cloth - s.have.cloth}。`) : wayOut("造壹頂", c.cloth - s.have.cloth)];
+    c.swap ? h("p", { class: "hatnote" }, `帽扣不夠：多用帽布 ${NUM.hats.claspCloth * c.swap}，共 ${c.cloth}。`) : null, c.ok || s.use ? null : bad ? h("p", { class: "hatnote" }, `造壹頂還差帽布 ${c.cloth - s.have.cloth}。`) : wayOut("造壹頂", c.cloth - s.have.cloth)];
   // 九頂：剩不到壹半的那頂，先說做完只能再用壹次；帽布不夠，寫還差幾塊
   const ag = s.use ? (s.use.again ? s.use : null) : s.hand.find(r => r.again), once = ag ? [hatOnce({ pct: ag.d, cost: ag.again.cloth, cloth: Math.max(s.have.cloth, ag.again.cloth) }), ag.again.ok ? null : wayOut("再做壹隻", ag.again.cloth - s.have.cloth)] : null;
   // 剩的 % 壹樣就不用挑

@@ -36,6 +36,7 @@
 //  hatReach(P, hat)          這頂弄不弄得到：不用耗的、手上有、造得出來、已經有佩佩戴著（委託出題用）
 //  hatNeed(P, hat)           造壹頂要什麼 { cloth, clasp, swap 幾個帽扣用帽布抵, ok, why }；不能造的回 null
 //  hatNeedText(hat)          配方的字
+//  hatMendText()             壞了要去哪裡修、要多少（壞掉的那壹刻都寫這句，不要各寫各的）
 //  craftHat(P, hat)          造壹頂 { ok, reason, id, paid }
 //  mendHat(P, id, on, by)    修壹頂 { ok, reason, hat, id, from, paid }。頭上沒有編號的（id 0）要給 on（長相）
 //  mendHats(P, list, by)     壹次修好幾頂，要嘛全修、要嘛都不動。list：hatList、hatOf 給的那幾筆。滿的、不能修的跳過。{ ok, reason（哪壹種差幾個）, by, short, n, paid, fixed: [{ hat, id, from }] }
@@ -164,8 +165,9 @@ export function hatNeed(P, hat) {
 export function hatNeedText(hat) {
   const r = hatRecipe(hat);
   if (!r) return "";
-  return `帽布 ${r.cloth}` + (r.clasp ? `、帽扣 ${r.clasp}（沒有帽扣就用帽布 ${NUM.hats.claspCloth * r.clasp} 抵）` : "");
+  return `帽布 ${r.cloth}` + (r.clasp ? `、帽扣 ${r.clasp}（沒有帽扣：共帽布 ${r.cloth + NUM.hats.claspCloth * r.clasp}）` : "");
 }
+export const hatMendText = () => `手作坊、選隊員的時候都能修，壹頂帽布 ${NUM.hats.mend}，補滿`;
 export function hatWhy(P, hat) {
   if (hatsOff(P) || !isUsedHat(hat) || hatFor(P, hat)) return "";
   if (hatsInHand(P, hat).length) return `手上的「${hat}」都剩不到 ${NUM.hats.make}%，修好才能拿來做`;

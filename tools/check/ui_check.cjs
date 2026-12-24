@@ -43,7 +43,7 @@ const SCREENS = [
   { id: "shop", name: "兌換所" },
   { id: "signin", name: "簽到卡" },
   { id: "calendar", name: "簽到日曆" },
-  { id: "pass", name: "館友證" }, { id: "pass:caps", name: "館友證：九頂鴨舌帽做到一半" }, { id: "pass:capsall", name: "館友證：九頂鴨舌帽都拿到" }, { id: "pass:hats", name: "館友證：背包的帽子（假資料）" }, { id: "pass:hats0", named: "少見的樣子，改到帽子時點名量", name: "館友證：背包沒有帽子（假資料）" }, { id: "pass:hatsmany", named: "少見的樣子，改到帽子時點名量", name: "館友證：背包很多頂帽子（假資料）" }, { id: "pass:hatsclasp", named: "少見的樣子，改到帽子時點名量", name: "館友證：背包沒有帽布只剩帽扣（假資料）" }, { id: "crate:wornout", name: "地下：走完結算，有帽子壞了（假資料）" }, { id: "crate:wornlast", named: "少見的樣子，改到帽子時點名量", name: "地下：走完結算，鴨舌帽的最後壹次用掉了（假資料）" },
+  { id: "pass", name: "館友證" }, { id: "pass:caps", name: "館友證：九頂鴨舌帽做到一半" }, { id: "pass:capsall", name: "館友證：九頂鴨舌帽都拿到" }, { id: "pass:hats", name: "館友證：背包的帽子（假資料）" }, { id: "pass:hats0", named: "少見的樣子，改到帽子時點名量", name: "館友證：背包沒有帽子（假資料）" }, { id: "pass:hatsmany", named: "少見的樣子，改到帽子時點名量", name: "館友證：背包很多頂帽子（假資料）" }, { id: "pass:hatsclasp", named: "少見的樣子，改到帽子時點名量", name: "館友證：背包沒有帽布只剩帽扣（假資料）" }, { id: "crate:wornout", name: "地下：走完結算，有帽子壞了（假資料）" }, { id: "crate:rules", name: "地下：牆上的卷軸打開" }, { id: "reveal:hatout", named: "少見的樣子，改到帽子時點名量", name: "手作坊：做完，帽子磨到 0%" }, { id: "crate:wornlast", named: "少見的樣子，改到帽子時點名量", name: "地下：走完結算，鴨舌帽的最後壹次用掉了（假資料）" },
   { id: "title", name: "標題" },
   // has：名字指到某一頁裡的分頁、狀態時，畫面上一定要有的字。沒有就是量到別頁了（12-24：現貨換匯一直量到槓桿頁）
   // 賭場、銀行要登入：用假伺服器（web/src/core/mock_net.js，網址 #畫面 就會裝，不用登入、不用模擬器），畫面是錄下來的伺服器回應

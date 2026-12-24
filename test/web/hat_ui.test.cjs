@@ -50,9 +50,9 @@ Promise.all([import("../../web/src/core/ui_hat.js"), import("../../web/src/panel
   });
   T("結算：沒磨到就不畫；磨到的寫前後", () => { assert.strictEqual(H.hatWorn([]), null); assert.ok(H.hatWorn([{ name: "皇冠", from: 95, to: 85 }]).text.includes("95%→85%")); });
   T("結算最上面那行：壞壹頂寫名字，兩頂以上寫幾頂；鴨舌帽不寫修好", () => {
-    const x = (name, to, noFix) => ({ name, from: 20, to, noFix }), say = l => { const e = C.brokeSay(l); return e && e.text; };
-    assert.strictEqual(say(undefined), null); assert.strictEqual(say([x("皇冠", 10)]), null); assert.strictEqual(say([x("巫師帽", 0), x("皇冠", 5)]), "巫師帽壞了，修好才有本事。");
-    assert.strictEqual(say([x("巫師帽", 0), x("皇冠", 0)]), "壞了 2 頂帽子，修好才有本事。"); assert.strictEqual(say([x("神山帽", 0, true)]), "神山帽壞了。"); assert.strictEqual(say([x("神山帽", 0, true), x("皇冠", 0)]), "壞了 2 頂帽子，能修的修好才有本事。");
+    const x = (name, to, noFix) => ({ name, from: 20, to, noFix }), say = l => { const e = C.brokeSay(l); return e && e.text; }, WHERE = "手作坊、選隊員的時候都能修，壹頂帽布 1，補滿。"; // 能修的才說去哪裡修
+    assert.strictEqual(say(undefined), null); assert.strictEqual(say([x("皇冠", 10)]), null); assert.strictEqual(say([x("巫師帽", 0), x("皇冠", 5)]), "巫師帽壞了，修好才有本事。" + WHERE);
+    assert.strictEqual(say([x("巫師帽", 0), x("皇冠", 0)]), "壞了 2 頂帽子，修好才有本事。" + WHERE); assert.strictEqual(say([x("神山帽", 0, true)]), "神山帽壞了。"); assert.strictEqual(say([x("神山帽", 0, true), x("皇冠", 0)]), "壞了 2 頂帽子，能修的修好才有本事。" + WHERE);
   });
   T("字級用房間的，房間沒定就用自己的（視窗接在 body 上，沒有房間的字級）", () => {
     const css = read("web/src/css/core/hat.css"); for (const k of ["tiny", "small", "body", "head"]) assert.ok(css.includes(`--hat-${k}: var(--type-${k}, `)); assert.ok(!/(font|font-size):[^;]*var\(--(type|serif2)/.test(css));
