@@ -46,7 +46,8 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
   // 被打到：閃白、往反方向退壹小步、壓扁壹下，再彈回來
   const knock = (id, from) => { const g = piece(id); if (!g) return null; const m = g.userData.pic.material, b = g.userData.body, cap = capOf(g), dx = g.position.x - from.x, dz = g.position.z - from.z, l = Math.hypot(dx, dz) || 1, x0 = b.position.x; m.emissive.set("#ffffff"); return st.run(0.42, (e, t) => { const k = t < 0.3 ? t / 0.3 : 1 - (t - 0.3) / 0.7; b.position.x = x0 + dx / l * 0.3 * k; b.position.z = dz / l * 0.3 * k; b.scale.set(1 + 0.16 * k, 1 - 0.24 * k, 1); if (cap) cap.jolt(t); m.emissiveIntensity = t < 0.35 ? 1.5 : 0.36 + (1 - t) * 0.5; }, linear).then(() => { b.position.x = x0; b.position.z = 0; b.scale.set(1, 1, 1); m.emissiveIntensity = 0.36; }); };
   const dir = (a, b) => { const p = posOf(a), q = posOf(b), x = q.x - p.x, z = q.z - p.z, l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
-  const pop = (id, text, cls) => { const g = piece(id); if (g && on.pop) on.pop(text, view.at(0, 0, g.userData.k * 0.95, g.position), cls); };
+  // 戴立體帽子的，字放在帽子上面，不然看不到帽子在演
+  const pop = (id, text, cls) => { const g = piece(id); if (g && on.pop) on.pop(text, view.at(0, 0, g.userData.k * (g.userData.cap ? 1.5 : 0.95), g.position), cls); };
 
   // 撿、遞、還：那樣東西真的從這裡飛到那裡（平面版沒有 hands，就只跳字）
   const thingName = (s, id) => (s.things.find(t => t.id === id) || {}).name || "東西";
