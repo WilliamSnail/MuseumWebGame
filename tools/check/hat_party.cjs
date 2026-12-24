@@ -14,28 +14,13 @@ const path = require("path"), fs = require("fs"), os = require("os");
 const { spawnSync } = require("../dev/child.cjs");
 const { load } = require("../../test/load_shared.cjs");
 const { open, sleep } = require("./crate_check.cjs");
-const { toFs, fromFs, firestorePort } = require("../dev/emu/emu_doc.cjs");
+const { emuSaves } = require("../dev/emu/emu_doc.cjs");
 
 const args = process.argv.slice(2), val = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const SET = +val("--set", 3), PORT = val("--port", "5393"), OLD = val("--old-port", ""), USERS = val("--users", "甲,乙").split(",");
 const PARTS = val("--part", "down,swap,gift,old").split(","), OUT = path.resolve(val("--out", path.join(os.tmpdir(), "hat_party")));
 const G = load(), J = JSON.stringify, bad = [], line = (ok, t) => { console.log((ok ? "✓ " : "✗ ") + t); if (!ok) bad.push(t); };
-const BASE = `http://127.0.0.1:${firestorePort(SET)}/v1/projects/demo-pepe4/databases/(default)/documents`, HEAD = { Authorization: "Bearer owner", "Content-Type": "application/json" };
-const get = async p => (await fetch(`${BASE}/${p}`, { headers: HEAD })).json();
-
-async function uidOf(nick) {
-  const m = ((await get("members")).documents || []).find(d => (d.fields.nick || {}).stringValue === nick);
-  if (!m) throw new Error(`沒有這位館友：${nick}（先跑 npm run qa:user -- --set ${SET} --nick ${USERS.join(",")} --pepes 8）`);
-  return m.name.split("/").pop();
-}
-const readSave = async uid => { const d = await get("saves/" + uid); return { save: JSON.parse(fromFs(d.fields.data)), rev: fromFs(d.fields.rev) || 0 }; };
-const readP = async uid => (await readSave(uid)).save.profiles.challenge;
-async function editSave(uid, f) { // 改的時候不要有開著的分頁（它手上是舊的那份）
-  const { save, rev } = await readSave(uid);
-  f(save.profiles.challenge);
-  const r = await fetch(`${BASE}/saves/${uid}?updateMask.fieldPaths=data&updateMask.fieldPaths=rev`, { method: "PATCH", headers: HEAD, body: J({ fields: { data: toFs(J(save)), rev: toFs(rev + 1) } }) });
-  if (!r.ok) throw new Error("寫不進存檔：" + r.status);
-}
+const { get, uidOf, readSave, editSave: edit } = emuSaves(SET), readP = async uid => (await readSave(uid)).save.profiles.challenge, editSave = (uid, f) => edit(uid, s => f(s.profiles.challenge)); // 改的時候不要有開著的分頁（它手上是舊的那份）
 
 // 這個帳號的帽子：每一頂（在誰頭上、剩多少）和總數（手上＋頭上；總數只有造、解開、送人這些會變）
 const hatsOfP = P => ({ list: ((P.hats || {}).list || []).map(x => ({ hat: x.hat, d: x.d, on: x.on })), total: Object.keys(G.NUM.hats.cost).length && G.PEPE_PARTS.find(p => p.name === "帽子").options.map(o => o.name).filter(G.isUsedHat).reduce((n, h) => { const c = G.hatCount(P, h); return n + c.hand + c.worn; }, 0) });

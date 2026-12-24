@@ -10,7 +10,7 @@
 //  - 開發時網址帶 ?user=名字：這個分頁自己登入（net.js 把 token 放 sessionStorage），一台電腦開好幾個分頁當不同的人。
 // ================================================================
 import { SAVE_KEY, migrateSave, nowMs } from "../../../shared/core/logic.js";
-import { titleName } from "../../../shared/core/titles.js";
+import { titleName } from "../../../shared/core/titles.js"; import { needGate } from "../core/ui_update.js";
 import { NET } from "../core/net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
 import { ADDONS, FRIEND_ACTIONS, P, PANELS, SAVE, applySettings, ask, go, persist, readJSON, refreshQuiet, rerender, roomLabel, setAmbOver, setCellarSnd, setP, setSave, titleTag, updateNetMenu, useProfile } from "../core/ui_core.js"; import { $, UI, btn, h, icon, note, snd } from "../core/ui_dom.js";
 import { closeBoards, overlay } from "./ui_board.js";
@@ -106,7 +106,7 @@ async function doLogin(cred, err) {
 // ---------- 登入之後：讀伺服器的存檔（沒有就問要不要把這台電腦的搬上去）、連上館友名單 ----------
 async function enterAccount(me) {
   const r = await NET.loadSave();
-  if (r.data) setSave(migrateSave(r.data));
+  if (r.data) { await needGate(r.data); setSave(migrateSave(r.data)); } // 存檔是更新的網頁存的：先請人重新整理
   else {
     const local = readJSON(SAVE_KEY);
     const has = !!(local && local.profiles && (local.profiles.challenge || local.profiles.free));
@@ -155,7 +155,7 @@ export async function reloadSave(minRev) {
     NET.dropPending(); // 手上還沒送出去的那份是舊的：不丟掉，幾秒後會把伺服器剛寫好的蓋掉（11-09）
     const r = await NET.loadSave();
     const mode = SAVE.current, playing = !!P;
-    setSave(migrateSave(r.data));
+    await needGate(r.data); setSave(migrateSave(r.data));
     if (playing && mode && SAVE.profiles[mode]) useProfile(mode); else setP(null);
     if (P && UI.screen !== "title") refreshQuiet(); // 伺服器改了存檔：安靜重畫，不重播進場動畫、不跳回最上面（12-10）
   })().finally(() => { reloading = null; });
@@ -172,7 +172,7 @@ NET.on("conflict", async () => {
   try {
     const r = await NET.loadSave();
     const mode = SAVE.current, playing = !!P;
-    setSave(migrateSave(r.data));
+    await needGate(r.data); setSave(migrateSave(r.data));
     if (playing && mode && SAVE.profiles[mode]) useProfile(mode); else setP(null);
     if (UI.saveHold) return; // 合作地下走到一半：是伺服器寫的，不用提示
     note("別的分頁或裝置先存了：換成伺服器上的進度。同壹個帳號開兩個分頁，進度會互相蓋掉。", "bad");

@@ -79,4 +79,13 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error(`✗ ${e.message}${/fetch failed/.test(e.message) ? "（模擬器開著嗎？npm run local）" : ""}`); process.exit(1); });
-module.exports = { firestorePort, setPath, pairs, toFs, fromFs };
+// 直接讀寫模擬器裡的存檔（檢查用；兩支腳本都在用）。editSave：版本加 1，跟別的裝置先存了一樣
+function emuSaves(set) {
+  const base = `http://127.0.0.1:${firestorePort(set)}/v1/projects/demo-pepe4/databases/(default)/documents`, headers = { Authorization: "Bearer owner", "Content-Type": "application/json" };
+  const get = async p => (await fetch(`${base}/${p}`, { headers })).json();
+  const uidOf = async nick => { const m = ((await get("members")).documents || []).find(d => (d.fields.nick || {}).stringValue === nick); if (!m) throw new Error(`沒有這位館友：${nick}（先跑 npm run qa:user -- --set ${set} --nick ${nick} --pepes 8）`); return m.name.split("/").pop(); };
+  const readSave = async uid => { const d = await get("saves/" + uid); return { save: JSON.parse(fromFs(d.fields.data)), rev: fromFs(d.fields.rev) || 0 }; };
+  const editSave = async (uid, f) => { const { save, rev } = await readSave(uid); f(save); const r = await fetch(`${base}/saves/${uid}?updateMask.fieldPaths=data&updateMask.fieldPaths=rev`, { method: "PATCH", headers, body: JSON.stringify({ fields: { data: toFs(JSON.stringify(save)), rev: toFs(rev + 1) } }) }); if (!r.ok) throw new Error("寫不進存檔：" + r.status); };
+  return { get, uidOf, readSave, editSave };
+}
+module.exports = { firestorePort, setPath, pairs, toFs, fromFs, emuSaves };
