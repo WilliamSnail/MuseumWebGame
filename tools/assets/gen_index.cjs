@@ -11,7 +11,7 @@ const START = "<!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手�
 
 const walk = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]) : [];
 // git 不收的圖（還沒公開的，放在本機先看）不列：不然索引會寫出它的名字，GitHub 上沒有那個檔，檢查也會不過（12-24）
-function hidden(files) { const r = require("child_process").spawnSync("git", ["-c", "core.quotepath=off", "check-ignore", "--stdin", "-z"], { cwd: ROOT, input: files.join("\0"), encoding: "utf8", maxBuffer: 1 << 26 }); return new Set((r.stdout || "").split("\0").filter(Boolean)); }
+function hidden(files) { const r = require("../dev/child.cjs").spawnSync("git", ["-c", "core.quotepath=off", "check-ignore", "--stdin", "-z"], { cwd: ROOT, input: files.join("\0"), encoding: "utf8", maxBuffer: 1 << 26 }); return new Set((r.stdout || "").split("\0").filter(Boolean)); }
 function dims(p) { // 不靠套件讀圖片的寬高（png、webp、jpg）
   try {
     const b = fs.readFileSync(p);
