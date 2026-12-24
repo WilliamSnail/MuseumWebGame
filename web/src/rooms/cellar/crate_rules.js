@@ -5,7 +5,7 @@
 //  說明都讀規則那邊的字，不另外寫壹份：三種過法、長相的小標讀 CELLAR_HOW（設定頁的「怎麼玩」同壹份），長相讀 crew.js 的 crewPartFx，地上的記號讀 bdTip，獎勵讀 NUM.cellarPay，名字跟結果卡同壹份（BD_TEXT.got.why）。
 // ================================================================
 import { BD_TEXT, CELLAR_HOW, bdTip } from "../../../../shared/cellar/board_text.js";
-import { CREW_MOOD, crewPartFx, crewRole } from "../../../../shared/cellar/crew.js";
+import { CREW_MOOD, HAT_ACTS, HAT_WEAR, crewPartFx, crewRole } from "../../../../shared/cellar/crew.js";
 import { NUM, PEPE_PARTS } from "../../../../shared/core/config.js";
 import { DEFAULT_PICK, isUnlocked } from "../../../../shared/core/logic_base.js";
 import { P, itemHTML } from "../../core/ui_core.js";
@@ -13,7 +13,7 @@ import { h, snd } from "../../core/ui_dom.js";
 import { canSpin } from "./board_spin.js";
 import { gotMedal } from "./crate_got.js";
 import { hatMatIcon } from "../../core/ui_hat.js";
-import { HAT_MATS } from "../../../../shared/social/hatcraft.js";
+import { HAT_MATS, hatMendText } from "../../../../shared/social/hatcraft.js";
 import { crateIcon, hatMark } from "./board_icons.js";
 
 const ACTS = [["push", "站到牠旁邊推，力氣大推得多"], ["shove", "把牠推退壹格，撞到東西會痛"], ["look", "看牠怕什麼、缺什麼"], ["talk", "看懂了，才問得出口"], ["see", "翻翻旁邊的東西"], ["use", "把牠缺的拿給牠"], ["help", "蹲著不動的隊友站起來"]];
@@ -25,12 +25,20 @@ export const rulesHang = onOpen => h("button", { type: "button", class: "crate-r
 const head = (t, s) => h("h3", null, t, s ? h("small", null, s) : null);
 // 每個選項壹張小佩佩：只換那壹樣，其他都是最普通的。底用白佩佩，才不會跟「顏色」那區搞混（翊文 12-22）
 const face = (cat, name) => h("i", { class: "pic", "aria-hidden": "true", html: itemHTML({ kind: "pepe", key: "", pick: Object.assign({}, DEFAULT_PICK, { 顏色: "白" }, { [cat]: name }) }, { noBg: true }) });
+// 帽子會磨多少（好不好玩審查 12-24：不知道代價，會不敢按）。哪幾招最重讀 HAT_WEAR，數字讀 NUM.hats
+function hatWear() {
+  const N = NUM.hats; if (!N.open) return null;
+  const big = Object.values(HAT_ACTS).filter(([k]) => HAT_WEAR[k] === "big").map(x => x[1]).join("、");
+  return h("div", { class: "crate-rl-wear" }, h("p", null, h("b", null, "帽子會磨"), `走完壹場，${N.wearOdds}% 的機會磨到，只磨最重的那壹樣。中途上去，開打過或按過招，也可能磨到。`),
+    h("ul", null, [["用了" + big, N.wear.big], ["用了別的招", N.wear.small], ["沒用招，本事壹直有", N.wear.always]].map(([t, n]) => h("li", null, h("b", null, "−" + n + "%"), h("span", null, t)))),
+    h("p", null, `到 0% 就沒有本事。${hatMendText()}。${N.free.filter(x => x !== "沒有").join("、")}不會磨，九頂鴨舌帽不能修。`));
+}
 function parts(team) {
   return h("div", { class: "crate-rl-parts" }, CELLAR_HOW.parts.map(([cat, what], i) => {
     const mine = n => team.some(it => it.pick && it.pick[cat] === n), seen = new Set();
     // 特別的款（限定、禁忌、要送才有的、融合出來的）：解開了或這次有帶才列，不然會破梗
     const l = PEPE_PARTS.find(p => p.name === cat).options.filter(o => mine(o.name) || (cat !== "顏色" && isUnlocked(P, cat, o.name)) || !(o.limited || o.gift || o.mutant || o.forbidden)).map(o => { const fx = crewPartFx(cat, o.name); return { n: o.name, fx: fx[0], say: fx.flatMap((x, i) => [i ? "，" : "", x.cost ? h("i", { class: "cost" }, x.say) : x.say]), mine: mine(o.name) }; }).filter(x => x.fx).map(x => Object.assign(x, { t: x.fx.name === "很壯" && !x.mine ? "其他顏色" : x.n })).filter(x => !seen.has(x.t) && seen.add(x.t));
-    return h("section", { class: "p" + i }, h("h4", null, h("b", null, cat === "帽子" ? hatMark() : null, cat), what), h("ul", null, l.map(x => h("li", { class: x.mine ? "mine" : "" }, face(cat, x.n), h("b", null, x.t, cat === "心情" ? h("em", null, crateIcon(crewRole({ gift: CREW_MOOD[x.n] }).icon), x.fx.name) : null, x.fx.n ? h("em", null, x.fx.n + " 次") : null),
+    return h("section", { class: "p" + i }, h("h4", null, h("b", null, cat === "帽子" ? hatMark() : null, cat), what), cat === "帽子" ? hatWear() : null, h("ul", null, l.map(x => h("li", { class: x.mine ? "mine" : "" }, face(cat, x.n), h("b", null, x.t, cat === "心情" ? h("em", null, crateIcon(crewRole({ gift: CREW_MOOD[x.n] }).icon), x.fx.name) : null, x.fx.n ? h("em", null, x.fx.n + " 次") : null),
       cat === "稀有度" ? h("span", { class: "pips", "aria-label": "力氣 " + x.fx.say }, [1, 2, 3, 4].map(k => h("i", { class: k <= +x.fx.say ? "on" : "" }))) : h("span", null, x.say)))));
   }));
 }

@@ -32,6 +32,7 @@ async function wearHats() {
   if (HATS.length) await wearHats();
   { const { rtdb } = require("../dev/emu/emu_lib.cjs").ports(+val("--set", 3)); for (const p of ["parties", "partyOf", "boardRun"]) await fetch(`http://127.0.0.1:${rtdb}/${p}.json?ns=demo-pepe4`, { method: "DELETE", headers: { Authorization: "Bearer owner" } }).catch(() => {}); } // 上壹種走法的隊伍還沒散的話，壹進來就被帶回舊的那場（12-24）
   fs.mkdirSync(OUT, { recursive: true }); const L = await Promise.all(USERS.map(async (u, i) => Object.assign(await open(`http://localhost:${PORT}/?user=${encodeURIComponent(u)}&crate=1${WALK ? "" : "&qa=crate"}`, ...(SIZES[i] || SIZES[0])), { u, i })));
+  if (process.env.GITHUB_ACTIONS) for (const b of L) { const f = b.until.bind(b); b.until = (js, ms) => f(js, ms && ms * 3); } // GitHub 的機器慢：都等三倍久（12-24：進場要 33 秒，只等 30 秒，人明明進去了）
   const all = f => Promise.all(L.map(f)), shot = (b, n) => b.shot(path.join(OUT, `${n}_${b.i + 1}.png`));
   setTimeout(() => { console.log(`✗ 超過 ${LIMIT} 秒還沒走完，把瀏覽器收掉（--limit 改上限）`); L.forEach(b => b.close()); setTimeout(() => process.exit(2), 1500); }, LIMIT * 1000); // 卡住的話瀏覽器會一直開著吃記憶體（12-22 卡過壹趟）
   try {

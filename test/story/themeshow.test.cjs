@@ -382,7 +382,8 @@ T("每週特展：差一分不給；這週的配件還沒做就只記分數；�
   next = G.addDays(mon2, 7); G.ensureDay(P, next);
   eq(G.syncShow(P, next).filter(e => e.type === "weekDone"), []);
   assert.strictEqual(Object.values(P.themeShow.weeks)[0].gold, true);
-  // 第二次到金：已經有了，照簽到的規矩換成靈感
+  // 第二次到金：已經有了。帽子多壹頂（決定 0231）；關著的時候照簽到的規矩換成靈感
+  for (const open of [true, false]) { G.NUM.hats.open = open;
   const mon3 = weekOf(G, "pillowWeek");
   P = fresh(G, mon3);
   G.grantLimited(P, "week-pillowWeek", mon3);
@@ -390,7 +391,7 @@ T("每週特展：差一分不給；這週的配件還沒做就只記分數；�
   G.weeklyState(P).best = G.weekGold("pillowWeek");
   next = G.addDays(mon3, 7); G.ensureDay(P, next);
   ev = G.syncShow(P, next).filter(e => e.type === "weekDone");
-  assert.strictEqual(ev[0].dup, true); assert.strictEqual(P.insp, i0 + G.NUM.signin.dupInsp);
+  assert.deepStrictEqual([!!ev[0].dup, P.insp, G.hatCount(P, G.weekItemOf("pillowWeek").opt).hand], open ? [false, i0, 2] : [true, i0 + G.NUM.signin.dupInsp, 0]); } G.NUM.hats.open = true;
 });
 T("每週特展：那週沒擺過不記；門檻都到得了（失敗作週不用 90）", G => {
   const mon = weekOf(G, "allBlack");

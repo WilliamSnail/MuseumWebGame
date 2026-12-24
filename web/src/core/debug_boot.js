@@ -2,7 +2,7 @@
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { homeDemo } from "../rooms/bank/bank_home_demo.js";
 import { STORY_CHAPTERS } from "../../../shared/core/content.js";
-import { RECIPES, CELLAR_FOES } from "../../../shared/core/config.js";
+import { NUM, RECIPES, CELLAR_FOES } from "../../../shared/core/config.js";
 import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, addDays, partOf, pepeKey, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
 import { assignJob } from "../../../shared/core/legacy.js";
 import { hallSize } from "../../../shared/core/systems.js";
@@ -67,9 +67,10 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     // #scene（演第壹幕：有「再問壹次」的鈕）、:glass（第二幕的玻璃）、:shelf（圖書館的「幕」，第壹幕演過）、:blank（名牌空了的大廳）。字是假的，不是劇情
     // #walk、:2、:3（黑白格小房間三步，圖在 web/public/walk/，git 不收）
     if (screen === "walk") { const W = await import("../panels/ui_walk.js"); UI.walkPreview = true; go("lobby", {}, { action: false }); setTimeout(() => W.openWalk(Math.max(0, (Number(arg) || 1) - 1)), 400); return; }
-    if (screen === "crate" && /^hat(pick|home)$/.test(arg || "")) { const S = await import("./mock/hat_seed.js"); S.seedCrew(P); if (arg === "hatpick") UI.crateShow = "pick"; go("crate", {}, { action: false }); return; } // #crate:hatpick、:hathome：隊員的帽子有壹頂壞了
+    if (screen === "crate" && /^hat(pick|home)1?$/.test(arg || "")) { const S = await import("./mock/hat_seed.js"); S.seedCrew(P, arg.endsWith("1")); if (arg.startsWith("hatpick")) UI.crateShow = "pick"; go("crate", {}, { action: false }); return; } // #crate:hatpick、:hathome：隊員的帽子有壹頂壞了；後面加 1：有壹頂剩最後壹次
     if (screen === "codex" && /^hats/.test(arg || "")) { const S = await import("./mock/hat_seed.js"), at = await S.seedCodex(P, extra); go("codex", { at }, { action: false }); if (extra === "open") setTimeout(() => { const b = document.querySelector(".hatswap-open"); if (b) b.click(); }, 600); return; } // #codex:hats（:away、:swapped、:stack、:open）：圖鑑換帽子，寫在 hat_seed.js
     if (screen === "workshop" && /^hats/.test(arg || "")) { const S = await import("./mock/hat_seed.js"); S.seedHats(P, arg); if (extra) P.wsPick.帽子 = extra; go("workshop", { tab: "帽子" }, { action: false }); return; } // #workshop:hats（:帽子名）：總開關打開的樣子
+    if (screen === "hats" && /^news/.test(arg || "")) { const H = await import("../../../shared/social/hatcraft.js"), L = await import("../../../shared/core/logic.js"), all = L.allOpts("帽子"); P.unlocked.帽子 = arg === "news" ? all : ["沒有", "棒球帽", "毛帽", "皇冠"]; delete P.hats; P.limited.stock = {}; H.hatLoad(P); go("lobby", {}, { action: false }); setTimeout(() => PANELS.hatNews(), 300); return; } // #hats:news 打開那天的說明卡，全部解開；:newsfew 只解開兩頂
     if (screen === "hats") { go("lobby", {}, { action: false }); const D = await import("./mock/hat_demo.js"), L = await import("../../../shared/core/logic.js"); D.showHatDemo(arg, L.allOpts("帽子")); return; } // #hats：帽子的共用零件（ui_hat.js）；#hats:swap 換帽子的視窗、#hats:names 要挑留哪個名字
     if (screen === "scene") {
       const S = await import("../panels/ui_scene.js"), C = await import("../../../shared/story/core.js"), B = await import("../../../shared/core/logic_base.js"), Q = await import("../../../shared/story/scenes.js"), t = todayStr(), wk = C.isoWeek(t), mon = C.weekMonday(t);
@@ -115,6 +116,8 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     if (screen === "crate" && arg === "know") { UI.crateShow = "board"; go("crate", {}, { action: false }); for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board, s = b && structuredClone(b.s), f = s && s.units.find(u => u.side === "foe" && !u.minion), y = s && s.units.find(u => u.id === "you"), p = s && s.units.find(u => u.kind === "pepe"); if (!f) return; Object.assign(s, { mode: "turn", round: 2 }); Object.assign(y, { x: f.x, y: f.y + 2 }); Object.assign(p, { x: f.x, y: f.y + 1 }); Object.assign(f, { known: true, angry: true }); b.s = s; b.pick(p.id); await new Promise(r => setTimeout(r, 300)); const n = document.querySelector(".crate-foe-n.known"); if (n) n.click(); return; }
     // #crate:last 做完還有效的都擺出來：鼓勁、小抄、擋著、看懂、安撫、走不動
     if (screen === "crate" && arg === "last") { UI.crateShow = "board"; go("crate", {}, { action: false }); for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board, s = b && structuredClone(b.s), f = s && s.units.find(u => u.side === "foe" && !u.minion), p = s ? s.units.filter(u => u.kind === "pepe") : []; if (!f || !p[1]) return; Object.assign(s, { mode: "turn", round: 2, rallyN: 2 }); s.players[0].crib = 30; Object.assign(p[0], { x: f.x, y: f.y + 1 }); p[1].guard = true; Object.assign(f, { known: true, calmed: true, rooted: true }); b.s = s; b.pick(p[0].id); return; }
+    // #crate:rules 牆上的卷軸打開
+    if (screen === "crate" && arg === "rules") { go("crate", {}, { action: false }); for (let i = 0; i < 80 && !document.querySelector(".crate-rules"); i++) await new Promise(r => setTimeout(r, 200)); const b = document.querySelector(".crate-rules"); if (b) b.click(); return; }
     // #crate:worn 走完壹場的結算，磨到三頂；:wornout 有壹頂壞了；:wornlast 鴨舌帽的最後壹次用掉了；:worn0 沒磨到
     if (screen === "crate" && /^worn/.test(arg || "")) { const D = await import("./mock/hat_demo.js"); window.__hatWorn = D.WORN_FAKE[arg].map(([name, from, to, last, noFix]) => ({ name, from, to, last, noFix })); UI.crateShow = "board"; go("crate", {}, { action: false }); for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board; if (!b) return; await new Promise(r => setTimeout(r, 2500)); const s = structuredClone(b.s); s.over = "win"; s.how = "find"; b.s = s; b.finish(); return; }
     // #crate:hats 場上看哪些是帽子給的：:hats 招可以按、:hatsno 招用完了、:hatsyou 你說話有帽子加的、:hatsfirst 同上、第 1 回合（有黃字）、:hatsroll 重擲的骰子牌停著、:hatson 不用按的、:hatsbroke 有招的帽子壞了、:hatsdull 不用按的壞了、:hatspink 帽子讓你推多幾點、:hatspick 選隊員點開說明
@@ -148,6 +151,8 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     applyBodyState();
     if (screen === "title") { setP(null); go("title", {}, { action: false }); return; }
     if (screen === "titlehover") { setP(null); go("title", {}, { action: false }); setTimeout(() => [...document.querySelectorAll(".t-actions .btn")].pop().dispatchEvent(new MouseEvent("mouseenter")), 300); return; }
+    // #reveal:hatout 做完，那頂帽子磨到 0%
+    if (screen === "reveal" && arg === "hatout") { const pick = { 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "皇冠", 姿勢: "比讚" }; go("reveal", { pick, hatTo: 0, res: make(pick, { natural: 50 }) }, { action: false }); return; }
     if (screen === "reveal") { go("reveal", { res: make({ 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "皇冠", 姿勢: "比讚" }, { natural: 1 }) }, { action: false }); return; }
     if (screen === "roll") { go("reveal", { pick: Object.assign({}, legend), roll: { total: 7, faces: [0, 7] } }, { action: false }); return; }
     if (screen === "focus") { go("gallery", {}, { action: false }); setTimeout(() => focusExhibit(exhibitById(extra || "strange")), 300); return; }
@@ -159,14 +164,14 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     // #casino:德州 → 直接進德州（假伺服器 ?mock&holdem=play／full／other／over／wait／join；沒帶 holdem 或 holdem=open 就是還沒開桌）
     const CAS_GAME = { 德州: "holdem", holdem: "holdem", 轉盤: "wheel", 差壹畫: "miscount" }[arg];
     if (screen === "casino" && CAS_GAME) { go("lobby", {}, { action: false }); setTimeout(async () => { const P0 = await import("../panels/ui_party.js"), C0 = await import("../rooms/casino/ui_casino.js"); if (/[?&]holdem=(?!open)/.test(location.search)) { P0.PARTY_HOOKS.holdem.open("mock-pid"); return; } if (PANELS.casino) PANELS.casino({ tab: "table" }); setTimeout(() => { const cs = C0.casinoState(); if (cs) { cs.game = CAS_GAME; C0.casinoRefresh(); } }, 500); }, 300); return; }
-    if (screen === "pass" && /^hats/.test(arg || "")) { const D = await import("./mock/hat_demo.js"); go("lobby", {}, { action: false }); setTimeout(() => { PANELS.pass({ tab: "deco", hats: D.hatsFake(P, arg) }); setTimeout(() => { const e = document.querySelector(".ph-sec"); if (e) e.scrollIntoView({ block: "start" }); }, 900); }, 300); return; }
+    if (screen === "pass" && /^hats/.test(arg || "")) { const D = await import("./mock/hat_demo.js"); go("lobby", {}, { action: false }); setTimeout(() => { D.hatsFake(P, arg); PANELS.pass({ tab: "deco" }); setTimeout(() => { const e = document.querySelector(".ph-sec"); if (e) e.scrollIntoView({ block: "start" }); }, 900); }, 300); return; }
     // #pass:caps → 背包頁的九頂帽子做到一半；#pass:capsall → 都拿到，壹半的材料用掉了；#capcard → 大廳跳拿到帽子的卡（網址要加 ?notice；不用 #pass 開頭：照圖工具會替那些畫面按掉卡片）
     if ((screen === "pass" && /^caps/.test(arg || "")) || screen === "capcard") {
       const day = todayStr(), ago = n => addDays(day, -n);
       P.failed = {}; delete P.badges.failed;
       P.unlocked.帽子 = P.unlocked.帽子.filter(h => !capItems().some(c => c.opt === h)); // 上面那輪把全部帽子打開了：這裡要從沒拿到開始
       limitedBox(P).stock = {};
-      if (arg === "capsall") { capItems().forEach((c, i) => { grantLimited(P, c.id, day); if (i % 2 === 0) limitedBox(P).stock[c.opt] = 1; }); P.caps = { talk: ["a", "b"], rest: 1, sea: 2, loss: 1, odd: 0, bad: 0, sold: 0, hold: { flashcar: ago(2), islandforge: ago(1) }, base: {} }; }
+      if (arg === "capsall") { capItems().forEach((c, i) => { grantLimited(P, c.id, day); if (i % 2 === 0) limitedBox(P).stock[c.opt] = 1; }); if (NUM.hats.open) (await import("./mock/hat_seed.js")).seedCaps(P); P.caps = { talk: ["a", "b"], rest: 1, sea: 2, loss: 1, odd: 0, bad: 0, sold: 0, hold: { flashcar: ago(2), islandforge: ago(1) }, base: {} }; }
       else { P.cellar.how = { a: { talk: day }, b: { talk: day } }; P.caps = { talk: [], rest: 2, sea: 1, loss: 0, odd: screen === "capcard" ? 1 : 0, bad: 0, sold: 0, hold: { flashcar: ago(2), islandforge: ago(1) }, base: {} }; }
       go("lobby", {}, { action: false });
       setTimeout(() => { if (screen === "capcard") ADDONS.capsTick({ stocks: { greeneye: 1 } }); else PANELS.pass({ tab: "deco" }); if (screen !== "capcard") setTimeout(() => { const e = document.querySelector(".cap-i"); if (e) e.closest(".sp-sec").scrollIntoView({ block: "start" }); }, 900); }, 300);

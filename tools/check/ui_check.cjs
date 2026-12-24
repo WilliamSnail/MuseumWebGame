@@ -29,7 +29,7 @@ const SCREENS = [
   { id: "origin:map", name: "圖書館・館外地圖" }, // 12-22 重畫
   { id: "origin:map:miss", has: "不是這裡", name: "圖書館・館外地圖，找哪裡變了點錯一個" }, // 12-24
   { id: "workshop", name: "手作坊" },
-  { id: "hats", name: "帽子的共用零件（假資料）" }, // 12-24 ui_hat.js；換帽子的視窗接進圖鑑以後，用圖鑑的那個量
+  { id: "hats:news", name: "帽子打開那天的說明卡" }, { id: "hats", name: "帽子的共用零件（假資料）" }, // 12-24 ui_hat.js；換帽子的視窗接進圖鑑以後，用圖鑑的那個量
   { id: "fusion2", name: "融合台" }, { id: "fusion", name: "融合台：空的" }, { id: "fusion:pick", name: "融合台：挑爸爸" },
   { id: "pillow", name: "抱枕" },
   { id: "hall", name: "展廳" }, { id: "hall:theme", name: "展廳：掛起主題" }, { id: "hall:week", name: "展廳：本週特展" }, { id: "hall:pick", name: "展廳：挑收藏的大格子" }, { id: "hall:gift", name: "送佩佩" }, { id: "hall:report", name: "展廳：牆上的探險報告" }, { id: "commission", name: "委託櫃台" }, { id: "commission:pick", name: "委託：挑壹隻交" }, { id: "hall:friend", name: "展廳：館友的（假資料）" }, // 12-23 重排
@@ -43,7 +43,7 @@ const SCREENS = [
   { id: "shop", name: "兌換所" },
   { id: "signin", name: "簽到卡" },
   { id: "calendar", name: "簽到日曆" },
-  { id: "pass", name: "館友證" }, { id: "pass:caps", name: "館友證：九頂鴨舌帽做到一半" }, { id: "pass:capsall", name: "館友證：九頂鴨舌帽都拿到" }, { id: "pass:hats", named: true, name: "館友證：背包的帽子（假資料）" }, { id: "pass:hats0", named: true, name: "館友證：背包沒有帽子（假資料）" }, { id: "pass:hatsmany", named: true, name: "館友證：背包很多頂帽子（假資料）" }, { id: "pass:hatsclasp", named: true, name: "館友證：背包沒有帽布只剩帽扣（假資料）" }, { id: "crate:wornout", named: true, name: "地下：走完結算，有帽子壞了（假資料）" }, { id: "crate:wornlast", named: true, name: "地下：走完結算，鴨舌帽的最後壹次用掉了（假資料）" },
+  { id: "pass", name: "館友證" }, { id: "pass:caps", name: "館友證：九頂鴨舌帽做到一半" }, { id: "pass:capsall", name: "館友證：九頂鴨舌帽都拿到" }, { id: "pass:hats", name: "館友證：背包的帽子（假資料）" }, { id: "pass:hats0", named: "少見的樣子，改到帽子時點名量", name: "館友證：背包沒有帽子（假資料）" }, { id: "pass:hatsmany", named: "少見的樣子，改到帽子時點名量", name: "館友證：背包很多頂帽子（假資料）" }, { id: "pass:hatsclasp", named: "少見的樣子，改到帽子時點名量", name: "館友證：背包沒有帽布只剩帽扣（假資料）" }, { id: "crate:wornout", name: "地下：走完結算，有帽子壞了（假資料）" }, { id: "crate:rules", name: "地下：牆上的卷軸打開" }, { id: "reveal:hatout", named: "少見的樣子，改到帽子時點名量", name: "手作坊：做完，帽子磨到 0%" }, { id: "crate:wornlast", named: "少見的樣子，改到帽子時點名量", name: "地下：走完結算，鴨舌帽的最後壹次用掉了（假資料）" },
   { id: "title", name: "標題" },
   // has：名字指到某一頁裡的分頁、狀態時，畫面上一定要有的字。沒有就是量到別頁了（12-24：現貨換匯一直量到槓桿頁）
   // 賭場、銀行要登入：用假伺服器（web/src/core/mock_net.js，網址 #畫面 就會裝，不用登入、不用模擬器），畫面是錄下來的伺服器回應

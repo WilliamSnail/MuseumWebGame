@@ -121,16 +121,16 @@ T("特別項目三種每週輪流：部件 → 裝飾 → 材料，大家同一�
   const items = G.LIMITED_ITEMS;
   ["part", "deco", "mat"].forEach(k => assert.ok(items.some(x => x.kind === k), "每一種至少一件：" + k));
 });
-T("特別項目：帽子打開在手作坊；已經有了換成靈感；材料疊上去", G => {
+T("特別項目：帽子打開在手作坊；再拿到就多壹頂（關著的時候換成靈感）；材料疊上去", G => {
   const { P } = fresh(G);
   const g = G.grantLimited(P, "hat-curator", "2026-11-15");
   assert.strictEqual(g.dup, false);
   assert.ok(G.isUnlocked(P, "帽子", "館員帽"));
   assert.ok(g.events.some(e => e.type === "unlock" && e.name === "館員帽"));
   const i0 = P.insp;
-  const g2 = G.grantLimited(P, "hat-curator", "2026-12-06");
-  assert.strictEqual(g2.dup, true);
-  assert.strictEqual(P.insp, i0 + S(G).dupInsp);
+  const n0 = G.hatCount(P, "館員帽").hand, g2 = G.grantLimited(P, "hat-curator", "2026-12-06");
+  assert.deepStrictEqual([!!g2.dup, P.insp, G.hatCount(P, "館員帽").hand], [false, i0, n0 + 1]);
+  G.NUM.hats.open = false; assert.strictEqual(G.grantLimited(P, "hat-curator", "2026-12-13").dup, true); assert.strictEqual(P.insp, i0 + S(G).dupInsp); G.NUM.hats.open = true;
   G.grantLimited(P, "mat-star", "2026-11-15"); G.grantLimited(P, "mat-star", "2026-11-29");
   assert.strictEqual(G.stockOf(P, "星光絨"), 2 * G.LIMITED_ITEMS.find(x => x.id === "mat-star").n);
 });

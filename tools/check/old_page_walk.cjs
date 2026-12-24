@@ -6,16 +6,17 @@
 const path = require("path"), fs = require("fs"), os = require("os"), { open, sleep } = require("./crate_check.cjs"), { emuSaves } = require("../dev/emu/emu_doc.cjs");
 const args = process.argv.slice(2), val = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; }, SET = +val("--set", 3), PORT = val("--port", "5393"), NICK = val("--nick", "甲"), OUT = path.resolve(val("--out", path.join(os.tmpdir(), "old_page")));
 const { uidOf, readSave, editSave } = emuSaves(SET); let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + t); };
+const N0 = require("../../test/load_shared.cjs").load().NUM.need; // 現在的記號；測的是「館裡再新一號」
 // 網頁載入前先放：館裡的記號（__site，重新整理還在），和一個假的程式檔名（開發版沒有檔名，不會去問有沒有新版）
-const EARLY = `(()=>{const real=window.fetch,site=()=>+localStorage.getItem("__site")||0;window.fetch=(u,o)=>String(u)==="/index.html"?Promise.resolve(new Response('<meta name="need" content="'+site()+'"><script src="/assets/index-'+(site()?"NEWnew11":"OLDold11")+'.js">')):real(u,o);
+const EARLY = `(()=>{const real=window.fetch,site=()=>+localStorage.getItem("__site")||${N0};window.fetch=(u,o)=>String(u)==="/index.html"?Promise.resolve(new Response('<meta name="need" content="'+site()+'"><script src="/assets/index-'+(site()>${N0}?"NEWnew11":"OLDold11")+'.js">')):real(u,o);
   new MutationObserver((l,m)=>{if(!document.head)return;m.disconnect();const s=document.createElement("script");s.type="x";s.setAttribute("src","/assets/index-OLDold11.js");document.head.prepend(s)}).observe(document,{childList:true,subtree:true})})()`;
 const TEXT = "(document.querySelector('.need-cover')||{innerText:''}).innerText.replace(/\\s+/g,' ')", UP = "!!document.querySelector('.need-cover')", ASK = "window.dispatchEvent(new Event('vite:preloadError'));true";
 const CORE = `const U=await import(performance.getEntriesByType("resource").map(e=>e.name).find(x=>x.includes("src/core/ui_core.js")))`;
 (async () => {
-  fs.mkdirSync(OUT, { recursive: true }); const id = await uidOf(NICK), mark = async () => { const { save } = await readSave(id); return [save.profiles.challenge.qaOld || 0, save.need || 0]; };
+  fs.mkdirSync(OUT, { recursive: true }); const id = await uidOf(NICK), mark = async () => { const { save } = await readSave(id); return [save.profiles.challenge.qaOld || 0, Math.max(0, (save.need || 0) - N0)]; };
   await editSave(id, s => { delete s.need; delete s.profiles.challenge.qaOld; });
   const b = await open("about:blank", 375, 740), url = `http://localhost:${PORT}/?user=${encodeURIComponent(NICK)}&qa=lobby`;
-  const site = n => b.run(`localStorage.setItem("__site","${n}");true`), put = n => b.run(`__qa.P().qaOld=${n};true`), press = i => b.run(`document.querySelectorAll('.need-cover button')[${i}].click();true`), net = off => b.send("Network.emulateNetworkConditions", { offline: off, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  const site = n => b.run(`localStorage.setItem("__site","${N0 + n}");true`), put = n => b.run(`__qa.P().qaOld=${n};true`), press = i => b.run(`document.querySelectorAll('.need-cover button')[${i}].click();true`), net = off => b.send("Network.emulateNetworkConditions", { offline: off, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   const go = async () => { await b.send("Page.navigate", { url }); return b.until("window.__qaReady===true", 90000); };
   try {
     await b.send("Network.enable"); await b.send("Page.addScriptToEvaluateOnNewDocument", { source: EARLY });
@@ -26,7 +27,7 @@ const CORE = `const U=await import(performance.getEntriesByType("resource").map(
     await site(0); await b.run("sessionStorage.removeItem('pm-need-try');true"); await go(); await put(2); await net(true); await site(1); await b.run(ASK); say(await b.until(UP, 12000), "斷線時也會蓋住"); t = await b.run(TEXT); say(/還沒存上去/.test(t) && (await mark())[0] === 1, `斷線：卡上說還沒存上去（${t}）`); await b.shot(path.join(OUT, "還沒存.png"));
     await net(false); say(await b.until(TEXT + ".includes('進度都存好了')", 45000), "連回來：自己存好，卡上的字跟著換"); say((await mark())[0] === 2, "真的在伺服器上了");
     // 別的裝置用新網頁存過：這邊不能蓋過去
-    await site(0); await go(); await site(1); await editSave(id, s => { s.need = 1; s.profiles.challenge.qaOld = 9; }); await put(3); await b.run(`(async()=>{${CORE};U.persistNow();return true})()`);
+    await site(0); await go(); await site(1); await editSave(id, s => { s.need = N0 + 1; s.profiles.challenge.qaOld = 9; }); await put(3); await b.run(`(async()=>{${CORE};U.persistNow();return true})()`);
     say(await b.until(UP, 15000), "別的裝置已經換新的了：這邊一存就蓋住"); await b.run(`(async()=>{${CORE};U.persistNow();return true})()`); await sleep(6000); m = await mark(); say(m[0] === 9 && m[1] === 1, `新網頁存的那份沒有被蓋掉（${m}）`); t = await b.run(TEXT); say(/進度照館裡最新的那壹份/.test(t), "卡上說照館裡那份，不說都存好了（" + t + "）");
     // 重新整理還是舊的：進得去，存回去記號還在
     await press(0); await sleep(1500); say(await b.until(TEXT + ".includes('館裡還在換新的')", 40000), "重新整理，拿到的還是舊的：說館裡還在換"); await b.shot(path.join(OUT, "還是舊的.png")); await press(1); say(await b.until("window.__qaReady===true", 90000), "按「先進去」：登入接著走，進得了大廳"); say(!(await b.run(UP)), "進去以後不會馬上又蓋住");

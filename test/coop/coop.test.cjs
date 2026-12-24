@@ -22,7 +22,7 @@ function person(job = "detective") {
   P.day.quirkGiven = true; // 測試不想被「一天掉超過 1/5 得到怪癖」打斷（要測的那一項自己打開）
   return P;
 }
-const mk = (P, o = {}, nat = 50) => G.finishMake(P, Object.assign({}, BASE, o), { natural: nat }).key;
+const mk = (P, o = {}, nat = 50) => (o.帽子 && G.isUsedHat(o.帽子) && G.hatAdd(P, o.帽子), 0) || G.finishMake(P, Object.assign({}, BASE, o), { natural: nat }).key;
 // 一隊：specs ＝ [{ id, job, pepes: [選項...], rewarded }]
 function party(specs, floor = 1) {
   const Ps = {}, members = specs.map(s => {
