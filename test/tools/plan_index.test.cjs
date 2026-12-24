@@ -16,6 +16,13 @@ T("索引的狀態欄自動填；別的表、資料夾那列不動；手寫的�
   assert.ok(n.includes("| 檔 | 是什麼 | 狀態 |\n|---|---|---|\n| `甲.md` | 說明 | 已上線：決定 0001 |\n| `圖/` | 圖 | |") && n.endsWith("| `甲.md` | x |"), n); assert.strictEqual(P.fill("docs/規劃/a/README.md", n, plans), n, "填兩次一樣");
   assert.ok(P.check(plans, "", { "docs/規劃/a/README.md": n.replace("說明", "說明（開工中）") }).some(b => /不要寫做到哪/.test(b)));
 });
+T("合併撞到：只有狀態欄不一樣才自己解；多一列、改說明要人解（12-24）", () => {
+  const c = (a, b) => `| 檔 | 是什麼 | 狀態 |\n<<<<<<< HEAD\n${a}\n=======\n${b}\n>>>>>>> origin/main\n`;
+  assert.strictEqual(P.mergeRows(c("| `甲.md` | 說明 | 做到一半 |", "| `甲.md` | 說明 | 已上線 |")), "| 檔 | 是什麼 | 狀態 |\n| `甲.md` | 說明 | 做到一半 |\n");
+  assert.strictEqual(P.mergeRows(c("| `甲.md` | 說明 | |", "| `甲.md` | 說明 | |\n| `乙.md` | 新的 | |")), null);
+  assert.strictEqual(P.mergeRows(c("| `甲.md` | 說明甲 | |", "| `甲.md` | 說明乙 | |")), null);
+  assert.strictEqual(P.mergeRows(c("一段字", "另壹段")), null);
+});
 T("真的規劃都對", () => { const L = P.load(); assert.ok(Object.keys(L.plans).length > 50); const bad = P.check(L.plans, L.todo, L.indexes); assert.deepStrictEqual(bad, []); });
 T("誰提到它：檔名、決定編號、名字都查得到；自己不算；名字要整個字", () => {
   const docs = { "docs/規則/架構.md": "看 `甲.md`\n決定 0067\n用 planA()", "docs/決定/0067-x.md": "# 0067 決定 0067", "web/src/a.js": "// planAB\nplanA();", "docs/規劃/a/甲.md": "甲.md" }, at = q => who(q, docs).flatMap(g => g.rows.map(r => r.at));
