@@ -60,6 +60,7 @@ const HOLDERS = {
   "casino/fund.js": "基金搬家（casFundMigrate）把舊跟單帳戶的 stk.own、frac、cost 併進基金的帶單帳戶；帶單帳戶也是 w.cp.lead 的 stk，換比例、除權跟著 casStockPegSync、casStockDivSync（copy.js 的 casCopyTouch 走過）",
   "casino/art.js": "不是股票（館藏的畫 house.art.own）",
   "casino/auction.js": "不是股票（拍賣的畫）",
+  "casino/art_book.js": "不是股票（館藏名冊：哪幅畫是誰的）",
 };
 T("結構：shared/ 裡每個用到「.own[」的檔都登記了怎麼處理換比例、除權", () => {
   const dir = path.join(__dirname, "..", "..", "shared");
