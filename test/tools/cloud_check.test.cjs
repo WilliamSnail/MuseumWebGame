@@ -8,7 +8,7 @@ assert.deepStrictEqual(got(plan("reach")), R.SCREENS.filter(s => !s.named).map(R
 { const N = R.SCREENS.filter(s => s.named).map(R.keyOf); if (N.length) assert.deepStrictEqual(got(plan("reach", N.join(","))), N.slice().sort(), "點名才量的（還沒打開的畫面），點名就量得到"); }
 { const p = plan("reach").map(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")); assert.ok(Math.max(...p.map(minutes)) <= LONG && Math.max(...p.map(cas)) <= 4, "賭場一個畫面有十七種樣子：要拆到好幾台，不然那台每次都超過時間（12-24）"); assert.ok(plan("reach").every(j => j.cmd.includes("--exact")), "只跑分到的那一種，不要連同一個畫面的其他樣子一起跑"); }
 assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id === "lobby").map(R.keyOf).sort(), "指名畫面＝它的每種樣子都量"); assert.throws(() => plan("reach", "沒有這個"), /沒有這個畫面/);
-const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => !["大標誌", "畫面交換", "放著不動", "拚經濟電腦", "拚經濟手機", "立體動畫"].includes(x.name)); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
+const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => !["大標誌", "畫面交換", "檔案沒載到", "放著不動", "拚經濟電腦", "拚經濟手機", "立體動畫"].includes(x.name)); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
 assert.deepStrictEqual(got(noMark(plan("ui"))), ids(U.SCREENS.filter(s => !s.needLogin)), "版面檢查也是");
 assert.deepStrictEqual(plan("ui", "畫面交換").map(x => x.cmd[0]), ["tools/check/swap_check.cjs"]); assert.ok(plan("ui").some(x => x.name === "畫面交換"));
 assert.deepStrictEqual(plan("ui", "立體動畫:展廳亮燈").map(x => x.cmd.join(" ")), ["tools/check/fx_shot.cjs --out cloud_out/fx --only 展廳亮燈"], "指名壹種，只跑那種"); assert.strictEqual(plan("ui").filter(x => /^立體動畫/.test(x.name)).length, 1, "全部跑的時候只佔壹台");
