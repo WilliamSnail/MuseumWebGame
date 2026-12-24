@@ -399,6 +399,11 @@ CASES["inv-dive"] = async c => {
     c.line(await b.until("!!document.querySelector('.crate-res')", 30000), `${b.u} 看到結果卡`); let w; for (let k = 0; k < 40; k++) { w = await wallet(i); if (((w.cellarDive || {}).ids || []).includes(id)) break; await sleep(500); }
     c.line(((w.cellarDive || {}).ids || []).includes(id), `${b.u} 走完，伺服器記到撈過這壹場`); await sleep(1500); await c.shot(b, "d1結果"); const n = w.chips - had, card = await b.run("(document.querySelector('.crate-res')||{}).textContent||''"); console.log("　　", b.u, "撈到", n, "錢包", had, "→", w.chips);
     if (n > 0) { got++; c.line(card.includes(n.toLocaleString("en-US")), `${b.u} 的結果卡寫了 ${n.toLocaleString("en-US")}`); }
+    // 留言牌：路徑用去掉週名的編號（shared/coop/trace.js 的 traceRoomKey）。第壹個人留，後面的人看得到、讚得到
+    const key = c.G.traceRoomKey(id), tap = t => b.until(`(()=>{const x=[...document.querySelectorAll('.tr-form button')].find(k=>k.textContent.trim()===${J(t)});if(!x)return false;x.click();return true})()`, 10000), signs = async () => Object.values((await db(`traces/rooms/${key}/signs`, "GET")) || {});
+    if (i) { c.line(await b.until("[...document.querySelectorAll('.tr-sign')].some(e=>e.textContent.includes('前面有東西'))", 15000), `${b.u} 看得到 ${c.L[0].u} 留的牌子`); if (i === 1) { await b.run("(x=>x&&x.click())(document.querySelector('.tr-like'))"); let l = []; for (let k = 0; k < 30; k++) { l = await signs(); if (l.some(x => x.likes > 0)) break; await sleep(500); } c.line(l.some(x => x.likes > 0), `${b.u} 讚得到`); } continue; }
+    c.line((await tap("留壹塊牌子")) && (await tap("前面有＿＿")) && (await tap("前面有東西")), `${b.u} 按得到「留壹塊牌子」`); let l = []; for (let k = 0; k < 30; k++) { l = await signs(); if (l.length) break; await sleep(500); }
+    c.line(l.length === 1 && l[0].by === ids[0] && l[0].room === key, "牌子留好了：" + J(l.map(x => [x.room, x.tpl, x.word]))); await c.shot(b, "d2牌子");
   }
   const A = c.L[0]; for (let k = 0; k < 20 && !got; k++) { const w = await wallet(0), had = w.chips; delete w.cellarDive; await put("casinoWallets/" + ids[0], w); const r = await A.run(`__qa.casino({act:"cellarDive",scene:${J(id)}}).then(r=>r,e=>({error:e.message}))`); if (r && r.found) { got++; c.line((await wallet(0)).chips - had === r.found, `再問 ${k + 1} 次：撈到 ${r.found}，錢包真的多了`); } else if (!r || !r.ok) { console.log("　　", J(r)); break; } }
   c.line(got > 0, "每日場景真的撈得到籌碼");

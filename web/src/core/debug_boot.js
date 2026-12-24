@@ -254,6 +254,11 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
         ["躺平", "斯拉夫蹲"].forEach((s, i) => placeInHall(P, i, { kind: "pepe", key: make({ 稀有度: "稀有", 心情: i ? "俄國8+9" : "開心", 顏色: "綠", 帽子: "無", 姿勢: s }, { natural: 50 }).key }));
         placeInHall(P, 2, { kind: "failed", key: Object.keys(P.failed)[0] }); placeInHall(P, 3, { kind: "pillow", key: Object.keys(P.pillows)[0] });
       }
+      if (/^poses2?$/.test(extra || "")) { // #hall:deco:poses：六種姿勢各壹隻；:poses2：戴高帽的、別種的作品（躺平、斯拉夫蹲、倒立戴高帽，失敗作，抱枕，黑的躺平）。看每種身形的臉都露出來
+        const one = (s, hat, mood, col) => ({ kind: "pepe", key: make({ 稀有度: "稀有", 心情: mood, 顏色: col, 帽子: hat, 姿勢: s }, { natural: 50 }).key }), none = partOf("帽子").options[0].name;
+        (extra === "poses" ? [one("站著", none, "開心", "綠"), one("坐著", none, "傷心", "黃"), one("躺平", none, "開心", "紅"), one("比讚", none, "開心", "黑"), one("斯拉夫蹲", none, "俄國8+9", "綠"), one("倒立", none, "生氣", "紅")]
+          : [one("躺平", "巫師帽", "開心", "綠"), one("斯拉夫蹲", "巫師帽", "傷心", "黃"), one("倒立", "紳士帽", "開心", "綠"), { kind: "failed", key: Object.keys(P.failed)[0] }, { kind: "pillow", key: Object.keys(P.pillows)[0] }, one("躺平", none, "傷心", "黑")]).forEach((it, i) => placeInHall(P, i, it));
+      }
       go("hall", {}, { action: false }); if (/:open$/.test(location.hash)) setTimeout(() => [...document.querySelectorAll(".xh-own-b, .xh-tiles button")].find(b => b.offsetParent && /館主|裝飾/.test(b.textContent)).click(), 300); return;
     }
     if (screen === "hall" && arg === "report") { // #hall:report：牆上掛著舊探險報告，打開「牆上的東西」（拿下來、換掛）
