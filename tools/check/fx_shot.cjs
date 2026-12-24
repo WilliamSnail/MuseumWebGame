@@ -2,6 +2,7 @@
 // 用法：npm run cloud -- ui --screens 立體動畫 --photos 照片資料夾（在 GitHub 上跑，不佔這台）；只跑幾種：--screens 立體動畫:展廳亮燈
 //       本機：node tools/check/fx_shot.cjs [--only 展廳亮燈] [--url http://localhost:5173] [--out 照片資料夾]
 // 沒有顯示卡的機器遊戲會自動不演：這裡假裝有，再讓時間一格一格走，慢的機器照到的時間點也一樣。所以速度不能用這支量，要在有顯示卡的電腦上量
+// 全部照會排隊（heavy.cjs）
 // 加一種：CASES 加一行
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", "..");
 const PC = ["電腦", 1366, 650, 0], BIG = ["大電腦", 1707, 850, 0], PH = ["手機", 375, 740, 1], SMALL = ["小手機", 360, 640, 1];
@@ -10,6 +11,12 @@ const LOOKED = `(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),C=await 
 // 下注框：打 1.48 億（有逗號）、全下 1000 萬，整個數字都要看得到
 const BET = "document.querySelector('#casBet')", WHOLE = `(${BET}.value.length>7&&${BET}.scrollWidth<=${BET}.clientWidth)`;
 const BIGBET = `(${BET}.value='148,000,000',${BET}.dispatchEvent(new Event('input',{bubbles:true})),(()=>{if(!${WHOLE})throw new Error('下注框放不下 1.48 億')})(),1)`;
+// 怪畫的規矩：剛好 40 只有眼睛、不演；39 會自己演（減少動態就不演）；演到一半離開再回來是乾淨的。把間隔縮短，讓排程真的自己跑
+const ODD_RULE = `(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),C=await import('/src/core/ui_core.js'),u=performance.getEntriesByType('resource').map(x=>x.name).find(x=>/shared\\/core\\/config\\.js/.test(x)),N=(await import(u)).NUM,gap=N.sanFx.gap.map(g=>[...g]);let odd=0,eyes=0;
+const mo=new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{if(n.classList){odd+=n.classList.contains('sf-odd');eyes+=n.classList.contains('sf-eyes')}})));mo.observe(document.body,{childList:true,subtree:true});N.sanFx.gap.forEach(g=>g.fill(0.3));
+C.ADDONS.sanFx(64,false);C.ADDONS.sanFx(40,false);await W(7000);const calm=odd===0&&eyes>=5,n=eyes;C.ADDONS.sanFx(39,false);for(let i=0;i<200&&!document.querySelector('.sf-odd canvas');i++)await W(50);const came=odd>0===!matchMedia('(prefers-reduced-motion: reduce)').matches;
+C.go('lobby',{},{action:false});C.ADDONS.sanFx(64,false);await W(900);const left=!document.querySelector('.sf-odd,.gl-over');C.go('gallery',{},{action:false});await W(1500);const back=!document.querySelector('.sf-odd,.gl-over');
+mo.disconnect();N.sanFx.gap.forEach((g,i)=>g.splice(0,2,...gap[i]));const ok=calm&&came&&left&&back;if(!ok)throw new Error('怪畫的規矩：'+JSON.stringify({calm,眼睛:n,came,left,back}));return true})()`;
 const MAKEUP = SEAL + ".then(async()=>{const u=performance.getEntriesByType('resource').map(x=>x.name).find(x=>/shared\\/story\\/state\\.js/.test(x)),S=await import(u),C=await import('/src/core/ui_core.js');S.storyState(C.P).stamps=9;document.querySelector('.sg-dmk').closest('.sg-day').click();return 1})"; // 放幾枚週章，點壹天沒簽到的
 // { 名字: { url 網址後段, sizes, at 照哪幾個毫秒, ready 等到這個才開始, begin 按下去（沒寫就是自己會演）, on 看到哪個畫布就開始照（牌桌是一直在的 .gl-table，沒寫是 .gl-over）, after 演完要對的 } }
 const CASES = {
@@ -20,13 +27,14 @@ const CASES = {
   下注籌碼: { url: "mock#casino", sizes: [PC, PH], at: [120, 260, 380, 460, 560, 900], on: ".gl-table", ready: "!!document.querySelector('.gl .blackjack-chip.c1:not([disabled])')", begin: "document.querySelector('.blackjack-chip.c1').click()", after: "!!document.querySelector('.blackjack-disc')" },
   德州下注: { url: "mock&holdem=play#casino:德州", sizes: [PC, PH], at: [160, 320, 460, 640, 1000], on: ".gl-table", ready: "!!document.querySelector('.gl.seats')&&[...document.querySelectorAll('.seats-rail button')].some(b=>/^加注/.test(b.textContent)&&!b.disabled)", begin: "[...document.querySelectorAll('.seats-rail button')].find(b=>/^加注/.test(b.textContent)).click()", after: "!!document.querySelector('.me .blackjack-disc')" },
   全下籌碼: { url: "mock#casino", sizes: [PC, PH, SMALL], load: BIGBET, at: [160, 320, 460, 640, 1200], on: ".gl-table", ready: "!!document.querySelector('.gl .blackjack-chip.c1:not([disabled])')", begin: "[...document.querySelectorAll('.blackjack-chip')].find(b=>b.textContent==='全下').click()", after: "document.querySelectorAll('.blackjack-disc').length>1&&" + WHOLE },
-  怪畫水波: { url: "mock#gallery", sizes: [PC, PH], at: [500, 1000, 1700, 2600, 3800], ready: "!!document.querySelector('.exhibit')", load: LOOKED, begin: "import('/src/fx/ui_sanfx.js').then(x=>x.sanFxNow('water')),1", after: "!document.querySelector('.sf-odd')" },
+  怪畫水波: { url: "mock#gallery", sizes: [PC, PH], at: [500, 1000, 1700, 2600, 3800], ready: "!!document.querySelector('.exhibit')", load: LOOKED, begin: "import('/src/fx/ui_sanfx.js').then(x=>x.sanFxNow('water')),1", after: ODD_RULE },
   怪畫溶解: { url: "mock#gallery", sizes: [PC, PH], at: [900, 1600, 2400, 3300, 4400], ready: "!!document.querySelector('.exhibit')", load: LOOKED, begin: "import('/src/fx/ui_sanfx.js').then(x=>x.sanFxNow('melt')),1", after: "!document.querySelector('.sf-odd')" },
 };
 module.exports = { CASES };
 if (require.main !== module) return;
 
 const U = require("./ui_check.cjs"), sleep = ms => new Promise(r => setTimeout(r, ms)), arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, out = arg("--out", path.join(ROOT, ".claude/立體動畫")), only = arg("--only", ""); fs.mkdirSync(out, { recursive: true });
+if (!only) { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("立體動畫照相"); }
 let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + t); };
 const HOOK = `(()=>{window.__errs=[];addEventListener('error',e=>{if(!/^ResizeObserver loop/.test(e.message))__errs.push(e.message)});addEventListener('unhandledrejection',e=>__errs.push('沒接住 '+(e.reason&&e.reason.message||e.reason)));
 const P=WebGL2RenderingContext.prototype,g=P.getParameter;P.getParameter=function(k){return k===37446||k===7937?'測試用的顯示卡':g.call(this,k)};

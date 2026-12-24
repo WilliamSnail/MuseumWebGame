@@ -36,7 +36,7 @@ import { casWheelInfo, casWheelSpin } from "../shared/casino/wheel.js";
 import { casHInplay } from "../shared/casino/holdem.js";
 import { casMiscountInfo, casMiscountSpin } from "../shared/casino/miscount.js";
 import { titlePublish } from "../shared/core/titles.js";
-import { casCellarDive, casCellarFind } from "../shared/casino/find.js";
+import { casCellarDive } from "../shared/casino/find.js";
 import { sceneOf } from "../coop/scenes.js";
 import { casBookDiff, casBookGap, casBookOpening, casBookOpeningNext, casBookSnap } from "../shared/casino/book.js";
 import { CAS_FLOW_UNIT, casBooksView, casFlowHub, casFlowLed0, casReportView } from "../shared/casino/report.js";
@@ -650,12 +650,6 @@ export const casino = onCall(async req => {
       const stockFresh = hs.exists ? casStockFreshN(w, parse(hs)) : 0;
       return { ok: true, pool: hs.exists ? casPoolView(parse(hs), taipeiDay(now()), now()) : null, chips: w.chips, packs: casPacksLeft(w), econ: casEconLeft(w, taipeiDay(now())), work: casWorkView(w), mustWork: casMustWork(w), debt: Math.max(0, -w.chips), stockFresh, policy: hs.exists ? casPolicyView(parse(hs), taipeiDay(now())) : null, npcSan: hs.exists ? nwSanPublic(parse(hs)) : null, crowdMood: hs.exists ? whMoodPublic(parse(hs)) : null, upcoming: casUpcoming(casEconUpcoming(ECON_EVENTS, taipeiDay(now())), casInFestUp(FEST_DAYS, taipeiDay(now())), taipeiDay(now())), npcc: hs.exists ? npcPublic(parse(hs).npcc) : null, ...(await npcNowView(hs.exists ? parse(hs) : null)) }; // packs、econ：「今天」清單要的（ui_today.js）
     }
-    // 走地下探險撿籌碼（決定 0047）：畫面只說走完了哪個房間，有沒有、多少、一天幾次都是這裡算。沒撿到也要寫（記下這個房間，不能重擲）；重複、撿夠了什麼都不寫
-    case "cellarFind": return play(req, me, {}, ctx => {
-      const boost = eventLive(eventsFromWeeks(EVENT_WEEKS), "cellarChips", ctx.t); // 限時活動（翊文 11-12）：伺服器的時間說了算
-      const r = casCellarFind(ctx.w, ctx.house, d.room, ctx.day, undefined, boost);
-      return r.ok ? { ok: true, found: r.found, bonus: r.bonus || 0, t: r.t == null ? null : r.t, chips: ctx.w.chips } : no(r);
-    });
     // 海底打撈（新的地下收藏庫，12-22）：畫面只說過了哪一場；認不認得、今天幾次、撈到多少都是這裡算。新的地下打開以後才有
     case "cellarDive": return play(req, me, {}, ctx => {
       const sc = typeof d.scene === "string" ? sceneOf(d.scene, ctx.day) : null; if (!sc) return no({ reason: "不認得這一場" });
