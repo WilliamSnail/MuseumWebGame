@@ -1,40 +1,52 @@
-/* Yuga Bot 銀行的標誌和金屬卡面（12-24，翊文挑的「金庫門」；rooms/bank/bank_mark.js）。圖由 tools/assets/bank_mark.cjs 畫 */
-/* 行名：英文是圖，跟中文同壹條底線 */
-.bank-name { display: inline-flex; align-items: baseline; gap: .42em; color: #EEF2F5; line-height: 1; white-space: nowrap; vertical-align: middle; }
-.bank-name i { flex: none; width: 6.1em; aspect-ratio: 440 / 52.1; background: url("/bank/word.svg") center / 100% 100% no-repeat; }
-.bank-name b { font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif; font-weight: 700; line-height: 1; letter-spacing: .06em; color: inherit; }
+/* Yuga Bot 銀行的標誌和「昱佩藍卡」（12-25，翊文挑的 A「鈔票紋」；rooms/bank/bank_mark.js）。圖由 tools/assets/bank_mark.cjs 畫 */
+/* 行名：yuga bot bank，整個是壹張圖；字大小跟著 font-size */
+.bank-name { flex: none; display: inline-block; width: 7.7em; aspect-ratio: 1307 / 204; vertical-align: middle; background: url("/bank/word.svg") center / 100% 100% no-repeat; }
 /* 標題列：電腦 18，手機跟淨值上下排 */
 .bank-onescreen > .room-head h1 .bank-name { font-size: 1.125rem; } /* 字級略過：標誌的字 */
-/* 金屬卡面：漸層＋拉絲；門刻在右邊，裡面再壹圈細框 */
-.bank-plate { --door: 190px; --door-x: -26px; position: relative; isolation: isolate; overflow: hidden; border: 1px solid rgba(238, 242, 245, .42); border-radius: 10px; background: url("/bank/brush.webp"), linear-gradient(112deg, #263748 0%, #32475C 40%, #48617A 74%, #3A5167 100%); background-blend-mode: soft-light, normal; box-shadow: 0 5px 12px rgba(0, 0, 0, .35); }
-.bank-plate::before { content: ""; position: absolute; z-index: -1; right: var(--door-x); top: 50%; width: var(--door); aspect-ratio: 1; transform: translateY(-50%); background: url("/bank/door.svg") center / 100% 100% no-repeat; pointer-events: none; }
-.bank-plate::after { content: ""; position: absolute; z-index: -1; inset: 6px; border: 1px solid rgba(238, 242, 245, .3); border-radius: 6px; pointer-events: none; }
-/* 存款的餘額：行名、「目前活存餘額」、大數字，由上往下 */
-.bank-plate.bal { display: grid; justify-items: start; justify-content: start; gap: 3px; padding: 14px 18px; }
-.bank-plate.bal > .bank-name { margin-bottom: 8px; font-size: var(--type-body, .875rem); color: #EEF2F5; }
+/* 金屬卡面：漸層＋拉絲；很淡的大 Y 從右下角切出去。大小看卡片多高，寬的窄的都是同壹個樣子 */
+.bank-plate { position: relative; isolation: isolate; overflow: hidden; border: 1px solid rgba(238, 242, 245, .34); border-radius: 10px; background: url("/bank/brush.webp"), linear-gradient(112deg, #263748 0%, #32475C 40%, #48617A 74%, #3A5167 100%); background-blend-mode: soft-light, normal; box-shadow: 0 5px 12px rgba(0, 0, 0, .35); }
+.bank-plate::before { content: ""; position: absolute; z-index: -1; left: 84%; top: 75%; height: 155%; aspect-ratio: 1; transform: translate(-50%, -50%); background: url("/bank/card-y.svg") center / 100% 100% no-repeat; pointer-events: none; }
+.bank-chip { display: block; width: 44px; aspect-ratio: 100 / 78; background: url("/bank/chip.svg") center / 100% 100% no-repeat; }
+/* 存款的餘額：行名在上，下面晶片在左，「目前活存餘額」和大數字在右 */
+.bank-plate.bal { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 16px; padding: 16px 16px 12px; }
+.bank-plate.bal > .bank-name { grid-column: 1 / -1; margin-bottom: 8px; font-size: 1.125rem; } /* 字級略過：標誌的字 */
+.bank-plate.bal > .bank-chip { grid-row: span 2; }
 .bank-plate.bal > span:not(.bank-name) { font-size: var(--type-body, .875rem); color: #D5DEE8; }
 .bank-plate.bal > b { font-size: 2rem; line-height: 1.1; color: #FFFFFF; font-variant-numeric: tabular-nums; } /* 字級略過：這張卡的主角 */
-/* 首頁的總淨值：比較矮，門小壹點、淡壹點，不要跟「今日變動」的數字搶 */
+/* 首頁的總淨值：比較矮，Y 淡壹點，不要跟「今日變動」的數字搶 */
 /* 漲跌的紅綠調亮壹點，在金屬底上才夠清楚。flex: none：外框矮的時候不要被壓扁，字會貼到底邊 */
-.bank-plate.bank-hm-net { flex: none; --money-up: #FFBCB0; --money-down: #A9ECB4; --door: 150px; --door-x: -34px; background: url("/bank/brush.webp"), linear-gradient(112deg, #263748 0%, #2F4358 40%, #3B5168 74%, #34495E 100%); border-color: rgba(238, 242, 245, .42); }
-.bank-plate.bank-hm-net::before { top: 38%; opacity: .7; } .bank-plate.bank-hm-net::after { content: none; }
+.bank-plate.bank-hm-net { flex: none; --money-up: #FFBCB0; --money-down: #A9ECB4; background: url("/bank/brush.webp"), linear-gradient(112deg, #263748 0%, #2F4358 40%, #3B5168 74%, #34495E 100%); border-color: rgba(238, 242, 245, .42); }
+.bank-plate.bank-hm-net::before { opacity: .6; }
 .bank-plate.bank-hm-net :is(.bank-hm-lab, small) { color: #D5DEE8; }
-/* 等資料 */
-.bank-wait { flex: 1 1 auto; display: grid; place-content: center; justify-items: center; gap: 20px; min-height: min(420px, 56svh); animation: bank-wait-in .35s ease-out .2s both; }
-.bank-wait i { width: min(46vw, 190px); aspect-ratio: 1; border-radius: 16px; background: url("/bank/mark.svg") center / 100% 100% no-repeat; box-shadow: 0 0 0 1px rgba(238, 242, 245, .3), 0 14px 40px rgba(0, 0, 0, .45); }
-.bank-wait p { margin: 0; padding: 8px 16px; border-radius: 8px; background: rgba(16, 24, 42, .92); color: #EEF2F5; font-size: var(--type-head, 1.05rem); }
+/* 載入中：壹張放大的卡面，標誌的線從中間的 Y 往外畫出來，畫完輪流亮 */
+.bank-wait { flex: 1 1 auto; align-self: stretch; width: 100%; display: grid; place-content: center; justify-items: center; gap: 24px; min-height: min(420px, 56svh); animation: bank-wait-in .35s ease-out .15s both; }
+.bank-wait::before { opacity: .55; }
+.screen.onescreen-room.bank-onescreen > .onescreen-main:has(> .bank-stage > .bank-wait) { grid-column: 1 / -1; } /* 還沒有左邊的選單，整排都給它 */
+.bank-wait-y { width: min(40vw, 168px); aspect-ratio: 1; color: #EEF2F5; filter: drop-shadow(0 4px 10px rgba(14, 26, 38, .45)); }
+.bank-wait-y svg { display: block; width: 100%; height: 100%; }
+.bank-wait-y path { animation: .75s cubic-bezier(.3, .7, .3, 1) calc(.2s + var(--k) * .13s) both, bank-y-glow 2.4s ease-in-out calc(1.3s + var(--k) * .2s) infinite; }
+.bank-wait-y .arm { stroke-dasharray: 1; animation-name: bank-y-arm, bank-y-glow; }
+.bank-wait-y .vee { animation-name: bank-y-vee, bank-y-glow; }
+.bank-wait > .bank-name { font-size: 1.5rem; } /* 字級略過：標誌的字 */
+.bank-wait-bar { position: relative; overflow: hidden; width: min(56vw, 220px); height: 3px; border-radius: 2px; background: rgba(238, 242, 245, .18); }
+.bank-wait-bar::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: inherit; background: linear-gradient(90deg, transparent, #E9D7A4, transparent); animation: bank-wait-run 1.6s ease-in-out infinite; }
+.bank-wait p { margin: 0; color: #EEF2F5; font-size: var(--type-head, 1.05rem); }
 @keyframes bank-wait-in { from { opacity: 0; } }
+@keyframes bank-y-arm { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes bank-y-vee { from { stroke-dasharray: 0 .5 0 .5; } to { stroke-dasharray: 0 0 1 0; } }
+@keyframes bank-y-glow { 0%, 55%, 100% { opacity: 1; } 25% { opacity: .38; } }
+@keyframes bank-wait-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 /* 手機直拿 */
 @media (max-width: 760px) {
-  .bank-onescreen > .room-head h1 .bank-name { display: flex; margin-bottom: 5px; font-size: var(--type-body, .875rem); }
-  .bank-plate.bal { --door: 170px; --door-x: -52px; }
+  .bank-onescreen > .room-head h1 .bank-name { display: block; margin-bottom: 5px; font-size: var(--type-body, .875rem); }
+  .bank-wait { min-height: 68svh; }
 }
-/* 矮的手機（360×640）：行名和「目前活存餘額」放同壹排，卡片矮壹截，下面「開立新定存」才不用捲 */
+/* 矮的手機（360×640）：卡片矮壹截，下面「開立新定存」才不用捲 */
 @media (max-width: 760px) and (max-height: 700px) {
-  .bank-plate.bal { --door: 130px; --door-x: -34px; grid-template-columns: auto auto; align-items: baseline; gap: 2px 12px; padding: 7px 14px; }
-  .bank-plate.bal > .bank-name { margin: 0; font-size: var(--type-body, .875rem); } .bank-plate.bal > span:not(.bank-name) { font-size: var(--type-small, .75rem); }
-  .bank-plate.bal > b { grid-column: 1 / -1; font-size: 1.75rem; } /* 字級略過：這張卡的主角 */
-  .bank-plate.bal::after { inset: 4px; }
+  .bank-plate.bal { gap: 0 12px; padding: 8px 12px; }
+  .bank-plate.bal > .bank-name { margin-bottom: 4px; font-size: var(--type-body, .875rem); } .bank-plate.bal > span:not(.bank-name) { font-size: var(--type-small, .75rem); }
+  .bank-plate.bal > b { font-size: 1.625rem; } /* 字級略過：這張卡的主角 */
+  .bank-chip { width: 36px; }
 }
 /* 視窗開半邊：字小壹點，不要貼到「我的錢包」 */
 @media (min-width: 761px) and (max-width: 1180px) { .bank-onescreen > .room-head h1 .bank-name { font-size: 1rem; } } /* 字級略過：標誌的字 */

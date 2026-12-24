@@ -80,7 +80,7 @@
     { "match": "public/board/museum_floorplan", "cat": "房間和場景插畫", "what": "文化部寄來的館舍平面圖", "use": "公佈欄附圖（點了放大）", "from": "12-11 加（W51 公佈欄）" },
     { "match": "public/casino/hamachi-mark", "cat": "圖示和印章", "what": "Hamachi Casino 的金色標誌，透明底（橫的 2048×464；tall 是直的 1120×860）", "use": "公告、宣傳圖、招牌；放深色底，淺色底會看不清楚。遊戲畫面直接用 casino_mark.js 的 markEl 畫，不要讀這張", "from": "程式畫的：tools/assets/casino_mark.cjs（12-23），要改改 casino_mark.js" },
     { "match": "public/bank/brush", "cat": "底和材質", "what": "金屬的拉絲：橫的細紋，透明底的白色", "use": "疊在漸層上（background-blend-mode: soft-light）；要金屬卡面直接加 class bank-plate", "from": "程式畫的：tools/assets/bank_mark.cjs（12-24），要改改那支重跑" },
-    { "match": "public/bank/", "cat": "圖示和印章", "what": "Yuga Bot 銀行的標誌（金庫門）：mark 整張、icon 縮小用、word 行名、door 卡片上刻的門", "use": "銀行的標題、等資料的畫面、金屬卡面；公告、宣傳圖也可以用 mark", "from": "程式畫的：tools/assets/bank_mark.cjs（12-24），要改改那支重跑" },
+    { "match": "public/bank/", "cat": "圖示和印章", "what": "Yuga Bot 銀行的標誌（一組線圍成圓，中間是 Y）和昱佩藍卡：icon 藍底小標誌、word 行名、card-y 卡上的大 Y、chip 晶片", "use": "銀行的標題、小銀行、金屬卡面；公告、宣傳圖也可以用 icon", "from": "程式畫的：tools/assets/bank_mark.cjs（12-24），要改改那支重跑" },
     { "match": "public/gl/", "cat": "底和材質", "what": "立體畫面的材質（花紋、凹凸、顏色、反光）", "use": "three.js 的立體物件，從 gl_mats.js 叫名字用；平面的介面不要直接拿", "from": "程式畫的：tools/dev/shot/mats_bake.cjs（12-23），要改改那支重跑" }
   ]
 }

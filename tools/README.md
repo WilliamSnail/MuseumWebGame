@@ -173,7 +173,7 @@
 | `tools/assets/origin_art.cjs` | 畫圖書館六種書封面和「地圖」頁籤：顏色和紋章在 `web/src/rooms/origin/origin_art.js`，用無頭瀏覽器轉成 webp。裡面的 `svgToWebp(清單, 資料夾, 品質)` 可以給別的工具用。 |
 | `tools/assets/hat_sheet.cjs` | 帽子總覽圖：每頂 × 每種姿勢，加兩排館友證小圖大小的，照成一張 PNG；新帽子畫好先看這張。預設照做到一件事就送的那幾頂，也可以指定帽子名或 `--all`，`--out` 指定存哪。 |
 | `tools/assets/casino_mark.cjs` | 把 Hamachi Casino 的標誌存成透明底的 webp（橫、直各一張），放 `web/public/casino/`。畫法只有一份，在 `web/src/rooms/casino/casino_mark.js`，改了再跑這支。 |
-| `tools/assets/bank_mark.cjs` | 畫 Yuga Bot 銀行的標誌和金屬卡面（整張、縮小用、行名、刻的門、拉絲），放 `web/public/bank/`。要改顏色、線條就改這支再跑；`--no-brush` 不開瀏覽器。 |
+| `tools/assets/bank_mark.cjs` | 畫 Yuga Bot 銀行的標誌和「昱佩藍卡」（小標誌、行名、卡上的大 Y、晶片、拉絲），放 `web/public/bank/`；大廳的兩個銀行小圖示也是它畫的。要改顏色、線條就改這支再跑；`--no-brush` 不開瀏覽器。 |
 | `tools/assets/gen_index.cjs` | 素材索引的清單部分：掃 web/public 和 web/src/assets 的圖，照用途分類，寫進 docs/素材/README.md 的 AUTO 區。 |
 | `tools/check/doc_fresh.cjs` | 入口文件要寫「最後確認」日期（11-29，翊文：新人跟在做的人都能 navigate 嗎；研究：過期的文件比沒有更糟） |
 | `tools/check/doc_shape.cjs` | 兩份狀態頁的寫法（11-27，翊文同意參考 hub 寫法；npm test 會擋）： |
