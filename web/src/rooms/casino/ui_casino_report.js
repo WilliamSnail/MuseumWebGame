@@ -39,18 +39,19 @@ function groupEl(id, g) {
 function cardEl(c) {
   const big = c.n == null ? c.big : (c.sign && c.n > 0 ? "＋" : "") + casShort(c.n);
   return fold(c.id, "rpt-card", h("summary", null, h("span", { class: "rpt-t" }, c.t), big ? h("b", { class: "rpt-big", title: c.n == null ? null : N0(c.n) + " 籌碼" }, big) : null, c.note ? h("small", { class: "rpt-d" }, c.note) : delta(c.d)),
-    h("div", { class: "rpt-in" }, c.groups.map(g => groupEl(c.id, g)), c.lines.map(l => h("p", null, l)), c.fine.map(l => h("p", { class: "rpt-fine" }, l)),
-      !c.lines.length && !c.groups.length && !c.fine.length ? h("p", null, "這段時間沒有別的事。") : null));
+    h("div", { class: "rpt-in" }, c.lead ? h("p", { class: "rpt-lead" }, c.lead) : null, c.groups.map(g => groupEl(c.id, g)), c.lines.map(l => h("p", null, l)), c.fine.map(l => h("p", { class: "rpt-fine" }, l)),
+      !c.lead && !c.lines.length && !c.groups.length && !c.fine.length ? h("p", null, "這段時間沒有別的事。") : null));
 }
 // 日報整塊（自己帶框，不用再包 sec）
 export function reportEl() {
   const v = CAS_RPT.view, head = (...x) => h("header", { class: "rpt-head" }, h("h3", null, "Yuga Bot 日報"), ...x);
-  if (!v || !v.view) return h("section", { class: "rpt" }, head(), h("p", { class: "rpt-wait" }, CAS_RPT.busy ? "Yuga Bot 在算帳……" : "日報要連上伺服器才看得到。"));
-  const w = v.view, half = Math.ceil(w.cards.length / 2);
+  if (!v) return h("section", { class: "rpt" }, head(), h("p", { class: "rpt-wait" }, CAS_RPT.busy ? "Yuga Bot 在算帳……" : "日報要連上伺服器才看得到。"));
+  const w = v.view || { top: [], news: [], cards: v.secs.map((s, i) => ({ id: "s" + i, t: s.t, groups: [], lines: s.lines, fine: [] })) }; // 伺服器還是舊版的那幾分鐘：照舊的段落放進小卡
+  const half = Math.ceil(w.cards.length / 2);
   return h("section", { class: "rpt" },
     head(h("small", null, v.stamp)),
-    h("div", { class: "rpt-top" }, w.top.map(t => h("div", { class: "rpt-cell" }, h("span", null, t.t), h("b", { title: t.v == null ? null : N0(t.v) + " 籌碼" }, t.big || casShort(t.v)), t.note ? h("small", { class: "rpt-d" }, t.note) : delta(t.d)))),
+    !w.top.length ? null : h("div", { class: "rpt-top" }, w.top.map(t => h("div", { class: "rpt-cell" }, h("span", null, t.t), h("b", { title: t.v == null ? null : N0(t.v) + " 籌碼" }, t.big || casShort(t.v)), t.note ? h("small", { class: "rpt-d" }, t.note) : delta(t.d)))),
     w.news.length ? h("div", { class: "rpt-news" }, h("h4", null, "館內近況"), h("ul", null, w.news.map(l => h("li", null, l)))) : null,
     h("div", { class: "rpt-cols" }, h("div", null, w.cards.slice(0, half).map(cardEl)), h("div", null, w.cards.slice(half).map(cardEl))),
-    h("p", { class: "rpt-foot" }, v.intro, h("br"), v.gag));
+    h("p", { class: "rpt-foot" }, v.intro, h("br"), v.gag || null));
 }

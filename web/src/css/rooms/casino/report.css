@@ -41,6 +41,7 @@
 @media (hover: hover) { .rpt-card > summary:hover { background: rgba(201,160,82,.2); } }
 .rpt summary:focus-visible { outline: 2px solid #7A2A1C; outline-offset: -2px; }
 .rpt-in { display: flex; flex-direction: column; gap: 9px; padding: 10px 13px 12px; font-size: var(--type-body); line-height: 1.6; }
+.rpt-lead { font-weight: 700; color: #4A2A10; }
 .rpt-g h5 { font-size: var(--type-small); font-weight: 700; color: #7A2A1C; letter-spacing: .04em; }
 .rpt-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; padding: 4px 0; border-bottom: 1px dotted var(--rule); }
 .rpt-nm { overflow-wrap: anywhere; line-height: 1.45; }
