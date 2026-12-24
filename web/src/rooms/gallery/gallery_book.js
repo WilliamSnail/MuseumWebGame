@@ -63,7 +63,7 @@ function row(x) {
     h("button", { type: "button", class: "gk-open", "aria-label": `${x.title}，看經過誰`, onClick: () => detail(x) }, thumb(x),
       h("span", { class: "gk-t" }, h("b", null, x.title), h("small", null, h("i", { class: "gk-tier" }, tierName(x.tier)), `${md(x.date)} 展出`), h("small", { class: "gk-where" }, whereText(x)))), act);
 }
-const HOW = { buy: e => `${e.to} 跟館方買下`, sell: e => (e.to ? `${e.to} 賣回館方` : "賣回館方"), auction: e => `${e.to} 在拍賣得標`, npc: e => `${e.to || "館外的收藏家"} 帶走` };
+const HOW = { buy: e => `${e.to} 跟館方買下`, sell: e => (e.to ? `${e.to} 賣回館方` : "賣回館方"), auction: e => `${e.to} 在拍賣得標`, npc: e => `${e.to || "館外的收藏家"} 帶走`, return: e => (e.to ? `${e.to} 捐回館裡` : "捐回館裡") };
 function detail(x) {
   const m = miniLayer(x.title, `${tierName(x.tier)}・${whereText(x)}`);
   m.card.classList.add("gk-card");
