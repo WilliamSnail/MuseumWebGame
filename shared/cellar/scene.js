@@ -6,6 +6,7 @@
 //    scWeekBase、scDayMix、scDaily  每週換哪壹間、每天換樓梯口和擺的位置（全館壹樣）；entry 是樓梯口，三間共用，帽架這類東西放那裡就不會跟著輪掉
 //    scWeekThing、scWeekCheck、scWeekLinks、scTop  這週那樣東西今天的樣子、週包的檢查、跟書對得上幾次、木箱最上面擺什麼
 //    scPlaces(o)              木箱上這壹層能去哪：最多三個（今天的、這週的、隨便走走；走過這層的多一格守門；規劃第五節「功能變多也不能變難找」）
+//    scStray(s, who)          擺設要畫在別的地方的那壹樣 { i 第幾個擺設, x, y }；沒有就 null。只給畫面用：規則、寶箱、別人的畫面都照原本的位置
 //  純函式，不碰 P、不碰畫面
 // ================================================================
 import { CELLAR_FOES, NUM } from "../core/config.js";
@@ -38,6 +39,22 @@ export function scOpen(sc, o = {}) {
     foes: foes.map(f => ({ id: f.id, foe: f.foe, hard: f.hard || 1, x: f.at[0], y: f.at[1], name: f.name, mood: f.mood, hot: f.hot, extra: f.extra })),
     things: things.map(t => Object.assign({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", art: t.art || null, take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null }, t.chest ? chestOf(`${t.chest}:${sc.id}:${o.box || ((o.players || [])[0] || {}).id || ""}`) : {})),
     players: o.players || [], crew: o.crew || [], seed: o.seed || hashStr(`scene:${sc.id}`) });
+}
+// 可以動的擺設：只放美術統籌和延伸劇情世界兩邊都說可以的（12-24）。其他的不要加進來：衣帽架、展台、畫框、櫃子、失物箱、號碼機、椅子、燈，有的是線索、有的點得到
+const SC_STRAY = ["umbrella", "bucket", "shoes", "carpet"];
+// 壹場最多壹樣，走進來就在那裡，中途不換。同壹個人回到同壹場，位置壹樣。畫面上不寫字、說明和公告也不要寫
+export function scStray(s, who) {
+  const p = s.players.find(q => q.id === who) || s.players[0], u = p && s.units.find(q => q.kind === "you" && q.owner === p.id); if (!u || !(p.san < NUM.cellarBoard.stray)) return null;
+  const D = s.decor || [], r = mulberry32(hashStr(`stray:${s.id}:${p.id}`)), far = (x, y) => (x - u.x) ** 2 + (y - u.y) ** 2, H = s.map.length, W = s.map[0].length;
+  const full = new Set(D.map(d => [d[1], d[2]]).concat(s.lamps.map(l => [l[0], l[1]])).map(String)), near = new Set(s.things.concat(s.units).filter(q => !q.gone).map(q => q.x + "," + q.y)), has = l => l.some(c => near.has(String(c)));
+  const back = (x, y) => has([[x, y + 1], [x, y + 2]]); // 躲在人和東西後面：看不到，也疊到牠的名牌（高的擋兩格）
+  const free = (x, y) => !full.has(x + "," + y) && !back(x, y) && !has([[x, y], [x, y - 1], [x - 1, y], [x + 1, y], [x - 1, y + 1], [x + 1, y + 1]]); // 不擋後面那格；旁邊的名牌也不疊（手機的字比格子寬）
+  for (const [, i] of D.map((d, n) => [r() + (back(d[1], d[2]) ? 1 : 0), n]).sort((a, b) => a[0] - b[0])) { // 原本就被東西擋著的排後面：換了也看不出來
+    const [k, x0, y0] = D[i]; if (!SC_STRAY.includes(k)) continue; const wall = bdTile(s, x0, y0) === "#", to = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((y === 0) === (y0 === 0) && bdTile(s, x, y) === (wall ? "#" : ".") && bdHigh(s, x, y) === bdHigh(s, x0, y0) && far(x, y) <= far(x0, y0) && free(x, y)) to.push([x, y]); // 牆頭上的只換牆頭、地上的只換最裡面那排；只會變近，不會變遠
+    if (to.length) { const [x, y] = to[Math.floor(r() * to.length)]; return { i, x, y }; }
+  }
+  return null;
 }
 // 這壹場要注意什麼（選隊員的時候寫在旁邊）：從怪物和地圖算出來，不用另外寫。[{ k, t }]，最多四個
 export function scNeeds(sc) {

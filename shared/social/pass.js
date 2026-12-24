@@ -179,11 +179,11 @@ export function passSign(o) {
   if (!o || !Number.isInteger(o.signins) || !o.streak) return null;
   return { count: o.signins, cur: o.streak.cur || 0, best: o.streak.best || 0, makeups: o.streak.makeups || 0 };
 }
-// 背包裡能用的道具（技能書、急救箱；材料在 passMats）。自由模式 null。只讀。用掉在 useStoryItem（shared/story/core.js）
+// 背包裡能用的道具（技能書、急救箱；材料在 passMats；帽布、帽扣不能直接用，畫面在帽子素材的路線圖第 7 步）。自由模式 null。只讀。用掉在 useStoryItem（shared/story/core.js）
 export function passBag(P) {
   if (!P || isFree(P)) return null;
   const bag = storyState(P).bag;
-  const list = Object.keys(STORY_ITEMS).filter(id => STORY_ITEMS[id].kind !== "material" && +bag[id] > 0).map(id => ({ id, name: STORY_ITEMS[id].name, n: Math.floor(+bag[id]) }));
+  const list = Object.keys(STORY_ITEMS).filter(id => !["material", "hat"].includes(STORY_ITEMS[id].kind) && +bag[id] > 0).map(id => ({ id, name: STORY_ITEMS[id].name, n: Math.floor(+bag[id]) }));
   return { list, total: list.reduce((a, x) => a + x.n, 0) };
 }
 // 換週章的材料（翊文 11-22：「換週章的材料也要，然後可以在那裡連結的兌換所」）：背包裡的舊畫布、金箔、金線，份數照兌換所的算法（金箔算 2 份）。自由模式 null。只讀。
