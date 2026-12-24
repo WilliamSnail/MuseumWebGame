@@ -30,7 +30,7 @@ function hatWear() {
   const big = Object.values(HAT_ACTS).filter(([k]) => HAT_WEAR[k] === "big").map(x => x[1]).join("、");
   return h("div", { class: "crate-rl-wear" }, h("p", null, h("b", null, "帽子會磨"), `走完壹場，${N.wearOdds}% 的機會磨到，只磨最重的那壹樣。中途上去，開打過或按過招，也可能磨到。`),
     h("ul", null, [["用了" + big, N.wear.big], ["用了別的招", N.wear.small], ["沒用招，本事壹直有", N.wear.always]].map(([t, n]) => h("li", null, h("b", null, "−" + n + "%"), h("span", null, t)))),
-    h("p", null, `到 0% 就沒有本事。${hatMendText()}。${N.free.filter(x => x !== "沒有").join("、")}不會磨，鴨舌帽不能修。`));
+    h("p", null, `到 0% 就沒有本事。${hatMendText()}。${N.free.filter(x => x !== "沒有").join("、")}不會磨，九頂鴨舌帽不能修。`));
 }
 function parts(team) {
   return h("div", { class: "crate-rl-parts" }, CELLAR_HOW.parts.map(([cat, what], i) => {
