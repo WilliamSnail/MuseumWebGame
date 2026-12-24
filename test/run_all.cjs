@@ -68,6 +68,7 @@ const STEPS = [
   ["管理員介面的摘要（算得對、壞存檔不丟錯、舊存檔、沒有 email，決定 0033）", ["test/game/admin.test.cjs"]],
   ["兌換所和技能成長（裝備、提升技能、上課、試煉房間、跟館友學、限定頭飾）", ["test/game/shop.test.cjs"]],
   ["每週排行榜（同分、第一週、相減、壞存檔、暱稱清理、2000 字、建議，決定 0039）", ["test/web/board.test.cjs"]],
+  ["圖鑑室的牆：一種長相一格、星星、舊存檔一個都不少（12-24）", ["test/game/codex.test.cjs"]],
   ["館友證和典藏冊的摘要（只讀存檔、稀有度分開算、自由模式）", ["test/game/pass.test.cjs"]],
   ["大廳導覽圖上的館友（名單 → 每間房有誰、白名單、放不下的「+N」）", ["test/game/mates.test.cjs"]],
   ["限時活動（時間邊界、台灣時間、開始時在活動內算到走完、試煉加成、壞資料，決定 0041）", ["test/story/events.test.cjs"]],
