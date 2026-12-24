@@ -58,7 +58,7 @@
 .blackjack-chip:active:not(:disabled) { transform: translateY(2px); }
 .blackjack-chip:disabled { filter: grayscale(.8); opacity: .5; cursor: not-allowed; }
 .blackjack-go { display: flex; justify-content: center; align-items: stretch; gap: 8px; width: min(100%, 460px); }
-.blackjack-go .bj-amt { flex: 1 1 0; min-width: 0; width: auto; min-height: 46px; font-size: 1.25rem; } /* 字級略過：下注金額 */
+.blackjack-go .bj-amt { --big: 1.25rem; --fit: 180px; flex: 1.2 1 0; min-width: 0; width: auto; min-height: 46px; padding: 0 4px; font-size: clamp(.75rem, calc(var(--fit) / var(--len, 6)), var(--big)); } /* 字級略過：下注金額，照位數縮（--len 是幾個字，--fit 是框裡放得下的寬） */
 .blackjack-go .btn { min-height: 46px; } .blackjack-go .bj-deal { flex: 1.2 1 0; min-width: 0; font-size: var(--type-head); }
 .blackjack-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: min(100%, 460px); }
 .blackjack-acts .btn { --key: #1F8A52; min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 8px; white-space: nowrap; font-size: 1.375rem; font-weight: 800; letter-spacing: .16em; color: #FFF0C8; text-shadow: 0 2px 2px rgba(0, 0, 0, .6); border: 2px solid #E0B75A; border-radius: 12px; background: var(--key); } /* 字級略過：打牌時最重要的兩顆 */
@@ -114,6 +114,7 @@
   .blackjack-shoe, .blackjack-rail .blackjack-tip.limit { display: none; }
   .blackjack-rail { height: 116px; gap: 8px; padding: 10px 2px 5px; } .blackjack-chips { gap: 7px; } .blackjack-chip { width: 50px; height: 50px; font-size: var(--type-tiny); }
   .blackjack-go .btn, .blackjack-go .bj-amt { min-height: 44px; } .blackjack-go .btn.ghost { padding: 0 10px; }
+  .blackjack-go .bj-amt { --fit: 150px; }
 }
 /* 矮的手機（360×640） */
 @media (max-width: 760px) and (max-height: 700px) {
@@ -124,5 +125,5 @@
   .blackjack-pile { width: 26px; height: 26px; } .blackjack-spot b { margin-top: -5px; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
   .blackjack-score { min-width: 46px; min-height: 46px; } .blackjack-score b { font-size: 1.125rem; } .blackjack-score small { line-height: 1.1; } /* 字級略過：點數 */
   .blackjack-mid { min-height: 30px; } .blackjack-print { width: 78%; } .blackjack .cas-result { padding: 4px 16px; }
-  .blackjack-rail { height: 104px; gap: 6px; padding: 8px 2px 4px; } .blackjack-chip { width: 44px; height: 44px; } .blackjack-go .bj-amt { padding: 0 4px; font-size: var(--type-head); } .blackjack-acts .btn { min-height: 56px; }
+  .blackjack-rail { height: 104px; gap: 6px; padding: 8px 2px 4px; } .blackjack-chip { width: 44px; height: 44px; } .blackjack-go .bj-amt { --big: var(--type-head); } .blackjack-acts .btn { min-height: 56px; }
 }
