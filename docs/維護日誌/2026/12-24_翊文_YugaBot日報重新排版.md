@@ -7,7 +7,7 @@ session: 美術統籌
 範圍: [shared/casino/report_cards.js, shared/casino/report.js, web/src/rooms/casino/ui_casino_report.js, web/src/css/rooms/casino/report.css, web/src/core/mock/report_mock.js, web/src/core/mock_net.js, test/casino/casino_book.test.cjs]
 PR: 無
 版本: 2026.11.11-1
-測試: 日報相關的十支測試都過。新的測試把舊日報每一行的數字抓出來，跟小卡逐個比，三種日子（什麼都有、第一份、什麼都沒有）都沒有少。版面用 GitHub 量（`cloud -- reach`），結果看 PR。npm test 和打包由 ship 跑。
+測試: 日報相關的十支測試都過。新的測試把舊日報每一行的數字抓出來，跟小卡逐個比，三種日子（什麼都有、第一份、什麼都沒有）都沒有少。版面用 GitHub 量（`cloud -- reach`）：平常和全部點開兩種樣子，360、375、820、1366、1707、1920 六種大小，0 個問題，手機滑得動。npm test 和打包由 ship 跑。
 狀態: 待合併
 相關: []
 ---
