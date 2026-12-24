@@ -113,6 +113,8 @@ check("文化部補助新玩家（不設人數上限）：壹位的補助 ≤ �
   check("限定帽子：單頂全隊強度 ≤ 觸手帽、加起來最多 teamCap ≤ 巫師帽＋觸手帽（地下不會變太簡單）", tm <= N.cellarFx.tentacle && N.limitedFx.teamCap <= N.cellarFx.wizard + N.cellarFx.tentacle, `單頂最多 +${tm}、總共最多 +${N.limitedFx.teamCap}；巫師帽 +${N.cellarFx.wizard}、觸手帽 +${N.cellarFx.tentacle}`);
   check("限定帽子：館內效果每項 ≤ 3（餐車、簽到、換日、過關的小口子；都不是籌碼）", homeMax <= 3, `最大 ${homeMax}`);
 }
+{ const E = N.events.coopBoost, week = C.world.growBase * 7; // 決定 0235：活動一週最多一兩場，一場一個人一次，莊家出
+  check("活動「一起下去」的籌碼（決定 0235）：一個人一次 ≤ 中間那級（三星）大禮包，天天抽得到的一包；一場來 20 個人 ≤ 已知世界一週成長的 20%", E.chips > 0 && E.chips <= G.CAS_PACKS[2].base && E.chips * 20 <= week * 0.2, `一個人 ${fmt(E.chips)}；20 個人 ${fmt(E.chips * 20)}，一週成長 ${fmt(week)} 的 ${pct(E.chips * 20 / week * 100)}`); }
 { const r = G.wuRatios(), s = Object.values(r).reduce((a, b) => a + b, 0), u = G.WORLD_UNITS.filter(x => x.parent == null);
   check("世界分帳：頂層單位的比例加家計加公共 ＝ 1，公共至少 10%（緩衝）；文化部是頂層劇情單位", Math.abs(s - 1) < 1e-9 && r.pub >= 0.1 - 1e-9 && u.some(x => x.id === "u-culture" && x.kind === "story"), `公共 ${pct(r.pub * 100)}、家計 ${pct(r[G.WU_HH] * 100)}、頂層單位 ${u.length} 個`); }
 { const Hh = C.worldDoc.health, M = Hh.mult;
