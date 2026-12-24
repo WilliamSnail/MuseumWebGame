@@ -72,6 +72,11 @@ T("館外寫到那天，地圖的點要換句子", () => {
   assert.strictEqual(C.mapLineErrors(L, { "2027-W02 d3": "x" }, S()).length, 1);
   assert.strictEqual(C.mapLineErrors(L, { "2027-W02 d3": "x" }, S([{ from: "2027-01-13", line: "新的一句" }])).length, 0);
 });
+T("帳本每件寫了提示的，到那天骨架都放得進去（同一天有地下的任務也一樣）", () => {
+  const L = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "..", "content", "story", "帳本.json"), "utf8")), { skeleton } = require("../../tools/content/day/day_new.cjs"), list = L.main.core.events.filter(e => e.task);
+  assert.ok(list.length >= 14);
+  list.forEach(e => { const n = +e.day.slice(1), d = skeleton({ weekday: n, week: e.week, date: C.dateOf(e), market: { weekend: n > 5 } }, null, L), got = d.daily.filter(t => t.kind === "map"); assert.ok(got.length === 1 && got[0].at === e.spot && got[0].says === e.task.says && d.daily.length === 6, `${e.id} ${C.dateOf(e)}`); });
+});
 T("現在的帳本是綠的", () => assert.deepStrictEqual(C.checkAll(), []));
 console.log(`event_check: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
