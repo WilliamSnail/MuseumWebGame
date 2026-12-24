@@ -245,7 +245,7 @@ body[data-screen="crate"] { overflow: hidden; }
 @media (max-width: 899px) { .crate-about .crate-tr b:has(+ span > i) { grid-column: 1; } .crate-about .crate-tr span:has(> i) { grid-column: 2 / -1; } }
 /* 招式鈕的說明壹行寫完（美術統籌 12-24）：最長的六個字要排得下；有幾樣東西的名字更長，用「…」，按下去的小卡寫完整的。字用深色粗體，石頭底上看得清楚 */
 .crate-acts:not(.tray) .crate-act:not(.trait, .crate-nextb) small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .crate-acts:not(.tray) .crate-act:not(.trait) .crate-act-t { flex: 1; } .crate-act:not(.no, .trait) small, .crate-act:not(.no) kbd { color: #1c1006; } .crate-act:not(.no, .trait) small { font-weight: 700; }
-@media (max-width: 429px) { .crate-acts:not(.tray) .crate-act { gap: 3px; border-width: 6px 5px !important; } .crate-acts:not(.tray) .crate-act.no { padding: 5px 4px; } .crate-acts:not(.tray) .crate-act .crate-ico { width: 24px; height: 24px; } } @media (max-width: 374px) { .crate-acts:not(.tray) .crate-act small { letter-spacing: -.5px; } }
-@media (min-width: 900px) and (max-height: 840px) { .crate-acts:not(.tray) .crate-act :is(b, small) { line-height: 1.1; } .crate-acts:not(.tray) .crate-act:not(.no) .crate-act-t { margin-top: -3px; } } /* 鈕矮，字不要壓到下框 */
+@media (max-width: 429px) { .crate-acts:not(.tray) .crate-act { gap: 2px; border-width: 6px 4px !important; } .crate-acts:not(.tray) .crate-act.no { padding: 5px 4px; } .crate-acts:not(.tray) .crate-act .crate-ico { width: 23px; height: 23px; } } @media (max-width: 374px) { .crate-acts:not(.tray) .crate-act small { letter-spacing: -.5px; } }
+@media (min-width: 900px) and (max-height: 840px) { .crate-acts:not(.tray) .crate-act :is(b, small) { line-height: 1.1; } .crate-acts:not(.tray) .crate-act:not(.no) .crate-act-t { margin: -3px 3px 0 0; } } /* 鈕矮，字不要壓到下框 */
 /* 手機：「暗處」這些牌子掛在畫框的左上角，不蓋到名字和體力 */
 @media (max-width: 899px) { .crate-scene .crate-mate > .crate-sign { right: auto; left: -4px; padding: 0 5px; } }
