@@ -3,14 +3,13 @@
 //    sealPlay(框, 印子的元件, 按到的那壹下叫誰)  演完（或中途收掉）回來
 //  什麼時候演在 panels/sign_seal.js。材質從 gl_mats.js。只能用 import() 載入。
 // ================================================================
-import { CircleGeometry, CylinderGeometry, Group, InstancedMesh, LatheGeometry, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Vector2 } from "three";
-import { canvasOf, easeOut, linear, texOf } from "./gl_stage.js";
+import { CircleGeometry, CylinderGeometry, Group, InstancedMesh, LatheGeometry, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Scene, Vector2 } from "three";
+import { canvasOf, easeOut, freeAll, glOverlay, linear, texOf } from "./gl_stage.js";
 import { mat, matsReady, roomLight } from "./gl_mats.js";
-import { overlayScene } from "./gl_props.js";
+import { overlayLights, overlayScene } from "./gl_props.js";
 
 export const SEAL_SEC = 0.95, HIT = 0.3, LIFT = 0.46; // 30% 按到，46% 以後抬起來
 const DROPS = 14, c01 = v => Math.max(0, Math.min(1, v)), spot = new Object3D();
-export const sealReady = () => matsReady();
 
 // 印章：底面的半徑當 1。底在 y=0，把手往上
 function seal() {
@@ -20,6 +19,11 @@ function seal() {
   put(new CylinderGeometry(0.42, 0.5, 0.16, 40), mat("brass"), 0.66);
   const grip = [[0.34, 0.7], [0.27, 0.9], [0.26, 1.25], [0.4, 1.6], [0.52, 1.95], [0.5, 2.25], [0.34, 2.46], [0.12, 2.54], [0, 2.55]].map(([x, y]) => new Vector2(x, y)); g.add(new Mesh(new LatheGeometry(grip, 40), mat("wood")));
   return g;
+}
+// 先準備好：編畫法、把圖傳給顯示卡。不先做的話，第壹次按下去要等將近壹秒才蓋到（12-24 量的）
+export async function sealReady() {
+  await matsReady(); const st = glOverlay(), scene = new Scene(), body = seal(), dot = new InstancedMesh(new CircleGeometry(1, 3), new MeshBasicMaterial({ transparent: true }), 1), flat = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: shadeTex(), transparent: true })); scene.environment = roomLight(); scene.add(...overlayLights(), body, dot, flat);
+  await st.ren.compileAsync(scene, new PerspectiveCamera()); body.traverse(o => { if (o.material) [o.material.map, o.material.bumpMap].forEach(t => t && st.ren.initTexture(t)); }); freeAll(scene);
 }
 const shadeTex = () => texOf(canvasOf(64, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, "#1c0d05c0"); r.addColorStop(0.55, "#1c0d0570"); r.addColorStop(1, "#1c0d0500"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }));
 
