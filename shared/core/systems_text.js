@@ -280,7 +280,7 @@ export const UNDERSTAND_FALLBACK = [
 
 // ----- 圖書館：第伍～捌章（翊文 11-08：「圖書館的故事線可以長一點嗎」） -----
 // need：怎麼打開（seen ＝在畫廊看過哪件展品；unlocks ＝解鎖幾個選項；understood ＝《看懂的事》看懂幾件；ending ＝走到任何壹個結局）
-// lockHint：還沒打開時點書背會說的話。{圖鑑格數} 會換成真正的格數。
+// lockHint：還沒打開時點書背會說的話。{圖鑑格數} 會換成牆上的格數。
 export const MORE_CHAPTERS = [
   {
     id: 5, title: "第伍章　莫斯科", spine: "莫斯科",
