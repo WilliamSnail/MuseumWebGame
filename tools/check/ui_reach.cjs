@@ -5,7 +5,8 @@
 //   突出去：捲到中間了還是有一截在外面（被框或視窗切掉）。字被蓋住、字太淡：看 ui_ink.cjs。
 //   捲不到：在視窗外、外面又沒有能捲的框，怎樣都看不到。太小：短邊不到 24px（WCAG 2.5.8 的下限；我們自己的下限 40px 由 ui:check 看）。
 //   兩層捲：能上下捲的框裡面還有能上下捲的框（整頁也算壹層）。橫向跑掉：整頁可以左右捲。
-// 邊改邊量用 --fast：壹個畫面只開手機、電腦各壹次網頁，其他大小直接換；換大小量到有問題的，重開網頁再量壹次才算（翊文 12-23：「有沒有公用工具能加速量大小的」）
+// 邊改邊量用 --fast：壹個畫面只開手機、平板橫拿、電腦各壹次網頁，其他大小直接換；換大小量到有問題的，重開網頁再量壹次才算（翊文 12-23：「有沒有公用工具能加速量大小的」）
+// 雲端全部跑也用 --fast（12-24 比過：抓到的壹樣，每台 21 分鐘變 6～10 分鐘）。點下去那壹刻才決定怎麼排的樣子，在 ui_states.cjs 寫 fresh: true，每種大小都重開
 // 用法：npm run ui:reach [-- --fast --screens bank:股票,lobby --sizes p360,d1366 --jobs 3 --json 檔案 --shots 資料夾（有問題的一件照一張） --url http://localhost:5173]。不在 npm test（要瀏覽器、太慢）。
 const fs = require("fs"), path = require("path");
 const U = require("./ui_check.cjs"), { ink } = require("./ui_ink.cjs"), SW = require("./ui_swipe.cjs"), TN = require("./ui_turn.cjs");
@@ -14,7 +15,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // 名字：p＝手機、t＝平板、d＝電腦（數字是寬）。電腦的高是扣掉瀏覽器上面那排以後的
 const SIZES = {
   p375: [375, 740, 1], p360: [360, 640, 1], p390: [390, 664, 1], p430: [430, 860, 1], t820: [820, 1106, 1], t1024: [1024, 698, 1], t1180: [1180, 746, 1],
-  d1440: [1440, 960], d1920: [1920, 950], d1707: [1707, 850], d1536: [1536, 730], d1366: [1366, 650], d1280: [1280, 610], d1152: [1152, 768], d1091: [1091, 761],
+  d1440: [1440, 960], d1920: [1920, 950], d1707: [1707, 850], d1536: [1536, 730], d1366: [1366, 650], d1280: [1280, 610], d1152: [1152, 768], d1091: [1091, 761], d820: [820, 850], // 半個螢幕的電腦視窗（12-24：圖鑑頁籤在 761～999 擠成直的，沒有一種大小量得到）
 };
 // 要先按壹下才看得到的（id 後面用 + 接名字；js 是先跑的那壹下）
 const tap = q => `(async () => { for (let i = 0; i < 40; i++) { const e = document.querySelector(${JSON.stringify(q)}); if (e) return e.click(); await new Promise(r => setTimeout(r, 250)); } throw new Error("等了 10 秒還沒有 " + ${JSON.stringify(q)}); })()`;
@@ -186,13 +187,16 @@ async function many(B, base, screen, sizes, wait, push) {
   }
 }
 
+// 哪些大小可以共用一個開著的網頁：手機（直拿）、平板橫拿、電腦各一組。平板橫拿跟手機放一起的話，畫面停在手機的排法（12-24 全部跑兩次逐格比：少量到按鈕的都是這兩種）
+const sameKind = sizes => { const m = {}; for (const z of sizes) { const [w, h, touch] = SIZES[z]; (m[!touch ? "電腦" : h > w ? "直拿" : "橫拿"] ||= []).push(z); } return Object.values(m); };
+
 async function main() {
   { const bad = U.argIssue(process.argv.slice(2), [...new Set(SCREENS.flatMap(s => [s.id, keyOf(s)]))], Object.keys(SIZES)); if (bad) { console.log(bad); process.exit(1); } }
   { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("點擊檢查"); }
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const want = val("--screens", "") && val("--screens", "").split(","), sizes = val("--sizes", Object.keys(SIZES).join(",")).split(",");
   const only = a.includes("--exact"), list = SCREENS.filter(s => (!want && !s.named) || (want && ((!only && want.includes(s.id)) || want.includes(keyOf(s))))), fast = a.includes("--fast"), jobs = [];
-  for (const s of list) if (fast) for (const m of [1, 0]) { const g = sizes.filter(z => !!SIZES[z][2] === !!m); if (g.length) jobs.push([s, g]); } else for (const z of sizes) jobs.push([s, [z]]);
+  for (const s of list) if (fast && !s.fresh) for (const g of sameKind(sizes)) jobs.push([s, g]); else for (const z of sizes) jobs.push([s, [z]]);
   SHOTS = val("--shots", null); WHOLE = !!SHOTS && a.includes("--whole");
   const t0 = Date.now();
   let srv = null, base = val("--url", null); if (!base) { srv = await U.startServer(await U.freePort()); base = srv.url; }
@@ -239,5 +243,5 @@ function print(rows) {
   if (j.gone.length) console.log(`✓ 這幾件量不到了，修好就從 ui_reach_known.json 刪掉：\n   ${j.gone.join("\n   ")}`);
   console.log(j.fresh.length ? `\n✗ 新的 ${j.fresh.length} 件，要處理：\n   ${j.fresh.map(x => `${x.key.split("｜").slice(0, 2).join("｜")}｜${x.eg}（${x.sizes.join("、")}）`).join("\n   ")}` : "\n沒有新的問題");
 }
-module.exports = { look, keyOf, slow, twice, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, SAME, PROBE, group, print };
+module.exports = { sameKind, look, keyOf, slow, twice, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, SAME, PROBE, group, print };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

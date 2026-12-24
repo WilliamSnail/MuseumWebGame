@@ -73,5 +73,6 @@ assert.throws(() => plan("別的"), /其中一個/);
   n = 0; await assert.rejects(R.twice(async () => { n++; throw new Error(dark); }, keep), /沒有畫出來/); assert.strictEqual(n, 2, "只重開一次");
   n = 0; await assert.rejects(R.twice(async () => { n++; throw new Error("連不上"); }, keep), /連不上/); assert.strictEqual(n, 1, "別的錯不重開");
   assert.deepStrictEqual([require("../../tools/check/cloud_check.cjs").odd(["reach", "--screens", "crate", "--dry"]), require("../../tools/check/cloud_check.cjs").odd(["ui", "--photos", "x"])], [["--dry"], []], "不認得的選項要擋");
+  assert.deepStrictEqual(R.sameKind(["p360", "t1024", "d820", "t820", "d1366"]), [["p360", "t820"], ["t1024"], ["d820", "d1366"]], "平板橫拿不跟手機共用一個開著的網頁");
   console.log("cloud_check ok");
 })().catch(e => { console.error(e); process.exit(1); });
