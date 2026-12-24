@@ -394,7 +394,8 @@ export function bdAct(s, who, id, a) {
     const m = s.machine, N = B.machine, i = m ? (m.levers || m.at).findIndex(p => p[0] === a.x && p[1] === a.y) : -1; if (i < 0) return no(W.none); if (bdDist(u, a) !== 1) return no(W.near);
     if (m.kind === "shelf") { // 推倒書架：馬上倒，往你的反方向
       const dir = [a.x - u.x, a.y - u.y]; if (m.fell[i]) return no(W.toppled); if (!bdSpare(s) || !turn) return no(W.later); if (s.round < N.from) return no(W.nextRound); if (!bdFall(s, i, dir)[0].cells.length) return no(W.notip);
-      main(); m.used++; bdTopple(s, i, dir, u.id, ev); return yes();
+      main(); m.used++; bdTopple(s, i, dir, u.id, ev);
+      if (bdFoes(s).some(v => v.pinned)) bdUp(s).forEach(v => { const o = v.kind === "pepe" && !v.acted && v.owner !== who && bdPlayer(s, v.owner); if (o) o.done = false; }); /* 壓住只有這回合：隊友按過結束、還有佩佩能推的，也算還沒（跟拉桿、搖鈴壹樣） */ return yes();
     }
     if (!machLeft(m)) return no(W.pulled); if (!turn) return no(W.later); if (s.round < N.from) return no(W.nextRound);
     main(); m.used++; m.armed = true; ev.push({ t: "machine", k: "pull", by: u.id, at: [a.x, a.y] });

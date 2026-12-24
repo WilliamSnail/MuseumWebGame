@@ -132,6 +132,10 @@ T("先倒的那座壓住牠：這回合大家推牠都多幾點，下回合就�
   const two = { crew: [pepe("p1", "me"), pepe("p2", "me")] }, s = shelf(two, { p1: [2, 2], p2: [1, 5], f: [2, 5] }), f = G.bdGet(s, "f"), one = () => G.bdOptions(s, "me", "p2").find(o => o.k === "push").dmg; stare(f); f.hp = 30; const low = one(); pull(s, "p1", A);
   assert.ok(f.pinned); assert.strictEqual(one(), low + N.pin); assert.deepStrictEqual(JS(G.bdLasting(f)), ["pinned"]); G.bdEnd(s, "me"); assert.ok(!f.pinned, "只有這回合"); const t = shelf({}, { f: [5, 3] }); pull(t, "p1", A); assert.ok(!G.bdGet(t, "f").pinned);
 });
+T("壓住了牠：按過結束的隊友，還有佩佩能推就算還沒結束；都推過了、或沒壓住的不動", () => {
+  const play = (at, f, ac) => { const s = shelf({ players: [{ id: "me", san: 50, skills: {} }, { id: "pal", san: 50, skills: {} }], crew: [pepe("p1", "me"), pepe("p2", "pal")] }, { p1: at, p2: [0, 6], f }); G.bdGet(s, "p2").acted = !!ac; const o = s.players.find(p => p.id === "pal"); o.done = true; pull(s, "p1", A); return o.done; };
+  assert.strictEqual(play([2, 2], [2, 5]), false); assert.strictEqual(play([2, 2], [2, 5], true), true); assert.strictEqual(play([2, 2], [6, 0]), true, "沒壓到"); assert.strictEqual(play([1, 3], [5, 3]), true, "連著倒的沒有壓住");
+});
 T("書架每天站哪幾格會換：每壹種都放得對；沒寫 more 的照舊", () => {
   const m = G.SCENE_MAPS["b4-stacks"], all = G.machLays(m), holes = l => l.map.join("").split("#").length; assert.ok(all.length >= 3); assert.deepStrictEqual(JS(G.machErrors(m)), []);
   all.forEach(l => { l.machine.at.forEach(([x, y]) => assert.strictEqual(l.map[y][x], "#")); assert.strictEqual(holes(l), holes(m), "舊的位置要變回地板"); assert.ok(!l.machine.more); });
