@@ -123,7 +123,8 @@ const PROBE = `(() => {
 // 量一次：點擊＋字看不看得見。run 是「在頁面跑一段程式」（這裡叫 evaluate，crate_check 開的叫 run）。整頁的字只在兩種大小看，其他看最上面和最下面
 const DEEP = ["p375", "d1707"];
 async function look(B, size, shots) {
-  const run = c => (B.evaluate || B.run)(c), r = await run(PROBE);
+  const run = c => (B.evaluate || B.run)(c); if (await U.walkOff(run)) await run(SETTLED); // SETTLED 量過以後過場才出現：慢的機器會這樣，要再等一次（12-25）
+  const r = await run(PROBE);
   if (r && r.n) { const k = await ink({ run, send: B.send }, { deep: DEEP.includes(size) }); r.left = k.left; r.hid = k.hid; r.clash = k.clash; r.faint = k.faint; if (shots) await crop(B, run, r, k.ids, shots); }
   return r;
 }
