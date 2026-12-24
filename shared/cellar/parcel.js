@@ -9,6 +9,7 @@
 //    parcelNext(P, day, who)  再拆壹個會是哪壹樣；都有了回 "mats"
 //  規則：
 //    壹天骰壹個數（日期＋自己），越下面的樓層門檻越高：同壹天 B1 沒有、下到 B3 有，是對的。換隊長、關掉重進都不會多骰
+//    壹起下去走到壹半斷線，過了早上五點才回來補算：照出發那天骰（o.day 就是那天）。今天已經開過箱子的話，開箱日、這週第壹次都不往回改，不然今天又變成沒開過
 //    打開就算數：開箱日、找到布包。牠安靜了才給：拆布包、帽布。沒過就先收著，手上有壹個的時候不會再找到第二個
 //    壹天最多找到壹個、拆壹個。拆的時候才決定是哪壹樣，沒有的才給
 //  存檔 P.cellar.box（只加不刪）：{ dry 上次找到以後開過箱子的天數, day 最後壹個開箱日, wk 這週第壹次開箱是哪天, got 最後壹次找到是哪天, parcel { day, ev } 手上沒拆的, open 最後壹次拆是哪天, odd 最後壹次拿怪箱子帽布是哪天, ev 帽布給過的活動 }
@@ -36,20 +37,22 @@ export function parcelNext(P, day, who) {
   const l = NUM.cellarParcel.order.map(g => g.filter(id => pcOpen(id, day) && !parcelHas(P, id))).find(g => g.length);
   return l ? l[Math.floor(pcRoll(`parcelget:${day}:${who}`) * l.length)] : "mats";
 }
-const pcFirstWeek = (b, day) => !b.wk || weekIndex(b.wk) !== weekIndex(day) || b.wk === day; // 這週第壹次開箱的那壹整天
+const pcPast = (b, day) => !!b.day && day < b.day; // 那天以後已經開過別的箱子了（補算昨天的）
+const pcFirstWeek = (b, day) => !b.wk || (weekIndex(b.wk) !== weekIndex(day) ? !pcPast(b, day) /* 上禮拜的：不知道那週開過沒有，不多給 */ : day <= b.wk); // 這週第壹次開箱的那壹整天
+const pcDry = (b, day) => pcNum(b.dry) + (b.day === day || pcPast(b, day) ? 0 : 1); // 算上那天是第幾個開箱日
 const pcLimit = b => (b.got ? NUM.cellarParcel.again : NUM.cellarParcel.first);
 // 那天、那層找得到的機率（0～1）。保底滿了是 1
 export function parcelOdds(P, day, floor, ev) {
-  const C = NUM.cellarParcel, b = pcOf(P), dry = pcNum(b.dry) + (b.day === day ? 0 : 1); if (dry >= pcLimit(b)) return 1;
+  const C = NUM.cellarParcel, b = pcOf(P); if (pcDry(b, day) >= pcLimit(b)) return 1;
   const base = C.odds[Math.min(C.odds.length, Math.max(1, floor | 0)) - 1] / 100; return Math.min(1, base * Math.max(pcFirstWeek(b, day) ? C.week : 1, ev ? C.event : 1));
 }
-const pcCan = (P, day) => !!P && !isFree(P) && !parcelHeld(P) && pcOf(P).got !== day;
-export const parcelGlow = (P, day) => { const b = pcOf(P); return pcCan(P, day) && pcNum(b.dry) + (b.day === day ? 0 : 1) >= pcLimit(b); };
+const pcCan = (P, day) => !!P && !isFree(P) && !parcelHeld(P) && !(pcOf(P).got >= day); // 日期是 2026-12-25 這種字，可以直接比先後
+export const parcelGlow = (P, day) => { const b = pcOf(P); return pcCan(P, day) && pcDry(b, day) >= pcLimit(b); };
 export function parcelSee(P, o) {
   if (!P || !pcBox(P.cellar) || isFree(P) || !o || !o.day) return { found: false, held: false };
-  const hit = pcCan(P, o.day) && pcRoll(`parcel:${o.day}:${o.who || ""}`) < parcelOdds(P, o.day, o.floor, o.ev), b = pcBox(P.cellar.box) ? P.cellar.box : (P.cellar.box = {});
-  if (b.day !== o.day) { if (!b.wk || weekIndex(b.wk) !== weekIndex(o.day)) b.wk = o.day; b.day = o.day; b.dry = pcNum(b.dry) + 1; }
-  if (hit) { b.dry = 0; b.got = o.day; b.parcel = Object.assign({ day: o.day }, o.ev ? { ev: o.ev } : null); }
+  const hit = pcCan(P, o.day) && pcRoll(`parcel:${o.day}:${o.who || ""}`) < parcelOdds(P, o.day, o.floor, o.ev), b = pcBox(P.cellar.box) ? P.cellar.box : (P.cellar.box = {}), past = pcPast(b, o.day);
+  if (!past && b.day !== o.day) { if (!b.wk || weekIndex(b.wk) !== weekIndex(o.day)) b.wk = o.day; b.day = o.day; b.dry = pcNum(b.dry) + 1; }
+  if (hit) { b.dry = past ? 1 /* 找到以後，今天又開過壹天 */ : 0; b.got = o.day; b.parcel = Object.assign({ day: o.day }, o.ev ? { ev: o.ev } : null); }
   return { found: hit, held: !!parcelHeld(P) };
 }
 export function parcelSay(P, o) {
@@ -61,10 +64,10 @@ const pcMat = (P, id, n) => { const bag = storyState(P).bag; bag[id] = pcNum(bag
 export const parcelWait = (P, o) => (!parcelHeld(P) ? "" : !o.win ? "keep" : pcOf(P).open === o.day ? "next" : o.when === "today" ? "walk" : "next");
 // 這場活動的帽布拿過了嗎（入口那句、沒過的時候那行）
 export const parcelPaid = (P, ev) => !ev || pcOf(P).ev === ev.id;
-// 今天怪箱子的帽布拿過了嗎
-export const parcelOdd = (P, day) => pcOf(P).odd === day;
+// 那天怪箱子的帽布拿過了嗎（那天以後拿過的也算：補算昨天的，不會把今天的又打開）
+export const parcelOdd = (P, day) => pcOf(P).odd >= day;
 // 入口那句寫哪壹種："held" 手上有、過了就拆｜next 手上有、今天拆過了｜week 這週還沒開過箱｜found 今天找到過了｜first 這週第壹次就是今天（整天都是 3 倍）｜"" 平常。活動只有平常那種才真的多
-export const parcelNote = (P, day) => { const b = pcOf(P); return parcelHeld(P) ? (b.open === day ? "next" : "held") : !b.wk || weekIndex(b.wk) !== weekIndex(day) ? "week" : b.got === day ? "found" : b.wk === day ? "first" : ""; };
+export const parcelNote = (P, day) => { const b = pcOf(P); return parcelHeld(P) ? (b.open === day ? "next" : "held") : !b.wk || weekIndex(b.wk) !== weekIndex(day) ? "week" : b.got === day ? "found" : pcFirstWeek(b, day) ? "first" : ""; };
 export function parcelTake(P, o) {
   const p = parcelHeld(P), b = pcOf(P); if (!p || isFree(P) || !o || !o.day || b.open === o.day) return null;
   const id = parcelNext(P, o.day, o.who || ""), it = pcDeco(id), out = { id, kind: it ? it.slot : id === "mats" ? "mats" : "tool", tone: it ? id.split("-").pop() : null, event: !!p.ev };
@@ -75,7 +78,7 @@ export function parcelTake(P, o) {
 }
 export function parcelMats(P, o) {
   const C = NUM.cellarParcel, out = []; if (!P || !pcBox(P.cellar) || isFree(P) || !o || !o.chest) return out; const b = pcBox(P.cellar.box) ? P.cellar.box : (P.cellar.box = {});
-  if (o.chest === "odd" && b.odd !== o.day) { b.odd = o.day; out.push(Object.assign(pcMat(P, treatMat(), C.oddCloth), { why: "odd" })); }
+  if (o.chest === "odd" && !parcelOdd(P, o.day)) { b.odd = o.day; out.push(Object.assign(pcMat(P, treatMat(), C.oddCloth), { why: "odd" })); }
   if (o.ev && o.today && b.ev !== o.ev) { b.ev = o.ev; out.push(Object.assign(pcMat(P, treatMat(), C.eventCloth), { why: "event" })); }
   return out;
 }

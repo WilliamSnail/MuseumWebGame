@@ -22,6 +22,7 @@
 //     pay 打完兩人都記到、重進不重複、撈籌碼進錢包／latepay 關掉馬上走完、回來補拿／latelead 隊長走完時不在，半分鐘後回來／lategone 離太久才回來
 //   gift 限時活動「壹起下去」走完（決定 0236）：兩張結果卡、籌碼進錢包、換壹份、重進不重複；隊長收掉那場以後，斷線的人還領得到。要在活動的時間裡走：npm run cloud -- mid --screens 活動送的（那台機器會撥時鐘）
 //   parcel／parcellate 寶箱的布包：兩個人都快滿保底，甲開箱、各自拆到自己的、重進不重複；late：乙開完箱就關掉，走完才回來補拿
+//   nextday  走完時乙不在，過了早上五點才回來：常設的那場，布包照出發那天骰；昨天的每日場景，今天的清單裡沒有，也補得到（12-25）
 const { open, sleep } = require("./crate_check.cjs");
 
 const J = JSON.stringify, fs2 = require("fs");
@@ -360,6 +361,24 @@ const parcelCase = async (c, H, late) => {
   for (const [i, b] of c.L.entries()) { b.close(); const n = await reenter(c, i, b.u); await n.run("__qa.go('crate')"); await n.until("!!document.querySelector('.crate-seats,.crate-people')", 20000); await sleep(3000); c.line(!(await n.run("!!document.querySelector('.bdl')")) && J(await box(c.ids[i])) === J(got[i]), `${n.u} 重新進來不會再拆、存檔壹樣`); }
 };
 CASES.parcel = (c, H) => parcelCase(c, H); CASES.parcellate = (c, H) => parcelCase(c, H, true);
+// 隔天才回來：乙關掉以後，把伺服器上那場的編號改成昨天晚上十壹點出發（編號最後就是出發的時間），再讓他進來
+CASES.nextday = async (c, H) => {
+  const G = c.G, today = G.todayStr(), Y = G.addDays(today, -1), id = c.ids[1], cellar = async () => ((await doc("saves/" + id)).profiles.challenge || {}).cellar || {}, take = "(()=>{const x=[...document.querySelectorAll('.crate-veil button')].find(k=>k.textContent.trim()==='收下');x&&x.click()})()";
+  const { CELLAR_DATA } = await import(require("url").pathToFileURL(require("path").resolve("functions/shared/cellar_day_data.js")).href), daily = ((CELLAR_DATA.days[Y] || {}).scene || {}).id;
+  let B = c.L[1]; await B.run("(()=>{const P=__qa.P();(P.cellar=P.cellar||{}).box={dry:50,day:'2026-12-01',wk:'2026-12-01'}})()"); await B.run("__qa.NET.flush()"); await sleep(2000);
+  await H.fight(c.L); const pid = await c.L[0].run("__crate.people.pid"); B.close(); await sleep(1500);
+  const run = JSON.parse((await db("boardRun/" + pid, "GET")).j), was = run.s.things.find(t => t.chest); run.s.over = "win"; run.s.how = "find"; run.s.there = c.ids;
+  const back = async (n, change) => { run.id = G.bpRunId(pid, Date.parse(Y + "T23:00:00+08:00") + n); change(); run.n++; await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await db(`parties/${pid}/phase`, "PUT", "done"); await sleep(1500); B = await reenter(c, 1, B.u); const seen = await B.until(VEIL + "||!!document.querySelector('.bdl')", 30000); await c.shot(B, "n" + n + "回來"); return seen; };
+  c.line(!!was, "這場有寶箱"); c.line(await back(1, () => Object.assign(was, { chest: "odd", item: null, san: 0, opened: true, seen: true })), "常設的那場：隔天回來看到補發");
+  if (await B.until("!!document.querySelector('.bdl-go')", 15000)) { await B.run("document.querySelector('.bdl-go').click()"); await B.until("!!document.querySelector('.bdl.is-shown')", 30000); await sleep(600); await B.run("document.querySelector('.bdl-go').click()"); await sleep(1500); }
+  let s; for (let k = 0; k < 30; k++) { s = await cellar(); if ((s.paid || []).includes(run.id)) break; await sleep(500); } console.log("　　", J(s.box)); const b = s.box || {};
+  c.line(b.day === Y && b.got === Y && b.odd === Y, `開箱、找到布包都記在出發那天 ${Y}`); c.line(b.open === today && !b.parcel, "布包是今天拆的"); await B.run(take); await sleep(4000); B.close();
+  if (!daily) { console.log("　　昨天沒有每日場景，後半不走"); return; }
+  c.line(await back(2, () => { run.scene = daily; run.s.things = run.s.things.filter(t => !t.chest); }), "昨天的每日場景：隔天回來也看到補發");
+  for (let k = 0; k < 30; k++) { s = await cellar(); if ((s.paid || []).includes(run.id)) break; await sleep(500); } console.log("　　", J({ scenes: s.scenes, pay: s.pay, walk: s.walk }));
+  c.line(!!(s.scenes || {})[daily] && s.pay.today !== daily, "記在昨天的那場，今天的那場沒有被當成走過"); await B.run(take); await sleep(4000); B.close();
+  const n = await reenter(c, 1, B.u); await n.run("__qa.go('crate')"); await sleep(5000); const z = await cellar(); c.line(!(await n.run(VEIL)) && J([z.paid, z.scenes, z.box]) === J([s.paid, s.scenes, s.box]), "再進來一次不會再給");
+};
 // 隊長在走完的時候剛好不在，半分鐘後回來：還在隊伍裡，拿得到那一場（以前 10 秒就被移走）
 CASES.latelead = async (c, H) => { const { veil } = await missed(c, H, 28000, 0); c.line(veil, "隊長走完時不在，半分鐘後回來看到補發"); };
 CASES.lategone = async (c, H) => { const { veil, s, run } = await missed(c, H, 80000); console.log("　　離開 80 秒才回來：" + (veil || s.paid.includes(run.id) ? "有補發" : "沒有補發")); };
