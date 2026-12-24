@@ -13,7 +13,7 @@
 //    - 第一次做到 → 這頂帽子打開、給一份材料（P.limited.stock[帽子名]，跟星光絨同一格）。
 //    - 用掉的地方是 core/logic_base.js 的 finishMake（做成失敗作不用掉）；沒有材料時 core/logic.js 的 canMake 會擋。融合不會遺傳這九頂（core/systems.js 的 fusionChild）。
 //    - 還有能用的就不再給（hatcraft.js 的 hatAlive）。上次給完之後又做到一次，就再給一份：還有能用的話先等著，沒有了下次看的時候就給。
-//      帽子要素材（決定 0231，NUM.hats.open）還沒打開：能用的＝手上的。打開以後：手上和佩佩頭上都算，全部 0% 才再給，給的是把壹頂補回 100%；不能用素材造、不能修。
+//      帽子要素材（決定 0231，NUM.hats.open）還沒打開：能用的＝手上的。打開以後：手上和佩佩頭上都算，全部 0%（或剩最後壹次）才再給：有 0% 的補回 100%，沒有就多壹頂；不能用素材造、不能修。
 //    - 一天拿幾份沒有上限（翊文 12-24）：買一次、賠一次、走一場都各算一次。
 //    - 買更多、抱著過夜看的是現在：手上那份用掉以前就把股票賣光，下一份要重新持有才算。等它送到的那頂，看到過持有就開始等，賣掉也照樣到。股票分割讓股數變多會當成又買了（很少發生，最多多一份）。
 //    - 以前的限定帽子不是材料，不受影響。
@@ -41,7 +41,7 @@
 // ================================================================
 import { LIMITED_ITEMS, NUM } from "../core/config.js";
 import { daysBetween, isFree } from "../core/logic_base.js";
-import { hatAdd, hatAlive, hatCount, hatFor, hatRefill, hatsInHand } from "./hatcraft.js";
+import { hatAdd, hatAlive, hatCount, hatFor, hatHave, hatList, hatRefill } from "./hatcraft.js";
 import { grantLimited, ownsLimited } from "./signin.js";
 import { OUT_STOCKS } from "../stock/text.js";
 
@@ -133,8 +133,11 @@ export function capLeft(P, id) { const it = capItem(id); return !it || !P ? 0 : 
 export function capOut(P, opt) {
   const it = capItems().find(x => x.opt === opt);
   if (!it || !P || isFree(P) || hatFor(P, opt)) return "";
-  if (hatsInHand(P, opt).length) return `手上的「${opt}」剩不到 ${NUM.hats.make}%，不夠再做壹隻`;
-  return `「${opt}」的材料用完了：${capHow(it.id, true)}`;
+  const all = NUM.hats.open ? hatList(P, opt) : [], hand = all.filter(x => x.on === null), once = hand.find(x => x.again), how = capHow(it.id, true);
+  if (once) return `手上的「${opt}」只夠做最後壹隻，要帽布 ${once.again.cloth}，還差 ${once.again.cloth - hatHave(P).cloth}`;
+  if (hatAlive(P, opt) > 0) return hand.some(x => x.d > 0 && !x.last) ? `手上的「${opt}」剩不到 ${NUM.hats.make}%，不夠再做壹隻` : `「${opt}」戴在佩佩頭上，先拿下來才能做`;
+  if (hand.length) return `手上的「${opt}」${hand.some(x => x.last) ? "剩最後壹次，不能拿來做" : "壞了"}。要再拿壹頂：${how}`;
+  return `「${opt}」的材料用完了：${how}`;
 }
 
 // 做到哪了：{ n, need, done }。n 是 null ＝ 這次不知道。拿過一次以後，算的是上次給完之後的

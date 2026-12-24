@@ -178,6 +178,7 @@ const STEPS = [
   ["股票證交稅 0.3%（台股、館內股；美股不收）、平均成本、持股明細欄位（規劃 2.8f 補）", ["test/stock/stock_tax.test.cjs"]],
   ["賭場的實況和斗內（開播、搶不走、到期和離線算下播、斗內金額範圍和守恆、不能斗自己、不夠錢、每日上限、收款上限、換日、壞資料、實況主沒有錢包、資料庫規則，決定 0053）", ["test/casino/casino_live.test.cjs"]],
   ["帽子要素材、壹頂壹頂記：造、修、做新的會磨、融合、送禮、委託、舊存檔；帽子總數不會憑空變多（決定 0231）", ["test/social/hatcraft.test.cjs"]],
+  ["替佩佩換帽子：名字跟著走、撞到同壹個樣子先挑名字、展台跟著改；圖鑑記做過哪幾格（決定 0231）", ["test/social/hatswap.test.cjs"]],
   ["交代人互動（閒聊、來訪、臨時拜託、送禮、交談紀錄、Lv3 稱號，決定 0151）", ["test/social/giver.test.cjs"]],
   ["館友證的廳徽章（九枚都有字、從現有紀錄算、大廳和公佈欄另外記、賭場看伺服器、自由模式不顯示、壞資料，12-10）", ["test/social/room_badges.test.cjs"]],
   ["交代人資料打包（shared/npc/givers.js 跟上 content/givers）", ["test/tools/givers_pack.test.cjs"]],
