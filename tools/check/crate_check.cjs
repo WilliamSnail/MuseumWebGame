@@ -22,6 +22,7 @@ async function open(url, W, H) {
   const send = (method, params = {}) => new Promise(r => { id++; wait.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
   const run = async code => { const r = await send("Runtime.evaluate", { expression: code, awaitPromise: true, returnByValue: true }), x = r.result && r.result.exceptionDetails; if (x) errs.push("檢查的程式：" + ((x.exception || {}).description || x.text)); return !x && r.result && r.result.result ? r.result.result.value : undefined; };
   await send("Runtime.enable"); await send("Page.enable"); await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: W < 900 ? 2 : 1, mobile: W < 900 }); if (W < 900) await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: "performance.setResourceTimingBufferSize(3000)" }); // 檢查用載入紀錄找模組的網址，瀏覽器只留前 250 筆，後面的檔會找不到（12-24 地下多人「給道具」沒走到）
   await send("Page.navigate", { url });
   const until = async (code, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await run(code)) return true; await sleep(120); } return false; };
   return { run, send, on, until, errs, shot: async f => { fs.writeFileSync(f, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64")); console.log("　圖 " + f); }, close() { cdpClose(ws); kill(); } };

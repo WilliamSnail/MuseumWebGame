@@ -3,6 +3,7 @@
 //  書裡 [[字|動作]] 的動作表 BOOK_ACTIONS 在這裡，內容由 ui_rooms_main.js 加進來
 // ================================================================
 import { CORE_TOTAL, clampN, num } from "../../../shared/core/logic.js";
+import { LOOK_TOTAL } from "../../../shared/core/codex.js";
 import { pickText } from "../../../shared/story/choice.js";
 import { ADDONS, HIDE_CHROME, P, navTo, ptNode } from "./ui_core.js"; import { $$, UI, btn, h, icon, snd } from "./ui_dom.js"; import { pageReady, turnPage } from "./ui_pageturn.js";
 
@@ -80,7 +81,7 @@ export function bookReader(reader, title, pages, o = {}) {
 export const BOOK_LINK = /\[\[(.+?)\|(.+?)\]\]/g;
 
 export function bookLine(l) {
-  const s = String(l).split("{圖鑑格數}").join(num(CORE_TOTAL));
+  const s = String(l).split("{圖鑑格數}").join(num(LOOK_TOTAL)).split("{組合總數}").join(num(CORE_TOTAL));
   const parts = [];
   let last = 0, m;
   BOOK_LINK.lastIndex = 0;
