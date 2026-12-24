@@ -59,7 +59,7 @@ const prize = n => { const r = CELLAR_REWARDS[n]; return r ? h("span", { class: 
 // 每層多高（比例）：去得了的高。手機只多 0.2，大家分：最矮的那層也要有 44px 才點得到
 const floorParts = (floors, big) => { const n = floors.filter(f => f.st !== "lock").length || 1; return floors.map(f => (f.st === "lock" ? 1 : big ? 2 : 1 + 0.2 / n)); };
 const been = new Set(); // 這次開館走進去過的房間（重新整理就重來）
-const WHEN = { today: "今天", week: "這週", trial: "試煉", gate: "守門", base: "隨便走走" }; // 每種自己的顏色和小銅章（cellar_board/place.webp，順序跟這裡壹樣）；翊文 12-22：「不夠明顯分別」
+const WHEN = { today: "今天", week: "這週", trial: "試煉", gate: "守門", base: "直接探索" }; // 每種自己的顏色和小銅章（cellar_board/place.webp，順序跟這裡壹樣）；翊文 12-22：「不夠明顯分別」
 // 幫我挑：力氣大的先，三種本事盡量都有
 function autoTeam(all) { const l = all.map(it => ({ it, u: crewUnit(it) })).sort((a, b) => b.u.pw - a.u.pw || b.u.hp - a.u.hp), out = []; for (const g of ["heavy", "calm", "cheer"]) { const x = l.find(y => y.u.gift === g && !out.includes(y)); if (x) out.push(x); } for (const x of l) if (out.length < 3 && !out.includes(x)) out.push(x); return out.slice(0, 3).map(x => x.it.key); }
 
@@ -78,7 +78,7 @@ export async function mountCrate(root, o = {}) {
   const trialScene = id => { const r = trialRooms().find(x => "room:" + x.id === id); return r ? scRoomScene(r, "", true) : null; };
   const led = sc => !!sc && people.ready() && people.party.scene === sc.id;
   const places = f => scPlaces({ today: day && day.floor === f.n ? [day] : [], rooms: roomsOf(f), gate: scCanGo(f.n, best, "gate") || led(gates[f.n]) ? gates[f.n] : null, base: bases[f.n] || null }), canGo = (f, p) => o.trial || !!p.room || scCanGo(f.n, best, p.when === "gate" && people.ready() ? "base" : p.when), // 壹起下去：隊長選了守門，沒走過的也看得到；太深的照別的場景鎖住
-    kindOf = (f, p) => (p.when === "base" && scGuard(sceneOf(p.id)) && scCanGo(f.n, best, "gate") ? "gate" : p.when); // 這週隨便走走的就是守門：那格直接寫守門，走過的樓層每週都看得到壹格
+    kindOf = (f, p) => (p.when === "base" && scGuard(sceneOf(p.id)) && scCanGo(f.n, best, "gate") ? "gate" : p.when); // 這週直接探索的就是守門：那格直接寫守門，走過的樓層每週都看得到壹格
   let going = base, inRoom = null, was = null; /* was：要接著走的那場（crate_keep.js） */ if (!o.trial && P.cellar && P.cellar.run && P.cellar.run.extra) leaveCellar(P); // inRoom：正在走的是劇情的房間或試煉。上次走到卡片就關掉的：還沒選，當沒來過
    if (o.at && o.at.floor >= 1) { sel = o.at.floor - 1; place = Math.max(0, places(floors[sel]).findIndex(p => p.id === o.at.scene)); } else if (day) sel = Math.max(0, floors.findIndex(x => x.n === day.floor)); // 燈停在任務說的那層；沒有就停在今天有新東西的那層
   let team = readTeam().filter(k => all().some(it => it.key === k)); if (!team.length) team = autoTeam(all());

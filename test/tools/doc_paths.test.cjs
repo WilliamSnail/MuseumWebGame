@@ -53,5 +53,19 @@ T("還在用的文件：檔案、指令、某檔的某函式、被取代的決�
   assert.strictEqual(go("例如 `web/src/xxx.js`").length, 0); assert.strictEqual(go("> 狀態：已上線（決定 0001）\n\n改 `web/src/ui_dom.js`", "docs/規劃/a/甲.md").length, 0); assert.strictEqual(go("`web/src/ui_dom.js`", "docs/維護日誌/2026/a.md").length, 0);
   assert.deepStrictEqual(D.replacedOf({ "docs/決定/0067-a.md": "- 狀態：被第 0207 篇取代（選路）", "docs/決定/0016-b.md": "- 狀態：部分被第 0028 篇取代" }), { "0067": "0207" }, "只取代一部分的不算");
 });
+T("照著做的文件寫的 #畫面 要真的有；元件 id 和色碼不算（12-24）", () => {
+  const screens = D.screensOf({ "web/src/core/debug_boot.js": 'if (screen === "crate") {}', "web/src/rooms/a.js": 'SCREENS.lobby = root => h("div", { id: "st-follow" });' }), env = { files: [], npm: new Set(), read: () => "", replaced: {}, screens }, go = (t, f = "docs/操作/a.md") => D.facts({ [f]: t }, env);
+  assert.strictEqual(go("開 `#fight:p2` 看")[0], "docs/操作/a.md:1：沒有 #fight 這個畫面（看 web/src/core/debug_boot.js）");
+  assert.strictEqual(go("`#crate:board`、`#lobby`、`#st-follow`、`#A32F1E`、`#畫面`").length, 0);
+  assert.strictEqual(go("以前有 `#fight`").length, 0); assert.strictEqual(go("`#fight`", "docs/規劃/a/甲.md").length, 0, "規劃不查"); assert.strictEqual(go("`#fight`", "docs/規則/介面檢查紀錄.md").length, 0, "紀錄不查");
+});
+T("這次收掉的 export、SCREENS 名字，文件還寫著就擋；搬家、還在用的不擋（12-24）", () => {
+  const before = { "shared/a.js": "export function coopStart() {}\nexport const KEEP = 1;\nexport function inner() {}\nSCREENS.fight = r => 0;" }, after = { "shared/a.js": "function inner() {}\n", "shared/b.js": "export const KEEP = 1;" };
+  const go = (t, f = "docs/規則/a.md") => D.removed(before, after, { [f]: t });
+  assert.ok(/a\.md:2：還寫著 coopStart/.test(go("開頭\n叫 `coopStart(P)`")[0]));
+  assert.strictEqual(go("畫面 `SCREENS.fight`").length, 1); assert.strictEqual(go("網址 `#fight`").length, 1);
+  assert.strictEqual(go("`KEEP`、`inner`、`fight`、coopStart 沒加反引號").length, 0);
+  assert.strictEqual(go("`coopStart` 12-24 拿掉了").length, 0); assert.strictEqual(go("`coopStart`", "docs/維護日誌/2026/a.md").length, 0); assert.strictEqual(go("`coopStart`", "docs/決定/0001-a.md").length, 0);
+});
 console.log(`${pass} passed, ${fail} failed（文件路徑）`);
 process.exit(fail ? 1 : 0);

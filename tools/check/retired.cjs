@@ -66,7 +66,7 @@ function readAll(dir, out) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) readAll(p, out); else if (e.name.endsWith(".js")) out[path.relative(ROOT, p).split(path.sep).join("/")] = fs.readFileSync(p, "utf8"); }
   return out;
 }
-module.exports = { check, readAll, readDocs, checkWords, oldWords, GUIDE, WORDS, FLAGS };
+module.exports = { check, readAll, readDocs, checkWords, oldWords, GUIDE, GUIDE_SKIP, WORDS, FLAGS };
 if (require.main === module) {
   const { spawnSync } = require("../dev/child.cjs"), { load } = require("../../test/load_shared.cjs"), NUM = load().NUM;
   const list = spawnSync("git", ["-c", "core.quotepath=off", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }).stdout.split("\0").filter(f => f && fs.existsSync(path.join(ROOT, f)));
