@@ -5,7 +5,7 @@
 //  價格（casArtPrice）＝ 底價 × (1 ＋ 放久了 ＋ 景氣 ＋ 搶手)：
 //    底價：照稀有度四級（casArtTier）。放久了（casArtAge）：展出後前 ageFastDays 天每天 ＋ageFastPct%（為了兩個禮拜內回本），之後每天只 ＋ageUpPct%，最多 ＋ageCapPct%（到頂就停，不是穩賺）。
 //    景氣：反向，景氣差（house.econ.b < 0）畫價微漲、景氣好微跌，最多 ±moodPct%（casFxMood 只讀）。
-//    搶手：全館現在有幾個人持有這幅，每人 ＋demandPct%，最多 ＋demandCapPct%（house.art.own）。
+//    搶手：架上多快賣掉（當天 ＋demandCapPct%，放到最後一天幾乎沒有）；沒記到的舊畫照持有份數，每份 ＋demandPct%。
 //  錢怎麼動（守恆，shared/casino/book.js）：買＝錢包 → 莊家（casHouseMove "art"）；賣回＝莊家 → 錢包，只付 sellPct%，差額留在莊家。
 //    莊家現金不夠付就不收（reason），不印錢、不讓博物館資金墊。
 //  存檔：P.art（這間博物館的，跟收藏一起，不是某位參觀者的；舊存檔沒有，casArtFix 補）：
@@ -16,7 +16,7 @@
 //  純函式：「今天」從參數來，不碰亂數。伺服器入口在 functions/casino/art.js。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { casHouseMove } from "./book.js";
+import { casCount, casHouseMove } from "./book.js";
 import { casFxMood } from "./gdp.js";
 import { wmE } from "../world/core.js";
 import { casNum } from "./core.js";
@@ -171,7 +171,9 @@ function casArtPriceRaw(item, id, day, house, det) {
   const age = arDay(item && item.date) && arDay(day) ? casArtAge(Math.max(0, arDiff(item.date, day))) : 0;
   const b = casFxMood(house), mood = Number.isFinite(b) ? -b * C.moodPct : 0;
   const own = house && arBox(house.art) && arBox(house.art.own) ? arN(house.art.own[id]) : 0;
-  const demand = Math.min(C.demandCapPct, own * C.demandPct);
+  // 搶手看當初多快賣掉（art.fast，買的時候記的）；以前賣的沒有記，照舊看持有份數
+  const fast = house && arBox(house.art) && arBox(house.art.fast) ? house.art.fast[id] : undefined;
+  const demand = Number.isFinite(fast) ? Math.max(0, Math.min(C.demandCapPct, fast)) : Math.min(C.demandCapPct, own * C.demandPct);
   const K = NUM.casino.worldDoc.market.econ, arts = K ? K.artPct * wmE(house, "arts") : 0; // 拚經濟推文化藝術市場：畫價 ±artPct%（12-18；賣回只拿 sellPct%，短線吃不到）
   const rnd = !det && arDay(item && item.date) && arDay(day) && typeof id === "string" ? arRandom(item, id, day) : 1;
   return Math.max(C.unit, Math.round(base * (1 + (age + mood + demand + arts) / 100) * rnd / C.unit) * C.unit);
@@ -226,6 +228,10 @@ export function casArtBuy(w, house, P, work, day, book = null) {
   if (!Number.isFinite(+w.chips) || w.chips < price) return { ok: false, reason: CAS_ART.poor };
   if (house.art.paid + price > Math.max(0, Number.isFinite(+house.bankroll) ? +house.bankroll : 0) * C.heldPct / 100) return { ok: false, reason: CAS_ART.heldFull };
   w.chips -= price; casHouseMove(house, "art", price); house.art.paid += price;
+  const sold = book && book.works && book.works[work.id];
+  if (!(sold && sold.h && sold.h.length)) casCount(house, "artFirst", price); // 館內 GDP 只算第一次賣出
+  if (!arBox(house.art.fast)) house.art.fast = {};
+  house.art.fast[work.id] = Math.round(C.demandCapPct * Math.max(0, C.shelfDays - arDiff(work.date, day)) / C.shelfDays * 100) / 100; // 上架當天就賣掉＝滿，放越久越少
   house.art.own[work.id] = arN(house.art.own[work.id]) + 1;
   A.own[work.id] = { tier, date: work.date, d: day, paid: price, title };
   A.buys[day] = buysToday(A, day) + 1;
@@ -251,7 +257,7 @@ export function casArtSell(w, house, P, id, day) {
   for (const d of Object.keys(A.sells)) if (arDiff(d, day) > 14) delete A.sells[d];
   delete A.own[id];
   const left = arN(house.art.own[id]) - 1;
-  if (left > 0) house.art.own[id] = left; else delete house.art.own[id];
+  if (left > 0) house.art.own[id] = left; else { delete house.art.own[id]; if (house.art.fast) delete house.art.fast[id]; } // 沒人持有就不留搶手，文件才不會一直長
   return { ok: true, pay, paid: x.paid, id, lines: [arFill(CAS_ART.sellOk, { title: x.title, n: casNum(pay), paid: casNum(x.paid) })] };
 }
 

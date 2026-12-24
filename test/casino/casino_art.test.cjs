@@ -87,7 +87,7 @@ T("賣回：莊家付現價的 sellPct%，守恆；買來馬上賣一定虧，�
   const b = G.casArtBuy(s.w, s.house, s.P, work("a", 2), DAY); assert.ok(b.ok);
   const r = G.casArtSell(s.w, s.house, s.P, "a", DAY); assert.ok(r.ok, r.reason);
   assert.ok(r.pay < b.price, "馬上賣要虧");
-  assert.ok(r.pay <= Math.floor(G.NUM.art.tiers[2].base * (1 + G.NUM.art.demandPct / 100) * G.NUM.art.sellPct / 100) + 1);
+  assert.ok(r.pay <= Math.floor(G.NUM.art.tiers[2].base * (1 + G.NUM.art.demandCapPct / 100) * G.NUM.art.sellPct / 100) + 1);
   assert.strictEqual(s.w.chips, c0 - b.price + r.pay); assert.strictEqual(s.house.bankroll, h0 + b.price - r.pay);
   assert.strictEqual(total(G, s), t0, "賣回也守恆");
   assert.strictEqual(s.house.led.flow.art, b.price - r.pay, "帳上只剩價差");
@@ -107,7 +107,7 @@ T("放著賺不賺：短期賣回一定虧（隔天、第 3 天都虧），兩�
   const be = G.casArtBreakEven({ tier: 1, date: DAY }, "a", DAY, G.casHouseFix(G.casHouseNew(), DAY).house, G.NUM.art.tiers[1].base);
   assert.ok(be >= 10 && be <= 14, "回本天數 " + be);
   const s0 = fresh(G); G.casArtBuy(s0.w, s0.house, s0.P, work("a", 1), DAY);
-  const v = G.casArtView(s0.w, s0.house, s0.P, [], DAY); assert.ok(Math.abs(v.mine[0].breakEven - be) <= 1 && v.mine[0].breakEven >= 10 && v.mine[0].breakEven <= 14, "畫面看得到回本天數");
+  const v = G.casArtView(s0.w, s0.house, s0.P, [], DAY); assert.ok(v.mine[0].breakEven <= be && v.mine[0].breakEven >= 7 && v.mine[0].breakEven <= 14, "當天就買到的搶手加成讓回本早幾天，還是壹兩個禮拜：" + v.mine[0].breakEven);
   const late = fresh(G); G.casArtBuy(late.w, late.house, late.P, work("a", 1), DAY);
   const r14 = G.casArtSell(late.w, late.house, late.P, "a", add(DAY, 14)); assert.ok(r14.ok && r14.pay >= r14.paid, "放 14 天回本");
   // 最壞情況（買在景氣最好、沒人持有；賣在景氣最差、搶手到上限）第 1 天賣回也要虧
@@ -157,6 +157,15 @@ T("架上價：放著等不會比第一天便宜；收掉的日子照 shelfDays"
   assert.ok(dropped, "找不到會跌的畫");
   assert.strictEqual(G.casArtShelfPrice(it, dropped.id, dropped.day, null), G.casArtShelfPrice(it, dropped.id, DAY, null));
   assert.strictEqual(C.shelfDays, 7);
+});
+T("搶手看多快賣掉；GDP 只算第一次賣出", G => {
+  const C = G.NUM.art, day = d => add(DAY, d), a = fresh(G), b = fresh(G), book = G.casArtBookFix(null);
+  assert.ok(G.casArtBuy(a.w, a.house, a.P, work("q"), DAY, book).ok);
+  assert.strictEqual(a.house.art.fast.q, C.demandCapPct); assert.strictEqual(a.house.act.artFirst, a.P.art.own.q.paid);
+  assert.ok(G.casArtBuy(b.w, b.house, b.P, work("q"), day(C.shelfDays - 1), book).ok);
+  assert.ok(b.house.art.fast.q < C.demandCapPct / 2);
+  G.casArtBookAdd(book, "r", { day: DAY, how: "buy", uid: "u1", name: "甲", amt: 1 });
+  const c = fresh(G); assert.ok(G.casArtBuy(c.w, c.house, c.P, work("r"), DAY, book).ok); assert.ok(!c.house.act || !c.house.act.artFirst, "以前賣過的不再算");
 });
 T("名冊和清單：誰手上、經過誰；沒記名字的寫未知；還沒展出的不在清單", G => {
   const s = fresh(G), book = G.casArtBookFix(null);
