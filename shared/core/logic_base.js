@@ -623,8 +623,7 @@ export function jobReward(n) { return Math.max(1, Math.round((+n || 0) * NUM.rew
 // ---------- 系統 D：圖鑑、徽章、整類全收集 ----------
 // 做過哪些樣子（決定 0231：做過的那格，換了帽子也照樣亮；換帽子換來的樣子不算新的壹格）。圖鑑、徽章、整排收集、種類數都問這裡，不要直接數 P.pepes。
 //   P.pepes[長相].x ＝ 1：這個樣子只有換帽子換來的，沒有真的做過
-//   P.made ＝ { 長相: 1 }：做過，但最後壹隻換掉帽子了，收藏裡沒有
-// 最後壹隻送走的不記，那格會變暗，跟以前壹樣（要不要改還沒問）
+//   P.made ＝ { 長相: 1 }：做過，但最後壹隻換掉帽子、或送走了，收藏裡沒有（送走的從 12-24 開始記，翊文：「繼續亮著」；更早送走的沒有紀錄）
 export const madeHas = (P, k) => !!(P.pepes[k] && !P.pepes[k].x) || !!(P.made && P.made[k]);
 export const madeKeys = P => Object.keys(P.pepes || {}).filter(k => !P.pepes[k].x).concat(Object.keys(P.made || {}).filter(k => !(P.pepes || {})[k] || P.pepes[k].x));
 export function madeNow(P, k) { if (P.pepes[k]) delete P.pepes[k].x; if (P.made) delete P.made[k]; } // 真的做出（收到）壹隻：放進收藏以後叫

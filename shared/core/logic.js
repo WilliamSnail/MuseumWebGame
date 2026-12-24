@@ -77,7 +77,7 @@ export function newProfile(mode) {
     mood: free ? 50 : moodRoll.total * 5, moodRoll: moodRoll.faces,
     sanity: NUM.startSanity, myth: 0, insp: free ? 0 : NUM.startInsp,
     unlocked, unlockCount: 0,
-    pepes: {}, made: {}, failed: {}, pillows: {}, serial: 0, avatar: "", // made：做過、但最後壹隻換掉帽子的樣子（logic_base.js 的 madeKeys，決定 0231）；avatar：館友證的頭像，壹隻收藏過的佩佩的 key；空字串＝不用頭像（11-13）
+    pepes: {}, made: {}, failed: {}, pillows: {}, serial: 0, avatar: "", // made：做過、但最後壹隻換掉帽子或送走的樣子（logic_base.js 的 madeKeys，決定 0231）；avatar：館友證的頭像，壹隻收藏過的佩佩的 key；空字串＝不用頭像（11-13）
     seen: {}, chaptersRead: {}, mythFrom: {}, understood: {}, clues: {}, keeps: {}, choices: {}, scenes: {}, petName: "",
     day: null, hugDays: [], badges: {}, done: 0, comments: [], // hugDays：11-09 起不用了（連續抱抱枕治怪癖拿掉，決定 0027）；舊存檔有，先留著
     daily: null, quirks: [], bout: null, swapNext: false, dark: false, // quirks：{ type, cat, opt, since, until, task }，見 gainQuirk

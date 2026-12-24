@@ -71,7 +71,7 @@ T("圖鑑：做過的那格換掉以後照樣亮；換來的不算新的壹格�
 });
 T("送出換來的樣子：收到的人也不算做過，送回來也不算；做過的照舊", () => {
   const A = put(fresh(), CROWN), B = fresh(); assert.ok(ON.swapHat(A, CROWN, "沒有").ok); const g = ON.takeGift(A, { kind: "pepe", key: BARE }).gift; assert.strictEqual(g.x, true); assert.ok(ON.putGift(B, J(g), DAY).ok); assert.strictEqual(ON.codexCount(B), 0); assert.strictEqual(ON.badgeEarned(B, "first"), false);
-  const back = ON.takeGift(B, { kind: "pepe", key: BARE }).gift; ON.putGift(A, J(back), DAY); assert.strictEqual(ON.codexCount(A), 1); put(A, WIZ); const w = ON.takeGift(A, { kind: "pepe", key: WIZ }).gift; assert.ok(!("x" in w)); ON.putGift(B, J(w), DAY); assert.strictEqual(ON.codexCount(B), 1); assert.strictEqual(ON.codexCount(A), 1, "最後壹隻送走，那格照舊變暗");
+  const back = ON.takeGift(B, { kind: "pepe", key: BARE }).gift; ON.putGift(A, J(back), DAY); assert.strictEqual(ON.codexCount(A), 1); put(A, WIZ); const w = ON.takeGift(A, { kind: "pepe", key: WIZ }).gift; assert.ok(!("x" in w)); ON.putGift(B, J(w), DAY); assert.strictEqual(ON.codexCount(B), 1); assert.strictEqual(ON.codexCount(A), 2, "最後壹隻送走，那格繼續亮（翊文 12-24）");
   put(B, BARE, { x: 1 }); ON.putGift(B, { kind: "pepe", key: BARE }, DAY); assert.ok(!P0x(B)); assert.strictEqual(ON.codexCount(B), 2); ON.putGift(B, { kind: "pepe", key: BARE, x: true }, DAY); assert.ok(!P0x(B), "做過的不會被換來的蓋掉");
 });
 T("畫面的清單：手上每壹頂壹格，最完整的先；現在戴的免費帽子不列；自由模式解開的都能換、不記帳", () => {
