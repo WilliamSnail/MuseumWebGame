@@ -35,4 +35,11 @@ T("從《圖鑑之外》或換完帽子回來：停在主題頁也先給牆；�
   const params = { tab: "pepe", beyond: true }; delete params.beyond; delete params.at; // 按鈕做的事
   assert.strictEqual(G.codexViewOf("theme", params), "theme");
 });
+T("自由模式：湊滿也沒有領獎鈕、領不到", () => {
+  const P = fresh(G.CODEX_THEMES.flatMap(t => keys(t.id, t.rare ? "稀有" : "普通")));
+  assert.ok(G.themePages(P).every(p => p.full && p.ready));
+  P.mode = "free"; assert.ok(G.isFree(P));
+  assert.ok(G.themePages(P).every(p => p.full && !p.ready));
+  assert.ok(!G.themeClaim(P, G.CODEX_THEMES[0].id).ok);
+});
 console.log(`圖鑑主題頁：${pass} passed`);
