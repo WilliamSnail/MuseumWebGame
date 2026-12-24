@@ -38,7 +38,7 @@ async function shots(D, dir, days) {
     for (let i = 0; i < 60; i++) { try { await fetch(`http://localhost:${port}/`); break; } catch (e) { await wait(500); } }
     for (const d of days) {
       fs.writeFileSync(file, JSON.stringify(Object.assign(JSON.parse(keep), { cellarScene: D.S[d] }), null, 2) + "\n"); await wait(2000);
-      const out = path.join(dir, "畫面", "第" + d + "天"), r = spawnSync(process.execPath, [path.join(ROOT, "tools", "dev", "shot", "shot.cjs"), `http://localhost:${port}/#crate`, "--size", "p375,d1707", "--wait", "6000", "--js", "(async()=>{for(let i=0;i<60;i++){const b=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('提燈去'));if(b)return b.click();await new Promise(r=>setTimeout(r,500))}throw new Error('等了 30 秒，沒有「提燈去」')})()", "--js", "new Promise(r=>setTimeout(r,8000))", "--out", out], { cwd: ROOT, encoding: "utf8" });
+      const out = path.join(dir, "畫面", "第" + d + "天"), r = spawnSync(process.execPath, [path.join(ROOT, "tools", "dev", "shot", "shot.cjs"), `http://localhost:${port}/#crate`, "--size", "p375,d1707", "--wait", "6000", "--js", "(async()=>{for(let i=0;i<60;i++){const b=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('提燈去'));if(b)return b.click();await new Promise(r=>setTimeout(r,500))}throw new Error('等了 30 秒，沒有「提燈去」')})()", "--js", `new Promise(r=>setTimeout(r,8000)).then(()=>{if(!document.body.innerText.includes(${JSON.stringify(D.S[d].title)}))throw new Error("畫面不是這壹場（網頁還沒讀到新的檔），重照壹次")})`, "--out", out], { cwd: ROOT, encoding: "utf8" });
       console.log(r.status ? `✗ 第 ${d} 天沒照到：${(r.stderr || r.stdout).slice(0, 300)}` : `照好 ${out}`);
     }
   } finally { fs.writeFileSync(file, keep); v.kill(); }
