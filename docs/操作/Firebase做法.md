@@ -42,7 +42,7 @@ Hosting：放 dist/，網址 專案名.web.app
 | `casinoLegacy/{小寫 email}` | 舊 Discord 21 點的資料：`chips`、`achievements`、`properties`；翊文之後放。認領後多 `claimedBy`。**不放進 repo** | 沒有人（只有 Functions） | 翊文（後台）；Functions 只標 `claimedBy` |
 | `mail/{uid}/items/{id}` | 伺服器的信（送佩佩、來訪的謝禮，之後的補償）。領了標 `claimed`，不刪 | 沒有人（瀏覽器叫 Functions 的 `socialNews` 拿） | 只有 Functions |
 | `calls/{uid}/items/{id}` | 「請你去看我的展廳」（11-09）：編號 `call-日期-請的人`，同一天同一位只有一則（再請就蓋過去、變回沒看過）。看過標 `seen`，不刪 | 沒有人（瀏覽器叫 `socialNews` 拿；沒寫進規則，走「一律不准」） | 只有 Functions |
-| `boards/{週}`、`boards/latest` | 每週排行榜（決定 0039）：榜單、建議、提醒、`posted`。只有暱稱和榜上的數字，沒有 uid、email。`latest` 是最新一週的整份複製 | 館友 | 只有 `tools/content/discord/weekly_board.cjs`（Admin SDK） |
+| `boards/{週}`、`boards/latest` | 每週排行榜（決定 0039）：榜單、建議、提醒、`posted`。只有暱稱和榜上的數字，沒有 uid、email。`latest` 在週一是上週的定稿，其他天每天改成本週到現在的榜單 | 館友 | 只有 `tools/content/discord/weekly_board.cjs`（Admin SDK） |
 | `discordLinks/{discordId}`、`discordUids/{uid}` | Discord 聯動（決定 0051）：Discord 帳號 ↔ 遊戲帳號，兩邊都唯一、可以解除 | 沒有人（只有 Functions；走最下面的「一律不准」） | 只有 Functions |
 | `discordCodes/{L碼、u uid、J碼、j discordId}` | 綁定碼（6 位數，10 分鐘）、自己加入的連結碼（16 個字，30 分鐘），用掉標記 | 沒有人 | 只有 Functions，交易 |
 | `discordTries/{discordId}` | 綁定碼打錯幾次（10 分鐘內 5 次暫時擋） | 沒有人 | 只有 Functions |
@@ -80,15 +80,16 @@ Hosting：放 dist/，網址 專案名.web.app
 
 ## 三、Cloud Functions（伺服器說了算）
 
-都用 callable（`onCall`）：瀏覽器呼叫、帶著登入憑證，Functions 檢查是館友才做。
+都用 callable（`onCall`）：瀏覽器呼叫、帶著登入憑證，Functions 檢查是館友才做。（排程和公開 JSON 那幾支不是 callable。）
+
+下表只寫主要的。全部有哪些看 `functions/index.js`，`casino` 有哪些動作看 `functions/casino/core.js`。
 
 | 名字 | 做什麼 | 哪一步 |
 |---|---|---|
 | `join` | 第一次登入：email 在邀請名單上 → 建 `members/{uid}`。網址帶 `?join=碼`（Discord 的 `/pepe-加入`）時多傳 `{ code }`：碼有效就建館友、建 `invites`（`source: "discord"`）、綁定、發獎勵；沒帶碼完全照舊 | M1、決定 0051 |
 | `discordBot` | **不是 callable，是 HTTPS（`onRequest`）**：Discord 的 Interactions Endpoint。驗 ed25519 簽名（`req.rawBody`、`X-Signature-*`），過不了 401；沒設定 503；PING 回 PONG；只收設定的伺服器。八個 `/pepe-…` 指令當場讀寫、回覆（`functions/discord/bot.js`、規則 `shared/discord/core.js`） | 決定 0051 |
 | `discordLinkCode`、`discordLinkState`、`discordUnlink` | 遊戲裡的「綁定 Discord」：拿 6 位數碼、看狀態（`configured` 是 false 就是還沒開通，畫面不顯示）、解除（`functions/discord/link.js`） | 決定 0051 |
-| `invite`、`inviteReply`、`partyAction` | 邀請、隊伍（準備、挑佩佩、開始、離開） | M3 |
-| `fuseTogether` | 兩個人一起融合：讀兩份存檔 → `shared/core/systems.js` 的 `fuseTogether` → 兩份都寫回（`rev` 加一）→ 通知 | M3 |
+| `invite`、`inviteReply`、`partyAction` | 邀請、隊伍（準備、挑佩佩、開始、離開）。兩個人一起融合就是 `partyAction` 的 `start`：讀兩份存檔 → `shared/core/systems.js` 的 `fuseTogether` → 兩份都寫回 → 通知 | M3 |
 | `coopStep` | 舊的合作地下（open、start 12-22 起擋了，開不了新的一趟）：開隊、選層數、留守、開始、投票、看完了、搬、猜、敲一下、說話和打字、檢舉、時間到、接回去、移出斷線的人（`shared/coop/core.js`、`coop/flow.js`、`coop/fun.js`） | M4 |
 | `boardStep` | 新的地下一起下去（決定 0211）：開隊、帶的道具、出發、動一步、復原、結束回合、時間到。走到一半的那場放 Realtime Database `/boardRun/{隊伍}`；開始時只讀存檔（`shared/cellar/board_party.js`、`functions/coop/board.js`） | 12-22 上線 |
 | `coopTrace` | 報告掛展廳、貼交誼廳；留言牌、按讚、領讚的靈感、影子、幽影（`shared/coop/trace.js`） | M2、M6 |
@@ -117,7 +118,7 @@ Hosting：放 dist/，網址 專案名.web.app
 | `restore()` | 等 Auth 告訴我上次登入的是誰 |
 | `loadSave()`、`save()` | `saves/{uid}` 的交易：讀到的 `rev` 跟上次的不一樣 → `conflict` |
 | `connect()`、`where()`、`roster` | `/status`：寫自己的、聽全部的、`onDisconnect` |
-| `send(msg)` | 叫對應的 Function |
+| `send(msg)` | 不用了，固定回 `false`（邀請、隊伍直接叫 Function） |
 | `on("message")` | 聽 `/inbox/{uid}` |
 | `readBoard()` | 讀 `boards/latest`（本週榜單，決定 0039）。只有 Firebase 版有 |
 
@@ -209,7 +210,7 @@ npm run dev         # 遊戲（Vite），開發時自動連模擬器
 gh workflow run firebase-task.yml -f action=stats
 ```
 
-這幾件以外都不能做（讀存檔、改存檔、刪資料都不行）。email、名字在紀錄裡遮掉，不寫進 repo。
+另外還有查問題、改經濟資料的固定動作（有的會讀存檔，有的會寫正式資料），看 `伺服器除錯.md` 的工具那一節和 `tools/fb/fb_task.cjs` 的 `ACTIONS`。會寫東西的翊文要求才按；只讀的 AI 自己跑（決定 0158）。email、名字在紀錄裡遮掉，不寫進 repo。
 
 ## 十、每週排行榜（決定 0039）
 
@@ -217,6 +218,7 @@ gh workflow run firebase-task.yml -f action=stats
 
 - **什麼時候**：每週一台灣時間 05:15（cron `15 21 * * 0`，UTC 週日 21:15）。GitHub 的排程可能晚幾分鐘，只在預設分支跑。
 - **算哪一週**：一律是剛過完的那一週。週三手動按，算的也是上一週。
+- **每天更新**：台灣 05:35 把這週到現在的榜單寫進 `boards/latest`，不發 Discord，週一跳過（手動是 `daily` 選項）。
 - **順序**：讀 `members`、`saves` → 跟 `boards/{上週}/private/people` 相減 → 先寫快照（`boards/{週}`、`boards/{週}/private/people`、`boards/latest`）→ 再發 Discord → 發了才記 `posted`。
 - **Discord 沒放或發失敗**：快照已經寫了。再跑一次會用同一份榜單補發（不重算）。發失敗那次的 Actions 會是紅的；沒放金鑰是綠的。
 - **同一週不發兩次**：看 `posted`。`force` 會重算、再發一次，數字會變成現在的。

@@ -1,7 +1,7 @@
 // 今天的 dN.json 骨架（11-16 每日排程優化：以前 Claude 自己手打整個結構，格式錯了要等 day:check 才知道，重改）
 //   npm run day:new                       照今天（day_plan 的判斷：台灣日期，05:00 換日）產生 content/weeks/<週>/dN.json 骨架
 //   npm run day:new -- --date 2026-11-18  指定日期
-// 骨架有：day、date、holiday、公佈欄、書（週日自動多結局書、主線章節書的空殼）、3 個每日任務、今日特展 3 幅（svg 先放 stub）、market（平日）、adds。
+// 骨架有：day、date、holiday、公佈欄、書（週日自動多結局書、主線章節書的空殼）、6 個每日任務（3 個寫好、3 個待寫）、今日特展 3 幅（svg 先放 stub）、market（平日）、adds。
 //   要填的地方都寫「待寫」：day:check --strict 看到「待寫」會擋，所以沒填完不能上線。
 //   今天是揭露日：第壹本書先掛 clue 的空位；週日：印出要做的事（結局、主線章、answer、回聲週的進展）。
 //   昨天留的鉤子（帳本 weeks.<週>.hooks）印在最上面，今天的開頭要接它。

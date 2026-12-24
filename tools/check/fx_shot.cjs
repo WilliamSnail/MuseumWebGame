@@ -1,0 +1,50 @@
+// 立體動畫的照片：每一種照幾個時間點，看有沒有演、演完有沒有收乾淨、有沒有出錯（12-24）。three.js 的演出（web/src/fx/*_3d.js）改了就跑。
+// 用法：npm run cloud -- ui --screens 立體動畫 --photos 照片資料夾（在 GitHub 上跑，不佔這台）；只跑幾種：--screens 立體動畫:展廳亮燈
+//       本機：node tools/check/fx_shot.cjs [--only 展廳亮燈] [--url http://localhost:5173] [--out 照片資料夾]
+// 沒有顯示卡的機器遊戲會自動不演：這裡假裝有，再讓時間一格一格走，慢的機器照到的時間點也一樣。所以速度不能用這支量，要在有顯示卡的電腦上量
+// 加一種：CASES 加一行
+const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", "..");
+const PC = ["電腦", 1366, 650, 0], BIG = ["大電腦", 1707, 850, 0], PH = ["手機", 375, 740, 1], SMALL = ["小手機", 360, 640, 1];
+// { 名字: { url 網址後段, sizes, at 照哪幾個毫秒, ready 等到這個才開始, begin 按下去（沒寫就是自己會演）, after 演完要對的 } }
+const CASES = {
+  展廳亮燈: { url: "mock&notice#hall:light", sizes: [PC, PH, SMALL, BIG], at: [250, 750, 1250, 1750, 2100], after: "!!document.querySelector('.xh-flag.on')" },
+  圖書館翻頁: { url: "mock#book", sizes: [PC, PH], at: [150, 300, 450], ready: "!!document.querySelector('.book .book-arrow.next')", begin: "document.querySelector('.book-arrow.next').click()", after: "/^2/.test(document.querySelector('.page-n').textContent)" },
+};
+module.exports = { CASES };
+if (require.main !== module) return;
+
+const U = require("./ui_check.cjs"), sleep = ms => new Promise(r => setTimeout(r, ms)), arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, out = arg("--out", path.join(ROOT, ".claude/立體動畫")), only = arg("--only", ""); fs.mkdirSync(out, { recursive: true });
+let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + t); };
+const HOOK = `(()=>{window.__errs=[];addEventListener('error',e=>{if(!/^ResizeObserver loop/.test(e.message))__errs.push(e.message)});addEventListener('unhandledrejection',e=>__errs.push('沒接住 '+(e.reason&&e.reason.message||e.reason)));
+const P=WebGL2RenderingContext.prototype,g=P.getParameter;P.getParameter=function(k){return k===37446||k===7937?'測試用的顯示卡':g.call(this,k)};
+const now=performance.now.bind(performance),raf=requestAnimationFrame.bind(window),st=setTimeout.bind(window);let hold=0,q=[],late=[],off=0,arm=false,id=0;const v=()=>hold||now()+off;window.__st=st;
+performance.now=v;window.requestAnimationFrame=f=>{const n=++id+1e6;q.push([n,f]);if(!hold)raf(flush);return n};const cancel=cancelAnimationFrame.bind(window);window.cancelAnimationFrame=n=>{q=q.filter(x=>x[0]!==n);cancel(n)};
+function flush(){if(arm&&document.querySelector('.gl-over')){arm=false;hold=v();return}if(!hold)run()}function run(){const l=q;q=[];const t=v();for(const[,f]of l)try{f(t)}catch(e){__errs.push(String(e.message||e))}}
+window.setTimeout=(f,ms=0,...a)=>{const at=v()+ms;return st(()=>{if(hold&&hold<at)late.push([at,()=>f(...a)]);else typeof f==='function'&&f(...a)},ms)};
+window.__fx={arm(){arm=true},held:()=>!!hold,step(ms){const end=hold+ms;while(hold<end-0.5){hold=Math.min(end,hold+40);const l=late.filter(x=>x[0]<=hold);late=late.filter(x=>x[0]>hold);l.forEach(x=>x[1]());run()}},go(){off=hold-now();hold=0;late.forEach(x=>st(x[1],Math.max(0,x[0]-v())));late=[];raf(flush)}};})()`;
+(async () => {
+  const want = only ? only.split(",") : Object.keys(CASES), no = want.filter(k => !CASES[k]); if (no.length) throw new Error(`沒有這一種：${no.join("、")}（有：${Object.keys(CASES).join("、")}）`);
+  const srv = arg("--url") ? { url: arg("--url") } : await U.startServer(await U.freePort()), B = await U.openBrowser(false, ["--enable-unsafe-swiftshader"]), E = c => B.evaluate(c);
+  try {
+    await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK });
+    const motion = x => B.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: x }] }), until = async (js, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await E(js).catch(() => false)) return true; await sleep(60); } return false; };
+    const pic = async n => { const r = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 88 }); fs.writeFileSync(path.join(out, n + ".jpg"), Buffer.from((r.result || r).data, "base64")); };
+    const open = async c => { const at = "f=" + Date.now(); await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); await B.send("Page.navigate", { url: `${srv.url}/?${at}&${c.url}` }); await until(`location.search.includes("${at}")&&!!window.__fx&&!!document.body`, 20000); await E("document.body.classList.add('orient-skip');1"); };
+    for (const k of want) {
+      const c = CASES[k]; await motion("no-preference");
+      for (const [n, w, h, ph] of c.sizes) {
+        await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph }); const t0 = Date.now(), tag = `${k}_${n}`;
+        await open(c); if (!c.begin) await E("__fx.arm();1");
+        if (c.begin) { if (!(await until(c.ready, 30000))) { say(false, tag + "：畫面沒有出來"); await pic(tag + "_沒出來"); continue; } await sleep(3500); if (c.load) await E(c.load); await pic(tag + "_0之前"); await E(`__fx.arm();${c.begin};1`); }
+        if (!(await until("__fx.held()", 40000))) { say(false, `${tag}：沒有演 ${await E("__errs.join('｜')")}`); await pic(tag + "_沒演"); continue; }
+        let at = 0; for (const ms of c.at) { await E(`__fx.step(${ms - at});1`); at = ms; await sleep(60); await pic(`${tag}_${ms}`); }
+        for (let i = 0; i < 25 && await E("!!document.querySelector('.gl-over')"); i++) await E("__fx.step(200);1");
+        await E("__fx.go();1"); await sleep(900); await pic(tag + "_完"); const errs = await E("__errs.join('｜')");
+        say(!(await E("!!document.querySelector('.gl-over,.got-fly')")), tag + "：演完收乾淨"); if (c.after) say(await E(c.after), tag + "：演完的樣子對"); say(!errs, `${tag}：沒有出錯 ${errs}`); console.log(`  ${Math.round((Date.now() - t0) / 1000)} 秒`);
+      }
+      const [, w, h] = PC; await motion("reduce"); await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await open(c); await E("__fx.arm();1"); if (c.begin) { await until(c.ready, 30000); await sleep(1500); await E(c.begin + ";1"); } else await sleep(5000);
+      await sleep(1500); say(!(await E("__fx.held()")), k + "：減少動態不演"); if (c.after) say(await E(c.after), k + "：減少動態，結果一樣");
+    }
+  } finally { B.close(); if (srv.proc) srv.proc.kill(); }
+  console.log(bad ? `有 ${bad} 件不對` : "都對"); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error("✗ " + e.stack); process.exit(1); });

@@ -315,7 +315,7 @@ export function taskText(t, W) {
     case "board": return "看公佈欄";
     case "withNpc": return "帶壹位旅客壹起下地下收藏庫";
     case "readWeek": return `讀這週的書 ${n} 本`;
-    case "dailyAll": return `每日任務全部做完 ${n} 天`;
+    case "dailyAll": return ((W && W.days) || []).some(ptsDay) ? `每日任務拿滿 ${NUM.story.pts.dayCap} 分 ${n} 天` : `每日任務全部做完 ${n} 天`;
     case "showDays": return `看完今日特展 ${n} 天`;
     case "ending": return "讀到這週的結局";
     default: return t.kind;
@@ -623,7 +623,7 @@ export function claimDayBonus(P, W, n, today) {
   // （新制的天：當天拿滿 dayCap 分多壹份；舊制：3 個都做完）
   if (!P || isFree(P) || !W || W.past) return { ok: false, reason: "這週已經過了" };
   const st = dayBonusState(P, W, n);
-  if (st !== "ready") return { ok: false, reason: st === "claimed" ? "領過了" : st === "late" ? "有補做的，這壹份只給當天做完的" : "3 個每日任務還沒都做完" };
+  if (st !== "ready") return { ok: false, reason: st === "claimed" ? "領過了" : st === "late" ? "有補做的，這壹份只給當天做完的" : ptsDay(dayOf(W, n)) ? `那天還沒拿滿 ${NUM.story.pts.dayCap} 分` : "3 個每日任務還沒都做完" };
   const S = storyState(P), rec = S.weeks[W.label] || (S.weeks[W.label] = { fb: W.fallback, first: today, bonus: {} });
   if (!isPlain(rec.bonus)) rec.bonus = {};
   rec.bonus[n] = today;
@@ -854,9 +854,9 @@ export function storyNotice(W, today, now) {
     sections: [
       ["大綱", W.summary],
       ["這週怎麼玩", [
-        "每天 05:00：圖書館書架的「每週劇情」多 1～2 本書，3 個每日任務換新，畫廊的「今日特展」換壹個主題。",
+        "每天 05:00：圖書館書架的「每週劇情」多 1～2 本書，每日任務換新，畫廊的「今日特展」換壹個主題。",
         "每週任務 5 個，做完壹個拿壹枚週章（週章會存起來，到兌換所換裝備、提升技能）。週日讀到這週的結局。",
-        "錯過的天，書都還在，可以補讀；每日任務這週裡都能補做，獎勵照領。但「3 個都做完，多壹份」和每週任務的「每日任務全部做完」只算當天做完的。",
+        `錯過的天，書都還在，可以補讀；每日任務這週裡都能補做，獎勵照領。但「${W.days.some(ptsDay) ? `拿滿 ${NUM.story.pts.dayCap} 分` : "3 個都做完"}，多壹份」和每週任務的「${W.days.some(ptsDay) ? "每日任務拿滿分" : "每日任務全部做完"}」只算當天做完的。`,
       ]],
       W.events.length ? ["限時活動", W.events.map(eventListLine).concat(["時間到了就回到平常的樣子；沒趕上也不會少什麼。"])] : null,
       ["兌換所", [`這週上架的限定頭飾：${limitedNames(shopOnSale(W, W.start))}。`]],

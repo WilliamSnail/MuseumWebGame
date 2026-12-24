@@ -2,6 +2,7 @@
 // 走真的 casGdpOf、casGdpIndex。假設：股票以外的 GDP 每天 300 萬上下 ±20%（正式站旅客花費約一天 110 萬，加餐車、21 點、拚經濟）；
 // 平常一天淨買在 −1,400 萬～＋4,000 萬（正式站 11-18～12-24 平均每天淨買約 1,300 萬）。大戶都是 2 億的量。
 "use strict";
+const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_gdp_stock"); // 低優先、跟別的大量計算排隊
 const { load } = require("../../load_shared.cjs");
 const G = load(), K = G.NUM.casino.gdp, RUNS = 200, DAYS = 70, BASE = 3000000, W = 200000000;
 const add = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);

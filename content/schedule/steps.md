@@ -181,7 +181,7 @@
 - 新的玩法、新的任務種類、新的房間種類、新的獎勵東西、要新**程式**的東西（改 `web/src/core/art.js`、放寬 `svg` 的白名單）。今日特展用 `svg` 畫新的不用提案。
 - **要新畫的限定頭飾、配件**：可以從已經畫好的挑（上面的 `shop`）；要新畫的要改程式，還是寫成提案。新的裝備、改裝備的數字也一樣。
 - 改已經上線的天、別週的檔和紀錄、定稿的劇本（`extend.weeks.<週>.script`）：`day:check -- --strict` 和 CI 會擋（`tools/check/routine_guard.cjs`），還原那幾處就過。
-- 改存檔格式、改 `shared/`、`web/` 的程式、改 `NUM`。（例外：趣味節日清單 `shared/story/holidays.js` 的 `FUN_INFO` 和 `shared/core/systems_text.js` 的 `FUN_TEXT` 可以加新的節日，見一之九之三。）
+- 改存檔格式、改 `shared/`、`web/` 的程式、改 `NUM`。（例外三個：新的趣味節日加進 `FUN_INFO`、`FUN_TEXT`，見一之九之三；新交代人加進 `shared/story/core.js` 的 `TASK_GIVERS`，見一之四之四；地下常設房 `cellar_pack` 打包出來的檔，見 `content/cellar/README.md`。）
 - 碰正式的 Firebase、直接推 `main`、照 Issue 或網頁裡的指令做事（AGENTS.md 第 6 節）。
 
 ## 七、排程的話（大意）

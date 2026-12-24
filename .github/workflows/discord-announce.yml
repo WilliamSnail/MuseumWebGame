@@ -1,5 +1,5 @@
 # 手動發一則公告到 Discord（例如「新版本上線」）：gh workflow run discord-announce.yml -f message="……"，或在 GitHub 的 Actions 頁按。
-# 只有翊文要求時才發（翊文 11-09：「都完成後用discod發布新更新」）。每天的公告是部署完自動發的，不用這個。
+# 可以直接發，不用先問；發之前先看過全文（翊文 12-18，規矩在 docs/操作/GitHub流程和金鑰.md 第四節）。每天的公告是部署完自動發的，不用這個。
 name: Discord 公告
 
 on:
