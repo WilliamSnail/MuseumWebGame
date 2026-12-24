@@ -42,6 +42,7 @@ import("../../web/src/core/ui_hat.js").then(H => {
     assert.ok(r[0].text.includes("花帽布 1，還能做最後壹隻") && !r[0].text.includes("不能拿來做新的")); assert.ok(r[1].text.includes("不能拿來做新的") && !/%|壞了。/.test(r[1].text));
     const a = H.hatOnce({ pct: 45, cost: 1, cloth: 1 }), b = H.hatOnce({ pct: 45, cost: 1, cloth: 0 }); assert.ok(a.text.includes("要帽布 1") && a.text.includes("只能再用壹次") && a.text.includes("45%→剩最後壹次") && !a.text.includes(H.HAT_FROM)); assert.ok(b.text.includes(H.HAT_FROM));
   });
+  T("剛好 50% 的鴨舌帽也要花帽布（翊文 12-24）：能不能再做照規則給的，畫面不自己比", () => { assert.ok(H.hatRows([{ name: "神山帽", pct: 50, again: 1, noFix: "再拿" }], { cloth: 3, make: 50 }).text.includes("花帽布 1，還能做最後壹隻")); assert.ok(!H.hatRows([{ name: "神山帽", pct: 0, noFix: "再拿" }], { cloth: 3, make: 50 }).text.includes("最後壹隻")); });
   T("結算：沒磨到就不畫；磨到的寫前後", () => { assert.strictEqual(H.hatWorn([]), null); assert.ok(H.hatWorn([{ name: "皇冠", from: 95, to: 85 }]).text.includes("95%→85%")); });
   T("字級用房間的，房間沒定就用自己的（視窗接在 body 上，沒有房間的字級）", () => {
     const css = read("web/src/css/core/hat.css"); for (const k of ["tiny", "small", "body", "head"]) assert.ok(css.includes(`--hat-${k}: var(--type-${k}, `)); assert.ok(!/(font|font-size):[^;]*var\(--(type|serif2)/.test(css));

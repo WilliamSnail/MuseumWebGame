@@ -72,7 +72,7 @@ export function hatRows(rows, o) {
   const pays = () => h("div", { class: "hatpay", role: "group", "aria-label": "修壹頂用哪壹種" }, h("span", null, "修壹頂用"), ["cloth", "button"].map(k => h("button", { type: "button", class: pay === k ? "on" : "", "aria-pressed": String(pay === k), onClick: () => { pay = k; snd("click"); draw(); $$(".hatpay button", box)[k === "cloth" ? 0 : 1].focus({ preventScroll: true }); } },
     cicon(PAY[k][1]), h("b", null, `${PAY[k][0]} ${cost}`), h("small", null, `你有 ${o[k]}`))));
   const row = r => {
-    const st = r.last ? "last" : hatState(r.pct), weak = r.last ? "。在地下用出壹招就壞，不能拿來做新的" : st === "out" ? "。沒有本事，也不能做新的" : r.again && r.pct < (o.make || 0) ? `。花帽布 ${r.again}，還能做最後壹隻` : r.pct < (o.make || 0) ? `。不到 ${o.make}%，不能拿來做新的` : null;
+    const st = r.last ? "last" : hatState(r.pct), weak = r.last ? "。在地下用出壹招就壞，不能拿來做新的" : st === "out" ? "。沒有本事，也不能做新的" : r.again ? `。花帽布 ${r.again}，還能做最後壹隻` : r.pct < (o.make || 0) ? `。不到 ${o.make}%，不能拿來做新的` : null;
     return h("div", { class: `hatrow ${st}` }, hatPic(r.name), h("div", { class: "hatrow-t" }, o.named ? h("b", null, r.name) : null, hatTag(r.pct, { last: r.last })),
       h("div", { class: "hatrow-a" }, r.who && r.onOff ? h("button", { type: "button", class: "hatoff", onClick: r.onOff }, "拿下來") : null,
         r.noFix ? h("span", { class: "hatnofix" }, "不能修") : r.pct < 100 ? hatFix({ small: true, cost, pay, cloth: o.cloth, button: o.button, onClick: r.onFix }) : null),
