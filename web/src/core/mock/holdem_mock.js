@@ -1,5 +1,5 @@
 // 德州的假牌局（11-22；12-23 換立體桌時搬來這裡、補到每個樣子都有）：網址 ?mock&holdem=…#casino:德州
-//   說明的字要壹個個看（12-25）：bb 我是大盲可以過牌、check 沒人下注、callall 跟注要用光、folded 我蓋牌了、allin 我全下了、short 籌碼不夠下壹手、lose 輸了（邊池沒份、金額很長）、win 大家都蓋牌、six 六個人攤牌（每個位子的牌型都看得到）
+//   說明的字要壹個個看（12-25）：raised 有人加注，bb 我是大盲可以過牌、check 沒人下注、callall 跟注要用光、folded 我蓋牌了、allin 我全下了、short 籌碼不夠下壹手、lose 輸了（邊池沒份、金額很長）、win 大家都蓋牌、six 六個人攤牌（每個位子的牌型都看得到）
 //   open 還沒開桌（選盲注）、wait 開好桌等人、join 被邀請來坐、play 輪到我（超時過 1 次）、full 六個人坐滿輪到我（阿茶是畫好頭像的旅客、小雨是還沒畫的）、other 輪到別人、over 攤牌（有邊池、兩位贏家）
 // 形狀照 shared/casino/holdem.js 的 casHView（手寫的，不是錄的）。每次叫 tick 都把倒數重設，畫面停著不會跳走
 import { NUM } from "../../../../shared/core/config.js";
@@ -35,6 +35,7 @@ export function holdemMockView(mode, me, now = Date.now()) {
 }
 // 說明的字每壹種都要有得看：從「輪到我」「攤牌」改幾個欄位
 const HINTS = {
+  raised: v => { v.seats[3].timeouts = 0; },
   bb: v => { const [xy, fu, kk, me] = v.seats; Object.assign(v, { street: 0, board: [], curBet: 10000, legal: { check: true, call: 0, minTo: 20000, maxTo: 390000, canRaise: true, fold: true }, log: [{ uid: xy.uid, nick: xy.nick, a: "fold", amt: 0, street: 0 }, { uid: fu.uid, nick: fu.nick, a: "call", amt: 10000, street: 0 }] }); Object.assign(fu, { put: 10000, bet: 10000, last: { a: "call", amt: 10000 } }); Object.assign(kk, { put: 5000, bet: 5000, last: { a: "sb", amt: 5000 } }); Object.assign(me, { put: 10000, bet: 10000, timeouts: 0, last: { a: "bb", amt: 10000 } }); xy.put = 0; },
   check: v => { v.seats.forEach(s => { s.put -= s.bet; s.bet = 0; s.timeouts = 0; if (s.st === "in") s.last = null; }); Object.assign(v, { curBet: 0, log: v.log.slice(0, 2), legal: { check: true, call: 0, minTo: 10000, maxTo: 380000, canRaise: true, fold: true } }); },
   callall: v => { const me = v.seats[3]; me.stack = 15000; me.timeouts = 0; v.legal = { check: false, call: 15000, minTo: 35000, maxTo: 35000, canRaise: false, fold: true }; },
