@@ -526,7 +526,7 @@ export function syncStory(P, W, today) {
   // 地下收藏庫走到第幾層（每日、每週任務「走到 B幾」）
   const run = P.cellar && P.cellar.run;
   if (run && !run.extra && run.floor) S.deep[today] = Math.max(S.deep[today] || 0, run.floor);
-  const cd = P.cellar && P.cellar.coopDeep; // 合作下去（shared/coop/base.js 的 coopMarkDeep）：今天走到第幾層也算
+  const cd = P.cellar && P.cellar.coopDeep; // 地下收藏庫走完記的（shared/cellar/pay.js）：今天走到第幾層也算
   if (cd && cd.date === today && cd.floor > 0) S.deep[today] = Math.max(S.deep[today] || 0, cd.floor);
   const cn = P.cellar && P.cellar.coopNpc; // 帶旅客下去（決定 0149）：伺服器開始那趟時記的
   if (cn && cn.date === today) storyAct(P, "withNpc", today, true);

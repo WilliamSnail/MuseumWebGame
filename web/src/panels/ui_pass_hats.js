@@ -11,7 +11,7 @@ import { hatMendText } from "../../../shared/social/hatcraft.js";
 
 export const HATS_FOLD = 6; // 先看得到幾頂，其他的按了才展開
 const CLASP_FROM = "地下收藏庫開到好的寶箱而且走贏、每週任務全做完";
-const NO_FIX = "手上和頭上的都壞了，再做到那件事就能再拿壹頂";
+const NO_FIX = "手上和頭上的都壞了，再做到那件事就能再拿壹頂", NO_FIX_LAST = "手上和頭上的都壞了（這頂也算），再做到那件事就能再拿壹頂"; // 剩最後壹次的，規則已經當它壞了
 const mat = (ic, name, n, from, use) => h("div", { class: "ph-mat" + (n ? "" : " none") }, h("span", { class: "ph-mat-i", "aria-hidden": "true" }, cicon(ic)),
   h("b", null, name, " ", h("strong", null, String(n))), h("small", null, `用來${use}`), h("small", null, `去哪裡拿：${from}`));
 // 手機：卡片只放圖、名字、幾個，說明收成壹行，按了展開。哪壹種是 0，去哪裡拿直接寫出來
@@ -27,7 +27,7 @@ let told = false, open = false; // told 說明、open 其他的帽子， 展開�
 export function hatsPane(H, o) {
   if (!H) return null;
   const all = hatsOrder(H.rows), show = open ? all : all.slice(0, HATS_FOLD), rest = all.length - HATS_FOLD;
-  const row = r => ({ name: r.hat, pct: r.d, last: r.last, again: r.again && r.again.cloth, noFix: r.never ? NO_FIX : null, onFix: pay => o.onMend(r, pay) });
+  const row = r => ({ name: r.hat, pct: r.d, last: r.last, again: r.again && r.again.cloth, noFix: r.never ? (r.last ? NO_FIX_LAST : NO_FIX) : null, onFix: pay => o.onMend(r, pay) });
   return h("section", { class: "sp-sec ph-sec" }, h("h3", null, `帽子　手上 ${all.length} 頂`),
     h("div", { class: "ph-mats" }, MATS(H).map(m => mat(...m))), how(H, o),
     all.length ? hatRows(show.map(row), { cloth: H.cloth, button: H.clasp, cost: H.mend, make: H.make, named: true, bag: true })

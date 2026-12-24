@@ -169,7 +169,7 @@ export function hatNeedText(hat) {
   if (!r) return "";
   return `帽布 ${r.cloth}` + (r.clasp ? `、帽扣 ${r.clasp}（沒有帽扣：共帽布 ${r.cloth + NUM.hats.claspCloth * r.clasp}）` : "");
 }
-export const hatCapText = () => "會磨損，不能修：手上和頭上的都壞了，才能再拿壹頂";
+export const hatCapText = () => "會磨損，不能修：手上和頭上的都壞了（剩最後壹次也算），才能再拿壹頂";
 export const hatMendText = () => `手作坊、選隊員的時候都能修，壹頂帽布 ${NUM.hats.mend}，補滿`;
 export function hatMadeText(hat, to, last) {
   if (last) return "剩最後壹次。";

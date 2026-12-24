@@ -18,7 +18,7 @@ import { FX } from "../../fx/fx.js";
 import { enliven } from "../ui_curio.js";
 import { colorGame } from "../ui_rooms_collect.js";
 import { hatCard, hatMat, hatMatShort } from "./workshop_hat.js";
-import { hatStock, makePlan, readyHat, stockCorner, stockMini } from "./workshop_stock.js";
+import { giftMini, hatStock, makePlan, readyHat, stockCorner, stockMini } from "./workshop_stock.js";
 import { CAT_ICON, afraidBar, afraidText, benchStage, cellarFxBox, quietGo, rarityRanges } from "./workshop_parts.js";
 
 const BIG_MAX = 9; // 幾個以下用大卡
@@ -151,6 +151,7 @@ SCREENS.workshop = (root, params) => {
       class: "wb-c" + (on ? " on" : "") + (open ? "" : " lock") + (st.state === "buy" ? (st.ok ? " buy" : " buy short") : "") + (blocked ? " afraid" : "") + (left === 0 || (stock && stock.cap && !stock.use) ? " out" : "") + (name.length > 6 ? " long" : "") + (o.forbidden ? " forbidden" : ""), dataset: { name } },
       art, h("span", { class: "wb-ct" }, lines));
     if (stock) { card.append(h("i", { class: "wb-left" + (stock.hand.length ? " has" : " out") }, stockCorner(stock))); card.classList.add("stock"); $(".wb-ct", card).prepend(...stockMini(stock)); } // 帽子要素材（決定 0231）
+    const gift = cat === "帽子" && !open ? giftMini(name) : null; if (gift) { card.classList.add("stock"); $(".wb-ct", card).prepend(gift); } // 別人送的，自己沒解開
     if (hm) card.append(h("i", { class: "wb-left" + (left ? "" : " out") }, hatMatShort(hm))); // 剩幾份貼在角上，不用點也看得到
     if (cat === "帽子" && name === (look || pick.帽子)) card.classList.add("look");
     freshMark(card, isFresh(P, "workshop", FRESH_KEY.opt(cat, name))); // 新解開的選項、剛能解鎖的選項：卡片角上「新」（11-08）

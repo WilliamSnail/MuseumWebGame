@@ -1,6 +1,6 @@
 // ================================================================
 //  合作地下留下來的兩樣：掛在展廳的探險報告（以前走出來的，新的地下不產生）、館友小卡的「邀請壹起打地下收藏庫」。
-//  舊的合作地下畫面 12-23 收掉了（決定見 docs/決定）；伺服器和規則（functions/coop/core.js、shared/coop/）沒動。
+//  舊的合作地下整套收掉了：畫面 12-23、伺服器和規則 12-24。存檔裡的報告（P.coopReports、P.hallReport）留著，這裡看得到。
 // ================================================================
 import { isFree } from "../../../shared/core/logic.js";
 import { ADDONS, FRIEND_ACTIONS, P } from "../core/ui_core.js"; import { h } from "../core/ui_dom.js";
