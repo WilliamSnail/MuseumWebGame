@@ -1,5 +1,5 @@
 // 地下場景的整週草稿：印讀者題本、照畫面、審過以後放進帳本（12-23；以前每週在 .claude/ 重寫一次，工作副本收掉就不見）
-//   npm run scene:draft -- check <草稿.cjs>            每場都跑 scene.cjs check（同時跑），也查任務指的東西找不找得到
+//   npm run scene:draft -- check <草稿.cjs>            每場都跑 scene.cjs check（先排隊，一支一支跑），也查任務指的東西找不找得到
 //   npm run scene:draft -- pack <草稿.cjs> <第幾稿>     寫 題本_第N稿.txt 到草稿旁邊；有謎底，不要放進 repo
 //   npm run scene:draft -- shots <草稿.cjs> [1 4 6]     照手機 375×740、電腦 1707×850 到草稿旁邊的「畫面」資料夾（暫時換掉今天的 dN.json，照完放回去）
 //   npm run scene:draft -- save <草稿.cjs> "誰審過"      寫進帳本 extend.weeks.<週>.cellar
@@ -49,7 +49,8 @@ async function main([cmd, file, ...rest]) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "scene-draft-"));
   try {
     if (cmd === "check") {
-      const rs = await Promise.all(Object.keys(D.S).map(d => new Promise(res => { let o = ""; const p = spawn(process.execPath, [SCENE, "check", tmpOf(tmp, d, D.S[d])], { cwd: ROOT }); p.stdout.on("data", x => { o += x; }); p.stderr.on("data", x => { o += x; }); p.on("close", c => { console.log(`## 第 ${d} 天\n${o}`); res(c); }); })));
+      const h = require("../../dev/heavy.cjs"); h.low(); h.waitTurn("劇情草稿檢查"); // 以前三支一起開、沒排隊（12-24 電腦塞住）
+      const rs = Object.keys(D.S).map(d => { const r = spawnSync(process.execPath, [SCENE, "check", tmpOf(tmp, d, D.S[d])], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }); console.log(`## 第 ${d} 天\n${r.stdout || ""}${r.stderr || ""}`); return r.status === 0 ? 0 : 1; });
       const te = taskErrors(load(), D); te.forEach(e => console.log("✗ " + e)); if (rs.some(Boolean) || te.length) process.exitCode = 1;
     } else if (cmd === "pack") {
       const look = d => { const r = spawnSync(process.execPath, [SCENE, "look", tmpOf(tmp, d, D.S[d])], { cwd: ROOT, encoding: "utf8" }); if (r.status) throw new Error(r.stderr || r.stdout); return r.stdout; };

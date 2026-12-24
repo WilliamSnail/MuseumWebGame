@@ -26,6 +26,7 @@ const CAPS = `(async () => { for (let i = 0; i < 40 && !document.querySelector("
 const BIG_BID = `(async () => { await ${tap(".gal-bid .gal-in")}; for (const l of document.querySelectorAll(".gal-lot")) { const n = l.querySelector(".gal-in"), p = l.querySelector(".gal-lot-m"), m = l.querySelector(".gal-sealed"); if (n) n.value = "1234567000"; p.textContent = p.textContent.replace(/(底價|最高) [\\d.,]+ 萬/g, "$1 12.35 億"); if (m) m.textContent = m.textContent.replace(/[\\d.,]+ 萬/, "12.35 億"); if (n && n.scrollWidth > n.clientWidth) throw new Error("出價框放不下十億：" + n.scrollWidth + "／" + n.clientWidth); } })()`;
 const EXTRA = [
   { id: "book", as: "origin+翻開書", js: tap(".book-arrow.next") }, // 翻開書、按過壹次下壹頁（12-24，立體翻頁）
+  ...["workshop:hats:皇冠", "workshop:hats:紳士帽", "workshop:hats:快去睡覺帽", "workshop:hats0:紳士帽", "crate:hatpick", "crate:hathome"].map(id => ({ id, named: true })), // named：點名（--screens）才量，不佔全部量的名額。帽子要素材（決定 0231）還沒打開，打開那天拿掉 named
   { id: "workshop", as: "workshop+帽子", js: DRAWER("帽子") }, { id: "workshop", as: "workshop+地下說明", js: tap(".wb-foot summary") }, { id: "roll", as: "workshop+擲骰", js: ROLLED }, { id: "reveal", as: "workshop+揭曉" }, // 手作坊的抽屜、擲完骰、揭曉
   { id: "gallery:main" }, { id: "gallery:main", as: "gallery:main+名牌", js: CAPS }, { id: "gallery:collect" }, { id: "gallery:auction" }, { id: "gallery:auction", as: "gallery:auction+十億", js: BIG_BID }, // 畫廊的另外三面牆：常設展、我的收藏、拍賣（網址直接進，不用先按）
   { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
@@ -157,7 +158,7 @@ async function main() {
   { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("點擊檢查"); }
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const want = val("--screens", "") && val("--screens", "").split(","), sizes = val("--sizes", Object.keys(SIZES).join(",")).split(",");
-  const only = a.includes("--exact"), list = SCREENS.filter(s => !want || (!only && want.includes(s.id)) || want.includes(keyOf(s))), fast = a.includes("--fast"), jobs = [];
+  const only = a.includes("--exact"), list = SCREENS.filter(s => (!want && !s.named) || (want && ((!only && want.includes(s.id)) || want.includes(keyOf(s))))), fast = a.includes("--fast"), jobs = [];
   for (const s of list) if (fast) for (const m of [1, 0]) { const g = sizes.filter(z => !!SIZES[z][2] === !!m); if (g.length) jobs.push([s, g]); } else for (const z of sizes) jobs.push([s, [z]]);
   SHOTS = val("--shots", null); WHOLE = !!SHOTS && a.includes("--whole");
   const t0 = Date.now();

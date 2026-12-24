@@ -21,7 +21,7 @@ export const PASS_SOURCES = [
   { id: "relics", name: "遺物和歷任參觀者", from: null, save: ["P.legacy", "P.relics", "P.history"], pass: { src: "pass", key: "relics" }, use: "none", pub: [] },
   { id: "visitors", name: "三位參觀者的座位", from: null, save: ["P.visitors", "P.visitorCount", "P.slot", "P.vid", "P.oddSeen"], pass: { src: "pass", key: "visitors" }, use: "goto", pub: [] },
   // ---- 收藏（佩佩、書） ----
-  { id: "pepes", name: "做過的佩佩", from: null, save: ["P.pepes", "P.unlocked", "P.unlockCount", "P.avatar"], pass: { src: "pass", key: "pepe.recent" }, use: "use", pub: [] },
+  { id: "pepes", name: "做過的佩佩", from: null, save: ["P.pepes", "P.made", "P.unlocked", "P.unlockCount", "P.avatar"], pass: { src: "pass", key: "pepe.recent" }, use: "use", pub: [] },
   { id: "failed", name: "失敗作和修復品", from: null, save: ["P.failed", "P.repaired"], pass: { src: "pass", key: "pepe.failed" }, use: "none", pub: [] },
   { id: "pillows", name: "抱枕", from: null, save: ["P.pillows", "P.plPick", "P.plPrint"], pass: { src: "pass", key: "pepe.pillow" }, use: "none", pub: [] },
   { id: "recipes", name: "隱藏配方", from: { file: "shared/core/config.js", list: "RECIPES" }, save: ["P.recipes"], pass: { src: "pass", key: "pepe.recipes" }, use: "none", pub: [] },
