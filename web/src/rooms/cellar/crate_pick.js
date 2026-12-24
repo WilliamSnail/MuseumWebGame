@@ -16,7 +16,7 @@ import { NUM } from "../../../../shared/core/config.js";
 import { itemHTML, itemTitle } from "../../core/ui_core.js";
 import { UI, h, snd } from "../../core/ui_dom.js";
 import { bagCard } from "./board_bag.js";
-import { crateIcon } from "./board_icons.js";
+import { crateIcon, hatMark } from "./board_icons.js";
 
 const SORTS = [["power", "力氣大的先"], ["fit", "適合的先"], ["new", "最近做的先"]], STEP = 48; // 小圖壹次畫幾隻，滑到底再畫
 const ROLES = [["", "全部"], ["heavy", "推手"], ["calm", "安撫"], ["cheer", "鼓舞"], ["more", "其他"]];
@@ -36,7 +36,7 @@ export function openPick(host, o) {
       x ? h("button", { type: "button", class: "crate-stand-x", "aria-label": "換下來", onClick: () => { team[i] = null; slot = i; if (look === x.key) look = null; snd("click"); draw(); } }, "✕") : null);
   }
   // 會什麼：名字壹欄、效果壹欄，用幾次的在後面加小標
-  const traits = it => h("span", { class: "crate-tr" }, crewTraits(it).flatMap(t => [h("b", null, t.name), h("span", { class: t.cost ? "cost" : null }, t.say, t.n ? h("i", null, t.n + " 次") : null)]));
+  const traits = it => h("span", { class: "crate-tr" }, crewTraits(it).flatMap(t => [h("b", { class: t.from === "帽子" ? "byhat" : null }, t.from === "帽子" ? hatMark() : null, t.name), h("span", { class: t.cost ? "cost" : null }, t.say, t.n ? h("i", null, t.n + " 次") : null)]));
   // 中間：點了誰就說誰；沒點就說三隻合起來
   function about() {
     const x = of(look); if (x) {
@@ -60,7 +60,7 @@ export function openPick(host, o) {
   function filterSheet() {
     const base = list.filter(inRole), c = crewCounts(base, F.picks), groups = [...new Set(CREW_TAGS.map(t => t.group))], n1 = shown().length;
     return h("div", { class: "crate-sheet", onClick: e => { if (e.target.classList.contains("crate-sheet")) { sheet = false; draw(); } } }, h("div", { class: "crate-sheet-in", role: "dialog", "aria-label": "篩選" },
-      groups.map(g => { const l = CREW_TAGS.filter(t => t.group === g && (c[t.id] || F.picks.includes(t.id) || base.some(x => t.on(x)))); return l.length ? h("section", null, h("b", null, g), h("div", null, l.map(t => { const on = F.picks.includes(t.id); return h("button", { type: "button", class: on ? "on" : "", disabled: !on && !c[t.id], "aria-pressed": String(on), onClick: () => { F.picks = on ? F.picks.filter(p => p !== t.id) : F.picks.concat(t.id); top(); snd("click"); draw(); } }, t.name, h("small", null, String(c[t.id]))); }))) : null; }),
+      groups.map(g => { const l = CREW_TAGS.filter(t => t.group === g && (c[t.id] || F.picks.includes(t.id) || base.some(x => t.on(x)))); return l.length ? h("section", null, h("b", null, l[0].hat ? hatMark() : null, g), h("div", null, l.map(t => { const on = F.picks.includes(t.id); return h("button", { type: "button", class: on ? "on" : "", disabled: !on && !c[t.id], "aria-pressed": String(on), onClick: () => { F.picks = on ? F.picks.filter(p => p !== t.id) : F.picks.concat(t.id); top(); snd("click"); draw(); } }, t.name, h("small", null, String(c[t.id]))); }))) : null; }),
       h("section", null, h("b", null, "排序"), h("div", null, SORTS.map(([k, t]) => h("button", { type: "button", class: F.sort === k ? "on" : "", "aria-pressed": String(F.sort === k), onClick: () => { F.sort = k; top(); snd("click"); draw(); } }, t)))),
       h("div", { class: "crate-sheet-go" }, h("button", { type: "button", class: "crate-swap", onClick: () => { F.picks = []; top(); snd("click"); draw(); } }, "清掉"), h("button", { type: "button", class: "crate-go", onClick: () => { sheet = false; snd("submit"); draw(); } }, n1 ? `看這 ${n1} 隻` : "沒有這樣的佩佩"))));
   }

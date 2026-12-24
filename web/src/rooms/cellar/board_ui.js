@@ -8,7 +8,7 @@
 // ================================================================
 import { BD_TEXT, bdTip } from "../../../../shared/cellar/board_text.js";
 import { bdAct, bdCanHat, bdCanSwap, bdHatPals, bdHatStuck, bdCopy, bdDanger, bdDist, bdEnd, bdFlank, bdFoes, bdFollow, bdGet, bdHigh, bdItems, bdKnowGain, bdLasting, bdLeave, bdLit, bdMain, bdOptions, bdRallyN, bdReach, bdRoam, bdTension, bdThing, bdTile, bdTouch, bdUs } from "../../../../shared/cellar/board.js";
-import { crewCall, crewBoost, crewUnit } from "../../../../shared/cellar/crew.js";
+import { crewCall, crewBoost, crewUnit, hatAlways } from "../../../../shared/cellar/crew.js";
 import { scMate, scOpen } from "../../../../shared/cellar/scene.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { describePepe, fromKey, nowMs } from "../../../../shared/core/logic.js";
@@ -24,7 +24,7 @@ import { makeBoardView } from "./board_view.js";
 import { openBag } from "./board_bag.js";
 import { hatBox, hatFace, openHats } from "./board_hat.js";
 import { napCap } from "./board_caps.js";
-import { crateIcon, hitIcon, itemIcon } from "./board_icons.js";
+import { crateIcon, hatMark, hitIcon, itemIcon } from "./board_icons.js";
 import { crateMine } from "../../../../shared/cellar/pay.js";
 import { brokeSay, gotView } from "./crate_got.js";
 import { CRATE_NPC, crateNpc, npcOpen } from "./crate_npc.js";
@@ -43,7 +43,7 @@ export async function openCrateBoard(host, o) {
   host.replaceChildren(el("root", "div", "crate-scene", {},
     h("div", { class: "crate-top" }, el("back", "button", "crate-back", { type: "button", "aria-label": "離開，回到地面", onClick: () => leave() }, h("span", { "aria-hidden": "true" }, "↑"), X.ui.leave), h("div", { class: "crate-goal" }, el("title", "b", "crate-title", {}, o.scene.title), el("round", "span", "crate-round"), el("last", "span", "crate-last", { role: "status" }), el("san", "span", "crate-san")), el("foe", "div", "crate-foe", { role: "status" })),
     el("stage", "div", "crate-stage", {}, el("labels", "div", "crate-labels", { "aria-hidden": "true" }), el("npcs", "div", "crate-npcs"), el("tip", "div", "crate-tip", { "aria-hidden": "true", hidden: true }), el("glow", "div", "crate-glow", { "aria-hidden": "true" }), el("focus", "div", "crate-focus", { "aria-hidden": "true" }), el("pops", "div", "crate-pops", { "aria-hidden": "true" }), el("say", "div", "crate-say", { role: "status", "aria-live": "polite", hidden: true }), el("banner", "div", "crate-banner", { role: "status", hidden: true }), el("roll", "div", "crate-roll", { role: "status", hidden: true }), el("talk", "div", "crate-talk", { hidden: true })),
-    h("div", { class: "crate-panel" }, el("mates", "div", "crate-mates", { hidden: !net }), el("team", "div", "crate-team"), el("hint", "p", "crate-hint", { "aria-live": "polite" }), el("acts", "div", "crate-acts"), el("info", "div", "crate-info"), h("div", { class: "crate-swaps" }, el("swap", "button", "crate-swapbag", { type: "button", hidden: true, onClick: () => swapBag() }), el("hat", "button", "crate-swapbag crate-hatb", { type: "button", hidden: true, onClick: () => swapHat() })),
+    h("div", { class: "crate-panel" }, el("mates", "div", "crate-mates", { hidden: !net }), el("team", "div", "crate-team"), el("hint", "p", "crate-hint", { "aria-live": "polite" }), el("acts", "div", "crate-acts"), el("hatl", "p", "crate-hatl", { hidden: true }), el("info", "div", "crate-info"), h("div", { class: "crate-swaps" }, el("swap", "button", "crate-swapbag", { type: "button", hidden: true, onClick: () => swapBag() }), el("hat", "button", "crate-swapbag crate-hatb", { type: "button", hidden: true, onClick: () => swapHat() })),
       h("div", { class: "crate-row" }, el("undo", "button", "crate-undo", { type: "button", onClick: () => back() }, X.ui.undo), el("end", "button", "crate-end", { type: "button", onClick: () => endTurn() }, X.ui.end))),
     el("card", "div", "crate-veil", { hidden: true })));
   const flat = !webglOk(), st = flat ? flatStage() : stage(); $.stage.prepend(st.canvas); // 不能用 WebGL：平面的格子，規則和按鈕壹樣
@@ -75,7 +75,7 @@ export async function openCrateBoard(host, o) {
   }
   async function roll(e) {
     $.roll.className = "crate-roll"; $.roll.replaceChildren(h("b", null, e.skill), h("span", null, fill(X.ui.need, { n: e.chance }))); $.roll.hidden = false;
-    const close = await view.dice(e.roll, e.ok); $.roll.classList.add(e.ok ? "ok" : "no"); $.roll.replaceChildren(h("b", null, `${e.roll}　${e.skill === "偵查" ? (e.ok ? X.know.ok : X.know.no) : e.ok ? X.ui.ok : X.ui.no}`), h("span", null, fill(X.ui.need, { n: e.chance }) + (e.again ? `。${X.ui.again}（原本 ${e.again}）` : "")));
+    const close = await view.dice(e.roll, e.ok); $.roll.classList.add(e.ok ? "ok" : "no"); $.roll.replaceChildren(h("b", null, `${e.roll}　${e.skill === "偵查" ? (e.ok ? X.know.ok : X.know.no) : e.ok ? X.ui.ok : X.ui.no}`), h("span", null, fill(X.ui.need, { n: e.chance }) + (e.again ? "。" : "")), e.again ? h("em", { class: "crate-roll-hat" }, hatMark(), `${X.ui.again}（原本 ${e.again}）`) : "");
     await new Promise(r => { const t = setTimeout(done, 1100); function done() { clearTimeout(t); $.stage.removeEventListener("pointerdown", done); r(); } $.stage.addEventListener("pointerdown", done); }); await close(); $.roll.hidden = true;
   }
   // 逛的時候：東西和怪物旁邊寫名字，知道能點什麼
@@ -147,7 +147,7 @@ export async function openCrateBoard(host, o) {
       h("span", { class: "crate-can" }, x.down ? "蹲著" : state ? (state === "fin" ? "✓ " : "") + X.ui[state] : "")); }));
     const os = u && !s.over ? bdOptions(s, ME, u.id, focus) : []; if (!u || u.kind !== "you" || s.over) { tray = false; aim = null; }
     if (s.roam) os.splice(0, os.length, ...os.filter(x => x.ok)); /* 逛的時候：做不了的不擺出來 */ $.acts.classList.toggle("tray", tray); $.acts.classList.toggle("aiming", tray && !!aim); $.acts.replaceChildren(...(tray ? trayBtns() : turn && u && !u.down && (u.acted || u.moved) && !os.some(x => x.ok && x.k !== "see") && waiting().length ? nextBtns(u) : os.map((x, i) => actBtn(u, x, i))));
-    drawSwap(); const many = os.some(x => x.ok && x.many && x.k !== "see"); $.hint.classList.toggle("teach", (!!teach || !!aim) && !lastTip); $.hint.textContent = lastTip || (aim ? fill(X.items[aim.item][2], { n: NUM.cellarBoard.lampLight }) : "") || teach || (tray ? (turn ? X.ui.locked : bdCanSwap(s, ME) ? X.ui.swapNow : "") : "") || (s.over ? "" : !turn ? (s.settled ? "" : X.ui.walk) : !u || u.down ? X.ui.down : !u.moved ? X.ui.pick + (many ? "；" + X.ui.foe : "") : u.acted && u.bumped ? X.ui.done : many ? X.ui.foe : "");
+    drawHatl(u); drawSwap(); const many = os.some(x => x.ok && x.many && x.k !== "see"); $.hint.classList.toggle("teach", (!!teach || !!aim) && !lastTip); $.hint.textContent = lastTip || (aim ? fill(X.items[aim.item][2], { n: NUM.cellarBoard.lampLight }) : "") || teach || (tray ? (turn ? X.ui.locked : bdCanSwap(s, ME) ? X.ui.swapNow : "") : "") || (s.over ? "" : !turn ? (s.settled ? "" : X.ui.walk) : !u || u.down ? X.ui.down : !u.moved ? X.ui.pick + (many ? "；" + X.ui.foe : "") : u.acted && u.bumped ? X.ui.done : many ? X.ui.foe : "");
     drawEnd();
     const t = bdTension(s); tense = s.mode === "turn" ? Math.max(tense, t) : 1; setCellarSnd(dead ? null : { floor: o.scene.floor || 1, mode: "board", stage: tense }, "room");
   }
@@ -223,13 +223,21 @@ export async function openCrateBoard(host, o) {
   const inHand = u => s.things.filter(t => t.held === u.id && !t.gone);
   const heldElse = u => { const t = s.things.find(y => y.held && y.held !== u.id && !y.gone && s.ways.some(w => w.kind === "find" && !w.shut && w.need === y.id)), v = t && bdGet(s, t.held); return v && !v.gone ? { t, v } : null; };
   // 鈕上的 ＋：看懂、全隊鼓勁讓這下推多幾點；小抄讓這次多幾 %
-  const plusOf = (x, t) => { if (!x.ok || !t) return null; const n = ["push", "big"].includes(x.k) && t.side === "foe" ? (t.known ? NUM.cellarBoard.knownBonus : 0) + (s.rallyN || 0) : 0, p = ["look", "talk"].includes(x.k) ? pl().crib || 0 : 0; return n || p ? h("em", { class: "crate-plus" }, n ? "＋" + n : `＋${p}%`) : null; };
+  // 帽子幫忙的那份另外壹顆，貼著帽子的記號（翊文 12-24：「哪些是帽子提供的能力應該要按鈕特別標記」）
+  const aidSay = a => [a.n ? (a.n > 0 ? "＋" : "−") + Math.abs(a.n) : "", a.p ? `${a.p > 0 ? "＋" : "−"}${Math.abs(a.p)}%` : "", a.re ? X.byHat.re : ""].filter(Boolean).join(" ");
+  // 這隻的帽子不用按就有的：動作下面寫壹行，重擲寫還剩幾次。選到你的時候，寫隊員的帽子怎麼幫你的檢定（鈕上的小帽子是誰給的）
+  function drawHatl(u) {
+    const off = !u || u.down || s.over || s.roam || tray, all = u && u.kind !== "pepe", l = off ? [] : (u.kind === "pepe" ? [u] : own().filter(v => v.kind === "pepe" && !v.down)).map(v => ({ u: v, l: hatAlways(v.look.帽子).filter(t => v === u || t.k) })).filter(x => x.l.length); $.hatl.hidden = !l.length;
+    $.hatl.replaceChildren(...l.flatMap(({ u, l }) => [hatMark(), h("b", null, u.look.帽子), ...l.map(t => h("span", { class: t.cost ? "cost" : null }, (t.k === "reroll" && all ? X.byHat.re : t.say) + (t.k === "reroll" ? `（${u.left.reroll > 0 ? fill(X.byHat.left, { n: u.left.reroll }) : X.byHat.out}）` : "")))]));
+  }
+  const plusOf = (x, t) => { const g = plusGold(x, t), a = x.aid ? h("em", { class: "crate-plus hat" }, hatMark(), x.aid.n ? aidSay({ n: x.aid.n }) : null) : null; return a || g ? h("span", { class: "crate-pluses" }, a, g) : null; };
+  const plusGold = (x, t) => { if (!x.ok || !t) return null; const n = ["push", "big"].includes(x.k) && t.side === "foe" ? (t.known ? NUM.cellarBoard.knownBonus : 0) + (s.rallyN || 0) : 0, p = ["look", "talk"].includes(x.k) ? pl().crib || 0 : 0; return n || p ? h("em", { class: "crate-plus" }, n ? "＋" + n : `＋${p}%`) : null; };
   function actBtn(u, x, i) {
     const far = x.k === "use" && !x.ok && !inHand(u).length ? heldElse(u) : null, hand = far ? far.t : x.ok && (x.k === "give" || x.k === "use") ? inHand(u)[0] : null;
     if (far) x = Object.assign({}, x, { why: fill(X.note.heldBy, { t: nameOf(far.v) }) });
     const n = noteOf(u, x), t = x.to && !x.thing ? bdGet(s, x.to) : null, near = x.k === "give" && hand && t && nameOf(t).length < 3, name = x.k === "trait" ? "" : (X.acts[x.k] || "") + (near ? nameOf(t) : ""); if (near) n.say = hand.name.slice(0, 6); const who = x.ok && x.many && t && t !== u ? nameOf(t).slice(0, 5) : "";
     if (x.info) return h("div", { class: "crate-act trait" }, h("small", null, n.say));
-    const b = h("button", { type: "button", class: "crate-act k-" + x.k + (x.ok ? "" : " no") + (far && far.v.owner === ME ? " far" : "") + (n.good ? " good" : ""), "aria-disabled": x.ok ? null : "true", "aria-label": `${name}${who ? "，對象 " + who : ""}，${x.ok ? "" : "不能用："}${n.say}`, onClick: () => { if (busy) return; if (far && far.v.owner === ME) { sel = far.v.id; preview = null; snd("click"); refresh(); return; } if (!x.ok && x.k === "item") { tray = true; snd("flip"); draw(); return; } if (!x.ok) { snd("error"); lastTip = `${name}：${x.why}`; draw(); lastTip = ""; return; } if (x.k === "item") { tray = true; snd("flip"); draw(); return; } act(u.id, { k: x.k, to: x.to || undefined, way: x.way }); } }, x.k === "item" ? itemIcon(((pl().found || [])[0] || {}).id || pl().bag[0]) : hand ? h("span", { class: "crate-ico crate-inhand" }, h("img", { src: art.thingUrl(hand), alt: "" })) : crateIcon(x.k), plusOf(x, t), h("span", { class: "crate-act-t" }, h("b", null, name), h("small", null, n.say)), h("kbd", null, String(i + 1)));
+    const b = h("button", { type: "button", class: "crate-act k-" + x.k + (x.ok ? "" : " no") + (far && far.v.owner === ME ? " far" : "") + (n.good ? " good" : "") + (x.hat ? " byhat" : ""), "aria-disabled": x.ok ? null : "true", "aria-label": `${name}${x.hat ? "（" + X.byHat.act + "）" : ""}${who ? "，對象 " + who : ""}，${x.ok ? "" : "不能用："}${n.say}${x.aid ? "，" + X.byHat.aid + aidSay(x.aid) : ""}`, onClick: () => { if (busy) return; if (far && far.v.owner === ME) { sel = far.v.id; preview = null; snd("click"); refresh(); return; } if (!x.ok && x.k === "item") { tray = true; snd("flip"); draw(); return; } if (!x.ok) { snd("error"); lastTip = `${name}：${x.why}`; draw(); lastTip = ""; return; } if (x.k === "item") { tray = true; snd("flip"); draw(); return; } act(u.id, { k: x.k, to: x.to || undefined, way: x.way }); } }, x.k === "item" ? itemIcon(((pl().found || [])[0] || {}).id || pl().bag[0]) : hand ? h("span", { class: "crate-ico crate-inhand" }, h("img", { src: art.thingUrl(hand), alt: "" })) : crateIcon(x.k), x.hat ? hatMark() : null, plusOf(x, t), h("span", { class: "crate-act-t" }, h("b", null, name), h("small", null, n.say)), h("kbd", null, String(i + 1)));
     // 先演結果：滑鼠指著、手機長按
     const show = () => { if (busy || !x.ok || !["push", "big", "shove", "calm"].includes(x.k)) return; const c = bdCopy(s), a = bdGet(s, x.to); bdAct(c, ME, u.id, { k: x.k, to: x.to }); const z = bdGet(c, x.to), dx = Math.sign(a.x - u.x), dy = Math.sign(a.y - u.y); preview = { foe: a.id, hp: z.gone ? 0 : z.hp, danger: s.mode === "turn" ? bdDanger(c) : null, arrow: x.k === "shove" ? { x: a.x + dx, y: a.y + dy, dir: dx > 0 ? 0 : dy > 0 ? 1 : dx < 0 ? 2 : 3 } : null }; focus = a.id; view.sync({ sel, focus, preview }); foeBar(); }, hide = () => { if (!preview) return; preview = null; view.sync({ sel, focus, preview: null }); foeBar(); };
     b.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") show(); }); b.addEventListener("pointerleave", hide);
