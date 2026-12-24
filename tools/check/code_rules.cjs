@@ -583,6 +583,14 @@ function checkConflict(files, read = defaultRead) {
   const re = new RegExp(CONFLICT);
   return files.flatMap(f => read(f).split("\n").flatMap((l, i) => re.test(l) ? [`${f}:${i + 1}：合併留下的衝突記號「${l.trim().slice(0, 30)}」，兩邊選好再刪掉`] : []));
 }
+// ---------- 24. 進了 git 的檔換行要是 LF（12-24） ----------
+// 一支檔整份變成 CRLF，改幾行看起來像整支重寫，別人併的時候整片衝突。只看 git 裡存的那份（i/），Windows 簽出來是 CRLF 沒關係。
+function eolFiles(cwd = ROOT) {
+  const r = spawnSync("git", ["ls-files", "-z", "--eol"], { cwd, encoding: "utf8", maxBuffer: 1 << 26 });
+  if (r.status !== 0) throw new Error("看換行的 git ls-files 沒跑成：" + (r.stderr || r.error));
+  return r.stdout.split("\0").flatMap(l => { const m = /^i\/(crlf|mixed)\s[^\t]*\t(.+)$/.exec(l); return m ? [{ file: m[2], eol: m[1] }] : []; });
+}
+const checkEol = list => list.map(x => `${x.file}：git 裡存的換行是 ${x.eol}，要是 LF。改法：node -e "const f=process.argv[1],s=require('fs');s.writeFileSync(f,s.readFileSync(f,'utf8').split('\\r\\n').join('\\n'))" ${x.file} 然後 git add ${x.file}`);
 // ---------- 23. 新加的樣式不多一種差一點點的顏色（只看新加的行，12-24） ----------
 // 樣式裡寫死的六碼色碼有九百多種，很多跟現成的變數只差一點。這條只擋「全館樣式都沒用過，而且旁邊就有很接近的變數」的，訊息會說換成哪個。
 // 漸層、陰影、SVG 圖、var() 的備用色、自己定義變數、帶透明度的八碼不查。真的要用自己的顏色，在那一行加「色碼略過：原因」。
@@ -655,6 +663,7 @@ const CHECKS = {
   21: { name: "狀態的樣式名字不跟別處撞", run: (files, o) => checkClash(files, o.read) },
   22: { name: "沒有合併留下的衝突記號", run: (files, o) => checkConflict(o.read === defaultRead ? conflictFiles() : files, o.read) },
   23: { name: "新加的樣式不多一種差一點點的顏色（用變數）", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 23 項跳過；CI 會跑）"); return []; } return checkHex(a, usedHex(o.base), o.read); } },
+  24: { name: "進了 git 的檔換行是 LF", run: (files, o) => checkEol(o.read === defaultRead ? eolFiles() : []) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -673,4 +682,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };

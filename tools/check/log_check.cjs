@@ -1,9 +1,9 @@
 // 檢查維護日誌：node tools/check/log_check.cjs
 //   1. 每一篇的檔名、開頭欄位、標題都對（格式見 docs/維護日誌/範本.md）。
-//   2. 加 --base <分支或 commit>（CI 的 PR 用）：這個 PR 改了程式（shared/、web/），就一定要新增一篇日誌。
+//   2. 加 --base <分支或 commit>（CI 的 PR 用）：這個 PR 改了程式（shared/、web/、functions/、tools/），就一定要新增一篇日誌。
 const fs = require("fs"), path = require("path");
 const { execSync, spawnSync } = require("../dev/child.cjs");
-const { ROOT, listLogs, check } = require("./log_lib.cjs");
+const { ROOT, listLogs, check, isCodeChange } = require("./log_lib.cjs");
 
 const errs = listLogs().flatMap(check);
 
@@ -14,7 +14,7 @@ const bi = process.argv.indexOf("--base");
 if (bi > 0) {
   const base = process.argv[bi + 1];
   const changed = execSync(`git -c core.quotepath=false diff --name-only --diff-filter=ACMR ${base}...HEAD`, { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
-  const touchesCode = changed.some(f => /^(shared|web|server|db)\//.test(f));
+  const touchesCode = changed.some(isCodeChange);
   const addsLog = changed.some(f => /^docs\/維護日誌\/\d{4}\/.+\.md$/.test(f));
   if (touchesCode && !addsLog) errs.push("這個 PR 改了程式，但沒有新增維護日誌（docs/維護日誌/年份/月-日_作者_主題.md）");
 }
