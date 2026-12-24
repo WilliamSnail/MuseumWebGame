@@ -114,6 +114,7 @@ async function one(B, base, scr, size, wait) {
   await sleep(wait); await B.evaluate(SETTLED);
   await B.evaluate("document.body.classList.add('orient-skip')");
   if (/^(casino|bank|pass|crate)/.test(id)) { await B.evaluate(U.DISMISS); await sleep(400); await B.evaluate(U.DISMISS); await sleep(200); }
+  await U.rightPage(B.evaluate, scr);
   if (js) { await B.evaluate(js); await sleep(900); await B.evaluate(SETTLED); }
   let r = await look(B, size, shotsOf(scr, size));
   for (let i = 0; i < 3 && !r.n; i++) { await sleep(2000); r = await look(B, size, shotsOf(scr, size)); }
