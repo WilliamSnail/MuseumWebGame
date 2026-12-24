@@ -7,6 +7,7 @@ const { leftIssues, proofIssues, toolIssues, pitIssues, roadIssues, PIT_DOCS, NO
   assert.strictEqual(n(A, "小改"), 1, "沒交代要擋（註解裡的範例不算）"); assert.strictEqual(n(["content/a.json", "shared/world/map_data.js", "test/a.test.cjs", "web/src/css/a.css"], "小改"), 0, "內容、測試、樣式不管");
   assert.strictEqual(n([...A, D], "文件改了：" + D), 0); assert.strictEqual(n([...A, D], "文件改了：架構"), 0); assert.strictEqual(n(A, "文件改了：" + D), 1, "沒改到要擋"); assert.strictEqual(n([...A, D], "文件改了：" + D + "、docs/現況.md"), 1);
   assert.strictEqual(n([...A, "docs/未來更新.md"], "文件改了：未來更新.md"), 1, "路線圖不算說明"); assert.strictEqual(n(A, "文件不用改：查了 架構.md，只換了內部寫法"), 0); assert.strictEqual(n(A, "文件不用改：不用"), 1);
+  assert.strictEqual(n([...A, "docs/維護日誌/範本.md"], "文件改了：docs/維護日誌/範本.md"), 0, "範本是說明，不是日誌");
   assert.strictEqual(n(A, "小改", { subjects: ['Revert "x"'] }), 0); assert.match(docIssues({ changed: A, logs: [], hints: () => ["docs/a.md:3　句子"] })[0], /docs\/a\.md:3/);
   assert.deepStrictEqual(touchedNames("export function openBox() {}\nexport const other = 1;\nmodule.exports = { shutBox, x: y };", ["+openBox(); shutBox();"]), ["openBox", "shutBox"]);
   const many = pickLines(["a.js", "b.js"], q => [1, 2, 3, 4, 5].map(i => ({ at: q + ".md:" + i, text: "句" })), ["b.js.md"]); assert.strictEqual(many.length, 4, "每個最多三句，改過的文件不列，最後一行講還有多少");

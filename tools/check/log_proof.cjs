@@ -75,7 +75,7 @@ function leftIssues({ base = "", roadmap = "", logs, subjects = [] }) {
   return [...new Set(bad)];
 }
 const CODE = /^(shared|web\/src|functions|tools)\/.+\.(js|cjs|mjs|py)$/, SAID = /^[ \t>*-]*文件(改了|不用改)[：:][ \t]*(.*)$/gm;
-const isDoc = f => f.endsWith(".md") && !f.startsWith("docs/維護日誌/") && f !== ROAD; // 日誌和路線圖本來每次都會寫，不算說明
+const isDoc = f => f.endsWith(".md") && !/^docs\/維護日誌\/\d{4}\//.test(f) && f !== ROAD; // 日誌和路線圖本來每次都會寫，不算說明
 const base = d => d.split("/").pop(), HOW = "在日誌寫「文件改了：哪幾份」（doc:new 的 docs 欄位），或「文件不用改：查了哪幾份、原因」";
 // changed：這個 PR 改到的檔；hints(code, docs)：沒寫的時候要列給人看的句子
 function docIssues({ changed, logs, subjects = [], isContent = () => false, hints = () => [] }) {
