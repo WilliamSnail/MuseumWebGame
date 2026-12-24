@@ -13,9 +13,9 @@
 //  介面文字照第 1 代用「壹」。
 // ================================================================
 import { LIMITED_ITEMS, NUM } from "../../../shared/core/config.js";
-import { SIGNIN_TEXT } from "../../../shared/core/systems_text.js";
+import { DECO_SLOT_TEXT, SIGNIN_TEXT } from "../../../shared/core/systems_text.js";
 import { HOLIDAY_YEARS, funDaysOf, holidayOf, holidaysOn, nextHoliday } from "../../../shared/story/holidays.js";
-import { cycleReward, weekRewardText, limitedInfo, limitedCount, moreHat, makeupCheck, makeupDays, ownsLimited, signIn, signMakeup, signPreview, signedOn, signinMonth, signinState, stockOf, useTarget, wearDeco, weekProgress, wornDeco } from "../../../shared/social/signin.js";
+import { cycleReward, weekRewardText, limitedInfo, limitedCount, DECO_SLOTS, moreHat, makeupCheck, makeupDays, ownsLimited, signIn, signMakeup, signPreview, signedOn, signinMonth, signinState, stockOf, useTarget, wearDeco, weekProgress, wornDeco } from "../../../shared/social/signin.js";
 import { itemName, stampHow } from "../../../shared/story/core.js";
 import { storyState } from "../../../shared/story/state.js";
 import { pocketName } from "../../../shared/cellar/items.js";
@@ -55,6 +55,8 @@ export function itemArt(id) {
   if (!it) return "";
   if (it.kind === "part") return ART.frog(Object.assign({}, DEFAULT_PICK, { [it.cat]: it.opt }));
   if (it.kind === "mat") return ART.pillow({ 尺寸: "小抱枕", 材質: it.opt, 填充: "軟綿綿" }, null);
+  if (ART.standBox(id)) return `<div class="lim-box-demo"><img src="${ART.standBox(id)}-back.webp" alt=""><img src="${ART.standBox(id)}-front.webp" alt=""></div>`;
+  if (ART.artFrame(id)) return `<img class="lim-orn-demo" src="${ART.artFrame(id)}" alt="">`;
   if (it.slot === "stand") return `<div class="lim-stand-demo"><i class="lim-ped"></i>${ART.standDeco(id)}</div>`;
   return `<div class="lim-plate-demo lim-${id}"><span class="lim-c tl">${ART.nameCorner(id)}</span><span class="lim-c br">${ART.nameCorner(id)}</span><b>館主</b></div>`;
 }
@@ -385,14 +387,14 @@ function galleryHoliday() {
 
 // ---------- 展廳：展台裝飾、館主名牌 ----------
 const myName = () => { const n = (UI.net && NET.me && NET.me.nick) || ""; return n ? (ADDONS.plateNode ? ADDONS.plateNode(n) : n) : "這間博物館"; }; // 館主＝帳號（登入的暱稱）；幕裡名牌空了就是空的（12-18，只在自己畫面）
-// 展廳要的（rooms/hall/）：stand 展台裝飾、framed 有沒有名牌框、plate() 館主名牌、toggles 換裝飾的鈕（換完叫 after）
+// 展廳要的（rooms/hall/）：stand 展台裝飾、framed 有沒有名牌框、plate() 館主名牌、groups 手上的裝飾，壹個位置壹組：{ name, items: [{ id, name, desc, art, on, run }] }（換完叫 after）
 export function hallDeco(after) {
   if (!P) return null;
-  const frame = wornDeco(P, "frame"), owned = LIMITED_ITEMS.filter(x => x.kind === "deco" && ownsLimited(P, x.id));
-  return { stand: wornDeco(P, "stand"), framed: !!frame, plate: () => hallPlate(myName(), frame), toggles: owned.map(x => {
-    const it = limitedInfo(x.id), on = wornDeco(P, x.slot) === x.id;
-    return btn(on ? `拿下${it.name}` : `換上${it.name}`, () => { wearDeco(P, on ? null : x.id, x.slot); persist(); snd("click"); rerender(); if (after) after(); }, "small ghost");
-  }) };
+  const frame = wornDeco(P, "frame"), owned = LIMITED_ITEMS.filter(x => x.kind === "deco" && ownsLimited(P, x.id)).map(x => limitedInfo(x.id));
+  return { stand: wornDeco(P, "stand"), framed: !!frame, plate: () => hallPlate(myName(), frame), groups: DECO_SLOTS.map(k => ({ name: DECO_SLOT_TEXT[k], items: owned.filter(x => x.slot === k).map(x => {
+    const on = wornDeco(P, k) === x.id;
+    return { id: x.id, name: x.name, desc: x.desc, art: itemArt(x.id), on, run: () => { wearDeco(P, on ? null : x.id, k); persist(); snd("click"); rerender(); if (after) after(); } };
+  }) })).filter(g => g.items.length) };
 }
 export function hallPlate(name, frame) {
   const corner = at => h("span", { class: "lim-c " + at, html: ART.nameCorner(frame), "aria-hidden": "true" });
