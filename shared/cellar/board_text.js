@@ -45,6 +45,9 @@ export const BD_TEXT = {
   // 做完還有效的（shared/cellar/board.js 的 bdLasting），牠腳邊的牌子
   last: { known: "看懂了", calm: "安撫過", rooted: "走不動", guard: "擋著", rally: "全隊推多 {n}", crib: "小抄 ＋{n}%" },
   // 點到地上，告訴你那壹格是什麼（第壹次遇到的時候在旁邊教）
+  // 滑鼠移到東西上寫的（board_ui.js 的 about）。decor 的名字照 SCENE_ART 的圖
+  what: { take: "走上去就拿起來，可以還給牠", held: "在{t}手上，走到牠旁邊就能還", hold: "在{t}手上", go: "按壹下，走過去看", see: "站到旁邊按壹下，可以看", only: "擺著的，沒有作用",
+    decor: { hatstand: "衣帽架", umbrella: "雨傘", sewing: "針線盒", bucket: "水桶", shoes: "鞋子", lostbox: "失物箱", machine: "號碼機", stand: "展台", broken: "裂掉的展台", carpet: "捲起來的地毯", oval: "空畫框", wide: "空畫框", tall: "空畫框", archive: "檔案盒", binders: "檔案夾", carton: "紙箱", cabinet: "檔案櫃", chair: "椅子" } },
   tile: { touch: "走到這裡就推得到牠", water: "水：把牠推下去 −{n}，紙做的更多。自己走進去多花壹步。", wax: "打過蠟的地板：撞牠壹下，會壹路滑到底。", cloth: "白布：躲在裡面，離兩格以上的牠找不到你。把牠撞進來，牠這回合就不動。", high: "高處：站上去往下推，多推 1。壹次只能爬壹階。", dark: "暗處：回合結束還站在這裡，理智會掉。", hit: "紅線：這回合結束，站在上面的會被打到。牠們自己也會。", stare: "紫線：會掉理智，不會受傷。", wall: "牆。撞上去會痛。", far: "這壹步走不到。", lamp: "燈旁邊照得到。" },
   // 結果卡：這次拿到什麼（shared/cellar/pay.js 的 crateGot）
   got: { head: "這次拿到的", trial: "正式打開以後，這場會拿到", lose: "這次的結果", trialLose: "正式打開以後，這場會扣這些", loseTip: "推不動，就找牠缺什麼；或先看懂牠，再開口問。", none: "這次沒有拿到東西。", insp: "靈感", floor: "第壹次走過 B{n}", unlock: "解開「{t}」", key: { bg: "「背景」的鑰匙", hold: "「手上拿的東西」的鑰匙", any: "壹把鑰匙" }, book: "壹本禁書", foe: "怪物圖鑑", drop: "守門掉的東西", line: "看懂了壹句", san: "理智", hurt: "{n} 隻要休息", days: "{n} 天", chips: "從海底撈到的籌碼", chipsMaybe: "有時候會從海底撈到籌碼",
