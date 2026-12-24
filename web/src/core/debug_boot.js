@@ -173,14 +173,15 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     if (screen === "hall" && arg === "pick") { go("hall", {}, { action: false }); setTimeout(() => $(".xh-p.none").click(), 300); return; } // #hall:pick：點空展台打開的大格子
     if (screen === "hall" && arg === "gift") { P.injured = { ...P.injured, [Object.keys(P.pepes)[1]]: "2099-01-01" }; go("hall", {}, { action: false }); setTimeout(() => { PANELS.giftTo({ id: "t", nick: "測試館友" }); $(".pg-card .strip-item:not(:has(.used))").click(); }, 300); return; } // #hall:gift：送佩佩，已經選了壹隻；有壹隻受傷的排在最後
     if (screen === "commission" && arg === "pick") { go("commission", {}, { action: false }); setTimeout(() => $(".nc-pick").click(), 300); return; } // #commission:pick：委託單的「挑壹隻交」
-    // #hall:theme（掛起主題、每座都有作品）、:week（本週特展）、:friend（館友的展廳，假資料，不連伺服器）
+    // #hall:theme（掛起主題、每座都有作品）、:light（同壹間，演主題成立的燈，網址要加 &notice）、:week（本週特展）、:friend（館友的展廳，假資料，不連伺服器）
     if (screen === "hall" && arg === "report") { // #hall:report：牆上掛著舊探險報告，打開「牆上的東西」（拿下來、換掛）
       P.coopReports = ["舊畫框的那一趟", "積灰的儲藏室"].map((title, i) => ({ id: "dev-r" + i, title, date: "2026-12-0" + (i + 1), floors: [i + 1], members: [{ name: "你", san0: 60, san1: 52, insp: 3 }], lines: [{ k: "ok", t: "走到底了。" }] })); P.hallReport = "dev-r0"; UI.reportPreview = true;
       go("hall", {}, { action: false }); setTimeout(() => [...document.querySelectorAll(".xh-pics-in button, .xh-tiles button")].find(b => b.offsetParent && /探險報告|牆上的畫/.test(b.textContent)).click(), 300); return;
     }
-    if (screen === "hall" && /^(theme|week|friend)$/.test(arg || "")) {
+    if (screen === "hall" && /^(theme|light|week|friend)$/.test(arg || "")) {
       const hats = ["漁夫帽", "皇冠", "巫師帽", "毛帽", "高禮帽"].filter(n => partOf("帽子").options.some(o => o.name === n)), moods = ["開心", "傷心", "生氣"], cols = ["綠", "紅", "黃", "黑"];
-      if (arg === "theme") for (let i = 0; i < P.hall.length; i++) { const r = finishMake(P, { 稀有度: i % 3 ? "稀有" : "超稀有", 心情: moods[i % 3], 顏色: cols[i % 4], 帽子: hats[i % hats.length], 姿勢: "站著" }, { natural: 50 }); placeInHall(P, i, { kind: "pepe", key: r.key }); }
+      if (arg === "light") import("../rooms/hall/hall_lights.js").then(x => { x.themeTurn(null, "demo"); go("hall", {}, { action: false }); });
+      if (arg === "theme" || arg === "light") for (let i = 0; i < P.hall.length; i++) { const r = finishMake(P, { 稀有度: i % 3 ? "稀有" : "超稀有", 心情: moods[i % 3], 顏色: cols[i % 4], 帽子: hats[i % hats.length], 姿勢: "站著" }, { natural: 50 }); placeInHall(P, i, { kind: "pepe", key: r.key }); }
       const slots = P.hall.filter(Boolean).slice(0, 5).map(s => ({ kind: s.kind, key: s.key })).concat([null]);
       const view = { slots, art: ["d1", "d2"].map((id, i) => ({ id, title: ["歪頭的佩佩", "窗邊的黃昏"][i], tier: 2, tierName: "珍藏" })), score: 58, theme: "hats", deco: null, frame: null, posters: [], report: null, souvenirs: [], title: { name: "牌桌常客" }, pass: { gear: [], have: 57, total: 640, best: 3, signins: 12, badges: 9 } };
       const data = { open: true, owner: { id: "dev-a", nick: "小明" }, view, likes: 12, mine: { liked: false, noted: "" }, first: true, gain: 2, notes: [{ text: "帽子展好整齊，偷學壹下。", nick: "小華", day: "2026-12-22" }, { text: "第三隻是怎麼做出來的？", nick: "阿文", day: "2026-12-21" }, { text: "路過，按讚。", nick: "小美", day: "2026-12-20" }] };
