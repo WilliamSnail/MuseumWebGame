@@ -862,7 +862,7 @@ export const NUM = {
   },
 };
 // ---------- 第 4 版（11-09，決定 0030）：只有簽到拿得到的東西 ----------
-// kind：part（佩佩部件，cat、opt 是 PEPE_PARTS 裡 limited 的選項）、deco（slot：stand 展台裝飾、frame 名牌框；只好看、不影響數值）、mat（材料，n 是一次給幾份）
+// kind：part（佩佩部件，cat、opt 是 PEPE_PARTS 裡 limited 的選項）、deco（slot：stand 展台、art 展廳牆上那些畫的框、frame 名牌框；只好看、不影響數值）、mat（材料，n 是一次給幾份）
 // 名字、說明在 systems_text.js 的 LIMITED_TEXT；樣子在 web/src/core/art.js。每週全簽到照 NUM.signin.weekKinds 輪到哪一種，那一種裡再照週輪流
 export const LIMITED_ITEMS = [
   { id: "hat-curator", kind: "part", cat: "帽子", opt: "館員帽" },
@@ -901,6 +901,13 @@ export const LIMITED_ITEMS = [
   { id: "foe-f3g", kind: "deco", slot: "frame", from: "foe", foe: "f3g" },
   { id: "foe-f4g", kind: "deco", slot: "stand", from: "foe", foe: "f4g" },
   { id: "foe-f5g", kind: "part", cat: "帽子", opt: "等門的小帽", from: "foe", foe: "f5g" },
+  // 寶箱的展台、畫的框（12-24）：金、銀、舊銅各壹。soon: true ＝還沒有地方拿得到：清單不列、不算進總數、自由模式也沒有（signin.js 的 limitedOpen）；開放那天把 soon 拿掉
+  { id: "chest-gold", kind: "deco", slot: "stand", from: "chest", soon: true },
+  { id: "chest-silver", kind: "deco", slot: "stand", from: "chest", soon: true },
+  { id: "chest-copper", kind: "deco", slot: "stand", from: "chest", soon: true },
+  { id: "orn-gold", kind: "deco", slot: "art", from: "chest", soon: true },
+  { id: "orn-silver", kind: "deco", slot: "art", from: "chest", soon: true },
+  { id: "orn-copper", kind: "deco", slot: "art", from: "chest", soon: true },
   // 九頂鴨舌帽（決定 0223、0226）：買賣股票或在地下拿到的，壹次壹份材料。deed 是 shared/social/caps.js 認的那件事；數字在 NUM.caps
   { id: "cap-more", kind: "part", cat: "帽子", opt: "不只是帽", from: "deed", deed: "talk" },
   { id: "cap-sleep", kind: "part", cat: "帽子", opt: "快去睡覺帽", from: "deed", deed: "rest" },
