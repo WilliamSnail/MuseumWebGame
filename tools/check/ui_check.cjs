@@ -287,15 +287,15 @@ async function openBrowser(bars, extra = []) {
   if (!page) { kill(); throw new Error("瀏覽器 40 秒還沒開起來（電腦太忙？先看 npm run who）"); }
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise(r => ws.addEventListener("open", r, { once: true }));
-  let id = 0, gone = false; const wait = new Map(), errs = []; // errs：頁面自己的程式出錯（takeErrors 拿走就清空）
+  let id = 0, gone = false; const wait = new Map(), errs = [], hooks = []; // hooks：on() 登記的，瀏覽器送來的每一則都給（要聽主控台、時間軸的用）；errs：頁面自己的程式出錯（takeErrors 拿走就清空）
   // 瀏覽器半路關掉：還在等的都要報錯。不然程式沒事可等，會靜靜結束、還算成功
   ws.addEventListener("close", () => { gone = true; for (const r of wait.values()) r({ error: { message: "瀏覽器半路關掉了" } }); wait.clear(); });
-  ws.addEventListener("message", m => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } if (d.method === "Runtime.exceptionThrown") errs.push(errText(d.params.exceptionDetails)); });
+  ws.addEventListener("message", m => { const d = JSON.parse(m.data); hooks.forEach(f => f(d)); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } if (d.method === "Runtime.exceptionThrown") errs.push(errText(d.params.exceptionDetails)); });
   const send = (method, params = {}) => gone ? Promise.reject(new Error("瀏覽器已經關掉了")) : new Promise(r => { id++; wait.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
   const evaluate = async code => { const r = await send("Runtime.evaluate", { expression: code, awaitPromise: true, returnByValue: true }); if (r.error) throw new Error(r.error.message); if (r.result && r.result.exceptionDetails) throw new Error((r.result.exceptionDetails.exception || {}).description || "JS 出錯"); return r.result.result.value; };
   const close = () => { cdpClose(ws); kill(); };
   await send("Page.enable"); await send("Runtime.enable");
-  return { prof, send, evaluate, close, takeErrors: () => [...new Set(errs.splice(0))] };
+  return { prof, send, evaluate, close, on: f => { hooks.push(f); }, takeErrors: () => [...new Set(errs.splice(0))] };
 }
 
 // 等畫面真的開了：debug_boot.js 開好才有這個記號（要是開發版、網址有 #畫面）。12-23 任務板照到開場布幕，還說沒問題；照圖工具也照到還沒換過去的大廳
