@@ -6,6 +6,7 @@
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", "..");
 const PC = ["電腦", 1366, 650, 0], BIG = ["大電腦", 1707, 850, 0], PH = ["手機", 375, 740, 1], SMALL = ["小手機", 360, 640, 1];
 const SEAL = "import('/src/panels/sign_seal.js').then(m=>m.sealSoon()).then(x=>!!x)"; // 印章要先載好才會演
+const LOOKED = `(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),C=await import('/src/core/ui_core.js'),b=()=>[...document.querySelectorAll('button')].find(x=>x.textContent.includes('常設展')&&!x.closest('.exhibit'));b().click();await W(900);document.querySelectorAll('.exhibit:not(.locked)[data-pic^="ex:"]').forEach(e=>{C.P.seen[e.dataset.pic.slice(3)]=1});C.go('lobby',{},{action:false});await W(700);C.go('gallery',{},{action:false});await W(900);b().click();await W(1200);return document.querySelectorAll('.exhibit:not(.locked) .frame:not(.covered) svg').length})()`; // 畫要看過才沒有布蓋著：常設展的當作都看過
 const MAKEUP = SEAL + ".then(async()=>{const u=performance.getEntriesByType('resource').map(x=>x.name).find(x=>/shared\\/story\\/state\\.js/.test(x)),S=await import(u),C=await import('/src/core/ui_core.js');S.storyState(C.P).stamps=9;document.querySelector('.sg-dmk').closest('.sg-day').click();return 1})"; // 放幾枚週章，點壹天沒簽到的
 // { 名字: { url 網址後段, sizes, at 照哪幾個毫秒, ready 等到這個才開始, begin 按下去（沒寫就是自己會演）, on 看到哪個畫布就開始照（牌桌是一直在的 .gl-table，沒寫是 .gl-over）, after 演完要對的 } }
 const CASES = {
@@ -16,8 +17,8 @@ const CASES = {
   下注籌碼: { url: "mock#casino", sizes: [PC, PH], at: [120, 260, 380, 460, 560, 900], on: ".gl-table", ready: "!!document.querySelector('.gl .blackjack-chip.c1:not([disabled])')", begin: "document.querySelector('.blackjack-chip.c1').click()", after: "!!document.querySelector('.blackjack-disc')" },
   德州下注: { url: "mock&holdem=play#casino:德州", sizes: [PC, PH], at: [160, 320, 460, 640, 1000], on: ".gl-table", ready: "!!document.querySelector('.gl.seats')&&[...document.querySelectorAll('.seats-rail button')].some(b=>/^加注/.test(b.textContent)&&!b.disabled)", begin: "[...document.querySelectorAll('.seats-rail button')].find(b=>/^加注/.test(b.textContent)).click()", after: "!!document.querySelector('.me .blackjack-disc')" },
   全下籌碼: { url: "mock#casino", sizes: [PC, PH], at: [160, 320, 460, 640, 1200], on: ".gl-table", ready: "!!document.querySelector('.gl .blackjack-chip.c1:not([disabled])')", begin: "[...document.querySelectorAll('.blackjack-chip')].find(b=>b.textContent==='全下').click()", after: "document.querySelectorAll('.blackjack-disc').length>1" },
-  怪畫水波: { url: "mock#gallery", sizes: [PC, PH], at: [500, 1000, 1700, 2600, 3800], ready: "!!document.querySelector('.exhibit:not(.locked) .frame:not(.covered) svg')", begin: "import('/src/fx/ui_sanfx.js').then(x=>x.sanFxNow('water')),1", after: "!document.querySelector('.sf-odd')" },
-  怪畫溶解: { url: "mock#gallery", sizes: [PC, PH], at: [900, 1600, 2400, 3300, 4400], ready: "!!document.querySelector('.exhibit:not(.locked) .frame:not(.covered) svg')", begin: "import('/src/fx/ui_sanfx.js').then(x=>x.sanFxNow('melt')),1", after: "!document.querySelector('.sf-odd')" },
+  怪畫水波: { url: "mock#gallery", sizes: [PC, PH], at: [500, 1000, 1700, 2600, 3800], ready: "!!document.querySelector('.exhibit')", load: LOOKED, begin: "import('/src/fx/ui_sanfx.js').then(x=>x.sanFxNow('water')),1", after: "!document.querySelector('.sf-odd')" },
+  怪畫溶解: { url: "mock#gallery", sizes: [PC, PH], at: [900, 1600, 2400, 3300, 4400], ready: "!!document.querySelector('.exhibit')", load: LOOKED, begin: "import('/src/fx/ui_sanfx.js').then(x=>x.sanFxNow('melt')),1", after: "!document.querySelector('.sf-odd')" },
 };
 module.exports = { CASES };
 if (require.main !== module) return;
