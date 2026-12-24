@@ -11,7 +11,7 @@ const read = f => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8");
   const house = G.casHouseFix(G.casHouseNew(), DAY).house, doc = G.casAucDocFix({}), wallets = {}, saves = {};
   for (const u of ["u1", "u2"]) { const w = G.casWalletFix(G.casWalletNew(), DAY); w.chips = 50000000; G.casBondFix(w, DAY).born = "2026-01-01"; wallets[u] = w; saves[u] = {}; }
   G.casAucOpenHouse(doc, [{ id: WORK, date: DAY, tier: 2, title: "珍藏的畫" }], DAY, T0, house);
-  const a = doc.open[0]; assert.ok(G.casAucBid(doc, wallets.u2, saves.u2, "u2", a.id, a.reserve, DAY, T0 + 1000, { name: "乙" }).ok); const over = G.casAucBid(doc, wallets.u1, saves.u1, "u1", a.id, a.reserve * 2, DAY, T0 + 2000, { name: "甲", prevWallet: wallets.u2, house }); assert.ok(over.ok); wallets.u2.auc.notes = [over.outbidLine]; // 伺服器被超過時留的那句
+  const a = doc.open[0]; assert.ok(G.casAucBid(doc, wallets.u2, saves.u2, "u2", a.id, a.reserve, DAY, T0 + 1000, { name: "乙", pub: true }).ok); const over = G.casAucBid(doc, wallets.u1, saves.u1, "u1", a.id, a.reserve * 2, DAY, T0 + 2000, { name: "甲", pub: true, prevWallet: wallets.u2, house }); assert.ok(over.ok); wallets.u2.auc.notes = [over.outbidLine]; // 伺服器被超過時留的那句
   G.casAucSettle(doc, a.id, { house, wallets, saves, day: END, nowMs: T1 });
   const see = u => G.casAucView(doc, wallets[u], u, END, T1), v1 = see("u1"), v2 = see("u2");
   assert.deepEqual(hitOf(v1.notes, v1.done), { kind: "won", work: WORK, title: "珍藏的畫" }, "拍到的對得回那幅畫");

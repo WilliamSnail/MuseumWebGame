@@ -44,12 +44,14 @@ export const workOf = (id, lib = ART_WORKS) => {
 };
 
 export const BOOK_PATH = "casinoArtBook/main"; // 館藏名冊（誰手上、經過誰）
+const AUC_PATH = "casinoAuction/main";
 // 買賣在交易裡做的事
 export const actArt = (ctx, d, lib = ART_WORKS) => {
   const op = String((d && d.op) || "");
   let r;
   const book = casArtBookFix(ctx.docs && ctx.docs[BOOK_PATH]);
   if (op === "buy") { const wk = workOf(d.id, lib); r = wk ? casArtBuy(ctx.w, ctx.house, ctx.P, wk, ctx.day, book) : { ok: false, reason: "館方沒有登記這幅畫" }; }
+  else if (op === "sell" && casAucSelling(casAucDocFix(ctx.docs && ctx.docs[AUC_PATH]), ctx.uid, String(d.id || ""))) r = { ok: false, reason: CAS_ART.locked }; // 正在拍的不能賣回：以拍賣文件為準
   else if (op === "sell") r = casArtBookMay(book, ctx.uid, workOf(d.id, lib), ctx.day) ? casArtSell(ctx.w, ctx.house, ctx.P, String(d.id || ""), ctx.day) : { ok: false, reason: CAS_ART.notOnBook };
   else r = { ok: false, reason: "沒有這個動作" };
   if (!r.ok) return no(r);
@@ -67,11 +69,11 @@ export async function artNpcShelf() {
   const secret = await twSecret();
   casArtSecret(secret);
   await db().runTransaction(async tx => {
-    const [hs, bs] = await Promise.all([tx.get(db().doc("casinoHouse/main")), tx.get(db().doc(BOOK_PATH))]);
+    const [hs, bs, as] = await Promise.all([tx.get(db().doc("casinoHouse/main")), tx.get(db().doc(BOOK_PATH)), tx.get(db().doc(AUC_PATH))]);
     if (!hs.exists) return;
     const house = casHouseFix(parse(hs), day).house, book = casArtBookFix(parse(bs)), had = house.artNpc && house.artNpc.day;
     if (had === day) return;
-    const bought = casArtNpcBuy(house, book, shelfWorksAll(day), day, NPC_LIST, secret);
+    const bought = casArtNpcBuy(house, book, shelfWorksAll(day), day, NPC_LIST, secret, casAucNpcLead(casAucDocFix(parse(as)), day));
     const put2 = (ref, obj) => tx.set(ref, { data: JSON.stringify(obj), updatedAt: FieldValue.serverTimestamp() });
     put2(db().doc("casinoHouse/main"), house);
     if (bought.length) put2(db().doc(BOOK_PATH), book);
@@ -112,26 +114,26 @@ export const art = onCall(async req => {
   }
   if (act === "auctions") return auctionView(me);
   if (act === "bid" || act === "list" || act === "cancel") { const r = await auctionOp(me, d); return r; }
-  if (act === "trade") return playCore(me, "", { save: true, read: [BOOK_PATH] }, ctx => actArt(ctx, d));
+  if (act === "trade") return playCore(me, "", { save: true, read: String(d.op || "") === "sell" ? [BOOK_PATH, AUC_PATH] : [BOOK_PATH] }, ctx => actArt(ctx, d));
   throw new HttpsError("invalid-argument", "不認得的動作");
 });
 
 // ================================================================
 //  藝術市場第二步：畫的拍賣（11-14，shared/casino/auction.js；規劃 docs/規劃/經濟/經濟體系規劃/README.md 2.10b 節）
 //  casinoAuction/main（data：JSON 字串，只有 Functions 碰得到；舊封閉場的出價瀏覽器永遠讀不到）
-//  art  act "auctions"（看：開放中的拍賣、最近收標的得標價、我的出價）、"bid"（d.id、d.amt：公開喊價喊壹口；舊場是出價或加價）、
+//  art  act "auctions"（看：開放中的拍賣、最近收標的得標價、我的出價）、"bid"（d.id、d.amt、d.pub：公開喊價喊壹口，新網頁才會帶 pub；舊場是出價或加價）、
 //       "list"（d.id 畫的 id、d.reserve 底價：把自己的畫拿去拍）、"cancel"（d.id 拍賣 id：沒人出價才能取消）
 //  每個動作都先「摸壹下」拍賣（auctionTouch）：補開館方的拍賣、旅客拿畫出來拍（壹天壹次）、收掉時間到了的。沒有人在線的時候不會收，下次有人摸到才收（lazy），另外每小時有排程摸壹次。
 //  收標壹場壹個交易：拍賣文件、所有出價人的錢包、得標人和賣家的存檔、莊家一起寫，所以重跑不會付兩次。
 // ================================================================
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { FieldValue } from "firebase-admin/firestore";
-import { casAucMails, casAucBid, casAucCancel, casAucDocFix, casAucDue, casAucList, casAucNpcCry, casAucNpcMay, casAucOpenHouse, casAucOpenNpc, casAucOutLine, casAucPeople, casAucReopen, casAucSettle, casAucView, casAucWallet, CAS_AUC } from "../shared/casino/auction.js";
+import { casAucMails, casAucBid, casAucCancel, casAucDocFix, casAucDue, casAucList, casAucNpcCry, casAucNpcLead, casAucNpcMay, casAucOpenHouse, casAucOpenNpc, casAucOutLine, casAucPeople, casAucReopen, casAucSelling, casAucSettle, casAucView, casAucWallet, CAS_AUC } from "../shared/casino/auction.js";
 import { inbox, rtdb } from "../coop/party.js";
 import { MAIL_DAYS } from "../shared/social/mailbox.js";
 import { worldTick } from "../world/core.js";
 
-const aucRef = () => db().doc("casinoAuction/main");
+const aucRef = () => db().doc(AUC_PATH);
 const walletRef = uid => db().doc(`casinoWallets/${uid}`);
 const houseRef = () => db().doc("casinoHouse/main");
 const saveRef = uid => db().doc(`saves/${uid}`);
@@ -283,7 +285,7 @@ async function auctionOp(me, d) {
     if (op === "bid") { // 公開喊價：被超過的那位要馬上退錢，先把他的錢包讀進來（讀要在寫之前）
       const a = doc.open.find(x => x.id === String(d.id || "")), u = a && a.top && a.top.u && a.top.u !== me.uid ? a.top.u : null;
       if (u) { const s = await tx.get(walletRef(u)); if (s.exists) { prevUid = u; prevW = casWalletFix(parse(s), day); } }
-      r = casAucBid(doc, w, P, me.uid, String(d.id || ""), d.amt, day, t, { name: me.nick, prevWallet: prevW, npcList: NPC_LIST, secret, house, econ: casEconActive(ECON_EVENTS, day), book: casArtBookFix(parse(bs)) });
+      r = casAucBid(doc, w, P, me.uid, String(d.id || ""), d.amt, day, t, { name: me.nick, pub: d.pub === true, prevWallet: prevW, npcList: NPC_LIST, secret, house, econ: casEconActive(ECON_EVENTS, day), book: casArtBookFix(parse(bs)) });
     }
     else if (op === "list") r = !casArtBookMay(casArtBookFix(parse(bs)), me.uid, workOf(id), day) ? bad(CAS_ART.notOnBook) : casAucList(doc, w, P, me.uid, house, String(d.id || ""), d.reserve, day, t, me.nick);
     else if (op === "cancel") r = casAucCancel(doc, P, me.uid, String(d.id || ""));

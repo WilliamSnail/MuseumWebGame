@@ -32,7 +32,7 @@ async function auctionWalk(set, check, log = console.log) {
   // 三場：舊的封閉場（改版前存的樣子，沒有 pub）、公開喊價（已經延到最晚了，不會再延）、公開喊價（剩兩分鐘，喊了會延）
   const end = Date.now() + 60000, late = end + 60000, open = [lot(old, "測試：舊場的一幅", end), lot(fresh, "測試：珍藏的一幅", end, { pub: true, ref: 0, base: end - HOUR, top: null, hist: [] }), lot(ext, "測試：會延後的一幅", late, { pub: true, ref: 0, base: late, top: null, hist: [] })];
   const put = await fetch(`${base}/casinoAuction/main`, { method: "PATCH", headers: H, body: J({ fields: { data: { stringValue: J({ v: 1, seq: 0, done: [], open }) } } }) }); check("拍賣：放好三場（舊場、公開喊價、會延後的）", put.ok); if (!put.ok) return;
-  const a0 = await chips(A), b0 = await chips(B), t0 = await total(), bid = (u, work, amt) => art(u, { act: "bid", id: lid(work), amt }), seeLot = async (u, work) => (((await art(u, { act: "auctions" })).auctions || {}).open || []).find(q => q.id === lid(work)) || {};
+  const a0 = await chips(A), b0 = await chips(B), t0 = await total(), bid = (u, work, amt) => art(u, { act: "bid", id: lid(work), amt, pub: true }), seeLot = async (u, work) => (((await art(u, { act: "auctions" })).auctions || {}).open || []).find(q => q.id === lid(work)) || {};
   const mails = async (u, re) => (await list(`mail/${u.uid}/items`)).filter(m => m.from === "拍賣行" && re.test(m.title || "")).length;
   const liveAt = async () => { const r = await fetch(`http://127.0.0.1:${lib.ports(set).rtdb}/auctionLive.json?ns=demo-pepe4`, { headers: { Authorization: "Bearer owner" } }); return ((await r.json()) || {}).at || 0; };
   // 一、舊場：照封閉的規則，看不到別人出多少
@@ -86,7 +86,7 @@ async function npcCryWalk(set, check, log = console.log) {
   const d0 = Object.assign({ v: 1, seq: 0, done: [] }, await data("casinoAuction/main"), { open: [lot] }), h0 = await data("casinoHouse/main"); if (h0.art) delete h0.art.npcPaid; check("旅客喊價：放好壹場", (await save("casinoAuction/main", d0)) && (await save("casinoHouse/main", h0)));
   const t0 = await total(), a0 = await chips(A), see = async u => (((await art(u, { act: "auctions" })).auctions || {}).open || []).find(q => q.id === lot.id) || {};
   const s1 = await see(B); check(`旅客喊價：有人打開拍賣，旅客自己喊底價（${s1.topName} ${s1.top}）`, s1.topNpc === true && s1.top === reserve && s1.topName.includes(plan[0].npc.name));
-  const r = await art(A, { act: "bid", id: lot.id, amt: s1.next }), s2 = await see(A); check(`旅客喊價：甲喊 ${s1.next}，旅客當場回 ${s2.top}，甲沒有被扣錢`, r.ok === true && r.countered === true && s2.topNpc === true && s2.top === casAucNext({ top: { amt: s1.next }, ceil: 0 }) && (await chips(A)) === a0); if (!r.ok) log("　　" + r.reason);
+  const r = await art(A, { act: "bid", id: lot.id, amt: s1.next, pub: true }), s2 = await see(A); check(`旅客喊價：甲喊 ${s1.next}，旅客當場回 ${s2.top}，甲沒有被扣錢`, r.ok === true && r.countered === true && s2.topNpc === true && s2.top === casAucNext({ top: { amt: s1.next }, ceil: 0 }) && (await chips(A)) === a0); if (!r.ok) log("　　" + r.reason);
   const d1 = await data("casinoAuction/main"); d1.open.find(q => q.id === lot.id).closeAt = Date.now() - 1000; await save("casinoAuction/main", d1); await Promise.all([art(A, { act: "auctions" }), art(B, { act: "auctions" })]);
   const done = (await data("casinoAuction/main")).done.filter(q => q.id === lot.id), w = ((await data("casinoArtBook/main")) || { works: {} }).works[lot.work] || {}, h1 = await data("casinoHouse/main");
   check("旅客喊價：收壹次，旅客買走，名冊記他的名字，記進他集團今年花的", done.length === 1 && done[0].price === s2.top && w.npcId === plan[0].npc.id && Object.values((h1.artNpc || {}).units || {}).reduce((x, y) => x + y, 0) === Object.values((h0.artNpc || {}).units || {}).reduce((x, y) => x + y, 0) + s2.top);
@@ -110,7 +110,7 @@ async function npcLotWalk(set, check, log = console.log) {
   const v = ((await art(A, { act: "auctions" })).auctions || {}).open || [], lot = v.find(q => q.work === sold), raw = (await data("casinoAuction/main")).open.filter(q => q.kind === "npc");
   check(`旅客的畫：伺服器自己開了壹場（${raw.length} 場），賣家寫旅客的名字，沒有代號`, raw.length === 1 && !!lot && lot.kind === "npc" && lot.sellerName.includes(who.name) && !J(v).includes(who.id)); if (!lot) return;
   const cat = ((await art(A, { act: "catalog" })).works || []).find(q => q.id === sold) || {}; check("旅客的畫：名冊寫拍賣中", cat.where === "auction");
-  const x = await art(A, { act: "bid", id: lot.id, amt: lot.reserve }), nx = (((await art(B, { act: "auctions" })).auctions || {}).open || []).find(q => q.id === lot.id), y = await art(B, { act: "bid", id: lot.id, amt: nx.next });
+  const x = await art(A, { act: "bid", id: lot.id, amt: lot.reserve, pub: true }), nx = (((await art(B, { act: "auctions" })).auctions || {}).open || []).find(q => q.id === lot.id), y = await art(B, { act: "bid", id: lot.id, amt: nx.next, pub: true });
   check("旅客的畫：甲喊底價、乙超過，旅客沒有跟著喊，甲的錢退回來", x.ok === true && y.ok === true && (await chips(A)) === a0 && (await chips(B)) === b0 - nx.next && nx.topNpc === false); if (!y.ok) { log("　　" + J([x.reason, y.reason])); return; }
   await early(lot.id); await Promise.all([art(A, { act: "auctions" }), art(B, { act: "auctions" }), art(A, { act: "auctions" })]);
   const d1 = await data("casinoAuction/main"), done = d1.done.filter(q => q.id === lot.id), w1 = (await data("casinoArtBook/main")).works[sold], h1 = await data("casinoHouse/main");
@@ -137,11 +137,18 @@ async function reopenWalk(set, check) {
   check(`再開一場：還沒滿不開，名冊寫明天再拿出來拍（${c0.back}）`, (await seek()).length === 0 && c0.where === "vault" && c0.back === dayOf(1));
   check("再開一場：改成滿了", await back(N)); const t0 = await total(), a0 = await chips(A); await Promise.all([art(A, { act: "auctions" }), art(B, { act: "auctions" })]);
   const l = await seek(), lot = l[0]; check(`再開一場：兩個人同時看，只開壹場（${l.length} 場），館方的、公開喊價`, l.length === 1 && lot.kind === "house" && lot.pub === true && (await cat()).where === "auction"); if (!lot) return;
-  const r = await art(A, { act: "bid", id: lot.id, amt: lot.reserve }); check(`再開一場：甲喊底價 ${lot.reserve}${r.ok ? "" : "：" + r.reason}`, r.ok === true); if (!r.ok) return;
+  const o = await art(A, { act: "bid", id: lot.id, amt: lot.reserve }); check("再開一場：舊網頁來喊，請他重新整理，沒有扣錢", o.ok === false && String(o.reason).includes("重新整理") && (await chips(A)) === a0);
+  const r = await art(A, { act: "bid", id: lot.id, amt: lot.reserve, pub: true }); check(`再開一場：甲喊底價 ${lot.reserve}${r.ok ? "" : "：" + r.reason}`, r.ok === true); if (!r.ok) return;
   const d = await data("casinoAuction/main"), q = d.open.find(x => x.id === lot.id), px = q.top.amt; q.closeAt = Date.now() - 1000; await save("casinoAuction/main", d); await Promise.all([art(B, { act: "auctions" }), art(A, { act: "auctions" })]);
   const won = await has(A, work), w = (await data("casinoArtBook/main")).works[work], t1 = await total(), last = w.h[w.h.length - 1];
   check(`再開一場：收壹次，${won ? "甲買到，付自己喊的" : "旅客喊得更高買走，甲的錢退回來"}`, won ? J(Object.keys(w.own)) === J([A.uid]) && (await chips(A)) === a0 - px : last.how === "npc" && (await chips(A)) === a0);
-  check(`再開一場：錢的總數沒變（差 ${t1 - t0}）`, t1 === t0);
+  check(`再開一場：錢的總數沒變（差 ${t1 - t0}）`, t1 === t0); if (!won) return;
+  // 會核對名冊：正在拍的不能賣回、不能再掛一場（以拍賣文件為準）
+  const S = () => data("saves/" + A.uid), px2 = await art(A, { act: "quote" }), mine = ((px2.art || {}).mine || []).find(q => q.id === work) || {}, l1 = await art(A, { act: "list", id: work, reserve: mine.price });
+  check(`會核對名冊：甲把畫拿去拍${l1.ok ? "" : "：" + l1.reason}`, l1.ok === true); if (!l1.ok) return;
+  const s = await S(); delete s.profiles.challenge.art.own[work].lock; await save("saves/" + A.uid, s); const c1 = await chips(A), sell = await art(A, { act: "trade", op: "sell", id: work }), l2 = await art(A, { act: "list", id: work, reserve: mine.price });
+  check(`會核對名冊：正在拍的不能賣回（${sell.reason}）、不能再掛（${l2.reason}）`, sell.ok !== true && String(sell.reason).includes("正在拍賣") && l2.ok === false && (await seek()).length === 1 && (await chips(A)) === c1);
+  const c = await art(A, { act: "cancel", id: l1.id }); check("會核對名冊：取消以後畫還在，錢的總數沒變", c.ok === true && (await seek()).length === 0 && (await has(A, work)) && (await total()) === t1);
 }
 
 // 玩家拿自己的畫拍、走畫面（--player）：甲上架、丙出低的、乙出高的 → 收標時間往前調 → 甲、乙、丙各自打開畫廊的「拍賣」。
@@ -161,7 +168,7 @@ async function playerWalk(set, port, out, check, log = console.log, who = ["甲"
   const reserve = Math.ceil((paid ? +paid[1] : 100000) / NUM.auction.unit) * NUM.auction.unit, listed = await art(A, { act: "list", id: work, reserve });
   check(`甲上架（底價 ${reserve}）`, listed.ok === true); if (!listed.ok) { log("　　" + listed.reason); return; }
   const lot = (await data("casinoAuction/main")).open.find(q => q.work === work && q.seller === A.uid), a0 = await chips(A), b0 = await chips(B), c0 = await chips(C);
-  const x = await art(C, { act: "bid", id: lot.id, amt: reserve }), y = await art(B, { act: "bid", id: lot.id, amt: Math.min(lot.ceil, Math.ceil(reserve * (1 + NUM.auction.stepPct / 100) / NUM.auction.unit) * NUM.auction.unit) }); // 公開喊價：至少多一口 check("丙、乙出價", x.ok === true && y.ok === true); if (!x.ok || !y.ok) return log("　　" + J([x.reason, y.reason]));
+  const x = await art(C, { act: "bid", id: lot.id, amt: reserve, pub: true }), y = await art(B, { act: "bid", id: lot.id, amt: Math.min(lot.ceil, Math.ceil(reserve * (1 + NUM.auction.stepPct / 100) / NUM.auction.unit) * NUM.auction.unit), pub: true }); // 公開喊價：至少多一口 check("丙、乙出價", x.ok === true && y.ok === true); if (!x.ok || !y.ok) return log("　　" + J([x.reason, y.reason]));
   const doc = await data("casinoAuction/main"); doc.open.find(q => q.id === lot.id).closeAt = Date.now() - 1000;
   check("收標時間往前調", (await fetch(`${base}/casinoAuction/main?updateMask.fieldPaths=data`, { method: "PATCH", headers: H, body: J({ fields: { data: { stringValue: J(doc) } } }) })).ok);
   fs.mkdirSync(out, { recursive: true });

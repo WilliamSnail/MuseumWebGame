@@ -44,8 +44,8 @@ export function casGdpOf(diff0, pend, prevPend, prev = []) {
   const K = NUM.casino.gdp, a = (diff && diff.act) || {}, mint = (diff && diff.mint) || {}, hm = (diff && diff.houseMint) || {};
   const wf0 = (diff && diff.wflow) || {}, npcShop = -["npcFood", "npcBj", "npcJob", "npcCellar", "npcCraft", "bizTax"].reduce((s, k) => s + gdNz(wf0[k]), 0), npcTk = -(gdNz(wf0.npcTicketBudget) + gdNz(wf0.npcTicketMuseum) + gdNz(wf0.npcCrowdBudget) + gdNz(wf0.npcCrowdMuseum) + gdNz(wf0.entTax)); // NPC 來館花的錢（已知世界付，wflow 是負的）：店裡 ＝ 消費、門票 ＝ 淨出口
   const C0 = gdNz(a.food) * K.foodAvg + gdNz(a.bjHands) * K.bjHand + Math.max(0, npcShop);
-  // 畫：館友跟館方買（act.artFirst）、館友在館方拍賣得標（flow.artAuction）、旅客買館方的（flow.npcArtBuy）算消費；轉手只有手續費（act.artFee）
-  const fl = (diff && diff.flow) || {}, art = gdNz(a.artFirst) + Math.max(0, gdNz(fl.artAuction)) + Math.max(0, gdNz(fl.npcArtBuy)) + gdNz(a.artFee);
+  // 畫：館友跟館方買（act.artFirst）、館友在館方拍賣得標（flow.artAuction）、旅客買館方的（flow.npcArtBuy）算消費；賣回館方又賣出的不算第二次（act.artAgain），轉手只有手續費（act.artFee）
+  const fl = (diff && diff.flow) || {}, art = gdNz(a.artFirst) + Math.max(0, Math.max(0, gdNz(fl.artAuction)) + Math.max(0, gdNz(fl.npcArtBuy)) - gdNz(a.artAgain)) + gdNz(a.artFee);
   const wf = (diff && diff.wflow) || {}, net = (...ks) => ks.reduce((s, k) => s + gdNz(wf[k]), 0); // 已知世界的池子（規劃 2.12）：正＝錢進已知世界
   // 投資 ＝（銀行存款淨增加 ＋ 館方投資淨流出）× investPct ＋ 館友股票淨買 × stockPct（只算淨流入，當沖互相抵銷）
   // 股票、館方投資的錢 11-18 起記在海外帳（xflow，決定 0126），以前只讀已知世界帳（wflow）就一直是 0；用美金買賣的美股記在 act.usBuy／usSell

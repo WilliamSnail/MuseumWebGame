@@ -48,6 +48,10 @@ export function casArtBookMay(book, uid, work, day) {
   const w = abkBox(book.works[work.id]) ? book.works[work.id] : null;
   return !!(w && abkBox(w.own) && Object.prototype.hasOwnProperty.call(w.own, uid));
 }
+// 這幅賣出過沒有（館友買、得標、旅客買走都算）：館內 GDP 只算第一次賣出
+export const casArtBookSold = (book, id) => !!(book && abkBox(book.works) && abkBox(book.works[id]) && Array.isArray(book.works[id].h) && book.works[id].h.length);
+// 旅客手上有這幅（或正拿出來拍）
+export const casArtBookNpc = (book, id) => !!(book && abkBox(book.works) && abkBox(book.works[id]) && (book.works[id].npcId || book.works[id].sale));
 // 館友手上的份，照拿到的日子排：沒記到人的排最前面（改版前的）。回 { copies, unknown, uids }
 export function casArtCopies(house, book, id) {
   const art = house && abkBox(house.art) ? house.art : {}, n = abkN(art.own && art.own[id]);

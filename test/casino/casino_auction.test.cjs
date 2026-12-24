@@ -248,7 +248,7 @@ T("守恆：鎖住的籌碼算在錢包那邊（casBookSnap）", G => {
 const openPub = (W, tier = 2) => { W.G.casAucOpenHouse(W.doc, [{ id: WORK, date: DAY, tier, title: "珍藏的畫" }], DAY, T0, W.house); return W.doc.open[0]; };
 const cry = (W, u, amt, opt = {}, now = T0 + 1000) => {
   const a = W.doc.open[0], prev = a.top && a.top.u && a.top.u !== u ? W.wallets[a.top.u] : null;
-  return W.G.casAucBid(W.doc, W.wallets[u], W.saves[u], u, a.id, amt, DAY, now, { name: "暱稱" + u, prevWallet: prev, house: W.house, ...opt });
+  return W.G.casAucBid(W.doc, W.wallets[u], W.saves[u], u, a.id, amt, DAY, now, { name: "暱稱" + u, pub: true, prevWallet: prev, house: W.house, ...opt });
 };
 const NPCS = [{ id: "v-a", name: "白先生", budget: { max: 9e8, perDay: 9e8 }, route: { auction: 1 }, likes: [] }];
 T("公開喊價：只鎖最高那位，被超過馬上退；至少多 5%；自己最高不能再喊；付自己喊的價；總和不變", G => {
@@ -522,7 +522,7 @@ T("再開一場：珍藏流標，收標滿 14 天才開；底價是那天的館�
 });
 T("再開一場：館友買到就是他的，之後不再開；賣回館方，尋常的畫也滿 14 天再開；錢守恆", G => {
   const W = vault(G, 2), d = plus(DAY, 17); assert.strictEqual(W.re(d), 1); const a = W.doc.open[0], s0 = sum(W);
-  const b = G.casAucBid(W.doc, W.wallets.u1, W.saves.u1, "u1", a.id, a.reserve, d, at10(d) + 1, { name: "甲", npcList: [], secret: "s", house: W.house, book: W.book }); assert.ok(b.ok, b.reason);
+  const b = G.casAucBid(W.doc, W.wallets.u1, W.saves.u1, "u1", a.id, a.reserve, d, at10(d) + 1, { name: "甲", pub: true, npcList: [], secret: "s", house: W.house, book: W.book }); assert.ok(b.ok, b.reason);
   const r = W.end(a); assert.strictEqual(r.winner, "u1"); assert.strictEqual(r.price, a.reserve); assert.strictEqual(sum(W), s0); assert.strictEqual(W.house.art.own[WORK], 1);
   G.casArtBookAdd(W.book, WORK, { day: plus(d, 3), how: "auction", uid: "u1", name: "甲", amt: r.price });
   for (let i = 4; i < 60; i++) assert.strictEqual(W.re(plus(d, i)), 0, "有主人，第 " + i + " 天不能開");
@@ -541,6 +541,55 @@ T("再開一場：晚一點才有人進館也開得成，收標時間不變；�
   const say = d => G.casArtCatalog(W.works, W.house, W.book, { open: [] }, d, G.NUM.art.shelfDays)[0].back;
   assert.strictEqual(say(plus(DAY, 4)), first); assert.strictEqual(say(plus(first, 4)), plus(first, 17), "又流標了：寫下一場");
   const X = vault(G, 1); assert.strictEqual(G.casArtCatalog(X.works, X.house, X.book, { open: [] }, plus(DAY, 30), 7)[0].back, undefined, "不會再開的不寫");
+});
+
+// ---------- 會核對名冊、舊網頁、旅客一天的上限（12-24） ----------
+// 館友 u1 拿著 WORK，名冊補完了
+const booked = G => {
+  const W = bigWorld(G); withPainting(W); W.house.art = { own: { [WORK]: 1 }, paid: 2500000 }; W.book.filled = true;
+  G.casArtBookAdd(W.book, WORK, { day: DAY, how: "buy", uid: "u1", name: "甲", amt: 2500000 });
+  W.list = () => G.casAucList(W.doc, W.wallets.u1, W.saves.u1, "u1", W.house, WORK, cur(W).cur, DAY, T0, "甲");
+  W.end = (a, list = []) => G.casAucSettle(W.doc, a.id, { house: W.house, wallets: W.wallets, saves: W.saves, day: DAY, nowMs: a.closeAt + 1, npcList: list, secret: "s", book: W.book });
+  return W;
+};
+T("會核對名冊：掛拍和賣回以拍賣文件為準，同一幅正在拍就不行；取消以後可以", G => {
+  const W = booked(G), r = W.list(); assert.ok(r.ok, r.reason); delete W.saves.u1.art.own[WORK].lock;
+  assert.strictEqual(W.list().ok, false); assert.strictEqual(W.doc.open.length, 1);
+  assert.strictEqual(G.casAucSelling(W.doc, "u1", WORK), true); assert.strictEqual(G.casAucSelling(W.doc, "u2", WORK), false); assert.strictEqual(G.casAucSelling(W.doc, "u1", "別幅"), false);
+  assert.ok(G.casAucCancel(W.doc, W.saves.u1, "u1", r.id).ok); assert.strictEqual(G.casAucSelling(W.doc, "u1", WORK), false); assert.ok(W.list().ok);
+});
+T("會核對名冊：收標時賣家要在名冊上，不在就流標，喊價的人拿回全部、畫不動；新舊兩種場都一樣", G => {
+  for (const old of [false, true]) for (const on of [true, false]) {
+    const W = booked(G); assert.ok(W.list().ok); const a = W.doc.open[0], s0 = sum(W); if (old) sealed(a);
+    assert.ok((old ? pbid(W, a.id, "u2", a.reserve) : cry(W, "u2", a.reserve)).ok); if (!on) W.book.works[WORK].own = {};
+    const x = W.end(a), tag = (old ? "舊場" : "公開") + (on ? "在" : "不在"); assert.strictEqual(x.sold, on, tag); assert.strictEqual(sum(W), s0, tag);
+    if (!on) { assert.strictEqual(W.wallets.u2.chips, 50000000, tag); assert.strictEqual(W.wallets.u1.chips, 50000000, tag); assert.ok(own(W, "u1")[WORK] && !own(W, "u1")[WORK].lock && !own(W, "u2")[WORK], tag); assert.strictEqual(W.house.art.own[WORK], 1); }
+  }
+});
+T("舊網頁來喊公開的場：請他重新整理，不鎖錢；改版前的封閉場照舊可以出價", G => {
+  const W = world(G), a = openPub(W), old = cry(W, "u1", a.reserve, { pub: undefined });
+  assert.strictEqual(old.ok, false); assert.ok(old.reason.includes("重新整理"), old.reason); assert.strictEqual(W.wallets.u1.chips, 50000000); assert.strictEqual(a.top, null);
+  assert.ok(cry(W, "u1", a.reserve).ok); const Y = world(G), b = open(Y); assert.ok(bid(Y, "u1", b.reserve).ok);
+});
+T("旅客手上已經有同一幅（改版前買的）：不喊館友拿出來的那幅；喊了以後才變成這樣的，收標時流標", G => {
+  G.NUM.auction.npcLikePct = -20; const li = [COL("v-c", "g-arts", { likes: [] })];
+  for (const how of ["none", "npc", "sale", "late"]) {
+    const W = booked(G); assert.ok(G.casAucList(W.doc, W.wallets.u1, W.saves.u1, "u1", W.house, WORK, cur(W).lo, DAY, T0).ok); const a = W.doc.open[0], w = W.book.works[WORK], s0 = sum(W);
+    if (how === "npc") w.npcId = "v-q"; if (how === "sale") w.sale = { day: DAY, price: 1 };
+    const c = npcCry(W, a, li); assert.strictEqual(!!c, how === "none" || how === "late", how); if (!c) continue;
+    if (how === "late") w.npcId = "v-q";
+    const x = W.end(a, li); assert.strictEqual(x.sold, how === "none", how); assert.strictEqual(sum(W), s0, how); assert.strictEqual(!!own(W, "u1")[WORK], how === "late", how);
+  }
+});
+T("一位旅客一天的上限：同一天架上買的、已經收掉的都算進去；別天花的不算", G => {
+  const max = G.NUM.art.npcCollectorMax, run = (d, spent) => { const W = bigWorld(G), a = openPub(W), end = new Date(a.base + 8 * 36e5).toISOString().slice(0, 10); W.house.art = { own: {}, paid: 0, npcPaid: { day: d || end, n: 0, by: { "v-c": spent } } }; return { c: npcCry(W, a, [COL("v-c")]), r: a.reserve }; };
+  const R = run(null, 0); assert.ok(R.c); assert.ok(run(null, max - R.r).c, "剛好到上限可以"); assert.strictEqual(run(null, max - R.r + 1000).c, null, "多一點就不喊"); assert.ok(run("2026-11-17", max).c, "別天花的不算");
+});
+T("館方的畫第二次賣出不算新的消費：再開一場賣掉的記在 artAgain", G => {
+  for (const again of [false, true]) {
+    const W = vault(G, 2), d = plus(DAY, 17); if (again) { G.casArtBookAdd(W.book, WORK, { day: DAY, how: "buy", uid: "u1", name: "甲", amt: 1 }); G.casArtBookAdd(W.book, WORK, { day: plus(DAY, 3), how: "sell", uid: "u1", amt: 1 }); }
+    assert.strictEqual(W.re(d), 1); const a = W.doc.open[0]; assert.ok(cry(W, "u1", a.reserve, {}, at10(d)).ok); const r = W.end(a); assert.ok(r.sold); assert.strictEqual((W.house.act || {}).artAgain || 0, again ? r.price : 0);
+  }
 });
 console.log(`拍賣：${pass} 過 ${fail} 敗`);
 process.exit(fail ? 1 : 0);
