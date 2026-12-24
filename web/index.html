@@ -6,6 +6,50 @@
 <meta name="color-scheme" content="only light">
 <title>佩佩博物館2</title>
 <!-- 佩佩博物館 4（多人版）。這個檔只是外殼，程式從 src/main.js 開始；設定清單在 ../shared/core/config.js。 -->
+<!-- 檔案沒載到的時候（12-24）：以前壹個檔沒來，整頁就是空的，沒有字也沒有鈕。這壹段不靠別的檔，樣式也寫在這裡。
+     沒開館：蓋滿整頁，說壹句話、放重新整理鈕。只有樣式沒來：館開得了，只在上面放壹條。
+     不自己重新整理，免得壹直重來；後來載到了，自己收掉。檢查：tools/check/load_fail_check.cjs -->
+<style>
+#nofile { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 16px; background: #1d1210; font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif; }
+#nofile.bar { inset: 0 0 auto 0; padding: 8px; background: none; }
+#nofile div { box-sizing: border-box; width: 100%; max-width: 420px; padding: 26px 22px; border-radius: 10px; background: #F6E9C8; color: #2A1E16; text-align: center; box-shadow: 0 0 0 2px #B89A66, 0 10px 30px rgba(0, 0, 0, .5); }
+#nofile.bar div { padding: 12px 16px; }
+#nofile b { display: block; margin: 0 0 8px; font-size: 21px; } #nofile p { margin: 0 0 18px; font-size: 16px; line-height: 1.6; }
+#nofile.bar b { font-size: 17px; margin: 0 0 2px; } #nofile.bar p { margin: 0 0 10px; font-size: 15px; }
+#nofile button { min-width: 180px; min-height: 52px; padding: 0 24px; border: 2px solid #5a3d12; border-radius: 8px; background: #8E2A24; color: #FFF3D6; font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+#nofile.bar button { min-height: 44px; } #nofile button:hover { background: #a63a31; } #nofile button:focus-visible { outline: 3px solid #1d5c8f; outline-offset: 2px; }
+</style>
+<script>
+(function () {
+  var SLOW = 15000, ODD = 6000; // ODD：別的錯誤（也可能是瀏覽器的擴充套件）等這麼久還沒開館才算
+  var box = null, kind = "", noCss = false, broke = false, odd = false, t0 = Date.now();
+  var TEXT = {
+    broke: ["館門打不開", "有東西沒載到。檢查壹下網路，再按重新整理。存檔不會不見。"],
+    slow: ["還在開門", "這次比平常久。再等壹下，或是重新整理。"],
+    css: ["畫面沒載完整", "重新整理就會好，存檔不會不見。"]
+  };
+  function opened() { var r = document.getElementById("room"); return !!((r && r.firstElementChild) || document.querySelector(".m-door")); }
+  function show(k) {
+    if (kind === k || !document.body) return;
+    kind = k; if (box) box.remove(); box = null; if (!k) return;
+    box = document.createElement("div"); box.id = "nofile"; if (k === "css") box.className = "bar"; box.setAttribute("role", "alert");
+    var card = document.createElement("div"), b = document.createElement("b"), p = document.createElement("p"), go = document.createElement("button");
+    b.textContent = TEXT[k][0]; p.textContent = TEXT[k][1]; go.type = "button"; go.textContent = "重新整理"; go.onclick = function () { location.reload(); };
+    card.appendChild(b); card.appendChild(p); card.appendChild(go); box.appendChild(card); document.body.appendChild(box);
+  }
+  function look() {
+    if (opened()) { show(noCss ? "css" : ""); clearInterval(timer); return; }
+    if (broke || (odd && Date.now() - t0 > ODD)) show("broke"); else if (Date.now() - t0 > SLOW) show("slow");
+  }
+  addEventListener("error", function (e) {
+    var t = e.target || {}, ours = String(t.src || t.href || "").indexOf(location.origin + "/") === 0, css = ours && t.rel === "stylesheet";
+    if (css) noCss = true; else if (ours && t.tagName === "SCRIPT") broke = true; else odd = true;
+    if (css && opened()) show("css");
+  }, true);
+  addEventListener("unhandledrejection", function () { odd = true; });
+  var timer = setInterval(look, 500);
+})();
+</script>
 </head>
 <body>
 <div id="lights" aria-hidden="true"></div>
