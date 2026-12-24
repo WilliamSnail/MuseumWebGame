@@ -205,9 +205,9 @@ function T9() {
   assert.deepStrictEqual(bad.map(b => b.split("：")[0]), ["web/src/css/a.css:1", "web/src/x.js:1", "web/src/x.js:2"], bad.join("｜"));
 }
 { // 21. 狀態的樣式名字不跟別處撞（12-24 館外地圖的 ask 套到投票框的樣式）
-  const src = { "web/src/css/a.css": ".ask { position: fixed; }\n.tip { color: red; }\n.map .off { position: absolute; }\n/* .old { position: fixed; } */", "web/src/a.js": "const c = \"map\" + (x ? \" ask\" : \"\");\nel.classList.toggle(\"ask\", on);\nel.classList.add(\"tip\", \"off\", \"old\"); const t = \" map-asking\", s = \"ask me\";" };
+  const src = { "web/src/css/a.css": ".ask { position: fixed; }\n.tip { color: red; }\n.map .off { position: absolute; }\n/* .old { position: fixed; } */", "web/src/a.js": "const c = \"map\" + (x ? \" ask\" : \"\");\nel.classList.toggle(\"ask\", on);\nel.classList.add(\"tip\", \"off\", \"old\"); const t = \" map-asking\", s = \"ask me\";\nseat(tag, \"wait ask\"); seat(tag, \"wait asked\");" };
   const bad = R.checkClash(Object.keys(src), f => src[f]);
-  assert.deepStrictEqual(bad.map(b => b.split("：")[0]), ["web/src/a.js:1", "web/src/a.js:2"], "撞名的抓得到，別的不誤報：" + bad.join("／"));
+  assert.deepStrictEqual(bad.map(b => b.split("：")[0]), ["web/src/a.js:1", "web/src/a.js:4", "web/src/a.js:2"], "撞名的抓得到，別的不誤報：" + bad.join("／"));
 }
 { // 20. -webkit- 的樣式不寫在標準的後面（12-23 手機的數字條掉到底下）
   const src = { "web/src/css/a.css": [".a { backdrop-filter: none; -webkit-backdrop-filter: none; }", ".b { -webkit-backdrop-filter: none; backdrop-filter: none; }", ".c { backdrop-filter: none; }",

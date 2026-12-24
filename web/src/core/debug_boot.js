@@ -125,6 +125,8 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     // #crate:caps 選隊員，隊裡戴九頂鴨舌帽的前三頂（:caps3、:caps6 從第幾頂開始）；:capsgo、:capsgo3 直接進場
     const capAt = screen === "crate" && /^caps(go)?(\d?)$/.exec(arg || "");
     if (capAt) { const team = capItems().slice(+capAt[2] || 0).slice(0, 3).map(c => make({ 稀有度: "稀有", 心情: "開心", 顏色: "橘", 帽子: c.opt, 姿勢: "站著" }, { natural: 60 }).key); localStorage.setItem("pm4_crate_team", JSON.stringify(team)); }
+    // #crate:asked 首頁有兩個邀請中的位子（還沒回覆）；:asked1 只有壹個
+    if (screen === "crate" && /^asked1?$/.test(arg || "")) { UI.crateAsked = arg === "asked1" ? ["乙"] : ["乙", "八個字的館友名"]; go("crate", {}, { action: false }); return; }
     // #crate:lend 找人那張單子有館友的佩佩可以借；:lent 已經借了壹隻站在位子上；:lentgo 帶著牠進場（決定 0224）
     if (screen === "crate" && /^len(d|t|tgo)$/.test(arg || "")) {
       const mk = o => pepeKey(Object.assign({ 稀有度: "稀有", 心情: "傷心", 顏色: "藍", 帽子: "皇冠", 姿勢: "站著" }, o)), at = nowMs(), w = (nick, key, d) => ({ nick, key, at: at - d * 86400000 });
