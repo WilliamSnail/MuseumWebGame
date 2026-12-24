@@ -42,6 +42,17 @@ const CASES = {
     const got = await c.E(`(async()=>{const s=__board.s;s.over='win';s.how='push';__board.finish();const ok=await until(()=>document.querySelector('.crate-room .crate-choice'),15000),x=__qa.P().cellar.run;return ok&&x&&x.extra?x.extra.day:'沒有打開卡片'})()`);
     c.say(got === from, `卡片打開，記的是出發那天（出發 ${from}，記 ${got}，現在 ${await c.E("__qa.P().day.date")}）`);
   },
+  async 簽到(c) { // 卡片開著過夜：換成今天的卡，簽在今天；昨天簽過的，今天的卡不會蓋著章
+    const days = "Object.keys((__qa.SAVE().signin||{}).days||{}).join()", md = n => `${TODAY}(${n}).split('-').slice(1).map(Number).join('/')`;
+    await c.open("lobby"); await c.E(`(async()=>{delete __qa.SAVE().signin;(await import('/src/core/ui_core.js')).PANELS.signin();return 1})()`); await sleep(700);
+    c.say(await c.E("!!document.querySelector('.sg-sign')"), "卡片打開，還沒簽"); await c.next();
+    c.say(await c.E(`(()=>{const w=document.querySelector('.sg-wd.today');return !!w&&!w.classList.contains('on')&&document.querySelector('.sg-date').textContent.startsWith(${md(1)}+'（')})()`), "開著過夜：換成今天的卡");
+    await c.E("document.querySelector('.sg-sign').click(),1"); await sleep(900);
+    c.say((await c.E(days)) === (await c.E(`${TODAY}(1)`)), "簽在今天 " + await c.E(days)); await c.next(2);
+    c.say(await c.E("!!document.querySelector('.sg-sign')&&!document.querySelector('.sg-stamp')"), "簽完沒關、又過了一夜：今天的卡沒有章，按得到");
+    await c.E("__qa.date(3),document.querySelector('.sg-sign').click(),1"); await sleep(1600); // 同一段裡撥完馬上按：遊戲還沒發現換日
+    c.say((await c.E(days)) === (await c.E(`[${TODAY}(1),${TODAY}(3)].join()`)), "剛好在換日那一秒按：也簽在今天 " + await c.E(days));
+  },
   async 交代人(c) { // 昨天聊夠了、送過了的卡開著沒關，換日以後要能再聊、再送，也要報今天來過
     await c.open("lobby");
     await c.E(`(async()=>{const row=o=>({id:'clerk',lv:0,xp:0,next:10,left:10,dayLeft:12,taps:0,gifted:false,visited:false,recent:[],...o});window.__g={taps:8,gifted:true,visited:true};
