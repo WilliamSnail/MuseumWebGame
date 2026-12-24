@@ -45,7 +45,7 @@ const LOCKED0 = baseLocked(G.newProfile("challenge"));
 // 帽子素材（規劃 docs/規劃/玩法/帽子素材和換帽子規劃.md，還沒做進遊戲，數字都在這裡試）：HATS=1 開。固定跑 28 天（不管有沒有解完），印每週做幾隻、造幾頂、修幾次、剩多少素材、卡住幾次。
 //   REUSE=1 拿下來重用（做完把帽子拿下來）；RUNS_DAY 一天下幾場地下；VET=1 開局就解開全部帽子（老玩家，上線時每頂送一頂）
 //   每一項都能改：CLOTH＝一頂要幾塊帽布、CLASP＝帽扣、SUB＝沒帽扣時多扣幾塊帽布抵帽扣、FIX＝修一次幾塊帽布、MAKE_WEAR＝做一隻磨幾 %、BIG／SMALL／PASSIVE＝地下磨幾 %、CHANCE＝磨的機會、
-//   USE＝戴著有招的帽子一場會用到的機會（假設，沒量過）、CHEST＝好寶箱機會、WIN＝地下走贏的機會、NOSOURCE＝不給的來源（signin,task,win,chest,week）
+//   USE＝戴著有招的帽子一場會用到的機會（假設，沒量過）、CHEST＝好寶箱機會、WIN＝地下走贏的機會、NOSOURCE＝不給的來源（signin,task,win,chest,week）、HAT_DOLLS＝一週最多幾隻要用帽子的、NINE＝每週花幾塊帽布在九頂的最後一隻、EXTRA＝帽布每週多給幾塊、NOCLASPFIX=1＝帽扣不能修
 const HATS = !!process.env.HATS, REUSE = !!process.env.REUSE, VET = !!process.env.VET, HDAYS = 28;
 const num = (k, d) => (process.env[k] != null ? +process.env[k] : d);
 const K = { cloth: num("CLOTH", 2), clasp: num("CLASP", 1), sub: num("SUB", 5), fix: num("FIX", 1), make: num("MAKE_WEAR", 30), big: num("BIG", 20), small: num("SMALL", 10), passive: num("PASSIVE", 4), chance: num("CHANCE", 0.5), use: num("USE", 0.7), chest: num("CHEST", 0.45), win: num("WIN", 1), runs: num("RUNS_DAY", 0) };
@@ -53,15 +53,18 @@ const OFF = (process.env.NOSOURCE || "").split(",");
 const FREE_HATS = ["不戴", "棒球帽"], CHEAP = ["巫師帽", "皇冠"];
 const hatTier = h => { const x = G.CREW_HAT[h] || {}; return x.cap || x.tentacle ? "big" : G.HAT_TRICKS.some(k => x[k]) ? "small" : Object.keys(x).length ? "passive" : null; };
 function hatState(rng) {
-  const H = { cloth: 0, clasp: 0, hand: [], gifted: new Set(), team: [], week: [], cur: { made: 0, craft: 0, fix: 0, stuck: 0, runs: 0, broken: 0 } };
+  const H = { cloth: 0, clasp: 0, hand: [], gifted: new Set(), team: [], week: [], cur: { made: 0, want: 0, craft: 0, fix: 0, stuck: 0, runs: 0, broken: 0 } };
   const give = P => { for (const h of P.unlocked.帽子) if (!FREE_HATS.includes(h) && !H.gifted.has(h) && G.CREW_HAT[h]) { H.gifted.add(h); H.hand.push({ h, d: 100 }); } };
-  const fix = x => { if (H.cloth < K.fix) return false; H.cloth -= K.fix; x.d = 100; H.cur.fix++; return true; };
+  // 規則一：帽布或帽扣 1 個都能修。帽布用完才改用帽扣（NOCLASPFIX=1 ＝舊算法，只用帽布）
+  const fix = x => { if (H.cloth >= K.fix) H.cloth -= K.fix; else if (!process.env.NOCLASPFIX && H.clasp >= 1) H.clasp -= 1; else return false; x.d = 100; H.cur.fix++; return true; };
   // 沒帽扣：原本的帽布照扣，帽扣另外用 SUB 塊抵（2＋5＝7）
   const craft = h => { const c = K.cloth, k = CHEAP.includes(h) ? 0 : K.clasp; if (H.clasp >= k && H.cloth >= c) { H.cloth -= c; H.clasp -= k; } else if (k && H.cloth >= c + K.sub) H.cloth -= c + K.sub; else return null; H.cur.craft++; return { h, d: 100 }; };
   // 做一隻：回傳 true＝戴得上（該扣的扣好了）
   H.wear = (P, h) => {
     give(P);
     if (FREE_HATS.includes(h) || !G.CREW_HAT[h]) return true;
+    const cap = num("HAT_DOLLS", 0); if (cap && H.cur.want >= cap) return true; // HAT_DOLLS＝一週最多想做幾隻要用帽子的（0 不限）
+    H.cur.want++;
     let i = H.hand.findIndex(x => x.h === h && x.d >= K.make);
     if (i < 0) { const worn = H.hand.findIndex(x => x.h === h); if (worn >= 0 && fix(H.hand[worn])) i = worn; else { const x = craft(h); if (!x) { H.cur.stuck++; return false; } i = H.hand.push(x) - 1; } }
     H.hand[i].d -= K.make;
@@ -72,6 +75,7 @@ function hatState(rng) {
     give(P);
     const add = (src, key, n) => { if (!OFF.includes(src)) H[key] += n; };
     add("signin", "cloth", 1); add("task", "cloth", 1);
+    const ex = num("EXTRA", 0); H.cloth += Math.floor((day % 7 + 1) * ex / 7) - Math.floor(day % 7 * ex / 7); // EXTRA＝帽布每週多給幾塊（平均攤在七天）
     if (K.runs) {
       let won = false, good = false;
       for (let r = 0; r < K.runs; r++) {
@@ -88,10 +92,44 @@ function hatState(rng) {
       if (won) add("win", "cloth", 1);
       if (good) add("chest", "clasp", 1);
     }
-    if (day % 7 === 6) { add("week", "clasp", 1); H.week.push(Object.assign({}, H.cur, { cloth: H.cloth, clasp: H.clasp })); H.cur = { made: 0, craft: 0, fix: 0, stuck: 0, runs: 0, broken: 0 }; }
+    if (day % 7 === 6) { H.cloth = Math.max(0, H.cloth - num("NINE", 0)); add("week", "clasp", 1); H.week.push(Object.assign({}, H.cur, { cloth: H.cloth, clasp: H.clasp })); H.cur = { made: 0, want: 0, craft: 0, fix: 0, stuck: 0, runs: 0, broken: 0 }; }
   };
   return H;
 }
+// 九頂鴨舌帽的最後一隻（翊文 12-24）：不能修；剩 LAST_AT % 以下可以花 1 塊帽布做最後一隻，那頂剩最後一次，下一次在地下用到就壞，壞了才能再拿。
+// 剩最後一次的不算「還能用」，再做到那件事就能再拿一頂（總 session 12-24）。NINE_AGAIN=1：不下地下的人 120 天拿幾頂（一天做 MAKE_DAY 隻或 MAKE_EVERY 天做一隻；那件事當天就做得到）
+// NINE_DAYS=1 只算這個：一頂九頂從拿到到壞掉要幾天。RUNS_DAY 一天幾場（戴著它下去）、MAKE_EVERY 幾天做一隻戴它的（0＝拿到當天能做幾隻就做幾隻）
+function nineDays() {
+  const runs = num("RUNS_DAY", 0), every = num("MAKE_EVERY", 0), at = num("LAST_AT", 50), N = 2000, DAYS = 120;
+  const rng = G.mulberry32(7); const out = []; let made = 0, never = 0;
+  for (let i = 0; i < N; i++) {
+    let d = 100, last = false, end = null;
+    const makeOne = () => { if (last || d <= 0) return false; if (d > at && d >= K.make) { d -= K.make; made++; return true; } if (d <= at) { last = true; made++; return true; } return false; }; // 1～LAST_AT % 都要花帽布做最後一隻（剛好 50 也是）
+    for (let day = 1; day <= DAYS && end == null; day++) {
+      if (every ? (day - 1) % every === 0 : day === 1) { do { if (!makeOne()) break; } while (!every); }
+      for (let r = 0; r < runs && d > 0; r++) { if (last) d = 0; else if (rng() < K.chance) d = Math.max(0, d - K.passive); }
+      if (d <= 0) end = day;
+    }
+    if (end == null) never++; else out.push(end);
+  }
+  out.sort((a, b) => a - b);
+  console.log(`九頂（${N} 次）：一天下 ${runs} 場、${every ? every + " 天做一隻" : "拿到當天做完"}、做一隻磨 ${K.make}%　|　做出 ${(made / N).toFixed(1)} 隻；壞掉要 ${out.length ? "中位數 " + out[out.length >> 1] + " 天" : "—"}；${DAYS} 天都沒壞 ${(never / N * 100).toFixed(0)}%`);
+}
+if (process.env.NINE_DAYS) { nineDays(); process.exit(0); }
+function nineAgain() {
+  const at = num("LAST_AT", 50), every = num("MAKE_EVERY", 1), perDay = num("MAKE_DAY", 1), KINDS = num("KINDS", 4), DAYS = 120; // KINDS：不下地下拿得到的九頂（股票那三頂＋深刻反省帽）
+  let d = 0, hats = 0, dolls = 0, cloth = 0;
+  for (let day = 1; day <= DAYS; day++) {
+    if ((day - 1) % every) continue;
+    for (let i = 0; i < perDay; i++) {
+      if (d <= 0) { d = 100; hats++; }
+      dolls++;
+      if (d > at && d >= K.make) d -= K.make; else { cloth++; d = 0; } // 最後一隻：這頂留著還能發功一次，下一隻用新拿的
+    }
+  }
+  console.log(`九頂不下地下 120 天：${every} 天做 ${perDay} 隻、磨 ${K.make}%　|　每種拿 ${hats} 頂、做 ${dolls} 隻、花帽布 ${cloth}；頭上留著「剩最後一次」的 ${cloth} 頂（${KINDS} 種都這樣做＝${cloth * KINDS} 頂、帽布 ${cloth * KINDS}）`);
+}
+if (process.env.NINE_AGAIN) { nineAgain(); process.exit(0); }
 function pickRandom(P, rng) { const p = {}; G.CATS.forEach(c => { const u = G.usable(P, c); p[c] = u[Math.floor(rng() * u.length)]; }); return p; }
 function sim(seed) {
   const rng = G.mulberry32(seed);
@@ -227,6 +265,9 @@ const f = n => n.toFixed(1);
 if (HATS) {
   console.log(`帽子素材（${RUNS} 次平均）：一天 ${SESSION / 60} 分鐘、下 ${K.runs} 場${VET ? "、老玩家" : ""}、${REUSE ? "拿下來重用" : "帽子留在頭上"}　|　第幾週：做幾隻／造幾頂／修幾次／卡住／週末剩帽布、帽扣`);
   for (let w = 0; w < HDAYS / 7; w++) { const m = k => (runs.reduce((a, r) => a + ((r.hats.week[w] || {})[k] || 0), 0) / RUNS).toFixed(1); console.log(`  第${w + 1}週　做 ${m("made")}　造 ${m("craft")}　修 ${m("fix")}　卡住 ${m("stuck")}　剩布 ${m("cloth")}　扣 ${m("clasp")}${K.runs ? "　壞了沒布修 " + m("broken") : ""}`); }
+  const tot = k => (runs.reduce((a, r) => a + r.hats.week.reduce((t, w) => t + (w[k] || 0), 0), 0) / RUNS).toFixed(1);
+  console.log(`  4 週合計　想戴要用的帽子 ${tot("want")}　戴到 ${(tot("want") - tot("stuck")).toFixed(1)}`);
+  console.log(`  4 週合計　做 ${tot("made")}　卡住 ${tot("stuck")}　壞了沒得修 ${tot("broken")}`);
   process.exit(0);
 }
 const t4 = runs.map(r => r.t4), tAll = runs.map(r => r.tAll), at10 = runs.map(r => r.unlockAt10);
