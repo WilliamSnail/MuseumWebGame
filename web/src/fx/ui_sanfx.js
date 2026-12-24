@@ -3,7 +3,7 @@
 //  三段（門檻在 shared/core/config.js 的 NUM.sanFx.tiers，判斷在 shared/social/room_mood.js 的 sanFxTier）：
 //    第 1 段（< 55）很輕，偶爾壹樣：畫廊有壹幅畫的角落多看你壹眼；展廳有壹隻佩佩把頭轉向你
 //    第 2 段（< 40）多幾樣：眼睛同時出現兩處；有時候換成壹幅畫變成水面；白布從畫面上緣滑下壹點；大廳的「今日要聞」換成不是館員的口氣
-//    第 3 段（< 25）最明顯：眼睛三處；有時候壹幅畫的顏料流下來，再流回去；白布滑得更下面；畫面四周壓暗
+//    第 3 段（< 25）最明顯：眼睛三處；有時候壹幅畫的顏料往下滴，再縮回去；白布滑得更下面；畫面四周壓暗
 //  都是壹次性的小動作（CSS 動畫放完就拿掉，不用 infinite；水波、溶解是立體的，在 picture_odd_3d.js，減少動態、沒有顯示卡就照舊只有眼睛）；跟 ui_odd.js 的怪事（畫翻、黑影跟著游標、按鈕亂碼）、sanDread（音樂）、心跳是不同的壹層，門檻不衝突，對照見 docs/規劃/劇情/理智漸進變化.md。
 //  自由模式、燈熄（理智歸零）、省電中、分頁在背景時不演。介面文字照第 1 代用「壹」。
 //  入口：ui_core.js 的 updateStatus 叫 ADDONS.sanFx(理智, 是不是自由模式)。
@@ -27,10 +27,10 @@ function eyes(n) {
     f.append(e); gone(e, 4000);
   }
 }
-// 畫廊：壹幅看得到的畫變成水面（water）、顏料流下來（melt）。不能演就回 false，照舊出現眼睛
+// 畫廊：壹幅看得到、有畫框的畫變成水面（water）、顏料往下滴（melt）。雕像不演：變形了看不出是什麼。不能演就回 false，照舊出現眼睛
 function odd(kind) {
   if (stillMotion() || !gpuOk() || covered() || document.querySelector(".gl-over, .crate-canvas")) return false;
-  const seen = [...document.querySelectorAll(".exhibit:not(.locked) .frame:not(.covered)")].filter(f => { const r = f.getBoundingClientRect(), s = f.querySelector("svg"); return s && !s.querySelector("image, foreignObject") && r.width > 80 && r.top > -r.height * 0.3 && r.bottom < innerHeight + r.height * 0.3; });
+  const seen = [...document.querySelectorAll(".exhibit:not(.locked, .stand) .frame:not(.covered, .art-statue, .art-hidden, .art-russia8)")].filter(f => { const r = f.getBoundingClientRect(), s = f.querySelector("svg"); return s && !s.querySelector("image, foreignObject") && r.width > 80 && r.top > -r.height * 0.3 && r.bottom < innerHeight + r.height * 0.3; });
   if (!seen.length) return false; const f = pick(seen), ok = () => f.isConnected && UI.screen === "gallery" && !document.hidden && !covered();
   import("./picture_odd_3d.js").then(x => (ok() && !document.querySelector(".gl-over") ? x.oddPlay(kind, f, ok) : null)).catch(() => { /* 載不到：這次就不演 */ }); return true;
 }

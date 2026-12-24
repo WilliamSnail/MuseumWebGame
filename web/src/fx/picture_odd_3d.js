@@ -1,6 +1,6 @@
 // ================================================================
 //  理智低的時候，牆上的畫變怪（three.js 的著色器，12-24）
-//    oddPlay("water" 畫像水面，滴壹下、波紋擴出去｜"melt" 顏料往下流、露出黑底，再流回去, 畫框元件, 還能不能演)  演完（或中途收掉）回來
+//    oddPlay("water" 畫像水面，滴壹下、波紋擴出去｜"melt" 顏料照畫的顏色壹條壹條往下滴，再縮回去, 畫框元件, 還能不能演)  演完（或中途收掉）回來
 //  只在那壹幅畫上蓋壹張小畫布，不擋點擊；真的那張畫壹直在底下，沒有動它。
 //  什麼時候演在 ui_sanfx.js。只能用 import() 載入。
 // ================================================================
@@ -20,16 +20,23 @@ const WATER = HEAD + `void main() {
   c.rgb += vec3(0.75, 0.9, 1.0) * max(light, 0.0) * 0.26; c.rgb *= 1.0 + min(light, 0.0) * 0.3; c.rgb = mix(c.rgb, c.rgb * vec3(0.8, 0.93, 1.0), k * 0.5);
   gl_FragColor = vec4(c.rgb, was.a * show); // 透明不透明照原本那個位置的：不然底下那張會透出來
 }`;
-// 每壹條往下流的快慢不壹樣；流走的地方是黑底，邊上厚厚的壹條濕顏料
-const MELT = HEAD + `float rnd(float x) { return fract(sin(x * 91.7) * 43758.5453); }
-float soft(float x) { float i = floor(x), f = fract(x); return mix(rnd(i), rnd(i + 1.0), f * f * (3.0 - 2.0 * f)); }
+// 顏料照畫裡那個位置的顏色，壹條壹條往下滴，頭是圓的；底下的畫慢慢跟著垂。五排，上面的蓋住下面的
+const MELT = HEAD + `float rnd(vec2 v) { return fract(sin(dot(v, vec2(91.7, 37.3))) * 43758.5453); }
 void main() {
-  float lane = soft(p.x * 9.0) * 0.6 + soft(p.x * 23.0 + 7.0) * 0.4, run = k * k * (0.5 + 1.1 * lane), wob = sin(p.y * 16.0 + time * 1.4 + lane * 6.0) * 0.012 * k;
-  float y = p.y + run * (0.35 + 0.65 * p.y), left = 1.0 - y; vec4 c = texture2D(pic, vec2(clamp(p.x + wob, 0.002, 0.998), clamp(y, 0.002, 0.998)));
-  float paint = smoothstep(0.0, 0.012, left), lip = (1.0 - smoothstep(0.0, 0.07, left)) * paint * k;
-  c.rgb = c.rgb * (1.0 - 0.28 * k * lane) * (1.0 - lip * 0.55) + vec3(1.0, 0.95, 0.85) * lip * smoothstep(0.03, 0.05, left) * 0.5;
-  vec3 dark = vec3(0.045, 0.028, 0.026) + 0.02 * soft(p.x * 60.0);
-  gl_FragColor = vec4(mix(dark, c.rgb, paint * c.a), texture2D(pic, p).a * show);
+  float sag = k * (0.05 + 0.035 * sin(p.x * 7.0 + 1.0) + 0.02 * sin(p.x * 13.0)); vec4 was = texture2D(pic, p), c = texture2D(pic, vec2(p.x, min(p.y + sag * (0.3 + 0.7 * p.y), 0.995)));
+  vec3 col = mix(was.rgb, c.rgb, c.a); float N = 8.0, grow = smoothstep(0.0, 0.3, k);
+  for (int i = 0; i < 5; i++) { float r = float(i), off = 0.5 * mod(r, 2.0), base = 0.16 + r * 0.19;
+    for (int j = -1; j < 2; j++) {
+      float n = floor(p.x * N + off) + float(j); vec2 id = vec2(n, r); float cx = (n - off + 0.5 + (rnd(id) - 0.5) * 0.7) / N, y0 = base + (rnd(id + 3.1) - 0.5) * 0.15;
+      float len = k * (0.16 + 0.42 * rnd(id + 7.7)), hw = (0.026 + 0.026 * rnd(id + 5.3)) * grow, along = clamp((y0 - p.y) / max(len, 0.001), 0.0, 1.0), w = hw * mix(0.62, 1.0, along * along);
+      vec2 d = vec2((p.x - cx) * wide, p.y - clamp(p.y, y0 - len, y0)); float dist = length(d) / w, inside = 1.0 - smoothstep(0.9, 1.0, dist);
+      col *= 1.0 - 0.3 * (1.0 - smoothstep(0.9, 1.6, length(d - vec2(0.006, -0.008)) / w)) * (1.0 - inside) * smoothstep(0.0, 0.25, along) * grow;
+      if (inside > 0.0) { vec4 ink = texture2D(pic, vec2(clamp(cx + d.x / wide * 0.5, 0.004, 0.996), min(y0 + 0.02, 0.99))); float side = d.x / w, up = d.y / w;
+        vec3 wet = ink.rgb * (1.05 - 0.38 * dist * dist) + vec3(1.0, 0.97, 0.9) * 0.4 * smoothstep(0.42, 0.0, length(vec2(side + 0.35, up * 0.6 + 0.1))) * smoothstep(0.3, 0.8, along);
+        col = mix(col, wet, inside * ink.a * smoothstep(0.0, 0.12, along)); }
+    }
+  }
+  gl_FragColor = vec4(col, was.a * show);
 }`;
 
 // 牆上那張 svg 照現在的大小畫成圖。裡面有外面的圖檔（<image>）就畫不出來，不演
