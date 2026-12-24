@@ -2,14 +2,14 @@
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { homeDemo } from "../rooms/bank/bank_home_demo.js";
 import { STORY_CHAPTERS } from "../../../shared/core/content.js";
-import { NUM, RECIPES, CELLAR_FOES } from "../../../shared/core/config.js";
+import { NUM, RECIPES, CELLAR_FOES, LIMITED_ITEMS } from "../../../shared/core/config.js";
 import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, addDays, partOf, pepeKey, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
 import { assignJob } from "../../../shared/core/legacy.js";
 import { hallSize } from "../../../shared/core/systems.js";
 import { storyState } from "../../../shared/story/state.js";
 import { PASS_BLANK_AFTER } from "../../../shared/social/pass.js";
 import { capItems } from "../../../shared/social/caps.js";
-import { grantLimited, limitedBox } from "../../../shared/social/signin.js";
+import { grantLimited, limitedBox, wearDeco } from "../../../shared/social/signin.js";
 import { hatAdd } from "../../../shared/social/hatcraft.js";
 import { showEvents, ADDONS, P, PANELS, SAVE, applyBodyState, collectionItems, go, setP, setSave, useProfile } from "./ui_core.js"; import { $, UI, celebrate, h, note } from "./ui_dom.js"; import { hitShow } from "../rooms/gallery/auction_hit.js"; import { ART_HOOKS, fakeHit } from "../rooms/ui_art.js";
 import { focusExhibit, openBook } from "../rooms/ui_rooms_main.js";
@@ -123,6 +123,12 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     if (screen === "crate" && arg === "rules") { go("crate", {}, { action: false }); for (let i = 0; i < 80 && !document.querySelector(".crate-rules"); i++) await new Promise(r => setTimeout(r, 200)); const b = document.querySelector(".crate-rules"); if (b) b.click(); return; }
     // #crate:worn 走完壹場的結算，磨到三頂；:wornout 有壹頂壞了；:wornlast 鴨舌帽的最後壹次用掉了；:worn0 沒磨到
     if (screen === "crate" && /^worn/.test(arg || "")) { const D = await import("./mock/hat_demo.js"); window.__hatWorn = D.WORN_FAKE[arg].map(([name, from, to, last, noFix]) => ({ name, from, to, last, noFix })); UI.crateShow = "board"; go("crate", {}, { action: false }); for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board; if (!b) return; await new Promise(r => setTimeout(r, 2500)); const s = structuredClone(b.s); s.over = "win"; s.how = "find"; b.s = s; b.finish(); return; }
+    // #crate:gift 活動裡三個人走完的結算；:gift2 兩個人、籌碼還沒連上；:giftfull 道具都存滿了；:giftagain 這場活動拿過了；:gifthome 找人出發那頁、:gifthomedone 拿過了（決定 0236）
+    if (screen === "crate" && /^gift(2|full|again|home|homedone)?$/.test(arg || "")) {
+      const N = NUM.events.coopBoost, ev = "dev/gift", bag = P.story.bag; if (/again|done/.test(arg)) P.cellar.gift = { seen: [ev] }; ["dn:熱可可", "dn:小抄", "dn:水桶", "dn:舊傘"].forEach((k, i) => { bag[k] = arg === "giftfull" ? NUM.cellarBoard.item.keep : [1, 3, 0, 2][i]; }); if (NUM.hats.open) bag["hm:帽布"] = 5;
+      window.__gift = { crew: arg === "gift2" ? ["小花"] : ["小花", "八個字的館友名"], boost: { id: ev, kind: "coopBoost", until: nowMs() }, paid: arg === "gift2" ? null : { found: N.chips } };
+      UI.crateShow = /home/.test(arg) ? "" : "board"; go("crate", {}, { action: false }); if (/home/.test(arg)) return; for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board; if (!b) return; await new Promise(r => setTimeout(r, 2500)); const s = structuredClone(b.s); s.over = "win"; s.how = "find"; b.s = s; b.finish(); return;
+    }
     // #crate:hats 場上看哪些是帽子給的：:hats 招可以按、:hatsno 招用完了、:hatsyou 你說話有帽子加的、:hatsfirst 同上、第 1 回合（有黃字）、:hatsroll 重擲的骰子牌停著、:hatson 不用按的、:hatsbroke 有招的帽子壞了、:hatsdull 不用按的壞了、:hatspink 帽子讓你推多幾點、:hatspick 選隊員點開說明
     if (screen === "crate" && /^hats(no|you|first|roll|on|pick|pink|broke|dull)?$/.test(arg || "")) {
       const team = [["巫師帽", "傷心"], ["皇冠", "生氣"], [arg === "hatspink" ? "花環" : "紳士帽", "開心"]].map(([帽子, 心情]) => make({ 稀有度: "稀有", 心情, 顏色: arg === "hatspink" ? "粉" : "橘", 帽子, 姿勢: "站著" }, { natural: 60 }).key); localStorage.setItem("pm4_crate_team", JSON.stringify(team));
@@ -217,6 +223,15 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     if (screen === "hall" && arg === "gift") { P.injured = { ...P.injured, [Object.keys(P.pepes)[1]]: "2099-01-01" }; go("hall", {}, { action: false }); setTimeout(() => { PANELS.giftTo({ id: "t", nick: "測試館友" }); $(".pg-card .strip-item:not(:has(.used))").click(); }, 300); return; } // #hall:gift：送佩佩，已經選了壹隻；有壹隻受傷的排在最後
     if (screen === "commission" && arg === "pick") { go("commission", {}, { action: false }); setTimeout(() => $(".nc-pick").click(), 300); return; } // #commission:pick：委託單的「挑壹隻交」
     // #hall:theme（掛起主題、每座都有作品）、:light（同壹間，演主題成立的燈，網址要加 &notice）、:week（本週特展）、:friend（館友的展廳，假資料，不連伺服器）
+    // #hall:deco：拿到全部的裝飾，換上寶箱展台和花畫框（:silver、:copper 換顏色；最後加 :open 打開換裝飾的小窗）。#hall:friend:gold：館友的展廳也換上
+    if (screen === "hall" && arg === "deco") {
+      const c = ["silver", "copper"].includes(extra) ? extra : "gold"; LIMITED_ITEMS.filter(x => x.kind === "deco").forEach(x => grantLimited(P, x.id, "2026-12-24")); [`chest-${c}`, `orn-${c}`].forEach(id => wearDeco(P, id));
+      if (extra === "low") { // #hall:deco:low：矮的都擺上去（躺平、斯拉夫蹲、失敗作、抱枕），看前板有沒有蓋到臉
+        ["躺平", "斯拉夫蹲"].forEach((s, i) => placeInHall(P, i, { kind: "pepe", key: make({ 稀有度: "稀有", 心情: i ? "俄國8+9" : "開心", 顏色: "綠", 帽子: "無", 姿勢: s }, { natural: 50 }).key }));
+        placeInHall(P, 2, { kind: "failed", key: Object.keys(P.failed)[0] }); placeInHall(P, 3, { kind: "pillow", key: Object.keys(P.pillows)[0] });
+      }
+      go("hall", {}, { action: false }); if (/:open$/.test(location.hash)) setTimeout(() => [...document.querySelectorAll(".xh-own-b, .xh-tiles button")].find(b => b.offsetParent && /館主|裝飾/.test(b.textContent)).click(), 300); return;
+    }
     if (screen === "hall" && arg === "report") { // #hall:report：牆上掛著舊探險報告，打開「牆上的東西」（拿下來、換掛）
       P.coopReports = ["舊畫框的那一趟", "積灰的儲藏室"].map((title, i) => ({ id: "dev-r" + i, title, date: "2026-12-0" + (i + 1), floors: [i + 1], members: [{ name: "你", san0: 60, san1: 52, insp: 3 }], lines: [{ k: "ok", t: "走到底了。" }] })); P.hallReport = "dev-r0"; UI.reportPreview = true;
       go("hall", {}, { action: false }); setTimeout(() => [...document.querySelectorAll(".xh-pics-in button, .xh-tiles button")].find(b => b.offsetParent && /探險報告|牆上的畫/.test(b.textContent)).click(), 300); return;
@@ -226,7 +241,7 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
       if (arg === "light") import("../rooms/hall/hall_lights.js").then(x => { x.themeTurn(null, "demo"); go("hall", {}, { action: false }); });
       if (arg === "theme" || arg === "light") for (let i = 0; i < P.hall.length; i++) { const r = make({ 稀有度: i % 3 ? "稀有" : "超稀有", 心情: moods[i % 3], 顏色: cols[i % 4], 帽子: hats[i % hats.length], 姿勢: "站著" }, { natural: 50 }); placeInHall(P, i, { kind: "pepe", key: r.key }); }
       const slots = P.hall.filter(Boolean).slice(0, 5).map(s => ({ kind: s.kind, key: s.key })).concat([null]);
-      const view = { slots, art: ["d1", "d2"].map((id, i) => ({ id, title: ["歪頭的佩佩", "窗邊的黃昏"][i], tier: 2, tierName: "珍藏" })), score: 58, theme: "hats", deco: null, frame: null, posters: [], report: null, souvenirs: [], title: { name: "牌桌常客" }, pass: { gear: [], have: 57, total: 640, best: 3, signins: 12, badges: 9 } };
+      const view = { slots, art: ["d1", "d2"].map((id, i) => ({ id, title: ["歪頭的佩佩", "窗邊的黃昏"][i], tier: 2, tierName: "珍藏" })), score: 58, theme: "hats", deco: extra ? "chest-" + extra : null, artFrame: extra ? "orn-" + extra : null, frame: null, posters: [], report: null, souvenirs: [], title: { name: "牌桌常客" }, pass: { gear: [], have: 57, total: 640, best: 3, signins: 12, badges: 9 } };
       const data = { open: true, owner: { id: "dev-a", nick: "小明" }, view, likes: 12, mine: { liked: false, noted: "" }, first: true, gain: 2, notes: [{ text: "帽子展好整齊，偷學壹下。", nick: "小華", day: "2026-12-22" }, { text: "第三隻是怎麼做出來的？", nick: "阿文", day: "2026-12-21" }, { text: "路過，按讚。", nick: "小美", day: "2026-12-20" }] };
       go("hall", arg === "week" ? { week: true } : arg === "friend" ? { friend: { id: "dev-a", nick: "小明", st: { loading: false, data, err: null, draft: "", noteErr: "", busy: false } } } : {}, { action: false }); return;
     }

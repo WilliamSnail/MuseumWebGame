@@ -118,6 +118,7 @@ export function cleanHallView(view) {
     artBonus: Math.max(0, Math.min(NUM.hallArt.cap, +view.artBonus || 0)), // 掛畫加的分（已經算在 score 裡）
     theme: typeof view.theme === "string" ? view.theme : null,
     deco: worn(view.deco, "stand"),
+    artFrame: worn(view.artFrame, "art"), // 牆上那些畫的框（12-24）
     frame: worn(view.frame, "frame"),
     posters: cleanPosters(view.posters),
     report: cleanHallReport(view.report),
