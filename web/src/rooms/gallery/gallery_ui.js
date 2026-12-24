@@ -5,7 +5,7 @@
 //  進門就是今日特展；沒有今日特展的日子是常設展。看畫、買賣、拍賣的規則不在這裡（ui_rooms_main.js、ui_story.js、ui_art.js）。
 // ================================================================
 import { EXHIBITS, GALLERY_INTRO, NUM } from "../../../../shared/core/config.js";
-import { activeQuirks, exhibitById, exhibitOpen, galleryInsp, isFree, nowMs, reviewsLeft, sanSpecFor, todayStr, viewsToday } from "../../../../shared/core/logic.js";
+import { activeQuirks, addDays, exhibitById, exhibitOpen, galleryInsp, isFree, nowMs, reviewsLeft, sanSpecFor, todayStr, viewsToday } from "../../../../shared/core/logic.js";
 import { FRESH_KEY, isFresh } from "../../../../shared/core/fresh.js";
 import { dayOf } from "../../../../shared/story/core.js";
 import { storyState as storyStateOf } from "../../../../shared/story/state.js";
@@ -16,7 +16,7 @@ import { roomHead } from "../../core/ui_room.js";
 import { focusExhibit } from "../ui_rooms_main.js";
 import { curWeek, focusWork, frameCls, tierFrame, workArt } from "../../panels/ui_story.js";
 import { ART_HOOKS, artBrief, artShelf, auctionOpen, auctionPane, galleryBank, artMarketOpen, artPriceTag, auctionOn, collectOn, onArt } from "../ui_art.js";
-import { hang } from "./gallery_hang.js";
+import { hang } from "./gallery_hang.js"; import { bookBrief, bookPane, shelfText } from "./gallery_book.js";
 
 const DAY = ["一", "二", "三", "四", "五", "六", "日"]; // 星期的「一」照日曆寫（ui:weekday）
 const leftWork = (S, show) => show.works.filter(w => !S.works[w.id]).length;
@@ -90,6 +90,7 @@ function board(cur, W, S, show) {
     card("main", "常設展", `${list.length} 件`, isFree(P) ? "" : more ? `還有 ${more} 靈感` : "靈感拿完了", "/lobby/room-gallery.webp", open.slice(0, 4).map(ex => ART.exhibit(ex.art))),
     collectOn() ? live(() => { const A = artBrief(); return card("collect", "我的收藏", A.mine, A.mineNow, "/lobby/nav-gallery.webp", pics(A.mineIds)); }) : null,
     auctionOn() ? live(() => { const A = artBrief(); return card("auction", "拍賣", A.auc, A.aucLeft, "/ui_skin/ui2-rosette.webp", pics(A.aucIds)); }) : null,
+    auctionOn() ? card("book", "館藏名冊", bookBrief(), "", "/lobby/nav-codex.webp") : null,
     auctionOn() ? h("button", { type: "button", class: "gb-bank", onClick: () => go("bank", {}, { action: false }) }, h("img", { src: "/lobby/nav-bank.webp", alt: "" }), h("b", null, "去銀行"), h("small", null, "買畫的錢"), h("span", { "aria-hidden": "true" }, "→")) : null];
   return h("nav", { class: "gb", "aria-label": "展覽看板" }, ...kids, h("div", { class: "gb-more" }, rest));
 }
@@ -109,6 +110,8 @@ function auctionWall() {
   return wall({ kind: "auction", tag: "拍賣", title: A.auc, intro: "公開喊價：看得到現在最高是誰、多少。時間到最高的人得標，付自己喊的價。", facts: [A.aucSub], how: { title: "拍賣規則", lines: artShelf().aucRules.map(t => h("p", null, t)) }, items: [], pane: h("div", { class: "gw-auc" }, auctionPane(), galleryBank()) });
 }
 
+const bookWall = params => wall({ kind: "book", tag: "館藏名冊", title: "每幅畫在誰手上", intro: "展出過的畫都在這裡。點壹幅，看它經過誰。", items: [], pane: h("div", { class: "gw-bk" }, bookPane(params)) });
+
 export function galleryRoom(root, params) {
   const W = isFree(P) ? null : curWeek(), S = W ? storyStateOf(P) : null, show = W && !W.past ? works(W, W.dayNo) : null;
   let tab = params.show ? "show" : params.tab || (show ? "show" : "main");
@@ -121,12 +124,13 @@ export function galleryRoom(root, params) {
   let body;
   if (tab === "collect") body = live(collectWall);
   else if (tab === "auction") body = auctionWall();
+  else if (tab === "book") body = bookWall(params);
   else if (tab === "hol") body = wall({ kind: "hol", tag: "節日特展", title: hol.name, intro: hol.words, dots: [hol.list.filter(ex => P.seen[ex.id]).length, hol.list.length], box: calm ? quirkHereBox("calm") : null, facts: ["只有今天", `${hrs} 小時後收起來`], items: hol.list.map(ex => ({ el: exPiece(ex, calm, ex) })) });
   else if (tab === "show" || tab === "day") {
     const s = tab === "show" ? show : old, seen = s.works.length - leftWork(S, s);
     body = wall({ kind: tab, tag: tab === "show" ? "今日特展" : `這週${DAY[params.day - 1]}的展`, title: s.title, intro: s.intro, dots: [seen, s.works.length], box: calm ? quirkHereBox("calm") : null,
-      facts: tab === "show" ? [`靈感 ${S.showInsp[today] || 0}／${NUM.story.showInspDay}`, `${hrs} 小時後換展`] : ["前幾天的展：只能看，沒有靈感"],
-      items: s.works.map(w => ({ el: storyPiece(W, w, tab === "show"), foot: tab === "show" ? artPriceTag(w.id) : null })) });
+      facts: tab === "show" ? [`靈感 ${S.showInsp[today] || 0}／${NUM.story.showInspDay}`, `${hrs} 小時後換展`, innerWidth < 900 ? null : shelfText(today)].filter(Boolean) : [`${shelfText(addDays(W.start, params.day - 1))}，看了沒有靈感`],
+      items: s.works.map(w => ({ el: storyPiece(W, w, tab === "show"), foot: artPriceTag(w.id) })) });
   } else {
     const g0 = NUM.galleryInsp[0], gN = NUM.galleryInsp[NUM.galleryInsp.length - 1];
     body = wall({ kind: "main", tag: "常設展", title: "館裡的老展品", intro: GALLERY_INTRO, box: calm ? quirkHereBox("calm") : null, facts: [], dots: [EXHIBITS.filter(e => P.seen[e.id]).length, EXHIBITS.length],

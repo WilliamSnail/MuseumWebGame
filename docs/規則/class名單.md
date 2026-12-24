@@ -108,6 +108,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `bank-fxa-` | `bank_fxa.css` | 外資帳戶（`bank_fxa.js`、`bank_usd.js`，決定 0177）：`bank-fxa-total`（總額和上限條）、`bank-fxa-cur`（幣卡）、`bank-fxa-side`（現貨的付出／換成）、`bank-fxa-pay`（美股付法）、`bank-fxa-hint`（外匯頁最上面指到外資帳戶的那一行，樣子用 `bank-fxm-mini`，12-08） |
 | `gal-` | `gallery.css` | 拍賣那一塊（`ui_art.js` 的 `auctionPane`）：`gal-lot`、`gal-easel`、`gal-sell`、`gal-last`。畫廊畫面的根是 `.gal`、`.gal-body`（`gallery_wall.css`） |
 | `gw-` | `gallery_wall.css` | 畫廊的牆（12-23，`rooms/gallery/gallery_ui.js`）：標題、掛畫 `gw-hang`、價錢牌 `gw-price`、收藏的操作列 `gw-bar`、拍賣 `gw-auc` |
+| `gk-` | `gallery_book.css` | 館藏名冊（12-24，`rooms/gallery/gallery_book.js`）：一列一幅 `gk-row`、分類和人 `gk-tile`、照週收合 `gk-week`、經過誰的小卡 `gk-card` |
 | `gb-` | `gallery_wall.css` | 畫廊的展覽看板（12-23）：海報 `gb-show`、這週的直幅 `gb-d`、三張卡 `gb-c` |
 | `hn-` | `hallnow.css` | 展廳現在幾人、NPC 的即時評價（11-14，`ui_hallnow.js`）：`hn-box`（小區塊）、`hn-lobby`／`hn-hall`（大廳深色、展廳羊皮紙）、`hn-list`、`hn-rv`（一則評價）、`hn-layer`（看全部） |
 | `origin-` | `origin.css` | 圖書館（`rooms/origin/ui_origin.js`）：`origin-onescreen`（套骨架）、`origin-main`（主要那塊；翻開書時多 `book-open`）、`origin-gb`（留言簿、交談紀錄的兩欄，樣式在 `hallnow.css`）、`origin-map` |
