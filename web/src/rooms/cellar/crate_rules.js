@@ -28,7 +28,7 @@ const face = (cat, name) => h("i", { class: "pic", "aria-hidden": "true", html: 
 function hatWear() {
   const N = NUM.hats; if (!N.open) return null;
   const big = Object.values(HAT_ACTS).filter(([k]) => HAT_WEAR[k] === "big").map(x => x[1]).join("、");
-  return h("div", { class: "crate-rl-wear" }, h("p", null, h("b", null, "帽子會磨"), `走完壹場，${N.wearOdds}% 的機會磨到，只磨最重的那壹樣：`),
+  return h("div", { class: "crate-rl-wear" }, h("p", null, h("b", null, "帽子會磨"), `走完壹場，${N.wearOdds}% 的機會磨到，只磨最重的那壹樣。開打了才離開，也算壹場。`),
     h("ul", null, [["用了" + big, N.wear.big], ["用了別的招", N.wear.small], ["沒用招，本事壹直有", N.wear.always]].map(([t, n]) => h("li", null, h("b", null, "−" + n + "%"), h("span", null, t)))),
     h("p", null, `到 0% 就沒有本事。${hatMendText()}。`));
 }
