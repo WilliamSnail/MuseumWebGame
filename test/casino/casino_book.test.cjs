@@ -225,5 +225,31 @@ T("日報：莊家、博物館資金給數字；海底只給水位公分，不�
   assert.strictEqual(G.casReportView({ day: "x" }), null);
 });
 
+T("日報的小卡：舊日報寫的每個數字、每句近況都還在（12-24 翊文：「要注意有沒有任何資訊被遺漏」）", G => {
+  const H = { bankroll: 181255848, budget: 967293899, museum: 32930, gov: 6479, sea: 41000, world: 98991410844, gb: 950000123, ext: -1240500, npcc: {}, debt: { culture: 1000000007, budget: 4021, world: 5077 }, cul: { due: "2027-01-12", paid: 31 }, culLate: 1201, loansOut: 320011,
+    gbx: { dep: 611, loan: 722, bond: 2100003, hdep: 947900009, loansOut: 330011, debt: 4400 }, econUp: [], festUp: [{ date: "2026-11-29", name: "週末市集", store: "food" }],
+    npcs: { people: 33, ticket: 16501, shop: 98425, total: 114926, crowd: { people: 1035, groups: 273, ticket: 517500, shop: 329755 }, menu: { [G.CAS_MENU[0].id]: { npc: 3, crowd: 131 }, [G.CAS_MENU[1].id]: { npc: 0, crowd: 97 } }, orders: [{ who: "睡過頭的人", item: G.CAS_MENU[1].id, n: 4 }] },
+    npcLast: { fest: [{ name: "週末市集", store: "food", ok: true, n: 37 }], n: { food: 21 }, ev: null }, inv: { last: { buy: [{ name: "甲", n: 12 }], sell: [{ name: "乙", n: 7 }] }, sum: { hold: [{ name: "甲", n: 40 }], pnl: -5310 } }, wh: { st: { a: "cut", b: "layoff" }, un: { a: 66 }, mood: 40, ev: [] } };
+  const flows = (o, sign) => Object.fromEntries(Object.keys(o).slice(0, 9).map((k, i) => [k, (i % 2 ? -1 : 1) * sign * (70001 + i * 1013)]));
+  const diff = { from: "2026-11-26", bankroll: 1284300, budget: -482600, museum: 2931, gov: 1204, sea: 21000, world: 88400211, gb: 90017, ext: -240500, mint: { start: 5500 }, burn: { exchange: 610 }, houseBurn: { worldRepay: 8800 }, houseMint: { worldGrow: 9020000, worldExpand: 5500000 },
+    flow: flows({ bj: 1, pack: 1, food: 1, job: 1, inMarket: 1, find: 1, econLoot: 1, loan: 1, loanBack: 1 }, 1), wflow: flows({ npcFood: 1, npcCellar: 1, npcCraft: 1, npcJob: 1, bizTax: 1, entTax: 1, inMarket: 1 }, -1), gflow: flows({ hdepIn: 1, bondMove: 1 }, 1), xflow: flows({ stockBuy: 1, stockSell: 1 }, 1) };
+  const doc = { day: "2026-11-27", at: Date.UTC(2026, 10, 27), snap: { day: "2026-11-27", wallets: 5, chips: 10240813, house: H }, diff, audit: true, gap: 3, openingFix: 77,
+    gdp: { C: 90701, I: 802, G: 903, NX: -49504 }, index: { label: "景氣普通", b: 0.07, g: 0.032, perDay: 140205, active: 0, bExt: 0 }, ext: { ok: true, quarter: "2026Q3" } };
+  const check = (dc, what) => {
+    const v = G.casReportView(dc), have = new Set(), num = /\d[\d,.]*\d|\d/g, text = JSON.stringify(v.view) + v.gag;
+    const eat = x => { if (typeof x === "number") have.add(Math.abs(x).toLocaleString("en-US")); else if (typeof x === "string") (x.match(num) || []).forEach(n => have.add(n)); else if (x && typeof x === "object") Object.values(x).forEach(eat); };
+    eat([v.view, v.gag]);
+    for (const s of v.secs) for (const l of s.lines) {
+      const miss = (l.match(num) || []).filter(n => !have.has(n)); assert.strictEqual(miss.join(" "), "", `${what}：小卡少了數字，「${s.t}」${l}`);
+      if (l.includes("　")) { const name = l.split("　")[0]; assert.ok(text.includes(name), `${what}：小卡少了明細「${name}」`); }
+    }
+    for (const c of v.view.cards) for (const g of c.groups) assert.ok(g.rows.every(r => r.name && Number.isFinite(r.n)), c.t + "：明細有名字和數字");
+    return v;
+  };
+  const full = check(doc, "什麼都有的那天"); assert.ok(full.view.news.length >= 3 && full.view.news.some(t => t.includes("週末市集")));
+  check(Object.assign({}, doc, { diff: Object.assign({}, diff, { from: null }) }), "第壹份");
+  const W = world(G, 2); check({ day: W.day, at: 0, snap: snap(G, W), diff: G.casBookDiff(null, snap(G, W)) }, "什麼都沒有的那天");
+});
+
 console.log(`賭場記帳：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
