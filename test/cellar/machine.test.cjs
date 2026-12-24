@@ -81,6 +81,8 @@ T("每壹間機關房：兩個月每天的擺法都過檢查，影子沒有蓋�
 });
 T("機關房不會自己排到：不進每週的輪替，也不拿來裝以前的三選壹房間", () => {
   const machs = Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].machine); for (let i = 0; i < 30; i++) for (const f of [1, 2, 3, 4, 5]) { assert.ok(!machs.includes(G.scWeekBase(f, G.addDays("2026-12-21", i * 7)))); assert.ok(!machs.includes(G.scRoomScene({ id: "x" + i, title: "房間", floor: f }).base)); }
+  const pool = Object.fromEntries(Object.entries(G.SCENE_POOL).filter(([, x]) => !(G.SCENE_MAPS[x.base] || {}).machine)), boss = G.CELLAR_FOES.find(f => f.boss && f.floor === 3) || G.CELLAR_FOES.find(f => f.boss), hang = JS(Object.values(G.SCENE_POOL).find(x => !pool[x.id] && x.floor === 3)); hang.put.find(p => p.foe).foe = boss.id; assert.ok(G.scGuard(hang)); const more = Object.assign({}, pool, { [hang.id]: hang });
+  for (let i = 0; i < 16; i++) { const mon = G.addDays("2026-12-21", i * 7), go = p => JS(G.scGates(mon, G.scBases(mon, null, p, G.SCENE_FLOORS), p, G.SCENE_FLOORS, mon)); assert.deepStrictEqual(go(more), go(pool), "守門那格不會挑到機關房 " + mon); }
 });
 T("程式試走會用機關；旅客不去拉", () => {
   const go = helper => { const s = mk({}, { you: [6, 6] }); stare(G.bdGet(s, "f")); return G.aiStep(s, { who: "me", plan: "push", helper }); }, used = q => !!q && q.some(x => x[1].k === "machine"); assert.ok(used(go(false))); assert.ok(!used(go(true)));

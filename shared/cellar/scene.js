@@ -194,7 +194,7 @@ export function scBases(monday, week, pool, fallback, day = null) {
 export const scGuard = sc => (sc.put || []).some(p => p.foe && !p.extra && (CELLAR_FOES.find(f => f.id === p.foe) || {}).boss);
 export function scGates(monday, bases, pool, fallback, day) {
   const n = Math.floor(Date.parse(monday + "T00:00:00Z") / 604800000), out = {};
-  for (const f of Object.keys(bases || {})) { if (scGuard(bases[f])) continue; const l = Object.values(fallback || {}).concat(Object.values(pool || {})).filter(x => x.floor === +f && scGuard(x) && !(x.since > monday)); if (l.length) out[f] = scDaily(l[n % l.length], day); }
+  for (const f of Object.keys(bases || {})) { if (scGuard(bases[f])) continue; const l = Object.values(fallback || {}).concat(Object.values(pool || {})).filter(x => x.floor === +f && scGuard(x) && !(x.since > monday) && !(SCENE_MAPS[x.base] || {}).machine); /* 機關房只在劇本指定的那週開 */ if (l.length) out[f] = scDaily(l[n % l.length], day); }
   return out;
 }
 // 把今天的寶箱擺進常設場景（chest.js）：走得到、離怪物三格以上、不佔這週那樣東西（thing）的位置；擺不下就沒有
