@@ -12,7 +12,7 @@
 //   npm run wt -- --name econ --remove                     收掉（只拿掉資料夾和 junction，依賴本體不會動；--dir 也可以）
 // 12-08 翊文：「好多wt」（E 槽第一層堆了 9 個 wt_*，而且 wt_clean 只掃 .claude\worktrees\，放在外面的不會自己收）→ 加 --name，平常都用它，wt_clean 掃同一個地方。
 const fs = require("fs"), path = require("path");
-const { spawnSync } = require("./child.cjs");
+const { spawnSync, runLater } = require("./child.cjs");
 
 const LINKS = ["node_modules", path.join("functions", "node_modules")];
 const branchOk = b => !!b && /^claude\/./.test(b) && !/\s/.test(b);
@@ -76,6 +76,11 @@ function fetchOrigin(root) {
   for (let n = 0; ; n++) { try { git(["fetch", "-q", "origin"], root); return; } catch (err) { if (n >= 4 || !/lock/.test(err.message)) throw err; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000); } }
 }
 const isLink = p => { try { return fs.lstatSync(p).isSymbolicLink(); } catch (e) { return false; } };
+// 先拿掉 junction：不然後面刪資料夾有機會刪到依賴本體（wt_clean 也用這個）
+function dropLinks(dir) {
+  LINKS.forEach(l => { const p = path.join(dir, l); if (isLink(p)) fs.rmSync(p, { recursive: false, force: true }); });
+  const stuck = LINKS.filter(l => isLink(path.join(dir, l))); if (stuck.length) throw new Error(`${stuck.join("、")} 的 junction 拿不掉，先不收（硬收可能刪到主資料夾的依賴）`);
+}
 // 接好依賴（junction）和放雜物的 .claude。已經接好的跳過
 function setUp(root, dir) {
   for (const l of LINKS) {
@@ -108,9 +113,9 @@ function main() {
   const dir = o.name ? path.join(wtBase(root), o.name) : path.resolve(o.dir);
   if (!o.remove) { const no = ownerBlock(o, require("./sign.cjs").me().session); if (no) throw new Error(no); } // 在建任何東西之前擋
   if (o.remove) {
-    // 先拿掉 junction：不然後面刪資料夾有機會刪到依賴本體
-    LINKS.forEach(l => { const p = path.join(dir, l); if (isLink(p)) fs.rmSync(p, { recursive: false, force: true }); });
-    const stuck = LINKS.filter(l => isLink(path.join(dir, l))); if (stuck.length) throw new Error(`${stuck.join("、")} 的 junction 拿不掉，先不收（硬收可能刪到主資料夾的依賴）`);
+    const w = git(["worktree", "list", "--porcelain"], root).split(/\r?\n\r?\n/).find(b => path.resolve((/^worktree (.+)$/m.exec(b) || [])[1] || ".").toLowerCase() === dir.toLowerCase()) || ""; // 要在拿掉依賴以前看：git 不收鎖住的，會留下一份沒有依賴的副本
+    if (/^locked/m.test(w)) throw new Error(`${dir} 鎖住了，有人一直在用。真的不用了，先跑 git worktree unlock "${dir}"`);
+    dropLinks(dir);
     git(["worktree", "remove", "--force", dir], root);
     console.log(`收掉了 ${dir}`);
     return;
@@ -133,8 +138,9 @@ function main() {
     console.log(o.where ? N.findText(o.where, N.find(o.where, l)) : N.listText(l, dir) + "\n下次加 --where 要改的地方（例如 --where 賭場），別人才查得到你");
   } catch (e) { /* 看不到不擋 */ }
   { try { const t = require("./handoff_tidy.cjs").auto(); if (t) console.log(t); } catch (e) { /* 整理不了不擋開工 */ } } // 做完的交接檔順便收（12-24；預設關著，見 handoff_tidy.cjs）
+  runLater(path.join(__dirname, "wt_clean.cjs"), ["--do", "--quiet"], root); // 順便在背景收掉用完的（12-24：以前只有 ship 會叫，堆到 72 個）。不等它
   console.log(`好了：${dir}（${o.branch}）`);
 }
 
+module.exports = { parseArgs, branchOk, nameOk, wtBase, dropLinks, setUp, roadText, ownerBlock, ROAD };
 if (require.main === module) { try { main(); } catch (e) { console.error(`✗ ${e.message}`); process.exit(1); } }
-module.exports = { parseArgs, branchOk, nameOk, wtBase, roadText, ownerBlock, ROAD };
