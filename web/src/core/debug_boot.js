@@ -92,6 +92,8 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
       if (arg !== "blank" && arg !== "duty") setTimeout(() => S.playScene(lib, Q.sceneById(lib, t, arg === "glass" ? "s-dev-two" : "s-dev-one")), 400);
       return;
     }
+    // #bundle:torch 拆布包（core/ui_bundle.js）：冒號後面是東西的 id；加 :act 有「活動」的小牌。名字和那句是假的，收起來以後再來壹個
+    if (screen === "bundle") { const B = await import("./ui_bundle.js"), again = () => B.playParcel({ id: arg || "torch", name: "東西的名字", line: "這裡寫壹句，大約這麼長。", event: extra === "act" }).then(() => setTimeout(again, 700)); go("lobby", {}, { action: false }); setTimeout(again, 300); return; }
     // #sceneedit 畫地下的地圖（scene_edit.js）、#sceneedit:b1-shelf 直接開那壹張
     if (screen === "sceneedit") { await (await import("./scene_edit.js")).openSceneEdit(arg); return; }
     // #cellarlock（地下收藏庫首頁的鎖和門卡）、:lock 開星盤、:door0／:door1／:door3 開銅門（0、1、3 張紙片）、:solved 解開後的星盤
@@ -102,6 +104,10 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
       P.petName = /done|end/.test(arg) ? extra || "壹二三四五六" : ""; go("lobby", {}, { action: false }); if (/ask|end/.test(arg)) setTimeout(() => ADDONS.petCard(), 300); return;
     }
     if (screen === "lobbytrace") { UI.tracePreview = arg; go("lobby", {}, { action: false }); return; } // 大廳的小東西：#lobbytrace:bead
+    if (screen === "lobbypaper" && arg === "all") { // 地圖邊邊的小東西都在：小圖的鈕、左下的入口、牌子（最長的名字，#lobbypaper:all:名字 可以換）
+      const T = await import("../../../shared/story/core.js"), C = await import("../../../shared/story/choice.js"); UI.petLib = T.storyLibrary({ "2026-W49/week.json": { start: "2026-11-30", title: "範例" }, "2026-W49/d1.json": { date: "2026-11-30", petName: { btn: "寫上去", note: "這是範例的小字，壹行", ok: "就這個", back: "等壹下", after: ["{petName}抬起頭，看了你壹眼。"] } } }); C.setChoiceBook(UI.petLib.choice);
+      P.petName = extra || "WWWWWW"; UI.paperPreview = UI.walkPreview = true; go("lobby", {}, { action: false }); return;
+    }
     if (screen === "lobbypaper") { UI.paperPreview = arg === "fall" || arg === "copy" ? arg : true; UI.paperOpen = arg === "on"; go("lobby", {}, { action: false }); return; }
     // #origin:map:job（任務「哪裡變了」還沒找到）、:miss 點錯、:hit 找到、:clip 要找的在夾頁；後面再加 :two 就有兩題
     if (screen === "origin" && arg === "map" && ["job", "miss", "hit", "clip"].includes(extra)) { const W = (await import("../panels/ui_story.js")).curWeek(), D = W && W.days[W.days.length - 1]; if (D) { D.daily.push({ id: "dev-map", kind: "map", daily: true, day: D.n, date: todayStr(), at: extra === "clip" ? "m-seals" : "m-sluice", reward: { mood: 1 }, giver: "postman", says: "（測試）水邊有人來說，門停的地方跟昨天不壹樣。你去看看。", done: "（測試）就是那裡。我記下來了。" }); } if (big === "two" && D) D.daily.push({ id: "dev-map2", kind: "map", daily: true, day: D.n, date: todayStr(), at: "m-cafe", reward: { mood: 1 }, giver: "postman", says: "（測試）第二題的提示。", done: "（測試）第二題找到了。" }); go("origin", { tab: "map" }, { action: false }); if (extra === "miss" || extra === "hit") setTimeout(() => { const b = $(`.map-spot[data-id="${extra === "hit" ? "m-sluice" : "m-cafe"}"]`); if (b) b.click(); }, 600); return; }

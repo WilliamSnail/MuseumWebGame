@@ -84,7 +84,8 @@ function walk(v, p) {
     for (const ch of v) if (SIMP_SET.has(ch)) err("simplified char '" + ch + "' at " + p + ": " + v);
     if (/[着]/.test(v)) err("'着' (use 著) at " + p);
     if (/[這那哪心家夜眼手水框房]里/.test(v)) err("'里' (use 裡) at " + p + ": " + v);
-    if (/\{(?!x\}|圖鑑格數\})/.test(v) && !(NAMED_OK.test(p) && !/\{(?![A-Za-z]+\})/.test(v))) err("stray brace at " + p); // {圖鑑格數}：書裡由程式帶入真正的格數（11-08）；TRAIT_TEXT、LEGACY_TEXT 可以用 {英文名字}（11-08，下面另外檢查）
+    if (/牆/.test(v) && /\{組合總數\}/.test(v)) err("講圖鑑牆要用 {圖鑑格數}（牆上的格數），{組合總數} 是選項相乘的總數 at " + p);
+    if (/\{(?!x\}|圖鑑格數\}|組合總數\})/.test(v) && !(NAMED_OK.test(p) && !/\{(?![A-Za-z]+\})/.test(v))) err("stray brace at " + p); // {圖鑑格數}：書裡由程式帶入真正的格數（11-08）；TRAIT_TEXT、LEGACY_TEXT 可以用 {英文名字}（11-08，下面另外檢查）
     if (/俄國8(?!\+9)/.test(v)) err("old name 俄國8 (use 俄國8+9) at " + p + ": " + v);
   } else if (Array.isArray(v)) {
     if (v.length === 0) err("empty array at " + p);
