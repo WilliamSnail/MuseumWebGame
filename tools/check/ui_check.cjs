@@ -296,7 +296,7 @@ async function openBrowser(bars, extra = []) {
   const evaluate = async code => { const r = await send("Runtime.evaluate", { expression: code, awaitPromise: true, returnByValue: true }); if (r.error) throw new Error(r.error.message); if (r.result && r.result.exceptionDetails) throw new Error((r.result.exceptionDetails.exception || {}).description || "JS 出錯"); return r.result.result.value; };
   const close = () => { cdpClose(ws); kill(); };
   await send("Page.enable"); await send("Runtime.enable");
-  return { send, evaluate, close, takeErrors: () => [...new Set(errs.splice(0))] };
+  return { prof, send, evaluate, close, takeErrors: () => [...new Set(errs.splice(0))] };
 }
 
 // 等畫面真的開了：debug_boot.js 開好才有這個記號（要是開發版、網址有 #畫面）。12-23 任務板照到開場布幕，還說沒問題；照圖工具也照到還沒換過去的大廳

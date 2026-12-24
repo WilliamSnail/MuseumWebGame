@@ -110,6 +110,11 @@ export function partyPick(p, uid, keys) {
   delete p.fail; // 換了佩佩：上次「開始不了」的原因不算了（p.fail 是伺服器寫的，兩個人都看得到）
   return { ok: true };
 }
+// 壹起融合：我拿到的小孩不要用我手上的帽子（決定 0231）。只影響自己那隻，所以不用重新按準備
+export function partyNoHat(p, uid, on) {
+  const m = p.members[uid]; if (!m) return { ok: false, reason: "你不在這個隊伍裡" }; if (p.kind !== "fusion" || p.phase !== "lobby") return { ok: false, reason: "現在不能改" };
+  if (on) m.noHat = true; else delete m.noHat; return { ok: true };
+}
 // 重造的地下：帶哪幾樣道具（有沒有、能不能帶，開始時伺服器再看存檔）
 export function partyBag(p, uid, list) {
   const m = p.members[uid]; if (!m) return { ok: false, reason: "你不在這個隊伍裡" }; if (p.phase !== "lobby") return { ok: false, reason: "已經開始了" };

@@ -26,6 +26,7 @@ export function openPick(host, o) {
   let tip = "", team = slots.map(i => (of(o.team[i]) ? o.team[i] : null)), bag = o.bag.slice(), slot = Math.max(0, team.indexOf(null)), look = null, tab = "crew", scroll = 0, sheet = false, limit = STEP; const H = o.hats || null, F = UI.crateFilt || (UI.crateFilt = { role: "", picks: [], sort: "power" }), cache = new Map();
   const veil = h("div", { class: "crate-veil crate-pickv" }), n = () => team.filter(Boolean).length, pips = v => h("span", { class: "crate-pips", "aria-label": "力氣 " + v }, Array.from({ length: NUM.cellarBoard.powerMax }, (_, i) => h("i", { class: i < v ? "" : "off" })));
   const face = x => h("span", { class: "crate-pf", html: itemHTML(x.it, { noBg: true }) }), done = () => { if (!n()) return; document.removeEventListener("keydown", key); veil.remove(); o.onDone(team.filter(Boolean), bag); }, key = e => { if (e.key === "Escape") done(); };
+  const mended = () => list.filter(x => x.it.out && H.of(x.key).d > 0).forEach(x => { x.it = Object.assign({}, x.it, { out: false }); x.u = crewUnit(x.it); x.role = crewRole(x.u); }); // 修好了：本事回來。清單是打開的時候拿的，要自己換掉
   function put(x) { // 點收藏：第壹下是看，同壹隻再點壹下才換上去
     const at = team.indexOf(x.key); if (at >= 0) { slot = at; look = x.key; snd("click"); draw(); return; } if (look === x.key) wear(x); else { look = x.key; snd("click"); draw(); }
   }
@@ -47,7 +48,7 @@ export function openPick(host, o) {
         d ? h("p", { class: "crate-diff" }, h("b", null, `換掉${old.call}`), d.power ? h("i", { class: d.power > 0 ? "more" : "less" }, `力氣 ${d.power > 0 ? "＋" : "−"}${Math.abs(d.power)}`) : null, d.minus.length ? h("i", { class: "less" }, "少了" + d.minus.join("、")) : h("i", { class: "more" }, "什麼都沒少")) : null);
     }
    
-    const c = crewCover(team.filter(Boolean).map(k => of(k).u)), one = (ok, icon, t) => h("span", { class: ok ? "" : "no" }, crateIcon(icon), t); return h("div", { class: "crate-about" }, H && H.fix(team.filter(Boolean), k => of(k).call, () => { cache.clear(); draw(); }), h("div", { class: "crate-cover" }, one(c.power > 0, "push", "力氣 " + c.power), one(c.big, "shove", c.big ? "撞得動大的" : "撞不動大的"), one(c.calm, "calm", c.calm ? "會安撫" : "沒人安撫"), one(c.cheer, "cheer", c.cheer ? "會鼓舞" : "沒人鼓舞")),
+    const c = crewCover(team.filter(Boolean).map(k => of(k).u)), one = (ok, icon, t) => h("span", { class: ok ? "" : "no" }, crateIcon(icon), t); return h("div", { class: "crate-about" }, H && H.fix(team.filter(Boolean), k => of(k).call, () => { mended(); cache.clear(); draw(); }), h("div", { class: "crate-cover" }, one(c.power > 0, "push", "力氣 " + c.power), one(c.big, "shove", c.big ? "撞得動大的" : "撞不動大的"), one(c.calm, "calm", c.calm ? "會安撫" : "沒人安撫"), one(c.cheer, "cheer", c.cheer ? "會鼓舞" : "沒人鼓舞")),
       h("p", { class: "crate-need" }, needs.length ? ["這壹場：", ...needs.map(q => h("i", null, q.t))] : "點下面的小圖看牠會什麼，再點壹次就換上去"));
   }
   const inRole = x => !F.role || (F.role === "more" ? !["heavy", "calm", "cheer"].includes(x.u.gift) : x.u.gift === F.role), order = { power: () => 0, fit: (a, b) => (b.fit ? 1 : 0) - (a.fit ? 1 : 0), new: (a, b) => b.age - a.age };

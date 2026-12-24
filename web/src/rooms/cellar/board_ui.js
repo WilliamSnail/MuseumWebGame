@@ -8,7 +8,7 @@
 // ================================================================
 import { BD_TEXT, bdTip } from "../../../../shared/cellar/board_text.js";
 import { bdAct, bdCanHat, bdCanSwap, bdHatPals, bdHatStuck, bdCopy, bdDanger, bdDist, bdEnd, bdFlank, bdFoes, bdFollow, bdGet, bdHigh, bdItems, bdKnowGain, bdLasting, bdLeave, bdLit, bdMain, bdOptions, bdRallyN, bdReach, bdRoam, bdTension, bdThing, bdTile, bdTouch, bdUs } from "../../../../shared/cellar/board.js";
-import { crewCall, crewBoost, crewUnit, hatAlways } from "../../../../shared/cellar/crew.js";
+import { crewCall, crewBoost, crewUnit, hatPassive } from "../../../../shared/cellar/crew.js";
 import { scMate, scOpen } from "../../../../shared/cellar/scene.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { describePepe, fromKey, nowMs } from "../../../../shared/core/logic.js";
@@ -227,7 +227,7 @@ export async function openCrateBoard(host, o) {
   const aidSay = a => [a.n ? (a.n > 0 ? "＋" : "−") + Math.abs(a.n) : "", a.p ? `${a.p > 0 ? "＋" : "−"}${Math.abs(a.p)}%` : "", a.re ? X.byHat.re : ""].filter(Boolean).join(" ");
   // 這隻的帽子不用按就有的：動作下面寫壹行，重擲寫還剩幾次。選到你的時候，寫隊員的帽子怎麼幫你的檢定（鈕上的小帽子是誰給的）
   function drawHatl(u) {
-    const off = !u || u.down || s.over || s.roam || tray, all = u && u.kind !== "pepe", l = off ? [] : (u.kind === "pepe" ? [u] : own().filter(v => v.kind === "pepe" && !v.down)).map(v => ({ u: v, l: hatAlways(v.look.帽子).filter(t => v === u || t.k) })).filter(x => x.l.length); $.hatl.hidden = !l.length;
+    const off = !u || u.down || s.over || s.roam || tray, all = u && u.kind !== "pepe", l = off ? [] : (u.kind === "pepe" ? [u] : own().filter(v => v.kind === "pepe" && !v.down)).map(v => ({ u: v, l: hatPassive(v).filter(t => v === u || t.k) })).filter(x => x.l.length); $.hatl.hidden = !l.length;
     $.hatl.replaceChildren(...l.flatMap(({ u, l }) => [hatMark(), h("b", null, u.look.帽子), ...l.map(t => h("span", { class: t.cost ? "cost" : null }, (t.k === "reroll" && all ? X.byHat.re : t.say) + (t.k === "reroll" ? `（${u.left.reroll > 0 ? fill(X.byHat.left, { n: u.left.reroll }) : X.byHat.out}）` : "")))]));
   }
   const aidOf = x => (x.aid ? h("em", { class: "crate-plus hat" + (x.aid.n ? "" : " bare") }, hatMark(), x.aid.n ? aidSay({ n: x.aid.n }) : null) : null);

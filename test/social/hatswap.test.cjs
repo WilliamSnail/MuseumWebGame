@@ -85,5 +85,27 @@ T("沒換過帽子的存檔：做過的就是收藏裡的，數字跟以前壹�
   const old = J(P); delete old.made; const Q = OFF.fixProfile(old, "challenge"); assert.strictEqual(OFF.codexCount(Q), OFF.codexCount(P)); assert.deepStrictEqual(J(OFF.fixProfile(Object.assign(J(P), { made: [1] }), "challenge").made), {}, "壞掉的格式當成空的");
 });
 
+// ---------- 「做幾隻」的任務只算真的做出來的（規劃第五節；12-24 審查找到：任務數的是收藏裡的長相） ----------
+const BALL = K({ 帽子: "棒球帽" }), week = daily => ({ label: "2026-W52", past: false, fallback: false, end: "2026-12-27", dayNo: 4, days: [{ n: 4, date: DAY, daily }], weekly: [], rooms: [], books: [] });
+const task = (id, need, n = 1) => ({ id, kind: "make", need, n, daily: true, date: DAY, day: 4, reward: { insp: 2, items: [] } });
+const at = (P, W, i = 0) => { const t = W.days[0].daily[i]; ON.syncStory(P, W, DAY); return [ON.taskCount(P, W, t), !!ON.storyState(P).tasks[t.id].done]; };
+const make = (P, k) => { if (P.pepes[k]) P.pepes[k].n++; else put(P, k); };
+T("任務「做戴棒球帽的」：換帽子換來的不算；真的做壹隻才算", () => {
+  const P = put(fresh(), BARE, { n: 2 }), W = week([task("a", { 帽子: "棒球帽" })]); assert.deepStrictEqual(at(P, W), [0, false]);
+  assert.ok(ON.swapHat(P, BARE, "棒球帽").ok); assert.deepStrictEqual(at(P, W), [0, false], "換來的算進去了"); assert.ok(!P.hats.sw, "對過就清掉");
+  make(P, BALL); assert.deepStrictEqual(at(P, W), [1, true]);
+});
+T("任務做到壹半，把做好的那隻換掉帽子，進度不倒退；換回來也不多算", () => {
+  const P = put(fresh(), CROWN), W = week([task("a", { 帽子: "棒球帽" }, 2), task("b", { 顏色: "綠" }, 5), task("c", null, 5)]); at(P, W);
+  make(P, BALL); assert.deepStrictEqual(at(P, W), [1, false]);
+  assert.ok(ON.swapHat(P, BALL, "沒有").ok); assert.deepStrictEqual(at(P, W), [1, false], "倒退了"); assert.ok(ON.swapHat(P, BARE, "棒球帽").ok); assert.deepStrictEqual(at(P, W), [1, false]);
+  assert.deepStrictEqual([at(P, W, 1), at(P, W, 2)], [[1, false], [1, false]], "跟帽子沒關係的任務不變"); make(P, BALL); assert.deepStrictEqual(at(P, W), [2, true]);
+});
+T("換完還沒對任務就關掉：存檔記著，讀回來照樣不算；新出現的任務從現在算；壞掉的記錄丟掉", () => {
+  const P = put(fresh(), BARE), W = week([task("a", { 帽子: "棒球帽" })]); at(P, W); assert.ok(ON.swapHat(P, BARE, "棒球帽").ok);
+  const Q = ON.fixProfile(J(P), "challenge"); assert.deepStrictEqual(J(Q.hats.sw), [[BARE, BALL]]); const W2 = week([task("a", { 帽子: "棒球帽" }), task("n", { 帽子: "棒球帽" })]);
+  assert.deepStrictEqual(at(Q, W2), [0, false]); assert.deepStrictEqual(at(Q, W2, 1), [0, false]); make(Q, BALL); assert.deepStrictEqual(at(Q, W2), [1, true]);
+  const bad = J(P); bad.hats.sw = [1, null, ["a"], [BARE, 3], ["", BALL]]; assert.ok(!("sw" in ON.fixProfile(bad, "challenge").hats));
+});
 console.log(`${pass} passed, ${fail} failed（換帽子、圖鑑記做過哪幾格）`);
 process.exit(fail ? 1 : 0);
