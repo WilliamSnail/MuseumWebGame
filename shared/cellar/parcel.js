@@ -57,8 +57,8 @@ export const parcelWait = (P, o) => (!parcelHeld(P) ? "" : !o.win ? "keep" : pcO
 export const parcelPaid = (P, ev) => !ev || pcOf(P).ev === ev.id;
 // 今天怪箱子的帽布拿過了嗎
 export const parcelOdd = (P, day) => pcOf(P).odd === day;
-// 入口那句寫哪壹種："held" 手上有、過了就拆｜next 手上有、今天拆過了｜week 這週還沒開過箱｜"" 平常
-export const parcelNote = (P, day) => { const b = pcOf(P); return parcelHeld(P) ? (b.open === day ? "next" : "held") : !b.wk || weekIndex(b.wk) !== weekIndex(day) ? "week" : ""; };
+// 入口那句寫哪壹種："held" 手上有、過了就拆｜next 手上有、今天拆過了｜week 這週還沒開過箱（本來就多，活動不再往上加）｜found 今天找到過了｜"" 平常
+export const parcelNote = (P, day) => { const b = pcOf(P); return parcelHeld(P) ? (b.open === day ? "next" : "held") : !b.wk || weekIndex(b.wk) !== weekIndex(day) ? "week" : b.got === day ? "found" : ""; };
 export function parcelTake(P, o) {
   const p = parcelHeld(P), b = pcOf(P); if (!p || isFree(P) || !o || !o.day || b.open === o.day) return null;
   const id = parcelNext(P, o.day, o.who || ""), it = pcDeco(id), out = { id, kind: it ? it.slot : id === "mats" ? "mats" : "tool", tone: it ? id.split("-").pop() : null, event: !!p.ev };

@@ -21,6 +21,7 @@
 //   reach 一路停在玩到一半的各個畫面，13 種大小真的點（ui_reach_live.cjs；--users 甲 --fake-npc 2 --limit 900 只開一個瀏覽器）
 //     pay 打完兩人都記到、重進不重複、撈籌碼進錢包／latepay 關掉馬上走完、回來補拿／latelead 隊長走完時不在，半分鐘後回來／lategone 離太久才回來
 //   gift 限時活動「壹起下去」走完（決定 0236）：兩張結果卡、籌碼進錢包、換壹份、重進不重複；隊長收掉那場以後，斷線的人還領得到。要在活動的時間裡走：npm run cloud -- mid --screens 活動送的（那台機器會撥時鐘）
+//   parcel／parcellate 寶箱的布包：兩個人都快滿保底，甲開箱、各自拆到自己的、重進不重複；late：乙開完箱就關掉，走完才回來補拿
 const { open, sleep } = require("./crate_check.cjs");
 
 const J = JSON.stringify, fs2 = require("fs");
@@ -341,6 +342,24 @@ CASES.latepay = async (c, H) => {
   const s = await paid(c.ids[1]); c.line(s.paid.includes(run.id), "補發有記進存檔");
   b.close(); const n = await reenter(c, 1, b.u); await n.run("__qa.go('crate')"); await sleep(5000); const t = await paid(c.ids[1]); c.line(!(await n.run(VEIL)) && J(t) === J(s), "再進來一次不會拿兩次");
 };
+// 寶箱的布包（shared/cellar/parcel.js）：兩個人的保底都先擺到快滿，甲開箱、乙看著。late：乙開完箱就關掉，走完才回來補拿
+const parcelCase = async (c, H, late) => {
+  const [A, B] = c.L, day = c.G.todayStr(), box = async id => { const P = (await doc("saves/" + id)).profiles.challenge; return { box: (P.cellar || {}).box || {}, finds: (P.cellar || {}).finds || {}, cloth: ((P.story || {}).bag || {}).hatCloth || 0 }; };
+  await Promise.all(c.L.map(b => b.run("(()=>{const P=__qa.P();(P.cellar=P.cellar||{}).box={dry:50,day:'2026-12-01',wk:'2026-12-01'}})()"))); const was = await Promise.all(c.ids.map(box)), pid = await A.run("__crate.people.pid");
+  { const run = JSON.parse((await db("boardRun/" + pid, "GET")).j), x = run.s, t = x.things.find(q => q.chest), u = x.units.find(q => q.kind === "you" && q.owner === c.ids[0]), at = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([dx, dy]) => ({ x: t.x + dx, y: t.y + dy })).find(p => !["#", undefined].includes(c.G.bdTile(x, p.x, p.y)) && !c.G.bdBlocked(x, p.x, p.y) && !x.units.some(q => !q.gone && q.x === p.x && q.y === p.y));
+    Object.assign(t, { chest: "odd", item: null, san: 0 }); u.x = at.x; u.y = at.y; run.n++; await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await sleep(3000); await A.run(`__board.act(${J(u.id)},{k:"see",to:${J(t.id)}})`); }
+  for (const b of c.L) { c.line(await b.until("/箱底還有壹層|下面還有壹層/.test(document.querySelector('.crate-board,.crate-scene').parentElement.textContent)", 40000), `${b.u} 看到箱底有布包（開箱的是甲）`); await c.shot(b, "p0開箱"); }
+  const see = async (b, i, n) => {
+    c.line(await b.until("!!document.querySelector('.bdl-go')", 60000), `${b.u} 跳出拆布包`); await c.shot(b, "p1拆以前" + n); await b.run("document.querySelector('.bdl-go').click()"); c.line(await b.until("!!document.querySelector('.bdl.is-shown')", 30000), `${b.u} 拆開了：${await b.run("(document.querySelector('.bdl-what')||{}).textContent")}`); await c.shot(b, "p2拆開" + n);
+    await sleep(600); await b.run("document.querySelector('.bdl-go').click()"); c.line(await b.until("!document.querySelector('.bdl')&&!!document.querySelector('.crate-parcel:not(.is-wrapped)')", 20000), `${b.u} 收進結果卡：${await b.run("(document.querySelector('.crate-parcel')||{}).textContent")}`); await c.shot(b, "p3結果卡" + n);
+    let s; for (let k = 0; k < 30; k++) { s = await box(c.ids[i]); if (s.box.open === day) break; await sleep(500); } console.log("　　", b.u, J(s)); c.line(s.finds.glove === day && s.box.open === day && !s.box.parcel, `${b.u} 存檔記到第壹樣、手上沒有沒拆的`); c.line(s.cloth - was[i].cloth >= c.G.NUM.cellarParcel.oddCloth, `${b.u} 怪箱子的帽布進背包（${was[i].cloth} → ${s.cloth}）`); return s;
+  };
+  if (late) { const { b, veil } = await missed(c, H, 1500); c.line(veil, "乙回來看到補發"); const s = await see(b, 1, "補"); b.close(); const n = await reenter(c, 1, b.u); await n.run("__qa.go('crate')"); await sleep(5000); c.line(!(await n.run("!!document.querySelector('.bdl')")) && J(await box(c.ids[1])) === J(s), "再進來一次不會再拆"); return; }
+  const run = JSON.parse((await db("boardRun/" + pid, "GET")).j); run.s.over = "win"; run.s.how = "find"; run.s.there = c.ids; run.n++; await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await db(`parties/${pid}/phase`, "PUT", "done");
+  const got = []; for (const [i, b] of c.L.entries()) got.push(await see(b, i, ""));
+  for (const [i, b] of c.L.entries()) { b.close(); const n = await reenter(c, i, b.u); await n.run("__qa.go('crate')"); await n.until("!!document.querySelector('.crate-seats,.crate-people')", 20000); await sleep(3000); c.line(!(await n.run("!!document.querySelector('.bdl')")) && J(await box(c.ids[i])) === J(got[i]), `${n.u} 重新進來不會再拆、存檔壹樣`); }
+};
+CASES.parcel = (c, H) => parcelCase(c, H); CASES.parcellate = (c, H) => parcelCase(c, H, true);
 // 隊長在走完的時候剛好不在，半分鐘後回來：還在隊伍裡，拿得到那一場（以前 10 秒就被移走）
 CASES.latelead = async (c, H) => { const { veil } = await missed(c, H, 28000, 0); c.line(veil, "隊長走完時不在，半分鐘後回來看到補發"); };
 CASES.lategone = async (c, H) => { const { veil, s, run } = await missed(c, H, 80000); console.log("　　離開 80 秒才回來：" + (veil || s.paid.includes(run.id) ? "有補發" : "沒有補發")); };

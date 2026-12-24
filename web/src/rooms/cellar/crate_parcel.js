@@ -41,6 +41,6 @@ export async function parcelOpen(root, x) {
 export function parcelHome(P, ev, day) {
   if (isFree(P)) return null; const n = parcelNote(P, day);
   if (!ev) return h("p", { class: "crate-parcel-tip" }, { held: T.homeHeld, next: T.next, week: T.homeWeek }[n] || T.home);
-  const l = [parcelPaid(P, ev) ? "" : `${STORY_ITEMS[treatMat()].name} +${NUM.cellarParcel.eventCloth}`, n === "held" || n === "next" ? "" : T.tonightMore].filter(Boolean); // 手上有沒拆的就不會再找到：不說多壹倍
-  const t = l.length ? T.tonight + l.join("、") : n === "held" ? T.tonightHeld : ""; return t ? h("p", { class: "crate-tonight box" }, h("b", null, BD_TEXT.gift.home), h("span", null, t)) : null;
+  const l = [parcelPaid(P, ev) ? "" : `${STORY_ITEMS[treatMat()].name} +${NUM.cellarParcel.eventCloth}`, n ? "" : T.tonightMore].filter(Boolean); // 手上有、今天找到過、這週第壹次：活動沒有多加，不說多壹倍
+  const t = l.length ? T.tonight + l.join("、") : n === "held" ? T.tonightHeld : ""; if (!t && n === "week") return parcelHome(P, null, day); return t ? h("p", { class: "crate-tonight box" }, h("b", null, BD_TEXT.gift.home), h("span", null, t)) : null;
 }
