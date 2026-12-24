@@ -1,4 +1,4 @@
-// 開發用：把帽子的總開關打開，放幾頂剩不同 % 的帽子（只改這個分頁，不動設定檔）。#workshop:hats、#workshop:hats0（沒有素材）、#workshop:hats4:巫師帽（別人送的，自己沒解開）
+// 開發用：把帽子的總開關打開，放幾頂剩不同 % 的帽子（只改這個分頁，不動設定檔）。#workshop:hats、#workshop:hats0（沒有素材）、#workshop:hats4（巫師帽是別人送的，自己沒解開，要自己點）
 import { LIMITED_ITEMS, NUM } from "../../../../shared/core/config.js";
 import { finishMake, pepeKey } from "../../../../shared/core/logic.js";
 import { HAT_MATS, hatAdd, hatList, hatLoad } from "../../../../shared/social/hatcraft.js";

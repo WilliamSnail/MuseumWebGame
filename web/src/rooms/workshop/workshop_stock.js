@@ -5,7 +5,7 @@
 //    hatStock(name)      這頂的帳：{ rows 每壹頂, hand 手上的, use 這隻會用的那頂, can 手上夠做的, need 造壹頂要什麼（九頂是 null）, have }
 //    stockCorner／stockMini   抽屜卡片的角上「3 頂」、圖下面的吊牌
 //    stockBox(name, o)   說明卡中間那區。o.redraw：做了什麼以後重畫
-//    giftBox(name, o)    還沒解開、但是有的（別人送的）：只能修
+//    giftBox(name, o)    還沒解開、但是有的（別人送的）：只能修；giftMini 是格子上的「1 頂要修」
 //    makePlan(pick)      按「做」會怎樣：{ way: "use" 用手上的／"fix" 修好並做／"craft" 造壹頂並做／"no" 做不了, … }；沒有庫存的帽子回 null
 //  沒有可以用的，路照好走的排：修好手上的 → 從佩佩頭上拿下來 → 造壹頂；都不行就寫還差幾塊、去哪裡拿，鈕按下去真的會到。
 //  看樣子：#workshop:hats（素材夠）、#workshop:hats0（沒有素材），後面加 :帽子名。
@@ -38,6 +38,8 @@ export function giftBox(name, o) {
     hurt.length ? hatRows(hurt.slice(0, WORN_SHOW).map(r => ({ name, pct: r.d, last: r.last, who: r.on ? whoIs(r.on) : null, noFix: r.never ? "不能修" : null, onFix: pay => fixRow(name, r, pay, o) })), { cloth: have.cloth, button: have.clasp, cost: NUM.hats.mend, make: NUM.hats.make }) : null,
     more > 0 ? h("p", { class: "hatnote" }, `還有 ${more} 頂也磨到了。`) : null);
 }
+// 格子上：鎖著、但是有壹頂戴到壞了的，寫「1 頂要修」。不寫的話不會有人點開鎖著的格子
+export const giftMini = name => { const n = !NUM.hats.open || isFree(P) || !isUsedHat(name) || isCapMat(name) || hatStock(name) ? 0 : hatList(P, name).filter(r => r.d <= 0).length; return n ? h("small", { class: "wb-bad wb-fixme" }, h("span", null, `${n} 頂`), "要修") : null; };
 function fixRow(name, r, pay, o) { const x = mendHat(P, r.id, r.on, pay === "button" ? "clasp" : "cloth"); if (!x.ok) { snd("error"); note(x.reason, "bad"); return; } snd("unlock"); note(`「${name}」修好了：${x.from}% → 100%`, "good"); persist(); o.redraw(); }
 
 export const stockCorner = s => (s.hand.length ? `${s.hand.length} 頂` : "沒有"); // 只算手上的：戴著的不能拿來做新的

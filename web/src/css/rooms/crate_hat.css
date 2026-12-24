@@ -9,7 +9,7 @@
 /* 小圖：掛在右下角，佩佩往左讓壹點。左上是力氣、右上是角色，下面第壹行就是本事，都不能蓋到。掛中間會把躺平的整張臉蓋住 */
 .crate-tile > .crate-hat { right: 0; top: 50px; } .crate-tile:has(> .crate-hat) > .crate-pf { translate: -11px 0; }
 /* 首頁的抽屜：掛在格子下緣 */
-.crate-crew-one { position: relative; } .crate-crew-one > .crate-hat { left: 50%; bottom: -5px; translate: -50% 0; } .crate-crew-one > .crate-hat .hattag-in { padding: 1px 5px 2px; border-radius: 3px; clip-path: none; background: linear-gradient(var(--tag1), var(--tag2)); } /* 三張排壹起很擠：不畫吊牌的尖角和洞 */
+.crate-crew-one { position: relative; } .crate-crew-one > .crate-hat { left: 50%; bottom: -5px; translate: -50% 0; } .crate-crew-one > .crate-hat .hattag-in { padding: 1px 5px 2px; border-radius: 3px; clip-path: none; background: linear-gradient(var(--tag1), var(--tag2)); } /* 三張排壹起很擠：不畫吊牌的尖角和洞，剩壹次那張也不撕角 */ .crate-crew-one > .crate-hat .hattag.last .hattag-in { padding: 1px 5px 2px; clip-path: none; }
 .crate-hat .hattag.last { filter: drop-shadow(0 0 1px #ffe6a6) drop-shadow(0 0 1px #ffe6a6); } /* 剩壹次是深色的牌子，地下也是深色：加壹圈亮邊 */
 
 /* 壞了：哪壹頂、少了什麼、當場修 */
@@ -24,7 +24,7 @@
 @media (max-width: 899px) { .crate-about .crate-hatfix { margin-bottom: 5px; padding-block: 0; } } /* 說明那塊高度固定，下面兩排才放得下 */
 @media (max-height: 760px) and (max-width: 899px) { .crate-side:has(> .crate-hatfix) .crate-seat { --fig: 44px; } } /* 740 高的手機：多了「修好」那條，展台縮壹點才不用捲 */
 /* 矮的手機選隊員：下面的小圖要看得到第二排。不管點了誰都壹樣高，不然下面會跳；「帽子壞了」那行讓位，吊牌和「修好」那條已經說了 */
-@media (max-height: 690px) and (max-width: 899px) { .crate-pick .crate-stand { --fig: 58px; } .crate-pick .crate-hatsay { display: none; } .crate-pick .crate-about { height: 126px; } }
+@media (max-height: 690px) and (max-width: 899px) { .crate-pick .crate-stand { --fig: 58px; } .crate-pick .crate-hatsay { display: none; } .crate-pick .crate-about { height: 126px; } .crate-about .crate-hatfix .hatfix { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; } }
 /* 矮的手機：首頁多了「修好」那條，樓層那句話讓位，其他各縮壹點，不用捲、也不被大鈕蓋住 */
 @media (max-height: 690px) and (max-width: 899px) {
   .crate-side:has(> .crate-hatfix) .crate-say-floor { display: none; } .crate-side:has(> .crate-hatfix) .crate-seat { --fig: 34px; } .crate-side:has(> .crate-hatfix) .crate-seat .crate-plate { max-width: 64px; } .crate-side:has(> .crate-hatfix) .crate-crew { margin: 20px 0 4px; padding: 0; border-width: 4px 12px 5px; }
