@@ -8,3 +8,4 @@
 .crate-parcel small.crate-parcel-use { color: #7a4d1c; font-weight: 700; } .crate-tonight:has(+ .crate-tonight) { margin-bottom: 4px; }
 @media (max-width: 899px) and (max-height: 690px) { .crate-tonight.back { display: none; } .crate-side .crate-say-floor:has(~ .crate-parcel-tip) { display: none; } .crate-parcel-tip { margin-bottom: 4px; } } /* 矮的手機：樓層那句讓位，跟活動那行壹樣 */
 .crate-know-box { display: block; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #a9824c; font: 400 var(--type-small)/1.4 var(--crate-sans); }
+.crate-rl-box { flex: none; width: 27px; height: 27px; object-fit: contain; }
