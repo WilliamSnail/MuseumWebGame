@@ -136,6 +136,7 @@ const STEPS = [
   ["莊家跟整個經濟接軌（破產借錢重開、記債、還債、破產分級、借款額度上限、守恆，規劃 2.11／2.11a）", ["test/casino/casino_house.test.cjs"]],
   ["館債（每週壹期、利率照莊家、照天數計息、到期、博物館資金墊、憑證補付、上限、守恆、利率順序）", ["test/bank/bond.test.cjs"]],
   ["藝術市場（稀有度、價格放久了／景氣反向／搶手、一天變動小、買賣守恆、價差短線必虧、上限、舊存檔、壞資料、畫面資料，11-14）", ["test/casino/casino_art.test.cjs"]],
+  ["旅客帶走架上到期的畫、拿出來拍（一天幾幅、錢守恆、煞車、收藏家上限、流標，決定 0229）", ["test/casino/casino_art_npc.test.cjs"]],
   ["再看收藏的畫（壹幅壹天壹次靈感、收藏壹天 ≤ 6、跟今日特展不重複領、可怕的畫每次擲理智、上限滿了不擲、habituate）和拍賣收標信（11-14）", ["test/casino/art_review.test.cjs"]],
   ["銀行廳的財報頁（沒日報給 null、景氣夾範圍、新聞照資料挑、壞資料）", ["test/bank/bank_econ.test.cjs"]],
   ["股票（館外七支、停盤、手續費、換日調價、莊家曝險上限、守恆）", ["test/stock/stock.test.cjs"]],
