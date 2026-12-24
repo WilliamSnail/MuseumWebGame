@@ -108,7 +108,7 @@ import "../panels/ui_login.js"; // 登入、存檔放伺服器、館友（多人
 import "../rooms/ui_visit.js"; // 參觀館友的展廳、送佩佩、伺服器的信（多人版 M2，11-09）。放在 ui_party 前面：館友小卡上的按鈕照載入的順序
 import "../panels/ui_party.js"; // 邀請、隊伍、一起融合（多人版 M3，11-08）
 import "../rooms/ui_trace.js"; // 留下痕跡（留言牌、影子、幽影，11-09）
-import "../rooms/ui_coop.js"; // 合作地下收藏庫（多人版 M4，11-09）：規則在 shared/coop/core.js，伺服器在 functions/coop/core.js
+import "../rooms/ui_coop.js"; // 合作地下收藏庫（多人版 M4，11-09）：規則在 shared/coop/core.js（舊的伺服器入口 12-24 收掉了，只剩看舊報告）
 import "../panels/ui_signin.js"; // 每日簽到、簽到日曆、節日特展（11-09，決定 0030）
 import "../panels/ui_scene.js"; // 幕（12-18）：規則在 shared/story/scenes.js；ui_story 叫它
 import "../panels/ui_walk.js"; // 黑白格小房間（三步）
