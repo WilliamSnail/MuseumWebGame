@@ -35,6 +35,7 @@ const STEPS = [
   ["背景資料回來的重畫：不放進場動畫、留住框捲到的位置、好幾次併成壹次（12-10 銀行手機自己重整）", ["test/web/quiet_render.test.cjs"]],
   ["背景更新只換有變的地方：資料壹變按鈕全部換新、會捲的外框留著、共用的元素不能被搬走（12-23）", ["test/web/quiet_patch.test.cjs"]],
   ["賭場重畫時留著的那幾塊：按鈕要照現在的狀態開關（開完禮包頁籤按不動，12-23）", ["test/web/casino_keep.test.cjs"]],
+  ["牌桌的位子：旅客放自己的頭像、館友放佩佩", ["test/web/casino_seats.test.cjs"]],
   ["多人的立體牌桌：有人離桌要收牌和籌碼、重畫不重做桌子、沒有自己的位子不出錯、平面底色不蓋住立體按鍵、籌碼怎麼動（12-23）", ["test/web/table_3d.test.cjs"]],
   ["德州攤牌的演出：牌還沒翻完，不可以看得出誰贏；平分不寫成輸（12-23）", ["test/web/holdem_show.test.cjs"]],
   ["公告一則一個檔：拆檔遷移（id 和順序不變、可以重跑）、合成、舊陣列偵測、併 main 救援", ["test/tools/notices_split.test.cjs"]],
