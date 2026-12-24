@@ -46,9 +46,10 @@ const notes = ({ dirty = 0, behind = 0, dropped = 0 }) => [
 async function main(argv) {
   const has = k => argv.includes(k), t = Date.now(); if (!has("--no-fetch")) git(["fetch", "-q", "origin", "main"]);
   const files = pendingFiles(), all = has("--vs-main") ? [] : quickTests(files), tests = all.slice(0, TEST_MAX);
-  const r = await par([...(has("--vs-main") ? [] : pick(has("--all") ? [] : files)), ...VS_MAIN, ...tests], { cwd: ROOT, soft: new Set(tests), softMs: TEST_MS });
+  const list = has("--vs-main") ? [] : pick(has("--all") ? [] : files); list.splice(2, 0, ...tests); // 改到的測試最該看，插在前面，才不會排到最後被停掉
+  const r = await par([...list, ...VS_MAIN], { cwd: ROOT, soft: new Set(tests), softMs: TEST_MS });
   const bad = r.filter(x => x.code !== 0), late = r.filter(x => x.late).map(x => x.file), sec = Math.round((Date.now() - t) / 1000);
-  for (const x of bad) console.log(`✗ ${x.file} 沒過：\n${x.text.trim()}\n`);
+  for (const x of bad) console.log(`✗ ${x.file} 沒過：\n${x.text.trim().split("\n").filter(l => !/^✓/.test(l)).join("\n")}\n`); // 過的那幾行不印
   if (has("--slow")) r.slice().sort((a, b) => b.ms - a.ms).slice(0, 8).forEach(x => console.log(`　${(x.ms / 1000).toFixed(1)} 秒　${x.file}`));
   if (late.length) console.log(`⚠ ${TEST_MS / 1000} 秒還沒跑完，停掉了，交給 GitHub：${late.join("、")}`);
   notes({ dirty: lines(git(["status", "--porcelain"])).length, behind: +git(["rev-list", "--count", "HEAD..origin/main"]) || 0, dropped: all.length - tests.length }).forEach(x => console.log(x));
