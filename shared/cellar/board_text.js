@@ -50,6 +50,7 @@ export const BD_TEXT = {
   byHat: { act: "帽子的招", aid: "帽子幫忙", re: "重擲", left: "剩 {n} 次", out: "用完了", broke: "壞了，沒有本事" }, // 哪些是帽子給的（翊文 12-24）
   note: { push: "不安 −{n}", done: "牠就安靜", wet: "掉水裡 −{n}", drape: "蓋住牠", frame: "框住這招", frameOff: "還沒要動手", frameUsed: "這隻用過了", bump: "撞到 −{n}", slide: "退壹格", chance: "成功 {n}%", look: "推多 {n}", calm: "下招變輕", cheer: "再做壹次", up: "站起來", rally: "推多 {n}", cap: "擋下壹次", capKnock: "擋下推開", lamp: "照亮腳邊", encore: "讓隊友做", seeds: "停下來吃", seedsBig: "牠走不動", ask: "重想壹招", use: "牠就安靜", heldBy: "在{t}手上", see: "走近看看", item: "有 {n} 樣", machine: "影子裡沒有牠", machineBoth: "−{n} 壓到你們", shadeIn: "撞進影子", shadeOut: "撞出影子", machineUs: "會壓到你們" },
   // 看懂牠以後多了什麼（shared/cellar/board.js 的 bdKnowGain）；mad 是擲骰沒過：照樣看懂，只是牠生氣了
+  ways: { btn: "{n} 種過法", head: "怎麼讓牠安靜：選壹種就好", shut: "這條路不行了" }, // 牠動起來以後，最上面那排的鈕和打開的紙條。每種怎麼做讀 CELLAR_HOW
   know: { head: "看懂了：{t}", tag: "看懂了", push: "大家推牠，每下多 {n}", shell: "硬殼擋不住了，推多少算多少", veil: "看得到牠下壹招多重", blur: "看得到牠要打哪裡", talk: "可以跟牠說話了，成功 {n}%", mad: "牠發現你在看，下壹招重 1", ok: "沒被牠發現", no: "看懂了，但是被牠發現" },
   // 撞到空畫框前面：滑鼠指著、手機長按「撞開」時，下面那行寫的
   framed: { on: "撞到空畫框前面，這招被框住，牠不會出手", off: "牠還沒要動手，撞到框前面也沒用", used: "這隻已經用過壹次，再撞到框前面也沒用" },
