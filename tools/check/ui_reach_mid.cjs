@@ -150,7 +150,10 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       const seen = s => B.until(`((document.querySelector('.gal-auction')||{}).innerText||'').includes(${J(s)})`, 15000);
       check("拍賣：頁面開著，乙一喊，畫面自己換成乙", (await yell("h~qa2", 1323000)) && !!(await seen("乙，132.3 萬")));
       if (await step("出價", "(()=>{const b=[...document.querySelectorAll('.gal-bid button')].find(e=>e.offsetParent&&!e.disabled&&!e.closest('.mine-seller'));if(!b)return false;b.scrollIntoView({block:'center'});b.click();return true})()", 3000)) { check("出價有成功", await B.run("!!document.querySelector('.gal-sealed')")); await m("拍賣·出過價");
-        check("拍賣：被乙超過，跳通知、畫面換成乙", (await yell("h~qa1", 420000)) && !!(await B.until("document.body.innerText.includes('超過你了')", 15000)) && !!(await seen("乙，42 萬"))); await m("拍賣·被超過"); }
+        const CARD_BTN = "[...document.querySelectorAll('button')].find(e=>e.getBoundingClientRect().width>0&&e.textContent.trim()==='去看拍賣')"; // 這顆鈕只有提示卡上有；「超過你了」拍賣頁自己也會寫，不能拿來認
+        await B.run("__qa.go('lobby')"); await sleep(1500); // 人在大廳，不在拍賣頁
+        check("拍賣：人在大廳，被乙超過，跳提示卡", (await yell("h~qa1", 420000)) && !!(await B.until("!!(" + CARD_BTN + ")", 15000))); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "看_拍賣·提示卡_d1440.png"));
+        check("拍賣：按提示卡的鈕，回到拍賣頁、最高是乙", (await B.run("(()=>{const b=" + CARD_BTN + ";if(!b)return false;b.click();return true})()")) && !!(await seen("乙，42 萬"))); await m("拍賣·被超過"); }
       if (await step("選自己的畫", "(()=>{const d=document.querySelector('.gal-sell');if(!d)return false;d.open=true;const s=d.querySelector('select');if(!s||s.options.length<2)return false;s.value=s.options[1].value;s.dispatchEvent(new Event('change',{bubbles:true}));return true})()", 1500)) await m("拍賣·拿畫去拍", "(()=>{const d=document.querySelector('.gal-sell');if(d){d.open=true;d.scrollIntoView({block:'center'})}})()");
     },
     送佩佩: async () => { // 館長室 → 選館友 → 大格子選壹隻 → 真的送給乙：收藏要少壹隻，底下要寫寄出去了

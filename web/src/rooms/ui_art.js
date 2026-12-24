@@ -135,7 +135,7 @@ async function loadAuc() {
     if (r && r.ok) {
       auc = r.auctions || null; if (typeof r.chips === "number") setChips(r.chips);
       if (auc && auc.notes && auc.notes.length && aucDealDone(auc.notes)) hitShow(auc, ART_HOOKS.art, () => { sndFile("applause", APPLAUSE.vol); celebrate("gold"); }); // 拍賣成交（賣出、拍到）
-      if (auc && auc.notes && auc.notes.length) aucMsg = { text: auc.notes.join("　"), tone: "good" }; // 收標的結果：伺服器叫過就清掉，這裡要留著給玩家看
+      if (auc && auc.notes && auc.notes.length) aucMsg = { text: auc.notes.join("　"), tone: aucDealDone(auc.notes) ? "good" : "bad" }; // 收標的結果：伺服器叫過就清掉，這裡要留著給玩家看
     }
   } catch (e) { aucFailed = true; }
   aucLoading = false;
