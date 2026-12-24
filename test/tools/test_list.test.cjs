@@ -1,7 +1,7 @@
 // tools/check/test_list.cjs：測試檔沒登記進 run_all.cjs 要找得出來（12-21）
 const assert = require("assert"), fs = require("fs"), path = require("path");
 const { tmpDir } = require("../tmp_dir.cjs");
-const { testFiles, unregistered, notRun, saysBlocks } = require("../../tools/check/test_list.cjs");
+const { testFiles, unregistered, notRun, saysBlocks, needReal } = require("../../tools/check/test_list.cjs");
 const d = tmpDir("testlist-");
 const put = (f, s = "") => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), s); };
 put("test/a/one.test.cjs"); put("test/b/two.test.cjs"); put("test/b/helper.cjs"); put("test/node_modules/x/three.test.cjs");
@@ -14,6 +14,10 @@ put("tools/check/a.cjs", "// 用法（npm test 會跑）\nif (require.main === m
 put("test/run_all.cjs", 'const STEPS = [["壹", ["test/a/one.test.cjs"]], ["貳", ["tools/check/c.cjs"]]];\n');
 assert.deepStrictEqual(notRun(d), ["tools/check/a.cjs"]); assert.deepStrictEqual(notRun(), [], "現在的 repo：說會擋的都有跑");
 assert.ok(saysBlocks("// 有問題 exit 1；npm test 會跑") && !saysBlocks("// 還沒放進 npm test 和 CI"));
+// 拿檔案的時間跟現在比的，要用真的時鐘（12-25：半夜 0～5 點每個 PR 都紅）
+put("tools/dev/old.cjs", "const old = f => Date.now() - fs.statSync(f).mtimeMs;"); put("tools/dev/plain.cjs", "Date.now();"); put("test/tools/old.test.cjs", 'require("../../tools/dev/old.cjs")'); put("test/tools/plain.test.cjs", 'require("../../tools/dev/plain.cjs")');
+assert.deepStrictEqual(needReal(d), ["test/tools/old.test.cjs"]);
+put("test/run_all.cjs", 'const REAL = new Set(["heavy", "old"].map(n => n));\n'); assert.deepStrictEqual(needReal(d), [], "寫進 REAL 就好"); assert.deepStrictEqual(needReal(), [], "現在的 repo 都寫了");
 // load() 叫太多次要算沒過（test/load_shared.cjs 的 LOAD_MAX，12-21）：在暫存資料夾放一支 *.test.cjs，上限設 2、叫 3 次
 const { execFileSync } = require("../../tools/dev/child.cjs");
 const t = path.join(d, "many.test.cjs");
@@ -22,4 +26,4 @@ const runIt = max => { try { return { code: 0, out: execFileSync(process.execPat
 const over = runIt(2), ok = runIt(3);
 assert.strictEqual(over.code, 1, "超過上限要算沒過"); assert.ok(/叫了 3 次，超過 2/.test(over.out), over.out);
 assert.strictEqual(ok.code, 0, "沒超過要照常過：" + ok.out);
-console.log("測試檔登記、load 次數上限：8 passed, 0 failed");
+console.log("測試檔登記、load 次數上限、要用真的時鐘的：11 passed, 0 failed");

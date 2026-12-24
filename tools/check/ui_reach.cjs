@@ -172,14 +172,16 @@ async function resize(B, size) {
   return look(B, size);
 }
 // 機器慢的時候，立體的偶爾一片黑：整頁重開一次。還是沒有才算沒過；重開過的印出來（print），不藏起來
-async function twice(f, keep) { try { return await f(); } catch (e) { if (!/沒有畫出來/.test(e.message)) throw e; keep(); return Object.assign(await f(), { redo: 1 }); } }
+async function twice(f, keep) { try { return await f(); } catch (e) { if (!/沒有畫出來|沒有回應/.test(e.message)) throw e; keep(); return Object.assign(await f(), { redo: 1 }); } }
 const bad = r => !r.n || r.hscroll > 1 || ["hit", "float", "cut", "part", "lost", "nest", "hid", "clash", "thin"].some(k => (r[k] || []).length);
+// 一格最多等這麼久（毫秒）：網頁沒有回應就不等了，重開網頁再量。以前會一直等，一格卡住，整台等到時間到，那一台全部不算（12-25）
+const soon = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what} 等了 ${ms / 1000} 秒沒有回應`)), ms); })]).finally(() => clearTimeout(t)); };
 // 壹個畫面的好幾種大小：第壹種開網頁，後面的換大小；有問題的重開網頁再量
 async function many(B, base, screen, sizes, wait, push) {
   let first = true;
   for (const z of sizes) {
     let r = null, again = first; const was = [], t0 = Date.now();
-    try { if (!first) { r = await resize(B, z).catch(() => null); again = !r || bad(r); } if (again) { r = await twice(() => one(B, base, screen, z, wait), () => was.push(...B.takeErrors())); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
+    try { if (!first) { r = await soon(resize(B, z), 60000, z).catch(() => null); again = !r || bad(r); } if (again) { r = await twice(() => soon(one(B, base, screen, z, wait), 120000, z), () => was.push(...B.takeErrors())); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
     if (z === SW.SIZE && !r.error) await SW.swipe(B.evaluate, B.send, SHOTS && (async () => { await sleep(300); const s = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 85 }), d = (s.result || s).data; if (d) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `到底_${keyOf(screen)}.jpg`.replace(/[\s\\/:*?"<>|]/g, "-")), Buffer.from(d, "base64")); } })).then(x => { r.swipe = x; r.swipefail = SW.fails(x); }, e => { r.swipe = { need: false, error: e.message }; console.log(`\n滑動量不了 ${keyOf(screen)}：${e.message}`); }); /* 手機滑不滑得動（ui_swipe.cjs） */
     if (screen.id === TN.SCREEN && !screen.js && TN.SIZES.includes(z) && !r.error) r.turn = await B.evaluate(TN.TURN);
     if (WHOLE && !r.error) await whole(B, screen, z).catch(() => null);
@@ -220,7 +222,9 @@ function judgeRows(rows, known = readKnown()) {
   for (const r of rows) for (const [k, t] of Object.entries(STOP)) for (const x of r[k] || []) { if (k === "faint" && x.con >= FAINT) continue; const key = `${r.id}｜${t}｜${n(k === "faint" ? x.el : x)}`; if (!all.has(key)) all.set(key, Object.assign(new Set(), { eg: String(k === "faint" ? `${x.el} 對比 ${x.con}` : x) })); all.get(key).add(r.size); }
   const ran = new Set(rows.filter(r => !r.error).map(r => r.id)), whole = new Set([...ran].filter(id => Object.keys(SIZES).every(z => rows.some(r => r.id === id && r.size === z && !r.error))));
   const list = [...all].map(([key, z]) => ({ key, eg: z.eg, sizes: [...z] }));
-  return { fresh: list.filter(x => !known[x.key]), old: list.filter(x => known[x.key]), gone: Object.keys(known).filter(k => whole.has(k.split("｜")[0]) && !all.has(k)) };
+  // 值的開頭寫「只有 d820：」：只有那種大小算舊的，別的大小出現照樣擋（12-25）
+  const isOld = x => { const v = known[x.key], m = v && /^只有 ([\w、]+)：/.exec(v); return !!v && (!m || x.sizes.every(z => m[1].split("、").includes(z))); };
+  return { fresh: list.filter(x => !isOld(x)), old: list.filter(isOld), gone: Object.keys(known).filter(k => whole.has(k.split("｜")[0]) && !all.has(k)) };
 }
 // 哪幾個畫面最花時間（加總全部大小）：雲端分份的重量照這個填（cloud_check.cjs 的 heavy）
 function slow(rows, n = 6) { const m = {}; for (const r of rows) if (r.ms) m[r.id] = (m[r.id] || 0) + r.ms; const l = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n); return l.length ? "最花時間：" + l.map(([id, t]) => `${id} ${Math.round(t / 1000)} 秒`).join("、") : ""; }
@@ -243,5 +247,5 @@ function print(rows) {
   if (j.gone.length) console.log(`✓ 這幾件量不到了，修好就從 ui_reach_known.json 刪掉：\n   ${j.gone.join("\n   ")}`);
   console.log(j.fresh.length ? `\n✗ 新的 ${j.fresh.length} 件，要處理：\n   ${j.fresh.map(x => `${x.key.split("｜").slice(0, 2).join("｜")}｜${x.eg}（${x.sizes.join("、")}）`).join("\n   ")}` : "\n沒有新的問題");
 }
-module.exports = { sameKind, look, keyOf, slow, twice, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, SAME, PROBE, group, print };
+module.exports = { soon, sameKind, look, keyOf, slow, twice, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, SAME, PROBE, group, print };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
