@@ -120,6 +120,7 @@
 | 請 GitHub 照整張照片（這台電腦開不了瀏覽器的時候）：指名畫面，16 種大小各一張，跑完抓回來 | `npm run cloud -- reach --screens casino --photos 資料夾` |
 | iPhone 的 Safari 看畫面（`iphone_shot.cjs`）：GitHub 的 Mac 開 iPhone 模擬器，大小兩支各看五個畫面，量下面那排鈕、整頁捲動、立體畫面，照片抓回來。要 35 分鐘，手動按，一次一台 | `npm run cloud -- iphone --photos 資料夾`（`--screens lobby,codex` 只看幾個） |
 | **換日、換週、跨年、節日那天會不會壞**：把 GitHub 那台機器的時間整個撥到那天，登入、開著頁面等 05:00 換日、十二個房間走一遍；錯誤、伺服器失敗、畫面上的 undefined 都會列出來，每一格存照片和文字。要走哪幾天改檔案裡的 `TIMES`。只動一個行程的時間用 `qa_clock.cjs`；只跑測試用 `npm test -- --date` | `npm run cloud -- mid --screens 撥時鐘年底,撥時鐘年初 --photos 資料夾`（`tools/check/clock_walk.cjs`，約 15 分鐘，自己的電腦上會拒絕） |
+| **網頁開著過了早上五點，某一件事對不對**：昨天做到一半、昨天讀到的東西，換日以後算哪一天。用假伺服器加撥日期，不用登入；修了一種就在 `CASES` 加一格。伺服器那一半（錢包、撥款）用 `tools/dev/qa/qa_five.cjs`，要開模擬器 | `npm run cloud -- ui --screens 過五點:網頁`；本機 `node tools/check/five_walk.cjs --only 籌碼` |
 | 日誌有沒有交代：改了樣式寫點擊檢查的結果、加了新工具寫找過什麼、修了東西寫坑記在哪份筆記、改了程式寫「文件改了／不用改」（沒寫會列出提到它的句子）、路線圖同一件事的那行有沒有收（CI 和 ship 會擋） | `node tools/check/log_proof.cjs --base origin/main` |
 | 換版本號（version.json） | `npm run version:bump` |
 | 在本機重產日誌索引（不進 git，不要手改） | `npm run log:index` |
