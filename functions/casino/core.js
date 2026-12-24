@@ -185,8 +185,10 @@ export async function playCore(me, email, opts, fn) {
       const P = S && S.profiles && S.profiles.challenge ? S.profiles.challenge : null;
       const stale = twStale(tw, day).concat(usStale(us, day)); // 哪幾支這壹段沒有新行情（畫面要標出來，不要讓人以為真的沒漲跌）
       const ctx = { secret: sec, w, house, stale, round: parse(rs), P, S, day, t, uid: me.uid, nick: me.nick, id: newId(), legacy: ls && ls.exists ? ls.data() : null, reopen, evPacks, roundDirty: false, saveDirty: false, extraDocs: [], others: {}, othersDirty: {} }; // others：opts.also 的錢包 { uid: 錢包 }，fn 改了要在 othersDirty[uid] 設 true 才會寫回；extraDocs：同一個交易要多寫的文件 [[路徑, 內容]]（跟單的 copyLinks）
+      const readSnaps = opts.read ? await Promise.all(opts.read.map(p => tx.get(db().doc(p)))) : []; // 多讀的文件（館藏名冊）：fn 從 ctx.docs 拿，要寫的放 ctx.extraDocs
       (opts.also || []).forEach((a, i) => { if (alsoSnaps[i].exists) ctx.others[a.uid] = casWalletFix(parse(alsoSnaps[i]), day); });
       hb = ctx.house.bankroll;
+      ctx.docs = Object.fromEntries((opts.read || []).map((p, i) => [p, parse(readSnaps[i])]));
       const gift = casCultureGift(ctx.w, ctx.house, me.nick, day, t, me.uid);
       casPoolEnsure(ctx.w, ctx.house, me.nick, me.uid, day); // 決定 0132：收到資助的人壹進來，建池子水位的起點（house.pool） // 文化部資助（決定 0131）：該收的人壹進來就到（peek 也會跑壹次空交易），錢和信在同壹個交易
       const took = ctx.P ? casPoolTake(ctx.house, ctx.P, me.uid, memberNo, day) : null; // 決定 0133：門檻那晚過去，壹進來就收走壹個名字（存檔同壹個交易改、寫短信和收據）

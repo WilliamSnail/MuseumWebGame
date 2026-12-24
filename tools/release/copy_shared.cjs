@@ -115,32 +115,7 @@ function economyData() {
 }
 fs.writeFileSync(path.join(to, "economy_data.js"), "// copy_shared.cjs 產生的，不要改。content/world/economy.json（已知世界的景氣，給 Functions 算景氣指數）\nexport const ECONOMY = " + JSON.stringify(economyData()) + ";\n");
 // 藝術市場（11-14，shared/casino/art.js）：每日特展的畫登記起來給伺服器查價（不放 svg 和畫的內容）。id 跟存檔的 P.story.works 一樣（週/畫 id），只收正式的週（備用週的 id 會變，先不賣）。
-function artData() {
-  const dir = path.join(ROOT, "content", "weeks"), out = {}, isDay = s => typeof s === "string" && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s);
-  if (!fs.existsSync(dir)) return out;
-  for (const name of fs.readdirSync(dir).sort()) {
-    if (!/^[0-9]{4}-W[0-9]{2}$/.test(name)) continue;
-    for (let n = 1; n <= 7; n++) {
-      const df = path.join(dir, name, "d" + n + ".json");
-      if (!fs.existsSync(df)) continue;
-      try {
-        const d = JSON.parse(fs.readFileSync(df, "utf8"));
-        if (!isDay(d.date) || !d.show || !Array.isArray(d.show.works)) continue;
-        for (const w of d.show.works) {
-          if (!w || typeof w.id !== "string" || w.vote !== undefined) continue; // 照投票結果分版的畫不上藝術市場（伺服器不知道哪版算數）
-          const x = { date: d.date, title: typeof w.title === "string" ? w.title : "" };
-          if (typeof w.frame === "string") x.frame = w.frame;
-          if (w.san) x.san = w.san;
-          if (w.clue) x.clue = w.clue;
-          if (Number.isFinite(+w.rarity)) x.rarity = +w.rarity;
-          if (w.auction) x.auction = true;
-          out[name + "/" + w.id] = x;
-        }
-      } catch (e) { console.error("藝術市場：讀不出來", df, e.message); }
-    }
-  }
-  return out;
-}
+const { artData } = require("./art_data.cjs"); // 經濟自我檢查也用這一份
 fs.writeFileSync(path.join(to, "art_data.js"), "// copy_shared.cjs 產生的，不要改。content/weeks 每日特展的畫（id、日期、畫框、理智、線索、稀有度、名字），給藝術市場查價\nexport const ART_WORKS = " + JSON.stringify(artData()) + ";\n");
 // 館內股的 NPC 劇情日（11-14，shared/stock/in.js）：content/weeks/*/week.json 的 npc { store, date, name } → { 日期: { store, name } }。內容檢查在 tools/content/day/week_check.cjs
 function npcData() {
