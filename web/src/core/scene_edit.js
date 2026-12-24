@@ -92,7 +92,7 @@ export async function openSceneEdit(want) {
   const foes = f => { const l = Object.keys(BD_FOES).filter(k => k[1] === String(f)); return l.filter(k => BD_FOES[k].big).slice(0, 1).concat(l.filter(k => !BD_FOES[k].big)); };
   function scene() {
     const l = foes(map.floor), at = (p, i, more) => Object.assign({ id: more.art + i, x: p[0], y: p[1], text: "" }, more);
-    return bdNew({ id: map.id, floor: map.floor, map: map.map, high: map.high, lamps: map.lamps, decor: map.decor || [], start: map.start, players: [{ id: "me", san: 99, skills: {} }], crew: [], seed: 1,
+    return bdNew({ id: map.id, floor: map.floor, map: map.map, high: map.high, lamps: map.lamps, decor: map.decor || [], cut: map.cut, start: map.start, players: [{ id: "me", san: 99, skills: {} }], crew: [], seed: 1,
       foes: show ? map.foes.map((p, i) => ({ id: "f" + i, foe: l[i % l.length], x: p[0], y: p[1] })) : [], things: show ? map.puts.map((p, i) => at(p, i, { art: "note", name: "東西" })).concat(at(map.goal, 0, { art: "medal", name: "終點" })) : [] });
   }
   const fit = () => { if (view && box.clientWidth && box.clientHeight) view.fit(box.clientWidth, box.clientHeight); };

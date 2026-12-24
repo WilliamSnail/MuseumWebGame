@@ -22,6 +22,7 @@ export const BD_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const bdB = () => NUM.cellarBoard;
 export const bdDist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 export const bdTile = (s, x, y) => (s.map[y] || "")[x] || "#";
+export const bdCut = (s, x, y) => (s.cut || []).some(c => c[0] === x && c[1] === y); // 外形挖掉的格子：map 裡也是 #，畫面不畫
 export const bdHigh = (s, x, y) => +((s.high[y] || "")[x] || 0);
 export const bdAt = (s, x, y) => { for (const u of s.units) if (!u.gone && u.x === x && u.y === y) return u; return null; };
 export const bdGet = (s, id) => s.units.find(u => u.id === id) || null;
@@ -48,6 +49,7 @@ export function bdCopy(s) {
 export function bdNew(o) {
   const B = bdB(), s = { v: 1, id: o.id || "", floor: o.floor || 1, map: o.map.slice(), high: (o.high || o.map.map(r => r.replace(/./g, "0"))).slice(), lamps: (o.lamps || []).slice(), decor: o.decor || [], round: 0, max: o.rounds || B.rounds, mode: "walk", over: null, how: null, way: null,
     rng: (o.seed || 1) | 0, units: [], things: [], ways: o.ways || [], goalAt: o.goalAt || null, shut: {}, marks: [], players: o.players.map(p => ({ id: p.id, name: p.name || "", san: p.san, san0: p.san, skills: Object.assign({}, p.skills), done: false, bag: (p.bag || []).slice(0, B.item.carry), pocket: (p.pocket || []).filter(k => CELLAR_ITEMS[k]), rack: (p.rack || []).filter(k => CREW_HAT[k]), wear: null, /* 帽盒：今天能戴的、現在戴的（bdCanHat） */ used: [], /* 這場才有的：{ id, home 帶不帶得回去 }。寶箱開到的帶得走，廚師帽帶的不行 */ found: o.crew.some(c => c.owner === p.id && c.hat && c.hat.treat) ? [{ id: "cocoa", home: false }] : [], crib: 0 })) };
+  if ((o.cut || []).length) s.cut = o.cut.map(c => c.slice()); // 長方形的場景不多這壹欄
   s.things = (o.things || []).map(t => Object.assign({ held: null, seen: false }, t));
   const spots = bdSpots(s, o.start, o.players.length + o.crew.length);
   o.players.forEach((p, i) => s.units.push({ id: "you" + (i ? i + 1 : ""), kind: "you", side: "us", owner: p.id, name: p.name || BD_TEXT.you, hp: B.youHp, hpMax: B.youHp, mv: B.walk, pw: 0, light: B.light, left: {}, hat: {}, x: spots[i][0], y: spots[i][1] }));
