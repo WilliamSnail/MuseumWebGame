@@ -89,7 +89,7 @@ T("壹起下去：伺服器收得到拉的動作，倒數完才掉；拉了不�
   const r = G.bpStep(run, "a", "act", { id: u.id, a: { k: "machine", x, y } }); assert.ok(r.ok, r.why); assert.ok(run.s.machine.armed); assert.strictEqual(run.undo, null); assert.ok(G.bpStep(run, "a", "end", {}, 1).ok); assert.ok(!run.s.machine.down); assert.ok(G.bpStep(run, "b", "end", {}, 2).ok); assert.ok(run.s.machine.down); assert.ok(run.log[run.log.length - 1].ev.some(e => e.t === "machine" && e.k === "drop"));
 });
 // ---------- 書架 ----------
-// 書架在 (2,3)、(4,3)、(3,5)，跟排架間壹樣；佩佩站 (1,3) 往右推第壹座
+// 規則用的小場地：書架在 (2,3)、(4,3)、(3,5)；佩佩站 (1,3) 往右推第壹座。真的排架間在最後壹項
 const W = G.BD_TEXT.why, SH = [[2, 3], [4, 3], [3, 5]], smap = (more = m => m) => more(SH.reduce((m, [x, y]) => put(m, x, y, "#"), flat())), shelf = (o = {}, at = {}) => mk(Object.assign({ map: smap(), machine: { kind: "shelf", at: SH } }, o), Object.assign({ p1: [1, 3], f: [0, 0] }, at)), A = SH[0], hurts = ev => evs(ev, "hurt").map(e => [e.id, e.n]);
 T("書架：往你的反方向倒；碰到還站著的那座，那座接著往同壹邊倒；倒過的格子都墊高壹階", () => {
   const s = shelf(), ev = pull(s, "p1", A); assert.deepStrictEqual(JS(ev[0]), { t: "machine", k: "tip", by: "p1", dir: [1, 0], list: [{ at: [2, 3], cells: [[3, 3]] }, { at: [4, 3], cells: [[5, 3], [6, 3]] }] });
@@ -125,6 +125,10 @@ T("書架放得對不對：左右對調、不能放東西的格子、會倒到�
   const m = { kind: "shelf", at: SH }, b = more => Object.assign({ map: smap(), high: flat().map(r => r.replace(/\./g, "0")), machine: m, lamps: [], decor: [], foes: [[3, 1]], puts: [[1, 2]], goal: [3, 1] }, more), says = more => G.machErrors(b(more)).map(e => e.t).join("｜"); assert.strictEqual(says({}), ""); assert.deepStrictEqual(JS(G.machFlip(m, 7).at), [[4, 3], [2, 3], [3, 5]]);
   assert.match(says({ foes: [[3, 2]] }), /書架會倒到牠開場的位置 3,2/); assert.match(says({ puts: [[0, 3]] }), /東西的位置 0,3/); assert.match(says({ lamps: [[6, 3]] }), /燈、擺設/); assert.match(says({ decor: [["oval", 2, 3]] }), /燈、擺設/); assert.match(says({ map: flat() }), /要寫成柱子/); assert.match(says({ machine: { kind: "shelf", at: [[2, 3], [2, 3]] } }), /不能重複/);
   const full = JS(G.machFull(m, b({}))).map(String); assert.strictEqual(new Set(full).size, full.length); for (const c of ["2,3", "0,3", "3,3", "6,3", "3,2", "3,7"]) assert.ok(full.includes(c), c); assert.ok(!full.includes("3,1") && !full.includes("1,2"));
+});
+T("真的排架間：三座都連得起來，直的橫的都有（中間那座兩條線共用，推了壹條另壹條就沒了，才有得選）", () => {
+  const M = G.SCENE_MAPS["b4-stacks"], B = (x, y) => (M.map[y] || "")[x] === undefined || M.map[y][x] === "#", ways = []; M.machine.at.forEach((p, i) => [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(d => { const from = [p[0] - d[0], p[1] - d[1]], t = B(...from) ? [] : G.machTip(G.machNew(M.machine), i, d, B, () => 0); if (t.length > 1 && t[1].cells.length) ways.push([String(p), d[0] ? "橫" : "直"]); }));
+  assert.strictEqual(new Set(ways.map(w => w[0])).size, 3, JSON.stringify(ways)); assert.deepStrictEqual([...new Set(ways.map(w => w[1]))].sort(), ["橫", "直"].sort());
 });
 T("排架間：開場以後隨便推哪壹座，斷線接回來的樣子跟真的壹樣（狀態都在 s 裡）", () => {
   const s = shelf(); pull(s, "p1", A); const back = JSON.parse(JSON.stringify(s)); assert.deepStrictEqual(JS(G.bdCopy(back)), back); const c = G.bdCopy(s), u = G.bdGet(c, "p1"); u.acted = false; [u.x, u.y] = [3, 6]; pull(c, "p1", SH[2]); assert.ok(!s.machine.fell[2]); assert.strictEqual(s.high[4], "0000000");

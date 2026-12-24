@@ -41,6 +41,6 @@ export async function openShelf(how, go) {
   const back = m.at.filter(c => m.at.some(d => d[1] === c[1] && d[0] !== c[0])).sort((a, c) => a[0] - c[0]), [A, B] = back, low = m.at.find(c => !back.includes(c)); // 並排的兩座、前面那座
   Object.assign(s, { mode: "turn", round: 3, planned: 1 }); put(f, B[0] + 1, B[1]); f.intent = { k: "line", cells: [[0, 1], [0, 2], [-1, 1]], n: 1, san: 0 };
   if (how === "two") { put(p, A[0] + 1, A[1]); } else put(p, A[0] - 1, A[1]); if (how === "us") put(y, A[0] + 1, A[1]); if (how === "both") put(side, A[0] - 1, A[1] - 1);
-  let pick = p; if (how === "fallen" || how === "water") { const at = how === "water" ? [low[0] + 1, low[1]] : null, r = how === "water" ? (put(p, ...at), bdAct(s, p.owner, p.id, { k: "machine", x: low[0], y: low[1] })) : bdAct(s, p.owner, p.id, { k: "machine", x: A[0], y: A[1] }); if (!r.ok) console.warn(r.why); pick = q || y; }
+  let pick = p; if (how === "fallen" || how === "water") { const at = how === "water" ? [low[0] - 1, low[1]] : null, r = how === "water" ? (put(p, ...at), bdAct(s, p.owner, p.id, { k: "machine", x: low[0], y: low[1] })) : bdAct(s, p.owner, p.id, { k: "machine", x: A[0], y: A[1] }); if (!r.ok) console.warn(r.why); pick = q || y; }
   b.s = s; b.pick(pick.id);
 }
