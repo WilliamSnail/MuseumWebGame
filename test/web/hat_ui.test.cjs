@@ -9,7 +9,7 @@ class El {
 }
 const doc = { createElement: t => new El(t), createTextNode: s => ({ nodeType: 3, text: s }), body: new El("body") };
 let n = 0; const T = (name, f) => { f(); n++; console.log("  ✓ " + name); };
-import("../../web/src/core/ui_hat.js").then(H => {
+Promise.all([import("../../web/src/core/ui_hat.js"), import("../../web/src/panels/ui_pass_hats.js")]).then(([H, B]) => {
   global.document = doc; // 載完再給假的 document，不然別的檔會以為在瀏覽器裡
   T("吊牌：平常、30% 以下、0%，都有數字或字（不只靠顏色）", () => {
     assert.deepStrictEqual([100, 31, 30, 1, 0].map(H.hatState), ["ok", "ok", "low", "low", "out"]);
@@ -41,6 +41,13 @@ import("../../web/src/core/ui_hat.js").then(H => {
   });
   T("兩隻都有名字：沒挑留哪個就不能換，換一頂要重挑", () => {
     const ui = read("web/src/core/ui_hat.js"); for (const t of ["if (!pick || (pick.names && keep == null)) return;", "pick = x; keep = null;", "go.disabled = !pick || wait"]) assert.ok(ui.includes(t), t);
+  });
+  T("背包：沒打開什麼都不畫；壞的排前面；多的收起來；修好傳用哪壹種；沒有帽子寫去哪裡造", () => {
+    const o = { redraw() {}, toCraft() {}, toWorn() {} }, rows = [100, 0, 45, 100, 100, 100, 100, 30].map((d, i) => ({ id: i + 1, hat: "皇冠", d, on: null, never: false })), base = { cloth: 2, clasp: 1, make: 50, mend: 1, worn: 0, wornOut: 0 };
+    assert.strictEqual(B.hatsPane(undefined, o), null); assert.strictEqual(B.hatsPane(null, o), null);
+    let got = null; const p = B.hatsPane({ ...base, rows }, { ...o, onMend: (r, pay) => { got = [r.id, pay]; } });
+    assert.strictEqual(p.all("hatrow").length, B.HATS_FOLD); assert.ok(p.all("hatrow")[0].text.includes("壞了") && p.all("ph-more")[0].text === "再看 2 頂"); p.all("hatfix")[0].on.click(); assert.deepStrictEqual(got, [2, "cloth"]);
+    const none = B.hatsPane({ ...base, cloth: 0, clasp: 0, rows: [] }, o); assert.ok(none.text.includes("手上沒有帽子") && none.text.includes(H.HAT_FROM) && !none.all("hatrow").length && !none.all("ph-more").length);
   });
   console.log(`hat_ui.test：${n} 過，0 沒過`);
 }).catch(e => { console.error(e); process.exit(1); });

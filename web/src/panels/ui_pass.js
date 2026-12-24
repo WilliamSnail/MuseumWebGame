@@ -17,7 +17,7 @@ import { voteUiSay } from "../../../shared/story/vote_screen.js";
 import { NET } from "../core/net_firebase.js";
 import { ART } from "../core/art.js";
 import { CELLAR_HOW } from "../../../shared/cellar/board_text.js";
-import { ADDONS, P, PANELS, SAVE, frogHTML, gearArt, go, itemTitle, navTo, persist, rdot, rerender, titleTag } from "../core/ui_core.js"; import { UI, btn, cicon, h, icon, snd } from "../core/ui_dom.js";
+import { ADDONS, P, PANELS, SAVE, frogHTML, gearArt, go, itemTitle, navTo, persist, rdot, rerender, titleTag } from "../core/ui_core.js"; import { UI, btn, cicon, h, icon, note, snd } from "../core/ui_dom.js";
 import { tipOn } from "../core/ui_tip.js";
 import { overlay } from "./ui_board.js";
 import { accountRows } from "./ui_login.js";
@@ -27,6 +27,7 @@ import { capsContext, capsTick } from "./ui_caps.js";
 import { bagRows, casePane } from "./ui_story.js";
 import { gearCard } from "./ui_shop.js";
 import { posterWall } from "./ui_themeshow.js";
+import { hatsPane } from "./ui_pass_hats.js";
 
 const sec = (title, ...kids) => h("section", { class: "sp-sec" }, title ? h("h3", null, title) : null, ...kids);
 const secT = (title, tip, ...kids) => { const el = sec(title, ...kids); const t = el.querySelector("h3"); if (t && PASS_TIPS[tip]) tipOn(t, PASS_TIPS[tip]); return el; }; // 帶說明牌的區塊（滑鼠移到標題、手機長按）
@@ -319,10 +320,13 @@ export function openPass(o = {}) {
         c.own ? [h("small", { class: "sg-item-desc" }, c.desc), c.fx.length ? h("small", { class: "cap-fx" }, "在地下：" + c.fx.join("；")) : null, v.free ? null : capLeftRow(c)]
           : [h("small", { class: "sg-item-desc" }, c.how), capSteps(c)])))),
     h("p", { class: "sp-note" }, "材料靠買賣股票，或去地下收藏庫拿，每頂拿法不同。做壹隻戴著它的佩佩用掉壹份，用完要再拿到才能再做。每頂手上最多壹份。帽子的本事只在地下有用。"));
+  // 帽布、帽扣、手上的帽子（決定 0231）：還沒打開時 v.hats 是空的，什麼都不畫
+  const hatsSec = v => hatsPane(v.hats, { redraw: draw, onMend: (r, pay) => mendOne(v.hats, r, pay), toCraft: leave(() => navTo("workshop")), toWorn: leave(() => go("codex")) });
+  const mendOne = (H, r, pay) => { const x = H.mend1 ? H.mend1(r, pay) : null; if (!x) return; snd("unlock"); note(`${r.hat}修好了`, "good"); draw(); };
   const decoPane = v => {
     const d = v.deco;
     return [
-      bagSec(v), matsSec(v), capsSec(v),
+      bagSec(v), hatsSec(v), matsSec(v), capsSec(v),
       sec(`限定的收藏　${d.have}／${d.total}`,
         h("div", { class: "ps-items" }, d.items.map(it => h("div", { class: "sg-item k-" + it.kind + (it.own ? "" : " ps-miss") },
           h("span", { class: "sg-item-art", html: it.own ? itemArt(it.id) : "", "aria-hidden": "true" }, it.own ? null : icon("lock")),
@@ -381,6 +385,7 @@ export function openPass(o = {}) {
     const turned = drawn !== null && drawn !== tab; drawn = tab;
     const vote = ADDONS.votePass ? ADDONS.votePass(() => { if (m.layer.isConnected) draw(); }) : null; // 還沒問到就先不畫，問到了再重畫
     const v = passView(P, { today: todayStr(), vote, capCtx: capsContext(), casinoSt: cas && cas.ok ? cas.st || {} : undefined, signins: SAVE && !isFree(P) ? signinState(SAVE).count : undefined, streak: SAVE && !isFree(P) ? signStreak(SAVE, todayStr()) : undefined });
+    if (import.meta.env.DEV && o.hats) v.hats = o.hats; // #pass:hats 的假資料
     const tabs = h("div", { class: "nb-tabs", role: "tablist", "aria-label": "典藏冊" }, PASS_TABS.map(([id, name]) => {
       const b = h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "nb-tab" + (id === tab ? " on" : "") }, name);
       tipOn(b, PASS_TIPS[id]); b.addEventListener("click", () => { tab = id; draw(); snd("flip"); }); // 先接說明牌、再接點擊（長按顯示說明那壹下不算點擊）
