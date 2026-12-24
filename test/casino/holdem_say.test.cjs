@@ -32,7 +32,7 @@ T("通用台詞：四種打法、每種時候至少 4 句、30 字內、用「�
   const all = [];
   for (const s of G.NPC_CAS_STYLES) for (const k of G.HD_SAY_KINDS) {
     const a = G.HD_LINES[s][k]; assert.ok(a.length >= 4, s + k); all.push(...a);
-    a.forEach(x => { assert.ok([...x.replace("{牌}", "同花大順")].length <= 30 && !x.includes("一") && !/元|台幣|美金|現金|[A-Za-z]/.test(x), x); if (k !== "show") assert.ok(!/\{牌\}|對子|兩對|三條|順子|同花|葫蘆|四條|好牌|爛牌|大牌/.test(x), "講到牌了：" + x); });
+    a.forEach(x => { assert.ok([...x.replace("{牌}", "同花大順")].length <= 30 && !x.includes("一") && !/元|台幣|美金|現金|大家|你們|[A-Za-z]/.test(x), x); if (k !== "show") assert.ok(!/\{牌\}|對子|兩對|三條|順子|同花|葫蘆|四條|好牌|爛牌|大牌/.test(x), "講到牌了：" + x); });
   }
   assert.strictEqual(new Set(all).size, all.length, "有重複的句子");
 });
@@ -43,7 +43,8 @@ T("說話的規則碰不到底牌和牌堆：讀了就丟錯的桌子，每種�
   assert.strictEqual(says(() => G.hdSayStart(t, ctx)), 1, "閒聊：壹個人"); assert.strictEqual(says(() => G.hdSaySit(t, ctx, "H")), 1);
   c.st = b.st = "idle"; for (const k of ["fold", "check", "call", "raise"]) assert.strictEqual(says(() => G.hdSayAct(t, ctx, a, k, [])), 1, k);
   assert.strictEqual(says(() => G.hdSayBoard(t, ctx)), 1, "翻牌：壹個人"); b.st = "in"; a.st = "allin"; assert.strictEqual(says(() => G.hdSayAct(t, ctx, a, "allin", [b.uid])), 2, "全下，壹個人有反應");
-  assert.strictEqual(says(() => G.hdSayEnd(t, ctx, { how: "showdown", net: { [a.uid]: 90000, [b.uid]: -50000, [c.uid]: -40000 }, names: { [a.uid]: "兩對" }, bb: 1000 })), 3, "贏的、輸的");
+  assert.strictEqual(says(() => G.hdSayEnd(t, ctx, { how: "showdown", net: { [a.uid]: 90000, [b.uid]: -50000, [c.uid]: -40000 }, names: { [a.uid]: "兩對", [b.uid]: "高牌", [c.uid]: "高牌" }, bb: 1000 })), 3, "贏的、輸的");
+  assert.strictEqual(says(() => G.hdSayEnd(t, ctx, { how: "fold", net: { H: 5000, [b.uid]: -50000 }, bb: 1000 })), 0, "半路蓋牌的不再說輸"); assert.strictEqual(says(() => G.hdSayEnd(t, ctx, { how: "fold", net: { H: 50000, [b.uid]: -50000 }, bb: 1000 })), 1, "館友贏大的：壹個人喝采");
 });
 T("換掉旅客的底牌、大家的動作壹樣，結算以前說的話壹模壹樣", G => {
   let same = 0, lines = 0;

@@ -22,11 +22,11 @@ const hdDice = (t, ctx, tag) => mulberry32(hashStr(`${ctx.secret || ""}|${ctx.da
 const hdOf = (list, r) => list[Math.floor(r * list.length)];
 const hdStr = a => (Array.isArray(a) ? a.filter(x => typeof x === "string" && x.trim()) : []);
 
-// 這種時候他有哪些話可以說。攤牌贏：自己沒寫 show 的，用自己的 win 和通用的壹起挑
+// 這種時候他有哪些話可以說：自己寫的先用。輸、攤牌贏（沒寫 show 的）：自己的 lose、win 只有兩三句，跟通用的混著挑，才不會壹直重複
 function hdPool(n, kind) {
   const L = (n && n.casino && n.casino.lines) || {}, own = hdStr(L[kind]);
-  if (own.length) return own;
-  return (kind === "show" ? hdStr(L.win) : []).concat((HD_LINES[npcCasStyle(n)] || {})[kind] || CAS_NPC_LINES[kind] || []);
+  if (own.length && kind !== "lose") return own;
+  return (kind === "show" ? hdStr(L.win) : own).concat((HD_LINES[npcCasStyle(n)] || {})[kind] || CAS_NPC_LINES[kind] || []);
 }
 // 記壹句。同壹句不連著出現：桌上最近的、他自己最近說過的先不挑；都說過了，只避開最後那句
 function hdPut(t, ctx, s, pool, tag, o) {
@@ -82,13 +82,13 @@ export function hdSaySit(t, ctx, uid) { hdOne(t, ctx, hdNpcs(t).filter(s => s.ui
 export function hdSayAct(t, ctx, s, a, next) {
   const P = hdS().p, kind = a === "check" ? "call" : a;
   t.acts = (t.acts | 0) + 1;
-  if (s.npc && P[kind] != null) hdTry(t, ctx, s, kind, P[kind], { big: kind === "allin" });
-  if (hdAbout(t, ctx, s, kind, P.about)) return;
+  if (s.npc) hdTry(t, ctx, s, kind, P[a], { big: kind === "allin" });
+  if (a !== "check" && hdAbout(t, ctx, s, kind, P.about)) return; // 過牌不算做了什麼
   if (kind === "allin") hdOne(t, ctx, hdNpcs(t).filter(x => x !== s && next.includes(x.uid)), "react", P.react);
 }
 // 翻出公共牌（三張、第四張、第五張）
 export function hdSayBoard(t, ctx) { hdOne(t, ctx, hdNpcs(t).filter(s => s.st === "in"), "board", hdS().p.board); }
-// 壹手結束。o：{ how "fold"｜"showdown", net { uid: 輸贏 }, names 攤牌的人的牌型, bb, bye: [打完要走的 uid] }。先說離座的，再贏的，再輸的（輸得多的先說、也比較常說）
+// 壹手結束。o：{ how "fold"｜"showdown", net { uid: 輸贏 }, names 攤牌的人的牌型, bb, bye: [打完要走的 uid] }。先說離座的，再贏的，再輸的（輸得多的先說、也比較常說；半路蓋牌的已經說過了，不再說輸），館友贏大的有人喝采
 export function hdSayEnd(t, ctx, o) {
   const C = hdS(), list = hdNpcs(t), end = { end: true, big: true }, net = s => o.net[s.uid] || 0, bye = o.bye || [];
   list.filter(s => bye.includes(s.uid)).forEach(s => hdSayLeave(t, ctx, s, true));
@@ -99,9 +99,11 @@ export function hdSayEnd(t, ctx, o) {
   }
   for (const s of list.filter(x => net(x) < 0).sort((x, y) => net(x) - net(y))) {
     const [lo, hi, full] = C.lose, pct = lo + (hi - lo) * Math.min(1, -net(s) / (full * o.bb));
-    if (!bye.includes(s.uid)) hdTry(t, ctx, s, "lose", pct, end);
+    if (!bye.includes(s.uid) && (o.names || {})[s.uid]) hdTry(t, ctx, s, "lose", pct, end);
     hdAbout(t, ctx, s, "lose", pct, end);
   }
+  const star = t.order.map(id => t.seats[id]).find(s => s && !s.npc && net(s) >= C.cheerBB * o.bb);
+  if (star) hdOne(t, ctx, list.filter(s => !bye.includes(s.uid) && net(s) <= 0), "cheer", C.p.cheer, end);
 }
 // 坐下答應的那句、離座的招呼：壹定說，不算在句數裡
 export function hdSayLeave(t, ctx, s, end) { hdPut(t, ctx, s, hdPool(hdWho(ctx, s.npc.id), "leave"), s.uid + "|leave", { free: true, end }); }
