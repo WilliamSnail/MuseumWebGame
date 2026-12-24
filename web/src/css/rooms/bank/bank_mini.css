@@ -104,7 +104,7 @@
 .cas-bank-host { container: mini-host / inline-size; }
 @container mini-host (min-width: 560px) { .cas-bank.slim .bk-slim-t { flex: 1 1 0; } .cas-bank.slim .btn { flex: none; min-width: 112px; } } /* 寬的：字在左，鈕靠右 */
 
-@media (max-width: 760px) and (orientation: portrait) {
+@media (max-width: 760px) and (orientation: portrait), (min-width: 761px) and (max-width: 999px) and (min-height: 501px), (min-width: 761px) and (min-height: 501px) and (max-height: 599px) { /* 條件跟 casino.css 那排三格壹樣（12-25） */
   .cas-bank .btn, .cas-bank .btn.small, .cas-bank .bk-book .btn, .cas-bank .bk-quick .btn, .cas-bank .bk-act-in .btn, .cas-bank .bk-in, .bk-tab { min-height: 44px; } /* 手機上按鈕至少 44px（測試 11-13） */
   .cas-bank .bk-quick .btn { border-radius: 22px; }
   /* 賭場最下面那排的「銀行」：只是壹顆鈕，不用卡面（casino.css） */

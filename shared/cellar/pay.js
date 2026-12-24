@@ -2,7 +2,7 @@
 //  新的地下收藏庫走完一場怎麼算（第五步，翊文 12-22：「從1獎勵和存檔開始，一步步做」）。純函式：只改傳進來的 P
 //    crateSettle(P, sc, r, o)   結算一場。回傳 { ok, dup, win, first, today, insp: [{ why, n }], mats, parcel 拆開的布包（parcel.js 的 parcelTake）, held 手上還有壹個沒拆, items, injured, foes, drops, floor, events, sanLoss }
 //      r：{ id 這一場的編號（同一個只算一次）, over, how, settled, san0, san, hurt: [佩佩 key], marks: ["coat=box"], used: [道具], wore: 帽盒拿的帽子（用到了才有）, found: [開寶箱拿到、還沒用掉的], chest 打開的寶箱是哪種, players 幾個真人, crew 壹起走完的別人叫什麼名字, npc 有沒有帶旅客, nap 快去睡覺帽, hats: 用到帽子的佩佩 [{ key, lv 最重用到哪壹級 }] }
-//      o：{ day 今天, when: "base"（那層的常設場景）｜"today"（今天的）｜"trial", boost 出發的時候有的限時活動 coopBoost（events.js 的 eventRunOf）, trial 試玩：帽子不磨 }
+//      o：{ day 今天, when: "base"（那層的常設場景）｜"today"（今天的）｜"trial", boost 出發的時候有的限時活動 coopBoost（events.js 的 eventRunOf）, trial 試玩：帽子不磨, from 哪壹天出發的（壹起下去過了早上五點才算的，會比今天早） }
 //    gift：這場是活動裡出發、跟真人壹起走完的 { crew 名字, again 這場活動拿過了, insp 多幾點靈感, chips 籌碼多少（伺服器給，這裡不加）, run }；不是就是 null。自己挑的那幾份在 P.cellar.gift，用 crateGift 拿、crateGiftSwap 換
 //    worn：這場磨到的帽子 [{ name, from, to, last 剩最後壹次的用掉了, noFix 九頂不能修 }]，沒磨到的不列。磨的是出發時記下的那頂（P.cellar.down，hatcraft.js 的 hatDown）；骰子用這場的編號算，單人、壹起下去、斷線回來補算都壹樣；試煉和劇情的房間不磨
 //  原則（規劃第四節〈獎勵〉、第八節〈舊的怎麼辦〉）：
@@ -113,7 +113,7 @@ function payChest(P, out, r, day) {
 // 箱底的布包、怪箱子和活動多給的帽布（parcel.js）。打開就算數的（開箱日、找到布包）有沒有過都記；拆布包、帽布要牠安靜了。日期用箱子擺出來的那天（出發那天）
 //   o.ev：這場算哪壹場活動 { id, date, sure 伺服器的時間算的 }。自己下去的是網頁記的時間，所以那場活動要是今天的才給帽布
 function payBox(P, out, sc, r, o, win) {
-  if (o.trial || !sc || sc.room || isFree(P)) return; const put = (sc.put || []).find(p => p.chest), day = (put && put.chest) || o.day, ev = o.ev || null, who = o.who || "";
+  if (o.trial || !sc || sc.room || isFree(P)) return; const put = (sc.put || []).find(p => p.chest), day = (put && put.chest) || o.from || o.day, ev = o.ev || null, who = o.who || "";
   if (r.chest) parcelSee(P, { day, floor: sc.floor || 1, who, ev: ev && ev.id }); if (!win) { out.held = parcelWait(P, { win }); out.missed = !r.chest ? "" : ev && (ev.sure || ev.date === o.day) && !parcelPaid(P, ev) ? "event" : r.chest === "odd" && !parcelOdd(P, day) ? "odd" : ""; return; }
   if (r.chest && !out.boxed) { out.boxed = true; out.mats.push(...parcelMats(P, { day, chest: r.chest, ev: ev && ev.id, today: !!ev && (!!ev.sure || ev.date === o.day) })); }
   if (!out.parcel && o.when !== "today") out.parcel = parcelTake(P, { day: o.day, who });
@@ -150,7 +150,8 @@ export function crateSettle(P, sc, r, o) {
   const kinds = [...new Set((sc.put || []).filter(p => p.foe).map(p => p.foe))].filter(id => CELLAR_FOES.some(f => f.id === id)), how = pyPart(c, "how", {}); for (const id of kinds) if (foeLog(P, id, day)) { out.foes.push(id); const d = free ? null : foeDrop(P, id, day); if (d && d.dup && d.insp) out.insp.push({ why: "dup", n: d.insp }); if (d && !d.dup) { out.drops.push(d.id); out.events.push({ type: "foeDrop", id: d.id }, ...(d.events || [])); } }
   const main = ((sc.put || []).find(p => p.foe && !p.extra) || {}).foe; if (main && ["push", "find", "talk"].includes(r.how)) { const h = pyPart(how, main, {}); if (!h[r.how]) { h[r.how] = day; gain("way", X.way); } if (r.how === "talk" && !free) capTalk(P, main); if ((FOE_TEXT[main] || {}).again) marks[main] = { v: r.how, d: day }; } // 怎麼過的：同一隻，推過、還過東西、說過話，各一格
   if (out.first) gain("first", X.first + (limitedHome(P).winInsp || 0)); // 礦工帽：第壹次過多壹點，跟舊的房間壹樣
-  if (o.when === "today" && pay.today !== sc.id) { pay.today = sc.id; out.today = true; gain("today", X.today); if (!free) { const g = pocketGain(P, pocketPick(day.split("-").reduce((n, x) => n * 31 + +x, 7))); if (g.id) out.items.push(g.id); else out.insp.push({ why: "full", n: g.insp }); } }
+  const old = !!o.from && o.from < day; // 昨天的每日場景，今天才算：看走過沒有，不動「今天的走過了」那格，不然今天的又能拿壹次
+  if (o.when === "today" && (old ? out.first : pay.today !== sc.id)) { if (!old) pay.today = sc.id; out.today = true; gain("today", X.today); if (!free) { const g = pocketGain(P, pocketPick(day.split("-").reduce((n, x) => n * 31 + +x, 7))); if (g.id) out.items.push(g.id); else out.insp.push({ why: "full", n: g.insp }); } }
   else if (!out.first && pay.again < X.againDay) { pay.again++; gain("again", X.again); }
   const mates = Math.min(X.mateMax, Math.max(0, Math.floor(+r.players || 1) - 1)); if (mates && !pay.mate) { pay.mate = true; gain("mate", mates * X.mate); }
   if (o.boost && o.boost.kind === "coopBoost" && !free && !o.trial && !sc.room && (r.crew || []).length) out.gift = payGift(P, o.boost, r);

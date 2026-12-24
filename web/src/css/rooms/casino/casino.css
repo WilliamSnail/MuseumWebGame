@@ -480,6 +480,9 @@ body.reduce-motion .cas-bub { animation: none; }
 @media (max-width: 760px) and (orientation: portrait) {
   .nb-casino .nb-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; scrollbar-width: none; margin-bottom: 4px; }
   .nb-casino .nb-tab { flex: 0 0 auto; min-width: 64px; padding: 0 8px; }
+}
+/* 沒有右欄的視窗都這樣排：手機，和 761～999 寬、高度 501～599 的電腦視窗（12-25）。打開以後蓋滿，在 casino_side_phone.css，條件要壹樣 */
+@media (max-width: 760px) and (orientation: portrait), (min-width: 761px) and (max-width: 999px) and (min-height: 501px), (min-width: 761px) and (min-height: 501px) and (max-height: 599px) {
   .nb-casino .cas-row { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
   .nb-casino .cas-row > .cas-body { flex: 1 1 auto; order: 0; min-height: 0; }
   /* 最下面壹排：銀行、我的帳戶、開壹桌（12-23 翊文：「銀行這個可以放到下面這邊來嗎，整合起來」）。點開的那塊整列，排在這壹排上面 */
@@ -493,14 +496,17 @@ body.reduce-motion .cas-bub { animation: none; }
   .cas-side .cas-bank.slim .btn, .cas-side .cas-acct-h { width: 100%; min-height: 44px; padding: 0 10px; border: 0; background: none; box-shadow: none; color: #F3DFA6; font-family: var(--serif); font-size: var(--type-body); font-weight: 700; letter-spacing: .04em; text-align: left; white-space: nowrap; }
   .cas-side .cas-bank.slim .btn i { font-style: normal; display: inline-block; width: 1.3em; color: #C9A55A; }
   .cas-side > .cas-mp { padding: 0; border: 0; background: none; } .cas-side > .cas-mp .btn { min-height: 44px; padding: 0 6px; font-size: var(--type-body); letter-spacing: .04em; }
-  .cas-acct-h small { display: none; }
+  .cas-side .cas-acct-h { justify-content: center; } .cas-acct-h small { display: none; } /* 三格的字都置中 */
+  .nb-casino:not(.nb-table) .rm-chips { display: none; } /* 右下角的裝飾籌碼會壓到這排的鈕（12-25） */
   .nb-casino .cas-foot { display: none; }
 }
-@media (max-width: 760px) and (orientation: portrait) {
+@media (max-width: 760px) and (orientation: portrait), (min-width: 761px) and (max-width: 999px) and (min-height: 501px), (min-width: 761px) and (min-height: 501px) and (max-height: 599px) {
   .cas-side > .cas-mp h3 { display: none; }
   .cas-side > .cas-mp { justify-content: stretch; }
   .cas-side > .cas-mp .cas-acts { flex: 1; }
   .cas-side > .cas-mp .btn { width: 100%; white-space: nowrap; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
   .nb-casino .cas-body:has(.cas-result) .cas-say { display: none; } /* 結果出來了：輸贏已在結果條上，荷官的話不再佔壹塊，下注框才在第壹屏 */
 }
 
@@ -537,7 +543,7 @@ body.reduce-motion .cas-bub { animation: none; }
   .cas-acct .bank-acct { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 18px; }
   .cas-acct .bank-acct p.net { grid-column: 1 / -1; }
 }
-@media (min-width: 761px) and (max-width: 1240px) { .nb-casino .rm-neon, .nb-casino .rm-dealer { display: none; } }
+@media (min-width: 761px) and (max-width: 1240px), (min-width: 761px) and (max-height: 599px) { .nb-casino .rm-neon, .nb-casino .rm-dealer { display: none; } }
 @media (min-width: 761px) and (max-width: 1330px) { .nb-casino .rm-dealer { display: none; } } /* 會壓到右邊的籌碼 */
 #ui-tip { z-index: 9995; } /* 說明牌（ui_tip.js）要蓋在賭場的視窗上面 */
 /* 11-21 翊文：往下滑後按不到上面的頁籤 → 頁籤黏在上面（外框的 overflow 是 hidden，被程式捲走時也留得住） */

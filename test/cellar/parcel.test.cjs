@@ -106,6 +106,30 @@ T("展台和畫框記在限定品，地下的道具記在 finds，不會兩邊�
   const P = P0(); for (let d = 0; own(P).length < ALL.length; d++) { hold(P, day(d)); take(P, day(d)); } Object.keys(P.cellar.finds).forEach(k => assert.ok(!P.limited.got[k])); ALL.filter(k => /-/.test(k)).forEach(k => assert.ok(!P.cellar.finds[k] && P.limited.got[k]));
   hold(P, day(40), "w/2"); const Q = G.fixProfile(JS(P), "challenge"); assert.deepStrictEqual(JS(Q.cellar.box), JS(P.cellar.box)); assert.deepStrictEqual(JS(Q.cellar.finds), JS(P.cellar.finds));
 });
+// 壹起下去走到壹半斷線，過了早上五點才回來補算（12-25）：場景照出發那天找（scene_day.js），箱子上是出發那天的日期
+const at = (d, hm) => Date.parse(`${d}T${hm}:00+08:00`), ran = (d, hm) => G.bpDay(G.bpRunId("p".repeat(12), at(d, hm))), sees = (d, w, o) => G.parcelSee(P0(), Object.assign({ day: d, floor: 1, who: w }, o)).found, pick = f => { for (let i = 0; i < 9999; i++) if (f("u" + i)) return "u" + i; throw new Error("找不到這種骰子"); };
+T("跨過早上五點：4:59 出發算前壹天、5:00 出發算當天；箱子上的日期跟著出發那天", () => {
+  assert.strictEqual(ran(day(3), "04:59"), day(2)); assert.strictEqual(ran(day(3), "05:00"), day(3)); assert.strictEqual(ran(day(2), "23:50"), day(2)); assert.strictEqual(G.bpDay("r-1a:abc"), null);
+  for (const hm of ["04:59", "05:00"]) { const d = ran(day(3), hm), X = G.scOfDay(null, d); for (const sc of Object.values(X.bases)) assert.strictEqual(sc.put.find(p => p.chest).chest, d, sc.id); }
+});
+T("昨天出發、今天補算：骰的是昨天的那顆。昨天看過沒有就是沒有，不會多骰壹次；昨天有、那時候斷線沒看到的補得到", () => {
+  const Y = day(2), N = day(3), o = P => { P.cellar.box = { dry: 0, got: day(-9), day: day(0), wk: day(0) }; return P; }, no = pick(w => !G.parcelSee(o(P0()), { day: Y, floor: 1, who: w }).found && G.parcelSee(o(P0()), { day: N, floor: 1, who: w }).found), yes = pick(w => G.parcelSee(o(P0()), { day: Y, floor: 1, who: w }).found && !G.parcelSee(o(P0()), { day: N, floor: 1, who: w }).found);
+  const P = o(P0()); see(P, Y, { who: no }); const b = JS(P.cellar.box), g = go(P, N, {}, { box: Y, from: Y, who: no }); assert.ok(!g.parcel && !g.held, "昨天沒有就是沒有"); assert.deepStrictEqual(JS(P.cellar.box), b, "同壹個箱子，不會多算壹個開箱日");
+  const Q = o(P0()), h = go(Q, N, {}, { box: Y, from: Y, who: yes }); assert.ok(h.parcel, "補得到"); assert.strictEqual(Q.cellar.box.got, Y); assert.strictEqual(Q.cellar.box.open, N, "拆是今天拆的，壹天還是壹個");
+  assert.ok(go(o(P0()), N, {}, { box: N, from: N, who: no }).parcel, "五點以後才出發的，骰今天的");
+});
+T("今天先自己開過箱子，再補算昨天的：開箱日、這週第壹次、怪箱子的帽布都不往回改，今天不會又變成沒開過", () => {
+  const Y = day(2), N = day(3), base = () => { const P = P0(); P.cellar.box = { dry: 0, got: day(-9), day: day(0), wk: day(0) }; return P; };
+  const none = pick(w => [Y, N].every(d => !sees(d, w, { floor: 5, ev: "e" }))), P = base(); see(P, N, { who: none }); const b = JS(P.cellar.box); assert.ok(!see(P, Y, { who: none }).found); assert.deepStrictEqual(JS(P.cellar.box), b);
+  const late = pick(w => { const p = base(); return !see(p, N, { who: w }).found && see(p, Y, { who: w }).found; }), Q = base(); see(Q, N, { who: late }); assert.ok(see(Q, Y, { who: late }).found, "昨天骰到的補得到"); assert.strictEqual(Q.cellar.box.day, N); assert.strictEqual(Q.cellar.box.got, Y); assert.strictEqual(Q.cellar.box.dry, 1, "找到以後今天開過壹天");
+  const R = base(); Object.assign(R.cellar.box, { got: N, day: N, dry: 0 }); for (let i = 0; i < 300; i++) assert.ok(!see(R, Y, { who: "u" + i, floor: 5 }).found, "今天已經找到過了，昨天的不再給"); assert.strictEqual(R.cellar.box.got, N);
+  const S = base(); S.cellar.box.odd = N; const n = cloth(S); assert.ok(!go(S, N, { chest: "odd" }, { box: Y, from: Y, who: none }).mats.some(x => x.why === "odd")); assert.strictEqual(S.cellar.box.odd, N); go(S, N, { chest: "odd" }, { who: none }); assert.ok(cloth(S) - n <= 1, "今天的怪箱子不會再給壹塊");
+});
+T("今天先開過，再補算昨天的：保底不會提早、三倍不會重來", () => {
+  const Y = day(7), Sun = day(6), box = o => { const P = P0(); P.cellar.box = Object.assign({ got: day(-20) }, o); return P; };
+  assert.strictEqual(Math.round(G.parcelOdds(box({ dry: 1, day: Y, wk: Y }), Sun, 1) * 100), C.odds[0], "今天是星期壹、補算星期天的：那週開過沒有不知道，不給三倍"); assert.strictEqual(Math.round(G.parcelOdds(box({ dry: 1, day: day(3), wk: day(3) }), day(2), 1) * 100), C.odds[0] * C.week, "這週第壹次其實是昨天");
+  assert.ok(G.parcelOdds(box({ dry: C.again - 1, day: day(3), wk: day(0) }), day(2), 1) < 1, "還差壹天就不是保底"); assert.strictEqual(G.parcelOdds(box({ dry: C.again - 1, day: day(2), wk: day(0) }), day(3), 1), 1);
+});
 T("舊存檔、壞掉的欄位不會出錯", () => {
   for (const bad of [undefined, null, [], "x", 5, { dry: "x", wk: 5 && undefined, parcel: "y" }]) { const P = P0(); P.cellar.box = bad; P.cellar.finds = bad && typeof bad === "object" ? [] : bad; assert.ok(!G.parcelHeld(P)); G.parcelGlow(P, day(0)); const r = see(P, day(0)); assert.strictEqual(typeof r.found, "boolean"); assert.strictEqual(P.cellar.box.day, day(0)); delete P.cellar.box.parcel; take(hold(P, day(1)), day(1)); assert.strictEqual(P.cellar.finds[A1], day(1)); }
 });

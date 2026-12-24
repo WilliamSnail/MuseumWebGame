@@ -2,15 +2,17 @@
 //  布包（three.js，12-24）：掉到畫面中間 → 繩結鬆開、布往四邊攤開 → 東西跳出來轉壹圈、做牠自己的動作 → 停住讓人拖著轉 → 收走。
 //    bundleStage(框, 東西的 id, { x, y, R })  座標、大小是像素。沒有那樣東西、開不了畫布回 null
 //      .drop() 掉下來　.open() 拆開演完　.skip() 直接到演完的樣子　.turn(左右幾像素) 拖著轉　.leave() 收走　.end() 收掉畫布
-//  字、按鈕、什麼時候叫，在 core/ui_bundle.js。東西的造型和動作在 things_3d.js。沒有在動就不畫；只能用 import() 載入。
+//    bundleReady(id)  材料和這樣東西要用的圖先讀好
+//  字、按鈕、什麼時候叫，在 core/ui_bundle.js。東西的造型和動作：地下的道具在 things_3d.js，展台、框、帽子的料在 things_chest.js。沒有在動就不畫；只能用 import() 載入。
 // ================================================================
 import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, DoubleSide, Group, Mesh, PlaneGeometry, ShadowMaterial, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
 import { canvasOf, easeOut, freeAll, hop, linear, seeded, texOf } from "./gl_stage.js";
 import { mat, matsReady, roomLight } from "./gl_mats.js";
 import { glow, overlayScene, puffTex, sparks } from "./gl_props.js";
 import { c01, makeThing, span } from "./things_3d.js";
+import { makePrize, prizeReady } from "./things_chest.js";
 
-export { matsReady as bundleReady };
+export const bundleReady = id => Promise.all([matsReady(), prizeReady(id)]);
 const DROP = 0.62, OPEN = 1.5, OUT = 0.34; // 秒：掉下來、拆開到東西停住（後面接東西自己的動作）、收走
 const NA = 144, NR = 34, HALF = 1.1, LOW = -0.72, PLEAT = 17, YAW = 0.42; // 布：繞壹圈幾格、從中間到邊幾格、攤開的半邊、底、幾道摺；轉多少（不要剛好壹個角對著人）
 const smooth = t => t * t * (3 - 2 * t);
@@ -64,14 +66,14 @@ function rope() {
 
 // ---------- 舞台 ----------
 export function bundleStage(host, id, { x, y, R }) {
-  const thing = makeThing(id); if (!thing) return null;
+  const thing = makeThing(id) || makePrize(id); if (!thing) return null;
   const S = overlayScene(host, x, y, { ambient: 1.05, sun: 2.4 }); if (!S) { freeAll(thing.g); if (thing.side) freeAll(thing.side); return null; }
   const { scene, st } = S; scene.environment = roomLight(); scene.environmentIntensity = 0.7;
   const lamp = scene.children.find(o => o.isDirectionalLight); lamp.position.set(-260, 430, 560); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); Object.assign(lamp.shadow.camera, { left: -R * 3, right: R * 3, top: R * 3, bottom: -R * 3, near: 60, far: 1700 }); lamp.shadow.normalBias = R * 0.015; lamp.shadow.radius = 3;
   // 布包放在稍微往前斜的地上，看得到布的上面；東西在它上面，不跟著斜
   const tilt = new Group(), pack = new Group(), C = cloth(), L = rope(), K = R * 0.98, down = R * 0.42; C.mesh.castShadow = C.mesh.receiveShadow = true; L.g.traverse(o => { o.castShadow = o.receiveShadow = true; }); pack.add(C.mesh, L.g); pack.rotation.y = YAW; pack.scale.setScalar(K); tilt.rotation.x = 0.44; tilt.add(pack); scene.add(tilt);
   const floor = new Mesh(new PlaneGeometry(R * 7, R * 7), new ShadowMaterial({ opacity: 0.26 })); floor.rotation.x = -Math.PI / 2; floor.position.y = LOW * K - 1; floor.receiveShadow = true; tilt.add(floor);
-  const item = new Group(), spin = new Group(), size = R * 1.22 / thing.r; spin.add(thing.g); item.add(spin); if (thing.side) item.add(thing.side); scene.add(item);
+  const item = new Group(), spin = new Group(), size = R * 1.22 / thing.r; spin.add(thing.g); item.add(spin); item.rotation.x = thing.tilt || 0; if (thing.side) item.add(thing.side); scene.add(item);
   const halo = glow(new PlaneGeometry(1, 1), puffTex(), "#ffb84a"), inner = glow(new PlaneGeometry(1, 1), puffTex(), "#ffd88a"), dots = sparks(26); halo.position.z = -R * 1.6; halo.material.depthTest = true; scene.add(halo, inner, dots.mesh);
   let at = "wait", rot = 0, want = 0, skipped = false; const full = OPEN + thing.sec;
 
@@ -91,7 +93,7 @@ export function bundleStage(host, id, { x, y, R }) {
   const rest = () => { at = "shown"; openAt(full); thing.still(); st.live((c, k) => { if (at !== "shown" || !alive()) return; rot += (want - rot) * 0.22; spin.rotation.y = rot + 0.34 * Math.sin(c * 0.9) * k; item.position.y = R * 0.48 + R * 0.03 * Math.sin(c * 1.7) * k; }); st.wake(); };
   openAt(0); C.fold(0); packAt(0); S.show(host);
   return {
-    st, alive, sound: thing.sound, actAt: OPEN, // 東西停住、開始自己動的時候（秒）
+    st, alive, sound: thing.sound, file: thing.file, actAt: OPEN, // 東西停住、開始自己動的時候（秒）
     drop: () => run(DROP, t => { if (at === "wait") packAt(t); }).then(() => { // 等人按：偶爾動壹下，好像裡面有東西
       if (at !== "wait" || !alive()) return; packAt(1); st.live((c, k) => { if (at !== "wait") return; const q = (c % 1.9) / 0.5, j = q < 1 ? hop(q) * k : 0; pack.rotation.z = 0.05 * Math.sin(q * 12) * j; pack.scale.set(K * (1 - 0.02 * j), K * (1 + 0.05 * j), K * (1 - 0.02 * j)); }); st.wake(); }),
     async open() { if (at !== "wait") return; at = "open"; st.live(null); packAt(1); await Promise.race([run(full, t => { if (at === "open" && !skipped) openAt(t * full); }), new Promise(ok => { this.skip = () => { skipped = true; ok(); }; })]); if (alive()) rest(); },
