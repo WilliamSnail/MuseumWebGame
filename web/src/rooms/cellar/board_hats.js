@@ -19,6 +19,7 @@ const UPS = { 毛耳罩: 0, 小枕頭髮夾: 0, 躺平眼罩: 3, 火氣頭帶: 6
 const clamp = v => Math.max(0, Math.min(1, v)), wave = (t, a, b, c, d) => easeOut(clamp((t - a) / (b - a))) * (1 - easeOut(clamp((t - c) / (d - c))));
 
 export const hatName = it => { const p = it && it.pick, h = p && !CAP_ART[p.帽子] && ART.parts.HATS[p.帽子]; if (!h || !h.h || !h.svg || it.kind === "failed") return ""; const pose = ART.parts.POSE[p.姿勢]; return pose && pose.flat && Object.keys(IMG || {}).length ? "" : p.帽子; };
+export const dropHat = h => { h.tex.dispose(); if (h.body) { h.body.dispose(); h.edge.dispose(); } }; // 不用了：收掉（鴨舌帽的也用這個）
 export async function puffHat(name) {
   const img = await loadImg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${X0} 0 ${BOX} ${BOX}">${ART.parts.HATS[name].svg(BASE)}</svg>`), k = PX / BOX, clean = canvasOf(PX, PX, g => img && g.drawImage(img, 0, 0, PX, PX));
   const cv = canvasOf(PX, PX, g => { for (let r = 8; r > 0; r -= 2) for (let a = 0; a < 8; a++) g.drawImage(clean, Math.cos(a * Math.PI / 4) * r, Math.sin(a * Math.PI / 4) * r); g.drawImage(clean, 0, 0); }); // 邊的顏色往外抹壹圈，側面才不會是空的
