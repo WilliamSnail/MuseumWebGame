@@ -42,7 +42,7 @@ const auUnit = n => Math.floor(n / NUM.auction.unit) * NUM.auction.unit;
 
 export const CAS_AUC = {
   title: "拍賣", sub: "稀有的畫另外開拍，公開喊價：大家看得到現在最高是誰、多少；時間到最高的人得標，付自己喊的價。",
-  cryOk: "「{title}」你喊 {n}，現在最高是你。被超過會馬上退錢。", topNow: "現在最高：{who}，{n}", noTop: "還沒有人喊價", youTop: "現在最高是你",
+  cryOk: "「{title}」你喊 {n}，現在最高是你。被超過會馬上退錢。", topNow: "現在最高：{who}，{n}", noTop: "還沒有人喊價",
   outbid: "「{title}」{who}喊到 {n}，超過你了，籌碼退回來了。", counter: ["「{title}」{who}馬上喊到 {n}，你的 {mine} 退回來了。", "「{title}」{who}頭也沒抬，喊了 {n}。你的 {mine} 退回來了。", "「{title}」{who}咳了壹聲，喊 {n}。你的 {mine} 退回來了。", "「{title}」{who}慢慢舉起牌子：{n}。你的 {mine} 退回來了。"], // 旅客當場回喊：每位旅客固定用自己那句
   stepLow: "不夠高，現在至少要喊 {n}。", ceilFull: "這幅已經喊到上限 {n}，先喊到的人得標。", already: "現在最高就是你，不用再喊。", extended: "最後幾分鐘有人喊價，收標延到 {when}。",
   mailFrom: "拍賣行", mailTitle: "拍賣收標：{title}", outTitle: "有人出更高價：{title}",
