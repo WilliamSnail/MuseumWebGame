@@ -94,7 +94,7 @@ const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞�
   帽子丙: ["", "caps3", "--hats", "神山帽,深刻反省帽/關不掉帽,不只是帽", "--limit", "800"],
 };
 // 自己一支、不是走棋盤也不是量畫面的：{ 名字: [哪支, 照片資料夾] }。撥時鐘要單獨一台（會改整台機器的時間）
-const ALONE = { 舊網頁登入: ["old_page_walk.cjs", "oldpage"], 撥時鐘年底: ["clock_walk.cjs", "clock1", "--times", "0,1"], 撥時鐘年初: ["clock_walk.cjs", "clock2", "--times", "2,3"] }; // 分兩台：一台走完四個時間要 12 分半
+const ALONE = { 假Discord: ["../content/discord/discord_fake.cjs", "discord"], /* 改了 Discord 的指令、按鈕就指名跑 */ 舊網頁登入: ["old_page_walk.cjs", "oldpage"], 撥時鐘年底: ["clock_walk.cjs", "clock1", "--times", "0,1"], 撥時鐘年初: ["clock_walk.cjs", "clock2", "--times", "2,3"] }; // 分兩台：一台走完四個時間要 12 分半
 const MID = [
   ["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣", "館藏名冊"], ["走棋盤"],
   ["換道具", "換帽子"],
@@ -103,7 +103,7 @@ const MID = [
   ["斷線半分鐘", "離開太久", "換日才出發"],
   ["隊長補拿", "隊友補拿", "自由模式接邀請"],
   ["一起打完"],
-], ASKED = [["帽子甲"], ["帽子乙"], ["帽子丙"], ["改大小館內"], ["改大小賭場"], ["撥時鐘年底"], ["撥時鐘年初"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
+], ASKED = [["帽子甲"], ["帽子乙"], ["帽子丙"], ["改大小館內"], ["改大小賭場"], ["撥時鐘年底"], ["撥時鐘年初"], ["假Discord"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
 function midPlan(want) {
   const all = want ? MID.concat(ASKED) : MID, l = all.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
   const unknown = (want || []).filter(x => !all.flat().includes(x));
