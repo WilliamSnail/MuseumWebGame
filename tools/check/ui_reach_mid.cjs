@@ -46,8 +46,8 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   const seedLots = async force => {
     const lib = require("../dev/emu/emu_lib.cjs"), u = await lib.asUser(SET, "乙"), open = async () => (((await u.call("art", { act: "auctions" })).result || {}).auctions || {}).open || [];
     if (!force && (await open()).length) return;
-    const now = Date.now(), day = new Date(now + 8 * 3600e3).toISOString().slice(0, 10), mk = (i, title, reserve) => ({ id: "h~qa" + i, kind: "house", work: "qa" + i, title, tier: 3, date: day, seller: null, reserve, ceil: 0, opens: day, closeAt: now + 2 * 86400e3, bids: {} });
-    const doc = { v: 1, seq: 0, open: [mk(1, "測試：很長很長的畫名歪頭佩佩肖像", 400000), mk(2, "雨夜的窗", 1200000), mk(3, "無名", 350000)], done: [] };
+    const now = Date.now(), day = new Date(now + 8 * 3600e3).toISOString().slice(0, 10), mk = (i, title, reserve) => ({ id: "h~qa" + i, kind: "house", work: "qa" + i, title, tier: 3, date: day, seller: null, reserve, ceil: 0, opens: day, closeAt: now + 2 * 86400e3, bids: {} }), pub = (a, cries) => { const hist = cries.map(([name, amt, npc], n) => ({ ...(npc ? { npc } : { u: "qa-" + name }), name, amt, at: now - (cries.length - n) * 3600e3 })); return { ...a, pub: true, ref: 0, base: a.closeAt, hist, top: hist[hist.length - 1] || null }; }; // 公開喊價（決定 0230）；ref 0：真的旅客不會來喊，每次結果才一樣。最高那位要是旅客：假館友沒有錢包，伺服器退不了錢就不收下一口。第三場留舊的封閉場
+    const doc = { v: 1, seq: 0, open: [pub(mk(1, "測試：很長很長的畫名歪頭佩佩肖像", 400000), []), pub(mk(2, "雨夜的窗", 1200000), [["很長很長的暱稱十個字", 1200000], ["小明", 1260000, "qa-npc"]]), mk(3, "無名", 350000)], done: [] };
     const r = await fetch(`http://127.0.0.1:${lib.ports(SET).fs}/v1/projects/demo-pepe4/databases/(default)/documents/casinoAuction/main`, { method: "PATCH", headers: { Authorization: "Bearer owner", "Content-Type": "application/json" }, body: J({ fields: { data: { stringValue: J(doc) } } }) });
     console.log(`　放了三場假的拍賣（${r.status}）`);
   };
@@ -145,7 +145,15 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       if (!(await B.until("!!document.querySelector('.gal-auction .gal-lot')", 60000))) { missed.push("拍賣：沒有看到場次"); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "沒走到_拍賣.png")); return; }
       await B.run("[...document.querySelectorAll('.nb-x, .mini-x')].filter(e=>e.getBoundingClientRect().width).forEach(e=>e.click())"); await sleep(800); // 第一次進館的簽到卡
       await m("拍賣·場次");
-      if (await step("出價", "(()=>{const b=[...document.querySelectorAll('.gal-bid button')].find(e=>e.offsetParent&&!e.disabled&&!e.closest('.mine-seller'));if(!b)return false;b.scrollIntoView({block:'center'});b.click();return true})()", 3000)) { check("出價有成功", await B.run("!!document.querySelector('.gal-sealed')")); await m("拍賣·出過價"); }
+      // 頁面開著不動，乙在別的地方喊：畫面要自己換成乙（伺服器寫 auctionLive，畫面聽到才重讀）
+      const Y = await require("../dev/emu/emu_lib.cjs").asUser(SET, "乙"), yell = async (id, amt) => { const r = await Y.call("art", { act: "bid", id, amt }), x = r.result || {}; if (!x.ok) console.log("　　乙喊不成：" + J(x.reason || r.error)); return !!x.ok; };
+      const seen = s => B.until(`((document.querySelector('.gal-auction')||{}).innerText||'').includes(${J(s)})`, 15000);
+      check("拍賣：頁面開著，乙一喊，畫面自己換成乙", (await yell("h~qa2", 1323000)) && !!(await seen("乙，132.3 萬")));
+      if (await step("出價", "(()=>{const b=[...document.querySelectorAll('.gal-bid button')].find(e=>e.offsetParent&&!e.disabled&&!e.closest('.mine-seller'));if(!b)return false;b.scrollIntoView({block:'center'});b.click();return true})()", 3000)) { check("出價有成功", await B.run("!!document.querySelector('.gal-sealed')")); await m("拍賣·出過價");
+        const CARD_BTN = "[...document.querySelectorAll('button')].find(e=>e.getBoundingClientRect().width>0&&e.textContent.trim()==='去看拍賣')"; // 這顆鈕只有提示卡上有；「超過你了」拍賣頁自己也會寫，不能拿來認
+        await B.run("__qa.go('lobby')"); await sleep(1500); // 人在大廳，不在拍賣頁
+        check("拍賣：人在大廳，被乙超過，跳提示卡", (await yell("h~qa1", 420000)) && !!(await B.until("!!(" + CARD_BTN + ")", 15000))); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "看_拍賣·提示卡_d1440.png"));
+        check("拍賣：按提示卡的鈕，回到拍賣頁、最高是乙", (await B.run("(()=>{const b=" + CARD_BTN + ";if(!b)return false;b.click();return true})()")) && !!(await seen("乙，42 萬"))); await m("拍賣·被超過"); }
       if (await step("選自己的畫", "(()=>{const d=document.querySelector('.gal-sell');if(!d)return false;d.open=true;const s=d.querySelector('select');if(!s||s.options.length<2)return false;s.value=s.options[1].value;s.dispatchEvent(new Event('change',{bubbles:true}));return true})()", 1500)) await m("拍賣·拿畫去拍", "(()=>{const d=document.querySelector('.gal-sell');if(d){d.open=true;d.scrollIntoView({block:'center'})}})()");
     },
     送佩佩: async () => { // 館長室 → 選館友 → 大格子選壹隻 → 真的送給乙：收藏要少壹隻，底下要寫寄出去了

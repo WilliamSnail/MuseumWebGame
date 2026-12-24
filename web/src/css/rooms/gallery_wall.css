@@ -82,6 +82,8 @@
 @media (min-width: 600px) and (max-width: 899px) { .gw { --edge: 20px; --gap: 22px; } }
 
 @media (max-width: 599px) { .gal .ex-cap .ex-insp { letter-spacing: -.03em; } }
+/* 手機的常設展、節日展：名字排得下兩行（不切成「…」），牌子寬一點，「第壹次 +7 靈感」才不會跑出去 */
+@media (max-width: 599px) { :is(.gw-main, .gw-hol) { --cap: 81px; --least: 98px; --gap: 8px; } .gal :is(.gw-main, .gw-hol) .ex-cap { height: 72px !important; padding-inline: 1px; } .gal :is(.gw-main, .gw-hol) .ex-cap .ex-title { white-space: normal; text-wrap: balance; overflow: visible; letter-spacing: -.02em; } }
 .gal .ex-insp u { text-decoration: none; }
 @media (max-width: 899px) { .gw-auc .gal-sell, .gw-auc .gal-last { order: 2; } }
 @media (max-width: 599px) { .gal .ex-insp u { font-size: 0; } .gal .ex-insp u::before { content: ""; } }
@@ -130,14 +132,14 @@ body[data-screen="gallery"] { background: radial-gradient(ellipse 26% 40% at 18%
 @media (max-width: 899px) { .gw-auc details:not([open]) > .gal-sum .gal-open, .gw-auc details[open] > .gal-sum .gal-close { display: inline; } }
 @media (max-width: 899px) { .gw-none-f { height: min(30vh, 230px); } }
 /* 矮的電腦視窗（筆電）：畫排成壹排，牌子窄壹點，畫才夠大 */
-@media (min-width: 900px) and (max-height: 799px) { .gw-main { --least: 124px; --gap: 14px; --edge: 16px; } .gw-main .ex-cap { padding-inline: 4px; } .gw-main .ex-title { font-size: var(--type-small); white-space: nowrap; } }
+@media (min-width: 900px) and (max-height: 799px) { .gw-main { --least: 124px; --gap: 14px; --edge: 16px; } .gw-main .ex-cap { padding-inline: 4px; } .gal .gw-main .ex-cap .ex-title { font-size: calc(var(--type-body) - 1px); letter-spacing: -.02em; white-space: nowrap; } }
 /* 牌子放在畫的右邊（gallery_hang.js 在矮視窗、三幅以內會這樣掛） */
 .gw:has(> .gw-hang.side) { --cap: 26px; }
 .gw-hang.side .exhibit { flex-direction: row; justify-content: flex-start; } .gw-hang.side .gw-p { justify-items: start; } .gw-hang.side .gw-p .frame { flex: none; }
 .gal .gw-hang.side .ex-cap { flex: none; width: 134px; min-width: 0; height: 74px; margin: 0 0 0 8px; padding: 4px 6px; } .gw-hang.side .gw-p:has(> .gw-price:not(:empty)) .ex-cap { transform: translateY(-26px); }
 .gw-hang.side .gw-price { position: absolute; right: 0; top: calc(50% + 17px); width: 134px; margin: 0; justify-content: center; } .gw-hang.side .gw-price .btn i, .gw-hang.side .gw-price small { display: none; }
 .gw-main .ex-cap { max-width: calc(100% - 2px); }
-@media (min-width: 900px) and (max-height: 799px) { .gal .gw-main .ex-cap { min-width: 0; width: calc(100% - 4px); padding-inline: 1px; } .gw-main .ex-title { letter-spacing: -.02em; } .gb-week > small { display: none; } }
+@media (min-width: 900px) and (max-height: 799px) { .gal .gw-main .ex-cap { min-width: 0; width: calc(100% - 4px); padding-inline: 1px; } .gb-week > small { display: none; } }
 @media (min-width: 900px) and (max-width: 1200px) and (max-height: 799px) { .gw-main { --least: 144px; } }
 @media (min-width: 900px) and (min-height: 820px) and (max-height: 880px) { .gb:not(:has(.gb-hol)) .gb-min { display: flex; height: 40px; } }
 
@@ -149,3 +151,24 @@ body[data-screen="gallery"]:has(.gw-hol) .focus-layer { --wall: #4a2a1c; }
 @media (max-width: 760px) { .focus-layer { padding: 12px 16px; } .focus-layer .focus-actions { margin-top: 12px; } .focus-layer .focus-inner > .focus-art:not(.art-statue, .art-hidden, .art-russia8) { --edge: 22px; } }
 @media (max-width: 760px) and (max-height: 680px) { .focus-layer .focus-inner { gap: 10px; } .focus-layer .focus-inner > .focus-art.frame { height: 31vh; } }
 .focus-layer .focus-actions .btn { background: #140d0cd9; border-color: var(--gold, #C8A25A); color: #f3e6c4; }
+
+/* 出價框：上下小箭頭收掉、兩邊留白少一點，十億的數字才放得下 */
+.gw-auc .gal-bid .gal-in { padding-inline: 6px; appearance: textfield; } .gw-auc .gal-bid .gal-in::-webkit-inner-spin-button { display: none; }
+/* 小手機（360）：框和鈕留在同一排 */
+@media (max-width: 599px) { .gw-auc .gal-bid .gal-in { flex-basis: 80px; width: 80px; padding-inline: 5px; } .gw-auc .gal-bid .gal-btn { padding-inline: 8px; } }
+
+/* ---------- 拍賣，矮的電腦視窗和平板橫拿（12-24）：一幅一列，左邊畫、中間資料、右邊出價。
+   大：畫名、出價框、出價鈕｜中：底價、收標時間、幾個人出過價｜小：拍我的畫、收標結果 ---------- */
+@media (min-width: 900px) and (max-height: 799px) {
+  .gw > .gw-auc { margin-top: 6px; padding: 4px 24px 12px; }
+  .gw-auc .gal-lots { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .gw-auc .gal-lot { grid-template-columns: 76px minmax(0, 1fr); grid-template-rows: auto; align-items: stretch; }
+  .gw-auc .gal-easel { z-index: 1; align-self: center; width: 76px; height: 88px; margin-right: -8px; } .gw-auc .gal-easel-art { border-width: 10px; }
+  .gw-auc .gal-lot-info { display: grid; grid-template-columns: minmax(0, 1fr) 188px; align-content: center; gap: 0 12px; margin: 0; padding: 6px 10px 6px 18px; }
+  .gw-auc .gal-lot-info > p { grid-column: 1; } .gw-auc .gal-lot-t { gap: 0 6px; }
+  .gw-auc .gal-bid { grid-area: 1 / 2 / span 3; align-self: center; margin: 0; } .gw-auc .gal-bid .gal-in { flex: 1 1 60px; width: 60px; min-height: 44px; } .gw-auc .gal-bid > small { flex: 1 1 100%; line-height: 1.3; }
+}
+/* 不夠寬（平板橫拿）：「拍我的畫」「收標結果」移到下面，出價那列才放得下 */
+@media (min-width: 900px) and (max-width: 1250px) and (max-height: 799px) {
+  .gw-auc .gal-auction { grid-template: none / repeat(2, minmax(0, 1fr)); align-items: start; } .gw-auc .gal-auction > :is(.gal-msg, .gal-lots) { grid-area: auto / 1 / auto / -1; } .gw-auc .gal-auction > :is(.gal-sell, .gal-last) { grid-area: auto; }
+}

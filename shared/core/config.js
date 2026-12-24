@@ -274,14 +274,17 @@ export const NUM = {
     sellQuotaPct: 5, sellQuotaBase: 5000000, heldPct: 60,
     // 再看收藏的畫（規劃 2.10b，翊文 11-14）：壹幅壹天壹次靈感（跟今日特展同壹件共用）；全部收藏壹天合計 viewInspDay；稀有度（尋常、少見、珍藏、孤品）加的靈感；超過上限只剩文字
     viewInspDay: 6, viewRarityBonus: [0, 0, 1, 2] },
-  // 藝術市場第二步：畫的拍賣（11-14，shared/casino/auction.js，規劃 2.10b 節；翊文：封閉式、每幅稀有畫壹場、玩家可以拍自己的畫、只公開得標價）。
+  // 藝術市場第二步：畫的拍賣（11-14，shared/casino/auction.js，規劃 2.10b 節；12-24 起公開喊價，決定 0230；每幅稀有畫壹場、玩家可以拍自己的畫）。
   //   minTier：這一級以上（珍藏）的畫只在拍賣買；內容標了 auction 的也是。closeDays／closeHour：展出那天起算幾天後、台灣幾點收標。
   //   houseReservePct：館方拍的底價 ＝ 展出那天的館方價 × 這個 %。
   //   玩家的畫：底價在館方現價的 floorPct～ceilPct %（出價上限也是 ceilPct，也不超過現價 ＋ premiumDay）；賣家每天靠拍賣收的溢價（成交價 － 現價）合計 ≤ premiumDay；
   //   帳號要開 minAge 天；成交抽 feePct % 進博物館資金；壹個人同時最多拍 listPerSeller 幅；壹場最多 maxBidders 人出價；recent：畫面留幾場收標的結果；unit：價格進位。
   auction: { minTier: 2, closeDays: 3, closeHour: 22, houseReservePct: 100, floorPct: 80, ceilPct: 150, premiumDay: 2000000, minAge: 3, feePct: 5, listPerSeller: 2, maxBidders: 40,
-    // NPC 買家（11-14，docs/規劃/NPC/館內NPC規劃.md 步驟 4、翊文：NPC 的錢從已知世界來）：每場最多壹位 NPC 出價，出價機率 npcJoinPct%；出價 ＝ 參考價 ×（玩家的畫 0.80～1.00／館方的畫 1.00～1.10）× 喜歡這個稀有度（×1.05，否則 ×0.95），
+    // NPC 買家（11-14，docs/規劃/NPC/館內NPC規劃.md 步驟 4、翊文：NPC 的錢從已知世界來）：出價機率 npcJoinPct%（舊封閉場最多壹位）；最多出到 ＝ 參考價 ×（玩家的畫 0.80～1.00／館方的畫 1.00～1.10）× 喜歡這個稀有度（×1.05，否則 ×0.95），
     //   不超過這位 NPC 的 budget.max、也不超過他壹天剩下的 perDay；全館壹天 NPC 買畫總額 ≤ npcDay ×（1 ＋ npcExtPct% × 景氣）；錢從已知世界池子付、付回池子（吃緊時付不出的場不出價）
+    // 公開喊價（決定 0230，test/sim/casino/sim_art_cry.cjs）：下壹口至少多 stepPct%；收標前 snipeMin 分鐘內有人喊就延到喊的時間＋snipeMin 分鐘，最多比原本晚 snipeMaxMin 分鐘；histKeep：「之前誰喊過」留幾筆；
+    //   壹場最多兩位旅客（第壹位 npcJoinPct%、第二位 npcSecondPct%）；館友喊了旅客當場回喊，旅客對旅客至少隔 npcGapMin 分鐘
+    stepPct: 5, snipeMin: 5, snipeMaxMin: 60, histKeep: 12, npcSecondPct: 30, npcGapMin: 60,
     npcJoinPct: 60, npcDay: 3000000, npcExtPct: 20, npcLikePct: 5, recent: 12, unit: 1000 },
   eldritchRoll: { base: 2, perMyth: 5, max: 5 }, // 不可名狀：神話到了以後，原本擲出 01～base 就是；每多 perMyth 點神話寬壹格，最寬到 max（翊文 11-13 要放寬；以前只有 01）
   blood: 5,                 // 血統：爸媽每一隻照稀有度給（稀有 5、超稀有 10、傳說 15、不可名狀 20），可以像心情一樣壓低骰子

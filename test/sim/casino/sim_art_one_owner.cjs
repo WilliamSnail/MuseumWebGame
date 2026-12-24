@@ -1,6 +1,7 @@
 // 一幅畫只有一個主人，改成封閉拍賣（規劃「甲」）會怎樣：node test/sim/casino/sim_art_one_owner.cjs
 // 走真的 casAucOpenHouse／casAucBid／casAucSettle（旅客出價也是真的規則，名單讀 content/npc）。
 // 假設：每天 3 幅（尋常、少見各半），隔天 22:00 開標；每位館友每天想買 want 幅（隨機挑），出 館方價 × 100%～110%。
+// 封閉拍賣是 12-24 公開喊價（決定 0230）以前的規則；這支照舊規則比，喊價的數字看 sim_art_cry.cjs。
 // 比現在：現在每人最多每天買 NUM.art.perDay 幅、定價、同一幅大家都能買。
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -25,6 +26,7 @@ function run(players, want, npcOn, boost = 1) {
     const morning = Date.parse(day + "T04:00:00Z"); // 台灣中午
     G.casAucOpenHouse(doc, works, day, morning, house);
     const today = doc.open.filter(a => a.date === day);
+    today.forEach(a => { for (const k of ["pub", "ref", "base", "top", "hist"]) delete a[k]; }); // 走舊的封閉規則
     ps.forEach(p => today.map(a => [rnd(), a]).sort((a, b) => a[0] - b[0]).slice(0, want).forEach(([, a]) => {
       const x = G.casAucBid(doc, p.w, p.P, p.uid, a.id, Math.round(a.reserve * (1 + 0.1 * rnd()) / 1000) * 1000, day, morning);
       if (!x.ok) throw new Error("出價失敗：" + x.reason);
