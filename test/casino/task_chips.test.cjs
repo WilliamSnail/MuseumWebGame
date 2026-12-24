@@ -99,6 +99,14 @@ T("伺服器沒讀到做過什麼：壹天都不算結清（12-25）", G => {
   for (const none of [null, undefined]) { assert.strictEqual(G.casTaskSeen(due, none).length, 0); assert.strictEqual(G.casTaskDays(due, none, E).length, 0); }
   assert.strictEqual(G.casTaskSeen(due, {}).length, 1, "讀到了、真的沒做過：結清"); assert.strictEqual(G.casTaskSeen(null, {}).length, 0);
 });
+T("上週的 500 分沒付到：隔天只是進館也會去問，補得到、只補壹次（12-25）", G => {
+  const { w, house } = fresh(G), C = G.NUM.story.pts, P = G.newProfile("challenge"), last = G.isoWeek(G.addDays(D, -7)), D2 = G.addDays(D, 1), S = G.storyState(P);
+  const ask = day => G.casTaskChips(w, house, day, { days: G.casTaskDays(S.chipDue, {}, day), miles: G.casTaskMiles(S.weeks, day), rng: () => 0 });
+  assert.strictEqual(G.casTaskAsk(P, D), false, "什麼都沒領過：不用問"); S.weeks[last] = { miles: { 100: D } }; assert.strictEqual(G.casTaskAsk(P, D), false, "那一格沒有籌碼");
+  S.weeks[last].miles[500] = D; house.budget = 10000; assert.ok(ask(D).short); assert.strictEqual(w.tk.m[last + ":500"], undefined);
+  house.budget = 1e9; assert.strictEqual(G.casTaskAsk(P, D2), true); assert.strictEqual(ask(D2).chips, C.boxes[0].chips); assert.strictEqual(ask(D2).chips, 0); assert.strictEqual(ask(G.addDays(D, 2)).chips, 0);
+  assert.strictEqual(G.casTaskAsk(P, G.addDays(D, 7 * C.mileWeeks)), false, "過了那幾週就不問了"); assert.strictEqual(G.casTaskAsk(null, D), false);
+});
 T("壞資料不丟錯（w.tk 不是物件）", G => {
   const { w, house } = fresh(G); w.tk = "壞"; const r = G.casTaskChips(w, house, D, { days: at(D, { bank: 1 }, { bank: 1 }) });
   assert.strictEqual(r.chips, G.NUM.story.pts.taskChip);
