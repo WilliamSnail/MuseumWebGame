@@ -48,6 +48,7 @@ body.reduce-motion.new-lobby-on #nav .nav-link > .ic, html.new-lobby-on body.red
 .l2-ev-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #F3E6C4; }
 .l2-ev-t small { color: #CDB98C; margin-left: 4px; }
 .l2-ev-d { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #CDB98C; font-size: .78rem; }
+.l2-ev { container: lobby-ev / inline-size; } @container lobby-ev (max-width: 480px) { .l2-ev-w { display: none; } } /* 窄的只寫活動的效果；後面那句氣氛的話放不下，會把效果也擠成「…」（12-25，1091 寬） */
 .l2-mates { cursor: pointer; }
 .l2-live { width: 10px; height: 10px; border-radius: 50%; background: url(/lobby/dot-green.webp) center/cover; flex: none; }
 .l2-mlist { display: flex; gap: 6px; }
