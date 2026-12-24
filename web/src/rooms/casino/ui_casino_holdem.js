@@ -21,7 +21,7 @@ import { SHOW_MS, isShowdown, sayTimes, showSteps, showView } from "./holdem_sho
 import { holdemFriends, openHoldemInvite } from "./ui_casino_holdem_npc.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
 
-const BUBBLE_MS = 6000;
+const BUBBLE_MS = 5000;
 // { m 框, room 桌子, pid, view, viewAt, busy, lv, buy 帶多少, raise, mode（"" raise allin leave）, rebuy, typing, bub 頭上的話, heard 排到第幾句, told 冒到第幾句, sayAt 下壹句最早什麼時候, offs, clock, tickFor, who 邀得動幾位旅客, side, sideOpen, show 攤牌演到哪（holdem_show.js）, skip }
 let H = null;
 const alive = st => H === st && st.m.layer.isConnected;

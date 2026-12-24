@@ -13,6 +13,7 @@ import { CAS_NPC_LINES, npcCasStyle } from "./npc.js";
 import { HD_LINES } from "./holdem_lines.js";
 
 export const HD_SAY_KINDS = ["allin", "raise", "fold", "call", "react", "board", "show", "steal", "lose", "idle"];
+export const HD_SAY_LEN = 14; // 壹句最多幾個字（「{牌}」算四個）：泡泡最多兩行，再長會蓋到名牌和公共牌。npc_check、測試都看這個
 export const HD_SAY_WHEN = ["allin", "raise", "fold", "call", "show", "steal", "lose"]; // about 的 when 可以寫這些
 const HD_KEEP = 8, HD_RECENT = 6; // 桌上留幾句、每位旅客記得自己最近說過幾句
 const hdS = () => NUM.casino.holdem.say;

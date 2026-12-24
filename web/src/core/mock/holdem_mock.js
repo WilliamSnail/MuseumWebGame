@@ -33,11 +33,11 @@ export function holdemMockView(mode, me, now = Date.now()) {
   return view;
 }
 // 旅客說的話：座位上的 say 換成伺服器給的樣子（shared/casino/holdem_say.js 的 t.talk）。?mock&holdem=talk ＝六個人坐滿、別人壹起說話，看泡泡會不會蓋到牌和底池
-const SAY = ["全下！為什麼？不知道！", "這手送你們。", "謝謝大家陪我坐到現在，我還是要先把籌碼排整齊才敢動喔。", "喔？終於有人醒了。", "我先把茶放下。"];
-let round = 0; // 壹起說話的樣子每 6 秒再說壹輪（倒數完會再要壹次畫面），泡泡壹直都在，好拍照
+const SAY = ["同花大順。我剛剛壹直不敢講。", "算你運氣好。", "剛剛那手，我記在小本子上了。", "喔？終於有人醒了。", "我忘記我坐哪裡了，喔，這裡。"]; // 三句是最長的 14 字
+let round = 0; // 壹起說話的樣子每 4 秒半再說壹輪（倒數完會再要壹次畫面），泡泡壹直都在，好拍照
 function withTalk(v, all) {
   const who = v.seats.filter(s => (all ? !s.me : s.say)), from = all ? round++ * who.length : 0;
-  if (all) v.deadline = v.now + 6000;
+  if (all) v.deadline = v.now + 4500;
   return Object.assign(v, { acts: 5, talk: who.map((s, i) => ({ n: from + i + 1, uid: s.uid, nick: s.nick, text: all ? SAY[i % SAY.length] : s.say, hand: v.hand, k: 5 })) });
 }
 // 還沒開桌：按「坐下開桌」就變成等人

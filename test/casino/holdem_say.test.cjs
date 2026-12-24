@@ -28,11 +28,11 @@ function play(G, { t, ctx }, hands, seed, each) {
   }
 }
 
-T("通用台詞：四種打法、每種時候至少 4 句、30 字內、用「壹」、沒有重複；攤牌以前的不提牌型", G => {
+T("通用台詞：四種打法、每種時候至少 4 句、放得進泡泡、用「壹」、沒有重複；攤牌以前的不提牌型", G => {
   const all = [];
   for (const s of G.NPC_CAS_STYLES) for (const k of G.HD_SAY_KINDS) {
     const a = G.HD_LINES[s][k]; assert.ok(a.length >= 4, s + k); all.push(...a);
-    a.forEach(x => { assert.ok([...x.replace("{牌}", "同花大順")].length <= 30 && !x.includes("一") && !/元|台幣|美金|現金|大家|你們|[A-Za-z]/.test(x), x); if (k !== "show") assert.ok(!/\{牌\}|對子|兩對|三條|順子|同花|葫蘆|四條|好牌|爛牌|大牌/.test(x), "講到牌了：" + x); });
+    a.forEach(x => { assert.ok([...x.replace("{牌}", "同花大順")].length <= G.HD_SAY_LEN && !x.includes("一") && !/元|台幣|美金|現金|大家|你們|[A-Za-z]/.test(x), x); if (k !== "show") assert.ok(!/\{牌\}|對子|兩對|三條|順子|同花|葫蘆|四條|好牌|爛牌|大牌/.test(x), "講到牌了：" + x); });
   }
   assert.strictEqual(new Set(all).size, all.length, "有重複的句子");
 });
