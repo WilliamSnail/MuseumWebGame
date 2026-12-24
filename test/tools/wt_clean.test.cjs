@@ -1,5 +1,5 @@
 // 清工作副本（tools/dev/wt_clean.cjs）：刪 worktree 前先停它的 git 監看、把 repo 的 core.fsmonitor 設成 false（11-21：殘留 60 個 fsmonitor--daemon）
-const assert = require("assert"), fs = require("fs"), path = require("path");
+const assert = require("assert"), fs = require("fs"), path = require("path"), { tmpDir } = require("../tmp_dir.cjs");
 const src = fs.readFileSync(path.join(__dirname, "..", "..", "tools", "dev", "wt_clean.cjs"), "utf8");
 assert.ok(/\["fsmonitor--daemon", "stop"\]/.test(src), "刪 worktree 前要先 fsmonitor--daemon stop");
 assert.ok(src.indexOf('"fsmonitor--daemon", "stop"') < src.indexOf('"worktree", "remove"'), "先停監看再刪");
@@ -38,18 +38,18 @@ assert.strictEqual(typeof plan, "function"); assert.ok(SESSION.test("wizardly-go
   assert.throws(() => parseArgs(["--name", "a/b", "--branch", "claude/a"]), /資料夾名字/);
 }
 { // 12-24：只問新的 PR；同時只跑一份
-  const { morePrs, lock } = require("../../tools/dev/wt_clean.cjs"), os = require("os"), asked = [];
+  const { morePrs, lock } = require("../../tools/dev/wt_clean.cjs"), asked = [];
   const pr = (at, no, merged) => ({ at, sha: "s" + no, ref: "b" + no, no, merged }), full = Array.from({ length: 100 }, (_, i) => pr("2026-12-20T" + String(99 - i).padStart(3, "0"), 300 - i, true));
   const first = morePrs(null, p => { asked.push(p); return p < 3 ? full : [pr("2026-11-01", 5, false)]; });
   assert.deepStrictEqual(asked, [1, 2, 3], "第一次問到最後一頁"); assert.ok(first.merged.includes("s300") && !first.merged.includes("s5")); assert.strictEqual(first.shut.b5, 5);
   asked.length = 0; const next = morePrs(first, p => { asked.push(p); return [pr("2026-12-24", 400, true)].concat(full.slice(0, 99).map(x => Object.assign({}, x, { at: "2026-12-01" }))); });
   assert.deepStrictEqual(asked, [1], "問過的不再問"); assert.ok(next.merged.includes("s400") && next.merged.includes("s300") && next.at === "2026-12-24");
-  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "wtlock_")), "l"); assert.strictEqual(lock(f), true); assert.strictEqual(lock(f), false, "有人在收就不跑");
-  fs.writeFileSync(f, "999999999"); assert.strictEqual(lock(f), true, "鎖的人已經不在，可以接手"); fs.rmSync(path.dirname(f), { recursive: true, force: true });
+  const f = path.join(tmpDir("wtlock-"), "l"); assert.strictEqual(lock(f), true); assert.strictEqual(lock(f), false, "有人在收就不跑");
+  fs.writeFileSync(f, "999999999"); assert.strictEqual(lock(f), true, "鎖的人已經不在，可以接手");
 }
 { // 12-24：真的開一個小 repo 走一遍。以後開副本就會自己跑，收錯會收到別人的東西
-  const os = require("os"), { spawnSync } = require("../../tools/dev/child.cjs"), { setUp } = require("../../tools/dev/new_worktree.cjs");
-  const box = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "wtclean_"))), M = path.join(box, "main"), W = n => path.join(box, "wt", n), old = new Date(Date.now() - 10 * 86400e3);
+  const { spawnSync } = require("../../tools/dev/child.cjs"), { setUp } = require("../../tools/dev/new_worktree.cjs");
+  const box = fs.realpathSync(tmpDir("wtclean-")), M = path.join(box, "main"), W = n => path.join(box, "wt", n), old = new Date(Date.now() - 10 * 86400e3);
   const env = Object.assign({}, process.env, { GIT_COMMITTER_DATE: old.toISOString(), GIT_AUTHOR_DATE: old.toISOString(), GIT_AUTHOR_NAME: "t", GIT_COMMITTER_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_EMAIL: "t@t", GH_BIN: path.join(box, "沒有gh") });
   for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]) delete env[k];
   const git = (cwd, ...a) => { const r = spawnSync("git", a, { cwd, env, encoding: "utf8" }); assert.strictEqual(r.status, 0, a.join(" ") + "：" + r.stderr); return r.stdout.trim(); };
