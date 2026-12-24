@@ -9,16 +9,16 @@ import { flyShow } from "../../core/ui_got.js";
 import { $, $$, UI, covered, later, snd } from "../../core/ui_dom.js";
 
 const load = () => import("../../fx/lights_3d.js");
-let due = null, visit = null, shown = new Set(), waiting = false;
+let due = null, visit = null, shown = new Set();
 export const themeTurn = (before, after) => { if (after && after !== before && !shown.has(after)) due = after; else if (!after) due = null; };
 export function lightsDue(params, more) {
   if (visit !== params) { visit = params; shown = new Set(); }
   if (more === 1) load().catch(() => {}); // 再壹件就成立：先載好
-  if (due && !waiting) { waiting = true; later(soon, 60); }
+  if (due) later(soon, 60); // 重畫會把還沒到時間的 later 全部取消，所以每次畫好都重新排，不能記「已經在等了」（記了就永遠不演，12-24）
 }
 function soon() {
-  if (!due || UI.screen !== "hall" || !$(".xh.me")) { waiting = false; due = null; return; }
+  if (!due || UI.screen !== "hall" || !$(".xh.me")) { due = null; return; }
   if (covered()) { later(soon, 300); return; }
-  waiting = false; shown.add(due); due = null;
+  shown.add(due); due = null;
   flyShow(load, x => { const wall = $(".xh.me .xh-wall"), flag = wall && $(".xh-flag.on", wall); return flag ? x.lightsPlay(wall, [...$$(".xh-p.full", wall)], flag, { lamp: () => snd("click"), flag: () => snd("unlock") }) : null; });
 }
