@@ -25,7 +25,7 @@ import { stNm } from "./bank_emo.js"; import { copyHelp } from "./bank_copy.js";
 import { LEAD_OFF, cashTags, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadTitle, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
 import { closeAsk, inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, sellPer, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
 import { bankStamp, putHall } from "./bank_hall.js"; import { shell } from "../../core/quiet_patch.js"; import { flowOn } from "../../core/ui_flow.js";
-import { INT_HINT, allInt, isWide, lastInt, saveHead, savePhone, saveWide, loanWide, bondWide } from "./bank_save.js"; import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHead, fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
+import { INT_HINT, allInt, isWide, lastInt, saveHead, savePhone, saveWide, loanWide, bondWide } from "./bank_save.js"; import { bankName, bankWait } from "./bank_mark.js"; import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHead, fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
 import { actDone } from "../../panels/ui_story.js";
 import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { histChart, rangeBar, rangeOf, rangeOn } from "./bank_stock_hist.js"; import { plotHtml, yAxis } from "./bank_chart_y.js"; import { codeTag, quickTicket, quoteCards, realBit, statCards, statStrip, stockHead, symBit } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
 
@@ -1131,7 +1131,7 @@ SCREENS.bank = root => {
   root.classList.add("onescreen-room", "bank-onescreen", "onescreen-flow"); root.classList.toggle("bank-tab-flow", UI.bankTab === "flow"); root.classList.toggle("bank-page-cash", UI.bankTab === "cash"); root.classList.toggle("bank-page-home", (UI.bankTab || "home") === "home");
   // 登入了、第壹次還沒拿到：只寫「正在拿」，不先畫示範數字（測試 11-13：會先閃壹組假數字）
   if (!UI.bankHall && !UI.localPlay && !UI.bankErr) {
-    root.append(roomHead("Yuga Bot 銀行", "存錢有利息，借錢要還。"), h("div", { class: "onescreen-main" }, h("div", { class: "bank-stage" }, h("p", { class: "bank-demo" }, "正在跟銀行拿資料……"))));
+    root.append(roomHead([bankName()], "存錢有利息，借錢要還。"), h("div", { class: "onescreen-main" }, h("div", { class: "bank-stage" }, bankWait("正在跟銀行拿資料……"))));
     return;
   }
   leadSync();
@@ -1146,7 +1146,7 @@ SCREENS.bank = root => {
   const home = homeTab(tab);
   const tabs = h("div", { class: "bank-tabs", role: "tablist" }, list.flatMap(([id, name]) => [SIDE_GROUPS[id] ? h("p", { class: "bank-tab-g", "aria-hidden": "true" }, SIDE_GROUPS[id]) : null, h("button", { type: "button", role: "tab", "aria-selected": String(id === home), class: "bank-tabbtn" + (id === home ? " on" : "") + (offOf(id) ? " off" : "") + (id === "report" || id === "flow" ? " bank-tab-wide" : "") + (id === "home" && (home === "report" || home === "flow") ? " bank-tab-phone-on" : ""), "aria-disabled": offOf(id) ? "true" : null, onClick: () => pick(id) },
     h("span", { class: "bank-ti", html: TAB_ICON[id] }), tabLabel(id, name), fresh(id) ? h("i", { class: "bank-dot", "aria-label": "有股票的價格變了" }) : null)]));
-  const title = ["Yuga Bot 銀行", !lead && UI.bankHall && UI.bankHall.net != null ? h("small", { class: "bank-hnet" }, `淨值 ${fmt(UI.bankHall.net)}`) : null, leadTitle()]; // 手機標題下面寫淨值（12-10）
+  const title = [bankName(), !lead && UI.bankHall && UI.bankHall.net != null ? h("small", { class: "bank-hnet" }, `淨值 ${fmt(UI.bankHall.net)}`) : null, leadTitle()]; // 手機標題下面寫淨值（12-10）
   root.append(roomHead(title, v.econ ? `存錢有利息，借錢要還，買股票看行情。今天景氣：${v.econ.idx > 0.3 ? "好 ▲" : v.econ.idx < -0.3 ? "差 ▼" : "普通"}` : "存錢有利息，借錢要還。", helpBtn(v), plannerBtn(v.advisor && v.advisor.need)),
     leadBar(), shell(tabs, "tabs"), // 店員、阿秤在銀行：頭像在房間頂上「這裡現在 N 人」那顆鈕，點開才看（11-22，ui_roomnow.js；原本兩張大卡插在這裡，手機上把財報推到螢幕外）
     // 示範資料要壹眼看得出來（11-15 玩家：「進到銀行好像持倉變成官方還是別人的了」——其實是連不上時的示範資料，手機版又把那行藏起來了）：

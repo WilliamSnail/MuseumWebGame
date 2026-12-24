@@ -331,7 +331,7 @@ SCREENS.codex = (root, params) => {
     const total = failed ? per : CORE_TOTAL;
     // 核心組合 → 收藏裡符合的那幾件（背景、手上拿的東西可以篩）
     const own_ = {};
-    // 亮的是真的做出來過的：做過、後來換了帽子的還是亮。換帽子換來的不算（x），只給壹個角
+    // 亮的是真的做出來過的：做過、後來換了帽子或送走的還是亮。換帽子換來的不算（x），只給壹個角
     const swapped = new Set();
     (failed ? Object.keys(P.failed) : [...new Set([...madeKeys(P), ...Object.keys(P.pepes)])]).forEach(k => {
       const p = fromKey(k); if (!p) return;
@@ -442,7 +442,7 @@ export function showCodexCell(detail, pick, failed, want) {
   const src = failed ? P.failed : P.pepes;
   const ck = coreKey(pick);
   const same = k => { const p = fromKey(k); return p && coreKey(p) === ck; }, hits = Object.keys(src).filter(same);
-  const hit = hits.includes(want) ? want : hits.find(k => !src[k].x) || hits[0], gone = !hit && !failed && madeKeys(P).find(same); // gone：做過，後來換了帽子
+  const hit = hits.includes(want) ? want : hits.find(k => !src[k].x) || hits[0], gone = !hit && !failed && madeKeys(P).find(same); // gone：做過，後來送走了或換了帽子
   if (hit || gone) pick = fromKey(hit || gone);
   const key = hit || pepeKey(pick);
   const e = src[key];
@@ -454,7 +454,7 @@ export function showCodexCell(detail, pick, failed, want) {
     swap ? null : foil,
     e && !failed ? pnmBlock(key, describePepe(pick).title, () => showCodexCell(detail, pick, failed, key), swap) : null,
     swap ? foil : null,
-    e && !failed && !madeHas(P, key) ? h("p", { class: "sub cx-why" }, "換帽子換來的。親手做出壹隻，這格才會亮。") : gone ? h("p", { class: "sub cx-why" }, "做過。那隻後來換了帽子。") :
+    e && !failed && !madeHas(P, key) ? h("p", { class: "sub cx-why" }, "換帽子換來的。親手做出壹隻，這格才會亮。") : gone ? h("p", { class: "sub cx-why" }, "做過。現在收藏裡沒有這隻。") :
     e ? h("p", { class: "sub" }, failed ? `失敗了 ${e} 次` : `做過 ${e.n} 次${e.perfect ? "・完美作品" : ""}${e.gen2 ? "・第 2 代帶來的" : ""}`) : null,
     !e && !gone && !failed && !isFree(P) ? h("p", { class: "sub" }, "選項會幫你選好；稀有度還是要靠擲骰。") : null,
     !e && missing.length ? h("p", { class: "warn-line" }, `還沒解鎖：${missing.join("、")}`) : null,

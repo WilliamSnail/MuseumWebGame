@@ -3,8 +3,11 @@
 //  - 12-18 重做：照翊文給的兩個範例，主角是「看起來是真的東西」：深色底座裡的黃銅星盤、銅板拱門。
 //  - 只回字串，不碰 DOM。會動的部分有 class（rl-g0～2、rd-leaf…），lock_ui.js 用 Web Animations 轉。
 //  - 光從左上來；顏色：深木 #2A1D15、舊銅 #B8862E、酒紅 #5B0512、羊皮紙 #F3E6C4。
-//  - 環上是黃銅圓章＋字（外、中、內），尖角是臉朝的方向。美術統籌 12-18 定：不換成圖（40px 太小會糊），字外加一圈細刻線。
+//  - 環上是黃銅圓章，章上蹲著壹隻佩佩（外圈綠、中圈藍、內圈粉），尖角和眼珠都朝著牠看的方向。12-24 從「外、中、內」三個字換成臉：線索說「那隻」，試玩的三位都找不到牠。
+//    臉用粗線的小圖畫，不縮整隻佩佩的圖（手機上圓章只有 20 幾 px，會糊）。轉鈕的卡片用同壹張（faceSvg），看顏色就對得起來。
 // ================================================================
+
+import { ART } from "../../core/art.js";
 
 // 三環的大小（viewBox 400×400，中心 200,200）：外緣、內緣、圓章離中心多遠
 export const RING_GEO = [
@@ -12,20 +15,27 @@ export const RING_GEO = [
   { out: 120, inn: 76, tok: 98, fill: "url(#rlRing1)" },
   { out: 72, inn: 0, tok: 48, fill: "url(#rlRing2)" },
 ];
-const SHORT = ["外", "中", "內"];
 const C = 200;
 
 // 刻痕：每環四個方向各壹條
 function ticks(g) {
   return [0, 90, 180, 270].map(a => `<line x1="${C}" y1="${C - g.out + 3}" x2="${C}" y2="${C - g.out + 11}" transform="rotate(${a} ${C} ${C})" class="rl-tick"/>`).join("");
 }
-// 圓章：章上的字永遠是正的（.rl-up 反著轉），尖角跟著環轉
-function token(r, deg) {
+// 佩佩的臉（中心 0,0，大約 40×36）。look：0～3＝往上、右、下、左看；glad：打開了，笑開
+const FUR = ["綠", "藍", "粉"], LOOK = [[0, -2.2], [2.2, 0], [0, 2.2], [-2.2, 0]];
+function face(r, look, glad) {
+  const [skin, dark] = ART.COLORS[FUR[r]], [dx, dy] = LOOK[look], both = f => f(-8.6) + f(8.6);
+  return `<g stroke="${dark}" stroke-width="1.8">` + both(x => `<circle cx="${x}" cy="-7" r="8" fill="${skin}"/>`) + `<ellipse cy="5" rx="18.5" ry="13" fill="${skin}"/></g>` +
+    both(x => `<circle cx="${x}" cy="-7" r="6.9" fill="${skin}"/><circle cx="${x}" cy="-6.6" r="5.4" fill="#FFFDF6"/><circle cx="${x + dx}" cy="${-6.6 + dy}" r="3" fill="#1D1D1B"/>`) +
+    (glad ? `<path d="M-8 6Q0 17 8 6Z" fill="#7A2630" stroke="${dark}" stroke-width="1.6" stroke-linejoin="round"/>` : `<path d="M-7 8Q0 13 7 8" fill="none" stroke="${dark}" stroke-width="2" stroke-linecap="round"/>`);
+}
+export const faceSvg = (r, look, glad) => `<svg viewBox="-20 -17 40 37" aria-hidden="true" focusable="false">${face(r, look, glad)}</svg>`;
+// 圓章：章上的臉永遠是正的（.rl-up 反著轉），尖角跟著環轉
+function token(r, deg, glad) {
   const y = C - RING_GEO[r].tok;
-  return `<g class="rl-tok"><path d="M${C - 9} ${y - 17} L${C} ${y - 30} L${C + 9} ${y - 17} Z" class="rl-face"/>` +
+  return `<g class="rl-tok"><path d="M${C - 10} ${y - 18} L${C} ${y - 32} L${C + 10} ${y - 18} Z" class="rl-face"/>` +
     `<g transform="translate(${C} ${y})"><g class="rl-up rl-up${r}" style="transform: rotate(${-deg}deg)">` +
-    `<circle r="20" class="rl-coin"/><circle r="17.5" class="rl-coin-line"/><circle r="15" class="rl-coin-in"/>` +
-    `<text y="6.5" text-anchor="middle" class="rl-coin-t">${SHORT[r]}</text></g></g></g>`;
+    `<circle r="22" class="rl-coin"/><circle r="19.5" class="rl-coin-line"/>${face(r, ((Math.round(deg / 90) % 4) + 4) % 4, glad)}</g></g></g>`;
 }
 // 中心的鎖頭：解開時鎖環打開
 function hub(open) {
@@ -52,7 +62,7 @@ export function dialSvg(ang, { solved = false, mini = false } = {}) {
       `<circle cx="${C}" cy="${C}" r="${g.out}" fill="${g.fill}" class="rl-band"/>` +
       (g.inn ? `<circle cx="${C}" cy="${C}" r="${g.inn}" class="rl-inner-edge"/>` : "") +
       `<circle cx="${C}" cy="${C}" r="${g.out + 5}" class="rl-pullmark"/>` +
-      ticks(g) + token(r, ang[r]) + "</g>";
+      ticks(g) + token(r, ang[r], solved) + "</g>";
   }).join("");
   return `<svg viewBox="0 0 400 400" class="rl-svg${solved ? " won" : ""}" aria-hidden="true" focusable="false">${DEFS}` +
     `<circle cx="${C}" cy="${C}" r="198" fill="url(#rlBase)" class="rl-bezel"/><circle cx="${C}" cy="${C}" r="178" class="rl-bezel-in"/>` +
