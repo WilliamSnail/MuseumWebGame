@@ -36,7 +36,7 @@ function storyOf(day, root = ROOT) {
 // 字圖：地形、高度、東西。大寫字母是怪物，小寫是東西，S 樓梯口、* 燈
 function draw(G, sc) {
   const b = G.scBase(sc), put = sc.put || [], mark = {}, legend = []; let f = 0, t = 0;
-  put.forEach(p => { const c = p.foe ? "ABCDEFGH"[f++] : "abcdefghijk"[t++]; mark[p.at.join()] = c; legend.push(`${c} ${p.foe ? `${p.name || G.fightFoeName(p.foe)}（難度 ${p.hard || 1}${p.hot ? "，走近就發現" : ""}）` : (p.look || p.id) + (p.low ? "（理智低才看得到）" : "") + (sc.goalAt === p.id ? "（走到這裡算完）" : "")}`); });
+  put.forEach(p => { const c = p.foe ? "ABCDEFGH"[f++] : "abcdefghijk"[t++]; mark[p.at.join()] = c; legend.push(`${c} ${p.foe ? `${p.name || (G.FOE_TEXT[p.foe] || {}).name || p.foe}（難度 ${p.hard || 1}${p.hot ? "，走近就發現" : ""}）` : (p.look || p.id) + (p.low ? "（理智低才看得到）" : "") + (sc.goalAt === p.id ? "（走到這裡算完）" : "")}`); });
   b.lamps.forEach(l => { if (!mark[l.join()]) mark[l.join()] = "*"; }); mark[b.start.join()] = "S";
   const rows = b.map.map((r, y) => "  " + [...r].map((c, x) => { const h = b.high ? b.high[y][x] : "0"; return (mark[x + "," + y] || c) + (h === "0" ? " " : h); }).join(" "));
   return rows.concat(["  （數字是高度；S 樓梯口、* 燈、~ 水、# 柱子、= 打過蠟、% 白布）"], legend.map(l => "  " + l));

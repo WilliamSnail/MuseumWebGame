@@ -236,13 +236,6 @@ export function fuseTogether(PA, a, PB, b, opt = {}) {
 
 // ---------- 系統 M：地下收藏庫 ----------
 export const cellarFloors = () => (typeof CELLAR !== "undefined" ? CELLAR : []).map(f => f.floor);
-export function startCellar(P, floor, keys) {
-  const can = canStartCellar(P, floor, keys);
-  if (!can.ok) return can;
-  P.cellar.run = { floor, idx: 0, team: keys.slice(), used: {}, log: [] };
-  if (P.visit) P.visit.deepest = Math.max(P.visit.deepest || 0, floor); // 這一位走到地下第幾層（歷任參觀者牆，11-08）
-  return { ok: true };
-}
 export function currentRoom(P) {
   const run = P.cellar.run;
   if (!run) return null;
@@ -323,7 +316,7 @@ export function cellarResolve(P, choiceIdx) {
       out.firstRoll = out.roll; out.roll = rollOnce(); out.total = tp.total + out.roll.total; out.success = out.total >= out.target; out.rerolled = true;
       out.notes.push("皇冠號令：重擲一次");
     }
-    if (teamHas(team, "帽子", "觸手帽")) out.extraSan = NUM.fight.tentacleSan;
+    if (teamHas(team, "帽子", "觸手帽")) out.extraSan = NUM.cellarFx.tentacleSan;
   } else if (ch.check.type === "skill") {
     const lfx = limitedFx(team), mod = (ch.check.mod || 0) + (teamHas(team, "帽子", "紳士帽") ? NUM.cellarFx.gent : 0) + lfx.skill;
     const sc = skillCheck(P, ch.check.skill, mod);
@@ -621,52 +614,23 @@ export function understandLine(P, src) {
 }
 
 // ---------- 手作坊顯示「這個選項在地下收藏庫的效果」（翊文 11-14：「地下的帽子、姿勢等效果，在手作坊就可以顯示相對應數值」）----------
-// 數字全部讀上面實際在算的設定（NUM.cellarFx、NUM.fight、NUM.cellarRest、CELLAR_POWER、COLOR_POWER、MOOD_BEATS），畫面不另外寫壹份。
-// 回傳 [{ where: "強度"|"探索"|"打怪", text }]：強度＝自己的強度（兩種玩法都用）；探索＝走房間；打怪＝一場一次的招式（cellar/fight.js 的 FIGHT_MOVES）。沒有地下效果的選項回 []
-// 限定帽子的說明（決定 0085）：[{ where: "探索"|"打怪"|"館內", text }]。數字讀 LIMITED_FX，跟實際算的壹份
+// 限定帽子在館內的效果（決定 0085）：[{ where: "館內", text }]，沒有回 []。數字讀 LIMITED_FX，跟實際算的壹份
 export function limitedFxLines(name) {
-  const f = LIMITED_FX[name], out = []; if (!f) return out;
-  const add = (where, text) => out.push({ where, text });
-  if (f.team) add("探索", `全隊強度 ${f.team > 0 ? "+" : ""}${f.team}`);
-  if (f.teamIfColor) add("探索", `隊裡有${f.teamIfColor[0]}色的佩佩：全隊強度 +${f.teamIfColor[1]}`);
-  if (f.teamIfMood) add("探索", `戴的這隻是${f.teamIfMood[0]}：全隊強度 +${f.teamIfMood[1]}`);
-  if (f.rainbow) add("探索", `隊裡每多壹種顏色，全隊強度 +1（最多 +${f.rainbow}）`);
-  if (f.skill) add("探索", `技能檢定 +${f.skill}`);
-  if (f.sanCut) add("探索", `每次被扣理智少扣 ${f.sanCut}（最少扣 1）`);
-  if (f.rest) add("探索", `每壹層第壹次走：回 ${f.rest} 理智`);
-  if (f.block) add("探索", `擋下 ${f.block} 次理智損失`);
-  if (f.reroll) add("探索", "檢定失敗可以再多重擲壹次");
-  if (f.firstSan) add("探索", `每壹層第壹次走：多扣 ${f.firstSan} 理智`);
-  if (f.minPower) add("強度", `自己的強度至少 ${f.minPower}（失敗作也有）`);
-  const a = f.fight;
-  if (a) {
-    const T = { wizard: `這回合每個人的推 +${a.n}`, cheer: `下回合每個人的推 +${a.n}`, cap: "擋下這回合打到自己的招", squat: "這回合自己的佩佩不會倒", crown: "推的骰子當最大", beanie: a.team ? `全隊各回 ${a.n} 理智` : `回 ${a.n} 理智`, tentacle: `推的強度 ×${a.mult}${a.noSan ? "，不扣理智" : ""}` }[a.move];
-    if (T) add("打怪", `招式：${T}${a.uses > 1 ? `（可用 ${a.uses} 次）` : ""}`);
-  }
-  const hm = f.home;
-  if (hm) {
-    if (hm.foodMood) add("館內", `餐車吃的東西心情多 +${hm.foodMood}（每天上限不變）`);
-    if (hm.foodSan) add("館內", `餐車吃的東西理智每天上限 +${hm.foodSan}`);
-    if (hm.signInsp) add("館內", `每週第壹次簽到多 ${hm.signInsp} 靈感`);
-    if (hm.winInsp) add("館內", `房間第壹次過關多 ${hm.winInsp} 靈感`);
-    if (hm.daySan) add("館內", `每天換日多回 ${hm.daySan} 理智`);
-    if (hm.dayMood) add("館內", `每天換日心情 +${hm.dayMood}`);
-    add("館內", "當成館友證頭像的那隻戴著才有效");
-  }
+  const hm = (LIMITED_FX[name] || {}).home, out = []; if (!hm) return out;
+  const add = text => out.push({ where: "館內", text });
+  if (hm.foodMood) add(`餐車吃的東西心情多 +${hm.foodMood}（每天上限不變）`);
+  if (hm.foodSan) add(`餐車吃的東西理智每天上限 +${hm.foodSan}`);
+  if (hm.signInsp) add(`每週第壹次簽到多 ${hm.signInsp} 靈感`);
+  if (hm.winInsp) add(`房間第壹次過關多 ${hm.winInsp} 靈感`);
+  if (hm.daySan) add(`每天換日多回 ${hm.daySan} 理智`);
+  if (hm.dayMood) add(`每天換日心情 +${hm.dayMood}`);
+  add("當成館友證頭像的那隻戴著才有效");
   return out;
-}
-// 限定帽子在卡片上的短標
-export function limitedFxShort(name) {
-  const f = LIMITED_FX[name]; if (!f) return "";
-  if (f.team && f.team > 0 && !f.home) return `全隊 +${f.team}`;
-  if (f.team) return f.team > 0 ? `全隊 +${f.team}` : `全隊 ${f.team}`;
-  if (f.skill) return `檢定 +${f.skill}`; if (f.rainbow) return "全隊 + 顏色"; if (f.teamIfColor) return "搭配加成"; if (f.rest) return `回 ${f.rest} 理智`; if (f.block) return `擋 ${f.block} 次`;
-  if (f.sanCut) return "少扣理智"; if (f.minPower) return `強度 ≥ ${f.minPower}`; if (f.home) return "館內效果"; if (f.fight) return "有招式"; return "";
 }
 // 地下的說明全部讀 cellar/crew.js 的 crewPartFx（決定 0207）
 export function cellarPartFx(cat, name) {
   const out = crewPartFx(cat, name).map(t => ({ where: cat === "心情" ? "角色" : cat === ROLLED ? "力氣" : cat, text: `${t.name === name || t.name === "力氣" ? "" : t.name + "："}${t.say}${t.n ? `（壹趟 ${t.n} 次）` : ""}` }));
-  return cat === "帽子" ? out.concat(limitedFxLines(name).filter(x => x.where === "館內")) : out;
+  return cat === "帽子" ? out.concat(limitedFxLines(name)) : out;
 }
 // 卡片上的短標（壹眼看得到）：沒有效果回 ""
 export function cellarFxShort(cat, name) {

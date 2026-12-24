@@ -1,4 +1,4 @@
-// 地下重造（決定 0207）：十五隻怪物在小地圖上怎麼動。純資料；名字、招式的字沿用 cellar/text.js 的 FOE_TEXT，心情沿用 config.js 的 CELLAR_FOES。
+// 地下重造（決定 0207）：十五隻怪物在小地圖上怎麼動。純資料；名字在 cellar/text.js 的 FOE_TEXT。
 // hp：三種難度（hard 1～3）的不安；big：大的，只有力氣大的撞得動；mv：每回合走幾格；paper：怕水（掉進水裡會泡軟）
 // hits：會用的招（k 種類、n 打掉幾格體力、san 扣幾點理智、w 多常用）
 //   pounce 撲旁邊壹格　topple 倒向三格內的人，旁邊也會砸到　line 往壹個方向連三格　ring 自己周圍壹圈　stare 盯住四格內的壹個人（只扣理智）　spawn 多壹個小的　heal 自己變得更不安
