@@ -53,8 +53,8 @@ const squares = (g, list) => list.forEach(([c, a, w]) => { g.strokeStyle = c; g.
 const frameMark = g => squares(g, [["#120c0a", 8, 10], ["#e8dcc0", 8, 5], ["#120c0a", 25, 8], ["#e8dcc0", 25, 3]]);
 // 壹撞牠就會進去的那格：金色、填壹層很淡的底，看得出是壹塊地，壓在柱子的框上也不會糊在壹起。四個角有斜線，像畫框的接角，跟圓的金圈分得開（美術統籌 12-25）
 const frameLit = g => { g.fillStyle = "rgba(255, 210, 87, .22)"; g.fillRect(8, 8, 112, 112); const miter = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([a, b]) => { const p = (k, d) => (k ? 128 - d : d); g.moveTo(p(a, 10), p(b, 10)); g.lineTo(p(a, 25), p(b, 25)); }); g.stroke(); }; squares(g, [["#120c0a", 9, 17], ["#120c0a", 25, 9]]); miter("#120c0a", 10); squares(g, [["#ffd257", 9, 9], ["#ffd257", 25, 4]]); miter("#ffd257", 4); };
-// 書架會倒到的那幾格：金色的斜紋。指著「推倒」更亮，不變紅，紅的是牠要打的地方，常常就在隔壁
-const fallIn = hot => g => { g.fillStyle = hot ? "rgba(255, 196, 60, .72)" : "rgba(255, 210, 87, .3)"; g.fillRect(0, 0, 128, 128); g.strokeStyle = hot ? "rgba(90, 40, 8, .7)" : "rgba(255, 230, 160, .5)"; g.lineWidth = 6; for (let i = -128; i < 128; i += 42) { g.beginPath(); g.moveTo(i, 128); g.lineTo(i + 128, 0); g.stroke(); } }, fallRim = g => { g.fillStyle = "#120c0a"; g.fillRect(0, 0, 128, 128); g.fillStyle = "#ffd257"; g.fillRect(0, 34, 128, 60); };
+// 書架會倒到的那幾格：金色的箭頭紋，指著往哪邊倒；連著倒的那座（k）箭頭多壹個。指著「推倒」更亮，不變紅，紅的是牠要打的地方，常常就在隔壁
+const fallIn = (hot, k, dir) => g => { g.fillStyle = hot ? "rgba(255, 196, 60, .72)" : "rgba(255, 210, 87, .3)"; g.fillRect(0, 0, 128, 128); g.strokeStyle = hot ? "rgba(90, 40, 8, .7)" : "rgba(255, 230, 160, .5)"; g.lineWidth = 11; g.lineJoin = "miter"; g.translate(64, 64); g.rotate(dir * Math.PI / 2); (k ? [-34, 0, 34] : [-20, 20]).forEach(i => { g.beginPath(); g.moveTo(i - 16, -40); g.lineTo(i + 16, 0); g.lineTo(i - 16, 40); g.stroke(); }); }, fallRim = g => { g.fillStyle = "#120c0a"; g.fillRect(0, 0, 128, 128); g.fillStyle = "#ffd257"; g.fillRect(0, 34, 128, 60); };
 // 大畫框掉在地上：四格合起來印壹個大的（四格各印壹個會疊成「井」字）
 const frameBig = g => squares(g, [["#120c0a", 6, 7], ["#e8dcc0", 6, 3], ["#120c0a", 17, 6], ["#e8dcc0", 17, 2]]);
 const arrow = dir => g => { g.translate(64, 64); g.rotate(dir * Math.PI / 2); g.beginPath(); g.moveTo(-40, -13); g.lineTo(6, -13); g.lineTo(6, -34); g.lineTo(48, 0); g.lineTo(6, 34); g.lineTo(6, 13); g.lineTo(-40, 13); g.closePath(); g.fillStyle = "#ffd257"; g.strokeStyle = "#241208"; g.lineWidth = 7; g.stroke(); g.fill(); };
@@ -243,9 +243,10 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   const peaks = () => { const seen = new Set(), out = []; for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) { const n = bdHigh(s, x, y); if (!n || bdTile(s, x, y) === "#" || seen.has(x + "," + y)) continue; out.push([x, y, n]); const q = [[x, y]]; seen.add(x + "," + y); while (q.length) { const [a, b] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (a + dx) + "," + (b + dy); if (!seen.has(k) && bdHigh(s, a + dx, b + dy) === n && bdTile(s, a + dx, b + dy) !== "#") { seen.add(k); q.push([a + dx, b + dy]); } } } } return out; };
   let quart = 0; const put = (x, y, id, draw, size, order, turn = 0) => marks.put(id, draw, wx(x), topOf(x, y), wz(y), size, order, turn); // quart：上次畫的時候，字轉了幾個直角
   // 書架會倒到哪幾格：填滿、外框描壹圈。hot：指著「推倒」
-  function falls({ cells }, hot) {
-    const on = new Set(cells.map(String)); cells.forEach(([x, y]) => { put(x, y, "fall" + hot, fallIn(hot), 0.98, 1);
+  function falls({ cells, dir: [dx, dy], dim }, hot) {
+    const d = dx > 0 ? 0 : dy > 0 ? 1 : dx < 0 ? 2 : 3, on = new Set(cells.map(c => c[0] + "," + c[1])); cells.forEach(([x, y, k]) => { put(x, y, "fall" + hot + k + d, fallIn(hot, k, d), 0.98, 1);
       [[0, -1, 0], [0, 1, 0], [-1, 0, 1], [1, 0, 1]].forEach(([a, b, up]) => { if (!on.has(String([x + a, y + b]))) marks.put("fallrim", fallRim, wx(x) + a * 0.485, topOf(x, y) + 0.01, wz(y) + b * 0.485, 1.02, 3, up ? Math.PI / 2 : 0, hot ? 0.12 : 0.085); }); });
+    if (dim) marks.fade(id => id.startsWith("fall"), 0.5);
   }
   function drawMarks() {
     marking = true; marks.clear(); const u = s.units.find(v => v.id === ui.sel && !v.gone);
