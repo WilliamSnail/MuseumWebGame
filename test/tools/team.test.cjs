@@ -31,7 +31,7 @@ T("Issue：全部列出、外人另一區、沒人接的排前面；自己人超
 });
 T("Issue 關掉要帶回覆：先留言再關；沒帶、留言失敗都不關", () => {
   const { done } = require("../../tools/dev/team.cjs"), calls = [], call = a => calls.push(a[2]);
-  for (const argv of [["--done", "7"], ["--done", "7", "好了"], ["--done", "7", "--brief"], ["--done"]]) assert.throws(() => done(argv, call), /翊文先點頭/);
+  for (const argv of [["--done", "7"], ["--done", "7", "好了"], ["--done", "7", "--brief"], ["--done"]]) assert.throws(() => done(argv, call), /總 session 做[^]*確認過/);
   assert.strictEqual(calls.length, 0);
   done(["--done", "7", "修好了，PR 12，已經上線。"], call);
   assert.deepStrictEqual(calls, ["repos/WilliamSnail/MuseumWebGame/issues/7/comments", "repos/WilliamSnail/MuseumWebGame/issues/7"]);
@@ -85,4 +85,12 @@ T("做好了還沒回覆：路線圖那行刪掉、沒人回才列；--reply 只
   assert.throws(() => reply(["--reply", "2", "好"], a => calls.push(a)), /總 session/); assert.strictEqual(calls.length, 0);
   reply(["--reply", "2", "改好了，PR 12，已經上線。"], a => calls.push(a[2])); assert.deepStrictEqual(calls, ["repos/WilliamSnail/MuseumWebGame/issues/2/comments"]);
 });
+T("超過一天、一句回覆都沒有的另外列：自己人回過、做好了等回覆的不重複列；開的人自己補充不算回覆", () => {
+  const { noReply, noReplyText, replyFrom } = require("../../tools/dev/team.cjs"), now = Date.parse("2026-12-24T12:00:00Z"), one = (n, at, login = "yuga-f-f-ds", said = 1) => ({ n, at, login, said });
+  const l = [one(1, "2026-12-23T11:00:00Z"), one(2, "2026-12-23T13:00:00Z"), one(3, "2026-12-20T00:00:00Z"), one(4, "2026-12-20T00:00:00Z"), one(5, "2026-12-20T00:00:00Z", "stranger", 0)], asked = [];
+  assert.deepStrictEqual(noReply(l, now, [4], x => { asked.push(x.n); return x.n === 3; }), [1, 5]); assert.deepStrictEqual(asked, [1, 3], "沒有人留過言的不用再問");
+  assert.match(noReplyText([1, 5]), /Issue 1、5 .*超過一天.*總 session.*--reply/); assert.strictEqual(noReplyText([]), "");
+  const by = login => [{ login }]; assert.ok(!replyFrom(by("yuga-f-f-ds"), "yuga-f-f-ds")); assert.ok(replyFrom(by("WilliamSnail"), "yuga-f-f-ds")); assert.ok(replyFrom(by("WilliamSnail"), "WilliamSnail"), "總 session 用的就是翊文的帳號"); assert.ok(!replyFrom(by("stranger"), "stranger") && !replyFrom(by("github-actions[bot]"), "github-actions[bot]"));
+});
+T("Issue 的字照決定 0233：不再寫要翊文先點頭", () => { const s = require("fs").readFileSync(require("path").join(__dirname, "..", "..", "tools/dev/team.cjs"), "utf8"); assert.ok(!/翊文先點頭/.test(s)); });
 console.log(`兩個人一起做：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

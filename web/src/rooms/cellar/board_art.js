@@ -3,10 +3,9 @@
 import { SCENE_ART } from "../../../../shared/cellar/scene.js";
 import { itemHTML } from "../../core/ui_core.js";
 import { capName, capSpot, capTex } from "./board_caps.js";
-import { alive, hatName, puffHat } from "./board_hats.js";
+import { alive, dropHat, hatName, puffHat } from "./board_hats.js";
 import { loadImg, paperCanvas, texOf } from "./gl_kit.js";
 
-const dropHat = h => { h.tex.dispose(); if (h.body) { h.body.dispose(); h.edge.dispose(); } };
 const FOE = foe => `/cellar_fight/foe-${foe}.webp`;
 export async function makeArt(s, items = {}) { // items：隊員 id → 收藏裡的那隻（itemHTML 吃的格式）
   const svg = {}, caps = {}, body = {}, capT = new Map(), img = new Map(), tex = new Map(), frames = new Map(), foes = new Set(s.units.filter(u => u.side === "foe").map(u => u.foe)); foes.forEach(f => { if (f === "f1g") foes.add("f1a"); if (f === "f5g") foes.add("f5a"); }); // 會生小的，先載
