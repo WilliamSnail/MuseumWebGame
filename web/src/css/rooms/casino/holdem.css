@@ -60,7 +60,44 @@
   .hd-felt .at-ru .blackjack-spot, .hd-felt .at-lu .blackjack-spot { top: 58px; }
   .hd-felt .seats-empty.at-top { --sw: clamp(104px, 19cqw, 176px); }
   .seats.hd-felt.gl .at-ru { top: 12%; right: 8.5%; }
+  /* 矮的電腦視窗（1280×560）：最後的動作貼在名牌上緣、上面那位的下注圈排在牌旁邊，中間才留得出公共牌。這裡的高是桌面的高，不含桌緣：1366×650 是 368 */
+  @container (max-height: 340px) or ((max-width: 860px) and (max-height: 440px)) {
+    .hd-felt .seats-seat:not(.at-top, .at-me) > .seats-state { position: absolute; z-index: 2; left: 0; right: 0; bottom: 52px; margin: 0 auto; }
+    .hd-felt .at-top .seats-state { z-index: 2; left: calc(50% - 8px); right: auto; top: calc(100% - 22px); }
+    .hd-felt .at-top .blackjack-spot { position: relative; left: auto; top: auto; } .hd-felt .at-top > .seats-btn { left: auto; right: calc(50% + 180px); top: 12px; }
+    .hd-felt .at-lu .blackjack-spot, .hd-felt .at-ru .blackjack-spot { top: 4px; }
+  }
+  /* 又矮又窄（900×560）：名牌縮短，別人手邊的籌碼收起來（數字在名牌上） */
+  @container ((max-width: 1000px) and (max-height: 340px)) or ((max-width: 860px) and (max-height: 440px)) {
+    .hd-felt :is(.at-top, .at-me) .seats-plate { width: 138px; } .hd-felt .seats-seat.at-top { margin-left: 24px; } .hd-felt .seats-seat:not(.at-me) .seats-heap { display: none; } .hd-felt .seats-seat.at-me { gap: 6px; }
+    .hd-felt .at-top > .seats-btn { right: auto; left: calc(50% - 142px); top: calc(100% + 2px); }
+    .hd-felt .at-ll .blackjack-spot { left: calc(100% + 2px); } .hd-felt .at-rl .blackjack-spot { right: calc(100% + 2px); }
+  }
+  @container (max-width: 760px) and (max-height: 440px) { .hd-felt .seats-seat.at-top { margin-left: 30px; } .hd-felt .at-ll .blackjack-spot, .hd-felt .at-rl .blackjack-spot { top: -16px; } .hd-felt .hd-pot { left: 22%; } }
+  /* 最小的電腦視窗（1000×501、800×501）：底池只留數字，籌碼堆收起來 */
+  @container (max-width: 1000px) and (max-height: 260px) { .hd-felt .hd-pot .seats-heap { display: none; } .hd-felt .hd-pot { left: 28%; top: 41%; } }
+  @container (max-width: 760px) and (max-height: 260px) {
+    .hd-felt .hd-pot { left: 27%; } .hd-felt .hd-board { left: 38.5%; right: 21.5%; } .hd-felt .seats-seat.at-me { margin-left: 24px; }
+    .hd-felt .at-top:has(.seats-state) .blackjack-spot { display: none; } .hd-felt .at-ru .blackjack-spot { right: calc(100% - 8px); } /* 上面那位下多少，牌下緣那塊牌子就有寫 */
+    .hd-felt .at-ll .blackjack-spot, .hd-felt .at-rl .blackjack-spot { top: 2px; }
+  }
+  /* 窄的電腦視窗（820×850）：下面兩位往上移，不被「你」蓋住；底池放公共牌上面 */
+  @container (max-width: 860px) and (min-height: 440.1px) {
+    .seats.hd-felt .seats-seat.at-ll, .seats.hd-felt .seats-seat.at-rl { bottom: 17%; }
+    .hd-felt .hd-board { left: 0; right: 0; top: 47%; } .hd-felt .hd-pot { left: calc(50% - 46px); top: calc(47% - 76px); }
+  }
 }
+@media (min-width: 761px) and (max-width: 960px) { .hd-felt .seats-print { width: min(210px, 62vh - 227px); } }
+/* 很矮（1280×501）：桌緣縮小，桌面才放得下；中間沒有空，不印標誌 */
+@media (min-width: 761px) and (max-height: 545px) { .seats.cas-felt.hd-felt { --rail: 116px; } .nb-casino .hd-felt .seats-rail .blackjack-acts .btn { min-height: 44px; } .hd-felt:not(:has(.hd-lvs)) .seats-print { display: none; } .hd-board { top: 36%; } .hd-pot { left: 26%; top: 34%; }
+  .hd-lvs.one { top: 86px; align-items: start; } .hd-lvs.one .hd-lv { align-content: start; } .hd-felt .hd-lvs.one .seats-heap { display: none; } } /* 被邀請：只留盲注的牌子，才不壓到「可以帶多少」 */
+/* 矮的電腦視窗選盲注：桌上只放四疊籌碼和自己，空位和標誌先收起來 */
+@media (min-width: 761px) and (max-height: 640px) {
+  .hd-felt:has(.hd-ask) .seats-print, .hd-felt:has(.hd-lvs:not(.one)) .hd-empty { display: none; }
+  .hd-ask:not(.join) { top: 30px; right: 26%; } .hd-lvs:not(.one) { top: 48px; height: 142px; } .hd-felt .hd-lvs:not(.one) .hd-lv .seats-heap { height: 44px; }
+}
+@media (min-width: 761px) and (min-height: 545.1px) and (max-height: 700px) { .hd-ask.join { top: calc(52% + 22px); } }
+@media (min-width: 761px) and (max-height: 545px) { .hd-lvs:not(.one) { height: 116px; } .hd-ask:not(.join) { left: calc(50% - 345px); right: calc(50% - 55px); } .hd-ask:not(.join) small { display: none; } } /* 字放前兩疊籌碼中間 */
 @media (max-width: 760px) {
   .hd-felt.hd-felt .seats-print { display: block; left: 5%; width: 38%; top: calc((100% - var(--rail)) * .163); } .hd-felt.hd-felt:has(.hd-lvs):not(:has(.hd-ask.join)) .seats-print { left: 0; width: 32%; top: calc((100% - var(--rail)) * .857 - 54px); } .hd-felt .seats-print.tall { display: none; } /* 上面那位跟兩邊的人中間空的那條；往右壹點讓開莊家的牌子 */
   .hd-board { left: 0; right: 0; top: 48.5%; --w: 42px; }
