@@ -256,7 +256,7 @@ export const CAS_FLOW_LINE = {
   investFee: ["house", "budget"], budgetLoan: ["house", "budget"], budgetFix: ["house", "budget"], budgetRepay: ["house", "budget"], budgetRefill: ["house", "budget"], econWin: ["house", "budget"],
   stockFee: ["players", "budget"], mfFee: ["players", "budget"], artFee: ["players", "budget"], stockTax: ["players", "gov"], divTax: ["players", "gov"],
   bizTax: ["world", "gov"], entTax: ["world", "gov"], govSweep: ["gov", "world"],
-  npcFood: ["world", "house"], npcBj: ["world", "house"], npcArtBuy: ["world", "house"], inMarket: ["world", "house"], grant: ["world", "house"], worldLoan: ["world", "house"], worldRepay: ["world", "house"], cultureRepay: ["world", "house"],
+  npcArtSell: ["world", "players"], npcFood: ["world", "house"], npcBj: ["world", "house"], npcArtBuy: ["world", "house"], inMarket: ["world", "house"], grant: ["world", "house"], worldLoan: ["world", "house"], worldRepay: ["world", "house"], cultureRepay: ["world", "house"],
   houseInvestBuy: ["ext", "house"], houseInvestSell: ["ext", "house"], houseInvFix: ["ext", "house"],
   budgetInvestBuy: ["ext", "budget"], budgetInvestSell: ["ext", "budget"], budgetInvFix: ["ext", "budget"], npcTicketBudget: ["world", "budget"], npcCrowdBudget: ["world", "budget"], npcJob: ["world", "budget"], npcCellar: ["world", "budget"], npcCraft: ["world", "budget"], npcArt: ["world", "budget"], ticketBudget: ["world", "budget"],
   npcTicketMuseum: ["world", "museum"], npcCrowdMuseum: ["world", "museum"], ticketMuseum: ["world", "museum"],

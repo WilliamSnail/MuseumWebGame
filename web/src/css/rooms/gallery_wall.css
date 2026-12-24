@@ -82,6 +82,8 @@
 @media (min-width: 600px) and (max-width: 899px) { .gw { --edge: 20px; --gap: 22px; } }
 
 @media (max-width: 599px) { .gal .ex-cap .ex-insp { letter-spacing: -.03em; } }
+/* 手機的常設展、節日展：名字排得下兩行（不切成「…」），牌子寬一點，「第壹次 +7 靈感」才不會跑出去 */
+@media (max-width: 599px) { :is(.gw-main, .gw-hol) { --cap: 81px; --least: 98px; --gap: 8px; } .gal :is(.gw-main, .gw-hol) .ex-cap { height: 72px !important; padding-inline: 1px; } .gal :is(.gw-main, .gw-hol) .ex-cap .ex-title { white-space: normal; text-wrap: balance; overflow: visible; letter-spacing: -.02em; } }
 .gal .ex-insp u { text-decoration: none; }
 @media (max-width: 899px) { .gw-auc .gal-sell, .gw-auc .gal-last { order: 2; } }
 @media (max-width: 599px) { .gal .ex-insp u { font-size: 0; } .gal .ex-insp u::before { content: ""; } }
@@ -130,14 +132,14 @@ body[data-screen="gallery"] { background: radial-gradient(ellipse 26% 40% at 18%
 @media (max-width: 899px) { .gw-auc details:not([open]) > .gal-sum .gal-open, .gw-auc details[open] > .gal-sum .gal-close { display: inline; } }
 @media (max-width: 899px) { .gw-none-f { height: min(30vh, 230px); } }
 /* 矮的電腦視窗（筆電）：畫排成壹排，牌子窄壹點，畫才夠大 */
-@media (min-width: 900px) and (max-height: 799px) { .gw-main { --least: 124px; --gap: 14px; --edge: 16px; } .gw-main .ex-cap { padding-inline: 4px; } .gw-main .ex-title { font-size: var(--type-small); white-space: nowrap; } }
+@media (min-width: 900px) and (max-height: 799px) { .gw-main { --least: 124px; --gap: 14px; --edge: 16px; } .gw-main .ex-cap { padding-inline: 4px; } .gal .gw-main .ex-cap .ex-title { font-size: calc(var(--type-body) - 1px); letter-spacing: -.02em; white-space: nowrap; } }
 /* 牌子放在畫的右邊（gallery_hang.js 在矮視窗、三幅以內會這樣掛） */
 .gw:has(> .gw-hang.side) { --cap: 26px; }
 .gw-hang.side .exhibit { flex-direction: row; justify-content: flex-start; } .gw-hang.side .gw-p { justify-items: start; } .gw-hang.side .gw-p .frame { flex: none; }
 .gal .gw-hang.side .ex-cap { flex: none; width: 134px; min-width: 0; height: 74px; margin: 0 0 0 8px; padding: 4px 6px; } .gw-hang.side .gw-p:has(> .gw-price:not(:empty)) .ex-cap { transform: translateY(-26px); }
 .gw-hang.side .gw-price { position: absolute; right: 0; top: calc(50% + 17px); width: 134px; margin: 0; justify-content: center; } .gw-hang.side .gw-price .btn i, .gw-hang.side .gw-price small { display: none; }
 .gw-main .ex-cap { max-width: calc(100% - 2px); }
-@media (min-width: 900px) and (max-height: 799px) { .gal .gw-main .ex-cap { min-width: 0; width: calc(100% - 4px); padding-inline: 1px; } .gw-main .ex-title { letter-spacing: -.02em; } .gb-week > small { display: none; } }
+@media (min-width: 900px) and (max-height: 799px) { .gal .gw-main .ex-cap { min-width: 0; width: calc(100% - 4px); padding-inline: 1px; } .gb-week > small { display: none; } }
 @media (min-width: 900px) and (max-width: 1200px) and (max-height: 799px) { .gw-main { --least: 144px; } }
 @media (min-width: 900px) and (min-height: 820px) and (max-height: 880px) { .gb:not(:has(.gb-hol)) .gb-min { display: flex; height: 40px; } }
 
