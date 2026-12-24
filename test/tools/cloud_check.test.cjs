@@ -17,8 +17,11 @@ assert.deepStrictEqual(got(plan("reach")), R.SCREENS.filter(s => !s.named).map(R
 assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id === "lobby").map(R.keyOf).sort(), "指名畫面＝它的每種樣子都量"); assert.throws(() => plan("reach", "沒有這個"), /沒有這個畫面/);
 { const W = [3, 3, 2, 2, 2], sums = deal(W, 2, x => x).map(l => l.reduce((a, b) => a + b)); assert.deepStrictEqual(sums, [6, 6], "放完要再換：只用「重的先放」會分成 7 和 5（12-24）");
   const two = l => l.filter(x => x === 3).length < 2; assert.ok(deal([3, 3, 2, 2, 2], 2, x => x, two).every(two), "不行的放法不換（賭場不要擠在同一台）"); }
-{ const { same } = require("../../tools/check/reach_same.cjs"), l = same([{ id: "甲", size: "p375", ms: 60000, keys: ["買", "賣"] }, { id: "乙", size: "p375", ms: 90000, keys: ["買"] }, { id: "乙", size: "d1707", ms: 90000, keys: ["買"], hit: ["買 ← 圖"] }]);
-  assert.deepStrictEqual(l.map(o => [o.id, o.min, o.only, o.like, o.pct, o.bad.length]), [["乙", 3, [], "甲", 1, 1], ["甲", 1, ["賣"], "乙", .5, 0]], "哪幾種樣子重複（reach_same.cjs）：多餘的排前面，只有它抓到的問題要列出來"); }
+{ const { same, heavies } = require("../../tools/check/reach_same.cjs"), l = same([{ id: "甲", size: "p375", ms: 180000, keys: ["買", "賣"] }, { id: "乙", size: "p375", ms: 270000, keys: ["買"] }, { id: "乙", size: "d1707", ms: 270000, keys: ["買"], hit: ["買 ← 圖"] }]);
+  assert.deepStrictEqual(l.map(o => [o.id, o.min, o.only, o.like, o.pct, o.bad.length]), [["乙", 3, [], "甲", 1, 1], ["甲", 1, ["賣"], "乙", .5, 0]], "哪幾種樣子重複（reach_same.cjs）：多餘的排前面，只有它抓到的問題要列出來");
+  // 倍數對照：平常的畫面一種 1 分鐘、同桌一種 3 分鐘＝3 倍；同一種樣子量兩遍的只算一次
+  const h = heavies([{ id: "lobby", size: "p375", ms: 180000 }, { id: "casino:同桌+下注", size: "p375", ms: 540000 }, { id: "casino:同桌+下注", size: "p375", ms: 540000 }]);
+  assert.deepStrictEqual(h.map(o => [o.name.includes("同桌"), Math.round(o.real), o.n]), [[true, 3, 1], [false, 1, 1]], "表上的倍數跟量到的對照（--heavy）"); }
 const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => !["大標誌", "畫面交換", "檔案沒載到", "放著不動", "拚經濟電腦", "拚經濟手機", "立體動畫"].includes(x.name)); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
 assert.deepStrictEqual(got(noMark(plan("ui"))), ids(U.SCREENS.filter(s => !s.needLogin)), "版面檢查也是");
 assert.deepStrictEqual(plan("ui", "畫面交換").map(x => x.cmd[0]), ["tools/check/swap_check.cjs"]); assert.ok(plan("ui").some(x => x.name === "畫面交換"));
