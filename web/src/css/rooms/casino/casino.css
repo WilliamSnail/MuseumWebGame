@@ -496,7 +496,8 @@ body.reduce-motion .cas-bub { animation: none; }
   .cas-side .cas-bank.slim .btn, .cas-side .cas-acct-h { width: 100%; min-height: 44px; padding: 0 10px; border: 0; background: none; box-shadow: none; color: #F3DFA6; font-family: var(--serif); font-size: var(--type-body); font-weight: 700; letter-spacing: .04em; text-align: left; white-space: nowrap; }
   .cas-side .cas-bank.slim .btn i { font-style: normal; display: inline-block; width: 1.3em; color: #C9A55A; }
   .cas-side > .cas-mp { padding: 0; border: 0; background: none; } .cas-side > .cas-mp .btn { min-height: 44px; padding: 0 6px; font-size: var(--type-body); letter-spacing: .04em; }
-  .cas-acct-h small { display: none; }
+  .cas-side .cas-acct-h { justify-content: center; } .cas-acct-h small { display: none; } /* 三格的字都置中 */
+  .nb-casino:not(.nb-table) .rm-chips { display: none; } /* 右下角的裝飾籌碼會壓到這排的鈕（12-25） */
   .nb-casino .cas-foot { display: none; }
 }
 @media (max-width: 760px) and (orientation: portrait), (min-width: 761px) and (max-width: 999px) and (min-height: 501px), (min-width: 761px) and (min-height: 501px) and (max-height: 599px) {
