@@ -100,7 +100,7 @@ function bdDrop(s, ev) {
   for (const [x, y] of cells) { const o = bdAt(s, x, y); if (!o || o.quiet) continue; if (o.side === "us") bdHurt(s, o, N.us, "machine", ev); else { o.intent = null; o.mark = null; o.rooted = true; bdHurt(s, o, bdMachHit(s), "machine", ev); } }
   s.front = (s.front || []).concat(cells); bdSettle(s, ev);
 }
-// 書架往外倒：壓到的都疼，牠的招還在。連著倒的，後面那座更重，牠那壹招也沒了：直接推隨時都行，等牠走到第二座後面更划算（好不好玩審查 12-25：不然壓得到就推，沒得想）。倒過的格子都墊高壹階，站在那裡的就站到書上（水、蠟、白布被書蓋住，變成普通的地板）。i 第幾座，dir 往哪邊
+// 書架往外倒：壓到的都疼。先倒的那座壓住牠：下回合走不動，招還在。連著倒的，後面那座更重，牠那壹招也沒了（走得動）。兩種各有用處：定住牠好排下壹步，還是等牠走到第二座後面（好不好玩審查 12-25：不然壓得到就推，沒得想）。倒過的格子都墊高壹階，站在那裡的就站到書上（水、蠟、白布被書蓋住，變成普通的地板）。i 第幾座，dir 往哪邊
 const bdFall = (s, i, dir) => machTip(s.machine, i, dir, (x, y) => bdBlocked(s, x, y), (x, y) => bdHigh(s, x, y));
 // 第 i 座推得倒的每壹邊：[{ at 書架在哪, dir, cells: [[x, y, 第幾座倒的]] }]。站得進去的那邊才算；倒過的、牠安靜了的沒有
 export function bdShelfWays(s, i) {
@@ -115,7 +115,7 @@ function bdTopple(s, i, dir, by, ev) {
   const m = s.machine, N = bdB().machine, put = (rows, x, y, ch) => { rows[y] = rows[y].slice(0, x) + ch + rows[y].slice(x + 1); }, list = bdFall(s, i, dir), cells = list.flatMap((f, k) => f.cells.map(([x, y]) => [x, y, k]));
   ev.push({ t: "machine", k: "tip", by, dir, list: list.map(f => ({ at: f.at, cells: f.cells })) }); list.forEach(f => { m.fell[f.i] = { dir, cells: f.cells }; });
   cells.forEach(([x, y]) => { put(s.map, x, y, "."); put(s.high, x, y, bdHigh(s, x, y) + 1); });
-  cells.forEach(([x, y, k]) => { const o = bdAt(s, x, y); if (!o || o.quiet) return; if (o.side === "us") { bdHurt(s, o, N.us, "machine", ev); return; } if (k) { o.intent = null; o.mark = null; } bdHurt(s, o, N.shelf + k * N.row, "machine", ev); });
+  cells.forEach(([x, y, k]) => { const o = bdAt(s, x, y); if (!o || o.quiet) return; if (o.side === "us") { const mate = o.owner !== (bdGet(s, by) || {}).owner; bdHurt(s, o, mate ? Math.min(N.us, o.hp - 1) : N.us, "machine", ev); return; } /* 隊友的不會被壓到蹲下：馬上倒，他來不及躲 */ if (k) { o.intent = null; o.mark = null; } else o.rooted = true; bdHurt(s, o, N.shelf + k * N.row, "machine", ev); });
 }
 
 // ---------- 光 ----------
@@ -473,8 +473,8 @@ export function bdOptions(s, who, id, focus = null) {
   // 「撞開」那壹格也管機關：站在拉桿旁邊就換成拉。旁邊也有牠的時候，點了誰就對誰；沒點，撞得動就先給牠
   const mach = p => { // 拉這支、推這座會怎樣：壓到牠幾隻、自己人幾隻（mates 別人的）。書架看試算倒到哪幾格（cells：[x, y, 第幾座倒的]），吊桿看影子。幾點、會不會安靜、那壹招還在不在，都說 foe 那隻：先說主要的那隻
     const m = s.machine, shelf = m.kind === "shelf", c = bdCopy(s), r = bdAct(c, who, id, { k: "machine", x: p[0], y: p[1] }), tip = r.ev.find(e => e.k === "tip") || { list: [] }, cells = shelf ? tip.list.flatMap((f, k) => f.cells.map(([x, y]) => [x, y, k])) : machCells(m);
-    const on = side => s.units.filter(v => v.side === side && !v.gone && !v.down && !v.quiet && cells.some(c => c[0] === v.x && c[1] === v.y)), us = on("us"), foes = on("foe").sort((a, b) => (a.minion ? 1 : 0) - (b.minion ? 1 : 0)), f = foes[0], z = f && bdGet(c, f.id), n = f && r.ev.find(e => e.t === "hurt" && e.id === f.id), dmg = shelf ? (n ? n.n : 0) : bdMachHit(s);
-    return Object.assign({ k: "machine", ok: r.ok, why: r.why, to: null, x: p[0], y: p[1], many: false, hits: foes.length, foe: f ? f.id : null, small: !!f && !bdMain(s).includes(f), dmg, stops: shelf ? !!f && !!(f.intent || f.mark) && !z.intent && !z.mark : foes.some(v => v.intent), done: shelf ? !!z && z.gone : foes.some(v => v.hp <= dmg), ours: us.length, mates: us.filter(v => v.owner !== who).length }, shelf ? { shelf: true, cells, row: tip.list.length, cuts: tip.list.length === 1 && bdRows(s).size > bdRows(c).size && !z?.gone, /* 單獨推這座，本來連得起來的就少了 */ dir: [p[0] - u.x, p[1] - u.y] } : {});
+    const on = side => s.units.filter(v => v.side === side && !v.gone && !v.down && !v.quiet && cells.some(c => c[0] === v.x && c[1] === v.y)), us = on("us").filter(v => !shelf || bdGet(c, v.id).hp < v.hp), foes = on("foe").sort((a, b) => (a.minion ? 1 : 0) - (b.minion ? 1 : 0)), f = foes[0], z = f && bdGet(c, f.id), n = f && r.ev.find(e => e.t === "hurt" && e.id === f.id), dmg = shelf ? (n ? n.n : 0) : bdMachHit(s);
+    return Object.assign({ k: "machine", ok: r.ok, why: r.why, to: null, x: p[0], y: p[1], many: false, hits: foes.length, foe: f ? f.id : null, small: !!f && !bdMain(s).includes(f), dmg, stops: shelf ? !!f && !!(f.intent || f.mark) && !z.intent && !z.mark : foes.some(v => v.intent), done: shelf ? !!z && z.gone : foes.some(v => v.hp <= dmg), ours: us.length, mates: us.filter(v => v.owner !== who).length }, shelf ? { shelf: true, root: !!z && !z.gone && !z.quiet && !!z.rooted && !f.rooted, now: !!f && bdRowBy(s, f.x, f.y), /* 這回合從別的地方推，就會被連著倒的壓到 */ cells, row: tip.list.length, cuts: tip.list.length === 1 && bdRows(s).size > bdRows(c).size && !z?.gone, /* 單獨推這座，本來連得起來的就少了 */ dir: [p[0] - u.x, p[1] - u.y] } : {});
   };
   const shove = () => {
     const a = one("shove"), l = u.side === "us" ? bdLevers(s, u) : []; if (!l.length) return a; const on = l.find(p => bdLeverId(p) === focus), o = on ? mach(on) : l.map(mach).sort((a, b) => b.ok - a.ok || b.hits - a.hits || a.ours - b.ours || b.dmg - a.dmg)[0]; // 兩座書架都在旁邊：先給壓得到牠的，再來是不會壓到你們的、壓得重的
