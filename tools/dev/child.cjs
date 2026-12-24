@@ -104,7 +104,11 @@ async function cdpPage(prof, o = {}) {
   const get = o.get || (async () => (await fetch(`http://127.0.0.1:${cdpPort(prof)}/json/list`)).json()), end = Date.now() + (o.wait || 40000);
   for (;;) { let p = null; try { p = cdpMine(await get()); } catch (e) { /* 還沒好 */ } if (p || Date.now() > end) return p; await new Promise(r => setTimeout(r, o.every || 200)); }
 }
+// 在背景跑一支 node 工具：不等它，這邊結束了它照跑，跑壞了也不影響這邊
+function runLater(file, args, cwd) { try { cp.spawn(process.execPath, [file, ...args], hide({ cwd, detached: true, stdio: "ignore" })).unref(); } catch (e) { /* 沒跑成，下次再說 */ } }
+
 module.exports = {
+  runLater,
   cdpMine,
   cdpPage,
   cdpPort,
