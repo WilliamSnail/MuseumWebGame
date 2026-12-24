@@ -20,6 +20,8 @@ const CASES = {
     c.say(await c.E(`!!__qa.P().story.chipDue[${TODAY}(0)]`), "資金還是不夠：留著，下次再問");
     const n1 = await c.calls("taskChips"); await sleep(3500); c.say((await c.calls("taskChips")) === n1, "同一天不會一直問");
     await c.E("__short=false"); await c.next(2); c.say(await c.E(`until(()=>!Object.keys(__qa.P().story.chipDue).length,8000)`), "結清了：拿掉，不再問");
+    await c.E(`(async()=>{const {isoWeek}=await import('/@fs/${ROOT.replace(/\\/g, "/")}/shared/story/core.js');__qa.P().story.weeks={[isoWeek(${TODAY}(-4))]:{miles:{500:${TODAY}(0)}}};return 1})()`); const n2 = await c.calls("taskChips"); await c.next(3);
+    c.say(await c.E(`until(()=>__calls.filter(x=>x==='taskChips').length>${n2},8000)`), "每週積分領過的：隔天進館也會問"); const n3 = await c.calls("taskChips"); await sleep(3000); c.say((await c.calls("taskChips")) === n3, "一天問一次");
   },
 };
 
