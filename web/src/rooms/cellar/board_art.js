@@ -22,7 +22,7 @@ export async function makeArt(s, items = {}) { // items：隊員 id → 收藏�
     thing: t => get("art:" + (t.art || "note"), () => paperCanvas(img.get("art:" + (t.art || "note")), { size: 192, edge: 0.9 })),
     cap: u => { const c = u.kind === "pepe" && caps[u.id]; return c && capT.has(c.name) ? { key: u.id + c.name + (ver[u.id] || ""), tex: capT.get(c.name), spot: c.spot } : null; },
     async redo(id, it) { dress(id, it); const n = (ver[id] || 0) + 1, [p] = await Promise.all([loadImg(body[id]), loadCaps()]); img.set(id, p); ver[id] = n; }, // 換了帽子（帽盒）：這隻重畫壹張
-    setFrame(id, k) { if (k == null) frames.delete(id); else frames.set(id, k); }, canvas: paperCanvas, svg: id => svg[id] || "", foeUrl: foe => FOE(foe),
+    setFrame(id, k) { if (k == null) frames.delete(id); else frames.set(id, k); }, canvas: paperCanvas, svg: id => svg[id] || "", foeUrl: foe => FOE(foe), thingUrl: t => "/" + SCENE_ART[t.art || "note"],
     clearFrames() { frames.clear(); }, free() { tex.forEach(t => t.dispose()); tex.clear(); capT.forEach(t => t.dispose()); capT.clear(); img.clear(); },
   };
 }
