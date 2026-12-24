@@ -822,7 +822,7 @@ FXA_FILL.buy = {
     S.cost[id] = stN(S.cost[id]) + (acct ? chips : cost + fee);
     if (acct) S.fee += fxaChips(fee, rate); else S.feeUsd = (S.feeUsd || 0) + fee;
     stUsLate(w, house, S, H, id, u, nx.day);
-    casTradeLog(w, { d: nx.day, t: fxaMs(nx.day, nx.idx), id, m: "o", a: "b", n: u / ST_FRAC, p: px, f: fee, c: "USD", q: q.fixPx > 0 });
+    casTradeLog(w, { d: nx.day, t: fxaMs(nx.day, nx.idx), id, m: "o", a: "b", n: u / ST_FRAC, p: px, f: fee, c: "USD", q: q.fixPx > 0, by: q.by });
     return [casFill(CAS_FXA_US.buyDone, { name: q.name, n: casUnitsText(u), px: fxaUsdText(stCents(px)), chips: casNum(chips), back: casNum(back) })];
   },
 };

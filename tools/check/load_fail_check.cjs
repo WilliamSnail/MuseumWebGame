@@ -52,6 +52,7 @@ const OPEN = "!!(document.querySelector('.m-door')||(document.querySelector('#ro
     await size("電腦"); set(() => false); await open("?warm"); await until(OPEN, 15000); await sleep(1500); set(u => /\/assets\/(gl_dice|page_3d|got_3d|seal_3d|casino_cards_3d|econ_town_3d|gl_mats)/.test(u), { swap: true });
     say(await until("!!document.querySelector('.upd-bar .btn.primary')", 40000), "後來才載的沒載到、又更新過：跳「館裡更新了」"); console.log("    " + (await E("document.documentElement.dataset.warm3d||''"))); await sleep(500); await pic("後來才載的_電腦");
     say(await E("(()=>{const b=document.querySelector('.upd-bar .btn.ghost');if(!b)return false;const c=getComputedStyle(b).color.match(/\\d+/g).map(Number);return c[0]+c[1]+c[2]<250})()"), "「等壹下」是深色字，看得到"); await size("手機"); await sleep(400); await pic("後來才載的_手機");
+    say(await E("(()=>{const k=document.querySelector('.upd-keep');if(!k)return false;const r=document.createRange();r.selectNodeContents(k);return r.getClientRects().length===1})()"), "手機：「存檔不會不見」在同一行，沒有斷開");
     // 進館以後，後來才載的樣式沒來：不能整頁蓋住（玩到一半）
     await E("(()=>{const l=document.createElement('link');l.rel='stylesheet';l.href='/assets/crate_ui-none.css';document.head.append(l)})();1"); await sleep(1200); say(!(await E(BTN)), "玩到一半，後來才載的樣式沒來：不蓋住整頁");
   } finally { B.close(); srv.close(); }
