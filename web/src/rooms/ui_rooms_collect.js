@@ -576,7 +576,7 @@ SCREENS.settings = root => {
   // 11-14 套 onescreen 骨架：頁籤 一般／聲音／存檔／怎麼玩，壹頁壹組，整頁不捲（css/rooms/libset.css）
   const SET_TABS = [["gen", "一般"], ["snd", "聲音"], ["save", "存檔"], ["how", "怎麼玩"]];
   const setTab = SET_TABS.some(t => t[0] === UI.setTab) ? UI.setTab : "gen";
-  root.classList.add("onescreen-room", "settings-onescreen");
+  root.classList.add("onescreen-room", "settings-onescreen", "onescreen-flow"); // 直拿手機整頁捲（css/core/onescreen_flow.css）
   const setTabs = h("div", { class: "seg big-tabs set-tabs", role: "tablist", "aria-label": "設定的分類" }, SET_TABS.map(([id, name]) => h("button", { type: "button", role: "tab", "aria-selected": String(id === setTab), class: "seg-btn" + (id === setTab ? " on" : ""), onClick: () => { UI.setTab = id; rerender(); } }, name)));
   root.append(roomHead("設定", null), setTabs, h("div", { class: "onescreen-main set-main" }, h("div", { class: "set-cols" }, // 壹頁壹組
     h("div", { class: "set-list" },

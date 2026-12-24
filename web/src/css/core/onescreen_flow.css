@@ -24,6 +24,8 @@
   .origin-onescreen.onescreen-flow .og-uk > .reader .book { max-height: none; overflow: visible; }
   .origin-onescreen.onescreen-flow .origin-gb > .gv-log { max-height: none; overflow: visible; }
   .screen.onescreen-room.origin-onescreen.onescreen-flow > .seg.big-tabs.onescreen-stuck { background: #1b110b; box-shadow: 0 -20px 0 #1b110b, 0 4px 10px #0008; } /* 圖書館的牆是木頭 */
+  /* 設定：紙不自己捲，標題跟著捲走 */
+  .settings-onescreen.onescreen-flow .set-cols > :is(*, .how, .set-how) { max-height: none; overflow: visible; -webkit-mask: none; mask: none; }
   /* 館長室 */
   .office-onescreen.onescreen-flow .off-stage { flex: none; max-height: none; overflow: visible; }
   /* 委託（高 700 以下才有，ui_flow.js 的 flowShort） */
