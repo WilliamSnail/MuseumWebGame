@@ -66,14 +66,15 @@ const land = () => play("land", it => it.st.run(FALL + LAND, (x, t) => {
 const bump = it => it.st.run(0.6, (x, t) => { const hat = it.c.hat, u = c01(t / 0.45); hat.position.y = Math.min(16, it.room * 0.6) * hop(u); hat.rotation.z = 0.08 * Math.sin(u * Math.PI * 2); if (u >= 1) squash(hat, c01((t - 0.45) / 0.55)); else hat.scale.setScalar(1); }, linear);
 export function hatShowAct(key) {
   const act = key && (CAP_ACT[key] || HAT_ACT[key]); if (!me || me.lock) return;
-  me.to.position.x = key === "cap" ? 0.28 : 0.5; // 罩子大，罩近壹點才不會被窗邊切掉
+  const dome = key === "cap"; me.to.position.set(dome ? 0 : key === "ask" ? 0.36 : 0.5, dome ? 0 : 0.08, dome ? 0 : 0.1); me.props.scale.setScalar(dome && me.name !== "三層帽" ? 1 : 0.85); // 罩子罩在帽子正中間；三層帽的會越疊越大，縮小壹點才不出窗子
   play(act ? "act" : "bump", it => (act ? act({ st: it.st, props: it.props, from: it.from, to: it.to, view: { pieces: new Map() }, hat: it.name }) : bump(it)));
 }
 
 // 只在畫那壹下收小，畫完擺回去：轉整圈變成左右擺，往後翻、往上飛、往旁邊衝都留在框裡
-function tame({ c: { hat }, body, room, side }) {
+function tame({ c: { hat }, body, room, side, b: { max, min } }) {
   const r = hat.rotation, p = hat.position, s = hat.scale, b = body.position, old = [r.x, r.y, r.z, p.x, p.y, p.z, s.x, s.y, s.z, b.x, b.z, body.rotation.x], soft = (v, m) => v / (1 + Math.abs(v) / m);
-  r.set(Math.max(-0.08, 0.22 * Math.sin(r.x)), TURN + 0.55 * Math.sin(r.y - TURN), soft(r.z, 0.55)); p.set(soft(p.x, side), p.y > 0 ? soft(p.y, room * 0.8) : p.y * 0.5, 0); s.set(1 + (s.x - 1) * 0.4, 1 + (s.y - 1) * 0.4, 1 + (s.z - 1) * 0.4); b.x *= 0.35; b.z = 0; body.rotation.x *= 0.6;
+  r.set(Math.max(-0.08, 0.22 * Math.sin(r.x)), TURN + 0.55 * Math.sin(r.y - TURN), soft(r.z, 0.32)); const lean = Math.sin(r.z), k = 1 - 0.5 * Math.abs(lean); // 歪壹邊的時候往回挪、縮壹點，頭才不會甩出窗子
+  p.set(soft(p.x, side) * 0.5 + lean * (max.y - min.y) / 2, p.y > 0 ? soft(p.y, room * 0.8) : p.y * 0.5, 0); s.set(k + (s.x - 1) * 0.4, k + (s.y - 1) * 0.4, k + (s.z - 1) * 0.4); b.x *= 0.35; b.z = 0; body.rotation.x *= 0.6;
   return () => { r.set(old[0], old[1], old[2]); p.set(old[3], old[4], old[5]); s.set(old[6], old[7], old[8]); b.x = old[9]; b.z = old[10]; body.rotation.x = old[11]; };
 }
 function clear() {
