@@ -20,7 +20,7 @@ import { curWeek } from "../panels/ui_story.js";
 import { npcName } from "../panels/ui_npc_card.js";
 
 const IMG = n => `/map/${n}.webp`;
-const ICONS = new Set(["lamp", "umbrella", "shop", "market", "bridge", "gate", "mailbox", "cup", "stop", "school", "signboard", "island", "harbour", "pawn", "blank"]);
+const ICONS = new Set(["lamp", "umbrella", "shop", "market", "bridge", "gate", "mailbox", "cup", "stop", "school", "signboard", "island", "harbour", "pawn", "netcafe", "blank"]);
 const WHO = ["umbrella", "postman", "chisel", "lantern", "hat", "abacus", "scale", "scarf", "broom", "apron"];
 const CLIP_ART = { L3: "stamp-ring3", L2: "stamp-square", L4: "stamp-header" }; // 夾頁裡每壹張蓋的章
 const WATERY = new Set(["bridge", "harbour", "island"]); // 水邊的地點（點了有水波聲，Pixabay「Water Waves」）
