@@ -265,6 +265,7 @@ export const CAS_ACH = [
   { id: "houseBroke", name: "把莊家打到破產", desc: "你贏的那壹把，讓莊家掉到 0 以下。", rule: { houseBroke: 1 } },
   { id: "diner", name: "吃遍餐車", desc: "餐車的餐點每種都買過。", rule: { meals: 6 } },
   { id: "table", name: "同桌壹夜", desc: "跟館友同桌打完壹局。", rule: { tables: 1 } },
+  { id: "curator_aide", name: "策展助理", desc: "圖鑑室的主題頁十頁全領。領完進賭場就拿到。", rule: { themePages: 10 } },
   { id: "econ3", name: "追加達人", desc: "拚經濟收手在第 3 關。", rule: { econBest: 3 } }, // 12-18 拚經濟小遊戲：原本是另壹套稱號，翊文：併進現有的收藏
   { id: "econ4", name: "預算局長", desc: "拚經濟收手在第 4 關。", rule: { econBest: 4 } },
   { id: "econ5", name: "預算之神", desc: "拚經濟拚到第 5 關，而且收手了。", rule: { econBest: 5 } },
