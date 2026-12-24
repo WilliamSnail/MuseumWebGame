@@ -49,7 +49,7 @@ const left = () => (!UI.net || UI.needHold ? "none" : NET.unsaved ? "yes" : "no"
 async function saveNow(ms) { persist(); if (UI.net && NET.flush) await Promise.race([NET.flush().catch(() => {}), new Promise(r => setTimeout(r, ms))]); }
 async function must() {
   if (cover || coming || Date.now() < passUntil) return;
-  coming = true; await saveNow(3000); coming = false; openCover();
+  coming = true; try { await saveNow(3000); } catch (e) { /* 存不了也要蓋，卡上會說 */ } coming = false; openCover();
 }
 function openCover() {
   if (cover) return;
