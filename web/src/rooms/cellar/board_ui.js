@@ -410,7 +410,7 @@ export async function openCrateBoard(host, o) {
   }
   function close() { if (dead) return; dead = true; shutBag(); /* 換道具、換帽子的小窗自己聽著 Esc：不收的話，下一個畫面的第一下 Esc 會被它吃掉 */ if (offNet) offNet(); clearInterval(clock); ro.disconnect(); if (spin) spin.free(); st.stopJobs(); st.onLost = null; clearTimeout(bannerT); document.removeEventListener("keydown", key); st.canvas.removeEventListener("click", tap); st.canvas.removeEventListener("pointermove", onMove); st.canvas.removeEventListener("pointerleave", offMove); view.free(); st.canvas.remove(); }
 
-  st.canvas.addEventListener("pointermove", onMove); st.canvas.addEventListener("pointerleave", offMove); st.canvas.addEventListener("click", tap); document.addEventListener("keydown", key); st.onLost = () => { if (!dead) { close(); if (got) o.onEnd(res({ over: "win", got }), "crate"); else o.onEnd({ over: "lost" }, "lost"); } };
+  st.canvas.addEventListener("pointermove", onMove); st.canvas.addEventListener("pointerleave", offMove); st.canvas.addEventListener("click", tap); document.addEventListener("keydown", key); st.onLost = () => { if (!dead) { close(); if (got) o.onEnd(res({ over: "win", got }), "crate"); else o.onEnd({ over: "lost" }, "lost"); } }; if (st.lost) setTimeout(() => st.onLost && st.onLost(), 0); // 還在載圖的時候就掉了
   if (net) { drawTalk(); offNet = net.on(take); clock = setInterval(beat, 500); }
   if (o.resume) try { view.set(s); view.sync({ lead: YOU, sel, focus }); fit(); draw(); labels(); } catch (e) { close(); throw e; } // 舊版存的讀不懂：收乾淨再退回入口（crate_ui.js 會說一聲）
   if (o.glow && view.seep) view.seep(true); // 保底那天：箱子縫裡透光（parcel.js 的 parcelGlow）

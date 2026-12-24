@@ -10,7 +10,7 @@
 .crate button { font: inherit; color: inherit; cursor: pointer; margin: 0; }
 .crate button:focus-visible { outline: 3px solid #fff0bd; outline-offset: 2px; }
 .crate h1, .crate h2, .crate-title, .crate-say-floor, .crate-tag b, .crate .crate-go, .crate .crate-pick-tabs button, .crate-stand-b b, .crate-about-h b, .crate-full strong, .crate-banner, .crate-say, .crate-card p { font-family: var(--crate-serif); }
-.crate-wait { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; margin: 0; background: #0f0b0e; color: var(--soft); }
+.crate-wait { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; margin: 0; padding: 0 24px; text-align: center; text-wrap: balance; background: #0f0b0e; color: var(--soft); }
 .crate-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
 .crate-stage { position: relative; min-height: 0; min-width: 0; overflow: hidden; }
 
