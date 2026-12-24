@@ -159,7 +159,7 @@ async function one(B, base, scr, size, wait) {
   await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m, screenOrientation: turned(w, h) });
   await B.send("Emulation.setTouchEmulationEnabled", { enabled: !!m, maxTouchPoints: m ? 5 : 0 });
   await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); B.takeErrors();
-  await B.send("Page.navigate", { url: `${base}/?uichk=${Date.now()}${q ? "&" + q : ""}#${encodeURIComponent(id)}` });
+  await B.send("Page.navigate", { url: `${base}/?uichk=${Date.now()}&taskbar${q ? "&" + q : ""}#${encodeURIComponent(id)}` });
   await sleep(wait); await B.evaluate(SETTLED);
   await B.evaluate("document.body.classList.add('orient-skip')");
   if (/^(casino|bank|pass|crate)/.test(id)) { await B.evaluate(U.DISMISS); await sleep(400); await B.evaluate(U.DISMISS); await sleep(200); }
