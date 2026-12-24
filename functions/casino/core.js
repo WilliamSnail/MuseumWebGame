@@ -25,7 +25,7 @@ import { randomInt } from "node:crypto";
 import { NUM } from "../shared/core/config.js"; // 11-15：日報用到 NUM.casino.world.start 卻沒 import，11-15 起日報都產生失敗（ReferenceError）
 import { casNum, casRoundView } from "../shared/casino/core.js";
 import { casPoolDay, casPoolEnsure, casPoolTake, casPoolView, casNetShift, casNetShiftV2, casNetWorth, CAS_NET_V } from "../shared/bank/core.js";
-import { casAchCheck, casCultureFund, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casBorrow, casRelief, casLoanTakeNotes, casSignWeekChips, casTaskChips, casTaskDays, casThemeAch, casSetTitle, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
+import { casAchCheck, casCultureFund, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casBorrow, casRelief, casLoanTakeNotes, casSignWeekChips, casTaskChips, casTaskDays, casTaskMiles, casTaskSeen, casThemeAch, casSetTitle, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
 import { casCfMark, casCfStart, casCfView } from "../shared/casino/cashflow.js";
 import { casNetMark, casNetView } from "../shared/bank/net_hist.js";
 import { casCultureGift, casGiftWho, casRepay, casRepayPart, casLoanSplit, casLoanToHouse, casWorkStart, casWorkCheer, casWorkEnd, casWorkView, casMustWork, casWorkMeet, casWorkPublic } from "../shared/bank/loan.js";
@@ -733,10 +733,8 @@ export const casino = onCall(async req => {
     case "taskChips": { const acts = await readActDays(me.uid); return play(req, me, { save: true }, ctx => {
       const P = ctx.P, st = P && P.story;
       if (!st) return { ok: true, items: [], short: false, chips: ctx.w.chips, got: 0, seen: [] };
-      const miles = [];
-      Object.keys(st.weeks || {}).forEach(label => { const rec = st.weeks[label]; if (rec && rec.miles) NUM.story.pts.miles.forEach(m => { if (rec.miles[m.at] && (m.chips || m.box)) miles.push({ key: label + ":" + m.at, chips: m.chips || 0, box: m.box || 0 }); }); });
-      const r = casTaskChips(ctx.w, ctx.house, ctx.day, { days: casTaskDays(st.chipDue, acts, ctx.day), miles, rng: cryptoRng });
-      return { ok: true, items: r.items, short: r.short, chips: ctx.w.chips, got: r.chips, seen: Object.keys(st.chipDue || {}) }; // seen：這次看到哪幾天，網頁才知道哪幾天結好了
+      const r = casTaskChips(ctx.w, ctx.house, ctx.day, { days: casTaskDays(st.chipDue, acts, ctx.day), miles: casTaskMiles(st.weeks, ctx.day), rng: cryptoRng });
+      return { ok: true, items: r.items, short: r.short, chips: ctx.w.chips, got: r.chips, seen: casTaskSeen(st.chipDue, acts) }; // seen：哪幾天結好了，網頁才拿掉
     }); }
     case "exchange": return play(req, me, { save: true }, ctx => {
       if (!ctx.P) return { ok: false, reason: "要用挑戰模式的參觀者進館，才能換" };

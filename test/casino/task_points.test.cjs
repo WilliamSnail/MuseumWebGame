@@ -89,7 +89,8 @@ T("賭場、銀行這類有籌碼的任務做完會記 chipDue，其他不記", 
 });
 T("前幾天做完、籌碼還沒結清的：隔天知道要去問；只拿掉伺服器看到過的，今天的留著（12-25）", G => {
   const { P, W } = setup(G), D2 = G.addDays(MON, 1); doAll(G, P, W(MON), MON, ["casino"]);
-  const S = G.storyState(P); assert.strictEqual(G.chipOwed(P, MON), false, "當天的做完就會去領，不用另外問"); assert.strictEqual(G.chipOwed(P, D2), true);
+  const S = G.storyState(P); assert.strictEqual(G.chipOwed(P, D2), false, "起算日以前的還沒補，不用問"); G.NUM.story.pts.chipFrom = MON;
+  assert.strictEqual(G.chipOwed(P, MON), false, "當天的做完就會去領，不用另外問"); assert.strictEqual(G.chipOwed(P, D2), true);
   G.chipClear(P, D2, []); assert.strictEqual(G.chipOwed(P, D2), true, "伺服器還沒看到那天（存檔沒送上去）：留著"); S.chipDue[D2] = { bank: 1 };
   G.chipClear(P, D2, [MON, D2]); assert.strictEqual(G.chipOwed(P, D2), false); assert.strictEqual(Object.keys(S.chipDue).join(), D2, "今天的留著");
 });

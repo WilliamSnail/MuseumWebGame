@@ -10,11 +10,11 @@ export async function markAct(uid, kind, day) {
   try { await ref(uid).set({ days: { [day]: { [kind]: true }, [dayMinus(day, 10)]: FieldValue.delete() } }, { merge: true }); }
   catch (e) { console.warn("taskAct 記不進去", kind, e && e.message); }
 }
-// 每壹天看到做過什麼（只留大約 10 天）：{ 日期: { 種類: true } }
+// 每壹天看到做過什麼（只留大約 10 天）：{ 日期: { 種類: true } }。讀不到回 null：不能當成「都沒做過」，不然網頁會以為結清了，把欠的拿掉
 export async function readActDays(uid) {
-  try { const s = await ref(uid).get(); return (s.exists && s.data().days) || {}; } catch (e) { return {}; }
+  try { const s = await ref(uid).get(); return (s.exists && s.data().days) || {}; } catch (e) { console.warn("taskAct 讀不到", e && e.message); return null; }
 }
-export const readActs = async (uid, day) => (await readActDays(uid))[day] || {};
+export const readActs = async (uid, day) => ((await readActDays(uid)) || {})[day] || {};
 // 送佩佩：同壹位這週只算壹次（分身互送刷不了）。回傳這次有沒有算
 export async function markGift(uid, to, day) {
   try {
