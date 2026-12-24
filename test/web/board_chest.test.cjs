@@ -20,6 +20,10 @@ let n = 0; const T = async (name, f) => { await f(); n++; console.log("  ✓ " +
   await T("開過就開著：重整回來跟演完一樣；再開一次不會重演", async () => { for (const k of KINDS) { const g = await at(k, 99), c = g.userData.chest; for (let i = 0; i < 40; i++) await null; assert.ok(c.opened && !c.busy); const g2 = makeChest(); g2.userData.chest.rest(true, k); assert.strictEqual(look(g), look(g2), k); const st = clock(); let said = 0; await c.open({ st, kind: k, then: () => said++ }); assert.ok(st.t === 0 && said === 1); } });
   await T("地圖轉多少，箱子就轉多少", () => { const g = makeChest(); g.userData.chest.face(1.2); assert.ok(Math.abs(g.children[0].rotation.y - 1.2 - YAW) < 1e-9); });
   await T("每一段最多 1.2 秒（決定 0207）", async () => { for (const k of KINDS) { const st = clock(), g = makeChest(); await g.userData.chest.open({ st, kind: k, gold: true }); assert.ok(st.max <= 1.2, k + st.max); } });
+  await T("沒有要透光就沒有光；要透光的時候慢慢一明一暗，打開就收掉", async () => {
+    const g = makeChest(), c = g.userData.chest, lit = () => { let v = 0; g.traverseVisible(o => { if (o.isMesh && o.material.transparent && o.material.map) v += o.material.opacity; }); return v; }, off = lit(); c.breathe(1.6, 1); assert.strictEqual(lit(), off, "沒有要透光，不會自己亮");
+    c.seep(true); const full = lit(); assert.ok(full > off); c.breathe(1.65, 1); const low = lit(); assert.ok(low < full && low > off, "暗的時候也看得到"); c.breathe(1.65, 0); assert.ok(Math.abs(lit() - full) < 1e-6, "停手以後停在亮的"); c.seep(false); assert.ok(Math.abs(lit() - off) < 1e-6);
+  });
   await T("場景有接上：先不重畫、蓋子掀起來才換上面的回合和理智、跟著地圖轉、沒有另外加燈", () => {
     const ui = read("web/src/rooms/cellar/board_ui.js"), view = read("web/src/rooms/cellar/board_view.js"), fx = read("web/src/rooms/cellar/board_fx.js"), box = read("web/src/rooms/cellar/board_chest.js");
     assert.ok(/read\(ev, who, box\); draw\(\)/.test(ui) && (ui.match(/if \(!shut\(\)\) draw\(\)/g) || []).length === 2); assert.ok(/box\.face\(T\.a\)/.test(view) && view.includes("thingAt.forEach(standThing)")); assert.ok(fx.includes('e.t === "see") await unbox(')); assert.ok(!/(Point|Spot|Directional)Light/.test(box));
