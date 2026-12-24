@@ -79,8 +79,9 @@ export function goStep(step) {
 
 // ---------- 每次 updateStatus：看有沒有新的書、做完的任務（ui_core 的 HOOKS.status 叫） ----------
 // 第一次（剛進館）不跳提示，只標「新」：新的一天的東西由公佈欄說
-let warm = false, queue = [], ticking = false, askChips = false, owedDay = "", settling = false, chipWait = null; // askChips：有剛做完的要去領；owedDay：哪天問過之前的；settling：正在問；chipWait：沒問成，等著再試
-const CHIP_AGAIN = 5 * 60000; // 沒問成，隔多久再試
+let warm = false, queue = [], ticking = false, askChips = false, owedDay = "", settling = false, chipWait = null, chipMiss = 0; // askChips：有剛做完的要去領；owedDay：哪天問過之前的；settling：正在問；chipWait：沒問成，等著再試；chipMiss：連續幾次沒問成
+const CHIP_AGAIN = [5, 15, 60]; // 連續沒問成，隔幾分鐘再試；第三次以後都是最後那個
+const chipHeld = () => !!(UI.saveHold || UI.needHold); // 這時候 persist 不會存
 export function storyTick() {
   if (!on()) { trackBar(); roomTaskBar(); return; }
   voteSync();
@@ -156,14 +157,14 @@ ADDONS.petOpen = () => (on() ? petNameOpen(UI.petLib || STORY_LIB, todayStr()) :
 ADDONS.actDone = actDone;
 ADDONS.sceneCard = reader => sceneCard(STORY_LIB, reader); // 圖書館書櫃館藏裡的「幕」（ui_origin.js） // 公佈欄（ui_board.js）透過 ADDONS 叫，不 import 這支
 // 跟伺服器領籌碼：每日任務（賭場、銀行、餐車、參觀、送佩佩，壹天最多 2 個）和每週積分的籌碼、禮盒。博物館資金出，不夠就先不付，下次再領
-// 沒問成（斷線、存檔沒送到）：不算問過，幾分鐘後再試壹次。正在問的時候又做完壹件：問完再去壹次
+// 沒問成（斷線、存檔沒送到）：不算問過，等壹下再試，越隔越久（CHIP_AGAIN）。正在問的時候又做完壹件：問完再去壹次
 export async function settleChips(quiet) {
   if (!UI.net || !NET.loggedIn) return;
   if (settling) { askChips = true; return; }
   settling = true; askChips = false; const day = todayStr(); let asked = false;
   try {
-    persist(); // 剛判定做完的，這時還沒放進要送的存檔：不先放，伺服器看到的是舊的
-    const saved = await NET.flush().then(r => !(r && r.conflict) && !NET.unsaved && !UI.saveHold && !UI.needHold, () => false);
+    const held = chipHeld(); persist(); // 剛判定做完的，這時還沒放進要送的存檔：不先放，伺服器看到的是舊的
+    const saved = await NET.flush().then(r => !(r && r.conflict) && !held && !chipHeld(), () => false); // 只看這壹次送到了沒。不要看 NET.unsaved：等的時候 storyTick 又會存壹次，看它就永遠算沒送到（12-25）
     const r = await NET.call("casino", { act: "taskChips" });
     if (r && r.got > 0) { snd("coin"); note(`Yuga Bot 撥給你 ${r.got.toLocaleString("en-US")} 籌碼（每日任務、每週積分）`, "good", 6000); }
     else if (r && r.short && !quiet) note(`博物館資金現在吃緊，籌碼晚點再領。之後進館會自己補：每日任務 ${CAS_TASK_BACK} 天內、每週積分 ${NUM.story.pts.mileWeeks} 週內。`);
@@ -173,8 +174,8 @@ export async function settleChips(quiet) {
   } catch (e) { /* 等壹下再試 */ }
   finally {
     settling = false; clearTimeout(chipWait); chipWait = null;
-    if (asked) { owedDay = day; if (askChips) setTimeout(storyTick, 0); }
-    else { askChips = true; chipWait = setTimeout(() => { chipWait = null; storyTick(); }, CHIP_AGAIN); }
+    if (asked) { owedDay = day; chipMiss = 0; if (askChips) setTimeout(storyTick, 0); }
+    else { askChips = true; chipWait = setTimeout(() => { chipWait = null; storyTick(); }, CHIP_AGAIN[Math.min(chipMiss++, CHIP_AGAIN.length - 1)] * 60000); }
   }
 }
 // 「你看懂了」壹張壹張來，按了才換下壹張（翊文 11-09：「看懂會說你看懂了什麼」）。
