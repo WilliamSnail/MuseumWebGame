@@ -153,7 +153,8 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
         const CARD_BTN = "[...document.querySelectorAll('button')].find(e=>e.getBoundingClientRect().width>0&&e.textContent.trim()==='去看拍賣')"; // 這顆鈕只有提示卡上有；「超過你了」拍賣頁自己也會寫，不能拿來認
         await B.run("__qa.go('lobby')"); await sleep(1500); // 人在大廳，不在拍賣頁
         check("拍賣：人在大廳，被乙超過，跳提示卡", (await yell("h~qa1", 420000)) && !!(await B.until("!!(" + CARD_BTN + ")", 15000))); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "看_拍賣·提示卡_d1440.png"));
-        check("拍賣：按提示卡的鈕，回到拍賣頁、最高是乙", (await B.run("(()=>{const b=" + CARD_BTN + ";if(!b)return false;b.click();return true})()")) && !!(await seen("乙", "42 萬"))); check("拍賣：被超過寫在那張卡上，上面沒有多壹塊", await B.run("!!document.querySelector('.gc-now.lost')&&!document.querySelector('.gal-auction > .gal-msg')")); await m("拍賣·被超過");
+        const BOX = "!!document.querySelector('.nb-layer')", box = await B.run("(()=>{const b=document.querySelector('.md-mail');if(b)b.click();return !!b})()") && !!(await B.until(BOX, 5000)); // 信箱開著的時候按提示卡
+        check("拍賣：按提示卡的鈕，回到拍賣頁、最高是乙", (await B.run("(()=>{const b=" + CARD_BTN + ";if(!b)return false;b.click();return true})()")) && !!(await seen("乙", "42 萬"))); check("拍賣：信箱開著按提示卡，信箱有關掉", box && !(await B.run(BOX))); check("拍賣：被超過寫在那張卡上，上面沒有多壹塊", await B.run("!!document.querySelector('.gc-now.lost')&&!document.querySelector('.gal-auction > .gal-msg')")); await m("拍賣·被超過");
         // 乙兩場都已經最高，不能再喊；甲用另壹臺喊別幅，這壹頁壹樣整面重畫
         // 正在打金額，有人喊了畫面會重畫：打到壹半的字、焦點、游標都要在
         const INP = "document.querySelector('.gc-own input[data-lot=\"h~qa1\"]')";

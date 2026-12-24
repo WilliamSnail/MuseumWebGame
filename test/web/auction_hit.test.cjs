@@ -27,5 +27,6 @@ const read = f => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8");
   await hitShow({ notes: [say(CAS_AUC.wonLine, "晨")], done: [] }, null, () => n++); assert.equal(n, 2, "找不到畫：照樣歡呼");
   const hit = read("web/src/rooms/gallery/auction_hit.js"), fx = read("web/src/fx/hammer_3d.js");
   assert.ok(/import\("\.\.\/\.\.\/fx\/hammer_3d\.js"\)/.test(hit) && !/from "[^"]*(three|hammer_3d)/.test(hit), "three.js 有成交才載"); assert.ok(/!alive\(\)\) \{ whole = false; S\.end\(\)/.test(fx), "離開拍賣頁就收"); assert.ok(+fx.match(/SEC = ([\d.]+)/)[1] <= 3, "不超過 3 秒");
+  assert.ok(/label: "去看拍賣", run: \(\) => \{ closeBoards\(\); go\("gallery", \{ tab: "auction" \}\)/.test(read("web/src/rooms/ui_visit.js")), "被超過的提示卡：先把開著的框（信箱）關掉再去拍賣頁，不然蓋著看不到");
   console.log("auction_hit ok");
 })().catch(e => { console.error(e); process.exit(1); });
