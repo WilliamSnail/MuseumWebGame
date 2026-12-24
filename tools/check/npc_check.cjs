@@ -153,6 +153,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       const said = (w, s) => text(w, typeof s === "string" ? s.replace("{牌}", "同花順") : s, G.HD_SAY_LEN); // 泡泡放得下的長度
       if (trace) E(cw, "劇情角色不去賭場，不要寫 casino");
       else if (!isObj(c)) E(cw, "要寫成 { style, lines }");
+      else if (c.table !== undefined) { if (c.table !== false || Object.keys(c).length > 1) E(cw, "不上牌桌的旅客（小孩）只寫 { table: false }，不用打法和台詞"); }
       else {
         Object.keys(c).forEach(k => { if (!["style", "lines", "about"].includes(k)) E(cw, `不認得「${k}」（只能 style、lines、about）`); });
         if (!["careful", "basic", "bold", "wild"].includes(c.style)) E(cw + ".style", "要是 careful、basic、bold、wild 其中壹個");
