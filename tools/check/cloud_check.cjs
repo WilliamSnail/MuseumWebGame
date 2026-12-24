@@ -26,6 +26,8 @@ function deal(list, n, w = () => 1) {
 const PLAYS = {
   大標誌: ["casino_wait_check.cjs", "mark"],
   畫面交換: ["swap_check.cjs", "swap"],
+  放著不動: ["idle_anim.cjs", "idle"],
+  "放著不動:全部": ["idle_anim.cjs", "idle_all", "--all"], // 只列出來，指名才跑
   拚經濟電腦: ["econ_play_check.cjs", "econ", "--only", "電腦,大電腦"],
   拚經濟手機: ["econ_play_check.cjs", "econ", "--only", "手機,小手機"],
   立體動畫: ["fx_shot.cjs", "fx"],
