@@ -1,7 +1,8 @@
 // 地下收藏庫（決定 0207）的入口。畫面和 three.js 進去才下載。
-import { ADDONS, HIDE_CHROME, P, PANELS, SCREENS, go, lossFlow, setCellarSnd } from "../../core/ui_core.js";
+import { ADDONS, HIDE_CHROME, P, PANELS, SCREENS, go, lossFlow, persist, setCellarSnd } from "../../core/ui_core.js";
 import { UI, btn, h, note } from "../../core/ui_dom.js";
 import { isFree } from "../../../../shared/core/logic.js";
+import { hatFree } from "../../../../shared/social/hatcraft.js";
 import { fixParty } from "../../../../shared/social/party.js";
 import { NET } from "../../core/net_firebase.js";
 import { isOldBuild, reloadApp } from "../../core/ui_update.js";
@@ -38,7 +39,9 @@ const oweNow = async () => { if (!P || !P.cellar || !P.cellar.owe) return false;
 PANELS.coopResume = async () => { if (await oweNow()) return true; if (await backToParty()) return true; keptHint(); return false; };
 async function backToParty() {
   if (!UI.net || !NET.me || !P || isFree(P)) return false;
-  const pid = await NET.read(`partyOf/${NET.me.id}`), p = typeof pid === "string" && pid ? fixParty(await NET.read(`parties/${pid}`)) : null; if (!p || p.kind !== "board" || !p.members[NET.me.id]) return false;
+  const pid = await NET.read(`partyOf/${NET.me.id}`), p = typeof pid === "string" && pid ? fixParty(await NET.read(`parties/${pid}`)) : null, on = !!p && p.kind === "board" && !!p.members[NET.me.id];
+  if (hatFree(P, on && p.phase !== "lobby" ? pid : "")) persist(); // 網頁關著的時候隊伍散了：出發記的帽子放掉
+  if (!on) return false;
   if (p.phase === "lobby" && Object.keys(p.members).length + Object.keys(p.npcs).length < 2) { NET.call("partyAction", { pid, act: "leave" }).catch(() => {}); return false; } // 只剩自己、還沒開始：不用接回去
   joinCrate(pid); return true;
 }
