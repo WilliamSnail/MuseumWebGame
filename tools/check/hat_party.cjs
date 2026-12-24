@@ -1,15 +1,13 @@
-// 帽子打開前的兩人實測（決定 0231）：一起下去、磨帽子、換帽子、送人、舊分頁還沒重新整理。
-//   先在要測的工作副本把 shared/core/config.js 的 NUM.hats.open 改 true、wearOdds 改 100（只為了測，不要提交），再開模擬器和網頁：
-//     npm run local -- --set 3 --port 5393
-//     npm run qa:user -- --set 3 --nick 甲,乙 --pepes 8
-//   舊分頁那一步另外要一個「還沒打開」的網頁，接同一套模擬器（在 NUM.hats.open 還是 false 的資料夾裡開，例如主資料夾）：
-//     $env:VITE_EMU_SET='3'; npx vite --port 5394 --strictPort
-//   npm run heavy -- run node tools/check/hat_party.cjs --set 3 --port 5393 --old-port 5394 [--part down,swap,gift,old] [--out 資料夾]
-//   down  兩人一起下去走完一場（crate_party.cjs），看兩邊帽子磨掉多少、重新整理不會再磨一次；再跑一場帽盒換帽子（--case hat）
-//   swap  換帽子：換下來的回到手上、剩多少不變（圖鑑的換帽子畫面接好以前，直接叫規則）
+// 帽子的兩人實測（決定 0231）：真的登入、真的存檔、真的伺服器。說明卡、換帽子、送人、兩人融合、一起下去磨帽子。
+//   GitHub 上跑：npm run cloud -- mid --screens 帽子兩人（或 帽子下去、帽子離開、舊網頁登入）
+//   本機：先 npm run local -- --set 3 --port 5393、npm run qa:user -- --set 3 --nick 甲,乙 --pepes 8
+//     再 npm run heavy -- run node tools/check/hat_party.cjs --set 3 --port 5393 [--part news,swap,gift,fuse,down] [--out 資料夾]，跑完 npm run local -- --set 3 --stop
+//   news  打開以前的存檔第一次進館：每種送一頂、說明卡跳出來、按了就不再跳、再進來帽子沒有變多
+//   swap  換帽子：換下來的回到手上、剩多少不變（直接叫規則；畫面在點擊檢查的 codex:hats:open）
 //   gift  送人：帽子跟著走、剩多少不變、領兩次不會多一頂，兩個人加起來的帽子數不變
-//   old   舊分頁做佩佩：帽子總數不能變多（打開的 PR 還沒擋舊分頁的時候，這一步會紅，是對的）
-//   跑完關模擬器：npm run local -- --set 3 --stop（自己開的 vite 也要關：npm run who -- --close 5394）
+//   fuse  兩人融合：一個人的存檔還是舊的，小孩照樣戴得到；說「不要用我的帽子」的那個人，小孩沒戴；帽子總數不變
+//   down  兩人一起下去走完一場（crate_party.cjs），看兩邊帽子磨掉多少、重新整理不會再磨一次；再跑一場帽盒換帽子（--case hat）
+//   走到一半送人、離開在 crate_party.cjs --case hatleave；開著的舊網頁會不會被蓋住在 old_page_walk.cjs
 const path = require("path"), fs = require("fs"), os = require("os");
 const { spawnSync } = require("../dev/child.cjs");
 const { load } = require("../../test/load_shared.cjs");
@@ -17,8 +15,8 @@ const { open, sleep } = require("./crate_check.cjs");
 const { emuSaves } = require("../dev/emu/emu_doc.cjs");
 
 const args = process.argv.slice(2), val = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const SET = +val("--set", 3), PORT = val("--port", "5393"), OLD = val("--old-port", ""), USERS = val("--users", "甲,乙").split(",");
-const PARTS = val("--part", "down,swap,gift,old").split(","), OUT = path.resolve(val("--out", path.join(os.tmpdir(), "hat_party")));
+const SET = +val("--set", 3), PORT = val("--port", "5393"), USERS = val("--users", "甲,乙").split(",");
+const PARTS = val("--part", "news,swap,gift,fuse,down").split(","), OUT = path.resolve(val("--out", path.join(os.tmpdir(), "hat_party")));
 const G = load(), J = JSON.stringify, bad = [], line = (ok, t) => { console.log((ok ? "✓ " : "✗ ") + t); if (!ok) bad.push(t); };
 const { get, uidOf, readSave, editSave: edit } = emuSaves(SET), readP = async uid => (await readSave(uid)).save.profiles.challenge, editSave = (uid, f) => edit(uid, s => f(s.profiles.challenge)); // 改的時候不要有開著的分頁（它手上是舊的那份）
 
@@ -42,25 +40,27 @@ async function page(port, nick) {
   if (!(await b.until("window.__qaReady===true", 90000))) throw new Error(`${nick} 在 ${port} 進不了大廳（模擬器、網頁開好了嗎）`);
   return b;
 }
+const get0 = p => fetch(`http://127.0.0.1:${require("../dev/emu/emu_lib.cjs").ports(SET).rtdb}/${p}.json?ns=demo-pepe4`, { headers: { Authorization: "Bearer owner" } }).then(r => r.json()); // 隊伍在 Realtime Database
 const save = b => b.run("(async()=>{__qa.NET.flush&&await __qa.NET.flush();return true})()").then(() => sleep(1500));
 
 const parts = {
   async down(ids) {
-    for (const id of ids) await editSave(id, P => { P.pepes = {}; P.hats = G.newHats(); P.hats.v = 1; P.limited.stock = {}; }); // 上次跑剩的帽子清掉，重跑才算得準
-    const has = typeof G.hatRub === "function";
-    // 挑兩頂走完就會磨的（壹直有的本事）；規則三還沒合併的話隨便兩頂
-    const hats = G.PEPE_PARTS.find(p => p.name === "帽子").options.map(o => o.name).filter(h => G.isUsedHat(h) && !G.isCapMat(h) && (!has || G.hatAlways(h))).slice(0, 2);
-    const party = extra => spawnSync(process.execPath, ["tools/check/crate_party.cjs", "--set", String(SET), "--port", PORT, "--users", USERS.join(","), "--hats", hats.join("/"), "--out", path.join(OUT, "down"), ...extra], { stdio: "inherit", env: process.env }).status === 0;
-    line(party([]), `兩人戴${hats.join("、")}一起下去走完一場（上面是 crate_party 的結果）`);
-    const want = 100 - G.NUM.hats.make, after = [];
-    for (let i = 0; i < 2; i++) { const x = (await readP(ids[i])).hats.list.find(y => y.on); after.push(x && x.d); }
-    if (!has) console.log("－ 規則三（地下磨帽子）還沒合併：磨多少這次不查");
-    else {
-      const ok = d => d === want - G.NUM.hats.wear.always || d === want - G.NUM.hats.wear.small || d === want - G.NUM.hats.wear.big;
-      line(G.NUM.hats.wearOdds === 100 ? after.every(ok) : after.every(d => d === want || ok(d)), `走完以後兩人的帽子剩 ${after.join("%、")}%（下去以前 ${want}%）`);
-      for (let i = 0; i < 2; i++) { const b = await page(PORT, USERS[i]); await sleep(4000); await save(b); const d = (await readP(ids[i])).hats.list.find(y => y.on).d; line(d === after[i], `${USERS[i]} 重新整理以後沒有再磨一次（${d}%）`); b.close(); }
+    for (const id of ids) await editSave(id, P => { P.pepes = {}; P.hats = G.newHats(); P.hats.v = 1; P.limited.stock = {}; if (P.cellar) { delete P.cellar.paid; delete P.cellar.down; } }); // 上次跑剩的帽子清掉，重跑才算得準
+    // 四頂走完就算用過的（壹直有的本事），一人兩頂。磨不磨是一半機會，照這場的編號擲：編號存檔裡有，所以每一頂該不該磨都算得出來
+    const hats = G.PEPE_PARTS.find(p => p.name === "帽子").options.map(o => o.name).filter(h => G.isUsedHat(h) && !G.isCapMat(h) && G.hatAlways(h)).slice(0, 4), N = G.NUM.hats, want = 100 - N.make;
+    const party = (list, ...extra) => spawnSync(process.execPath, ["tools/check/crate_party.cjs", "--set", String(SET), "--port", PORT, "--users", USERS.join(","), "--hats", list, "--out", path.join(OUT, "down"), ...extra], { stdio: "inherit", env: process.env }).status === 0;
+    line(party(`${hats[0]},${hats[1]}/${hats[2]},${hats[3]}`, "--limit", "800"), `兩人戴${hats.join("、")}一起下去走完一場（上面是 crate_party 的結果）`);
+    const worn = P => P.hats.list.filter(y => y.on).map(y => y.d), after = []; let hits = 0;
+    for (let i = 0; i < 2; i++) {
+      const P = await readP(ids[i]), run = (P.cellar.paid || []).at(-1); line(!!run, `${USERS[i]} 這場結算過了`); after.push(J(worn(P)));
+      if (run) for (const y of P.hats.list.filter(x => x.on)) { // 沒結算就不用對：沒磨是當然的
+        const hit = G.mulberry32(G.hashStr(`hat:${run}:${y.on}`))() * 100 < N.wearOdds, cut = want - y.d; if (hit) hits++;
+        line(hit ? Object.values(N.wear).includes(cut) : cut === 0, `${USERS[i]} 的${y.hat}：這場${hit ? "擲到要磨" : "沒擲到"}，${want}% → ${y.d}%`);
+      }
     }
-    line(party(["--case", "hat"]), "帽盒換帽子（crate_party --case hat）");
+    console.log(hits ? `　四頂裡 ${hits} 頂要磨` : "　四頂都沒擲到：這次沒看到真的磨，再跑一次");
+    for (let i = 0; i < 2; i++) { const b = await page(PORT, USERS[i]); await sleep(4000); await save(b); const d = J(worn(await readP(ids[i]))); line(d === after[i], `${USERS[i]} 重新整理以後沒有再磨一次（${d}）`); b.close(); }
+    line(party(`${hats[0]}/${hats[1]}`, "--case", "hat", "--limit", "600"), "帽盒換帽子（crate_party --case hat）");
   },
   async swap(ids) {
     await editSave(ids[0], P => reset(P, "毛帽", ["廚師帽"]));
@@ -95,22 +95,46 @@ const parts = {
     line((await sum()) === before, `兩個人加起來的帽子數沒變（${before} → ${await sum()}）`);
     A.close(); B.close();
   },
-  async old(ids) {
-    if (!OLD) { console.log("－ 沒給 --old-port，舊分頁這一步跳過（怎麼開見檔頭）"); return; }
-    await editSave(ids[0], P => reset(P, "毛帽", ["廚師帽"]));
-    const before = hatsOfP(await readP(ids[0]));
-    const o = await page(OLD, USERS[0]);
-    const r = await inPage(o, `if(G.NUM.hats.open)return {stale:false};G.finishMake(U.P,${J(pick("廚師帽"))},{natural:50});U.persist();return {stale:true,n:Object.keys(U.P.pepes).length}`);
-    line(!!r && r.stale, `${OLD} 是還沒打開的舊網頁`);
-    await save(o); o.close();
-    const n = await page(PORT, USERS[0]); await sleep(2000); await inPage(n, "U.persist();return true"); await save(n); n.close();
-    const after = hatsOfP(await readP(ids[0]));
-    line(after.total <= before.total, `舊分頁做完、重新整理，帽子總數沒有變多（${before.total} → ${after.total}）`);
+  async news(ids) {
+    // 打開以前的樣子：沒有帽子的紀錄、沒有「要新網頁」的記號
+    await edit(ids[0], S => { delete S.need; S.tutorialDone = true; const P = S.profiles.challenge; P.pepes = {}; P.limited.stock = {}; delete P.hats; for (const h of ["毛帽", "皇冠"]) if (!P.unlocked.帽子.includes(h)) P.unlocked.帽子.push(h); });
+    const kinds = (await readP(ids[0])).unlocked.帽子.filter(h => G.isUsedHat(h) && !G.isCapMat(h)).length, want = kinds * G.NUM.hats.start, CARD = "!!document.querySelector('.hatnews')";
+    // 照玩家的路進館（不加 qa=：加了就不會自己跳任何卡）
+    const enter = async () => { const b = await open(`http://localhost:${PORT}/?user=${encodeURIComponent(USERS[0])}`, 375, 740); if (!(await b.until("window.__qa&&__qa.NET&&__qa.NET.loggedIn", 90000))) throw new Error("登不進去"); await sleep(1500); await b.run("__qa.enter()"); return b; };
+    const b = await enter(); line(await b.until(CARD, 40000), "舊玩家進館：說明卡跳出來"); const t = String(await b.run("(document.querySelector('.hatnews')||{innerText:''}).innerText")).replace(/\s+/g, " ");
+    line(t.includes(`送你 ${want} 頂`), `卡上寫的數字對（${want}）：${t.slice(0, 60)}`); await b.shot(path.join(OUT, "news.png"));
+    await b.run("[...document.querySelectorAll('.hatnews button')].find(x=>x.textContent.includes('知道了')).click()"); await sleep(2500); await save(b); b.close();
+    const S = (await readSave(ids[0])).save, P = S.profiles.challenge, got = hatsOfP(P).total;
+    line(got === want && !P.hats.gift && S.need === G.NUM.need, `存檔：${got} 頂、看過了、記號 ${S.need}`);
+    const c = await enter(); await c.until("__qa.P&&!!__qa.P()", 30000); await sleep(12000); line(!(await c.run(CARD)), "再進來一次：不再跳"); await save(c); c.close(); line(hatsOfP(await readP(ids[0])).total === want, "帽子沒有變多");
+  },
+  async fuse(ids) {
+    const ready = P => { reset(P, "皇冠", ["皇冠"]); P.insp = 999; P.sanity = 90; delete P.dark; P.injured = {}; P.day.fusions = 0; P.day.pairs = {}; };
+    const call = (b, fn, o) => b.run(`__qa.NET.call(${J(fn)},${J(o)}).then(r=>JSON.stringify(r||{ok:true}),e=>JSON.stringify({bad:e.message}))`).then(x => JSON.parse(x || "{}"));
+    for (const [name, noHat] of [["乙的存檔還是舊的", false], ["甲說不要用我的帽子", true]]) {
+      for (const id of ids) await editSave(id, ready);
+      const A = await page(PORT, USERS[0]), B = await page(PORT, USERS[1]), key = Object.keys((await readP(ids[0])).pepes)[0];
+      const inv = await call(A, "invite", { to: ids[1], kind: "fusion" }), at = await call(B, "inviteReply", { iid: inv.iid, accept: true }), pid = at.pid, act = (b, o) => call(b, "partyAction", Object.assign({ pid }, o));
+      line(!!pid, `${name}：組好隊${pid ? "" : "：" + J([inv, at])}`); if (!pid) { A.close(); B.close(); continue; }
+      await act(A, { act: "pick", keys: [key] }); await act(B, { act: "pick", keys: [key] }); if (noHat) await act(A, { act: "nohat", on: true }); await act(A, { act: "ready", ready: true }); await act(B, { act: "ready", ready: true });
+      // 開始前一刻把乙的存檔改成打開以前的樣子（直接改模擬器的資料庫）：等於乙開著的是舊網頁
+      if (!noHat) await edit(ids[1], S => { delete S.need; const P = S.profiles.challenge; delete P.hats; P.limited.stock = {}; });
+      const n0 = await Promise.all(ids.map(async id => hatsOfP(G.fixProfile(await readP(id), "challenge")).total)), r = await act(A, { act: "start" });
+      line(!!r.ok, `${name}：融合好了${r.ok ? "" : "：" + J(r)}`); await sleep(1500);
+      if (r.ok) {
+        const Q = (await get0(`parties/${pid}`)) || {}, res = Q.result || {}, wearOf = k => (k ? G.fromKey(k).帽子 : "（沒有小孩）"), P = await Promise.all(ids.map(readP)), S1 = (await readSave(ids[1])).save, mut = (res.mutations || []).join("、");
+        const inherit = G.fromKey(G.pepeKey(res.child || {})).帽子; console.log(`　小孩本來的帽子：${inherit}${mut ? "；突變：" + mut : ""}；甲的戴 ${wearOf(res.a && res.a.key)}，乙的戴 ${wearOf(res.b && res.b.key)}`);
+        if (inherit === "皇冠") { line(wearOf(res.a.key) === (noHat ? "沒有" : "皇冠"), `甲的小孩${noHat ? "沒戴" : "戴著皇冠"}`); line(wearOf(res.b.key) === "皇冠", "乙的小孩戴著皇冠"); } else console.log("　這次沒有遺傳到皇冠：只查總數");
+        const n1 = P.map(p => hatsOfP(p).total), fresh = inherit !== "皇冠" && G.isUsedHat(inherit); if (!fresh) line(J(n1) === J(n0), `兩個人的帽子總數沒變（${n0} → ${n1}）`);
+        line(S1.need === G.NUM.need && !!P[1].hats && P[1].hats.v === 1, "乙的存檔整理過了，也記上「要新網頁」");
+      }
+      await A.shot(path.join(OUT, noHat ? "fuse2.png" : "fuse1.png")); await act(A, { act: "leave" }); await act(B, { act: "leave" }); A.close(); B.close();
+    }
   },
 };
 
 (async () => {
-  if (!G.NUM.hats.open) { console.error("這份的 NUM.hats.open 還是 false：先改 true 再開模擬器（不要提交），見檔頭"); process.exit(1); }
+  if (!G.NUM.hats.open) { console.error("這份的 NUM.hats.open 還是 false：帽子沒打開，沒東西可以測"); process.exit(1); }
   fs.mkdirSync(OUT, { recursive: true });
   try {
     const ids = [await uidOf(USERS[0]), await uidOf(USERS[1])];

@@ -137,6 +137,7 @@ export function capOut(P, opt) {
   if (once) return `手上的「${opt}」只夠做最後壹隻，要帽布 ${once.again.cloth}，還差 ${once.again.cloth - hatHave(P).cloth}`;
   if (hatAlive(P, opt) > 0) return hand.some(x => x.d > 0 && !x.last) ? `手上的「${opt}」剩不到 ${NUM.hats.make}%，不夠再做壹隻` : `「${opt}」戴在佩佩頭上，先拿下來才能做`;
   if (hand.length) return `手上的「${opt}」${hand.some(x => x.last) ? "剩最後壹次，不能拿來做" : "壞了"}。要再拿壹頂：${how}`;
+  if (NUM.hats.open) return `${all.length ? `戴在頭上的「${opt}」${all.some(x => x.last) ? "剩最後壹次" : "壞了"}` : `手上沒有「${opt}」了`}。要再拿壹頂：${how}`;
   return `「${opt}」的材料用完了：${how}`;
 }
 

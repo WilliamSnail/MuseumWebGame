@@ -330,6 +330,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
           if (c === "稀有度") E(where, "不要指定稀有度（要靠運氣）");
           else if (!o) E(where, `need 的「${c}：${v}」不是手作坊的選項`);
           else if (when === "daily" && !o.start) E(where, `每日任務只能指定一開始就有的選項，「${v}」不是（大家今天都要做得到）`);
+          else if (c === "帽子" && !o.start) E(where, `任務指定的帽子只能是「沒有」或「棒球帽」，「${v}」要用素材造，不一定做得完`);
           else if (o.forbidden || o.mutant || o.gift || o.key) E(where, `「${v}」是特別的選項，不能當任務`);
         });
       }

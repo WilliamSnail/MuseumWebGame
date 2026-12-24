@@ -7,7 +7,7 @@ let n = 0; const T = (name, f) => { f(); n++; console.log("  ✓ " + name); };
 Promise.all(["web/src/panels/ui_hatswap.js", "web/src/rooms/cellar/crate_keep.js", "web/src/core/ui_core.js", "shared/core/config.js", "shared/core/logic.js", "shared/social/hatcraft.js", "shared/social/hatswap.js", "web/src/panels/hatswap_3d.js"].map(f => import("../../" + f))).then(([S, B, C, K, L, H, W, X]) => {
   C.setSave(L.newSave()); C.SAVE.profiles.challenge = L.newProfile("challenge"); C.useProfile("challenge");
   const P = C.P, make = hat => L.finishMake(P, { 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: hat, 姿勢: "站著" }, { natural: 20 }).key, a = make("棒球帽");
-  T("總開關沒開：沒有「換帽子」的鈕", () => assert.strictEqual(S.hatSwapButton(a, () => {}), null));
+  K.NUM.hats.open = false; T("總開關關著：沒有「換帽子」的鈕", () => assert.strictEqual(S.hatSwapButton(a, () => {}), null));
   K.NUM.hats.open = true;
   T("打開了才有；收藏裡沒有的那種沒有", () => { assert.ok(S.hatSwapButton(a, () => {})); assert.strictEqual(S.hatSwapButton("沒有這隻", () => {}), null); });
   T("走到壹半的那場：帶下去的不能換；算過的、昨天的不算", () => {

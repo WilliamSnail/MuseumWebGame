@@ -157,7 +157,7 @@ export const RARITY_TABLE = [
 
 // ---------- 數值（之後跑模擬再調） ----------
 export const NUM = {
-  need: 0, // 網頁至少要多新。只有「舊網頁繼續玩會把存檔弄錯」的時候才加 1：加了，開著的舊網頁都會被蓋住、要重新整理（shared/core/need.js）
+  need: 1, // 網頁至少要多新。只有「舊網頁繼續玩會把存檔弄錯」的時候才加 1：加了，開著的舊網頁都會被蓋住、要重新整理（shared/core/need.js）
   // 交代人熟識度、旅客好感度（決定 0151、0150 補充二；shared/social/npcrel.js）：只升不降；只換文字、稱號、旅客比較容易答應邀請（bondP 每級加幾 %），不給籌碼靈感
   npcRel: { maxEntries: 120, bondP: [0, 5, 10, 15], togetherHands: 5, // togetherHands：跟同壹位旅客壹起打滿幾手（21 點或德州）才算「同桌打牌」+2
     tapMax: 8, tapAnnoyed: 4, // tapMax 要跟 giver.src.tap.max 壹樣
@@ -309,7 +309,7 @@ export const NUM = {
   caps: { talk: 3, talkAgain: 2, rest: 3, sea: 3 },
   // 帽子要素材才造得出來、有耐久度（決定 0231，shared/social/hatcraft.js）。數字還沒跑模擬
   hats: {
-    open: false,              // 打開了沒。false：只有九頂鴨舌帽要用掉，不磨、不送，跟以前壹樣
+    open: true,               // 打開了沒。false：只有九頂鴨舌帽要用掉，不磨、不送，跟以前壹樣
     free: ["沒有", "棒球帽"],  // 不用用掉的
     start: 1,                 // 打開那天，解開過的每壹頂各送幾頂
     unlock: 1,                // 之後解開壹頂，當下送幾頂

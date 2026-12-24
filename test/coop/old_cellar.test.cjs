@@ -9,7 +9,8 @@ const J = x => JSON.parse(JSON.stringify(x)), D = "2026-12-24";
 const lost = (a, b, p = "") => (a && typeof a === "object" ? Object.keys(a).flatMap(k => (b && typeof b === "object" && k in b ? lost(a[k], b[k], p + "." + k) : [p + "." + k])) : a === b ? [] : [p]);
 
 T("存檔：讀進來一個欄位都沒少、值都一樣；再存再讀也一樣", o => {
-  const s = G.migrateSave(J(o.save)); assert.deepStrictEqual(lost(o.save, J(s)), []); assert.deepStrictEqual(lost(o.save, J(G.migrateSave(J(s)))), []);
+  const gift = [".profiles.challenge.hats.seq"], s = G.migrateSave(J(o.save)); assert.deepStrictEqual(lost(o.save, J(s)), gift); assert.deepStrictEqual(lost(J(s), J(G.migrateSave(J(s)))), []); // 只有帽子的流水號會變：打開帽子那天，解開過的各送壹頂（決定 0231）
+  assert.deepStrictEqual(J(s.profiles.challenge.hats.list.map(x => x.hat)).sort(), ["毛帽", "紙箱頂"].sort(), "以前在舊的地下解開的兩頂，也各送壹頂");
   const P = s.profiles.challenge; for (const k of ["coopReports", "hallReport", "coopDay"]) assert.ok(P[k], k); for (const k of ["best", "floorsDone", "foes", "coopDeep", "coopNpc", "cleared"]) assert.ok(P.cellar[k], "cellar." + k);
 });
 T("以前走出來的都還在：走過的層、怪物圖鑑、守門掉的、看懂的事、解開的帽子、掛在展廳的報告", o => {

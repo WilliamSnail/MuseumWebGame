@@ -15,7 +15,7 @@ import { HALL_THEME_TEXT } from "../../../shared/core/content.js";
 import { WEEKLY_TEXT } from "../../../shared/core/systems_text.js";
 import { isFresh, markFresh, markFreshEvents } from "../../../shared/core/fresh.js";
 import { isFree, isUnlocked, todayStr } from "../../../shared/core/logic.js";
-import { limitedInfo, ownsLimited } from "../../../shared/social/signin.js";
+import { limitedInfo, moreHat, ownsLimited } from "../../../shared/social/signin.js";
 import { SHOW_NOTES, SHOW_POSTER_PICK, SHOW_THEMES, SHOW_TIER_NAME, hasShowPending, noteCounts, noteOpen, noteRead, readShowNote, showBox, showHintDue, showItemOf, showPosters, showRewards, showStatus, showTiers, showTitle, sideNoteStatus, syncShow, takeShowPending, weekGold, weekItemOf } from "../../../shared/story/themeshow.js";
 import { APPLAUSE } from "../../../shared/social/applause.js";
 import { ART } from "../core/art.js";
@@ -200,7 +200,7 @@ function weeklyShow(W) {
   box.append(h("div", { class: "ts-week" }, h("span", { class: "sg-item-art", html: itemArt(it.id), "aria-hidden": "true" }),
     h("div", null, h("b", { class: "ts-name" }, `到金（${need} 分）：${info.name}`),
       h("p", { class: "ts-left" }, ok ? "到金了！週日過完（週壹 05:00 換週）就拿得到。" : `這週最高 ${W.best} 分，還差 ${need - W.best} 分。週日過完（週壹 05:00 換週）照最高分算。`),
-      have ? h("p", { class: "ts-now" }, `已經有了：到金換成靈感 +${NUM.signin.dupInsp}。`) : null)));
+      have ? h("p", { class: "ts-now" }, moreHat(P, it) ? "已經有了：到金再多壹頂。" : `已經有了：到金換成靈感 +${NUM.signin.dupInsp}。`) : null)));
   return box;
 }
 

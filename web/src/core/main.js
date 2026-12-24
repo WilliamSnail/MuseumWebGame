@@ -96,6 +96,7 @@ import "../css/rooms/hallnow.css"; // 展廳現在、評價（11-14，ui_hallnow
 import "../css/core/tabx.css"; // 頁籤牌子六種材質（11-14，docs/素材/頁籤牌子素材.md）
 import "../css/panels/scene.css"; // 幕（12-18，ui_scene.js）
 import "../css/panels/walk.css"; // 黑白格小房間（ui_walk.js）
+import "../css/panels/walk_after.css"; // 小房間推開以後（walk_after.js）
 import "../css/panels/lookup.css"; // 抬頭（ui_lookup.js）
 import "../css/panels/vote.css"; // 全館投票（11-28，ui_vote.js）：要放在 lobby2、today、pass、board 後面
 import "../css/core/landscape.css"; // 手機橫拿的版面和直拿的提示（決定 0043）。要蓋掉排在它前面的樣式
@@ -115,6 +116,7 @@ import "../rooms/ui_visit.js"; // 參觀館友的展廳、送佩佩、伺服器�
 import "../panels/ui_party.js"; // 邀請、隊伍、一起融合（多人版 M3，11-08）
 import "../rooms/ui_trace.js"; // 留下痕跡（留言牌、影子、幽影，11-09）
 import "../rooms/ui_coop.js"; // 舊的合作地下留下來的：看以前的探險報告、館友小卡的「邀請壹起打地下收藏庫」
+import "../panels/ui_hat_news.js"; // 帽子打開那天的說明卡（12-24，決定 0231）
 import "../panels/ui_signin.js"; // 每日簽到、簽到日曆、節日特展（11-09，決定 0030）
 import "../panels/ui_scene.js"; // 幕（12-18）：規則在 shared/story/scenes.js；ui_story 叫它
 import "../panels/ui_walk.js"; // 黑白格小房間（三步）
