@@ -5,14 +5,15 @@
 //   {
 //     "topic": "活動開跑通知", "type": "新功能",            類型：新功能／修正／平衡／內容／文件／伺服器
 //     "scope": ["tools/content/discord/announce.cjs"], "test": "npm test 全過",
-//     "why": ["翊文的原話"],                              會加引號，只放原話；沒有原話就不寫
-//     "reason": ["為什麼要改，自己的話"],                   不加引號（12-24：九篇把自己寫的原因放進引號，看起來像翊文說的）
+//     "why": ["為什麼要改"],                              自己寫的原因，不加引號。別的 session 派工的話也寫這裡，用自己的話講
+//     "said": ["原話"],                                   可以不寫。會加引號：只放翊文或 Yuga 的原話，一字不改
+//       （12-24 以前 why 會自動加引號，十幾篇把自己寫的、別的 session 說的放進引號，看起來像翊文說的。舊的 reason 併進 why 了，還寫會擋）
 //     "changed": ["改了什麼"], "checked": ["怎麼確認的"],
 //     "todo": ["還沒做的（可以不寫）"], "next": ["給下一個人（可以不寫）"], "related": ["docs/決定/0041-限時活動.md"],
 //     "ai": "Claude Opus 5.6（Claude Code）",                登記過就可以不寫（npm run team -- --me 名字 --ai 模型）；都沒有會擋，不猜
 //     "fun": "審查 6 分，改了…" 或 "不適用：只改工具",      新功能、平衡改到 shared／web 要寫（log_check 擋，docs/操作/好不好玩審查.md）
 //     "pit": "docs/規則/介面開發問題筆記.md 第三節" 或 "沒有新的，原因",   修正、伺服器、改了樣式要寫（log_proof 擋）。先把坑寫進那份筆記；哪種寫哪份看 docs/規則/踩過的坑.md 開頭
-//     "decision": { "title": "活動開跑通知", "who": "翊文", "why": ["原話"], "body": "## 決定\n\n1. …", "outdated": ["橫拿"], "replaces": "0043" }   可以不寫
+//     "decision": { "title": "活動開跑通知", "who": "翊文", "why": ["為什麼"], "said": ["原話"], "body": "## 決定\n\n1. …", "outdated": ["橫拿"], "replaces": "0043" }   可以不寫
 //       outdated：這個決定以後，哪些說法不能再出現在文件裡（正規式也行；沒有就寫 []）。會記進 tools/check/old_words.json，操作、規則文件還寫著就擋。
 //       replaces：整篇取代哪一篇（可以不寫）。會把舊的那篇標成被取代，列出誰還在引用舊的
 //       partly：只取代舊的一部分，例如 ["0200 倍率、成功率"]（可以不寫）。會在舊的那篇的狀態補上哪一部分被這篇取代；內文寫了「取代 NNNN」舊的卻沒標，npm test 會擋
@@ -26,6 +27,18 @@ const TYPES = ["新功能", "修正", "平衡", "內容", "文件", "伺服器"]
 const arr = a => (Array.isArray(a) ? a : a == null || a === "" ? [] : [a]);
 const list = (a, none) => (arr(a).length ? arr(a).map(x => `- ${x}`).join("\n") : `- ${none}`);
 const quote = a => arr(a).map(x => `> 「${x}」`).join("\n>\n");
+// 為什麼要改：why 是自己寫的，照樣放；said 是翊文或 Yuga 的原話，才加引號
+const WHERE = "原因寫 why（不加引號）；翊文或 Yuga 的原話才放 said（會加引號，一字不改）";
+function reasons(o, lead = "") {
+  if (o.reason != null) throw new Error("reason 這格沒有了：" + WHERE);
+  return [arr(o.why).join("\n\n"), arr(o.said).length ? lead + quote(o.said) : ""].filter(Boolean).join("\n\n");
+}
+// 要不要提醒：舊的習慣是把原話放 why，現在不會加引號了
+function whyHint(o) {
+  if (!arr(o.why).length) return "";
+  if (arr(o.why).some(x => /^\s*「[^]*」\s*$/.test(x))) return "why 裡整句都用「」包起來：是翊文或 Yuga 的原話就搬到 said，不是就拿掉「」";
+  return arr(o.said).length ? "" : "why 照你寫的放，沒有加引號。有翊文或 Yuga 的原話，放 said";
+}
 function normSpec(s) { return Object.assign({}, s, { scope: arr(s.scope), related: arr(s.related), test: Array.isArray(s.test) ? s.test.join("；") : s.test }); }
 
 // 決定的下一個號碼
@@ -53,7 +66,7 @@ PR: 無
 
 ## 為什麼要改
 
-${[quote(s.why), arr(s.reason).join("\n\n")].filter(Boolean).join("\n\n")}
+${reasons(s)}
 
 ## 改了什麼
 
@@ -83,9 +96,7 @@ function decisionText(d, num, now) {
 
 ## 背景
 
-${d.who || "翊文"}：
-
-${quote(d.why)}
+${reasons(d, `${d.who || "翊文"}：\n\n`)}
 
 ${String(d.body).trim()}
 `;
@@ -111,6 +122,7 @@ function main() {
   const [y, mo, d] = now.slice(0, 10).split("-");
   { const m = require("../dev/sign.cjs").me(); if (!s.author) s.author = m.who; if (!s.session) s.session = m.session; if (!s.ai) s.ai = m.ai; if (!s.ai) throw new Error("ai 要寫你是哪個模型，例如「Claude Opus 5.6（Claude Code）」；或先登記：npm run team -- --me 名字 --ai 模型"); } // 誰的電腦就寫誰（12-22：Yuga 加進來以後，不能都寫翊文）
   if (s.decision && !s.decision.who) s.decision.who = s.author;
+  for (const [w, o] of [["日誌", s], ["決定", s.decision]]) if (o) { reasons(o); const h = whyHint(o); if (h) console.log(`${w}的 ${h}`); } // 寫任何檔以前先看，舊的寫法在這裡就停
   if (s.decision) {
     const dir = path.join(ROOT, "docs", "決定"), num = nextDecision(fs.readdirSync(dir)), f = path.join(dir, `${num}-${safeName(s.decision.title)}.md`);
     fs.writeFileSync(f, require("../dev/doc_yi_fix.cjs").fixText(decisionText(s.decision, num, now)));
@@ -127,4 +139,4 @@ function main() {
   console.log(spawnSync(process.execPath, ["tools/check/log_index.cjs"], { cwd: ROOT, encoding: "utf8" }).stdout.trim());
 }
 if (require.main === module) { try { main(); } catch (e) { console.error(e.message); process.exit(1); } }
-module.exports = { nextDecision, safeName, logText, decisionText, partlyText, normSpec };
+module.exports = { nextDecision, safeName, logText, decisionText, partlyText, normSpec, whyHint };

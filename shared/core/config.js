@@ -157,6 +157,7 @@ export const RARITY_TABLE = [
 
 // ---------- 數值（之後跑模擬再調） ----------
 export const NUM = {
+  need: 0, // 網頁至少要多新。只有「舊網頁繼續玩會把存檔弄錯」的時候才加 1：加了，開著的舊網頁都會被蓋住、要重新整理（shared/core/need.js）
   // 交代人熟識度、旅客好感度（決定 0151、0150 補充二；shared/social/npcrel.js）：只升不降；只換文字、稱號、旅客比較容易答應邀請（bondP 每級加幾 %），不給籌碼靈感
   npcRel: { maxEntries: 120, bondP: [0, 5, 10, 15], togetherHands: 5, // togetherHands：跟同壹位旅客壹起打滿幾手（21 點或德州）才算「同桌打牌」+2
     tapMax: 8, tapAnnoyed: 4, // tapMax 要跟 giver.src.tap.max 壹樣
