@@ -56,7 +56,7 @@
 | 一張好幾格的綠底素材切成一條（怪物姿勢、特效、圖示） | `~/anaconda3/python.exe tools/assets/cut_frames.py 原圖 輸出.webp --rows 6 [--cell 200]`（`--rows 4,3` 每排幾格；用法在檔案開頭） |
 | **預告片**（翊文 11-22）：照遊戲畫面 → 逐格畫 → 兩種配樂（原創合成、web/public/sfx 素材）合成 mp4，放 `docs/素材/預告片/` | 先開 dev server（port 5391），`node tools/assets/trailer/shots.cjs`；關掉 dev server 再 `node tools/assets/trailer/render.cjs`（`--stills 2,13,54` 只畫幾格看、`--skip-frames` 只重做配樂、`--serve` 自己用瀏覽器看）。分鏡和秒數在 `docs/素材/預告片/分鏡.md` |
 | 給翊文生素材：Prompt 做成網頁，每張有參考圖、「複製參考圖」「複製 Prompt」兩顆鈕 | `node tools/assets/flat_prompts.cjs --src 清單.md --out 網頁.html`（清單可以寫自己的參考圖；沒播的劇情放 `.claude/`）。不寫就是 `docs/素材/地下室素材Prompt.html`（從 `docs/素材/地下室素材清單.md` 產生，不要手改） |
-| 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --name 名字 --branch claude/主題 --road "要做什麼"`（`--remove` 收掉）。`--road` 會先寫進 `docs/未來更新.md`，沒寫不給開。主資料夾太舊會順便更新，不能更新的提醒一句。放在工作副本資料夾：主資料夾叫 `main` 時是它旁邊的 `wt\`，不然是 `.claude\worktrees\`；合併以後 `wt_clean` 會自己收（下次有人開副本、或 `ship` 上線時；6 小時內動過的先不收）。現在有哪些可以收、哪些放很久沒併：`node tools/dev/wt_clean.cjs`（只看不刪）。要放別的地方才用 `--dir 路徑`（那種不會自己收）。只是要看別組的分支（照圖、開本機網頁）：`npm run wt -- --look 分支`，固定開在 `review`，看完 `--name review --remove` |
+| 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --name 名字 --branch claude/主題 --road "要做什麼"`（`--remove` 收掉）。`--road` 會先寫進 `docs/未來更新.md`，沒寫不給開。主資料夾太舊會順便更新，不能更新的提醒一句。放在工作副本資料夾：主資料夾叫 `main` 時是它旁邊的 `wt\`，不然是 `.claude\worktrees\`；合併以後 `wt_clean` 會自己收（下次有人開副本、或 `ship` 上線時；6 小時內動過的先不收）。GitHub 上併完、沒有人在用的 `claude/` 分支也一起收（12-25）。現在有哪些可以收、哪些放很久沒併（這台電腦的、GitHub 上的）：`node tools/dev/wt_clean.cjs`（只看不刪）。要放別的地方才用 `--dir 路徑`（那種不會自己收）。只是要看別組的分支（照圖、開本機網頁）：`npm run wt -- --look 分支`，固定開在 `review`，看完 `--name review --remove` |
 | 整理 session 交接信箱 `.claude/交接/`（不進 git；12-11 翊文：「很亂」） | `npm run handoff:tidy` 列清單，`-- --do` 搬到 `to_delete/交接/`（7 天沒動的；交接資料夾放了 `自動搬.txt` 以後，`npm run wt` 順便搬），`-- --now 名字` 做完馬上搬，`-- --find 名字` 找檔。素材原檔、玩家回報、劇情、repo 或記憶提到的不搬 |
 | 按 GitHub 的手動流程，只認新的那一次、照結束碼回報 | `npm run wf -- discord-log.yml -f hours=2 --grep "^2026-"`（多行文字用 `--file 名字=檔案`） |
 | 看、改模擬器的資料（莊家破產、隱身、次數歸零） | `npm run emu:doc -- --set 8 data casinoHouse/main bankroll=-500000` |
@@ -102,7 +102,7 @@
 | **館友證的來源檢查**（登記表 `shared/social/pass_sources.js`、白名單 `tools/check/pass_gaps.json`；新增存檔欄位或玩家拿得到的東西要登記；`npm test` 會跑） | `npm run pass:check` |
 | **程式的規矩**（shared/ 純函式、無限動畫白名單、`.replace(字串, 字串)`、新加的畫面文字用一、改名對照；`npm test` 會跑；改規矩或白名單看 `tools/check/code_rules.cjs` 開頭） | `npm run code:check [-- --base origin/main --only 1,4]`（第 4 項只看跟 base 比新加的行；沒給 base 就用 origin/main 和 HEAD 的共同祖先） |
 | **畫面版面檢查（改了畫面，上線前一定要跑）**：自己起 dev server、無頭瀏覽器開主要畫面（`#畫面` 假資料，自動靜音），手機 375×740 和電腦 1440×960；報超出視窗、按鈕被切、字變直排等。要登入的畫面跳過。要瀏覽器，不在 `npm test`。舊問題列在 `tools/check/ui_check_known.json`，不擋 | `npm run ui:check [-- --screens lobby,today --sizes phone --shots 資料夾 --url http://localhost:5173]`（`tools/check/ui_check.cjs`；有新問題 exit 1；`--all` 連舊問題也印；畫面清單是檔案開頭的 SCREENS，新房間、新頁籤沒列 `npm test` 會擋） |
-| **真的去點（改了畫面，上線前一定要跑）**：15 種視窗大小，每個能按的東西點五個點（p360 另外量手指滑不滑得動：`ui_swipe.cjs`；館友證在兩種手機大小量換頁有沒有從開頭看起：`ui_turn.cjs`）；報點不到（誰擋住）、突出去、一打開就被浮鈕壓到、字被蓋住、字疊字、字太淡（`ui_ink.cjs`，用截圖算）、捲不到、太小、兩層捲、整頁左右跑。玩到一半的狀態（輪到我、確認窗、邀請卡）也會量，要加新的寫在 `ui_states.cjs`。名詞和做法在 `docs/規則/介面開發問題筆記.md`。全部約 11 分鐘，只看改到的不用一分鐘；邊改邊量加 `--fast`（不重開網頁，直接換大小）；加 `--shots 資料夾` 有問題的一件照一張。舊問題和誰在修列在 `tools/check/ui_reach_known.json`，不擋，修好就刪 | `npm run ui:reach -- --screens crate,crate:pick --sizes p360,d1366`（`tools/check/ui_reach.cjs`） |
+| **真的去點（改了畫面，上線前一定要跑）**：16 種視窗大小，每個能按的東西點五個點（p360 另外量手指滑不滑得動：`ui_swipe.cjs`；館友證在兩種手機大小量換頁有沒有從開頭看起：`ui_turn.cjs`）；報點不到（誰擋住）、突出去、一打開就被浮鈕壓到、字被蓋住、字疊字、字太淡（`ui_ink.cjs`，用截圖算）、捲不到、太小、兩層捲、整頁左右跑。玩到一半的狀態（輪到我、確認窗、邀請卡）也會量，要加新的寫在 `ui_states.cjs`。名詞和做法在 `docs/規則/介面開發問題筆記.md`。全部約 11 分鐘，只看改到的不用一分鐘；邊改邊量加 `--fast`（不重開網頁，直接換大小）；加 `--shots 資料夾` 有問題的一件照一張。舊問題和誰在修列在 `tools/check/ui_reach_known.json`，不擋，修好就刪 | `npm run ui:reach -- --screens crate,crate:pick --sizes p360,d1366`（`tools/check/ui_reach.cjs`） |
 | **手機手指往上推，捲不捲得動**、按住有沒有反應（模擬手指，印出哪個框捲了多少） | `node tools/check/touch_scroll.cjs --screen pillow --at ".pl-stage"` |
 | 手作坊說明卡的立體帽子一張照完：每頂平常的樣子、發動的動作四個時間點 | `npm run shot -- "http://localhost:5173/?hs=0-14#workshop:hats" --size 1400x1000 --js tools/dev/shot/hat_sheet.page.js` |
 | 量每頂帽子的平面圖實際多大（加新帽子、改畫法要重跑） | `npm run heavy -- run node tools/assets/hat_fit.cjs` |
@@ -117,7 +117,7 @@
 | **銀行資料一直在更新時還好不好用**：按著的時候剛好更新、連續更新 40 次看計時器、捲動、鍵盤焦點。改了 `quiet_patch.js`、`quiet_render.js`、銀行的外框，上線前跑（約一分鐘） | `npm run bank:live`（`tools/check/bank_live.cjs`） |
 | **點擊、版面、銀行的檢查，搬到 GitHub 上很多台同時跑**：不佔這台電腦、不用排隊。先 commit。要登入的用 `cloud -- mid`。同一個分支、同一種檢查一次只能跑一個，後送的會把前一個取消（報告寫「只回來 0 份」就是這樣），所以要看的畫面一次寫完 | `npm run cloud -- reach`、`cloud -- ui`、`cloud -- bank`，只看幾個畫面加 `--screens crate,lobby`（`tools/check/cloud_check.cjs`） |
 | **點擊檢查快滿了**：哪幾種樣子重複、誰還在量；分台用的倍數跟實際差多少。只列出來，不刪 | 先全部跑一次（`npm run cloud -- reach`），用 `gh run download 編號 -D 資料夾` 抓回來，再 `node tools/check/reach_same.cjs 資料夾`；看倍數加 `--heavy` |
-| 請 GitHub 照整張照片（這台電腦開不了瀏覽器的時候）：指名畫面，15 種大小各一張，跑完抓回來 | `npm run cloud -- reach --screens casino --photos 資料夾` |
+| 請 GitHub 照整張照片（這台電腦開不了瀏覽器的時候）：指名畫面，16 種大小各一張，跑完抓回來 | `npm run cloud -- reach --screens casino --photos 資料夾` |
 | iPhone 的 Safari 看畫面（`iphone_shot.cjs`）：GitHub 的 Mac 開 iPhone 模擬器，大小兩支各看五個畫面，量下面那排鈕、整頁捲動、立體畫面，照片抓回來。要 35 分鐘，手動按，一次一台 | `npm run cloud -- iphone --photos 資料夾`（`--screens lobby,codex` 只看幾個） |
 | **換日、換週、跨年、節日那天會不會壞**：把 GitHub 那台機器的時間整個撥到那天，登入、開著頁面等 05:00 換日、十二個房間走一遍；錯誤、伺服器失敗、畫面上的 undefined 都會列出來，每一格存照片和文字。要走哪幾天改檔案裡的 `TIMES`。只動一個行程的時間用 `qa_clock.cjs`；只跑測試用 `npm test -- --date` | `npm run cloud -- mid --screens 撥時鐘年底,撥時鐘年初 --photos 資料夾`（`tools/check/clock_walk.cjs`，約 15 分鐘，自己的電腦上會拒絕） |
 | 日誌有沒有交代：改了樣式寫點擊檢查的結果、加了新工具寫找過什麼、修了東西寫坑記在哪份筆記、改了程式寫「文件改了／不用改」（沒寫會列出提到它的句子）、路線圖同一件事的那行有沒有收（CI 和 ship 會擋） | `node tools/check/log_proof.cjs --base origin/main` |
@@ -133,6 +133,7 @@
 | 誰在用電腦：照工作副本列開著幾支程式、記憶體、開多久；`--sweep` 把沒人控制的測試瀏覽器收掉 | `npm run who [-- --sweep]` |
 | 兩個人、好幾個 AI 一起做：開著的 Issue（有沒有人接）、誰在做什麼、跟我改到同一個檔的（這台電腦上還沒開 PR 的也看得到）。`--who 賭場` 派工作前先問誰正在改那裡、`--start` 開工先說一聲、`--to Yuga` 交接、`--done 號碼 "回覆"` 做好、上線、確認過（先留言再關）、`--reply` 還要等的（只留言）、`--status` 看 Issue 狀態會改成什麼、`--me` 登記署名（`docs/操作/一起開發.md`）。直接跑的最後印「可以派的」：路線圖的 ⬜ 照「誰」分，總 session、整理名下的另外列 | `npm run team [-- --start "主題"]` |
 | **推之前的快檢查**：GitHub 最常擋、本機幾秒就查得出來的（日誌、規劃狀態、檔案表、素材索引、import、測試登記、程式的規矩…），加這個分支改到的測試。先 commit、併 `main` 再跑；`ship` 用同一份 | `npm run quick`（最慢的幾支：`-- --slow`；清單在 `tools/release/quick.cjs`） |
+| 快檢查的「改到什麼才跑」有沒有漏：每支檢查真的跑一次，看它讀了哪些檔。在 `quick.cjs` 加一支、改條件以後跑（約一分鐘） | `node tools/release/quick_reads.cjs` |
 | 幾支互不相干的檢查同時跑，壞的印出來（推之前的快檢查用這支） | `node tools/dev/par.cjs 檔1 檔2 …` |
 | 大量計算、整套測試的共用零件：`low()` 低優先、`jobs()` 開幾支、`waitTurn(名字)` 全部 session 最多兩組、滿了排隊。`npm run heavy -- 1 18:00` 調低到幾點、`-- run node 腳本` 包著臨時腳本排隊。什麼時候要用看 [session分工](../docs/操作/session分工.md) | `tools/dev/heavy.cjs` |
 | 看今天的館訊（館方公告標題）長怎樣 | `node tools/content/discord/discord_digest.cjs [--date 2026-11-15]`（只印；每天的館訊是 18:17 跟傍晚行情合成一則，伺服器 `functions/stock/evening_post.js` 發；以前 20:00 的 `discordDigestTick` 11-28 起不做事；GitHub 的 `discord-digest.yml` 只留手動補發） |
@@ -173,7 +174,7 @@
 | `tools/assets/origin_art.cjs` | 畫圖書館六種書封面和「地圖」頁籤：顏色和紋章在 `web/src/rooms/origin/origin_art.js`，用無頭瀏覽器轉成 webp。裡面的 `svgToWebp(清單, 資料夾, 品質)` 可以給別的工具用。 |
 | `tools/assets/hat_sheet.cjs` | 帽子總覽圖：每頂 × 每種姿勢，加兩排館友證小圖大小的，照成一張 PNG；新帽子畫好先看這張。預設照做到一件事就送的那幾頂，也可以指定帽子名或 `--all`，`--out` 指定存哪。 |
 | `tools/assets/casino_mark.cjs` | 把 Hamachi Casino 的標誌存成透明底的 webp（橫、直各一張），放 `web/public/casino/`。畫法只有一份，在 `web/src/rooms/casino/casino_mark.js`，改了再跑這支。 |
-| `tools/assets/bank_mark.cjs` | 畫 Yuga Bot 銀行的標誌和金屬卡面（整張、縮小用、行名、刻的門、拉絲），放 `web/public/bank/`。要改顏色、線條就改這支再跑；`--no-brush` 不開瀏覽器。 |
+| `tools/assets/bank_mark.cjs` | 畫 Yuga Bot 銀行的標誌和「昱佩嵐卡」（小標誌、行名、卡上的大 Y、晶片、拉絲），放 `web/public/bank/`；大廳的兩個銀行小圖示也是它畫的。要改顏色、線條就改這支再跑；`--no-brush` 不開瀏覽器。 |
 | `tools/assets/gen_index.cjs` | 素材索引的清單部分：掃 web/public 和 web/src/assets 的圖，照用途分類，寫進 docs/素材/README.md 的 AUTO 區。 |
 | `tools/check/doc_fresh.cjs` | 入口文件要寫「最後確認」日期（11-29，翊文：新人跟在做的人都能 navigate 嗎；研究：過期的文件比沒有更糟） |
 | `tools/check/doc_shape.cjs` | 兩份狀態頁的寫法（11-27，翊文同意參考 hub 寫法；npm test 會擋）： |

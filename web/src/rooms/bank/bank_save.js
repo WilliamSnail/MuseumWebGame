@@ -4,7 +4,7 @@
 import { UI, btn, h } from "../../core/ui_dom.js";
 import { rerender } from "../../core/ui_core.js";
 import { keyBeep } from "../../fx/bank_sfx.js";
-import { bankName } from "./bank_mark.js";
+import { bankChip, bankName } from "./bank_mark.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 const sign = n => (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
@@ -37,7 +37,7 @@ function amount(key, label, chips, sync) {
     chips.length ? h("div", { class: "bank-sw-chips" }, chips.map(([t, n]) => h("button", { type: "button", class: "bk-chip", onClick: () => set(n) }, t))) : null];
 }
 // 活存餘額：電腦和手機同壹張金屬卡面（12-24）
-const balance = n => h("div", { class: "bank-plate bal" }, bankName(), h("span", null, "目前活存餘額"), h("b", null, fmt(n)));
+const balance = n => h("div", { class: "bank-plate bal" }, bankName(), bankChip(), h("span", null, "目前活存餘額"), h("b", null, fmt(n)));
 const stat = (label, value, note) => h("div", { class: "bank-sw-stat" }, h("span", null, label, note || null), h("b", null, value));
 
 function depositCard(v, kit) {

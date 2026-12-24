@@ -220,8 +220,10 @@ export function scWithThing(sc, t) {
 }
 // 壹起下去：隊長選的那個 id 是哪壹場。伺服器用這個找，跟網頁打開的要壹樣（不壹樣就會兩個人看到不同的地圖）。
 //   o：{ data 每天的資料（copy_shared.cjs 打包的 CELLAR_DATA）, today, more 示範的今天, bases 每層的常設場景 }。只找得到今天的；別天的、不認得的回 null
+//   每日檔的編號，網頁那邊前面多了週名（story/core.js 的 storyWeekAt：2026-W52/s-…），打包的這份沒有：兩種都認，回去的壹律是有週名的，每場只用壹種編號（12-25：12-24 第壹次有每日場景，不能壹起去、也沒有海底撈）
 export function scTogether(id, o) {
-  const D = (o.data && o.data.days && o.data.days[o.today]) || null, week = D && o.data.weeks[D.week], thing = week ? scWeekThing({ cellarWeek: week }, D.n) : null, own = [D && D.scene].concat(o.more || []).find(x => x && x.id === id); if (own) return own;
+  const D = (o.data && o.data.days && o.data.days[o.today]) || null, week = D && o.data.weeks[D.week], thing = week ? scWeekThing({ cellarWeek: week }, D.n) : null, own = (o.more || []).find(x => x && x.id === id); if (own) return own;
+  const full = D && D.scene ? `${D.week}/${D.scene.id}` : ""; if (full && (id === D.scene.id || id === full)) return Object.assign({}, D.scene, { id: full });
   const base = Object.values(o.bases || {}).find(x => x.id === id); return base ? scWithThing(base, thing) : null;
 }
 // 同壹天只能有壹樣東西有新變化（這週那樣東西、書裡講過的東西都算）。第壹次出現不算變化。days：這週的 dN.json（第 1 天在最前面）

@@ -37,6 +37,7 @@ const PURE_ALLOW = {
 };
 // 2. 無限動畫：「css 檔名」→ { names: 動畫名字, why }。全部都被 rest.js 在 45 秒沒操作時停掉。
 const INFINITE_ALLOW = {
+  "bank_mark.css": { names: ["bank-y-glow", "bank-wait-run"], why: "銀行載入中的標誌和進度線，資料壹到整塊就換掉" },
   "casino.css": { names: ["cas-shake", "slTease", "slRun"], why: "緊張的牌在抖；拉霸機正在轉的時候的燈和線，停了就換成閃幾下的" },
   "fx.css": { names: ["fx-bob"], why: "等你擲骰時骰子輕輕上下浮動" },
   "landscape.css": { names: ["orTurn", "orFade"], why: "「請轉方向」的示意動畫（只在提示畫面）" },
