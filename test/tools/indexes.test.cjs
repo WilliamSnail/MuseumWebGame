@@ -1,6 +1,6 @@
 // 自動索引和漏列檢查（file_index、index_cover、recent、ship 的現況提醒）：node test/tools/indexes.test.cjs（npm test 也會跑）
 const assert = require("assert");
-const FI = require("../../tools/content/file_index.cjs");
+const FI = require("../../tools/content/file_index.cjs"), { blocking } = require("../../tools/content/regen.cjs");
 const IC = require("../../tools/check/index_cover.cjs");
 const RC = require("../../tools/content/day/recent.cjs");
 const SHIP = require("../../tools/release/ship.cjs");
@@ -40,8 +40,13 @@ T("ship 的現況提醒：改了遊戲又超過 7 天才提醒", () => {
   assert.strictEqual(SHIP.statusReminder(["docs/a.md"], old, now), "");
   assert.strictEqual(SHIP.statusReminder(["web/src/a.js"], now - 86400000, now), "");
 });
+T("表過期：PR 上照樣擋，main 部署時只提醒；別的錯都照樣擋", () => {
+  const stale = "docs/規則/檔案表.md 不是最新的：跑 …", dup = "docs/決定/：編號 0100 重複了", said = [], main = { GITHUB_ACTIONS: "true", GITHUB_REF: "refs/heads/main" };
+  assert.deepStrictEqual(blocking([stale, dup], main, x => said.push(x)), [dup]); assert.strictEqual(said.length, 1);
+  assert.deepStrictEqual(blocking([stale], { GITHUB_ACTIONS: "true", GITHUB_REF: "refs/pull/1/merge" }), [stale]); assert.deepStrictEqual(blocking([stale], {}), [stale]);
+});
 T("現在的 repo：檔案表是最新的、索引都列齊了", () => {
-  assert.deepStrictEqual(FI.check(), []);
+  assert.deepStrictEqual(blocking(FI.check()), []);
   const { execFileSync } = require("../../tools/dev/child.cjs");
   const files = execFileSync("git", ["-c", "core.quotepath=off", "ls-files"], { cwd: require("path").join(__dirname, "..", ".."), encoding: "utf8" }).split(NL).filter(Boolean);
   assert.deepStrictEqual(IC.check(files), []);

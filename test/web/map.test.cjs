@@ -34,6 +34,22 @@ eq(G.mapSpots("2027-01-01", { clues: { "c-x": "2026-12-30" } }, S).every(s => s.
 eq(G.mapSpots("2026-11-16", null, S).map(s => s.lit), [false, true], "P 是 null");
 eq(G.mapSpots("2026-11-16", { clues: [] }, S).map(s => s.lit), [false, true], "clues 是陣列");
 eq(G.mapSpots("2026-11-16", {}, [null, { id: "x" }, { id: "y", from: 5 }]).length, 0, "壞的點略過");
+// 5c. 每日任務「去地圖上找哪裡變了」：只能指那天有變的；點對了就完成，沒有線索的點也跟著看得清
+{
+  const M = [{ id: "m-a", from: "2026-11-16", line: "甲", need: "c-x", more: [{ from: "2027-01-13", line: "乙" }] }, { id: "m-b", from: "2027-01-13", line: "新的點" }];
+  eq(["2026-11-16", "2027-01-12", "2027-01-13"].map(d => G.mapChangedOn("m-a", d, M)), [true, false, true], "那天有沒有變");
+  eq([G.mapChangedOn("m-b", "2027-01-13", M), G.mapChangedOn("m-zz", "2027-01-13", M)], [true, false], "新出現的點也算變；沒有這個點不算");
+  const t = { id: "t1", kind: "map", at: "m-a", date: "2027-01-13", day: 3 }, W = { days: [], rooms: [] }, P = { clues: {} };
+  eq([G.taskTarget(t, W), G.taskCount(P, W, t)], [1, 0], "還沒找");
+  ok(!/巷|橋|m-a/.test(G.taskText(t, W)), "任務的標題不說是哪裡");
+  eq(G.taskGo(t, W), { room: "origin", params: { tab: "map" } }, "前往：圖書館的地圖");
+  eq(G.mapSpots("2027-01-13", P, M)[0].lit, false, "還沒找到：沒有線索的看不清");
+  G.fetchMark(P, [G.mapMarkKey("m-a", "2027-01-13")], "2027-01-14");
+  eq(G.taskCount(P, W, t), 1, "隔天才找到也算");
+  eq(G.taskCount(P, W, Object.assign({}, t, { date: "2027-01-20" })), 0, "同一個點下次再變，要重新找");
+  eq(G.mapSpots("2027-01-14", P, M)[0].lit, true, "找到過就看得清");
+  G.pruneStory(G.storyState(P), "2027-04-30"); eq(G.mapSpots("2027-04-30", P, M)[0].lit, true, "過很久還是看得清");
+}
 // 5b. 點會換句子：日期到了才換，舊的留著
 {
   const M = [{ id: "m-m", from: "2027-01-04", line: "甲", more: [{ from: "2027-01-13", line: "乙" }, { from: "2027-02-01", line: "丙" }] }];
