@@ -338,5 +338,14 @@ T("短線還是一定虧：買了隔天賣回，加上隨機走勢（最壞情�
   const be = G.casArtBreakEven({ tier: 1, date: DAY }, "r", DAY, G.casHouseFix(G.casHouseNew(), DAY).house, C.tiers[1].base);
   assert.ok(be >= 10 && be <= 14, "回本 " + be);
 });
+T("補名冊：只加不改、重跑沒事、沒人拿著的得標畫記館外收藏家", G => {
+  const { backfill } = require("../../tools/fb/art_backfill.cjs");
+  const book = G.casArtBookFix(null), owners = [{ uid: "u1", nick: "甲", own: { a: { d: DAY, paid: 5 } } }, { uid: "u2", nick: "乙", own: { a: { d: DAY, paid: 5 } } }];
+  const done = [{ kind: "house", work: "b", price: 7 }, { kind: "house", work: "a", price: 7 }, { kind: "house", work: "c", price: null }, { kind: "player", work: "d", price: 7 }];
+  const r = backfill(G, book, owners, done);
+  assert.strictEqual(r.own, 2); assert.strictEqual(r.npc, 1); assert.strictEqual(book.works.b.npc, "館外收藏家"); assert.ok(!book.works.c && !book.works.d);
+  const again = backfill(G, book, owners, done);
+  assert.strictEqual(again.own + again.npc, 0);
+});
 console.log(`藝術市場：${pass} 項過，${fail} 項沒過`);
 if (fail) process.exit(1);

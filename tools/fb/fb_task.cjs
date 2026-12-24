@@ -9,6 +9,7 @@
 //   stock-reroll  清掉莊家「今天調過股價了」的記號，下壹個進賭場的人會重新照當天的行情算壹次。
 //                 只動 casinoHouse/main 的 stk.day，不碰股價、不碰任何人的錢包。
 //                 什麼時候用：調價那天算錯了（例如 11-14 七支全變 9,996），修好之後要當天就重算，不想等隔天換日。
+//   art-backfill  補館藏名冊（決定 0229）。名字欄空著只看；填 write 才寫（要翊文說好）
 //   house-ledger  只讀：莊家、博物館資金、海底、修繕基金現在多少；莊家每個來源累計進出多少；
 //                 每個錢包的籌碼、借款、憑空和消失的來源。不印名字、uid、email，錢包用 #1、#2 代替（照籌碼排）。
 //                 什麼時候用：莊家的錢對不上要查錢流去哪（11-14 莊家 −8.3 億）。
@@ -55,7 +56,7 @@
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
 
-const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status"];
+const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status", "art-backfill"];
 
 // 只讀：函式的錯誤紀錄（見檔頭 fn-errors）。用同壹把金鑰拿 token 呼叫 Cloud Logging 的 entries:list
 async function fnErrors(cred, projectId, hours = 36) {
@@ -589,6 +590,7 @@ function parseTask(inputs) {
   if (action === "fn-latency") { const d = String(o.name || "").trim(); if (d && !/^([1-9]|[12]\d|30)$/.test(d)) throw new Error("名字欄要空著，或填天數 1～30"); return { action, days: d ? +d : 7 }; }
   if (action === "fund-say-clear") return Object.assign(parseTask(Object.assign({}, o, { action: "player-invest" })), { action }); // 名字的檢查跟 player-invest 壹樣
   if (action === "player-invest") { const name = Array.from(String(o.name || "").replace(/[\u0000-\u001f\u007f]/g, "").trim()).slice(0, 40).join(""); if (!name) throw new Error("要填名字"); return { action, name }; }
+  if (action === "art-backfill") return { action, name: String(o.name || "").trim() === "write" ? "write" : "" }; // 不填只看不寫
   if (!NEEDS_EMAIL.includes(action)) return { action };
   const email = String(o.email || "").trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 200) throw new Error("email 的格式不對");
@@ -693,6 +695,7 @@ async function main() {
   if (task.action === "coop-status") { await coopStatus(db); return; }
   if (task.action === "cellar-status") { await require("./cellar_status.cjs").cellarStatus(db); return; }
   if (task.action === "house-size") { await houseSize(db); return; }
+  if (task.action === "art-backfill") { await require("./art_backfill.cjs").artBackfill(db, FieldValue, task.name === "write"); return; }
   if (task.action === "world-status") { await worldStatus(db); return; }
   if (task.action === "copy-status") { await copyStatus(db, task.name); return; }
   if (task.action === "player-invest") { await playerInvest(db, task.name); return; }
