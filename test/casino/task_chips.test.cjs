@@ -48,6 +48,24 @@ T("博物館資金不夠：先不付、不記，下次補；基金不會變負",
   const r2 = G.casTaskChips(w, house, D, { due: { casino: 1 }, acts: { casino: 1 }, miles: [{ key: "a:300", chips: 0, box: 1 }], rng: () => 0 });
   assert.ok(r2.chips > 0 && !r2.short); assert.ok(house.budget >= 0);
 });
+T("里程碑會核對是哪一週", G => {
+  const C = G.NUM.story.pts, all = { miles: { 100: D, 300: D, 400: D, 500: D } }, wk = n => G.isoWeek(G.addDays(D, -7 * n)), weeks = {};
+  for (let i = -2; i < 12; i++) weeks[wk(i)] = all;
+  weeks["不是週"] = all; weeks["2026-W99"] = all; weeks[""] = all;
+  const list = G.casTaskMiles(weeks, D), labels = [...new Set(list.map(m => m.key.split(":")[0]))];
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(labels)), Array.from({ length: C.mileWeeks }, (_, i) => wk(i)));
+  assert.strictEqual(list.length, C.mileWeeks * 3, "300、400、500 三格有籌碼");
+  for (const bad of [null, undefined, "壞", [], { [wk(0)]: null }, { [wk(0)]: { miles: "壞" } }]) assert.strictEqual(G.casTaskMiles(bad, D).length, 0);
+});
+T("每週都領滿、走半年：每一格只付一次", G => {
+  const { w, house } = fresh(G), C = G.NUM.story.pts, weeks = {}, seen = {}; house.budget = 1e12; assert.ok(C.mileKeep > C.mileWeeks);
+  for (let i = 0; i < 26 * 7; i++) {
+    const day = G.addDays(D, i); weeks[G.isoWeek(day)] = { miles: { 300: day, 400: day, 500: day } };
+    G.casTaskChips(w, house, day, { due: {}, acts: {}, miles: G.casTaskMiles(weeks, day), rng: () => 0 }).items.forEach(x => { seen[x.label] = (seen[x.label] || 0) + 1; });
+    assert.ok(Object.keys(w.tk.m).length <= (C.mileKeep + 1) * 3, "紀錄不會壹直長");
+  }
+  assert.strictEqual(Object.keys(seen).length, Object.keys(weeks).length * 3); assert.ok(Object.values(seen).every(n => n === 1), "一格一次");
+});
 T("壞資料不丟錯（w.tk 不是物件）", G => {
   const { w, house } = fresh(G); w.tk = "壞"; const r = G.casTaskChips(w, house, D, { due: { bank: 1 }, acts: { bank: 1 } });
   assert.strictEqual(r.chips, G.NUM.story.pts.taskChip);
