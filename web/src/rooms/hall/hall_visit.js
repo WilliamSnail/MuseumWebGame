@@ -30,7 +30,7 @@ function friendItem(s) {
   if (!s) return null;
   if (s.kind === "pillow") {
     const pp = parsePillowKey(s.key), d = describePillow(s.key);
-    return { html: ART.pillow(pp.pick, pp.print ? pp.print.pick : null, { failed: !!(pp.print && pp.print.kind === "failed"), perfect: !!s.printPerfect }), name: d.title, title: d.title, sub: d.printed };
+    return { soft: true, html: ART.pillow(pp.pick, pp.print ? pp.print.pick : null, { failed: !!(pp.print && pp.print.kind === "failed"), perfect: !!s.printPerfect }), name: d.title, title: d.title, sub: d.printed };
   }
   const pick = fromKey(s.key), d = describePepe(pick, { failed: s.kind === "failed" }), r = s.kind === "failed" ? FAILED : s.kind === "repaired" ? "修復品" : pick[ROLLED];
   const name = (s.title ? `「${s.title}」` : "") + d.title;
