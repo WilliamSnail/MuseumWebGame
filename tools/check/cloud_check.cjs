@@ -44,7 +44,7 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   }
   if (kind === "mid") return midPlan(want);
   const all = kind === "ui" ? uniq(require("./ui_check.cjs").SCREENS.filter(s => !s.needLogin).map(s => s.id)) : [];
-  const R = kind === "reach" ? require("./ui_reach.cjs") : null, keys = R && uniq(R.SCREENS.filter(s => !want || want.includes(s.id) || want.includes(R.keyOf(s))).map(R.keyOf)); // 指名一個畫面＝它的每一種樣子
+  const R = kind === "reach" ? require("./ui_reach.cjs") : null, keys = R && uniq(R.SCREENS.filter(s => (!want && !s.named) || (want && (want.includes(s.id) || want.includes(R.keyOf(s))))).map(R.keyOf)); // 指名一個畫面＝它的每一種樣子
   if (R && want) { const no = want.filter(x => !R.SCREENS.some(s => s.id === x || R.keyOf(s) === x)); if (no.length) throw new Error(`沒有這個畫面：${no.join("、")}`); }
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
   const mark = kind === "ui" ? Object.keys(PLAYS).filter(k => (want ? want.includes(k) : !k.includes(":"))).map(k => ({ name: k, cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], ...PLAYS[k].slice(2)] })) : [], rest = R ? keys : (want || all).filter(x => !PLAYS[x]), most = R && want ? Math.ceil(rest.length / 2) : max; // 指名的：一台至少兩種樣子，不要一種開一台
