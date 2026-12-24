@@ -169,5 +169,9 @@ T("壹次撮合：前面的成交、後面的過期，退回的鎖也要真的�
   assert.strictEqual(s.w.stk.orders.length, 0); assert.strictEqual(G.casStockFix(s.w).hold, 0);
   assert.strictEqual(gap(G, s, op), 0);
 });
+T("下單的說明跟設定一致：單子只算當天、隔天回來還算得到", G => {
+  assert.strictEqual(G.NUM.casino.stock.order.days, 1, "掛單天數改了：改 shared/casino/text.js 的下單說明");
+  assert.ok(G.CAS_STOCK.order.rule.includes("當天有效") && G.CAS_STOCK.order.rule.includes("隔天回來"));
+});
 console.log(`casino_stock_order.test：${pass} 過，${fail} 沒過`);
 if (fail) process.exit(1);
