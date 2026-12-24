@@ -3,7 +3,9 @@ import { cicon, h } from "../../core/ui_dom.js";
 
 const ORDER = ["push", "big", "look", "talk", "calm", "cheer", "shove", "rally", "cap", "see", "give", "use", "help", "walk", "end"];
 const HAT = ["lamp", "encore", "seeds", "ask"]; // 帽子給的招（前三格美術統籌 12-23）：另外壹張 act-hat.webp，不加進 ORDER，加了舊圖會錯格
-export function crateIcon(k) { const hat = HAT.includes(k), set = hat ? HAT : ORDER, i = Math.max(0, set.indexOf(k)); return h("i", { class: "crate-ico", "aria-hidden": "true", style: { backgroundImage: hat ? "url(/cellar_board/act-hat.webp)" : "url(/cellar_board/act.webp)", backgroundSize: set.length * 100 + "% 100%", backgroundPosition: (100 * i) / (set.length - 1) + "% 0" } }); }
+export function crateIcon(k) { if (k === "machine") return h("i", { class: "crate-ico", "aria-hidden": "true", html: MACH }); const hat = HAT.includes(k), set = hat ? HAT : ORDER, i = Math.max(0, set.indexOf(k)); return h("i", { class: "crate-ico", "aria-hidden": "true", style: { backgroundImage: hat ? "url(/cellar_board/act-hat.webp)" : "url(/cellar_board/act.webp)", backgroundSize: set.length * 100 + "% 100%", backgroundPosition: (100 * i) / (set.length - 1) + "% 0" } }); }
+// 拉拉桿的小圖：先用畫線的，樣子跟著那壹套（深藍底、銅邊）；大機關的鈕都放這裡
+const MACH = '<svg viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="6" fill="#1c2b3d" stroke="#8a6a34" stroke-width="3"/><g stroke="#120c0a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M12 50h32v7H12z" fill="#5b5f68"/><path d="M16 50a12 12 0 0 1 24 0z" fill="#d9a441"/><path d="M27 45 18 21" stroke-width="9"/><path d="M27 45 18 21" stroke="#aeb4bf" stroke-width="4"/><circle cx="17" cy="17" r="7.500" fill="#d5382b"/><path d="M31 13c9 1 16 6 18 15l6-2-9 13-11-11 6-1c-2-5-6-7-11-8z" fill="#ffd257"/></g></svg>';
 // 「帽子給的」的記號：鈕、加成、說明都貼同壹顆
 export const hatMark = () => cicon("hatMark", "crate-hatm");
 // 牠下壹招的樣子（上面那條、頭上）：線稿，跟出招的動作同壹個意思

@@ -47,9 +47,15 @@ global.document = global.document || { createElement: () => ({ getContext: () =>
   // 接到場上（machine_live.js）
   const L = await at("web/src/rooms/cellar/machine_live.js"), v2 = () => ({ world: new Group(), alive: new Set(), shake: view.shake, burst: view.burst }), base = { map: Array(8).fill("......."), lamps: [] }, top = () => 0.42;
   await ok("掛畫間：拉了先變紅、框碰地才算到、演完再擺一次不會變；斷線回來直接躺在地上", async () => {
-    const m = { kind: "hang", at: [2, 3], levers: [[5, 1], [1, 5]], used: 0, armed: false, down: false }, v = v2(), l = L.makeLive({ st, view: v, s: { ...base, machine: m }, top, snd }), count = v.world.children.length; assert.equal(count, 3);
+    const m = { kind: "hang", at: [2, 3], levers: [[5, 1], [1, 5]], used: 0, armed: false, down: false }, v = v2(), l = L.makeLive({ st, view: v, s: { ...base, machine: m }, top, snd }), count = v.world.children.length; assert.equal(count, 4, "兩支拉桿、畫框、後牆的矮欄杆"); assert.deepEqual(l.levers.map(q => q.at), m.levers); const rail = o => o.world.children[3].position.x; assert.ok(rail(v) > 0, "欄杆在後面那支拉桿的那壹邊");
     const s1 = { ...base, machine: { ...m, used: 1, armed: true } }, s2 = { ...base, machine: { ...m, used: 1, down: true } }, frame = v.world.children[2]; await l.play({ k: "pull" }, s1).end; l.sync(s1); let got = false; const p = l.play({ k: "drop" }, s2); p.hit.then(() => { got = true; }); await p.end; await p.hit; assert.ok(got); l.sync(s2);
     assert.ok(!frame.userData.m.shade.visible); assert.equal(v.world.children.length, count); const w = v2(), q = L.makeLive({ st, view: w, s: s2, top }); assert.equal(w.world.children[2].userData.m.frame.position.y, frame.userData.m.frame.position.y); q.free(); l.free(); assert.equal(v.world.children.length + v.alive.size + w.world.children.length + w.alive.size, 0);
+  });
+  await ok("減少動態：不演、不震、不揚灰，疼照樣等得到，最後跟演完的一樣；玩到一半打開也算", async () => {
+    const m = { kind: "hang", at: [2, 3], levers: [[5, 1], [1, 5]], used: 0, armed: false, down: false }, s0 = { ...base, machine: m }, s1 = { ...base, machine: { ...m, used: 1, armed: true } }, s2 = { ...base, machine: { ...m, used: 1, down: true } }; let on = false;
+    const v = v2(), l = L.makeLive({ st, view: v, s: s0, top, snd, still: () => on }), f = v.world.children[2].userData.m, sway = () => [...v.alive].forEach(fn => fn(2, 1)); sway(); assert.notEqual(f.frame.rotation.z, 0); on = true; sway(); assert.equal(f.frame.rotation.z, 0); // 吊著的也不晃
+    log.length = 0; await l.play({ k: "pull" }, s1).end; l.sync(s1); const p = l.play({ k: "drop" }, s2); await p.hit; await p.end; l.sync(s2); await Promise.resolve();
+    assert.deepEqual(log, [["snd", "box-lock"], ["snd", "fall"]]); const w = v2(), q = L.makeLive({ st, view: w, s: s2, top }), g = w.world.children[2].userData.m; assert.deepEqual([f.frame.position.toArray(), f.shade.visible, f.ropes.visible], [g.frame.position.toArray(), false, false]); l.free(); q.free(); assert.equal(v.alive.size, 0);
   });
   await ok("書架、推車、轉台：演完跟照狀態直接擺好的一樣", async () => {
     const pose = v => { v.world.updateMatrixWorld(true); const o = []; v.world.traverse(x => { if (x.isMesh && x.visible && x.parent.visible) o.push(...x.matrixWorld.elements.map(n => Math.round(n * 1e4) / 1e4 + 0)); }); return o.sort((a, b) => a - b); };

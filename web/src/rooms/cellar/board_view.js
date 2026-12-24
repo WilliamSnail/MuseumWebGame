@@ -50,8 +50,8 @@ const up = n => g => { g.font = "bold 30px sans-serif"; g.lineWidth = 8; g.strok
 // 空畫框前面那格：淡淡的框印。不用金色的圈，那個是「推得到」
 const squares = (g, list) => list.forEach(([c, a, w]) => { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(a, a, 128 - a * 2, 128 - a * 2); });
 const frameMark = g => squares(g, [["#120c0a", 8, 10], ["#e8dcc0", 8, 5], ["#120c0a", 25, 8], ["#e8dcc0", 25, 3]]);
-// 壹撞牠就會進去的那格：金色、填壹層很淡的底，看得出是壹塊地，壓在柱子的框上也不會糊在壹起（美術統籌 12-25）
-const frameLit = g => { g.fillStyle = "rgba(255, 210, 87, .22)"; g.fillRect(8, 8, 112, 112); squares(g, [["#120c0a", 11, 19], ["#ffd257", 11, 11], ["#120c0a", 30, 10], ["#ffd257", 30, 4]]); };
+// 壹撞牠就會進去的那格：金色、填壹層很淡的底，看得出是壹塊地，壓在柱子的框上也不會糊在壹起。方的，跟圓的金圈分得開；不要加斜線，會像立體的盒子（美術統籌 12-25）
+const frameLit = g => { g.fillStyle = "rgba(255, 210, 87, .22)"; g.fillRect(8, 8, 112, 112); squares(g, [["#120c0a", 9, 17], ["#ffd257", 9, 9], ["#120c0a", 25, 9], ["#ffd257", 25, 4]]); };
 const arrow = dir => g => { g.translate(64, 64); g.rotate(dir * Math.PI / 2); g.beginPath(); g.moveTo(-40, -13); g.lineTo(6, -13); g.lineTo(6, -34); g.lineTo(48, 0); g.lineTo(6, 34); g.lineTo(6, 13); g.lineTo(-40, 13); g.closePath(); g.fillStyle = "#ffd257"; g.strokeStyle = "#241208"; g.lineWidth = 7; g.stroke(); g.fill(); };
 
 export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = null, tint: hue = null }) {
@@ -239,19 +239,20 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   function drawMarks() {
     marking = true; marks.clear(); const u = s.units.find(v => v.id === ui.sel && !v.gone);
     const q = -quarter(T.a) * Math.PI / 2; quart = quarter(T.a); peaks().forEach(([x, y, n]) => put(x, y, "up" + n, up(n), 0.94, 1, -T.a));
-    (s.front || []).forEach(([x, y]) => { if (ui.snag && ui.snag[0] === x && ui.snag[1] === y) marks.put("snag", frameLit, wx(x), topOf(x, y), wz(y), 1, 5, 0, 1, true); else { const hid = bdTile(s, x, y + 1) === "#"; marks.put("front", frameMark, wx(x), topOf(x, y), wz(y) - (hid ? 0.17 : 0), 0.97, 1, 0, hid ? 0.64 : 1); } }); // 前面那格是柱子：會擋掉下半截，畫扁壹點、往裡面靠，四個角才露得出來
-    marks.fade(id => id === "front", 0.65);
+    // 空畫框前面。跟金圈在同壹格：框貼著格線，金圈在裡面。前面那格是柱子：會擋掉下半截，畫扁壹點、往裡面靠，角才露得出來（有金圈就不畫扁，免得疊在壹起）
+    const gold = new Set(), fronts = () => { (s.front || []).forEach(([x, y]) => { if (ui.snag && ui.snag[0] === x && ui.snag[1] === y) { marks.put("snag", frameLit, wx(x), topOf(x, y), wz(y), 1, 5, 0, 1, true); return; } const hid = bdTile(s, x, y + 1) === "#" && !gold.has(x + "," + y); marks.put("front", frameMark, wx(x), topOf(x, y), wz(y) - (hid ? 0.17 : 0), 0.97, 1, 0, hid ? 0.64 : 1); }); marks.fade(id => id === "front", 0.65); };
     s.things.filter(t => !t.held && !t.gone && !t.low && !t.seen).forEach(t => put(t.x, t.y, "thing", ring("#eadfc4", 6, [16, 12]), 0.84, 1)); // 還沒看過的東西：虛線圈
-    if (s.over) return;
+    if (s.over) { fronts(); return; }
     const pv = ui.preview;
     if (s.mode === "turn") {
       const cells = new Map(); (pv && pv.danger ? pv.danger : bdDanger(s)).forEach(d => { if (d.machine) return; /* 大畫框的影子自己會變紅，不再疊紅線 */ const k = d.x + "," + d.y, o = cells.get(k) || { n: 0, san: 0, hide: false, by: new Set() }; o.by.add(d.by); if (d.n == null) o.hide = true; else { o.n += d.n; o.san += d.san || 0; } cells.set(k, o); });
       const tell = new Set([...cells.values()].flatMap(o => [...o.by])), only = tell.size > 1 && tell.has(ui.focus) ? ui.focus : null; // 兩隻以上要動手：點了誰就只亮誰的
       cells.forEach((o, k) => { const [x, y] = k.split(",").map(Number), red = o.n > 0 || o.hide; let t = o.hide ? "？" : "−" + (o.n || o.san); const who = s.units.some(v => !v.gone && v.x === x && v.y === y), dim = only && !o.by.has(only); if (who) t = ""; put(x, y, (dim ? "soft" : "hit") + red + t, hatch(t, red), 0.98, 2, q);
         [[0, -1, 0], [0, 1, 0], [-1, 0, 1], [1, 0, 1]].forEach(([dx, dy, up]) => { const v = cells.get((x + dx) + "," + (y + dy)); if (dim || (v && (v.n > 0 || v.hide) === red)) return; marks.put("rimdark", shade, wx(x) + dx * 0.53, topOf(x, y) + 0.005, wz(y) + dy * 0.53, 1.12, 2, up ? Math.PI / 2 : 0, 0.2); marks.put("rim" + red, edge(red), wx(x) + dx * 0.485, topOf(x, y) + 0.01, wz(y) + dy * 0.485, 1.06, 3, up ? Math.PI / 2 : 0, 0.17); }); }); // 只描整塊的外框：看得出是同壹招打的範圍
-      if (u && !u.moved && !u.down && ui.reach && !ui.aim) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); const hot = cells.has(p.x + "," + p.y); if (!u.acted && bdTouch(s, u, p.x, p.y)) put(p.x, p.y, "touch" + hot, touch(hot), 0.8, 3); else if (hot) put(p.x, p.y, "risky", risky, 0.94, 3); else if (s.shade && s.shade.x === p.x && s.shade.y === p.y) marks.put("dot" + dark, dot(dark), wx(p.x) + 0.34, topOf(p.x, p.y), wz(p.y) + 0.32, 0.5, 3); /* 影子那格：點縮小移到角落，疊在影子中間會像壹隻眼睛 */ else put(p.x, p.y, "dot" + dark, dot(dark), 0.72, 3); }); marks.fade(id => id.startsWith("dot"), 0.78);
+      if (u && !u.moved && !u.down && ui.reach && !ui.aim) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); const hot = cells.has(p.x + "," + p.y); if (!u.acted && bdTouch(s, u, p.x, p.y)) { gold.add(p.x + "," + p.y); put(p.x, p.y, "touch" + hot, touch(hot), 0.8, 3); } else if (hot) put(p.x, p.y, "risky", risky, 0.94, 3); else if (s.shade && s.shade.x === p.x && s.shade.y === p.y) marks.put("dot" + dark, dot(dark), wx(p.x) + 0.34, topOf(p.x, p.y), wz(p.y) + 0.32, 0.5, 3); /* 影子那格：點縮小移到角落，疊在影子中間會像壹隻眼睛 */ else put(p.x, p.y, "dot" + dark, dot(dark), 0.72, 3); }); marks.fade(id => id.startsWith("dot"), 0.78);
       marks.fade(id => id.startsWith("soft"), 0.3);
     }
+    fronts();
     if (s.mode === "turn" && !ui.aim) s.units.filter(v => /^(todo|walked|go)$/.test((ui.state || {})[v.id]) && !v.gone && v !== u).forEach(v => { const fresh = ui.state[v.id] === "todo"; put(v.x, v.y, "todo" + fresh, ring(fresh ? "#a6e36e" : "#7cc8ff", 8), 0.92, 3); }); // 還能動的：腳下的圈跟隊員那排的標籤同色，待命綠、走過了藍
     if (me && hue) s.units.filter(v => v.side === "us" && v.owner !== me && !v.gone && !v.down).forEach(v => put(v.x, v.y, "who" + hue(v.owner), ring(hue(v.owner), 7), 0.98, 3)); // 別人的：腳下是他的顏色
     if (u) put(u.x, u.y, "sel", ring("#ffd257", 9), 1.02, 3);
@@ -298,6 +299,8 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     for (const [id, m] of handAt) if (on(m, 0.6)) { const t = s.things.find(x => x.id === id); return { thing: t, by: t.held }; }
     const l = lampGroup.children.find(m => m.userData.lamp && on(m, 0.5)); if (l) return { lamp: l.userData.lamp }; // 燈畫得比那壹格高：先問燈，不然會說成後面那壹格的東西
     const p = pick(px, py), t = p && (p.thing || (p.unit && s.things.find(x => x.held === p.unit.id && !x.gone))); if (t && !p.near) return { thing: t, by: t.held || null }; if (p && p.unit && !p.near) return p.unit.side === "foe" ? { foe: p.unit } : null;
+    // 拉桿：站在柱子上，比那壹格高。後面那格現在走得過去的，就還是走過去
+    if (view.machine && !(p && p.can && !p.near)) { const l = view.machine.levers.find(({ g }) => { const [x, y] = at(0, 0, 0, g.getWorldPosition(w)); return Math.abs(px - x) <= cw * 0.5 && py <= y + cw * 0.5 && py >= y - cw * 0.75; }); if (l) return { lever: l.at }; }
     const d = decor.children.find(m => on(m, 0.86)); return d ? { decor: d.userData.art, at: [d.userData.cell.x, d.userData.cell.y] } : null;
   }
 
@@ -341,7 +344,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     // 寶箱：lid 這次看的是不是還關著的箱子。是的話先記著，蓋子掀起來才叫 then；gold ＝箱底有布包。seep：還沒打開，縫裡就透光
     box: boxOf, lid(ev, then, gold = false) { const e = ev.find(x => x.t === "see"), b = e && boxOf(e.thing); if (!b || b.opened) return false; b.next = { then, gold }; return true; }, shut: () => [...thingAt.values()].some(g => g.userData.chest && g.userData.chest.next), seep(on) { seep = !!on; thingAt.forEach(g => g.userData.chest && g.userData.chest.seep(seep)); st.kick(); },
     // 大機關（底圖有 machine 才下載）：擺上去。事件在 board_fx.js 接
-    machine: null, async wire() { if (!s.machine || view.machine) return; const { makeLive } = await import("./machine_live.js"); view.machine = makeLive({ st, view, s, top: wallTop, riders, snd: k => on.snd && on.snd(k) }); },
+    machine: null, async wire() { if (!s.machine || view.machine) return; const { makeLive } = await import("./machine_live.js"); view.machine = makeLive({ st, view, s, top: wallTop, riders, still: on.still, snd: k => on.snd && on.snd(k) }); },
     hands, hush() { marking = false; marks.clear(); st.kick(); }, add(u) { if (!pieces.has(u.id)) pieces.set(u.id, makePiece(u)); return pieces.get(u.id); },
     get s() { return s; }, set(next) { s = next; }, rebuild: build, moreLamps: buildLamps, shade: syncShade, unshade,
     fit(w, h) { st.size(w, h); back.fit(w, h); fit(w, h); }, refit: () => fit(...sized),
