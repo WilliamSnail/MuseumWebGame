@@ -141,9 +141,10 @@ async function loadAuc() {
   aucLoading = false;
   if (!fake()) dueTimer();
   redraw();
+  if (liveMiss) { liveMiss = false; if (aucShown()) loadAuc(); } // 讀到一半又有人喊：再讀一次，不然會停在舊的價
 }
 // 拍賣頁開著才聽 auctionLive（伺服器在有人喊、上架、收標時寫壹個時間）：有變就重讀壹次，不用一直問伺服器。離開拍賣頁就不聽了
-let liveOff = null, liveAt = 0, liveTimer = null;
+let liveOff = null, liveAt = 0, liveTimer = null, liveMiss = false;
 const aucShown = () => !!document.querySelector(".gal-auction");
 function liveStop() { if (liveOff) { const f = liveOff; liveOff = null; f(); } clearTimeout(liveTimer); liveTimer = null; }
 function liveStart() {
@@ -152,7 +153,8 @@ function liveStart() {
   liveOff = NET.watch("auctionLive", v => {
     const at = (v && v.at) || 0, seen = first || at <= liveAt; first = false; liveAt = Math.max(liveAt, at); // 第壹次是現在的值：剛剛才讀過，不用再讀
     if (!aucShown()) { liveStop(); return; }
-    if (!seen) loadAuc();
+    if (seen) return;
+    if (aucLoading) liveMiss = true; else loadAuc();
   });
 }
 // 最近的壹場收標時間到了：重讀壹次（伺服器這時候才收標），開著頁面的人馬上看到結果
