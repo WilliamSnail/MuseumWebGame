@@ -19,6 +19,7 @@ import { cleanName, renameVisitor } from "../../../shared/social/visitors.js";
 import { ADDONS, P, PANELS, SCREENS, setCellarSnd, actionTick, ask, collectionItems, costText, freshMark, freshTag, go, inspHave, itemHTML, itemTitle, limitPill, lossFlow, miniLayer, persist, persistNow, placard, placeTarget, ptNode, quirkCard, rerender, sanFlow, sanShort, sanWords, showEvents, updateStatus } from "../core/ui_core.js"; import { $, $$, UI, sndFile, btn, h, holdFor, icon, later, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip } from "../core/ui_strip.js";
 import { onescreenDrawer, roomHead } from "../core/ui_room.js";
 import { pickGrid } from "../core/ui_pickgrid.js";
+import { hatKeepRow, keepOn } from "../panels/ui_hatkeep.js";
 import { SOCIAL } from "../../../shared/social/gifts.js";
 import { crewPartFx } from "../../../shared/cellar/crew.js";
 
@@ -313,7 +314,7 @@ SCREENS.fusion = root => {
   altar.append(slotEl(0), slotEl(1));
   const n = Object.keys(P.pepes).length;
   const info = h("div", { class: "fusion-info" }), read = h("div", { class: "fusion-read" }); // 右邊兩塊：說明（自己捲）、最下面的融合鈕（不蓋到說明）
-  let foot = null;
+  let foot = null, keep = null; // keep：小孩不要用我的帽子（決定 0231，帽子還沒打開就沒有）
   const A = slots[0] && fusionItemUI(slots[0].key), B = slots[1] && fusionItemUI(slots[1].key);
   fuse3d = null; // 兩隻都就位才載立體的演出（three.js 很大）；還沒載好就按融合，用原本的縮小動畫
   if (A && B) import("./fusion/fusion_3d.js").then(m => m.fusePrep([itemHTML(A), itemHTML(B)])).then(play => { if (play && altar.isConnected) fuse3d = { altar, play }; }, () => {});
@@ -338,12 +339,13 @@ SCREENS.fusion = root => {
       !isFree(P) ? h("p", { class: "sub" }, `融合要 ${price} 靈感${extra ? `（爸媽稀有，多收 ${extra}）` : ""}${traitHits(P, "fusion").map(t => `（${traitTag(t)}）`).join("")}，還要擲理智（${sanWords(rec && rec.san ? rec.san : NUM.fusionSan)}）`) : null,
       h("details", { class: "onescreen-card fusion-cmp" }, h("summary", null, h("b", null, "爸媽對照"), h("span", { class: "fusion-pal-open" }, "點開看每一類 ▾"), h("span", { class: "fusion-pal-close" }, "收起來 ▴")), h("table", { class: "rtable fusion-table" }, h("thead", null, h("tr", null, h("td", null, ""), h("td", null, "爸爸"), h("td", null, "媽媽"), h("td", null, "突變"))), h("tbody", null, rows)))
     ].filter(Boolean));
+    keep = hatKeepRow([slots[0].key, slots[1].key], UI.fuseKeep, on => { UI.fuseKeep = on; snd("click"); rerender(); });
     foot = h("div", { class: "fusion-foot" }, fusionPill(),
       h("div", { class: "rv-btns" }, btn([icon("fusion"), isFree(P) ? " 融合" : ` ${costText("融合", price)}`], () => doFusion(), "primary big", { disabled: !can.ok }), isFree(P) ? null : inspHave(price), can.ok ? null : h("p", { class: "warn-line" }, can.reason)));
   } else { read.append(placard([FUSION_TEXT.empty, "按石台上的「挑爸爸」「挑媽媽」，或把下面的佩佩拖上去。同壹隻有兩隻以上，也可以自己跟自己融合。"])); foot = fusionPill(); }
   // 調色盤收起來（壹個畫面看得完，docs/規劃/介面/介面整合規劃.md 第六步）：點開才有
   read.append(h("details", { class: "onescreen-card fusion-palette" }, h("summary", null, h("b", null, "調色盤"), h("span", { class: "fusion-pal-open" }, "點開看顏色怎麼調 ▾"), h("span", { class: "fusion-pal-close" }, "收起來 ▴")), palettePane()));
-  info.append(...[read, foot].filter(Boolean));
+  info.append(...[read, keep, foot].filter(Boolean));
   const strip = collectionStrip({ tabs: ["pepe"], title: "你的收藏", hint: "點一隻放上融合台", drag: true, stats: true,
     onPick: item => { const i = slots[0] ? (slots[1] ? 0 : 1) : 0; slots[i] = { key: item.key }; snd("submit"); rerender(); },
     selected: item => slots.some(s => s && s.key === item.key) });
@@ -360,7 +362,7 @@ export function fusionItemUI(key) { const e = P.pepes[key]; return e ? { kind: "
 export async function doFusion() {
   if (UI.busy) return;
   const slots = UI.fusion;
-  const f = startFusion(P, { kind: "pepe", key: slots[0].key }, { kind: "pepe", key: slots[1].key });
+  const f = startFusion(P, { kind: "pepe", key: slots[0].key }, { kind: "pepe", key: slots[1].key }, { noHat: keepOn([slots[0].key, slots[1].key], UI.fuseKeep) });
   if (!f.ok) { snd("error"); note(f.reason, "bad"); return; }
   UI.busy = true;
   try {
