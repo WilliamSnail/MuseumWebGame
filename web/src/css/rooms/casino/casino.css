@@ -648,3 +648,8 @@ body.reduce-motion .cas-bub { animation: none; }
   body:has(.nb-casino):not(:has(.nb-table)) .fx-toast { min-height: 34px; padding: 4px 14px; font-size: var(--type-small, .8125rem); line-height: 1.4; max-width: 100%; }
 }
 body:has(.nb-casino) .fx-toast:not(:has(.fx-toast-act)) { pointer-events: none; }
+/* 手機：蓋在最下面「銀行、我的帳戶、開壹桌」那排上面，下注、清掉、發牌都露出來（12-24 美術統籌）。有按鈕的留在最下面，只有字的疊在它上面（不接點擊）；加起來超過 --toast-room 就等前一則收掉（360×640 到「發牌」下面只有 88） */
+@media (max-width: 760px) {
+  body:has(.nb-casino):not(:has(.nb-table)) .fx-toasts { --toast-room: 86px; bottom: calc(20px + env(safe-area-inset-bottom)); }
+  body:has(.nb-casino):not(:has(.nb-table)) .fx-toast:has(.fx-toast-act) { order: 1; }
+}
