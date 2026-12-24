@@ -384,11 +384,11 @@ export function openPass(o = {}) {
       tipOn(b, PASS_TIPS[id]); b.addEventListener("click", () => { tab = id; draw(); snd("flip"); }); // 先接說明牌、再接點擊（長按顯示說明那壹下不算點擊）
       return b;
     }));
-    const keepY = (m.surface.querySelector(".ps-body") || {}).scrollTop || 0;
+    const keepY = [".ps-body", ".ps-layout"].map(s => (m.surface.querySelector(s) || {}).scrollTop || 0); // 矮的手機是整張捲（ps-layout）
     m.surface.replaceChildren(h("div", { class: "ps-layout" },
       h("aside", { class: "ps-side", "aria-label": "館友證" }, certCard(v), h("div", { class: "ps-side-more" }, recordsSec(v), accountSec())),
       h("div", { class: "ps-right" }, tabs, h("div", { class: "sp-body ps-body ps-pane-" + tab }, PANES[tab](v)))));
-    const body = m.surface.querySelector(".ps-body"); if (body) body.scrollTop = keepY;
+    const body = m.surface.querySelector(".ps-body"); if (body) { body.scrollTop = keepY[0]; m.surface.querySelector(".ps-layout").scrollTop = keepY[1]; }
     const on = tabs.querySelector(".nb-tab.on"); if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2; // 手機頁籤可以左右滑：選中的自動捲到中間
     if (focusGear) { focusGear = false; const e = body && body.querySelector(".pv-seats, .shp-list, .pv-gear"); if (e) (e.closest(".sp-sec") || e).scrollIntoView({ block: "start" }); } // 從封面的隨身物點進來：直接捲到裝備那段
   }
