@@ -179,6 +179,7 @@ const STEPS = [
   ["交代人資料打包（shared/npc/givers.js 跟上 content/givers）", ["test/tools/givers_pack.test.cjs"]],
   ["地下重造的規則（決定 0207）", ["test/cellar/board.test.cjs"]],
   ["選過的事，後面的內容讀得到（照自己選過的換字、檢查，12-22）", ["test/story/choice.test.cjs"]],
+  ["每日內容放玩家自己打的短字：只有自己看得到、沒打的看預設（12-24）", ["test/story/pet_name.test.cjs"]],
   ["決定的號碼跟 main 撞了自動換下一號（12-22）", ["test/tools/decision_renumber.test.cjs"]],
   ["網站的快取設定：首頁不快取、找不到的程式檔回 404（12-22）", ["test/web/hosting.test.cjs"]],
   ["新的地下走完一場怎麼算：第一次的照舊、不能刷、存檔只加不刪（12-22）", ["test/cellar/pay.test.cjs"]],
