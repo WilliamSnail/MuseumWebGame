@@ -10,9 +10,11 @@ export async function markAct(uid, kind, day) {
   try { await ref(uid).set({ days: { [day]: { [kind]: true }, [dayMinus(day, 10)]: FieldValue.delete() } }, { merge: true }); }
   catch (e) { console.warn("taskAct 記不進去", kind, e && e.message); }
 }
-export async function readActs(uid, day) {
-  try { const s = await ref(uid).get(); return (s.exists && s.data().days && s.data().days[day]) || {}; } catch (e) { return {}; }
+// 每壹天看到做過什麼（只留大約 10 天）：{ 日期: { 種類: true } }
+export async function readActDays(uid) {
+  try { const s = await ref(uid).get(); return (s.exists && s.data().days) || {}; } catch (e) { return {}; }
 }
+export const readActs = async (uid, day) => (await readActDays(uid))[day] || {};
 // 送佩佩：同壹位這週只算壹次（分身互送刷不了）。回傳這次有沒有算
 export async function markGift(uid, to, day) {
   try {
