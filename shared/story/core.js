@@ -403,6 +403,9 @@ function ptsFill(daily) {
   return daily;
 }
 // 「做過了」的紀錄：S.acts[日期] = { 種類: 做了幾次 }。UI 在真的做了的那一刻叫 storyAct
+// 前幾天做完、籌碼還沒跟伺服器結清的（12-25）：每天第壹次進館問壹次。結清了就拿掉，今天的留著（今天還會做別的）
+export const chipOwed = (P, today) => !!P && !isFree(P) && Object.keys(storyState(P).chipDue).some(d => d < today);
+export function chipClear(P, today, seen) { const D = storyState(P).chipDue; (seen || []).forEach(d => { if (d < today) delete D[d]; }); }
 // 12-11 起記次數（翊文：補做「做壹次只算壹天」）：今天存兩筆，可以算給今天和前面壹天；once ＝這天記過就不再加（每次檢查都會叫的那種）
 export function storyAct(P, kind, today, once) {
   if (!P || isFree(P) || !STORY_TASKS[kind] || !STORY_TASKS[kind].act) return false;
