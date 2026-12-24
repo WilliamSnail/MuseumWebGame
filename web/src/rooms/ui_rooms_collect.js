@@ -12,6 +12,7 @@ import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
 import { BASE_TOTAL, autoBarInfo, CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, FAILED, PILLOW_CATS, PILLOW_TOTAL, ROLLED, SAVE_KEY, asList, autoDeliverables, baseOpts, canMakePillow, codexCount, codexPick, coreKey, dailyCommissions, decoOpen, deliver, deliverAll, describePepe, describePillow, exportCode, fromKey, gainSan, gameDayNo, hallScore, hug, importCode, isBasePick, isFree, isSpecialOpt, isUnlocked, makePillow, miniReward, newProfile, newSave, num, pad, parsePillowKey, partOf, pepeKey, pickOne, pillowKeyOf, pillowPossibilities, possibilities, quirkName, regularsView, todayStr, usable } from "../../../shared/core/logic.js";
 import { bookSequels, hasUp, madeHas, madeKeys, sequelOpen, unlockSequel } from "../../../shared/core/logic_base.js";
+import { LOOK_CATS, LOOK_TOTAL, STARS, lookCount, lookKey, rowsLeft } from "../../../shared/core/codex.js";
 import { hasTalent, skillCheck } from "../../../shared/core/systems.js";
 import { FRESH_KEY, freshUnder, isFresh } from "../../../shared/core/fresh.js";
 import { RETIRE_ENDINGS, retireCheck, traitHits, traitTag } from "../../../shared/core/legacy.js";
@@ -27,6 +28,7 @@ import { foilCard, isFoil } from "../core/ui_foil.js";
 import { orientSkipped, setOrientSkip } from "../core/ui_orient.js";
 import { legacyFill, retireFlow, visitorLabel } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";
+import { STAR_ASK, codexWall, starRow, wallCard } from "./ui_codex_wall.js";
 import { hatSwapButton } from "../panels/ui_hatswap.js"; // 換帽子（決定 0231）
 import { pnmBlock } from "../panels/ui_pepename.js"; // 替佩佩取名（決定 0133）
 
@@ -302,8 +304,6 @@ function pickFor(c, give) {
 SCREENS.codex = (root, params) => {
   const tab = params.tab || "pepe";
   if (params.beyond) UI.codexFilter = {}; // 從《圖鑑之外》點過來：整面牆都要看得到
-  const count = codexCount(P);
-  const pct = (count / CORE_TOTAL * 100).toFixed(1);
   // 頁籤：圖示＋數量（翊文 11-08：要更明顯）
   const TAB_IC = { pepe: "frog", failed: "undo", repaired: "hammer", forbidden: "eye", recipes: "scroll", pillow: "pillow", badges: "medal" };
   const tabN = { pepe: Object.keys(P.pepes).length, failed: Object.keys(P.failed).length, repaired: Object.keys(P.repaired || {}).length, recipes: Object.keys(P.recipes || {}).length, pillow: Object.keys(P.pillows).length, badges: Object.keys(P.badges).length };
@@ -312,7 +312,7 @@ SCREENS.codex = (root, params) => {
     h("button", { type: "button", class: "seg-btn" + (id === tab ? " on" : ""), "aria-pressed": String(id === tab), onClick: () => go("codex", { tab: id }, { action: false }) }, icon(TAB_IC[id]), h("span", null, n.split("・")[0], n.includes("・") ? h("span", { class: "tab-more" }, "・" + n.split("・")[1]) : null), tabN[id] ? h("small", { class: "tab-c" }, String(tabN[id])) : null, tabFresh[id] ? freshTag("tab-fresh") : null)));
   // 壹個畫面看得完（docs/規劃/介面/介面整合規劃.md 第六步）：標題壹行｜頁籤壹排｜主區（圖鑑的格子，太多的時候在自己裡面捲）＋側欄（篩選收起來、點壹格的說明牌）
   root.classList.add("onescreen-room", "codex-onescreen", "onescreen-flow");
-  root.append(roomHead("圖鑑室", `收藏 ${num(count)}／${num(CORE_TOTAL)}（${pct}%）　徽章 ${Object.keys(P.badges).length}／${BADGES.length}`), tabs);
+  root.append(roomHead("圖鑑室", `${tab === "pepe" ? "點壹格，看牠的說明牌和還缺哪幾顆星。" : `長相 ${lookCount(P)}／${LOOK_TOTAL}　收藏 ${num(codexCount(P))}`}　徽章 ${Object.keys(P.badges).length}／${BADGES.length}`), tabs);
   // 沒有側欄的頁籤（修復品、配方、禁忌、徽章）：內容放主區；同壹頁再 append 就接在後面
   const stageOnly = (...kids) => {
     let stage = $(".codex-stage", root);
@@ -323,59 +323,42 @@ SCREENS.codex = (root, params) => {
   if (tab === "pepe" || tab === "failed") {
     const failed = tab === "failed";
     const filt = UI.codexFilter || (UI.codexFilter = {});
-    const chips = h("div", { class: "chips" }, CATS.filter(c => !(failed && c === ROLLED) && (!partOf(c).deco || decoOpen(P, c))).map(c => h("div", { class: "chip-group" },
+    const chips = h("div", { class: "chips" }, failed ? null : h("div", { class: "chip-group" }, h("span", { class: "chip-l" }, "缺哪壹顆星"),
+        STAR_ASK.map(([id, n]) => h("button", { type: "button", class: "chip-btn" + (filt.star === id ? " on" : ""), "aria-pressed": String(filt.star === id), onClick: () => { filt.star = filt.star === id ? null : id; rerender(); } }, id === "none" ? null : rdot(id), n))),
+      CATS.filter(c => c !== ROLLED && (!partOf(c).deco || decoOpen(P, c))).map(c => h("div", { class: "chip-group" },
       h("span", { class: "chip-l" }, c),
       baseOpts(c).map(v => h("button", { type: "button", class: "chip-btn" + (filt[c] === v ? " on" : ""), onClick: () => { filt[c] = filt[c] === v ? null : v; rerender(); } },
-        c === ROLLED ? rdot(v) : c === "顏色" ? h("i", { class: "swatch", style: { background: (ART.COLORS[v] || ["#ccc"])[0] } }) : null, v)))));
-    const per = CORE_TOTAL / baseOpts(ROLLED).length;
-    const total = failed ? per : CORE_TOTAL;
-    // 核心組合 → 收藏裡符合的那幾件（背景、手上拿的東西可以篩）
-    const own_ = {};
-    // 亮的是真的做出來過的：做過、後來換了帽子或送走的還是亮。換帽子換來的不算（x），只給壹個角
-    const swapped = new Set();
-    (failed ? Object.keys(P.failed) : [...new Set([...madeKeys(P), ...Object.keys(P.pepes)])]).forEach(k => {
-      const p = fromKey(k); if (!p) return;
-      if (DECO_CATS.some(c => filt[c] && p[c] !== filt[c])) return;
-      const ck = coreKey(p);
-      if (!failed && !madeHas(P, k)) { swapped.add(ck); return; }
-      const e = failed ? { n: P.failed[k] } : P.pepes[k] || {};
-      own_[ck] = own_[ck] ? { n: own_[ck].n + (e.n || 1), perfect: own_[ck].perfect || e.perfect } : { n: e.n || 1, perfect: !!e.perfect };
-    });
-    let shown = 0, own = 0, html = "";
-    for (let i = 0; i < total; i++) {
-      const pick = codexPick(i);
-      if (failed) pick[ROLLED] = FAILED;
-      if (CORE_CATS.some(c => filt[c] && !(failed && c === ROLLED) && pick[c] !== filt[c])) continue;
-      const e = own_[coreKey(pick)];
-      shown++; if (e) own++;
-      const has = !e && swapped.has(coreKey(pick));
-      const col = (ART.COLORS[pick.顏色] || ["#999"])[0];
-      html += `<button type="button" class="cell${e ? " own" : has ? " swapped" : ""}${e && e.perfect ? " perfect" : ""}" data-i="${i}" style="--c:${col}" aria-label="${describePepe(pick).title}${e ? "（已收藏）" : has ? "（換帽子換來的，還沒做過）" : ""}">${e && !failed ? `<i class="cdot" style="background:${RCOLOR[pick[ROLLED]]}"></i>` : ""}</button>`;
+        c === "顏色" ? h("i", { class: "swatch", style: { background: (ART.COLORS[v] || ["#ccc"])[0] } }) : null, v)))));
+    // 佩佩：ui_codex_wall.js 的牆。失敗作：小格子（沒有稀有度，壹種長相壹格）
+    const stage = h("div", { class: "codex-stage" });
+    let wall = null;
+    if (failed) {
+      const own_ = new Set(Object.keys(P.failed).map(fromKey).filter(p => p && !DECO_CATS.some(c => filt[c] && p[c] !== filt[c])).map(coreKey));
+      let shown = 0, own = 0, html = "";
+      for (let i = 0; i < LOOK_TOTAL; i++) {
+        const pick = Object.assign(codexPick(i), { [ROLLED]: FAILED });
+        if (LOOK_CATS.some(c => filt[c] && pick[c] !== filt[c])) continue;
+        const e = own_.has(coreKey(pick)); shown++; if (e) own++;
+        html += `<button type="button" class="cell${e ? " own" : ""}" data-i="${i}" style="--c:${(ART.COLORS[pick.顏色] || ["#999"])[0]}" aria-label="${describePepe(pick).title}${e ? "（已收藏）" : ""}"></button>`;
+      }
+      const grid = h("div", { class: "cx-grid failed", html });
+      const pickCell = b => { $$(".cell.sel", grid).forEach(x => x.classList.remove("sel")); b.classList.add("sel"); showCodexCell(detail, Object.assign(codexPick(+b.dataset.i), { [ROLLED]: FAILED }), true); };
+      grid.addEventListener("click", e => { const b = e.target.closest(".cell"); if (b) { pickCell(b); flowPeek(detail, b); } });
+      const first = $(".cell.own", grid) || $(".cell", grid); if (first) pickCell(first); // 右邊不要空著：先放第壹件（12-24）
+      stage.append(h("p", { class: "sub codex-count" }, `顯示 ${num(shown)} 格，收藏了 ${num(own)} 格`), grid);
+    } else {
+      root.classList.add("cxw-room");
+      wall = codexWall({ params, filt, show: (pick, want) => showCodexCell(detail, pick, false, want), peek: b => flowPeek(detail, b, true), beyond: beyondFlow, onClear: () => { UI.codexFilter = {}; rerender(); } });
+      stage.append(wall.el);
     }
-    // 《圖鑑之外》：讀過之後，最後壹格的下壹格出現（篩選的時候不出現）
-    const beyondOn = !failed && !CATS.some(c => filt[c]) && (isFree(P) || P.mythFrom.book3);
-    if (beyondOn) html += `<button type="button" class="cell-beyond" aria-label="最後壹格的下壹格"><span>？</span></button>`;
-    const grid = h("div", { class: "cx-grid" + (failed ? " failed" : ""), html });
-    grid.addEventListener("click", e => { const bb = e.target.closest(".cell-beyond"); if (bb) beyondFlow(bb); });
-    if (params.beyond) later(() => { const bb = $(".cell-beyond"); if (bb) { bb.scrollIntoView({ block: "center", behavior: "smooth" }); bb.classList.add("call"); } }, 400);
-    grid.addEventListener("click", e => {
-      const b = e.target.closest(".cell"); if (b) { pickCell(b); flowPeek(detail, b); }
-    });
-    const pickCell = b => {
-      $$(".cell.sel", grid).forEach(x => x.classList.remove("sel")); b.classList.add("sel");
-      const pick = codexPick(+b.dataset.i); if (failed) pick[ROLLED] = FAILED;
-      showCodexCell(detail, pick, failed);
-    };
-    const at = !failed && params.at && fromKey(params.at) ? params.at : null, atI = at ? Array.from({ length: total }, (_, i) => i).find(i => coreKey(codexPick(i)) === coreKey(fromKey(at))) : -1; // 換完帽子回來：停在換好的那隻
-    const first = !params.beyond && ((at && $(`.cell[data-i="${atI}"]`, grid)) || $(".cell.own", grid) || $(".cell", grid)); if (first) pickCell(first); // 右邊不要空著：先放你收藏的第壹隻（12-24）
-    if (at) { showCodexCell(detail, fromKey(at), false, at); if (first) later(() => first.scrollIntoView({ block: "nearest" }), 0); params.at = null; }
     // 篩選：整條是壹顆銅牌按鈕，寫現在篩了什麼；點開才是整排選項（翊文 11-13：可以展開的東西要看得出能展開）
-    const nowFilter = CATS.map(c => filt[c]).filter(Boolean).join("、") || "全部（沒有篩）";
+    const nowFilter = [failed || !filt.star ? null : STAR_ASK.find(x => x[0] === filt.star)[1], ...CATS.map(c => c !== ROLLED && filt[c])].filter(Boolean).join("、") || "全部（沒有篩）";
     const filterBox = h("details", { class: "onescreen-card codex-filter", open: !!UI.codexFilterOpen, onToggle: e => { UI.codexFilterOpen = e.target.open; } },
       h("summary", null, h("b", null, "篩選"), h("span", { class: "codex-filter-now" }, nowFilter), h("span", { class: "codex-filter-more" }, "點開 ▾"), h("span", { class: "codex-filter-less" }, "收起來 ▴")), chips);
     root.append(h("div", { class: "onescreen-main" },
-      h("div", { class: "codex-stage" }, h("p", { class: "sub codex-count" }, `顯示 ${num(shown)} 格，收藏了 ${num(own)} 格`), grid),
+      stage,
       h("aside", { class: "onescreen-side" }, filterBox, detail)));
+    if (wall) { wall.start(); later(() => wallCard(), 0); }
   } else if (tab === "repaired") {
     const list = collectionItems("repaired");
     stageOnly(h("p", { class: "sub" }, hasUp(P, "repair") ? "在館長室的修復台把失敗作修好，就會放到這裡。" : "在館長室買「修復台」之後，失敗作可以修成修復品。"),
@@ -393,7 +376,7 @@ SCREENS.codex = (root, params) => {
     const list = Object.entries(P.pepes).map(([k, e]) => ({ kind: "pepe", key: k, pick: fromKey(k), perfect: !!e.perfect })).filter(i => i.pick && !isBasePick(i.pick));
     const forb = CATS.flatMap(c => partOf(c).options.filter(o => isSpecialOpt(o) && !(["show", "week", "deed"].includes(o.limited) && !isUnlocked(P, c, o.name))).map(o => ({ c, o }))); // 主題展、每週特展的配件（決定 0035）、做到壹件事就送的帽子（決定 0223）拿到才列
     const how = o => o.forbidden ? `神話 ${o.myth}` : o.mutant ? "融合突變" : o.mix ? "融合調色" : o.limited ? ({ shop: "兌換所限定", show: "主題展限定", week: "每週特展限定", foe: "地下守門限定", deed: "股票或地下拿到的" }[o.limited] || "簽到限定") : "委託人送的";
-    stageOnly(h("p", { class: "sub" }, `禁忌、突變、委託人送的選項不算在 ${num(CORE_TOTAL)} 格裡：` + forb.map(({ c, o }) => `${o.name}（${c}，${how(o)}）${isUnlocked(P, c, o.name) ? "已打開" : ""}`).join("、")),
+    stageOnly(h("p", { class: "sub" }, `禁忌、突變、委託人送的選項不算在牆上的 ${LOOK_TOTAL} 格裡：` + forb.map(({ c, o }) => `${o.name}（${c}，${how(o)}）${isUnlocked(P, c, o.name) ? "已打開" : ""}`).join("、")),
       list.length ? h("div", { class: "item-grid" }, list.map(it => h("div", { class: "item-card" }, foilCard(h("div", { class: "si-art", html: itemHTML(it) }), it.pick), pepePlacard(it.pick, { perfect: it.perfect }), hatSwapButton(it.key, afterSwap))))
         : h("p", { class: "empty" }, "還沒有禁忌作品。"));
     const card = params.at && $$(".item-card", root)[list.findIndex(it => it.key === params.at)]; params.at = null; // 換完帽子回來：捲到換好的那隻
@@ -424,8 +407,8 @@ SCREENS.codex = (root, params) => {
     stageOnly(h("div", { class: "badge-grid" }, BADGES.map(b => freshMark(h("div", { class: "badge" + (P.badges[b.id] ? " got" : "") },
       icon(P.badges[b.id] ? "star" : "lock"), h("b", null, b.name), h("p", { class: "sub" }, b.desc), h("p", { class: "sub" }, P.badges[b.id] ? `拿到了・${P.badges[b.id]}` : b.insp ? `獎勵 +${b.insp} 靈感` : "")),
       !!P.badges[b.id] && isFresh(P, "codex", FRESH_KEY.badge(b.id)))))); // 新拿到的徽章：角上「新」（11-08）
-    const rows = Object.keys(P.fullRows);
-    stageOnly(h("p", { class: "sub" }, `整類全收集（每類 +${NUM.fullRowSan} 理智）：${rows.length ? rows.map(r => r.split(":")[1]).join("、") : "還沒有"}`));
+    const rows = Object.keys(P.fullRows), left = rowsLeft(P);
+    stageOnly(h("p", { class: "sub" }, `整類全收集（每類 +${NUM.fullRowSan} 理智）：${rows.length ? rows.map(r => r.split(":")[1]).join("、") : "還沒有"}`), left.length ? h("p", { class: "sub" }, `長相全亮了、星星還沒收齊：${left.map(r => `${r.opt}還缺 ${r.left} 顆`).join("、")}`) : null);
   }
 };
 // 看閃卡（12-24）：手機的說明牌放不下圖，按了才開壹張大的；傾斜手機也會反光
@@ -439,7 +422,15 @@ const afterSwap = key => go("codex", { tab: isBasePick(fromKey(key)) ? "pepe" : 
 // want：同壹格有好幾隻（背景、手上拿的不壹樣）的時候，要看哪壹隻
 export function showCodexCell(detail, pick, failed, want) {
   // 這個核心組合，收藏裡第一件符合的（可能帶背景、手上拿的東西）
-  const src = failed ? P.failed : P.pepes;
+  // 佩佩：壹種長相壹格，四顆星各看各的。先看指定的那隻，再看 pick 寫的那壹級，都沒有就看最高的
+  const src = failed ? P.failed : P.pepes, state = {};
+  if (!failed) {
+    const look = lookKey(pick), mine = ks => ks.map(fromKey).filter(p => p && STARS.includes(p[ROLLED]) && lookKey(p) === look).map(p => p[ROLLED]);
+    mine(Object.keys(P.pepes)).forEach(r => { state[r] = "swapped"; }); mine(madeKeys(P)).forEach(r => { state[r] = "made"; });
+    const to = r => STARS.slice().reverse().find(x => state[x] === r);
+    pick = Object.assign({}, pick, { [ROLLED]: want ? fromKey(want)[ROLLED] : state[pick[ROLLED]] ? pick[ROLLED] : to("made") || to("swapped") || pick[ROLLED] });
+  }
+  const lit = Object.values(state).includes("made"), need = STARS.filter(r => state[r] !== "made"), base = pick;
   const ck = coreKey(pick);
   const same = k => { const p = fromKey(k); return p && coreKey(p) === ck; }, hits = Object.keys(src).filter(same);
   const hit = hits.includes(want) ? want : hits.find(k => !src[k].x) || hits[0], gone = !hit && !failed && madeKeys(P).find(same); // gone：做過，後來送走了或換了帽子
@@ -452,13 +443,14 @@ export function showCodexCell(detail, pick, failed, want) {
   const swap = e && !failed ? hatSwapButton(key, afterSwap) : null, foil = e && !failed && isFoil(pick[ROLLED]) ? btn("看閃卡", () => foilShow(pick, e.perfect), "foil-open") : null; // 有「換帽子」的時候排在名字旁邊，看閃卡往後；總開關沒開，順序照舊
   detail.replaceChildren(e && !failed ? foilCard(art, pick) : art, h("div", { class: "cx-info" }, pepePlacard(pick, { failed, perfect: e && e.perfect }),
     swap ? null : foil,
+    !failed && Object.keys(state).length ? starRow(state, base[ROLLED], r => showCodexCell(detail, Object.assign({}, base, { [ROLLED]: r }), false)) : null,
     e && !failed ? pnmBlock(key, describePepe(pick).title, () => showCodexCell(detail, pick, failed, key), swap) : null,
     swap ? foil : null,
-    e && !failed && !madeHas(P, key) ? h("p", { class: "sub cx-why" }, "換帽子換來的。親手做出壹隻，這格才會亮。") : gone ? h("p", { class: "sub cx-why" }, "做過。現在收藏裡沒有這隻。") :
+    e && !failed && !madeHas(P, key) ? h("p", { class: "sub cx-why" }, "換帽子換來的。親手做出壹隻，這顆星才會亮。") : gone ? h("p", { class: "sub cx-why" }, "做過。現在收藏裡沒有這隻。") :
     e ? h("p", { class: "sub" }, failed ? `失敗了 ${e} 次` : `做過 ${e.n} 次${e.perfect ? "・完美作品" : ""}${e.gen2 ? "・第 2 代帶來的" : ""}`) : null,
-    !e && !gone && !failed && !isFree(P) ? h("p", { class: "sub" }, "選項會幫你選好；稀有度還是要靠擲骰。") : null,
-    !e && missing.length ? h("p", { class: "warn-line" }, `還沒解鎖：${missing.join("、")}`) : null,
-    !e && !failed ? btn(gone ? "再做壹隻" : "去做這隻", () => go("workshop", { preset: pick }), "primary") : null));
+    !lit && !e && !gone && !failed && !isFree(P) ? h("p", { class: "sub" }, "選項會幫你選好；稀有度還是要靠擲骰。") : null,
+    (failed ? !e : need.length > 0) && missing.length ? h("p", { class: "warn-line" }, `還沒解鎖：${missing.join("、")}`) : null,
+    !failed && need.length ? btn(gone ? "再做壹隻" : "去做這隻", () => go("workshop", { preset: Object.assign({}, base, Object.fromEntries(DECO_CATS.map(c => [c, "沒有"])), { [ROLLED]: need[0] }) }), "primary") : null));
 }
 
 // ---------- 10 我的展廳：搬到 rooms/hall/（12-23） ----------
