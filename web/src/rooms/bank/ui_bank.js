@@ -22,9 +22,9 @@ import { CAS_ADVISOR } from "../../../../shared/bank/advisor.js";
 import { homeHelp, homePane } from "./bank_home.js"; import { homePhone } from "./bank_home_phone.js"; import { flowPane } from "./bank_flow.js"; import { cashPane } from "./bank_cash.js"; import { stockDesk } from "./bank_stockdesk.js"; import { gstockPane } from "./bank_gstock.js";
 import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js"; import { unitTabs, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
 import { stNm } from "./bank_emo.js"; import { copyHelp } from "./bank_copy.js"; import { copyPane } from "./bank_fundpage.js"; import { fundDetail, fundHold, fundList, fundPicked, fundRows } from "./bank_copy_stock.js"; // 跟單（決定 0169）、帶單排進股票清單
-import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadTitle, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
+import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadTags, leadTitle, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
 import { closeAsk, inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, sellPer, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
-import { bankStamp, putHall } from "./bank_hall.js"; import { shell } from "../../core/quiet_patch.js";
+import { bankStamp, putHall } from "./bank_hall.js"; import { shell } from "../../core/quiet_patch.js"; import { flowOn } from "../../core/ui_flow.js";
 import { INT_HINT, allInt, isWide, lastInt, saveHead, savePhone, saveWide, loanWide, bondWide } from "./bank_save.js"; import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHead, fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
 import { actDone } from "../../panels/ui_story.js";
 import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { histChart, rangeBar, rangeOf, rangeOn } from "./bank_stock_hist.js"; import { plotHtml, yAxis } from "./bank_chart_y.js"; import { codeTag, quickTicket, quoteCards, realBit, statCards, statStrip, stockHead, symBit } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
@@ -1124,7 +1124,7 @@ const helpBtn = v => btn([h("span", { class: "bank-help-q", "aria-hidden": "true
 const framed = (el, name) => (el ? shell(el, name) : el); // 沒畫的（null）就不標
 SCREENS.bank = root => {
   if (!UI.localPlay && !UI.bankLoading && Date.now() - (UI.bankAt || 0) > 20000) bankLoad(); // 進來先跟伺服器拿；拿到前畫示範資料（上面寫著）
-  root.classList.add("onescreen-room", "bank-onescreen"); root.classList.toggle("bank-tab-flow", UI.bankTab === "flow"); root.classList.toggle("bank-page-cash", UI.bankTab === "cash"); root.classList.toggle("bank-page-home", (UI.bankTab || "home") === "home");
+  root.classList.add("onescreen-room", "bank-onescreen", "onescreen-flow"); root.classList.toggle("bank-tab-flow", UI.bankTab === "flow"); root.classList.toggle("bank-page-cash", UI.bankTab === "cash"); root.classList.toggle("bank-page-home", (UI.bankTab || "home") === "home");
   // 登入了、第壹次還沒拿到：只寫「正在拿」，不先畫示範數字（測試 11-13：會先閃壹組假數字）
   if (!UI.bankHall && !UI.localPlay && !UI.bankErr) {
     root.append(roomHead("Yuga Bot 銀行", "存錢有利息，借錢要還。"), h("div", { class: "onescreen-main" }, h("div", { class: "bank-stage" }, h("p", { class: "bank-demo" }, "正在跟銀行拿資料……"))));
@@ -1137,7 +1137,7 @@ SCREENS.bank = root => {
   root.classList.toggle("bank-lead", lead); root.classList.toggle("bank-page-fx", homeTab(tab) === "fx"); root.classList.toggle("bank-page-save", homeTab(tab) === "save"); root.classList.toggle("bank-page-copy", homeTab(tab) === "copy");
   const sv = tab === "fx" ? fxSide(lv || v) : lv || v; // 右欄：外匯頁的信用卡寫外匯的上限
   const list = TABS.filter(t => !NO_TAB.has(t[0])), offOf = id => lead && LEAD_OFF.has(id);
-  const pick = id => { if (offOf(id)) { leadNo(); return; } UI.bankTab = id; UI.fundSel = null; rerender(); };
+  const pick = id => { if (offOf(id)) { leadNo(); return; } UI.bankTab = id; UI.fundSel = null; rerender(); if (flowOn()) window.scrollTo(0, 0); }; // 直拿手機整頁捲：換頁籤從最上面看起
   const fresh = id => id === "stock" && tab !== "stock" && v.stocks && v.stocks.list.some(x => x.fresh);
   const home = homeTab(tab);
   const tabs = h("div", { class: "bank-tabs", role: "tablist" }, list.flatMap(([id, name]) => [SIDE_GROUPS[id] ? h("p", { class: "bank-tab-g", "aria-hidden": "true" }, SIDE_GROUPS[id]) : null, h("button", { type: "button", role: "tab", "aria-selected": String(id === home), class: "bank-tabbtn" + (id === home ? " on" : "") + (offOf(id) ? " off" : "") + (id === "report" || id === "flow" ? " bank-tab-wide" : "") + (id === "home" && (home === "report" || home === "flow") ? " bank-tab-phone-on" : ""), "aria-disabled": offOf(id) ? "true" : null, onClick: () => pick(id) },
@@ -1149,6 +1149,7 @@ SCREENS.bank = root => {
     //   上面壹條紅色橫幅（手機也顯示）＋整頁斜的「示範資料」浮水印（.bank-stage.is-demo）
     shell(h("div", { class: "onescreen-main" }, shell(h("div", { class: "bank-stage" + (v.demo && !UI.bankLoading ? " is-demo" : "") }, v.demo ? h("p", { class: "bank-demo" + (UI.bankLoading ? "" : " warn"), role: UI.bankLoading ? null : "alert" }, UI.bankLoading ? "正在跟銀行拿資料……" : UI.bankErr ? `示範資料，不是你的帳戶：連不上銀行（${UI.bankErr}）。你的錢和股票都還在，等壹下再進來。` : "示範資料，不是你的帳戶：登入之後才看得到自己的錢和股票。") : null, pageSwitch(tab, v, offOf, pick, homeTab(tab) === "fx" ? fxHead(lv || v) : homeTab(tab) === "save" ? saveHead(v) : null), body), "stage"), tab === "home" ? null : lead ? framed(leadSide(sv, { panel, creditPanel }) || side(v), "side") : framed(side(sv), "side")), "main"),
     v.stocks && tab !== "home" && tab !== "cash" && tab !== "copy" && tab !== "fx" && tab !== "fxa" && !lead ? framed(ticker(v, tab === "stock"), "ticker") : null); // 股票還沒開：不畫今日行情（測試 11-13：空的行情條被切）；跟單、外匯頁不畫（手機高度留給名單、下單和部位）
+  if (lv) leadTags(root);
   shell(root, "bank").__data = bankStamp(v); // 背景更新時只換有變的（quiet_patch.js）；資料有任何不同，按鈕全部換新
   root.__mounted = () => { mountMood(root, "bank"); // 房間效果：吊燈、景氣的冷暖、看板的光
   requestAnimationFrame(() => { const on = tabs.querySelector(".on"); if (on) tabs.scrollLeft += on.getBoundingClientRect().left - tabs.getBoundingClientRect().left - (tabs.clientWidth - on.offsetWidth) / 2; }); // 頁籤多了（手機放不下）：選中的那顆捲到中間
