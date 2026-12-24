@@ -166,6 +166,17 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   let lampN = 0; // 小夜燈會多放：只加新的
   function buildLamps() { for (const [x, y, kind] of s.lamps.slice(lampN)) { lampN++; const p = new PointLight(look.lamp, 8, 4.2, 1.5), pic = standee(texOf(art.canvas(kind === "night" ? imNight : imLamp, { edge: 0 })), 0.46, { glow: 0.95 }); p.userData.cell = [x, y, 0.85, 0, 0]; pic.userData.cell = [x, y, 0.62, 0.3, -0.28]; pic.rotation.x = -0.42; [p, pic].forEach(lampPos); pic.castShadow = false; pic.userData.lamp = kind === "night" ? "night" : "lamp"; lampGroup.add(p, pic); } }
 
+  // 手電筒照出來的影子：地上壹圈光，中間壹小團，沒有形狀。牠們挑完招就收掉
+  const shadeG = new Group(); props.add(shadeG);
+  const shadeAt = () => { for (const m of shadeG.children) { const [x, y, up] = m.userData.cell; m.position.copy(spot(x, y, up)); } };
+  function syncShade() {
+    const k = s.shade ? s.shade.x + "," + s.shade.y : ""; if (shadeG.userData.k === k) return; shadeG.userData.k = k; shadeG.children.slice().forEach(freeAll); if (!k) return;
+    const make = (draw, size, up, flat) => { const m = new Mesh(plane, new MeshBasicMaterial({ map: texOf(canvasOf(128, 128, draw)), transparent: true, depthWrite: false, side: DoubleSide })); m.scale.set(size[0], size[1], 1); m.rotation.x = flat ? -Math.PI / 2 : -0.42; m.renderOrder = flat ? 3 : 5; m.userData.cell = [s.shade.x, s.shade.y, up]; shadeG.add(m); };
+    make(g => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, "#fff3c8e6"); r.addColorStop(0.6, "#ffe6a099"); r.addColorStop(0.86, "#ffd98055"); r.addColorStop(1, "#ffd98000"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }, [1.25, 1.25], 0.03, true);
+    make(g => { g.filter = "blur(5px)"; g.fillStyle = "#0b0812"; [[64, 82, 27], [52, 70, 19], [77, 67, 17], [63, 56, 14]].forEach(([x, y, n]) => { g.beginPath(); g.arc(x, y, n, 0, 7); g.fill(); }); }, [0.8, 0.8], 0.3, false); shadeAt();
+  }
+  const unshade = async () => { const l = shadeG.children.slice(); shadeG.userData.k = ""; await st.run(0.4, (e, t) => l.forEach(m => { m.material.opacity = 1 - t; }), linear); l.forEach(freeAll); };
+
   // ---------- 照規則的狀態擺好 ----------
   let ui = { sel: null, focus: null, reach: true, preview: null, aim: null };
   function sync(next) {
@@ -176,7 +187,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     }
     for (const [id, g] of pieces) if (!s.units.some(u => u.id === id)) { freeAll(g); pieces.delete(id); }
     crowd();
-    syncThings(); syncHands(); thin(); if (wax) { const all = []; props.traverse(o => { if (o.isMesh && (o.geometry === plane && o.material.emissiveMap || o.userData.cap3d)) all.push(o); }); wax.reflect(all); } tint(); light(); drawMarks(); st.kick();
+    syncThings(); syncHands(); syncShade(); thin(); if (wax) { const all = []; props.traverse(o => { if (o.isMesh && (o.geometry === plane && o.material.emissiveMap || o.userData.cap3d)) all.push(o); }); wax.reflect(all); } tint(); light(); drawMarks(); st.kick();
   }
   // 圖裡真的有畫到的地方：從底下算，最低到最高（0～1）。矮的（趴著的）只有下半張
   const inks = new WeakMap(), ink = map => {
@@ -242,7 +253,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   let hold = 0, want = null, tween = 0; // hold：正在演（招式、進場），先記著 want，演完再轉
   function setTurn(a) {
     T.set(a); dress(); for (const u of s.units) { const g = pieces.get(u.id); if (g) g.position.copy(spot(u.x, u.y)); }
-    for (const g of thingAt.values()) { const c = g.userData.cell; g.position.copy(spot(c.x, c.y)); g.position.z -= 0.12; } decor.children.forEach(standAt); lampGroup.children.forEach(lampPos);
+    for (const g of thingAt.values()) { const c = g.userData.cell; g.position.copy(spot(c.x, c.y)); g.position.z -= 0.12; } decor.children.forEach(standAt); lampGroup.children.forEach(lampPos); shadeAt();
     crowd(); thin(); light(); if (quarter(T.a) !== quart && marking) drawMarks(); else marks.spin(id => id.startsWith("up"), -T.a); fit(...sized); st.kick(); if (on.turn) on.turn(T.a);
   }
   async function turn(a, sec = 0) {
@@ -306,7 +317,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     // 牠真的出手的那壹刻：先讓那幾格亮壹下（數字不寫），回傳收掉的函式
     async strike(list, red) { now.clear(); list.forEach(([x, y]) => { now.put("s" + red, hatch("", red), wx(x), topOf(x, y) + 0.01, wz(y), 0.98, 4); }); await st.run(0.24, (e, t) => now.fade(() => true, 0.45 + 0.55 * hop(t)), linear); return () => st.run(0.3, e => now.fade(() => true, 1 - e)).then(() => { now.clear(); now.fade(() => true, 1); }); },
     hands, hush() { marking = false; marks.clear(); st.kick(); }, add(u) { if (!pieces.has(u.id)) pieces.set(u.id, makePiece(u)); return pieces.get(u.id); },
-    get s() { return s; }, set(next) { s = next; }, rebuild: build, moreLamps: buildLamps,
+    get s() { return s; }, set(next) { s = next; }, rebuild: build, moreLamps: buildLamps, shade: syncShade, unshade,
     fit(w, h) { st.size(w, h); back.fit(w, h); fit(w, h); }, refit: () => fit(...sized),
     async shake(n = 0.09, sec = 0.26) { await st.run(sec, (e, t) => { shake.set(Math.sin(t * 34) * n * (1 - t), Math.cos(t * 27) * n * 0.6 * (1 - t), 0); fit(...sized); }, linear); shake.set(0, 0, 0); fit(...sized); },
     async push(x, y, to = 1.25, sec = 0.4) { zoomAt = spot(x, y); const from = zoom; await st.run(sec, e => { zoom = from + (to - from) * e; fit(...sized); }); },

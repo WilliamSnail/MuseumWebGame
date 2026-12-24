@@ -173,7 +173,12 @@ button.crate-foe-n.known { display: flex; max-width: 13em; align-items: center; 
 /* ---------- 道具（決定 0208） ---------- */
 .crate-acts.tray { grid-auto-rows: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); } .crate-item { flex-direction: column; justify-content: center; text-align: center; gap: 1px; min-height: 58px; padding: 3px 4px; } .crate-item b { font-size: var(--type-small); } .crate-item small { font-size: var(--type-tiny); line-height: 1.15; } .crate-item .crate-item-i { width: 26px; height: 26px; } .crate-item em { font: 700 var(--type-tiny)/1.15 var(--crate-sans); color: #7a1f08; text-shadow: none; } .crate-item.no em { color: #e6b98a; } .crate-item.on { box-shadow: 0 0 0 3px var(--gold); }
 .crate-item-i { background-color: transparent; } .crate-acts.aiming .crate-traybk { grid-column: 3; width: 100%; } .crate-traybk { grid-column: 1 / -1; justify-self: end; width: calc((100% - 12px) / 3); justify-content: center; min-height: 44px; font-size: var(--type-small) !important; }
-.crate-cell.aim { outline: 3px dashed #8ff0b8; outline-offset: -4px; }
+/* 電腦：兩欄，圖在左、名字和做什麼在右（三欄太窄，字會折成三行、名字被切掉） */
+@media (min-width: 900px) {
+  .crate-acts.tray { grid-template-columns: repeat(2, minmax(0, 1fr)); } .crate-acts.tray .crate-item { display: grid; grid-template: auto auto / 36px minmax(0, 1fr); align-content: center; justify-content: stretch; gap: 0 8px; min-height: 50px; text-align: left; } .crate-acts.tray .crate-item-i { grid-row: 1 / 3; width: 36px; height: 36px; } .crate-acts.tray .crate-item > :not(.crate-item-i) { grid-column: 2; }
+  .crate-acts.tray .crate-traybk, .crate-acts.tray.aiming .crate-traybk { grid-column: auto; justify-self: stretch; width: 100%; }
+}
+.crate-cell.aim { outline: 3px dashed #8ff0b8; outline-offset: -4px; } .crate-shade { position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(circle, #0b0812 32%, #ffe6a0aa 44%, #ffe6a000 72%); }
 
 /* ---------- 跟隊友說短句、指壹格 ---------- */
 .crate-talk { position: absolute; right: 6px; bottom: 6px; z-index: 4; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; justify-items: end; width: 212px; pointer-events: none; } .crate-talk button { pointer-events: auto; } .crate-talkb { grid-column: 1 / -1; min-width: 62px; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 6px 0 2px; font-size: var(--type-small); } .crate-talkb .crate-ico { width: 26px; height: 26px; } .crate-talkb.on, .crate-sayb:nth-last-child(2) { box-shadow: 0 0 0 2px var(--gold); }

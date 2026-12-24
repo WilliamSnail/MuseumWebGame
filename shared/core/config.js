@@ -205,7 +205,7 @@ export const NUM = {
     stray: 40, // 走進來時理智低於這個，scene.js 的 scStray 才有東西
     // 道具（決定 0208）：carry 壹趟帶幾樣、keep 每種最多存幾個；cocoa 回幾點、crib 成功率多多少、range 丟多遠、sewing 站起來有幾點體力
     hatbox: 3, // 樓梯口的帽盒壹天放幾頂（shared/cellar/hatbox.js）
-    item: { carry: 3, keep: 3, cocoa: 2, crib: 30, range: 3, sewing: 2 } },
+    item: { carry: 3, finds: 1, /* 收著的那幾樣，壹趟最多帶幾樣 */ keep: 3, cocoa: 2, crib: 30, range: 3, sewing: 2, bell: 2 /* 全隊再走幾步 */ } },
   // 新的地下走完壹場的靈感（shared/cellar/pay.js；第壹次走過壹層的獎勵另外照 CELLAR_REWARDS）：first 第壹次過這壹場；way 同壹隻第壹次用這種過法；today 今天的場景（壹天壹次）；again 走過的再過，壹天最多 againDay 次；
   //   mate 每多壹個真人多幾點（最多算 mateMax 個、壹天壹次；旅客不算）
   cellarPay: { first: 2, way: 1, today: 4, again: 2, againDay: 3, mate: 2, mateMax: 3 },
