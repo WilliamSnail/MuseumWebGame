@@ -64,7 +64,7 @@ export function tick() {
   if (P.day && P.day.date !== t) {
     const nd = ensureDay(P, t); if (nd && nd.retasked) noteRetasked(nd.retasked); UI.pendingRecovery = !isFree(P); UI.pendingGrowth = UI.pendingRecovery; updateStatus();
     snd("bell"); note(`新的壹天：第 ${pad(gameDayNo(P, t), 3)} 天。委託換新了，每天的次數也重新算。`, "good");
-    UI.dayTurned = true;
+    UI.dayTurned = true; document.dispatchEvent(new Event("newday")); // 問過伺服器、存在網頁裡的東西要自己丟掉昨天的（交代人）
   }
   // 換日了：今天的心情、簽到卡（11-09）。五點時坐在賭場、在別的房間的，等他回到大廳、上面沒開著東西才跳（12-24：以前在賭場會墊在牌桌底下，在別的房間這天就沒得擲）
   if (UI.dayTurned && UI.screen === "lobby" && !covered()) { UI.dayTurned = false; dailyRecovery().then(() => { if (PANELS.autoSignin) PANELS.autoSignin(); }); }
