@@ -40,7 +40,8 @@ export function makeLever() { // 放在矮柱子上面，左右扳
   const k = kit(HOT), arm = new Group(); k.box([0.62, 0.09, 0.4], "iron", [0, 0.045, 0]); [-0.24, 0.24].forEach(x => [-0.13, 0.13].forEach(z => k.ball(0.026, "brass", [x, 0.1, z]))); // 底座和螺絲
   [-0.085, 0.085].forEach(z => { const d = k.rod(0.19, 0.045, "brass", [0, 0.1, z]); d.rotation.x = Math.PI / 2; }); // 兩片圓的齒座
   arm.position.y = 0.13; k.g.add(arm); k.rod(0.032, 0.52, "iron", [0, 0.27, 0], arm); k.rod(0.055, 0.16, "red", [0, 0.56, 0], arm); k.ball(0.082, "red", [0, 0.68, 0], arm);
-  k.g.userData.m = { set(v) { arm.rotation.z = 0.72 - 1.44 * v; } }; k.g.userData.m.set(0); return k.g;
+  const red = k.mat("red"), rim = arm.children[0].children[0].material, lit = new Color(HOT), off = new Color("#5a4526"); // 扳到底以後把手和外框變暗：用過了
+  k.g.userData.m = { set(v) { arm.rotation.z = 0.72 - 1.44 * v; const d = Math.max(0, Math.min(1, (v - 0.7) / 0.3)); red.color.setScalar(1 - 0.6 * d); red.emissiveIntensity = 0.26 * (1 - 0.7 * d); rim.color.lerpColors(lit, off, d); } }; k.g.userData.m.set(0); return k.g;
 }
 export function makeHang(high = 1.42) { // 2×2 的大空畫框，平平地吊在上面。原點在四格的正中間
   const k = kit(HOT, 0.02), f = new Group(), W = 1.92, B = 0.25, rope = new MeshLambertMaterial({ color: "#d8b67c", emissive: "#6b5028" }), ropes = new Group(); k.g.add(f, ropes);
@@ -52,7 +53,7 @@ export function makeHang(high = 1.42) { // 2×2 的大空畫框，平平地吊�
   const top = new Vector3(0, 1.15, 0); [-1, 1].forEach(x => [-1, 1].forEach(z => line(new Vector3(x * (W / 2 - 0.15), 0.1, z * (W / 2 - 0.15)), top))); line(top, new Vector3(0, 12, 0), 0.034); /* 壹直往上，看不到綁在哪裡 */ const ring = new Mesh(new SphereGeometry(0.075, 12, 10), k.mat("iron")); ring.position.copy(top); ropes.add(ring);
   // 地上的影子：框的形狀，四個角有黃色的角標，沒有燈也看得到
   const shade = flat(pic("hang-shade", 256, 256, g => { g.filter = "blur(5px)"; g.fillStyle = "#08040ab8"; g.fillRect(12, 12, 232, 232); g.filter = "blur(3px)"; g.strokeStyle = "#050206e6"; g.lineWidth = 30; g.strokeRect(27, 27, 202, 202); g.filter = "none"; g.lineWidth = 9; g.lineCap = "round"; const L = (x, y, a, b) => { g.beginPath(); g.moveTo(x + a * 34, y); g.lineTo(x, y); g.lineTo(x, y + b * 34); g.stroke(); }; [["#1a0f06", 13], ["#ffd257", 6]].forEach(([c, w]) => { g.strokeStyle = c; g.lineWidth = w; L(11, 11, 1, 1); L(245, 11, -1, 1); L(11, 245, 1, -1); L(245, 245, -1, -1); }); }), 2, 2, 0.026); shade.renderOrder = 1; k.g.add(shade);
-  k.g.userData.m = { shade, set(v) { f.position.y = ropes.position.y = high * (1 - v) + 0.075; ropes.visible = v < 0.05; shade.visible = v < 0.98; f.rotation.y = v * 0.05; } }; k.g.userData.m.set(0); return k.g;
+  k.g.userData.m = { shade, frame: f, ropes, high, /* 動畫分開動框和繩子（machine_play.js） */ set(v) { f.position.y = ropes.position.y = high * (1 - v) + 0.075; ropes.visible = v < 0.05; shade.visible = v < 0.98; f.rotation.y = v * 0.05; } }; k.g.userData.m.set(0); return k.g;
 }
 const spines = (id, seed, rows) => pic(id, 256, 256, g => { // 書架的正面：壹格壹格的書背和檔案盒
   const r = seeded(seed), h = 256 / rows, C = ["#7c2f2a", "#2f4a63", "#4c5a34", "#a5742f", "#5a3a58", "#8b7a5a", "#364240"]; g.fillStyle = "#1d120b"; g.fillRect(0, 0, 256, 256);

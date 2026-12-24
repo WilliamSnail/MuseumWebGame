@@ -336,6 +336,6 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     arrive: full => still(() => arrive(full)),
     dimTo(v) { amb.intensity = 2.1 * v; you.intensity = 60 * v; },
     water, free() { st.live(null); fx.free(); [discUs, discFoe].forEach(g => g.dispose()); art.free(); back.free(); freeAll(scene); if (st.view === view) st.view = null; pieces.clear(); thingAt.clear(); } };
-  const fx = makeFx({ st, view, on, plane, easeIn, hop }); view.play = (ev, next) => still(() => fx.play(ev, next)); view.dice = fx.dice;
+  const fx = makeFx({ st, view, on, plane, easeIn, hop }); view.play = (ev, next) => still(() => fx.play(ev, next)); view.dice = fx.dice; view.burst = fx.burst;
   st.view = view; return view;
 }
