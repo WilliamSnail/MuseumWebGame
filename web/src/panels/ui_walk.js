@@ -20,7 +20,7 @@ export function openWalk(start = 0) {
   const frame = h("div", { class: "wk-frame" }, ...pics);
   const go = h("button", { type: "button", class: "btn primary wk-go" }, "再往前");
   const out = h("button", { type: "button", class: "btn ghost wk-out" }, "退出");
-  const layer = h("div", { class: "wk-layer", role: "dialog", "aria-label": "黑白格小房間" }, h("div", { class: "wk-stage" }, frame, h("div", { class: "wk-bar" }, out, go)));
+  const layer = h("div", { class: "wk-layer", role: "dialog", "aria-modal": "true", "aria-label": "黑白格小房間" }, h("div", { class: "wk-stage" }, frame, h("div", { class: "wk-bar" }, out, go)));
   const show = () => {
     layer.dataset.step = String(step);
     pics.forEach((p, i) => { p.classList.toggle("on", i === step); });
