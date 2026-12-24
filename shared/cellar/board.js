@@ -312,7 +312,7 @@ export function bdAct(s, who, id, a) {
   if (a.k === "item") { // 道具（決定 0208）：只有你能用，算做壹件事；逛的時候也能先佈置
     const p = bdPlayer(s, who), it = CELLAR_ITEMS[a.item], I = B.item, F = p.found || [], own = p.bag.indexOf(a.item), got = a.got || own < 0 ? F.findIndex(x => x.id === a.item) : -1, i = a.got ? got : own; if (u.kind !== "you") return no(W.you); if (!it || i < 0 && got < 0) return no(W.empty);
     const spend = more => { if (got >= 0) { if (!F[got].home) p.sip = true; F.splice(got, 1); p.ate = (p.ate || 0) + 1; } else { p.bag.splice(i, 1); p.used.push(a.item); } /* 這場才有的用掉，不扣自己存的 */ if (bulk) ev.push({ t: "trick", k: "bulk", id: u.id }); else main(); ev.push(Object.assign({ t: "item", item: a.item, id: u.id }, more)); };
-    if (a.item === "bell") { if (!turn) return no(W.later); if (s.rung === s.round) return no(W.rung); s.rung = s.round; spend({ n: I.bell, all: bdUp(s).map(v => v.id) }); bdUp(s).forEach(v => { v.step = v.moved ? I.bell : bdMv(s, v) + I.bell; if (v.moved) v.went = true; v.moved = false; }); return yes(); } // 還沒走的多走幾步，走過的再走幾步；蹲著的沒有。壹回合只能搖壹次（好幾個人都帶，不會疊上去）。went：這回合其實走過了，坐著的不會又算「沒走」
+    if (a.item === "bell") { if (!turn) return no(W.later); if (s.rung === s.round) return no(W.rung); s.rung = s.round; spend({ n: I.bell, all: bdUp(s).map(v => v.id) }); bdUp(s).forEach(v => { v.step = v.moved ? I.bell : bdMv(s, v) + I.bell; if (v.moved) v.went = true; v.moved = false; }); s.players.forEach(x => { x.done = false; }); /* 已經按結束的隊友也拿到步數：算還沒結束，不然牠們馬上就動了 */ return yes(); } // 還沒走的多走幾步，走過的再走幾步；蹲著的沒有。壹回合只能搖壹次（好幾個人都帶，不會疊上去）。went：這回合其實走過了，坐著的不會又算「沒走」
     if (it.aim === "self") { if (p.crib) return no(W.guarded); spend({}); p.crib = I.crib; return yes(); }
     if (it.aim === "cell") { const c = { x: a.x, y: a.y }; if (!Number.isInteger(a.x) || !Number.isInteger(a.y)) return no(W.none); if (bdDist(u, c) > I.range) return no(W.far3); if (bdBlocked(s, a.x, a.y)) return no(W.none);
       if (a.item === "torch") { if (s.settled || !bdFoes(s).length) return no(W.later); if (s.shade) return no(W.shaded); if (bdAt(s, a.x, a.y)) return no(W.none); spend(c); s.shade = c; return yes(); } // 地上畫好的這壹招不變，牠們下次挑招才先找影子（bdPlan）
@@ -321,7 +321,7 @@ export function bdAct(s, who, id, a) {
     const v = f; if (!v || v.side !== "us" || v.gone) return no(W.none); if (bdDist(u, v) > I.range) return no(W.far3);
     if (it.aim === "pull") { // 拉到「你」旁邊的空格：蹲著的也拉得動，不會站起來；走過沒有、手上的東西都不變
       const to = bdPull(s, u); if (v === u) return no(W.none); if (!to.length) return no(W.noroom); if (!to.some(q => q[0] === a.x && q[1] === a.y)) return no(W.none);
-      spend({ to: v.id }); v.x = a.x; v.y = a.y; ev.push({ t: "slide", id: v.id, x: v.x, y: v.y, by: u.id }); if (!turn && !s.settled && bdFoes(s).some(z => z.hot && !z.quiet && bdDist(v, z) <= B.near)) bdAlarm(s, ev); return yes();
+      spend({ to: v.id }); v.x = a.x; v.y = a.y; ev.push({ t: "slide", id: v.id, x: v.x, y: v.y, by: u.id }); const o = bdPlayer(s, v.owner); if (o) o.done = false; /* 拉到按了結束的隊友：讓他再看壹眼 */ if (!turn && !s.settled && bdFoes(s).some(z => z.hot && !z.quiet && bdDist(v, z) <= B.near)) bdAlarm(s, ev); return yes();
     }
     if (it.aim === "down") { if (!v.down) return no(W.fine); spend({ to: v.id }); v.down = false; v.hp = Math.min(v.hpMax, I.sewing); ev.push({ t: "up", id: v.id, by: u.id }); return yes(); }
     if (v.down) return no(W.down);
