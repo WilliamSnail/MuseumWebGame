@@ -11,7 +11,7 @@ const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.nam
 T("開瀏覽器的腳本都用共用的關法", () => {
   const bad = walk(path.join(ROOT, "tools")).filter(f => !f.endsWith(path.join("dev", "child.cjs"))).filter(f => {
     const s = fs.readFileSync(f, "utf8");
-    return /--user-data-dir/.test(s) && !/guardBrowser|killBrowserProfile/.test(s) && !f.endsWith("who_runs.cjs"); // who_runs 只看誰開著，自己不開瀏覽器
+    return /--user-data-dir/.test(s) && !/guardBrowser|killBrowserProfile/.test(s) && !/(who_runs|gpu_use)\.cjs$/.test(f); // who_runs 只看誰開著、gpu_use 只讀別人開好的那個用了多少顯示卡，自己都不開瀏覽器
   }).map(f => path.relative(ROOT, f));
   assert.deepStrictEqual(bad, [], "這些腳本開了無頭瀏覽器，卻沒用 tools/dev/child.cjs 的 guardBrowser（或 killBrowserProfile）收尾：" + bad.join("、"));
 });
