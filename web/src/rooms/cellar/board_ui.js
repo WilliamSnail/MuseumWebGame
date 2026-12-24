@@ -16,7 +16,7 @@ import { describePepe, fromKey, nowMs } from "../../../../shared/core/logic.js";
 import { bpLine } from "../../../../shared/cellar/board_party.js";
 import { statView } from "../../../../shared/world/stat_view.js";
 import { setCellarSnd } from "../../core/ui_core.js";
-import { h, snd, sndFile, stillMotion } from "../../core/ui_dom.js";
+import { h, snd, sndFile } from "../../core/ui_dom.js";
 import { npcShort } from "./npc_bust.js";
 import { makeArt } from "./board_art.js";
 import { flatStage, makeFlatView } from "./board_flat.js";
@@ -50,7 +50,7 @@ export async function openCrateBoard(host, o) {
     el("card", "div", "crate-veil", { hidden: true })));
   const flat = !webglOk(), st = flat ? flatStage() : stage(); $.stage.prepend(st.canvas); // 不能用 WebGL：平面的格子，規則和按鈕壹樣
   const art = await makeArt(s, items); if (dead) return { close() {} };
-  const view = await (flat ? makeFlatView : makeBoardView)({ st, s, art, me: net ? ME : null, tint: net ? id => personOf(id).tint : null, floor: o.scene.floor || 1, on: { still: stillMotion, snd: k => { if (SFX[k]) SFX[k](); if (k === "ouch") glow("hurt"); }, pop, focus: at => { $.focus.classList.toggle("on", !!at); if (at) { const r = $.stage.getBoundingClientRect(); $.focus.style.setProperty("--x", at[0] - r.left + "px"); $.focus.style.setProperty("--y", at[1] - r.top + "px"); } }, banner: (t, c) => { banner(t, c); if (c === "turn") glow("found"); }, turn: () => { labels(); if (spin) spin.paint(); }, roll, san: () => { glow("san"); $.root.classList.remove("crate-shiver"); void $.root.offsetWidth; $.root.classList.add("crate-shiver"); } } });
+  const view = await (flat ? makeFlatView : makeBoardView)({ st, s, art, me: net ? ME : null, tint: net ? id => personOf(id).tint : null, floor: o.scene.floor || 1, on: { snd: k => { if (SFX[k]) SFX[k](); if (k === "ouch") glow("hurt"); }, pop, focus: at => { $.focus.classList.toggle("on", !!at); if (at) { const r = $.stage.getBoundingClientRect(); $.focus.style.setProperty("--x", at[0] - r.left + "px"); $.focus.style.setProperty("--y", at[1] - r.top + "px"); } }, banner: (t, c) => { banner(t, c); if (c === "turn") glow("found"); }, turn: () => { labels(); if (spin) spin.paint(); }, roll, san: () => { glow("san"); $.root.classList.remove("crate-shiver"); void $.root.offsetWidth; $.root.classList.add("crate-shiver"); } } });
   view.face = flat ? view.setFace : (id, k) => { art.setFrame(id, k); const u = bdGet(s, id), g = view.pieces.get(id); if (u && g) { const t = art.tex(u); g.userData.pic.material.map = t; g.userData.pic.material.emissiveMap = t; g.userData.face = art.face(u); st.kick(); } };
 
   const cellW = () => (view.cellW ? view.cellW() : view.at(1, 0)[0] - view.at(0, 0)[0]), saveTips = () => { try { localStorage.setItem("pm4_crate_tips", JSON.stringify([...seenTips])); } catch (e) { /* 只留在這次 */ } }; // 壹格在畫面上多寬

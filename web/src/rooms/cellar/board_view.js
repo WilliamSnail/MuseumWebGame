@@ -344,7 +344,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     // 寶箱：lid 這次看的是不是還關著的箱子。是的話先記著，蓋子掀起來才叫 then；gold ＝箱底有布包。seep：還沒打開，縫裡就透光
     box: boxOf, lid(ev, then, gold = false) { const e = ev.find(x => x.t === "see"), b = e && boxOf(e.thing); if (!b || b.opened) return false; b.next = { then, gold }; return true; }, shut: () => [...thingAt.values()].some(g => g.userData.chest && g.userData.chest.next), seep(on) { seep = !!on; thingAt.forEach(g => g.userData.chest && g.userData.chest.seep(seep)); st.kick(); },
     // 大機關（底圖有 machine 才下載）：擺上去。事件在 board_fx.js 接
-    machine: null, async wire() { if (!s.machine || view.machine) return; const { makeLive } = await import("./machine_live.js"); view.machine = makeLive({ st, view, s, top: wallTop, riders, still: on.still, snd: k => on.snd && on.snd(k) }); },
+    machine: null, async wire() { if (!s.machine || view.machine) return; const { makeLive } = await import("./machine_live.js"); view.machine = makeLive({ st, view, s, top: wallTop, riders, snd: k => on.snd && on.snd(k) }); },
     hands, hush() { marking = false; marks.clear(); st.kick(); }, add(u) { if (!pieces.has(u.id)) pieces.set(u.id, makePiece(u)); return pieces.get(u.id); },
     get s() { return s; }, set(next) { s = next; }, rebuild: build, moreLamps: buildLamps, shade: syncShade, unshade,
     fit(w, h) { st.size(w, h); back.fit(w, h); fit(w, h); }, refit: () => fit(...sized),

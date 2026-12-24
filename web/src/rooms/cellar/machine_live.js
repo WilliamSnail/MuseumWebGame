@@ -1,7 +1,6 @@
 // ================================================================
 //  地下大機關接到場上：看 s.machine 把東西擺上去、照狀態擺好，收到 e.t === "machine" 的事件就演（樣子 board_machine.js、動作 machine_play.js）
-//    makeLive({ st, view, s, top, riders, snd, still })   top(y) 柱子多高、riders(who) 轉台上的東西在畫面上是哪幾個
-//      still()    開了「減少動態」沒有。開了就不演：直接換成演完的樣子，不晃、不震、不揚灰，聲音只留最後壹個
+//    makeLive({ st, view, s, top, riders, snd })   top(y) 柱子多高、riders(who) 轉台上的東西在畫面上是哪幾個
 //      .sync(s)   直接擺好，不演（剛進來、斷線回來、演完）；正在演的時候不動
 //      .play(e)   → { hit, end }：hit 是碰到的那壹刻（疼、扣不安等它），end 是整個演完
 //      .ready(on) 現在這隻拉得到：影子亮金框
@@ -18,18 +17,9 @@ import { freeAll } from "./gl_kit.js";
 import { fallRow, playCart, playDeck, playHang, playLever, playShelf } from "./machine_play.js";
 
 const TIMES = { hang: 1, deck: 2 }; // 拉桿總共拉得動幾次
-// 每次要演的時候才看設定：玩到壹半去打開，下壹個動作就不演了
-function quiet({ st, view, snd, still }) {
-  const slow = new Map(); let last = null;
-  return {
-    st: Object.assign(Object.create(st), { run(sec, fn, ease) { if (!still()) return st.run(sec, fn, ease); fn(1, 1); st.kick(); return Promise.resolve(); } }),
-    view: Object.assign(Object.create(view), { shake: (...a) => (still() ? Promise.resolve() : view.shake(...a)), burst: (...a) => (still() ? Promise.resolve() : view.burst(...a)), alive: { add(fn) { const f = (t, k) => fn(t, still() ? 0 : k); slow.set(fn, f); view.alive.add(f); }, delete(fn) { view.alive.delete(slow.get(fn)); slow.delete(fn); } } }),
-    snd(k) { if (!still()) return snd(k); if (!last) queueMicrotask(() => { snd(last); last = null; }); last = k; },
-  };
-}
-export function makeLive({ st, view, s, top, riders = () => [], snd = () => {}, still = () => false }) {
+export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }) {
   const K = s.machine.kind, W = s.map[0].length, H = s.map.length, all = [], at = (x, y) => [x - (W - 1) / 2, y - (H - 1) / 2]; let busy = 0, books = [], laid = ""; // laid：現在地上的書是照哪個樣子鋪的；沒變就不重鋪
-  const put = (g, x, y, h = 0) => { const [a, b] = at(x, y); g.position.set(a, h, b); view.world.add(g); all.push(g); return g; }, same = (a, b) => a[0] === b[0] && a[1] === b[1], calm = quiet({ st, view, snd, still }), kit = g => ({ ...calm, g });
+  const put = (g, x, y, h = 0) => { const [a, b] = at(x, y); g.position.set(a, h, b); view.world.add(g); all.push(g); return g; }, same = (a, b) => a[0] === b[0] && a[1] === b[1], kit = g => ({ st, view, g, snd });
   const poles = (s.machine.levers || []).map(p => ({ at: p, g: put(makeLever(), p[0], p[1], top(p[1])) })), levers = poles.map(({ g }) => playLever(kit(g))), mid = () => [s.machine.at[0] + 0.5, s.machine.at[1] + 0.5];
   const hang = K === "hang" ? playHang(kit(put(makeHang(), ...mid()))) : null, deck = K === "deck" ? playDeck(kit(put(makeDeck(), ...mid()))) : null;
   const shelves = K === "shelf" ? s.machine.at.map(([x, y], i) => playShelf(kit(put(makeShelf(5 + i * 3), x, y)))) : [], carts = K === "cart" ? s.machine.at.map(([x, y]) => { const g = put(makeCart(), x, y); return { g, ...playCart(kit(g)) }; }) : [];
@@ -43,9 +33,11 @@ export function makeLive({ st, view, s, top, riders = () => [], snd = () => {}, 
   const spent = m => (m.used || 0) >= (TIMES[K] || 1);
   // 書鋪在哪幾格：第壹格是書架的上半身，不用鋪；有人站著的那格也不鋪（up 是真的變高的）
   const spill = f => f.cells.slice(1).filter(c => f.up.some(u => same(u, c))).map(([x, y]) => { const b = put(makeBooks(x * 7 + y), x, y); books.push(b); return b; });
+  // 轉台會把提燈換格。沒演就跳到最新的時候（斷線回來），燈和它的光照 s.lamps 重擺
+  const lamps = () => riders((s.lamps || []).map(([x, y], i) => ({ lamp: i, to: [x, y] }))).forEach(o => { const [x, y, up, dx, dz] = o.userData.cell; o.position.copy(view.spot(x, y, up)); o.position.x += dx; o.position.z += dz; });
   function sync(next) {
     s = next; const m = s.machine; if (busy || !m) return; levers.forEach(l => l.rest(spent(m)));
-    if (hang) { hang.rest(!!m.down); paint(); peek(); } if (deck) deck.rest(m.used || 0); carts.forEach(({ g }, i) => { const [a, b] = at(...m.now[i]); g.position.set(a, 0, b); });
+    if (hang) { hang.rest(!!m.down); paint(); peek(); } if (deck) deck.rest(m.used || 0); carts.forEach(({ g, face }, i) => { const [a, b] = at(...m.now[i]), [x, y] = m.at[i]; if (g.position.x === a && g.position.z === b) return; /* 演完停在這裡：朝哪邊照演的 */ g.position.set(a, 0, b); face(m.now[i][0] === x && m.now[i][1] !== y); }); /* 沒演到的：跟原本的位置同壹欄，就是前後推過來的 */ if (deck) lamps();
     if (shelves.length) { shelves.forEach((p, i) => { const f = m.fell[i]; p.rest(!!f, f ? f.dir : undefined); }); const now = JSON.stringify(m.fell); if (now !== laid) { books.forEach(b => { all.splice(all.indexOf(b), 1); freeAll(b); }); books = []; m.fell.forEach(f => f && spill(f)); laid = now; } }
   }
   async function act(e, hit) {
