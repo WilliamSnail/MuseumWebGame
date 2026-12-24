@@ -45,7 +45,7 @@ const LOCKED0 = baseLocked(G.newProfile("challenge"));
 // 帽子素材（規劃 docs/規劃/玩法/帽子素材和換帽子規劃.md，還沒做進遊戲，數字都在這裡試）：HATS=1 開。固定跑 28 天（不管有沒有解完），印每週做幾隻、造幾頂、修幾次、剩多少素材、卡住幾次。
 //   REUSE=1 拿下來重用（做完把帽子拿下來）；RUNS_DAY 一天下幾場地下；VET=1 開局就解開全部帽子（老玩家，上線時每頂送一頂）
 //   每一項都能改：CLOTH＝一頂要幾塊帽布、CLASP＝帽扣、SUB＝沒帽扣時多扣幾塊帽布抵帽扣、FIX＝修一次幾塊帽布、MAKE_WEAR＝做一隻磨幾 %、BIG／SMALL／PASSIVE＝地下磨幾 %、CHANCE＝磨的機會、
-//   USE＝戴著有招的帽子一場會用到的機會（假設，沒量過）、CHEST＝好寶箱機會、WIN＝地下走贏的機會、NOSOURCE＝不給的來源（signin,task,win,chest,week）
+//   USE＝戴著有招的帽子一場會用到的機會（假設，沒量過）、CHEST＝好寶箱機會、WIN＝地下走贏的機會、NOSOURCE＝不給的來源（signin,task,win,chest,week）、NINE＝每週花幾塊帽布在九頂的最後一隻
 const HATS = !!process.env.HATS, REUSE = !!process.env.REUSE, VET = !!process.env.VET, HDAYS = 28;
 const num = (k, d) => (process.env[k] != null ? +process.env[k] : d);
 const K = { cloth: num("CLOTH", 2), clasp: num("CLASP", 1), sub: num("SUB", 5), fix: num("FIX", 1), make: num("MAKE_WEAR", 30), big: num("BIG", 20), small: num("SMALL", 10), passive: num("PASSIVE", 4), chance: num("CHANCE", 0.5), use: num("USE", 0.7), chest: num("CHEST", 0.45), win: num("WIN", 1), runs: num("RUNS_DAY", 0) };
@@ -88,10 +88,29 @@ function hatState(rng) {
       if (won) add("win", "cloth", 1);
       if (good) add("chest", "clasp", 1);
     }
-    if (day % 7 === 6) { add("week", "clasp", 1); H.week.push(Object.assign({}, H.cur, { cloth: H.cloth, clasp: H.clasp })); H.cur = { made: 0, craft: 0, fix: 0, stuck: 0, runs: 0, broken: 0 }; }
+    if (day % 7 === 6) { H.cloth = Math.max(0, H.cloth - num("NINE", 0)); add("week", "clasp", 1); H.week.push(Object.assign({}, H.cur, { cloth: H.cloth, clasp: H.clasp })); H.cur = { made: 0, craft: 0, fix: 0, stuck: 0, runs: 0, broken: 0 }; }
   };
   return H;
 }
+// 九頂鴨舌帽的最後一隻（翊文 12-24）：不能修；剩 LAST_AT % 以下可以花 1 塊帽布做最後一隻，那頂剩最後一次，下一次在地下用到就壞，壞了才能再拿。
+// NINE_DAYS=1 只算這個：一頂九頂從拿到到壞掉要幾天。RUNS_DAY 一天幾場（戴著它下去）、MAKE_EVERY 幾天做一隻戴它的（0＝拿到當天能做幾隻就做幾隻）
+function nineDays() {
+  const runs = num("RUNS_DAY", 0), every = num("MAKE_EVERY", 0), at = num("LAST_AT", 50), N = 2000, DAYS = 120;
+  const rng = G.mulberry32(7); const out = []; let made = 0, never = 0;
+  for (let i = 0; i < N; i++) {
+    let d = 100, last = false, end = null;
+    const makeOne = () => { if (last || d <= 0) return false; if (d >= K.make) { d -= K.make; made++; return true; } if (d <= at) { last = true; made++; return true; } return false; };
+    for (let day = 1; day <= DAYS && end == null; day++) {
+      if (every ? (day - 1) % every === 0 : day === 1) { do { if (!makeOne()) break; } while (!every); }
+      for (let r = 0; r < runs && d > 0; r++) { if (last) d = 0; else if (rng() < K.chance) d = Math.max(0, d - K.passive); }
+      if (d <= 0) end = day;
+    }
+    if (end == null) never++; else out.push(end);
+  }
+  out.sort((a, b) => a - b);
+  console.log(`九頂（${N} 次）：一天下 ${runs} 場、${every ? every + " 天做一隻" : "拿到當天做完"}、做一隻磨 ${K.make}%　|　做出 ${(made / N).toFixed(1)} 隻；壞掉要 ${out.length ? "中位數 " + out[out.length >> 1] + " 天" : "—"}；${DAYS} 天都沒壞 ${(never / N * 100).toFixed(0)}%`);
+}
+if (process.env.NINE_DAYS) { nineDays(); process.exit(0); }
 function pickRandom(P, rng) { const p = {}; G.CATS.forEach(c => { const u = G.usable(P, c); p[c] = u[Math.floor(rng() * u.length)]; }); return p; }
 function sim(seed) {
   const rng = G.mulberry32(seed);
