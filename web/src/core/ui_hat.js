@@ -2,10 +2,10 @@
 //  帽子的共用零件（12-24 翊文選「丙 掛吊牌」，決定 0231）：手作坊、選隊員、地下首頁、結算、換帽子都用這份，不要各畫各的。
 //  這裡只管樣子：給數字就畫出來，不讀存檔、不改存檔。規則在 shared/，按了做什麼由叫的人傳進來。
 //   hatTag(45)                    吊牌：平常米色、30% 以下黃色「快壞了」、0% 紅色「壞了」（有字，不只靠顏色）
-//   hatFix({ n, cost, have, onClick })  修好的鈕；帽布不夠就按不下去
+//   hatFix({ n, cost, cloth, button, onClick })  修好的鈕：寫用哪壹種、幾個；都不夠就按不下去
 //   hatMats({ cloth, button })、hatCost(2, 1)   手上有幾塊、這件事要幾塊
-//   hatRows([{ name, pct, who, … }], { cloth })  同壹種有三頂就是三列（翊文：「每一頂」都要看得到）
-//   hatFromTo(85, 55)             做新的、走完壹場：85% → 55%
+//   hatRows([{ name, pct, who, … }], { cloth, button, make })  同壹種有三頂就是三列（翊文：「每一頂」都要看得到）
+//   hatFromTo(85, 35)             做新的、走完壹場：85% → 35%
 //   hatWorn([{ name, from, to }]) 結算的「磨到的帽子」
 //   openHatSwap({ … })            換帽子的視窗（換帽子不收東西，所以不寫花費）
 //  看樣子：#hats（假資料）。
@@ -41,24 +41,35 @@ export const hatMats = m => h("span", { class: "hatmats" }, h("span", null, cico
 export const hatCost = (cloth, button) => hatMats({ cloth, button: button || null });
 export const hatFromTo = (from, to) => h("span", { class: "hatfromto", role: "img", "aria-label": `耐久度 ${from}% 變成 ${hatSay(to)}` }, h("s", null, `${from}%`), h("i", null, "→"), hatTag(to, { short: true }));
 
-// n：幾頂壹起修（預設 1）；cost：每頂幾塊；have：手上幾塊；o.small：列表裡的短鈕（手上幾塊寫在旁邊的標題）
+// 修好的鈕。n：幾頂壹起修（預設 1）；cost：每頂幾個；cloth、button：手上幾塊帽布、幾個帽扣；pay："cloth"（預設）或 "button"
+// 平常用帽布。帽扣造帽子也要用，所以不會自己換成帽扣：帽布不夠、帽扣夠的時候，鈕上清楚寫「用帽扣修好」，按下去才是玩家自己選的
+// o.small：列表裡的短鈕（用哪壹種由上面的開關決定，手上幾個寫在開關上）。onClick(pay)
 export function hatFix(o) {
-  const n = o.n || 1, need = n * (o.cost || 1), ok = o.have >= need, label = n > 1 ? `修好 ${n} 頂` : "修好";
-  if (o.small) return h("button", { type: "button", class: "hatfix small", disabled: !ok, "aria-label": ok ? `${label}，用帽布 ${need}` : "帽布不夠，現在不能修", onClick: o.onClick }, h("b", null, label), cicon("hatCloth"), h("b", null, String(need)));
-  return h("button", { type: "button", class: "hatfix", disabled: !ok, "aria-label": ok ? `${label}，用帽布 ${need}，你有 ${o.have}` : `帽布不夠：要 ${need}，你有 ${o.have}`, onClick: o.onClick }, h("b", null, label), h("small", null, o.have ? `帽布 ${need}，你有 ${o.have}` : `帽布 ${need}，你沒有`));
+  const n = o.n || 1, need = n * (o.cost || 1), have = { cloth: o.cloth || 0, button: o.button || 0 };
+  const pay = o.pay || (have.cloth < need && have.button >= need ? "button" : "cloth"), ok = have[pay] >= need, [nm, ic] = PAY[pay];
+  const label = n > 1 ? `修好 ${n} 頂` : "修好", at = { type: "button", disabled: !ok, onClick: () => o.onClick && o.onClick(pay) };
+  if (o.small) return h("button", { ...at, class: "hatfix small " + pay, "aria-label": ok ? `${label}，用${nm} ${need}` : `${nm}不夠，現在不能修` }, h("b", null, label), cicon(ic), h("b", null, String(need)));
+  return h("button", { ...at, class: "hatfix " + pay, "aria-label": ok ? `${label}，用${nm} ${need}，你有 ${have[pay]}` : `${nm}不夠：要 ${need}，你有 ${have[pay]}` },
+    h("b", null, pay === "button" ? "用帽扣" + label : label), h("small", null, have[pay] ? `${nm} ${need}，你有 ${have[pay]}` : `${nm} ${need}，你沒有`));
 }
+const PAY = { cloth: ["帽布", "hatCloth"], button: ["帽扣", "hatButton"] };
 export const hatNoCloth = () => h("p", { class: "hatnote" }, `帽布不夠。去哪裡拿：${HAT_FROM}。`);
 
-// 壹列壹頂。r：{ name, pct, who（誰戴著；沒有＝在手上）, noFix（鴨舌帽：怎麼再拿到）, onFix, onOff }；o：{ cloth 手上幾塊, cost, named 寫不寫帽子名字 }
+// 壹列壹頂。r：{ name, pct, who（誰戴著；沒有＝在手上）, noFix（鴨舌帽：怎麼再拿到）, onFix(pay), onOff }
+// o：{ cloth、button 手上幾個, cost 修壹頂幾個, make 做新的要剩多少（讀 NUM）, named 寫不寫帽子名字 }。有帽扣才出現「用哪壹種修」的開關，每次打開都先停在帽布
 export function hatRows(rows, o) {
-  const cost = o.cost || 1, poor = rows.some(r => r.pct < 100 && !r.noFix) && o.cloth < cost;
-  return h("div", { class: "hatrows" }, rows.map(r => {
-    const st = hatState(r.pct);
+  const cost = o.cost || 1, box = h("div", { class: "hatrows" }), fixable = rows.some(r => r.pct < 100 && !r.noFix); let pay = "cloth";
+  const pays = () => h("div", { class: "hatpay", role: "group", "aria-label": "修壹頂用哪壹種" }, h("span", null, "修壹頂用"), ["cloth", "button"].map(k => h("button", { type: "button", class: pay === k ? "on" : "", "aria-pressed": String(pay === k), onClick: () => { pay = k; snd("click"); draw(); $$(".hatpay button", box)[k === "cloth" ? 0 : 1].focus({ preventScroll: true }); } },
+    cicon(PAY[k][1]), h("b", null, `${PAY[k][0]} ${cost}`), h("small", null, `你有 ${o[k]}`))));
+  const row = r => {
+    const st = hatState(r.pct), weak = st === "out" ? "。沒有本事，也不能做新的" : r.pct < (o.make || 0) ? `。不到 ${o.make}%，不能拿來做新的` : null;
     return h("div", { class: `hatrow ${st}` }, hatPic(r.name), h("div", { class: "hatrow-t" }, o.named ? h("b", null, r.name) : null, hatTag(r.pct)),
       h("div", { class: "hatrow-a" }, r.who && r.onOff ? h("button", { type: "button", class: "hatoff", onClick: r.onOff }, "拿下來") : null,
-        r.noFix ? h("span", { class: "hatnofix" }, "不能修") : r.pct < 100 ? hatFix({ small: true, cost, have: o.cloth, onClick: r.onFix }) : null),
-      h("small", null, r.who ? `${r.who}戴著` : "在手上", st === "out" ? "。沒有本事，也不能做新的" : null, r.noFix ? `。${r.noFix}` : null));
-  }), poor ? hatNoCloth() : null);
+        r.noFix ? h("span", { class: "hatnofix" }, "不能修") : r.pct < 100 ? hatFix({ small: true, cost, pay, cloth: o.cloth, button: o.button, onClick: r.onFix }) : null),
+      h("small", null, r.who ? `${r.who}戴著` : "在手上", weak, r.noFix ? `。${r.noFix}` : null));
+  };
+  const draw = () => box.replaceChildren(...[fixable && o.button >= cost ? pays() : null, ...rows.map(row), fixable && pay === "cloth" && o.cloth < cost ? (o.button >= cost ? h("p", { class: "hatnote" }, "帽布不夠，可以改選帽扣。") : hatNoCloth()) : null].filter(Boolean));
+  draw(); return box;
 }
 
 // 走完壹場：只寫磨到的（沒磨到的不要傳進來）
@@ -89,16 +100,16 @@ export function openHatSwap(o) {
     const lines = !pick ? [bare ? "現在沒戴帽子。" : `現在戴著${n}。`] : [bare ? "不戴帽子。" : `換上${n}。`, back1, out ? "這頂壞了，修好才有本事。" : "換帽子不會磨到。"];
     say.replaceChildren(...lines.filter(Boolean).map(t => h("span", null, t)));
   };
-  const box = h("div", { class: "hatswap enter" }, h("h2", null, "幫牠換帽子"), h("div", { class: "hatswap-n" }, pic, h("div", null, h("b", null, o.who), say)),
+  const box = h("div", { class: "hatswap enter", tabindex: "-1" }, h("h2", null, "幫牠換帽子"), h("div", { class: "hatswap-n" }, pic, h("div", null, h("b", null, o.who), say)),
     h("div", { class: "hatswap-g" }, tiles), ask, h("div", { class: "hatswap-b" }, btn("先不換", () => close(), "hatswap-no"), go));
   const layer = h("div", { class: "mini-layer hatswap-l", role: "dialog", "aria-modal": "true", "aria-label": "幫牠換帽子", onClick: e => { if (e.target === layer) close(); } }, box);
   const onKey = e => {
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); return; }
     if (e.key !== "Tab") return;
     const f = $$("button", layer).filter(b => !b.disabled), at = document.activeElement, last = f[f.length - 1];
-    if (e.shiftKey ? at === f[0] || !layer.contains(at) : at === last || !layer.contains(at)) { e.preventDefault(); (e.shiftKey ? last : f[0]).focus(); }
+    if (e.shiftKey ? at === f[0] || at === box || !layer.contains(at) : at === last || !layer.contains(at)) { e.preventDefault(); (e.shiftKey ? last : f[0]).focus(); }
   };
   const close = () => { layer.remove(); document.removeEventListener("keydown", onKey, true); if (back && back.isConnected) back.focus({ preventScroll: true }); };
-  document.addEventListener("keydown", onKey, true); document.body.append(layer); draw(); (tiles[0] || go).focus({ preventScroll: true });
+  document.addEventListener("keydown", onKey, true); document.body.append(layer); draw(); box.focus({ preventScroll: true }); // 不先停在第壹格，不然看起來像已經挑了
   return { close };
 }

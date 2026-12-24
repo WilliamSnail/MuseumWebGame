@@ -2,7 +2,7 @@
 const assert = require("assert"), fs = require("fs"), path = require("path"), read = f => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8");
 class El {
   constructor(tag) { Object.assign(this, { tag, nodeType: 1, kids: [], at: {}, on: {}, className: "", style: {} }); }
-  setAttribute(k, v) { this.at[k] = String(v); } getAttribute(k) { return this.at[k]; } addEventListener(k, f) { this.on[k] = f; } append(...k) { this.kids.push(...k); } remove() {}
+  setAttribute(k, v) { this.at[k] = String(v); } getAttribute(k) { return this.at[k]; } addEventListener(k, f) { this.on[k] = f; } append(...k) { this.kids.push(...k); } replaceChildren(...k) { this.kids = k; } focus() {} querySelectorAll() { return [new El("i"), new El("i")]; } remove() {}
   get firstElementChild() { return Object.assign(new El("svg"), { getBBox: () => ({ x: 0, y: 0, width: 50, height: 30 }), outerHTML: "<svg/>" }); }
   get text() { return this.kids.map(k => k.text).join(""); }
   all(cls) { return this.kids.flatMap(k => (k.kids ? [...(k.className.split(" ").includes(cls) ? [k] : []), ...k.all(cls)] : [])); }
@@ -26,7 +26,14 @@ import("../../web/src/core/ui_hat.js").then(H => {
     const cap = H.hatRows([{ name: "神山帽", pct: 20, noFix: "再做到那件事就補滿" }], { cloth: 0 }); assert.ok(!cap.all("hatfix").length && !cap.all("hatnote").length && cap.text.includes("不能修"));
   });
   T("壞了兩頂：一顆鈕一起修，帽布算兩頂的", () => {
-    const b = H.hatFix({ n: 2, cost: 1, have: 5 }); assert.ok(b.text.includes("修好 2 頂") && b.text.includes("帽布 2，你有 5") && !("disabled" in b.at)); assert.ok("disabled" in H.hatFix({ n: 2, cost: 1, have: 1 }).at);
+    const b = H.hatFix({ n: 2, cloth: 5 }); assert.ok(b.text.includes("修好 2 頂") && b.text.includes("帽布 2，你有 5") && !("disabled" in b.at)); assert.ok("disabled" in H.hatFix({ n: 2, cloth: 1 }).at);
+  });
+  T("修理用帽布還是帽扣：平常是帽布；帽布不夠才寫用帽扣修好；列表要自己選，選了才換", () => {
+    let paid = []; const on = p => paid.push(p), a = H.hatFix({ cloth: 3, button: 3, onClick: on }), b = H.hatFix({ cloth: 0, button: 2, onClick: on }); a.on.click(); b.on.click();
+    assert.deepStrictEqual(paid, ["cloth", "button"]); assert.ok(a.text.includes("帽布 1，你有 3") && b.text.includes("用帽扣修好") && b.text.includes("帽扣 1，你有 2"));
+    const r = H.hatRows([{ name: "皇冠", pct: 40, onFix: on }], { cloth: 0, button: 2, make: 50 }); assert.ok("disabled" in r.all("hatfix")[0].at && r.text.includes("可以改選帽扣") && r.text.includes("不到 50%，不能拿來做新的"));
+    r.all("hatpay")[0].kids.filter(k => k.tag === "button")[1].on.click(); const f = r.all("hatfix")[0]; assert.ok(!("disabled" in f.at)); f.on.click(); assert.strictEqual(paid[2], "button");
+    assert.strictEqual(H.hatRows([{ name: "皇冠", pct: 40 }], { cloth: 3, button: 0 }).all("hatpay").length, 0, "沒有帽扣就不放開關");
   });
   T("結算：沒磨到就不畫；磨到的寫前後", () => { assert.strictEqual(H.hatWorn([]), null); assert.ok(H.hatWorn([{ name: "皇冠", from: 95, to: 85 }]).text.includes("95%→85%")); });
   T("字級用房間的，房間沒定就用自己的（視窗接在 body 上，沒有房間的字級）", () => {
