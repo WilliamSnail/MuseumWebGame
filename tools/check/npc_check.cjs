@@ -155,19 +155,34 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
     // 賭場打法和台詞（旅客、委託人才有；劇情角色不放）
     if (n.casino !== undefined) {
       const cw = w + ".casino", c = n.casino, CATS = ["accept", "refuse", "sit", "win", "lose", "bust", "bj", "push", "cheer", "leave"];
+      const MORE = G.HD_SAY_KINDS.filter(k => !CATS.includes(k)); // 德州打牌時說的（12-25，shared/casino/holdem_say.js）：可以不寫，沒寫用通用台詞
+      const said = (w, s) => text(w, typeof s === "string" ? s.split("{牌}").join("同花順") : s, G.HD_SAY_LEN); // 泡泡放得下的長度
       if (trace) E(cw, "劇情角色不去賭場，不要寫 casino");
       else if (!isObj(c)) E(cw, "要寫成 { style, lines }");
       else if (c.table !== undefined) { if (c.table !== false || Object.keys(c).length > 1) E(cw, "不上牌桌的旅客（小孩）只寫 { table: false }，不用打法和台詞"); }
       else {
-        Object.keys(c).forEach(k => { if (!["style", "lines"].includes(k)) E(cw, `不認得「${k}」（只能 style、lines）`); });
+        Object.keys(c).forEach(k => { if (!["style", "lines", "about"].includes(k)) E(cw, `不認得「${k}」（只能 style、lines、about）`); });
         if (!["careful", "basic", "bold", "wild"].includes(c.style)) E(cw + ".style", "要是 careful、basic、bold、wild 其中壹個");
         if (!isObj(c.lines)) E(cw + ".lines", "要是物件");
         else {
-          Object.keys(c.lines).forEach(k => { if (!CATS.includes(k)) E(cw + ".lines", `不認得「${k}」（只能 ${CATS.join("、")}）`); });
-          CATS.forEach(k => {
+          Object.keys(c.lines).forEach(k => { if (!CATS.includes(k) && !MORE.includes(k)) E(cw + ".lines", `不認得「${k}」（只能 ${CATS.concat(MORE).join("、")}）`); });
+          CATS.concat(MORE.filter(k => c.lines[k] !== undefined)).forEach(k => {
             const a = c.lines[k];
             if (!Array.isArray(a) || a.length < 2 || a.length > 4) { E(`${cw}.lines.${k}`, "要是 2～4 句的陣列"); return; }
-            a.forEach((s, i) => { if (typeof s !== "string" || !s.trim() || [...s].length > 30) E(`${cw}.lines.${k}[${i}]`, "每句要是 1～30 字的文字"); });
+            a.forEach((s, i) => { if (typeof s !== "string" || !s.trim() || [...s].length > 30) E(`${cw}.lines.${k}[${i}]`, "每句要是 1～30 字的文字"); else if (MORE.includes(k)) said(`${cw}.lines.${k}[${i}]`, s); });
+          });
+        }
+        // 某某在同壹張德州桌、做了某件事時我說的話：[{ who 旅客 id, when, say: [1～4 句] }]
+        if (c.about !== undefined) {
+          if (!Array.isArray(c.about) || !c.about.length) E(cw + ".about", "要是 [{ who, when, say }] 的陣列，沒有就不要寫");
+          else c.about.forEach((x, i) => {
+            const aw = `${cw}.about[${i}]`;
+            if (!isObj(x)) { E(aw, "要寫成 { who, when, say }"); return; }
+            Object.keys(x).forEach(k => { if (!["who", "when", "say"].includes(k)) E(aw, `不認得「${k}」（只能 who、when、say）`); });
+            if (x.who === id || !npcs.some(y => y && y.id === x.who && y.kind !== "trace")) E(aw + ".who", `「${x.who}」要是另外壹位旅客或委託人的 id`);
+            if (!G.HD_SAY_WHEN.includes(x.when)) E(aw + ".when", `只能是 ${G.HD_SAY_WHEN.join("、")}`);
+            if (c.about.findIndex(y => isObj(y) && y.who === x.who && y.when === x.when) !== i) E(aw, "同壹個人、同壹件事寫了兩次，合成壹條");
+            if (!Array.isArray(x.say) || !x.say.length || x.say.length > 4) E(aw + ".say", "要是 1～4 句的陣列"); else x.say.forEach((s, k) => said(`${aw}.say[${k}]`, s));
           });
         }
       }
