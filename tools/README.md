@@ -30,7 +30,7 @@
 
 | 要做什麼 | 指令 |
 |---|---|
-| 上線：本機快檢查 → commit → 併 main → 推 → 開 PR → 等 CI（整套測試和打包在這裡跑；本機全跑加 `--full`）→ 合併 → 等部署（被後一次取消就改等後一次）→ 回到 main 拉最新 | `npm run ship -- --title "標題" --body "內容"`（放背景跑；`--no-merge` 不合併；沒給 `--body` 就拿新加的維護日誌兩段；`--say "文字"` 部署成功後發 Discord；`--after-deploy "指令"` 部署後再跑一條；改了 web／shared／functions 沒加公告會警告，不是玩家看得到的加 `--no-notice`；在 worktree 裡不切回 main） |
+| 上線：本機快檢查 → commit → 併 main → 推 → 開 PR → 等 CI（整套測試和打包在這裡跑；本機全跑加 `--full`）→ 合併 → 等部署（被後一次取消就改等後一次）→ 回到 main 拉最新 | `npm run ship -- --title "標題" --body "內容"`（放背景跑；`--no-merge` 不合併；沒給 `--body` 就拿新加的維護日誌兩段；`--say-now "文字"` 或 `--say-now-file 檔案` 部署成功後馬上發 Discord（只給大更新，多行一定用檔案；平常只加館方公告，每天 18:17 合併發）；`--after-deploy "指令"` 部署後再跑一條；改了 web／shared／functions 沒加公告會警告，不是玩家看得到的加 `--no-notice`；在 worktree 裡不切回 main） |
 | **發 Discord**：發一則手動公告，等到成功或失敗 | `npm run say -- "文字"`（`--file 檔案`、`--dry` 只印；擋空的、太長、@ 人） |
 | **加館方公告**（寫成 `content/notices/<id>.json`，一則一個檔，不會撞） | `npm run notice -- --area 賭場 --title "標題" "第壹句" "第二句"`（area 要是 NOTICE_AREAS 其中一個；`--id`、`--section`、`--importance`、`--expire`、`--dry`，看 tools/content/notice/notice.cjs 開頭） |
 | **經濟三支**：價格總表（玩家看得到的價格和上限，名字、值、路徑）；寫死金額掃描（文字裡的「1,000 萬」跟 NUM 對不上的，列檔名:行；白名單 `tools/check/econ_scan_allow.json`）；正式站帳面一鍵拿（按固定動作 econ-status → 存 log → 餵 `econ_check --ledger`，只讀，AI 自己跑（決定 0158），要加 `--yes`） | `npm run econ:prices [-- --md]`；`npm run econ:scan [-- --all --strict]`；`npm run econ:status -- --yes` |
@@ -85,7 +85,7 @@
 | **找現成的工具**（寫新的以前一定要先找；從每支的檔頭說明、指令名、這份清單找） | `npm run tool -- 排隊`；`--like 檔案` 看跟哪幾支最像；`--all` 全部列出來（`tools/dev/find_tool.cjs`） |
 | **把畫面照成 PNG**（電腦、手機、好幾種大小一次照完；可以先按幾下再照、照整頁、每種大小量一個數字） | 先開 dev server，再 `npm run shot -- "http://localhost:5287/#lobby"`（預設照規定要看的四種；`--size p375,d1366` 或 `all`、`--out 資料夾`、`--js`、`--measure`、`--full`），用 Read 打開 PNG 看。程式 `tools/dev/shot/shot.cjs`；量底部狀態列放不放得下：`--measure tools/dev/shot/measure_status.js` |
 | **重排畫面以後，對一遍有沒有漏字**（舊的、新的兩個網址，畫面上的字逐條對，列出少了哪些） | `npm run shot:words -- "舊的網址" "新的網址" --in .cas-body --size d1366,p375` |
-| **登入後的畫面照成 PNG**（賭場每一頁、銀行、展廳…；先用 `emu:call` 建帳號、`emu:doc` 給籌碼，最後才照；說明在 `docs/操作/本機模擬器實測.md`） | `node tools/dev/shot/shot_login.cjs --url http://localhost:5393 --user 賭場甲 --room 賭場 --tab 成就 --size 375x740 --out a.png`（`--mode 新參觀者`、`--size 1366x768`） |
+| **登入後的畫面照成 PNG**（賭場每一頁、銀行、展廳…；先用 `emu:call` 建帳號、`emu:doc` 給籌碼，最後才照；說明在 `docs/操作/本機模擬器實測.md`） | `node tools/dev/shot/shot_login.cjs --url http://localhost:5393 --user 賭場甲 --room 賭場 --tab 餐車 --size 375x740 --out a.png`（`--mode 新參觀者`、`--size 1366x768`） |
 | **平板直拿有沒有換成手機的排法、換不換得回來**（直拿、放大、打字、平板橫著拿、分割畫面、手機、電腦各走一次） | `node tools/check/tablet_view.cjs --url http://localhost:5501`（先開網頁） |
 | **要登入、玩到一半才看得到的畫面，`ui_reach.cjs` 的 `SIZES` 每種大小真的點**（先開模擬器、備帳號；做法看 `docs/操作/本機模擬器實測.md` 5.5） | `node tools/check/ui_reach_mid.cjs --port 5393 --only 賭場,銀行`；共用的量法在 `ui_reach_live.cjs`；地下走到一半的 `crate_party.cjs --case reach` |
 | 畫的買賣走一遍：館方拍賣從出價到收標、架上搶同一幅、旅客喊價和拿出來拍、滿 14 天再開一場、會核對名冊時買到賣回；看錢的總數、畫、名冊、信（只叫模擬器的伺服器，不開瀏覽器） | `node tools/check/auction_walk.cjs --set 7`；雲端：`npm run cloud -- mid --screens 拍賣` |
@@ -113,6 +113,7 @@
 | **銀行有沒有按到舊資料**：同一筆新資料，用「只換有變的」和「整頁重做」各畫一次，每顆按鈕都按，比對送出去的東西、按完的畫面。改了銀行的畫面上線前跑（只跑改到的頁籤；全部要跑就一次兩三個頁籤） | `npm run bank:same -- --tabs stock,save`（`tools/check/patch_same.cjs`；測試資料在 `bank_cases.cjs`，查到新的壞法就加一種） |
 | **銀行資料一直在更新時還好不好用**：按著的時候剛好更新、連續更新 40 次看計時器、捲動、鍵盤焦點。改了 `quiet_patch.js`、`quiet_render.js`、銀行的外框，上線前跑（約一分鐘） | `npm run bank:live`（`tools/check/bank_live.cjs`） |
 | **點擊、版面、銀行的檢查，搬到 GitHub 上很多台同時跑**：不佔這台電腦、不用排隊。先 commit。要登入的用 `cloud -- mid`。同一個分支、同一種檢查一次只能跑一個，後送的會把前一個取消（報告寫「只回來 0 份」就是這樣），所以要看的畫面一次寫完 | `npm run cloud -- reach`、`cloud -- ui`、`cloud -- bank`，只看幾個畫面加 `--screens crate,lobby`（`tools/check/cloud_check.cjs`） |
+| **點擊檢查快滿了**：哪幾種樣子重複、誰還在量；分台用的倍數跟實際差多少。只列出來，不刪 | 先全部跑一次（`npm run cloud -- reach`），用 `gh run download 編號 -D 資料夾` 抓回來，再 `node tools/check/reach_same.cjs 資料夾`；看倍數加 `--heavy` |
 | 請 GitHub 照整張照片（這台電腦開不了瀏覽器的時候）：指名畫面，15 種大小各一張，跑完抓回來 | `npm run cloud -- reach --screens casino --photos 資料夾` |
 | **換日、換週、跨年、節日那天會不會壞**：把 GitHub 那台機器的時間整個撥到那天，登入、開著頁面等 05:00 換日、十二個房間走一遍；錯誤、伺服器失敗、畫面上的 undefined 都會列出來，每一格存照片和文字。要走哪幾天改檔案裡的 `TIMES`。只動一個行程的時間用 `qa_clock.cjs`；只跑測試用 `npm test -- --date` | `npm run cloud -- mid --screens 撥時鐘年底,撥時鐘年初 --photos 資料夾`（`tools/check/clock_walk.cjs`，約 15 分鐘，自己的電腦上會拒絕） |
 | 日誌有沒有交代：改了樣式寫點擊檢查的結果、加了新工具寫找過什麼、修了東西寫坑記在哪份筆記、路線圖同一件事的那行有沒有收（CI 和 ship 會擋） | `node tools/check/log_proof.cjs --base origin/main` |
