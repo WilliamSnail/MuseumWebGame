@@ -60,6 +60,21 @@ global.document = global.document || { createElement: () => ({ getContext: () =>
     ]) { const s1 = { ...base, machine: { ...m0, ...m1 } }, v = v2(), l = L.makeLive({ st, view: v, s: { ...base, machine: m0 }, top }); await l.play(e, s1).end; const w = v2(); L.makeLive({ st, view: w, s: s1, top }); assert.deepEqual(pose(v), pose(w), m0.kind); l.sync(s1); assert.deepEqual(pose(v), pose(w), m0.kind + " 再擺一次"); }
     const m = { kind: "cart", at: [[2, 4], [4, 3]], now: [[2, 4], [4, 3]] }, v = v2(), l = L.makeLive({ st, view: v, s: { ...base, machine: m }, top }); await l.play({ k: "roll", from: [2, 4], to: [2, 2], dir: [0, -1], bump: "x" }, { ...base, machine: { ...m, now: [[2, 2], [4, 3]] } }).end; assert.deepEqual([v.world.children[0].position.x, v.world.children[0].position.z], [-1, -1.5]);
   });
+  await ok("離開、連著擺十次：形狀和材質都有釋放，沒變就不重做書", async () => {
+    const live = new Set(), seen = new Set(), watch = w => w.traverse(o => { [o.geometry, ...[o.material].flat()].filter(Boolean).forEach(x => { if (seen.has(x) || x.userData.keep) return; /* 大家共用的平面不放 */ seen.add(x); live.add(x); x.addEventListener("dispose", () => live.delete(x)); }); });
+    const f = { dir: [1, 0], cells: [[3, 3], [4, 3]], up: [[3, 3], [4, 3]] }, F = { dir: [1, 0], cells: [[5, 5], [6, 5]], up: [[5, 5], [6, 5]] };
+    for (const m of [{ kind: "hang", at: [2, 3], levers: [[5, 1]], used: 0 }, { kind: "deck", at: [2, 3], levers: [[5, 1]], used: 0 }, { kind: "cart", at: [[2, 4]], now: [[2, 4]] }, { kind: "shelf", at: [[2, 3], [4, 5]], fell: [f, null] }]) {
+      const v = v2(), s = { ...base, machine: m }, l = L.makeLive({ st, view: v, s, top }); watch(v.world); const had = live.size, kids = [...v.world.children]; assert.ok(had > 0);
+      for (let i = 0; i < 10; i++) { l.sync(JSON.parse(JSON.stringify(s))); watch(v.world); } assert.equal(live.size, had, m.kind + " 連著擺"); assert.ok(kids.every((k, i) => k === v.world.children[i]));
+      if (m.kind === "shelf") for (const fell of [[f, F], [f, null], [null, null], [f, null]]) { l.sync({ ...base, machine: { ...m, fell } }); watch(v.world); if (!fell[1] && fell[0]) assert.equal(live.size, had, "書換了幾次"); }
+      l.free(); assert.equal(live.size, 0, m.kind + " 離開"); assert.equal(v.world.children.length, 0);
+    }
+  });
+  await ok("連著倒的書架：後面那座的書，等那座倒平才看得到；演完再擺一次不重做", async () => {
+    const a = { dir: [1, 0], cells: [[3, 3], [4, 3]], up: [[3, 3]] }, b = { dir: [1, 0], cells: [[5, 3], [6, 3]], up: [[5, 3], [6, 3]] }, m = { kind: "shelf", at: [[2, 3], [4, 3]], fell: [null, null] }, v = v2(); let book = null, first = 0, early = 0;
+    const slow = { ...st, run: (sec, fn) => { if (!book) book = v.world.children[2]; if (v.world.children[1].userData.m.wedge.visible) { first++; if (book.visible) early++; } return st.run(sec, fn); } }, l = L.makeLive({ st: slow, view: v, s: { ...base, machine: m }, top }), s1 = { ...base, machine: { ...m, fell: [a, b] } };
+    await l.play({ k: "tip", dir: [1, 0], list: [{ at: [2, 3], ...a }, { at: [4, 3], ...b }] }, s1).end; assert.ok(first > 0); assert.equal(early, 0); assert.ok(book.visible); l.sync(s1); assert.equal(v.world.children[2], book); l.free();
+  });
   await ok("聲音的名字都在地下的聲音表裡", () => { const src = require("fs").readFileSync(path.join(__dirname, "../../web/src/rooms/cellar/board_ui.js"), "utf8"); for (const k of new Set(log.filter(x => x[0] === "snd").map(x => x[1]))) assert.ok(new RegExp(`["\\s{]${k}"?: `).test(src), k); });
   console.log(`machine_play.test：${n} 過，0 沒過`);
 })().catch(e => { console.error(e); process.exit(1); });

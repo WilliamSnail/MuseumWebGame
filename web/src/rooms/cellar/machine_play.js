@@ -64,7 +64,7 @@ export function playHang({ st, view, g, snd = () => {} }) {
 export const SHELF = { sec: 0.45, late: 0.12, spill: 0.28 }; // 壹座倒下來、下壹座晚多久開始、書撒到下壹格
 export const leanAt = t => clamp(t) ** 2.4; // 先慢後快
 export function playShelf({ st, view, g, snd = () => {} }) {
-  const m = g.userData.m, chips = m.wedge.children.map(o => ({ o, p: o.position.clone() })); let down = false;
+  const m = g.userData.m, room = g.parent, chips = m.wedge.children.map(o => ({ o, p: o.position.clone() })); let down = false;
   const home = () => chips.forEach(({ o, p }) => { o.position.copy(p); o.rotation.set(0, 0, 0); });
   // 兩塊紅木楔往前面兩邊彈出去，掉到地上就不見
   const kick = () => st.run(0.42, (e, t) => { m.wedge.visible = t < 1; chips.forEach(({ o, p }, i) => { const q = i ? 1 : -1; o.position.set(p.x + q * 0.55 * t, Math.max(0.05, p.y + 1.5 * t - 2.1 * t * t), p.z + 0.5 * t); o.rotation.set(t * 7, 0, -q * t * 9); }); }, linear).then(home);
@@ -75,7 +75,7 @@ export function playShelf({ st, view, g, snd = () => {} }) {
       if (down) return; down = true; snd("box-lock"); const out = kick(), [x, z] = dir; books.forEach(b => { b.visible = false; });
       await st.run(SHELF.sec, (e, t) => { const fly = m.wedge.visible; m.set(leanAt(t), dir); m.wedge.visible = fly; }, linear);
       m.set(1, dir); snd("fall"); hit(); const near = g.position.clone().add(new Vector3(x, 0, z)), jobs = [out, view.shake(0.1, 0.28)];
-      for (const q of [-1, 0, 1]) jobs.push(view.burst(g.parent.localToWorld(new Vector3(near.x + x * 0.4 + z * q * 0.4, 0.1, near.z + z * 0.4 + x * q * 0.4)), { n: 9, color: q ? "#cdb893" : "#a5713f", up: 1.5, speed: 1.3, size: 0.2, sec: 0.6 }));
+      for (const q of [-1, 0, 1]) jobs.push(view.burst(room.localToWorld(new Vector3(near.x + x * 0.4 + z * q * 0.4, 0.1, near.z + z * 0.4 + x * q * 0.4)), { n: 9, color: q ? "#cdb893" : "#a5713f", up: 1.5, speed: 1.3, size: 0.2, sec: 0.6 }));
       books.forEach((b, i) => { const to = b.position.clone(), from = i ? books[i - 1].position.clone() : near; b.visible = true; b.scale.setScalar(0.01); jobs.push(st.run(SHELF.spill + i * 0.12, (e, t) => { const k = clamp((t * (SHELF.spill + i * 0.12) - i * 0.12) / SHELF.spill), s = 0.55 + 0.45 * k; b.visible = k > 0; b.position.lerpVectors(from, to, k); b.position.y = to.y + 0.3 * Math.sin(Math.PI * k); b.scale.set(s, Math.max(0.05, k), s); }, linear).then(() => { b.position.copy(to); b.scale.setScalar(1); b.visible = true; })); });
       await Promise.all(jobs);
     },
@@ -90,7 +90,7 @@ export const CART = { cell: 0.12, slow: 0.15, nod: 0.22 };
 export const cartSec = (n, bump) => (bump ? n * CART.cell : Math.max(0, n - CART.slow / CART.cell / 2) * CART.cell + CART.slow);
 export function cartAt(sec, n, bump) { const all = cartSec(n, bump), s = Math.max(0, Math.min(all, sec)), v = 1 / CART.cell; if (bump) return s * v; const a = all - CART.slow; if (s <= a) return s * v; const u = s - a; return a * v + v * u - v * u * u / 2 / CART.slow; }
 export function playCart({ st, view, g, snd = () => {} }) {
-  const m = g.userData.m, R = 0.125; let base = 0, was = null, busy = false;
+  const m = g.userData.m, room = g.parent, R = 0.125; let base = 0, was = null, busy = false;
   const idle = (t, k) => { if (busy) { was = null; return; } if (was !== null) base += Math.max(0, Math.min(0.2, t - was)) * 0.7 * k; was = t; m.spin(base); }; // 停著的時候輪子慢慢轉
   view.alive.add(idle);
   return {
@@ -99,7 +99,7 @@ export function playCart({ st, view, g, snd = () => {} }) {
       busy = true; const a = g.position.clone(), b0 = base, way = x || z, sec = cartSec(n, bump); snd("swing");
       await st.run(sec, (e, t) => { const d = cartAt(t * sec, n, bump); g.position.set(a.x + x * d, a.y, a.z + z * d); base = b0 - way * d / R; m.spin(base); }, linear);
       g.position.set(a.x + x * n, a.y, a.z + z * n); hit(); if (bump) snd("fall"); const jobs = [];
-      if (bump) { const p = g.parent.localToWorld(new Vector3(g.position.x + x * 0.5, 0.2, g.position.z + z * 0.5)); jobs.push(view.shake(0.07, 0.22), view.burst(p, { n: 9, up: 1.2, speed: 1.1, sec: 0.45 })); }
+      if (bump) { const p = room.localToWorld(new Vector3(g.position.x + x * 0.5, 0.2, g.position.z + z * 0.5)); jobs.push(view.shake(0.07, 0.22), view.burst(p, { n: 9, up: 1.2, speed: 1.1, sec: 0.45 })); }
       const n0 = bump ? 0.2 : 0.06; await st.run(CART.nod, (e, t) => { const k = n0 * Math.sin(Math.PI * t) * (1 - t * 0.4); g.rotation.set(z * k, 0, -x * k); }, linear); // 車身往前頓壹下
       g.rotation.set(0, 0, 0); await Promise.all(jobs); busy = false;
     },
