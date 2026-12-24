@@ -813,7 +813,12 @@ body[data-screen="bank"] #room { background: none; }
 .bk-sum-r.total { padding-top: 6px; margin-top: 2px; border-top: 1px dashed rgba(214, 178, 94, .45); color: #F8E3A0; font-size: 1rem; }
 .bk-sum-r.total dd { font-size: 1.5rem; font-weight: 800; color: #FFF3D0; }
 .bk-sum-r.note { font-size: .75rem; }
-.bank-onescreen .btn.bk-go { min-height: 42px; padding-block: 4px; width: 100%; border-radius: 12px; border: 2px solid #FFB7A3; background: linear-gradient(180deg, #D35F47, #A9382A); color: #FFF4EE; font-size: var(--type-head); font-weight: 800; letter-spacing: .1em; }
+/* 主要按鈕（.main-act：買賣、存款、借款、館債、每張下單框的送出）：每頁壹樣高。手機和矮的視窗 44，高的視窗 52（翊文 12-24：重點要大）。
+   壹個面板只有壹個主要動作（買賣壹對算壹個）；別的按鈕最高 42。ui:check 認這個 class（TALL_MAIN） */
+.bank-onescreen { --main-act: 44px; } @media (min-width: 761px) and (min-height: 781px) { .bank-onescreen { --main-act: 52px; } }
+.bank-onescreen .btn.main-act { min-height: var(--main-act); }
+.bank-onescreen .btn.bk-go:not(.main-act) { min-height: 42px; }
+.bank-onescreen .btn.bk-go { padding-block: 4px; width: 100%; border-radius: 12px; border: 2px solid #FFB7A3; background: linear-gradient(180deg, #D35F47, #A9382A); color: #FFF4EE; font-size: var(--type-head); font-weight: 800; letter-spacing: .1em; }
 .bank-onescreen .btn.bk-go.side-sell { border-color: #B9EDCD; background: linear-gradient(180deg, #46A873, #2A7048); color: #F1FFF6; }
 .bank-onescreen .btn.bk-go:disabled { opacity: .45; }
 @media (max-width: 760px) { .bank-segs.kind.bk-kinds .bank-seg { font-size: 1rem; } }

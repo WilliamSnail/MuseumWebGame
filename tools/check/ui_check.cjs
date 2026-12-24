@@ -94,7 +94,7 @@ const SCREENS = [
 // 手機上「最重要」的畫面（翊文 11-22）：能按的東西短邊至少這麼多 px（目標 44，量到 40 以下才報）
 const TAP_SCREENS = /^(today|tasks|pass|calendar|vote)/, TAP_MIN = 40, HEAD_MAX = 0.3; // 標題列（含回大廳、按鈕）下緣不超過手機畫面高度的 30%（含最上面的狀態列約 60px）
 // 只有壹排字的按鈕、輸入框的高度上限（12-10 翊文：「過多的高度能夠自己避免嗎」）。主要大鈕 40，留 2px 誤差。TALL_SCREENS 裡的畫面才量，別的畫面整理過再加進來
-const TALL_SCREENS = /^bank/, TALL_MAX = 42;
+const TALL_SCREENS = /^bank/, TALL_MAX = 42, TALL_MAIN = 52; // 主要按鈕（.main-act）可以到 52（翊文 12-24：重點要大），別的照 42
 const SIZES = { phone: { w: 375, h: 740, mobile: true, dpr: 2 }, desktop: { w: 1440, h: 960, mobile: false, dpr: 1.5 }, small: { w: 360, h: 640, mobile: true, dpr: 2 }, laptop: { w: 1366, h: 650, mobile: false, dpr: 1.5 } }; // 後兩個是矮的（12-23）：自己電腦上不寫 --sizes 只量前兩個，GitHub 上四個都量
 
 // ---------- 在頁面裡跑的量測（回傳壹個 JSON） ----------
@@ -214,13 +214,16 @@ const MEASURE = `(() => {
     }
   }
   if (window.__HEAD) { const hd = document.querySelector(".screen > .room-head, .room-head"); if (hd && shown(hd)) { const hb = hd.getBoundingClientRect(); if (hb.bottom > vh * window.__HEAD_MAX) out.head = { bottom: Math.round(hb.bottom), vh }; } }
+  // 8a. 壹個面板只能有壹組主要按鈕（同壹排的算壹組），不然每顆都大就等於沒有重點（12-24）
+  out.mains = [];
+  { const g = new Map(); for (const e of all) { if (!e.matches(".main-act") || !e.closest(".screen") || !shown(e) || hiddenChain(e)) continue; const p = e.closest(".bank-sv, .bank-panel") || e.parentElement; if (!g.has(p)) g.set(p, new Set()); g.get(p).add(e.parentElement); } for (const [p, s] of g) if (s.size > 1) out.mains.push({ el: label(p), n: s.size }); }
   // 8. 只有壹排字的按鈕、輸入框太高（兩排字的卡片式按鈕不算）
   out.tall = [];
   if (window.__TALL) {
     const seenTall = new Set();
     for (const e of all) {
       if (!e.matches("button, [role=button], select, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range])") || !e.closest(".screen") || !shown(e) || hiddenChain(e) || e.closest("[aria-hidden=true], .fx-toast")) continue;
-      const hh = Math.round(e.getBoundingClientRect().height); if (hh <= window.__TALL_MAX) continue;
+      const hh = Math.round(e.getBoundingClientRect().height); if (hh <= (e.classList.contains("main-act") ? window.__TALL_MAIN : window.__TALL_MAX)) continue;
       const rects = [...e.querySelectorAll("img, svg, canvas")].map(x => x.getBoundingClientRect());
       const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;
       while ((n = w.nextNode())) { if (!n.nodeValue.trim()) continue; const range = document.createRange(); range.selectNodeContents(n); rects.push(...range.getClientRects()); }
@@ -309,7 +312,7 @@ async function inspect(B, base, scr, size, opts) {
   await sleep(400);
   await rightPage(B.evaluate, scr);
   if (opts.js) { await B.evaluate(opts.js); await sleep(500); } // --js：先跑壹段（測試檢查本身用，或先按開某個分頁）
-  await B.evaluate(`window.__W = ${sz.w}; window.__H = ${sz.h}; window.__TAP = ${!!(sz.mobile && TAP_SCREENS.test(scr.id))}; window.__TAP_MIN = ${TAP_MIN}; window.__TABS = true; window.__HEAD = ${!!sz.mobile}; window.__HEAD_MAX = ${HEAD_MAX}; window.__TALL = ${TALL_SCREENS.test(scr.id)}; window.__TALL_MAX = ${TALL_MAX};`);
+  await B.evaluate(`window.__W = ${sz.w}; window.__H = ${sz.h}; window.__TAP = ${!!(sz.mobile && TAP_SCREENS.test(scr.id))}; window.__TAP_MIN = ${TAP_MIN}; window.__TABS = true; window.__HEAD = ${!!sz.mobile}; window.__HEAD_MAX = ${HEAD_MAX}; window.__TALL = ${TALL_SCREENS.test(scr.id)}; window.__TALL_MAX = ${TALL_MAX}; window.__TALL_MAIN = ${TALL_MAIN};`);
   let m = await B.evaluate(MEASURE);
   for (let t = 0; t < 2 && m.texts < 20; t++) { await sleep(3000); m = await B.evaluate(MEASURE); } // 慢壹點才畫出來的，再等
   const state = await B.evaluate(`({ room: (document.body.dataset && document.body.dataset.room) || "", login: !!document.querySelector(".login, .lg-card, [class*=login]") || /請先登入|需要登入|登入後/.test(document.body.innerText), title: document.title })`);
@@ -378,7 +381,8 @@ function summarize(report) {
     for (const x of r.m.tabwrap || []) out.push({ r, kind: "頁籤排成兩排", text: `${x.el}：${x.n} 顆排成兩排` });
     for (const x of r.m.vertical) out.push({ r, kind: "字變直排", text: `${x.el}：${x.chars} 個字排成 ${x.lines} 行` });
   for (const x of r.m.overlap || []) out.push({ r, kind: "字被疊住", text: `${x.el} 被 ${x.by} 蓋住 ${x.pct}%` });
-    for (const x of r.m.tall || []) out.push({ r, kind: "按鈕太高", text: `${x.el}：高 ${x.h}px（只有壹排字，上限 ${TALL_MAX}px）` });
+    for (const x of r.m.tall || []) out.push({ r, kind: "按鈕太高", text: `${x.el}：高 ${x.h}px（只有壹排字，上限 ${TALL_MAX}px，主要按鈕 .main-act ${TALL_MAIN}px）` });
+    for (const x of r.m.mains || []) out.push({ r, kind: "主要按鈕太多", text: `${x.el}：壹個面板有 ${x.n} 組主要按鈕（只能壹組，買賣壹對算壹組）` });
   }
   return out;
 }
@@ -404,4 +408,4 @@ function argIssue(args, ids, sizes) {
   const like = x => { const l = ids.filter(i => i.startsWith(x.split(":")[0])); return l.length ? `（有：${l.join("、")}）` : ""; };
   return [...noS.map(x => `沒有「${x}」這個畫面${like(x)}`), ...noZ.map(x => `沒有「${x}」這種大小（有：${sizes.join("、")}）`)].join("\n");
 }
-module.exports = { rightPage, argIssue, openBrowser, waitDrawn, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };
+module.exports = { rightPage, argIssue, openBrowser, waitDrawn, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, TALL_MAIN, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };
