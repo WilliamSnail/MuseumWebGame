@@ -180,13 +180,14 @@ html.fx-dragging, html.fx-dragging * { cursor: grabbing !important; -webkit-user
   opacity: 0; transform: translateY(8px);
   transition: opacity var(--t) var(--ease), transform var(--t) var(--ease);
 }
+.fx-toast.is-wait, .fx-toast-short { display: none; }
 .fx-toast.is-in { opacity: 1; transform: none; }
 .fx-toast.is-out { opacity: 0; transform: translateY(-4px); }
 .fx-toast-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--sub); }
 .fx-toast.fx-tone-neutral .fx-toast-dot { display: none; }
 .fx-toast.fx-tone-good .fx-toast-dot { background: var(--accent); }
 .fx-toast.fx-tone-bad .fx-toast-dot { background: #B33A2E; }
-.fx-toast-act { flex: none; margin: -3px -8px -3px 0; padding: 4px 14px; border-radius: 14px; border: 1px solid var(--accent); background: var(--accent); color: #2A1A0C; font: inherit; font-size: 13px; letter-spacing: .04em; cursor: pointer; }
+.fx-toast-act { flex: none; margin: -3px -8px -3px 0; padding: 4px 14px; border-radius: 14px; border: 1px solid var(--accent); background: #C2933F; color: #2A1A0C; font: inherit; font-size: var(--type-small, .8125rem); letter-spacing: .04em; cursor: pointer; }
 .fx-toast-act:hover { filter: brightness(1.08); }
 .fx-toast-act:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
@@ -283,6 +284,7 @@ body.reduce-motion .fx-press.is-pressed { scale: none; opacity: .86; }
 @media (max-width: 760px) and (orientation: portrait) {
   .fx-toasts { gap: 4px; max-width: calc(100vw - 16px); bottom: calc(var(--status-real, 110px) + 8px); }
   .fx-toast { min-height: 32px; padding: 5px 12px; font-size: 13px; line-height: 1.4; max-width: calc(100vw - 16px); }
+  .fx-toast-act { min-height: 40px; }
 }
 /* 立體的（three.js，gl_stage.js 的 glOverlay）：疊在上面、不擋手；骰子換成立體時，平面的那顆只留著給手按 */
 /* 拿到東西的演出：蓋在整頁上面，按得到底下（core/ui_got.js） */

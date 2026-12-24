@@ -19,12 +19,18 @@ const fs = require("fs"), path = require("path"), assert = require("assert"), re
 
   // 同一種只留最新一張；被超過的馬上跳、不用卡（在哪裡都要來得及再喊），舊的不跳
   x = setup(); for (let i = 0; i < 6; i++) x.say(GIFT); x.say(ADV); assert.deepEqual([x.L.cards.length, x.L.shut.length], [7, 5]); assert.equal(x.L.shut[0], x.L.cards[0]);
-  x = setup({ inside: false }); x.say(OUT); x.say(OUT, 30000); assert.equal(x.L.notes.length, 1); assert.equal(x.L.notes[0][3].label, "去看拍賣"); x.L.notes[0][3].run(); assert.deepEqual(x.L.went, ["auction"]);
+  x = setup({ inside: false }); x.say(OUT); x.say(OUT, 30000); assert.equal(x.L.notes.length, 1); assert.equal(x.L.notes[0][3].label, "去看拍賣"); assert.equal(x.L.notes[0][3].short, "拍賣：你被超過了", "手機牌桌放不下長句子"); x.L.notes[0][3].run(); assert.deepEqual(x.L.went, ["auction"]);
 
   // 接法：會換房間的鈕先關框（12-24 還款專員那顆漏了，人到了銀行，信箱還蓋著）；進館了沒不能去問大廳
   const V = read("web/src/rooms/ui_visit.js"), at = V.indexOf("export const onNews = makeNews("), wire = V.slice(at, V.indexOf("NET.on(\"message\"", at)); assert.ok(at > 0 && /NET\.on\("message", m => \{ if \(UI\.net\) onNews\(m\); \}\)/.test(V));
   assert.ok(/const leaveTo = \(room, params\) => \{ closeBoards\(\); go\(room, params\); \};/.test(V) && /toBank: \(\) => leaveTo\("bank"\), toAuction: \(\) => leaveTo\("gallery", \{ tab: "auction" \}\)/.test(wire) && /const visitFriend = f => \{ closeBoards\(\);/.test(V), "先關框再換房間");
   assert.ok(/const NO_NEWS = \["title", "ending", "darkroom"\];/.test(V) && /inside: \(\) => canGiftHere\(\) && !NO_NEWS\.includes\(UI\.screen\)/.test(wire), "在地下收到的也要跳（先藏著），不能用 HIDE_CHROME");
   assert.ok(!/told|lobby/i.test(wire), "要不要跳，不能看大廳畫了什麼"); assert.ok(/NET\.on\("login", \(\) => \{ since = nowMs\(\); \}\)/.test(V));
+
+  // 兩則一起來、放不下（手機賭場留 86）：有按鈕的先放，只有字的等；放得下就都放，沒有寫高度的畫面照舊都放
+  const { fitToasts } = await import("../../web/src/fx/fx_misc.js"), like = { h: 32 }, lost = h => ({ h, act: true });
+  assert.deepEqual(fitToasts([like, lost(67)], 86), [false, true], "後來的有按鈕：先來的小提示讓開"); assert.deepEqual(fitToasts([lost(67), like], 86), [true, false]); assert.deepEqual(fitToasts([lost(46), like], 86), [true, true], "兩行的放得下");
+  assert.deepEqual(fitToasts([lost(48), lost(67)], 86), [true, false], "都有按鈕：先來的先看"); assert.deepEqual(fitToasts([lost(120)], 86), [true], "再高也至少放一則"); assert.deepEqual([fitToasts([like, lost(67), like], 0), fitToasts([], 86)], [[true, true, true], []]);
+  assert.ok(/--toast-room: 86px/.test(read("web/src/css/rooms/casino/casino.css")) && /\.fx-toast\.is-wait, \.fx-toast-short \{ display: none; \}/.test(read("web/src/css/fx/fx.css")));
   console.log("visit_news ok");
 })().catch(e => { console.error(e); process.exit(1); });
