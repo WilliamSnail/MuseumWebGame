@@ -173,7 +173,7 @@ export function canGive(P, item) {
   return { ok: true, count, perfect: !!(e && e.perfect && count === 1), last: count === 1 };
 }
 // 從收藏拿出壹隻（送的人那邊）。回傳 { ok: true, gift: { kind, key, perfect, title } } 或 canGive 的失敗
-// 最後壹隻送出去，收藏（和圖鑑）就沒有這隻了。
+// 最後壹隻送出去，收藏就沒有這隻了；圖鑑那壹格繼續亮（翊文 12-24）。只有換帽子換來的樣子（x）本來就不亮，不記。
 export function takeGift(P, item) {
   const can = canGive(P, item);
   if (!can.ok) return can;
@@ -184,7 +184,7 @@ export function takeGift(P, item) {
     title = typeof e.title === "string" ? e.title : null;
     hat = hatTake(P, key); // 帽子跟著走：剩幾 %、是不是剩最後壹次（決定 0231）
     swapped = !!e.x; // 換帽子換來的樣子：收到的人也不算做過（P.made，logic_base.js）
-    if (can.last) delete P.pepes[key];
+    if (can.last) { if (madeHas(P, key)) { if (!P.made) P.made = {}; P.made[key] = 1; } delete P.pepes[key]; }
     else e.n = can.count - 1;
   } else {
     const box = kind === "failed" ? P.failed : P.repaired;
