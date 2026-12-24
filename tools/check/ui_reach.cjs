@@ -8,7 +8,7 @@
 // 邊改邊量用 --fast：壹個畫面只開手機、電腦各壹次網頁，其他大小直接換；換大小量到有問題的，重開網頁再量壹次才算（翊文 12-23：「有沒有公用工具能加速量大小的」）
 // 用法：npm run ui:reach [-- --fast --screens bank:股票,lobby --sizes p360,d1366 --jobs 3 --json 檔案 --shots 資料夾（有問題的一件照一張） --url http://localhost:5173]。不在 npm test（要瀏覽器、太慢）。
 const fs = require("fs"), path = require("path");
-const U = require("./ui_check.cjs"), { ink } = require("./ui_ink.cjs");
+const U = require("./ui_check.cjs"), { ink } = require("./ui_ink.cjs"), SW = require("./ui_swipe.cjs");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // 名字：p＝手機、t＝平板、d＝電腦（數字是寬）。電腦的高是扣掉瀏覽器上面那排以後的
@@ -98,7 +98,7 @@ async function crop(B, run, r, ids, { dir, tag }) {
 // 拿的方向要跟大小一起給：不給的話瀏覽器說自己是橫的，平板直拿就不會換成手機的排法（ui_orient.js），量到的是別的畫面
 const turned = (w, h) => (h > w ? { type: "portraitPrimary", angle: 0 } : { type: "landscapePrimary", angle: 90 });
 // 畫好了沒：開發版說進到畫面了（debug_boot.js 的 data-drawn）、東西的數量 0.6 秒沒變、會結束的動畫都結束了、地下走路的樓層名收起來了（最多等 15 秒）。機器慢的時候只等固定幾秒，會量到畫到一半的（12-23，GitHub 的機器）
-const SETTLED = `(async () => { for (let i = 0; i < 150 && !(document.documentElement && document.documentElement.dataset.drawn); i++) await new Promise(r => setTimeout(r, 200)); let n = -1, same = 0, walk = 0; for (let i = 0; i < 30 && same < 3; i++) { if (document.querySelector(".crate-walk") && walk++ < 75) { i--; same = 0; await new Promise(r => setTimeout(r, 200)); continue; } const m = document.querySelectorAll("#room *").length, busy = document.getAnimations().some(a => a.playState === "running" && a.effect && a.effect.getComputedTiming().endTime < 20000); same = m > 20 && m === n && !busy ? same + 1 : 0; n = m; await new Promise(r => setTimeout(r, 200)); } return same >= 3; })()`;
+const SETTLED = `(async () => { for (let i = 0; i < 150 && !(document.documentElement && document.documentElement.dataset.drawn); i++) await new Promise(r => setTimeout(r, 200)); let n = -1, same = 0, walk = 0; for (let i = 0; i < 30 && same < 3; i++) { if (document.querySelector(".crate-walk") && walk++ < 200) { i--; same = 0; await new Promise(r => setTimeout(r, 200)); continue; } const m = document.querySelectorAll("#room *").length, busy = document.getAnimations().some(a => a.playState === "running" && a.effect && a.effect.getComputedTiming().endTime < 20000); same = m > 20 && m === n && !busy ? same + 1 : 0; n = m; await new Promise(r => setTimeout(r, 200)); } return same >= 3; })()`;
 let SHOTS = null, WHOLE = false; // --shots；--whole 整張也存（指名要量的畫面，拿來看樣子）
 // 狀態有寫 show（選擇器）：拍照前把裝著它的那個捲動框捲過去，照片才看得到那一塊（量完才捲，不影響量的結果）
 const SHOW = q => `(() => { const e = document.querySelector(${JSON.stringify(q)}); for (let p = e && e.parentElement; p; p = p.parentElement) { const s = getComputedStyle(p).overflowY; if ((s === "auto" || s === "scroll" || p === document.scrollingElement) && p.scrollHeight > p.clientHeight + 1) { const a = e.getBoundingClientRect(), b = p === document.scrollingElement ? { top: 0 } : p.getBoundingClientRect(); p.scrollTop += a.top - b.top - p.clientHeight / 3; } } })()`;
@@ -114,6 +114,7 @@ async function one(B, base, scr, size, wait) {
   await sleep(wait); await B.evaluate(SETTLED);
   await B.evaluate("document.body.classList.add('orient-skip')");
   if (/^(casino|bank|pass|crate)/.test(id)) { await B.evaluate(U.DISMISS); await sleep(400); await B.evaluate(U.DISMISS); await sleep(200); }
+  await U.rightPage(B.evaluate, scr);
   if (js) { await B.evaluate(js); await sleep(900); await B.evaluate(SETTLED); }
   let r = await look(B, size, shotsOf(scr, size));
   for (let i = 0; i < 3 && !r.n; i++) { await sleep(2000); r = await look(B, size, shotsOf(scr, size)); }
@@ -137,6 +138,7 @@ async function many(B, base, screen, sizes, wait, push) {
   for (const z of sizes) {
     let r = null, again = first; const was = [], t0 = Date.now();
     try { if (!first) { r = await resize(B, z).catch(() => null); again = !r || bad(r); } if (again) { r = await twice(() => one(B, base, screen, z, wait), () => was.push(...B.takeErrors())); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
+    if (z === SW.SIZE && !r.error) await SW.swipe(B.evaluate, B.send, SHOTS && (async () => { await sleep(300); const s = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 85 }), d = (s.result || s).data; if (d) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `到底_${keyOf(screen)}.jpg`.replace(/[\s\\/:*?"<>|]/g, "-")), Buffer.from(d, "base64")); } })).then(x => { r.swipe = x; }, e => { r.swipe = { need: false, error: e.message }; console.log(`\n滑動量不了 ${keyOf(screen)}：${e.message}`); }); /* 手機滑不滑得動（ui_swipe.cjs） */
     if (WHOLE && !r.error) await whole(B, screen, z).catch(() => null);
     { const boom = was.concat(B.takeErrors()); if (boom.length) r.boom = boom; } first = !!r.error; r.ms = Date.now() - t0; push(z, r);
   }
@@ -191,6 +193,7 @@ function print(rows) {
   const h = rows.filter(r => r.hscroll > 1); console.log(`\n橫向跑掉：${h.length} 次`); for (const r of h) console.log(`   ${r.id} ${r.size} 多 ${r.hscroll}px`);
   for (const r of rows.filter(x => x.error)) console.log(`   出錯 ${r.id} ${r.size}：${r.error}`);
   const j = judgeRows(rows); if (j.old.length) { const w = readWho(), c = {}; for (const x of j.old) { const k = whoFix(x.key, w) || "不用修"; c[k] = (c[k] || 0) + 1; } console.log(`\n上面有 ${j.old.length} 件是舊的，不擋（ui_reach_known.json）：${Object.entries(c).map(([k, n]) => `${k} ${n}`).join("、")}`); }
+  for (const l of SW.lines(rows)) console.log(l);
   if (j.gone.length) console.log(`✓ 這幾件量不到了，修好就從 ui_reach_known.json 刪掉：\n   ${j.gone.join("\n   ")}`);
   console.log(j.fresh.length ? `\n✗ 新的 ${j.fresh.length} 件，要處理：\n   ${j.fresh.map(x => `${x.key.split("｜").slice(0, 2).join("｜")}｜${x.eg}（${x.sizes.join("、")}）`).join("\n   ")}` : "\n沒有新的問題");
 }

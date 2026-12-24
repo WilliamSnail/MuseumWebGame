@@ -1,0 +1,20 @@
+/* ================================================================
+   直拿手機（寬 560 以下）的長清單：整頁捲，標題列跟著捲走，只有頁籤黏在上面（12-24，翊文：「手機上下滑動容不容易」）。
+   用法：畫面的根加 onescreen-flow（跟 onescreen-room 壹起）。主區照直排，裡面每塊不自己捲。
+   點現在的頁籤回最上面、貼著的說明牌：core/ui_flow.js（條件跟這裡的 @media 壹樣，要改兩邊壹起改）。
+   平板、電腦、橫拿照舊壹個畫面看完。
+   ================================================================ */
+@media (max-width: 560px) and (min-height: 501px) and (orientation: portrait) {
+  .screen.onescreen-room.onescreen-flow { height: auto; min-height: calc(var(--room-h, 100svh) - var(--nav-h) - var(--status-real, var(--status-h)) - 20px); }
+  .screen.onescreen-room.onescreen-flow > .onescreen-main { flex: none; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: visible; }
+  .screen.onescreen-room.onescreen-flow > .onescreen-main > * { flex: none; max-height: none; overflow: visible; }
+  .screen.onescreen-room.onescreen-flow > .seg.big-tabs { position: sticky; top: calc(var(--nav-h) + 4px); z-index: 5; margin: 0 -4px 4px; padding: 2px 4px 4px; }
+  .screen.onescreen-room.onescreen-flow > .seg.big-tabs.onescreen-stuck { background: #3a1820; box-shadow: 0 -20px 0 #3a1820, 0 4px 10px #0008; } /* 黏住的時候才墊底色，往上補到狀態列（手機的狀態列畫得比 --nav-h 矮），後面捲過去的東西不露出來 */
+
+  /* 圖鑑：篩選、說明牌在格子前面；往下捲時點壹格，說明牌先貼在頁籤下面（cx-peek，core/ui_flow.js），再捲就讓開 */
+  .screen.codex-onescreen.onescreen-flow > .onescreen-main > .onescreen-side { display: contents; }
+  .codex-onescreen.onescreen-flow .codex-stage { order: 3; }
+  .codex-onescreen.onescreen-flow .codex-stage .cx-grid { flex: none; max-height: none; overflow: visible; }
+  .codex-onescreen.onescreen-flow .onescreen-side .codex-filter[open] { position: static; max-height: none; box-shadow: none; }
+  .codex-onescreen.onescreen-flow .onescreen-side .cx-detail.cx-peek { position: sticky; top: calc(var(--nav-h) + 50px); z-index: 4; box-shadow: 0 10px 24px #000c; }
+}

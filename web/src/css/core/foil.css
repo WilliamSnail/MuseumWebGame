@@ -29,10 +29,10 @@
 .foil-on .foil-card { transform: rotateX(calc((.5 - var(--fy)) * 16deg)) rotateY(calc((var(--fx) - .5) * 16deg)); transition-duration: .12s; }
 .foil-card > :not(i) { position: relative; z-index: 1; }
 .foil-back, .foil-light { position: absolute; inset: 0; pointer-events: none; }
-/* 看閃卡：用手指的、窄的畫面才有這顆鈕。手機的說明牌只剩壹小條，本來就不放圖，卡片也壹起收掉 */
+/* 看閃卡：用手指的、窄的畫面才有這顆鈕。手機橫拿的說明牌只剩壹小條，不放圖 */
 .foil-open { display: none; }
 @media (max-width: 760px), (pointer: coarse) { .foil-open { display: inline-flex; } }
-@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) { .cx-detail .foil-big { display: none; } }
+@media (max-height: 500px) and (orientation: landscape) { .cx-detail .foil-big { display: none; } }
 .foil-layer { align-items: center; text-align: center; width: min(360px, 100%); }
 .foil-layer .foil-big { touch-action: none; } /* 小視窗裡上下滑也要反光，不要變成捲動 */
 .foil-layer .sub, .foil-rar { margin: 0; }

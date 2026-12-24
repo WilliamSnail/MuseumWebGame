@@ -407,7 +407,7 @@ export const ART = (() => {
     let hat = { x: 100, y: headTop, s: 1 };
     if (H.h) {
       const hs = H.svg(headTop), sc = f.hatS * (img ? 1 : g.hs || 1) * (g.inv ? .62 : 1), hx = g.inv ? H.ix || 172 : 100;
-      fig += `<g${cls("f-hat")}><g transform="translate(${hx} ${n(headTop + f.hatY)}) scale(${n(sc * 100) / 100}) translate(-100 ${-headTop})">${sil ? flat(hs) : hs}</g></g>`;
+      if (!o.noHat) fig += `<g${cls("f-hat")}><g transform="translate(${hx} ${n(headTop + f.hatY)}) scale(${n(sc * 100) / 100}) translate(-100 ${-headTop})">${sil ? flat(hs) : hs}</g></g>`;
       if (!g.inv) box.top = headTop - H.h * sc + f.hatY;
       hat = { x: hx, y: headTop + f.hatY, s: n(sc * 100) / 100 };
     }

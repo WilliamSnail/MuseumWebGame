@@ -10,6 +10,8 @@
 /* 主區、側欄用剩下的高度；太多的時候在自己裡面捲，整頁不捲 */
 .onescreen-room > .onescreen-main { flex: 1 1 auto; min-height: 0; }
 .onescreen-room > .onescreen-main > * { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* 手機、平板直拿（12-24）：寫 auto，每塊先捲自己，捲完或沒東西捲時換外面捲。寫 contain 的話，手指放在沒東西捲的那塊往上推，整頁不動 */
+@media (max-width: 899px) { .onescreen-room > .onescreen-main > * { overscroll-behavior: auto; } }
 .onescreen-room > .onescreen-drawer { flex: none; }
 
 /* ---------- 字色、字級（11-13，docs/規則/介面配色.md；翊文：「各種顏色、字體等等的有沒有平衡也要看看」） ----------
@@ -393,9 +395,6 @@
   .codex-onescreen .codex-stage .pl-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
   .codex-onescreen > .seg.big-tabs .seg-btn { padding: 2px 10px; font-size: var(--type-small); }
   .codex-onescreen > .seg.big-tabs .seg-btn .ic, .codex-onescreen > .seg.big-tabs .seg-btn svg { display: none; }
-  .codex-onescreen .onescreen-side .cx-detail { max-height: 20svh; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; }
-  .codex-onescreen .onescreen-side .cx-detail .frog.big { width: 64px; height: 64px; }
-  .codex-onescreen .onescreen-side .cx-detail .placard { flex: 1 1 140px; }
   .codex-onescreen .onescreen-side .codex-filter:not([open]) { padding: 0; border: 0; background: none; box-shadow: none; } /* 收起來只留銅牌，外框的 34px 還給格子 */
   .codex-onescreen .onescreen-side .codex-filter[open] { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; max-height: 60svh; box-shadow: 0 -10px 30px rgba(0, 0, 0, .7); }
 }
@@ -413,10 +412,6 @@
 .codex-onescreen .onescreen-side .codex-filter { max-height: none; overflow: visible; }
 .codex-onescreen .onescreen-side .codex-filter[open] { max-height: 48svh; overflow-y: auto; scrollbar-width: thin; }
 @media (max-width: 760px) {
-  /* 手機直拿：說明牌壓成一小條（圖不放，名字、做過幾次、去做這隻），高度留給格子 */
-  .codex-onescreen .onescreen-side .cx-detail { max-height: 104px; padding: 4px 8px; gap: 4px; }
-  .codex-onescreen .onescreen-side .cx-detail .frog.big { display: none; }
-  .codex-onescreen .onescreen-side .cx-detail .btn { min-height: 40px; }
   .codex-onescreen .onescreen-side .codex-filter { padding: 2px 6px; border-width: 12px; border-image-width: 12px; }
   .codex-onescreen .onescreen-side .codex-filter summary { min-height: 40px; }
   .screen.onescreen-room.codex-onescreen > .room-head { margin-bottom: 4px; }
