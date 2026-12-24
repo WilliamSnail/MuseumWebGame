@@ -25,7 +25,7 @@ import { ART_HOOKS, artMarketOpen, artShelf, collectOn, onArt } from "../ui_art.
 import { crowdText, hallNowBox, hallNowWatch, hallPeople } from "../ui_hallnow.js";
 import { hallGuestsBox, hallGuestsNew, hallGuestsWatch } from "../ui_visit.js";
 import { card, flag, hallPed, hallRow, hallShell, hallTab, hallWall, paper, picture, say, scoreBadge, sheet, shelf, wingTabs } from "./hall_parts.js";
-import { friendHall } from "./hall_visit.js";
+import { lightsDue, themeTurn } from "./hall_lights.js"; import { friendHall } from "./hall_visit.js";
 
 const same = (a, b) => !!a && !!b && a.kind === b.kind && a.key === b.key;
 const online = () => !!UI.net && !isFree(P);
@@ -213,9 +213,9 @@ function choose(i, o) {
 function mainHall(root) {
   const hs = hallScore(P), T = hs.theme ? HALL_THEME_TEXT[hs.theme] : null, D = hallDeco(), show = ADDONS.hallShow ? ADDONS.hallShow(openThemes) : null;
   const put = (i, item) => {
-    const before = hallScore(P).score, r = placeInHall(P, i, item);
+    const old = hallScore(P), before = old.score, r = placeInHall(P, i, item);
     if (!r.ok) { note(r.reason || "放不上去", "bad"); return false; }
-    snd("submit"); persist(); picked = null;
+    snd("submit"); persist(); picked = null; themeTurn(old.theme, hallScore(P).theme);
     if (hallApplauseDue(before, hallScore(P).score)) sndFile("applause", APPLAUSE.vol); // 展廳評分跨過高分門檻
     later(() => { if (UI.screen === "hall") { rerender(); showEvents(r.events); } }, 280);
     return true;
@@ -235,6 +235,7 @@ function mainHall(root) {
   const tiles = h("div", { class: "xh-tiles" }, tile("主題", "sparkle", T ? T.name : near ? `挑「${tName(near)}」` : "怎麼擺", openThemes),
     tile("留言簿", "scroll", fresh ? `館友 ${fresh} 則新的` : `來過 ${num(P.hallVisitors)} 位`, () => sheet("留言簿", book())), tile("牆上的畫", "gallery", art ? `${art} 幅` : "看看", openWall));
   hallShell(root, "我的展廳", [...wingTabs("main"), ...mates], "me", h("aside", { class: "xh-side" }, themeCard(hs), book()), h("div", { class: "xh-main" }, wall, cab), tiles);
+  lightsDue(wantAt, near && !swaps(near) ? near.more : 0);
 }
 
 // ---------- 本週特展：同壹面牆，左邊換成「這週只能放什麼」 ----------
@@ -261,9 +262,9 @@ SCREENS.hall = (root, params) => {
   if (wantAt !== params) { wantAt = params; want = null; }
   if (params.place) { // 從別的地方「擺上展廳」進來：放到第壹座空的
     const it = params.place; params.place = null;
-    const empty = P.hall.findIndex(s => !s), before = hallScore(P).score, r = placeInHall(P, empty >= 0 ? empty : 0, it);
+    const empty = P.hall.findIndex(s => !s), old = hallScore(P), before = old.score, r = placeInHall(P, empty >= 0 ? empty : 0, it);
     if (r.ok && hallApplauseDue(before, hallScore(P).score)) sndFile("applause", APPLAUSE.vol);
-    if (r.ok) later(() => showEvents(r.events), 300);
+    if (r.ok) { themeTurn(old.theme, hallScore(P).theme); later(() => showEvents(r.events), 300); }
   }
   if (params.friend) { friendHall(root, params); return; } // 走進館友的展廳（多人版 M2）
   if (params.week) weekHall(root); else mainHall(root);
