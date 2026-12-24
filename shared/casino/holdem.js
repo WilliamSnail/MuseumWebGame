@@ -17,10 +17,11 @@
 //  ctx：{ wallets: { uid: 錢包 }, house, day, hlog（陣列：每手的紀錄，伺服器寫進 casinoHoldemLog） }
 // ================================================================
 import { NUM } from "../core/config.js";
-import { casHouseMove, casCount, casHouseWorldIn, casHouseWorldOut } from "./book.js";
+import { casHouseMove, casCount, casHouseWorldOut } from "./book.js";
+import { nwStake } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { hdNpcPlan } from "./holdem_npc.js";
-import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasInvitable, npcCasLine, npcCasRoll, npcCasRoom, npcCasStyle } from "./npc.js";
+import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasInvitable, npcCasLine, npcCasRoll, npcCasRefund, npcCasRoom, npcCasStyle } from "./npc.js";
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
@@ -37,7 +38,7 @@ const hdAfter = (t, uid) => { const i = t.order.indexOf(uid); return i < 0 ? t.o
 const hdDealt = t => casHSeats(t).filter(s => s.hole.length > 0);
 const hdAlive = t => hdDealt(t).filter(s => s.st === "in" || s.st === "allin");
 // ---------- 旅客 NPC（決定 0150 補充二）：座位多 npc: { id, style, host, until, said 這手說了幾句, recent 最近說過的, bye 打完這手要走 }；uid 是 "npc:<旅客 id>"，沒有錢包 ----------
-// 籌碼從已知世界來（casHouseWorldOut，來源 npcBj，跟 21 點壹樣）：留在桌上、不算「打牌中」（莊家帳上已經有這筆）；每手結算後他的淨輸贏 Δ 讓莊家帳跟著增減（casHouseMove npcBj），離座把剩下的還給已知世界。
+// 籌碼從他自己的存款來（nwStake，來源 npcBj，跟 21 點壹樣）：留在桌上、不算「打牌中」（莊家帳上已經有這筆）；每手結算後他的淨輸贏 Δ 讓莊家帳跟著增減（casHouseMove npcBj），離座把剩下的放回他的存款。
 // 額度：每手最多投入 min(籌碼、他今天還能輸、今天還能贏、全館壹天上限剩下的 ÷ 桌上 NPC 數)，所以他壹天輸不超過 lossPct、贏不超過 winPct、全館不超過 dayCap。真人對 NPC 不記 house.hd.pair（額度已經擋了）。
 const hdIsNpc = s => !!(s && s.npc);
 const hdNpcData = (ctx, id) => (Array.isArray(ctx.npcList) ? ctx.npcList : []).find(x => x && x.id === id) || null;
@@ -55,11 +56,11 @@ function hdNpcBuy(ctx, n, bb, count) {
   const C = NUM.casino.npcCas, H = NUM.casino.holdem, R = npcCasRoom(ctx.house, ctx.day, n);
   if (!R.ok) return 0;
   const net = Math.abs(npcCasFix(ctx.house, ctx.day).net), bbs = H.npcBuyBB[npcCasStyle(n)] || H.npcBuyBB.basic;
-  return Math.max(0, Math.min(R.lossLeft, R.winLeft, bbs * bb, H.buyMax, Math.floor(Math.max(0, C.dayCap - net) / Math.max(1, count))));
+  return Math.max(0, Math.min(R.have, R.lossLeft, R.winLeft, bbs * bb, H.buyMax, Math.floor(Math.max(0, C.dayCap - net) / Math.max(1, count))));
 }
 // 錢給座位：NPC 的回已知世界，真人的進錢包。回傳有沒有成功（真人的錢包不在就不動）
 function hdPay(ctx, s, amt) {
-  if (hdIsNpc(s)) { if (amt > 0) casHouseWorldIn(ctx.house, "npcBj", amt); return true; }
+  if (hdIsNpc(s)) { npcCasRefund(ctx.house, s.npc.id, amt); return true; }
   const w = ctx.wallets[s.uid];
   if (!w) return false;
   w.chips += amt;
@@ -389,8 +390,8 @@ export function casHNpcInvite(t, ctx, uid, npcId, now) {
     npcCasCool(hs, ctx.day, uid, npcId, now);
     return { ok: true, accepted: false, name: n.name, line: line("refuse") };
   }
-  const got = casHouseWorldOut(hs, "npcBj", stack0, NUM.casino.world); // 籌碼從已知世界來；到不了 2 個大盲就不坐（還回去）
-  if (got < 2 * B.bb) { if (got > 0) casHouseWorldIn(hs, "npcBj", got); return { ok: false, reason: "他今天不想玩了" }; }
+  const got = nwStake(hs, npcId, stack0, x => casHouseWorldOut(hs, "npcBj", x, NUM.casino.world)); // 籌碼從他的存款來；到不了 2 個大盲就不坐（還回去）
+  if (got < 2 * B.bb) { npcCasRefund(hs, npcId, got); return { ok: false, reason: "他今天不想玩了" }; }
   npcCasAccept(hs, ctx.day, n, t.pid, uid, now, sec);
   const rnd = mulberry32(hashStr(`${sec}|${ctx.day}|${npcId}|${t.pid}|hdstay|${ask}`)), until = now + (H.npcStay[0] + Math.floor(rnd() * (H.npcStay[1] - H.npcStay[0] + 1))) * 60000;
   hs.npcCas.at[npcId].until = until;

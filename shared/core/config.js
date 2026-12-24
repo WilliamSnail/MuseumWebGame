@@ -250,7 +250,7 @@ export const NUM = {
     // npcBuyDay：旅客一天買畫合計最多花多少（架上＋拍賣，不管景氣和外資怎麼乘）。架上先留滿，剩的才是拍賣能用的（casArtNpcAucCap）；來館花錢加這個要在已知世界每天成長的 3 倍以內（翊文 12-24）
     npcBuyDay: 13000000, npcShelfPerDay: 2, npcLateDays: 3, npcCollectorMax: 6500000, npcHoldMax: 30, npcUnitYearPct: 5,
     // 旅客拿出來拍（第五題）：拿滿幾天、全館一天幾幅、流標後幾天再拿、流標幾次捐回館裡（0＝不捐；沒有錢進出）
-    npcHoldDays: 14, npcListPerDay: 1, npcRelistDays: 14, npcReturnAfter: 2, shelfDays: 7, newsDays: 14, unit: 1000,
+    npcHoldDays: 14, npcHoldLowDays: 7, npcHoldRichDays: 28, npcLowPct: 80, npcListPerDay: 1, npcRelistDays: 14, npcReturnAfter: 2, shelfDays: 7, newsDays: 14, unit: 1000,
     sellQuotaPct: 5, sellQuotaBase: 5000000, heldPct: 60,
     // 再看收藏的畫（規劃 2.10b，翊文 11-14）：壹幅壹天壹次靈感（跟今日特展同壹件共用）；全部收藏壹天合計 viewInspDay；稀有度（尋常、少見、珍藏、孤品）加的靈感；超過上限只剩文字
     viewInspDay: 6, viewRarityBonus: [0, 0, 1, 2] },
@@ -488,7 +488,7 @@ export const NUM = {
       pocketPct: 20, pocketTickets: 7, familyBelow: 8000, familyPct: 3, // 零用：薪水 pocketPct%（至少 pocketTickets 張門票）；這週領不到 familyBelow：門票家裡付、零用只有 familyPct%
       visitPct: 10, visitsMax: 3, // 店裡一次最多花手上的 visitPct%、一天最多 visitsMax 次
       shopWeekPct: 15, shopSavePct: 0.02, shopSaveCap: 20000000, richWeekPct: 30, richSavePct: 0.055, // 每店每次花：週薪%＋存款%
-      artMonthPct: 3 /* 買畫：一個月最多從存款拿這麼多 %，其餘集團出 */ }, trade: { on: true, live: true, wealthW: 5, dCap: 0.2, loan: { pct: 3, ratePct: 0.02, repayH: 0.95, finPct: 10 }, goods: [{ from: "g-daily", to: "g-overseas", pct: 20 }, { from: "g-overseas", to: "g-island", pct: 10 }], revPct: 0.5,
+      artMonthPct: 3, artMonthRichPct: 5 /* 買畫：一個月最多從存款拿這麼多 %，其餘集團出 */ }, trade: { on: true, live: true, wealthW: 5, dCap: 0.2, loan: { pct: 3, ratePct: 0.02, repayH: 0.95, finPct: 10 }, goods: [{ from: "g-daily", to: "g-overseas", pct: 20 }, { from: "g-overseas", to: "g-island", pct: 10 }], revPct: 0.5,
       // 集團之間的往來（決定 0127，翊文 11-18：往來要熱絡、×1.5）：flows 每筆「付款方 from 每天付池子的 pct% 給收款方 to」，種類 k 是金流圖的名字；份量用最小二乘法調成每個單位名目上收＝付（test/sim/world/world_trade_sim.cjs --emit），
       //   實付 ＝ 池子 × pct% × 付款方預算倍率（whMult：一般 1～1.1、減薪 0.8、緊縮 0.5、裁員 0.3）×（1 ＋ bK × 景氣）、最多付它現有的。flowDefault：名單上有、表裡沒寫的集團（新增、拆分的）照這個預設付。
       flows: [
@@ -769,7 +769,7 @@ export const NUM = {
     wheel: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 12 },
     //   差壹畫：pExact＝「剛好」的權重（滿分 100；其餘平分給 多／少 × 第 1～5 筆出錯 十種）
     miscount: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 8, pExact: 60 },
-    npcCas: { on: true, perNpcDay: 3, tableMax: 3, perHost: 3, stay: [8, 20], coolMs: 1800000, baseP: 55, likeP: 25, lossPct: 8, winPct: 15, dayCap: 300000, bet: { careful: 0.3, basic: 0.5, bold: 1, wild: 1.5 }, betMax: 30000, say: { cap: 2, pTwo: 35, pSelf: 60, pCheer: 45 }, coolKeep: 200 },
+    npcCas: { on: true, perNpcDay: 3, tableMax: 3, perHost: 3, stay: [8, 20], coolMs: 1800000, baseP: 55, likeP: 25, lossPct: 8, winPct: 15, lossSavePct: 2, lossWeekPct: 20, lossFloor: 3000, dayCap: 300000, bet: { careful: 0.3, basic: 0.5, bold: 1, wild: 1.5 }, betMax: 30000, say: { cap: 2, pTwo: 35, pSelf: 60, pCheer: 45 }, coolKeep: 200 },
     // 找 NPC 一起下地下收藏庫（決定 0149，翊文 11-21：NPC 像真人隊友、邀請送 5,000 籌碼給 NPC）。規則 shared/npc/coop.js、shared/coop/npc.js
     //   on 總開關；maxNpc 每隊最多幾位 NPC（至少要有壹個真人）；gift 邀請送的籌碼（進已知世界，來源 npcGift）；
     //   baseP／routeP／giftP 答應率 ＝ baseP ＋ route.cellar × routeP ＋ gift 給了的 giftP（最多 95、最少 5）；minSan 他的理智低於這個不答應；perDay 壹位 NPC 壹天最多陪幾趟；

@@ -18,6 +18,7 @@ export const NPC_CARD_PLACE = { hall: "展廳", food: "餐車", bj: "21 點桌",
 export const NPC_CARD_TIER = { collector: "收藏家級", comfortable: "寬裕", modest: "小康", drifter: "四處流浪", none: "沒什麼錢" };
 // 存款只給分級（決定 0096、0240）：[字, 色, 存款至少多少]，從上往下找
 export const NPC_CARD_WALLET = { rich: ["很有錢", "good", 50000000], well: ["寬裕", "good", 3000000], ok: ["普通", "neutral", 150000], thin: ["手頭緊", "warn", 0] };
+export const NPC_CARD_DID = { won: "今天在賭場贏了壹點", lost: "今天在賭場輸了壹點", even: "今天在賭場打了個平手", art: "今天買了畫" };
 export const NPC_CARD_PAY = { job: "每週壹領薪水", other: "每週壹拿生活費", lay: "被裁員，這週沒有薪水" };
 const ncdN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
 const ncdBox = o => !!o && typeof o === "object" && !Array.isArray(o);
@@ -49,7 +50,13 @@ export function npcCardView(id, live) {
       wallet = { band: b, label: NPC_CARD_WALLET[b][0], tone: NPC_CARD_WALLET[b][1] };
       if (n.budget.week !== 0) pay = house.npcw.lay && house.npcw.lay[id] ? NPC_CARD_PAY.lay : n.job && n.job.unit ? NPC_CARD_PAY.job : NPC_CARD_PAY.other;
     }
-    money = { tier: n.budget.tier || "none", tierLabel: NPC_CARD_TIER[n.budget.tier] || NPC_CARD_TIER.none, perDay: cap, spentToday: Math.min(spent, cap), left: Math.max(0, cap - spent), wallet, pay };
+    // 今天做了什麼（決定 0243；只寫大概，不寫數字）
+    const cas = ncdBox(house.npcCas) && house.npcCas.day === L.day && ncdBox(house.npcCas.by) ? house.npcCas.by[id] : null;
+    const paid = ncdBox(house.art) && ncdBox(house.art.npcPaid) && house.art.npcPaid.day === L.day && ncdBox(house.art.npcPaid.by) ? house.art.npcPaid.by[id] : 0;
+    const did = [];
+    if (cas && cas.hands > 0) did.push(cas.net > 0 ? NPC_CARD_DID.won : cas.net < 0 ? NPC_CARD_DID.lost : NPC_CARD_DID.even);
+    if (paid > 0) did.push(NPC_CARD_DID.art);
+    money = { did, tier: n.budget.tier || "none", tierLabel: NPC_CARD_TIER[n.budget.tier] || NPC_CARD_TIER.none, perDay: cap, spentToday: Math.min(spent, cap), left: Math.max(0, cap - spent), wallet, pay };
   }
   const k = npcArcIndex(n, L.day, L.counters), arcAll = (Array.isArray(n.arc) ? n.arc.filter(a => a && typeof a === "object") : []).slice().sort((a, b) => (+a.step || 0) - (+b.step || 0));
   const a = npcArcNow(n, L.day, L.counters);
