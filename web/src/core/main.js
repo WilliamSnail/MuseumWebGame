@@ -166,6 +166,7 @@ import "../css/fx/sanfx.css"; // 理智低時畫廊、展廳、大廳的怪事�
 import "../css/rooms/lobby_phone.css"; // 大廳手機直拿的版面（12-22）；要在 lobby、hallnow、vote 之後
 import "../css/core/room_head_phone.css"; // 手機每個廳的標題列壹排（12-24）；要在 fusion_phone 前面
 import "../css/core/onescreen_flow.css"; // 直拿手機的長清單整頁捲、標題列捲走（12-24）；要在 onescreen、room_head_phone 和各廳的樣式後面
+import "../css/rooms/fusion.css"; // 融合室電腦版：說明和融合鈕分開放（12-24）；要在 onescreen 後面
 import "../css/rooms/fusion_phone.css"; // 融合室手機直拿（12-23）
 import "../css/core/status_bar.css"; // 底部狀態列電腦版：左右對稱的儀表（12-23）
 import "../css/core/status_bar_phone.css"; // 底部狀態列手機版（12-23）：同壹座儀表，展開後看全部
