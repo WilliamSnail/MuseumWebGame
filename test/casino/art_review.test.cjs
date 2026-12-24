@@ -107,19 +107,21 @@ T("拍賣收標信：得標、賣家、沒拍到的各壹封；沒句子的沒�
   assert.deepStrictEqual(JSON.parse(JSON.stringify(m.gift)), { insp: 0, mood: 0 });
   assert.ok(m.title.includes("歪頭的佩佩"));
 });
-T("收標信接得上 casAucSettle 的 notes（館方拍：得標者和輸家各壹封）", G => {
+T("收標信接得上 casAucSettle 的 notes（公開喊價：得標的壹封；被超過的在那壹刻就收到了，收標不再寄）", G => {
   const DAY = "2026-11-16", WORK = "2026-W47/r1", T0 = Date.UTC(2026, 10, 16, 2, 0, 0);
   const house = G.casHouseFix(G.casHouseNew(), DAY).house, doc = G.casAucDocFix({}), wallets = {}, saves = {};
   for (const u of ["u1", "u2"]) { const w = G.casWalletFix(G.casWalletNew(), DAY); w.chips = 50000000; G.casBondFix(w, DAY).born = "2026-01-01"; wallets[u] = w; saves[u] = {}; }
   G.casAucOpenHouse(doc, [{ id: WORK, date: DAY, tier: 2, title: "珍藏的畫" }], DAY, T0, house);
   const a = doc.open[0];
-  assert.ok(G.casAucBid(doc, wallets.u1, saves.u1, "u1", a.id, a.reserve * 2, DAY, T0 + 1000).ok);
-  assert.ok(G.casAucBid(doc, wallets.u2, saves.u2, "u2", a.id, a.reserve + 1000, DAY, T0 + 2000).ok);
+  assert.ok(G.casAucBid(doc, wallets.u2, saves.u2, "u2", a.id, a.reserve, DAY, T0 + 1000, { name: "乙", pub: true }).ok);
+  const over = G.casAucBid(doc, wallets.u1, saves.u1, "u1", a.id, a.reserve * 2, DAY, T0 + 2000, { name: "甲", pub: true, prevWallet: wallets.u2, house });
+  assert.ok(over.ok && over.outbid === "u2" && over.outbidLine.includes("甲"), over.reason);
   const r = G.casAucSettle(doc, a.id, { house, wallets, saves, day: "2026-11-19", nowMs: T0 + 4 * 86400000 });
   const mails = G.casAucMails(a.id, a, r.notes, "2026-11-19", 30);
-  assert.strictEqual(JSON.stringify(mails.map(x => x.uid).sort()), JSON.stringify(["u1", "u2"]));
-  assert.ok(mails.find(x => x.uid === "u1").mail.note.includes("拍到"));
-  assert.ok(mails.find(x => x.uid === "u2").mail.note.includes("沒有拍到"));
+  assert.strictEqual(JSON.stringify(mails.map(x => x.uid)), JSON.stringify(["u1"]));
+  assert.ok(mails[0].mail.note.includes("拍到"));
+  const out = G.casAucMails(a.id, a, { u2: [over.outbidLine] }, DAY, 30, G.CAS_AUC.outTitle)[0].mail;
+  assert.ok(out.title.includes("有人出更高價") && out.note.includes("退回來了"));
 });
 
 console.log(`art_review：${pass} 過，${fail} 失敗`);

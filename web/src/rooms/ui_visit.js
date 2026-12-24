@@ -349,6 +349,10 @@ const recent = m => told && nowMs() - (m.at || 0) < 30000;
 NET.on("message", m => {
   if (!m || !UI.net || (m.t !== "mail_new" && m.t !== "hall_news" && m.t !== "hall_call")) return;
   refreshSoon();
+  if (m.t === "mail_new" && m.kind === "auction" && m.out) { // 被別人超過了（公開喊價，決定 0230）：不等 told（新的大廳不會打開它），只看是不是剛剛的，才來得及再喊
+    if (nowMs() - (m.at || 0) < 30000) { snd("bell"); note(`${m.from}：${m.text}`, "", 20000, { label: "去看拍賣", run: () => { closeBoards(); go("gallery", { tab: "auction" }); } }); }
+    return;
+  }
   if (!recent(m)) return;
   if (m.t === "hall_call") { // 有人請我去看他的展廳：跳一則有「去看看」的通知（不在線的，下次進館在大廳那一條看到）
     if (typeof m.fromId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(m.fromId)) return;
