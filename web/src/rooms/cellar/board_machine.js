@@ -103,8 +103,8 @@ export function makeCurtain(w = 1.5, h = 1.42, a = "#3f3350", b = "#1f1829") { /
   const k = kit(INK, 0.012), t = pic(`curtain${a}${w}`, 256, 256, g => { g.fillStyle = a; g.fillRect(0, 0, 256, 256); const n = Math.round(w * 6); for (let i = 0; i < n; i++) { const x = i * 256 / n, l = g.createLinearGradient(x, 0, x + 256 / n, 0); l.addColorStop(0, b); l.addColorStop(0.45, "#ffffff20"); l.addColorStop(1, b); g.fillStyle = l; g.fillRect(x, 0, 256 / n, 256); } const v = g.createLinearGradient(0, 190, 0, 256); v.addColorStop(0, "#0000"); v.addColorStop(1, "#000a"); g.fillStyle = v; g.fillRect(0, 0, 256, 256); });
   k.box([w, h, 0.05], lamb(t), [0, h / 2 + 0.02, 0]); const bar = k.rod(0.03, w + 0.2, "grey", [0, h + 0.02, 0.05]); bar.rotation.z = Math.PI / 2; return k.g;
 }
-export function makeLadder(h = 1.5) { // 靠在牆上的梯子
-  const k = kit(INK, 0.012); [-1, 1].forEach(s => k.box([0.05, h, 0.06], "old", [s * 0.19, h / 2, 0])); for (let i = 0; i < 6; i++) k.box([0.36, 0.045, 0.045], "old", [0, 0.14 + i * h / 6, 0.01], k.g, 0.006); k.g.rotation.x = -0.24; k.g.position.z = 0.28; const g = new Group(); g.add(k.g); return g;
+export function makeLadder(h = 1.5) { // 掛在牆上的梯子，不佔格子
+  const k = kit(INK, 0.012); [-1, 1].forEach(s => k.box([0.05, h, 0.06], "old", [s * 0.19, h / 2, 0])); for (let i = 0; i < 6; i++) k.box([0.36, 0.045, 0.045], "old", [0, 0.14 + i * h / 6, 0.01], k.g, 0.006); return k.g;
 }
 export function makeCubby(w = 2.6) { // 靠牆的格子櫃，每格壹張號碼牌
   const k = kit(INK), t = pic("cubby", 512, 256, g => { const r = seeded(41), C = ["#6a5140", "#4b5660", "#5d5a3c", "#6b3f3a", "#7a6a52"]; g.fillStyle = "#4d3a2a"; g.fillRect(0, 0, 512, 256); for (let y = 0; y < 3; y++) for (let x = 0; x < 7; x++) { const a = x * 73 + 4, b = y * 84 + 5; g.fillStyle = "#17100b"; g.fillRect(a, b, 66, 74); if (r() < 0.72) { g.fillStyle = C[Math.floor(r() * 5)]; const w1 = 26 + r() * 28, h1 = 20 + r() * 30; g.fillRect(a + 33 - w1 / 2, b + 70 - h1, w1, h1); g.fillStyle = "#ffffff22"; g.fillRect(a + 33 - w1 / 2, b + 70 - h1, w1, 4); } g.fillStyle = "#cdbd98"; g.fillRect(a + 23, b - 3, 20, 12); g.fillStyle = "#3a2c1c"; g.fillRect(a + 28, b + 1, 10, 3); } });
@@ -119,7 +119,13 @@ export function makeCoil() { // 捲起來的麻繩
   [[0.27, 0.06], [0.25, 0.16], [0.21, 0.255]].forEach(([r, y], i) => { const a = new Mesh(new TorusGeometry(r, 0.062, 10, 28), m), b = new Mesh(new TorusGeometry(r, 0.076, 10, 28), out); a.rotation.x = Math.PI / 2; a.position.set((i % 2) * 0.02, y, 0); a.castShadow = true; a.add(b); k.g.add(a); });
   const end = k.rod(0.03, 0.34, m, [0.33, 0.035, 0.2]); end.rotation.set(Math.PI / 2, 0, -0.9); return k.g;
 }
-export function makePegs(w = 2.3) { // 釘在牆上的掛鉤板，掛著號碼牌和沒人領的小東西
-  const k = kit(INK, 0.01), n = Math.round(w / 0.38), cloth = new MeshLambertMaterial({ color: "#5c4a63", emissive: "#241b28" }), tag = new MeshLambertMaterial({ color: "#cdbd98", emissive: "#4a4230" }); k.box([w, 0.16, 0.05], "old", [0, 1.02, 0]);
-  for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * w / n; k.box([0.035, 0.035, 0.1], "grey", [x, 1, 0.06], k.g, 0); if (i % 3 === 1) k.box([0.2, 0.5, 0.05], cloth, [x, 0.74, 0.06]); else if (i % 3 === 2) k.box([0.11, 0.15, 0.02], tag, [x, 0.88, 0.07]); } return k.g;
+export function makePegs(w = 2.3) { // 釘在牆上的掛鉤板：舊大衣、圍巾、空的牌子（不寫字），中間留壹根空的勾子
+  const k = kit(INK, 0.01), n = 6, on = ["tag", "coat", "", "scarf", "tag", "tag"], lam = (c, e) => new MeshLambertMaterial({ color: c, emissive: e }), wool = lam("#4f4a58", "#1f1c26"), edge = lam("#3b3744", "#17151c"), knit = lam("#7c5a3f", "#33241a"), card = lam("#cdbd98", "#4a4230");
+  k.box([w, 0.16, 0.05], "old", [0, 1.08, 0]);
+  on.forEach((o, i) => {
+    const x = (i - (n - 1) / 2) * w / n; k.box([0.035, 0.035, 0.12], "grey", [x, 1.06, 0.07], k.g, 0.006);
+    if (o === "tag") k.box([0.11, 0.15, 0.02], card, [x, 0.92, 0.08]);
+    if (o === "coat") { k.rod(0.1, 0.62, wool, [x, 0.7, 0.07], k.g, 0.19, 10).scale.z = 0.42; [-1, 1].forEach(q => { const a = k.rod(0.05, 0.46, wool, [x + q * 0.17, 0.74, 0.08], k.g, 0.06, 8); a.rotation.z = q * 0.16; a.scale.z = 0.7; }); k.box([0.17, 0.07, 0.09], edge, [x, 1, 0.08]); k.box([0.012, 0.56, 0.012], edge, [x, 0.69, 0.15], k.g, 0); } // 大衣：身體、兩隻袖子、領子、前面那條縫
+    if (o === "scarf") { k.box([0.09, 0.62, 0.03], knit, [x - 0.045, 0.76, 0.07]); k.box([0.09, 0.44, 0.03], knit, [x + 0.05, 0.85, 0.1]); }
+  }); return k.g;
 }
