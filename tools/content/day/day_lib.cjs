@@ -57,4 +57,6 @@ const cellarWeekOf = (ledger, week) => { const x = ledger && ledger.extend && le
 const writeDay = (now = Date.now()) => new Date(now + 8 * 3600000).toISOString().slice(0, 10);
 // 這天館外變了、要帶人去地圖上找的（大事表 main.core.events 有 spot 又寫了 task 的）→ 每日任務。一天最多一個（同一種任務一天只能一個）
 const mapJobOf = (ledger, week, n) => { const e = asList(ledger && ledger.main && ledger.main.core && ledger.main.core.events).find(x => isObj(x) && x.spot && isObj(x.task) && x.week === week && (x.day || "d1") === "d" + n); return e ? Object.assign({ kind: "map", at: e.spot, reward: { mood: 1 } }, JSON.parse(JSON.stringify(e.task))) : null; };
-module.exports = { mapJobOf, writeDay, cellarWeekOf, cellarOf, dayLines, fixedLines, choiceNote, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };
+// 拚經濟頁的三行：帳本 extend.weeks.<週>.econArc（審過的），週一原樣放進 week.json 的 econArc
+const econArcOf = (ledger, week) => { const x = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week]; return x && isObj(x.econArc) ? x.econArc : null; };
+module.exports = { econArcOf, mapJobOf, writeDay, cellarWeekOf, cellarOf, dayLines, fixedLines, choiceNote, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };
