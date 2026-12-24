@@ -140,7 +140,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       if (await step("贖回分頁", tap("贖回"), 1200)) await m("銀行·贖回");
     },
     拍賣: async () => { // 先走完一場（只叫伺服器）；再量出價框、出價鈕、出過價以後、拿自己的畫去拍
-      const W = require("./auction_walk.cjs"); await W.auctionWalk(SET, check); await W.shelfRaceWalk(SET, check); await W.npcCryWalk(SET, check); await W.npcLotWalk(SET, check); await W.reopenWalk(SET, check); await seedLots(true);
+      const W = require("./auction_walk.cjs"); await W.auctionWalk(SET, check); await W.shelfRaceWalk(SET, check); await W.npcCryWalk(SET, check); await W.npcLotWalk(SET, check); await W.reopenWalk(SET, check); await W.bookWalk(SET, check); await seedLots(true);
       await fresh(""); await B.run("__qa.go('gallery',{tab:'auction'},{action:false})"); await sleep(4000);
       if (!(await B.until("!!document.querySelector('.gal-auction .gal-lot')", 60000))) { missed.push("拍賣：沒有看到場次"); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "沒走到_拍賣.png")); return; }
       await B.run("[...document.querySelectorAll('.nb-x, .mini-x')].filter(e=>e.getBoundingClientRect().width).forEach(e=>e.click())"); await sleep(800); // 第一次進館的簽到卡
