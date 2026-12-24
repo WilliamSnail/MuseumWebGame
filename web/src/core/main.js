@@ -96,6 +96,7 @@ import "../css/rooms/hallnow.css"; // 展廳現在、評價（11-14，ui_hallnow
 import "../css/core/tabx.css"; // 頁籤牌子六種材質（11-14，docs/素材/頁籤牌子素材.md）
 import "../css/panels/scene.css"; // 幕（12-18，ui_scene.js）
 import "../css/panels/walk.css"; // 黑白格小房間（ui_walk.js）
+import "../css/panels/walk_after.css"; // 小房間推開以後（walk_after.js）
 import "../css/panels/lookup.css"; // 抬頭（ui_lookup.js）
 import "../css/panels/vote.css"; // 全館投票（11-28，ui_vote.js）：要放在 lobby2、today、pass、board 後面
 import "../css/core/landscape.css"; // 手機橫拿的版面和直拿的提示（決定 0043）。要蓋掉排在它前面的樣式
