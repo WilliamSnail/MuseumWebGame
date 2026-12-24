@@ -21,7 +21,7 @@ async function auctionWalk(set, check, log = console.log) {
   const old = "qa_old_" + stamp, fresh = "qa_new_" + stamp, ext = "qa_ext_" + stamp, lid = w => "h~" + w, HOUR = 3600e3;
   const lot = (work, title, closeAt, more) => ({ id: lid(work), kind: "house", work, title, tier: 2, date: day, seller: null, reserve, ceil: 0, opens: day, closeAt, bids: {}, ...more });
   // 三場：舊的封閉場（改版前存的樣子，沒有 pub）、公開喊價（已經延到最晚了，不會再延）、公開喊價（剩兩分鐘，喊了會延）
-  const end = Date.now() + 60000, open = [lot(old, "測試：舊場的一幅", end), lot(fresh, "測試：珍藏的一幅", end, { pub: true, ref: reserve, base: end - HOUR, top: null, hist: [] }), lot(ext, "測試：會延後的一幅", Date.now() + 120000, { pub: true, ref: reserve, base: Date.now() + 120000, top: null, hist: [] })];
+  const end = Date.now() + 60000, late = end + 60000, open = [lot(old, "測試：舊場的一幅", end), lot(fresh, "測試：珍藏的一幅", end, { pub: true, ref: reserve, base: end - HOUR, top: null, hist: [] }), lot(ext, "測試：會延後的一幅", late, { pub: true, ref: reserve, base: late, top: null, hist: [] })];
   const put = await fetch(`${base}/casinoAuction/main`, { method: "PATCH", headers: H, body: J({ fields: { data: { stringValue: J({ v: 1, seq: 0, done: [], open }) } } }) }); check("拍賣：放好三場（舊場、公開喊價、會延後的）", put.ok); if (!put.ok) return;
   const a0 = await chips(A), b0 = await chips(B), t0 = await total(), bid = (u, work, amt) => art(u, { act: "bid", id: lid(work), amt }), seeLot = async (u, work) => (((await art(u, { act: "auctions" })).auctions || {}).open || []).find(q => q.id === lid(work)) || {};
   const mails = async (u, re) => (await list(`mail/${u.uid}/items`)).filter(m => m.from === "拍賣行" && re.test(m.title || "")).length;
@@ -40,7 +40,7 @@ async function auctionWalk(set, check, log = console.log) {
   const over = await bid(lose, fresh, s1.next); check("喊價：加一口，換他最高", over.ok === true); if (!over.ok) { log("　　" + over.reason); return; }
   check("喊價：被超過的馬上退錢、收到信", (await chips(win)) === w1 && (await mails(win, /有人出更高價.*珍藏的一幅/)) === 1); check("喊價：自己最高不能再加", (await bid(lose, fresh, 9900000)).ok === false);
   // 三、最後幾分鐘有人喊：收標延後
-  const e0 = (await seeLot(A, ext)).closeAt, ex = await bid(A, ext, reserve), e1 = await seeLot(A, ext); check(`延後：剩兩分鐘時喊，收標晚了 ${((e1.closeAt - e0) / 60000).toFixed(1)} 分鐘`, ex.ok === true && e1.closeAt > e0 + 60000 && e1.late === true && e1.lastAt === e0 + HOUR);
+  const e0 = (await seeLot(A, ext)).closeAt, ex = await bid(A, ext, reserve), e1 = await seeLot(A, ext); check(`延後：剩兩分鐘時喊，收標晚了 ${((e1.closeAt - e0) / 60000).toFixed(1)} 分鐘`, ex.ok === true && e1.closeAt > e0 + 60000 && e1.late === true && e1.lastAt === late + HOUR); if (e1.lastAt !== late + HOUR) log("　　" + J({ ok: ex.ok, reason: ex.reason, e0, late, closeAt: e1.closeAt, isLate: e1.late, lastAt: e1.lastAt }));
   check("拍賣：還沒收標，錢的總數沒變", (await total()) === t0);
   // 四、收標：三個人同時來看，只能收一次
   await sleep(Math.max(0, end + 1500 - Date.now())); await Promise.all([art(A, { act: "auctions" }), art(B, { act: "auctions" }), art(A, { act: "auctions" })]); await sleep(1500);
