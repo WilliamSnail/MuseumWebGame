@@ -16,6 +16,7 @@ function box(w, h, d, b = 0.02) { // 邊邊磨圓的方塊
   const r = 0.02, s = new Shape(), x = w / 2 - b, y = h / 2 - b; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y);
   const e = new ExtrudeGeometry(s, { depth: d - b * 2, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 6 }); e.translate(0, 0, -(d - b * 2) / 2); return e;
 }
+export const kit = { add, lathe, box }; // 圖鑑的裝飾（things_codex.js）也用
 const lit = (map, color) => { const m = new MeshBasicMaterial({ map, color, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, side: DoubleSide }); return m; };
 
 // ---------- 光照出去，那裡有壹小團影子；光晃開再照回來就沒有了 ----------
