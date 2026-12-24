@@ -6,20 +6,27 @@
 //   npm run handoff:tidy -- --find 名字     那個檔現在在哪
 //   npm run handoff:tidy -- --big           列出大的資料夾和檔
 //   --days N 幾天沒動算做完（預設 7）   --dir 路徑 指定交接資料夾   --out 路徑 指定搬去哪
-// 放法：還在做的放 交接/地方/，做完的搬到 to_delete/交接/年-月/地方/（地方＝owners.cjs 的那幾組，認不出來放 其他/）。
+// 放法：還在做的放 交接/地方/，做完的搬到 to_delete/交接/年-月/地方/（地方＝下面 PLACE_WORDS 那幾個，認不出來放 其他/）。
 // 這支只搬不刪。to_delete 裡的翊文隨時會刪，所以擋得緊，下面這些不搬：
 //   素材原檔、玩家回報、留著.txt 裡寫的、維護日誌以外的 repo 檔案提到的、AI 記憶提到的、劇情和還沒播的圖（看名字）。
 // 「月-日_主題.md」和「月-日_主題_圖/」算同一組，有一個要留就一起留。repo 只看進了 git 的檔，搬之前先 commit。
-// 開工（npm run wt）會順便搬一次（auto），只印一行，搬壞不擋開工。第一次要人跑 --do；to_delete/交接/ 還沒有就不自動搬。
+// 開工（npm run wt）會叫 auto 順便搬，只印一行，搬壞不擋開工。預設關著：交接資料夾裡有「自動搬.txt」才搬（第一次手動搬完、總 session 點頭才放）。
 const fs = require("fs"), path = require("path"), os = require("os"), { spawnSync } = require("./child.cjs");
-const { GROUPS, ownerOf } = require("./owners.cjs");
 const ROOT = path.join(__dirname, "..", "..");
-const HOLD = "留著.txt", LOG = "搬移紀錄.txt";
-const KEEP = ["README.md", HOLD, LOG, "舊", "館友證素材", "音效", "銀行配樂", "圖"]; // README 寫的素材原檔不搬
-const OTHER = "其他", PLACES = [...GROUPS.map(g => g.name), OTHER], DAYS = 7;
+const HOLD = "留著.txt", LOG = "搬移紀錄.txt", SWITCH = "自動搬.txt";
+const KEEP = ["README.md", HOLD, LOG, SWITCH, "舊", "館友證素材", "音效", "銀行配樂", "圖"]; // README 寫的素材原檔不搬
+// 地方：翊文自己打開看得懂的名字。照順序認第一個（帽子、地下在劇情前面：「地下W05」是地下）
+const PLACE_WORDS = [
+  ["帽子", /帽/], ["地下", /地下|星盤|銅門|解謎/],
+  ["劇情", /劇|帳本|導演本|有人|第00張|新地圖|底下那一座|W\d|(?<![圖說明])書(?!館)|旅客|揭發|分鏡|世界|交代人|台詞|歌詞|三幕|試讀|文化部/],
+  ["銀行", /銀行|基金|股|外匯|匯率|外資|跟單|帶單|留倉|槓桿|集團|理專|財經|稅|借款/],
+  ["賭場", /賭場|牌桌|撲克|轉盤|籌碼|融合/], ["圖書館", /圖書館/], ["館友證", /館友證/], ["畫廊", /畫廊|拍賣|一幅畫/],
+  ["大廳", /大廳|首頁/], ["手作坊", /手作坊/], ["地圖", /地圖|場景|房間|溫室/],
+];
+const OTHER = "其他", PLACES = [...PLACE_WORDS.map(p => p[0]), OTHER], DAYS = 7;
 const NAMED = /^\d{2}-\d{2}_/;
 const MATERIAL = /素材|原檔/, PLAYER = /玩家|回報|feedback/i;
-const STORY = /劇|帳本|週檔|W\d|導演本|分鏡|揭發|有人|旅客|地圖|謎|星盤|銅門|世界觀|克蘇魯|溫室|世界|台詞|歌詞|交代人|角色|story/i;
+const STORY = /劇|帳本|週檔|W\d|導演本|第00張|新地圖|底下那一座|三幕|解謎|(?<![圖說明])書(?!館)|分鏡|揭發|有人|旅客|地圖|謎|星盤|銅門|世界觀|克蘇魯|溫室|世界|台詞|歌詞|交代人|角色|story/i;
 const DAY = 86400000;
 
 // 交接資料夾在主資料夾；從工作副本（wt/名字）跑也要找得到
@@ -51,23 +58,23 @@ function mentionedSet(names, root = ROOT, run = spawnSync) {
   if (r.status !== 0) return new Set(names);
   return new Set(names.filter(n => r.stdout.includes(n)));
 }
-// AI 記憶（~/.claude/projects/這個專案*/memory）提到的。讀壞了當全部都有提到
+// AI 記憶（~/.claude/projects/這個專案*/memory）提到的。讀不到當全部都有提到
 function memorySet(names, dir, projects = path.join(os.homedir(), ".claude", "projects")) {
-  if (!fs.existsSync(projects)) return new Set();
-  try {
+  try { // 讀不到記憶（資料夾沒有、讀壞）就當全部有提到
     const slug = path.resolve(dir, "..", "..", "..").replace(/[^A-Za-z0-9]/g, "-"), texts = [];
     for (const p of fs.readdirSync(projects).filter(n => n.startsWith(slug))) {
       const m = path.join(projects, p, "memory");
       if (fs.existsSync(m)) for (const f of fs.readdirSync(m).filter(f => f.endsWith(".md"))) texts.push(fs.readFileSync(path.join(m, f), "utf8"));
     }
+    if (!texts.length) return new Set(names);
     const all = texts.join("\n");
     return new Set(names.filter(n => all.includes(n)));
   } catch (e) { return new Set(names); }
 }
-// 放哪個地方：名字裡寫了哪個 session 就是它；不然照 owners.cjs 的字看名字和第一行標題
+// 放哪個地方：先看名字，名字看不出來看第一行標題
 function placeOf(name, head = "") {
-  const g = GROUPS.find(x => x.team.some(t => name.includes(t)));
-  return g ? g.name : ownerOf(`${name} ${head}`, "") || OTHER;
+  const hit = s => PLACE_WORDS.find(p => p[1].test(s));
+  return (hit(name) || hit(head) || [OTHER])[0];
 }
 // 同一組：「月-日_主題.md」和附圖的「月-日_主題_圖/」一起留或一起搬
 const groupOf = it => `${it.from || ""}/${(it.isDir ? it.name : it.name.replace(/\.[^.]+$/, "")).replace(/_圖$/, "")}`;
@@ -91,7 +98,7 @@ function decide(it, { now, days = DAYS, repo = () => false, memory = () => false
   if (repo(it.name)) return no("repo 裡有檔案提到它");
   if (memory(it.name)) return no("AI 記憶裡有提到它");
   const place = PLACES.includes(path.posix.basename(it.from || "")) ? path.posix.basename(it.from) : placeOf(it.name, it.head);
-  if (!storyOk && (place === "延伸劇情世界" || names.some(n => STORY.test(n)))) return no("劇情的，要延伸劇情世界確認");
+  if (!storyOk && (place === "劇情" || names.some(n => STORY.test(n)))) return no("劇情的，要延伸劇情世界確認");
   const to = path.posix.join(ym(it.touched), place, it.name);
   if (taken(to)) return no(`to_delete 裡已經有同名的 ${to}`);
   return { ...r, to };
@@ -169,7 +176,7 @@ function run({ dir = handoffDir(), out: trash, now, days = DAYS, apply = false, 
 function auto(opt = {}) {
   try {
     const dir = opt.dir || handoffDir(), to = opt.out || trashDir(dir);
-    if (!fs.existsSync(to)) return ""; // 第一次要人看過清單再跑 --do
+    if (!fs.existsSync(path.join(dir, SWITCH))) return ""; // 預設關著
     const r = run({ ...opt, dir, out: to, apply: true, log: () => {} });
     return r && r.moved ? `交接資料夾：${r.moved} 項做完的搬到 to_delete/交接/（找檔：npm run handoff:tidy -- --find 名字）` : "";
   } catch (e) { return ""; }
