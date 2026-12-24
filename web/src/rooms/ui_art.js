@@ -11,7 +11,7 @@ import { CAS_AUC, casAucCryRule } from "../../../shared/casino/auction.js";
 import { NUM } from "../../../shared/core/config.js";
 import { APPLAUSE, aucDealDone } from "../../../shared/social/applause.js";
 import { ADDONS, go, setChips } from "../core/ui_core.js"; import { UI, btn, celebrate, h, note, snd, sndFile } from "../core/ui_dom.js";
-import { reloadSave } from "../panels/ui_login.js"; import { hitShow } from "./gallery/auction_hit.js"; import { pubLot, tickLots } from "./gallery/auction_lot.js";
+import { reloadSave } from "../panels/ui_login.js"; import { hitShow } from "./gallery/auction_hit.js"; import { pubLot, takeOutbid, tickLots } from "./gallery/auction_lot.js";
 
 let data = null; // 最近一次的報價 { items, mine, left, perDay, holdMax, sellPct, chips }；重畫畫廊時先用這份，背景再問一次
 let msg = null; // { text, tone } 最近一次買賣的結果
@@ -131,7 +131,7 @@ const fmtWhen = ms => { const t = new Date(ms + 8 * 3600000); return `${t.getUTC
 const leftText = ms => { const l = ms - Date.now(); if (l <= 0) return "收標中"; const d = Math.floor(l / 86400000), hh = Math.floor((l % 86400000) / 3600000); return d ? `還有 ${d} 天 ${hh} 小時` : hh ? `還有 ${hh} 小時` : `還有 ${Math.max(1, Math.ceil(l / 60000))} 分鐘`; };
 const aucFill = (str, o) => str.replace(/\{(\w+)\}/g, (m, k) => (o[k] != null ? o[k] : m));
 async function loadAuc() {
-  if (fake()) { auc = FAKE_AUC; redraw(); return; }
+  if (fake()) { auc = FAKE_AUC; aucForm.out = { au1: true }; redraw(); return; } // 示範：第壹場剛被超過
   if (!ready() || aucLoading) return;
   aucLoading = true;
   try {
@@ -141,7 +141,8 @@ async function loadAuc() {
     if (r && r.ok) {
       auc = r.auctions || null; if (typeof r.chips === "number") setChips(r.chips);
       if (auc && auc.notes && auc.notes.length && aucDealDone(auc.notes)) hitShow(auc, ART_HOOKS.art, () => { sndFile("applause", APPLAUSE.vol); celebrate("gold"); }); // 拍賣成交（賣出、拍到）
-      if (auc && auc.notes && auc.notes.length) aucMsg = { text: auc.notes.join("　"), tone: aucDealDone(auc.notes) ? "good" : "bad" }; // 收標的結果：伺服器叫過就清掉，這裡要留著給玩家看
+      const outs = aucForm.out || (aucForm.out = {}), up = auc ? takeOutbid(auc.notes, auc.open, outs) : []; if (aucForm.msg && outs[aucForm.msg.id] && aucForm.msg.of === aucMsg) aucMsg = null;
+      if (up.length) aucMsg = { text: up.join("　"), tone: aucDealDone(up) ? "good" : "bad" }; // 收標的結果：伺服器叫過就清掉，這裡要留著給玩家看
     }
   } catch (e) { aucFailed = true; }
   aucLoading = false;

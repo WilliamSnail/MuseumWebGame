@@ -147,13 +147,13 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       await m("拍賣·場次");
       // 頁面開著不動，乙在別的地方喊：畫面要自己換成乙（伺服器寫 auctionLive，畫面聽到才重讀）
       const Y = await require("../dev/emu/emu_lib.cjs").asUser(SET, "乙"), yell = async (id, amt) => { const r = await Y.call("art", { act: "bid", id, amt }), x = r.result || {}; if (!x.ok) console.log("　　乙喊不成：" + J(x.reason || r.error)); return !!x.ok; };
-      const seen = (who, amt) => B.until(`[...document.querySelectorAll('.gc-now')].some(e=>e.querySelector('b').textContent===${J(amt)}&&e.querySelector('span').textContent===${J(who)})`, 15000);
+      const seen = (who, amt) => B.until(`[...document.querySelectorAll('.gc-now')].some(e=>e.querySelector('b').textContent===${J(amt)}&&e.querySelector('span').textContent.replace(/(喊的|超過你了)$/,'')===${J(who)})`, 15000);
       check("拍賣：頁面開著，乙一喊，畫面自己換成乙", (await yell("h~qa2", 1323000)) && !!(await seen("乙", "132.3 萬")));
       if (await step("出價", "(()=>{const b=[...document.querySelectorAll('.gc-main')].find(e=>e.offsetParent&&!e.disabled);if(!b)return false;b.scrollIntoView({block:'center'});b.click();return true})()", 3000)) { check("出價有成功", await B.run("!!document.querySelector('.gc-now.me')")); await m("拍賣·出過價");
         const CARD_BTN = "[...document.querySelectorAll('button')].find(e=>e.getBoundingClientRect().width>0&&e.textContent.trim()==='去看拍賣')"; // 這顆鈕只有提示卡上有；「超過你了」拍賣頁自己也會寫，不能拿來認
         await B.run("__qa.go('lobby')"); await sleep(1500); // 人在大廳，不在拍賣頁
         check("拍賣：人在大廳，被乙超過，跳提示卡", (await yell("h~qa1", 420000)) && !!(await B.until("!!(" + CARD_BTN + ")", 15000))); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "看_拍賣·提示卡_d1440.png"));
-        check("拍賣：按提示卡的鈕，回到拍賣頁、最高是乙", (await B.run("(()=>{const b=" + CARD_BTN + ";if(!b)return false;b.click();return true})()")) && !!(await seen("乙", "42 萬"))); await m("拍賣·被超過");
+        check("拍賣：按提示卡的鈕，回到拍賣頁、最高是乙", (await B.run("(()=>{const b=" + CARD_BTN + ";if(!b)return false;b.click();return true})()")) && !!(await seen("乙", "42 萬"))); check("拍賣：被超過寫在那張卡上，上面沒有多壹塊", await B.run("!!document.querySelector('.gc-now.lost')&&!document.querySelector('.gal-auction > .gal-msg')")); await m("拍賣·被超過");
         // 乙兩場都已經最高，不能再喊；甲用另壹臺喊別幅，這壹頁壹樣整面重畫
         // 正在打金額，有人喊了畫面會重畫：打到壹半的字、焦點、游標都要在
         const INP = "document.querySelector('.gc-own input[data-lot=\"h~qa1\"]')";
