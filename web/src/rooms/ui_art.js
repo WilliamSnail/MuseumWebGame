@@ -70,6 +70,7 @@ async function trade(op, id) {
     } else { snd("error"); msg = { text: (r && r.reason) || CAS_ART.bad, tone: "bad" }; }
   } catch (e) { snd("error"); msg = { text: (e && e.message) || CAS_ART.bad, tone: "bad" }; }
   busy = false;
+  if (msg && msg.tone === "bad") quote(); // 沒成（例如別人剛買走）：重新報價，牆上的鈕才不會還寫「買下」
   if (msg && UI.params && UI.params.tab !== "collect") note(msg.text, msg.tone === "good" ? "good" : ""); // 在特展的牆上買賣：結果用提示說（收藏那面牆會寫在標題下面）
   redraw();
 }

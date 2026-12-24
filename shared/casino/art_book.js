@@ -40,7 +40,7 @@ export function casArtHolders(house, book, id) {
   const w = book && abkBox(book.works) && abkBox(book.works[id]) ? book.works[id] : {};
   const names = abkBox(w.own) ? Object.values(w.own).slice(0, copies) : [];
   const npc = art.npc && art.npc[id] ? (typeof w.npc === "string" && w.npc ? w.npc : "") : null;
-  return { names, unknown: Math.max(0, copies - names.length), npc, copies };
+  return { names, unknown: Math.max(0, copies - names.length), npc, npcId: npc === null ? null : art.npc[id], copies };
 }
 // 全館清單。works：**已經展出**的畫 [{ id, date, tier, title, auction }]（呼叫端要先濾掉還沒展出的）；auctionDoc：拍賣文件；shelfDays：架上放幾天
 // where："auction" 拍賣中、"player" 館友、"npc" 館外的收藏家、"shelf" 架上、"vault" 館方庫房
@@ -51,6 +51,6 @@ export function casArtCatalog(works, house, book, auctionDoc, day, shelfDays) {
     const who = casArtHolders(house, book, x.id), w = book && abkBox(book.works) ? book.works[x.id] : null, h = w && Array.isArray(w.h) ? w.h : [];
     const where = open.has(x.id) ? "auction" : who.copies > 0 ? "player" : who.npc !== null ? "npc" : !x.auction && age(x.date) < shelfDays ? "shelf" : "vault";
     const last = h.slice().reverse().find(e => e.how !== "sell" && e.amt > 0);
-    return { id: x.id, date: x.date, tier: x.tier, title: x.title || "", where, names: who.names, unknown: who.unknown, npc: who.npc, last: last ? last.amt : null, history: h.map(e => ({ d: e.d, to: e.to, amt: e.amt, how: e.how })) };
+    return { id: x.id, date: x.date, tier: x.tier, title: x.title || "", where, names: who.names, unknown: who.unknown, npc: who.npc, npcId: who.npcId, last: last ? last.amt : null, history: h.map(e => ({ d: e.d, to: e.to, amt: e.amt, how: e.how })) };
   }).sort((a, b) => (a.date === b.date ? (a.id < b.id ? -1 : 1) : a.date < b.date ? 1 : -1));
 }

@@ -7,7 +7,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 // ================================================================
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import { casArtBuy, casArtSecret, casArtSell, casArtTier, casArtView } from "../shared/casino/art.js";
+import { casArtBuy, casArtSecret, casArtSell, casArtShelfPrice, casArtTier, casArtView } from "../shared/casino/art.js";
 import { casArtBookAdd, casArtBookFix, casArtCatalog } from "../shared/casino/art_book.js";
 import { twSecret } from "../stock/tw.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
@@ -71,7 +71,15 @@ export const art = onCall(async req => {
   if (act === "catalog") { // 館藏名冊（只讀）：展出過的畫、現在在誰手上。還沒展出的不送出去（shelfWorksAll 只給日期到了的）
     const day = taipeiDay(now());
     const [hs, bs, as] = await Promise.all([db().doc("casinoHouse/main").get(), db().doc(BOOK_PATH).get(), db().doc("casinoAuction/main").get()]);
-    return { ok: true, works: casArtCatalog(shelfWorksAll(day), casHouseFix(parse(hs), day).house, casArtBookFix(parse(bs)), casAucDocFix(parse(as)), day, NUM.art.shelfDays) };
+    const house = casHouseFix(parse(hs), day).house;
+    casArtSecret(await twSecret()); // 架上價要跟買的時候同一個
+    // 分類（現在買得到、館友、旅客、庫房照哪一週）由畫面做；這裡多給架上價、旅客屬於哪個集團
+    const works = casArtCatalog(shelfWorksAll(day), house, casArtBookFix(parse(bs)), casAucDocFix(parse(as)), day, NUM.art.shelfDays);
+    for (const x of works) {
+      if (x.where === "shelf") x.price = casArtShelfPrice(x, x.id, day, house);
+      if (x.npcId) { const n = NPC_LIST.find(p => p.id === x.npcId); x.npcUnit = (n && n.job && n.job.unit) || null; }
+    }
+    return { ok: true, works };
   }
   if (act === "auctions") return auctionView(me);
   if (act === "bid" || act === "list" || act === "cancel") { const r = await auctionOp(me, d); return r; }
