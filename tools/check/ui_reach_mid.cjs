@@ -149,14 +149,16 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       if (await step("選自己的畫", "(()=>{const d=document.querySelector('.gal-sell');if(!d)return false;d.open=true;const s=d.querySelector('select');if(!s||s.options.length<2)return false;s.value=s.options[1].value;s.dispatchEvent(new Event('change',{bubbles:true}));return true})()", 1500)) await m("拍賣·拿畫去拍", "(()=>{const d=document.querySelector('.gal-sell');if(d){d.open=true;d.scrollIntoView({block:'center'})}})()");
     },
     館藏名冊: async () => { // 真的買架上的壹幅（12-24）：甲買了，架上少壹幅、館友的多壹幅，乙看到的名冊寫著甲
-      const lib = require("../dev/emu/emu_lib.cjs"), you = await lib.asUser(SET, "乙"), seen = async () => ((await you.call("art", { act: "catalog" })).result || {}).works || [];
+      const lib = require("../dev/emu/emu_lib.cjs"), you = await lib.asUser(SET, "乙"), me = await lib.asUser(SET, "甲"), seen = async () => ((await you.call("art", { act: "catalog" })).result || {}).works || [], cash = async () => ((await me.call("art", { act: "quote" })).result || {}).chips;
       await fresh(""); await B.run("__qa.go('gallery',{tab:'book',cat:'buy'},{action:false})"); await sleep(3000);
       if (!(await B.until("!!document.querySelector('.gk-row')", 60000))) { missed.push("館藏名冊：沒有看到畫"); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "沒走到_館藏名冊.png")); return; }
       await B.run("[...document.querySelectorAll('.nb-x, .mini-x')].filter(e=>e.getBoundingClientRect().width).forEach(e=>e.click())"); await known(); await sleep(800); await m("館藏名冊·買得到的");
       const BUY = "[...document.querySelectorAll('.gk-row')].find(r=>[...r.querySelectorAll('.gw-price button')].some(b=>!b.disabled&&/買下/.test(b.textContent)))", title = await B.run(`((${BUY}||document).querySelector('.gk-t b')||{}).textContent||''`);
+      const cost = ((await seen()).find(w => w.title === title && w.where === "shelf") || {}).price, before = await cash();
       if (!(await step("買架上的畫", `(()=>{const r=${BUY};if(!r)return false;r.querySelector('.gw-price button').click();return true})()`, 4000))) return;
       check("名冊：買了以後，買得到的裡面沒有這幅了", await B.until(`![...document.querySelectorAll('.gk-row')].some(r=>r.querySelector('.gk-t b').textContent===${J(title)})`, 20000)); await m("館藏名冊·買完");
       const x = (await seen()).find(w => w.title === title && w.where === "player"); check(`名冊：乙看得到「${title}」在甲手上`, !!x && x.names.some(n => n.name === "甲") && x.history.some(h => h.how === "buy" && h.to === "甲"));
+      const after = await cash(); check(`名冊：錢扣得對（${before} − ${cost} ＝ ${after}）`, cost > 0 && before - after === cost);
       await B.run("__qa.go('gallery',{tab:'book',cat:'mem'},{action:false})"); await sleep(2500); check("名冊：館友的裡面有甲", await B.run("[...document.querySelectorAll('.gk-tile b')].some(e=>e.textContent==='甲')")); await m("館藏名冊·館友的");
       if (await step("點甲", "(()=>{const b=[...document.querySelectorAll('.gk-tile')].find(e=>e.querySelector('b').textContent==='甲');if(!b)return false;b.click();return true})()", 1500)) check("名冊：甲那壹格裡有剛買的畫", await B.run(`[...document.querySelectorAll('.gk-t b')].some(e=>e.textContent===${J(title)})`));
     },
