@@ -18,7 +18,7 @@ const strings = (v, out) => {
 // 照選過的換字（byChoice）：先是沒選過的人看到的那句，再把每個版本各印一行、寫明代替哪一句（題本要看得出是二選一，不是同時出現）
 function rowsOf(G, value, week, day, where) {
   const out = strings(G.choiceFlat(value), []).map(text => ({ week, day, where, text, live: true }));
-  for (const s of G.choiceSpots(value)) for (const [k, v] of Object.entries(s.byChoice)) if (k !== "from") strings(v, []).forEach(text => out.push({ week, day, where: `${where}（以前選「${k}」的人看到這句，代替「${s.text.slice(0, 12)}…」那句）`, text, live: true }));
+  for (const s of G.choiceSpots(value)) for (const [k, v] of Object.entries(s.byChoice)) if (k !== "from") strings(v, []).forEach(text => out.push({ week, day, where: `${where}（${s.byChoice.from === G.PET_FROM ? "取過名字" : `以前選「${k}」`}的人看到這句，代替「${G.petFill(s.text).slice(0, 12)}…」那句）`, text: G.petFill(text), live: true }));
   return out;
 }
 

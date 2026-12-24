@@ -11,7 +11,7 @@ import { CAS_AUC } from "../../../shared/casino/auction.js";
 import { NUM } from "../../../shared/core/config.js";
 import { APPLAUSE, aucDealDone } from "../../../shared/social/applause.js";
 import { ADDONS, go, setChips } from "../core/ui_core.js"; import { UI, btn, celebrate, h, note, snd, sndFile } from "../core/ui_dom.js";
-import { reloadSave } from "../panels/ui_login.js";
+import { reloadSave } from "../panels/ui_login.js"; import { hitShow } from "./gallery/auction_hit.js";
 
 let data = null; // 最近一次的報價 { items, mine, left, perDay, holdMax, sellPct, chips }；重畫畫廊時先用這份，背景再問一次
 let msg = null; // { text, tone } 最近一次買賣的結果
@@ -107,6 +107,7 @@ export function artShelf() {
 // ---------- 拍賣（11-14，shared/casino/auction.js、functions/casino/art.js；翊文：封閉式出價、每幅稀有畫壹場、玩家也能拍自己的畫、只公開得標價） ----------
 // 資料：NET.call("art", { act: "auctions" }) → { ok, chips, auctions }。動作 bid { id, amt }、list { id: 畫的 id, reserve }、cancel { id: 拍賣的 id } → { ok, lines, chips, rev, view }
 // auctions.open[]：{ id, kind, sellerName, work, title, tierName, reserve, ceil, closeAt, bidders, mine, mineSeller, canCancel }；done[]：{ id, sellerName, title, tierName, price（流標是 null）, closedAt }
+export const fakeHit = kind => { const x = FAKE_AUC.done.find(d => d.id === (kind === "sold" ? "d3" : "d1")); return { done: [{ ...x, work: "x1" }], notes: [aucFill(kind === "sold" ? CAS_AUC.soldLine : CAS_AUC.wonLine, { title: x.title, n: "61 萬", fee: "3 萬" })] }; }; // 只有看樣子用（#auchit）
 let auc = null, aucMsg = null, aucBusy = false, aucLoading = false, aucFailed = false;
 const aucForm = { bid: {}, listId: "", reserve: "" };
 const FAKE_AUC = {
@@ -131,7 +132,7 @@ async function loadAuc() {
     aucFailed = false;
     if (r && r.ok) {
       auc = r.auctions || null; if (typeof r.chips === "number") setChips(r.chips);
-      if (auc && auc.notes && auc.notes.length && aucDealDone(auc.notes)) { sndFile("applause", APPLAUSE.vol); celebrate("gold"); } // 拍賣成交（賣出、拍到）
+      if (auc && auc.notes && auc.notes.length && aucDealDone(auc.notes)) hitShow(auc, ART_HOOKS.art, () => { sndFile("applause", APPLAUSE.vol); celebrate("gold"); }); // 拍賣成交（賣出、拍到）
       if (auc && auc.notes && auc.notes.length) aucMsg = { text: auc.notes.join("　"), tone: "good" }; // 收標的結果：伺服器叫過就清掉，這裡要留著給玩家看
     }
   } catch (e) { aucFailed = true; }
