@@ -13,6 +13,9 @@ import { NUM } from "../../../../shared/core/config.js";
 import { sayEditor, sayLine } from "./bank_fund_say.js";
 import { lvForm, lvOn, lvRows } from "./bank_fund_lv.js";
 import { pendOf, profileBox, waitText, warnBox } from "./bank_fundinfo.js";
+import { histDays } from "./bank_stock_hist.js";
+import { casMfWeek } from "../../../../shared/bank/house_fund.js";
+import { todayStr } from "../../../../shared/core/logic_base.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 // 手機的四格放不下八位數：千萬以上寫「1,684 萬」
@@ -42,7 +45,7 @@ export function navSvg(line, area) {
 const head = (c, it, sub) => h("header", { class: "bank-fg-dh" },
   c.back ? h("button", { type: "button", class: "bank-fg-back", "aria-label": "回全部的基金", onClick: c.back }, "←") : null,
   h("div", { class: "bank-fg-name" }, h("h3", null, it.name, " ", it.tags), h("small", null, sub)),
-  it.nav != null ? h("div", { class: "bank-fg-nav" }, h("b", null, h("small", null, "淨值 "), it.nav.toFixed(2)), it.day != null ? chgTag(it.day, " 今天") : null) : null);
+  it.nav != null ? h("div", { class: "bank-fg-nav" }, h("b", null, h("small", null, "淨值 "), it.nav.toFixed(2)), it.day != null ? chgTag(it.day, " 今天") : null, it.week != null ? chgTag(it.week, " 近 7 日") : null) : null);
 function chart(it, o) {
   const svg = navSvg(it.line, true);
   if (!svg) return h("p", { class: "bank-fg-hint" }, "這檔剛開始，明天起就有淨值線。");
@@ -138,7 +141,8 @@ function houseDesk(c, it) {
     ? sellForm(c, amount, { value: has ? freeWorth(it.value, f.hold.units, locked) : 0, cut: locked > 0, none: has ? "已經排了全部贖回，等開盤成交。" : "", min, ok: `${ok}錢在下壹次 05:00 入帳。`, sell: (n, all) => askFund(`贖回 ${it.name}`, `市值 ${fmt(it.value)}。`, [["贖回", all ? "全部" : fmt(n)], ["成交", when], ["入帳", "成交後下壹次換日（05:00）"]], "確認贖回", () => send(all ? { op: "mfRed", f: f.id, all: true } : { op: "mfRed", f: f.id, amt: n })) })
     : buyForm(c, amount, { min, ok: `${ok}申購手續費 ${m.cfg.inPct}%。`, buy: n => askFund(`申購 ${it.name}`, `你手上有 ${fmt(v.cash)} 籌碼。`, [["金額", fmt(n)], ["申購手續費", `${m.cfg.inPct}%`], ["成交", when]], "確認申購", () => send({ op: "mfSub", f: f.id, amt: n })) })));
   const more = tabbed(ids.length ? [["mix", "持股比例"], ["fee", "費用和規則"]] : [["fee", "費用和規則"]], "fundMore", "more", "看什麼", k => (k === "mix" ? bars(ids.map(id => [nameOf(id), 1 / ids.length])) : h("p", { class: "bank-fg-hint" }, m.cfg.rule)));
-  return [head(c, it, `${f.kind}・${f.mkName}・館方管理`), h("p", { class: "bank-fg-desc" }, f.desc, "。"),
+  const days = histDays(f.mk), week = days ? casMfWeek(f, days, todayStr()) : null;
+  return [head(c, Object.assign({ week }, it), `${f.kind}・${f.mkName}・館方管理`), h("p", { class: "bank-fg-desc" }, f.desc, "。"),
     has ? stats(cell("我的市值", fit(it.value)), cell("賺賠", fitSigned(it.gain), moneyTone(it.gain)), cell("單位", unitText(f.hold.units)), cell("投入", fit(f.hold.put)))
       : stats(cell("現在淨值", f.nav.toFixed(2)), cell("昨收", f.prev.toFixed(2)), cell(f.mkName, f.open ? "開盤中" : "沒開盤"), cell("手續費", `${m.cfg.inPct}%`)),
     op, qs.map(o => pendRow(o.k === "red" ? `贖回 ${unitText(o.u)} 單位` : `申購 ${fmt(o.amt)}`, `等${f.mkName}開盤`, () => send({ op: "mfCancel", no: o.no }), "m" + o.no)), more];
