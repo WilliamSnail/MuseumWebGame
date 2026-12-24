@@ -5,6 +5,7 @@
 //    wallCard()：改版那天的壹張卡。舊存檔第壹次進圖鑑室跳壹次，新玩家不跳（P.news.wall320）
 //  大：長相幾格、這壹頁的佩佩｜中：16 小頁、四顆星｜小：收藏、框色說明、整排還缺幾顆
 // ================================================================
+import { NUM } from "../../../shared/core/config.js";
 import { ROLLED, codexCount, describePepe, fromKey, isFree, usable } from "../../../shared/core/logic.js";
 import { STARS, LOOK_CATS, LOOK_TOTAL, PAGE_CATS, lookCount, lookKey, lookPages, madeLooks, rowsLeft } from "../../../shared/core/codex.js";
 import { isBasePick } from "../../../shared/core/logic_base.js";
@@ -58,7 +59,8 @@ export function codexWall({ params, filt, show, peek, beyond, onClear }) {
   function turn(i, quiet) {
     now = UI.codexPage = i; const p = PAGES[i], n = lit(p);
     tiles.forEach((t, j) => { t.classList.toggle("on", j === i); t.setAttribute("aria-pressed", String(j === i)); });
-    head.replaceChildren(h("b", null, `${p.心情}・${p.顏色}`), h("span", { class: "codex-count" }, on ? `顯示 ${hits[i]} 格，亮了 ${p.looks.filter(l => hit(l) && made.has(lookKey(l))).length} 格` : n === p.looks.length ? "這頁滿了" : `這頁亮了 ${n}／${p.looks.length}`),
+    head.replaceChildren(h("b", null, `${p.心情}・${p.顏色}`), h("span", { class: "codex-count" }, on ? `顯示 ${hits[i]} 格，亮了 ${p.looks.filter(l => hit(l) && made.has(lookKey(l))).length} 格` : n === p.looks.length ? (P.codexPaid && P.codexPaid[p.id] ? "這頁滿了，獎勵拿過了" : "這頁滿了") : `這頁亮了 ${n}／${p.looks.length}`),
+      !on && n < p.looks.length && !isFree(P) ? h("small", { class: "cxw-prize" }, `滿了送靈感 ${NUM.codexPage.insp}${NUM.hats.open ? `、帽布 ${NUM.codexPage.cloth}` : ""}`) : null,
       on ? btn("清掉篩選", onClear, "small") : h("small", { class: "cxw-key" }, "框和角上的字＝最高稀有度；★＝四顆收齊"));
     const beyondHere = beyondOn && i === PAGES.length - 1;
     grid.innerHTML = p.looks.map(cell).join("") + (beyondHere ? `<button type="button" class="cell-beyond" aria-label="最後壹格的下壹格"><span>？</span></button>` : ""); // 《圖鑑之外》：讀過之後，最後壹頁的第 21 格（篩選的時候不出現）

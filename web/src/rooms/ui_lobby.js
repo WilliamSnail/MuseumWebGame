@@ -9,7 +9,7 @@
 //  - 名字是玩家打的字：只用 h() 的字串（純文字）。介面文字照第 1 代用「壹」。
 // ================================================================
 import { NUM } from "../../../shared/core/config.js";
-import { eventBars, eventEffect, eventLeftText, eventRange, eventWhen } from "../../../shared/story/events.js";
+import { eventBars, eventLeftText, eventRange, eventShort, eventWhen } from "../../../shared/story/events.js";
 import { nextStep } from "../../../shared/core/guide.js";
 import { codexCount, dailyCommissions, fromKey, isFree, num, todayStr } from "../../../shared/core/logic.js";
 import { roomProgress } from "../../../shared/core/systems.js";
@@ -78,7 +78,7 @@ function eventStrip() {
     box.replaceChildren(h("b", null, b.phase === "live" ? "活動進行中" : "活動預告"),
       h("span", { class: "l2-ev-l" },
         h("span", { class: "l2-ev-t" }, b.phase === "live" ? `${ev.title}・還剩 ${eventLeftText(b.left)}` : `${eventWhen(ev)} ${eventRange(ev)}・${ev.title}`, bars.length > 1 ? h("small", null, `（還有 ${bars.length - 1} 場）`) : null),
-        h("small", { class: "l2-ev-d" }, [eventEffect(ev), ev.words].filter(Boolean).join("　"))));
+        h("small", { class: "l2-ev-d" }, [eventShort(ev), ev.words].filter(Boolean).join("　"))));
   };
   const timer = every(draw, 1000);
   draw();

@@ -934,7 +934,7 @@ export const ART = (() => {
     return s;
   } };
   // 整座換掉的展台、畫的框（12-24）：圖在 web/public/gallery/。箱子分後面、前面兩張，佩佩夾在中間（tools/dev/shot/props_bake.cjs 算的）；框是 tools/assets/orn_frame.py 拼的
-  const METALS = ["gold", "silver", "copper"], standBox = id => (METALS.some(m => id === "chest-" + m) ? `/gallery/${id}` : null), artFrame = id => (METALS.some(m => id === "orn-" + m) ? `/gallery/frame-${id}.webp` : null);
+  const METALS = ["gold", "silver", "copper"], standBox = id => (/^mood-(happy|angry)$/.test(id) || METALS.some(m => id === "chest-" + m) ? `/gallery/${id}` : null), artFrame = id => (/^mood-(sad|gopnik)$/.test(id) || METALS.some(m => id === "orn-" + m) ? `/gallery/frame-${id}.webp` : null);
   // 展台裝飾：紅絨緞帶（掛在每一座展台的邊上，中間別一顆金色徽章）；只是好看
   function standDeco(id) {
     if (id === "foe-f4g") { // 未乾的墨跡展台布：深藍的布，邊上滴下幾滴墨
