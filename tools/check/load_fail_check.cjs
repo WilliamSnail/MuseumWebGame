@@ -16,7 +16,7 @@ function serve(req, res) {
   if (!rule.bad(u)) return send();
   if (rule.hang) waiting.push(send); else { res.writeHead(404); res.end("404"); }
 }
-const BTN = `(()=>{const b=document.querySelector('#nofile button');if(!b)return null;const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return{on:t===b||b.contains(t),w:Math.round(r.width),h:Math.round(r.height),x:r.left+r.width/2,y:r.top+r.height/2,inside:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,bar:document.querySelector('#nofile').classList.contains('bar'),say:document.querySelector('#nofile b').textContent}})()`;
+const BTN = `(()=>{const b=document.querySelector('#nofile button');if(!b)return null;const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return{on:t===b||b.contains(t),w:Math.round(r.width),h:Math.round(r.height),x:r.left+r.width/2,y:r.top+r.height/2,inside:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,full:(()=>{const q=document.querySelector('#nofile').getBoundingClientRect();return q.width>=innerWidth-20&&q.height>=innerHeight-1})(),say:document.querySelector('#nofile b').textContent}})()`;
 const OPEN = "!!(document.querySelector('.m-door')||(document.querySelector('#room')&&document.querySelector('#room').firstElementChild))";
 (async () => {
   if (!arg("--dist")) { const r = spawnSync(process.execPath, [path.join(ROOT, "node_modules/vite/bin/vite.js"), "build"], { cwd: ROOT, encoding: "utf8" }); if (r.status) throw new Error("打包失敗：" + r.stderr); }
@@ -36,11 +36,11 @@ const OPEN = "!!(document.querySelector('.m-door')||(document.querySelector('#ro
     await size("電腦"); set(() => false); await open(); say(await until(OPEN, 15000), "平常：開得了館"); await sleep(1500); say(!(await E(BTN)), "平常：沒有那張卡");
     await E("setTimeout(()=>{throw new Error('擴充套件的錯')},0);1"); await sleep(1200); say(!(await E(BTN)), "開館以後別的程式出錯：不跳");
     // 一次擋一個：首頁一開始就載的、boot、全部的程式（剛部署完的舊網頁）
-    const cases = [...first.map(f => [path.basename(f).replace(/-[\w-]{8}\./, "."), u => u === f, f.endsWith(".css")]), ["boot.js", u => u === boot, false], ["全部的程式", u => u.startsWith("/assets/"), false]];
-    for (const [name, f, css] of cases) {
+    const cases = [...first.map(f => [path.basename(f).replace(/-[\w-]{8}\./, "."), u => u === f]), ["boot.js", u => u === boot], ["全部的程式", u => u.startsWith("/assets/")]];
+    for (const [name, f] of cases) {
       set(f); await open(); const up = await until("!!document.querySelector('#nofile button')", 9000), b = await E(BTN); await sleep(300); await pic("沒有" + name + "_電腦");
       say(up && good(b), `沒有 ${name}：看得到「重新整理」${b ? `（${b.say}，${b.w}×${b.h}）` : ""}`); if (BEFORE) { console.log("    頁面上的字：" + JSON.stringify(await E("document.body.innerText.trim().slice(0,60)"))); continue; }
-      say(!!b && b.bar === css, `沒有 ${name}：${css ? "只有上面一條，館還是開得了" : "蓋滿整頁"}`);
+      say(!!b && b.full, `沒有 ${name}：蓋滿整頁，不會一半是壞的畫面`);
       set(() => false); if (b) await click(b); await sleep(400); say(await until(OPEN + "&&!document.querySelector('#nofile')", 15000), `沒有 ${name}：檔案回來以後按下去，開得了館`);
     }
     for (const n of ["手機", "小手機"]) { await size(n); set(u => u === first[0]); await open(); await until("!!document.querySelector('#nofile button')", 9000); await sleep(300); await pic("沒有程式_" + n); say(good(await E(BTN)), n + "：鈕在畫面裡、按得到");
@@ -51,6 +51,9 @@ const OPEN = "!!(document.querySelector('.m-door')||(document.querySelector('#ro
     // 後來才載的（骰子）沒載到，而且館裡更新過：上面那條「館裡更新了」馬上出來
     await size("電腦"); set(() => false); await open("?warm"); await until(OPEN, 15000); await sleep(1500); set(u => /\/assets\/(gl_dice|page_3d|got_3d|seal_3d|casino_cards_3d|econ_town_3d|gl_mats)/.test(u), { swap: true });
     say(await until("!!document.querySelector('.upd-bar .btn.primary')", 40000), "後來才載的沒載到、又更新過：跳「館裡更新了」"); console.log("    " + (await E("document.documentElement.dataset.warm3d||''"))); await sleep(500); await pic("後來才載的_電腦");
+    say(await E("(()=>{const b=document.querySelector('.upd-bar .btn.ghost');if(!b)return false;const c=getComputedStyle(b).color.match(/\\d+/g).map(Number);return c[0]+c[1]+c[2]<250})()"), "「等壹下」是深色字，看得到"); await size("手機"); await sleep(400); await pic("後來才載的_手機");
+    // 進館以後，後來才載的樣式沒來：不能整頁蓋住（玩到一半）
+    await E("(()=>{const l=document.createElement('link');l.rel='stylesheet';l.href='/assets/crate_ui-none.css';document.head.append(l)})();1"); await sleep(1200); say(!(await E(BTN)), "玩到一半，後來才載的樣式沒來：不蓋住整頁");
   } finally { B.close(); srv.close(); }
   console.log(bad ? `✗ ${bad} 件不對` : BEFORE ? "照好了" : "✓ 都對"); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error("✗ " + e.stack); process.exit(1); });
