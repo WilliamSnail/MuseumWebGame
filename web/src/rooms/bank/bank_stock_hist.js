@@ -21,6 +21,8 @@ function load(mk) {
     .catch(() => { C.got[mk] = { at: Date.now(), r: null }; })
     .finally(() => { C.loading[mk] = false; if (UI.screen === "bank") refreshQuiet(); });
 }
+// 別的地方要每天的收盤（館方基金的近 7 日）：沒拿過就去拿，拿到會重畫
+export function histDays(mk) { load(mk); const g = box().got[mk]; return (g && g.r && g.r.days) || null; }
 // 切換：1日／7日／30日（樣式跟 K 線／走勢線那組同一套）
 export function rangeBar(s, tabs) { // tabs：K 線／走勢線那組（有的話放同一排右邊）
   const cur = rangeOf(s), pick = v => () => { UI.stockRange = v; rerender(); };
