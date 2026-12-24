@@ -87,7 +87,7 @@ T("賣回：莊家付現價的 sellPct%，守恆；買來馬上賣一定虧，�
   const b = G.casArtBuy(s.w, s.house, s.P, work("a", 2), DAY); assert.ok(b.ok);
   const r = G.casArtSell(s.w, s.house, s.P, "a", DAY); assert.ok(r.ok, r.reason);
   assert.ok(r.pay < b.price, "馬上賣要虧");
-  assert.ok(r.pay <= Math.floor(G.NUM.art.tiers[2].base * (1 + G.NUM.art.demandPct / 100) * G.NUM.art.sellPct / 100) + 1);
+  assert.ok(r.pay <= Math.floor(G.NUM.art.tiers[2].base * (1 + G.NUM.art.demandCapPct / 100) * G.NUM.art.sellPct / 100) + 1);
   assert.strictEqual(s.w.chips, c0 - b.price + r.pay); assert.strictEqual(s.house.bankroll, h0 + b.price - r.pay);
   assert.strictEqual(total(G, s), t0, "賣回也守恆");
   assert.strictEqual(s.house.led.flow.art, b.price - r.pay, "帳上只剩價差");
@@ -107,7 +107,7 @@ T("放著賺不賺：短期賣回一定虧（隔天、第 3 天都虧），兩�
   const be = G.casArtBreakEven({ tier: 1, date: DAY }, "a", DAY, G.casHouseFix(G.casHouseNew(), DAY).house, G.NUM.art.tiers[1].base);
   assert.ok(be >= 10 && be <= 14, "回本天數 " + be);
   const s0 = fresh(G); G.casArtBuy(s0.w, s0.house, s0.P, work("a", 1), DAY);
-  const v = G.casArtView(s0.w, s0.house, s0.P, [], DAY); assert.ok(Math.abs(v.mine[0].breakEven - be) <= 1 && v.mine[0].breakEven >= 10 && v.mine[0].breakEven <= 14, "畫面看得到回本天數");
+  const v = G.casArtView(s0.w, s0.house, s0.P, [], DAY); assert.ok(v.mine[0].breakEven <= be && v.mine[0].breakEven >= 7 && v.mine[0].breakEven <= 14, "當天就買到的搶手加成讓回本早幾天，還是壹兩個禮拜：" + v.mine[0].breakEven);
   const late = fresh(G); G.casArtBuy(late.w, late.house, late.P, work("a", 1), DAY);
   const r14 = G.casArtSell(late.w, late.house, late.P, "a", add(DAY, 14)); assert.ok(r14.ok && r14.pay >= r14.paid, "放 14 天回本");
   // 最壞情況（買在景氣最好、沒人持有；賣在景氣最差、搶手到上限）第 1 天賣回也要虧
@@ -160,6 +160,15 @@ T("架上價：七天同一個固定的價，景氣、搶手、藝術市場、�
   C.walkSd = 0; C.hoaxPct = 0; // 只看固定的加成：年資、景氣最差、搶手滿
   const worst = { econ: { b: -1 }, art: { own: { a: 9999 } } };
   assert.ok(G.casArtSellPrice(G.casArtPrice(it, "a", add(DAY, C.shelfDays - 1), worst)) <= G.casArtShelfPrice(it, "a", DAY, worst) * 1.02, "藝術市場沒推的時候幾乎賺不到");
+});
+T("搶手看多快賣掉；GDP 只算第一次賣出", G => {
+  const C = G.NUM.art, day = d => add(DAY, d), a = fresh(G), b = fresh(G), book = G.casArtBookFix(null);
+  assert.ok(G.casArtBuy(a.w, a.house, a.P, work("q"), DAY, book).ok);
+  assert.strictEqual(a.house.art.fast.q, C.demandCapPct); assert.strictEqual(a.house.act.artFirst, a.P.art.own.q.paid);
+  assert.ok(G.casArtBuy(b.w, b.house, b.P, work("q"), day(C.shelfDays - 1), book).ok);
+  assert.ok(b.house.art.fast.q < C.demandCapPct / 2);
+  G.casArtBookAdd(book, "r", { day: DAY, how: "buy", uid: "u1", name: "甲", amt: 1 });
+  const c = fresh(G); assert.ok(G.casArtBuy(c.w, c.house, c.P, work("r"), DAY, book).ok); assert.ok(!c.house.act || !c.house.act.artFirst, "以前賣過的不再算");
 });
 T("架上價：藝術市場推滿時買了馬上賣回會賺，最多大約一成（翊文 12-24 選的，不是漏洞，不要補）", G => {
   const C = G.NUM.art; G.casArtSecret("sim");

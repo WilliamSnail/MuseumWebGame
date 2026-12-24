@@ -819,7 +819,7 @@ function reportPane(v) {
       panel("今天的館內經濟", "每天 05:00 結算昨天",
         h("div", { class: "bank-quote" }, num("big", fmt(e.gdp)), upDown(e.growth, true), h("span", { class: "bank-mood " + (e.idx > 0.3 ? "up" : e.idx < -0.3 ? "down" : "") }, `景氣 ${tone}`)),
         h("div", { class: "bank-gauge", role: "img", "aria-label": `景氣 ${tone}` }, h("i", { style: { left: 50 + e.idx * 50 + "%" } })), h("div", { class: "bank-gl" }, h("span", null, "差"), h("span", null, "普通"), h("span", null, "好")),
-        h("p", { class: "bank-meta sm" }, "館內 GDP（標準活動值，館友股票淨買算壹部分）；成長是近 7 天對前 7 天；上面的條是景氣（差、普通、好）"),
+        h("p", { class: "bank-meta sm" }, "館內 GDP（標準活動值，館友股票淨買、畫的第壹次賣出和轉手手續費算壹部分）；成長是近 7 天對前 7 天；上面的條是景氣（差、普通、好）"),
         h("p", { class: "bank-line" }, e.news)),
       foldAlways("全館的帳", booksPanel(e.books, v.live)),
       fold("今天到目前", todayPanel(v.today)),
