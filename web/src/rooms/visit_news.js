@@ -16,7 +16,7 @@ export function makeNews(ui) {
     if (!m || (m.t !== "mail_new" && m.t !== "hall_news" && m.t !== "hall_call")) return;
     ui.refresh();
     if (m.t === "mail_new" && m.kind === "auction" && m.out) { // 被別人超過了（公開喊價，決定 0230）：在哪裡都馬上跳，才來得及再喊
-      if (ui.now() - (m.at || 0) < NEWS_MS) { ui.bell(); ui.note(`${m.from}：${m.text}`, "", 20000, { label: "去看拍賣", run: ui.toAuction }); }
+      if (ui.now() - (m.at || 0) < NEWS_MS) { ui.bell(); ui.note(`${m.from}：${m.text}`, "", 20000, { label: "去看拍賣", short: "拍賣：你被超過了", run: ui.toAuction }); }
       return;
     }
     if (!ui.inside() || !newsFresh(m, ui.now(), ui.since())) return;

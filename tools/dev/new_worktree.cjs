@@ -138,6 +138,7 @@ function main() {
     console.log(o.where ? N.findText(o.where, N.find(o.where, l)) : N.listText(l, dir) + "\n下次加 --where 要改的地方（例如 --where 賭場），別人才查得到你");
   } catch (e) { /* 看不到不擋 */ }
   { try { const t = require("./handoff_tidy.cjs").auto(); if (t) console.log(t); } catch (e) { /* 整理不了不擋開工 */ } } // 做完的交接檔順便收（12-24；預設關著，見 handoff_tidy.cjs）
+  try { require("./main_folder.cjs").syncMainFolder(root, { stay: true }); } catch (e) { /* 更新不了不擋開工 */ } // 主資料夾太舊就更新或提醒（12-24：停在舊的，從那裡開副本用的是舊工具）。放最後：前面還在用現在這份
   runLater(path.join(__dirname, "wt_clean.cjs"), ["--do", "--quiet"], root); // 順便在背景收掉用完的（12-24：以前只有 ship 會叫，堆到 72 個）。不等它
   console.log(`好了：${dir}（${o.branch}）`);
 }

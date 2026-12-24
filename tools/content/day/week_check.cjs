@@ -541,6 +541,12 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     lines(where + "/week.json.summary", wk.summary, 2, 5, LIMITS.summaryLine);
     if (wk.answer !== undefined) text(where + "/week.json.answer", wk.answer, 120); // 這週的結論（週日寫，疑點簿在這週過完後才顯示；只寫到這週的層次，不寫謎底）
     if (wk.question !== undefined) text(where + "/week.json.question", wk.question, 40); // 本週疑點：玩家在「本週」和疑點簿看得到（排程說明 一之七）
+    if (wk.econArc !== undefined) { // 拚經濟的劇情接口：上週好／普通／爛各一行，拚經濟頁照結果顯示（賭場規劃 四之七）
+      const at = where + "/week.json.econArc", a = wk.econArc;
+      if (o.fallback) E(at, "備用週不寫 econArc（畫面只看正式週）");
+      else if (!isObj(a) || Object.keys(a).sort().join() !== "down,flat,up") E(at, "要剛好有 up、flat、down 三個");
+      else for (const k of ["up", "flat", "down"]) { text(at + "." + k, a[k], 60); if (/[{}]/.test(String(a[k]))) E(at + "." + k, "不能寫大括號（這裡不會換字）"); }
+    }
     const lineIds = new Set(), weekLine = new Set(), mainLine = new Set();
     if (!Array.isArray(wk.lines) || !wk.lines.length) E(where + "/week.json", "lines 至少要有一條（這週的劇情線）");
     asList(wk.lines).forEach((l, i) => {

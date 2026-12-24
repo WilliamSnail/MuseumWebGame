@@ -9,7 +9,7 @@
 import "../options.js"; // 地區、initializeApp：一定要最先（見 options.js）
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { bpBack, bpOpen, bpStep } from "../shared/cellar/board_party.js";
+import { bpBack, bpOpen, bpRunId, bpStep } from "../shared/cellar/board_party.js";
 import { crewBoost, crewUnit } from "../shared/cellar/crew.js";
 import { traitSum } from "../shared/core/logic_base.js";
 import { CELLAR_ITEMS, pocketAll } from "../shared/cellar/items.js";
@@ -74,7 +74,7 @@ async function start(me, pid) {
     });
     const npcs = npcIds.length ? await holdNpcs(me, pid, npcIds, today, t) : [];
     const sc = party.scene ? sceneNow(party.scene) : SCENE_TRY; if (!sc) throw bad("日子換了，這個地方今天沒開。回大廳再下來壹次"); // 選好以後過了換日（05:00）才出發：說清楚，不要不出聲換成別的場景
-    const id = `${pid}:${t}`, run = bpOpen(sc, { id, members, npcs, seed: hashStr(id) | 0 || 1 });
+    const id = bpRunId(pid, t), run = bpOpen(sc, { id, members, npcs, seed: hashStr(id) | 0 || 1 });
     await runRef(pid).set({ r: 0, j: JSON.stringify(run) });
   } catch (e) { // 開始不了：回到準備的樣子，原因寫進隊伍，大家都看得到
     if (e && e.npcLost) await Promise.all(e.npcLost.map(n => rtdb().ref(`parties/${pid}/npcs/${n}`).remove())).catch(() => {});

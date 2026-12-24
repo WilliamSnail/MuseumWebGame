@@ -7,7 +7,7 @@
 //  登記成 ADDONS.casinoEcon（ui_casino.js 的拚經濟頁籤叫它）；動畫只演壹次，沒有無限循環。演出中點畫面任何地方就跳過（pause、skip）。
 // ================================================================
 import { CAS_ECON } from "../../../../shared/casino/text.js";
-import { casFill, casNum } from "../../../../shared/casino/core.js";
+import { casFill, casNum } from "../../../../shared/casino/core.js"; import { casEconArc } from "../../../../shared/casino/econ_card.js"; import { isoWeek } from "../../../../shared/story/core.js"; import { todayStr } from "../../../../shared/core/logic.js"; import { STORY_LIB } from "../../panels/ui_story.js";
 import { ADDONS, setChips } from "../../core/ui_core.js"; import { btn, h, note, snd, sndFile } from "../../core/ui_dom.js";
 import { gpuOk } from "../../fx/gl_ok.js"; import { solid3d } from "../../fx/gl_warm.js"; import { casinoAct, casinoRefresh, casinoState } from "./ui_casino.js";
 
@@ -133,12 +133,14 @@ function multPop(mult) {
 function weekEl(v, e) {
   const W = v.week, span = (W.good - W.bad) * 2, lo = W.bad - span / 4;
   const pos = W.ready ? Math.max(2, Math.min(98, ((W.idx - lo) / span) * 100)) : 50;
+  const arc = casEconArc(((STORY_LIB.weeks[isoWeek(todayStr())] || {}).week), W.last); // 這週劇情照上週結果寫的那一行（沒寫就沒有）
   const box = h("div", { class: "ec-week" + (W.ready ? "" : " wait"), role: "button", tabindex: "0", "aria-expanded": e.week ? "true" : "false", onclick: () => { e.week = !e.week; casinoRefresh(); }, onkeydown: ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); e.week = !e.week; casinoRefresh(); } } },
     h("div", { class: "ec-wtop" }, h("b", null, U.week), h("small", null, W.last ? CAS_ECON.weekLast[W.last] : U.weekEnd)),
     h("div", { class: "ec-rule" },
       h("span", { class: "seg bad" }, CAS_ECON.weekBand.down), h("span", { class: "seg mid" }, CAS_ECON.weekBand.flat), h("span", { class: "seg good" }, CAS_ECON.weekBand.up),
       h("i", { class: "ec-tri", style: { left: pos + "%" }, "aria-hidden": "true" }, "▼")),
     h("p", { class: "ec-wnow" }, W.ready ? casFill(CAS_ECON.weekNow, { band: CAS_ECON.weekBand[W.band] }) : casFill(CAS_ECON.weekWait, { runs: Math.max(0, W.minRuns - W.n), ppl: Math.max(0, W.minPeople - W.people) })),
+    arc ? h("p", { class: "ec-wnow ec-warc" }, arc) : null,
     e.week ? h("p", { class: "ec-wmore" }, `${casFill(CAS_ECON.weekNote, { n: wan(W.idx), good: wan(W.good), bad: wan(W.bad) })}（這週 ${W.n} 次、${W.people} 人）`) : null);
   return box;
 }
