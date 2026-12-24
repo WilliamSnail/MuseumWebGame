@@ -69,32 +69,35 @@ function detail(s) {
 export function worldMap() {
   const at = UI.mapAt; let hit = UI.mapHit || null, all = nowSpots(); UI.mapAt = UI.mapHit = null; // UI.mapAt：從書裡點過來的那個地方；UI.mapHit：剛找到的那個任務
   const keyOf = s => (s.place === "clip" ? "clip" : s.id), keyAt = id => { const s = all.find(x => x.id === id); return s ? keyOf(s) : null; };
-  const nextJob = () => mapJobs().find(j => keyAt(j.at)) || null; let job = nextJob(); // 還沒找到的「哪裡變了」
-  if (job && at && keyAt(at) === keyAt(job.at)) { found(job); hit = job; job = nextJob(); all = nowSpots(); }
-  const spots = all.filter(s => s.place !== "clip"), clips = all.filter(s => s.place === "clip");
+  const openJobs = () => mapJobs().filter(j => keyAt(j.at)), jobAt = key => jobs.find(j => keyAt(j.at) === key); let jobs = openJobs(); // 還沒找到的「哪裡變了」（同一週可能有兩題，點對哪一題都算）
+  if (at && jobAt(keyAt(at))) { hit = jobAt(keyAt(at)); found(hit); jobs = openJobs(); all = nowSpots(); }
+  const job = jobs[0] || null;
+  const spots = all.filter(s => s.place !== "clip"), clips = all.filter(s => s.place === "clip").sort((a, b) => (hit ? Number(b.id === hit.at) - Number(a.id === hit.at) : 0)); // 剛找到的那張排第一
   const recent = all.slice().sort((a, b) => Number(isNew(b)) - Number(isNew(a)) || (a.changed < b.changed ? 1 : a.changed > b.changed ? -1 : 0)).slice(0, 3); // 還沒看過的先，再照日期
   const dots = new Set(job ? [] : all.filter(isNew).sort((a, b) => (a.changed < b.changed ? 1 : -1)).slice(0, 5).map(s => s.id)); // 金點最多五個：第壹次來的人全部都是新的，全標等於沒標
   const seen = new Set(), hitKey = hit ? keyAt(hit.at) : null;
-  let sel = hitKey || (at ? keyAt(at) : null), open = false;
+  let sel = hitKey || (at ? keyAt(at) : null), open = !!hitKey; // 找到了：手機的抽屜直接拉開，看得到郵差怎麼說、以前寫什麼
 
   const btn = (key, cls, style, label, ...kids) => h("button", { type: "button", class: "map-spot" + cls, style, dataset: { id: key }, "aria-label": label, "aria-pressed": "false", onClick: () => pick(key) }, ...kids);
   const spotBtn = s => (s.id === "m-hall" ? btn(s.id, " hall" + (dots.has(s.id) ? " new" : ""), { left: s.x + "%", top: s.y + "%" }, "館", h("span", null, "館"))
     : btn(s.id, (s.lit ? "" : " dim") + (dots.has(s.id) ? " new" : ""), { left: s.x + "%", top: s.y + "%" }, s.lit ? s.name : "這裡有東西，還看不清", pic(iconOf(s)), h("span", null, nameOf(s))));
   const clipBtn = clips.length ? btn("clip", " clip" + (clips.some(s => dots.has(s.id)) ? " new" : ""), { left: "10.5%", top: "88%" }, `夾頁，${clips.length} 張`, pic(IMG("stamp-header")), h("span", null, `夾頁 ${clips.length}`)) : null;
   const paper = h("div", { class: "map-paper" }, h("img", { class: "map-town", src: townOf(), alt: "館外的地圖", draggable: "false" }), ...spots.map(spotBtn), clipBtn);
-  const side = h("aside", { class: "map-side", "aria-live": "polite" }), page = h("div", { class: "map-page" }, h("div", { class: "map-stage" }, paper), side);
+  const side = h("aside", { class: "map-side", "aria-live": "polite" }), page = h("div", { class: "map-page" + (job ? " ask" : "") }, h("div", { class: "map-stage" }, paper), side);
 
   const chip = s => h("button", { type: "button", class: "map-row" + (dots.has(s.id) && !seen.has(keyOf(s)) ? " new" : ""), onClick: () => pick(keyOf(s), true) }, pic(iconOf(s)), h("span", null, nameOf(s), h("small", null, s.lit ? s.line : "還沒有線索")));
-  const list = () => h("section", { class: "map-all" }, h("h4", null, "全部的地方"), h("div", { class: "map-grid" }, spots.map(s => h("button", { type: "button", class: "map-row" + (s.lit ? "" : " dim") + (sel === s.id ? " on" : ""), onClick: () => pick(s.id, true) }, pic(iconOf(s)), h("span", null, nameOf(s))))));
+  const list = () => h("section", { class: "map-all" }, h("h4", null, "全部的地方"), h("div", { class: "map-grid" }, spots.map(s => h("button", { type: "button", class: "map-row" + (s.lit ? "" : " dim") + (sel === s.id ? " on" : ""), onClick: () => pick(s.id, true) }, pic(iconOf(s)), h("span", null, nameOf(s)))).concat(clips.length ? h("button", { type: "button", class: "map-row" + (sel === "clip" ? " on" : ""), onClick: () => pick("clip", true) }, pic(IMG("stamp-header")), h("span", null, "夾頁")) : [])));
   const sayOf = (j, text) => text ? h("p", { class: "map-say" }, j.giver ? h("b", null, giverName(j.giver)) : null, text) : null; // 交代人那句（提示、找到以後的話）
+  const asks = () => jobs.map(j => sayOf(j, j.says)); // 還沒找到的提示：今天的先
   function body() {
     const s = spots.find(x => x.id === sel), clip = sel === "clip";
-    if (!s && !clip && job) return [h("h3", { class: "map-t" }, "哪裡變了？", h("small", null, "點點看地圖上的地方")), sayOf(job, job.says), list()];
+    if (!s && !clip && job) return [h("h3", { class: "map-t" }, "哪裡變了？", h("small", null, "點點看地圖上的地方")), ...asks(), list()];
     if (!s && !clip) return [h("h3", { class: "map-t" }, recent.some(isNew) ? "有變的地方" : "最近變的"), all.length ? h("div", { class: "map-recent" }, recent.map(chip)) : h("p", { class: "map-hint" }, "地圖上還沒有任何標記。有消息的時候，會壹個壹個浮出來。"), list()];
     const close = h("button", { type: "button", class: "map-x", "aria-label": "收起來", onClick: () => pick(null) }, "✕"), more = h("button", { type: "button", class: "map-more", "aria-expanded": String(open), onClick: () => { open = !open; draw(); } }, open ? "收起來" : "看更多");
     const head = h("div", { class: "map-h" }, pic(clip ? IMG("stamp-header") : iconOf(s)), h("h3", null, clip ? "夾頁" : s.lit ? s.name : "看不清", sel === hitKey ? h("small", { class: "yes" }, "就是這裡！") : job ? h("small", null, "不是這裡，再找找") : null), more, close);
-    return [head, h("p", { class: "map-brief" }, clip ? `夾在地圖邊邊的 ${clips.length} 張紙。` : s.lit ? s.line : "這裡有東西，你還沒有線索。"),
-      h("div", { class: "map-full" }, sel === hitKey ? sayOf(hit, hit.done) : job ? sayOf(job, job.says) : null, ...(clip ? clips.map(c => h("article", { class: "map-clip" }, h("div", { class: "map-h" }, pic(iconOf(c)), h("h3", null, c.lit ? c.name : "看不清")), ...(c.lit ? detail(c) : [h("p", { class: "map-hint" }, "紙是有的，上面的字還看不懂。")]))) : detail(s))), list()];
+    const ask = job && sel !== hitKey; // 點錯了：手機那一條留著提示，那個地方的句子收在「看更多」裡
+    return [head, ask ? asks()[0] : null, h("p", { class: "map-brief" + (ask ? " off" : "") }, clip && sel === hitKey ? all.find(x => x.id === hit.at).line : clip ? `夾在地圖邊邊的 ${clips.length} 張紙。` : s.lit ? s.line : "這裡有東西，你還沒有線索。"),
+      h("div", { class: "map-full" }, sel === hitKey ? sayOf(hit, hit.done) : null, ...(ask ? asks().slice(1) : []), ...(clip ? clips.map(c => h("article", { class: "map-clip" }, h("div", { class: "map-h" }, pic(iconOf(c)), h("h3", null, c.lit ? c.name : "看不清")), ...(c.lit ? detail(c) : [h("p", { class: "map-hint" }, "紙是有的，上面的字還看不懂。")]))) : detail(s))), list()].filter(Boolean);
   }
   function draw() {
     page.classList.toggle("sel", !!sel); page.classList.toggle("open", open);
@@ -103,7 +106,7 @@ export function worldMap() {
     paper.querySelectorAll(".map-spot").forEach(el => { const on = el.dataset.id === sel; el.classList.toggle("on", on); el.classList.toggle("hit", el.dataset.id === hitKey); el.setAttribute("aria-pressed", String(on)); if (seen.has(el.dataset.id)) el.classList.remove("new"); });
   }
   function pick(key, keep) {
-    if (job && key && key === keyAt(job.at)) { found(job); UI.mapHit = job; const p = worldMap(); page.replaceWith(p); const b = p.querySelector(".map-spot.on"); if (b) b.focus({ preventScroll: true }); return; } // 找到了：整張重畫，金點、看不清的都照新的
+    const j = key && jobAt(key); if (j) { found(j); UI.mapHit = j; const p = worldMap(); page.replaceWith(p); const b = p.querySelector(".map-spot.on"); if (b) b.focus({ preventScroll: true }); return; } // 找到了：整張重畫，金點、看不清的都照新的
     sel = !key || (sel === key && !keep) ? null : key; open = false;
     if (sel) { seen.add(sel); const s = spots.find(x => x.id === sel); if (s && s.lit && WATERY.has(s.icon)) sndFile("waves-short", 0.35); } // 橋頭、碼頭、小島：水波聲（11-16 翊文）
     draw();
