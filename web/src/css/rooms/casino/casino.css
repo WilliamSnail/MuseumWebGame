@@ -122,7 +122,23 @@ body.reduce-motion .cas-card, body.reduce-motion .cas-hand.shaky .cas-card { ani
 .cas-name b { color: #FFF8DC; overflow-wrap: anywhere; }
 .cas-name small { color: rgba(243,238,220,.7); line-height: 1.5; }
 .cas-price { flex: 0 0 auto; font-family: Georgia, var(--serif); color: #F8E3A0; }
-.cas-list li.lock { opacity: .6; }
+/* 成就（12-24）：拿到的在前面，再來是慢慢累積的（有進度條）、做到壹次就有的 */
+.cas-ach { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.cas-list.cas-ach li { flex-wrap: nowrap; }
+/* 換小獎：放得下就並排，價錢和「換」在卡片最下面；窄的照舊壹列壹個（12-24） */
+.cas-sec:has(> .cas-swap) { container-type: inline-size; }
+@container (min-width: 620px) {
+  .cas-menu.cas-swap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .cas-menu.cas-swap li { display: grid; grid-template-columns: 1fr auto; grid-template-rows: 1fr auto; align-items: center; gap: 8px; padding: 12px; }
+  .cas-menu.cas-swap .cas-name { grid-column: 1 / -1; align-self: start; } .cas-menu.cas-swap .btn { margin: 0; min-width: 72px; min-height: 40px; }
+}
+.cas-sec h3 .cas-hung { margin-left: 10px; font-weight: 400; letter-spacing: 0; font-size: var(--type-small, .8125rem); color: rgba(248,227,160,.8); }
+.cas-noprop.nb-empty { min-height: 0; margin: 0; padding: 12px; }
+.cas-ach li.got { border-color: rgba(231,200,120,.6); background: rgba(231,200,120,.12); } .cas-ach li.on { box-shadow: inset 0 0 0 1px #E7C878; }
+.cas-ach li.todo b { font-weight: 500; color: #F3EEDC; } .cas-ach li.todo .cas-name { gap: 6px; } .cas-name .cas-meter { flex: none; } .cas-ach li.todo .cas-badge { width: 28px; height: 28px; color: rgba(243,238,220,.7); background: rgba(0,0,0,.25); }
+.cas-meter { display: block; flex: 1; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(0,0,0,.45); } .cas-meter i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #C8A25A, #F8E3A0); }
+.cas-step { flex: none; align-self: flex-end; color: #F8E3A0; font-size: var(--type-small); }
+.cas-achsum { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; } .cas-achsum b { color: #F8E3A0; font-family: Georgia, var(--serif); font-size: var(--type-head); }
 .cas-badge { flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(231,200,120,.22); color: #F8E3A0; }
 .cas-badge .ic, .cas-badge svg { width: 20px; height: 20px; }
 .cas-stars { color: #F8C94A; letter-spacing: 1px; white-space: nowrap; }
@@ -603,6 +619,7 @@ body.reduce-motion .cas-bub { animation: none; }
 .cas-sub { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 44px; padding: 4px 8px; border-radius: 8px; cursor: pointer; font: inherit; color: #F8E3A0; background: rgba(0,0,0,.28); border: 1px solid rgba(231,200,120,.45); }
 .cas-sub:hover, .cas-sub:focus-visible { background: rgba(231,200,120,.16); }
 .cas-sub b { font-family: var(--serif); letter-spacing: .06em; font-size: .9375rem; }
+.cas-sub b::after { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); } /* 按了會往下跳到那壹段（12-24） */
 .cas-sub small { font-size: .75rem; color: rgba(248,227,160,.8); }
 .cas-live-fold { padding: 6px 12px; border-radius: 8px; background: rgba(0,0,0,.22); border: 1px solid rgba(231,200,120,.3); }
 .cas-live-fold > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 6px; font-family: var(--serif); letter-spacing: .08em; color: #F8E3A0; }
