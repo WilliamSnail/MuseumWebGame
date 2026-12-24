@@ -18,7 +18,7 @@
   .bank-sw > .bank-stack { gap: 10px; }
   .bank-sw > .bank-stack > .bank-panel:only-child { height: 100%; box-sizing: border-box; }
   .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-page-save .onescreen-main .bank-sw .bank-sw-chips .bk-chip { height: 30px; min-height: 30px; padding: 0 14px; }
-  .screen.onescreen-room.bank-onescreen.bank-onescreen .bank-sw-acts .bank-btn { height: 40px; min-height: 40px; padding-top: 0; padding-bottom: 0; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .bank-sw-acts .bank-btn { height: var(--main-act); min-height: var(--main-act); padding-top: 0; padding-bottom: 0; }
 }
 /* 高的視窗：兩張卡長到底，下面不要空壹大塊；格子和鈕跟著變大（12-24） */
 @media (min-width: 761px) and (min-height: 781px) {
@@ -28,7 +28,6 @@
   .bank-sw > .bank-stack > .bank-panel:only-child > .bank-book { flex: 1 1 auto; grid-template-rows: auto; grid-auto-rows: 1fr; }
   .bank-sw > .bank-stack > .bank-panel:only-child > .bank-sw-acts { margin-top: auto; }
   .bank-sw .bank-sw-stat { padding-block: 16px; } .bank-sw .bank-sw-stat b { font-size: 2rem; } /* 字級略過：這張卡的主角 */
-  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sw .bank-sw-acts .btn { height: 52px; min-height: 52px; }
 }
 /* 手機直拿 */
 @media (max-width: 760px) {
@@ -37,6 +36,6 @@
   .bank-sw-big { font-size: 1.75rem; line-height: 1.2; color: #FFFFFF; font-variant-numeric: tabular-nums; } /* 字級略過：這張卡的主角 */
   .bank-sw-terms { display: grid; gap: 4px; }
   .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-page-save .onescreen-main .bank-sw .bank-sw-chips .bk-chip { height: 30px; min-height: 30px; padding: 0 14px; }
-  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sw .bank-sw-acts .btn { height: 36px; min-height: 36px; padding-top: 0; padding-bottom: 0; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sw .bank-sw-acts .btn { height: var(--main-act); min-height: var(--main-act); padding-top: 0; padding-bottom: 0; }
   .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sw .bank-sw-terms .btn { height: 30px; min-height: 30px; padding-top: 0; padding-bottom: 0; }
 }

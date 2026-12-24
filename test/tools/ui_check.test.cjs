@@ -64,6 +64,10 @@ assert.ok(U.TAP_SCREENS.test("pass") && U.TAP_SCREENS.test("tasks:full") && !U.T
 assert.deepStrictEqual(U.summarize([{ scr, size: "desktop", m: { over: [], clipped: [{ el: "span.bank-code", must: true, w: 33, h: 14, vw: 0, vh: 14 }], vertical: [], hscroll: false } }]).map(p => p.kind), ["重要的字被切"], "代號被切也要報");
 assert(U.MEASURE.includes(".bank-code"), "量測要看股票代號");
 assert.deepStrictEqual(U.summarize([{ scr, size: "phone", m: { over: [], clipped: [], vertical: [], hscroll: true, scrollW: 500 } }]).map(p => p.kind), ["超出視窗"], "只有橫向捲軸也要報");
+assert.deepStrictEqual(U.summarize([{ scr, size: "laptop", m: { over: [], clipped: [], vertical: [], faded: [{ el: "button.main-act" }], hscroll: false } }]).map(p => p.kind), ["主要按鈕被淡掉"], "黏住的主要按鈕被淡掉要報");
+// 主要按鈕（.main-act）放寬到 52，別的照 42；壹個面板兩組主要按鈕要報（12-24）
+assert.deepStrictEqual(U.summarize([{ scr, size: "desktop", m: { over: [], clipped: [], vertical: [], mains: [{ el: "div.bank-panel", n: 2 }], hscroll: false } }]).map(p => p.kind), ["主要按鈕太多"], "壹個面板兩組主要按鈕要報");
+assert.ok(U.TALL_MAX === 42 && U.TALL_MAIN === 52 && /contains\("main-act"\) \? window.__TALL_MAIN/.test(U.MEASURE), "只有 .main-act 才用 52");
 // 畫面、大小打錯要說，不能默默少量（12-23）
 assert.strictEqual(U.argIssue(["--screens", "lobby,bank:首頁", "--sizes", "p375"], ["lobby", "bank:首頁"], ["p375"]), "");
 assert.ok(/沒有「bank」這個畫面（有：bank:首頁）/.test(U.argIssue(["--screens", "lobby,bank"], ["lobby", "bank:首頁"], ["p375"])));

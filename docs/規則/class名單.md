@@ -100,6 +100,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `bank-pln-` | `bank_planner.css` | 理財專員阿利（12-06，`bank_planner.js`）：`bank-plnbtn`（標題列的「理專」鈕）、`bank-pln-say`（他說的話）、`bank-pln-fund`（今天介紹的那一檔）、`bank-pln-face`（圓形的頭像，圖還沒畫）；投資人風險屬性問卷（12-07，`bank_risk.js`）也用這個前綴：`bank-pln-quiz`（題目區）、`bank-pln-qno`（第幾題）、`bank-pln-opts`／`bank-pln-opt`（選項）、`bank-pln-res`（結果）、`bank-pln-risk`（理專卡上那一行） |
 | `bank-fs-` | `bank_fund_say.css` | 基金的「經理人的話」（12-07，`bank_fund_say.js`）：`bank-fs-say`（明細上那一行）、`bank-fs-edit`（我管的基金裡的輸入區）、`bank-fs-in`（輸入框）、`bank-fs-count`（幾 / 40 字）、`bank-fs-log`（改動紀錄）、`bank-fs-note`（提醒小字） |
 | `bank-psp-` | `bank_planner.css` | 基金公開說明書（12-07，`bank_prospectus.js`）：`bank-psp`（那張長卡）、`bank-psp-toc`（上面跳到哪一條的小標籤）、`bank-psp-sec`（每一條）；`bank-fd-warnwrap` 是警語加「看公開說明書」鈕 |
+| `main-act` | `bank.css` | 主要按鈕，目前銀行用。一個面板只有一組，高度讀 `--main-act`；`ui:check` 認它放寬到 52px |
 | `bank-cash-` | `bank_lead.css`、`onescreen_flow.css` | 直拿手機下單的地方寫用哪個帳戶、還有多少（`bank_lead.js` 的 `cashTags`） |
 | `bank-lead-` | `bank_lead.css` | 切到帶單帳戶（`bank_lead.js`）：`bank-lead-bar`（開關，電腦版加一行摘要）、`bank-hlead`（手機的現金和總值，寫在行名底下）、`bank-lead-off`（不能用的區塊）；`.screen` 加 `bank-lead` ＝整個銀行換紫色 |
 | `bank-hold-` | `bank_hold.css` | 槓桿留倉（`bank_hold.js`）：當沖／留倉切換、過夜說明、「留倉」標、部位卡的過夜資訊 |

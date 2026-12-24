@@ -15,6 +15,9 @@ const pctText = p => `${+(p * 100).toFixed(3)}%`;
 const wan = n => (n >= 10000 && n % 10000 === 0 ? `${fmt(n / 10000)} 萬` : fmt(n));
 const sum = (list, k) => (list || []).reduce((a, x) => a + (x[k] || 0), 0);
 
+// 卡片最下面那排主要動作：壹顆，或存入／領回這種壹對
+function mainActs(...btns) { btns.forEach(b => b.classList.add("main-act")); return h("div", { class: "bank-sw-acts" + (btns.length === 1 ? " one" : "") }, btns); }
+
 export const isWide = () => window.innerWidth >= 761 && window.innerHeight >= 501;
 
 export function saveHead(v) {
@@ -47,7 +50,7 @@ function depositCard(v, kit) {
     stat("目前活存餘額", fmt(s.save)),
     h("p", { class: "bank-meta" }, "利率 ", h("b", null, `${pctText(s.savePct)}／天`), "　", lastInt(s)), allInt(s),
     amount("saveAmt", "操作金額（籌碼）", chips, sync),
-    h("div", { class: "bank-sw-acts" }, put, take), why,
+    mainActs(put, take), why,
     h("p", { class: "bank-hint" }, INT_HINT));
   sync();
   return card;
@@ -70,7 +73,7 @@ function borrowCard(v, kit) {
   const card = kit.panel("申請博物館借款", `${l.days} 天內還，利息 ${pctText(l.pct)}`,
     stat("還可以借", fmt(l.left), h("small", null, `上限 ${fmt(l.limit)}`)),
     amount("loanAmt", "申請借款金額", chips, sync),
-    h("div", { class: "bank-sw-acts one" }, go), why,
+    mainActs(go), why,
     h("p", { class: "bank-hint" }, "借的錢從佩佩銀行出，到期沒還會被直接扣；借款利息比存款、館債都高。"));
   sync();
   return card;
@@ -87,7 +90,7 @@ function bondCard(v, kit) {
     h("p", { class: "bank-meta" }, `還剩 ${fmt(i.left)} ／ 一共 ${fmt(i.cap)}`),
     stat("申購館債金額", fmt(amt)),
     h("div", { class: "bank-sw-chips" }, picks.map(n => h("button", { type: "button", class: "bk-chip" + (n === amt ? " on" : ""), "aria-pressed": String(n === amt), onClick: () => { UI.bondAmt = n; rerender(); } }, wan(n)))),
-    h("div", { class: "bank-sw-acts one" }, btn("立即申購館債", () => kit.bankDo("bank", { op: "bond", amt }), "bank-btn gold", { disabled: no ? true : null })),
+    mainActs(btn("立即申購館債", () => kit.bankDo("bank", { op: "bond", amt }), "bank-btn gold", { disabled: no ? true : null })),
     i.young ? h("p", { class: "bank-why" }, `帳號開了 3 天以上才能買（還要 ${i.young} 天）。`) : v.cash < amt ? h("p", { class: "bank-why" }, "籌碼不夠。") : null,
     h("p", { class: "bank-hint" }, "到期還本金加利息；" + (b.window ? "現在簽收窗口開著，可以到右邊「我持有的」提早贖回。" : "平常不能提早贖回、不能轉讓（簽收窗口開著的時候才可以）。")));
 }
@@ -110,10 +113,10 @@ export function savePhone(v, kit) {
     kit.panel("活期存款", `${pctText(s.savePct)}／天`,
       h("b", { class: "bank-sw-big" }, fmt(s.save)),
       h("p", { class: "bank-meta" }, lastInt(s), "・每天 05:00 給"), allInt(s),
-      h("div", { class: "bank-sw-acts" }, put, take)),
+      mainActs(put, take)),
     kit.panel("定期存款（到期 +2 信用點）", fmt(sum(s.terms, "amt")),
       rows.length ? h("div", { class: "bank-sw-terms", role: "table" }, rows) : h("p", { class: "bank-meta" }, "目前沒有定存。3 天 1%、7 天 3%（隨景氣加減）。"),
-      h("div", { class: "bank-sw-acts one" }, add || h("p", { class: "bank-meta" }, `定存最多 ${s.termMax} 筆，都開滿了。`))));
+      add ? mainActs(add) : h("div", { class: "bank-sw-acts one" }, h("p", { class: "bank-meta" }, `定存最多 ${s.termMax} 筆，都開滿了。`))));
 }
 export function loanWide(v, kit) {
   const c = v.stocks && v.stocks.credit, old = kit.loanPane(v);

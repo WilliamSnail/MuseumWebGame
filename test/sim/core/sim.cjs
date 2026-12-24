@@ -42,6 +42,55 @@ const GEAR0 = (process.env.GEAR || "").split(",").filter(Boolean);
 const SHOP_BUY = ["apron", "abacus"];
 const baseLocked = P => G.CATS.reduce((n, c) => n + G.PEPE_PARTS.find(p => p.name === c).options.filter(o => !o.forbidden && !o.mutant && !o.mix && !o.gift && !o.limited && !o.key && !P.unlocked[c].includes(o.name)).length, 0);
 const LOCKED0 = baseLocked(G.newProfile("challenge"));
+// 帽子素材（規劃 docs/規劃/玩法/帽子素材和換帽子規劃.md，還沒做進遊戲，數字都在這裡試）：HATS=1 開。固定跑 28 天（不管有沒有解完），印每週做幾隻、造幾頂、修幾次、剩多少素材、卡住幾次。
+//   REUSE=1 拿下來重用（做完把帽子拿下來）；RUNS_DAY 一天下幾場地下；VET=1 開局就解開全部帽子（老玩家，上線時每頂送一頂）
+//   每一項都能改：CLOTH＝一頂要幾塊帽布、CLASP＝帽扣、SUB＝沒帽扣用幾塊帽布抵、FIX＝修一次幾塊帽布、MAKE_WEAR＝做一隻磨幾 %、BIG／SMALL／PASSIVE＝地下磨幾 %、CHANCE＝磨的機會、
+//   USE＝戴著有招的帽子一場會用到的機會（假設，沒量過）、CHEST＝好寶箱機會、WIN＝地下走贏的機會、NOSOURCE＝不給的來源（signin,task,win,chest,week）
+const HATS = !!process.env.HATS, REUSE = !!process.env.REUSE, VET = !!process.env.VET, HDAYS = 28;
+const num = (k, d) => (process.env[k] != null ? +process.env[k] : d);
+const K = { cloth: num("CLOTH", 2), clasp: num("CLASP", 1), sub: num("SUB", 5), fix: num("FIX", 1), make: num("MAKE_WEAR", 30), big: num("BIG", 20), small: num("SMALL", 10), passive: num("PASSIVE", 4), chance: num("CHANCE", 0.5), use: num("USE", 0.7), chest: num("CHEST", 0.45), win: num("WIN", 1), runs: num("RUNS_DAY", 0) };
+const OFF = (process.env.NOSOURCE || "").split(",");
+const FREE_HATS = ["不戴", "棒球帽"], CHEAP = ["巫師帽", "皇冠"];
+const hatTier = h => { const x = G.CREW_HAT[h] || {}; return x.cap || x.tentacle ? "big" : G.HAT_TRICKS.some(k => x[k]) ? "small" : Object.keys(x).length ? "passive" : null; };
+function hatState(rng) {
+  const H = { cloth: 0, clasp: 0, hand: [], gifted: new Set(), team: [], week: [], cur: { made: 0, craft: 0, fix: 0, stuck: 0, runs: 0, broken: 0 } };
+  const give = P => { for (const h of P.unlocked.帽子) if (!FREE_HATS.includes(h) && !H.gifted.has(h) && G.CREW_HAT[h]) { H.gifted.add(h); H.hand.push({ h, d: 100 }); } };
+  const fix = x => { if (H.cloth < K.fix) return false; H.cloth -= K.fix; x.d = 100; H.cur.fix++; return true; };
+  const craft = h => { const c = K.cloth, k = CHEAP.includes(h) ? 0 : K.clasp; if (H.clasp >= k && H.cloth >= c) { H.cloth -= c; H.clasp -= k; } else if (k && H.cloth >= K.sub) H.cloth -= K.sub; else return null; H.cur.craft++; return { h, d: 100 }; };
+  // 做一隻：回傳 true＝戴得上（該扣的扣好了）
+  H.wear = (P, h) => {
+    give(P);
+    if (FREE_HATS.includes(h) || !G.CREW_HAT[h]) return true;
+    let i = H.hand.findIndex(x => x.h === h && x.d >= K.make);
+    if (i < 0) { const worn = H.hand.findIndex(x => x.h === h); if (worn >= 0 && fix(H.hand[worn])) i = worn; else { const x = craft(h); if (!x) { H.cur.stuck++; return false; } i = H.hand.push(x) - 1; } }
+    H.hand[i].d -= K.make;
+    if (!REUSE) H.hand.splice(i, 1); // 留在頭上
+    return true;
+  };
+  H.day = (P, day) => {
+    give(P);
+    const add = (src, key, n) => { if (!OFF.includes(src)) H[key] += n; };
+    add("signin", "cloth", 1); add("task", "cloth", 1);
+    if (K.runs) {
+      let won = false, good = false;
+      for (let r = 0; r < K.runs; r++) {
+        while (H.team.length < 3) { const own = [...H.gifted].filter(h => !H.team.some(x => x.h === h)); if (!own.length) break; const h = own[Math.floor(rng() * own.length)]; const i = H.hand.findIndex(x => x.h === h); const x = i >= 0 ? H.hand.splice(i, 1)[0] : craft(h); if (!x) break; H.team.push(x); }
+        H.cur.runs++;
+        for (const x of H.team) {
+          if (x.d <= 0 && !fix(x)) { H.cur.broken++; continue; }
+          const t = hatTier(x.h); if (!t) continue;
+          const tier = t === "passive" ? "passive" : rng() < K.use ? t : null;
+          if (tier && rng() < K.chance) x.d = Math.max(0, x.d - K[tier]);
+        }
+        if (rng() < K.win) { won = true; if (rng() < K.chest) good = true; }
+      }
+      if (won) add("win", "cloth", 1);
+      if (good) add("chest", "clasp", 1);
+    }
+    if (day % 7 === 6) { add("week", "clasp", 1); H.week.push(Object.assign({}, H.cur, { cloth: H.cloth, clasp: H.clasp })); H.cur = { made: 0, craft: 0, fix: 0, stuck: 0, runs: 0, broken: 0 }; }
+  };
+  return H;
+}
 function pickRandom(P, rng) { const p = {}; G.CATS.forEach(c => { const u = G.usable(P, c); p[c] = u[Math.floor(rng() * u.length)]; }); return p; }
 function sim(seed) {
   const rng = G.mulberry32(seed);
@@ -56,6 +105,8 @@ function sim(seed) {
   const SV = { signin: G.newSignin() }; // 簽到的紀錄是帳號的（SAVE.signin）
   const showToday = () => { if (!SHOW) return; G.syncShow(P, date).forEach(e => { if (e.type === "showDone") { out.shows++; if (e.tier > out.showBest) out.showBest = e.tier; e.gains.forEach(g => { if (g.kind === "insp") INC.show += g.n; }); } }); P.themeShow.pending.length = 0; };
   const signToday = () => { if (!SIGNIN) return; const r = G.signIn(SV, P, date); if (r.ok) r.gains.forEach(g => { if (g.kind === "insp") INC.sign += g.n; if (g.kind === "item" && g.insp) INC.sign += g.insp; }); };
+  const hats = HATS ? hatState(rng) : null;
+  if (hats && VET) { G.CATS.forEach(c => G.partOf(c).options.forEach(o => { if (!(o.forbidden || o.mutant || o.mix || o.gift || o.limited || o.key) && !P.unlocked[c].includes(o.name)) P.unlocked[c].push(o.name); })); P.insp += 0; }
   signToday();
   const out = { shows: 0, showBest: 0, t4: null, tAll: null, made: 0, legends: 0, epics: 0, perfects: 0, failed: 0, endings: 0, quirks: 0, minSan: 99, days: 1, unlockAt10: null };
   let visitorClock = 0;
@@ -66,7 +117,7 @@ function sim(seed) {
     t += sec; visitorClock += sec;
     G.tickAction(P); // 每個動作讓瘋狂發作倒數
     while (visitorClock >= G.NUM.visitorEvery) { visitorClock -= G.NUM.visitorEvery; const v = G.visitorArrive(P, rng); if (v) INC.visit += v.gain; }
-    if (t - dayStart >= SESSION) { day++; dayStart = t; date = G.addDays("2026-11-08", day); G.ensureDay(P, date); G.moodRecovery(P); signToday(); out.days++; storyDay(); lockDay(); shopDay(); friendsDay(); showToday(); }
+    if (t - dayStart >= SESSION) { if (hats) hats.day(P, day); day++; dayStart = t; date = G.addDays("2026-11-08", day); G.ensureDay(P, date); G.moodRecovery(P); signToday(); out.days++; storyDay(); lockDay(); shopDay(); friendsDay(); showToday(); }
   };
   const san = (spec, src) => {
     const r = G.sanCheck(P, spec, src);
@@ -86,6 +137,7 @@ function sim(seed) {
     showToday(); // 擺好就開始算展期（照稀有度排，湊到兩隻傳說級牆上就是「傳說殿堂」）
   };
   const make = pick => {
+    if (hats && !hats.wear(P, pick.帽子)) pick = Object.assign({}, pick, { 帽子: "棒球帽" });
     const s = G.startMake(P, pick);
     if (!s.ok) return null;
     spend(COST.make);
@@ -99,6 +151,7 @@ function sim(seed) {
     if (n === 100) { const p = G.pushRoll(P); natural = p.total; pushed = true; if (G.rarityOfRoll(P, natural, natural).failed) san(G.NUM.pushSan, null); }
     const res = G.finishMake(P, pick, { natural, spent, pushed }); res.events.forEach(e => { if (e.type==="badge") INC.badge += e.insp||0; if (e.type==="insp") INC.badge += e.gain; });
     out.made++;
+    if (hats) hats.cur.made++;
     if (res.failed) out.failed++;
     else if (res.pick.稀有度 === "傳說級稀有") out.legends++;
     else if (res.pick.稀有度 === "超稀有") out.epics++;
@@ -109,12 +162,14 @@ function sim(seed) {
   let guard = 0;
   spend(COST.start); // 開場、擲心情、3 步引導
   storyDay(); // 第一天的每週劇情
-  while (guard++ < 20000) {
+  while (guard++ < (HATS ? 200000 : 20000)) {
     const unlocks = LOCKED0 - baseLocked(P);
     if (unlocks >= 4 && out.t4 == null) out.t4 = t / 60;
     if (out.unlockAt10 == null && t >= 600) out.unlockAt10 = unlocks;
+    if (hats) { if (day >= HDAYS) break; } else {
     if (unlocks >= LOCKED0) { out.tAll = t / 60; break; }
     if (t > 12 * 3600) break;
+    }
     // 1. 能解鎖就解鎖
     const buy = [];
     G.CATS.forEach(c => G.PEPE_PARTS.find(p => p.name === c).options.forEach(o => { const st = G.unlockState(P, c, o.name); if (st.state === "buy" && st.ok) buy.push([c, o.name]); }));
@@ -161,12 +216,18 @@ function sim(seed) {
     spend(COST.idle);
   }
   G.setRng(null);
+  if (hats) out.hats = hats;
   return out;
 }
 const INC={visit:0,deliver:0,view:0,read:0,badge:0,sign:0,story:0,friends:0,show:0,lock:0};globalThis.INC=INC;
 const runs = Array.from({ length: RUNS }, (_, i) => sim(1000 + i));
 const q = (arr, p) => { const a = arr.filter(x => x != null).sort((x, y) => x - y); return a.length ? a[Math.floor((a.length - 1) * p)] : NaN; };
 const f = n => n.toFixed(1);
+if (HATS) {
+  console.log(`帽子素材（${RUNS} 次平均）：一天 ${SESSION / 60} 分鐘、下 ${K.runs} 場${VET ? "、老玩家" : ""}、${REUSE ? "拿下來重用" : "帽子留在頭上"}　|　第幾週：做幾隻／造幾頂／修幾次／卡住／週末剩帽布、帽扣`);
+  for (let w = 0; w < HDAYS / 7; w++) { const m = k => (runs.reduce((a, r) => a + ((r.hats.week[w] || {})[k] || 0), 0) / RUNS).toFixed(1); console.log(`  第${w + 1}週　做 ${m("made")}　造 ${m("craft")}　修 ${m("fix")}　卡住 ${m("stuck")}　剩布 ${m("cloth")}　扣 ${m("clasp")}${K.runs ? "　壞了沒布修 " + m("broken") : ""}`); }
+  process.exit(0);
+}
 const t4 = runs.map(r => r.t4), tAll = runs.map(r => r.tAll), at10 = runs.map(r => r.unlockAt10);
 const made = runs.reduce((s, r) => s + r.made, 0);
 console.log(`模擬 ${RUNS} 次（每天玩 ${SESSION / 60} 分鐘${SIGNIN ? "，每天簽到" : "，不簽到"}）${STORY_DAYS ? `；每週劇情照備用週算，每天 ${STORY_DAYS.map(s => Math.round(s.insp)).join("、")} 靈感（STORY=0 不算）` : "；不算每週劇情"}${SHOP ? "；兌換所每天 1 枚週章（SHOP=0 不算）" : ""}${GEAR0.length ? `；第一天就穿著 ${GEAR0.join("、")}` : ""}${VISITS ? `；每天 ${VISITS} 位館友來參觀` : ""}`);
