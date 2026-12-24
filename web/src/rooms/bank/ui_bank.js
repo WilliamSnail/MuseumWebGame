@@ -819,7 +819,7 @@ function reportPane(v) {
       panel("今天的館內經濟", "每天 05:00 結算昨天",
         h("div", { class: "bank-quote" }, num("big", fmt(e.gdp)), upDown(e.growth, true), h("span", { class: "bank-mood " + (e.idx > 0.3 ? "up" : e.idx < -0.3 ? "down" : "") }, `景氣 ${tone}`)),
         h("div", { class: "bank-gauge", role: "img", "aria-label": `景氣 ${tone}` }, h("i", { style: { left: 50 + e.idx * 50 + "%" } })), h("div", { class: "bank-gl" }, h("span", null, "差"), h("span", null, "普通"), h("span", null, "好")),
-        h("p", { class: "bank-meta sm" }, "館內 GDP（標準活動值，館友股票淨買算壹部分）；成長是近 7 天對前 7 天；上面的條是景氣（差、普通、好）"),
+        h("p", { class: "bank-meta sm" }, "館內 GDP（標準活動值，館友股票淨買、畫的第壹次賣出和轉手手續費算壹部分）；成長是近 7 天對前 7 天；上面的條是景氣（差、普通、好）"),
         h("p", { class: "bank-line" }, e.news)),
       foldAlways("全館的帳", booksPanel(e.books, v.live)),
       fold("今天到目前", todayPanel(v.today)),
@@ -1095,9 +1095,9 @@ function helpSections(v) {
     ] },
     { id: "auction", name: "拍賣", blocks: [
       ["規則", [
-        "封閉式：每人寫一個價，沒有人看得到別人出多少。",
-        `從展出那天起算 ${A.closeDays} 天後，台灣時間 ${A.closeHour}:00 收標；最高價得標，付「第二高」的價；只有一人出價就付底價。館外的收藏家也可能出價，得標價可能比你想的高。`,
-        `出價時錢會先鎖住，收標後退回；得標的才付款，成交要抽 ${pc(A.feePct)}。`]],
+        `公開喊價：大家看得到現在最高是誰、多少。要出更高至少多 ${pc(A.stepPct)}。只鎖最高那個人的錢，被超過馬上退。`,
+        `從展出那天起算 ${A.closeDays} 天後，台灣時間 ${A.closeHour}:00 收標；最高的人得標，付自己喊的價。最後 ${A.snipeMin} 分鐘有人喊，就再延 ${A.snipeMin} 分鐘，最多延 ${A.snipeMaxMin} 分鐘。館外的收藏家也會喊價。`,
+        `館友的畫成交要抽 ${pc(A.feePct)}。改版前就開拍的那幾場照舊規則收完：每人寫壹個價，付第二高的價。`]],
       ["拍自己的畫", [
         `底價要在這幅畫館方現價的 ${pc(A.floorPct)}～${pc(A.ceilPct)} 之間；同時最多拍 ${A.listPerSeller} 幅，帳號要開了 ${A.minAge} 天。`,
         "沒人出價就是流標，畫還是你的。"]],

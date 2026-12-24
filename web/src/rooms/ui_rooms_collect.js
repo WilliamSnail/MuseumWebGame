@@ -452,7 +452,7 @@ export function showCodexCell(detail, pick, failed, want) {
   detail.replaceChildren(e && !failed ? foilCard(art, pick) : art, h("div", { class: "cx-info" }, pepePlacard(pick, { failed, perfect: e && e.perfect }),
     e && !failed ? pnmBlock(key, describePepe(pick).title, () => showCodexCell(detail, pick, failed, key), hatSwapButton(key, afterSwap)) : null,
     e && !failed && isFoil(pick[ROLLED]) ? btn("看閃卡", () => foilShow(pick, e.perfect), "foil-open") : null,
-    e && !failed && !madeHas(P, key) ? h("p", { class: "sub" }, "換帽子換來的。親手做出壹隻，這格才會亮。") : gone ? h("p", { class: "sub" }, "做過。那隻後來換了帽子。") :
+    e && !failed && !madeHas(P, key) ? h("p", { class: "sub cx-why" }, "換帽子換來的。親手做出壹隻，這格才會亮。") : gone ? h("p", { class: "sub cx-why" }, "做過。那隻後來換了帽子。") :
     e ? h("p", { class: "sub" }, failed ? `失敗了 ${e} 次` : `做過 ${e.n} 次${e.perfect ? "・完美作品" : ""}${e.gen2 ? "・第 2 代帶來的" : ""}`) : null,
     !e && !gone && !failed && !isFree(P) ? h("p", { class: "sub" }, "選項會幫你選好；稀有度還是要靠擲骰。") : null,
     !e && missing.length ? h("p", { class: "warn-line" }, `還沒解鎖：${missing.join("、")}`) : null,

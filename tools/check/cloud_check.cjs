@@ -82,7 +82,7 @@ const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞�
 // 自己一支、不是走棋盤也不是量畫面的：{ 名字: [哪支, 照片資料夾] }。要單獨一台（撥時鐘會改整台機器的時間）
 const ALONE = { 撥時鐘年底: ["clock_walk.cjs", "clock1", "--times", "0,1"], 撥時鐘年初: ["clock_walk.cjs", "clock2", "--times", "2,3"] }; // 分兩台：一台走完四個時間要 12 分半
 const MID = [
-  ["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣"], ["走棋盤"],
+  ["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣", "館藏名冊"], ["走棋盤"],
   ["換道具", "換帽子"],
   ["借佩佩", "旅客聽話", "畫面被收走", "只剩一個人"],
   ["一個人接著走", "理智先記著"],
@@ -104,7 +104,7 @@ function runMid(job) {
   let status = spawnSync(process.execPath, ["tools/dev/emu/local_game.cjs", "--set", SET, "--port", PORT], { cwd: ROOT, stdio: "inherit", timeout: 8 * 60000 }).status;
   console.log(`模擬器開好了沒：${status === 0 ? "好了" : "沒有"}（${sec()} 秒）`);
   if (status !== 0) out.push("✗ 模擬器開不起來");
-  else status = node(["tools/dev/qa/qa_user.cjs", "--set", SET, "--nick", "甲,乙", "--pepes", "8", "--chips", "50000000", "--born", "2026-01-01", "--extras"]);
+  else status = node(["tools/dev/qa/qa_user.cjs", "--set", SET, "--nick", "甲,乙,丙", "--pepes", "8", "--chips", "50000000", "--born", "2026-01-01", "--extras"]);
   if (status === 0) {
     const mine = job.mid.filter(g => g !== "走棋盤" && !WALKS[g] && !ALONE[g]);
     if (mine.length) status = node(["tools/check/ui_reach_mid.cjs", "--set", SET, "--port", PORT, "--only", mine.join(","), "--out", path.join(OUT, "mid")]);
