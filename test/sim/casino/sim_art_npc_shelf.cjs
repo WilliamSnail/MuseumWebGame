@@ -1,0 +1,55 @@
+// 架上放 7 天沒人買的畫，旅客一天帶 0～3 幅（規劃「畫一個主人」第八題）：node test/sim/casino/sim_art_npc_shelf.cjs [帳本.json]
+// 帳本.json（選填，不進 repo）：{ "world": 已知世界總量, "g-arts": 那一塊現在多少, "u-household": …, "u-wallets": … }
+// 價格走真的 casArtPrice（架上價 ＝ 第一天和到期那天比較高的）。旅客名單、單筆和一天上限讀 content/npc。
+// 假設：每天 3 幅，尋常、少見各半；館友大約每 3 天買 1 幅；一位旅客一天最多帶 1 幅；不跟拍賣的 npcDay 共用上限。
+"use strict";
+const fs = require("fs"), path = require("path");
+const { load } = require("../../load_shared.cjs");
+
+const G = load();
+const DIR = path.join(__dirname, "..", "..", "..", "content", "npc");
+const NPCS = fs.readdirSync(DIR).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8")))
+  .filter(n => n.kind !== "trace" && n.budget && n.budget.max > 0 && n.route && n.route.auction > 0);
+const LED = process.argv[2] ? JSON.parse(fs.readFileSync(process.argv[2], "utf8")) : null;
+const add = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+const START = "2027-01-04", DAYS = 364, PER_DAY = 3, SHELF = 7, PLAYER = 1 / 3, RAISE = 6500000;
+const wan = n => Math.round(n / 1e4).toLocaleString("en-US") + " 萬", yi = n => (n / 1e8).toFixed(1) + " 億";
+const house = G.casHouseFix(G.casHouseNew(), START).house;
+
+function run(take, raise) {
+  const rnd = G.mulberry32(G.hashStr(`shelf|${take}|${raise}`));
+  const npcs = NPCS.map(n => ({ unit: (n.job && n.job.unit) || "u-household", w: n.route.auction, cap: raise && n.budget.tier === "collector" ? RAISE : Math.min(n.budget.max, n.budget.perDay) }));
+  const r = { made: 0, player: 0, npc: 0, rare: 0, stored: 0, paid: 0, unit: {} };
+  let shelf = [];
+  for (let i = 0; i < DAYS; i++) {
+    const day = add(START, i);
+    for (let k = 0; k < PER_DAY; k++) { const tier = (i + k) % 2, id = `${day}/${k}`; shelf.push({ id, tier, date: day, first: G.casArtPrice({ tier, date: day }, id, day, house) }); r.made++; }
+    if (rnd() < PLAYER) { shelf.splice(Math.floor(rnd() * shelf.length), 1); r.player++; }
+    // 到期的：旅客挑得起的帶走（最多 take 幅），剩下的收進庫房
+    const due = shelf.filter(x => add(x.date, SHELF) <= day); shelf = shelf.filter(x => add(x.date, SHELF) > day);
+    const free = npcs.slice();
+    let n = 0;
+    for (const x of due) {
+      const price = Math.max(x.first, G.casArtPrice({ tier: x.tier, date: x.date }, x.id, day, house));
+      const can = free.filter(p => p.cap >= price);
+      if (n >= take || !can.length) { r.stored++; continue; }
+      let t = rnd() * can.reduce((s, p) => s + p.w, 0);
+      const p = can.find(c => (t -= c.w) < 0) || can[can.length - 1];
+      free.splice(free.indexOf(p), 1); n++; r.npc++; r.paid += price; r.rare += x.tier; r.unit[p.unit] = (r.unit[p.unit] || 0) + price;
+    }
+  }
+  return r;
+}
+
+console.log(`旅客 ${NPCS.length} 位（收藏家 ${NPCS.filter(n => n.budget.tier === "collector").length} 位）。一年 ${DAYS} 天，每天 ${PER_DAY} 幅，架上 ${SHELF} 天。調高＝收藏家單筆和一天上限 ${wan(RAISE)}`);
+console.log(`收藏家上限｜一天帶幾幅｜一年帶走（其中少見）｜一年收進庫房｜一年流出${LED ? "｜占已知世界｜付最多的那一塊，占它現在的" : ""}`);
+for (const raise of [false, true]) for (const take of [0, 1, 2, 3]) {
+  const r = run(take, raise);
+  let extra = "";
+  if (LED) {
+    const worst = Object.entries(r.unit).map(([u, v]) => [u, v / LED[u]]).sort((a, b) => b[1] - a[1])[0];
+    extra = `｜${(r.paid / LED.world * 100).toFixed(2)}%｜${worst ? `${worst[0]} ${(worst[1] * 100).toFixed(1)}%` : "-"}`;
+  }
+  console.log(`${raise ? "調高" : "不調"}｜${take}｜${r.npc}（${r.rare}）｜${r.stored}｜${yi(r.paid)}${extra}`);
+}
+if (LED) console.log("（各塊現在的錢沒算一年的成長和發薪，是偏悲觀的看法）");
