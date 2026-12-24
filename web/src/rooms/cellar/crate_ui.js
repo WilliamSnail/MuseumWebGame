@@ -34,7 +34,7 @@ import { swapUnder } from "../../core/quiet_render.js";
 import { CELLAR_ITEMS, pocketAll, pocketAuto } from "../../../../shared/cellar/items.js";
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { openCrateBoard } from "./board_ui.js";
-import { gotMedal, gotView } from "./crate_got.js";
+import { brokeSay, gotMedal, gotView } from "./crate_got.js";
 import { openRoomCard } from "./crate_room.js";
 import { walkDown } from "./crate_walk.js";
 import { NET } from "../../core/net_firebase.js";
@@ -189,7 +189,7 @@ export async function mountCrate(root, o = {}) {
     if (dead || board || o.trial || !run || !run.s || !run.s.over || !NET.me || ((P.cellar || {}).paid || []).includes(run.id)) return; const sc = trialScene(run.scene) || [SCENE_DAY].concat(scenes).find(x => x.id === run.scene), r = crateMine(run.s, NET.me.id); if (!sc || !r) return;
     const got = settleOf(sc, run.id)(r); if (got.g.dup) return;
     if (sc.room && run.s.over === "win") { const card = h("div", { class: "crate-veil" }); host.append(card); cardOf(trialRun(trialRooms().find(x => x.id === sc.room), fill3(team)), sc)(card, got, async () => { card.remove(); await after(got, sc); if (redraw) redraw(); }, Math.max(1, r.players - 1)); return; } // 試煉：題目還沒看到，回來再打開
-    const veil = h("div", { class: "crate-veil" }, h("div", { class: "crate-card", role: "dialog", "aria-modal": "true" }, h("h2", null, "你不在的時候走完了"), h("p", null, sc.title), gotView(got.lines, { chips: got.chips }), h("button", { type: "button", class: "crate-go", onClick: async () => { veil.remove(); await after(got, sc); } }, "收下"))); host.append(veil);
+    const veil = h("div", { class: "crate-veil" }, h("div", { class: "crate-card", role: "dialog", "aria-modal": "true" }, h("h2", null, "你不在的時候走完了"), h("p", null, sc.title), brokeSay(got.worn), gotView(got.lines, { chips: got.chips, worn: got.worn }), h("button", { type: "button", class: "crate-go", onClick: async () => { veil.remove(); await after(got, sc); } }, "收下"))); host.append(veil);
   }
   // 走進房間的那壹段：這次開館第壹次進這間放完整的，之後放短的
   let walk = null; const walkIn = sc => walkDown(root, { floor: sc.floor || 1, name: (floors.find(f => f.n === (sc.floor || 1)) || floors[0]).name, title: sc.title, full: !been.has(sc.id), onSkip: () => { if (webglOk()) stage().rush = true; } });
