@@ -42,7 +42,7 @@
 .seats-face { grid-row: 1 / 3; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; background: #EFE0BB; box-shadow: 0 0 0 2px #C9A255; object-fit: cover; } .seats-face svg { display: block; width: 100%; height: 100%; }
 .seats-name { grid-column: 2; font-family: var(--serif); font-size: var(--type-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .seats-name.alone { grid-row: 1 / 3; }
 .seats-line { grid-column: 2; font-size: var(--type-tiny); color: #F0CD7A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.seats-tag { position: absolute; right: -8px; top: -13px; min-width: 24px; height: 24px; padding: 0 4px; display: grid; place-content: center; border-radius: 99px; font: 700 var(--type-tiny)/1 var(--serif); color: #2A1A08; background: #FFF3CF; border: 2px solid #B98A3E; }
+.seats-tag { position: absolute; grid-column: 1 / 2; bottom: -4px; justify-self: center; padding: 0 3px 1px; border-radius: 6px; font: 700 .75rem/1.15 var(--serif); color: #2A1A08; background: #FFF3CF; box-shadow: 0 0 0 1px #B98A3E, 0 1px 3px #000a; } /* 貼在頭像下緣：放右上角會壓到旅客名字的鈕，也會被講話的框蓋住 */
 .turn > .seats-plate { border-image-source: url(/ui_skin/ui2-tabx-brass-2.webp); color: #2A1A08; filter: drop-shadow(0 0 9px #FFD977) drop-shadow(0 0 2px #FFF0B8); } .turn .seats-line { color: #5A3408; }
 .seats-seat.dim > .seats-plate { filter: brightness(.72); } .seats:not(.gl) .dim .cas-hand { opacity: .75; }
 /* 黑底跟著字變寬：「五張過關！ 贏 250 萬」比名牌長，照名牌的寬會超出去 */
