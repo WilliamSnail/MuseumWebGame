@@ -38,6 +38,8 @@ export function hallWall({ badge, plates, mid, pics, room, bar }) {
 }
 
 // ---------- 展台。it：{ html, title, sub, tip } 或 null（空的）；acts：作品右邊的圓鈕 ----------
+// 沒取名的作品，名字最後都是「佩佩」：名牌放不下就先收這兩個字，再收「的」，才看得到不壹樣的那幾個字（多寬才收寫在 hall.css；館友自己取的名字不要經過這裡）
+export const plateText = t => { const k = t.lastIndexOf("佩佩"); if (k <= 0) return t; const far = k > 4 ? " far" : "", d = t.slice(0, k).lastIndexOf("的"); return [d > 0 ? [t.slice(0, d), h("span", { class: "xh-of" + far }, "的"), t.slice(d + 1, k)] : t.slice(0, k), h("span", { class: "xh-tail" + far }, t.slice(k))]; };
 export function hallPed(i, it, o = {}) {
   return h("div", { class: "xh-p" + (it ? " full" : " none") + (o.cls ? " " + o.cls : ""), "aria-label": it ? `展台 ${i + 1}：${it.name}` : `展台 ${i + 1}：空的` },
     h("div", { class: "xh-lamp", "aria-hidden": "true" }),
