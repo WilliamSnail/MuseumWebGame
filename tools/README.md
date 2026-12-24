@@ -138,7 +138,7 @@
 
 | 腳本 | 做什麼 |
 |---|---|
-| `tools/content/regen.cjs` | 重產會進 git 的索引：`docs/規則/檔案表.md`（`file_index`）、`docs/決定/README.md`（`decision_index`）。ship 跑測試前、併 main 後自己會叫，撞到也自己重產。在 `main` 上部署時表過期只提醒、不擋（`blocking`，12-24） |
+| `tools/content/regen.cjs` | 重產會進 git 的索引：`docs/規則/檔案表.md`（`file_index`）、`docs/決定/README.md`（`decision_index`）。ship 跑測試前、併 main 後自己會叫，撞到也自己重產。在 `main` 上部署時表過期（含素材索引）只提醒、不擋（`blocking`，12-24）；表裡不寫「共幾個」，合併才不會撞 |
 | `tools/content/scene/scene.cjs`（`npm run scene`） | 地下重造的場景（決定 0207）：`rooms` 列常設房、`new --day` 照那天的劇情產生骨架、`look` 畫成字圖、`check` 檢查加試走、`play` 試走細節。排程用 `day:new` 自動帶入帳本的場景，寫的人用 `new`／`check`／`look`（格式看 `content/cellar/README.md`） |
 | `tools/content/scene/scene_draft.cjs`（`npm run scene:draft`） | 一整週的地下場景草稿：`check` 同時檢查、`pack` 印讀者題本、`shots` 照手機和電腦、`save` 審過以後放進帳本。草稿有謎底，放 `.claude/交接/` |
 | `tools/content/scene/scene_play.cjs` | 上面那支用的自動試走：三種過法各走很多次，看太難、太簡單、只有一種過得了 |
