@@ -23,6 +23,7 @@ import { capNote } from "../../../../shared/social/caps.js";
 import { hatDown, hatUp } from "../../../../shared/social/hatcraft.js";
 import { crateAgain, crateGot, crateLeft, crateMarks, crateMine, crateMore, crateOwe, crateSettle, crateTake, crateWalk, crateWays } from "../../../../shared/cellar/pay.js";
 import { hatboxOf, hatboxUse } from "../../../../shared/cellar/hatbox.js";
+import { bpRunAt } from "../../../../shared/cellar/board_party.js";
 import { liveEvent } from "../../panels/ui_events.js";
 import { curWeek } from "../../panels/ui_story.js";
 import { CELLAR_FOES, CELLAR_REWARDS, NUM, SKILLS } from "../../../../shared/core/config.js";
@@ -163,8 +164,9 @@ export async function mountCrate(root, o = {}) {
   const cardOf = (rm, sc) => (card, got, onClose, mates = 0) => openRoomCard(card, { begin: rm.begin, art: SCENE_ART[sc.put[0].art] || SCENE_ART.note, got, title: rm.title, mates, onClose });
   // 走完一場（第五步）：正式的直接記進存檔；試玩在副本上算，只給你看會拿到什麼。籌碼從海底撈，伺服器算，晚一點才知道
   const sea = ask => ask && ask.then(x => { if (x && x.found > 0) { capNote(P, "sea"); persist(); if (ADDONS.capsTick) ADDONS.capsTick(); /* 人還在地下，卡片會等回到地面才出來（ui_party.js 的 covered） */ } return x; }); // 大肥魚帽：撈到幾次（shared/social/caps.js）
+  // 限時活動看出發的時間，不看走完（決定 0041；翊文 12-24）：活動裡出發的，晚壹點走完、斷線隔天才補算，都有
   const settleOf = (sc, id) => r => {
-    const Q = o.trial ? JSON.parse(JSON.stringify(P)) : P, g = crateSettle(Q, sc, Object.assign({ id }, r, sc.room ? { over: r.over === "win" || r.settled ? "room" : r.over, settled: false } : {}), /* 試煉：路上只算扣掉的，獎勵在卡片裡 */ { day: todayStr(), when: day && sc.id === day.id ? "today" : "base", boost: liveEvent("coopBoost"), trial: !!o.trial });
+    const Q = o.trial ? JSON.parse(JSON.stringify(P)) : P, g = crateSettle(Q, sc, Object.assign({ id }, r, sc.room ? { over: r.over === "win" || r.settled ? "room" : r.over, settled: false } : {}), /* 試煉：路上只算扣掉的，獎勵在卡片裡 */ { day: todayStr(), when: day && sc.id === day.id ? "today" : "base", boost: liveEvent("coopBoost", bpRunAt(id)), trial: !!o.trial });
     const seenKeys = z => (z.seen || []).map(x => (x === "thing" ? fetchKey(W ? W.label : "", x) : fetchKey(sc.id, x))); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } // 任務「去地下找某樣東西」也在這裡記
     return { g, lines: crateGot(g), worn: g.worn, chips: !o.trial && !sc.room && g.win && !g.dup && ADDONS.cellarDive ? sea(ADDONS.cellarDive(sc.id)) : null, rest: o.trial || sc.room ? null : restOf(P, g, todayStr()), more: r => { const x = crateMore(Q, g, r, { day: todayStr() }); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } return { fresh: x, lines: crateGot(g.extra), rest: o.trial || sc.room ? null : restOf(P, g, todayStr()) }; }, sit: pick => { const x = restSit(P, g, pick, todayStr()); if (x) persist(); return x && Object.assign(x, { lines: crateGot(g) }); } };
   };
