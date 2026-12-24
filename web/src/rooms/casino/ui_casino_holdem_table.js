@@ -14,7 +14,7 @@ import { npcName } from "../../panels/ui_npc_card.js";
 import { handEl } from "./ui_casino.js";
 import { CHIPS, betSpot } from "./ui_casino_blackjack.js";
 import { howTo } from "./ui_casino_felt.js";
-import { emptySeat, seatEl } from "./ui_casino_seats.js";
+import { emptySeat, npcFace, seatEl } from "./ui_casino_seats.js";
 import { isSplit } from "./holdem_show.js";
 
 const C = () => NUM.casino.holdem;
@@ -78,7 +78,7 @@ function seatOf(v, s, spot, o) {
   const done = net != null ? [hand, isSplit(res, s.uid) ? "平分" : netText(net)].filter(Boolean).join(" ") : "", last = s.sitOut ? "等下壹手" : rest ? "" : lastText(s.last) || (s.st === "allin" ? "全下" : "");
   const money = "桌上 " + casNum(s.stack), line = small ? (net != null ? (net > 0 ? "＋" : net < 0 ? "－" : "") + casNum(Math.abs(net)) : s.sitOut ? "等下壹手" : out ? "蓋牌" : casNum(s.stack)) : casNum(s.stack);
   const state = s.me ? "" : small ? (net != null ? hand : latest ? last : "") : done || last;
-  const el = seatEl({ spot, uid: s.uid, you: s.me, name: s.npc ? npcName(String(s.uid).replace(/^npc:/, ""), s.nick) : s.me ? "你" : s.nick, tag: s.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line, label: `${s.me ? "你" : s.nick}的位子，${money}`,
+  const el = seatEl({ spot, uid: s.uid, you: s.me, name: s.npc ? npcName(String(s.uid).replace(/^npc:/, ""), s.nick) : s.me ? "你" : s.nick, face: s.npc ? npcFace(s.uid, s.nick) : null, tag: s.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line, label: `${s.me ? "你" : s.nick}的位子，${money}`,
     cards: h("div", { class: "hd-row" }, cards ? handEl(cards, { label: `${s.me ? "你" : s.nick}的牌` }) : s.me ? h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, h("span"), h("span")) : null, s.stack > 0 ? heapEl(heapOf(s.stack)) : null), n: 2,
     state: state || null, tone: net != null && isSplit(res, s.uid) ? "" : net > 0 ? "win" : net < 0 ? "lose" : "", bet: o.bet > 0 ? betSpot(o.bet).el : null, bub: o.bub, turn: v.phase === "play" && v.toAct === s.uid, dim: out || s.sitOut || s.leaving });
   if (s.btn) el.append(h("span", { class: "seats-btn", title: "莊家鈕：這手從他左邊開始下盲注" }, "D"));

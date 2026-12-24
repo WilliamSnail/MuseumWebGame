@@ -12,6 +12,7 @@ import { NET } from "../../core/net_firebase.js";
 import { ADDONS, P, frogHTML, netRoom, setAmbOver } from "../../core/ui_core.js";
 import { UI, btn, h, icon } from "../../core/ui_dom.js";
 import { ambHeat, mountMood } from "../../fx/ui_mood.js";
+import { npcBust } from "../../panels/npc_bust.js";
 import { overlay } from "../../panels/ui_board.js";
 import { markEl } from "./casino_mark.js";
 import { keep, swapKids } from "./casino_keep.js";
@@ -26,6 +27,9 @@ function frogOf(uid, you) {
   return faces.get(uid);
 }
 export const faceEl = (uid, you) => h("span", { class: "seats-face", "aria-hidden": "true", html: frogOf(uid, you) });
+
+// 旅客放自己的頭像，不放佩佩（翊文 12-25）。座位的 uid：21 點是 n~旅客id、德州是 npc:旅客id；沒有的（舊的座位）放名字的字
+export const npcFace = (uid, name) => npcBust((/^(?:n~|npc:)(.+)$/.exec(String(uid)) || [])[1], name, "seats-face seats-npc");
 
 // 壹個位子。o：{ spot, uid, you, name, tag, line 名字下面那行（節點）, face, cards 牌（節點，沒有就留空位）, n 幾張, score, state, tone, bet, bub, turn, dim, label }
 export function seatEl(o) {

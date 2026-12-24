@@ -17,7 +17,7 @@ import { bpLine } from "../../../../shared/cellar/board_party.js";
 import { statView } from "../../../../shared/world/stat_view.js";
 import { setCellarSnd } from "../../core/ui_core.js";
 import { h, snd, sndFile } from "../../core/ui_dom.js";
-import { npcShort } from "./npc_bust.js";
+import { npcShort } from "../../panels/npc_bust.js";
 import { makeArt } from "./board_art.js";
 import { flatStage, makeFlatView } from "./board_flat.js";
 import { stage, webglOk } from "./gl_kit.js";
