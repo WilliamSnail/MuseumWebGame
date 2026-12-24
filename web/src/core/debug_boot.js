@@ -92,6 +92,8 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
       if (arg !== "blank" && arg !== "duty") setTimeout(() => S.playScene(lib, Q.sceneById(lib, t, arg === "glass" ? "s-dev-two" : "s-dev-one")), 400);
       return;
     }
+    // #bundle:torch 拆布包（core/ui_bundle.js）：冒號後面是東西的 id；加 :act 有「活動」的小牌。名字和那句是假的，收起來以後再來壹個
+    if (screen === "bundle") { const B = await import("./ui_bundle.js"), again = () => B.playParcel({ id: arg || "torch", name: "東西的名字", line: "這裡寫壹句，大約這麼長。", event: extra === "act" }).then(() => setTimeout(again, 700)); go("lobby", {}, { action: false }); setTimeout(again, 300); return; }
     // #sceneedit 畫地下的地圖（scene_edit.js）、#sceneedit:b1-shelf 直接開那壹張
     if (screen === "sceneedit") { await (await import("./scene_edit.js")).openSceneEdit(arg); return; }
     // #cellarlock（地下收藏庫首頁的鎖和門卡）、:lock 開星盤、:door0／:door1／:door3 開銅門（0、1、3 張紙片）、:solved 解開後的星盤
@@ -123,6 +125,12 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     if (screen === "crate" && arg === "rules") { go("crate", {}, { action: false }); for (let i = 0; i < 80 && !document.querySelector(".crate-rules"); i++) await new Promise(r => setTimeout(r, 200)); const b = document.querySelector(".crate-rules"); if (b) b.click(); return; }
     // #crate:worn 走完壹場的結算，磨到三頂；:wornout 有壹頂壞了；:wornlast 鴨舌帽的最後壹次用掉了；:worn0 沒磨到
     if (screen === "crate" && /^worn/.test(arg || "")) { const D = await import("./mock/hat_demo.js"); window.__hatWorn = D.WORN_FAKE[arg].map(([name, from, to, last, noFix]) => ({ name, from, to, last, noFix })); UI.crateShow = "board"; go("crate", {}, { action: false }); for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board; if (!b) return; await new Promise(r => setTimeout(r, 2500)); const s = structuredClone(b.s); s.over = "win"; s.how = "find"; b.s = s; b.finish(); return; }
+    // #crate:gift 活動裡三個人走完的結算；:gift2 兩個人、籌碼還沒連上；:giftfull 道具都存滿了；:giftagain 這場活動拿過了；:gifthome 找人出發那頁、:gifthomedone 拿過了（決定 0236）
+    if (screen === "crate" && /^gift(2|full|again|home|homedone)?$/.test(arg || "")) {
+      const N = NUM.events.coopBoost, ev = "dev/gift", bag = P.story.bag; if (/again|done/.test(arg)) P.cellar.gift = { seen: [ev] }; ["dn:熱可可", "dn:小抄", "dn:水桶", "dn:舊傘"].forEach((k, i) => { bag[k] = arg === "giftfull" ? NUM.cellarBoard.item.keep : [1, 3, 0, 2][i]; }); if (NUM.hats.open) bag["hm:帽布"] = 5;
+      window.__gift = { crew: arg === "gift2" ? ["小花"] : ["小花", "八個字的館友名"], boost: { id: ev, kind: "coopBoost", until: nowMs() }, paid: arg === "gift2" ? null : { found: N.chips } };
+      UI.crateShow = /home/.test(arg) ? "" : "board"; go("crate", {}, { action: false }); if (/home/.test(arg)) return; for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board; if (!b) return; await new Promise(r => setTimeout(r, 2500)); const s = structuredClone(b.s); s.over = "win"; s.how = "find"; b.s = s; b.finish(); return;
+    }
     // #crate:hats 場上看哪些是帽子給的：:hats 招可以按、:hatsno 招用完了、:hatsyou 你說話有帽子加的、:hatsfirst 同上、第 1 回合（有黃字）、:hatsroll 重擲的骰子牌停著、:hatson 不用按的、:hatsbroke 有招的帽子壞了、:hatsdull 不用按的壞了、:hatspink 帽子讓你推多幾點、:hatspick 選隊員點開說明
     if (screen === "crate" && /^hats(no|you|first|roll|on|pick|pink|broke|dull)?$/.test(arg || "")) {
       const team = [["巫師帽", "傷心"], ["皇冠", "生氣"], [arg === "hatspink" ? "花環" : "紳士帽", "開心"]].map(([帽子, 心情]) => make({ 稀有度: "稀有", 心情, 顏色: arg === "hatspink" ? "粉" : "橘", 帽子, 姿勢: "站著" }, { natural: 60 }).key); localStorage.setItem("pm4_crate_team", JSON.stringify(team));

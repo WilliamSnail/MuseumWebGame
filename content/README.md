@@ -70,7 +70,7 @@ content/
 }
 ```
 
-- **限時活動 `events`**（台灣時間；規則 `shared/story/events.js`，數字 `NUM.events`，決定 0041）：`kind` 有 `coopBoost`（跟館友一起走完地下，多拿的那份靈感變多，倍數看 `NUM.events.coopBoost.mult`）、`casinoBoost`（賭場：活動時間內第一次進賭場多 1 包免費大禮包，每場每人一次）、`trialBoost`（試煉房間過關的技能成長變多；單人試煉、邀館友一起打的合作試煉都算）和 `cellarChips`（地下過一場撈到籌碼時另外多給，數字看 `NUM.events.cellarChips`，單人多人都算）。`date` 在這週之內；`from`、`to` 固定照 `NUM.events.window`（寫別的會被擋）；`title` 16 字、`words` 60 字（畫面上的字，用「壹」）；一週最多 3 場、同一天不重疊、id 不重複；備用週不能寫。壞的會被 `tools/content/day/week_check.cjs` 擋；遊戲遇到壞的會直接略過（不丟錯）。大廳、公佈欄、每週劇情面板、Discord 都會自己列出來。怎麼排看 `content/schedule/README.md` 的「一之二」。
+- **限時活動 `events`**（台灣時間；規則 `shared/story/events.js`，數字 `NUM.events`，決定 0041）：`kind` 有 `coopBoost`（活動裡出發、跟館友一起走完地下：多給籌碼、靈感，再自己挑 2～3 份東西，一場一個人一次；數字看 `NUM.events.coopBoost`，決定 0236）、`casinoBoost`（賭場：活動時間內第一次進賭場多 1 包免費大禮包，每場每人一次）、`trialBoost`（試煉房間過關的技能成長變多；單人試煉、邀館友一起打的合作試煉都算）和 `cellarChips`（地下過一場撈到籌碼時另外多給，數字看 `NUM.events.cellarChips`，單人多人都算）。`date` 在這週之內；`from`、`to` 固定照 `NUM.events.window`（寫別的會被擋）；`title` 16 字、`words` 60 字（畫面上的字，用「壹」）；一週最多 3 場、同一天不重疊、id 不重複；備用週不能寫。壞的會被 `tools/content/day/week_check.cjs` 擋；遊戲遇到壞的會直接略過（不丟錯）。大廳、公佈欄、每週劇情面板、Discord 都會自己列出來。怎麼排看 `content/schedule/README.md` 的「一之二」。
   - Functions 拿得到同一份：`tools/release/copy_shared.cjs` 部署前把 `events` 打包進 `functions/shared/events_data.js`（每週劇情合併就會部署）。
 
 - **賭場的每週收藏 `casino`**（決定 0042，規則 `shared/casino/week.js`）：選填，沒有的舊週照常。格式：
@@ -138,7 +138,7 @@ content/
 }
 ```
 
-- **書**：`title` 16 字、`spine`（書背）6 字、`pages` 2–6 頁、每頁 120 字以內（`\n` 換行）。書裡可以寫 `[[字|動作]]`（動作只有 `void`、`mirror`、`window`、`beat`、`hat`、`codex`、`cellar`）、`{圖鑑格數}`。
+- **書**：`title` 16 字、`spine`（書背）6 字、`pages` 2–6 頁、每頁 120 字以內（`\n` 換行）。書裡可以寫 `[[字|動作]]`（動作只有 `void`、`mirror`、`window`、`beat`、`hat`、`codex`、`cellar`）、`{圖鑑格數}`（牆上的格數）、`{組合總數}`（選項相乘的總數）。
   - `unlock`：`now` 當天就能讀；`find` 在地下找到某一間（`room`）；`task` 做完某個任務（`task` 寫任務 id，那天以前或這週的）。
   - 週日（d7）放一本 `"ending": true` 的書（不寫 unlock），讀了 `ending.need.read` 本才打開，收這週的線、留一個接下週的線索。
   - 結局要讀的本數，不用走到 B2 以下就讀得到（新玩家也打得開）。
@@ -325,7 +325,7 @@ content/
 ## 七、檢查程式擋什麼（`node tools/content/day/week_check.cjs`）
 
 - 格式：放的位置、檔名（`week.json`、`d1`–`d7`）、週的名字、`start` 是週一、`date` 對得上、還沒到的天先寫（比遊戲的今天晚超過一天）。
-- 字數（第三節的數字）、畫面上的字用「壹」（**不准有「一」**）、禁用字（真實的職位、政黨、人名、災難、傷亡、犯罪、醫療、品牌……，清單在 `tools/content/day/week_check.cjs` 的 `BANNED`；選舉、投票、兩岸這類一般的字可以寫）、英文字母（樓層 B1、骰子 1D3 除外）、大括號只准 `{圖鑑格數}`、書裡的動作要存在。
+- 字數（第三節的數字）、畫面上的字用「壹」（**不准有「一」**）、禁用字（真實的職位、政黨、人名、災難、傷亡、犯罪、醫療、品牌……，清單在 `tools/content/day/week_check.cjs` 的 `BANNED`；選舉、投票、兩岸這類一般的字可以寫）、英文字母（樓層 B1、骰子 1D3 除外）、大括號只准 `{圖鑑格數}`、`{組合總數}`、書裡的動作要存在。
 - 任務的種類和參數、每日任務做得完、獎勵的東西存在、不超過預算。
 - 賭場收藏（`casino`）：件數 3～5、條件種類和 `n` 的範圍、`meal` 要寫是哪樣、id 不重複、字數、畫面用「壹」、禁用字、英文字母；集滿的獎勵只能有稱號、紀念品、小故事（不能寫靈感、週章）；每天加碼的格式。帳本 weeks 沒寫 `casino` → 警告。
 - 房間獎勵的技能成長：只有房間可以、技能要存在、不能有 `none` 的選項、一天和一週的上限。週包的 `shop`：要是陣列、id 要是兌換所賣的、不重複、不超過上限。

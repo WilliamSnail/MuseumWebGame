@@ -15,7 +15,7 @@ const { load } = require(path.join(ROOT, "test", "load_shared.cjs"));
 // 符號表：來源 → 在這個帳應該是 ＋ 還是 －（0＝兩個方向都可能，例如賭桌輸贏）。k 是帳上的來源代號。
 const SIGN = {
   bankroll: { bondMove: -1, hdepIn: -1, hdepOut: 1, hdepInt: 1, gbSweepH: 1, cultureRepay: -1, worldRepay: -1, grant: 1, worldLoan: 1, budgetLoan: 1, budgetFix: 1, budgetRepay: -1, budgetRefill: -1, houseInvestBuy: -1, houseInvestSell: 1, houseInvFix: 1, investFee: -1, reset: 1,
-    npcFood: 1, npcBj: 0, npcArtBuy: 1, pack: -1, job: -1, find: -1, loan: -1, loanBack: 1, food: 1, econWin: 1, econLoot: -1, econSea: -1, bankInt: -1,
+    npcFood: 1, npcBj: 0, npcArtBuy: 1, pack: -1, job: -1, find: -1, coopGift: -1, loan: -1, loanBack: 1, food: 1, econWin: 1, econLoot: -1, econSea: -1, bankInt: -1,
     bj: 0, art: 0, artAuction: 0, bond: 0, stockIn: 0, stockLev: 0, gLev: 0, tax: -1, inMarket: 0, gStock: 0, gRaise: -1, gBuy: 1 },
   budget: { mfFee: 1, taskChips: -1, taskWeek: -1, gbSweepB: 1, ticketBudget: 1, npcTicketBudget: 1, npcCrowdBudget: 1, npcJob: 1, npcCellar: 1, npcCraft: 1, npcArt: 1, budgetInvestBuy: -1, budgetInvestSell: 1, budgetInvFix: 1, investFee: 1, budgetLoan: -1, budgetFix: -1, budgetRepay: 1, budgetRefill: 1, econWin: -1, stockFee: 1, fxaFee: 1, artFee: 1, groupIntDep: -1, groupIntLoan: 1, groupBankLoan: -1, groupBankRepay: 1, groupBankInt: 1 },
   gov: { stockTax: 1, fxaTax: 1, bizTax: 1, entTax: 1, divTax: 1, govSweep: -1 },
@@ -70,7 +70,7 @@ function run() {
     G.casPoolWorldIn(h, "budget", "budgetInvestBuy", 900); G.casPoolWorldOut(h, "budget", "budgetInvestSell", 600);
     G.casHouseWorldOut(h, "npcArtBuy", 800, W); G.casPoolWorldOut(h, "budget", "npcArt", 40);
     G.casHouseMove(h, "bj", 3000); G.casHouseMove(h, "bj", -1000); w.chips -= 2000; G.casHouseMove(h, "food", 500); w.chips -= 500; G.casHouseMove(h, "pack", -700); w.chips += 700; G.casHouseMove(h, "job", -300); w.chips += 300;
-    G.casHouseMove(h, "find", -200); w.chips += 200; G.casHouseMove(h, "loan", -400); w.chips += 400; G.casHouseMove(h, "loanBack", 450); w.chips -= 450; G.casHouseMove(h, "bankInt", -50); w.chips += 50;
+    G.casHouseMove(h, "find", -200); w.chips += 200; G.casCoopGift(w, h, { kind: "coopBoost", date: "2026-11-14" }); G.casHouseMove(h, "loan", -400); w.chips += 400; G.casHouseMove(h, "loanBack", 450); w.chips -= 450; G.casHouseMove(h, "bankInt", -50); w.chips += 50;
     G.casHouseMove(h, "econWin", 1200); h.budget -= 1200; G.casHouseMove(h, "econLoot", -250); w.chips += 250; G.casHouseMove(h, "econSea", -150); h.sea += 150;
     w.chips -= 65; G.casPoolGain(h, "budget", "stockFee", 30); G.casPoolGain(h, "budget", "artFee", 10); G.casPoolGain(h, "gov", "stockTax", 20); G.casPoolGain(h, "gov", "divTax", 5); G.casWorldOut(w, h, "dividend", 50, W); G.casHouseWorldOut(h, "inMarket", 300, W); G.casHouseWorldIn(h, "inMarket", 100); // 手續費、拍賣手續費進博物館資金，資本利得稅進政府帳（決定 0110）
     if (k === 1) G.casCultureGift(w, h, "Yuga", day, 1e12); // 文化部資助（只壹次，決定 0131）

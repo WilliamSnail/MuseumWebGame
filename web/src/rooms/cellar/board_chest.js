@@ -3,7 +3,7 @@
 //    makeChest() → Group；.userData.chest 是操作它的東西：
 //      face(弧度)          地圖轉了多少
 //      rest(開了沒, 哪種)   直接擺成關著或開著（重整回來、別人開過的）
-//      seep(要不要)         還沒打開，縫裡就透光
+//      seep(要不要)         還沒打開，縫裡就透光，灑壹點在四周的地上。breathe(秒, 0～1) 讓它慢慢壹明壹暗（地圖每格叫）
 //      open({ st, kind, gold, pic, snd, burst, then })  演打開；then：蓋子掀好的那壹刻叫壹次；gold：箱底亮壹圈金光、露出布包的角；pic：從箱子裡浮起來的東西
 //  kind：good 暖的光、東西浮起來；odd 沒有光，蓋子自己慢慢開；bad 蓋子彈開，噴壹陣灰
 //  打開以前（連掛鎖怎麼掉）三種壹模壹樣：這裡只有 open 會看 kind，別的地方不准看，不然看得出好壞（test/web/board_chest.test.cjs）
@@ -105,8 +105,9 @@ export function makeChest() {
   lid.add(solid(lidShape())); lid.position.set(0, H, -R); lock.add(solid(lockShape()), hoop); spin.add(solid(bodyShape()), lid, lock); g.add(spin, fx);
   // 光：add 是疊上去變亮的，平常不畫
   const light = (map, color, parent) => { const m = new Mesh(plane, new MeshBasicMaterial({ map, color, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide })); m.renderOrder = 6; m.onAfterRender = () => { m.userData.drawn = true; if (m.material.opacity <= 0.004) m.visible = false; }; parent.add(m); return m; }, dim = (m, v) => { m.material.opacity = v; m.visible = v > 0.004 || !m.userData.drawn; }; // 進場先畫壹次看不見的：材質那時候就編好，打開才不會卡
-  const round = roundGlow(), pool = light(round, "#ffb552", spin), beam = light(beamGlow(), "#ffc565", fx), gold = light(round.clone(), "#ffd24a", spin), halo = light(round.clone(), "#ffb04a", fx); [gold, halo].forEach(m => { m.material.map.needsUpdate = true; });
+  const round = roundGlow(), pool = light(round, "#ffb552", spin), beam = light(beamGlow(), "#ffc565", fx), gold = light(round.clone(), "#ffd24a", spin), halo = light(round.clone(), "#ffb04a", fx), spill = light(round.clone(), "#ff9f34", spin); [gold, halo, spill].forEach(m => { m.material.map.needsUpdate = true; });
   pool.rotation.x = gold.rotation.x = -Math.PI / 2; pool.position.y = H * 0.45; pool.scale.set(W * 1.5, D * 1.6, 1); gold.position.y = 0.06; gold.scale.set(W * 1.1, D * 1.2, 1); beam.rotation.x = -0.42; beam.position.set(0, H + 0.36, -0.02); beam.scale.set(0.86, 0.95, 1); halo.rotation.x = -0.72; halo.position.set(0, H, 0.3); halo.scale.set(1.25, 0.8, 1);
+  spill.rotation.x = -Math.PI / 2; spill.position.set(0, 0.016, 0.2); spill.scale.set(W * 2.5, D * 3.3, 1); // 漏到地板上的光：箱子擋住中間，看得到的是前面和兩旁
   // 縫裡透出來的光：貼著上緣的壹圈細條
   const slit = new Group(), band = soften(64, 32, g => { const v = g.createLinearGradient(0, 0, 0, 32); v.addColorStop(0, "#fff0"); v.addColorStop(0.5, "#ffff"); v.addColorStop(1, "#fff0"); g.fillStyle = v; g.fillRect(0, 0, 64, 32); g.globalCompositeOperation = "destination-in"; const u = g.createLinearGradient(0, 0, 64, 0); u.addColorStop(0, "#fff0"); u.addColorStop(0.12, "#ffff"); u.addColorStop(0.88, "#ffff"); u.addColorStop(1, "#fff0"); g.fillStyle = u; g.fillRect(0, 0, 64, 32); }); [[0, R + 0.028, W, 0], [-W / 2 - 0.03, 0, D, Math.PI / 2], [W / 2 + 0.03, 0, D, Math.PI / 2]].forEach(([x, z, n, a]) => { [[0.02, "#fff0c4", null], [0.2, "#ffab3c", band]].forEach(([h, color, map], i) => { const m = new Mesh(plane, new MeshBasicMaterial({ color, map, transparent: !!map, blending: map ? AdditiveBlending : 1, depthWrite: !map, side: DoubleSide })); m.scale.set(n * (i ? 1.12 : 1), h, 1); m.position.set(x * (1 + i * 0.02), H, z * (1 + i * 0.02)); m.rotation.y = a; m.renderOrder = i ? 6 : 0; slit.add(m); }); }); slit.visible = false; spin.add(slit);
   // 布包露出來的那壹截：圓圓壹包、繩子打結、兩片布角。比光晚畫，不會被光洗白
@@ -121,14 +122,15 @@ export function makeChest() {
 
   const c = { opened: false, busy: false, next: null, leak: false };
   const setLid = k => { lid.rotation.x = WIDE * k; }, setLock = t => { const [x, y, z, tilt, ring] = lockAt(t), down = span(t, 0.4, 1); lock.position.set(x, t < 1 ? Math.max(y, 0.035) + (t < 0.4 ? H - 0.045 - LOCK_Y : (H - 0.045 - LOCK_Y) * (1 - down)) : 0.035, R + 0.052 + z); lock.rotation.set(-1.35 * soft(down), 0, tilt); hoop.position.set(0, 0.066 + 0.03 * ring, 0); hoop.rotation.y = 0.9 * ring; };
-  const leakOn = () => { const v = c.leak && !c.opened && !c.busy; slit.visible = v; dim(halo, v ? 0.2 : 0); };
+  const leakOn = () => { const v = c.leak && !c.opened && !c.busy; slit.visible = v; dim(halo, v ? 0.2 : 0); dim(spill, v ? 0.85 : 0); };
   c.face = a => { spin.rotation.y = a + YAW; };
   c.seep = on => { c.leak = !!on; leakOn(); };
+  c.breathe = (t, k) => { if (!slit.visible) return; const v = 1 - k * 0.5 * (0.5 - 0.5 * Math.cos(t * 1.9)); dim(halo, 0.2 * v); dim(spill, 0.85 * v); slit.children.forEach(m => { if (m.material.transparent) m.material.opacity = v; else m.material.color.set("#fff0c4").multiplyScalar(0.55 + 0.45 * v); }); }; // 3 秒多壹次
   c.rest = (on, kind) => { c.opened = !!on; setLid(on ? 1 : 0); setLock(on ? 1 : 0); [pool, beam, gold].forEach(m => dim(m, 0)); parcel(false); if (on && kind === "good") dim(pool, 0.22); leakOn(); };
   c.open = async ({ st, kind = "good", gold: has = false, pic = null, snd = () => {}, burst = null, then = null }) => {
     if (c.opened || c.busy) { if (then) then(); return; } c.busy = true; c.opened = true; const p0 = g.position, was = c.leak ? 1 : 0; if (pic) { pic.visible = false; fx.add(pic); }
     let heard = false; await st.run(LOCK, (e, t) => { setLock(t); if (!heard && t > 0.4) { heard = true; snd("lock"); } }, linear); // 到這裡為止，三種都壹樣
-    slit.visible = false; dim(halo, 0); if (has) parcel(true); snd("lid-" + kind); const at = y => new Vector3(p0.x, p0.y + y, p0.z);
+    slit.visible = false; dim(halo, 0); dim(spill, 0); if (has) parcel(true); snd("lid-" + kind); const at = y => new Vector3(p0.x, p0.y + y, p0.z);
     if (kind === "bad" && burst) { burst(at(H), { n: 34, color: "#b9ab95", up: 3, speed: 1.9, size: 0.2, sec: 0.95 }); burst(at(H), { n: 18, color: "#7d7264", up: 2, speed: 1.1, size: 0.3, sec: 1.1 }); }
     const warm = kind === "good" ? 1 : 0;
     await st.run(LID[kind], (e, t) => {
