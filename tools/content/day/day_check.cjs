@@ -81,7 +81,7 @@ function extendIssues({ p, day, ledger }) {
 const readSrc = week => { try { return fs.readFileSync(path.join(ROOT, "content", "weeks", week, "靈感來源.md"), "utf8"); } catch (e) { return ""; } };
 const SCRIPT_PART = { 房間: d => d.adds, 今日特展: d => d.show, 書: d => d.books, 公佈欄: d => d.board, 前情: d => d.recap, 任務: d => [d.daily, d.weeklyWords], 賭場: d => d.casino, 讀懂: d => d.understand, 市場: d => d.market, 幕: d => d.scene, 公佈欄或書: d => [d.board, d.books] };
 const strOf = o => Array.isArray(o) ? o.map(strOf).join("|") : isObj(o) ? Object.keys(o).map(k => strOf(o[k])).join("|") : o == null ? "" : String(o);
-const squash = s => String(s).split(/\s+/).join("");
+const squash = s => String(s).split("{petName}").join("你的那隻").split(/\s+/).join(""); // 劇本寫「你的那隻」、每日檔寫記號，算同一句（shared/story/pet_name.js）
 // 收尾的選擇逐欄位比（12-11 審查第 9 條：JSON.stringify 欄位順序不同就誤擋）
 const CHOICE_KEYS = ["ask", "yes.label", "yes.after", "no.label", "no.after"];
 const pick = (o, k) => k.split(".").reduce((v, x) => (v && typeof v === "object" ? v[x] : undefined), o);

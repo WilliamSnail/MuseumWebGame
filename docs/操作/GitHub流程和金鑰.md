@@ -66,6 +66,6 @@ GitHub 的設定不在 repo 裡，下一個人看不到，所以寫在這裡。1
 | rebase 合併（`allow_rebase_merge`） | 關 | 同上 |
 
 - main 的保護設定不動（AGENTS.md 第 6 節）。
-- `tools/check/actions_health.cjs`（每天 20:10 的「自動流程健康檢查」）會查：上面的設定被改掉、整套測試當成明天和七天後會不會變紅、超過 7 天沒併也沒開 PR 的遠端分支。有就寫進 issue「自動流程失敗通報」。
+- `tools/check/actions_health.cjs`（「自動流程健康檢查」，排在每天 20:10，GitHub 常常拖到隔天清晨才跑）會查：過去 24 小時失敗的流程、定時的流程太久沒跑、上面的設定被改掉、整套測試當成明天和七天後會不會變紅、超過 7 天沒併也沒開 PR 的遠端分支。有就寫進 issue「自動流程失敗通報」。
 - 本機分支由 `tools/dev/wt_clean.cjs` 收（`ship` 上線後在背景跑）：工作副本收掉時一起刪它的分支；已併進 main、或剛好是已合併 PR 的 head（squash 合併的）、沒有工作副本在用、6 小時內沒 commit 的分支也刪。`node tools/dev/wt_clean.cjs` 只列出來，`--do` 才刪。
 - 要改回來：repo 的 Settings → General → Pull Requests；或 `gh api -X PATCH repos/WilliamSnail/MuseumWebGame -F allow_squash_merge=true`。改之前先改這張表和 actions_health 的 `REPO_WANT`。

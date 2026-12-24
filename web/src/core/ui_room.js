@@ -4,7 +4,7 @@
 // ================================================================
 import { CORE_TOTAL, clampN, num } from "../../../shared/core/logic.js";
 import { pickText } from "../../../shared/story/choice.js";
-import { ADDONS, HIDE_CHROME, P, navTo, ptNode } from "./ui_core.js"; import { $$, UI, btn, h, icon, snd } from "./ui_dom.js";
+import { ADDONS, HIDE_CHROME, P, navTo, ptNode } from "./ui_core.js"; import { $$, UI, btn, h, icon, snd } from "./ui_dom.js"; import { pageReady, turnPage } from "./ui_pageturn.js";
 
 export const BOOK_ACTIONS = {};
 
@@ -65,7 +65,7 @@ export function bookReader(reader, title, pages, o = {}) {
     next.classList.toggle("to-next", !!more);
     next.replaceChildren(...(more ? [h("span", null, "下壹本"), h("b", null, more.title)] : [h("span", null, last ? "讀完了" : "下壹頁")]), ...(last && !more ? [] : [icon("arrowRight")]));
   };
-  const flip = d => { const j = clampN(i + d, 0, pages.length - 1); if (j !== i) { i = j; snd("flip"); draw(); } };
+  const flip = d => { const j = clampN(i + d, 0, pages.length - 1); if (j !== i) { i = j; snd("flip"); turnPage(book, d, draw); } };
   let sx = null;
   page.addEventListener("pointerdown", e => { sx = e.clientX; });
   page.addEventListener("pointerup", e => { if (sx != null && Math.abs(e.clientX - sx) > 40) flip(e.clientX < sx ? 1 : -1); sx = null; });
@@ -73,7 +73,7 @@ export function bookReader(reader, title, pages, o = {}) {
     bookBack(reader, count), h("h2", { class: "book-title" }, title), pages.some(p => typeof p === "string" && /\[\[/.test(p)) ? h("p", { class: "book-hint" }, icon("sparkle"), " 書裡發亮的字可以點") : null,
     page, h("div", { class: "book-nav" }, prev, next), h("div", { class: "book-gains", "aria-live": "polite" }));
   reader.replaceChildren(book);
-  draw();
+  draw(); if (pages.length > 1) pageReady(book);
   book.focus({ preventScroll: true });
 }
 

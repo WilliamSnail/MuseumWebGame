@@ -42,6 +42,11 @@ T("展廳：給別人的只有展台、分數、主題、裝飾，不漏靈感�
   const txt = JSON.stringify(v);
   for (const leak of ["987654", "祕密的信", "example.com", "sanity", "\"n\":"]) assert.ok(!txt.includes(leak), "不該有 " + leak);
 });
+T("展廳：主人替佩佩取的名字，來參觀的人看得到；不雅的、太長的、不是字的不給", () => {
+  const k = keyOf(), see = nm => J(G.cleanHallView(G.hallView(saveWith(P => { P.pepes[k] = { n: 1, s: 1, d: DAY, title: "小綠", nm }; P.hall[0] = { kind: "pepe", key: k }; })))).slots[0];
+  assert.strictEqual(see(" 阿綠 ").nm, "阿綠"); assert.strictEqual(see("<b>").nm, "<b>"); // 畫面用純文字顯示
+  for (const bad of ["", undefined, null, 7, { a: 1 }, G.PEPE_NAME.bad[0], "名".repeat(G.PEPE_NAME.max + 1)]) assert.ok(!("nm" in see(bad)), JSON.stringify(bad));
+});
 T("展廳：別人存檔裡亂寫的東西不能相信（壞的 key、抱枕、裝飾、分數都擋）", () => {
   const evil = "<img src=x onerror=alert(1)>";
   const v = J(G.cleanHallView({ open: true, score: 99999, theme: null, deco: evil, frame: "stand-velvet",

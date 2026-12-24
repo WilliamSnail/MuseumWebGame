@@ -19,7 +19,7 @@ import { casHouseFix } from "../shared/casino/wallet.js";
 import { coopNpcKey, coopNpcP } from "../shared/coop/npc.js";
 import { NUM, SKILLS } from "../shared/core/config.js";
 import { skillOf } from "../shared/core/legacy.js";
-import { ensureDay, fromKey, hashStr, taipeiDay } from "../shared/core/logic.js";
+import { ensureDay, fromKey, hashStr, pepeNameClean, taipeiDay } from "../shared/core/logic.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { npcCoopHold, npcCoopInfo, npcCoopLine } from "../shared/npc/coop.js";
 import { canStartParty, fixParty, newParty, partyBack, partyBag, partyMembers, partyPlace, pruneProblem } from "../shared/social/party.js";
@@ -67,7 +67,7 @@ async function start(me, pid) {
     const members = list.map((m, i) => {
       const P = snaps[i].exists ? (JSON.parse(snaps[i].data().data).profiles || {}).challenge : null; if (!P) throw bad(`${m.nick} 要先用挑戰模式的參觀者進館`);
       ensureDay(P, today); // 只在這裡算（過期的傷清掉），不寫回去
-      const crew = m.pick.filter(k => P.pepes && P.pepes[k] && !(P.injured || {})[k]).map(k => Object.assign(crewUnit({ key: k, pick: fromKey(k), perfect: !!P.pepes[k].perfect }), { nm: P.pepes[k].nm || "" })); if (!crew.length) throw bad(`${m.nick} 帶的佩佩不能下去，要換壹隻`); crewBoost(crew, traitSum(P, "power"));
+      const crew = m.pick.filter(k => P.pepes && P.pepes[k] && !(P.injured || {})[k]).map(k => Object.assign(crewUnit({ key: k, pick: fromKey(k), perfect: !!P.pepes[k].perfect }), { nm: pepeNameClean(P.pepes[k].nm).name || "" })); if (!crew.length) throw bad(`${m.nick} 帶的佩佩不能下去，要換壹隻`); crewBoost(crew, traitSum(P, "power"));
       const have = new Set(pocketAll(P, today).filter(x => x.ready).map(x => x.id)), bag = m.bag.filter(id => CELLAR_ITEMS[id] && (have.has(id))).slice(0, NUM.cellarBoard.item.carry);
       return { id: m.id, name: m.nick, san: Math.max(10, P.sanity || 50), skills: skillsOf(P), bag, pocket: [...have], rack: hatboxReady(P, today), crew }; // pocket：走進去以後能換的，只從存檔算，畫面報的不算
     });
