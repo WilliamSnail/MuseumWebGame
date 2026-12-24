@@ -340,6 +340,7 @@ const STEPS = [
   ["環境音表 AMB 叫得起來（fx_amb.js，12-05 從 fx_sound 拆出）", ["test/web/fx_amb.test.cjs"]],
   ["ES 模組接得上", ["test/esm_smoke.mjs"]],
   ["import／export 都對得上（沒有漏 import、ui_core 沒 import 後面的檔）", ["tools/check/check_imports.cjs"]],
+  ["用到沒宣告的名字：工具、伺服器、測試（12-24）", ["test/tools/undef_names.test.cjs"]],
   ["維護日誌的格式", ["tools/check/log_check.cjs"]],
   ["好不好玩審查：新功能、平衡改到 shared／web 的日誌要有「好不好玩」那一行（12-18）", ["test/tools/log_fun.test.cjs"]],
   ["不准用 Write 新建維護日誌的 hook（.claude/settings.json，11-22）", ["test/tools/hook_log_write.test.cjs"]],
