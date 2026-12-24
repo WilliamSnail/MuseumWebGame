@@ -24,7 +24,7 @@
 .hatfix.small { display: inline-flex; align-items: center; gap: 4px; } .hatfix .ic, .hatfix .ic svg { width: 18px; height: 18px; flex: none; }
 .hatoff { padding: 3px 9px; border: 1px solid #8a6a3a; background: #fff6df; font-size: var(--hat-small); }
 .hatfix:disabled { border-color: #8d7b5a; background: #ddcfae; box-shadow: none; color: #57492f; cursor: default; } .hatfix:disabled .ic { filter: grayscale(1); opacity: .7; }
-:is(.hatfix, .hatoff, .hatswap-t, .hatswap .btn):focus-visible { outline: 3px solid #a3281f; outline-offset: 2px; }
+:is(.hatfix, .hatoff, .hatswap-t, .hatswap-k button, .hatswap .btn):focus-visible { outline: 3px solid #a3281f; outline-offset: 2px; }
 @media (hover: hover) { .hatfix:not(:disabled):hover, .hatoff:hover { filter: brightness(1.06); } }
 
 /* 壹列壹頂 */
@@ -44,10 +44,12 @@
 .hatswap-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); align-content: start; gap: 8px; max-height: 420px; padding: 3px; overflow-y: auto; overscroll-behavior: contain; }
 .hatswap-t { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; min-width: 0; min-height: 124px; padding: 6px 3px; border: 1px solid #c9ad75; border-radius: 6px; background: #fffaf0; color: #3a2510; font: 700 var(--hat-small)/1.25 var(--hat-sans); cursor: pointer; } .hatswap-t .hatpic { width: 62px; height: 62px; } .hatswap-t > small { font-size: var(--hat-small); color: #57492f; } .hatswap-t .hattag-in { padding-block: 1px 2px; font-size: var(--hat-small); }
 .hatswap-t.on { border-color: #a3281f; background: #fff3d2; box-shadow: 0 0 0 2px #a3281f; } .hatswap-t.on::after { content: "✓"; position: absolute; right: 4px; top: 4px; width: 20px; height: 20px; border-radius: 50%; background: #a3281f; color: #fff; line-height: 20px; }
+.hatswap-k { grid-column: 1 / -1; } .hatswap-k > p { margin: 10px 0 6px; font-size: var(--hat-body); line-height: 1.45; } .hatswap-k > div { display: flex; gap: 8px; }
+.hatswap-k button { flex: 0 1 auto; min-width: 0; min-height: 44px; padding: 4px 16px; border: 1px solid #8a6a3a; border-radius: 6px; background: linear-gradient(#f3dfae, #d9b56c); color: #3a2510; font: 700 var(--hat-body)/1.25 var(--hat-serif); overflow-wrap: anywhere; cursor: pointer; } .hatswap-k button.on { border-color: #a3281f; box-shadow: 0 0 0 2px #a3281f; } .hatswap-k button.on::before { content: "✓ "; color: #a3281f; }
 .hatswap-b { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; } .hatswap .hatswap-b .btn { min-height: 46px; padding: 0 22px; border-radius: 6px; font: 700 var(--hat-head)/1.2 var(--hat-sans); letter-spacing: 0; } .hatswap .hatswap-no { border: 1px solid #8a6a3a; background: #fff6df; color: #3b2008; } .hatswap .hatswap-go { border: 2px solid #5c1420; background: linear-gradient(#a93445, #7a1f2e); color: #fff3d6; } .hatswap .hatswap-go:disabled { opacity: 1; border-color: #8d7b5a; background: #ddcfae; color: #57492f; }
 @media (max-width: 899px) {
   .mini-layer.hatswap-l { place-items: end stretch; padding: 0; } .hatswap { grid-template-columns: minmax(0, 1fr); width: 100%; max-height: calc(100svh - 24px); padding: 12px 12px calc(14px + env(safe-area-inset-bottom)); border-radius: 12px 12px 0 0; }
   .hatswap-n { grid-template-columns: 92px minmax(0, 1fr); justify-items: start; align-items: center; margin-bottom: 8px; text-align: left; } .hatswap-p, .hatswap-p svg { width: 92px; height: 92px; }
   .hatswap-g { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-height: 44svh; } .hatswap-t { min-height: 100px; } .hatswap-t .hatpic { width: 46px; height: 46px; } .hattag.stack .hattag-in { flex-direction: column; align-items: center; gap: 0; padding: 1px 6px 2px 15px; line-height: 1.1; } .hattag.stack small { font-size: var(--hat-tiny); }
-  .hatswap-b { margin-top: 10px; } .hatswap .hatswap-go { flex: 1; }
+  .hatswap-k button { flex: 1 1 0; padding-inline: 8px; } .hatswap-b { margin-top: 10px; } .hatswap .hatswap-go { flex: 1; }
 }

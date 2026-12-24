@@ -32,5 +32,8 @@ import("../../web/src/core/ui_hat.js").then(H => {
   T("字級用房間的，房間沒定就用自己的（視窗接在 body 上，沒有房間的字級）", () => {
     const css = read("web/src/css/core/hat.css"); for (const k of ["tiny", "small", "body", "head"]) assert.ok(css.includes(`--hat-${k}: var(--type-${k}, `)); assert.ok(!/(font|font-size):[^;]*var\(--(type|serif2)/.test(css));
   });
+  T("兩隻都有名字：沒挑留哪個就不能換，換一頂要重挑", () => {
+    const ui = read("web/src/core/ui_hat.js"); for (const t of ["if (!pick || (pick.names && keep == null)) return;", "pick = x; keep = null;", "go.disabled = !pick || wait"]) assert.ok(ui.includes(t), t);
+  });
   console.log(`hat_ui.test：${n} 過，0 沒過`);
 }).catch(e => { console.error(e); process.exit(1); });

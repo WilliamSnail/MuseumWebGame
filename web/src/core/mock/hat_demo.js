@@ -1,10 +1,10 @@
-// 開發用：#hats 把帽子的共用零件（ui_hat.js）排成壹頁看，字和數字都是假的。#hats:swap 直接開換帽子的視窗，#hats:poor 是沒有帽布的樣子
+// 開發用：#hats 把帽子的共用零件（ui_hat.js）排成壹頁看，字和數字都是假的。#hats:swap 直接開換帽子的視窗，#hats:names 是要挑留哪個名字，#hats:poor 是沒有帽布的樣子
 import { frogHTML } from "../ui_core.js";
 import { h } from "../ui_dom.js";
 import { hatCost, hatFix, hatFromTo, hatMats, hatPic, hatRows, hatTag, hatWorn, openHatSwap } from "../ui_hat.js";
 
 const pick = 帽子 => ({ 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子, 姿勢: "站著" });
-const swap = () => openHatSwap({ who: "開心的紅佩佩", now: "皇冠", draw: n => frogHTML(pick(n)), onSwap: () => {}, hats: [["沒有"], ["棒球帽"], ["巫師帽", 100], ["巫師帽", 60], ["毛帽", 30], ["紳士帽", 100], ["神山帽", 45], ["皇冠", 0]].map(([name, pct], id) => ({ id, name, pct, free: pct == null })) });
+const swap = clash => openHatSwap({ who: "開心的紅佩佩", now: "皇冠", draw: n => frogHTML(pick(n)), onSwap: () => {}, hats: [["沒有"], ["棒球帽"], ["巫師帽", 100], ["巫師帽", 60], ["毛帽", 30], ["紳士帽", 100], ["神山帽", 45], ["皇冠", 0]].map(([name, pct], id) => ({ id, name, pct, free: pct == null, names: clash && name === "紳士帽" ? ["躺平代表", "很長很長的十二個字的名字"] : null })) });
 
 export function showHatDemo(arg, names) {
   const cloth = arg === "poor" ? 0 : 5, box = (t, ...kids) => h("section", null, h("h3", null, t), ...kids), row = (...kids) => h("p", null, ...kids);
@@ -18,5 +18,6 @@ export function showHatDemo(arg, names) {
     box("走完壹場", hatWorn([{ name: "皇冠", from: 95, to: 85 }, { name: "巫師帽", from: 20, to: 0 }])),
     box("每壹頂單獨畫", h("div", { class: "hatdemo-all" }, names.map(n => h("span", null, hatPic(n), n)))));
   const st = h("style", null, `.hatdemo { position: fixed; inset: 0; z-index: 79; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); align-content: start; gap: 12px; padding: 12px; box-sizing: border-box; background: #3a2a1c; color: #3a2510; } .hatdemo section { padding: 10px 12px; border-radius: 6px; background: #f5e9cd; } .hatdemo section:last-of-type { grid-column: 1 / -1; } .hatdemo h3 { margin: 0 0 6px; font-size: 1rem; } .hatdemo p { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 8px; } .hatdemo-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; } .hatdemo-all > span { display: grid; justify-items: center; font-size: .75rem; text-align: center; } .hatdemo-all .hatpic { width: 60px; height: 60px; outline: 1px dotted #0003; }`);
-  document.body.append(st, page); if (arg === "swap") swap();
+  document.body.append(st, page); if (arg === "swap" || arg === "names") swap(arg === "names");
+  if (arg === "names") document.querySelectorAll(".hatswap-t")[5].click();
 }
