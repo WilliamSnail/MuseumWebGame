@@ -2,12 +2,13 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 // ================================================================
 //  Discord 聯動第三步：在 Discord 玩（決定 0051，docs/規劃/多人/Discord聯動規劃.md「第三步」）
 //  /pepe-21點、/pepe-大禮包、/pepe-餐車、/pepe-拚經濟、/pepe-實況、/pepe-斗內。要先綁定（沒綁定的人收到怎麼綁定或加入）。
-//  **規則只有壹套**：這裡呼叫的是 functions/casino/core.js 的 playCore 和 actDeal／actHitStand／actPack／actBuy／actEcon／liveAct，
+//  **規則只有壹套**：這裡呼叫的是 functions/casino/core.js 的 playCore 和 actDeal／actHitStand／actPack／actBuy／econCardDo／liveAct，
 //  遊戲（casino 這個 Function）呼叫的是同壹批。次數、上限、籌碼、存檔都跟遊戲共用，不會因為換到 Discord 多拿壹份。
 //  **3 秒**：每壹個動作當場把交易做完就回，不先回再繼續做（Function 回完不保證還能跑），也不編輯訊息演出：結果壹次排好回完。
 //  公開與否：21 點的牌局、餐車只有本人看得到（ephemeral）；大禮包、拚經濟、實況、斗內回在頻道。
 //    21 點打完，頻道另外有壹行結果（走 outbox，同壹個人 5 分鐘內連打併成壹則：shared/discord/out.js 的 dcOutBjAdd，functions/discord/out.js 的 processBj）。
 //  按鈕：custom_id 是「bj:hit|stand:{seq}:{Discord ID}」；seq 擋掉連按兩下和過期的按鈕，Discord ID 擋掉別人按（再驗 interaction 的使用者）。
+//    拚經濟（12-24 起是小遊戲「追加預算」，決定 0200）：選卡、追加、收手都換掉同壹則；拚完的那則留著，「再拚壹次」另外開壹則。
 //  存檔：21 點（連勝連敗的心情、理智）和餐車（吃了加心情）會改存檔，跟遊戲壹樣在同壹個交易裡寫、rev 加壹、事後通知 save_changed（見 casino.js 的 playCore）。
 //    改的是存檔裡「挑戰模式」的那位參觀者（profiles.challenge），跟遊戲裡的賭場壹樣；沒有存檔或沒有挑戰模式的人，只算籌碼，沒有心情、理智的變化。
 //  回覆壹律過 dcScrub：不放 email、理智、怪癖、靈感；暱稱過 dcNick；不 @ 任何人。
@@ -15,12 +16,12 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { getFirestore } from "firebase-admin/firestore";
 import { casFoodLeft, casWalletFix } from "../shared/casino/wallet.js";
 import { casPoorReason } from "../shared/bank/loan.js";
-import { CAS_MENU } from "../shared/casino/text.js";
+import { CAS_ECON, CAS_MENU } from "../shared/casino/text.js";
 import { DC_BET_OPT, DC_PACK_OPT, DC_LIVE_OPT, DC_CMD, DC_TEXT, dcReply, dcText, dcUpdate } from "../shared/discord/core.js";
-import { dcBjButtons, dcBjText, dcBorrowText, dcBorrowTip, dcCustomParse, dcDonateText, dcEconText, dcFoodMenu, dcFoodText, dcLiveOffText, dcLiveOnText, dcPackText, dcReasonText, dcScrub, dcYugaLine } from "../shared/discord/play.js";
+import { dcBjButtons, dcBjText, dcBorrowText, dcBorrowTip, dcCustomParse, dcDonateText, dcEconFresh, dcEconMsg, dcFoodMenu, dcFoodText, dcLiveOffText, dcLiveOnText, dcPackText, dcReasonText, dcScrub, dcYugaLine } from "../shared/discord/play.js";
 import { DAY_DATA } from "../shared/day_data.js";
 import { taipeiDay } from "../shared/core/logic.js";
-import { actBuy, actDeal, actEcon, actHitStand, actPack, actRelief, cryptoRng, liveAct, no, playCore, shape } from "../casino/core.js";
+import { actBuy, actDeal, actHitStand, actPack, actRelief, cryptoRng, econCardDo, econCardNow, liveAct, no, playCore, shape } from "../casino/core.js";
 import { linkedUid } from "./data.js";
 import { outBj } from "./out.js";
 
@@ -132,11 +133,32 @@ async function onFood(p, c, now) {
 }
 
 // ---------- 拚經濟 ----------
+// 打指令、按「再拚壹次」：正在拚的（在遊戲裡開的也壹樣）就接著拚，沒有才給今天的三張卡。昨天沒收手的，選卡那壹下會自動收手
 async function cmdEcon(p) {
   const me = await playerOf(p.discordId);
   if (!me) return NONE();
-  const r = await playCore(me, "", {}, actEcon);
-  return r.ok ? dcReply(dcEconText(me.nick, r), false) : reasonReply(r);
+  const r = await playCore(me, "", {}, ctx => ({ ok: true, v: econCardNow(ctx), day: ctx.day }));
+  if (!r.ok) return reasonReply(r);
+  if (!(r.v.run && r.v.run.today) && r.v.left <= 0) return reasonReply({ reason: CAS_ECON.none });
+  const m = dcEconMsg(me.nick, r.v, r.day, p.discordId);
+  return dcReply(m.text, false, m.comps);
+}
+async function onEcon(p, c) {
+  if (c.discordId !== p.discordId) return dcReply(DC_TEXT.econNotYours, true);
+  if (c.op === "again") return cmdEcon(p);
+  const me = await playerOf(p.discordId);
+  if (!me) return NONE();
+  const r = await playCore(me, "", {}, ctx => {
+    const v = econCardNow(ctx), now = { v, day: ctx.day };
+    if (!dcEconFresh(c, v, ctx.day)) return Object.assign(no({ reason: DC_TEXT.econStale }), now, { stale: true });
+    const card = v.cards[c.op === "pick" ? c.x : v.run.card] || {}, title = c.op === "pick" ? card.title : v.run.title;
+    const o = econCardDo(ctx, { op: c.op === "pick" ? "start" : c.op, card: c.x });
+    return o.ok ? Object.assign(o, { v: econCardNow(ctx), day: ctx.day, title, tier: card.tierName }) : o;
+  });
+  // 連按兩下、過期的按鈕：什麼都沒改。還在拚的換成現在的樣子；已經拚完的不換，不然結果會被蓋掉
+  if (!r.ok && !(r.stale && r.v.run && r.v.run.today)) return reasonReply(r);
+  const m = dcEconMsg(me.nick, r.v, r.day, p.discordId, r.ok ? { res: r.econRes, title: r.title, tier: r.tier } : { note: DC_TEXT.bjStale });
+  return dcUpdate(m.text, m.comps);
 }
 
 // ---------- 實況、斗內（Discord 的回覆本身就是公開的，所以不另外寫 outbox：liveAct 的 out: false） ----------
@@ -172,5 +194,6 @@ export async function onComponent(p, now) {
   if (!c) return dcReply(dcText("noButton"), true);
   if (c.kind === "bj" && p.componentType === 2) return onBj(p, c);
   if (c.kind === "food" && p.componentType === 3) return onFood(p, c, now);
+  if (c.kind === "econ" && p.componentType === 2) return onEcon(p, c);
   return dcReply(dcText("noButton"), true);
 }

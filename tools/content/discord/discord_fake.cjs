@@ -620,7 +620,17 @@ async function all() {
   await check("次數和上限跟遊戲共用：拚經濟壹天 3 次（遊戲 2 次 + Discord 1 次），第 4 次兩邊都被擋", async () => {
     const u = await bindNew("拚經濟共用"); const per = NUMS.casino.econ.perDay;
     for (let i = 0; i < per - 1; i++) assert.ok((await u.call("casino", { act: "econ" })).result.ok !== false);
-    const r = await say("/pepe-拚經濟", u.did); assert.strictEqual(r.flags, 0, r.text); has(r.text, "拚了壹次經濟", "拚 經濟，做 就對了", "今天還能拚 0 次"); hasNot(r.text, "理智", "@");
+    const r = await say("/pepe-拚經濟", u.did); assert.strictEqual(r.flags, 0, r.text); has(r.text, "選壹張政策", "成功率", "今天還能拚 1 次"); hasNot(r.text, "理智", "@"); assert.strictEqual(btns(r).length, 3);
+    assert.strictEqual((await walletOf(u.uid)).ec.n, per - 1, "只看卡不算次數");
+    const other = await press(btns(r)[0], (await bindNew("別人")).did); assert.strictEqual(other.flags, 64); has(other.text, "這不是你的"); assert.strictEqual((await walletOf(u.uid)).ec.n, per - 1);
+    const [a, b] = await Promise.all([press(btns(r)[0], u.did), press(btns(r)[0], u.did)]); assert.strictEqual((await walletOf(u.uid)).ec.n, per, "連按兩下只算壹次"); // 壹個照拚，另壹個說畫面不是最新的
+    let last = [a, b].find(x => x.type === 7 && !x.text.includes("畫面不是最新的")); assert.ok(last, a.text + "｜" + b.text); has(last.text, "拚 經濟，做 就對了"); hasNot(last.text, "理智", "@", "undefined");
+    const back = await say("/pepe-拚經濟", u.did); // 過了第壹關：重新打指令會接著拚；沒過：今天拚夠了
+    if (btns(last).length) {
+      has(back.text, "正在拚"); const h0 = await houseNow(), stop = btns(last).find(x => x.startsWith("ec:stop:")); last = await press(stop, u.did); assert.strictEqual(last.type, 7); has(last.text, "拚了壹次經濟", "收手"); assert.ok((await houseNow()) > h0, "撥款進莊家");
+      const h1 = await houseNow(), twice = await press(stop, u.did); assert.strictEqual(twice.flags, 64); has(twice.text, "不是最新的"); assert.strictEqual(await houseNow(), h1, "收手連按兩下不會再撥壹次");
+    }
+    has(last.text, "今天拚夠了"); assert.strictEqual(btns(last).length, 0);
     const r2 = await say("/pepe-拚經濟", u.did); assert.strictEqual(r2.flags, 64); has(r2.text, "今天拚夠了");
     const g = await u.call("casino", { act: "econ" }); assert.ok(g.result.ok === false, "遊戲這邊也被擋");
     assert.strictEqual((await walletOf(u.uid)).ec.n, per);
