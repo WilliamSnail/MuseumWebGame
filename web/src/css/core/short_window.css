@@ -67,8 +67,9 @@
   .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs .bank-tl-long { display: none; } .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs .bank-tl-short { display: inline; }
   .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs .bank-tabbtn { justify-content: center; gap: 6px; padding: 0 4px; }
   .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-ticker.bank-ticker { display: none; } /* 左邊清單就有，高度給買賣 */
-  .bank-stk-list .bank-bh span { white-space: nowrap; } .bank-stk-list .bank-book.stocks .bank-bh, .bank-stk-list .bank-book.stocks .bank-row.stock { grid-template-columns: minmax(48px, 1fr) 78px minmax(0, 52px); }
+  .bank-stk-list .bank-bh span { white-space: nowrap; } .bank-stk-list .bank-book.stocks .bank-bh, .bank-stk-list .bank-book.stocks .bank-row.stock { grid-template-columns: minmax(48px, 1fr) 78px 66px; } .bank-stk .bank-stk-body { grid-template-columns: minmax(262px, 5fr) minmax(0, 7fr); } .bank-stk-list .bank-row.stock > :first-child { max-width: 100%; } /* 清單至少 262：價錢、漲跌、七位數的市值放得下；名字太長就「…」 */
   .bank-sv-stats .bank-sv-cards { display: flex; flex-wrap: wrap; } .bank-sv-stats .bank-sv-cards > div { flex: 1 1 auto; } .bank-sv-stats .bank-sv-cards dd { white-space: nowrap; } /* 數字不折行，放不下就換一排 */
+  .bank-fg-list > header :is(h3, small) { white-space: nowrap; } .bank-fg-list > header .k2 { width: auto; } /* 清單窄，標題不折成兩行 */
   .bank-fg-tiles .bank-fg-chg { display: none; } /* 四格排成壹行，賺賠的百分比會壓到隔壁格；清單每壹檔都有寫 */
   .bank-stk .bank-sv > .bank-chartbox { order: 1; } .bank-stk .bank-sv > :is(.bank-hint, .bank-stk-notes, .bank-who) { order: 2; } /* 買進、賣出不用捲就看得到，走勢圖接在下面 */
   .bank-hm { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: max-content; } .bank-hm-card { min-height: 262px; } /* 照內容長高：minmax(262px, auto) 會停在 262，頁尾的連結被切掉（12-25） */
