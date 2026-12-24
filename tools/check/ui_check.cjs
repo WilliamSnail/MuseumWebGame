@@ -303,6 +303,10 @@ async function waitDrawn(B, tries = 40, gap = 500) {
   for (let i = 0; i < tries; i++) { if (await B.evaluate("document.documentElement.dataset.drawn === '1'")) return true; await sleep(gap); }
   return false;
 }
+// 地下走樓梯的過場（.crate-walk）蓋著整頁：收掉才能量。等過就回 true（剛收掉，東西還在動）；等不到丟錯，算沒過（12-25：機器慢，1920 寬報了六件假的「點不到」）
+async function walkOff(evaluate, ms = 30000, gap = 200) {
+  for (let t = 0; ; t += gap) { if (!await evaluate("!!document.querySelector('.crate-walk')")) return t > 0; if (t >= ms) throw new Error(`走樓梯的過場等了 ${ms / 1000} 秒還沒收，蓋著整頁，沒有量`); await sleep(gap); }
+}
 async function rightPage(evaluate, scr) {
   if (scr.has && !await evaluate(`document.body.innerText.includes(${JSON.stringify(scr.has)})`)) throw new Error(`量到的不是這一頁：${scr.id} 畫面上沒有「${scr.has}」`);
 }
@@ -416,4 +420,4 @@ function argIssue(args, ids, sizes) {
   const like = x => { const l = ids.filter(i => i.startsWith(x.split(":")[0])); return l.length ? `（有：${l.join("、")}）` : ""; };
   return [...noS.map(x => `沒有「${x}」這個畫面${like(x)}`), ...noZ.map(x => `沒有「${x}」這種大小（有：${sizes.join("、")}）`)].join("\n");
 }
-module.exports = { rightPage, argIssue, openBrowser, waitDrawn, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, TALL_MAIN, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };
+module.exports = { rightPage, walkOff, argIssue, openBrowser, waitDrawn, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, TALL_MAIN, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };

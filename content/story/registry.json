@@ -518,7 +518,21 @@
         "c-sweat-try",
         "c-name-tag",
         "c-old-card",
-        "c-small-steps"
+        "c-small-steps",
+        "c-queue-last"
+      ]
+    },
+    {
+      "id": "fail-labels",
+      "name": "失敗作的說明牌（改成「還沒被找到。」）",
+      "kind": "物",
+      "words": [
+        "說明牌"
+      ],
+      "status": "planted",
+      "payoff": "2026-W52 d7",
+      "clues": [
+        "c-new-labels"
       ]
     },
     {
