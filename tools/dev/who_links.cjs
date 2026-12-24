@@ -4,10 +4,12 @@
 // 用法：npm run links -- docs/規劃/玩法/星盤鎖和銅門規劃.md
 //       npm run links -- 0067            決定編號
 //       npm run links -- planPortrait    函式、class、設定的名字（整個字對到才算）
+//       npm run links -- NUM.casino.fx.staleMin   設定的數值：全名、或最後兩段（fx.staleMin）都算。npm run tune 改完會自己印
 const fs = require("fs"), path = require("path"), { execFileSync } = require("./child.cjs"), ROOT = path.join(__dirname, "..", "..");
 const GROUPS = [["規則、操作（寫錯會害下一個人做錯）", /^(AGENTS|README)\.md$|^docs\/(規則|操作)\/|^docs\/[^/]+\.md$|^content\/.*README\.md$|^content\/schedule\/|^tools\/.*\.md$/], ["規劃", /^docs\/規劃\//], ["決定", /^docs\/決定\//], ["程式", /\.(js|cjs|mjs|css|yml|py|json)$/], ["維護日誌", /^docs\/維護日誌\//]];
 function asker(q) {
   if (/^\d{4}$/.test(q)) { const re = new RegExp(`(?:決定|第)\\s*${q}|決定/${q}-|[（、/]${q}(?=[）、/])`); return l => re.test(l); }
+  if (/^NUM\./.test(q)) { const p = q.split(".").slice(1), esc = s => s.split(".").join("\\."), re = new RegExp(`(^|[^\\w$.])(NUM\\.)?(${[p.join("."), p.slice(-2).join(".")].map(esc).join("|")})(?![\\w$])`); return p.length > 1 ? l => re.test(l) : l => l.includes(q); }
   if (/[/.]/.test(q)) { const b = path.posix.basename(q.replace(/\\/g, "/")), stem = b.replace(/\.(md)$/, ""); return l => l.includes(b) || (stem !== b && l.includes(stem)); }
   const re = new RegExp("(^|[^\\w$])" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^\\w$]|$)"); return l => re.test(l);
 }
@@ -17,7 +19,7 @@ function who(q, docs) {
   return out.filter(g => g.rows.length);
 }
 function load() { return Object.fromEntries(execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }).split("\0").filter(f => /\.(md|js|cjs|mjs|css|yml|py)$|^content\/.*\.json$/.test(f) && !/檔案表\.md|改名對照|決定\/README|^content\/(weeks|notices)\//.test(f) && fs.existsSync(path.join(ROOT, f))).map(f => [f, fs.readFileSync(path.join(ROOT, f), "utf8")])); }
-module.exports = { who };
+module.exports = { who, load };
 if (require.main === module) {
   const a = process.argv.slice(2), q = a.find(x => !x.startsWith("--")); if (!q) { console.error("用法：npm run links -- 檔案、決定編號或名字 [--all]"); process.exit(1); }
   const r = who(q, load()), max = a.includes("--all") ? 1e9 : 12; if (!r.length) console.log("沒有人提到它");

@@ -114,6 +114,12 @@ function defaultSim() {
 }
 const fmt = v => (typeof v === "number" ? (Number.isInteger(v) ? v.toLocaleString("en-US") : String(Math.round(v * 10000) / 10000)) : String(v));
 
+// 改了數值，誰寫到它：規則、規劃、決定裡的數字要跟著改（12-24 查到決定 0184 還寫 3 分鐘，數值早就是 10）
+function told(changes, log) {
+  const W = require("./who_links.cjs"), names = [...new Set(changes.filter(c => c.kind === "config" && c.root === "NUM").map(c => [c.root, ...c.path].join(".")))]; if (!names.length) return;
+  const docs = W.load();
+  for (const n of names) { const rows = W.who(n, docs).filter(g => /規則|規劃|決定/.test(g.name)).flatMap(g => g.rows); if (rows.length) { log(`文件寫到 ${n} 的地方，數字不一樣就跟著改（決定在「狀態」那行補一句）：`); rows.slice(0, 12).forEach(r => log("  " + r.at)); } }
+}
 // 主流程：回傳 { ok, applied, checks, sim }；log 是輸出函式
 function run(o, ctx, deps = {}, log = console.log) {
   const changes = readChanges(o), files = filesFor(changes, ctx), snap = snapshot(files), result = { ok: false, applied: [], checks: [], sim: null };
@@ -132,6 +138,7 @@ function run(o, ctx, deps = {}, log = console.log) {
     result.ok = bad === 0;
   } catch (e) { restore(snap); throw e; }
   if (!result.ok || o.dry) { restore(snap); log(!result.ok ? "✗ 有壹項沒過：檔案已經還原成原本的樣子，什麼都沒寫。" : "（--dry：已還原，沒留下任何改動。）"); } else log("✓ 都過了，改好了。記得寫日誌（類型：平衡）。");
+  if (result.ok && !o.dry && ctx.configFile === CONFIG) told(changes, log); // 測試用假的設定檔，不查
   return result;
 }
 module.exports = { parseArgs, parseChange, patchConfig, literalOf, run, defaultChecks };
