@@ -77,7 +77,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
   npcs.forEach((n, i) => {
     const id = isObj(n) && typeof n.id === "string" ? n.id : "", w = `content/npc/${isObj(n) && n.__file || "第 " + (i + 1) + " 筆"}`;
     if (!isObj(n)) { E(w, "要是物件"); return; }
-    const allowed = ["id", "name", "kind", "note", "ledger", "story", "likes", "route", "budget", "job", "arc", "branch", "casino", "cellar", "bond", "stay", "__file"]; // job：隸屬哪個單位（內容由 tools/check/world_check.cjs 檢查，決定 0086）
+    const allowed = ["id", "name", "kind", "note", "ledger", "story", "likes", "route", "budget", "job", "arc", "branch", "casino", "cellar", "bond", "stay", "talk", "__file"]; // job：隸屬哪個單位（內容由 tools/check/world_check.cjs 檢查，決定 0086）
     if (n.bond != null) { // 旅客好感度的文字（11-22）：稱號、送禮喜好和反應；格式照交代人（content/givers）
       const b = n.bond, bw = w + ".bond", BAD = /[A-Za-z0-9]|贏|輸|賺|賠|籌碼|掏錢/, CATS = ["稀有度", "心情", "顏色", "帽子", "姿勢"], RAR = ["普通", "稀有", "超稀有", "傳說級稀有", "不可名狀"];
       if (!isObj(b)) E(bw, "要是物件");
@@ -138,6 +138,13 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
         Object.keys(s).forEach(k => { if (!["daily", "mul"].includes(k)) E(sw, `不認得「${k}」`); });
       }
     }
+
+    // 展廳留言（可以不寫）：每天輪壹句，代替故事線的字。天天來的人壹定要寫，不然每天留同壹句
+    if (n.talk !== undefined) {
+      if (trace) E(w + ".talk", "劇情角色不留言，不要寫 talk");
+      else if (!Array.isArray(n.talk) || n.talk.length < 6 || n.talk.length > 14 || new Set(n.talk).size !== n.talk.length) E(w + ".talk", "要是 6～14 句的陣列，不能重複");
+      else n.talk.forEach((s, i) => text(`${w}.talk[${i}]`, s, 30));
+    } else if (n.stay && n.stay.daily === true) E(w, "天天來的常客要寫 talk（展廳留言 6 句以上，每天輪壹句）");
 
     // 賭場打法和台詞（旅客、委託人才有；劇情角色不放）
     if (n.casino !== undefined) {

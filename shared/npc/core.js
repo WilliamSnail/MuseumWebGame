@@ -96,7 +96,8 @@ export function npcStoryLine(npcId, date, counters, list = NPC_PEOPLE) {
   const n = npcById(npcId, list);
   if (!n || n.kind === "trace") return null;
   const a = npcArcNow(n, date, counters);
-  const text = (a && a.text) || n.story;
+  const talk = Array.isArray(n.talk) ? n.talk : [], t = Date.parse(date + "T00:00:00Z") / 86400000; // 天天來的常客自己的留言：照日期輪，不會每天同壹句
+  const text = (talk.length && Number.isFinite(t) && talk[t % talk.length]) || (a && a.text) || n.story;
   return text ? { who: n.name, text, story: true, npc: n.id, step: a ? a.step : 0 } : null;
 }
 // 館內近況：每位 NPC 現在這壹段的 news，段落新的先（from 大的先）；同壹天解鎖的照「日期＋id」的雜湊排，每天換不同的人，最多 max 則。給展廳的小字
