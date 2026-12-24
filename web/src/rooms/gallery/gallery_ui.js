@@ -129,7 +129,7 @@ export function galleryRoom(root, params) {
   else if (tab === "show" || tab === "day") {
     const s = tab === "show" ? show : old, seen = s.works.length - leftWork(S, s);
     body = wall({ kind: tab, tag: tab === "show" ? "今日特展" : `這週${DAY[params.day - 1]}的展`, title: s.title, intro: s.intro, dots: [seen, s.works.length], box: calm ? quirkHereBox("calm") : null,
-      facts: tab === "show" ? [`靈感 ${S.showInsp[today] || 0}／${NUM.story.showInspDay}`, `${hrs} 小時後換展`] : ["前幾天的展：還沒賣掉的可以買，看了沒有靈感"],
+      facts: tab === "show" ? [`靈感 ${S.showInsp[today] || 0}／${NUM.story.showInspDay}`, `${hrs} 小時後換展`] : ["沒賣掉的還能買，看了沒有靈感"],
       items: s.works.map(w => ({ el: storyPiece(W, w, tab === "show"), foot: artPriceTag(w.id) })) });
   } else {
     const g0 = NUM.galleryInsp[0], gN = NUM.galleryInsp[NUM.galleryInsp.length - 1];

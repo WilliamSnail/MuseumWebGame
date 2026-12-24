@@ -43,7 +43,7 @@ async function load(force) {
   try { const r = await NET.call("art", { act: "catalog" }); failed = !(r && r.ok); if (r && r.ok) { works = r.works || []; at = Date.now(); } } catch (e) { failed = true; }
   loading = false;
 }
-export const bookBrief = () => (works ? `${works.length} 幅` : "每幅在誰手上");
+export const bookBrief = () => (works ? `${works.length} 幅` : "查主人");
 
 const to = p => go("gallery", Object.assign({ tab: "book" }, p), { action: false });
 const thumb = x => h("i", { class: "gk-pic", "aria-hidden": "true", html: ART_HOOKS.art(x.id) || "" });
