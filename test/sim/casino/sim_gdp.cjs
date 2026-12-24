@@ -26,7 +26,6 @@ function run(N, seed) {
   G.setRng(G.mulberry32(seed));
   const house = G.casHouseFix(G.casHouseNew(), D0).house;
   const ws = Array.from({ length: N }, () => G.casWalletFix(G.casWalletNew(), D0));
-  const room = G.CELLAR[0].rooms.map(r => r.id);
   const ticketDay = Math.round(VISITORS * SCORE * G.NUM.casino.ticket.perScore);
   let prev = G.casBookSnap(ws, house, 0, D0);
   const series = [], cnt = { active: 0 }, counts = [];
@@ -41,7 +40,7 @@ function run(N, seed) {
       const c0 = w.chips;
       G.casOpenPacks(w, house, 2, day);
       for (let k = 0; k < 3; k++) G.casEconPlay(w, house, day);
-      G.casCellarFind(w, house, room[d % room.length], day);
+      G.casCellarDive(w, house, { id: "s", floor: 1 + (d % 5) }, day); // 每天走壹場地下，從海底撈（12-24 以前是撿籌碼）
       G.casJobChips(w, house, ["0", "1", "2", "3", "4"], day);
       G.casBuy(w, house, 1 + (d % 4), day);
       G.casMint(w, "ticket", Math.round(ticketDay * G.NUM.casino.ticket.ownerPct / 100));

@@ -128,19 +128,16 @@ T("eventScale：沒有活動原樣；×1.5 小數用亂數進位；整數不擲�
   assert.ok(Math.abs(sum / 4000 - 1.5) < 0.05, "平均 1.5：" + sum / 4000);
   assert.ok(G.eventScale({ mult: 99 }, 10) <= 50, "倍率有上限");
 });
-T("eventRunOf／eventRunFix：記下來的樣子；壞的變 null；多的趟數最多 1", () => {
+T("eventRunOf／eventRunFix：記下來的樣子；壞的變 null；以前記的「多 1 趟」（extra）讀得進來", () => {
   const r = G.eventRunOf(first());
-  assert.deepStrictEqual(J(r), { id: "2026-W46/double11", kind: "coopBoost", title: "雙 11 的招領箱加班夜", mult: G.NUM.events.coopBoost.mult, extra: 1, until: first().end });
+  assert.deepStrictEqual(J(r), { id: "2026-W46/double11", kind: "coopBoost", title: "雙 11 的招領箱加班夜", mult: G.NUM.events.coopBoost.mult, extra: 0, until: first().end });
   assert.deepStrictEqual(J(G.eventRunFix(J(r))), J(r));
   [null, 5, "x", [], {}, { kind: "zzz" }].forEach(x => assert.strictEqual(G.eventRunFix(x), null));
   assert.strictEqual(G.eventRunOf(null), null);
   assert.strictEqual(G.eventRunFix({ kind: "coopBoost", mult: "abc", extra: 9 }).extra, 1);
-  assert.strictEqual(G.eventExtraTurns({ kind: "coopBoost", extra: 9 }), 1);
-  assert.strictEqual(G.eventExtraTurns({ kind: "trialBoost", extra: 1 }), 0);
-  assert.strictEqual(G.eventExtraTurns(null), 0);
 });
 
-// ---------- 合作地下 ----------
+// ---------- 一個館友 ----------
 const DATE = "2026-11-11", NOW = tw(DATE, "21:30");
 const BASE = { 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "沒有", 姿勢: "站著" };
 function person(turns = 0) {
@@ -152,102 +149,6 @@ function person(turns = 0) {
   return P;
 }
 const mk = (P, o = {}) => G.finishMake(P, Object.assign({}, BASE, o), { natural: 50 }).key;
-function party(ids, o = {}) {
-  const Ps = {}, members = ids.map(id => { const P = person(o.turns && o.turns[id]); Ps[id] = P; return { id, name: id, P, keys: [mk(P)] }; });
-  const st = G.coopBegin(members, 1, DATE, o.at || NOW, { id: "ev" + (o.seed || 1), fun: true, event: o.event === undefined ? null : o.event });
-  assert.ok(st.ok, st.reason);
-  return { run: st.run, Ps };
-}
-const safe = run => { const c = G.coopRoom(run).choices.findIndex(x => x.check.type === "none"); return c < 0 ? 0 : c; };
-function walkFloor(run, Ps, ids, at) {
-  let guard = 0;
-  while (run.phase !== "floorDone" && run.phase !== "over" && run.phase !== "guess" && guard++ < 60) {
-    if (run.phase === "vote") ids.forEach(id => G.coopAct(run, Ps, id, "vote", { choice: safe(run) }, at));
-    else if (run.phase === "carry") ids.forEach(id => G.coopAct(run, Ps, id, "carry", { side: "skip" }, at));
-    else ids.forEach(id => G.coopAct(run, Ps, id, "ack", {}, at));
-  }
-}
-const EV = () => G.eventRunOf(first());
-
-T("開始時在活動內：run.event 記下來，存進 JSON 再讀回來還在；沒有活動就是 null", () => {
-  const a = party(["a", "b"], { event: EV() });
-  assert.strictEqual(a.run.event.kind, "coopBoost");
-  assert.strictEqual(G.coopFix(J(a.run)).event.mult, G.NUM.events.coopBoost.mult);
-  assert.strictEqual(G.viewFor(a.run, "a").event.title, "雙 11 的招領箱加班夜");
-  assert.strictEqual(party(["a"]).run.event, null);
-  const old = J(party(["a"]).run); delete old.event;
-  assert.strictEqual(G.coopFix(old).event, null, "舊的 run 沒有這一欄也行");
-  const broken = J(a.run); broken.event = "壞掉"; assert.strictEqual(G.coopFix(broken).event, null);
-});
-T("猜對：活動中 ×1.5（B1：6 + 2 = 8 → 12）；不在活動內不變；在活動中開始，過了 22:00 才猜也照算", () => {
-  const go = event => {
-    const start = tw(DATE, "21:59", 50), o = party(["a", "b", "c"], { event, at: start });
-    const ids = ["a", "b", "c"], res = G.COOP_RESIDENTS.find(x => x.id === o.run.truth.id);
-    o.run.truth.found = res.ev.map(kind => ({ kind, by: "a", room: "1a", fake: false }));
-    const late = tw(DATE, "22:00", 5); // 21:59:50 出發，22:00:05 才走完、猜：已經過了活動
-    walkFloor(o.run, o.Ps, ids, late);
-    assert.strictEqual(o.run.phase, "guess");
-    const i0 = o.Ps.a.insp;
-    ids.forEach(id => G.coopAct(o.run, o.Ps, id, "guess", { id: res.id }, late));
-    return o.Ps.a.insp - i0;
-  };
-  const base = G.COOP.truth.insp + 1 * G.COOP.truth.perFloor;
-  assert.strictEqual(go(null), base);
-  assert.strictEqual(go(EV()), base * G.NUM.events.coopBoost.mult);
-});
-T("搬回來：活動中 ×1.5（2 + 層數 = 3 → 4 或 5），不在活動內是 3", () => {
-  const go = (event, seed) => {
-    const o = party(["a", "b", "c"], { event, seed });
-    o.run.carry.idx = 0;
-    ["a", "b", "c"].forEach(id => G.coopAct(o.run, o.Ps, id, "vote", { choice: safe(o.run) }, NOW));
-    o.run.members.forEach(m => G.coopAct(o.run, o.Ps, m.id, "ack", {}, NOW));
-    const i0 = o.Ps.c.insp;
-    G.setRng(() => 0.15);
-    G.coopAct(o.run, o.Ps, "a", "carry", { side: "L" }, NOW); G.coopAct(o.run, o.Ps, "b", "carry", { side: "R" }, NOW); G.coopAct(o.run, o.Ps, "c", "carry", { side: "skip" }, NOW);
-    assert.strictEqual(o.run.carry.result.kind, "ok");
-    return o.Ps.c.insp - i0;
-  };
-  const base = G.COOP.carry.insp + 1;
-  assert.strictEqual(go(null, 1), base);
-  const g = go(EV(), 2);
-  assert.ok(g === 4 || g === 5, "×1.5 → " + g);
-});
-T("這一趟沒獎勵（今天第 5 趟）：活動也不給靈感", () => {
-  const o = party(["a", "b"], { event: EV(), turns: { a: 4 } }); // a 已經 4 趟，加上這趟 5 趟 > 3 + 1
-  assert.strictEqual(o.run.members[0].rewarded, false);
-  assert.strictEqual(o.run.members[1].rewarded, true);
-});
-T("多 1 趟：活動內第 4 趟有獎勵、第 5 趟沒有；活動外第 4 趟沒有；最多只多 1 趟", () => {
-  const turn = (n, extra) => { const P = {}; const out = []; for (let i = 0; i < n; i++) out.push(G.coopTakeTurn(P, DATE, extra)); return out; };
-  assert.deepStrictEqual(turn(5, 0), [true, true, true, false, false]);
-  assert.deepStrictEqual(turn(5, 1), [true, true, true, true, false]);
-  assert.deepStrictEqual(turn(5, 99), [true, true, true, true, false], "資料寫再多也只多 1 趟");
-  assert.deepStrictEqual(turn(5, -3), [true, true, true, false, false]);
-  const P = {}; [0, 0, 0].forEach(e => G.coopTakeTurn(P, DATE, e)); // 活動外走了 3 趟
-  assert.strictEqual(G.coopTakeTurn(P, DATE, 0), false, "活動外的第 4 趟沒獎勵");
-  const Q = {}; [0, 0, 0].forEach(e => G.coopTakeTurn(Q, DATE, e));
-  assert.strictEqual(G.coopTakeTurn(Q, DATE, 1), true, "活動內開始的第 4 趟有");
-});
-T("多 1 趟走完整個流程：coopBegin 在活動內第 4 趟 rewarded；不在活動內不是；隔天重算", () => {
-  assert.strictEqual(party(["a"], { event: EV(), turns: { a: 3 } }).run.members[0].rewarded, true);
-  assert.strictEqual(party(["a"], { event: null, turns: { a: 3 } }).run.members[0].rewarded, false);
-  const o = party(["a"], { event: EV(), turns: { a: 3 } });
-  assert.strictEqual(o.Ps.a.coopDay.n, 4);
-  assert.strictEqual(G.coopTurnsLeft(o.Ps.a, DATE, EV()), 0);
-  assert.strictEqual(G.coopTurnsLeft(person(3), DATE, EV()), 1, "畫面上：活動中今天還有 1 趟");
-  assert.strictEqual(G.coopTurnsLeft(person(3), DATE), 0);
-  assert.strictEqual(G.coopTurnsLeft(person(3), DATE, { kind: "trialBoost", extra: 1 }), 0, "別種活動不算");
-  assert.strictEqual(G.coopTakeTurn({ coopDay: { date: "2026-11-10", n: 9 } }, DATE, 0), true, "隔天重算");
-});
-T("探險報告多一行限時活動", () => {
-  const o = party(["a", "b"], { event: EV() });
-  const rep = G.coopMakeReport(o.run, [], DATE);
-  assert.strictEqual(rep.lines[0].k, "event");
-  assert.ok(rep.lines[0].t.includes("雙 11 的招領箱加班夜") && rep.lines[0].t.includes("×1.5"));
-  const p = party(["a"]);
-  assert.ok(!G.coopMakeReport(p.run, [], DATE).lines.some(l => l.k === "event"));
-});
-
 // ---------- 試煉 ----------
 function trialP() {
   const P = person(); P.cellar.best = 1;
