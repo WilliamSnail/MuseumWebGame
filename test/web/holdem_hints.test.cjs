@@ -49,11 +49,12 @@ test("結算：淨贏多少、每個池子給誰、輸給什麼牌、沒份、�
   assert.equal(winLine(over), "淨贏 14 萬・三條"); assert.deepEqual(potLines(over), ["主池 20 萬給你", "邊池 30 萬給阿福（超過你放的）", "賭場抽 2.5 萬"]); assert.deepEqual(potLines(over, true), ["主池 20 萬給你", "賭場抽 2.5 萬", "邊池 30 萬給阿福（超過你放的）"], "手機：短的排同壹行");
   assert.equal(winLine(lose), "淨輸 38 萬・三條"); assert.deepEqual(potLines(lose), ["主池 126.34 萬給阿福（順子）", "邊池 2392 萬給阿福（超過你放的）", "賭場抽 3 萬"]);
   assert.deepEqual(potLines(lose, true), ["主池 126.34 萬給阿福（順子）", "邊池 2392 萬給阿福（超過你放的）"], "手機：下面還有補籌碼的鈕，抽水先不寫");
-  assert.equal(winLine(win), "淨贏 11.1 萬"); assert.deepEqual(potLines(win), ["大家都蓋牌，底池 18 萬給你", "多放的 23 萬沒人跟，退你", "賭場抽 9,000"]); for (const v of [over, lose, win]) assert.equal(Object.values(v.res.net).reduce((a, n) => a + n, 0), -v.res.rake, "假牌局的輸贏加起來要剛好是抽掉的");
+  assert.equal(winLine(win), "淨贏 11.1 萬"); assert.deepEqual(potLines(win), ["大家都蓋牌，底池 18 萬給你", "多放的 23 萬退你", "賭場抽 9,000"]); for (const v of [over, lose, win]) assert.equal(Object.values(v.res.net).reduce((a, n) => a + n, 0), -v.res.rake, "假牌局的輸贏加起來要剛好是抽掉的");
   over.res.names[ME] = undefined; delete over.res.names[ME]; assert.equal(potLines(over)[1], "邊池 30 萬給阿福（壹對）", "我早就蓋牌了：不寫超過你放的");
   over.res.back = { uid: "u-fu", amt: 5 }; assert.ok(!potLines(over).join().includes("退"), "別人退的不寫"); over.res.back = { uid: ME, amt: 50000 }; assert.equal(potLines(over, true).length, 3, "手機放不下：不寫抽水");
 });
 test("贏家全下以後離桌：名字看 res.nicks；手機的輸贏不留空格", async () => {
   const { potLines, netShort } = await mod, v = await at("lose"); v.seats = v.seats.filter(s => s.uid !== "u-fu"); v.res.nicks = { "u-fu": "阿福" }; assert.match(potLines(v)[0], /給阿福/);
-  assert.deepEqual([-12340000, 160000, 123000000, 0].map(netShort), ["-1234萬", "+16萬", "+1.23億", "0"]); assert.deepEqual([-12345678, -123400, 1000000, -9999].map(netShort), ["-1234萬", "-12.34萬", "+100萬", "-9,999"], "100 萬以上只寫整數");
+  assert.deepEqual([-12340000, 160000, 123000000, 0].map(netShort), ["-1234萬", "+16萬", "+1.23億", "0"]); assert.deepEqual([-12345678, -123400, 1000000, -9999].map(netShort), ["-1234萬", "-12.3萬", "+100萬", "-9,999"]); const { small } = await mod;
+  assert.deepEqual([523400, 12345600, 85500, 1234567890].map(small), ["52.3萬", "1234萬", "8.55萬", "12.3億"]); for (let n = 1; n < 1e10; n = n * 1.37 + 1) assert.ok(small(Math.floor(n)).replace(/[^0-9]/g, "").length <= 4, "最多四個數字：" + n);
 });

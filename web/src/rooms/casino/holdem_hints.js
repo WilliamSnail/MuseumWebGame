@@ -85,10 +85,11 @@ export function potLines(v, small) {
   const why = p => { if (fold || mine(p)) return ""; if (many && me && names[me.uid] && !(p.elig || []).includes(me.uid)) return "（超過你放的）"; const n = names[p.winners[0]]; return n ? `（${n}）` : ""; };
   const out = [], list = pots.map((p, i) => `${many ? (i ? (pots.length > 2 ? "邊池" + i : "邊池") : "主池") : fold ? "大家都蓋牌，底池" : "底池"} ${sum(p.amount)}給${who(p)}${why(p)}`);
   out.push(list.shift()); if (!small) out.push(...list.splice(0)); // 手機：短的跟主池排同壹行，邊池自己壹行，才不會變三行壓到牌
-  if (r.back && me && r.back.uid === me.uid && r.back.amt > 0) out.push(`多放的 ${sum(r.back.amt)}沒人跟，退你`);
+  if (r.back && me && r.back.uid === me.uid && r.back.amt > 0) out.push(`多放的 ${sum(r.back.amt)}退你`);
   if (r.rake && !(small && (out.length + list.length > 2 || tooShort(v)))) // 手機只放得下兩行：下面還要放補籌碼的鈕
     out.push(`賭場抽 ${casNum(r.rake)}`);
   return out.concat(list);
 }
-// 手機名牌上的輸贏：不留空格，100 萬以上只寫整數（「-1234萬」），跟頭像放在壹起才寫得下
-export const netShort = n => { const a = Math.abs(n); return (n > 0 ? "+" : n < 0 ? "-" : "") + casNum(a >= 1e6 && a < 1e8 ? Math.floor(a / 1e4) * 1e4 : a).replace(/ /g, ""); };
+// 手機名牌上的金額：不留空格、最多四個數字（「1234萬」「52.3萬」），跟頭像放在壹起才寫得下。準的數字在按鍵和結算那幾行
+export const small = n => { const step = n >= 1e9 ? 1e7 : n >= 1e8 ? 1e6 : n >= 1e6 ? 1e4 : n >= 1e5 ? 1e3 : 1; return casNum(Math.floor(n / step) * step).replace(/ /g, ""); };
+export const netShort = n => (n > 0 ? "+" : n < 0 ? "-" : "") + small(Math.abs(n));

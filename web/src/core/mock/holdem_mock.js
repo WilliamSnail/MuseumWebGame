@@ -24,7 +24,7 @@ export function holdemMockView(mode, me, now = Date.now()) {
   if (other) { view.toAct = KK; view.deadline = now + 17000; view.seats[2].bet = 20000; view.seats[2].put = 60000; view.curBet = 40000; view.seats[2].last = null; }
   if (mode === "full") { // 六個人坐滿、每個人都有動作
     const s = view.seats; s[0] = seat(FU, "阿福", { stack: 520000, put: 80000, bet: 40000, btn: true, last: { a: "raise", amt: 40000 } }); s[1] = seat(XY, "小雨", { stack: 210000, put: 20000, st: "fold", last: { a: "fold", amt: 0 } });
-    s.splice(2, 1, seat(KK, "名字很長的館友老K", { stack: 150000, put: 60000, bet: 40000, last: { a: "call", amt: 40000 } })); s.push(seat(MI, "阿咪", { stack: 1180000, put: 60000, bet: 40000, last: { a: "call", amt: 40000 } }), seat(CH, "阿茶", { stack: 0, put: 60000, bet: 40000, st: "allin", last: { a: "allin", amt: 40000 } }));
+    s.splice(2, 1, seat(KK, "名字很長的館友老K", { stack: 523400, put: 60000, bet: 40000, last: { a: "call", amt: 40000 } })); s.push(seat(MI, "阿咪", { stack: 12345600, put: 60000, bet: 40000, last: { a: "call", amt: 40000 } }), seat(CH, "阿茶", { stack: 0, put: 60000, bet: 40000, st: "allin", last: { a: "allin", amt: 40000 } }));
     log.push({ uid: CH, nick: "阿茶", a: "allin", amt: 40000, street: 2 });
   }
   if (mode === "join") Object.assign(view, { sitting: false, toAct: KK, seats: view.seats.filter(x => !x.me) }); // 被邀請來，還沒坐下
