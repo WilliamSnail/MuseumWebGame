@@ -151,6 +151,11 @@ T("一幅一主（決定 0229）：兩個人搶同一幅只有一個買到，另
 T("架上價：放著等不會比第一天便宜；收掉的日子照 shelfDays", G => {
   const C = G.NUM.art, h = fresh(G).house, it = { tier: 0, date: DAY }, first = G.casArtShelfPrice(it, "a", DAY, h);
   for (let i = 1; i < C.shelfDays; i++) assert.ok(G.casArtShelfPrice(it, "a", add(DAY, i), h) >= first, "第 " + i + " 天");
+  C.walkSd = 5; C.walkCap = 20; G.casArtSecret("test-secret");
+  let dropped = null; // 找壹幅之後會跌的：架上價要守在第一天
+  for (let n = 0; n < 400 && !dropped; n++) for (let i = 1; i < C.shelfDays && !dropped; i++) if (G.casArtPrice(it, "d" + n, add(DAY, i), null) < G.casArtPrice(it, "d" + n, DAY, null)) dropped = { id: "d" + n, day: add(DAY, i) };
+  assert.ok(dropped, "找不到會跌的畫");
+  assert.strictEqual(G.casArtShelfPrice(it, dropped.id, dropped.day, null), G.casArtShelfPrice(it, dropped.id, DAY, null));
   assert.strictEqual(C.shelfDays, 7);
 });
 T("名冊和清單：誰手上、經過誰；沒記名字的寫未知；還沒展出的不在清單", G => {
@@ -161,7 +166,7 @@ T("名冊和清單：誰手上、經過誰；沒記名字的寫未知；還沒�
   const works = [work("a"), work("legacy", 0, add(DAY, -30)), work("new"), work("future", 0, add(DAY, 3))];
   const list = G.casArtCatalog(works, s.house, book, { open: [{ work: "new" }] }, DAY, 7), by = Object.fromEntries(list.map(x => [x.id, x]));
   assert.ok(!by.future, "還沒展出的不能出現");
-  assert.strictEqual(by.a.where, "player"); assert.strictEqual(by.a.names.join(), "小明"); assert.strictEqual(by.a.last, 100);
+  assert.strictEqual(by.a.where, "player"); assert.strictEqual(by.a.names.map(x => x.name).join(), "小明"); assert.strictEqual(by.a.names[0].no, 1); assert.strictEqual(by.a.copies, 1); assert.strictEqual(by.a.last, 100);
   assert.strictEqual(by.legacy.where, "player"); assert.strictEqual(by.legacy.unknown, 2);
   assert.strictEqual(by.new.where, "auction");
   const y = G.casArtView({ chips: 1e9 }, s.house, {}, [work("a")], DAY, book).items[0];
@@ -342,9 +347,15 @@ T("補名冊：只加不改、重跑沒事、沒人拿著的得標畫記館外�
   const { backfill } = require("../../tools/fb/art_backfill.cjs");
   const book = G.casArtBookFix(null), owners = [{ uid: "u1", nick: "甲", own: { a: { d: DAY, paid: 5 } } }, { uid: "u2", nick: "乙", own: { a: { d: DAY, paid: 5 } } }];
   const done = [{ kind: "house", work: "b", price: 7 }, { kind: "house", work: "a", price: 7 }, { kind: "house", work: "c", price: null }, { kind: "player", work: "d", price: 7 }];
-  const r = backfill(G, book, owners, done);
-  assert.strictEqual(r.own, 2); assert.strictEqual(r.npc, 1); assert.strictEqual(book.works.b.npc, "館外收藏家"); assert.ok(!book.works.c && !book.works.d);
-  const again = backfill(G, book, owners, done);
+  const r = backfill(G, book, owners, done, { a: 1 });
+  assert.strictEqual(r.over, 1); assert.ok(book.filled);
+  assert.ok(G.casArtBookMay(book, "u1", { id: "a", date: DAY }, DAY)); assert.ok(!G.casArtBookMay(book, "u2", { id: "a", date: DAY }, DAY)); assert.ok(!G.casArtBookMay(book, "u1", { id: "a", date: add(DAY, 1) }, DAY)); assert.ok(!G.casArtBookMay(book, "u1", null, DAY));
+  book.works = {};
+  const r2 = backfill(G, book, owners, done, { a: 2 });
+  assert.strictEqual(r2.own, 2); assert.strictEqual(r2.npc, 2); assert.strictEqual(book.works.b.npc, "館外收藏家"); assert.ok(!book.works.c);
+  const two = G.casArtCopies({ art: { own: { a: 2 } } }, book, "a"); assert.strictEqual(two.copies, 2); assert.strictEqual(two.unknown, 0);
+  G.casArtBookAdd(book, "b", { day: DAY, how: "buy", uid: "u9", name: "", amt: 1 }); assert.strictEqual(book.works.b.npc, "館外收藏家", "旅客那份不能被洗掉");
+  const again = backfill(G, book, owners, done, { a: 2 });
   assert.strictEqual(again.own + again.npc, 0);
 });
 console.log(`藝術市場：${pass} 項過，${fail} 項沒過`);

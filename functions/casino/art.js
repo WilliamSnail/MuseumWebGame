@@ -8,7 +8,8 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { casArtBuy, casArtSecret, casArtSell, casArtShelfPrice, casArtTier, casArtView } from "../shared/casino/art.js";
-import { casArtBookAdd, casArtBookFix, casArtCatalog } from "../shared/casino/art_book.js";
+import { casArtBookAdd, casArtBookFix, casArtBookMay, casArtCatalog } from "../shared/casino/art_book.js";
+import { hashStr } from "../shared/core/logic_base.js";
 import { twSecret } from "../stock/tw.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { ECON_EVENTS } from "../shared/npc_data.js";
@@ -48,13 +49,13 @@ export const actArt = (ctx, d, lib = ART_WORKS) => {
   let r;
   const book = casArtBookFix(ctx.docs && ctx.docs[BOOK_PATH]);
   if (op === "buy") { const wk = workOf(d.id, lib); r = wk ? casArtBuy(ctx.w, ctx.house, ctx.P, wk, ctx.day, book) : { ok: false, reason: "館方沒有登記這幅畫" }; }
-  else if (op === "sell") r = casArtSell(ctx.w, ctx.house, ctx.P, String(d.id || ""), ctx.day);
+  else if (op === "sell") r = casArtBookMay(book, ctx.uid, workOf(d.id, lib), ctx.day) ? casArtSell(ctx.w, ctx.house, ctx.P, String(d.id || ""), ctx.day) : { ok: false, reason: CAS_ART.notOnBook };
   else r = { ok: false, reason: "沒有這個動作" };
   if (!r.ok) return no(r);
   ctx.saveDirty = true; // P.art 在存檔裡，同一個交易寫
   casArtBookAdd(book, String(d.id), { day: ctx.day, how: op, uid: ctx.uid, name: ctx.nick, amt: op === "buy" ? r.price : r.pay });
   (ctx.extraDocs || (ctx.extraDocs = [])).push([BOOK_PATH, { data: JSON.stringify(book) }]);
-  return shape(ctx, { lines: r.lines, art: casArtView(ctx.w, ctx.house, ctx.P, shelfWorks(ctx.day, lib), ctx.day, book) });
+  return shape(ctx, { lines: r.lines, art: casArtView(ctx.w, ctx.house, ctx.P, shelfWorks(ctx.day, lib), ctx.day, book, ctx.uid) });
 };
 
 export const art = onCall(async req => {
@@ -66,7 +67,7 @@ export const art = onCall(async req => {
     const S = parse(ss), P = S && S.profiles && S.profiles.challenge ? S.profiles.challenge : null;
     const w = casWalletFix(parse(ws), day), house = casHouseFix(parse(hs), day).house;
     casArtSecret(await twSecret()); // 價格含隨機走勢，要用跟交易同一個祕密
-    return { ok: true, chips: w.chips, art: P ? casArtView(w, house, P, shelfWorks(day), day, casArtBookFix(parse(bs))) : null };
+    return { ok: true, chips: w.chips, art: P ? casArtView(w, house, P, shelfWorks(day), day, casArtBookFix(parse(bs)), me.uid) : null };
   }
   if (act === "catalog") { // 館藏名冊（只讀）：展出過的畫、現在在誰手上。還沒展出的不送出去（shelfWorksAll 只給日期到了的）
     const day = taipeiDay(now());
@@ -74,7 +75,12 @@ export const art = onCall(async req => {
     const house = casHouseFix(parse(hs), day).house;
     casArtSecret(await twSecret()); // 架上價要跟買的時候同一個
     // 分類（現在買得到、館友、旅客、庫房照哪一週）由畫面做；這裡多給架上價、旅客屬於哪個集團
-    const works = casArtCatalog(shelfWorksAll(day), house, casArtBookFix(parse(bs)), casAucDocFix(parse(as)), day, NUM.art.shelfDays);
+    const book = casArtBookFix(parse(bs)), uids = new Set();
+    for (const w of Object.values(book.works)) { for (const u of Object.keys((w && w.own) || {})) uids.add(u); for (const h of (w && w.h) || []) if (h.u) uids.add(h.u); }
+    const nicks = {}; // 名字用現在的暱稱（改名、同名不會分錯人）；分組代號看不出 uid
+    for (const m of uids.size ? await db().getAll(...[...uids].map(u => db().doc(`members/${u}`))) : []) if (m.exists) nicks[m.id] = m.data().nick;
+    const salt = await twSecret();
+    const works = casArtCatalog(shelfWorksAll(day), house, book, casAucDocFix(parse(as)), day, NUM.art.shelfDays, (u, old) => ({ name: nicks[u] === undefined ? old : nicks[u], g: "g" + hashStr(`${salt}|art|${u}`).toString(36) }));
     for (const x of works) {
       if (x.where === "shelf") x.price = casArtShelfPrice(x, x.id, day, house);
       if (x.npcId) { const n = NPC_LIST.find(p => p.id === x.npcId); x.npcUnit = (n && n.job && n.job.unit) || null; }
@@ -179,12 +185,13 @@ export async function auctionTouch() {
 // 出價、拿去拍、取消：壹個交易（拍賣文件、錢包、存檔、莊家）
 async function auctionOp(me, d) {
   const op = String(d.act), t = now(), day = taipeiDay(t);
+  const id = String(d.id || "");
   const out = await db().runTransaction(async tx => {
-    const [as, ws, ss, hs] = await Promise.all([tx.get(aucRef()), tx.get(walletRef(me.uid)), tx.get(saveRef(me.uid)), tx.get(houseRef())]);
+    const [as, ws, ss, hs, bs] = await Promise.all([tx.get(aucRef()), tx.get(walletRef(me.uid)), tx.get(saveRef(me.uid)), tx.get(houseRef()), tx.get(db().doc(BOOK_PATH))]);
     const doc = casAucDocFix(parse(as)), w = casWalletFix(parse(ws), day), S = ss.exists ? parse(ss) : null, P = profileOf(S), house = casHouseFix(parse(hs), day).house;
     let r;
     if (op === "bid") r = casAucBid(doc, w, P, me.uid, String(d.id || ""), d.amt, day, t);
-    else if (op === "list") r = casAucList(doc, w, P, me.uid, house, String(d.id || ""), d.reserve, day, t);
+    else if (op === "list") r = !casArtBookMay(casArtBookFix(parse(bs)), me.uid, workOf(id), day) ? bad(CAS_ART.notOnBook) : casAucList(doc, w, P, me.uid, house, String(d.id || ""), d.reserve, day, t);
     else if (op === "cancel") r = casAucCancel(doc, P, me.uid, String(d.id || ""));
     else r = bad("沒有這個動作");
     if (!r.ok) return r;
