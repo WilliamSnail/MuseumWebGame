@@ -284,7 +284,7 @@ T("配件：10 個主題各一件，每週特展 3 件；有文字、不算進�
   assert.strictEqual(G.CORE_TOTAL, 1280, "圖鑑格數不變");
   const P = fresh(G);
   assert.strictEqual(G.unlockState(P, "帽子", "傳說的金冠").state, "limited");
-  assert.strictEqual(G.limitedCount(P).total, G.LIMITED_ITEMS.length);
+  assert.strictEqual(G.limitedCount(P).total, G.LIMITED_ITEMS.filter(x => !x.soon).length);
   // 買不到、免費解鎖抽不到
   for (let i = 0; i < 40; i++) { G.freeUnlock(P); }
   assert.ok(!P.unlocked.帽子.includes("傳說的金冠"));
