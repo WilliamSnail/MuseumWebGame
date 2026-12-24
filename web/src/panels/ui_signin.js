@@ -15,7 +15,7 @@
 import { LIMITED_ITEMS, NUM } from "../../../shared/core/config.js";
 import { SIGNIN_TEXT } from "../../../shared/core/systems_text.js";
 import { HOLIDAY_YEARS, funDaysOf, holidayOf, holidaysOn, nextHoliday } from "../../../shared/story/holidays.js";
-import { cycleReward, weekRewardText, limitedInfo, limitedCount, makeupCheck, makeupDays, ownsLimited, signIn, signMakeup, signPreview, signedOn, signinMonth, signinState, stockOf, useTarget, wearDeco, weekProgress, wornDeco } from "../../../shared/social/signin.js";
+import { cycleReward, weekRewardText, limitedInfo, limitedCount, moreHat, makeupCheck, makeupDays, ownsLimited, signIn, signMakeup, signPreview, signedOn, signinMonth, signinState, stockOf, useTarget, wearDeco, weekProgress, wornDeco } from "../../../shared/social/signin.js";
 import { itemName, stampHow } from "../../../shared/story/core.js";
 import { storyState } from "../../../shared/story/state.js";
 import { pocketName } from "../../../shared/cellar/items.js";
@@ -88,7 +88,7 @@ function gainRow(g, close) {
   if (g.kind === "pocket") return h("li", { class: "sg-gain" }, icon("bag"), h("span", null, `${pocketName(g.id)} ×${g.n}（地下用）`)); // 地下的道具（決定 0208）
   if (g.kind === "hat") return h("li", { class: "sg-gain" }, hatMatIcon(g.id), h("span", null, `${itemName(g.id)} ×${g.n}（手作坊用）`)); // 帽布（決定 0231）
   const it = limitedInfo(g.id);
-  const note2 = g.dup ? h("span", { class: "sg-item-note" }, `${SIGNIN_TEXT.dup} +${g.insp}`) : g.n ? h("span", { class: "sg-item-note" }, `×${g.n}（現在有 ${stockOf(P, it.opt)} 份）`) : h("span", { class: "sg-item-note" }, it.desc);
+  const note2 = g.dup ? h("span", { class: "sg-item-note" }, `${SIGNIN_TEXT.dup} +${g.insp}`) : g.n ? h("span", { class: "sg-item-note" }, `×${g.n}（現在有 ${stockOf(P, it.opt)} ${it.kind === "part" ? "頂" : "份"}）`) : h("span", { class: "sg-item-note" }, it.desc);
   return h("li", { class: "sg-gain item" }, itemCard(g.id, note2), g.dup ? null : useBtn(g.id, close));
 }
 const rewardText = r => [r.insp ? `靈感 +${r.insp}` : null, r.mood ? `心情 +${r.mood}` : null, r.mat ? `星光絨 ×${r.mat}` : null].filter(Boolean).join("、");
@@ -149,7 +149,7 @@ function weekPrize(wp, today, close) {
     h("p", { class: "sg-prize-h" }, h("b", null, `這週全簽到（${wp.n}／7）可以拿`), h("span", null, SIGNIN_TEXT.week)),
     itemCard(wp.item.id, h("span", { class: "sg-item-note" }, limitedInfo(wp.item.id).desc)),
     weekExtras(wp),
-    h("p", { class: "sg-prize-st" }, status, owned && !wp.claimed ? "（已經有了的話，換成靈感）" : ""),
+    h("p", { class: "sg-prize-st" }, status, owned && !wp.claimed ? (moreHat(P, wp.item) ? "（已經有了：再多壹頂）" : "（已經有了的話，換成靈感）") : ""),
     wp.claimed && !wp.claimed.dup ? useBtn(wp.item.id, close) : null);
 }
 // 七天一輪的那一排

@@ -27,7 +27,7 @@ T("摺紙帽、縫過的領結：失敗作也有最低強度", () => {
 });
 T("探索：技能 +、少扣理智（最少 1）、擋理智損失、回理智、第壹層多扣", () => {
   const P = fresh(); P.sanity = 30; P.insp = 100;
-  const mkp = o => G.finishMake(P, Object.assign({ 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "沒有", 姿勢: "站著" }, o), { natural: 50 }).key;
+  const mkp = o => (G.isUsedHat(o.帽子) && G.hatAdd(P, o.帽子), 0) || G.finishMake(P, Object.assign({ 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "沒有", 姿勢: "站著" }, o), { natural: 50 }).key;
   const run = hs => { P.cellar.won = {}; P.cellar.cleared = {}; P.cellar.run = null; G.startCellar(P, 1, hs.map((h, i) => mkp({ 帽子: h, 顏色: ["紅", "綠", "黃"][i] }))); assert.ok(P.cellar.run, "下得去"); return G.currentRoom(P); };
   const loss = (res, san) => G.cellarApply(P, Object.assign({ room: G.currentRoom(P), type: "power", success: false, choice: { success: {}, fail: { san } } }, res || {}));
   let room = run(["黃雨帽", "沒有", "沒有"]); assert.strictEqual(loss(null, "3").sanLoss, 2, "黃雨帽少扣 1"); assert.strictEqual(loss(null, "1").sanLoss, 1, "最少扣 1");
@@ -39,7 +39,7 @@ T("探索：技能 +、少扣理智（最少 1）、擋理智損失、回理智�
 });
 T("館內效果：看頭像那隻戴的帽子；廚師帽、金瓜子項鍊（餐車）、瓜子項鍊（簽到）、枕頭睡帽（換日）、礦工帽（過關）", () => {
   const P = fresh(); P.mood = 50; P.sanity = 20;
-  const wear = h => { const r = G.finishMake(P, { 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: h, 姿勢: "站著" }, { natural: 50 }); P.avatar = r.key; };
+  const wear = h => { if (G.isUsedHat(h)) G.hatAdd(P, h); const r = G.finishMake(P, { 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: h, 姿勢: "站著" }, { natural: 50 }); P.avatar = r.key; };
   assert.ok(none(G.limitedHome(P))); wear("廚師帽"); assert.strictEqual(G.limitedHome(P).foodMood, 1); wear("沒有"); assert.ok(none(G.limitedHome(P)));
   const w = G.casWalletFix(null, "2026-11-16"), it = G.CAS_MENU.find(x => x.id === "chicken");
   const m0 = P.mood; G.casFoodEffect(w, it, P, "2026-11-16"); const plain = P.mood - m0;
