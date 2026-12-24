@@ -12,7 +12,8 @@
 //  有限的（翊文 12-23、12-24：用完就得再拿到才能繼續做）：
 //    - 第一次做到 → 這頂帽子打開、給一份材料（P.limited.stock[帽子名]，跟星光絨同一格）。
 //    - 用掉的地方是 core/logic_base.js 的 finishMake（做成失敗作不用掉）；沒有材料時 core/logic.js 的 canMake 會擋。融合不會遺傳這九頂（core/systems.js 的 fusionChild）。
-//    - 手上最多放一份。上次給完之後又做到一次，就再給一份：手上還有的話先等著，用掉了下次看的時候就給。
+//    - 還有能用的就不再給（hatcraft.js 的 hatAlive）。上次給完之後又做到一次，就再給一份：還有能用的話先等著，沒有了下次看的時候就給。
+//      帽子要素材（決定 0231，NUM.hats.open）還沒打開：能用的＝手上的。打開以後：手上和佩佩頭上都算，全部 0%（或剩最後壹次）才再給：有 0% 的補回 100%，沒有就多壹頂；不能用素材造、不能修。
 //    - 一天拿幾份沒有上限（翊文 12-24）：買一次、賠一次、走一場都各算一次。
 //    - 買更多、抱著過夜看的是現在：手上那份用掉以前就把股票賣光，下一份要重新持有才算。等它送到的那頂，看到過持有就開始等，賣掉也照樣到。股票分割讓股數變多會當成又買了（很少發生，最多多一份）。
 //    - 以前的限定帽子不是材料，不受影響。
@@ -33,14 +34,15 @@
 //  capLoss(bankHall)         銀行回應 → 最近一次賣股票（平倉、強平）賠錢是什麼時候（毫秒）；沒有回 0，沒有成交紀錄的資料回 null。手續費和稅也算進賺賠；帶單子帳戶賣的沒有記賺賠，不算
 //                            紀錄沒有時間的（不知道哪一刻平掉）用 day 那天的開頭；平倉紀錄的 day 是開倉那天，所以先看 t
 //  capHow(id, again)         怎麼拿的一句話；again：再拿一份要做什麼（不加句號，接在別的字後面）
-//  capLeft(P, id)            手上有幾份材料（自由模式 Infinity）
+//  capLeft(P, id)            手上有幾頂（自由模式 Infinity）
 //  capOut(P, opt)            這頂帽子現在不能拿來做的原因；可以做、不是九頂的回空字串
-//  capProgress(P, id, ctx)   { have, left, n, need, ready, how, note }。有了以後 n、need、how 是下一份的；ready ＝手上還有，下一份也做到了。n 是 null ＝ 還不知道，或不告訴玩家（閃電車行那頂不寫幾天）；note 是閃電車行那頂等的時候那一句
+//  capProgress(P, id, ctx)   { have, left, alive（還能用幾頂）, n, need, ready, how, note }。有了以後 n、need、how 是下一份的；ready ＝手上還有，下一份也做到了。n 是 null ＝ 還不知道，或不告訴玩家（閃電車行那頂不寫幾天）；note 是閃電車行那頂等的時候那一句
 //  capCheck(P, ctx)          記下看到的持股，做到的都給。回傳 [{ id, again（不是第一次）, events }]
 // ================================================================
 import { LIMITED_ITEMS, NUM } from "../core/config.js";
 import { daysBetween, isFree } from "../core/logic_base.js";
-import { grantLimited, limitedBox, ownsLimited, stockOf } from "./signin.js";
+import { hatAdd, hatAlive, hatCount, hatFor, hatHave, hatList, hatRefill } from "./hatcraft.js";
+import { grantLimited, ownsLimited } from "./signin.js";
 import { OUT_STOCKS } from "../stock/text.js";
 
 const capIsDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -127,11 +129,15 @@ export function capHow(id, again) {
   }
 }
 
-export function capLeft(P, id) { const it = capItem(id); return it && P ? stockOf(P, it.opt) : 0; }
+export function capLeft(P, id) { const it = capItem(id); return !it || !P ? 0 : isFree(P) ? Infinity : hatCount(P, it.opt).hand; }
 export function capOut(P, opt) {
   const it = capItems().find(x => x.opt === opt);
-  if (!it || !P || stockOf(P, opt) > 0) return "";
-  return `「${opt}」的材料用完了：${capHow(it.id, true)}`;
+  if (!it || !P || isFree(P) || hatFor(P, opt)) return "";
+  const all = NUM.hats.open ? hatList(P, opt) : [], hand = all.filter(x => x.on === null), once = hand.find(x => x.again), how = capHow(it.id, true);
+  if (once) return `手上的「${opt}」只夠做最後壹隻，要帽布 ${once.again.cloth}，還差 ${once.again.cloth - hatHave(P).cloth}`;
+  if (hatAlive(P, opt) > 0) return hand.some(x => x.d > 0 && !x.last) ? `手上的「${opt}」剩不到 ${NUM.hats.make}%，不夠再做壹隻` : `「${opt}」戴在佩佩頭上，先拿下來才能做`;
+  if (hand.length) return `手上的「${opt}」${hand.some(x => x.last) ? "剩最後壹次，不能拿來做" : "壞了"}。要再拿壹頂：${how}`;
+  return `「${opt}」的材料用完了：${how}`;
 }
 
 // 做到哪了：{ n, need, done }。n 是 null ＝ 這次不知道。拿過一次以後，算的是上次給完之後的
@@ -156,16 +162,16 @@ function capState(P, it, ctx) {
 export function capProgress(P, id, ctx) {
   const it = capItem(id);
   if (!it || !P) return null;
-  const have = ownsLimited(P, id), left = capLeft(P, id), s = capState(P, it, ctx), idle = have && left > 0;
+  const have = ownsLimited(P, id), left = capLeft(P, id), alive = hatAlive(P, it.opt), s = capState(P, it, ctx), idle = have && alive > 0;
   const waiting = !idle && it.deed === "late" && !!(P.caps && P.caps.hold && P.caps.hold[it.stock]);
-  return { have, left, n: it.deed === "late" ? null : s.n, need: s.need, ready: idle && s.done, how: capHow(id, have), note: waiting ? "運送中：明天壹定到。" : "" };
+  return { have, left, alive, n: it.deed === "late" ? null : s.n, need: s.need, ready: idle && s.done, how: capHow(id, have), note: waiting ? "運送中：明天壹定到。" : "" };
 }
 
 // 給一份，那件事從頭算
 function capGive(P, it, x) {
   const c = capBox(P), again = ownsLimited(P, it.id);
   const events = again ? [] : grantLimited(P, it.id, capIsDate(x.day) ? x.day : null).events; // 已經有的不叫 grantLimited：它會換成靈感
-  limitedBox(P).stock[it.opt] = 1;
+  if (again) hatRefill(P, it.opt); else hatAdd(P, it.opt); // 手上可能已經有別人送的：加上去，不要蓋掉
   if (it.deed === "talk") c.talk = [];
   if (it.deed in CAP_COUNTS) c[it.deed] = 0;
   if (it.deed === "late" || it.deed === "hold") delete c.hold[it.stock];
@@ -184,5 +190,5 @@ export function capCheck(P, ctx) {
     else if (n > 0) { if (!c.hold[it.stock]) c.hold[it.stock] = x.day; }
     else if (it.deed === "hold") delete c.hold[it.stock]; // 中間看到沒有持有：重算
   });
-  return capItems().filter(it => !(ownsLimited(P, it.id) && capLeft(P, it.id) > 0) && capState(P, it, x).done).map(it => capGive(P, it, x));
+  return capItems().filter(it => !(ownsLimited(P, it.id) && hatAlive(P, it.opt) > 0) && capState(P, it, x).done).map(it => capGive(P, it, x));
 }

@@ -10,6 +10,7 @@ import { fixLegacy, leaveLegacy, newVisit, visitorRecord } from "./legacy.js";
 import { fixLimited, fixSignin, isLimitedMat, newSignin, stockOf, useStock } from "../social/signin.js";
 import { fixShop } from "./shop.js";
 import { capOut, fixCaps, newCaps } from "../social/caps.js";
+import { fixHats, hatLoad, hatWhy, isCapMat, newHats } from "../social/hatcraft.js";
 import { fixShow, newShow } from "../story/themeshow.js";
 import { hallSize, hasTalent, skillCheck } from "./systems.js";
 import { fixVisitors, freshDayVis, hasSlots, takeVisitorNo } from "../social/visitors.js";
@@ -75,7 +76,7 @@ export function newProfile(mode) {
     mood: free ? 50 : moodRoll.total * 5, moodRoll: moodRoll.faces,
     sanity: NUM.startSanity, myth: 0, insp: free ? 0 : NUM.startInsp,
     unlocked, unlockCount: 0,
-    pepes: {}, failed: {}, pillows: {}, serial: 0, avatar: "", // avatar：館友證的頭像，壹隻收藏過的佩佩的 key；空字串＝不用頭像（11-13）
+    pepes: {}, made: {}, failed: {}, pillows: {}, serial: 0, avatar: "", // made：做過、但最後壹隻換掉帽子的樣子（logic_base.js 的 madeKeys，決定 0231）；avatar：館友證的頭像，壹隻收藏過的佩佩的 key；空字串＝不用頭像（11-13）
     seen: {}, chaptersRead: {}, mythFrom: {}, understood: {}, clues: {}, keeps: {}, choices: {}, scenes: {}, petName: "",
     day: null, hugDays: [], badges: {}, done: 0, comments: [], // hugDays：11-09 起不用了（連續抱抱枕治怪癖拿掉，決定 0027）；舊存檔有，先留著
     daily: null, quirks: [], bout: null, swapNext: false, dark: false, // quirks：{ type, cat, opt, since, until, task }，見 gainQuirk
@@ -93,6 +94,8 @@ export function newProfile(mode) {
     shop: { gear: {}, trials: {} }, gear: [],
     // 九頂鴨舌帽記到哪（決定 0223，shared/social/caps.js）。博物館的，換參觀者不會跟著換
     caps: newCaps(),
+    // 帽子壹頂壹頂的：哪壹頂、剩幾 %、戴在誰頭上（決定 0231，shared/social/hatcraft.js）。博物館的，換參觀者不會跟著換
+    hats: newHats(),
     // 第 4 版（11-09，決定 0035）：主題展辦到哪裡、策展手記讀過沒（shared/story/themeshow.js）。博物館的，換參觀者不會跟著換
     themeShow: newShow(),
     // 第 4 版（11-08 翊文）：新解開的東西在哪個房間、看過了沒（shared/core/fresh.js）
@@ -207,8 +210,8 @@ export function canMake(P, pick) {
     if (!isUnlocked(P, c, pick[c])) return { ok: false, reason: `「${pick[c]}」還沒解鎖` };
     if (isBlocked(P, c, pick[c])) return { ok: false, reason: `你不敢碰「${pick[c]}」` };
   }
-  const noCap = capOut(P, pick.帽子);
-  if (noCap) return { ok: false, reason: noCap };
+  const noHat = isCapMat(pick.帽子) ? capOut(P, pick.帽子) : hatWhy(P, pick.帽子); // 手上沒有這頂（決定 0223、0231）
+  if (noHat) return { ok: false, reason: noHat };
   if (P.bout && P.bout.i === 9 && sameComboOwned(P, pick)) return { ok: false, reason: "收藏狂發作：這種已經有了，不做！" };
   const cost = makeCost(P, pick);
   if (P.insp < cost) return { ok: false, reason: `靈感不夠（做一隻要 ${cost}），去畫廊逛逛吧` };
@@ -778,7 +781,7 @@ export function fixProfile(P, mode) {
   const out = Object.assign(base, P || {});
   out.mode = mode;
   if (hasOldName(JSON.stringify(P || {}))) {
-    out.pepes = renameMap(out.pepes); out.failed = renameMap(out.failed); out.pillows = renameMap(out.pillows);
+    out.pepes = renameMap(out.pepes); out.made = renameMap(out.made); out.failed = renameMap(out.failed); out.pillows = renameMap(out.pillows);
     Object.keys(out.unlocked || {}).forEach(c => { out.unlocked[c] = asList(out.unlocked[c]).map(renameVal); });
     out.hall = (out.hall || []).map(s => s && Object.assign({}, s, { key: renameKey(s.key) }));
     out.quirks = (out.quirks || []).map(q => Object.assign({}, q, { opt: q.opt && renameVal(q.opt) }));
@@ -793,14 +796,14 @@ export function fixProfile(P, mode) {
     baseOpts(c).filter(n => optOf(c, n).start).forEach(n => { if (!out.unlocked[c].includes(n)) out.unlocked[c].push(n); });
     sortUnlocked(out, c);
   });
-  ["pepes", "failed", "pillows", "seen", "chaptersRead", "mythFrom", "badges", "themesSeen", "endings", "fullRows", "news",
+  ["pepes", "made", "failed", "pillows", "seen", "chaptersRead", "mythFrom", "badges", "themesSeen", "endings", "fullRows", "news",
     "keys", "upgrades", "recipes", "repaired", "injured", "skillTicks", "lines", "giftsIn", "understood", "clues", "keeps", "choices", "scenes", "fresh", "visit"].forEach(k => { if (!out[k] || typeof out[k] !== "object" || Array.isArray(out[k])) out[k] = {}; });
   ["quirks", "comments", "visitorLog", "hugDays", "history", "relics"].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
   out.quirks = fixQuirks(out.quirks); // 怪癖 7 天後自己消失（決定 0046，原本 20 分鐘）：舊存檔沒有 until 的怪癖從載入這一刻起算；不在場的參觀者在 fixVisitors 裡補
   fixLegacy(out, !!(P && P.visit && typeof P.visit === "object" && !Array.isArray(P.visit))); // 參觀者一位接一位（11-08）：舊存檔補 P.visit 這些
   fixVisitors(out, P); // 多位參觀者（11-08）：舊存檔的這一位變成第一個位子
   // 第 3 版：key 補成七類
-  out.pepes = normMap(out.pepes, normKey); out.failed = normMap(out.failed, normKey); out.repaired = normMap(out.repaired, normKey);
+  out.pepes = normMap(out.pepes, normKey); out.made = Object.fromEntries(Object.keys(out.made).map(k => [normKey(k), 1])); out.failed = normMap(out.failed, normKey); out.repaired = normMap(out.repaired, normKey);
   out.pillows = normMap(out.pillows, normPillowKey); out.injured = normMap(out.injured, normKey);
   out.avatar = typeof out.avatar === "string" && out.avatar ? normKey(out.avatar) : ""; // 館友證頭像（11-13）：舊存檔沒有就是沒有；選的那隻不在收藏裡，passAvatar 會當成沒有
   const n = hallSize(out);
@@ -815,6 +818,7 @@ export function fixProfile(P, mode) {
   out.caps = fixCaps(out.caps); // 九頂鴨舌帽（決定 0223）：舊存檔沒有就是空的
   fixShop(out); // 兌換所（11-09，決定 0032）：舊存檔沒有裝備；放在 fixVisitors 後面（不在場的那幾位也要補）
   out.themeShow = fixShow(out.themeShow); // 主題展（11-09，決定 0035）：舊存檔沒有就是空的
+  out.hats = fixHats(P && P.hats, k => normKey(renameKey(k)), renameVal); hatLoad(out); // 看原本的存檔（P）：out 已經補過新存檔的預設值。放在解開的選項、限定品、收藏都整理好以後
   if (mode === "free") { partOf("帽子").options.filter(o => o.limited).forEach(o => { if (!out.unlocked.帽子.includes(o.name)) out.unlocked.帽子.push(o.name); }); sortUnlocked(out, "帽子"); } // 自由模式什麼都打開了：舊的自由模式存檔也有新的限定帽子
   return out;
 }

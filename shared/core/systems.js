@@ -6,7 +6,7 @@ import { CELLAR_POWER, CELLAR_REWARDS, COLOR_POWER, EXHIBITS, LIMITED_FX, MOOD_B
 import { RECIPE_TEXT, UNDERSTAND_FALLBACK, UNDERSTAND_TEXT } from "./systems_text.js";
 import { CELLAR } from "../cellar/text.js";
 import { crewPartFx, crewRole, crewUnit } from "../cellar/crew.js";
-import { CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, KIND_CODE, PILLOW_CATS, PILLOW_TOTAL, RARITY_ORDER, RNG, ROLLED, addDays, addMyth, allChapters, allOpts, applySan, attrsOf, b64d, b64e, bookSequels, canStartCellar, cellarFloor, clampN, codexCount, dailyCommissions, decoOpen, ensureBoardSize, finishMake, fromKey, gainSan, grantOption, hallItem, hasUp, isCapMat, isFree, isUnlocked, knownTotal, limitedHome, needOk, normKey, normPillowKey, num, optOf, parseHallCode, parsePillowKey, partOf, pickOne, possibilities, progressEvents, rarityRank, rollD100, rollExpr, sanCheck, scoreItems, sequelOpen, sortUnlocked, specAllows, teamItems, todayStr, traitSum, understandCheck, usable, understandSanRoll } from "./logic_base.js";
+import { CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, KIND_CODE, PILLOW_CATS, PILLOW_TOTAL, RARITY_ORDER, RNG, ROLLED, addDays, addMyth, allChapters, allOpts, applySan, attrsOf, b64d, b64e, bookSequels, canStartCellar, cellarFloor, clampN, codexCount, dailyCommissions, decoOpen, ensureBoardSize, finishMake, fromKey, gainSan, grantOption, hallItem, hasUp, isCapMat, isFree, isUnlocked, isUsedHat, madeNow, knownTotal, limitedHome, needOk, normKey, normPillowKey, num, openOption, optOf, parseHallCode, parsePillowKey, partOf, pickOne, possibilities, progressEvents, rarityRank, rollD100, rollExpr, sanCheck, scoreItems, sequelOpen, specAllows, teamItems, todayStr, traitSum, understandCheck, usable, understandSanRoll } from "./logic_base.js";
 import { cellarDarkLoss, jobSkill, skillOf, traitHits, traitTag } from "./legacy.js";
 import { friendTalent, learnFromFriend, trialWin } from "./shop.js";
 import { weeklyState } from "../story/themeshow.js";
@@ -174,14 +174,16 @@ export function fusionLearn(P, core) {
   });
   return events;
 }
-export function startFusion(P, a, b) {
+// opt.noHat：小孩不要用我手上的帽子（決定 0231）。配方、突變照樣解開
+const fusionBare = (core, opt) => (opt && opt.noHat && isUsedHat(core.child.帽子) ? Object.assign({}, core.child, { 帽子: partOf("帽子").options[0].name }) : core.child);
+export function startFusion(P, a, b, opt) {
   const can = canFuse(P, a, b);
   if (!can.ok) return can;
   const { A, B } = can;
   chargeFusion(P, A, B);
   const core = fusionChild(P, A, B);
   const events = fusionLearn(P, core);
-  return { ok: true, child: core.child, from: core.from, mutations: core.mutations, recipe: core.recipe ? core.recipe.id : core.mix ? core.mix.id : null, mix: core.mix ? core.mix.id : null, title: core.title, fixed: core.fixed, minRarity: core.minRarity, blood: core.blood, san: core.san, roll: core.fixed ? null : rollD100(), events };
+  return { ok: true, child: isFree(P) ? core.child : fusionBare(core, opt), from: core.from, mutations: core.mutations, recipe: core.recipe ? core.recipe.id : core.mix ? core.mix.id : null, mix: core.mix ? core.mix.id : null, title: core.title, fixed: core.fixed, minRarity: core.minRarity, blood: core.blood, san: core.san, roll: core.fixed ? null : rollD100(), events };
 }
 
 // ---------- 兩個人一起融合（多人版 M3，翊文 11-08：「好了，可以做多人遊戲模式了」） ----------
@@ -197,7 +199,8 @@ export function canFuseOne(P, item) {
   if (P.insp < fusionPrice(P, A)) return { ok: false, reason: `靈感不夠（這隻融合壹次至少要 ${fusionPrice(P, A)}）` };
   return { ok: true, A };
 }
-export function fuseTogether(PA, a, PB, b) {
+// opt：{ a: { noHat }, b: { noHat } }。帽子各用各的：手上沒有的那個人，小孩就沒戴（看 out.a.made、out.b.made）
+export function fuseTogether(PA, a, PB, b, opt = {}) {
   const ca = canFuseOne(PA, a), cb = canFuseOne(PB, b);
   if (!ca.ok) return { ok: false, who: "a", reason: ca.reason };
   if (!cb.ok) return { ok: false, who: "b", reason: cb.reason };
@@ -217,9 +220,10 @@ export function fuseTogether(PA, a, PB, b) {
     const events = fusionLearn(P, core);
     const sc = sanCheck(P, core.san, "fusion");
     const sanEv = applySan(P, sc.loss, "fusion");
+    const child = fusionBare(core, opt[side]);
     const made = sanEv.zero ? null : core.fixed
-      ? finishMake(P, core.child, { natural: 50, fusion })
-      : finishMake(P, core.child, { natural: roll.total, spent: core.blood, pushed: 0, fusion });
+      ? finishMake(P, child, { natural: 50, fusion })
+      : finishMake(P, child, { natural: roll.total, spent: core.blood, pushed: 0, fusion });
     out[side] = { events: events.concat(made ? made.events : []), san: { roll: sc.roll.total, success: sc.success, loss: sanEv.loss, zero: sanEv.zero, indef: sanEv.indef }, made };
   });
   // 跟館友學（決定 0032）：對方拿手的技能比你高，有機會 +1。放在最後：骰子不影響上面算好的小孩、理智。理智用完的人學不到
@@ -409,7 +413,7 @@ export function cellarAdvance(P) {
     if (r.key) {
       P.keys[r.key] = todayStr();
       const before = possibilities(P);
-      CATS.forEach(c => partOf(c).options.forEach(o => { if (o.key === r.key && !isUnlocked(P, c, o.name)) { P.unlocked[c].push(o.name); sortUnlocked(P, c); } }));
+      CATS.forEach(c => partOf(c).options.forEach(o => { if (o.key === r.key && !isUnlocked(P, c, o.name)) { openOption(P, c, o.name); } }));
       out.events.push({ type: "key", key: r.key, from: before, to: possibilities(P), total: knownTotal(P) });
     }
     if (r.book) { P.keys[r.book] = todayStr(); out.events.push({ type: "book", id: r.book }); P.news.origin = true; }
@@ -554,6 +558,7 @@ export function receiveGift(P, code) {
       const e = P.pepes[key];
       if (e) { e.n++; if (o.p) e.perfect = true; }
       else P.pepes[key] = Object.assign({ n: 1, perfect: !!o.p, s: ++P.serial, d: todayStr(), gift: true }, o.t ? { title: o.t } : {});
+      madeNow(P, key);
     } else if (kind === "failed") P.failed[key] = (P.failed[key] || 0) + 1;
     else if (kind === "repaired") P.repaired[key] = (P.repaired[key] || 0) + 1;
     else P.pillows[key] = (P.pillows[key] || 0) + 1;

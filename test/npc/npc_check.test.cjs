@@ -107,6 +107,22 @@ T("季節節奏：ties 到後面季節的謎、日期又比前壹季收線早 �
   st.early = 5; assert.ok(run(c).errors.some(e => /early/.test(e)), "early 不是字串要擋");
 });
 
+T("旅客段綁著早就收線的謎、收掉的支線 → 警告；剛收線兩週內、還在走的不警告", () => {
+  // 謎和支線都是編的：真的帳本改日期，這裡不會跟著壞
+  const at = tie => {
+    const c = base(); c.ledger = clone(ledger);
+    c.ledger.mysteries.list.push({ id: "m-test-old", closeBy: "2030-W10" }, { id: "m-test-new", closeBy: "2030-W19" });
+    c.ledger.sideArcs.list.push({ id: "arc-test-stop", stop: "測試用" }, { id: "arc-test-go" });
+    const s = get(c, "v-fog").arc[2]; s.from = "2030-05-20"; s.ties = [tie]; // 2030-W21 的週一
+    const r = run(c); assert.deepStrictEqual(r.errors, []);
+    return r.warnings.some(w => w.includes("v-fog.json.arc[2]") && /已經收線/.test(w));
+  };
+  assert.ok(at("m-test-old"), "早就收線的謎");
+  assert.ok(at("arc-test-stop"), "收掉的支線");
+  assert.ok(!at("m-test-new"), "剛收線一週多");
+  assert.ok(!at("arc-test-go"), "還在走的支線");
+});
+
 T("理智分岔（variants、beat、branch）：對的過；掛揭露的步驟不能暫停或分岔、格式錯都擋", () => {
   const okVariants = c => { const n = get(c, "v-bell"); n.arc[0].variants = { steady: { text: "她今天精神很好，把帳本翻得很快。" }, tired: { text: "她翻帳本的手慢了壹點。", news: "小鈴今天話不多。", delay: 1 }, uneasy: { action: "hold", news: "小鈴最近比較少來。" }, edge: { action: "branch", news: "小鈴把本子留在了櫃台。" } }; return n; };
   { const c = base(); okVariants(c); assert.deepStrictEqual(run(c).errors, []); }
