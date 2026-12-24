@@ -31,6 +31,15 @@ const CASES = {
     assert.strictEqual(b.got, C.taskChip * C.taskChipDay, "昨天的補得到，照舊一天最多 2 個"); assert.strictEqual((await q.wallet(me)).chips - c0, b.got); assert.deepStrictEqual(Array.from(b.seen), [D1]);
     assert.strictEqual(ok(await q.casino(me, { act: "taskChips" }), "再領一次").got, 0, "不會拿兩次");
   },
+  async 每週積分(q, me) { // 上週的 500 分沒付到，隔天只是進館也補得到
+    const uid = await q.uid(me), P = q.G.newProfile("challenge"), C = q.G.NUM.story.pts; q.G.storyState(P).weeks = { [q.G.isoWeek(q.G.addDays(D2, -7))]: { miles: { 500: q.G.addDays(D2, -4) } } };
+    await q.db.doc("saves/" + uid).set({ data: JSON.stringify({ v: 3, current: "challenge", profiles: { challenge: P } }), rev: 1 });
+    q.clock(`${D2} 12:00`); await q.casino(me, { act: "open" }); const full = (await house(q)).budget; await house(q, { budget: 1000 });
+    assert.ok(ok(await q.casino(me, { act: "taskChips" }), "資金不夠時領").short, "先不付");
+    q.clock(`${D3} 05:10`); await q.casino(me, { act: "open" }); await house(q, { budget: Math.max(full, 1e9) });
+    const got = ok(await q.casino(me, { act: "taskChips" }), "隔天").got; assert.ok(C.boxes.some(b => b.chips === got), "補到一個禮盒 " + got);
+    assert.strictEqual(ok(await q.casino(me, { act: "taskChips" }), "再問一次").got, 0, "只補一次");
+  },
 };
 
 module.exports = async q => {
