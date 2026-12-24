@@ -1,7 +1,7 @@
 // ================================================================
 //  館藏名冊：展出過的畫現在在誰手上、經過誰（決定 0229；翊文 12-24：「有沒有一個區域看所有整體畫的庫存現在哪一幅畫是屬於誰的」）
 //  文件 casinoArtBook/main（只有 Functions 碰得到）：{ v, filled, works: { 畫 id: { own: { uid: 暱稱 }, at: { uid: 拿到的日子 }, npcId: 旅客 id|null, npc: 旅客名字, h: [{ d, to, u, amt, how }] } } }
-//  filled＝改版前的主人補完了（tools/fb/art_backfill.cjs）：之後賣回、掛拍都要名冊上有這個人。
+//  filled＝改版前的主人補完了（tools/fb/art_backfill.cjs）。賣回、掛拍、收標會核對名冊。
 //  館友手上幾份以莊家的 house.art.own 和存檔為準；旅客拿走哪幾幅只記在這裡；名冊不管錢。
 //  Firestore 一份最多 1 MB：一幅約幾百位元組，一年一千幅上下，兩三年要分年放（清單讀多份即可）。
 //  改版以前買的沒有記名字：house.art.own 比名冊多的那幾份，清單上寫「館友」。
@@ -41,7 +41,7 @@ export function casArtBookAdd(book, id, e) {
   w.h.push({ d: String(e.day || ""), to: abkName(e.name), ...(e.uid ? { u: String(e.uid) } : {}), amt: abkN(e.amt), how: e.how });
   w.h = w.h.slice(-ABK_KEEP);
 }
-// 能不能賣回、掛拍：畫要已經展出；舊主人補完以後，名冊上要有這個人（存檔是玩家寫得到的，不能只看存檔）
+// 能不能賣回、掛拍：畫要已經展出，會核對名冊
 export function casArtBookMay(book, uid, work, day) {
   if (!work || typeof work.date !== "string" || work.date > day) return false;
   if (!book || !book.filled) return true;

@@ -8,7 +8,7 @@ const parse = s => { try { return JSON.parse(s.data().data); } catch (e) { retur
 // 純函式。owners：[{ uid, nick, own: { 畫 id: { d, paid } } }]；done：拍賣文件的收標紀錄；houseOwn：館方帳上每幅有幾份（house.art.own）。
 // 回傳 { own 補幾筆館友, npc 補幾幅旅客, over 幾幅的人比帳上多, less 幾幅的人比帳上少, unsure 幾幅分不出誰買的, filled 補完了沒 }
 //   over：整幅不記（分不出是誰的），而且不算補完，等人看過。less：帳上多的那幾份找不到人，清單照舊寫「館友」。unsure：不記。
-//   filled：補完了，賣回、掛拍、收標從此會核對名冊。
+//   filled：補完了沒。
 function backfill(G, book, owners, done, houseOwn = {}) {
   const out = { own: 0, npc: 0, over: 0, less: 0, unsure: 0, filled: false }, by = {};
   for (const m of owners) for (const id of Object.keys(box(m.own) ? m.own : {})) (by[id] || (by[id] = [])).push({ m, x: box(m.own[id]) ? m.own[id] : {} });
@@ -44,13 +44,13 @@ async function artBackfill(db, FieldValue, write) {
   const r = await db.runTransaction(async tx => {
     const [bs, as, hs] = await Promise.all([tx.get(bookRef), tx.get(db.doc("casinoAuction/main")), tx.get(db.doc("casinoHouse/main"))]);
     const book = G.casArtBookFix(bs.exists ? parse(bs) : null), a = as.exists ? parse(as) : null;
-    const h = hs.exists ? parse(hs) : null;
+    const h = hs.exists ? parse(hs) : null, was = !!book.filled;
     const out = backfill(G, book, owners, a && a.done, (h && h.art && h.art.own) || {});
     if (write) tx.set(bookRef, { data: JSON.stringify(book), updatedAt: FieldValue.serverTimestamp() });
-    return out;
+    return Object.assign(out, { was });
   });
   console.log(`${write ? "寫好了" : "只看、沒有寫"}：${owners.length} 位館友有畫；名冊補 ${r.own} 筆館友、${r.npc} 幅旅客。`);
   console.log(`人比帳上的份數多，整幅沒記：${r.over} 幅；人比帳上的份數少，多的寫「館友」：${r.less} 幅；分不出誰買的，沒記：${r.unsure} 幅。`);
-  console.log(r.filled ? `補完了：${write ? "從現在起" : "寫了以後"}賣回、掛拍、收標會核對名冊。` : "還不算補完：有對不上的，先不核對，等人看過。");
+  console.log(r.filled ? (write || r.was ? "補完了。" : "寫了就補完了。") : "還不算補完：有對不上的，等人看過。");
 }
 module.exports = { backfill, artBackfill };
