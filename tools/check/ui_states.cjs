@@ -56,6 +56,9 @@ const STATES = [
   { id: "bank:股票", q: "mock", as: "bank:股票+買進確認", js: run(`await type(".bank-sv-n", 10);`, `await byText("button", /^▲ 買進/);`, MODAL("/確認買進/", "買進確認窗")) },
   { id: "bank:股票:sell", q: "mock", as: "bank:股票+賣出確認", js: run(`await byText("button", /^賣出 [0-9,.]+ 股$/);`, MODAL("/確認賣出/", "賣出確認窗")) },
   { id: "bank:股票", q: "mock", as: "bank:股票+掛單", js: run(TAB("/^掛單/"), ok(`has("button", /^限價買/)`, "掛單的表單")) },
+  { id: "bank:股票", q: "mock", as: "bank:股票+槓桿", js: run(TAB("/^槓桿/"), ok(`has(".bank-segs.side .bank-seg")`, "做多、放空")), show: ".bk-ticket > .bk-go" },
+  // 1920 寬時右邊前三塊被撐到跟圖壹樣高，送出鈕掉到畫面外（12-24）：切換鈕那排不能超過 60px
+  { id: "bank:股票:us", q: "mock", as: "bank:股票+美股下單", js: run(ok(`has(".bk-ticket > .bk-go", /^買進/)`, "美股的下單框"), `const s = document.querySelector(".bank-segs.kind.bk-kinds"), t = s ? s.getBoundingClientRect().height : 0; if (t > 60) throw new Error("現股、槓桿、掛單那排被撐開：" + Math.round(t) + "px");`), show: ".bk-ticket > .bk-go" },
   // 外資帳戶的現貨換匯：按下去先排隊，之前要過確認窗（12-24 路線圖：玩到一半的畫面還沒有的）
   { id: "bank:外資帳戶", q: "mock", as: "bank:外資帳戶+換匯確認", js: run(`await type(".bank-fxa-ticket input", 1000000);`, `await byText(".bank-fxa-ticket button", /^換匯（/, "換匯鈕");`, MODAL("/確認換匯/", "換匯確認窗")) },
   { id: "bank:基金", q: "mock", as: "bank:基金+申購小視窗", js: run(...FUND, `await byText("button", /^申購 /, "申購 金額");`, MODAL("/確認/", "申購小視窗")) },

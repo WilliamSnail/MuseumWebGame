@@ -102,7 +102,7 @@ partyHooks.beforeLeave.push(async (pid, uid) => {
   const p = fixParty((await rtdb().ref(`parties/${pid}`).get()).val()); if (!p || p.kind !== "board" || p.phase !== "running") return;
   try { await step(pid, uid, "leave"); } catch (e) { if (!(e instanceof HttpsError)) console.error("壹起下地下離隊出錯", e); }
 });
-partyHooks.closed.push(async pid => { await runRef(pid).remove().catch(() => {}); }); // 還留給這隊的旅客，core.js 的那支會放走
+partyHooks.closed.push(async pid => { await runRef(pid).remove().catch(() => {}); }); // 還留給這隊的旅客，npc.js 的掛鉤會放走
 
 // 還沒按結束的人是不是斷線了：伺服器自己看，畫面說的不算。隱身的看不出來，照舊等
 async function offOf(pid, uid) {
