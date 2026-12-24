@@ -16,7 +16,7 @@ import { NOTICE_EXTRA } from "../../../shared/game/notices.js";
 import { casWkBase } from "../../../shared/casino/week.js";
 import { casWkDefFor } from "../../../shared/casino/wallet.js";
 import { isFresh, markFresh } from "../../../shared/core/fresh.js";
-import { LINE_KINDS, STORY_TASKS, claimMile, taskPts, dayPts, giverName, giverPick, milesText, milesView, ptsDay, storyAct, weekPts, stampHow, bookState, cellarNew, claimDayBonus, claimSpot, claimTask, claimWeekBonus, dayBonusState, isoWeek, itemName, itemUsable, lineById, markLinesSeen, readStoryBook, rewardText, roomOpen, sanitizeSvg, seasonName, seasonOf, setStoryHolidayOf, shelfTabOf, seasonLines, spotClaimed, startStoryRoom, storyLibrary, storyLines, storyNotice, storyPastWeeks, storyWeek, syncStory, taskCount, taskDone, taskGo, taskTarget, taskText, todayOf, trackLine, unclaimed, useStoryItem, viewCollectWork, viewShowWork, weekBonusReward, weekBonusState, weekLeftText } from "../../../shared/story/core.js";
+import { LINE_KINDS, STORY_TASKS, chipClear, chipOwed, claimMile, taskPts, dayPts, giverName, giverPick, milesText, milesView, ptsDay, storyAct, weekPts, stampHow, bookState, cellarNew, claimDayBonus, claimSpot, claimTask, claimWeekBonus, dayBonusState, isoWeek, itemName, itemUsable, lineById, markLinesSeen, readStoryBook, rewardText, roomOpen, sanitizeSvg, seasonName, seasonOf, setStoryHolidayOf, shelfTabOf, seasonLines, spotClaimed, startStoryRoom, storyLibrary, storyLines, storyNotice, storyPastWeeks, storyWeek, syncStory, taskCount, taskDone, taskGo, taskTarget, taskText, todayOf, trackLine, unclaimed, useStoryItem, viewCollectWork, viewShowWork, weekBonusReward, weekBonusState, weekLeftText } from "../../../shared/story/core.js";
 import { petNameOpen } from "../../../shared/story/pet_name.js";
 import { itemDesc, storyState } from "../../../shared/story/state.js";
 import { pocketName } from "../../../shared/cellar/items.js";
@@ -79,7 +79,7 @@ export function goStep(step) {
 
 // ---------- 每次 updateStatus：看有沒有新的書、做完的任務（ui_core 的 HOOKS.status 叫） ----------
 // 第一次（剛進館）不跳提示，只標「新」：新的一天的東西由公佈欄說
-let warm = false, queue = [], ticking = false;
+let warm = false, queue = [], ticking = false, askChips = false, owedDay = ""; // askChips：剛進館那次就判做完的，也要去領；owedDay：哪天問過前幾天的
 export function storyTick() {
   if (!on()) { trackBar(); roomTaskBar(); return; }
   voteSync();
@@ -102,7 +102,9 @@ export function storyTick() {
   const seen = clueSync(P, STORY_LIB, today); // 線索 → 你看懂了（集齊才有事件）
   if (seen.length) { seen.forEach(() => markFresh(P, "origin", FRESH_KEY.understood, UI.screen)); markFreshNav(); cards.push(...seen); persist(); }
   if (warm) sceneTick(STORY_LIB); // 幕（12-18）：那天起進館就演，照順序補演
-  if (warm && ev.some(e => e.type === "storyTask" && STORY_TASKS[e.task.kind] && STORY_TASKS[e.task.kind].chip)) settleChips(); // 賭場、銀行、餐車、參觀、送佩佩的任務做完了：去領籌碼（伺服器自己再看做過沒有）
+  const chipDone = ev.some(e => e.type === "storyTask" && STORY_TASKS[e.task.kind] && STORY_TASKS[e.task.kind].chip); if (chipDone && !warm) askChips = true;
+  if (UI.net && NET.loggedIn && (askChips || owedDay !== today)) { const owe = askChips || chipOwed(P, today); askChips = false; owedDay = today; if (owe && !(warm && chipDone)) settleChips(true); } // 前幾天沒領到的（資金不夠、斷線、剛好過五點）：每天問壹次
+  if (warm && chipDone) settleChips(); // 賭場、銀行、餐車、參觀、送佩佩的任務做完了：去領籌碼（伺服器自己再看做過沒有）
   if (ev.length) {
     ev.forEach(e => { if (e.type === "storyBook") markFresh(P, "origin", "story:" + e.book.id, UI.screen); });
     if (warm) queue.push(...ev);
@@ -162,6 +164,7 @@ export async function settleChips(quiet) {
     const r = await NET.call("casino", { act: "taskChips" });
     if (r && r.got > 0) { snd("coin"); note(`Yuga Bot 撥給你 ${r.got.toLocaleString("en-US")} 籌碼（每日任務、每週積分）`, "good", 6000); }
     else if (r && r.short && !quiet) note("博物館資金現在吃緊，籌碼晚點再領（不會不見）。");
+    if (r && r.ok && !r.short) { chipClear(P, todayStr(), r.seen); persist(); }
     if (r && typeof r.chips === "number") setChips(r.chips);
   } catch (e) { /* 下次再領 */ }
   finally { settling = false; }

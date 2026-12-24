@@ -15,7 +15,7 @@
 
 | 角色 | 在哪裡 | 有名字？ | 有個性／喜好？ | 現在做什麼 |
 |---|---|---|---|---|
-| **展廳參觀者** | `shared/core/logic.js` 的 `visitorArrive`（每 150 秒一位，`NUM.visitorEvery`）、留言 `VISITOR_COMMENTS`（`shared/core/content.js`）；網頁 `boot.js`、展廳畫面 | 程式裡現在沒有（只有「一位參觀者」）。**翊文 11-14：每個 NPC 在館內都有名字**，所以下面統一補上名字（旅客也有） | 只有留言的口氣（分展廳評分低／中／高、完美作品、不可名狀、主題） | 給靈感（`1 ＋ 展廳評分 ÷ 50`，一天最多 `visitorInspDay` 40）；付門票（`shared/casino/ticket.js`，玩法 11：三份分給展廳主／預算池／館方帳） |
+| **展廳參觀者** | `shared/core/logic.js` 的 `visitorArrive`（每 150 秒一位，`NUM.visitorEvery`）、留言 `VISITOR_COMMENTS`（`shared/core/content.js`）；網頁 `boot.js`、展廳畫面 | 程式裡現在沒有（只有「一位參觀者」）。**翊文 11-14：每個 NPC 在館內都有名字**，所以下面統一補上名字（旅客也有） | 只有留言的口氣（分展廳評分低／中／高、完美作品、不可名狀、主題） | 給靈感（`1 ＋ 展廳評分 ÷ 50`，一天最多 `visitorInspDay` 20）；付門票（`shared/casino/ticket.js`，玩法 11：三份分給展廳主／預算池／館方帳） |
 | **委託人** | `shared/core/content.js` 的 `CLIENTS`（20 位，名字加一句 `note`）、`CLIENT_COMMENTS`（完成後的話）；`shared/core/logic.js` `dailyCommissions`；籌碼 `shared/casino/job.js` | 有（賣傘的老闆、八樓的鄰居、退休的郵差…） | 只有一句 `note`（「只在下雨天開門」） | 每天出委託（要做什麼佩佩）；完成給靈感、交委託給籌碼（莊家出） |
 | **留言的人** | 展廳留言（`VISITOR_COMMENTS`）、合作地下的留言牌（`shared/coop/trace.js`，固定格式）、節日日的留言句（`systems_text.js` 的 `poetry` 等） | 沒有 | 只有句子 | 文字，不碰錢 |
 | **劇情角色** | `content/story/帳本.json` 的 `characters`：守夜的警衛、會計（第二位收藏者）、多出來的那壹隻、蹲著的先生、Yuga Bot；`mysteries`、`foreshadow`、`news` | 有 | 有（每個角色一句 `how`：怎麼說話、**什麼不能寫**，例如「不寫長相」「不直接出場」） | 只出現在痕跡裡（字跡、瓜子殼、溫的椅墊、日報的字），**不露臉**；每週劇情（`content/weeks/*/week.json`、`dN.json`）決定他們今天留下什麼 |

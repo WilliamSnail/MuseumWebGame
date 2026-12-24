@@ -12,7 +12,7 @@
 import { NUM } from "../core/config.js";
 import { CAS_ACH, CAS_MENU, CAS_PACKS, CAS_PROPS, CAS_TEXT } from "./text.js";
 import { casBetCheck, casBonusPct, casFill, casHit, casNewRound, casNum, casRoundView, casShuffle, casStand } from "./core.js";
-import { RNG, clampN, gainSan, hashStr, isFree, limitedHome } from "../core/logic_base.js";
+import { RNG, addDays, clampN, gainSan, hashStr, isFree, limitedHome } from "../core/logic_base.js";
 import { weekIndex } from "../core/logic_base.js";
 import { eventLive } from "../story/events.js";
 import { isoMonday, isoWeek, rewardText, storyPackFor } from "../story/core.js";
@@ -328,10 +328,30 @@ export function casSettle(w, house, round, ctx = {}) {
 }
 
 // ---------- 每日任務、每週積分的籌碼（決定 0146，翊文 11-20：從博物館資金出） ----------
-// o：{ due 今天玩家端說做完的有籌碼任務 { 種類: 1 }、acts 伺服器自己看到今天做過的 { 種類: 1 }、miles 這幾週領過的里程碑 [{ key, chips, box }]、rng }
+// o：{ days 要結的每壹天（casTaskDays 整理的）[{ day, due 那天玩家端說做完的有籌碼任務 { 種類: 1 }, acts 伺服器自己看到那天做過的 { 種類: 1 } }]、miles 這幾週領過的里程碑 [{ key, chips, box }]（casTaskMiles 列的）、rng }
 // 只付兩邊都有的：任務要「存檔說做完了」而且「伺服器看到真的做了」；壹天最多 taskChipDay 個。里程碑的錢（chips 固定、box 禮盒）壹格壹次，記在 w.tk。
 // 錢從博物館資金出（house.budget，決定 0146）：基金不夠付這筆（付完會小於 0）就先不付、不記，下次再領；絕不讓基金變負。回傳 { items: [{ label, n }], short, chips }
+// 可以付的里程碑：哪幾週由伺服器的日期算（這週和前面幾週），存檔只看那幾週領了哪幾格
+export function casTaskMiles(weeks, day) {
+  const C = NUM.story.pts, out = [];
+  for (let i = 0; i < C.mileWeeks; i++) {
+    const label = isoWeek(casAddDays(day, -7 * i)), rec = casIsObj(weeks) ? weeks[label] : null;
+    if (!casIsObj(rec) || !casIsObj(rec.miles)) continue;
+    C.miles.forEach(m => { if (rec.miles[m.at] && (m.chips || m.box)) out.push({ key: `${label}:${m.at}`, chips: m.chips || 0, box: m.box || 0 }); });
+  }
+  return out;
+}
 export const CAS_TASK_CHIP_KINDS = ["casino", "bank", "food", "visit", "gift"];
+// 今天和前幾天壹起結（12-25）：那天資金不夠、斷線、剛好過了早上五點的，之後還領得到（決定 0146：先不付、不記為領過，下次進來再領）。
+// 最多往回 CAS_TASK_BACK 天（含今天）。要比 w.tk.d 留的 8 天短：付過的紀錄不見了，就會再付壹次
+export const CAS_TASK_BACK = 7;
+// 以前的要從 NUM.story.pts.chipFrom 起才補；今天的照舊都算
+export function casTaskDays(due, acts, day) {
+  const from = [addDays(day, 1 - CAS_TASK_BACK), NUM.story.pts.chipFrom].sort()[1], D = casIsObj(due) ? due : {}, A = casIsObj(acts) ? acts : {};
+  return Object.keys(D).filter(d => (d === day || d >= from) && d <= day && casIsObj(D[d]) && casIsObj(A[d])).sort().map(d => ({ day: d, due: D[d], acts: A[d] }));
+}
+// 哪幾天算結好了（網頁看到就把那天拿掉）：acts 沒讀到（null）壹天都不算；chipFrom 以前的還沒補，也不算
+export const casTaskSeen = (due, acts) => (casIsObj(due) && casIsObj(acts) ? Object.keys(due).filter(d => d >= NUM.story.pts.chipFrom) : []);
 export function casTaskChips(w, house, day, o) {
   const C = NUM.story.pts, items = []; let short = false;
   if (!casIsObj(w.tk)) w.tk = { d: {}, m: {} };
@@ -343,13 +363,15 @@ export function casTaskChips(w, house, day, o) {
     w.chips += n; casPoolPay(house, "budget", src, n); items.push({ label, n });
     return true;
   };
-  const paid = Array.isArray(w.tk.d[day]) ? w.tk.d[day] : [];
-  for (const k of CAS_TASK_CHIP_KINDS) {
-    if (paid.length >= C.taskChipDay) break;
-    if (paid.includes(k) || !(o.due && o.due[k]) || !(o.acts && o.acts[k])) continue;
-    if (pay(C.taskChip, "taskChips", k)) paid.push(k);
+  for (const x of (o.days || [])) { // 每壹天各算各的上限
+    const paid = Array.isArray(w.tk.d[x.day]) ? w.tk.d[x.day] : [];
+    for (const k of CAS_TASK_CHIP_KINDS) {
+      if (paid.length >= C.taskChipDay) break;
+      if (paid.includes(k) || !x.due[k] || !x.acts[k]) continue;
+      if (pay(C.taskChip, "taskChips", k)) paid.push(k);
+    }
+    if (paid.length) w.tk.d[x.day] = paid;
   }
-  w.tk.d[day] = paid;
   Object.keys(w.tk.d).sort().slice(0, -8).forEach(d => delete w.tk.d[d]);
   const boxMax = Math.max(...C.boxes.map(b => b.chips)), tot = C.boxes.reduce((a, b) => a + b.w, 0);
   for (const m of (o.miles || [])) {
@@ -363,7 +385,8 @@ export function casTaskChips(w, house, day, o) {
     }
     if (pay(n, "taskWeek", label)) w.tk.m[m.key] = day;
   }
-  Object.keys(w.tk.m).sort().slice(0, -24).forEach(k => delete w.tk.m[k]);
+  const old = isoWeek(casAddDays(day, -7 * C.mileKeep)); // 只留最近幾週的紀錄
+  Object.keys(w.tk.m).filter(k => k < old).forEach(k => delete w.tk.m[k]);
   return { items, short, chips: items.reduce((a, x) => a + x.n, 0) };
 }
 
