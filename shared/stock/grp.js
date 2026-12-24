@@ -239,7 +239,7 @@ export function gsSell(w, house, id, shares, day, t, fixPx) {
   return { ok: true, n, gross, fee, tax, profit, part, lent, lines: [`賣出「${gsNameOf(id)}」${n} 股${part > 0 ? `（莊家付不起整筆，只收了這些，另外 ${part} 股沒賣掉）` : ""}，每股約 ${Math.round(gross / n)}，拿到 ${gross - fee - tax}，手續費 ${fee}，證交稅 ${tax}。`] };
 }
 // ---------- 掛單（決定 0124，翊文 11-17：成交照現股推價）----------
-// 限價買（buy）：價 ≤ 限價就成交；限價賣（sell）：價 ≥ 限價；停損賣（stop）：價 ≤ 停損價。下單那天的收盤前有效，沒成交就取消退回（公司事件都在週一換日，不會跨到事件）。
+// 限價買（buy）：價 ≤ 限價就成交；限價賣（sell）：價 ≥ 限價；停損賣（stop）：價 ≤ 停損價。下單那天的收盤前有效，沒成交就取消退回；當天碰到價、隔天才回來的照樣成交（gsPast）。
 // 下單時價格要比現價更有利（不然等於市價單）；買單鎖籌碼、賣單和停損鎖股數。成交價 ＝ 碰到的那個價（用下單之後每 15 分鐘的價和現價檢查），成交走 gsBuy／gsSell（手續費、稅、上限、推價跟現股壹樣）。
 const gsLocked = (S, id) => S.orders.filter(o => o.id === id && o.kind !== "buy").reduce((a, o) => a + gN(o.n), 0);
 const gPx2 = v => Math.round(+v * 100) / 100;
@@ -266,6 +266,13 @@ export function gsCancel(w, house, no, day, t) {
   if (gHalt(g, day, t)) return { ok: false, reason: "休市中不能取消（收盤後沒成交的單會自己取消）。" };
   gsDrop(w, S, o); return { ok: true, lines: ["取消了，鎖住的錢（股）退回來。"] };
 }
+// 隔天才回來：照下單那天的走勢（tpp）和那天最後的價（hc：別人買賣推出來的只記在這裡）。只算隔天；更晚的照舊取消，
+// 這樣不管別人那幾天有沒有碰過集團股，結果都一樣。中間配股、分割、分拆、發股息就不算（股數和價格不是同一回事了）。
+const gsPast = (g, U, o, day) => {
+  if (o.day !== gAdd(day, -1) || U.tpd !== o.day) return [];
+  if (g.ev.some(e => e.id === o.id && e.day > o.day && ["div", "bonus", "split", "spin"].includes(e.kind))) return [];
+  return (U.tpp || []).slice(o.at + 1).concat(U.hc && U.hc[o.day] ? [U.hc[o.day]] : []);
+};
 // 照價格檢查這個錢包的單（casStockMatch 呼叫，每次碰到錢包）。回傳 { fills, cancels }
 export function gsMatch(w, house, day, t) {
   const out = { fills: 0, cancels: 0 }; if (!gBox(w.gs) || !Array.isArray(w.gs.orders) || !w.gs.orders.length) return out;
@@ -274,10 +281,9 @@ export function gsMatch(w, house, day, t) {
   for (const no of S.orders.map(x => x.no).sort((a, b) => a - b)) {
     const o = S.orders.find(x => x.no === no), U = o && g.u[o.id]; if (!o) continue;
     const note = line => { S.notes.push(line); S.notes = S.notes.slice(-8); };
-    if (!U || o.day < day) { gsDrop(w, S, o); note(`${gKind[o.kind]}「${gsNameOf(o.id)}」${o.n} 股沒成交，已經過期取消。`); out.cancels++; continue; }
-    const pts = U.tp.slice(o.at + 1).concat(closed ? [] : [U.P]);
+    const past = o.day < day, pts = !U ? [] : past ? gsPast(g, U, o, day) : U.tp.slice(o.at + 1).concat(closed ? [] : [U.P]);
     const hit = pts.find(p => (o.kind === "sell" ? p >= o.px : p <= o.px)); // 限價買、停損：碰到或低於；限價賣：碰到或高於
-    if (hit === undefined) { if (closed) { gsDrop(w, S, o); note(`${gKind[o.kind]}「${gsNameOf(o.id)}」${o.n} 股今天沒成交，已經取消。`); out.cancels++; } continue; }
+    if (hit === undefined) { if (past || !U || closed) { gsDrop(w, S, o); note(`${gKind[o.kind]}「${gsNameOf(o.id)}」${o.n} 股${past || !U ? "沒成交，已經過期取消" : "今天沒成交，已經取消"}。`); out.cancels++; } continue; }
     const kind = o.kind, n = o.n, id = o.id; gsDrop(w, S, o); // 先退回鎖住的，再照市價單走壹遍，成交價用碰到的價
     const r = kind === "buy" ? gsBuy(w, house, id, n, day, null, hit) : gsSell(w, house, id, n, day, null, hit);
     if (r.ok) { out.fills++; casTradeMarkOrder(w); note(`${gKind[kind]}「${gsNameOf(id)}」成交：${r.n} 股，價格 ${hit}${r.part > 0 ? "（只賣掉這些）" : ""}。`); } else { out.cancels++; note(`${gKind[kind]}「${gsNameOf(id)}」${n} 股碰到價格了，但成交不了（${r.reason}），已取消。`); }
