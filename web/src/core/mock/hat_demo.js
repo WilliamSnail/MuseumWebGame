@@ -8,7 +8,7 @@ const swap = clash => openHatSwap({ who: "開心的紅佩佩", now: "皇冠", dr
 
 export function showHatDemo(arg, names) {
   const cloth = arg === "poor" ? 0 : 5, box = (t, ...kids) => h("section", null, h("h3", null, t), ...kids), row = (...kids) => h("p", null, ...kids);
-  const page = h("div", { class: "hatdemo" },
+  const page = h("div", { class: "hatdemo", role: "dialog", "aria-modal": "true", "aria-label": "帽子的共用零件" },
     box("吊牌", row([100, 85, 45, 30, 0].map(p => hatTag(p))), row([85, 20, 0].map(p => hatTag(p, { right: true, short: true }))), row([30, 0].map(p => hatTag(p, { stack: true })))),
     box("做新的、造壹頂", row(hatFromTo(85, 55)), row(hatFromTo(40, 10)), row(hatCost(2, 1)), row(hatMats({ cloth, button: 2 }))),
     box("同壹種有三頂", hatRows([{ name: "皇冠", pct: 100 }, { name: "皇冠", pct: 45, who: "開心的綠佩佩", onOff: () => {} }, { name: "皇冠", pct: 0 }], { cloth })),
