@@ -23,6 +23,7 @@
 //   gift 限時活動「壹起下去」走完（決定 0236）：兩張結果卡、籌碼進錢包、換壹份、重進不重複；隊長收掉那場以後，斷線的人還領得到。要在活動的時間裡走：npm run cloud -- mid --screens 活動送的（那台機器會撥時鐘）
 //   parcel／parcellate 寶箱的布包：兩個人都快滿保底，甲開箱、各自拆到自己的、重進不重複；late：乙開完箱就關掉，走完才回來補拿
 //   today    選今天的每日場景壹起下去（要撥到有的那天）
+//   inv-dive 自己走今天的每日場景，走完有海底撈（要撥到有的那天）
 //   nextday  走完時乙不在，過了早上五點才回來：常設的那場，布包照出發那天骰；昨天的每日場景，今天的清單裡沒有，也補得到（12-25）
 const { open, sleep } = require("./crate_check.cjs");
 
@@ -386,6 +387,21 @@ CASES.today = async (c, H) => {
   const s = await H.same(c.L, "進場"), pid = await c.L[0].run("__crate.people.pid"), run = JSON.parse((await db("boardRun/" + pid, "GET")).j), { CELLAR_DATA } = await import(require("url").pathToFileURL(require("path").resolve("functions/shared/cellar_day_data.js")).href), D = CELLAR_DATA.days[c.G.todayStr()] || {};
   c.line(!!D.scene && run.scene === D.week + "/" + D.scene.id, "進的是今天的每日場景：" + run.scene); c.line(!!s && !!D.scene && D.scene.put.every(p => s.units.concat(s.things).some(x => x.id === p.id || x.id.startsWith(p.id))), "裡面擺的是那壹場的東西");
   const r = await c.L[0].run(`__qa.NET.call("casino",{act:"cellarDive",scene:${J(run.scene)}}).then(r=>JSON.stringify(r))`); console.log("　　海底撈", r); c.line(!/不認得/.test(r), "海底撈認得這壹場");
+};
+// 自己走今天的每日場景：每個人各走各的，走完要跟伺服器說、錢包要記到這壹場、撈到的籌碼要真的進錢包。撈到有機率（B1 四成）：都沒撈到就把今天的紀錄清掉再問，問到有為止
+CASES["inv-dive"] = async c => {
+  const { CELLAR_DATA } = await import(require("url").pathToFileURL(require("path").resolve("functions/shared/cellar_day_data.js")).href), D = CELLAR_DATA.days[c.G.todayStr()] || {}, id = D.scene && D.week + "/" + D.scene.id; c.line(!!id, "今天有每日場景"); if (!id) return;
+  const ids = await Promise.all(c.L.map(b => b.run("__qa.me().id"))), wallet = i => doc("casinoWallets/" + ids[i]), put = (p, x) => fetch(fsUrl(p) + "?updateMask.fieldPaths=data", { method: "PATCH", headers: OWNER, body: J({ fields: { data: { stringValue: J(x) } } }) }); let got = 0;
+  await c.L[0].run('__qa.casino({act:"info"}).catch(()=>0)'); const house = (await doc("casinoHouse/main")) || {}; house.sea = 1e7; await put("casinoHouse/main", house);
+  for (const [i, b] of c.L.entries()) {
+    const w0 = await wallet(i), had = w0.chips; delete w0.cellarDive; await put("casinoWallets/" + ids[i], w0); /* 前一種走法撈過的不算 */ c.line(await b.run("(b=>{if(b)b.click();return !!b})(document.querySelector('.crate-place.k-today'))"), `${b.u} 選了今天的每日場景`); await sleep(500); await b.run("document.querySelector('.crate-go').click()"); c.line(await b.until(IN, 40000), `${b.u} 自己下去了`);
+    const s = JSON.parse(await b.run("JSON.stringify(__board.s)") || "null"); c.line(!!s && D.scene.put.every(p => s.units.concat(s.things).some(x => x.id === p.id || x.id.startsWith(p.id))), "進的是那壹場"); await b.run("(()=>{const s=__board.s;s.over='win';s.how='push';__board.finish()})()");
+    c.line(await b.until("!!document.querySelector('.crate-res')", 30000), `${b.u} 看到結果卡`); let w; for (let k = 0; k < 40; k++) { w = await wallet(i); if (((w.cellarDive || {}).ids || []).includes(id)) break; await sleep(500); }
+    c.line(((w.cellarDive || {}).ids || []).includes(id), `${b.u} 走完，伺服器記到撈過這壹場`); await sleep(1500); await c.shot(b, "d1結果"); const n = w.chips - had, card = await b.run("(document.querySelector('.crate-res')||{}).textContent||''"); console.log("　　", b.u, "撈到", n, "錢包", had, "→", w.chips);
+    if (n > 0) { got++; c.line(card.includes(n.toLocaleString("en-US")), `${b.u} 的結果卡寫了 ${n.toLocaleString("en-US")}`); }
+  }
+  const A = c.L[0]; for (let k = 0; k < 20 && !got; k++) { const w = await wallet(0), had = w.chips; delete w.cellarDive; await put("casinoWallets/" + ids[0], w); const r = await A.run(`__qa.casino({act:"cellarDive",scene:${J(id)}}).then(r=>r,e=>({error:e.message}))`); if (r && r.found) { got++; c.line((await wallet(0)).chips - had === r.found, `再問 ${k + 1} 次：撈到 ${r.found}，錢包真的多了`); } else if (!r || !r.ok) { console.log("　　", J(r)); break; } }
+  c.line(got > 0, "每日場景真的撈得到籌碼");
 };
 // 隊長在走完的時候剛好不在，半分鐘後回來：還在隊伍裡，拿得到那一場（以前 10 秒就被移走）
 CASES.latelead = async (c, H) => { const { veil } = await missed(c, H, 28000, 0); c.line(veil, "隊長走完時不在，半分鐘後回來看到補發"); };
