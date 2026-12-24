@@ -31,7 +31,7 @@ const CASES = {
     c.say(await c.E(`until(()=>${q},8000)`), "星盤開著"); await c.E("document.querySelector('.rl-lockm .rl-rb').click(),1"); await sleep(400);
     const a = await c.E(q); await c.E("__qa.date(1),1"); await c.E(go("試著打開")); // 換日的那壹秒內就按：時鐘已經是明天，畫面還是昨天的
     c.say(await c.E(`until(()=>${q}!==${JSON.stringify(a)},4000)`), "換成今天的題目"); c.say((await c.E(L + ".tries")) === 0, "沒有用掉今天的次數");
-    await c.next(2); c.say(await c.E(`document.querySelector('.rl-lockm').textContent.includes('換成今天的題目了')`), "放著不動也會自己換");
+    const b = await c.E(q); await c.next(2); c.say(b !== await c.E(q), "放著不動也會自己換");
     await c.E(go("試著打開")); c.say((await c.E(L + ".tries")) === 1, "換好以後照樣能試");
   },
   async 交代人(c) { // 昨天聊夠了、送過了的卡開著沒關，換日以後要能再聊、再送，也要報今天來過
