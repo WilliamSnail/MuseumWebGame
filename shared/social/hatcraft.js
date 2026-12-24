@@ -41,7 +41,8 @@
 //  mendHats(P, list, by)     壹次修好幾頂，要嘛全修、要嘛都不動。list：hatList、hatOf 給的那幾筆。滿的、不能修的跳過。{ ok, reason（哪壹種差幾個）, by, short, n, paid, fixed: [{ hat, id, from }] }
 //      by："cloth" 用帽布（沒寫就是這個）、"clasp" 用帽扣。只扣選的那種，不夠就不修，不會自己換成另壹種
 //  hatsOut(P)                地下用：哪幾個長相戴的帽子都壞了 { 長相: true }（隊員的 out）；還沒打開是空的
-//  hatRub(P, key, lv, roll)  走完壹場磨壹次（cellar/pay.js 叫），回結算 got.worn 的壹筆或 null
+//  hatRub(P, key, lv, roll, id)  走完壹場磨壹次（cellar/pay.js 叫），回結算 got.worn 的壹筆或 null。id：出發的時候記的那頂
+//  hatDown(P, id, who, keys, day)／hatUp(P, id)／hatDownHas(P, key, day)   出發記下帶的是哪幾頂、走完拿回來、這個長相是不是還在下面（送人、換帽子先擋）
 //  hatAdd／hatUse／hatTake／hatGot／hatShift／hatOpened／hatRefill／hatSpend   給別的規則叫的：多壹頂、做好戴上、送走、收到、換帽子、解開、九頂補滿、剩最後壹次的用掉
 // ================================================================
 import { LIMITED_ITEMS, NUM, PEPE_PARTS } from "../core/config.js";
@@ -53,6 +54,7 @@ const hatsIsBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 const hatsOff = P => !P || P.mode === "free"; // 自由模式：不用素材、不記
 const hatsPct = d => Math.max(0, Math.min(100, Math.round(d)));
 const HAT_SW = 200; // 還沒對過的換帽子最多留幾筆（平常換完那一刻就對掉了）
+const HAT_DOWN = 6; // 還沒走完的最多記幾場（每位參觀者壹場，加壹起下去的）
 const HAT_ONCE = 1; // 剩最後壹次的 d。留 1：忘了看 last 的地方也還當牠有本事，磨壹次就是 0
 const hatMark = (o, last) => (last ? Object.assign(o, { last: true }) : o);
 
@@ -281,15 +283,34 @@ export function hatSpend(P, id) {
   return { name: x.hat, from, to: 0, last: true, noFix: true };
 }
 // 走完壹場磨壹次。key 這隻頭上最完整的那頂（帶下去的就是它），lv 用過最重的那級（NUM.hats.wear），roll 0～100 的骰子（這場的編號算的，補算也壹樣）。沒磨到、壞了的、不用記的回 null
-export function hatRub(P, key, lv, roll) {
-  const n = NUM.hats.wear[lv], x = NUM.hats.open && n ? hatsOnHead(P, key)[0] : null;
+export function hatRub(P, key, lv, roll, id) {
+  const n = NUM.hats.wear[lv], x = !NUM.hats.open || !n || hatsOff(P) ? null : id ? hatBox(P).list.find(h => h.id === id) : hatsOnHead(P, key)[0]; // 有記編號的只認那頂：拿下來了也磨，不在了就算了，不磨到別隻
   if (!x || x.d <= 0) return null;
   if (x.last) return hatSpend(P, x.id);
   if (roll >= NUM.hats.wearOdds) return null;
-  const y = hatFind(P, x.id, key), from = y.d;
+  const y = id ? x : hatFind(P, x.id, key), from = y.d;
   y.d = hatsPct(from - n);
   return Object.assign({ name: y.hat, from, to: y.d }, isCapMat(y.hat) ? { noFix: true } : {});
 }
+// 還沒走完的那幾場帶了哪幾頂：P.cellar.down ＝ [{ id 這場的編號, who 誰的那場（每位參觀者自己下去的各壹格，壹起下去的壹格）, d 哪壹天, hats: { 長相: 帽子的編號 } }]
+//   走到壹半可以回到館裡，結算以前把佩佩送走、換帽子，就磨不到了（剩最後壹次的可以壹直用）。所以出發就記好，存檔裡有，伺服器也擋得到。壞了的、不用記的不列
+//   只擋當天：那場過了換日本來就不算了。回「有沒有動到存檔」
+export function hatDown(P, id, who, keys, day) {
+  if (hatsOff(P) || !NUM.hats.open || !id || !P.cellar) return false;
+  const L = Array.isArray(P.cellar.down) ? P.cellar.down.filter(hatsIsBox) : [], old = L.find(x => x.id === id);
+  if (old) { const same = old.d === day; old.d = day; return !same; }
+  const hats = {};
+  (keys || []).forEach(k => { const x = hatsOnHead(P, k)[0]; if (x && x.d > 0) hats[k] = hatFind(P, x.id, k).id; });
+  if (!Object.keys(hats).length && !L.some(x => x.who === who)) return false;
+  P.cellar.down = L.filter(x => x.who !== who).concat({ id, who, d: day, hats }).slice(-HAT_DOWN);
+  return true;
+}
+export function hatUp(P, id) {
+  const L = P && P.cellar && Array.isArray(P.cellar.down) ? P.cellar.down.filter(hatsIsBox) : [], x = L.find(y => y.id === id);
+  if (x) P.cellar.down = L.filter(y => y !== x);
+  return x && hatsIsBox(x.hats) ? x.hats : {};
+}
+export const hatDownHas = (P, key, day) => !!(P && P.cellar && Array.isArray(P.cellar.down)) && P.cellar.down.some(x => hatsIsBox(x) && x.d === day && hatsIsBox(x.hats) && Object.prototype.hasOwnProperty.call(x.hats, key));
 // 戴著的每壹頂都壞了的長相（同樣的有兩隻，帶下去的是好的那隻）。以前做的還沒有編號，當 NUM.hats.old
 export function hatsOut(P) {
   const out = {}, own = {};

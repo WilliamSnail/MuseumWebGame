@@ -3,7 +3,7 @@
 //    crateSettle(P, sc, r, o)   結算一場。回傳 { ok, dup, win, first, today, insp: [{ why, n }], items, injured, foes, drops, floor, events, sanLoss }
 //      r：{ id 這一場的編號（同一個只算一次）, over, how, settled, san0, san, hurt: [佩佩 key], marks: ["coat=box"], used: [道具], wore: 帽盒拿的帽子（用到了才有）, found: [開寶箱拿到、還沒用掉的], chest 打開的寶箱是哪種, players 幾個真人, npc 有沒有帶旅客, nap 快去睡覺帽, hats: 用到帽子的佩佩 [{ key, lv 最重用到哪壹級 }] }
 //      o：{ day 今天, when: "base"（那層的常設場景）｜"today"（今天的）｜"trial", boost 限時活動 coopBoost, trial 試玩：帽子不磨 }
-//    worn：這場磨到的帽子 [{ name, from, to, last 剩最後壹次的用掉了, noFix 九頂不能修 }]，沒磨到的不列。骰子用這場的編號算，單人、壹起下去、斷線回來補算都壹樣；試煉和劇情的房間不磨
+//    worn：這場磨到的帽子 [{ name, from, to, last 剩最後壹次的用掉了, noFix 九頂不能修 }]，沒磨到的不列。磨的是出發時記下的那頂（P.cellar.down，hatcraft.js 的 hatDown）；骰子用這場的編號算，單人、壹起下去、斷線回來補算都壹樣；試煉和劇情的房間不磨
 //  原則（規劃第四節〈獎勵〉、第八節〈舊的怎麼辦〉）：
 //    第一次走過一層的獎勵、鑰匙、書、結局、守門掉的東西，跟舊的一樣（借 cellarAdvance 算，不另寫一份）
 //    靈感總量先不加：每天拿得到的有上限（NUM.cellarPay）；人多多一點，一天只算一次，所以開兩個帳號刷不了
@@ -28,7 +28,7 @@ import { hatboxUse } from "./hatbox.js";
 import { CELLAR_ITEMS, pocketAll, pocketGain, pocketPick, pocketSpend } from "./items.js";
 import { STORY_ITEMS, storyState } from "../story/state.js";
 import { capNote, capTalk } from "../social/caps.js";
-import { hatGive, hatRub } from "../social/hatcraft.js";
+import { hatGive, hatRub, hatUp } from "../social/hatcraft.js";
 import { hatAlways } from "./crew.js";
 import { FOE_TEXT } from "./text.js";
 
@@ -94,14 +94,14 @@ const PY_MATE_LINES = { 1: ["coop_dust"], 2: ["coop_statue"], 3: ["coop_frame"],
 export function crateSettle(P, sc, r, o) {
   const out = { ok: true, dup: false, win: false, first: false, today: false, insp: [], mats: [], items: [], injured: [], foes: [], drops: [], floor: null, events: [], sanLoss: 0, worn: [] };
   if (!P || !pyBox(P.cellar) || !sc || !r || !o || !o.day) return Object.assign(out, { ok: false }); const c = P.cellar, X = NUM.cellarPay, free = isFree(P), day = o.day, floor = sc.floor || 1;
-  out.src = `cellar:${floor}:${sc.id}`; const paid = pyPart(c, "paid", []); if (r.id && paid.includes(r.id)) return Object.assign(out, { dup: true }); if (r.id) { paid.push(r.id); if (paid.length > pyKeep) paid.splice(0, paid.length - pyKeep); }
+  const down = hatUp(P, r.id); out.src = `cellar:${floor}:${sc.id}`; const paid = pyPart(c, "paid", []); if (r.id && paid.includes(r.id)) return Object.assign(out, { dup: true }); if (r.id) { paid.push(r.id); if (paid.length > pyKeep) paid.splice(0, paid.length - pyKeep); }
   const win = out.win = r.over === "win" || (!!r.settled && r.over === "left"), gain = (why, n) => { if (n > 0 && !free) { P.insp += n; out.insp.push({ why, n }); } };
   out.raw = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))); pocketSpend(P, r.used, day); if (r.wore) hatboxUse(P, day, r.wore); // 開打那壹刻畫面就記過了；斷線回來補算的在這裡補
   if (!free) { out.sanLoss = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))); out.sanLoss += cellarDarkLoss(P, out.sanLoss); // 怕黑多扣、探險燈少扣，跟卡片房間壹樣
     const lit = +r.san > 0; if (lit) out.sanLoss = Math.max(0, Math.min(out.sanLoss, P.sanity - 1)); // 場上還有理智就不會熄燈（理智 10 以下的人，下去時當 10 算）
     payOwe(P, out.src, out.sanLoss, !lit);
     for (const key of r.hurt || []) if (P.pepes && P.pepes[key]) { const d = injureDaysOf(P); P.injured[key] = addDays(day, d); out.injured.push({ key, days: d }); } }
-  if (!o.trial && !sc.room) out.worn = (r.hats || []).map(x => hatRub(P, x.key, x.lv, mulberry32(hashStr(`hat:${r.id}:${x.key}`))() * 100)).filter(Boolean); // 贏、輸、先上去都磨（寫在「沒過就先回」前面）
+  if (!o.trial && !sc.room) out.worn = (r.hats || []).map(x => hatRub(P, x.key, x.lv, mulberry32(hashStr(`hat:${r.id}:${x.key}`))() * 100, down[x.key])).filter(Boolean); // 贏、輸、先上去都磨（寫在「沒過就先回」前面）
   // 今天走到第幾層（每日任務「走到 B幾」）、帶了旅客（任務 withNpc）：跟舊的合作記同一格，任務那邊不用改
   c.coopDeep = { date: day, floor: Math.max(pyBox(c.coopDeep) && c.coopDeep.date === day ? c.coopDeep.floor || 0 : 0, floor) }; if (r.npc) c.coopNpc = { date: day };
   // 做過的事：東西變成什麼樣子，隔天的場景看得到；八週後忘掉
