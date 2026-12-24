@@ -10,7 +10,7 @@ import { storyState } from "../../../shared/story/state.js";
 import { PASS_BLANK_AFTER } from "../../../shared/social/pass.js";
 import { capItems } from "../../../shared/social/caps.js";
 import { grantLimited, limitedBox } from "../../../shared/social/signin.js";
-import { showEvents, ADDONS, P, PANELS, SAVE, applyBodyState, collectionItems, go, setP, setSave, useProfile } from "./ui_core.js"; import { $, UI, h, note } from "./ui_dom.js";
+import { showEvents, ADDONS, P, PANELS, SAVE, applyBodyState, collectionItems, go, setP, setSave, useProfile } from "./ui_core.js"; import { $, UI, celebrate, h, note } from "./ui_dom.js"; import { hitShow } from "../rooms/gallery/auction_hit.js"; import { ART_HOOKS, fakeHit } from "../rooms/ui_art.js";
 import { focusExhibit, openBook } from "../rooms/ui_rooms_main.js";
 import { pickJob } from "../rooms/ui_rooms_play.js";
 import { showCodexCell } from "../rooms/ui_rooms_collect.js";
@@ -88,6 +88,7 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     // #cellarlock（地下收藏庫首頁的鎖和門卡）、:lock 開星盤、:door0／:door1／:door3 開銅門（0、1、3 張紙片）、:solved 解開後的星盤
     if (screen === "cellarlock") { UI.lockPreview = true; const R = await import("../../../shared/cellar/ring_lock.js"), U = await import("../rooms/cellar/lock_ui.js"), L = R.ensureLock(P), n = /^door(\d)$/.exec(arg || ""); if (n) L.papers = +n[1]; if (arg === "solved") { L.st = "solved"; L.papers = 1; } go("cellar", {}, { action: false }); if (arg === "lock" || arg === "solved") setTimeout(() => U.openStarLock(), 300); if (n) setTimeout(() => U.openCopperDoor(), 300); return; }
     // #lobbypaper（細光＋圖鈕）、:on 疊圖打開、:fall 掉紙；只在本機看，圖在 web/public/lobby/_draft00.png（git 不收）
+    if (screen === "lobbytrace") { UI.tracePreview = arg; go("lobby", {}, { action: false }); return; } // 大廳的小東西：#lobbytrace:bead
     if (screen === "lobbypaper") { UI.paperPreview = arg === "fall" ? "fall" : true; UI.paperOpen = arg === "on"; go("lobby", {}, { action: false }); return; }
     // #origin:map:job（任務「哪裡變了」還沒找到）、:miss 點錯、:hit 找到、:clip 要找的在夾頁；後面再加 :two 就有兩題
     if (screen === "origin" && arg === "map" && ["job", "miss", "hit", "clip"].includes(extra)) { const W = (await import("../panels/ui_story.js")).curWeek(), D = W && W.days[W.days.length - 1]; if (D) { D.daily.push({ id: "dev-map", kind: "map", daily: true, day: D.n, date: todayStr(), at: extra === "clip" ? "m-seals" : "m-sluice", reward: { mood: 1 }, giver: "postman", says: "（測試）水邊有人來說，門停的地方跟昨天不壹樣。你去看看。", done: "（測試）就是那裡。我記下來了。" }); } if (big === "two" && D) D.daily.push({ id: "dev-map2", kind: "map", daily: true, day: D.n, date: todayStr(), at: "m-cafe", reward: { mood: 1 }, giver: "postman", says: "（測試）第二題的提示。", done: "（測試）第二題找到了。" }); go("origin", { tab: "map" }, { action: false }); if (extra === "miss" || extra === "hit") setTimeout(() => { const b = $(`.map-spot[data-id="${extra === "hit" ? "m-sluice" : "m-cafe"}"]`); if (b) b.click(); }, 600); return; }
@@ -162,6 +163,8 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
       return;
     }
     // #toast：連發好幾則提示（任務完成合併成壹則、手機最多 2 則，11-20）
+    // #auchit:won、:sold（要加 &notice 才有）：拍賣收標，木槌落下
+    if (screen === "auchit") { go("gallery", { tab: "auction" }, { action: false }); setTimeout(() => hitShow(fakeHit(arg), ART_HOOKS.art, () => celebrate("gold")), 1200); return; }
     // #got:badge、:recipe、:unlock、:three（要加 &notice 才有）：拿到東西翻出來，飛去房間
     if (screen === "got") { const L = { badge: [{ type: "badge", id: "fourMoods", name: "四種心情", insp: 10 }], recipe: [{ type: "recipe", id: RECIPES[0].id, name: "配方" }], unlock: [{ type: "unlock", cat: "帽子", name: "皇冠", how: "gift", from: 1, to: 2 }] }; L.three = [L.badge[0], L.recipe[0], L.unlock[0]]; go("lobby", {}, { action: false }); setTimeout(() => showEvents(L[arg] || L.badge), 900); return; }
     if (screen === "toast") { go("lobby", {}, { action: false }); setTimeout(() => { for (let i = 1; i <= 5; i++) note(`任務完成：做 ${i} 隻佩佩。到「每週劇情」領獎勵。`, "good"); note("書架多了壹本：〈測試〉", "good"); note("領到了：靈感 +1", "good"); }, 600); return; }

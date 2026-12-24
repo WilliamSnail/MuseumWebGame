@@ -148,6 +148,7 @@ function mapBox(step) {
     map.append(b);
   });
   map.append(h("span", { class: "l2-me" }, "大廳・你在這裡"));
+  if (ADDONS.lobbyTraces) ADDONS.lobbyTraces(map, portrait); // 有幾天會多壹樣小東西（lobby_traces.js）
   if (ADDONS.lobbyLayer) ADDONS.lobbyLayer(map, portrait);
   if (ADDONS.lobbyWalk) ADDONS.lobbyWalk(map); // 細光、掉紙、「圖」鈕、疊圖（lobby_layer.js；1/4、1/7 起才有）
   if (ADDONS.poolMount) ADDONS.poolMount(map, portrait); // 館門口的池子（ui_pool.js，peek 的 pool；沒有就不畫）
