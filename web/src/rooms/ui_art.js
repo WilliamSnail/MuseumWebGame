@@ -208,7 +208,7 @@ export function auctionPane() {
     const onCard = aucMsg && aucMsg.text && aucForm.msg && aucForm.msg.of === aucMsg && open.some(l => l.pub && l.id === aucForm.msg.id); // 喊價的結果寫在那張卡上：手機捲在下面也看得到
     const lot = l => {
       const own = !!l.mineSeller, art = ART_HOOKS.art ? ART_HOOKS.art(l.work) : null;
-      if (l.pub) return pubLot(l, { art, busy: aucBusy, form: aucForm, chips: fake() ? 43600000 : UI.chips, msg: onCard && aucForm.msg.id === l.id ? aucMsg : null, bid: (id, amt) => aucDo("bid", { id, amt }).then(() => { aucForm.msg = { id, of: aucMsg }; draw(); }), cancel: id => aucDo("cancel", { id }) });
+      if (l.pub) return pubLot(l, { art, busy: aucBusy, form: aucForm, msg: onCard && aucForm.msg.id === l.id ? aucMsg : null, bid: (id, amt) => aucDo("bid", { id, amt }).then(() => { aucForm.msg = { id, of: aucMsg }; draw(); }), cancel: id => aucDo("cancel", { id }) });
       const inp = h("input", { type: "number", inputmode: "numeric", class: "gal-in", min: String(l.reserve), step: String(NUM.auction.unit || 1000), value: aucForm.bid[l.id] != null ? String(aucForm.bid[l.id]) : l.mine != null ? String(l.mine) : String(l.reserve), "aria-label": `出價（底價 ${casNum(l.reserve)}）`, onInput: e => { aucForm.bid[l.id] = e.target.value === "" ? null : Number(e.target.value); } });
       return h("article", { class: "gal-lot" + (l.mine != null ? " has-bid" : "") + (own ? " mine-seller" : "") },
         h("div", { class: "gal-easel", "aria-hidden": "true" }, h("div", { class: "gal-easel-art", html: art || "" })),
