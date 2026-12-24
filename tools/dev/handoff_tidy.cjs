@@ -19,14 +19,16 @@ const KEEP = ["README.md", HOLD, LOG, SWITCH, "舊", "館友證素材", "音效"
 const PLACE_WORDS = [
   ["帽子", /帽/], ["地下", /地下|星盤|銅門|解謎/],
   ["劇情", /劇|帳本|導演本|有人|第00張|新地圖|底下那一座|W\d|(?<![圖說明])書(?!館)|旅客|揭發|分鏡|世界|交代人|台詞|歌詞|三幕|試讀|文化部/],
-  ["銀行", /銀行|基金|股|外匯|匯率|外資|跟單|帶單|留倉|槓桿|集團|理專|財經|稅|借款/],
+  ["銀行股票", /銀行|基金|股|外匯|匯率|外資|跟單|帶單|留倉|槓桿|集團|理專|財經|稅|借款/],
   ["賭場", /賭場|牌桌|撲克|轉盤|籌碼|融合/], ["圖書館", /圖書館/], ["館友證", /館友證/], ["畫廊", /畫廊|拍賣|一幅畫/],
   ["大廳", /大廳|首頁/], ["手作坊", /手作坊/], ["地圖", /地圖|場景|房間|溫室/],
+  ["介面", /介面|版面|頁籤|畫面|動畫|手機|按鈕|樣圖|截圖|美術|貼紙|排版/],
+  ["流程工具", /流程|分支|工作副本|資料夾|對帳|檢查|腳本|session|分工|實測|測試|整理|架構|藍圖|規矩/],
 ];
 const OTHER = "其他", PLACES = [...PLACE_WORDS.map(p => p[0]), OTHER], DAYS = 7;
 const NAMED = /^\d{2}-\d{2}_/;
-const MATERIAL = /素材|原檔/, PLAYER = /玩家|回報|feedback/i;
-const STORY = /劇|帳本|週檔|W\d|導演本|第00張|新地圖|底下那一座|三幕|解謎|(?<![圖說明])書(?!館)|分鏡|揭發|有人|旅客|地圖|謎|星盤|銅門|世界觀|克蘇魯|溫室|世界|台詞|歌詞|交代人|角色|story/i;
+const MATERIAL = /素材|原檔|翊文給的/, PLAYER = /玩家|回報|feedback/i;
+const STORY = /劇|帳本|週檔|W\d|導演本|第00張|新地圖|底下那一座|三幕|解謎|(?<![圖說明])書(?!館)|分鏡|揭發|有人|旅客|地圖|謎|星盤|銅門|世界觀|克蘇魯|溫室|世界|卷|擴展準則|台詞|歌詞|交代人|角色|story/i;
 const DAY = 86400000;
 
 // 交接資料夾在主資料夾；從工作副本（wt/名字）跑也要找得到
@@ -50,13 +52,15 @@ function lastTouch(p) {
   for (const n of fs.readdirSync(p)) { try { t = Math.max(t, lastTouch(path.join(p, n))); } catch (e) { /* 讀不到就略過 */ } }
   return t;
 }
+// 比對時去掉副檔名（記憶、文件常常只寫檔名不寫 .md）
+const stem = n => n.replace(/\.(md|txt|json|html|cjs|png|jpe?g|webp|gif)$/i, "");
 // 哪幾個名字被 repo 提到（維護日誌不算）。一次 git grep 問完；git 出錯當全部都有提到，寧可不搬
 function mentionedSet(names, root = ROOT, run = spawnSync) {
   if (!names.length) return new Set();
-  const r = run("git", ["-c", "core.quotepath=false", "grep", "-h", "-I", "-F", "-f", "-", "--", ".", ":!docs/維護日誌"], { cwd: root, encoding: "utf8", input: names.join("\n") + "\n", maxBuffer: 1 << 26 });
+  const r = run("git", ["-c", "core.quotepath=false", "grep", "-h", "-I", "-F", "-f", "-", "--", ".", ":!docs/維護日誌"], { cwd: root, encoding: "utf8", input: names.map(stem).join("\n") + "\n", maxBuffer: 1 << 26 });
   if (r.status === 1) return new Set();
   if (r.status !== 0) return new Set(names);
-  return new Set(names.filter(n => r.stdout.includes(n)));
+  return new Set(names.filter(n => r.stdout.includes(stem(n))));
 }
 // AI 記憶（~/.claude/projects/這個專案*/memory）提到的。讀不到當全部都有提到
 function memorySet(names, dir, projects = path.join(os.homedir(), ".claude", "projects")) {
@@ -68,13 +72,15 @@ function memorySet(names, dir, projects = path.join(os.homedir(), ".claude", "pr
     }
     if (!texts.length) return new Set(names);
     const all = texts.join("\n");
-    return new Set(names.filter(n => all.includes(n)));
+    return new Set(names.filter(n => all.includes(stem(n))));
   } catch (e) { return new Set(names); }
 }
-// 放哪個地方：先看名字，名字看不出來看第一行標題
-function placeOf(name, head = "") {
-  const hit = s => PLACE_WORDS.find(p => p[1].test(s));
-  return (hit(name) || hit(head) || [OTHER])[0];
+// 放哪個地方：先看名字；名字看不出來看內容，哪個地方的字出現最多次就是哪個
+function placeOf(name, body = "") {
+  const named = PLACE_WORDS.find(p => p[1].test(name));
+  if (named) return named[0];
+  const top = PLACE_WORDS.map(p => [p[0], (body.match(new RegExp(p[1].source, "g")) || []).length]).sort((a, b) => b[1] - a[1])[0];
+  return top[1] ? top[0] : OTHER;
 }
 // 同一組：「月-日_主題.md」和附圖的「月-日_主題_圖/」一起留或一起搬
 const groupOf = it => `${it.from || ""}/${(it.isDir ? it.name : it.name.replace(/\.[^.]+$/, "")).replace(/_圖$/, "")}`;
@@ -103,10 +109,10 @@ function decide(it, { now, days = DAYS, repo = () => false, memory = () => false
   if (taken(to)) return no(`to_delete 裡已經有同名的 ${to}`);
   return { ...r, to };
 }
-// 檔的第一行（認地方用）
+// 檔的開頭（認地方用）；資料夾看裡面的檔名
 function headOf(p) {
-  if (!/\.md$/i.test(p)) return "";
-  try { return (fs.readFileSync(p, "utf8").split("\n").find(l => l.trim()) || "").slice(0, 80); } catch (e) { return ""; }
+  if (!/\.(md|txt|json|html)$/i.test(p)) return "";
+  try { return fs.readFileSync(p, "utf8").slice(0, 3000); } catch (e) { return ""; }
 }
 function innerNames(p) {
   try { return fs.readdirSync(p, { withFileTypes: true }).flatMap(d => [d.name, ...(d.isDirectory() ? innerNames(path.join(p, d.name)) : [])]); } catch (e) { return []; }
@@ -122,7 +128,8 @@ function scan(dir) {
         if (isDir && !from && (PLACES.includes(name) || name === "舊")) { read(rel); continue; }
         if (isDir && from.startsWith("舊") && (PLACES.includes(name) || name === "截圖" || /^\d{4}-\d{2}$/.test(name))) { read(rel); continue; }
         if (from === "舊" && name === LOG) continue;
-        out.push({ name, from, isDir, touched: lastTouch(p), head: isDir ? "" : headOf(p), inner: isDir ? innerNames(p) : [] });
+        const inner = isDir ? innerNames(p) : [];
+        out.push({ name, from, isDir, touched: lastTouch(p), head: isDir ? inner.join("\n") : headOf(p), inner });
       } catch (e) { /* 讀不到就略過 */ }
     }
   };

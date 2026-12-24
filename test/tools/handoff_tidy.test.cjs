@@ -30,9 +30,10 @@ T("預設七天沒動才搬，--days 調得動", () => {
 });
 T("地方：照名字分，認不出來放其他；地方資料夾和舊/地方/ 裡的搬到同一個地方", () => {
   const want = { "12-18_導演本_第00張圖.md": "劇情", "12-19_W51d7_提醒.md": "劇情", "12-19_今天的書冷讀.md": "劇情", "12-18_解謎範例": "地下", "12-18_星盤銅門重審": "地下",
-    "基金周邊_說明書.md": "銀行", "股票走勢.md": "銀行", "12-23_九頂帽子": "帽子", "12-18_圖書館頁籤": "圖書館", "12-22_招領箱和鞋": "其他" };
+    "基金周邊_說明書.md": "銀行股票", "股票走勢.md": "銀行股票", "12-08_手機排法.md": "介面", "防止分支堆積.md": "流程工具", "12-23_九頂帽子": "帽子", "12-18_圖書館頁籤": "圖書館", "12-22_招領箱和鞋": "其他" };
   for (const [n, p] of Object.entries(want)) assert.strictEqual(placeOf(n), p, n);
-  for (const from of ["銀行", "舊/2026-11/銀行"]) assert.strictEqual(plan([{ name: "a.md", from, touched: NOW - 30 * DAY }], { now: NOW })[0].to, "2026-11/銀行/a.md");
+  assert.strictEqual(placeOf("x.md", "基金和股票。畫面"), "銀行股票", "名字看不出來看內容");
+  for (const from of ["銀行股票", "舊/2026-11/銀行股票"]) assert.strictEqual(plan([{ name: "a.md", from, touched: NOW - 30 * DAY }], { now: NOW })[0].to, "2026-11/銀行股票/a.md");
 });
 T("開工（npm run wt）真的有叫自動搬", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "..", "tools", "dev", "new_worktree.cjs"), "utf8");
@@ -64,13 +65,13 @@ T("--now：不看天數只搬指定的；擋的照擋，劇情的要 storyOk", (
 });
 T("開工順便搬：預設關著，放了 自動搬.txt 才搬；之後只回一行、壞了不丟錯；找得到、大檔列得出", () => {
   const { dir, to } = box();
-  make(dir, "銀行/11-02_找我.md");
+  make(dir, "銀行股票/11-02_找我.md");
   const opt = { dir, now: NOW, repo: none, memory: none };
   fs.mkdirSync(to, { recursive: true });
   assert.strictEqual(auto(opt), "", "沒開就不搬");
   make(dir, "自動搬.txt");
   assert.ok(auto(opt).includes("1 項"));
-  assert.deepStrictEqual(find("找我", dir), ["to_delete/交接/2026-11/銀行/11-02_找我.md"]);
+  assert.deepStrictEqual(find("找我", dir), ["to_delete/交接/2026-11/銀行股票/11-02_找我.md"]);
   assert.strictEqual(auto(opt), "", "沒東西搬就不說話");
   make(dir, "11-03_再一個.md");
   assert.strictEqual(auto({ ...opt, repo: () => { throw new Error("壞了"); } }), "");
@@ -100,6 +101,11 @@ T("同組一起留、跨月照台灣時間", () => {
   assert.ok(r["11-09_單獨.md"].to);
   const edge = Date.UTC(2026, 10, 30, 17); // UTC 11-30 17:00＝台灣 12-01 01:00
   assert.strictEqual(plan([{ name: "a.md", touched: edge }], { now: edge + 30 * DAY })[0].to, "2026-12/其他/a.md");
+});
+T("翊文給的原檔不搬；提到時沒寫副檔名也算", () => {
+  const r = plan([{ name: "bot-翊文給的.webp", touched: NOW - 30 * DAY }, { name: "12-11_卷二15題.md", touched: NOW - 30 * DAY }], { now: NOW });
+  assert.ok(r.every(x => !x.to));
+  assert.deepStrictEqual([...mentionedSet(["甲乙.md"], ".", () => ({ status: 0, stdout: "看 甲乙 那份\n" }))], ["甲乙.md"]);
 });
 console.log(`交接資料夾整理：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
