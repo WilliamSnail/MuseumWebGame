@@ -95,8 +95,14 @@ T("排程檢查：週一還要看 week.json", () => {
   assert.ok(!H.scheduleCheck(mon).ok && H.scheduleCheck(mon).reason.includes("week.json"));
   assert.ok(H.scheduleCheck(Object.assign({}, mon, { openPrFiles: ["content/weeks/2026-W48/week.json"] })).ok);
 });
-T("workflow 檔在、cron 是台灣 07:17（UTC 前一天 23:17）", () => {
+T("workflow 早上每 15 分鐘看一次、跟著預約公告也看一次（只排一次的話 GitHub 會晚到下午，12-24）", () => {
   const f = require("fs").readFileSync(require("path").join(__dirname, "..", "..", ".github", "workflows", "schedule-health.yml"), "utf8");
-  assert.ok(f.includes('cron: "17 23 * * *"') && f.includes("schedule_health.cjs --issue"));
+  assert.ok(f.includes('cron: "7-59/15 22-23 * * *"') && f.includes('cron: "7-59/15 0-3 * * *"') && f.includes("schedule_health.cjs --issue"));
+  const watch = /workflows: \[([^\]]+)\]/.exec(f)[1], other = require("fs").readFileSync(require("path").join(__dirname, "..", "..", ".github", "workflows", "discord-scheduled.yml"), "utf8");
+  assert.ok(other.includes("name: " + watch), "跟著跑的那個流程名字要對得上");
+});
+T("排程檢查：清晨 06:00 以前還在寫，不報", () => {
+  assert.ok(H.tooEarly(Date.parse("2026-12-24T21:59:00Z")));
+  assert.ok(!H.tooEarly(Date.parse("2026-12-24T22:01:00Z")) && !H.tooEarly(Date.parse("2026-12-24T07:00:00Z")));
 });
 console.log(fail ? `排程檢視：${fail} 項沒過` : `排程檢視：${pass} 項都過`); process.exit(fail ? 1 : 0);

@@ -93,6 +93,7 @@ export async function openCrateBoard(host, o) {
       own().forEach(u => { const w = threat(u); if (w.hit) out.push([w.q ? "？" : "−" + w.n, u.x, u.y, "warn", 1.0]); else if (w.san) out.push(["理智 −" + w.san, u.x, u.y, "warn san", 1.0]); });
     }
     if (net && !s.over) bdUs(s).filter(u => u.kind === "you" && u.owner !== ME).forEach(u => out.push([tight(personOf(u.owner)), u.x, u.y, "who", 1.02, personOf(u.owner).tint]));
+    if (!s.over && !busy) s.units.filter(u => u.kind === "pepe" && u.side === "us" && !u.gone && !bdLasting(u).length && (items[u.id] || {}).label).forEach(u => out.push([items[u.id].label, u.x, u.y, "nm", -0.06, net ? personOf(u.owner).tint : ""])); // 玩家取過名字的佩佩：腳邊寫名字，自己和壹起下來的人都看得到（翊文 12-24）
     if (pal && !s.over && !s.roam) s.units.filter(u => u.lent && !u.gone).forEach(u => out.push([fill(X.lend.owner, { nick: pal.nick }), u.x, u.y, "who", 1.02, "#7cc4ff"])); // 借來的：頭上寫誰的，長得跟自己的一樣也認得出
     $.labels.replaceChildren(...out.map(([t, x, y, cls, up, color]) => { const [px, py] = view.at(x, y, up), e = h("span", { class: "crate-label " + cls }, t); if (color) e.style.setProperty("--who", color); e.dataset.x = px - r.left + (/warn/.test(cls) ? (view.at(1, 0)[0] - view.at(0, 0)[0]) * 0.42 : 0); e.style.top = Math.max(26, py - r.top) + "px"; return e; }));
     const seat = []; // 隊友的名牌疊到別張就往上讓
@@ -105,9 +106,10 @@ export async function openCrateBoard(host, o) {
   }
   // 滑鼠移過去：寫這是什麼、能做什麼（翊文 12-24）。手機沒有滑鼠：點走不到的東西，下面那行會寫同壹句（tap）
   let mouse = null;
-  const about = q => { const W = X.what; if (q.foe) return [q.foe.name || "牠", q.foe.quiet ? X.ui.quiet : ""]; if (q.decor) return W.decor[q.decor] ? [W.decor[q.decor], W.only] : null; const t = q.thing, use = t.take && s.ways.some(w => w.kind === "find" && !w.shut && w.need === t.id) && !s.settled; return [t.name, q.by ? fill(use ? W.held : W.hold, { t: nameOf(bdGet(s, q.by)) }) : use ? W.take : s.goalAt === t.id && s.mode === "turn" ? "" : s.mode === "walk" ? W.go : W.see]; };
+  const mateAt = (px, py) => { const q = view.pick(px, py), u = q && q.cell && !q.near && s.units.find(v => v.kind === "pepe" && v.side === "us" && !v.gone && v.x === q.cell.x && v.y === q.cell.y); return u ? { mate: u } : null; };
+  const about = q => { const W = X.what; if (q.mate) return [nameOf(q.mate), q.mate.lent ? fill(X.lend.owner, { nick: pal ? pal.nick : "" }) : q.mate.owner === ME ? W.mine : ""]; if (q.foe) return [q.foe.name || "牠", q.foe.quiet ? X.ui.quiet : ""]; if (q.decor) return W.decor[q.decor] ? [W.decor[q.decor], W.only] : null; const t = q.thing, use = t.take && s.ways.some(w => w.kind === "find" && !w.shut && w.need === t.id) && !s.settled; return [t.name, q.by ? fill(use ? W.held : W.hold, { t: nameOf(bdGet(s, q.by)) }) : use ? W.take : s.goalAt === t.id && s.mode === "turn" ? "" : s.mode === "walk" ? W.go : W.see]; };
   function hover() {
-    const q = mouse && !busy && !s.over && view.under ? view.under(...mouse) : null, a = q && about(q); $.tip.hidden = !a; if (!a) return; $.tip.replaceChildren(h("b", null, a[0]), a[1] ? h("span", null, a[1]) : null);
+    const q = mouse && !busy && !s.over && view.under ? view.under(...mouse) || mateAt(...mouse) : null, a = q && about(q); $.tip.hidden = !a; if (!a) return; $.tip.replaceChildren(h("b", null, a[0]), a[1] ? h("span", null, a[1]) : null);
     const r = $.stage.getBoundingClientRect(), w = $.tip.offsetWidth / 2 + 4, hh = $.tip.offsetHeight, y = mouse[1] - r.top; $.tip.style.left = Math.max(w, Math.min(r.width - w, mouse[0] - r.left)) + "px"; $.tip.style.top = (y - hh - 14 < 4 ? y + 24 : y - hh - 14) + "px"; // 上面放不下就放在滑鼠下面
   }
   const onMove = e => { if (e.pointerType !== "mouse") return; const was = mouse; mouse = [e.clientX, e.clientY]; if (!was || was[0] !== mouse[0] || was[1] !== mouse[1]) hover(); }, offMove = () => { mouse = null; hover(); };

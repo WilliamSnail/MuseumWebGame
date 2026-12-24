@@ -11,6 +11,7 @@
 // ================================================================
 import { GEAR_ITEMS, HALL_THEME_BONUS, LIMITED_ITEMS, NUM, PILLOW_PARTS } from "../core/config.js";
 import { normKey, parsePillowKey, refPick } from "../core/logic_base.js";
+import { pepeNameClean } from "../core/logic.js";
 import { GIFT_KINDS, SOCIAL, checkHallAct, checkHallCall, cleanHallNote, giftItemText, giftKeyOk, sendGift, visitGain, visitMail } from "./gifts.js";
 import { claimMail, pruneMail, sendMail } from "./mailbox.js";
 import { casCleanSouvenirs, casCleanTitle } from "../casino/wallet.js";
@@ -74,7 +75,8 @@ function cleanHallSlot(s) {
     return { kind: "pillow", key: s.key, perfect: false, title: null, printPerfect: !!s.printPerfect };
   }
   if (!GIFT_KINDS.includes(s.kind) || !giftKeyOk(s.key)) return null;
-  return { kind: s.kind, key: normKey(s.key), perfect: s.kind === "pepe" && !!s.perfect, title: s.kind === "pepe" ? title : null };
+  const nm = s.kind === "pepe" ? pepeNameClean(s.nm) : null; // 玩家自己打的名字：給別人看之前再過壹次規則（長度、不雅的字）
+  return Object.assign({ kind: s.kind, key: normKey(s.key), perfect: s.kind === "pepe" && !!s.perfect, title: s.kind === "pepe" ? title : null }, nm && nm.ok ? { nm: nm.name } : {});
 }
 // 辦完的展覽海報（決定 0035）：別人存檔裡的東西，一樣要檢查過才給參觀的人
 function cleanPosters(list) {

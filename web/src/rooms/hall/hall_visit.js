@@ -34,7 +34,7 @@ function friendItem(s) {
   }
   const pick = fromKey(s.key), d = describePepe(pick, { failed: s.kind === "failed" }), r = s.kind === "failed" ? FAILED : s.kind === "repaired" ? "修復品" : pick[ROLLED];
   const name = (s.title ? `「${s.title}」` : "") + d.title;
-  return { html: ART.frog(pick, { failed: s.kind === "failed", perfect: !!s.perfect, fx: s.kind === "pepe" }), name, title: name, sub: [rdot(r), " ", r, s.perfect ? "・完美作品" : ""] };
+  return { html: ART.frog(pick, { failed: s.kind === "failed", perfect: !!s.perfect, fx: s.kind === "pepe" }), name: s.nm || name, title: s.nm || name, sub: [rdot(r), " ", r, s.perfect ? "・完美作品" : ""] };
 }
 const friendRow = (slots, deco) => hallRow(slots.map((s, i) => hallPed(i, friendItem(s), { deco: s ? deco : null, friend: true })));
 
