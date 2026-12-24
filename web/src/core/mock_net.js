@@ -20,6 +20,7 @@ import { fillGrpHist, stockHistMock } from "./mock/stock_hist_mock.js";
 import { fxaMock, fxaStockMock, fxChartMock, fxMock, holdMock } from "./mock/fx_mock.js";
 import { PLAY_ACTS, playMock } from "./mock/play_mock.js";
 import { econMock, econMockLeft, econMockView } from "./mock/econ_mock.js";
+import { reportMock } from "./mock/report_mock.js";
 import { holdemAnswer } from "./mock/holdem_mock.js";
 import { tableMockChat, tableMockView } from "./mock/table_mock.js";
 fillGrpHist(FIX);
@@ -117,6 +118,7 @@ export function mockCall(name, d = {}) {
   if (name === "casino" && d.act === "open" && voteParam("last")) { const go = x => playMock(clone(FIX.responses["casino:open"]), x, voteParam), v = go({ act: "deal", text: "42000" }); return wait(30).then(() => apply(voteParam("last") === "half" ? v : go({ act: "stand", seq: v.round.seq }))); } // 進門前打過壹手：?mock&play=1&last=1 打完了、last=half 打到壹半
   if (name === "casino" && PLAY_ACTS.includes(d.act)) return wait(120).then(() => apply(playMock(clone(FIX.responses["casino:open"]), d, voteParam))); // 21 點、轉盤、大禮包、餐車：真規則、假錢包（?mock&slot=24、?mock&stars=5、?mock&play=1）
   if (name === "casino" && d.act === "econCard") return wait(80).then(() => apply(econMock(voteParam("econ"), d))); // 拚經濟小遊戲：真規則、假錢包
+  if (name === "casino" && d.act === "report") return wait(40).then(() => reportMock(voteParam("rpt"))); // 日報：假的帳、真規則（?mock&rpt=first|old）
   if (name === "casino" && d.act === "fx" && d.op === "chart") return wait(60).then(() => fxChartMock(d.id, d.tf)); // 外匯走勢圖（手寫的假資料）
   if (name === "casino" && d.act === "stockHist") return wait(80).then(() => stockHistMock((((FIX.responses["casino:open"] || {}).bankHall || {}).stocks || {}).list, d.mk, voteParam("hist"))); // 股票 7日／30日（?mock&hist=few|none）
   if (name === "casinoCopy") return wait(60).then(() => apply(copyMock(FIX, voteParam("copy"), NOPE(mockKey(name, d)), d))); // 跟單（?mock&copy=none）
