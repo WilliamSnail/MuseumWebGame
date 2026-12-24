@@ -126,13 +126,15 @@ async function look(B, size, shots) {
   if (r && r.n) { const k = await ink({ run, send: B.send }, { deep: DEEP.includes(size) }); r.left = k.left; r.hid = k.hid; r.clash = k.clash; r.faint = k.faint; if (shots) await crop(B, run, r, k.ids, shots); }
   return r;
 }
+// 照哪一塊：東西的四周多留一點，不超出畫面。東西在畫面外面也要裁得到：寬高是負的，瀏覽器會一直不回應（12-25 賭場開銀行，卡兩次才找到）
+const clipOf = ([l, t, w, h, W, H]) => { const x = Math.min(Math.max(0, l - 110), W - 200), y = Math.min(Math.max(0, t - 90), H - 200); return { x, y, width: Math.max(200, Math.min(W - x, w + 220)), height: Math.max(200, Math.min(H - y, h + 180)) }; };
 // 有問題的一件照一張：捲到中間、框起來，只留附近那一塊（--shots 資料夾）。一個畫面一種大小最多 12 張
 async function crop(B, run, r, ids, { dir, tag }) {
   const list = []; for (const k of Object.keys(STOP)) for (const x of r[k] || []) if (k !== "faint" || x.con < FAINT) list.push([k, k === "faint" ? x.el : x]);
   for (const [i, [k, s]] of list.slice(0, 12).entries()) {
     const q = await run(`(async () => { const s = ${JSON.stringify(s)}, id = ${JSON.stringify(ids[s] || "")}, n = id && window.__inkIds && [...window.__inkIds].find(([, i]) => i === +id.split(".")[0]), e = n ? n[0].parentElement : window.__bad[s]; if (!e || !e.isConnected) return null; if (${k !== "float"}) e.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); else scrollTo(0, 0); e.style.outline = "2px solid #f0f"; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const b = e.getBoundingClientRect(); setTimeout(() => { e.style.outline = ""; }, 400); return [b.left, b.top, b.width, b.height, innerWidth, innerHeight, scrollX, scrollY]; })()`);
     if (!q) continue;
-    const x = Math.max(0, q[0] - 110), y = Math.max(0, q[1] - 90), shot = await B.send("Page.captureScreenshot", { format: "png", clip: { x: x + q[6], y: y + q[7], width: Math.min(q[4] - x, q[2] + 220), height: Math.min(q[5] - y, q[3] + 180), scale: 1 } }), d = (shot.result || shot).data;
+    const c = clipOf(q), shot = await B.send("Page.captureScreenshot", { format: "png", clip: { ...c, x: c.x + q[6], y: c.y + q[7], scale: 1 } }), d = (shot.result || shot).data;
     if (d) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, `${tag}_${STOP[k]}_${i + 1}_${s.replace(/^.*?「/, "").slice(0, 8)}.png`.replace(/[\s\\/:*?"<>|」]/g, "-")), Buffer.from(d, "base64")); }
     await sleep(450);
   }
@@ -247,5 +249,5 @@ function print(rows) {
   if (j.gone.length) console.log(`✓ 這幾件量不到了，修好就從 ui_reach_known.json 刪掉：\n   ${j.gone.join("\n   ")}`);
   console.log(j.fresh.length ? `\n✗ 新的 ${j.fresh.length} 件，要處理：\n   ${j.fresh.map(x => `${x.key.split("｜").slice(0, 2).join("｜")}｜${x.eg}（${x.sizes.join("、")}）`).join("\n   ")}` : "\n沒有新的問題");
 }
-module.exports = { soon, sameKind, look, keyOf, slow, twice, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, SAME, PROBE, group, print };
+module.exports = { clipOf, soon, sameKind, look, keyOf, slow, twice, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, SAME, PROBE, group, print };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
