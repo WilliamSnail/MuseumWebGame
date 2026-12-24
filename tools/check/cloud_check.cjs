@@ -78,7 +78,7 @@ const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞�
   畫面被收走: ["lostgl", "lostgl"],
   隊長補拿: ["latelead", "latelead"],
   隊友補拿: ["latepay", "latepay"],
-  帽子離開: ["hatleave", "hatleave", "--hats", "毛帽/皇冠", "--limit", "600"],
+  帽子離開: ["hatleave", "hatleave", "--hats", "皇冠/毛帽", "--limit", "600"],
   一起打完: ["", "plain", "--limit", "800"], // 不戴帽子的，給帽子那三組對照
   帽子甲: ["", "caps1", "--hats", "不只是帽,快去睡覺帽/深刻反省帽,這是真的嗎帽", "--limit", "800"],
   帽子乙: ["", "caps2", "--hats", "大肥魚帽,關不掉帽/買越多省越多帽,明年壹定帽", "--limit", "800"],

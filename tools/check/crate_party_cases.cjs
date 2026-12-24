@@ -123,12 +123,12 @@ const CASES = {
     const s = await H.st(B); c.line(!!s && !s.units.some(u => u.owner === c.ids[0] && !u.gone), "留下的人看到隊長上去了");
     await H.pressEnd(B); await sleep(9000); const t = await H.st(B); c.line(!!t && (t.over || t.round > s.round), "只剩壹個人能把回合走下去"); await c.shot(B, "l1");
   },
-  // 帽子（決定 0231）：走到一半，戴著下去的那隻送不走；沒用過招就離開不會磨；離開以後又送得走。要加 --hats 毛帽/皇冠
+  // 帽子（決定 0231）：走到一半，戴著下去的那隻送不走；沒用過招就離開不會磨；離開以後又送得走。要加 --hats 皇冠/毛帽（皇冠要用招才磨；毛帽是一直有的本事，開打了就算用過）
   async hatleave(c, H) {
     const [A, B] = c.L; await H.fight(c.L); const s = await H.st(A), u = s.units.find(x => x.kind === "pepe" && x.owner === c.ids[0] && x.key && !x.lent), hats = "JSON.stringify(((__qa.P().hats||{}).list||[]).filter(x=>x.on).map(x=>x.d))";
     const gift = () => A.run(`(async()=>{__qa.NET.flush&&await __qa.NET.flush();await new Promise(r=>setTimeout(r,2500));return __qa.NET.call("sendGift",{to:${J(c.ids[1])},item:{kind:"pepe",key:${J(u.key)}}}).then(()=>"送出去了",e=>e.message)})()`), was = await A.run(hats), no = await gift();
     c.line(/正在地下/.test(no), `走到一半送牠，伺服器說「${no}」`); const wore = ((await H.st(A)).units.find(x => x.id === u.id) || {}).wore; await A.run("document.querySelector('.crate-scene .crate-back').click()"); await sleep(500); await A.run("document.querySelector('.crate-scene .crate-back')?.click()"); await sleep(5000);
-    const now = await A.run(hats); c.line(wore || was === now, `離開以後帽子剩 ${was} → ${now}（${wore ? "用過招，會磨" : "沒用過招，不磨"}）`); await c.shot(A, "hl0離開"); const yes = await gift(); c.line(yes === "送出去了", `離開以後再送：${yes}`);
+    const now = await A.run(hats); const N = c.G.NUM.hats.wear, cut = JSON.parse(was)[0] - JSON.parse(now)[0], can = wore ? N[wore] : c.G.hatAlways(c.G.fromKey(u.key).帽子) ? N.always : 0; /* 機會是壹半，所以磨到、沒磨到都對 */ c.line(cut === 0 || cut === can, `離開以後帽子剩 ${was} → ${now}（${can ? "最多磨 " + can : "沒用過招，不磨"}）`); await c.shot(A, "hl0離開"); const yes = await gift(); c.line(yes === "送出去了", `離開以後再送：${yes}`);
     const t = await H.st(B); c.line(!!t, "留下的人還在那場"); if (await H.comeBack(B, "留下的人關掉網頁再回來")) { const b0 = await B.run(hats); await sleep(1500); c.line(b0 === await B.run(hats), `他的帽子沒有因為重新整理磨掉（${b0}）`); } await c.shot(B, "hl1回來");
   },
   async leaveall(c, H) {

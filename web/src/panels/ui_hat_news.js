@@ -5,11 +5,14 @@
 // ================================================================
 import { NUM } from "../../../shared/core/config.js";
 import { hatGift, hatGiftSeen, isCapMat, isUsedHat } from "../../../shared/social/hatcraft.js";
-import { P, PANELS, go, persist } from "../core/ui_core.js";
-import { UI, btn, cicon, covered, h, icon, snd, wait } from "../core/ui_dom.js";
+import { DEFAULT_PICK } from "../../../shared/core/logic_base.js";
+import { P, PANELS, go, itemHTML, persist } from "../core/ui_core.js";
+import { UI, btn, cicon, covered, h, snd, wait } from "../core/ui_dom.js";
 import { hatPic, hatTag } from "../core/ui_hat.js";
 import { overlay } from "./ui_board.js";
 
+// 「帽子 → 沒戴帽子的佩佩」：美術統籌 12-24 說交換的圖示是細黑線，跟旁邊有顏色的不像同壹套
+const toHead = hat => h("span", { class: "hatnews-to" }, hatPic(hat), h("b", null, "→"), h("i", { html: itemHTML({ kind: "pepe", key: "", pick: Object.assign({}, DEFAULT_PICK, { 帽子: "沒有" }) }, { noBg: true }) }));
 const SHOW = 5; // 畫幾頂，其他的寫「還有幾頂」
 export function openHatNews(n, onClose) {
   const hats = P.unlocked.帽子.filter(x => isUsedHat(x) && !isCapMat(x)), more = hats.length - SHOW;
@@ -20,7 +23,7 @@ export function openHatNews(n, onClose) {
       h("p", null, h("b", null, `送你 ${n} 頂`), h("span", null, `解開過的都在，每種送 ${NUM.hats.start} 頂`))),
     h("ul", null,
       row(hatTag(45, { short: true }), "做佩佩、下地下會磨損。壞了", h("b", null, "不會不見"), "，用帽布修好。"),
-      row(icon("exchange"), "佩佩頭上的可以拿下來，換給別隻戴。"),
+      row(toHead(hats[0]), "佩佩頭上的可以拿下來，換給別隻戴。"),
       row(cicon("hatCloth"), "簽到、任務、地下收藏庫拿得到帽布和帽扣。")),
     h("div", { class: "nb-cta mn-cta" }, btn("去手作坊看看", () => { m.close(); go("workshop", { tab: "帽子" }); }, "primary"), btn("知道了", () => m.close(), "small"))));
   snd("bell");
