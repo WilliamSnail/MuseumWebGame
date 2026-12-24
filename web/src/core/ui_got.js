@@ -20,7 +20,7 @@ const bump = el => { if (el && el.animate) el.animate([{ transform: "scale(1)" }
 let line = Promise.resolve();
 const rest = ms => new Promise(ok => setTimeout(ok, ms)), blocked = () => document.hidden || stillMotion() || !!document.querySelector(".crate-canvas");
 export function gotShow(events) {
-  const list = gotList(events); if (!list.length || quietNotices() || blocked() || !gpuOk()) return line;
+  const list = gotList(events); if (!list.length || blocked() || quietNotices() || !gpuOk()) return line;
   return (line = line.then(() => play(list)).catch(() => { /* 演不出來：字已經有了 */ }));
 }
 async function play(list) {
