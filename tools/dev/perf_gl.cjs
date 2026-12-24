@@ -8,6 +8,8 @@ const ROLL = auto => ({ root: ".fx-tray", solid: "is-3d", wait: "is-wait3d", go:
 const CASES = {
   "21點": { root: ".blackjack", solid: "gl", wait: "gl-wait", go: `import("/src/rooms/casino/ui_casino.js").then(m => { window.__gl.start = performance.now(); m.openCasino(); return 1; })` },
   "轉盤": { root: ".wh-stage", solid: "gl", wait: "gl-wait", go: `import("/src/rooms/casino/ui_casino.js").then(m => { window.__gl.start = performance.now(); m.openCasino(); const t = setInterval(() => { const b = [...document.querySelectorAll(".bj-g")].find(x => x.textContent.includes("轉盤")); if (b) { b.click(); if (document.querySelector(".wh-stage")) clearInterval(t); } }, 20); return 1; })` },
+  // 手作坊帽子頁的說明卡：平面的先出來、載好才換立體的，所以「平面看得到」不是 0；另外量動著的時候畫壹格幾毫秒
+  "帽子": { root: ".wb-hp", solid: "gl", wait: "gl-wait", frame: true, go: `Promise.all([import("/src/core/mock/hat_seed.js"), import("/src/core/ui_core.js")]).then(([S, C]) => { S.seedHats(C.P, "hats"); C.P.wsPick.帽子 = "觸手帽"; C.P.unlocked.帽子.push("觸手帽"); window.__gl.start = performance.now(); C.go("workshop", { tab: "帽子" }); return 1; })` },
   "骰子": ROLL(false), "自動骰": ROLL(true),
 };
 const name = a.find(x => CASES[x]), C = CASES[name]; if (!C) { console.error("用法：node tools/dev/perf_gl.cjs " + Object.keys(CASES).join("|") + " [--port 5173] [--cpu 4] [--size 375x740] [--cold]"); process.exit(1); }
@@ -32,5 +34,6 @@ const HOOK = `(() => { const T = window.__gl = { start: 0, ctx: 0, prog: 0, tex:
     const T = await B.evaluate("window.__gl"), r = Math.round; console.log(`${name}　${W}×${H}　CPU 放慢 ${val("--cpu", 4)} 倍　先準備：${cold ? "不等" : warm || "沒有"}`);
     console.log("　看到的（毫秒）：" + T.seen.map(([s, t]) => `${t} ${s}`).join(" → ")); const p = T.seen.findIndex(x => x[0] === "平面"); console.log("　平面看得到：" + (p < 0 ? "0" : T.seen[p + 1] ? T.seen[p + 1][1] - T.seen[p][1] : "壹直") + " 毫秒");
     console.log(`　打開時：最長壹段工作 ${r(T.long)}、建畫布 ${r(T.ctx - base.ctx)}、編畫法 ${r(T.prog - base.prog)}、傳圖 ${r(T.tex - base.tex)}；先準備時最長壹段 ${r(base.warmLong)}`);
+    if (C.frame) console.log("　動著的時候畫壹格：" + await B.evaluate(`import("/src/fx/gl_stage.js").then(async G => { const st = G.glTable(), v = st.view, was = v.draw, t = []; v.draw = r => { const a = performance.now(); was(r); t.push(performance.now() - a); }; st.wake(); await new Promise(r => setTimeout(r, 4000)); v.draw = was; t.sort((a, b) => a - b); return t.length + " 格，中間 " + t[t.length >> 1].toFixed(1) + "、最慢的壹成 " + t[Math.floor(t.length * 0.9)].toFixed(1) + " 毫秒"; })`));
   } finally { B.close(); }
 })().catch(e => { console.error(e.message); process.exit(1); });
