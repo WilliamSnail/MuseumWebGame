@@ -10,6 +10,7 @@ import { fixLegacy, leaveLegacy, newVisit, visitorRecord } from "./legacy.js";
 import { fixLimited, fixSignin, isLimitedMat, newSignin, stockOf, useStock } from "../social/signin.js";
 import { fixShop } from "./shop.js";
 import { capOut, fixCaps, newCaps } from "../social/caps.js";
+import { fixHats, hatLoad, hatWhy, isCapMat, newHats } from "../social/hatcraft.js";
 import { fixShow, newShow } from "../story/themeshow.js";
 import { hallSize, hasTalent, skillCheck } from "./systems.js";
 import { fixVisitors, freshDayVis, hasSlots, takeVisitorNo } from "../social/visitors.js";
@@ -93,6 +94,8 @@ export function newProfile(mode) {
     shop: { gear: {}, trials: {} }, gear: [],
     // 九頂鴨舌帽記到哪（決定 0223，shared/social/caps.js）。博物館的，換參觀者不會跟著換
     caps: newCaps(),
+    // 帽子壹頂壹頂的：哪壹頂、剩幾 %、戴在誰頭上（決定 0231，shared/social/hatcraft.js）。博物館的，換參觀者不會跟著換
+    hats: newHats(),
     // 第 4 版（11-09，決定 0035）：主題展辦到哪裡、策展手記讀過沒（shared/story/themeshow.js）。博物館的，換參觀者不會跟著換
     themeShow: newShow(),
     // 第 4 版（11-08 翊文）：新解開的東西在哪個房間、看過了沒（shared/core/fresh.js）
@@ -207,8 +210,8 @@ export function canMake(P, pick) {
     if (!isUnlocked(P, c, pick[c])) return { ok: false, reason: `「${pick[c]}」還沒解鎖` };
     if (isBlocked(P, c, pick[c])) return { ok: false, reason: `你不敢碰「${pick[c]}」` };
   }
-  const noCap = capOut(P, pick.帽子);
-  if (noCap) return { ok: false, reason: noCap };
+  const noHat = isCapMat(pick.帽子) ? capOut(P, pick.帽子) : hatWhy(P, pick.帽子); // 手上沒有這頂（決定 0223、0231）
+  if (noHat) return { ok: false, reason: noHat };
   if (P.bout && P.bout.i === 9 && sameComboOwned(P, pick)) return { ok: false, reason: "收藏狂發作：這種已經有了，不做！" };
   const cost = makeCost(P, pick);
   if (P.insp < cost) return { ok: false, reason: `靈感不夠（做一隻要 ${cost}），去畫廊逛逛吧` };
@@ -815,6 +818,7 @@ export function fixProfile(P, mode) {
   out.caps = fixCaps(out.caps); // 九頂鴨舌帽（決定 0223）：舊存檔沒有就是空的
   fixShop(out); // 兌換所（11-09，決定 0032）：舊存檔沒有裝備；放在 fixVisitors 後面（不在場的那幾位也要補）
   out.themeShow = fixShow(out.themeShow); // 主題展（11-09，決定 0035）：舊存檔沒有就是空的
+  out.hats = fixHats(P && P.hats, k => normKey(renameKey(k)), renameVal); hatLoad(out); // 看原本的存檔（P）：out 已經補過新存檔的預設值。放在解開的選項、限定品、收藏都整理好以後
   if (mode === "free") { partOf("帽子").options.filter(o => o.limited).forEach(o => { if (!out.unlocked.帽子.includes(o.name)) out.unlocked.帽子.push(o.name); }); sortUnlocked(out, "帽子"); } // 自由模式什麼都打開了：舊的自由模式存檔也有新的限定帽子
   return out;
 }

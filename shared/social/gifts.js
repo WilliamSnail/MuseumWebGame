@@ -13,6 +13,7 @@ import { cellarDeep } from "../cellar/items.js";
 import { NUM } from "../core/config.js";
 import { CATS, CORE_TOTAL, allOpts, asList, codexCount, describePepe, fromKey, hallItem, hallScore, isFree, normKey, parsePillowKey, progressEvents, todayStr, wornGear } from "../core/logic_base.js";
 import { showPosters } from "../story/themeshow.js";
+import { hatGot, hatTake } from "./hatcraft.js";
 
 export const SOCIAL = {
   visitInsp: 2,     // 館友今天第一次來參觀，展廳主人拿幾點靈感
@@ -177,10 +178,11 @@ export function takeGift(P, item) {
   const can = canGive(P, item);
   if (!can.ok) return can;
   const { kind, key } = item;
-  let title = null;
+  let title = null, hat = null;
   if (kind === "pepe") {
     const e = P.pepes[key];
     title = typeof e.title === "string" ? e.title : null;
+    hat = hatTake(P, key); // 帽子跟著走：剩幾 %（決定 0231）
     if (can.last) delete P.pepes[key];
     else e.n = can.count - 1;
   } else {
@@ -188,14 +190,15 @@ export function takeGift(P, item) {
     box[key] = can.count - 1;
     if (box[key] <= 0) delete box[key];
   }
-  return { ok: true, gift: { kind, key, perfect: can.perfect, title } };
+  return { ok: true, gift: Object.assign({ kind, key, perfect: can.perfect, title }, hat === null ? {} : { hat }) };
 }
-// 檢查壹件禮物（從信裡讀出來的，不能相信）：格式對才回傳整理好的 { kind, key, perfect, title }，不然 null
+// 檢查壹件禮物（從信裡讀出來的，不能相信）：格式對才回傳整理好的 { kind, key, perfect, title }，不然 null。有寫頭上那頂剩幾 % 的多壹格 hat（決定 0231）
 export function cleanGiftItem(g) {
   if (!g || typeof g !== "object" || !GIFT_KINDS.includes(g.kind) || !giftKeyOk(g.key)) return null;
   const key = normKey(g.key);
   const title = typeof g.title === "string" && g.title.length <= 40 ? g.title : null;
-  return { kind: g.kind, key, perfect: g.kind === "pepe" && !!g.perfect, title: g.kind === "pepe" ? title : null };
+  const hat = g.kind === "pepe" && Number.isFinite(g.hat) && g.hat >= 0 && g.hat <= 100 ? { hat: Math.round(g.hat) } : {};
+  return Object.assign({ kind: g.kind, key, perfect: g.kind === "pepe" && !!g.perfect, title: g.kind === "pepe" ? title : null }, hat);
 }
 // 把壹隻放進收藏（收到的人那邊，領信的時候）。today：今天的日期（台灣時間 05:00 換日；不給就用 todayStr()）
 // 回傳 { ok: true, kind, key, isNew, events（徽章、解鎖） } 或 { ok: false, code, reason }
@@ -211,6 +214,7 @@ export function putGift(P, gift, today) {
     isNew = !e;
     if (e) { e.n = (e.n || 1) + 1; if (g.perfect) e.perfect = true; if (g.title && !e.title) e.title = g.title; }
     else P.pepes[g.key] = Object.assign({ n: 1, perfect: g.perfect, s: (P.serial = (P.serial || 0) + 1), d: today || todayStr(), gift: true }, g.title ? { title: g.title } : {});
+    hatGot(P, g.key, g.hat);
   } else {
     const box = g.kind === "failed" ? P.failed : P.repaired;
     isNew = !box[g.key];

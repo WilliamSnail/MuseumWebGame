@@ -48,6 +48,10 @@ jobs:
     needs: plan
     runs-on: windows-latest
     timeout-minutes: 28
+    # 不管幾組在量，全部合起來最多 15 台；位子滿了排隊（排隊的不佔機器）。queue: max 才不會把前面排的擠掉
+    concurrency:
+      group: browser-slot-${{ matrix.job.slot }}
+      queue: max
     strategy:
       fail-fast: false
       matrix:

@@ -11,6 +11,7 @@ import { makeCap } from "./board_caps.js";
 import { sway } from "./board_hats.js";
 import { bdBlocked, bdDanger, bdHigh, bdLit, bdReach, bdTile, bdTouch } from "../../../../shared/cellar/board.js";
 import { canvasOf, clothCanvas, coverBack, dotTex, easeIn, freeAll, hop, linear, loadImg, makeDecals, makeFaces, planks, plane, seeded, stage, standee, texOf, tileTex } from "./gl_kit.js";
+import { scStray } from "../../../../shared/cellar/scene.js";
 import { makeWater } from "./board_water.js";
 import { makeWax } from "./board_wax.js";
 import { makeFx } from "./board_fx.js";
@@ -136,8 +137,10 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   const hands = { sync: syncHands, pic: id => { const t = s.things.find(x => x.id === id); return t ? handPic(t) : null; }, at: id => { const g = pieces.get(id); return g ? g.position.clone().add(new Vector3(HAND.x, HAND.y, HAND.z)) : null; },
     off(id) { const g = thingAt.get(id), m = handAt.get(id), p = g ? g.position.clone().add(new Vector3(0, 0.28, 0)) : null; if (g) { freeAll(g); thingAt.delete(id); } if (m) { freeAll(m); handAt.delete(id); } return p; } };
   // 常設房的擺設：靠後面的牆，或放在牆頭上。只是好看，不擋路、點不到（號碼機例外：board_ui.js 蓋壹顆鈕）
-  const decor = new Group(); props.add(decor);
-  for (const [k, x, y] of s.decor || []) { const onWall = bdTile(s, x, y) === "#", d = art.thing({ art: k }), z = 0.86, m = standee(d, z, { glow: 0.22 }); m.rotation.x = -0.3; m.position.set(wx(x), (onWall ? wallTop(y) : topOf(x, y)) + z * 0.47, wz(y) - (onWall ? 0.05 : 0.4)); m.castShadow = false; m.userData.art = k; decor.add(m); }
+  const decor = new Group(), stray = scStray(s, me); let odd = null; props.add(decor);
+  for (const [i, [k, x0, y0]] of (s.decor || []).entries()) { const [x, y] = stray && stray.i === i ? [stray.x, stray.y] : [x0, y0], onWall = bdTile(s, x, y) === "#", d = art.thing({ art: k }), z = 0.86, m = standee(d, z, { glow: 0.22 }); m.rotation.x = -0.3; m.position.set(wx(x), (onWall ? wallTop(y) : topOf(x, y)) + z * 0.47, wz(y) - (onWall ? 0.05 : 0.4)); m.castShadow = false; m.userData.art = k; decor.add(m); if (stray && stray.i === i) odd = m; }
+  // 有人站在它後面：變淡，臉才不會被擋住（原本位置的都在裡面，擋不到什麼）
+  function thin() { if (!odd) return; const on = s.units.some(u => !u.gone && u.x === stray.x && u.y === stray.y - 1), m = odd.material; m.opacity = on ? 0.3 : 1; m.alphaTest = on ? 0.05 : 0.3; m.depthWrite = !on; }
   const lampGroup = new Group(); props.add(lampGroup);
   let lampN = 0; // 小夜燈會多放：只加新的
   function buildLamps() { for (const [x, y, kind] of s.lamps.slice(lampN)) { lampN++; const p = new PointLight(look.lamp, 8, 4.2, 1.5), pic = standee(texOf(art.canvas(kind === "night" ? imNight : imLamp, { edge: 0 })), 0.46, { glow: 0.95 }); p.position.copy(spot(x, y, 0.85)); pic.rotation.x = -0.42; pic.position.copy(spot(x, y, 0.62)); pic.position.x += 0.3; pic.position.z -= 0.28; pic.castShadow = false; pic.userData.lamp = kind === "night" ? "night" : "lamp"; lampGroup.add(p, pic); } }
@@ -153,7 +156,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     for (const [id, g] of pieces) if (!s.units.some(u => u.id === id)) { freeAll(g); pieces.delete(id); }
     // 前後站在壹起：左右各讓壹點，兩隻都看得到臉（變半透明會疊成壹團）；只有大的整個擋住後面，才淡壹點
     for (const u of s.units) { const g = pieces.get(u.id); if (!g) continue; const near = (dy, big) => s.units.some(v => !v.gone && !v.down && v !== u && v.x === u.x && v.y === u.y + dy && !!v.big === big); if (u.down) continue; const off = u.big ? 0 : near(-1, false) ? 0.15 : near(1, false) ? -0.15 : 0; g.userData.body.position.x = off; g.userData.off = off; const pickd = s.units.find(v => v.id === ui.sel), front = pickd && !pickd.gone && u !== pickd && u.x === pickd.x && u.y === pickd.y + 1; const hides = u.big && s.units.some(v => !v.gone && v.x === u.x && (v.y === u.y - 1 || v.y === u.y - 2)); g.userData.pic.material.opacity = front ? 0.5 : hides ? 0.78 : 1; }
-    syncThings(); syncHands(); if (wax) { const all = []; props.traverse(o => { if (o.isMesh && (o.geometry === plane && o.material.emissiveMap || o.userData.cap3d)) all.push(o); }); wax.reflect(all); } tint(); light(); drawMarks(); st.kick();
+    syncThings(); syncHands(); thin(); if (wax) { const all = []; props.traverse(o => { if (o.isMesh && (o.geometry === plane && o.material.emissiveMap || o.userData.cap3d)) all.push(o); }); wax.reflect(all); } tint(); light(); drawMarks(); st.kick();
   }
   // 立體的帽子：換了帽子（帽盒）就換壹頂，戴回舊的那種就拿掉
   function wear(g, u) { const c = art.cap ? art.cap(u) : null, d = g.userData, key = c ? c.key : ""; if (d.capKey !== key) { if (d.cap) { d.body.remove(d.cap); d.cap.traverse(o => { if (o.material) o.material.dispose(); }); d.cap = null; } if (c) { d.cap = makeCap({ tex: c.tex, geo: c.geo, up: c.up, turn: c.turn, alive: c.alive, spot: c.spot, k: d.k, pic: d.pic }); d.body.add(d.cap); } d.capKey = key; } if (d.cap) d.cap.userData.cap.rest(); }
