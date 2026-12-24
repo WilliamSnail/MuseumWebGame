@@ -14,6 +14,7 @@ const swap = clash => openHatSwap({ who: "開心的紅佩佩", now: "皇冠", dr
 export function hatsFake(P, kind) {
   const R = { hats: [["皇冠", 100], ["巫師帽", 45], ["毛帽", 0]], hats0: [], hatsclasp: [["皇冠", 85], ["毛帽", 20], ["紳士帽", 0]], hatsmany: [["皇冠", 100], ["皇冠", 85], ["皇冠", 0], ["巫師帽", 60], ["毛帽", 30], ["毛帽", 100], ["紳士帽", 45], ["黃雨帽", 20], ["廚師帽", 100], ["神山帽", 0], ["買越多省越多帽", 1, "last"], ["神山帽", 45]] }[kind];
   NUM.hats.open = true; P.hats = newHats(); P.limited.stock = {}; Object.keys(P.pepes).filter(k => isUsedHat(hatOfKey(k))).forEach(k => { delete P.pepes[k]; }); // 只有這個測試頁打開
+  if (!P.unlocked.帽子.includes("買越多省越多帽")) P.unlocked.帽子.push("買越多省越多帽"); P.caps = Object.assign(P.caps || {}, { base: { "cap-deal": 1e9 } }); // 測試大廳有假的持股，打開館友證會照規則送壹頂鴨舌帽：當作已經拿過
   const bag = storyState(P).bag, have = { hats: [5, 1], hats0: [0, 0], hatsmany: [12, 3], hatsclasp: [0, 2] }[kind];
   bag[HAT_MATS.cloth] = have[0]; bag[HAT_MATS.clasp] = have[1];
   R.forEach(([hat, d, last]) => { const id = hatAdd(P, hat, d).id; if (last) P.hats.list.find(x => x.id === id).last = 1; });
