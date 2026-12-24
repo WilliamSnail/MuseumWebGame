@@ -4,7 +4,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { isFind } from "./items.js";
-import { bdAct, bdAt, bdBulk, bdCopy, bdCover, bdDanger, bdDist, bdEnd, bdFoes, bdGet, bdItems, bdLevers, bdLit, bdReach, bdSan, bdSlots, bdTalkChance, bdThing, bdUnder, bdUs } from "./board.js";
+import { bdAct, bdAt, bdBulk, bdCopy, bdCover, bdDanger, bdDist, bdEnd, bdFoes, bdGet, bdItems, bdLevers, bdLit, bdMachHit, bdReach, bdSan, bdSlots, bdTalkChance, bdThing, bdUnder, bdUs } from "./board.js";
 import { machIn } from "./machine.js";
 
 // 現在這樣有多好：牠越不安穩越好、自己人不要站在會被打的地方；plan 另外加分
@@ -14,7 +14,7 @@ export function aiScore(s, plan, who) {
   let v = 0; const foes = bdFoes(s), boss = foes.find(f => !f.minion && !f.extra) || foes[0], us = bdUs(s), dg = new Map(); bdDanger(s).forEach(d => { const k = d.x + "," + d.y; const o = dg.get(k) || [0, 0]; o[0] += d.n == null ? 1.5 : d.n; o[1] += d.san || 0; dg.set(k, o); });
   foes.forEach(f => { v -= f.hp * (f.minion ? 1.2 : 2.6) + 2; if (f.still) v += 6; });
   if (s.machine && !s.machine.used && s.mode === "turn" && s.round >= NUM.cellarBoard.machine.from) foes.forEach(f => { if (machIn(s.machine, f.x, f.y)) v += 3; }); // 機關還能用：牠在影子裡就有機會
-  foes.forEach(f => { if (bdUnder(s, f.x, f.y)) v += Math.min(f.hp, NUM.cellarBoard.machine.hang) * (f.minion ? 1.2 : 2.6) + 3; }); // 拉了：等壹下會壓到牠，下回合也走不動
+  foes.forEach(f => { if (bdUnder(s, f.x, f.y)) v += Math.min(f.hp, bdMachHit(s)) * (f.minion ? 1.2 : 2.6) + 3; }); // 拉了：等壹下會壓到牠，下回合也走不動
   if (s.mode === "turn") for (const u of us) if (!u.down && (me.npc ? ["cloth"] : ["cloth", "frame"]).includes(bdCover(s, u.x, u.y)) && foes.every(f => bdDist(u, f) > 1)) v += 2;
   for (const u of us) { if (u.down) { v -= 24; continue; } v += u.hp * 5; const d = dg.get(u.x + "," + u.y); if (d) { const n = u.guard ? 0 : Math.min(d[0], u.hp); v -= n * 6 + (n >= u.hp ? 16 : 0) + d[1] * 2; } if (s.mode === "turn" && u.color !== "dark" && !bdLit(s, u.x, u.y)) v -= 1.6; if (boss) v -= bdDist(u, boss) * (u.kind === "you" ? (plan === "talk" ? 2.2 : 0.2) : 0.5); }
   bdDanger(s).forEach(d => { const o = bdAt(s, d.x, d.y); if (o && o.side === "foe" && o.id !== d.by && !d.machine) v += 3 * (d.n || 1); });

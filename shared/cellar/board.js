@@ -93,9 +93,11 @@ const bdArmed = s => (s.machine && s.machine.armed ? s.machine : null);
 // 拉了、還沒掉：牠們動手以前，框會先壓到這壹格
 export const bdUnder = (s, x, y) => !!bdArmed(s) && machIn(s.machine, x, y);
 // 框掉下來：裡面的牠不安少幾點、那壹招沒了、下回合走不動；我們在裡面也會疼。不算白布那壹次（不碰 draped）。掉完，那幾格跟空畫框前面壹樣，也不擋路
+//   掛得越久，掉下來越重：早點拉是擋這壹招，等下去壓得重，但是牠不壹定還在影子裡（好不好玩審查 12-25：不然看到就拉，沒得想）
+export const bdMachHit = s => { const N = bdB().machine; return Math.min(N.hangMax, N.hang + Math.max(0, s.round - N.from)); };
 function bdDrop(s, ev) {
   const m = bdArmed(s), N = bdB().machine; if (!m) return; m.armed = false; m.down = true; const cells = machCells(m); ev.push({ t: "machine", k: "drop" });
-  for (const [x, y] of cells) { const o = bdAt(s, x, y); if (!o || o.quiet) continue; if (o.side === "us") bdHurt(s, o, N.us, "machine", ev); else { o.intent = null; o.mark = null; o.rooted = true; bdHurt(s, o, N.hang, "machine", ev); } }
+  for (const [x, y] of cells) { const o = bdAt(s, x, y); if (!o || o.quiet) continue; if (o.side === "us") bdHurt(s, o, N.us, "machine", ev); else { o.intent = null; o.mark = null; o.rooted = true; bdHurt(s, o, bdMachHit(s), "machine", ev); } }
   s.front = (s.front || []).concat(cells); bdSettle(s, ev);
 }
 

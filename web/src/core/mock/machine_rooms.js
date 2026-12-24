@@ -1,7 +1,7 @@
 // 大機關的房間（只有開發版）。openHang：掛畫間的示範（#crate:hang，真的規則）；openMachineRoom：還沒做規則的三間，樣圖用
 //   #crate:b4-stacks、:b1-lost、:b2-turn 開真的地下畫面，再把機關和擺設放上去。後面加 1 ＝用過以後的樣子（#crate:b4-stacks:1）。按了不會動；地圖照 docs/規劃/玩法/地下大機關.md。
 import { Group } from "three";
-import { NUM } from "../../../../shared/core/config.js";
+import { bdMachHit } from "../../../../shared/cellar/board.js";
 import { SCENE_MAPS } from "../../../../shared/cellar/scene_maps.js";
 import { SCENE_POOL } from "../../../../shared/cellar/scene_pool.js";
 import * as M from "../../rooms/cellar/board_machine.js";
@@ -33,6 +33,6 @@ export async function openHang(how, go) {
   const front = m.levers.slice().sort((a, c) => c[1] - a[1])[0], by = [[0, 1], [-1, 0], [1, 0], [0, -1]].map(([dx, dz]) => [front[0] + dx, front[1] + dz]), put = (u, c) => { if (u && c) [u.x, u.y] = c; }, next = () => by.find(c => free(...c));
   Object.assign(s, { mode: "turn", round: 3, planned: 1 }); put(f, [m.at[0], m.at[1]]); f.intent = { k: "line", cells: [[0, 1], [0, 2], [0, 3]], n: 1, san: 0 }; put(p, next()); if (how === "both") put(side, [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => [p.x + dx, p.y + dz]).find(c => free(...c))); if (how === "us") put(y, [m.at[0] + 1, m.at[1] + 1]);
   if (how === "armed" || how === "down") { m.used = 1; p.acted = true; } if (how === "armed") m.armed = true;
-  if (how === "down") { m.down = true; s.front = (s.front || []).concat([[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, z]) => [m.at[0] + x, m.at[1] + z])); f.intent = null; f.rooted = true; f.hp = Math.max(1, f.hp - NUM.cellarBoard.machine.hang); }
+  if (how === "down") { m.down = true; s.front = (s.front || []).concat([[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, z]) => [m.at[0] + x, m.at[1] + z])); f.intent = null; f.rooted = true; f.hp = Math.max(1, f.hp - bdMachHit(s)); }
   b.s = s; b.pick(how === "armed" || how === "down" ? (q || y).id : p.id);
 }

@@ -34,13 +34,17 @@ T("什麼時候能拉：站旁邊、第 2 回合起、還沒做事的，整場�
   const s = mk({}, { you: [0, 5] }); const ev = pull(s); assert.deepStrictEqual(JS(ev), [{ t: "machine", k: "pull", by: "p1", at: [5, 1] }]); assert.ok(G.bdGet(s, "p1").acted && !G.bdGet(s, "p1").bumped); assert.strictEqual(s.machine.used, 1); assert.ok(s.machine.armed && !s.machine.down); keep(s, W.pulled, "you", [1, 5]);
 });
 T("先撞牠、再去拉：同壹隻可以；拉完還可以撞", () => { const s = mk({}, { f: [4, 2], p1: [4, 1] }); assert.ok(act(s, "p1", { k: "shove", to: "f" }).ok); pull(s); const q = mk({}, { f: [4, 2] }); pull(q); assert.ok(act(q, "p1", { k: "shove", to: "f" }).ok); });
-T("牠們動手以前掉下來：裡面的牠不安少 3、那招沒了、不碰白布那壹次；下回合不走路，但是照樣亮招", () => {
+T("牠們動手以前掉下來：裡面的牠不安變少、那招沒了、不碰白布那壹次；下回合不走路，但是照樣亮招", () => {
   const s = mk({}, { you: [2, 6] }), f = G.bdGet(s, "f"), hp = f.hp, san = s.players[0].san; f.intent = { k: "line", cells: [[0, 1], [0, 2], [0, 3]], n: 1, san: 0 }; f.mark = { to: "you", at: 9, san: 1 }; pull(s); assert.strictEqual(f.hp, hp, "拉的時候還沒掉"); assert.ok(f.intent);
   const r = G.bdEnd(s, "me"), at = k => r.ev.findIndex(k); assert.strictEqual(at(e => e.t === "machine" && e.k === "drop"), 0, "最先演"); assert.deepStrictEqual(JS(r.ev[1]), { t: "hurt", id: "f", n: N.hang, why: "machine" }); assert.strictEqual(f.hp, hp - N.hang); assert.ok(!evs(r.ev, "hit").length, "那壹招沒有出來"); assert.ok(!f.draped); assert.strictEqual(G.bdGet(s, "you").hp, B.youHp); assert.strictEqual(f.mark, null);
   assert.ok(!r.ev.some(e => e.t === "move" && e.id === "f"), "下回合走不動"); assert.deepStrictEqual([f.x, f.y], [2, 3]); assert.ok(!s.machine.armed && s.machine.down); assert.ok(s.players[0].san <= san); const r2 = G.bdEnd(s, "me"); assert.ok(!evs(r2.ev, "machine").length, "只掉壹次"); assert.strictEqual(s.round, 4);
 });
 T("被壓到的下回合真的走不動：換四十種骰子，沒拉的時候會走過來，壓到的壹步都沒走", () => {
   const moved = hit => { let n = 0; for (let seed = 1; seed <= 40; seed++) { const s = mk({ seed }, { you: [6, 6], p1: [4, 1] }); if (hit) pull(s); else G.bdGet(s, "p1").gone = true; if (hit) G.bdGet(s, "p1").gone = true; const r = G.bdEnd(s, "me"); n += r.ev.some(e => e.t === "move" && e.id === "f") ? 1 : 0; } return n; }; assert.ok(moved(false) > 20, "沒拉的時候要會走"); assert.strictEqual(moved(true), 0);
+});
+T("掛得越久掉下來越重：每過一回合多 1，到頂就不加；先看到的跟真的掉的一樣", () => {
+  let last = 0; for (let r = N.from; r <= N.from + 7; r++) { const s = mk({ foes: [{ id: "f", foe: "f3g", hard: 3, x: 3, y: 4 }], rounds: 12 }), f = G.bdGet(s, "f"); s.round = r; const n = G.bdMachHit(s), hp = f.hp; assert.strictEqual(n, Math.min(N.hangMax, N.hang + r - N.from)); assert.ok(n >= last); last = n; stare(f); pull(s); G.bdEnd(s, "me"); assert.strictEqual(hp - f.hp, n, "第 " + r + " 回合"); }
+  assert.strictEqual(last, N.hangMax); assert.ok(G.bdMachTip("machine", 7)[1].includes("−7") && G.bdMachTip("machine")[1].includes("最多 " + N.hangMax));
 });
 T("大隻的壹樣；站在外面的不受影響；推到剛好安靜，就不會再被旁邊的打", () => {
   const s = mk({ foes: [{ id: "f", foe: "f3g", hard: 1, x: 3, y: 4 }, { id: "g", foe: "f3b", hard: 1, x: 4, y: 4 }] }), f = G.bdGet(s, "f"), g = G.bdGet(s, "g"), a = f.hp, b = g.hp; assert.ok(f.big); stare(f); pull(s); G.bdEnd(s, "me"); assert.strictEqual(f.hp, a - N.hang); assert.strictEqual(g.hp, b);

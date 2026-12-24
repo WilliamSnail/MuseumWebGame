@@ -3,7 +3,7 @@
 //    makeLive({ st, view, s, top, riders, snd })   top(y) 柱子多高、riders(who) 轉台上的東西在畫面上是哪幾個
 //      .sync(s)   直接擺好，不演（剛進來、斷線回來、演完）；正在演的時候不動
 //      .play(e)   → { hit, end }：hit 是碰到的那壹刻（疼、扣不安等它），end 是整個演完
-//      .ready(on) 現在這隻拉得到：影子亮金框
+//      .ready(on, open) on 現在這隻拉得到：影子亮金線；open 拉桿用得了、但是還沒有人站過去：金線淡淡的
 //      .hint(on)  還沒拉，先看看會壓到哪裡：影子變紅
 //      .levers    [{ g, at: [x, y] }] 拉桿在哪，點得到用的（board_view.js 的 under）
 //      .free()    收掉，形狀和材質都釋放
@@ -29,7 +29,7 @@ export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }
   const box = [-1, 1].flatMap(x => [-1, 1].map(z => new Vector3(x * 0.96, 1.5, z * 0.96)));
   function peek() { if (!hang || !view.at || s.machine.down || !s.units) return; const g = all[levers.length], c = box.map(v => view.at(0, 0, 0, g.localToWorld(v.clone()))), in1 = (v, i) => v > Math.min(...c.map(q => q[i])) - 6 && v < Math.max(...c.map(q => q[i])) + 6; hang.thin(s.units.some(u => !u.gone && [0.15, 0.55, 0.9].some(h => { const p = view.at(u.x, u.y, h); return in1(p[0], 0) && in1(p[1], 1); }))); }
   let beat = 0; const look = () => { if (!(beat++ % 12)) peek(); }; if (hang) view.alive.add(look);
-  let near = false, see = false; const paint = () => hang && hang.warn(see || s.machine.armed ? "red" : near ? "gold" : "");
+  let near = false, open = false, see = false; const paint = () => hang && hang.warn(see || s.machine.armed ? "red" : near ? "gold" : open ? "dim" : "");
   const spent = m => (m.used || 0) >= (TIMES[K] || 1);
   // 書鋪在哪幾格：第壹格是書架的上半身，不用鋪；有人站著的那格也不鋪（up 是真的變高的）
   const spill = f => f.cells.slice(1).filter(c => f.up.some(u => same(u, c))).map(([x, y]) => { const b = put(makeBooks(x * 7 + y), x, y); books.push(b); return b; });
@@ -52,7 +52,7 @@ export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }
   }
   sync(s);
   return {
-    sync, levers: poles, hint(on) { see = !!on; paint(); }, ready(on) { near = !!on; if (!busy) paint(); },
+    sync, levers: poles, hint(on) { see = !!on; paint(); }, ready(on, can) { near = !!on; open = !!can; if (!busy) paint(); },
     // next：演完以後的樣子（轉台要知道這是第幾次）
     play(e, next) { if (next) s = next; busy++; let hit; const land = new Promise(r => { hit = r; }), end = act(e, hit).then(() => { busy--; hit(); }, x => { busy--; hit(); throw x; }); return { hit: land, end }; },
     free() { view.alive.delete(look); [hang, ...carts].forEach(p => p && p.free()); all.forEach(freeAll); all.length = books.length = 0; },
