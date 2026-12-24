@@ -179,11 +179,22 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     crowd();
     syncThings(); syncHands(); thin(); if (wax) { const all = []; props.traverse(o => { if (o.isMesh && (o.geometry === plane && o.material.emissiveMap || o.userData.cap3d)) all.push(o); }); wax.reflect(all); } tint(); light(); drawMarks(); st.kick();
   }
+  // 圖裡真的有畫到的地方：從底下算，最低到最高（0～1）。矮的（趴著的）只有下半張
+  const inks = new WeakMap(), ink = map => {
+    const im = map && map.image; if (!im) return [0, 1]; if (inks.has(im)) return inks.get(im); let lo = 0, hi = 1;
+    try { const n = 32, c = canvasOf(n, n, g => g.drawImage(im, 0, 0, n, n)), d = c.getContext("2d").getImageData(0, 0, n, n).data, rows = Array.from({ length: n }, (_, y) => { let k = 0; for (let x = 0; x < n; x++) if (d[(y * n + x) * 4 + 3] > 100) k++; return k > 2 ? y : -1; }).filter(y => y >= 0); if (rows.length) { hi = 1 - rows[0] / n; lo = 1 - (rows[rows.length - 1] + 1) / n; } } catch (e) { /* 讀不到就當整張都有 */ }
+    inks.set(im, [lo, hi]); return [lo, hi];
+  };
+  // 轉開以後：站前面的 u，真的蓋到選著的那隻（v）超過壹點點，才要變淡。0.914、0.67、0.75 是立牌、高低差、前後差在畫面上看起來多高
+  function hidesMe(u, v) {
+    const a = pieces.get(u.id).userData, b = pieces.get(v.id); if (!b) return false; const dz = T.go(u.x - v.x, u.y - v.y)[1], top = ink(a.pic.material.map)[1] * a.k * 0.914 + (topOf(u.x, u.y) - topOf(v.x, v.y)) * 0.67 - dz * 0.75, foot = ink(b.userData.pic.material.map)[0] * b.userData.k * 0.914;
+    return top > foot + 0.12;
+  }
   // 前後站在壹起：左右各讓壹點，兩隻都看得到臉（變半透明會疊成壹團）；只有大的整個擋住後面，才淡壹點。前後照玩家看過去的算
   function crowd() {
     for (const u of s.units) {
       const g = pieces.get(u.id); if (!g) continue; ghost(g, u); if (u.down) continue; const near = (back, big) => s.units.some(v => !v.gone && !v.down && v !== u && !!v.big === big && (back ? ahead(T.go, v, u) : ahead(T.go, u, v)) === 1), off = u.big ? 0 : near(true, false) ? 0.15 : near(false, false) ? -0.15 : 0; g.userData.body.position.x = off; g.userData.off = off;
-      const pickd = s.units.find(v => v.id === ui.sel), front = pickd && !pickd.gone && u !== pickd && ahead(T.go, pickd, u) === 1, hides = u.big && s.units.some(v => !v.gone && v !== u && ahead(T.go, v, u)); g.userData.pic.material.opacity = front ? 0.5 : hides ? 0.78 : 1;
+      const pickd = s.units.find(v => v.id === ui.sel), front = pickd && !pickd.gone && u !== pickd && ahead(T.go, pickd, u) === 1, hides = u.big && s.units.some(v => !v.gone && v !== u && ahead(T.go, v, u)); g.userData.pic.material.opacity = front && T.a === 0 ? 0.5 : front && hidesMe(u, pickd) ? 0.65 : hides ? 0.78 : 1;
     }
   }
   // 轉了以後站在高架子後面：架子上透出淡淡的牠，才知道人在哪（畫在架子上，不會蓋到別隻）
