@@ -31,7 +31,7 @@ Hosting：放 dist/，網址 專案名.web.app
 | `invites/{email}` | 邀請名單；`admin: true` 的是管理員（第八節） | 沒有人（只有 Functions） | 翊文在 Firestore 後台（AI 碰不到） |
 | `saves/{uid}` | 整份存檔：`data`（JSON 字串）、`rev`、`updatedAt` | 自己 | 自己，`rev` 一定要加一（防兩個分頁互相蓋）；Functions 改別人的存檔時也加一 |
 | `halls/{uid}` | 訪客簿（M2）：誰哪一天來過、按讚、留言，格式見 `shared/social/visit.js`。展廳本身不另外存，別人來的時候 Functions 當場讀存檔、只取展廳那一部分（決定 0034） | 沒有人（只有 Functions） | 只有 Functions |
-| `coopRuns/{pid}` | 合作地下完整的一趟（`data`：JSON 字串，裡面有線索、幻覺、地圖） | 沒有人（只有 Functions） | 只有 Functions，跟存檔同一個交易 |
+| `coopRuns/{pid}` | 舊的合作地下完整的一趟。12-24 收掉了，遊戲不再讀寫（只剩只讀的固定動作 `coop-status` 會數）；舊資料留著不刪 | 沒有人（只有 Functions） | 沒有人 |
 | `casinoWallets/{uid}` | 賭場的籌碼錢包（`data`：JSON 字串，籌碼、成就、財產、統計；決定 0040） | 沒有人（只有 Functions） | 只有 Functions |
 | `casinoRounds/{uid}` | 賭場現在這一手：洗好的牌、莊家的底牌都在裡面 | 沒有人（只有 Functions） | 只有 Functions，交易 |
 | `casinoTables/{pid}` | 賭場同桌完整的一桌（`data`：JSON 字串：牌組、莊家底牌、每個座位的注和牌） | 沒有人（只有 Functions） | 只有 Functions，跟座位的錢包同一個交易 |
@@ -240,11 +240,11 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:12180 node tools/content/discord/weekly_board.
 
 ## 十一、Discord 聯動第一步（決定 0051）
 
-規劃在 `docs/規劃/多人/Discord聯動規劃.md`。程式：`functions/discord/bot.js`（入口 `discordBot`）、`discord_data.js`（Firestore 交易）、`discord_link.js`（遊戲裡的三個 callable）、`discord_config.js`（設定）；規則 `shared/discord/core.js`；畫面 `web/src/panels/ui_discord.js`（選單 → 我的帳號 → Discord）。
+規劃在 `docs/規劃/多人/Discord聯動規劃.md`。程式：`functions/discord/bot.js`（入口 `discordBot`）、`functions/discord/data.js`（Firestore 交易）、`functions/discord/link.js`（遊戲裡的三個 callable）、`functions/discord/config.js`（設定）；規則 `shared/discord/core.js`；畫面 `web/src/panels/ui_discord.js`（選單 → 我的帳號 → Discord）。
 
 - **設定**：`functions/discord/config.js` 的 `DISCORD` 有三個欄位（Application ID、Public Key、Guild ID），**翊文 11-09 給了，已經填好**。都不是密碼。空的時候 `discordBot` 回 503、遊戲裡不顯示「綁定 Discord」，其他 Function 不受影響。Bot token 第一步用不到。
 - **3 秒**：不另開 codebase、不用 `FUNCTION_TARGET` 懶載入、不設 `minInstances`。量過：載入整個 `functions/index.js` 1.3 秒、只載入 `options.js` 加 Firebase 兩個套件 1.2 秒，差 0.1 秒，時間幾乎都花在 Firebase 的套件上，拆也省不了。指令都只讀、寫幾份文件就回，不先回「處理中」。正式環境的冷啟動還沒量；若常超過 3 秒，才設 `minInstances: 1`（要先查價再問翊文）。
-- **獎勵**：`discord_data.js` 的交易裡讀 `casinoWallets/{uid}`（沒有就用 `casWalletFix` 開一個：開場籌碼照給，再加 `NUM.discord.linkBonus`）和 `discordBonus/{uid}`，沒領過才寫兩份。跟賭場搶同一份文件，Firestore 會讓一邊重試。不從莊家扣。
+- **獎勵**：`functions/discord/data.js` 的交易裡讀 `casinoWallets/{uid}`（沒有就用 `casWalletFix` 開一個：開場籌碼照給，再加 `NUM.discord.linkBonus`）和 `discordBonus/{uid}`，沒領過才寫兩份。跟賭場搶同一份文件，Firestore 會讓一邊重試。不從莊家扣。
 - **模擬器測試**：`npm run local -- --set 5 --port 5285`（背景）→ `node tools/content/discord/discord_fake.cjs --set 5`。它每次產生新的金鑰組放進模擬器的 `discordTest/config`，`functions/discord/config.js` 只在 `FUNCTIONS_EMULATOR === "true"` 時讀它（環境變數 `DISCORD_TEST_PUBLIC_KEY`、`DISCORD_TEST_GUILD_ID` 也行），repo 裡沒有任何金鑰。
 - **Firestore 規則沒改**：這些集合都走最後一條「一律不准」（`test/discord/discord_bot.test.cjs` 擋「規則裡不准出現 discord」）。
 

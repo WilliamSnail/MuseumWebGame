@@ -1,6 +1,6 @@
 // 瀏覽器檢查在 GitHub 上分份跑（tools/check/cloud_check.cjs，12-23）：不能漏畫面、少一份要算沒過、輸入不能塞指令
 const assert = require("assert"), fs = require("fs"), path = require("path");
-const { plan, deal, sum, limit, listOf, minutes, LONG, TOP } = require("../../tools/check/cloud_check.cjs"), R = require("../../tools/check/ui_reach.cjs"), U = require("../../tools/check/ui_check.cjs");
+const { plan, deal, sum, limit, listOf, minutes, LONG, SLOWEST, STOP_MIN, TOP } = require("../../tools/check/cloud_check.cjs"), R = require("../../tools/check/ui_reach.cjs"), U = require("../../tools/check/ui_check.cjs");
 { const before = Object.keys(R.SIZES).join(); require("../../tools/check/ui_reach_live.cjs"); assert.strictEqual(Object.keys(R.SIZES).join(), before, "玩到一半那支多的大小放自己的表：寫進共用的表，平常每個畫面都會多量一種（12-24）"); }
 const got = p => p.flatMap(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")).sort(), ids = l => [...new Set(l.map(s => s.id))].sort();
 const cas = l => l.filter(x => x.startsWith("casino")).length; // 賭場的樣子
@@ -16,9 +16,21 @@ assert.deepStrictEqual(got(plan("reach")), R.SCREENS.filter(s => !s.named).map(R
 }
 { const p = plan("reach").map(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")); const slow = Math.max(...p.map(minutes)), avg = p.map(minutes).reduce((a, b) => a + b) / p.length;
   assert.ok(Math.max(...p.map(cas)) <= 4, "賭場一個畫面有十七種樣子：要拆到好幾台，不然那台每次都超過時間（12-24）");
-  assert.ok(slow <= LONG, `最慢的那台估 ${slow.toFixed(1)} 分鐘，超過 ${LONG}（平均 ${avg.toFixed(1)}，開了 ${p.length} 台、最多 ${TOP} 台）：平均也快到上限，就是樣子太多，刪掉不重要的；平均還很低，才是分得不平均`); assert.ok(plan("reach").every(j => j.cmd.includes("--exact")), "只跑分到的那一種，不要連同一個畫面的其他樣子一起跑"); }
+  assert.ok(LONG * SLOWEST <= STOP_MIN, `一台上限 ${LONG} 分鐘，遇到慢的機器（${SLOWEST} 倍）要 ${(LONG * SLOWEST).toFixed(1)} 分鐘，超過 ${STOP_MIN} 會被停掉：把 LONG 調低，不要加機器`);
+  assert.ok(slow <= LONG, `最慢的那台估 ${slow.toFixed(1)} 分鐘，超過 ${LONG}（平均 ${avg.toFixed(1)}，開了 ${p.length} 台、最多 ${TOP} 台）：平均也快到上限，先看倍數是不是過時（reach_same.cjs --heavy），真的滿了再刪，從 ui_reach.cjs 的 SAME 上面那行開始看；平均還很低，才是分得不平均`); assert.ok(plan("reach").every(j => j.cmd.includes("--exact")), "只跑分到的那一種，不要連同一個畫面的其他樣子一起跑"); }
 assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id === "lobby").map(R.keyOf).sort(), "指名畫面＝它的每種樣子都量"); assert.throws(() => plan("reach", "沒有這個"), /沒有這個畫面/);
-{ const W = [3, 3, 2, 2, 2], sums = deal(W, 2, x => x).map(l => l.reduce((a, b) => a + b)); assert.deepStrictEqual(sums, [6, 6], "放完要再換：只用「重的先放」會分成 7 和 5（12-24）"); }
+{ const W = [3, 3, 2, 2, 2], sums = deal(W, 2, x => x).map(l => l.reduce((a, b) => a + b)); assert.deepStrictEqual(sums, [6, 6], "放完要再換：只用「重的先放」會分成 7 和 5（12-24）");
+  const two = l => l.filter(x => x === 3).length < 2; assert.ok(deal([3, 3, 2, 2, 2], 2, x => x, two).every(two), "不行的放法不換（賭場不要擠在同一台）"); }
+{ const { same, heavies } = require("../../tools/check/reach_same.cjs"), l = same([{ id: "甲", size: "p375", ms: 180000, keys: ["買", "賣"] }, { id: "乙", size: "p375", ms: 270000, keys: ["買"] }, { id: "乙", size: "d1707", ms: 270000, keys: ["買"], hit: ["買 ← 圖"] }]);
+  assert.deepStrictEqual(l.map(o => [o.id, o.min, o.only, o.like, o.pct, o.bad.length]), [["乙", 3, [], "甲", 1, 1], ["甲", 1, ["賣"], "乙", .5, 0]], "哪幾種樣子重複（reach_same.cjs）：多餘的排前面，只有它抓到的問題要列出來");
+  // 倍數對照：平常的畫面一種 1 分鐘、同桌一種 3 分鐘＝3 倍；同一種樣子量兩遍的只算一次
+  const h = heavies([{ id: "lobby", size: "p375", ms: 180000 }, { id: "casino:同桌+下注", size: "p375", ms: 540000 }, { id: "casino:同桌+下注", size: "p375", ms: 540000 }]);
+  assert.deepStrictEqual(h.map(o => [o.name.includes("同桌"), Math.round(o.real), o.n]), [[true, 3, 1], [false, 1, 1]], "表上的倍數跟量到的對照（--heavy）"); }
+{ // 全部量完自己提醒倍數過時：牌桌表上 1.8 倍、量到 3 倍要說；只有一兩種、差不到兩成的不說
+  const { stale } = require("../../tools/check/reach_same.cjs"), { HEAVY } = require("../../tools/check/cloud_check.cjs"), x = HEAVY.find(([re]) => re.test("casino:同桌+下注"))[1], mk = k => ["lobby", "roll", "book", ...["甲", "乙", "丙"].map(n => "casino:同桌+" + n)].map(id => ({ id, size: "p375", ms: 180000 * (/同桌/.test(id) ? x * k : 1) }));
+  assert.deepStrictEqual([stale(mk(1.6)).length, stale(mk(.5)).length, stale(mk(1.1)).length, stale(mk(1.6).slice(0, 5)).length], [1, 1, 0, 0], "倍數差兩成以上要提醒"); assert.ok(/還有空位/.test(stale(mk(.5))[0]) && /超過時間/.test(stale(mk(1.6))[0])); }
+{ // 同一頁量兩次的不量，接手的那種一定要在，不然就沒人量了
+  const has = R.SCREENS.filter(s => !s.named).map(R.keyOf); for (const [a, b] of Object.entries(R.SAME)) { assert.ok(!has.includes(a), a + " 不用再量"); assert.ok(has.includes(b), a + " 靠 " + b + " 量，那個不見了：把 " + a + " 從 SAME 拿掉"); } }
 const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => !["大標誌", "畫面交換", "檔案沒載到", "放著不動", "拚經濟電腦", "拚經濟手機", "立體動畫"].includes(x.name)); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
 assert.deepStrictEqual(got(noMark(plan("ui"))), ids(U.SCREENS.filter(s => !s.needLogin)), "版面檢查也是");
 assert.deepStrictEqual(plan("ui", "畫面交換").map(x => x.cmd[0]), ["tools/check/swap_check.cjs"]); assert.ok(plan("ui").some(x => x.name === "畫面交換"));
