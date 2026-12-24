@@ -386,6 +386,7 @@ export const NUM = {
       dayCap: 120, goal: 500, minTasks: 5, from: "2026-11-21",
       miles: [{ at: 100, mood: 5 }, { at: 200, insp: 3 }, { at: 300, stamps: 1, box: 1 }, { at: 400, insp: 4, chips: 200000 }, { at: 500, stamps: 1, items: ["rotate"], box: 1 }],
       mileWeeks: 4, mileKeep: 8,         // 里程碑的籌碼：這週和前面幾週（合起來 mileWeeks 週）的還領得到；紀錄留 mileKeep 週
+      chipFrom: "2026-12-25",            // 隔天補領從哪天做完的算起。這天以前沒領到的先不補，紀錄留著；往前調就會補
       taskChip: 30000, taskChipDay: 2,   // 伺服器看得到的任務（賭場、銀行、餐車、參觀、送佩佩）各給幾籌碼，壹天最多算幾個
       boxes: [{ w: 50, chips: 300000 }, { w: 35, chips: 600000 }, { w: 15, chips: 1500000 }], // 壹個禮盒（半份）：機率權重和籌碼，期望 58.5 萬；500＋300 兩個合起來 117 萬
       reward: { 15: { mood: 1 }, 20: { mood: 2 }, 25: { insp: 1 }, 30: { insp: 1, mood: 1 }, 35: { insp: 1, mood: 1 }, 40: { insp: 2 } }, // 內容檔沒寫獎勵的每日任務，照積分給
