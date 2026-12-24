@@ -25,7 +25,7 @@ const press=async k=>{const b=document.querySelector('.crate-acts button.k-'+k+'
 const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 for(let i=0;i<60&&!over();i++){
  await idle();if(over())break;const turn=S().mode==='turn';if(turn)st.rounds=S().round;
- const tag=S().things.find(t=>t.id==='tag'),crates=R.bdFoes(S()).filter(f=>f.minion||f.id!=='boss');
+ const need=(S().ways.find(w=>w.kind==='find')||{}).need,tag=S().things.find(t=>t.id===need),crates=R.bdFoes(S()).filter(f=>f.minion||f.id!=='boss');
  for(const id of R.bdUs(S()).map(u=>u.id)){if(over())break;let u=get(id);if(!u||u.down)continue;await select(id);const b=boss();if(!b||b.quiet)break;
   let target=b,want=1;
   if(way==='push'&&id==='you'){want=3}

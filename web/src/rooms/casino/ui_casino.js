@@ -28,7 +28,7 @@ import { tipOn } from "../../core/ui_tip.js";
 import { BJ_PACE, bjPause, cardsFly, flyCards, gameIntro, gameNav, howTo, openSayLog, showInBody } from "./ui_casino_felt.js";
 import { noticeCard } from "../../panels/ui_party.js";
 import { CAS_WK, setWkView, weekCollection } from "./ui_casino_week.js";
-import { loadReport, reportNodes } from "./ui_casino_report.js";
+import { loadReport, reportEl } from "./ui_casino_report.js";
 import { keep, keepKids, swapKids } from "./casino_keep.js";
 import { eventTagNode, liveEvent } from "../../panels/ui_events.js";
 import { actDone, casinoDefOf, curWeek, giverTaskLine, weekCasino } from "../../panels/ui_story.js";
@@ -40,9 +40,9 @@ import { markWait, waitIn } from "./casino_mark.js";
 
 const fill = casFill;
 const pick = a => a[Math.floor(Math.random() * a.length)]; // 荷官亂說話用，不影響結果（結果在伺服器）
-const TABS = [["table", "牌桌", "cards"], ["diner", "餐車", "food"], ["gift", "大禮包", "gift"], ["mine", "我的", "medal"]]; // 頁籤的圖示（翊文 11-09）；9 個收成 4 個（翊文 11-21）
+const TABS = [["table", "牌桌", "cards"], ["econ", "拚經濟", "hammer"], ["diner", "餐車", "food"], ["gift", "大禮包", "gift"], ["mine", "我的", "medal"]]; // 頁籤的圖示（翊文 11-09）；9 個收成 4 個（翊文 11-21）
 // 舊的 tab 參數（通知、大廳「今天」、劇情面板、館友證都還在用）→ [新頁籤, 捲到哪壹塊]
-const TAB_MAP = { week: ["gift", "week"], packs: ["gift", "packs"], econ: ["gift", "econ"], live: ["table", "live"], swap: ["mine", "swap"], ach: ["mine", "ach"], props: ["mine", "props"] };
+const TAB_MAP = { week: ["gift", "week"], packs: ["gift", "packs"], live: ["table", "live"], swap: ["mine", "swap"], ach: ["mine", "ach"], props: ["mine", "props"] };
 export const casTabOf = t => (TABS.some(x => x[0] === t) ? [t, null] : TAB_MAP[t] || null);
 
 // ---------- 一張牌 ----------
@@ -157,7 +157,7 @@ export async function openCasino(o) {
     if (yl) { say([yl.text]); if (yl.kind === "done") { yugaMarkSaid(P, yl.id, todayStr()); persist(); } }
     s.busy = false; draw();
     if (s.tab === "table") liveLoad();
-    if (s.tab === "gift") reportLoad();
+    if (s.tab === "econ") reportLoad();
     if (r.legacy) legacyCard(r.legacy);
     tabsIntro(); gameIntro("bj");
     if (Array.isArray(r.loanNotes) && r.loanNotes.length) { say(r.loanNotes); snd("error"); draw(); } // 到期沒還，Yuga 收走了（決定 0064）
@@ -171,7 +171,7 @@ export async function openCasino(o) {
 // 第壹次進新版賭場（頁籤 9 → 4）：說壹聲東西搬去哪了。只說壹次（記在這個瀏覽器）
 function tabsIntro() {
   try { if (localStorage.getItem("pm-cas-tabs4")) return; localStorage.setItem("pm-cas-tabs4", "1"); } catch (e) { return; }
-  noticeCard({ who: "賭場換了擺法：", text: "頁籤從 9 個收成 4 個。", sub: "「實況」在牌桌旁邊；大禮包、拚經濟、本週收藏都在「大禮包」；成就、換小獎、財產都在「我的」。", ms: 30000 });
+  noticeCard({ who: "賭場換了擺法：", text: "頁籤收成 5 個。", sub: "「實況」在牌桌旁邊；大禮包、本週收藏都在「大禮包」；成就、換小獎、財產都在「我的」。", ms: 30000 });
 }
 
 // ---------- 畫面 ----------
@@ -195,11 +195,11 @@ function draw() {
   const old = m.surface.querySelector(".cas-body"), keepY = old && old.dataset.tab === S.tab ? old.scrollTop : 0;
   const bk0 = m.surface.querySelector(".cas-bank:not(.slim)"), bkY = bk0 ? bk0.scrollTop : 0; // 手機的銀行自己捲：按了金額重畫後留在原地（12-23）。要在換桌子之前讀：換完才讀，瀏覽器會為了它多排壹次版面，手機上每次重畫多等壹下（12-24）
   const tabs = h("div", { class: "nb-tabs", role: "tablist", "aria-label": CAS_TEXT.title }, TABS.map(([id, name, ic]) => {
-    const b = h("button", { type: "button", role: "tab", "aria-selected": String(id === S.tab), class: "nb-tab" + (id === S.tab ? " on" : "") }, icon(ic), " ", name);
+    const b = h("button", { type: "button", role: "tab", "aria-selected": String(id === S.tab), class: "nb-tab" + (id === S.tab ? " on" : "") }, icon(ic), " ", name, id === "econ" && S.ec && S.ec.left > 0 ? h("b", { class: "ec-badge", "aria-label": `，今天還能拚 ${S.ec.left} 次` }, String(S.ec.left)) : null);
     tipOn(b, CAS_TIPS[id]); b.addEventListener("click", () => { if (S && !S.busy) goTab(id); }); // 發牌時先不換頁（不變暗，不然每張牌閃一下）。先接說明牌、再接點擊（長按顯示說明那壹下不算點擊）
     return b;
   }));
-  const body = S.tab === "table" ? (wideSide() ? gamesFrame() : [...gamesFrame(), liveFold()]) : S.tab === "diner" ? dinerPane() : S.tab === "gift" ? giftPane() : minePane();
+  const body = S.tab === "table" ? (wideSide() ? gamesFrame() : [...gamesFrame(), liveFold()]) : S.tab === "diner" ? dinerPane() : S.tab === "econ" ? econPane() : S.tab === "gift" ? giftPane() : minePane();
   const sameTab = old && old.dataset.tab === S.tab && S.drawn === S.game + S.wide; S.drawn = S.game + S.wide;
   const box = sameTab && S.tab === "table" ? tableIn(old, body) : h("div", { class: "cas-body", dataset: { tab: S.tab } }, body);
   // 銀行放在右邊壹欄（翊文 11-11：「可以讓銀行一直顯示在右邊嗎，這樣才不會檔到其他賭場介面」）；窄的畫面照舊放在上面（css 的 order）
@@ -223,7 +223,8 @@ function reliefBar() { return bankBar(S, CAS_IO); }
 function sideCol() {
   const mp = S.tab === "table" && ADDONS.casinoTable ? ADDONS.casinoTable() : null, lv = S.tab === "table" && wideSide() ? liveFold() : null;
   const acct = ADDONS.bankAcctBox ? ADDONS.bankAcctBox(wideSide()) : null; // 我的帳戶（11-16，可以收折；ui_bank.js）
-  return h("div", { class: "cas-side" }, reliefBar(), acct, lv, mp);
+  const note = S.tab === "diner" && wideSide() ? dinerNote() : null; // 餐車：堂主的字條放右欄，左邊的高度留給菜（12-24）
+  return h("div", { class: "cas-side" }, reliefBar(), note, acct, lv, mp);
 }
 // ---------- 簡易銀行（11-14，翊文：「畫廊的拍賣那個頁籤裡面加入像賭場裡的那個簡易銀行」）----------
 // 畫廊拍賣頁籤放壹條：存款・未還・可借、展開（借款、存款）、去銀行。資料和動作跟賭場同壹條（casino act open、borrow、repay、bank）；
@@ -606,7 +607,7 @@ function packsPane() {
 // ---------- 拚經濟（決定 0052；12-18 改成小遊戲「追加預算」，決定 0200） ----------
 // 畫面在 ui_casino_econ.js（ADDONS.casinoEcon）；舊的「按壹下擲壹次」只剩 Discord 用（act econ）
 function econPane() {
-  return ADDONS.casinoEcon ? ADDONS.casinoEcon({ sec, houseLine, reportNodes }) : [sec(CAS_ECON.title, markWait("載入中……"))];
+  return ADDONS.casinoEcon ? ADDONS.casinoEcon({ sec, houseLine, reportEl }) : [sec(CAS_ECON.title, markWait("載入中……"))];
 }
 
 // ---------- 實況和斗內（決定 0053） ----------
@@ -617,7 +618,7 @@ function goTab(id, anchor) {
   S.tab = id; S.anchor = anchor || null;
   if (anchor === "live") S.liveOpen = true; // 「去斗內」連結：手機也要看得到斗內按鈕
   if (id === "table") liveLoad();
-  if (id === "gift") reportLoad();
+  if (id === "econ") reportLoad();
   draw();
   if (was === id && anchor) { S.anchor = null; jump(anchor, false); }
 }
@@ -631,12 +632,12 @@ const grp = (id, ...kids) => h("div", { class: "cas-grp", dataset: { sec: id } }
 function subNav(items) {
   return h("nav", { class: "cas-subnav", "aria-label": "這壹頁的內容" }, items.map(([id, name, n]) => { const b = h("button", { type: "button", class: "cas-sub" }, h("b", null, name), n ? h("small", null, n) : null); tipOn(b, CAS_TIPS[id]); b.addEventListener("click", () => jump(id)); return b; }));
 }
-// 大禮包頁籤：每天、每週回來領的三樣放在壹起（翊文 11-21）。小標寫各還剩多少
+// 大禮包頁籤：每天、每週回來領的放在壹起（翊文 11-21）。拚經濟 12-24 搬出去自己壹個頁籤（翊文：「拚經濟這個地方有點難找」）
 function giftPane() {
-  const w = S.w, usable = Math.max(0, w.packsToday - (w.packCut || 0)) + w.tickets, ec = S.ec ? S.ec.left : null;
+  const w = S.w, usable = Math.max(0, w.packsToday - (w.packCut || 0)) + w.tickets;
   return [
-    subNav([["packs", "大禮包", `剩 ${usable} 包`], ["econ", "拚經濟", ec == null ? "" : `剩 ${ec} 次`], ["week", "本週收藏", ""]]),
-    grp("packs", packsPane()), grp("econ", econPane()), grp("week", weekPane()),
+    subNav([["packs", "大禮包", `剩 ${usable} 包`], ["week", "本週收藏", ""]]),
+    grp("packs", packsPane()), grp("week", weekPane()),
   ];
 }
 // 我的頁籤：「我有什麼」——成就、換小獎、財產
@@ -665,7 +666,7 @@ async function reportLoad() {
   const p = loadReport();
   draw();
   await p;
-  if (S === s && s.tab === "gift" && !s.busy && s.m.layer.isConnected) draw();
+  if (S === s && s.tab === "econ" && !s.busy && s.m.layer.isConnected) draw();
 }
 async function liveLoad() {
   const s = S;
@@ -767,7 +768,7 @@ function dinerPane() {
         h("p", { class: "dn-say" }, fill(CAS_TEXT.dinerHello, { name: CAS_TEXT.dealer }), "。"),
         dinerMore(h("p", { class: "dn-stat" }, markText(`吃東西會加**心情**，啤酒和白蘭地還會加**理智**。今天還能加心情 ${w.foodMoodLeft} 點、理智 ${w.foodSanLeft} 點。`)),
           h("p", { class: w.opened > 0 ? "dn-open" : "dn-open dn-warn" }, w.opened > 0 ? "今天的大禮包開過了，吃東西有機會抽到券。" : "今天還沒開大禮包：先到「大禮包」開壹包，吃東西才抽得到券、才買得到券。"), w.opened > 0)),
-      dinerNote()),
+      wideSide() ? null : dinerNote()), // 寬的放右欄（sideCol）
     h("div", { class: "dn-groups" }, DN_GROUPS.map(([title, test]) => { const its = menu.filter(test); return its.length ? h("section", { class: "dn-group" + (title === "珍藏品" ? " dn-g-pricey" : "") }, h("h3", null, title), h("ul", { class: "dn-cards" }, its.map(it => dinerCard(it, w, buy)))) : null; })),
     h("div", { class: "dn-tray" + (S.dinerLines.length ? " dn-has" : ""), "aria-live": "polite" },
       last ? h("span", { class: "dn-pic dn-tray-pic dn-in", "aria-hidden": "true" }, h("img", { src: `/diner/food-${last.id}.webp`, alt: "" })) : h("span", { class: "dn-tray-empty" }, h("img", { src: "/diner/prop-tray.webp", alt: "" }), "托盤是空的"),

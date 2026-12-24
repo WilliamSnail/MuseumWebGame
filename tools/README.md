@@ -30,7 +30,7 @@
 
 | 要做什麼 | 指令 |
 |---|---|
-| 上線：本機快檢查 → commit → 併 main → 推 → 開 PR → 等 CI（整套測試和打包在這裡跑；本機全跑加 `--full`）→ 合併 → 等部署 → 回到 main 拉最新 | `npm run ship -- --title "標題" --body "內容"`（放背景跑；`--no-merge` 不合併；沒給 `--body` 就拿新加的維護日誌兩段；`--say "文字"` 部署成功後發 Discord；`--after-deploy "指令"` 部署後再跑一條；改了 web／shared／functions 沒加公告會警告，不是玩家看得到的加 `--no-notice`；在 worktree 裡不切回 main） |
+| 上線：本機快檢查 → commit → 併 main → 推 → 開 PR → 等 CI（整套測試和打包在這裡跑；本機全跑加 `--full`）→ 合併 → 等部署（被後一次取消就改等後一次）→ 回到 main 拉最新 | `npm run ship -- --title "標題" --body "內容"`（放背景跑；`--no-merge` 不合併；沒給 `--body` 就拿新加的維護日誌兩段；`--say "文字"` 部署成功後發 Discord；`--after-deploy "指令"` 部署後再跑一條；改了 web／shared／functions 沒加公告會警告，不是玩家看得到的加 `--no-notice`；在 worktree 裡不切回 main） |
 | **發 Discord**：發一則手動公告，等到成功或失敗 | `npm run say -- "文字"`（`--file 檔案`、`--dry` 只印；擋空的、太長、@ 人） |
 | **加館方公告**（寫成 `content/notices/<id>.json`，一則一個檔，不會撞） | `npm run notice -- --area 賭場 --title "標題" "第壹句" "第二句"`（area 要是 NOTICE_AREAS 其中一個；`--id`、`--section`、`--importance`、`--expire`、`--dry`，看 tools/content/notice/notice.cjs 開頭） |
 | **經濟三支**：價格總表（玩家看得到的價格和上限，名字、值、路徑）；寫死金額掃描（文字裡的「1,000 萬」跟 NUM 對不上的，列檔名:行；白名單 `tools/check/econ_scan_allow.json`）；正式站帳面一鍵拿（按固定動作 econ-status → 存 log → 餵 `econ_check --ledger`，只讀，AI 自己跑（決定 0158），要加 `--yes`） | `npm run econ:prices [-- --md]`；`npm run econ:scan [-- --all --strict]`；`npm run econ:status -- --yes` |
@@ -94,7 +94,7 @@
 | **館友證的來源檢查**（登記表 `shared/social/pass_sources.js`、白名單 `tools/check/pass_gaps.json`；新增存檔欄位或玩家拿得到的東西要登記；`npm test` 會跑） | `npm run pass:check` |
 | **程式的規矩五條**（shared/ 純函式、無限動畫白名單、`.replace(字串, 字串)`、新加的畫面文字用一、改名對照；`npm test` 會跑；改規矩或白名單看 `tools/check/code_rules.cjs` 開頭） | `npm run code:check [-- --base origin/main --only 1,4]`（第 4 項只看跟 base 比新加的行；沒給 base 就用 origin/main 和 HEAD 的共同祖先） |
 | **畫面版面檢查（改了畫面，上線前一定要跑）**：自己起 dev server、無頭瀏覽器開主要畫面（`#畫面` 假資料，自動靜音），手機 375×740 和電腦 1440×960；報超出視窗、按鈕被切、字變直排等。要登入的畫面跳過。要瀏覽器，不在 `npm test`。舊問題列在 `tools/check/ui_check_known.json`，不擋 | `npm run ui:check [-- --screens lobby,today --sizes phone --shots 資料夾 --url http://localhost:5173]`（`tools/check/ui_check.cjs`；有新問題 exit 1；`--all` 連舊問題也印；畫面清單是檔案開頭的 SCREENS，新房間、新頁籤沒列 `npm test` 會擋） |
-| **真的去點（改了畫面，上線前一定要跑）**：15 種視窗大小，每個能按的東西點五個點；報點不到（誰擋住）、突出去、一打開就被浮鈕壓到、字被蓋住、字疊字、字太淡（`ui_ink.cjs`，用截圖算）、捲不到、太小、兩層捲、整頁左右跑。玩到一半的狀態（輪到我、確認窗、邀請卡）也會量，要加新的寫在 `ui_states.cjs`。名詞和做法在 `docs/規則/介面開發問題筆記.md`。全部約 11 分鐘，只看改到的不用一分鐘；邊改邊量加 `--fast`（不重開網頁，直接換大小）；加 `--shots 資料夾` 有問題的一件照一張。舊問題和誰在修列在 `tools/check/ui_reach_known.json`，不擋，修好就刪 | `npm run ui:reach -- --screens crate,crate:pick --sizes p360,d1366`（`tools/check/ui_reach.cjs`） |
+| **真的去點（改了畫面，上線前一定要跑）**：15 種視窗大小，每個能按的東西點五個點（p360 另外量手指滑不滑得動：`ui_swipe.cjs`）；報點不到（誰擋住）、突出去、一打開就被浮鈕壓到、字被蓋住、字疊字、字太淡（`ui_ink.cjs`，用截圖算）、捲不到、太小、兩層捲、整頁左右跑。玩到一半的狀態（輪到我、確認窗、邀請卡）也會量，要加新的寫在 `ui_states.cjs`。名詞和做法在 `docs/規則/介面開發問題筆記.md`。全部約 11 分鐘，只看改到的不用一分鐘；邊改邊量加 `--fast`（不重開網頁，直接換大小）；加 `--shots 資料夾` 有問題的一件照一張。舊問題和誰在修列在 `tools/check/ui_reach_known.json`，不擋，修好就刪 | `npm run ui:reach -- --screens crate,crate:pick --sizes p360,d1366`（`tools/check/ui_reach.cjs`） |
 | **手機手指往上推，捲不捲得動**、按住有沒有反應（模擬手指，印出哪個框捲了多少） | `node tools/check/touch_scroll.cjs --screen pillow --at ".pl-stage"` |
 | 畫面交換的動畫（畫廊的畫放大）有沒有演對：照中途的樣子，飛到一半點別幅，播完收乾淨，不支援和減少動態直接換 | `npm run cloud -- ui --screens 畫面交換 --photos 資料夾`（`tools/check/swap_check.cjs`，在 GitHub 上跑；`cloud -- ui` 全部跑的時候也會帶到） |
 | 賭場等待的大標誌淡出有沒有演對：照三張（等、淡到一半、淡完），淡到一半真的按籌碼，換頁籤、關掉、出錯都要收乾淨 | `npm run cloud -- ui --screens 大標誌 --photos 資料夾`（`tools/check/casino_wait_check.cjs`，在 GitHub 上跑；`cloud -- ui` 全部跑的時候也會帶到） |

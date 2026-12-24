@@ -161,7 +161,7 @@ SCREENS.workshop = (root, params) => {
       } else { snd("error"); note(st.text || "還不能解鎖"); }
     };
     if (cat === "帽子" && open && !blocked) {
-      UI.cleanup.push(FX.makeDraggable(card, { type: "hat", data: name, onTap: activate }));
+      UI.cleanup.push(FX.makeDraggable(card, { type: "hat", data: name, panY: true, onTap: activate }));
       card.addEventListener("click", e => { if (e.detail === 0) activate(); });
     } else card.addEventListener("click", activate);
     return card;
