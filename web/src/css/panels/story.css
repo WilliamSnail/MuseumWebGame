@@ -214,3 +214,5 @@ body.reduce-motion .btn.sl-nudge { animation: none; }
   .sp-shop { flex: none; white-space: nowrap; min-height: 34px; padding: 0 8px; font-size: .75rem; }
   .nb-story .nb-x { width: 38px; height: 38px; flex: 0 0 38px; }
 }
+/* 小手機：最上面那排放不下（週章兩位數時 375 寬也會），整個框被撐得比螢幕寬、「關掉」切掉壹角。圖示先收起來，字留著（12-25） */
+@media (max-width: 420px) and (orientation: portrait) { .nb-story:not(.nb-shop) .nb-plaque .ic, .nb-story .sp-shop .ic { display: none; } }
