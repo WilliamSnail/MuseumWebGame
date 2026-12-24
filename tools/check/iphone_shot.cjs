@@ -115,7 +115,7 @@ async function main(a) {
           if (id !== WARM && glx) console.log(`   ${p.as} ${id}：最後的畫布 ${glx.all}`);
           if (id !== WARM) { console.log(`   ${p.as} ${id}：記憶體最多，顯示卡那支 ${peak.GPU || "？"} MB、網頁那支 ${peak.WebContent || "？"} MB`); (tally[p.as + " " + id].gpu = tally[p.as + " " + id].gpu || []).push(`${peak.GPU || "？"}${glx && glx.lost ? "（掉了）" : ""}`); }
           if (id !== WARM && (state !== "量完了" || oddOne || (glx && glx.lost))) console.log(`   ${p.as} ${id}：網頁做過的 ${walk.join("；")}`);
-          for (const l of syslog(p.udid, from)) console.log(`   ${p.as} ${id}：系統紀錄 ${l}`);
+          if (state !== "量完了" || oddOne || (glx && glx.lost)) for (const l of syslog(p.udid, from)) console.log(`   ${p.as} ${id}：系統紀錄 ${l}`);
           for (const l of crashes()) console.log(`   ${p.as} ${id}：當機紀錄 ${l}`);
         }
       } catch (e) { bad++; console.log(`✗ ${p.as}（${p.name}）：${e.message}`); }
