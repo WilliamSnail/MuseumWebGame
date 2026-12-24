@@ -223,7 +223,7 @@ export function passCaps(P, ctx) {
 }
 
 // o：{ today, signins（簽到幾天，存檔層級的，畫面給）, vote（全館投票自己那壹塊，伺服器回的、story/vote_screen.js 整理過；只有自己的版本給）, capCtx（九頂帽子要的，看 passCaps） }
-// 帽子（決定 0231）：帽布、帽扣幾個、手上的每壹頂、幾頂戴在頭上（worn，其中 wornOut 頂壞了）。還沒打開、自由模式是 null，背包什麼都不畫
+// 帽子（決定 0231）：帽布、帽扣幾個、手上的每壹頂、幾頂戴在頭上（worn，其中 wornOut 頂壞了）。總開關關著、自由模式是 null，背包什麼都不畫
 export function passHats(P) {
   if (!NUM.hats.open || isFree(P)) return null;
   const on = Object.keys(P.pepes || {}).flatMap(k => hatsOnHead(P, k));
