@@ -16,7 +16,7 @@ import { casHouseWorldOut, casPoolWorldOut, casWorldLow } from "../casino/book.j
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { casFxMul, casFxPolicy } from "../casino/gdp.js";
 import { npcStoryLine, npcLikesNow } from "./core.js";
-import { npcTrips } from "./trip.js";
+import { npcDailySet, npcTrips } from "./trip.js";
 import { CAS_MENU } from "../casino/text.js";
 import { WU_HH, WU_WAL, wtLed, whCrowdMood, nwBal, nwBudgetMult, nwPayday, nwArcWeek, nwSanDay, nwSpend, nwUnitOf, wuDebit, wuHave } from "../world/core.js";
 import { nwSan } from "../world/base.js";
@@ -51,11 +51,12 @@ export function npcVisitsToday(day, secret, list, counters) {
     const n = list.find(x => x && x.id === id);
     if (!n || n.kind === "trace") continue;
     const rnd = mulberry32(hashStr(`${secret}|${day}|${id}|when`)), places = trip.visits[id].map(p => ({ p, r: rnd() })).sort((a, b) => a.r - b.r).map(x => x.p);
-    const SP = NUM.casino.npcSpend, stay = places.map(p => { const r = p === "hall" ? SP.hallStay : SP.shopStay; return r[0] + Math.floor(rnd() * (r[1] - r[0] + 1)); }), gaps = places.map(() => Math.floor(rnd() * 31));
+    const SP = NUM.casino.npcSpend, stay = places.map(p => { const r = p === "hall" ? SP.hallStay : SP.shopStay; return Math.round((r[0] + Math.floor(rnd() * (r[1] - r[0] + 1))) * (n.stay && n.stay.mul > 0 ? n.stay.mul : 1)); }), gaps = places.map(() => Math.floor(rnd() * 31));
     const total = stay.reduce((a, b) => a + b, 0) + gaps.reduce((a, b) => a + b, 0);
     // 第壹站幾點到：照 npcWeights 每小時的比重（白天晚上平均、深夜少但有；翊文 11-14「深夜也要有人」），不是 24 小時平均撒（那樣白天會變少）
     const W = NUM.casino.npcSpend.npcWeights; let h = 0, wr = rnd() * W.reduce((a, b) => a + b, 0); for (; h < W.length - 1; h++) { wr -= W[h]; if (wr < 0) break; }
     let cur = total < DAY_MIN ? Math.min(DAY_MIN - total, h * 60 + Math.floor(rnd() * 60)) : 0;
+    if (n.stay && n.stay.daily === true) cur = Math.max(0, Math.min(DAY_MIN - total, 240 + Math.floor(rnd() * 181))); // 天天來的常客：早上 9～12 點到
     places.forEach((p, i) => { cur += gaps[i]; out.push({ key: id + "|" + p, id, name: n.name, place: p, start: cur, end: Math.min(DAY_MIN, cur + stay[i]) }); cur += stay[i]; });
   }
   return out.sort((a, b) => a.start - b.start || (a.key < b.key ? -1 : 1));
@@ -145,7 +146,8 @@ export function npcPresence(day, nowMs, secret, list, counters, away, mood = nul
 // 各店「到店的人」（人數，不是在場）：館內股盤中價格跟著它走（casInRampMake）。{ store: [{ at 從 05:00 起第幾分鐘, n }] }，照時間排；NPC 每站 1 位、逛店的散客壹組 n 位
 export function npcShopArrive(day, secret, list, counters) {
   const out = { food: [], bj: [], job: [], cellar: [], craft: [] };
-  for (const v of npcVisitsToday(day, secret, list, counters)) if (out[v.place]) out[v.place].push({ at: v.start, n: 1 });
+  const daily = npcDailySet(list); // 天天來的常客不算進逛店人數（館內股用的就是這個）
+  for (const v of npcVisitsToday(day, secret, list, counters)) if (out[v.place] && !daily.has(v.id)) out[v.place].push({ at: v.start, n: 1 });
   for (const g of crowdShopToday(day, secret)) if (out[g.store]) out[g.store].push({ at: g.start, n: g.n });
   for (const k of Object.keys(out)) out[k].sort((x, y) => x.at - y.at);
   return out;
