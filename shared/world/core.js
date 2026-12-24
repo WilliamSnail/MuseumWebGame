@@ -125,7 +125,8 @@ function wuMove(house, before, deltas) {
   }
 }
 // 每天成長 n 已經加進 house.world 了：按權重分給單位和家計（權重 ＝ 比例 ×（1＋行業係數×景氣 b）），公共吃剩下的。b ＝ house.econ.b
-export function wuGrow(house, n) {
+// opt.savings：旅客的存款跟著同一個成長率長（翊文 12-25，決定 0240）：從這天多出來的先撥給他們，剩下的才照權重分。只有每天成長那次給 true
+export function wuGrow(house, n, opt) {
   n = wdN(n); const x = wuFix(house);
   if (!x || n <= 0) return 0;
   const b = Math.max(-1, Math.min(1, +(house.econ && house.econ.b) || 0)), coef = NUM.casino.worldDoc.sectorCoef || {}, sector = {}, mkOn = wmCfg() && wmCfg().on && wuBox(house.mk);
@@ -133,8 +134,10 @@ export function wuGrow(house, n) {
   const raw = {}; let tot = 0;
   for (const id of Object.keys(x.r)) { raw[id] = x.r[id] * Math.max(0, 1 + (id === WU_PUB || id === WU_HH ? 0 : (+coef[sector[id]] || 0)) * (mkOn && id !== WU_PUB && id !== WU_HH ? wmB(house, wmOfUnit(id)) : b)); tot += raw[id]; }
   if (!(tot > 0)) return 0;
-  const deltas = {}; for (const id of Object.keys(x.r)) if (id !== WU_PUB) deltas[id] = Math.floor(n * raw[id] / tot);
+  const add = opt && opt.savings ? nwGrowPlan(house, n) : [], rest = n - add.reduce((s, a) => s + a[1], 0);
+  const deltas = {}; for (const id of Object.keys(x.r)) if (id !== WU_PUB) deltas[id] = Math.floor(rest * raw[id] / tot);
   wuMove(house, wdN(house.world) - n, deltas);
+  for (const [id, m] of add) nwMove(house, WU_PUB, id, m, "npcGrow"); // 撥的那份剛剛留在公共
   return n;
 }
 // NPC 的隸屬 → 帳上要扣哪個頂層單位（W4）：job.unit 往上找到頂層；沒有單位（學生、退休、自由業、沒寫）算家計
@@ -641,6 +644,14 @@ export function nwMove(house, unitId, id, n, src) {
   wuMove(house, world, deltas); w.bal[id] = nwBal(house, id) + m; if (w.bal[id] <= 0) delete w.bal[id];
   if (m > 0) wtLed(house, src, unitId, WU_WAL, m); else wtLed(house, src, WU_WAL, unitId, -m); // 金流圖（決定 0128）：只記帳（累計，不是每人壹筆）
   return m;
+}
+// 這次世界成長 g（已經加進 house.world）裡，每位旅客的存款該多多少：[[id, 多少]]。成長率 ＝ g ÷ 長之前的 house.world。沒拿過存款的、存款 0 的不算
+function nwGrowPlan(house, g) {
+  const C = NUM.casino.worldDoc.wallet, w = house.npcw, before = wdN(house.world) - g, out = [];
+  if (!C || !C.on || !wuBox(w) || !wuBox(w.seed) || !wuBox(w.bal) || !(before > 0)) return out;
+  let left = g;
+  for (const id of Object.keys(w.bal)) { const m = w.seed[id] ? Math.min(left, Math.floor(wdN(w.bal[id]) * g / before)) : 0; if (m > 0) { out.push([id, m]); left -= m; } }
+  return out;
 }
 // 這位的週薪、存款（名單上的數字；沒寫的用預設）
 export function nwPlan(n) {
