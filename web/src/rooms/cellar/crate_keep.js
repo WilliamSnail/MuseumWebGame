@@ -12,6 +12,10 @@ const key = () => `pm4_crate_run:${NET.me ? NET.me.id : "local"}:${SAVE.current}
 export const dropRun = () => { try { localStorage.removeItem(key()); } catch (e) { /* 存不了就算了 */ } };
 // x：{ id 這場的編號, sc 場景, crew 帶的佩佩, s 走到哪, room 劇情的房間或試煉 { keys, trial } }
 export const keepRun = x => { try { localStorage.setItem(key(), JSON.stringify(Object.assign({ day: todayStr() }, x))); } catch (e) { dropRun(); /* 存不下：不要留著舊的樣子 */ } };
+// 正在地下的那幾隻（長相）：換帽子的時候不能動。只看，不出聲
+export function keysBelow() { try { const x = JSON.parse(localStorage.getItem(key())); return x && x.day === todayStr() && !((P.cellar || {}).paid || []).includes(x.id) ? x.crew.map(it => it && it.key).filter(Boolean) : []; } catch (e) { return []; } }
+// 換了帽子就是換了長相：上次帶下去的隊伍跟著改（crate_ui.js 的 TEAM_KEY）
+export function teamFollow(from, to) { try { const t = JSON.parse(localStorage.getItem("pm4_crate_team")) || []; if (t.includes(from)) localStorage.setItem("pm4_crate_team", JSON.stringify([...new Set(t.map(k => (k === from ? to : k)))])); } catch (e) { /* 存不了就算了 */ } }
 export function readRun() {
   if (!P) return null; let x = null; try { x = JSON.parse(localStorage.getItem(key())); } catch (e) { x = null; } if (!x) return null;
   if (((P.cellar || {}).paid || []).includes(x.id)) return null; // 算過了

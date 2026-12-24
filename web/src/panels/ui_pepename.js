@@ -60,8 +60,8 @@ export function pnmButton(key, label, after, o = {}) {
   if (o.icon) return h("button", { type: "button", class: "icon-btn pnm-edit", "aria-label": text, title: text, onClick: ev => { ev.stopPropagation(); askPepeName(key, label, after); } }, icon("scroll"));
   return btn(text, () => askPepeName(key, label, after), "small pnm-btn");
 }
-// 圖鑑說明牌下面的壹塊：名牌＋按鈕
-export function pnmBlock(key, label, after) {
+// 圖鑑說明牌下面的壹塊：名牌＋按鈕（more：旁邊再放壹顆，例如換帽子）
+export function pnmBlock(key, label, after, more) {
   const s = pepeNm(key); if (!s) return null;
-  return h("div", { class: "pnm-block" }, pnmPlate(key) || h("span", { class: "pnm-none" }, "還沒有名字"), pnmButton(key, label, after));
+  return h("div", { class: "pnm-block" }, pnmPlate(key) || h("span", { class: "pnm-none" }, "還沒有名字"), pnmButton(key, label, after), more || null);
 }

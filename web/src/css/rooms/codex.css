@@ -45,4 +45,8 @@
   .codex-onescreen .onescreen-side .cx-detail { --cx-art: clamp(120px, 26svh, 180px); height: auto; padding: 10px 12px; }
   .codex-onescreen .cx-detail .cx-info { gap: 8px; } .codex-onescreen .cx-detail .cx-info .placard { padding: 8px; }
 }
-@media (max-width: 760px) and (min-height: 501px) and (max-height: 700px) { .codex-onescreen .cx-detail .cx-info > .sub { display: none; } }
+@media (max-width: 760px) and (min-height: 501px) and (max-height: 700px) { .codex-onescreen .cx-detail .cx-info > .sub:not(.cx-why) { display: none; } }
+
+/* 多了「換帽子」（決定 0231）：名牌和鈕排成壹排，牌子跟著長高，名字不會被擠掉 */
+.codex-onescreen .cx-detail .cx-info:has(.hatswap-open) .pnm-block { display: contents; }
+@media (min-height: 501px) and (max-width: 760px) { .codex-onescreen .onescreen-side .cx-detail:has(.hatswap-open, .cx-why) { height: auto; min-height: calc(var(--cx-art) + 32px); } }
