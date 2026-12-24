@@ -10,6 +10,7 @@ const STEPS = [
   ["房間效果的狀態（燈光、人影、旗幟、怪影子；館友自己的理智效果優先、熄燈時收起）", ["test/web/room_mood.test.cjs"]],
   ["賭場、銀行的背景樂：熱鬧程度換算（ambMix）、環境音會建會停會尊重靜音", ["test/web/amb_mix.test.cjs"]],
   ["音效檔（Pixabay）：清單、檔案、來源.md 對得上，程式用到的都有登記", ["test/web/sfx_files.test.cjs"]],
+  ["主資料夾拉到最新（上線完、開副本）：乾淨的才動，沒存的、別的分支、不能往前的不動（12-24）", ["test/tools/main_folder.test.cjs"]],
   ["清工作副本：刪 worktree 前先停 git 監看、core.fsmonitor 設 false（11-21）；12-05 起也收已併的本機分支（認 squash 合併的 PR）", ["test/tools/wt_clean.test.cjs"]],
   ["自動流程健康檢查：失敗的流程、repo 設定、堆著的舊分支（12-05）", ["test/tools/actions_health.test.cjs"]],
   ["原味量測（npm run story:flavor）：量法、每天有沒有佩佩的東西、警告、不算帳本的謎底欄位（12-11）", ["test/tools/story_flavor.test.cjs"]],
