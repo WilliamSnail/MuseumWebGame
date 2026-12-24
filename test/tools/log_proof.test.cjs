@@ -1,6 +1,17 @@
 // 改了樣式就要跑過點擊檢查（tools/check/log_proof.cjs，12-23）；筆記要從 AGENTS.md 找得到
 const assert = require("assert"), fs = require("fs"), path = require("path");
 const { leftIssues, proofIssues, toolIssues, pitIssues, roadIssues, PIT_DOCS, NOTE, SKIP } = require("../../tools/check/log_proof.cjs"), { SIZES, group } = require("../../tools/check/ui_reach.cjs");
+// 改了程式要交代說明（第七條）
+{ const { docIssues, touchedNames, pickLines } = require("../../tools/check/log_proof.cjs"), { isContentFile } = require("../../tools/release/changed_files.cjs"), { logText } = require("../../tools/content/new_doc.cjs");
+  const log = l => [{ text: "## 改了什麼\n<!-- 文件改了：範例.md -->\n- " + l }], n = (changed, l, o) => docIssues(Object.assign({ changed, logs: log(l), isContent: isContentFile }, o)).length, A = ["shared/a.js"], D = "docs/規則/架構.md";
+  assert.strictEqual(n(A, "小改"), 1, "沒交代要擋（註解裡的範例不算）"); assert.strictEqual(n(["content/a.json", "shared/world/map_data.js", "test/a.test.cjs", "web/src/css/a.css"], "小改"), 0, "內容、測試、樣式不管");
+  assert.strictEqual(n([...A, D], "文件改了：" + D), 0); assert.strictEqual(n([...A, D], "文件改了：架構"), 0); assert.strictEqual(n(A, "文件改了：" + D), 1, "沒改到要擋"); assert.strictEqual(n([...A, D], "文件改了：" + D + "、docs/現況.md"), 1);
+  assert.strictEqual(n([...A, "docs/未來更新.md"], "文件改了：未來更新.md"), 1, "路線圖不算說明"); assert.strictEqual(n(A, "文件不用改：查了 架構.md，只換了內部寫法"), 0); assert.strictEqual(n(A, "文件不用改：不用"), 1);
+  assert.strictEqual(n([...A, "docs/維護日誌/範本.md"], "文件改了：docs/維護日誌/範本.md"), 0, "範本是說明，不是日誌");
+  assert.strictEqual(n(A, "小改", { subjects: ['Revert "x"'] }), 0); assert.match(docIssues({ changed: A, logs: [], hints: () => ["docs/a.md:3　句子"] })[0], /docs\/a\.md:3/);
+  assert.deepStrictEqual(touchedNames("export function openBox() {}\nexport const other = 1;\nmodule.exports = { shutBox, x: y };", ["+openBox(); shutBox();"]), ["openBox", "shutBox"]);
+  const many = pickLines(["a.js", "b.js"], q => [1, 2, 3, 4, 5].map(i => ({ at: q + ".md:" + i, text: "句" })), ["b.js.md"]); assert.strictEqual(many.length, 4, "每個最多三句，改過的文件不列，最後一行講還有多少");
+  const spec = d => logText({ topic: "t", type: "新功能", docs: d }, "2026-12-24 00:00:00", "x"); assert.ok(spec([D]).includes("- 文件改了：" + D)); assert.ok(spec("不用改：查了 a.md，沒講到").includes("- 文件不用改：查了 a.md")); }
 const css = ["web/src/css/rooms/a.css"], root = path.join(__dirname, "..", ".."), read = f => fs.readFileSync(path.join(root, f), "utf8");
 assert.strictEqual(proofIssues({ changed: css, newLogs: ["改了顏色"] }).length, 1, "改了樣式沒寫檢查要擋");
 assert.strictEqual(proofIssues({ changed: css, newLogs: [] }).length, 1, "沒有日誌也要擋");
