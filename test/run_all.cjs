@@ -212,6 +212,7 @@ const STEPS = [
   ["這塊是誰負責的：開工會擋、路線圖新加的行寫錯人會擋（翊文 12-24）", ["test/tools/owners.test.cjs"]],
   ["這台電腦上誰正在改哪裡：還沒開 PR 的也看得到（翊文 12-23）", ["test/tools/nearby.test.cjs"]],
    ["幾支檢查同時跑：壞一支就算沒過、其他照跑完", ["test/tools/par.test.cjs"]],
+   ["推之前的快檢查 npm run quick：跟 main 比的跟 CI 一樣多、清單裡的 CI 都會跑、改到什麼跑什麼（12-25）", ["test/tools/quick.test.cjs"]],
    ["換掉的舊程式跟活的有沒有漏接：功能只剩舊的在用、活的還在叫舊的、字還是舊說法、開關開了說明沒改（翊文 12-22）", ["test/tools/retired.test.cjs"]],
    ["退役的程式都對得上（tools/check/retired.cjs）", ["tools/check/retired.cjs"]],
    ["同一件事寫在兩個地方的，兩邊一樣（翊文 12-22）", ["test/tools/links.test.cjs"]],
