@@ -7,7 +7,7 @@
 //  規則和伺服器都是原本的：ui_trace.js（牌子、影子、幽影）、ui_work.js（打工的參觀者）、ui_lost.js（招領單）。沒登入、自由模式：什麼都沒有，照玩。
 // ================================================================
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
-import { lentNews, signText } from "../../../../shared/coop/trace.js";
+import { lentNews, signText, traceRoomKey } from "../../../../shared/coop/trace.js";
 import { NET } from "../../core/net_firebase.js";
 import { ADDONS, P } from "../../core/ui_core.js";
 import { UI, h, note } from "../../core/ui_dom.js";
@@ -17,7 +17,7 @@ import { traceBox, traceWisp } from "../ui_trace.js";
 const on = () => !!(UI.net && NET.loggedIn && NET.me && P && !isFree(P));
 export async function marksIn(stage, sc) {
   if (!on()) return null; traceWisp(stage, sc.floor || 1).catch(() => {});
-  try { const v = await NET.read(`traces/rooms/${sc.id}/signs`), l = Object.values(v || {}).sort((a, b) => (b.likes || 0) - (a.likes || 0) || (b.at || 0) - (a.at || 0)), s = l.find(x => signText(x.tpl, x.word)); return s ? { text: signText(s.tpl, s.word), nick: s.nick } : null; } catch (e) { return null; }
+  try { const v = await NET.read(`traces/rooms/${traceRoomKey(sc.id)}/signs`), l = Object.values(v || {}).sort((a, b) => (b.likes || 0) - (a.likes || 0) || (b.at || 0) - (a.at || 0)), s = l.find(x => signText(x.tpl, x.word)); return s ? { text: signText(s.tpl, s.word), nick: s.nick } : null; } catch (e) { return null; }
 }
 export function marksAfter(sc, o = {}) {
   if (!on()) return null; const room = { id: sc.id }, floor = sc.floor || 1;

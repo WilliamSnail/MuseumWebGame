@@ -38,6 +38,10 @@ export function traceRoomById(id) {
 }
 // 新的地下（決定 0207）：壹場場景也有自己的牌子和影子。id 是 r-1a、s-2026-w52-d4 這種；認不認得、叫什麼、第幾層由伺服器給（place ＝ { title, floor }）
 export const traceSceneId = id => typeof id === "string" && /^[rs]-[a-z0-9-]{1,38}$/.test(id);
+// 每天換的那場，網頁的編號前面多了週名（2026-W52/s-…，存檔 cellar.scenes 的鍵也是這樣）。牌子和影子壹律用去掉週名的：資料庫的路徑不能有「/」
+export const traceRoomKey = id => (typeof id === "string" ? id.replace(/^\d{4}-W\d{2}\//, "") : id);
+// 這壹場走過了沒有（cellar ＝ 存檔的 P.cellar；room 是去掉週名的）
+export const traceWalked = (cellar, room) => { const c = cellar || {}; return !!(c.cleared && c.cleared[room]) || Object.entries(c.scenes || {}).some(([k, v]) => traceRoomKey(k) === room && !!v && v.n > 0); };
 // 這則留言牌能不能留。可以回 null，不行回傳原因
 export function signProblem(room, tpl, word, place = null) {
   if (!place && !traceRoomById(room)) return "沒有這壹間";

@@ -6,7 +6,7 @@
 //  單人的畫面（ui_rooms_play.js）只留一個小接口：ADDONS.cellarTraces、cellarResolved、cellarZero、cellarFloorDone。
 // ================================================================
 import { fromKey, isFree, nowMs } from "../../../shared/core/logic.js";
-import { TRACE, SIGN_TEMPLATES, recentWisps, signText } from "../../../shared/coop/trace.js";
+import { TRACE, SIGN_TEMPLATES, recentWisps, signText, traceRoomKey } from "../../../shared/coop/trace.js";
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, P, itemHTML } from "../core/ui_core.js"; import { UI, btn, h, note, snd } from "../core/ui_dom.js";
 
@@ -22,7 +22,8 @@ async function readCached(path, force) {
 const on = () => !!(UI.net && P && !isFree(P) && NET.me);
 
 // 一間房的痕跡：一塊一塊畫（留言牌、影子）。o.canSign：走過這一間了，可以留
-export function traceBox(roomId, o = {}) {
+export function traceBox(id, o = {}) {
+  const roomId = traceRoomKey(id); // 每天換的那場：路徑不能有「/」
   const box = h("div", { class: "tr-box" });
   if (!on()) return box;
   const meId = NET.me.id;
