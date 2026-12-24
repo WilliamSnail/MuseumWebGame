@@ -73,9 +73,15 @@ T("公共不夠發整筆：不發、不記，下次再來", G => {
   G.nwPayday(h, SEED, [n]); assert.ok(!h.npcw.seed[n.id]); assert.strictEqual(G.nwBal(h, n.id), 0); check(G, h, "不夠");
   h.wu.adj["u-household"] -= n.budget.save; G.nwPayday(h, "2026-11-12", [n]); assert.strictEqual(G.nwBal(h, n.id), n.budget.save); check(G, h, "夠了");
 });
-T("舊版今天已經跑過（npcw.day 是今天、沒拿過存款）：店裡照舊從所屬集團出，不是一毛不花", G => {
-  const h = mk(G); G.nwFix(h); h.npcw.day = SEED; G.casNpcSpend(h, SEED, "s", all, null);
-  assert.ok(h.npcs.total > 0); assert.strictEqual(G.nwTotal(h), 0); assert.ok(Object.keys(h.npcs.byUnit).some(k => k !== "u-household"));
+T("舊資料 npcw.day 是今天、沒有 seed：當天就給存款和零用，不發薪", G => {
+  const h = mk(G); G.nwFix(h); h.npcw.day = SEED; G.nwPayday(h, SEED, PEOPLE);
+  for (const n of PEOPLE) assert.strictEqual(G.nwBal(h, n.id), n.budget.save, n.id);
+  assert.ok(G.nwVisitAmt(h, who("c-bus")) > 0); G.casNpcSpend(h, SEED, "s", all, null); assert.ok(h.npcs.shop > 0, "當天店裡有人花"); assert.strictEqual(h.npcw.payWeek, null); check(G, h, "同一天補");
+});
+T("從名單拿掉的：存款不再跟著世界長", G => {
+  const h = mk(G); G.nwPayday(h, SEED, PEOPLE); const b0 = G.nwBal(h, "c-bus"), c0 = G.nwBal(h, "c-cafe");
+  G.nwPayday(h, "2026-11-12", PEOPLE.filter(n => n.id !== "c-bus")); const g = G.casWorldGrow(h, Math.floor(h.world * 0.01)); G.wuGrow(h, g, { savings: true });
+  assert.strictEqual(G.nwBal(h, "c-bus"), b0); assert.ok(G.nwBal(h, "c-cafe") > c0); check(G, h, "拿掉");
 });
 T("名單沒寫 week、save（舊的）：照預設，不壞", G => {
   const h = mk(G), old = [{ id: "x", kind: "visitor", budget: { tier: "modest", perDay: 200000, max: 100000 } }];

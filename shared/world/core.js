@@ -609,7 +609,7 @@ export function nwFix(house) {
   if (!wuBox(house)) return null;
   const w = wuBox(house.npcw) ? house.npcw : (house.npcw = {});
   w.day = wdDayOk(w.day) ? w.day : null;
-  for (const k of ["bal", "lay", "job", "san", "hist", "arc", "poke", "seed", "wk", "art"]) if (!wuBox(w[k])) w[k] = {};
+  for (const k of ["bal", "lay", "job", "san", "hist", "arc", "poke", "seed", "wk", "art", "off"]) if (!wuBox(w[k])) w[k] = {};
   w.payWeek = wdDayOk(w.payWeek) ? w.payWeek : null;
   w.sanDay = wdDayOk(w.sanDay) ? w.sanDay : null;
   for (const id of Object.keys(w.bal)) { const n = wdN(w.bal[id]); if (n > 0) w.bal[id] = n; else delete w.bal[id]; }
@@ -650,7 +650,7 @@ function nwGrowPlan(house, g) {
   const C = NUM.casino.worldDoc.wallet, w = house.npcw, before = wdN(house.world) - g, out = [];
   if (!C || !C.on || !wuBox(w) || !wuBox(w.seed) || !wuBox(w.bal) || !(before > 0)) return out;
   let left = g;
-  for (const id of Object.keys(w.bal)) { const m = w.seed[id] ? Math.min(left, Math.floor(wdN(w.bal[id]) * g / before)) : 0; if (m > 0) { out.push([id, m]); left -= m; } }
+  for (const id of Object.keys(w.bal)) { const m = w.seed[id] && !(w.off && w.off[id]) ? Math.min(left, Math.floor(wdN(w.bal[id]) * g / before)) : 0; if (m > 0) { out.push([id, m]); left -= m; } }
   return out;
 }
 // 這位的週薪、存款（名單上的數字；沒寫的用預設）
@@ -706,10 +706,12 @@ function nwWeek(house, n, got) {
 // list ＝ 有 budget 的 NPC 名單（伺服器的 NPC_LIST）。同一天不重複。回傳 true ＝ 這次有做
 export function nwPayday(house, day, list) {
   const w = nwFix(house), C = NUM.casino.worldDoc.wallet;
-  if (!w || !C || !C.on || !wdDayOk(day) || (w.day && day <= w.day) || !Array.isArray(list)) return false;
-  w.day = day;
+  if (!w || !C || !C.on || !wdDayOk(day) || !Array.isArray(list)) return false;
+  const done = !!w.day && day <= w.day; // 今天跑過了：只補還沒給過存款的（上線那天舊版已經跑過、公共剛才不夠），不發薪
+  if (!done) w.day = day;
   const people = list.filter(n => wuBox(n) && n.kind !== "trace" && n.budget && n.budget.perDay > 0);
-  const monday = whAddDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7)), due = !!w.payWeek && w.payWeek < monday;
+  const monday = whAddDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7)), due = !done && !!w.payWeek && w.payWeek < monday;
+  if (!done) { const on = new Set(people.map(n => n.id)); w.off = {}; for (const id of Object.keys(w.seed)) if (!on.has(id)) w.off[id] = 1; } // 從名單拿掉的：存款不再跟著長
   if (due && house.wh) nwJobs(house, day, people);
   for (const n of people) {
     const u = nwUnitOf(house, n);
@@ -724,8 +726,8 @@ export function nwPayday(house, day, list) {
     const pay = nwWage(house, n, u), got = pay > 0 ? nwMove(house, u, n.id, pay, "wageNpc") : 0, living = nwWeek(house, n, got);
     if (living > 0) nwMove(house, WU_HH, n.id, -living, "npcLiving");
   }
-  if (!w.payWeek || w.payWeek < monday) w.payWeek = monday;
-  return true;
+  if (!done && (!w.payWeek || w.payWeek < monday)) w.payWeek = monday;
+  return !done;
 }
 // 換工作（每週一）：只動 house.npcw.lay、house.npcw.job、ev
 function nwJobs(house, day, people) {
@@ -735,7 +737,7 @@ function nwJobs(house, day, people) {
     const cur = nwUnitOf(house, n), home = wuUnitOf(n.job), s = st[cur] && st[cur].s, hash = k => (hashStr(`${n.id}|${day}|${k}`) % 1000) / 10; // 0～100
     if (w.lay[n.id]) {
       if (st[home] && st[home].s === "normal" && cur === home) { delete w.lay[n.id]; continue; } // 原本的集團恢復了
-      const weeks = Math.floor(nwDays(w.lay[n.id].since, day) / 7);
+      const mon = d => whAddDays(d, -((new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7)), weeks = nwDays(mon(w.lay[n.id].since), mon(day)) / 7; // 照星期一算：星期三被裁的不用多等一週
       if (weeks >= C.joinWeeks || hash("find") < C.findPct) {
         const ok = tops.filter(u => u.id !== cur && st[u.id] && st[u.id].s === "normal"); if (!ok.length) continue;
         let r = (hashStr(`${n.id}|${day}|pick`) % 100000) / 100000 * ok.reduce((a, u) => a + u.share, 0), pick = ok[ok.length - 1]; for (const u of ok) { r -= u.share; if (r < 0) { pick = u; break; } }
