@@ -256,8 +256,9 @@ export function bdRallyN(s, u) { const h = u.hat, n = h.colors ? new Set(bdUp(s)
 // 現在能不能換帶的道具：走進去看過場地、牠還沒動以前都可以（翊文 12-23）。pocket ＝ 出發的時候記下來、這個人今天能用的
 export const bdCanSwap = (s, who) => { const p = bdPlayer(s, who); return !!p && !p.away && s.mode === "walk" && !s.over && !s.settled && !s.roam && (p.pocket || []).length > 0 && bdFoes(s).length > 0; };
 // 帽盒（hatbox.js）：跟換道具同壹段時間。rack ＝ 出發的時候記下來、這個人今天能戴的。壹趟壹頂；關不掉帽拿不下來，借來的佩佩不能換
+const bdOwnHat = u => (u.out ? "" : u.own ? u.own.hat : u.look.帽子); // 牠自己有本事的那頂：壞了的不算，可以從盒子拿同壹種來戴
 export const bdHatPals = (s, who) => bdUs(s).filter(u => u.kind === "pepe" && u.owner === who && !u.lent && !(u.own ? crewHat(u.out ? "" : u.own.hat) : u.hat).auto);
-export const bdCanHat = (s, who) => { const p = bdPlayer(s, who); return !!p && !p.away && s.mode === "walk" && !s.over && !s.settled && !s.roam && (p.rack || []).length > 0 && bdFoes(s).length > 0 && bdHatPals(s, who).some(u => p.rack.some(k => k !== (u.own ? u.own.hat : u.look.帽子))); };
+export const bdCanHat = (s, who) => { const p = bdPlayer(s, who); return !!p && !p.away && s.mode === "walk" && !s.over && !s.settled && !s.roam && (p.rack || []).length > 0 && bdFoes(s).length > 0 && bdHatPals(s, who).some(u => p.rack.some(k => k !== bdOwnHat(u))); };
 // 盒子拿的那頂用到了（p.worn）：開打了，或逛的時候就靠它看懂、說話、還東西、放燈、喝它的熱可可。用到就算戴過，不能再換，不然不開打就過關的，壹趟用得到好幾頂、還不算戴過
 export const bdHatStuck = (s, who) => { const p = bdPlayer(s, who); return !!p && !!p.wear && !!p.worn; };
 const HAT_COUNTS = ["look", "talk", "use"].concat(HAT_TRICKS);
@@ -274,7 +275,7 @@ export function bdAct(s, who, id, a) {
   }
   if (a.k === "hat") { // 帽盒：id ＝ 給誰戴，a.hat ＝ 哪壹頂（空的＝大家都戴回自己的）
     const p = bdPlayer(s, who), hat = a.hat || ""; if (!bdCanHat(s, who)) return no(W.locked); if (bdHatStuck(s, who)) return no(W.hatused);
-    if (hat && !p.rack.includes(hat)) return no(W.empty); if (hat && !bdHatPals(s, who).includes(u)) return no(u.kind === "pepe" && !u.lent ? W.stuckhat : W.none); if (hat && (u.own ? u.own.hat : u.look.帽子) === hat) return no(W.samehat);
+    if (hat && !p.rack.includes(hat)) return no(W.empty); if (hat && !bdHatPals(s, who).includes(u)) return no(u.kind === "pepe" && !u.lent ? W.stuckhat : W.none); if (hat && bdOwnHat(u) === hat) return no(W.samehat);
     bdUs(s).filter(v => v.owner === who && v.own).forEach(v => crewWear(v, "")); if (hat) crewWear(u, hat); p.wear = hat || null; bdTreat(s, who); ev.push({ t: "hat", id: u.id, hat }); return yes();
   }
   if (a.k === "walk") {
