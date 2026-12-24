@@ -1,5 +1,5 @@
 // ================================================================
-//  帽子是壹頂壹頂的（決定 0231）：用素材造、做佩佩用掉壹頂、每壹頂有自己的耐久度、用帽布修。規則全在這裡（純函式，只改傳進來的 P）。
+//  帽子是壹頂壹頂的（決定 0231）：用素材造、做佩佩用掉壹頂、每壹頂有自己的耐久度、用帽布或帽扣修。規則全在這裡（純函式，只改傳進來的 P）。
 //  規劃 docs/規劃/玩法/帽子素材和換帽子規劃.md；數字在 config.js 的 NUM.hats；九頂鴨舌帽怎麼拿在 caps.js。測試 test/social/hatcraft.test.cjs。
 //  這個檔只 import config.js：core/logic_base.js 要用它，不能反過來（shared/ 的 import 不繞圈）。
 //
@@ -19,10 +19,10 @@
 //  hatOfKey(key)             這個長相戴什麼
 //  newHats()／fixHats(H, keyFix, nameFix)／hatLoad(P)   新存檔、讀檔整理、對帳和打開那天送壹頂
 //  hatList(P, hat)           畫面用：這種帽子的每壹頂，手上的在前面。壹頂壹筆：
-//      { id（0＝以前做的，還沒編號）, hat, d 剩幾 %, on 誰戴著（長相；null＝手上）, fix 能不能修, why 不能修的原因（可以是空字串）, never 永遠不能修（九頂）, to 拿來做新的剩幾 %（不夠是 null） }
+//      { id（0＝以前做的，還沒編號）, hat, d 剩幾 %, on 誰戴著（長相；null＝手上）, fix 能不能修（帽布或帽扣有壹種夠就能）, why 不能修的原因（可以是空字串）, never 永遠不能修（九頂）, to 拿來做新的剩幾 %（不夠是 null） }
 //  hatOf(P, key)             畫面用：這隻頭上那頂，格式同上；沒戴、不用記的回 null。長得壹樣的有好幾隻時是最完整的那頂（帶下地下、送人都是這頂）
-//  hatAfter(d)               拿來做新的以後剩幾 %（85 → 55）；不夠做回 null
-//  hatMendCost(P, n)         修 n 頂要什麼 { ok, cloth, clasp, short 還差幾塊帽布 }
+//  hatAfter(d)               拿來做新的以後剩幾 %（85 → 35）；不夠做回 null
+//  hatMendCost(P, n)         修 n 頂，兩種各要多少 { cloth, clasp }，每種 { need 要幾個, have 手上幾個, short 還差幾個, ok 夠不夠 }
 //  hatsInHand(P, hat)        手上的，剩最少的排前面 [{ id, d }]
 //  hatsOnHead(P, key)        這個長相頭上的，剩最多的排前面 [{ id（0＝還沒有編號）, d }]
 //  hatCount(P, hat)          { hand 手上幾頂, worn 幾隻戴著 }
@@ -32,8 +32,9 @@
 //  hatNeed(P, hat)           造壹頂要什麼 { cloth, clasp, swap 幾個帽扣用帽布抵, ok, why }；不能造的回 null
 //  hatNeedText(hat)          配方的字
 //  craftHat(P, hat)          造壹頂 { ok, reason, id, paid }
-//  mendHat(P, id, on)        修壹頂 { ok, reason, hat, id, from, paid }。頭上沒有編號的（id 0）要給 on（長相）
-//  mendHats(P, list)         壹次修好幾頂，要嘛全修、要嘛都不動。list：hatList、hatOf 給的那幾筆。滿的、不能修的跳過。{ ok, reason（差幾塊）, short, n, paid, fixed: [{ hat, id, from }] }
+//  mendHat(P, id, on, by)    修壹頂 { ok, reason, hat, id, from, paid }。頭上沒有編號的（id 0）要給 on（長相）
+//  mendHats(P, list, by)     壹次修好幾頂，要嘛全修、要嘛都不動。list：hatList、hatOf 給的那幾筆。滿的、不能修的跳過。{ ok, reason（哪壹種差幾個）, by, short, n, paid, fixed: [{ hat, id, from }] }
+//      by："cloth" 用帽布（沒寫就是這個）、"clasp" 用帽扣。只扣選的那種，不夠就不修，不會自己換成另壹種
 //  hatAdd／hatUse／hatTake／hatGot／hatOpened／hatRefill   給別的規則叫的：多壹頂、做好戴上、送走、收到、解開、九頂補滿
 // ================================================================
 import { LIMITED_ITEMS, NUM, PEPE_PARTS } from "../core/config.js";
@@ -150,37 +151,37 @@ export function craftHat(P, hat) {
   hatsPay(P, paid);
   return { ok: true, hat, id: hatAdd(P, hat).id, paid };
 }
-// 修 n 頂要什麼：先用帽布，不夠的才用帽扣（NUM.hats.mendClasp 是 0 就不行）
 export function hatMendCost(P, n = 1) {
-  const { mend, mendClasp } = NUM.hats, have = hatHave(P), by = Math.min(n, Math.floor(have.cloth / mend)), clasp = (n - by) * mendClasp, ok = by === n || (mendClasp > 0 && have.clasp >= clasp);
-  return ok ? { ok, cloth: by * mend, clasp, short: 0 } : { ok, cloth: n * mend, clasp: 0, short: n * mend - have.cloth };
+  const have = hatHave(P), way = (k, each) => ({ need: n * each, have: have[k], short: Math.max(0, n * each - have[k]), ok: have[k] >= n * each });
+  return { cloth: way("cloth", NUM.hats.mend), clasp: way("clasp", NUM.hats.mendClasp) };
 }
-const hatShort = c => `帽布不夠：要 ${c.cloth}，還差 ${c.short}`;
-const hatNoFix = x => (isCapMat(x.hat) ? "這頂不能修，都壞了才能再去拿" : x.d >= 100 ? "這頂還是滿的，不用修" : ""); // 不看帽布夠不夠
+const hatShort = (c, by) => `${HAT_MATS[by].slice(3)}不夠：要 ${c[by].need}，還差 ${c[by].short}`;
+const hatNoFix = x => (isCapMat(x.hat) ? "這頂不能修，都壞了才能再去拿" : x.d >= 100 ? "這頂還是滿的，不用修" : ""); // 不看素材夠不夠
 // 頭上那頂還沒有編號（以前做的）：要動它的時候才記壹筆
 const hatFind = (P, id, on) => { const H = hatBox(P); return id ? H.list.find(y => y.id === id) || null : on && hatsOnHead(P, on).some(y => !y.id) ? hatNew(H, hatOfKey(on), NUM.hats.old, on) : null; };
-export function mendHats(P, list) {
+export function mendHats(P, list, by = "cloth") {
   if (hatsOff(P)) return { ok: false, reason: "自由模式的帽子不會壞" };
+  if (by !== "cloth" && by !== "clasp") return { ok: false, reason: "帽子只能用帽布或帽扣修" };
   const xs = [];
   (list || []).forEach(r => { const x = r && hatFind(P, r.id, r.on); if (x && !hatNoFix(x) && !xs.includes(x)) xs.push(x); });
   if (!xs.length) return { ok: false, reason: "沒有要修的帽子", short: 0, n: 0 };
   const c = hatMendCost(P, xs.length);
-  if (!c.ok) return { ok: false, reason: hatShort(c), short: c.short, n: xs.length };
-  const paid = { cloth: c.cloth, clasp: c.clasp }, fixed = xs.map(x => ({ hat: x.hat, id: x.id, from: x.d }));
+  if (!c[by].ok) return { ok: false, reason: hatShort(c, by), by, short: c[by].short, n: xs.length };
+  const paid = Object.assign({ cloth: 0, clasp: 0 }, { [by]: c[by].need }), fixed = xs.map(x => ({ hat: x.hat, id: x.id, from: x.d }));
   hatsPay(P, paid); xs.forEach(x => { x.d = 100; });
-  return { ok: true, short: 0, n: xs.length, paid, fixed };
+  return { ok: true, by, short: 0, n: xs.length, paid, fixed };
 }
-export function mendHat(P, id, on) {
+export function mendHat(P, id, on, by = "cloth") {
   if (hatsOff(P)) return { ok: false, reason: "自由模式的帽子不會壞" };
   const x = hatFind(P, id, on), no = x ? hatNoFix(x) : "找不到這頂帽子";
   if (no) return { ok: false, reason: no };
-  const r = mendHats(P, [x]);
+  const r = mendHats(P, [x], by);
   return r.ok ? Object.assign({ ok: true, paid: r.paid }, r.fixed[0]) : { ok: false, reason: r.reason };
 }
 // ---------- 畫面用（掛吊牌，翊文 12-24 選的） ----------
 export const hatAfter = d => (d >= hatWear() ? hatsPct(d - hatWear()) : null);
 function hatRow(P, x, hat, on) {
-  const c = hatMendCost(P, 1), why = hatNoFix({ hat, d: x.d }) || (c.ok ? "" : hatShort(c));
+  const c = hatMendCost(P, 1), why = hatNoFix({ hat, d: x.d }) || (c.cloth.ok || c.clasp.ok ? "" : `${hatShort(c, "cloth")}；${hatShort(c, "clasp")}`);
   return { id: x.id, hat, d: x.d, on, fix: !why, why, never: isCapMat(hat), to: hatAfter(x.d) };
 }
 export function hatList(P, hat) {
