@@ -525,9 +525,11 @@ export function checkDelivery(P, c, item) {
   const ip = itemPick(P, item);
   return matchPepe(c.need, ip.pick, ip.flags);
 }
-export function deliver(P, idx, item) {
+// id：畫面上那張的編號（可以不給）。開著過了早上五點，同一格已經換成今天的，不能拿來交昨天那張（12-25）
+export function deliver(P, idx, item, id = null) {
   const list = dailyCommissions(P, P.day ? P.day.date : todayStr());
   const c = list[idx];
+  if (id && c && c.id !== id) return { ok: false, turned: true, reason: "過了早上五點，委託換成今天的了" };
   if (!c || c.done) return { ok: false, reason: "這張已經完成了" };
   if (!checkDelivery(P, c, item)) return { ok: false, reason: "委託人搖搖頭：好像不是這個" };
   c.done = true;
