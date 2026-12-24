@@ -184,9 +184,9 @@ export const NUM = {
   // 新的地下走完壹場的靈感（shared/cellar/pay.js；第壹次走過壹層的獎勵另外照 CELLAR_REWARDS）：first 第壹次過這壹場；way 同壹隻第壹次用這種過法；today 今天的場景（壹天壹次）；again 走過的再過，壹天最多 againDay 次；
   //   mate 每多壹個真人多幾點（最多算 mateMax 個、壹天壹次；旅客不算）
   cellarPay: { first: 2, way: 1, today: 4, again: 2, againDay: 3, mate: 2, mateMax: 3 },
-  // 寶箱和休息（shared/cellar/chest.js）：restSan 走完休息最多回幾點理智（不超過這場掉的）；chestInsp 寶箱開到好的，靈感幾點；
+  // 寶箱和休息（shared/cellar/chest.js）：restSan 走完休息最多回幾點理智（不超過這場掉的）；chestInsp 寶箱開到好的，靈感幾點；chestSan 開到壞的扣多少理智；
   // chestOdds [好的, 怪的] 的機率，剩下是壞的；chestLow 理智低於這個，寶箱的字換壹種
-  cellarMap: { restSan: 6, chestInsp: 2, chestOdds: [0.45, 0.3], chestLow: 30 },
+  cellarMap: { restSan: 6, chestInsp: 2, chestSan: "1D3", chestOdds: [0.45, 0.3], chestLow: 30 },
   // 理智低時畫廊、展廳、大廳的怪事（翊文 11-22：「理智55以下就逐漸有」）：tiers 是三段的門檻（< 55、< 40、< 25），gap 是每段壹次怪事隔幾秒（最短、最長），cloth 是白布滑下的高度（像素）。判斷在 shared/social/room_mood.js 的 sanFxTier，畫在 web/src/fx/ui_sanfx.js
   sanFx: { tiers: [55, 40, 25], gap: [[50, 100], [25, 55], [12, 30]], cloth: [14, 36, 90] },
   sanDayBack: { n: 5, cap: 75 }, // 每天（05:00 換日）第一次進館，理智自己恢復 n 點，最多恢復到 cap；原本就比 cap 高的不扣、理智 0（熄燈）的不恢復（翊文 11-11：「每天自己會恢復 San 值 5 點，恢復最高加到 75」）
