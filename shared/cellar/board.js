@@ -10,7 +10,7 @@
 //    bdEnd(s, 誰)                 我這回合做完了；大家都按了才輪到牠們
 //  動作 { k, to?, x?, y? }：walk 走、push 推、shove 撞開、look 看懂、talk 說話、calm 安撫、cheer 鼓舞、help 扶起、give 遞、use 還給牠、see 看東西、rally 鼓勁、big 大力推、cap 擋壹下、lamp 放燈、encore 再來壹次、seeds 丟瓜子、ask 問牠「真的嗎」（牠重想下壹招）
 //  s.over：null、"win"（how ＝哪壹種過法）、"down"（都蹲著不動了）、"away"（回合用完，牠退到燈照不到的地方）、"zero"（理智用完）、"left"（自己上樓）
-//  事件 ev 給畫面演：{ t: "hurt"|"move"|"slide"|"wet"|"fall"|"calm"|"down"|"up"|"roll"|"known"|"san"|"spawn"|"got"|"text"|"mode"|"trick"|"over"|"lure" 牠看著影子|"shade" 影子不見了|…, … }
+//  事件 ev 給畫面演：{ t: "hurt"|"move"|"slide"|"wet"|"fall"|"calm"|"down"|"up"|"roll"|"known"|"san"|"spawn"|"got"|"text"|"mode"|"trick"|"over"|"lure" 牠看著影子|"shade" 影子不見了|"drape" 白布蓋住了|"frame" 被撞到空畫框前面，那壹招沒了（off：牠還沒亮招，沒有效果）|…, … }
 // ================================================================
 import { MOOD_BEATS, NUM } from "../core/config.js";
 import { BD_FOES } from "./board_foes.js";
@@ -51,6 +51,7 @@ export function bdNew(o) {
     rng: (o.seed || 1) | 0, units: [], things: [], ways: o.ways || [], goalAt: o.goalAt || null, shut: {}, marks: [], players: o.players.map(p => ({ id: p.id, name: p.name || "", san: p.san, san0: p.san, skills: Object.assign({}, p.skills), done: false, bag: pocketFew(p.bag || []).slice(0, B.item.carry), pocket: (p.pocket || []).filter(k => CELLAR_ITEMS[k]), rack: (p.rack || []).filter(k => CREW_HAT[k]), wear: null, /* 帽盒：今天能戴的、現在戴的（bdCanHat） */ used: [], /* 這場才有的：{ id, home 帶不帶得回去 }。寶箱開到的帶得走，廚師帽帶的不行 */ found: o.crew.some(c => c.owner === p.id && c.hat && c.hat.treat) ? [{ id: "cocoa", home: false }] : [], crib: 0 })) };
   if ((o.cut || []).length) s.cut = o.cut.map(c => c.slice()); // 長方形的場景不多這壹欄
   s.things = (o.things || []).map(t => Object.assign({ held: null, seen: false }, t));
+  const front = bdFronts(s); if (front.length) s.front = front; // 沒有空畫框的場景不多這壹欄
   const spots = bdSpots(s, o.start, o.players.length + o.crew.length);
   o.players.forEach((p, i) => s.units.push({ id: "you" + (i ? i + 1 : ""), kind: "you", side: "us", owner: p.id, name: p.name || BD_TEXT.you, hp: B.youHp, hpMax: B.youHp, mv: B.walk, pw: 0, light: B.light, left: {}, hat: {}, x: spots[i][0], y: spots[i][1] }));
   o.crew.forEach((c, i) => { const [x, y] = spots[o.players.length + i]; s.units.push(Object.assign({}, c, { id: c.id || "p" + (i + 1), side: "us", x, y, left: Object.assign({}, c.left) })); });
@@ -71,6 +72,14 @@ function bdSpots(s, start, n) {
 }
 // 走不進去的：牆、關上的門、擋路的東西
 export function bdBlocked(s, x, y) { return bdTile(s, x, y) === "#" || !!s.shut[x + "," + y] || s.things.some(t => t.solid && !t.held && !t.gone && t.x === x && t.y === y); }
+
+// 躲得住的地方：白布底下（"cloth"）、空畫框前面（"frame"），都不是回空字串。s.front ＝ 框前面的那幾格 [[x, y], …]，要多加就換壹份新的陣列，不要直接改（bdCopy 沒有複製它）
+export const bdCover = (s, x, y) => (bdTile(s, x, y) === "%" ? "cloth" : (s.front || []).some(c => c[0] === x && c[1] === y) ? "frame" : "");
+// 空畫框掛在柱子上，正下方那格走得進去，那格就是框前面。場景自己放了同壹張圖的東西：那壹種框這場只是擺著的，免得兩個長得壹樣、壹個有用壹個沒有
+const BD_FRAMES = ["tall", "oval", "wide"];
+const bdFronts = s => s.decor.filter(([k, x, y]) => BD_FRAMES.includes(k) && bdTile(s, x, y) === "#" && !bdBlocked(s, x, y + 1) && !s.things.some(t => t.art === k)).map(d => [d[1], d[2] + 1]);
+// 這壹樣擺設這場有沒有作用（畫面的說明用）
+export const bdFrameOn = (s, k, x, y) => BD_FRAMES.includes(k) && bdTile(s, x, y) === "#" && bdCover(s, x, y + 1) === "frame";
 
 // ---------- 光 ----------
 export function bdLit(s, x, y) {
@@ -158,13 +167,17 @@ function bdSlide(s, f, dx, dy, ev) {
   f.x = nx; f.y = ny; ev.push({ t: "slide", id: f.id, x: nx, y: ny });
   if (dh < 0) { ev.push({ t: "fall", id: f.id }); bdHurt(s, f, B.fall * -dh, "fall", ev); }
   if (bdTile(s, nx, ny) === "~") bdSoak(s, f, ev);
-  if (bdTile(s, nx, ny) === "%") bdDrape(s, f, ev);
+  const hide = bdCover(s, nx, ny); if (hide === "cloth") bdDrape(s, f, ev); else if (hide) bdFramed(s, f, ev);
   if (bdTile(s, nx, ny) === "=" && !f.gone) bdSlide(s, f, dx, dy, ev); // 打過蠟的地板：壹路滑到底，最後撞到東西照樣疼
 }
 // 被撞進白布底下：布蓋住頭，這回合的招就沒了（還沒亮招的，下壹回合不動）。每隻只會被蓋住壹次，不然可以壹直蓋
 function bdDrape(s, f, ev) { if (f.draped || f.side !== "foe" || f.gone) return; f.draped = true; if (f.intent || f.mark) { f.intent = null; f.mark = null; } else f.still = true; ev.push({ t: "drape", id: f.id }); }
-// 躲在白布底下的人，離兩格以上的牠找不到
-export const bdHid = (s, u, at) => bdTile(s, u.x, u.y) === "%" && bdDist(u, at) > 1;
+// 被撞到空畫框前面：牠正要動手的那壹招沒了。跟白布算同壹次（draped，每隻壹場壹次）。還沒亮招就沒有效果，也不用掉；不會像白布那樣讓牠下壹回合不動
+function bdFramed(s, f, ev) { if (f.draped || f.side !== "foe" || f.gone) return; const off = !f.intent && !f.mark; if (!off) { f.draped = true; f.intent = null; f.mark = null; } ev.push(Object.assign({ t: "frame", id: f.id, at: [f.x, f.y] }, off ? { off } : {})); }
+// 撞開的預告：frame ＝ on 這招會沒了（at 是哪壹格，畫面把那格的框印點亮）、off 牠還沒亮招、used 這隻用過了
+const bdSnag = (s, v, n, e) => (e ? (e.off ? { frame: "off" } : { frame: "on", at: e.at }) : { frame: v.draped && !n.gone && (n.x !== v.x || n.y !== v.y) && bdCover(s, n.x, n.y) === "frame" ? "used" : "" });
+// 躲在白布底下、空畫框前面的人，離兩格以上的牠找不到
+export const bdHid = (s, u, at) => bdDist(u, at) > 1 && !!bdCover(s, u.x, u.y);
 // 泡到水：只有第壹次會更不安地掉，紙做的掉更多
 function bdSoak(s, f, ev) { const B = bdB(); if (f.wet || f.side !== "foe" || f.gone) return; f.wet = true; ev.push({ t: "wet", id: f.id }); bdHurt(s, f, f.paper ? B.wetPaper : B.wet, "wet", ev); }
 
@@ -400,11 +413,11 @@ export function bdOptions(s, who, id, focus = null) {
     if (k === "see") { const l = s.things.filter(t => !t.held && !t.gone && !t.low).sort((a, b) => (a.seen ? 1 : 0) - (b.seen ? 1 : 0) || bdDist(u, a) - bdDist(u, b)), rs = l.map(t => ({ t, r: bdAct(bdCopy(s), who, id, { k, to: t.id }) })), hit = rs.find(x => x.r.ok); return hit ? { k, ok: true, why: "", to: hit.t.id, thing: true, many: rs.filter(x => x.r.ok).length > 1 } : { k, ok: false, why: rs.length ? rs.slice().sort((a, b) => bdDist(u, a.t) - bdDist(u, b.t))[0].r.why : BD_TEXT.why.none }; }
     const tos = k === "rally" || k === "use" || k === "lamp" ? [null] : k === "cap" ? [u].concat(T.filter(v => v.side === "us")) : T.filter(v => (["give", "help", "cheer", "encore"].includes(k) ? v.side === "us" : v.side === "foe" && (k !== "talk" || bdMain(s).includes(v))));
     const hits = [], whys = []; let near = 99;
-    for (const v of tos) { const c = bdCopy(s), r = bdAct(c, who, id, { k, to: v ? v.id : undefined }); if (r.ok) hits.push({ v, c }); else { const d = v ? bdDist(u, v) : 0; if (d <= near) { near = d; whys.unshift(r.why); } else whys.push(r.why); } }
+    for (const v of tos) { const c = bdCopy(s), r = bdAct(c, who, id, { k, to: v ? v.id : undefined }); if (r.ok) hits.push({ v, c, ev: r.ev }); else { const d = v ? bdDist(u, v) : 0; if (d <= near) { near = d; whys.unshift(r.why); } else whys.push(r.why); } }
     if (!hits.length) { const c = bdAct(bdCopy(s), who, id, { k }); return { k, ok: false, why: k === "cap" || !tos.length ? c.why : whys[0] || c.why }; }
     hits.sort((a, b) => (b.v && b.v.id === focus) - (a.v && a.v.id === focus) || (k === "help" || k === "cheer" || k === "encore" ? (b.v.pw || 0) - (a.v.pw || 0) : ((a.v && a.v.minion) ? 1 : 0) - ((b.v && b.v.minion) ? 1 : 0)));
-    const { v, c } = hits[0], n = v && c.units.find(x => x.id === v.id), o = { k, ok: true, why: "", to: v ? v.id : null, many: hits.length > 1 };
-    if (v && v.side === "foe" && ["push", "big", "shove"].includes(k)) Object.assign(o, { dmg: v.hp - (n.gone ? 0 : n.hp), wet: !!n.wet && !v.wet, draped: !!n.draped && !v.draped, moved: n.x !== v.x || n.y !== v.y, done: !!n.gone });
+    const { v, c, ev } = hits[0], n = v && c.units.find(x => x.id === v.id), o = { k, ok: true, why: "", to: v ? v.id : null, many: hits.length > 1 };
+    if (v && v.side === "foe" && ["push", "big", "shove"].includes(k)) Object.assign(o, { dmg: v.hp - (n.gone ? 0 : n.hp), wet: !!n.wet && !v.wet, draped: !!n.draped && !v.draped, ...bdSnag(s, v, n, ev.find(e => e.t === "frame" && e.id === v.id)), moved: n.x !== v.x || n.y !== v.y, done: !!n.gone });
     if (k === "talk") o.chance = bdTalkChance(s, who, v, (s.ways[bdWay(s, "talk", v.id)] || {}).skill); if (k === "look") o.chance = bdLookChance(s, who); if (k === "use") { const w = bdUseWays(s, u)[0]; o.way = w.i; o.chance = bdUseChance(s, who, w.w); }
     return o;
   };
