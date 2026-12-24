@@ -86,8 +86,9 @@ const STATES = [
   { id: "hall", as: "hall+拿著壹件", named: LATER, js: run(`const c = await until(() => [...document.querySelectorAll(".xh-shelf .strip-item")].find(e => seen(e) && !e.querySelector(".used, .no")), "沒有展出的收藏"); c.click(); await Z(300);`, ok(`document.body.classList.contains("holding")`, "拿起來"), `await until(() => !document.querySelector(".fx-toast"), "提示走掉");`) },
   { id: "hall", as: "hall+篩選", js: run(`const tall = () => Math.min(...[...document.querySelectorAll(".xh-p.full .xh-a")].map(e => e.getBoundingClientRect().height));`, `await until(() => has(".xh-p.full .xh-a"), "展台上的佩佩"); const was = tall();`, `await tap(".xh-sift", "篩選");`, ok(`has(".xh-shelf.more .strip-filter")`, "篩選打開"), `await Z(500); if (tall() < was * .8) throw new Error("打開篩選以後，佩佩被擠小了：" + Math.round(was) + " → " + Math.round(tall()));`) },
   { id: "hall", as: "hall+牆上的畫", named: LATER, js: run(`if (has(".xh-tiles button")) await byText(".xh-tiles button", /牆上的畫/); else return;`, ok(`has(".mini-layer")`, "牆上的東西")) },
-  { id: "settings", as: "settings+壹般", named: LATER }, ...["聲音", "存檔", "怎麼玩"].map(n => ({ id: "settings", as: "settings+" + n, named: LATER, js: run(`await byText(".set-tabs [role=tab]", /^${n}/);`, ok(`has(".set-tabs .on", /^${n}/)`, n + "那頁")) })),
+  { id: "settings", as: "settings+壹般", named: LATER }, ...["聲音", "存檔", "怎麼玩"].map(n => ({ id: "settings", as: "settings+" + n, ...(n === "聲音" ? {} : { named: LATER }), js: run(`await byText(".set-tabs [role=tab]", /^${n}/);`, ok(`has(".set-tabs .on", /^${n}/)`, n + "那頁")) })),
   { id: "commission", as: "commission+壹鍵交件", js: run(`await byText("button", /壹鍵交/, "壹鍵交件");`, ok(`has(".ask .ad-list")`, "要交哪幾件"), `document.querySelector(".ask").setAttribute("data-only", "1");`) },
+  { id: "ending:curator", as: "ending+演完", js: run(ok(`has(".end-actions button")`, "結局演完的鈕"), `await Z(800);`) }, { id: "darkroom", js: run(ok(`has(".dark-door")`, "那扇門")) },
 ];
 
 module.exports = { STATES };
