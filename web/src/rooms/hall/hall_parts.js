@@ -41,10 +41,10 @@ export function hallWall({ badge, plates, mid, pics, room, bar }) {
 // ---------- 展台。it：{ html, title, sub, tip } 或 null（空的）；acts：作品右邊的圓鈕 ----------
 // 沒取名的作品，名字最後都是「佩佩」：名牌放不下就先收後面的括號（失敗作；高的電腦畫面第二行也有寫），再收這兩個字，再收「的」，才看得到不壹樣的那幾個字（多寬才收寫在 hall.css；館友自己取的名字不要經過這裡）
 export const plateText = t => { const k = t.lastIndexOf("佩佩"); if (k <= 0) return t; const far = k > 4 ? " far" : "", d = t.slice(0, k).lastIndexOf("的"); return [d > 0 ? [t.slice(0, d), h("span", { class: "xh-of" + far }, "的"), t.slice(d + 1, k)] : t.slice(0, k), h("span", { class: "xh-tail" + far }, "佩佩"), t.length > k + 2 ? h("span", { class: "xh-ext" }, t.slice(k + 2)) : null]; };
-// deco 是寶箱的話：整座換成打開的箱子，後面壹張、前面壹張，作品坐在中間；it.lie：躺平的很矮，坐淺壹點才不會被前板遮到臉
+// deco 是寶箱的話：整座換成打開的箱子，後面壹張、前面壹張，作品坐在中間；it.lie：躺平的很矮，坐淺壹點才不會被前板遮到臉；it.soft：抱枕，坐深壹點底邊才不會浮在箱口上
 export function hallPed(i, it, o = {}) {
   const box = ART.standBox(o.deco), half = k => (box ? h("img", { class: "xh-bx " + k, src: `${box}-${k}.webp`, alt: "", draggable: "false" }) : null);
-  return h("div", { class: "xh-p" + (it ? " full" : " none") + (box ? " box" + (it && it.lie ? " lie" : "") : "") + (o.cls ? " " + o.cls : ""), "aria-label": it ? `展台 ${i + 1}：${it.name}` : `展台 ${i + 1}：空的` },
+  return h("div", { class: "xh-p" + (it ? " full" : " none") + (box ? " box" + (it && it.lie ? " lie" : it && it.soft ? " soft" : "") : "") + (o.cls ? " " + o.cls : ""), "aria-label": it ? `展台 ${i + 1}：${it.name}` : `展台 ${i + 1}：空的` },
     h("div", { class: "xh-lamp", "aria-hidden": "true" }),
     it ? h("div", { class: "xh-a", html: it.html }) : h("div", { class: "xh-a", "aria-hidden": "true" }, o.friend ? null : h("span", { class: "xh-plus" }, "＋")),
     h("div", { class: "xh-b" }, half("back"), o.deco && !box ? h("div", { class: "xh-deco", html: ART.standDeco(o.deco), "aria-hidden": "true" }) : null), box ? h("div", { class: "xh-bf" }, half("front")) : null,

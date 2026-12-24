@@ -61,8 +61,8 @@ body[data-screen="hall"] { background: radial-gradient(36% 44% at 26% 4%, #ffd98
 /* 展台換成打開的寶箱（.box）：後面那張在作品後面、前面那張蓋住作品的腳；--sink 是作品往下坐多少（箱子寬的幾倍） */
 .xh.friend .xh-bx { width: 104%; } .xh-p.box > .xh-b { grid-area: 2 / 1; background: none; filter: none; } .xh-p.box > .xh-l { grid-area: 3 / 1; } .xh-bf { grid-area: 2 / 1; position: relative; z-index: 2; align-self: end; width: var(--bw); height: 0; pointer-events: none; } .xh-bx { position: absolute; left: 50%; bottom: 0; width: 112%; max-width: none; transform: translateX(-50%); } .xh-bx.back { filter: drop-shadow(0 7px 6px #000a); }
 /* 坐進箱子多深，跟箱子的寬度成比例：寫死像素的話，矮的視窗箱子縮小，前板就蓋到臉（12-25）。躺平的矮，坐淺壹點。館友那邊的箱子圖窄壹點，數字另外給 */
-.xh-p.box { --sink: .34; } .xh-p.box.lie { --sink: .24; } .xh.friend .xh-p.box { --sink: .36; } .xh.friend .xh-p.box.lie { --sink: .28; }
-@media (max-width: 999px) { .xh-p.box { --sink: .17; } .xh-p.box.lie { --sink: .07; } .xh.friend .xh-p.box { --sink: .13; } .xh.friend .xh-p.box.lie { --sink: .05; } } /* 手機的展台那格矮，數字比較小 */
+.xh-p.box { --sink: .34; } .xh-p.box.lie { --sink: .24; } .xh-p.box.soft { --sink: .48; } .xh.friend .xh-p.box { --sink: .36; } .xh.friend .xh-p.box.lie { --sink: .28; } .xh.friend .xh-p.box.soft { --sink: .5; }
+@media (max-width: 999px) { .xh-p.box { --sink: .17; } .xh-p.box.lie { --sink: .07; } .xh-p.box.soft { --sink: .28; } .xh.friend .xh-p.box { --sink: .13; } .xh.friend .xh-p.box.lie { --sink: .05; } .xh.friend .xh-p.box.soft { --sink: .25; } } /* 手機的展台那格矮，數字比較小 */
 .xh-p.box.full .xh-a { margin-bottom: calc(var(--bw) * -1 * var(--sink)); } .xh-p.box.none .xh-a { transform: translateY(-4px); } .xh-p.box.none .xh-bf { opacity: .7; }
 .xh-p.box.fx-drop-hover .xh-bx { filter: drop-shadow(0 0 9px #ffd36b); }
 .xh-p.fx-drop-hover:not(.box) .xh-b { background-image: url(/ui_skin/ui2-ped-2.webp); filter: drop-shadow(0 0 12px #ffd36b); } .xh-p.fx-drop-ok .xh-l, body.holding .xh-p .xh-l { box-shadow: 0 0 0 2px #ffe39a; } body.holding .xh-p { cursor: pointer; }
