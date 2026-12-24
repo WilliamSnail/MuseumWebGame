@@ -19,7 +19,7 @@ const uniq = a => [...new Set(a)];
 // ok：一台可不可以這樣放（賭場不要擠在同一台，roomy）；對調以後不行的就不換
 function deal(list, n, w = () => 1, ok = () => true) {
   const k = Math.max(1, Math.min(n, list.length)), out = Array.from({ length: k }, () => ({ sum: 0, l: [] }));
-  list.map((x, i) => ({ x, i, w: w(x) })).sort((a, b) => b.w - a.w || a.i - b.i).forEach(o => { const t = out.reduce((m, c) => (c.sum < m.sum ? c : m)); t.sum += o.w; t.l.push(o); });
+  list.map((x, i) => ({ x, i, w: w(x) })).sort((a, b) => b.w - a.w || a.i - b.i).forEach(o => { const can = out.filter(c => ok(c.l.map(z => z.x).concat(o.x))), t = (can.length ? can : out).reduce((m, c) => (c.sum < m.sum ? c : m)); t.sum += o.w; t.l.push(o); });
   const some = l => new Map([[0, []], ...l.map(x => [x.w, [x]]), ...l.flatMap((x, i) => l.slice(i + 1).map(y => [x.w + y.w, [x, y]]))]); // 拿出零到兩種；一樣重的只留一組
   for (let best = 1; best;) {
     const a = out.reduce((m, c) => (c.sum > m.sum ? c : m)); best = null;
@@ -159,6 +159,7 @@ function sum(kind, dir, want) {
   for (const t of kind === "reach" ? bad : txt) { const L = t.split("\n"); out.push(L[0], ...L.slice(1).filter(l => /^(✗|⚠|跳過|  +\S|\d+ |全部|都過|沒有發現|Error)/.test(l))); }
   const noRows = txt.length > 0 && txt.every(t => t.split("｜")[0].replace(/^# /, "").split("、").every(g => WALKS[g] || ALONE[g])); if (noRows) txt.forEach(t => out.push(...t.split("\n").filter(l => /秒/.test(l) && l.startsWith("✓")))); // 走流程的不量按鈕
   if (kind === "reach" && !rows.length && !noRows) out.push("✗ 一次都沒有量到");
+  if (kind === "reach" && new Set(rows.map(r => r.id)).size >= 100) out.push(...require("./reach_same.cjs").stale(rows)); // 全部量的時候才對（只量幾個畫面，算不出「平常」是幾分鐘）
   const less = want - txt.length + txt.filter(t => t.includes("分鐘還沒量完")).length;
   return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows };
 }

@@ -15,7 +15,7 @@ function same(rows, sizes) {
 function main(a) {
   const i = a.indexOf("--sizes"), dir = a.find((x, k) => !x.startsWith("--") && k !== i + 1 || (i < 0 && k === 0)); if (!dir) { console.log("要給資料夾"); return 1; }
   const rows = files(dir).flatMap(f => JSON.parse(fs.readFileSync(f, "utf8"))); if (!rows.some(r => r.keys)) { console.log("這份 json 沒有寫量到哪些東西（keys）：用新的 ui_reach.cjs 再跑一次"); return 1; }
-  if (a.includes("--heavy")) { for (const o of heavies(rows)) console.log(`${o.name}｜表上 ${o.table}｜量到 ${o.real.toFixed(1)}｜${o.n} 種，每種 ${o.min.toFixed(2)} 分鐘${Math.abs(o.real / o.table - 1) > .2 ? "｜差兩成以上，改表" : ""}`); return 0; }
+  if (a.includes("--heavy")) { for (const o of heavies(rows)) console.log(`${o.name}｜表上 ${o.table}｜量到 ${o.real.toFixed(1)}｜${o.n} 種，每種 ${o.min.toFixed(2)} 分鐘${Math.abs(o.real / o.table - 1) > OFF ? "｜差兩成以上，改表" : ""}`); return 0; }
   for (const r of same(rows, i >= 0 ? a[i + 1].split(",") : null)) console.log(`${r.id}｜${r.min.toFixed(1)} 分鐘｜量到 ${r.n}｜只有這裡 ${r.only.length}${r.only.length ? "（" + r.only.slice(0, 4).join("、") + "）" : ""}｜最像 ${r.like} ${Math.round(r.pct * 100)}%${r.bad.length ? `｜只有這裡抓到 ${r.bad.length} 件` : ""}`);
   return 0;
 }
@@ -26,5 +26,7 @@ function heavies(rows) {
   for (const [id, min] of Object.entries(m)) { const i = HEAVY.findIndex(([re]) => re.test(id)); g[i < 0 ? HEAVY.length : i].l.push(min); }
   const avg = l => l.reduce((a, b) => a + b, 0) / l.length, base = avg(g[HEAVY.length].l); return g.filter(o => o.l.length).map(o => ({ name: o.name, table: o.x, real: avg(o.l) / base, n: o.l.length, min: avg(o.l) }));
 }
-module.exports = { same, heavies };
+// 表過時了沒：全部量完自己對一次（cloud_check.cjs 的 sum）。差兩成以上、那一組至少三種才算；只提醒，不擋（GitHub 的機器有快有慢）
+const OFF = 0.2, stale = rows => heavies(rows).filter(o => o.n >= 3 && Math.abs(o.real / o.table - 1) > OFF).map(o => `⚠ 分台的倍數過時了：${o.name} 表上 ${o.table} 倍，這次量到 ${o.real.toFixed(1)} 倍（${o.n} 種）。${o.real < o.table ? "其實還有空位，先改表再說滿了" : "那幾台會超過時間"}：改 cloud_check.cjs 的 HEAVY`);
+module.exports = { same, heavies, stale };
 if (require.main === module) process.exit(main(process.argv.slice(2)));
