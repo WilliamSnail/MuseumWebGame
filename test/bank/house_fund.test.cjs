@@ -124,5 +124,13 @@ T("壞資料：亂掉的 w.mf 修得回來", G => {
   G.casMfFix(s.w);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(s.w.mf)), { h: {}, q: [], seq: 0, due: [] });
 });
+T("近 7 日漲跌：拿 7 天前（含）最後壹個收盤算；資料不夠、換過價位比例不顯示", G => {
+  const f = { ids: ["a", "b"], base: { a: 100, b: 200 }, nav: 110 };
+  const days = { "2026-12-01": { a: [0, 0, 0, 90], b: [0, 0, 0, 180] }, "2026-12-03": { a: [0, 0, 0, 100], b: [0, 0, 0, 200] }, "2026-12-09": { a: [0, 0, 0, 999], b: [0, 0, 0, 999] } };
+  assert.strictEqual(G.casMfWeek(f, days, "2026-12-10"), 0.1, "12-03 的淨值是 100");
+  assert.strictEqual(G.casMfWeek(f, days, "2026-12-07"), null, "7 天前是 11-30：再早沒有收盤");
+  assert.strictEqual(G.casMfWeek(f, days, "2026-12-08"), 0.2222, "12-01 的淨值是 90");
+  assert.strictEqual(G.casMfWeek(Object.assign({}, f, { nav: 300 }), days, "2026-12-10"), null);
+});
 console.log(`house_fund.test：${pass} 過，${fail} 沒過`);
 if (fail) process.exit(1);
