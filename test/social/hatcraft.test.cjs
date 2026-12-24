@@ -96,7 +96,7 @@ T("修：不管剩多少都補滿；滿的、九頂、沒帽布不修", () => {
 T("畫面要的：每壹頂剩幾 %、在哪、能不能修、做新的變幾 %", () => {
   const P = bag(open(ON, fresh(), "皇冠", CAP), 1), a = ON.hatAdd(P, "皇冠", 85), b = ON.hatAdd(P, "皇冠", 10), old = ON.pepeKey(pick({ 帽子: "皇冠", 顏色: "黑" }));
   P.pepes[old] = { n: 1, s: 1, d: DAY }; const L = ON.hatList(P, "皇冠");
-  assert.deepStrictEqual(J(L), [{ id: a.id, hat: "皇冠", d: 85, on: null, fix: true, why: "", never: false, to: 85 - H.make }, { id: b.id, hat: "皇冠", d: 10, on: null, fix: true, why: "", never: false, to: null }, { id: 0, hat: "皇冠", d: H.old, on: old, fix: false, why: "這頂還是滿的，不用修", never: false, to: 100 - H.make }]);
+  const no = { last: false, again: null }; assert.deepStrictEqual(J(L), [{ id: a.id, hat: "皇冠", d: 85, on: null, fix: true, why: "", never: false, to: 85 - H.make, ...no }, { id: b.id, hat: "皇冠", d: 10, on: null, fix: true, why: "", never: false, to: null, ...no }, { id: 0, hat: "皇冠", d: H.old, on: old, fix: false, why: "這頂還是滿的，不用修", never: false, to: 100 - H.make, ...no }]);
   P.story.bag = {}; assert.strictEqual(ON.hatList(P, "皇冠")[0].why, "帽布不夠：要 1，還差 1；帽扣不夠：要 1，還差 1"); bag(P, 0, 1); assert.ok(ON.hatList(P, "皇冠")[0].fix, "只有帽扣也能修"); P.story.bag = {};
   const k = make(ON, P, "皇冠").key; assert.strictEqual(ON.hatOf(P, k).d, 85 - H.make); assert.strictEqual(ON.hatOf(P, k).on, k); assert.strictEqual(ON.hatOf(P, make(ON, P, "棒球帽").key), null);
   ON.hatAdd(P, CAP, 40); const c = ON.hatList(P, CAP)[0]; assert.ok(c.never && !c.fix && c.why); assert.strictEqual(ON.hatAfter(85), 85 - H.make); assert.strictEqual(ON.hatAfter(H.make - 1), null);
@@ -202,6 +202,12 @@ T("好幾隻疊在壹起：送出去的是最完整的那頂；沒戴、棒球�
   const Q = fresh(); ON.putGift(Q, { kind: "pepe", key: k }, DAY); assert.strictEqual(ON.hatsOnHead(Q, k)[0].d, H.old); ON.putGift(Q, { kind: "pepe", key: k, hat: 9999 }, DAY); assert.strictEqual(ON.hatsOnHead(Q, k)[1].d, H.old, "亂寫的不收");
 });
 
+T("手上全部的清單：不分種類，壞了的也列，剩最少的在前面；頭上的、不用記的不列；重讀不變", () => {
+  const P = bag(open(ON, fresh(), "皇冠", "巫師帽", CAP), 1); [["皇冠", 100], ["巫師帽", 0], [CAP, 30], ["皇冠", 60]].forEach(([h, d]) => ON.hatAdd(P, h, d)); const k = make(ON, P, "皇冠").key;
+  const L = ON.hatHand(P); assert.deepStrictEqual(J(L.map(x => [x.hat, x.d])), [["巫師帽", 0], [CAP, 30], ["皇冠", 100]]); assert.deepStrictEqual(J(L[2]), J(ON.hatList(P, "皇冠")[0]), "格式跟 hatList 壹樣"); assert.ok(L[1].again.ok && L[1].never && L[0].fix); assert.ok(P.pepes[k]);
+  assert.deepStrictEqual(J(ON.hatHand(reload(ON, P))), J(L)); assert.deepStrictEqual(J(ON.hatHand(ON.newProfile("free"))), []); assert.deepStrictEqual(J(OFF.hatHand(fresh(OFF))), []);
+});
+
 // ---------- 委託 ----------
 T("委託只出弄得到的帽子：手上沒有也造不出來就不出；造得出來、有佩佩戴著就會出", () => {
   const asks = P => { const out = new Set(); for (let i = 0; i < 60; i++) { P.daily = null; ON.dailyCommissions(P, ON.addDays(DAY, i)).forEach(c => { const n = c.need && c.need.帽子; if (typeof n === "string") out.add(n); }); } return [...out]; };
@@ -217,7 +223,31 @@ T("九頂：手上和頭上都壞了才能再拿，給的是補滿壹頂；別�
   enough(P); assert.strictEqual(ON.capCheck(P, ctx).length, 0, "頭上那頂還能用"); assert.strictEqual(ON.capProgress(P, CAP_ID, ctx).ready, true);
   const x = P.hats.list.find(y => y.on === k); x.d = 0; assert.strictEqual(ON.capCheck(P, ctx).length, 1); assert.strictEqual(x.d, 100, "補滿壞的那頂"); assert.strictEqual(sum(ON, P), 1);
   const Q = fresh(); ON.hatAdd(Q, CAP, 50); ON.hatAdd(Q, CAP, 50); enough(Q); assert.strictEqual(ON.capCheck(Q, ctx).length, 1, "第壹次做到壹定給"); assert.strictEqual(ON.hatCount(Q, CAP).hand, 3);
-  P.hats.list = []; P.pepes = {}; ON.hatAdd(P, CAP, H.make - 1); assert.ok(ON.capOut(P, CAP).includes("%"));
+});
+T("九頂剩最後壹次：剩 1～50% 花帽布 1 還能做最後壹隻；連做兩次、沒有帽布、壞了的都擋；別種帽子不行", () => {
+  const P = bag(open(ON, fresh(), CAP, "皇冠"), 2), can = () => ON.canMake(P, pick({ 帽子: CAP })), row = () => ON.hatList(P, CAP).filter(x => x.on === null)[0];
+  const a = ON.hatAdd(P, CAP); const k1 = make(ON, P, CAP).key; assert.strictEqual(a.d, 100 - H.make); assert.strictEqual(ON.hatHave(P).cloth, 2, "51% 以上照舊，不用帽布"); assert.strictEqual(ON.hatOf(P, k1).last, false);
+  assert.deepStrictEqual(J([can().ok, can().reason.includes("先拿下來")]), [false, true], "戴在頭上：叫人先拿下來"); assert.ok(ON.swapHat(P, k1, "沒有").ok); assert.strictEqual(a.d, 50);
+  assert.deepStrictEqual(J([row().d, row().to, row().last, row().again]), [50, null, false, { cloth: H.lastCloth, ok: true }], "剛好 50% 也算"); assert.ok(can().ok);
+  P.story.bag = {}; assert.strictEqual(can().ok, false); assert.ok(can().reason.includes("帽布 1") && can().reason.includes("還差 1")); assert.strictEqual(row().again.ok, false); const none = make(ON, P, CAP); assert.strictEqual(none.noHat, CAP); assert.strictEqual(a.d, 50, "沒有帽布：不會用掉"); bag(P, 2);
+  const bad = make(ON, P, CAP, 100); if (bad.failed) assert.strictEqual(ON.hatHave(P).cloth, 2, "做壞不收帽布");
+  const k2 = make(ON, P, CAP).key; assert.strictEqual(ON.fromKey(k2).帽子, CAP); assert.strictEqual(ON.hatHave(P).cloth, 1); const on = ON.hatOf(P, k2); assert.ok(on.last && on.d > 0 && on.again === null && on.to === null && on.never && !on.fix, "不是 0%，不能修、不能再做");
+  assert.ok(ON.swapHat(P, k2, "沒有").ok, "可以拿下來"); assert.ok(row().last); assert.strictEqual(can().ok, false); assert.ok(can().reason.includes("剩最後壹次")); assert.strictEqual(ON.hatHave(P).cloth, 1); assert.strictEqual(make(ON, P, CAP).noHat, CAP);
+  assert.ok(ON.swapHat(P, ON.pepeKey(pick()), CAP).ok, "可以換給別隻"); assert.ok(ON.hatOf(P, ON.pepeKey(pick({ 帽子: CAP }))).last); assert.ok(ON.hatOf(reload(ON, P), ON.pepeKey(pick({ 帽子: CAP }))).last, "重讀還在");
+  ON.hatAdd(P, "皇冠", 49); assert.strictEqual(ON.canMake(P, pick({ 帽子: "皇冠" })).ok, false); assert.strictEqual(ON.hatList(P, "皇冠")[0].again, null);
+  const Q = bag(open(ON, fresh(), CAP), 2); [0, 1, 51].forEach(d => ON.hatAdd(Q, CAP, d)); assert.deepStrictEqual(J(ON.hatList(Q, CAP).map(x => [x.d, x.to, !!x.again])), [[51, 1, false], [1, null, true], [0, null, false]]); assert.strictEqual(ON.hatFor(Q, CAP).d, 51, "不用花帽布的先用");
+  P.hats.list = []; P.pepes = {}; P.limited.stock = {}; ON.hatAdd(P, CAP, 0); assert.ok(ON.capOut(P, CAP).includes("壞了")); assert.strictEqual(can().ok, false);
+});
+T("九頂剩最後壹次：不算還能用，再做到就多壹頂新的，舊的留著；用出壹招壹定壞", () => {
+  const P = bag(open(ON, fresh(), CAP), 1), ctx = { day: DAY, stocks: null, loss: null }, again = () => { P.cellar.how = {}; P.caps.talk = ["a", "b", "c"]; return ON.capCheck(P, ctx).length; };
+  P.limited.got[CAP_ID] = DAY; const a = ON.hatAdd(P, CAP, 50), k = make(ON, P, CAP).key; assert.ok(a.last); assert.strictEqual(ON.hatAlive(P, CAP), 0); assert.strictEqual(ON.capProgress(P, CAP_ID, ctx).alive, 0);
+  assert.strictEqual(again(), 1); assert.strictEqual(sum(ON, P), 2, "多壹頂，不是把那頂補滿"); assert.deepStrictEqual(J(ON.hatList(P, CAP).map(x => [x.d === 100, x.last])), [[true, false], [false, true]]); assert.strictEqual(again(), 0, "新的還能用，不再給");
+  assert.strictEqual(ON.hatSpend(P, ON.hatList(P, CAP)[0].id), null, "不是剩最後壹次的不歸這支管"); const r = ON.hatSpend(P, a.id); assert.deepStrictEqual(J(r), { name: CAP, from: 1, to: 0, last: true, noFix: true }, "結算 got.worn 的壹筆"); assert.strictEqual(ON.hatOf(P, k).d, 0); assert.strictEqual(ON.hatOf(P, k).last, false); assert.strictEqual(ON.hatSpend(P, a.id), null);
+  P.hats.list.find(x => x.d === 100).d = 0; assert.strictEqual(again(), 1); assert.strictEqual(sum(ON, P), 2, "都壞了：補滿壹頂");
+});
+T("送禮：剩最後壹次跟著走，送來送去不會變回能做", () => {
+  const A = bag(open(ON, fresh(), CAP), 1), B = fresh(); ON.hatAdd(A, CAP, 30); const k = make(ON, A, CAP).key, g = ON.takeGift(A, { kind: "pepe", key: k }).gift; assert.strictEqual(g.last, true); assert.strictEqual(ON.cleanGiftItem(J(g)).last, true);
+  ON.putGift(B, J(g), DAY); assert.ok(ON.hatOf(B, k).last); assert.ok(!("last" in ON.cleanGiftItem({ kind: "pepe", key: k, hat: 40 }))); ON.putGift(B, { kind: "pepe", key: ON.pepeKey(pick({ 帽子: "皇冠" })), hat: 40, last: true }, DAY); assert.strictEqual(ON.hatOf(B, ON.pepeKey(pick({ 帽子: "皇冠" }))).last, false, "別種帽子沒有這回事");
 });
 
 // ---------- 隨便走 ----------
@@ -226,7 +256,7 @@ T("隨便走 1,500 步：每壹步以後，帽子總數只照寫明的變", () =
   let P = open(ON, fresh(), "皇冠", "巫師帽", CAP), Q = fresh(); const seen = {};
   for (let i = 0; i < 1500; i++) {
     P.insp = 999; P.sanity = 90; P.dark = false; P.quirks = []; P.bout = null; bag(P, 3, seed() < 0.5 ? 1 : 0);
-    const before = sum(ON, P), other = sum(ON, Q), hats0 = P.unlocked.帽子.length, keys = Object.keys(P.pepes), act = pickOf(["craft", "make", "make", "make", "fuse", "gift", "back", "mend", "wear", "load", "cap", "unlock"]); let want = 0, wantQ = 0;
+    const before = sum(ON, P), other = sum(ON, Q), hats0 = P.unlocked.帽子.length, keys = Object.keys(P.pepes), act = pickOf(["craft", "make", "make", "make", "fuse", "gift", "back", "mend", "wear", "load", "cap", "unlock", "swap", "swap"]); let want = 0, wantQ = 0;
     if (act === "craft") want = ON.craftHat(P, pickOf(P.unlocked.帽子)).ok ? 1 : 0;
     if (act === "make") { const hat = pickOf(P.unlocked.帽子), r = make(ON, P, hat, 1 + Math.floor(seed() * 100), { pick: { 顏色: pickOf(["紅", "綠"]), 姿勢: pickOf(["站著", "坐著"]) } }); if (r.failed) assert.ok(!ON.isUsedHat(ON.fromKey(r.key).帽子)); }
     if (act === "fuse" && keys.length > 1) { P.day.fusions = 0; P.day.pairs = {}; const f = ON.startFusion(P, { kind: "pepe", key: pickOf(keys) }, { kind: "pepe", key: pickOf(keys) }, { noHat: seed() < 0.3 }); if (f.ok) ON.finishMake(P, f.child, { natural: 1 + Math.floor(seed() * 100), fusion: { blood: 0, fixed: f.fixed } }); }
@@ -234,13 +264,14 @@ T("隨便走 1,500 步：每壹步以後，帽子總數只照寫明的變", () =
     if (act === "back" && Object.keys(Q.pepes).length) { const g = ON.takeGift(Q, { kind: "pepe", key: pickOf(Object.keys(Q.pepes)) }); if (g.ok) { ON.putGift(P, g.gift, DAY); if ("hat" in g.gift) { want = 1; wantQ = -1; } } }
     if (act === "mend" && P.hats.list.length) ON.mendHat(P, pickOf(P.hats.list).id, null, pickOf(["cloth", "clasp"]));
     if (act === "wear" && P.hats.list.length) { const x = pickOf(P.hats.list); x.d = Math.max(0, x.d - 20); }
+    if (act === "swap" && keys.length) { const key = pickOf(keys), L = ON.swapList(P, key), t = pickOf(L.hats), made = ON.codexCount(P), n = Object.values(P.pepes).reduce((a, e) => a + e.n, 0); if (seed() < 0.3) P.pepes[key].nm = "名" + i; if (t) { const r = ON.swapHat(P, key, t.hat, { id: t.id }); if (!r.ok && r.names) assert.ok(ON.swapHat(P, key, t.hat, { id: t.id, keep: pickOf(r.names) }).ok); else assert.ok(r.ok, r.reason); } assert.strictEqual(ON.codexCount(P), made, "換帽子圖鑑不變"); assert.strictEqual(Object.values(P.pepes).reduce((a, e) => a + e.n, 0), n, "佩佩不會變多變少"); }
     if (act === "load") P = reload(ON, P);
     if (act === "cap") { const dead = P.hats.list.some(x => x.hat === CAP && x.d <= 0); P.cellar.how = {}; P.caps.talk = ["a", "b", "c"]; const g = ON.capCheck(P, { day: DAY, stocks: null, loss: null }).length; want = g && !dead ? 1 : 0; }
     if (act === "unlock" && seed() < 0.05) { const h = pickOf(used.filter(x => !ON.isCapMat(x) && !P.unlocked.帽子.includes(x))); if (h) ON.grantOption(P, "帽子", h, "x"); }
     if (act !== "cap") want += (P.unlocked.帽子.length - hats0) * H.unlock; // 這壹步解開的（融合突變、大成功送的也算）
     assert.strictEqual(sum(ON, P) - before, want, `第 ${i} 步 ${act}`); assert.strictEqual(sum(ON, Q) - other, wantQ, `第 ${i} 步 ${act}（對方）`); if (i % 60 === 0) tidy(ON, P); seen[act] = (seen[act] || 0) + 1;
   }
-  tidy(ON, P); tidy(ON, Q); ON.setRng(null); assert.ok(Object.keys(seen).length === 10 && Object.keys(P.pepes).length > 20);
+  tidy(ON, P); tidy(ON, Q); ON.setRng(null); assert.ok(Object.keys(seen).length === 11 && Object.keys(P.pepes).length > 20);
 });
 
 console.log(`${pass} passed, ${fail} failed（帽子要素材、壹頂壹頂記）`);

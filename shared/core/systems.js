@@ -6,7 +6,7 @@ import { CELLAR_POWER, CELLAR_REWARDS, COLOR_POWER, EXHIBITS, LIMITED_FX, MOOD_B
 import { RECIPE_TEXT, UNDERSTAND_FALLBACK, UNDERSTAND_TEXT } from "./systems_text.js";
 import { CELLAR } from "../cellar/text.js";
 import { crewPartFx, crewRole, crewUnit } from "../cellar/crew.js";
-import { CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, KIND_CODE, PILLOW_CATS, PILLOW_TOTAL, RARITY_ORDER, RNG, ROLLED, addDays, addMyth, allChapters, allOpts, applySan, attrsOf, b64d, b64e, bookSequels, canStartCellar, cellarFloor, clampN, codexCount, dailyCommissions, decoOpen, ensureBoardSize, finishMake, fromKey, gainSan, grantOption, hallItem, hasUp, isCapMat, isFree, isUnlocked, isUsedHat, knownTotal, limitedHome, needOk, normKey, normPillowKey, num, openOption, optOf, parseHallCode, parsePillowKey, partOf, pickOne, possibilities, progressEvents, rarityRank, rollD100, rollExpr, sanCheck, scoreItems, sequelOpen, specAllows, teamItems, todayStr, traitSum, understandCheck, usable, understandSanRoll } from "./logic_base.js";
+import { CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, KIND_CODE, PILLOW_CATS, PILLOW_TOTAL, RARITY_ORDER, RNG, ROLLED, addDays, addMyth, allChapters, allOpts, applySan, attrsOf, b64d, b64e, bookSequels, canStartCellar, cellarFloor, clampN, codexCount, dailyCommissions, decoOpen, ensureBoardSize, finishMake, fromKey, gainSan, grantOption, hallItem, hasUp, isCapMat, isFree, isUnlocked, isUsedHat, madeNow, knownTotal, limitedHome, needOk, normKey, normPillowKey, num, openOption, optOf, parseHallCode, parsePillowKey, partOf, pickOne, possibilities, progressEvents, rarityRank, rollD100, rollExpr, sanCheck, scoreItems, sequelOpen, specAllows, teamItems, todayStr, traitSum, understandCheck, usable, understandSanRoll } from "./logic_base.js";
 import { cellarDarkLoss, jobSkill, skillOf, traitHits, traitTag } from "./legacy.js";
 import { friendTalent, learnFromFriend, trialWin } from "./shop.js";
 import { weeklyState } from "../story/themeshow.js";
@@ -558,6 +558,7 @@ export function receiveGift(P, code) {
       const e = P.pepes[key];
       if (e) { e.n++; if (o.p) e.perfect = true; }
       else P.pepes[key] = Object.assign({ n: 1, perfect: !!o.p, s: ++P.serial, d: todayStr(), gift: true }, o.t ? { title: o.t } : {});
+      madeNow(P, key);
     } else if (kind === "failed") P.failed[key] = (P.failed[key] || 0) + 1;
     else if (kind === "repaired") P.repaired[key] = (P.repaired[key] || 0) + 1;
     else P.pillows[key] = (P.pillows[key] || 0) + 1;
