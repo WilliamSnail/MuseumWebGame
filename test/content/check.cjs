@@ -51,7 +51,8 @@ function walk(v, p) {
     for (const ch of v) if (SIMP_SET.has(ch)) err("simplified char '" + ch + "' at " + p + ": " + v);
     if (/[着]/.test(v)) err("'着' (use 著) at " + p);
     if (/這里|那里|哪里|心里|家里|夜里|眼里|手里/.test(v)) err("'里' (use 裡) at " + p);
-    if (/\{(?!x\}|圖鑑格數\})/.test(v)) err("stray brace placeholder at " + p); // {圖鑑格數}：書裡由程式帶入真正的格數（11-08）
+    if (/牆/.test(v) && /\{組合總數\}/.test(v)) err("講圖鑑牆要用 {圖鑑格數}（牆上的格數），{組合總數} 是選項相乘的總數 at " + p);
+    if (/\{(?!x\}|圖鑑格數\}|組合總數\})/.test(v)) err("stray brace placeholder at " + p); // {圖鑑格數}：牆上的格數；{組合總數}：選項相乘的總數。書裡由程式帶入（11-08、12-24）
   } else if (Array.isArray(v)) {
     if (v.length === 0) err("empty array at " + p);
     v.forEach((x, i) => walk(x, p + "[" + i + "]"));
@@ -322,6 +323,10 @@ if (!Array.isArray(C.PERFECT_WORK_TEXT) || C.PERFECT_WORK_TEXT.length !== 3) err
 if (!Array.isArray(C.HUG_TEXT) || C.HUG_TEXT.length !== 5) err("HUG_TEXT must be 5");
 if (C.MOOD_RECOVER_TEXT !== "今天心情不錯") err("MOOD_RECOVER_TEXT must be exactly 今天心情不錯");
 for (const n of ["TITLE_TAGLINE", "FREE_MODE_TEXT"]) if (typeof C[n] !== "string") err(n + " must be a string");
+
+// ---- 書裡的數字：畫面那邊兩種都要換 ----
+const room = fs.readFileSync(path.join(__dirname, "..", "..", "web", "src", "core", "ui_room.js"), "utf8");
+for (const [w, n] of [["圖鑑格數", "LOOK_TOTAL"], ["組合總數", "CORE_TOTAL"]]) if (!room.includes(`split("{${w}}").join(num(${n}))`)) err(`ui_room.js 的 bookLine 沒有把 {${w}} 換成 ${n}`);
 
 // ---- forbidden topics ----
 for (const [p, s] of strings) {
