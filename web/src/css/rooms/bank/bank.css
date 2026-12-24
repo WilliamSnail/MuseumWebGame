@@ -813,10 +813,10 @@ body[data-screen="bank"] #room { background: none; }
 .bk-sum-r.total { padding-top: 6px; margin-top: 2px; border-top: 1px dashed rgba(214, 178, 94, .45); color: #F8E3A0; font-size: 1rem; }
 .bk-sum-r.total dd { font-size: 1.5rem; font-weight: 800; color: #FFF3D0; }
 .bk-sum-r.note { font-size: .75rem; }
-/* 主要按鈕（.main-act：買賣、存款、借款、館債、每張下單框的送出）：每頁壹樣高。高 800 以上的電腦視窗 52（翊文 12-24：重點要大）；手機和矮的視窗 42，送出鈕黏在下面，太高會蓋掉內容（美術統籌定）。
+/* 主要按鈕（.main-act：買賣、存款、借款、館債、每張下單框的送出）：每頁壹樣高。高 800 以上的電腦視窗 52（翊文 12-24：重點要大）；手機和矮的視窗 44，送出鈕黏在下面，太高會蓋掉內容（美術統籌定）。
    壹個面板只有壹個主要動作（買賣壹對算壹個）；別的按鈕最高 42。ui:check 認這個 class（TALL_MAIN） */
-.bank-onescreen { --main-act: 42px; } @media (min-width: 761px) and (min-height: 800px) { .bank-onescreen { --main-act: 52px; } }
-.bank-onescreen .btn.main-act { min-height: var(--main-act); }
+.bank-onescreen { --main-act: 44px; } @media (min-width: 761px) and (min-height: 800px) { .bank-onescreen { --main-act: 52px; } }
+.bank-onescreen .btn.main-act { min-height: var(--main-act); --stick-shade: 0 0 0 4px var(--stick-bg, #1A2743), 0 8px 0 4px var(--stick-bg, #1A2743), 0 -10px 14px 4px var(--stick-bg, #1A2743); } /* 黏在底部時用：上緣淡出、下緣和兩角蓋住，不露半截的字 */
 .bank-onescreen .btn.bk-go:not(.main-act) { min-height: 42px; }
 .bank-onescreen .btn.bk-go { padding-block: 4px; width: 100%; border-radius: 12px; border: 2px solid #FFB7A3; background: linear-gradient(180deg, #D35F47, #A9382A); color: #FFF4EE; font-size: var(--type-head); font-weight: 800; letter-spacing: .1em; }
 .bank-onescreen .btn.bk-go.side-sell { border-color: #B9EDCD; background: linear-gradient(180deg, #46A873, #2A7048); color: #F1FFF6; }
