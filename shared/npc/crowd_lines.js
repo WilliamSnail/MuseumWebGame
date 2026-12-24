@@ -1,10 +1,9 @@
 // ================================================================
 //  散客在展廳說的話（12-25，翊文回報：留言怎麼都變成「安靜地逛完了壹圈」；決定 0079 的補充）
-//  可以改的是 CROWD_LINES 的句子：壹句 30 字以內（連「其中壹位：」也算）、用「壹」、不提劇情和價錢。
+//  原本就有的 66 句（路過的學生、老夫婦、評論家…，content.js 的 VISITOR_COMMENTS）由對得上的那組人說，名字和話都不改；這裡是不夠分的時候，整組人說的話
+//  可以改的是 CROWD_LINES 的句子：壹句 30 字以內、用「壹」、不提劇情和價錢。
 //  any ＝ 什麼展廳都說得通；low／mid／high ＝ 展廳評分低、中、高才說。每種至少 8 句 any（test/npc/crowd_lines.test.cjs）
 // ================================================================
-import { VISITOR_COMMENTS } from "../core/content.js";
-
 export const CROWD_LINES = {
   三位學生: {
     any: ["老師說要寫心得。我們先各寫壹句。", "作業要畫壹件展品，我們三個選了同壹件。", "我們猜拳，輸的人要跟牠對看壹分鐘。", "有人問牠考試會不會過。牠沒有回答。", "我們拍了合照，牠站在中間。", "說好看十分鐘，結果沒趕上公車。", "我們在展品前面小聲笑了很久。", "三百字的心得，有壹百字在寫牠。", "我們幫牠取了綽號，不能告訴你。"],
@@ -49,33 +48,25 @@ export const CROWD_LINES = {
     high: ["到這個年紀還有沒看過的東西，真好。", "看到忘了要坐下。", "大家說好，下個月再來壹次。"],
   },
 };
-// 沒登入時的評語（content.js 的 VISITOR_COMMENTS）散客也會說。沒寫在這裡的人，哪壹組說都通；寫了的只給這幾組
-const CROWD_FIT = {
-  路過的學生: "三位學生", 藝術系學生: "三位學生 獨自看展的人", 哲學系學生: "三位學生 獨自看展的人", 愛哭的高中生: "三位學生", 帶小孩的媽媽: "帶小孩的家庭", 小學生: "帶小孩的家庭", 好奇的小學生: "帶小孩的家庭", 幼稚園小朋友: "帶小孩的家庭", 小朋友: "帶小孩的家庭",
-  老夫婦: "退休的長輩們", 退休的帽商: "退休的長輩們 獨自看展的人", 老派收藏家: "旅行團 獨自看展的人 退休的長輩們", 壹對情侶: "壹對情侶", 剛失戀的人: "獨自看展的人", 觀光客: "旅行團", 迷路的觀光客: "旅行團 獨自看展的人", 迷路的阿伯: "旅行團 退休的長輩們", 你的朋友: "兩位朋友",
-  美術老師: "旅行團 獨自看展的人", 幼稚園老師: "旅行團", 午休的上班族: "獨自看展的人 兩位朋友", 躲雨的人: "獨自看展的人 壹對情侶 兩位朋友", 加班的工程師: "獨自看展的人 兩位朋友 旅行團",
+// 原本就有的參觀者（content.js 的 VISITOR_COMMENTS，66 句）各在哪幾組散客裡。名字和話都不改；沒寫在這裡的（各行各業的大人）＝ CROWD_ADULT 那三組都有
+//   壹個名字至少要有壹組，不然那句話登入的人永遠看不到（test/npc/crowd_lines.test.cjs 會擋）
+const CROWD_ADULT = "旅行團 兩位朋友 獨自看展的人";
+const CROWD_WHO = {
+  路過的學生: "三位學生", 藝術系學生: "三位學生", 哲學系學生: "三位學生", 愛哭的高中生: "三位學生", 小學生: "三位學生 帶小孩的家庭", 好奇的小學生: "三位學生 帶小孩的家庭",
+  帶小孩的媽媽: "帶小孩的家庭", 幼稚園小朋友: "帶小孩的家庭", 小朋友: "帶小孩的家庭", 家庭主婦: "帶小孩的家庭 退休的長輩們 旅行團",
+  老夫婦: "退休的長輩們", 退休的帽商: "退休的長輩們", 迷路的阿伯: "退休的長輩們", 老派收藏家: "退休的長輩們 獨自看展的人", 某位祭司: "退休的長輩們 獨自看展的人",
+  壹對情侶: "壹對情侶", 觀光客: "旅行團 壹對情侶", 迷路的觀光客: "旅行團 壹對情侶 獨自看展的人", 躲雨的人: "壹對情侶 兩位朋友 獨自看展的人", 瑜珈老師: "壹對情侶 兩位朋友", 攝影師: "壹對情侶 旅行團 獨自看展的人",
+  怕吵的參觀者: "壹對情侶 退休的長輩們 獨自看展的人", 頭很圓的先生: "帶小孩的家庭 壹對情侶 退休的長輩們 旅行團", 你的朋友: "兩位朋友", 剛失戀的人: "兩位朋友 獨自看展的人",
+  安靜的參觀者: "獨自看展的人", 一隻蒼蠅: "獨自看展的人", 清潔阿姨: "獨自看展的人", 博物館的警衛: "獨自看展的人", 別館的館長: "獨自看展的人", 發抖的參觀者: "獨自看展的人 壹對情侶",
 };
-const CROWD_NEVER = ["這麼空，很好掃。", "嗡。(牠很快就飛走了)", "這間我巡邏時，會多停一下。", "你願意來我們館裡工作嗎？", "這不是我教的彩虹，但我接受。"]; // 只有原本那個人說才通
-const CROWD_ALONE = ["……(他在這裡站了壹個小時)"]; // 壹個人才說得通
-const CROWD_KID = ["小學生", "好奇的小學生", "幼稚園小朋友", "小朋友"];
-// 壹組裡壹個人說的話：[寫進留言的字, 用來比對有沒有重複的原句]
-function crowdBorrow(list, label, n) {
-  return (list || []).filter(c => !CROWD_NEVER.includes(c.text) && (n === 1 || !CROWD_ALONE.includes(c.text)) && (!CROWD_FIT[c.who] || CROWD_FIT[c.who].includes(label)))
-    .map(c => [CROWD_KID.includes(c.who) ? `孩子說：『${c.text}』` : n > 1 && /我(?!們)/.test(c.text) ? `其中壹位：『${c.text}』` : c.text, c.text]);
-}
+export const crowdHas = (label, who) => (CROWD_WHO[who] || CROWD_ADULT).split(" ").includes(label);
 export const crowdQuiet = n => (n > 1 ? `壹共 ${n} 位，安靜地逛完了壹圈。` : "安靜地逛了壹圈。");
-// 壹組散客說壹句。hall ＝ { band: "low"／"mid"／"high", theme, perfect, eldritch }；recent ＝ 最近的留言（字），裡面有的不再說
-export function crowdLine(label, n, hall, recent, rng) {
-  const L = CROWD_LINES[label] || { any: [] }, V = VISITOR_COMMENTS, own = list => (list || []).map(t => [t, t]);
-  const fresh = list => list.filter(([, key]) => !recent.some(t => t.includes(key)));
-  const pools = [
-    [40, own(L.any)], [30, own(L[hall.band]).concat(crowdBorrow(V[hall.band], label, n))],
-    [hall.theme ? 30 : 0, crowdBorrow(V.themes[hall.theme], label, n)], [hall.perfect ? 10 : 0, crowdBorrow(V.perfect, label, n)], [hall.eldritch ? 10 : 0, crowdBorrow(V.eldritch, label, n)],
-    [2, own([crowdQuiet(n)])],
-  ].map(([w, list]) => [w, fresh(list)]).filter(([w, list]) => w && list.length);
-  if (!pools.length) return crowdQuiet(n);
-  let r = rng() * pools.reduce((a, [w]) => a + w, 0), i = 0;
-  while (i < pools.length - 1 && (r -= pools[i][0]) >= 0) i++;
-  const list = pools[i][1];
-  return list[Math.min(list.length - 1, Math.floor(rng() * list.length))][0];
+const CROWD_OLD = 0.8; // 有對得上的人時，八成是原本的人說原本的話，兩成是整組人說的（全用原本的，每組只有兩三句，很快就輪完了）
+// 壹組散客說壹句，回傳 { who, text }：who 是原本的名字（例如「路過的學生」），整組人說的就是 label。
+//   pool ＝ 照展廳挑好的那壹份 VISITOR_COMMENTS（logic.js 的 hallTalk，機率跟沒登入時壹樣）；band ＝ "low"／"mid"／"high"；recent ＝ 最近的留言（字），裡面有的不再說
+export function crowdLine(label, n, pool, band, recent, rng) {
+  const L = CROWD_LINES[label], fresh = list => list.filter(c => !recent.includes(c.text)), pick = list => list[Math.min(list.length - 1, Math.floor(rng() * list.length))];
+  const old = fresh(pool.filter(c => crowdHas(label, c.who))), own = fresh((L ? L.any.concat(L[band]) : []).concat(crowdQuiet(n)).map(text => ({ who: label, text })));
+  const list = old.length && (!own.length || rng() < CROWD_OLD) ? old : own, c = list.length ? pick(list) : { who: label, text: crowdQuiet(n) };
+  return { who: c.who, text: c.text };
 }

@@ -711,8 +711,14 @@ export function placeInHall(P, slotIdx, item) {
 }
 // 展廳參觀者今天已經給了幾靈感（上限 NUM.visitorInspDay，換日歸零）
 export const visitorInspToday = (P, day = todayStr()) => (P && P.hallInsp && P.hallInsp.day === day ? +P.hallInsp.n || 0 : 0);
-// 參觀者看得到的展廳：評分低中高、主題、有沒有完美的、有沒有不可名狀的（留言照這個挑）
-const hallTalk = hs => ({ band: hs.score < 35 ? "low" : hs.score < 70 ? "mid" : "high", theme: hs.theme, perfect: hs.items.some(i => i.perfect), eldritch: hs.items.some(i => { const a = attrsOf(i); return a && (a[ROLLED] === "不可名狀" || a.帽子 === "觸手帽"); }) });
+// 參觀者照展廳說話：有主題 45%、有完美的到 60%、有不可名狀的到 70%，其餘照評分低中高。沒登入的參觀者和散客用同壹份
+const hallBand = hs => (hs.score < 35 ? "low" : hs.score < 70 ? "mid" : "high");
+function hallTalk(hs, r) {
+  if (hs.theme && r < 0.45 && VISITOR_COMMENTS.themes[hs.theme]) return VISITOR_COMMENTS.themes[hs.theme];
+  if (r < 0.6 && hs.items.some(i => i.perfect)) return VISITOR_COMMENTS.perfect;
+  if (r < 0.7 && hs.items.some(i => { const a = attrsOf(i); return a && (a[ROLLED] === "不可名狀" || a.帽子 === "觸手帽"); })) return VISITOR_COMMENTS.eldritch;
+  return VISITOR_COMMENTS[hallBand(hs)];
+}
 export function visitorArrive(P, rng = RNG, entry = null) {
   const hs = hallScore(P);
   if (!hs.items.length) return null;
@@ -720,21 +726,16 @@ export function visitorArrive(P, rng = RNG, entry = null) {
     const day = todayStr(), got = visitorInspToday(P, day), n = Math.max(1, Math.min(40, Math.floor(+entry.n) || 1));
     let c;
     if (entry.kind === "npc") { const sl = npcStoryLine(entry.npc, day, npcWebCounters()); c = sl ? { who: sl.who, text: sl.text, npc: sl.npc, story: true } : { who: entry.who || "旅客", text: "逛了壹圈展廳。", npc: entry.npc }; }
-    else c = { who: entry.label || "散客", text: crowdLine(entry.label, n, hallTalk(hs), P.visitorLog.map(x => String((x && x.text) || "")), rng), crowd: n }; // crowd：散客壹組幾位（展廳的卡片標「散客」用）
+    else { const label = entry.label || "散客", s = crowdLine(label, n, hallTalk(hs, rng()), hallBand(hs), P.visitorLog.map(x => String((x && x.text) || "")), rng); c = { who: s.who, text: s.text, crowd: n, group: label }; } // crowd：散客壹組幾位；group：哪壹種散客（who 是說話的那個人）。展廳的卡片兩個都寫
     const want = isFree(P) ? 0 : (1 + Math.floor(hs.score / NUM.visitorStep)) * n, gain = Math.max(0, Math.min(want, NUM.visitorInspDay - got)), full = !isFree(P) && gain < want;
     P.insp += gain; P.hallInsp = { day, n: got + gain }; P.hallVisitors += n;
-    const ex = c.npc ? { npc: c.npc, story: !!c.story } : c.crowd ? { crowd: c.crowd } : {};
+    const ex = c.npc ? { npc: c.npc, story: !!c.story } : c.crowd ? { crowd: c.crowd, group: c.group } : {};
     P.visitorLog.unshift({ who: c.who, text: c.text, gain, full, ...ex });
     P.visitorLog = P.visitorLog.slice(0, 12);
     return { who: c.who, text: c.text, gain, full, score: hs.score, ...ex };
   }
-  let pool;
-  const r = rng(), see = hallTalk(hs);
-  if (hs.theme && r < 0.45 && VISITOR_COMMENTS.themes[hs.theme]) pool = VISITOR_COMMENTS.themes[hs.theme];
-  else if (r < 0.6 && see.perfect) pool = VISITOR_COMMENTS.perfect;
-  else if (r < 0.7 && see.eldritch) pool = VISITOR_COMMENTS.eldritch;
-  else pool = VISITOR_COMMENTS[see.band];
-  let c = pickOne(pool, rng);
+  const pool = hallTalk(hs, rng()), fresh = pool.filter(x => !P.visitorLog.some(l => l && l.text === x.text)); // 留言簿上還有的先不說（12-25）
+  let c = pickOne(fresh.length ? fresh : pool, rng);
   const day = todayStr(), got = visitorInspToday(P, day);
   // 館內 NPC（11-14，shared/npc/core.js）：來的人有名字。照 route.hall 的權重抽壹位（跟上壹位不同）；NUM.npc.hallStory 的機率說自己的故事（現在這壹段的字，還沒有就說身分），其餘照舊留壹般的評語。
   //   壹般評語的 who 剛好是某位 NPC（老派收藏家、數學老師…）就算是他說的（npc 欄）。不改靈感、不改來的間隔
