@@ -21,7 +21,7 @@ export function quickAmts(next, ceil) {
   const u = NUM.auction.unit || 1000, up = p => Math.ceil(next * p / u) * u;
   return [...new Set([next, up(1.1), up(1.25)].map(n => (ceil > 0 ? Math.min(n, ceil) : n)))];
 }
-const paint = e => { const at = Number(e.dataset.close), l = at - Date.now(); e.textContent = leftOf(at); e.classList.toggle("hot", l > 0 && l < NUM.auction.snipeMin * MIN); };
+const paint = e => { const at = Number(e.dataset.close), l = at - Date.now(); const t = leftOf(at); if (e.textContent !== t) e.textContent = t; e.classList.toggle("hot", l > 0 && l < NUM.auction.snipeMin * MIN); };
 export function tickLots(box) { const t = setInterval(() => { if (!box.isConnected) { clearInterval(t); return; } box.querySelectorAll("[data-close]").forEach(paint); }, 1000); }
 
 // o：{ busy, form（ui_art 的 aucForm：打到壹半的字、哪幾格開著）, bid(id, amt), cancel(id) }
