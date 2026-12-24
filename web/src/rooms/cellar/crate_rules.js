@@ -37,8 +37,8 @@ function parts(team) {
     const mine = n => team.some(it => it.pick && it.pick[cat] === n), seen = new Set();
     // 特別的款（限定、禁忌、要送才有的、融合出來的）：解開了或這次有帶才列，不然會破梗
     const l = PEPE_PARTS.find(p => p.name === cat).options.filter(o => mine(o.name) || (cat !== "顏色" && isUnlocked(P, cat, o.name)) || !(o.limited || o.gift || o.mutant || o.forbidden)).map(o => { const fx = crewPartFx(cat, o.name); return { n: o.name, fx: fx[0], say: fx.flatMap((x, i) => [i ? "，" : "", x.cost ? h("i", { class: "cost" }, x.say) : x.say]), mine: mine(o.name) }; }).filter(x => x.fx).map(x => Object.assign(x, { t: x.fx.name === "很壯" && !x.mine ? "其他顏色" : x.n })).filter(x => !seen.has(x.t) && seen.add(x.t));
-    return h("section", { class: "p" + i }, h("h4", null, h("b", null, cat === "帽子" ? hatMark() : null, cat), what), h("ul", null, l.map(x => h("li", { class: x.mine ? "mine" : "" }, face(cat, x.n), h("b", null, x.t, cat === "心情" ? h("em", null, crateIcon(crewRole({ gift: CREW_MOOD[x.n] }).icon), x.fx.name) : null, x.fx.n ? h("em", null, x.fx.n + " 次") : null),
-      cat === "稀有度" ? h("span", { class: "pips", "aria-label": "力氣 " + x.fx.say }, [1, 2, 3, 4].map(k => h("i", { class: k <= +x.fx.say ? "on" : "" }))) : h("span", null, x.say)))), cat === "帽子" ? hatWear() : null);
+    return h("section", { class: "p" + i }, h("h4", null, h("b", null, cat === "帽子" ? hatMark() : null, cat), what), cat === "帽子" ? hatWear() : null, h("ul", null, l.map(x => h("li", { class: x.mine ? "mine" : "" }, face(cat, x.n), h("b", null, x.t, cat === "心情" ? h("em", null, crateIcon(crewRole({ gift: CREW_MOOD[x.n] }).icon), x.fx.name) : null, x.fx.n ? h("em", null, x.fx.n + " 次") : null),
+      cat === "稀有度" ? h("span", { class: "pips", "aria-label": "力氣 " + x.fx.say }, [1, 2, 3, 4].map(k => h("i", { class: k <= +x.fx.say ? "on" : "" }))) : h("span", null, x.say)))));
   }));
 }
 export function openRules(host, o = {}) {

@@ -7,6 +7,7 @@ import { GEN_TEXT, NUM } from "../../../../shared/core/config.js";
 import { FAILED_WORK_TEXT, PERFECT_WORK_TEXT } from "../../../../shared/core/content.js";
 import { CORE_TOTAL, FAILED, RARITY_ORDER, RNG, ROLLED, codexCount, d100Faces, describePepe, fill, finishMake, isFree, isUnlocked, num, pad, pepeKey, pickOne, pushRoll, rarityOfRoll, rarityRank, spendRange, usable } from "../../../../shared/core/logic.js";
 import { hasUp, isCapMat } from "../../../../shared/core/logic_base.js";
+import { hatMendText } from "../../../../shared/social/hatcraft.js";
 import { cellarPickFx, hasTalent, rerollTens, rerollsLeft, skillCheck } from "../../../../shared/core/systems.js";
 import { P, RCOLOR, ROOM_NAMES, SCREENS, checkEnding, frogHTML, go, limitPill, noteCraft, persist, rdot, sanFlow, sanWords, showEvents, updateStatus } from "../../core/ui_core.js";
 import { UI, btn, h, icon, later, note, snd, wait } from "../../core/ui_dom.js";
