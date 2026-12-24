@@ -32,7 +32,7 @@ import { STORY_LIB, curWeek } from "../../panels/ui_story.js";
 import { CELLAR_FOES, CELLAR_REWARDS, NUM, SKILLS } from "../../../../shared/core/config.js";
 import { skillOf } from "../../../../shared/core/legacy.js";
 import { leaveCellar } from "../../../../shared/core/systems.js";
-import { canStartCellar, describePepe, fromKey, nowMs, taipeiDay, todayStr } from "../../../../shared/core/logic_base.js";
+import { canStartCellar, describePepe, fromKey, isFree, nowMs, taipeiDay, todayStr } from "../../../../shared/core/logic_base.js";
 import { ADDONS, P, collectionItems, go, itemHTML, itemTitle, lossFlow, persist, setCellarSnd, showEvents } from "../../core/ui_core.js";
 import { UI, h, note, snd } from "../../core/ui_dom.js";
 import { swapUnder } from "../../core/quiet_render.js";
