@@ -67,7 +67,7 @@ function playEl(v, e) {
     no.push(e.roll ? rollEl(e) : odds != null ? h("div", { class: "ec-roll still" }, h("span", { class: "ec-rlab" }, U.next), h("span", { class: "ec-rbar" }, h("span", { class: "ok", style: { width: odds + "%" } })), h("b", { class: "ec-rres" }, odds + "%")) : null);
     no.push(h("p", { class: "ec-risk" }, !r ? w.line || "" : late ? U.late : top ? U.top : frozen ? U.frozen : r.floor ? casFill(U.moreFloor, { x: r.mult, n: wan(r.floor) }) : casFill(U.moreRisk, { x: r.mult })));
     if (!busy && r && !top && !frozen && v.me && r.stage + 1 === v.me.deepAt && !v.me.deepToday) no.push(h("p", { class: "ec-snext" }, casFill(CAS_ECON.deepNext, { n: v.me.deepAt })));
-    if (w.perkText) no.push(h("p", { class: "ec-perk" }, w.perkText));
+    if (w.perkText && !late) no.push(h("p", { class: "ec-perk" }, w.perkText));
   }
   const acts = x ? [btn(U.back, () => { e.end = null; e.was = null; e.lines = []; e.fast = false; casinoRefresh(); }, "primary ec-back")]
     : [top || !r ? null : btn(U.more, more, "ec-more", { disabled: busy || frozen ? true : null }), busy && !e.fast ? btn(U.skip, () => skip(e), "ec-stop") : btn(busy ? U.busy : U.stop, stop, "primary ec-stop", { disabled: busy || !r ? true : null })];
