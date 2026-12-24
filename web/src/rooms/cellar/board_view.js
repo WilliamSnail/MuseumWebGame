@@ -130,7 +130,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     off(id) { const g = thingAt.get(id), m = handAt.get(id), p = g ? g.position.clone().add(new Vector3(0, 0.28, 0)) : null; if (g) { freeAll(g); thingAt.delete(id); } if (m) { freeAll(m); handAt.delete(id); } return p; } };
   // 常設房的擺設：靠後面的牆，或放在牆頭上。只是好看，不擋路、點不到（號碼機例外：board_ui.js 蓋壹顆鈕）
   const decor = new Group(); props.add(decor);
-  for (const [k, x, y] of s.decor || []) { const onWall = bdTile(s, x, y) === "#", d = art.thing({ art: k }), z = 0.86, m = standee(d, z, { glow: 0.22 }); m.rotation.x = -0.3; m.position.set(wx(x), (onWall ? wallTop(y) : topOf(x, y)) + z * 0.47, wz(y) - (onWall ? 0.05 : 0.4)); m.castShadow = false; decor.add(m); }
+  for (const [k, x, y] of s.decor || []) { const onWall = bdTile(s, x, y) === "#", d = art.thing({ art: k }), z = 0.86, m = standee(d, z, { glow: 0.22 }); m.rotation.x = -0.3; m.position.set(wx(x), (onWall ? wallTop(y) : topOf(x, y)) + z * 0.47, wz(y) - (onWall ? 0.05 : 0.4)); m.castShadow = false; m.userData.art = k; decor.add(m); }
   const lampGroup = new Group(); props.add(lampGroup);
   let lampN = 0; // 小夜燈會多放：只加新的
   function buildLamps() { for (const [x, y, kind] of s.lamps.slice(lampN)) { lampN++; const p = new PointLight(look.lamp, 8, 4.2, 1.5), pic = standee(texOf(art.canvas(kind === "night" ? imNight : imLamp, { edge: 0 })), 0.46, { glow: 0.95 }); p.position.copy(spot(x, y, 0.85)); pic.rotation.x = -0.42; pic.position.copy(spot(x, y, 0.62)); pic.position.x += 0.3; pic.position.z -= 0.28; pic.castShadow = false; pic.userData.lamp = true; lampGroup.add(p, pic); } }
@@ -196,7 +196,14 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     if (bodies.length) return info({ x: bodies[0].v.x, y: bodies[0].v.y });
     if (cell) return info(cell);
     let best = null; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (bdBlocked(s, x, y)) continue; const [cx, cy] = at(x, y), d = Math.hypot(px - cx, (py - cy) * 1.2); if (d < 44 && (!best || d < best.d)) best = { d, x, y }; }
-    return best ? info({ x: best.x, y: best.y }) : null;
+    return best ? Object.assign(info({ x: best.x, y: best.y }), { near: true }) : null; // near：不在那格上，只是離得最近
+  }
+  // 滑鼠底下是什麼：誰手上拿的、地上的東西、怪物、擺設。{ thing, by }、{ foe } 或 { decor }；沒有就 null
+  function under(px, py) {
+    const cw = Math.abs(at(1, 0)[0] - at(0, 0)[0]), w = new Vector3(), on = (m, k) => { const [x, y] = at(0, 0, 0, m.getWorldPosition(w)); return Math.abs(px - x) <= cw * k / 2 && Math.abs(py - y) <= cw * k / 2; };
+    for (const [id, m] of handAt) if (on(m, 0.6)) { const t = s.things.find(x => x.id === id); return { thing: t, by: t.held }; }
+    const p = pick(px, py), t = p && (p.thing || (p.unit && s.things.find(x => x.held === p.unit.id && !x.gone))); if (t && !p.near) return { thing: t, by: t.held || null }; if (p && p.unit && !p.near) return p.unit.side === "foe" ? { foe: p.unit } : null;
+    const d = decor.children.find(m => on(m, 0.86)); return d ? { decor: d.userData.art } : null;
   }
 
   build(); buildLamps();
@@ -210,7 +217,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     const p = dust.geometry.attributes.position, c = you.target.position; motes.forEach((m, i) => p.setXYZ(i, c.x + m[0] + Math.sin(t * 0.35 * m[4] + m[3]) * 0.4, c.y + 0.1 + ((m[1] + t * 0.05 * m[4]) % 1.9), c.z + m[2] + Math.cos(t * 0.3 * m[4] + m[3]) * 0.3)); p.needsUpdate = true;
     for (const u of s.units) { const g = pieces.get(u.id); if (g && u.side === "foe" && !u.quiet && !u.gone) g.userData.pic.scale.set(g.userData.k * (1 - k * 0.012 * Math.sin(t * 2.6 + u.x)), g.userData.k * (1 + k * 0.022 * Math.sin(t * 2.6 + u.x)), 1); }
   });
-  const view = { draw(ren) { ren.render(scene, cam); if (view.over) view.over(ren); }, over: null, scene, cam, props, pieces, spot, wx, wz, topOf, at, pick, sync, light, drawMarks, look,
+  const view = { draw(ren) { ren.render(scene, cam); if (view.over) view.over(ren); }, over: null, scene, cam, props, pieces, spot, wx, wz, topOf, at, pick, under, sync, light, drawMarks, look,
     async warn() { await st.run(1.05, (e, t) => marks.fade(id => /^(hit|rim)/.test(id), 0.35 + 0.65 * Math.abs(Math.cos(t * Math.PI * 3))), linear); marks.fade(id => /^(hit|rim)/.test(id), 1); }, // 亮招：閃三下就停
     // 牠真的出手的那壹刻：先讓那幾格亮壹下（數字不寫），回傳收掉的函式
     async strike(list, red) { now.clear(); list.forEach(([x, y]) => { now.put("s" + red, hatch("", red), wx(x), topOf(x, y) + 0.01, wz(y), 0.98, 4); }); await st.run(0.24, (e, t) => now.fade(() => true, 0.45 + 0.55 * hop(t)), linear); return () => st.run(0.3, e => now.fade(() => true, 1 - e)).then(() => { now.clear(); now.fade(() => true, 1); }); },
