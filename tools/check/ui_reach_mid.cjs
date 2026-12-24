@@ -148,6 +148,18 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       if (await step("出價", "(()=>{const b=[...document.querySelectorAll('.gal-bid button')].find(e=>e.offsetParent&&!e.disabled&&!e.closest('.mine-seller'));if(!b)return false;b.scrollIntoView({block:'center'});b.click();return true})()", 3000)) { check("出價有成功", await B.run("!!document.querySelector('.gal-sealed')")); await m("拍賣·出過價"); }
       if (await step("選自己的畫", "(()=>{const d=document.querySelector('.gal-sell');if(!d)return false;d.open=true;const s=d.querySelector('select');if(!s||s.options.length<2)return false;s.value=s.options[1].value;s.dispatchEvent(new Event('change',{bubbles:true}));return true})()", 1500)) await m("拍賣·拿畫去拍", "(()=>{const d=document.querySelector('.gal-sell');if(d){d.open=true;d.scrollIntoView({block:'center'})}})()");
     },
+    館藏名冊: async () => { // 真的買架上的壹幅（12-24）：甲買了，架上少壹幅、館友的多壹幅，乙看到的名冊寫著甲
+      const lib = require("../dev/emu/emu_lib.cjs"), you = await lib.asUser(SET, "乙"), seen = async () => ((await you.call("art", { act: "catalog" })).result || {}).works || [];
+      await fresh(""); await B.run("__qa.go('gallery',{tab:'book',cat:'buy'},{action:false})"); await sleep(3000);
+      if (!(await B.until("!!document.querySelector('.gk-row')", 60000))) { missed.push("館藏名冊：沒有看到畫"); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "沒走到_館藏名冊.png")); return; }
+      await B.run("[...document.querySelectorAll('.nb-x, .mini-x')].filter(e=>e.getBoundingClientRect().width).forEach(e=>e.click())"); await known(); await sleep(800); await m("館藏名冊·買得到的");
+      const BUY = "[...document.querySelectorAll('.gk-row')].find(r=>[...r.querySelectorAll('.gw-price button')].some(b=>!b.disabled&&/買下/.test(b.textContent)))", title = await B.run(`((${BUY}||document).querySelector('.gk-t b')||{}).textContent||''`);
+      if (!(await step("買架上的畫", `(()=>{const r=${BUY};if(!r)return false;r.querySelector('.gw-price button').click();return true})()`, 4000))) return;
+      check("名冊：買了以後，買得到的裡面沒有這幅了", await B.until(`![...document.querySelectorAll('.gk-row')].some(r=>r.querySelector('.gk-t b').textContent===${J(title)})`, 20000)); await m("館藏名冊·買完");
+      const x = (await seen()).find(w => w.title === title && w.where === "player"); check(`名冊：乙看得到「${title}」在甲手上`, !!x && x.names.some(n => n.name === "甲") && x.history.some(h => h.how === "buy" && h.to === "甲"));
+      await B.run("__qa.go('gallery',{tab:'book',cat:'mem'},{action:false})"); await sleep(2500); check("名冊：館友的裡面有甲", await B.run("[...document.querySelectorAll('.gk-tile b')].some(e=>e.textContent==='甲')")); await m("館藏名冊·館友的");
+      if (await step("點甲", "(()=>{const b=[...document.querySelectorAll('.gk-tile')].find(e=>e.querySelector('b').textContent==='甲');if(!b)return false;b.click();return true})()", 1500)) check("名冊：甲那壹格裡有剛買的畫", await B.run(`[...document.querySelectorAll('.gk-t b')].some(e=>e.textContent===${J(title)})`));
+    },
     送佩佩: async () => { // 館長室 → 選館友 → 大格子選壹隻 → 真的送給乙：收藏要少壹隻，底下要寫寄出去了
       const lib = require("../dev/emu/emu_lib.cjs"), you = await lib.asUser(SET, "乙"); // 乙沒開過瀏覽器，館友名單沒有他：在模擬器補一筆離線的狀態
       await fetch(`http://127.0.0.1:${lib.ports(SET).rtdb}/status/${you.uid}.json?ns=demo-pepe4`, { method: "PUT", headers: { Authorization: "Bearer owner" }, body: J({ nick: "乙", state: "offline", at: Date.now() }) });
