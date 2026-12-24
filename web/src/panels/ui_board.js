@@ -8,6 +8,7 @@
 //        進館後有新公告會自己打開（ui_rooms_main.js 的 afterEnter → autoBoard）。
 //  ui_core 不能 import 這個檔（它在後面），所以這裡把自己登記進 ui_core 的 PANELS。
 // ================================================================
+import { casAucIsMail } from "../../../shared/casino/auction.js";
 import { realTodayStr } from "../../../shared/core/logic.js";
 import { todayStr } from "../../../shared/core/logic_base.js";
 import { roomBadgeMark } from "../../../shared/social/room_badges.js";
@@ -197,7 +198,7 @@ export function openMailbox() {
       if (m.layer.isConnected) draw();
     }, "primary small") : null);
     const envs = list.length ? list.map(x => {
-      const toAuc = !x.claimed && /^aucx?-/.test(x.id) ? btn(["去看拍賣 ", h("span", { "aria-hidden": "true" }, "→")], () => { m.close(); go("gallery", { tab: "auction" }); }, "small") : null; // 拍賣行的信（編號看 functions/casino/art.js）
+      const toAuc = !x.claimed && casAucIsMail(x.id) ? btn(["去看拍賣 ", h("span", { "aria-hidden": "true" }, "→")], () => { m.close(); go("gallery", { tab: "auction" }); }, "small") : null; // 拍賣行的信（有哪幾種看 CAS_AUC_MAIL）
       const act = x.claimed ? (x.gift && x.gift.pepe && sv ? sv.useRow(x.gift.pepe, m.close) : null) : h("div", { class: "nb-env-act" }, h("small", null, `還有 ${daysLeft(x, today)} 天`), toAuc, (() => {
         const b = btn("領取", async () => {
           if (x.server) {
