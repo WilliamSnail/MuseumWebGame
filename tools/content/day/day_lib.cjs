@@ -55,4 +55,6 @@ const cellarWeekOf = (ledger, week) => { const x = ledger && ledger.extend && le
 // 排程要寫哪一天：看台灣的日曆日期，不看遊戲的 05:00 換日（翊文 12-23：「能讓排程在5點前做好」）。
 // 03:37 跑，寫的是 05:00 就要打開的那一天；05:00 以後跟遊戲的今天一樣。只給寫內容的工具用，遊戲和伺服器照舊用 taipeiDay
 const writeDay = (now = Date.now()) => new Date(now + 8 * 3600000).toISOString().slice(0, 10);
-module.exports = { writeDay, cellarWeekOf, cellarOf, dayLines, fixedLines, choiceNote, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };
+// 這天館外變了、要帶人去地圖上找的（大事表 main.core.events 有 spot 又寫了 task 的）→ 每日任務。一天最多一個（同一種任務一天只能一個）
+const mapJobOf = (ledger, week, n) => { const e = asList(ledger && ledger.main && ledger.main.core && ledger.main.core.events).find(x => isObj(x) && x.spot && isObj(x.task) && x.week === week && (x.day || "d1") === "d" + n); return e ? Object.assign({ kind: "map", at: e.spot, reward: { mood: 1 } }, JSON.parse(JSON.stringify(e.task))) : null; };
+module.exports = { mapJobOf, writeDay, cellarWeekOf, cellarOf, dayLines, fixedLines, choiceNote, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };

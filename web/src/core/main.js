@@ -33,6 +33,7 @@ import "../css/rooms/casino/blackjack.css"; // 21 點的牌桌（12-23 整個重
 import "../css/panels/tasks.css"; // 每日任務的畫面零件（11-20）
 import "../css/rooms/casino/casino_side_phone.css"; // 手機的賭場：打開銀行、我的帳戶時蓋滿整個賭場（12-23）
 import "../css/rooms/casino/casino_wait.css"; // 賭場在等的畫面：大標誌（12-23）
+import "../css/rooms/casino/report.css"; // Yuga Bot 日報（12-24，前綴 rpt-）
 import "../css/rooms/casino/econ.css"; // 拚經濟小遊戲（12-18，前綴 ec-）
 import "../css/rooms/casino/diner.css"; // 餐車重新設計（11-20）
 import "../css/panels/discord.css"; // 我的帳號裡的「綁定 Discord」（決定 0051）
@@ -80,6 +81,7 @@ import "../css/rooms/commission.css"; // 委託單和側欄照大小換排法（
 import "../css/core/pickgrid.css"; // 挑收藏的大格子（12-23，core/ui_pickgrid.js）
 import "../css/core/swap.css"; // 畫面交換的動畫（12-24，core/ui_swap.js）
 import "../css/core/foil.css"; // 閃卡（12-24，core/ui_foil.js）；要在 onescreen 之後
+import "../css/rooms/codex.css"; // 圖鑑室照大小換排法（12-24）；要在 onescreen、foil 之後
 import "../css/rooms/gallery_wall.css"; // 畫廊的看板和牆（12-23，rooms/gallery/）
 import "../css/rooms/hall.css"; // 展廳（12-23，rooms/hall/）
 import "../css/rooms/map.css"; // 館外地圖（11-16，ui_map.js）
@@ -162,6 +164,7 @@ import "../css/core/scrollhint.css";
 import "../css/fx/sanfx.css"; // 理智低時畫廊、展廳、大廳的怪事（11-22，ui_sanfx.js）
 import "../css/rooms/lobby_phone.css"; // 大廳手機直拿的版面（12-22）；要在 lobby、hallnow、vote 之後
 import "../css/core/room_head_phone.css"; // 手機每個廳的標題列壹排（12-24）；要在 fusion_phone 前面
+import "../css/core/onescreen_flow.css"; // 矮手機整頁捲、標題列捲走（12-24）；要在 onescreen、room_head_phone、codex 後面
 import "../css/rooms/fusion_phone.css"; // 融合室手機直拿（12-23）
 import "../css/core/status_bar.css"; // 底部狀態列電腦版：左右對稱的儀表（12-23）
 import "../css/core/status_bar_phone.css"; // 底部狀態列手機版（12-23）：同壹座儀表，展開後看全部

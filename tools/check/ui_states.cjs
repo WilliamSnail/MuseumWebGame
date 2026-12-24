@@ -51,6 +51,7 @@ const STATES = [
   { id: "casino:餐車", q: PLAY, as: "casino:餐車+按了買", js: run(`await byText("button", /^買/);`, ok(`has(".cas-chips", /999/)`, "扣了錢")) },
   { id: "casino:餐車", q: PLAY + "&notice", as: "casino:餐車+買完的提示", js: run(`await Z(1500); [...document.querySelectorAll(".inv-card button")].filter(e => e.textContent.trim() === "知道了").forEach(e => e.click());`, `await byText("button", /^買/);`, ok(`has(".fx-toast.is-in")`, "提示條出來了")) }, // 提示條不能擋住「買」（12-24）
   { id: "casino:大禮包", q: PLAY, as: "casino:大禮包+開完", js: run(`await byText("button", /^開壹包/);`, ok(`has(".cas-packs li")`, "剛剛開到的")) },
+  { id: "casino:拚經濟", q: "mock", as: "casino:拚經濟+日報全部點開", show: ".rpt-cols", js: run(`await until(() => document.querySelector(".rpt-card"), "日報的小卡");`, `document.querySelectorAll(".rpt details").forEach(d => { d.open = true; }); await Z(400);`, ok(`document.querySelectorAll(".rpt-card[open] .rpt-rows").length > 5`, "小卡都點開了")) }, // 12-24
   // ---------- 銀行：確認窗、掛單、申購 ----------
   { id: "bank:股票", q: "mock", as: "bank:股票+買進確認", js: run(`await type(".bank-sv-n", 10);`, `await byText("button", /^▲ 買進/);`, MODAL("/確認買進/", "買進確認窗")) },
   { id: "bank:股票:sell", q: "mock", as: "bank:股票+賣出確認", js: run(`await byText("button", /^賣出 [0-9,.]+ 股$/);`, MODAL("/確認賣出/", "賣出確認窗")) },

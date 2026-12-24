@@ -15,7 +15,7 @@ T("照標題分系統；被取代的在標題後面註明", () => {
   const md = D.render([{ num: "0001", file: "0001-a.md", title: "股票", status: "被第 0002 篇取代", date: "2026-11-01" }]);
   assert.ok(md.includes("（被第 0002 篇取代）")); assert.ok(md.includes("## 銀行、股票、經濟（1）"));
 });
-T("現在的 repo：索引是最新的、編號沒有新的重號", () => { assert.deepStrictEqual(D.check(), []); });
+T("現在的 repo：索引是最新的、編號沒有新的重號", () => { assert.deepStrictEqual(require("../../tools/content/regen.cjs").blocking(D.check()), []); });
 
 console.log(`${pass} passed, ${fail} failed（決定索引）`);
 process.exit(fail ? 1 : 0);

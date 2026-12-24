@@ -24,6 +24,7 @@ import { casArtMarkViewed, casArtViewCredit } from "../casino/art.js";
 import { choiceFlat } from "./choice.js";
 import { voteDay } from "./vote.js";
 import { fetchOf } from "./fetch.js";
+import { mapMarkKey } from "../world/map.js";
 
 // ---------- 固定的種類（排程只能從這裡挑；要新的種類得寫程式、走一般的 PR） ----------
 // 任務：when ＝ daily（只能當每日任務）、weekly（只能當每週任務）、both；min ＝大約幾分鐘做得完（檢查「每天做得完」用）
@@ -41,6 +42,7 @@ export const STORY_TASKS = {
   cellar: { when: "both", min: 4, pts: 40 },     // 在地下收藏庫走到 B{floor}
   spot: { when: "both", min: 4, pts: 40 },       // 找到這週多出來的房間（room ＝房間的 id）
   fetch: { when: "daily", min: 4, pts: 40 },     // 去地下找某樣東西（at ＝當天 cellarScene 裡的東西，或 "thing" ＝這週那樣；shared/story/fetch.js）。新的地下打開以後才能用
+  map: { when: "daily", min: 1, pts: 15 },       // 去館外地圖找哪裡變了（at ＝那天換了句子的點；shared/world/map.js）
   casino: { when: "daily", min: 1.5, pts: 20, act: 1, chip: 1 },  // 在賭場打壹手 21 點（不設輸贏、不設下注額）
   bank: { when: "daily", min: 1.5, pts: 20, act: 1, chip: 1 },    // 在銀行存壹筆
   food: { when: "daily", min: 1, pts: 15, act: 1, chip: 1 },      // 到餐車吃壹樣東西
@@ -283,7 +285,7 @@ const roomOf = (W, id) => W ? W.rooms.find(r => r.id === id) || null : null;
 export function showOfDay(W, n) { const d = dayOf(W, n); return d && d.show ? d.show : null; }
 export function taskTarget(t, W) {
   if (t.kind === "show") { const s = showOfDay(W, t.day); return s ? s.works.length : 1; }
-  if (t.kind === "read" || t.kind === "spot" || t.kind === "fetch" || t.kind === "ending" || t.kind === "cellar" || (STORY_TASKS[t.kind] && STORY_TASKS[t.kind].act)) return 1;
+  if (t.kind === "read" || t.kind === "spot" || t.kind === "fetch" || t.kind === "map" || t.kind === "ending" || t.kind === "cellar" || (STORY_TASKS[t.kind] && STORY_TASKS[t.kind].act)) return 1;
   return t.n;
 }
 // 任務的字（畫面用）
@@ -301,6 +303,7 @@ export function taskText(t, W) {
     case "cellar": return `在地下收藏庫走到 B${t.floor || 1}`;
     case "spot": { const r = roomOf(W, t.room); return r ? (r.hint || `去 B${r.floor} 看看`) : "找到這週多出來的地方"; }
     case "fetch": { const f = fetchOf(t, W); return f ? `去地下找「${f.look}」` : "去地下找東西"; }
+    case "map": return "到館外地圖找哪裡變了"; // 不寫是哪裡：交代人的話就是提示
     case "casino": return "到賭場打壹手 21 點";
     case "bank": return "到銀行存壹筆";
     case "food": return "到餐車吃壹樣東西";
@@ -343,6 +346,7 @@ export function taskGo(t, W) {
     case "read": case "readWeek": case "ending": return { room: "origin", params: { tab: "weekly" } };
     case "cellar": case "spot": case "withNpc": return { room: "cellar" };
     case "fetch": { const f = fetchOf(t, W); return { room: "crate", params: f ? { floor: f.floor, scene: f.scene } : {} }; } // 直接打開木箱，燈停在那層
+    case "map": return { room: "origin", params: { tab: "map" } };
     case "casino": return { room: "casino" };
     case "food": return { room: "casino", params: { tab: "diner" } }; // 直接開餐車那壹頁（翊文 11-23）
     case "bank": case "stockLook": return { room: "bank" };
@@ -451,6 +455,7 @@ export function taskCount(P, W, t, S = storyState(P)) {
     case "cellar": n = t.daily ? (freeDay(P, S, W, t) ? 1 : 0) : (W.days.some(d => (S.deep[d.date] || 0) >= (t.floor || 1)) ? 1 : 0); break; // 每日的：那天或之後、還沒算給別天的（補做）
     case "spot": n = S.spots[t.room] ? 1 : 0; break;
     case "fetch": { const f = fetchOf(t, W); n = f && S.spots[f.key] ? 1 : 0; break; }
+    case "map": n = S.spots[mapMarkKey(t.at, t.date)] ? 1 : 0; break;
     case "readWeek": n = W.books.filter(b => S.books[b.id] && S.books[b.id].read).length; break;
     case "dailyAll": n = W.days.filter(d => allDailyOnTime(S, d)).length; break; // 只算當天做完的天
     case "showDays": n = W.days.filter(d => showDone(S, d)).length; break;

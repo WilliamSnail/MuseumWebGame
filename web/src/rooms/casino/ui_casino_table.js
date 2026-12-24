@@ -343,7 +343,7 @@ ADDONS.casinoTable = () => {
   const cs = casinoState(), tp = cs && cs.w && cs.w.tablePid;
   return h("section", { class: "cas-sec cas-mp", "aria-label": "跟館友同桌" }, h("h3", null, icon("users"), " 跟館友同桌"),
     h("p", { class: "cas-note" }, "1 到 4 人同壹張桌、同壹副牌、同壹個莊家：各下各的注，輪流要牌，每次有時間限制；斷線、超時當停牌；有人離桌不影響別人。壹個人也可以開。"),
-    h("div", { class: "cas-acts" }, tp ? btn("回到牌桌", () => openTable(tp), "primary") : btn([icon("users"), " 開壹桌"], openNew, "primary"),
+    h("div", { class: "cas-acts" }, tp ? btn("回到牌桌", () => openTable(tp), "primary") : btn([icon("users"), " 開壹桌"], openNew),
       h("small", { class: "cas-hint" }, "開好桌之後，按「邀人一起玩」邀館友或館裡的旅客。")));
 };
 FRIEND_ACTIONS.push({ id: "table", label: "邀請同桌打 21 點", show: p => p.status !== "offline" && !!UI.net, run: p => sendInvite(p, "table") });

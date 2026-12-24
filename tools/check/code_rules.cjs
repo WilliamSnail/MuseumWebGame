@@ -550,6 +550,22 @@ function checkPrefix(files, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 21. 狀態的樣式名字不跟別處撞 ----------
+// 12-24 館外地圖的外框多加一個 " ask"，投票框的 .ask { position: fixed; … } 也套上來，整張地圖跑到旁邊。
+// 加上去的狀態（" xxx"、classList 加的）如果剛好是別處單獨會定位的名字，就換一個有前綴的（例：map-asking）。
+const CLASH_OK = new Set(["npk-sr"]); // 只給報讀軟體看的字，本來就要整個套上去
+function checkClash(files, read = defaultRead) {
+  const own = new Map(), bad = [];
+  for (const f of files.filter(x => /^web\/src\/css\/.+\.css$/.test(x))) for (const m of read(f).replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (/position:\s*(fixed|absolute)/.test(m[2])) m[1].split(",").forEach(s => { const x = /^\s*\.([a-z][\w-]*)\s*$/i.exec(s); if (x && !own.has(x[1])) own.set(x[1], f); });
+  }
+  for (const f of files.filter(x => /^web\/src\/.+\.js$/.test(x))) {
+    const src = read(f), hit = (name, at) => { if (own.has(name) && !CLASH_OK.has(name)) bad.push(`${f}:${src.slice(0, at).split("\n").length}：樣式名字「${name}」跟 ${own.get(name)} 的 .${name} 撞名（那邊會改位置），換一個有前綴的`); };
+    for (const m of src.matchAll(/"((?: [a-z][\w-]*)+)"/g)) m[1].trim().split(/\s+/).forEach(n => hit(n, m.index));
+    for (const m of src.matchAll(/classList\.(?:add|toggle)\("([\w-]+)"/g)) hit(m[1], m.index);
+  }
+  return bad;
+}
 // ---------- 主程式 ----------
 const CHECKS = {
   1: { name: "shared/ 是純函式", run: (files, o) => checkPure(files, o.read) },
@@ -571,6 +587,7 @@ const CHECKS = {
   18: { name: "畫面的元素不共用同一份", run: (files, o) => checkShared(files, o.read) },
   19: { name: "開無頭瀏覽器只用同一份", run: (files, o) => [...checkBrowser(files, o.read), ...checkPort(files, o.read)] },
   20: { name: "-webkit- 的樣式不寫在標準的後面", run: (files, o) => checkPrefix(files, o.read) },
+  21: { name: "狀態的樣式名字不跟別處撞", run: (files, o) => checkClash(files, o.read) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -589,4 +606,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };

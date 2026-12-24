@@ -60,7 +60,7 @@ const checksState = runs => !runs || !runs.length ? "none" : runs.some(r => r.st
 const noCiWhy = state => (state === "dirty" ? "跟 main 衝突，GitHub 不會跑測試：git merge origin/main，解掉衝突、commit，再跑一次 ship" : null);
 const noChecksYet = text => /no checks reported/i.test(String(text || ""));
 
-const { gh, waitRun } = require("./gh_lib.cjs"); // 11-15 合併成共用的
+const { gh, waitDeploy } = require("./gh_lib.cjs"); // 11-15 合併成共用的
 // 失敗的時候印什麼：測試從第壹個 ✗ 開始（不然會被後面過的項目蓋掉），其他的印最後 25 行
 function failText(out) {
   const lines = out.trim().split("\n"), i = lines.findIndex(l => l.startsWith("✗"));
@@ -259,10 +259,11 @@ function main() {
   }
   if (!id) throw new Error(`合併了（${sha.slice(0, 7)}），但找不到這次的部署`);
   // 11-16：不用 gh run watch（會中途斷掉，PR 其實已合併、部署成功卻被判失敗；PR 600、620、627）。改成 REST 輪詢 run 的 status／conclusion，網路短暫錯誤會重試
-  const dep = waitRun(id, { intervalMs: 10000, maxMs: 20 * 60 * 1000 });
+  // 12-24：別人緊接著合併，這次就被後一次取消；內容跟著後一次上線，改等那次（waitDeploy）
+  const dep = waitDeploy(sha, id, { onMove: (r, next) => console.log(`這次部署被後一次取消（${r.url}），改等包含它的 ${next.sha.slice(0, 7)}`) });
   if (dep.timedOut) throw new Error(`PR ${n} 已合併（${sha.slice(0, 7)}），但部署 20 分鐘還沒跑完（狀態 ${dep.status}）：${dep.url}`);
-  if (!dep.ok) throw new Error(`PR ${n} 已合併（${sha.slice(0, 7)}），但部署沒成功（${dep.conclusion}）：${dep.url}`);
-  console.log(`\n✓ PR ${n} 合併、部署成功（${sha.slice(0, 7)}）：https://github.com/${REPO}/pull/${n}`);
+  if (!dep.ok) throw new Error(`PR ${n} 已合併（${sha.slice(0, 7)}），但部署沒成功（${dep.conclusion}${dep.error ? "，查不到後一次：" + dep.error : ""}）：${dep.url}`);
+  console.log(`\n✓ PR ${n} 合併、部署成功（${sha.slice(0, 7)}${dep.moved ? "，跟著 " + dep.sha.slice(0, 7) + " 一起上線" : ""}）：https://github.com/${REPO}/pull/${n}`);
   { const w = require("../dev/team.cjs").warnWaiting(); if (w) console.log(w); } // 有沒有 Issue 在等（翊文 12-23：「我們流程自己會查github issue嗎」）
   let after = true;
   if (sayText) {
