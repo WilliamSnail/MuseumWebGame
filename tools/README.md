@@ -18,13 +18,13 @@
 
 | 資料夾 | 放什麼 |
 |---|---|
-| `tools/release/` | 上線和部署：ship、merge_main、deploy_gate、bump_version、changed_files、gh_lib、wf_run、issue、copy_shared、fn_hash |
+| `tools/release/` | 上線和部署：ship、merge_main、deploy_gate、bump_version、changed_files、gh_lib、wf_run、issue、copy_shared、art_data（登記過的畫）、fn_hash |
 | `tools/check/` | 檢查和報表：check_imports、repo_rules、test_list（測試檔都要登記進 run_all；開頭說 npm test 會擋的檢查，run_all 要真的跑它）、real_check（用真資料跑伺服器：固定動作 real-check，資料只在 GitHub 那台機器上）、log_*、actions_health、econ_*、books_sign_check、fx_report、fx_source、snd_check、npc_check、world_check、world_health、doc_paths（引用的文件路徑要存在）、doc_nums（文件的數字跟程式一樣）、comment_swallow（行尾註解吃掉後面的程式） |
 | `tools/content/` | 每天排程和內容（12-05 起分子資料夾：`day/` 每天排程和內容檢查、`world/` 世界經濟、`discord/` 發文和公告排程、`notice/` 館方公告、`pack/` 打包成 shared 的資料、`stock/` 股價抓取；第一層留 new_doc、regen、file_index、decision_renumber（決定撞號，上線時自動換下一號）、decision_index）：day_*、week_check、choice_check、term_check、tic_check、scene_day、book_web、player_text、weekly_board、notice*、*_pack、new_doc、new_level、ledger、repeat_check（同一句一週最多三天）、world_check（世界擴展準則：定案事實原句、帳本的規則編號、階梯、方向）、registry_check（故事設定追蹤表 content/story/registry.json：登記了沒出現、到期沒收、沒登記的 3 位數字；`--report` 印每個設定出現在哪幾天）、world_* 內容工具、Discord 發文（say、announce、discord_*）、股價抓取發布 |
 | `tools/assets/` | 素材：black_to_alpha（黑底轉透明）、build_panel_kits（九宮格）、cellar_layers／cellar_papers（地下地板和紙）、cut_sheet／cut_frames（切圖）、make_tile（無縫磚）、map_assets（地圖）、trailer/audio_mix 和 cdp（預告片）、flat_prompts、svg_preview、sfx_add、lobby_cellar（大廳地圖地下那一格）、got_medals（結果卡的小銅章） |
 | `tools/dev/` | 開發和實測：12-05 起分三組子資料夾 `qa/`（qa_*）、`emu/`（emu_*、emulators、local_game）、`shot/`（shot*）；其他留第一層：who_runs（誰在用電腦、開著哪些本機網頁；`npm run who -- --close 5497` 關掉自己開的）、web_idle（本機網頁沒人用 30 分鐘自己關、說得出是哪個資料夾開的；vite.config.js 掛著）、team（誰在做什麼、會不會撞檔）、nearby（這台電腦上誰正在改哪裡，team、wt、cloud、ship 會叫）、sign（自動署名：人、session、模型）、heavy（低優先、排隊）、browser_watch（看著測試瀏覽器，開它的程式死了就收掉；child.cjs 會自己開）、perf_idle、wt_clean、handoff_tidy、clean_stale（搬家前的舊檔，ship 會跑）、new_worktree、owners（這塊是誰負責的；wt 和 log_proof 會問）、now、edit_lib、apply_edits、tune、move_paths（搬檔改名，順便改所有引用）、rename_names（改檔名，連只寫檔名的引用一起改，歷史不改，寫進 docs/規則/改名對照.md）、split_doc（大文件照段落拆，原檔留當索引） |
 | `tools/check/fail_report.cjs` | `npm run fail:check`：每日排程看「自動流程失敗通報」、留言回報（12-06） |
-| `tools/fb/` | 正式 Firebase 的固定動作：fb_run、fb_task、cellar_status（新的地下大家走到哪，只印人數）、fn_latency（fn-latency 量冷啟動的算法）、fxa_audit（外資帳戶對帳的算法，fb_task 的 fxa-audit、每天定時的 daily-audit 用）、fx_status（外匯每分鐘的匯率有幾分鐘沒新報價，stock-status 印的那一段）、fn_watch（伺服器錯誤巡查：部署完和每 15 分鐘看有沒有新的 ERROR，有就寫進 issue「自動流程失敗通報」；fn-watch.yml 叫） |
+| `tools/fb/` | 正式 Firebase 的固定動作：fb_run、fb_task、cellar_status（新的地下大家走到哪，只印人數）、fn_latency（fn-latency 量冷啟動的算法）、fxa_audit（外資帳戶對帳的算法，fb_task 的 fxa-audit、每天定時的 daily-audit 用）、fx_status（外匯每分鐘的匯率有幾分鐘沒新報價，stock-status 印的那一段）、fn_watch（伺服器錯誤巡查：部署完和每 15 分鐘看有沒有新的 ERROR，有就寫進 issue「自動流程失敗通報」；fn-watch.yml 叫）、art_backfill（補館藏名冊，fb_task 的 art-backfill 用，不填 write 只看） |
 
 模擬和回測腳本（*_sim.cjs、*_backtest.cjs）搬到 `test/sim/`。
 
@@ -103,6 +103,7 @@
 | **手機手指往上推，捲不捲得動**、按住有沒有反應（模擬手指，印出哪個框捲了多少） | `node tools/check/touch_scroll.cjs --screen pillow --at ".pl-stage"` |
 | **立體動畫（three.js）拍照**：每一種照幾個時間點，看有沒有演、演完收乾淨、減少動態不演。改了 `web/src/fx/*_3d.js` 就跑。速度不能用這支量（GitHub 沒有顯示卡） | `npm run cloud -- ui --screens 立體動畫:展廳亮燈 --photos 資料夾`，全部就寫 `立體動畫`（`tools/check/fx_shot.cjs`；加一種在 `CASES` 加一行） |
 | **籌碼怎麼掉，先算好存成數字**：用物理套件算六種掉法，寫進 `web/src/rooms/casino/casino_chip_fall.js`，遊戲只照著播。想換重力、高度才跑；套件要另外裝，不進 package.json | `node tools/dev/chip_fall_bake.cjs`（怎麼裝看檔頭） |
+| 有檔案沒載到時玩家看到什麼：打包版一次擋一個檔，看「重新整理」看不看得到、按不按得到、檔案回來後開不開得了館；也看網路很慢、後來才載的沒載到 | `npm run cloud -- ui --screens 檔案沒載到 --photos 資料夾`（`tools/check/load_fail_check.cjs`） |
 | 畫面交換的動畫（畫廊的畫放大）有沒有演對：照中途的樣子，飛到一半點別幅，播完收乾淨，不支援和減少動態直接換 | `npm run cloud -- ui --screens 畫面交換 --photos 資料夾`（`tools/check/swap_check.cjs`，在 GitHub 上跑；`cloud -- ui` 全部跑的時候也會帶到） |
 | 賭場等待的大標誌淡出有沒有演對：照三張（等、淡到一半、淡完），淡到一半真的按籌碼，換頁籤、關掉、出錯都要收乾淨 | `npm run cloud -- ui --screens 大標誌 --photos 資料夾`（`tools/check/casino_wait_check.cjs`，在 GitHub 上跑；`cloud -- ui` 全部跑的時候也會帶到） |
 | **銀行有沒有按到舊資料**：同一筆新資料，用「只換有變的」和「整頁重做」各畫一次，每顆按鈕都按，比對送出去的東西、按完的畫面。改了銀行的畫面上線前跑（只跑改到的頁籤；全部要跑就一次兩三個頁籤） | `npm run bank:same -- --tabs stock,save`（`tools/check/patch_same.cjs`；測試資料在 `bank_cases.cjs`，查到新的壞法就加一種） |
