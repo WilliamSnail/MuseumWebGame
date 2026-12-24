@@ -9,7 +9,7 @@ const human = (id, name, crew) => ({ id, name, san: 60, skills: { 說服: 50, �
 function team() {
   const run = bpOpen(SCENE_TRY, { id: "mock", members: [human("me", "你", [pepe("生氣", "紅")]), human("u-fu", "阿福", [pepe("開心", "綠")])], npcs: [{ npc: "n-a", name: "梁安", role: "carry", san: 40, skills: { 說服: 35 }, crew: [pepe("難過", "藍")] }, { npc: "n-b", name: "小夜", role: "carry", san: 70, skills: { 說服: 35 }, crew: [pepe("放空", "黑")] }], seed: 5 });
   const who = run.s.players.map((p, i) => ({ id: p.id, name: p.name, me: p.id === "me", npc: !!p.npc, tint: ["#ffd257", "#7cc4ff", "#c79bff", "#8fe3a0"][i] }));
-  return { me: "me", run: Object.assign({ n: 0, log: [] }, run), on: () => () => {}, send: async () => null, people: () => who, off: () => [], gone: () => false, lead: false, leave: () => {} };
+  return { mock: true, me: "me", run: Object.assign({ n: 0, log: [] }, run), on: () => () => {}, send: async () => null, people: () => who, off: () => [], gone: () => false, lead: false, leave: () => {} };
 }
 export async function openHurt(how, go) {
   UI.crateNet = how === "team" ? team() : null; go(); let b = null; for (let i = 0; i < 400; i++) { b = window.__board; if (b && !b.busy) break; await new Promise(q => setTimeout(q, 200)); } UI.crateNet = null; if (!b) return;
