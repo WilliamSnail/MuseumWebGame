@@ -190,7 +190,7 @@ async function many(B, base, screen, sizes, wait, push) {
     try { if (!first) { r = await soon(resize(B, z), 60000, z).catch(() => null); again = !r || bad(r); } if (again) { r = await twice(() => soon(one(B, base, screen, z, wait), 120000, z), () => was.push(...B.takeErrors())); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
     if (z === SW.SIZE && !r.error) await SW.swipe(B.evaluate, B.send, SHOTS && (async () => { await sleep(300); const s = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 85 }), d = (s.result || s).data; if (d) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `到底_${keyOf(screen)}.jpg`.replace(/[\s\\/:*?"<>|]/g, "-")), Buffer.from(d, "base64")); } })).then(x => { r.swipe = x; r.swipefail = SW.fails(x); }, e => { r.swipe = { need: false, error: e.message }; console.log(`\n滑動量不了 ${keyOf(screen)}：${e.message}`); }); /* 手機滑不滑得動（ui_swipe.cjs） */
     if (screen.id === TN.SCREEN && !screen.js && TN.SIZES.includes(z) && !r.error) r.turn = await B.evaluate(TN.TURN);
-    if (WHOLE && !r.error) await whole(B, screen, z).catch(() => null);
+    if (WHOLE) await soon(whole(B, screen, z), 10000, "拍照").catch(() => null); // 出錯的也拍：最需要看的就是那張（12-25）
     { const boom = was.concat(B.takeErrors()); if (boom.length) r.boom = boom; } first = !!r.error; r.ms = Date.now() - t0; push(z, r);
   }
 }
