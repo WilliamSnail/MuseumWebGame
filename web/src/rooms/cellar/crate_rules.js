@@ -17,7 +17,7 @@ import { HAT_MATS, hatMendText } from "../../../../shared/social/hatcraft.js";
 import { crateIcon, hatMark } from "./board_icons.js";
 
 const ACTS = [["push", "站到牠旁邊推，力氣大推得多"], ["shove", "把牠推退壹格，撞到東西會痛"], ["look", "看牠怕什麼、缺什麼"], ["talk", "看懂了，才問得出口"], ["see", "翻翻旁邊的東西"], ["use", "把牠缺的拿給牠"], ["help", "蹲著不動的隊友站起來"]];
-const MARKS = ["touch", "hit", "stare", "high", "water", "wax", "cloth", "dark", "lamp"];
+const MARKS = ["touch", "hit", "stare", "high", "water", "wax", "cloth", "frame", "dark", "lamp"];
 
 export const rulesHang = onOpen => h("button", { type: "button", class: "crate-rules", "aria-label": "地下的規矩：打開來看", onClick: () => { snd("flip"); onOpen(); } },
   h("b", null, h("span", null, "地下的"), "規矩"), h("span", { class: "crate-rules-in" }, h("small", null, "三種過法，選壹種就好"), CELLAR_HOW.ways.map(([k, t]) => h("span", null, crateIcon(k), t)), h("em", null, "打開來看")));
@@ -50,7 +50,7 @@ export function openRules(host, o = {}) {
       h("div", { class: "l" }, h("section", { class: "b" }, head("動作", "點地上的圓點就走過去"), h("ul", { class: "crate-rl-acts" }, ACTS.map(([k, s]) => h("li", null, crateIcon(k), h("b", null, BD_TEXT.acts[k]), h("span", null, s)))), canSpin() ? h("p", { class: "crate-rl-spin" }, BD_TEXT.ui.spin + "。佩佩和牠永遠面對你；快按兩下右鍵轉回來。") : null),
       h("section", { class: "c" }, head("地上的記號"), h("ul", { class: "crate-rl-marks" }, MARKS.map(k => { const [t, s] = bdTip(k).split("："); return h("li", null, h("i", { class: "m-" + k, "aria-hidden": "true" }), h("span", null, h("b", null, t.replace("▲ ", () => "")), s)); })))),
       h("section", { class: "d" }, head("佩佩的長相有什麼用", team.length ? "打勾的這次有帶" : ""), parts(team)),
-      h("section", { class: "e" }, head("拿得到什麼", NUM.hats.open ? "沒寫的都是靈感" : "都是靈感"), h("ul", null, [[W.first, N.first], [W.way, N.way], [W.today, N.today, "壹天壹次"], [W.again, N.again, `壹天 ${N.againDay} 次`], [W.mate, N.mate, "每多壹個"], [W.chest, NUM.cellarMap.chestInsp, "壹天壹次，另外有壹樣道具"]].map(([t, n, s]) => h("li", null, gotMedal("insp"), h("b", null, "+" + n), h("span", null, t, s ? h("small", null, s) : null))).concat(NUM.hats.open ? [["cloth", "帽布", "第壹次走贏", NUM.hats.give.win], ["clasp", "帽扣", "開到好的寶箱", NUM.hats.give.chest]].map(([k, name, t, n]) => h("li", null, hatMatIcon(HAT_MATS[k]), h("b", null, "+" + n), h("span", null, name, h("small", null, t + "，壹天壹次")))) : [])))),
+      h("section", { class: "e" }, head("拿得到什麼", NUM.hats.open ? "沒寫的都是靈感" : "都是靈感"), h("ul", null, [[W.first, N.first], [W.way, N.way], [W.today, N.today, "壹天壹次"], [W.again, N.again, `壹天 ${N.againDay} 次`], [W.mate, N.mate, "每多壹個"], [W.chest, NUM.cellarMap.chestInsp, "壹天壹次，另外有壹樣道具"]].map(([t, n, s]) => h("li", null, gotMedal("insp"), h("b", null, "+" + n), h("span", null, t, s ? h("small", null, s) : null))).concat(NUM.hats.open ? [["cloth", "帽布", "第壹次走贏、怪的寶箱，各", NUM.hats.give.win], ["clasp", "帽扣", "開到好的寶箱", NUM.hats.give.chest]].map(([k, name, t, n]) => h("li", null, hatMatIcon(HAT_MATS[k]), h("b", null, "+" + n), h("span", null, name, h("small", null, t.endsWith("各") ? t + "壹天壹次" : t + "，壹天壹次")))) : []).concat(h("li", null, h("img", { class: "crate-rl-box", src: "/cellar_board/prop-bundle.webp", alt: "" }), h("b", null, "+1"), h("span", null, BD_TEXT.parcel.head.slice(0, 2), h("small", null, BD_TEXT.parcel.rule))))))),
     h("button", { type: "button", class: "crate-rl-x", onClick: close }, "捲起來")));
   host.append(veil); return veil;
 }

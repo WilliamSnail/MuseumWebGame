@@ -56,7 +56,7 @@ export function makeFaces() {
         const m = new Mesh(geo, mats[key]); m.receiveShadow = true; m.castShadow = !["trim", "litter", "wax", "gloss"].includes(key); g.add(m); parts.push({ list, c });
       });
       // 每壹格單獨的明暗：tone(格子的名字) 回傳 [r, g, b]
-      g.userData.tint = tone => parts.forEach(({ list, c }) => { list.forEach((q, k) => { const t = q.tag == null ? [1, 1, 1] : tone(q.tag); for (let j = 0; j < 4; j++) c.setXYZ(k * 4 + j, t[0] * q.tone, t[1] * q.tone, t[2] * q.tone); }); c.needsUpdate = true; });
+      g.userData.tint = tone => parts.forEach(({ list, c }) => { list.forEach((q, k) => { const t = q.tag == null ? [1, 1, 1] : tone(q.tag); for (let j = 0; j < 4; j++) { const v = q.tone.length ? q.tone[j] : q.tone; c.setXYZ(k * 4 + j, t[0] * v, t[1] * v, t[2] * v); } }); /* tone 給四個數字：四個角壹個壹個調 */ c.needsUpdate = true; });
       g.userData.tint(() => [1, 1, 1]); return g;
     },
   };
@@ -67,9 +67,9 @@ export function makeDecals(max = 64) {
   return {
     group: g, fade(test, v) { kinds.forEach((k, id) => { if (test(id)) k.material.opacity = v; }); },
     clear() { kinds.forEach(k => { k.count = 0; }); lift = 0; },
-    put(id, draw, x, y, z, size = 0.94, order = 2, turn = 0, thin = 1) { // turn 轉幾度（弧度）、thin 高度縮成幾倍（邊線用）
+    put(id, draw, x, y, z, size = 0.94, order = 2, turn = 0, thin = 1, over = false) { // turn 轉幾度（弧度）、thin 高度縮成幾倍（邊線用）、over 畫在最上層，前面有東西也看得到
       let k = kinds.get(id);
-      if (!k) { k = new InstancedMesh(PLANE, new MeshBasicMaterial({ map: texOf(canvasOf(128, 128, draw)), transparent: true, depthWrite: false }), max); k.count = 0; k.frustumCulled = false; k.renderOrder = order; kinds.set(id, k); g.add(k); }
+      if (!k) { k = new InstancedMesh(PLANE, new MeshBasicMaterial({ map: texOf(canvasOf(128, 128, draw)), transparent: true, depthWrite: false, depthTest: !over }), max); k.count = 0; k.frustumCulled = false; k.renderOrder = order; kinds.set(id, k); g.add(k); }
       if (k.count >= max) return; m4.makeRotationX(-Math.PI / 2); if (turn) m4.multiply(turned.makeRotationZ(turn)); m4.scale({ x: size, y: size * thin, z: 1 }); m4.setPosition(x, y + 0.02 + (lift += 0.0003), z); k.setMatrixAt(k.count++, m4); k.instanceMatrix.needsUpdate = true; k.userData.size = size;
     },
     spin(test, turn) { kinds.forEach((k, id) => { if (!test(id)) return; for (let i = 0; i < k.count; i++) { k.getMatrixAt(i, m4); const e = m4.elements, x = e[12], y = e[13], z = e[14], n = k.userData.size; m4.makeRotationX(-Math.PI / 2).multiply(turned.makeRotationZ(turn)).scale({ x: n, y: n, z: 1 }).setPosition(x, y, z); k.setMatrixAt(i, m4); } k.instanceMatrix.needsUpdate = true; }); }, // 放好的那種原地轉（地圖轉了，▲ 還是朝上）

@@ -235,7 +235,8 @@ function dropMoved(map, removed, readText) {
   }
   return map;
 }
-function addedLines(base) { // 回傳 Map，或 null（找不到基準）。用 -M 認搬家：只搬位置的檔不會整份算新加的行（11-20 shared/ 分資料夾）
+const ADDED = new Map(), addedLines = base => { if (!ADDED.has(base)) ADDED.set(base, readAdded(base)); return ADDED.get(base); }; // 五條規矩都要問，git 只問一次（12-25）
+function readAdded(base) { // 回傳 Map，或 null（找不到基準）。用 -M 認搬家：只搬位置的檔不會整份算新加的行（11-20 shared/ 分資料夾）
   const b = resolveBase(base);
   if (!b) return null;
   const diffText = git(["diff", "-U0", "--no-color", "-M", b]).stdout, map = parseDiff(diffText);
@@ -488,7 +489,7 @@ function checkShared(files, read = defaultRead, allow = ONE_PLACE) {
 // ---------- 19. 開無頭瀏覽器只用同一份 ----------
 // 自己寫一份的不會排隊、記憶體不夠也照開、關不乾淨（12-23 早上三組撞在一起，只剩 3.6 GB）。用 tools/check/ui_check.cjs 的 openBrowser(露出捲軸, [參數])。
 // 以前就有的四份列在這裡；要改它們的時候，順便換成 openBrowser，再從這裡刪掉。
-const OWN_BROWSER = { "tools/check/ui_check.cjs": "就是大家用的那一份", "tools/check/crate_check.cjs": "地下的檢查，要一次開兩個人", "tools/dev/perf_idle.cjs": "要錄時間軸", "tools/assets/trailer/cdp.cjs": "預告片，要顯示卡" };
+const OWN_BROWSER = { "tools/check/ui_check.cjs": "就是大家用的那一份" };
 // 連線埠一律給 0（瀏覽器自己挑沒人用的），用 child.cjs 的 cdpPort(prof) 讀；白名單裡的也要。自己抽亂數會兩個抽到同一個，搶同一個分頁，量錯還算「過」（12-23）
 function checkPort(files, read = defaultRead) { return files.filter(f => /^(tools|test)\/.+\.(c|m)?js$/.test(f) && !/^tools\/check\/code_rules\.cjs$|^test\/tools\/code_rules/.test(f) && /remote-debugging-port=(?!0\b)/.test(read(f))).map(f => `${f}：--remote-debugging-port 要給 0，再用 tools/dev/child.cjs 的 cdpPort(prof) 讀瀏覽器挑到的埠；自己抽的會跟別人撞`); }
 // 連到自己開的那一頁，用 child.cjs 的 cdpPage(prof)：自己讀 /json/list 拿第一個 page，會連到瀏覽器自己跳出來的視窗（12-24）
@@ -685,7 +686,7 @@ function runAll(opts = {}) {
 }
 if (require.main === module) {
   const a = process.argv.slice(2), val = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
-  const only = val("--only") ? val("--only").split(",").map(Number) : null;
+  const nums = k => (val(k) ? val(k).split(",").map(Number) : null), not = nums("--not"), only = nums("--only") || (not && Object.keys(CHECKS).map(Number).filter(k => !not.includes(k))); // --only 1,3 只跑這幾條；--not 1,3 跑這幾條以外的（快檢查拆成兩份同時跑）
   const bad = runAll({ base: val("--base"), only });
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");

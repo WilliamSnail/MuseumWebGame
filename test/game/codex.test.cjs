@@ -50,4 +50,20 @@ T("舊存檔：拿過的徽章、整排獎勵都還在，也不會再發壹次",
   const Q = G.fixProfile(J(P), "challenge"), ev = G.progressEvents(Q);
   assert.deepStrictEqual(J({ b: Q.badges, r: Q.fullRows, i: Q.insp, s: Q.san }), had); assert.ok(!ev.some(e => e.type === "badge" || e.type === "row"));
 });
+T("小頁獎勵：滿了給一次，舊存檔補發合成一則；自由模式不給", () => {
+  const pages = G.lookPages(), keys = i => pages[i].looks.map(G.pepeKey), P = fresh([...keys(0), ...keys(1), ...keys(2).slice(1)]), insp = P.insp;
+  const ev = G.progressEvents(P).filter(e => e.type === "codexPage"), Cl = G.NUM.hats.open ? 4 : 0;
+  assert.deepStrictEqual(J([ev.length, ev[0].pages.length, ev[0].insp, ev[0].cloth]), [1, 2, 24, Cl]); assert.strictEqual(G.hatHave(P).cloth, Cl);
+  assert.ok(P.insp >= insp + 24);
+  const Q = G.fixProfile(J(P), "challenge"); assert.ok(!G.progressEvents(Q).some(e => e.type === "codexPage")); assert.strictEqual(Object.keys(Q.codexPaid).length, 2);
+  Q.pepes[keys(2)[0]] = { n: 1 }; assert.deepStrictEqual(J(G.progressEvents(Q).find(e => e.type === "codexPage").pages), [pages[2].id]);
+  const F = G.newProfile("free"); Object.assign(F.pepes, P.pepes); assert.ok(!G.progressEvents(F).some(e => e.type === "codexPage"));
+});
+T("裝飾：一種心情 4 頁都亮過才送，只送一次；以前就滿的補得到；自由模式不給", () => {
+  const moodPages = G.lookPages().filter(p => p.心情 === "傷心"), keys = ps => ps.flatMap(p => p.looks.map(G.pepeKey)), deco = P => G.progressEvents(P).filter(e => e.type === "codexDeco");
+  const P = fresh(keys(moodPages.slice(1))); assert.strictEqual(deco(P).length, 0);
+  keys(moodPages.slice(0, 1)).forEach(k => { P.pepes[k] = { n: 1 }; }); assert.deepStrictEqual(J(deco(P)[0].ids), ["mood-sad"]); assert.ok(G.ownsLimited(P, "mood-sad")); assert.strictEqual(deco(P).length, 0);
+  delete P.limited.got["mood-sad"]; P.pepes = {}; assert.deepStrictEqual(J(deco(P)[0].ids), ["mood-sad"], "照 codexPaid 補，佩佩送走了也算");
+  const F = G.newProfile("free"); Object.assign(F.pepes, fresh(keys(moodPages)).pepes); assert.strictEqual(deco(F).length, 0);
+});
 console.log(`圖鑑的牆：${pass} passed`);

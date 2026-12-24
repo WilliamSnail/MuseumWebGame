@@ -54,7 +54,14 @@ async only => {
     add(tube, new TorusGeometry(0.1, 0.022, 10, 32), metal, 0, -1.58, 0); tube.rotation.set(0.62, 0, -0.86, "ZXY"); g.add(tube);
     return { obj: g, layers: { "": g }, w: 256, h: 256, cam: { at: [0.02, -0.05, 0], from: [0, 0.3, 9], see: 2.72 } };
   }
-  const MAKE = { "gallery/chest-gold": () => chest("gold"), "gallery/chest-silver": () => chest("silver"), "gallery/chest-copper": () => chest("copper"), "cellar_board/prop-new": small };
+  // ---------- 手作坊放帽子的矮圓台：木頭的，邊上壹圈細銅線。鏡頭跟 rooms/workshop/hat_show_3d.js 的壹樣高（EYE），帽子放上去才對得起來 ----------
+  function plinth() {
+    const g = new Group(), wood = mat("wood", { color: "#b98a55", repeat: [3, 0.4] }), top = mat("wood", { color: "#c4935c", repeat: [0.22, 0.22] }), metal = mat("brass", { color: "#e0b04a", rough: 0.28 }), pts = [[0.93, -0.2], [0.99, -0.18], [0.99, -0.14], [0.94, -0.12], [0.93, -0.07], [0.97, -0.05], [0.985, -0.02], [0.97, 0]];
+    add(g, new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), 96), wood); add(g, new CylinderGeometry(0.97, 0.97, 0.002, 96), top); add(g, new TorusGeometry(0.945, 0.016, 10, 96), metal, 0, -0.095, 0, Math.PI / 2); add(g, new TorusGeometry(0.86, 0.008, 8, 96), metal, 0, 0.002, 0, Math.PI / 2);
+    return { obj: g, layers: { "": g }, w: 432, h: 100, cam: { at: [0, -0.095, 0], from: [0, -0.095 + 9 * Math.sin(0.12), 9 * Math.cos(0.12)], see: 2.02 } };
+  }
+  const MAKE = { "gallery/chest-gold": () => chest("gold"), "gallery/chest-silver": () => chest("silver"), "gallery/chest-copper": () => chest("copper"), "workshop/hat-plinth": plinth, "cellar_board/prop-new": small };
+  const X2 = await import("/src/fx/things_codex.js"); X2.DECOS.forEach(id => { MAKE[id.startsWith("mood-") && X2.makeDeco(id).layers[""] ? "gallery/frame-" + id : "gallery/" + id] = () => { const o = X2.makeDeco(id); o.still(); return Object.assign(o, { obj: o.g }); }; }); // 圖鑑的裝飾：造型在 web/src/fx/things_codex.js
 
   // ---------- 照相：左上來的光，畫兩倍大再縮小，邊才不會鋸齒 ----------
   const X = 3, out = {}, canvas = document.createElement("canvas"), ren = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true }); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.15; ren.setClearColor(0, 0);

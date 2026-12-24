@@ -441,11 +441,11 @@ export const ART = (() => {
       (defs ? `<defs>${defs}</defs>` : "") + pre + `<g class="f-breathe" style="transform-origin:100px 186px">${b.fig}</g></svg>`;
   }
   const headTop = (pick, o = {}) => build(pick, { custom: o.custom, fit: o.fit, silhouette: 1 }).headTop;
-  // 只畫壹頂帽子（列表、換帽子用）：照帽子的高度取景，正方形。眼鏡、圍巾這類不是戴在頭頂的，畫戴著的佩佩
-  const hatPic = name => {
-    const H = hatOf(name); if (!H.h) return frog({ 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: name, 姿勢: "站著" }, { noBg: true });
-    const m = Math.max(H.h + 30, 104); return svgOpen(`${100 - m / 2} ${118 - m} ${m} ${m}`, name) + H.svg(100) + "</svg>";
-  };
+  // 只有那壹樣，沒有佩佩：中間 x=100，底邊在 h。畫在身上的六樣（首飾）自己擺壹個位置放大，跟帽子差不多大：[wear 要的位置, 放大幾倍, 放大前最低在哪]
+  const ALONE = { 淚滴耳環: [{ ax: 14, ay: 50 }, 2.6, 67], 瓜子項鍊: [{ ny: 50, nw: 36 }, 1.8, 70], 金瓜子項鍊: [{ ny: 50, nw: 36 }, 1.8, 70], 彩虹圍巾: [{ ny: 50, nw: 36 }, 1.5, 86], 縫過的領結: [{ ny: 50 }, 2, 69], 黑絨領結: [{ ny: 50 }, 2, 64] };
+  const hatOnly = (name, h = 100) => { const H = hatOf(name), a = ALONE[name]; return a ? `<g transform="translate(100 ${h}) scale(${a[1]}) translate(-100 ${-a[2]})">${H.wear(a[0])}</g>` : H.svg(h); };
+  // 只畫壹頂帽子（列表、換帽子用）：照帽子的高度取景，正方形
+  const hatPic = name => { const m = Math.max(hatOf(name).h + 30, 104); return svgOpen(`${100 - m / 2} ${118 - m} ${m} ${m}`, name) + hatOnly(name) + "</svg>"; };
   // 帽子底邊中心與縮放：倒立時帽子放在右邊地上
   const hatSpot = (pick, o = {}) => build(pick, { custom: o.custom, fit: o.fit, silhouette: 1 }).hat;
 
@@ -934,7 +934,7 @@ export const ART = (() => {
     return s;
   } };
   // 整座換掉的展台、畫的框（12-24）：圖在 web/public/gallery/。箱子分後面、前面兩張，佩佩夾在中間（tools/dev/shot/props_bake.cjs 算的）；框是 tools/assets/orn_frame.py 拼的
-  const METALS = ["gold", "silver", "copper"], standBox = id => (METALS.some(m => id === "chest-" + m) ? `/gallery/${id}` : null), artFrame = id => (METALS.some(m => id === "orn-" + m) ? `/gallery/frame-${id}.webp` : null);
+  const METALS = ["gold", "silver", "copper"], standBox = id => (/^mood-(happy|angry)$/.test(id) || METALS.some(m => id === "chest-" + m) ? `/gallery/${id}` : null), artFrame = id => (/^mood-(sad|gopnik)$/.test(id) || METALS.some(m => id === "orn-" + m) ? `/gallery/frame-${id}.webp` : null);
   // 展台裝飾：紅絨緞帶（掛在每一座展台的邊上，中間別一顆金色徽章）；只是好看
   function standDeco(id) {
     if (id === "foe-f4g") { // 未乾的墨跡展台布：深藍的布，邊上滴下幾滴墨
@@ -1007,7 +1007,7 @@ export const ART = (() => {
 
   return {
     frog, headTop, pillow, exhibit, exhibitDiffs, floorPlan, icon, stamp, silhouette, COLORS, RARITY_COLORS, TINT,
-    hatSpot, hatPic, cellarScene, jobBadge, altar, altarSpots, gear, GEAR, cicon, CICONS,
+    hatSpot, hatPic, hatOnly, cellarScene, jobBadge, altar, altarSpots, gear, GEAR, cicon, CICONS,
     holidayIcon, standDeco, standBox, artFrame, nameCorner, // 第 4 版（11-09，決定 0030）：節日的小圖示、展台裝飾、名牌框
     // 登記表：設計者加新選項時可以直接加一筆（例如 ART.parts.HATS.牛仔帽 = { h: 30, svg: h => "..." }）
     parts: { POSE, MOODS, HATS, AURA, PSIZE, PFILL, PMAT, EXHIBITS, ICONS, BGS, ITEMS, GRAD, SCENES, JOBS, HOL },

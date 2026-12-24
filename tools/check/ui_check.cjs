@@ -36,7 +36,7 @@ const SCREENS = [
   { id: "codex", name: "圖鑑" }, { id: "codex:foil", name: "圖鑑：閃卡" }, { id: "codex:foil:超稀有:大", name: "圖鑑：打開大的閃卡" }, { id: "codex:forbidden", name: "圖鑑：禁忌・突變" },
   { id: "office", name: "館長室" },
   { id: "office:upgrades", name: "館長室：升級" },
-  { id: "lobby:pet", name: "大廳：打字的畫面（還沒打）" }, { id: "lobby:petask", name: "大廳：打字的框" }, { id: "lobby:petdone", name: "大廳：打字的畫面（打好了）" }, { id: "lobby:petend", name: "大廳：打好以後的句子" }, { id: "crate", name: "地下重造：木箱（決定 0207）" }, { id: "crate:pick", name: "地下重造：選隊員" }, { id: "crate:hats", name: "地下：帽子給的招" }, { id: "crate:dark", name: "地下：隊員站在暗處" }, { id: "crate:dark:long", named: true, name: "地下：招式鈕的說明很長" }, { id: "crate:hatsyou", name: "地下：帽子幫你的檢定" }, { id: "crate:hatsfirst", name: "地下：帽子幫你檢定（第 1 回合）" }, { id: "crate:hatsroll", name: "地下：重擲的骰子牌" }, { id: "crate:hatspink", name: "地下：帽子讓你推多幾點" }, { id: "crate:hatsdull", name: "地下：不用按的帽子壞了" }, { id: "crate:asked", name: "地下首頁：邀請中的位子" }, { id: "crate:hatsbroke", name: "地下：帽子壞了" }, { id: "crate:hatson", name: "地下：帽子不用按的本事" }, { id: "crate:caps", name: "地下重造：選隊員（九頂鴨舌帽）" }, { id: "crate:hold", name: "地下重造：場上有人拿著東西" }, { id: "crate:know", name: "地下重造：剛看懂牠" }, { id: "crate:last", name: "地下重造：做完還有效的" }, { id: "crate:lend", name: "地下重造：借館友的佩佩" }, { id: "crate:lent", name: "地下重造：借了壹隻" }, { id: "crate:lentgo", name: "地下重造：帶著借來的進場" }, { id: "crate:been", name: "地下重造：木箱，過過幾種過法" }, { id: "crate:board", name: "地下重造：B1 那場" },
+  { id: "lobby:pet", name: "大廳：打字的畫面（還沒打）" }, { id: "lobby:petask", name: "大廳：打字的框" }, { id: "lobby:petdone", name: "大廳：打字的畫面（打好了）" }, { id: "lobby:petend", name: "大廳：打好以後的句子" }, { id: "crate", name: "地下重造：木箱（決定 0207）" }, { id: "crate:pick", name: "地下重造：選隊員" }, { id: "crate:findpick", named: "改到道具時點名量", name: "地下重造：選道具，有收著的那壹排" }, { id: "crate:finds", named: "改到道具時點名量", name: "地下重造：道具匣，有收著的" }, { id: "crate:finds:glove", named: "改到道具時點名量", name: "地下重造：收著的道具，選好誰、再選哪壹格" }, { id: "crate:finds:torch", named: "改到道具時點名量", name: "地下重造：收著的道具，用過第二種以後" }, { id: "crate:finds:bell", named: "改到道具時點名量", name: "地下重造：收著的道具，用過第三種以後" }, { id: "crate:hats", name: "地下：帽子給的招" }, { id: "crate:dark", name: "地下：隊員站在暗處" }, { id: "crate:dark:long", named: true, name: "地下：招式鈕的說明很長" }, { id: "crate:hatsyou", name: "地下：帽子幫你的檢定" }, { id: "crate:hatsfirst", name: "地下：帽子幫你檢定（第 1 回合）" }, { id: "crate:hatsroll", name: "地下：重擲的骰子牌" }, { id: "crate:hatspink", name: "地下：帽子讓你推多幾點" }, { id: "crate:hatsdull", name: "地下：不用按的帽子壞了" }, { id: "crate:asked", name: "地下首頁：邀請中的位子" }, { id: "crate:hatsbroke", name: "地下：帽子壞了" }, { id: "crate:hatson", name: "地下：帽子不用按的本事" }, { id: "crate:caps", name: "地下重造：選隊員（九頂鴨舌帽）" }, { id: "crate:hold", name: "地下重造：場上有人拿著東西" }, { id: "crate:know", name: "地下重造：剛看懂牠" }, { id: "crate:last", name: "地下重造：做完還有效的" }, { id: "crate:frame", name: "地下重造：把牠撞到空畫框前面" }, { id: "crate:lend", name: "地下重造：借館友的佩佩" }, { id: "crate:lent", name: "地下重造：借了壹隻" }, { id: "crate:lentgo", name: "地下重造：帶著借來的進場" }, { id: "crate:been", name: "地下重造：木箱，過過幾種過法" }, { id: "crate:board", name: "地下重造：B1 那場" }, { id: "bundle", name: "拆布包：還沒拆" },
   { id: "cellarlock", name: "地下：入口牆上的星盤鎖和銅門" }, // 1/4 才給玩家看
   { id: "cellarlock:lock", name: "地下：星盤鎖" }, // 12-18 重做，1/4 才給玩家看（#cellarlock 是開發用的預覽）
   { id: "cellarlock:door3", name: "地下：銅門（三張紙片）" },
@@ -287,15 +287,15 @@ async function openBrowser(bars, extra = []) {
   if (!page) { kill(); throw new Error("瀏覽器 40 秒還沒開起來（電腦太忙？先看 npm run who）"); }
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise(r => ws.addEventListener("open", r, { once: true }));
-  let id = 0, gone = false; const wait = new Map(), errs = []; // errs：頁面自己的程式出錯（takeErrors 拿走就清空）
+  let id = 0, gone = false; const wait = new Map(), errs = [], hooks = []; // hooks：on() 登記的，瀏覽器送來的每一則都給（要聽主控台、時間軸的用）；errs：頁面自己的程式出錯（takeErrors 拿走就清空）
   // 瀏覽器半路關掉：還在等的都要報錯。不然程式沒事可等，會靜靜結束、還算成功
   ws.addEventListener("close", () => { gone = true; for (const r of wait.values()) r({ error: { message: "瀏覽器半路關掉了" } }); wait.clear(); });
-  ws.addEventListener("message", m => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } if (d.method === "Runtime.exceptionThrown") errs.push(errText(d.params.exceptionDetails)); });
+  ws.addEventListener("message", m => { const d = JSON.parse(m.data); hooks.forEach(f => f(d)); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } if (d.method === "Runtime.exceptionThrown") errs.push(errText(d.params.exceptionDetails)); });
   const send = (method, params = {}) => gone ? Promise.reject(new Error("瀏覽器已經關掉了")) : new Promise(r => { id++; wait.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
   const evaluate = async code => { const r = await send("Runtime.evaluate", { expression: code, awaitPromise: true, returnByValue: true }); if (r.error) throw new Error(r.error.message); if (r.result && r.result.exceptionDetails) throw new Error((r.result.exceptionDetails.exception || {}).description || "JS 出錯"); return r.result.result.value; };
   const close = () => { cdpClose(ws); kill(); };
   await send("Page.enable"); await send("Runtime.enable");
-  return { prof, send, evaluate, close, takeErrors: () => [...new Set(errs.splice(0))] };
+  return { prof, send, evaluate, close, on: f => { hooks.push(f); }, takeErrors: () => [...new Set(errs.splice(0))] };
 }
 
 // 等畫面真的開了：debug_boot.js 開好才有這個記號（要是開發版、網址有 #畫面）。12-23 任務板照到開場布幕，還說沒問題；照圖工具也照到還沒換過去的大廳

@@ -13,6 +13,7 @@ const STEPS = [
   ["主資料夾拉到最新（上線完、開副本）：乾淨的才動，沒存的、別的分支、不能往前的不動（12-24）", ["test/tools/main_folder.test.cjs"]],
   ["清工作副本：刪 worktree 前先停 git 監看、core.fsmonitor 設 false（11-21）；12-05 起也收已併的本機分支（認 squash 合併的 PR）", ["test/tools/wt_clean.test.cjs"]],
   ["自動流程健康檢查：失敗的流程、repo 設定、堆著的舊分支（12-05）", ["test/tools/actions_health.test.cjs"]],
+  ["排地下草圖的工具：外形、機關、套上場景（12-24）", ["test/tools/map_make.test.cjs"]],
   ["原味量測（npm run story:flavor）：量法、每天有沒有佩佩的東西、警告、不算帳本的謎底欄位（12-11）", ["test/tools/story_flavor.test.cjs"]],
   ["追梗（npm run story:threads）：線索有主、收線要有看懂、看懂拿得到、信仰線要登記；W52 起擋、舊帳只警告（12-11）", ["test/tools/story_threads.test.cjs"]],
   ["同一種手法一週最多一種：抓得到兩種、舊的週不管（12-22）", ["test/tools/story_device.test.cjs"]],
@@ -50,8 +51,6 @@ const STEPS = [
   ["全館投票（時間窗、一人一票、改票一次、名字、平手、比例、統計守恆、規則擋讀，決定 0166）", ["test/story/vote.test.cjs"]],
   ["全館投票的畫面判斷（入口時間、畫哪壹種、名字和送出鈕、備用句子、比例、館友證、接線，決定 0166）", ["test/story/vote_screen.test.cjs"]],
   ["留下痕跡（留言牌、按讚、影子、幽影）", ["test/coop/coop_trace.test.cjs"]],
-  ["打怪的新玩法（怪物的九種個性、佩佩的顏色和組合、完美招式兩次、引開、鼓舞、分膽、安慰、看清、你適合、助手補位）", ["test/cellar/cellar_traits.test.cjs"]],
-  ["地下室改版：打怪物和每層的小地圖（1～4 人、看穿和推的加成、安撫、擋、招式一場一次、守門兩階段、撤退、地圖每天一張、房間一趟走得完，決定 0067）", ["test/cellar/cellar_fight.test.cjs"]],
   ["前端錯誤回報（清掉個資、長度上限、每頁最多 5 筆、每人每分鐘最多 5 筆、同天同樣的算同壹筆、接線，決定 0125）", ["test/game/client_error.test.cjs"]],
   ["邀請、隊伍、一起融合", ["test/coop/party.test.cjs"]],
   ["圖的點擊範圍（背景看不到的部分點不到）", ["test/web/art_hit.test.cjs"]],
@@ -61,6 +60,9 @@ const STEPS = [
   ["手作坊的帽子庫存（按「做」用哪一頂、先造再做、做不了的原因、總開關沒開照舊，12-24）", ["test/web/hat_stock.test.cjs", "test/web/hat_crew.test.cjs", "test/web/hat_swap_ui.test.cjs", "test/web/hat_keep.test.cjs"]],
   ["地下的地圖可以轉（八個角度每一格都點得中、後牆會變矮、沒轉和手機跟以前一樣，12-24）", ["test/web/board_turn.test.cjs"]],
   ["地下的立體寶箱（打開以前三種一模一樣、蓋子掀起來才說裡面是什麼、開過就一直開著，12-24）", ["test/web/board_chest.test.cjs"]],
+  ["只有帽子的平面圖（每頂量過大小、看起來差不多大、說明卡按了有動作，12-24）", ["test/web/hat_fit.test.cjs"]],
+  ["拆布包的立體東西（每樣都演得完、演完回到同一個樣子、光裡那一小團不留下來，12-24）", ["test/web/bundle.test.cjs"]],
+  ["圖鑑收滿送的裝飾（展廳的小圖都在、大小對得上、立體的演得完，12-24）", ["test/web/codex_deco.test.cjs"]],
   ["地下的舊帽子變立體（每種招都有動作、最多 1.2 秒、離開會釋放、觸手停手就停，12-24）", ["test/web/hats3d.test.cjs"]],
   ["每週劇情（任務、獎勵、週章、換日換週、書、劇情線、備用週）", ["test/story/story.test.cjs"]],
   ["幕（照順序演、補演、until 以後收進圖書館、名牌空了又回來、值班欄、等幕的書、壞資料）", ["test/story/scenes.test.cjs"]],
@@ -69,6 +71,7 @@ const STEPS = [
   ["兌換所和技能成長（裝備、提升技能、上課、試煉房間、跟館友學、限定頭飾）", ["test/game/shop.test.cjs"]],
   ["每週排行榜（同分、第一週、相減、壞存檔、暱稱清理、2000 字、建議，決定 0039）", ["test/web/board.test.cjs"]],
   ["圖鑑室的牆：一種長相一格、星星、舊存檔一個都不少（12-24）", ["test/game/codex.test.cjs"]],
+  ["圖鑑主題頁：10 頁、領獎（12-24）", ["test/game/codex_themes.test.cjs"]],
   ["館友證和典藏冊的摘要（只讀存檔、稀有度分開算、自由模式）", ["test/game/pass.test.cjs"]],
   ["大廳導覽圖上的館友（名單 → 每間房有誰、白名單、放不下的「+N」）", ["test/game/mates.test.cjs"]],
   ["限時活動（時間邊界、台灣時間、開始時在活動內算到走完、試煉加成、壞資料，決定 0041）", ["test/story/events.test.cjs"]],
@@ -121,7 +124,7 @@ const STEPS = [
   ["館外股票照真實股價的比例（倍數、換股數市值不變、開盤拉回有上限賺不到、真實價、畫面欄位，規劃 2.8h）", ["test/stock/stock_peg.test.cjs"]],
   ["台股盤中解析：沒有成交價時用買賣中間價，不會被當成沒新行情", ["test/stock/stock_tw_mis.test.cjs"]],
   ["新玩家的起始籌碼由文化部補助（從已知世界搬、記 cultureStart、人數上限、池子吃緊、舊錢包不動，決定 0082）", ["test/casino/culture_start.test.cjs"]],
-  ["限定帽子的能力（探索加成、少扣理智、擋損失、回理智、打怪招式、館內效果、說明文字，決定 0085）", ["test/game/limited_fx.test.cjs"]],
+  ["限定帽子的能力（探索加成、少扣理智、擋損失、回理智、館內效果、說明文字，決定 0085）", ["test/game/limited_fx.test.cjs"]],
   ["三支經濟腳本（價格總表、寫死金額掃描、正式站帳面的檢查，翊文 11-15）", ["test/tools/econ_scripts.test.cjs"]],
   ["館外股倍數改了（台股 ×1、美股 ×32，決定 0081）：舊的換過的再換壹次、錢包市值不變、之後不再換", ["test/stock/stock_repeg.test.cjs"]],
   ["水位三人合計（朱翊文從 11-20 起算、起點是進來那刻的淨值、虧的不扣、門檻照舊、預設不收他的名字，決定 0148）", ["test/casino/pool_three.test.cjs"]],
@@ -187,6 +190,8 @@ const STEPS = [
   ["館友證的廳徽章（九枚都有字、從現有紀錄算、大廳和公佈欄另外記、賭場看伺服器、自由模式不顯示、壞資料，12-10）", ["test/social/room_badges.test.cjs"]],
   ["交代人資料打包（shared/npc/givers.js 跟上 content/givers）", ["test/tools/givers_pack.test.cjs"]],
   ["地下重造的規則（決定 0207）", ["test/cellar/board.test.cjs"]],
+  ["空畫框的作用：躲得住、撞過去那壹招就沒了（12-24）", ["test/cellar/frame.test.cjs"]],
+  ["地下的場地不是長方形：木框沿著邊走、挖掉的格子（12-24）", ["test/cellar/board_edge.test.cjs"]],
   ["選過的事，後面的內容讀得到（照自己選過的換字、檢查，12-22）", ["test/story/choice.test.cjs"]],
   ["每日內容放玩家自己打的短字：只有自己看得到、沒打的看預設（12-24）", ["test/story/pet_name.test.cjs"]],
   ["決定的號碼跟 main 撞了自動換下一號（12-22）", ["test/tools/decision_renumber.test.cjs"]],
@@ -201,12 +206,14 @@ const STEPS = [
   ["新的地下一起下去：同時動、倒數、離開、旅客自己動（決定 0211）", ["test/cellar/board_party.test.cjs"]],
   ["地下的道具：六種真的有用、每日發放、背包不會爆（決定 0208）", ["test/cellar/items.test.cjs"]],
   ["自己挑幾份、活動送的：換幾次都不會多、滿了不能挑、壹場活動壹次、籌碼莊家出（決定 0236）", ["test/cellar/treat.test.cjs"]],
+  ["寶箱箱底的布包：壹天壹個骰子、保底、三倍和活動不相乘、過了才拆、壹天拆壹個、不重複、舊存檔", ["test/cellar/parcel.test.cjs"]],
   ["分段配樂：換段對在拍子上、檔案夠長、停得掉（12-22）", ["test/web/fx_stages.test.cjs"]],
   ["地下常設房：打包跟上、每間走得通（決定 0207）", ["test/tools/cellar_pack.test.cjs"]],
    ["兩個人一起做：誰在做什麼、會不會改到同一個檔（翊文 12-22）", ["test/tools/team.test.cjs"]],
   ["這塊是誰負責的：開工會擋、路線圖新加的行寫錯人會擋（翊文 12-24）", ["test/tools/owners.test.cjs"]],
   ["這台電腦上誰正在改哪裡：還沒開 PR 的也看得到（翊文 12-23）", ["test/tools/nearby.test.cjs"]],
    ["幾支檢查同時跑：壞一支就算沒過、其他照跑完", ["test/tools/par.test.cjs"]],
+   ["推之前的快檢查 npm run quick：跟 main 比的跟 CI 一樣多、清單裡的 CI 都會跑、改到什麼跑什麼（12-25）", ["test/tools/quick.test.cjs"]],
    ["換掉的舊程式跟活的有沒有漏接：功能只剩舊的在用、活的還在叫舊的、字還是舊說法、開關開了說明沒改（翊文 12-22）", ["test/tools/retired.test.cjs"]],
    ["退役的程式都對得上（tools/check/retired.cjs）", ["tools/check/retired.cjs"]],
    ["同一件事寫在兩個地方的，兩邊一樣（翊文 12-22）", ["test/tools/links.test.cjs"]],
@@ -250,7 +257,6 @@ const STEPS = [
   ["ui:check 不連到別人的 dev server（11-22）：預設找空的埠、埠被占著就報錯、--url 警告並比對是不是這個資料夾的", ["test/tools/ui_check_server.test.cjs"]],
   ["假伺服器（11-22，讓賭場、銀行不用登入就能看）：畫面叫的動作都有假資料或列為不處理、假資料沒有真人資料、錄製腳本和假伺服器 key 一致", ["test/web/mock_net.test.cjs"]],
   ["ship／gh_lib 等 CI、等部署：用 REST 輪詢 run 的狀態、網路短暫錯誤重試、不再因 gh run watch 中斷誤報失敗（11-16）", ["test/tools/gh_wait.test.cjs"]],
-  ["每天新關卡的工具（每種打法每一層都過檢查、少寫預告會說、調難度、今天的點放進地圖，決定 0067）", ["test/tools/new_level.test.cjs"]],
   ["交過的委託不能再交", ["test/story/commission_keep.test.cjs"]],
   ["每週任務的旁白", ["test/story/story_words.test.cjs"]],
   ["functions 用到的名字都有 import（11-15：casino.js 少 import NUM，日報每天 ReferenceError）", ["test/tools/functions_imports.test.cjs"]],
@@ -382,7 +388,7 @@ const di = process.argv.indexOf("--date"), dArg = di >= 0 ? process.argv[di + 1]
 const dayMs = /^\d{1,3}$/.test(dArg) ? Date.now() + dArg * 864e5 : Date.parse(dArg + "T06:00:00+08:00");
 if (di >= 0 && !(dayMs > 0)) { console.log("--date 要寫日期（2026-12-28）或幾天後（1）"); process.exit(2); }
 const env = dArg ? { ...process.env, TEST_DATE_OFFSET: String(dayMs - Date.now()), NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require ${JSON.stringify(path.join(__dirname, "tools", "fake_date.cjs").split("\\").join("/"))}`.trim() } : process.env;
-const REAL = new Set(["heavy", "nearby", "browser_sweep"].map(n => `test/tools/${n}.test.cjs`)); // 拿檔案的時間跟現在比的，要用真的時鐘
+const REAL = new Set(["heavy", "nearby", "browser_sweep", "wt_clean", "web_idle", "handoff_tidy"].map(n => `test/tools/${n}.test.cjs`)); // 拿檔案的時間跟現在比的，要用真的時鐘：漏掉的話半夜 0～5 點一定沒過，所有 PR、部署一起卡住（tools/check/test_list.cjs 會擋）
 if (dArg) console.log("當成 " + new Date(dayMs + 288e5).toISOString().slice(0, 16).split("T").join(" ") + "（台灣）來跑");
 const JOBS = Math.max(1, Number(process.env.TEST_JOBS) || HEAVY.jobs());
 const t0 = Date.now();

@@ -58,7 +58,7 @@ export function bpStep(run, who, act, data = {}, now = 0) {
     const a = bpClean(data.a), id = String(data.id || ""); if (!a) return no(W.none); if (a.k === "item" && !p.bag.concat((p.found || []).map(x => x.id)).includes(a.item)) return no(W.none);
     const was = a.k === "walk" && s.mode === "turn" ? JSON.stringify(s) : null, r = bdAct(s, who, id, a); if (!r.ok) return no(r.why);
     out.id = id; out.a = a; out.ev = r.ev; if (data.nonce) out.nonce = String(data.nonce).slice(0, 24);
-    run.undo = was && !r.ev.some(e => e.t !== "move") ? { by: who, s: was } : null; if (p.done) { p.done = false; bpIdle(run); } // 按了結束又想動：算還沒結束
+    run.undo = was && !r.ev.some(e => e.t !== "move") ? { by: who, s: was } : null; p.done = false; bpIdle(run); // 按了結束又想動：算還沒結束。有的道具會讓隊友也變成還沒結束，沒有人按著就不倒數
     if (a.k === "walk" && s.mode === "walk" && id === (bpYou(s, who) || {}).id) { // 逛的時候：自己的佩佩跟上；帶頭的人走，旅客也跟上
       const lead = bpHumans(s)[0], follow = [who].concat(lead && lead.id === who ? bpNpcs(s).map(x => x.id) : []);
       for (const w of follow) for (const m of bdFollow(s, w, id)) { if (s.mode !== "walk") break; const q = bdAct(s, w, m.id, { k: "walk", x: m.x, y: m.y }); if (q.ok) out.side.push(q.ev); }

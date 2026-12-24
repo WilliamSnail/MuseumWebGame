@@ -24,7 +24,7 @@ function withFirst() {
   G.setRng(G.mulberry32(11)); G.assignJob(P, "detective"); G.setRng(null);
   P.vname = "阿明"; P.myth = 4; P.mythFrom = { "book:b1": 4 }; P.quirks = [{ type: "mania", cat: "顏色", opt: "紅", since: DAY, until: G.nowMs() + 3 * 86400000, task: "hug", done: [] }]; P.sanity = 31; // 怪癖是 11-09 的格式（有 until、task，決定 0027），存檔讀回來才會一樣 P.mood = 62;
   P.skillTicks = { 觀察: true }; P.hugDays = ["2026-11-07"]; P.oddSeen = { talk: DAY }; P.swapNext = true; P.bout = { id: 3, left: 2 };
-  P.cellar.run = { floor: 2, room: 1, team: ["x"] }; P.visit.deepest = 2;
+  P.cellar.run = { floor: 2, room: 1, team: ["x"], extra: { id: "r1" } }; P.visit.deepest = 2;
   return P;
 }
 // 加第二位，選職業（藝術史學者）、抽小優缺點（決定 0028；以前是挑第 0 位候選人）
@@ -103,7 +103,7 @@ T("號碼不重複：三個位子 1、2、3；還沒選職業的換來換去還�
 T("換來換去欄位不會掉：A ⇄ B 換 5 次，兩位各自的欄位都跟原本一樣，整個 P 也一樣", () => {
   const P = withFirst();
   addSecond(P);
-  P.sanity = 44; P.quirks = [{ type: "phobia", cat: "帽子", opt: "皇冠" }]; P.cellar.run = { floor: 1, room: 0, team: ["y"] }; P.hugDays = [DAY];
+  P.sanity = 44; P.quirks = [{ type: "phobia", cat: "帽子", opt: "皇冠" }]; P.cellar.run = { floor: 1, room: 0, team: ["y"], extra: { id: "r2" } }; P.hugDays = [DAY];
   const b = mine(P);
   G.switchVisitor(P, "v1");
   const a = mine(P);
