@@ -35,7 +35,7 @@ export function pubLot(l, o) {
   const now = l.top != null
     ? h("p", { class: "gc-now" + (l.mineTop ? " me" : "") }, h("small", null, "現在最高"), h("b", null, casNum(l.top)), h("span", null, l.mineTop ? "是你" : who))
     : h("p", { class: "gc-now none" }, h("small", null, CAS_AUC.noTop), h("b", null, casNum(l.reserve)), h("span", null, "起"));
-  const meta = h("p", { class: "gc-meta" }, left, l.late ? h("span", { class: "gc-late" }, `有人搶，延到 ${clock(l.closeAt)}（最晚 ${clock(l.lastAt)}）`) : h("span", null, `${date(l.closeAt)} ${clock(l.closeAt)} 收標`), l.ceil > 0 ? h("span", null, `最多喊到 ${casNum(l.ceil)}`) : null); // 底價：沒人喊的時候就是上面那個數字，有人喊了寫在「誰喊過」最下面
+  const meta = h("p", { class: "gc-meta" }, left, l.late ? h("span", { class: "gc-late" }, `有人搶，延到 ${clock(l.closeAt)}`, h("i", null, `，最晚 ${clock(l.lastAt)}`)) : h("span", null, `${date(l.closeAt)} ${clock(l.closeAt)} 收標`), l.ceil > 0 ? h("span", null, `最多喊到 ${casNum(l.ceil)}`) : null); // 底價：沒人喊的時候就是上面那個數字，有人喊了寫在「誰喊過」最下面
   let act;
   if (l.mineSeller) act = h("div", { class: "gc-act" }, l.canCancel ? btn(CAS_AUC.cancel, () => o.cancel(l.id), "small gal-btn", { disabled: dis }) : h("p", { class: "gc-say" }, "你的畫，有人喊了，等收標"));
   else if (l.mineTop) act = h("div", { class: "gc-act" }, h("p", { class: "gc-say me" }, CAS_AUC.youTop, h("small", null, l.full ? "喊到上限了，沒有人能再超過你" : `鎖住 ${casNum(l.top)}，被超過會馬上退`)));
