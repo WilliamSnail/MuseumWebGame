@@ -22,7 +22,6 @@ function world(N, cfg, seed) {
   G.setRng(G.mulberry32(seed));
   const house = G.casHouseFix(G.casHouseNew(), D0).house;
   const wallets = Array.from({ length: N }, () => G.casWalletFix(G.casWalletNew(), D0));
-  const room = G.CELLAR[0].rooms.map(r => r.id);
   const out = { resets: 0, resetMint: 0, ticketIn: 0, taxIn: 0, frozenDays: 0, budgetMin: Infinity, dayZero: null, snaps: {} };
   const ticketDay = Math.round(VISITORS * SCORE * TICKET * SHARE);
   for (let d = 0; d < DAYS; d++) {
@@ -46,7 +45,7 @@ function world(N, cfg, seed) {
       for (let k = 0; k < 3; k++) {
         G.casEconPlay(w, house, day);
       }
-      G.casCellarFind(w, house, room[d % room.length], day);
+      G.casCellarDive(w, house, { id: "s", floor: 1 + (d % 5) }, day); // 每天走壹場地下，從海底撈（12-24 以前是撿籌碼）
       G.casJobChips(w, house, ["0", "1", "2", "3", "4"], day);
       if (cfg.tickets) { house.budget += ticketDay; out.ticketIn += ticketDay; }
       if (d % 7 === 0) G.casMint(w, "signWeek", Math.floor(G.NUM.signin.weekChips * 0.5)); // 一半的人全勤

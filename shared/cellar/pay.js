@@ -85,7 +85,7 @@ export const crateLent = (P, day) => { const p = P && P.cellar && P.cellar.pay; 
 // 新的地下走到第幾層，大家從零開始（翊文 12-22：「我們完全重製了，玩家原本的層數可以歸零大家一起來玩，其他解開的不用歸零」，決定 0216）
 //   記在 P.cellar.walk ＝ { best, done: { 層: 日期 } }。舊的 best、floorsDone 不動：章節、徽章、兌換所這些「走過 B幾才有」的還是看舊的，才不會又鎖起來
 export const crateWalk = P => { const w = P && P.cellar && P.cellar.walk; return pyBox(w) ? { best: Math.max(0, Math.floor(+w.best || 0)), done: pyBox(w.done) ? w.done : {} } : { best: 0, done: {} }; };
-// 第一次走過這層。以前沒走過的：靈感、鑰匙、書、結局都跟舊的同一段程式（跟 coop/base.js 的 coopFloorReward 同一招）；以前走過的：靈感再給一次，解開的東西本來就有了，結局不重播
+// 第一次走過這層。以前沒走過的：靈感、鑰匙、書、結局都跟舊的同一段程式（systems.js 的 cellarAdvance）；以前走過的：靈感再給一次，解開的東西本來就有了，結局不重播
 function payFloor(P, floor, day) {
   const c = P.cellar, f = cellarFloor(floor), W = pyPart(c, "walk", { best: 0, done: {} }), done = pyPart(W, "done", {}); if (!f) return null; const first = !done[floor], had = !!(pyBox(c.floorsDone) && c.floorsDone[floor]); done[floor] = done[floor] || day; W.best = Math.max(+W.best || 0, floor); if (!first) return { floorDone: true, floor, first: false, reward: null, events: [], ending: null };
   // clear：第壹次走完這層的那句（text.js 每層的 clear）。以前舊的走過的人，書和鑰匙早就有了，不再說「你多了壹把鑰匙」
