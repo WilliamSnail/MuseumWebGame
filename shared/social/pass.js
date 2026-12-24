@@ -9,7 +9,7 @@ import { BOOK_SEQUELS, RECIPE_TEXT, UNDERSTAND_TEXT, UPGRADE_TEXT } from "../cor
 import { BOOK4, CELLAR, ENDING_CELLAR, FOE_TEXT } from "../cellar/text.js";
 import { cellarDeep } from "../cellar/items.js";
 import { ENDINGS, FORBIDDEN_BOOKS } from "../core/content.js";
-import { CORE_TOTAL, FAILED, RARITY_ORDER, ROLLED, activeQuirks, codexCount, fromKey, hallItem, hallScore, isFree, maxSan, todayStr } from "../core/logic_base.js";
+import { CORE_TOTAL, FAILED, RARITY_ORDER, ROLLED, activeQuirks, codexCount, fromKey, hallItem, hallScore, isFree, madeKeys, maxSan, todayStr } from "../core/logic_base.js";
 import { hallArt } from "./gifts.js";
 import { SHOW_THEMES, SHOW_TIER_NAME, showPosters } from "../story/themeshow.js";
 import { HALL_THEME_TEXT } from "../core/content.js";
@@ -226,10 +226,11 @@ export function passView(P, o = {}) {
   const today = typeof o.today === "string" ? o.today : todayStr();
   const free = isFree(P), rp = roomProgress(P), st = P.stats || {};
   const S = free ? null : storyState(P);
-  // 佩佩：每種稀有度有幾種
+  // 佩佩：每種稀有度做過幾種（換帽子換來的樣子不算，換掉帽子的照樣算）；最近的看收藏裡有的
   const byR = {};
   const keys = Object.keys(P.pepes || {});
-  keys.forEach(k => { const p = fromKey(k); if (p) byR[p[ROLLED]] = (byR[p[ROLLED]] || 0) + 1; });
+  const made = madeKeys(P);
+  made.forEach(k => { const p = fromKey(k); if (p) byR[p[ROLLED]] = (byR[p[ROLLED]] || 0) + 1; });
   const recent = keys.map(k => ({ key: k, first: (P.pepes[k] && P.pepes[k].first) || "" })).filter(x => fromKey(x.key))
     .sort((a, b) => (a.first < b.first ? 1 : a.first > b.first ? -1 : 0)).slice(0, 6).map(x => x.key);
   const best = cellarDeep(P);
@@ -262,7 +263,7 @@ export function passView(P, o = {}) {
     sign: passSign(o),
     vote: o.vote || null, // 全館投票寫下的名字：資料不在存檔（storyVote 只回給本人），不進對外的版本
     pepe: {
-      have: codexCount(P), total: CORE_TOTAL, kinds: keys.length, recent,
+      have: codexCount(P), total: CORE_TOTAL, kinds: made.length, recent,
       byRarity: RARITY_ORDER.filter(r => r !== FAILED).map(r => ({ r, n: byR[r] || 0 })),
       failed: Object.keys(P.failed || {}).length, repaired: Object.keys(P.repaired || {}).length,
       failedList: countList(P.failed, 12), failedTotal: sumCount(P.failed), repairedList: countList(P.repaired, 12), repairedTotal: sumCount(P.repaired),
