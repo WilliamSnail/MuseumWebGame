@@ -176,7 +176,7 @@ export function buyOf(st, chips) {
   return { join, lv, min, max, top, bb, ok: top >= min, buy: clamp(st.buy || bb * 100, min, Math.max(min, top)) };
 }
 function levelEl(l, i, on, no, go) {
-  const [mn, mx] = buyRange(i), small = narrow(), inside = [heapEl(LV_COLOR[i] + ":" + (3 + i * 3), on ? "on" : no ? "off" : "", "lv" + i), h("b", null, small ? [casNum(l[0]) + "／", h("br"), casNum(l[1])] : `${casNum(l[0])}／${casNum(l[1])}`), h("small", null, no ? "籌碼不夠" : small || !go ? "" : `${casNum(mn)}～${casNum(mx)}`)];
+  const [mn, mx] = buyRange(i), small = narrow(), inside = [heapEl(LV_COLOR[i] + ":" + (3 + i * 3), on ? "on" : no ? "off" : "", "lv" + i), h("b", null, small ? (go ? "" : "大盲 ") + casNum(l[1]) : `${casNum(l[0])}／${casNum(l[1])}`), h("small", null, no ? "籌碼不夠" : small || !go ? "" : `${casNum(mn)}～${casNum(mx)}`)];
   if (!go) return h("div", { class: "hd-lv on" }, inside);
   return h("button", { type: "button", class: "hd-lv" + (on ? " on" : "") + (no ? " no" : ""), disabled: no ? true : null, "aria-pressed": String(on), "aria-label": `小盲 ${casNum(l[0])}，大盲 ${casNum(l[1])}，要帶 ${casNum(mn)} 到 ${casNum(mx)}${no ? "，籌碼不夠" : ""}`, onClick: go }, inside);
 }
@@ -184,7 +184,7 @@ function setupArea(st, b, chips, act) {
   const v = st.view, me = v && v.seats.find(s => s.me), k = b.max > b.min ? (b.buy - b.min) / (b.max - b.min) : 0, L = C().levels;
   const own = seatEl({ spot: "me", uid: st.myId || "me", you: true, name: "你", line: chips == null ? "……" : casNum(narrow() && chips >= 1e6 ? Math.floor(chips / 1e4) * 1e4 : chips), label: "你的位子", cards: h("div", { class: "hd-mine" }, b.ok ? heapEl(growHeap(LV_COLOR[b.lv], k)) : null), n: 2, turn: true });
   const seats = b.join ? around(v, me, (s, p) => seatOf(v, Object.assign({}, s, { hole: [], last: null, bet: 0, btn: false }), p, {}), hollow) : ALL.map(hollow);
-  const ask = b.join ? h("p", { class: "hd-ask join" }, st.rebuy ? "籌碼用完了，再帶壹些？" : "坐下來壹起打", h("small", null, `　可以帶 ${casNum(b.min)}～${casNum(b.max)}`)) : h("p", { class: "hd-ask" }, "選盲注", h("small", null, narrow() ? "　小盲／大盲" : "　下面是可以帶上桌的錢"));
+  const ask = b.join ? h("p", { class: "hd-ask join" }, st.rebuy ? "籌碼用完了，再帶壹些？" : "坐下來壹起打", h("small", null, `　可以帶 ${casNum(b.min)}～${casNum(b.max)}`)) : h("p", { class: "hd-ask" }, narrow() ? "選大盲" : "選盲注", h("small", null, narrow() ? "　小盲是壹半" : "　下面是可以帶上桌的錢"));
   const lvs = b.join ? [levelEl([v.level.sb, v.level.bb], b.lv, true, false, null)] : L.map((l, i) => levelEl(l, i, i === b.lv && b.ok, chips != null && chips < buyRange(i)[0], () => act.level(i)));
   return [...seats, own, ask, h("div", { class: "hd-lvs" + (b.join ? " one" : ""), role: "group", "aria-label": "盲注" }, lvs)];
 }
