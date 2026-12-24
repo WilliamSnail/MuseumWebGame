@@ -7,6 +7,7 @@ import { CAS_AUC } from "../../../../shared/casino/auction.js";
 import { casNum } from "../../../../shared/casino/core.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { btn, h } from "../../core/ui_dom.js";
+import { armTwice, disarm } from "../../core/ui_twice.js";
 
 const fill = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => (o[k] != null ? o[k] : m));
 const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -42,7 +43,15 @@ export function pubLot(l, o) {
   else if (l.full) act = h("div", { class: "gc-act" }, h("p", { class: "gc-say" }, fill(CAS_AUC.ceilFull, { n: casNum(l.ceil) })));
   else {
     const [first, ...up] = quickAmts(l.next, l.ceil), more = l.top != null ? up : []; // 還沒人喊：多加只是白付，只留壹顆
-    const cry = (n, cls) => btn([h("span", null, "喊 ", h("b", null, casNum(n))), l.top != null ? h("small", null, `多 ${casNum(n - l.top)}`) : null], () => { if (Date.now() >= (hold[l.id] || 0)) o.bid(l.id, n); }, "gal-btn " + cls, { disabled: dis, "aria-label": `喊 ${casNum(n)} 籌碼，買「${l.title}」` });
+    // 最少的壹口按壹下就喊；加價的兩顆第壹下變「再按壹次」，2 秒沒按、按別顆、有人喊了（整張重畫）都變回來
+    const say = n => [h("span", null, "喊 ", h("b", null, casNum(n))), l.top != null ? h("small", null, `多 ${casNum(n - l.top)}`) : null], name = n => `喊 ${casNum(n)} 籌碼，買「${l.title}」`, arms = new Map();
+    const look = (el, n, on) => { el.classList.toggle("armed", on); el.setAttribute("aria-label", (on ? "再按壹次，" : "") + name(n)); el.replaceChildren(...(on ? [h("span", null, h("b", null, "再按壹次")), h("small", null, `喊 ${casNum(n)}`)] : say(n)).filter(Boolean)); };
+    const press = (el, n, once) => {
+      if (Date.now() < (hold[l.id] || 0)) return;
+      if (once) disarm(); else { if (!arms.has(n)) arms.set(n, armTwice(el, { ms: 2000, on: x => look(x, n, true), off: x => look(x, n, false) })); if (!arms.get(n).press()) return; }
+      o.bid(l.id, n);
+    };
+    const cry = (n, cls) => btn(say(n), e => press(e.currentTarget, n, cls !== "small"), "gal-btn " + cls, { disabled: dis, "aria-label": name(n) });
     act = h("div", { class: "gc-act" + (hold[l.id] > Date.now() ? " gc-wait" : "") }, more.length ? h("div", { class: "gc-more" + (more.length < 2 ? " one" : "") }, more.map(n => cry(n, "small"))) : null, cry(first, "primary gc-main"));
   }
   const inp = h("input", { type: "number", inputmode: "numeric", class: "gal-in", "data-lot": l.id, min: String(l.next), step: String(NUM.auction.unit || 1000), value: o.form.bid[l.id] != null ? String(o.form.bid[l.id]) : String(l.next), "aria-label": `自己打要喊多少，最少 ${casNum(l.next)}`, onInput: e => { o.form.bid[l.id] = e.target.value === "" ? "" : Number(e.target.value); } });
