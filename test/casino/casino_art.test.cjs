@@ -201,6 +201,16 @@ T("名冊和清單：誰手上、經過誰；沒記名字的寫未知；還沒�
   for (let i = 0; i < 40; i++) G.casArtBookAdd(book, "a", { day: DAY, how: "buy", uid: "u1", name: "x", amt: 1 });
   assert.strictEqual(book.works.a.h.length, 12, "經過只留最近幾筆");
 });
+T("我的收藏：經過誰、哪些算新消息、以前是我的（讀同一份名冊）", G => {
+  const N = G.NUM.art.newsDays, x = (names, history) => ({ id: "a", names: names.map(g => ({ name: g, g })), history }), e = (ago, how, g, to) => ({ d: add(DAY, -ago), how, to: to || g || "", amt: 1, ...(g ? { g } : {}) });
+  const kept = x(["me"], [e(9, "buy", "hua"), e(3, "auction", "me")]), gone = x(["hua"], [e(9, "buy", "me"), e(2, "auction", "hua")]), taken = x([], [e(9, "buy", "me"), e(1, "npc", null, "旅客甲")]);
+  assert.strictEqual(G.casArtPath(kept, "me").join(), "館方,hua,你"); assert.strictEqual(G.casArtPath(x([], [e(5, "buy", "me"), e(4, "sell", "me")]), "me").join(), "館方,你,館方", "賣回就回到館方"); assert.strictEqual(G.casArtPath(taken, "me").join(), "館方,你,旅客甲"); assert.strictEqual(G.casArtPath(x([], []), "me").join(), "館方");
+  assert.ok(G.casArtNews(kept, "me", DAY), "拍賣得標：收標時人不一定在"); assert.ok(G.casArtNews(gone, "me", DAY), "我賣出的被人買走"); assert.ok(G.casArtNews(taken, "me", DAY), "旅客帶走");
+  assert.strictEqual(G.casArtNews(x(["me"], [e(0, "buy", "me")]), "me", DAY), null, "自己按的買下不算"); assert.strictEqual(G.casArtNews(x([], [e(5, "buy", "me"), e(0, "sell", "me")]), "me", DAY), null, "自己按的賣回不算");
+  assert.strictEqual(G.casArtNews(gone, "other", DAY), null, "跟我沒關係的不算"); assert.strictEqual(G.casArtNews(gone, null, DAY), null, "不知道自己是誰就不標"); assert.strictEqual(G.casArtNews(x([], []), "me", DAY), null);
+  assert.strictEqual(G.casArtNews(x(["hua"], [e(N + 9, "buy", "me"), e(N + 1, "auction", "hua")]), "me", DAY), null, "太久以前的不標"); assert.notStrictEqual(G.casArtNews(kept, "me", DAY).key, G.casArtNews(gone, "me", DAY).key);
+  assert.ok(G.casArtWasMine(gone, "me") && G.casArtWasMine(taken, "me") && !G.casArtWasMine(kept, "me") && !G.casArtWasMine(gone, null));
+});
 T("上限：換日重算一天幾幅，舊的日期會清掉", G => {
   const C = G.NUM.art, s = fresh(G);
   for (let i = 0; i < C.perDay; i++) G.casArtBuy(s.w, s.house, s.P, work("w" + i), DAY);
