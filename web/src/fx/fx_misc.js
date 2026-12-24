@@ -140,12 +140,26 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
       if (Math.abs(dy) > 0.5) animate(k, [{ transform: 'translateY(' + dy + 'px)' }, { transform: 'translateY(0)' }], { duration: 240, easing: EASE });
     });
   }
+  // 放得下幾則：有按鈕的先放，再照先來後到；至少放一則。room 是這個畫面留給提示的高度（CSS 的 --toast-room，沒寫就都放）。l：[{ h, act }] → [true／false]
+  export function fitToasts(l, room, gap = 4) {
+    const show = l.map(() => !room); if (!room) return show;
+    let used = 0;
+    for (const i of l.map((t, k) => k).sort((a, b) => (l[b].act ? 1 : 0) - (l[a].act ? 1 : 0) || a - b)) { const h = l[i].h + (used ? gap : 0); if (used && used + h > room) continue; show[i] = true; used += h; }
+    return show;
+  }
+  const armToast = (t) => { clearTimeout(t._fxT); t._fxT = setTimeout(() => dismissToast(t), t._ms); };
+  // 放不下的先等（is-wait），等的時候不算時間；有一則收掉就再排一次（12-24：手機賭場兩則一起來，會壓到「發牌」）
+  function seatToasts(w) {
+    const room = parseFloat(getComputedStyle(w).getPropertyValue('--toast-room')) || 0, l = Array.from(w.children).filter((c) => !c.classList.contains('is-out')), was = l.map((c) => c.classList.contains('is-wait'));
+    l.forEach((c) => c.classList.remove('is-wait'));
+    fitToasts(l.map((c) => ({ h: c.offsetHeight, act: c._act })), room).forEach((on, i) => { l[i].classList.toggle('is-wait', !on); if (!on) clearTimeout(l[i]._fxT); else if (was[i]) armToast(l[i]); });
+  }
   function dismissToast(t) {
     if (!t || t.classList.contains('is-out')) return;
     clearTimeout(t._fxT);
     t.classList.add('is-out');
     t.classList.remove('is-in');
-    setTimeout(() => { if (t.parentNode) flipList(t.parentNode, () => t.remove()); }, reduced() ? 180 : 260);
+    setTimeout(() => { const w = t.parentNode; if (w) flipList(w, () => { t.remove(); seatToasts(w); }); }, reduced() ? 180 : 260);
   }
   export function toast(text, o = {}) {
     if (!hasDOM()) return () => {};
@@ -165,17 +179,18 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
       if (ex) {
         ex._n = (ex._n || 1) + 1;
         const tx = ex.querySelector('.fx-toast-text'); if (tx) tx.textContent = key === 'ach' ? '拿到 ' + ex._n + ' 個成就：到賭場的「我的」頁籤看、可以當稱號。' : '任務完成 ' + ex._n + ' 個：到「任務板」領獎勵。';
-        clearTimeout(ex._fxT); ex._fxT = setTimeout(() => dismissToast(ex), ms);
+        ex._ms = ms; if (!ex.classList.contains('is-wait')) armToast(ex);
         return () => dismissToast(ex);
       }
     }
     const t = h('div', 'fx-toast fx-tone-' + toneOf(o.tone));
     if (key) t._key = key;
+    t._ms = ms; t._act = !!(o.action && typeof o.action.run === 'function');
     const dot = h('span', 'fx-toast-dot');
     dot.setAttribute('aria-hidden', 'true');
     t.append(dot, h('span', 'fx-toast-text', String(text)));
     // 按鈕（例如「去看看」）：o.action = { label, run }。label 是純文字；按下去先做 run 再收掉這則
-    if (o.action && typeof o.action.run === 'function') {
+    if (t._act) {
       const ab = h('button', 'fx-toast-act');
       ab.type = 'button';
       ab.textContent = String(o.action.label || '');
@@ -185,11 +200,11 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
     flipList(w, () => w.appendChild(t));
     void t.offsetWidth;
     t.classList.add('is-in');
-    const live = Array.from(w.children).filter((c) => !c.classList.contains('is-out'));
-    const cap = window.innerWidth <= 760 ? 2 : 5; // 最多同時 5 則（原本 3 則，重要的說明會被擠掉）；手機窄，最多 2 則（11-20：疊壹堆擋住操作）
-    while (live.length > cap) dismissToast(live.shift());
+    armToast(t); seatToasts(w);
+    // 太多就收掉最早的，先收只有字的：有按鈕的（被超過、去看拍賣）不要被擠掉。看得到的最多 5 則（原本 3 則，重要的說明會被擠掉），手機窄，最多 2 則（11-20：疊壹堆擋住操作）；在等的最多 3 則
+    const trim = (wait, cap) => { const l = Array.from(w.children).filter((c) => !c.classList.contains('is-out') && c.classList.contains('is-wait') === wait); while (l.length > cap) dismissToast(l.splice(Math.max(0, l.findIndex((c) => !c._act && c !== t)), 1)[0]); };
+    trim(false, window.innerWidth <= 760 ? 2 : 5); trim(true, 3);
     const close = () => dismissToast(t);
-    t._fxT = setTimeout(close, ms);
     t.addEventListener('pointerenter', () => clearTimeout(t._fxT));
     t.addEventListener('pointerleave', () => { if (t.classList.contains('is-out')) return; clearTimeout(t._fxT); t._fxT = setTimeout(close, 3000); });
     t.addEventListener('click', close);
