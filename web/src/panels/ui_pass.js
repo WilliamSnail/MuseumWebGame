@@ -98,7 +98,7 @@ export function openPass(o = {}) {
   // 每個區塊壹行摘要＋「前往」。tab：點了換到冊子的哪壹頁
   const tile = (id, title, big, line, tabId) => {
     const el = h("button", { type: "button", class: "ps-tile", onClick: () => { tab = tabId; draw(); snd("flip"); } },
-      h("b", { class: "ps-tile-t" }, title, h("span", { class: "ps-go", "aria-hidden": "true" }, "看全部 →")), h("span", { class: "ps-tile-n" }, big), line ? h("small", null, line) : null);
+      h("b", { class: "ps-tile-t" }, title, h("span", { class: "ps-go", "aria-hidden": "true" }, "看全部 →")), h("span", { class: "ps-tile-n" }, String(big).split("・").map((x, i) => [i ? "・" : null, h("span", { class: "ps-nb" }, x)])), line ? h("small", null, line) : null);
     return tipOn(el, PASS_TIPS[id]);
   };
   const casOff = v => v.free || !UI.net || !NET.loggedIn; // 自由模式、沒登入：賭場在伺服器，看不到

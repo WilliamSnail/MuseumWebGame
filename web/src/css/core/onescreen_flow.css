@@ -40,6 +40,6 @@
 @media (max-width: 560px) and (min-height: 501px) and (max-height: 700px) and (orientation: portrait) {
   .nb-pass .ps-layout { display: block; overflow: hidden auto; overscroll-behavior: contain; }
   .nb-pass .ps-right { display: block; margin-top: 6px; }
-  .nb-pass .ps-right > .nb-tabs { position: sticky; top: 0; z-index: 3; margin-bottom: 8px; background: #17403f; box-shadow: 0 4px 8px #0006; }
+  .nb-pass .ps-right > .nb-tabs { position: sticky; top: 0; z-index: 3; margin-bottom: 8px; background: #17403f; box-shadow: 0 4px 8px #0006; -webkit-mask: none; mask: none; } /* 不要右邊淡出：後面捲過去的字會透出來；露半顆頁籤就看得出還有 */
   .nb-pass .ps-right > .ps-body { max-height: none; overflow: visible; }
 }
