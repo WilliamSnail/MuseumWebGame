@@ -43,7 +43,8 @@ T("每天的擺法：每場示範擺到那層每張底圖、連續兩個月都�
 });
 T("壹起下去：伺服器找得到今天的場景，別天的、不認得的開不了；常設場景裡也擺著這週那樣東西，跟網頁壹樣", G => {
   const W = week(G).weeks["2026-W47"].week.cellarWeek, sc = Object.assign(J(G.SCENE_DAY), { id: "s-a" }), o = d => ({ data: { days: { "2026-11-16": { week: "2026-W47", n: 1, scene: sc }, "2026-11-18": { week: "2026-W47", n: 3 } }, weeks: { "2026-W47": W } }, today: d, bases: G.SCENE_FLOORS, more: [G.SCENE_DAY] });
-  assert.strictEqual(G.scTogether("s-a", o("2026-11-16")).title, sc.title); assert.strictEqual(G.scTogether("s-a", o("2026-11-18")), null); assert.strictEqual(G.scTogether("沒有這場", o("2026-11-16")), null); assert.strictEqual(G.scTogether("constructor", o("2026-11-16")), null);
+  const day = G.scTogether("2026-W47/s-a", o("2026-11-16")); assert.deepStrictEqual([day && day.title, day && day.id], [sc.title, "2026-W47/s-a"], "網頁送的編號前面有週名：要認得，回去的編號也要壹樣"); assert.strictEqual(G.scTogether("2026-W46/s-a", o("2026-11-16")), null, "別週的不行"); assert.strictEqual(G.scTogether("2026-W47/s-a", o("2026-11-18")), null, "別天的不行");
+  assert.deepStrictEqual(J(G.scTogether("s-a", o("2026-11-16"))), J(day), "送沒有週名的，回去也是有週名的：每場只用壹種編號"); assert.strictEqual(G.scTogether("s-a", o("2026-11-18")), null); assert.strictEqual(G.scTogether("沒有這場", o("2026-11-16")), null); assert.strictEqual(G.scTogether("constructor", o("2026-11-16")), null);
   const mine = G.scWithThing(G.SCENE_TRY, G.scWeekThing({ cellarWeek: W }, 3)); assert.deepStrictEqual(J(G.scTogether(G.SCENE_TRY.id, o("2026-11-18"))), J(mine)); assert.ok(mine.put.some(p => p.id === "thing")); assert.deepStrictEqual(J(G.scTogether(G.SCENE_FLOORS[3].id, o("2026-11-18"))), J(G.SCENE_FLOORS[3]));
   assert.strictEqual(G.scTogether(G.SCENE_TRY.id, { today: "2026-11-18", bases: G.SCENE_FLOORS }).id, G.SCENE_TRY.id);
 });
@@ -71,5 +72,15 @@ T("擺設（scStray）：最多壹樣、只動可以動的；只到空的地方�
   const sc = G.scDaily(Object.values(G.SCENE_POOL).find(x => x.base === "b1-aisle"), "2026-12-24"), two = open(sc, edge - 1, ["a", "b"]); two.players[1].san = 90; assert.ok(G.scStray(two, "a")); assert.strictEqual(G.scStray(two, "b"), null, "看自己的理智，不看隊友的");
   const wet = G.SCENE_POOL["r-1d"]; assert.ok(wet.put.some(p => p.art === "bucket") && G.scOpen(wet).decor.some(x => x[0] === "bucket"), "躲水那場要有兩個桶子，這條才測得到");
 });
-console.log(`地下跟著劇情：${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+// 真的內容、真的伺服器那支（functions/coop/scenes.js ＋ 打包出來的 shared）：網頁算出來的編號，拿去問伺服器，每壹場都要認得（12-25：編號不壹樣，壹起去不了、沒有海底撈，假資料的測試卻壹直過）
+async function realDays() {
+  const fs = require("fs"), path = require("path"), tmp = require("../tmp_dir.cjs"), G = load(), root = tmp.tmpDir("scene-of-"), weeks = path.join(__dirname, "..", "..", "content", "weeks"), files = {}, P = P0(G);
+  tmp.copyShared(path.join(root, "shared")); fs.writeFileSync(path.join(root, "package.json"), '{ "type": "module" }'); fs.mkdirSync(path.join(root, "coop")); fs.copyFileSync(path.join(__dirname, "..", "..", "functions", "coop", "scenes.js"), path.join(root, "coop", "scenes.js"));
+  const { sceneOf } = await import(require("url").pathToFileURL(path.join(root, "coop", "scenes.js")).href), dates = [];
+  for (const w of fs.readdirSync(weeks).filter(n => /^\d{4}-W\d{2}$/.test(n))) for (const f of fs.readdirSync(path.join(weeks, w)).filter(n => /^(week|d[1-7])\.json$/.test(n))) { const j = files[`${w}/${f}`] = JSON.parse(fs.readFileSync(path.join(weeks, w, f), "utf8")); if (j.cellarScene) dates.push(j.date); }
+  const lib = G.storyLibrary(files); assert.ok(dates.length, "內容裡至少有壹天有每日場景，不然這條什麼都沒測到");
+  for (const d of dates) {
+    const web = J(G.todayOf(G.storyWeek(lib, d, P)).cellarScene), got = sceneOf(web.id, d); assert.ok(got, `${d}：伺服器不認得網頁的編號 ${web.id}`); delete web.local; delete web.day; assert.deepStrictEqual(J(got), web, d + "：兩邊的場景要壹模壹樣"); assert.strictEqual(sceneOf(web.id, G.addDays(d, 1)), null, d + "：隔天就開不了");
+  }
+}
+realDays().then(() => { pass++; }, e => { fail++; console.log("FAIL 真的每日場景，伺服器都認得", "\n   ", e.stack.split("\n").slice(0, 3).join("\n    ")); }).then(() => { console.log(`地下跟著劇情：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); });

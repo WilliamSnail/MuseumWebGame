@@ -21,4 +21,25 @@ T("要稀有的頁：只有普通的不算；自由模式領不到", () => {
   assert.strictEqual(G.themePages(fresh(keys("shine", "稀有"))).find(p => p.id === "shine").n, 8);
   const F = G.newProfile("free"); keys("open").forEach(k => { F.pepes[k] = { n: 1 }; }); assert.ok(!G.themeClaim(F, "open").ok);
 });
+T("十頁全領：進賭場拿到稱號「策展助理」，只拿一次", () => {
+  const P = fresh(G.CODEX_THEMES.flatMap(t => keys(t.id, t.rare ? "稀有" : "普通"))), w = G.casWalletNew();
+  G.CODEX_THEMES.slice(1).forEach(t => assert.ok(G.themeClaim(P, t.id).ok, t.id));
+  assert.ok(!G.casThemeAch(w, P, "2026-12-25").some(a => a.id === "curator_aide"));
+  G.themeClaim(P, "open"); assert.ok(G.casThemeAch(w, P, "2026-12-25").some(a => a.id === "curator_aide")); assert.strictEqual(G.casThemeAch(w, P, "2026-12-26").length, 0);
+});
+T("從《圖鑑之外》或換完帽子回來：停在主題頁也先給牆；自己按「主題」照樣過得去", () => {
+  assert.strictEqual(G.codexViewOf("theme", {}), "theme");
+  assert.strictEqual(G.codexViewOf("theme", { beyond: true }), "all");
+  assert.strictEqual(G.codexViewOf("theme", { at: "普通|開心|紅|沒有|站著|沒有|沒有" }), "all");
+  assert.strictEqual(G.codexViewOf(undefined, {}), "all");
+  const params = { tab: "pepe", beyond: true }; delete params.beyond; delete params.at; // 按鈕做的事
+  assert.strictEqual(G.codexViewOf("theme", params), "theme");
+});
+T("自由模式：湊滿也沒有領獎鈕、領不到", () => {
+  const P = fresh(G.CODEX_THEMES.flatMap(t => keys(t.id, t.rare ? "稀有" : "普通")));
+  assert.ok(G.themePages(P).every(p => p.full && p.ready));
+  P.mode = "free"; assert.ok(G.isFree(P));
+  assert.ok(G.themePages(P).every(p => p.full && !p.ready));
+  assert.ok(!G.themeClaim(P, G.CODEX_THEMES[0].id).ok);
+});
 console.log(`圖鑑主題頁：${pass} passed`);

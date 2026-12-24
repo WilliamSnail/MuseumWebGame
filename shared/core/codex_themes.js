@@ -2,7 +2,8 @@
 //  圖鑑主題頁（乙，翊文 12-24「甲加乙」；清單見 docs/規劃/玩法/圖鑑主題頁規劃.md）。
 //    一頁＝ 8 種指定的長相，做過就亮；湊滿一頁按鈕領一次（靈感、帽布）。舊收藏直接算。
 //    亮不亮跟牆同一套（madeLooks）：換帽子換來的不算。頁名是草稿，Yuga 可以改。
-//  領過的記在 P.codexThemes（頁 id → 哪天）。十頁全領的稱號「策展助理」下一支加。
+//  領過的記在 P.codexThemes（頁 id → 哪天）。十頁全領的稱號「策展助理」在賭場那邊（shared/casino/wallet.js 的 casThemeAch）。
+//  自由模式什麼都開了：不領、不給稱號。
 // ================================================================
 import { NUM } from "./config.js";
 import { isFree, todayStr } from "./logic_base.js";
@@ -26,7 +27,7 @@ export const CODEX_THEMES = [
   { id: "shine", name: "會發光的", rare: true, looks: cross(["開心", "傷心"], COLORS, ["沒有"], ["站著"]) },
 ];
 
-// 一頁的樣子：[{ id, name, rare, looks: [{ pick, done, plain }], n, full, claimed }]。plain：做過但只有普通的（要稀有的頁）
+// 一頁的樣子：[{ id, name, rare, looks: [{ pick, done, plain }], n, full, claimed }]。plain：做過但只有普通的（要稀有的頁）。ready：可以按「領獎」
 export function themePages(P) {
   const made = madeLooks(P);
   return CODEX_THEMES.map(t => {
@@ -35,7 +36,8 @@ export function themePages(P) {
       return { pick, done, plain: !!e && !done };
     });
     const n = looks.filter(l => l.done).length;
-    return { id: t.id, name: t.name, rare: !!t.rare, looks, n, full: n === looks.length, claimed: !!(P.codexThemes && P.codexThemes[t.id]) };
+    const full = n === looks.length, claimed = !!(P.codexThemes && P.codexThemes[t.id]);
+    return { id: t.id, name: t.name, rare: !!t.rare, looks, n, full, claimed, ready: full && !claimed && !isFree(P) };
   });
 }
 export const themeDone = P => CODEX_THEMES.filter(t => P && P.codexThemes && P.codexThemes[t.id]).length;
@@ -48,3 +50,6 @@ export function themeClaim(P, id) {
   P.insp += NUM.codexTheme.insp;
   return { ok: true, events: [{ type: "codexTheme", id, name: page.name, insp: NUM.codexTheme.insp, cloth: hatCloth(P, NUM.codexTheme.cloth), done: themeDone(P), of: CODEX_THEMES.length }] };
 }
+
+// 進圖鑑先給哪一種：帶著「要看某一格」（《圖鑑之外》的 beyond、換完帽子回來的 at）一律給牆，不然停在主題頁看不到那一格
+export const codexViewOf = (last, params) => (params.beyond || params.at || last !== "theme" ? "all" : "theme");
