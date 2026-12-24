@@ -6,6 +6,7 @@
 "use strict";
 const fs = require("fs"), path = require("path");
 const SCREENS = ["lobby", "workshop", "crate:board", "codex", "casino"], PHONES = [["小手機", /^iPhone 1\de$/], ["大手機", /^iPhone \d+ Pro Max$/]];
+const WARM = "先空開";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // 每種大小挑最新的系統、最新的那支
 function pick(json, phones = PHONES) {
@@ -20,6 +21,7 @@ function judge(r) {
   else if (r.need3d && !r.canvas) bad.push("立體畫面沒有畫出來");
   if (r.bar && r.bar.bottom > r.vh + 1) bad.push(`下面那排鈕有 ${Math.round(r.bar.bottom - r.vh)} px 在看得到的範圍外面`);
   if (r.bar && r.bar.miss.length) bad.push(`下面那排鈕按不到：${r.bar.miss.join("、")}`);
+  if (r.noimg && r.noimg.length) bad.push(`圖沒有出來：${r.noimg.slice(0, 6).join("、")}`);
   if (r.wide > 1) bad.push(`整頁可以左右捲 ${r.wide} px`);
   if (r.side > 1) bad.push(`捲到底以後，整頁歪了 ${r.side} px`);
   if (r.back > 2) bad.push(`捲回最上面，還差 ${r.back} px`);
@@ -37,7 +39,10 @@ addEventListener("error", e => { const q = e.target || {}; add(e.message || "沒
 const say = (step, o) => fetch("/__said", { method: "POST", body: JSON.stringify(Object.assign({ n: +n, step, errs }, o)) });
 const again = /[?&]again=1/.test(location.search); // 「館門打不開」：像人壹樣按壹次重新整理，還是不行才回報
 for (let k = 0; k < 180; k++) { await Z(500); let r = null; try { r = look(); } catch (e) {} if (!r) continue; if (r.nofile === "館門打不開" && !again) { await say("reload", r); location.search += "&again=1"; return; } if (r.drawn && r.room !== "title" && (!r.need3d || r.canvas)) break; }
-await Z(4000); await say("open", look()); scrollTo(0, 1e6); await Z(1500); await say("down", look()); scrollTo(0, 0); await Z(1200); await say("back", look()); })();</script>`;
+const imgs = () => [...document.images].filter(e => { const q = e.getBoundingClientRect(); return q.width > 2 && q.bottom > 0 && q.top < innerHeight; }), wait = () => imgs().filter(e => !e.complete), t0 = Date.now(); // 看得到的圖都到了才照，最多等 20 秒
+while (wait().length && Date.now() - t0 < 20000) await Z(300);
+await Z(4000); await say("open", Object.assign(look(), { late: Date.now() - t0 - 4000, noimg: imgs().filter(e => !e.complete || !e.naturalWidth).map(e => (e.getAttribute("src") || "").split("/").pop()) }));
+if (/[?&]later=1/.test(location.search)) { await Z(5000); await say("later", look()); } scrollTo(0, 1e6); await Z(1500); await say("down", look()); scrollTo(0, 0); await Z(1200); await say("back", look()); })();</script>`;
 // 站在中間轉給開發伺服器，只多塞上面那段；onSay 照完相才回網頁
 function relay(base, onSay) {
   const http = require("http"), to = new URL(base);
@@ -65,15 +70,17 @@ async function main(a) {
       try {
         sh("xcrun", ["simctl", "bootstatus", p.udid, "-b"], 10); console.log(`${p.as}：${p.name}，iOS ${p.os}，開好了（${sec()} 秒）`);
         const photo = n => sh("xcrun", ["simctl", "io", p.udid, "screenshot", "--type=jpeg", path.join(out, `${p.as}_${n.replace(/:/g, "-")}.jpg`)]);
-        for (const id of ids) {
+        for (const id of [WARM, ...ids]) { // 第一次開 Safari 會跳它自己的提示，蓋住右下角；先空開一次，提示就不再出現，網頁也載過一次
+          if (id === WARM) console.log(`   ${p.as}：先空開一次`);
           const n = ++turn, m = {}; let end; const done = new Promise(ok => { end = ok; });
-          want = { n, got: x => { m[x.step] = x; if (x.step === "reload") console.log(`   ${p.as} ${id}：第一次出現「${x.nofile}」，重新整理一次。${x.errs.join("；") || "沒有記到錯誤"}`); else if (x.step !== "back") photo(id + (x.step === "down" ? "_捲到底" : "")); else end(true); } };
+          want = { n, got: x => { m[x.step] = x; if (x.step === "reload") console.log(`   ${p.as} ${id}：第一次出現「${x.nofile}」，重新整理一次。${x.errs.join("；") || "沒有記到錯誤"}`); else if (x.step !== "back") { if (id !== WARM) photo(id + ({ down: "_捲到底", later: "_多等5秒" }[x.step] || "")); } else end(true); } };
           try {
-            sh("xcrun", ["simctl", "openurl", p.udid, `${R.url}/?iphone=${n}#${encodeURIComponent(id).replace(/%3A/g, ":")}`], 3);
+            sh("xcrun", ["simctl", "openurl", p.udid, `${R.url}/?iphone=${n}${id === ids[0] ? "&later=1" : ""}#${encodeURIComponent(id === WARM ? ids[0] : id).replace(/%3A/g, ":")}`], 3);
             const ok = await Promise.race([done, sleep(240000).then(() => false)]); want = null;
             if (!ok) { photo(id + "_沒回報"); throw new Error("四分鐘還沒量完（量到：" + (Object.keys(m).join("、") || "沒有") + "）"); }
+            if (id === WARM) continue;
             const r = { ...m.open, side: Math.abs(m.down.x), back: Math.round(m.back.y) }, b = [...new Set([...judge(r), ...judge({ ...m.down, side: 0, back: 0 }).map(t => "捲到底，" + t), ...(m.back.errs || []).map(e => "程式出錯：" + e)])]; bad += b.length;
-            console.log(`${b.length ? "✗" : "✓"} ${p.as} ${id}：看得到 ${Math.round(r.vw)}×${Math.round(r.vh)}（螢幕高 ${r.sh}），下面那排 ${r.bar ? Math.round(r.bar.top) + "～" + Math.round(r.bar.bottom) : "沒有"}，整頁能捲 ${Math.round(r.long)}，立體 ${r.gl || "開不了"}，畫布 ${r.canvas} 張（${sec()} 秒）${b.map(t => "\n   " + t).join("")}`);
+            console.log(`${b.length ? "✗" : "✓"} ${p.as} ${id}：看得到 ${Math.round(r.vw)}×${Math.round(r.vh)}（螢幕高 ${r.sh}），下面那排 ${r.bar ? Math.round(r.bar.top) + "～" + Math.round(r.bar.bottom) : "沒有"}，整頁能捲 ${Math.round(r.long)}，等圖 ${Math.round((r.late || 0) / 100) / 10} 秒，立體 ${r.gl || "開不了"}，畫布 ${r.canvas} 張（${sec()} 秒）${b.map(t => "\n   " + t).join("")}`);
           } catch (e) { bad++; console.log(`✗ ${p.as} ${id}：${e.message}`); }
         }
       } catch (e) { bad++; console.log(`✗ ${p.as}（${p.name}）：${e.message}`); }

@@ -21,6 +21,7 @@
 //      shared/、functions/ 裡 `JSON.parse(JSON.stringify(house…))`、`(h…)` 就報，改用 copyKeepHidden（shared/core/logic_base.js）。
 //  22. 合併留下的衝突記號（12-24）：進 git 的文字檔全部查。
 //  23. 新加的樣式不多一種差一點點的顏色（12-24）：只看新加的行。全館都沒用過、又跟現成的顏色變數只差一點點就報，會說換成哪個；要保留寫「色碼略過：原因」。
+//  25. height、min-height 用 100vh，後面要再寫一句 100svh（12-25，iPhone 會多捲 40px）。
 // 用法：node tools/check/code_rules.cjs [--base origin/main] [--only 1,2,3,4,5]
 //   --base：第 4 項拿哪個版本當基準（CI 用 origin/main）；沒給就自動用 origin/main 和 HEAD 的共同祖先，找不到就跳過第 4 項。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs");
@@ -554,6 +555,21 @@ function checkPrefix(files, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 25. 「一個畫面高」要連 svh 一起寫 ----------
+// 12-25 iPhone 模擬器：100vh 是 Safari 工具列收起來的高，比看得到的多 40px，剛好放滿的畫面也能捲一小截。
+// height、min-height 用 100vh，同一組裡後面要再寫一句 100svh（舊的瀏覽器看不懂 svh，所以兩句都留）。max-height 不管：那是上限。
+function checkVh(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files) {
+    if (!/^web\/src\/css\/.+\.css$/.test(f)) continue;
+    const css = read(f).replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "));
+    for (const m of css.matchAll(/\{([^{}]*)\}/g)) for (const k of ["height", "min-height"]) {
+      const use = u => new RegExp(`(?:^|[;\\s])${k}:[^;]*\\b100${u}\\b`).exec(m[1]), v = use("vh"), s = use("svh");
+      if (v && !(s && s.index > v.index)) bad.push(`${f}:${css.slice(0, m.index + 2 + v.index).split("\n").length}：${k} 用了 100vh，後面再寫一句一樣的、換成 100svh。只寫 100vh，iPhone 上會多捲 40px`);
+    }
+  }
+  return bad;
+}
 // ---------- 21. 狀態的樣式名字不跟別處撞 ----------
 // 12-24 館外地圖的外框多加一個 " ask"，投票框的 .ask { position: fixed; … } 也套上來，整張地圖跑到旁邊。
 // 加上去的狀態（" xxx"、classList 加的）如果剛好是別處單獨會定位的名字，就換一個有前綴的（例：map-asking）。
@@ -660,6 +676,7 @@ const CHECKS = {
   18: { name: "畫面的元素不共用同一份", run: (files, o) => checkShared(files, o.read) },
   19: { name: "開無頭瀏覽器只用同一份", run: (files, o) => [...checkBrowser(files, o.read), ...checkPort(files, o.read), ...checkMine(files, o.read)] },
   20: { name: "-webkit- 的樣式不寫在標準的後面", run: (files, o) => checkPrefix(files, o.read) },
+  25: { name: "一個畫面高要連 svh 一起寫", run: (files, o) => checkVh(files, o.read) },
   21: { name: "狀態的樣式名字不跟別處撞", run: (files, o) => checkClash(files, o.read) },
   22: { name: "沒有合併留下的衝突記號", run: (files, o) => checkConflict(o.read === defaultRead ? conflictFiles() : files, o.read) },
   23: { name: "新加的樣式不多一種差一點點的顏色（用變數）", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 23 項跳過；CI 會跑）"); return []; } return checkHex(a, usedHex(o.base), o.read); } },
@@ -682,4 +699,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkVh, checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };

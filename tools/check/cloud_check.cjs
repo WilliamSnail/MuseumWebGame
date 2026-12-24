@@ -153,7 +153,7 @@ async function run(job) {
   fs.mkdirSync(OUT, { recursive: true });
   const srv = await U.startServer(await U.freePort());
   const went = () => {
-    const r = spawnSync(process.execPath, [...job.cmd, "--url", srv.url], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: (job.stop || STOP_MIN) * 60000 }), late = r.error && r.error.code === "ETIMEDOUT", text = (r.stdout || "") + (r.stderr || "") + (late ? `\n✗ ${STOP_MIN} 分鐘還沒量完，先停，留下量到的。這一份：${job.cmd[2]}。分得太重：改 cloud_check.cjs 的 heavy` : "");
+    const r = spawnSync(process.execPath, [...job.cmd, "--url", srv.url], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: (job.stop || STOP_MIN) * 60000 }), late = r.error && r.error.code === "ETIMEDOUT", text = (r.stdout || "") + (r.stderr || "") + (late ? `\n✗ ${job.stop || STOP_MIN} 分鐘還沒量完，先停，留下量到的。${job.slot === "mac" ? "用 --screens 分兩次看" : `這一份：${job.cmd[2]}。分得太重：改 cloud_check.cjs 的 heavy`}` : "");
     console.log(text); fs.writeFileSync(path.join(OUT, `${job.name.replace(/[^\p{L}\p{N}]+/gu, "_")}.txt`), `# ${job.name}｜結束碼 ${r.status}｜${sec()} 秒\n${text}`);
     return r.status;
   };
