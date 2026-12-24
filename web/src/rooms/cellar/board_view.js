@@ -17,10 +17,9 @@ import { scStray } from "../../../../shared/cellar/scene.js";
 import { makeWater } from "./board_water.js";
 import { makeWax } from "./board_wax.js";
 import { makeFx } from "./board_fx.js";
-import { ahead, cellAt, lens, makeTurn, order, quarter, wallK, wide, wrap } from "./board_turn.js";
+import { ahead, cellAt, DIP, lens, LV, makeTurn, order, quarter, wallK, wide, wrap } from "./board_turn.js";
 
-export const LV = 0.6; // 高壹階有多高
-const WALL = 1.25, LOW = 0.42, DIP = 0.2; // LOW：地圖中間的牆只做矮櫃那麼高，不然站在後面的隊員只看得到帽子（12-22 招領走道）
+const WALL = 1.25, LOW = 0.42; // LOW：地圖中間的牆只做矮櫃那麼高，不然站在後面的隊員只看得到帽子（12-22 招領走道）
 // 每層的地板、牆、光（美術統籌 12-22 定的）。top：地圖中間的牆，頂面多暗（跟地板要分得開）
 const LOOK = {
   1: { floor: "map-b1", wall: "/cellar/kit/stone.webp", tone: [1, 0.96, 0.9], lamp: "#ffb45e", sky: "#9a8fb8" },

@@ -8,6 +8,7 @@
 //    lens(…)         鏡頭放哪、要裝得下多寬多高（鏡頭本來就偏 6 度，手機不偏）
 //    order、cellAt    從最前面的格子開始找，點到哪壹格
 // ================================================================
+export const LV = 0.6, DIP = 0.2; // 高壹階有多高、水面比地板低多少
 export const LOW_K = 0.336, FULL = Math.PI * 2; // LOW_K：1.25 高的牆剩 0.42，跟地圖中間的矮牆壹樣高
 const smooth = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
 export const wrap = a => { a %= FULL; return a > Math.PI ? a - FULL : a <= -Math.PI ? a + FULL : a; }; // 收成 −180～180 度
