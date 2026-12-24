@@ -34,12 +34,8 @@ import { swapUnder } from "../../core/quiet_render.js";
 import { CELLAR_ITEMS, pocketAll, pocketAuto } from "../../../../shared/cellar/items.js";
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { openCrateBoard } from "./board_ui.js";
-<<<<<<< HEAD
 import { brokeSay, gotMedal, gotView } from "./crate_got.js";
-=======
-import { gotMedal, gotView } from "./crate_got.js";
 import { crateHats } from "./crate_hats.js";
->>>>>>> origin/main
 import { openRoomCard } from "./crate_room.js";
 import { walkDown } from "./crate_walk.js";
 import { NET } from "../../core/net_firebase.js";
