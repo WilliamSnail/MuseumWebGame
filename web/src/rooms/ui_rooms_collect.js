@@ -28,6 +28,7 @@ import { foilCard, isFoil } from "../core/ui_foil.js";
 import { orientSkipped, setOrientSkip } from "../core/ui_orient.js";
 import { legacyFill, retireFlow, visitorLabel } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";
+import { isUsedHat } from "../../../shared/social/hatcraft.js";
 import { STAR_ASK, codexWall, starRow, wallCard } from "./ui_codex_wall.js";
 import { hatSwapButton } from "../panels/ui_hatswap.js"; // 換帽子（決定 0231）
 import { pnmBlock } from "../panels/ui_pepename.js"; // 替佩佩取名（決定 0133）
@@ -358,7 +359,8 @@ SCREENS.codex = (root, params) => {
     root.append(h("div", { class: "onescreen-main" },
       stage,
       h("aside", { class: "onescreen-side" }, filterBox, detail)));
-    if (wall) { wall.start(); later(() => wallCard(), 0); }
+    const jumped = params.beyond || params.at; // 從書點過來、換完帽子回來：先讓他看那壹格，改版卡下次再說
+    if (wall) { wall.start(); if (!jumped) later(() => wallCard(), 0); }
   } else if (tab === "repaired") {
     const list = collectionItems("repaired");
     stageOnly(h("p", { class: "sub" }, hasUp(P, "repair") ? "在館長室的修復台把失敗作修好，就會放到這裡。" : "在館長室買「修復台」之後，失敗作可以修成修復品。"),
@@ -448,7 +450,8 @@ export function showCodexCell(detail, pick, failed, want) {
     swap ? foil : null,
     e && !failed && !madeHas(P, key) ? h("p", { class: "sub cx-why" }, "換帽子換來的。親手做出壹隻，這顆星才會亮。") : gone ? h("p", { class: "sub cx-why" }, "做過。現在收藏裡沒有這隻。") :
     e ? h("p", { class: "sub" }, failed ? `失敗了 ${e} 次` : `做過 ${e.n} 次${e.perfect ? "・完美作品" : ""}${e.gen2 ? "・第 2 代帶來的" : ""}`) : null,
-    !lit && !e && !gone && !failed && !isFree(P) ? h("p", { class: "sub" }, "選項會幫你選好；稀有度還是要靠擲骰。") : null,
+    !failed && need.length && !isFree(P) ? h("p", { class: "sub" }, "選項會幫你選好；稀有度還是要靠擲骰。") : null,
+    !failed && need.length && !isFree(P) && isUsedHat(pick.帽子) ? h("p", { class: "sub cx-why" }, "帽子做完可以拿下來，給下壹隻用。") : null,
     (failed ? !e : need.length > 0) && missing.length ? h("p", { class: "warn-line" }, `還沒解鎖：${missing.join("、")}`) : null,
     !failed && need.length ? btn(gone ? "再做壹隻" : "去做這隻", () => go("workshop", { preset: Object.assign({}, base, Object.fromEntries(DECO_CATS.map(c => [c, "沒有"])), { [ROLLED]: need[0] }) }), "primary") : null));
 }

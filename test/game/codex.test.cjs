@@ -44,4 +44,10 @@ T("整排：長相全亮、星星沒滿才列，寫還缺幾顆；獎勵和結�
   G.STARS.forEach(r => looks.filter(l => l.心情 === "傷心").forEach(l => { P.pepes[G.pepeKey(Object.assign({}, l, { 稀有度: r }))] = { n: 1 }; }));
   assert.ok(!G.rowsLeft(P).some(r => r.opt === "傷心")); G.progressEvents(P); assert.ok(P.fullRows["心情:傷心"]);
 });
+T("舊存檔：拿過的徽章、整排獎勵都還在，也不會再發壹次", () => {
+  const P = fresh(G.lookPages().flatMap(p => p.looks).filter(l => l.心情 === "傷心").flatMap(l => G.STARS.map(r => G.pepeKey(Object.assign({}, l, { 稀有度: r })))));
+  G.progressEvents(P); const had = J({ b: P.badges, r: P.fullRows, i: P.insp, s: P.san }); assert.ok(Object.keys(had.b).length && had.r["心情:傷心"]);
+  const Q = G.fixProfile(J(P), "challenge"), ev = G.progressEvents(Q);
+  assert.deepStrictEqual(J({ b: Q.badges, r: Q.fullRows, i: Q.insp, s: Q.san }), had); assert.ok(!ev.some(e => e.type === "badge" || e.type === "row"));
+});
 console.log(`圖鑑的牆：${pass} passed`);
