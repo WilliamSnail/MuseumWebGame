@@ -86,7 +86,8 @@ export const bdFrameOn = (s, k, x, y) => BD_FRAMES.includes(k) && bdTile(s, x, y
 
 // ---------- 大機關（位置在 machine.js） ----------
 // 站在這裡拉得到的那幾支。拉完了就沒有
-export const bdLevers = (s, u) => (s.machine && s.machine.used < MACH_TIMES[s.machine.kind] ? machBy(s.machine, u) : []);
+const bdSpare = s => !!s.machine && s.machine.used < MACH_TIMES[s.machine.kind]; // 還拉得動
+export const bdLevers = (s, u) => (bdSpare(s) ? machBy(s.machine, u) : []);
 export const bdLeverId = p => "@" + p.join(); // 點了哪支拉桿：bdOptions 的 focus 用，跟點了哪隻壹樣
 const bdArmed = s => (s.machine && s.machine.armed ? s.machine : null);
 // 拉了、還沒掉：牠們動手以前，框會先壓到這壹格
@@ -193,6 +194,7 @@ function bdDrape(s, f, ev) { if (f.draped || f.side !== "foe" || f.gone) return;
 // 被撞到空畫框前面：牠正要動手的那壹招沒了。跟白布算同壹次（draped，每隻壹場壹次）。還沒亮招就沒有效果，也不用掉；不會像白布那樣讓牠下壹回合不動
 function bdFramed(s, f, ev) { if (f.draped || f.side !== "foe" || f.gone) return; const off = !f.intent && !f.mark; if (!off) { f.draped = true; f.intent = null; f.mark = null; } ev.push(Object.assign({ t: "frame", id: f.id, at: [f.x, f.y] }, off ? { off } : {})); }
 // 撞開的預告：frame ＝ on 這招會沒了（at 是哪壹格，畫面把那格的框印點亮）、off 牠還沒亮招、used 這隻用過了
+const bdShade = s => bdSpare(s) || !!bdArmed(s); // 影子還有用：還拉得動，或拉了還沒掉
 const bdSnag = (s, v, n, e) => (e ? (e.off ? { frame: "off" } : { frame: "on", at: e.at }) : { frame: v.draped && !n.gone && (n.x !== v.x || n.y !== v.y) && bdCover(s, n.x, n.y) === "frame" ? "used" : "" });
 // 躲在白布底下、空畫框前面的人，離兩格以上的牠找不到
 export const bdHid = (s, u, at) => bdDist(u, at) > 1 && !!bdCover(s, u.x, u.y);
@@ -439,7 +441,7 @@ export function bdOptions(s, who, id, focus = null) {
     if (!hits.length) { const c = bdAct(bdCopy(s), who, id, { k }); return { k, ok: false, why: k === "cap" || !tos.length ? c.why : whys[0] || c.why }; }
     hits.sort((a, b) => (b.v && b.v.id === focus) - (a.v && a.v.id === focus) || (k === "help" || k === "cheer" || k === "encore" ? (b.v.pw || 0) - (a.v.pw || 0) : ((a.v && a.v.minion) ? 1 : 0) - ((b.v && b.v.minion) ? 1 : 0)));
     const { v, c, ev } = hits[0], n = v && c.units.find(x => x.id === v.id), o = { k, ok: true, why: "", to: v ? v.id : null, many: hits.length > 1 };
-    if (v && v.side === "foe" && ["push", "big", "shove"].includes(k)) Object.assign(o, { dmg: v.hp - (n.gone ? 0 : n.hp), wet: !!n.wet && !v.wet, draped: !!n.draped && !v.draped, ...bdSnag(s, v, n, ev.find(e => e.t === "frame" && e.id === v.id)), moved: n.x !== v.x || n.y !== v.y, done: !!n.gone });
+    if (v && v.side === "foe" && ["push", "big", "shove"].includes(k)) Object.assign(o, { dmg: v.hp - (n.gone ? 0 : n.hp), wet: !!n.wet && !v.wet, draped: !!n.draped && !v.draped, ...bdSnag(s, v, n, ev.find(e => e.t === "frame" && e.id === v.id)), moved: n.x !== v.x || n.y !== v.y, done: !!n.gone, shade: n.gone || !bdShade(s) || machIn(s.machine, v.x, v.y) === machIn(s.machine, n.x, n.y) ? "" : machIn(s.machine, n.x, n.y) ? "in" : "out" });
     if (k === "talk") o.chance = bdTalkChance(s, who, v, (s.ways[bdWay(s, "talk", v.id)] || {}).skill); if (k === "look") o.chance = bdLookChance(s, who); if (k === "use") { const w = bdUseWays(s, u)[0]; o.way = w.i; o.chance = bdUseChance(s, who, w.w); }
     return o;
   };
@@ -447,7 +449,7 @@ export function bdOptions(s, who, id, focus = null) {
   const shove = () => {
     const a = one("shove"), l = u.side === "us" ? bdLevers(s, u) : []; if (!l.length) return a; const on = l.find(p => bdLeverId(p) === focus), [x, y] = on || l[0], r = bdAct(bdCopy(s), who, id, { k: "machine", x, y });
     if (!on && (a.ok || (!r.ok && bdFoes(s).some(f => !f.quiet && bdDist(u, f) === 1)))) return a.ok && r.ok ? Object.assign(a, { many: true }) : a;
-    const in4 = side => s.units.filter(v => v.side === side && !v.gone && !v.down && !v.quiet && machIn(s.machine, v.x, v.y)).length; return { k: "machine", ok: r.ok, why: r.why, to: null, x, y, many: a.ok, hits: in4("foe"), ours: in4("us") };
+    const in4 = side => s.units.filter(v => v.side === side && !v.gone && !v.down && !v.quiet && machIn(s.machine, v.x, v.y)), hit = in4("foe"); return { k: "machine", ok: r.ok, why: r.why, to: null, x, y, many: a.ok, hits: hit.length, stops: hit.some(v => v.intent), ours: in4("us").length };
   };
   const hold = () => { const use = one("use"); if (use.ok) return use; const give = one("give"); if (give.ok) return Object.assign(give, { tip: use.why }); const p = bdPlayer(s, who); // 手上沒有這場的東西：這壹格換成背包裡的道具
     if (u.kind === "you" && p && p.bag.length + (p.found || []).length && !s.things.some(t => t.held === u.id)) { const l = bdItems(s, who, id), hit = l.find(x => x.ok); return { k: "item", ok: !!hit, why: hit ? "" : s.mode === "turn" && u.acted ? BD_TEXT.why.used : BD_TEXT.why.later, n: l.length, to: null }; } return use; };

@@ -104,7 +104,7 @@ button.crate-foe-n.known { display: flex; max-width: 13em; align-items: center; 
 /* 動作：能按＝淺色的石鈕，凸起來；不能按＝凹進牆裡的暗格，直接寫原因 */
 .crate-act { display: flex; align-items: center; gap: 6px; text-align: left; padding: 0; position: relative; filter: drop-shadow(0 2px 2px #000a); } .crate-act.no { padding: 5px 6px; filter: none; } .crate-act.good { box-shadow: 0 0 0 2px #b9e58b; border-radius: 6px !important; }
 .crate-act b { display: block; font-size: var(--type-small); line-height: 1.25; white-space: nowrap; } .crate-act small { display: block; font-size: var(--type-tiny); line-height: 1.2; font-weight: 400; color: #2f1d0b; } .crate-act.good small { font-weight: 700; letter-spacing: -.6px; white-space: nowrap; }  .crate-act-t { min-width: 0; } .crate-act kbd { display: none; }
-.crate-act.no b { font-weight: 400; } .crate-act.no small { color: #bbaa8a; } .crate-act.no .crate-ico { filter: grayscale(1); opacity: .38; }
+.crate-act.heed:not(.no) small { color: #8a1206; font-weight: 700; } .crate-act.no b { font-weight: 400; } .crate-act.no small { color: #bbaa8a; } .crate-act.no .crate-ico { filter: grayscale(1); opacity: .38; }
 /* 360 寬：四個字的招（再來壹次）右邊要留空，不貼到框 */
 @media (max-width: 374px) { .crate-acts:not(.tray) .crate-act { gap: 4px; } .crate-acts:not(.tray) .crate-act .crate-ico { width: 26px; height: 26px; } .crate-act b { letter-spacing: -.5px; } }
 .crate-act.trait { border: 0 !important; border-image: none !important; background: none; justify-content: center; } .crate-act.trait small { color: var(--dim); text-shadow: none; text-align: center; }

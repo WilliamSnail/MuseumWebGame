@@ -64,6 +64,14 @@ T("「撞開」那壹格：旁邊只有拉桿就換成拉，寫會壓到幾個�
   t.round = 1; assert.strictEqual(slot(t).k, "shove"); assert.ok(!slot(t).many); const c = mk(); c.round = 1; assert.deepStrictEqual([slot(c).k, slot(c).ok, slot(c).why], ["machine", false, G.BD_TEXT.why.later]); pull(s); assert.strictEqual(slot(s).k, "shove", "拉完了就變回撞開"); assert.strictEqual(slot(mk({}, { p1: [0, 0] })).k, "shove");
   const big = mk({ foes: [{ id: "f", foe: "f3g", hard: 1, x: 4, y: 2 }] }); big.round = 1; G.bdGet(big, "p1").pw = 1; assert.strictEqual(slot(big).why, G.BD_TEXT.why.heavy, "都不能用的時候，旁邊的牠先講");
 });
+T("撞開的預告：撞進影子、撞出影子；拉過、框掉了就不說", () => {
+  const at = (f, u, o = {}) => { const s = mk({}, { f, p1: u }); Object.assign(s.machine, o); const x = slot(s, "p1", "f"); assert.strictEqual(x.k, "shove"); assert.ok(x.ok, x.why); return x.shade; };
+  assert.strictEqual(at([1, 3], [0, 3]), "in"); assert.strictEqual(at([3, 3], [2, 3]), "out"); assert.strictEqual(at([2, 3], [1, 3]), "", "裡面換一格"); assert.strictEqual(at([1, 2], [0, 2]), "", "從旁邊過去");
+  assert.strictEqual(at([3, 3], [2, 3], { used: 1, armed: true }), "out"); assert.strictEqual(at([1, 3], [0, 3], { used: 1, armed: true }), "in"); assert.strictEqual(at([1, 3], [0, 3], { used: 1, down: true }), "", "框已經在地上");
+});
+T("「拉」寫得出好壞：會讓招沒了、會壓到自己人", () => {
+  const s = mk(); stare(G.bdGet(s, "f")); assert.deepStrictEqual([slot(s).stops, slot(s).ours], [true, 0]); G.bdGet(s, "f").intent = null; assert.strictEqual(slot(s).stops, false); assert.strictEqual(slot(mk({}, { you: [3, 3] })).ours, 1);
+});
 T("畫面上的字：數字填好、不說是誰弄的，教的那兩句手機壹行放得下", () => {
   for (const k of ["lever", "machine", "armed"]) { const l = G.bdMachTip(k); assert.strictEqual(l.length, 2); assert.ok(!/[{}]|undefined/.test(l.join()), l.join()); } assert.ok(G.bdMachTip("machine")[1].includes("−" + N.hang)); assert.ok(G.bdMachTip("lever")[1].includes(`第 ${N.from} 回合`)); ["machine", "armed"].forEach(k => assert.ok([...G.bdTip(k)].length <= 22, k)); Object.values(G.BD_TEXT.machine).forEach(t => assert.ok([...t].length <= 22, t));
 });
