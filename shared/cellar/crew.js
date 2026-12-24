@@ -77,8 +77,10 @@ export function crewPartFx(cat, name) {
   }
   return out;
 }
+// 身上這頂壞了（0%，沒有本事）。戴著帽盒借的就不算
+export const hatOut = u => !!u.out && !u.own;
 // 這隊員的帽子不用按的（壹直有的、自己會重擲的、代價）：要按的招有自己的鈕，不重複寫；自己那頂壞了就沒有。跟 hatAlways 不同：那支是算磨損的
-export const hatPassive = u => (u.out && !u.own ? [] : crewPartFx("帽子", u.look.帽子)).filter(t => !Object.values(HAT_ACTS).some(a => a[1] === t.name));
+export const hatPassive = u => (hatOut(u) ? [] : crewPartFx("帽子", u.look.帽子)).filter(t => !Object.values(HAT_ACTS).some(a => a[1] === t.name));
 // 這隻會的，壹樣壹列。力氣另外畫成格子，不寫在這裡
 export function crewTraits(it) {
   const p = it.pick || {}, out = ["心情", "姿勢", "顏色", "稀有度", "帽子"].filter(c => c !== "帽子" || !it.out).flatMap(c => crewPartFx(c, p[c])).filter(t => t.name !== "力氣");

@@ -36,12 +36,12 @@ export const BD_TEXT = {
   sayLow: ["牠說牠來擋", "壹起…推誰？", "牠先別動", "我撿到我了", "快扶…我？", "等我們壹下", "結束過了吧", "我剛在那裡"],
   // 旅客聽到短句回什麼（hear 是 board_party.js 決定的；草稿，Yuga 可以改）
   hear: { guard: "好，你小心。", push: "好，我去推。", nopush: "我不想推牠。", hold: "好，我不動。", pick: "好，我不撿。", help: "好，我去扶。", up: "沒有人要扶啊。", wait: "好，我等你。", stuck: "我過不去。", end: "我等你們。", go: "好，我過去。", here: "我就在這裡。", walk: "嗯，我跟著你。", see: "我看到了。", odd: "你剛剛…算了，好。", lost: "你剛剛說了兩次。" },
-  why: { soon: "說慢壹點", over: "這場結束了", none: "沒有對象", owner: "這是隊友的", down: "蹲著不動", moved: "走過了", used: "這回合用過", far: "走不到", near: "要站旁邊", high: "太高了", heavy: "太重撞不動", far2: "要隔兩格內", far3: "要隔三格內", closer: "再靠近壹點", trick: "這趟用完了", lit: "這裡很亮了", fed: "牠吃飽了", later: "還用不到", guarded: "已經擋著了", pepe: "佩佩才推得動", you: "你才會", calm: "傷心的才會", cheer: "開心的才會", still: "牠沒有要動", fresh: "牠還沒做事", cheered: "鼓舞過了", fine: "大家都好", known: "看懂了", look: "先看懂牠", deaf: "牠不聽了", empty: "手上沒有", locked: "牠動了，不能換了", hatused: "用過招不能換", stuckhat: "這頂關不掉", samehat: "本來就戴著", toomany: "帶太多樣了", busy: "牠還在鬧", wait: "下回合才行", wild: "先推或安撫牠", mute: "牠不會說話" },
+  why: { soon: "說慢壹點", over: "這場結束了", none: "沒有對象", owner: "這是隊友的", down: "蹲著不動", moved: "走過了", used: "這回合用過", far: "走不到", near: "要站旁邊", high: "太高了", heavy: "太重撞不動", far2: "要隔兩格內", far3: "要隔三格內", closer: "再靠近壹點", trick: "這趟用完了", lit: "這裡很亮了", fed: "牠吃飽了", later: "還用不到", guarded: "已經擋著了", pepe: "佩佩才推得動", you: "你才會", calm: "傷心的才會", cheer: "開心的才會", still: "牠沒有要動", fresh: "牠還沒做事", cheered: "鼓舞過了", fine: "大家都好", known: "看懂了", look: "先看懂牠", deaf: "牠不聽了", empty: "手上沒有", locked: "牠動了，不能換了", hatout: "帽子壞了", hatused: "用過招不能換", stuckhat: "這頂關不掉", samehat: "本來就戴著", toomany: "帶太多樣了", busy: "牠還在鬧", wait: "下回合才行", wild: "先推或安撫牠", mute: "牠不會說話" },
   // 牠下壹招（紅底那壹行）；{n} 打掉幾格體力、{s} 扣幾點理智
   hits: { pounce: "要撲過來", topple: "要垮下來", line: "要衝過來", ring: "要轉壹圈", stare: "盯著你看", spawn: "要多出壹個", none: "愣住了，這回合不動" },
   // 按下去會怎樣（按鈕的第二行，8 個字以內）
   // 按鈕上的小字最多四個字：360 寬的手機放五個就折行，凸出按鈕（12-23）
-  byHat: { act: "帽子的招", aid: "帽子幫忙", re: "可重擲", left: "剩 {n} 次", out: "用完了" }, // 哪些是帽子給的（翊文 12-24）
+  byHat: { act: "帽子的招", aid: "帽子幫忙", re: "可重擲", left: "剩 {n} 次", out: "用完了", broke: "壞了，沒有本事" }, // 哪些是帽子給的（翊文 12-24）
   note: { push: "不安 −{n}", done: "牠就安靜", wet: "掉水裡 −{n}", drape: "蓋住牠", bump: "撞到 −{n}", slide: "退壹格", chance: "成功 {n}%", look: "推多 {n}", calm: "下招變輕", cheer: "再做壹次", up: "站起來", rally: "推多 {n}", cap: "擋下壹次", capKnock: "擋下推開", lamp: "照亮腳邊", encore: "讓隊友做", seeds: "停下來吃", seedsBig: "牠走不動", ask: "重想壹招", use: "牠就安靜", heldBy: "在{t}手上", see: "走近看看", item: "有 {n} 樣" },
   // 看懂牠以後多了什麼（shared/cellar/board.js 的 bdKnowGain）；mad 是擲骰沒過：照樣看懂，只是牠生氣了
   know: { head: "看懂了：{t}", tag: "看懂了", push: "大家推牠，每下多 {n}", shell: "硬殼擋不住了，推多少算多少", veil: "看得到牠下壹招多重", blur: "看得到牠要打哪裡", talk: "可以跟牠說話了，成功 {n}%", mad: "牠發現你在看，下壹招重 1", ok: "沒被牠發現", no: "看懂了，但是被牠發現" },

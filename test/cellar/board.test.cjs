@@ -122,6 +122,10 @@ T("帽子給的招有 hat 欄位，心情給的沒有；借戴的帽子、篩選
   const s = hatOn("沒有"); G.crewWear(G.bdGet(s, "p1"), "巫師帽"); assert.ok(JS(G.bdOptions(s, "me", "p1")).find(x => x.k === "rally").hat, "帽盒借的也算");
   for (const k of Object.keys(JS(G.HAT_ACTS))) { const t = G.CREW_TAGS.find(x => x.id === k); assert.ok(t && t.hat, k); assert.strictEqual(t.name, G.BD_TEXT.acts[k], "篩選和鈕寫同壹個名字"); }
 });
+T("帽子壞了：招的鈕留在原位、不能按、說得出原因；戴帽盒借的就好了", () => {
+  for (const [hat, fx] of Object.entries(JS(G.CREW_HAT))) for (const [k, [left]] of Object.entries(JS(G.HAT_ACTS))) if (fx[left]) { const s = hatOn(hat), u = G.bdGet(s, "p1"), good = JS(G.bdSlots(u)); Object.assign(u, { hat: G.crewHat(""), out: true, left: G.crewUnit({ key: "k", pick: u.look, out: true }).left }); assert.deepStrictEqual(JS(G.bdSlots(u)), good, hat); const o = JS(G.bdOptions(s, "me", "p1")).find(x => x.k === k); assert.ok(o.broke && !o.ok && o.why === G.BD_TEXT.why.hatout, hat + k); assert.ok(!act(s, "p1", { k, to: "f" }).ok, hat + k); }
+  const s = hatOn("棒球帽"), u = G.bdGet(s, "p1"); u.out = true; G.crewWear(u, "巫師帽"); assert.ok(JS(G.bdOptions(s, "me", "p1")).every(x => !x.broke));
+});
 T("帽子幫了多少（aid）：等於戴和不戴的差；沒幫到就沒有", () => {
   const say = (h, k, id = "you", o = {}) => { const s = hatOn(h, o, { you: [2, 1], p1: [3, 2] }, FOE1, TALK()); G.bdGet(s, "f").known = true; return { x: JS(G.bdOptions(s, "me", id)).find(q => q.k === k), s }; };
   const a = say("沒有", "talk").x, b = say("紳士帽", "talk").x; assert.ok(!a.aid); assert.strictEqual(b.aid.p, b.chance - a.chance); assert.ok(!b.aid.re); assert.ok(say("皇冠", "talk").x.aid.re);
