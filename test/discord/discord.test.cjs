@@ -11,7 +11,7 @@ const w = { title: "換季的失物招領", summary: ["立冬剛過。", "多了
 T("活動開跑的訊息：名字、時間、加成、入館連結（只有壹個）；不寫「現在開始了」（可能早幾分鐘發）", () => {
   const ev = shared().cleanEvents([{ id: "x", kind: "coopBoost", date: "2026-11-11", from: "20:00", to: "22:00", title: "加班夜", words: "招領箱前排起壹串人。" }], "2026-11-09", "2026-W46")[0];
   const m = eventPost(ev);
-  for (const s of ["限時活動開跑", "〈加班夜〉", "今晚 20:00～22:00", "招領箱前排起壹串人。", "×1.5", "錯過了也不會少什麼"]) assert.ok(m.includes(s), s);
+  for (const s of ["限時活動開跑", "〈加班夜〉", "今晚 20:00～22:00", "招領箱前排起壹串人。", shared().coopBoostText(), "錯過了也不會少什麼"]) assert.ok(m.includes(s), s);
   assert.strictEqual(m.split("pepe-museum.web.app").length, 2);
   assert.ok(!m.includes("現在開始"));
 });
@@ -42,7 +42,7 @@ const wev = Object.assign({ week: "2026-W46", start: "2026-11-09" }, w, { events
 T("限時活動：週一的公告列出這週的活動（壞的不列）", () => {
   const m = dayMessage(wev, { board: "書架多了 2 本書。" }, 1, null);
   assert.ok(m.includes("【本週限時活動】"));
-  assert.ok(m.includes("・11/11（三）20:00～22:00　雙 11 的招領箱加班夜：") && m.includes("靈感 ×1.5"));
+  assert.ok(m.includes("・11/11（三）20:00～22:00　雙 11 的招領箱加班夜：") && m.includes("籌碼 30 萬"));
   assert.ok(m.includes("・11/14（六）20:00～22:00　冬衣試煉夜：") && m.includes("技能成長 ×1.5"));
   assert.ok(!m.includes("壞的"));
   assert.ok(!m.includes("【今晚限時活動】"), "週一不是活動當天");

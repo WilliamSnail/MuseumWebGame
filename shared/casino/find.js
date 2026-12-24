@@ -63,6 +63,14 @@ export function casCellarFind(w, house, roomId, day, rnd = RNG, boost = null) {
   w.st.chipsMax = Math.max(cfNum(w.st.chipsMax), w.chips);
   return { ok: true, found, t, bonus };
 }
+// 限時活動「壹起下去」的籌碼（決定 0236）：壹場活動壹個人壹次，莊家出。有沒有走完、是不是活動裡出發，叫的人先查好（functions/coop/gift.js），這裡只管給過了沒
+//   ev：那場活動（events.js 整理過的，看 date）。錢包記 w.coopGift ＝ 最後拿過的是哪壹天的活動；活動壹天最多壹場，補領比較舊的不給
+export function casCoopGift(w, house, ev) {
+  const n = Math.floor(cfNum((NUM.events.coopBoost || {}).chips)); if (!(n > 0) || !ev || ev.kind !== "coopBoost" || !ev.date) return { ok: false, reason: "沒有這場活動" };
+  if (typeof w.coopGift === "string" && w.coopGift >= ev.date) return { ok: false, dup: true, reason: "這場活動的籌碼拿過了" };
+  w.coopGift = ev.date; w.chips += n; if (house) casHouseMove(house, "coopGift", -n);
+  if (!cfBox(w.st)) w.st = {}; w.st.chipsMax = Math.max(cfNum(w.st.chipsMax), w.chips); return { ok: true, found: n };
+}
 // 海底打撈（新的地下收藏庫，翊文 12-22；規劃「玩法 5」）：過了壹場，從海底撈籌碼上來。錢從 house.sea 搬到錢包，總量不變。
 // 畫面只說「我過了這壹場」；認不認得這壹場由叫的人先查（ok），有沒有、多少都在這裡。次數記在 w.cellarDive ＝ { day, n, ids }
 // 回傳 { ok: false, reason }（什麼都沒改）、{ ok: true, found: 0 }、{ ok: true, found, t 第幾句, bonus }
