@@ -2,6 +2,7 @@
 //   開模擬器 → 等它好 → 放規則 → 開網頁 → 印出網址。只連 127.0.0.1，碰不到正式的 Firebase。
 //
 //   npm run local -- --set 8 --port 5288     開（要放背景跑；預設第 8 套、5288）
+// 忘了關：2 小時沒人用會自己收（web_idle.cjs；要改幾分鐘：MUSEUM_LOCAL_IDLE_MIN，不要收：MUSEUM_WEB_KEEP=1）
 //   npm run local -- --set 8 --stop          關掉這套（只關這支開的，不動別的模擬器）
 //   npm run local -- --set 8 --port 5288 --restart   關掉再開（改了 shared/、functions/ 要整套重開，模擬器不會自己重新載入）
 //   npm run local -- --list                  看哪幾套有人在用、是誰（資料夾）開的（11-21：兩個 session 同時用第 7 套，登入和資料被搞亂過）
@@ -134,16 +135,18 @@ async function start() {
   if (!(await waitPort(rtdbPort(SET), 180000))) { killTree(emu.pid); throw new Error("模擬器三分鐘內沒開起來"); }
   const rules = spawnSync(process.execPath, ["tools/dev/emu/emu_rules.cjs"], { cwd: ROOT, encoding: "utf8", env: Object.assign({}, process.env, { EMU_SET: String(SET) }) });
   console.log((rules.stdout + rules.stderr).trim());
-  const web = spawn("npx", ["vite", "--port", String(PORT), "--strictPort"], Object.assign({}, opts, { env: Object.assign({}, process.env, { VITE_EMU_SET: String(SET) }) }));
-  fs.writeFileSync(PID_FILE, JSON.stringify({ pids: [emu.pid, web.pid], port: PORT, owner: owner() }));
+  const web = spawn("npx", ["vite", "--port", String(PORT), "--strictPort"], Object.assign({}, opts, { env: Object.assign({}, process.env, { VITE_EMU_SET: String(SET), MUSEUM_LOCAL_SET: String(SET) }) })); // 沒人用很久，網頁會叫 --stop 把整套收掉（web_idle.cjs）
+  const idle = spawn(process.execPath, ["tools/dev/emu/idle_fn.cjs", "--set", String(SET)], { cwd: ROOT, stdio: "ignore", detached: true, windowsHide: true }); // 閒著的功能程序收掉，省記憶體
+  fs.writeFileSync(PID_FILE, JSON.stringify({ pids: [emu.pid, web.pid, idle.pid], port: PORT, owner: owner() }));
   if (!(await waitPort(PORT, 60000, "localhost"))) throw new Error("網頁一分鐘內沒開起來");
   if (!(await waitFn(fnPort(SET), 120000))) throw new Error("Functions 兩分鐘內沒載入好：先看 functions 有沒有語法錯誤");
   console.log(`好了：http://localhost:${PORT}/?user=小明`);
-  emu.unref(); web.unref();
+  emu.unref(); web.unref(); idle.unref();
 }
 
 async function main() {
   if (process.argv.includes("--list")) return listSets();
+  if (process.argv.includes("--orphan")) return void spawn(process.execPath, [__filename, "--set", String(SET), "--stop"], { cwd: ROOT, detached: true, stdio: "ignore", windowsHide: true }).unref();
   if (process.argv.includes("--stop")) return stop();
   if (process.argv.includes("--restart")) { stop(); const end = Date.now() + 30000; while (Date.now() < end && await portUp(rtdbPort(SET))) await new Promise(r => setTimeout(r, 1000)); }
   if (arg("event-now")) eventNow(arg("event-now"));

@@ -1,0 +1,50 @@
+// ================================================================
+//  只讀動作多印的幾樣（12-24）：每一行怎麼寫都在這裡，純函式，不連 Firebase（測試 test/tools/fb_task.test.cjs）。
+//  只印數字、代號、人數：不印名字、uid，也不印是哪一幅畫（repo 公開，Actions 的紀錄別人看得到）。
+//
+//  chunk(v, n)        很長的 { 代號: 數字 } 印成好幾行，每行 n 個，後面的才不會被截掉（stock-status：每一支美股）
+//  quietLines(h)      house-ledger：外匯沒有新報價、照最後匯率成交了多少（莊家 act.fxaQuiet、fxaQuietN，shared/stock/fxa.js）
+//  auctionLines(d, h) house-ledger：畫廊拍賣現在開幾場、最近收過幾場、有沒有人喊過（d ＝ casinoAuction/main，shared/casino/auction.js）
+//  econCardLines(h)   econ-status：拚經濟今天每張卡（ecd）、推世界市場多少（ecp）、今天的政策（pol）、這週（ecw）（shared/casino/econ_card.js）
+// ================================================================
+const box = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {}), arr = v => (Array.isArray(v) ? v : []);
+const nz = v => (Number.isFinite(+v) ? Math.floor(+v) : 0), fmt = n => nz(n).toLocaleString("en-US");
+
+function chunk(v, n = 8) {
+  const val = x => (x && typeof x === "object" ? JSON.stringify(x) : String(x)), list = Array.isArray(v) ? v.map(val) : Object.entries(box(v)).map(([k, x]) => k + " " + val(x));
+  if (!list.length) return ["    （沒有）"];
+  const out = []; for (let i = 0; i < list.length; i += n) out.push("    " + list.slice(i, i + n).join("　"));
+  return out;
+}
+
+const quietLines = h => { const a = box(box(h).act); return [`外匯沒有新報價、照最後匯率成交的（累計）：${fmt(a.fxaQuietN)} 筆，共 ${fmt(a.fxaQuiet)} 籌碼（fxaQuiet）`]; };
+
+function auctionLines(d, h, now = Date.now()) {
+  const open = arr(box(d).open).map(box), done = arr(box(d).done).map(box), pub = open.filter(a => a.pub === true), KIND = { house: "館方", npc: "旅客", player: "館友" };
+  const by = l => Object.entries(KIND).map(([k, t]) => [t, l.filter(a => a.kind === k).length]).filter(x => x[1]).map(([t, n]) => `${t} ${n}`).join("、");
+  const top = a => box(a.top), cry = pub.flatMap(a => arr(a.hist).map(box)), who = new Set(cry.filter(x => x.u).map(x => x.u)).size;
+  const out = [`畫廊拍賣：開著 ${open.length} 場（公開喊價 ${pub.length} 場${pub.length ? "：" + by(pub) : ""}）`];
+  if (pub.length) out.push(`  開著的公開場：有人喊過 ${pub.filter(a => arr(a.hist).length || a.top).length} 場；現在最高是館友 ${pub.filter(a => top(a).u).length} 場、旅客 ${pub.filter(a => top(a).npc).length} 場；館友喊了 ${cry.filter(x => x.u).length} 口（${who} 位）、旅客 ${cry.filter(x => x.npc).length} 口`);
+  if (done.length) {
+    const sold = done.filter(x => x.price != null), npc = sold.filter(x => x.buyer), at = done.map(x => nz(x.closedAt)).filter(x => x > 0), old = at.length ? Math.floor((now - Math.min(...at)) / 86400000) : 0;
+    out.push(`  收過的（只留最近 ${done.length} 場，最舊的是 ${old} 天前；${by(done)}）：館友買到 ${sold.length - npc.length} 場、旅客買到 ${npc.length} 場、沒有人喊 ${done.length - sold.length} 場`);
+    out.push("  看不出來的：收過的場有沒有館友喊過、後來輸給旅客；館方的畫那場是公開喊價還是以前的封閉場");
+  } else out.push("  收過的：還沒有");
+  out.push(`  拍出去的累計：${fmt(box(box(h).act).artAuction)} 幅（含以前的封閉場）`);
+  return out;
+}
+
+function econCardLines(h) {
+  h = box(h); const d = box(h.ecd), p = box(h.ecp), q = box(h.pol), w = box(h.ecw), out = [`拚經濟（莊家記的日子 ${h.day || "-"}）`];
+  if (!d.day) out.push("  ecd：還沒有紀錄");
+  else {
+    out.push(`  ecd ${d.day}：追加 ${nz(d.more)} 次、爆掉 ${nz(d.bust)} 次、收手最高第 ${nz(d.top)} 關`);
+    arr(d.c).map(box).forEach((c, i) => out.push(`    第 ${i + 1} 張「${arr(d.t)[i] || "-"}」（效果 ${arr(d.fx)[i] || "沒有"}，市場 ${arr(d.m)[i] || "-"}）：${Object.keys(box(c.p)).length} 人、拚完 ${nz(c.n)} 次、追加成功 ${nz(c.ok)} 次、爆掉 ${nz(c.bust)} 次、撥款 ${fmt(c.paid)}`));
+  }
+  out.push(p.day ? `  ecp ${p.day}：${Object.entries(box(p.v)).map(([k, v]) => `${k} ${v}`).join("、") || "沒有推哪個市場"}${p.c != null ? `；共同因子 ${p.c}` : ""}` : "  ecp：現在沒有要推的（換日時寫、推完就清掉，平常都是空的；有沒有推過看下面的累積）");
+  const e = Object.entries(box(box(h.mk).e)).filter(([, v]) => +v); out.push(`  拚經濟推市場的累積（mk.e，每天退一點）：${e.map(([k, v]) => `${k} ${v}`).join("、") || "都是 0"}`);
+  out.push(q.fx || q.name ? `  政策（照 ${q.day || "-"} 的成績）：「${q.name || "-"}」，效果 ${q.fx || "沒有"}` : "  政策：沒有");
+  if (w.wk) out.push(`  這週（${w.wk} 起）：拚完 ${nz(w.n)} 次、撥款 ${fmt(w.paid)}、${Object.keys(box(w.p)).length} 人；前幾週 ${Object.entries(box(w.res)).map(([k, v]) => `${k} ${v}`).join("、") || "還沒有"}`);
+  return out;
+}
+module.exports = { chunk, quietLines, auctionLines, econCardLines };

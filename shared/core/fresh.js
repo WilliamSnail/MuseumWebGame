@@ -23,6 +23,7 @@ export const FRESH_KEY = {
   recipe: id => `recipe:${id}`,             // 圖鑑室的配方頁
   badge: id => `badge:${id}`,               // 圖鑑室的徽章頁
   up: id => `up:${id}`,                     // 館長室的工坊升級
+  art: (id, k) => `art:${id}:${k}`,         // 畫廊「我的收藏」：這幅畫的新消息（k 看 art_book.js 的 casArtNews）；只記看過（false）
   floor: n => `floor:${n}`,                 // 地下收藏庫新開的樓層
   map: s => (s.changed && s.changed !== s.from ? `map:${s.id}:${s.changed}` : `map:${s.id}`), // 圖書館「地圖」頁籤新亮的點（11-16）；換了新句子再標壹次（12-22）
 };

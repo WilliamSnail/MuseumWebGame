@@ -57,6 +57,7 @@ export function ambHeat() { return heatOf(moodData()); }
 const svg = (html, vb, cls) => { const e = document.createElementNS(NS, "svg"); e.setAttribute("viewBox", vb); e.setAttribute("class", cls || ""); e.setAttribute("aria-hidden", "true"); e.setAttribute("preserveAspectRatio", "none"); e.innerHTML = html; return e; };
 // 旗：壹條粗麻繩垂著，每面旗有布的漸層、壹條摺線、縫邊和陰影；兩種顏色（政策＝紅金、活動＝青米）
 const FLAG = { policy: [["#B3342A", "#7E1E18"], ["#E0B659", "#A97F2A"]], event: [["#2C7F80", "#195556"], ["#EFE6C9", "#BDB08A"]] };
+const SWAY = 5.2 / 28; // 旗子晃壹格幾秒（mood.css：5.2 秒、四段各 7 格）；13 面都對齊到格子，才會同壹下壹起換
 function buntingSVG(kind) {
   const cols = kind === "both" ? [...FLAG.policy, ...FLAG.event] : FLAG[kind] || FLAG.policy, n = 13, W = 1000;
   const sag = x => 8 + Math.sin(x / W * Math.PI) * 26;
@@ -64,7 +65,7 @@ function buntingSVG(kind) {
   cols.forEach(([a, b], i) => { defs += `<linearGradient id="rmg${kind}${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`; });
   for (let i = 0; i < n; i++) {
     const x = 40 + i * ((W - 80) / (n - 1)), y = sag(x) + 1, k = i % cols.length;
-    body += `<g class="rm-flag" style="animation-delay:${(i * 0.37) % 3}s;transform-origin:${x}px ${y}px"><path d="M${x - 24} ${y} Q${x} ${y + 5} ${x + 24} ${y} L${x + 2} ${y + 56} Q${x} ${y + 60} ${x - 2} ${y + 56} Z" fill="url(#rmg${kind}${k})" stroke="rgba(40,20,10,.55)" stroke-width="1.2" stroke-linejoin="round"/>` +
+    body += `<g class="rm-flag" style="animation-delay:${(Math.round(((i * 0.37) % 3) / SWAY) * SWAY).toFixed(4)}s;transform-origin:${x}px ${y}px"><path d="M${x - 24} ${y} Q${x} ${y + 5} ${x + 24} ${y} L${x + 2} ${y + 56} Q${x} ${y + 60} ${x - 2} ${y + 56} Z" fill="url(#rmg${kind}${k})" stroke="rgba(40,20,10,.55)" stroke-width="1.2" stroke-linejoin="round"/>` +
       `<path d="M${x - 15} ${y + 3} L${x - 1} ${y + 50}" stroke="rgba(0,0,0,.18)" stroke-width="2"/><path d="M${x + 12} ${y + 3} L${x + 1} ${y + 46}" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>` +
       `<path d="M${x - 20} ${y + 4} Q${x} ${y + 8} ${x + 20} ${y + 4}" fill="none" stroke="rgba(255,240,200,.65)" stroke-width="1" stroke-dasharray="2 3"/></g>`;
   }
@@ -98,7 +99,7 @@ const pct = (v, t) => (v / t * 100).toFixed(2) + "%";
 
 // ---------- 賭場的熱鬧表現（翊文 11-15：四種都要）。開發時網址加 ?cas=neon,dealer 可以只看某幾種 ----------
 // 全部由 roomMood 的 heat（0 冷清～3 沸騰）決定，不擋牌、按鈕、字
-const CAS_FX = ["chips", "neon", "smoke", "dealer"];
+const CAS_FX = ["chips", "neon", "dealer"];
 const DEALER = ["今晚桌邊有點冷清，慢慢來。", "今晚人不多不少，來壹手吧。", "今晚客人不少，桌邊熱起來了。", "今晚客人好多！籌碼都在飛！"];
 const CHIP_COL = [["#B33A2E", "#E8C9A8"], ["#1F2A33", "#D8B25A"], ["#2E7D4F", "#EADFB8"], ["#C9A24A", "#6B4A12"]];
 function chipStack(n, col, i) {
@@ -119,10 +120,6 @@ function casinoFx1(variant, m, fx) {
   } else if (variant === "neon") { // 霓虹招牌：上緣中間，熱鬧＝全亮微微閃，冷清＝幾個字暗掉
     const word = "HAMACHI CASINO", dark = [new Set([1, 4, 6, 9, 12]), new Set([4, 10]), new Set(), new Set()][heat];
     fx.insertAdjacentHTML("beforeend", `<div class="rm-neon heat${heat}" role="img">${[...word].map((ch, i) => `<b class="${dark.has(i) ? "off" : ""}" style="animation-delay:${(i * 0.31) % 2.4}s">${ch === " " ? "&nbsp;" : ch}</b>`).join("")}</div>`);
-  } else if (variant === "smoke") { // 吊燈煙霧：熱鬧＝淡淡的雪茄煙從下往上飄過吊燈；冷清＝沒有煙，整個暗壹點
-    const n = [0, 2, 4, 6][heat], r = rnd(53); let html = "";
-    for (let i = 0; i < n; i++) html += `<i style="left:${(8 + r() * 80).toFixed(0)}%;animation-duration:${(18 + r() * 14).toFixed(0)}s;animation-delay:-${(r() * 20).toFixed(0)}s;width:${(18 + r() * 16).toFixed(0)}%"></i>`;
-    fx.insertAdjacentHTML("beforeend", `<div class="rm-smoke">${html}</div>`);
   } else if (variant === "dealer") { // 荷官台詞：標題列中間壹小塊，跟著熱鬧程度換壹句
     fx.insertAdjacentHTML("beforeend", `<div class="rm-dealer heat${heat}"><b>Yuga Bot</b><span>${DEALER[heat]}</span></div>`);
   }
@@ -193,7 +190,6 @@ export function mountMood(host, kind, opts) {
       });
     }
     // 旗：只有種類變了才重畫
-    if (kind === "casino") host.style.setProperty("--rm-smoke", [0, 0.35, 0.65, 1][m.heat]); // 煙霧畫在介面後面（css/fx/mood.css 的 .nb-surface::before），這裡只給濃淡
     if (kind === "casino") { m.flags.bunting = null; m.crowd = 0; } // 賭場的介面是頁籤和表單，旗會蓋到頁籤；桌邊人影翊文不要，改成 casinoFx
     if (kind === "casino") { const q = import.meta.env.DEV ? new URLSearchParams(location.search).get("cas") : null, pick = x => (Array.isArray(x) ? x : typeof x === "string" ? x.split(",") : []).filter(y => CAS_FX.includes(y)), v = q ? pick(q) : pick(o.fx), k = v.join(",") + "|" + m.heat; if (k !== fxKey) { fxKey = k; casinoFx(v, m, fx); } }
     if (kind === "bank") m.flags.bunting = null, m.omen = 0, m.crowd = 0; // 銀行不掛旗、不放人影和怪影子（只有光和看板）

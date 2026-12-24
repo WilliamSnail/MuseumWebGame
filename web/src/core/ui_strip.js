@@ -7,8 +7,7 @@ import { FX } from "../fx/fx.js";
 import { FAILED, ROLLED, allOpts, parsePillowKey } from "../../../shared/core/logic.js";
 import { memberPower } from "../../../shared/core/systems.js";
 import { crewUnit } from "../../../shared/cellar/crew.js";
-import { cellarOpen } from "../../../shared/cellar/items.js";
-import { P, itemHTML, itemTitle, rdot, holdItem, typeOf, collectionItems } from "./ui_core.js"; import { UI, h, $, btn } from "./ui_dom.js";
+import { P, itemHTML, itemTitle, rdot, holdItem, typeOf, collectionItems } from "./ui_core.js"; import { UI, h, $, btn } from "./ui_dom.js"; import { foilOf } from "./ui_foil.js";
 
 // ---------- 收藏列的數值和篩選（公用，11-15，翊文：「收藏裡的佩佩能不能也寫數值，還有 FILTER，做一個公用的」）----------
 // 用法：collectionStrip({ ..., stats: true })：每隻佩佩下面蓋壹條「強度・稀有度」，上面多稀有度、強度、心情、顏色、帽子、姿勢的篩選，排序多「強度高的先」「稀有度高的先」。
@@ -18,15 +17,15 @@ const RAR_SHORT = { 普通: "普通", 稀有: "稀有", 超稀有: "超稀", 傳
 export function stripPick(it) { return it.kind === "pillow" ? ((parsePillowKey(it.key).print || {}).pick || null) : it.pick || null; }
 export function stripRarity(it) { const p = stripPick(it); return p && p[ROLLED] ? p[ROLLED] : ""; }
 // 強度：只有佩佩有（跟地下收藏庫算的同壹份）。新的地下打開以後叫力氣，1～4
-export function stripPower(it) { return it.kind === "pepe" && it.pick ? (cellarOpen() ? crewUnit(it).pw : memberPower(it, null)) : ""; }
-const powerWord = () => (cellarOpen() ? "力氣" : "強度");
+export function stripPower(it) { return it.kind === "pepe" && it.pick ? crewUnit(it).pw : ""; }
+const powerWord = () => "力氣";
 export function stripStatFilters() {
   const f = g => it => (stripPick(it) || {})[g];
   return [["稀有度", stripRarity], [powerWord(), stripPower], ["心情", f("心情")], ["顏色", f("顏色")], ["帽子", f("帽子")], ["姿勢", f("姿勢")]];
 }
 export function stripStatSorts() {
   const rk = it => RAR_ORDER.indexOf(stripRarity(it));
-  return [["new", "照收藏順序", null], ["power", powerWord() + (cellarOpen() ? "大的先" : "高的先"), (a, b) => (Number(stripPower(b)) || 0) - (Number(stripPower(a)) || 0)], ["rar", "稀有度高的先", (a, b) => rk(b) - rk(a)]];
+  return [["new", "照收藏順序", null], ["power", powerWord() + "大的先", (a, b) => (Number(stripPower(b)) || 0) - (Number(stripPower(a)) || 0)], ["rar", "稀有度高的先", (a, b) => rk(b) - rk(a)]];
 }
 export function stripStatChip(it) {
   const pw = stripPower(it), rr = stripRarity(it);
@@ -89,7 +88,7 @@ export function collectionStrip(o) {
     const els = items.slice(0, limit).map(item => {
       const rr = item.kind === "pillow" ? (parsePillowKey(item.key).print ? parsePillowKey(item.key).print.pick[ROLLED] : "普通") : item.kind === "failed" ? FAILED : item.kind === "repaired" ? "修復品" : item.pick[ROLLED];
       const hurt = item.kind === "pepe" && P.injured && P.injured[item.key];
-      const el = h("button", { type: "button", class: "strip-item" + (o.selected && o.selected(item) ? " on" : "") + (item.perfect ? " perfect" : "") + (hurt ? " hurt" : "") + (o.meta ? " has-meta" : ""), role: "listitem", "aria-label": itemTitle(item), title: itemTitle(item), dataset: { r: rr } },
+      const el = h("button", { type: "button", class: "strip-item" + (o.selected && o.selected(item) ? " on" : "") + (item.perfect ? " perfect" : "") + (hurt ? " hurt" : "") + (o.meta ? " has-meta" : "") + foilOf(rr), role: "listitem", "aria-label": itemTitle(item), title: itemTitle(item), dataset: { r: rr } },
         h("span", { class: "si-art", html: itemHTML(item) }),
         o.meta ? o.meta(item) : null, // 每隻底下的小卡（地下收藏庫挑隊員用）
         item.kind !== "pillow" ? rdot(rr) : null, o.stats ? stripStatChip(item) : null, o.badge ? o.badge(item) : null, hurt ? h("span", { class: "si-hurt", title: "受傷了" }, "傷") : null);
@@ -111,12 +110,13 @@ export function collectionStrip(o) {
 }
 
 // ---------- 視線（理智低、偏執時，展品轉頭看你） ----------
+// 熄燈時手電筒照在哪。只放在熄燈那壹層：放在整頁上，每動壹下滑鼠整頁的樣式都要重算（圖鑑量到壹格 25 毫秒，12-24）
+export function lightAt(x, y) { const el = document.getElementById("lights"); if (el) { el.style.setProperty("--mx", x + "px"); el.style.setProperty("--my", y + "px"); } }
 export function trackGaze(e) {
   const x = e.clientX, y = e.clientY;
-  const root = document.documentElement;
-  root.style.setProperty("--mx", x + "px");
-  root.style.setProperty("--my", y + "px");
+  lightAt(x, y);
   if (!document.body.classList.contains("watching")) return;
+  const root = document.documentElement;
   root.style.setProperty("--gx", ((x / innerWidth - 0.5) * 2).toFixed(2));
   root.style.setProperty("--gy", ((y / innerHeight - 0.5) * 2).toFixed(2));
 }

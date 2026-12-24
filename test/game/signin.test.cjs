@@ -16,6 +16,14 @@ const signDays = (G, save, P, dates) => dates.map(d => { G.ensureDay(P, d); retu
 const range = (G, from, n) => Array.from({ length: n }, (_, i) => G.addDays(from, i));
 const S = G => G.NUM.signin;
 
+T("讀檔不丟掉補簽的記號 mk（不然館友證的「補簽幾次」重開會變 0）", G => {
+  const s = G.fixSignin({ count: 2, days: { "2026-11-09": { n: 1, k: 1, mk: "2026-11-11" }, "2026-11-10": { n: 2, k: 2, mk: 7 } } });
+  assert.strictEqual(s.days["2026-11-09"].mk, "2026-11-11");
+  assert.ok(!("mk" in s.days["2026-11-10"]));
+  assert.strictEqual(G.signStreak({ signin: J(s) }, "2026-11-10").makeups, 1);
+  assert.deepStrictEqual(Object.keys(G.fixSignin({ days: { "2026-12-20": null, 壞掉的: { mk: "2026-12-21" }, "2026-12-22": { n: 1, k: 1 } } }).days), ["2026-12-22"], "壞掉的那一天跳過，不會整份讀不出來");
+});
+
 T("連續天數：今天簽了從今天算、今天還沒簽從昨天算（不算斷）、斷了重算、歷史最長、補簽補上的日子接得起來並算補簽次數", G => {
   const { save, P } = fresh(G);
   assert.deepStrictEqual(J(G.signStreak(save, "2026-11-09")), { cur: 0, best: 0, makeups: 0 });
@@ -113,16 +121,16 @@ T("特別項目三種每週輪流：部件 → 裝飾 → 材料，大家同一�
   const items = G.LIMITED_ITEMS;
   ["part", "deco", "mat"].forEach(k => assert.ok(items.some(x => x.kind === k), "每一種至少一件：" + k));
 });
-T("特別項目：帽子打開在手作坊；已經有了換成靈感；材料疊上去", G => {
+T("特別項目：帽子打開在手作坊；再拿到就多壹頂（關著的時候換成靈感）；材料疊上去", G => {
   const { P } = fresh(G);
   const g = G.grantLimited(P, "hat-curator", "2026-11-15");
   assert.strictEqual(g.dup, false);
   assert.ok(G.isUnlocked(P, "帽子", "館員帽"));
   assert.ok(g.events.some(e => e.type === "unlock" && e.name === "館員帽"));
   const i0 = P.insp;
-  const g2 = G.grantLimited(P, "hat-curator", "2026-12-06");
-  assert.strictEqual(g2.dup, true);
-  assert.strictEqual(P.insp, i0 + S(G).dupInsp);
+  const n0 = G.hatCount(P, "館員帽").hand, g2 = G.grantLimited(P, "hat-curator", "2026-12-06");
+  assert.deepStrictEqual([!!g2.dup, P.insp, G.hatCount(P, "館員帽").hand], [false, i0, n0 + 1]);
+  G.NUM.hats.open = false; assert.strictEqual(G.grantLimited(P, "hat-curator", "2026-12-13").dup, true); assert.strictEqual(P.insp, i0 + S(G).dupInsp); G.NUM.hats.open = true;
   G.grantLimited(P, "mat-star", "2026-11-15"); G.grantLimited(P, "mat-star", "2026-11-29");
   assert.strictEqual(G.stockOf(P, "星光絨"), 2 * G.LIMITED_ITEMS.find(x => x.id === "mat-star").n);
 });

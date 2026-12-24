@@ -49,10 +49,6 @@
         "n": 150
       },
       "news": "老鍾決定讓那面鐘多走壹格。",
-      "ties": [
-        "m-queue",
-        "m-count"
-      ],
       "route": {
         "craft": 4,
         "auction": 3,
@@ -107,7 +103,13 @@
     }
   },
   "cellar": {
-    "role": "carry"
+    "role": "carry",
+    "lines": {
+      "rest": [
+        "你聽，這裡的滴答停了。",
+        "坐著，等呼吸對上拍子。"
+      ]
+    }
   },
   "bond": {
     "title": {

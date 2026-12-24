@@ -54,6 +54,17 @@ export function casMfNav(house, fid, prev) {
   for (const id of f.ids) { const b = M.base[fid][id], p = prev ? H.prev[id] : H.px[id]; if (b > 0 && p > 0) { s += p / b; n++; } }
   return n ? Math.round(100 * s / n * 1e4) / 1e4 : 0;
 }
+// 近 7 日漲跌：days ＝ stocksDaily 的 { 日子: { 股票: [開, 高, 低, 收] } }（走勢圖那份），f ＝ casMfView 的壹檔。
+//  拿 7 個日曆天前（含）最後壹個每支都有收盤價的日子算當時的淨值。資料不夠回 null。
+//  變動超過一半也回 null：那是價位換過比例，歷史的收盤沒有回頭調
+export function casMfWeek(f, days, today) {
+  const ago = new Date(Date.parse(today + "T00:00:00Z") - 7 * 86400000).toISOString().slice(0, 10), ids = (f && f.ids) || [], base = (f && f.base) || {};
+  const ok = d => ids.every(id => base[id] > 0 && days[d][id] && days[d][id][3] > 0);
+  const d = Object.keys(days || {}).filter(x => x <= ago).sort().reverse().find(ok);
+  if (!d || !ids.length || !(f.nav > 0)) return null;
+  const then = 100 * ids.reduce((s, id) => s + days[d][id][3] / base[id], 0) / ids.length, c = Math.round((f.nav / then - 1) * 1e4) / 1e4;
+  return Math.abs(c) <= 0.5 ? c : null;
+}
 // 能不能成交：市場開著、每支都沒有暫停
 export function casMfOpen(house, fid, day, t) {
   const f = mfDef(fid);
@@ -180,7 +191,7 @@ export function casMfView(w, house, day, t) {
   const funds = (K.funds || []).map(f => {
     const nav = casMfNav(house, f.id), prev = casMfNav(house, f.id, true), h = M.h[f.id], T = CAS_MF.funds[f.id] || {};
     const value = h ? Math.floor(h.u * nav) : 0;
-    return { id: f.id, name: T.name || f.id, kind: T.kind || "", desc: T.desc || "", mk: f.mk, mkName: CAS_MF.mk[f.mk], ids: f.ids.slice(), nav, prev, chg: prev > 0 ? Math.round((nav / prev - 1) * 1e4) / 1e4 : 0, open: casMfOpen(house, f.id, day, t),
+    return { id: f.id, name: T.name || f.id, kind: T.kind || "", desc: T.desc || "", mk: f.mk, mkName: CAS_MF.mk[f.mk], ids: f.ids.slice(), base: Object.assign({}, house.mf.base[f.id]), nav, prev, chg: prev > 0 ? Math.round((nav / prev - 1) * 1e4) / 1e4 : 0, open: casMfOpen(house, f.id, day, t),
       hold: h ? { units: h.u, value, put: h.put, ret: h.put > 0 ? Math.round((value / h.put - 1) * 1e4) / 1e4 : 0, since: h.since } : null };
   });
   const outFee = K.outPct > 0 ? casFill(CAS_MF.outFee, { n: K.outPct }) : CAS_MF.outFree;

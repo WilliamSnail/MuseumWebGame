@@ -31,7 +31,7 @@ Hosting：放 dist/，網址 專案名.web.app
 | `invites/{email}` | 邀請名單；`admin: true` 的是管理員（第八節） | 沒有人（只有 Functions） | 翊文在 Firestore 後台（AI 碰不到） |
 | `saves/{uid}` | 整份存檔：`data`（JSON 字串）、`rev`、`updatedAt` | 自己 | 自己，`rev` 一定要加一（防兩個分頁互相蓋）；Functions 改別人的存檔時也加一 |
 | `halls/{uid}` | 訪客簿（M2）：誰哪一天來過、按讚、留言，格式見 `shared/social/visit.js`。展廳本身不另外存，別人來的時候 Functions 當場讀存檔、只取展廳那一部分（決定 0034） | 沒有人（只有 Functions） | 只有 Functions |
-| `coopRuns/{pid}` | 合作地下完整的一趟（`data`：JSON 字串，裡面有線索、幻覺、地圖） | 沒有人（只有 Functions） | 只有 Functions，跟存檔同一個交易 |
+| `coopRuns/{pid}` | 舊的合作地下完整的一趟。12-24 收掉了，遊戲不再讀寫（只剩只讀的固定動作 `coop-status` 會數）；舊資料留著不刪 | 沒有人（只有 Functions） | 沒有人 |
 | `casinoWallets/{uid}` | 賭場的籌碼錢包（`data`：JSON 字串，籌碼、成就、財產、統計；決定 0040） | 沒有人（只有 Functions） | 只有 Functions |
 | `casinoRounds/{uid}` | 賭場現在這一手：洗好的牌、莊家的底牌都在裡面 | 沒有人（只有 Functions） | 只有 Functions，交易 |
 | `casinoTables/{pid}` | 賭場同桌完整的一桌（`data`：JSON 字串：牌組、莊家底牌、每個座位的注和牌） | 沒有人（只有 Functions） | 只有 Functions，跟座位的錢包同一個交易 |
@@ -42,7 +42,7 @@ Hosting：放 dist/，網址 專案名.web.app
 | `casinoLegacy/{小寫 email}` | 舊 Discord 21 點的資料：`chips`、`achievements`、`properties`；翊文之後放。認領後多 `claimedBy`。**不放進 repo** | 沒有人（只有 Functions） | 翊文（後台）；Functions 只標 `claimedBy` |
 | `mail/{uid}/items/{id}` | 伺服器的信（送佩佩、來訪的謝禮，之後的補償）。領了標 `claimed`，不刪 | 沒有人（瀏覽器叫 Functions 的 `socialNews` 拿） | 只有 Functions |
 | `calls/{uid}/items/{id}` | 「請你去看我的展廳」（11-09）：編號 `call-日期-請的人`，同一天同一位只有一則（再請就蓋過去、變回沒看過）。看過標 `seen`，不刪 | 沒有人（瀏覽器叫 `socialNews` 拿；沒寫進規則，走「一律不准」） | 只有 Functions |
-| `boards/{週}`、`boards/latest` | 每週排行榜（決定 0039）：榜單、建議、提醒、`posted`。只有暱稱和榜上的數字，沒有 uid、email。`latest` 是最新一週的整份複製 | 館友 | 只有 `tools/content/discord/weekly_board.cjs`（Admin SDK） |
+| `boards/{週}`、`boards/latest` | 每週排行榜（決定 0039）：榜單、建議、提醒、`posted`。只有暱稱和榜上的數字，沒有 uid、email。`latest` 在週一是上週的定稿，其他天每天改成本週到現在的榜單 | 館友 | 只有 `tools/content/discord/weekly_board.cjs`（Admin SDK） |
 | `discordLinks/{discordId}`、`discordUids/{uid}` | Discord 聯動（決定 0051）：Discord 帳號 ↔ 遊戲帳號，兩邊都唯一、可以解除 | 沒有人（只有 Functions；走最下面的「一律不准」） | 只有 Functions |
 | `discordCodes/{L碼、u uid、J碼、j discordId}` | 綁定碼（6 位數，10 分鐘）、自己加入的連結碼（16 個字，30 分鐘），用掉標記 | 沒有人 | 只有 Functions，交易 |
 | `discordTries/{discordId}` | 綁定碼打錯幾次（10 分鐘內 5 次暫時擋） | 沒有人 | 只有 Functions |
@@ -65,31 +65,28 @@ Hosting：放 dist/，網址 專案名.web.app
 | `/invites/{iid}`、`/parties/{pid}` | 邀請、隊伍、一起玩的狀態（M3、M4） | 只有 Functions；成員可以讀 |
 | `/sent/{uid}/{iid}`、`/partyOf/{uid}` | 這個人送出去還沒回覆的邀請（找舊邀請用，不用在 `/invites` 建索引）、現在在哪一隊 | 只有 Functions；`/partyOf/{uid}` 他自己讀得到（接回去用），別的誰都不能讀 |
 | `/boardRun/{pid}` | 新的地下一起下去走到一半的那一場（`{ r 第幾步, j JSON 字串 }`，決定 0211）；隊伍解散就刪 | 只有 Functions（`functions/coop/board.js`）；隊員讀得到 |
-| `/coopView/{pid}/{uid}` | 舊的合作地下給這個人看的樣子（`viewFor`） | 只有 Functions；**只有他自己讀得到** |
-| `/coopChat/{pid}` | 合作地下的對話（已經變形的，短句、叫聲、打的字），隊伍解散就清 | 只有 Functions；隊員讀得到 |
 | `/casinoView/{pid}/{uid}` | 賭場同桌給這個人看的樣子（`casTView`，加他自己的籌碼） | 只有 Functions；**只有他自己讀得到** |
 | `/holdemView/{pid}/{uid}` | 德州撲克給這個人看的樣子（`casHView`，加他自己的籌碼；對方的底牌是 -1） | 只有 Functions；**只有他自己讀得到** |
 | `/casinoChat/{pid}`、`/casinoChatAt/{pid}` | 同桌說的話（最近 30 句，隊伍解散就清）、送太快的擋 | 只有 Functions；聊天隊員讀得到，`ChatAt` 誰都不能讀 |
-| `/coopChatLog/{pid}`、`/coopChatAt/{pid}` | 短句變形前的原文（報告用）、送太快的擋 | 只有 Functions，誰都不能讀 |
 | `/coopTalkLog/{這一趟}/{id}`、`/coopReports/{id}` | 打的字的紀錄（誰、原文、變形後，不記 email；不清）、檢舉 | 只有 Functions；之後的管理員讀，玩家讀不到 |
-| `/traces/...` | 留言牌、影子、幽影、還沒領的讚 | 只有 Functions；館友讀得到 |
-| `/lounge/{id}` | 交誼廳：館友貼的探險報告 | 只有 Functions；館友讀得到 |
+| `/traces/...` | 留言牌、影子、幽影、誰借了誰的佩佩、還沒領的讚 | 只有 Functions；館友讀得到 |
+| `/coopView`、`/coopChat`、`/coopChatLog`、`/lounge` | 舊的合作地下、交誼廳留下的資料。12-24 收掉入口，不再寫、瀏覽器也讀不到；舊資料留著不刪 | 誰都不能讀寫 |
 
 - 在線名單：每個人聽 `/status`（10 人，一次全讀沒問題）。隱身的人寫 offline。
 - 「在哪裡」：換房間寫自己的 `room`。
 
 ## 三、Cloud Functions（伺服器說了算）
 
-都用 callable（`onCall`）：瀏覽器呼叫、帶著登入憑證，Functions 檢查是館友才做。
+都用 callable（`onCall`）：瀏覽器呼叫、帶著登入憑證，Functions 檢查是館友才做。（排程和公開 JSON 那幾支不是 callable。）
+
+下表只寫主要的。全部有哪些看 `functions/index.js`，`casino` 有哪些動作看 `functions/casino/core.js`。
 
 | 名字 | 做什麼 | 哪一步 |
 |---|---|---|
 | `join` | 第一次登入：email 在邀請名單上 → 建 `members/{uid}`。網址帶 `?join=碼`（Discord 的 `/pepe-加入`）時多傳 `{ code }`：碼有效就建館友、建 `invites`（`source: "discord"`）、綁定、發獎勵；沒帶碼完全照舊 | M1、決定 0051 |
 | `discordBot` | **不是 callable，是 HTTPS（`onRequest`）**：Discord 的 Interactions Endpoint。驗 ed25519 簽名（`req.rawBody`、`X-Signature-*`），過不了 401；沒設定 503；PING 回 PONG；只收設定的伺服器。八個 `/pepe-…` 指令當場讀寫、回覆（`functions/discord/bot.js`、規則 `shared/discord/core.js`） | 決定 0051 |
 | `discordLinkCode`、`discordLinkState`、`discordUnlink` | 遊戲裡的「綁定 Discord」：拿 6 位數碼、看狀態（`configured` 是 false 就是還沒開通，畫面不顯示）、解除（`functions/discord/link.js`） | 決定 0051 |
-| `invite`、`inviteReply`、`partyAction` | 邀請、隊伍（準備、挑佩佩、開始、離開） | M3 |
-| `fuseTogether` | 兩個人一起融合：讀兩份存檔 → `shared/core/systems.js` 的 `fuseTogether` → 兩份都寫回（`rev` 加一）→ 通知 | M3 |
-| `coopStep` | 舊的合作地下（open、start 12-22 起擋了，開不了新的一趟）：開隊、選層數、留守、開始、投票、看完了、搬、猜、敲一下、說話和打字、檢舉、時間到、接回去、移出斷線的人（`shared/coop/core.js`、`coop/flow.js`、`coop/fun.js`） | M4 |
+| `invite`、`inviteReply`、`partyAction` | 邀請、隊伍（準備、挑佩佩、開始、離開）。兩個人一起融合就是 `partyAction` 的 `start`：讀兩份存檔 → `shared/core/systems.js` 的 `fuseTogether` → 兩份都寫回 → 通知 | M3 |
 | `boardStep` | 新的地下一起下去（決定 0211）：開隊、帶的道具、出發、動一步、復原、結束回合、時間到。走到一半的那場放 Realtime Database `/boardRun/{隊伍}`；開始時只讀存檔（`shared/cellar/board_party.js`、`functions/coop/board.js`） | 12-22 上線 |
 | `coopTrace` | 報告掛展廳、貼交誼廳；留言牌、按讚、領讚的靈感、影子、幽影（`shared/coop/trace.js`） | M2、M6 |
 | `visitHall`、`hallAct` | 走進館友的展廳（給展廳那一部分、記來訪、寄謝禮）、按讚、留言 | M2 |
@@ -117,7 +114,7 @@ Hosting：放 dist/，網址 專案名.web.app
 | `restore()` | 等 Auth 告訴我上次登入的是誰 |
 | `loadSave()`、`save()` | `saves/{uid}` 的交易：讀到的 `rev` 跟上次的不一樣 → `conflict` |
 | `connect()`、`where()`、`roster` | `/status`：寫自己的、聽全部的、`onDisconnect` |
-| `send(msg)` | 叫對應的 Function |
+| `send(msg)` | 不用了，固定回 `false`（邀請、隊伍直接叫 Function） |
 | `on("message")` | 聽 `/inbox/{uid}` |
 | `readBoard()` | 讀 `boards/latest`（本週榜單，決定 0039）。只有 Firebase 版有 |
 
@@ -135,7 +132,7 @@ npm run dev         # 遊戲（Vite），開發時自動連模擬器
 - 連接埠（`firebase.json`）：Auth 9099、Firestore 8180、Realtime Database 9100、Functions 5101、Hosting 5050、管理畫面 4400。翊文的電腦 8080、9000、4000 已經有別的程式在用，所以不用預設的。
 - **模擬器的 Realtime Database 規則**：`npm run emulators` 把規則放在 `demo-pepe4-default-rtdb`，遊戲用的是 `demo-pepe4`，所以本機其實沒有規則。要測「玩家讀不到」：開好之後跑 `node tools/dev/emu/emu_rules.cjs`（第 N 套前面加 `EMU_SET=N`）。
 - 模擬器關掉資料就沒了；要留著用 `--export-on-exit`（`npm run emulators` 已經設好，放在 `.firebase-data/`，不進 repo）。
-- 同時開好幾套（好幾個分支各測各的 Functions）：`EMU_SET=1 npm run emulators`，連接埠都加 1000×EMU_SET（管理畫面 5400），資料不存；網頁要連同一套：`VITE_EMU_SET=1 npx vite --port 5190 --strictPort`。會有一行「multiple instances」的警告，沒關係。
+- 同時開好幾套（好幾個分支各測各的 Functions）：`EMU_SET=1 npm run emulators`，連接埠都加 1000×EMU_SET（管理畫面 5400），資料不存；網頁要連同一套：`VITE_EMU_SET=1 npm run dev -- --port 5190 --strictPort`。會有一行「multiple instances」的警告，沒關係。
 
 ## 六、部署（兩個人的 AI 一起維護）
 
@@ -209,7 +206,7 @@ npm run dev         # 遊戲（Vite），開發時自動連模擬器
 gh workflow run firebase-task.yml -f action=stats
 ```
 
-這幾件以外都不能做（讀存檔、改存檔、刪資料都不行）。email、名字在紀錄裡遮掉，不寫進 repo。
+另外還有查問題、改經濟資料的固定動作（有的會讀存檔，有的會寫正式資料），看 `伺服器除錯.md` 的工具那一節和 `tools/fb/fb_task.cjs` 的 `ACTIONS`。會寫東西的翊文要求才按；只讀的 AI 自己跑（決定 0158）。email、名字在紀錄裡遮掉，不寫進 repo。
 
 ## 十、每週排行榜（決定 0039）
 
@@ -217,6 +214,7 @@ gh workflow run firebase-task.yml -f action=stats
 
 - **什麼時候**：每週一台灣時間 05:15（cron `15 21 * * 0`，UTC 週日 21:15）。GitHub 的排程可能晚幾分鐘，只在預設分支跑。
 - **算哪一週**：一律是剛過完的那一週。週三手動按，算的也是上一週。
+- **每天更新**：台灣 05:35 把這週到現在的榜單寫進 `boards/latest`，不發 Discord，週一跳過（手動是 `daily` 選項）。
 - **順序**：讀 `members`、`saves` → 跟 `boards/{上週}/private/people` 相減 → 先寫快照（`boards/{週}`、`boards/{週}/private/people`、`boards/latest`）→ 再發 Discord → 發了才記 `posted`。
 - **Discord 沒放或發失敗**：快照已經寫了。再跑一次會用同一份榜單補發（不重算）。發失敗那次的 Actions 會是紅的；沒放金鑰是綠的。
 - **同一週不發兩次**：看 `posted`。`force` 會重算、再發一次，數字會變成現在的。
@@ -242,11 +240,11 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:12180 node tools/content/discord/weekly_board.
 
 ## 十一、Discord 聯動第一步（決定 0051）
 
-規劃在 `docs/規劃/多人/Discord聯動規劃.md`。程式：`functions/discord/bot.js`（入口 `discordBot`）、`discord_data.js`（Firestore 交易）、`discord_link.js`（遊戲裡的三個 callable）、`discord_config.js`（設定）；規則 `shared/discord/core.js`；畫面 `web/src/panels/ui_discord.js`（選單 → 我的帳號 → Discord）。
+規劃在 `docs/規劃/多人/Discord聯動規劃.md`。程式：`functions/discord/bot.js`（入口 `discordBot`）、`functions/discord/data.js`（Firestore 交易）、`functions/discord/link.js`（遊戲裡的三個 callable）、`functions/discord/config.js`（設定）；規則 `shared/discord/core.js`；畫面 `web/src/panels/ui_discord.js`（選單 → 我的帳號 → Discord）。
 
 - **設定**：`functions/discord/config.js` 的 `DISCORD` 有三個欄位（Application ID、Public Key、Guild ID），**翊文 11-09 給了，已經填好**。都不是密碼。空的時候 `discordBot` 回 503、遊戲裡不顯示「綁定 Discord」，其他 Function 不受影響。Bot token 第一步用不到。
 - **3 秒**：不另開 codebase、不用 `FUNCTION_TARGET` 懶載入、不設 `minInstances`。量過：載入整個 `functions/index.js` 1.3 秒、只載入 `options.js` 加 Firebase 兩個套件 1.2 秒，差 0.1 秒，時間幾乎都花在 Firebase 的套件上，拆也省不了。指令都只讀、寫幾份文件就回，不先回「處理中」。正式環境的冷啟動還沒量；若常超過 3 秒，才設 `minInstances: 1`（要先查價再問翊文）。
-- **獎勵**：`discord_data.js` 的交易裡讀 `casinoWallets/{uid}`（沒有就用 `casWalletFix` 開一個：開場籌碼照給，再加 `NUM.discord.linkBonus`）和 `discordBonus/{uid}`，沒領過才寫兩份。跟賭場搶同一份文件，Firestore 會讓一邊重試。不從莊家扣。
+- **獎勵**：`functions/discord/data.js` 的交易裡讀 `casinoWallets/{uid}`（沒有就用 `casWalletFix` 開一個：開場籌碼照給，再加 `NUM.discord.linkBonus`）和 `discordBonus/{uid}`，沒領過才寫兩份。跟賭場搶同一份文件，Firestore 會讓一邊重試。不從莊家扣。
 - **模擬器測試**：`npm run local -- --set 5 --port 5285`（背景）→ `node tools/content/discord/discord_fake.cjs --set 5`。它每次產生新的金鑰組放進模擬器的 `discordTest/config`，`functions/discord/config.js` 只在 `FUNCTIONS_EMULATOR === "true"` 時讀它（環境變數 `DISCORD_TEST_PUBLIC_KEY`、`DISCORD_TEST_GUILD_ID` 也行），repo 裡沒有任何金鑰。
 - **Firestore 規則沒改**：這些集合都走最後一條「一律不准」（`test/discord/discord_bot.test.cjs` 擋「規則裡不准出現 discord」）。
 
@@ -268,13 +266,13 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:12180 node tools/content/discord/weekly_board.
 - **資料**（都只有 Functions 碰得到，`firestore.rules` 沒動）：`discordOutbox/{事件id}`（`kind`、`text`、`status`：pending → sending → sent／merged／skipped／failed）、`discordOutboxState/{kind}`（`{ at }` 上次發出的時間，冷卻用；21 點是 `bj-{uid}` 存併單的狀態）。模擬器才有的：`discordTest/out`（控制「有沒有 token」「發送會不會失敗」）、`discordTestSent/{id}`（模擬器「會發的訊息」）。
 - **寫入**：遊戲交易成功**之後**呼叫 `outHouse`、`outJoin`、`outLiveOn`、`outDonate`、`outBj`；內部包了 try／catch 和 2 秒逾時，寫不進去只記錄，永遠不丟錯。
 - **發送**：`discordOutboxSend`（`onDocumentCreated("discordOutbox/{id}")`，地區跟著全域設定 asia-east1，跟 Firestore 同一區）。一個交易裡檢查：還是 pending、不太舊、有 token、冷卻過了，才改成 sending 並記下冷卻時間；然後打 Discord 的 API。失敗記 `failed` 和原因，不重試。
-- **Token**：`.github/workflows/deploy.yml` 部署前用 `printf` 把 `DISCORD_BOT_TOKEN`、`DISCORD_CHANNEL_ID`（GitHub Secrets，就是發公告用的那組）寫進 `functions/.env`（`.gitignore` 擋住），部署完不管成不成功都用 `trap` 刪掉。Function 讀 `process.env`；沒有就不發、不報錯。不用 `defineSecret`（secret 不存在會讓整個部署失敗）。`test/discord/discord_out.test.cjs` 檢查這些寫法。
+- **Token**：`.github/workflows/deploy.yml` 部署前用 `printf` 把 `DISCORD_BOT_TOKEN`、`DISCORD_CHANNEL_ID`（GitHub Secrets，就是發公告用的那組）寫進 `functions/.env`（`.gitignore` 擋住），部署完不管成不成功都用 `trap` 刪掉。Function 讀 `process.env`；沒有就不發、不報錯。不用 `defineSecret`（secret 不存在會讓整個部署失敗）。`test/discord/discord_out.test.cjs` 檢查這些寫法。換了 token 或頻道，要從 `main` 手動跑一次 Deploy 才會生效（只換金鑰，函式的內容沒變，自動部署不會重新部署函式）。
 - **模擬器絕不連真的 Discord**：`FUNCTIONS_EMULATOR === "true"` 時完全不看環境變數裡的 token，也不呼叫 `fetch`。
 - **可能卡住的地方**：這是專案第一個 Firestore 觸發的 Function。第一次部署時，Google Cloud 可能要先開 Eventarc API，或給部署用的服務帳號權限；失敗的話看 Actions 的錯誤訊息，其他 Function 不受影響。
 
 ### 第三步：在 Discord 玩
 
-- **共用規則**：`playCore(me, email, opts, fn)` 是原本 `play` 的內容；遊戲的 `play(req, …)` 只是 `playCore(me, emailOf(req), …)`。`deal`、`hit`、`stand`、`pack`、`buy`、`econ` 在交易裡做的事是 `actDeal`、`actHitStand`、`actPack`、`actBuy`、`actEcon`，遊戲的 switch 和 Discord 都呼叫它們；實況、斗內是 `liveAct`。
+- **共用規則**：`playCore(me, email, opts, fn)` 是原本 `play` 的內容；遊戲的 `play(req, …)` 只是 `playCore(me, emailOf(req), …)`。`deal`、`hit`、`stand`、`pack`、`buy` 在交易裡做的事是 `actDeal`、`actHitStand`、`actPack`、`actBuy`，拚經濟是 `econCardDo`，遊戲的 switch 和 Discord 都呼叫它們；實況、斗內是 `liveAct`。
 - **3 秒**：每個動作當場做完交易就回，不先回再繼續做。
 - **按鈕**：`custom_id` 是 `bj:hit|stand:{seq}:{Discord ID}`（餐車選單是 `food:{Discord ID}`）。按了之後用 type 7 把原本那則訊息換掉。
 

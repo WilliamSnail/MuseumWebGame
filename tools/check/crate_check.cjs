@@ -1,10 +1,11 @@
 // 地下重造（決定 0207）的畫面檢查：真的開瀏覽器走壹遍，量規劃第五節「效能先評估再放」那張表，順便照圖。
-//   先開網頁（npx vite --port 5488），再跑：
+//   先開網頁（npm run dev -- --port 5488），再跑：
 //   node tools/check/crate_check.cjs [--port 5488] [--size 375x740] [--out 資料夾] [--fast 不量進出十次] [--js "走完以後再跑的程式"]
+// 直接跑會排隊（heavy.cjs）
 // 量：停著重畫幾次、壹次重畫叫幾次顯示卡、進出十次以後的形狀和貼圖、慢 4 倍時走路每秒幾格、壹格多大、最小的按鈕、有沒有出錯。
 // 用的是電腦的顯示卡，不是手機：熱不熱、順不順最後還是要真手機試。
 const fs = require("fs"), path = require("path"), os = require("os");
-const { cdpClose, cdpPort, guardBrowser, spawn } = require("../dev/child.cjs");
+const { cdpClose, cdpPage, guardBrowser, spawn } = require("../dev/child.cjs");
 const args = process.argv.slice(2), val = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; }, sleep = ms => new Promise(r => setTimeout(r, ms));
 // 氣氛（水在流）只在有人玩的時候每秒 24 格，停手 8 秒就停（gl_kit.js 的 LIVE_SEC、LIVE_FPS）
 // 字和底色的對比（WCAG，正在淡出的數字和畫在銅把手圖上的字量不到，跳過）：壹般的字 4.5、大字（18.7px 粗體或 24px 以上）3。底是圖或半透明的，用疊起來的顏色算
@@ -15,9 +16,8 @@ const cands = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "
 async function open(url, W, H) {
   const exe = cands.find(c => fs.existsSync(c)); if (!exe) throw new Error("找不到 Edge 或 Chrome");
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), "crate_")), br = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, "--mute-audio", "--no-first-run", "--hide-scrollbars", "--enable-unsafe-swiftshader", "about:blank"], { stdio: "ignore" }), kill = guardBrowser(prof, br);
-  let list = null; for (let i = 0; i < 200 && !list; i++) { await sleep(200); try { list = await (await fetch(`http://127.0.0.1:${cdpPort(prof)}/json/list`)).json(); } catch (e) { /* 還沒好 */ } }
-  if (!list) { kill(); throw new Error("測試瀏覽器 40 秒還沒開起來（電腦太忙？先看 npm run who）"); }
-  const ws = new WebSocket(list.find(t => t.type === "page").webSocketDebuggerUrl); await new Promise(r => ws.addEventListener("open", r, { once: true }));
+  const page = await cdpPage(prof); if (!page) { kill(); throw new Error("測試瀏覽器 40 秒還沒開起來（電腦太忙？先看 npm run who）"); }
+  const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener("open", r, { once: true }));
   let id = 0; const wait = new Map(), errs = [], hooks = new Map(), on = (m, f) => { hooks.set(m, f); }; ws.addEventListener("message", m => { const d = JSON.parse(m.data); if (d.method && hooks.has(d.method)) hooks.get(d.method)(d.params); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } else if (/chrome-extension:/.test(m.data) && /exceptionThrown|consoleAPICalled/.test(d.method)) return; else if (d.method === "Runtime.exceptionThrown") errs.push((d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text); else if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") errs.push(d.params.args.map(a => a.value || a.description || "").join(" ")); });
   const send = (method, params = {}) => new Promise(r => { id++; wait.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
   const run = async code => { const r = await send("Runtime.evaluate", { expression: code, awaitPromise: true, returnByValue: true }), x = r.result && r.result.exceptionDetails; if (x) errs.push("檢查的程式：" + ((x.exception || {}).description || x.text)); return !x && r.result && r.result.result ? r.result.result.value : undefined; };
@@ -28,6 +28,7 @@ async function open(url, W, H) {
 }
 module.exports = { open, sleep, CONTRAST };
 async function main() {
+  { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("地下畫面檢查"); }
   const [W, H] = val("--size", "375x740").split("x").map(Number), url = `http://localhost:${val("--port", "5488")}/?x=1#crate`, out = path.resolve(val("--out", path.join(os.tmpdir(), "crate_check"))); fs.mkdirSync(out, { recursive: true });
   const B = await open(url, W, H), bad = [], tag = `${W}x${H}`, say = (name, v, ok, unit = "") => { console.log(`${ok ? "✓" : "✗"} ${name}：${v}${unit}`); if (!ok) bad.push(name); }, info = () => B.run("(()=>{const i=(window.__crate||{}).st||(window.__board||{}).st;return JSON.stringify({f:i.frames,c:i.calls,g:i.ren.info.memory.geometries,t:i.ren.info.memory.textures})})()").then(JSON.parse);
   try {

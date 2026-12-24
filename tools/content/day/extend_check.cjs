@@ -82,6 +82,7 @@ function checkExtend(L, E, W, lw) {
     ["m-count", "m-world", "m-accountant", "m-capital", "m-guard", "m-queue", "m-ledger", "m-you"].forEach(id => { if (!cids.has("c-" + id)) E(cw, "少了 c-" + id + " 那列（八個謎都要在總表）"); });
     Object.keys(weeks).forEach(k => asList(weeks[k] && weeks[k].lines).forEach(id => { if (!cids.has(id)) E(lw + ".extend.weeks." + k + ".lines", "「" + id + "」不在 extend.collect 裡"); }));
   }
+  const usedU = {}; // 讀懂的 id → 用在哪一週
   Object.keys(weeks).forEach(k => {
     const x = weeks[k], w = `${lw}.extend.weeks.${k}`;
     if (!/^\d{4}-W\d{2}$/.test(k)) { E(w, "鍵要是週的名字"); return; }
@@ -126,6 +127,7 @@ function checkExtend(L, E, W, lw) {
       if (k === "cost" && f.understand !== undefined) [f.understand].concat(asList(f.understand && f.understand.more)).forEach((u, j) => {
         const uw = w + ".cost.understand" + (j ? ".more[" + (j - 1) + "]" : "");
         if (!isObj(u)) { E(uw, "要是物件"); return; }
+        if (u.id && usedU[u.id]) E(uw, `id「${u.id}」${usedU[u.id]} 用過了，看懂過的人不會再看到；同一個謎第二次看懂，後面加 -2`); else if (u.id) usedU[u.id] = k;
         const parts = String(u.san).split("/").map(t => t.trim()), fail = parts[1] || "", mx = /^([0-9]+)D([0-9]+)$/.exec(fail), pr = t => typeof t === "string" && /^\(.+\)$/.test(t.trim());
         if (parts.length !== 2 || parts[0] !== "0" || !(mx || /^[0-9]+$/.test(fail))) E(uw, "san 要寫「0/失敗的擲法」（成功不扣），例：0/1D4");
         else if ((mx ? +mx[1] * +mx[2] : +fail) > 6) E(uw, "失敗最多扣 6 點");

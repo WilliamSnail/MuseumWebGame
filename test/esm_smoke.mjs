@@ -14,10 +14,7 @@ import * as holidays from "../shared/story/holidays.js";
 import * as signin from "../shared/social/signin.js";
 import * as story from "../shared/story/core.js";
 import * as clues from "../shared/story/clues.js";
-import * as coop from "../shared/coop/core.js";
-import * as coopFlow from "../shared/coop/flow.js";
-import * as coopText from "../shared/coop/text.js";
-import * as coopFun from "../shared/coop/fun.js";
+import * as coopNpc from "../shared/coop/npc.js";
 import * as coopTrace from "../shared/coop/trace.js";
 import * as admin from "../shared/game/admin.js";
 import * as shop from "../shared/core/shop.js";
@@ -39,15 +36,13 @@ import * as discord from "../shared/discord/core.js";
 import * as discordOut from "../shared/discord/out.js";
 import * as discordPlay from "../shared/discord/play.js";
 import * as cellarFight from "../shared/cellar/fight.js";
-import * as coopFight from "../shared/coop/fight.js";
 import * as cellarMap from "../shared/cellar/map.js";
-import * as coopRoute from "../shared/coop/route.js";
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; };
 
 ok("每個模組都有匯出東西，而且沒有 undefined", () => {
-  for (const [name, mod] of Object.entries({ config, content, systemsText, logic, systems, fresh, story, clues, coop, coopFlow, coopText, coopFun, coopTrace, admin, shop, visit, themeshow, board, casinoText, casino, casinoWeek, casinoStreak, casinoWallet, casinoTable, titles, casinoFind, events, discord, discordOut, discordPlay, casinoEcon, events, cellarFight, cellarMap, coopFight, coopRoute })) {
+  for (const [name, mod] of Object.entries({ config, content, systemsText, logic, systems, fresh, story, clues, coopNpc, coopTrace, admin, shop, visit, themeshow, board, casinoText, casino, casinoWeek, casinoStreak, casinoWallet, casinoTable, titles, casinoFind, events, discord, discordOut, discordPlay, casinoEcon, events, cellarFight, cellarMap })) {
     const keys = Object.keys(mod);
     assert.ok(keys.length > 0, name + " 沒有匯出");
     for (const k of keys) assert.notStrictEqual(mod[k], undefined, `${name}.${k} 是 undefined`);
@@ -139,13 +134,12 @@ ok("賭場接得上 config、logic、systems、story（11-09，決定 0040）", 
   assert.strictEqual(casino.casHand([0, 12]).total, 21);
   logic.setRng(null);
 });
-ok("地下撿籌碼接得上 config、systemsText、logic、casino_text（決定 0047）", () => {
+ok("地下撈籌碼接得上 config、logic、casino_text（決定 0047）", () => {
   logic.setRng(logic.mulberry32(3));
   const w = casinoWallet.casWalletFix(casinoWallet.casWalletNew(), "2026-11-09");
-  const room = cellarText.CELLAR[0].rooms[0].id;
-  const r = casinoFind.casCellarFind(w, casinoWallet.casHouseNew(), room, "2026-11-09", () => 0);
-  assert.ok(r.ok && r.found >= config.NUM.casino.cellarFind.min);
-  assert.ok(!casinoFind.casCellarFind(w, null, room, "2026-11-09", () => 0).ok);
+  const house = Object.assign(casinoWallet.casHouseNew(), { sea: 1e9 }), r = casinoFind.casCellarDive(w, house, { id: "s", floor: 4 }, "2026-11-09", () => 0);
+  assert.ok(r.ok && r.found >= config.NUM.casino.sea.min);
+  assert.ok(casinoFind.casCellarDive(w, house, { id: "s", floor: 4 }, "2026-11-09", () => 0).dup);
   logic.setRng(null);
 });
 ok("拚經濟接得上 config、casino_text、casino（決定 0052）", () => {

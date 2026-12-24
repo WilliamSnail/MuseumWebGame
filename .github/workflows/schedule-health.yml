@@ -1,9 +1,13 @@
-# 每天台灣 07:17 看每日排程有沒有跑起來（11-22）：今天的 dN.json 還沒在 main 上、也沒有開著的 PR 帶它，就寫進 GitHub issue「自動流程失敗通報」。規則在 tools/check/schedule_health.cjs。
+# 每天早上看每日排程有沒有跑起來（11-22）：今天的 dN.json 還沒在 main 上、也沒有開著的 PR 帶它，就寫進 GitHub issue「自動流程失敗通報」。規則在 tools/check/schedule_health.cjs。
 name: 每日排程有沒有跑
 
 on:
   schedule:
-    - cron: "17 23 * * *" # 台灣每天 07:17（UTC 是前一天；排程 03:37 開跑）
+    - cron: "7-59/15 22-23 * * *" # 台灣 06:07～07:52，每 15 分鐘。GitHub 的定時會晚、會跳過，多排幾次總有一次早（12-24 以前只排 07:17 一次，實際都下午才跑）
+    - cron: "7-59/15 0-3 * * *" # 台灣 08:07～11:52
+  workflow_run: # 「預約公告」也是每 15 分鐘一次，跑到就順便看
+    workflows: [Discord 預約公告]
+    types: [completed]
   workflow_dispatch:
 
 permissions:

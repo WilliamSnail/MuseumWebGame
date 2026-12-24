@@ -50,17 +50,8 @@
 .lesson-box .insp-have { margin: 0; }
 
 /* ----- 地下收藏庫：試煉房間（用本週異狀的樣子） ----- */
-.trial-box { background: linear-gradient(180deg, rgba(74,46,36,.5), rgba(28,18,16,.55)); }
-.trial-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 28px; cursor: pointer; list-style-position: inside; }
-.trial-sum small { font-weight: 400; letter-spacing: .02em; color: var(--on-wall-sub); }
-.trial-why { margin: 0; color: var(--on-wall); line-height: 1.6; }
-.trial-box[open] .sc-rooms { margin-top: 2px; }
-.sc-room.trial .sc-floor { background: linear-gradient(180deg, #E8C9A0, #8C5E34); }
+
 /* 文字佔第壹列，兩顆按鈕並排在第二列（翊文 11-09：「應該說排版不正確」，原本按鈕把文字擠成壹字壹行） */
-.sc-room.trial { flex-wrap: wrap; }
-.sc-room.trial .sc-body { flex: 1 1 calc(100% - 100px); min-width: 0; }
-.sc-room.trial .sc-btns { flex: 1 1 100%; display: flex; flex-flow: row wrap; gap: 6px; }
-.sc-room.trial .sc-btns .btn { flex: 1 1 9em; min-width: 0; white-space: nowrap; }
 
 /* ----- 館長室的名片：穿了什麼 ----- */
 .sheet-gear { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: none; }
@@ -75,14 +66,13 @@
 @media (max-width: 760px) {
   .sl-btns { flex-wrap: wrap; } /* 大廳的小卡多了「兌換所」：主要的按鈕自己一排，字才不會斷成兩行 */
   .sl-btns .btn.primary { flex: 1 1 100%; }
-  .shp-gear { flex-wrap: wrap; }
-  .shp-act { flex: 1 1 100%; align-items: stretch; }
   .shp-lim-art { width: 112px; height: 112px; }
   .lesson-head .btn { margin-left: 0; }
-  .sc-room.trial { flex-wrap: wrap; }
-  .sc-room.trial .sc-body { flex: 1 1 calc(100% - 60px); }
-  .sc-room.trial .btn { flex: 1 1 100%; }
-  .sc-room.trial .sc-lock { display: none; }
+}
+/* 手機才把「換」放到下壹排。平板直拿是用 600 寬排的，右邊放得下，整排寬的按鈕太重（12-24） */
+@media (max-width: 520px) {
+  .shp-gear { flex-wrap: wrap; }
+  .shp-act { flex: 1 1 100%; align-items: stretch; }
 }
 
 /* 裝備的圖（翊文 11-10：每件自己的圖，art.js 的 GEAR）：兌換所、館長室名片、館友證共用 */

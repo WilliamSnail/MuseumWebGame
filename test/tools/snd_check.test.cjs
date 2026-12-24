@@ -29,7 +29,7 @@ T("結構檢查：UI 端的清除點（登出、離開地下、框走 nbClose）
   assert.deepStrictEqual(checkUi().bad, []);
   for (const s of ["crate", "cellar", "lobby"]) assert.ok(new RegExp("[{ ]" + s + ": \"").test((rd("web/src/core/ui_core.js").match(/export const AMB_OF = \{([\s\S]*?)\};/) || [, ""])[0]), s + " 沒登記背景聲");
   const lg = rd("web/src/panels/ui_login.js");
-  assert.ok(/nbClose/.test(lg) && /setAmbOver\(null\)/.test(lg));
+  assert.ok(/closeBoards\(\)/.test(lg) && /setAmbOver\(null\)/.test(lg));
 });
 
 // ---- ambFor ----

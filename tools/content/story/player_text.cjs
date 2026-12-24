@@ -15,20 +15,27 @@ const strings = (v, out) => {
   return out;
 };
 
+// 照選過的換字（byChoice）：先是沒選過的人看到的那句，再把每個版本各印一行、寫明代替哪一句（題本要看得出是二選一，不是同時出現）
+function rowsOf(G, value, week, day, where) {
+  const out = strings(G.choiceFlat(value), []).map(text => ({ week, day, where, text, live: true }));
+  for (const s of G.choiceSpots(value)) for (const [k, v] of Object.entries(s.byChoice)) if (k !== "from") strings(v, []).forEach(text => out.push({ week, day, where: `${where}（${s.byChoice.from === G.PET_FROM ? "取過名字" : `以前選「${k}」`}的人看到這句，代替「${G.petFill(s.text).slice(0, 12)}…」那句）`, text: G.petFill(text), live: true }));
+  return out;
+}
+
 // 每日檔和 week.json：已經寫出來的就算玩家看得到
-function dayRows(weeksDir) {
+function dayRows(weeksDir, G) {
   const rows = [];
   for (const w of fs.readdirSync(weeksDir).filter(x => /^\d{4}-W\d{2}$/.test(x)).sort()) {
     const wf = path.join(weeksDir, w, "week.json");
     if (fs.existsSync(wf)) {
       const wk = JSON.parse(fs.readFileSync(wf, "utf8"));
-      for (const [k, where] of Object.entries(WEEK_WHERE)) strings(wk[k], []).forEach(text => rows.push({ week: w, day: 0, where, text, live: true }));
+      for (const [k, where] of Object.entries(WEEK_WHERE)) rows.push(...rowsOf(G, wk[k], w, 0, where));
     }
     for (let d = 1; d <= 7; d++) {
       const f = path.join(weeksDir, w, `d${d}.json`);
       if (!fs.existsSync(f)) continue;
       const day = JSON.parse(fs.readFileSync(f, "utf8"));
-      for (const [k, where] of Object.entries(WHERE)) strings(day[k], []).forEach(text => rows.push({ week: w, day: d, where, text, live: true }));
+      for (const [k, where] of Object.entries(WHERE)) rows.push(...rowsOf(G, day[k], w, d, where));
     }
   }
   return rows;
@@ -61,8 +68,8 @@ function bookRows(G, today) {
 function load(o = {}) {
   const G = o.G || require("../../../test/load_shared.cjs").load();
   const ledger = o.ledger || JSON.parse(fs.readFileSync(path.join(ROOT, "content", "story", "帳本.json"), "utf8"));
-  const today = o.today || G.taipeiDay(Date.now());
-  const days = dayRows(o.weeks || path.join(ROOT, "content", "weeks"));
+  const today = o.today || require("../day/day_lib.cjs").writeDay();
+  const days = dayRows(o.weeks || path.join(ROOT, "content", "weeks"), G);
   const have = new Set(days.map(r => `${r.week}/${r.day}`));
   return { G, ledger, today, rows: days.concat(bookRows(G, today), scriptRows(ledger, have)) };
 }

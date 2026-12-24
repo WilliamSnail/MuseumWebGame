@@ -34,7 +34,19 @@
 .ps-list .ic, .ps-list .ic svg { width: 20px; height: 20px; color: #6E4A12; }
 .ps-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .ps-items .sg-item-body .btn { align-self: flex-start; margin-top: 4px; }
-.ps-miss { opacity: .6; }
+/* 還沒有的：只有圖示調淡，字換成副色、不加透明（12-24：整列 .6 的時候「沒有」對比只有 2.2） */
+.pv-gear .ps-miss > .ic, .ps-miss .sg-item-art { opacity: .5; }
+.ps-miss b, .ps-miss .sg-item-desc { color: var(--parch-sub); }
+/* 九頂鴨舌帽（決定 0223）：沒拿到的只有圖調淡，怎麼拿的字照樣清楚；圖靠上，字多行也不跑版。拿到的提示卡一次很多頂時自己捲 */
+.cap-i { align-items: start; }
+.cap-miss .sg-item-art { opacity: .4; filter: grayscale(.7); }
+.cap-miss .sg-item-desc { color: var(--parch-ink); }
+.cap-fx, .cap-n { display: block; line-height: 1.5; font-weight: 700; }
+.cap-out { font-weight: 400; } .cap-one { line-height: 1.5; }
+.cap-got { display: flex; flex-direction: column; gap: 10px; max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; }
+.cap-got-i { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; align-items: start; }
+.cap-got-i .sg-item-art { width: 56px; height: 56px; }
+.cap-got-t { display: flex; flex-direction: column; gap: 2px; line-height: 1.5; }
 .ps-miss .sg-item-art { color: #8A7650; }
 .ps-miss .sg-item-art .ic, .ps-miss .sg-item-art .ic svg { width: 26px; height: 26px; }
 .ps-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
@@ -133,6 +145,7 @@
   .ps-side .ps-photo { width: 48px; height: 48px; }
   .ps-side .ps-id h3 { margin: 0 0 2px; font-size: 1rem; }
   .ps-side .ps-id dl { font-size: .8125rem; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 8px; }
+  .ps-side .ps-id dl { grid-template-columns: auto auto auto minmax(0, 1fr); white-space: nowrap; } .ps-side .ps-id dt { letter-spacing: .02em; } /* 欄寬照內容：日期比天數長，平分的話 360 寬會從「-」折行 */
   .ps-side .ps-id dl dt:nth-of-type(n+3), .ps-side .ps-id dl dd:nth-of-type(n+3) { display: none; }
   .ps-card-act { position: absolute; }
   .ps-side .ps-card { position: relative; }
@@ -209,14 +222,14 @@
    區塊＝kit/wood-gold（邊條兩端已裁掉透明邊，tile 寬高要給整數 px，不然會有縫） 四角四邊＋kit/parch；標題＝ui2-title 銅牌（卡在框的上緣）；證件＝ui2-side；隨身物格＝ui2-slot-1。
    第壹塊的 margin-top（14px）要留著：銅牌往框外突出 14px，.sp-body（捲動容器）只有 4px 的上內距，少了就會被切掉。 */
 .nb-pass .ps-body { gap: 8px; }
-.nb-pass .sp-sec { position: relative; margin-top: 14px; padding: 18px 8px 6px; border: 14px solid transparent; border-radius: 0; box-shadow: 0 3px 8px rgba(0,0,0,.45);
+.nb-pass .sp-sec { position: relative; margin-top: 14px; scroll-margin-top: 20px; padding: 18px 8px 6px; border: 14px solid transparent; border-radius: 0; box-shadow: 0 3px 8px rgba(0,0,0,.45);
   background:
     url(/kit/wood-gold-corner-tl.webp) left top / 26px 25px no-repeat border-box, url(/kit/wood-gold-corner-tr.webp) right top / 26px 25px no-repeat border-box,
     url(/kit/wood-gold-corner-bl.webp) left bottom / 26px 25px no-repeat border-box, url(/kit/wood-gold-corner-br.webp) right bottom / 26px 25px no-repeat border-box,
     url(/kit/wood-gold-edge-h.webp) left 26px top / 43px 14px repeat-x border-box, url(/kit/wood-gold-edge-h.webp) left 26px bottom / 43px 14px repeat-x border-box,
     url(/kit/wood-gold-edge-v.webp) left top 26px / 14px 50px repeat-y border-box, url(/kit/wood-gold-edge-v.webp) right top 26px / 14px 50px repeat-y border-box,
     url(/kit/parch.webp) 0 0 / 256px padding-box; }
-.nb-pass .sp-sec h3 { position: absolute; left: 14px; top: -28px; z-index: 1; box-sizing: border-box; max-width: calc(100% - 28px); margin: 0; padding: 0 4px; height: 28px; line-height: 24px; font-size: .9375rem; letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.nb-pass .sp-sec h3 { position: absolute; left: 14px; top: -28px; z-index: 1; box-sizing: border-box; max-width: calc(100% - 28px); margin: 0; padding: 0 4px; height: 28px; line-height: 29px; font-size: .9375rem; letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; /* 字級略過：原本的大小 */
   color: #2A1608; text-shadow: 0 1px 0 rgba(255,235,170,.6); border: 0 solid transparent; border-width: 0 20px; border-image: url(/ui_skin/ui2-title.webp) 0 70 fill / 0 20px stretch; }
 .nb-pass .sp-sec > .ps-bar { margin: 4px 0 10px; }
 .nb-pass .ps-stat { background: rgba(255,250,232,.55); border-radius: 3px; }
@@ -269,7 +282,7 @@
     box-shadow: inset 0 2px 5px rgba(90,60,10,.55), 0 0 0 2px #E0B75A; }
   .nb-pass .nb-tab:not(.on):active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 1px 0 #4A2E1A; }
   .nb-pass .ps-go { display: inline-flex; }
-  .nb-pass .ps-tile { padding: 8px 10px 34px; }
+  .nb-pass .ps-tile { padding: 8px 10px 42px; } .nb-pass .ps-tile-n { font-size: var(--type-body); letter-spacing: 0; line-break: strict; } .nb-pass .ps-tile-n .ps-nb { display: inline-block; max-width: 100%; } /* 一組數字不斷行，最後一行字離「看全部」遠一點 */
 }
 
 /* 館友證多出來的那壹格（讀懂 u-m-count 之後）：空的、虛線，看起來像本來就印在那裡；不是鎖住的樣子 */
@@ -285,3 +298,5 @@
 .ps-rb-i.on { border-color: currentColor; }
 @media (max-width: 760px) { .ps-rb { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .ps-rb-i span { white-space: nowrap; letter-spacing: 0; }
+/* 矮的手機頁籤黏在上面：捲到某壹段的時候讓開頁籤和牌子（12-24） */
+@media (max-width: 560px) and (min-height: 501px) and (max-height: 700px) { .nb-pass .sp-sec { scroll-margin-top: 88px; } }

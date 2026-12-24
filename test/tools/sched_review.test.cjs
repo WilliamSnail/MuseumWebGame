@@ -28,6 +28,12 @@ T("收線那週的週日：這週的 understand 要有 u-加謎的 id（館友�
   assert.ok(!has(C.extendIssues({ p: P(6), day: full({ understand: [] }), ledger: led() }), "u-m-count"), "只在週日查");
   assert.ok(!has(C.extendIssues({ p: P(7), day: full(), ledger: led() }), "u-m-count"));
 });
+T("收線的讀懂：第二次看懂的 id 加 -2 也算；帳本寫的 sanFloor、keep 沒照抄會擋", () => {
+  const L = led(), keep = { name: "本子", text: "(翻不開)", on: "always" }, W = L.extend.weeks[P(7).week];
+  W.cost.understand = { id: "u-m-count-2", san: "0/1D6", sanFloor: 1, keep };
+  const run = u => C.extendIssues({ p: P(7), day: full({ understand: [u] }), ledger: L });
+  assert.ok(!has(run({ id: "u-m-count-2", sanFloor: 1, keep }), "u-m-count")); assert.ok(has(run({ id: "u-m-count-2", keep }), "sanFloor: 1")); assert.ok(has(run({ id: "u-m-count-2", sanFloor: 1 }), "keep 要照帳本抄"));
+});
 T("pepe（房間＋NPC 日報）、horror（公佈欄＋任務旁白）：每個認得的地方都要有；不認得的（NPC 日報）略過", () => {
   assert.ok(has(C.extendIssues({ p: P(4), day: full({ adds: [] }), ledger: led() }), "pepe（佩佩）"));
   assert.deepStrictEqual(C.extendIssues({ p: P(4), day: full(), ledger: led() }), []);
@@ -95,8 +101,14 @@ T("排程檢查：週一還要看 week.json", () => {
   assert.ok(!H.scheduleCheck(mon).ok && H.scheduleCheck(mon).reason.includes("week.json"));
   assert.ok(H.scheduleCheck(Object.assign({}, mon, { openPrFiles: ["content/weeks/2026-W48/week.json"] })).ok);
 });
-T("workflow 檔在、cron 是台灣 07:17（UTC 前一天 23:17）", () => {
+T("workflow 早上每 15 分鐘看一次、跟著預約公告也看一次（只排一次的話 GitHub 會晚到下午，12-24）", () => {
   const f = require("fs").readFileSync(require("path").join(__dirname, "..", "..", ".github", "workflows", "schedule-health.yml"), "utf8");
-  assert.ok(f.includes('cron: "17 23 * * *"') && f.includes("schedule_health.cjs --issue"));
+  assert.ok(f.includes('cron: "7-59/15 22-23 * * *"') && f.includes('cron: "7-59/15 0-3 * * *"') && f.includes("schedule_health.cjs --issue"));
+  const watch = /workflows: \[([^\]]+)\]/.exec(f)[1], other = require("fs").readFileSync(require("path").join(__dirname, "..", "..", ".github", "workflows", "discord-scheduled.yml"), "utf8");
+  assert.ok(other.includes("name: " + watch), "跟著跑的那個流程名字要對得上");
+});
+T("排程檢查：清晨 06:00 以前還在寫，不報", () => {
+  assert.ok(H.tooEarly(Date.parse("2026-12-24T21:59:00Z")));
+  assert.ok(!H.tooEarly(Date.parse("2026-12-24T22:01:00Z")) && !H.tooEarly(Date.parse("2026-12-24T07:00:00Z")));
 });
 console.log(fail ? `排程檢視：${fail} 項沒過` : `排程檢視：${pass} 項都過`); process.exit(fail ? 1 : 0);

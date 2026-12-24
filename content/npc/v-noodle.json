@@ -49,7 +49,7 @@
       },
       "news": "蓮姨替門口那碗麵多加了壹顆蛋。",
       "ties": [
-        "arc-squat"
+        "m-back"
       ],
       "route": {
         "food": 4,
@@ -105,7 +105,13 @@
     }
   },
   "cellar": {
-    "role": "calm"
+    "role": "calm",
+    "lines": {
+      "rest": [
+        "先喝口熱的，再想下壹步。",
+        "腳伸過來，燈這邊暖。"
+      ]
+    }
   },
   "bond": {
     "title": {

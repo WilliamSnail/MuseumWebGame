@@ -19,7 +19,7 @@ const { spawnSync } = require("../../dev/child.cjs");
 const { ticIssues } = require("./tic_check.cjs");
 const { CARRY_FROM, carryOf, carryErrors, prevDay } = require("./carry.cjs");
 const { storyErrors } = require("./brief.cjs");
-const { writeDay, cellarWeekOf, cellarOf, dayLines, fixedLines, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER } = require("./day_lib.cjs");
+const { econArcOf, writeDay, cellarWeekOf, cellarOf, mapJobOf, dayLines, fixedLines, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
 // 一項檢查的結果整理：結束碼、警告行、錯誤行（純函式，測試用）
@@ -71,8 +71,13 @@ function extendIssues({ p, day, ledger }) {
   if (p.weekday === 7) {
     const ids = new Set(asList(day.understand).map(u => u && u.id)), dir = path.dirname(path.join(ROOT, String(f || "")));
     for (let i = 1; i < 7; i++) { try { asList(JSON.parse(fs.readFileSync(path.join(dir, `d${i}.json`), "utf8")).understand).forEach(u => u && ids.add(u.id)); } catch (e) { /* 那天沒有檔 */ } }
-    asList(X.closes).forEach(mid => { if (!ids.has("u-" + mid)) E.push(`${f}：這週收 ${mid}，這週的 understand 要有壹條 id 是「u-${mid}」（收線的讀懂 id 固定這樣寫；館友證靠它）`); });
+    const own = X.cost && X.cost.understand && X.cost.understand.id; // 同一個謎以前看懂過一次，第二次在 id 後面加 -2（12-24）
+    asList(X.closes).forEach(mid => { if (!ids.has("u-" + mid) && !(String(own).startsWith(`u-${mid}-`) && ids.has(own))) E.push(`${f}：這週收 ${mid}，這週的 understand 要有壹條 id 是「u-${mid}」（收線的讀懂 id 固定這樣寫；館友證靠它）`); });
   }
+  // 收線的讀懂：帳本寫了最多扣到剩幾點、拿到什麼，那天的檔要一樣（12-24：單子沒印，差點漏掉）
+  const cu = X.cost && X.cost.day === "d" + p.weekday && X.cost.understand, got = cu && asList(day.understand).find(u => u && u.id === cu.id);
+  if (got && cu.sanFloor !== undefined && got.sanFloor !== cu.sanFloor) E.push(`${f}：讀懂 ${cu.id} 要寫 sanFloor: ${cu.sanFloor}（最多扣到剩幾點，照帳本 extend.weeks.${p.week}.cost.understand）`);
+  if (got && cu.keep && cu.keep.on && JSON.stringify(got.keep) !== JSON.stringify(cu.keep)) E.push(`${f}：讀懂 ${cu.id} 的 keep 要照帳本抄：${JSON.stringify(cu.keep)}`);
   return E;
 }
 
@@ -81,7 +86,7 @@ function extendIssues({ p, day, ledger }) {
 const readSrc = week => { try { return fs.readFileSync(path.join(ROOT, "content", "weeks", week, "靈感來源.md"), "utf8"); } catch (e) { return ""; } };
 const SCRIPT_PART = { 房間: d => d.adds, 今日特展: d => d.show, 書: d => d.books, 公佈欄: d => d.board, 前情: d => d.recap, 任務: d => [d.daily, d.weeklyWords], 賭場: d => d.casino, 讀懂: d => d.understand, 市場: d => d.market, 幕: d => d.scene, 公佈欄或書: d => [d.board, d.books] };
 const strOf = o => Array.isArray(o) ? o.map(strOf).join("|") : isObj(o) ? Object.keys(o).map(k => strOf(o[k])).join("|") : o == null ? "" : String(o);
-const squash = s => String(s).split(/\s+/).join("");
+const squash = s => String(s).split("{petName}").join("你的那隻").split(/\s+/).join(""); // 劇本寫「你的那隻」、每日檔寫記號，算同一句（shared/story/pet_name.js）
 // 收尾的選擇逐欄位比（12-11 審查第 9 條：JSON.stringify 欄位順序不同就誤擋）
 const CHOICE_KEYS = ["ask", "yes.label", "yes.after", "no.label", "no.after"];
 const pick = (o, k) => k.split(".").reduce((v, x) => (v && typeof v === "object" ? v[x] : undefined), o);
@@ -151,11 +156,15 @@ function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   if (hasPlaceholder(day)) E.push(`${f} 還有「${CONTENT_PLACEHOLDER}」（day:new 的骨架留的記號）：全部換成真的內容`);
   if (pepeMissing(p.week, day, n)) E.push(`${f}：今天整天沒有佩佩的東西（決定 0192，W52 起每天至少壹樣：佩佩、蹲、帽子、瓜子、躺平…）`);
   if (day.cellar !== undefined) E.push(`${f}：不要寫 cellar（舊的今日怪物），新的地下遇不到（排程說明 一之八）`);
+  if (p.date >= "2026-11-21") [["read", "讀今天的書"], ["show", "看今日特展"]].forEach(([k, what]) => asList(day.daily).some(x => x && x.kind === k) || E.push(`${f}：每日任務少了固定的「${what}」（kind ${k}，決定 0146；view 是常設展，不一樣）`));
   asList(day.daily).filter(x => x && x.kind === "cellar" && (+x.floor || 1) > 1).forEach(x => E.push(`${f}：每日任務「走到 B${x.floor}」改成 floor 1：層數 12-22 大家重新開始，很多人還走不到（B2 以下放每週）`));
+  { const ea = econArcOf(ledger, p.week); if (ea && isObj(wk) && JSON.stringify(wk.econArc) !== JSON.stringify(ea)) E.push(`${p.week}/week.json 的 econArc 要跟帳本 extend.weeks.${p.week}.econArc 一樣`); }
   { const cw = cellarWeekOf(ledger, p.week); if (cw && isObj(wk) && JSON.stringify(wk.cellarWeek) !== JSON.stringify(cw)) E.push(`${p.week}/week.json 的 cellarWeek 要跟帳本 extend.weeks.${p.week}.cellar.week 一樣`); }
   { const c = cellarOf(ledger, p.week, n); // 地下的場景審過才進帳本：要原樣放，沒寫的日子排程不自己寫
     if (c && JSON.stringify(day.cellarScene) !== JSON.stringify(c.scene)) E.push(`${f}：cellarScene 要跟帳本 extend.weeks.${p.week}.cellar.d${n}.scene 一樣（day:new 會放好，不要改字）`);
     if (c && isObj(c.task) && !asList(day.daily).some(x => x && x.kind === "fetch" && x.at === c.task.at)) E.push(`${f}：少了去地下找東西的任務（帳本 cellar.d${n}.task）`); }
+  { const t = mapJobOf(ledger, p.week, n); // 館外變了的日子：帳本寫了提示，就要有「去地圖上找哪裡變了」
+    if (t && !asList(day.daily).some(x => x && x.kind === "map" && x.at === t.at && x.says === t.says)) E.push(`${f}：少了去地圖上找哪裡變了的任務，或提示被改過（帳本 main.core.events 那件的 task；day:new 會放好）`); }
   if (!g.clue) E.push(`${f}：今天沒有任何 clue（每天至少壹條，放在書、房間或今日特展）`);
   if (!g.svg) E.push(`${f}：今日特展沒有用 svg 畫的新圖（每天至少 1 幅）`);
   if (!g.market && !p.market.weekend && !opts.allowNoMarket) E.push(`${f}：平日要有 market（世界股市新聞 3 則）；真的沒有合適的，加 --allow-no-market 並在 PR 說明寫原因`);
@@ -223,7 +232,7 @@ function main() {
   const pf = packFresh(); results.push({ name: "NPC 名單打包", ok: pf.ok, warnings: [], errors: pf.ok ? [] : [pf.message], note: pf.ok ? pf.message : "" });
   { const mf = mapFresh(); results.push({ name: "館外地圖打包", ok: mf.ok, warnings: [], errors: mf.ok ? [] : [mf.message], note: mf.ok ? mf.message : "" }); }
   results.push(run("故事設定追蹤表（content/story/registry.json）", ["tools/content/day/registry_check.cjs", "--due"]));
-  results.push(run("追梗：線索有主、收線要有看懂、看懂拿得到（npm run story:threads）", ["tools/content/story/thread_check.cjs", "--strict"]));
+  results.push(run("追梗：線索有主、收線要有看懂、看懂拿得到（npm run story:threads）", ["tools/content/story/thread_check.cjs", "--strict", "--due"]));
   results.push(run("線的總表：斷線、太久沒出現、過期沒收（npm run story:board，提醒）", ["tools/content/story/story_board.cjs", "--warn"]));
   results.push(run("禁書、看懂、劇本的試讀和出處（read_check）", ["tools/content/story/read_check.cjs"]));
   results.push(run("同一句話一週不超過三天（repeat_check）", ["tools/content/day/repeat_check.cjs"]));

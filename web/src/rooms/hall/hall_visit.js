@@ -20,7 +20,7 @@ import { actDone } from "../../panels/ui_story.js";
 import { posterWall } from "../../panels/ui_themeshow.js";
 import { ART_HOOKS } from "../ui_art.js";
 import { seenCallsFrom } from "../ui_visit.js";
-import { card, flag, hallPed, hallRow, hallShell, hallTab, hallWall, paper, picture, say, scoreBadge, sheet } from "./hall_parts.js";
+import { card, flag, hallPed, hallRow, hallShell, hallTab, hallWall, paper, picture, plateText, say, scoreBadge, sheet } from "./hall_parts.js";
 
 const md = d => (d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : ""); // "2026-11-09" → "11/9"
 const stillHere = params => UI.screen === "hall" && UI.params === params;
@@ -34,7 +34,7 @@ function friendItem(s) {
   }
   const pick = fromKey(s.key), d = describePepe(pick, { failed: s.kind === "failed" }), r = s.kind === "failed" ? FAILED : s.kind === "repaired" ? "修復品" : pick[ROLLED];
   const name = (s.title ? `「${s.title}」` : "") + d.title;
-  return { html: ART.frog(pick, { failed: s.kind === "failed", perfect: !!s.perfect, fx: s.kind === "pepe" }), name, title: name, sub: [rdot(r), " ", r, s.perfect ? "・完美作品" : ""] };
+  return { html: ART.frog(pick, { failed: s.kind === "failed", perfect: !!s.perfect, fx: s.kind === "pepe" }), name: s.nm || name, title: s.nm || plateText(name), sub: [rdot(r), " ", r, s.perfect ? "・完美作品" : ""] };
 }
 const friendRow = (slots, deco) => hallRow(slots.map((s, i) => hallPed(i, friendItem(s), { deco: s ? deco : null, friend: true })));
 

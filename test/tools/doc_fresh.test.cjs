@@ -11,6 +11,11 @@ T("沒有日期要擋；太舊只提醒", () => {
   assert.strictEqual(r.errors.length, 1); assert.ok(r.errors[0].startsWith("b.md"));
   assert.strictEqual(r.stale.length, 1); assert.ok(r.stale[0].startsWith("c.md"));
 });
+T("現況 2 天沒補就提醒，別的照 60 天", () => {
+  const r = D.check("2026-12-25", () => "# a\n> 最後確認：2026-12-22（誰）", ["docs/現況.md", "docs/README.md"]);
+  assert.deepStrictEqual(r.errors, []); assert.strictEqual(r.stale.length, 1); assert.ok(r.stale[0].startsWith("docs/現況.md"));
+  assert.strictEqual(D.check("2026-12-24", () => "# a\n> 最後確認：2026-12-22（誰）", ["docs/現況.md"]).stale.length, 0);
+});
 T("找不到的入口文件要擋", () => {
   const r = D.check("2026-11-30", () => { throw new Error("no"); }, ["x.md"]);
   assert.strictEqual(r.errors.length, 1);

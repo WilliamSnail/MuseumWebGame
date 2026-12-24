@@ -27,6 +27,7 @@ export function hang(items) {
     box.querySelectorAll(".gw-br").forEach(x => x.remove());
     best.L.forEach((r, i) => { r.forEach(p => { const f = p.querySelector(".frame"), w = wide(p, t); f.style.height = t + "px"; f.style.width = w + "px"; p.style.width = Math.max(w + side, least) + "px"; }); if (i) r[0].before(h("i", { class: "gw-br" })); });
   };
+  box.addEventListener("fitnow", run); // 看完畫飛回牆上：要馬上知道每幅在哪（core/ui_swap.js）
   const ro = new ResizeObserver(run); ro.observe(box);
   requestAnimationFrame(run);
   return box;

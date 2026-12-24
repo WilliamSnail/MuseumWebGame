@@ -15,25 +15,37 @@
 import { LIMITED_ITEMS, NUM } from "../../../shared/core/config.js";
 import { SIGNIN_TEXT } from "../../../shared/core/systems_text.js";
 import { HOLIDAY_YEARS, funDaysOf, holidayOf, holidaysOn, nextHoliday } from "../../../shared/story/holidays.js";
-import { cycleReward, weekRewardText, limitedInfo, limitedCount, makeupCheck, makeupDays, ownsLimited, signIn, signMakeup, signPreview, signedOn, signinMonth, signinState, stockOf, useTarget, wearDeco, weekProgress, wornDeco } from "../../../shared/social/signin.js";
-import { stampHow } from "../../../shared/story/core.js";
+import { cycleReward, weekRewardText, limitedInfo, limitedCount, moreHat, makeupCheck, makeupDays, ownsLimited, signIn, signMakeup, signPreview, signedOn, signinMonth, signinState, stockOf, useTarget, wearDeco, weekProgress, wornDeco } from "../../../shared/social/signin.js";
+import { itemName, stampHow } from "../../../shared/story/core.js";
 import { storyState } from "../../../shared/story/state.js";
-import { cellarOpen, pocketName } from "../../../shared/cellar/items.js";
+import { pocketName } from "../../../shared/cellar/items.js";
 import { casNum } from "../../../shared/casino/core.js";
+import { capOut } from "../../../shared/social/caps.js";
+import { hatWhy, isCapMat } from "../../../shared/social/hatcraft.js";
+import { addDays } from "../../../shared/core/logic_base.js";
 import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, realTodayStr } from "../../../shared/core/logic.js";
 import { ART } from "../core/art.js";
+import { hatMatIcon } from "../core/ui_hat.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, rerender, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, cicon, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
-import { overlay } from "./ui_board.js";
-import { actDone } from "./ui_story.js";
+import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, rerender, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, cicon, covered, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
+import { closeBoards, overlay } from "./ui_board.js";
+import { sealDown, sealSoon } from "./sign_seal.js"; import { actDone } from "./ui_story.js";
 
 const WD = ["日", "壹", "二", "三", "四", "五", "六"];
 const WEEK_HEAD = ["壹", "二", "三", "四", "五", "六", "日"];
 const dow = d => { const [y, m, dd] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1, dd)).getUTCDay(); };
 const md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 const dayLabel = d => `${md(d)}（週${WD[dow(d)]}）`;
-const busy = () => UI.busy || document.querySelector(".mini-layer, .ask, .nb-layer, .fx-overlay, .fx-roll-card, .fx-spot-card, .m-door");
 const canSign = () => !!P && !isFree(P);
+// 明天起最近的幾個節日（趣味節日也算，壹天壹行）
+function soonDays(today, n) {
+  const out = [];
+  for (let i = 1; i <= 90 && out.length < n; i++) {
+    const date = addDays(today, i), hol = holidayOf(date), fun = funDaysOf(date);
+    if (hol) out.push({ date, name: holName(hol) }); else if (fun.length) out.push({ date, name: fun.map(x => x.name).join("、"), fun: true });
+  }
+  return out;
+}
 const holName = hol => hol.dayName && hol.dayName !== hol.name ? `${hol.name}・${hol.dayName}` : hol.name;
 
 // ---------- 東西的小圖 ----------
@@ -61,13 +73,12 @@ export function useNow(id, close) {
   if (!t || !P) return;
   if (it.kind === "part") t.params.preset = Object.assign({}, P.wsPick, t.params.preset); // 手作坊的 preset 要整套（其他類照現在選的）
   if (close) close();
-  document.querySelectorAll(".nb-layer").forEach(l => { if (l.nbClose) l.nbClose(); else l.remove(); }); // 照正常的方式關（只拿掉畫面的話，木框的鍵盤監聽會留著，之後的 Esc 都被它吃掉）
-  document.body.classList.remove("nb-open");
+  closeBoards();
   if (t.wear) { wearDeco(P, id); persist(); note(`換上了「${it.name}」。在展廳看得到；不想要可以在展廳拿下來。`, "good"); }
-  else if (it.kind === "part") note(`「${it.name}」選好了：按「做」就戴著它做壹隻。`, "good");
   else if (it.kind === "mat") note(`材料換成「${it.name}」了（剩 ${stockOf(P, it.opt)} 份）：挑壹隻要印的，按「做」。`, "good");
   snd("click");
   go(t.room, t.params);
+  if (it.kind === "part") { const out = isCapMat(it.opt) ? capOut(P, it.opt) : hatWhy(P, it.opt); /* 手上沒有就說要什麼才造得出來 */ note(out || `「${it.name}」選好了：按「做」就戴著它做壹隻。`, out ? "bad" : "good"); } // go 會把擲到一半的那隻先做好，材料可能剛用掉：進去了再看
 }
 const useBtn = (id, close) => btn([SIGNIN_TEXT.useNow, " ", h("span", { "aria-hidden": "true" }, "→")], () => useNow(id, close), "primary small sg-use");
 
@@ -76,8 +87,9 @@ function gainRow(g, close) {
   if (g.kind === "insp") return h("li", { class: "sg-gain" }, icon("sparkle"), h("span", null, `靈感 +${g.n}`));
   if (g.kind === "mood") return h("li", { class: "sg-gain" }, icon("heart"), h("span", null, `心情 +${g.n}`));
   if (g.kind === "pocket") return h("li", { class: "sg-gain" }, icon("bag"), h("span", null, `${pocketName(g.id)} ×${g.n}（地下用）`)); // 地下的道具（決定 0208）
+  if (g.kind === "hat") return h("li", { class: "sg-gain" }, hatMatIcon(g.id), h("span", null, `${itemName(g.id)} ×${g.n}（手作坊用）`)); // 帽布（決定 0231）
   const it = limitedInfo(g.id);
-  const note2 = g.dup ? h("span", { class: "sg-item-note" }, `${SIGNIN_TEXT.dup} +${g.insp}`) : g.n ? h("span", { class: "sg-item-note" }, `×${g.n}（現在有 ${stockOf(P, it.opt)} 份）`) : h("span", { class: "sg-item-note" }, it.desc);
+  const note2 = g.dup ? h("span", { class: "sg-item-note" }, `${SIGNIN_TEXT.dup} +${g.insp}`) : g.n ? h("span", { class: "sg-item-note" }, `×${g.n}（現在有 ${stockOf(P, it.opt)} ${it.kind === "part" ? "頂" : "份"}）`) : h("span", { class: "sg-item-note" }, it.desc);
   return h("li", { class: "sg-gain item" }, itemCard(g.id, note2), g.dup ? null : useBtn(g.id, close));
 }
 const rewardText = r => [r.insp ? `靈感 +${r.insp}` : null, r.mood ? `心情 +${r.mood}` : null, r.mat ? `星光絨 ×${r.mat}` : null].filter(Boolean).join("、");
@@ -109,13 +121,11 @@ async function weekChips() {
     if (r && r.n) { note(`這週全簽到！Yuga Bot 加送你 ${casNum(r.got)} 籌碼。`, "good", 7000); snd("coin"); if (typeof r.chips === "number") setChips(r.chips); }
   } catch (e) { /* 下次進賭場會補發 */ }
 }
-// 補簽壹天：花週章、拿那天的獎勵。成功回傳 signMakeup 的結果
+// 補簽壹天：花週章、拿那天的獎勵。成功回傳 signMakeup 的結果；蓋章的聲音和樣子由叫的人放（日曆要先畫出印子）
 export function doMakeup(date) {
   const r = signMakeup(SAVE, P, date, realTodayStr(), storyState(P));
   if (!r.ok) { snd("error"); note(r.reason, "bad"); return null; }
   if (r.weekly) weekChips();
-  snd("stamp");
-  if (r.weekly) setTimeout(() => snd("bell"), 420);
   persistNow(); updateStatus(); updateBoardBadges();
   const got = r.gains.map(g => g.kind === "insp" ? `靈感 +${g.n}` : g.kind === "mood" ? `心情 +${g.n}` : g.kind === "pocket" ? pocketName(g.id) : g.why === "week" ? `這週全簽到：${limitedInfo(g.id).name}` : "").filter(Boolean).join("、");
   note(`補簽了 ${dayLabel(date)}（花了 ${r.cost} 枚週章）${got ? "：" + got : ""}`, "good", 6000);
@@ -140,7 +150,7 @@ function weekPrize(wp, today, close) {
     h("p", { class: "sg-prize-h" }, h("b", null, `這週全簽到（${wp.n}／7）可以拿`), h("span", null, SIGNIN_TEXT.week)),
     itemCard(wp.item.id, h("span", { class: "sg-item-note" }, limitedInfo(wp.item.id).desc)),
     weekExtras(wp),
-    h("p", { class: "sg-prize-st" }, status, owned && !wp.claimed ? "（已經有了的話，換成靈感）" : ""),
+    h("p", { class: "sg-prize-st" }, status, owned && !wp.claimed ? (moreHat(P, wp.item) ? "（已經有了：再多壹頂）" : "（已經有了的話，換成靈感）") : ""),
     wp.claimed && !wp.claimed.dup ? useBtn(wp.item.id, close) : null);
 }
 // 七天一輪的那一排
@@ -148,7 +158,7 @@ function cycleTrack(k, done) {
   return h("ol", { class: "sg-cycle", "aria-label": `七天壹輪：今天是第 ${k} 天` }, [1, 2, 3, 4, 5, 6, 7].map(i => {
     const r = cycleReward(i);
     return h("li", { class: "sg-cy" + (i < k || (i === k && done) ? " done" : "") + (i === k ? " today" : "") + (i === 7 ? " big" : "") },
-      h("small", null, `第 ${i} 天`), r.insp ? h("span", null, `靈感 +${r.insp}`) : null, r.mood ? h("span", null, `心情 +${r.mood}`) : null, cellarOpen() ? h("span", null, "地下道具") : null,
+      h("small", null, `第 ${i} 天`), r.insp ? h("span", null, `靈感 +${r.insp}`) : null, r.mood ? h("span", null, `心情 +${r.mood}`) : null, h("span", null, "地下道具"),
       i < k || (i === k && done) ? h("i", { class: "sg-cy-ok", html: ART.icon("check"), "aria-hidden": "true" }) : null);
   }));
 }
@@ -173,7 +183,7 @@ function holidayArtRow(hol, today) {
       const seen = P && P.seen && P.seen[a.id];
       return h("figure", { class: "sg-art" + (seen ? "" : " covered") }, h("span", { class: `frame art-${a.art}`, html: seen ? ART.exhibit(a.art, { hol: a.look }) : "" }), h("figcaption", null, `《${a.title}》`));
     })),
-    on && P ? btn(["去畫廊看 ", h("span", { "aria-hidden": "true" }, "→")], () => { document.querySelectorAll(".nb-layer").forEach(l => { if (l.nbClose) l.nbClose(); else l.remove(); }); document.body.classList.remove("nb-open"); go("gallery", { tab: "hol" }); }, "small sg-go-gallery") : null);
+    on && P ? btn(["去畫廊看 ", h("span", { "aria-hidden": "true" }, "→")], () => { closeBoards(); go("gallery", { tab: "hol" }); }, "small sg-go-gallery") : null);
 }
 
 // ---------- 簽到卡 ----------
@@ -181,7 +191,7 @@ export function openSignin(o = {}) {
   if (!SAVE || !P) { note("先進館才能簽到。"); return; }
   const today = realTodayStr();
   const m = overlay("nb-sign", SIGNIN_TEXT.title, SIGNIN_TEXT.title, "calendar");
-  let result = null;
+  let result = null; sealSoon();
   const draw = () => {
     const pv = signPreview(SAVE, P, today);
     const done = pv.already || !!result;
@@ -190,7 +200,7 @@ export function openSignin(o = {}) {
     const head = h("div", { class: "sg-head" },
       h("p", { class: "sg-date" }, dayLabel(today)),
       h("p", { class: "sg-count" }, pv.free ? SIGNIN_TEXT.freeMode : done ? `累計第 ${n} 次簽到 ✓` : `今天是累計第 ${n} 次`),
-      pv.free ? null : h("p", { class: "sg-why" }, SIGNIN_TEXT.why));
+      pv.free ? null : h("p", { class: "sg-why" }, SIGNIN_TEXT.why, NUM.hats.open ? `每天另外有帽布 ${NUM.hats.give.sign} 塊，補簽沒有。` : null));
     const signBtn = pv.free ? null : done ? null : btn([icon("check"), " ", SIGNIN_TEXT.sign], () => doSign(), "primary big sg-sign");
     const stamp = done && !pv.free ? h("div", { class: "sg-stamp" + (result && !motionOff() ? " pop" : ""), html: ART.stamp("簽"), "aria-hidden": "true" }) : null;
     const gains = result ? h("section", { class: "sg-result", "aria-live": "polite" }, h("h3", null, "拿到了"),
@@ -212,10 +222,9 @@ export function openSignin(o = {}) {
     if (!r.ok) { if (!r.already) { snd("error"); note(r.reason, "bad"); } draw(); return; }
     actDone("sign"); // 每日任務：簽到（決定 0146）
     result = r;
-    snd("stamp");
-    if (r.weekly || r.holiday) setTimeout(() => snd("bell"), 420);
     persistNow(); updateStatus(); updateBoardBadges();
     draw();
+    sealDown(m.surface.querySelector(".sg-stamp"), () => { snd("stamp"); if (r.weekly || r.holiday) setTimeout(() => snd("bell"), 420); });
     if (r.events && r.events.length) setTimeout(() => showEvents(r.events), 600);
     refreshLobbySign();
   };
@@ -230,7 +239,7 @@ export function openCalendar(o = {}) {
   const today = realTodayStr();
   let y = +today.slice(0, 4), mo = +today.slice(5, 7), sel = o.date || today;
   const minY = HOLIDAY_YEARS[0], maxY = HOLIDAY_YEARS[HOLIDAY_YEARS.length - 1];
-  const m = overlay("nb-cal", SIGNIN_TEXT.calendar, SIGNIN_TEXT.calendar, "calendar");
+  const m = overlay("nb-cal", SIGNIN_TEXT.calendar, SIGNIN_TEXT.calendar, "calendar"); sealSoon();
   const draw = () => {
     const S = signinState(SAVE), mon = signinMonth(SAVE, y, mo, today), wp = weekProgress(SAVE, today), miss = makeupDays(SAVE, today);
     const prev = mo === 1 ? [y - 1, 12] : [y, mo - 1], next = mo === 12 ? [y + 1, 1] : [y, mo + 1];
@@ -266,8 +275,14 @@ export function openCalendar(o = {}) {
       h("p", { class: "sg-det-s" }, x ? `簽到了：累計第 ${x.n} 次（七天壹輪的第 ${x.k} 天）` : sel > today ? "還沒到。" : sel === today ? (canSign() ? "今天還沒簽到。" : SIGNIN_TEXT.freeMode) : "這天沒簽到。"),
       hs.length ? hs.map(hh => holidayBox(hh, today, {})) : fs.length ? null : h("p", { class: "sg-det-n" }, "這天沒有節日。"),
       fs.length ? funBox(fs) : null,
-      sel === today && canSign() && !x ? btn([icon("check"), " ", SIGNIN_TEXT.sign], () => { m.close(); openSignin(); }, "primary sg-cal-sign") : null,
-      makeupBox(sel));
+      makeupBox(sel), // 今天的「蓋章簽到」只放最下面那壹顆：每種大小都看得到，不要同時兩顆（12-24）
+      soonBox());
+    // 電腦：右邊的空位放接下來的節日，點了就看那天（手機照舊只有日曆下面那行「下壹個節日」）
+    function soonBox() {
+      const list = soonDays(today, 6);
+      return list.length ? h("div", { class: "sg-soon" }, h("h4", null, "接下來的節日"), h("ul", null, list.map(d => h("li", null, h("button", { type: "button", class: "sg-soon-b" + (d.date === sel ? " on" : ""), onClick: () => { sel = d.date; y = +sel.slice(0, 4); mo = +sel.slice(5, 7); draw(); } },
+        h("span", { class: "sg-soon-d" }, dayLabel(d.date)), h("b", null, d.name), d.fun ? h("i", { class: "sg-soon-f" }, "趣") : null, h("small", null, `還有 ${daysBetween(today, d.date)} 天`)))))) : null;
+    }
     const legend = h("p", { class: "sg-legend" }, h("span", { class: "lg on" }, "蓋章＝簽到了"), h("span", { class: "lg today" }, "框起來＝今天"), h("span", { class: "lg hol" }, "有字＝節日（點了看活動）"), h("span", { class: "lg fun" }, "趣＝趣味節日（只是好玩，沒有獎勵）"),
       nh ? h("span", { class: "lg next" }, nh.date === today ? `今天是${holName(nh.holiday)}` : `下壹個節日：${nh.holiday.name} ${md(nh.date)}（還有 ${daysBetween(today, nh.date)} 天）`) : null);
     // 補簽（翊文 11-11）：這週沒簽到、已經過去的那天
@@ -279,7 +294,7 @@ export function openCalendar(o = {}) {
       return h("div", { class: "sg-makeup" },
         h("span", null, SIGNIN_TEXT.makeupWhy, `壹天 ${c.cost} 枚。`, `你有 ${storyState(P).stamps} 枚週章。`,
           !c.ok ? h("small", { class: "sg-mk-how" }, `週章怎麼拿：${stampHow()[0]}。`) : null),
-        btn([icon("check"), " ", `${SIGNIN_TEXT.makeup}（花 ${c.cost} 枚週章）`], () => { if (doMakeup(date)) draw(); }, "primary small", { disabled: c.ok ? null : true }));
+        btn([icon("check"), " ", `${SIGNIN_TEXT.makeup}（花 ${c.cost} 枚週章）`], () => { const r = doMakeup(date); if (!r) return; draw(); sealDown(m.surface.querySelector(".sg-day.sel .sg-dm"), () => { snd("stamp"); if (r.weekly) setTimeout(() => snd("bell"), 420); }); }, "primary small", { disabled: c.ok ? null : true }));
     }
     m.surface.replaceChildren(summary, h("div", { class: "sg-cal" },
       h("div", { class: "sg-cal-main" },
@@ -302,7 +317,7 @@ export function autoSignin(tries = 0) {
   const today = realTodayStr();
   if (!tries) refreshLobbySign(); // 換日了：大廳的簽到條先換成今天的
   if (signedOn(SAVE, today) || autoSignDay === today) return;
-  if (!UI.boardAutoDone || busy()) { if (tries < 60) setTimeout(() => autoSignin(tries + 1), 1500); return; }
+  if (!UI.boardAutoDone || covered()) { if (tries < 60) setTimeout(() => autoSignin(tries + 1), 1500); return; }
   if (UI.screen !== "lobby") return; // 已經走去別的房間了：不蓋上來，大廳的簽到條、選單上照樣看得到
   const firstDay = UI.autoSignFirst == null;
   if (firstDay) UI.autoSignFirst = today;

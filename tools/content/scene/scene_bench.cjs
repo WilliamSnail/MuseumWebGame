@@ -6,7 +6,7 @@
 //   scene 改示範場景再跑（比較用，不寫回檔案）：{ "floor2": { rounds: 10, put: { boss: { hard: 1 }, plate: { at: [2, 2] } } } }
 //   daily: true 每場用不同壹天的擺法（scDaily；玩家看到的就是這樣，12-22 起），不寫就用場景自己寫的位置
 //   num 蓋掉 NUM.cellarBoard 的值；foes 蓋掉 BD_FOES 的值；bag 帶的道具，例 ["cocoa","bucket"]
-//   mod 指定三隻隊員的帽子、姿勢（沒指定的拿掉，才比得出差別）：{ hat: "巫師帽", at: 0 }、{ pose: "thumb", at: [1, 2] }、{ at: -1 } 全部不戴
+//   mod 指定三隻隊員的帽子、姿勢（沒指定的拿掉，才比得出差別）：{ hat: "巫師帽", at: 0 }、{ pose: "thumb", at: [1, 2] }、{ at: -1 } 全部不戴；look 三隻都換成這樣，例 { 顏色: "粉" }（只幫某種佩佩的帽子要這樣才量得到）；fx 蓋掉那頂帽子的數字，例 { hat: "明年壹定帽", at: 0, fx: { ready: 5 } }
 // 場景用 skeleton() 排在 B1 三間常設房上。程式玩的、不是真人：只拿來比較
 const fs = require("fs"), { Worker, isMainThread, parentPort } = require("worker_threads");
 const MAPS = ["b1-shelf", "b1-aisle", "b1-pipes"], KEYS = ["win", "rounds", "san", "down", "items", "away"];
@@ -23,7 +23,7 @@ function worker() {
   // 直接改 crewOf 存起來的那一份，play() 拿到的就是改過的
   const dress = (stage, i, mod) => {
     const c = P.crewOf(G, stage, i);
-    c.crew.forEach((u, k) => { u.hat = {}; u.pose = null; u.left = { cap: 0, rally: 0, tentacle: 0, reroll: 0, squat: 0 }; if (mod.hat && k === mod.at) { u.hat = G.crewHat(mod.hat); for (const x of ["cap", "rally", "tentacle", "reroll"]) u.left[x] = u.hat[x] || 0; } if (mod.pose && [].concat(mod.at).includes(k)) u.pose = mod.pose; });
+    c.crew.forEach((u, k) => { const n = G.crewUnit({ key: u.key, pick: Object.assign({}, u.look, mod.look, { 姿勢: "站著", 帽子: mod.hat && k === mod.at ? mod.hat : "沒有" }) }); ["hat", "left", "mv", "pw", "light"].concat(mod.look ? ["color", "pink", "mood", "gift", "hp", "hpMax"] : []).forEach(x => { u[x] = n[x]; }); if (mod.fx && k === mod.at) u.hat = n.hat = Object.assign({}, n.hat, mod.fx); if (!mod.look && n.hat.hp) { u.hpMax += n.hat.hp; u.hp = u.hpMax; } u.pose = mod.pose && [].concat(mod.at).includes(k) ? mod.pose : null; });
   };
   parentPort.on("message", j => {
     Object.assign(G.NUM.cellarBoard, JSON.parse(N0), j.num || {});
@@ -40,12 +40,13 @@ function main() {
   const heavy = require("../../dev/heavy.cjs"); heavy.low();
   const [file, per] = process.argv.slice(2); if (!file) { console.error("用法：node tools/content/scene/scene_bench.cjs 設定.json [每格幾場]"); process.exit(1); }
   const cfg = JSON.parse(fs.readFileSync(file, "utf8")), runs = +per || 60, jobs = [];
+  cfg.forEach(c => { if (c.mod && c.jobs.some(j => j[4])) throw new Error(c.name + "：mod（帽子、姿勢）只有單人試走會戴上，jobs 不要寫真人幾個"); }); // 12-23：以前默默沒戴，每頂看起來都壹樣
   cfg.forEach((c, ci) => c.jobs.forEach(([foe, hard, stage, plan, humans, npcs], ji) => { for (let i = 0; i < runs; i++) jobs.push({ id: jobs.length, key: ci + "|" + ji, num: c.num, foes: c.foes, mod: c.mod, bag: c.bag, scene: c.scene, daily: c.daily, foe, hard, stage, plan, humans, npcs, i }); }));
   heavy.waitTurn("模擬"); const n = Math.min(4, heavy.jobs(), jobs.length), acc = {}, t0 = Date.now(); let next = 0, done = 0;
   const report = () => {
     cfg.forEach((c, ci) => {
       console.log("== " + c.name); const rows = {};
-      c.jobs.forEach(([foe, hard, stage, plan, humans, npcs], ji) => { const a = acc[ci + "|" + ji], k = `${foe}h${hard} ${stage}`; (rows[k] || (rows[k] = [])).push(`${humans ? `${humans}+${npcs || 0}` : plan} ${Math.round(100 * a.win / a.n)}% ${(a.rounds / a.n).toFixed(1)}回 理智-${(a.san / a.n).toFixed(0)} 倒${(a.down / a.n).toFixed(1)}` + (c.bag ? ` 道具${(a.items / a.n).toFixed(1)}` : "") + (humans ? ` 拖太久${Math.round(100 * a.away / a.n)}` : "")); });
+      c.jobs.forEach(([foe, hard, stage, plan, humans, npcs], ji) => { const a = acc[ci + "|" + ji], k = `${foe}h${hard} ${stage}`; (rows[k] || (rows[k] = [])).push(`${humans ? `${humans}+${npcs || 0}` : plan} ${Math.round(100 * a.win / a.n)}% ${(a.rounds / a.n).toFixed(1)}回 理智-${(a.san / a.n).toFixed(1)} 倒${(a.down / a.n).toFixed(1)}` + (c.bag ? ` 道具${(a.items / a.n).toFixed(1)}` : "") + (humans ? ` 拖太久${Math.round(100 * a.away / a.n)}` : "")); });
       for (const k in rows) console.log(k.padEnd(11), rows[k].join(" | "));
     });
     console.log(`（${jobs.length} 場 ${((Date.now() - t0) / 1000).toFixed(0)} 秒）`);

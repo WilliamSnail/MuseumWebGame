@@ -38,7 +38,7 @@
 .bank-cp-badge { padding: 5px 12px; border-radius: 999px; background: linear-gradient(180deg, #F0D995, #C8A25A); color: #1D2B45; font-weight: 800; font-size: var(--type-small, .8125rem); }
 
 /* 小視窗（羊皮紙底） */
-.mini-card.bank-cp-pop { width: min(440px, 94vw); max-height: min(88svh, 680px); display: flex; flex-direction: column; gap: 8px; overflow-y: auto; text-align: left; }
+.mini-card.bank-cp-pop { width: min(440px, 100%); max-height: min(88svh, 680px); display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overscroll-behavior: contain; text-align: left; }
 .mini-card.bank-cp-pop > * { flex: none; }
 .bank-cp-pop .bank-field { grid-template-columns: auto minmax(0, 1fr) auto; }
 .bank-cp-pop .bank-cp-acts > .btn { padding: 6px 8px; letter-spacing: .04em; }
@@ -62,8 +62,9 @@
 .bank-cp-bars b { text-align: right; font-variant-numeric: tabular-nums; }
 .bank-cp-tl { display: grid; gap: 0; max-height: 34svh; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
 .bank-cp-tl li { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 0 8px; padding: 5px 0; border-bottom: 1px dashed rgba(120, 90, 50, .35); font-size: var(--type-body, .875rem); }
-.bank-cp-tl small { grid-row: span 2; color: #5a4a36; }
-.bank-cp-tl span { font-size: var(--type-small, .8125rem); color: #4a3b28; }
+.bank-cp-tl small { grid-row: span 2; color: var(--bank-mute); }
+.bank-cp-tl span { font-size: var(--type-small, .8125rem); color: var(--bank-mute); }
+.bank-cp-tl em { grid-column: 2; font-size: var(--type-small, .8125rem); font-style: normal; font-weight: 700; } /* 系統替基金買賣的 */
 
 @media (max-width: 760px) {
   .bank-cp-stat { padding: 3px 6px; gap: 0; line-height: 1.25; }
@@ -100,6 +101,7 @@
 .bank-fd-risk { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; border: 1px solid currentColor; font-style: normal; font-size: var(--type-small, .75rem); font-weight: 800; letter-spacing: .04em; white-space: nowrap; vertical-align: middle; }
 .bank-fd-risk.r4 { color: #8FD6A8; }
 .bank-fd-risk.r5 { color: #FFB59E; }
+.bank-row .bank-fd-risk { padding: 0 6px; } .bank-row .bank-fd-risk.r4 { color: #1F6B3A; } .bank-row .bank-fd-risk.r5 { color: #8A2A18; } /* 股票清單是米白底 */
 .bank-cp-pop .bank-fd-risk.r4 { color: #1F6B3A; }
 .bank-cp-pop .bank-fd-risk.r5 { color: #8A2A18; }
 .bank-fd-prof { display: grid; gap: 0; margin: 0; padding: 6px 10px; border: 1px solid rgba(214, 178, 94, .45); border-radius: 8px; background: rgba(0, 0, 0, .14); font-size: var(--type-body, .875rem); }

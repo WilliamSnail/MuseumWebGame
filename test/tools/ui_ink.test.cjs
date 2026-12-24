@@ -41,10 +41,15 @@ assert.strictEqual(clashes([T("1.0", 0, 0, 40, 16, 12), T("2.0", 20, 2, 40, 16, 
 assert.strictEqual(clashes([T("1.0", 0, 0, 40, 24, 12), T("2.0", 0, 18, 40, 24, 12)]).length, 0, "只是行高碰到");
 assert.strictEqual(clashes([T("1.0", 0, 0, 40, 16, 12), T("1.1", 10, 2, 40, 16, 12)]).length, 0, "同一段字");
 assert.strictEqual(clashes([Object.assign(T("1.0", 0, 0, 40, 16, 12), { bar: 9 }), T("2.0", 20, 2, 40, 16, 12)]).length, 0, "內容捲到固定的列底下");
+// 手機滑不滑得動：哪些擋（ui_swipe.cjs 檔頭的標準）
+{ const S = require("../../tools/check/ui_swipe.cjs"), w = o => Object.assign({ need: true, n: 36, tap: [], under: [], blocked: [], small: [] }, o), of = n => Array(n).fill("div");
+  assert.deepStrictEqual(S.fails(w({ blocked: of(8), stuck: 60 })), [], "四分之一以下、黏住多高都不擋"); assert.strictEqual(S.fails(w({ blocked: of(5), small: of(4) })).length, 1, "推不動＋卡小框到四分之一");
+  assert.strictEqual(S.fails(w({ tap: ["button「買」"], under: ["p「字」 ← div.bar"] })).length, 2); assert.deepStrictEqual(S.fails({ need: false }), []); }
 // 舊問題清單（ui_reach_known.json）：舊的不擋、新的擋、全部大小都量過又沒再出現才說可以刪
 { const R = require("../../tools/check/ui_reach.cjs"), z = Object.keys(R.SIZES), old = { "bank:股票｜突出去｜button「買 N 股」": "誰在修" };
   const j = R.judgeRows([{ id: "bank:股票", size: "p375", cut: ["button「買 10 股」 只露出 8 成"], faint: [{ el: "b「37」", con: 1.2 }, { el: "p「說明」", con: 2.8 }] }], old);
   assert.deepStrictEqual(j.old.map(x => x.key), Object.keys(old), "數字不同也認得是同一件"); assert.deepStrictEqual(j.fresh.map(x => x.key), ["bank:股票｜字太淡｜b「N」"], "對比 2 以上只印出來");
+  { const k = "origin:weekly｜突出去｜button.og-bk.og-c-week「書名」", b = kind => R.judgeRows([{ id: "origin:weekly", size: "p360", [Object.entries(R.STOP).find(x => x[1] === kind)[0]]: ["button.og-bk.og-c-week「新 的 一 本」 只露出 9 成"] }], { [k]: "不用修" }); assert.strictEqual(b("突出去").fresh.length, 0, "書名每週換，書架上的書算同一件"); assert.strictEqual(b("點不到").fresh.length, 1, "書點不到還是要擋"); }
   assert.deepStrictEqual(R.judgeRows([{ id: "bank:股票", size: "p375" }], old).gone, [], "只量一種大小，不能說修好了"); assert.deepStrictEqual(R.judgeRows(z.map(s => ({ id: "bank:股票", size: s })), old).gone, Object.keys(old));
   for (const [k, v] of Object.entries(JSON.parse(require("fs").existsSync(R.KNOWN) ? require("fs").readFileSync(R.KNOWN, "utf8") : "{}").known || {})) assert.ok(v && Object.values(R.STOP).includes(k.split("｜")[1]) && R.SCREENS.some(s => (s.as || s.id + (s.q ? "?" + s.q : "")) === k.split("｜")[0]), "舊問題清單這條不對：" + k);
   // 誰在修：取最長的那一行；每一件不是有人在修，就要寫不用修的原因

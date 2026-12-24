@@ -1,0 +1,103 @@
+/* ================================================================
+   圖鑑室的牆（12-24，ui_codex_wall.js，字首 cxw-）：左邊 16 小頁，右邊這壹頁 20 格。放不下兩欄就疊成上下（看主區自己多寬，不看視窗）。
+   大：長相幾格、這頁的佩佩｜中：小頁、四顆星｜小：收藏、框色說明、整排還缺幾顆。
+   框的顏色＝做到過最高的稀有度，角落的 ★ 數字說同壹件事（不看顏色也分得出來）
+   ================================================================ */
+.codex-onescreen .cxw { flex: 1 1 auto; min-height: 0; container-type: inline-size; color: var(--on-wall); overflow-y: auto; overscroll-behavior: contain; } /* 放不下（平板上下疊）牆自己捲；手機整頁捲，下面改回來 */
+.cxw button { font: inherit; cursor: pointer; }
+.cxw svg { display: block; width: 100%; height: 100%; }
+.cxw-in { display: grid; grid-template-columns: minmax(230px, 34%) minmax(0, 1fr); gap: 16px; height: 100%; min-height: 0; }
+/* 小頁 */
+.cxw-map { display: grid; grid-template-rows: auto repeat(4, minmax(0, 1fr)); gap: 8px; min-height: 0; }
+.cxw-n { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 36px; white-space: nowrap; }
+.cxw-n b { font-size: 1.5rem; color: var(--paper-gold); } /* 字級略過：這面牆最大的數字 */
+.cxw-n small { font-size: var(--type-body); }
+.cxw-n span { font-size: var(--type-body); }
+.cxw-row { display: grid; grid-template-columns: 40px repeat(4, minmax(0, 1fr)); gap: 6px; min-height: 0; }
+.cxw-row > span { align-self: center; font-size: var(--type-small); line-height: 1.3; }
+.cxw-pg { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; min-width: 0; min-height: 0; padding: 4px 2px 10px; border: 1px solid rgba(200, 162, 90, .45); border-radius: 6px; background: rgba(241, 228, 204, .08); color: var(--on-wall); overflow: hidden; }
+.cxw-pg:hover, .cxw-pg:focus-visible { background: rgba(238, 215, 156, .2); }
+.cxw-pg i { width: 100%; height: 100%; min-height: 0; }
+.cxw-pg b { font-size: var(--type-body); line-height: 1.2; white-space: nowrap; }
+.cxw-pg small { font-size: var(--type-tiny); font-weight: 400; }
+.cxw-pg em { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--r-legend) var(--p), rgba(241, 228, 204, .2) var(--p)); }
+.cxw-pg.on { border: 2px solid var(--paper-gold); background: rgba(238, 215, 156, .24); }
+.cxw-pg.full b { color: var(--paper-gold); }
+.cxw-pg.none { opacity: .4; cursor: default; }
+/* 這壹頁 */
+.cxw-page { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.cxw-pgh { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; min-height: 36px; }
+.cxw-pgh > b { font-size: 1.3rem; color: var(--paper-gold); } /* 字級略過：這壹頁的名字 */
+.cxw-pgh .codex-count { font-size: var(--type-body); }
+.cxw-key, .cxw-pgh > .btn { margin-left: auto; }
+.cxw-key { font-size: var(--type-small); color: var(--paper-soft); }
+.cxw-g { flex: 1 1 auto; display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr)); gap: 8px; min-height: 0; }
+.cxw-g.more { grid-template-rows: repeat(5, minmax(0, 1fr)); }
+.cxw-c { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 4px; border: 1px dashed rgba(241, 228, 204, .32); border-radius: 8px; background: rgba(0, 0, 0, .22); overflow: hidden; }
+.cxw-c:hover { background: rgba(238, 215, 156, .16); }
+.cxw-c .cxw-pic { position: relative; width: 100%; height: 100%; min-height: 0; opacity: .36; }
+.cxw-c.own { border: 3px solid var(--r); background: url(/kit/parch.webp) center / cover; }
+.cxw-c.own .cxw-pic { opacity: 1; }
+.cxw-c.swapped { border-color: var(--on-wall); } .cxw-c.swapped .cxw-pic { opacity: .6; } /* 換帽子換來的：有那壹隻，還沒親手做過 */
+.cxw-c.perfect { box-shadow: inset 0 0 0 2px var(--gold-hi), inset 0 0 0 3px var(--gold-lo); }
+.cxw-c.sel { outline: 3px solid var(--paper-gold); outline-offset: 1px; }
+.cxw-c:disabled { opacity: .2; cursor: default; }
+.cxw-star { position: absolute; left: 0; top: 0; padding: 1px 6px 2px; border-radius: 0 0 7px 0; background: var(--r); color: #fff; font-size: var(--type-small); line-height: 1.25; }
+.cxw-c:is([data-r="普通"], [data-r="傳說級稀有"]) .cxw-star { color: var(--parch-ink); }
+.cxw-shine { position: absolute; inset: 0; background: var(--foil-band) calc(100% - var(--fx) * 100%) calc(100% - var(--fy) * 100%) / 240% 240%, linear-gradient(150deg, #fbe7ae, #f0cd70 60%, #dfa73c); }
+.cxw-g .cell-beyond { aspect-ratio: auto; min-height: 0; border-radius: 8px; } .cxw-g .cell-beyond span { font-size: var(--type-head); }
+.cxw-rows { margin: 0; font-size: var(--type-small); color: var(--paper-gold); }
+
+/* 說明牌上的四顆星 */
+.cxw-stars { display: flex; justify-content: center; gap: 4px; flex: 1 1 100%; min-width: 0; }
+.cxw-s { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 1 62px; min-width: 0; min-height: 42px; padding: 2px 0; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--ink-soft); font: inherit; font-size: var(--type-tiny); line-height: 1.25; white-space: nowrap; }
+.cxw-s b { font-size: var(--type-head); line-height: 1; color: rgba(90, 64, 48, .28); }
+button.cxw-s { border-color: rgba(90, 64, 48, .45); background: rgba(255, 255, 255, .5); color: var(--ink); font-weight: 700; cursor: pointer; }
+button.cxw-s b { color: var(--r); } button.cxw-s.swapped { border-style: dashed; } button.cxw-s.swapped b { opacity: .5; }
+button.cxw-s.on { border: 2px solid var(--ink-accent); background: #fff; }
+
+/* 說明牌多了四顆星和「去做這隻」：佩佩小壹點，鈕不能被切掉 */
+@media (min-width: 761px) and (min-height: 701px) { .cxw-room.codex-onescreen .onescreen-side .cx-detail { --cx-art: clamp(84px, min(60cqw, 100cqh - 330px), 320px); } }
+
+@media (min-width: 761px) and (min-height: 501px) and (max-height: 700px) { .cxw-room.codex-onescreen .onescreen-side .cx-detail { --cx-art: 128px; } .cxw-room.codex-onescreen .cx-detail .cx-info { gap: 6px; } }
+
+/* 主區不夠寬：小頁在上、這壹頁在下 */
+@container (max-width: 520px) {
+  .cxw-in { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+  .cxw-map { grid-template-rows: none; gap: 4px; }
+  .cxw-n b { font-size: 1.15rem; line-height: 1.2; } /* 字級略過 */
+  .cxw-pg { grid-template: 24px / 22px auto; align-items: center; justify-content: center; gap: 3px; min-height: 40px; padding: 2px 2px 8px; }
+  .cxw-pg small { display: none; } .cxw-pg b { font-size: var(--type-small); }
+  .cxw-pgh > b { font-size: var(--type-head); }
+  .cxw-in { height: auto; min-height: 100%; } .cxw-g, .cxw-g.more { grid-template-rows: none; grid-auto-rows: minmax(56px, 1fr); } /* 疊成上下又很矮（平板）：格子不縮，牆自己捲 */
+}
+/* 直拿手機：整頁捲。牆在前面，說明牌接在後面；點壹格，說明牌先貼在畫面下面（cx-peek，core/ui_flow.js） */
+@media (max-width: 760px) {
+  .cxw-room .cxw-row { grid-template-columns: 46px repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .cxw-room .cxw-key { display: none; }
+  .cxw-room .cxw-g { gap: 4px; padding: 2px; }
+  .cxw-room .cxw-c { padding: 2px; border-width: 2px; }
+  .cxw-room .cxw-star { padding: 0 4px 1px; font-size: var(--type-tiny); }
+}
+@media (max-width: 560px) and (min-height: 501px) and (orientation: portrait) {
+  .cxw-room.onescreen-flow .codex-stage { order: 2; } .cxw-room.onescreen-flow .cx-detail { order: 3; }
+  .cxw-room.onescreen-flow :is(.cxw, .cxw-in, .cxw-g) { flex: none; height: auto; }
+  .cxw-room.onescreen-flow .cxw { overflow: visible; overscroll-behavior: auto; }
+  .cxw-room.onescreen-flow .cxw-in { grid-template-rows: none; }
+  .cxw-room.onescreen-flow .cxw-g { grid-template-rows: none; grid-auto-rows: clamp(52px, 15.4cqw, 76px); }
+  .cxw-room.codex-onescreen.onescreen-flow .onescreen-side .cx-detail { height: auto; }
+  .cxw-room.codex-onescreen.onescreen-flow .onescreen-side .cx-detail.cx-peek { top: auto; bottom: calc(var(--status-real, var(--status-h)) + 6px); box-shadow: 0 -10px 24px #000c; }
+  .cxw-room .cxw-stars { gap: 2px; }
+  .cxw-room.codex-onescreen .onescreen-side .cx-detail { --cx-art: 96px; gap: 8px; padding: 6px 8px; }
+}
+
+.cxw-lock { position: absolute; right: 3px; bottom: 3px; width: 14px; height: 14px; opacity: .75; }
+.cxw-lock svg, .cxw-lock img { width: 100%; height: 100%; }
+.cxw-pgh { scroll-margin-top: 150px; }
+.cxw-x { display: none; }
+.cxw-room .cx-detail.cx-peek .cxw-x { display: block; position: absolute; right: 0; top: 0; width: 44px; height: 44px; z-index: 2; border: 0; background: transparent; color: var(--parch-ink); font-size: var(--type-head); cursor: pointer; }
+.cxw-room .cx-detail.cx-peek .placard { margin-right: 36px; } /* 讓出收起鈕 */
+
+/* 改版那天的卡 */
+.cxw-card { text-align: center; } .cxw-card > .sub { font-size: var(--type-head); color: var(--ink-accent); font-weight: 700; }
+.cxw-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; text-align: center; }

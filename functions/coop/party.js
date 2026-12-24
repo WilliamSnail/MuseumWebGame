@@ -13,11 +13,12 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getDatabase } from "firebase-admin/database";
 import { randomUUID } from "node:crypto";
-import { PARTY, PARTY_KINDS, canStartParty, fixParty, inviteOver, inviteProblem, newInvite, newParty, partyJoin, partyLeave, partyMembers, partyPick, partyReady, pruneProblem } from "../shared/social/party.js";
-import { hashStr, mulberry32, setDayClock, setRng } from "../shared/core/logic.js";
+import { NUM } from "../shared/core/config.js";
+import { PARTY, PARTY_KINDS, canStartParty, fixParty, inviteOver, inviteProblem, newInvite, newParty, partyJoin, partyLeave, partyMembers, partyNoHat, partyPick, partyReady, pruneProblem } from "../shared/social/party.js";
+import { hashStr, migrateSave, mulberry32, setDayClock, setRng } from "../shared/core/logic.js";
 import { fuseTogether } from "../shared/core/systems.js";
 
-// 合作地下（functions/coop/core.js）、賭場同桌（functions/casino/table.js）掛在這裡（各自 push 進去，每一種自己看 kind）：離開隊伍之前要先把他從走到一半的那一趟拿掉；隊伍解散時收掉那一趟的東西
+// 一起下地下（functions/coop/board.js）、找旅客（npc.js）、賭場同桌（functions/casino/table.js）掛在這裡（各自 push 進去，每一種自己看 kind）：離開隊伍之前要先把他從走到一半的那一趟拿掉；隊伍解散時收掉那一趟的東西
 export const partyHooks = { beforeLeave: [], closed: [] };
 
 export const rtdb = () => getDatabase();
@@ -167,15 +168,16 @@ export const inviteReply = onCall(async req => {
 // ---------- 隊伍：選佩佩、準備、離開、移出斷線的人、開始 ----------
 export const partyAction = onCall(async req => {
   const me = await needMember(req);
-  const { pid, act, keys, ready, uid } = req.data || {};
+  const { pid, act, keys, ready, uid, on } = req.data || {};
   if (typeof pid !== "string" || !pid) throw new HttpsError("invalid-argument", "少了隊伍的號碼");
   if (act === "start") return startParty(me, pid);
   if (act === "prune") return pruneMember(me, pid, uid);
   if (act === "pick") await changeParty(pid, p => partyPick(p, me.uid, keys));
   else if (act === "ready") await changeParty(pid, p => partyReady(p, me.uid, !!ready));
+  else if (act === "nohat") await changeParty(pid, p => partyNoHat(p, me.uid, !!on)); // 小孩不要用我的帽子
   else if (act === "leave") {
+    await clearPartyOf(me.uid, pid); // 先清掉再收：離開要好幾步，這中間又開壹桌，才不會接到正在收的舊隊伍（12-24）
     await leaveParty(pid, me.uid, me.nick);
-    await clearPartyOf(me.uid, pid);
   } else throw new HttpsError("invalid-argument", "不認得的動作");
   return { ok: true };
 });
@@ -190,7 +192,7 @@ async function pruneMember(me, pid, uid) {
   // 地下走完了：隊員先留著，他回來才拿得到那一場的獎勵（開下一場時清掉）。隊長照移，不然大家卡在等隊長
   if (p.kind === "board" && p.phase === "done" && p.leader !== uid) return { ok: true, pruned: false, reason: "走完了，等他回來拿" };
   const them = await memberOf(uid);
-  const problem = pruneProblem(await statusOf(uid), !!(them && them.invisible), now());
+  const problem = pruneProblem(await statusOf(uid), !!(them && them.invisible), now(), p.kind === "board" && p.phase !== "lobby" ? NUM.cellarBoard.party.goneMs : undefined); // 走到一半的：手機切出去回個訊息還回得來；走完了的隊長也一樣，不然他那一場拿不到
   if (problem) return { ok: true, pruned: false, reason: problem };
   try { await leaveParty(pid, uid, m.nick, "offline"); }
   catch (e) { return { ok: true, pruned: false, reason: e.message }; } // 同時有別人移過了
@@ -218,7 +220,7 @@ async function startParty(me, pid) {
   const { party } = await changeParty(pid, p => {
     const can = canStartParty(p, me.uid);
     if (!can.ok) return p.phase === "running" || p.phase === "done" ? { ok: false, reason: "已經開始了" } : can;
-    if (p.kind !== "fusion") return { ok: false, reason: "合作地下要走 coopStep" }; // 畫面不會走到這裡
+    if (p.kind !== "fusion") return { ok: false, reason: "這種隊伍不能從這裡開始" }; // 畫面不會走到這裡
     p.phase = "running";
     delete p.fail;
     return { ok: true };
@@ -232,14 +234,14 @@ async function startParty(me, pid) {
       const ra = db.doc(`saves/${a.id}`), rb = db.doc(`saves/${b.id}`);
       const [sa, sb] = await Promise.all([tx.get(ra), tx.get(rb)]);
       if (!sa.exists || !sb.exists) throw bad("有人還沒有存檔");
-      const SA = JSON.parse(sa.data().data), SB = JSON.parse(sb.data().data);
+      const SA = migrateSave(JSON.parse(sa.data().data)), SB = migrateSave(JSON.parse(sb.data().data)); // 對方可能還沒開過新網頁：先整理，打開帽子那天送的才在，小孩才戴得到（12-24）
       const PA = SA.profiles && SA.profiles.challenge, PB = SB.profiles && SB.profiles.challenge;
       if (!PA || !PB) throw bad("兩個人都要在挑戰模式有參觀者");
       // 骰子：同一隊、同一次開始，種子一樣（交易重跑也算出同一隻）；中間不 await
       setRng(mulberry32(hashStr(`${pid}:${party.at}`)));
       setDayClock(() => (PA.day && PA.day.date) || null);
       let r;
-      try { r = fuseTogether(PA, { kind: "pepe", key: a.pick[0] }, PB, { kind: "pepe", key: b.pick[0] }); }
+      try { r = fuseTogether(PA, { kind: "pepe", key: a.pick[0] }, PB, { kind: "pepe", key: b.pick[0] }, { a: { noHat: !!a.noHat }, b: { noHat: !!b.noHat } }); }
       finally { setRng(null); setDayClock(null); }
       if (!r.ok) throw bad(`${r.who === "a" ? a.nick : b.nick}：${r.reason}`);
       const revA = sa.data().rev + 1, revB = sb.data().rev + 1;
@@ -256,7 +258,7 @@ async function startParty(me, pid) {
   }
   // 到這裡兩份存檔已經寫好了：後面就算出錯，也不能說「沒扣東西」
   const { r, revA, revB } = out;
-  const side = (m, s) => ({ id: m.id, nick: m.nick, got: !!s.made, key: s.made ? s.made.key : null, failed: !!(s.made && s.made.failed), perfect: !!(s.made && s.made.perfect), san: s.san, learn: s.learn || null }); // learn：跟館友學（決定 0032）
+  const side = (m, s) => ({ id: m.id, nick: m.nick, got: !!s.made, key: s.made ? s.made.key : null, failed: !!(s.made && s.made.failed), perfect: !!(s.made && s.made.perfect), noHat: (s.made && s.made.noHat) || null, san: s.san, learn: s.learn || null }); // key：兩個人的可能不一樣（帽子各用各的）；noHat：小孩該戴、但那個人手上沒有的帽子；learn：跟館友學（決定 0032）
   const result = { child: r.child, title: r.title || null, recipe: r.recipe || null, mutations: (r.mutations || []).map(x => x.name), roll: r.roll ? r.roll.total : null, a: side(a, r.a), b: side(b, r.b), at: now() };
   try { await pref.update({ phase: "done", result: JSON.parse(JSON.stringify(result)) }); } // JSON 一次：拿掉 undefined（Realtime Database 不收）
   catch (e) { console.error("一起融合：存檔寫好了，結果寫不進隊伍", e); }

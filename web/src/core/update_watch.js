@@ -7,7 +7,7 @@
 // 不碰畫面，時鐘和計時器都可以換掉；測試在 test/web/update_watch.test.cjs。畫面在 ui_update.js。
 export const EVERY = 3 * 60 * 1000, AGAIN = 20 * 1000, TICK = 15 * 1000, RETRY = [2, 5, 15, 30, 60].map(s => s * 1000);
 
-// ask：去問，回 true（有新版）、false（沒有）、null（沒問到）。found：有新版時叫
+// ask：去問，回 true（有新版；也可以是別的字，會交給 found）、false（沒有）、null（沒問到）。found：有新版時叫
 export function updateWatch({ ask, found, now = () => Date.now(), setT = (f, ms) => setTimeout(f, ms) }) {
   let last = -Infinity, busy = false, fails = 0, waiting = false;
   async function check() {
@@ -20,7 +20,7 @@ export function updateWatch({ ask, found, now = () => Date.now(), setT = (f, ms)
       return;
     }
     fails = 0; last = now();
-    if (r) found();
+    if (r) found(r);
   }
   const over = ms => now() - last > ms;
   return { start: check, poke: () => (over(AGAIN) ? check() : undefined), tick: () => (over(EVERY) && !waiting ? check() : undefined) };

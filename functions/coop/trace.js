@@ -1,11 +1,11 @@
 // ================================================================
-//  探險報告掛展廳、貼交誼廳（好玩的機制 9）；留下痕跡（好玩的機制 7，不用同時在線）。規則在 shared/coop/trace.js。
+//  探險報告掛展廳（好玩的機制 9）；留下痕跡（好玩的機制 7，不用同時在線）。規則在 shared/coop/trace.js。
 //  放哪裡：
-//    /lounge/{報告 id}       交誼廳：大家貼的探險報告。館友讀得到，只有 Functions 寫
 //    存檔的 P.coopReports、P.hallReport：報告、掛在展廳的是哪一張（走 Firestore 交易，rev 加一，通知 save_changed）
 //    /traces/rooms/{房間}/signs/{id}     留言牌。館友讀得到，只有 Functions 寫
 //    /traces/rooms/{房間}/shadows/{id}   最後的影子
 //    /traces/floors/{層}/wisps/{uid}     幽影：誰最近走過這一層、帶哪一隻
+//    /traces/lent/{主人}/{借的人}        誰借了我的佩佩、帶牠走過哪一層（決定 0224；每人只留最後一次）
 //    /traces/mine/{uid}/{id}             這個人留的牌子（找最舊的換掉用）
 //    /traces/likes/{uid}                 還沒領的讚
 // ================================================================
@@ -13,12 +13,9 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { bad, inbox, needMember, newId, now, rtdb } from "./party.js";
-import { claimLikes, likeProblem, newShadow, newSign, okWispKey, shadowsToDrop, signProblem, signsToDrop, traceRoomById, traceSceneId } from "../shared/coop/trace.js";
-import { coopMember } from "../shared/coop/base.js";
+import { LENT_HOW, claimLikes, lendOk, likeProblem, newShadow, newSign, okWispKey, shadowsToDrop, signProblem, signsToDrop, traceRoomById, traceSceneId } from "../shared/coop/trace.js";
 import { taipeiDay } from "../shared/core/logic.js";
 import { sceneOf } from "./scenes.js";
-
-const LOUNGE_KEEP = 30; // 交誼廳留最近幾張
 
 // 讀一份存檔、改、寫回（rev 加一）、通知他重新讀。fn(P) 回傳 { ok, reason, ...}；不 ok 就不寫
 async function changeSave(uid, fn) {
@@ -44,20 +41,6 @@ async function hang(me, id) {
     P.hallReport = id || null;
     return { ok: true };
   });
-  return { ok: true };
-}
-// 貼到交誼廳：報告從他自己的存檔拿（不收畫面送來的內容），同一趟只會有一張
-async function post(me, id) {
-  if (typeof id !== "string" || !id) throw new HttpsError("invalid-argument", "少了報告的號碼");
-  const r = await changeSave(me.uid, P => {
-    const rep = (P.coopReports || []).find(x => x.id === id);
-    return rep ? { ok: true, rep, write: false } : { ok: false, reason: "找不到這張報告" };
-  });
-  const key = id.replace(/[.$#[\]/]/g, "_");
-  await rtdb().ref(`lounge/${key}`).set({ id, by: me.uid, nick: me.nick, at: now(), report: JSON.parse(JSON.stringify(r.rep)) });
-  const all = (await rtdb().ref("lounge").get()).val() || {};
-  const old = Object.entries(all).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(LOUNGE_KEEP);
-  if (old.length) await rtdb().ref("lounge").update(Object.fromEntries(old.map(([k]) => [k, null])));
   return { ok: true };
 }
 
@@ -124,38 +107,23 @@ async function shadow(me, room, choice) {
   await addShadow(room, newShadow({ nick: me.nick, room, choice, now: now(), place }));
   return { ok: true, added: true };
 }
-// 單人走完一層
-async function pass(me, floor, key) {
+// 單人走完一層。lent ＝ { id 主人, key, how 怎麼走過的 }：這次借了誰的哪一隻，主人真的帶過牠才記
+async function pass(me, floor, key, lent) {
   if (!Number.isInteger(floor) || floor < 1 || floor > 9 || !okWispKey(key)) throw new HttpsError("invalid-argument", "不認得");
   await rtdb().ref(`traces/floors/${floor}/wisps/${me.uid}`).set({ nick: me.nick, key, at: now() });
-  return { ok: true };
+  if (!lent || typeof lent !== "object" || lent.id === me.uid || !okWispKey(lent.key)) return { ok: true };
+  if (!lendOk((await rtdb().ref("traces/floors").get()).val(), lent.id, lent.key, now())) return { ok: true, lent: false };
+  await rtdb().ref(`traces/lent/${lent.id}/${me.uid}`).set({ nick: me.nick, key: lent.key, floor, how: LENT_HOW.includes(lent.how) ? lent.how : null, at: now() });
+  return { ok: true, lent: true };
 }
-// 合作走完一趟（functions/coop/core.js 叫）：在哪裡倒下的留影子，走過的層留幽影
-export async function traceRunEnd(run) {
-  const s = run.stats;
-  if (!s) return;
-  const t = now();
-  for (const g of s.ghosts || []) {
-    const m = coopMember(run, g.id);
-    const sh = newShadow({ nick: m ? m.name : "館友", room: g.roomId, choice: g.choice, now: t });
-    if (sh) await addShadow(g.roomId, sh);
-  }
-  const floors = [...new Set((s.rooms || []).map(r => r.floor))], upd = {};
-  run.members.filter(m => !m.guard && m.keys && m.keys.length).forEach(m => {
-    floors.forEach(f => { if (okWispKey(m.keys[0])) upd[`traces/floors/${f}/wisps/${m.id}`] = { nick: m.name, key: m.keys[0], at: t }; });
-  });
-  if (Object.keys(upd).length) await rtdb().ref().update(upd);
-}
-
 export const coopTrace = onCall(async req => {
   const me = await needMember(req);
-  const { act, id, room, tpl, word, choice, floor, key } = req.data || {};
+  const { act, id, room, tpl, word, choice, floor, key, lent } = req.data || {};
   if (act === "hang") return hang(me, id);
-  if (act === "post") return post(me, id);
   if (act === "sign") return sign(me, room, tpl, word);
   if (act === "like") return like(me, room, id);
   if (act === "claim") return claim(me);
   if (act === "shadow") return shadow(me, room, choice);
-  if (act === "pass") return pass(me, floor, key);
+  if (act === "pass") return pass(me, floor, key, lent);
   throw new HttpsError("invalid-argument", "不認得的動作");
 });

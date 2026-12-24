@@ -12,6 +12,8 @@
 //   waitRun(id, opts)            輪詢到跑完：回傳 { ok, status, conclusion, url, timedOut }。
 //                                不用 gh run watch（11-16：它會中途斷掉、非零結束，PR 600、620、627 明明部署成功卻被判失敗）。
 //                                查狀態遇到網路短暫錯誤會重試（連續 maxErrors 次才放棄）；opts 可換 fetchState／sleep（測試用）
+//   waitDeploy(sha, id, opts)    等部署：id 那次被後一次取消（deploy.yml 只留最後一個在排隊），就改等比它新、包含 sha 的那次。
+//                                回傳 waitRun 的結果加 { id, sha, moved }（moved＝換過幾次；真的沒有下一次才算被取消）
 //   runLog(id)                   那壹次的完整紀錄（字串）
 // 雲端排程的環境擋 GraphQL：這裡只用 gh workflow／gh run／gh api（REST）。
 const fs = require("fs");
@@ -55,6 +57,26 @@ function waitRun(id, opts = {}) {
   }
 }
 
+// ---------- 等部署（被後一次取消就改等後一次；12-24：連著合併時 ship 一直報「沒成功」，其實跟著後一次上線了） ----------
+const deployRuns = () => JSON.parse(ghRun(["api", `repos/${REPO}/actions/workflows/deploy.yml/runs?branch=main&per_page=30`, "--jq", "[.workflow_runs[]|{id,sha:.head_sha}]"]).out || "[]");
+const hasCommit = (sha, head) => ["ahead", "identical"].includes(ghRun(["api", `repos/${REPO}/compare/${sha}...${head}`, "--jq", ".status"]).out); // head 裡有沒有 sha
+function waitDeploy(sha, firstId, opts = {}) {
+  const list = opts.list || deployRuns, has = opts.has || hasCommit, wait = opts.waitRun || waitRun, nap = opts.sleep || sleep;
+  let id = Number(firstId), head = sha, moved = 0;
+  for (;;) {
+    const r = Object.assign({}, wait(id, { intervalMs: opts.intervalMs || 10000, maxMs: opts.maxMs || 20 * 60 * 1000 }), { id, sha: head, moved });
+    if (r.conclusion !== "cancelled") return r;
+    let next = null, err = null;
+    for (let i = 0; i < 6 && !next; i++) { // 後一次可能晚幾秒才查得到；查的時候斷線也再試
+      if (i) nap(5000);
+      try { next = list().filter(x => Number(x.id) > id).sort((a, b) => a.id - b.id).find(x => has(sha, x.sha)) || null; err = null; } catch (e) { err = e; }
+    }
+    if (!next) return err ? Object.assign(r, { error: err.message }) : r; // 有人手動取消，後面也沒有別的
+    if (opts.onMove) opts.onMove(r, next);
+    id = Number(next.id); head = next.sha; moved++;
+  }
+}
+
 // 按壹次。排隊超過 queueMin 分鐘（預設 10）還沒開始：取消那次、重按壹次（只重按壹次；還沒開始跑的取消掉不會做壹半）
 function dispatch(wf, inputs = {}, opts = {}) {
   const r = dispatchOnce(wf, inputs, opts);
@@ -69,9 +91,9 @@ function dispatchOnce(wf, inputs = {}, opts = {}) {
   const url = `https://github.com/${REPO}/actions/runs/${id}`;
   if (opts.onId) opts.onId(id, url);
   const q = opts.queueMin === 0 ? 0 : (opts.queueMin || 10) * 60 * 1000;
-  const w = (opts.waitRun || waitRun)(id, { intervalMs: 10000, queueMaxMs: q });
-  return { id, url, ok: w.ok, stuck: !!w.stuck };
+  const w = (opts.waitRun || waitRun)(id, { intervalMs: 10000, queueMaxMs: q, maxMs: opts.maxMs });
+  return { id, url, ok: w.ok, stuck: !!w.stuck, late: !!w.timedOut }; // late：等到時間到了它還在跑
 }
 const runLog = id => ghRun(["run", "view", String(id), "--repo", REPO, "--log"], { ok: true }).stdout || "";
 
-module.exports = { REPO, gh, ghRun, sleep, pressed, runState, runVerdict, waitRun, dispatch, runLog };
+module.exports = { REPO, gh, ghRun, sleep, pressed, runState, runVerdict, waitRun, waitDeploy, dispatch, runLog };

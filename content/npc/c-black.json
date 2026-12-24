@@ -53,9 +53,6 @@
         "n": 18
       },
       "news": "穿黑衣服的人的號碼牌不見了。",
-      "ties": [
-        "m-queue"
-      ],
       "route": {
         "auction": 5,
         "bank": 3,

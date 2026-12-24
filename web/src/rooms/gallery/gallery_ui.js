@@ -5,18 +5,18 @@
 //  進門就是今日特展；沒有今日特展的日子是常設展。看畫、買賣、拍賣的規則不在這裡（ui_rooms_main.js、ui_story.js、ui_art.js）。
 // ================================================================
 import { EXHIBITS, GALLERY_INTRO, NUM } from "../../../../shared/core/config.js";
-import { activeQuirks, exhibitById, exhibitOpen, galleryInsp, isFree, nowMs, reviewsLeft, sanSpecFor, todayStr, viewsToday } from "../../../../shared/core/logic.js";
+import { activeQuirks, addDays, exhibitById, exhibitOpen, galleryInsp, isFree, nowMs, reviewsLeft, sanSpecFor, todayStr, viewsToday } from "../../../../shared/core/logic.js";
 import { FRESH_KEY, isFresh } from "../../../../shared/core/fresh.js";
 import { dayOf } from "../../../../shared/story/core.js";
 import { storyState as storyStateOf } from "../../../../shared/story/state.js";
 import { ART } from "../../core/art.js";
-import { ADDONS, P, SCREENS, freshMark, go, ptMark, ptNode, quirkHereBox, sanWords } from "../../core/ui_core.js";
+import { ADDONS, P, SCREENS, freshMark, freshTag, go, ptMark, ptNode, quirkHereBox, sanWords } from "../../core/ui_core.js";
 import { UI, btn, h, icon, note } from "../../core/ui_dom.js";
 import { roomHead } from "../../core/ui_room.js";
 import { focusExhibit } from "../ui_rooms_main.js";
-import { curWeek, focusWork, frameCls, workArt } from "../../panels/ui_story.js";
+import { curWeek, focusWork, frameCls, tierFrame, workArt } from "../../panels/ui_story.js";
 import { ART_HOOKS, artBrief, artShelf, auctionOpen, auctionPane, galleryBank, artMarketOpen, artPriceTag, auctionOn, collectOn, onArt } from "../ui_art.js";
-import { hang } from "./gallery_hang.js";
+import { hang } from "./gallery_hang.js"; import { bookBrief, bookMine, bookPane, detail, myArt, pastCard, pathText, shelfText } from "./gallery_book.js";
 
 const DAY = ["一", "二", "三", "四", "五", "六", "日"]; // 星期的「一」照日曆寫（ui:weekday）
 const leftWork = (S, show) => show.works.filter(w => !S.works[w.id]).length;
@@ -24,10 +24,10 @@ const works = (W, n) => { const d = W && dayOf(W, n); return d && d.show ? { tit
 
 // ---------- 牆上的壹件 ----------
 const cover = '<div class="ex-cover" aria-hidden="true"><span>還沒看過</span></div>';
-function piece({ cls, html, unseen, title, meta, label, locked, onClick }) {
+function piece({ pic, cls, html, unseen, title, meta, label, locked, onClick }) { // pic：看畫時從這壹件放大（core/ui_swap.js）
   const frame = h("div", { class: "frame " + cls + (unseen ? " covered" : ""), html: html + (unseen ? cover : "") });
   const cap = h("div", { class: "ex-cap" }, title, ...meta.filter(Boolean));
-  const el = h("button", { type: "button", class: "exhibit" + (locked ? " locked" : ""), "aria-label": label }, frame, cap);
+  const el = h("button", { type: "button", class: "exhibit" + (locked ? " locked" : ""), "data-pic": pic, "aria-label": label }, frame, cap);
   el.addEventListener("click", onClick);
   return el;
 }
@@ -37,13 +37,13 @@ const sanLine = san => san ? h("span", { class: "ex-san", title: `看的時候�
 const inspLine = ex => { const gi = galleryInsp(ex), n = reviewsLeft(P, ex); return !P.seen[ex.id] ? h("span", { class: "ex-insp" }, `第壹次 +${gi.first} 靈感`) : h("span", { class: "ex-insp" + (n ? "" : " out") }, n ? [`+${gi.review} 靈感`, h("u", null, `・剩 ${n} 次`)] : "今天拿完了"); };
 const storyPiece = (W, w, today) => {
   const seen = !!storyStateOf(P).works[w.id];
-  return piece({ cls: frameCls(w).replace(/^frame /, ""), html: workArt(w), unseen: !seen, title: ptNode(w.title, "ex-title"), label: w.title + (seen ? "" : "（還沒看過）"),
+  return piece({ pic: "w:" + w.id, cls: frameCls(w).replace(/^frame /, ""), html: workArt(w), unseen: !seen, title: ptNode(w.title, "ex-title"), label: w.title + (seen ? "" : "（還沒看過）"),
     meta: [sanLine(w.san), seen ? h("span", { class: "ex-insp out" }, icon("check"), "看過了") : today ? h("span", { class: "ex-insp" }, `第壹次 +${NUM.story.showInsp[w.san ? 1 : 0]} 靈感`) : null],
     onClick: () => focusWork(W, w) });
 };
 function exPiece(e, calmCure, ex = exhibitById(e.id) || e) {
   const open = exhibitOpen(P, ex), unseen = open && !P.seen[ex.id], spec = open ? sanSpecFor(P, ex) : null, n = open ? viewsToday(P, ex) : 0;
-  const el = piece({ cls: `art-${ex.art}`, html: open ? ART.exhibit(ex.art, ex.look ? { hol: ex.look } : {}) : "", unseen, locked: !open,
+  const el = piece({ pic: "ex:" + ex.id, cls: `art-${ex.art}`, html: open ? ART.exhibit(ex.art, ex.look ? { hol: ex.look } : {}) : "", unseen, locked: !open,
     title: open ? ptNode(ex.title, "ex-title") : h("span", { class: "ex-title" }, "？"), label: open ? (ex.label || ex.title) + (unseen ? "（還沒看過，蓋著布）" : "") : "還沒開放的展品",
     meta: open ? [isFree(P) ? null : sanLine(spec), calmCure && !ex.san ? h("span", { class: "ex-cure" }, icon("check"), "看了治好怪癖") : null, isFree(P) ? null : inspLine(ex),
       !isFree(P) && ex.san && n > NUM.habituate ? h("span", { class: "ex-hab calm" }, "今天已經不怕了") : null] : [h("span", { class: "ex-lock" }, icon("lock"), "還沒開放")],
@@ -56,12 +56,15 @@ function exPiece(e, calmCure, ex = exhibitById(e.id) || e) {
 function wall(o) {
   const dots = o.dots ? h("span", { class: "gw-dots", "aria-label": `看過 ${o.dots[0]}／${o.dots[1]}` }, h("b", null, `看過 ${o.dots[0]}／${o.dots[1]}`), Array.from({ length: o.dots[1] }, (_, i) => h("i", { class: i < o.dots[0] ? "on" : "" }))) : null;
   const how = o.how ? h("details", { class: "gw-how" }, h("summary", null, o.how.title, h("i", { "aria-hidden": "true" }, "？")), h("div", { class: "gw-how-in" }, o.how.lines)) : null;
-  return h("section", { class: "gw gw-" + o.kind, "aria-label": o.title },
+  return h("section", { class: "gw gw-" + o.kind, "aria-label": typeof o.title === "string" ? o.title : o.tag },
     h("header", { class: "gw-h" },
       h("div", { class: "gw-t" }, h("small", null, o.tag), h("h2", null, o.title), o.intro ? h("p", null, ptMark(o.intro)) : null),
       h("div", { class: "gw-s" }, dots, ...(o.facts || []).map(f => h("span", null, f)), how)),
     o.box || null, o.pane || hang(o.items), o.bar || null);
 }
+
+// 有新消息：右上角掛金色的「新」，點開看過就拿掉（這個館不用紅點，見 ui_core.js 的 freshTag）
+function newsMark(el, on) { if (!on) return el; const t = freshTag("corner"); t.title = "有新消息"; el.classList.add("has-fresh"); el.append(t); el.setAttribute("aria-label", `${el.getAttribute("aria-label") || el.textContent.replace(/新$/, "")}（有新消息）`); return el; }
 
 // ---------- 看板 ----------
 const pics = ids => ids.slice(0, 4).map(id => ART_HOOKS.art(id)).filter(Boolean);
@@ -88,27 +91,30 @@ function board(cur, W, S, show) {
   const hol = ADDONS.galleryHoliday ? ADDONS.galleryHoliday() : null;
   const rest = [hol ? card("hol", "節日特展", hol.name, "只有今天", "/lobby/nav-today.webp") : null,
     card("main", "常設展", `${list.length} 件`, isFree(P) ? "" : more ? `還有 ${more} 靈感` : "靈感拿完了", "/lobby/room-gallery.webp", open.slice(0, 4).map(ex => ART.exhibit(ex.art))),
-    collectOn() ? live(() => { const A = artBrief(); return card("collect", "我的收藏", A.mine, A.mineNow, "/lobby/nav-gallery.webp", pics(A.mineIds)); }) : null,
+    collectOn() ? live(() => { const A = artBrief(); return newsMark(card("collect", "我的收藏", A.mine, A.mineNow, "/lobby/nav-gallery.webp", pics(A.mineIds)), myArt().news); }) : null,
     auctionOn() ? live(() => { const A = artBrief(); return card("auction", "拍賣", A.auc, A.aucLeft, "/ui_skin/ui2-rosette.webp", pics(A.aucIds)); }) : null,
+    auctionOn() ? card("book", "館藏名冊", bookBrief(), "", "/lobby/nav-codex.webp") : null,
     auctionOn() ? h("button", { type: "button", class: "gb-bank", onClick: () => go("bank", {}, { action: false }) }, h("img", { src: "/lobby/nav-bank.webp", alt: "" }), h("b", null, "去銀行"), h("small", null, "買畫的錢"), h("span", { "aria-hidden": "true" }, "→")) : null];
   return h("nav", { class: "gb", "aria-label": "展覽看板" }, ...kids, h("div", { class: "gb-more" }, rest));
 }
 
-// ---------- 我的收藏：買的畫掛在自己的牆上，點壹幅，下面出現看畫、拿去拍、賣回 ----------
-const TIER_FR = { 普通: "wood", 少見: "plain", 稀有: "plain", 珍藏: "gold", 孤品: "dark" };
+// ---------- 我的收藏：買的畫掛在自己的牆上，點壹幅，下面出現經過誰、看畫、拿去拍、賣回 ----------
 function collectWall() {
-  const D = artShelf(), mine = D.mine, pick = mine.find(x => x.id === UI.params.pick) || mine[0];
+  const D = artShelf(), B = myArt(), mine = D.mine, pick = mine.find(x => x.id === UI.params.pick) || mine[0], was = pick && B.get(pick.id);
   const wallEl = wall({ kind: "collect", tag: "我的收藏", title: mine.length ? `${mine.length} 幅畫` : "還沒有畫", intro: D.say || (mine.length ? "" : D.wait || "在今日特展或拍賣買下的畫，會掛在這面牆上。"),
-    facts: [`還可以掛 ${Math.max(0, D.max - mine.length)} 幅`, mine.length ? `現價共 ${D.sum}` : null].filter(Boolean), how: { title: "怎麼運作", lines: D.rules.map(t => h("p", null, t)) },
-    items: mine.map(x => { const el = piece({ cls: "st-frame fr-" + (TIER_FR[x.tierName] || "gold"), html: ART_HOOKS.art(x.id) || "", title: h("span", { class: "ex-title" }, x.title || x.id), label: x.title, meta: [h("span", { class: "ex-insp out" }, x.lock ? "拍賣中" : `現價 ${x.now}`)], onClick: () => { UI.params.pick = x.id; D.redraw(); } }); el.classList.toggle("on", x === pick); return { el }; }),
-    bar: pick ? h("div", { class: "gw-bar" }, h("div", { class: "gw-bar-t" }, h("b", null, pick.title || pick.id), h("span", null, `${pick.tierName}，買進 ${pick.was}，現價 ${pick.now}`), h("small", null, pick.hint || pick.be)), D.acts(pick)) : null,
+    facts: [`還可以掛 ${Math.max(0, D.max - mine.length)} 幅`, mine.length ? `現價共 ${D.sum}` : null, B.past.length ? newsMark(h("button", { type: "button", class: "gw-past", onClick: pastCard }, `以前是你的 ${B.past.length} 幅`), B.past.some(x => B.isNew(x.id))) : null].filter(Boolean), how: { title: "怎麼運作", lines: D.rules.map(t => h("p", null, t)) },
+    items: mine.map(x => { const el = piece({ pic: "w:" + x.id, cls: "st-frame fr-" + tierFrame(x.tierName), html: ART_HOOKS.art(x.id) || "", title: h("span", { class: "ex-title" }, x.title || x.id), label: x.title, meta: [h("span", { class: "ex-insp out" }, x.lock ? "拍賣中" : `現價 ${x.now}`), x.copyText ? h("span", { class: "ex-insp out" }, x.copyText) : null], onClick: () => { UI.params.pick = x.id; D.redraw(); } }); el.classList.toggle("on", x === pick); return { el: newsMark(el, B.isNew(x.id)) }; }),
+    bar: pick ? h("div", { class: "gw-bar" }, h("div", { class: "gw-bar-t" }, h("b", null, pick.title || pick.id), h("span", null, `${pick.tierName}，買進 ${pick.was}，現價 ${pick.now}`), h("small", null, pick.hint || pick.be)), was ? newsMark(h("button", { type: "button", class: "gw-from", "aria-label": `${pick.title}經過誰：${pathText(was)}`, onClick: () => detail(was) }, h("small", null, "經過誰"), h("span", null, pathText(was)), h("i", { "aria-hidden": "true" }, "›")), B.isNew(pick.id)) : null, D.acts(pick)) : null,
     pane: mine.length || D.wait ? null : h("div", { class: "gw-none" }, h("i", { class: "gw-none-f", "aria-hidden": "true" }), btn("去看今日特展", () => go("gallery", { tab: "show" }, { action: false }), "primary"), btn("去看拍賣", () => go("gallery", { tab: "auction" }, { action: false }))) });
   return wallEl;
 }
+// 頁面開著也會變的字（幾幅在拍、還有多久）：有新的場、時間過去就跟著換
+function liveText(get) { const e = document.createTextNode(get()), up = () => { const t = get(); if (e.data !== t) e.data = t; }; onArt(up); const id = setInterval(() => { if (e.isConnected) up(); else clearInterval(id); }, 15000); return e; }
 function auctionWall() {
-  const A = artBrief();
-  return wall({ kind: "auction", tag: "拍賣", title: A.auc, intro: "每人寫壹個價，沒有人看得到別人出多少。最高價得標，付第二高的價。", facts: [A.aucSub], how: { title: "拍賣規則", lines: artShelf().aucRules.map(t => h("p", null, t)) }, items: [], pane: h("div", { class: "gw-auc" }, auctionPane(), galleryBank()) });
+  return wall({ kind: "auction", tag: "拍賣", title: liveText(() => artBrief().auc), intro: "時間到，最高的人得標，付自己喊的價。", facts: [liveText(() => artBrief().aucSub)], how: { title: "拍賣規則", lines: artShelf().aucRules.map(t => h("p", null, t)) }, items: [], pane: h("div", { class: "gw-auc" }, auctionPane(), galleryBank()) });
 }
+
+const bookWall = params => wall({ kind: "book", tag: "館藏名冊", title: "每幅畫在誰手上", intro: "展出過的畫都在這裡。點壹幅，看它經過誰。", items: [], pane: h("div", { class: "gw-bk" }, bookPane(params)) });
 
 export function galleryRoom(root, params) {
   const W = isFree(P) ? null : curWeek(), S = W ? storyStateOf(P) : null, show = W && !W.past ? works(W, W.dayNo) : null;
@@ -122,18 +128,20 @@ export function galleryRoom(root, params) {
   let body;
   if (tab === "collect") body = live(collectWall);
   else if (tab === "auction") body = auctionWall();
+  else if (tab === "book") body = bookWall(params);
   else if (tab === "hol") body = wall({ kind: "hol", tag: "節日特展", title: hol.name, intro: hol.words, dots: [hol.list.filter(ex => P.seen[ex.id]).length, hol.list.length], box: calm ? quirkHereBox("calm") : null, facts: ["只有今天", `${hrs} 小時後收起來`], items: hol.list.map(ex => ({ el: exPiece(ex, calm, ex) })) });
   else if (tab === "show" || tab === "day") {
     const s = tab === "show" ? show : old, seen = s.works.length - leftWork(S, s);
     body = wall({ kind: tab, tag: tab === "show" ? "今日特展" : `這週${DAY[params.day - 1]}的展`, title: s.title, intro: s.intro, dots: [seen, s.works.length], box: calm ? quirkHereBox("calm") : null,
-      facts: tab === "show" ? [`靈感 ${S.showInsp[today] || 0}／${NUM.story.showInspDay}`, `${hrs} 小時後換展`] : ["前幾天的展：只能看，沒有靈感"],
-      items: s.works.map(w => ({ el: storyPiece(W, w, tab === "show"), foot: tab === "show" ? artPriceTag(w.id) : null })) });
+      facts: tab === "show" ? [`靈感 ${S.showInsp[today] || 0}／${NUM.story.showInspDay}`, `${hrs} 小時後換展`, innerWidth < 900 ? null : shelfText(today)].filter(Boolean) : [`${shelfText(addDays(W.start, params.day - 1))}，看了沒有靈感`],
+      items: s.works.map(w => ({ el: storyPiece(W, w, tab === "show"), foot: artPriceTag(w.id) })) });
   } else {
     const g0 = NUM.galleryInsp[0], gN = NUM.galleryInsp[NUM.galleryInsp.length - 1];
     body = wall({ kind: "main", tag: "常設展", title: "館裡的老展品", intro: GALLERY_INTRO, box: calm ? quirkHereBox("calm") : null, facts: [], dots: [EXHIBITS.filter(e => P.seen[e.id]).length, EXHIBITS.length],
       how: isFree(P) ? null : { title: "怎麼看", lines: [h("p", null, h("b", null, "越危險的畫，靈感越多"), `：不用理智檢定的，再看壹次 +${g0.review}；最危險的 +${gN.review}。第壹次看更多。`), h("p", null, `同壹件，壹天最多再拿 ${g0.perDay}～${gN.perDay} 次。`), h("p", null, `同壹天看同壹幅可怕的畫超過 ${NUM.habituate} 次，就不怕了；隔天又會怕。`)] },
       items: EXHIBITS.map(e => ({ el: exPiece(e, calm), stand: ["statue", "hidden", "russia8"].includes(e.id) })) });
   }
+  if (tab !== "book" && auctionOn()) bookMine();
   root.classList.add("gal");
   root.append(roomHead("畫廊", ""), h("div", { class: "gal-body" }, board(tab === "day" ? "day" + params.day : tab, W, S, show), body));
 }

@@ -28,18 +28,17 @@ function headOf(text) {
   }
   return "";
 }
+// 表裡不寫「共幾支」（12-24）：兩個 PR 都加了檔，那個數字一定撞到，或合起來就不對。要看幾支，跑這支會印出來。
 function render(files, read = f => fs.readFileSync(path.join(ROOT, f), "utf8")) {
   const out = ["# 檔案表（自動產生）", "",
     "> 由 `node tools/content/file_index.cjs` 產生，**不要手改**：要改說明就改那支檔開頭的註解，再重跑。npm test 會擋過期的表。",
     "> 程式怎麼分、從哪個函式開始讀：`docs/規則/架構.md` 第 2、4 節。", ""];
-  let missing = 0;
   for (const [title, re] of SECTIONS) {
     const fs_ = files.filter(f => re.test(f)).sort();
-    out.push(`## ${title}（${fs_.length}）`, "", "| 檔 | 用途 |", "|---|---|");
-    for (const f of fs_) { let h = ""; try { h = headOf(read(f)); } catch (e) { /* 讀不到 */ } if (!h) missing++; out.push(`| \`${f}\` | ${(h || "（檔頭沒寫用途）").split("|").join("／")} |`); }
+    out.push(`## ${title}`, "", "| 檔 | 用途 |", "|---|---|");
+    for (const f of fs_) { let h = ""; try { h = headOf(read(f)); } catch (e) { /* 讀不到 */ } out.push(`| \`${f}\` | ${(h || "（檔頭沒寫用途）").split("|").join("／")} |`); }
     out.push("");
   }
-  out.splice(4, 0, `> 共 ${files.filter(f => SECTIONS.some(([, re]) => re.test(f))).length} 支；檔頭沒寫用途的 ${missing} 支。`, "");
   return out.join("\n");
 }
 function check() {
@@ -50,5 +49,6 @@ function write() { fs.writeFileSync(OUT, render(listFiles())); }
 module.exports = { headOf, render, check, write, SECTIONS };
 if (require.main === module) {
   if (process.argv.includes("--check")) { const e = check(); e.forEach(x => console.log("✗ " + x)); console.log(e.length ? "檔案表：過期" : "檔案表：最新"); process.exit(e.length ? 1 : 0); }
-  fs.writeFileSync(OUT, render(listFiles())); console.log("寫好 docs/規則/檔案表.md");
+  const md = render(listFiles()); fs.writeFileSync(OUT, md);
+  console.log(`寫好 docs/規則/檔案表.md：${md.split("\n| `").length - 1} 支，檔頭沒寫用途的 ${md.split("（檔頭沒寫用途）").length - 1} 支`);
 }

@@ -6,14 +6,14 @@ const ROOT = path.join(__dirname, "..", "..");
 
 assert.ok(U.SCREENS.length >= 15, "主要畫面要列齊");
 assert.strictEqual(new Set(U.SCREENS.map(s => s.id)).size, U.SCREENS.length, "畫面 id 不能重複");
-for (const must of ["lobby", "today", "casino", "bank", "fusion2", "cellarrun", "origin"]) assert.ok(U.SCREENS.some(s => s.id === must || s.id.startsWith(must + ":")), "少了畫面 " + must);
+for (const must of ["lobby", "today", "casino", "bank", "fusion2", "crate", "origin"]) assert.ok(U.SCREENS.some(s => s.id === must || s.id.startsWith(must + ":")), "少了畫面 " + must);
 // 要登入的畫面標 needLogin，其他的都要是 debug_boot 認得的（網址 # 後面的畫面名稱）
 const NAV = fs.readFileSync(path.join(ROOT, "web/src/core/ui_core.js"), "utf8").match(/NAV_ROOMS = \[(.*?)\];/)[1];
-const known = new Set([...NAV.matchAll(/\["(\w+)"/g)].map(m => m[1]).concat(["today", "tasks", "fusion2", "cellarrun", "fight", "route", "shop", "signin", "calendar", "pass", "title", "office", "vote", "cellarlock", "crate"]));
+const known = new Set([...NAV.matchAll(/\["(\w+)"/g)].map(m => m[1]).concat(["today", "tasks", "fusion2", "shop", "signin", "calendar", "pass", "title", "office", "vote", "cellarlock", "crate", "commission", "hats", "reveal"]));
 for (const s of U.SCREENS) assert.ok(known.has(s.id.split(":")[0]), `畫面 ${s.id} 不是 debug_boot 認得的名字`);
 // 每個房間、銀行和賭場的每個頁籤都要列進 SCREENS（12-20 投資首頁漏列，沒量到）
 const ids = U.SCREENS.map(s => s.id), hasScreen = p => ids.some(id => id === p || id.startsWith(p + ":"));
-const ROOM_AS = { fusion: "fusion2", cellar: "cellarrun" }; // 這兩個房間要先放東西才有畫面可量
+const ROOM_AS = { fusion: "fusion2", cellar: "crate" }; // 這兩個房間的畫面名字跟導覽列不一樣
 for (const m of NAV.matchAll(/\["(\w+)"/g)) assert.ok(hasScreen(ROOM_AS[m[1]] || m[1]), `房間 ${m[1]} 沒列進 ui:check 的 SCREENS`);
 const DBG = fs.readFileSync(path.join(ROOT, "web/src/core/debug_boot.js"), "utf8");
 const tabsOf = (file, alias, room, skip) => {
@@ -64,11 +64,25 @@ assert.ok(U.TAP_SCREENS.test("pass") && U.TAP_SCREENS.test("tasks:full") && !U.T
 assert.deepStrictEqual(U.summarize([{ scr, size: "desktop", m: { over: [], clipped: [{ el: "span.bank-code", must: true, w: 33, h: 14, vw: 0, vh: 14 }], vertical: [], hscroll: false } }]).map(p => p.kind), ["重要的字被切"], "代號被切也要報");
 assert(U.MEASURE.includes(".bank-code"), "量測要看股票代號");
 assert.deepStrictEqual(U.summarize([{ scr, size: "phone", m: { over: [], clipped: [], vertical: [], hscroll: true, scrollW: 500 } }]).map(p => p.kind), ["超出視窗"], "只有橫向捲軸也要報");
+assert.deepStrictEqual(U.summarize([{ scr, size: "laptop", m: { over: [], clipped: [], vertical: [], faded: [{ el: "button.main-act" }], hscroll: false } }]).map(p => p.kind), ["主要按鈕被淡掉"], "黏住的主要按鈕被淡掉要報");
+// 主要按鈕（.main-act）放寬到 52，別的照 42；壹個面板兩組主要按鈕要報（12-24）
+assert.deepStrictEqual(U.summarize([{ scr, size: "desktop", m: { over: [], clipped: [], vertical: [], mains: [{ el: "div.bank-panel", n: 2 }], hscroll: false } }]).map(p => p.kind), ["主要按鈕太多"], "壹個面板兩組主要按鈕要報");
+assert.ok(U.TALL_MAX === 42 && U.TALL_MAIN === 52 && /contains\("main-act"\) \? window.__TALL_MAIN/.test(U.MEASURE), "只有 .main-act 才用 52");
 // 畫面、大小打錯要說，不能默默少量（12-23）
 assert.strictEqual(U.argIssue(["--screens", "lobby,bank:首頁", "--sizes", "p375"], ["lobby", "bank:首頁"], ["p375"]), "");
 assert.ok(/沒有「bank」這個畫面（有：bank:首頁）/.test(U.argIssue(["--screens", "lobby,bank"], ["lobby", "bank:首頁"], ["p375"])));
 assert.ok(/沒有「1024x698」這種大小/.test(U.argIssue(["--sizes", "1024x698"], ["lobby"], ["p375"])));
 assert.ok(U.argIssue(["--help"], ["lobby"], ["p375"]), "--help 只印說明，不能跑起整套");
+// 每個房間都要在畫面檢查的清單裡（12-23：委託櫃台一直沒列，小手機標題列太高沒人抓到）。不列的寫原因
+{
+  const SKIP = { settings: "還沒量過", ending: "還沒量過", darkroom: "還沒量過", cellar: "只轉到地下的入口（crate），那邊有量" };
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith(".js") ? [path.join(d, e.name)] : []);
+  const rooms = new Set(walk(path.join(ROOT, "web/src")).flatMap(f => [...fs.readFileSync(f, "utf8").matchAll(/^\s*SCREENS\.(\w+)\s*=[^=]/gm)].map(m => m[1])));
+  const listed = new Set([...U.SCREENS, ...require(path.join(ROOT, "tools/check/ui_reach.cjs")).SCREENS].map(s => s.id.split(":")[0]));
+  assert.ok(rooms.size > 10, "找不到房間，SCREENS 的寫法改了嗎");
+  assert.deepStrictEqual([...rooms].filter(r => !listed.has(r) && !SKIP[r]), [], "這幾個房間沒有畫面檢查：加進 tools/check/ui_check.cjs 的 SCREENS");
+  assert.deepStrictEqual(Object.keys(SKIP).filter(r => listed.has(r) || !rooms.has(r)), [], "這幾個已經列了或沒有了，從 SKIP 拿掉");
+}
 // 有寫進 package.json 和 AGENTS.md（改畫面的人要看得到）
 assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).scripts["ui:check"], "node tools/check/ui_check.cjs");
 assert.ok(/改了畫面，上線前一定要跑 `npm run ui:check` 和 `ui:reach`/.test(fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8")), "AGENTS.md 要寫上線前一定要跑 ui:check 和 ui:reach");

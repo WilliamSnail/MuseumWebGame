@@ -1,0 +1,22 @@
+/* 畫面交換的動畫（12-24，core/ui_swap.js）。html[data-vt] 是現在播的那壹種，沒在播就沒有 */
+::view-transition { pointer-events: none; } /* 播的時候照樣能按，不用等 */
+/* 畫放大：只拍畫和整頁的框，其他不拍（比較省，上下兩條選單也不會閃） */
+html[data-vt="zoom"] { view-transition-name: none; }
+html[data-vt="zoom"] .focus-layer { view-transition-name: vt-room; }
+.focus-layer.flown, .focus-layer.flown .focus-art { transition: none; }
+::view-transition-group(vt-art) { z-index: 2; animation-duration: .36s; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+::view-transition-old(vt-art), ::view-transition-new(vt-art) { width: 100%; height: 100%; animation-duration: .24s; }
+/* 字不要跟牆上的疊在壹起：打開時牆先淡掉，說明牌和按鈕等畫快到位才出來；關掉時舊的字先快速淡掉 */
+::view-transition-new(vt-room) { animation-duration: .22s; }
+::view-transition-old(vt-room) { animation-duration: .12s; }
+.focus-layer.flown :is(.focus-info, .focus-actions) { animation: fadein .18s .24s both; }
+.focus-layer.flown .focus-info .placard { animation: none; }
+/* 換房間：只拍 #room（其他的照樣是活的，選單能按）。舊的留在原位先淡掉，新的才上來，兩個房間的字不會疊在壹起 */
+html[data-vt="room"] { view-transition-name: none; }
+html[data-vt="room"] #room { view-transition-name: vt-page; }
+html[data-vt="room"]::view-transition { clip-path: inset(var(--nav-h) 0 var(--status-real, var(--status-h)) 0); } /* 拍下來的排在最上面：上下兩條選單的地方切掉，不要蓋住 */
+::view-transition-group(vt-page) { animation: none; }
+::view-transition-old(vt-page) { width: auto; height: auto; translate: var(--vt-x, 0) var(--vt-y, 0); animation: vt-out .07s linear both; }
+::view-transition-new(vt-page) { animation: vt-rise .13s .04s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-rise { from { opacity: 0; transform: translateY(12px); } }

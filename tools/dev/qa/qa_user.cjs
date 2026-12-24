@@ -1,5 +1,5 @@
 // QA：一個指令備好壹個測試帳號（11-21 測試 session：以前要分三步——emu_call peek、qa_seed_save、再用「開 lv0 德州桌再離開」建錢包文件）。
-//   npm run qa:user -- --set 7 --nick 聊乙 [--pepes 12] [--sanity 64] [--insp 50] [--hall 3] [--no-save] [--no-wallet]
+//   npm run qa:user -- --set 7 --nick 聊乙 [--pepes 12] [--sanity 64] [--insp 50] [--hall 3] [--no-save] [--no-job] [--no-wallet]
 //   npm run qa:user -- --set 7 --nick 甲,乙,丙 --no-save --chips 50000000 --born 2026-01-01     好幾個一起、給籌碼、開戶日往前改（拍賣、館債、跟單要滿天數）
 // --chips、--born 改的是錢包（籌碼、bond.born）。做的事：登入（跟網頁壹樣的帳號）→ 建 members → 放壹份有 N 隻佩佩的挑戰存檔（呼叫 qa_seed_save）→ 建錢包文件（emu_doc data 才改得到）。
 // 只連 127.0.0.1 的模擬器。
@@ -29,7 +29,7 @@ async function setupUser(set, nick, extra) {
   if (!has("no-save")) {
     const a = ["--set", String(set), "--nick", nick];
     for (const k of ["pepes", "sanity", "insp", "hall", "seed"]) if (arg(k)) a.push(`--${k}`, arg(k));
-    if (has("extras")) a.push("--extras");
+    for (const k of ["extras", "no-job"]) if (has(k)) a.push("--" + k);
     const r = spawnSync(process.execPath, [path.join(__dirname, "qa_seed_save.cjs"), ...a], { encoding: "utf8" });
     process.stdout.write(r.stdout + r.stderr);
     if (r.status) throw new Error(`存檔放不進去（${nick}）`);

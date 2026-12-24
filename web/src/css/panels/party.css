@@ -57,6 +57,7 @@ body.nb-open .inv-card.inv-wait { display: none; } /* 不急的提示（noticeCa
 .pt-opt-art { width: 64px; height: 64px; }
 .pt-opt-art svg { width: 100%; height: 100%; }
 .pt-opt-t { font-size: .6875rem; line-height: 1.3; }
+.pt-mine > .hatkeep { margin-top: 10px; }
 .pt-mine-btns { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .pt-warn { color: #FFC9B8; }
 .pt-member.off { opacity: .7; }
@@ -68,6 +69,7 @@ body.nb-open .inv-card.inv-wait { display: none; } /* 不急的提示（noticeCa
 
 @media (max-width: 760px) {
   .inv-stack { right: 12px; left: 12px; width: auto; }
+  body:not(.nb-open, [data-screen="crate"]):has(.inv-stack .inv-card:not([hidden])) .fx-toasts { bottom: auto; top: 104px; } /* 卡片開著：提示條改到上面，不蓋住卡片的按鈕 */
   .pt-members { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
   .pt-pet { width: 84px; height: 84px; }
   .pt-pick { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }

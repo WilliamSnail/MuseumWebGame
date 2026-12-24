@@ -10,6 +10,7 @@
 //   npm run scene -- look <檔或 2026-W53/d1>                     把場景畫成字圖，加上玩家每壹步會看到的字
 //   npm run scene -- check <檔或 2026-W53/d1> [--fast]           格式、走不走得到、字數、用詞、「待寫」；再讓程式試走（--fast 不試走）。有問題結束碼 1
 //   npm run scene -- week 2026-W53                              這壹週地下長什麼樣：每層開哪間、那樣東西每天的樣子、每天的場景寫了沒、跟書對得上幾次；有錯結束碼 1
+//   npm run scene -- later [--put]                              寫好、時間還沒到的常設場景（帳本 extend.scenesLater）：看哪場到了；--put 搬進場景檔
 //   npm run scene -- play <檔> [--runs 40] …                     試走的細節（同 scene_play.cjs）
 // 檔可以是整份 dN.json（讀裡面的 cellarScene；scene 是「幕」，不一樣）、或只有場景的 json
 const fs = require("fs"), path = require("path");
@@ -41,9 +42,9 @@ function draw(G, sc) {
   return rows.concat(["  （數字是高度；S 樓梯口、* 燈、~ 水、# 柱子、= 打過蠟、% 白布）"], legend.map(l => "  " + l));
 }
 // 怪物的圖跟著種類走（web/public/cellar_fight/foe-*.webp）：取名字要對得上（12-22：叫「水桶」的畫出來是壹疊紙箱）
-const FOE_LOOK = { f1a: "壹個紙箱", f1b: "裝滿舊衣服和傘的木箱", f1g: "壹疊紙箱，最上面是皮箱", f2a: "罩著白布的", f2b: "會飛的空白銅牌", f2g: "罩著布的石像", f3a: "深色的空框，會爬出酒紅色", f3b: "金框，畫裡有兩點光、紅顏料往下滴", f3g: "從框裡走下來的畫", f4a: "泡過水的舊紙", f4b: "銅圈裡的算盤珠", f4g: "打開的帳本和羽毛筆", f5a: "圍欄後面還沒刻完的人像", f5b: "紅框裡畫糊掉的人像", f5g: "高背椅上看不清楚的人" };
+const FOE_LOOK = { f1a: "壹個紙箱", f1b: "裝滿舊衣服和傘的木箱", f1g: "壹疊紙箱，最上面是皮箱", f2a: "罩著白布的", f2b: "會飛的空白銅牌", f2g: "罩著布的石像", f3a: "深色的空框，會爬出酒紅色", f3b: "金框，畫裡有兩點光、紅顏料往下滴", f3g: "從框裡走下來的畫", f4a: "泡過水的舊紙", f4b: "銅圈裡的算盤珠", f4g: "打開的帳本和羽毛筆", f5a: "圍欄後面還沒刻完的人像", f5b: "紅框裡畫糊掉的人像", f5g: "壹扇紅門，門前站著看不清楚的人（人和門連在壹起動）" };
 // 東西的圖（put 的 art）長什麼樣：look 的名字要對得上
-const ART_LOOK = { note: "壹張舊紙", tag: "吊牌、名牌", key: "鑰匙", lantern: "提燈", scroll: "捲起來的紙，兩頭有木軸", medal: "圓的銅章", door: "打開的門", shut: "鎖住的門", stand: "空的展示台", broken: "破掉的展示台", bucket: "水桶", chair: "紅色的椅子", hatstand: "衣帽架", lostbox: "招領的木箱", machine: "取號碼的機器", sewing: "針線盒", shoes: "壹雙舊球鞋", umbrella: "壹把傘", carpet: "捲起來的地毯", oval: "橢圓的空畫框", wide: "橫的空畫框", tall: "直的空畫框", cabinet: "檔案櫃", archive: "檔案盒", binders: "壹排資料夾", carton: "紙箱", memo: "摺過的小抄，幾張疊著", plank: "木板", cup: "茶杯", pin: "紅色的圖釘", stamp: "很淡的長方印框（放在地圖上幾乎看不見，要給人拿的東西不要用）", quill: "羽毛筆和墨水" };
+const ART_LOOK = { chest: "木頭寶箱，銅邊、有鎖", note: "壹張舊紙", tag: "吊牌、名牌", key: "鑰匙", lantern: "提燈", scroll: "捲起來的紙，兩頭有木軸", medal: "圓的銅章", door: "打開的門", shut: "鎖住的門", stand: "空的展示台", broken: "破掉的展示台", bucket: "水桶", chair: "紅色的椅子", hatstand: "衣帽架", lostbox: "招領的木箱", machine: "取號碼的機器", sewing: "針線盒", shoes: "壹雙舊球鞋", umbrella: "壹把傘", carpet: "捲起來的地毯", oval: "橢圓的空畫框", wide: "橫的空畫框", tall: "直的空畫框", cabinet: "檔案櫃", archive: "檔案盒", binders: "壹排資料夾", carton: "紙箱", memo: "摺過的小抄，幾張疊著", plank: "木板", cup: "茶杯", pin: "紅色的圖釘", stamp: "很淡的長方印框（放在地圖上幾乎看不見，要給人拿的東西不要用）", quill: "羽毛筆和墨水" };
 const artLines = sc => (sc.put || []).filter(p => !p.foe).map(p => `「${p.look || p.id}」← 圖是${ART_LOOK[p.art || "note"] || p.art}`).concat((sc.put || []).filter(p => p.foe).map(p => `「${p.name}」← 圖是${FOE_LOOK[p.foe] || p.foe}`));
 // 放的東西跟地圖本來的擺設是同一張圖：畫面上會變成兩個（12-22 照圖才發現）。要把 decor 寫進場景、拿掉那個
 const twinLines = (G, sc) => { const d = new Set((G.scBase(sc).decor || []).map(x => x[0])); return (sc.put || []).filter(p => p.art && d.has(p.art)).map(p => `「${p.look || p.id}」跟地圖本來的擺設是同壹張圖，畫面上會有兩個：場景加 decor，把擺設那個拿掉`); };
@@ -115,7 +116,9 @@ const GATE = { stage: { 1: "early", 2: "mid", 3: "mid", 4: "late", 5: "late" }, 
 function judge(G, sc, runs = GATE.runs) {
   const P = require("./scene_play.cjs"), kinds = [...new Set((sc.ways || []).map(w => w.kind))]; if (!kinds.length) return { bad: [], rows: [] };
   const big = (sc.put || []).some(p => p.foe && !p.extra && (G.BD_FOES[p.foe] || {}).big), T = big ? GATE.big : GATE.small, stage = GATE.stage[sc.floor] || "mid";
-  const rows = kinds.map(k => { const t = P.trial(G, sc, k, stage, runs, 1); return { kind: k, win: t.win, rounds: t.rounds, san: t.san }; }), wins = rows.map(r => r.win).sort((x, y) => y - x), bad = [];
+  // 常設場景（r- 開頭）每天換擺法（scDaily），玩家看到的不是檔案裡寫的位置：分 10 天試（12-24：以前只試寫的那一種，數字跟玩家碰到的不一樣）
+  const days = /^r-/.test(sc.id || "") ? Array.from({ length: 10 }, (_, i) => G.scDaily(sc, G.addDays("2027-01-04", i))) : [sc];
+  const rows = kinds.map(k => { const l = days.map(x => P.trial(G, x, k, stage, Math.ceil(runs / days.length), 1)), avg = f => l.reduce((a, t) => a + t[f], 0) / l.length; return { kind: k, win: avg("win"), rounds: avg("rounds"), san: avg("san") }; }), wins = rows.map(r => r.win).sort((x, y) => y - x), bad = [];
   if (wins.filter(w => w >= T.ok).length < Math.min(GATE.two, kinds.length)) bad.push(`太難：過得了的過法不到 ${GATE.two} 種（${rows.map(r => KIND[r.kind] + Math.round(r.win * 100) + "%").join("、")}）。把 hard 調低，或把東西放近壹點`);
   const push = rows.find(r => r.kind === "push");
   if (big ? kinds.length > 1 && wins[wins.length - 1] >= T.easy : push && push.win >= 0.95 && push.rounds < T.easyRounds) bad.push("太簡單：" + (big ? "每壹種過法幾乎都會過" : "推兩下就安靜了") + "。把 hard 調高，或多放壹隻");
@@ -140,7 +143,8 @@ if (require.main === module) {
       if (!bad.length && !rest.includes("--fast")) { const j = judge(G, sc); j.rows.forEach(r => console.log(`試走　${KIND[r.kind]}　過 ${Math.round(r.win * 100)}%　${r.rounds.toFixed(1)} 回合　理智 −${r.san.toFixed(1)}（程式玩的）`)); bad.push(...j.bad); }
       if (bad.length) { console.error("✗ 沒過：\n  " + bad.join("\n  ")); process.exit(1); } console.log("✓ 場景過了");
     } else if (cmd === "week") { if (!/^\d{4}-W\d{2}$/.test(target || "")) throw new Error("要寫哪壹週，例如 2026-W53"); const r = weekText(G, target); console.log(r.L.join("\n")); if (r.bad.length) { console.error("✗ " + r.bad.join("\n✗ ")); process.exit(1); }
+    } else if (cmd === "later") { require("./scene_later.cjs").main(rest, G.todayStr());
     } else if (cmd === "play") { const r = require("../../dev/child.cjs").spawnSync(process.execPath, [path.join(__dirname, "scene_play.cjs")].concat(rest), { stdio: "inherit" }); process.exit(r.status || 0); }
-    else { console.log("用法：npm run scene -- rooms｜week｜new｜room｜look｜check｜play（看檔案開頭）"); process.exit(cmd ? 1 : 0); }
+    else { console.log("用法：npm run scene -- rooms｜week｜new｜room｜look｜check｜later｜play（看檔案開頭）"); process.exit(cmd ? 1 : 0); }
   } catch (e) { console.error("✗ " + e.message); process.exit(1); }
 }

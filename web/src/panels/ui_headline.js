@@ -13,6 +13,8 @@ import { visibleNotices } from "../../../shared/game/notices.js";
 import { P, PANELS, navTo } from "../core/ui_core.js"; import { UI, bankSay, every, h } from "../core/ui_dom.js";
 import { allEvents } from "./ui_events.js";
 import { bankHallView } from "../rooms/bank/ui_bank.js";
+import { capsTick } from "./ui_caps.js";
+import { capLoss, capStocks } from "../../../shared/social/caps.js";
 
 // 收資料（缺的欄位就沒有，todayHeadlines 會跳過）
 // 開發的時候沒登入：用示範資料把跑馬燈畫出來（玩家看不到）
@@ -28,7 +30,7 @@ export function headlineData(day) {
 async function loadBank(day, redraw) {
   if (!NET.me || UI.headLoading || (UI.headBank && UI.headBank.day === day)) return;
   UI.headLoading = true;
-  try { const r = bankSay(await NET.call("casino", { act: "bankHall" })); if (r && r.bankHall) { UI.headBank = { day, v: bankHallView(r.bankHall) }; redraw(); } }
+  try { const r = bankSay(await NET.call("casino", { act: "bankHall" })); if (r && r.bankHall) { UI.headBank = { day, v: bankHallView(r.bankHall) }; redraw(); capsTick({ stocks: capStocks(r.bankHall), loss: capLoss(r.bankHall) }); } } // capsTick：帽子要看現在持有哪些股票、有沒有賣到賠錢（決定 0223、0226），不另外叫伺服器
   catch (e) { /* 拿不到就只放別的，下次進大廳再試 */ }
   finally { UI.headLoading = false; }
 }
@@ -68,5 +70,6 @@ export function headlineStrip() {
   timer = every(draw, 5000);
   draw();
   loadBank(todayStr(), () => { key = ""; draw(); });
+  setTimeout(capsTick, 0); // 進大廳：看看有沒有帽子做到了（畫完再看）
   return box;
 }

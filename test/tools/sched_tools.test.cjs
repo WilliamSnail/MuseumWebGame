@@ -62,7 +62,7 @@ const ledger = () => ({
 });
 const wkJson = (extra = {}) => ({ lines: [{ id: "w47-count", name: "牆上的正字", kind: "week" }], ...extra });
 const svgWork = (extra = {}) => ({ id: "s3a", title: "畫", lines: ["x"], svg: ["<svg/>"], ...extra });
-const dayObj = (n, extra = {}) => ({ day: n, date: "x", books: [{ id: `${n}a`, line: "w47-count", title: "書", clue: "c-a", pages: ["p"] }, { id: `${n}b`, line: "w47-count", title: "書2", clue: "c-b", pages: ["p"] }], market: ["m"], show: { title: "展", works: [svgWork()] }, ...extra });
+const dayObj = (n, extra = {}) => ({ day: n, date: "x", books: [{ id: `${n}a`, line: "w47-count", title: "書", clue: "c-a", pages: ["p"] }, { id: `${n}b`, line: "w47-count", title: "書2", clue: "c-b", pages: ["p"] }], market: ["m"], daily: [{ id: `d${n}a`, kind: "read" }, { id: `d${n}b`, kind: "show" }], show: { title: "展", works: [svgWork()] }, ...extra });
 const mk = (date, o = {}) => {
   const L = o.ledger || ledger(), pl = P.planDay({ date, G, ledger: L, settings: { pause: false, pauseWeeks: [] }, weeks: { "2026-W47": { week: o.wk === null ? null : (o.wk || wkJson()), days: o.day ? { [G.weekDayNo(date)]: o.day } : {} }, ...(o.weeks || {}) }, recent: [], npcs: [], economy: null });
   return { p: pl, day: o.day || null, wk: o.wk === null ? null : (o.wk || wkJson()), ledger: L, opts: o.opts || {} };
@@ -73,6 +73,12 @@ const has = (E, s) => E.some(x => x.includes(s));
 T("strict：該有的都有就過（揭露日 d3，帳本已 revealed）", () => {
   const E = C.strictIssues(mk("2026-11-18", { day: dayObj(3), ledger: revealed(ledger()) }));
   assert.deepStrictEqual(E, []);
+});
+T("strict：11-21 起每日任務少了固定的兩個（read、show）就擋，寫成常設展 view 不算；骨架放好這兩個、其他四個待寫（12-24 少過一次）", () => {
+  const six = kinds => ({ daily: kinds.map((kind, i) => ({ id: "x" + i, kind })) }), run = kinds => C.strictIssues(mk("2026-11-22", { day: dayObj(7, six(kinds)) }));
+  assert.ok(has(run(["read", "view", "make"]), "看今日特展")); assert.ok(has(run(["show", "make"]), "讀今天的書")); assert.ok(!has(run(["read", "show"]), "少了固定的"));
+  const { p, wk, ledger: L } = mk("2026-11-25", {}), kinds = N.skeleton(p, wk, L).daily.map(x => x.kind);
+  assert.deepStrictEqual(kinds.slice(0, 2), ["read", "show"]); assert.strictEqual(kinds.length, 6); assert.ok(kinds.slice(2).every(k => k === D.CONTENT_PLACEHOLDER));
 });
 T("strict：今天的檔還沒寫就擋", () => { assert.ok(has(C.strictIssues(mk("2026-11-18", {})), "還沒寫")); });
 T("strict：沒有 clue、沒有 svg、平日沒有 market 都擋；--allow-no-market 放行", () => {
@@ -450,8 +456,7 @@ T("排程 05:00 前跑，寫的是等一下要打開的那天；05:00 以後跟�
   assert.strictEqual(G.isoWeek(D.writeDay(at("2026-12-28T03:37:00"))), "2026-W53", "週一清晨要排新的一週");
   assert.strictEqual(G.taipeiDay(at("2026-12-28T03:37:00")), "2026-12-27", "遊戲還是前一天，玩家看不到還沒到的天");
   ["05:00:00", "12:00:00", "23:59:59"].forEach(h => assert.strictEqual(D.writeDay(at("2026-12-28T" + h)), G.taipeiDay(at("2026-12-28T" + h))));
-  const dir = path.join(__dirname, "..", "..", "tools", "content", "day");
-  fs.readdirSync(dir).filter(n => n.endsWith(".cjs")).forEach(n => assert.ok(!/taipeiDay\(Date\.now\(\)\)|todayStr\(\)/.test(fs.readFileSync(path.join(dir, n), "utf8")), n + "：寫內容的工具用 day_lib 的 writeDay()，不然清晨會寫成前一天"));
+  for (const dir of ["day", "story"].map(x => path.join(__dirname, "..", "..", "tools", "content", x))) fs.readdirSync(dir).filter(n => n.endsWith(".cjs")).forEach(n => assert.ok(!/taipeiDay\(Date\.now\(\)\)|todayStr\(\)/.test(fs.readFileSync(path.join(dir, n), "utf8")), n + "：寫內容的工具用 day_lib 的 writeDay()，不然清晨會寫成前一天"));
 });
 console.log(`${pass} passed, ${fail} failed（每日排程優化）`);
 process.exit(fail ? 1 : 0);

@@ -34,10 +34,22 @@ function load() {
   const pick = fn => Object.fromEntries(all.filter(fn).map(f => [f, read(f)]));
   return { plans: pick(f => !SKIP.test(f)), indexes: pick(f => /README\.md$/.test(f) && !/舊的\//.test(f) && read(f).split("\n").some(l => /^\| 檔 \| 是什麼 \|/.test(l))), todo: read("docs/未來更新.md") };
 }
-module.exports = { STATES, statusOf, check, fill, load, LINE };
+// 把每個索引的「狀態」那欄照規劃本身填好（regen.cjs 也叫這個）；回傳改到的檔
+function write(L = load()) {
+  const out = [];
+  for (const [f, t] of Object.entries(L.indexes)) { const n = fill(f, t, L.plans); if (n !== t) { fs.writeFileSync(path.join(ROOT, f), n); L.indexes[f] = n; out.push(f); } }
+  return out;
+}
+// 合併撞到索引：兩邊每一段都是同樣幾列、只有「狀態」那欄不一樣，就先拿一邊（之後 write 重填）；其他的回 null，要人解
+function mergeRows(text) {
+  let ok = true; const key = s => s.trim().split("\n").map(l => /^\|/.test(l) ? l.split("|").slice(1, 3).join("|") : null);
+  const out = text.replace(/^<<<<<<< [^\n]*\n([\s\S]*?)^=======\n([\s\S]*?)^>>>>>>> [^\n]*\n/gm, (m, a, b) => { const x = key(a), y = key(b); if (x.includes(null) || y.includes(null) || x.join("\n") !== y.join("\n")) ok = false; return a; });
+  return ok ? out : null;
+}
+module.exports = { STATES, statusOf, check, fill, load, write, mergeRows, LINE };
 if (require.main === module) {
   const L = load();
-  if (!process.argv.includes("--check")) for (const [f, t] of Object.entries(L.indexes)) { const n = fill(f, t, L.plans); if (n !== t) { fs.writeFileSync(path.join(ROOT, f), n); L.indexes[f] = n; console.log("更新 " + f); } }
+  if (!process.argv.includes("--check")) write(L).forEach(f => console.log("更新 " + f));
   const bad = check(L.plans, L.todo, L.indexes); bad.forEach(b => console.log("✗ " + b)); const n = {}; Object.values(L.plans).forEach(t => { const s = statusOf(t); if (s) n[s.state] = (n[s.state] || 0) + 1; });
   console.log(bad.length ? `規劃的狀態：${bad.length} 處要改` : `規劃的狀態：都對（${STATES.filter(s => n[s]).map(s => `${s} ${n[s]}`).join("、")}）`); process.exit(bad.length ? 1 : 0);
 }

@@ -52,10 +52,39 @@ t("超過總時間回 timedOut，不是失敗也不是成功", () => {
   const r = W([{ status: "in_progress" }], { maxMs: 30000 });
   assert.strictEqual(r.timedOut, true); assert.strictEqual(r.ok, false); assert.strictEqual(naps.length, 3);
 });
+// 部署：runs 是 { 編號: 結果 }，list 是 GitHub 上看得到的部署（新的在前），has 是哪些 commit 包含我的
+const D = (runs, list, has, o = {}) => {
+  const asked = [], moves = []; naps.length = 0;
+  const { waitDeploy } = require("../../tools/release/gh_lib.cjs");
+  const r = waitDeploy("mine", "10", { waitRun: id => { asked.push(id); return { ok: runs[id] === "success", conclusion: runs[id], url: "u" + id }; }, list: () => list, has: (sha, head) => sha === "mine" && has.includes(head), sleep: nap, onMove: (a, b) => moves.push([a.id, b.id]), ...o });
+  return { r, asked, moves };
+};
+t("部署被後一次取消：改等包含我這個 commit 的下一次；那次也被取消就再往後（12-24）", () => {
+  const { r, asked, moves } = D({ 10: "cancelled", 11: "cancelled", 12: "success" }, [{ id: 12, sha: "c" }, { id: 11, sha: "b" }, { id: 10, sha: "mine" }, { id: 9, sha: "old" }], ["b", "c", "mine"]);
+  assert.deepStrictEqual([r.ok, r.id, r.sha, r.moved], [true, 12, "c", 2]); assert.deepStrictEqual(asked, [10, 11, 12]); assert.deepStrictEqual(moves, [[10, 11], [11, 12]]); assert.strictEqual(naps.length, 0);
+});
+t("沒被取消就照舊：成功、失敗都不去找別次", () => {
+  const no = () => { throw new Error("不該查"); };
+  for (const c of ["success", "failure"]) { const { r, asked } = D({ 10: c }, [], [], { list: no }); assert.deepStrictEqual([r.ok, r.moved, asked.length], [c === "success", 0, 1]); }
+});
+t("後一次壞了就是沒成功，不可以報成功", () => {
+  const { r } = D({ 10: "cancelled", 11: "failure" }, [{ id: 11, sha: "b" }], ["b"]);
+  assert.deepStrictEqual([r.ok, r.conclusion, r.id], [false, "failure", 11]);
+});
+t("被取消、後面沒有包含我的部署：照舊報沒成功（不拿比我舊的、不包含我的來充數）", () => {
+  const { r, asked } = D({ 10: "cancelled" }, [{ id: 11, sha: "other" }, { id: 9, sha: "b" }], ["b"]);
+  assert.deepStrictEqual([r.ok, r.conclusion, r.moved], [false, "cancelled", 0]); assert.deepStrictEqual(asked, [10]); assert.strictEqual(naps.length, 5);
+});
+t("找後一次的時候斷線會再試；一直斷就說查不到，不當成功", () => {
+  let k = 0; const ok = D({ 10: "cancelled", 11: "success" }, [], ["b"], { list: () => { if (k++ < 2) throw new Error("reset"); return [{ id: 11, sha: "b" }]; } });
+  assert.deepStrictEqual([ok.r.ok, ok.r.id, naps.length], [true, 11, 2]);
+  const bad = D({ 10: "cancelled" }, [], [], { list: () => { throw new Error("dns"); } }); assert.deepStrictEqual([bad.r.ok, bad.r.error], [false, "dns"]);
+});
 t("按下去只認 GitHub 回的編號：別人同時按的不會拿錯；沒有編號就停，不去猜最新壹次（12-23）", () => {
   const G = require("../../tools/release/gh_lib.cjs"), sent = [], asked = [];
   const r = G.dispatch("a.yml", { kind: "ui", n: 3 }, { ref: "b", post: b => { sent.push(b); return JSON.stringify({ workflow_run_id: 777 }); }, waitRun: id => { asked.push(id); return { ok: true }; } });
   assert.deepStrictEqual(sent, [{ ref: "b", inputs: { kind: "ui", n: "3" }, return_run_details: true }]); assert.deepStrictEqual([asked, r.id, r.ok], [["777"], "777", true]);
+  let max = 0; const late = G.dispatch("a.yml", {}, { maxMs: 45 * 60000, post: () => JSON.stringify({ workflow_run_id: 778 }), waitRun: (id, o) => { max = o.maxMs; return { ok: false, timedOut: true }; } }); assert.deepStrictEqual([late.ok, late.late, max], [false, true, 45 * 60000], "等太久要說是還在跑，不能安靜結束");
   for (const bad of ["", "{}", "{\"workflow_run_id\":null}", "<html>"]) assert.throws(() => G.pressed(bad), /沒有回這壹次的編號/);
 });
 console.log(`${n} passed, 0 failed（等 run 跑完：輪詢、重試、逾時）`);

@@ -196,7 +196,7 @@ T("接上：餐車、牌桌、委託櫃台、地下、手作坊各自記「今�
   assert.strictEqual(H.use[D0] && H.use[D0].food, 1, "吃餐車算壹次"); G.casBuy(w, h, G.CAS_MENU[0].id, D0); assert.strictEqual(H.use[D0].food, 1, "再吃不重複");
   G.casSettle(w, h, { bet: 100000, out: { payout: 0, net: -100000, kind: "lose" }, settled: false }, { day: D0 }); assert.strictEqual(H.use[D0].bj, 1, "打壹手牌算壹次");
   const j = G.casJobChips(w, h, [G.CAS_JOB_SLOTS[0]], D0, () => 0.5); assert.ok(j.ok); assert.strictEqual(H.use[D0].job, 1, "交委託算壹次");
-  const room = G.CELLAR[0].rooms[0].id; const f = G.casCellarFind(w, h, room, D0, () => 0.99); assert.ok(f.ok); assert.strictEqual(H.use[D0].cellar, 1, "走地下算壹次");
+  const f = G.casCellarDive(w, h, { id: "s", floor: 1 }, D0, () => 0.99); assert.ok(f.ok); assert.strictEqual(H.use[D0].cellar, 1, "走地下算壹次");
   const w2 = wallet(G); G.casBuy(w2, h, G.CAS_MENU[0].id, D0); assert.strictEqual(H.use[D0].food, 2, "另壹個人再算壹次");
   G.casBuy(w, h, "不存在", D0); assert.strictEqual(H.use[D0].food, 2, "買失敗不算");
 });

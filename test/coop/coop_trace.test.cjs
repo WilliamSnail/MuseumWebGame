@@ -80,26 +80,29 @@ T("幽影：最近才看得到，不算自己，壞掉的不算", () => {
   assert.ok(!G.okWispKey("壞掉"));
   assert.ok(!G.okWispKey(null));
 });
-T("報告裡記的影子：走到歸零，stats.ghosts 有哪一間、選了什麼（走完一趟伺服器照這個留）", () => {
-  const P = G.newProfile("challenge"); G.ensureDay(P, DATE); P.tutorialDone = true; P.sanity = 1; P.day.quirkGiven = true;
-  G.assignJob(P, "detective");
-  const k = G.finishMake(P, { 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "沒有", 姿勢: "站著" }, { natural: 50 }).key;
-  G.setRng(G.mulberry32(5));
-  const s = G.coopBegin([{ id: "a", name: "a", P, keys: [k] }], 1, DATE, NOW, { id: "t", fun: true });
-  const run = s.run;
-  G.setRng(() => 0.99);
-  const r = G.coopAct(run, { a: P }, "a", "vote", { choice: 1 }, NOW); // B1 第一間的乙：技能，失敗扣理智
-  assert.ok(r.ok);
-  assert.ok(run.members[0].ghost);
-  assert.strictEqual(run.over, "lost");
-  assert.ok(run.ended);
-  assert.strictEqual(run.stats.ghosts[0].roomId, "1a");
-  assert.strictEqual(run.stats.ghosts[0].choice, 1);
-});
 T("新的地下的場景也有牌子和影子：認不認得由伺服器給 place", () => {
   assert.ok(G.traceSceneId("r-1a")); assert.ok(G.traceSceneId("s-2026-w52-d4")); ["1a", "room:x", "r-1a/b", "", null, "r-" + "a".repeat(50)].forEach(x => assert.ok(!G.traceSceneId(x), String(x)));
   assert.ok(G.signProblem("r-1a", "ahead", "東西"), "伺服器不認得就不行"); assert.strictEqual(G.signProblem("r-1a", "ahead", "東西", { title: "舊海報牆", floor: 1 }), null); assert.ok(G.signProblem("r-1a", "ahead", "亂寫", { title: "舊海報牆", floor: 1 }));
   assert.deepStrictEqual(J(G.newShadow({ nick: "小明", room: "r-1a", choice: 1, now: NOW, place: { title: "舊海報牆", floor: 1 } })), { nick: "小明", room: "r-1a", floor: 1, title: "舊海報牆", choice: null, at: NOW });
+});
+T("展廳牆上的探險報告：掛上、換壹張、拿下來，拿下來以後還掛得回去（翊文 12-23）", () => {
+  const P = { coopReports: [{ id: "a" }, { id: "b" }], hallReport: "a" }, ids = () => { const r = G.hallReports(P); return [r.rep && r.rep.id, J(r.rest.map(x => x.id))]; };
+  assert.deepStrictEqual(ids(), ["a", ["b"]]);
+  P.hallReport = "b"; assert.deepStrictEqual(ids(), ["b", ["a"]]);
+  P.hallReport = null; assert.deepStrictEqual(ids(), [null, ["a", "b"]]);
+  P.hallReport = "沒有這張"; assert.deepStrictEqual(ids(), [null, ["a", "b"]]);
+  assert.deepStrictEqual(J(G.hallReports({}).rest), []);
+});
+T("借一隻（決定 0224）：借得到的是館友七天內帶下去走過的；自己的、太久的、認不得的不列；同一隻只列一次", () => {
+  const D = 86400000, k = (c, m = "開心") => G.pepeKey({ 稀有度: "稀有", 心情: m, 顏色: c, 帽子: "皇冠", 姿勢: "站著" }), w = (key, d, nick = "小華") => ({ nick, key, at: NOW - d * D });
+  const floors = [null, { wisps: { a: w(k("紅"), 3), me: w(k("綠"), 0), b: w(k("黑"), 8, "小明") } }, { wisps: { a: w(k("紅"), 1), c: { nick: "x", key: 5, at: NOW } } }, { wisps: { a: w(k("藍"), 2) } }, { wisps: { a: w(k("黃"), 0) } }]; // 即時資料庫的數字鍵會變成陣列，第 0 格是空的
+  const l = J(G.lendList(floors, "me", NOW));
+  assert.deepStrictEqual(l.map(x => [x.id, x.key, x.floor]), [["a", k("黃"), 4], ["a", k("紅"), 2]], "每位館友最多兩隻，新的在前面；同一隻留最近那層");
+  assert.deepStrictEqual(J(G.lendList({ 1: { wisps: { a: w(k("紅"), 0), b: w(k("黑"), 5, "小明") } }, 2: { wisps: { a: w(k("藍"), 1) } } }, "me", NOW)).map(x => x.id), ["a", "b", "a"], "先每人一隻，再第二隻：常玩的那位不會佔滿前面");
+  assert.deepStrictEqual(J(G.lendList(null, "me", NOW)), []);
+  assert.ok(G.lendOk(floors, "a", k("藍"), NOW), "沒列出來的也是真的帶過"); assert.ok(!G.lendOk(floors, "b", k("黑"), NOW), "太久了"); assert.ok(!G.lendOk(floors, "a", k("黑"), NOW)); assert.ok(!G.lendOk(floors, undefined, k("紅"), NOW)); assert.ok(!G.lendOk(null, "a", k("紅"), NOW));
+  assert.deepStrictEqual(J(G.lentNews({ b: w(k("紅"), 2), c: w(k("紅"), 0, "小明"), d: w(k("紅"), 9, "小美"), e: w(k("紅"), 31, "太久") }, NOW)).map(x => x.nick), ["小明", "小華", "小美"], "主人三十天內都看得到誰借過");
+  const at = Date.parse("2026-12-24T12:00:00+08:00"); assert.strictEqual(G.lendWhen(at - 3600000, at), "今天"); assert.strictEqual(G.lendWhen(at - D, at), "昨天"); assert.strictEqual(G.lendWhen(at - 3 * D, at), "3 天前");
 });
 console.log(`${pass} passed, ${fail} failed（留下痕跡）`);
 process.exit(fail ? 1 : 0);

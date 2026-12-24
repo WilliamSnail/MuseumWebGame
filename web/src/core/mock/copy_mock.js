@@ -1,5 +1,5 @@
 // 基金（casinoCopy，決定 0169、0182 併帳基金）的假伺服器資料：只有 mock_net.js 載入（開發版）。手寫的，形狀照 functions/casino/copy.js 和 shared/casino/copy.js 的 casCopyView。
-// 股票清單拿錄下來的 bankHall 改幾支成「開盤中、帳戶裡有持股」。網址 ?mock&copy=none（沒有基金帳戶、沒持有）、?mock&copy=rd（阿福基金有壹筆贖回排隊中）；不帶＝基金開放中、持有兩檔（阿福那檔有壹筆申購等美股開盤）。契約：docs/規劃/經濟/帶單併帳基金規劃.md 15.5。
+// 股票清單拿錄下來的 bankHall 改幾支成「開盤中、帳戶裡有持股」。網址 ?mock&copy=none（沒有基金帳戶、沒持有）、?mock&copy=rd（阿福基金有壹筆贖回排隊中）、?mock&copy=big（自己的基金帳上好幾千萬）、?mock&copy=ex（阿福基金有三筆單：兩筆在等除權息資料、壹筆連開盤壹起等）；不帶＝基金開放中、持有兩檔（阿福那檔有壹筆申購等美股開盤）。契約：docs/規劃/經濟/帶單併帳基金規劃.md 15.5。
 // 淨值線：開帳那天 100，照給的最後值走壹條假的彎線
 const navOf = (last, days = 24) => Array.from({ length: days }, (_, i) => { const t = i / (days - 1); return [addDays(todayStr(), i - days + 1), Math.round((100 + (last - 100) * t + Math.sin(i * 1.3) * 2.2 * Math.sin(Math.PI * t)) * 100) / 100]; });
 import { NUM } from "../../../../shared/core/config.js"; import { fxMock, holdMock } from "./fx_mock.js"; import { addDays } from "../../../../shared/core/logic.js"; import { todayStr } from "../../../../shared/core/logic_base.js";
@@ -24,7 +24,7 @@ export function copyMock(FIX, mode, nope, d) {
   holdMock(S);
   const F = fxMock();
   S.fx = Object.assign(F, { positions: F.positions.slice(0, 1), orders: F.orders.slice(0, 1) });
-  const myLead = none ? null : { on: true, chips: 1650000, put: 2100000, eq: 5419260, ret30: 0.067, retAll: 0.129, dd: 0.083, hold: [{ id: "greeneye", n: 180.25, value: 1845760 }, { id: "islandforge", n: 40, value: 1004000 }], lev: [{ no: 3, id: "silverapple", side: "long", lev: 2, margin: 900000, eq: 919500 }], tl: [] };
+  const myLead = none ? null : { on: true, chips: 1650000, put: 2100000, eq: 5419260, ret30: 0.067, retAll: 0.129, dd: 0.083, hold: [{ id: "greeneye", n: 180.25, value: 1845760 }, { id: "islandforge", n: 40, value: 1004000 }], lev: [{ no: 3, id: "silverapple", side: "long", lev: 2, margin: 900000, eq: 919500 }], tl: [{ d: "2026-11-27", t: 1, id: "greeneye", m: "o", a: "b", n: 120, p: 10100, f: 600 }, { d: "2026-11-30", t: 2, id: "greeneye", m: "o", a: "b", n: 30.1234, p: 10240, f: 160, by: "sub" }, { d: "2026-11-30", t: 3, id: "islandforge", m: "o", a: "s", n: 8, p: 25100, f: 110, x: 600, g: 8000, by: "red" }] };
   const follows = none ? [] : [
     { uid: "u-fu", k: 3, real: 2.14, nick: "阿福", eq: 1124000, chips: 212000, put: 1000000, hwm: 1080000, paid: 8000, owe: 3200, stop: 30, end: false, ret: 0.124, hold: [{ id: "greeneye", n: 46.1031, value: 472095 }, { id: "islandforge", n: 11.2, value: 281120 }], lev: [{ no: 1, id: "silverapple", side: "short", lev: 2, margin: 150000, eq: 158785 }] },
     { uid: "u-kk", nick: "老K", eq: 276500, chips: 40000, put: 300000, hwm: 300000, paid: 0, stop: 0, end: true, ret: -0.078, hold: [{ id: "redclaw", n: 75.8, value: 236500 }], lev: [] }];
@@ -32,13 +32,14 @@ export function copyMock(FIX, mode, nope, d) {
     lead("u-xy", "小雨", { ret30: 0.012, retAll: 0.012, dd: 0.004, cash: 1, followers: 0, spot: [], tl: [] }), lead("u-long", "名字很長很長的那壹位館友", { followers: 12 })];
   const nameIt = x => Object.assign(x, { say: x.nick === "阿福" ? { text: "這週加碼美股，臺股先放著。", at: Date.parse("2026-12-06T10:30:00+08:00"), n: 3 } : x.nick === "名字很長很長的那壹位館友" ? { text: "<b>不要買</b> https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", at: Date.parse("2026-12-07T09:00:00+08:00"), n: 1 } : null, name: `主動式 ${x.nick} 避險基金`, short: `${x.nick} 基金`, risk: x.lev.length ? 5 : 4, mgrTag: x.nick === "阿福" ? "開館元老" : "館友第 24 天", since: "2026-11-12", nav: navOf(100 * (1 + x.retAll)), spot: x.spot.map(s => Object.assign({ name: s.id }, s)) });
   if (myLead) Object.assign(myLead, { since: "2026-11-12", nav: 112.9, navs: navOf(112.9), name: "主動式 Mock 避險基金", short: "Mock 基金", risk: 5, units: 36000, own: 21000, ownValue: 2370900, minOwn: 1000000, holders: 4, say: Object.assign({ max: 40 }, mySay) });
+  if (myLead && mode === "big") Object.assign(myLead, { eq: 30000000, chips: 12345678, ownValue: 20006668 }); // 帳上好幾千萬：數字格放不放得下
   follows.forEach(f => Object.assign(f, { net: f.eq - (f.owe || 0), redeemMax: f.eq - (f.owe || 0), rd: null }));
   if (follows.length) follows[0].redeemMax = 960000; // 有外匯部位時部分贖回上限比市值小
   // 併帳基金（15.5）：我持有的 holds、基金小檔案的欄位、排隊中的單。舊的 follows 還留著（舊欄位照填，畫面優先讀 holds）
   const holds = follows.map((f, i) => ({ uid: f.uid, nick: f.nick, name: `主動式 ${f.nick} 避險基金`, short: `${f.nick} 基金`, risk: i === 0 ? 5 : 4, units: Math.round(f.eq / (i === 0 ? 133.5 : 95.35) * 100) / 100, nav: i === 0 ? 133.5 : 95.35, value: f.eq - (f.owe || 0), put: f.put, hwm: f.hwm, stop: f.stop, since: "2026-11-12", paid: f.paid, ret: f.ret,
-    pend: i === 0 ? (mode === "rd" ? [{ no: 2, k: "red", units: 2200, t: 1, wait: ["tw", "us"] }] : [{ no: 1, k: "sub", amt: 300000, t: 1, wait: ["us"] }]) : [{ no: 1, k: "red", units: 2900, t: 1, wait: ["tw"], auto: true }] })); // 老K 關掉了基金：自動排贖回
+    pend: i === 0 ? (mode === "rd" ? [{ no: 2, k: "red", units: 2200, t: 1, wait: ["tw", "us"] }] : mode === "ex" ? [{ no: 1, k: "sub", amt: 300000, t: 1, wait: [], ex: true }, { no: 2, k: "red", units: 2200, want: 300000, t: 2, wait: [], ex: true }, { no: 3, k: "sub", amt: 200000, t: 3, wait: ["tw"], ex: true }] : [{ no: 1, k: "sub", amt: 300000, t: 1, wait: ["us"] }]) : [{ no: 1, k: "red", units: 2900, t: 1, wait: ["tw"], auto: true }] })); // 老K 關掉了基金：自動排贖回
   // 館方基金（12-10，shared/bank/house_fund.js 的 casMfView 形狀）：none 就是都沒買
-  const mfF = (id, name, kind, desc, mk, nav, prev, hold) => ({ id, name, kind, desc, mk, mkName: mk === "tw" ? "台股" : "美股", ids: (NUM.casino.mf.funds.find(f => f.id === id) || { ids: [] }).ids, nav, prev, chg: Math.round((nav / prev - 1) * 1e4) / 1e4, open: mk === "us", hold });
+  const mfF = (id, name, kind, desc, mk, nav, prev, hold) => ({ id, name, kind, desc, mk, mkName: mk === "tw" ? "台股" : "美股", ids: (NUM.casino.mf.funds.find(f => f.id === id) || { ids: [] }).ids, nav, base: Object.fromEntries((NUM.casino.mf.funds.find(f => f.id === id) || { ids: [] }).ids.map(x => [x, 9400])), prev, chg: Math.round((nav / prev - 1) * 1e4) / 1e4, open: mk === "us", hold });
   const mf = { on: true, q: none ? [] : [{ no: 3, f: "defense", k: "sub", amt: 200000, u: 0, t: 1 }], due: none ? [] : [{ amt: 150000, d: "2026-12-10" }],
     funds: [mfF("growth", "佩佩館藏成長基金", "積極型", "配置銀蘋果工坊、方窗軟體、彩字搜尋鋪、千面鏡廳、萬箱貨棧，五家平均分", "us", 109.4, 108.1, none ? null : { units: 153930.2, value: 16840000, put: 15400000, ret: 0.0935, since: "2026-12-10" }),
       mfF("leisure", "城裡餐旅消費指數基金", "平衡型", "配置戲院、遊戲老店、踏車俱樂部、大船遊港、下注王國這些吃喝玩樂的店", "us", 106.8, 107.3, none ? null : { units: 86740.4, value: 9263821, put: 8670000, ret: 0.0685, since: "2026-12-10" }),
@@ -50,7 +51,7 @@ export function copyMock(FIX, mode, nope, d) {
   const lvs = gone ? 51500 : none ? 0 : 580700 + 100000, inCopy = (myLead ? myLead.ownValue : 0) + holds.reduce((n, x) => n + x.value + x.pend.reduce((a, p) => a + (p.k === "sub" ? p.amt : 0), 0), 0) + mf.total + mf.due.reduce((n, x) => n + x.amt, 0) + lvs;
   Object.assign(hallRes.bankHall, { copy: inCopy, net: hallRes.bankHall.net + inCopy });
   return Object.assign(hallRes, { mf, leads: leads.filter(x => none || x.uid !== "u-kk").map(nameIt), me: "mock-me", myFollowers: none ? 0 : 4, leadStocks: none ? null : S,
-    copy: { earn: none ? 0 : 42800, lead: myLead, follows, holds,
+    copy: { earn: none ? 0 : mode === "big" ? 11234567 : 42800, lead: myLead, follows, holds,
       lv: gone ? [{ uid: "u-gone", nick: "阿離", short: "阿離 基金", nav: 101.5, pos: [{ no: 1, side: "long", lev: 2, margin: 50000, entry: 100, value: 51500, pnl: 1500, liqNav: 65, closing: true }], pend: [{ no: 2, k: "close", side: "long", lev: 2, margin: 0, pid: 1, t: 0, wait: ["us"], auto: true }] }] : none || !holds.length ? [] : [{ uid: holds[0].uid, nick: holds[0].nick, short: holds[0].short, nav: 133.5,
         pos: [{ no: 1, side: "long", lev: 3, margin: 498500, entry: 128.2, value: 580700, pnl: 82200, liqNav: 98.47, closing: false }],
         pend: [{ no: 2, k: "open", side: "short", lev: 2, margin: 100000, pid: 0, t: 0, wait: ["us"], auto: false }] }],

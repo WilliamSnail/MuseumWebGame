@@ -68,7 +68,7 @@ function list() {
 function build() {
   const rows = list(), have = new Set(rows.map(r => bare(r.rel)));
   // 同一組（同樣的說明）收成壹行：檔名用「、」接起來，免得清單長到沒人看
-  const out = [`共 ${rows.length} 個成品，${rows.filter(r => r.noted).length} 個有標註說明（沒標註的在最下面「待標註」）。`, ""];
+  const out = ["（沒標註的在最下面「待標註」）", ""]; // 不寫「共幾個」：兩個 PR 各加一張圖，合起來就不對（12-24）
   for (const cat of CATS) {
     const rs = rows.filter(r => r.cat === cat && r.noted); if (!rs.length) continue;
     out.push(`### ${cat}`, "", "| 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |", "|---|---|---|---|---|---|");
@@ -93,7 +93,7 @@ module.exports = { build, write, list, keywords, dynamicParts };
 if (require.main === module) {
   if (process.argv.includes("--check")) {
     const r = build(); let bad = false;
-    if (r.next !== r.doc) { console.error("素材索引不是最新：跑 node tools/assets/gen_index.cjs"); bad = true; }
+    require("../content/regen.cjs").blocking(r.next !== r.doc ? ["docs/素材/README.md 不是最新的：跑 node tools/assets/gen_index.cjs"] : []).forEach(x => { console.error(x); bad = true; });
     if (r.todo.length) { console.error("這些圖還沒寫說明（docs/素材/素材標註.json 加一條）：" + r.todo.join("、")); bad = true; }
     if (r.noWord.length) { console.error("這些圖還沒寫關鍵字，npm run asset 會找不到（docs/素材/素材關鍵字.json 加一行：看得到什麼）：" + r.noWord.join("、")); bad = true; }
     if (r.gone.length) { console.error("素材關鍵字.json 有這幾行，但是圖不在了（刪掉或改名）：" + r.gone.join("、")); bad = true; }

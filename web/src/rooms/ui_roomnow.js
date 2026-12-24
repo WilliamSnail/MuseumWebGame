@@ -10,6 +10,7 @@ import { matesByRoom } from "../../../shared/social/mates.js";
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, FRIEND_ACTIONS, ROOM_NAMES, closeOnOutside, miniLayer, roomLabel, titleTag } from "../core/ui_core.js"; import { UI, btn, h, icon } from "../core/ui_dom.js";
 import { crowdSummary, hallNowWatch, hallPeople, openAll } from "./ui_hallnow.js";
+import { closeBoards } from "../panels/ui_board.js";
 import { npcName } from "../panels/ui_npc_card.js";
 import { npcSanBadge } from "../core/ui_stat.js";
 
@@ -49,7 +50,7 @@ function openMate(x) {
   const where = p.status === "offline" ? "現在不在線" : p.status === "away" ? `離開壹下・${roomLabel(p.room)}` : roomLabel(p.room);
   const acts = FRIEND_ACTIONS.filter(a => !a.show || a.show(p));
   m.card.append(h("div", { class: "rn-mate-h" }, h("i", { class: "nf-dot " + (p.status || "online"), "aria-hidden": "true" }), h("span", null, where), titleTag(p.title)),
-    acts.length ? h("div", { class: "rn-acts" }, acts.map(a => btn(a.label, () => { m.close(); document.querySelectorAll(".nb-layer").forEach(l => { try { if (l.nbClose) l.nbClose(); else l.remove(); } catch (e) { l.remove(); } }); a.run(p); }, "small"))) : null,
+    acts.length ? h("div", { class: "rn-acts" }, acts.map(a => btn(a.label, () => { m.close(); closeBoards(); a.run(p); }, "small"))) : null,
     h("div", { class: "rn-acts" }, btn("關起來", () => m.close(), "ghost")));
 }
 

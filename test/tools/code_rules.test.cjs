@@ -182,6 +182,16 @@ function T9() {
   const bad = R.checkFont(added, k => src[k]);
   assert.strictEqual(bad.length, 1, bad.join("｜")); assert.ok(bad[0].startsWith("web/src/css/a.css:1"));
 }
+{ // 23. 新加的樣式不多一種差一點點的顏色（12-24）
+  const vars = { "web/src/css/core/ui.css": ":root { --gold: #C8A25A; --ink: #1D1D1B; --bad: #A8382D; }", "web/src/css/core/theme.css": ":root { --gold-lo: #8C6A2E; }", "web/src/css/core/onescreen.css": ".onescreen-room{ --ink: #2E2014;\n --paper: #F3E6C4; }" };
+  const css = [".a { color: #f3e3bd; }", ".b { color: var(--paper, #f3e3be); }", ".c { background: linear-gradient(#c9a255, #8d6b2f); box-shadow: 0 0 2px #c9a256; }", ".d { --x: #c9a257; background: url(\"data:image/svg+xml,<svg fill='#c9a258'/>\"); }",
+    ".e { color: #c9a259; } /* 色碼略過：招牌的燈 */", ".f { color: #c9a25a; } /* 色碼略過 */", ".g { color: #2255ee; }", ".h { border: 1px solid #C8A25B; }", ".i { color: #2f2115; }", ".j { color: #c9a25b80; } /* #c9a25c */", ".k { background:", "  linear-gradient(#c9a25d, #c9a25e); }", ".l { color: #A8382E; }", ".m { color: #c9a25f; }"].join("\n");
+  const read = k => vars[k] || css, all = new Set(css.split("\n").map((l, i) => i + 1)), F = "web/src/css/a.css";
+  const bad = R.checkHex(new Map([[F, all], ["web/src/a.js", all]]), new Set(["#c9a25f"]), read);
+  assert.deepStrictEqual(bad.map(b => b.split("：")[0]), [1, 6, 8, 9].map(n => F + ":" + n), bad.join("｜")); // 藍的旁邊沒有接近的變數、錢和好壞的顏色不建議、以前就用過的都不擋
+  assert.ok(/var\(--paper, #f3e6c4\)/.test(bad[0]) && /沒有寫原因/.test(bad[1]) && /改用 var\(--gold\)/.test(bad[2]) && /裡是這個顏色/.test(bad[3]), bad.join("｜"));
+  assert.strictEqual(R.checkHex(new Map([[F, new Set([2])]]), new Set(), read).length, 0, "只看新加的行");
+}
 { // 18. 檔案最外層不能放建好的元素（12-23，放到新的地方會從舊的地方消失）
   const src = { "web/src/a.js": "const TABS = [[\"n\", h(\"b\", null, \"字\")]];\nexport const ok = () => h(\"b\");\nconst fine = { a: x => btn(\"好\") };\nexport const I = icon(\"x\");\nfunction f() { const y = h(\"i\"); return y; }\nconst M = LIST.map(t => [t, h(\"b\", null, t)]);", "tools/b.js": "const Z = h(\"b\");" };
   const bad = R.checkShared(Object.keys(src), k => src[k]);
@@ -194,6 +204,8 @@ function T9() {
   // 埠要給 0：白名單裡的也要（兩個瀏覽器抽到同一個埠，量錯還算過）
   const port = { "tools/check/ui_check.cjs": "`--remote-debugging-port=${port}`", "tools/dev/ok.cjs": '"--remote-debugging-port=0", x', "tools/dev/fix.cjs": "--remote-debugging-port=9222", "web/src/a.js": "--remote-debugging-port=9222" };
   assert.deepStrictEqual(R.checkPort(Object.keys(port), k => port[k]).map(b => b.split("：")[0]), ["tools/check/ui_check.cjs", "tools/dev/fix.cjs"]);
+  const mine = { "tools/dev/child.cjs": "fetch(`${u}/json/list`)", "tools/dev/x.cjs": "(await fetch(u + '/json/list')).json()", "tools/dev/gpu.cjs": "fetch(`${u}/json/version`)" };
+  assert.deepStrictEqual(R.checkMine(Object.keys(mine), k => mine[k]).map(b => b.split("：")[0]), ["tools/dev/x.cjs"]);
 }
 { // 17. 新加的捲動框要擋住外層、背景重畫不直接 rerender（12-23）
   const src = { "web/src/css/a.css": [".a { overflow-y: auto; }", ".b { overflow-y: auto; overscroll-behavior: contain; }", ".c { overflow: auto; } /* 捲動略過 */", ".d { overflow: hidden; }"].join("\n"),
@@ -201,6 +213,16 @@ function T9() {
   const added = new Map([["web/src/css/a.css", new Set([1, 2, 3, 4])], ["web/src/x.js", new Set([1, 2, 3, 4, 5])]]);
   const bad = R.checkReach(added, k => src[k]);
   assert.deepStrictEqual(bad.map(b => b.split("：")[0]), ["web/src/css/a.css:1", "web/src/x.js:1", "web/src/x.js:2"], bad.join("｜"));
+}
+{ // 21. 狀態的樣式名字不跟別處撞（12-24 館外地圖的 ask 套到投票框的樣式）
+  const src = { "web/src/css/a.css": ".ask { position: fixed; }\n.tip { color: red; }\n.map .off { position: absolute; }\n/* .old { position: fixed; } */", "web/src/a.js": "const c = \"map\" + (x ? \" ask\" : \"\");\nel.classList.toggle(\"ask\", on);\nel.classList.add(\"tip\", \"off\", \"old\"); const t = \" map-asking\", s = \"ask me\";\nseat(tag, \"wait ask\"); seat(tag, \"wait asked\");" };
+  const bad = R.checkClash(Object.keys(src), f => src[f]);
+  assert.deepStrictEqual(bad.map(b => b.split("：")[0]), ["web/src/a.js:1", "web/src/a.js:4", "web/src/a.js:2"], "撞名的抓得到，別的不誤報：" + bad.join("／"));
+}
+{ // 20. -webkit- 的樣式不寫在標準的後面（12-23 手機的數字條掉到底下）
+  const src = { "web/src/css/a.css": [".a { backdrop-filter: none; -webkit-backdrop-filter: none; }", ".b { -webkit-backdrop-filter: none; backdrop-filter: none; }", ".c { backdrop-filter: none; }",
+    "/* backdrop-filter: none; -webkit-backdrop-filter: none; */", ".d { mask-image: none;", "  color: red; -webkit-mask-image: none; }", ".e { color: red; } .f { -webkit-color: red; }"].join("\n") };
+  assert.deepStrictEqual(R.checkPrefix(Object.keys(src), k => src[k]).map(b => b.split("：")[0]), ["web/src/css/a.css:1", "web/src/css/a.css:5"]);
 }
 { // 12. 測試不寫真的 functions/shared/（12-01）
   const src = {
@@ -260,5 +282,31 @@ function T9() {
   assert.strictEqual(c._fx, h._fx, "藏起來的接回去");
   c.b.c = 9; assert.strictEqual(h.b.c, 2, "其他欄位是新的一份");
   assert.strictEqual(G.copyKeepHidden(null), null);
+}
+{ // 22. 合併留下的衝突記號（12-24）。記號用拼的，不然這支測試會擋到自己
+  const fs = require("fs"), os = require("os"), path = require("path"), { spawnSync } = require("../../tools/dev/child.cjs"), { tmpDir } = require("../tmp_dir.cjs");
+  const A = "<".repeat(7), B = ">".repeat(7);
+  const src = { "docs/甲.md": `好\n${A} HEAD\n左\n${"=".repeat(7)}\r\n右\n${B} origin/main\r\n`, "a.js": `const s = "${A} 在句子中間";\n${A}沒有空格\n`, "b.md": "標題\n=======\n" };
+  assert.deepStrictEqual(R.checkConflict(names(src), mk(src)).map(b => b.split("：")[0]), ["docs/甲.md:2", "docs/甲.md:6"], "行首的才擋，說得出第幾行");
+  const dir = tmpDir("conflict-");
+  const git = (...a) => assert.strictEqual(spawnSync("git", a, { cwd: dir, encoding: "utf8" }).status, 0, a.join(" "));
+  git("init", "-q"); fs.writeFileSync(path.join(dir, ".gitignore"), "skip.md\n");
+  assert.deepStrictEqual(R.conflictFiles(dir), [], "沒有的時候不能當成出錯");
+  for (const f of ["進git.md", "還沒add.json", "skip.md"]) fs.writeFileSync(path.join(dir, f), `${B} x\n`);
+  fs.writeFileSync(path.join(dir, "圖.webp"), Buffer.concat([Buffer.from([0, 1, 0]), Buffer.from(`\n${A} x\n`)]));
+  git("add", "進git.md");
+  assert.deepStrictEqual(R.conflictFiles(dir).sort(), ["進git.md", "還沒add.json"].sort(), "中文檔名、還沒 add 的都要查；不進 git 的和圖不查");
+  assert.throws(() => R.conflictFiles(path.join(os.tmpdir(), "沒有這個資料夾-" + process.pid)), "git 跑不起來要說，不能當成沒有");
+}
+// 24. git 裡的檔換行要是 LF
+{
+  const fs = require("fs"), path = require("path"), { spawnSync } = require("../../tools/dev/child.cjs"), { tmpDir } = require("../tmp_dir.cjs");
+  const dir = tmpDir("eol-"), git = (...a) => assert.strictEqual(spawnSync("git", a, { cwd: dir, encoding: "utf8" }).status, 0, a.join(" "));
+  git("init", "-q"); git("config", "core.autocrlf", "false");
+  fs.writeFileSync(path.join(dir, "好.js"), "a\nb\n"); fs.writeFileSync(path.join(dir, "壞.js"), "a\r\nb\r\n"); fs.writeFileSync(path.join(dir, "混 的.md"), "a\r\nb\n"); fs.writeFileSync(path.join(dir, "圖.bin"), Buffer.from([0, 13, 10, 0]));
+  git("add", "-A");
+  const list = R.eolFiles(dir);
+  assert.deepStrictEqual(list.map(x => x.file + " " + x.eol).sort(), ["壞.js crlf", "混 的.md mixed"].sort(), "LF 和二進位檔不擋");
+  assert.ok(/git add 壞\.js/.test(R.checkEol([{ file: "壞.js", eol: "crlf" }])[0]), "要說怎麼改");
 }
 console.log("程式的規矩的測試都過了");

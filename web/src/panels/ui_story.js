@@ -16,7 +16,8 @@ import { NOTICE_EXTRA } from "../../../shared/game/notices.js";
 import { casWkBase } from "../../../shared/casino/week.js";
 import { casWkDefFor } from "../../../shared/casino/wallet.js";
 import { isFresh, markFresh } from "../../../shared/core/fresh.js";
-import { LINE_KINDS, STORY_TASKS, claimMile, taskPts, dayPts, giverName, giverPick, milesText, milesView, ptsDay, storyAct, weekPts, stampHow, bookState, cellarNew, claimDayBonus, claimSpot, claimTask, claimWeekBonus, dayBonusState, isoWeek, itemName, itemUsable, lineById, markLinesSeen, readStoryBook, rewardText, roomOpen, sanitizeSvg, seasonName, seasonOf, setStoryHolidayOf, shelfTabOf, seasonLines, spotClaimed, startStoryRoom, storyLibrary, storyLines, storyNotice, storyPastWeeks, storyWeek, syncStory, taskCount, taskDone, taskGo, taskTarget, taskText, todayOf, trackLine, unclaimed, useStoryItem, viewCollectWork, viewShowWork, weekBonusState, weekLeftText } from "../../../shared/story/core.js";
+import { LINE_KINDS, STORY_TASKS, claimMile, taskPts, dayPts, giverName, giverPick, milesText, milesView, ptsDay, storyAct, weekPts, stampHow, bookState, cellarNew, claimDayBonus, claimSpot, claimTask, claimWeekBonus, dayBonusState, isoWeek, itemName, itemUsable, lineById, markLinesSeen, readStoryBook, rewardText, roomOpen, sanitizeSvg, seasonName, seasonOf, setStoryHolidayOf, shelfTabOf, seasonLines, spotClaimed, startStoryRoom, storyLibrary, storyLines, storyNotice, storyPastWeeks, storyWeek, syncStory, taskCount, taskDone, taskGo, taskTarget, taskText, todayOf, trackLine, unclaimed, useStoryItem, viewCollectWork, viewShowWork, weekBonusReward, weekBonusState, weekLeftText } from "../../../shared/story/core.js";
+import { petNameOpen } from "../../../shared/story/pet_name.js";
 import { itemDesc, storyState } from "../../../shared/story/state.js";
 import { pocketName } from "../../../shared/cellar/items.js";
 import { ART } from "../core/art.js";
@@ -33,6 +34,7 @@ import { noticeCard } from "./ui_party.js";
 import { eventListBox } from "./ui_events.js";
 import { CAS_WK, weekBox, wkGotCount, wkNextText } from "../rooms/casino/ui_casino_week.js";
 import { bookGain, bookReader } from "../core/ui_room.js";
+import { zoomIn, zoomOut } from "../core/ui_swap.js";
 import { keepScroll } from "../core/quiet_render.js";
 import { TASK_ICON, claimBurst, giverTap, ptsPanel, taskCard } from "./ui_tasks.js";
 import { holidayOf } from "../../../shared/story/holidays.js";
@@ -147,6 +149,7 @@ export function actDone(kind, key) {
   if (key != null) { const k = todayStr() + "|" + kind + "|" + key; if (actKeys.has(k)) return; actKeys.add(k); }
   if (storyAct(P, kind, todayStr())) { persist(); updateStatus(); }
 }
+ADDONS.petOpen = () => (on() ? petNameOpen(UI.petLib || STORY_LIB, todayStr()) : null); // 大廳門口打字的畫面（rooms/lobby/lobby_pet.js）；UI.petLib 只有看範例的時候有
 ADDONS.actDone = actDone;
 ADDONS.sceneCard = reader => sceneCard(STORY_LIB, reader); // 圖書館書櫃館藏裡的「幕」（ui_origin.js） // 公佈欄（ui_board.js）透過 ADDONS 叫，不 import 這支
 let settling = false;
@@ -231,6 +234,7 @@ function roomTaskBar() {
   const W = on() ? curWeek() : null, room = UI.screen, d = W ? todayOf(W) : null;
   if (!W || W.past || !d || !room || room === "lobby" || UI.screen === "title") { hide(); return; }
   const mine = d.daily.concat(W.weekly).filter(t => { const g = taskGo(t, W); return g && g.room === room; });
+  if (UI.params && UI.params.tab === "map") mine.sort((a, b) => Number(b.kind === "map") - Number(a.kind === "map")); // 在地圖頁：先講地圖的那個
   const pend = mine.filter(t => !taskDone(P, t)), got = mine.filter(t => taskDone(P, t) && !((storyState(P).tasks[t.id] || {}).claimed));
   const state = pend.length ? "todo" : got.length ? "done" : "";
   const day = todayStr();
@@ -382,7 +386,7 @@ export function storyTaskSections(W, draw, m) {
   const daily = d ? sec(`今天的每日任務（第 ${d.n} 天）`, pdNew ? ptsBox(W, S, d, draw) : null, h("ul", { class: "sp-tasks" }, d.daily.map(t => taskRow(W, t, draw, m)),
     bonusRow(bonusText(d), dayBonusState(P, W, d.n), d.dailyBonus, () => claimFlow(claimDayBonus(P, W, d.n, today), draw))),
     h("p", { class: "sp-note" }, pdNew ? `每個任務有積分，壹天最多算 ${NUM.story.pts.dayCap} 分，挑自己想做的。前幾天沒做的這週裡都可以補做，同壹件事做壹次只算壹天，今天的先算；積分算在那壹天。「多壹份」只給當天拿滿的。` : "前幾天沒做的，這週裡都可以補做，獎勵照領。「3 個都做完，多壹份」只給當天做完的。")) : null;
-  const wbr = Object.assign({}, W.weeklyBonus, { stamps: (W.weeklyBonus.stamps || 0) + NUM.story.stampAllBonus });
+  const wbr = weekBonusReward(P, W);
   const weekly = sec("每週任務", h("ul", { class: "sp-tasks" }, W.weekly.map(t => taskRow(W, t, draw, m)),
     bonusRow("5 個都做完：這週限定的那份", weekBonusState(P, W), wbr, () => claimFlow(claimWeekBonus(P, W, today), draw))),
     h("p", { class: "sp-note" }, `每週任務做完壹個拿 ${NUM.story.stampPerTask} 枚週章，全部做完再多 ${NUM.story.stampAllBonus} 枚。週章會存起來，可以到兌換所換裝備、提升技能。`));
@@ -397,7 +401,7 @@ export function storyTaskSections(W, draw, m) {
   const old = back.length ? sec("前幾天的每日任務（可以補做）", h("details", { class: "sp-back", open: backOpen, onToggle: e => { backOpen = e.currentTarget.open; } }, h("summary", null, backN ? `還有 ${backN} 個可以補做或領，點開看` : "有獎勵可以領，點開看"), back.map(x => [h("h4", { class: "sp-day-h" }, `第 ${x.n} 天`),
     h("ul", { class: "sp-tasks" }, left(x).map(t => taskRow(W, t, draw, m)),
       bonusRow(ptsDay(x) ? `當天拿滿 ${NUM.story.pts.dayCap} 分，多壹份` : "3 個都在當天做完，多壹份", dayBonusState(P, W, x.n), x.dailyBonus, () => claimFlow(claimDayBonus(P, W, x.n, today), draw)))]),
-    h("p", { class: "sp-note" }, "要補前幾天的，同壹件事再做壹次（做壹次只算壹天，今天的先算）。補做的獎勵照領、書照樣解開；每週任務的「每日任務全部做完」只算當天做完的天。那天已經拿滿積分的，沒做的不再列。"))) : null;
+    h("p", { class: "sp-note" }, "要補前幾天的，同壹件事再做壹次（做壹次只算壹天，今天的先算）。補做的獎勵照領、書照樣解開；每週任務的「每日任務拿滿分」只算當天做完的天。那天已經拿滿積分的，沒做的不再列。"))) : null;
   return { daily, weekly, old };
 }
 // 背包裡能用的道具（館友證的「背包」頁用，ui_pass.js；12-12 從每週劇情搬過去）：list 是 passBag(P).list，用完叫 draw 重畫
@@ -612,6 +616,9 @@ export function workArt(w) {
   return ART.exhibit(w.art, { variant: w.variant || 0 });
 }
 export const frameCls = w => `frame st-frame fr-${w.frame || "gold"} art-${w.svg != null ? "svg" : w.art === "frog" ? "frog" : w.art}` + (w.fx || []).map(f => " fx-" + f).join("");
+// 收藏的畫照稀有度配框：牆上（gallery_ui.js）和整頁看畫用同壹款。普通、稀有是示範資料的舊名字
+const TIER_FR = { 尋常: "wood", 普通: "wood", 少見: "plain", 稀有: "plain", 珍藏: "gold", 孤品: "dark" };
+export const tierFrame = name => TIER_FR[name] || "gold";
 export async function focusWork(W, w, tier) { // tier 有給 ＝ 從「我收藏的畫」看（viewCollectWork）；沒給 ＝ 今日特展
   if (UI.busy) return;
   UI.busy = true;
@@ -619,17 +626,19 @@ export async function focusWork(W, w, tier) { // tier 有給 ＝ 從「我收藏
   const info = h("div", { class: "focus-info" }), gains = h("div", { class: "focus-gains", "aria-live": "polite" });
   const gain = (t, tone) => gains.append(h("span", { class: "gain-chip " + (tone || "") }, t));
   const closeBtn = btn("回特展", () => close(), "ghost");
+  const fr = tier != null ? Object.assign({}, w, { frame: tierFrame((NUM.art.tiers[tier] || {}).name) }) : w;
+  const art = h("div", { class: frameCls(fr) + " focus-art", html: workArt(w) });
   const layer = h("div", { class: "focus-layer", role: "dialog", "aria-label": w.title },
-    h("div", { class: "focus-inner" }, h("div", { class: frameCls(w) + " focus-art", html: workArt(w) }), info), h("div", { class: "focus-actions" }, closeBtn));
+    h("div", { class: "focus-inner" }, art, info), h("div", { class: "focus-actions" }, closeBtn));
   let closed = false;
   const onKey = e => { if (e.key === "Escape" && !document.querySelector(".fx-overlay")) close(); };
-  const close = () => { if (closed) return; closed = true; layer.remove(); document.removeEventListener("keydown", onKey); UI.busy = false; if (UI.screen === "gallery") rerender(); };
+  const close = () => { if (closed) return; closed = true; document.removeEventListener("keydown", onKey); UI.busy = false; zoomOut("w:" + w.id, art, () => { layer.remove(); if (UI.screen === "gallery") rerender(); }); };
   document.addEventListener("keydown", onKey);
   UI.cleanup.push(() => { if (closed) return; closed = true; document.removeEventListener("keydown", onKey); UI.busy = false; });
-  host.append(layer);
-  requestAnimationFrame(() => layer.classList.add("in"));
   try {
     closeBtn.disabled = true;
+    const fly = await zoomIn("w:" + w.id, layer, art, () => { if (!closed) host.append(layer); });
+    if (closed) return;
     const v = tier != null ? viewCollectWork(P, W, w.id, tier, todayStr()) : viewShowWork(P, W, w.id, todayStr());
     snd("flip");
     info.replaceChildren(placard([w.title].concat(w.lines || []), { cls: "big" }), gains);
@@ -641,6 +650,7 @@ export async function focusWork(W, w, tier) { // tier 有給 ＝ 從「我收藏
     updateStatus(); persist();
     if (v.san) {
       snd("eerie");
+      await fly.end; // 畫飛到定位才擲骰，不然會蓋在骰子上
       const res = await sanFlow(v.san, "show:" + w.id, w.title, { anchor: gains });
       if (res && !closed) gain(res.loss ? `理智 −${res.loss}` : "理智沒有掉", res.loss ? "bad" : "good");
       if (res && res.ev && res.ev.zero) { close(); return; }
@@ -651,35 +661,6 @@ export async function focusWork(W, w, tier) { // tier 有給 ＝ 從「我收藏
     closeBtn.disabled = false;
     if (!closed) closeBtn.focus();
   }
-}
-
-// ---------- 地下收藏庫：本週異狀、這週多出來的地方 ----------
-export function storyCellarBox() {
-  if (!on()) return null;
-  const W = curWeek();
-  if (!W || (!W.anomaly && !W.rooms.length)) return null;
-  const S = storyState(P);
-  const team = (UI.cellarTeam || []).filter(Boolean);
-  const card = r => {
-    const found = !!S.spots[r.id], open = roomOpen(P, r);
-    const go_ = () => {
-      if (team.length < 3) { snd("error"); note("先在下面放滿 3 隻隊員，再進去。", "bad"); return; }
-      const res = startStoryRoom(P, W, r.id, UI.cellarTeam);
-      if (!res.ok) { snd("error"); note(res.reason, "bad"); return; }
-      snd("whoosh"); persist(); rerender(); window.scrollTo(0, 0);
-    };
-    return h("li", { class: "sc-room" + (found ? " found" : "") + (open ? "" : " locked") + (r.anomaly ? " anomaly" : "") },
-      h("span", { class: "sc-floor" }, `B${r.floor}`),
-      h("span", { class: "sc-body" }, h("b", null, found ? r.title : r.hint), h("small", null, found ? markText(`找到了${spotClaimed(P, W, r.id) && rewardText(r.reward) ? `（${rewardText(r.reward)}）` : ""}`) : !open ? `要先走到 B${r.floor}` : r.anomaly ? "本週異狀" : `第 ${r.day} 天多出來的地方`)),
-      open ? btn([icon("stairs"), found ? " 再去壹次" : " 帶隊伍進去"], go_, found ? "ghost small" : "primary small") : h("span", { class: "sc-lock" }, icon("lock")));
-  };
-  // 收得起來（地下收藏庫壹個畫面看得完，11-13）：預設收著，點了從上面展開（翊文 11-14：展開的本週異狀很長，把下面的試煉房間擠到看不到）。打開過就記著
-  const openN = W.rooms.filter(r => roomOpen(P, r) && !S.spots[r.id]).length;
-  return h("details", { class: "story-cellar", "aria-label": "本週異狀", open: UI.storyCellarOpen == null ? false : UI.storyCellarOpen, onToggle: e => { UI.storyCellarOpen = e.target.open; } },
-    h("summary", { class: "story-cellar-sum" }, icon("eye"), W.anomaly ? " 本週異狀" : " 這週多出來的地方", h("small", { class: openN ? "has-go" : "" }, openN ? [h("b", { class: "n" }, String(openN)), h("span", { class: "t" }, " 間可以去")] : "都找過了"), h("span", { class: "story-cellar-more", "aria-hidden": "true" }, "▾")),
-    W.anomaly ? h("div", { class: "sc-anomaly" }, h("b", null, W.anomaly.title), W.anomaly.text.map(t => h("p", null, ptMark(t)))) : null,
-    W.rooms.length ? h("ul", { class: "sc-rooms" }, W.rooms.map(card)) : null,
-    h("p", { class: "sc-hint" }, markText("用下面挑好的 **3 隻**進去，只走那壹間；**過了就算找到**。已經走過的樓層，也可能多出新的地方。")));
 }
 
 // ---------- 登記進 ui_core、公佈欄 ----------

@@ -7,9 +7,9 @@
 import { BADGES, CELLAR_FOES, GEAR_ITEMS, LIMITED_ITEMS, NUM, RECIPES, SKILLS, UPGRADES } from "../core/config.js";
 import { BOOK_SEQUELS, RECIPE_TEXT, UNDERSTAND_TEXT, UPGRADE_TEXT } from "../core/systems_text.js";
 import { BOOK4, CELLAR, ENDING_CELLAR, FOE_TEXT } from "../cellar/text.js";
-import { cellarDeep, cellarOpen } from "../cellar/items.js";
+import { cellarDeep } from "../cellar/items.js";
 import { ENDINGS, FORBIDDEN_BOOKS } from "../core/content.js";
-import { CORE_TOTAL, FAILED, RARITY_ORDER, ROLLED, activeQuirks, codexCount, fromKey, hallItem, hallScore, isFree, maxSan, todayStr } from "../core/logic_base.js";
+import { CORE_TOTAL, FAILED, RARITY_ORDER, ROLLED, activeQuirks, codexCount, fromKey, hallItem, hallScore, isFree, madeKeys, maxSan, todayStr } from "../core/logic_base.js";
 import { hallArt } from "./gifts.js";
 import { SHOW_THEMES, SHOW_TIER_NAME, showPosters } from "../story/themeshow.js";
 import { HALL_THEME_TEXT } from "../core/content.js";
@@ -24,6 +24,9 @@ import { asList, gearItem, ownsGear, wornGear } from "../core/logic_base.js";
 import { visitorSlots } from "./visitors.js";
 import { limitedBox, limitedCount, limitedInfo, ownsLimited, stockOf, wornDeco } from "./signin.js";
 import { storyState } from "../story/state.js";
+import { capItems, capProgress } from "./caps.js";
+import { crewPartFx } from "../cellar/crew.js";
+import { hatHand, hatHave, hatOfKey, hatsOnHead, isCapMat, isUsedHat } from "./hatcraft.js";
 import { UNDERSTAND_LAYERS } from "../story/clues.js";
 import { casCleanSouvenirs, casCleanTitle } from "../casino/wallet.js";
 import { roomBadgesView } from "./room_badges.js";
@@ -41,7 +44,7 @@ export const PASS_TIPS = {
   art: { title: "收藏的畫", what: "你買到的畫，持有就替展廳加壹點分（有上限）。拍賣中的不算分。", how: ["在畫廊的拍賣和畫市買畫", "館友來參觀你的展廳，也看得到這些畫（看不到買價）"] },
   casino: { title: "賭場", what: "你在 Hamachi 賭場的成就、本週收藏、財產（紀念品）和換小獎。", how: ["打牌、吃東西、開大禮包都可能拿到", "每塊的「前往」會帶你到賭場對應的頁"] },
   visitor: { title: "參觀者", what: "現在這位參觀者的職業、技能、裝備和怪癖；上面的座位可以切到另外兩位，看他們的職業、心情、理智和裝備。", how: ["在館長室選職業、換人", "裝備用週章到兌換所換"] },
-  deco: { title: "背包", what: "手上的道具、換週章的材料、限定的收藏。", how: ["技能書、急救箱在這裡按「使用」", "材料到兌換所換週章", "限定的收藏從每日簽到和兌換所拿，拿到的可以「拿去用」"] },
+  deco: { title: "背包", what: "手上的道具、換週章的材料、限定的收藏。", how: ["技能書、急救箱在這裡按「使用」", "材料到兌換所換週章", "限定的收藏從簽到、兌換所、展覽和地下拿，拿到的可以「拿去用」"] },
   gear: { title: "隨身物", what: "兌換所換到的裝備，穿在身上才有效果。現在這位參觀者最多穿 2 件。", how: ["點壹下到參觀者頁，穿上或脫下", "裝備用週章到兌換所換，參觀者頁就能直接換"] },
   badge: { title: "徽章", what: "圖鑑室的徽章，做到壹件事就拿到壹個。", how: ["沒拿到的先顯示鎖頭", "到圖鑑室看每個怎麼拿"] },
   ach: { title: "成就", what: "在賭場做到某些事拿到的成就，可以挑壹個當稱號。", how: ["稱號展廳、館友名單、榜單上看得到"] },
@@ -160,7 +163,7 @@ export function passHall(P) {
 // 沒打贏過的怪不寫名字（不破梗）；沒看過的結局也不寫名字
 export function passCellar(P) {
   if (!P || isFree(P)) return null;
-  const C = P.cellar || {}, how = C.how && typeof C.how === "object" && !Array.isArray(C.how) ? C.how : {}, W = C.walk && typeof C.walk === "object" && cellarOpen() ? C.walk : null, done = (cellarOpen() ? (W && W.done) || {} : C.floorsDone) || {}, // 新的地下打開以後，層數看新的（決定 0216）；舊的在 floorsDone，不刪
+  const C = P.cellar || {}, how = C.how && typeof C.how === "object" && !Array.isArray(C.how) ? C.how : {}, W = C.walk && typeof C.walk === "object" ? C.walk : null, done = (W && W.done) || {} || {}, // 新的地下打開以後，層數看新的（決定 0216）；舊的在 floorsDone，不刪
     foes = C.foes && typeof C.foes === "object" && !Array.isArray(C.foes) ? C.foes : {}, end = P.endings || {};
   const endName = id => (id === "cellar" ? ENDING_CELLAR.title : (ENDINGS[id] || {}).title) || id;
   const foeList = CELLAR_FOES.map(f => ({ id: f.id, floor: f.floor, boss: !!f.boss, d: typeof foes[f.id] === "string" ? foes[f.id] : null }));
@@ -177,11 +180,11 @@ export function passSign(o) {
   if (!o || !Number.isInteger(o.signins) || !o.streak) return null;
   return { count: o.signins, cur: o.streak.cur || 0, best: o.streak.best || 0, makeups: o.streak.makeups || 0 };
 }
-// 背包裡能用的道具（技能書、急救箱；材料在 passMats）。自由模式 null。只讀。用掉在 useStoryItem（shared/story/core.js）
+// 背包裡能用的道具（技能書、急救箱；材料在 passMats；帽布、帽扣不能直接用，畫面在帽子素材的路線圖第 7 步）。自由模式 null。只讀。用掉在 useStoryItem（shared/story/core.js）
 export function passBag(P) {
   if (!P || isFree(P)) return null;
   const bag = storyState(P).bag;
-  const list = Object.keys(STORY_ITEMS).filter(id => STORY_ITEMS[id].kind !== "material" && +bag[id] > 0).map(id => ({ id, name: STORY_ITEMS[id].name, n: Math.floor(+bag[id]) }));
+  const list = Object.keys(STORY_ITEMS).filter(id => !["material", "hat"].includes(STORY_ITEMS[id].kind) && +bag[id] > 0).map(id => ({ id, name: STORY_ITEMS[id].name, n: Math.floor(+bag[id]) }));
   return { list, total: list.reduce((a, x) => a + x.n, 0) };
 }
 // 換週章的材料（翊文 11-22：「換週章的材料也要，然後可以在那裡連結的兌換所」）：背包裡的舊畫布、金箔、金線，份數照兌換所的算法（金箔算 2 份）。自由模式 null。只讀。
@@ -209,15 +212,32 @@ export function avatarChoices(P) {
 // 館友證上要畫的那隻：有挑頭像用頭像，沒有就用最近收進來的
 export function passPhoto(P) { return passAvatar(P) || avatarChoices(P)[0] || ""; }
 
-// o：{ today, signins（簽到幾天，存檔層級的，畫面給）, vote（全館投票自己那壹塊，伺服器回的、story/vote_screen.js 整理過；只有自己的版本給） }
+// 九頂鴨舌帽（決定 0223）：九頂都列出來。沒拿到的給怎麼拿、做到哪；拿到的給說明和地下會什麼。ctx 是 caps.js 的那一包（不知道的留 null）
+export function passCaps(P, ctx) {
+  const list = capItems().map(it => {
+    const x = limitedInfo(it.id), p = capProgress(P, it.id, ctx);
+    const fx = p.have ? crewPartFx("帽子", it.opt).map(t => `${t.say}${t.n ? `（壹趟 ${t.n} 次）` : ""}`) : [];
+    return { id: it.id, name: x.name, opt: it.opt, own: p.have, alive: p.alive > 0, left: isFree(P) ? null : p.left, desc: p.have ? x.desc : "", fx, how: p.how, n: p.n, need: p.need, ready: p.ready, note: p.note };
+  });
+  return { have: list.filter(x => x.own).length, total: list.length, list };
+}
+
+// o：{ today, signins（簽到幾天，存檔層級的，畫面給）, vote（全館投票自己那壹塊，伺服器回的、story/vote_screen.js 整理過；只有自己的版本給）, capCtx（九頂帽子要的，看 passCaps） }
+// 帽子（決定 0231）：帽布、帽扣幾個、手上的每壹頂、幾頂戴在頭上（worn，其中 wornOut 頂壞了，能修的是 fix 這幾種）、解開過能造的帽子沒有（can）。總開關關著、自由模式是 null，背包什麼都不畫
+export function passHats(P) {
+  if (!NUM.hats.open || isFree(P)) return null;
+  const on = Object.keys(P.pepes || {}).flatMap(k => hatsOnHead(P, k).map(x => ({ d: x.d, hat: hatOfKey(k) }))), out = on.filter(x => !(x.d > 0));
+  return Object.assign(hatHave(P), { make: NUM.hats.make, mend: NUM.hats.mend, rows: hatHand(P), worn: on.length, wornOut: out.length, fix: [...new Set(out.map(x => x.hat).filter(x => !isCapMat(x)))], can: P.unlocked.帽子.some(x => isUsedHat(x) && !isCapMat(x)) });
+}
 export function passView(P, o = {}) {
   const today = typeof o.today === "string" ? o.today : todayStr();
   const free = isFree(P), rp = roomProgress(P), st = P.stats || {};
   const S = free ? null : storyState(P);
-  // 佩佩：每種稀有度有幾種
+  // 佩佩：每種稀有度做過幾種（換帽子換來的樣子不算，換掉帽子的照樣算）；最近的看收藏裡有的
   const byR = {};
   const keys = Object.keys(P.pepes || {});
-  keys.forEach(k => { const p = fromKey(k); if (p) byR[p[ROLLED]] = (byR[p[ROLLED]] || 0) + 1; });
+  const made = madeKeys(P);
+  made.forEach(k => { const p = fromKey(k); if (p) byR[p[ROLLED]] = (byR[p[ROLLED]] || 0) + 1; });
   const recent = keys.map(k => ({ key: k, first: (P.pepes[k] && P.pepes[k].first) || "" })).filter(x => fromKey(x.key))
     .sort((a, b) => (a.first < b.first ? 1 : a.first > b.first ? -1 : 0)).slice(0, 6).map(x => x.key);
   const best = cellarDeep(P);
@@ -233,6 +253,7 @@ export function passView(P, o = {}) {
   if (o.streak && Number.isInteger(o.streak.cur)) records.push(["連續簽到", `${o.streak.cur} 天（最長 ${o.streak.best} 天）`]); // signStreak(SAVE, 今天) 的結果，畫面給
   records.push(["在館裡的時間", passPlayText(P.activeSec)]);
   const lim = limitedCount(P);
+  const caps = passCaps(P, o.capCtx || { day: today, stocks: null, loss: null });
   return {
     free,
     card: { created: typeof P.created === "string" ? P.created : today, dayNo: gameDayNo(P, today), stamps: S ? S.stamps || 0 : null, title: casCleanTitle(P.casinoTitle), frame: isFree(P) ? null : wornDeco(P, "frame") || null, avatar: passAvatar(P) || null, photo: passPhoto(P) || null },
@@ -245,11 +266,12 @@ export function passView(P, o = {}) {
     hall: passHall(P),
     mats: passMats(P),
     bag: passBag(P),
+    hats: passHats(P),
     cellar: passCellar(P),
     sign: passSign(o),
     vote: o.vote || null, // 全館投票寫下的名字：資料不在存檔（storyVote 只回給本人），不進對外的版本
     pepe: {
-      have: codexCount(P), total: CORE_TOTAL, kinds: keys.length, recent,
+      have: codexCount(P), total: CORE_TOTAL, kinds: made.length, recent,
       byRarity: RARITY_ORDER.filter(r => r !== FAILED).map(r => ({ r, n: byR[r] || 0 })),
       failed: Object.keys(P.failed || {}).length, repaired: Object.keys(P.repaired || {}).length,
       failedList: countList(P.failed, 12), failedTotal: sumCount(P.failed), repairedList: countList(P.repaired, 12), repairedTotal: sumCount(P.repaired),
@@ -268,9 +290,10 @@ export function passView(P, o = {}) {
     },
     souvenirs: free ? [] : casCleanSouvenirs(P.hallSouvenirs),
     deco: {
-      have: lim.have, total: lim.total,
-      items: LIMITED_ITEMS.map(it => { const x = limitedInfo(it.id), own = it.kind === "mat" ? free || !!limitedBox(P).got[it.id] : ownsLimited(P, it.id); return { id: it.id, name: x.name, kindName: x.kindName, own, desc: own ? x.desc : "", origin: own ? x.origin : "", worn: it.kind === "deco" && wornDeco(P, it.slot) === it.id, kind: it.kind, n: it.kind === "mat" && !free ? stockOf(P, it.opt) : null }; }), // n：材料剩幾份（不是材料、自由模式是 null）
+      have: lim.have - caps.have, total: lim.total - caps.total, // 九頂鴨舌帽另外一區（caps），這裡不重複算
+      items: LIMITED_ITEMS.filter(it => it.from !== "deed").map(it => { const x = limitedInfo(it.id), own = it.kind === "mat" ? free || !!limitedBox(P).got[it.id] : ownsLimited(P, it.id); return { id: it.id, name: x.name, kindName: x.kindName, own, desc: own ? x.desc : "", origin: own ? x.origin : "", worn: it.kind === "deco" && wornDeco(P, it.slot) === it.id, kind: it.kind, n: it.kind === "mat" && !free ? stockOf(P, it.opt) : null }; }), // n：材料剩幾份（不是材料、自由模式是 null）
     },
+    caps,
     roomBadges: roomBadgesView(P, o, free), // 廳徽章（12-10）：o.casinoSt 給了才知道賭場那枚
     ach: { have: BADGES.filter(b => P.badges && P.badges[b.id]).length, total: BADGES.length, list: BADGES.map(b => ({ id: b.id, name: b.name, got: (P.badges && P.badges[b.id]) || null })) },
   };

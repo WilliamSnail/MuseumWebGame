@@ -11,11 +11,12 @@ import { clampN, teamItems } from "../../../../shared/core/logic_base.js";
 import { cellarAdvance, cellarApply, cellarResolve, currentRoom, limitedFx, teamPower } from "../../../../shared/core/systems.js";
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { trialHelp } from "../../../../shared/core/shop.js";
+import { pickText } from "../../../../shared/story/choice.js";
 import { FX } from "../../fx/fx.js";
 import { P, actionTick, itemTitle, lossFlow, persist, sanFlow, sanShort, showEvents, updateStatus } from "../../core/ui_core.js";
 import { h, note, snd } from "../../core/ui_dom.js";
 import { crateIcon } from "./board_icons.js";
-import { gotView } from "./crate_got.js";
+import { brokeSay, gotView } from "./crate_got.js";
 
 const X = BD_TEXT.room, fill = (s, o) => Object.entries(o).reduce((a, [k, v]) => a.split("{" + k + "}").join(String(v)), s);
 const ICON = c => (c.type === "power" ? "push" : c.type === "san" ? "see" : c.type === "skill" ? (c.skill === "說服" ? "talk" : "look") : "walk");
@@ -27,7 +28,7 @@ export function openRoomCard(host, o) {
   const chance = c => clampN(skillOf(P, c.skill) + (c.mod || 0) + (team.some(t => t.pick.帽子 === "紳士帽") ? NUM.cellarFx.gent : 0) + limitedFx(team).skill, 1, 99);
   const tag = c => (c.type === "power" ? fill(X.power, { p: clampN((tp.total + 11 - c.target) * 10, 0, 100) }) : c.type === "skill" ? `${c.skill} ${chance(c)}%` : c.type === "san" ? fill(X.san, { t: sanShort(c.spec) }) : X.safe);
   const list = h("div", { class: "crate-room-l" }, room.choices.map((c, i) => h("button", { type: "button", class: "crate-choice", onClick: () => pick(i) }, crateIcon(ICON(c.check)), h("span", null, h("b", null, c.label), h("small", null, tag(c.check))))));
-  const body = h("div", { class: "crate-card" }, room.intro ? h("p", null, room.intro) : null, (room.lines || []).map(t => h("p", null, t)), help ? h("p", { class: "crate-card-s" }, X.help) : null);
+  const body = h("div", { class: "crate-card" }, room.intro ? h("p", null, pickText(P, room.intro)) : null, (room.lines || []).map(t => h("p", null, pickText(P, t))), help ? h("p", { class: "crate-card-s" }, X.help) : null);
   const box = h("div", { class: "crate-res crate-room", role: "dialog", tabindex: "-1", "aria-modal": "true", "aria-label": room.title }, h("div", { class: "crate-room-pic", "aria-hidden": "true", style: { backgroundImage: `url(/${o.art})` } }), h("h2", { class: "crate-plate" }, room.title), body, list);
   host.replaceChildren(box); host.className = "crate-veil r-win"; host.hidden = false; box.focus();
 
@@ -46,7 +47,7 @@ export function openRoomCard(host, o) {
     if (fx.insp) add("insp", T.insp, "+" + fx.insp); if (fx.trial) add("unlock", fx.trial.skill, `${fx.trial.before} → ${fx.trial.after}`, fx.trial.boost ? `限時活動 ×${fx.trial.boost.mult}` : X.trial); if (fx.myth) add("book", X.myth, "+" + fx.myth); if (fx.sanGain) add("san", T.san, "+" + fx.sanGain, fx.rested || "");
     if (fx.sanLoss) add("san", T.san, "−" + fx.sanLoss, fx.dark ? darkWhy() : fx.blocked.join("、"), true); if (fx.injured) add("hurt", fill(X.hurt, { t: itemTitle(fx.injured) }), fill(T.days, { n: fx.injureDays }), "", true);
     (o.got ? o.got.lines : []).filter(x => x.bad).forEach(x => lines.push(x)); if (fx.blocked.length) snd("block"); else if (fx.injured) snd("hurt"); else snd(fx.success ? "fanfare" : "sanBad");
-    host.className = "crate-veil " + (fx.success ? "r-win" : "r-cold"); list.remove(); body.replaceChildren(h("p", null, fx.text || (fx.success ? X.ok : X.no)), lines.length ? gotView(lines, { head: X.head }) : null);
+    host.className = "crate-veil " + (fx.success ? "r-win" : "r-cold"); list.remove(); body.replaceChildren(h("p", null, pickText(P, fx.text) || (fx.success ? X.ok : X.no)), brokeSay(o.got && o.got.worn), lines.length || (o.got && (o.got.worn || []).length) ? gotView(lines, { head: X.head, worn: o.got && o.got.worn }) : null);
     const go = h("button", { type: "button", class: "crate-go", onClick: () => { if (go.disabled) return; cellarAdvance(P); persist(); o.onClose(); } }, X.back); go.disabled = true; box.append(h("div", { class: "crate-res-btns" }, go));
     persist(); if (fx.sanLoss) { await lossFlow(fx.sanLoss, src, { anchor: body }); if (P.dark) return; } await showEvents(fx.events); actionTick(); updateStatus(); persist(); go.disabled = false; if (host.isConnected) go.focus({ preventScroll: true });
   }

@@ -238,5 +238,110 @@ T("贖回要付的比基金現金多：不能先付（現金會變負、被歸�
     for (let i = 0; i < 4; i++) { s.run(w); assert.ok(s.L.chips >= 0); assert.strictEqual(s.total(), t0, "帳不變"); }
   }
 });
+// ---------- 帳戶剛在股價大跳動時平掉留倉單：除權息資料對過才成交（翊文 12-23「大跳動才等」） ----------
+function jumpClose(G, px) { // 帶單帳戶隔夜做多、隔天用 px 平掉。回傳 { s, t：平倉時間, D1 }
+  const s = world(G), D1 = "2026-12-01", at = (day, h) => Date.parse(day + "T" + String(h).padStart(2, "0") + ":00:00+08:00");
+  const src = p => ({ now: () => ({ px: p, idx: 0, open: true, lag: null, stale: false }), path: (i, d, from) => (from < 0 ? [p] : []), close: () => null });
+  const o = G.casLevOpen(s.L, s.house, { id: B, side: "long", lev: 2, qty: 100, hold: true }, D, at(D, 10), { now: () => ({ px: 1000, idx: 0, open: true }), path: () => [], close: () => 1000 }); assert.ok(o.ok, o.reason);
+  G.casLevSweep(s.L, s.house, D, at(D, 10), { now: () => ({ px: 1000, idx: 0, open: true }), path: () => [], close: () => 1000 });
+  s.house.stk.tw = { day: D1, st: "open" }; s.house.stk.us = { day: D1, st: "open" };
+  const c = G.casLevClose(s.L, s.house, o.pos.no, D1, at(D1, 10), src(px)); assert.ok(c.ok, c.reason);
+  return { s, D1, t: at(D1, 10), at };
+}
+const tryRun = (G, x, w, t) => { G.casFundRun(w, x.s.lead, "L1", x.s.house, x.D1, t); return x.s.u(w); };
+T("跟單帳戶轉基金也一起等", G => {
+  const x = jumpClose(G, 500), w = x.s.h2;
+  assert.ok(G.casCopyFollow(w, "L1", G.casCopySnap(x.s.lead, x.s.house, "Yuga-Real", x.D1), { amt: 1000000 }, x.D1).ok);
+  assert.strictEqual(G.casFundMigrate(w, x.s.lead, "L1", x.s.house, x.D1, x.t + 60000).wait, true);
+  assert.ok(G.casFundMigrate(w, x.s.lead, "L1", x.s.house, x.D1, x.t + 66 * 60000).ok);
+});
+T("平常的漲跌（跌 10%）不擋申購", G => {
+  const x = jumpClose(G, 900), w = x.s.h1;
+  x.s.sub(w, 1000000);
+  assert.strictEqual(tryRun(G, x, w, x.t + 60000).q.length, 0, "照常成交");
+});
+T("1 拆 2 那種大跳動：申購排著、看得到原因、可以取消；抓到新資料就成交，最久 65 分鐘", G => {
+  for (const how of ["fetch", "timeout", "cancel"]) {
+    const x = jumpClose(G, 500), w = x.s.h1;
+    x.s.sub(w, 1000000);
+    assert.ok(tryRun(G, x, w, x.t + 60000).q[0].ex, "等資料");
+    if (how === "fetch") { G.casStockSetDiv(x.s.house, { at: x.t + 120000, ev: [] }); assert.strictEqual(tryRun(G, x, w, x.t + 180000).q.length, 0); }
+    if (how === "timeout") { assert.strictEqual(tryRun(G, x, w, x.t + 64 * 60000).q.length, 1); assert.strictEqual(tryRun(G, x, w, x.t + 66 * 60000).q.length, 0); }
+    if (how === "cancel") { const c0 = w.chips; assert.ok(G.casFundCancel(w, "L1", x.s.u(w) ? x.s.u(w).q[0].no : 1).ok); assert.strictEqual(w.chips, c0 + 1000000); }
+  }
+});
+
+T("等資料的時候不判斷停損", G => {
+  const x = jumpClose(G, 500), w = x.s.h1;
+  const u0 = () => x.s.u(w);
+  x.s.sub(w, 1000000); tryRun(G, x, w, x.t + 66 * 60000); assert.ok(u0().units > 0);
+  const y = jumpClose(G, 500), v = y.s.h1;
+  G.casFundSub(v, "L1", y.s.snap(), { amt: 1000000, ack: true, stop: 0 }, D, 1000); G.casFundRun(v, y.s.lead, "L1", y.s.house, y.D1, y.t + 66 * 60000);
+  assert.ok(y.s.u(v).units > 0); y.s.u(v).stop = 1; y.s.u(v).put = 100000000; // 淨值看起來跌破停損
+  tryRun(G, y, v, y.t + 60000);
+  assert.strictEqual(y.s.u(v).q.length, 0, "不排自動贖回");
+});
+T("等資料的時候，基金裡有別人的錢，經理人也不能撥錢進去；取出不擋", G => {
+  const x = jumpClose(G, 500), w = x.s.h1;
+  x.s.sub(w, 1000000); tryRun(G, x, w, x.t + 66 * 60000); assert.ok(x.s.L.ext > 0);
+  const r = G.casCopyLeadPut(x.s.lead, 1000000, x.D1, x.s.house, x.t + 60000);
+  assert.ok(!r.ok && /65 分鐘/.test(r.reason), JSON.stringify(r));
+  assert.ok(G.casCopyLeadPut(x.s.lead, 1000000, x.D1, x.s.house, x.t + 66 * 60000).ok);
+});
+T("那支股票這一輪剛好抓失敗：繼續等", G => {
+  const x = jumpClose(G, 500), w = x.s.h1;
+  x.s.sub(w, 1000000);
+  G.casStockSetDiv(x.s.house, { at: x.t + 120000, ev: [], failed: [B] });
+  assert.strictEqual(tryRun(G, x, w, x.t + 180000).q.length, 1);
+  G.casStockSetDiv(x.s.house, { at: x.t + 240000, ev: [], failed: [A] });
+  assert.strictEqual(tryRun(G, x, w, x.t + 300000).q.length, 0);
+});
+T("同時在等開盤的單，先說等開盤", G => {
+  assert.strictEqual(G.casFundPendWhy({ wait: ["tw"], ex: true }), "open");
+  assert.strictEqual(G.casFundPendWhy({ wait: [], ex: true }), "data");
+  assert.strictEqual(G.casFundPendWhy({ wait: [], ex: false }), "soon");
+});
+
+T("等資料的時候按金額贖回：留著金額，成交那一刻才換單位", G => {
+  const y = jumpClose(G, 500), v = y.s.h1;
+  G.casFundSub(v, "L1", y.s.snap(), { amt: 1000000, ack: true, stop: 0 }, D, 1000); G.casFundRun(v, y.s.lead, "L1", y.s.house, y.D1, y.t + 66 * 60000);
+  const u = () => y.s.u(v), had = u().units, nav = y.s.nav();
+  const r = G.casFundRed(v, "L1", { amt: 300000 }, nav / 2, y.t + 60000, y.s.lead, y.s.house);
+  assert.ok(r.ok, r.reason); assert.ok(/30 萬/.test(r.lines[0]), r.lines[0]);
+  assert.strictEqual(G.casFundView(v, y.s.house).holds[0].pend[0].want, 300000);
+  tryRun(G, y, v, y.t + 66 * 60000);
+  assert.ok(Math.abs((had - u().units) * nav - 300000) < 2000, "燒掉的單位照真的淨值：" + (had - u().units) * nav);
+  assert.strictEqual(u().q.length, 0);
+});
+T("等資料的時候要贖回的金額比假淨值算的多：收單，最多到持有的單位", G => {
+  const y = jumpClose(G, 500), v = y.s.h1;
+  G.casFundSub(v, "L1", y.s.snap(), { amt: 1000000, ack: true, stop: 0 }, D, 1000); G.casFundRun(v, y.s.lead, "L1", y.s.house, y.D1, y.t + 66 * 60000);
+  const had = y.s.u(v).units, nav = y.s.nav();
+  const r = G.casFundRed(v, "L1", { amt: Math.floor(had * nav * 0.75) }, nav / 2, y.t + 60000, y.s.lead, y.s.house);
+  assert.ok(r.ok, r.reason); assert.ok(y.s.u(v).q[0].units <= had + 1e-6);
+  tryRun(G, y, v, y.t + 66 * 60000);
+  assert.ok(Math.abs(y.s.u(v).units - had * 0.25) < had * 0.01, "剩約四分之一：" + y.s.u(v).units / had);
+});
+T("沒在等資料的按金額贖回：跟原本一樣，下單就換好單位", G => {
+  const y = jumpClose(G, 500), v = y.s.h1;
+  G.casFundSub(v, "L1", y.s.snap(), { amt: 1000000, ack: true, stop: 0 }, D, 1000); G.casFundRun(v, y.s.lead, "L1", y.s.house, y.D1, y.t + 66 * 60000);
+  const nav = y.s.nav(), had = y.s.u(v).units;
+  const r = G.casFundRed(v, "L1", { amt: 300000 }, nav, y.t + 70 * 60000, y.s.lead, y.s.house);
+  assert.ok(r.ok, r.reason);
+  const o = y.s.u(v).q[0]; assert.ok(o.units === Math.round(300000 / nav * 1e6) / 1e6 && o.want === undefined, JSON.stringify(o));
+  assert.ok(!G.casFundRed(v, "L1", { amt: Math.floor(had * nav) * 2 }, nav, y.t + 70 * 60000, y.s.lead, y.s.house).ok);
+});
+
+T("申購照比例買：成交紀錄標系統、經理人收到壹則；同壹分鐘兩筆併成壹則；有沒買到的說留在現金；通知不寫是誰", G => {
+  const s = world(G, { us: 1200000, tw: 1200000 }), notes = () => s.lead.stk.notes.filter(x => x.startsWith("有人申購"));
+  G.casStockFix(s.lead).notes = ["舊的"];
+  s.sub(s.h1, 1000000); s.run(s.h1); s.sub(s.h2, 2000000); s.run(s.h2);
+  assert.strictEqual(notes().length, 1, "併成壹則"); assert.strictEqual(s.lead.stk.notes[0], "舊的", "別的通知還在");
+  assert.ok(notes()[0].includes(G.casNum(3000000)), notes()[0]); assert.ok(!notes()[0].includes("留在現金"));
+  assert.ok(s.L.tl.slice(-2).every(x => x.by === "sub")); assert.ok(!s.L.tl.slice(0, 2).some(x => x.by));
+  s.house.stk.tw.st = "closed"; s.lead.stk.notes = [];
+  const G2 = G.NUM.casino.copy.fund, wp = G2.waitPct; G2.waitPct = 100; s.sub(s.h1, 1000000); G.casFundRun(s.h1, s.lead, "L1", s.house, D, 120000); G2.waitPct = wp; // 給得出時間才擋停盤
+  assert.ok(notes()[0].includes("留在現金"), notes()[0]);
+});
 console.log(`casino_fund.test：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);

@@ -19,6 +19,8 @@
 //      真的是同一份資料的寫進 WALLET_SHARED 並說原因。
 //  16. 莊家不用 JSON 複製（12-15：基金護欄用 JSON 複製莊家試算，藏起來的即時匯率 _fx 被丟掉，經理人買賣美股壹律「匯率沒有更新」）：
 //      shared/、functions/ 裡 `JSON.parse(JSON.stringify(house…))`、`(h…)` 就報，改用 copyKeepHidden（shared/core/logic_base.js）。
+//  22. 合併留下的衝突記號（12-24）：進 git 的文字檔全部查。
+//  23. 新加的樣式不多一種差一點點的顏色（12-24）：只看新加的行。全館都沒用過、又跟現成的顏色變數只差一點點就報，會說換成哪個；要保留寫「色碼略過：原因」。
 // 用法：node tools/check/code_rules.cjs [--base origin/main] [--only 1,2,3,4,5]
 //   --base：第 4 項拿哪個版本當基準（CI 用 origin/main）；沒給就自動用 origin/main 和 HEAD 的共同祖先，找不到就跳過第 4 項。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs");
@@ -34,14 +36,11 @@ const PURE_ALLOW = {
 };
 // 2. 無限動畫：「css 檔名」→ { names: 動畫名字, why }。全部都被 rest.js 在 45 秒沒操作時停掉。
 const INFINITE_ALLOW = {
-  "casino.css": { names: ["cas-shake", "slTease", "slChase", "live-pulse"], why: "賭場的氣氛：緊張的牌在抖、拉霸機的燈和「直播中」的紅點" },
-  "coop.css": { names: ["cxThrob", "cxShake", "cxTremble"], why: "合作地下的壓力提示（壓力越高越抖），壹離開那個畫面就沒了" },
-  "fight.css": { names: ["fg-breathe", "fg-blink", "fg-beat", "fg-ants"], why: "打怪物：怪物呼吸、眨眼、倒數心跳、瞄準線的螞蟻線" },
+  "casino.css": { names: ["cas-shake", "slTease", "slRun"], why: "緊張的牌在抖；拉霸機正在轉的時候的燈和線，停了就換成閃幾下的" },
   "fx.css": { names: ["fx-bob"], why: "等你擲骰時骰子輕輕上下浮動" },
   "landscape.css": { names: ["orTurn", "orFade"], why: "「請轉方向」的示意動畫（只在提示畫面）" },
-  "mood.css": { names: ["rm-sway", "rm-stkbob", "rm-roll", "rm-neon", "rm-smoke", "rm-smoke-bg", "rm-glowpulse"], why: "房間氣氛效果（旗幟、霓虹、煙、光暈），這是整個氣氛系統的本體" },
+  "mood.css": { names: ["rm-sway", "rm-glowpulse"], why: "大廳的旗幟、房間光暈（被框蓋住時 rest.js 會停）。賭場的不准一直跑（Issue 1893）" },
   "onescreen.css": { names: ["fusion-orb"], why: "融合祭壇的光球" },
-  "route.css": { names: ["rt-march", "rt-bob"], why: "地下地圖：可走的路在流動、棋子輕輕浮動" },
   "origin.css": { names: ["idleStir"], why: "續集快出現時蓋著的書會抖，等的時候才有（以前寫在 theme_skin.css）" },
   "theme_skin.css": { names: ["tipsy", "hueSpin", "wiggle", "twinkle", "dkBlink"], why: "收藏品和佩佩的小動作（醉、彩虹、搖、閃星、眼睛眨）" },
   "ui.css": { names: ["wobble", "breathe", "blink", "spin", "shakehand"], why: "低理智的晃動、佩佩呼吸眨眼、轉盤、手抖（bout）" },
@@ -270,7 +269,6 @@ const NAME_SCOPE = f => /^(shared|web\/src|functions|tools|test)\/.*\.(js|cjs|mj
 const MONEY_ALLOW = {
   "theme_skin.css|.cand-sk.up i": "技能成長（融合候選），不是錢",
   "theme_skin.css|.cand-sk.down i": "技能成長（融合候選），不是錢",
-  "fight.css|.fg-pop.up": "打怪的紫色彈字（成長），不是錢",
   "lobby.css|.hl-i.up": "頭條「即將發生」的斜體，不是漲跌",
   "bank.css|.bank-book .bank-chg.tag.up": "漲跌標籤是貼圖，字是深咖啡色壓在圖上，不是紅綠字",
   "bank.css|.bank-book .bank-chg.tag.down": "同上",
@@ -345,9 +343,9 @@ function checkTestShared(files, read = defaultRead) {
 }
 
 // 8. 開發用的程式不能進 dist/
-const DEV_ONLY = ["qa_hooks.js", "debug_boot.js", "mock_net.js", "mock/fixtures.json", "mock/copy_mock.js", "mock/fx_mock.js", "mock/play_mock.js"];
+const DEV_ONLY = ["qa_hooks.js", "debug_boot.js", "mock_net.js", "scene_edit.js", "mock/fixtures.json", "mock/copy_mock.js", "mock/fx_mock.js", "mock/play_mock.js"];
 // 誰可以載入它們：qa_hooks、debug_boot 只有 main.js；假伺服器（mock_net.js）只有 debug_boot.js（debug_boot 本身就只有 DEV 才載入）、假資料只有 mock_net.js
-const DEV_IMPORTER = { "mock_net.js": "web/src/core/debug_boot.js", "mock/fixtures.json": "web/src/core/mock_net.js", "mock/copy_mock.js": "web/src/core/mock_net.js", "mock/fx_mock.js": "web/src/core/mock_net.js", "mock/play_mock.js": "web/src/core/mock_net.js" };
+const DEV_IMPORTER = { "mock_net.js": "web/src/core/debug_boot.js", "scene_edit.js": "web/src/core/debug_boot.js", "mock/fixtures.json": "web/src/core/mock_net.js", "mock/copy_mock.js": "web/src/core/mock_net.js", "mock/fx_mock.js": "web/src/core/mock_net.js", "mock/play_mock.js": "web/src/core/mock_net.js" };
 function checkDevOnly(files, read = defaultRead, dist = []) {
   const bad = [];
   for (const f of files) {
@@ -363,7 +361,7 @@ function checkDevOnly(files, read = defaultRead, dist = []) {
       }
     });
   }
-  for (const [name, text] of dist) if (/window\.__qa\b|window\.__mock\b|\bmock-me\b/.test(text)) bad.push(name + "：打包出來的檔裡有 window.__qa／window.__mock／mock-me，開發用的程式（qa_hooks、假伺服器）進了 dist/");
+  for (const [name, text] of dist) if (/window\.__qa\b|window\.__mock\b|\bmock-me\b|__sceneedit/.test(text)) bad.push(name + "：打包出來的檔裡有 window.__qa／window.__mock／mock-me／__sceneedit，開發用的程式（qa_hooks、假伺服器、畫地圖的頁）進了 dist/");
   return bad;
 }
 function distFiles() { // 已經 npm run build 過才有；沒有就不查這段
@@ -492,6 +490,8 @@ function checkShared(files, read = defaultRead, allow = ONE_PLACE) {
 const OWN_BROWSER = { "tools/check/ui_check.cjs": "就是大家用的那一份", "tools/check/crate_check.cjs": "地下的檢查，要一次開兩個人", "tools/dev/perf_idle.cjs": "要錄時間軸", "tools/assets/trailer/cdp.cjs": "預告片，要顯示卡" };
 // 連線埠一律給 0（瀏覽器自己挑沒人用的），用 child.cjs 的 cdpPort(prof) 讀；白名單裡的也要。自己抽亂數會兩個抽到同一個，搶同一個分頁，量錯還算「過」（12-23）
 function checkPort(files, read = defaultRead) { return files.filter(f => /^(tools|test)\/.+\.(c|m)?js$/.test(f) && !/^tools\/check\/code_rules\.cjs$|^test\/tools\/code_rules/.test(f) && /remote-debugging-port=(?!0\b)/.test(read(f))).map(f => `${f}：--remote-debugging-port 要給 0，再用 tools/dev/child.cjs 的 cdpPort(prof) 讀瀏覽器挑到的埠；自己抽的會跟別人撞`); }
+// 連到自己開的那一頁，用 child.cjs 的 cdpPage(prof)：自己讀 /json/list 拿第一個 page，會連到瀏覽器自己跳出來的視窗（12-24）
+function checkMine(files, read = defaultRead) { return files.filter(f => /^(tools|test)\/.+\.(c|m)?js$/.test(f) && !/^tools\/(check\/code_rules|dev\/child)\.cjs$|^test\/tools\/code_rules/.test(f) && /\/json\/list/.test(read(f))).map(f => `${f}：不要自己讀 /json/list 挑分頁，用 tools/dev/child.cjs 的 cdpPage(prof)；第一個 page 可能是瀏覽器自己跳出來的視窗`); }
 function checkBrowser(files, read = defaultRead, allow = OWN_BROWSER) {
   return files.filter(f => /^(tools|test)\/.+\.(c|m)?js$/.test(f) && !allow[f] && !/^tools\/check\/code_rules\.cjs$|^test\/tools\/code_rules/.test(f) && /remote-debugging-port/.test(read(f))).map(f => `${f}：不要自己開無頭瀏覽器，用 tools/check/ui_check.cjs 的 openBrowser()（會排隊、會關乾淨）；要照圖用 npm run shot。真的不行才加進 tools/check/code_rules.cjs 的 OWN_BROWSER 並寫原因`);
 }
@@ -538,6 +538,107 @@ function checkHouseCopy(files, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 20. 有兩種寫法的樣式，-webkit- 的要寫在前面 ----------
+// backdrop-filter: none; -webkit-backdrop-filter: none; 這個順序，打包時會只剩 -webkit- 那句，標準的那句不見：開發版好好的，正式版壞掉。
+// 12-23 手機的數字條因此掉到底下，蓋住五顆分頁鈕。只寫標準的那句就好，打包會自己補 -webkit-。
+const PREFIX_RE = /(?<![\w-])([a-z][a-z-]*)\s*:[^;{}]*;(?:[^{}]*;)?\s*-webkit-\1\s*:/;
+function checkPrefix(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files) {
+    if (!/^web\/src\/css\/.+\.css$/.test(f)) continue;
+    const css = read(f).replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "));
+    for (const m of css.matchAll(/\{([^{}]*)\}/g)) {
+      const hit = PREFIX_RE.exec(m[1]);
+      if (hit) bad.push(`${f}:${css.slice(0, m.index + 1 + hit.index).split("\n").length}：${hit[1]} 後面不要再寫 -webkit-${hit[1]}，打包會把標準的那句丟掉；只留標準的那句（介面開發問題筆記第三節）`);
+    }
+  }
+  return bad;
+}
+// ---------- 21. 狀態的樣式名字不跟別處撞 ----------
+// 12-24 館外地圖的外框多加一個 " ask"，投票框的 .ask { position: fixed; … } 也套上來，整張地圖跑到旁邊。
+// 加上去的狀態（" xxx"、classList 加的）如果剛好是別處單獨會定位的名字，就換一個有前綴的（例：map-asking）。
+const CLASH_OK = new Set(["npk-sr"]); // 只給報讀軟體看的字，本來就要整個套上去
+function checkClash(files, read = defaultRead) {
+  const own = new Map(), bad = [];
+  for (const f of files.filter(x => /^web\/src\/css\/.+\.css$/.test(x))) for (const m of read(f).replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (/position:\s*(fixed|absolute)/.test(m[2])) m[1].split(",").forEach(s => { const x = /^\s*\.([a-z][\w-]*)\s*$/i.exec(s); if (x && !own.has(x[1])) own.set(x[1], f); });
+  }
+  for (const f of files.filter(x => /^web\/src\/.+\.js$/.test(x))) {
+    const src = read(f), hit = (name, at) => { if (own.has(name) && !CLASH_OK.has(name)) bad.push(`${f}:${src.slice(0, at).split("\n").length}：樣式名字「${name}」跟 ${own.get(name)} 的 .${name} 撞名（那邊會改位置），換一個有前綴的`); };
+    for (const m of src.matchAll(/"((?: [a-z][\w-]*)+)"/g)) m[1].trim().split(/\s+/).forEach(n => hit(n, m.index));
+    for (const m of src.matchAll(/[(,] ?"([a-z][\w-]*(?: [a-z][\w-]*)+)"/g)) m[1].split(" ").slice(1).forEach(n => hit(n, m.index)); // 當參數傳進去的：seat(tag, "wait ask")（12-24 地下的位子）
+    for (const m of src.matchAll(/classList\.(?:add|toggle)\("([\w-]+)"/g)) hit(m[1], m.index);
+  }
+  return bad;
+}
+// ---------- 22. 沒有合併留下的衝突記號 ----------
+// 12-24 併 main 有衝突，腳本沒停，記號跟著路線圖提交上去；其他檢查都說過。進 git 的文字檔全部查，要合併用 tools/release/merge_main.cjs。
+const CONFLICT = "^(<<<<<<<|>>>>>>>) ";
+function conflictFiles(cwd = ROOT) { // 讓 git 先挑出有記號的檔：不用把每個檔都讀進來，圖和聲音也會跳過
+  const r = spawnSync("git", ["grep", "-zlIE", "--untracked", "-e", CONFLICT], { cwd, encoding: "utf8", maxBuffer: 1 << 26 });
+  if (r.status !== 0 && r.status !== 1) throw new Error("找衝突記號的 git grep 沒跑成：" + (r.stderr || r.error)); // 1 是沒找到
+  return r.stdout.split("\0").filter(Boolean);
+}
+function checkConflict(files, read = defaultRead) {
+  const re = new RegExp(CONFLICT);
+  return files.flatMap(f => read(f).split("\n").flatMap((l, i) => re.test(l) ? [`${f}:${i + 1}：合併留下的衝突記號「${l.trim().slice(0, 30)}」，兩邊選好再刪掉`] : []));
+}
+// ---------- 24. 進了 git 的檔換行要是 LF（12-24） ----------
+// 一支檔整份變成 CRLF，改幾行看起來像整支重寫，別人併的時候整片衝突。只看 git 裡存的那份（i/），Windows 簽出來是 CRLF 沒關係。
+function eolFiles(cwd = ROOT) {
+  const r = spawnSync("git", ["ls-files", "-z", "--eol"], { cwd, encoding: "utf8", maxBuffer: 1 << 26 });
+  if (r.status !== 0) throw new Error("看換行的 git ls-files 沒跑成：" + (r.stderr || r.error));
+  return r.stdout.split("\0").flatMap(l => { const m = /^i\/(crlf|mixed)\s[^\t]*\t(.+)$/.exec(l); return m ? [{ file: m[2], eol: m[1] }] : []; });
+}
+const checkEol = list => list.map(x => `${x.file}：git 裡存的換行是 ${x.eol}，要是 LF。改法：node -e "const f=process.argv[1],s=require('fs');s.writeFileSync(f,s.readFileSync(f,'utf8').split('\\r\\n').join('\\n'))" ${x.file} 然後 git add ${x.file}`);
+// ---------- 23. 新加的樣式不多一種差一點點的顏色（只看新加的行，12-24） ----------
+// 樣式裡寫死的六碼色碼有九百多種，很多跟現成的變數只差一點。這條只擋「全館樣式都沒用過，而且旁邊就有很接近的變數」的，訊息會說換成哪個。
+// 漸層、陰影、SVG 圖、var() 的備用色、自己定義變數、帶透明度的八碼不查。真的要用自己的顏色，在那一行加「色碼略過：原因」。
+// 12-24 拿三天內合併的 PR 倒著試過（數字在那天的日誌）。沒有接近變數的顏色也擋的話，大家只能一直寫略過。
+const HEX_SKIP = "色碼略過", HEX_NEAR = 4, HEX_RE = /#[0-9a-fA-F]{6}(?![\w-])/g; // HEX_NEAR：CIE76 色差，4 以內要並排才看得出差別。放到 8 會擋掉四分之一改樣式的 PR，而且有些看得出不同
+const HEX_VARS = ["web/src/css/core/ui.css", "web/src/css/core/theme.css", "web/src/css/core/onescreen.css"], HEX_NOT = /^--(money|r)-|^--(good|bad|wallNow)$/; // 錢、稀有度、好壞有自己的意思，牆的顏色會跟著理智變，不拿來建議
+const ROOM_VAR = "web/src/css/core/onescreen.css"; // 這支的變數只有套了骨架的廳（.onescreen-room）拿得到
+function lab(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)), t = v => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+  const x = t((r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047), y = t(r * 0.2126 + g * 0.7152 + b * 0.0722), z = t((r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+const blank = m => m.replace(/[^\n]/g, " "); // 挖掉但留著換行，行號才對
+function hexUses(css) { // 要查的色碼：{ line, hex }
+  const t = css.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/url\((?:"[^"]*"|'[^']*'|[^)]*)\)/g, blank).replace(/var\([^()]*\)/g, blank), out = [];
+  for (const m of t.matchAll(/([\w-]+)\s*:([^;{}]*)(?=[;}])/g)) {
+    if (/^--|shadow|filter/.test(m[1]) || /gradient\(/.test(m[2])) continue;
+    for (const x of m[2].matchAll(HEX_RE)) out.push({ line: t.slice(0, m.index + m[0].length - m[2].length + x.index).split("\n").length, hex: x[0].toLowerCase() });
+  }
+  return out;
+}
+function colorVars(read) { // 變數名 → { hex, room }；後面的檔蓋掉前面的
+  const out = new Map();
+  for (const f of HEX_VARS) for (const b of read(f).replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(?:^|[}\s])(?::root|\.onescreen-room)\s*\{([^{}]*)\}/g))
+    for (const m of b[1].matchAll(/(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})(?![\w-])/g)) if (!HEX_NOT.test(m[1])) out.set(m[1], { hex: m[2].toLowerCase(), room: f === ROOM_VAR, both: f === ROOM_VAR && out.has(m[1]) }); // both：骨架外也有同名的，但是別的顏色
+  return out;
+}
+function usedHex(base) { // 改之前全館的樣式用過哪些色碼
+  const b = resolveBase(base); if (!b) return new Set();
+  return new Set((git(["grep", "-hoiE", "#[0-9a-f]{6}", b, "--", "web/src/css"]).stdout || "").split("\n").filter(Boolean).map(x => x.toLowerCase()));
+}
+function checkHex(added, used, read = defaultRead, near = HEX_NEAR) {
+  const bad = [], css = [...added].filter(([f]) => /^web\/src\/css\/.+\.css$/.test(f)); if (!css.length) return bad;
+  const vars = [...colorVars(read)].map(([name, v]) => ({ name, ...v, lab: lab(v.hex) }));
+  for (const [f, lines] of css) {
+    let src; try { src = read(f); } catch (e) { continue; }
+    const arr = src.split("\n"), seen = new Set();
+    for (const u of hexUses(src)) {
+      if (!lines.has(u.line) || used.has(u.hex) || seen.has(u.line + u.hex)) continue;
+      seen.add(u.line + u.hex);
+      const c = lab(u.hex), best = vars.map(v => ({ v, d: Math.hypot(...v.lab.map((n, i) => n - c[i])) })).sort((p, q) => p.d - q.d)[0];
+      if (!best || best.d > near) continue;
+      const raw = arr[u.line - 1] || "", why = new RegExp(HEX_SKIP + "[：:]\\s*[^\\s*]{2,}").test(raw); if (why) continue;
+      bad.push(`${f}:${u.line}：新的顏色 ${u.hex} 跟 ${best.v.name}（${best.v.hex}）只差一點點，改用 var(${best.v.name})${best.v.both ? "（只有 .onescreen-room 裡是這個顏色）" : best.v.room ? `（只有 .onescreen-room 裡有；別的地方寫 var(${best.v.name}, ${best.v.hex})）` : ""}。真的要自己的顏色，在那一行加 /* ${HEX_SKIP}：原因 */${raw.includes(HEX_SKIP) ? "（現在沒有寫原因）" : ""}`);
+    }
+  }
+  return bad;
+}
 // ---------- 主程式 ----------
 const CHECKS = {
   1: { name: "shared/ 是純函式", run: (files, o) => checkPure(files, o.read) },
@@ -557,7 +658,12 @@ const CHECKS = {
   16: { name: "莊家不用 JSON 複製（藏起來的匯率會不見）", run: (files, o) => checkHouseCopy(files, o.read) },
   17: { name: "會捲的框不牽動外層、背景重畫不吃點擊", run: (files, o) => { const a = addedLines(o.base); return a ? checkReach(a, o.read) : []; } },
   18: { name: "畫面的元素不共用同一份", run: (files, o) => checkShared(files, o.read) },
-  19: { name: "開無頭瀏覽器只用同一份", run: (files, o) => [...checkBrowser(files, o.read), ...checkPort(files, o.read)] },
+  19: { name: "開無頭瀏覽器只用同一份", run: (files, o) => [...checkBrowser(files, o.read), ...checkPort(files, o.read), ...checkMine(files, o.read)] },
+  20: { name: "-webkit- 的樣式不寫在標準的後面", run: (files, o) => checkPrefix(files, o.read) },
+  21: { name: "狀態的樣式名字不跟別處撞", run: (files, o) => checkClash(files, o.read) },
+  22: { name: "沒有合併留下的衝突記號", run: (files, o) => checkConflict(o.read === defaultRead ? conflictFiles() : files, o.read) },
+  23: { name: "新加的樣式不多一種差一點點的顏色（用變數）", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 23 項跳過；CI 會跑）"); return []; } return checkHex(a, usedHex(o.base), o.read); } },
+  24: { name: "進了 git 的檔換行是 LF", run: (files, o) => checkEol(o.read === defaultRead ? eolFiles() : []) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -576,4 +682,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };

@@ -1,6 +1,6 @@
 // 本週到期清單（12-11 翊文：地圖落後沒人知道，「要怎麼讓以後不發生」）：帳本和設定表裡有日期的計畫，7 天內到期或已經過期、還沒做的
 //   node tools/content/day/due.cjs [--date 2026-12-14] [--days 7]；day:plan 開頭也會印
-//   管五種：下幾週的劇本（extend.weeks.<週>.script）、地圖點（world.mapPlan）、伏筆（foreshadow）、設定回收（content/story/registry.json）、要交的檔（main.deliverables，找 repo 裡有沒有那個檔名）
+//   管七種：挑好、還沒寫進劇本的珍藏（extend.raresLater）、等著放的地下場景（extend.scenesLater）、下幾週的劇本（extend.weeks.<週>.script）、地圖點（world.mapPlan）、伏筆（foreshadow）、設定回收（content/story/registry.json）、要交的檔（main.deliverables，找 repo 裡有沒有那個檔名）
 "use strict";
 const fs = require("fs"), path = require("path");
 const { writeDay } = require("./day_lib.cjs");
@@ -16,7 +16,10 @@ function dueList({ ledger, spots, registry, date, G, days = 7, hasFile = () => f
   list(L.foreshadow).forEach(f => { if (f && !f.closed && /^\d{4}-W\d{2}$/.test(f.due || "") && f.due <= week) add("伏筆", f.id, f.what, f.due, f.due < G.isoWeek(date)); });
   list(registry && registry.list).forEach(r => { if (r && r.status === "planted" && /^\d{4}-W\d{2}$/.test(r.payoff || "") && r.payoff <= week) add("設定回收", r.id, r.name, r.payoff, r.payoff < G.isoWeek(date)); });
   list(L.main && L.main.deliverables && L.main.deliverables.list).forEach(d => { if (d && d.from <= until && !hasFile(d.find)) add("要交（" + d.who + "）", d.id, d.what, d.from, d.from <= date); });
+  list(L.extend && L.extend.scenesLater && L.extend.scenesLater.list).forEach(s => { if (s && s.since <= until) add("地下場景", s.id, "延伸劇情世界搬：npm run scene -- later --put", s.since, s.since <= date); });
   const weeks = (L.extend && L.extend.weeks) || {};
+  // 挑好的珍藏：寫劇本要早，提早 14 天多列；那天的劇本已經有這幅就消掉（12-24）
+  list(L.extend && L.extend.raresLater && L.extend.raresLater.list).forEach(r => { if (!r || r.date > G.addDays(until, 14)) return; const s = ((weeks[G.isoWeek(r.date)] || {}).script || {})["d" + G.weekDayNo(r.date)]; if (!list(s && s.add).some(x => x && x.text === r.name)) add("珍藏", r.date, "寫進那天的劇本（帳本 extend.raresLater）", r.date, r.date <= date); });
   for (let d = 7; d <= days; d += 7) { const w = G.isoWeek(G.addDays(date, d)); if (w >= "2026-W52" && !(weeks[w] && weeks[w].script)) add("劇本", w, "這週的劇本還沒寫", w, false); } // extend 只排到 W53，之後的週也要提醒
   return out.sort((a, b) => a.due.localeCompare(b.due));
 }

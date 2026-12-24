@@ -32,5 +32,15 @@ T("doc:new 的 fun 欄會變成那一行，而且過得了檢查", () => {
   const f = path.join(ydir, "12-19_翊文_文.md"); fs.writeFileSync(f, t);
   assert.strictEqual(L.check(f).length, 0, L.check(f).join("\n"));
 });
+T("doc:new 的原因：why 不加引號，said 才加；舊的 reason 要擋、舊的習慣要提醒", () => {
+  const { logText, decisionText, whyHint } = require("../../tools/content/new_doc.cjs"), mk = o => logText(Object.assign({ topic: "x", type: "文件" }, o), "2026-12-24 10:00:00", "1");
+  assert.ok(mk({ why: ["自己的話", "第二段"] }).includes("## 為什麼要改\n\n自己的話\n\n第二段\n\n## 改了什麼"), "why 不能自動加引號");
+  assert.ok(mk({ why: "自己的話", said: "原話" }).includes("## 為什麼要改\n\n自己的話\n\n> 「原話」\n\n## 改了什麼"), "said 才加引號");
+  assert.throws(() => mk({ why: ["原話"], reason: ["自己的話"] }), /reason 這格沒有了：原因寫 why.*said/);
+  const d = decisionText({ title: "x", why: ["因為"], said: ["好"], body: "## 決定", outdated: [] }, "0001", "2026-12-24"); assert.ok(d.includes("## 背景\n\n因為\n\n翊文：\n\n> 「好」\n\n## 決定"));
+  const only = decisionText({ title: "x", why: ["因為"], body: "## 決定", outdated: [] }, "0001", "2026-12-24"); assert.ok(only.includes("## 背景\n\n因為\n\n## 決定") && !only.includes("「"), "決定也一樣：沒有原話就不能看起來像誰說的");
+  assert.throws(() => decisionText({ title: "x", reason: ["a"], body: "b", outdated: [] }, "0001", ""), /reason/);
+  assert.ok(/放 said/.test(whyHint({ why: ["改成這樣"] })) && /搬到 said/.test(whyHint({ why: ["「改成這樣」"], said: ["好"] }))); assert.strictEqual(whyHint({ why: ["a"], said: ["b"] }), ""); assert.strictEqual(whyHint({ said: ["b"] }), "");
+});
 console.log(`好不好玩審查的日誌檢查：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);

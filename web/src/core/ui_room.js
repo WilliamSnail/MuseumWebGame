@@ -4,7 +4,7 @@
 // ================================================================
 import { CORE_TOTAL, clampN, num } from "../../../shared/core/logic.js";
 import { pickText } from "../../../shared/story/choice.js";
-import { ADDONS, HIDE_CHROME, P, navTo, ptNode } from "./ui_core.js"; import { $$, UI, btn, h, icon, snd } from "./ui_dom.js";
+import { ADDONS, HIDE_CHROME, P, navTo, ptNode } from "./ui_core.js"; import { $$, UI, btn, h, icon, snd } from "./ui_dom.js"; import { pageReady, turnPage } from "./ui_pageturn.js";
 
 export const BOOK_ACTIONS = {};
 
@@ -34,8 +34,10 @@ export function roomHead(title, sub, ...extra) {
 // 收起來會發 bookclose，讀到最後壹頁會發 bookread，圖書館（rooms/origin/ui_origin.js）聽了更新數字和打勾
 export function bookBack(reader, count) {
   const main = reader.closest ? reader.closest(".origin-main") : null; if (!main) return null;
+  const root = main.parentElement; // 手機的圖書館整頁捲（onescreen-flow）：翻開書先拿掉，收起來再放回去、回到剛剛捲到的地方
+  if (root && root.classList.contains("onescreen-flow")) { main.__flowY = window.scrollY; root.classList.remove("onescreen-flow"); window.scrollTo(0, 0); }
   main.classList.add("book-open");
-  const close = () => { main.classList.remove("book-open"); $$(".og-bk.on, .uk-feature.on", main).forEach(x => x.classList.remove("on")); snd("flip"); main.dispatchEvent(new CustomEvent("bookclose")); };
+  const close = () => { main.classList.remove("book-open"); $$(".og-bk.on, .uk-feature.on", main).forEach(x => x.classList.remove("on")); snd("flip"); main.dispatchEvent(new CustomEvent("bookclose")); if (main.__flowY != null && main.isConnected) { main.parentElement.classList.add("onescreen-flow"); window.scrollTo(0, main.__flowY); main.__flowY = null; } };
   return h("div", { class: "book-top" }, h("button", { type: "button", class: "book-back", onClick: close }, h("span", { class: "bb-p" }, icon("arrowLeft"), `回${main.dataset.from || "書櫃"}`), h("span", { class: "bb-w" }, "✕ 收起來")), count || null);
 }
 export function bookRead(reader) { const main = reader.closest ? reader.closest(".origin-main") : null; if (main) main.dispatchEvent(new CustomEvent("bookread")); }
@@ -63,7 +65,7 @@ export function bookReader(reader, title, pages, o = {}) {
     next.classList.toggle("to-next", !!more);
     next.replaceChildren(...(more ? [h("span", null, "下壹本"), h("b", null, more.title)] : [h("span", null, last ? "讀完了" : "下壹頁")]), ...(last && !more ? [] : [icon("arrowRight")]));
   };
-  const flip = d => { const j = clampN(i + d, 0, pages.length - 1); if (j !== i) { i = j; snd("flip"); draw(); } };
+  const flip = d => { const j = clampN(i + d, 0, pages.length - 1); if (j !== i) { i = j; snd("flip"); turnPage(book, d, draw); } };
   let sx = null;
   page.addEventListener("pointerdown", e => { sx = e.clientX; });
   page.addEventListener("pointerup", e => { if (sx != null && Math.abs(e.clientX - sx) > 40) flip(e.clientX < sx ? 1 : -1); sx = null; });
@@ -71,7 +73,7 @@ export function bookReader(reader, title, pages, o = {}) {
     bookBack(reader, count), h("h2", { class: "book-title" }, title), pages.some(p => typeof p === "string" && /\[\[/.test(p)) ? h("p", { class: "book-hint" }, icon("sparkle"), " 書裡發亮的字可以點") : null,
     page, h("div", { class: "book-nav" }, prev, next), h("div", { class: "book-gains", "aria-live": "polite" }));
   reader.replaceChildren(book);
-  draw();
+  draw(); if (pages.length > 1) pageReady(book);
   book.focus({ preventScroll: true });
 }
 

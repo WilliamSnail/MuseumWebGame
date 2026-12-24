@@ -1,6 +1,5 @@
 /* 外匯（決定 0171，rooms/bank/bank_fx.js）：銀行「外匯」頁籤。前綴 bank-fx-（bank- 底下，docs/規則/class名單.md） */
 
-
 /* 四對報價：2×2 的大鈕，選中的金框 */
 .bank-fx-pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .bank-fx-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "rate chg"; align-items: baseline; gap: 2px 8px; min-width: 0; min-height: 62px; padding: 7px 10px; border: 1px solid rgba(214, 178, 94, .65); border-radius: 10px; background: linear-gradient(160deg, #24365A, #142036); color: #EEF1F6; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
@@ -87,3 +86,5 @@
 /* 貨幣對前面的小國旗（bank_fx_flags.js，翊文 12-04） */
 .bank-fx-flags { display: inline-flex; gap: 2px; flex: none; }
 .bank-fx-flag { display: block; width: 22px; height: 15px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+/* 手機：「平倉（下壹分鐘成交）」不折行，旁邊的「改停損停利」就不會跟著變高（12-24） */
+@media (max-width: 760px) and (orientation: portrait) { .bank-onescreen .bank-fx.phone .bank-fx-acts .bank-btn { flex: 1 1 auto; min-width: 0; padding: 0 6px; letter-spacing: 0; white-space: nowrap; font-size: var(--type-small); } }

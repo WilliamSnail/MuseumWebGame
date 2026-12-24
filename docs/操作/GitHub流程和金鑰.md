@@ -33,11 +33,11 @@
 | `discord-test.yml` | 發一則測試訊息，確認 token、頻道、權限對不對 | 懷疑 bot 壞了的時候 |
 | `discord-log.yml` | 看 Yuga Bot 每個指令花多久（只印時間、狀態碼、耗時） | 查 bot 慢、沒回應 |
 | `firebase-task.yml` | 正式 Firebase 的固定動作（決定 0038、0158） | 只讀的 AI 自己跑；**會寫東西的只有翊文要求時** |
-| `discord-scheduled.yml`、`weekly-board.yml`、`deploy.yml` | 定時館訊、每週榜單、合併後部署（部署完只補發到期的館訊）。預約公告 12-06 起每 15 分鐘檢查一次（台灣每小時 05、20、35、50 分），改 `announce.json` 不用再跑 `announce:sync` | 自動跑，不用按 |
+| `discord-scheduled.yml`、`weekly-board.yml`、`deploy.yml` | 定時館訊、每週榜單、合併後部署（部署完補發到期的館訊；還沒到時間，由 `discord-wait.yml` 等到 08:30）。預約公告 12-06 起每 15 分鐘檢查一次（台灣每小時 05、20、35、50 分），改 `announce.json` 不用再跑 `announce:sync` | 自動跑，不用按 |
 
 ## 四、發 Discord 公告的規矩
 
-> **11-15 起，平常上線不發 Discord**（翊文：「Discord更新太洗板了，可不可以調一下」→「晚上8點發」）：玩家看得到的改動只加館方公告（`npm run notice`），**11-28 起每天 18:17 發一則**（翊文 11-27「整合壹起 就18:17發壹次」）：上面是館訊（最近 3 天發布、還沒發過的館方公告），下面是傍晚行情（台股收盤＋美股盤前），由伺服器排程發（`functions/stock/evening_post.js`，掛在 `stockDivTick`）；沒有新公告、兩邊都沒開盤就不發。以前 20:00 的館訊彙整（`functions/discord/digest.js`）11-28 起不發。早上另有「美股晨間行情」跟今日館訊一起發（`announce.cjs`）。`ship --say` 只印提醒、不發。**只有大更新才馬上發**：新廳開放、全館活動開跑、壞掉修好要通知大家，用 `ship --say-now "…"` 或 `npm run say`。**多行文字一定放檔案**：`ship --say-now-file 檔案`、`npm run say -- --file 檔案`（Windows 上 npm run 經過 cmd.exe，參數裡換行後面會被切掉；11-17「集團股開放買賣」只發出標題）。今日館訊（`discord-scheduled.yml`）照舊：排程部署成功後馬上發，定時備援在 09:17、09:37。
+> **11-15 起，平常上線不發 Discord**（翊文：「Discord更新太洗板了，可不可以調一下」→「晚上8點發」）：玩家看得到的改動只加館方公告（`npm run notice`），**11-28 起每天 18:17 發一則**（翊文 11-27「整合壹起 就18:17發壹次」）：上面是館訊（最近 3 天發布、還沒發過的館方公告），下面是傍晚行情（台股收盤＋美股盤前），由伺服器排程發（`functions/stock/evening_post.js`，掛在 `stockDivTick`）；沒有新公告、兩邊都沒開盤就不發。以前 20:00 的館訊彙整（`functions/discord/digest.js`）11-28 起不發。早上另有「美股晨間行情」跟今日館訊一起發（`announce.cjs`）。`ship --say` 只印提醒、不發。**只有大更新才馬上發**：新廳開放、全館活動開跑、壞掉修好要通知大家，用 `ship --say-now "…"` 或 `npm run say`。**多行文字一定放檔案**：`ship --say-now-file 檔案`、`npm run say -- --file 檔案`（Windows 上 npm run 經過 cmd.exe，參數裡換行後面會被切掉；11-17「集團股開放買賣」只發出標題）。今日館訊（`discord-scheduled.yml`）照舊：08:30 以後才發（清晨部署完由 `discord-wait.yml` 等到時間），定時備援的鐘點看 `tools/content/discord/announce.cjs` 的 `FIXED_CRONS`、`PERIODIC_CRON`。
 
 1. **可以直接發，不用先問**（翊文 12-18：「可以直接發Discord不用再問我了」）。發出去就收不回來，先 dry run 看過全文。
 2. 遊戲裡也要有館方公告（`npm run notice`，檔在 `content/notices/`），不能只發 Discord。
@@ -50,7 +50,7 @@
 - **每週劇情的 Claude 排程**：每天 03:37（台灣，翊文 12-23 改）在雲端跑，週一排這週、週二到週日寫今天，開 PR、合併、部署。
   - 做法全部寫在 `content/schedule/README.md`（排程網址、環境、失敗了怎麼辦都在那裡）。
   - 限時活動、預約公告也是它寫進 `content/weeks/<週>/week.json` 的 `events`、`content/schedule/announce.json`；到時間由 `discord-scheduled.yml` 發到 Discord（預約公告在下一次 15 分鐘檢查發，時間排在 05、20、35、50 分最準）。
-- **部署完**：`deploy.yml` 只補發到時間還沒發的今日館訊、預約公告。館方公告不在這裡發（第四節）。
+- **部署完**：`deploy.yml` 補發到時間還沒發的今日館訊、預約公告；時間還沒到（清晨部署完），就叫 `discord-wait.yml` 等到 08:30 再發。GitHub 的定時只當備援，常晚兩個多小時。館方公告不在這裡發（第四節）。
 - 所以：**每週內容、每天的館訊、活動開跑的通知都是自動的**。手動的 `discord-announce.yml` 只用在翊文另外交代的公告（例如改版說明）。
 - 臨時加活動（例如 11-12 的「掉進地下的找零」）：寫進這週的 `week.json` 的 `events`，跑 `node tools/content/day/week_check.cjs content/weeks/<週>`，走 PR 上線；開跑時 Discord 會自己發。
 
@@ -66,6 +66,8 @@ GitHub 的設定不在 repo 裡，下一個人看不到，所以寫在這裡。1
 | rebase 合併（`allow_rebase_merge`） | 關 | 同上 |
 
 - main 的保護設定不動（AGENTS.md 第 6 節）。
-- `tools/check/actions_health.cjs`（每天 20:10 的「自動流程健康檢查」）會查：上面的設定被改掉、超過 7 天沒併也沒開 PR 的遠端分支。有就寫進 issue「自動流程失敗通報」。
-- 本機分支由 `tools/dev/wt_clean.cjs` 收（`ship` 上線後在背景跑）：工作副本收掉時一起刪它的分支；已併進 main、或剛好是已合併 PR 的 head（squash 合併的）、沒有工作副本在用、6 小時內沒 commit 的分支也刪。`node tools/dev/wt_clean.cjs` 只列出來，`--do` 才刪。
+- `tools/check/actions_health.cjs`（「自動流程健康檢查」，排在每天 20:10，GitHub 常常拖到隔天清晨才跑）會查：過去 24 小時失敗、之後同一件事還沒成功過的流程（「瀏覽器檢查」是手動送去量畫面的，不算）、定時的流程太久沒跑、上面的設定被改掉、整套測試當成明天和七天後會不會變紅、超過 7 天沒併也沒開 PR 的遠端分支。有就寫進 issue「自動流程失敗通報」；都沒有、那則最後一次留言也超過 24 小時，就留一句、關掉（決定 0233）。
+- 用完的工作副本和本機分支由 `tools/dev/wt_clean.cjs` 收，開新副本（`npm run wt`）和 `ship` 上線後都會在背景跑，不用自己記：工作副本收掉時一起刪它的分支；已併進 main、或剛好是已合併 PR 的 head（squash 合併的）、沒有工作副本在用、6 小時內沒 commit 的分支也刪。`node tools/dev/wt_clean.cjs` 只列出來，`--do` 才刪。收了什麼記在 `.git/wt_clean.log`，分支有寫提交的代號，刪錯了用 `git branch 名字 代號` 救回來。
+- 兩種副本不會自己收：有沒進 git 的檔（照片、資料）的，和鎖住的。一直要用的副本自己鎖：`git worktree lock 路徑 --reason "誰在用"`；不用了跑 `git worktree unlock 路徑`。
+- 超過 7 天沒動、還沒併的分支和副本，工具只列在清單最後面，不會刪：要不要留問翊文。
 - 要改回來：repo 的 Settings → General → Pull Requests；或 `gh api -X PATCH repos/WilliamSnail/MuseumWebGame -F allow_squash_merge=true`。改之前先改這張表和 actions_health 的 `REPO_WANT`。

@@ -52,20 +52,20 @@ export function parts(v, rows) {
   const stock = g("持股市值") + g("集團股"), fund = g("基金"), fx = g("外幣（約）") + g("槓桿保證金（約）");
   const cashAll = (v.cash || 0) + (v.save ? v.save.save : 0) + terms + bonds, locked = v.lockedChips || 0;
   const owe = (v.loan ? v.loan.list.reduce((n, x) => n + x.owe, 0) : 0) + (v.stocks && v.stocks.margin ? v.stocks.margin.owe : 0);
-  const gap = Math.round((v.net || 0) - (cashAll + locked + stock + fund + fx - owe)); // 館內股票的差額：淨值用當天開盤價算，持股市值用盤中價；併進股票，加起來才等於淨值（翊文 12-20：「併進投資部位」）
+  const gap = Math.round((v.net || 0) - (cashAll + locked + stock + fund + fx - owe)); // 淨值和上面幾類對不起來的零頭併進股票，加起來才等於淨值（翊文 12-20：「併進投資部位」）
   return { stock: stock + gap, fund, fx, cashAll, locked, owe, deposit: cashAll - (v.cash || 0) };
 }
 export const histOf = v => (Array.isArray(v.netHist) ? v.netHist.filter(x => x && x.d && x.n != null) : []);
 export function dayChange(v, hist) {
   const last = hist[hist.length - 1], prev = hist[hist.length - 2];
   if (!last || !prev) return null;
-  const d = v.net - prev.n; return { d, base: prev.n, since: prev.d === addDays(last.d, -1) ? null : md(prev.d) };
+  const d = v.net - prev.n - (last.j || 0); return { d, base: prev.n, since: prev.d === addDays(last.d, -1) ? null : md(prev.d) };
 }
 
 // ---------- 六張卡 ----------
 function balance(v, rows, o) {
   const P = parts(v, rows), hist = histOf(v), ch = dayChange(v, hist), c = v.stocks && v.stocks.credit;
-  const net = h("div", { class: "bank-hm-net" },
+  const net = h("div", { class: "bank-hm-net bank-plate" },
     h("span", { class: "bank-hm-lab" }, "帳戶總淨值"), h("b", { class: "bank-hm-big" }, v.net < 0 ? "−" + fmt(-v.net) : fmt(v.net)),
     ch ? h("p", { class: "bank-hm-day " + tone(ch.d) }, h("small", null, ch.since ? `比 ${ch.since}` : "今日變動"), h("span", null, `${arrow(ch.d)} ${withPct(ch.d, ch.base)}`))
       : h("p", { class: "bank-hm-day" }, h("small", null, "今日變動"), h("span", null, hist.length ? "明天就看得到" : "還沒有昨天的紀錄")));
@@ -180,7 +180,7 @@ export function homePane(v, o) {
 export function homeHelp() {
   return [
     ["這一頁是什麼", ["進銀行先看到這頁：帳戶、通知、投資組合、行情壹次看完。要動錢，去上面其他頁籤。", "手機上的財報、經濟，用最上面那排「首頁、財報、經濟」切換，往下捲也看得到。", "手機上通知只露最要緊的壹則，點壹下看全部；每壹格都能點，點了去那壹頁。"]],
-    ["數字怎麼來", ["帳戶總淨值＝現金＋存款＋館債＋股票＋基金＋外幣，扣掉借款。館內的股票照今天的開盤價算，跟股票頁的盤中價會差壹點。", "基金有四種：自己管的（只算自己那份）、持有館友的、館方的、做高放空的部位；等成交的錢和還沒入帳的贖回也算。", "今日變動＝現在的淨值減前壹次進館記下的淨值；中間隔了沒進館的日子，會寫「比 MM-DD」。", "總值圖每天記壹筆（只記你有進館的日子），沒進館的日子用虛線接起來。最多 90 天。"]],
+    ["數字怎麼來", ["帳戶總淨值＝現金＋存款＋館債＋股票＋基金＋外幣，扣掉借款。館內的股票照現在的市價算，跟股票頁的市值是同壹個數。", "基金有四種：自己管的（只算自己那份）、持有館友的、館方的、做高放空的部位；等成交的錢和還沒入帳的贖回也算。", "今日變動＝現在的淨值減前壹次進館記下的淨值；中間隔了沒進館的日子，會寫「比 MM-DD」。", "總值圖每天記壹筆（只記你有進館的日子），沒進館的日子用虛線接起來。最多 90 天。"]],
     ["投資組合", ["四類：股票和集團股、基金、外幣和槓桿保證金、現金存款和館債。圓環不含借款，借款另外寫在下面。", "每壹類都有自己的形狀和百分比，不只看顏色。"]],
     ["重要通知", ["今天到期或逾期的借款、快被強平的外匯保證金排最前面，後面是 3 天內到期的借款和館債、結算、門票入帳、掛單。同壹天到期的合成壹則。"]],
     ["在基金帳戶", ["切到「基金帳戶」時首頁不能按：它講的是你自己的錢包。先切回我的錢包。"]],

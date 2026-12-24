@@ -18,12 +18,14 @@ import { NUM, SKILLS } from "../core/config.js";
 import { CATS, DAY_MS, DAY_START_HOUR, TZ_HOURS, addDays, asList, canStartCellar, cellarFloor, clampN, cureByTask, daysBetween, exhibitById, fromKey, hashStr, isFree, optOf, parseDice, rollExpr, splitSan, weekIndex } from "../core/logic_base.js";
 import { cleanEvents, eventListLine } from "./events.js";
 import { STORY_ITEMS, isPlain, storyState } from "./state.js";
-import { cellarOpen, pocketGain, pocketPick } from "../cellar/items.js";
+import { pocketGain, pocketPick } from "../cellar/items.js";
 import { growSkill, limitedNames, rangeWords, shopOnSale } from "../core/shop.js";
 import { casArtMarkViewed, casArtViewCredit } from "../casino/art.js";
 import { choiceFlat } from "./choice.js";
 import { voteDay } from "./vote.js";
 import { fetchOf } from "./fetch.js";
+import { mapMarkKey } from "../world/map.js";
+import { hatGiveOf, hatSwaps } from "../social/hatcraft.js";
 
 // ---------- 固定的種類（排程只能從這裡挑；要新的種類得寫程式、走一般的 PR） ----------
 // 任務：when ＝ daily（只能當每日任務）、weekly（只能當每週任務）、both；min ＝大約幾分鐘做得完（檢查「每天做得完」用）
@@ -41,6 +43,7 @@ export const STORY_TASKS = {
   cellar: { when: "both", min: 4, pts: 40 },     // 在地下收藏庫走到 B{floor}
   spot: { when: "both", min: 4, pts: 40 },       // 找到這週多出來的房間（room ＝房間的 id）
   fetch: { when: "daily", min: 4, pts: 40 },     // 去地下找某樣東西（at ＝當天 cellarScene 裡的東西，或 "thing" ＝這週那樣；shared/story/fetch.js）。新的地下打開以後才能用
+  map: { when: "daily", min: 1, pts: 15 },       // 去館外地圖找哪裡變了（at ＝那天換了句子的點；shared/world/map.js）
   casino: { when: "daily", min: 1.5, pts: 20, act: 1, chip: 1 },  // 在賭場打壹手 21 點（不設輸贏、不設下注額）
   bank: { when: "daily", min: 1.5, pts: 20, act: 1, chip: 1 },    // 在銀行存壹筆
   food: { when: "daily", min: 1, pts: 15, act: 1, chip: 1 },      // 到餐車吃壹樣東西
@@ -283,7 +286,7 @@ const roomOf = (W, id) => W ? W.rooms.find(r => r.id === id) || null : null;
 export function showOfDay(W, n) { const d = dayOf(W, n); return d && d.show ? d.show : null; }
 export function taskTarget(t, W) {
   if (t.kind === "show") { const s = showOfDay(W, t.day); return s ? s.works.length : 1; }
-  if (t.kind === "read" || t.kind === "spot" || t.kind === "fetch" || t.kind === "ending" || t.kind === "cellar" || (STORY_TASKS[t.kind] && STORY_TASKS[t.kind].act)) return 1;
+  if (t.kind === "read" || t.kind === "spot" || t.kind === "fetch" || t.kind === "map" || t.kind === "ending" || t.kind === "cellar" || (STORY_TASKS[t.kind] && STORY_TASKS[t.kind].act)) return 1;
   return t.n;
 }
 // 任務的字（畫面用）
@@ -301,6 +304,7 @@ export function taskText(t, W) {
     case "cellar": return `在地下收藏庫走到 B${t.floor || 1}`;
     case "spot": { const r = roomOf(W, t.room); return r ? (r.hint || `去 B${r.floor} 看看`) : "找到這週多出來的地方"; }
     case "fetch": { const f = fetchOf(t, W); return f ? `去地下找「${f.look}」` : "去地下找東西"; }
+    case "map": return "到館外地圖找哪裡變了"; // 不寫是哪裡：交代人的話就是提示
     case "casino": return "到賭場打壹手 21 點";
     case "bank": return "到銀行存壹筆";
     case "food": return "到餐車吃壹樣東西";
@@ -312,7 +316,7 @@ export function taskText(t, W) {
     case "board": return "看公佈欄";
     case "withNpc": return "帶壹位旅客壹起下地下收藏庫";
     case "readWeek": return `讀這週的書 ${n} 本`;
-    case "dailyAll": return `每日任務全部做完 ${n} 天`;
+    case "dailyAll": return ((W && W.days) || []).some(ptsDay) ? `每日任務拿滿 ${NUM.story.pts.dayCap} 分 ${n} 天` : `每日任務全部做完 ${n} 天`;
     case "showDays": return `看完今日特展 ${n} 天`;
     case "ending": return "讀到這週的結局";
     default: return t.kind;
@@ -343,6 +347,7 @@ export function taskGo(t, W) {
     case "read": case "readWeek": case "ending": return { room: "origin", params: { tab: "weekly" } };
     case "cellar": case "spot": case "withNpc": return { room: "cellar" };
     case "fetch": { const f = fetchOf(t, W); return { room: "crate", params: f ? { floor: f.floor, scene: f.scene } : {} }; } // 直接打開木箱，燈停在那層
+    case "map": return { room: "origin", params: { tab: "map" } };
     case "casino": return { room: "casino" };
     case "food": return { room: "casino", params: { tab: "diner" } }; // 直接開餐車那壹頁（翊文 11-23）
     case "bank": case "stockLook": return { room: "bank" };
@@ -354,10 +359,14 @@ export function taskGo(t, W) {
   }
 }
 const sumVals = o => Object.values(o || {}).reduce((s, v) => s + (typeof v === "number" ? v : v && typeof v.n === "number" ? v.n : 0), 0);
-// 做了幾隻符合條件的佩佩（收藏裡的數量，失敗作也算）
+// 這個長相符不符合「做幾隻」任務的條件
+function makeFits(need, k) {
+  const keys = Object.keys(need || {}).filter(c => CATS.includes(c)), p = keys.length ? fromKey(k) : null;
+  return !keys.length || (!!p && keys.every(c => p[c] === need[c]));
+}
+// 做了幾隻符合條件的佩佩（收藏裡的數量，失敗作也算）。換帽子換來的也在收藏裡，差的那幾隻由 syncStory 挪任務的起點
 export function madeCount(P, need) {
-  const keys = Object.keys(need || {}).filter(c => CATS.includes(c));
-  const ok = k => { if (!keys.length) return true; const p = fromKey(k); return !!p && keys.every(c => p[c] === need[c]); };
+  const ok = k => makeFits(need, k);
   let n = 0;
   Object.entries(P.pepes || {}).forEach(([k, e]) => { if (ok(k)) n += (e && e.n) || 1; });
   Object.entries(P.failed || {}).forEach(([k, c]) => { if (ok(k)) n += +c || 1; });
@@ -451,6 +460,7 @@ export function taskCount(P, W, t, S = storyState(P)) {
     case "cellar": n = t.daily ? (freeDay(P, S, W, t) ? 1 : 0) : (W.days.some(d => (S.deep[d.date] || 0) >= (t.floor || 1)) ? 1 : 0); break; // 每日的：那天或之後、還沒算給別天的（補做）
     case "spot": n = S.spots[t.room] ? 1 : 0; break;
     case "fetch": { const f = fetchOf(t, W); n = f && S.spots[f.key] ? 1 : 0; break; }
+    case "map": n = S.spots[mapMarkKey(t.at, t.date)] ? 1 : 0; break;
     case "readWeek": n = W.books.filter(b => S.books[b.id] && S.books[b.id].read).length; break;
     case "dailyAll": n = W.days.filter(d => allDailyOnTime(S, d)).length; break; // 只算當天做完的天
     case "showDays": n = W.days.filter(d => showDone(S, d)).length; break;
@@ -516,7 +526,7 @@ export function syncStory(P, W, today) {
   // 地下收藏庫走到第幾層（每日、每週任務「走到 B幾」）
   const run = P.cellar && P.cellar.run;
   if (run && !run.extra && run.floor) S.deep[today] = Math.max(S.deep[today] || 0, run.floor);
-  const cd = P.cellar && P.cellar.coopDeep; // 合作下去（shared/coop/base.js 的 coopMarkDeep）：今天走到第幾層也算
+  const cd = P.cellar && P.cellar.coopDeep; // 地下收藏庫走完記的（shared/cellar/pay.js）：今天走到第幾層也算
   if (cd && cd.date === today && cd.floor > 0) S.deep[today] = Math.max(S.deep[today] || 0, cd.floor);
   const cn = P.cellar && P.cellar.coopNpc; // 帶旅客下去（決定 0149）：伺服器開始那趟時記的
   if (cn && cn.date === today) storyAct(P, "withNpc", today, true);
@@ -531,6 +541,11 @@ export function syncStory(P, W, today) {
     ev.push({ type: "storyBook", book: b });
   });
   books();
+  // 換過帽子（hatcraft.js 的 hatSwaps）：不是新做的，也不是少做了。起點跟著挪，進度不變。要在記新任務的起點之前
+  hatSwaps(P).forEach(([from, to]) => live.forEach(t => {
+    const st = S.tasks[t.id];
+    if (t.kind === "make" && st && !st.done && Number.isFinite(st.base)) st.base += makeFits(t.need, to) - makeFits(t.need, from);
+  }));
   for (let round = 0; round < 2; round++) { // 兩輪：讀書的任務做完 → 解開下一本 → 再看一次
     live.forEach(t => {
       let st = S.tasks[t.id];
@@ -594,7 +609,11 @@ export function yugaLine(P, W) {
   return null;
 }
 export function yugaMarkSaid(P, id, today) { const S = storyState(P); S.said[id] = today || true; }
-// 領任務的獎勵（只有那一週領得到）。每週任務多給週章
+// 造帽子的素材（決定 0231；還沒打開是空的）：放進獎勵的 items，背包、紀錄、「領到了」那句就都有
+const withHat = (P, items, why) => { const g = hatGiveOf(P, why); return g ? items.concat(Array(g.n).fill(g.id)) : items.slice(); };
+// 每週任務全做完的那壹份（任務板先給看的、真的給的，都讀這裡）
+export const weekBonusReward = (P, W) => Object.assign({}, W.weeklyBonus, { items: withHat(P, W.weeklyBonus.items, "week"), stamps: (W.weeklyBonus.stamps || 0) + NUM.story.stampAllBonus });
+// 領任務的獎勵（只有那一週領得到）。每週任務多給週章。今天領到第 NUM.hats.taskAt 個每日任務多壹份帽布：照領的那天算，補做的不會多拿
 export function claimTask(P, W, id, today) {
   if (!P || isFree(P)) return { ok: false, reason: "自由模式沒有任務" };
   if (!W || W.past) return { ok: false, reason: "這週已經過了" };
@@ -602,7 +621,8 @@ export function claimTask(P, W, id, today) {
   if (!t || !st || !st.done) return { ok: false, reason: "還沒做完" };
   if (st.claimed) return { ok: false, reason: "領過了" };
   st.claimed = today;
-  const r = Object.assign({}, t.reward, { items: t.reward.items.slice(), stamps: t.weekly ? NUM.story.stampPerTask : 0 });
+  const cloth = !t.weekly && W.daily.filter(x => S.tasks[x.id] && S.tasks[x.id].claimed === today).length === NUM.hats.taskAt;
+  const r = Object.assign({}, t.reward, { items: cloth ? withHat(P, t.reward.items, "task") : t.reward.items.slice(), stamps: t.weekly ? NUM.story.stampPerTask : 0 });
   give(P, S, r, today, id);
   return { ok: true, reward: r };
 }
@@ -618,7 +638,7 @@ export function claimDayBonus(P, W, n, today) {
   // （新制的天：當天拿滿 dayCap 分多壹份；舊制：3 個都做完）
   if (!P || isFree(P) || !W || W.past) return { ok: false, reason: "這週已經過了" };
   const st = dayBonusState(P, W, n);
-  if (st !== "ready") return { ok: false, reason: st === "claimed" ? "領過了" : st === "late" ? "有補做的，這壹份只給當天做完的" : "3 個每日任務還沒都做完" };
+  if (st !== "ready") return { ok: false, reason: st === "claimed" ? "領過了" : st === "late" ? "有補做的，這壹份只給當天做完的" : ptsDay(dayOf(W, n)) ? `那天還沒拿滿 ${NUM.story.pts.dayCap} 分` : "3 個每日任務還沒都做完" };
   const S = storyState(P), rec = S.weeks[W.label] || (S.weeks[W.label] = { fb: W.fallback, first: today, bonus: {} });
   if (!isPlain(rec.bonus)) rec.bonus = {};
   rec.bonus[n] = today;
@@ -637,7 +657,7 @@ export function claimWeekBonus(P, W, today) {
   if (weekBonusState(P, W) !== "ready") return { ok: false, reason: weekBonusState(P, W) === "claimed" ? "領過了" : "每週任務還沒都做完" };
   const S = storyState(P), rec = S.weeks[W.label] || (S.weeks[W.label] = { fb: W.fallback, first: today, bonus: {} });
   rec.weekBonus = today;
-  const r = Object.assign({}, W.weeklyBonus, { items: W.weeklyBonus.items.slice(), stamps: (W.weeklyBonus.stamps || 0) + NUM.story.stampAllBonus });
+  const r = weekBonusReward(P, W);
   give(P, S, r, today, `${W.label}/week`);
   return { ok: true, reward: r };
 }
@@ -663,7 +683,7 @@ export function claimMile(P, W, at, today) {
   if (!isPlain(rec.miles)) rec.miles = {};
   rec.miles[at] = today;
   give(P, S, v.reward, today, `${W.label}/pts${at}`);
-  const pocket = cellarOpen() ? pocketGain(P, pocketPick(weekIndex(W.start) + at / 100)) : null; // 每領壹格，多壹樣地下的道具（決定 0208）
+  const pocket = pocketGain(P, pocketPick(weekIndex(W.start) + at / 100)); // 每領壹格，多壹樣地下的道具（決定 0208）
   return { ok: true, reward: v.reward, chips: v.chips, box: v.box, pocket };
 }
 // 還沒領的：這週做完、還沒領的任務（每日任務錯過當天，只要還在這週就還能領）
@@ -678,6 +698,7 @@ export function itemUsable(P, id) {
   if (!it || !(S.bag[id] > 0)) return { ok: false, reason: "沒有這個" };
   if (it.kind === "material") return { ok: false, reason: "收著，到兌換所換週章" };
   if (it.kind === "cellar") return { ok: false, reason: "下地下的時候帶著用" };
+  if (it.kind === "hat") return { ok: false, reason: "到手作坊造帽子、修帽子的時候用" };
   if (isFree(P)) return { ok: false, reason: "自由模式用不到" };
   if (it.kind === "skillBook") {
     if (!P.skills || !SKILLS.includes(it.skill)) return { ok: false, reason: "這位參觀者還沒有技能（先選職業）" };
@@ -751,7 +772,7 @@ export function roomOpen(P, r) { return !!r && (r.floor <= ((P.cellar && P.cella
 export const roomsLeft = (P, W) => (W ? W.rooms.filter(r => roomOpen(P, r) && !spotFound(P, storyState(P), r.id)) : []);
 export function sceneDone(P, sc, today) { const p = P && P.cellar && P.cellar.pay; return !!(sc && p && p.date === today && p.today === sc.id); }
 export function cellarNew(P, W, today) {
-  if (!P || !W || W.past || isFree(P) || !cellarOpen() || !Object.keys(P.pepes || {}).length) return 0; // 沒有佩佩下不去，就不叫他去
+  if (!P || !W || W.past || isFree(P) || !Object.keys(P.pepes || {}).length) return 0; // 沒有佩佩下不去，就不叫他去
   const d = todayOf(W), sc = d && d.cellarScene;
   return roomsLeft(P, W).length + (sc && !sceneDone(P, sc, today) ? 1 : 0);
 }
@@ -849,9 +870,9 @@ export function storyNotice(W, today, now) {
     sections: [
       ["大綱", W.summary],
       ["這週怎麼玩", [
-        "每天 05:00：圖書館書架的「每週劇情」多 1～2 本書，3 個每日任務換新，畫廊的「今日特展」換壹個主題。",
+        "每天 05:00：圖書館書架的「每週劇情」多 1～2 本書，每日任務換新，畫廊的「今日特展」換壹個主題。",
         "每週任務 5 個，做完壹個拿壹枚週章（週章會存起來，到兌換所換裝備、提升技能）。週日讀到這週的結局。",
-        "錯過的天，書都還在，可以補讀；每日任務這週裡都能補做，獎勵照領。但「3 個都做完，多壹份」和每週任務的「每日任務全部做完」只算當天做完的。",
+        `錯過的天，書都還在，可以補讀；每日任務這週裡都能補做，獎勵照領。但「${W.days.some(ptsDay) ? `拿滿 ${NUM.story.pts.dayCap} 分` : "3 個都做完"}，多壹份」和每週任務的「${W.days.some(ptsDay) ? "每日任務拿滿分" : "每日任務全部做完"}」只算當天做完的。`,
       ]],
       W.events.length ? ["限時活動", W.events.map(eventListLine).concat(["時間到了就回到平常的樣子；沒趕上也不會少什麼。"])] : null,
       ["兌換所", [`這週上架的限定頭飾：${limitedNames(shopOnSale(W, W.start))}。`]],

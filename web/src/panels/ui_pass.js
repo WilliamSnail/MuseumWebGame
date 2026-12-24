@@ -10,6 +10,7 @@
 // ================================================================
 import { casNum } from "../../../shared/casino/core.js";
 import { FAILED, ROLLED, describePepe, describePillow, fromKey, isFree, num, parsePillowKey, todayStr } from "../../../shared/core/logic.js";
+import { NUM } from "../../../shared/core/config.js";
 import { PASS_TABS, PASS_TIPS, avatarChoices, passAvatar, passView, setPassAvatar } from "../../../shared/social/pass.js";
 import { signStreak, signinState } from "../../../shared/social/signin.js";
 import { VOTE_SCREEN_TEXT } from "../../../shared/story/vote_text.js";
@@ -17,15 +18,17 @@ import { voteUiSay } from "../../../shared/story/vote_screen.js";
 import { NET } from "../core/net_firebase.js";
 import { ART } from "../core/art.js";
 import { CELLAR_HOW } from "../../../shared/cellar/board_text.js";
-import { ADDONS, P, PANELS, SAVE, frogHTML, gearArt, go, itemTitle, navTo, persist, rdot, rerender, titleTag } from "../core/ui_core.js"; import { UI, btn, cicon, h, icon, snd } from "../core/ui_dom.js";
+import { ADDONS, P, PANELS, SAVE, frogHTML, gearArt, go, itemTitle, navTo, persist, rdot, rerender, titleTag } from "../core/ui_core.js"; import { UI, btn, cicon, h, icon, note, snd } from "../core/ui_dom.js";
 import { tipOn } from "../core/ui_tip.js";
 import { overlay } from "./ui_board.js";
 import { accountRows } from "./ui_login.js";
 import { relicItem, retireWords, whoOf } from "../rooms/ui_rooms_play.js";
 import { itemArt, originNode, useNow } from "./ui_signin.js";
+import { capsContext, capsTick } from "./ui_caps.js";
 import { bagRows, casePane } from "./ui_story.js";
 import { gearCard } from "./ui_shop.js";
 import { posterWall } from "./ui_themeshow.js";
+import { hatsPane } from "./ui_pass_hats.js"; import { hatCapText, hatList, mendHat } from "../../../shared/social/hatcraft.js"; import { capOut } from "../../../shared/social/caps.js"; import { HAT_LAST, hatSay } from "../core/ui_hat.js";
 
 const sec = (title, ...kids) => h("section", { class: "sp-sec" }, title ? h("h3", null, title) : null, ...kids);
 const secT = (title, tip, ...kids) => { const el = sec(title, ...kids); const t = el.querySelector("h3"); if (t && PASS_TIPS[tip]) tipOn(t, PASS_TIPS[tip]); return el; }; // 帶說明牌的區塊（滑鼠移到標題、手機長按）
@@ -35,6 +38,7 @@ const bar = (a, b) => h("div", { class: "ps-bar", role: "img", "aria-label": `${
 
 export function openPass(o = {}) {
   if (!P) return;
+  capsTick(); // 打開前先看有沒有帽子做到了
   const m = overlay("nb-story nb-pass", "館友證", "館友證和典藏冊", "user");
   let tab = PASS_TABS.some(t => t[0] === o.tab) ? o.tab : "card", seat = null, focusGear = false; // seat：參觀者頁看哪個位子（null＝現在在場的）
   const leave = fn => () => { m.close(); fn(); };
@@ -96,7 +100,7 @@ export function openPass(o = {}) {
   // 每個區塊壹行摘要＋「前往」。tab：點了換到冊子的哪壹頁
   const tile = (id, title, big, line, tabId) => {
     const el = h("button", { type: "button", class: "ps-tile", onClick: () => { tab = tabId; draw(); snd("flip"); } },
-      h("b", { class: "ps-tile-t" }, title, h("span", { class: "ps-go", "aria-hidden": "true" }, "看全部 →")), h("span", { class: "ps-tile-n" }, big), line ? h("small", null, line) : null);
+      h("b", { class: "ps-tile-t" }, title, h("span", { class: "ps-go", "aria-hidden": "true" }, "看全部 →")), h("span", { class: "ps-tile-n" }, String(big).split("・").map((x, i) => [i ? "・" : null, h("span", { class: "ps-nb" }, x)])), line ? h("small", null, line) : null);
     return tipOn(el, PASS_TIPS[id]);
   };
   const casOff = v => v.free || !UI.net || !NET.loggedIn; // 自由模式、沒登入：賭場在伺服器，看不到
@@ -119,7 +123,7 @@ export function openPass(o = {}) {
     return [
       voteSec(v), roomSec(v),
       h("div", { class: "ps-tiles" },
-        tile("deco", "背包", v.bag ? `道具 ${v.bag.total}・材料 ${v.mats.total}` : "自由模式", `限定的收藏 ${v.deco.have}／${v.deco.total}`, "deco"),
+        tile("deco", "背包", v.bag ? `道具 ${v.bag.total}・材料 ${v.mats.total}` : "自由模式", `限定的收藏 ${v.deco.have}／${v.deco.total}・鴨舌帽 ${v.caps.have}／${v.caps.total}`, "deco"),
         tile("pepe", "佩佩與書", v.free ? "自由模式" : `收藏 ${num(v.pepe.have)}／${num(v.pepe.total)}`, `圖書館的書 ${v.books.origin.text.replace(/^(✓ )?讀過 /, "")}・徽章 ${v.ach.have}／${v.ach.total}`, "pepe"),
         tile("casino", "賭場", casOff(v) ? (v.free ? "自由模式沒有" : "要登入") : cas && cas.ok ? `籌碼 ${casNum(cas.chips)}` : "…", casOff(v) ? (v.free ? "" : "賭場在伺服器上，登入才看得到") : casLine(), "casino"),
         tile("visitor", "參觀者", x ? `${x.name || `第 ${x.n} 位`}・${x.jobName}` : "還沒選職業", x ? [v.visitors ? `第 ${v.visitors.cur + 1} 位／共 ${v.visitors.count} 位在館` : "", x.gear.length ? x.gear.map(g => g.name).join("、") : "還沒穿裝備"].filter(Boolean).join("・") : "", "visitor")),
@@ -306,16 +310,36 @@ export function openPass(o = {}) {
   };
   // 背包的道具（12-12，原本在每週劇情最下面）：技能書、急救箱，直接用
   const bagSec = v => !v.bag ? null : sec(`道具　${v.bag.total} 個`, v.bag.list.length ? bagRows(v.bag.list, draw) : h("p", { class: "sp-note" }, "還沒有。任務的獎勵（技能書、急救箱）會放在這裡。"));
+  // 九頂鴨舌帽（決定 0223、0226）：九頂都列，沒有的看得到名字和圖（調淡），寫怎麼拿、做到哪。拿過的寫材料還有沒有；用完了寫怎麼再拿壹份
+  const capSteps = c => [c.need > 1 && c.n !== null ? h("small", { class: "cap-n" }, `做到 ${c.n}／${c.need}`) : null, c.note ? h("small", { class: "cap-n" }, c.note) : null];
+  const capLeftRow = c => c.left > 0 ? [h("small", { class: "cap-n" }, `材料 ${c.left} 份：夠做壹隻`), c.ready ? h("small", { class: "sg-item-desc" }, "下壹份也備好了，用掉就補上。") : h("small", { class: "sg-item-desc" }, `下壹份：${c.how}${c.need > 1 && c.n !== null ? `（${c.n}／${c.need}）` : ""}`), btn("去手作坊戴上", () => useNow(c.id, m.close), "small")]
+    : [h("small", { class: "cap-n cap-out" }, `材料用完了。${c.how}，就有下壹份。`), capSteps(c)];
+  // 帽子打開以後（決定 0231）：手上的、頭上的各剩多少；能做就放鈕，不能就說為什麼；都壞了才寫怎麼再拿
+  const capHatRow = c => {
+    const rows = hatList(P, c.opt), hand = rows.filter(x => x.on === null), worn = rows.filter(x => x.on !== null), say = l => l.map(x => (x.last ? HAT_LAST : hatSay(x.d))).join("、"), out = capOut(P, c.opt);
+    return [rows.length ? h("small", { class: "cap-n" + (c.alive ? "" : " cap-out") }, [hand.length ? `手上：${say(hand)}` : "", worn.length ? `戴在頭上：${say(worn)}` : ""].filter(Boolean).join("；")) : null,
+      out ? h("small", { class: "sg-item-desc" }, out + "。") : btn("去手作坊戴上", () => useNow(c.id, m.close), "small"), c.alive ? null : capSteps(c)];
+  };
+  const capsSec = v => sec(`鴨舌帽　${v.caps.have}／${v.caps.total}`,
+    h("div", { class: "ps-items" }, v.caps.list.map(c => h("div", { class: "sg-item cap-i" + (c.own ? "" : " cap-miss") },
+      h("span", { class: "sg-item-art", html: itemArt(c.id), "aria-hidden": "true" }),
+      h("div", { class: "sg-item-body" }, h("b", null, c.name),
+        c.own ? [h("small", { class: "sg-item-desc" }, c.desc), c.fx.length ? h("small", { class: "cap-fx" }, "在地下：" + c.fx.join("；")) : null, v.free ? null : NUM.hats.open ? capHatRow(c) : capLeftRow(c)]
+          : [h("small", { class: "sg-item-desc" }, c.how), capSteps(c)])))),
+    h("p", { class: "sp-note" }, NUM.hats.open ? "靠買賣股票，或去地下收藏庫拿，每頂拿法不同。這九頂也" + hatCapText() + "。帽子的本事只在地下有用。" : "材料靠買賣股票，或去地下收藏庫拿，每頂拿法不同。做壹隻戴著它的佩佩用掉壹份，用完要再拿到才能再做。每頂手上最多壹份。帽子的本事只在地下有用。"));
+  // 帽布、帽扣、手上的帽子（決定 0231）：總開關關著、自由模式時 v.hats 是 null，什麼都不畫
+  const hatsSec = v => hatsPane(v.hats, { redraw: draw, onMend: mendOne, toCraft: leave(() => navTo("workshop")) });
+  const mendOne = (r, pay) => { const x = mendHat(P, r.id, r.on, pay === "button" ? "clasp" : "cloth"); if (!x.ok) { note(x.reason, "bad"); return; } snd("unlock"); note(`${r.hat}修好了`, "good"); persist(); draw(); };
   const decoPane = v => {
     const d = v.deco;
     return [
-      bagSec(v), matsSec(v),
+      ...(v.bag && v.bag.list.length ? [bagSec(v), hatsSec(v)] : [hatsSec(v), bagSec(v)]), matsSec(v), capsSec(v), // 道具是空的就讓帽子排前面，手機壹打開就看得到（美術統籌 12-24）
       sec(`限定的收藏　${d.have}／${d.total}`,
         h("div", { class: "ps-items" }, d.items.map(it => h("div", { class: "sg-item k-" + it.kind + (it.own ? "" : " ps-miss") },
           h("span", { class: "sg-item-art", html: it.own ? itemArt(it.id) : "", "aria-hidden": "true" }, it.own ? null : icon("lock")),
           h("div", { class: "sg-item-body" }, h("b", null, it.own ? it.name : "？？？"), h("span", { class: "sg-item-kind" }, it.kindName + (it.worn ? "・用著" : "") + (it.own && it.n !== null && it.n !== Infinity ? `・剩 ${it.n} 份` : "")), it.own && it.desc ? h("small", { class: "sg-item-desc" }, it.desc) : null, it.own ? originNode(it.origin) : null,
             it.own && !v.free ? btn("拿去用", () => useNow(it.id, m.close), "small") : null)))),
-        h("p", { class: "sp-note" }, "這些只有每日簽到和兌換所拿得到。"),
+        h("p", { class: "sp-note" }, "這些從每日簽到、兌換所、主題展、每週特展和地下守門拿。"),
         h("div", { class: "sp-go" }, PANELS.calendar && !v.free ? goBtn("簽到日曆", () => PANELS.calendar(), "calendar") : null, PANELS.shop && !v.free ? goBtn("兌換所", () => PANELS.shop({ tab: "limited" }), "shop:c") : null)),
       signSec(v)];
   };
@@ -363,19 +387,21 @@ export function openPass(o = {}) {
         H.log.length ? h("p", { class: "sp-note" }, `最近 ${H.log.length} 位替你帶來 ${H.log.reduce((a, x) => a + x.gain, 0)} 點靈感。每天的靈感有上限。`) : null, goHall)];
   };
   const PANES = { card: overviewPane, pepe: v => [...pepePane(v), badgesSec(v), ...booksPane(v)], hall: hallPane, casino: casinoPane, visitor: visitorPane, deco: decoPane };
+  let drawn = null; // 現在畫著哪壹頁：換頁從開頭看起，同壹頁重畫留在原來的地方
   function draw() {
+    const turned = drawn !== null && drawn !== tab; drawn = tab;
     const vote = ADDONS.votePass ? ADDONS.votePass(() => { if (m.layer.isConnected) draw(); }) : null; // 還沒問到就先不畫，問到了再重畫
-    const v = passView(P, { today: todayStr(), vote, casinoSt: cas && cas.ok ? cas.st || {} : undefined, signins: SAVE && !isFree(P) ? signinState(SAVE).count : undefined, streak: SAVE && !isFree(P) ? signStreak(SAVE, todayStr()) : undefined });
+    const v = passView(P, { today: todayStr(), vote, capCtx: capsContext(), casinoSt: cas && cas.ok ? cas.st || {} : undefined, signins: SAVE && !isFree(P) ? signinState(SAVE).count : undefined, streak: SAVE && !isFree(P) ? signStreak(SAVE, todayStr()) : undefined });
     const tabs = h("div", { class: "nb-tabs", role: "tablist", "aria-label": "典藏冊" }, PASS_TABS.map(([id, name]) => {
       const b = h("button", { type: "button", role: "tab", "aria-selected": String(id === tab), class: "nb-tab" + (id === tab ? " on" : "") }, name);
       tipOn(b, PASS_TIPS[id]); b.addEventListener("click", () => { tab = id; draw(); snd("flip"); }); // 先接說明牌、再接點擊（長按顯示說明那壹下不算點擊）
       return b;
     }));
-    const keepY = (m.surface.querySelector(".ps-body") || {}).scrollTop || 0;
+    const keepY = [".ps-body", ".ps-layout"].map(s => (m.surface.querySelector(s) || {}).scrollTop || 0); // 矮的手機是整張捲（ps-layout）
     m.surface.replaceChildren(h("div", { class: "ps-layout" },
       h("aside", { class: "ps-side", "aria-label": "館友證" }, certCard(v), h("div", { class: "ps-side-more" }, recordsSec(v), accountSec())),
       h("div", { class: "ps-right" }, tabs, h("div", { class: "sp-body ps-body ps-pane-" + tab }, PANES[tab](v)))));
-    const body = m.surface.querySelector(".ps-body"); if (body) body.scrollTop = keepY;
+    const body = m.surface.querySelector(".ps-body"); if (body) { const box = m.surface.querySelector(".ps-layout"), top = body.parentElement.getBoundingClientRect().top - box.getBoundingClientRect().top; body.scrollTop = turned ? 0 : keepY[0]; box.scrollTop = turned ? Math.min(keepY[1], top) : keepY[1]; } // top：頁籤剛好黏住的地方
     const on = tabs.querySelector(".nb-tab.on"); if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2; // 手機頁籤可以左右滑：選中的自動捲到中間
     if (focusGear) { focusGear = false; const e = body && body.querySelector(".pv-seats, .shp-list, .pv-gear"); if (e) (e.closest(".sp-sec") || e).scrollIntoView({ block: "start" }); } // 從封面的隨身物點進來：直接捲到裝備那段
   }

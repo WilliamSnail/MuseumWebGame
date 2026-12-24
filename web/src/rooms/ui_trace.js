@@ -98,23 +98,14 @@ export async function claimMyLikes() {
 }
 
 // ---------- 單人的地下收藏庫 ----------
-// @retired 舊的地下 到期 2027-01-31 地下重造（決定 0207）換掉的；NUM.ui.crate 改回 false 才走得到（新的用 rooms/cellar/crate_marks.js）
-ADDONS.cellarTraces = (room, floor, stage) => {
-  if (!on()) return null;
-  traceWisp(stage, floor);
-  return h("div", { class: "tr-single" }, traceBox(room.id, { canSign: !!P.cellar.cleared[room.id] }));
-};
-// 走完這一間：可以留牌子了
-ADDONS.cellarResolved = (room, result) => { if (on()) result.append(h("div", { class: "tr-single" }, traceBox(room.id, { canSign: true }))); };
-// @retired-end
 // 理智在這一間歸零：留一個影子（伺服器自己再看存檔）
 ADDONS.cellarZero = (room, choice) => {
   if (!on()) return;
   NET.flush().catch(() => {}).then(() => NET.call("coopTrace", { act: "shadow", room: room.id, choice })).catch(() => {});
 };
 // 走完一層：別人之後看得到你的佩佩走過去
-ADDONS.cellarFloorDone = (floor, keys) => {
+ADDONS.cellarFloorDone = (floor, keys, lent) => {
   if (!on()) return;
-  const key = (keys || []).find(Boolean);
-  if (key) NET.call("coopTrace", { act: "pass", floor, key }).catch(() => {});
+  const l = (keys || []).filter(Boolean), key = l[Math.floor(Math.random() * l.length)]; // 隨便一隻：每次都記隊伍第一隻的話，館友借得到的都長得差不多
+  if (key) NET.call("coopTrace", { act: "pass", floor, key, lent: lent || null }).catch(() => {});
 };

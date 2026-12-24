@@ -1,6 +1,6 @@
 // 改了樣式就要跑過點擊檢查（tools/check/log_proof.cjs，12-23）；筆記要從 AGENTS.md 找得到
 const assert = require("assert"), fs = require("fs"), path = require("path");
-const { proofIssues, toolIssues, pitIssues, PIT_DOCS, NOTE, SKIP } = require("../../tools/check/log_proof.cjs"), { SIZES, group } = require("../../tools/check/ui_reach.cjs");
+const { leftIssues, proofIssues, toolIssues, pitIssues, roadIssues, PIT_DOCS, NOTE, SKIP } = require("../../tools/check/log_proof.cjs"), { SIZES, group } = require("../../tools/check/ui_reach.cjs");
 const css = ["web/src/css/rooms/a.css"], root = path.join(__dirname, "..", ".."), read = f => fs.readFileSync(path.join(root, f), "utf8");
 assert.strictEqual(proofIssues({ changed: css, newLogs: ["改了顏色"] }).length, 1, "改了樣式沒寫檢查要擋");
 assert.strictEqual(proofIssues({ changed: css, newLogs: [] }).length, 1, "沒有日誌也要擋");
@@ -18,6 +18,18 @@ assert.strictEqual(toolIssues({ added: ["test/a.test.cjs", "docs/a.md", "tools/R
   assert.strictEqual(n([], log("修正", "坑寫在：沒有新的")), 1, "沒有新的要寫原因"); assert.strictEqual(n([], log("修正", "坑寫在：沒有新的，只改了一個錯字")), 0);
   assert.strictEqual(n([], log("新功能", "小心")), 0, "新功能沒改樣式不管"); assert.strictEqual(n(css, log("新功能", "小心")), 1, "改了樣式也要寫"); assert.strictEqual(n([], log("內容", "小心")), 0, "每日內容不管");
   const head = read("docs/規則/踩過的坑.md").split("\n## ")[0]; PIT_DOCS.slice(0, 4).forEach(f => assert.ok(head.includes(f), "踩過的坑.md 開頭的表少了 " + f)); assert.ok(read("AGENTS.md").includes("坑寫在"), "AGENTS.md 要講到"); }
+// 改了程式要動過路線圖（12-24）：同一個分支加了又刪也算；每日排程帶到的產生檔不算程式
+{ const { isContentFile } = require("../../tools/release/changed_files.cjs"), F = "docs/未來更新.md", n = o => roadIssues({ changed: ["shared/a.js"], touched: [], logs: [], isContent: isContentFile, ...o }).length;
+  assert.strictEqual(n({}), 1, "改了程式沒動過路線圖要擋"); assert.strictEqual(n({ changed: ["tools/a.cjs"] }), 1, "工具也算（以前的提醒不管工具）"); assert.strictEqual(n({ touched: [F] }), 0, "加了又刪，差異裡看不到，也算有");
+  assert.strictEqual(n({ logs: [{ text: "- 路線圖不用寫：只改了一個錯字" }] }), 0); assert.strictEqual(n({ logs: [{ text: "- 路線圖不用寫：" }] }), 1, "要寫原因"); assert.strictEqual(n({ logs: [{ text: "<!-- 路線圖不用寫：範例的原因 -->" }] }), 1);
+  assert.strictEqual(n({ touched: [F], branch: "claude/桌子", roadmap: "- 🔶 **桌子**（分支 `claude/桌子`）｜誰 甲" }), 1, "合併了那一行還在，要擋"); assert.strictEqual(n({ touched: [F], branch: "claude/桌子", roadmap: "- 🔶 **椅子**（分支 `claude/椅子`）｜誰 甲" }), 0);
+  assert.strictEqual(n({ subjects: ['Revert "壞掉的改動"'] }), 0, "退掉壞掉的改動不擋"); assert.strictEqual(n({ subjects: ["改桌子"] }), 1);
+  assert.strictEqual(n({ changed: ["content/weeks/a.json", "shared/world/map_data.js", "docs/現況.md"] }), 0, "每日排程不能被擋"); assert.strictEqual(n({ changed: ["docs/a.md"] }), 0); }
+{ // 做完忘了刪：日誌跟路線圖引同一句話，那一行（和底下的小項）卻沒動
+  const q = "「日報的字可以排得更好一點嗎」", row = `- ⬜ **日報重新排版**（翊文：${q}）`, base = ["## 一", row, "  - ⬜ 手機", "- ⬜ 別的事"].join("\n"), log = [{ text: `## 為什麼要改\n\n> ${q}\n\n## 改了什麼\n\n- 排好了` }], n = o => leftIssues({ base, roadmap: base, logs: log, ...o }).length;
+  assert.strictEqual(n(), 1, "沒動就擋"); assert.strictEqual(n({ roadmap: "## 一\n- ⬜ 別的事" }), 0, "刪掉就過"); assert.strictEqual(n({ roadmap: base.split("  - ⬜ 手機\n").join("") }), 0, "刪了底下的小項也算有動");
+  assert.strictEqual(n({ base: "## 一\n- ⬜ 別的事" }), 0, "這個 PR 才加的那行不算"); assert.strictEqual(n({ logs: [{ text: log[0].text + "\n- 路線圖不用寫：還有三步沒做完" }] }), 0, "寫了原因就過");
+  assert.strictEqual(n({ logs: [{ text: `## 為什麼要改\n\n修掉\n\n## 改了什麼\n\n${q}` }] }), 0, "只看為什麼要改"); assert.strictEqual(n({ subjects: ['Revert "x"'] }), 0); }
 // 每個 session 開工都讀 AGENTS.md，所以筆記要寫在裡面；尺寸表和工具要壹樣
 assert.ok(read("AGENTS.md").includes(path.basename(NOTE, ".md")), "AGENTS.md 要指到這份筆記");
 const note = read(NOTE);

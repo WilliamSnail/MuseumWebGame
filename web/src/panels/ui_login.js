@@ -10,10 +10,10 @@
 //  - 開發時網址帶 ?user=名字：這個分頁自己登入（net.js 把 token 放 sessionStorage），一台電腦開好幾個分頁當不同的人。
 // ================================================================
 import { SAVE_KEY, migrateSave, nowMs } from "../../../shared/core/logic.js";
-import { titleName } from "../../../shared/core/titles.js";
+import { titleName } from "../../../shared/core/titles.js"; import { needGate } from "../core/ui_update.js";
 import { NET } from "../core/net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
 import { ADDONS, FRIEND_ACTIONS, P, PANELS, SAVE, applySettings, ask, go, persist, readJSON, refreshQuiet, rerender, roomLabel, setAmbOver, setCellarSnd, setP, setSave, titleTag, updateNetMenu, useProfile } from "../core/ui_core.js"; import { $, UI, btn, h, icon, note, snd } from "../core/ui_dom.js";
-import { overlay } from "./ui_board.js";
+import { closeBoards, overlay } from "./ui_board.js";
 
 const MOVED_KEY = "pepe4.movedTo";  // 這台電腦的舊存檔搬給哪個帳號了（只搬一次，不然兩個帳號會有同一份）
 const ARRIVE_GAP = 30 * 60 * 1000;   // 同一個館友 30 分鐘內只提示一次上線（規劃第三節）
@@ -106,7 +106,7 @@ async function doLogin(cred, err) {
 // ---------- 登入之後：讀伺服器的存檔（沒有就問要不要把這台電腦的搬上去）、連上館友名單 ----------
 async function enterAccount(me) {
   const r = await NET.loadSave();
-  if (r.data) setSave(migrateSave(r.data));
+  if (r.data) { await needGate(r.data); setSave(migrateSave(r.data)); } // 存檔是更新的網頁存的：先請人重新整理
   else {
     const local = readJSON(SAVE_KEY);
     const has = !!(local && local.profiles && (local.profiles.challenge || local.profiles.free));
@@ -138,9 +138,8 @@ NET.on("logout", e => {
   setSave(migrateSave(readJSON(SAVE_KEY))); // 回到這台電腦的設定（聲音這些）
   applySettings();
   updateNetMenu();
-  document.querySelectorAll(".nb-layer").forEach(l => { try { if (l.nbClose) l.nbClose(); else l.remove(); } catch (x) { l.remove(); } }); // 照正常的方式關：賭場、合作的框關掉時會收自己的聲音和計時器（直接拿掉的話賭場那首會留著）
+  closeBoards(); // 照正常的方式關：賭場、合作的框關掉時會收自己的聲音和計時器（直接拿掉的話賭場那首會留著）
   setAmbOver(null); setCellarSnd(null); // 保險：框沒收乾淨也不留聲音狀態
-  document.body.classList.remove("nb-open");
   if (UI.screen !== "title") go("title", {}, { action: false }); else refreshLogin();
   if (was && e && e.code !== "logout") note("登入過期了，請再登入壹次。", "bad");
 });
@@ -156,7 +155,7 @@ export async function reloadSave(minRev) {
     NET.dropPending(); // 手上還沒送出去的那份是舊的：不丟掉，幾秒後會把伺服器剛寫好的蓋掉（11-09）
     const r = await NET.loadSave();
     const mode = SAVE.current, playing = !!P;
-    setSave(migrateSave(r.data));
+    await needGate(r.data); setSave(migrateSave(r.data));
     if (playing && mode && SAVE.profiles[mode]) useProfile(mode); else setP(null);
     if (P && UI.screen !== "title") refreshQuiet(); // 伺服器改了存檔：安靜重畫，不重播進場動畫、不跳回最上面（12-10）
   })().finally(() => { reloading = null; });
@@ -173,7 +172,7 @@ NET.on("conflict", async () => {
   try {
     const r = await NET.loadSave();
     const mode = SAVE.current, playing = !!P;
-    setSave(migrateSave(r.data));
+    await needGate(r.data); setSave(migrateSave(r.data));
     if (playing && mode && SAVE.profiles[mode]) useProfile(mode); else setP(null);
     if (UI.saveHold) return; // 合作地下走到一半：是伺服器寫的，不用提示
     note("別的分頁或裝置先存了：換成伺服器上的進度。同壹個帳號開兩個分頁，進度會互相蓋掉。", "bad");
@@ -245,8 +244,7 @@ export function openFriends() {
     m.surface.replaceChildren(
       off ? h("p", { class: "nb-hint nf-off" }, "連線中斷了：下面是斷線前的名單，連回來會自己更新。") : null,
       list.length ? h("div", { class: "nf-list" + (off ? " stale" : "") }, list.map(card)) : h("p", { class: "nb-empty" }, NET.state === "online" ? "館裡還沒有別人。" : "正在連線……"),
-      h("p", { class: "nb-hint nf-hint" }, "館友不在線也可以參觀他的展廳、送他佩佩。"),
-      ADDONS.friendsFoot ? ADDONS.friendsFoot(m.close) : null);
+      h("p", { class: "nb-hint nf-hint" }, "館友不在線也可以參觀他的展廳、送他佩佩。"));
   };
   friendsDraw = draw;
   draw();

@@ -105,6 +105,36 @@ async function closeTable(pid) {
 }
 partyHooks.closed.push(async pid => { if ((await tableRef(pid).get()).exists) await closeTable(pid); });
 
+// 開壹桌。回 null ＝開到壹半，這桌被自己上壹次的「離桌」收掉了（離桌還沒處理完就再開，會接到舊的那桌；12-24）：籌碼退回去，再開壹次就是新的桌
+async function openTable(me, d) {
+  let pid;
+  const led = await ledParty(me.uid, "holdem");
+  if (led) pid = led.pid;
+  else {
+    await leaveCurrent(me.uid, me.nick);
+    pid = newId();
+    await rtdb().ref(`parties/${pid}`).set(newParty({ pid, kind: "holdem", leader: me.uid, leaderNick: me.nick, now: now() }));
+    await rtdb().ref(`partyOf/${me.uid}`).set(pid);
+  }
+  const r = await tableTxn(pid, me.uid, { create: true, lv: d.lv }, ({ t, ctx, now: t0 }) => {
+    const s = casHBuyin(t, me.uid, me.nick, d.buy, ctx.wallets[me.uid], ctx);
+    if (s.ok && t.phase === "wait") casHStart(t, ctx, t0);
+    return s;
+  });
+  const [p, at] = (await Promise.all([rtdb().ref(`parties/${pid}`).get(), rtdb().ref(`partyOf/${me.uid}`).get()])).map(x => x.val());
+  if (!p || !(p.members || {})[me.uid] || at !== pid) { await unseat(pid, me.uid, !p); return null; }
+  if (!r.ok) { if (!led) { await rtdb().ref(`parties/${pid}`).remove().catch(() => {}); await rtdb().ref(`partyOf/${me.uid}`).remove().catch(() => {}); } throw bad(r.reason); }
+  await publish(r.t, r.ctx);
+  return Object.assign({ pid }, answer(r, me.uid));
+}
+// 人已經不在這桌的隊伍裡，籌碼卻還在桌上：退回錢包。隊伍整個不在了就收桌
+async function unseat(pid, uid, all) {
+  if (all) { if ((await tableRef(pid).get()).exists) await closeTable(pid); return; }
+  const r = await tableTxn(pid, uid, {}, ({ t, ctx, now: t0 }) => casHLeave(t, uid, ctx, t0));
+  await publish(r.t, r.ctx);
+  await rtdb().ref(viewPath(pid, uid)).remove().catch(() => {});
+}
+
 // ---------- Function ----------
 export const casinoHoldem = onCall(async req => {
   const me = await needMember(req);
@@ -113,23 +143,8 @@ export const casinoHoldem = onCall(async req => {
   if (!NUM.casino.holdem.on) throw bad("德州撲克現在不開。");
   // 開壹桌：d.lv ＝盲注級距（0～2）、d.buy ＝買入。已經當隊長的那桌就用那桌
   if (act === "open") {
-    let pid;
-    const led = await ledParty(me.uid, "holdem");
-    if (led) pid = led.pid;
-    else {
-      await leaveCurrent(me.uid, me.nick);
-      pid = newId();
-      await rtdb().ref(`parties/${pid}`).set(newParty({ pid, kind: "holdem", leader: me.uid, leaderNick: me.nick, now: now() }));
-      await rtdb().ref(`partyOf/${me.uid}`).set(pid);
-    }
-    const r = await tableTxn(pid, me.uid, { create: true, lv: d.lv }, ({ t, ctx, now: t0 }) => {
-      const s = casHBuyin(t, me.uid, me.nick, d.buy, ctx.wallets[me.uid], ctx);
-      if (s.ok && t.phase === "wait") casHStart(t, ctx, t0);
-      return s;
-    });
-    if (!r.ok) { if (!led) await rtdb().ref(`parties/${pid}`).remove().catch(() => {}); await rtdb().ref(`partyOf/${me.uid}`).remove().catch(() => {}); throw bad(r.reason); }
-    await publish(r.t, r.ctx);
-    return Object.assign({ pid }, answer(r, me.uid));
+    for (let n = 0; n < 2; n++) { const r = await openTable(me, d); if (r) return r; }
+    throw bad("上壹桌還在收，等幾秒再按壹次「坐下開桌」。");
   }
   const pid = d.pid;
   if (typeof pid !== "string" || !pid) throw new HttpsError("invalid-argument", "少了牌桌的號碼");
@@ -141,9 +156,9 @@ export const casinoHoldem = onCall(async req => {
   }
   let r;
   switch (act) {
-    // 入座、補籌碼（被邀請接受之後、重新整理、斷線回來、輸光了再買都走這裡）。d.buy ＝買入；已經坐著而 d.buy 沒給＝只是重新拿畫面
+    // 入座、補籌碼（被邀請接受之後、重新整理、斷線回來、輸光了再買都走這裡）。d.buy ＝買入；d.buy 沒給＝只是拿畫面，不入座
     case "buyin": r = await tableTxn(pid, me.uid, { create: true }, ({ t, ctx, now: t0 }) => {
-      if (d.buy == null && t.seats[me.uid]) return { ok: true, write: false };
+      if (d.buy == null) return { ok: true, write: false }; // 沒說帶多少＝只是來看畫面。以前只有坐著的才這樣，剛接受邀請的人一進來就跳紅字「買入要壹個整數。」（12-24）
       const s = casHBuyin(t, me.uid, me.nick, d.buy, ctx.wallets[me.uid], ctx);
       if (s.ok && t.phase === "wait") casHStart(t, ctx, t0);
       return s;

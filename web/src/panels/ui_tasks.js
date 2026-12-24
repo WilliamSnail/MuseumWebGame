@@ -11,10 +11,10 @@ import { GIVER_BUST } from "./ui_giver_bust.js";
 import { GIVERS } from "../../../shared/npc/givers.js";
 // 種類 → 圖示（art.js 已有的名字）
 export const TASK_ICON = { make: "palette", deliver: "commission", fuse: "fusion", pillow: "pillow", hug: "heart", view: "gallery", show: "gallery", read: "book", cellar: "stairs", spot: "key",
-  casino: "cards", bank: "bank", food: "food", visit: "users", gift: "gift", stockLook: "magnifier", lesson: "notebook", sign: "stamp", board: "scroll", withNpc: "stairs",
+  casino: "cards", bank: "bank", food: "food", visit: "users", gift: "gift", stockLook: "magnifier", lesson: "notebook", sign: "stamp", board: "scroll", withNpc: "stairs", fetch: "stairs", map: "magnifier",
   readWeek: "book", dailyAll: "star", showDays: "gallery", ending: "book" };
 // 去哪裡做：按鈕上寫地點（11-20，翊文：按了直接跳房間，看起來像按錯）
-const PLACE = { workshop: "手作坊", commission: "委託櫃台", fusion: "融合室", pillow: "抱枕工作台", gallery: "畫廊", origin: "圖書館", cellar: "地下收藏庫", casino: "賭場", bank: "銀行", friends: "館友名單", signin: "簽到", board: "公佈欄" };
+const PLACE = { workshop: "手作坊", commission: "委託櫃台", fusion: "融合室", pillow: "抱枕工作台", gallery: "畫廊", origin: "圖書館", cellar: "地下收藏庫", crate: "地下收藏庫", casino: "賭場", bank: "銀行", friends: "館友名單", signin: "簽到", board: "公佈欄" };
 export const placeName = w => (w && (PLACE[w.room] || PLACE[w.panel])) || "";
 // 交代人在哪裡：讀 content/givers 的 where（只有壹份）
 export const GIVER_WHERE = Object.fromEntries(Object.values(GIVERS).map(g => [g.id, g.where]));

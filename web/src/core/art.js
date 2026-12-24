@@ -1,6 +1,8 @@
 // ===== ART：所有 SVG 圖（原創的圓青蛙；不是 Pepe the Frog 的樣子）=====
 // 每個選項都是登記表裡獨立的一塊：加新選項只要加一筆，不必重畫整隻青蛙。
 // 不認得的選項名稱會用合理的預設樣子畫出來。
+import { CAPS } from "./art_caps.js";
+
 export const ART = (() => {
   let uid = 0;
   const nid = p => "pa" + p + (++uid).toString(36);
@@ -253,6 +255,8 @@ export const ART = (() => {
     等門的小帽: { h: 28, svg: h => `<path d="M68 ${h + 2}Q70 ${h - 22} 100 ${h - 24}Q130 ${h - 22} 132 ${h + 2}Q100 ${h + 9} 68 ${h + 2}Z" fill="#5C6B84" stroke="#2F3A50" stroke-width="${SW}" stroke-linejoin="round"/>` +
       C(100, h - 27, 4, "#D9A441", ' stroke="#8A6512" stroke-width="1.2"') + C(100, h - 9, 6.2, "#E9D9A8", ' stroke="#8A6512" stroke-width="1.2"') + `<circle cx="100" cy="${h - 10.5}" r="1.7" fill="#2F3A50"/><path d="M99.2 ${h - 10}L98.2 ${h - 5.5}H101.8L100.8 ${h - 10}Z" fill="#2F3A50"/>` },
   });
+  // 九頂鴨舌帽（決定 0223）：畫法在 art_caps.js。名字逐頂列出來，test/tools/links.test.cjs 看得到
+  Object.assign(HATS, { 不只是帽: CAPS.不只是帽, 快去睡覺帽: CAPS.快去睡覺帽, 深刻反省帽: CAPS.深刻反省帽, 這是真的嗎帽: CAPS.這是真的嗎帽, 大肥魚帽: CAPS.大肥魚帽, 關不掉帽: CAPS.關不掉帽, 買越多省越多帽: CAPS.買越多省越多帽, 明年壹定帽: CAPS.明年壹定帽, 神山帽: CAPS.神山帽 });
   // 首飾的位置：ny、nw 是脖子（嘴巴下面）的高度、身體在那裡的半寬；ax、ay 是耳環掛的地方（眼睛外側，不超出身體）
   const wearGeo = g => {
     const half = y => g.rx * Math.sqrt(Math.max(0, 1 - ((y - g.cy) / g.ry) ** 2));
@@ -402,8 +406,8 @@ export const ART = (() => {
     }
     let hat = { x: 100, y: headTop, s: 1 };
     if (H.h) {
-      const hs = H.svg(headTop), sc = f.hatS * (img ? 1 : g.hs || 1) * (g.inv ? .62 : 1), hx = g.inv ? 172 : 100;
-      fig += `<g${cls("f-hat")}><g transform="translate(${hx} ${n(headTop + f.hatY)}) scale(${n(sc * 100) / 100}) translate(-100 ${-headTop})">${sil ? flat(hs) : hs}</g></g>`;
+      const hs = H.svg(headTop), sc = f.hatS * (img ? 1 : g.hs || 1) * (g.inv ? .62 : 1), hx = g.inv ? H.ix || 172 : 100;
+      if (!o.noHat) fig += `<g${cls("f-hat")}><g transform="translate(${hx} ${n(headTop + f.hatY)}) scale(${n(sc * 100) / 100}) translate(-100 ${-headTop})">${sil ? flat(hs) : hs}</g></g>`;
       if (!g.inv) box.top = headTop - H.h * sc + f.hatY;
       hat = { x: hx, y: headTop + f.hatY, s: n(sc * 100) / 100 };
     }
@@ -437,6 +441,11 @@ export const ART = (() => {
       (defs ? `<defs>${defs}</defs>` : "") + pre + `<g class="f-breathe" style="transform-origin:100px 186px">${b.fig}</g></svg>`;
   }
   const headTop = (pick, o = {}) => build(pick, { custom: o.custom, fit: o.fit, silhouette: 1 }).headTop;
+  // 只畫壹頂帽子（列表、換帽子用）：照帽子的高度取景，正方形。眼鏡、圍巾這類不是戴在頭頂的，畫戴著的佩佩
+  const hatPic = name => {
+    const H = hatOf(name); if (!H.h) return frog({ 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: name, 姿勢: "站著" }, { noBg: true });
+    const m = Math.max(H.h + 30, 104); return svgOpen(`${100 - m / 2} ${118 - m} ${m} ${m}`, name) + H.svg(100) + "</svg>";
+  };
   // 帽子底邊中心與縮放：倒立時帽子放在右邊地上
   const hatSpot = (pick, o = {}) => build(pick, { custom: o.custom, fit: o.fit, silhouette: 1 }).hat;
 
@@ -763,6 +772,11 @@ export const ART = (() => {
     gem: P("M7 4h10l4 6-9 10.5L3 10zM3 10h18M9 10l3 10.5L15 10M9 10l2-6M15 10l-2-6"),
     hourglass: P("M6.5 3.5h11M6.5 20.5h11M8 3.5V6c0 2.6 4 4.4 4 6s-4 3.4-4 6v2.5M16 3.5V6c0 2.6-4 4.4-4 6s4 3.4 4 6v2.5M9.8 18.6h4.4L12 16.4z"),
     lamp: `<rect x="7.5" y="8" width="9" height="10" rx="2"/>` + P("M9 8l1-3.5h4l1 3.5M10 18v2.5h4V18M12 11v3.5M8.5 4.5a4 3 0 0 1 7 0"), // 探險燈（兌換所，決定 0032）
+    talk: P("M4 6.5A2 2 0 0 1 6 4.5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-6.5L7 19.5v-4H6a2 2 0 0 1-2-2zM8 8.6h8M8 11.6h5"), // 帽子的本事（12-24）：說話、睡覺、水、山、旗子
+    moon: P("M18.5 14.8A7.8 7.8 0 1 1 10 4.2a6.3 6.3 0 0 0 8.5 10.6zM15.5 4.5h4l-4 4.4h4"),
+    drop: P("M12 3.8c3 3.9 5.6 6.8 5.6 10a5.6 5.6 0 0 1-11.2 0c0-3.2 2.6-6.1 5.6-10zM9.3 14.2a2.8 2.8 0 0 0 2.4 2.6"),
+    peak: P("M2.8 19.5L9.6 6.8l3.6 6.4 2.2-3 5.8 9.3zM7.6 10.6l2 1.5 1.9-1.7"),
+    flag: P("M6 20.8V3.8M6 5c4-2 7.4 2 12.4 0v8.4c-5 2-8.4-2-12.4 0"),
   };
   ICONS.cellar = ICONS.stairs;
   ICONS.calendar = `<rect x="4" y="5.5" width="16" height="14.5" rx="2"/>` + P("M4 10.5h16M8.5 3.5v4M15.5 3.5v4M8 14h2M12 14h2M16 14h.5M8 17h2M12 17h2"); // 簽到日曆（11-09）
@@ -784,6 +798,12 @@ export const ART = (() => {
     cultureSeal: `<path d="M3.5 3.5h13.2l-.2 4.4 4 .2v12.4h-17z" fill="#C63D2F" stroke="${CK}" stroke-width="1.1" stroke-linejoin="round"/>` +
       `<path d="M5.6 5.6h9.4l.2 4.2h3.2v8.6H5.6z" fill="none" stroke="#F7EBD0" stroke-width=".9" stroke-linejoin="round"/>` +
       `<path d="M7.8 8.6h5M7.8 12.2h2M7.8 14.4h7.6M7.8 16.4h5" stroke="#F7EBD0" stroke-width="1" stroke-linecap="round"/><path d="M16.9 7.6l1-.9M19 8.3l.9-.6" stroke="#8E241A" stroke-width=".8" stroke-linecap="round"/>`,
+    // 帽子給的（地下的鈕、說明都貼這壹顆）：紫紅圓牌（跟帽布同壹個顏色）上壹頂米色小帽。右下角留空，以後要多壹個小記號放得下
+    hatMark: `<circle cx="12" cy="12" r="11" fill="#8A3A70" stroke="#FFE9C8" stroke-width="1.600"/><path d="M7.700 14.200V9.200Q12 6.200 16.300 9.200v5z" fill="#FFE9C8"/><path d="M7.700 12.100h8.600v2H7.700z" fill="#C67BAC"/><path d="M4.600 15.600h14.800" stroke="#FFE9C8" stroke-width="2.400" stroke-linecap="round"/>`,
+    // 帽布：剪了鋸齒邊的壹塊紫紅色厚布，右下角翻起來，邊上有縫線（造帽子、修帽子用，決定 0231）
+    hatCloth: `<g transform="rotate(-7 12 12)"><path d="M3.2 3.2L4.67 1.85L6.13 3.2L7.6 1.85L9.07 3.2L10.53 1.85L12 3.2L13.47 1.85L14.93 3.2L16.4 1.85L17.87 3.2L19.33 1.85L20.8 3.2L22.15 4.67L20.8 6.13L22.15 7.6L20.8 9.07L22.15 10.53L20.8 12L22.15 13.47L20.8 14.93L14.93 20.8L13.47 22.15L12 20.8L10.53 22.15L9.07 20.8L7.6 22.15L6.13 20.8L4.67 22.15L3.2 20.8L1.85 19.33L3.2 17.87L1.85 16.4L3.2 14.93L1.85 13.47L3.2 12L1.85 10.53L3.2 9.07L1.85 7.6L3.2 6.13L1.85 4.67z" fill="#A24C86" stroke="${CK}" stroke-width="1.1" stroke-linejoin="round"/><path d="M4.600 9.600C9 8 14 11.500 19.600 8.800M4.600 15C8.500 13.600 12 16 15 14.700" stroke="#C67BAC" stroke-width="1.500" fill="none" stroke-linecap="round"/><path d="M6 6h12.300M6 6v12.200" stroke="#FFE9C8" stroke-width="1.150" stroke-dasharray="2 1.500" stroke-linecap="round" fill="none"/><path d="M20.8 14.93C16.53 14.03 14.33 15.93 14.93 20.8z" fill="#F0CFE2" stroke="${CK}" stroke-width="1" stroke-linejoin="round"/></g>`,
+    // 帽扣：四個洞的大鈕扣，藍綠色（不用金色，免得跟週章、籌碼像），線打叉、尾巴垂下來
+    hatButton: `<path d="M13 13.500c2.500 2.500 1.500 5 4 6.500s3.500-.5 3.600-2" fill="none" stroke="${CK}" stroke-width="2.200" stroke-linecap="round"/><path d="M13 13.500c2.500 2.500 1.500 5 4 6.500s3.500-.5 3.600-2" fill="none" stroke="#F6E3B4" stroke-width="1.100" stroke-linecap="round"/><circle cx="11" cy="11" r="8.400" fill="#2F7F86" stroke="${CK}" stroke-width="1.100"/><circle cx="11" cy="11" r="5.700" fill="#4FA6A9" stroke="#1F5A60" stroke-width="1"/><path d="M4.700 9.200A6.700 6.700 0 0 1 9.300 4.500" stroke="#C9F0EA" stroke-width="1.300" stroke-linecap="round" fill="none"/><g fill="#173E43"><circle cx="8.900" cy="8.900" r="1.250"/><circle cx="13.100" cy="8.900" r="1.250"/><circle cx="8.900" cy="13.100" r="1.250"/><circle cx="13.100" cy="13.100" r="1.250"/></g><path d="M8.900 8.900l4.200 4.200M13.100 8.900l-4.200 4.200" stroke="#F6E3B4" stroke-width="1.400" stroke-linecap="round"/>`,
   };
   const cicon = name => `<svg viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${CICONS[name] || ""}</svg>`;
   const icon = name => `<svg viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || `<circle cx="12" cy="12" r="4"/>`}</svg>`;
@@ -985,7 +1005,7 @@ export const ART = (() => {
 
   return {
     frog, headTop, pillow, exhibit, exhibitDiffs, floorPlan, icon, stamp, silhouette, COLORS, RARITY_COLORS, TINT,
-    hatSpot, cellarScene, jobBadge, altar, altarSpots, gear, GEAR, cicon, CICONS,
+    hatSpot, hatPic, cellarScene, jobBadge, altar, altarSpots, gear, GEAR, cicon, CICONS,
     holidayIcon, standDeco, nameCorner, // 第 4 版（11-09，決定 0030）：節日的小圖示、展台裝飾、名牌框
     // 登記表：設計者加新選項時可以直接加一筆（例如 ART.parts.HATS.牛仔帽 = { h: 30, svg: h => "..." }）
     parts: { POSE, MOODS, HATS, AURA, PSIZE, PFILL, PMAT, EXHIBITS, ICONS, BGS, ITEMS, GRAD, SCENES, JOBS, HOL },

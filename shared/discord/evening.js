@@ -4,6 +4,7 @@
 // 誰叫：functions/stock/div.js 的 stockDivTick（台灣每小時 :17），18:17 那次組字寫進 discordOutbox/evening-日期（同壹天只發壹次）。
 
 import { casFxaOn } from "../stock/fxa_wallet.js";
+import { usHoliday } from "../stock/tw.js";
 import { US_INDEX_IDS, dcFxNote, dcRank, dcSmall, usdFmt } from "./us_close.js";
 const evOk = v => typeof v === "number" && isFinite(v) && v > 0;
 const evFmt = n => (n >= 100 ? Math.round(n).toLocaleString("en-US") : (Math.round(n * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }));
@@ -43,6 +44,8 @@ export const EVENING_TALK = {
 // 壹個市場的列：doc 要是今天開過盤的（day 對、openIdx 有值、沒休市）；usd：美股寫美元價（前面加 $，翊文 11-28）
 function evRows(doc, day, ids, names, syms, usd) {
   if (!doc || doc.day !== day || doc.openIdx == null || doc.closed) return null;
+  // 美國放假：前一晚照樣開了盤後（決定 0187），文件看起來像開著，其實整天沒有成交；臨時休市也一樣，每一支都沒有新價（12-24）
+  if (usd && (usHoliday(day) || (ids || []).every(id => doc.stale && doc.stale[id]))) return null;
   const rows = (ids || []).map(id => {
     const c = doc.R && doc.R[id] && doc.R[id].px, p = doc.prevReal && doc.prevReal[id];
     return evOk(c) && evOk(p) ? { id, name: ((names && names[id]) || id) + (syms && syms[id] ? ` ${syms[id]}` : ""), r: c / p - 1, px: c, usd } : null;

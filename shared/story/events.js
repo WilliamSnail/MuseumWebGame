@@ -3,13 +3,12 @@
 //  翊文 11-09：「時不時要有一些限時活動，例如晚上8~10點合作打試煉可以更多獎勵之類的」
 //
 //  活動寫在每週內容裡：content/weeks/<週>/week.json 的 events（格式 content/README.md 第二節）：
-//    { "id": "double11", "kind": "coopBoost", "date": "2026-11-11", "from": "20:00", "to": "22:00", "title": "…", "words": "…" }
+//    { "id": "double11", "kind": "coopBoost", "date": "2026-11-11", "from": "20:00", "to": "23:30", "title": "…", "words": "…" }
 //    時間都是台灣時間；不跨 05:00（一天從 05:00 換日）；date 在這週之內。
-//  種類（EVENT_KINDS）：coopBoost 合作地下收藏庫的靈感變多、活動中多 1 趟有獎勵；trialBoost 試煉房間的技能成長變多。
+//  種類（EVENT_KINDS）：coopBoost 跟館友一起走完地下，多拿的那份靈感變多；trialBoost 試煉房間的技能成長變多。
 //    加新種類：EVENT_KINDS 多一列、NUM.events 多數字、用到的地方多一個判斷；tools/content/day/week_check.cjs 自動認得。
 //  誰說了算：
-//    合作的加成：Functions 用伺服器時間判斷（functions/coop/core.js 按出發那一刻）。開始時在活動內，這一趟就照活動算到走完（記在 run.event），
-//      22:01 才走完也不會被扣。玩家改電腦時間沒用。
+//    地下（coopBoost）：看出發那一刻，不看走完（翊文 12-24）。時間是伺服器的，寫在這場的編號裡（shared/cellar/board_party.js 的 bpRunAt），走完結算的時候拿來查（web/src/rooms/cellar/crate_ui.js 的 settleOf）。斷線隔天才補算的也對。
 //    試煉：畫面跑的，用 nowMs()（網路時間，決定 0026）。走進去那一刻在活動內，這一間就照活動算（記在房間的 extra.boost）。
 //  沒有懲罰：錯過活動什麼都不會少；沒有倒數恐嚇。
 //  純函式：時間（毫秒）從參數傳進來，不碰時鐘；亂數走 RNG。壞資料不丟錯（cleanEvents 把壞的丟掉）。
@@ -22,7 +21,7 @@ export const EVENT_KINDS = {
   coopBoost: { name: "合作地下收藏庫", where: "地下收藏庫的「壹起下去」" },
   trialBoost: { name: "試煉房間", where: "地下收藏庫的試煉房間" },
   casinoBoost: { name: "賭場", where: "Hamachi 賭場的大禮包" },
-  cellarChips: { name: "地下收藏庫的籌碼", where: "地下收藏庫的房間（單人、多人都算）" },
+  cellarChips: { name: "地下收藏庫的籌碼", where: "地下收藏庫過壹場（單人、多人都算）" },
 };
 const EV_KINDS = Object.keys(EVENT_KINDS);
 const EV_ID = /^[A-Za-z0-9_-]{1,32}$/, EV_HM = /^([01]\d|2[0-3]):([0-5]\d)$/, EV_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -118,11 +117,11 @@ export function eventsToNotify(list, t, seen) {
 }
 
 // ---------- 一趟 / 一間 記下來的樣子（開始那一刻在活動內，就照這份算到走完） ----------
-// 回傳 { id, kind, title, mult, extra, until }：extra 是多幾趟有獎勵（合作才有），until 是活動結束的毫秒（只給畫面顯示）
+// 回傳 { id, kind, title, mult, extra, until }：extra 是舊的合作地下「多幾趟有獎勵」，現在都是 0，欄位留著（以前記下來的還讀得進來）；until 是活動結束的毫秒（只給畫面顯示）
 export function eventRunOf(ev) {
   if (!ev || !EVENT_KINDS[ev.kind]) return null;
   const c = NUM.events[ev.kind] || {};
-  return { id: ev.id, kind: ev.kind, title: ev.title, mult: c.mult || 1, extra: c.extraTurns || 0, until: ev.end };
+  return { id: ev.id, kind: ev.kind, title: ev.title, mult: c.mult || 1, extra: 0, until: ev.end };
 }
 // 從資料庫讀回來的樣子補好；壞的回傳 null（run.event、房間的 extra.boost 用）
 export function eventRunFix(b) {
@@ -131,8 +130,6 @@ export function eventRunFix(b) {
   return { id: typeof b.id === "string" ? b.id.slice(0, 80) : "", kind: b.kind, title: typeof b.title === "string" ? b.title.slice(0, 40) : "", mult,
     extra: Number.isInteger(b.extra) ? Math.min(1, Math.max(0, b.extra)) : 0, until: Number.isFinite(+b.until) ? +b.until : 0 };
 }
-// 多幾趟有獎勵：上限就是 1 趟（決定 0041），不管資料寫多少
-export const eventExtraTurns = boost => (boost && boost.kind === "coopBoost" && boost.extra > 0 ? 1 : 0);
 // 把一個數字乘上倍率。小數用亂數進位（1 × 1.5 → 一半 1、一半 2，平均 1.5）；沒有活動、倍率 ≤ 1、數字 ≤ 0 就原樣回傳（也不擲骰）
 export function eventScale(boost, n) {
   const m = boost && Number.isFinite(+boost.mult) ? Math.min(5, +boost.mult) : 1;
@@ -147,7 +144,7 @@ export const eventRange = ev => `${ev.from}～${ev.to}`;
 // 加成一句話
 export function eventEffect(ev) {
   const c = (ev && NUM.events[ev.kind]) || {};
-  if (ev && ev.kind === "coopBoost") return NUM.ui.crate ? `找朋友壹起下去，多拿的靈感 ×${evNum(c.mult || 1)}` : `記號對上、猜對、搬回來的靈感 ×${evNum(c.mult || 1)}，當天多 ${c.extraTurns || 0} 趟有獎勵`;
+  if (ev && ev.kind === "coopBoost") return `找朋友壹起下去，多拿的靈感 ×${evNum(c.mult || 1)}`;
   if (ev && ev.kind === "trialBoost") return `試煉房間過關的技能成長 ×${evNum(c.mult || 1)}`;
   if (ev && ev.kind === "casinoBoost") return `賭場多 ${c.extraPacks || 1} 包免費大禮包（籌碼不是錢）`;
   if (ev && ev.kind === "cellarChips") return cellarChipsText();
@@ -156,8 +153,8 @@ export function eventEffect(ev) {
 // 地下撿籌碼加碼的壹句話（「約 100 萬」：取 min、max 的中間，換成萬）
 export function cellarChipsText() {
   const c = NUM.events.cellarChips || {}, mid = Math.round(((c.min || 0) + (c.max || 0)) / 2 / 10000);
-  const pc = Number.isFinite(c.chance) ? `，撿到的機會提高到 ${Math.round(c.chance * 100)}%` : "";
-  return `走完地下的房間撿到籌碼時，每次多約 ${mid} 萬${pc}（單人、多人都算）`;
+  const pc = Number.isFinite(c.chance) ? `，撈到的機會至少 ${Math.round(c.chance * 100)}%` : "";
+  return `地下過了壹場、從海底撈到籌碼時，每次多約 ${mid} 萬${pc}（單人、多人都算）`;
 }
 // 開跑通知的字
 export const eventNoticeText = ev => `限時活動開跑：${ev.title}。${eventEffect(ev)}。`;
@@ -165,7 +162,7 @@ export const eventNoticeText = ev => `限時活動開跑：${ev.title}。${event
 export function eventBoostText(boost) {
   if (!boost) return "";
   const m = evNum(boost.mult || 1);
-  if (boost.kind === "coopBoost") return NUM.ui.crate ? `找朋友壹起下去，多拿的靈感 ×${m}` : `記號對上、猜對、搬回來的靈感 ×${m}${eventExtraTurns(boost) ? `，今天多 ${eventExtraTurns(boost)} 趟有獎勵` : ""}`;
+  if (boost.kind === "coopBoost") return `找朋友壹起下去，多拿的靈感 ×${m}`;
   if (boost.kind === "trialBoost") return `試煉房間過關的技能成長 ×${m}`;
   if (boost.kind === "casinoBoost") return `賭場多 ${NUM.events.casinoBoost.extraPacks} 包免費大禮包`;
   if (boost.kind === "cellarChips") return cellarChipsText();

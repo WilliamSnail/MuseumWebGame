@@ -10,7 +10,6 @@ import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
 import { CATS, addMyth, understandTarget, allChapters, allOpts, asList, bookMyth, chapterOpen, dailyCommissions, exhibitById, exhibitOpen, fill, finishChapter, galleryInsp, isFree, maxSan, miniReward, moodRecovery, newProfile, num, possibilities, progressEvents, quirkName, moodNoteOf, readOrigin, reviewsLeft, unlockState, viewExhibit } from "../../../shared/core/logic.js";
 import { bookSequels, sequelAppendixOpen, sequelEvents, sequelOpen, unlockSequel } from "../../../shared/core/logic_base.js";
-import { cellarOpen } from "../../../shared/cellar/items.js";
 import { cellarFloors, fusionLeft, hasTalent, understandList, rereadTry, rereadReady, roomProgress, skillCheck, upgradeState } from "../../../shared/core/systems.js";
 import { jobInfo } from "../../../shared/core/legacy.js";
 import { freshRooms } from "../../../shared/core/fresh.js";
@@ -19,6 +18,7 @@ import { addVisitor, cleanName, freeSlots, renameVisitor, switchVisitor, visitor
 import { traitDesc, traitName } from "../../../shared/core/legacy.js";
 import { ADDONS, choiceBox, understandFlow, IMG, P, PANELS, ROOM_NAMES, SAVE, SCREENS, actionTick, applySettings, ask, checkEnding, collectionItems, frogHTML, go, itemHTML, miniPill, navTo, noteCured, pepePlacard, persist, placard, ptNode, rerender, sanFlow, sanWords, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, planPortrait, $$, UI, btn, h, icon, later, note, snd, wait } from "../core/ui_dom.js";
 import { BOOK_ACTIONS, bookGain, bookRead, bookReader, roomHead } from "../core/ui_room.js";
+import { zoomIn, zoomOut } from "../core/ui_swap.js";
 import { askVisitorName, growthFlow, legacyFill, pickJob, visitorLabel } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";
 import { lobbyFriends, loginArea, refreshLogin } from "../panels/ui_login.js";
@@ -169,6 +169,8 @@ export async function afterEnter() {
   await dailyRecovery();
   if (PANELS.autoMail) await PANELS.autoMail(); // 館友寄來的信、請你去看展廳：大提示卡，排在公佈欄、簽到卡前面，關了才跳下一張（11-09，ui_visit.js）
   if (UI.screen === "title" || !P) return;
+  if (PANELS.autoHats) await PANELS.autoHats(); // 帽子打開那天的說明卡：舊玩家只跳壹次（12-24，ui_hat_news.js）
+  if (UI.screen === "title" || !P) return;
   if (PANELS.autoBoard) PANELS.autoBoard(); // 公佈欄：有新公告就打開壹次（11-08）
   if (PANELS.autoSignin) PANELS.autoSignin(); // 簽到卡：公佈欄關了才跳；今天簽過就不跳（11-09，ui_signin.js）
   if (tablePid && PANELS.casinoOffer) setTimeout(() => PANELS.casinoOffer(tablePid), 2500); // 公佈欄、簽到卡先跳（它們自己也會等），之後才問要不要回牌桌
@@ -185,7 +187,7 @@ export async function dailyRecovery() {
   await growthFlow();
 }
 export async function tutorial() {
-  const steps = [() => $('.fp-room[data-room="gallery"]'), () => $("#status"), () => $('.fp-room[data-room="workshop"]')];
+  const steps = [() => $('.fp-room[data-room="gallery"]'), () => $("#status .st-row"), () => $('.fp-room[data-room="workshop"]')];
   for (let i = 0; i < steps.length; i++) {
     if (UI.screen !== "lobby") return; // 已經離開大廳（例如回到門口）：不在別的畫面上放教學，下次進館再從頭（11-08 修）
     const el = steps[i]();
@@ -206,7 +208,7 @@ export function roomHasNew(id) {
   if (id === "workshop") return !isFree(P) && CATS.some(c => allOpts(c).some(n => { const s = unlockState(P, c, n); return s.state === "buy" && s.ok; }));
   if (id === "commission") return dailyCommissions(P, P.day.date).some(c => !c.done);
   if (id === "fusion") return !isFree(P) && fusionLeft(P) > 0 && Object.keys(P.pepes).length >= 2 && !P.stats.fused;
-  if (id === "cellar") return !isFree(P) && Object.keys(P.pepes).length >= (cellarOpen() ? 1 : 3) && (cellarOpen() ? !((P.cellar.walk || {}).best > 0) : (P.cellar.best || 0) < cellarFloors().length && !P.cellar.floorsDone[(P.cellar.best || 0) + 1] && (P.cellar.best || 0) === 0);
+  if (id === "cellar") return !isFree(P) && Object.keys(P.pepes).length >= 1 && !((P.cellar.walk || {}).best > 0);
   if (id === "office") return !isFree(P) && UPGRADES.some(u => { const s = upgradeState(P, u.id); return s.state === "buy" && s.ok; });
   return false;
 }
@@ -265,15 +267,15 @@ export async function focusExhibit(ex) {
   const layer = h("div", { class: "focus-layer", role: "dialog", "aria-label": ex.title },
     h("div", { class: "focus-inner" }, artBox, info), h("div", { class: "focus-actions" }, closeBtn));
   let closed = false;
-  const close = () => { if (closed) return; closed = true; layer.remove(); document.removeEventListener("keydown", onKey); UI.busy = false; if (UI.screen === "gallery") rerender(); };
+  const close = () => { if (closed) return; closed = true; document.removeEventListener("keydown", onKey); UI.busy = false; zoomOut("ex:" + ex.id, artBox, () => { layer.remove(); if (UI.screen === "gallery") rerender(); }); };
   const onKey = e => { if (e.key === "Escape" && !$(".fx-overlay")) close(); };
   document.addEventListener("keydown", onKey);
   // 被換畫面拿掉時（發作把人拉走）：一樣收乾淨（go() 會跑 UI.cleanup）
   UI.cleanup.push(() => { if (closed) return; closed = true; document.removeEventListener("keydown", onKey); UI.busy = false; });
-  host.append(layer);
-  requestAnimationFrame(() => layer.classList.add("in"));
   try {
     closeBtn.disabled = true;
+    await zoomIn("ex:" + ex.id, layer, artBox, () => { if (!closed) host.append(layer); });
+    if (closed) return;
     const before = P.seen[ex.id] || 0;
     if (!isFree(P) && P.sanity < 50 && before > 0 && !ex.holiday && !P.day.diff[ex.id] && ART.exhibitDiffs && ART.exhibitDiffs[ex.art] && Math.random() < 0.6) {
       P.day.diff[ex.id] = true;
@@ -502,4 +504,4 @@ Object.assign(BOOK_ACTIONS, {
   codex: () => { snd("eerie", 0); go("codex", { tab: "pepe", beyond: true }); },
   cellar: () => go("cellar"),
 });
-PANELS.afterEnter = afterEnter; // ui_rooms_collect 用 PANELS.afterEnter()，不 import 這支（11-20 架構整理）
+PANELS.dailyRecovery = dailyRecovery; PANELS.afterEnter = afterEnter; // ui_rooms_collect 用 PANELS.afterEnter()，不 import 這支（11-20 架構整理）

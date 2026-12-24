@@ -17,6 +17,7 @@ import { npcCounters, npcNews } from "../npc/core.js";
 import { CAS_ECON_EV, casEconUpText } from "../world/econ_events.js";
 import { casFill } from "./core.js";
 import { casEconBudgetPct } from "./econ.js";
+import { casReportCards } from "./report_cards.js";
 
 export const CAS_REPORT = {
   title: "Yuga Bot 日報",
@@ -26,7 +27,7 @@ export const CAS_REPORT = {
   // 已知世界的池子（規劃 2.12）：每個來源讓池子變多少（正＝進已知世界）
   world: { npcGift: "邀旅客下地下的禮物（館友送給旅客）", govSweep: "稅收搬進公共機構的帳", cultureGift: "文化部資助", pLoan: "新借款（佩佩銀行借出）", pLoanBack: "館友還款（還給佩佩銀行）", pBankInt: "存款利息（佩佩銀行付）", pBond: "館債（佩佩銀行）", bondMove: "舊館債本金（莊家搬給佩佩銀行）", hdepIn: "莊家水位上繳（存進佩佩銀行）", hdepOut: "莊家領回存款", hdepInt: "佩佩銀行付莊家的存款利息", gbSweepH: "佩佩銀行盈餘（給莊家）", gbSweepB: "佩佩銀行盈餘（給博物館資金）", groupDeposit: "集團存進佩佩銀行", groupWithdraw: "集團從佩佩銀行領回", groupLoan: "集團向佩佩銀行借款", groupRepay: "集團還佩佩銀行", groupIntDep: "佩佩銀行付集團的存款利息", groupIntLoan: "集團付佩佩銀行的放款利息", groupBankLoan: "佩佩銀行向博物館資金借", groupBankRepay: "佩佩銀行還博物館資金", groupBankInt: "佩佩銀行付博物館資金的利息", gRaise: "集團增資（莊家買新股，錢進集團）", gBuy: "集團庫藏股（集團買回，錢給莊家）", gDiv: "集團股息（集團付）", stockBuy: "買股票（錢給海外）", mfIn: "申購館方基金（錢給海外）", mfOut: "館方基金贖回入帳（海外付）", stockSell: "賣股票（海外付）", stockRebase: "股票換比例的零頭", houseInvFix: "館方投資換比例校正（補莊家）", budgetInvFix: "館方投資換比例校正（補博物館資金）", bizTax: "營業稅（政府先拿）", dividend: "股息（海外付）", inMarket: "館內股的旅客散客買賣、造市商回補（跟已知世界）", entTax: "娛樂稅（政府先拿）", stockLevWin: "槓桿賺的", stockLevLoss: "槓桿賠的", fxaIn: "外資帳戶換外幣（籌碼給海外）", fxaOut: "外資帳戶換回籌碼（海外付）", worldLoan: "貸款給莊家", worldRepay: "莊家還貸款", grant: "文化部借款撥款", cultureRepay: "莊家還文化部借款", ticket: "參觀者門票（展廳主）", ticketBudget: "參觀者門票（博物館資金）", ticketMuseum: "參觀者門票（修繕基金）", npcArt: "旅客買畫、賣畫", npcTicketBudget: "NPC 的門票（博物館資金）", npcTicketMuseum: "NPC 的門票（修繕基金）", npcCrowdBudget: "散客的門票（博物館資金）", npcCrowdMuseum: "散客的門票（修繕基金）", npcFood: "NPC 在餐車花的", npcBj: "NPC 在牌桌花的", npcJob: "NPC 在委託櫃台花的", npcCellar: "NPC 在地下收藏庫花的", npcCraft: "NPC 在手作坊花的", houseInvestBuy: "莊家投資（買）", houseInvestSell: "莊家投資（賣）", budgetInvestBuy: "博物館資金投資（買）", budgetInvestSell: "博物館資金投資（賣）" },
   burn: { exchange: "換小獎", cultureRepay: "莊家還文化部借款", worldRepay: "莊家還已知世界貸款" },
-  flow: { fxaFee: "美股的美金手續費（換成籌碼）", fxaTax: "美股的美金稅款（換成籌碼）", fxaBack: "買美股沒用完的美金換回籌碼", taskChips: "每日任務的籌碼（博物館資金出）", taskWeek: "每週積分的獎（博物館資金出）", govSweep: "稅收搬進公共機構的帳", gStock: "集團股票（莊家當造市商）", gRaise: "集團增資（莊家買新股）", gBuy: "集團庫藏股（莊家收到買回的錢）", stockIn: "館內股票（莊家當對手盤）", stockLev: "槓桿（莊家當對手盤）", gLev: "集團股槓桿（莊家當對手盤）", bond: "債券", art: "旅客買畫、賣畫（莊家）", artAuction: "畫的拍賣", bankInt: "銀行利息", investFee: "館方投資的手續費", stockFee: "股票手續費", mfFee: "館方基金申購手續費", artFee: "拍賣手續費", stockTax: "股票證交稅", divTax: "股利所得稅", bizTax: "營業稅（店裡的花費）", entTax: "娛樂稅（門票）", npcArtBuy: "旅客買畫（莊家收到）", tax: "莊家稅", budgetLoan: "跟博物館資金借（莊家破產重開）", budgetFix: "博物館資金補撥給莊家（11-17 館債那期照新規定該由博物館資金付，一次性）", budgetRepay: "還博物館資金", budgetRefill: "莊家滿了，補回博物館資金", bj: "21 點", pack: "免費和買來的大禮包", food: "餐車", loan: "借出去的錢", loanBack: "借款還回來（含逾期被扣）", econWin: "拚經濟成功（博物館資金撥來）", econLoot: "拚經濟被撈走的油水", econSea: "拚經濟沉到海底", job: "交委託", find: "地下撿到的", dive: "從海底撈上來的" },
+  flow: { fxaFee: "美股的美金手續費（換成籌碼）", fxaTax: "美股的美金稅款（換成籌碼）", fxaBack: "買美股沒用完的美金換回籌碼", taskChips: "每日任務的籌碼（博物館資金出）", taskWeek: "每週積分的獎（博物館資金出）", govSweep: "稅收搬進公共機構的帳", gStock: "集團股票（莊家當造市商）", gRaise: "集團增資（莊家買新股）", gBuy: "集團庫藏股（莊家收到買回的錢）", stockIn: "館內股票（莊家當對手盤）", stockLev: "槓桿（莊家當對手盤）", gLev: "集團股槓桿（莊家當對手盤）", bond: "債券", art: "旅客買畫、賣畫（莊家）", artAuction: "畫的拍賣", bankInt: "銀行利息", investFee: "館方投資的手續費", stockFee: "股票手續費", mfFee: "館方基金申購手續費", artFee: "拍賣手續費", stockTax: "股票證交稅", divTax: "股利所得稅", bizTax: "營業稅（店裡的花費）", entTax: "娛樂稅（門票）", npcArtBuy: "旅客買畫（莊家收到）", npcArtSell: "旅客把畫賣給館友（錢回他的集團）", tax: "莊家稅", budgetLoan: "跟博物館資金借（莊家破產重開）", budgetFix: "博物館資金補撥給莊家（11-17 館債那期照新規定該由博物館資金付，一次性）", budgetRepay: "還博物館資金", budgetRefill: "莊家滿了，補回博物館資金", bj: "21 點", pack: "免費和買來的大禮包", food: "餐車", loan: "借出去的錢", loanBack: "借款還回來（含逾期被扣）", econWin: "拚經濟成功（博物館資金撥來）", econLoot: "拚經濟被撈走的油水", econSea: "拚經濟沉到海底", job: "交委託", find: "地下撿到的", dive: "從海底撈上來的" },
   gag: "對帳：差 1 枚，原因不明。",
   seaNote: "水面底下有人在數東西。",
 };
@@ -79,69 +80,70 @@ export function casReportView(doc) {
   const s = doc.snap, d = doc.diff, H = s.house, C = NUM.casino.report;
   const first = !d.from; // 第壹份快照：沒有上一份可以比，只有「現在多少」，不寫這段時間變多少
   const span = d.from && doc.day ? Math.max(1, rpDays(d.from, doc.day)) : 1;
-  const secs = [];
+  const secs = [], say = { house: [], who: [], world: [], budget: [], news: [], fix: [] }; // say：同壹句話，畫面的小卡放哪壹段（report_cards.js）
   // 莊家
+  const put = (k, t) => { hl.push(t); say[k].push(t); };
   const hl = [`莊家現在有 ${rpN(H.bankroll)} 籌碼${first ? "" : `（這段時間 ${rpSign(d.bankroll)}）`}。`];
-  if (H.bankroll < 0) hl.push("莊家破產中，換日 Yuga 會借他壹筆重新開張。");
+  if (H.bankroll < 0) put("house", "莊家破產中，換日 Yuga 會借他壹筆重新開張。");
   const bankFlow = Object.fromEntries(Object.entries(d.flow || {}).filter(([k]) => !CAS_BOOK_POOL[k])), flow = rpList(bankFlow, Object.fromEntries(Object.keys(bankFlow).map(k => [k, casReportLabel(k)])), true); // 博物館資金、修繕基金的搬動不是莊家的進出
   if (flow.length) hl.push("進出：", ...flow);
   if (H.debt && H.debt.culture > 0 && NUM.casino.houseLoan.cultureDue) { // 文化部館債（30 天內還清）
     const dueD = (H.cul && H.cul.due) || NUM.casino.houseLoan.cultureDue, dl = doc.day ? Math.max(0, rpDays(doc.day, dueD)) : null, c = H.cul || {};
-    hl.push(`文化部館債：剩 ${rpN(H.debt.culture)}，${dl === null ? "" : dl + " 天後"}到期（${dueD.slice(5)}）${dueD > NUM.casino.houseLoan.cultureDue ? "，回條來了：到期日已展延壹次" : ""}，今天還了 ${rpN(c.paid || 0)}${c.budget > 0 ? `（博物館資金先付 ${rpN(c.budget)}）` : ""}。` + (H.culLate > 0 ? `逾期累計 ${rpN(H.culLate)}。` : ""));
+    put("house", `文化部館債：剩 ${rpN(H.debt.culture)}，${dl === null ? "" : dl + " 天後"}到期（${dueD.slice(5)}）${dueD > NUM.casino.houseLoan.cultureDue ? "，回條來了：到期日已展延壹次" : ""}，今天還了 ${rpN(c.paid || 0)}${c.budget > 0 ? `（博物館資金先付 ${rpN(c.budget)}）` : ""}。` + (H.culLate > 0 ? `逾期累計 ${rpN(H.culLate)}。` : ""));
   }
   const DB = H.debt || {}, debts = [["博物館資金", DB.budget], ["文化部持有的館債", DB.culture], ["已知世界", DB.world]].filter(x => x[1] > 0);
   if (debts.length) hl.push("莊家欠的錢（賺了錢會先還）：" + debts.map(x => `${x[0]} ${rpN(x[1])}`).join("、") + "。");
-  if (H.loansOut > 0) hl.push(`莊家借出去、還沒收回的本金 ${rpN(H.loansOut)}。`);
+  if (H.loansOut > 0) put("house", `莊家借出去、還沒收回的本金 ${rpN(H.loansOut)}。`);
   // 莊家健康度：從玩家流進來的（21 點、餐車、借款還回）對流出給玩家的（大禮包、委託、地下撿、借出、拚經濟油水、利息）
   const fl = d.flow || {}, inn = Math.max(0, fl.bj || 0) + (fl.food || 0) + (fl.loanBack || 0), outg = -((fl.pack || 0) + (fl.job || 0) + (fl.find || 0) + (fl.loan || 0) + (fl.econLoot || 0) + (fl.bankInt || 0));
   if (!first && outg > 0) {
     const ratio = inn / outg;
-    hl.push(`莊家健康度：玩家輸給莊家 ${rpN(inn)}，莊家發給玩家 ${rpN(outg)}（比值 ${ratio.toFixed(2)}，${ratio >= 1 ? "健康" : ratio >= 0.6 ? "吃緊" : "失血"}）。`);
-    if (ratio < 0.6) hl.push("莊家在失血：錢少於 " + rpN(NUM.casino.health.low) + " 時，免費大禮包每天少發。");
+    put("house", `莊家健康度：玩家輸給莊家 ${rpN(inn)}，莊家發給玩家 ${rpN(outg)}（比值 ${ratio.toFixed(2)}，${ratio >= 1 ? "健康" : ratio >= 0.6 ? "吃緊" : "失血"}）。`);
+    if (ratio < 0.6) put("house", "莊家在失血：錢少於 " + rpN(NUM.casino.health.low) + " 時，免費大禮包每天少發。");
   }
-  if (H.npcc && doc.day) { const nw = npcNews(doc.day, npcCounters(H.npcc), 2); if (nw.length) hl.push("館內近況：" + nw.map(x => x.news).join(" ")); } // 館內 NPC 的故事（shared/npc/core.js）
-  if (Array.isArray(H.econUp) && H.econUp.length) hl.push("預告：" + casEconUpText(H.econUp).join("")); // 劇情經濟事件的預告（shared/world/econ_events.js）
-  if (doc.audit) hl.push(casFill(CAS_ECON_EV.audit, { gap: rpSign(doc.gap || 0) })); // 全館對帳日（E8）
+  if (H.npcc && doc.day) { const nw = npcNews(doc.day, npcCounters(H.npcc), 2); if (nw.length) { hl.push("館內近況：" + nw.map(x => x.news).join(" ")); say.news.push(...nw.map(x => x.news)); } } // 館內 NPC 的故事（shared/npc/core.js）
+  if (Array.isArray(H.econUp) && H.econUp.length) put("news", "預告：" + casEconUpText(H.econUp).join("")); // 劇情經濟事件的預告（shared/world/econ_events.js）
+  if (doc.audit) put("news", casFill(CAS_ECON_EV.audit, { gap: rpSign(doc.gap || 0) })); // 全館對帳日（E8）
   if (Array.isArray(H.festUp) && H.festUp.length) { // 預告的活動（規劃 2.8k）：可能辦成，也可能沒辦成，辦成才會多來壹批旅客
     const nm = { food: "餐車", bj: "牌桌", job: "委託櫃台", cellar: "地下收藏庫", craft: "手作坊" };
-    hl.push("預告：" + H.festUp.map(f => `${+f.date.slice(5, 7)} 月 ${+f.date.slice(8, 10)} 日《${f.name}》可能在${nm[f.store] || f.store}舉辦`).join("；") + "。");
+    put("news", "預告：" + H.festUp.map(f => `${+f.date.slice(5, 7)} 月 ${+f.date.slice(8, 10)} 日《${f.name}》可能在${nm[f.store] || f.store}舉辦`).join("；") + "。");
   }
-  if (doc.openingFix) hl.push(`對帳基準校正了 ${rpSign(doc.openingFix)}（已知世界池子上線那天的快照多算了池子當天的進出，不是錢不見）。`);
+  if (doc.openingFix) put("fix", `對帳基準校正了 ${rpSign(doc.openingFix)}（已知世界池子上線那天的快照多算了池子當天的進出，不是錢不見）。`);
   if (H.npcs && H.npcs.crowd && H.npcs.crowd.ticket > 0) hl.push(`昨天 ${rpN(H.npcs.crowd.people)} 位散客（${rpN(H.npcs.crowd.groups)} 組）逛了展廳，散客門票 ${rpN(H.npcs.crowd.ticket)}${H.npcs.crowd.shop > 0 ? `、散客在店裡花了 ${rpN(H.npcs.crowd.shop)}` : ""}。`);
   if (H.npcs && H.npcs.total > 0) hl.push(`昨天 ${rpN(H.npcs.people)} 位館外的旅客來館，付了門票、在店裡花了，帶進館 ${rpN(H.npcs.total)} 籌碼（門票 ${rpN(H.npcs.ticket)}、店裡 ${rpN(H.npcs.shop)}）。`);
   if (H.wh && H.wh.st) { // 已知世界各集團的景氣狀態（W5，決定 0086）：只寫已經發生的
     const names = { cut: "減薪", squeeze: "緊縮", layoff: "裁員" }, nm = id => (WORLD_UNITS.find(u => u.id === id) || {}).name || id, cnt = { cut: 0, squeeze: 0, layoff: 0 };
     Object.values(H.wh.st).forEach(s => { if (cnt[s] != null) cnt[s]++; });
-    const uneasy = Object.values(H.wh.un || {}).filter(v => v >= 50).length; if (uneasy) hl.push(`已知世界：${uneasy} 個集團人心浮動。`); // 集體不安（決定 0091）
-    if (H.wh.mood != null) hl.push(statView("crowdMood", null, H.wh.mood).hint); // 展廳氣氛
+    const uneasy = Object.values(H.wh.un || {}).filter(v => v >= 50).length; if (uneasy) put("world", `已知世界：${uneasy} 個集團人心浮動。`); // 集體不安（決定 0091）
+    if (H.wh.mood != null) put("world", statView("crowdMood", null, H.wh.mood).hint); // 展廳氣氛
     const bad = Object.keys(cnt).filter(k => cnt[k] > 0).map(k => `${cnt[k]} 個集團${names[k]}`);
-    if (bad.length) hl.push(`已知世界的景氣：${bad.join("、")}，來館的旅客花得比較保守。`);
-    (H.wh.ev || []).filter(e => e.day === doc.day || e.day === (doc.snap && doc.snap.day)).forEach(e => hl.push(`${nm(e.unit)}${{ normal: "恢復正常了", cut: "減薪了", squeeze: "緊縮了", layoff: "裁員了" }[e.to] || ""}。`));
+    if (bad.length) put("world", `已知世界的景氣：${bad.join("、")}，來館的旅客花得比較保守。`);
+    (H.wh.ev || []).filter(e => e.day === doc.day || e.day === (doc.snap && doc.snap.day)).forEach(e => put("world", `${nm(e.unit)}${{ normal: "恢復正常了", cut: "減薪了", squeeze: "緊縮了", layoff: "裁員了" }[e.to] || ""}。`));
   }
   if (H.npcw && H.npcw.ev) { // NPC 被裁員、換工作（W6）：只寫已經發生的
     const unit = id => (WORLD_UNITS.find(u => u.id === id) || {}).name || id, who = id => (NPC_ROSTER.find(n => n.id === id) || {}).name;
-    H.npcw.ev.filter(e => e.day === doc.day || e.day === (doc.snap && doc.snap.day)).slice(0, 2).forEach(e => { const n = who(e.npc); if (n) hl.push(e.t === "lay" ? `${n}被${unit(e.from)}裁員了。` : `${n}到${unit(e.to)}工作了。`); });
+    H.npcw.ev.filter(e => e.day === doc.day || e.day === (doc.snap && doc.snap.day)).slice(0, 2).forEach(e => { const n = who(e.npc); if (n) put("news", e.t === "lay" ? `${n}被${unit(e.from)}裁員了。` : `${n}到${unit(e.to)}工作了。`); });
   }
   if (H.npcs && H.npcs.menu) { // 餐車賣給館外來客的（照菜單點，shared/npc/spend.js）
     const nm = id => (CAS_MENU.find(m => m.id === id) || {}).name || id, it = Object.keys(H.npcs.menu).map(k => ({ k, n: (H.npcs.menu[k].npc || 0) + (H.npcs.menu[k].crowd || 0) })).filter(x => x.n > 0).sort((x, y) => y.n - x.n);
     if (it.length) hl.push("昨天餐車賣給館外的客人：" + it.map(x => nm(x.k) + " ×" + rpN(x.n)).join("、") + "。");
-    const o = Array.isArray(H.npcs.orders) ? H.npcs.orders[0] : null; if (o && o.who) hl.push(o.who + "在餐車點了" + (o.n > 1 ? " " + o.n + " 份" : "壹份") + nm(o.item) + "。");
+    const o = Array.isArray(H.npcs.orders) ? H.npcs.orders[0] : null; if (o && o.who) put("who", o.who + "在餐車點了" + (o.n > 1 ? " " + o.n + " 份" : "壹份") + nm(o.item) + "。");
   }
   if (H.npcLast && H.npcLast.fest && H.npcLast.fest.length) { // 昨天預告的活動辦成了沒
     const nm = { food: "餐車", bj: "牌桌", job: "委託櫃台", cellar: "地下收藏庫", craft: "手作坊" };
-    for (const f of H.npcLast.fest) hl.push(f.ok ? `昨天《${f.name}》在${nm[f.store]}辦成了，館外來了 ${rpN(f.n)} 位旅客。` : `昨天預告的《${f.name}》最後沒在${nm[f.store]}辦成，一切照常。`);
+    for (const f of H.npcLast.fest) put("news", f.ok ? `昨天《${f.name}》在${nm[f.store]}辦成了，館外來了 ${rpN(f.n)} 位旅客。` : `昨天預告的《${f.name}》最後沒在${nm[f.store]}辦成，一切照常。`);
   }
   if (H.npcLast && H.npcLast.n) { // 館內股的 NPC（規劃 2.8k）：昨天館外來了幾位旅客；劇情日那天寫活動
     const nm = { food: "餐車", bj: "牌桌", job: "委託櫃台", cellar: "地下收藏庫", craft: "手作坊" }, tot = Object.values(H.npcLast.n).reduce((a, b) => a + (+b || 0), 0), ev = H.npcLast.ev;
-    if (ev && nm[ev.store] && ev.burst) hl.push(`昨天${nm[ev.store]}突然來了一大批旅客（${rpN(ev.n)} 位）。`);
-    else if (ev && nm[ev.store]) hl.push(`昨天${ev.name ? "《" + ev.name + "》在" : ""}${nm[ev.store]}辦了活動，館外來了 ${rpN(ev.n)} 位旅客。`);
-    else if (tot > 0) hl.push(`昨天館外來了 ${rpN(tot)} 位旅客逛各家店。`);
+    if (ev && nm[ev.store] && ev.burst) put("who", `昨天${nm[ev.store]}突然來了一大批旅客（${rpN(ev.n)} 位）。`);
+    else if (ev && nm[ev.store]) put("who", `昨天${ev.name ? "《" + ev.name + "》在" : ""}${nm[ev.store]}辦了活動，館外來了 ${rpN(ev.n)} 位旅客。`);
+    else if (tot > 0) put("who", `昨天館外來了 ${rpN(tot)} 位旅客逛各家店。`);
   }
   if (H.inv && (H.inv.last || (H.inv.sum && (H.inv.sum.hold || []).length))) { // 館方投資海外（規劃 2.8f，延遲壹天：寫昨天的）
     const L = H.inv.last, nm = x => x.name + " " + rpN(x.n) + " 股", sum = H.inv.sum || { hold: [], pnl: 0 };
-    if (L && ((L.buy || []).length || (L.sell || []).length)) hl.push("昨天館方投資海外：" + [(L.buy || []).length ? "買 " + L.buy.map(nm).join("、") : "", (L.sell || []).length ? "賣 " + L.sell.map(nm).join("、") : ""].filter(Boolean).join("；") + "。");
-    else if (L && L.paused && (L.paused.house || L.paused.budget)) hl.push("昨天館方沒有買股票（" + (L.paused.house === "world" || L.paused.budget === "world" ? "已知世界資金吃緊" : "暫停買進") + "）。");
-    if ((sum.hold || []).length) hl.push("館方現在持有：" + sum.hold.map(nm).join("、") + "；累計賺賠 " + rpSign(sum.pnl) + "。");
+    if (L && ((L.buy || []).length || (L.sell || []).length)) put("budget", "昨天館方投資海外：" + [(L.buy || []).length ? "買 " + L.buy.map(nm).join("、") : "", (L.sell || []).length ? "賣 " + L.sell.map(nm).join("、") : ""].filter(Boolean).join("；") + "。");
+    else if (L && L.paused && (L.paused.house || L.paused.budget)) put("budget", "昨天館方沒有買股票（" + (L.paused.house === "world" || L.paused.budget === "world" ? "已知世界資金吃緊" : "暫停買進") + "）。");
+    if ((sum.hold || []).length) put("budget", "館方現在持有：" + sum.hold.map(nm).join("、") + "；累計賺賠 " + rpSign(sum.pnl) + "。");
   }
   hl.push(`${s.wallets} 位館友的錢包合計 ${rpN(s.chips)} 籌碼。`);
   secs.push({ t: "莊家", lines: hl });
@@ -153,6 +155,7 @@ export function casReportView(doc) {
     { const p = casEconBudgetPct(H); if (p < 100) bl.push(`低於 ${rpN(NUM.casino.econ.tightAt)}：拚經濟成功只撥平常的 ${p}%（決定 0202）。`); }
     if (!first && d.budget < 0) { const days = Math.floor(H.budget / (-d.budget / span)); bl.push(`照這個速度，大約還撐 ${rpN(days)} 天。`); }
   }
+  say.budget.unshift(...(H.budget <= 0 ? [`預算凍結中：拚經濟成功只撥平常的 ${NUM.casino.econ.freezeKeep}%。`] : bl.slice(1))); // 小卡已經有餘額的大數字
   secs.push({ t: "博物館資金（館方）", lines: bl });
   secs.push({ t: "稅收", lines: [`稅收（公共機構底下）有 ${rpN(H.gov || 0)} 籌碼${first ? "" : `（這段時間 ${rpSign(d.gov || 0)}）`}。收證交稅（賣台股、館內股）、營業稅（NPC、散客在店裡花的錢）、娛樂稅（NPC、散客的門票）；每天換日整筆搬進公共機構，再由補助和公共採購流回已知世界。`] });
   secs.push({ t: "修繕基金", lines: [`修繕基金有 ${rpN(H.museum || 0)} 籌碼${first ? "" : `（這段時間 ${rpSign(d.museum || 0)}）`}。來自參觀者的門票，之後用在修繕、捐款、預算公投。`] });
@@ -164,6 +167,7 @@ export function casReportView(doc) {
     const wl = [`已知世界現在有 ${rpN(H.world)} 籌碼${first ? "" : `（這段時間 ${rpSign(d.world)}）`}。`];
     { const hm2 = d.houseMint || {}; if (hm2.worldExpand > 0) wl.push(`已知世界一次性擴充 ${rpN(hm2.worldExpand)}（憑空，只進已知世界）。`); if (hm2.worldGrow > 0) wl.push(`每天成長 ${rpN(hm2.worldGrow)}（照台灣 GDP 年增率，只進已知世界、不給玩家）。`); }
     if (H.world < Math.floor(NUM.casino.world.start * NUM.casino.world.lowPct / 100)) wl.push("已知世界資金吃緊：NPC 暫停花錢、賭場的 NPC 不下注，也暫停借錢給莊家。賣股和槓桿賺的錢從海外付，不受影響。");
+    say.world.push(...wl.slice(1));
     const into = {}, out = {}, wNames = Object.fromEntries(Object.keys(d.wflow || {}).map(k => [k, casReportLabel(k, "world")]));
     for (const [k, v] of Object.entries(d.wflow || {})) { if (v > 0) into[k] = v; else if (v < 0) out[k] = -v; }
     if (Object.keys(into).length) wl.push("進已知世界：", ...rpList(into, wNames, false));
@@ -196,6 +200,7 @@ export function casReportView(doc) {
   ml.push(mTotal ? `從館外進來 ${rpN(mTotal)} 籌碼：` : "這段時間沒有從館外進來的籌碼。", ...rpList(minted, mintNames, false));
   ml.push(bTotal ? `消失 ${rpN(bTotal)} 籌碼：` : "這段時間沒有消失的籌碼。", ...rpList(burnAll, CAS_REPORT.burn, false));
   secs.push({ t: H.world != null ? "真的憑空來的、真的消失的" : "館外進來的、消失的", lines: ml });
+  let gdpLines = [];
   if (doc.gdp && doc.index) {
     const x = doc.index, g = doc.gdp, per = x.perDay;
     const gl = [`今天的景氣：${x.label}（指數 ${x.b > 0 ? "＋" : x.b < 0 ? "－" : ""}${Math.abs(x.b).toFixed(2)}）。`];
@@ -208,10 +213,12 @@ export function casReportView(doc) {
     gl.push(`景氣的影響：拚經濟撥款 ${pct(mul)}、門票 ${pct(mul)}、存款利率 ${pct(mul)}。`);
     const pol = doc.snap && doc.snap.pol;
     if (pol && pol.fx && CAS_FX_TEXT[pol.fx] && doc.day && pol.day && rpDays(pol.day, doc.day) >= 0 && rpDays(pol.day, doc.day) <= K.polDays) gl.push(`有效的政策：「${CAS_ECON.policies[pol.idx] || "某項政策"}」，${CAS_FX_TEXT[pol.fx]}（${pol.day.slice(5)} 抽到，持續到隔天）。`);
+    gdpLines = gl.filter((t, i) => i !== 0 && !t.startsWith("組成："));
     secs.push({ t: "景氣（館內 GDP）", lines: gl });
   }
   secs.push({ t: "對帳", lines: [CAS_REPORT.gag] });
-  return { day: doc.day, at: doc.at, span, from: d.from, title: CAS_REPORT.title, intro: CAS_REPORT.intro, stamp: `結算到 ${rpTime(doc.at)}${d.from ? `（從 ${d.from.slice(5)} 算起）` : "（第壹份，從開始記帳算）"}`, secs };
+  const view = casReportCards({ doc, first, say, bankFlow, label: casReportLabel, minted, burned: burnAll, mint: mintNames, burn: CAS_REPORT.burn, cm, dcm, seaNote: !first && d.sea > 0 ? [CAS_REPORT.seaNote] : [], gdpLines });
+  return { day: doc.day, at: doc.at, span, from: d.from, title: CAS_REPORT.title, intro: CAS_REPORT.intro, stamp: `結算到 ${rpTime(doc.at)}${d.from ? `（從 ${d.from.slice(5)} 算起）` : "（第壹份，從開始記帳算）"}`, secs, view, gag: CAS_REPORT.gag };
 }
 
 // ================================================================
@@ -249,7 +256,7 @@ export const CAS_FLOW_LINE = {
   investFee: ["house", "budget"], budgetLoan: ["house", "budget"], budgetFix: ["house", "budget"], budgetRepay: ["house", "budget"], budgetRefill: ["house", "budget"], econWin: ["house", "budget"],
   stockFee: ["players", "budget"], mfFee: ["players", "budget"], artFee: ["players", "budget"], stockTax: ["players", "gov"], divTax: ["players", "gov"],
   bizTax: ["world", "gov"], entTax: ["world", "gov"], govSweep: ["gov", "world"],
-  npcFood: ["world", "house"], npcBj: ["world", "house"], npcArtBuy: ["world", "house"], inMarket: ["world", "house"], grant: ["world", "house"], worldLoan: ["world", "house"], worldRepay: ["world", "house"], cultureRepay: ["world", "house"],
+  npcArtSell: ["world", "players"], npcFood: ["world", "house"], npcBj: ["world", "house"], npcArtBuy: ["world", "house"], inMarket: ["world", "house"], grant: ["world", "house"], worldLoan: ["world", "house"], worldRepay: ["world", "house"], cultureRepay: ["world", "house"],
   houseInvestBuy: ["ext", "house"], houseInvestSell: ["ext", "house"], houseInvFix: ["ext", "house"],
   budgetInvestBuy: ["ext", "budget"], budgetInvestSell: ["ext", "budget"], budgetInvFix: ["ext", "budget"], npcTicketBudget: ["world", "budget"], npcCrowdBudget: ["world", "budget"], npcJob: ["world", "budget"], npcCellar: ["world", "budget"], npcCraft: ["world", "budget"], npcArt: ["world", "budget"], ticketBudget: ["world", "budget"],
   npcTicketMuseum: ["world", "museum"], npcCrowdMuseum: ["world", "museum"], ticketMuseum: ["world", "museum"],

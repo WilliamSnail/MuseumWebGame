@@ -10,6 +10,7 @@ import { HALL_THEME_TEXT } from "../../../../shared/core/content.js";
 import { WEEKLY_TEXT } from "../../../../shared/core/systems_text.js";
 import { FAILED, ROLLED, describePillow, hallItem, hallScore, isFree, isUnlocked, num, placeInHall, scoreItems, themeFits, themeProgress, todayStr } from "../../../../shared/core/logic.js";
 import { placeWeekly, weeklyAllows } from "../../../../shared/core/systems.js";
+import { hallReports } from "../../../../shared/coop/trace.js";
 import { weeklyState } from "../../../../shared/story/themeshow.js";
 import { APPLAUSE, hallApplauseDue } from "../../../../shared/social/applause.js";
 import { npcNews, npcWebCounters } from "../../../../shared/npc/core.js";
@@ -19,11 +20,12 @@ import { $, UI, btn, h, icon, later, note, snd, sndFile } from "../../core/ui_do
 import { pepeNm, pnmButton, pnmPlate, pnmStamp } from "../../panels/ui_pepename.js";
 import { hallDeco } from "../../panels/ui_signin.js";
 import { posterWall } from "../../panels/ui_themeshow.js";
+import { NET } from "../../core/net_firebase.js";
 import { ART_HOOKS, artMarketOpen, artShelf, collectOn, onArt } from "../ui_art.js";
 import { crowdText, hallNowBox, hallNowWatch, hallPeople } from "../ui_hallnow.js";
 import { hallGuestsBox, hallGuestsNew, hallGuestsWatch } from "../ui_visit.js";
-import { card, flag, hallPed, hallRow, hallShell, hallTab, hallWall, paper, picture, say, scoreBadge, sheet, shelf, wingTabs } from "./hall_parts.js";
-import { friendHall } from "./hall_visit.js";
+import { card, flag, hallPed, hallRow, hallShell, hallTab, hallWall, paper, picture, plateText, say, scoreBadge, sheet, shelf, wingTabs } from "./hall_parts.js";
+import { lightsDue, themeTurn } from "./hall_lights.js"; import { friendHall } from "./hall_visit.js";
 
 const same = (a, b) => !!a && !!b && a.kind === b.kind && a.key === b.key;
 const online = () => !!UI.net && !isFree(P);
@@ -119,17 +121,36 @@ function book() {
 // ---------- 牆上的東西：自己買的畫、探險報告、辦過的展覽、館主名牌和裝飾、賭場的稱號 ----------
 const myArt = () => (!isFree(P) && collectOn() ? artShelf().mine : []);
 const artPic = x => picture({ title: x.title || x.id, html: ART_HOOKS.art ? ART_HOOKS.art(x.id) : "", foot: x.lock ? "拍賣中" : null, run: () => ART_HOOKS.view && ART_HOOKS.view(x.id) });
+// 探險報告掛上、換壹張、拿下來。存檔由伺服器改，改完它通知這邊重新讀、重畫
+async function hangReport(id) {
+  try {
+    await NET.flush().catch(() => {});
+    await NET.call("coopTrace", { act: "hang", id });
+    note(id ? "掛到展廳了。" : "從展廳拿下來了。", "good"); snd("submit");
+  } catch (e) { snd("error"); note(e.message || "沒辦法。", "bad"); }
+}
+const canHang = () => online() || !!UI.reportPreview; // reportPreview：#hall:report 不用登入也看得到鈕
+const myReports = () => (canHang() ? hallReports(P) : { rest: [] }).rest; // 可以掛上去的；掛哪一張是伺服器在改，所以連上線才有
+function reportPart(rep, shut) {
+  const rest = myReports();
+  if (!rep && !rest.length) return null;
+  const run = id => () => { shut(); hangReport(id); };
+  return [rep ? ADDONS.reportSheet(rep) : h("p", { class: "sub" }, "現在沒有掛報告。挑壹張掛上去："),
+    rep && canHang() ? h("div", { class: "xh-rep-row" }, btn("從展廳拿下來", run(null), "small")) : null,
+    rest.map(r => h("div", { class: "xh-rep-row" }, h("span", null, h("b", null, r.title), ` ${r.date || ""}`), btn(rep ? "換掛這張" : "掛到展廳", run(r.id), "small")))];
+}
 function openWall() {
   const D = hallDeco(openWall), rep = ADDONS.hallReport && ADDONS.hallReport(), cas = ADDONS.hallCasino && ADDONS.hallCasino(), show = ADDONS.hallShow && ADDONS.hallShow(), art = myArt();
+  let m = null; const rp = reportPart(rep, () => m && m.close());
   const part = (t, ...k) => h("section", { class: "xh-part" }, h("h3", null, t), k);
-  const parts = [art.length ? part("我收藏的畫", h("div", { class: "xh-gal" }, art.map(artPic))) : null, rep ? part("探險報告", ADDONS.reportSheet(rep)) : null, show && show.posters.length ? part("辦過的展覽", posterWall(show.posters)) : null,
+  const parts = [art.length ? part("我收藏的畫", h("div", { class: "xh-gal" }, art.map(artPic))) : null, rp ? part("探險報告", ...rp) : null, show && show.posters.length ? part("辦過的展覽", posterWall(show.posters)) : null,
     D && (D.framed || D.toggles.length) ? part("館主名牌和裝飾", D.plate(), D.toggles.length ? h("p", { class: "sub" }, "簽到拿的裝飾只是好看，不影響評分。") : null, h("div", { class: "xh-tog" }, D.toggles)) : null, cas ? part("賭場的紀念品", cas.el) : null].filter(Boolean);
-  sheet("牆上的東西", parts.length ? parts : h("p", { class: "empty" }, "牆上還是空的。買下的畫、辦過的展覽，會掛在這裡。"));
+  m = sheet("牆上的東西", parts.length ? parts : h("p", { class: "empty" }, "牆上還是空的。買下的畫、辦過的展覽，會掛在這裡。"));
 }
 function wallPics() {
   const box = h("div", { class: "xh-pics-in" }), rep = ADDONS.hallReport && ADDONS.hallReport(), show = ADDONS.hallShow && ADDONS.hallShow();
   const draw = () => { const art = myArt(), n = show && show.posters.length, more = art.length > 3;
-    box.replaceChildren(...art.slice(0, 3).map(artPic), ...[rep ? paper("探險報告", rep.floors && rep.floors.length ? `B${Math.max(...rep.floors)}` : "打開", openWall) : null, n || more ? paper(n ? "辦過的展" : "全部的畫", n ? `${n} 場` : `${art.length} 幅`, openWall) : null].filter(Boolean)); };
+    box.replaceChildren(...art.slice(0, 3).map(artPic), ...[rep || myReports().length ? paper("探險報告", !rep ? "掛上" : rep.floors && rep.floors.length ? `B${Math.max(...rep.floors)}` : "打開", openWall) : null, n || more ? paper(n ? "辦過的展" : "全部的畫", n ? `${n} 場` : `${art.length} 幅`, openWall) : null].filter(Boolean)); };
   if (!isFree(P) && collectOn()) { artMarketOpen(); onArt(draw); }
   draw();
   return box;
@@ -146,7 +167,7 @@ let picked = null; // 點到的那壹座："main:2"
 function label(it) {
   const nm = it.kind === "pepe" ? pepeNm(it.key) : null, t = itemTitle(it);
   return { html: itemHTML(it, it.kind === "pepe" ? { fx: true } : {}), name: t, tip: nm && nm.name ? `${nm.name}（${t}）` : t,
-    title: [nm && nm.name ? nm.name : nm && nm.blank ? pnmPlate(it.key, { mini: true }) || t : t, nm && nm.stamp ? pnmStamp() : null],
+    title: [nm && nm.name ? nm.name : (nm && nm.blank && pnmPlate(it.key, { mini: true })) || (it.kind === "pillow" ? t : plateText(t)), nm && nm.stamp ? pnmStamp() : null],
     sub: it.kind === "pillow" ? describePillow(it.key).printed : [rdot(it.kind === "failed" ? FAILED : it.pick[ROLLED]), " ", it.kind === "failed" ? "失敗作" : it.pick[ROLLED]] };
 }
 // wing：main 或 week；slots：那壹邊的展台；drop(i, item)：放上去，不行回傳 false；off(i)：拿下來
@@ -192,9 +213,9 @@ function choose(i, o) {
 function mainHall(root) {
   const hs = hallScore(P), T = hs.theme ? HALL_THEME_TEXT[hs.theme] : null, D = hallDeco(), show = ADDONS.hallShow ? ADDONS.hallShow(openThemes) : null;
   const put = (i, item) => {
-    const before = hallScore(P).score, r = placeInHall(P, i, item);
+    const old = hallScore(P), before = old.score, r = placeInHall(P, i, item);
     if (!r.ok) { note(r.reason || "放不上去", "bad"); return false; }
-    snd("submit"); persist(); picked = null;
+    snd("submit"); persist(); picked = null; themeTurn(old.theme, hallScore(P).theme);
     if (hallApplauseDue(before, hallScore(P).score)) sndFile("applause", APPLAUSE.vol); // 展廳評分跨過高分門檻
     later(() => { if (UI.screen === "hall") { rerender(); showEvents(r.events); } }, 280);
     return true;
@@ -214,6 +235,7 @@ function mainHall(root) {
   const tiles = h("div", { class: "xh-tiles" }, tile("主題", "sparkle", T ? T.name : near ? `挑「${tName(near)}」` : "怎麼擺", openThemes),
     tile("留言簿", "scroll", fresh ? `館友 ${fresh} 則新的` : `來過 ${num(P.hallVisitors)} 位`, () => sheet("留言簿", book())), tile("牆上的畫", "gallery", art ? `${art} 幅` : "看看", openWall));
   hallShell(root, "我的展廳", [...wingTabs("main"), ...mates], "me", h("aside", { class: "xh-side" }, themeCard(hs), book()), h("div", { class: "xh-main" }, wall, cab), tiles);
+  lightsDue(wantAt, near && !swaps(near) ? near.more : 0);
 }
 
 // ---------- 本週特展：同壹面牆，左邊換成「這週只能放什麼」 ----------
@@ -240,9 +262,9 @@ SCREENS.hall = (root, params) => {
   if (wantAt !== params) { wantAt = params; want = null; }
   if (params.place) { // 從別的地方「擺上展廳」進來：放到第壹座空的
     const it = params.place; params.place = null;
-    const empty = P.hall.findIndex(s => !s), before = hallScore(P).score, r = placeInHall(P, empty >= 0 ? empty : 0, it);
+    const empty = P.hall.findIndex(s => !s), old = hallScore(P), before = old.score, r = placeInHall(P, empty >= 0 ? empty : 0, it);
     if (r.ok && hallApplauseDue(before, hallScore(P).score)) sndFile("applause", APPLAUSE.vol);
-    if (r.ok) later(() => showEvents(r.events), 300);
+    if (r.ok) { themeTurn(old.theme, hallScore(P).theme); later(() => showEvents(r.events), 300); }
   }
   if (params.friend) { friendHall(root, params); return; } // 走進館友的展廳（多人版 M2）
   if (params.week) weekHall(root); else mainHall(root);

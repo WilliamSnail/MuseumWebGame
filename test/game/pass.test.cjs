@@ -16,7 +16,7 @@ T("新存檔：數字都是 0，頁籤和清單齊全，不改存檔的收藏", 
   assert.ok(v.pepe.byRarity.every(x => x.n === 0));
   assert.strictEqual(v.pepe.recipes[1], G.RECIPES.length);
   assert.strictEqual(v.books.understood[1], G.UNDERSTAND_TEXT.length);
-  assert.strictEqual(v.deco.items.length, G.LIMITED_ITEMS.length); assert.ok(v.deco.items.every(x => !x.own && x.name));
+  assert.strictEqual(v.deco.items.length + v.caps.total, G.LIMITED_ITEMS.length); assert.strictEqual(v.caps.total, 9); assert.ok(v.deco.items.every(x => !x.own && x.name)); assert.ok(v.caps.list.every(x => !x.own && x.name && x.how && !x.desc));
   assert.strictEqual(v.ach.total, G.BADGES.length); assert.strictEqual(v.ach.have, 0);
   assert.ok(v.records.some(r => r[0] === "簽到" && r[1] === "3 天"));
   assert.strictEqual(JSON.stringify(P.pepes), before);
@@ -281,5 +281,19 @@ T("讀懂 u-m-count 之後館友證多壹格空白（W48 d7）；不算進看懂
   assert.strictEqual(G.PASS_BLANK_AFTER, "u-m-count");
 });
 
+T("帽子：關著是 null；打開以後列手上的每壹頂、戴著幾頂、壞幾頂；自由模式沒有（決定 0231）", G => {
+  const P = fresh(G), was = G.NUM.hats.open; G.NUM.hats.open = false; assert.strictEqual(G.passView(P, {}).hats, null); G.NUM.hats.open = true;
+  try {
+    P.hats = G.newHats(); P.limited.stock = {}; const bag = G.storyState(P).bag; bag[G.HAT_MATS.cloth] = 3; bag[G.HAT_MATS.clasp] = 1;
+    const a = G.hatAdd(P, "皇冠", 45), b = G.hatAdd(P, "毛帽", 0), c = G.hatAdd(P, "神山帽", 40), key = x => G.pepeKey({ 稀有度: "普通", 心情: "開心", 顏色: x, 帽子: "皇冠", 姿勢: "站著" });
+    P.pepes[key("綠")] = { n: 2 }; P.pepes[key("紅")] = { n: 1 }; P.pepes[G.pepeKey({ 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "沒有", 姿勢: "站著" })] = { n: 5 };
+    P.hats.list.push({ id: ++P.hats.seq, hat: "皇冠", d: 0, on: key("紅") });
+    const v = J(G.passView(P, {})).hats; assert.deepStrictEqual([v.cloth, v.clasp, v.make, v.mend], [3, 1, G.NUM.hats.make, G.NUM.hats.mend]);
+    assert.deepStrictEqual(v.rows.map(r => [r.id, r.hat, r.d, r.never]), [[b.id, "毛帽", 0, false], [c.id, "神山帽", 40, true], [a.id, "皇冠", 45, false]]);
+    assert.deepStrictEqual(v.rows[1].again, { cloth: G.NUM.hats.lastCloth, ok: true }); assert.deepStrictEqual([v.worn, v.wornOut, v.fix, v.can], [3, 1, ["皇冠"], false]); P.unlocked.帽子.push("皇冠"); assert.strictEqual(G.passView(P, {}).hats.can, true, "解開過能造的");
+    assert.ok(G.mendHat(P, b.id).ok); const w = G.passView(P, {}).hats; assert.strictEqual(w.rows.find(r => r.id === b.id).d, 100); assert.strictEqual(w.cloth, 3 - G.NUM.hats.mend);
+    assert.strictEqual(G.passView(fresh(G, "free"), {}).hats, null);
+  } finally { G.NUM.hats.open = was; }
+});
 console.log(`pass.test：${pass} 過，${fail} 沒過`);
 if (fail) process.exit(1);

@@ -4,7 +4,7 @@
 //    大廳的一條（還沒開始寫「今晚 20:00～22:00：○○」，進行中會倒數，結束就消失；ui_rooms_main.js 的 ADDONS.lobbyEvent）
 //    開跑的通知（eventNoticeTick：遊戲開著活動開始了、或活動中打開遊戲，跳壹則有按鈕的通知；決定 0045）
 //    其他畫面用的小東西：現在有沒有哪一種活動（liveEvent）、「限時活動 ×1.5」的標籤（eventTagNode）、這週活動的清單（eventListBox）
-//  「現在」用 nowMs()（網路時間，決定 0026），改電腦的時間沒用。合作的加成是伺服器判斷的（functions/coop/core.js），這裡只是顯示。
+//  「現在」用 nowMs()（網路時間，決定 0026），改電腦的時間沒用。合作的加成是伺服器判斷的（functions/coop/board.js），這裡只是顯示。
 //  大廳那一條自己一秒更新一次，不跟著別人換房間、名單更新重畫，所以不會閃。
 //  介面上的字用「壹」。
 // ================================================================
@@ -21,7 +21,8 @@ export function allEvents() {
   return cache;
 }
 // 現在進行中的某一種活動，回傳「記下來的樣子」（events.js 的 eventRunOf）；沒有就是 null
-export const liveEvent = kind => eventRunOf(eventLive(allEvents(), kind, nowMs()));
+//   t：看哪個時間（毫秒），不給就是現在；給 null（不知道幾點）＝沒有活動
+export const liveEvent = (kind, t = nowMs()) => eventRunOf(eventLive(allEvents(), kind, t));
 ADDONS.eventLiveAny = () => !!eventLive(allEvents(), null, nowMs()); // 有沒有任何限時活動進行中：大廳換活動那首（11-16，ui_core.js audioState）
 // 「限時活動 ×1.5」的小標籤。boost 是 eventRunOf 的樣子（run.event、房間的 extra.boost 也是）
 export const eventTagNode = (boost, extra) => h("span", { class: "ev-tag", title: boost && boost.title ? `限時活動：${boost.title}` : "限時活動" }, icon("sparkle"), ` ${eventTag(boost)}`, extra ? ` ${extra}` : "");

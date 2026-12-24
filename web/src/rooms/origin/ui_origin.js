@@ -105,7 +105,7 @@ function cover(e, onClick, o = {}) {
 SCREENS.origin = (root, params) => {
   if (params.tab === "holiday") params.tab = "season";
   const tab = params.tab, page = pageOf(tab), big = wide();
-  root.classList.add("onescreen-room", "origin-onescreen", "og-on-" + page);
+  root.classList.add("onescreen-room", "origin-onescreen", "og-on-" + page); if (page !== "map") root.classList.add("onescreen-flow");
   const onSize = () => { if (UI.screen === "origin" && wide() !== big && !root.querySelector(".book-open")) go("origin", UI.params, { action: false }); };
   window.addEventListener("resize", onSize); UI.cleanup.push(() => window.removeEventListener("resize", onSize));
   root.append(roomHead("圖書館", null));

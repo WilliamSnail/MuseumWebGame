@@ -248,7 +248,11 @@ body[data-screen="bank"] #room { background: none; }
 .bank-cols.stocks .bank-stack .bank-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .bank-cols.stocks .bank-stack .bank-acts .bank-btn { min-width: 0; padding: 0 4px; white-space: nowrap; }
 .bank-cols.stocks .bank-stack .bank-acts .bank-btn.gold { grid-column: span 1; }
-.bank-row.stock > span:first-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* 名字那壹格：標籤（新、未開、我管、排隊中、RR4）跟名字擠不下，就換到第二行，不要被「…」吃掉，名字也不用縮到認不出來。有股票代號的固定兩行：上面名字，下面標籤和代號；代號加公司名放不下，就自己再換一行 */
+.bank-row.stock > span:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 5px; min-width: 0; padding-block: 3px; white-space: nowrap; }
+.bank-row.stock > span:first-child > :is(b, small) { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; } .bank-row.stock > span:first-child > i { flex: none; margin-left: 0; }
+.bank-row.stock > span:first-child:has(> small.real) > b { flex: 0 0 100%; } .bank-row.stock > span:first-child > small.real { flex: 1 1 auto; margin-left: 0; }
+@media (min-width: 761px) and (max-width: 1100px) { .bank-row.stock .bank-usd-sm { white-space: normal; } } /* 清單窄的時候，「約 N 籌碼」換行，位置留給名字 */
 /* 股票頁籤：行情表和今日行情重複，電腦只留表；手機直拿把選中的那支放最上面（買賣在第壹屏），今日行情留著拿來換股 */
 .bank-ticker.dup { display: none; }
 @media (max-width: 760px) {
@@ -792,14 +796,15 @@ body[data-screen="bank"] #room { background: none; }
 .bank-unit .bank-segs.unit .bank-seg.on { background: #4A66A0; border-color: #BFD3FF; color: #FFFFFF; box-shadow: 0 0 10px rgba(143, 175, 240, .45); }
 .bk-ticket { display: grid; gap: 10px; margin-top: 10px; }
 .bk-field { display: flex; align-items: center; gap: 8px; padding: 6px; border: 2px solid var(--bank-gold, #D6B25E); border-radius: 12px; background: #F3EFE0; }
-.bk-ticket .bk-field .bk-big-in { flex: 1 1 auto; width: 100%; min-width: 0; height: 48px; border: 0; background: none; text-align: right; font-size: 2rem; font-weight: 800; color: #1D2B45; }
+.bk-ticket .bk-field .bk-big-in { flex: 1 1 auto; width: 100%; min-width: 0; height: 40px; border: 0; background: none; text-align: right; font-size: 1.5rem; font-weight: 800; color: #1D2B45; } /* 字級略過：下單的主角數字 */
 .bk-ticket .bk-field .bk-big-in::placeholder { color: #A89E84; }
 .bk-field em { flex: none; font-style: normal; font-weight: 700; color: #5A4A28; }
-.bk-step { flex: none; width: 48px; height: 48px; border-radius: 10px; border: 1px solid var(--bank-gold, #D6B25E); background: linear-gradient(180deg, #2A3C5E, #1D2B45); color: #F8E3A0; font: 800 1.5rem/1 var(--font-num, serif); cursor: pointer; }
+.bk-step { flex: none; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--bank-gold, #D6B25E); background: linear-gradient(180deg, #2A3C5E, #1D2B45); color: #F8E3A0; font: 800 1.5rem/1 var(--font-num, serif); cursor: pointer; }
 .bk-step:disabled { opacity: .4; }
 .bk-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .bk-chip { min-height: 44px; padding: 0 2px; border-radius: 22px; border: 1px solid rgba(214, 178, 94, .7); background: rgba(20, 30, 50, .7); color: #F8E3A0; font: 700 .9375rem/1 var(--font-num, serif); cursor: pointer; }
 .bk-chip:disabled { opacity: .4; }
+.bk-chips:has(> :nth-child(5)) .bk-chip { font-size: var(--type-small); white-space: nowrap; } /* 壹排五顆（槓桿的保證金）：「100 萬」不折行 */
 .bk-why { margin: 0; padding: 6px 10px; border-radius: 8px; background: rgba(211, 95, 71, .18); border: 1px solid rgba(255, 160, 130, .6); color: #FFC8B8; font-size: .875rem; }
 .bk-why[hidden] { display: none; }
 .bk-sum { margin: 0; padding: 8px 12px; border-radius: 10px; background: rgba(8, 14, 26, .55); display: grid; gap: 4px; }
@@ -808,7 +813,12 @@ body[data-screen="bank"] #room { background: none; }
 .bk-sum-r.total { padding-top: 6px; margin-top: 2px; border-top: 1px dashed rgba(214, 178, 94, .45); color: #F8E3A0; font-size: 1rem; }
 .bk-sum-r.total dd { font-size: 1.5rem; font-weight: 800; color: #FFF3D0; }
 .bk-sum-r.note { font-size: .75rem; }
-.bank-onescreen .btn.bk-go { min-height: 56px; width: 100%; border-radius: 12px; border: 2px solid #FFB7A3; background: linear-gradient(180deg, #D35F47, #A9382A); color: #FFF4EE; font-size: 1.25rem; font-weight: 800; letter-spacing: .1em; }
+/* 主要按鈕（.main-act：買賣、存款、借款、館債、每張下單框的送出）：每頁壹樣高。高 800 以上的電腦視窗 52（翊文 12-24：重點要大）；手機和矮的視窗 44，送出鈕黏在下面，太高會蓋掉內容（美術統籌定）。
+   壹個面板只有壹個主要動作（買賣壹對算壹個）；別的按鈕最高 42。ui:check 認這個 class（TALL_MAIN） */
+.bank-onescreen { --main-act: 44px; } @media (min-width: 761px) and (min-height: 800px) { .bank-onescreen { --main-act: 52px; } }
+.bank-onescreen .btn.main-act { min-height: var(--main-act); --stick-shade: 0 0 0 4px var(--stick-bg, #1A2743), 0 8px 0 4px var(--stick-bg, #1A2743), 0 -10px 14px 4px var(--stick-bg, #1A2743); } /* 黏在底部時用：上緣淡出、下緣和兩角蓋住，不露半截的字 */
+.bank-onescreen .btn.bk-go:not(.main-act) { min-height: 42px; }
+.bank-onescreen .btn.bk-go { padding-block: 4px; width: 100%; border-radius: 12px; border: 2px solid #FFB7A3; background: linear-gradient(180deg, #D35F47, #A9382A); color: #FFF4EE; font-size: var(--type-head); font-weight: 800; letter-spacing: .1em; }
 .bank-onescreen .btn.bk-go.side-sell { border-color: #B9EDCD; background: linear-gradient(180deg, #46A873, #2A7048); color: #F1FFF6; }
 .bank-onescreen .btn.bk-go:disabled { opacity: .45; }
 @media (max-width: 760px) { .bank-segs.kind.bk-kinds .bank-seg { font-size: 1rem; } }

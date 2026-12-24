@@ -16,7 +16,7 @@
 > **【2026-W48～W53 以帳本 `extend` 為準（翊文 11-22）】**
 > 1. **不用「揭露週、回聲週、大揭曉週」的舊節奏**。帳本有 `extend.weeks.<這週>` 的週都一樣，2027 年的《有人》也是。
 > 2. 每天照 `npm run day:brief` 印的寫：這週的故事、昨天留的、今天的事、今天收不收線。週一另外看 `npm run day:plan` 的「延伸世界」那段。
-> 3. 收線那天寫 `understand`：`layer` 必填，理智代價的 `san`、`successAside`、`failAside` 從 `cost.understand` 抄；帳本寫了「最多扣到剩幾點」就加 `sanFloor`（12-18，格式見 content/README.md）。
+> 3. 收線那天寫 `understand`：`day:brief`「今天收線」印的那整條原樣抄（理智、最多扣到剩幾點、線索、拿到的東西都在裡面；`day:check` 會比）。沒印到的欄位才自己補，格式見 content/README.md。
 > 4. 八個謎全部在這六週收完（`mysteries[].closeBy`）；全館投票（12-12～12-15，12-16 公布）看 `extend.vote`、`extend.endings`。
 > 5. 不確定時以 `extend` 為準，不要自己照舊段落補。
 > 6. 分三版的日子（12-16、12-17）已經過了，之後都寫一版（決定 0195）。
@@ -34,7 +34,7 @@
 > 6 npm run svg -- content/weeks/<週>/dN.json      有畫新圖才跑，用 Read 看 PNG
 > 7 npm run day:check -- --strict                    要過（「原味（提醒）」那項的警告照改；改不了在 PR 說明寫原因）。2026-W52 起這週帳本沒有劇本、或劇本試讀沒過，這步會擋：不要自己寫劇本，停下來照 steps.md 第五節走備援、開 Issue
 > 7b 每天上線前試讀（2026-12-19 起擋；翊文 12-18：「應該都要一天一天讀過」）：node tools/content/story/read_check.cjs --day <週>/dN，讀者都過了才記 --day-record；不到就改今天的檔再讀。讀者、題目、門檻都在 steps.md 第三節「每天上線前試讀」。讀者派不出來照樣上線、開 Issue（第五節）
-> 8 npm run day:pr；npm run doc:new -- <log.json>
+> 8 npm run day:pr；npm run doc:new -- <log.json>；npm run recent
 > 9 npm run ship -- --title "…" --body-file <pr_body.md> --no-notice --after-deploy "gh workflow run discord-scheduled.yml --ref main"
 > 10 看到 ✓ PR … 部署成功 就完成，不要再手動發 Discord
 > 來不及、失敗、暫停：第五節（含「延伸週的最小集合」）。其他都是參考，要查再看。
@@ -50,7 +50,7 @@
 |---|---|
 | 1 | 開分支（`day:plan` 印的那條）。讀〇的檔。**`npm run day:new`**：**週一先建這週的 `week.json` 骨架**（title／theme／question／summary〔新一季頭一週第壹行自動寫好〕、lines〔這週的線填「待寫」、主線 `main-sN`、季節線〕、5 個 weekly 空殼；`answer` 週日才寫，不放），再產生今天的 `dN.json` 骨架（要填的地方寫「待寫」，沒填完 `--strict` 會擋；已經有檔就不覆蓋，只印還差什麼；週日自動多結局書、主線章節書的空殼；順便印昨天留的鉤子和今天的揭露） |
 | 2 | **查新聞**（含政治梗）→ 照帳本排這週的劇情（steps.md 第一節第 2 點），定這週的疑點、線、梗 |
-| 3 | 把 `week.json` 骨架的「待寫」填完（`fest`、`npc` 優先排在有趣味節日的那天，`day:plan` 會列出建議）：標題、疑點、劇情線、本週異狀、5 個每週任務（旁白）、**`events` 活動**（一之二）、**`casino` 賭場收藏**（一之三）、**`npc` 劇情日**（一之九之二）、**`fest` 預告活動**（一之九之三，`day:plan` 會建議店） |
+| 3 | 把 `week.json` 骨架的「待寫」填完（`fest`、`npc` 優先排在有趣味節日的那天，`day:plan` 會列出建議）：標題、疑點、劇情線、本週異狀、5 個每週任務（旁白）、**`events` 活動**（一之二）、**`casino` 賭場收藏**（一之三）、**`npc` 劇情日**（一之九之二）、**`fest` 預告活動**（一之九之三，`day:plan` 會建議店）、**`econArc` 拚經濟那三行**（可以不寫，`steps.md` 第一節） |
 | 4 | 寫 `d1.json`（照第二節）＋`靈感來源.md` |
 | 5 | NPC：補故事段、不夠 25 位旅客就補新的（一之十一） |
 | 6 | 更新帳本（**用 `npm run ledger -- set／push <路徑> <值>`，壹次改壹個欄位，不要整份重寫**；例：`npm run ledger -- set weeks.2026-W47.question "…"`）：`weeks.<週>`（main、subthemes、ties、news、question、motifs、memes、plan、beat；每天的用 `day:carry`）、foreshadow、lines |

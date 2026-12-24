@@ -12,7 +12,7 @@
 //   --url：已經有 dev server 就給網址（會印警告、而且比對它是不是這個資料夾起的，不是就停；不然自己找空的埠起一個，結束時關掉；--port 可指定埠）。--shots：每個畫面存壹張 PNG（看報告的位置用）。
 //   有新問題 exit 1；「跳過」和舊問題（tools/check/ui_check_known.json，規矩寫在那份的「說明」）不算。--all：舊問題也印。
 const fs = require("fs"), path = require("path"), os = require("os");
-const { spawn, cdpClose, cdpPort, guardBrowser } = require("../dev/child.cjs");
+const { spawn, cdpClose, cdpPage, guardBrowser } = require("../dev/child.cjs");
 const ROOT = path.join(__dirname, "..", "..");
 const KNOWN_FILE = path.join(__dirname, "ui_check_known.json");
 
@@ -27,45 +27,46 @@ const SCREENS = [
   { id: "origin:log", name: "圖書館・紀錄" },
   { id: "origin:weekly", name: "圖書館・書櫃的每週" }, // 11-29：第 8 本被擠到下壹層、手機名牌壓書背，都在這頁
   { id: "origin:map", name: "圖書館・館外地圖" }, // 12-22 重畫
+  { id: "origin:map:miss", has: "不是這裡", name: "圖書館・館外地圖，找哪裡變了點錯一個" }, // 12-24
   { id: "workshop", name: "手作坊" },
-  { id: "fusion2", name: "融合台" },
+  { id: "hats:news", name: "帽子打開那天的說明卡" }, { id: "hats", name: "帽子的共用零件（假資料）" }, // 12-24 ui_hat.js；換帽子的視窗接進圖鑑以後，用圖鑑的那個量
+  { id: "fusion2", name: "融合台" }, { id: "fusion", name: "融合台：空的" }, { id: "fusion:pick", name: "融合台：挑爸爸" },
   { id: "pillow", name: "抱枕" },
-  { id: "hall", name: "展廳" }, { id: "hall:theme", name: "展廳：掛起主題" }, { id: "hall:week", name: "展廳：本週特展" }, { id: "hall:pick", name: "展廳：挑收藏的大格子" }, { id: "hall:friend", name: "展廳：館友的（假資料）" }, // 12-23 重排
-  { id: "codex", name: "圖鑑" },
+  { id: "hall", name: "展廳" }, { id: "hall:theme", name: "展廳：掛起主題" }, { id: "hall:week", name: "展廳：本週特展" }, { id: "hall:pick", name: "展廳：挑收藏的大格子" }, { id: "hall:gift", name: "送佩佩" }, { id: "hall:report", name: "展廳：牆上的探險報告" }, { id: "commission", name: "委託櫃台" }, { id: "commission:pick", name: "委託：挑壹隻交" }, { id: "hall:friend", name: "展廳：館友的（假資料）" }, // 12-23 重排
+  { id: "codex", name: "圖鑑" }, { id: "codex:foil", name: "圖鑑：閃卡" }, { id: "codex:foil:超稀有:大", name: "圖鑑：打開大的閃卡" }, { id: "codex:forbidden", name: "圖鑑：禁忌・突變" },
   { id: "office", name: "館長室" },
   { id: "office:upgrades", name: "館長室：升級" },
-  { id: "cellarrun", name: "地下（B1）" },
-  { id: "crate", name: "地下重造：木箱（試玩，決定 0207）" }, { id: "crate:pick", name: "地下重造：選隊員" }, { id: "crate:board", name: "地下重造：B1 那場" }, // 只有網址加 ?crate 看得到
+  { id: "lobby:pet", name: "大廳：打字的畫面（還沒打）" }, { id: "lobby:petask", name: "大廳：打字的框" }, { id: "lobby:petdone", name: "大廳：打字的畫面（打好了）" }, { id: "lobby:petend", name: "大廳：打好以後的句子" }, { id: "crate", name: "地下重造：木箱（決定 0207）" }, { id: "crate:pick", name: "地下重造：選隊員" }, { id: "crate:hats", name: "地下：帽子給的招" }, { id: "crate:dark", name: "地下：隊員站在暗處" }, { id: "crate:dark:long", named: true, name: "地下：招式鈕的說明很長" }, { id: "crate:hatsyou", name: "地下：帽子幫你的檢定" }, { id: "crate:hatsfirst", name: "地下：帽子幫你檢定（第 1 回合）" }, { id: "crate:hatsroll", name: "地下：重擲的骰子牌" }, { id: "crate:hatspink", name: "地下：帽子讓你推多幾點" }, { id: "crate:hatsdull", name: "地下：不用按的帽子壞了" }, { id: "crate:asked", name: "地下首頁：邀請中的位子" }, { id: "crate:hatsbroke", name: "地下：帽子壞了" }, { id: "crate:hatson", name: "地下：帽子不用按的本事" }, { id: "crate:caps", name: "地下重造：選隊員（九頂鴨舌帽）" }, { id: "crate:hold", name: "地下重造：場上有人拿著東西" }, { id: "crate:know", name: "地下重造：剛看懂牠" }, { id: "crate:last", name: "地下重造：做完還有效的" }, { id: "crate:lend", name: "地下重造：借館友的佩佩" }, { id: "crate:lent", name: "地下重造：借了壹隻" }, { id: "crate:lentgo", name: "地下重造：帶著借來的進場" }, { id: "crate:been", name: "地下重造：木箱，過過幾種過法" }, { id: "crate:board", name: "地下重造：B1 那場" },
   { id: "cellarlock", name: "地下：入口牆上的星盤鎖和銅門" }, // 1/4 才給玩家看
   { id: "cellarlock:lock", name: "地下：星盤鎖" }, // 12-18 重做，1/4 才給玩家看（#cellarlock 是開發用的預覽）
   { id: "cellarlock:door3", name: "地下：銅門（三張紙片）" },
-  { id: "fight", name: "打怪物" },
-  { id: "route", name: "地下地圖選路" },
   { id: "shop", name: "兌換所" },
   { id: "signin", name: "簽到卡" },
   { id: "calendar", name: "簽到日曆" },
-  { id: "pass", name: "館友證" },
+  { id: "pass", name: "館友證" }, { id: "pass:caps", name: "館友證：九頂鴨舌帽做到一半" }, { id: "pass:capsall", name: "館友證：九頂鴨舌帽都拿到" }, { id: "pass:hats", name: "館友證：背包的帽子（假資料）" }, { id: "pass:hats0", named: "少見的樣子，改到帽子時點名量", name: "館友證：背包沒有帽子（假資料）" }, { id: "pass:hatsmany", named: "少見的樣子，改到帽子時點名量", name: "館友證：背包很多頂帽子（假資料）" }, { id: "pass:hatsclasp", named: "少見的樣子，改到帽子時點名量", name: "館友證：背包沒有帽布只剩帽扣（假資料）" }, { id: "crate:wornout", name: "地下：走完結算，有帽子壞了（假資料）" }, { id: "crate:rules", name: "地下：牆上的卷軸打開" }, { id: "reveal:hatout", named: "少見的樣子，改到帽子時點名量", name: "手作坊：做完，帽子磨到 0%" }, { id: "crate:wornlast", named: "少見的樣子，改到帽子時點名量", name: "地下：走完結算，鴨舌帽的最後壹次用掉了（假資料）" },
   { id: "title", name: "標題" },
+  // has：名字指到某一頁裡的分頁、狀態時，畫面上一定要有的字。沒有就是量到別頁了（12-24：現貨換匯一直量到槓桿頁）
   // 賭場、銀行要登入：用假伺服器（web/src/core/mock_net.js，網址 #畫面 就會裝，不用登入、不用模擬器），畫面是錄下來的伺服器回應
   { id: "casino", name: "賭場：牌桌（假伺服器）" },
   { id: "casino:轉盤", name: "賭場：轉盤（假伺服器）" },
+  { id: "casino:德州", q: "mock&holdem=full", name: "賭場：德州坐滿、輪到自己（假伺服器）" }, // ui:reach 量的在 ui_states.cjs（每個樣子都有）
   { id: "casino:餐車", name: "賭場：餐車（假伺服器）" },
   { id: "casino:大禮包", name: "賭場：大禮包（假伺服器）" },
-  { id: "casino:econ", name: "賭場：拚經濟小遊戲（假伺服器，12-18）" },
+  { id: "casino:拚經濟", name: "賭場：拚經濟（假伺服器）" },
   { id: "casino:我的", name: "賭場：我的（假伺服器）" },
   { id: "bank:首頁", name: "銀行：投資首頁（假資料）" }, { id: "bank:財報", name: "銀行：財報（假伺服器）" },
   { id: "bank:金流", name: "銀行：金流帳本（假伺服器）" },
   { id: "bank:經濟", name: "銀行：經濟流向圖（假伺服器）" },
   { id: "bank:股票", name: "銀行：股票（假伺服器）" },
   { id: "bank:外匯", name: "銀行：外匯（假伺服器）" },
-  { id: "bank:股票:sell", name: "銀行：賣美股、平美金槓桿，選換回籌碼或留美金（假伺服器）" },
-  { id: "bank:外資帳戶", name: "銀行：外資帳戶（假伺服器）" },
-  { id: "bank:外匯:pos", q: "fxa=big", name: "銀行：外匯頁（部位）最上面指到外資帳戶的壹大筆美金（假伺服器）" },
-  { id: "bank:股票:us", q: "fxa=quiet", name: "銀行：用籌碼買美股、匯率沒有新報價（假伺服器，決定 0188）" },
-  { id: "bank:外匯:spot", q: "fxa=quiet", name: "銀行：現貨換匯、匯率沒有新報價（假伺服器，決定 0188）" },
+  { id: "bank:股票:sell", has: "全賣", name: "銀行：賣美股、平美金槓桿，選換回籌碼或留美金（假伺服器）" },
+  { id: "bank:外資帳戶", has: "現在換匯", name: "銀行：外資帳戶（假伺服器）" },
+  { id: "bank:外匯:pos", q: "fxa=big", has: "維持率", name: "銀行：外匯頁（部位）最上面指到外資帳戶的壹大筆美金（假伺服器）" },
+  { id: "bank:股票:us", q: "fxa=quiet", has: "用籌碼付", name: "銀行：用籌碼買美股、匯率沒有新報價（假伺服器，決定 0188）" },
+  { id: "bank:外匯:spot", q: "fxa=quiet", has: "現在換匯", name: "銀行：現貨換匯、匯率沒有新報價（假伺服器，決定 0188）" },
   { id: "bank:基金", name: "銀行：基金（假伺服器）" }, { id: "bank:基金:gone", q: "copy=lvonly", name: "銀行：基金，只剩做高、對方關掉了（假伺服器）" }, { id: "bank:基金:new", q: "copy=none", name: "銀行：基金，還沒買也沒開過（假伺服器）" },
-  { id: "bank:股票:lead", name: "銀行：帶單帳戶的股票（假伺服器）" },
-  { id: "bank:外匯:lead", name: "銀行：帶單帳戶的外匯（假伺服器）" },
+  { id: "bank:股票:lead", has: "・總值", name: "銀行：帶單帳戶的股票（假伺服器）" },
+  { id: "bank:外匯:lead", has: "・總值", name: "銀行：帶單帳戶的外匯（假伺服器）" },
   { id: "bank:存款", name: "銀行：存款（假伺服器）" },
   { id: "bank:借款", name: "銀行：借款（假伺服器）" },
   { id: "bank:館債", name: "銀行：館債（假伺服器）" },
@@ -77,10 +78,10 @@ const SCREENS = [
   { id: "vote:open", q: "mock&vote=open", name: "投票：還沒投（假伺服器）" },
   { id: "vote:write", q: "mock&vote=open", name: "投票：寫下名字（假伺服器）" },
   { id: "vote:long", q: "mock&vote=open", name: "投票：名字太長（假伺服器）" },
-  { id: "vote:confirm", q: "mock&vote=open", name: "投票：確認框（假伺服器）" },
+  { id: "vote:confirm", q: "mock&vote=open", has: "寫進帳裡？", name: "投票：確認框（假伺服器）" },
   { id: "vote:voted", q: "mock&vote=voted", name: "投票：投過、還能改（假伺服器）" },
   { id: "vote:edit", q: "mock&vote=voted", name: "投票：改票（假伺服器）" },
-  { id: "vote:editconfirm", q: "mock&vote=voted", name: "投票：改票確認框（假伺服器）" },
+  { id: "vote:editconfirm", q: "mock&vote=voted", has: "確定改票？", name: "投票：改票確認框（假伺服器）" },
   { id: "vote:locked", q: "mock&vote=locked", name: "投票：鎖住（假伺服器）" },
   { id: "vote:counting", q: "mock&vote=counting", name: "投票：等公布（假伺服器）" },
   { id: "vote:result", q: "mock&vote=result", name: "投票：結果（假伺服器）" },
@@ -92,9 +93,9 @@ const SCREENS = [
   { id: "vote:write:lowsan", q: "mock&vote=open", name: "投票：理智低（假伺服器）" },
 ];
 // 手機上「最重要」的畫面（翊文 11-22）：能按的東西短邊至少這麼多 px（目標 44，量到 40 以下才報）
-const TAP_SCREENS = /^(today|tasks|pass|calendar|vote)/, TAP_MIN = 40, HEAD_MAX = 0.3, HEAD_SKIP = /^codex$/, TABS_SKIP = /^codex$/; // TABS_SKIP 白名單（只在手機）：圖鑑的頁籤本來就排兩排（12-07 掃出來），要另外重排，排好就刪； // HEAD_SKIP 白名單：展廳、圖鑑的手機標題列本來就高（下緣 511、458px，12-07 掃出來；不是這次改的），要另外重排，排好就刪這行； // 標題列（含回大廳、按鈕）下緣不超過手機畫面高度的 30%（含最上面的狀態列約 60px）
+const TAP_SCREENS = /^(today|tasks|pass|calendar|vote)/, TAP_MIN = 40, HEAD_MAX = 0.3; // 標題列（含回大廳、按鈕）下緣不超過手機畫面高度的 30%（含最上面的狀態列約 60px）
 // 只有壹排字的按鈕、輸入框的高度上限（12-10 翊文：「過多的高度能夠自己避免嗎」）。主要大鈕 40，留 2px 誤差。TALL_SCREENS 裡的畫面才量，別的畫面整理過再加進來
-const TALL_SCREENS = /^bank/, TALL_MAX = 42;
+const TALL_SCREENS = /^bank/, TALL_MAX = 42, TALL_MAIN = 52; // 主要按鈕（.main-act）可以到 52（翊文 12-24：重點要大），別的照 42
 const SIZES = { phone: { w: 375, h: 740, mobile: true, dpr: 2 }, desktop: { w: 1440, h: 960, mobile: false, dpr: 1.5 }, small: { w: 360, h: 640, mobile: true, dpr: 2 }, laptop: { w: 1366, h: 650, mobile: false, dpr: 1.5 } }; // 後兩個是矮的（12-23）：自己電腦上不寫 --sizes 只量前兩個，GitHub 上四個都量
 
 // ---------- 在頁面裡跑的量測（回傳壹個 JSON） ----------
@@ -214,13 +215,23 @@ const MEASURE = `(() => {
     }
   }
   if (window.__HEAD) { const hd = document.querySelector(".screen > .room-head, .room-head"); if (hd && shown(hd)) { const hb = hd.getBoundingClientRect(); if (hb.bottom > vh * window.__HEAD_MAX) out.head = { bottom: Math.round(hb.bottom), vh }; } }
+  // 8a. 壹個面板只能有壹組主要按鈕（同壹排的算壹組），不然每顆都大就等於沒有重點（12-24）
+  out.mains = [];
+  { const g = new Map(); for (const e of all) { if (!e.matches(".main-act") || !e.closest(".screen") || !shown(e) || hiddenChain(e)) continue; const p = e.closest(".bank-sv, .bank-panel") || e.parentElement; if (!g.has(p)) g.set(p, new Set()); g.get(p).add(e.parentElement); } for (const [p, s] of g) if (s.size > 1) out.mains.push({ el: label(p), n: s.size }); }
+  // 8b. 黏在底部的主要按鈕落在「往下還有」的淡出裡：字會灰灰的（12-24）
+  out.faded = [];
+  for (const e of all) {
+    if (!e.matches(".main-act") || !e.closest(".screen") || !shown(e) || getComputedStyle(e).position !== "sticky") continue;
+    const p = e.closest(".sy-more"); if (!p) continue;
+    const m = getComputedStyle(p); if (((m.maskImage || m.webkitMaskImage || "none") !== "none") && e.getBoundingClientRect().bottom > p.getBoundingClientRect().bottom - 32) out.faded.push({ el: label(e) });
+  }
   // 8. 只有壹排字的按鈕、輸入框太高（兩排字的卡片式按鈕不算）
   out.tall = [];
   if (window.__TALL) {
     const seenTall = new Set();
     for (const e of all) {
       if (!e.matches("button, [role=button], select, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range])") || !e.closest(".screen") || !shown(e) || hiddenChain(e) || e.closest("[aria-hidden=true], .fx-toast")) continue;
-      const hh = Math.round(e.getBoundingClientRect().height); if (hh <= window.__TALL_MAX) continue;
+      const hh = Math.round(e.getBoundingClientRect().height); if (hh <= (e.classList.contains("main-act") ? window.__TALL_MAIN : window.__TALL_MAX)) continue;
       const rects = [...e.querySelectorAll("img, svg, canvas")].map(x => x.getBoundingClientRect());
       const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;
       while ((n = w.nextNode())) { if (!n.nodeValue.trim()) continue; const range = document.createRange(); range.selectNodeContents(n); rects.push(...range.getClientRects()); }
@@ -264,32 +275,36 @@ async function startServer(port) {
   proc.kill(); throw new Error(`dev server 起不來（port ${port}）`);
 }
 // 開無頭瀏覽器只有這一份，新工具都用它（自己寫的不會排隊、也收不乾淨）。bars：露出捲軸（Windows 的捲軸佔 15px，會把版面擠歪）；extra：多的啟動參數
+// 出錯的那句話＋在哪支檔的哪一行（只留自己的檔名）
+const errText = x => { const t = String((x.exception || {}).description || x.text || "程式出錯").split("\n"), at = /\/([\w.-]+\.js)[^:]*:(\d+)/.exec(t.slice(1).join(" ")) || []; return t[0].slice(0, 140) + (at[1] ? `（${at[1]}:${at[2]}）` : ""); };
 async function openBrowser(bars, extra = []) {
   const exe = findBrowser();
   if (!exe) throw new Error("找不到 Edge 或 Chrome");
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), "uichk_"));
   const br = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, "--mute-audio", "--no-first-run", ...(bars ? [] : ["--hide-scrollbars"]), ...extra, "about:blank"], { stdio: "ignore" });
   const kill = guardBrowser(prof, br); // 不管怎麼結束都關乾淨（11-27）
-  let list = null;
-  for (let i = 0; i < 60 && !list; i++) { await sleep(200); try { const port = cdpPort(prof); list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); } catch (e) { /* 還沒好 */ } }
-  if (!list) { kill(); throw new Error("瀏覽器開不起來"); }
-  const ws = new WebSocket(list.find(t => t.type === "page").webSocketDebuggerUrl);
+  const page = await cdpPage(prof);
+  if (!page) { kill(); throw new Error("瀏覽器 40 秒還沒開起來（電腦太忙？先看 npm run who）"); }
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise(r => ws.addEventListener("open", r, { once: true }));
-  let id = 0, gone = false; const wait = new Map();
+  let id = 0, gone = false; const wait = new Map(), errs = []; // errs：頁面自己的程式出錯（takeErrors 拿走就清空）
   // 瀏覽器半路關掉：還在等的都要報錯。不然程式沒事可等，會靜靜結束、還算成功
   ws.addEventListener("close", () => { gone = true; for (const r of wait.values()) r({ error: { message: "瀏覽器半路關掉了" } }); wait.clear(); });
-  ws.addEventListener("message", m => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } });
+  ws.addEventListener("message", m => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } if (d.method === "Runtime.exceptionThrown") errs.push(errText(d.params.exceptionDetails)); });
   const send = (method, params = {}) => gone ? Promise.reject(new Error("瀏覽器已經關掉了")) : new Promise(r => { id++; wait.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
   const evaluate = async code => { const r = await send("Runtime.evaluate", { expression: code, awaitPromise: true, returnByValue: true }); if (r.error) throw new Error(r.error.message); if (r.result && r.result.exceptionDetails) throw new Error((r.result.exceptionDetails.exception || {}).description || "JS 出錯"); return r.result.result.value; };
   const close = () => { cdpClose(ws); kill(); };
-  await send("Page.enable");
-  return { send, evaluate, close };
+  await send("Page.enable"); await send("Runtime.enable");
+  return { prof, send, evaluate, close, takeErrors: () => [...new Set(errs.splice(0))] };
 }
 
 // 等畫面真的開了：debug_boot.js 開好才有這個記號（要是開發版、網址有 #畫面）。12-23 任務板照到開場布幕，還說沒問題；照圖工具也照到還沒換過去的大廳
 async function waitDrawn(B, tries = 40, gap = 500) {
   for (let i = 0; i < tries; i++) { if (await B.evaluate("document.documentElement.dataset.drawn === '1'")) return true; await sleep(gap); }
   return false;
+}
+async function rightPage(evaluate, scr) {
+  if (scr.has && !await evaluate(`document.body.innerText.includes(${JSON.stringify(scr.has)})`)) throw new Error(`量到的不是這一頁：${scr.id} 畫面上沒有「${scr.has}」`);
 }
 async function inspect(B, base, scr, size, opts) {
   const sz = SIZES[size];
@@ -302,8 +317,9 @@ async function inspect(B, base, scr, size, opts) {
   await B.evaluate("document.body.classList.add('orient-skip')");
   if (/^(casino|bank|pass)/.test(scr.id)) { await B.evaluate(DISMISS); await sleep(600); await B.evaluate(DISMISS); await sleep(300); } // 假伺服器的賭場、銀行：第壹次進來的說明卡（「知道了」）先關掉，不然蓋住畫面量不到
   await sleep(400);
+  await rightPage(B.evaluate, scr);
   if (opts.js) { await B.evaluate(opts.js); await sleep(500); } // --js：先跑壹段（測試檢查本身用，或先按開某個分頁）
-  await B.evaluate(`window.__W = ${sz.w}; window.__H = ${sz.h}; window.__TAP = ${!!(sz.mobile && TAP_SCREENS.test(scr.id))}; window.__TAP_MIN = ${TAP_MIN}; window.__TABS = ${!(sz.mobile && TABS_SKIP.test(scr.id))}; window.__HEAD = ${!!(sz.mobile && !HEAD_SKIP.test(scr.id))}; window.__HEAD_MAX = ${HEAD_MAX}; window.__TALL = ${TALL_SCREENS.test(scr.id)}; window.__TALL_MAX = ${TALL_MAX};`);
+  await B.evaluate(`window.__W = ${sz.w}; window.__H = ${sz.h}; window.__TAP = ${!!(sz.mobile && TAP_SCREENS.test(scr.id))}; window.__TAP_MIN = ${TAP_MIN}; window.__TABS = true; window.__HEAD = ${!!sz.mobile}; window.__HEAD_MAX = ${HEAD_MAX}; window.__TALL = ${TALL_SCREENS.test(scr.id)}; window.__TALL_MAX = ${TALL_MAX}; window.__TALL_MAIN = ${TALL_MAIN};`);
   let m = await B.evaluate(MEASURE);
   for (let t = 0; t < 2 && m.texts < 20; t++) { await sleep(3000); m = await B.evaluate(MEASURE); } // 慢壹點才畫出來的，再等
   const state = await B.evaluate(`({ room: (document.body.dataset && document.body.dataset.room) || "", login: !!document.querySelector(".login, .lg-card, [class*=login]") || /請先登入|需要登入|登入後/.test(document.body.innerText), title: document.title })`);
@@ -372,7 +388,9 @@ function summarize(report) {
     for (const x of r.m.tabwrap || []) out.push({ r, kind: "頁籤排成兩排", text: `${x.el}：${x.n} 顆排成兩排` });
     for (const x of r.m.vertical) out.push({ r, kind: "字變直排", text: `${x.el}：${x.chars} 個字排成 ${x.lines} 行` });
   for (const x of r.m.overlap || []) out.push({ r, kind: "字被疊住", text: `${x.el} 被 ${x.by} 蓋住 ${x.pct}%` });
-    for (const x of r.m.tall || []) out.push({ r, kind: "按鈕太高", text: `${x.el}：高 ${x.h}px（只有壹排字，上限 ${TALL_MAX}px）` });
+    for (const x of r.m.tall || []) out.push({ r, kind: "按鈕太高", text: `${x.el}：高 ${x.h}px（只有壹排字，上限 ${TALL_MAX}px，主要按鈕 .main-act ${TALL_MAIN}px）` });
+    for (const x of r.m.faded || []) out.push({ r, kind: "主要按鈕被淡掉", text: `${x.el}：黏在會淡出的底部，字看不清楚（那個框不要 mask）` });
+    for (const x of r.m.mains || []) out.push({ r, kind: "主要按鈕太多", text: `${x.el}：壹個面板有 ${x.n} 組主要按鈕（只能壹組，買賣壹對算壹組）` });
   }
   return out;
 }
@@ -398,4 +416,4 @@ function argIssue(args, ids, sizes) {
   const like = x => { const l = ids.filter(i => i.startsWith(x.split(":")[0])); return l.length ? `（有：${l.join("、")}）` : ""; };
   return [...noS.map(x => `沒有「${x}」這個畫面${like(x)}`), ...noZ.map(x => `沒有「${x}」這種大小（有：${sizes.join("、")}）`)].join("\n");
 }
-module.exports = { argIssue, openBrowser, waitDrawn, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };
+module.exports = { rightPage, argIssue, openBrowser, waitDrawn, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, TALL_MAIN, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };

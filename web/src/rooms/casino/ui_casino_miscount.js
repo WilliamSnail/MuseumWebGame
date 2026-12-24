@@ -10,6 +10,7 @@ import { ADDONS } from "../../core/ui_core.js"; import { h, snd, wait } from "..
 import { casinoAct, casinoGiver, casinoRefresh, casinoState } from "./ui_casino.js";
 import { gameIntro, howTo } from "./ui_casino_felt.js";
 import { sbBar, sbInfoLoad, sbList, sbNew, sbOpt, sbResult, sbShowResult } from "./ui_casino_sb.js";
+import { markWait } from "./casino_mark.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const svg = (tag, attrs, ...kids) => { const n = document.createElementNS(NS, tag); for (const k in attrs || {}) n.setAttribute(k, attrs[k]); kids.forEach(c => c && n.append(c)); return n; };
@@ -28,7 +29,7 @@ const pick = (list, seed) => list[Math.abs(seed | 0) % list.length];
 let M = null; // 這個賭場階段的狀態：{ S, bets…, paper（紙的節點，只做壹次）, said, result }
 const state = () => {
   const S = casinoState();
-  if (!M || M.S !== S) M = Object.assign(sbNew(), { S, paper: null, say: "", busy: false, tick: 0 });
+  if (!M || M.S !== S) M = Object.assign(sbNew(), { S, paper: null, say: "", tick: 0 });
   return M;
 };
 function paperEl(st) {
@@ -61,18 +62,18 @@ export function miscountPane() {
   const st = state(), S = casinoState(), w = S && S.w;
   gameIntro("miscount");
   const info = sbInfoLoad(S, casinoRefresh);
-  if (!info) return h("p", { class: "nb-empty" }, "翻開本子……");
+  if (!info) return markWait("翻開本子……");
   const mc = info.failed ? null : info.miscount;
   if (!mc || !mc.on) return h("p", { class: "nb-empty" }, mc && !mc.on ? "荷官今天沒帶本子。" : "現在讀不到差壹畫的資料。");
   st.info = mc;
   const types = mc.types, byId = id => types.find(t => t.id === id);
-  const busy = st.busy || (S && S.busy);
+  const busy = !!(S && S.busy); // 只看賭場共用的忙碌：自己再記一個，casinoAct 做完重畫時還沒放掉，押法會整排鎖住（12-23）
   const opts = ids => ids.map(byId).filter(Boolean).map(t => sbOpt(st, mc, t, { busy, onChange: casinoRefresh }));
   const sec = (title, kids, cls) => h("div", { class: "sb-sec " + (cls || "") }, h("h4", null, title), h("div", { class: "sb-opts" }, kids));
   const go = async () => {
-    if (st.busy) return;
+    if (busy) return;
     const bets = sbList(st);
-    st.busy = true; st.result = null;
+    st.result = null;
     st.say = pick(MISCOUNT_LINES.open, ++st.tick + (Date.now() % 7));
     const r = await casinoAct("miscount", { bets }, async r => {
       await draw(st, r.spin);
@@ -81,7 +82,6 @@ export function miscountPane() {
       st.result = r.spin; st.bets = {};
       snd(r.spin.net > 0 ? "coin" : "error");
     });
-    st.busy = false;
     if (!r || !r.ok) casinoRefresh(); else sbShowResult();
   };
   return [

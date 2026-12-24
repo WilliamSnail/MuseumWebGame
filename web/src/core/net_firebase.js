@@ -86,7 +86,7 @@ export function createFirebaseNet(opts = {}) {
 
   let me = null, rev = 0, state = "idle", roster = [], room = null, wanted = false;
   let statusRaw = null, titles = {}; // 在線名單的原始資料、館友戴的稱號（titles/{uid}，決定 0050）
-  let pending = null, saveTimer = null, chain = Promise.resolve();
+  let pending = null, saveTimer = null, chain = Promise.resolve(), sending = 0, missed = false; // sending：正在送的；missed：上壹次沒存成
   const saveDelayMs = opts.saveDelayMs ?? 3000;
   function setState(s, extra = {}) { if (state === s && s !== "retrying") return; state = s; emit("status", { state: s, ...extra }); }
 
@@ -202,8 +202,8 @@ export function createFirebaseNet(opts = {}) {
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     if (!pending) return chain.then(() => {}, () => {});
     const data = pending;
-    pending = null;
-    chain = chain.catch(() => {}).then(() => save(data)).catch(e => {
+    pending = null; sending++;
+    chain = chain.catch(() => {}).then(() => save(data)).then(r => { sending--; missed = false; return r; }, e => { sending--; missed = true;
       if (e.status === 0 || e.status >= 500) {
         if (!pending) pending = data;
         if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; flush().catch(() => {}); }, 10000);
@@ -217,7 +217,7 @@ export function createFirebaseNet(opts = {}) {
   // 不丟的話，手上那份舊的會在幾秒後照新的 rev 送出去，把伺服器剛寫好的蓋掉。
   function dropPending() {
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-    pending = null;
+    pending = null; missed = false;
   }
 
   // ── 網路的時間（決定 0026，翊文 11-09：「遊戲裡的內容也是跟著那網路抓取的真實時間時間」） ──
@@ -368,6 +368,7 @@ export function createFirebaseNet(opts = {}) {
     get state() { return state; },
     get roster() { return roster; },
     get rev() { return rev; },
+    get unsaved() { return !!pending || sending > 0 || missed; }, // 還有沒存上去的。flush() 在別人正在送的時候，失敗了也不說，要看這個（12-24）
     get loggedIn() { return !!(auth && auth.currentUser); },
   };
 }

@@ -1,7 +1,9 @@
 // 瀏覽器檢查搬到 GitHub 上，很多台同時跑（12-23 翊文：「整個流程的效率真的可以有考慮」）。
 // 為什麼：這台電腦同時只能開三個測試瀏覽器，每個 session 都在排隊。GitHub 對公開的 repo 免費，用 Windows 的機器，字型跟大家的電腦一樣。
 //   npm run cloud -- reach [--screens bank:股票,lobby] [--sizes p375,d1366]     點擊檢查（ui_reach.cjs），不寫就全部
+//        指名畫面時，整張照片也會存：加 --photos 資料夾，跑完抓回來（12-23，這台電腦開不了瀏覽器的時候用）
 //   npm run cloud -- ui [--screens 畫面] [--sizes phone,desktop]                  版面檢查（ui_check.cjs）
+//        指名「大標誌」：賭場等待的大標誌淡出（casino_wait_check.cjs）；「畫面交換」：畫放大的動畫（swap_check.cjs）。也可以加 --photos
 //   npm run cloud -- bank [--screens 一直更新,股票賣]                                    銀行每一顆鈕的比對（patch_same.cjs）＋一直更新的檢查（bank_live.cjs）
 //   npm run cloud -- mid [--screens 賭場,拍賣]                                          要登入、多人的（開模擬器：ui_reach_mid.cjs、crate_party.cjs --case reach）
 // 會先把這個分支推上去（要先 commit），按 .github/workflows/browser-check.yml，等它跑完，印合起來的結果。
@@ -9,16 +11,50 @@
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", ".."), OUT = path.join(ROOT, "cloud_out"), WF = "browser-check.yml", MAX = 12; // 免費帳號全部的流程加起來同時 20 台：留 8 台給別人的 PR 檢查和部署
-const KINDS = ["reach", "ui", "bank", "mid"], SAFE = /^[\p{L}\p{N}:+_,.\-]*$/u;
+const KINDS = ["reach", "ui", "bank", "mid"], SAFE = /^[\p{L}\p{N}:+_,.?=&\-]*$/u; // ?=& 是「bank:外匯:pos?fxa=big」這種畫面的名字；名字走環境變數和參數陣列，不經過指令列
+const STOP_MIN = 24; // GitHub 上一份最多 28 分鐘（browser-check.yml），超過會整份被取消、什麼都不留：自己先停
 const uniq = a => [...new Set(a)];
 // 分工：重的先放，每次給手上最輕的那台。不照順序切：慢的常常排在一起（銀行十個頁籤）
-function deal(list, n, w = () => 1) {
+// 放完再換：只用「重的先放」會有一台多出一截（12-24：平均 20.8 分鐘，最慢那台 21.3），最重的那台跟別台對調一兩種，換到不能再輕為止
+// ok：一台可不可以這樣放（賭場不要擠在同一台，roomy）；對調以後不行的就不換
+function deal(list, n, w = () => 1, ok = () => true) {
   const k = Math.max(1, Math.min(n, list.length)), out = Array.from({ length: k }, () => ({ sum: 0, l: [] }));
-  list.map((x, i) => ({ x, i, w: w(x) })).sort((a, b) => b.w - a.w || a.i - b.i).forEach(o => { const t = out.reduce((m, c) => (c.sum < m.sum ? c : m)); t.sum += o.w; t.l.push(o.x); });
-  return out.map(o => o.l);
+  list.map((x, i) => ({ x, i, w: w(x) })).sort((a, b) => b.w - a.w || a.i - b.i).forEach(o => { const can = out.filter(c => ok(c.l.map(z => z.x).concat(o.x))), t = (can.length ? can : out).reduce((m, c) => (c.sum < m.sum ? c : m)); t.sum += o.w; t.l.push(o); });
+  const some = l => new Map([[0, []], ...l.map(x => [x.w, [x]]), ...l.flatMap((x, i) => l.slice(i + 1).map(y => [x.w + y.w, [x, y]]))]); // 拿出零到兩種；一樣重的只留一組
+  for (let best = 1; best;) {
+    const a = out.reduce((m, c) => (c.sum > m.sum ? c : m)); best = null;
+    for (const b of out) if (b !== a) for (const [v, xs] of some(a.l)) for (const [u, ys] of some(b.l)) {
+      const top = Math.max(a.sum - v + u, b.sum + v - u);
+      if (top < (best ? best.top : a.sum) - 1e-9 && ok(a.l.filter(o => !xs.includes(o)).concat(ys).map(o => o.x)) && ok(b.l.filter(o => !ys.includes(o)).concat(xs).map(o => o.x))) best = { top, b, d: v - u, xs, ys };
+    }
+    if (best) { const { b, d, xs, ys } = best; a.l = a.l.filter(o => !xs.includes(o)).concat(ys); b.l = b.l.filter(o => !ys.includes(o)).concat(xs); a.sum -= d; b.sum += d; }
+  }
+  return out.map(o => o.l.map(z => z.x));
 }
-// 地下的入口是立體的，雲端的機器沒有顯示卡，畫得慢；crate 還多量三種按開的樣子
-const heavy = id => (id === "crate" ? 5 : /^crate:/.test(id) ? 2 : 1);
+// 點擊檢查照「幾種樣子」分，不照「幾個畫面」：賭場一個畫面有十七種樣子，算成一個的時候那台每次都超過 20 分鐘被取消，等於沒量（12-24）
+// 重量＝平常畫面的幾倍時間，多留一成。12-24 下午全部跑一次量的：賭場放著不動不再一直畫以後，牌桌從 3.7 倍變 1.6 倍，照早上的表會以為滿了。畫面變快變慢就重量：全部跑一次，node tools/check/reach_same.cjs 資料夾 --heavy
+// 看動畫的：名字: [哪支, 照片資料夾, 其他參數]。跟著版面檢查跑，也可以只指名這份。一行一個：寫在同一行，兩邊各加一個就會撞（12-24 一早撞三次）
+const PLAYS = {
+  大標誌: ["casino_wait_check.cjs", "mark"],
+  畫面交換: ["swap_check.cjs", "swap"],
+  檔案沒載到: ["load_fail_check.cjs", "nofile"],
+  "檔案沒載到:舊網頁": ["load_fail_check.cjs", "nofile", "--only", "舊網頁"], // 平常跟著上面那份跑，指名只跑這段
+  放著不動: ["idle_anim.cjs", "idle"],
+  "放著不動:全部": ["idle_anim.cjs", "idle_all", "--all"], // 只列出來，指名才跑
+  "重畫時間:全部": ["redraw_cost.cjs", "redraw"], // 只是量，指名才跑
+  拚經濟電腦: ["econ_play_check.cjs", "econ", "--only", "電腦,大電腦"],
+  拚經濟手機: ["econ_play_check.cjs", "econ", "--only", "手機,小手機"],
+  立體動畫: ["fx_shot.cjs", "fx"],
+  ...Object.fromEntries(Object.keys(require("./fx_shot.cjs").CASES).map(k => ["立體動畫:" + k, ["fx_shot.cjs", "fx", "--only", k]])), // 名字有冒號的：指名才跑
+};
+const HEAVY = [[/^(casino:(21點|大禮包)|crate:)/, 1.9], [/^casino:同桌/, 1.8], [/^(casino|codex)/, 1.6], [/^(pass|calendar|workshop|origin:log|hall:(pick|report))/, 1.4]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
+// 一台要跑多久（分鐘）＝重量加起來 × SEC。畫面幾種不重要，怕的是超過 STOP_MIN。SEC＝量測時間加起來 ÷ 總重量，再多留兩成（12-24 量的是 64；機器有快有慢，同一次裡最慢那台是 74，超過 STOP_MIN 就被停掉，所以照最慢的估）
+// LONG 21 怎麼來的：LONG × SLOWEST 要在 STOP_MIN 以內。SLOWEST＝全部跑一次，最慢那台「實際 ÷ 它自己的估計」（12-24：21.4 ÷ 19.9 ＝ 1.08，21 × 1.08 ＝ 22.6 分鐘，在 24 以內）。重量以後超過了，就把 LONG 調低到剛好不超過，不要加機器
+const SEC = 77, LONG = 21, SLOWEST = 1.08, TOP = 14; // 超過 LONG 分鐘才多開一台（12-24 收了畫廊的新樣子，13 台平均到 21.4 分鐘，加到 14 台約 20 分鐘；不能超過 SLOTS）；全部的流程同時只有 20 台，最多開到 TOP
+// 所有檢查共用 SLOTS 個位子（browser-check.yml 用 slot 排隊）：GitHub 免費帳號同時 20 台，剩下 5 台留給部署和 CI（12-24：部署排在 8 個檢查後面）
+const SLOTS = 15, slotted = (jobs, run) => jobs.map((j, i) => Object.assign({ slot: (run * MAX + i) % SLOTS }, j));
+const listOf = j => j.cmd[j.cmd.indexOf("--screens") + 1].split(","), minutes = l => l.reduce((t, id) => t + heavy(id), 0) * SEC / 60;
+const CAS = 4, roomy = l => l.filter(x => x.startsWith("casino")).length <= CAS; // 賭場的樣子最慢，一台最多 4 種（12-24：帽子那支對調以後湊到五種）
 function plan(kind, screens = "", sizes = "", max = MAX) {
   if (!KINDS.includes(kind)) throw new Error(`要寫 ${KINDS.join("、")} 其中一個`);
   for (const s of [screens, sizes]) if (!SAFE.test(s)) throw new Error(`畫面和大小只能寫名字，用逗號隔開：${s}`);
@@ -29,31 +65,70 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
     if (!l.length) throw new Error("沒有這一份：寫「一直更新」「股票平常」這種份的名字"); return l;
   }
   if (kind === "mid") return midPlan(want);
-  const all = uniq(kind === "reach" ? require("./ui_reach.cjs").SCREENS.map(s => s.id) : require("./ui_check.cjs").SCREENS.filter(s => !s.needLogin).map(s => s.id));
+  const all = kind === "ui" ? uniq(require("./ui_check.cjs").SCREENS.filter(s => !s.needLogin).map(s => s.id)) : [];
+  const R = kind === "reach" ? require("./ui_reach.cjs") : null, keys = R && uniq(R.SCREENS.filter(s => (!want && !s.named) || (want && (want.includes(s.id) || want.includes(R.keyOf(s))))).map(R.keyOf)); // 指名一個畫面＝它的每一種樣子
+  if (R && want) { const no = want.filter(x => !R.SCREENS.some(s => s.id === x || R.keyOf(s) === x)); if (no.length) throw new Error(`沒有這個畫面：${no.join("、")}`); }
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
-  return deal(want || all, max, heavy).map((l, i) => ({ name: `${i + 1}（${l.length} 個畫面）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`] : [])] }));
+  const mark = kind === "ui" ? Object.keys(PLAYS).filter(k => (want ? want.includes(k) : !k.includes(":"))).map(k => ({ name: k, cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], ...PLAYS[k].slice(2)] })) : [], rest = R ? keys : (want || all).filter(x => !PLAYS[x]), most = R && want ? Math.ceil(rest.length / 2) : max; // 指名的：一台至少兩種樣子，不要一種開一台
+  let n = Math.min(most, max - mark.length), parts = rest.length ? deal(rest, n, heavy, roomy) : [];
+  while (!want && R && n + mark.length < TOP && parts.some(l => minutes(l) > LONG)) parts = deal(rest, ++n, heavy, roomy);
+  return parts.map((l, i) => ({ name: `${i + 1}（${l.length} ${R ? "種樣子" : "個畫面"}）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--exact", "--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] })).concat(mark);
 }
-// 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤＝crate_party 那支，其他是 ui_reach_mid 的組名。
-const MID = [["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信"], ["地下多人"], ["拍賣"], ["走棋盤"]], SET = "1", PORT = "5301";
+// 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤和 WALKS 裡的＝crate_party 那支，其他是 ui_reach_mid 的組名。
+// WALKS：兩個帳號真的走一遍，不量按鈕。{ 名字: [crate_party 的 --case, 照片資料夾, 其他選項] }；要加新的走法，在這裡加一行，MID 再寫名字
+const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞（12-24）
+  換道具: ["bag", "bag"],
+  換帽子: ["hat", "hat"],
+  借佩佩: ["inv-lend", "lend"],
+  旅客聽話: ["talk", "talk", "--fake-npc", "1"],
+  自由模式接邀請: ["inv-free", "invfree"],
+  換日才出發: ["inv-day", "day"],
+  一個人接著走: ["inv-keep", "keep", "--users", "甲"],
+  理智先記著: ["inv-owe", "owe", "--users", "甲"],
+  斷線半分鐘: ["offline30", "off30"],
+  離開太久: ["gone", "gone"],
+  只剩一個人: ["alone", "alone"],
+  畫面被收走: ["lostgl", "lostgl"],
+  隊長補拿: ["latelead", "latelead"],
+  隊友補拿: ["latepay", "latepay"],
+  帽子離開: ["hatleave", "hatleave", "--hats", "皇冠/毛帽", "--limit", "600"],
+  一起打完: ["", "plain", "--limit", "800"], // 不戴帽子的，給帽子那三組對照
+  帽子甲: ["", "caps1", "--hats", "不只是帽,快去睡覺帽/深刻反省帽,這是真的嗎帽", "--limit", "800"],
+  帽子乙: ["", "caps2", "--hats", "大肥魚帽,關不掉帽/買越多省越多帽,明年壹定帽", "--limit", "800"],
+  帽子丙: ["", "caps3", "--hats", "神山帽,深刻反省帽/關不掉帽,不只是帽", "--limit", "800"],
+};
+// 自己一支、不是走棋盤也不是量畫面的：{ 名字: [哪支, 照片資料夾] }。撥時鐘要單獨一台（會改整台機器的時間）
+const ALONE = { 假Discord: ["../content/discord/discord_fake.cjs", "discord"], /* 改了 Discord 的指令、按鈕就指名跑 */ 舊網頁登入: ["old_page_walk.cjs", "oldpage"], 帽子兩人: ["hat_party.cjs", "hatparty", "--part", "news,swap,gift,fuse"], 帽子下去: ["hat_party.cjs", "hatdown", "--part", "down"], 撥時鐘年底: ["clock_walk.cjs", "clock1", "--times", "0,1"], 撥時鐘年初: ["clock_walk.cjs", "clock2", "--times", "2,3"] }; // 分兩台：一台走完四個時間要 12 分半
+const MID = [
+  ["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣", "館藏名冊"], ["走棋盤"],
+  ["換道具", "換帽子"],
+  ["借佩佩", "旅客聽話", "畫面被收走", "只剩一個人"],
+  ["一個人接著走", "理智先記著", "舊網頁登入"],
+  ["斷線半分鐘", "離開太久", "換日才出發"],
+  ["隊長補拿", "隊友補拿", "自由模式接邀請"],
+  ["一起打完"],
+], ASKED = [["帽子兩人", "帽子離開"], ["帽子下去"], ["帽子甲"], ["帽子乙"], ["帽子丙"], ["改大小館內"], ["改大小賭場"], ["撥時鐘年底"], ["撥時鐘年初"], ["假Discord"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
 function midPlan(want) {
-  const l = MID.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
-  const unknown = (want || []).filter(x => !MID.flat().includes(x));
-  if (unknown.length || !l.length) throw new Error(`沒有這一組：${unknown.join("、")}（有：${MID.flat().join("、")}）`);
+  const all = want ? MID.concat(ASKED) : MID, l = all.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
+  const unknown = (want || []).filter(x => !all.flat().includes(x));
+  if (unknown.length || !l.length) throw new Error(`沒有這一組：${unknown.join("、")}（有：${all.flat().join("、")}）`);
   return l.map(g => ({ name: g.join("、"), mid: g }));
 }
 function runMid(job) {
   const { spawnSync } = require("../dev/child.cjs"), t0 = Date.now(), sec = () => Math.round((Date.now() - t0) / 1000), out = [];
-  const node = (args, env) => { const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: 14 * 60000, env: Object.assign({}, process.env, env) }), text = (r.stdout || "") + (r.stderr || ""); console.log(text); out.push(text); return r.status; };
+  const node = (args, env, min = 14) => { const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: min * 60000, env: Object.assign({}, process.env, env) }), text = (r.stdout || "") + (r.stderr || ""); console.log(text); out.push(text); return r.status; };
   fs.mkdirSync(OUT, { recursive: true });
   // 開模擬器那支會留著背景程式：輸出直接接出去，不用管線（不然它們拿著管線，這裡會一直等）
   let status = spawnSync(process.execPath, ["tools/dev/emu/local_game.cjs", "--set", SET, "--port", PORT], { cwd: ROOT, stdio: "inherit", timeout: 8 * 60000 }).status;
   console.log(`模擬器開好了沒：${status === 0 ? "好了" : "沒有"}（${sec()} 秒）`);
   if (status !== 0) out.push("✗ 模擬器開不起來");
-  else status = node(["tools/dev/qa/qa_user.cjs", "--set", SET, "--nick", "甲,乙", "--pepes", "8", "--chips", "50000000", "--born", "2026-01-01", "--extras"]);
+  else status = node(["tools/dev/qa/qa_user.cjs", "--set", SET, "--nick", "甲,乙,丙", "--pepes", "8", "--chips", "50000000", "--born", "2026-01-01", "--extras"]);
   if (status === 0) {
-    const mine = job.mid.filter(g => g !== "走棋盤");
+    const mine = job.mid.filter(g => g !== "走棋盤" && !WALKS[g] && !ALONE[g]);
     if (mine.length) status = node(["tools/check/ui_reach_mid.cjs", "--set", SET, "--port", PORT, "--only", mine.join(","), "--out", path.join(OUT, "mid")]);
+    for (const g of job.mid.filter(x => ALONE[x])) { const [file, dir, ...more] = ALONE[g]; status = node(["tools/check/" + file, ...more, "--set", SET, "--port", PORT, "--out", path.join(OUT, dir)], {}, 21); }
     if (job.mid.includes("走棋盤")) status = node(["tools/check/crate_party.cjs", "--set", SET, "--port", PORT, "--users", "甲", "--fake-npc", "2", "--case", "reach", "--limit", "700", "--out", path.join(OUT, "party")], { REACH_OUT: path.join(OUT, "party_reach") }) || status;
+    for (const g of job.mid.filter(x => WALKS[x])) { const [name, dir, ...more] = WALKS[g]; status = node(["tools/check/crate_party.cjs", ...more /* 放前面：同一個選項以先寫的為準 */, "--set", SET, "--port", PORT, "--users", "甲,乙", "--case", name, "--sizes", "360x640,1366x650", "--out", path.join(OUT, dir)]) || status; }
   }
   fs.writeFileSync(path.join(OUT, `${job.name.replace(/[^\p{L}\p{N}]+/gu, "_")}.txt`), `# ${job.name}｜結束碼 ${status}｜${sec()} 秒\n${out.join("\n")}`);
   spawnSync(process.execPath, ["tools/dev/emu/local_game.cjs", "--set", SET, "--stop"], { cwd: ROOT, stdio: "inherit" });
@@ -70,7 +145,7 @@ async function run(job) {
     try { await B.send("Page.navigate", { url: `${srv.url}/?warm=1#lobby` }); for (let i = 0; i < 120 && !ok; i++) { await new Promise(r => setTimeout(r, 500)); ok = await B.evaluate("!!document.querySelector('#room .screen')").catch(() => false); } } finally { B.close(); }
     if (!ok) throw new Error("網頁一分鐘還開不起來");
     console.log(`網頁開熱了（${sec()} 秒）`);
-    const r = spawnSync(process.execPath, [...job.cmd, "--url", srv.url], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27 }), text = (r.stdout || "") + (r.stderr || "");
+    const r = spawnSync(process.execPath, [...job.cmd, "--url", srv.url], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: STOP_MIN * 60000 }), late = r.error && r.error.code === "ETIMEDOUT", text = (r.stdout || "") + (r.stderr || "") + (late ? `\n✗ ${STOP_MIN} 分鐘還沒量完，先停，留下量到的。這一份：${job.cmd[2]}。分得太重：改 cloud_check.cjs 的 heavy` : "");
     console.log(text); fs.writeFileSync(path.join(OUT, `${job.name.replace(/[^\p{L}\p{N}]+/gu, "_")}.txt`), `# ${job.name}｜結束碼 ${r.status}｜${sec()} 秒\n${text}`);
     return r.status;
   } finally { srv.proc.kill(); }
@@ -80,14 +155,21 @@ function sum(kind, dir, want) {
   if (kind === "mid") kind = "reach"; // 要登入、多人的：量出來的格式一樣，判法一樣
   const files = fs.readdirSync(dir, { recursive: true }).map(f => path.join(dir, String(f))), txt = files.filter(f => f.endsWith(".txt")).map(f => fs.readFileSync(f, "utf8")), out = [];
   const bad = txt.filter(t => !/｜結束碼 0｜/.test(t.split("\n")[0]));
-  if (txt.length !== want) out.push(`✗ 分成 ${want} 份，只回來 ${txt.length} 份`);
+  if (txt.length !== want) out.push(`✗ 分成 ${want} 份，只回來 ${txt.length} 份（同壹個分支又送了同壹種檢查，前壹個會被取消；或是跑超過 28 分鐘）。這次的結果不完整，不能算數`);
   const rows = kind === "reach" ? files.filter(f => f.endsWith(".json")).flatMap(f => JSON.parse(fs.readFileSync(f, "utf8"))) : [];
   const broken = rows.length ? rows.filter(r => r.error || r.hscroll > 1).concat(require("./ui_reach.cjs").judgeRows(rows).fresh) : []; // 舊問題（ui_reach_known.json）不算
   for (const t of kind === "reach" ? bad : txt) { const L = t.split("\n"); out.push(L[0], ...L.slice(1).filter(l => /^(✗|⚠|跳過|  +\S|\d+ |全部|都過|沒有發現|Error)/.test(l))); }
-  if (kind === "reach" && !rows.length) out.push("✗ 一次都沒有量到");
-  return { ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0), lines: out, rows };
+  const noRows = txt.length > 0 && txt.every(t => t.split("｜")[0].replace(/^# /, "").split("、").every(g => WALKS[g] || ALONE[g])); if (noRows) txt.forEach(t => out.push(...t.split("\n").filter(l => /秒/.test(l) && l.startsWith("✓")))); // 走流程的不量按鈕
+  if (kind === "reach" && !rows.length && !noRows) out.push("✗ 一次都沒有量到");
+  if (kind === "reach" && new Set(rows.map(r => r.id)).size >= 100) out.push(...require("./reach_same.cjs").stale(rows)); // 全部量的時候才對（只量幾個畫面，算不出「平常」是幾分鐘）
+  const less = want - txt.length + txt.filter(t => t.includes("分鐘還沒量完")).length;
+  return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows };
 }
+const WAIT_MIN = 120, FLAGS = ["--screens", "--sizes", "--photos"]; // 別人也在跑的時候要排位子，等久一點
+// 不認得的選項就停：以前寫錯會照樣送出去跑，還會把同一個分支正在跑的那次取消（12-24）
+const odd = argv => argv.slice(1).filter(x => x.startsWith("--") && !FLAGS.includes(x));
 function local(argv) {
+  if (odd(argv).length) throw new Error(`不認得 ${odd(argv).join("、")}：只有 ${FLAGS.join("、")}`);
   const kind = argv[0], val = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] || "" : ""; }, { spawnSync } = require("../dev/child.cjs"), git = a => { const r = spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }); if (r.status) throw new Error((r.stderr || "").trim()); return r.stdout.trim(); };
   const n = plan(kind, val("--screens"), val("--sizes")).length, br = git(["branch", "--show-current"]);
   if (!br || br === "main") throw new Error("要在自己的分支上跑");
@@ -96,19 +178,26 @@ function local(argv) {
   const { dispatch, runLog } = require("../release/gh_lib.cjs"), { logBody } = require("../release/wf_run.cjs");
   console.log(`分成 ${n} 份在 GitHub 上跑…`);
   { const w = require("../dev/team.cjs").warnClash(); if (w) console.log(w); } // 做到一半就先知道跟誰撞，不要等到上線（12-23）
-  const r = dispatch(WF, { kind, screens: val("--screens"), sizes: val("--sizes") }, { ref: br, onId: (id, url) => console.log(url) });
-  console.log(runLog(r.id).split("\n").filter(l => l.startsWith("合起來\t")).map(logBody).filter(l => l.startsWith("│")).map(l => l.slice(1)).join("\n"));
+  const r = dispatch(WF, { kind, screens: val("--screens"), sizes: val("--sizes") }, { ref: br, maxMs: WAIT_MIN * 60000, onId: (id, url) => console.log(url) });
+  const said = runLog(r.id).split("\n").filter(l => l.startsWith("合起來\t")).map(logBody).filter(l => l.startsWith("│")).map(l => l.slice(1)).join("\n");
+  console.log(said || (r.late ? `✗ 等了 ${WAIT_MIN} 分鐘還在跑，這裡不等了。跑完再看上面的網址，不要當成沒問題` : "✗ 沒有拿到結果（中途被取消或斷了），不要當成沒問題。看上面的網址")); // 12-24：全部畫面重量要 20 幾分鐘，以前等到 20 分鐘就安靜結束，看起來像沒事
+  if (val("--photos")) { // 抓照片：每台一包，全部放進同一個資料夾
+    const dir = path.resolve(val("--photos")), tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "cloud_photos_")), g = spawnSync("gh", ["run", "download", String(r.id), "-D", tmp], { cwd: ROOT, encoding: "utf8" });
+    const l = g.status ? [] : fs.readdirSync(tmp, { recursive: true }).map(String).filter(f => /\.(jpg|png)$/.test(f)); fs.mkdirSync(dir, { recursive: true });
+    l.forEach(f => fs.copyFileSync(path.join(tmp, f), path.join(dir, path.basename(f)))); fs.rmSync(tmp, { recursive: true, force: true });
+    console.log(g.status ? "✗ 照片抓不下來：" + (g.stderr || "").trim() : `照片 ${l.length} 張：${dir}`);
+  }
   return r.ok ? 0 : 1;
 }
 async function main() {
   const [a, ...rest] = process.argv.slice(2), E = process.env;
-  if (a === "plan") { const j = plan(E.KIND, E.SCREENS, E.SIZES); console.log(`jobs=${JSON.stringify(j)}\nn=${j.length}`); return 0; }
+  if (a === "plan") { const j = plan(E.KIND, E.SCREENS, E.SIZES); console.log(`jobs=${JSON.stringify(slotted(j, +E.GITHUB_RUN_NUMBER || 0))}\nn=${j.length}`); return 0; }
   if (a === "run") return run(JSON.parse(E.JOB));
   if (a === "sum") {
     const r = sum(E.KIND, OUT, +E.N), log = console.log, L = [...r.lines]; console.log = (...x) => L.push(...x.join(" ").split("\n")); if (r.rows.length) require("./ui_reach.cjs").print(r.rows); console.log = log;
-    L.push(r.ok ? "✓ 都過了" : "✗ 有沒過的"); L.forEach(l => console.log("│" + l)); if (E.GITHUB_STEP_SUMMARY) fs.appendFileSync(E.GITHUB_STEP_SUMMARY, "```\n" + L.join("\n") + "\n```\n"); return r.ok ? 0 : 1;
+    L.push(r.ok ? "✓ 都過了" : r.less > 0 ? `✗ 這次不完整：有 ${r.less} 份沒量完，上面那些不能當成「都沒問題」` : "✗ 有沒過的"); L.forEach(l => console.log("│" + l)); if (E.GITHUB_STEP_SUMMARY) fs.appendFileSync(E.GITHUB_STEP_SUMMARY, "```\n" + L.join("\n") + "\n```\n"); return r.ok ? 0 : 1;
   }
   return local([a, ...rest]);
 }
-module.exports = { plan, deal, sum, SAFE, limit: MAX };
+module.exports = { plan, deal, sum, odd, SAFE, limit: MAX, SLOTS, slotted, listOf, minutes, LONG, SLOWEST, STOP_MIN, TOP, HEAVY };
 if (require.main === module) main().then(c => process.exit(c || 0), e => { console.error("✗ " + e.message); process.exit(1); });

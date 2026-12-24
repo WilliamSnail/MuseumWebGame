@@ -168,11 +168,12 @@ export function subForm(kit, v, cfg, x, f, amt) { // amt：外面已經填好的
   closeOnOutside(m);
 }
 const KIND = { buy: "買進", sell: "賣出", open: "開倉", close: "平倉" };
+const BY = { sub: "系統：有人申購", red: "系統：有人贖回" }; // 不是經理人自己下的單
 // 現在的比例：現股、現金，有槓桿單就另外壹組
 export const mixBars = x => [bars(mix(x)), x.lev.length ? [h("h3", null, `槓桿・放空　${x.lev.length} 筆`), bars(x.lev.map(p => [`${nameOf(p.id)} ${sideText(p)}（保證金）`, p.f]))] : null];
 export function tradeList(x) {
   const trades = casTradeView({ tl: x.tl || [] });
-  return trades.length ? h("ul", { class: "bank-cp-tl" }, trades.map(t => h("li", null, h("small", null, mdText(t.day)), h("b", null, nameOf(t.id)), h("span", null, `${KIND[t.kind] || t.kind}${t.lev ? `${t.side === "short" ? "放空" : "做多"} ${t.mult}×` : ""}　${fillText(t)}`)))) : h("p", { class: "bank-cp-note" }, "還沒有買賣紀錄。");
+  return trades.length ? h("ul", { class: "bank-cp-tl" }, trades.map(t => h("li", null, h("small", null, mdText(t.day)), h("b", null, nameOf(t.id)), h("span", null, `${KIND[t.kind] || t.kind}${t.lev ? `${t.side === "short" ? "放空" : "做多"} ${t.mult}×` : ""}　${fillText(t)}`), t.by ? h("em", { class: "bank-cp-sys" }, BY[t.by]) : null))) : h("p", { class: "bank-cp-note" }, "還沒有買賣紀錄。");
 }
 export const detailBody = x => [h("h3", null, "現在的比例"), ...mixBars(x).flat(), h("h3", null, "最近的買賣"), tradeList(x)];
 // 基金明細的本文（股票頁用）：小檔案（最上面）、淨值線、比例和買賣、警語（最下面）
@@ -273,7 +274,8 @@ export function copyHelp() {
       "每檔基金有淨值（開帳那天算 100）和單位數。你的市值 ＝ 你的單位 × 淨值。撥進、拿回基金帳戶不影響淨值。",
       "淨值不是你的成本：申購價就是申購那刻的淨值。113 買、100 買都壹樣，買進後跟著之後的漲跌走。",
       "每檔基金有風險等級：基金裡只有現股是 RR4；有槓桿單或外匯部位是 RR5。",
-      "經理人和持有人在同壹檔裡賺賠壹樣，績效費另外算。基金裡有別人的錢時，經理人自己要留壹部分單位（至少 100 萬或基金的 5%，取大的），不能全拿走。"]],
+      "經理人和持有人在同壹檔裡賺賠壹樣，績效費另外算。基金裡有別人的錢時，經理人自己要留壹部分單位（至少 100 萬或基金的 5%，取大的），不能全拿走。",
+      "有人申購、贖回時，系統會照持股比例買賣基金的持股；經理人會收到通知，最近買賣標「系統」。"]],
     ["基金頁怎麼看", [
       "最上面是你的基金總值，分成四格：我管的、館方、館友、做高放空。點壹格，下面的清單只留那壹類；再點壹次就看全部。",
       "「要注意的」：等開盤的單、還沒入帳的錢、快要強制平倉的部位、正在結束的基金。",
@@ -287,7 +289,7 @@ export function copyHelp() {
       "進出都要付進出費，單邊至少 0.1%，照基金現在的持股算；費留在基金裡，補基金買賣的成本。",
       "壹次最多贖回基金淨值的 25%，超過的照下單順序排到下壹個開盤。贖回可以壹部分，也可以全部。"]],
     ["館方基金", [
-      "館方基金由館方管，持股固定，規則跟館友的不壹樣：市場開盤時下單馬上成交，收盤時才排到下次開盤。",
+      "館方基金由館方管，持股固定，規則跟館友的不壹樣：市場開盤時下單馬上成交，收盤時才排到下次開盤。明細最上面有今天和近 7 日的漲跌。",
       `最少申購 ${casNum(M.minAmt)}，申購收 ${M.inPct}% 手續費${M.outPct ? `，贖回收 ${M.outPct}%` : "，贖回不收"}。贖回的錢在成交後下壹次 05:00 入帳。沒有停損，也沒有績效費。`]],
     ["做高・放空", [
       `不買基金，拿保證金賭館友那檔的淨值：做高賭漲、放空賭跌，可以開 1 到 ${LV.max} 倍，賺賠照倍數算。保證金最少 ${casNum(LV.minMargin)}。`,

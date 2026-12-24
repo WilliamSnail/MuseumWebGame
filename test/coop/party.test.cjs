@@ -101,6 +101,7 @@ T("隊伍：斷線的隊友要真的離線夠久、不是隱身，才移出去",
   assert.ok(G.pruneProblem({ state: "away", at: t - 60000 }, false, t), "離開一下不算");
   assert.ok(G.pruneProblem({ state: "offline", at: t - 1000 }, false, t), "剛剛才斷線（重新整理）");
   assert.ok(G.pruneProblem({ state: "offline", at: t - 60000 }, true, t), "隱身的看不出來");
+  { const C = G.NUM.cellarBoard.party; assert.ok(C.offMs < C.goneMs); assert.ok(G.pruneProblem({ state: "offline", at: t - C.goneMs + 1 }, false, t, C.goneMs), "地下走到一半：還不到就先留著"); assert.strictEqual(G.pruneProblem({ state: "offline", at: t - C.goneMs }, false, t, C.goneMs), null); }
   assert.ok(G.PARTY.offlineWaitMs >= G.PARTY.offlineMinMs, "畫面等的比伺服器要的久");
 });
 T("邀請：回覆過、過期的算用不到了", () => {
@@ -153,6 +154,14 @@ T("一起融合：同一對今天不能再一次；不在收藏、自由模式�
 T("一起融合：同一個種子結果一樣（伺服器重算得出同一隻）", () => {
   const run = () => { const A = fresh(), B = fresh(); const ka = give(A, {}), kb = give(B, { 顏色: "藍" }); G.setRng((() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })()); const r = G.fuseTogether(A, { kind: "pepe", key: ka }, B, { kind: "pepe", key: kb }); G.setRng(null); return r.a.made ? r.a.made.key : "（理智用完）"; };
   assert.strictEqual(run(), run());
+});
+
+T("壹起融合：小孩不要用我的帽子，各選各的；不用重新按準備；開始以後、別種隊伍不能改", () => {
+  const p = G.newParty({ pid: "p", kind: "fusion", leader: "a", leaderNick: "甲", now: 1 }); G.partyJoin(p, "b", "乙", 2); p.members.b.ready = true;
+  assert.ok(G.partyNoHat(p, "b", true).ok); assert.strictEqual(p.members.b.noHat, true); assert.strictEqual(p.members.b.ready, true); assert.ok(!p.members.a.noHat);
+  assert.strictEqual(G.fixParty(JSON.parse(JSON.stringify(p))).members.b.noHat, true, "存進隊伍再讀回來還在"); G.partyPick(p, "b", ["k1"]); assert.strictEqual(p.members.b.noHat, true, "換佩佩不會忘記");
+  assert.ok(G.partyNoHat(p, "b", false).ok); assert.ok(!("noHat" in p.members.b)); assert.strictEqual(G.partyNoHat(p, "x", true).ok, false);
+  p.phase = "running"; assert.strictEqual(G.partyNoHat(p, "a", true).ok, false); const q = G.newParty({ pid: "q", kind: "board", leader: "a", leaderNick: "甲", now: 1 }); assert.strictEqual(G.partyNoHat(q, "a", true).ok, false);
 });
 
 T("重造的地下（board）：壹個人也能開、最多四個，旅客也佔座位；每人最多三隻、三樣道具", () => {

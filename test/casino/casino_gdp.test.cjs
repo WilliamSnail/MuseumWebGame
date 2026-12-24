@@ -33,6 +33,42 @@ T("GDP 四塊：消費、投資、政府支出、淨出口，用次數乘標準�
   assert.strictEqual(g.total, g.C + g.I + g.G + g.NX);
   assert.strictEqual(G.casGdpOf({ act: {}, bank: -5000000 }).I, 0, "存款減少不算負的投資");
   assert.strictEqual(G.casGdpOf(null).total, 0);
+  const base = { act: { bjHands: 1000 } }, b = G.casGdpOf(base), cap = Math.floor(b.total * G.NUM.casino.gdp.artCapPct / 100);
+  assert.strictEqual(G.casGdpOf({ act: { bjHands: 1000, artFirst: 1000, artFee: 50 }, flow: { art: -999999, artAuction: 200, npcArtBuy: 300 } }).C - b.C, 1550, "第一次賣出＋手續費");
+  assert.strictEqual(G.casGdpOf({ act: { bjHands: 1000, artAgain: 450 }, flow: { artAuction: 200, npcArtBuy: 300 } }).C - b.C, 50, "館方第二次賣出的不算");
+  assert.strictEqual(G.casGdpOf({ act: { bjHands: 1000, artAgain: 900 }, flow: { npcArtBuy: 300 } }).C - b.C, 0, "不會變負的");
+  assert.strictEqual(G.casGdpOf({ act: { bjHands: 1000, artFirst: 999999999 } }).C - b.C, cap, "畫有上限");
+});
+T("股票淨買算進投資：近七天合計的一天平均、賣出抵銷、最多是其他 GDP 的 stockCapPct %", G => {
+  const K = G.NUM.casino.gdp, food = { food: 100 }, rest = 100 * K.foodAvg, cap = Math.floor(rest * K.stockCapPct / 100);
+  const of = (d, prev) => G.casGdpOf(Object.assign({ act: food }, d), null, null, prev).I, part = n => Math.min(cap, Math.floor(n / 7 * K.stockPct / 100));
+  assert.strictEqual(of({ xflow: { stockBuy: 1000000, stockSell: -300000 } }), part(700000), "11-18 起股票記在海外帳");
+  assert.strictEqual(of({ wflow: { stockBuy: 700000 } }), part(700000), "以前記在已知世界帳的");
+  assert.strictEqual(of({ act: Object.assign({ usBuy: 900000, usSell: 200000 }, food) }), part(700000), "美金買的美股");
+  assert.strictEqual(of({ xflow: { stockBuy: 100000000000 } }), cap, "一個大戶大買也只到上限");
+  assert.strictEqual(of({ xflow: { stockSell: -7000000 } }, [{ xflow: { stockBuy: 7000000 } }]), 0, "前幾天買、今天賣掉：抵銷");
+  assert.strictEqual(of({}, [{ xflow: { stockBuy: 700000 } }]), part(700000), "前幾天淨買的還算");
+  assert.strictEqual(G.casGdpOf({ xflow: { stockBuy: 1000000 } }).total, 0, "沒有別的活動就不算");
+  assert.strictEqual(of({ xflow: { houseInvestBuy: 1000000 } }), Math.floor(1000000 * K.investPct / 100));
+});
+T("日報比旅客結帳早跑：還沒結的花費也算進那天的 GDP，而且不會算兩次", G => {
+  const npc = { list: G.NPC_ROSTER, counters: null }, roll = (h, day) => G.casInRoll(h, day, 0, "s", {}, npc), snap = h => G.casBookSnap([], h, 0, D);
+  const house = G.casHouseFix(G.casHouseNew(), D).house;
+  const report = () => { const cp = JSON.parse(JSON.stringify(house)); roll(cp, report.day); return { s: snap(house), pend: G.casGdpPend(house, cp) }; };
+  roll(house, D);
+  const out = [];
+  let prev = null;
+  // 每天早上先出日報、之後才有人玩（結前一天的帳）；第三天起沒有人玩
+  for (let i = 1; i <= 4; i++) {
+    report.day = plus(D, i);
+    const now = report();
+    if (prev) out.push({ raw: G.casGdpOf(G.casBookDiff(prev.s, now.s)).C, fixed: G.casGdpOf(G.casBookDiff(prev.s, now.s), now.pend, prev.pend).C });
+    prev = now;
+    if (i < 3) roll(house, report.day);
+  }
+  assert.strictEqual(out[2].raw, 0, "舊的算法：沒人玩的那天消費是 0");
+  assert.ok(out.every(x => x.fixed > 0), "補上以後每天都有：" + out.map(x => x.fixed).join("、"));
+  assert.ok(out[1].fixed < out[1].raw + out[2].fixed, "不會算兩次");
 });
 const series = (G, vals, end = D) => vals.map((v, i) => ({ from: i ? plus(end, -(vals.length - i)) : null, to: plus(end, -(vals.length - 1 - i)), total: v }));
 T("成長率：兩段各 7 天才算；不夠 14 天 g＝null、指數維持昨天的", G => {
@@ -112,8 +148,8 @@ T("政策：拚經濟成功抽到的政策持續到隔天；振興觀光門票�
   const tix = pol2 => { const house = G.casHouseFix(G.casHouseNew(), D).house; if (pol2) house.pol = { idx: 1, fx: "tourism", day: D }; G.casNpcLive(house, D, Infinity, "s", [], null); return { total: house.npcs.crowd.ticket }; }; // 11-14：門票改成到訪的人自己付（shared/npc/spend.js），政策照樣讓票價多壹成
   const CRc = G.NUM.casino.npcSpend.crowd, cap0 = CRc.dayCap; CRc.dayCap = 1e12; // 散客門票上限會碰到（11-14 起散客壹天上千位）：這裡只看政策有沒有讓票價變高
   const a = tix(false), b = tix(true); CRc.dayCap = cap0; assert.ok(a.total > 0 && b.total > a.total, `${a.total} → ${b.total}`);
-  const f = (pol3) => { const w = G.casWalletFix(G.casWalletNew(), D), house = G.casHouseFix(G.casHouseNew(), D).house; if (pol3) house.pol = { idx: 5, fx: "cellar", day: D }; return G.casCellarFind(w, house, G.CELLAR[0].rooms[0].id, D, () => 0.01).found; };
-  assert.ok(f(true) > f(false) && f(true) === Math.floor(f(false) * (1 + K.polPct / 100)));
+  const f = (pol3) => { const w = G.casWalletFix(G.casWalletNew(), D), house = G.casHouseFix(G.casHouseNew(), D).house; if (pol3) house.pol = { idx: 5, fx: "cellar", day: D }; house.sea = 5000000; return G.casCellarDive(w, house, { id: "s", floor: 4 }, D, () => 0.5).found; }, st = G.NUM.casino.sea.step;
+  assert.ok(f(true) > f(false) && f(true) === Math.floor(f(false) * (1 + K.polPct / 100) / st) * st);
   const tight = mk(); tight.house.pol = { idx: 7, fx: "tighten", day: D };
   assert.strictEqual(G.casEconPlay(tight.w, tight.house, D, seq(atR(50), 0.3, 0.99)).amount, Math.floor(50 * G.NUM.casino.econ.winPer * (1 - K.polPct / 100)));
 });

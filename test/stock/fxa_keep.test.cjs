@@ -156,6 +156,28 @@ async function archive() {
   assert.ok(!fxNew.days[D], "不改原本（快取）的文件");
 }
 
+// 12-24：保證金帳戶的部位、單子沒算進「要不要定時看」，不上線就沒人看停損和強平
+T("保證金帳戶有部位、排隊單、掛單就要定時看（子帳戶的也算）；空的、開關關著不用", G => {
+  const pos = { no: 1, id: "fx_usdjpy", day: D, at: 0, qty: 1, hold: true }, q = { k: "open", day: D }, o = { id: "fx_usdjpy", day: D, exp: D, px: 1 };
+  G.NUM.casino.fxm.on = true;
+  for (const [name, fxm] of [["留倉部位", { pos: [pos] }], ["當沖部位", { pos: [Object.assign({}, pos, { hold: false })] }], ["排隊單", { q: [q] }], ["掛單", { o: [o] }]]) {
+    assert.ok(G.casHoldNow({ fxm }), name);
+    assert.ok(G.casHoldNow({ cp: { lead: { fxm } } }), name + "（帶單帳戶）"); assert.ok(G.casHoldNow({ cp: { f: { a: { fxm } } } }), name + "（跟單帳戶）");
+  }
+  assert.ok(!G.casHoldNow({})); assert.ok(!G.casHoldNow({ fxm: { pos: [], q: [], o: [], bal: { TWD: 5 } } }));
+  assert.ok(G.casHoldNow({ lev: { pos: [{ hold: true }] } }), "原本的留倉單照舊");
+  G.NUM.casino.fxm.on = false; assert.ok(!G.casHoldNow({ fxm: { pos: [pos] } }));
+});
+T("很久才回來：保證金帳戶的部位從上次看到的那天讀回舊的每分鐘價", G => {
+  G.NUM.casino.fxm.on = true;
+  const need = w => G.casFxaNeedDays(w, "2026-12-17").fx;
+  const held = need({ fxm: { pos: [{ day: "2026-12-04" }], at: { d: "2026-12-07", i: 3 } } });
+  assert.deepStrictEqual([held[0], held[held.length - 1]], ["2026-12-07", "2026-12-16"]);
+  assert.strictEqual(need({ fxm: { pos: [{ day: "2026-12-04" }] } })[0], "2026-12-04");
+  assert.ok(need({ fxm: { q: [{ k: "open", day: "2026-12-04" }] } }).includes("2026-12-04"));
+  assert.ok(need({ fxm: { o: [{ day: "2026-12-04", exp: "2026-12-08" }] } }).includes("2026-12-08"));
+});
+
 (async () => {
   for (const [name, fn] of tests) { const G = load(); G.NUM.casino.grants = []; G.NUM.casino.fxa.on = true; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 5).join("\n    ")); } }
   try { await archive(); pass++; } catch (e) { fail++; console.log("FAIL functions 的另存和讀回\n   ", e.stack.split("\n").slice(0, 5).join("\n    ")); }

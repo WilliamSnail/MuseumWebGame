@@ -74,12 +74,12 @@ function scan() {
   pick("x", xs, dlg, moreX, el => el.scrollLeft > 4);
 }
 function pick(ax, list, dlg, more, moved) {
-  const cur = pillFor[ax];
-  if (cur && (!cur.isConnected || !more(cur))) hidePill(ax);
+  const cur = pillFor[ax], under = el => !!dlg && (isPage(el) || !dlg.contains(el)); // 被視窗蓋住的：不提示，已經出來的也收掉（12-23：大廳的提示留在賭場上面）
+  if (cur && (!cur.isConnected || !more(cur) || under(cur))) hidePill(ax);
   if (pillFor.x || pillFor.y) return; // 壹次只放壹個小牌
   let best = null, area = 0;
   for (const el of list) {
-    if (dlg && (isPage(el) || !dlg.contains(el))) continue;
+    if (under(el)) continue;
     if (wasTold(el) || !more(el) || moved(el)) continue;
     const r = viewRect(el);
     if (!isPage(el) && (r.bottom <= 0 || r.top >= innerHeight || r.width < 120 || r.right <= 0 || r.left >= innerWidth)) continue;

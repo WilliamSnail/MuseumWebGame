@@ -119,8 +119,8 @@ export function enliven(box, pick) {
   if (!box.__gaze) { box.style.removeProperty("--gx"); box.style.removeProperty("--gy"); }
   if (list.length) CURIO_BOXES.add(box);
   // 提示：放在框的旁邊（同一層的最後面）
-  let hint = box.__hint;
-  if (!hint && list.length && box.parentElement) { hint = box.__hint = h("p", { class: "curio-hint", "aria-live": "polite" }); box.parentElement.append(hint); }
+  let hint = box.__hint; const side = (box.closest(".foil-big") || box).parentElement; // 閃卡：掛在卡片外面，不然會被卡片切掉
+  if (!hint && list.length && side) { hint = box.__hint = h("p", { class: "curio-hint", "aria-live": "polite" }); side.append(hint); }
   if (hint) {
     const parts = curioHint(list);
     hint.hidden = !parts.length;

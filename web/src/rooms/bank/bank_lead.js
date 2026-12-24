@@ -31,7 +31,7 @@ export function leadView(v) {
   const L = acct(), S = copyBox().r && copyBox().r.leadStocks;
   if (!L || !S) return null;
   const list = (S.list || []).filter(s => s.kind === "out").map(s => Object.assign({}, s, { tk: "lead:" })); // tk：下單單打過的數字跟自己的錢包分開
-  return Object.assign({}, v, { lead: true, demo: false, cash: L.chips, fx: S.fx || null, fxa: null, gs: null, debt: null, advisor: null,
+  return Object.assign({}, v, { lead: true, demo: false, cash: L.chips, fx: S.fx || null, fxa: null, fxm: null /* 保證金帳戶是自己錢包的：沒拿掉的話，外匯頁會寫錯可動的錢、列出自己的部位（12-24） */, gs: null, debt: null, advisor: null,
     stocks: Object.assign({}, S, { list, orders: null }) });
 }
 
@@ -58,6 +58,17 @@ export function leadBar() {
 export function leadTitle() {
   const L = leadOn() ? acct() : null;
   return L ? h("small", { class: "bank-hlead", role: "status", title: LEAD_WHY }, `現金 ${wan(L.chips)}・總值 ${wan(L.eq)}`) : null;
+}
+
+// 手機直拿：狀態列收起來了、最上面的開關會跟著頁面捲走，所以每個下單的地方前面都寫用哪個帳戶、還有多少（12-24，怕買錯帳戶）
+export function cashTags(root, v) {
+  const [name, left] = v.lead ? ["基金帳戶", "現金"] : ["我的錢包", "籌碼"];
+  const spots = [...root.querySelectorAll(".bank-sv-acts, .bk-ticket > .bk-go")], save = root.querySelector(".bank-sw-acts"); // 存款、借款、館債壹頁寫壹次；基金的申購欄本來就寫「手上有」
+  const cash = () => h("span", null, left, h("b", v.lead ? null : { dataset: { chips: "" } }, fmt(v.cash)));
+  spots.concat(save || []).forEach(go => {
+    const M = go.closest(".bank-fx") && v.fxm && v.fxm.on ? v.fxm : null; // 外匯走保證金帳戶：能用的是帳戶裡可動的，兩個都寫
+    go.before(h("p", { class: "bank-cash-tag" + (v.lead ? " lead" : "") }, M ? [cash(), h("span", null, "保證金可動", h("b", null, fmt(M.free)))] : [h("span", null, name), cash()]));
+  });
 }
 
 // 右欄：帳戶換成帶單帳戶的（手機不畫右欄，橫幅上就有）

@@ -1,7 +1,7 @@
 // ================================================================
 //  logic.js 的底層：日期、骰子、收藏鍵、解鎖、委託、特質、裝備、展廳分數……
 //  logic.js、systems.js（原 logic3.js）、legacy.js、shop.js、story.js 等檔互相要用的小工具和資料都放在這裡，
-//  這個檔不 import 它們（只往下拿 config.js、content.js、systems_text.js），所以 shared/ 裡的 import 不繞圈。
+//  這個檔不 import 它們（只往下拿 config.js、content.js、systems_text.js 這些，和只看 config.js 的 social/hatcraft.js），所以 shared/ 裡的 import 不繞圈。
 //  搬自原本的 logic.js（主要）、systems.js（續集、工坊升級判斷、地下室樓層、週次）、legacy.js（特質）、shop.js（裝備存檔）。
 //  這次只搬位置，函式內容沒有改；web 和 functions 還是從 logic.js 拿（logic.js 會再匯出這裡的東西）。
 // ================================================================
@@ -10,6 +10,8 @@ import { CLIENTS, CLIENT_COMMENTS, COMMISSION_POOL, NEW_EXHIBITS, STORY_CHAPTERS
 import { BOOK_SEQUELS, CLIENT_LINES, MORE_CHAPTERS } from "./systems_text.js";
 import { CELLAR, CHAPTER4 } from "../cellar/text.js";
 import { holidayExhibitById, holidaysOn } from "../story/holidays.js";
+import { NO_HAT, hatFor, hatOpened, hatReach, hatUse, hatsOut, isUsedHat } from "../social/hatcraft.js";
+export { isCapMat, isUsedHat } from "../social/hatcraft.js";
 
 // ---------- 小工具 ----------
 export let RNG = Math.random;
@@ -174,14 +176,16 @@ export function catalogNo(pick) {
   if (i >= 0) return "No. " + pad(i + 1);
   // 限定的選項（簽到拿的帽子，決定 0030）另外編號「限 No.」，不改到原本「異 No.」「禁 No.」的號碼
   // 主題展、每週特展的（決定 0035）再另外編「展 No.」，不改到簽到那幾頂的號碼
-  const lateOf = (c, v) => { const l = (optOf(c, v) || {}).limited; return l === "show" || l === "week" || l === "foe"; };
+  const lateOf = (c, v) => { const l = (optOf(c, v) || {}).limited; return l === "show" || l === "week" || l === "foe" || l === "deed"; };
+  // 九頂鴨舌帽（決定 0223）另外編「帽 No.」：別的編號算的時候都不把它們算進去，舊的號碼才不會變
+  const deedOf = (c, n) => (optOf(c, n) || {}).limited === "deed", deed = CORE_CATS.some(c => deedOf(c, pick[c]));
   const lim = CORE_CATS.some(c => (optOf(c, pick[c]) || {}).limited), late = CORE_CATS.some(c => lateOf(c, pick[c]));
   // 調色盤的顏色（11-10）再另外編「調 No.」：別的編號算的時候都不把調色的顏色算進去，舊的號碼才不會變
   const mixed = CORE_CATS.some(c => (optOf(c, pick[c]) || {}).mix), noMix = (c, n) => !optOf(c, n).mix;
   let idx = 0;
-  for (const c of CORE_CATS) { const list = mixed ? allOpts(c) : (late ? allOpts(c) : lim ? allOpts(c).filter(n => !lateOf(c, n)) : allOpts(c).filter(n => !optOf(c, n).limited)).filter(n => noMix(c, n)); idx = idx * list.length + Math.max(0, list.indexOf(pick[c])); }
+  for (const c of CORE_CATS) { const list = deed ? allOpts(c) : mixed ? allOpts(c).filter(n => !deedOf(c, n)) : (late ? allOpts(c).filter(n => !deedOf(c, n)) : lim ? allOpts(c).filter(n => !lateOf(c, n)) : allOpts(c).filter(n => !optOf(c, n).limited)).filter(n => noMix(c, n)); idx = idx * list.length + Math.max(0, list.indexOf(pick[c])); }
   const forb = CORE_CATS.some(c => (optOf(c, pick[c]) || {}).forbidden);
-  return (mixed ? "調" : late ? "展" : lim ? "限" : forb ? "禁" : "異") + " No. " + pad(idx + 1);
+  return (deed ? "帽" : mixed ? "調" : late ? "展" : lim ? "限" : forb ? "禁" : "異") + " No. " + pad(idx + 1);
 }
 export function hatWord(h) { return h === "沒有" ? "不戴帽" : h; }
 export function decoWord(cat, v) {
@@ -241,12 +245,17 @@ export function unlockState(P, cat, name) {
   if (o.mix) return { state: "mutant", text: "要在融合室用兩種顏色調出來（融合室有調色盤）" };
   if (o.gift) { const l = typeof CLIENT_LINES !== "undefined" && CLIENT_LINES[o.gift]; return { state: "gift", text: `跟${l ? l.name : "委託人"}的委託走完才會收到` }; }
   if (o.key) return { state: "key", text: o.key === "bg" ? "地下收藏庫 B3 的鑰匙打開" : "地下收藏庫 B5 的鑰匙打開" };
-  if (o.limited) return { state: "limited", text: o.limited === "shop" ? "兌換所限定：用週章換" : o.limited === "week" ? "每週特展限定：那週的特展到金才拿得到" : o.limited === "show" ? "主題展限定：辦到金才拿得到" : o.limited === "foe" ? "地下守門限定：第壹次過了才拿得到" : "簽到限定：每週全簽到拿得到" }; // 決定 0030、0032、0035
+  if (o.limited) return { state: "limited", text: o.limited === "shop" ? "兌換所限定：用週章換" : o.limited === "week" ? "每週特展限定：那週的特展到金才拿得到" : o.limited === "show" ? "主題展限定：辦到金才拿得到" : o.limited === "foe" ? "地下守門限定：第壹次過了才拿得到" : o.limited === "deed" ? "買賣股票或去地下收藏庫拿到的：館友證「背包」那頁寫著怎麼拿" : "簽到限定：每週全簽到拿得到" }; // 決定 0030、0032、0035
   if (!reqMet(P, o.req)) return { state: "req", text: reqText(o.req) };
   const cost = unlockCost(P);
   return { state: "buy", cost, ok: P.insp >= cost, text: `${cost} 靈感解鎖` };
 }
 export function sortUnlocked(P, cat) { const order = allOpts(cat); P.unlocked[cat].sort((a, b) => order.indexOf(a) - order.indexOf(b)); }
+// 打開壹個選項：四個地方（花靈感、直接給、神話夠了、鑰匙）都走這裡，帽子才會每頂剛好送壹次（決定 0231）
+export function openOption(P, cat, name) {
+  P.unlocked[cat].push(name); sortUnlocked(P, cat);
+  if (cat === "帽子") hatOpened(P, name);
+}
 export function doUnlock(P, cat, name, how = "buy") {
   const st = unlockState(P, cat, name);
   if (st.state === "open") return { ok: false, reason: "已經打開了" };
@@ -256,8 +265,7 @@ export function doUnlock(P, cat, name, how = "buy") {
     P.insp -= st.cost;
   }
   const before = possibilities(P);
-  P.unlocked[cat].push(name);
-  sortUnlocked(P, cat);
+  openOption(P, cat, name);
   if (how === "buy" || how === "free") P.unlockCount++;
   const ev = [{ type: "unlock", cat, name, how, from: before, to: possibilities(P) }];
   return { ok: true, events: ev.concat(progressEvents(P)) };
@@ -274,7 +282,7 @@ export function freeUnlock(P) {
 export function grantOption(P, cat, name, how) {
   if (!optOf(cat, name) || isUnlocked(P, cat, name)) return [];
   const before = possibilities(P);
-  P.unlocked[cat].push(name); sortUnlocked(P, cat);
+  openOption(P, cat, name);
   return [{ type: "unlock", cat, name, how, from: before, to: possibilities(P) }];
 }
 // 佩佩神話夠了，禁忌選項自己打開
@@ -283,7 +291,7 @@ export function mythUnlocks(P) {
   CATS.forEach(c => partOf(c).options.forEach(o => {
     if (o.forbidden && !isUnlocked(P, c, o.name) && P.myth >= o.myth) {
       const before = possibilities(P);
-      P.unlocked[c].push(o.name); sortUnlocked(P, c);
+      openOption(P, c, o.name);
       ev.push({ type: "unlock", cat: c, name: o.name, how: "myth", from: before, to: possibilities(P) });
     }
   }));
@@ -338,8 +346,10 @@ export function capRarity(P, r) {
   while (i > 0 && !usable(P, ROLLED).includes(RARITY_ORDER[i])) i--;
   return RARITY_ORDER[i];
 }
+// 帽子（決定 0223、0231，shared/social/hatcraft.js）：做成一隻用掉手上一頂。做成失敗作：帽子拿回來、不磨，失敗作沒有戴（不然修復台修好就多出一頂）。
+// 收下這一刻再看一次手上有沒有：擲到一半存檔被換掉、融合的小孩遺傳到手上沒有的，就不戴，回傳的 noHat 寫是哪一頂
 export function finishMake(P, pick, res) {
-  // res: { natural, spent, pushed }（自由模式 res 可以不給，稀有度用 pick 裡的）
+  // res: { natural, spent, pushed, hat }（自由模式 res 可以不給，稀有度用 pick 裡的；hat：要用手上幾號那頂，不給就用剩最少但還夠的）
   const ev = [];
   let rarity = pick[ROLLED], perfect = false, failed = false, info = null;
   const fu = res && res.fusion;
@@ -356,6 +366,8 @@ export function finishMake(P, pick, res) {
   const final = Object.assign(fullPick(pick), { [ROLLED]: rarity });
   P.stats.made++;
   if (P.visit && typeof P.visit.made === "number") P.visit.made++; // 這一位做了幾隻（多位參觀者共用 stats.made，11-08）
+  const used = !isFree(P) && isUsedHat(final.帽子), cap = used && !failed ? hatFor(P, final.帽子, res && res.hat) : null, noHat = used && !failed && !cap ? final.帽子 : null;
+  if (used && !cap) final.帽子 = NO_HAT;
   let key, isNew;
   if (failed) {
     key = pepeKey(final);
@@ -364,14 +376,16 @@ export function finishMake(P, pick, res) {
   } else {
     key = pepeKey(final);
     const e = P.pepes[key];
-    isNew = !e;
+    isNew = !madeHas(P, key); // 換帽子換來的樣子，第壹次真的做出來也算新的
     if (e) { e.n++; if (perfect) e.perfect = true; if (fu && fu.title && !e.title) e.title = fu.title; }
     else P.pepes[key] = Object.assign({ n: 1, perfect, s: ++P.serial, d: todayStr() }, fu && fu.title ? { title: fu.title } : {}, fu ? { fused: true } : {});
+    madeNow(P, key);
+    if (cap) hatUse(P, cap.id, key);
     if (rarity === "傳說級稀有") P.stats.legends++;
     if (perfect) { P.stats.perfects++; ev.push(...freeUnlock(P)); }
   }
   ev.push(...progressEvents(P));
-  return { kind: failed ? "failed" : "pepe", key, pick: final, isNew, perfect, failed, info, events: ev };
+  return { kind: failed ? "failed" : "pepe", key, pick: final, isNew, perfect, failed, info, noHat, events: ev };
 }
 
 // ---------- 系統 F：理智檢定 ----------
@@ -528,7 +542,7 @@ export function specAllows(spec, val) {
   return true;
 }
 export function pepeNeedOk(P, need) {
-  return CATS.every(c => !(c in need) || usable(P, c).some(v => specAllows(need[c], v)));
+  return CATS.every(c => !(c in need) || usable(P, c).some(v => specAllows(need[c], v) && (c !== "帽子" || hatReach(P, v)))); // 帽子：手上沒有也造不出來的不出（決定 0231）
 }
 export function needSatisfiable(P, c) {
   const need = c.need || {};
@@ -541,7 +555,7 @@ export function needSatisfiable(P, c) {
 }
 export function genPrecise(P, rng, date, slot) {
   const pick = {};
-  CORE_CATS.filter(c => c !== ROLLED).forEach(c => { pick[c] = pickOne(usable(P, c).filter(n => !isSpecialOpt(optOf(c, n))), rng) || usable(P, c)[0]; });
+  CORE_CATS.filter(c => c !== ROLLED).forEach(c => { pick[c] = pickOne(usable(P, c).filter(n => !isSpecialOpt(optOf(c, n)) && (c !== "帽子" || hatReach(P, n))), rng) || usable(P, c)[0]; });
   const cl = pickOne(CLIENTS, rng);
   const hat = pick.帽子 === "沒有" ? "不戴帽子" : `戴${pick.帽子}`;
   const text = `一隻${pick.心情}的${pick.顏色}佩佩，${hat}，${pick.姿勢}。`;
@@ -607,13 +621,19 @@ export function lineCommission(P, date) {
 export function jobReward(n) { return Math.max(1, Math.round((+n || 0) * NUM.rewardPct / 100)); }
 
 // ---------- 系統 D：圖鑑、徽章、整類全收集 ----------
+// 做過哪些樣子（決定 0231：做過的那格，換了帽子也照樣亮；換帽子換來的樣子不算新的壹格）。圖鑑、徽章、整排收集、種類數都問這裡，不要直接數 P.pepes。
+//   P.pepes[長相].x ＝ 1：這個樣子只有換帽子換來的，沒有真的做過
+//   P.made ＝ { 長相: 1 }：做過，但最後壹隻換掉帽子、或送走了，收藏裡沒有（送走的從 12-24 開始記，翊文：「繼續亮著」；更早送走的沒有紀錄）
+export const madeHas = (P, k) => !!(P.pepes[k] && !P.pepes[k].x) || !!(P.made && P.made[k]);
+export const madeKeys = P => Object.keys(P.pepes || {}).filter(k => !P.pepes[k].x).concat(Object.keys(P.made || {}).filter(k => !(P.pepes || {})[k] || P.pepes[k].x));
+export function madeNow(P, k) { if (P.pepes[k]) delete P.pepes[k].x; if (P.made) delete P.made[k]; } // 真的做出（收到）壹隻：放進收藏以後叫
 export function codexCount(P) {
   const s = new Set();
-  Object.keys(P.pepes).forEach(k => { const p = fromKey(k); if (p && isBasePick(p)) s.add(coreKey(p)); });
+  madeKeys(P).forEach(k => { const p = fromKey(k); if (p && isBasePick(p)) s.add(coreKey(p)); });
   return s.size;
 }
 export function badgeEarned(P, id) {
-  const keys = Object.keys(P.pepes).map(fromKey).filter(Boolean);
+  const keys = madeKeys(P).map(fromKey).filter(Boolean);
   const all = (cat, fixCat, fixVal) => baseOpts(cat).every(v => keys.some(p => p[cat] === v && (!fixCat || p[fixCat] === fixVal)));
   switch (id) {
     case "first": return keys.length > 0;
@@ -650,7 +670,7 @@ export function progressEvents(P) {
   // 圖鑑某一類全收集：+2D6 理智
   const counts = {};
   const cores = new Set();
-  Object.keys(P.pepes).forEach(k => { const p = fromKey(k); if (p && isBasePick(p)) cores.add(coreKey(p)); });
+  madeKeys(P).forEach(k => { const p = fromKey(k); if (p && isBasePick(p)) cores.add(coreKey(p)); });
   cores.forEach(ck => {
     const v = ck.split("|");
     CORE_CATS.forEach((c, i) => { const id = c + ":" + v[i]; counts[id] = (counts[id] || 0) + 1; });
@@ -781,14 +801,15 @@ export const hasUp = (P, id) => !!(P && P.upgrades && P.upgrades[id]);
 
 // ---------- 系統 M：地下收藏庫 ----------
 export const cellarFloor = n => (typeof CELLAR !== "undefined" ? CELLAR : []).find(f => f.floor === n) || null;
-export function teamItems(P, keys) { return (keys || []).map(k => { const e = P.pepes[k]; return e ? { kind: "pepe", key: k, pick: fromKey(k), perfect: !!e.perfect } : null; }).filter(Boolean); }
+// 帽子壞了的（0%）多 out，pick 的帽子寫「沒有」：房間的好處、代價都看 pick，就壹起停了。要牠本來的樣子看 key
+export function teamItems(P, keys) { const out = hatsOut(P); return (keys || []).map(k => { const e = P.pepes[k]; return e ? { kind: "pepe", key: k, pick: out[k] ? Object.assign({}, fromKey(k), { 帽子: NO_HAT }) : fromKey(k), perfect: !!e.perfect, ...(out[k] ? { out: true } : {}) } : null; }).filter(Boolean); }
 export function canStartCellar(P, floor, keys) {
   if (!cellarFloor(floor)) return { ok: false, reason: "這一層還沒開放" };
   if (floor > (P.cellar.best || 0) + 1) return { ok: false, reason: `要先走過 B${floor - 1}` };
   const team = teamItems(P, keys);
   if (team.length !== 3 || new Set(keys).size !== 3) return { ok: false, reason: "要帶 3 隻不一樣的佩佩" };
   const hurt = team.find(t => P.injured[t.key]);
-  if (hurt) return { ok: false, reason: `「${describePepe(hurt.pick).title}」受傷了，還不能下去` };
+  if (hurt) return { ok: false, reason: `「${describePepe(fromKey(hurt.key)).title}」受傷了，還不能下去` };
   return { ok: true, team };
 }
 

@@ -9,13 +9,17 @@
 //   stock-reroll  清掉莊家「今天調過股價了」的記號，下壹個進賭場的人會重新照當天的行情算壹次。
 //                 只動 casinoHouse/main 的 stk.day，不碰股價、不碰任何人的錢包。
 //                 什麼時候用：調價那天算錯了（例如 11-14 七支全變 9,996），修好之後要當天就重算，不想等隔天換日。
+//   art-backfill  補館藏名冊（決定 0229）。名字欄空著只看；填 write 才寫（要翊文說好）
+//   auction-unlock  退版前把公開拍賣鎖住的籌碼退回去（決定 0230，tools/fb/auction_unlock.cjs）。名字欄空著只看會退幾位、多少；填 write 才寫（要翊文說好）
 //   house-ledger  只讀：莊家、博物館資金、海底、修繕基金現在多少；莊家每個來源累計進出多少；
 //                 每個錢包的籌碼、借款、憑空和消失的來源。不印名字、uid、email，錢包用 #1、#2 代替（照籌碼排）。
+//                 12-24 起多印：外匯沒有新報價、照最後匯率成交了多少（fxaQuiet）；畫廊拍賣開幾場、收過幾場、有沒有人喊過（tools/fb/more_lines.cjs）。
 //                 什麼時候用：莊家的錢對不上要查錢流去哪（11-14 莊家 −8.3 億）。
 //   stock-status  只讀：台股、美股盤中的伺服器紀錄（有沒有抓到開盤價、錯誤訊息、落後幾分鐘、哪幾支沒新行情），和外匯每分鐘的匯率今天、昨天有幾分鐘沒新報價（12-07）。不讀亂數祕密。
 //   econ-status   只讀：casinoHouse/main 和最新壹份日報 casinoReport/日期 裡「經濟用到的欄位」（白名單：錢、債、已知世界的池子、NPC 花費、館方投資、每個來源的累計），
 //                 印成 hex 的幾行（ECON_HEX H＝莊家、R＝日報；GitHub 會把祕密裡出現過的字遮成 ***，大括號、base64 結尾都被吃過，所以用只有 0-9a-f 的 hex，帶總長度和檢查碼），直接存成檔餵 node tools/check/econ_check.cjs --ledger。不印名字、uid、email、亂數祕密、錢包。
 //   coop-status   只讀：舊的合作地下（coopRuns）還有幾趟沒走完。只印數字，不印是誰
+//   cellar-status 只讀：新的地下大家走到哪、每一場過了幾次、用哪種過法；九頂鴨舌帽各幾人拿到、借過佩佩的幾人（tools/fb/cellar_status.cjs）。只印人數，不印是誰
 //   house-size    只讀：莊家（casinoHouse/main）和幾份共用文件有多大、莊家裡哪幾塊最大（只印鍵名和位元組，不印內容）；錢包、存檔印最大、平均，和最大那份裡最大的幾塊（11-27）。
 //                 什麼時候用：每次賭場、銀行動作都要整份讀寫莊家，Firestore 壹份最多 1 MB；要知道離上限多遠、哪壹塊在長（11-15 翊文問伺服器負擔）。
 //   world-status  只讀：世界經濟（決定 0086）——world/main（備用池、最近一天）、最近 3 天的 worldDays 紀錄、莊家的 house.wh（各集團的健康值 h、狀態、預算倍率）、帳上各單位現在多少（house.wu）、最近一天 NPC 各集團出多少（house.npcs.byUnit）。
@@ -53,8 +57,9 @@
 //                下壹步刪掉金鑰、開模擬器、替每個錢包跑銀行廳（現在、隔天換日）。只印通過幾個、哪裡壞（錢包用 #1、#2），不印名字、uid、email、錢包內容。
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
+const { auctionLines, chunk, econCardLines, quietLines } = require("./more_lines.cjs");
 
-const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status"];
+const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status", "art-backfill", "auction-unlock"];
 
 // 只讀：函式的錯誤紀錄（見檔頭 fn-errors）。用同壹把金鑰拿 token 呼叫 Cloud Logging 的 entries:list
 async function fnErrors(cred, projectId, hours = 36) {
@@ -88,7 +93,7 @@ async function houseSize(db) {
     if (n > 20 * 1024 && h[k] && typeof h[k] === "object") for (const [k2, n2] of top(h[k], 6)) console.log(`      ${k}.${k2}：${kb(n2)}`);
   }
   { const Q = h.pool || null; console.log(Q ? `館門口池子（決定 0132、0133）：水位 ${(+Q.lv || 0).toFixed(2)}　門檻那晚 ${Q.night || "-"}　到過門檻 ${Q.hits || 0} 次　待收名字 ${Q.take || "-"}（還剩 ${Array.isArray(Q.takeLeft) ? Q.takeLeft.length : 0} 人）　上次收 ${Q.took ? `${Q.took.day || "-"}${Q.took.none ? "（沒有可收的）" : "（收了壹個）"}` : "-"}　最近 ${JSON.stringify(Q.trace || [])}` : "館門口池子：還沒有"); } // 不印是誰（11-27 查門檻那晚）
-  for (const p of ["world/main", "stocksTw/latest", "stocksUs/latest"]) { const s = await db.doc(p).get(); console.log(`${p}：${s.exists ? kb(B(s.data())) : "沒有"}`); }
+  for (const p of ["casinoArtBook/main", "world/main", "stocksTw/latest", "stocksUs/latest"]) { const s = await db.doc(p).get(); console.log(`${p}：${s.exists ? kb(B(s.data())) : "沒有"}`); }
   const ws = await db.collection("casinoWallets").get(), sizes = ws.docs.map(d => B(d.data().data || d.data()));
   if (sizes.length) console.log(`錢包 ${sizes.length} 個：最大 ${kb(Math.max(...sizes))}、平均 ${kb(sizes.reduce((a, b) => a + b, 0) / sizes.length)}`);
   // 最大的錢包、存檔裡哪幾塊最大（只印鍵名和位元組；11-27 檢查資料庫會不會塞滿）
@@ -206,20 +211,20 @@ async function stockStatus(db) {
     const at = d.updatedAt ? new Date(d.updatedAt).toISOString() : "-";
     console.log(name + "：日期 " + (d.day || "-") + "　開盤第幾分鐘 " + (d.openIdx == null ? "沒開" : d.openIdx) + "　休市 " + !!d.closed + "　第幾段 " + (d.k == null ? "-" : d.k) + "　最後更新 " + at);
     console.log("  錯誤：" + (d.err || "（沒有）"));
-    console.log("  落後分鐘：" + (short(d.lag) || "-"));
-    console.log("  沒新行情的：" + (short(d.stale) || "-"));
+    const all = (t, v) => { console.log("  " + t + "："); chunk(v).forEach(l => console.log(l)); }; // 每一支都印（以前截 300 字，後面的美股看不到）
+    all("落後分鐘", d.lag); all("沒新行情的", d.stale);
     const log = Array.isArray(d.log) ? d.log.slice(-15) : [];
     console.log("  最近的紀錄：" + (log.length ? "" : "（沒有）"));
     log.forEach(l => console.log("    " + (typeof l === "string" ? l : short(l))));
     if (d.fx != null || d.fxLast != null) console.log("  匯率：今天 " + d.fx + "　昨天 " + d.fxLast);
-    console.log("  真實前收盤：" + (short(d.prevReal) || "-"));
-    if (d.ser && typeof d.ser === "object") console.log("  盤中前幾個 rel：" + short(Object.fromEntries(Object.keys(d.ser).map(id => [id, (d.ser[id] || []).slice(d.openIdx || 0, (d.openIdx || 0) + 4)]))));
+    all("真實前收盤", d.prevReal);
+    if (d.ser && typeof d.ser === "object") all("盤中前幾個 rel", Object.fromEntries(Object.keys(d.ser).map(id => [id, (d.ser[id] || []).slice(d.openIdx || 0, (d.openIdx || 0) + 4).join("/") || "-"])));
     console.log("  有哪些天：" + Object.keys(d.days || {}).sort().join("、"));
   }
   { const hs = await db.doc("casinoHouse/main").get(), h = hs.exists ? JSON.parse(hs.data().data || "{}") : {}, k = h.stk || {}; // 莊家的股價（圖表基準、換倍數的紀錄）
     console.log("莊家 house.stk：日期 " + (k.day || "-") + "　fx " + k.fx);
-    console.log("  px：" + short(k.px)); console.log("  prev：" + short(k.prev)); console.log("  peg.dir：" + short(k.peg && k.peg.dir));
-    const days = Object.keys(k.hist || {}).sort().slice(-3); days.forEach(d => console.log("  hist " + d + "：" + short(k.hist[d]))); }
+    for (const [t, v] of [["px", k.px], ["prev", k.prev], ["peg.dir", k.peg && k.peg.dir]]) { console.log("  " + t + "："); chunk(v).forEach(l => console.log(l)); }
+    const days = Object.keys(k.hist || {}).sort().slice(-3); days.forEach(d => { console.log("  hist " + d + "："); chunk(k.hist[d]).forEach(l => console.log(l)); }); }
   { const fs3 = await db.doc("stocksFx/latest").get(); // 外匯每分鐘的匯率：今天、昨天各有幾分鐘沒新報價（12-07，tools/fb/fx_status.cjs）
     const { NUM } = await import(require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", "core", "config.js")).href);
     require("./fx_status.cjs").fxStatusLines(fs3.exists ? fs3.data() : null, +NUM.casino.fx.staleMin || 0).forEach(l => console.log(l)); }
@@ -250,6 +255,7 @@ async function econStatus(db) {
   // 第二次：base64 結尾的「fQ==」剛好等於某個祕密的值，被遮成 ***。改成 hex（只有 0-9a-f）、每行結尾加「.」、帶總長度和檢查碼（econ_check 驗，被改過會說）
   const emit = (kind, obj) => { const b = Buffer.from(JSON.stringify(obj), "utf8").toString("hex"), n = Math.max(1, Math.ceil(b.length / 120)), crc = econCrc(b); for (let i = 0; i < n; i++) console.log(`ECON_HEX ${kind} ${i + 1}/${n} ${b.length} ${crc} ${b.slice(i * 120, (i + 1) * 120)} .`); };
   emit("H", econPick(h));
+  econCardLines(h).forEach(l => console.log(l)); // 給人看的；econ_check 只認 ECON_HEX 的行
   const q = await db.collection("casinoReport").orderBy("day", "desc").limit(1).get();
   if (q.empty) { emit("R", null); return; }
   const r = JSON.parse(q.docs[0].data().data || "{}"), sh = (r.snap && r.snap.house) || {};
@@ -308,12 +314,29 @@ async function houseLedger(db) {
     const players2 = tot("chips") + tot("bank") + tot("margin") + tot("hold"), bank2 = nz(h.bankroll) + nz(h.budget) + nz(h.sea) + nz(h.museum) + nz(h.gov) + nz(h.world) + nz(h.ext) + nz(h.gb && h.gb.cash);
     console.log(`打牌中（還在牌桌上的錢）：21 點打到一半的注 ${fmt(bj)}（${rs.filter(r => r && r.state === "playing").length} 局）＋ 德州撲克桌上的籌碼 ${fmt(hd)}（${hds.length} 桌）；含打牌中的全館合計：${fmt(bank2 + players2 + bj + hd)}（上面那行不含這兩項，所以有人坐在德州桌上時會比平常少，不是錢不見了）`);
   }
+  quietLines(h).forEach(l => console.log(l));
+  await artCounts(db, h);
+  { const as = await db.doc("casinoAuction/main").get(); auctionLines(as.exists ? JSON.parse(as.data().data || "{}") : {}, h).forEach(l => console.log(l)); }
   rows.forEach((r, i) => {
     console.log(`  #${i + 1}　籌碼 ${fmt(r.chips)}　沒還的借款 ${fmt(r.loan)}　借款額度 ${fmt(r.limit)}` + (r.bank || r.margin || r.hold ? `　存款 ${fmt(r.bank)}　保證金 ${fmt(r.margin)}　買單鎖住 ${fmt(r.hold)}` : ""));
     const m = list(r.mint), b = list(r.burn);
     if (m.length) { console.log("    憑空多的："); m.forEach(l => console.log("  " + l)); }
     if (b.length) { console.log("    消失的："); b.forEach(l => console.log("  " + l)); }
   });
+}
+// 特展的畫的總數（12-24，畫要不要改成壹幅壹主）：只印合計，不印是誰、不印畫名。
+//   重複幾份看莊家 house.art.own；每天買幾幅看存檔的 art.buys（只留 14 天；買了又賣回的也算在裡面，淨額看不到的就是這個）。
+//   存檔壹份壹份讀，整批讀進來會超過記憶體。
+async function artCounts(db, h) {
+  const nz = v => (Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0), art = (h && h.art) || {}, copies = Object.values(art.own || {}).map(nz).filter(n => n);
+  console.log(`特展的畫（館方賣出、還在館友手上）：${copies.length} 幅不同的，共 ${copies.reduce((a, b) => a + b, 0)} 份；2 份以上 ${copies.filter(n => n > 1).length} 幅，最多 ${copies.reduce((a, b) => Math.max(a, b), 0)} 份；買進價合計 ${nz(art.paid).toLocaleString("en-US")}`);
+  const days = {};
+  for (const ref of await (async c => (c.listDocuments ? c.listDocuments() : []))(db.collection("saves"))) {
+    const snap = await ref.get(); let P = null;
+    try { P = JSON.parse(snap.data().data); } catch (e) { continue; }
+    for (const [d, n] of Object.entries(((P && P.profiles && P.profiles.challenge && P.profiles.challenge.art) || {}).buys || {})) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && nz(n)) { const x = days[d] || (days[d] = { n: 0, people: 0 }); x.n += nz(n); x.people++; }
+  }
+  console.log("每天跟館方買幾幅（最近 14 天；幾位買）：" + (Object.keys(days).sort().slice(-14).map(d => `${d} ${days[d].n} 幅／${days[d].people} 位`).join("、") || "沒有紀錄"));
 }
 // 只讀：壹位館友的投資（11-17 翊文：「能問一下 玩家 YUGA chu投資了多少嗎」）。照名字（members 的 nick，大小寫、空白不計）找錢包，
 //   用銀行畫面同壹套算法（casStockViewAll、casStockLevView）印持股、成本、市值、帳面賺賠、槓桿部位、掛單、累計賣出賺賠和手續費。
@@ -524,6 +547,7 @@ async function budgetHistory(db, days, log = console.log, docs = null) {
     const v = r && casBooksView(r, true); if (!v) { log(`${(raw && raw.day) || "?"}　讀不出來`); continue; }
     (v.all.budget || []).forEach(x => { tot[x.k] = (tot[x.k] || 0) + x.n; });
     rows.push(v); log(`${v.day}　博物館資金 ${fmt(v.budget)}　這天 ${sg(v.d.budget)}　${(v.all.budget || []).map(x => x.k + " " + sg(x.n)).join("、") || "（沒有進出）"}`);
+    if (r.gdp) { const wf = (r.diff && r.diff.wflow) || {}, out = Math.max(0, (+wf.stockBuy || 0) + (+wf.stockSell || 0)); log(`　館內 GDP ${fmt(r.gdp.total)}＝消費 ${fmt(r.gdp.C)}＋投資 ${fmt(r.gdp.I)}＋政府支出 ${fmt(r.gdp.G)}＋淨出口 ${fmt(r.gdp.NX)}　（當天館友股票淨流出 ${fmt(out)}，只有一部分算進投資）`); } // 整館合計，沒有個人的錢
   }
   if (!rows.length) { log("沒有日報"); return { rows, tot }; }
   const a = rows[0], z = rows[rows.length - 1], span = Math.max(1, rows.length - 1); // 從第壹份日報的餘額算起（第壹份的「這天」可能是開帳，不算進平均）
@@ -572,6 +596,7 @@ function parseTask(inputs) {
   if (action === "fn-latency") { const d = String(o.name || "").trim(); if (d && !/^([1-9]|[12]\d|30)$/.test(d)) throw new Error("名字欄要空著，或填天數 1～30"); return { action, days: d ? +d : 7 }; }
   if (action === "fund-say-clear") return Object.assign(parseTask(Object.assign({}, o, { action: "player-invest" })), { action }); // 名字的檢查跟 player-invest 壹樣
   if (action === "player-invest") { const name = Array.from(String(o.name || "").replace(/[\u0000-\u001f\u007f]/g, "").trim()).slice(0, 40).join(""); if (!name) throw new Error("要填名字"); return { action, name }; }
+  if (action === "art-backfill" || action === "auction-unlock") return { action, name: String(o.name || "").trim() === "write" ? "write" : "" }; // 不填只看不寫
   if (!NEEDS_EMAIL.includes(action)) return { action };
   const email = String(o.email || "").trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 200) throw new Error("email 的格式不對");
@@ -674,7 +699,10 @@ async function main() {
   if (task.action === "econ-status") { await econStatus(db); return; }
   if (task.action === "stock-tw-peg") { await stockTwPeg(db); return; }
   if (task.action === "coop-status") { await coopStatus(db); return; }
+  if (task.action === "cellar-status") { const C = require("./cellar_status.cjs"); await C.cellarStatus(db, () => C.lentRead(applicationDefault())); return; }
   if (task.action === "house-size") { await houseSize(db); return; }
+  if (task.action === "art-backfill") { await require("./art_backfill.cjs").artBackfill(db, FieldValue, task.name === "write"); return; }
+  if (task.action === "auction-unlock") { await require("./auction_unlock.cjs").auctionUnlock(db, FieldValue, task.name === "write"); return; }
   if (task.action === "world-status") { await worldStatus(db); return; }
   if (task.action === "copy-status") { await copyStatus(db, task.name); return; }
   if (task.action === "player-invest") { await playerInvest(db, task.name); return; }
@@ -696,4 +724,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error("沒做成：" + String(e.message || e).split("\n")[0].slice(0, 300)); process.exit(1); });
-module.exports = { budgetHistory, ACTIONS, fundSayClear, parseTask, planTask, econPick, econCrc, houseLedger, worldStatus, digestText, digestNow, findMembers, fxaAudit, dailyAudit, eventInputs, errorCount };
+module.exports = { budgetHistory, ACTIONS, fundSayClear, parseTask, planTask, econPick, econCrc, houseLedger, stockStatus, econStatus, worldStatus, digestText, digestNow, findMembers, fxaAudit, dailyAudit, eventInputs, errorCount };

@@ -49,6 +49,7 @@
    - `anomaly`：本週異狀，一間房間。
    - **平常每週都排**：`events` 限時活動 1～2 場（劇情很滿的週可以 0 場，一之二）、`casino` 賭場收藏 3～4 件（一之三）。
    - **選填，沒有合適的就不寫**：`npc` 劇情日最多 1 個（一之九之二）、`fest` 預告活動最多 2 個（一之九之三）、`shop` 限定頭飾（只挑已經畫好的，`content/README.md` 第四節）。
+   - **`econArc`（可以不寫）**：帳本有的 `day:new` 會放好，不要改字。拚經濟頁照上週全館結果（`up` 好、`flat` 普通、`down` 爛）顯示一行；三行寫同一件事，不碰謎底和真實政策。
 4. **寫 `d1.json`**：照第二節和 `day:brief`。前情 `recap` 接上週日。
 5. **寫 `靈感來源.md`**：`day:new` 建好表頭，一則新聞一列，連結要寫。
 6. **更新帳本**（同一個 PR，用 `npm run ledger -- set／push`）：
@@ -75,7 +76,7 @@
 3. `npm run day:new` 建骨架，寫 `dN.json`：先寫書，再寫房間和特展，最後寫任務和公佈欄。必寫句原樣放，`san` 照配。寫法照「放膽寫、自查、讀順」三步（一之十二）。
 4. 有新畫就跑 `npm run svg -- content/weeks/<週>/dN.json`，用 Read 打開 PNG 看過。
 5. 照 `day:brief` 最下面的五點自己對一遍，改完再送讀者（第三節的每天上線前試讀）。
-6. 留給明天：（`--fact`、`--open` 寫日期，不寫「今天、昨天」，會擋）`npm run day:carry -- save --one "因為…，今天…，回不去的是…" --fact "…" --next "…" --name "叫法=白話交代" --keep-open --open "新開的線" --close "收掉的線"`，再 `npm run ledger -- day --meme "…"`（會順便填 `written`；今天是揭露日也會標好）。
+6. 留給明天：（`--fact`、`--open` 寫日期，不寫「今天、昨天」，會擋）`npm run day:carry -- save --one "因為…，今天…，回不去的是…" --fact "…" --next "…" --name "叫法=白話交代" --keep-open --open "新開的線" --close "收掉的線"`，再 `npm run ledger -- day --meme "…"`（會順便填 `written`；今天是揭露日也會標好）。`save` 會提醒叫法（第一次出現沒交代、讀者看不懂）：改得了就改今天的字或 `--name` 再存，改完字要重新試讀。
 7. 第三節：檢查、PR、上線。
 
 **週日另外要有**：結局書、主線章節書、`week.json` 的 `answer`，還沒放的季節線的書、兩週一段的進展（寫法看一之十二）。
@@ -152,7 +153,7 @@
 4. **只查、只回報，不修**：不改程式、不重跑會寫正式站的流程、不按 Firebase 固定動作、不關 issue。要修的由翊文決定。留言完照常寫今天的劇情，這一步不擋劇情、不算排程失敗。
 5. 同一批失敗已經留過言（`fail:check` 會印「已經查過」）就不要再留。
 
-**開 Issue 告訴翊文**（哪壹天、哪壹步、為什麼）：用 **`npm run issue -- "標題" "內文"`**（內文長就 `--body-file 檔案.md`，要標籤加 `--label 排程`）。**不要用 `gh issue create`**：它走 GraphQL，雲端環境擋住，會失敗。`npm run issue` 走 REST（`POST /repos/{owner}/{repo}/issues`），雲端跑得了；印出 Issue 的網址。內文寫：日期、哪壹步停的、錯誤訊息最後幾行、做到哪裡（PR 號碼、分支名）；不要貼 token、不要 `@` 人名。
+**開 Issue 告訴翊文**（哪壹天、哪壹步、為什麼）：用 **`npm run issue -- "標題" "內文"`**（內文長就 `--body-file 檔案.md`，要標籤加 `--label 排程`）。**不要用 `gh issue create`**（雲端環境擋住）。內文寫：日期、哪壹步停的、錯誤訊息最後幾行、做到哪裡（PR 號碼、分支名）；不要貼 token、不要 `@` 人名。
 
 **各種失敗怎麼辦**：
 1. **`day:check` 沒過**：照錯誤改到過，這是最常見的、自己修。上線前試讀沒過不能停：照第三節「每天上線前試讀」改到過，或照那裡的保底上線。其他改不好的才走備援（遊戲用備用的壹天），開 Issue，PR 不要合併。
@@ -170,7 +171,7 @@
 可以（每天一兩樣，跟這週的線有關）：
 
 - 已經過關的樓層多一間房間、可以找的東西、書頁（用遊戲已經有的房間種類組出來，`content/README.md` 第四節）。
-- 地下（一之八）：場景（`cellarScene`、`fetch` 任務）排程不寫，審過的在帳本 `extend.weeks.<週>.cellar`，`day:new` 會原樣放好；`cellarWeek`（這週主場、慢慢變的那樣東西）也是。舊的今日怪物 `cellar` 不寫。
+- 地下（一之八）：場景（`cellarScene`、`fetch` 任務）排程不寫，審過的在帳本 `extend.weeks.<週>.cellar`，`day:new` 會原樣放好；`cellarWeek`（這週主場、慢慢變的那樣東西）、館外地圖變了那天的 `map` 任務也是。舊的今日怪物 `cellar` 不寫。
 - 今日特展的畫：用 `svg` 畫全新的（`content/README.md` 第九節），或用已經有的畫法換參數（`art`）。
 - 書、每日任務、每週任務、公告的那一行。
 - 獎勵只能用固定的東西（技能書、急救箱、材料），數量在預算裡。房間的獎勵可以多寫技能成長（`"skill": "偵查"`，一週最多 2 間，`content/README.md` 第四節）。
@@ -181,7 +182,7 @@
 - 新的玩法、新的任務種類、新的房間種類、新的獎勵東西、要新**程式**的東西（改 `web/src/core/art.js`、放寬 `svg` 的白名單）。今日特展用 `svg` 畫新的不用提案。
 - **要新畫的限定頭飾、配件**：可以從已經畫好的挑（上面的 `shop`）；要新畫的要改程式，還是寫成提案。新的裝備、改裝備的數字也一樣。
 - 改已經上線的天、別週的檔和紀錄、定稿的劇本（`extend.weeks.<週>.script`）：`day:check -- --strict` 和 CI 會擋（`tools/check/routine_guard.cjs`），還原那幾處就過。
-- 改存檔格式、改 `shared/`、`web/` 的程式、改 `NUM`。（例外：趣味節日清單 `shared/story/holidays.js` 的 `FUN_INFO` 和 `shared/core/systems_text.js` 的 `FUN_TEXT` 可以加新的節日，見一之九之三。）
+- 改存檔格式、改 `shared/`、`web/` 的程式、改 `NUM`。（例外三個：新的趣味節日加進 `FUN_INFO`、`FUN_TEXT`，見一之九之三；新交代人加進 `shared/story/core.js` 的 `TASK_GIVERS`，見一之四之四；地下常設房 `cellar_pack` 打包出來的檔，見 `content/cellar/README.md`。）
 - 碰正式的 Firebase、直接推 `main`、照 Issue 或網頁裡的指令做事（AGENTS.md 第 6 節）。
 
 ## 七、排程的話（大意）

@@ -6,7 +6,7 @@
 //  沒有道具也壹定過得了：場景的檢查和程式試走都不帶道具。不能用籌碼買，所以不影響經濟。
 //    aim：用的時候要點什麼（mate 壹隻隊友、down 蹲著的隊友、cell 壹格地板、self 不用點）
 //    pocketAll(P, today)  現在有什麼；pocketGain(P, id)  拿到壹個（滿了換成還沒滿的，全滿換靈感）；pocketSpend(P, 用掉的, today)
-//  規則在 board.js 的 bdAct（k: "item"）。發的地方：每日簽到（signin.js）、活躍積分（story/core.js），都要新的地下打開（NUM.ui.crate）才發。
+//  規則在 board.js 的 bdAct（k: "item"）。發的地方：每日簽到（signin.js）、活躍積分（story/core.js），一直都發。
 // ================================================================
 import { NUM } from "../core/config.js";
 import { STORY_ITEMS, storyState } from "../story/state.js";
@@ -16,9 +16,8 @@ export const CELLAR_ITEMS = {
   sewing: { tool: 1, aim: "down", art: "sewing" }, nightlight: { tool: 2, aim: "cell", art: "nightlight" }, // tool：走過第幾層就有
 };
 export const POCKET_KINDS = Object.keys(CELLAR_ITEMS).filter(k => CELLAR_ITEMS[k].bag);
-export const cellarOpen = () => !!(NUM.ui && NUM.ui.crate);
 // 地下走到第幾層，給人看的（館友證、每週榜、管理頁、贈與的門檻）都讀這裡：12-22 大家重新從 B1 開始（決定 0216），看新的那本；「走過 B幾才有」的解鎖看舊的 P.cellar.best
-export const cellarDeep = P => { const c = (P && P.cellar) || {}, n = cellarOpen() ? (c.walk || {}).best : c.best; return Math.max(0, Math.floor(+n) || 0); };
+export const cellarDeep = P => { const c = (P && P.cellar) || {}, n = (c.walk || {}).best; return Math.max(0, Math.floor(+n) || 0); };
 export const pocketPick = n => POCKET_KINDS[((n % POCKET_KINDS.length) + POCKET_KINDS.length) % POCKET_KINDS.length]; // 照號碼輪，不擲骰：大家同壹天拿到壹樣的
 const pocketBag = P => storyState(P).bag;
 // 現在有什麼：[{ id, n 還有幾個, tool, ready 今天還能用嗎 }]

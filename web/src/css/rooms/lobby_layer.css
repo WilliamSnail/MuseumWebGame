@@ -1,4 +1,5 @@
 /* 大廳導覽圖上的壹層：細光、掉紙、「圖」鈕、疊圖（第壹期灰塊版面） */
+.l2-trace { position: absolute; z-index: 1; line-height: 0; pointer-events: none; } .l2-trace svg { display: block; width: 100%; overflow: visible; } /* 有幾天才有的小東西（lobby_traces.js） */
 .l2-shaft { position: absolute; left: 45.2%; top: 33%; width: 5%; height: 35%; pointer-events: none; z-index: 1; transform: rotate(17deg); mix-blend-mode: screen; } /* 地上壹條細光：中間亮、兩頭收掉，旁邊壹圈淡淡的暈 */
 .l2-shaft::before { content: ""; position: absolute; inset: 0 -60%; background: radial-gradient(closest-side, rgba(255,214,130,.34), rgba(255,214,130,0)); }
 .l2-shaft i { position: absolute; inset: 0; display: block; background: linear-gradient(180deg, rgba(255,240,200,0), rgba(255,244,214,.95) 30%, rgba(255,240,200,.9) 66%, rgba(255,240,200,0)); clip-path: polygon(47% 0, 53% 0, 60% 46%, 55% 100%, 46% 100%, 41% 52%); filter: blur(2px); opacity: .85; }
@@ -15,7 +16,7 @@
 .l2-paper img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; opacity: .9; display: block; }
 .l2-paper .gray { position: absolute; inset: 8%; display: grid; place-items: center; background: rgba(243,230,196,.6); color: #2b2018; border: 2px dashed #6b5a46; }
 .l2-paper[hidden] { display: none; }
-.l2-paper:not([hidden]) ~ :is(.l2-cellar, .l2-shaft, .l2-sheet) { display: none; } /* 疊圖打開時要跟底圖對著看，地下那格的大圖（ui_lobby.js）先收起來 */
+.l2-paper:not([hidden]) ~ :is(.l2-cellar, .l2-shaft, .l2-sheet, .l2-trace) { display: none; } /* 疊圖打開時要跟底圖對著看，地下那格的大圖（ui_lobby.js）先收起來 */
 
 .l2-papview { position: fixed; inset: 0; z-index: 900; display: grid; grid-template-rows: auto minmax(0, 1fr); background: rgba(20,12,8,.94); }
 .pv-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: #F3DFA6; }

@@ -11,8 +11,9 @@
 // ================================================================
 import { cellarDeep } from "../cellar/items.js";
 import { NUM } from "../core/config.js";
-import { CATS, CORE_TOTAL, allOpts, asList, codexCount, describePepe, fromKey, hallItem, hallScore, isFree, normKey, parsePillowKey, progressEvents, todayStr, wornGear } from "../core/logic_base.js";
+import { CATS, CORE_TOTAL, allOpts, asList, codexCount, describePepe, fromKey, hallItem, hallScore, isFree, madeHas, madeNow, normKey, parsePillowKey, progressEvents, todayStr, wornGear } from "../core/logic_base.js";
 import { showPosters } from "../story/themeshow.js";
+import { hatDownHas, hatGot, hatTake } from "./hatcraft.js";
 
 export const SOCIAL = {
   visitInsp: 2,     // 館友今天第一次來參觀，展廳主人拿幾點靈感
@@ -34,7 +35,7 @@ export function dayPlus(day, n) {
 // ---------- 展廳給別人看的那一小部分 ----------
 // save：整份存檔。只回傳畫展廳要的：展台上的作品、分數、主題。不給收藏、靈感、理智這些。
 // 沒有挑戰模式（只有自由模式、還沒開始）：{ open: false }，畫面寫「還沒開館」
-// 每個展台：null，或 { kind, key, perfect, title }（title＝融合取的名字）；抱枕多 printPerfect（印的那隻是不是完美作品）
+// 每個展台：null，或 { kind, key, perfect, title }（title＝融合取的名字；主人自己取過名字的多 nm）；抱枕多 printPerfect（印的那隻是不是完美作品）
 export function hallView(save) {
   const P = save && save.profiles && save.profiles.challenge;
   if (!P || typeof P !== "object" || isFree(P) || !Array.isArray(P.hall)) return { open: false };
@@ -45,6 +46,7 @@ export function hallView(save) {
     if (!it) return null;
     const out = { kind: it.kind, key: it.key, perfect: !!it.perfect, title: null };
     if (it.kind === "pepe" && pepes[it.key] && typeof pepes[it.key].title === "string") out.title = pepes[it.key].title;
+    if (it.kind === "pepe" && pepes[it.key] && typeof pepes[it.key].nm === "string" && pepes[it.key].nm) out.nm = pepes[it.key].nm; // 主人自己取的名字：來參觀的人也看得到（翊文 12-24）
     if (it.kind === "pillow") { const pp = parsePillowKey(it.key); out.printPerfect = !!(pp.print && pp.print.kind === "pepe" && (pepes[pp.print.key] || {}).perfect); }
     return out;
   });
@@ -142,14 +144,14 @@ export function giftCount(P, kind, key) {
   if (kind === "repaired") return Math.max(0, (P.repaired || {})[key] || 0);
   return 0;
 }
-// 這一種現在用在哪裡：展台（P.hall）、每週特展（P.weekly.slots）、正在走的地下（現在這位的 P.cellar.run，和不在場那幾位的 cellarRun，決定 0018）
+// 這一種現在用在哪裡：展台（P.hall）、每週特展（P.weekly.slots）、正在走的地下（現在這位的 P.cellar.run，和不在場那幾位的 cellarRun，決定 0018；還沒走完的那場帶的帽子，hatcraft.js 的 hatDown）
 export function giftUses(P, kind, key) {
   const same = s => !!s && s.kind === kind && s.key === key;
   const runs = [P.cellar && P.cellar.run].concat(asList(P.visitors).map(v => v && v.cellarRun)).filter(Boolean);
   return {
     hall: asList(P.hall).filter(same).length,
     weekly: asList(P.weekly && P.weekly.slots).filter(same).length,
-    cellar: kind === "pepe" ? runs.filter(r => asList(r.team).includes(key)).length : 0,
+    cellar: kind === "pepe" ? runs.filter(r => asList(r.team).includes(key)).length + (hatDownHas(P, key, todayStr()) ? 1 : 0) : 0,
   };
 }
 // 能不能送。item：{ kind, key }。回傳 { ok: true, count, perfect（送出去的那隻是不是完美作品）, last（是不是最後壹隻） } 或 { ok: false, code, reason }
@@ -171,30 +173,33 @@ export function canGive(P, item) {
   return { ok: true, count, perfect: !!(e && e.perfect && count === 1), last: count === 1 };
 }
 // 從收藏拿出壹隻（送的人那邊）。回傳 { ok: true, gift: { kind, key, perfect, title } } 或 canGive 的失敗
-// 最後壹隻送出去，收藏（和圖鑑）就沒有這隻了。
+// 最後壹隻送出去，收藏就沒有這隻了；圖鑑那壹格繼續亮（翊文 12-24）。只有換帽子換來的樣子（x）本來就不亮，不記。
 export function takeGift(P, item) {
   const can = canGive(P, item);
   if (!can.ok) return can;
   const { kind, key } = item;
-  let title = null;
+  let title = null, hat = null, swapped = false;
   if (kind === "pepe") {
     const e = P.pepes[key];
     title = typeof e.title === "string" ? e.title : null;
-    if (can.last) delete P.pepes[key];
+    hat = hatTake(P, key); // 帽子跟著走：剩幾 %、是不是剩最後壹次（決定 0231）
+    swapped = !!e.x; // 換帽子換來的樣子：收到的人也不算做過（P.made，logic_base.js）
+    if (can.last) { if (madeHas(P, key)) { if (!P.made) P.made = {}; P.made[key] = 1; } delete P.pepes[key]; }
     else e.n = can.count - 1;
   } else {
     const box = kind === "failed" ? P.failed : P.repaired;
     box[key] = can.count - 1;
     if (box[key] <= 0) delete box[key];
   }
-  return { ok: true, gift: { kind, key, perfect: can.perfect, title } };
+  return { ok: true, gift: Object.assign({ kind, key, perfect: can.perfect, title }, hat ? { hat: hat.d } : {}, hat && hat.last ? { last: true } : {}, swapped ? { x: true } : {}) };
 }
-// 檢查壹件禮物（從信裡讀出來的，不能相信）：格式對才回傳整理好的 { kind, key, perfect, title }，不然 null
+// 檢查壹件禮物（從信裡讀出來的，不能相信）：格式對才回傳整理好的 { kind, key, perfect, title }，不然 null。有寫頭上那頂剩幾 % 的多壹格 hat、剩最後壹次的多 last、換帽子換來的樣子多 x（決定 0231）
 export function cleanGiftItem(g) {
   if (!g || typeof g !== "object" || !GIFT_KINDS.includes(g.kind) || !giftKeyOk(g.key)) return null;
   const key = normKey(g.key);
   const title = typeof g.title === "string" && g.title.length <= 40 ? g.title : null;
-  return { kind: g.kind, key, perfect: g.kind === "pepe" && !!g.perfect, title: g.kind === "pepe" ? title : null };
+  const hat = g.kind === "pepe" && Number.isFinite(g.hat) && g.hat >= 0 && g.hat <= 100 ? Object.assign({ hat: Math.round(g.hat) }, g.last ? { last: true } : {}) : {};
+  return Object.assign({ kind: g.kind, key, perfect: g.kind === "pepe" && !!g.perfect, title: g.kind === "pepe" ? title : null }, hat, g.kind === "pepe" && g.x ? { x: true } : {});
 }
 // 把壹隻放進收藏（收到的人那邊，領信的時候）。today：今天的日期（台灣時間 05:00 換日；不給就用 todayStr()）
 // 回傳 { ok: true, kind, key, isNew, events（徽章、解鎖） } 或 { ok: false, code, reason }
@@ -206,10 +211,12 @@ export function putGift(P, gift, today) {
   ["pepes", "failed", "repaired"].forEach(k => { if (!P[k] || typeof P[k] !== "object") P[k] = {}; });
   let isNew;
   if (g.kind === "pepe") {
-    const e = P.pepes[g.key];
+    const e = P.pepes[g.key], made = madeHas(P, g.key);
     isNew = !e;
     if (e) { e.n = (e.n || 1) + 1; if (g.perfect) e.perfect = true; if (g.title && !e.title) e.title = g.title; }
     else P.pepes[g.key] = Object.assign({ n: 1, perfect: g.perfect, s: (P.serial = (P.serial || 0) + 1), d: today || todayStr(), gift: true }, g.title ? { title: g.title } : {});
+    if (g.x && !made) P.pepes[g.key].x = 1; else madeNow(P, g.key);
+    hatGot(P, g.key, g.hat, g.last);
   } else {
     const box = g.kind === "failed" ? P.failed : P.repaired;
     isNew = !box[g.key];

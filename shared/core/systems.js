@@ -6,8 +6,7 @@ import { CELLAR_POWER, CELLAR_REWARDS, COLOR_POWER, EXHIBITS, LIMITED_FX, MOOD_B
 import { RECIPE_TEXT, UNDERSTAND_FALLBACK, UNDERSTAND_TEXT } from "./systems_text.js";
 import { CELLAR } from "../cellar/text.js";
 import { crewPartFx, crewRole, crewUnit } from "../cellar/crew.js";
-import { cellarOpen } from "../cellar/items.js";
-import { CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, KIND_CODE, PILLOW_CATS, PILLOW_TOTAL, RARITY_ORDER, RNG, ROLLED, addDays, addMyth, allChapters, allOpts, applySan, attrsOf, b64d, b64e, bookSequels, canStartCellar, cellarFloor, clampN, codexCount, dailyCommissions, decoOpen, ensureBoardSize, finishMake, fromKey, gainSan, grantOption, hallItem, hasUp, isFree, isUnlocked, knownTotal, limitedHome, needOk, normKey, normPillowKey, num, optOf, parseHallCode, parsePillowKey, partOf, pickOne, possibilities, progressEvents, rarityRank, rollD100, rollExpr, sanCheck, scoreItems, sequelOpen, sortUnlocked, specAllows, teamItems, todayStr, traitSum, understandCheck, usable, understandSanRoll } from "./logic_base.js";
+import { CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, KIND_CODE, PILLOW_CATS, PILLOW_TOTAL, RARITY_ORDER, RNG, ROLLED, addDays, addMyth, allChapters, allOpts, applySan, attrsOf, b64d, b64e, bookSequels, canStartCellar, cellarFloor, clampN, codexCount, dailyCommissions, decoOpen, ensureBoardSize, finishMake, fromKey, gainSan, grantOption, hallItem, hasUp, isCapMat, isFree, isUnlocked, isUsedHat, madeNow, knownTotal, limitedHome, needOk, normKey, normPillowKey, num, openOption, optOf, parseHallCode, parsePillowKey, partOf, pickOne, possibilities, progressEvents, rarityRank, rollD100, rollExpr, sanCheck, scoreItems, sequelOpen, specAllows, teamItems, todayStr, traitSum, understandCheck, usable, understandSanRoll } from "./logic_base.js";
 import { cellarDarkLoss, jobSkill, skillOf, traitHits, traitTag } from "./legacy.js";
 import { friendTalent, learnFromFriend, trialWin } from "./shop.js";
 import { weeklyState } from "../story/themeshow.js";
@@ -155,6 +154,8 @@ export function fusionChild(P, A, B) {
     const mt = typeof RECIPE_TEXT !== "undefined" && RECIPE_TEXT[mix.id];
     if (!title) title = mt ? mt.name : mix.id;
   }
+  // 九頂鴨舌帽不會遺傳（決定 0223）：爸媽不會不見，遺傳得到就等於多出一頂。換成另一隻的帽子；兩隻都戴著九頂之一，就沒有戴
+  if (!isFree(P) && isCapMat(child.帽子)) { const o = isCapMat(A.pick.帽子) ? (isCapMat(B.pick.帽子) ? null : B) : A; child.帽子 = o ? o.pick.帽子 : partOf("帽子").options[0].name; from.帽子 = o === B ? "b" : "a"; }
   child[ROLLED] = A.pick[ROLLED];
   const blood = fusionBlood(A, B);
   return { child, from, mutations, recipe, mix: mixed ? mix : null, title, fixed, minRarity, blood, san };
@@ -173,14 +174,16 @@ export function fusionLearn(P, core) {
   });
   return events;
 }
-export function startFusion(P, a, b) {
+// opt.noHat：小孩不要用我手上的帽子（決定 0231）。配方、突變照樣解開
+const fusionBare = (core, opt) => (opt && opt.noHat && isUsedHat(core.child.帽子) ? Object.assign({}, core.child, { 帽子: partOf("帽子").options[0].name }) : core.child);
+export function startFusion(P, a, b, opt) {
   const can = canFuse(P, a, b);
   if (!can.ok) return can;
   const { A, B } = can;
   chargeFusion(P, A, B);
   const core = fusionChild(P, A, B);
   const events = fusionLearn(P, core);
-  return { ok: true, child: core.child, from: core.from, mutations: core.mutations, recipe: core.recipe ? core.recipe.id : core.mix ? core.mix.id : null, mix: core.mix ? core.mix.id : null, title: core.title, fixed: core.fixed, minRarity: core.minRarity, blood: core.blood, san: core.san, roll: core.fixed ? null : rollD100(), events };
+  return { ok: true, child: isFree(P) ? core.child : fusionBare(core, opt), from: core.from, mutations: core.mutations, recipe: core.recipe ? core.recipe.id : core.mix ? core.mix.id : null, mix: core.mix ? core.mix.id : null, title: core.title, fixed: core.fixed, minRarity: core.minRarity, blood: core.blood, san: core.san, roll: core.fixed ? null : rollD100(), events };
 }
 
 // ---------- 兩個人一起融合（多人版 M3，翊文 11-08：「好了，可以做多人遊戲模式了」） ----------
@@ -196,7 +199,8 @@ export function canFuseOne(P, item) {
   if (P.insp < fusionPrice(P, A)) return { ok: false, reason: `靈感不夠（這隻融合壹次至少要 ${fusionPrice(P, A)}）` };
   return { ok: true, A };
 }
-export function fuseTogether(PA, a, PB, b) {
+// opt：{ a: { noHat }, b: { noHat } }。帽子各用各的：手上沒有的那個人，小孩就沒戴（看 out.a.made、out.b.made）
+export function fuseTogether(PA, a, PB, b, opt = {}) {
   const ca = canFuseOne(PA, a), cb = canFuseOne(PB, b);
   if (!ca.ok) return { ok: false, who: "a", reason: ca.reason };
   if (!cb.ok) return { ok: false, who: "b", reason: cb.reason };
@@ -216,9 +220,10 @@ export function fuseTogether(PA, a, PB, b) {
     const events = fusionLearn(P, core);
     const sc = sanCheck(P, core.san, "fusion");
     const sanEv = applySan(P, sc.loss, "fusion");
+    const child = fusionBare(core, opt[side]);
     const made = sanEv.zero ? null : core.fixed
-      ? finishMake(P, core.child, { natural: 50, fusion })
-      : finishMake(P, core.child, { natural: roll.total, spent: core.blood, pushed: 0, fusion });
+      ? finishMake(P, child, { natural: 50, fusion })
+      : finishMake(P, child, { natural: roll.total, spent: core.blood, pushed: 0, fusion });
     out[side] = { events: events.concat(made ? made.events : []), san: { roll: sc.roll.total, success: sc.success, loss: sanEv.loss, zero: sanEv.zero, indef: sanEv.indef }, made };
   });
   // 跟館友學（決定 0032）：對方拿手的技能比你高，有機會 +1。放在最後：骰子不影響上面算好的小孩、理智。理智用完的人學不到
@@ -408,7 +413,7 @@ export function cellarAdvance(P) {
     if (r.key) {
       P.keys[r.key] = todayStr();
       const before = possibilities(P);
-      CATS.forEach(c => partOf(c).options.forEach(o => { if (o.key === r.key && !isUnlocked(P, c, o.name)) { P.unlocked[c].push(o.name); sortUnlocked(P, c); } }));
+      CATS.forEach(c => partOf(c).options.forEach(o => { if (o.key === r.key && !isUnlocked(P, c, o.name)) { openOption(P, c, o.name); } }));
       out.events.push({ type: "key", key: r.key, from: before, to: possibilities(P), total: knownTotal(P) });
     }
     if (r.book) { P.keys[r.book] = todayStr(); out.events.push({ type: "book", id: r.book }); P.news.origin = true; }
@@ -553,6 +558,7 @@ export function receiveGift(P, code) {
       const e = P.pepes[key];
       if (e) { e.n++; if (o.p) e.perfect = true; }
       else P.pepes[key] = Object.assign({ n: 1, perfect: !!o.p, s: ++P.serial, d: todayStr(), gift: true }, o.t ? { title: o.t } : {});
+      madeNow(P, key);
     } else if (kind === "failed") P.failed[key] = (P.failed[key] || 0) + 1;
     else if (kind === "repaired") P.repaired[key] = (P.repaired[key] || 0) + 1;
     else P.pillows[key] = (P.pillows[key] || 0) + 1;
@@ -657,57 +663,20 @@ export function limitedFxShort(name) {
   if (f.skill) return `檢定 +${f.skill}`; if (f.rainbow) return "全隊 + 顏色"; if (f.teamIfColor) return "搭配加成"; if (f.rest) return `回 ${f.rest} 理智`; if (f.block) return `擋 ${f.block} 次`;
   if (f.sanCut) return "少扣理智"; if (f.minPower) return `強度 ≥ ${f.minPower}`; if (f.home) return "館內效果"; if (f.fight) return "有招式"; return "";
 }
-// 新的地下（決定 0207）：說明全部讀 cellar/crew.js 的 crewPartFx。NUM.ui.crate 打開，手作坊、抽屜就自己換過去；next 給試玩的人先看
-function nextPartFx(cat, name) {
+// 地下的說明全部讀 cellar/crew.js 的 crewPartFx（決定 0207）
+export function cellarPartFx(cat, name) {
   const out = crewPartFx(cat, name).map(t => ({ where: cat === "心情" ? "角色" : cat === ROLLED ? "力氣" : cat, text: `${t.name === name || t.name === "力氣" ? "" : t.name + "："}${t.say}${t.n ? `（壹趟 ${t.n} 次）` : ""}` }));
   return cat === "帽子" ? out.concat(limitedFxLines(name).filter(x => x.where === "館內")) : out;
 }
-export function cellarPartFx(cat, name, next = cellarOpen()) {
-  if (next) return nextPartFx(cat, name);
-  const F = NUM.fight, X = NUM.cellarFx, out = [];
-  const add = (where, text) => out.push({ where, text });
-  if (cat === ROLLED) { if (CELLAR_POWER[name] != null && name !== "失敗作") add("強度", `強度 ${CELLAR_POWER[name]}（完美作品再 +${CELLAR_POWER.perfect}）`); }
-  else if (cat === "心情") {
-    const beats = MOOD_BEATS[name], beaten = Object.keys(MOOD_BEATS).find(k => MOOD_BEATS[k] === name);
-    if (beats) add("強度", `剋「${beats}」的房間或怪物：強度 ×2；被「${beaten}」的剋：強度 −1`);
-    else add("強度", "不被剋，也不剋誰");
-  }
-  else if (cat === "顏色") {
-    if (COLOR_POWER[name]) add("強度", `強度 +${COLOR_POWER[name]}`);
-    add("強度", "跟房間或怪物的顏色一樣：強度 +1");
-  }
-  else if (cat === "帽子") {
-    if (name === "巫師帽") { add("探索", `全隊強度 +${X.wizard}（帶兩隻疊兩次，最多 ${X.stack.wizard} 份）`); add("打怪", `招式：這回合每個人的推 +${F.wizard}`); }
-    else if (name === "觸手帽") { add("探索", `全隊強度 +${X.tentacle}（只算壹份，帶幾頂都壹樣），每個房間多扣 ${NUM.fight.tentacleSan} 理智`); add("打怪", `招式：推的強度 ×${F.tentacleMult}，自己扣 ${F.tentacleSan} 理智`); }
-    else if (name === "紳士帽") add("探索", `技能檢定 +${X.gent}`);
-    else if (name === "皇冠") { add("探索", "檢定失敗可以重擲壹次"); add("打怪", "招式：推的骰子當最大"); }
-    else if (name === "棒球帽") { add("探索", "擋下壹次損失"); add("打怪", "招式：擋下這回合打到自己的招"); }
-    else if (name === "毛帽") { add("探索", `每壹層第壹次走：回 ${NUM.cellarRest} 理智`); add("打怪", `招式：回 ${F.rest} 理智`); }
-    else limitedFxLines(name).forEach(x => add(x.where, x.text)); // 限定帽子（決定 0085）
-  }
-  else if (cat === "姿勢") {
-    if (name === "比讚") { add("探索", `全隊強度 + 帶下去的人數（帶兩隻疊兩次，最多 ${X.stack.like} 份）`); add("打怪", `招式：下回合每個人的推 +${F.cheer}`); }
-    else if (name === "斯拉夫蹲") { add("探索", "穩住壹次，沒有人被推倒"); add("打怪", "招式：這回合自己的佩佩不會倒"); }
-    else if (name === "躺平") { add("探索", `每壹層第壹次走：回 ${NUM.cellarRest} 理智`); add("打怪", `招式：回 ${F.rest} 理智`); }
-    else if (name === "倒立") add("強度", `強度 +${X.handstand}`);
-  }
-  return out;
-}
 // 卡片上的短標（壹眼看得到）：沒有效果回 ""
-export function cellarFxShort(cat, name, next = cellarOpen()) {
-  if (next) { const t = crewPartFx(cat, name)[0]; return t ? t.word : nextPartFx(cat, name).length ? "館內效果" : ""; }
-  const F = NUM.fight, X = NUM.cellarFx;
-  if (cat === ROLLED) return CELLAR_POWER[name] != null && name !== "失敗作" ? `強度 ${CELLAR_POWER[name]}` : "";
-  if (cat === "顏色") return COLOR_POWER[name] ? `強度 +${COLOR_POWER[name]}` : "";
-  if (cat === "心情") return MOOD_BEATS[name] ? "剋" + MOOD_BEATS[name] : "";
-  const T = { 巫師帽: `全隊 +${X.wizard}`, 觸手帽: `全隊 +${X.tentacle}`, 紳士帽: `檢定 +${X.gent}`, 皇冠: "重擲", 棒球帽: "擋壹次", 毛帽: "回理智", 比讚: "全隊 +人數", 斯拉夫蹲: "穩住", 躺平: "回理智", 倒立: `強度 +${X.handstand}` };
-  return cat === "帽子" || cat === "姿勢" ? T[name] || (cat === "帽子" ? limitedFxShort(name) : "") : "";
+export function cellarFxShort(cat, name) {
+  const t = crewPartFx(cat, name)[0];
+  return t ? t.word : cellarPartFx(cat, name).length ? "館內效果" : "";
 }
-// 壹隻整隻的地下效果：lines＝每個有效果的選項的說明；power＝這隻自己的強度（沒有房間的時候；稀有度還沒擲就不算進去，rarityKnown 才含稀有度與完美）
+// 壹隻整隻的地下效果：lines＝每個有效果的選項的說明；power＝力氣（稀有度還沒擲就不知道，rarityKnown 才給）
 export function cellarPickFx(pick, o = {}) {
-  const lines = [], next = o.next === undefined ? cellarOpen() : o.next;
-  PEPE_PARTS.forEach(pt => { if (pt.deco || (pt.name === ROLLED && !o.rarityKnown)) return; cellarPartFx(pt.name, pick[pt.name], next).forEach(f => lines.push({ cat: pt.name, name: pick[pt.name], where: f.where, text: f.text })); });
-  if (next) { const u = crewUnit({ pick, perfect: !!o.perfect }); return { lines, power: o.rarityKnown ? u.pw : 0, role: crewRole(u).name, next: true }; }
-  const base = Object.assign({}, pick, o.rarityKnown ? {} : { [ROLLED]: "失敗作" });
-  return { lines, power: memberPower({ pick: base, perfect: !!o.perfect }, null) };
+  const lines = [];
+  PEPE_PARTS.forEach(pt => { if (pt.deco || (pt.name === ROLLED && !o.rarityKnown)) return; cellarPartFx(pt.name, pick[pt.name]).forEach(f => lines.push({ cat: pt.name, name: pick[pt.name], where: f.where, text: f.text })); });
+  const u = crewUnit({ pick, perfect: !!o.perfect });
+  return { lines, power: o.rarityKnown ? u.pw : 0, role: crewRole(u).name };
 }

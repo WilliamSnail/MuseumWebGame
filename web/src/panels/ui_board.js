@@ -15,7 +15,7 @@ import { NOTICE_CATS, autoOpenPlan, boardNotices, isUnread, markAllRead, markRea
 import { claimAllMail, claimMail, daysLeft, giftText, mailList, pruneMail, syncMail } from "../../../shared/social/mailbox.js";
 import { FX } from "../fx/fx.js";
 import { keepScroll } from "../core/quiet_render.js";
-import { ADDONS, P, PANELS, SAVE, go, markText, navTo, persist, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, h, icon, note, snd, sndFile } from "../core/ui_dom.js";
+import { ADDONS, P, PANELS, SAVE, go, markText, navTo, persist, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, covered, h, icon, note, snd, sndFile } from "../core/ui_dom.js";
 
 const md = s => s ? s.slice(5).replace("-", () => "/") : ""; // "2026-11-08" → "11/08"
 const narrow = () => planPortrait(); // 橫拿的手機寬度夠，左右分欄（決定 0043）
@@ -24,9 +24,14 @@ const TILT = [-1.2, .9, -.5, 1.1, -.8, .4]; // 紙釘上去不會剛好正正的
 // 蓋在整個畫面上的木框。按 Esc、點框外面、按右上角的 X 都會關；按 Tab 只在框裡面轉
 // ic：銅牌上的圖示（沒給就看 kind：信箱是信封，其他是卷軸）。館友、我的帳號（ui_login.js）、隊伍（ui_party.js）也用這個框
 // onClose：關掉的時候要做的事（不給就只是關掉）
+// 把開著的木框都關掉。照正常的方式關（會叫它的 onClose）：只拿掉畫面的話，鍵盤的監聽會留著，之後的 Esc 都被它吃掉
+export function closeBoards() {
+  document.querySelectorAll(".nb-layer").forEach(l => { try { if (l.nbClose) l.nbClose(); else l.remove(); } catch (e) { l.remove(); } });
+  document.body.classList.remove("nb-open");
+}
 export function overlay(kind, title, label, ic, onClose) {
   // 同時只開一個框：先把開著的照正常的方式關掉（會叫它的 onClose，例如隊伍的框＝離開隊伍；鍵盤的監聽也會拿掉）
-  document.querySelectorAll(".nb-layer").forEach(l => { if (l.nbClose) l.nbClose(); else l.remove(); });
+  closeBoards();
   const back = document.activeElement;
   const top = h("div", { class: "nb-top" }), surface = h("div", { class: "nb-surface" }), foot = h("div", { class: "nb-foot" });
   const frame = h("div", { class: "nb-frame " + kind, tabindex: "-1" }, top, surface, foot);
@@ -51,7 +56,8 @@ export function overlay(kind, title, label, ic, onClose) {
     else if (!e.shiftKey && (at === last || !layer.contains(at))) { e.preventDefault(); first.focus(); }
   };
   const x = h("button", { type: "button", class: "nb-x", "aria-label": "關掉", title: "關掉（Esc）", onClick: () => close() }, icon("close"));
-  const setTop = extra => top.replaceChildren(h("div", { class: "nb-plaque" }, icon(ic || (kind.includes("nb-mail") ? "mail" : "scroll")), h("h2", null, title)), h("div", { class: "nb-top-r" }, extra, x));
+  const plaque = h("div", { class: "nb-plaque" }, icon(ic || (kind.includes("nb-mail") ? "mail" : "scroll")), h("h2", null, title));
+  const setTop = extra => { const r = h("div", { class: "nb-top-r" }, extra, x); if (plaque.isConnected) top.replaceChild(r, top.lastElementChild); else top.replaceChildren(plaque, r); }; // 名牌留著不動，才不會閃
   document.addEventListener("keydown", onKey, true);
   layer.nbClose = close;
   layer.addEventListener("click", e => { if (e.target === layer) close(); });
@@ -191,7 +197,8 @@ export function openMailbox() {
       if (m.layer.isConnected) draw();
     }, "primary small") : null);
     const envs = list.length ? list.map(x => {
-      const act = x.claimed ? (x.gift && x.gift.pepe && sv ? sv.useRow(x.gift.pepe, m.close) : null) : h("div", { class: "nb-env-act" }, h("small", null, `還有 ${daysLeft(x, today)} 天`), (() => {
+      const toAuc = !x.claimed && /^aucx?-/.test(x.id) ? btn(["去看拍賣 ", h("span", { "aria-hidden": "true" }, "→")], () => { m.close(); go("gallery", { tab: "auction" }); }, "small") : null; // 拍賣行的信（編號看 functions/casino/art.js）
+      const act = x.claimed ? (x.gift && x.gift.pepe && sv ? sv.useRow(x.gift.pepe, m.close) : null) : h("div", { class: "nb-env-act" }, h("small", null, `還有 ${daysLeft(x, today)} 天`), toAuc, (() => {
         const b = btn("領取", async () => {
           if (x.server) {
             b.disabled = true;
@@ -226,11 +233,10 @@ export function openMailbox() {
 
 // ---------- 進館後自己打開（一次進館最多一次） ----------
 let autoDone = false;
-const busy = () => UI.busy || document.querySelector(".mini-layer, .ask, .nb-layer, .fx-overlay, .fx-roll-card, .fx-spot-card, .m-door");
 export function autoBoard(tries = 0) {
   if (autoDone || !P || !SAVE) return;
   if (window.__PM_NODOOR__) return; // 開發用的 #畫面：不要自己跳出來擋住
-  if (busy()) { if (tries < 15) setTimeout(() => autoBoard(tries + 1), 2000); return; }
+  if (covered()) { if (tries < 15) setTimeout(() => autoBoard(tries + 1), 2000); return; }
   autoDone = true;
   UI.boardAutoDone = true; // 簽到卡（ui_signin.js）等公佈欄先決定好才跳（規劃第四節：維護 → 緊急 → 新公告 → 然後才是簽到）
   // 只有還在大廳才自己打開（11-08：玩家已經走去畫廊看畫了，公佈欄突然蓋上來很突兀）；沒打開的，選單上照樣有數字
@@ -238,6 +244,7 @@ export function autoBoard(tries = 0) {
   const today = realTodayStr(), list = visibleNotices(P, today), state = noticeState(SAVE);
   syncMail(P, list, today); persist(); updateBoardBadges();
   const plan = autoOpenPlan(state, boardNotices(P, today), today);
+  if (UI.hatNews) plan.open = false; // 剛看過帽子的說明卡，公告說的是同壹件事：這次不自己打開，選單上有數字（12-24，ui_hat_news.js）
   if (plan.urgent || plan.open) UI.autoPopups = (UI.autoPopups || 0) + 1; // 一次登入最多自動跳 2 個視窗
   if (plan.urgent || plan.open) sndFile("bell-ring", 0.35); // 有新公告自己跳出來：叮壹聲（11-16 翊文）
   if (plan.urgent) openUrgent(plan.urgent);

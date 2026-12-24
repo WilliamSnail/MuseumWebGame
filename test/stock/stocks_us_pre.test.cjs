@@ -137,6 +137,16 @@ T("美國假日（整包都沒有成交）：開了盤但每壹支都標未更�
   const t = G.usOpenMs(NW) + 5 * 60000 + 1000; G.casStockUsApply(house, doc, NW, t);
   for (const id of ids) assert.strictEqual(G.casStockIdHalt(house, id, NW, t), true, id);
 });
+T("美股整天休市的日子（紐約證交所公布的 2026～2028）；放假那天說「放假」和幾號再開，不說「新的價回來就恢復」（12-24）", G => {
+  const want = { 2026: "01-01 01-19 02-16 04-03 05-25 06-19 07-03 09-07 11-26 12-25", 2027: "01-01 01-18 02-15 03-26 05-31 06-18 07-05 09-06 11-25 12-24", 2028: "01-17 02-21 04-14 05-29 06-19 07-04 09-04 11-23 12-25" };
+  for (const y of Object.keys(want)) { const l = []; for (let t = Date.UTC(+y, 0, 1); t < Date.UTC(+y + 1, 0, 1); t += 86400000) { const d = new Date(t).toISOString().slice(0, 10); if (G.usHoliday(d)) l.push(d.slice(5)); } assert.strictEqual(l.join(" "), want[y], y); }
+  assert.strictEqual(iso(G.usNextOpen("2026-12-25")), "2026-12-28T02:00:00.000Z", "星期五放假：下星期一的夜盤（台灣 10:00）"); assert.strictEqual(iso(G.usNextOpen("2027-01-18")), "2027-01-18T21:05:00.000Z", "星期一放假：隔天的盤後（台灣 05:05）");
+  const day = "2026-12-25", doc = G.usDocNew(day), house = mkHouse(G, day), ids = G.US_IDS, t0 = G.usOpenMs(day), rows = Object.fromEntries(ids.map(id => [id, { prev: 100, px: 101, tradeMs: t0 - 3600000 }]));
+  for (let i = 0; i <= 5; i++) assert.ok(G.usApply(doc, G.usNeed(doc, i), i, G.usPreMerge(rows, t0 + i * 60000, t0 - 5 * 60000), "祕密"));
+  const t = t0 + 5 * 60000 + 1000; G.casStockUsApply(house, doc, day, t); const w = G.casWalletFix(G.casWalletNew(), day); w.chips = 1e6;
+  const r = G.casStockBuy(w, house, ids[0], 1, day, t); assert.strictEqual(r.ok, false); assert.ok(/放假/.test(r.reason) && r.reason.includes("12/28 10:00"), r.reason);
+  const v = G.casStockView(w, house, day, t, ids).list.find(x => x.id === ids[0]); assert.ok(/放假/.test(v.stale), v.stale);
+});
 
 // ---------- 盤後（決定 0187，翊文 12-08「把盤後補上、做成 23 小時」）----------
 T("盤後的時間：前壹天美東 16:05 開始（冬令台灣 05:05），20:00～21:00 休息，21:00 夜盤、04:00 盤前、09:30 正常盤、16:00 收；夏令等遊戲日換日（05:00）、星期壹從夜盤開始", G => {

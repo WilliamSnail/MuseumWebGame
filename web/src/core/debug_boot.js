@@ -2,107 +2,32 @@
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { homeDemo } from "../rooms/bank/bank_home_demo.js";
 import { STORY_CHAPTERS } from "../../../shared/core/content.js";
-import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, ensureDay, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, partOf, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
-import { coopRoom } from "../../../shared/coop/base.js";
-import { viewFor } from "../../../shared/coop/core.js";
-import { coopAct, coopBegin } from "../../../shared/coop/flow.js";
+import { NUM, RECIPES, CELLAR_FOES } from "../../../shared/core/config.js";
+import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, addDays, partOf, pepeKey, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
 import { assignJob } from "../../../shared/core/legacy.js";
-import { hallSize, startCellar } from "../../../shared/core/systems.js";
+import { hallSize } from "../../../shared/core/systems.js";
 import { storyState } from "../../../shared/story/state.js";
 import { PASS_BLANK_AFTER } from "../../../shared/social/pass.js";
-import { P, PANELS, SAVE, applyBodyState, collectionItems, go, setP, setSave, useProfile } from "./ui_core.js"; import { $, UI, h, note } from "./ui_dom.js";
+import { capItems } from "../../../shared/social/caps.js";
+import { grantLimited, limitedBox } from "../../../shared/social/signin.js";
+import { hatAdd } from "../../../shared/social/hatcraft.js";
+import { showEvents, ADDONS, P, PANELS, SAVE, applyBodyState, collectionItems, go, setP, setSave, useProfile } from "./ui_core.js"; import { $, UI, celebrate, h, note } from "./ui_dom.js"; import { hitShow } from "../rooms/gallery/auction_hit.js"; import { ART_HOOKS, fakeHit } from "../rooms/ui_art.js";
 import { focusExhibit, openBook } from "../rooms/ui_rooms_main.js";
 import { pickJob } from "../rooms/ui_rooms_play.js";
+import { showCodexCell } from "../rooms/ui_rooms_collect.js";
 import { overlay } from "../panels/ui_board.js";
 import "./lyrics_tap.js"; // 歌詞對時工具（?lyrics-tap 加 #lobby，只在開發載入）
 import { TASK_ICON, ptsPanel, taskCard } from "../panels/ui_tasks.js";
-import { fightCard, fightOnRedraw, fightReplaySync, fightStage } from "../rooms/ui_fight.js";
-import { routeCard, routeStage } from "../rooms/ui_route.js";
-import { coopRouteOptions } from "../../../shared/coop/route.js";
-import { cmapNode } from "../../../shared/cellar/map.js";
-
-// #fight：不連伺服器，直接打開合作地下的守門打怪（地下室改版的畫面，ui_fight.js）。跟你壹隊的「小華」會自己選推。
-//   #fight　壹開打；#fight:p2　推到第二階段；#fight:solo　壹個人（館方助手補位）；#fight:f3g　換成那隻怪物、那壹層的舞台（看圖用，數字不準）
-// 規則照樣跑 shared/ 的 coopBegin、coopAct，只是存檔不存、不送伺服器。看排版、按鈕、結算的字用。
-// #route：不連伺服器，直接打開今天的地圖選路（地下室改版，ui_route.js）。按「走這裡」之後那個點自動做完（房間選安全的、打怪都推、休息回理智、寶箱按繼續），再回到地圖
-//   #route　B1；#route:3　第 3 層的地圖。看地圖的樣子用
-function routePreview(arg) {
-  const today = todayStr();
-  let clock = nowMs();
-  const floor = Math.max(1, Math.min(5, Number(arg) || 1));
-  const mine = collectionItems("pepe").slice(0, 2).map(i => i.key);
-  const s = coopBegin([{ id: "me", name: "小明", P, keys: mine }], 1, today, clock, { gate: true });
-  if (!s.ok) { console.warn("#route 開不了：", s.reason); return; }
-  const run = s.run, Ps = { me: P };
-  if (floor > 1) { run.floor = floor; run.cmap = null; run.phase = "floorDone"; run.next = floor; run.floor = floor - 1; run.votes = {}; coopAct(run, Ps, "me", "floor", { go: "down" }, (clock = Math.max(clock + 1, nowMs()))); }
-  const m = overlay("nb-party nb-coop", "地下收藏庫", "地圖預覽", "stairs"); // 標題跟真的一樣（ui_coop.js）：以前寫「（開發用：地圖預覽）」太長，手機上把面板撐到 392px，ui:check 報超出視窗（12-18）
-  let sel = null;
-  const finish = () => { // 把現在這個點做完
-    for (let i = 0; i < 80 && run.phase !== "route" && run.phase !== "over" && run.phase !== "floorDone"; i++) {
-      if (run.phase === "vote") { const r = coopRoom(run), c = Math.max(0, r.choices.findIndex(x => x.check.type === "none")); coopAct(run, Ps, "me", "vote", { choice: c }, (clock = Math.max(clock + 1, nowMs()))); }
-      else if (run.phase === "fight") coopAct(run, Ps, "me", "fight", { act: "push" }, (clock = Math.max(clock + 1, nowMs())));
-      else if (run.phase === "rest") coopAct(run, Ps, "me", "rest", { pick: "san" }, (clock = Math.max(clock + 1, nowMs())));
-      else if (run.phase === "carry") coopAct(run, Ps, "me", "carry", { side: "skip" }, (clock = Math.max(clock + 1, nowMs())));
-      else coopAct(run, Ps, "me", "ack", {}, (clock = Math.max(clock + 1, nowMs())));
-    }
-  };
-  const draw = () => {
-    const v = viewFor(run, "me"), me = v.members.find(x => x.id === "me");
-    const body = run.phase === "route" ? [routeStage(v, sel, id => { sel = id; draw(); }), routeCard(v, me, { sel, mine: null, go: node => { coopAct(run, Ps, "me", "route", { node }, (clock = Math.max(clock + 1, nowMs()))); sel = null; finish(); draw(); } })]
-      : [h("p", { class: "nb-empty" }, `走完了（${run.phase}）`)];
-    m.surface.replaceChildren(h("div", { class: "cx-run" }, h("div", { class: "cx-main" }, ...body),
-      h("aside", { class: "cx-side" }, h("p", { class: "pt-hint" }, `（預覽：能走 ${coopRouteOptions(run).length} 個點；真的遊戲這壹欄是隊員、證據和聊天）`))));
-  };
-  draw();
-}
-function fightPreview(arg) {
-  const today = todayStr();
-  let clock = nowMs();
-  const mate = newProfile("challenge"); ensureDay(mate, today); mate.tutorialDone = true; mate.sanity = 66; assignJob(mate, "detective"); mate.day.quirkGiven = true;
-  const mk = o => finishMake(mate, Object.assign({ 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: "巫師帽", 姿勢: "站著" }, o), { natural: 40 }).key;
-  const mine = collectionItems("pepe").slice(0, 2).map(i => i.key);
-  const members = [{ id: "me", name: "小明", P, keys: mine }];
-  if (arg !== "solo") members.push({ id: "mate", name: "小華", P: mate, keys: [mk({}), mk({ 顏色: "黃", 帽子: "棒球帽" })] });
-  const Ps = { me: P, mate };
-  const ids = members.map(m => m.id);
-  const s = coopBegin(members, 1, today, clock, { gate: true });
-  if (!s.ok) { console.warn("#fight 開不了：", s.reason); return; }
-  const run = s.run;
-  for (let i = 0; i < 80 && run.phase !== "fight" && run.phase !== "floorDone" && run.phase !== "over"; i++) { // 房間都選安全的走完
-    if (run.phase === "route") { // 地圖選路：壹路走探索房、最後休息，再來是守門
-      const opts = coopRouteOptions(run), kind = id => cmapNode(run.cmap, id).kind;
-      const pick = opts.find(id => kind(id) === "explore") || opts.find(id => kind(id) === "rest") || opts.find(id => kind(id) === "gate") || opts[0];
-      ids.forEach(id => { if (run.phase === "route") coopAct(run, Ps, id, "route", { node: pick }, (clock = Math.max(clock + 1, nowMs()))); });
-    } else if (run.phase === "rest") ids.forEach(id => coopAct(run, Ps, id, "rest", { pick: "san" }, (clock = Math.max(clock + 1, nowMs()))));
-    else if (run.phase === "vote") { const r = coopRoom(run), c = Math.max(0, r.choices.findIndex(x => x.check.type === "none")); ids.forEach(id => coopAct(run, Ps, id, "vote", { choice: c }, (clock = Math.max(clock + 1, nowMs())))); }
-    else if (run.phase === "carry") ids.forEach(id => coopAct(run, Ps, id, "carry", { side: "skip" }, (clock = Math.max(clock + 1, nowMs()))));
-    else ids.forEach(id => coopAct(run, Ps, id, "ack", {}, (clock = Math.max(clock + 1, nowMs()))));
-  }
-  if (/^f[1-5][abg]$/.test(arg || "") && run.fight) { run.fight.foe = arg; run.floor = Number(arg[1]); }
-  if (arg === "p2") for (let i = 0; i < 12 && run.phase === "fight" && run.fight.phase === 1; i++) ids.forEach(id => coopAct(run, Ps, id, "fight", { act: "push" }, (clock = Math.max(clock + 1, nowMs()))));
-  const m = overlay("nb-party nb-coop", "地下收藏庫", "打怪預覽", "stairs");
-  let pick = null;
-  const draw = () => {
-    const v = viewFor(run, "me"), me = v.members.find(x => x.id === "me");
-    fightReplaySync(v);
-    const body = run.phase === "fight" && v.fight
-      ? [fightStage(v, pick), fightCard(v, me, { mine: pick, setMine: p => { pick = p; draw(); }, act: d => { coopAct(run, Ps, "me", "fight", d, (clock = Math.max(clock + 1, nowMs()))); setTimeout(() => { if (run.phase === "fight" && ids.includes("mate")) coopAct(run, Ps, "mate", "fight", { act: "push" }, (clock = Math.max(clock + 1, nowMs()))); pick = null; draw(); }, 1500); } })]
-      : [h("p", { class: "nb-empty" }, `打完了（${run.phase}）：${JSON.stringify(run.fightLast || run.last && run.last.fled || "")}`)];
-    m.surface.replaceChildren(h("div", { class: "cx-run" }, h("div", { class: "cx-main" }, ...body),
-      h("aside", { class: "cx-side" }, h("p", { class: "pt-hint" }, "（預覽：真的遊戲這壹欄是隊員、證據和聊天）"))));
-  };
-  fightOnRedraw(() => draw());
-  draw();
-}
 
 // 假伺服器的網址可以用中文頁籤名：#casino:餐車、#bank:財報
-const CAS_ALIAS = { 牌桌: "table", 餐車: "diner", 大禮包: "gift", 我的: "mine" };
+const CAS_ALIAS = { 牌桌: "table", 餐車: "diner", 大禮包: "gift", 拚經濟: "econ", 我的: "mine" };
 const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "flow", 股票: "stock", 存款: "save", 借款: "loan", 館債: "bond", 跟單: "copy", 基金: "copy", 外匯: "fx", 外資帳戶: "fxa" };
+const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick, res); }; // 假的收藏：帽子先放一頂在手上，不然做出來沒有戴（決定 0231）
 (function () {
   const want = decodeURIComponent((location.hash || "").slice(1));
   if (!want) return;
   window.__PM_NODOOR__ = true; // 截圖直接進畫面，不放開館布幕
-  const [screen, arg, extra] = want.split(":");
+  const [screen, arg, extra, big] = want.split(":");
   const start = async () => {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 沒關係 */ }
     setSave(newSave()); SAVE.tutorialDone = true; SAVE.gen2Migrated = true;
@@ -111,11 +36,12 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     setRng(mulberry32(42));
     CATS.forEach(c => partOf(c).options.forEach(o => { if (!o.forbidden && !o.mix && o.limited !== "show" && o.limited !== "week" && !P.unlocked[c].includes(o.name) && o.name !== "皇冠" && o.name !== "斯拉夫蹲") P.unlocked[c].push(o.name); }));
     P.unlockCount = 8;
-    for (let i = 0; i < 150; i++) finishMake(P, codexPick(Math.floor(RNG() * BASE_TOTAL)), { natural: 1 + Math.floor(RNG() * 99) });
+    capItems().forEach((c, i) => { if (i % 2 === 0) limitedBox(P).stock[c.opt] = 1; }); // 九頂鴨舌帽：壹半有材料，壹半用完了
+    for (let i = 0; i < 150; i++) make(codexPick(Math.floor(RNG() * BASE_TOTAL)), { natural: 1 + Math.floor(RNG() * 99) });
     const legend = { 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: "巫師帽", 姿勢: "站著" };
-    finishMake(P, legend, { natural: 2 });
-    finishMake(P, { 稀有度: "普通", 心情: "俄國8+9", 顏色: "黑", 帽子: "棒球帽", 姿勢: "坐著" }, { natural: 9 });
-    finishMake(P, { 稀有度: "普通", 心情: "生氣", 顏色: "黃", 帽子: "沒有", 姿勢: "站著" }, { natural: 100 });
+    make(legend, { natural: 2 });
+    make({ 稀有度: "普通", 心情: "俄國8+9", 顏色: "黑", 帽子: "棒球帽", 姿勢: "坐著" }, { natural: 9 });
+    make({ 稀有度: "普通", 心情: "生氣", 顏色: "黃", 帽子: "沒有", 姿勢: "站著" }, { natural: 100 });
     const its = collectionItems("pepe");
     its.slice(0, 5).forEach((it, i) => placeInHall(P, i, it));
     const pk = pillowKeyOf({ 尺寸: "標準", 材質: "絨毛", 填充: "軟綿綿" }, "p:" + its[0].key); P.pillows[pk] = 1;
@@ -139,8 +65,13 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
       go("lobby", {}, { action: false }); setTimeout(() => PANELS.vote(o), 300); return;
     }
     // #scene（演第壹幕：有「再問壹次」的鈕）、:glass（第二幕的玻璃）、:shelf（圖書館的「幕」，第壹幕演過）、:blank（名牌空了的大廳）。字是假的，不是劇情
-    // #walk、:2、:3（黑白格小房間三步，圖在 web/public/walk/，git 不收）
+    // #walk、:2、:3（黑白格小房間三步，圖在 web/public/walk/，git 不收）、:4（推開以後；沒有檔案用灰塊和假的字）
     if (screen === "walk") { const W = await import("../panels/ui_walk.js"); UI.walkPreview = true; go("lobby", {}, { action: false }); setTimeout(() => W.openWalk(Math.max(0, (Number(arg) || 1) - 1)), 400); return; }
+    if (screen === "crate" && /^hat(pick|home)1?$/.test(arg || "")) { const S = await import("./mock/hat_seed.js"); S.seedCrew(P, arg.endsWith("1")); if (arg.startsWith("hatpick")) UI.crateShow = "pick"; go("crate", {}, { action: false }); return; } // #crate:hatpick、:hathome：隊員的帽子有壹頂壞了；後面加 1：有壹頂剩最後壹次
+    if (screen === "codex" && /^hats/.test(arg || "")) { const S = await import("./mock/hat_seed.js"), at = await S.seedCodex(P, extra); go("codex", { at }, { action: false }); if (extra === "open") setTimeout(() => { const b = document.querySelector(".hatswap-open"); if (b) b.click(); }, 600); return; } // #codex:hats（:away、:swapped、:stack、:open）：圖鑑換帽子，寫在 hat_seed.js
+    if (screen === "workshop" && /^hats/.test(arg || "")) { const S = await import("./mock/hat_seed.js"); S.seedHats(P, arg); if (extra) P.wsPick.帽子 = extra; go("workshop", { tab: "帽子" }, { action: false }); return; } // #workshop:hats（:帽子名）：總開關打開的樣子
+    if (screen === "hats" && /^news/.test(arg || "")) { const H = await import("../../../shared/social/hatcraft.js"), L = await import("../../../shared/core/logic.js"), all = L.allOpts("帽子"); P.unlocked.帽子 = arg === "news" ? all : ["沒有", "棒球帽", "毛帽", "皇冠"]; delete P.hats; P.limited.stock = {}; H.hatLoad(P); go("lobby", {}, { action: false }); setTimeout(() => PANELS.hatNews(), 300); return; } // #hats:news 打開那天的說明卡，全部解開；:newsfew 只解開兩頂
+    if (screen === "hats") { go("lobby", {}, { action: false }); const D = await import("./mock/hat_demo.js"), L = await import("../../../shared/core/logic.js"); D.showHatDemo(arg, L.allOpts("帽子")); return; } // #hats：帽子的共用零件（ui_hat.js）；#hats:swap 換帽子的視窗、#hats:names 要挑留哪個名字
     if (screen === "scene") {
       const S = await import("../panels/ui_scene.js"), C = await import("../../../shared/story/core.js"), B = await import("../../../shared/core/logic_base.js"), Q = await import("../../../shared/story/scenes.js"), t = todayStr(), wk = C.isoWeek(t), mon = C.weekMonday(t);
       const sc = (id, title, extra) => Object.assign({ id, title, until: B.addDays(t, 3) }, extra);
@@ -161,21 +92,71 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
       if (arg !== "blank" && arg !== "duty") setTimeout(() => S.playScene(lib, Q.sceneById(lib, t, arg === "glass" ? "s-dev-two" : "s-dev-one")), 400);
       return;
     }
-    if (screen === "route") { go("lobby", {}, { action: false }); setTimeout(() => routePreview(arg), 300); return; }
-    if (screen === "fight") { go("lobby", {}, { action: false }); setTimeout(() => fightPreview(arg), 300); return; }
+    // #sceneedit 畫地下的地圖（scene_edit.js）、#sceneedit:b1-shelf 直接開那壹張
+    if (screen === "sceneedit") { await (await import("./scene_edit.js")).openSceneEdit(arg); return; }
     // #cellarlock（地下收藏庫首頁的鎖和門卡）、:lock 開星盤、:door0／:door1／:door3 開銅門（0、1、3 張紙片）、:solved 解開後的星盤
     if (screen === "cellarlock") { UI.lockPreview = true; const R = await import("../../../shared/cellar/ring_lock.js"), U = await import("../rooms/cellar/lock_ui.js"), L = R.ensureLock(P), n = /^door(\d)$/.exec(arg || ""); if (n) L.papers = +n[1]; if (arg === "solved") { L.st = "solved"; L.papers = 1; } go("cellar", {}, { action: false }); if (arg === "lock" || arg === "solved") setTimeout(() => U.openStarLock(), 300); if (n) setTimeout(() => U.openCopperDoor(), 300); return; }
-    // #lobbypaper（細光＋圖鈕）、:on 疊圖打開、:fall 掉紙；只在本機看，圖在 web/public/lobby/_draft00.png（git 不收）
+    // #lobbypaper（細光＋舊圖鈕）、:on 疊圖打開、:fall 掉紙、:copy 換第二張圖；圖在 web/public/lobby/plan-a.webp、plan-b.webp
+    if (screen === "lobby" && /^pet/.test(arg || "")) { // 門口打字的畫面：#lobby:pet 還沒打、petask 打字的框、petdone 打好了、petend 打好以後的句子。字都是假的
+      const T = await import("../../../shared/story/core.js"), C = await import("../../../shared/story/choice.js"); UI.petLib = T.storyLibrary({ "2026-W49/week.json": { start: "2026-11-30", title: "範例" }, "2026-W49/d1.json": { date: "2026-11-30", petName: { btn: "寫上去", note: "這是範例的小字，壹行", ok: "就這個", back: "等壹下", after: ["{petName}抬起頭，看了你壹眼。", "牌子的邊邊有點鬆。"] } } }); C.setChoiceBook(UI.petLib.choice);
+      P.petName = /done|end/.test(arg) ? extra || "壹二三四五六" : ""; go("lobby", {}, { action: false }); if (/ask|end/.test(arg)) setTimeout(() => ADDONS.petCard(), 300); return;
+    }
+    if (screen === "lobbytrace") { UI.tracePreview = arg; go("lobby", {}, { action: false }); return; } // 大廳的小東西：#lobbytrace:bead
     if (screen === "lobbypaper") { UI.paperPreview = arg === "fall" || arg === "copy" ? arg : true; UI.paperOpen = arg === "on"; go("lobby", {}, { action: false }); return; }
-    // #crate（地下重造的木箱）、:board 直接進 B1 那壹場、:pick 選隊員
-    if (screen === "crate") { UI.crateShow = arg || ""; go("crate", {}, { action: false }); return; }
-    if (screen === "cellarrun") { const keys = collectionItems("pepe").slice(0, 3).map(i => i.key); startCellar(P, 1, keys); go("cellar", {}, { action: false }); return; }
+    // #origin:map:job（任務「哪裡變了」還沒找到）、:miss 點錯、:hit 找到、:clip 要找的在夾頁；後面再加 :two 就有兩題
+    if (screen === "origin" && arg === "map" && ["job", "miss", "hit", "clip"].includes(extra)) { const W = (await import("../panels/ui_story.js")).curWeek(), D = W && W.days[W.days.length - 1]; if (D) { D.daily.push({ id: "dev-map", kind: "map", daily: true, day: D.n, date: todayStr(), at: extra === "clip" ? "m-seals" : "m-sluice", reward: { mood: 1 }, giver: "postman", says: "（測試）水邊有人來說，門停的地方跟昨天不壹樣。你去看看。", done: "（測試）就是那裡。我記下來了。" }); } if (big === "two" && D) D.daily.push({ id: "dev-map2", kind: "map", daily: true, day: D.n, date: todayStr(), at: "m-cafe", reward: { mood: 1 }, giver: "postman", says: "（測試）第二題的提示。", done: "（測試）第二題找到了。" }); go("origin", { tab: "map" }, { action: false }); if (extra === "miss" || extra === "hit") setTimeout(() => { const b = $(`.map-spot[data-id="${extra === "hit" ? "m-sluice" : "m-cafe"}"]`); if (b) b.click(); }, 600); return; }
+    // #crate（地下重造的木箱）、:board 直接進 B1 那壹場、:pick 選隊員；第三段是理智：#crate:b1-aisle:20
+    if (screen === "crate" && +extra) P.sanity = +extra;
+    if (screen === "crate" && arg === "been") { CELLAR_FOES.forEach((f, i) => { P.cellar.how = Object.assign(P.cellar.how || {}, { [f.id]: i % 3 === 2 ? { push: todayStr(), find: todayStr(), talk: todayStr() } : i % 3 ? { talk: todayStr() } : { push: todayStr(), talk: todayStr() } }); }); go("crate", {}, { action: false }); for (let i = 0; i < 80 && !document.querySelector(".crate-been"); i++) { await new Promise(r => setTimeout(r, 200)); const l = [...document.querySelectorAll(".crate-place")].pop(); if (l) l.click(); } return; } // 每種牠都過過幾種過法：入口那排印章（選到「隨便走走」）
+    // #crate:hold 場上第二隻拿著要還的東西（選到你）：看誰拿著、「還給牠」寫在誰手上
+    if (screen === "crate" && arg === "hold") { UI.crateShow = "board"; go("crate", {}, { action: false }); for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board, s = b && structuredClone(b.s), t = s && s.things.find(x => x.take); if (!t) return; Object.assign(t, { held: s.units.find(u => u.kind === "pepe").id, seen: true, since: 1 }); Object.assign(s, { mode: "turn", round: 2 }); b.s = s; b.pick("you"); return; }
+    // #crate:boxgood、:boxodd、:boxbad 寶箱放在你旁邊，點它就打開；第三段 seep 縫裡透光、gold 箱底有布包、open 已經開過
+    const boxAt = screen === "crate" && /^box(good|odd|bad)$/.exec(arg || "");
+    if (boxAt) { UI.crateShow = "board"; go("crate", {}, { action: false }); for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board, s = b && structuredClone(b.s), y = s && s.units.find(u => u.id === "you"); if (!y) return; const ok = (x, z) => s.map[z] && s.map[z][x] === "." && !s.units.some(u => u.x === x && u.y === z) && !s.things.some(t => t.x === x && t.y === z), lamp = (x, z) => s.lamps.some(l => Math.abs(l[0] - x) + Math.abs(l[1] - z) < 2), free = s.map.flatMap((r, z) => [...r].map((_, x) => [x, z])).find(([x, z]) => ok(x, z) && !lamp(x, z) && ok(x + 1, z) && ok(x, z + 1) && ok(x, z - 1)) || [y.x, y.y - 1]; Object.assign(y, { x: free[0] + 1, y: free[1] }); s.things = s.things.filter(t => t.id !== "chest").concat({ id: "chest", x: free[0], y: free[1], name: "寶箱", text: "測試用的箱子。", art: "chest", chest: boxAt[1], opened: extra === "open", seen: extra === "open", item: boxAt[1] === "good" ? "cocoa" : null, san: boxAt[1] === "bad" ? 1 : 0 }); b.s = s; if (extra === "seep") b.view.seep(true); if (extra === "gold") { const lid = b.view.lid; b.view.lid = (ev, then) => lid(ev, then, true); } return; }
+    // #crate:dark 燈都熄了：站在暗處的隊員，牌子寫「暗處」（選到你）；:dark:long 旁邊那樣東西的名字很長
+    if (screen === "crate" && arg === "dark") { UI.crateShow = "board"; go("crate", {}, { action: false }); for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board, s = b && structuredClone(b.s); if (!s) return; Object.assign(s, { mode: "turn", round: 2, lamps: [] }); s.units.forEach(u => { if (u.side === "us") u.light = 0; }); if (extra === "long") s.things.forEach(t => { t.name = "還沒寫完的作品牌"; }); b.s = s; b.pick("you"); return; }
+    // #crate:know 剛看懂牠（沒過，牠生氣了）：小卡、牠腳邊的牌子、名字變成可以點、推牠的鈕有 ＋1
+    if (screen === "crate" && arg === "know") { UI.crateShow = "board"; go("crate", {}, { action: false }); for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board, s = b && structuredClone(b.s), f = s && s.units.find(u => u.side === "foe" && !u.minion), y = s && s.units.find(u => u.id === "you"), p = s && s.units.find(u => u.kind === "pepe"); if (!f) return; Object.assign(s, { mode: "turn", round: 2 }); Object.assign(y, { x: f.x, y: f.y + 2 }); Object.assign(p, { x: f.x, y: f.y + 1 }); Object.assign(f, { known: true, angry: true }); b.s = s; b.pick(p.id); await new Promise(r => setTimeout(r, 300)); const n = document.querySelector(".crate-foe-n.known"); if (n) n.click(); return; }
+    // #crate:last 做完還有效的都擺出來：鼓勁、小抄、擋著、看懂、安撫、走不動
+    if (screen === "crate" && arg === "last") { UI.crateShow = "board"; go("crate", {}, { action: false }); for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board, s = b && structuredClone(b.s), f = s && s.units.find(u => u.side === "foe" && !u.minion), p = s ? s.units.filter(u => u.kind === "pepe") : []; if (!f || !p[1]) return; Object.assign(s, { mode: "turn", round: 2, rallyN: 2 }); s.players[0].crib = 30; Object.assign(p[0], { x: f.x, y: f.y + 1 }); p[1].guard = true; Object.assign(f, { known: true, calmed: true, rooted: true }); b.s = s; b.pick(p[0].id); return; }
+    // #crate:rules 牆上的卷軸打開
+    if (screen === "crate" && arg === "rules") { go("crate", {}, { action: false }); for (let i = 0; i < 80 && !document.querySelector(".crate-rules"); i++) await new Promise(r => setTimeout(r, 200)); const b = document.querySelector(".crate-rules"); if (b) b.click(); return; }
+    // #crate:worn 走完壹場的結算，磨到三頂；:wornout 有壹頂壞了；:wornlast 鴨舌帽的最後壹次用掉了；:worn0 沒磨到
+    if (screen === "crate" && /^worn/.test(arg || "")) { const D = await import("./mock/hat_demo.js"); window.__hatWorn = D.WORN_FAKE[arg].map(([name, from, to, last, noFix]) => ({ name, from, to, last, noFix })); UI.crateShow = "board"; go("crate", {}, { action: false }); for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board; if (!b) return; await new Promise(r => setTimeout(r, 2500)); const s = structuredClone(b.s); s.over = "win"; s.how = "find"; b.s = s; b.finish(); return; }
+    // #crate:hats 場上看哪些是帽子給的：:hats 招可以按、:hatsno 招用完了、:hatsyou 你說話有帽子加的、:hatsfirst 同上、第 1 回合（有黃字）、:hatsroll 重擲的骰子牌停著、:hatson 不用按的、:hatsbroke 有招的帽子壞了、:hatsdull 不用按的壞了、:hatspink 帽子讓你推多幾點、:hatspick 選隊員點開說明
+    if (screen === "crate" && /^hats(no|you|first|roll|on|pick|pink|broke|dull)?$/.test(arg || "")) {
+      const team = [["巫師帽", "傷心"], ["皇冠", "生氣"], [arg === "hatspink" ? "花環" : "紳士帽", "開心"]].map(([帽子, 心情]) => make({ 稀有度: "稀有", 心情, 顏色: arg === "hatspink" ? "粉" : "橘", 帽子, 姿勢: "站著" }, { natural: 60 }).key); localStorage.setItem("pm4_crate_team", JSON.stringify(team));
+      UI.crateShow = arg === "hatspick" ? "pick" : "board"; go("crate", {}, { action: false }); if (arg === "hatspick") return; for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board, s = b && structuredClone(b.s), f = s && s.units.find(u => u.side === "foe" && !u.minion), y = s && s.units.find(u => u.id === "you"), p = s ? s.units.filter(u => u.kind === "pepe") : []; if (!f || !p[1]) return;
+      Object.assign(s, { mode: "turn", round: arg === "hatsfirst" ? 1 : 2 }); f.known = true; const me = /^hats(you|first|roll)$/.test(arg) ? y : arg === "hatson" || arg === "hatsdull" ? p[1] : p[0]; if (arg === "hatsbroke" || arg === "hatsdull") { me.out = true; [me.hat, me.left].forEach(o => Object.keys(o).forEach(k => { o[k] = 0; })); } Object.assign(me, { x: f.x, y: f.y + 1 }); if (arg === "hatsno") p[0].left.rally = 0; if (arg === "hatsyou" || arg === "hatsfirst") s.players[0].crib = 30; b.s = s; b.pick(me.id); if (arg === "hatsroll") document.querySelector(".crate-say-x")?.click(), b.roll({ skill: "偵查", chance: 30, roll: 75, ok: false, again: 70, hold: 6e5 }); return;
+    }
+    // #crate:caps 選隊員，隊裡戴九頂鴨舌帽的前三頂（:caps3、:caps6 從第幾頂開始）；:capsgo、:capsgo3 直接進場
+    const capAt = screen === "crate" && /^caps(go)?(\d?)$/.exec(arg || "");
+    if (capAt) { const team = capItems().slice(+capAt[2] || 0).slice(0, 3).map(c => make({ 稀有度: "稀有", 心情: "開心", 顏色: "橘", 帽子: c.opt, 姿勢: "站著" }, { natural: 60 }).key); localStorage.setItem("pm4_crate_team", JSON.stringify(team)); }
+    // #crate:asked 首頁有兩個邀請中的位子（還沒回覆）；:asked1 只有壹個
+    if (screen === "crate" && /^asked1?$/.test(arg || "")) { UI.crateAsked = arg === "asked1" ? ["乙"] : ["乙", "八個字的館友名"]; go("crate", {}, { action: false }); return; }
+    // #crate:lend 找人那張單子有館友的佩佩可以借；:lent 已經借了壹隻站在位子上；:lentgo 帶著牠進場（決定 0224）
+    if (screen === "crate" && /^len(d|t|tgo)$/.test(arg || "")) {
+      const mk = o => pepeKey(Object.assign({ 稀有度: "稀有", 心情: "傷心", 顏色: "藍", 帽子: "皇冠", 姿勢: "站著" }, o)), at = nowMs(), w = (nick, key, d) => ({ nick, key, at: at - d * 86400000 });
+      const ks = [mk({ 帽子: "巫師帽" }), mk({ 稀有度: "傳說級稀有", 心情: "生氣", 顏色: "黑", 姿勢: "倒立" }), mk({ 心情: "開心", 帽子: "礦工帽", 姿勢: "比讚" }), mk({ 心情: "微醺", 顏色: "粉" })];
+      UI.crateLend = { 1: { wisps: { a: w("小花", ks[0], 0), b: w("八個字的館友名", ks[1], 1) } }, 2: { wisps: { a: w("小花", ks[2], 2), b: w("八個字的館友名", ks[3], 3) } } };
+      UI.crateLoan = arg !== "lend"; UI.crateShow = { lend: "ask", lentgo: "board" }[arg] || ""; go("crate", {}, { action: false }); return;
+    }
+    if (screen === "crate") { UI.crateShow = capAt ? (capAt[1] ? "board" : "pick") : arg || ""; go("crate", {}, { action: false }); return; }
+    if (screen === "fusion" && arg === "pick") { UI.fusion = null; go("fusion", {}, { action: false }); setTimeout(() => $(".altar-pick").click(), 300); return; } // #fusion:pick：挑爸爸
+    // #fusion2:hats 帽子打開以後，爸媽都戴帽子；:hatson 開關開著；:hatsnone 手上沒有這頂；:party 兩個人壹起融合的框（不用登入）
+    if (screen === "fusion2" && arg) {
+      (await import("./mock/hat_seed.js")).seedHats(P, "hats"); if (arg === "hatsnone") { P.hats.list = P.hats.list.filter(x => x.hat !== "皇冠" || x.on); delete P.limited.stock.皇冠; }
+      const mk = (c, hat) => { const k = pepeKey({ 稀有度: "稀有", 心情: "開心", 顏色: c, 帽子: hat, 姿勢: "站著" }); P.pepes[k] = P.pepes[k] || { n: 1 }; return k; }, a = mk("綠", "皇冠"), b = mk("紅", arg === "hatsnone" ? "棒球帽" : "巫師帽");
+      UI.fuseKeep = arg === "hatson"; UI.fusion = [{ key: a }, { key: b }]; go("fusion", {}, { action: false }); if (arg === "party") (await import("./mock/party_mock.js")).mockParty(a); return;
+    }
     if (screen === "fusion2") { const it = collectionItems("pepe"); UI.fusion = [{ key: it[0].key }, { key: it[1].key }]; go("fusion", {}, { action: false }); return; }
     if (screen === "jobpick") { P.job = null; P.perk = null; P.flaw = null; go("lobby", {}, { action: false }); setTimeout(() => pickJob(), 200); return; }
     applyBodyState();
     if (screen === "title") { setP(null); go("title", {}, { action: false }); return; }
     if (screen === "titlehover") { setP(null); go("title", {}, { action: false }); setTimeout(() => [...document.querySelectorAll(".t-actions .btn")].pop().dispatchEvent(new MouseEvent("mouseenter")), 300); return; }
-    if (screen === "reveal") { go("reveal", { res: finishMake(P, { 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "皇冠", 姿勢: "比讚" }, { natural: 1 }) }, { action: false }); return; }
+    // #reveal:hatout 做完，那頂帽子磨到 0%
+    if (screen === "reveal" && arg === "hatout") { const pick = { 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "皇冠", 姿勢: "比讚" }; go("reveal", { pick, hatTo: 0, res: make(pick, { natural: 50 }) }, { action: false }); return; }
+    if (screen === "reveal") { go("reveal", { res: make({ 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "皇冠", 姿勢: "比讚" }, { natural: 1 }) }, { action: false }); return; }
     if (screen === "roll") { go("reveal", { pick: Object.assign({}, legend), roll: { total: 7, faces: [0, 7] } }, { action: false }); return; }
     if (screen === "focus") { go("gallery", {}, { action: false }); setTimeout(() => focusExhibit(exhibitById(extra || "strange")), 300); return; }
     if (screen === "ending") { go("ending", { id: arg || "curator" }, { action: false }); return; }
@@ -183,11 +164,24 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     if (screen === "shop") storyState(P).stamps = 40;
     // #pass:blank → 館友證「佩佩與書」那頁，已經讀懂 u-m-count（看多出來的那壹格空白，W48 d7）
     if (screen === "pass" && arg === "blank") { P.understood = Object.assign({}, P.understood, { [PASS_BLANK_AFTER]: todayStr() }); go("lobby", {}, { action: false }); setTimeout(() => PANELS.pass({ tab: "pepe" }), 300); return; }
-    // #casino:德州 → 直接進德州（假伺服器 ?mock&holdem=play／other／over 看打牌中、結算；沒帶 holdem 就是開桌畫面）
+    // #casino:德州 → 直接進德州（假伺服器 ?mock&holdem=play／full／other／over／wait／join；沒帶 holdem 或 holdem=open 就是還沒開桌）
     const CAS_GAME = { 德州: "holdem", holdem: "holdem", 轉盤: "wheel", 差壹畫: "miscount" }[arg];
-    if (screen === "casino" && CAS_GAME) { go("lobby", {}, { action: false }); setTimeout(async () => { const P0 = await import("../panels/ui_party.js"), C0 = await import("../rooms/casino/ui_casino.js"); if (/[?&]holdem=/.test(location.search)) { P0.PARTY_HOOKS.holdem.open("mock-pid"); return; } if (PANELS.casino) PANELS.casino({ tab: "table" }); setTimeout(() => { const cs = C0.casinoState(); if (cs) { cs.game = CAS_GAME; C0.casinoRefresh(); } }, 500); }, 300); return; }
+    if (screen === "casino" && CAS_GAME) { go("lobby", {}, { action: false }); setTimeout(async () => { const P0 = await import("../panels/ui_party.js"), C0 = await import("../rooms/casino/ui_casino.js"); if (/[?&]holdem=(?!open)/.test(location.search)) { P0.PARTY_HOOKS.holdem.open("mock-pid"); return; } if (PANELS.casino) PANELS.casino({ tab: "table" }); setTimeout(() => { const cs = C0.casinoState(); if (cs) { cs.game = CAS_GAME; C0.casinoRefresh(); } }, 500); }, 300); return; }
+    if (screen === "pass" && /^hats/.test(arg || "")) { const D = await import("./mock/hat_demo.js"); go("lobby", {}, { action: false }); setTimeout(() => { D.hatsFake(P, arg); PANELS.pass({ tab: "deco" }); setTimeout(() => { const e = document.querySelector(".ph-sec"); if (e) e.scrollIntoView({ block: "start" }); }, 900); }, 300); return; }
+    // #pass:caps → 背包頁的九頂帽子做到一半；#pass:capsall → 都拿到，壹半的材料用掉了；#capcard → 大廳跳拿到帽子的卡（網址要加 ?notice；不用 #pass 開頭：照圖工具會替那些畫面按掉卡片）
+    if ((screen === "pass" && /^caps/.test(arg || "")) || screen === "capcard") {
+      const day = todayStr(), ago = n => addDays(day, -n);
+      P.failed = {}; delete P.badges.failed;
+      P.unlocked.帽子 = P.unlocked.帽子.filter(h => !capItems().some(c => c.opt === h)); // 上面那輪把全部帽子打開了：這裡要從沒拿到開始
+      limitedBox(P).stock = {};
+      if (arg === "capsall") { capItems().forEach((c, i) => { grantLimited(P, c.id, day); if (i % 2 === 0) limitedBox(P).stock[c.opt] = 1; }); if (NUM.hats.open) (await import("./mock/hat_seed.js")).seedCaps(P); P.caps = { talk: ["a", "b"], rest: 1, sea: 2, loss: 1, odd: 0, bad: 0, sold: 0, hold: { flashcar: ago(2), islandforge: ago(1) }, base: {} }; }
+      else { P.cellar.how = { a: { talk: day }, b: { talk: day } }; P.caps = { talk: [], rest: 2, sea: 1, loss: 0, odd: screen === "capcard" ? 1 : 0, bad: 0, sold: 0, hold: { flashcar: ago(2), islandforge: ago(1) }, base: {} }; }
+      go("lobby", {}, { action: false });
+      setTimeout(() => { if (screen === "capcard") ADDONS.capsTick({ stocks: { greeneye: 1 } }); else PANELS.pass({ tab: "deco" }); if (screen !== "capcard") setTimeout(() => { const e = document.querySelector(".cap-i"); if (e) e.closest(".sp-sec").scrollIntoView({ block: "start" }); }, 900); }, 300);
+      return;
+    }
     if (screen === "signin" || screen === "calendar" || screen === "shop" || screen === "casino" || screen === "pass" || screen === "today") { go("lobby", {}, { action: false }); setTimeout(() => PANELS[screen] && PANELS[screen](screen === "casino" && arg && arg !== "lowsan" ? { tab: CAS_ALIAS[arg] || arg } : undefined), 300); return; } // #casino:餐車 → 賭場開在那一頁（casTabOf 認得的名字：table、diner…）
-    if (screen === "bank") { UI.bankTab = arg && arg !== "lowsan" ? BANK_ALIAS[arg] || arg : "home"; if (UI.bankTab === "home") { UI.bankHall = homeDemo(extra); UI.bankAt = Date.now(); } /* 首頁的假資料：#bank:首頁:新帳號／欠錢／保證金／無經濟／無歷史／壹筆／大數字／負淨值 */ if (UI.bankTab === "fx" && extra) { if (extra === "order") UI.fxForm = { side: "long", lev: 20, mode: "order", margin: 100000, stopOn: true, stop: 0.5, takeOn: false, take: 1, days: 3, at: "", atFor: "" }; else if (extra === "spot") UI.fxKind = "spot"; else UI.fxView = extra; } if (UI.bankTab === "stock" && extra === "us") { UI.bankStock = 999; UI.usPay = "twd"; } if (UI.bankTab === "stock" && extra === "sell") { UI.bankStock = 999; UI.bankSide = "sell"; } if (UI.bankTab === "copy" && extra) { UI.copyView = extra; } if (extra === "lead" && UI.bankTab !== "copy") { UI.bankLead = true; UI.fxView = undefined; } go("bank", {}, { action: false }); return; } // #bank:股票 → 銀行開在那一頁（report、flow、stock、save、loan、bond、copy；#bank:跟單:find、:mine、:lead；#bank:外匯:order、:chart、:pos、:orders、:spot（現貨換匯）；#bank:股票:us（最後那支美股、用籌碼付）；#bank:股票:lead、#bank:外匯:lead ＝ 切到帶單帳戶）
+    if (screen === "bank") { UI.bankTab = arg && arg !== "lowsan" ? BANK_ALIAS[arg] || arg : "home"; if (UI.bankTab === "home") { UI.bankHall = homeDemo(extra); UI.bankAt = Date.now(); } /* 首頁的假資料：#bank:首頁:新帳號／欠錢／保證金／無經濟／無歷史／壹筆／大數字／負淨值 */ if (UI.bankTab === "fx" && extra) { if (extra === "order") UI.fxForm = { side: "long", lev: 20, mode: "order", margin: 100000, stopOn: true, stop: 0.5, takeOn: false, take: 1, days: 3, at: "", atFor: "" }; else if (extra === "spot") UI.bankTab = "fxa"; /* 現貨換匯在外資帳戶那一頁 */ else UI.fxView = extra; } if (UI.bankTab === "stock" && extra === "us") { UI.bankStock = 999; UI.usPay = "twd"; } if (UI.bankTab === "stock" && extra === "sell") { UI.bankStock = 999; UI.bankSide = "sell"; } if (UI.bankTab === "copy" && extra) { UI.copyView = extra; } if (extra === "lead" && UI.bankTab !== "copy") { UI.bankLead = true; UI.fxView = undefined; } go("bank", {}, { action: false }); return; } // #bank:股票 → 銀行開在那一頁（report、flow、stock、save、loan、bond、copy；#bank:跟單:find、:mine、:lead；#bank:外匯:order、:chart、:pos、:orders、:spot（現貨換匯）；#bank:股票:us（最後那支美股、用籌碼付）；#bank:股票:lead、#bank:外匯:lead ＝ 切到帶單帳戶）
     // #tasks：每日任務的畫面零件（11-20，ui_tasks.js），假資料；#tasks:full 是領得到的樣子
     if (screen === "tasks") {
       go("lobby", {}, { action: false });
@@ -209,12 +203,28 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
       return;
     }
     // #toast：連發好幾則提示（任務完成合併成壹則、手機最多 2 則，11-20）
+    // #auchit:won、:sold（要加 &notice 才有）：拍賣收標，木槌落下
+    if (screen === "gallery" && /^day\d$/.test(arg || "")) { go("gallery", { tab: "day", day: +arg[3] }, { action: false }); return; } // #gallery:day1 前幾天的展
+    if (screen === "gallery" && arg === "book") { const [cat, who] = (extra || "").split("-"); go("gallery", { tab: "book", cat, who }, { action: false }); return; } // #gallery:book:mem、:npc-n0（哪壹類-誰）
+    if (screen === "auchit") { go("gallery", { tab: "auction" }, { action: false }); setTimeout(() => hitShow(fakeHit(arg), ART_HOOKS.art, () => celebrate("gold")), 1200); return; }
+    // #got:badge、:recipe、:unlock、:three（要加 &notice 才有）：拿到東西翻出來，飛去房間
+    if (screen === "got") { const L = { badge: [{ type: "badge", id: "fourMoods", name: "四種心情", insp: 10 }], recipe: [{ type: "recipe", id: RECIPES[0].id, name: "配方" }], unlock: [{ type: "unlock", cat: "帽子", name: "皇冠", how: "gift", from: 1, to: 2 }] }; L.three = [L.badge[0], L.recipe[0], L.unlock[0]]; go("lobby", {}, { action: false }); setTimeout(() => showEvents(L[arg] || L.badge), 900); return; }
     if (screen === "toast") { go("lobby", {}, { action: false }); setTimeout(() => { for (let i = 1; i <= 5; i++) note(`任務完成：做 ${i} 隻佩佩。到「每週劇情」領獎勵。`, "good"); note("書架多了壹本：〈測試〉", "good"); note("領到了：靈感 +1", "good"); }, 600); return; }
+    if (screen === "codex" && arg === "forbidden") { ["稀有", "傳說級稀有", "不可名狀"].forEach(r => { P.pepes[pepeKey({ 稀有度: r, 心情: "開心", 顏色: r === "不可名狀" ? "綠" : "虹彩", 帽子: "巫師帽", 姿勢: "站著" })] = { n: 1 }; }); go("codex", { tab: "forbidden" }, { action: false }); return; } // #codex:forbidden：禁忌・突變
+    if (screen === "codex" && arg === "look") { (await import("./mock/codex_seed.js")).seedWall(P, extra); UI.codexFilter = big === "star" ? { star: "傳說級稀有" } : {}; if (big === "last") UI.codexPage = 15; if (big === "card") delete P.news.wall320; go("codex", {}, { action: false }); return; } // #codex:look:new|some|near[:card|star|last]，12-24
+    if (screen === "codex" && arg === "foil") { const p = { 稀有度: extra || "傳說級稀有", 心情: "開心", 顏色: "綠", 帽子: "巫師帽", 姿勢: "站著" }; P.pepes[pepeKey(p)] = P.pepes[pepeKey(p)] || { n: 1 }; go("codex", {}, { action: false }); showCodexCell(document.querySelector(".cx-detail"), p); if (big) document.querySelector(".foil-open").click(); return; } // #codex:foil：閃卡；#codex:foil:不可名狀 換稀有度；#codex:foil:稀有:大 打開大的
     if (screen === "hall" && arg === "pick") { go("hall", {}, { action: false }); setTimeout(() => $(".xh-p.none").click(), 300); return; } // #hall:pick：點空展台打開的大格子
-    // #hall:theme（掛起主題、每座都有作品）、:week（本週特展）、:friend（館友的展廳，假資料，不連伺服器）
-    if (screen === "hall" && /^(theme|week|friend)$/.test(arg || "")) {
+    if (screen === "hall" && arg === "gift") { P.injured = { ...P.injured, [Object.keys(P.pepes)[1]]: "2099-01-01" }; go("hall", {}, { action: false }); setTimeout(() => { PANELS.giftTo({ id: "t", nick: "測試館友" }); $(".pg-card .strip-item:not(:has(.used))").click(); }, 300); return; } // #hall:gift：送佩佩，已經選了壹隻；有壹隻受傷的排在最後
+    if (screen === "commission" && arg === "pick") { go("commission", {}, { action: false }); setTimeout(() => $(".nc-pick").click(), 300); return; } // #commission:pick：委託單的「挑壹隻交」
+    // #hall:theme（掛起主題、每座都有作品）、:light（同壹間，演主題成立的燈，網址要加 &notice）、:week（本週特展）、:friend（館友的展廳，假資料，不連伺服器）
+    if (screen === "hall" && arg === "report") { // #hall:report：牆上掛著舊探險報告，打開「牆上的東西」（拿下來、換掛）
+      P.coopReports = ["舊畫框的那一趟", "積灰的儲藏室"].map((title, i) => ({ id: "dev-r" + i, title, date: "2026-12-0" + (i + 1), floors: [i + 1], members: [{ name: "你", san0: 60, san1: 52, insp: 3 }], lines: [{ k: "ok", t: "走到底了。" }] })); P.hallReport = "dev-r0"; UI.reportPreview = true;
+      go("hall", {}, { action: false }); setTimeout(() => [...document.querySelectorAll(".xh-pics-in button, .xh-tiles button")].find(b => b.offsetParent && /探險報告|牆上的畫/.test(b.textContent)).click(), 300); return;
+    }
+    if (screen === "hall" && /^(theme|light|week|friend)$/.test(arg || "")) {
       const hats = ["漁夫帽", "皇冠", "巫師帽", "毛帽", "高禮帽"].filter(n => partOf("帽子").options.some(o => o.name === n)), moods = ["開心", "傷心", "生氣"], cols = ["綠", "紅", "黃", "黑"];
-      if (arg === "theme") for (let i = 0; i < P.hall.length; i++) { const r = finishMake(P, { 稀有度: i % 3 ? "稀有" : "超稀有", 心情: moods[i % 3], 顏色: cols[i % 4], 帽子: hats[i % hats.length], 姿勢: "站著" }, { natural: 50 }); placeInHall(P, i, { kind: "pepe", key: r.key }); }
+      if (arg === "light") import("../rooms/hall/hall_lights.js").then(x => { x.themeTurn(null, "demo"); go("hall", {}, { action: false }); });
+      if (arg === "theme" || arg === "light") for (let i = 0; i < P.hall.length; i++) { const r = make({ 稀有度: i % 3 ? "稀有" : "超稀有", 心情: moods[i % 3], 顏色: cols[i % 4], 帽子: hats[i % hats.length], 姿勢: "站著" }, { natural: 50 }); placeInHall(P, i, { kind: "pepe", key: r.key }); }
       const slots = P.hall.filter(Boolean).slice(0, 5).map(s => ({ kind: s.kind, key: s.key })).concat([null]);
       const view = { slots, art: ["d1", "d2"].map((id, i) => ({ id, title: ["歪頭的佩佩", "窗邊的黃昏"][i], tier: 2, tierName: "珍藏" })), score: 58, theme: "hats", deco: null, frame: null, posters: [], report: null, souvenirs: [], title: { name: "牌桌常客" }, pass: { gear: [], have: 57, total: 640, best: 3, signins: 12, badges: 9 } };
       const data = { open: true, owner: { id: "dev-a", nick: "小明" }, view, likes: 12, mine: { liked: false, noted: "" }, first: true, gain: 2, notes: [{ text: "帽子展好整齊，偷學壹下。", nick: "小華", day: "2026-12-22" }, { text: "第三隻是怎麼做出來的？", nick: "阿文", day: "2026-12-21" }, { text: "路過，按讚。", nick: "小美", day: "2026-12-20" }] };

@@ -2,6 +2,7 @@
 //  由上到下：名字和淨值 → 經理人的話 → 淨值線 → 四個數字 → 申購／贖回／做高・放空（同壹個金額框、同壹顆金鈕）→ 排隊中的單 → 持股比例／最近買賣／費用。
 // 吃 bank_fundpage.js 整理好的 item（形狀寫在 fundItems）。動作、小視窗在 bank_copy.js；做高放空的表單在 bank_fund_lv.js。
 import { rerender } from "../../core/ui_core.js"; import { $, UI, btn, h } from "../../core/ui_dom.js";
+import { casFundPendWhy } from "../../../../shared/casino/fund.js";
 import { shell } from "../../core/quiet_patch.js"; import { keepScroll } from "../../core/quiet_render.js";
 import { OUT_STOCKS } from "../../../../shared/stock/text.js";
 import { amountPop, askFund, bars, firstSub, holdList, levList, mdText, minFee, minSub, mixBars, nameOf, navLine, ownFund, pct, send, setLead, stopPop, subForm, switchBtn, toggleLead, moneyTone, tradeList, unitText } from "./bank_copy.js";
@@ -12,6 +13,9 @@ import { NUM } from "../../../../shared/core/config.js";
 import { sayEditor, sayLine } from "./bank_fund_say.js";
 import { lvForm, lvOn, lvRows } from "./bank_fund_lv.js";
 import { pendOf, profileBox, waitText, warnBox } from "./bank_fundinfo.js";
+import { histDays } from "./bank_stock_hist.js";
+import { casMfWeek } from "../../../../shared/bank/house_fund.js";
+import { todayStr } from "../../../../shared/core/logic_base.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 // 手機的四格放不下八位數：千萬以上寫「1,684 萬」
@@ -41,7 +45,7 @@ export function navSvg(line, area) {
 const head = (c, it, sub) => h("header", { class: "bank-fg-dh" },
   c.back ? h("button", { type: "button", class: "bank-fg-back", "aria-label": "回全部的基金", onClick: c.back }, "←") : null,
   h("div", { class: "bank-fg-name" }, h("h3", null, it.name, " ", it.tags), h("small", null, sub)),
-  it.nav != null ? h("div", { class: "bank-fg-nav" }, h("b", null, h("small", null, "淨值 "), it.nav.toFixed(2)), it.day != null ? chgTag(it.day, " 今天") : null) : null);
+  it.nav != null ? h("div", { class: "bank-fg-nav" }, h("b", null, h("small", null, "淨值 "), it.nav.toFixed(2)), it.day != null ? chgTag(it.day, " 今天") : null, it.week != null ? chgTag(it.week, " 近 7 日") : null) : null);
 function chart(it, o) {
   const svg = navSvg(it.line, true);
   if (!svg) return h("p", { class: "bank-fg-hint" }, "這檔剛開始，明天起就有淨值線。");
@@ -116,7 +120,7 @@ function userDesk(c, it) {
     return buyForm(c, amount, { min, why: full ? `館友基金最多同時持有 ${cfg.maxFollow} 檔，全部贖回壹檔才能再申購。` : "", ok: wait,
       buy: n => { if (firstSub(f)) { subForm(kit, v, cfg, one, f, n); return; } askFund(`申購 ${it.name}`, `你手上有 ${fmt(v.cash)} 籌碼。`, [["金額", fmt(n)], ["進出費至少", `${fee}%`], ["成交", "開盤後照淨值"]], "確認申購", () => send({ op: "sub", uid: it.uid, amt: n })); } });
   });
-  const pend = (f ? pendOf(f) : []).map(p => pendRow(p.k === "red" ? `贖回 ${unitText(p.units)} 單位` : `申購 ${fmt(p.amt)}`, p.wait && p.wait.length ? `等${waitText(p.wait)}開盤` : "快成交了", p.auto ? null : () => send({ op: "cancel", uid: it.uid, no: p.no }), p.no));
+  const pend = (f ? pendOf(f) : []).map(p => pendRow(p.k === "red" ? (p.want ? `贖回 ${fmt(p.want)}` : `贖回 ${unitText(p.units)} 單位`) : `申購 ${fmt(p.amt)}`, casFundPendWhy(p) === "data" ? "等除權息資料（最久 65 分鐘）" : casFundPendWhy(p) === "open" ? `等${waitText(p.wait)}開盤` : "快成交了", p.auto ? null : () => send({ op: "cancel", uid: it.uid, no: p.no }), p.no));
   const more = tabbed(x ? [["mix", "持股比例"], ["tl", "最近買賣"], ["fee", "費用和說明書"]] : [["fee", "費用和說明書"]], "fundMore", "more", "看什麼", k => (k === "mix" ? mixBars(x) : k === "tl" ? tradeList(x) : [
     f ? stats(cell("申購總額", fmt(f.put)), cell("最高水位", fmt(f.hwm)), cell("付過績效費", fmt(f.paid))) : null,
     h("p", { class: "bank-fg-hint" }, `績效費只抽你賺到創新高的部分（${cfg.feePct}%），虧了不抽。壹次最多贖回基金的 ${(cfg.fund && cfg.fund.gatePct) || 25}%，超過的排到下壹個開盤。`), x ? profileBox(x, cfg) : null, warnBox(cfg)]));
@@ -137,7 +141,8 @@ function houseDesk(c, it) {
     ? sellForm(c, amount, { value: has ? freeWorth(it.value, f.hold.units, locked) : 0, cut: locked > 0, none: has ? "已經排了全部贖回，等開盤成交。" : "", min, ok: `${ok}錢在下壹次 05:00 入帳。`, sell: (n, all) => askFund(`贖回 ${it.name}`, `市值 ${fmt(it.value)}。`, [["贖回", all ? "全部" : fmt(n)], ["成交", when], ["入帳", "成交後下壹次換日（05:00）"]], "確認贖回", () => send(all ? { op: "mfRed", f: f.id, all: true } : { op: "mfRed", f: f.id, amt: n })) })
     : buyForm(c, amount, { min, ok: `${ok}申購手續費 ${m.cfg.inPct}%。`, buy: n => askFund(`申購 ${it.name}`, `你手上有 ${fmt(v.cash)} 籌碼。`, [["金額", fmt(n)], ["申購手續費", `${m.cfg.inPct}%`], ["成交", when]], "確認申購", () => send({ op: "mfSub", f: f.id, amt: n })) })));
   const more = tabbed(ids.length ? [["mix", "持股比例"], ["fee", "費用和規則"]] : [["fee", "費用和規則"]], "fundMore", "more", "看什麼", k => (k === "mix" ? bars(ids.map(id => [nameOf(id), 1 / ids.length])) : h("p", { class: "bank-fg-hint" }, m.cfg.rule)));
-  return [head(c, it, `${f.kind}・${f.mkName}・館方管理`), h("p", { class: "bank-fg-desc" }, f.desc, "。"),
+  const days = histDays(f.mk), week = days ? casMfWeek(f, days, todayStr()) : null;
+  return [head(c, Object.assign({ week }, it), `${f.kind}・${f.mkName}・館方管理`), h("p", { class: "bank-fg-desc" }, f.desc, "。"),
     has ? stats(cell("我的市值", fit(it.value)), cell("賺賠", fitSigned(it.gain), moneyTone(it.gain)), cell("單位", unitText(f.hold.units)), cell("投入", fit(f.hold.put)))
       : stats(cell("現在淨值", f.nav.toFixed(2)), cell("昨收", f.prev.toFixed(2)), cell(f.mkName, f.open ? "開盤中" : "沒開盤"), cell("手續費", `${m.cfg.inPct}%`)),
     op, qs.map(o => pendRow(o.k === "red" ? `贖回 ${unitText(o.u)} 單位` : `申購 ${fmt(o.amt)}`, `等${f.mkName}開盤`, () => send({ op: "mfCancel", no: o.no }), "m" + o.no)), more];
@@ -149,7 +154,7 @@ function ownDesk(c, it) {
   const put = () => amountPop(kit, "撥進基金帳戶", `從你的籌碼撥。手上有 ${fmt(v.cash)}。`, Math.max(0, v.cash), "撥進", amt => send({ op: "leadPut", amt }), [1000000, 5000000, 10000000]);
   const back = c.back ? h("button", { type: "button", class: "bank-fg-back", "aria-label": "回全部的基金", onClick: c.back }, "←") : null;
   if (!L) return [h("header", { class: "bank-fg-dh" }, back, h("div", { class: "bank-fg-name" }, h("h3", null, "開壹檔自己的基金"), h("small", null, "館友可以申購，你來操作"))),
-    h("ul", { class: "bank-cp-rules" }, [`先撥錢進基金帳戶，值 ${fmt(cfg.leadMin)} 以上就能開放申購。`, "切到基金帳戶買賣館外股和外匯；申購你基金的人，錢照比例跟著動。", `持有人賺到創新高的部分，週結時抽 ${cfg.feePct}% 績效費給你。`, "基金裡有別人的錢時，你自己要留壹部分單位，不能全拿走。"].map(t => h("li", null, t))),
+    h("ul", { class: "bank-cp-rules" }, [`先撥錢進基金帳戶，值 ${fmt(cfg.leadMin)} 以上就能開放申購。`, "切到基金帳戶買賣館外股和外匯；有人申購、贖回時，系統會照持股比例替基金買賣。", `持有人賺到創新高的部分，週結時抽 ${cfg.feePct}% 績效費給你。`, "基金裡有別人的錢時，你自己要留壹部分單位，不能全拿走。"].map(t => h("li", null, t))),
     h("button", { type: "button", class: "bank-fg-go", onClick: put }, "撥錢進基金帳戶")];
   const x = ownFund(R), take = () => amountPop(kit, "從基金帳戶拿回", `只能拿現金，現在 ${fmt(L.chips)}。${L.minOwn ? `你自己至少要留 ${fmt(L.minOwn)}。` : ""}`, L.chips, "拿回", amt => send({ op: "leadTake", amt }), [1000000, 5000000, 10000000]);
   const more = tabbed([["mix", "持股比例"], ["tl", "最近買賣"], ["view", "館友看到的樣子"]], "fundMore", "more", "看什麼", k => (k === "tl" ? tradeList(x) : k === "view" ? [profileBox(x, cfg), sayLine(x), mixBars(x), h("p", { class: "bank-fg-hint" }, "館友看得到淨值線、持股比例、最近的買賣；看不到股數和你別的錢。")]

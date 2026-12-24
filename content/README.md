@@ -47,6 +47,7 @@ content/
   "title": "失物招領",            // 16 字以內。公告標題是「本週地下收藏庫：〈標題〉」
   "theme": "給寫的人看的一句話",    // 不上畫面
   "holidayWeek": false,
+  "econArc": { "up": "…", "flat": "…", "down": "…" }, // 選填，備用週不寫。拚經濟頁照上一週全館的結果（好、普通、爛）顯示其中一行，各 60 字以內
   "question": "箱子裡多出來的那壹隻，是誰放的？", // 本週疑點：壹句問句、40 字以內。玩家在「本週」和疑點簿看得到（排程說明 一之七）
   "summary": ["…", "…"],         // 2–5 行、每行 60 字以內：不劇透的大綱（只講開頭和氣氛、去哪裡、找什麼）
   "lines": [                     // 這週的劇情線（每本書都要掛在其中一條上；帳本裡要有一樣的 id、名字、種類）
@@ -64,12 +65,12 @@ content/
   "shop": ["hat-rain", "hat-muff"],                    // 選填：這週兌換所上架哪幾件限定頭飾（第四節「兌換所上架」）。不寫就照週號輪流
   "continues": "2026-W48",       // 選填：這週的線延到下週（週日就可以不放 ending 的書）
   "events": [                    // 選填：這週的限時活動（決定 0041，下面「限時活動」）
-    { "id": "double11", "kind": "coopBoost", "date": "2026-11-11", "from": "20:00", "to": "22:00", "title": "…", "words": "…" }
+    { "id": "double11", "kind": "coopBoost", "date": "2026-11-11", "from": "20:00", "to": "23:30", "title": "…", "words": "…" }
   ]
 }
 ```
 
-- **限時活動 `events`**（台灣時間；規則 `shared/story/events.js`，數字 `NUM.events`，決定 0041）：`kind` 有 `coopBoost`（合作地下收藏庫：記號對上、猜對、搬回來的靈感變多，活動那天多 1 趟有獎勵）、`casinoBoost`（賭場：活動時間內第一次進賭場多 1 包免費大禮包，每場每人一次）、`trialBoost`（試煉房間過關的技能成長變多；單人試煉、邀館友一起打的合作試煉都算）和 `cellarChips`（地下走完房間撿到籌碼時多 80～120 萬，單人多人都算）。`date` 在這週之內；`from`、`to` 像 `"20:00"`，同一天、`to` 晚於 `from`、不早於 05:00、30～360 分鐘；`title` 16 字、`words` 60 字（畫面上的字，用「壹」）；一週最多 3 場、同一天不重疊、id 不重複；備用週不能寫。壞的會被 `tools/content/day/week_check.cjs` 擋；遊戲遇到壞的會直接略過（不丟錯）。大廳、公佈欄、每週劇情面板、Discord 都會自己列出來。怎麼排看 `content/schedule/README.md` 的「一之二」。
+- **限時活動 `events`**（台灣時間；規則 `shared/story/events.js`，數字 `NUM.events`，決定 0041）：`kind` 有 `coopBoost`（跟館友一起走完地下，多拿的那份靈感變多，倍數看 `NUM.events.coopBoost.mult`）、`casinoBoost`（賭場：活動時間內第一次進賭場多 1 包免費大禮包，每場每人一次）、`trialBoost`（試煉房間過關的技能成長變多；單人試煉、邀館友一起打的合作試煉都算）和 `cellarChips`（地下過一場撈到籌碼時另外多給，數字看 `NUM.events.cellarChips`，單人多人都算）。`date` 在這週之內；`from`、`to` 固定照 `NUM.events.window`（寫別的會被擋）；`title` 16 字、`words` 60 字（畫面上的字，用「壹」）；一週最多 3 場、同一天不重疊、id 不重複；備用週不能寫。壞的會被 `tools/content/day/week_check.cjs` 擋；遊戲遇到壞的會直接略過（不丟錯）。大廳、公佈欄、每週劇情面板、Discord 都會自己列出來。怎麼排看 `content/schedule/README.md` 的「一之二」。
   - Functions 拿得到同一份：`tools/release/copy_shared.cjs` 部署前把 `events` 打包進 `functions/shared/events_data.js`（每週劇情合併就會部署）。
 
 - **賭場的每週收藏 `casino`**（決定 0042，規則 `shared/casino/week.js`）：選填，沒有的舊週照常。格式：
@@ -161,7 +162,7 @@ content/
 
 ### 照自己選過的換字（`byChoice`，12-22；`shared/story/choice.js`、檢查 `tools/content/day/choice_check.cjs`）
 
-書的一頁、房間的一句、前情、看懂的旁白、幕的一句，本來寫字串的地方改寫：
+前情、書的一頁、特展的說明和畫的句子、房間的字和選完的結果、看懂的句子、幕的句子，本來寫字串的地方改寫（別的地方不會換，檢查會擋）：
 
 ```json
 { "text": "預設句，沒選過的人看到", "byChoice": { "from": "u-xxx", "yes": "…", "no": "…" } }
@@ -173,6 +174,21 @@ content/
 - 一天最多兩處。預設句不能跟別的地方的句子一模一樣（會一起被換掉）。
 - 不能寫在公佈欄、標題、賭場、財經、政策、現實消息：那些大家要看到一樣的。`cellarScene` 的字目前不支援 `byChoice`。
 - 只有自己的畫面會換；Discord、館史、館友證都是預設句。
+
+### 玩家自己打的字（`{petName}`，12-24；`shared/story/pet_name.js`、檢查 `tools/content/day/choice_check.cjs`）
+
+玩家打過一個 1～6 個字的短字以後，句子裡可以放那個字。打了不能改，只有自己看得到。
+
+- **句子裡寫 `{petName}`**，能寫的地方跟 `byChoice` 一樣，不限幾處。沒打的人看到「你的那隻」，所以整句要兩種都讀得通。
+- **兩種人要看不同的句子**：`{ "text": "沒打的人看到的", "byChoice": { "from": "petName", "named": "打了的人看到的 {petName}" } }`。算進一天兩處。
+- **從哪天開始**：那天的每日檔寫 `petName` 欄，整個遊戲只能有一天。那天起一直都能打，晚來的人也可以；那天以前不能用記號。
+
+  ```json
+  "petName": { "btn": "按鈕，8 字內", "note": "按鈕下面的小字，20 字內", "ok": "送出，8 字內", "back": "先不打，8 字內", "after": ["打完才看得到的句子，1～3 句，每句 60 字內"] }
+  ```
+
+- 按鈕、標題、任務、大家一起看的地方、`week.json`、備用的內容都不能寫，檢查會擋。
+- 字數照 6 個字算。劇本的必寫句寫「你的那隻」，每日檔可以換成 `{petName}`，`day:check` 當成同一句。
 
 ### 照全館投票結果分版（決定 0166；`shared/story/vote.js`、檢查 `tools/content/day/vote_check.cjs`）
 
@@ -205,13 +221,13 @@ content/
 | `cellar` | `floor` | 都可以 | 在地下收藏庫走到 B1 |
 | `spot` | `room`（這週的房間 id） | 都可以 | 房間的 `hint`（例如「去 B1 看看那個招領箱」） |
 | `readWeek` | `n` | 每週 | 讀這週的書 6 本 |
-| `dailyAll` | `n` | 每週 | 每日任務全部做完 3 天 |
+| `dailyAll` | `n` | 每週 | 每日任務拿滿分 3 天 |
 | `showDays` | `n` | 每週 | 看完今日特展 3 天 |
 | `ending` | — | 每週 | 讀到這週的結局 |
 
-- 每日任務：`n` 最多 2；`make` 的 `need` 只能用一開始就有的選項（紅、綠、開心、傷心、沒有、棒球帽、站著、坐著）；`view` 只能挑不用理智檢定的畫（`portrait`、`rare`）；`cellar` 只能寫 `floor` 1（B2 以下放每週，決定 0216）；3 個加起來大約 `NUM.story.dailyMinutes`（12）分鐘以內。
-- 不放一定要掉理智的任務。參觀館友、送佩佩、簽到還沒做，先不放。
-- **Yuga Bot 交代的任務（選填，每日任務才能寫）**：任務本身還是上面的種類和獎勵，多三個欄位：`"giver": "yuga"`、`"says": "R，我剛想到壹件事。B2 那邊你幫我數壹下。"`（必填，40 字以內，荷官交代的話）、`"done": "R。我就知道。……"`（選填，40 字以內，做完後荷官說壹次）。壹天最多壹個；備用週、備用的壹天不能寫。字母只有「R」（荷官叫玩家的方式）可以寫；「一」要寫「壹」。遊戲裡：每週劇情的任務清單標「Yuga Bot 交代」並顯示 `says`；進賭場時荷官說 `says`（沒做完），做完後進賭場說 `done`（只說壹次，記在存檔 `P.story.said`）；Discord 綁定的人用 `/pepe-籌碼`、`/pepe-21點`、`/pepe-餐車` 時，沒做完就在回覆最後多壹行 `says`（`tools/release/copy_shared.cjs` 只打包 `says`，不打包任務種類和答案）。**不能在台詞裡寫答案**。
+- 每日任務（上表沒列的種類看 `STORY_TASKS`）：`n` 最多 2；`make` 的 `need` 只能用一開始就有的選項（紅、綠、開心、傷心、沒有、棒球帽、站著、坐著）；`view` 只能挑不用理智檢定的畫（`portrait`、`rare`）；`cellar` 只能寫 `floor` 1（B2 以下放每週，決定 0216）；一天 6 個，積分、時間、重複的規矩看 `content/schedule/rules.md` 一之十二。
+- 不放一定要掉理智的任務。
+- **Yuga Bot 交代的任務（選填，每日任務才能寫）**：任務本身還是上面的種類和獎勵，多三個欄位：`"giver": "yuga"`、`"says": "R，我剛想到壹件事。B2 那邊你幫我數壹下。"`（必填，40 字以內，荷官交代的話）、`"done": "R。我就知道。……"`（選填，40 字以內，做完後荷官說一次）。同一位交代人一天最多 2 個（別的交代人看 `content/schedule/rules.md` 一之四之四）；備用週、備用的一天不能寫。字母只有「R」（荷官叫玩家的方式）可以寫；「一」要寫「壹」。遊戲裡：每週劇情的任務清單標「Yuga Bot 交代」並顯示 `says`；進賭場時荷官說 `says`（沒做完），做完後進賭場說 `done`（只說一次，記在存檔 `P.story.said`）；Discord 綁定的人用 `/pepe-籌碼`、`/pepe-21點`、`/pepe-餐車` 時，沒做完就在回覆最後多一行 `says`（`tools/release/copy_shared.cjs` 只打包 `says`，不打包任務種類和答案）。**不能在台詞裡寫答案**。
 - 每個任務都要有 `reward`。
 
 ### 獎勵
@@ -248,6 +264,7 @@ content/
 - `art`：`frog`（遊戲自己的青蛙，`pick` 寫手作坊的選項：稀有度、心情、顏色、帽子、姿勢、背景、手上拿的東西）、`portrait`、`strange`、`rare`、`statue`、`hidden`（畫廊已經有的畫，`variant` 0–3）。**不畫 Pepe the Frog 的樣子**。
 - `fx`（最多 2 個）：`sepia`、`faded`、`dust`、`dark`、`flip`、`water`、`torn`、`shadow`（只剩影子）、`glow`。
 - `frame`：`gold`、`dark`、`wood`、`plain`、`ornate`。
+- `rarity`：稀有度 0～3（尋常、少見、珍藏、孤品），決定藝術市場的價錢。平常不寫：有金框、`san`、`clue` 其中一個就是「少見」，都沒有是「尋常」。珍藏（`2`）、孤品（`3`）只能手寫，只在館方拍賣買得到（展出那天起第 3 天晚上收標）。什麼時候寫看 `content/schedule/rules.md` 一之十二。展過的畫不能改稀有度。
 - `san`：可怕的才寫，成功一定不扣（`0/1D4`），失敗最多 `NUM.story.showSanMax`（6）點。不寫的就是不可怕的（看了也治好「看壹幅不可怕的畫」的怪癖）。
 - 第一次看一幅給 `showInsp` 靈感，一天最多 `showInspDay`。這週前幾天的畫自動收在下面（只能看；週日叫「本週回顧展」）。
 
@@ -375,11 +392,11 @@ content/
 
 今日館訊（早上 08:30 以後）和限時活動開跑是自動發的，不用寫在這裡（決定 0045）。
 
-`公告排程.json`：指定幾點發到 Discord，時間是台灣時間。開 PR 合併之後才生效（12-06 起不用跑 `npm run announce:sync`）。AI 只有翊文要求時才排。工作流程每 15 分鐘看一次，會比寫的時間晚 0～15 分鐘發，GitHub 的定時尖峰時更晚；過了 6 小時就不發。
+`content/schedule/announce.json`：指定幾點發到 Discord，時間是台灣時間。開 PR 合併之後才生效（12-06 起不用跑 `npm run announce:sync`）。AI 只有翊文要求時才排。工作流程每 15 分鐘看一次，會比寫的時間晚 0～15 分鐘發，GitHub 的定時尖峰時更晚；過了 6 小時就不發。
 
 ## 每週任務的旁白
 
-每週任務底下可以多一句話（40 字以內，選填，決定 0048）：`week.json` 的 `weekly[].words`，或當天 `dN.json` 的 `weeklyWords: [{ task, words }]`（晚的蓋掉早的，一天最多 2 句）。寫法看 `排程說明.md` 一之四。
+每週任務底下可以多一句話（40 字以內，選填，決定 0048）：`week.json` 的 `weekly[].words`，或當天 `dN.json` 的 `weeklyWords: [{ task, words }]`（晚的蓋掉早的，一天最多 2 句）。寫法看 `content/schedule/rules.md` 一之四。
 
 ## 十、館內 NPC：`content/npc/`（11-14，翊文：每個 NPC 都有名字、都有故事線）
 

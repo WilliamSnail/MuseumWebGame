@@ -77,15 +77,20 @@ T("doc：決定的下一個號碼；檔名不會有不能用的字", () => {
   assert.strictEqual(nextDecision([]), "0001");
   assert.strictEqual(safeName("活動 開跑/通知?"), "活動開跑通知");
 });
+T("只改 functions/、tools/ 的 PR 也要日誌（12-24）", () => {
+  const { isCodeChange } = require("../../tools/check/log_lib.cjs");
+  for (const f of ["functions/index.js", "tools/check/a.cjs", "web/src/a.js", "shared/a.js"]) assert.ok(isCodeChange(f), f);
+  for (const f of ["docs/現況.md", "content/weeks/a.json", "test/a.test.cjs"]) assert.ok(!isCodeChange(f), f);
+});
 T("doc：日誌的格式過得了 log_check 要的欄位；類型亂寫就停", () => {
-  const t = logText({ topic: "主題", type: "修正", scope: ["a.js"], why: ["原話"], related: [], pit: "docs/規則/踩過的坑.md「測試」" }, "2026-11-09 16:00:00", "2026.11.08-1");
+  const t = logText({ topic: "主題", type: "修正", scope: ["a.js"], said: ["原話"], related: [], pit: "docs/規則/踩過的坑.md「測試」" }, "2026-11-09 16:00:00", "2026.11.08-1");
   for (const k of ["日期: 2026-11-09 16:00:00", "作者: 翊文", "AI: ", "類型: 修正", "範圍: [a.js]", "PR: 無", "版本: 2026.11.08-1", "測試: ", "狀態: 待合併", "相關: []", "## 為什麼要改", "> 「原話」", "## 改了什麼", "## 怎麼確認的", "## 還沒做、要注意", "## 給下一個人"]) assert.ok(t.includes(k), k);
   assert.throws(() => logText({ topic: "x", type: "亂寫" }, "", ""), /類型/);
   assert.throws(() => logText({ type: "修正" }, "", ""), /topic/);
   assert.ok(t.includes("- 坑寫在：docs/規則/踩過的坑.md「測試」")); assert.throws(() => logText({ topic: "x", type: "修正" }, "", ""), /要有 pit/, "修正沒寫坑記在哪就停"); // 12-23
 });
 T("doc：決定的格式", () => {
-  const t = decisionText({ title: "標題", why: ["原話"], body: "## 決定\n\n1. 這樣", outdated: [] }, "0045", "2026-11-09 16:00:00");
+  const t = decisionText({ title: "標題", said: ["原話"], body: "## 決定\n\n1. 這樣", outdated: [] }, "0045", "2026-11-09 16:00:00");
   assert.ok(t.startsWith("# 0045 標題\n") && t.includes("- 日期：2026-11-09 16:00:00") && t.includes("> 「原話」") && t.includes("## 決定"));
   assert.throws(() => decisionText({ title: "x" }, "0001", ""), /body/); assert.throws(() => decisionText({ title: "x", body: "y" }, "0001", ""), /outdated/);
 });
@@ -165,10 +170,14 @@ T("emu:doc：連接埠跟模擬器一樣；巢狀欄位；值會轉型；寫錯�
   for (const v of [1, 1.5, true, "字", null]) assert.strictEqual(emuDoc.fromFs(emuDoc.toFs(v)), v);
 });
 T("wt：分支要 claude/ 開頭；缺東西就停", () => {
-  assert.deepStrictEqual(wt.parseArgs(["--dir", "d", "--branch", "claude/主題"]), { dir: "d", name: null, branch: "claude/主題", where: null, remove: false }); assert.strictEqual(wt.parseArgs(["--name", "x", "--branch", "claude/x", "--where", "賭場"]).where, "賭場");
+  assert.deepStrictEqual(wt.parseArgs(["--dir", "d", "--branch", "claude/主題", "--road", "做新的桌子"]), { dir: "d", name: null, branch: "claude/主題", where: null, road: "做新的桌子", remove: false }); assert.strictEqual(wt.parseArgs(["--name", "x", "--branch", "claude/x", "--where", "賭場", "--road", "不用：只改壹個錯字"]).where, "賭場");
   assert.strictEqual(wt.parseArgs(["--dir", "d", "--remove"]).remove, true);
   for (const b of ["main", "claude/", "claude/有 空白"]) assert.throws(() => wt.parseArgs(["--dir", "d", "--branch", b]), /claude/);
   assert.throws(() => wt.parseArgs(["--branch", "claude/x"]), /--dir/);
+  for (const r of [[], ["--road", "不用"], ["--road", "不用："]]) assert.throws(() => wt.parseArgs(["--name", "x", "--branch", "claude/x", ...r]), /先寫路線圖/, "沒說要做什麼不給開（12-24）");
+  const road = "# 未來\n\n## 一、正在做的\n\n- 🔶 **舊的**：還差｜誰 美術\n  - ⬜ 第二步\n\n## 二、排隊\n", a = wt.roadText(road, "新的桌子", "claude/桌子", "翊文・總 session");
+  assert.ok(a.text.includes("## 一、正在做的\n\n- 🔶 **新的桌子**（分支 `claude/桌子`）｜誰 翊文・總 session\n- 🔶 **舊的**"), a.text); assert.strictEqual(a.hit, "");
+  const b = wt.roadText(road, "第二步", "claude/桌子", "翊文"); assert.ok(b.text === road && b.hit.includes("第二步"), "已經有那一行就不重複寫");
   assert.throws(() => wt.parseArgs(["--dir", "d", "亂打"]), /看不懂/);
 });
 
@@ -184,6 +193,10 @@ T("svg：找得到壹天、整週裡每幅 svg，標出在哪、叫什麼", () =
   assert.ok(all[0].where.includes("d1.json") && all[0].where.includes("works[0]"));
   assert.strictEqual(collectSvgs([path.join(dir, "d2.json")]).length, 1);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+T("shot:words：同樣的字出現兩次、只剩一次，也算少了", () => {
+  const d = require("../../tools/dev/shot/shot_words.cjs").diff(["開壹包", "45%", "45%"], ["45%", "開壹包", "新的"]);
+  assert.deepStrictEqual(d, { miss: ["45%"], more: ["新的"] });
 });
 T("shot：大小看得懂、只准 localhost、檔名帶畫面和大小", () => {
   assert.deepStrictEqual(parseSizes("1100x640, p375").map(s => [s.name, s.w, s.h, s.phone]), [["1100x640", 1100, 640, false], ["p375", 375, 740, true]]);
@@ -275,6 +288,15 @@ T("emu_proxy：沒有代理什麼都不加；有代理時連自己直接連、�
   const go = args => JSON.parse(spawnSync(process.execPath, [...args, "-e", code], { cwd: require("path").join(__dirname, "..", ".."), encoding: "utf8", timeout: 20000, env }).stdout);
   assert.deepStrictEqual(go(px.proxyArgs(env)), { local: "local", seen: ["outside.test:443"] });
   assert.strictEqual(go([]).local, "blocked", "不帶這支會被擋：哪天 firebase-tools 或 undici 自己修好了，這支就可以拿掉");
+});
+
+T("wt --look：只給分支就好；跟開工、收掉的選項混用就停", () => {
+  assert.strictEqual(wt.parseArgs(["--look", "claude/某分支"]).look, "claude/某分支");
+  assert.strictEqual(wt.parseArgs(["--look", "origin/yuga/書名"]).look, "yuga/書名");
+  for (const extra of [["--name", "x"], ["--dir", "x"], ["--branch", "claude/y"], ["--road", "做事情啦"], ["--where", "賭場"], ["--remove"]]) assert.throws(() => wt.parseArgs(["--look", "claude/a", ...extra]), /只是拿來看/, extra[0]);
+});
+T("wt --look：沒寫分支、寫了怪的就停", () => {
+  for (const bad of [[], ["--remove"], ["a b"], ["a..b"]]) assert.throws(() => wt.parseArgs(["--look", ...bad]), /哪個分支/);
 });
 
 console.log(`${pass} passed, ${fail} failed（重複用的腳本）`);

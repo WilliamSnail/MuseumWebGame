@@ -5,9 +5,11 @@
 //   --js "document.querySelector('.tb-menu').click()"   照之前先跑一段（可以給好幾次，照順序；檔名 .js 也行；可以 await）
 //   --measure "一段 JS"   每種大小量一次，印出回傳的東西。--full 照整頁（連捲不到的）。--wait 毫秒（預設 4000）。--chrome-arg 加瀏覽器的啟動參數
 //   --film "按下去的 JS" [--sec 3] [--clip ".altar"] [--frames 16]   動畫連拍：按下去以後連照幾秒，拼成一張格子圖（每格寫第幾秒）；頁面有錯會印出來。立體的（three.js）會自動開 WebGL
+//   --join 800   照完再把每種大小並排成壹張（拼圖、對照，高 800），存成 資料夾/並排.png。已經有的圖：npm run shot -- --join 800 舊.png 新.png --out 前後.png
+// 一次三種大小以上、或 --film 會排隊（heavy.cjs）
 // 寬 900 以下模擬觸控手機，以上照電腦。只准 localhost。要登入才看得到的用同資料夾的 shot_login.cjs（它也是叫這支）。
 const fs = require("fs"), path = require("path"), os = require("os");
-const U = require("../../check/ui_check.cjs"), { SIZES, turned } = require("../../check/ui_reach.cjs");
+const U = require("../../check/ui_check.cjs"), { SIZES, turned } = require("../../check/ui_reach.cjs"), { askWeb } = require("../web_idle.cjs");
 const sleep = ms => new Promise(r => setTimeout(r, ms)), DEFAULT = "d1707,d1366,p375,p360";
 function parseSizes(s) {
   const list = String(s || DEFAULT).split(",").map(x => x.trim()).filter(Boolean);
@@ -36,13 +38,26 @@ async function filmSheet(B, s, js, { sec, clip, frames, file }) {
   await B.evaluate(`document.body.style.cssText="margin:0;background:#000;display:grid;align-content:start;grid-template-columns:repeat(${cols},${w}px)";document.body.innerHTML=${JSON.stringify(pick.map(([at, d]) => `<div style="position:relative;height:${h}px"><img src="data:image/jpeg;base64,${d}" style="width:100%;height:100%"><b style="position:absolute;left:4px;top:2px;font:14px sans-serif;color:#fff;text-shadow:0 0 3px #000">${(at / 1000).toFixed(1)}</b></div>`).join(""))};Promise.all([...document.images].map(i=>i.decode())).then(()=>1)`);
   const r = await B.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width: cols * w, height: rows * h, scale: 1 } }); fs.writeFileSync(file, Buffer.from((r.result || r).data, "base64")); return `照了 ${got.length} 張${errs ? `　頁面有錯：${errs}` : ""}`;
 }
+// 並排：幾張圖縮成一樣高，左到右拼成一張
+async function joinSheet(B, files, high, file) {
+  const pics = files.map(f => { const b = fs.readFileSync(f); if (b.toString("latin1", 1, 4) !== "PNG") throw new Error(`只能並排 PNG：${f}`); return { w: Math.round(b.readUInt32BE(16) * high / b.readUInt32BE(20)), d: b.toString("base64") }; }), wide = pics.reduce((a, p) => a + p.w + 12, -12);
+  await B.send("Emulation.setDeviceMetricsOverride", { width: wide, height: high, deviceScaleFactor: 1, mobile: false }); await B.send("Page.navigate", { url: "about:blank" }); await sleep(150);
+  await B.evaluate(`document.body.style.cssText="margin:0;background:#000;display:flex;gap:12px"`);
+  for (const p of pics) await B.evaluate(`(async()=>{const i=new Image();i.style.cssText="flex:none;width:${p.w}px;height:${high}px";i.src="data:image/png;base64,${p.d}";await i.decode();document.body.append(i)})()`);
+  await sleep(100); const r = await B.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width: wide, height: high, scale: 1 } });
+  fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from((r.result || r).data, "base64")); console.log(`並排：${file}`);
+}
 const code = s => (/\.js$/.test(s) && fs.existsSync(s) ? fs.readFileSync(s, "utf8") : s);
 
 async function main(args) {
-  const val = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; }, all = k => args.flatMap((a, i) => (a === k ? [args[i + 1]] : [])), used = new Set(args.flatMap((a, i) => (/^--(size|sizes|out|dir|js|measure|wait|chrome-arg|film|sec|clip|frames)$/.test(a) ? [i, i + 1] : [])));
-  const target = args.find((a, i) => !used.has(i) && !a.startsWith("--")); if (!target) throw new Error('用法：npm run shot -- "http://localhost:5287/#lobby" [--size p375,d1366] [--out 資料夾]');
+  const val = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; }, all = k => args.flatMap((a, i) => (a === k ? [args[i + 1]] : [])), used = new Set(args.flatMap((a, i) => (/^--(size|sizes|out|dir|js|measure|wait|chrome-arg|film|sec|clip|frames|join)$/.test(a) ? [i, i + 1] : [])));
+  const free = args.filter((a, i) => !used.has(i) && !a.startsWith("--")), high = +(val("--join") || 0), target = free[0]; if (args.includes("--join") && !(high >= 100)) throw new Error("--join 後面要寫高度，例如 --join 800");
+  if (high && free.length && free.every(a => /\.png$/i.test(a))) { const B = await U.openBrowser(true, []); try { await joinSheet(B, free, high, path.resolve(val("--out") || path.join(os.tmpdir(), "shot_out", "並排.png"))); } finally { B.close(); } return; }
+  if (!target) throw new Error('用法：npm run shot -- "http://localhost:5287/#lobby" [--size p375,d1366] [--out 資料夾]');
   const url = new URL(localOnly(target)), sizes = parseSizes(val("--size") || val("--sizes")), out = val("--out") || val("--dir"), wait = +(val("--wait") || 4000), js = all("--js").map(code), measure = val("--measure") && code(val("--measure")), film = val("--film") && code(val("--film"));
+  if (sizes.length >= 3 || film) { const h = require("../heavy.cjs"); h.low(); h.waitTurn("批次截圖"); }
   sizes.forEach(s => fs.mkdirSync(path.dirname(outPath(out, s, sizes.length > 1)), { recursive: true }));
+  const web = await askWeb(url.href); if (web && path.relative(web.root, path.join(__dirname, "..", "..", ".."))) console.log(`⚠ 照的是 ${web.root} 開的網頁，不是這個資料夾`); // 12-23：舊的沒關掉，埠還佔著
   const B = await U.openBrowser(true, all("--chrome-arg").concat(film ? ["--enable-unsafe-swiftshader"] : []));
   try {
     for (const s of sizes) {
@@ -55,8 +70,9 @@ async function main(args) {
       for (const c of js) { await B.evaluate(c); await sleep(700); }
       if (film) { const f = outPath(out, s, sizes.length > 1), n = await filmSheet(B, s, film, { sec: +(val("--sec") || 3), clip: val("--clip"), frames: +(val("--frames") || 16), file: f }); console.log(`${s.w}x${s.h}：${f}　${n}`); continue; }
       const got = measure ? await B.evaluate(measure) : undefined, r = await B.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: args.includes("--full") }), f = outPath(out, s, sizes.length > 1);
-      fs.writeFileSync(f, Buffer.from((r.result || r).data, "base64")); console.log(`${s.w}x${s.h}：${f}${got === undefined ? "" : "　" + (typeof got === "string" ? got : JSON.stringify(got))}`);
+      fs.writeFileSync(f, Buffer.from((r.result || r).data, "base64")); console.log(`${s.w}x${s.h}：${f}${got === undefined ? "" : "　" + (typeof got === "string" ? got : JSON.stringify(got))}`); for (const x of B.takeErrors().slice(0, 5)) console.log(`  ⚠ 頁面程式出錯：${x}`);
     }
+    if (high && sizes.length > 1 && !film) await joinSheet(B, sizes.map(s => outPath(out, s, true)), high, path.join(path.dirname(outPath(out, sizes[0], true)), "並排.png"));
   } finally { B.close(); }
 }
 module.exports = { parseSizes, localOnly, outPath };

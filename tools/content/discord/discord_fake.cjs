@@ -122,7 +122,8 @@ async function outClear() {
 const outSetup = async o => { await outClear(); await fsSet("discordTest/out", o); };
 const outDocs = async prefix => (await fsList("discordOutbox")).filter(d => d.id.startsWith(prefix + "-"));
 const sentDocs = async () => fsList("discordTestSent");
-const setHouse = bankroll => fsSet("casinoHouse/main", { data: JSON.stringify({ v: 1, bankroll, hands: 0, day: taipeiDay(), reopened: 0 }) });
+// 只改莊家的錢，其他留著：整份換掉的話，伺服器下一步會先補算今天旅客的收入，莊家馬上又有錢，怎麼打都不會破產（12-24）
+const setHouse = async bankroll => { const d = await fsGet("casinoHouse/main"), h = d ? JSON.parse(d.data) : { v: 1, hands: 0, day: taipeiDay(), reopened: 0 }; h.bankroll = bankroll; return fsSet("casinoHouse/main", { data: JSON.stringify(h) }); };
 const houseNow = async () => JSON.parse((await fsGet("casinoHouse/main")).data).bankroll;
 
 async function single() {
@@ -137,8 +138,8 @@ async function all() {
   await fsSet("discordTest/config", { publicKey: PUB_HEX, guildId: GUILD });
   const day = taipeiDay();
   await fsSet(`discordJoinDay/${day}`, { n: 0 });
-  const cfg = require("../../../test/load_shared.cjs").load().NUM.discord;
-  const BONUS = cfg.linkBonus, START = require("../../../test/load_shared.cjs").load().NUM.casino.startChips;
+  const SHARED = require("../../../test/load_shared.cjs").load({ __realMoney: true }), NUMS = SHARED.NUM; // 伺服器用的是真的數字；load() 預設換成測試用的舊量級（開場 100 萬）
+  const BONUS = NUMS.discord.linkBonus, START = NUMS.casino.startChips, TEA = SHARED.CAS_MENU.find(x => x.id === "tea");
 
   // ---- 入口：簽名、PING、設定、伺服器 ----
   let firstMs = null;
@@ -214,7 +215,7 @@ async function all() {
   });
   await check("錯碼：說不對、剩幾次；打錯太多次暫時擋，連對的碼也不收", async () => {
     let r;
-    for (let i = 1; i <= cfg.triesMax; i++) { r = await say("/pepe-綁定 000000", D.lock); has(r.text, "不對"); assert.strictEqual(r.flags, 64); }
+    for (let i = 1; i <= NUMS.discord.triesMax; i++) { r = await say("/pepe-綁定 000000", D.lock); has(r.text, "不對"); assert.strictEqual(r.flags, 64); }
     has(r.text, "還能試 0 次");
     r = await say(`/pepe-綁定 ${aliceCode}`, D.lock); has(r.text, "休息", "分鐘");
     assert.ok(await fsGet(`discordCodes/L${aliceCode}`), "擋住的時候碼不能被用掉");
@@ -251,7 +252,7 @@ async function all() {
     const pk = await bob.call("casino", { act: "peek" }); assert.strictEqual(pk.result.chips, before + BONUS, "賭場讀得到");
   });
   await check("/pepe-籌碼：本人看得到、有暱稱和籌碼；沒有 email", async () => {
-    const r = await say("/pepe-籌碼", D.a); assert.strictEqual(r.flags, 64); has(r.text, "Alice", "2,000,000"); hasNot(r.text, "@", "test.example", "dev.local");
+    const r = await say("/pepe-籌碼", D.a); assert.strictEqual(r.flags, 64); has(r.text, "Alice", (START + BONUS).toLocaleString("en-US")); hasNot(r.text, "@", "test.example", "dev.local");
   });
   await check("有戴稱號的人 /pepe-籌碼 也顯示稱號（titles/{uid}）", async () => {
     await rtdbSet(`titles/${alice.uid}`, { id: "bj", name: "天生壹對" });
@@ -378,7 +379,7 @@ async function all() {
     has((await say("/pepe-加入", J.d1)).text, "不能再自己加入"); await fsSet(`invites/${erin.email}`, { source: "discord" });
   });
   await check("每天最多 5 人：滿了 /pepe-加入 回「今天名額滿了，請找翊文」，已發出去的連結也不能用", async () => {
-    const c = codeOf((await say("/pepe-加入", J.d7)).text); await fsSet(`discordJoinDay/${day}`, { n: cfg.joinPerDay });
+    const c = codeOf((await say("/pepe-加入", J.d7)).text); await fsSet(`discordJoinDay/${day}`, { n: NUMS.discord.joinPerDay });
     has((await say("/pepe-加入", randId())).text, "名額滿了", "翊文");
     const g = await gameUser("太晚"); const r = await g.call("join", { code: c }); assert.ok(!r.ok && /名額/.test(r.message), JSON.stringify(r)); assert.strictEqual(await fsGet(`members/${g.uid}`), null);
     await fsSet(`discordJoinDay/${day}`, { n: 0 });
@@ -395,7 +396,6 @@ async function all() {
 
   // ---- 沒設定 ----
   // ---- 第二步：遊戲大事發到頻道 ----
-  const NUMS = require("../../../test/load_shared.cjs").load().NUM;
   const joinViaDiscord = async name => { // 一個新的人靠 /pepe-加入 的連結成為館友
     await fsSet(`discordJoinDay/${day}`, { n: 0 });
     const r = await say("/pepe-加入", randId()); const c = /join=([a-z0-9]{16})/.exec(r.text)[1];
@@ -461,6 +461,7 @@ async function all() {
     const o = await waitFor(async () => { const d = await fsGet("discordOutbox/join-oldone"); return d && d.status !== "pending" ? d : null; });
     assert.ok(o && o.status === "skipped" && o.reason === "old", JSON.stringify(o)); assert.strictEqual((await sentDocs()).length, 0);
   });
+  const rich = await houseNow(); // 下面三項把莊家弄破產，測完要還回去，不然後面的牌發不了
   const econUser = async () => { const u = await member("拚" + Math.random().toString(36).slice(2, 6)); return u; };
   await check("莊家破產（拚經濟失敗把莊家拚到負的）→ 頻道發一則「莊家破產了」", async () => {
     await outSetup({ token: true }); await setHouse(0);
@@ -495,6 +496,7 @@ async function all() {
     const o = await waitFor(async () => (await outDocs("breaker")).find(x => x.status === "sent")); assert.ok(o, JSON.stringify(await outDocs("breaker")));
     has((await sentDocs()).find(x => x.id === o.id).content, u.name, "打到破產");
   });
+  await setHouse(rich);
   await check("實況開播 → 頻道發一則；斗內 → 發感謝（有兩人暱稱和金額），斗內冷卻是 1 分鐘（第二筆馬上來被擋，改舊後可以發）", async () => {
     await outSetup({ token: true }); await fsDel("casinoLive/main");
     const s = await member("主播Ann"), d = await member("路人Bo"), d2 = await member("路人Cy");
@@ -620,7 +622,17 @@ async function all() {
   await check("次數和上限跟遊戲共用：拚經濟壹天 3 次（遊戲 2 次 + Discord 1 次），第 4 次兩邊都被擋", async () => {
     const u = await bindNew("拚經濟共用"); const per = NUMS.casino.econ.perDay;
     for (let i = 0; i < per - 1; i++) assert.ok((await u.call("casino", { act: "econ" })).result.ok !== false);
-    const r = await say("/pepe-拚經濟", u.did); assert.strictEqual(r.flags, 0, r.text); has(r.text, "拚了壹次經濟", "拚 經濟，做 就對了", "今天還能拚 0 次"); hasNot(r.text, "理智", "@");
+    const r = await say("/pepe-拚經濟", u.did); assert.strictEqual(r.flags, 0, r.text); has(r.text, "選壹張政策", "成功率", "今天還能拚 1 次"); hasNot(r.text, "理智", "@"); assert.strictEqual(btns(r).length, 3);
+    assert.strictEqual((await walletOf(u.uid)).ec.n, per - 1, "只看卡不算次數");
+    const other = await press(btns(r)[0], (await bindNew("別人")).did); assert.strictEqual(other.flags, 64); has(other.text, "這不是你的"); assert.strictEqual((await walletOf(u.uid)).ec.n, per - 1);
+    const [a, b] = await Promise.all([press(btns(r)[0], u.did), press(btns(r)[0], u.did)]); assert.strictEqual((await walletOf(u.uid)).ec.n, per, "連按兩下只算壹次"); // 壹個照拚，另壹個說畫面不是最新的
+    let last = [a, b].find(x => x.type === 7 && !x.text.includes("畫面不是最新的")); assert.ok(last, a.text + "｜" + b.text); has(last.text, "拚 經濟，做 就對了"); hasNot(last.text, "理智", "@", "undefined");
+    const back = await say("/pepe-拚經濟", u.did); // 過了第壹關：重新打指令會接著拚；沒過：今天拚夠了
+    if (btns(last).length) {
+      has(back.text, "正在拚"); const h0 = await houseNow(), stop = btns(last).find(x => x.startsWith("ec:stop:")); last = await press(stop, u.did); assert.strictEqual(last.type, 7); has(last.text, "拚了壹次經濟", "收手"); assert.ok((await houseNow()) > h0, "撥款進莊家");
+      const h1 = await houseNow(), twice = await press(stop, u.did); assert.strictEqual(twice.flags, 64); has(twice.text, "不是最新的"); assert.strictEqual(await houseNow(), h1, "收手連按兩下不會再撥壹次");
+    }
+    has(last.text, "今天拚夠了"); assert.strictEqual(btns(last).length, 0);
     const r2 = await say("/pepe-拚經濟", u.did); assert.strictEqual(r2.flags, 64); has(r2.text, "今天拚夠了");
     const g = await u.call("casino", { act: "econ" }); assert.ok(g.result.ok === false, "遊戲這邊也被擋");
     assert.strictEqual((await walletOf(u.uid)).ec.n, per);
@@ -642,7 +654,7 @@ async function all() {
     const other = await press(sel.custom_id, randId(), { menu: true, values: ["tea"] }); assert.strictEqual(other.flags, 64); has(other.text, "不是你的");
     const w0 = (await walletOf(u.uid)).chips; const buy = await press(sel.custom_id, u.did, { menu: true, values: ["tea"] });
     assert.strictEqual(buy.type, 7); has(buy.text, "冰涼啤酒", "謝謝"); hasNot(buy.text, "理智"); assert.strictEqual(buy.comps[0].components[0].type, 3, "選單還在，可以再買");
-    assert.strictEqual((await walletOf(u.uid)).chips, w0 - 1750);
+    assert.strictEqual((await walletOf(u.uid)).chips, w0 - TEA.price);
     const poor = await press(sel.custom_id, u.did, { menu: true, values: ["admiral"] }); // 200 萬，買得起（100 萬 + 獎勵）？買不起就會說錢不夠
     assert.strictEqual(poor.type, 7);
     const bad = await press(sel.custom_id, u.did, { menu: true, values: ["不存在的"] }); assert.strictEqual(bad.type, 7);
@@ -658,7 +670,7 @@ async function all() {
     w = await walletOf(u.uid); assert.strictEqual(w.loan.list.reduce((a, x) => a + x.amt, 0), L.limit, "共用壹個額度");
     const full = await say("/pepe-借錢", u.did); assert.strictEqual(full.flags, 64); has(full.text, "額度用完了");
     const soon = await u.call("casino", { act: "repay" }); assert.strictEqual(soon.result.ok, false, "借了 15 分鐘內不能還");
-    w = await walletOf(u.uid); w.loan.list.forEach(x => { x.at = Date.now() - 3600000; }); await fsSet(`casinoWallets/${u.uid}`, { data: JSON.stringify(w) }); // 當作壹小時前借的
+    w = await walletOf(u.uid); w.loan.list.forEach(x => { x.at = Date.now() - 3600000; x.day = SHARED.casAddDays(x.day, -1); }); await fsSet(`casinoWallets/${u.uid}`, { data: JSON.stringify(w) }); // 當作昨天借的：當天借當天還，額度不會升
     const back = await u.call("casino", { act: "repay" }); assert.ok(back.ok && back.result.ok !== false, JSON.stringify(back));
     assert.strictEqual((await walletOf(u.uid)).loan.limit, Math.ceil(L.limit * (100 + L.limitPct) / 100), "準時還清，額度多 limitPct%");
     await setChips(u, -100);
@@ -673,7 +685,7 @@ async function all() {
     const u = await bindNew("借錢提醒"); await setChips(u, 500);
     const bj = await say("/pepe-21點 5000", u.did); assert.strictEqual(bj.flags, 64); has(bj.text, "你才沒那麼有錢", "/pepe-借錢"); hasNot(bj.text, "理智");
     const small = await say("/pepe-21點 5", u.did); has(small.text, "最少要下"); hasNot(small.text, "/pepe-借錢");
-    const m = await say("/pepe-餐車", u.did), sel = m.comps[0].components[0];
+    await setChips(u, TEA.price - 1); const m = await say("/pepe-餐車", u.did), sel = m.comps[0].components[0];
     const buy = await press(sel.custom_id, u.did, { menu: true, values: ["tea"] }); assert.strictEqual(buy.type, 7); has(buy.text, "你沒有錢", "/pepe-借錢");
     const used = await bindNew("借完不提醒"); await used.call("casino", { act: "borrow", amt: "max" }); await setChips(used, 100);
     const ub = await say("/pepe-21點 5000", used.did); has(ub.text, "你才沒那麼有錢"); hasNot(ub.text, "/pepe-借錢");

@@ -20,8 +20,9 @@ import { LIMITED_ITEMS, NUM } from "../core/config.js";
 import { LIMITED_TEXT } from "../core/systems_text.js";
 import { addDays, clampN, grantOption, isFree, isUnlocked, limitedHome } from "../core/logic_base.js";
 import { weekIndex } from "../core/logic_base.js";
-import { cellarOpen, pocketGain, pocketPick } from "../cellar/items.js";
+import { pocketGain, pocketPick } from "../cellar/items.js";
 import { holidayOf, holidaysOn } from "../story/holidays.js";
+import { hatAdd, hatGive } from "./hatcraft.js";
 
 export const SIGNIN_VERSION = 1;
 const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -33,7 +34,7 @@ export function newSignin() { return { v: SIGNIN_VERSION, count: 0, days: {}, we
 export function fixSignin(s) {
   const out = newSignin();
   if (!isBox(s)) return out;
-  if (isBox(s.days)) Object.entries(s.days).forEach(([d, x]) => { if (isDate(d) && isBox(x)) out.days[d] = { n: Number.isInteger(x.n) && x.n > 0 ? x.n : 0, k: Number.isInteger(x.k) ? x.k : 0, hol: typeof x.hol === "string" ? x.hol : null }; });
+  if (isBox(s.days)) Object.entries(s.days).forEach(([d, x]) => { if (!isDate(d) || !isBox(x)) return; out.days[d] = { n: Number.isInteger(x.n) && x.n > 0 ? x.n : 0, k: Number.isInteger(x.k) ? x.k : 0, hol: typeof x.hol === "string" ? x.hol : null }; if (isDate(x.mk)) out.days[d].mk = x.mk; }); // mk：哪天補的（讀檔丟掉的話，館友證的「補簽幾次」重開會變 0）
   if (isBox(s.weeks)) Object.entries(s.weeks).forEach(([w, x]) => { if (/^-?\d+$/.test(w) && isBox(x) && typeof x.item === "string") out.weeks[w] = { item: x.item, got: isDate(x.got) ? x.got : null, dup: !!x.dup }; });
   const n = Object.keys(out.days).length;
   out.count = Number.isInteger(s.count) && s.count >= n ? s.count : n;
@@ -75,6 +76,8 @@ export function ownsLimited(P, id) {
   return !!limitedBox(P).got[id];
 }
 // 材料剩幾份（自由模式不用材料：當作用不完）
+// 已經有的帽子又拿到：多壹頂（決定 0231，打開以後），不是換成靈感。畫面寫的字也看這個
+export const moreHat = (P, it) => !!it && it.cat === "帽子" && NUM.hats.open && !isFree(P);
 export function stockOf(P, opt) { return isFree(P) ? Infinity : limitedBox(P).stock[opt] || 0; }
 // 做抱枕用掉一份材料（logic.js 的 makePillow 叫）。不是限定的材料就不用。回傳 true＝夠用
 export function isLimitedMat(opt) { return LIMITED_ITEMS.some(x => x.kind === "mat" && x.opt === opt); }
@@ -87,7 +90,7 @@ export function useStock(P, opt) {
   return true;
 }
 // 給一樣限定的東西。n：材料給幾份（不給就用 LIMITED_ITEMS 的 n）。回傳 { id, kind, dup, insp, n, events }
-//   帽子、裝飾已經有了：換成 NUM.signin.dupInsp 靈感（dup: true）。材料一直疊上去。
+//   帽子、裝飾已經有了：換成 NUM.signin.dupInsp 靈感（dup: true）。材料一直疊上去。帽子要素材（決定 0231）打開以後，又拿到同一頂＝手上多一頂（n: 1，不是 dup）。
 export function grantLimited(P, id, today, n) {
   const it = limitedItem(id), box = limitedBox(P);
   const out = { id, kind: it ? it.kind : null, dup: false, insp: 0, n: 0, events: [] };
@@ -100,6 +103,7 @@ export function grantLimited(P, id, today, n) {
   }
   const have = it.kind === "part" ? isUnlocked(P, it.cat, it.opt) : !!box.got[id];
   if (have) {
+    if (moreHat(P, it)) { hatAdd(P, it.opt); out.n = 1; return out; }
     out.dup = true; out.insp = NUM.signin.dupInsp;
     P.insp = (P.insp || 0) + out.insp;
     return out;
@@ -199,7 +203,8 @@ export function signIn(save, P, today) {
   const addInsp = (v, why) => { if (!v) return; P.insp = (P.insp || 0) + v; gains.push({ kind: "insp", n: v, why }); };
   const addMood = (v, why) => { if (!v) return; const b = P.mood || 0; P.mood = clampN(b + v, 0, 99); gains.push({ kind: "mood", n: P.mood - b, why }); };
   addInsp(reward.insp, "day"); addMood(reward.mood, "day");
-  if (cellarOpen()) { const g = pocketGain(P, pocketPick(n)); if (g.id) gains.push({ kind: "pocket", id: g.id, n: 1, why: "day" }); else gains.push({ kind: "insp", n: g.insp, why: "day" }); } // 地下的道具，壹天壹樣（決定 0208）
+  { const g = pocketGain(P, pocketPick(n)); if (g.id) gains.push({ kind: "pocket", id: g.id, n: 1, why: "day" }); else gains.push({ kind: "insp", n: g.insp, why: "day" }); } // 地下的道具，壹天壹樣（決定 0208）
+  { const g = hatGive(P, "sign"); if (g) gains.push({ kind: "hat", id: g.id, n: g.n, why: "day" }); } // 帽布（決定 0231）。補簽沒有：補簽花週章，週章可以用籌碼換
   let holidayGot = null;
   if (holiday && holiday.reward) {
     const R = holiday.reward;
@@ -252,7 +257,7 @@ export function signMakeup(save, P, date, today, story) {
   const n = S.count, k = cycleDay(n), reward = cycleReward(k), gains = [], events = [];
   if (reward.insp) { P.insp = (P.insp || 0) + reward.insp; gains.push({ kind: "insp", n: reward.insp, why: "day" }); }
   if (reward.mood) { const b = P.mood || 0; P.mood = clampN(b + reward.mood, 0, 99); gains.push({ kind: "mood", n: P.mood - b, why: "day" }); }
-  if (cellarOpen()) { const g = pocketGain(P, pocketPick(n)); if (g.id) gains.push({ kind: "pocket", id: g.id, n: 1, why: "day" }); else gains.push({ kind: "insp", n: g.insp, why: "day" }); }
+  { const g = pocketGain(P, pocketPick(n)); if (g.id) gains.push({ kind: "pocket", id: g.id, n: 1, why: "day" }); else gains.push({ kind: "insp", n: g.insp, why: "day" }); }
   const hol = holidayOf(date);
   S.days[date] = { n, k, hol: hol ? hol.key : null, mk: today }; // mk：哪天補的
   const week = weekProgress(save, today);

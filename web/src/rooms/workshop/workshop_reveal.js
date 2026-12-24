@@ -5,15 +5,17 @@
 // ================================================================
 import { GEN_TEXT, NUM } from "../../../../shared/core/config.js";
 import { FAILED_WORK_TEXT, PERFECT_WORK_TEXT } from "../../../../shared/core/content.js";
-import { CORE_TOTAL, FAILED, RARITY_ORDER, RNG, ROLLED, codexCount, d100Faces, describePepe, fill, finishMake, isFree, isUnlocked, num, pad, pepeKey, pickOne, pushRoll, rarityOfRoll, rarityRank, spendRange, usable } from "../../../../shared/core/logic.js";
-import { hasUp } from "../../../../shared/core/logic_base.js";
+import { LOOK_TOTAL, lookCount } from "../../../../shared/core/codex.js";
+import { FAILED, RARITY_ORDER, RNG, ROLLED, codexCount, d100Faces, describePepe, fill, finishMake, isFree, isUnlocked, num, pad, pepeKey, pickOne, pushRoll, rarityOfRoll, rarityRank, spendRange, usable } from "../../../../shared/core/logic.js";
+import { hasUp, isCapMat } from "../../../../shared/core/logic_base.js";
+import { hatMadeText } from "../../../../shared/social/hatcraft.js";
 import { cellarPickFx, hasTalent, rerollTens, rerollsLeft, skillCheck } from "../../../../shared/core/systems.js";
 import { P, RCOLOR, ROOM_NAMES, SCREENS, checkEnding, frogHTML, go, limitPill, noteCraft, persist, rdot, sanFlow, sanWords, showEvents, updateStatus } from "../../core/ui_core.js";
 import { UI, btn, h, icon, later, note, snd, wait } from "../../core/ui_dom.js";
 import { roomHead } from "../../core/ui_room.js";
 import { FX } from "../../fx/fx.js";
 import { enliven } from "../ui_curio.js";
-import { benchStage, nextCellar, quietGo, rarityRanges } from "./workshop_parts.js";
+import { benchStage, quietGo, rarityRanges } from "./workshop_parts.js";
 
 const SHORT = { 傳說級稀有: "傳說" }; // 尺上的字：最窄的那壹段放不下五個字
 const big = (label, sub, onClick) => h("button", { type: "button", class: "wb-make", onClick }, h("b", null, label), sub ? h("span", null, sub) : null);
@@ -32,20 +34,19 @@ SCREENS.reveal = (root, params) => {
   const pick0 = params.res ? params.res.pick : params.pick;
   if (fusionRoom) { frogBox.append(h("span", { class: "wb-q" }, "？")); plate.append(h("b", null, "剛融合好的佩佩"), h("small", null, "擲完骰才揭開")); }
   else { const d = describePepe(pick0); frogBox.innerHTML = frogHTML(pick0); plate.append(h("b", null, d.title), h("span", null, d.extra), h("small", null, "稀有度：做出來才知道")); }
-  let tray = null, show3d = null; // 要放在 reveal() 前面：自由模式不擲骰，直接揭曉
+  let tray = null, show3d = null, drag = null; // 要放在 reveal() 前面：自由模式不擲骰，直接揭曉。drag ＝ { min, max, set } 滑軌能拖到哪裡；沒有就是不能花
   const ready3d = import("./workshop_3d.js").then(m => { show3d = m.revealShow; }, () => {}); // 立體的演出先載好，按「就這樣」才不用等
   if (params.res) { ready3d.then(() => reveal(params.res)); return; }
 
   let natural = params.roll.total, pushed = false, spent = 0;
   const fu = params.fusion || null, blood = fu ? fu.blood || 0 : 0;
-  const pm = UI.pendingMake = { pick: params.pick, natural, spent: 0, pushed: false, done: false, fusion: fu };
+  const pm = UI.pendingMake = { pick: params.pick, natural, spent: 0, pushed: false, done: false, fusion: fu, hat: params.hat };
   const sync = () => { pm.natural = natural; pm.spent = spent; pm.pushed = pushed; };
 
   const trayHost = h("div", { class: "wb-dice" }), rule = h("div", { class: "wb-rule" }), spend = h("div", { class: "wb-spend" }), act = h("div", { class: "wb-act" }), rname = h("div", { class: "wb-rname" });
   panel.append(trayHost, rule, spend, act);
 
   // 1～100 的尺：每壹段是壹級；還沒解鎖的寫擲到會算哪壹級；牌子指著現在的點數。可以花心情時，尺下面多壹根滑軌，牌子變成把手，往左拉
-  let drag = null; // { min, max, set }：能拖到哪裡；沒有就是不能花
   const drawRule = eff => {
     rule.classList.toggle("can", !!drag);
     const words = rarityRanges().map(r => `${r.from} 到 ${r.to}：${r.name}`).join("、");
@@ -159,7 +160,7 @@ SCREENS.reveal = (root, params) => {
       if (lucky && lucky.success) note(`幸運 ${lucky.roll.total} ≤ ${lucky.target}：賭徒笑了笑，不用做理智檢定`, "good");
       else await sanFlow(NUM.pushSan, null, "孤注一擲", { noInvoluntary: true, anchor: trayHost, uk: "push" });
       if (pm.done) return;
-      if (P.dark) { pm.done = true; finishMake(P, params.pick, { natural, spent: 0, pushed: true }); persist(); await checkEnding(); return; }
+      if (P.dark) { pm.done = true; finishMake(P, params.pick, { natural, spent: 0, pushed: true, hat: params.hat }); persist(); await checkEnding(); return; }
     }
     drawPanel();
   };
@@ -174,7 +175,7 @@ SCREENS.reveal = (root, params) => {
   const accept = () => {
     if (pm.done) return;
     pm.done = true; UI.pendingMake = null;
-    const res = finishMake(P, params.pick, { natural, spent, pushed, fusion: fu });
+    const res = finishMake(P, params.pick, { natural, spent, pushed, fusion: fu, hat: params.hat });
     noteCraft(); // 館內股票：手作坊今天有人做過
     persist();
     reveal(res);
@@ -210,16 +211,16 @@ SCREENS.reveal = (root, params) => {
     await wait(700);
     const entry = !res.failed && P.pepes[res.key];
     const flavor = res.failed ? pickOne(FAILED_WORK_TEXT) : entry && entry.title ? `名號：「${entry.title}」` : res.perfect ? pickOne(PERFECT_WORK_TEXT) : null;
-    const total = res.failed ? `失敗作 ${Object.keys(P.failed).length} 件` : `圖鑑 ${codexCount(P)}／${num(CORE_TOTAL)}`;
+    const total = res.failed ? `失敗作 ${Object.keys(P.failed).length} 件` : `長相 ${lookCount(P)}／${LOOK_TOTAL}　收藏 ${num(codexCount(P))}`;
     // 同壹隻的每壹級：有了的亮著，沒有的剩影子（不可名狀還沒解鎖就不露面）。只有電腦放得下
     const ranks = res.failed ? null : h("div", { class: "wb-ranks" }, h("h3", null, "這壹隻的每壹級"), h("div", null, RARITY_ORDER.filter(r => r !== "不可名狀" || isUnlocked(P, ROLLED, r)).map(r => {
       const p = Object.assign({}, res.pick, { [ROLLED]: r }), got = !!P.pepes[pepeKey(p)], me = r === res.pick[ROLLED];
       return h("span", { class: (got ? "got" : "") + (me ? " me" : "") }, h("i", { html: frogHTML(p, got ? { fx: true } : {}), "aria-hidden": "true" }), h("b", null, rdot(r), " ", SHORT[r] || r), h("small", null, me ? "這次做的" : got ? "有了" : "還沒有"));
     })));
-    const fx = res.failed ? null : cellarPickFx(res.pick, { rarityKnown: true, perfect: res.perfect, next: nextCellar() }); // 11-14：做好的成品，地下的效果
+    const fx = res.failed ? null : cellarPickFx(res.pick, { rarityKnown: true, perfect: res.perfect }); // 11-14：做好的成品，地下的效果
     panel.replaceChildren(
       h("div", { class: "wb-new" + (res.isNew ? "" : " had") }, h("b", null, res.isNew ? "新收藏！" : "這種你已經有了"), h("span", null, total)),
-      h("div", { class: "wb-saying" }, h("p", null, fill(GEN_TEXT.done, d.full), " ", GEN_TEXT.gift), flavor ? h("p", { class: "wb-aside" }, flavor) : null),
+      h("div", { class: "wb-saying" }, h("p", null, fill(GEN_TEXT.done, d.full), " ", GEN_TEXT.gift), flavor ? h("p", { class: "wb-aside" }, flavor) : null, res.noHat ? h("p", { class: "wb-aside" }, `手上已經沒有「${res.noHat}」了，這隻沒有戴。`) : params.hatTo !== undefined ? h("p", { class: "wb-aside" }, res.failed ? `「${params.pick.帽子}」拿回來了，沒有磨到。` : `「${params.pick.帽子}」${hatMadeText(params.pick.帽子, params.hatTo || 0, params.hatLast)}`) : !free && params.pick && isCapMat(params.pick.帽子) ? h("p", { class: "wb-aside" }, res.failed ? `「${params.pick.帽子}」拿回來了，材料還在。` : `「${params.pick.帽子}」的材料用掉了。`) : null),
       h("div", { class: "wb-fxs" }, fx ? [h("h3", null, "在地下會什麼", h("small", null, fx.next ? `${fx.role}・力氣 ${fx.power}` : `強度 ${fx.power}`)),
         fx.lines.filter(f => !fx.next || f.where !== "力氣" || /失敗作/.test(f.name)).map(f => h("div", null, h("b", null, f.name), h("span", null, f.text))), fx.lines.length ? null : h("p", null, "這壹隻的帽子和姿勢沒有地下的效果，只是好看。")] : null), ranks || "");
     await wait(500);
@@ -232,6 +233,7 @@ SCREENS.reveal = (root, params) => {
       to("hall", "放進展廳", () => go("hall", { place: item })),
       to("pillow", "印成抱枕", () => { P.plPrint = (res.kind === "failed" ? "f:" : "p:") + res.key; go("pillow"); }),
       to("scroll", "去委託櫃台", () => go("commission"))));
+    const list = panel.querySelector(".wb-fxs"); if (ranks && list.scrollHeight > list.clientHeight + 2) ranks.remove(); // 效果很多行：每壹級那排先讓位（12-24，以前標題疊在效果上面）。還是放不下就在那格裡捲
     next.focus({ preventScroll: true });
     await showEvents(res.events);
     updateStatus();

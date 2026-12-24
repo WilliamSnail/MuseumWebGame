@@ -9,23 +9,25 @@
 import "../options.js"; // 地區、initializeApp：一定要最先（見 options.js）
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { bpBack, bpOpen, bpStep } from "../shared/cellar/board_party.js";
+import { bpBack, bpOpen, bpRunId, bpStep } from "../shared/cellar/board_party.js";
 import { crewBoost, crewUnit } from "../shared/cellar/crew.js";
 import { traitSum } from "../shared/core/logic_base.js";
-import { CELLAR_ITEMS, cellarOpen, pocketAll } from "../shared/cellar/items.js";
+import { CELLAR_ITEMS, pocketAll } from "../shared/cellar/items.js";
+import { hatboxReady } from "../shared/cellar/hatbox.js";
+import { hatsOut } from "../shared/social/hatcraft.js";
 import { SCENE_TRY } from "../shared/cellar/scene_try.js";
 import { casHouseFix } from "../shared/casino/wallet.js";
 import { coopNpcKey, coopNpcP } from "../shared/coop/npc.js";
 import { NUM, SKILLS } from "../shared/core/config.js";
 import { skillOf } from "../shared/core/legacy.js";
-import { ensureDay, fromKey, hashStr, taipeiDay } from "../shared/core/logic.js";
+import { ensureDay, fromKey, hashStr, pepeNameClean, taipeiDay } from "../shared/core/logic.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { npcCoopHold, npcCoopInfo, npcCoopLine } from "../shared/npc/coop.js";
-import { canStartParty, fixParty, newParty, partyBack, partyBag, partyMembers, partyPlace } from "../shared/social/party.js";
+import { canStartParty, fixParty, newParty, partyBack, partyBag, partyMembers, partyPlace, pruneProblem } from "../shared/social/party.js";
 import { nwSan } from "../shared/world/base.js";
 import { coopNpcEnd } from "./npc.js";
 import { sceneOf, trialScene } from "./scenes.js";
-import { bad, changeParty, leaveCurrent, ledParty, needMember, newId, now, partyHooks, pruneGone, rtdb, withdrawBoardInvites } from "./party.js";
+import { bad, changeParty, leaveCurrent, ledParty, memberOf, needMember, newId, now, partyHooks, pruneGone, rtdb, statusOf, withdrawBoardInvites } from "./party.js";
 
 const runRef = pid => rtdb().ref(`boardRun/${pid}`);
 const sceneNow = id => trialScene(id) || sceneOf(id, taipeiDay(now())); // 能壹起去的：scenes.js
@@ -48,7 +50,7 @@ async function step(pid, uid, act, data) {
 // 結束：隊伍回到「走完了」，旅客回館裡；壹起走完的加好感度
 async function ended(pid, run) {
   await rtdb().ref(`parties/${pid}`).update({ phase: "done", npcs: null }).catch(() => {});
-  if (!run.s.players.some(p => p.npc)) return; const back = bpBack(run, cellarOpen());
+  if (!run.s.players.some(p => p.npc)) return; const back = bpBack(run, true);
   await coopNpcEnd(back).catch(() => coopNpcEnd(back)).catch(e => console.error("壹起下地下：旅客收尾寫不進去", run.id, e));
 }
 
@@ -66,12 +68,13 @@ async function start(me, pid) {
     const members = list.map((m, i) => {
       const P = snaps[i].exists ? (JSON.parse(snaps[i].data().data).profiles || {}).challenge : null; if (!P) throw bad(`${m.nick} 要先用挑戰模式的參觀者進館`);
       ensureDay(P, today); // 只在這裡算（過期的傷清掉），不寫回去
-      const crew = m.pick.filter(k => P.pepes && P.pepes[k] && !(P.injured || {})[k]).map(k => Object.assign(crewUnit({ key: k, pick: fromKey(k), perfect: !!P.pepes[k].perfect }), { nm: P.pepes[k].nm || "" })); if (!crew.length) throw bad(`${m.nick} 帶的佩佩不能下去，要換壹隻`); crewBoost(crew, traitSum(P, "power"));
-      const have = cellarOpen() ? new Set(pocketAll(P, today).filter(x => x.ready).map(x => x.id)) : null, bag = m.bag.filter(id => CELLAR_ITEMS[id] && (!have || have.has(id))).slice(0, NUM.cellarBoard.item.carry);
-      return { id: m.id, name: m.nick, san: Math.max(10, P.sanity || 50), skills: skillsOf(P), bag, crew };
+      const out = hatsOut(P), crew = m.pick.filter(k => P.pepes && P.pepes[k] && !(P.injured || {})[k]).map(k => Object.assign(crewUnit({ key: k, pick: fromKey(k), perfect: !!P.pepes[k].perfect, out: !!out[k] }), { nm: pepeNameClean(P.pepes[k].nm).name || "" })); if (!crew.length) throw bad(`${m.nick} 帶的佩佩不能下去，要換壹隻`); crewBoost(crew, traitSum(P, "power"));
+      const have = new Set(pocketAll(P, today).filter(x => x.ready).map(x => x.id)), bag = m.bag.filter(id => CELLAR_ITEMS[id] && (have.has(id))).slice(0, NUM.cellarBoard.item.carry);
+      return { id: m.id, name: m.nick, san: Math.max(10, P.sanity || 50), skills: skillsOf(P), bag, pocket: [...have], rack: hatboxReady(P, today), crew }; // pocket：走進去以後能換的，只從存檔算，畫面報的不算
     });
     const npcs = npcIds.length ? await holdNpcs(me, pid, npcIds, today, t) : [];
-    const id = `${pid}:${t}`, run = bpOpen((party.scene && sceneNow(party.scene)) || SCENE_TRY, { id, members, npcs, seed: hashStr(id) | 0 || 1 });
+    const sc = party.scene ? sceneNow(party.scene) : SCENE_TRY; if (!sc) throw bad("日子換了，這個地方今天沒開。回大廳再下來壹次"); // 選好以後過了換日（05:00）才出發：說清楚，不要不出聲換成別的場景
+    const id = bpRunId(pid, t), run = bpOpen(sc, { id, members, npcs, seed: hashStr(id) | 0 || 1 });
     await runRef(pid).set({ r: 0, j: JSON.stringify(run) });
   } catch (e) { // 開始不了：回到準備的樣子，原因寫進隊伍，大家都看得到
     if (e && e.npcLost) await Promise.all(e.npcLost.map(n => rtdb().ref(`parties/${pid}/npcs/${n}`).remove())).catch(() => {});
@@ -90,7 +93,7 @@ async function holdNpcs(me, pid, ids, today, t) {
     return ids.map(nid => {
       const n = NPC_LIST.find(x => x && x.id === nid); if (!n) throw bad("有位旅客找不到了");
       const info = npcCoopInfo(n), san = nwSan(house, nid), key = coopNpcKey(nid);
-      return { npc: nid, name: info.name, role: info.role, san, skills: skillsOf(coopNpcP(info, 1, san, today, [])), crew: [crewUnit({ key, pick: fromKey(key) })], lines: Object.fromEntries(["enter", "win", "lose", "scared", "leave"].map(k => [k, npcCoopLine(n, k, `${pid}|${t}|${nid}|${k}`)])) };
+      return { npc: nid, name: info.name, role: info.role, san, skills: skillsOf(coopNpcP(info, 1, san, today, [])), crew: [crewUnit({ key, pick: fromKey(key) })], lines: Object.fromEntries(["enter", "win", "lose", "scared", "leave", "rest"].map(k => [k, npcCoopLine(n, k, `${pid}|${t}|${nid}|${k}`)])) };
     });
   });
 }
@@ -100,7 +103,14 @@ partyHooks.beforeLeave.push(async (pid, uid) => {
   const p = fixParty((await rtdb().ref(`parties/${pid}`).get()).val()); if (!p || p.kind !== "board" || p.phase !== "running") return;
   try { await step(pid, uid, "leave"); } catch (e) { if (!(e instanceof HttpsError)) console.error("壹起下地下離隊出錯", e); }
 });
-partyHooks.closed.push(async pid => { await runRef(pid).remove().catch(() => {}); }); // 還留給這隊的旅客，core.js 的那支會放走
+partyHooks.closed.push(async pid => { await runRef(pid).remove().catch(() => {}); }); // 還留給這隊的旅客，npc.js 的掛鉤會放走
+
+// 還沒按結束的人是不是斷線了：伺服器自己看，畫面說的不算。隱身的看不出來，照舊等
+async function offOf(pid, uid) {
+  const p = fixParty((await rtdb().ref(`parties/${pid}`).get()).val()); if (!p || !p.members[uid]) return [];
+  const l = await Promise.all(partyMembers(p).filter(m => m.id !== uid).map(async m => { const [st, them] = await Promise.all([statusOf(m.id), memberOf(m.id)]); return pruneProblem(st, !!(them && them.invisible), now(), NUM.cellarBoard.party.offMs) ? null : m.id; }));
+  return l.filter(Boolean);
+}
 
 export const boardStep = onCall(async req => {
   const me = await needMember(req), { pid, act, data } = req.data || {};
@@ -115,6 +125,7 @@ export const boardStep = onCall(async req => {
   if (act === "place") { const id = data && data.scene; if (typeof id !== "string" || !sceneNow(id)) throw bad("這個地方還不能壹起去"); await changeParty(pid, p => partyPlace(p, me.uid, id)); return { ok: true }; }
   if (act === "start") return start(me, pid);
   if (act === "again") { await pruneGone(me, pid); await changeParty(pid, p => (p.kind === "board" ? partyBack(p, me.uid) : { ok: false, reason: "這不是地下的隊伍" })); await runRef(pid).remove().catch(() => {}); return { ok: true }; }
-  if (["act", "end", "undo", "tick", "say"].includes(act)) return step(pid, me.uid, act, data);
+  if (act === "tick") return step(pid, me.uid, act, { off: await offOf(pid, me.uid) });
+  if (["act", "end", "undo", "say"].includes(act)) return step(pid, me.uid, act, data);
   throw new HttpsError("invalid-argument", "不認得的動作");
 });

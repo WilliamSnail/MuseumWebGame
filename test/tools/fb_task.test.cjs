@@ -1,6 +1,6 @@
 // tools/fb/fb_task.cjs：Firebase 的固定動作只做得到那幾件事（不會連 Firebase）
 const assert = require("assert");
-const { ACTIONS, parseTask, planTask, econPick, houseLedger, worldStatus } = require("../../tools/fb/fb_task.cjs");
+const { ACTIONS, parseTask, planTask, econPick, econStatus, houseLedger, stockStatus, worldStatus } = require("../../tools/fb/fb_task.cjs");
 
 let pass = 0, fail = 0;
 const later = [], TA = (name, fn) => later.push(fn().then(() => { pass++; }, e => { fail++; console.log("FAIL " + name + "\n    " + e.message); }));
@@ -8,7 +8,8 @@ const TB = (name, fn) => { const prev = later.slice(); later.push(Promise.all(pr
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL " + name + "\n    " + e.message); } };
 
 T("只有固定的動作，其他一律不做", () => {
-  assert.deepStrictEqual(ACTIONS, ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status"]);
+  assert.deepStrictEqual(ACTIONS, ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status", "art-backfill", "auction-unlock"]);
+  for (const action of ["art-backfill", "auction-unlock"]) assert.deepStrictEqual(["", "write", "寫", "writee"].map(name => parseTask({ action, name }).name), ["", "write", "", ""], action + "：只有剛好填 write 才寫");
   assert.deepStrictEqual(parseTask({ action: "stock-reroll" }), { action: "stock-reroll" }, "重算股價不用 email");
   // 工作流程的下拉選單要跟程式的清單壹樣，不然按得到的動作程式不認得（或反過來）
   const yml = require("fs").readFileSync(require("path").join(__dirname, "..", "..", ".github", "workflows", "firebase-task.yml"), "utf8");
@@ -17,6 +18,47 @@ T("只有固定的動作，其他一律不做", () => {
   for (const a of ["delete", "", "wipe", undefined]) {
     assert.throws(() => parseTask({ action: a, email: "a@b.com" }), /沒有這個動作/);
   }
+});
+T("cellar-status：只印人數和次數，不印是誰；舊的、空的存檔不算", () => {
+  const { cellarLines } = require("../../tools/fb/cellar_status.cjs"), sv = c => ({ nick: "阿福", profiles: { challenge: { vname: "小花", cellar: c } } });
+  assert.deepStrictEqual(parseTask({ action: "cellar-status" }), { action: "cellar-status" });
+  const t = cellarLines([sv({ walk: { best: 2 }, scenes: { "r-1a": { n: 3, how: "find" }, "r-2a": { n: 1, how: "push" } }, how: { lost: { find: "2026-12-22", push: "2026-12-23" } } }), sv({ walk: { best: 0 }, scenes: { "r-1a": { n: 1, how: "" } } }), sv({ best: 5 }), {}, null]).join("\n");
+  assert.ok(/走過新的地下：2 人（存檔 5 份）/.test(t) && /還沒過 B1 1 人、B2 1 人/.test(t) && /r-1a：2 人、4 次｜第一次怎麼過 還給牠 1、只是走過 1/.test(t) && /lost：推到安靜 1、還給牠 1/.test(t), t);
+  assert.ok(!/阿福|小花/.test(t), "印出名字了"); assert.deepStrictEqual(cellarLines([]), ["走過新的地下：0 人（存檔 0 份）", "星盤鎖：解開過 0 人、共 0 次（其中用提示 0 次）、硬撬 0 次", "銅門：開過 0 人、共 0 扇"]);
+  const lk = cellarLines([sv({ lock: { n: { solve: 3, hint: 1 }, doors: { "2027-W01": { left: 0 } } } }), sv({ lock: { n: { pry: 2 } } }), sv({})]).join("\n");
+  assert.ok(lk.includes("解開過 1 人、共 3 次（其中用提示 1 次）、硬撬 2 次") && lk.includes("開過 1 人、共 1 扇"), lk);
+});
+TB("cellar-status：九頂帽子每個身分都看、一人算一次；借佩佩算人數；讀不到要說，不當成 0", async () => {
+  const { cellarStatus, hatLines, lentLines, lentRead } = require("../../tools/fb/cellar_status.cjs"), it = [{ id: "cap-more", opt: "不只是帽" }, { id: "cap-fish", opt: "大肥魚帽" }];
+  const sv = (a, b) => ({ nick: "阿福", profiles: { challenge: { limited: { got: a } }, free: b ? { limited: { got: b } } : null } });
+  assert.deepStrictEqual(hatLines([sv({ "cap-more": "2026-12-24" }, { "cap-more": 1, "cap-fish": 1 }), sv({ "cap-more": 1 }), sv({ cot: 1 }), {}, null], it), ["九頂鴨舌帽：拿到過的 2 人｜不只是帽 2、大肥魚帽 1"]);
+  assert.deepStrictEqual(lentLines({ a: { b: { nick: "小花" }, c: { nick: "阿福" } }, d: { b: { nick: "小花" } } }), ["借佩佩：2 人借過、2 人的被借過"]); assert.deepStrictEqual(lentLines(null), ["借佩佩：0 人借過、0 人的被借過"]);
+  const db = { collection: () => ({ get: async () => ({ docs: [{ data: () => ({ data: JSON.stringify(sv({ "cap-peak": 1 })) }) }] }) }) }, run = async lent => { const o = []; await cellarStatus(db, lent, x => o.push(x)); return o.join("\n"); }, code = process.exitCode;
+  const t = await run(async () => ({ a: { b: {} } })); assert.ok(/神山帽 1/.test(t) && /拿到過的 1 人/.test(t) && /借佩佩：1 人借過/.test(t) && !/阿福/.test(t), t); assert.strictEqual((t.match(/帽 \d/g) || []).length, 9, "九頂都要印");
+  const bad = await run(() => lentRead({ getAccessToken: async () => ({ access_token: "k" }) }, async (u, o) => { assert.ok(/\/traces\/lent\.json$/.test(u) && !u.includes("k=") && o.headers.Authorization === "Bearer k"); return { ok: false, status: 401 }; }));
+  assert.ok(/借佩佩：讀不到（回 401）/.test(bad), bad); process.exitCode = code;
+});
+T("多印的幾樣：外匯照最後匯率成交、拍賣收過幾場、拚經濟的卡；不印名字、畫名", () => {
+  const { auctionLines, chunk, econCardLines, quietLines } = require("../../tools/fb/more_lines.cjs"), day = 86400000, now = 100 * day;
+  assert.deepStrictEqual(chunk({ a: 1, b: null, c: { x: 2 } }, 2), ["    a 1　b null", '    c {"x":2}']); assert.deepStrictEqual(chunk(null), ["    （沒有）"]);
+  const us = chunk(Object.fromEntries(Array.from({ length: 60 }, (_, i) => ["stock" + i, 12345.67]))).join("\n"); assert.ok(us.includes("stock59 12345.67"), "最後一支也要印得到");
+  assert.ok(/3 筆，共 1,234 籌碼/.test(quietLines({ act: { fxaQuiet: 1234, fxaQuietN: 3 } })[0]) && /0 筆，共 0 /.test(quietLines({})[0]));
+  const a = auctionLines({ open: [{ id: "x", kind: "house", pub: true, title: "秘密畫名", top: { u: "uid9", name: "阿福", amt: 5 }, hist: [{ npc: "n1", amt: 3 }, { u: "uid9", name: "阿福", amt: 5 }] }, { id: "r~1", kind: "house", pub: true, hist: [] }, { id: "old", kind: "house" }],
+    done: [{ kind: "house", title: "秘密畫名", price: 9, who: "阿福", closedAt: now - 5 * day }, { kind: "npc", price: 8, buyer: "收藏家", closedAt: now - day }, { kind: "house", price: null, closedAt: now }] }, { act: { artAuction: 7 } }, now).join("\n");
+  assert.ok(/開著 3 場（公開喊價 2 場：館方 2）/.test(a) && /有人喊過 1 場；現在最高是館友 1 場、旅客 0 場；館友喊了 1 口（1 位）、旅客 1 口/.test(a), a);
+  assert.ok(/最近 3 場，最舊的是 5 天前；館方 2、旅客 1）：館友買到 1 場、旅客買到 1 場、沒有人喊 1 場/.test(a) && /累計：7 幅/.test(a), a); assert.ok(!/秘密畫名|阿福|uid9|收藏家/.test(a), "印出名字或畫名了"); assert.ok(/收過的：還沒有/.test(auctionLines({}, {}).join("")));
+  const e = econCardLines({ day: "2026-12-24", ecd: { day: "2026-12-24", c: [{ n: 4, paid: 5000, p: { habc: [1, 2], hdef: [3, 4] }, ok: 2, bust: 1 }], m: ["us"], fx: ["grant"], t: ["修路"], more: 3, bust: 1, top: 2 }, ecp: { day: "2026-12-24", v: { us: 0.4 }, c: -0.2 }, pol: { fx: "tourism", day: "2026-12-23", name: "開門" }, ecw: { wk: "2026-12-21", n: 9, paid: 700, p: { habc: 1 }, res: { "2026-12-14": "up" } } }).join("\n");
+  assert.ok(/追加 3 次、爆掉 1 次、收手最高第 2 關/.test(e) && /第 1 張「修路」（效果 grant，市場 us）：2 人、拚完 4 次、追加成功 2 次、爆掉 1 次、撥款 5,000/.test(e) && /us 0.4；共同因子 -0.2/.test(e) && /「開門」，效果 tourism/.test(e) && /拚完 9 次、撥款 700、1 人；前幾週 2026-12-14 up/.test(e), e);
+  assert.ok(!/habc|hdef/.test(e)); assert.ok(/還沒有紀錄/.test(econCardLines({}).join(""))); assert.ok(/ecp：現在沒有要推的/.test(econCardLines({}).join("")) && /累積（mk.e，每天退一點）：arts 0.12$/m.test(econCardLines({ mk: { e: { arts: 0.12, tech: 0 } } }).join("\n")), "ecp 用過就清掉，要看累積");
+});
+TB("stock-status 每一支美股都印得到（以前截 300 字）；econ-status 除了 hex 還印拚經濟的卡", async () => {
+  const ids = Array.from({ length: 40 }, (_, i) => "ustock" + i), of = n => Object.fromEntries(ids.map(id => [id, n])), snap = o => ({ exists: !!o, data: () => o });
+  const house = { day: "2026-12-24", stk: { day: "2026-12-24", px: of(9876.5), hist: { "2026-12-24": of(8765.4) } }, pol: { fx: "grant", day: "2026-12-23", name: "修路" } };
+  const docs = { "stocksUs/latest": { day: "2026-12-24", openIdx: 0, lag: of(12), stale: of(true), prevReal: of(123.45), ser: of([1, 2, 3, 4, 5]) }, "casinoHouse/main": { data: JSON.stringify(house) } };
+  const db = { doc: p => ({ get: async () => snap(docs[p]) }), collection: () => ({ orderBy: () => ({ limit: () => ({ get: async () => ({ empty: true }) }) }) }) }, out = [], old = console.log; console.log = (...a) => out.push(a.join(" "));
+  try { await stockStatus(db); out.push("===="); await econStatus(db); } finally { console.log = old; }
+  const [s, e] = out.join("\n").split("===="); for (const x of ["ustock39 12", "ustock39 true", "ustock39 123.45", "ustock39 1/2/3/4", "ustock39 9876.5", "ustock39 8765.4"]) assert.ok(s.includes(x), "看不到最後一支：" + x);
+  assert.ok(/ECON_HEX H 1\//.test(e) && /「修路」，效果 grant/.test(e), e.slice(-300));
 });
 T("email 轉小寫；格式不對就擋，錯誤訊息裡沒有 email", () => {
   assert.strictEqual(parseTask({ action: "invite", email: " Friend.A@Gmail.COM " }).email, "friend.a@gmail.com");
@@ -91,6 +133,17 @@ TB("house-ledger 把打牌中的錢（21 點打到一半的注、德州桌上的
   try { await houseLedger(db); } finally { console.log = old; }
   const s = out.join("\n");
   assert.ok(/全館的錢合計[^\n]*1,100/.test(s), "舊那行：莊家 100 ＋ 錢包 1000"); assert.ok(/21 點打到一半的注 50（1 局）/.test(s) && /德州撲克桌上的籌碼 700（1 桌）/.test(s), s.slice(-900)); assert.ok(/含打牌中的全館合計：1,850/.test(s));
+});
+TB("house-ledger 印畫的總數：幾幅、幾份、重複的、每天買幾幅；不印是誰、不印畫名", async () => {
+  const house = { art: { own: { "2026-11-20/a": 3, "2026-11-21/b": 1 }, paid: 4000 } };
+  const doc = obj => ({ exists: true, data: () => ({ data: JSON.stringify(obj) }) });
+  const sv = art => ({ profiles: { challenge: { art } } }); // 存檔的樣子：玩家資料在 profiles.challenge（functions/casino/core.js）
+  const saves = [sv({ buys: { "2026-11-20": 2 }, own: { "2026-11-20/a": { title: "秘密畫名" } } }), sv({ buys: { "2026-11-20": 1 } }), {}];
+  const db = { doc: p => ({ get: async () => (p === "casinoHouse/main" ? doc(house) : { exists: false }) }), collection: c => ({ get: async () => ({ docs: [] }), listDocuments: async () => (c === "saves" ? saves.map(s => ({ get: async () => doc(s) })) : []) }), getAll: async () => [] };
+  const out = []; const old = console.log; console.log = (...a) => out.push(a.join(" "));
+  try { await houseLedger(db); } finally { console.log = old; }
+  const s = out.join("\n");
+  assert.ok(/2 幅不同的，共 4 份；2 份以上 1 幅，最多 3 份；買進價合計 4,000/.test(s), s.slice(-600)); assert.ok(/2026-11-20 3 幅／2 位/.test(s)); assert.ok(!/秘密畫名|2026-11-20\/a/.test(s));
 });
 // digest-now（11-22）：組出來的字要跟伺服器 20:00 那則壹樣（dcDigestPost，帶入館連結）；不用填 email
 later.push((async () => {
