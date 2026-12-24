@@ -5,7 +5,7 @@
 //  純函式：亂數用 RNG（測試可以換，也可以從參數 rnd 傳）；「今天」從參數來。籌碼不是錢，這裡沒有任何換成現實東西的路。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { casPoolPay } from "./book.js";
+import { casHouseMove, casPoolPay } from "./book.js";
 import { casInUsed } from "../stock/in.js";
 import { casFxPolicy } from "./gdp.js";
 import { CAS_FIND_TEXT } from "./text.js";
