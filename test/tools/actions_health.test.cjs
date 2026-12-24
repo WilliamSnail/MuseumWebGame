@@ -59,5 +59,47 @@ T("issue 內容：沒事回空字串；有事三段各自出現", () => {
   const b = H.body([], { settings: ["repo 設定 `allow_squash_merge` 是 true，應該是 false"], stale: ["claude/old"] });
   assert.ok(b.includes("repo 設定被改掉了") && b.includes("`claude/old`") && !b.includes("失敗的自動流程"));
 });
+// ---------- 後來成功過的不報、一天沒有新的就關（翊文 12-24「好可以」，決定 0233） ----------
+const ONE = "name: 部署\non:\n  push:\n  schedule:\n    - cron: \"1 2 * * *\"\n  workflow_dispatch:\n", MANY = "name: 固定動作\non:\n  schedule:\n    - cron: \"1 2 * * *\"\n  workflow_dispatch:\n    inputs:\n      action:\n", WEEK = MANY.replace("固定動作", () => "榜單").replace("  workflow_dispatch", () => "    - cron: \"3 4 * * 0\"\n  workflow_dispatch");
+T("瀏覽器檢查是手動送去量畫面：在 main 上量到問題也不算自動流程壞了", () => {
+  const now = Date.parse("2026-12-24T12:00:00Z"), r = n => ({ conclusion: "failure", createdAt: "2026-12-24T10:00:00Z", headBranch: "main", event: "workflow_dispatch", workflowName: n });
+  assert.deepStrictEqual(H.failures([r("瀏覽器檢查"), r("固定動作")], now).map(x => x.workflowName), ["固定動作"]);
+});
+T("哪種成功才算好了：只做一件事的，哪次成功都算；有選項的只認同一種觸發，手動按的、排了兩種時間的分不出來就不算", () => {
+  assert.strictEqual(H.okBy(ONE, "push"), "*"); assert.strictEqual(H.okBy(ONE, "schedule"), "*");
+  assert.strictEqual(H.okBy(MANY, "schedule"), "schedule"); assert.strictEqual(H.okBy(MANY, "workflow_run"), "workflow_run"); assert.strictEqual(H.okBy(MANY, "workflow_dispatch"), "");
+  assert.strictEqual(H.okBy(WEEK, "schedule"), ""); assert.strictEqual(H.okBy("", "push"), "", "找不到流程檔：照樣報");
+});
+T("後來成功過的不報：成功要比失敗晚；每晚對帳壞了，不會被別的固定動作的成功蓋掉", () => {
+  const at = h => "2026-12-24T" + h + ":00:00Z", bad = (workflowName, event, h) => ({ workflowName, event, createdAt: at(h), url: "u" }), src = { 部署: ONE, 固定動作: MANY }, asked = [];
+  const ok = (name, by) => { asked.push(name + "/" + by); return { "部署/*": at("08"), "固定動作/schedule": at("01"), "固定動作/workflow_run": at("09") }[name + "/" + by] || ""; };
+  const l = [bad("部署", "push", "07"), bad("部署", "push", "09"), bad("固定動作", "schedule", "03"), bad("固定動作", "workflow_run", "03"), bad("固定動作", "workflow_dispatch", "03"), bad("沒看過的", "push", "03")];
+  const r = H.stillBad(l, n => src[n] || "", ok);
+  assert.deepStrictEqual(r.map(x => x.workflowName + "/" + x.event + "/" + x.createdAt.slice(11, 13)), ["部署/push/09", "固定動作/schedule/03", "固定動作/workflow_dispatch/03", "沒看過的/push/03"]);
+  assert.deepStrictEqual([...new Set(asked)].length, asked.length, "同一種只問一次");
+  assert.strictEqual(H.stillBad([l[0]], () => ONE, () => { throw new Error("斷線"); }).length, 1, "問不到：照樣報");
+});
+T("真的流程檔：部署只做一件事；固定動作、每週排行榜一支做好幾件", () => {
+  const S = H.flows(), by = (n, e) => H.okBy(S[n].src, e);
+  assert.strictEqual(by("Deploy", "push"), "*"); assert.strictEqual(by("Discord 預約公告", "schedule"), "*"); assert.strictEqual(by("Firebase 固定動作", "schedule"), "schedule"); assert.strictEqual(by("每週排行榜", "schedule"), ""); assert.ok(S["瀏覽器檢查"], "failures 裡寫的名字要對得上流程檔");
+});
+// 假的 gh：issue 的樣子放在 st，記下叫了什麼
+const fakeGh = (st, onComment) => { const log = []; const run = a => { log.push(a.slice(0, 2).join(" ")); if (a[1] === "list") return JSON.stringify(st.open ? [{ number: 5, title: H.TITLE, author: st.author || { is_bot: true } }] : []); if (a[1] === "view") return JSON.stringify({ createdAt: st.createdAt, comments: st.comments }); if (a[1] === "comment") { st.comments = st.comments.concat({ createdAt: "2026-12-24T12:00:00Z", body: a[a.indexOf("--body") + 1] }); if (onComment) onComment(st); } if (a[1] === "close") st.open = false; return ""; }; return { run, log }; };
+const NOW24 = Date.parse("2026-12-24T12:00:00Z"), quietIssue = (o = {}) => Object.assign({ open: true, createdAt: "2026-12-20T00:00:00Z", comments: [{ createdAt: "2026-12-23T11:00:00Z", body: "舊的" }] }, o);
+T("一天沒有新的：先留一句再關；24 小時內有人留過（排程沒跑、伺服器錯誤）就不關", () => {
+  const st = quietIssue(), g = fakeGh(st); assert.match(H.closeQuiet(g.run, NOW24), /關掉了/);
+  assert.deepStrictEqual(g.log, ["issue list", "issue view", "issue comment", "issue view", "issue close"]); assert.ok(st.comments[1].body.includes("24 小時沒有新的失敗") && !st.open);
+  for (const s of [quietIssue({ comments: [{ createdAt: "2026-12-23T13:00:00Z", body: "**伺服器錯誤**" }] }), quietIssue({ createdAt: "2026-12-24T01:00:00Z", comments: [] })]) { const h = fakeGh(s); assert.match(H.closeQuiet(h.run, NOW24), /先不關/); assert.ok(s.open && !h.log.includes("issue comment") && !h.log.includes("issue close")); }
+  const none = fakeGh({ open: false }); assert.strictEqual(H.closeQuiet(none.run, NOW24), ""); assert.deepStrictEqual(none.log, ["issue list"]);
+});
+T("要關的那一刻剛好有新的通報進來：不關；不是自動開的那張也不關", () => {
+  const st = quietIssue(), g = fakeGh(st, s => { s.comments = s.comments.concat({ createdAt: "2026-12-24T12:00:01Z", body: "**伺服器錯誤**" }); }); assert.match(H.closeQuiet(g.run, NOW24), /先不關/); assert.ok(st.open && !g.log.includes("issue close"));
+  const man = quietIssue({ author: { is_bot: false } }), h = fakeGh(man); assert.match(H.closeQuiet(h.run, NOW24), /先不關/); assert.ok(man.open && !h.log.includes("issue comment"));
+});
+T("通報的字都改了：修好不用自己關", () => {
+  const src = f => require("fs").readFileSync(require("path").join(__dirname, "..", "..", f), "utf8");
+  for (const f of ["tools/check/actions_health.cjs", "tools/check/schedule_health.cjs", "tools/fb/fn_watch.cjs"]) assert.ok(!/修好(之後|就)?(把這則 issue )?關掉/.test(src(f)), f);
+  assert.ok(H.body([], { settings: ["x"], stale: [] }).includes(H.SELF_CLOSE)); assert.ok(require("../../tools/fb/fn_watch.cjs").issueBody([], 1, { since: 0, until: 1 }, "", false).includes(H.SELF_CLOSE));
+});
 console.log(`${pass} passed, ${fail} failed（自動流程健康檢查）`);
 process.exit(fail ? 1 : 0);
