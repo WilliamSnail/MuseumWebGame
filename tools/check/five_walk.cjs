@@ -34,6 +34,14 @@ const CASES = {
     const b = await c.E(q); await c.next(2); c.say(b !== await c.E(q), "放著不動也會自己換");
     await c.E(go("試著打開")); c.say((await c.E(L + ".tries")) === 1, "換好以後照樣能試");
   },
+  async 試煉(c) { // 上週出發的，路上換了週才走到：次數記在出發那週
+    await c.open("lobby"); await c.E(`(async()=>{const P=__qa.P(),{SKILLS}=await import('/@fs/${ROOT.replace(/\\/g, "/")}/shared/core/config.js');P.cellar.best=Math.max(1,P.cellar.best||0);P.skills=Object.fromEntries(SKILLS.map(s=>[s,30]));P.story.spots=new Proxy({},{get:(o,k)=>typeof k==='string'&&k!=='toJSON'?{d:'2026-01-01',at:'2026-01-01'}:undefined});__qa.go('crate');return 1})()`);
+    const place = "[...document.querySelectorAll('.crate-place')].find(x=>/試煉/.test(x.textContent))"; // 一打開停在哪一層每天不一樣：一層一層找
+    c.say(await c.E(`(async()=>{await until(()=>window.__crate&&!__crate.busy&&document.querySelector('.crate-tag'),40000);for(const t of document.querySelectorAll('.crate-tag')){t.click();if(await until(()=>${place},2000))return true}return false})()`), "木箱頁有試煉"); await c.E(place + ".click(),1"); await sleep(400); await c.E("document.querySelector('.crate-side .crate-go').click(),1");
+    c.say(await c.E("until(()=>window.__board&&!__board.busy,40000).then(x=>!!x)"), "走進去了"); const from = await c.E("__qa.P().day.date"); await c.next(7);
+    const got = await c.E(`(async()=>{const s=__board.s;s.over='win';s.how='push';__board.finish();const ok=await until(()=>document.querySelector('.crate-room .crate-choice'),15000),x=__qa.P().cellar.run;return ok&&x&&x.extra?x.extra.day:'沒有打開卡片'})()`);
+    c.say(got === from, `卡片打開，記的是出發那天（出發 ${from}，記 ${got}，現在 ${await c.E("__qa.P().day.date")}）`);
+  },
   async 交代人(c) { // 昨天聊夠了、送過了的卡開著沒關，換日以後要能再聊、再送，也要報今天來過
     await c.open("lobby");
     await c.E(`(async()=>{const row=o=>({id:'clerk',lv:0,xp:0,next:10,left:10,dayLeft:12,taps:0,gifted:false,visited:false,recent:[],...o});window.__g={taps:8,gifted:true,visited:true};
