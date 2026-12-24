@@ -16,6 +16,8 @@
   .fusion-onescreen .fusion-info.ready .fusion-read > .onescreen-card:not([open]) { grid-column: auto; } /* 兩張都收著：排同一排 */
   .fusion-onescreen .fusion-info.ready .fusion-read > .onescreen-card:not([open]) .fusion-pal-open { overflow: hidden; text-overflow: ellipsis; }
 
+  @media (max-width: 999px) { .fusion-onescreen .fusion-info.ready .fusion-read > .onescreen-card:not([open]) { grid-column: 1 / -1; } } /* 視窗開半邊：並排放不下，上下排 */
+
   .fusion-onescreen .fusion-foot { position: static; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding: 0; background: none; }
   .fusion-onescreen .fusion-foot > .day-limit, .fusion-onescreen .fusion-foot .warn-line { grid-column: 1 / -1; }
   .fusion-onescreen .fusion-foot .rv-btns { display: contents; }

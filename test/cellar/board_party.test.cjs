@@ -77,5 +77,11 @@ T("隊友反對的那句：有人推了才講；他不在、旅客自己動、�
   const ev = G.bdAct(G.bdCopy(r.s), "a", u.id, { k: "push", to: f.id }).ev; assert.deepStrictEqual(JS(G.scMate(sc, r.s, ev)), { id: "npc:n", text: "別推。" }); assert.strictEqual(G.scMate(sc, start([]).s, ev), null); assert.strictEqual(G.scMate(G.SCENE_TRY, r.s, ev), null); assert.strictEqual(G.scMate(sc, r.s, [{ t: "push", id: own(r, "npc:n")[1].id, to: f.id }]), null); assert.strictEqual(G.scMate(sc, r.s, [{ t: "known", id: f.id }]), null);
   for (let seed = 1; seed <= 6; seed++) { const q = turn(G.bpOpen(sc, { id: "r", members: [human("a")], npcs: [npc("n")], seed })), b = G.bdMain(q.s)[0], z = own(q, "npc:n")[1]; z.x = b.x; z.y = b.y + 1; for (let k = 0; k < 3 && !q.s.over; k++) { G.bpStep(q, "a", "end", {}, 1); q.log.forEach(l => (l.npc || []).forEach(x => assert.ok(!x.ev.some(e => e.t === "push"), "他說別推，自己卻推了"))); } }
 });
+T("海底撈照哪壹天：昨天出發、過了五點才走完的照出發那天；要真的有那壹場、走完的人裡有他、場景也對", () => {
+  const pid = "p".repeat(12), at = t => G.bpRunId(pid, Date.parse(t + ":00+08:00")), id = at("2026-12-25T04:59"), run = o => Object.assign({ id, scene: "2026-W52/s-a", s: { over: "win", there: ["a", "b"] } }, o), ask = (r, o = {}) => G.bpSeaDay(r, o.id || id, o.uid || "a", o.scene || "2026-W52/s-a", o.today || "2026-12-25");
+  assert.strictEqual(ask(run()), "2026-12-24", "四點五十九分出發算前壹天"); assert.strictEqual(ask(run({ s: { over: "left", settled: true, there: ["a"] } })), "2026-12-24", "牠安靜以後才散的也算走完");
+  assert.strictEqual(ask(null), null, "沒有紀錄"); assert.strictEqual(ask(run({ id: at("2026-12-24T23:00") })), null, "編號不對"); assert.strictEqual(ask(run(), { uid: "c" }), null, "不在裡面"); assert.strictEqual(ask(run(), { scene: "2026-W52/s-b" }), null, "別的場景"); assert.strictEqual(ask(run({ s: { over: "zero", there: ["a"] } })), null, "沒走完");
+  assert.strictEqual(ask(run(), { today: "2026-12-26" }), null, "前天的不認"); const now = at("2026-12-25T05:00"); assert.strictEqual(ask(run({ id: now }), { id: now }), null, "今天出發的照今天"); assert.strictEqual(ask(run(), { id: "亂寫" }), null);
+});
 console.log(`壹起下同壹場：${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

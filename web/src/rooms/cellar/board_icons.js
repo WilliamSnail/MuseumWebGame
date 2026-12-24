@@ -3,7 +3,8 @@ import { cicon, h } from "../../core/ui_dom.js";
 
 const ORDER = ["push", "big", "look", "talk", "calm", "cheer", "shove", "rally", "cap", "see", "give", "use", "help", "walk", "end"];
 const HAT = ["lamp", "encore", "seeds", "ask"]; // 帽子給的招（前三格美術統籌 12-23）：另外壹張 act-hat.webp，不加進 ORDER，加了舊圖會錯格
-export function crateIcon(k) { const hat = HAT.includes(k), set = hat ? HAT : ORDER, i = Math.max(0, set.indexOf(k)); return h("i", { class: "crate-ico", "aria-hidden": "true", style: { backgroundImage: hat ? "url(/cellar_board/act-hat.webp)" : "url(/cellar_board/act.webp)", backgroundSize: set.length * 100 + "% 100%", backgroundPosition: (100 * i) / (set.length - 1) + "% 0" } }); }
+const MACH = ["hang", "shelf", "cart", "deck"]; // 大機關（美術統籌 12-25）：吊桿、書架、推車、轉台。kind 是 s.machine.kind
+export function crateIcon(k, kind) { const hat = HAT.includes(k), mach = k === "machine", set = mach ? MACH : hat ? HAT : ORDER, i = Math.max(0, set.indexOf(mach ? kind : k)); return h("i", { class: "crate-ico", "aria-hidden": "true", style: { backgroundImage: mach ? "url(/cellar_board/act-machine.webp)" : hat ? "url(/cellar_board/act-hat.webp)" : "url(/cellar_board/act.webp)", backgroundSize: set.length * 100 + "% 100%", backgroundPosition: (100 * i) / (set.length - 1) + "% 0" } }); }
 // 「帽子給的」的記號：鈕、加成、說明都貼同壹顆
 export const hatMark = () => cicon("hatMark", "crate-hatm");
 // 牠下壹招的樣子（上面那條、頭上）：線稿，跟出招的動作同壹個意思
