@@ -1,6 +1,6 @@
 // ================================================================
 //  黑白格小房間：按「再往前」三下，視點壹步比壹步高（美術統籌，12-18）
-//  - 入口：大廳導覽圖上的壹顆鈕（ui_lobby.js 叫 ADDONS.lobbyWalk）；哪天開看 WALK_FROM（等劇情重排）
+//  - 入口：大廳導覽圖上的壹顆鈕（ui_lobby.js 叫 ADDONS.lobbyWalk）；哪天開看 WALK_FROM（跟帳本的劇本同壹天）
 //  - 三張圖同壹間房：每步畫面整張往下移、放大壹點，牆縫、門把、格子就壹起變「更高了」
 //  - 圖放 web/public/walk/step1～3.jpg（git 不收）；缺圖顯示灰塊
 // ================================================================
@@ -8,7 +8,7 @@ import { todayStr } from "../../../shared/core/logic.js";
 import { ADDONS } from "../core/ui_core.js";
 import { UI, h, snd } from "../core/ui_dom.js";
 
-export const WALK_FROM = "2027-01-22"; // 暫定；劇情重排定了再改
+export const WALK_FROM = "2027-01-26"; // 跟帳本的劇本同壹天，不一樣 test/web/walk_date.test.cjs 會擋
 const STEPS = ["第壹步", "第貳步", "第參步"];
 const open = () => !!UI.walkPreview || todayStr() >= WALK_FROM;
 
