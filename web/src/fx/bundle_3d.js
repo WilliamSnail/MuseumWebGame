@@ -101,7 +101,7 @@ export function bundleStage(host, id, { x, y, R }) {
     turn(dx) { if (at !== "shown") return; want += dx / (R * 0.9); st.wake(); },
     async leave(to) { // to：飛去哪（像素，跟框同壹個座標）；沒有就往下收
       if (at === "gone") return; at = "gone"; st.live(null); const x0 = item.position.x, y0 = item.position.y, tx = to ? to.x - x : 0, ty = to ? y - to.y : -R * 2.4, low = tilt.position.y;
-      await run(LEAVE, t => { const k = t * t; item.position.x = x0 + (tx - x0) * k; item.position.y = y0 + (ty - y0) * k + R * 0.5 * hop(t); item.scale.setScalar(size * (1 - 0.9 * k)); spin.rotation.y = rot + t * 5; halo.material.opacity = 0.5 * (1 - t); tilt.position.y = low - R * k; tilt.scale.setScalar(Math.max(0.001, 1 - k)); });
+      await run(OUT, t => { const k = t * t; item.position.x = x0 + (tx - x0) * k; item.position.y = y0 + (ty - y0) * k + R * 0.5 * hop(t); item.scale.setScalar(size * (1 - 0.9 * k)); spin.rotation.y = rot + t * 5; halo.material.opacity = 0.5 * (1 - t); tilt.position.y = low - R * k; tilt.scale.setScalar(Math.max(0.001, 1 - k)); });
     },
     end() { st.live(null); at = "gone"; lamp.castShadow = false; S.end(); },
   };
