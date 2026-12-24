@@ -1,10 +1,10 @@
-// 直拿手機的長清單整頁捲（css/core/onescreen_flow.css，12-24）：點現在的頁籤回最上面、點壹格先把說明牌貼在頁籤下面
+// 直拿手機的長清單整頁捲（圖鑑的 .big-tabs、銀行的 .bank-tabs）（css/core/onescreen_flow.css，12-24）：點現在的頁籤回最上面、點壹格先把說明牌貼在頁籤下面
 const MQ = "(max-width: 560px) and (min-height: 501px) and (orientation: portrait)"; // 跟 onescreen_flow.css 壹樣
-const flowOn = () => matchMedia(MQ).matches;
+export const flowOn = () => matchMedia(MQ).matches;
 
 // 捲到很下面，點現在這個頁籤就回最上面（不重畫，篩選留著）。在最上面的時候照原本的
 document.addEventListener("click", e => {
-  const b = e.target.closest?.(".onescreen-flow > .big-tabs > .seg-btn.on");
+  const b = e.target.closest?.(".onescreen-flow > .big-tabs > .seg-btn.on, .onescreen-flow > .bank-tabs > .bank-tabbtn.on");
   if (!b || !flowOn() || window.scrollY < 40) return;
   e.stopPropagation(); e.preventDefault(); window.scrollTo(0, 0);
 }, true);
@@ -12,7 +12,7 @@ document.addEventListener("click", e => {
 // 頁籤黏住了就墊底色（onescreen-stuck）。說明牌已經捲走了：先貼在頁籤下面（cx-peek），再捲壹段就讓開。點的那格被蓋到，就捲到露出來
 let now = null;
 window.addEventListener("scroll", () => {
-  const tabs = document.querySelector(".onescreen-flow > .big-tabs");
+  const tabs = document.querySelector(".onescreen-flow > :is(.big-tabs, .bank-tabs)");
   if (tabs) tabs.classList.toggle("onescreen-stuck", flowOn() && window.scrollY > 0 && tabs.getBoundingClientRect().top <= parseFloat(getComputedStyle(tabs).top) + 1);
   if (now && (!now.el.isConnected || Math.abs(window.scrollY - now.y) > 60)) { now.el.classList.remove("cx-peek"); now = null; }
 }, { passive: true });
