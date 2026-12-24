@@ -16,7 +16,9 @@
   "budget": {
     "tier": "collector",
     "perDay": 2700000,
-    "max": 2000000
+    "max": 2000000,
+    "week": 90000,
+    "save": 162000000
   },
   "job": {
     "unit": "g-arts",

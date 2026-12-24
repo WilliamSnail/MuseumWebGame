@@ -1,9 +1,9 @@
 // 德州的假牌局（11-22；12-23 換立體桌時搬來這裡、補到每個樣子都有）：網址 ?mock&holdem=…#casino:德州
-//   open 還沒開桌（選盲注）、wait 開好桌等人、join 被邀請來坐、play 輪到我（超時過 1 次）、full 六個人坐滿輪到我、other 輪到別人、over 攤牌（有邊池、兩位贏家）
+//   open 還沒開桌（選盲注）、wait 開好桌等人、join 被邀請來坐、play 輪到我（超時過 1 次）、full 六個人坐滿輪到我（阿茶是畫好頭像的旅客、小雨是還沒畫的）、other 輪到別人、over 攤牌（有邊池、兩位贏家）
 // 形狀照 shared/casino/holdem.js 的 casHView（手寫的，不是錄的）。每次叫 tick 都把倒數重設，畫面停著不會跳走
 import { NUM } from "../../../../shared/core/config.js";
 export function holdemMockView(mode, me, now = Date.now()) {
-  const H = NUM.casino.holdem, ME = me, FU = "u-fu", KK = "u-kk", XY = "npc:v-xiaoyu", MI = "u-mi", CH = "u-chen";
+  const H = NUM.casino.holdem, ME = me, FU = "u-fu", KK = "u-kk", XY = "npc:v-xiaoyu", MI = "u-mi", CH = "npc:v-lantern";
   const seat = (uid, nick, o) => Object.assign({ uid, nick, stack: 0, put: 0, bet: 0, st: "in", me: uid === ME, btn: false, hole: [-1, -1], timeouts: 0, last: null, leaving: false, npc: uid.startsWith("npc:"), say: null, sitOut: false }, o);
   const view = { game: "holdem", pid: "mock-pid", hand: 12, phase: "play", street: 2, board: [45, 38, 1, 21], now, deadline: now + 24000, level: { lv: 1, sb: 5000, bb: 10000, levels: H.levels }, buy: { min: 400000, max: 2000000 }, rake: { pct: H.rakePct, capBB: H.rakeCapBB, cap: H.rakeCapBB * 10000 }, pot: 0, toAct: ME, curBet: 40000, E: 600000, res: null, rev: 1, sitting: true, seatsMax: 6, talk: [], chips: 9960000, pairLeft: H.pairDay };
   const log = [{ uid: XY, nick: "小雨", a: "raise", amt: 20000, street: 1 }, { uid: KK, nick: "老K", a: "call", amt: 20000, street: 1 }, { uid: FU, nick: "阿福", a: "raise", amt: 40000, street: 2 }, { uid: XY, nick: "小雨", a: "fold", amt: 0, street: 2 }, { uid: KK, nick: "老K", a: "call", amt: 40000, street: 2 }];
@@ -23,8 +23,8 @@ export function holdemMockView(mode, me, now = Date.now()) {
   if (other) { view.toAct = KK; view.deadline = now + 17000; view.seats[2].bet = 20000; view.seats[2].put = 60000; view.curBet = 40000; view.seats[2].last = null; }
   if (mode === "full") { // 六個人坐滿、每個人都有動作
     const s = view.seats; s[0] = seat(FU, "阿福", { stack: 520000, put: 80000, bet: 40000, btn: true, last: { a: "raise", amt: 40000 } }); s[1] = seat(XY, "小雨", { stack: 210000, put: 20000, st: "fold", last: { a: "fold", amt: 0 } });
-    s.splice(2, 1, seat(KK, "名字很長的館友老K", { stack: 150000, put: 60000, bet: 40000, last: { a: "call", amt: 40000 } })); s.push(seat(MI, "阿咪", { stack: 1180000, put: 60000, bet: 40000, last: { a: "call", amt: 40000 } }), seat(CH, "小陳", { stack: 0, put: 60000, bet: 40000, st: "allin", last: { a: "allin", amt: 40000 } }));
-    log.push({ uid: CH, nick: "小陳", a: "allin", amt: 40000, street: 2 });
+    s.splice(2, 1, seat(KK, "名字很長的館友老K", { stack: 150000, put: 60000, bet: 40000, last: { a: "call", amt: 40000 } })); s.push(seat(MI, "阿咪", { stack: 1180000, put: 60000, bet: 40000, last: { a: "call", amt: 40000 } }), seat(CH, "阿茶", { stack: 0, put: 60000, bet: 40000, st: "allin", last: { a: "allin", amt: 40000 } }));
+    log.push({ uid: CH, nick: "阿茶", a: "allin", amt: 40000, street: 2 });
   }
   if (mode === "join") Object.assign(view, { sitting: false, toAct: KK, seats: view.seats.filter(x => !x.me) }); // 被邀請來，還沒坐下
   view.pot = view.seats.reduce((a, s) => a + s.put, 0);
@@ -32,8 +32,17 @@ export function holdemMockView(mode, me, now = Date.now()) {
   if (!other && mode !== "join") view.legal = { check: false, call: 20000, minTo: 80000, maxTo: 400000, canRaise: true, fold: true };
   return view;
 }
+// 旅客說的話：座位上的 say 換成伺服器給的樣子（shared/casino/holdem_say.js 的 t.talk）。?mock&holdem=talk ＝六個人坐滿、別人壹起說話，看泡泡會不會蓋到牌和底池；talk1 只有壹個人說（看得出是誰）；overtalk 攤牌以後贏的人說
+const SAY = ["同花順。我剛剛壹直不敢講。", "算你運氣好。", "剛剛那手，我記在小本子上了。", "喔？終於有人醒了。", "我忘記我坐哪裡了，喔，這裡。"]; // 兩句是最長的 14 字
+let round = 0; // 壹起說話的樣子每 4 秒半再說壹輪（倒數完會再要壹次畫面），泡泡壹直都在，好拍照
+function withTalk(v, all) {
+  const who = v.seats.filter((s, i) => (all === 1 ? i === v.seats.length - 1 : all === 2 ? i === 1 : all ? !s.me : s.say)), from = all ? round++ * who.length : 0;
+  if (all) v.deadline = v.now + 4500;
+  if (all === 2) v.seats.unshift(v.seats.splice(1, 1)[0]); // 阿福換到左上：手機兩邊的泡泡才會放在牌那壹排
+  return Object.assign(v, { acts: 5, talk: who.map((s, i) => ({ n: from + i + 1, uid: s.uid, nick: s.nick, text: all ? SAY[i % SAY.length] : s.say, hand: v.hand, k: 5 })) });
+}
 // 還沒開桌：按「坐下開桌」就變成等人
 export function holdemAnswer(mode, d, me) {
-  if (["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: holdemMockView(d.act === "open" || mode === "open" ? "wait" : mode === "join" && d.buy ? "play" : mode, me) };
+  if (["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: withTalk(holdemMockView(d.act === "open" || mode === "open" ? "wait" : mode === "join" && d.buy ? "play" : mode === "talk" || mode === "talk1" ? "full" : mode === "overtalk" ? "over" : mode, me), { talk: 3, talk1: 1, overtalk: 2 }[mode]) };
   return d.act === "npcWho" ? { ok: true, who: [{ id: "v-xiaoyu", name: "小雨" }] } : null;
 }

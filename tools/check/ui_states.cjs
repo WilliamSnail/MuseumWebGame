@@ -23,11 +23,26 @@ const TABLE = (mode, as, cond) => ({ id: "casino", q: "mock&table=" + mode, as: 
 
 const HOLDEM = (mode, as, js, cond) => ({ id: "casino:德州", q: "mock&holdem=" + mode, as: "casino:德州+" + as, js: run(ok(`has(".hd-felt .seats-rail button, .hd-felt .hd-clock")`, "德州的桌子"), ...js, ok(cond, as), `{ const C = await import("/src/core/ui_core.js"); C.setChips(49890000); const h = [...document.querySelectorAll(".seats-heap")].find(e => e.textContent.trim()); if (h) throw new Error("籌碼堆上面印了字：" + h.textContent); }`) }); // 德州的假牌局在 mock/holdem_mock.js。坐著打的時候錢包會再更新，數字只能寫在狀態列，不能印到籌碼堆上（12-24）
 
+// 六個人坐滿、別人都在說話：泡泡不能蓋到公共牌、底池、按鈕、名牌、自己的牌，也不能互相蓋住（12-25）
+const TALK = `const box = e => e.getBoundingClientRect(), hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2, bubs = [...document.querySelectorAll(".seats-bub")], felt = box(document.querySelector(".hd-felt"));
+  for (const [q, name] of [[".hd-board > *", "公共牌"], [".hd-pot > span", "底池"], [".hd-felt .seats-rail button", "按鈕"], [".hd-felt .at-me .hd-row", "自己的牌"], [".hd-felt .seats-plate", "名牌"], [".seats-bub", "別的泡泡"]]) for (const x of document.querySelectorAll(q)) for (const b of bubs) if (b !== x && hit(box(b), box(x))) throw new Error("「" + b.textContent + "」蓋到" + name);
+  for (const b of bubs) { const r = box(b); if (r.left < felt.left - 2 || r.right > felt.right + 2 || r.left < 0 || r.right > innerWidth) throw new Error("「" + b.textContent + "」超出桌子"); }`;
+
 // ---------- 銀行 ----------
 const TAB = t => `await byText("[role=tab], .bank-tabs button, button", ${t}, "分頁");`;
 const OPEN = p => `(await import("/src/core/ui_core.js")).PANELS.${p}();`; // 選單裡的那幾張：直接打開
 const MODAL = (re, what) => ok(`has(".mini-layer, [aria-modal=true], .nb-layer", ${re})`, what);
 const FUND = [`await byText("button", /佩佩館藏成長基金/);`, `await type(".bk-in, input[inputmode=numeric]", 1000000);`];
+
+// 銀行最上面那排：錢包切換、摘要、人數、規則、理專、回大廳要一樣高、同一條中線；切到基金帳戶也一樣，整排不能往下跳（翊文 12-25：「高度稍微沒有對齊的很好」）
+const LEVEL = `{ const box = q => [...document.querySelectorAll(".bank-onescreen " + q)].map(x => [q, x.getBoundingClientRect()]).filter(x => x[1].width > 4), mid = r => (r.top + r.bottom) / 2;
+  const level = who => { const pill = box(".rn-pill")[0][1], all = [".bank-lead-bar", ".bank-lead-sw", ".bank-lead-sum", ".rn-pill", ".head-tools > *", ".rh-back"].flatMap(box);
+    const bad = all.filter(([q, r]) => r.height > pill.height + 1 || (q !== ".bank-lead-sw" && r.height < pill.height - 1) || all.some(([, o]) => Math.abs(mid(o) - mid(r)) > 1 && Math.abs(mid(o) - mid(r)) < 17)).map(([q, r]) => q + " 高 " + r.height.toFixed(1) + "、中線 " + mid(r).toFixed(1));
+    if (bad.length) throw new Error(who + "：最上排沒有對齊（要 " + pill.height + " 高）：" + bad.join("；")); return pill.top; };
+  await until(() => box(".bank-lead-bar").length && box(".rn-pill").length, "錢包切換和人數"); const was = level("我的錢包");
+  await byText(".bank-lead-side", /基金/, "基金帳戶"); await until(() => box(".bank-lead-bar.on").length, "切到基金帳戶"); await Z(400); const now = level("基金帳戶");
+  if (innerWidth > 1080 && Math.abs(now - was) > 1) throw new Error("切到基金帳戶，最上排跳了 " + (now - was).toFixed(1)); await byText(".bank-lead-side", /錢包/, "我的錢包"); await until(() => !box(".bank-lead-bar.on").length, "切回我的錢包");
+  const nav = box(".bank-tabs")[0][1], body = box(".onescreen-main")[0][1]; if (innerWidth > 760 && innerHeight > 500 && nav.right > body.left + 1) throw new Error("電腦版的選單（首頁、金流、股票）要在左邊，不能跑到上面"); }`; // 翊文 12-25：「電腦版左邊選首頁、金流等等的可以保留回來」
 
 // 展廳：點壹座以後多壹列、打開篩選多兩排，都不能蓋到名牌、擠小佩佩（12-24）
 const hallGrow = (id, named) => [
@@ -45,6 +60,7 @@ const STATES = [
   HOLDEM("open", "還沒開桌", [], `has(".hd-felt button", /^坐下開桌/) && has(".hd-lv.on")`), HOLDEM("open", "自己打數字", [`await tap(".hd-buy", "帶多少的牌子");`], `has(".hd-type")`),
   HOLDEM("wait", "等人", [], `has(".hd-felt button", /邀人/) && has(".hd-clock", /再壹個人/)`), HOLDEM("wait", "邀人小視窗", [`await byText(".hd-felt button", /邀人/);`], `has(".cas-npcinv button", /邀他來打/)`), HOLDEM("join", "被邀請", [], `has(".hd-felt button", /^坐下$/)`),
   HOLDEM("play", "輪到我", [], `has("button", /^蓋牌/) && has("button", /^加注/)`), HOLDEM("full", "坐滿", [], `has("button", /^全下/) && has(".hd-felt", /阿咪/)`), HOLDEM("other", "別人的回合", [], `has(".hd-clock", /老K/) && !has("button", /^蓋牌/)`), HOLDEM("over", "攤牌", [], `has(".hd-result", /三條/)`),
+  HOLDEM("talk", "旅客都在說話", [`await until(() => document.querySelectorAll(".seats-bub").length >= 5, "五個泡泡");`, TALK], `has(".seats-bub")`), HOLDEM("talk1", "壹位旅客說話", [`await until(() => document.querySelectorAll(".seats-bub").length === 1, "壹個泡泡");`, TALK], `has(".seats-bub")`), HOLDEM("overtalk", "攤牌後說話", [`await until(() => has(".seats-bub"), "贏的人說話");`], `has(".hd-result") && has(".seats-bub")`),
   HOLDEM("full", "按了加注", [`await byText("button", /^加注/);`], `has(".hd-slide input[type=range]") && has("button", /^半池/)`), HOLDEM("full", "全下確認", [`await byText("button", /^全下/);`], `has("button", /^確定全下/)`), HOLDEM("play", "離桌確認", [`await byText("button", /^離桌/);`], `has("button", /^蓋牌離桌/)`),
   { id: "casino", q: "mock&table=play&hang=join", as: "casino:同桌+正在入座", js: run(`await byText("button", /開壹桌/);`, ok(`has(".nb-table .cas-wait-mark")`, "大標誌")) },
   { id: "casino", q: PLAY, as: "casino:21點+輪到我", js: run(...DEAL, MINE) },
@@ -67,7 +83,7 @@ const STATES = [
   // ---------- 銀行：確認窗、掛單、申購 ----------
   { id: "bank:股票", q: "mock", as: "bank:股票+買進確認", js: run(`await type(".bank-sv-n", 10);`, `await byText("button", /^▲ 買進/);`, MODAL("/確認買進/", "買進確認窗")) },
   { id: "bank:股票:sell", q: "mock", as: "bank:股票+賣出確認", js: run(`await byText("button", /^賣出 [0-9,.]+ 股$/);`, MODAL("/確認賣出/", "賣出確認窗")) },
-  { id: "bank:股票", q: "mock", as: "bank:股票+掛單", js: run(TAB("/^掛單/"), ok(`has("button", /^限價買/)`, "掛單的表單")) },
+  { id: "bank:股票", q: "mock", as: "bank:股票+掛單", js: run(LEVEL, TAB("/^掛單/"), ok(`has("button", /^限價買/)`, "掛單的表單")) },
   { id: "bank:股票", q: "mock", as: "bank:股票+槓桿", js: run(TAB("/^槓桿/"), ok(`has(".bank-segs.side .bank-seg")`, "做多、放空")), show: ".bk-ticket > .bk-go" },
   // 1920 寬時右邊前三塊被撐到跟圖壹樣高，送出鈕掉到畫面外（12-24）：切換鈕那排不能超過 60px
   { id: "bank:股票:us", q: "mock", as: "bank:股票+美股下單", js: run(ok(`has(".bk-ticket > .bk-go", /^買進/)`, "美股的下單框"), `const s = document.querySelector(".bank-segs.kind.bk-kinds"), t = s ? s.getBoundingClientRect().height : 0; if (t > 60) throw new Error("現股、槓桿、掛單那排被撐開：" + Math.round(t) + "px");`), show: ".bk-ticket > .bk-go" },

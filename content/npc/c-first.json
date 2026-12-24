@@ -17,7 +17,9 @@
   "budget": {
     "tier": "collector",
     "perDay": 3000000,
-    "max": 2500000
+    "max": 2500000,
+    "week": 180000,
+    "save": 283000000
   },
   "job": {
     "kind": "free"

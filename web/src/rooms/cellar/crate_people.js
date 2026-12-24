@@ -21,7 +21,7 @@ import { UI, h, note, snd } from "../../core/ui_dom.js";
 import { sendInvite } from "../../panels/ui_party.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 import { lentHow, lentName } from "./crate_marks.js";
-import { npcBust, npcShort } from "./npc_bust.js";
+import { npcBust, npcShort } from "../../panels/npc_bust.js";
 
 export const SEATS = 4, TINT = ["#ffd257", "#7cc4ff", "#ff9ecb", "#b6e06a"]; // 每個人壹種顏色：木箱上的名字、場上腳下的圈、隊員列都壹樣。自己永遠是第壹個（金色），從每個人自己的角度看
 const ROLE = { carry: "會幫忙推", lead: "會先看懂牠", calm: "會扶人、安撫" }, LT = BD_TEXT.lend, LEND_SHOW = 2, fill = (t, o) => Object.entries(o).reduce((a, [k, v]) => a.split("{" + k + "}").join(String(v)), t), may = p => (p >= 75 ? "多半會答應" : p >= 50 ? "可能會答應" : "不太想去");
