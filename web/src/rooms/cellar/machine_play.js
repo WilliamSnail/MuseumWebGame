@@ -48,7 +48,7 @@ export function playHang({ st, view, g, snd = () => {} }) {
   const idle = (t, k) => { if (down || !m.live) return; const a = k * 0.8 * DEG * Math.sin(t * 0.9), b = k * 0.5 * DEG * Math.sin(t * 0.7 + 1); frame.rotation.set(b, 0, a); frame.position.set(a * HIGH, high + 0.075, -b * HIGH); ropes.position.copy(frame.position); ropes.rotation.set(b, 0, a); if (red && red !== "dim") hot.material.opacity = 0.75 + 0.25 * k * Math.sin(t * 5); };
   const rest = on => { down = !!on; red = down ? "" : red; m.live = !down; pose(down ? DROP_SEC : 0); st.kick(); };
   const mats = new Map(); [frame, ropes].forEach(o => o.traverse(q => { if (q.isMesh && !mats.has(q.material)) mats.set(q.material, [q.material.transparent, q.material.depthWrite]); })); let pale = false;
-  const thin = on => { on = on && !down; if (on === pale) return; pale = on; mats.forEach(([see, deep], q) => { q.visible = !(on && q.side === BackSide); /* 描的線先藏起來：好幾層疊著就不透了 */ q.transparent = on || see; q.opacity = on ? 0.42 : 1; q.depthWrite = !on && deep; q.needsUpdate = true; }); st.kick(); };
+  const thin = on => { on = on && !down; if (on === pale) return; pale = on; mats.forEach(([see, deep], q) => { q.visible = !(on && q.side === BackSide); /* 描的線先藏起來：好幾層疊著就不透了 */ q.transparent = on || see; q.opacity = on ? 0.58 : 1; q.depthWrite = !on && deep; q.needsUpdate = true; }); st.kick(); };
   view.alive.add(idle); rest(false);
   return {
     rest, thin, warn(how) { red = down ? "" : how === true ? "red" : how || ""; hot.visible = !!red; const pic = pics[red === "dim" ? "gold" : red]; if (red && hot.material.map !== pic) { hot.material.map = pic; hot.material.needsUpdate = true; } hot.material.opacity = red === "dim" ? 0.5 : 1; st.kick(); },

@@ -34,5 +34,5 @@ export async function openHang(how, go) {
   Object.assign(s, { mode: "turn", round: 3, planned: 1 }); put(f, [m.at[0], m.at[1]]); f.intent = { k: "line", cells: [[0, 1], [0, 2], [0, 3]], n: 1, san: 0 }; put(p, next()); if (how === "both") put(side, [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => [p.x + dx, p.y + dz]).find(c => free(...c))); if (how === "us") put(y, [m.at[0] + 1, m.at[1] + 1]);
   if (how === "armed" || how === "down") { m.used = 1; p.acted = true; } if (how === "armed") m.armed = true;
   if (how === "down") { m.down = true; s.front = (s.front || []).concat([[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, z]) => [m.at[0] + x, m.at[1] + z])); f.intent = null; f.rooted = true; f.hp = Math.max(1, f.hp - bdMachHit(s)); }
-  b.s = s; b.pick(how === "armed" || how === "down" ? (q || y).id : p.id);
+  b.s = s; b.pick(["armed", "down", "far"].includes(how) ? (q || y).id : p.id); // far：選的那隻沒站在拉桿旁邊，影子只有淡淡的金線
 }

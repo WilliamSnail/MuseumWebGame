@@ -167,7 +167,7 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
       UI.crateLend = { 1: { wisps: { a: w("小花", ks[0], 0), b: w("八個字的館友名", ks[1], 1) } }, 2: { wisps: { a: w("小花", ks[2], 2), b: w("八個字的館友名", ks[3], 3) } } };
       UI.crateLoan = arg !== "lend"; UI.crateShow = { lend: "ask", lentgo: "board" }[arg] || ""; go("crate", {}, { action: false }); return;
     }
-    // #crate:hang 掛畫間：佩佩站在拉桿旁邊、牠在影子裡；後面加 :armed 拉了還沒掉、:down 掉下來以後、:both 旁邊也有牠（鈕可以換）、:us 你站在影子裡
+    // #crate:hang 掛畫間：佩佩站在拉桿旁邊、牠在影子裡；後面加 :armed 拉了還沒掉、:down 掉下來以後、:both 旁邊也有牠（鈕可以換）、:us 你站在影子裡、:far 選的那隻沒站在拉桿旁邊
     // #crate:b4-stacks、:b1-lost、:b2-turn 還沒做規則的大機關房間（樣圖）；後面加 :1 是用過以後
     if (screen === "crate") { const R = await import("./mock/machine_rooms.js"); if (arg === "hang") { await R.openHang(extra, () => { UI.crateShow = "r-3h"; go("crate", {}, { action: false }); }); return; } if (R.isMachineRoom(arg)) { await R.openMachineRoom(arg, !!extra, () => { UI.crateShow = arg; go("crate", {}, { action: false }); }); return; } }
     if (screen === "crate") { UI.crateShow = capAt ? (capAt[1] ? "board" : "pick") : arg || ""; go("crate", {}, { action: false }); return; }
@@ -253,6 +253,11 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
       if (extra === "low") { // #hall:deco:low：矮的都擺上去（躺平、斯拉夫蹲、失敗作、抱枕），看前板有沒有蓋到臉
         ["躺平", "斯拉夫蹲"].forEach((s, i) => placeInHall(P, i, { kind: "pepe", key: make({ 稀有度: "稀有", 心情: i ? "俄國8+9" : "開心", 顏色: "綠", 帽子: "無", 姿勢: s }, { natural: 50 }).key }));
         placeInHall(P, 2, { kind: "failed", key: Object.keys(P.failed)[0] }); placeInHall(P, 3, { kind: "pillow", key: Object.keys(P.pillows)[0] });
+      }
+      if (/^poses2?$/.test(extra || "")) { // #hall:deco:poses：六種姿勢各壹隻；:poses2：戴高帽的、別種的作品（躺平、斯拉夫蹲、倒立戴高帽，失敗作，抱枕，黑的躺平）。看每種身形的臉都露出來
+        const one = (s, hat, mood, col) => ({ kind: "pepe", key: make({ 稀有度: "稀有", 心情: mood, 顏色: col, 帽子: hat, 姿勢: s }, { natural: 50 }).key }), none = partOf("帽子").options[0].name;
+        (extra === "poses" ? [one("站著", none, "開心", "綠"), one("坐著", none, "傷心", "黃"), one("躺平", none, "開心", "紅"), one("比讚", none, "開心", "黑"), one("斯拉夫蹲", none, "俄國8+9", "綠"), one("倒立", none, "生氣", "紅")]
+          : [one("躺平", "巫師帽", "開心", "綠"), one("斯拉夫蹲", "巫師帽", "傷心", "黃"), one("倒立", "紳士帽", "開心", "綠"), { kind: "failed", key: Object.keys(P.failed)[0] }, { kind: "pillow", key: Object.keys(P.pillows)[0] }, one("躺平", none, "傷心", "黑")]).forEach((it, i) => placeInHall(P, i, it));
       }
       go("hall", {}, { action: false }); if (/:open$/.test(location.hash)) setTimeout(() => [...document.querySelectorAll(".xh-own-b, .xh-tiles button")].find(b => b.offsetParent && /館主|裝飾/.test(b.textContent)).click(), 300); return;
     }

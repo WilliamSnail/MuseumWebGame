@@ -80,6 +80,8 @@
 @media (min-width: 900px) and (max-height: 720px) { .gw { --edge: 18px; } :is(.gw-show, .gw-day) { --cap: 132px; } .gw-h { padding: 9px 20px 0; } .gw-t { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 12px; } .gw-t h2 { margin: 0; font-size: 27px; } .gw-t p { grid-column: 1 / -1; margin: 1px 0 0; } .gw-hang { padding-top: 8px; } .gal .ex-cap { margin-top: 10px; } .gw-s { gap: 2px; } } /* 字級略過：招牌和大標題 */
 @media (min-width: 900px) and (max-height: 599px) { .gal-body { height: 520px; } }
 @media (max-width: 899px) { .gw-auc .gal-lots { order: -1; } }
+/* 壹欄的時候，三塊都要放回第壹欄（gallery.css 把後兩塊放第二欄，只有手機改回來）：761～899 寬多出壹欄，在拍的畫被擠成壹條，出價點不到（12-25） */
+@media (max-width: 899px) { .gw-auc .gal-auction { grid-template-rows: none; } .gw-auc .gal-auction > :is(.gal-lots, .gal-sell, .gal-last) { grid-area: auto / 1; } }
 @media (min-width: 600px) and (max-width: 899px) { .gw { --edge: 20px; --gap: 22px; } }
 
 @media (max-width: 599px) { .gal .ex-cap .ex-insp { letter-spacing: -.03em; } }
