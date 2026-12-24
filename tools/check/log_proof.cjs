@@ -1,4 +1,4 @@
-// 日誌要交代的事（PR 才查）：改了樣式要寫點擊檢查的結果；加了新工具要寫先找過什麼；修了東西要寫坑記在哪。
+// 日誌要交代的事（PR 才查）：改了樣式要寫點擊檢查的結果；加了新工具要寫先找過什麼；修了東西要寫坑記在哪；改了程式要交代說明有沒有跟著改。
 // 一、改了畫面樣式，就要真的跑過 npm run ui:reach（12-23 翊文：「我們自己的 session 在設計介面時以後也會自動參考這個筆記嗎」）
 //   node tools/check/log_proof.cjs --base <分支>   這個 PR 改了 web/src/css/ 底下的樣式，這次新增的日誌就要寫到「ui:reach」（量了哪些畫面、哪些尺寸、結果）
 //   真的不用跑（只改顏色、註解），在日誌寫「點擊檢查不用跑：原因」。做法和尺寸在 docs/規則/介面開發問題筆記.md
@@ -9,6 +9,9 @@
 //   「看一下流程為什麼有缺漏讓你沒有寫」；12-22～12-24 改程式的 203 個 PR 只有 113 個動過，提醒寫在 ship 裡，還被 --brief 濾掉）。真的不用寫，日誌寫「路線圖不用寫：原因」
 // 五、路線圖新加的 ⬜🔶 行，「誰」寫的 session 不是負責那一塊的、又沒寫「自己做：原因」（12-24 翊文：「你有分配給底下哦的session 一起分工嗎」）。字的表在 tools/dev/owners.cjs
 // 六、日誌引了翊文的一句話，路線圖有一行也引了，或日誌的題目跟那一行九成一樣（tools/dev/road_match.cjs），這個 PR 卻沒動那一行：做完忘了刪（12-24 日報排版、模擬接上排隊）
+// 七、改了程式（shared/、web/src/、functions/、tools/；測試、內容、產生的檔不算），日誌要有壹行「文件改了：哪幾份」（這個 PR 真的改到）
+//   或「文件不用改：查了哪幾份、原因」（12-24 翊文：「整個開發文件要一起更新維護」。以前只擋數字、名字、路徑，行為改了說明沒改沒有人管）
+//   沒寫的時候用 who_links 列出規則、操作文件裡提到這次改的檔和匯出名字的句子。只改樣式不算（第壹、三條在管）
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROAD = "docs/未來更新.md";
@@ -71,6 +74,46 @@ function leftIssues({ base = "", roadmap = "", logs, subjects = [] }) {
   }
   return [...new Set(bad)];
 }
+const CODE = /^(shared|web\/src|functions|tools)\/.+\.(js|cjs|mjs|py)$/, SAID = /^[ \t>*-]*文件(改了|不用改)[：:][ \t]*(.*)$/gm;
+const isDoc = f => f.endsWith(".md") && !f.startsWith("docs/維護日誌/") && f !== ROAD; // 日誌和路線圖本來每次都會寫，不算說明
+const base = d => d.split("/").pop(), HOW = "在日誌寫「文件改了：哪幾份」（doc:new 的 docs 欄位），或「文件不用改：查了哪幾份、原因」";
+// changed：這個 PR 改到的檔；hints(code, docs)：沒寫的時候要列給人看的句子
+function docIssues({ changed, logs, subjects = [], isContent = () => false, hints = () => [] }) {
+  if (subjects.some(s => /^Revert "/.test(s))) return [];
+  const code = changed.filter(f => CODE.test(f) && !isContent(f)); if (!code.length) return [];
+  const docs = changed.filter(isDoc), bad = [];
+  let ok = false;
+  for (const { text } of logs) for (const [, kind, raw] of text.replace(/<!--[\s\S]*?-->/g, "").matchAll(SAID)) {
+    const said = raw.trim();
+    if (kind === "不用改") {
+      if (said.length >= 10 && /\.md|links|沒有文件提到/.test(said)) ok = true; else bad.push(`「文件不用改：${said}」要寫查了哪幾份（檔名）和原因`);
+      continue;
+    }
+    const named = said.match(/[^\s、，,；;（）()「」：:`]+\.md/g) || [], miss = named.filter(w => !docs.some(d => d === w || d.endsWith("/" + w) || w.endsWith(base(d))));
+    if (miss.length) bad.push(`日誌說「文件改了」${miss.join("、")}，可是這個 PR 沒有改到`);
+    else if (docs.some(d => said.includes(base(d).replace(/\.md$/, "")))) ok = true;
+    else bad.push(`「文件改了：${said.slice(0, 60)}」沒有寫到任何壹份這個 PR 改到的文件`);
+  }
+  if (bad.length) return bad.map(b => b + "。" + HOW);
+  if (ok) return [];
+  const list = hints(code, docs);
+  return [`改了程式（${code.slice(0, 4).join("、")}${code.length > 4 ? ` 等 ${code.length} 支` : ""}），這次的日誌沒有交代說明有沒有跟著改。${HOW}` + (list.length ? "。這些句子提到這次改的東西，照著看有沒有過期：\n" + list.map(l => "    " + l).join("\n") : "。規則、操作文件沒有提到這幾支和改到的匯出名字")];
+}
+// 這次改到的匯出名字：檔裡匯出的，而且出現在這次增減的行
+function touchedNames(text, lines) {
+  const names = [...text.matchAll(/^export\s+(?:async\s+)?(?:function\*?|const|let|class)\s+([\w$]+)/gm)].map(m => m[1]);
+  for (const m of text.matchAll(/^(?:export|module\.exports\s*=)\s*\{([^}]*)\}/gm)) m[1].split(",").forEach(x => { const n = x.split(/:|\sas\s/).pop().trim(); if (/^[\w$]+$/.test(n)) names.push(n); });
+  const all = lines.join("\n");
+  return [...new Set(names)].filter(n => n.length >= 5 && /[A-Z_0-9]/.test(n) && new RegExp("(^|[^\\w$])" + n.replace(/\$/g, "\\$") + "([^\\w$]|$)").test(all));
+}
+// queries 每個最多列 each 句、總共 max 句：提到越少次的越先放、輪流拿；提到超過 loud 次的（config.js、casino 這種）幾乎是雜訊，只講有幾處
+function pickLines(queries, find, skip = [], each = 3, max = 10, loud = 15) {
+  const seen = new Set(), found = queries.map(q => ({ q, rows: find(q).filter(r => !skip.includes(r.at.replace(/:\d+$/, ""))) })).filter(x => x.rows.length).sort((a, b) => a.rows.length - b.rows.length), out = [];
+  for (let i = 0; i < each; i++) for (const { rows } of found.filter(x => x.rows.length <= loud)) { const r = rows[i]; if (r && !seen.has(r.at) && out.length < max) { seen.add(r.at); out.push(`${r.at}　${r.text.trim().slice(0, 80)}`); } }
+  const more = found.filter(x => x.rows.length > each).reverse().slice(0, 4).map(x => `${x.q}（${x.rows.length} 處）`);
+  if (more.length) out.push(`還有很多沒列：${more.join("、")}。全部看 npm run links -- 名字 --all`);
+  return out;
+}
 function main(argv) {
   const bi = argv.indexOf("--base");
   if (bi < 0) { console.log("點擊檢查：要給 --base 分支"); return 0; }
@@ -82,9 +125,15 @@ function main(argv) {
   const before = String(execFileSync("git", ["show", `${from}:${ROAD}`], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }));
   const bad = [...ownerIssues({ base: before, roadmap, subjects }), ...leftIssues({ base: before, roadmap, logs: files, subjects }), ...proofIssues({ changed: diff("ACMR"), newLogs: logs }), ...toolIssues({ added: diff("A"), newLogs: logs, alike }), ...pitIssues({ changed: diff("ACMR"), logs: files }),
     ...roadIssues({ changed: diff("ACMRD"), touched: git(["log", "--name-only", "--format=", `${argv[bi + 1]}..HEAD`]), subjects, logs: files, roadmap, branch: process.env.GITHUB_HEAD_REF || git(["rev-parse", "--abbrev-ref", "HEAD"])[0], isContent: require("../release/changed_files.cjs").isContentFile })];
+  const hints = (code, docs) => {
+    const L = require("../dev/who_links.cjs"), all = L.load(), find = q => L.who(q, all).filter(g => g.name.startsWith("規則")).flatMap(g => g.rows);
+    const names = code.flatMap(f => { const p = path.join(ROOT, f); return fs.existsSync(p) ? touchedNames(fs.readFileSync(p, "utf8"), git(["diff", "-U0", `${argv[bi + 1]}...HEAD`, "--", f]).filter(l => /^[+-](?![+-])/.test(l))) : []; });
+    return pickLines([...new Set(names), ...code], find, docs);
+  };
+  bad.push(...docIssues({ changed: diff("ACMRD"), logs: files, subjects, isContent: require("../release/changed_files.cjs").isContentFile, hints }));
   bad.forEach(b => console.log("✗ " + b));
   if (!bad.length) console.log("日誌要交代的：都有寫");
   return bad.length ? 1 : 0;
 }
-module.exports = { leftIssues, proofIssues, toolIssues, pitIssues, roadIssues, ownerIssues, PIT_DOCS, SKIP, NOTE };
+module.exports = { docIssues, touchedNames, pickLines, leftIssues, proofIssues, toolIssues, pitIssues, roadIssues, ownerIssues, PIT_DOCS, SKIP, NOTE };
 if (require.main === module) process.exit(main(process.argv.slice(2)));
