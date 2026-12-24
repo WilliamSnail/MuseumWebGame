@@ -96,6 +96,7 @@
   .hd-felt:has(.hd-ask) .seats-print, .hd-felt:has(.hd-lvs:not(.one)) .hd-empty { display: none; }
   .hd-ask:not(.join) { top: 30px; right: 26%; } .hd-lvs:not(.one) { top: 48px; height: 142px; } .hd-felt .hd-lvs:not(.one) .hd-lv .seats-heap { height: 44px; }
 }
+@media (min-width: 761px) and (min-height: 545.1px) and (max-height: 600px) { .hd-ask.join { top: calc(52% + 22px); } }
 @media (min-width: 761px) and (max-height: 545px) { .hd-lvs:not(.one) { height: 116px; } .hd-ask:not(.join) { left: calc(50% - 345px); right: calc(50% - 55px); } .hd-ask:not(.join) small { display: none; } } /* 字放前兩疊籌碼中間 */
 @media (max-width: 760px) {
   .hd-felt.hd-felt .seats-print { display: block; left: 5%; width: 38%; top: calc((100% - var(--rail)) * .163); } .hd-felt.hd-felt:has(.hd-lvs):not(:has(.hd-ask.join)) .seats-print { left: 0; width: 32%; top: calc((100% - var(--rail)) * .857 - 54px); } .hd-felt .seats-print.tall { display: none; } /* 上面那位跟兩邊的人中間空的那條；往右壹點讓開莊家的牌子 */
