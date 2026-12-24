@@ -1,4 +1,4 @@
-// 用到沒宣告的名字（tools/、functions/、test/）：node tools/check/undef_names.cjs。npm test 會跑（test/tools/undef_names.test.cjs）；網頁和 shared/ 由 check_imports.cjs 看
+// 用到沒宣告的名字（tools/、functions/、test/）：node tools/check/undef_names.cjs。測試 test/tools/undef_names.test.cjs 會用它掃整個專案；網頁和 shared/ 由 check_imports.cjs 看
 // 為什麼要有（12-24）：打包只管 web/ 和 shared/；工具、伺服器寫錯名字，要跑到那一行才 ReferenceError，常常包在 try 裡，看不出來。
 // 網頁的名字（document、window…）照用：很多工具把一段程式送進瀏覽器跑。所以抓的是「哪裡都沒有的名字」，不管用在哪裡對不對。
 const fs = require("fs"), path = require("path"), acorn = require("acorn"), es = require("eslint-scope");
