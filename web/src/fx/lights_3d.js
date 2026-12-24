@@ -33,11 +33,11 @@ void main() {
   gl_FragColor = vec4(vec3(1.0, 0.84, 0.55) * air + vec3(0.05, 0.025, 0.015) * a, min(a, 0.94));
 }`;
 
-const RODS = [2.5, 2.2, 1.9, 1.65], TOP = 1.45, TILT = -0.42; // 吊桿多長：短短的掛在壹排壹根的銅軌上。會壓到字就換短的；都不行（手機）就只留燈。TOP：罩子的頂離罩口多高
+const RODS = [2.5, 2.2, 1.9, 1.65, 1.5], TOP = 1.45, TILT = -0.42; // 吊桿多長：短短的掛在壹排壹根的銅軌上，會壓到字就換短的。TOP：罩子的頂離罩口多高
 // 銅燈：罩子朝下，微微往外翻，看得到裡面的燈泡。大小以罩口的半徑當 1
 function lamp(long) { // long：吊桿多長，0 是沒有
   const g = new Group(), hood = [[0.2, 1.5], [0.34, 1.42], [0.4, 1.1], [0.62, 0.7], [0.94, 0.1], [1, 0], [0.93, 0.02], [0.56, 0.66], [0.3, 1.1]].map(([x, y]) => new Vector2(x, y)), brass = mat("brass"); brass.side = DoubleSide;
-  g.add(new Mesh(new LatheGeometry(hood, 36), brass)); if (long) { const rod = new Mesh(new CylinderGeometry(0.07, 0.07, long - 1.4, 10), brass); rod.position.y = (long + 1.4) / 2; g.add(rod); }
+  g.add(new Mesh(new LatheGeometry(hood, 36), brass)); if (long > 1.5) { const rod = new Mesh(new CylinderGeometry(0.07, 0.07, long - 1.4, 10), brass); rod.position.y = (long + 1.4) / 2; g.add(rod); }
   const bulb = new Mesh(new CircleGeometry(0.72, 28), new MeshBasicMaterial({ color: "#5a3a1c", toneMapped: false })); bulb.rotation.x = Math.PI / 2; bulb.position.y = 0.22; bulb.material.side = DoubleSide; g.add(bulb);
   g.rotation.x = TILT; return { g, bulb };
 }
@@ -51,14 +51,14 @@ export async function lightsPlay(find, { lamp: click = () => {}, flag: ring = ()
   // 每排：燈頂到字就往下移壹點；銅軌挑壹個不壓到字的高度
   const words = keep.map(at).filter(k => k.w), rows = new Map(); spots.forEach(s => { const k = Math.round(s.y); rows.set(k, [...(rows.get(k) || []), s]); });
   const lines = [...rows.values()].map(l => {
-    const r = l[0].r, y0 = l[0].y, low = Math.max(0, ...l.flatMap(s => words.filter(k => Math.abs(k.x - s.x) < k.w / 2 + r && k.top < y0 && k.bottom + 3 > y0 - r * TOP).map(k => k.bottom + 3 + r * TOP - y0))); l.forEach(s => { s.y += Math.min(low, r * 1.3); });
-    const a = l[0].x - r * 2.2, b = l[l.length - 1].x + r * 2.2, up = long => l[0].y - Math.cos(TILT) * long * r, long = RODS.find(v => words.every(k => k.x + k.w / 2 < a || k.x - k.w / 2 > b || up(v) < k.top - 3 || up(v) > k.bottom + 3)) || 0; l.forEach(s => { s.long = long; }); return { l, r, a, b, long, y: up(long) };
+    const r = l[0].r, y0 = l[0].y, low = Math.max(0, ...l.flatMap(s => words.filter(k => Math.abs(k.x - s.x) < k.w / 2 + r && k.top < y0 && k.bottom + 3 > y0 - r * TOP).map(k => k.bottom + 3 + r * TOP - y0))), bare = low > r * 0.8; l.forEach(s => { s.y += bare ? Math.max(0, low - r * TOP) : low; s.bare = bare; }); // bare：上面的字和作品中間放不下燈（手機），只留光，不然會蓋住帽子
+    const a = l[0].x - r * 2.2, b = l[l.length - 1].x + r * 2.2, up = long => l[0].y - Math.cos(TILT) * long * r, long = RODS.find(v => words.every(k => k.x + k.w / 2 < a || k.x - k.w / 2 > b || up(v) < k.top - 3 || up(v) > k.bottom + 3)) || 0; l.forEach(s => { s.long = long; }); return { l, r, a, b, long: bare ? 0 : long, y: up(long) };
   }).filter(o => o.long);
   const fl = flagEl ? at(flagEl) : { x: W / 2, y: 40, w: W * 0.5, h: 50 };
   const sheet = new ShaderMaterial({ vertexShader: VERT, fragmentShader: frag(n), transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
     uniforms: { size: { value: new Vector2(W, H) }, L: { value: spots.map(s => new Vector4(s.x, s.y, s.floor, s.half)) }, on: { value: spots.map(() => 0) }, F: { value: new Vector4(fl.x, fl.y, fl.w / 2, fl.h / 2) }, flag: { value: 0 }, dark: { value: 0 }, time: { value: 0 } } });
   const veil = new Mesh(new PlaneGeometry(W, H), sheet); veil.position.set(W / 2, -H / 2, 0); veil.renderOrder = -1; scene.add(veil); const u = sheet.uniforms;
-  const dot = dotTex(), lamps = spots.map(s => { const l = lamp(s.long), halo = glow(new PlaneGeometry(1, 1), dot, "#ffdf9a"); l.g.scale.setScalar(s.r); halo.position.set(s.x, -s.y - s.r * 0.1, 0); /* 貼著牆：往前放會被透視推歪，越靠邊越歪 */ scene.add(l.g, halo); return { ...l, halo }; });
+  const dot = dotTex(), lamps = spots.map(s => { const l = lamp(s.long), halo = glow(new PlaneGeometry(1, 1), dot, "#ffdf9a"); l.g.scale.setScalar(s.r); halo.position.set(s.x, -s.y - s.r * 0.1, 0); /* 貼著牆：往前放會被透視推歪，越靠邊越歪 */ scene.add(l.g, halo); l.g.visible = halo.visible = !s.bare; return { ...l, halo }; });
   const rails = lines.map(({ l, r, a, b, y, long }) => { const m = new Mesh(new CylinderGeometry(r * 0.13, r * 0.13, b - a, 12), mat("brass")); m.rotation.z = Math.PI / 2; m.position.x = (a + b) / 2; scene.add(m); return { m, y: -y, z: Math.sin(TILT) * long * r, s: l[0] }; });
   const dots = sparks(DOTS); scene.add(dots.mesh);
   const sec = lightsSec(n), step = lampStep(n), big = DIM + n * step; let lit = 0, rang = false;
