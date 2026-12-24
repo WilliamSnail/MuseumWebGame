@@ -20,6 +20,19 @@ const CASES = {
     c.say(await c.E(`!!__qa.P().story.chipDue[${TODAY}(0)]`), "資金還是不夠：留著，下次再問");
     const n1 = await c.calls("taskChips"); await sleep(3500); c.say((await c.calls("taskChips")) === n1, "同一天不會一直問");
     await c.E("__short=false"); await c.next(2); c.say(await c.E(`until(()=>!Object.keys(__qa.P().story.chipDue).length,8000)`), "結清了：拿掉，不再問");
+    await c.E(`(async()=>{const {isoWeek}=await import('/@fs/${ROOT.replace(/\\/g, "/")}/shared/story/core.js');__qa.P().story.weeks={[isoWeek(${TODAY}(-4))]:{miles:{500:${TODAY}(0)}}};return 1})()`); const n2 = await c.calls("taskChips"); await c.next(3);
+    c.say(await c.E(`until(()=>__calls.filter(x=>x==='taskChips').length>${n2},8000)`), "每週積分領過的：隔天進館也會問"); const n3 = await c.calls("taskChips"); await sleep(3000); c.say((await c.calls("taskChips")) === n3, "一天問一次");
+  },
+  async 籌碼沒問成(c) { // 斷線、存檔沒送到：不算問過，隔一下再試；送到了才結清
+    await c.open("lobby");
+    await c.E(`(()=>{const N=__qa.NET,st=window.setTimeout,sv=N.saveSoon;window.__waits=[];window.setTimeout=(f,ms,...a)=>{const m=ms/60000,w=m===5||m===15||m===60;if(w)__waits.push(m);return st(f,w?3000:ms,...a)};window.__log='';window.__down=true;window.__noSave=window.__again=window.__pend=false;N.saveSoon=(...a)=>{__log+='存';__pend=true;return sv(...a)};
+      Object.defineProperty(N,'unsaved',{configurable:true,get:()=>__pend});N.flush=async()=>{__log+='送';if(__noSave)throw new Error('斷線');__pend=false;await new Promise(r=>st(r,50));if(__again)N.saveSoon()};
+      __say['taskChips']=()=>{__log+='問';if(__down)throw new Error('斷線');return {ok:true,items:[],short:false,got:0,chips:1000,seen:Object.keys(__qa.P().story.chipDue)}};__qa.P().story.chipDue={[${TODAY}(0)]:{casino:1}};return 1})()`);
+    const n = () => c.calls("taskChips"), more = (k, ms = 8000) => c.E(`until(()=>__calls.filter(x=>x==='taskChips').length>${k},${ms})`), kept = () => c.E(`!!__qa.P().story.chipDue[${TODAY}(0)]`); let k = await n(); await c.next();
+    c.say(await more(k), "換日以後去問"); k = await n(); await sleep(900); c.say((await n()) === k && await kept(), "斷線：留著，不會一直問"); await c.E("__log=''");
+    c.say(await more(k), "隔一下自己再試"); const log = await c.E("__log"); c.say(/^存送/.test(log), "剛做完的先放進存檔、送出去，再問 " + log); await c.E("__down=false;__noSave=true"); k = await n(); c.say(await more(k), "存檔沒送到時"); await sleep(400); c.say(await kept(), "不當成結清");
+    const waits = await c.E("__waits.join()"); c.say(waits.startsWith("5,15,60"), "壹直沒問成，越隔越久 " + waits);
+    await c.E("__noSave=false;__again=true"); c.say(await c.E("until(()=>!Object.keys(__qa.P().story.chipDue).length,8000)"), "送到了才結清（等的時候又存了壹次，照樣算送到）"); k = await n(); await sleep(4500); c.say((await n()) === k, "結清以後不再問");
   },
   async 委託(c) { // 委託櫃台開著：換日以後自己換成今天的
     await c.open("commission"); const cards = "[...document.querySelectorAll('.cm-board .nc-text')].map(x=>x.textContent).join('|')", mine = "__qa.P().daily.list.map(x=>x.id).join(',')";
