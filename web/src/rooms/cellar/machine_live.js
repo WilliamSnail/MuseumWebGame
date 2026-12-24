@@ -5,10 +5,10 @@
 //      .play(e)   → { hit, end }：hit 是碰到的那壹刻（疼、扣不安等它），end 是整個演完
 //      .ready(on, open) on 現在這隻拉得到：影子亮金線；open 拉桿用得了、但是還沒有人站過去：金線淡淡的
 //      .hint(on)  還沒拉，先看看會壓到哪裡：影子變紅
-//      .levers    [{ g, at: [x, y] }] 拉桿在哪，點得到用的（board_view.js 的 under）
+//      .levers    [{ g, at: [x, y] }] 拉桿、還站著的書架在哪，點得到用的（board_view.js 的 under）
 //      .free()    收掉，形狀和材質都釋放
 //    s.machine（規則寫的）：{ kind: "hang"／"deck", at: [x, y] 左上角, levers } 或 { kind: "shelf"／"cart", at: [[x, y], …] }
-//      used 用過幾次、armed 拉了還沒掉、down 框在地上、fell[i] ＝ null 或 { dir, cells, up }、now[i] 推車現在在哪格
+//      used 用過幾次、armed 拉了還沒掉、down 框在地上、fell[i] ＝ null 或 { dir, cells }、now[i] 推車現在在哪格
 //    兩支拉桿是連著的：拉哪壹支，兩支都會動。還可以再拉的，扳完自己彈回來。
 // ================================================================
 import { Vector3 } from "three";
@@ -31,8 +31,8 @@ export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }
   let beat = 0; const look = () => { if (!(beat++ % 12)) peek(); }; if (hang) view.alive.add(look);
   let near = false, open = false, see = false; const paint = () => hang && hang.warn(see || s.machine.armed ? "red" : near ? "gold" : open ? "dim" : "");
   const spent = m => (m.used || 0) >= (TIMES[K] || 1);
-  // 書鋪在哪幾格：第壹格是書架的上半身，不用鋪；有人站著的那格也不鋪（up 是真的變高的）
-  const spill = f => f.cells.slice(1).filter(c => f.up.some(u => same(u, c))).map(([x, y]) => { const b = put(makeBooks(x * 7 + y), x, y); books.push(b); return b; });
+  // 書鋪在哪幾格：第壹格是書架的上半身，不用鋪
+  const spill = f => f.cells.slice(1).map(([x, y]) => { const b = put(makeBooks(x * 7 + y), x, y); books.push(b); return b; });
   function sync(next) {
     s = next; const m = s.machine; if (busy || !m) return; levers.forEach(l => l.rest(spent(m)));
     if (hang) { hang.rest(!!m.down); paint(); peek(); } if (deck) deck.rest(m.used || 0); carts.forEach(({ g }, i) => { const [a, b] = at(...m.now[i]); g.position.set(a, 0, b); });
@@ -50,7 +50,7 @@ export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }
   }
   sync(s);
   return {
-    sync, levers: poles, hint(on) { see = !!on; paint(); }, ready(on, can) { near = !!on; open = !!can; if (!busy) paint(); },
+    sync, get levers() { return shelves.length ? s.machine.at.map((p, i) => ({ at: p, g: all[i] })).filter((p, i) => !s.machine.fell[i]) : poles; }, hint(on) { see = !!on; paint(); }, ready(on, can) { near = !!on; open = !!can; if (!busy) paint(); },
     // next：演完以後的樣子（轉台要知道這是第幾次）
     play(e, next) { if (next) s = next; busy++; let hit; const land = new Promise(r => { hit = r; }), end = act(e, hit).then(() => { busy--; hit(); }, x => { busy--; hit(); throw x; }); return { hit: land, end }; },
     free() { view.alive.delete(look); [hang, ...carts].forEach(p => p && p.free()); all.forEach(freeAll); all.length = books.length = 0; },

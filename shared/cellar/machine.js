@@ -2,12 +2,13 @@
 //  地下的大機關（規劃 docs/規劃/玩法/地下大機關.md）：在地圖的哪幾格、左右對調、放得對不對。純函式，只算位置；拉了會怎樣寫在 board.js
 //    底圖的欄位 machine：吊桿 { kind: "hang", at: [欄, 排] 影子 2×2 的左上角, levers: [[欄, 排], …] 拉桿掛在哪幾根柱子上 }
 //                        書架 { kind: "shelf", at: [[欄, 排], …] 每座站在哪格（地圖那格寫 #） }
-//    場上的 s.machine：上面那些，再加 used 用過幾次；吊桿 armed 拉了還沒掉、down 掉下來了；書架 fell[i] ＝ null 還站著，或 { dir 往哪邊, cells 倒在哪幾格, up 真的墊高的那幾格 }
+//    場上的 s.machine：上面那些，再加 used 用過幾次；吊桿 armed 拉了還沒掉、down 掉下來了；書架 fell[i] ＝ null 還站著，或 { dir 往哪邊, cells 倒在哪幾格（都墊高壹階）}
 //    machNew(底圖的)      開場的樣子
 //    machCells(m)         吊桿的影子是哪幾格；machIn(m, x, y) 這壹格在不在影子裡（書架沒有影子）
 //    machLeft(m)          還有沒有得用
 //    machBy(m, u)         站在這裡，拉得到哪幾支、推得到哪幾座還站著的
 //    machTip(m, i, 方向, 擋住了嗎, 多高)  第 i 座往那邊倒：[{ i, at, cells }]，碰到還站著的，那座也接著倒
+//    machGround(s)        沒有書架、書也還沒倒的地板（畫面蓋地板用：書架和書自己有東西畫，地板不能再墊高、再畫柱子）
 //    machFull(m, 圖)      不能放擺設、燈、東西的格子（會動到的，加上拉桿、書架自己站的）；圖要給 { map, high }
 //    machFlip(m, W)       左右對調：2×2 的左上角是 W-2-x，單格才是 W-1-x
 //    machErrors(圖)       放得對不對：[{ t 壹句話, at 哪壹格 }]，沒問題是空的。底圖（map_check.mjs）和場景（scCheck）都用這壹份
@@ -32,6 +33,10 @@ export function machTip(m, i, [dx, dy], stop, high) {
     k = next;
   }
   return list;
+}
+export function machGround(s) {
+  const m = s.machine; if (!m || m.kind !== "shelf") return s; const map = s.map.slice(), high = s.high.slice(), put = (rows, [x, y], ch) => { rows[y] = rows[y].slice(0, x) + ch + rows[y].slice(x + 1); };
+  m.at.forEach(p => put(map, p, ".")); m.fell.forEach(f => f && f.cells.forEach(p => put(high, p, +high[p[1]][p[0]] - 1))); return { ...s, map, high };
 }
 // 底圖上，書架往四邊倒會動到的每壹格（算的時候當作都還站著）
 const tips = (m, b) => { const tile = (x, y) => (b.map[y] || "")[x] || "#", high = (x, y) => +(((b.high || [])[y] || "")[x] || 0), stand = { at: m.at }; return m.at.map((p, i) => DIRS.filter(d => tile(p[0] - d[0], p[1] - d[1]) !== "#").map(d => machTip(stand, i, d, (x, y) => tile(x, y) === "#", high)).filter(l => l[0].cells.length)); };

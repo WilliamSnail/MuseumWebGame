@@ -100,13 +100,13 @@ function bdDrop(s, ev) {
   for (const [x, y] of cells) { const o = bdAt(s, x, y); if (!o || o.quiet) continue; if (o.side === "us") bdHurt(s, o, N.us, "machine", ev); else { o.intent = null; o.mark = null; o.rooted = true; bdHurt(s, o, bdMachHit(s), "machine", ev); } }
   s.front = (s.front || []).concat(cells); bdSettle(s, ev);
 }
-// 書架往外倒：壓到的都疼，牠的招還在；沒有人站的那幾格墊高壹階（水、蠟、白布被書蓋住，變成普通的地板）。i 第幾座，dir 往哪邊
+// 書架往外倒：壓到的都疼（連著倒的，後面那座更重），牠的招還在；倒過的格子都墊高壹階，站在那裡的就站到書上（水、蠟、白布被書蓋住，變成普通的地板）。i 第幾座，dir 往哪邊
 const bdFall = (s, i, dir) => machTip(s.machine, i, dir, (x, y) => bdBlocked(s, x, y), (x, y) => bdHigh(s, x, y));
 function bdTopple(s, i, dir, by, ev) {
-  const m = s.machine, N = bdB().machine, put = (rows, x, y, ch) => { rows[y] = rows[y].slice(0, x) + ch + rows[y].slice(x + 1); }, list = bdFall(s, i, dir).map(f => ({ i: f.i, at: f.at, cells: f.cells, up: f.cells.filter(([x, y]) => !bdAt(s, x, y)) })), under = list.flatMap(f => f.cells).map(([x, y]) => bdAt(s, x, y)).filter(o => o && !o.quiet);
-  ev.push({ t: "machine", k: "tip", by, dir, list: list.map(({ at, cells, up }) => ({ at, cells, up })) });
-  list.forEach(f => { m.fell[f.i] = { dir, cells: f.cells, up: f.up }; f.up.forEach(([x, y]) => { put(s.map, x, y, "."); put(s.high, x, y, bdHigh(s, x, y) + 1); }); });
-  under.forEach(o => bdHurt(s, o, o.side === "us" ? N.us : N.shelf, "machine", ev));
+  const m = s.machine, N = bdB().machine, put = (rows, x, y, ch) => { rows[y] = rows[y].slice(0, x) + ch + rows[y].slice(x + 1); }, list = bdFall(s, i, dir), cells = list.flatMap((f, k) => f.cells.map(([x, y]) => [x, y, N.shelf + k * N.row]));
+  ev.push({ t: "machine", k: "tip", by, dir, list: list.map(f => ({ at: f.at, cells: f.cells })) }); list.forEach(f => { m.fell[f.i] = { dir, cells: f.cells }; });
+  cells.forEach(([x, y]) => { put(s.map, x, y, "."); put(s.high, x, y, bdHigh(s, x, y) + 1); });
+  cells.forEach(([x, y, n]) => { const o = bdAt(s, x, y); if (o && !o.quiet) bdHurt(s, o, o.side === "us" ? N.us : n, "machine", ev); });
 }
 
 // ---------- 光 ----------
@@ -463,9 +463,9 @@ export function bdOptions(s, who, id, focus = null) {
   };
   // 「撞開」那壹格也管機關：站在拉桿旁邊就換成拉。旁邊也有牠的時候，點了誰就對誰；沒點，撞得動就先給牠
   const mach = p => { // 拉這支、推這座會怎樣：壓到牠幾隻、自己人幾隻。書架看試算倒到哪幾格，吊桿看影子
-    const m = s.machine, shelf = m.kind === "shelf", r = bdAct(bdCopy(s), who, id, { k: "machine", x: p[0], y: p[1] }), list = (r.ev.find(e => e.k === "tip") || { list: [] }).list, cells = shelf ? list.flatMap(f => f.cells) : machCells(m), dmg = shelf ? bdB().machine.shelf : bdMachHit(s);
-    const on = side => s.units.filter(v => v.side === side && !v.gone && !v.down && !v.quiet && cells.some(c => c[0] === v.x && c[1] === v.y)), foes = on("foe");
-    return Object.assign({ k: "machine", ok: r.ok, why: r.why, to: null, x: p[0], y: p[1], many: false, hits: foes.length, dmg, stops: !shelf && foes.some(v => v.intent), done: foes.some(v => v.hp <= dmg), ours: on("us").length }, shelf ? { shelf: true, cells, row: list.length } : {});
+    const m = s.machine, shelf = m.kind === "shelf", r = bdAct(bdCopy(s), who, id, { k: "machine", x: p[0], y: p[1] }), list = (r.ev.find(e => e.k === "tip") || { list: [] }).list, cells = shelf ? list.flatMap(f => f.cells) : machCells(m);
+    const on = side => s.units.filter(v => v.side === side && !v.gone && !v.down && !v.quiet && cells.some(c => c[0] === v.x && c[1] === v.y)), foes = on("foe"), hit = r.ev.filter(e => e.why === "machine" && foes.some(v => v.id === e.id)), dmg = shelf ? Math.max(0, ...hit.map(e => e.n)) : bdMachHit(s);
+    return Object.assign({ k: "machine", ok: r.ok, why: r.why, to: null, x: p[0], y: p[1], many: false, hits: foes.length, dmg, stops: !shelf && foes.some(v => v.intent), done: shelf ? r.ev.some(e => e.t === "calm") : foes.some(v => v.hp <= dmg), ours: on("us").length }, shelf ? { shelf: true, cells, row: list.length } : {});
   };
   const shove = () => {
     const a = one("shove"), l = u.side === "us" ? bdLevers(s, u) : []; if (!l.length) return a; const on = l.find(p => bdLeverId(p) === focus), o = on ? mach(on) : l.map(mach).sort((a, b) => b.ok - a.ok || b.hits - a.hits)[0]; // 兩座書架都在旁邊：先給壓得到牠的
