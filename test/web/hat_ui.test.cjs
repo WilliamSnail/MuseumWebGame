@@ -35,6 +35,13 @@ import("../../web/src/core/ui_hat.js").then(H => {
     r.all("hatpay")[0].kids.filter(k => k.tag === "button")[1].on.click(); const f = r.all("hatfix")[0]; assert.ok(!("disabled" in f.at)); f.on.click(); assert.strictEqual(paid[2], "button");
     assert.strictEqual(H.hatRows([{ name: "皇冠", pct: 40 }], { cloth: 3, button: 0 }).all("hatpay").length, 0, "沒有帽扣就不放開關");
   });
+  T("剩最後壹次：不寫 %，不說能修；手作坊先寫要帽布、只能再用壹次；帽布不夠寫去哪裡拿", () => {
+    for (const o of [{}, { right: true }, { stack: true }]) assert.strictEqual(H.hatTag(0, { last: true, ...o }).text, "剩最後壹次");
+    const w = H.hatWorn([{ name: "神山帽", to: 0, last: true }]).text; assert.ok(w.includes("剩最後壹次→壞了") && w.includes("不能修") && !/%|undefined|修好/.test(w), w); assert.ok(!H.hatWorn([{ name: "神山帽", from: 20, to: 0, noFix: true }]).text.includes("修好"));
+    const r = H.hatRows([{ name: "神山帽", pct: 45, again: 1, noFix: "再拿" }, { name: "神山帽", pct: 0, last: true, noFix: "再拿" }], { cloth: 3, make: 50 }).all("hatrow");
+    assert.ok(r[0].text.includes("花帽布 1，還能做最後壹隻") && !r[0].text.includes("不能拿來做新的")); assert.ok(r[1].text.includes("不能拿來做新的") && !/%|壞了。/.test(r[1].text));
+    const a = H.hatOnce({ pct: 45, cost: 1, cloth: 1 }), b = H.hatOnce({ pct: 45, cost: 1, cloth: 0 }); assert.ok(a.text.includes("要帽布 1") && a.text.includes("只能再用壹次") && a.text.includes("45%→剩最後壹次") && !a.text.includes(H.HAT_FROM)); assert.ok(b.text.includes(H.HAT_FROM));
+  });
   T("結算：沒磨到就不畫；磨到的寫前後", () => { assert.strictEqual(H.hatWorn([]), null); assert.ok(H.hatWorn([{ name: "皇冠", from: 95, to: 85 }]).text.includes("95%→85%")); });
   T("字級用房間的，房間沒定就用自己的（視窗接在 body 上，沒有房間的字級）", () => {
     const css = read("web/src/css/core/hat.css"); for (const k of ["tiny", "small", "body", "head"]) assert.ok(css.includes(`--hat-${k}: var(--type-${k}, `)); assert.ok(!/(font|font-size):[^;]*var\(--(type|serif2)/.test(css));
