@@ -24,6 +24,13 @@ export function casArtNpcState(house, day) {
 }
 // 旅客單筆最多出多少：收藏家放大，其他照自己的上限（拍賣喊價也用這個）
 export const casArtNpcMax = n => (n && n.budget ? (n.budget.tier === "collector" ? NUM.art.npcCollectorMax : Math.min(anN(n.budget.max), anN(n.budget.perDay))) : 0);
+// 拍賣壹天最多能用多少：合計上限扣掉架上那邊最多會花的（幾幅 × 不用拍賣的最貴那壹級）。先留滿，兩邊就不用互相查帳
+// econ 那邊的景氣、外資加成照乘，乘完也不能超過
+export const casArtNpcShelfMax = () => anN(NUM.art.npcShelfPerDay) * Math.max(0, ...NUM.art.tiers.slice(0, NUM.auction.minTier).map(t => t.base));
+export function casArtNpcAucCap(house, foreignPct = 0) {
+  const C = NUM.auction, b = +(house && house.econ && house.econ.b) || 0;
+  return Math.min(Math.floor(C.npcDay * (1 + foreignPct / 100) * Math.max(0, 1 + C.npcExtPct / 100 * b)), Math.max(0, NUM.art.npcBuyDay - casArtNpcShelfMax()));
+}
 const anHeld = (book, id) => (book && anBox(book.works) ? Object.values(book.works).filter(w => anBox(w) && w.npcId === id).length : 0);
 // 這位旅客現在能不能花 price 買畫（架上、拍賣共用的煞車）：手上滿了、集團不是「一般」、錢包加集團不夠、集團今年花超過上限，都不行
 // hold：他的集團在別場拍賣還領先、還沒付的錢

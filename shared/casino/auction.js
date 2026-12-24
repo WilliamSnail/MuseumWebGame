@@ -28,7 +28,7 @@ import { casCount, casHouseMove, casHouseWorldOut, casPoolGain, casPoolWorldOut,
 import { nwUnitOf } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { casArtFix, casArtHouse, casArtPrice } from "./art.js";
-import { casArtNpcCan, casArtNpcMax, casArtNpcOffer, casArtNpcPay, casArtNpcSold, casArtNpcUnsold } from "./art_npc.js";
+import { casArtNpcAucCap, casArtNpcCan, casArtNpcMax, casArtNpcOffer, casArtNpcPay, casArtNpcSold, casArtNpcUnsold } from "./art_npc.js";
 import { casBondFix } from "../bank/bond.js";
 import { casNum } from "./core.js";
 
@@ -253,7 +253,7 @@ export function casAucNpcCry(doc, a, house, ctx, myWallet) {
   if (a.top && a.top.npc && ctx.nowMs - a.top.at < C.npcGapMin * 60000) return null; // 旅客對旅客至少隔壹陣子：不然每開壹次頁面就漲壹口
   const next = casAucNext(a);
   const fp = ctx.econ && ctx.econ.foreign ? ctx.econ.foreign.pct : 0;
-  const dayCap = Math.floor(C.npcDay * (1 + fp / 100) * Math.max(0, 1 + C.npcExtPct / 100 * (+(house.econ && house.econ.b) || 0)));
+  const dayCap = casArtNpcAucCap(house, fp);
   const closes = x => new Date(x.base + 8 * 3600000).toISOString().slice(0, 10);
   const held = doc.open.filter(x => x !== a && x.pub && x.top && x.top.npc && closes(x) === closes(a));
   const paid = house.art && house.art.npcPaid && house.art.npcPaid.day === closes(a) ? auN(house.art.npcPaid.n) : 0; // 同壹天先收掉的也算
@@ -398,7 +398,7 @@ export function casAucNpcBid(a, ref, house, ctx) {
   const fp = ctx.econ && ctx.econ.foreign ? ctx.econ.foreign.pct : 0; // 外資 NPC 來得多（劇情經濟事件 foreign）：出價機率和壹天總額都 ×（1＋pct%）
   if (rnd() * 100 >= Math.min(100, C.npcJoinPct * (1 + fp / 100))) return null;
   const A = house.art, spent = A.npcPaid && A.npcPaid.day === day ? A.npcPaid : { day, n: 0, by: {} };
-  const dayCap = Math.floor(C.npcDay * (1 + fp / 100) * Math.max(0, 1 + C.npcExtPct / 100 * (+(house.econ && house.econ.b) || 0)));
+  const dayCap = casArtNpcAucCap(house, fp);
   const tierName = (NUM.art.tiers[a.tier] || {}).name || "";
   const cand = list.filter(n => n && n.kind !== "trace" && n.budget && n.budget.max > 0 && n.route && +n.route.auction > 0);
   const total = cand.reduce((s, n) => s + n.route.auction, 0);

@@ -40,6 +40,13 @@ T("收藏家上限放大到買得起少見", G => {
   assert.strictEqual(G.casArtNpcMax(LIST[0]), G.NUM.art.npcCollectorMax);
   assert.strictEqual(G.casArtNpcMax(npc("x", "g-arts", { budget: { tier: "modest", max: 200000, perDay: 300000 } })), 200000);
 });
+T("一天買畫合計上限：架上最貴的兩幅＋拍賣乘完景氣和外資，都不超過；景氣最差那天還買得起一幅珍藏", G => {
+  const C = G.NUM.art, W = world(G), r = buy(G, W, works(G, 5, 1));
+  assert.ok(r.length === C.npcShelfPerDay && r.reduce((a, x) => a + x.price, 0) <= G.casArtNpcShelfMax());
+  for (const b of [-1, 0, 1]) for (const fp of [0, 30, 100]) assert.ok(G.casArtNpcShelfMax() + G.casArtNpcAucCap({ econ: { b } }, fp) <= C.npcBuyDay, `${b} ${fp}`);
+  assert.ok(G.casArtNpcAucCap({ econ: { b: -1 } }, 0) >= C.npcCollectorMax);
+  C.npcBuyDay = 0; assert.strictEqual(G.casArtNpcAucCap({}, 0), 0);
+});
 T("錢包先出，不夠集團補", G => {
   const W = world(G), before = G.wuHave(W.house, "g-arts");
   G.nwFix(W.house); W.house.npcw.day = DAY;
