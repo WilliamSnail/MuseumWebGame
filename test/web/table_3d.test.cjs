@@ -103,3 +103,13 @@ test("滑鼠在桌子上移動：桌子不跟著晃（翊文 12-24）", async ()
   await fresh(); const t = table([seat("me")]), heard = []; const was = t.addEventListener; t.addEventListener = (on, fn) => { heard.push(on); if (was) was.call(t, on, fn); }; V.tableDrawn(t);
   assert.ok(heard.includes("input"), "拉桿還是要聽"); assert.ok(!heard.some(x => /^(pointer|mouse)move$/.test(x)), "桌子聽了滑鼠移動：" + heard.join("、"));
 });
+test("錢包的數字更新：只寫狀態列，不會印到桌上的籌碼堆（12-24 正式版）", () => {
+  const src = fs.readFileSync(path.join(ROOT, "web/src/core/ui_core.js"), "utf8"), fn = /export (function drawChips\(\) \{[\s\S]*?\n\})/.exec(src); assert.ok(fn, "找不到 drawChips");
+  const pile = heap("1:4", 100, 100), other = new El("span", "", [0, 0, 1, 1]), all = [pile, other]; let wrote = 0; for (const e of all) Object.defineProperty(e, "textContent", { set() { wrote++; } });
+  new Function("UI", "$", "$$", "num", "casNum", "numBrief", "casExact", fn[1] + "; drawChips();")({ chips: 49890000, net: true }, () => null, () => all, String, String, String, String);
+  assert.strictEqual(wrote, 0, "狀態列不在畫面上的時候，什麼都不該寫：桌上的籌碼堆也用 data-chips");
+});
+test("重新整理進賭場：「上次那壹手還沒打完」最後才說，桌上才看得到（12-24）", () => {
+  const src = fs.readFileSync(path.join(ROOT, "web/src/rooms/casino/ui_casino.js"), "utf8"), at = s => { const i = src.indexOf(s); assert.ok(i > 0, "找不到：" + s); return i; };
+  assert.ok(at("上次那壹手還沒打完") > at("say([pick(CAS_TEXT.hello)") && at("上次那壹手還沒打完") > at("say([yl.text])"), "桌上只看得到最後說的那句");
+});

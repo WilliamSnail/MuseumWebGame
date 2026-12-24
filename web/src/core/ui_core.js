@@ -567,7 +567,6 @@ function labelMenu() {
 }
 // 狀態列的籌碼：沒登入不顯示；數字從伺服器來（ui_casino.js 的 casino peek、每次賭場的回覆）
 export function drawChips() {
-  if (typeof UI.chips === "number") $$("[data-chips]").forEach(b => { b.textContent = num(UI.chips); }); // 寫在畫面裡的籌碼（銀行下單的地方）跟狀態列壹起變
   const box = $("#st-chips");
   if (!box) return;
   box.hidden = !UI.net || typeof UI.chips !== "number";

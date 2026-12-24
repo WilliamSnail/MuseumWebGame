@@ -21,7 +21,7 @@ const PLAY = "mock&play=1";
 
 const TABLE = (mode, as, cond) => ({ id: "casino", q: "mock&table=" + mode, as: "casino:同桌+" + as, js: run(`await byText("button", /開壹桌/);`, ok(cond, as)) }); // 同桌的假牌局在 mock/table_mock.js
 
-const HOLDEM = (mode, as, js, cond) => ({ id: "casino:德州", q: "mock&holdem=" + mode, as: "casino:德州+" + as, js: run(ok(`has(".hd-felt .seats-rail button, .hd-felt .hd-clock")`, "德州的桌子"), ...js, ok(cond, as)) }); // 德州的假牌局在 mock/holdem_mock.js
+const HOLDEM = (mode, as, js, cond) => ({ id: "casino:德州", q: "mock&holdem=" + mode, as: "casino:德州+" + as, js: run(ok(`has(".hd-felt .seats-rail button, .hd-felt .hd-clock")`, "德州的桌子"), ...js, ok(cond, as), `{ const C = await import("/src/core/ui_core.js"); C.setChips(49890000); const h = [...document.querySelectorAll(".seats-heap")].find(e => e.textContent.trim()); if (h) throw new Error("籌碼堆上面印了字：" + h.textContent); }`) }); // 德州的假牌局在 mock/holdem_mock.js。坐著打的時候錢包會再更新，數字只能寫在狀態列，不能印到籌碼堆上（12-24）
 
 // ---------- 銀行 ----------
 const TAB = t => `await byText("[role=tab], .bank-tabs button, button", ${t}, "分頁");`;
