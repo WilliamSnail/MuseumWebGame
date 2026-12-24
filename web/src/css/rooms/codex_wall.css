@@ -3,8 +3,7 @@
    大：長相幾格、這頁的佩佩｜中：小頁、四顆星｜小：收藏、框色說明、整排還缺幾顆。
    框的顏色＝做到過最高的稀有度，角落的 ★ 數字說同壹件事（不看顏色也分得出來）
    ================================================================ */
-.codex-onescreen .cxw { flex: 1 1 auto; min-height: 0; container-type: inline-size; color: var(--on-wall); }
-@media (min-width: 761px) { .codex-onescreen .cxw { overflow-y: auto; overscroll-behavior: contain; } } /* 平板上下疊、很矮的時候牆自己捲；手機整頁捲 */
+.codex-onescreen .cxw { flex: 1 1 auto; min-height: 0; container-type: inline-size; color: var(--on-wall); overflow-y: auto; overscroll-behavior: contain; } /* 放不下（平板上下疊）牆自己捲；手機整頁捲，下面改回來 */
 .cxw button { font: inherit; cursor: pointer; }
 .cxw svg { display: block; width: 100%; height: 100%; }
 .cxw-in { display: grid; grid-template-columns: minmax(230px, 34%) minmax(0, 1fr); gap: 16px; height: 100%; min-height: 0; }
@@ -63,7 +62,7 @@ button.cxw-s.on { border: 2px solid var(--ink-accent); background: #fff; }
 @media (min-width: 761px) and (min-height: 501px) and (max-height: 700px) { .cxw-room.codex-onescreen .onescreen-side .cx-detail { --cx-art: 128px; } .cxw-room.codex-onescreen .cx-detail .cx-info { gap: 6px; } }
 
 /* 主區不夠寬：小頁在上、這壹頁在下 */
-@container (max-width: 600px) {
+@container (max-width: 520px) {
   .cxw-in { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
   .cxw-map { grid-template-rows: none; gap: 4px; }
   .cxw-n b { font-size: 1.15rem; line-height: 1.2; } /* 字級略過 */
@@ -83,6 +82,7 @@ button.cxw-s.on { border: 2px solid var(--ink-accent); background: #fff; }
 @media (max-width: 560px) and (min-height: 501px) and (orientation: portrait) {
   .cxw-room.onescreen-flow .codex-stage { order: 2; } .cxw-room.onescreen-flow .cx-detail { order: 3; }
   .cxw-room.onescreen-flow :is(.cxw, .cxw-in, .cxw-g) { flex: none; height: auto; }
+  .cxw-room.onescreen-flow .cxw { overflow: visible; overscroll-behavior: auto; }
   .cxw-room.onescreen-flow .cxw-in { grid-template-rows: none; }
   .cxw-room.onescreen-flow .cxw-g { grid-template-rows: none; grid-auto-rows: clamp(52px, 15.4cqw, 76px); }
   .cxw-room.codex-onescreen.onescreen-flow .onescreen-side .cx-detail { height: auto; }
