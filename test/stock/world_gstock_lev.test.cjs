@@ -80,5 +80,18 @@ T("掛單隔天才回來、中間這支配股分割發股息：不照舊價成�
   G.gsAdvance(h, D, at(D, o.order.at + 1)); U.tp[o.order.at + 1] = P - 3; G.gsAdvance(h, D2, at(D2, 1)); G.gsSplit(h, ID, D2, 2);
   const m = G.casStockMatch(w, h, D2, at(D2, 1)); assert.strictEqual(m.fills, 0); assert.strictEqual(m.cancels, 1); assert.strictEqual(w.gs.hold, 0);
 });
+T("那天最後的價（別人買賣推出來的）碰到了：隔天回來照樣成交", G => {
+  const { h, w } = setup(G), U = h.gs.u[ID], P = U.P; const o = G.gsOrder(w, h, "buy", ID, 1000, P - 1, D, NOON); assert.ok(o.ok);
+  G.gsAdvance(h, D, at(D, o.order.at + 1)); U.tp = U.tp.map(() => P + 1); U.P = Math.round((P - 3) * 100) / 100; // 走勢沒碰到，只有最後的價碰到
+  const m = G.casStockMatch(w, h, D2, at(D2, 1)); assert.strictEqual(m.fills, 1, w.gs.notes.join()); assert.strictEqual(w.gs.hold, 0);
+});
+T("隔兩天以上才回來：照舊取消，不管中間別人有沒有碰過集團股", G => {
+  const D3 = "2026-11-18";
+  for (const others of [false, true]) {
+    const { h, w } = setup(G), U = h.gs.u[ID], P = U.P; const o = G.gsOrder(w, h, "buy", ID, 1000, P - 1, D, NOON); assert.ok(o.ok);
+    G.gsAdvance(h, D, at(D, o.order.at + 1)); U.tp[o.order.at + 1] = P - 3; if (others) G.gsAdvance(h, D2, at(D2, 1));
+    const m = G.casStockMatch(w, h, D3, at(D3, 1)); assert.strictEqual(m.fills, 0, "others=" + others); assert.strictEqual(m.cancels, 1); assert.strictEqual(w.gs.hold, 0);
+  }
+});
 console.log(`${pass} passed, ${fail} failed（集團股槓桿和掛單）`);
 process.exit(fail ? 1 : 0);
