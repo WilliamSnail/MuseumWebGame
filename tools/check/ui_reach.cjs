@@ -43,7 +43,8 @@ const EXTRA = [
   { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
   { id: "crate:board", as: "crate:board+換壹隻", js: "(b => b && b.click())([...document.querySelectorAll('.crate-team button, .crate-hand button, .crate-unit')][1])" },
 ];
-const SCREENS = U.SCREENS.filter(s => !s.needLogin && !/^(vote:|pass:vote|today:vote|lobby:vote|casino:德州)/.test(s.id)).concat(EXTRA, require("./ui_states.cjs").STATES); // 玩到一半的畫面在 ui_states.cjs
+const ASKED = new Set(EXTRA.filter(s => s.named).map(s => s.as || s.id)); // 這裡寫了點名才量，版面檢查那份同名的就不要（12-24：地下的帽子八種兩邊都有，每次都量兩遍，白花 17 分鐘）
+const SCREENS = U.SCREENS.filter(s => !s.needLogin && !ASKED.has(s.id) && !/^(vote:|pass:vote|today:vote|lobby:vote|casino:德州)/.test(s.id)).concat(EXTRA, require("./ui_states.cjs").STATES); // 玩到一半的畫面在 ui_states.cjs
 const keyOf = s => s.as || s.id + (s.q ? "?" + s.q : "");
 
 // 在頁面裡跑：回 { hit, part, lost, tiny, nest, hscroll, n }
