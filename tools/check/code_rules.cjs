@@ -677,7 +677,7 @@ function runAll(opts = {}) {
 }
 if (require.main === module) {
   const a = process.argv.slice(2), val = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
-  const only = val("--only") ? val("--only").split(",").map(Number) : null;
+  const nums = k => (val(k) ? val(k).split(",").map(Number) : null), not = nums("--not"), only = nums("--only") || (not && Object.keys(CHECKS).map(Number).filter(k => !not.includes(k))); // --only 1,3 只跑這幾條；--not 1,3 跑這幾條以外的（快檢查拆成兩份同時跑）
   const bad = runAll({ base: val("--base"), only });
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
