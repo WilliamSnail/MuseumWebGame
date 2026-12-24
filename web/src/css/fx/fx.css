@@ -283,6 +283,7 @@ body.reduce-motion .fx-press.is-pressed { scale: none; opacity: .86; }
 @media (max-width: 760px) and (orientation: portrait) {
   .fx-toasts { gap: 4px; max-width: calc(100vw - 16px); bottom: calc(var(--status-real, 110px) + 8px); }
   .fx-toast { min-height: 32px; padding: 5px 12px; font-size: 13px; line-height: 1.4; max-width: calc(100vw - 16px); }
+  .fx-toast-act { min-height: 40px; }
 }
 /* 立體的（three.js，gl_stage.js 的 glOverlay）：疊在上面、不擋手；骰子換成立體時，平面的那顆只留著給手按 */
 /* 拿到東西的演出：蓋在整頁上面，按得到底下（core/ui_got.js） */
