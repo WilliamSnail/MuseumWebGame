@@ -18,6 +18,7 @@ T("打字：前後空白、看不見的字拿掉；空的、全是空白不收�
 T("只能打壹次；打壞的不會記；舊存檔沒有這壹欄也能打", () => {
   const P = {}; assert.strictEqual(G.petNameOf(P), ""); assert.strictEqual(G.petNameSet(P, "  ").ok, false); assert.ok(!("petName" in P));
   assert.strictEqual(G.petNameSet(P, " 小綠 ").ok, true); assert.strictEqual(P.petName, "小綠"); const again = G.petNameSet(P, "小藍"); assert.strictEqual(again.reason, "done"); assert.strictEqual(P.petName, "小綠");
+  for (const k of ["empty", "long", "once", "will", "close", "sign"]) assert.ok(G.PET_UI[k], "畫面要有字：" + k); assert.ok(G.PET_UI.long.includes(String(G.PET_MAX)) && G.PET_UI.will.includes("{t}"));
   assert.strictEqual(G.petNameSet(null, "小綠").ok, false); assert.strictEqual(G.petNameOf({ petName: { a: 1 } }), ""); assert.strictEqual(G.newProfile("challenge").petName, "");
 });
 T("句子：讀進來是沒打的人看到的；自己的畫面才換成打的字；原來的檔不動", () => {

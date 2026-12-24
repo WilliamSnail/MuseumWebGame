@@ -195,7 +195,7 @@ export function canStartParty(p, uid) {
   return { ok: true, members: ms };
 }
 // ---------- 找 NPC 一起下地下（決定 0149）：NPC 掛在隊伍的 npcs 上，開始時才變成隊員（shared/coop/npc.js） ----------
-// 每隊最多 max 位（NUM.coopNpc.maxNpc）、至少要有壹個真人、人加 NPC 不超過 4 個座位；試煉房間、留守的隊不能帶
+// 每隊最多 max 位（NUM.casino.coopNpc.maxNpc）、至少要有壹個真人、人加 NPC 不超過 4 個座位；試煉房間、留守的隊不能帶
 export function partyNpcAdd(p, uid, info, max, seats = 4) {
   if (!p || !withNpc(p) || p.phase !== "lobby") return { ok: false, reason: "現在不能邀" };
   if (!p.members[uid]) return { ok: false, reason: "你不在這個隊伍裡" };
