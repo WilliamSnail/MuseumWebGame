@@ -67,6 +67,7 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     // #scene（演第壹幕：有「再問壹次」的鈕）、:glass（第二幕的玻璃）、:shelf（圖書館的「幕」，第壹幕演過）、:blank（名牌空了的大廳）。字是假的，不是劇情
     // #walk、:2、:3（黑白格小房間三步，圖在 web/public/walk/，git 不收）
     if (screen === "walk") { const W = await import("../panels/ui_walk.js"); UI.walkPreview = true; go("lobby", {}, { action: false }); setTimeout(() => W.openWalk(Math.max(0, (Number(arg) || 1) - 1)), 400); return; }
+    if (screen === "workshop" && /^hats/.test(arg || "")) { const S = await import("./mock/hat_seed.js"); S.seedHats(P, arg); if (extra) P.wsPick.帽子 = extra; go("workshop", { tab: "帽子" }, { action: false }); return; } // #workshop:hats（:帽子名）：總開關打開的樣子
     if (screen === "hats") { go("lobby", {}, { action: false }); const D = await import("./mock/hat_demo.js"), L = await import("../../../shared/core/logic.js"); D.showHatDemo(arg, L.allOpts("帽子")); return; } // #hats：帽子的共用零件（ui_hat.js）；#hats:swap 換帽子的視窗、#hats:names 要挑留哪個名字
     if (screen === "scene") {
       const S = await import("../panels/ui_scene.js"), C = await import("../../../shared/story/core.js"), B = await import("../../../shared/core/logic_base.js"), Q = await import("../../../shared/story/scenes.js"), t = todayStr(), wk = C.isoWeek(t), mon = C.weekMonday(t);

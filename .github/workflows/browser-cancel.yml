@@ -1,0 +1,21 @@
+# PR 合併以後，那個分支還沒跑完的瀏覽器檢查就取消：結果沒人看了，還佔著位子（12-24）
+name: 合併後取消瀏覽器檢查
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  actions: write
+
+jobs:
+  cancel:
+    if: github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          gh run list --repo "$REPO" --workflow browser-check.yml --branch "$BRANCH" --limit 50 --json databaseId,status --jq '.[]|select(.status!="completed")|.databaseId' | while read -r id; do gh run cancel "$id" --repo "$REPO" || true; done

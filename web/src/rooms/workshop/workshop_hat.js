@@ -3,7 +3,7 @@
 //  鎖著的也看得到。電腦在抽屜右邊壹直開著；手機插在點的那壹排下面（css 的 dense 會把後面的往前補滿）。
 //  帽子的字在 shared/core/systems_text.js 的 LIMITED_TEXT、NEW_OPTION_TEXT、HAT_LORE；地下的本事讀 shared/cellar/crew.js 的 crewPartFx。
 // ================================================================
-import { LIMITED_ITEMS } from "../../../../shared/core/config.js";
+import { LIMITED_ITEMS, NUM } from "../../../../shared/core/config.js";
 import { HAT_LORE, LIMITED_TEXT, NEW_OPTION_TEXT } from "../../../../shared/core/systems_text.js";
 import { isCapMat, isFree, unlockState } from "../../../../shared/core/logic.js";
 import { cellarPartFx } from "../../../../shared/core/systems.js";
@@ -13,13 +13,15 @@ import { ART } from "../../core/art.js";
 import { P, frogHTML } from "../../core/ui_core.js";
 import { btn, h, icon } from "../../core/ui_dom.js";
 import { capsContext } from "../../panels/ui_caps.js";
+import { hatStock, stockBox } from "./workshop_stock.js";
 
 const itemOf = name => LIMITED_ITEMS.find(x => x.cat === "帽子" && x.opt === name);
 export const hatLore = name => { const it = itemOf(name); return (it && (LIMITED_TEXT[it.id] || {}).desc) || NEW_OPTION_TEXT[name] || HAT_LORE[name] || ""; };
 
+// 帽子的總開關打開以後不看這個，看 workshop_stock.js 的 hatStock。
 // 材料：null＝這頂不用材料。手上最多壹份，用掉要再拿到（決定 0226），規則在 shared/social/caps.js
 export function hatMat(name) {
-  if (isFree(P) || !isCapMat(name) || unlockState(P, "帽子", name).state !== "open") return null;
+  if (NUM.hats.open || isFree(P) || !isCapMat(name) || unlockState(P, "帽子", name).state !== "open") return null;
   return capProgress(P, itemOf(name).id, capsContext());
 }
 export const hatMatShort = m => (m.left ? `剩 ${m.left} 份` : "用完了");
@@ -42,15 +44,22 @@ function matRow(m) {
     pips ? h("span", { class: "wb-pips", role: "img", "aria-label": `現在 ${m.n}／${m.need}` }, m.need <= 10 ? Array.from({ length: m.need }, (_, i) => h("i", { class: i < m.n ? "on" : null })) : null, `${m.n}／${m.need}`) : null));
 }
 
-// o.pick：現在展台上那隻；o.onUnlock：按「解鎖」
+// 打開以後的九頂：怎麼再拿到（手上和頭上的都壞了才能再拿，規則在 caps.js）
+function againRow(name) {
+  const m = capProgress(P, itemOf(name).id, capsContext()), pips = m && !m.note && m.n !== null && m.need > 1;
+  return !m ? null : h("p", { class: "hatnote wb-again" }, "再拿到：", h("b", null, m.how + "。"), m.note || null, pips ? ` 現在 ${m.n}／${m.need}。` : null);
+}
+
+// o.pick：現在展台上那隻；o.onUnlock：按「解鎖」；o.redraw：造了、修了、挑了以後重畫
 export function hatCard(name, o) {
-  const st = unlockState(P, "帽子", name), open = st.state === "open", bare = name === "沒有", m = hatMat(name), lore = hatLore(name);
+  const st = unlockState(P, "帽子", name), open = st.state === "open", bare = name === "沒有", m = hatMat(name), stock = hatStock(name) ? stockBox(name, o) : null, lore = hatLore(name);
   const look = Object.assign({}, o.pick, { 帽子: name });
   const fx = crewPartFx("帽子", name), home = cellarPartFx("帽子", name).filter(f => f.where === "館內");
   return h("section", { class: "wb-hat" + (open ? "" : " lock"), "aria-live": "polite", "aria-label": bare ? "不戴帽子" : `${name}的說明` },
     h("div", { class: "wb-hp", "aria-hidden": "true", html: open ? frogHTML(look) : ART.frog(look, { silhouette: true }) }),
     h("div", { class: "wb-hh" }, h("b", null, bare ? "不戴帽子" : name),
       h("span", null, icon(open ? "check" : "lock"), !open ? "還沒解鎖" : o.pick.帽子 === name ? "現在戴著" : "可以戴")),
+    stock, stock && isCapMat(name) ? againRow(name) : null,
     lore ? h("p", { class: "wb-hl" }, lore) : bare ? h("p", { class: "wb-hl" }, "點壹頂帽子，看它的來歷和本事。") : null,
     fx.length || home.length ? h("div", { class: "wb-hx" }, h("p", { class: "wb-ht" }, h("span", null, "在地下")),
       h("ul", null, fx.map(t => fxRow(fxIcon(t), t.name, t.say, t.n, t.cost)), home.map(f => fxRow("lobby", "館內", f.text)))) : bare ? null : h("p", { class: "wb-hz" }, "只是好看，在地下沒有特別的本事。"),
