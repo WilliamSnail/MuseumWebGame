@@ -6,7 +6,7 @@
 //                   .rest(掉了沒)  直接擺好；.free() 收掉
 //    playShelf(o)   .fall([左右, 前後], { books, hit })  木楔彈掉，先慢後快倒下去，書撒到後面幾格；fallRow(st, list, dir) 壹座接壹座
 //    playCart(o)    .roll([左右, 前後], 幾格, { bump, hit })  直直滑過去，輪子照走的距離轉；撞到東西就停住往前頓壹下
-//    playDeck(o)    .turn({ riders, last, hit })  浮起來壹點、順時針轉四分之壹圈、放下去；上面的跟著轉，臉不轉
+//    playDeck(o)    .turn({ riders, last, hit })  先往回頓壹下，再順時針轉四分之壹圈；上面的跟著轉，臉不轉。貼著地板轉，不浮起來：鋪在地上的布要壹直蓋在上面
 //    o：{ st 畫布, view 地圖, snd(名字), g 機關（board_machine.js 的 make…() 做的，放在 view.world 裡） }
 //  每個動作都回傳 Promise，演完才算完。hit 是框碰到地板的那壹刻：疼、扣不安都等到那時候才演。
 //  …At 是純算的，測試直接跑。
@@ -109,8 +109,8 @@ export function playCart({ st, view, g, snd = () => {} }) {
 
 // ---------- 方木台 ----------
 export const DECK_SEC = 0.6;
-// 第幾成的時候：turn 轉了幾成（0～1）、lift 浮起來多高
-export function deckAt(t) { t = clamp(t); const u = clamp((t - 0.15) / 0.7), up = Math.min(clamp(t / 0.15), clamp((1 - t) / 0.15)); return { turn: u * u * (3 - 2 * u), lift: 0.09 * up * (2 - up) }; }
+// 第幾成的時候，轉了幾成（0～1；開頭往回壹點點）
+export function deckAt(t) { t = clamp(t); const back = 0.04; if (t < 0.18) return -back * Math.sin(t / 0.18 * Math.PI / 2); const u = (t - 0.18) / 0.82; return -back + (1 + back) * u * u * (3 - 2 * u); }
 export function playDeck({ st, view, g, snd = () => {} }) {
   const m = g.userData.m; let times = 0; // 轉過幾次：木紋的方向也留著，不會跳回去
   return {
@@ -120,8 +120,8 @@ export function playDeck({ st, view, g, snd = () => {} }) {
       const c = g.getWorldPosition(new Vector3()), four = [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].map(([x, z]) => g.localToWorld(new Vector3(x, 0, z)));
       const from = riders.map(o => { const p = o.position, q = four.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a)); return { x: q.x - c.x, z: q.z - c.z, y: p.y, dx: p.x - q.x, dz: p.z - q.z }; }); // 燈站在格子旁邊壹點：格子轉，差的那壹點不轉，停下來才不會跳
       snd("box-lock");
-      await st.run(DECK_SEC, (e, t) => { const { turn, lift } = deckAt(t), a = -turn * Math.PI / 2, cs = Math.cos(a), sn = Math.sin(a); m.set(times + turn); m.deck.position.y = lift; riders.forEach((o, i) => { const { x, z, y, dx, dz } = from[i]; o.position.set(c.x + x * cs + z * sn + dx, y + lift, c.z - x * sn + z * cs + dz); }); if (riders.length && view.light) view.light(); }, linear); riders.forEach((o, i) => { o.position.y = from[i].y; });
-      times++; m.set(times); m.deck.position.y = 0; if (last) m.dim(true); snd("fall"); hit();
+      await st.run(DECK_SEC, (e, t) => { const turn = deckAt(t), a = -turn * Math.PI / 2, cs = Math.cos(a), sn = Math.sin(a); m.set(times + turn); riders.forEach((o, i) => { const { x, z, y, dx, dz } = from[i]; o.position.set(c.x + x * cs + z * sn + dx, y, c.z - x * sn + z * cs + dz); }); if (riders.length && view.light) view.light(); }, linear); riders.forEach((o, i) => { o.position.y = from[i].y; });
+      times++; m.set(times); if (last) m.dim(true); snd("fall"); hit();
       await Promise.all([view.shake(0.05, 0.18)].concat([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => view.burst(g.localToWorld(new Vector3(x, 0, z)), { n: 5, up: 0.8, speed: 0.8, size: 0.11, sec: 0.4 }))));
     },
   };

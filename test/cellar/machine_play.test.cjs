@@ -42,7 +42,7 @@ global.document = global.document || { createElement: () => ({ getContext: () =>
   await ok("方木台：上面的四個順時針各換一格，高度不變；轉四次回到原位；第二次用完箭頭換成暗的", async () => {
     const g = M.makeDeck(); world.add(g); g.position.set(-0.5, 0, 0); g.updateWorldMatrix(true, false); const d = P.playDeck({ st, view, g, snd }), at4 = [[-1, -0.5], [0, -0.5], [0, 0.5], [-1, 0.5]], rs = at4.map(([x, z]) => { const o = new Group(); o.position.set(x, 0.1, z); return o; }), top = g.userData.m.deck.material[2], lit = top.map;
     await d.turn({ riders: rs }); rs.forEach((o, i) => { const [x, z] = at4[(i + 1) % 4]; near(o.position.x, x); near(o.position.z, z); near(o.position.y, 0.1); assert.equal(o.rotation.y, 0); }); assert.equal(top.map, lit); near(g.userData.m.deck.rotation.y, -Math.PI / 2);
-    await d.turn({ riders: rs, last: true }); assert.notEqual(top.map, lit); await d.turn({ riders: rs }); await d.turn({ riders: rs }); rs.forEach((o, i) => { near(o.position.x, at4[i][0]); near(o.position.z, at4[i][1]); }); near(P.deckAt(1).turn, 1); near(P.deckAt(1).lift, 0);
+    await d.turn({ riders: rs, last: true }); assert.notEqual(top.map, lit); await d.turn({ riders: rs }); await d.turn({ riders: rs }); rs.forEach((o, i) => { near(o.position.x, at4[i][0]); near(o.position.z, at4[i][1]); }); near(P.deckAt(0), 0); near(P.deckAt(1), 1); assert.ok(P.deckAt(0.18) < 0 && P.deckAt(0.18) > -0.06, "開頭只往回一點點");
   });
   // 接到場上（machine_live.js）
   const L = await at("web/src/rooms/cellar/machine_live.js"), v2 = () => ({ world: new Group(), alive: new Set(), shake: view.shake, burst: view.burst }), base = { map: Array(8).fill("......."), lamps: [] }, top = () => 0.42;
