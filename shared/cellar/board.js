@@ -174,6 +174,8 @@ export function bdKnowGain(s, who, f) {
   if (tr.kind === "shell") out.push(["shell"]); if (tr.kind === "veil") out.push(["veil"]); if (tr.kind === "blur" && s.round <= tr.n) out.push(["blur"]);
   if (i >= 0) out.push(["talk", bdTalkChance(s, who, Object.assign({}, f, { known: true }), s.ways[i].skill)]); return out;
 }
+// 這隻身上現在還有效的（牠腳邊、隊員小卡、鈕上的 ＋ 都讀這份；過了就自己不見）
+export const bdLasting = u => (u.quiet || u.gone || u.down ? [] : u.side === "foe" ? [u.known && "known", u.calmed && "calm", u.rooted && "rooted"] : [u.guard && "guard"]).filter(Boolean);
 export const bdLookChance = (s, who) => { const p = bdPlayer(s, who); return Math.max(5, Math.min(95, Math.max(p.skills.偵查 || 0, p.skills.神秘學 || 0) + bdB().lookMod + bdPlus(s, who))); };
 export const bdUseChance = (s, who, w) => { const p = bdPlayer(s, who); return w.skill ? Math.max(5, Math.min(95, (p.skills[w.skill] || 0) + (w.mod || 0) + bdPlus(s, who))) : 100; };
 function bdRoll(s, who, skill, chance, ev) {
@@ -285,7 +287,7 @@ export function bdAct(s, who, id, a) {
   }
   if (a.k === "see") { // 看東西：不花動作
     const t = bdThing(s, a.to); if (!t || t.gone || t.held) return no(W.none); if (t.low && !a.low) return no(W.none); if (bdDist(u, t) > 1) return no(W.near); if (s.goalAt === t.id && turn) return no(W.busy);
-    t.seen = true; if (t.chest && !t.opened) { t.opened = true; if (t.dim && bdPlayer(s, who).san <= NUM.cellarMap.chestLow) t.text = t.dim; if (t.item) { const p = bdPlayer(s, who); (p.found = p.found || []).push({ id: t.item, home: true }); ev.push({ t: "found", item: t.item, who }); } if (t.san) { bdSan(s, who, Math.min(t.san, bdPlayer(s, who).san - 1), ev, "chest"); bdAlarm(s, ev); } const m = t.chest === "odd" && s.units.find(v => v.side === "foe" && !v.minion && !v.extra && !v.gone && !v.quiet && !v.known); if (m) { m.known = true; ev.push({ t: "known", id: m.id }); } } ev.unshift({ t: "see", thing: t.id, text: t.text || "" }); // 寶箱（chest.js）：壞的扣開的人壹次，不會扣到熄燈，還會驚動牠；怪的先看懂牠
+    t.seen = true; if (t.chest && !t.opened) { t.opened = true; if (t.dim && bdPlayer(s, who).san <= NUM.cellarMap.chestLow) t.text = t.dim; if (t.item) { const p = bdPlayer(s, who); (p.found = p.found || []).push({ id: t.item, home: true }); ev.push({ t: "found", item: t.item, who }); } if (t.san) { bdSan(s, who, Math.min(t.san, bdPlayer(s, who).san - 1), ev, "chest"); bdAlarm(s, ev); } const m = t.chest === "odd" && s.units.find(v => v.side === "foe" && !v.minion && !v.extra && !v.gone && !v.quiet && !v.known); if (m) { m.known = true; ev.push({ t: "known", id: m.id, by: u.id }); } } ev.unshift({ t: "see", thing: t.id, text: t.text || "" }); // 寶箱（chest.js）：壞的扣開的人壹次，不會扣到熄燈，還會驚動牠；怪的先看懂牠
     if (s.goalAt === t.id) { if (!s.settled) s.how = "slip"; bdOver(s, "win", s.how, ev, s.way); }
     return { ok: true, why: "", ev };
   }
