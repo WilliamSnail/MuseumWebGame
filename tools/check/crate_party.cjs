@@ -5,7 +5,7 @@
 // 每按壹顆鈕之前，先看它有沒有被別的東西蓋住（蓋住就報錯，寫是誰蓋的）。
 // 量：進場花多久、壹個動作從按下去到別人看到多久、兩邊狀態壹不壹樣、有沒有出錯；圖放在 --out。
 const fs = require("fs"), path = require("path"), os = require("os");
-const { open, sleep } = require("./crate_check.cjs");
+const { open, sleep, roomCard } = require("./crate_check.cjs");
 const { load } = require("../../test/load_shared.cjs");
 const heavy = require("../dev/heavy.cjs"); heavy.low(); heavy.waitTurn("地下多人實測"); // 低優先、跟別的大量計算排隊
 const args = process.argv.slice(2), val = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -92,8 +92,8 @@ async function wearHats() {
     if (slow.length) { slow.sort((a, b) => a - b); line(slow[Math.floor(slow.length / 2)] < (process.env.GITHUB_ACTIONS ? 15000 : 1500) /* GitHub 的機器沒有顯示卡，畫面用算的，量到 6～10 秒；快不快在自己的電腦量 */, `壹個人走路，另壹個人看到：中間值 ${slow[Math.floor(slow.length / 2)]} 毫秒（${slow.length} 次，最慢 ${slow[slow.length - 1]}）`); }
     if (TRIAL) { // 走到了：每個人各開各的卡片、各選各的
       line((await all(b => b.until(TRIAL === 2 && b.i === 1 ? "/陪朋友/.test((document.querySelector('.crate-room')||{innerText:''}).innerText)" : "!!document.querySelector('.crate-room .crate-choice')", 12000))).every(Boolean), TRIAL === 2 ? "隊長打開了題目，另壹個人看到是陪朋友來的" : "每個人都打開了題目"); await all(b => shot(b, "b題目")); console.log("　" + (await all(b => b.run("document.querySelector('.crate-room').innerText.split('\\n').filter(Boolean).slice(-6).join('／')"))).join("｜"));
-      const sk = b => b.run("JSON.stringify(__P().skills)"), before = await all(sk); await all(b => b.run("(c=>c&&c.click())([...document.querySelectorAll('.crate-choice')].pop())")); for (let k = 0; k < 12; k++) { await sleep(1300); await all(b => b.run("(()=>{const g=document.querySelector('.crate-room .crate-go');if(g)return;const b=[...document.querySelectorAll('button')].filter(x=>/擲骰|知道了|繼續/.test(x.innerText)&&!x.closest('.crate-room')).pop();if(b)b.click()})()")); if ((await all(b => b.run("(g=>!!g&&!g.disabled)(document.querySelector('.crate-room .crate-go'))"))).every(Boolean)) break; }
-      await all(b => shot(b, "c結果")); const after = await all(sk), txt = await all(b => b.run("(document.querySelector('.crate-room')||{innerText:'沒有卡片'}).innerText.split('\\n').filter(Boolean).join('／')")); L.forEach((b, i) => { const passed = /試煉過了/.test(txt[i]); line(passed === (before[i] !== after[i]), `${b.u}：${txt[i]}`); });
+      const sk = b => b.run("JSON.stringify(__P().skills)"), before = await all(sk), card = await all(b => roomCard(b)); line(card.every(c => c.ok), "每個人都看到結果、按得到回到地面");
+      await all(b => shot(b, "c結果")); const after = await all(sk), txt = card.map(c => c.text); L.forEach((b, i) => { const passed = /試煉過了/.test(txt[i]); line(passed === (before[i] !== after[i]), `${b.u}：${txt[i]}`); });
     }
     if (CASE === "pay" || CASE === "gift") { await require("./crate_party_cases.cjs").run(CASE, { L, G, line, shot, sleep, port: PORT, size: i => SIZES[i] || SIZES[0], ids }); return; }
     if (+val("--fake-npc", 0) && end && end.over === "win") { // 帶旅客走完：伺服器真的有加好感度（12-22 抓到以前壹次都沒加過）

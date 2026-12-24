@@ -21,7 +21,14 @@ async function open(url, W, H) {
   const until = async (code, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await run(code)) return true; await sleep(120); } return false; };
   return { run, send, on, until, errs, shot: async f => { fs.writeFileSync(f, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64")); console.log("　圖 " + f); }, close: B.close };
 }
-module.exports = { open, sleep, CONTRAST };
+// 小房間、試煉的卡片（crate_room.js）：選第 n 項（0 是第一項；沒那麼多項、或寫 -1，就選最後一項），骰子和說明一路按完，等到「回到地面」能按。
+// 回 { ok 走到底了沒, pick 選了哪一項（只是陪著的沒得選，空的）, text 卡片最後的字 }。「回到地面」不在這裡按：多人的要大家都好了再一起走
+async function roomCard(b, n = -1, tries = 12) {
+  const pick = await b.run(`(()=>{const l=[...document.querySelectorAll('.crate-room .crate-choice')],c=l[${n}<0?l.length-1:Math.min(${n},l.length-1)];if(!c)return '';const t=c.querySelector('b').textContent;c.click();return t})()`); let ok = false;
+  for (let k = 0; k < tries && !ok; k++) { await sleep(1300); ok = await b.run("(()=>{const g=document.querySelector('.crate-room .crate-go');if(g&&!g.disabled)return true;const x=[...document.querySelectorAll('button')].filter(e=>/擲骰|知道了|繼續/.test(e.innerText)&&!e.closest('.crate-room')).pop();if(x)x.click();return false})()"); }
+  return { ok: !!ok, pick, text: await b.run("(document.querySelector('.crate-room')||{innerText:'沒有卡片'}).innerText.split('\\n').filter(Boolean).join('／')") };
+}
+module.exports = { open, sleep, CONTRAST, roomCard };
 async function main() {
   { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("地下畫面檢查"); }
   const [W, H] = val("--size", "375x740").split("x").map(Number), url = `http://localhost:${val("--port", "5488")}/?x=1#crate`, out = path.resolve(val("--out", path.join(os.tmpdir(), "crate_check"))); fs.mkdirSync(out, { recursive: true });
