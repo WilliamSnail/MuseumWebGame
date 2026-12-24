@@ -2,6 +2,7 @@
 .sf-eyes { position: absolute; z-index: 3; display: flex; gap: 6px; pointer-events: none; opacity: 0; animation: sf-blink 1.25s ease-in-out 3 both; }
 .sf-eyes i { display: block; width: 9px; height: 6px; border-radius: 50%; background: #F4EBCB; box-shadow: 0 0 5px rgba(244,235,203,.55); position: relative; }
 .sf-eyes i::after { content: ""; position: absolute; left: 3px; top: 1px; width: 3px; height: 4px; border-radius: 50%; background: #1A1210; }
+.sf-odd { position: absolute; z-index: 2; pointer-events: none; overflow: hidden; }
 @keyframes sf-blink { 0% { opacity: 0; transform: scaleY(.15); } 25% { opacity: .9; transform: scaleY(1); } 70% { opacity: .9; transform: scaleY(1); } 100% { opacity: 0; transform: scaleY(.15); } }
 .xh-p.sf-turn .xh-a svg { transform: rotate(22deg) translateX(9px) scale(1.06); transition: transform 1.1s ease-in-out; }
 .xh-p .xh-a svg { transition: transform 1.1s ease-in-out; }
