@@ -55,7 +55,7 @@ function dayPick(G, day) {
   return { floor: main.length ? main[n % main.length] : 1 + (n % 3), n };
 }
 function skeleton(G, o) {
-  const auto = dayPick(G, o.day), floor = +o.floor || auto.floor, used = recentBases(), all = Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === floor), list = all.length ? all : Object.keys(G.SCENE_MAPS);
+  const auto = dayPick(G, o.day), floor = +o.floor || auto.floor, used = recentBases(), all = Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === floor && !G.SCENE_MAPS[k].machine) /* 機關房由劇本指定哪壹週開，不會自己排到 */, list = all.length ? all : Object.keys(G.SCENE_MAPS);
   const base = o.base || list.slice().sort((a, b) => used.lastIndexOf(a) - used.lastIndexOf(b))[0], m = G.SCENE_MAPS[base]; if (!m) throw new Error(`沒有「${base}」這張底圖；npm run scene -- rooms 看有哪些`);
   const lit = p => m.lamps.some(l => Math.abs(l[0] - p[0]) + Math.abs(l[1] - p[1]) <= G.NUM.cellarBoard.lampLight), t = n => `${TODO}（${n} 字內）`, id = o.day ? "s-" + o.day.toLowerCase().split("/").join("-") : "s-new", bright = m.puts.find(lit) || m.lamps[0], hard = m.puts.find(p => p !== bright);
   // 必寫句預設不放進來：地下可以不玩，主線的字放 adds 的房間才人人看得到（劇情試寫三天後定的，12-22）。真的要放加 --must
@@ -82,7 +82,7 @@ function withMap(G, sc, day) { const x = G.scDaily(sc, day || "2026-01-01"); ret
 // 舊房間沒有怪物，照那層的小隻輪著放一隻；字、名字、那樣東西都要有人看過再用（規劃第八節：「由人挑好的改」）
 function fromRoom(G, id) {
   const fl = G.CELLAR.find(f => f.rooms.some(r => r.id === id)); if (!fl) throw new Error(`沒有「${id}」這間。有：${G.CELLAR.flatMap(f => f.rooms.map(r => r.id)).join("、")}`);
-  const r = fl.rooms.find(x => x.id === id), n = fl.rooms.indexOf(r), bases = Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === fl.floor), base = bases[n % bases.length], m = G.SCENE_MAPS[base], max = G.SCENE_LIMIT.line, old = [];
+  const r = fl.rooms.find(x => x.id === id), n = fl.rooms.indexOf(r), bases = Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === fl.floor && !G.SCENE_MAPS[k].machine), base = bases[n % bases.length], m = G.SCENE_MAPS[base], max = G.SCENE_LIMIT.line, old = [];
   const fix = s => String(s || "").split("一").join("壹"), fit = (s, w) => { const t = fix(s); if (t && [...t].length <= max && !/倒下|打倒|流血/.test(t)) return t; if (t) old.push(w + "：" + t); return `${TODO}（${max} 字內）`; };
   const foe = Object.keys(G.BD_FOES).filter(k => k[1] === String(fl.floor) && !G.BD_FOES[k].big)[n % 2], spots = m.puts.concat([m.goal]), put = [{ id: "foe", foe, hard: 1, at: m.foes[0], hot: true, name: `${TODO}（圖是${FOE_LOOK[foe]}）` }], ways = [];
   r.choices.forEach((c, i) => { const k = c.check.type, kind = k === "power" ? "push" : k === "san" ? "talk" : "find", w = { kind, to: "foe", do: fit(c.label, "選項" + (i + 1)), ok: fit(c.success && c.success.text, "過了" + (i + 1)) };

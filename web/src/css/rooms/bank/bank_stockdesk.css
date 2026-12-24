@@ -47,8 +47,9 @@
 
 @media (min-width: 761px) and (min-height: 501px) {
   /* 基金帳戶（翊文 12-11）：不多壹排橫幅，切換旁邊寫壹行摘要，其他零件照舊變紫色 */
-  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar.on { grid-column: 3 / 5; grid-row: 1; min-width: 0; justify-self: start; align-self: center; flex-wrap: nowrap; gap: 10px; box-sizing: border-box; height: 44px; margin: 0; padding: 1px; border: 0; background: none; box-shadow: none; }
-  .bank-lead-sum { display: flex; flex-direction: column; line-height: 1.35; margin: 0; padding: 3px 12px; border: 1px solid #D6B25E; border-radius: 10px; background: rgba(214, 178, 94, .18); color: #F3DFA6; font-size: var(--type-small, .75rem); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar.on { grid-column: 3 / 5; grid-row: 1; min-width: 0; justify-self: start; align-self: center; flex-wrap: nowrap; gap: 10px; box-sizing: border-box; height: 34px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; } /* 34：跟右邊的鈕一樣高，切過來整排不會往下跳（12-25） */
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar.on .bank-lead-sw { padding: 0; }
+  .bank-lead-sum { display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; height: 34px; line-height: 1.3; margin: 0; padding: 0 12px; border: 1px solid #D6B25E; border-radius: 10px; background: rgba(214, 178, 94, .18); color: #F3DFA6; font-size: var(--type-small, .75rem); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; }
   .screen.onescreen-room.bank-onescreen.bank-lead > .bank-tabs { grid-column: 1; grid-row: 2 / -1; background: rgba(49, 27, 74, .9); }
   .screen.onescreen-room.bank-onescreen.bank-lead .bank-chartbox, .screen.onescreen-room.bank-onescreen.bank-lead .bank-chart { background-color: #2A1642; }
 }
@@ -57,7 +58,7 @@
   /* 基金帳戶那排要塞進原本切換鈕的格子：鈕和摘要都收窄 */
   .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar.on { gap: 8px; }
   .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar.on .bank-lead-side { padding: 0 12px; }
-  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar.on .bank-lead-sum { padding: 3px 8px; font-size: var(--type-tiny, .6875rem); }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar.on .bank-lead-sum { padding: 0 8px; font-size: var(--type-tiny, .6875rem); }
 }
 @media (min-width: 761px) and (min-height: 501px) {
   /* 下單那兩排壹樣高（40px）：現股切換、股數欄、買進賣出（翊文 12-11） */
@@ -85,4 +86,9 @@
   /* 「現股／槓桿／掛單」和股數同壹排放不下，分兩排 */
   .bank-stk[data-trade="spot"] .bank-sv:has(> .bk-kinds + .bank-sv-ticket) > .bk-kinds, .bank-stk[data-trade="spot"] .bank-sv > .bk-kinds + .bank-sv-ticket > .bank-sv-row { grid-column: 1 / -1; }
   .screen.onescreen-room.bank-onescreen .bank-segs.kind .bank-seg { padding: 0 10px; }
+}
+/* 視窗開半邊：清單只有 260 寬，名字那欄剩 68，股票名字都被切掉。名字自己壹列，價錢、漲跌、持股在下壹列 */
+@media (min-width: 761px) and (max-width: 1000px) and (min-height: 501px) {
+  .bank-stk-list .bank-row.stock { row-gap: 2px; padding-bottom: 4px; } .bank-stk-list .bank-row.stock > :first-child { grid-column: 1 / -1; }
+  .bank-stk-list .bank-book.stocks .bank-bh, .bank-stk-list .bank-book.stocks .bank-row.stock { grid-template-columns: minmax(0, 1fr) 78px 66px; column-gap: 6px; justify-items: start; } .bank-stk-list .bank-book.stocks .bank-bh > :first-child { display: none; } /* 表頭只留三個數字的標題，對著下面 */
 }

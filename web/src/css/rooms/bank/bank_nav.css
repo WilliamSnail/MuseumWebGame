@@ -93,6 +93,7 @@
    併頁那條不再多包一層框（以前框＋底槽＋鈕疊到 56px） */
 .screen.onescreen-room.bank-onescreen > .room-head .btn, .screen.onescreen-room.bank-onescreen > .room-head .btn.rn-pill { box-sizing: border-box; height: 44px; min-height: 44px; padding-top: 0; padding-bottom: 0; }
 .screen.onescreen-room.bank-onescreen > .bank-lead-bar:not(.on) { box-sizing: border-box; height: 44px; margin: 0; padding: 1px; flex-wrap: nowrap; }
+.screen.onescreen-room.bank-onescreen > .bank-lead-bar:not(.on) .bank-lead-sw { padding: 0; border: 0; background: none; } /* 框只留外面那壹條：裡面這層再有粗框和內距，就比旁邊的鈕高 8px，上下凸出來（12-25） */
 .screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-lead-side { box-sizing: border-box; height: 40px; min-height: 40px; }
 .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn { box-sizing: border-box; height: 44px; min-height: 44px; padding-top: 0; padding-bottom: 0; }
 .bank-pagehead { padding: 0; border: 0; background: none; }
@@ -111,8 +112,8 @@
 @media (max-width: 760px) and (orientation: portrait) {
   .screen.onescreen-room.bank-onescreen > .bank-tabs { height: 32px; overflow: visible; }
   .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn { position: relative; height: 32px; min-height: 32px; border-radius: 7px; }
-  .screen.onescreen-room.bank-onescreen > .bank-lead-bar:not(.on) { height: 32px; }
-  .screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-lead-side { position: relative; height: 28px; min-height: 28px; padding: 0 9px; }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar:not(.on) { height: 34px; }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-lead-side { position: relative; height: 28px; min-height: 28px; padding: 0 9px; } .screen.onescreen-room.bank-onescreen > .bank-lead-bar:not(.on) .bank-lead-side { height: 30px; min-height: 30px; } /* 跟旁邊的鈕一樣 34 高 */
   .screen.onescreen-room.bank-onescreen > .room-head .btn, .screen.onescreen-room.bank-onescreen > .room-head .btn.rn-pill { position: relative; height: 34px; min-height: 34px; }
   .screen.onescreen-room.bank-onescreen .bank-pageseg { height: 36px; }
   .screen.onescreen-room.bank-onescreen .bank-pageseg-b { position: relative; height: 32px; min-height: 32px; }
@@ -215,7 +216,9 @@
   .screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-lead-side { height: 30px; min-height: 30px; }
   .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn { height: 36px; min-height: 36px; }
   .bank-pageseg { height: 36px; } .bank-pageseg-b { height: 32px; min-height: 32px; } .bank-pagehead-t { line-height: 36px; }
+  .screen.onescreen-room.bank-onescreen > .room-head h1::before { width: 34px; height: 34px; } /* 標誌跟同一排的鈕一樣高 */
 }
+@media (min-width: 1181px) and (min-height: 501px) { .screen.onescreen-room.bank-onescreen > .room-head h1 { display: flex; align-items: center; } } /* 行名和「淨值」小牌對同一條中線 */
 
 /* 基金：收起來的小字（頁面本身在 bank_fundpage.css） */
 .bank-fc-more > summary { min-height: 28px; line-height: 28px; font-size: var(--type-small, .75rem); color: #A9B4C8; cursor: pointer; }
@@ -403,4 +406,12 @@
 /* 平板橫拿：貨幣對壹格放不下「名字、價錢、漲跌」壹排，名字自己壹排（12-23，原本名字被價錢蓋住） */
 @media (min-width: 761px) and (max-width: 1180px) and (min-height: 501px) {
   .bank-fx.wide .bank-fx-pair { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "rate chg"; gap: 0 6px; }
+}
+/* 視窗開半邊：錢包那欄放不下三張幣卡並排（字疊在壹起、「換回台幣」按不到），改成壹種錢壹橫列，鈕在右邊；上面三格數字照長短分寬度 */
+@media (min-width: 761px) and (max-width: 1000px) and (min-height: 501px) {
+  .bank-fxa-stats { grid-template-columns: repeat(3, auto); justify-content: space-between; align-items: end; } .bank-fxa-stats b { font-size: var(--type-head, 1.05rem); }
+  .bank-fxa.wide .bank-fxa-curs { grid-template-columns: minmax(0, 1fr); }
+  .bank-fxa.wide .bank-fxa-cur { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; } .bank-fxa.wide .bank-fxa-cur > header { grid-column: 1 / -1; }
+  .bank-fxa.wide .bank-fxa-cur header small { order: 0; flex: none; } .bank-fxa.wide .bank-fxa-worth { justify-content: flex-start; }
+  .bank-fxa.wide .bank-fxa-acts { grid-column: 2; grid-row: 2 / span 2; align-self: center; grid-template-columns: auto auto; } .bank-fxa.wide .bank-fxa-acts .bank-btn { padding-left: 12px; padding-right: 12px; }
 }

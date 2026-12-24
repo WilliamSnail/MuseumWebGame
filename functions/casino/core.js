@@ -25,7 +25,7 @@ import { randomInt } from "node:crypto";
 import { NUM } from "../shared/core/config.js"; // 11-15：日報用到 NUM.casino.world.start 卻沒 import，11-15 起日報都產生失敗（ReferenceError）
 import { casNum, casRoundView } from "../shared/casino/core.js";
 import { casPoolDay, casPoolEnsure, casPoolTake, casPoolView, casNetShift, casNetShiftV2, casNetWorth, CAS_NET_V } from "../shared/bank/core.js";
-import { casAchCheck, casCultureFund, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casBorrow, casRelief, casLoanTakeNotes, casSignWeekChips, casTaskChips, casThemeAch, casSetTitle, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
+import { casAchCheck, casCultureFund, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casBorrow, casRelief, casLoanTakeNotes, casSignWeekChips, casTaskChips, casTaskDays, casTaskMiles, casTaskSeen, casThemeAch, casSetTitle, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
 import { casCfMark, casCfStart, casCfView } from "../shared/casino/cashflow.js";
 import { casNetMark, casNetView } from "../shared/bank/net_hist.js";
 import { casCultureGift, casGiftWho, casRepay, casRepayPart, casLoanSplit, casLoanToHouse, casWorkStart, casWorkCheer, casWorkEnd, casWorkView, casMustWork, casWorkMeet, casWorkPublic } from "../shared/bank/loan.js";
@@ -46,7 +46,7 @@ import { DAY_DATA } from "../shared/day_data.js";
 import { casTicketClaimKeys } from "../shared/casino/ticket.js";
 import { casJobChips } from "../shared/casino/job.js";
 import { casEconLeft, casEconPlay, casEconView, casPolicyView } from "../shared/casino/econ.js";
-import { casEconCardView, casEconCards, casEconMore, casEconStart, casEconStop } from "../shared/casino/econ_card.js";
+import { casEconCardView, casEconCards, casEconMore, casEconRes, casEconStart, casEconStop } from "../shared/casino/econ_card.js";
 import { casBondBuy, casBondRedeem, casBondSettle, casBondTakeNotes, casBondView } from "../shared/bank/bond.js";
 import { casLevClose, casLevCreditAdd, casLevOpen, casLevPidNo, casLevSet, casLevSweep, casLevTakeNotes, casStockLevView, casTradeView } from "../shared/stock/lev.js";
 import { casArtSecret } from "../shared/casino/art.js";
@@ -91,7 +91,7 @@ import { TW_NAMES, TW_SYMBOLS, stocksTw, twSecret, twStale } from "../stock/tw.j
 import { US_NAMES, US_SYMBOLS, stocksUs, usStale } from "../stock/us.js";
 import { stocksDiv } from "../stock/div.js";
 import { outDonate, outHouse, outLiveOn } from "../discord/out.js";
-import { markAct, readActs } from "./task_act.js";
+import { markAct, readActDays, readActs } from "./task_act.js";
 import { giverLogAdd, giverLogFix, giverRun } from "../shared/social/giver.js";
 // 今天的政策卡：排程寫在 dN.json 的 policy（決定 0200，copy_shared 打包進 DAY_DATA）；沒寫或不合格就用常備卡（casEconCards 自己退回）
 const dayCards = day => casEconCards(day, DAY_DATA[day] && DAY_DATA[day].policy);
@@ -359,7 +359,7 @@ export const econCardDo = (ctx, d) => {
   const r = op === "start" ? casEconStart(ctx.w, ctx.house, ctx.day, ctx.uid, d.card, dayCards(ctx.day), cryptoRng) : op === "more" ? casEconMore(ctx.w, ctx.house, ctx.day, ctx.uid, cryptoRng) : op === "stop" ? casEconStop(ctx.w, ctx.house, ctx.day, ctx.uid, cryptoRng) : { ok: false, reason: "沒有這個動作" };
   if (!r.ok) return Object.assign(no(r), r.auto ? { auto: r.auto.line } : {});
   const ach = casAchCheck(ctx.w, ctx.day); // 賭場成就：拚經濟收手在第 3／4／5 關（CAS_ACH 的 econBest）
-  return { ok: true, econRes: { ach, op, win: !!r.win, bust: !!r.bust, stage: r.stage, card: r.card, pend: r.pend || 0, amount: r.amount || 0, lost: r.lost || 0, floor: r.floor || 0, world: r.world || 0, sink: r.sink || 0, loot: r.loot || 0, ticket: !!r.ticket, rescued: !!r.rescued, auto: r.auto ? r.auto.line : null, lines: r.lines }, econ: Object.assign(casEconView(ctx.w, ctx.day), { rescued: !!r.rescued }) };
+  return { ok: true, econRes: casEconRes(op, r, ach), econ: Object.assign(casEconView(ctx.w, ctx.day), { rescued: !!r.rescued }) };
 };
 export const actEconCard = (ctx, d) => { const r = econCardDo(ctx, d); return r.ok ? shape(ctx, { econRes: r.econRes, econ: r.econ }) : r; };
 export const actDeal = (ctx, d) => {
@@ -730,13 +730,11 @@ export const casino = onCall(async req => {
     case "pack": return play(req, me, {}, ctx => actPack(ctx, d));
     case "buy": { const r = await play(req, me, { save: true, act: "food" }, ctx => actBuy(ctx, d)); if (r && r.ok !== false) await markAct(me.uid, "food", taipeiDay(now())); return r; }
     // 每日任務、每週積分的籌碼（決定 0146）：存檔說做完、伺服器也看到做過的才付；博物館資金出，不夠就先不付
-    case "taskChips": { const day0 = taipeiDay(now()), acts = await readActs(me.uid, day0); return play(req, me, { save: true }, ctx => {
+    case "taskChips": { const acts = await readActDays(me.uid); return play(req, me, { save: true }, ctx => {
       const P = ctx.P, st = P && P.story;
-      if (!st) return { ok: true, items: [], short: false, chips: ctx.w.chips, got: 0 };
-      const miles = [];
-      Object.keys(st.weeks || {}).forEach(label => { const rec = st.weeks[label]; if (rec && rec.miles) NUM.story.pts.miles.forEach(m => { if (rec.miles[m.at] && (m.chips || m.box)) miles.push({ key: label + ":" + m.at, chips: m.chips || 0, box: m.box || 0 }); }); });
-      const r = casTaskChips(ctx.w, ctx.house, ctx.day, { due: (st.chipDue && st.chipDue[ctx.day]) || {}, acts, miles, rng: cryptoRng });
-      return { ok: true, items: r.items, short: r.short, chips: ctx.w.chips, got: r.chips };
+      if (!st) return { ok: true, items: [], short: false, chips: ctx.w.chips, got: 0, seen: [] };
+      const r = casTaskChips(ctx.w, ctx.house, ctx.day, { days: casTaskDays(st.chipDue, acts, ctx.day), miles: casTaskMiles(st.weeks, ctx.day), rng: cryptoRng });
+      return { ok: true, items: r.items, short: r.short, chips: ctx.w.chips, got: r.chips, seen: casTaskSeen(st.chipDue, acts) }; // seen：哪幾天結好了，網頁才拿掉
     }); }
     case "exchange": return play(req, me, { save: true }, ctx => {
       if (!ctx.P) return { ok: false, reason: "要用挑戰模式的參觀者進館，才能換" };

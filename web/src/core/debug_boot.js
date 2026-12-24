@@ -4,6 +4,7 @@ import { homeDemo } from "../rooms/bank/bank_home_demo.js";
 import { STORY_CHAPTERS } from "../../../shared/core/content.js";
 import { NUM, RECIPES, CELLAR_FOES, LIMITED_ITEMS } from "../../../shared/core/config.js";
 import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, addDays, partOf, pepeKey, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
+import { CROWD_KINDS } from "../../../shared/npc/spend.js";
 import { assignJob } from "../../../shared/core/legacy.js";
 import { hallSize } from "../../../shared/core/systems.js";
 import { storyState } from "../../../shared/story/state.js";
@@ -46,7 +47,7 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     its.slice(0, 5).forEach((it, i) => placeInHall(P, i, it));
     const pk = pillowKeyOf({ 尺寸: "標準", 材質: "絨毛", 填充: "軟綿綿" }, "p:" + its[0].key); P.pillows[pk] = 1;
     P.plPrint = "p:" + its[0].key;
-    for (let i = 0; i < 4; i++) visitorArrive(P);
+    for (let i = 0; i < 9; i++) visitorArrive(P, undefined, i > 1 ? { kind: "crowd", label: CROWD_KINDS[i - 2].label, n: CROWD_KINDS[i - 2].n[1] } : null); // 沒登入的兩位、七種散客各壹組
     ["portrait", "strange", "rare", "statue"].forEach(id => { P.seen[id] = 1; });
     P.chaptersRead[0] = true; P.chaptersRead[1] = true;
     dailyCommissions(P, P.day.date)[1].done = true;
@@ -167,8 +168,9 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
       UI.crateLend = { 1: { wisps: { a: w("小花", ks[0], 0), b: w("八個字的館友名", ks[1], 1) } }, 2: { wisps: { a: w("小花", ks[2], 2), b: w("八個字的館友名", ks[3], 3) } } };
       UI.crateLoan = arg !== "lend"; UI.crateShow = { lend: "ask", lentgo: "board" }[arg] || ""; go("crate", {}, { action: false }); return;
     }
-    // #crate:b3-hang、:b4-stacks、:b1-lost、:b2-turn 四個大機關的房間（樣圖，規則還沒做）；後面加 :1 是用過以後
-    if (screen === "crate") { const R = await import("./mock/machine_rooms.js"); if (R.isMachineRoom(arg)) { await R.openMachineRoom(arg, !!extra, () => { UI.crateShow = arg; go("crate", {}, { action: false }); }); return; } }
+    // #crate:hang 掛畫間：佩佩站在拉桿旁邊、牠在影子裡；後面加 :armed 拉了還沒掉、:down 掉下來以後、:both 旁邊也有牠（鈕可以換）、:us 你站在影子裡、:far 選的那隻沒站在拉桿旁邊
+    // #crate:b4-stacks、:b1-lost、:b2-turn 還沒做規則的大機關房間（樣圖）；後面加 :1 是用過以後
+    if (screen === "crate") { const R = await import("./mock/machine_rooms.js"); if (arg === "hang") { await R.openHang(extra, () => { UI.crateShow = "r-3h"; go("crate", {}, { action: false }); }); return; } if (R.isMachineRoom(arg)) { await R.openMachineRoom(arg, !!extra, () => { UI.crateShow = arg; go("crate", {}, { action: false }); }); return; } }
     if (screen === "crate") { UI.crateShow = capAt ? (capAt[1] ? "board" : "pick") : arg || ""; go("crate", {}, { action: false }); return; }
     if (screen === "fusion" && arg === "pick") { UI.fusion = null; go("fusion", {}, { action: false }); setTimeout(() => $(".altar-pick").click(), 300); return; } // #fusion:pick：挑爸爸
     // #fusion2:hats 帽子打開以後，爸媽都戴帽子；:hatson 開關開著；:hatsnone 手上沒有這頂；:party 兩個人壹起融合的框（不用登入）

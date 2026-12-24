@@ -36,6 +36,13 @@
 .onescreen-room .note-card { min-height: 0; padding: 26px 16px 14px; border: 0; background: url(/ui_skin/ui2-note-1.webp) center / 100% 100% no-repeat; box-shadow: none; border-radius: 0; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); }
 .onescreen-room .note-card.done { background-image: url(/ui_skin/ui2-note-2.webp); opacity: 1; } .onescreen-room .note-card.done :is(.nc-text, .nc-client, .nc-reward) { color: #2A1E16; } /* 灰底圖已經看得出交完了，字不用再淡 */
 @media (min-width: 761px) and (max-width: 1200px) { .scr-commission.onescreen-room > .room-head .sub, .scr-commission.onescreen-room > .room-head .onescreen-big .ic { display: none; } } /* 標題列放不下：說明先讓開，「收到的評語」才按得到 */
+/* 視窗開半邊：標題列放不下，說明只剩幾個字。收掉「這裡現在」四個字（人數還在），說明字小壹點、折成兩行，標題列不會變高 */
+@media (min-width: 761px) and (max-width: 999px) and (min-height: 501px) {
+  :is(.scr-commission, .codex-onescreen, .fusion-onescreen, .pillow-onescreen) > .room-head .rn-t { display: none; }
+  .onescreen-room:is(.codex-onescreen, .fusion-onescreen, .pillow-onescreen) > .room-head { gap: 6px; } .onescreen-room:is(.codex-onescreen, .fusion-onescreen, .pillow-onescreen) > .room-head h1 { padding-inline: 24px; letter-spacing: .1em; }
+  .onescreen-room:is(.codex-onescreen, .fusion-onescreen, .pillow-onescreen) > .room-head .sub { padding: 0 12px; font-size: var(--type-small); line-height: 1.35; white-space: normal; }
+  .fusion-onescreen > .room-head .btn:not(.small) { padding-inline: 8px; }
+}
 @media (min-width: 1000px) and (max-width: 1200px) { .onescreen-room .cm-board { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px 12px; padding: 30px 14px 18px; } } /* 三張排壹排，不要疊成兩排 */
 .onescreen-room .note-card .pin { top: -10px; width: 34px; height: 40px; margin-left: -17px; border-radius: 0; background: url(/ui_skin/ui2-seal.webp) center / contain no-repeat; box-shadow: none; }
 .onescreen-room .note-card .pin::after { display: none; }
