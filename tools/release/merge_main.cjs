@@ -10,7 +10,9 @@ const GENERATED = ["docs/維護日誌/README.md", "docs/素材/音效與特效�
 // 兩邊都留
 const KEEP_BOTH = { "test/run_all.cjs": "plain", "test/tools/tools.test.cjs": "plain", "test/esm_smoke.mjs": "list", "test/load_shared.cjs": "list", "tools/check/check_imports.cjs": "list", "docs/現況.md": "plain", "tools/README.md": "plain" };
 const { REGEN, regen } = require("../content/regen.cjs"); // 自動產生、會進 git 的索引：撞到就重產（11-29）
-const canAuto = f => f === NOTICES_JS || GENERATED.includes(f) || !!KEEP_BOTH[f] || REGEN.includes(f);
+const P = require("../content/plan_index.cjs"), PLAN_INDEX = /^docs\/規劃\/([^/]+\/)?README\.md$/; // 表裡只有狀態撞到才自己解
+const planMerged = f => PLAN_INDEX.test(f) ? P.mergeRows(fs.readFileSync(path.join(ROOT, f), "utf8").split("\r\n").join("\n")) : null;
+const canAuto = f => planMerged(f) !== null || f === NOTICES_JS || GENERATED.includes(f) || !!KEEP_BOTH[f] || REGEN.includes(f);
 
 const MARK = /^<<<<<<< [^\n]*\n([\s\S]*?)^=======\n([\s\S]*?)^>>>>>>> [^\n]*\n/gm;
 // 一行的清單（load_shared 的 ORDER、esm_smoke 的模組表）兩邊各加了東西：以對方為底，把我這邊多的放回原本的前一項後面
@@ -51,6 +53,8 @@ function resolveConflicts() {
     fs.writeFileSync(p, keepBoth(fs.readFileSync(p, "utf8"), KEEP_BOTH[f]));
     git(["add", f]);
   });
+  const plans = files.filter(f => PLAN_INDEX.test(f));
+  if (plans.length) { plans.forEach(f => fs.writeFileSync(path.join(ROOT, f), planMerged(f))); P.write(); plans.forEach(f => git(["add", f])); console.log("規劃索引撞到了：照規劃重填 " + plans.join("、")); }
   if (files.some(f => REGEN.includes(f))) { regen(); REGEN.forEach(f => git(["add", f])); console.log("自動索引撞到了：重產 " + REGEN.join("、")); }
   files.filter(f => GENERATED.includes(f)).forEach(f => git(["rm", "-q", "--cached", "--ignore-unmatch", f], { ok: true })); // 不進 git 了：留本機的檔，從合併裡拿掉
   if (files.includes(NOTICES_JS)) {

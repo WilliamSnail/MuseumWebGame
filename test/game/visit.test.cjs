@@ -35,7 +35,7 @@ T("展廳：給別人的只有展台、分數、主題、裝飾，不漏靈感�
   });
   s.email = "someone@example.com";
   const v = J(G.cleanHallView(G.hallView(s)));
-  assert.deepStrictEqual(Object.keys(v).sort(), ["art", "artBonus", "deco", "frame", "open", "pass", "posters", "report", "score", "slots", "souvenirs", "theme", "title"]);
+  assert.deepStrictEqual(Object.keys(v).sort(), ["art", "artBonus", "artFrame", "deco", "frame", "open", "pass", "posters", "report", "score", "slots", "souvenirs", "theme", "title"]);
   assert.deepStrictEqual(v.slots[0], { kind: "pepe", key: k, perfect: true, title: "小綠" });
   assert.strictEqual(v.deco, "stand-velvet");
   assert.strictEqual(v.frame, "frame-vine");
@@ -49,11 +49,11 @@ T("展廳：主人替佩佩取的名字，來參觀的人看得到；不雅的�
 });
 T("展廳：別人存檔裡亂寫的東西不能相信（壞的 key、抱枕、裝飾、分數都擋）", () => {
   const evil = "<img src=x onerror=alert(1)>";
-  const v = J(G.cleanHallView({ open: true, score: 99999, theme: null, deco: evil, frame: "stand-velvet",
+  const v = J(G.cleanHallView({ open: true, score: 99999, theme: null, deco: evil, frame: "stand-velvet", artFrame: "frame-vine",
     slots: [{ kind: "pepe", key: evil }, { kind: "pillow", key: `${evil}|棉布|軟綿綿` }, { kind: "pillow", key: `標準|棉布|軟綿綿|p:${evil}` }, { kind: "hack", key: keyOf() }, null, "字串"] }));
   assert.deepStrictEqual(v.slots, [null, null, null, null, null, null]);
   assert.strictEqual(v.deco, null);
-  assert.strictEqual(v.frame, null, "裝飾的位置不對也不行");
+  assert.strictEqual(v.frame, null, "裝飾的位置不對也不行"); assert.strictEqual(v.artFrame, null, "名牌框不能當畫的框");
   assert.strictEqual(v.score, 100);
   assert.ok(!JSON.stringify(v).includes("onerror"));
 });

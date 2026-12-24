@@ -93,6 +93,8 @@
 | 量立體的牌桌、骰子打開時，平面的會不會先閃一下、時間花在哪 | `node tools/dev/perf_gl.cjs 21點`（或 `骰子`、`自動骰`；`--cold` 是一進館就打開） |
 | **單人 21 點連按「要牌」會不會卡**：最慢的幾格在忙什麼（哪個函式、顯示卡在做什麼）。用假牌局，每次發一樣的牌 | `npm run qa:bj-lag -- --url http://localhost:5520`（`--size 375x740 --slow 4` 像手機、`--cold` 一進遊戲就衝進賭場、`--gpu` 看顯示卡） |
 | 布包和裡面東西的小圖，照立體的樣子拍（改了造型就重拍；先開 dev server） | `node tools/dev/shot/things_shot.cjs 5399` |
+| 立體的小東西算成去背的圖（例如展廳的寶箱展台；加一樣東西寫在 props.page.js） | `npm run dev` 開著，`node tools/dev/shot/props_bake.cjs 埠` |
+| 四個雕花角拼成整個畫框、換三種金屬色 | `python tools/assets/orn_frame.py` |
 | 立體材料的花紋和反光存成圖（改花紋、升級 three.js 就重跑） | `node tools/dev/shot/mats_bake.cjs` |
 | **QA：給模擬器裡的玩家放佩佩、放招領單、算餐車期望值**（做回歸測試用，清單在 `docs/操作/測試清單.md`） | `node tools/dev/qa/qa_seed_save.cjs --set 3 --nick 小明 --pepes 14`；`node tools/dev/qa/qa_lost_card.cjs --set 3 --owner <uid> [--n 2]`；`node tools/dev/qa/qa_casino_ev.cjs 400000` |
 | 看某個時間 Discord 會發什麼（不會真的發） | `npm run announce:preview -- "2026-11-10 08:30"` |

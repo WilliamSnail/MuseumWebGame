@@ -20,6 +20,7 @@
 //   grab 兩人同時走上同壹樣東西／shove 兩人的佩佩同時推同壹隻（直接改模擬器裡的站位，一定走得到）
 //   reach 一路停在玩到一半的各個畫面，13 種大小真的點（ui_reach_live.cjs；--users 甲 --fake-npc 2 --limit 900 只開一個瀏覽器）
 //     pay 打完兩人都記到、重進不重複、撈籌碼進錢包／latepay 關掉馬上走完、回來補拿／latelead 隊長走完時不在，半分鐘後回來／lategone 離太久才回來
+//   gift 限時活動「壹起下去」走完（決定 0236）：兩張結果卡、籌碼進錢包、換壹份、重進不重複；隊長收掉那場以後，斷線的人還領得到。要在活動的時間裡走：npm run cloud -- mid --screens 活動送的（那台機器會撥時鐘）
 const { open, sleep } = require("./crate_check.cjs");
 
 const J = JSON.stringify, fs2 = require("fs");
@@ -301,9 +302,31 @@ CASES.pay = async c => {
   }
   const d = ((await doc("casinoWallets/" + c.ids[0])) || {}).cellarDive; console.log("　　今天撈的紀錄", J(d)); c.line(!!d && d.n <= 3, `一天最多三次（${d && d.n}）`);
 };
+CASES.gift = async c => {
+  const B = c.G.NUM.events.coopBoost, saved = async id => { const s = await doc("saves/" + id), P = s.profiles.challenge; return { gift: P.cellar.gift || {}, insp: P.insp, bag: P.story && P.story.bag }; }, wallet = id => doc("casinoWallets/" + id);
+  const putWallet = (id, w) => fetch(fsUrl("casinoWallets/" + id) + "?updateMask.fieldPaths=data", { method: "PATCH", headers: OWNER, body: J({ fields: { data: { stringValue: J(w) } } }) });
+  const ask = (b, run) => b.run(`__qa.casino({act:"coopGift",run:${J(run)}}).then(r=>r,e=>({error:e.message}))`), card = b => b.run("(document.querySelector('.crate-gift')||{}).textContent||''"); let run = "";
+  for (const [i, b] of c.L.entries()) {
+    c.line(await b.until("!!document.querySelector('.crate-gift .crate-gift-kinds')", 30000), `${b.u} 的結果卡有「活動送的」`); await sleep(3000); const t = await card(b); console.log("　　", t); c.line(t.includes(c.L[1 - i].u) && t.includes(B.chips.toLocaleString("en-US")), "寫跟誰走完、籌碼多少"); await c.shot(b, "g0活動送的");
+    const t0 = Date.now(); while (Date.now() - t0 < 40000 && ((await wallet(c.ids[i])).coopGift === undefined || (await saved(c.ids[i])).gift.chips !== undefined)) await sleep(1000); // 雲端的機器慢，等伺服器給了、存檔也記了再看
+    const w = await wallet(c.ids[i]), s = await saved(c.ids[i]); run = s.gift.run; c.line(w.coopGift === "2026-12-19", `錢包記到這場活動（${w.coopGift}）`); c.line(s.gift.got && s.gift.got.length === B.picks[2] && s.gift.chips === undefined, "存檔：挑好 " + J(s.gift.got) + "，籌碼領到了");
+    const had = w.chips, r = await ask(b, run); c.line(r && !r.ok && r.dup, "再領壹次：不給 " + J(r)); c.line((await wallet(c.ids[i])).chips === had, "錢包沒有多");
+    for (const bad of ["", "亂寫", run.split(":")[0] + ":1797000000000", "-Oxxxxxxxxxxxxxxxxxx:" + run.split(":")[1]]) { const x = await ask(b, bad); c.line(x && !x.ok && !x.found, `假的場次「${bad.slice(0, 12)}」不給`); }
+  }
+  const flow = (((await doc("casinoHouse/main")).led || {}).flow || {}).coopGift; c.line(flow === -2 * B.chips, `莊家的帳：${flow}`);
+  // 甲換壹份：第壹份帽布換成靈感
+  const [A, Z] = c.L, was = await saved(c.ids[0]); await A.run("[...document.querySelectorAll('.crate-gift-kinds button')].pop().click()"); await sleep(400); await c.shot(A, "g1換壹份"); await A.run("__qa.NET.flush()"); await sleep(1500);
+  const now = await saved(c.ids[0]); c.line(now.gift.got[0] === "insp" && now.insp - was.insp === B.insp, `換成靈感：${J(was.gift.got)} → ${J(now.gift.got)}，靈感 ${was.insp} → ${now.insp}`);
+  // 隊長收掉那場（再下去），乙的錢包退回「還沒領」：留的紀錄還領得到，只給壹次
+  await Promise.all(c.L.map(b => b.run("(b=>b&&b.click())([...document.querySelectorAll('.crate-res button,.crate-veil button')].find(x=>x.textContent.trim().startsWith('回到地面')))"))); await sleep(5000); const pid = run.split(":")[0]; await A.run(`__qa.NET.call("boardStep",{pid:${J(pid)},act:"again"})`); await sleep(1500);
+  c.line(!(await db("boardRun/" + pid, "GET")), "那場收掉了"); c.line((await db("boardGift/" + c.ids[1], "GET")) === run, "乙的紀錄還在"); const w = await wallet(c.ids[1]); delete w.coopGift; await putWallet(c.ids[1], w);
+  const late = await ask(Z, run); c.line(late && late.ok && late.found === B.chips, "收掉以後還領得到 " + J(late)); c.line((await ask(Z, run)).dup, "只給壹次");
+  // 重新進來：存檔壹樣、入口寫拿過了
+  const n = await reenter(c, 0, A.u); await n.run("__qa.go('crate')"); await n.until("!!document.querySelector('.crate-tonight')", 20000); c.line(await n.run("!!document.querySelector('.crate-tonight.done')"), "入口寫今晚拿過了"); await c.shot(n, "g2入口"); const s = await saved(c.ids[0]); c.line(J([s.insp, s.gift.got]) === J([now.insp, now.gift.got]), "重新進來存檔壹樣");
+};
 async function missed(c, H, gone, who = 1) { // who：第幾個人離開（0 是隊長）
   const A = c.L[1 - who], B = c.L[who]; await H.fight(c.L); const pid = await A.run("__crate.people.pid"); B.close(); await sleep(gone);
-  const run = JSON.parse((await db("boardRun/" + pid, "GET")).j); run.s.over = "win"; run.s.how = "find"; run.n++;
+  const run = JSON.parse((await db("boardRun/" + pid, "GET")).j); run.s.over = "win"; run.s.how = "find"; run.s.there = run.s.players.filter(p => !p.npc && !p.away).map(p => p.id); /* 真的走完時 board.js 會記 */ run.n++;
   await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await db(`parties/${pid}/phase`, "PUT", "done"); await sleep(1500);
   console.log("　　重開前隊伍", J(Object.keys(((await db("parties/" + pid, "GET")) || { members: {} }).members)), "走完後隊長那邊", J(await H.see(A)));
   const b = await reenter(c, who, B.u), veil = await b.until(VEIL, 30000); /* 慢的機器木箱頁還在「點燈中」：等 30 秒（12-24） */ await c.shot(b, "m0回來"); await c.shot(A, "m1在場的"); const s = await paid(c.ids[who]);
@@ -313,6 +336,7 @@ async function missed(c, H, gone, who = 1) { // who：第幾個人離開（0 是
 }
 CASES.latepay = async (c, H) => {
   const { b, run, veil } = await missed(c, H, 1500); c.line(veil, "走完時不在的人，回來看到補發"); if (+arg("--trial", 0)) { console.log("　　" + (await b.run("(document.querySelector('.crate-room')||{innerText:''}).innerText.split('\\n').filter(Boolean).join('／')"))); return; }
+  if (+arg("--gift", 0)) { await sleep(3000); const t = await b.run("(document.querySelector('.crate-veil .crate-gift')||{}).textContent||''"); console.log("　　", t); c.line(/挑/.test(t) && t.includes(c.L[0].u), "補發的卡上也有活動送的、能自己挑"); for (const t0 = Date.now(); Date.now() - t0 < 40000 && !((await doc("casinoWallets/" + c.ids[1])) || {}).coopGift;) await sleep(1000); c.line(!!((await doc("casinoWallets/" + c.ids[1])) || {}).coopGift, "籌碼也領到了"); await c.shot(b, "m2活動補發"); }
   if (!veil) return; await b.run("(()=>{const x=[...document.querySelectorAll('.crate-veil button')].find(k=>k.textContent.trim()==='收下');x&&x.click()})()"); await sleep(4000);
   const s = await paid(c.ids[1]); c.line(s.paid.includes(run.id), "補發有記進存檔");
   b.close(); const n = await reenter(c, 1, b.u); await n.run("__qa.go('crate')"); await sleep(5000); const t = await paid(c.ids[1]); c.line(!(await n.run(VEIL)) && J(t) === J(s), "再進來一次不會拿兩次");

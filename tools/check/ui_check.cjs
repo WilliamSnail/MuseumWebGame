@@ -32,7 +32,7 @@ const SCREENS = [
   { id: "hats:news", name: "帽子打開那天的說明卡" }, { id: "hats", name: "帽子的共用零件（假資料）" }, // 12-24 ui_hat.js；換帽子的視窗接進圖鑑以後，用圖鑑的那個量
   { id: "fusion2", name: "融合台" }, { id: "fusion", name: "融合台：空的" }, { id: "fusion:pick", name: "融合台：挑爸爸" },
   { id: "pillow", name: "抱枕" },
-  { id: "hall", name: "展廳" }, { id: "hall:theme", name: "展廳：掛起主題" }, { id: "hall:week", name: "展廳：本週特展" }, { id: "hall:pick", name: "展廳：挑收藏的大格子" }, { id: "hall:gift", name: "送佩佩" }, { id: "hall:report", name: "展廳：牆上的探險報告" }, { id: "commission", name: "委託櫃台" }, { id: "commission:pick", name: "委託：挑壹隻交" }, { id: "hall:friend", name: "展廳：館友的（假資料）" }, // 12-23 重排
+  { id: "hall", name: "展廳" }, { id: "hall:theme", name: "展廳：掛起主題" }, { id: "hall:week", name: "展廳：本週特展" }, { id: "hall:pick", name: "展廳：挑收藏的大格子" }, { id: "hall:gift", name: "送佩佩" }, { id: "hall:report", name: "展廳：牆上的探險報告" }, { id: "commission", name: "委託櫃台" }, { id: "commission:pick", name: "委託：挑壹隻交" }, { id: "hall:friend", name: "展廳：館友的（假資料）" }, { id: "hall:deco", name: "展廳：換上寶箱展台和花畫框", named: true }, { id: "hall:deco:low", name: "展廳：寶箱展台上矮的四種", named: true }, { id: "hall:deco:silver:open", name: "展廳：換裝飾的小窗", named: true }, { id: "hall:friend:gold", name: "展廳：館友換上寶箱展台", named: true }, // 12-23 重排
   { id: "codex", name: "圖鑑" }, { id: "codex:foil", name: "圖鑑：閃卡" }, { id: "codex:foil:超稀有:大", name: "圖鑑：打開大的閃卡" }, { id: "codex:forbidden", name: "圖鑑：禁忌・突變" },
   { id: "office", name: "館長室" },
   { id: "office:upgrades", name: "館長室：升級" },

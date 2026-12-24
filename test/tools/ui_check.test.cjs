@@ -75,7 +75,7 @@ assert.ok(/沒有「1024x698」這種大小/.test(U.argIssue(["--sizes", "1024x6
 assert.ok(U.argIssue(["--help"], ["lobby"], ["p375"]), "--help 只印說明，不能跑起整套");
 // 每個房間都要在畫面檢查的清單裡（12-23：委託櫃台一直沒列，小手機標題列太高沒人抓到）。不列的寫原因
 {
-  const SKIP = { library: "還沒量過", settings: "還沒量過", ending: "還沒量過", darkroom: "還沒量過", cellar: "還沒量過" };
+  const SKIP = { settings: "還沒量過", ending: "還沒量過", darkroom: "還沒量過", cellar: "只轉到地下的入口（crate），那邊有量" };
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith(".js") ? [path.join(d, e.name)] : []);
   const rooms = new Set(walk(path.join(ROOT, "web/src")).flatMap(f => [...fs.readFileSync(f, "utf8").matchAll(/^\s*SCREENS\.(\w+)\s*=[^=]/gm)].map(m => m[1])));
   const listed = new Set([...U.SCREENS, ...require(path.join(ROOT, "tools/check/ui_reach.cjs")).SCREENS].map(s => s.id.split(":")[0]));
