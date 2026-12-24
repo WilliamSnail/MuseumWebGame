@@ -18319,7 +18319,7 @@
       ]
     },
     "scenesLater": {
-      "說明": "寫好、審過，時間還沒到的常設場景（12-24；場景檔會直接送進玩家的瀏覽器，太早放就先看到了）。since＝開始輪流的週一；since 前 7 天內搬，最晚前一天要上線：npm run scene -- later 看哪場到了，-- later --put 把到了的搬進 content/cellar/scenes/ 並重新打包，再跑 node test/tools/cellar_pack.test.cjs、開 PR。到期清單（npm run story:due）會提醒。搬之前先看那幾週的劇本有沒有改過、會不會衝突；3/14 的結尾定了以後，r-1g、r-4i 要回頭看。",
+      "說明": "寫好、審過，時間還沒到的常設場景（12-24；場景檔會直接送進玩家的瀏覽器，太早放就先看到了）。since＝開始輪流的週一；since 前 7 天內搬，最晚前一天要上線：npm run scene -- later 看哪場到了，-- later --put 把到了的搬進 content/cellar/scenes/ 並重新打包，再跑 node test/tools/cellar_pack.test.cjs、開 PR。到期清單（npm run story:due）會提醒。搬之前先看那幾週的劇本有沒有改過、會不會衝突；3/14 的結尾定了以後，r-1g、r-4i 要回頭看。地下大機關上線以後（docs/規劃/玩法/地下大機關.md）：機關只在新房間，要在週檔指定才開；2027-W10（3/8～3/14）有紙從天花板掉下來，那週不要指定 B3 掛畫間，3/14 後看結尾再開。",
       "list": [
         {
           "id": "r-3f",
