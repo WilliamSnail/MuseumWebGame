@@ -98,12 +98,13 @@ export async function openCrateBoard(host, o) {
     if (net && !s.over) bdUs(s).filter(u => u.kind === "you" && u.owner !== ME).forEach(u => out.push([tight(personOf(u.owner)), u.x, u.y, "who", 1.02, personOf(u.owner).tint]));
     if (!s.over && !busy) s.units.filter(u => u.kind === "pepe" && u.side === "us" && !u.gone && !bdLasting(u).length && (items[u.id] || {}).label).forEach(u => out.push([items[u.id].label, u.x, u.y, "nm", -0.06, net ? personOf(u.owner).tint : ""])); // 玩家取過名字的佩佩：腳邊寫名字，自己和壹起下來的人都看得到（翊文 12-24）
     if (pal && !s.over && !s.roam) s.units.filter(u => u.lent && !u.gone).forEach(u => out.push([fill(X.lend.owner, { nick: pal.nick }), u.x, u.y, "who", 1.02, "#7cc4ff"])); // 借來的：頭上寫誰的，長得跟自己的一樣也認得出
-    $.labels.replaceChildren(...out.map(([t, x, y, cls, up, color]) => { const [px, py] = view.at(x, y, up), e = h("span", { class: "crate-label " + cls }, t); if (color) e.style.setProperty("--who", color); e.dataset.x = px - r.left + (/warn/.test(cls) ? cellW() * 0.42 : 0); e.style.top = Math.max(26, py - r.top) + "px"; return e; }));
+    $.labels.replaceChildren(...out.map(([t, x, y, cls, up, color]) => { const [px, py] = view.at(x, y, up), e = h("span", { class: "crate-label " + cls }, t); if (color) e.style.setProperty("--who", color); e.dataset.x = px - r.left + (/warn/.test(cls) ? cellW() * 0.42 : 0); e.style.top = Math.max(26, py - r.top) + "px"; e.dataset.at = x + "," + y; return e; }));
+    const mates = view.angle ? bdUs(s).filter(u => !u.gone).map(u => [u.x + "," + u.y, ...view.at(u.x, u.y, 0.35)]) : []; // 地圖轉開以後，別的名牌蓋到自己人就變淡，才找得到自己
     const seat = []; // 隊友的名牌疊到別張就往上讓
     for (const e of $.labels.children) {
       const w = e.offsetWidth / 2 + 4, x = Math.max(w, Math.min(r.width - w, +e.dataset.x)), hh = e.offsetHeight; let y = parseFloat(e.style.top); e.style.left = x + "px";
       if (e.classList.contains("who")) { y = climb(seat, x, y, w, hh); e.style.top = Math.max(26, y) + "px"; }
-      seat.push({ x, y, w, h: hh });
+      seat.push({ x, y, w, h: hh }); e.classList.toggle("dim", mates.some(([c, mx, my]) => c !== e.dataset.at && Math.abs(mx - r.left - x) < w + 8 && my - r.top > y - hh - 12 && my - r.top < y + 12));
     }
     hover();
   }

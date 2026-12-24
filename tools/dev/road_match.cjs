@@ -5,7 +5,7 @@
 // 用法：node tools/dev/road_match.cjs "模擬接上排隊"
 "use strict";
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", ".."), ROAD = "docs/未來更新.md";
-const SURE = 0.9, MAYBE = 0.6, FEW = 3; // FEW：不到三組字的題目太短，比不準
+const SURE = 0.9, MAYBE = 0.6, FEW = 3, LONG = 6; // FEW：不到三組字的題目太短，比不準；LONG：等著的行題目常常只寫東西的名字，要長一點才比
 function pairs(s) {
   const out = new Set();
   for (const w of String(s).split(/[^\u4e00-\u9fff]+/)) for (let i = 0; i + 1 < w.length; i++) out.add(w.slice(i, i + 2));
@@ -35,7 +35,7 @@ function startText(say, root = ROOT) {
   const rows = alike(say, readRoad(root)).slice(0, 3), logs = doneLogs(say, lastLogs(400, root)).slice(0, 3);
   return [rows.length ? "路線圖已經有很像的（同一件事就接那一行，不要多寫一行）：\n" + rows.map(r => "  " + short(r.line)).join("\n") : "", logs.length ? "可能已經做過，先打開看：\n" + logs.map(r => "  " + r.file).join("\n") : ""].filter(Boolean).join("\n");
 }
-module.exports = { SURE, MAYBE, pairs, score, headOf, titleOf, alike, doneLogs, startText, readRoad };
+module.exports = { SURE, MAYBE, LONG, pairs, score, headOf, titleOf, alike, doneLogs, startText, readRoad };
 if (require.main === module) {
   const q = process.argv.slice(2).join(" "); if (!q) { console.error('用法：node tools/dev/road_match.cjs "這次要做什麼"'); process.exit(1); }
   console.log(startText(q) || "路線圖和最近的日誌都沒有像的");
