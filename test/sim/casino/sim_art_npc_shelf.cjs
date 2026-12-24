@@ -74,3 +74,26 @@ console.log("\n拿出來拍（全館一天 1 幅）｜拿滿幾天 館友買走�
     console.log(`　｜${hold} ${q}｜${listed}｜${(openSum / DAYS).toFixed(1)}｜${back}｜${(NPCS.length / (listed / DAYS)).toFixed(0)}｜${held.length + open.length}`);
   }
 }
+
+// ---- 上線的規則跑一年（shared/casino/art_npc.js 的 casArtNpcBuy：煞車、手上上限、集團一年上限都照程式） ----
+{
+  const all = fs.readdirSync(DIR).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8")));
+  console.log("\n照程式跑一年｜集團一年上限 %｜一年帶走｜一年流出｜收藏家以外帶走｜年底手上最多的一位");
+  for (const pct of [2, 5, 10]) {
+    const H = load(); H.NUM.art.npcUnitYearPct = pct;
+    const h = H.casHouseFix(H.casHouseNew(), START).house, book = H.casArtBookFix(null);
+    h.world = LED ? LED.world : 1e10; H.wuFix(h);
+    if (LED) { const now = H.wuAmounts(h); for (const u of Object.keys(now)) if (u !== "pub" && LED[u] != null) h.wu.adj[u] = (h.wu.adj[u] || 0) + LED[u] - now[u]; }
+    const rnd = H.mulberry32(H.hashStr("rule|" + pct)), w0 = h.world;
+    let works = [], n = 0, other = 0;
+    for (let i = 0; i < DAYS; i++) {
+      const day = add(START, i);
+      for (let k = 0; k < PER_DAY; k++) works.push({ id: `${day}/${k}`, tier: (i + k) % 2, date: day });
+      if (rnd() < PLAYER) { const x = works[works.length - 1 - Math.floor(rnd() * 3 * SHELF)]; if (x) { H.casArtHouse(h); h.art.own[x.id] = 1; } }
+      works = works.slice(-3 * (SHELF + 5));
+      for (const b of H.casArtNpcBuy(h, book, works, day, all, "sim")) { n++; if (all.find(p => p.id === b.npc).budget.tier !== "collector") other++; }
+    }
+    const held = {}; for (const w of Object.values(book.works)) if (w.npcId) held[w.npcId] = (held[w.npcId] || 0) + 1;
+    console.log(`　｜${pct}｜${n}｜${yi(w0 - h.world)}｜${other}｜${Math.max(0, ...Object.values(held))}`);
+  }
+}

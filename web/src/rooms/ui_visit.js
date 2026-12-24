@@ -349,6 +349,10 @@ const recent = m => told && nowMs() - (m.at || 0) < 30000;
 NET.on("message", m => {
   if (!m || !UI.net || (m.t !== "mail_new" && m.t !== "hall_news" && m.t !== "hall_call")) return;
   refreshSoon();
+  if (m.t === "mail_new" && m.kind === "auction" && m.out) { // 被別人超過了（公開喊價，決定 0230）：不等 told（新的大廳不會打開它），只看是不是剛剛的，才來得及再喊
+    if (nowMs() - (m.at || 0) < 30000) { snd("bell"); note(`${m.from}：${m.text}`, "", 20000, { label: "去看拍賣", run: () => go("gallery", { tab: "auction" }) }); }
+    return;
+  }
   if (!recent(m)) return;
   if (m.t === "hall_call") { // 有人請我去看他的展廳：跳一則有「去看看」的通知（不在線的，下次進館在大廳那一條看到）
     if (typeof m.fromId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(m.fromId)) return;
@@ -357,7 +361,6 @@ NET.on("message", m => {
     return;
   }
   if (m.t === "mail_new" && m.kind === "advisor") { snd("bell"); note(`${m.from}寄了壹封信給你：${m.text}`, "good", 30000, { label: "去銀行看計畫", run: () => go("bank") }); return; } // 還款專員（決定 0093 第 3 件）：第壹次欠了不少錢；信也在信箱裡
-  if (m.t === "mail_new" && m.kind === "auction" && m.out) { snd("bell"); note(`${m.from}：${m.text}`, "", 20000, { label: "去看拍賣", run: () => go("gallery", { tab: "auction" }) }); return; } // 被別人超過了（公開喊價，決定 0230）
   if (m.t === "mail_new" && m.kind === "auction") { snd("bell"); note(`${m.from}：${m.text}`, "good", 20000, { label: "去看信", run: () => PANELS.mail && PANELS.mail() }); return; }
   if (m.t === "mail_new") { snd("bell"); note(`${m.from} 送你壹隻佩佩：${m.text}。到信箱領。`, "good", 20000, { label: "去看信", run: () => PANELS.mail && PANELS.mail() }); return; } // 已經在線：清楚的通知（有按鈕）加信箱紅點，不跳大卡，免得打斷手上的事
   if (m.what === "visit") note(`${m.from} 來參觀你的展廳${m.insp ? `：信箱多了壹封謝禮（靈感 +${m.insp}）` : ""}。`);

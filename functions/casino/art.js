@@ -8,6 +8,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { CAS_ART, casArtBuy, casArtSecret, casArtSell, casArtShelfPrice, casArtTier, casArtView } from "../shared/casino/art.js";
+import { casArtNpcBuy } from "../shared/casino/art_npc.js";
 import { casArtBookAdd, casArtBookFix, casArtBookMay, casArtCatalog } from "../shared/casino/art_book.js";
 import { hashStr } from "../shared/core/logic_base.js";
 import { twSecret } from "../stock/tw.js";
@@ -58,10 +59,31 @@ export const actArt = (ctx, d, lib = ART_WORKS) => {
   return shape(ctx, { lines: r.lines, art: casArtView(ctx.w, ctx.house, ctx.P, shelfWorks(ctx.day, lib), ctx.day, book, ctx.uid) });
 };
 
+// 旅客帶走架上到期的畫：每天第一次有人摸到的時候做一次（莊家和名冊同一個交易）
+export async function artNpcShelf() {
+  const t = now(), day = taipeiDay(t);
+  const seen = await db().doc("casinoHouse/main").get(), a = seen.exists ? casHouseFix(parse(seen), day).house.artNpc : null;
+  if (a && a.day === day) return;
+  const secret = await twSecret();
+  casArtSecret(secret);
+  await db().runTransaction(async tx => {
+    const [hs, bs] = await Promise.all([tx.get(db().doc("casinoHouse/main")), tx.get(db().doc(BOOK_PATH))]);
+    if (!hs.exists) return;
+    const house = casHouseFix(parse(hs), day).house, book = casArtBookFix(parse(bs)), had = house.artNpc && house.artNpc.day;
+    if (had === day) return;
+    const bought = casArtNpcBuy(house, book, shelfWorksAll(day), day, NPC_LIST, secret);
+    const put2 = (ref, obj) => tx.set(ref, { data: JSON.stringify(obj), updatedAt: FieldValue.serverTimestamp() });
+    put2(db().doc("casinoHouse/main"), house);
+    if (bought.length) put2(db().doc(BOOK_PATH), book);
+  });
+}
+const npcShelfSafe = async () => { try { await artNpcShelf(); } catch (e) { console.error("旅客帶走架上的畫失敗", e && e.message); } };
+
 export const art = onCall(async req => {
   const me = await needMember(req);
   const d = req.data || {}, act = String(d.act || "");
   if (act === "quote") { // 只讀：不建錢包、不寫東西
+    await npcShelfSafe();
     const day = taipeiDay(now());
     const [ws, hs, ss, bs] = await Promise.all([db().doc(`casinoWallets/${me.uid}`).get(), db().doc("casinoHouse/main").get(), db().doc(`saves/${me.uid}`).get(), db().doc(BOOK_PATH).get()]);
     const S = parse(ss), P = S && S.profiles && S.profiles.challenge ? S.profiles.challenge : null;
@@ -70,6 +92,7 @@ export const art = onCall(async req => {
     return { ok: true, chips: w.chips, art: P ? casArtView(w, house, P, shelfWorks(day), day, casArtBookFix(parse(bs)), me.uid) : null };
   }
   if (act === "catalog") { // 館藏名冊（只讀）：展出過的畫、現在在誰手上。還沒展出的不送出去（shelfWorksAll 只給日期到了的）
+    await npcShelfSafe();
     const day = taipeiDay(now());
     const [hs, bs, as] = await Promise.all([db().doc("casinoHouse/main").get(), db().doc(BOOK_PATH).get(), db().doc("casinoAuction/main").get()]);
     const house = casHouseFix(parse(hs), day).house;
@@ -167,9 +190,9 @@ async function settleOne(id, t, day) {
 }
 // 拍賣有變（有人喊、上架、取消、收標）：在 Realtime Database 的 auctionLive 寫壹個時間，開著拍賣頁的人聽到才重讀，不用壹直問伺服器。只有時間，沒有內容
 const live = async () => { const at = now(); try { await rtdb().ref("auctionLive").set({ at }); } catch (e) { console.error("auctionLive：寫不進去", e && e.message); } return at; };
-// 被超過的那位：錢在 casAucBid／casAucNpcCry 裡退好了，這裡把壹句話留在錢包、寄壹封信（同壹口只寄壹次），要在交易裡叫
-function outbidMail(tx, uid, w, a, seq, day) {
-  const text = casAucOutLine(a), mid = ("aucx-" + a.id + "-" + seq).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100), L = casAucWallet(w);
+// 被超過的那位：錢在 casAucBid／casAucNpcCry 裡退好了，這裡把壹句話留在錢包、寄壹封信（壹場只留壹封，再被超過就換成最新的價，不會塞滿信箱），要在交易裡叫
+function outbidMail(tx, uid, w, a, day) {
+  const text = casAucOutLine(a), mid = ("aucx-" + a.id).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100), L = casAucWallet(w);
   L.notes = L.notes.concat(text).slice(-5);
   for (const x of casAucMails(a.id, a, { [uid]: [text] }, day, MAIL_DAYS, CAS_AUC.outTitle)) tx.set(db().doc(`mail/${uid}/items/${mid}`), Object.assign(JSON.parse(JSON.stringify(x.mail)), { id: mid, fromId: null, createdAt: FieldValue.serverTimestamp() }));
   return { uid, text };
@@ -194,7 +217,7 @@ async function npcCryTouch(seen, t, day) {
     for (const a of list) {
       const u = a.top && a.top.u, c = casAucNpcCry(doc, a, house, ctx, u ? W[u] : null);
       if (c) n++;
-      if (c && c.outbid) out.push(outbidMail(tx, c.outbid, W[c.outbid], a, doc.seq, day));
+      if (c && c.outbid) out.push(outbidMail(tx, c.outbid, W[c.outbid], a, day));
     }
     if (!n) return null; // 別人先摸到了：什麼都不寫
     for (const u of new Set(out.map(x => x.uid))) put(tx, walletRef(u), W[u]);
@@ -247,7 +270,7 @@ async function auctionOp(me, d) {
     if (op === "bid") {
       put(tx, walletRef(me.uid), w);
       if (prevW && r.outbid === prevUid) { // 錢已經退回他的錢包，跟我這壹口同壹個交易寫
-        r.tell = outbidMail(tx, prevUid, prevW, doc.open.find(x => x.id === r.id), r.seq, day);
+        r.tell = outbidMail(tx, prevUid, prevW, doc.open.find(x => x.id === r.id), day);
         put(tx, walletRef(prevUid), prevW);
       }
     }
