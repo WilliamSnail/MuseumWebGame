@@ -5,7 +5,7 @@
 //     後兩格有寫就是一起下去（party_play.cjs）；怪物寫 demo 是跑 B1 示範場景、floor2～floor5 是那一層的示範場景、場景編號（例 r-3a）是場景庫裡的那一場（寫在它自己的底圖上）
 //   scene 改示範場景再跑（比較用，不寫回檔案）：{ "floor2": { rounds: 10, put: { boss: { hard: 1 }, plate: { at: [2, 2] } } } }
 //   daily: true 每場用不同壹天的擺法（scDaily；玩家看到的就是這樣，12-22 起），不寫就用場景自己寫的位置
-//   off 拿掉哪幾種擺設再跑，例 ["tall","oval","wide"]（量空畫框的作用：第壹組拿掉、第二組不寫）
+//   off 拿掉哪幾種擺設再跑，例 ["tall","oval","wide"]（量空畫框的作用：第壹組拿掉、第二組不寫）；寫 "machine" 就是把大機關拿掉（要跟 daily: true 壹起用）
 //   num 蓋掉 NUM.cellarBoard 的值；foes 蓋掉 BD_FOES 的值；bag 帶的道具，例 ["cocoa","bucket"]；noise 玩家多會算，0 是很會算的，不寫是 24（普通玩家）
 //   每組最後一行是合計，後面括號是跟第一組比（帶和不帶道具差多少，看這行就好）
 //   mod 指定三隻隊員的帽子、姿勢（沒指定的拿掉，才比得出差別）：{ hat: "巫師帽", at: 0 }、{ pose: "thumb", at: [1, 2] }、{ at: -1 } 全部不戴；look 三隻都換成這樣，例 { 顏色: "粉" }（只幫某種佩佩的帽子要這樣才量得到）；fx 蓋掉那頂帽子的數字，例 { hat: "明年壹定帽", at: 0, fx: { ready: 5 } }
@@ -31,7 +31,7 @@ function worker() {
     Object.assign(G.NUM.cellarBoard, JSON.parse(N0), j.num || {});
     const F = JSON.parse(F0); for (const k in G.BD_FOES) Object.assign(G.BD_FOES[k], F[k], (j.foes || {})[k] || {});
     P.clearCrew(); if (j.mod) dress(j.stage, j.i, j.mod);
-    let floor = j.foe === "demo" ? 1 : /^floor\d$/.test(j.foe) ? +j.foe[5] : 0, pool = G.SCENE_POOL[j.foe], sc = pool ? tweak(pool, (j.scene || {})[j.foe]) : floor ? tweak(G.SCENE_FLOORS[floor], (j.scene || {})[j.foe]) : S.skeleton(G, { floor: 1, foe: j.foe, hard: j.hard, base: MAPS[j.i % MAPS.length] }); if (!floor && !pool) sc.floor = +j.foe[1]; if (pool && j.daily) sc = G.scDaily(sc, G.addDays("2026-12-23", j.i)); const maps = floor ? Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === floor) : []; if (floor && j.daily) sc = G.scDaily(sc, G.addDays("2026-12-23", j.i), maps[j.i % maps.length]); if (j.off) sc = Object.assign({}, sc, { decor: G.scBase(sc).decor.filter(d => !j.off.includes(d[0])) });
+    let floor = j.foe === "demo" ? 1 : /^floor\d$/.test(j.foe) ? +j.foe[5] : 0, pool = G.SCENE_POOL[j.foe], sc = pool ? tweak(pool, (j.scene || {})[j.foe]) : floor ? tweak(G.SCENE_FLOORS[floor], (j.scene || {})[j.foe]) : S.skeleton(G, { floor: 1, foe: j.foe, hard: j.hard, base: MAPS[j.i % MAPS.length] }); if (!floor && !pool) sc.floor = +j.foe[1]; if (pool && j.daily) sc = G.scDaily(sc, G.addDays("2026-12-23", j.i)); const maps = floor ? Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === floor) : []; if (floor && j.daily) sc = G.scDaily(sc, G.addDays("2026-12-23", j.i), maps[j.i % maps.length]); if (j.off) sc = Object.assign({}, sc, { decor: G.scBase(sc).decor.filter(d => !j.off.includes(d[0])) }, j.off.includes("machine") ? { machine: null } : {});
     if (j.humans) { const r = require("./party_play.cjs").play(G, sc, j.humans, j.npcs || 0, { stage: j.stage, plan: j.plan, noise: 24 }, j.i); parentPort.postMessage({ id: j.id, win: r.win ? 1 : 0, rounds: r.rounds, san: r.san, down: r.down, items: 0, away: r.how === "away" ? 1 : 0 }); return; }
     const s = P.play(G, sc, j.plan, j.stage, j.i, j.noise == null ? 24 : j.noise, j.bag || []);
     parentPort.postMessage({ id: j.id, win: s.over === "win" ? 1 : 0, rounds: s.round, san: s.players[0].san0 - s.players[0].san, down: G.bdUs(s).filter(u => u.down).length, items: s.players[0].used.length, away: s.over === "away" ? 1 : 0 });
