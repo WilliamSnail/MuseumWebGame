@@ -81,6 +81,7 @@ import "../css/rooms/bank/bank_hold.css"; // 槓桿留倉（rooms/bank/bank_hold
 import "../css/rooms/bank/bank_fxa.css"; // 外資帳戶（rooms/bank/bank_fxa.js）
 import "../css/rooms/bank/bank_fxm.css"; // 外匯保證金帳戶（rooms/bank/bank_fxm.js）
 import "../css/rooms/bank/bank_mark.css"; // 標誌和金屬卡面（12-24，rooms/bank/bank_mark.js）；要在 bank_home、bank_save 之後
+import "../css/rooms/bank/bank_mini.css"; // 小銀行：賭場、同桌、德州、畫廊拍賣共用的那壹塊（12-24，bankBar）；用到 bank_mark 的卡面，要在它後面
 import "../css/core/onescreen.css"; // 介面重塑：每個廳壹個畫面（11-13，docs/規劃/介面/介面整合規劃.md 第六步）。零件在 public/ui2
 import "../css/rooms/commission.css"; // 委託單和側欄照大小換排法（12-24）；要在 onescreen 之後
 import "../css/core/pickgrid.css"; // 挑收藏的大格子（12-23，core/ui_pickgrid.js）
