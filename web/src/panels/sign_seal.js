@@ -9,7 +9,7 @@ import { gpuOk } from "../fx/gl_ok.js";
 import { solid3d } from "../fx/gl_warm.js";
 
 const box = solid3d("印章", () => import("../fx/seal_3d.js").then(async x => { await x.sealReady(); return x; }));
-export const sealSoon = () => { if (!stillMotion() && gpuOk()) box.ready(); };
+export const sealSoon = () => (!stillMotion() && gpuOk() ? box.ready() : Promise.resolve(null));
 const inView = el => { const r = el.getBoundingClientRect(); return r.width > 4 && r.top > -r.height / 2 && r.bottom < innerHeight + r.height / 2; };
 export function sealDown(el, hit) {
   const x = box.now();
