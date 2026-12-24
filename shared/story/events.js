@@ -21,7 +21,7 @@ export const EVENT_KINDS = {
   coopBoost: { name: "合作地下收藏庫", where: "地下收藏庫的「壹起下去」" },
   trialBoost: { name: "試煉房間", where: "地下收藏庫的試煉房間" },
   casinoBoost: { name: "賭場", where: "Hamachi 賭場的大禮包" },
-  cellarChips: { name: "地下收藏庫的籌碼", where: "地下收藏庫的房間（單人、多人都算）" },
+  cellarChips: { name: "地下收藏庫的籌碼", where: "地下收藏庫過壹場（單人、多人都算）" },
 };
 const EV_KINDS = Object.keys(EVENT_KINDS);
 const EV_ID = /^[A-Za-z0-9_-]{1,32}$/, EV_HM = /^([01]\d|2[0-3]):([0-5]\d)$/, EV_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -155,8 +155,8 @@ export function eventEffect(ev) {
 // 地下撿籌碼加碼的壹句話（「約 100 萬」：取 min、max 的中間，換成萬）
 export function cellarChipsText() {
   const c = NUM.events.cellarChips || {}, mid = Math.round(((c.min || 0) + (c.max || 0)) / 2 / 10000);
-  const pc = Number.isFinite(c.chance) ? `，撿到的機會提高到 ${Math.round(c.chance * 100)}%` : "";
-  return `走完地下的房間撿到籌碼時，每次多約 ${mid} 萬${pc}（單人、多人都算）`;
+  const pc = Number.isFinite(c.chance) ? `，撈到的機會至少 ${Math.round(c.chance * 100)}%` : "";
+  return `地下過了壹場、從海底撈到籌碼時，每次多約 ${mid} 萬${pc}（單人、多人都算）`;
 }
 // 開跑通知的字
 export const eventNoticeText = ev => `限時活動開跑：${ev.title}。${eventEffect(ev)}。`;
