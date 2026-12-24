@@ -6,7 +6,7 @@
 |---|---|
 | `run_all.cjs` | 全部檢查的清單；新的測試、檢查加在這裡 |
 | `load_shared.cjs` | 在 node 裡載入 `shared/` 給測試用 |
-| `tools/fake_date.cjs` | 把「現在」撥到別天再跑測試：`npm test -- --date 2026-12-28`（或 `--date 1`＝明天）。每天 20:10 的自動流程健康檢查會跑明天和七天後 |
+| `test/tools/fake_date.cjs` | 把「現在」撥到別天再跑測試：`npm test -- --date 2026-12-28`（或 `--date 1`＝明天）。每天的自動流程健康檢查會跑明天和七天後 |
 | `<系統>/` | 照原始碼分：`shared/casino/` 的測試放 `casino/`… |
 | `tools/` | `tools/` 裡腳本和檢查的測試 |
 | `web/` | 畫面程式的測試 |

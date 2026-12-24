@@ -150,6 +150,7 @@ function mapBox(step) {
   map.append(h("span", { class: "l2-me" }, "大廳・你在這裡"));
   if (ADDONS.lobbyTraces) ADDONS.lobbyTraces(map, portrait); // 有幾天會多壹樣小東西（lobby_traces.js）
   if (ADDONS.lobbyLayer) ADDONS.lobbyLayer(map, portrait);
+  if (ADDONS.petSign) ADDONS.petSign(map, portrait); // 門口的牌子（lobby_pet.js）
   if (ADDONS.lobbyWalk) ADDONS.lobbyWalk(map); // 細光、掉紙、「圖」鈕、疊圖（lobby_layer.js；1/4、1/7 起才有）
   if (ADDONS.poolMount) ADDONS.poolMount(map, portrait); // 館門口的池子（ui_pool.js，peek 的 pool；沒有就不畫）
   // 館友名牌（綠點）：名單有變就換
@@ -235,7 +236,7 @@ export function lobby2(root) {
 // 手機直拿：壹屏放完（lobby/lobby_phone.js）
 function phoneWrap(step, map, mates, live) {
   const free = isFree(P), signed = !free && (UI.net || import.meta.env.DEV), hallBar = signed && ADDONS.hallNowBar ? ADDONS.hallNowBar() : null;
-  return lobbyPhone({ map, live, strips: [ADDONS.voteSlot ? ADDONS.voteSlot("lobby") : null, eventStrip(), headlineStrip()],
+  return lobbyPhone({ map, live, pet: ADDONS.petBar ? ADDONS.petBar(true) : null, strips: [ADDONS.voteSlot ? ADDONS.voteSlot("lobby") : null, eventStrip(), headlineStrip()],
     todo: () => ({ free, cards: todoList(free ? null : nextStep(P)).cards, face: id => giverAv(id, { small: true }) }),
     stats: () => {
       const v = passView(P, { today: todayStr() }), jobs = free ? [] : dailyCommissions(P, P.day.date), st = free ? null : storyToday(), av = v.card.avatar;
@@ -245,14 +246,15 @@ function phoneWrap(step, map, mates, live) {
     } });
 }
 function wideWrap(step, map, mates, live) {
+  const pet = ADDONS.petBar ? ADDONS.petBar(false) : null; // 門口打字的那條（lobby_pet.js）：有的那陣子地圖讓壹點高度
   const side = h("aside", { class: "l2-side", "aria-label": "今天" },
     passCard(),
     mates.box,
     h("div", { class: "l2-box l2-todobox" }, h("div", { class: "l2-h" }, "任務"), todoCards(step)), // 手機直拿：排到導覽圖上面（css/rooms/lobby.css）
     isFree(P) || !(UI.net || import.meta.env.DEV) || !ADDONS.hallNowBox ? null : h("div", { class: "l2-box l2-hnbox" }, ADDONS.hallNowBox("lobby")), // 展廳現在幾人、最近的評價（ui_hallnow.js；登入了才有）
     isFree(P) ? null : h("div", { class: "l2-box" }, h("div", { class: "l2-h" }, "手上有的"), seals()));
-  return h("div", { class: "l2" },
-    h("section", { class: "l2-left", "aria-label": "大廳" }, h("div", { class: "l2-strips" }, ADDONS.voteSlot ? ADDONS.voteSlot("lobby") : null, eventStrip(), headlineStrip(), h("div", { class: "l2-pbar" }, ADDONS.hallNowBar && (UI.net || import.meta.env.DEV) && !isFree(P) ? ADDONS.hallNowBar() : null, mates.chip)), live, h("div", { class: "l2-mapbox" }, map)),
+  return h("div", { class: "l2" + (pet ? " has-pet" : "") },
+    h("section", { class: "l2-left", "aria-label": "大廳" }, h("div", { class: "l2-strips" }, ADDONS.voteSlot ? ADDONS.voteSlot("lobby") : null, eventStrip(), headlineStrip(), h("div", { class: "l2-pbar" }, ADDONS.hallNowBar && (UI.net || import.meta.env.DEV) && !isFree(P) ? ADDONS.hallNowBar() : null, mates.chip)), live, h("div", { class: "l2-mapbox" }, map), pet),
     side);
 }
 ADDONS.lobby2 = lobby2;
