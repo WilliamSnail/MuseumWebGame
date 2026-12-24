@@ -26,7 +26,7 @@ export function hatPlan({ off, on, turn }) {
 const itemOf = (pick, hat) => ({ kind: "pepe", key: "", pick: Object.assign({}, pick, { 帽子: hat }) });
 // 帽子高的，圖會把整隻縮小壹點（art.js）。這裡身體都用沒戴帽子的那張，才不會換到壹半變大變小；帽子的位置、大小照同樣的比例放回來
 const topOf = pick => 186 - ART.headTop(pick, { custom: IMG, fit: FIT });
-function spotOf(pick, it) { const p = capSpot(it), k = topOf(it.pick) / topOf(itemOf(pick, "沒有").pick); return { x: 100 + (p.x - 100) / k, y: 186 - (186 - p.y) / k, s: p.s / k }; }
+function spotOf(pick, it) { const p = capSpot(it), b = topOf(itemOf(pick, "沒有").pick), k = b > 1 ? topOf(it.pick) / b : 1; /* 倒立：頭在地上，不會縮 */ return { x: 100 + (p.x - 100) / k, y: 186 - (186 - p.y) / k, s: p.s / k }; }
 async function dressed(pick, hat) {
   const it = itemOf(pick, hat), cap = capName(it), name = cap || hatName(it), [img, h] = await Promise.all([loadImg(itemHTML(name ? itemOf(pick, "沒有") : it, { noBg: true })), name ? (cap ? capTex(name).then(tex => ({ tex })) : puffHat(name)) : null]);
   return { name, img, h, body: hat === "沒有" || !!name, spot: name ? spotOf(pick, it) : null }; // body：身上沒有畫東西
@@ -45,20 +45,20 @@ export async function hatPlay(host, pick, to) {
   if (!host.isConnected || document.querySelector(".gl-over") || !a.img || !b.img) { drop(); return; }
   const W = host.clientWidth, H = host.clientHeight, K = Math.min(270, W * 0.56, H * 0.44), S = overlayScene(host, W / 2, H * 0.52, { ambient: 1.1, sun: 1.5 }); if (!S) { drop(); return; }
   host.classList.add("hat");
-  const { scene, st } = S, turn = !(a.body && b.body), plan = hatPlan({ off: a.name, on: b.name, turn }), side = pick.姿勢 === "倒立" ? -1 : 1;
+  const { scene, st } = S, turn = !(a.body && b.body), plan = hatPlan({ off: a.name, on: b.name, turn });
   const all = new Group(), card = new Group(), texs = [a, b].map(x => texOf(paperCanvas(x.img, { size: 512, edge: 2.4 }))), pic = standee(texs[0], K, { glow: 0.42 }); card.add(pic); card.position.y = K / 2; all.add(card); all.position.y = -K / 2; scene.add(all);
-  const wear = x => { if (!x.name) return null; const o = makeCap({ tex: x.h.tex, geo: x.h.body && x.h, up: x.h.up, turn: x.h.turn, alive: alive(x.name), spot: x.spot, k: K, pic }); o.position.set(0, 0, 0); sit(o, x); card.add(o); return { o, c: o.userData.cap, turn: o.userData.cap.hat.rotation.y }; };
+  const wear = x => { if (!x.name) return null; const o = makeCap({ tex: x.h.tex, geo: x.h.body && x.h, up: x.h.up, turn: x.h.turn, alive: alive(x.name), spot: x.spot, k: K, pic }); o.position.set(0, 0, 0); sit(o, x); card.add(o); return { o, seat: o.children[0].position, c: o.userData.cap, turn: o.userData.cap.hat.rotation.y }; };
   pic.position.set(0, 0, 0); const old = wear(a), now = wear(b), dots = sparks(DOTS); scene.add(dots.mesh); if (now) now.o.visible = false;
   const lift = (q, y) => { q.c.hat.position.y = y; q.c.hat.rotation.x = y / 420; }; // 越高越往前斜
   const pose = t => {
     const come = easeOut(c01(t / 0.16)); let sx = 1, sy = 1; host.style.opacity = String(come * (1 - c01((t - plan.leave) / OUT)));
-    if (old) { const k = c01((t - plan.off) / OFF), h = old.c.hat; old.o.visible = k < 1; lift(old, 92 * easeOut(k)); h.position.x = side * 74 * k; h.rotation.y = old.turn + side * Math.PI * easeOut(k); h.rotation.z = -side * 0.3 * k; h.scale.setScalar(Math.max(0.001, 1 - easeIn(c01((k - 0.45) / 0.55)))); sy += 0.05 * hop(c01(k * 2)); }
+    if (old) { const k = c01((t - plan.off) / OFF), h = old.c.hat; old.o.visible = k < 1; lift(old, 92 * easeOut(k)); h.position.x = 74 * k; h.rotation.y = old.turn + Math.PI * easeOut(k); h.rotation.z = -0.3 * k; h.scale.setScalar(Math.max(0.001, 1 - easeIn(c01((k - 0.45) / 0.55)))); sy += 0.05 * hop(c01(k * 2)); }
     if (plan.turn !== null) { const k = easeOut(c01((t - plan.turn) / TURN)); card.rotation.y = k * Math.PI * 2; const m = k < 0.25 ? texs[0] : texs[1]; if (pic.material.map !== m) { pic.material.map = pic.material.emissiveMap = m; } pic.scale.x = k > 0.25 && k < 0.75 ? -K : K; } // 背對的時候左右反過來，字和臉才不會跳壹下
     if (now) {
       const k = c01((t - plan.on) / DROP), q = c01((t - plan.on - DROP) / LAND), h = now.c.hat; now.o.visible = t >= plan.on;
       const shake = Math.sin(q * Math.PI * 3) * (1 - q), press = q > 0 ? Math.cos(q * Math.PI * 2.5) * (1 - q) ** 2 : 0; sy -= 0.13 * press; sx += 0.09 * press;
-      lift(now, k < 1 ? 78 * (1 - easeIn(k)) : 9 * Math.max(0, shake)); h.rotation.y = now.turn - side * 1.5 * (1 - easeOut(k)); h.rotation.z = 0.1 * shake; h.scale.setScalar(0.5 + 0.5 * easeOut(c01(k * 2)));
-      for (let i = 0; i < DOTS; i++) { const u = c01((t - plan.on - DROP) / 0.5), w = Math.PI * (0.06 + 0.88 * i / (DOTS - 1)), r = K * (0.18 + (i % 2 ? 0.38 : 0.28) * easeOut(u)); dots.put(i, Math.cos(w) * r, K * 0.2 + Math.sin(w) * r * 0.8, 40, u > 0 && u < 1 ? K * 0.07 * Math.sin(u * Math.PI) : 0, i % 2 ? "#fff1b8" : "#ffc247"); } dots.done();
+      lift(now, k < 1 ? 78 * (1 - easeIn(k)) : 9 * Math.max(0, shake)); h.rotation.y = now.turn - 1.5 * (1 - easeOut(k)); h.rotation.z = 0.1 * shake; h.scale.setScalar(0.5 + 0.5 * easeOut(c01(k * 2)));
+      for (let i = 0; i < DOTS; i++) { const u = c01((t - plan.on - DROP) / 0.5), w = Math.PI * (0.06 + 0.88 * i / (DOTS - 1)), r = K * (0.18 + (i % 2 ? 0.38 : 0.28) * easeOut(u)); dots.put(i, now.seat.x + Math.cos(w) * r, now.seat.y - K * 0.05 + Math.sin(w) * r * 0.8, 40, u > 0 && u < 1 ? K * 0.07 * Math.sin(u * Math.PI) : 0, i % 2 ? "#fff1b8" : "#ffc247"); } dots.done();
     } else { const q = c01((t - (old ? plan.off + 0.1 : 0)) / 0.5); if (old) { const p = Math.sin(q * Math.PI * 3) * (1 - q); sy += 0.05 * p; sx -= 0.03 * p; } }
     all.scale.set(sx * (0.82 + 0.18 * come), sy * (0.82 + 0.18 * come), 1); sway(t, 1);
   };
