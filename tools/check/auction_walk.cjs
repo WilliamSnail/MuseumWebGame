@@ -1,9 +1,9 @@
 // 館方拍賣從出價到收標走一遍（12-24；Issue 1722：珍藏、孤品還沒出過，這條路正式站沒人走過）：
 //   三場一起走（12-24 公開喊價，決定 0230）：改版前就開拍的舊場（封閉、付第二高的價）、公開喊價（兩個人同時喊同一口、被超過馬上退錢、付自己喊的價）、最後兩分鐘有人喊會延後。
 //   時間到 → 三個人同時來看（只能收一次） → 畫、錢、信都對 → 錢的總數沒變。
-// 接著走旅客拿出來拍（npcLotWalk，決定 0229）：伺服器自己開場、館友喊到買走、流標第二次捐回館裡。
+// 接著走旅客來喊價（npcCryWalk）、旅客拿出來拍（npcLotWalk，決定 0229）：伺服器自己開場、館友喊到買走、流標第二次捐回館裡。
 // 只連 127.0.0.1 的模擬器，兩個帳號要先有存檔和錢包（npm run qa:user）。
-//   node tools/check/auction_walk.cjs --set 7　　（加 --npc 只走旅客那段）
+//   node tools/check/auction_walk.cjs --set 7　　（加 --npc 只走旅客那兩段）
 //   node tools/check/auction_walk.cjs --player --set 3 --port 5393 --users 庚,辛,壬 --out 資料夾　　玩家上架、走畫面看收標演出
 //   （先 npm run local；這個資料夾要跑過 node tools/release/copy_shared.cjs；三個帳號要是當天沒買過畫的）
 // 雲端的走法「拍賣」最後會跑這一段（ui_reach_mid.cjs）。
@@ -28,8 +28,9 @@ async function auctionWalk(set, check, log = console.log) {
   const stamp = Date.now(), day = new Date(stamp + 3 * 3600e3).toISOString().slice(0, 10), reserve = 6000000; // 台灣五點換日
   const old = "qa_old_" + stamp, fresh = "qa_new_" + stamp, ext = "qa_ext_" + stamp, lid = w => "h~" + w, HOUR = 3600e3;
   const lot = (work, title, closeAt, more) => ({ id: lid(work), kind: "house", work, title, tier: 2, date: day, seller: null, reserve, ceil: 0, opens: day, closeAt, bids: {}, ...more });
+  // ref 0：真的旅客不會來喊，每次結果才壹樣（旅客喊價另外走 npcCryWalk）
   // 三場：舊的封閉場（改版前存的樣子，沒有 pub）、公開喊價（已經延到最晚了，不會再延）、公開喊價（剩兩分鐘，喊了會延）
-  const end = Date.now() + 60000, late = end + 60000, open = [lot(old, "測試：舊場的一幅", end), lot(fresh, "測試：珍藏的一幅", end, { pub: true, ref: reserve, base: end - HOUR, top: null, hist: [] }), lot(ext, "測試：會延後的一幅", late, { pub: true, ref: reserve, base: late, top: null, hist: [] })];
+  const end = Date.now() + 60000, late = end + 60000, open = [lot(old, "測試：舊場的一幅", end), lot(fresh, "測試：珍藏的一幅", end, { pub: true, ref: 0, base: end - HOUR, top: null, hist: [] }), lot(ext, "測試：會延後的一幅", late, { pub: true, ref: 0, base: late, top: null, hist: [] })];
   const put = await fetch(`${base}/casinoAuction/main`, { method: "PATCH", headers: H, body: J({ fields: { data: { stringValue: J({ v: 1, seq: 0, done: [], open }) } } }) }); check("拍賣：放好三場（舊場、公開喊價、會延後的）", put.ok); if (!put.ok) return;
   const a0 = await chips(A), b0 = await chips(B), t0 = await total(), bid = (u, work, amt) => art(u, { act: "bid", id: lid(work), amt }), seeLot = async (u, work) => (((await art(u, { act: "auctions" })).auctions || {}).open || []).find(q => q.id === lid(work)) || {};
   const mails = async (u, re) => (await list(`mail/${u.uid}/items`)).filter(m => m.from === "拍賣行" && re.test(m.title || "")).length;
@@ -58,6 +59,26 @@ async function auctionWalk(set, check, log = console.log) {
   check("收標：舊場的畫在乙手上，甲沒有", (await has(B, old)) && !(await has(A, old))); check("收標：公開喊價的畫在最後最高的人手上", (await has(lose, fresh)) && !(await has(win, fresh)));
   const n = [await mails(A, /收標.*舊場/), await mails(B, /收標.*舊場/), await mails(lose, /收標.*珍藏的一幅/), await mails(win, /收標.*珍藏的一幅/)]; check(`收標：信（舊場兩人各一封；公開喊價只寄得標的）${n.join("、")}`, n.join() === "1,1,1,0");
   const t1 = await total(); check(`拍賣：錢的總數沒變（差 ${t1 - t0}）`, t1 === t0); check("拍賣：收標以後不能再喊", (await bid(A, fresh, 9900000)).ok === false);
+}
+
+// 旅客來喊價：照伺服器的祕密先算好「哪個編號壹定有旅客來、出多少」，再放那壹場。走旅客自己來喊、館友喊了當場回、收標買走、名冊記名
+async function npcCryWalk(set, check, log = console.log) {
+  const path = require("path"), { pathToFileURL } = require("url"), { base, H, data, save, A, B, art, total, chips } = await kit(set), load = f => import(pathToFileURL(path.resolve(__dirname, "../../functions/shared", f)).href);
+  await art(A, { act: "auctions" }); // 祕密第壹次用到才會建
+  const seedDoc = await (await fetch(`${base}/stocksTwSecret/main`, { headers: H })).json(), secret = process.env.STOCK_TW_SEED || (seedDoc.fields && fromFs(seedDoc.fields.seed)); check("旅客喊價：讀得到模擬器的祕密種子", !!secret); if (!secret) return;
+  const { casAucNpcPlan, casAucNext } = await load("casino/auction.js"), { NPC_LIST } = await load("npc_list_data.js"), { ECON_EVENTS } = await load("npc_data.js"), { casEconActive } = await load("world/econ_events.js");
+  const stamp = Date.now(), day = new Date(stamp + 3 * 3600e3).toISOString().slice(0, 10), econ = casEconActive(ECON_EVENTS, day), end = stamp + 3600e3, ref = 1000000, reserve = 800000;
+  const mk = i => ({ id: `h~qa_cry_${stamp}_${i}`, kind: "house", work: `qa_cry_${stamp}_${i}`, title: "測試：旅客要的壹幅", tier: 0, date: day, seller: null, reserve, ceil: 0, opens: day, closeAt: end, bids: {}, pub: true, ref, base: end, top: null, hist: [] });
+  let lot = null, plan = []; for (let i = 0; i < 300 && !lot; i++) { const a = mk(i), p = casAucNpcPlan(a, null, { npcList: NPC_LIST, secret, econ, day }); if (p.length === 1 && p[0].from <= stamp && p[0].limit >= 930000) { lot = a; plan = p; } }
+  check("旅客喊價：找得到壹定會有旅客來的壹場", !!lot); if (!lot) return;
+  const d0 = Object.assign({ v: 1, seq: 0, done: [] }, await data("casinoAuction/main"), { open: [lot] }), h0 = await data("casinoHouse/main"); if (h0.art) delete h0.art.npcPaid; check("旅客喊價：放好壹場", (await save("casinoAuction/main", d0)) && (await save("casinoHouse/main", h0)));
+  const t0 = await total(), a0 = await chips(A), see = async u => (((await art(u, { act: "auctions" })).auctions || {}).open || []).find(q => q.id === lot.id) || {};
+  const s1 = await see(B); check(`旅客喊價：有人打開拍賣，旅客自己喊底價（${s1.topName} ${s1.top}）`, s1.topNpc === true && s1.top === reserve && s1.topName.includes(plan[0].npc.name));
+  const r = await art(A, { act: "bid", id: lot.id, amt: s1.next }), s2 = await see(A); check(`旅客喊價：甲喊 ${s1.next}，旅客當場回 ${s2.top}，甲沒有被扣錢`, r.ok === true && r.countered === true && s2.topNpc === true && s2.top === casAucNext({ top: { amt: s1.next }, ceil: 0 }) && (await chips(A)) === a0); if (!r.ok) log("　　" + r.reason);
+  const d1 = await data("casinoAuction/main"); d1.open.find(q => q.id === lot.id).closeAt = Date.now() - 1000; await save("casinoAuction/main", d1); await Promise.all([art(A, { act: "auctions" }), art(B, { act: "auctions" })]);
+  const done = (await data("casinoAuction/main")).done.filter(q => q.id === lot.id), w = ((await data("casinoArtBook/main")) || { works: {} }).works[lot.work] || {}, h1 = await data("casinoHouse/main");
+  check("旅客喊價：收壹次，旅客買走，名冊記他的名字，記進他集團今年花的", done.length === 1 && done[0].price === s2.top && w.npcId === plan[0].npc.id && Object.values((h1.artNpc || {}).units || {}).reduce((x, y) => x + y, 0) === Object.values((h0.artNpc || {}).units || {}).reduce((x, y) => x + y, 0) + s2.top);
+  const t1 = await total(); check(`旅客喊價：錢的總數沒變（差 ${t1 - t0}）`, t1 === t0 && (await chips(A)) === a0);
 }
 
 // 旅客拿出來拍：在名冊放兩幅「旅客拿了二十天」的畫，讓伺服器自己開場（真的走 npcOfferTouch），喊、收標、流標都用真的入口
@@ -143,6 +164,6 @@ async function playerWalk(set, port, out, check, log = console.log, who = ["甲"
   check("甲、乙有演，丙沒有", sa.fly > 0 && sb.fly > 0 && sc.fly === 0); check("重開拍賣頁不再演、沒留東西", ![sa, sb, sc].some(g => g.again || g.left));
   log(`　　畫：${work}`);
 }
-module.exports = { auctionWalk, npcLotWalk, playerWalk };
+module.exports = { auctionWalk, npcCryWalk, npcLotWalk, playerWalk };
 if (require.main === module && process.argv.includes("--player")) { const v = (k, d) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : d; }; let bad = 0; playerWalk(+v("--set", 8), v("--port", "5393"), v("--out", "auction_shots"), (n, ok) => { if (!ok) bad++; console.log(`${ok ? "✓" : "✗"} ${n}`); }, console.log, v("--users", "甲,乙,丙").split(",")).then(() => { console.log(bad ? `有 ${bad} 個沒過` : "✓ 都過了"); setTimeout(() => process.exit(bad ? 1 : 0), 300); }, e => { console.error(e.stack); process.exit(1); }); }
-else if (require.main === module) { let bad = 0; const i = process.argv.indexOf("--set"); const S = i > 0 ? +process.argv[i + 1] : 8, C = (n, ok) => { if (!ok) bad++; console.log(`${ok ? "✓" : "✗"} ${n}`); }; (process.argv.includes("--npc") ? npcLotWalk(S, C) : auctionWalk(S, C).then(() => npcLotWalk(S, C))).then(() => { console.log(bad ? `有 ${bad} 個問題` : "全部都過"); process.exit(bad ? 1 : 0); }, e => { console.error("✗", e.message); process.exit(1); }); }
+else if (require.main === module) { let bad = 0; const i = process.argv.indexOf("--set"); const S = i > 0 ? +process.argv[i + 1] : 8, C = (n, ok) => { if (!ok) bad++; console.log(`${ok ? "✓" : "✗"} ${n}`); }; (process.argv.includes("--npc") ? Promise.resolve() : auctionWalk(S, C)).then(() => npcCryWalk(S, C)).then(() => npcLotWalk(S, C)).then(() => { console.log(bad ? `有 ${bad} 個問題` : "全部都過"); process.exit(bad ? 1 : 0); }, e => { console.error("✗", e.message); process.exit(1); }); }
