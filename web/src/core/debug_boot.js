@@ -10,7 +10,7 @@ import { storyState } from "../../../shared/story/state.js";
 import { PASS_BLANK_AFTER } from "../../../shared/social/pass.js";
 import { capItems } from "../../../shared/social/caps.js";
 import { grantLimited, limitedBox } from "../../../shared/social/signin.js";
-import { showEvents, ADDONS, P, PANELS, SAVE, applyBodyState, collectionItems, go, setP, setSave, useProfile } from "./ui_core.js"; import { $, UI, h, note } from "./ui_dom.js";
+import { showEvents, ADDONS, P, PANELS, SAVE, applyBodyState, collectionItems, go, setP, setSave, useProfile } from "./ui_core.js"; import { $, UI, celebrate, h, note } from "./ui_dom.js"; import { hitShow } from "../rooms/gallery/auction_hit.js"; import { ART_HOOKS, fakeHit } from "../rooms/ui_art.js";
 import { focusExhibit, openBook } from "../rooms/ui_rooms_main.js";
 import { pickJob } from "../rooms/ui_rooms_play.js";
 import { showCodexCell } from "../rooms/ui_rooms_collect.js";
@@ -163,6 +163,8 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
       return;
     }
     // #toast：連發好幾則提示（任務完成合併成壹則、手機最多 2 則，11-20）
+    // #auchit:won、:sold（要加 &notice 才有）：拍賣收標，木槌落下
+    if (screen === "auchit") { go("gallery", { tab: "auction" }, { action: false }); setTimeout(() => hitShow(fakeHit(arg), ART_HOOKS.art, () => celebrate("gold")), 1200); return; }
     // #got:badge、:recipe、:unlock、:three（要加 &notice 才有）：拿到東西翻出來，飛去房間
     if (screen === "got") { const L = { badge: [{ type: "badge", id: "fourMoods", name: "四種心情", insp: 10 }], recipe: [{ type: "recipe", id: RECIPES[0].id, name: "配方" }], unlock: [{ type: "unlock", cat: "帽子", name: "皇冠", how: "gift", from: 1, to: 2 }] }; L.three = [L.badge[0], L.recipe[0], L.unlock[0]]; go("lobby", {}, { action: false }); setTimeout(() => showEvents(L[arg] || L.badge), 900); return; }
     if (screen === "toast") { go("lobby", {}, { action: false }); setTimeout(() => { for (let i = 1; i <= 5; i++) note(`任務完成：做 ${i} 隻佩佩。到「每週劇情」領獎勵。`, "good"); note("書架多了壹本：〈測試〉", "good"); note("領到了：靈感 +1", "good"); }, 600); return; }
