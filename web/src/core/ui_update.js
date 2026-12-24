@@ -79,6 +79,7 @@ export async function needGate(save) {
     openCover(); await new Promise(r => { inside.push(r); });
   } finally { UI.needHold--; }
 }
+memo.again(); // 換到新的了：把「按過」的記錄清掉
 if (/[?&]fresh=/.test(location.search)) { const u = new URL(location.href); u.searchParams.delete("fresh"); history.replaceState(history.state, "", u); }
 
 if (mine) {
