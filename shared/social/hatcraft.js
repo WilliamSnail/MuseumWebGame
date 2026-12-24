@@ -40,6 +40,8 @@
 //  mendHat(P, id, on, by)    修壹頂 { ok, reason, hat, id, from, paid }。頭上沒有編號的（id 0）要給 on（長相）
 //  mendHats(P, list, by)     壹次修好幾頂，要嘛全修、要嘛都不動。list：hatList、hatOf 給的那幾筆。滿的、不能修的跳過。{ ok, reason（哪壹種差幾個）, by, short, n, paid, fixed: [{ hat, id, from }] }
 //      by："cloth" 用帽布（沒寫就是這個）、"clasp" 用帽扣。只扣選的那種，不夠就不修，不會自己換成另壹種
+//  hatsOut(P)                地下用：哪幾個長相戴的帽子都壞了 { 長相: true }（隊員的 out）；還沒打開是空的
+//  hatRub(P, key, lv, roll)  走完壹場磨壹次（cellar/pay.js 叫），回結算 got.worn 的壹筆或 null
 //  hatAdd／hatUse／hatTake／hatGot／hatShift／hatOpened／hatRefill／hatSpend   給別的規則叫的：多壹頂、做好戴上、送走、收到、換帽子、解開、九頂補滿、剩最後壹次的用掉
 // ================================================================
 import { LIMITED_ITEMS, NUM, PEPE_PARTS } from "../core/config.js";
@@ -262,13 +264,31 @@ export function hatRefill(P, hat) {
   if (old) { old.d = 100; delete old.last; return old; }
   return hatAdd(P, hat);
 }
-// 剩最後壹次的，在地下用出壹招（或壹直有的本事走完壹場）：壹定壞，不擲機會。不是剩最後壹次的回 null。地下的磨損（還沒做）叫；回的格式就是結算 got.worn 的壹筆（ui_hat.js 的 hatWorn 收的）
+// 剩最後壹次的，在地下用出壹招（或壹直有的本事走完壹場）：壹定壞，不擲機會。不是剩最後壹次的回 null。hatRub 會叫；回的格式就是結算 got.worn 的壹筆（ui_hat.js 的 hatWorn 收的）
 export function hatSpend(P, id) {
   const x = hatsOff(P) ? null : hatBox(P).list.find(y => y.id === id && y.last);
   if (!x) return null;
   const from = x.d;
   x.d = 0; delete x.last;
   return { name: x.hat, from, to: 0, last: true, noFix: true };
+}
+// 走完壹場磨壹次。key 這隻頭上最完整的那頂（帶下去的就是它），lv 用過最重的那級（NUM.hats.wear），roll 0～100 的骰子（這場的編號算的，補算也壹樣）。沒磨到、壞了的、不用記的回 null
+export function hatRub(P, key, lv, roll) {
+  const n = NUM.hats.wear[lv], x = NUM.hats.open && n ? hatsOnHead(P, key)[0] : null;
+  if (!x || x.d <= 0) return null;
+  if (x.last) return hatSpend(P, x.id);
+  if (roll >= NUM.hats.wearOdds) return null;
+  const y = hatFind(P, x.id, key), from = y.d;
+  y.d = hatsPct(from - n);
+  return Object.assign({ name: y.hat, from, to: y.d }, isCapMat(y.hat) ? { noFix: true } : {});
+}
+// 戴著的每壹頂都壞了的長相（同樣的有兩隻，帶下去的是好的那隻）。以前做的還沒有編號，當 NUM.hats.old
+export function hatsOut(P) {
+  const out = {}, own = {};
+  if (!NUM.hats.open || hatsOff(P)) return out;
+  hatBox(P).list.forEach(x => { if (x.on && isUsedHat(x.hat)) (own[x.on] = own[x.on] || []).push(x.d); });
+  Object.keys(own).forEach(k => { if (own[k].length >= hatsWorn(P, k) && own[k].every(d => d <= 0)) out[k] = true; });
+  return out;
 }
 // 還能用幾頂（0%、剩最後壹次的不算）：九頂「都壞了才能再拿」看這個。只看手上的話，戴上去就能壹直拿
 export function hatAlive(P, hat) {
