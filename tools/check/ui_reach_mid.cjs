@@ -208,7 +208,8 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       check("選館友的框關掉了", !(await B.run("!!document.querySelector('.nb-layer')")));
       const n = () => B.run("+(((document.querySelector('.pg-card .seg-btn')||{}).textContent||'').match(/\\d+/)||[0])[0]"), was = await n();
       if (!(await step("選壹隻", "(()=>{const b=document.querySelector('.pg-card .strip-item:not(:has(.used))');if(!b)return false;b.click();return true})()", 800))) return;
-      await m("送佩佩·選好了"); const last = await B.run("/最後壹隻/.test((document.querySelector('.gf-sel')||{}).textContent||'')");
+      // 每種大小都重新選一次：「在地下會什麼」收不收起來，是選的那一刻看視窗決定的。電腦大小選好再縮成手機，量到的是手機上不會有的樣子（12-25）
+      await m("送佩佩·選好了", "(()=>{const l=()=>[...document.querySelectorAll('.pg-card .strip-item')],i=l().findIndex(e=>e.classList.contains('on'));if(i<0)throw new Error('沒有選著的');l()[i].click();l()[i].click();if(!document.querySelector('.gf-sel'))throw new Error('重新選沒選到')})()"); const last = await B.run("/最後壹隻/.test((document.querySelector('.gf-sel')||{}).textContent||'')");
       await step("送", tap("送給"), 6000);
       check("寄出去了", await B.run("/寄出去了/.test((document.querySelector('.gf-hint')||{}).textContent||'')"));
       const now = await n(); check(`收藏少了（${was} → ${now}，${last ? "最後壹隻" : "還有同樣的"}）`, last ? now === was - 1 : now === was);

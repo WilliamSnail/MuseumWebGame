@@ -2,6 +2,7 @@
 // node test/sim/cellar/sim_cellar.cjs [次數]
 // 第 4 版：規則改讀 shared/ 的模組（load_shared.cjs）
 const { load } = require("../../load_shared.cjs");
+const { startCellar } = require("../../cellar/cellar_run.cjs");
 const G = load();
 const CELLAR = G.CELLAR;
 const RUNS = +process.argv[2] || 1000;
@@ -113,7 +114,7 @@ function descend(P, rng, strat, teamHow) {
   for (let floor = 1; floor <= 5; floor++) {
     const team = pickTeam(P, rng, floor, teamHow);
     if (!team) break;
-    const st = G.startCellar(P, floor, team);
+    const st = startCellar(G, P, floor, team);
     if (!st.ok) break;
     const before = P.sanity, inspBefore = P.insp;
     while (P.cellar.run && P.cellar.run.floor === floor) {
