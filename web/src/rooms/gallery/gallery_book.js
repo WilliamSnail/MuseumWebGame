@@ -72,7 +72,7 @@ function detail(x) {
 // 壹段畫：先畫 STEP 幅，再按才多畫
 function list(items, first = STEP) {
   const ul = h("ul", { class: "gk-list" }), more = btn("", () => add(STEP), "small gk-more"); let n = 0;
-  const add = k => { ul.append(...items.slice(n, n + k).map(row)); n = Math.min(items.length, n + k); more.textContent = `再看 ${Math.min(STEP, items.length - n)} 幅（還有 ${items.length - n} 幅）`; more.hidden = n >= items.length; };
+  const add = k => { ul.append(...items.slice(n, n + k).map(row)); n = Math.min(items.length, n + k); const left = items.length - n; more.textContent = left > STEP ? `再看 ${STEP} 幅（還有 ${left} 幅）` : `看剩下的 ${left} 幅`; more.hidden = n >= items.length; };
   add(first); return items.length ? mk("gk-sec", ul, more) : h("p", { class: "gk-none" }, "這裡現在沒有畫。");
 }
 // 照人分：館友看分組代號（同名不會混在壹起），壹幅有好幾份就每個人都算

@@ -168,6 +168,7 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     }
     // #toast：連發好幾則提示（任務完成合併成壹則、手機最多 2 則，11-20）
     // #auchit:won、:sold（要加 &notice 才有）：拍賣收標，木槌落下
+    if (screen === "gallery" && /^day\d$/.test(arg || "")) { go("gallery", { tab: "day", day: +arg[3] }, { action: false }); return; } // #gallery:day1 前幾天的展
     if (screen === "gallery" && arg === "book") { const [look, cat, who] = /^\d$/.test((extra || "").split("-")[0]) ? extra.split("-") : [null, ...(extra || "").split("-")]; go("gallery", { tab: "book", look, cat, who }, { action: false }); return; } // #gallery:book:mem、:2-npc-n0（第幾種擺法-哪壹類-誰）
     if (screen === "auchit") { go("gallery", { tab: "auction" }, { action: false }); setTimeout(() => hitShow(fakeHit(arg), ART_HOOKS.art, () => celebrate("gold")), 1200); return; }
     // #got:badge、:recipe、:unlock、:three（要加 &notice 才有）：拿到東西翻出來，飛去房間
