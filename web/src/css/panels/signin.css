@@ -192,6 +192,7 @@ body.reduce-motion .sg-stamp.pop { animation: none; }
 }
 /* 筆電（1366×650）：格子和上面那排壓矮，今天那壹列第壹眼就看得到 */
 @media (min-width: 761px) and (max-height: 760px) {
+  .sg-soon li:nth-child(n+5) { display: none; } /* 右欄不用自己再捲壹層 */
   .nb-cal .sg-day { min-height: 44px; } .nb-cal .sg-sum-c { padding-block: 6px; gap: 2px; } .nb-cal .sg-cal-main, .nb-cal .sg-detail { padding-block: 8px; }
 }
 
