@@ -234,7 +234,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   function drawMarks() {
     marking = true; marks.clear(); const u = s.units.find(v => v.id === ui.sel && !v.gone);
     const q = -quarter(T.a) * Math.PI / 2; quart = quarter(T.a); peaks().forEach(([x, y, n]) => put(x, y, "up" + n, up(n), 0.94, 1, -T.a));
-    (s.front || []).forEach(([x, y]) => { const on = ui.snag && ui.snag[0] === x && ui.snag[1] === y; put(x, y, on ? "snag" : "front", frameMark, on ? 1 : 0.9, on ? 3 : 1); }); marks.fade(id => id === "front", 0.65);
+    (s.front || []).forEach(([x, y]) => { if (ui.snag && ui.snag[0] === x && ui.snag[1] === y) marks.put("snag", frameMark, wx(x), topOf(x, y), wz(y), 1, 5, 0, 1, true); else put(x, y, "front", frameMark, 0.9, 1); }); marks.fade(id => id === "front", 0.65);
     s.things.filter(t => !t.held && !t.gone && !t.low && !t.seen).forEach(t => put(t.x, t.y, "thing", ring("#eadfc4", 6, [16, 12]), 0.84, 1)); // 還沒看過的東西：虛線圈
     if (s.over) return;
     const pv = ui.preview;
@@ -331,7 +331,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     // 牠真的出手的那壹刻：先讓那幾格亮壹下（數字不寫），回傳收掉的函式
     async strike(list, red) { now.clear(); list.forEach(([x, y]) => { now.put("s" + red, hatch("", red), wx(x), topOf(x, y) + 0.01, wz(y), 0.98, 4); }); await st.run(0.24, (e, t) => now.fade(() => true, 0.45 + 0.55 * hop(t)), linear); return () => st.run(0.3, e => now.fade(() => true, 1 - e)).then(() => { now.clear(); now.fade(() => true, 1); }); },
     // 牠被撞到空畫框前面：柱子上那個框跳壹下，地上的框印亮壹下再淡掉
-    async framed([x, y]) { const m = decor.children.find(o => o.userData.cell.x === x && o.userData.cell.y === y - 1), k = m && m.scale.clone(); now.clear(); now.put("snag", frameMark, wx(x), topOf(x, y) + 0.01, wz(y), 1.06, 4); await st.run(0.42, (e, t) => { if (m) m.scale.copy(k).multiplyScalar(1 + 0.24 * hop(t)); now.fade(() => true, 1 - e); }, linear); if (m) m.scale.copy(k); now.clear(); now.fade(() => true, 1); },
+    async framed([x, y]) { const m = decor.children.find(o => o.userData.cell.x === x && o.userData.cell.y === y - 1), k = m && m.scale.clone(); now.clear(); now.put("snag", frameMark, wx(x), topOf(x, y) + 0.01, wz(y), 1.06, 4, 0, 1, true); await st.run(0.42, (e, t) => { if (m) m.scale.copy(k).multiplyScalar(1 + 0.24 * hop(t)); now.fade(() => true, 1 - e); }, linear); if (m) m.scale.copy(k); now.clear(); now.fade(() => true, 1); },
     // 寶箱：lid 這次看的是不是還關著的箱子。是的話先記著，蓋子掀起來才叫 then；gold ＝箱底有布包。seep：還沒打開，縫裡就透光
     box: boxOf, lid(ev, then, gold = false) { const e = ev.find(x => x.t === "see"), b = e && boxOf(e.thing); if (!b || b.opened) return false; b.next = { then, gold }; return true; }, shut: () => [...thingAt.values()].some(g => g.userData.chest && g.userData.chest.next), seep(on) { seep = !!on; thingAt.forEach(g => g.userData.chest && g.userData.chest.seep(seep)); st.kick(); },
     hands, hush() { marking = false; marks.clear(); st.kick(); }, add(u) { if (!pieces.has(u.id)) pieces.set(u.id, makePiece(u)); return pieces.get(u.id); },
