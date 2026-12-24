@@ -23,6 +23,11 @@ const TABLE = (mode, as, cond) => ({ id: "casino", q: "mock&table=" + mode, as: 
 
 const HOLDEM = (mode, as, js, cond) => ({ id: "casino:德州", q: "mock&holdem=" + mode, as: "casino:德州+" + as, js: run(ok(`has(".hd-felt .seats-rail button, .hd-felt .hd-clock")`, "德州的桌子"), ...js, ok(cond, as), `{ const C = await import("/src/core/ui_core.js"); C.setChips(49890000); const h = [...document.querySelectorAll(".seats-heap")].find(e => e.textContent.trim()); if (h) throw new Error("籌碼堆上面印了字：" + h.textContent); }`) }); // 德州的假牌局在 mock/holdem_mock.js。坐著打的時候錢包會再更新，數字只能寫在狀態列，不能印到籌碼堆上（12-24）
 
+// 六個人坐滿、別人都在說話：泡泡不能蓋到公共牌、底池、按鈕、名牌、自己的牌，也不能互相蓋住（12-25）
+const TALK = `const box = e => e.getBoundingClientRect(), hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2, bubs = [...document.querySelectorAll(".seats-bub")], felt = box(document.querySelector(".hd-felt"));
+  for (const [q, name] of [[".hd-board > *", "公共牌"], [".hd-pot > span", "底池"], [".hd-felt .seats-rail button", "按鈕"], [".hd-felt .at-me .hd-row", "自己的牌"], [".hd-felt .seats-plate", "名牌"], [".seats-bub", "別的泡泡"]]) for (const x of document.querySelectorAll(q)) for (const b of bubs) if (b !== x && hit(box(b), box(x))) throw new Error("「" + b.textContent + "」蓋到" + name);
+  for (const b of bubs) { const r = box(b); if (r.left < felt.left - 2 || r.right > felt.right + 2 || r.left < 0 || r.right > innerWidth) throw new Error("「" + b.textContent + "」超出桌子"); }`;
+
 // ---------- 銀行 ----------
 const TAB = t => `await byText("[role=tab], .bank-tabs button, button", ${t}, "分頁");`;
 const OPEN = p => `(await import("/src/core/ui_core.js")).PANELS.${p}();`; // 選單裡的那幾張：直接打開
@@ -45,6 +50,7 @@ const STATES = [
   HOLDEM("open", "還沒開桌", [], `has(".hd-felt button", /^坐下開桌/) && has(".hd-lv.on")`), HOLDEM("open", "自己打數字", [`await tap(".hd-buy", "帶多少的牌子");`], `has(".hd-type")`),
   HOLDEM("wait", "等人", [], `has(".hd-felt button", /邀人/) && has(".hd-clock", /再壹個人/)`), HOLDEM("wait", "邀人小視窗", [`await byText(".hd-felt button", /邀人/);`], `has(".cas-npcinv button", /邀他來打/)`), HOLDEM("join", "被邀請", [], `has(".hd-felt button", /^坐下$/)`),
   HOLDEM("play", "輪到我", [], `has("button", /^蓋牌/) && has("button", /^加注/)`), HOLDEM("full", "坐滿", [], `has("button", /^全下/) && has(".hd-felt", /阿咪/)`), HOLDEM("other", "別人的回合", [], `has(".hd-clock", /老K/) && !has("button", /^蓋牌/)`), HOLDEM("over", "攤牌", [], `has(".hd-result", /三條/)`),
+  HOLDEM("talk", "旅客都在說話", [`await until(() => document.querySelectorAll(".seats-bub").length >= 5, "五個泡泡");`, TALK], `has(".seats-bub")`),
   HOLDEM("full", "按了加注", [`await byText("button", /^加注/);`], `has(".hd-slide input[type=range]") && has("button", /^半池/)`), HOLDEM("full", "全下確認", [`await byText("button", /^全下/);`], `has("button", /^確定全下/)`), HOLDEM("play", "離桌確認", [`await byText("button", /^離桌/);`], `has("button", /^蓋牌離桌/)`),
   { id: "casino", q: "mock&table=play&hang=join", as: "casino:同桌+正在入座", js: run(`await byText("button", /開壹桌/);`, ok(`has(".nb-table .cas-wait-mark")`, "大標誌")) },
   { id: "casino", q: PLAY, as: "casino:21點+輪到我", js: run(...DEAL, MINE) },

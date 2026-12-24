@@ -2,11 +2,17 @@
 //  德州攤牌怎麼演（12-23，美術統籌看圖：牌還沒翻完，「你贏了」就先出來了）。
 //  伺服器壹口氣給結果（v.phase 是 over、v.res）；畫面照這裡壹步壹步來：籌碼收進底池 → 掀底牌 → 剩下的公共牌 → 才公布輸贏、牌型、新的籌碼。
 //    showSteps(翻開幾張)   接下來要翻到第幾張：全下在翻牌圈是 [4, 5]
-//    showView(v, show)     演到壹半的樣子：給畫桌子的程式用，形狀跟伺服器給的壹樣。show：{ board 翻開幾張, up 底牌掀了沒, mine 我的底牌, talk 旅客先前說的話 }
+//    showView(v, show)     演到壹半的樣子：給畫桌子的程式用，形狀跟伺服器給的壹樣。show：{ board 翻開幾張, up 底牌掀了沒, mine 我的底牌 }
 //    isSplit(結果, 誰)     這手他是平分，不是輸贏
+//    sayTimes([每句是這次的第幾個動作], 現在, 前壹句什麼時候, [每句是誰說的], { 誰: 他前壹句什麼時候 })  旅客的話各在什麼時候冒：跟著那個動作，兩句之間至少隔 SAY_MS.gap，同壹個人的至少隔 SAY_MS.same（太近的話，後壹句會把前壹句蓋掉，來不及讀）
 //  純函式，不碰畫面。測試在 test/web/holdem_show.test.cjs。
 // ================================================================
 export const SHOW_MS = { pot: 700, cards: 900, flop: 1100, street: 850, result: 500 }; // 每壹步停多久（毫秒）。結算伺服器給 9 秒，全部加起來不能超過壹半多
+export const SAY_MS = { act: 600, gap: 900, same: 2600, most: 4500 }; // act 壹個動作算多久、gap 兩句之間至少多久、same 同壹個人的兩句至少多久、most 最晚拖多久
+export function sayTimes(list, now, last, who = [], by = {}) {
+  let at = last; const was = Object.assign({}, by);
+  return list.map((k, i) => { at = Math.max(now + Math.min(SAY_MS.most, Math.max(0, k - 1) * SAY_MS.act), at + SAY_MS.gap, (was[who[i]] ?? -Infinity) + SAY_MS.same); if (who[i]) was[who[i]] = at; return at; });
+}
 export const showSteps = n => [3, 4, 5].filter(k => k > n);
 export const isShowdown = (was, v) => !!(was && was.phase === "play" && v.phase === "over" && was.hand === v.hand && v.res && v.res.how === "showdown");
 // 平分：每個池子都有他的份，抽水扣掉以後變少，不是打輸
@@ -16,7 +22,7 @@ const gainOf = (r, uid) => (r.pots || []).reduce((a, p) => a + (p.winners.includ
 export function showView(v, show) {
   const r = v.res, cards = r.cards || {};
   return Object.assign({}, v, {
-    phase: "play", showing: true, toAct: null, legal: null, deadline: null, pot: r.pot, board: v.board.slice(0, show.board), street: Math.max(0, show.board - 2), talk: show.talk || [],
-    seats: v.seats.map(s => Object.assign({}, s, { stack: Math.max(0, s.stack - gainOf(r, s.uid)), st: cards[s.uid] ? "allin" : s.st, say: null, hole: s.me ? cards[s.uid] || show.mine || [] : !cards[s.uid] ? [] : show.up ? cards[s.uid] : [-1, -1] })),
+    phase: "play", showing: true, toAct: null, legal: null, deadline: null, pot: r.pot, board: v.board.slice(0, show.board), street: Math.max(0, show.board - 2),
+    seats: v.seats.map(s => Object.assign({}, s, { stack: Math.max(0, s.stack - gainOf(r, s.uid)), st: cards[s.uid] ? "allin" : s.st, hole: s.me ? cards[s.uid] || show.mine || [] : !cards[s.uid] ? [] : show.up ? cards[s.uid] : [-1, -1] })),
   });
 }
