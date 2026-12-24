@@ -170,7 +170,7 @@
 可以（每天一兩樣，跟這週的線有關）：
 
 - 已經過關的樓層多一間房間、可以找的東西、書頁（用遊戲已經有的房間種類組出來，`content/README.md` 第四節）。
-- 地下（一之八）：場景（`cellarScene`、`fetch` 任務）排程不寫，審過的在帳本 `extend.weeks.<週>.cellar`，`day:new` 會原樣放好；`cellarWeek`（這週主場、慢慢變的那樣東西）也是。舊的今日怪物 `cellar` 不寫。
+- 地下（一之八）：場景（`cellarScene`、`fetch` 任務）排程不寫，審過的在帳本 `extend.weeks.<週>.cellar`，`day:new` 會原樣放好；`cellarWeek`（這週主場、慢慢變的那樣東西）、館外地圖變了那天的 `map` 任務也是。舊的今日怪物 `cellar` 不寫。
 - 今日特展的畫：用 `svg` 畫全新的（`content/README.md` 第九節），或用已經有的畫法換參數（`art`）。
 - 書、每日任務、每週任務、公告的那一行。
 - 獎勵只能用固定的東西（技能書、急救箱、材料），數量在預算裡。房間的獎勵可以多寫技能成長（`"skill": "偵查"`，一週最多 2 間，`content/README.md` 第四節）。

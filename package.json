@@ -56,6 +56,7 @@
     "story:week": "node tools/content/story/week_plan.cjs",
     "story:threads": "node tools/content/story/thread_check.cjs",
     "flow:check": "node tools/check/flow_docs.cjs",
+    "map:plan": "node tools/content/story/map_plan.cjs",
     "story:events": "node tools/content/story/event_check.cjs",
     "story:board": "node tools/content/story/story_board.cjs",
     "story:whole": "node tools/content/story/whole_read.cjs",
