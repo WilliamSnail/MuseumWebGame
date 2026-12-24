@@ -113,12 +113,12 @@ export function casArtNpcSold(house, book, buyer, sale, list) {
   casArtBookAdd(book, sale.id, { day: sale.day, how: "auction", uid: sale.uid, name: sale.name, amt: price, fromNpc: true });
   return { price, fee, unit };
 }
-// 流標：npcRelistDays 天後才能再拿出來。npcReturnAfter > 0 的話，流標那麼多次就送回館方庫房（沒有錢進出）
+// 流標：npcRelistDays 天後才能再拿出來。npcReturnAfter > 0 的話，流標那麼多次就捐回館裡（沒有錢進出，名冊留壹筆）
 export function casArtNpcUnsold(book, id, day) {
   const C = NUM.art, w = anBox(book.works[id]) ? book.works[id] : null;
   if (!w || !w.sale) return false;
   delete w.sale; w.unsold = anN(w.unsold) + 1;
   w.relist = new Date(Date.parse(day) + C.npcRelistDays * 864e5).toISOString().slice(0, 10);
-  if (C.npcReturnAfter > 0 && w.unsold >= C.npcReturnAfter) { delete w.npc; delete w.npcId; delete w.npcAt; delete w.relist; delete w.unsold; }
+  if (C.npcReturnAfter > 0 && w.unsold >= C.npcReturnAfter) { casArtBookAdd(book, id, { day, how: "return", name: w.npc }); delete w.relist; delete w.unsold; }
   return true;
 }

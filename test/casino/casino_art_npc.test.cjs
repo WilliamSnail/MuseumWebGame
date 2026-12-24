@@ -68,7 +68,7 @@ T("拿出來拍：滿兩週、一天一幅、缺錢集團先；館友買走守�
   const d2 = add(d, 1), p = offer(d2)[0]; assert.ok(p && p.id !== o[0].id);
   assert.ok(G.casArtNpcUnsold(W.book, p.id, d2));
   assert.ok(!offer(add(d2, 1)).some(x => x.id === p.id), "流標要等");
-  C.npcReturnAfter = 1; const q = offer(add(d2, 2)); if (q[0]) { G.casArtNpcUnsold(W.book, q[0].id, add(d2, 2)); assert.ok(!W.book.works[q[0].id].npcId); }
+  C.npcReturnAfter = 1; const q = offer(add(d2, 2)); if (q[0]) { G.casArtNpcUnsold(W.book, q[0].id, add(d2, 2)); assert.ok(!W.book.works[q[0].id].npcId); assert.strictEqual(W.book.works[q[0].id].h.pop().how, "return"); }
 });
 console.log(`旅客帶走架上的畫：${pass} 過 ${fail} 敗`);
 process.exit(fail ? 1 : 0);
