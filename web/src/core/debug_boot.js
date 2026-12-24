@@ -92,6 +92,8 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
       if (arg !== "blank" && arg !== "duty") setTimeout(() => S.playScene(lib, Q.sceneById(lib, t, arg === "glass" ? "s-dev-two" : "s-dev-one")), 400);
       return;
     }
+    // #bundle:torch 拆布包（core/ui_bundle.js）：冒號後面是東西的 id；加 :act 有「活動」的小牌。名字和那句是假的，收起來以後再來壹個
+    if (screen === "bundle") { const B = await import("./ui_bundle.js"), again = () => B.playParcel({ id: arg || "torch", name: "東西的名字", line: "這裡寫壹句，大約這麼長。", event: extra === "act" }).then(() => setTimeout(again, 700)); go("lobby", {}, { action: false }); setTimeout(again, 300); return; }
     // #sceneedit 畫地下的地圖（scene_edit.js）、#sceneedit:b1-shelf 直接開那壹張
     if (screen === "sceneedit") { await (await import("./scene_edit.js")).openSceneEdit(arg); return; }
     // #cellarlock（地下收藏庫首頁的鎖和門卡）、:lock 開星盤、:door0／:door1／:door3 開銅門（0、1、3 張紙片）、:solved 解開後的星盤
