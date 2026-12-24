@@ -88,6 +88,10 @@ T("一起下去：從那一場拿出每個人自己的那份；先上去的不�
 T("圖鑑：安靜下來的都記；守門第一次掉東西；怎麼過的各一格，每格第一次給一點", () => {
   const P = P0(), a = go(P, F[1], { how: "push" }), b = go(P, F[1], { how: "talk" }), c = go(P, F[1], { how: "talk" }), id = F[1].put.find(p => p.foe && !p.extra).foe; assert.ok(a.foes.includes(id)); assert.ok(P.cellar.foes[id]); assert.deepStrictEqual(Object.keys(P.cellar.how[id]).sort(), ["push", "talk"]); assert.ok(b.insp.some(x => x.why === "way") && !c.insp.some(x => x.why === "way")); assert.strictEqual(b.foes.length, 0);
 });
+T("守門掉的帽子：第壹次過才掉、打開帽子；同壹隻不重複記圖鑑；再掉就多壹頂（決定 0231）", () => {
+  const P = P0(), a = go(P, F[1], { how: "push" }), b = go(P, F[1], { how: "find" }); assert.deepStrictEqual(J(a.drops), ["foe-f1g"]); assert.strictEqual(b.drops.length, 0); assert.ok(P.limited.got["foe-f1g"]); assert.ok(G.isUnlocked(P, "帽子", "紙箱頂"));
+  assert.ok(!G.foeLog(P, "f1g"), "記過了"); assert.ok(!G.foeLog(P, "no-such-foe"), "不在清單的不記"); const n = G.hatCount(P, "紙箱頂").hand; G.foeDrop(P, "f1g"); assert.strictEqual(G.hatCount(P, "紙箱頂").hand, n + 1);
+});
 T("入口頁的過法：還沒過的不顯示；過了哪種亮哪種；剩幾種、換一種多給幾點；三種都過了；自由模式不寫靈感；沒有牠的不顯示", () => {
   const P = P0(), see = () => J(G.crateWays(P, F[1])); assert.strictEqual(G.crateWays(P, F[1]), null); go(P, F[1], { over: "lose", settled: false }); assert.strictEqual(G.crateWays(P, F[1]), null, "沒過不算");
   go(P, F[1], { how: "talk" }); assert.deepStrictEqual(see(), { ways: [{ k: "push", got: false }, { k: "find", got: false }, { k: "talk", got: true }], left: 2, more: X.way }); const i0 = P.insp, o = go(P, F[1], { how: "push" }); assert.strictEqual(o.insp.find(x => x.why === "way").n, X.way, "寫的真的會給"); assert.ok(P.insp > i0);

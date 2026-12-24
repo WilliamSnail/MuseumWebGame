@@ -42,6 +42,7 @@
 | 測限時活動：把一場移到 90 秒後開始 | `npm run local -- --event-now double11`（測完 `git checkout` 還原，不要 commit） |
 | **放著不動還有沒有動畫一直在跑（手機會燙）**：賭場不准有；被賭場、公佈欄、信箱蓋住的大廳要停；其他廳只列出來 | `npm run cloud -- ui --screens 放著不動`、`放著不動:全部`；要比省多少，在這台用顯示卡量：`node tools/check/idle_anim.cjs --look --only 手機 --url http://localhost:5871`（改以前、改以後各開一個網頁） |
 | **每間房整頁重做一次卡多久**：組畫面、排版幾毫秒，收藏 200 隻，手機照慢 4 倍算；`--css` 加一段樣式再量一次 | `npm run cloud -- ui --screens 重畫時間:全部`（工具 `tools/check/redraw_cost.cjs`） |
+| **誰都沒有在用的函式、常數**：收掉一套舊的東西以前先查。從網頁和伺服器的入口一路走，走不到的列出來，寫是沒有人叫、還是只剩測試在叫 | `node tools/dev/who_calls.cjs shared/資料夾`（或檔案、名字；`--why` 印還在用的是從哪裡走到的） |
 | **誰提到它**（反向連結現查，不要手寫在文件裡）：改規則、換決定、搬函式以前，看誰會受影響 | `npm run links -- 檔案｜決定編號｜名字｜NUM.a.b`（`tools/dev/who_links.cjs`）；`npm run tune` 改完會自己印 |
 | **這件事做過沒**：路線圖有沒有很像的一行、最近的日誌有沒有做過（`npm run wt`、`doc:new` 會自己印；日誌做完、那行沒動，合併前擋） | `node tools/dev/road_match.cjs "要做什麼"` |
 | **路線圖今天該看哪幾行**：等著的行到期了沒（`npm run team`、`npm run wt`、`ship` 會自己印；沒寫哪天看、一行超過 220 字，`npm test` 擋） | `node tools/dev/road_due.cjs`，看那天的加日期 |
@@ -56,7 +57,7 @@
 | **預告片**（翊文 11-22）：照遊戲畫面 → 逐格畫 → 兩種配樂（原創合成、web/public/sfx 素材）合成 mp4，放 `docs/素材/預告片/` | 先開 dev server（port 5391），`node tools/assets/trailer/shots.cjs`；關掉 dev server 再 `node tools/assets/trailer/render.cjs`（`--stills 2,13,54` 只畫幾格看、`--skip-frames` 只重做配樂、`--serve` 自己用瀏覽器看）。分鏡和秒數在 `docs/素材/預告片/分鏡.md` |
 | 給翊文生素材：Prompt 做成網頁，每張有參考圖、「複製參考圖」「複製 Prompt」兩顆鈕 | `node tools/assets/flat_prompts.cjs --src 清單.md --out 網頁.html`（清單可以寫自己的參考圖；沒播的劇情放 `.claude/`）。不寫就是 `docs/素材/地下室素材Prompt.html`（從 `docs/素材/地下室素材清單.md` 產生，不要手改） |
 | **作廢（12-22）**：`npm run level:new -- 規格.json`（舊的「地下今天的怪物」，寫進 `dN.json` 的 `cellar`）。新的地下遇不到，`day:check` 會擋；現在用 `npm run scene` | `tools/content/day/new_level.cjs` |
-| 舊的合作地下打怪物的模擬（改 `NUM.fight`、`CELLAR_FOES` 之後跑） | `node test/sim/cellar/sim_fight.cjs 200`（`RANK=3` 看 3 級的） |
+| 舊的打怪物的模擬（玩家現在走不到；`npm run level:new` 算關卡時用同一支） | `node test/sim/cellar/sim_fight.cjs 200`（`RANK=3` 看 3 級的） |
 | 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --name 名字 --branch claude/主題 --road "要做什麼"`（`--remove` 收掉）。`--road` 會先寫進 `docs/未來更新.md`，沒寫不給開。主資料夾太舊會順便更新，不能更新的提醒一句。放在工作副本資料夾：主資料夾叫 `main` 時是它旁邊的 `wt\`，不然是 `.claude\worktrees\`；合併以後 `wt_clean` 會自己收（下次有人開副本、或 `ship` 上線時；6 小時內動過的先不收）。現在有哪些可以收、哪些放很久沒併：`node tools/dev/wt_clean.cjs`（只看不刪）。要放別的地方才用 `--dir 路徑`（那種不會自己收）。只是要看別組的分支（照圖、開本機網頁）：`npm run wt -- --look 分支`，固定開在 `review`，看完 `--name review --remove` |
 | 整理 session 交接信箱 `.claude/交接/`（不進 git；12-11 翊文：「很亂」） | `npm run handoff:tidy` 列清單，`-- --do` 搬到 `to_delete/交接/`（7 天沒動的；交接資料夾放了 `自動搬.txt` 以後，`npm run wt` 順便搬），`-- --now 名字` 做完馬上搬，`-- --find 名字` 找檔。素材原檔、玩家回報、劇情、repo 或記憶提到的不搬 |
 | 按 GitHub 的手動流程，只認新的那一次、照結束碼回報 | `npm run wf -- discord-log.yml -f hours=2 --grep "^2026-"`（多行文字用 `--file 名字=檔案`） |
@@ -112,6 +113,7 @@
 | **銀行有沒有按到舊資料**：同一筆新資料，用「只換有變的」和「整頁重做」各畫一次，每顆按鈕都按，比對送出去的東西、按完的畫面。改了銀行的畫面上線前跑（只跑改到的頁籤；全部要跑就一次兩三個頁籤） | `npm run bank:same -- --tabs stock,save`（`tools/check/patch_same.cjs`；測試資料在 `bank_cases.cjs`，查到新的壞法就加一種） |
 | **銀行資料一直在更新時還好不好用**：按著的時候剛好更新、連續更新 40 次看計時器、捲動、鍵盤焦點。改了 `quiet_patch.js`、`quiet_render.js`、銀行的外框，上線前跑（約一分鐘） | `npm run bank:live`（`tools/check/bank_live.cjs`） |
 | **點擊、版面、銀行的檢查，搬到 GitHub 上很多台同時跑**：不佔這台電腦、不用排隊。先 commit。要登入的用 `cloud -- mid`。同一個分支、同一種檢查一次只能跑一個，後送的會把前一個取消（報告寫「只回來 0 份」就是這樣），所以要看的畫面一次寫完 | `npm run cloud -- reach`、`cloud -- ui`、`cloud -- bank`，只看幾個畫面加 `--screens crate,lobby`（`tools/check/cloud_check.cjs`） |
+| **點擊檢查快滿了**：哪幾種樣子重複、誰還在量；分台用的倍數跟實際差多少。只列出來，不刪 | 先全部跑一次（`npm run cloud -- reach`），用 `gh run download 編號 -D 資料夾` 抓回來，再 `node tools/check/reach_same.cjs 資料夾`；看倍數加 `--heavy` |
 | 請 GitHub 照整張照片（這台電腦開不了瀏覽器的時候）：指名畫面，15 種大小各一張，跑完抓回來 | `npm run cloud -- reach --screens casino --photos 資料夾` |
 | **換日、換週、跨年、節日那天會不會壞**：把 GitHub 那台機器的時間整個撥到那天，登入、開著頁面等 05:00 換日、十二個房間走一遍；錯誤、伺服器失敗、畫面上的 undefined 都會列出來，每一格存照片和文字。要走哪幾天改檔案裡的 `TIMES`。只動一個行程的時間用 `qa_clock.cjs`；只跑測試用 `npm test -- --date` | `npm run cloud -- mid --screens 撥時鐘年底,撥時鐘年初 --photos 資料夾`（`tools/check/clock_walk.cjs`，約 15 分鐘，自己的電腦上會拒絕） |
 | 日誌有沒有交代：改了樣式寫點擊檢查的結果、加了新工具寫找過什麼、修了東西寫坑記在哪份筆記、路線圖同一件事的那行有沒有收（CI 和 ship 會擋） | `node tools/check/log_proof.cjs --base origin/main` |

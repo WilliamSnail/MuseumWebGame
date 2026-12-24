@@ -1,7 +1,7 @@
 // 地下室改版：打怪物的規則、每層的小地圖（決定 0067）：node test/cellar/cellar_fight.test.cjs（npm test 也會跑）
 // 數字讀 NUM、CELLAR_FOES，不寫死。骰子固定（setRng）；怪物的下一招直接指定（fight.intent），不靠抽的。
 const assert = require("assert");
-const { load } = require("../load_shared.cjs");
+const { load } = require("../load_shared.cjs"), { helpPepe } = require("../sim/cellar/sim_fight.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { const G = load(); try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } finally { G.setRng(null); } };
 const LOW = () => 0, HIGH = () => 0.999999, MID = () => 0.3; // LOW：骰子最小（但 d100 的 00 是 100，檢定不會過）；HIGH：骰子最大；MID：d100 擲三十幾，技能高的會過
@@ -13,7 +13,7 @@ function seat(G, id, picks, skills = {}, san = 60, brave = 0) {
   const pepes = picks.map(p => { const key = G.pepeKey(G.fullPick(Object.assign({ 稀有度: "稀有", 心情: "俄國8+9", 顏色: "黃", 帽子: "沒有", 姿勢: "站著" }, p))); return { key, pick: G.fromKey(key), perfect: false, power: 0, down: false }; });
   return { id, name: id, helper: false, san, brave, skills: Object.assign({ 偵查: 20, 神秘學: 20, 說服: 20 }, skills), pepes, used: {}, out: false, ghost: false };
 }
-const helper = (G, n = 1) => G.fightHelperSeat(Array.from({ length: n }, (_, i) => G.coopHelperItem(i)));
+const helper = (G, n = 1) => G.fightHelperSeat(Array.from({ length: n }, (_, i) => helpPepe(G, i))); // 補位的佩佩
 const FOE = "f1b"; // 沒有心情、顏色是紅：預設的佩佩（俄國8+9、黃）不剋也不被剋
 const start = (G, seats, o) => G.fightStart(FOE, seats, Object.assign({ noTrait: true }, o)); // 基本規則：關掉怪物的個性（個性另外測：test/cellar/cellar_traits.test.cjs）
 const aim = (G, f, moveId, to) => { const mv = G.fightFoe(f.foe).moves.concat(G.fightFoe(f.foe).moves2 || []).find(m => m.id === moveId); f.intent = { move: mv.id, kind: mv.kind, to: to || null }; return mv; };

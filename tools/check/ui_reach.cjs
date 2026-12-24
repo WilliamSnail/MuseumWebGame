@@ -54,7 +54,10 @@ const EXTRA = [
   { id: "crate:board", as: "crate:board+換壹隻", js: "(b => b && b.click())([...document.querySelectorAll('.crate-team button, .crate-hand button, .crate-unit')][1])" },
 ];
 const ASKED = new Set(EXTRA.filter(s => s.named).map(s => s.as || s.id)); // 這裡寫了點名才量，版面檢查那份同名的就不要（12-24：地下的帽子八種兩邊都有，每次都量兩遍，白花 17 分鐘）
-const SCREENS = U.SCREENS.filter(s => !s.needLogin && !ASKED.has(s.id) && !/^(vote:|pass:vote|today:vote|lobby:vote|casino:德州)/.test(s.id)).concat(EXTRA, require("./ui_states.cjs").STATES); // 玩到一半的畫面在 ui_states.cjs
+// 同一頁量兩次的不量：量到的按鈕、抓到的問題十五種大小完全一樣，右邊那個還多一條檢查（12-24 全部量過一次，reach_same.cjs）
+// 可以刪、這次沒刪的（後面那個是再多按一步，刪了會少量「還沒按」的樣子）：casino:拚經濟、casino:我的、casino:餐車+按了買、casino:同桌+結果、workshop。真的又滿了從這裡開始看
+const SAME = { hall: "hall+名牌", "hall:theme": "hall:theme+名牌", "hall:friend": "hall:friend+名牌", "gallery:auction": "gallery:auction+被超過", "lobby:petask": "lobby:petask+鍵盤" };
+const SCREENS = U.SCREENS.filter(s => !s.needLogin && !ASKED.has(s.id) && !/^(vote:|pass:vote|today:vote|lobby:vote|casino:德州)/.test(s.id)).concat(EXTRA, require("./ui_states.cjs").STATES).filter(s => !SAME[s.as || s.id + (s.q ? "?" + s.q : "")]); // 玩到一半的畫面在 ui_states.cjs
 const keyOf = s => s.as || s.id + (s.q ? "?" + s.q : "");
 
 // 在頁面裡跑：回 { hit, part, lost, tiny, nest, hscroll, n }
@@ -73,6 +76,7 @@ const PROBE = `(() => {
   for (const b of boxes) { const up = []; let fixed = false; for (let p = b; p && p !== document.body; p = p.parentElement) { if (p !== b && canY(p)) up.push(p); if (cs(p).position === "fixed") fixed = true; } if (up.length) out.nest.push(name(up[0]).split("「")[0] + " › " + name(b).split("「")[0]); else if (pageY && !fixed) out.nest.push("整頁（多 " + (page.scrollHeight - vh) + "px） › " + name(b).split("「")[0]); }
   const top = [...document.querySelectorAll("[aria-modal=true], dialog[open], .nb-layer, .mini-layer, .crate-veil, .crate-asks, .crate-rl, .nav-drawer, [data-only]")].filter(e => cs(e).display !== "none" && cs(e).visibility !== "hidden" && +cs(e).opacity > .05 && [...e.querySelectorAll("button, a[href], input, select, summary, [role=button]")].some(x => x.getBoundingClientRect().width > 1) && (e.matches("[data-only], .nav-drawer") || e.getBoundingClientRect().width > vw * .5)).pop(); /* 有跳出的框：只看最上面那張裡的。裡面沒有東西能按的（空的框還留在頁面上）不算（12-24） */
   const els = [...document.querySelectorAll("button, [role=button], [role=tab], a[href], input:not([type=hidden]), select, summary, .btn")].filter(e => !e.disabled && e.getAttribute("aria-disabled") !== "true" && !e.closest("[inert], [aria-hidden=true], .l2-hl, [class*=marquee]") /* 跑馬燈本來就在動 */ && shown(e) && (!top || top.contains(e)));
+  out.keys = [...new Set(els.map(e => name(e).replace(/[\\d,.]+/g, "#")))]; /* 這個樣子量到哪些東西：reach_same.cjs 用來找重複的樣子（只寫進 --json） */
   // 一打開就被浮著的小鈕、小牌壓到（往下捲就好也不行：第一眼就是壞的）。整條的列（寬過七成）不算，東西本來就會捲到它下面
   const fixed = h => { for (let p = h; p && p !== document.body; p = p.parentElement) if (cs(p).position === "fixed") return p; return null; };
   // 捲到框外面、被裁掉的點本來就看不到，不算被浮鈕壓到（拍賣捲到下面時，上面那幅的出價鈕剛好在任務提示的位置）
@@ -228,5 +232,5 @@ function print(rows) {
   if (j.gone.length) console.log(`✓ 這幾件量不到了，修好就從 ui_reach_known.json 刪掉：\n   ${j.gone.join("\n   ")}`);
   console.log(j.fresh.length ? `\n✗ 新的 ${j.fresh.length} 件，要處理：\n   ${j.fresh.map(x => `${x.key.split("｜").slice(0, 2).join("｜")}｜${x.eg}（${x.sizes.join("、")}）`).join("\n   ")}` : "\n沒有新的問題");
 }
-module.exports = { look, keyOf, slow, twice, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, PROBE, group, print };
+module.exports = { look, keyOf, slow, twice, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, SAME, PROBE, group, print };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

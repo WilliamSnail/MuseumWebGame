@@ -80,22 +80,6 @@ T("幽影：最近才看得到，不算自己，壞掉的不算", () => {
   assert.ok(!G.okWispKey("壞掉"));
   assert.ok(!G.okWispKey(null));
 });
-T("報告裡記的影子：走到歸零，stats.ghosts 有哪一間、選了什麼（走完一趟伺服器照這個留）", () => {
-  const P = G.newProfile("challenge"); G.ensureDay(P, DATE); P.tutorialDone = true; P.sanity = 1; P.day.quirkGiven = true;
-  G.assignJob(P, "detective");
-  const k = G.finishMake(P, { 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "沒有", 姿勢: "站著" }, { natural: 50 }).key;
-  G.setRng(G.mulberry32(5));
-  const s = G.coopBegin([{ id: "a", name: "a", P, keys: [k] }], 1, DATE, NOW, { id: "t", fun: true });
-  const run = s.run;
-  G.setRng(() => 0.99);
-  const r = G.coopAct(run, { a: P }, "a", "vote", { choice: 1 }, NOW); // B1 第一間的乙：技能，失敗扣理智
-  assert.ok(r.ok);
-  assert.ok(run.members[0].ghost);
-  assert.strictEqual(run.over, "lost");
-  assert.ok(run.ended);
-  assert.strictEqual(run.stats.ghosts[0].roomId, "1a");
-  assert.strictEqual(run.stats.ghosts[0].choice, 1);
-});
 T("新的地下的場景也有牌子和影子：認不認得由伺服器給 place", () => {
   assert.ok(G.traceSceneId("r-1a")); assert.ok(G.traceSceneId("s-2026-w52-d4")); ["1a", "room:x", "r-1a/b", "", null, "r-" + "a".repeat(50)].forEach(x => assert.ok(!G.traceSceneId(x), String(x)));
   assert.ok(G.signProblem("r-1a", "ahead", "東西"), "伺服器不認得就不行"); assert.strictEqual(G.signProblem("r-1a", "ahead", "東西", { title: "舊海報牆", floor: 1 }), null); assert.ok(G.signProblem("r-1a", "ahead", "亂寫", { title: "舊海報牆", floor: 1 }));
