@@ -50,22 +50,68 @@ T("博物館資金不夠：先不付、不記，下次補；基金不會變負",
 });
 T("當天沒領到的，隔天還領得到；付過的不會再付（12-25）", G => {
   const { w, house } = fresh(G), C = G.NUM.story.pts, D2 = G.addDays(D, 1), due = { [D]: { casino: 1, bank: 1, food: 1 } }, acts = { [D]: { casino: true, bank: true, food: true } };
-  house.budget = 10000; assert.ok(G.casTaskChips(w, house, D, { days: G.casTaskDays(due, acts, D) }).short);
+  G.NUM.story.pts.chipFrom = D; house.budget = 10000; assert.ok(G.casTaskChips(w, house, D, { days: G.casTaskDays(due, acts, D) }).short);
   house.budget = 1e9; const r = G.casTaskChips(w, house, D2, { days: G.casTaskDays(due, acts, D2) });
   assert.strictEqual(r.chips, C.taskChip * C.taskChipDay, "隔天補領，照舊壹天最多 2 個");
   due[D2] = { gift: 1 }; acts[D2] = { gift: true };
   assert.strictEqual(G.casTaskChips(w, house, D2, { days: G.casTaskDays(due, acts, D2) }).chips, C.taskChip, "今天的另外算，不佔昨天的名額");
 });
 T("往回看幾天，都不會把付過的再付壹次", G => {
-  const { w, house } = fresh(G), C = G.NUM.story.pts, due = {}, acts = {}; house.budget = 1e9; let got = 0;
+  const { w, house } = fresh(G), C = G.NUM.story.pts, due = {}, acts = {}; C.chipFrom = D; house.budget = 1e9; let got = 0;
   for (let i = 0; i < 30; i++) { const d = G.addDays(D, i); due[d] = { casino: 1, bank: 1 }; acts[d] = { casino: true, bank: true }; for (let k = 0; k < 2; k++) got += G.casTaskChips(w, house, d, { days: G.casTaskDays(due, acts, d) }).chips; }
   assert.strictEqual(got, 30 * C.taskChip * C.taskChipDay);
   assert.ok(G.CAS_TASK_BACK < 8, "往回看的天數要比付款紀錄留的天數短");
   assert.strictEqual(G.casTaskDays({ [G.addDays(D, -20)]: { casino: 1 }, [G.addDays(D, 1)]: { casino: 1 }, 壞: 1 }, { [G.addDays(D, -20)]: { casino: true }, [G.addDays(D, 1)]: { casino: true } }, D).length, 0, "太舊的、還沒到的不算");
 });
+T("里程碑會核對是哪一週", G => {
+  const C = G.NUM.story.pts, all = { miles: { 100: D, 300: D, 400: D, 500: D } }, wk = n => G.isoWeek(G.addDays(D, -7 * n)), weeks = {};
+  for (let i = -2; i < 12; i++) weeks[wk(i)] = all;
+  weeks["不是週"] = all; weeks["2026-W99"] = all; weeks[""] = all;
+  const list = G.casTaskMiles(weeks, D), labels = [...new Set(list.map(m => m.key.split(":")[0]))];
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(labels)), Array.from({ length: C.mileWeeks }, (_, i) => wk(i)));
+  assert.strictEqual(list.length, C.mileWeeks * 3, "300、400、500 三格有籌碼");
+  for (const bad of [null, undefined, "壞", [], { [wk(0)]: null }, { [wk(0)]: { miles: "壞" } }]) assert.strictEqual(G.casTaskMiles(bad, D).length, 0);
+});
+T("每週都領滿、走半年：每一格只付一次", G => {
+  const { w, house } = fresh(G), C = G.NUM.story.pts, weeks = {}, seen = {}; house.budget = 1e12; assert.ok(C.mileKeep > C.mileWeeks);
+  for (let i = 0; i < 26 * 7; i++) {
+    const day = G.addDays(D, i); weeks[G.isoWeek(day)] = { miles: { 300: day, 400: day, 500: day } };
+    G.casTaskChips(w, house, day, { miles: G.casTaskMiles(weeks, day), rng: () => 0 }).items.forEach(x => { seen[x.label] = (seen[x.label] || 0) + 1; });
+    assert.ok(Object.keys(w.tk.m).length <= (C.mileKeep + 1) * 3, "紀錄不會壹直長");
+  }
+  assert.strictEqual(Object.keys(seen).length, Object.keys(weeks).length * 3); assert.ok(Object.values(seen).every(n => n === 1), "一格一次");
+});
+T("起算日以前沒領到的先不補、紀錄留著；把日期往前調就補得到（12-25）", G => {
+  const { w, house } = fresh(G), C = G.NUM.story.pts, FROM = "2026-12-25", d = n => G.addDays(FROM, n), one = { casino: 1 }, due = { [d(-2)]: one, [d(-1)]: one, [d(0)]: one, [d(1)]: one }, acts = due; house.budget = 1e9;
+  assert.strictEqual(C.chipFrom, FROM);
+  assert.strictEqual(G.casTaskDays(due, acts, d(1)).map(x => x.day).join(), [d(0), d(1)].join(), "起算日和之後的");
+  assert.strictEqual(G.casTaskDays(due, acts, d(-1)).map(x => x.day).join(), d(-1), "起算日以前，當天的照舊領得到");
+  assert.strictEqual(Array.from(G.casTaskSeen(due, acts)).join(), [d(0), d(1)].join(), "以前的不算結清");
+  assert.strictEqual(G.casTaskChips(w, house, d(1), { days: G.casTaskDays(due, acts, d(1)) }).chips, 2 * C.taskChip);
+  C.chipFrom = d(-1); assert.strictEqual(G.casTaskChips(w, house, d(1), { days: G.casTaskDays(due, acts, d(1)) }).chips, C.taskChip, "只多補那一天，付過的不會再付");
+});
+T("還領得到幾天：含做完那天是七天，跟公告壹樣（12-25）", G => {
+  const E = "2027-03-10", one = { [E]: { casino: 1 } }, last = n => G.casTaskDays(one, one, G.addDays(E, n)).length;
+  assert.deepStrictEqual([last(0), last(6), last(7)], [1, 1, 0]);
+});
+T("伺服器沒讀到做過什麼：壹天都不算結清（12-25）", G => {
+  const E = "2027-03-10", due = { [E]: { casino: 1 } };
+  for (const none of [null, undefined]) { assert.strictEqual(G.casTaskSeen(due, none).length, 0); assert.strictEqual(G.casTaskDays(due, none, E).length, 0); }
+  assert.strictEqual(G.casTaskSeen(due, {}).length, 1, "讀到了、真的沒做過：結清"); assert.strictEqual(G.casTaskSeen(null, {}).length, 0);
+});
 T("壞資料不丟錯（w.tk 不是物件）", G => {
   const { w, house } = fresh(G); w.tk = "壞"; const r = G.casTaskChips(w, house, D, { days: at(D, { bank: 1 }, { bank: 1 }) });
   assert.strictEqual(r.chips, G.NUM.story.pts.taskChip);
 });
-console.log(`task_chips：${pass} 過，${fail} 沒過`);
-process.exit(fail ? 1 : 0);
+// 伺服器那支（functions/casino/task_act.js）：換上假的資料庫，看讀不到的時候回什麼
+(async () => {
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../../functions/casino/task_act.js"), "utf8").replace(/^import .*$/gm, "").replace(/^export /gm, "");
+  const act = get => new Function("getFirestore", "FieldValue", "weekIndex", "console", src + "\nreturn { readActDays, readActs };")(() => ({ doc: () => ({ get }) }), {}, () => 0, { warn() {} });
+  try {
+    const bad = act(async () => { throw new Error("斷線"); }), none = act(async () => ({ exists: false })), good = act(async () => ({ exists: true, data: () => ({ days: { [D]: { casino: true } } }) }));
+    assert.strictEqual(await bad.readActDays("u"), null, "讀不到：null"); assert.deepStrictEqual(await bad.readActs("u", D), {});
+    assert.deepStrictEqual(await none.readActDays("u"), {}, "沒有紀錄：空的"); assert.deepStrictEqual(await good.readActs("u", D), { casino: true }); pass++;
+  } catch (e) { fail++; console.log("FAIL 讀做過什麼", e.message); }
+  console.log(`task_chips：${pass} 過，${fail} 沒過`);
+  process.exit(fail ? 1 : 0);
+})();
