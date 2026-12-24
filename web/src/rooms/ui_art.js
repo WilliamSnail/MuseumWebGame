@@ -117,9 +117,9 @@ let auc = null, aucMsg = null, aucBusy = false, aucLoading = false, aucFailed = 
 const aucForm = { bid: {}, listId: "", reserve: "" };
 const FAKE_AUC = { // 公開喊價的四種：別人最高、我最高、沒人喊、到上限；最後壹場是改版前開拍的（暗中出價，照舊畫）
   open: [
-    { id: "au1", kind: "house", sellerName: "館方", work: "x1", title: "歪頭的佩佩", tierName: "珍藏", reserve: 6000000, ceil: 0, closeAt: Date.now() + 7.4 * 60000, bidders: 0, mine: null, mineSeller: false, canCancel: false, pub: true, top: 6830000, topName: "名字很長很長的那位館友", topNpc: false, mineTop: false, next: 7035000, full: false, late: true, lastAt: Date.now() + 25 * 60000,
+    { id: "au1", kind: "house", sellerName: "館方", work: "x1", title: "歪頭的佩佩", tierName: "珍藏", reserve: 6000000, ceil: 0, closeAt: Date.now() + 7.4 * 60000, bidders: 0, mine: null, mineSeller: false, canCancel: false, pub: true, top: 6830000, topName: "名字很長很長的那位館友", topNpc: false, mineTop: false, next: 7172000, full: false, late: true, lastAt: Date.now() + 25 * 60000,
       cries: [["名字很長很長的那位館友", 6830000, 2], ["你", 6500000, 9, true], ["館外的收藏家 退休的郵差", 6300000, 40], ["小華", 6000000, 300]].map(([name, amt, m, mine]) => ({ name, amt, at: Date.now() - m * 60000, npc: /收藏家/.test(name), mine: !!mine })) },
-    { id: "au2", kind: "house", sellerName: "館方", work: "x2", title: "雨夜的窗", tierName: "孤品", reserve: 15000000, ceil: 0, closeAt: Date.now() + 1.1 * 86400000, bidders: 0, mine: 15000000, mineSeller: false, canCancel: false, pub: true, top: 15000000, topName: "小明", topNpc: false, mineTop: true, next: 15450000, full: false, late: false, lastAt: Date.now() + 1.2 * 86400000, cries: [{ name: "小明", amt: 15000000, at: Date.now() - 3600000, npc: false, mine: true }] },
+    { id: "au2", kind: "house", sellerName: "館方", work: "x2", title: "雨夜的窗", tierName: "孤品", reserve: 15000000, ceil: 0, closeAt: Date.now() + 1.1 * 86400000, bidders: 0, mine: 15000000, mineSeller: false, canCancel: false, pub: true, top: 15000000, topName: "小明", topNpc: false, mineTop: true, next: 15750000, full: false, late: false, lastAt: Date.now() + 1.2 * 86400000, cries: [{ name: "小明", amt: 15000000, at: Date.now() - 3600000, npc: false, mine: true }] },
     { id: "au4", kind: "player", sellerName: "小華", work: "d2", title: "窗邊的黃昏", tierName: "尋常", reserve: 900000, ceil: 1500000, closeAt: Date.now() + 2.2 * 86400000, bidders: 0, mine: null, mineSeller: false, canCancel: false, pub: true, top: null, topName: null, topNpc: false, mineTop: false, next: 900000, full: false, late: false, lastAt: Date.now() + 2.3 * 86400000, cries: [] },
     { id: "au5", kind: "player", sellerName: "Yuga", work: "x3", title: "走廊的燈", tierName: "少見", reserve: 2500000, ceil: 3750000, closeAt: Date.now() + 5.5 * 3600000, bidders: 0, mine: null, mineSeller: false, canCancel: false, pub: true, top: 3750000, topName: "館外的收藏家 旅客甲", topNpc: true, mineTop: false, next: 3750000, full: true, late: false, lastAt: Date.now() + 6 * 3600000, cries: [{ name: "館外的收藏家 旅客甲", amt: 3750000, at: Date.now() - 600000, npc: true, mine: false }] },
     { id: "au3", kind: "player", sellerName: "館友", work: "d1", title: "無名的肖像", tierName: "珍藏", reserve: 350000, ceil: 600000, closeAt: Date.now() + 2.8 * 86400000, bidders: 1, mine: 520000, mineSeller: false, canCancel: false },
@@ -197,15 +197,18 @@ async function aucDo(act, body) {
   redraw();
 }
 export function auctionPane() {
-  const box = mk("gal-auction");
+  const box = mk("gal-auction"); let order = [];
   const draw = () => {
     if (!ready() && !fake()) { box.replaceChildren(mk("gal-empty", h("p", null, "登入之後才看得到拍賣。"))); return; }
     if (!auc) { box.replaceChildren(mk("gal-empty", h("p", null, aucFailed ? "現在連不上拍賣行，晚點再來。" : "翻拍賣目錄中……"))); return; }
     const typing = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.lot : null; // 別人壹喊就重畫：正在打的那格要留著焦點
     const A = auc, phone = window.innerWidth < 761 || window.innerHeight < 501; // 手機：拍我的畫、收標結果收起來，點開才看（測試 11-14：表單在很下面要捲很遠）
+    // 開著的時候順序不動（收標會往後延，照時間排手指下面會變成另外壹幅）；新的放最後
+    order = [...order.filter(id => A.open.some(l => l.id === id)), ...A.open.map(l => l.id).filter(id => !order.includes(id))]; const open = order.map(id => A.open.find(l => l.id === id));
+    const onCard = aucMsg && aucMsg.text && aucForm.msg && aucForm.msg.of === aucMsg && open.some(l => l.pub && l.id === aucForm.msg.id); // 喊價的結果寫在那張卡上：手機捲在下面也看得到
     const lot = l => {
       const own = !!l.mineSeller, art = ART_HOOKS.art ? ART_HOOKS.art(l.work) : null;
-      if (l.pub) return pubLot(l, { art, busy: aucBusy, form: aucForm, bid: (id, amt) => aucDo("bid", { id, amt }), cancel: id => aucDo("cancel", { id }) });
+      if (l.pub) return pubLot(l, { art, busy: aucBusy, form: aucForm, chips: fake() ? 43600000 : UI.chips, msg: onCard && aucForm.msg.id === l.id ? aucMsg : null, bid: (id, amt) => aucDo("bid", { id, amt }).then(() => { aucForm.msg = { id, of: aucMsg }; draw(); }), cancel: id => aucDo("cancel", { id }) });
       const inp = h("input", { type: "number", inputmode: "numeric", class: "gal-in", min: String(l.reserve), step: String(NUM.auction.unit || 1000), value: aucForm.bid[l.id] != null ? String(aucForm.bid[l.id]) : l.mine != null ? String(l.mine) : String(l.reserve), "aria-label": `出價（底價 ${casNum(l.reserve)}）`, onInput: e => { aucForm.bid[l.id] = e.target.value === "" ? null : Number(e.target.value); } });
       return h("article", { class: "gal-lot" + (l.mine != null ? " has-bid" : "") + (own ? " mine-seller" : "") },
         h("div", { class: "gal-easel", "aria-hidden": "true" }, h("div", { class: "gal-easel-art", html: art || "" })),
@@ -232,8 +235,8 @@ export function auctionPane() {
     const canList = !!pick && A.listLeft > 0 && aucForm.reserve !== "" && aucForm.reserve >= lo && aucForm.reserve <= hi && !aucBusy;
     if (pick && aucForm.reserve === "") { aucForm.reserve = Math.floor(pick.price); resv.value = String(aucForm.reserve); }
     box.replaceChildren(
-      aucMsg && aucMsg.text ? h("p", { class: "gal-msg " + aucMsg.tone, role: "status" }, aucMsg.text) : null,
-      h("div", { class: "gal-lots" }, A.open.length ? A.open.map(lot) : h("p", { class: "gal-empty" }, aucFill(CAS_AUC.rule, { days: NUM.auction.closeDays, hour: NUM.auction.closeHour, lo: A.floorPct || 80, hi: A.ceilPct || 150, fee: A.feePct || NUM.auction.feePct, age: A.minAge || NUM.auction.minAge }))),
+      aucMsg && aucMsg.text && !onCard ? h("p", { class: "gal-msg " + aucMsg.tone, role: "status" }, aucMsg.text) : null,
+      h("div", { class: "gal-lots" }, open.length ? open.map(lot) : h("p", { class: "gal-empty" }, aucFill(CAS_AUC.rule, { days: NUM.auction.closeDays, hour: NUM.auction.closeHour, lo: A.floorPct || 80, hi: A.ceilPct || 150, fee: A.feePct || NUM.auction.feePct, age: A.minAge || NUM.auction.minAge }))),
       h("details", { class: "gal-sell", open: !phone || aucForm.listId ? "" : null },
         h("summary", { class: "gal-h gal-sum" }, "拍我的畫", h("span", { class: "gal-open" }, "點開 ▾"), h("span", { class: "gal-close" }, "收起來 ▴")),
         h("p", { class: "gal-hold" }, `還能同時拍 ${A.listLeft} 幅${A.hold ? `・出價鎖住 ${casNum(A.hold)} 籌碼` : ""}`),
@@ -243,6 +246,6 @@ export function auctionPane() {
     if (typing) { const e = [...box.querySelectorAll("[data-lot]")].find(x => x.dataset.lot === typing); if (e) { e.focus({ preventScroll: true }); const v = e.value; e.value = ""; e.value = v; } } // 重設壹次值，游標才會回到最後
   };
   const rerenderAuc = () => draw();
-  views.add(draw); draw(); tickLots(box);
+  views.add(draw); draw(); tickLots(box, loadAuc);
   return box;
 }
