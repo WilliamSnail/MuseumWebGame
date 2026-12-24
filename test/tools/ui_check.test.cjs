@@ -83,6 +83,16 @@ assert.ok(U.argIssue(["--help"], ["lobby"], ["p375"]), "--help 只印說明，�
   assert.deepStrictEqual([...rooms].filter(r => !listed.has(r) && !SKIP[r]), [], "這幾個房間沒有畫面檢查：加進 tools/check/ui_check.cjs 的 SCREENS");
   assert.deepStrictEqual(Object.keys(SKIP).filter(r => listed.has(r) || !rooms.has(r)), [], "這幾個已經列了或沒有了，從 SKIP 拿掉");
 }
+// 跳出來的面板（PANELS.名字 = open…）也要有人量（12-25：每週劇情、榜單、館友、帳號、兌換所買完一直沒列）。量過＝網址打得開的，或 ui_states.cjs 裡有打開它。不列的寫原因
+{
+  const SKIP = { admin: "館長室，只有翊文看得到", giftTo: "玩到一半那支有走（ui_reach_mid.cjs 的「送佩佩」）", mail: "lobby+信箱，按大廳的信封打開" };
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith(".js") ? [path.join(d, e.name)] : []);
+  const panels = new Set(walk(path.join(ROOT, "web/src")).flatMap(f => [...fs.readFileSync(f, "utf8").matchAll(/^PANELS\.(\w+) = open\w+/gm)].map(m => m[1])));
+  const all = [...U.SCREENS, ...require(path.join(ROOT, "tools/check/ui_reach.cjs")).SCREENS], has = n => all.some(s => s.id.split(":")[0] === n || String(s.js || "").includes(`PANELS.${n}(`));
+  assert.ok(panels.size > 10, "找不到面板，PANELS 的寫法改了嗎");
+  assert.deepStrictEqual([...panels].filter(n => !has(n) && !SKIP[n]), [], "這幾張面板沒有人量：加進 tools/check/ui_states.cjs 的 STATES");
+  assert.deepStrictEqual(Object.keys(SKIP).filter(n => !panels.has(n)), [], "這幾個已經沒有了，從 SKIP 拿掉");
+}
 // 有寫進 package.json 和 AGENTS.md（改畫面的人要看得到）
 assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).scripts["ui:check"], "node tools/check/ui_check.cjs");
 assert.ok(/改了畫面，上線前一定要跑 `npm run ui:check` 和 `ui:reach`/.test(fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8")), "AGENTS.md 要寫上線前一定要跑 ui:check 和 ui:reach");
@@ -92,5 +102,12 @@ assert.ok(/改了畫面，上線前一定要跑 `npm run ui:check` 和 `ui:reach
   assert.strictEqual(await U.waitDrawn(later, 5, 1), true); assert.strictEqual(n, 3, "開好就不再等");
   assert.strictEqual(await U.waitDrawn(never, 3, 1), false, "等不到要說，不能當成開好");
   assert.ok(/waitDrawn\(B\)/.test(fs.readFileSync(path.join(ROOT, "tools/dev/shot/shot.cjs"), "utf8")), "照圖也要等");
+  { // 走樓梯的過場蓋著整頁（12-25）：等它收掉才量，收不掉要算沒過
+    const R = require("../../tools/check/ui_reach.cjs"), WALK = /crate-walk'\)$/, page = gone => { const log = []; let n = 0; return { log, run: async c => { if (WALK.test(c.trim())) { log.push("看過場"); return ++n <= gone; } if (c === R.PROBE) { log.push("量"); return { n: 0 }; } log.push("等畫面穩定"); return true; } }; };
+    const plain = page(0), late = page(2);
+    await R.look(plain, "d1920"); assert.deepStrictEqual(plain.log, ["看過場", "量"], "沒有過場就直接量，不多等");
+    await R.look(late, "d1920"); assert.deepStrictEqual(late.log, ["看過場", "看過場", "看過場", "等畫面穩定", "量"], "收掉、再等穩定，才量");
+    await assert.rejects(U.walkOff(async () => true, 5, 1), /過場等了 .* 秒還沒收/, "等不到要丟錯，不能當成過");
+  }
   console.log("ui:check 的測試都過了");
 })().catch(err => { console.error(err); process.exit(1); });
