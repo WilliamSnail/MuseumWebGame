@@ -367,8 +367,8 @@ SCREENS.codex = (root, params) => {
       showCodexCell(detail, pick, failed);
     };
     const at = !failed && params.at && fromKey(params.at) ? params.at : null, atI = at ? Array.from({ length: total }, (_, i) => i).find(i => coreKey(codexPick(i)) === coreKey(fromKey(at))) : -1; // 換完帽子回來：停在換好的那隻
-    const first = !params.beyond && ((at && $(`.cell[data-i="${atI}"]`, grid)) || $(".cell.own", grid) || $(".cell", grid)); if (first) pickCell(first);
-    if (at) { showCodexCell(detail, fromKey(at), false, at); if (first) later(() => first.scrollIntoView({ block: "nearest" }), 0); params.at = null; } // 右邊不要空著：先放你收藏的第壹隻（12-24）
+    const first = !params.beyond && ((at && $(`.cell[data-i="${atI}"]`, grid)) || $(".cell.own", grid) || $(".cell", grid)); if (first) pickCell(first); // 右邊不要空著：先放你收藏的第壹隻（12-24）
+    if (at) { showCodexCell(detail, fromKey(at), false, at); if (first) later(() => first.scrollIntoView({ block: "nearest" }), 0); params.at = null; }
     // 篩選：整條是壹顆銅牌按鈕，寫現在篩了什麼；點開才是整排選項（翊文 11-13：可以展開的東西要看得出能展開）
     const nowFilter = CATS.map(c => filt[c]).filter(Boolean).join("、") || "全部（沒有篩）";
     const filterBox = h("details", { class: "onescreen-card codex-filter", open: !!UI.codexFilterOpen, onToggle: e => { UI.codexFilterOpen = e.target.open; } },
@@ -449,9 +449,11 @@ export function showCodexCell(detail, pick, failed, want) {
   const art = h("div", { class: "frog live big", html: e || gone ? frogHTML(pick, { failed, perfect: e && e.perfect, fx: !failed }) : ART.frog(pick, { silhouette: true }) });
   const missing = CATS.filter(c => c !== ROLLED || isFree(P)).filter(c => !(failed && c === ROLLED) && !usable(P, c).includes(pick[c])).map(c => pick[c]);
   if (e && !failed) later(() => enliven(art, pick), 0);
+  const swap = e && !failed ? hatSwapButton(key, afterSwap) : null, foil = e && !failed && isFoil(pick[ROLLED]) ? btn("看閃卡", () => foilShow(pick, e.perfect), "foil-open") : null; // 有「換帽子」的時候排在名字旁邊，看閃卡往後；總開關沒開，順序照舊
   detail.replaceChildren(e && !failed ? foilCard(art, pick) : art, h("div", { class: "cx-info" }, pepePlacard(pick, { failed, perfect: e && e.perfect }),
-    e && !failed ? pnmBlock(key, describePepe(pick).title, () => showCodexCell(detail, pick, failed, key), hatSwapButton(key, afterSwap)) : null,
-    e && !failed && isFoil(pick[ROLLED]) ? btn("看閃卡", () => foilShow(pick, e.perfect), "foil-open") : null,
+    swap ? null : foil,
+    e && !failed ? pnmBlock(key, describePepe(pick).title, () => showCodexCell(detail, pick, failed, key), swap) : null,
+    swap ? foil : null,
     e && !failed && !madeHas(P, key) ? h("p", { class: "sub cx-why" }, "換帽子換來的。親手做出壹隻，這格才會亮。") : gone ? h("p", { class: "sub cx-why" }, "做過。那隻後來換了帽子。") :
     e ? h("p", { class: "sub" }, failed ? `失敗了 ${e} 次` : `做過 ${e.n} 次${e.perfect ? "・完美作品" : ""}${e.gen2 ? "・第 2 代帶來的" : ""}`) : null,
     !e && !gone && !failed && !isFree(P) ? h("p", { class: "sub" }, "選項會幫你選好；稀有度還是要靠擲骰。") : null,
