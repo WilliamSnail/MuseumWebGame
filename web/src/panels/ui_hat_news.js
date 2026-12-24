@@ -22,7 +22,7 @@ export function openHatNews(n, onClose) {
     h("div", { class: "hatnews-g" }, h("div", { class: "hatnews-h", "aria-hidden": "true" }, hats.slice(0, SHOW).map(x => hatPic(x)), more > 0 ? h("i", null, `還有 ${more} 頂`) : null),
       h("p", null, h("b", null, `送你 ${n} 頂`), h("span", null, `解開過的都在，每種送 ${NUM.hats.start} 頂`))),
     h("ul", null,
-      row(hatTag(45, { short: true }), `做壹隻磨 ${NUM.hats.make}%，下地下也會磨。壞了`, h("b", null, "不會不見"), "，用帽布修好。"),
+      row(hatTag(45, { short: true }), `做壹隻磨 ${NUM.hats.make}%，下地下也會磨。自己造的壞了`, h("b", null, "不會不見"), "，用帽布修好。"),
       row(toHead(hats[0]), "佩佩頭上的可以拿下來，換給別隻戴。"),
       row(cicon("hatCloth"), "簽到、任務、地下收藏庫拿得到帽布和帽扣。")),
     h("div", { class: "nb-cta mn-cta" }, btn("去手作坊看看", () => { m.close(); go("workshop", { tab: "帽子" }); }, "primary"), btn("知道了", () => m.close(), "small"))));

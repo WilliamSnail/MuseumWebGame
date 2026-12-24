@@ -6,8 +6,8 @@
 
 /* 展台：掛在台子前面。以前掛帽子左邊，字多的那張（剩壹次）會把手機上的帽子整頂遮住 */
 .crate-stand > .crate-hat { left: 50%; top: calc(var(--fig) * .84); translate: -50% 0; } .crate-hatsay { display: block; margin-top: 2px; font: 700 var(--type-tiny)/1.3 var(--crate-sans); color: #ffd98a; } .crate-hatsay.out { color: #ffb3a4; }
-/* 小圖：掛在畫框下緣，左上是力氣、右上是角色 */
-.crate-tile > .crate-hat { left: 50%; top: 58px; translate: -50% 0; }
+/* 小圖：掛在佩佩腳邊，左上是力氣、右上是角色。下面第壹行就是本事，不能蓋到 */
+.crate-tile > .crate-hat { left: 50%; top: 50px; translate: -50% 0; }
 /* 首頁的抽屜：掛在格子下緣 */
 .crate-crew-one { position: relative; } .crate-crew-one > .crate-hat { left: 50%; bottom: -5px; translate: -50% 0; } .crate-crew-one > .crate-hat .hattag-in { padding: 1px 5px 2px 14px; background-position: -2px 0, 0 0; }
 

@@ -31,7 +31,7 @@ export const stockCorner = s => (s.hand.length ? `${s.hand.length} 頂` : "沒�
 // 圖下面：這隻會用的那頂不是滿的才掛吊牌；手上都不夠做，就掛最好的那頂
 export function stockMini(s) {
   const best = s.use || s.hand[0], bad = s.cap ? 0 : s.hand.filter(r => r.d <= 0).length;
-  return [best && best.d < 100 ? h("span", { class: "wb-tag" }, hatTag(best.d, { last: best.last })) : null, bad && !(best && best.d <= 0) ? h("small", { class: "wb-bad wb-fixme" }, `${bad} 頂要修`) : null].filter(Boolean);
+  return [best && best.d < 100 ? h("span", { class: "wb-tag" }, hatTag(best.d, { last: best.last, tiny: true })) : null, bad && !(best && best.d <= 0) ? h("small", { class: "wb-bad wb-fixme" }, h("span", null, `${bad} 頂`), "要修") : null].filter(Boolean);
 }
 
 // 按「做」會怎樣。先在抄出來的那份試壹次，造完還是不能做（靈感不夠……）就不造，素材不會白花
