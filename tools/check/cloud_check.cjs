@@ -66,7 +66,7 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
     if (!l.length) throw new Error("沒有這一份：寫「一直更新」「股票平常」這種份的名字"); return l;
   }
   if (kind === "mid") return midPlan(want);
-  if (kind === "iphone") return [{ name: "iPhone", os: "macos-26", slot: "mac", cmd: ["tools/check/iphone_shot.cjs", "--out", "cloud_out/iphone", ...(screens ? ["--screens", screens] : [])] }]; // slot 固定：全部的人加起來一次一台 Mac
+  if (kind === "iphone") return [{ name: "iPhone", os: "macos-26-intel", slot: "mac", cmd: ["tools/check/iphone_shot.cjs", "--out", "cloud_out/iphone", ...(screens ? ["--screens", screens] : [])] }]; // slot 固定：全部的人加起來一次一台 Mac。用 Intel 的：arm64 的常常沒有機器，排 15 分鐘就被 GitHub 取消（12-24 兩次）
   const all = kind === "ui" ? uniq(require("./ui_check.cjs").SCREENS.filter(s => !s.needLogin).map(s => s.id)) : [];
   const R = kind === "reach" ? require("./ui_reach.cjs") : null, keys = R && uniq(R.SCREENS.filter(s => (!want && !s.named) || (want && (want.includes(s.id) || want.includes(R.keyOf(s))))).map(R.keyOf)); // 指名一個畫面＝它的每一種樣子
   if (R && want) { const no = want.filter(x => !R.SCREENS.some(s => s.id === x || R.keyOf(s) === x)); if (no.length) throw new Error(`沒有這個畫面：${no.join("、")}`); }
@@ -193,7 +193,7 @@ function local(argv) {
   const { dispatch, runLog } = require("../release/gh_lib.cjs"), { logBody } = require("../release/wf_run.cjs");
   console.log(`分成 ${n} 份在 GitHub 上跑…`);
   { const w = require("../dev/team.cjs").warnClash(); if (w) console.log(w); } // 做到一半就先知道跟誰撞，不要等到上線（12-23）
-  const r = dispatch(WF, { kind, screens: val("--screens"), sizes: val("--sizes") }, { ref: br, maxMs: WAIT_MIN * 60000, onId: (id, url) => console.log(url) });
+  const r = dispatch(WF, { kind, screens: val("--screens"), sizes: val("--sizes") }, { ref: br, maxMs: WAIT_MIN * 60000, noRetry: kind === "iphone", queueMin: kind === "iphone" ? 40 : 10 /* Mac 要排比較久，重按會排到最後面 */, onId: (id, url) => console.log(url) });
   const said = runLog(r.id).split("\n").filter(l => l.startsWith("合起來\t")).map(logBody).filter(l => l.startsWith("│")).map(l => l.slice(1)).join("\n");
   console.log(said || (r.late ? `✗ 等了 ${WAIT_MIN} 分鐘還在跑，這裡不等了。跑完再看上面的網址，不要當成沒問題` : "✗ 沒有拿到結果（中途被取消或斷了），不要當成沒問題。看上面的網址")); // 12-24：全部畫面重量要 20 幾分鐘，以前等到 20 分鐘就安靜結束，看起來像沒事
   if (val("--photos")) { // 抓照片：每台一包，全部放進同一個資料夾
