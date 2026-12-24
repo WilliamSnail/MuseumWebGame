@@ -34,7 +34,7 @@ const SCREENS = [
   { id: "codex", name: "圖鑑" }, { id: "codex:foil", name: "圖鑑：閃卡" }, { id: "codex:foil:超稀有:大", name: "圖鑑：打開大的閃卡" }, { id: "codex:forbidden", name: "圖鑑：禁忌・突變" },
   { id: "office", name: "館長室" },
   { id: "office:upgrades", name: "館長室：升級" },
-  { id: "crate", name: "地下重造：木箱（決定 0207）" }, { id: "crate:pick", name: "地下重造：選隊員" }, { id: "crate:caps", name: "地下重造：選隊員（九頂鴨舌帽）" }, { id: "crate:lend", name: "地下重造：借館友的佩佩" }, { id: "crate:lent", name: "地下重造：借了壹隻" }, { id: "crate:lentgo", name: "地下重造：帶著借來的進場" }, { id: "crate:been", name: "地下重造：木箱，過過幾種過法" }, { id: "crate:board", name: "地下重造：B1 那場" },
+  { id: "crate", name: "地下重造：木箱（決定 0207）" }, { id: "crate:pick", name: "地下重造：選隊員" }, { id: "crate:caps", name: "地下重造：選隊員（九頂鴨舌帽）" }, { id: "crate:hold", name: "地下重造：場上有人拿著東西" }, { id: "crate:know", name: "地下重造：剛看懂牠" }, { id: "crate:lend", name: "地下重造：借館友的佩佩" }, { id: "crate:lent", name: "地下重造：借了壹隻" }, { id: "crate:lentgo", name: "地下重造：帶著借來的進場" }, { id: "crate:been", name: "地下重造：木箱，過過幾種過法" }, { id: "crate:board", name: "地下重造：B1 那場" },
   { id: "cellarlock", name: "地下：入口牆上的星盤鎖和銅門" }, // 1/4 才給玩家看
   { id: "cellarlock:lock", name: "地下：星盤鎖" }, // 12-18 重做，1/4 才給玩家看（#cellarlock 是開發用的預覽）
   { id: "cellarlock:door3", name: "地下：銅門（三張紙片）" },
@@ -49,7 +49,7 @@ const SCREENS = [
   { id: "casino:德州", q: "mock&holdem=full", name: "賭場：德州坐滿、輪到自己（假伺服器）" }, // ui:reach 量的在 ui_states.cjs（每個樣子都有）
   { id: "casino:餐車", name: "賭場：餐車（假伺服器）" },
   { id: "casino:大禮包", name: "賭場：大禮包（假伺服器）" },
-  { id: "casino:econ", name: "賭場：拚經濟小遊戲（假伺服器，12-18）" },
+  { id: "casino:拚經濟", name: "賭場：拚經濟（假伺服器）" },
   { id: "casino:我的", name: "賭場：我的（假伺服器）" },
   { id: "bank:首頁", name: "銀行：投資首頁（假資料）" }, { id: "bank:財報", name: "銀行：財報（假伺服器）" },
   { id: "bank:金流", name: "銀行：金流帳本（假伺服器）" },

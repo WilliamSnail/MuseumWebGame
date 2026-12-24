@@ -17,7 +17,7 @@ export async function makeArt(s, items = {}) { // items：隊員 id → 收藏�
     tex: u => (u.side === "foe" ? get(u.foe + ":" + frame(u), () => paperCanvas(img.get(u.foe), { i: frame(u), n: 3, size: u.big ? 384 : 256 })) : u.kind === "you" ? get("you", () => paperCanvas(img.get("you"))) : get(u.id + (ver[u.id] || ""), () => paperCanvas(img.get(u.id)))),
     thing: t => get("art:" + (t.art || "note"), () => paperCanvas(img.get("art:" + (t.art || "note")), { size: 192, edge: 0.9 })),
     async redo(id, it) { const t = paint(it), n = (ver[id] || 0) + 1, p = await loadImg(t); svg[id] = t; img.set(id, p); ver[id] = n; }, // 換了帽子（帽盒）：這隻重畫壹張
-    setFrame(id, k) { if (k == null) frames.delete(id); else frames.set(id, k); }, canvas: paperCanvas, svg: id => svg[id] || "", foeUrl: foe => FOE(foe),
+    setFrame(id, k) { if (k == null) frames.delete(id); else frames.set(id, k); }, canvas: paperCanvas, svg: id => svg[id] || "", foeUrl: foe => FOE(foe), thingUrl: t => "/" + SCENE_ART[t.art || "note"],
     clearFrames() { frames.clear(); }, free() { tex.forEach(t => t.dispose()); tex.clear(); img.clear(); },
   };
 }
