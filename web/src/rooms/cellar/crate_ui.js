@@ -20,8 +20,8 @@ import { fetchKey, fetchMark, fetchOf } from "../../../../shared/story/fetch.js"
 import { restOf, restSit } from "../../../../shared/cellar/chest.js";
 import { gainSan } from "../../../../shared/core/logic_base.js";
 import { capNote } from "../../../../shared/social/caps.js";
-import { hatDown, hatFree, hatUp } from "../../../../shared/social/hatcraft.js";
-import { crateAgain, crateGot, crateMarks, crateMine, crateMore, crateOwe, crateSettle, crateTake, crateWalk, crateWays } from "../../../../shared/cellar/pay.js";
+import { hatDown, hatUp } from "../../../../shared/social/hatcraft.js";
+import { crateAgain, crateGot, crateLeft, crateMarks, crateMine, crateMore, crateOwe, crateSettle, crateTake, crateWalk, crateWays } from "../../../../shared/cellar/pay.js";
 import { hatboxOf, hatboxUse } from "../../../../shared/cellar/hatbox.js";
 import { liveEvent } from "../../panels/ui_events.js";
 import { curWeek } from "../../panels/ui_story.js";
@@ -41,7 +41,7 @@ import { openRoomCard } from "./crate_room.js";
 import { walkDown } from "./crate_walk.js";
 import { NET } from "../../core/net_firebase.js";
 import { makePeople } from "./crate_people.js";
-import { dropRun, keepRun, readRun } from "./crate_keep.js";
+import { dropRun, keepRun, leftHats, readRun } from "./crate_keep.js";
 import { bdLeave } from "../../../../shared/cellar/board.js";
 import { crateNpc } from "./crate_npc.js";
 import { marksLent, marksZero } from "./crate_marks.js";
@@ -86,8 +86,8 @@ export async function mountCrate(root, o = {}) {
   const host = h("div", { class: "crate" }); root.append(host); let redraw = null, launch = null, told = "", told2 = "", pickId = ""; // told2：隊長選的地方告訴過伺服器沒；pickId：選的是哪壹個
   // 有人進出、準備好：重畫那壹塊；剛進隊伍的時候，把我帶的先告訴大家
   const people = makePeople({ onChange() { const p = people.party; if (p && p.phase === "lobby" && people.ready() && told !== people.pid + people.quota()) { told = people.pid + people.quota(); people.mineIs(team, bag); } if (!people.ready()) told = ""; else host.querySelectorAll(".crate-kept").forEach(x => x.remove()); if (!board) freeHats(); if (redraw) redraw(); }, onRun() { if (dead || board) return; if (launch) launch(); else play(); }, onLate: late, onOut() { if (!board) return; board.close(); board = null; freeHats(); open(true); } });
-  // 那場沒走完就沒有我了：出發記的帽子放掉。還在走、走完還沒拿的（隊伍不在準備的樣子）不放，等結算
-  const freeHats = () => { const p = people.party; if (!o.trial && hatFree(P, p && p.phase === "lobby" ? "" : people.pid)) persist(); };
+  // 那場沒走完就沒有我了：用過的帽子照磨，出發記的放掉。還在走、走完還沒拿的（隊伍不在準備的樣子）不放，等結算
+  const freeHats = () => { const p = people.party; if (!o.trial) leftHats(crateLeft(P, p && p.phase === "lobby" ? "" : people.pid)); };
 
   const crew = (n = 3) => team.slice(0, n).map(k => all().find(it => it.key === k)).filter(Boolean).concat(lentPal());
   // 借來的那隻（決定 0224）：另外接在自己的後面，不放進 team（長相壹樣的話 key 也壹樣，會認成自己的）
@@ -203,9 +203,9 @@ export async function mountCrate(root, o = {}) {
   async function play() {
     const net = people.ready() && people.party.phase === "running" ? people.net() : null, withThem = mates; mates = false; if (withThem && !net) { await noMates(); return; } if (net && !net.run) { if (walk) walk.gone(); walk = null; return; } if (net) going = trialScene(net.run.scene) || [SCENE_DAY].concat(scenes).find(x => x.id === net.run.scene) || SCENE_TRY; const sc = going, kept = net ? null : was, id = net ? net.run.id : kept ? kept.id : `${sc.id}:${nowMs()}`; was = null;
     const rm = !net ? inRoom : sc.room ? trialRun(trialRooms().find(r => r.id === sc.room), fill3(team.filter(k => all().some(it => it.key === k)))) : null, items = kept ? kept.crew : (rm ? rm.keys : team).slice(0, people.quota()).map(k => all().find(it => it.key === k)).filter(Boolean).map(it => Object.assign({}, it, { name: itemTitle(it), label: (P.pepes[it.key] || {}).nm || "" })).concat(net ? [] : lentPal());
-    // 記下這場戴的是哪幾頂帽子：結算以前不能送人、不能換（shared/social/hatcraft.js 的 hatDown）。壹個人的做了事才記（跟 keepRun 同時）；房間、試玩不磨，不記
-    const down = () => { if (o.trial || sc.room) return; const keys = net ? net.run.s.units.filter(u => u.owner === NET.me.id && u.kind === "pepe" && !u.lent).map(u => u.key) : items.filter(it => !it.lent).map(it => it.key); if (hatDown(P, id, net ? "party" : `v${P.visitor || 0}`, keys, todayStr())) persist(); };
-    if (net && !net.run.s.over) down();
+    // 記下這場戴的是哪幾頂帽子：結算以前不能送人、不能換（shared/social/hatcraft.js 的 hatDown）。壹個人的做了事才記（跟 keepRun 同時）；房間、試玩不磨，不記。壹起的每次送回來都更新用過的招，算過的不再記
+    const down = run => { if (o.trial || sc.room || ((P.cellar || {}).paid || []).includes(id)) return; const keys = net ? run.s.units.filter(u => u.owner === NET.me.id && u.kind === "pepe" && !u.lent).map(u => u.key) : items.filter(it => !it.lent).map(it => it.key); if (hatDown(P, id, net ? "party" : `v${P.visitor || 0}`, keys, todayStr(), net ? (crateMine(run.s, NET.me.id) || {}).hats : undefined)) persist(); };
+    if (net && !net.run.s.over) { down(net.run); net.on(down); }
     const w = walk || walkIn(sc), full = !been.has(sc.id); walk = w; if (webglOk() && !w.skipped) stage().rush = false; await w.covered; if (dead) { w.gone(); return; } been.add(sc.id);
     try { board = await openCrateBoard(host, { walk: w, full, scene: sc, want: wantIn(sc), net, crew: items, san: Math.max(10, P.sanity || 50), skills: Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)])), seed: (nowMs() + n++) % 2147483647 || 1, trial: o.trial, box: (NET.me && NET.me.id) || "", boxDone: !o.trial && ((P.cellar || {}).pay || {}).date === todayStr() && !!P.cellar.pay.chest, power: traitSum(P, "power"), bag, items: have(), hats: o.trial ? ["燈籠帽", "鐵鍋帽", "火氣頭帶"].map(hat => ({ hat, used: false })) : hatboxOf(P, todayStr()), wore: hat => { if (!o.trial && hatboxUse(P, todayStr(), hat)) persist(); }, take: (id, used) => (o.trial ? "" : crateTake(P, id, todayStr(), used)), recall: scSee(sc, crateMarks(P)) || (o.trial ? "" : crateAgain(P, sc, todayStr())), settle: rm && !rm.trial ? null : settleOf(sc, id), resume: kept && kept.s, keep: net || o.trial ? null : s => (s ? (down(), keepRun({ id, sc, crew: items, s, room: rm ? { keys: rm.keys, trial: !!rm.trial } : null })) : rm && !rm.trial ? dropRun() : 0 /* 算過的靠 paid 認，見 crate_keep.js */), room: rm ? cardOf(rm, sc) : null,
       onEnd: async (r, next) => { board = null; walk = null; if (dead) return; if (next === "lost") { lost(); return; } if (r.got && r.got.g.win) people.giveBack(); if (!(await after(r.got, sc)) || dead) return; if (next === "again") play(); else { inRoom = null; going = base; open(true); } } });
