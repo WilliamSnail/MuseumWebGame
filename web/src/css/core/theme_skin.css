@@ -209,7 +209,7 @@ body.reduce-motion .altar.fusing .altar-frog { animation: fadeout .3s forwards; 
 .vol-n { font-family: Georgia, var(--serif); text-align: right; color: var(--ink); }
 .demo-list { display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 0; }
 .demo-group { display: flex; flex-direction: column; gap: 6px; }
-.demo-g { font-size: .8125rem; color: var(--parch-sub); letter-spacing: .1em; }
+.demo-g { font-size: var(--type-small); color: var(--parch-sub); letter-spacing: .1em; }
 .demo-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .demo-btns .btn { min-height: 36px; padding: 4px 12px; font-size: .875rem; }
 @media (max-width: 760px) { .vol-row { grid-template-columns: 5.5em minmax(0, 1fr) 2.2em; gap: 8px; } }

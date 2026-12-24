@@ -29,6 +29,11 @@ const TAB = t => `await byText("[role=tab], .bank-tabs button, button", ${t}, "�
 const MODAL = (re, what) => ok(`has(".mini-layer, [aria-modal=true], .nb-layer", ${re})`, what);
 const FUND = [`await byText("button", /佩佩館藏成長基金/);`, `await type(".bk-in, input[inputmode=numeric]", 1000000);`];
 
+// 展廳：點壹座以後多壹列、打開篩選多兩排，都不能蓋到名牌、擠小佩佩（12-24）
+const hallGrow = (id, named) => [
+  { id, as: id + "+點壹座", ...(named ? { named } : {}), js: run(`await tap(".xh-p.full", "有東西的展台");`, ok(`has(".xh-pick:not([hidden])") || has(".mini-layer")`, "換壹件、拿下來的列")) },
+  { id, as: id + "+篩選", ...(named ? { named } : {}), js: run(`const tall = () => Math.min(...[...document.querySelectorAll(".xh-p.full .xh-a")].map(e => e.getBoundingClientRect().height));`, `await until(() => has(".xh-p.full .xh-a"), "展台上的佩佩"); const was = tall();`, `await tap(".xh-sift", "篩選");`, ok(`has(".xh-shelf.more .strip-filter")`, "篩選打開"), `await Z(500); if (tall() < was * .8) throw new Error("打開篩選以後，佩佩被擠小了：" + Math.round(was) + " → " + Math.round(tall()));`) },
+];
 const STATES = [
   TABLE("bet", "下注", `has(".seats button", /^下注/)`), TABLE("solo", "只有我", `has(".seats button", /邀人/)`), TABLE("play", "輪到我", `has(".seats button", /停牌/)`),
   TABLE("other", "別人的回合", `has(".seats", /等其他人要牌/)`), TABLE("over", "結果", `has(".seats-result")`), TABLE("five", "每人五張", `has(".seats-result")`),
@@ -82,9 +87,8 @@ const STATES = [
   { id: "lobby", as: "lobby+公佈欄", named: LATER, js: run(`(await import("/src/core/ui_core.js")).PANELS.board();`, ok(`has(".nb-board .nb-slip")`, "公告的清單")) },
   { id: "lobby", as: "lobby+公佈欄內文", js: run(`(await import("/src/core/ui_core.js")).PANELS.board();`, `await tap(".nb-board .nb-slip", "壹則公告");`, ok(`has(".nb-board .nb-read:not(.empty)")`, "公告的內文")) },
   ...["背包", "佩佩與書", "展廳", "賭場", "參觀者"].map(n => ({ id: "pass", as: "pass+" + n, named: LATER, js: run(`await byText(".nb-pass .nb-tab", /^${n}/);`, ok(`has(".nb-pass .nb-tab.on", /^${n}/)`, n + "那頁")) })),
-  { id: "hall", as: "hall+點壹座", js: run(`await tap(".xh-p.full", "有東西的展台");`, ok(`has(".xh-pick:not([hidden])") || has(".mini-layer")`, "換壹件、拿下來的列")) },
+  ...hallGrow("hall"), ...["silver", "low"].flatMap(c => hallGrow("hall:deco:" + c, "寶箱展台跟平常的展台同壹套樣式，改展廳的版面時點名量")), // 寶箱比較高，牆變矮時容易擠到
   { id: "hall", as: "hall+拿著壹件", named: LATER, js: run(`const c = await until(() => [...document.querySelectorAll(".xh-shelf .strip-item")].find(e => seen(e) && !e.querySelector(".used, .no")), "沒有展出的收藏"); c.click(); await Z(300);`, ok(`document.body.classList.contains("holding")`, "拿起來"), `await until(() => !document.querySelector(".fx-toast"), "提示走掉");`) },
-  { id: "hall", as: "hall+篩選", js: run(`const tall = () => Math.min(...[...document.querySelectorAll(".xh-p.full .xh-a")].map(e => e.getBoundingClientRect().height));`, `await until(() => has(".xh-p.full .xh-a"), "展台上的佩佩"); const was = tall();`, `await tap(".xh-sift", "篩選");`, ok(`has(".xh-shelf.more .strip-filter")`, "篩選打開"), `await Z(500); if (tall() < was * .8) throw new Error("打開篩選以後，佩佩被擠小了：" + Math.round(was) + " → " + Math.round(tall()));`) },
   { id: "hall", as: "hall+牆上的畫", named: LATER, js: run(`if (has(".xh-tiles button")) await byText(".xh-tiles button", /牆上的畫|畫和裝飾/); else return;`, ok(`has(".mini-layer")`, "牆上的東西")) },
   { id: "settings", as: "settings+壹般", named: LATER }, ...["聲音", "存檔", "怎麼玩"].map(n => ({ id: "settings", as: "settings+" + n, ...(n === "聲音" ? {} : { named: LATER }), js: run(`await byText(".set-tabs [role=tab]", /^${n}/);`, ok(`has(".set-tabs .on", /^${n}/)`, n + "那頁")) })),
   { id: "commission", as: "commission+壹鍵交件", js: run(`await byText("button", /壹鍵交/, "壹鍵交件");`, ok(`has(".ask .ad-list")`, "要交哪幾件"), `document.querySelector(".ask").setAttribute("data-only", "1");`) },
