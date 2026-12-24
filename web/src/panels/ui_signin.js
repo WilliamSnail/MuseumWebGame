@@ -199,7 +199,7 @@ export function openSignin(o = {}) {
     const head = h("div", { class: "sg-head" },
       h("p", { class: "sg-date" }, dayLabel(today)),
       h("p", { class: "sg-count" }, pv.free ? SIGNIN_TEXT.freeMode : done ? `累計第 ${n} 次簽到 ✓` : `今天是累計第 ${n} 次`),
-      pv.free ? null : h("p", { class: "sg-why" }, SIGNIN_TEXT.why, NUM.hats.open ? SIGNIN_TEXT.hat.split("{n}").join(NUM.hats.give.sign) : null));
+      pv.free ? null : h("p", { class: "sg-why" }, SIGNIN_TEXT.why, NUM.hats.open ? `每天另外有帽布 ${NUM.hats.give.sign} 塊，補簽沒有。` : null));
     const signBtn = pv.free ? null : done ? null : btn([icon("check"), " ", SIGNIN_TEXT.sign], () => doSign(), "primary big sg-sign");
     const stamp = done && !pv.free ? h("div", { class: "sg-stamp" + (result && !motionOff() ? " pop" : ""), html: ART.stamp("簽"), "aria-hidden": "true" }) : null;
     const gains = result ? h("section", { class: "sg-result", "aria-live": "polite" }, h("h3", null, "拿到了"),
