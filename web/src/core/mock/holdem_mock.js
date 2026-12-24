@@ -44,7 +44,7 @@ const HINTS = {
   lose: v => { const [xy, fu, kk, me] = v.seats, r = v.res; Object.assign(r, { winners: [fu.uid, kk.uid], pot: 25300000, rake: 30000, net: { [xy.uid]: -50000, [fu.uid]: 123000000, [kk.uid]: -12340000, [me.uid]: -380000 }, cards: { [me.uid]: [12, 25], [fu.uid]: [7, 20], [kk.uid]: [3, 16] }, names: { [me.uid]: "三條", [fu.uid]: "葫蘆", [kk.uid]: "壹對" }, pots: [{ amount: 1200000, winners: [fu.uid], elig: [me.uid, fu.uid, kk.uid] }, { amount: 24100000, winners: [fu.uid], elig: [fu.uid, kk.uid] }] }); me.stack = 0; kk.nick = "名字很長的館友老K"; },
   win: v => { const [xy, fu, kk, me] = v.seats; v.res = { hand: 12, how: "fold", winners: [me.uid], pot: 180000, rake: 9000, net: { [xy.uid]: -50000, [fu.uid]: -60000, [kk.uid]: -10000, [me.uid]: 111000 }, board: v.board, street: 2, pots: [{ amount: 180000, winners: [me.uid], elig: [me.uid] }], back: { uid: me.uid, amt: 230000 } }; v.board = v.board.slice(0, 4); },
 };
-function hintView(mode, me) { const f = HINTS[mode], v = holdemMockView(!f ? mode : mode === "lose" || mode === "win" ? "over" : "play", me); if (f) { f(v); if (v.phase === "play") v.pot = v.seats.reduce((a, s) => a + s.put, 0); } return v; }
+function hintView(mode, me) { const f = HINTS[mode], v = holdemMockView(!f ? mode : mode === "lose" || mode === "win" ? "over" : mode === "short" ? "full" : "play", me); if (f) { f(v); if (v.phase === "play") v.pot = v.seats.reduce((a, s) => a + s.put, 0); } return v; }
 // 旅客說的話：座位上的 say 換成伺服器給的樣子（shared/casino/holdem_say.js 的 t.talk）。?mock&holdem=talk ＝六個人坐滿、別人壹起說話，看泡泡會不會蓋到牌和底池；talk1 只有壹個人說（看得出是誰）；overtalk 攤牌以後贏的人說
 const SAY = ["同花順。我剛剛壹直不敢講。", "算你運氣好。", "剛剛那手，我記在小本子上了。", "喔？終於有人醒了。", "我忘記我坐哪裡了，喔，這裡。"]; // 兩句是最長的 14 字
 let round = 0; // 壹起說話的樣子每 4 秒半再說壹輪（倒數完會再要壹次畫面），泡泡壹直都在，好拍照
