@@ -166,7 +166,7 @@ T("榜單：只列名次、暱稱、數字；不放建議和提醒；沒有榜�
     { id: "full", title: "全勤", rows: [{ rank: 1, nick: "阿全", value: 7 }] }],
   tips: ["這是建議不該出現"], nudges: [{ nick: "小華", text: "這是提醒不該出現" }] };
   const t = G.dcBoardText(doc);
-  assert.ok(t.includes("11/02～11/08") && t.includes("小明") && t.includes("小美") && t.includes("12 格") && t.includes("阿全"), t);
+  assert.ok(t.includes("11/02～11/08") && t.includes("小明") && t.includes("小美") && t.includes("12 顆星") && t.includes("阿全"), t);
   assert.ok(!t.includes("不該出現") && !t.includes("@"), t);
 });
 

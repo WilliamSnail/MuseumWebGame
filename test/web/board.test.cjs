@@ -478,7 +478,7 @@ T("Discord 還沒放：快照照寫，posted 是 false；放了之後再跑，�
   assert.strictEqual(r2.status, "posted");
   assert.strictEqual(sent.length, 1);
   assert.strictEqual(JSON.stringify(db.docs.get("boards/2026-W46").boards), first, "數字是當時的");
-  assert.ok(sent[0].includes("甲　4 格"), sent[0]);
+  assert.ok(sent[0].includes("甲　4 顆星"), sent[0]);
 });
 T("Discord 發失敗：快照照寫，回報 failed，錯誤訊息沒有金鑰；再跑會補發", async G => {
   const db = fakeDb(seedOf(G));
@@ -508,7 +508,7 @@ T("強制：發過了也重算、再發一次", async G => {
   const r = await run(G, db, { opts: { now: RUN, force: true }, env: DISCORD, fetcher: okFetch(sent) });
   assert.strictEqual(r.status, "posted");
   assert.strictEqual(sent.length, 2);
-  assert.ok(sent[1].includes("甲　9 格"), sent[1]);
+  assert.ok(sent[1].includes("甲　9 顆星"), sent[1]);
 });
 T("強制但 Discord 壞了：還是記得發過", async G => {
   const db = fakeDb(seedOf(G)), sent = [];

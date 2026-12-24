@@ -81,6 +81,13 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
     }
     const id = e.to || e.id; if (e.item === "cocoa") { on.snd && on.snd("cocoa"); pop(id, "體力 ＋" + e.n, "good"); await sheet("calm", posOf(id)); } else if (e.item === "crib") { pop(id, "下次 ＋30%", "gold"); await sheet("see", posOf(id), 0.9); } else if (e.item === "umbrella") { on.snd && on.snd("block"); pop(id, "擋著了", "good"); await sheet("guard", posOf(id)); }
   }
+  // 寶箱：開了才知道是哪壹種。好的裡面有道具，就讓它浮起來，再飛到開的人那邊
+  async function unbox(e, ev, s) {
+    const b = view.box && view.box(e.thing); if (!b || b.opened) return; const n = b.next || {}, t = s.things.find(x => x.id === e.thing), f = ev.find(x => x.t === "found"), a = f && ITEM_ART[f.item], y = f && s.units.find(u => u.kind === "you" && u.owner === f.who); b.next = null;
+    const pic = a ? standee(texOf(paperCanvas(await loadImg("/" + a[0]), { i: a[1], n: a[2] })), 0.5, { glow: 0.9 }) : null; if (pic) { pic.rotation.x = -0.42; pic.castShadow = false; pic.renderOrder = 8; }
+    await b.open({ st, kind: t.chest, gold: n.gold, pic, burst, then: n.then, snd: k => on.snd && on.snd("box-" + k) });
+    if (pic) { const p = pic.getWorldPosition(new Vector3()), q = y && piece(y.id) ? posOf(y.id) : p.clone(); view.props.add(pic); pic.position.copy(p); q.y += 0.45; await st.run(0.36, (k, x) => { pic.position.lerpVectors(p, q, x); pic.position.y += hop(x) * 0.4; pic.scale.setScalar(0.52 - 0.3 * x); }, linear); freeAll(pic); if (y) catchIt(y.id); }
+  }
   // from：剛剛出手的是從哪裡來的，被打到的往反方向退
   async function play(ev, s) {
     view.set(s); const later = []; let n = 0, from = null; const nm = id => (s.units.find(u => u.id === id) || {}).name || "";
@@ -99,6 +106,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "calm" && g) { view.face && view.face(e.id, 2); on.snd && on.snd("calm"); pop(e.id, "安靜了", "gold"); later.push(sheet("stamp", posOf(e.id))); await HOLD(420); if (!s.over) { const m = g.userData.pic.material; await st.run(0.45, x => { m.opacity = 1 - x; g.userData.base.scale.setScalar(1 - x * 0.98); }); } }
       else if (e.t === "down" && g) { on.snd && on.snd("down"); const b = g.userData.body; await st.run(0.32, x => { b.rotation.z = 1.25 * x; b.position.x = 0.34 * x; b.position.y = 0.12 * x; }, easeIn); pop(e.id, "蹲著不動了", "us"); }
       else if (e.t === "up" && g) { on.snd && on.snd("up"); if (e.by && e.by !== e.id && body(e.by)) { const [dx, dz] = dir(e.by, e.id); later.push(lunge(e.by, dx, dz, 0.3, 0.3)); } const b = g.userData.body; await st.run(0.3, x => { b.rotation.z = 1.25 * (1 - x); b.position.x = 0.34 * (1 - x); }); later.push(catchIt(e.id), sheet("calm", posOf(e.id), 0.8)); }
+      else if (e.t === "see") await unbox(e, ev, s);
       else if (e.t === "known" && g) await studied(e);
       else if (e.t === "hush") { on.snd && on.snd("hush"); await sheet("calm", posOf(e.to)); pop(e.to, "慢下來了", "good"); }
       else if (e.t === "heard") { on.snd && on.snd("hush"); pop(e.id, "牠在聽", "gold"); later.push(sheet("calm", posOf(e.id))); await HOLD(260); }
