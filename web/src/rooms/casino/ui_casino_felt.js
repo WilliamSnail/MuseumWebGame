@@ -47,7 +47,7 @@ export function gameNav(games, cur, go, busy) {
   }));
 }
 // 立體的發牌（three.js 很大，看到牌桌才載）：桌子每次重畫完叫壹次，多出來的牌會飛進來、暗牌會掀開。root 沒有就是離開牌桌了
-// 單人 21 點（.blackjack）整張桌子都是立體的（blackjack_table_3d.js）；德州只有牌會飛（casino_cards_3d.js）
+// 21 點（.blackjack、同桌 .seats）和德州整張桌子都是立體的（blackjack_table_3d.js）；牌的飛和掀在 casino_cards_3d.js
 // 載好以前先放同色的底（.gl-wait，不是平面的桌子：平的換成立體那壹下很刺眼，翊文 12-23）；等太久才給平面的，讓人先玩
 const WHOLE = ".blackjack, .seats"; // 整張桌子都是立體的：單人和同桌 21 點
 const NONE = { cardsDrawn() {}, tableDrawn() {}, tableChip() {}, tableWin() {} };
