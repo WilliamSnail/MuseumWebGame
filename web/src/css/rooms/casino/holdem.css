@@ -51,6 +51,8 @@
 .hd-felt .seats-tip { font-size: var(--type-small); text-wrap: balance; }
 
 .hd-felt .seats-bub { text-wrap: balance; }
+/* 小尖角指著說話的人的名牌：電腦泡泡在名牌下面，尖角朝上；手機在名牌上面，朝下（上面那位照舊朝上） */
+.hd-felt .seats-bub::after { content: ""; position: absolute; left: 22px; bottom: 100%; border: 6px solid #0000; border-top-width: 0; border-bottom: 7px solid #FBF5E6; } .hd-felt :is(.at-ru, .at-rl) > .seats-bub::after { left: auto; right: 22px; }
 
 /* 右欄：這手的紀錄、旅客說的話 */
 .nb-casino .seats-pane .hd-talk { flex: none; min-height: 0; max-height: 110px; } .seats-round > * { display: inline-block; margin-right: 12px; white-space: nowrap; } .seats-round small { font-size: var(--type-small); font-weight: 400; }
@@ -61,7 +63,7 @@
   .hd-lvs.one { top: max(14%, 66px); }
   /* 說的話接在名牌下面、往下長（12-25）：不蓋名字和籌碼數。有寫「最後的動作」的時候，蓋在那行上面 */
   .hd-felt .seats-seat:not(.at-me) > .seats-bub { bottom: auto; top: calc(100% + 3px); } .hd-felt .seats-seat:not(.at-top, .at-me):has(> .seats-state) > .seats-bub { top: calc(100% - 28px); }
-  .hd-felt .seats-seat.at-top > .seats-bub { left: auto; right: calc(50% + 8px); min-width: 0; max-width: none; white-space: nowrap; }
+  .hd-felt .seats-seat.at-top > .seats-bub { left: auto; right: calc(50% + 8px); min-width: 0; max-width: none; white-space: nowrap; } .hd-felt .at-top > .seats-bub::after { left: auto; right: 34px; }
   .hd-felt .at-ru .blackjack-spot, .hd-felt .at-lu .blackjack-spot { top: 58px; }
   .hd-felt .seats-empty.at-top { --sw: clamp(104px, 19cqw, 176px); }
   .seats.hd-felt.gl .at-ru { top: 12%; right: 8.5%; }
@@ -71,7 +73,7 @@
     .hd-felt .at-top .seats-state { z-index: 2; left: calc(50% - 8px); right: auto; top: calc(100% - 22px); }
     .hd-felt .at-top .blackjack-spot { position: relative; left: auto; top: auto; } .hd-felt .at-top > .seats-btn { left: auto; right: calc(50% + 180px); top: 12px; }
     .hd-felt .at-lu .blackjack-spot, .hd-felt .at-ru .blackjack-spot { top: 4px; }
-    .hd-felt .seats-seat:not(.at-top, .at-me):has(> .seats-state) > .seats-bub { top: calc(100% + 3px); } .hd-felt .seats-seat.at-top > .seats-bub { right: auto; left: calc(50% - 8px); }
+    .hd-felt .seats-seat:not(.at-top, .at-me):has(> .seats-state) > .seats-bub { top: calc(100% + 3px); } .hd-felt .seats-seat.at-top > .seats-bub { right: auto; left: calc(50% - 8px); } .hd-felt .at-top > .seats-bub::after { left: 6px; right: auto; }
   }
   /* 又矮又窄（900×560）：名牌縮短，別人手邊的籌碼收起來（數字在名牌上） */
   @container ((max-width: 1000px) and (max-height: 340px)) or ((max-width: 860px) and (max-height: 440px)) {
@@ -117,7 +119,8 @@
   .hd-felt .at-rl .blackjack-spot { width: 38px; }
   /* 說的話放在名牌上緣外面（牌那一排；蓋牌的人那裡是空的）：手機沒有另外一行狀態，照原本的位置會蓋住名字和「蓋牌」（12-24）。上面那位放名牌下面 */
   .hd-felt .seats-seat:not(.at-me) > .seats-bub { bottom: 54px; max-width: 150px; /* 左右兩位同時說話也不會碰到 */ } .hd-felt .seats-seat.at-top > .seats-bub { bottom: auto; top: calc(100% + 3px); left: 52px; min-width: 0; max-width: none; white-space: nowrap; }
-  .hd-felt .seats-seat:not(.at-top, .at-me):has(> .seats-bub) .blackjack-spot b { visibility: hidden; } /* 說話的那幾秒，他自己下多少先收起來，不然會露出半截 */
+  .hd-felt .seats-seat:not(.at-top, .at-me) > .seats-bub::after { bottom: auto; top: 100%; border-width: 7px 6px 0; border-color: #FBF5E6 #0000 #0000; } .hd-felt .at-top > .seats-bub::after { left: 14px; }
+  .hd-felt .seats-seat:not(.at-top, .at-me):has(> .seats-bub) :is(.blackjack-spot b, .seats-tag) { visibility: hidden; } /* 說話的那幾秒，他自己下多少、名牌上緣的「客」先收起來，不然會露出半截 */
   /* 最後動作的那個人：金色小牌貼在他的名牌上緣（其他人的寫在名牌那壹行） */
   .hd-felt .seats-state:not(.hd-last) { display: none; } .hd-felt .seats-state.hd-last { position: absolute; z-index: 2; left: 0; top: 29px; padding: 1px 7px; font-weight: 700; color: #2A1A08; background: linear-gradient(#FFE9AE, #E0B04C); border-color: #FFF0B8; } .hd-felt .at-top .seats-state.hd-last { left: 100px; top: calc(100% - 20px); /* 貼在他的牌下緣，跟別的位子壹樣；底下是桌布的標誌 */ } .hd-felt .at-rl .hd-last.hd-last, .hd-felt .at-ru .hd-last.hd-last { left: auto; right: 0; }
   .hd-felt .at-me .seats-line { display: block; } .hd-felt .at-me .seats-name { grid-row: auto; } .hd-felt .at-me .seats-plate { width: 112px; } .hd-felt .at-me .hd-row .seats-heap { width: 36px; height: 30px; } .hd-felt .at-me > .seats-btn { left: auto; right: 8px; top: 4px; }

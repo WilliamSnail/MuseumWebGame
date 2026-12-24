@@ -17,7 +17,7 @@ import { markWait, waitIn } from "./casino_mark.js";
 import { bjPause, flyCards, gameIntro } from "./ui_casino_felt.js";
 import { bankPane, roomy, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
-import { SHOW_MS, isShowdown, sayTimes, showSteps, showView } from "./holdem_show.js";
+import { SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView } from "./holdem_show.js";
 import { holdemFriends, openHoldemInvite } from "./ui_casino_holdem_npc.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
 
@@ -87,11 +87,11 @@ async function runShow(st, prev, v) {
   const mine = prev.seats.find(s => s.me), show = st.show = { hand: v.hand, board: prev.board.length, up: false, mine: mine && mine.hole }, on = () => st.show === show && alive(st);
   const step = async (ms, sfx) => { if (!on()) return; if (sfx) casSfx(sfx); draw(); await bjPause(st, () => (on() ? st : null), ms); };
   st.skip = false; speak(st, prev, v, true); // 攤牌以前說的（全下、別人的反應）先冒
-  await step(SHOW_MS.pot); show.up = true; await step(SHOW_MS.cards, "dealer");
+  await step(SHOW_MS.pot); show.up = true; const up = Date.now(); await step(SHOW_MS.cards, "dealer");
   for (const n of showSteps(show.board)) { show.board = n; await step(n === 3 ? SHOW_MS.flop : SHOW_MS.street, "deal"); }
   await step(SHOW_MS.result);
   if (!on()) return;
-  st.show = null; st.skip = false; sounds(prev, st.view, seatMe(st)); speak(st, st.view, st.view); draw();
+  st.sayAt = sayAfter(st.sayAt || 0, st.skip ? Date.now() : up); st.show = null; st.skip = false; sounds(prev, st.view, seatMe(st)); speak(st, st.view, st.view); draw();
 }
 // 旅客說話（shared/casino/holdem_say.js）：伺服器壹口氣做完好幾位的動作，話照動作的順序壹句壹句冒（holdem_show.js 的 sayTimes）。before：攤牌還沒演，結算才說的（end）先留著
 function speak(st, prev, v, before) {
