@@ -116,7 +116,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `og-` | `origin.css` | 圖書館的零件（12-22，決定 0212）：`og-bk`（一本書的封面）、`og-desk`（書桌）、`og-case`（書櫃）、`og-chip`（類別的皮書籤）、`og-tabs`、`og-logs`（紀錄的三顆鈕）；`og-c-類別` 只帶顏色和封面圖 |
 | `cellar-` | `cellar.css`、`onescreen.css` | 舊的地下收藏庫首頁（已退役）；`cellar-onescreen`（套骨架）、`cellar-entry`、`cellar-facts`、`cellar-buff`、`cellar-power` 在 `onescreen.css` |
 | `crate-` | `crate.css`、`crate_home.css`、`crate_pick.css`、`crate_room.css`、`crate_walk.css` | 地下重造（決定 0207）。`crate.css`：石牆、銅牌、石鈕這些材質，還有場景、結果的卡、平面版；`crate_home.css`：木箱頁和「找誰一起下去」；`crate_pick.css`：選隊員。畫面檔 `web/src/rooms/cellar/`（`crate_*`、`board_*`） |
-| `codex-` | `onescreen.css` | 圖鑑室套骨架：`codex-onescreen`、`codex-stage`（主區的框）、`codex-filter`（篩選）、`codex-no-side`（沒有側欄的頁籤）。說明牌和格子用 `cx-` |
+| `codex-` | `onescreen.css` | 圖鑑室套骨架：`codex-onescreen`、`codex-stage`（主區的框）、`codex-filter`（篩選）、`codex-no-side`（沒有側欄的頁籤）。說明牌和失敗作的格子用 `cx-`，牆用 `cxw-` |
 | `room-` | `onescreen.css`、`landscape.css` | 各房間共用的標題列（`room-head`） |
 | `nav-` | `theme_skin.css`、`lobby.css` | 上面的導覽列 |
 | `note-` | `onescreen.css`、`ui.css` | 委託單（`note-card`） |
@@ -138,6 +138,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `nb-` | `board.css` | 佈告欄（notice board）、登入／簽到彈窗也用 |
 | `fx-` | `fx.css` | 特效、拖放（`fx.js`）；`fx-drop-hover` 等 |
 | `cx-` | `codex.css`、`ui.css`、`coop.css` | 圖鑑的格子和說明牌：`cx-grid`、`cx-detail`（說明牌）、`cx-info`（說明牌的字和鈕）、`cx-peek`（矮手機暫時貼在頁籤下）。舊的地下探險的畫面（單人與合作共用：英雄卡、成員、寵物；已退役） |
+| `cxw-` | `codex_wall.css` | 圖鑑的牆（12-24，`ui_codex_wall.js`）：小頁 `cxw-pg`、格子 `cxw-g`／`cxw-c`、四顆星 `cxw-stars` |
 | `cxh-` | `coop.css` | 舊的合作地下的大廳側欄（已退役） |
 | `cas-` | `casino.css` | 賭場 |
 | `st-` | `theme_skin.css`、`ui.css`、電腦版 `status_bar.css`、手機版 `status_bar_phone.css` | 狀態列（status） |
