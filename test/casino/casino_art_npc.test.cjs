@@ -48,5 +48,25 @@ T("錢包先出，不夠集團補", G => {
   assert.strictEqual(r.length, 1);
   assert.ok(before - G.wuHave(W.house, "g-arts") > 0);
 });
+T("拿出來拍：滿兩週、一天一幅、缺錢集團先；館友買走守恆、錢回集團；流標冷卻", G => {
+  const C = G.NUM.art, W = world(G), w = works(G, 3);
+  buy(G, W, w); buy(G, W, w, add(DAY, 1));
+  const held = Object.keys(W.book.works); assert.strictEqual(held.length, 3);
+  const offer = d => G.casArtNpcOffer(W.house, W.book, w, d, LIST);
+  assert.strictEqual(offer(add(DAY, C.npcHoldDays - 1)).length, 0, "沒滿兩週");
+  const d = add(DAY, C.npcHoldDays), o = offer(d);
+  assert.strictEqual(o.length, 1); assert.strictEqual(offer(d).length, 0, "一天一次");
+  const me = { chips: o[0].price + 10 }, snap = () => G.casBookTotal(G.casBookSnap([me], W.house, 0, null));
+  const s0 = snap(), b0 = W.house.budget, unit0 = G.wuHave(W.house, "g-arts");
+  assert.strictEqual(G.casArtNpcSold(W.house, W.book, me, { id: o[0].id, price: o[0].price - 1, day: d, uid: "u1" }, LIST), null);
+  const r = G.casArtNpcSold(W.house, W.book, me, { id: o[0].id, price: o[0].price, day: d, uid: "u1", name: "小明" }, LIST);
+  assert.ok(r); assert.strictEqual(snap(), s0); assert.strictEqual(me.chips, 10); assert.strictEqual(W.house.budget - b0, r.fee);
+  assert.ok(Math.abs(G.wuHave(W.house, "g-arts") - unit0 - (r.price - r.fee)) <= 5);
+  assert.ok(!W.book.works[o[0].id].npcId); assert.strictEqual(W.book.works[o[0].id].own.u1, "小明");
+  const d2 = add(d, 1), p = offer(d2)[0]; assert.ok(p && p.id !== o[0].id);
+  assert.ok(G.casArtNpcUnsold(W.book, p.id, d2));
+  assert.ok(!offer(add(d2, 1)).some(x => x.id === p.id), "流標要等");
+  C.npcReturnAfter = 1; const q = offer(add(d2, 2)); if (q[0]) { G.casArtNpcUnsold(W.book, q[0].id, add(d2, 2)); assert.ok(!W.book.works[q[0].id].npcId); }
+});
 console.log(`旅客帶走架上的畫：${pass} 過 ${fail} 敗`);
 process.exit(fail ? 1 : 0);
