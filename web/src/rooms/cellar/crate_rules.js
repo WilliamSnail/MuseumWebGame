@@ -11,6 +11,8 @@ import { DEFAULT_PICK, isUnlocked } from "../../../../shared/core/logic_base.js"
 import { P, itemHTML } from "../../core/ui_core.js";
 import { h, snd } from "../../core/ui_dom.js";
 import { gotMedal } from "./crate_got.js";
+import { hatMatIcon } from "../../core/ui_hat.js";
+import { HAT_MATS } from "../../../../shared/social/hatcraft.js";
 import { crateIcon, hatMark } from "./board_icons.js";
 
 const ACTS = [["push", "站到牠旁邊推，力氣大推得多"], ["shove", "把牠推退壹格，撞到東西會痛"], ["look", "看牠怕什麼、缺什麼"], ["talk", "看懂了，才問得出口"], ["see", "翻翻旁邊的東西"], ["use", "把牠缺的拿給牠"], ["help", "蹲著不動的隊友站起來"]];
@@ -39,7 +41,7 @@ export function openRules(host, o = {}) {
       h("div", { class: "l" }, h("section", { class: "b" }, head("動作", "點地上的圓點就走過去"), h("ul", { class: "crate-rl-acts" }, ACTS.map(([k, s]) => h("li", null, crateIcon(k), h("b", null, BD_TEXT.acts[k]), h("span", null, s))))),
       h("section", { class: "c" }, head("地上的記號"), h("ul", { class: "crate-rl-marks" }, MARKS.map(k => { const [t, s] = bdTip(k).split("："); return h("li", null, h("i", { class: "m-" + k, "aria-hidden": "true" }), h("span", null, h("b", null, t.replace("▲ ", () => "")), s)); })))),
       h("section", { class: "d" }, head("佩佩的長相有什麼用", team.length ? "打勾的這次有帶" : ""), parts(team)),
-      h("section", { class: "e" }, head("拿得到什麼", "都是靈感"), h("ul", null, [[W.first, N.first], [W.way, N.way], [W.today, N.today, "壹天壹次"], [W.again, N.again, `壹天 ${N.againDay} 次`], [W.mate, N.mate, "每多壹個"], [W.chest, NUM.cellarMap.chestInsp, "壹天壹次，另外有壹樣道具"]].map(([t, n, s]) => h("li", null, gotMedal("insp"), h("b", null, "+" + n), h("span", null, t, s ? h("small", null, s) : null)))))),
+      h("section", { class: "e" }, head("拿得到什麼", NUM.hats.open ? "沒寫的都是靈感" : "都是靈感"), h("ul", null, [[W.first, N.first], [W.way, N.way], [W.today, N.today, "壹天壹次"], [W.again, N.again, `壹天 ${N.againDay} 次`], [W.mate, N.mate, "每多壹個"], [W.chest, NUM.cellarMap.chestInsp, "壹天壹次，另外有壹樣道具"]].map(([t, n, s]) => h("li", null, gotMedal("insp"), h("b", null, "+" + n), h("span", null, t, s ? h("small", null, s) : null))).concat(NUM.hats.open ? [["cloth", "帽布", "第壹次走贏", NUM.hats.give.win], ["clasp", "帽扣", "開到好的寶箱", NUM.hats.give.chest]].map(([k, name, t, n]) => h("li", null, hatMatIcon(HAT_MATS[k]), h("b", null, "+" + n), h("span", null, name, h("small", null, t + "，壹天壹次")))) : [])))),
     h("button", { type: "button", class: "crate-rl-x", onClick: close }, "捲起來")));
   host.append(veil); return veil;
 }

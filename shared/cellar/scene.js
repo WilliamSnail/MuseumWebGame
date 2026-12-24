@@ -171,11 +171,12 @@ export function scDayMix(base, day) {
 //   換完要過得了 scCheck（走得到、離樓梯口夠遠）；不過就換下壹種擺法，都不行才用原來的。自己畫了地圖的場景不換
 export function scDaily(sc, day, base = sc.base) {
   if (!sc || sc.map || !SCENE_MAPS[base]) return sc;
+  const own = sc.decor && base === sc.base ? sc.decor : null, W = NUM.cellarBoard.w; // 場景自己指定的擺設要留著，只跟著左右對調（12-24：以前換成底圖的，椅子那場沒有椅子）
   for (let k = 0; k < 8; k++) {
-    const m = scDayMix(base, k ? `${day}#${k}` : day), foes = m.foes.slice(), spots = m.puts.concat([m.goal], m.entry), used = new Set(), take = l => { const p = l.find(q => !used.has(q.join())); if (p) used.add(p.join()); return p; };
+    const m = scDayMix(base, k ? `${day}#${k}` : day), foes = m.foes.slice(), spots = m.puts.concat([m.goal], m.entry), decor = own ? own.map(([k, x, y]) => [k, m.flip ? W - 1 - x : x, y]) : m.decor, used = new Set(own ? decor.map(d => d[1] + "," + d[2]) : []), take = l => { const p = l.find(q => !used.has(q.join())); if (p) used.add(p.join()); return p; };
     const put = [], main = (sc.put || []).filter(p => p.foe && !p.extra), rest = (sc.put || []).filter(p => p.foe && p.extra); let ok = true;
     for (const p of main.concat(rest)) { const at = take(foes); if (!at) ok = false; put.push(Object.assign({}, p, { at })); } for (const p of (sc.put || []).filter(x => !x.foe)) { const at = p.id === sc.goalAt && !used.has(m.goal.join()) ? take([m.goal]) : take(spots); if (!at) ok = false; put.push(Object.assign({}, p, { at })); }
-    if (!ok) continue; const out = Object.assign({}, sc, { base, map: m.map, high: m.high, lamps: m.lamps, decor: m.decor, start: m.start, put: (sc.put || []).map(p => put.find(q => q.id === p.id)) }); if (!scCheck(out).length) return out;
+    if (!ok) continue; const out = Object.assign({}, sc, { base, map: m.map, high: m.high, lamps: m.lamps, decor, start: m.start, put: (sc.put || []).map(p => put.find(q => q.id === p.id)) }); if (!scCheck(out).length) return out;
   } return sc;
 }
 // 這壹週每層的常設場景：{ 1: 場景, … }。輪到哪張底圖就用寫在那張底圖上的場景；那張還沒有人寫，就把那層原來的（fallback）擺到那張圖上。day：有給就換成今天的擺法（scDaily）

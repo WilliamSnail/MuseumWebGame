@@ -25,7 +25,7 @@ import { choiceFlat } from "./choice.js";
 import { voteDay } from "./vote.js";
 import { fetchOf } from "./fetch.js";
 import { mapMarkKey } from "../world/map.js";
-import { hatSwaps } from "../social/hatcraft.js";
+import { hatGiveOf, hatSwaps } from "../social/hatcraft.js";
 
 // ---------- 固定的種類（排程只能從這裡挑；要新的種類得寫程式、走一般的 PR） ----------
 // 任務：when ＝ daily（只能當每日任務）、weekly（只能當每週任務）、both；min ＝大約幾分鐘做得完（檢查「每天做得完」用）
@@ -609,7 +609,11 @@ export function yugaLine(P, W) {
   return null;
 }
 export function yugaMarkSaid(P, id, today) { const S = storyState(P); S.said[id] = today || true; }
-// 領任務的獎勵（只有那一週領得到）。每週任務多給週章
+// 造帽子的素材（決定 0231；還沒打開是空的）：放進獎勵的 items，背包、紀錄、「領到了」那句就都有
+const withHat = (P, items, why) => { const g = hatGiveOf(P, why); return g ? items.concat(Array(g.n).fill(g.id)) : items.slice(); };
+// 每週任務全做完的那壹份（任務板先給看的、真的給的，都讀這裡）
+export const weekBonusReward = (P, W) => Object.assign({}, W.weeklyBonus, { items: withHat(P, W.weeklyBonus.items, "week"), stamps: (W.weeklyBonus.stamps || 0) + NUM.story.stampAllBonus });
+// 領任務的獎勵（只有那一週領得到）。每週任務多給週章。今天領到第 NUM.hats.taskAt 個每日任務多壹份帽布：照領的那天算，補做的不會多拿
 export function claimTask(P, W, id, today) {
   if (!P || isFree(P)) return { ok: false, reason: "自由模式沒有任務" };
   if (!W || W.past) return { ok: false, reason: "這週已經過了" };
@@ -617,7 +621,8 @@ export function claimTask(P, W, id, today) {
   if (!t || !st || !st.done) return { ok: false, reason: "還沒做完" };
   if (st.claimed) return { ok: false, reason: "領過了" };
   st.claimed = today;
-  const r = Object.assign({}, t.reward, { items: t.reward.items.slice(), stamps: t.weekly ? NUM.story.stampPerTask : 0 });
+  const cloth = !t.weekly && W.daily.filter(x => S.tasks[x.id] && S.tasks[x.id].claimed === today).length === NUM.hats.taskAt;
+  const r = Object.assign({}, t.reward, { items: cloth ? withHat(P, t.reward.items, "task") : t.reward.items.slice(), stamps: t.weekly ? NUM.story.stampPerTask : 0 });
   give(P, S, r, today, id);
   return { ok: true, reward: r };
 }
@@ -652,7 +657,7 @@ export function claimWeekBonus(P, W, today) {
   if (weekBonusState(P, W) !== "ready") return { ok: false, reason: weekBonusState(P, W) === "claimed" ? "領過了" : "每週任務還沒都做完" };
   const S = storyState(P), rec = S.weeks[W.label] || (S.weeks[W.label] = { fb: W.fallback, first: today, bonus: {} });
   rec.weekBonus = today;
-  const r = Object.assign({}, W.weeklyBonus, { items: W.weeklyBonus.items.slice(), stamps: (W.weeklyBonus.stamps || 0) + NUM.story.stampAllBonus });
+  const r = weekBonusReward(P, W);
   give(P, S, r, today, `${W.label}/week`);
   return { ok: true, reward: r };
 }

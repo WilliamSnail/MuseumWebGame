@@ -150,7 +150,7 @@ function ownDesk(c, it) {
   const put = () => amountPop(kit, "撥進基金帳戶", `從你的籌碼撥。手上有 ${fmt(v.cash)}。`, Math.max(0, v.cash), "撥進", amt => send({ op: "leadPut", amt }), [1000000, 5000000, 10000000]);
   const back = c.back ? h("button", { type: "button", class: "bank-fg-back", "aria-label": "回全部的基金", onClick: c.back }, "←") : null;
   if (!L) return [h("header", { class: "bank-fg-dh" }, back, h("div", { class: "bank-fg-name" }, h("h3", null, "開壹檔自己的基金"), h("small", null, "館友可以申購，你來操作"))),
-    h("ul", { class: "bank-cp-rules" }, [`先撥錢進基金帳戶，值 ${fmt(cfg.leadMin)} 以上就能開放申購。`, "切到基金帳戶買賣館外股和外匯；申購你基金的人，錢照比例跟著動。", `持有人賺到創新高的部分，週結時抽 ${cfg.feePct}% 績效費給你。`, "基金裡有別人的錢時，你自己要留壹部分單位，不能全拿走。"].map(t => h("li", null, t))),
+    h("ul", { class: "bank-cp-rules" }, [`先撥錢進基金帳戶，值 ${fmt(cfg.leadMin)} 以上就能開放申購。`, "切到基金帳戶買賣館外股和外匯；有人申購、贖回時，系統會照持股比例替基金買賣。", `持有人賺到創新高的部分，週結時抽 ${cfg.feePct}% 績效費給你。`, "基金裡有別人的錢時，你自己要留壹部分單位，不能全拿走。"].map(t => h("li", null, t))),
     h("button", { type: "button", class: "bank-fg-go", onClick: put }, "撥錢進基金帳戶")];
   const x = ownFund(R), take = () => amountPop(kit, "從基金帳戶拿回", `只能拿現金，現在 ${fmt(L.chips)}。${L.minOwn ? `你自己至少要留 ${fmt(L.minOwn)}。` : ""}`, L.chips, "拿回", amt => send({ op: "leadTake", amt }), [1000000, 5000000, 10000000]);
   const more = tabbed([["mix", "持股比例"], ["tl", "最近買賣"], ["view", "館友看到的樣子"]], "fundMore", "more", "看什麼", k => (k === "tl" ? tradeList(x) : k === "view" ? [profileBox(x, cfg), sayLine(x), mixBars(x), h("p", { class: "bank-fg-hint" }, "館友看得到淨值線、持股比例、最近的買賣；看不到股數和你別的錢。")]

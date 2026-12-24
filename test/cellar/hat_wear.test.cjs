@@ -92,5 +92,33 @@ T("不磨的：試玩、試煉和劇情的房間、自由模式、還沒打開�
   const F = G.newProfile("free"); F.pepes[k] = { n: 1 }; assert.deepStrictEqual(J(G.crateSettle(F, SC, r, o).worn), []); const Q = OFF.newProfile("challenge"); Q.pepes[k] = { n: 1 }; Q.pepes[keyOf(CAP)] = { n: 1 }; const was = J(Q.hats); assert.deepStrictEqual(J(OFF.crateSettle(Q, SC, Object.assign({}, r, { hats: [{ key: k, lv: "big" }, { key: keyOf(CAP), lv: "big" }] }), o).worn), []); assert.deepStrictEqual(J(Q.hats), was);
   const old = J(r); delete old.hats; assert.deepStrictEqual(J(G.crateSettle(own(G, [["三層帽", 95]]), SC, old, o).worn), []); const gone = own(G, []); assert.deepStrictEqual(J(G.crateSettle(gone, SC, Object.assign({}, r, { id: id + "g" }), o).worn), [], "那隻已經送走了");
 });
+T("結算以前不能把佩佩送走、換帽子；結算照出發時記的那頂磨，不會躲掉、也不會磨到別隻", () => {
+  const k = keyOf("三層帽"), id = odds(k, true), s = mk([unit("p1", "三層帽")]); G.bdAlarm(s, [], true); act(s, "p1", { k: "cap" }); s.over = "win"; s.settled = true; const r = Object.assign({ id }, G.crateMine(s, "me")), o = { day: D, when: "base" }, it = { kind: "pepe", key: k };
+  const P = own(G, [["三層帽", 95]]); assert.ok(G.canGive(P, it).ok); assert.ok(G.hatDown(P, id, "v0", [k], D)); assert.ok(!G.hatDown(P, id, "v0", [k], D), "同壹場只記壹次"); assert.strictEqual(G.canGive(P, it).code, "in_cellar"); assert.ok(!G.takeGift(P, it).ok); assert.ok(/地下/.test(G.swapHat(P, k, "棒球帽", {}).reason));
+  assert.strictEqual(G.canGive(G.fixProfile(J(P), "challenge"), it).code, "in_cellar", "重新整理、伺服器讀存檔都擋得到"); assert.strictEqual(G.crateSettle(P, SC, r, o).worn.length, 1); assert.ok(G.canGive(P, it).ok, "走完就能送"); assert.ok(G.swapHat(P, k, "棒球帽", {}).ok);
+  // 走到壹半又收到壹隻壹樣的、帽子比較新：磨的還是帶下去那頂
+  const Q = own(G, [["三層帽", 60]]); G.hatDown(Q, id, "v0", [k], D); Q.pepes[k].n = 2; G.hatGot(Q, k, 100); const g = G.crateSettle(Q, SC, r, o); assert.strictEqual(g.worn[0].from, 60); assert.deepStrictEqual(J(G.hatsOnHead(Q, k)).map(x => x.d).sort((a, b) => a - b), [60 - H.wear.big, 100]);
+  // 記的那頂不在了：不磨到別隻
+  const N = own(G, [["三層帽", 60]]); G.hatDown(N, id, "v0", [k], D); N.hats.list = N.hats.list.filter(x => x.on !== k); G.hatShift && N.hats.list.push({ id: ++N.hats.seq, hat: "三層帽", d: 100, on: k }); assert.deepStrictEqual(J(G.crateSettle(N, SC, r, o).worn), []);
+  // 剩最後壹次的：送不走，走完就壞
+  const c = keyOf(CAP), m = mk([unit("p1", CAP)]); G.bdAlarm(m, [], true); u(m, "p1").wore = "big"; m.over = "win"; const L = own(G, [[CAP, 1, true]]); G.hatDown(L, "last", "v0", [c], D); assert.strictEqual(G.canGive(L, { kind: "pepe", key: c }).code, "in_cellar"); assert.deepStrictEqual(J(G.crateSettle(L, SC, Object.assign({ id: "last" }, G.crateMine(m, "me")), o).worn).map(x => x.to), [0]);
+});
+T("出發記的：隔天就不擋、自己再下去蓋掉上壹場、跟壹起下去的分開記；沒戴、壞了、自由模式、還沒打開都不記", () => {
+  const a = keyOf("三層帽"), b = keyOf("紳士帽"), P = own(G, [["三層帽", 95], ["紳士帽", 95], ["毛帽", 0], ["棒球帽", null]]), has = k => G.giftUses(P, "pepe", k).cellar; assert.ok(!G.hatDown(P, "z", "v0", [keyOf("毛帽"), keyOf("棒球帽")], D)); assert.ok(!P.cellar.down);
+  G.hatDown(P, "x", "v0", [a], D); G.hatDown(P, "y", "party", [b], D); assert.deepStrictEqual([has(a), has(b)], [1, 1]); G.hatDown(P, "x2", "v0", [keyOf("棒球帽")], D); assert.deepStrictEqual([has(a), has(b)], [0, 1]); assert.deepStrictEqual(Object.keys(G.hatUp(P, "y")), [b]); assert.strictEqual(has(b), 0); assert.deepStrictEqual(J(G.hatUp(P, "y")), {});
+  G.hatDown(P, "w", "v0", [a], "2027-01-04"); assert.strictEqual(has(a), 0, "昨天的"); assert.ok(G.hatDown(P, "w", "v0", [a], D), "走過換日：還在走就重新擋"); assert.strictEqual(has(a), 1);
+  const F = G.newProfile("free"); F.pepes[a] = { n: 1 }; assert.ok(!G.hatDown(F, "x", "v0", [a], D)); const Q = OFF.newProfile("challenge"); Q.pepes[a] = { n: 1 }; assert.ok(!OFF.hatDown(Q, "x", "v0", [a], D)); assert.ok(!Q.cellar.down); P.cellar.down = "壞的"; assert.strictEqual(has(a), 0); assert.deepStrictEqual(J(G.hatUp(P, "x")), {});
+});
+T("試煉和劇情的房間：壞了的帽子加成和代價都停，修好就回來；還沒打開照舊", () => {
+  const hats = Object.keys(G.CREW_HAT).filter(h => h !== "沒有"), room = { id: "t", mood: null, color: null }, C = ["橘", "綠", "粉"], ks = l => l.map((h, i) => keyOf(h, { 顏色: C[i] })), world3 = (l, d) => own(G, l.map((h, i) => [h, h === "沒有" || h === "棒球帽" ? null : d, false, { 顏色: C[i] }]));
+  const sum = (P, l) => { const t = G.teamItems(P, ks(l)); return J([G.teamPower(P, t, room).total, G.teamPower(P, t, room).notes, G.limitedFx(t)]); }, none = ["沒有", "沒有", "沒有"], zero = sum(world3(none), none); let n = 0;
+  for (const h of hats) { if (!G.isUsedHat(h)) continue; const l = [h, "沒有", "沒有"], out = world3(l, 0); assert.deepStrictEqual(sum(out, l), zero, h); if (JSON.stringify(sum(world3(l, 100), l)) !== JSON.stringify(zero)) n++; assert.strictEqual(G.teamItems(out, ks(l))[0].out, true); assert.strictEqual(G.fromKey(G.teamItems(out, ks(l))[0].key).帽子, h, "樣子看 key"); }
+  assert.ok(n > 5, "好的時候真的有加成"); const P = world3(["巫師帽", "沒有", "沒有"], 0); G.hatsOnHead(P, ks(["巫師帽"])[0]); P.hats.list[0].d = 85; assert.notDeepStrictEqual(sum(P, ["巫師帽", "沒有", "沒有"]), zero);
+});
+T("帽子壞了的，可以從帽盒拿同壹種來戴，本事回來；換回來還是壞的；好的還是不行", () => {
+  const s = mk([unit("p1", "三層帽", {}, { out: true })], { players: [{ id: "me", san: 50, skills: {}, rack: ["三層帽"] }] }), p = u(s, "p1"), was = J(p); assert.ok(G.bdCanHat(s, "me"), "盒子裡只有同壹種也能開"); assert.ok(act(s, "p1", { k: "hat", hat: "三層帽" }).ok); assert.strictEqual(p.left.cap, u(mk([unit("p1", "三層帽")]), "p1").left.cap); assert.ok(p.left.cap > 0); assert.deepStrictEqual(J(p.hat), J(G.crewHat("三層帽")));
+  const back = J(s); assert.ok(act(back, "p1", { k: "hat", hat: "" }).ok); assert.deepStrictEqual(J(u(back, "p1")), was); G.bdAlarm(s, [], true); assert.ok(act(s, "p1", { k: "cap" }).ok); assert.deepStrictEqual(lv(s), [], "用的是盒子那頂，不磨自己的");
+  const ok = mk([unit("p1", "三層帽")], { players: [{ id: "me", san: 50, skills: {}, rack: ["三層帽"] }] }); assert.ok(!G.bdCanHat(ok, "me")); assert.strictEqual(act(mk([unit("p1", "三層帽"), unit("p2", "沒有")]), "p1", { k: "hat", hat: "三層帽" }).why, W.samehat);
+});
 console.log(`地下磨帽子：${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

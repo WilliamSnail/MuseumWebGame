@@ -332,5 +332,16 @@ T("沒在等資料的按金額贖回：跟原本一樣，下單就換好單位",
   assert.ok(!G.casFundRed(v, "L1", { amt: Math.floor(had * nav) * 2 }, nav, y.t + 70 * 60000, y.s.lead, y.s.house).ok);
 });
 
+T("申購照比例買：成交紀錄標系統、經理人收到壹則；同壹分鐘兩筆併成壹則；有沒買到的說留在現金；通知不寫是誰", G => {
+  const s = world(G, { us: 1200000, tw: 1200000 }), notes = () => s.lead.stk.notes.filter(x => x.startsWith("有人申購"));
+  G.casStockFix(s.lead).notes = ["舊的"];
+  s.sub(s.h1, 1000000); s.run(s.h1); s.sub(s.h2, 2000000); s.run(s.h2);
+  assert.strictEqual(notes().length, 1, "併成壹則"); assert.strictEqual(s.lead.stk.notes[0], "舊的", "別的通知還在");
+  assert.ok(notes()[0].includes(G.casNum(3000000)), notes()[0]); assert.ok(!notes()[0].includes("留在現金"));
+  assert.ok(s.L.tl.slice(-2).every(x => x.by === "sub")); assert.ok(!s.L.tl.slice(0, 2).some(x => x.by));
+  s.house.stk.tw.st = "closed"; s.lead.stk.notes = [];
+  const G2 = G.NUM.casino.copy.fund, wp = G2.waitPct; G2.waitPct = 100; s.sub(s.h1, 1000000); G.casFundRun(s.h1, s.lead, "L1", s.house, D, 120000); G2.waitPct = wp; // 給得出時間才擋停盤
+  assert.ok(notes()[0].includes("留在現金"), notes()[0]);
+});
 console.log(`casino_fund.test：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
