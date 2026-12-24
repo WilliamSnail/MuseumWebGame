@@ -9,6 +9,7 @@ import { BASE_TOTAL, CATS, CORE_CATS, DAY_CLOCK, DAY_MS, DAY_START_HOUR, DECO_CA
 import { fixLegacy, leaveLegacy, newVisit, visitorRecord } from "./legacy.js";
 import { fixLimited, fixSignin, isLimitedMat, newSignin, stockOf, useStock } from "../social/signin.js";
 import { fixShop } from "./shop.js";
+import { stampNeed } from "./need.js";
 import { capOut, fixCaps, newCaps } from "../social/caps.js";
 import { fixHats, hatLoad, hatWhy, hatsOut, isCapMat, newHats } from "../social/hatcraft.js";
 import { fixShow, newShow } from "../story/themeshow.js";
@@ -823,7 +824,7 @@ export function fixProfile(P, mode) {
   return out;
 }
 export function migrateSave(o) {
-  if (!o || typeof o !== "object") return newSave();
+  if (!o || typeof o !== "object") return stampNeed(newSave());
   const s = Object.assign(newSave(), o);
   s.settings = Object.assign(newSave().settings, o.settings || {});
   s.settings.dayMin = 0; // 舊存檔的 15／30／60 不用了（11-09）。改成 0：還沒更新的舊畫面讀到，也是照真的日期，不會又跑到好幾天後
@@ -834,7 +835,7 @@ export function migrateSave(o) {
   ["challenge", "free"].forEach(m => { if (s.profiles[m]) s.profiles[m] = fixProfile(s.profiles[m], m); });
   s.signin = fixSignin(o.signin); // 每日簽到（11-09，決定 0030）：舊存檔沒有就是空的
   s.v = SAVE_VERSION;
-  return s;
+  return stampNeed(s);
 }
 // 第 2 代的收藏自動搬進來（第 2 代什麼都能直接選，所以搬進自由模式）
 export function migrateGen2(save, gen2) {
