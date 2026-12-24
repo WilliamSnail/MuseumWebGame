@@ -11,7 +11,8 @@ export function clueText(c) {
   if (c.k === "not") return `${who(c.r)}不肯看${RING_SIDES[c.p]}。`;
   if (c.d === 0) return `${who(c.r)}和${who(c.s)}看同壹邊。`;
   if (c.d === 2) return `${who(c.r)}和${who(c.s)}背對背。`;
-  return `${who(c.r)}往${c.d === 1 ? "右" : "左"}轉壹格，就跟${who(c.s)}看同壹邊。`;
+  // 「單獨」：盤上轉外圈，中圈會跟著動；線索說的是只有牠自己轉
+  return `${who(c.r)}單獨${c.d === 1 ? "順" : "逆"}時針轉壹格，就跟${RING_NAMES[c.s]}同壹邊。`;
 }
 
 // 某壹天固定的答案（沒寫的照骰的）：{ "YYYY-MM-DD": [外, 中, 內] }

@@ -36,6 +36,12 @@ T("帳本寫好的地下場景：格式對、任務找得到、day:new 原樣帶
   const cw = { rooms: { 1: "b1-pipes" } }, L2 = { extend: { weeks: { "2030-W10": { cellar: { week: cw } } } } }; assert.deepStrictEqual(JS(N.weekSkeleton(Object.assign({ monday: "2030-03-04" }, p), L2, null).cellarWeek), cw); assert.strictEqual(N.weekSkeleton(Object.assign({ monday: "2030-03-04" }, p), {}, null).cellarWeek, undefined); assert.ok(/cellarWeek 要跟帳本/.test(bad(d, {}, L2)));
   assert.deepStrictEqual(JS(d.cellarScene), JS(G.SCENE_DAY)); assert.strictEqual(d.daily.filter(t => t.kind === "fetch").length, 1); assert.strictEqual(skeleton(Object.assign({}, p, { weekday: 4 }), null, fake).cellarScene, undefined);
 });
+T("拚經濟的三行：帳本寫好的，週一原樣帶進週檔；改了字會擋；帳本每一組都三行、60 字以內", () => {
+  const N = require("../../tools/content/day/day_new.cjs"), { strictIssues } = require("../../tools/content/day/day_check.cjs"), ea = { up: "好", flat: "普通", down: "爛" }, L = { extend: { weeks: { "2030-W10": { econArc: ea } } } }, p = { weekday: 1, week: "2030-W10", date: "2030-03-04", monday: "2030-03-04", dayFile: "d1.json", dayGaps: {}, market: { weekend: false } };
+  assert.deepStrictEqual(JS(N.weekSkeleton(p, L, null).econArc), ea); assert.strictEqual(N.weekSkeleton(p, {}, null).econArc, undefined);
+  const bad = (wk, led) => strictIssues({ p, day: N.skeleton(p, null, led), wk, ledger: led, opts: {}, src: "" }).join("\n"); assert.ok(/econArc 要跟帳本/.test(bad({ econArc: { ...ea, up: "改過" } }, L))); assert.ok(!/econArc/.test(bad({ econArc: ea }, L))); assert.ok(!/econArc/.test(bad({}, {})));
+  const led = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "story", "帳本.json"), "utf8")); for (const [w, x] of Object.entries(led.extend.weeks)) if (x.econArc) { assert.deepStrictEqual(Object.keys(x.econArc).sort(), ["down", "flat", "up"], w); Object.values(x.econArc).forEach(v => assert.ok(v && [...v].length <= 60 && !/[{}]/.test(v), w)); }
+});
 T("整週草稿：題本印得出那天的別處、任務和每週那樣東西；記號代碼不給讀者看；放進帳本的格式對", () => {
   const D = require("../../tools/content/scene/scene_draft.cjs"), draft = { week: "2030-W10", intro: ["上週的事"], S: { 3: G.SCENE_DAY }, TASK: { 3: { giver: "hall", says: "去找", done: "就是這個" } }, WEEK: { thing: { floor: 1, look: "單子", days: { 1: "第壹句" } } } };
   const t = D.pack(draft, { d3: { must: [{ where: "書", text: "別處的字" }] } }, 2, () => "〈標題〉　B1\n走進去　字\n有記號 coat=chair　看過的\n沒有記號　別人　→ 記 coat=box");

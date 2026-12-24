@@ -7,7 +7,7 @@ Promise.all(["web/src/panels/ui_hatkeep.js", "web/src/core/ui_core.js", "shared/
   C.setSave(L.newSave()); C.SAVE.profiles.challenge = L.newProfile("challenge"); C.useProfile("challenge");
   const P = C.P, key = (c, hat) => L.pepeKey({ 稀有度: "普通", 心情: "開心", 顏色: c, 帽子: hat, 姿勢: "站著" }), a = key("綠", "皇冠"), a2 = key("紅", "皇冠"), bare = key("紅", "棒球帽");
   const cap = F.LIMITED_ITEMS.find(x => x.from === "deed").opt;
-  T("總開關沒開：什麼都不放，開關也不算數", () => { assert.strictEqual(K.keepHats([a, a2]), null); assert.strictEqual(K.hatKeepRow([a, a2], true, () => {}), null); assert.strictEqual(K.keepOn([a, a2], true), false); });
+  F.NUM.hats.open = false; T("總開關關著：什麼都不放，開關也不算數", () => { assert.strictEqual(K.keepHats([a, a2]), null); assert.strictEqual(K.hatKeepRow([a, a2], true, () => {}), null); assert.strictEqual(K.keepOn([a, a2], true), false); });
   F.NUM.hats.open = true;
   T("爸媽戴的不會用到手上的（棒球帽、鴨舌帽）：不放", () => assert.strictEqual(K.keepHats([bare, key("綠", cap)]), null));
   T("手上沒有能用的（沒有、剩太少）：只寫壹句，開關不算數", () => {

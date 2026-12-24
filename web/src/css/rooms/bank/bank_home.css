@@ -23,7 +23,9 @@
 .bank-hm-day small { font-size: var(--type-tiny, .6875rem); font-weight: 500; color: var(--bank-mute, #A9B4C8); }
 .bank-hm-day.up { color: var(--money-up); } .bank-hm-day.down { color: var(--money-down); }
 .bank-hm-rows { margin: 0; padding: 0; list-style: none; }
-.bank-hm-rows li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 2px; border-bottom: 1px solid rgba(214, 178, 94, .15); font-size: var(--type-body, .875rem); color: var(--bank-mute, #A9B4C8); }
+.bank-hm-rows li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 2px; line-height: 1.4; border-bottom: 1px solid rgba(214, 178, 94, .15); font-size: var(--type-body, .875rem); color: var(--bank-mute, #A9B4C8); }
+/* 有借款會多壹列：收緊，頁尾才不會掉到框外 */
+.bank-hm-rows li:nth-last-child(n + 5), .bank-hm-rows li:nth-last-child(n + 5) ~ li { padding-block: 1px; line-height: 1.25; }
 .bank-hm-rows b { color: #FFFFFF; font-variant-numeric: tabular-nums; } .bank-hm-rows b.down { color: var(--money-up); }
 /* 走勢圖（總值圖、指數共用） */
 .bank-hm-worth { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }

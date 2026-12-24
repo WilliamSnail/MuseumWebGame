@@ -6,8 +6,8 @@
 //  所有名字都用 dc／DC 開頭（shared 的檔接在壹起跑，頂層名字不能重複）。文字是草稿，Yuga 可以改（DC_TEXT 在 discord.js，荷官的話在 casino/text.js 的 CAS_*）。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { CAS_MENU, CAS_TEXT } from "../casino/text.js";
-import { casCardName } from "../casino/core.js";
+import { CAS_ECON, CAS_MENU, CAS_TEXT } from "../casino/text.js";
+import { casCardName, casFill, casNum } from "../casino/core.js";
 import { casFoodWords } from "../casino/wallet.js";
 import { casCanRelief, casPoorReason } from "../bank/loan.js";
 import { DC_TEXT, dcNick, dcNum, dcPlain, dcText } from "./core.js";
@@ -38,6 +38,7 @@ export function dcClock(ms) {
 // ---------- 按鈕、選單的 custom_id ----------
 // 21 點：bj:hit|stand:{seq}:{Discord ID}。seq 是這一手的步數（連按兩下，第二下的 seq 是舊的，會被擋）；Discord ID 讓別人按不到
 // 餐車：food:{Discord ID}
+// 拚經濟：ec:pick|more|stop|again:{日期 8 位}:{今天拚過幾次}:{第幾張卡 或 第幾關}:{Discord ID}。連按兩下、在遊戲裡接著拚過、換日以後，次數或關數就對不上（dcEconFresh）
 export const dcBjId = (act, seq, discordId) => `bj:${act}:${seq}:${discordId}`;
 export const dcFoodId = discordId => `food:${discordId}`;
 export function dcCustomParse(id) {
@@ -46,6 +47,8 @@ export function dcCustomParse(id) {
   if (m) return { kind: "bj", act: m[1], seq: +m[2], discordId: m[3] };
   m = /^food:(\d{5,25})$/.exec(s);
   if (m) return { kind: "food", discordId: m[1] };
+  m = /^ec:(pick|more|stop|again):(\d{8}):(\d{1,4}):(\d{1,2}):(\d{5,25})$/.exec(s);
+  if (m) return { kind: "econ", op: m[1], day: m[2], n: +m[3], x: +m[4], discordId: m[5] };
   return null;
 }
 export const dcBjButtons = (seq, discordId) => [{ type: 1, components: [
@@ -110,9 +113,38 @@ export function dcPackText(nick, res) {
 }
 
 // ---------- 拚經濟 ----------
-export function dcEconText(nick, res) {
-  const e = res.econ || {};
-  return dcLines([dcText("econHead", { nick: dcNick(nick) })].concat(e.lines || [], [dcText("econLeft", { n: e.left == null ? 0 : e.left })]));
+// v 是伺服器算好的今天的樣子（shared/casino/econ_card.js 的 casEconCardView）；規則、機率、金額都在那裡，這裡只排字。昨天沒收手的不算正在拚（下次開拚會自動收手）
+const dcEconRun = v => (v.run && v.run.today ? v.run : null), dcEconN = v => v.perDay - v.left;
+const dcEconTitle = s => dcScrub([dcPlain(s, 20)])[0] || CAS_ECON.title;
+// 按鈕還算不算數：同壹天、次數壹樣；選卡時沒有正在拚的，追加、收手時關數壹樣
+export function dcEconFresh(c, v, day) {
+  const run = dcEconRun(v);
+  if (c.day !== String(day).replace(/-/g, "") || c.n !== dcEconN(v)) return false;
+  return c.op === "pick" ? !run : !!run && run.stage === c.x;
+}
+// 壹則訊息 { text, comps }。o.res：剛剛那步的結果（econRes，沒有就是剛打指令）；o.title、o.tier：剛剛拚的是哪張；o.note：最前面加壹行
+export function dcEconMsg(nick, v, day, discordId, o = {}) {
+  const run = dcEconRun(v), res = o.res, who = dcNick(nick), U = CAS_ECON.ui, L = o.note ? [o.note] : [];
+  const btn = (op, x, style, label) => ({ type: 2, style, label: [...label].slice(0, 80).join(""), custom_id: `ec:${op}:${String(day).replace(/-/g, "")}:${dcEconN(v)}:${x}:${discordId}` });
+  const row = list => [{ type: 1, components: list }];
+  if (run) {
+    const c = v.cards[run.card] || {}, title = dcEconTitle(run.title);
+    L.push(dcText("econRun", { nick: who, tier: c.tierName, title }));
+    if (res) L.push(...(res.auto ? [res.auto] : []), ...res.lines);
+    else L.push(casFill(CAS_ECON.cardOk, { policy: title, stage: run.stage }), casFill(CAS_ECON.cardPend, { n: casNum(run.pend) }));
+    if (run.canMore) L.push(dcText("econNext", { p: run.nextOdds, n: casNum(run.nextPend) }), casFill(run.floor > 0 ? U.moreFloor : U.moreRisk, { x: run.mult, n: casNum(run.floor) }));
+    else L.push(run.stage >= v.stages ? U.top : U.frozen);
+    return { text: dcLines(L), comps: row([...(run.canMore ? [btn("more", run.stage, 1, dcText("econMoreBtn", { p: run.nextOdds }))] : []), btn("stop", run.stage, 3, dcText("econStopBtn", { n: casNum(run.pend) }))]) };
+  }
+  if (res) {
+    const names = (res.ach || []).map(a => dcPlain(a && a.name, 12)).filter(Boolean);
+    L.push(dcText("econHead", { nick: who }), dcText("econCard", { tier: o.tier, title: dcEconTitle(o.title) }), ...(res.auto ? [res.auto] : []), ...res.lines, ...(names.length ? [dcText("bjAch", { names: names.join("、") })] : []), v.left > 0 ? dcText("econLeft", { n: v.left }) : CAS_ECON.none);
+    return { text: dcLines(L), comps: v.left > 0 ? row([btn("again", 0, 2, dcText("econAgainBtn"))]) : [] };
+  }
+  L.push(dcText("econPick", { nick: who }));
+  for (const c of v.cards) L.push("", dcText("econCard", { tier: c.tierName, title: dcEconTitle(c.title) }), dcPlain(c.line, 60), dcText("econCardOdds", { p: c.odds, n: casNum(c.pend) }) + (c.perkText ? `；${c.perkName}：${c.perkText}` : "。"));
+  L.push("", dcText("econLeft", { n: v.left }));
+  return { text: L.map(x => (x === "" ? "" : dcScrub([x])[0])).filter(x => x !== undefined).join("\n"), comps: row(v.cards.map(c => btn("pick", c.i, 2, `${c.tierName}：${dcEconTitle(c.title)}`))) };
 }
 
 // ---------- 實況、斗內 ----------

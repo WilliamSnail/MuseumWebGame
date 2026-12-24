@@ -351,13 +351,16 @@ export const actEcon = ctx => {
   return shape(ctx, { econ: Object.assign(casEconView(ctx.w, ctx.day), { win: r.win, r: r.r, amount: r.amount, policy: r.policy, loot: r.loot, ticket: r.ticket, rescued: r.rescued, lines: r.lines }) });
 };
 // 拚經濟小遊戲「追加預算」（決定 0200）：op start（d.card 0～2）／more／stop。今天的卡是排程寫的 policy（dayCards），沒寫就用常備卡
-export const actEconCard = (ctx, d) => {
+// 規則這一步在 econCardDo，Discord（functions/discord/play.js）直接用：不走 shape，因為 shape 會把銀行的通知取走，Discord 又不顯示，玩家就看不到了
+export const econCardNow = ctx => casEconCardView(ctx.w, ctx.house, ctx.day, dayCards(ctx.day));
+export const econCardDo = (ctx, d) => {
   const op = String(d.op || "");
   const r = op === "start" ? casEconStart(ctx.w, ctx.house, ctx.day, ctx.uid, d.card, dayCards(ctx.day), cryptoRng) : op === "more" ? casEconMore(ctx.w, ctx.house, ctx.day, ctx.uid, cryptoRng) : op === "stop" ? casEconStop(ctx.w, ctx.house, ctx.day, ctx.uid, cryptoRng) : { ok: false, reason: "沒有這個動作" };
   if (!r.ok) return Object.assign(no(r), r.auto ? { auto: r.auto.line } : {});
   const ach = casAchCheck(ctx.w, ctx.day); // 賭場成就：拚經濟收手在第 3／4／5 關（CAS_ACH 的 econBest）
-  return shape(ctx, { econRes: { ach, op, win: !!r.win, bust: !!r.bust, stage: r.stage, card: r.card, pend: r.pend || 0, amount: r.amount || 0, lost: r.lost || 0, floor: r.floor || 0, world: r.world || 0, sink: r.sink || 0, loot: r.loot || 0, ticket: !!r.ticket, rescued: !!r.rescued, auto: r.auto ? r.auto.line : null, lines: r.lines }, econ: Object.assign(casEconView(ctx.w, ctx.day), { rescued: !!r.rescued }) });
+  return { ok: true, econRes: { ach, op, win: !!r.win, bust: !!r.bust, stage: r.stage, card: r.card, pend: r.pend || 0, amount: r.amount || 0, lost: r.lost || 0, floor: r.floor || 0, world: r.world || 0, sink: r.sink || 0, loot: r.loot || 0, ticket: !!r.ticket, rescued: !!r.rescued, auto: r.auto ? r.auto.line : null, lines: r.lines }, econ: Object.assign(casEconView(ctx.w, ctx.day), { rescued: !!r.rescued }) };
 };
+export const actEconCard = (ctx, d) => { const r = econCardDo(ctx, d); return r.ok ? shape(ctx, { econRes: r.econRes, econ: r.econ }) : r; };
 export const actDeal = (ctx, d) => {
   const r = casStepDeal(ctx, d.text);
   if (!r.ok) return Object.assign(no(r), { gag: !!r.gag });

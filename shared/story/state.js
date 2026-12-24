@@ -22,7 +22,7 @@ export const STORY_ITEMS = {
   "mat:金箔": { name: "金箔", kind: "material", worth: 2 }, // 換週章算 2 份（翊文 11-09：「幫我改金箔」，它比舊畫布貴很多）
   "mat:金線": { name: "金線", kind: "material" },
   // 造帽子、修帽子的（決定 0231，shared/social/hatcraft.js）。不能用 "material"：那種會被兌換所拿去換週章
-  "hm:帽布": { name: "帽布", kind: "hat", desc: "造帽子、修帽子用。" }, "hm:帽扣": { name: "帽扣", kind: "hat", desc: "造帽子用。" },
+  "hm:帽布": { name: "帽布", kind: "hat", desc: "造帽子、修帽子用。" }, "hm:帽扣": { name: "帽扣", kind: "hat", desc: "造帽子用，也能修帽子。" },
 };
 
 // ---------- 存檔 ----------

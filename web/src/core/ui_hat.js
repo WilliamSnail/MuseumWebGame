@@ -12,19 +12,20 @@
 //   openHatSwap({ … })            換帽子的視窗（換帽子不收東西，所以不寫花費）
 //  看樣子：#hats（假資料）。
 // ================================================================
+import { NUM } from "../../../shared/core/config.js";
 import { HAT_MATS } from "../../../shared/social/hatcraft.js";
 import { ART } from "./art.js";
 import { $$, btn, cicon, h, snd } from "./ui_dom.js";
 
-export const HAT_LOW = 30; // 這個以下寫「快壞了」。規則併進來以後改讀 NUM
+export const HAT_LOW = NUM.hats.low; // 這個以下寫「快壞了」
 export const HAT_FROM = "簽到、每日任務、地下收藏庫走贏"; // 帽布去哪裡拿
 export const hatState = pct => (pct <= 0 ? "out" : pct <= HAT_LOW ? "low" : "ok");
 export const hatSay = pct => (pct <= 0 ? "壞了" : `${pct}%${pct <= HAT_LOW ? "，快壞了" : ""}`);
 
 export const HAT_LAST = "剩最後壹次";
-// o.last：只能再用壹次（不看 pct）。o.right：洞在右邊（掛在帽子左邊用，選隊員的 ✕ 才不會被蓋住）；o.short：只寫數字，「快壞了」寫在旁邊的時候用；o.stack：兩個字疊兩排，窄的格子用
+// o.last：只能再用壹次（不看 pct）。o.tiny：格子小，只寫「剩壹次」（地下的隊員：寫完整的會壓到隔壁的吊牌、遮住帽子）。o.right：洞在右邊（掛在帽子左邊用，選隊員的 ✕ 才不會被蓋住）；o.short：只寫數字，「快壞了」寫在旁邊的時候用；o.stack：兩個字疊兩排，窄的格子用
 export function hatTag(pct, o = {}) {
-  if (o.last) return h("span", { class: `hattag last${o.right ? " right" : ""}${o.stack ? " stack" : ""}`, role: "img", "aria-label": HAT_LAST }, h("span", { class: "hattag-in" }, o.stack ? [h("b", null, HAT_LAST.slice(0, 3)), h("b", null, HAT_LAST.slice(3))] : h("b", null, HAT_LAST)));
+  if (o.last) return h("span", { class: `hattag last${o.right ? " right" : ""}${o.stack ? " stack" : ""}`, role: "img", "aria-label": HAT_LAST }, h("span", { class: "hattag-in" }, o.tiny ? h("b", null, "剩壹次") : o.stack ? [h("b", null, HAT_LAST.slice(0, 3)), h("b", null, HAT_LAST.slice(3))] : h("b", null, HAT_LAST)));
   const st = hatState(pct);
   return h("span", { class: `hattag ${st}${o.right ? " right" : ""}${o.stack ? " stack" : ""}`, role: "img", "aria-label": `耐久度 ${hatSay(pct)}` },
     h("span", { class: "hattag-in" }, h("b", null, st === "out" ? "壞了" : `${pct}%`), st === "low" && !o.short ? h("small", null, "快壞了") : null));

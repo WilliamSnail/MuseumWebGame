@@ -31,7 +31,7 @@ export const stockCorner = s => (s.hand.length ? `${s.hand.length} 頂` : "沒�
 // 圖下面：這隻會用的那頂不是滿的才掛吊牌；手上都不夠做，就掛最好的那頂
 export function stockMini(s) {
   const best = s.use || s.hand[0], bad = s.cap ? 0 : s.hand.filter(r => r.d <= 0).length;
-  return [best && best.d < 100 ? h("span", { class: "wb-tag" }, hatTag(best.d, { last: best.last })) : null, bad && !(best && best.d <= 0) ? h("small", { class: "wb-bad wb-fixme" }, `${bad} 頂要修`) : null].filter(Boolean);
+  return [best && best.d < 100 ? h("span", { class: "wb-tag" }, hatTag(best.d, { last: best.last, tiny: true })) : null, bad && !(best && best.d <= 0) ? h("small", { class: "wb-bad wb-fixme" }, h("span", null, `${bad} 頂`), "要修") : null].filter(Boolean);
 }
 
 // 按「做」會怎樣。先在抄出來的那份試壹次，造完還是不能做（靈感不夠……）就不造，素材不會白花
@@ -78,7 +78,7 @@ export function stockBox(name, o) {
   const craft = () => { const r = readyHat({ way: "craft" }, name); if (!r.ok) { snd("error"); note(r.reason, "bad"); return; } snd("unlock"); note(`造好了：手上多壹頂「${name}」`, "good"); persist(); o.redraw(); };
   const bad = !s.use && mendable(s), first = bad && payBy(); // 沒有可以用的、手上有磨壞的：修的那排放最上面（修比造便宜）
   const make = c && [h("button", { type: "button", class: "wb-craft" + (s.use ? " more" : ""), disabled: !c.ok, onClick: craft }, h("b", null, s.rows.length ? "再造壹頂" : "造壹頂"), hatCost(c.cloth, c.clasp)),
-    c.swap ? h("p", { class: "hatnote" }, `帽扣不夠，用帽布 ${NUM.hats.claspCloth * c.swap} 抵。`) : null, c.ok || s.use ? null : bad ? h("p", { class: "hatnote" }, `造壹頂還差帽布 ${c.cloth - s.have.cloth}。`) : wayOut("造壹頂", c.cloth - s.have.cloth)];
+    c.swap ? h("p", { class: "hatnote" }, `帽扣不夠：多用帽布 ${NUM.hats.claspCloth * c.swap}，共 ${c.cloth}。`) : null, c.ok || s.use ? null : bad ? h("p", { class: "hatnote" }, `造壹頂還差帽布 ${c.cloth - s.have.cloth}。`) : wayOut("造壹頂", c.cloth - s.have.cloth)];
   // 九頂：剩不到壹半的那頂，先說做完只能再用壹次；帽布不夠，寫還差幾塊
   const ag = s.use ? (s.use.again ? s.use : null) : s.hand.find(r => r.again), once = ag ? [hatOnce({ pct: ag.d, cost: ag.again.cloth, cloth: Math.max(s.have.cloth, ag.again.cloth) }), ag.again.ok ? null : wayOut("再做壹隻", ag.again.cloth - s.have.cloth)] : null;
   // 剩的 % 壹樣就不用挑

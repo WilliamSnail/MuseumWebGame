@@ -49,7 +49,7 @@ window.__qa = { go, NET, enter, as, casino, date, me: () => NET.me, P: () => P }
 const straight = new URLSearchParams(location.search).get("qa");
 if (straight) (async () => {
   const see = e => e.getBoundingClientRect().width > 0;
-  if (!(await until(() => NET.loggedIn, 60000))) return; window.__PM_NODOOR__ = true; /* 簽到卡、公佈欄不要自己跳：慢的機器會正好在換頁那一下跳，蓋在新的畫面上（12-24） */ await enter();
+  if (!(await until(() => NET.loggedIn, 60000))) return; window.__PM_NODOOR__ = true; for (let i = 0; i < 20 && !P; i++) { await enter(); if (!P) await W(500); } /* 慢的機器：標題還沒出來，存檔是空的，直接過去會打不開（12-24） */ /* 簽到卡、公佈欄不要自己跳：慢的機器會正好在換頁那一下跳，蓋在新的畫面上（12-24） */ await enter();
   for (let quiet = 0; quiet < 4;) { // 連續幾次都沒有擋路的才算好
     const jm = [...document.querySelectorAll(".job-modal")].find(see), x = [...document.querySelectorAll(".nb-x")].find(see), n = [...document.querySelectorAll(".inv-note .inv-btns button")].find(see); let b = x || n;
     if (jm) { const l = [...jm.querySelectorAll("button")].filter(see); b = l.find(k => /知道了/.test(k.textContent)) || l[Math.min(3, l.length - 1)]; }
