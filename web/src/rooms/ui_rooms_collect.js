@@ -19,7 +19,7 @@ import { isLimitedMat, stockOf } from "../../../shared/social/signin.js";
 import { APPLAUSE } from "../../../shared/social/applause.js";
 import { reportClientError } from "../core/error_report.js";
 import { ADDONS, FIT, IMG, P, PANELS, RCOLOR, SAVE, SCREENS, actionTick, closeOnOutside, applyBodyState, applySettings, ask, collectionItems, costText, diceWords, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, itemTitle, miniLayer, miniPill, noteCured, pepePlacard, persist, placard, placeTarget, pt, ptNode, quirkHereBox, quirkLayer, rdot, rerender, sanFlow, saveFit, saveImages, setP, setSave, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, $$, UI, btn, h, holdFor, icon, later, motionOff, sndFile, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip, lightAt, trackGaze } from "../core/ui_strip.js";
-import { flowPeek } from "../core/ui_flow.js";
+import { flowPeek, flowShort } from "../core/ui_flow.js";
 import { syncStatusHeight } from "../core/ui_status.js";
 import { roomHead, onescreenDrawer } from "../core/ui_room.js";
 import { pickGrid } from "../core/ui_pickgrid.js";
@@ -147,7 +147,7 @@ SCREENS.commission = root => {
     PANELS.shop ? btn([icon("medal"), h("span", null, "兌換所", h("small", null, "用週章換東西"))], () => PANELS.shop(), "onescreen-big") : null];
   const side = h("aside", { class: "onescreen-side" }, safeBlock("老主顧", () => regularsStrip(list)), safeBlock("怪癖的治法", () => quirkHereBox("deliver")), safeBlock("壹鍵交件", () => autoBar())); // quirkHereBox：治法是「交壹張委託」的怪癖（11-09，決定 0027）
   const drawer = onescreenDrawer(strip);
-  root.classList.add("onescreen-room"); // 以前叫 u2r。名字不能跟 html 上的 new-lobby-on 撞，也不要用兩個字母的縮寫（docs/規則/class名單.md）
+  root.classList.add("onescreen-room"); flowShort(root); // 以前叫 u2r。名字不能跟 html 上的 new-lobby-on 撞，也不要用兩個字母的縮寫（docs/規則/class名單.md）
   root.append(roomHead("委託櫃台", "每天 3 張，隔天換新的。越精準賞越多。", ...learn.filter(Boolean), cBtn), commentsBox, h("div", { class: "onescreen-main" }, board, side), drawer);
   syncStatusHeight(); setTimeout(syncStatusHeight, 300); // 抽屜要停在狀態列上面：狀態列排成兩排時也量對（分頁在背景時 requestAnimationFrame 不會跑，所以直接量）
 };

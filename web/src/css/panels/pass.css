@@ -281,7 +281,7 @@
     box-shadow: inset 0 2px 5px rgba(90,60,10,.55), 0 0 0 2px #E0B75A; }
   .nb-pass .nb-tab:not(.on):active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 1px 0 #4A2E1A; }
   .nb-pass .ps-go { display: inline-flex; }
-  .nb-pass .ps-tile { padding: 8px 10px 34px; }
+  .nb-pass .ps-tile { padding: 8px 10px 42px; } .nb-pass .ps-tile-n { font-size: var(--type-body); letter-spacing: 0; line-break: strict; } .nb-pass .ps-tile-n .ps-nb { display: inline-block; max-width: 100%; } /* 一組數字不斷行，最後一行字離「看全部」遠一點 */
 }
 
 /* 館友證多出來的那壹格（讀懂 u-m-count 之後）：空的、虛線，看起來像本來就印在那裡；不是鎖住的樣子 */

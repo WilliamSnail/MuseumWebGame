@@ -392,7 +392,7 @@ SCREENS.office = (root, params) => {
   const tabs = h("div", { class: "seg big-tabs" }, [["sheet", "參觀者名片"], ["upgrades", "工坊升級"], ["repair", "修復台"], ["trade", "送館友"], ["history", JOB_TEXT.history]].filter(([id]) => id !== "trade" || UI.net).map(([id, n]) =>
     h("button", { type: "button", class: "seg-btn" + (id === tab ? " on" : ""), "aria-pressed": String(id === tab), onClick: () => go("office", { tab: id }, { action: false }) }, icon(OFFICE_IC[id]), h("span", null, n),
       (id === "upgrades" && freshUnder(P, "office", FRESH_KEY.up(""))) || (id === "history" && freshUnder(P, "office", "wall:")) ? freshTag("tab-fresh") : null))); // 有第壹次買得起的升級（11-08）；牆上多了一位參觀者（11-08，key 是 "wall:第幾位"）
-  root.classList.add("onescreen-room", "office-onescreen", "off-tab-" + tab);
+  root.classList.add("onescreen-room", "office-onescreen", "onescreen-flow", "off-tab-" + tab);
   const body = tab === "sheet" ? officeSheet() : tab === "upgrades" ? officeUpgrades() : tab === "repair" ? officeRepair() : tab === "trade" ? officeTrade() : officeHistory();
   root.append(roomHead("館長室", (typeof ROOM_HINTS3 !== "undefined" && ROOM_HINTS3.office) || ""), tabs, h("div", { class: "onescreen-main off-main" }, h("div", { class: "off-stage" }, body)));
 };
