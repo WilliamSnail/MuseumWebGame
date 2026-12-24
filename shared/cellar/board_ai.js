@@ -22,7 +22,7 @@ export function aiScore(s, plan, who) {
 }
 // 有兩樣道具按下去當場看不出好壞，要往後想壹步：
 //   影子：假裝大家都按了結束，看牠們挑完招以後，跟沒有影子差多少（換幾種骰子取平均，不偷看真的那壹種）
-//   鈴：大家再走幾步，可以站得比現在好多少
+//   多走幾步的：大家再走幾步，可以站得比現在好多少
 function laterGain(s0, s1, plan, who) {
   let v = 0; for (let i = 1; i <= 3; i++) { const [a, b] = [s0, s1].map(z => { const d = bdCopy(z); d.rng = (d.rng + i * 7919) | 0; d.players.forEach(p => { p.done = p.id !== who; }); bdEnd(d, who); return aiScore(d, plan, who); }); v += b - a; } return v / 3;
 }

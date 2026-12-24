@@ -72,12 +72,12 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
   const stoop = id => { const b = body(id); return b ? st.run(0.18, (e, t) => { b.scale.set(1 + 0.1 * hop(t), 1 - 0.2 * hop(t), 1); }, linear) : null; }; // 彎腰撿
   const propOf = async (item, size) => { const a = ITEM_ART[item], img = await loadImg("/" + a[0]), m = standee(texOf(paperCanvas(img, { i: a[1], n: a[2] })), size, { glow: 0.5 }); m.rotation.x = -0.42; m.castShadow = false; return m; };
   async function toss(item, p, q, spin = 0) { const m = await propOf(item, 0.62); view.props.add(m); await st.run(0.42, (k, x) => { m.position.set(p.x + (q.x - p.x) * x, p.y + 0.6 + (q.y - p.y - 0.3) * x + hop(x) * 1.1, p.z + (q.z - p.z) * x); m.rotation.z = spin * x; }, linear); freeAll(m); }
-  // 搖鈴：在你頭上左右晃三下，還能走的每壹隻跳壹下、寫多幾步
+  // 多走幾步的：在你頭上左右晃三下，還能走的每壹隻跳壹下、寫多幾步
   async function ringBell(e) {
     const m = await propOf("bell", 0.8), p = posOf(e.id); view.props.add(m); m.position.set(p.x, p.y + 1.15, p.z + 0.2); on.snd && on.snd("bell"); await st.run(0.75, (k, x) => { m.rotation.z = Math.sin(x * Math.PI * 6) * 0.5 * (1 - x * 0.6); m.material.opacity = x > 0.8 ? (1 - x) * 5 : 1; }, linear); freeAll(m);
     const l = e.all || []; l.forEach(id => pop(id, `＋${e.n} 步`, "good")); await Promise.all(l.map(id => { const b = body(id), y0 = b ? b.position.y : 0; return b ? st.run(0.3, (k, t) => { b.position.y = y0 + 0.2 * hop(t); }, linear).then(() => { b.position.y = y0; }) : null; }));
   }
-  // 道具：水桶、小夜燈丟過去；熱可可、小抄、舊傘在那隻身上亮壹下；手套飛過去把牠拉過來（拉的那壹段是 slide）；手電筒照出壹團影子
+  // 道具：水桶、小夜燈丟過去；熱可可、小抄、舊傘在那隻身上亮壹下；拉人的飛過去把牠拉過來（拉的那壹段是 slide）；影子的照出壹團影子
   async function useItem(e) {
     if (e.item === "bell") { await ringBell(e); return; } on.snd && on.snd("item"); if (e.item === "glove") { await toss("glove", posOf(e.id), posOf(e.to)); return; }
     if (e.item === "torch") { on.snd && on.snd("lampOn"); const m = await propOf("torch", 0.7), p = posOf(e.id), q = view.spot(e.x, e.y); view.props.add(m); m.position.set(p.x, p.y + 1, p.z + 0.2); m.rotation.z = q.x < p.x ? 0.5 : -0.5; view.shade(); st.kick(); await st.run(0.55, (k, x) => { m.material.opacity = x > 0.75 ? (1 - x) * 4 : 1; }, linear); freeAll(m); return; }

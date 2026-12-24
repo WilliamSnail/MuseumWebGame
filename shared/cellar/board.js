@@ -80,7 +80,7 @@ export function bdLit(s, x, y) {
 }
 const bdByLamp = (s, u) => s.lamps.some(l => bdDist({ x: l[0], y: l[1] }, u) <= 1) || bdUs(s).some(v => v.kind === "you" && v !== u && bdDist(u, v) <= 1);
 
-// 這回合走幾步：躺平眼罩前兩回合慢。u.step：搖過鈴，這次走幾步（走完、回合結束就沒了）
+// 這回合走幾步：躺平眼罩前兩回合慢。u.step：用了多走幾步的，這次走幾步（走完、回合結束就沒了）
 export const bdMv = (s, u) => u.step || Math.max(1, u.mv - (s.round <= SLOW_ROUNDS && u.hat && u.hat.slow || 0));
 // ---------- 走路 ----------
 // 走得到的格子：[{ x, y, c 走幾步 }]。上壹階多壹步、水多壹步、不能壹次爬兩階（倒立的可以）；可以穿過自己人
