@@ -16,7 +16,9 @@
   "budget": {
     "tier": "comfortable",
     "perDay": 1200000,
-    "max": 800000
+    "max": 800000,
+    "week": 21000,
+    "save": 18600000
   },
   "job": {
     "unit": "g-finance",

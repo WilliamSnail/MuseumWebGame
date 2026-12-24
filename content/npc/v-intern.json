@@ -16,7 +16,9 @@
   "budget": {
     "tier": "drifter",
     "perDay": 140000,
-    "max": 80000
+    "max": 80000,
+    "week": 6500,
+    "save": 33000
   },
   "job": {
     "unit": "g-finance",

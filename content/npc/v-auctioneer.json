@@ -16,7 +16,9 @@
   "budget": {
     "tier": "comfortable",
     "perDay": 1100000,
-    "max": 800000
+    "max": 800000,
+    "week": 20000,
+    "save": 12400000
   },
   "job": {
     "unit": "g-arts",
