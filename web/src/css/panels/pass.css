@@ -145,6 +145,7 @@
   .ps-side .ps-photo { width: 48px; height: 48px; }
   .ps-side .ps-id h3 { margin: 0 0 2px; font-size: 1rem; }
   .ps-side .ps-id dl { font-size: .8125rem; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 8px; }
+  .ps-side .ps-id dl { grid-template-columns: auto auto auto minmax(0, 1fr); white-space: nowrap; } .ps-side .ps-id dt { letter-spacing: .02em; } /* 欄寬照內容：日期比天數長，平分的話 360 寬會從「-」折行 */
   .ps-side .ps-id dl dt:nth-of-type(n+3), .ps-side .ps-id dl dd:nth-of-type(n+3) { display: none; }
   .ps-card-act { position: absolute; }
   .ps-side .ps-card { position: relative; }

@@ -132,6 +132,7 @@ function main() {
     const N = require("./nearby.cjs"), l = N.scanNow().filter(x => path.resolve(x.dir) !== path.resolve(dir)); N.mark(dir, { where: o.where || o.name || "", head: git(["rev-parse", "HEAD"], dir), at: Date.now() });
     console.log(o.where ? N.findText(o.where, N.find(o.where, l)) : N.listText(l, dir) + "\n下次加 --where 要改的地方（例如 --where 賭場），別人才查得到你");
   } catch (e) { /* 看不到不擋 */ }
+  { try { const t = require("./handoff_tidy.cjs").auto(); if (t) console.log(t); } catch (e) { /* 整理不了不擋開工 */ } } // 做完的交接檔順便收（12-24；預設關著，見 handoff_tidy.cjs）
   console.log(`好了：${dir}（${o.branch}）`);
 }
 

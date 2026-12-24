@@ -44,7 +44,7 @@ const baseLocked = P => G.CATS.reduce((n, c) => n + G.PEPE_PARTS.find(p => p.nam
 const LOCKED0 = baseLocked(G.newProfile("challenge"));
 // 帽子素材（規劃 docs/規劃/玩法/帽子素材和換帽子規劃.md，還沒做進遊戲，數字都在這裡試）：HATS=1 開。固定跑 28 天（不管有沒有解完），印每週做幾隻、造幾頂、修幾次、剩多少素材、卡住幾次。
 //   REUSE=1 拿下來重用（做完把帽子拿下來）；RUNS_DAY 一天下幾場地下；VET=1 開局就解開全部帽子（老玩家，上線時每頂送一頂）
-//   每一項都能改：CLOTH＝一頂要幾塊帽布、CLASP＝帽扣、SUB＝沒帽扣用幾塊帽布抵、FIX＝修一次幾塊帽布、MAKE_WEAR＝做一隻磨幾 %、BIG／SMALL／PASSIVE＝地下磨幾 %、CHANCE＝磨的機會、
+//   每一項都能改：CLOTH＝一頂要幾塊帽布、CLASP＝帽扣、SUB＝沒帽扣時多扣幾塊帽布抵帽扣、FIX＝修一次幾塊帽布、MAKE_WEAR＝做一隻磨幾 %、BIG／SMALL／PASSIVE＝地下磨幾 %、CHANCE＝磨的機會、
 //   USE＝戴著有招的帽子一場會用到的機會（假設，沒量過）、CHEST＝好寶箱機會、WIN＝地下走贏的機會、NOSOURCE＝不給的來源（signin,task,win,chest,week）
 const HATS = !!process.env.HATS, REUSE = !!process.env.REUSE, VET = !!process.env.VET, HDAYS = 28;
 const num = (k, d) => (process.env[k] != null ? +process.env[k] : d);
@@ -56,7 +56,8 @@ function hatState(rng) {
   const H = { cloth: 0, clasp: 0, hand: [], gifted: new Set(), team: [], week: [], cur: { made: 0, craft: 0, fix: 0, stuck: 0, runs: 0, broken: 0 } };
   const give = P => { for (const h of P.unlocked.帽子) if (!FREE_HATS.includes(h) && !H.gifted.has(h) && G.CREW_HAT[h]) { H.gifted.add(h); H.hand.push({ h, d: 100 }); } };
   const fix = x => { if (H.cloth < K.fix) return false; H.cloth -= K.fix; x.d = 100; H.cur.fix++; return true; };
-  const craft = h => { const c = K.cloth, k = CHEAP.includes(h) ? 0 : K.clasp; if (H.clasp >= k && H.cloth >= c) { H.cloth -= c; H.clasp -= k; } else if (k && H.cloth >= K.sub) H.cloth -= K.sub; else return null; H.cur.craft++; return { h, d: 100 }; };
+  // 沒帽扣：原本的帽布照扣，帽扣另外用 SUB 塊抵（2＋5＝7）
+  const craft = h => { const c = K.cloth, k = CHEAP.includes(h) ? 0 : K.clasp; if (H.clasp >= k && H.cloth >= c) { H.cloth -= c; H.clasp -= k; } else if (k && H.cloth >= c + K.sub) H.cloth -= c + K.sub; else return null; H.cur.craft++; return { h, d: 100 }; };
   // 做一隻：回傳 true＝戴得上（該扣的扣好了）
   H.wear = (P, h) => {
     give(P);
