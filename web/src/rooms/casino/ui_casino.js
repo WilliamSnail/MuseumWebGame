@@ -151,10 +151,10 @@ export async function openCasino(o) {
     s.oldHand = r.round && r.round.state === "done" ? r.round.id : null; // 進門是新的開始：上次的輸贏不留著（12-23 翊文）。還沒打完的照舊接著打
     sync(r);
     say([pick(CAS_TEXT.hello), Math.random() < 0.5 ? pick(CAS_ECON.chat) : pick(CAS_TEXT.idle)]); // 荷官的身世壹點壹點露出來（拚經濟）
-    if (r.round && r.round.state === "playing") say(["上次那壹手還沒打完，繼續吧。"]);
     // Yuga Bot 交代的任務（今天的每日任務有 giver）：沒做完，荷官說那句話；做完了說 done，只說壹次（記在存檔 P.story.said）
     const yl = yugaLine(P, curWeek());
     if (yl) { say([yl.text]); if (yl.kind === "done") { yugaMarkSaid(P, yl.id, todayStr()); persist(); } }
+    if (r.round && r.round.state === "playing") say(["上次那壹手還沒打完，繼續吧。"]); // 桌上只看得到最後說的那句：這句最要緊，放最後（12-24）
     s.busy = false; draw();
     if (s.tab === "table") liveLoad();
     if (s.tab === "econ") reportLoad();
