@@ -122,7 +122,7 @@
 .sp-l-next span { color: var(--parch-sub); }
 .sp-l-act { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .sp-review > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 10px 14px; }
-.sp-review > li > b { font-family: var(--serif); }
+.sp-review > li > b { font-family: var(--serif); } .sp-review > li > .sp-l-kind { justify-self: start; }
 .sp-review > li small { color: var(--parch-sub); }
 .sp-review > li .btn { grid-column: 2; grid-row: 1 / span 3; }
 .nb-story .btn:not(.primary) { color: var(--parch-ink); background: rgba(255,255,255,.4); border-color: var(--gold-lo); }
@@ -210,6 +210,7 @@ body.reduce-motion .btn.sl-nudge { animation: none; }
   .nb-story .nb-top-r { flex: 1 1 auto; justify-content: flex-end; min-width: 0; gap: 4px; flex-wrap: nowrap; }
   .nb-story .nb-plaque { flex: 0 1 auto; min-width: 0; padding: 4px 12px 4px 14px; }
   .nb-story .nb-plaque h2 { font-size: .8125rem; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nb-story:not(.nb-pass, .nb-shop) .nb-tabs { flex-wrap: nowrap; gap: 4px; } .nb-story:not(.nb-pass, .nb-shop) .nb-tab { flex: 1 1 auto; padding: 0 4px; letter-spacing: 0; white-space: nowrap; } /* 四個頁籤排壹排 */
   .sp-stamps { font-size: .75rem; white-space: nowrap; }
   .sp-shop { flex: none; white-space: nowrap; min-height: 34px; padding: 0 8px; font-size: .75rem; }
   .nb-story .nb-x { width: 38px; height: 38px; flex: 0 0 38px; }

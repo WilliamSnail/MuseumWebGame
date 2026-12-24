@@ -154,6 +154,15 @@ T("昨天沒收手，換日後按收手、追加：昨天那場照數收手、�
     const again = G[op](s.w, s.house, D2, "u1", WIN); assert.ok(!again.ok && !again.auto, "再按壹次就真的沒有在拚的");
   }
 });
+T("之前開的那場：畫面寫多少就撥多少，都照開拚那天算；今天的卡照今天的政策（12-25）", G => {
+  for (const fx of ["grant", "tighten"]) for (const at of [D1, D2]) {
+    const s = fresh(G), pol = { idx: 0, fx, day: at }; if (at === D1) s.house.pol = pol; // 政策哪天來的：開拚那天就有，或是隔天才來
+    G.casEconStart(s.w, s.house, D1, "u1", 1, null, WIN); const day0 = G.casEconCardView(s.w, s.house, D1, null).run; s.house.pol = pol;
+    const v = G.casEconCardView(s.w, s.house, D2, null), h0 = s.house.bankroll, r = G.casEconStop(s.w, s.house, D2, "u1", LOSE);
+    assert.strictEqual(r.amount, v.run.pend, fx + at); assert.strictEqual(s.house.bankroll - h0, v.run.pend); same([v.run.pend, v.run.nextPend, v.run.floor, v.run.perkText], [day0.pend, day0.nextPend, day0.floor, day0.perkText], "跟開拚那天看到的一樣");
+    if (at === D2) assert.notStrictEqual(v.cards[1].pend, v.run.pend, "今天的卡照今天的政策");
+  }
+});
 T("昨天那場自動收手，不會把今天鎖住的撥款成數改掉", G => {
   const E = G.NUM.casino.econ, s = fresh(G); G.casEconStart(s.w, s.house, D1, "u1", 1, null, WIN);
   s.house.budget = E.tightAt * 0.8; assert.strictEqual(G.casEconBudgetPct(s.house, D2, true), 80);

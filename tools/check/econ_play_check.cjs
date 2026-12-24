@@ -41,7 +41,7 @@ if (!part) split().catch(e => { console.error("✗ " + e.stack); process.exit(1)
       if (part === "爆掉") { await go("bust"); say(await click("document.querySelector('.ec-more')"), n + "：爆掉那次按得到追加"); await watch(n, "9爆掉"); await sleep(400); await pic(n + "_9爆掉後"); }
       // 昨天開的沒收手（12-25）：以前按什麼都說「現在沒有在拚的」，選卡的畫面出不來
       if (part === "昨天") for (const [mode, t, b] of [["late", "今天才打開", ".ec-stop"], ["cross", "開著過五點才按追加", ".ec-more"]]) { await go(mode);
-        if (mode === "late") { await pic(n + "_a昨天的那場"); say(await E("!document.querySelector('.ec-more')&&/昨天開的/.test((document.querySelector('.ec-risk')||{}).textContent||'')"), `${n} ${t}：說這場是昨天開的，只剩收手`); }
+        if (mode === "late") { await pic(n + "_a昨天的那場"); say(await E("!document.querySelector('.ec-more')&&/之前開的/.test((document.querySelector('.ec-risk')||{}).textContent||'')"), `${n} ${t}：說這場是之前開的，只剩收手`); }
         say(await click(`document.querySelector('${b}')`), `${n} ${t}：按得到`); await watch(n, "b" + t); say(await E("until(()=>{const e=document.querySelector('.ec-seal');return e&&seen(e).p>=80},4000)"), `${n} ${t}：蓋了「撥款」章，不是失敗`); await pic(n + "_c" + t);
         say(await click("document.querySelector('.ec-back')") && await E("until(()=>document.querySelectorAll('.ec-pick').length===3,4000)"), `${n} ${t}：回得到今天的三張卡`); }
       say(!(await E("__errs.length")), `${n} ${part}：沒有出錯 ${await E("__errs.join('｜')")}`);
