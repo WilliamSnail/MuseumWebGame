@@ -103,3 +103,31 @@ button.cxw-s.on { border: 2px solid var(--ink-accent); background: #fff; }
 /* 改版那天的卡 */
 .cxw-card { text-align: center; } .cxw-card > .sub { font-size: var(--type-head); color: var(--ink-accent); font-weight: 700; }
 .cxw-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; text-align: center; }
+
+/* ---------- 主題頁（ui_codex_themes.js，字首 cxt-）和「全部｜主題」兩顆鈕 ---------- */
+.cxw-num { display: grid; line-height: 1.25; }
+.cxw-view { display: flex; flex: none; }
+.cxw .cxw-vb { width: 60px; min-height: 44px; border: 1px solid var(--paper-gold); background: transparent; color: var(--on-wall); font-size: var(--type-body); }
+.cxw .cxw-vb:first-child { border-radius: 6px 0 0 6px; } .cxw .cxw-vb:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+.cxw .cxw-vb.on { background: var(--paper-gold); color: var(--parch-ink); font-weight: 700; }
+.codex-onescreen .cxw.cxt { display: flex; flex-direction: column; gap: 8px; }
+.cxw-n { flex: none; align-items: center; }
+.cxt-list { flex: none; }
+.cxt-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; }
+.cxt-card { display: grid; gap: 4px; align-content: start; padding: 6px; border: 1px solid rgba(200, 162, 90, .45); border-radius: 6px; background: rgba(241, 228, 204, .08); }
+.cxt-card.ready { border: 2px solid var(--paper-gold); background: rgba(238, 215, 156, .2); }
+.cxt-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; padding: 0; border: 0; background: transparent; color: var(--on-wall); text-align: left; }
+.cxw button.cxt-h { min-height: 36px; align-items: center; }
+.cxt-h b { font-size: var(--type-body); color: var(--paper-gold); }
+.cxt-n, .cxt-s { font-size: var(--type-small); }
+.cxw-num .cxt-rule { font-size: var(--type-tiny); white-space: normal; }
+.cxt .cxw-n { padding-right: 12px; } /* 「主題」鈕不要貼著捲軸 */
+.cxw .cxt-claim { min-height: 44px; }
+.cxt-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 56px; gap: 4px; }
+.cxw-c.cxt-plain .cxw-pic { opacity: .55; }
+.cxw-map .cxw-n { flex-wrap: wrap; row-gap: 4px; } /* 左欄只有 230px 時兩顆鈕換到下一行，不蓋到格子 */
+.cxt-nw { white-space: nowrap; }
+.cxt-need { position: absolute; left: 0; top: 0; padding: 0 4px; border-radius: 0 0 6px 0; background: var(--parch-ink); color: var(--on-wall); font-size: var(--type-tiny); }
+@container cxw (max-width: 520px) { .cxt-list { grid-template-columns: minmax(0, 1fr); } .cxw button.cxt-h { min-height: 44px; } }
+.cxt-card.fold { align-self: start; }
+.cxw-room.codex-onescreen .onescreen-side .cx-detail:only-child { grid-row: 1 / -1; } /* 主題頁沒有篩選條，說明牌要佔整欄（不然 1707×850 塌成壹條） */

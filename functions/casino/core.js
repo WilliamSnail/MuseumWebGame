@@ -25,7 +25,7 @@ import { randomInt } from "node:crypto";
 import { NUM } from "../shared/core/config.js"; // 11-15：日報用到 NUM.casino.world.start 卻沒 import，11-15 起日報都產生失敗（ReferenceError）
 import { casNum, casRoundView } from "../shared/casino/core.js";
 import { casPoolDay, casPoolEnsure, casPoolTake, casPoolView, casNetShift, casNetShiftV2, casNetWorth, CAS_NET_V } from "../shared/bank/core.js";
-import { casAchCheck, casCultureFund, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casBorrow, casRelief, casLoanTakeNotes, casSignWeekChips, casTaskChips, casSetTitle, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
+import { casAchCheck, casCultureFund, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casBorrow, casRelief, casLoanTakeNotes, casSignWeekChips, casTaskChips, casThemeAch, casSetTitle, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
 import { casCfMark, casCfStart, casCfView } from "../shared/casino/cashflow.js";
 import { casNetMark, casNetView } from "../shared/bank/net_hist.js";
 import { casCultureGift, casGiftWho, casRepay, casRepayPart, casLoanSplit, casLoanToHouse, casWorkStart, casWorkCheer, casWorkEnd, casWorkView, casMustWork, casWorkMeet, casWorkPublic } from "../shared/bank/loan.js";
@@ -685,8 +685,9 @@ export const casino = onCall(async req => {
         const peek = casLegacyPeek(ctx.w, ctx.legacy);
         const loanNotes = casLoanTakeNotes(ctx.w); // 「Yuga 來收錢了」：進賭場時說壹次（決定 0064）
         const sw = casSignWeekChips(ctx.w, ctx.S, ctx.day); // 全簽到送籌碼：簽滿那時沒連上，進賭場補發（翊文 11-11）
+        const ach = casThemeAch(ctx.w, ctx.P, ctx.day); // 圖鑑主題頁全收：稱號「策展助理」，拿到要跳提示
         if (sw.n) loanNotes.push(`這週全簽到，Yuga Bot 加送你 ${casNum(sw.chips)} 籌碼！`);
-        return shape(ctx, { legacy: peek, loanNotes, sanity: ctx.P && Number.isFinite(ctx.P.sanity) ? ctx.P.sanity : null });
+        return shape(ctx, { legacy: peek, loanNotes, ach, sanity: ctx.P && Number.isFinite(ctx.P.sanity) ? ctx.P.sanity : null });
       });
     }
     case "deal": { const r = await play(req, me, { save: true, act: "casino" }, ctx => actDeal(ctx, d)); if (r && r.ok !== false) await markAct(me.uid, "casino", taipeiDay(now())); return r; } // 每日任務「打壹手 21 點」的證據（決定 0146）

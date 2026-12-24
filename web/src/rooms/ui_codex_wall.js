@@ -19,7 +19,7 @@ export const starName = r => r.split("級稀有").join("級"); // 傳說級稀�
 const rarChar = r => r[0]; // 格子角上的字：普、稀、超、傳（最高做到哪一級）。星星只講收到幾顆：四顆收齊才放 ★
 export const STAR_ASK = [["none", "還沒亮"], ...STARS.map(r => [r, "缺" + starName(r)])]; // 篩選「缺哪壹顆星」
 
-export function codexWall({ params, filt, show, peek, beyond, onClear }) {
+export function codexWall({ params, filt, show, peek, beyond, onClear, toggle }) {
   const cats = Object.keys(filt).filter(k => k !== "star" && k !== ROLLED && filt[k]), on = cats.length > 0 || !!filt.star;
   const all = madeLooks(P), deco = cats.filter(c => !(c in PAGES[0].looks[0]) || !["心情", "顏色", "帽子", "姿勢"].includes(c)), made = deco.length ? madeLooks(P, p => deco.every(c => p[c] === filt[c])) : all;
   const swapped = new Set(Object.keys(P.pepes).filter(k => P.pepes[k].x).map(fromKey).filter(p => p && isBasePick(p)).map(lookKey)); // 換帽子換來的：有這壹隻，還沒親手做過
@@ -41,7 +41,7 @@ export function codexWall({ params, filt, show, peek, beyond, onClear }) {
   const rows = rowsLeft(P);
   const el = h("div", { class: "cxw" }, h("div", { class: "cxw-in" },
     h("div", { class: "cxw-map" },
-      h("div", { class: "cxw-n" }, h("b", null, `長相 ${own}`, h("small", null, `／${LOOK_TOTAL}`)), h("span", null, `收藏 ${codexCount(P)}`)),
+      h("div", { class: "cxw-n" }, h("div", { class: "cxw-num" }, h("b", null, `長相 ${own}`, h("small", null, `／${LOOK_TOTAL}`)), h("span", null, `收藏 ${codexCount(P)}`)), toggle),
       moods.map((m, i) => h("div", { class: "cxw-row" }, h("span", null, m), tiles.slice(i * per, (i + 1) * per)))),
     h("div", { class: "cxw-page" }, head, grid,
       rows.length ? h("p", { class: "cxw-rows" }, `整排亮了，星星還沒收齊：${rows.slice(0, 2).map(r => `${r.opt}還缺 ${r.left} 顆`).join("、")}${rows.length > 2 ? `，還有 ${rows.length - 2} 排` : ""}`) : null)));
