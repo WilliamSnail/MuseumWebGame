@@ -108,11 +108,19 @@ T("季節節奏：ties 到後面季節的謎、日期又比前壹季收線早 �
 });
 
 T("旅客段綁著早就收線的謎、收掉的支線 → 警告；剛收線兩週內、還在走的不警告", () => {
-  const at = (from, tie) => { const c = base(), s = get(c, "v-fog").arc[2]; s.from = from; s.ties = [tie]; return run(c).warnings.some(w => w.includes("v-fog.json.arc[2]") && /已經收線/.test(w)); };
-  assert.ok(at("2027-01-25", "m-count"), "2026-W48 收線的謎");
-  assert.ok(at("2027-01-25", "arc-squat"), "收掉的支線");
-  assert.ok(!at("2027-01-25", "m-hat"), "2027-W03 收線，隔天");
-  assert.ok(!at("2027-01-25", "arc-yuga"), "還在走的支線");
+  // 謎和支線都是編的：真的帳本改日期，這裡不會跟著壞
+  const at = tie => {
+    const c = base(); c.ledger = clone(ledger);
+    c.ledger.mysteries.list.push({ id: "m-test-old", closeBy: "2030-W10" }, { id: "m-test-new", closeBy: "2030-W19" });
+    c.ledger.sideArcs.list.push({ id: "arc-test-stop", stop: "測試用" }, { id: "arc-test-go" });
+    const s = get(c, "v-fog").arc[2]; s.from = "2030-05-20"; s.ties = [tie]; // 2030-W21 的週一
+    const r = run(c); assert.deepStrictEqual(r.errors, []);
+    return r.warnings.some(w => w.includes("v-fog.json.arc[2]") && /已經收線/.test(w));
+  };
+  assert.ok(at("m-test-old"), "早就收線的謎");
+  assert.ok(at("arc-test-stop"), "收掉的支線");
+  assert.ok(!at("m-test-new"), "剛收線一週多");
+  assert.ok(!at("arc-test-go"), "還在走的支線");
 });
 
 T("理智分岔（variants、beat、branch）：對的過；掛揭露的步驟不能暫停或分岔、格式錯都擋", () => {
