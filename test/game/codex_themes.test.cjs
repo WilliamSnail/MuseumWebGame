@@ -21,4 +21,10 @@ T("要稀有的頁：只有普通的不算；自由模式領不到", () => {
   assert.strictEqual(G.themePages(fresh(keys("shine", "稀有"))).find(p => p.id === "shine").n, 8);
   const F = G.newProfile("free"); keys("open").forEach(k => { F.pepes[k] = { n: 1 }; }); assert.ok(!G.themeClaim(F, "open").ok);
 });
+T("十頁全領：進賭場拿到稱號「策展助理」，只拿一次", () => {
+  const P = fresh(G.CODEX_THEMES.flatMap(t => keys(t.id, t.rare ? "稀有" : "普通"))), w = G.casWalletNew();
+  G.CODEX_THEMES.slice(1).forEach(t => assert.ok(G.themeClaim(P, t.id).ok, t.id));
+  assert.ok(!G.casThemeAch(w, P, "2026-12-25").some(a => a.id === "curator_aide"));
+  G.themeClaim(P, "open"); assert.ok(G.casThemeAch(w, P, "2026-12-25").some(a => a.id === "curator_aide")); assert.strictEqual(G.casThemeAch(w, P, "2026-12-26").length, 0);
+});
 console.log(`圖鑑主題頁：${pass} passed`);
